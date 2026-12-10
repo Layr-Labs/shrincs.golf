@@ -1,4 +1,6 @@
 import ShrincsGolfCandidate.Match.Machine.SrTopMain
+import ShrincsGolfCandidate.Match.Machine.SrFrameSG
+import ShrincsGolfCandidate.Match.Machine.SrFrameKG
 import ShrincsGolfCandidate.Match.Machine.SrSum
 import ShrincsGolfCandidate.Match.Machine.SrLazyEnd
 import ShrincsGolfCandidate.Match.Machine.SrBatchAll
@@ -181,7 +183,8 @@ theorem hard_le {T : Tab} : ∀ (t : Tr) (i : Nat), 206 * t.hardAt ≤ wW T t i
 
 /-! ### `MsSpec3` -/
 
-theorem ms_core {image : Image} {b : Word} (hc : SrAt image b) (hB : BatchTop image b 206 (wT 206)) (h40 : Pos40) : MsSpec3 image b := by
+theorem ms_core {image : Image} {b en : Word} {p q : Nat} {fk : MachineState → MachineState} {cl : List Reg} (hc : SrAt image b) (hEn : FrameIn fk image b en p) (hLv : FrameOut fk cl image b q) (hp : p ≤ 20) (hq : q ≤ 17)
+    (hB : BatchTop image b 206 (wT 206)) (h40 : Pos40) : MsSpecC cl image en := by
   intro s c t H k w tab heap hpc hcase k3 htab t8 sp1 t1 h32 h5 h6 hin hst a0 a1 a2
   obtain ⟨st8, st0, st1⟩ := hst
   obtain ⟨hk, -⟩ := case_tab hcase
@@ -215,8 +218,8 @@ theorem ms_core {image : Image} {b : Word} (hc : SrAt image b) (hB : BatchTop im
   | join β n tl tr =>
     have e := wAll_eq hT 206 f
     have w1 : ∀ (t : Tr) i, 206 * t.hardAt ≤ wT 206 (msT k (sp - 144) tab.toNat heap.toNat (BitVec.ofNat 64 w) (msLv c H)) t i := fun t i => (hard_le t i).trans (Nat.le_add_right _ _)
-    have top := SimRun.inv ((top_spec hc (lazyTop hc) hB hT hL h4 f (w1 tl 2) (w1 tr 3) P ((flag_tab k hk).trans (if_pos k3)) (hpc.trans (BitVec.add_zero _).symm)).run (B := tl.hardAt + tr.hardAt) fun _ _ _ _ h => h.2.2.2.1) (fit_search c (.join β n tl tr) H)
-    have le : topC (msT k (sp - 144) tab.toNat heap.toNat (BitVec.ofNat 64 w) (msLv c H)) 126 (wT 206) (.join β n tl tr) ≤ msCyc k := by rw [topC, e]; omega
+    have top := SimRun.inv ((top_spec hc hEn hLv hp hq (lazyTop hc) hB hT hL h4 f (w1 tl 2) (w1 tr 3) P ((flag_tab k hk).trans (if_pos k3)) hpc).run (B := tl.hardAt + tr.hardAt) fun _ _ _ _ h => h.2.2.2.1) (fit_search c (.join β n tl tr) H)
+    have le : topC (msT k (sp - 144) tab.toNat heap.toNat (BitVec.ofNat 64 w) (msLv c H)) 126 (wT 206) (.join β n tl tr) + 4 ≤ msCyc k := by have := left_ge k; rw [topC, e]; omega
     refine top.conseq (by omega) fun u y cst ⟨⟨⟨κ, m, _, h1, h2, h3, _, h5⟩, c1, c2⟩, hf⟩ _ => ⟨⟨h1, h2, out_sub h3 ?_⟩, ⟨by omega, c2⟩, ?_⟩
     · have e1 : sp - 144 + 144 = sp := by omega
       change ∀ x ∈ [(0x1000, 0x1060), (0x110000, srTabHi), (sp - 144 + 112, sp - 144 + 144)] ++ [(heap.toNat + 64, heap.toNat + 64 * tip0 k)] ++ [(sp - 144, sp - 144 + 144)], _
@@ -228,15 +231,17 @@ theorem ms_core {image : Image} {b : Word} (hc : SrAt image b) (hB : BatchTop im
         have h5 : u.getReg .x10 = 1#64 ∧ VTAt u (BitVec.ofNat 64 heap.toNat) p.1 2 ∧ VTAt u (BitVec.ofNat 64 heap.toNat) p.2 3 := h5
         rw [eh] at h5; exact ⟨h5.1, hf p rfl, h5.2.1, h5.2.2⟩
 
-theorem srAt_sign : SrAt signImage SG_PC_ms_search :=
-  ⟨codeAt_SG_ms_go, codeAt_SG_ms_search, codeAt_SG_ms_base, codeAt_SG_ms_kids, codeAt_SG_ms_hjoin, codeAt_SG_ms_htip, codeAt_SG_ms_append, codeAt_SG_ms_link, codeAt_SG_ms_mark, codeAt_SG_ms_twins, codeAt_SG_ms_pair, codeAt_SG_ms_next_pair,
+theorem srAt_sign : SrAt signImage SG_B_ms_search :=
+  ⟨codeAt_SG_ms_go, searchAt_sg, codeAt_SG_ms_base, codeAt_SG_ms_kids, codeAt_SG_ms_hjoin, codeAt_SG_ms_htip, codeAt_SG_ms_append, codeAt_SG_ms_link, codeAt_SG_ms_mark, codeAt_SG_ms_twins, codeAt_SG_ms_pair, codeAt_SG_ms_next_pair,
     codeAt_SG_ms_read, codeAt_SG_hout_nodem, codeAt_SG_hash_merge_m⟩
-theorem srAt_keygen : SrAt keygenImage KG_PC_ms_search :=
-  ⟨codeAt_KG_ms_go, codeAt_KG_ms_search, codeAt_KG_ms_base, codeAt_KG_ms_kids, codeAt_KG_ms_hjoin, codeAt_KG_ms_htip, codeAt_KG_ms_append, codeAt_KG_ms_link, codeAt_KG_ms_mark, codeAt_KG_ms_twins, codeAt_KG_ms_pair, codeAt_KG_ms_next_pair,
+theorem srAt_keygen : SrAt keygenImage KG_B_ms_search :=
+  ⟨codeAt_KG_ms_go, searchAt_kg, codeAt_KG_ms_base, codeAt_KG_ms_kids, codeAt_KG_ms_hjoin, codeAt_KG_ms_htip, codeAt_KG_ms_append, codeAt_KG_ms_link, codeAt_KG_ms_mark, codeAt_KG_ms_twins, codeAt_KG_ms_pair, codeAt_KG_ms_next_pair,
     codeAt_KG_ms_read, codeAt_KG_hout_nodem, codeAt_KG_hash_merge_m⟩
 
 /-- **Both images**, from the bound for few-time positions. -/
-theorem ms_sign (h40 : Pos40) : MsSpec3 signImage SG_PC_ms_search := ms_core srAt_sign (batch_all srAt_sign (by decide)) h40
-theorem ms_keygen (h40 : Pos40) : MsSpec3 keygenImage KG_PC_ms_search := ms_core srAt_keygen (batch_all srAt_keygen (by decide)) h40
+theorem ms_sign (h40 : Pos40) : MsSpec3 signImage SG_PC_ms_search :=
+  MsSpecC.spec3 (ms_core (fk := id) (cl := callerClob) srAt_sign (frameIn_of srAt_sign.search enter_sg) (frameOut_of srAt_sign leave_sg) (by decide) (by decide) (batch_all srAt_sign (by decide)) h40)
+/-- Keygen: the short frame of `SrFrameKG`, which does not give back `s0 … s11`. -/
+theorem ms_keygen (h40 : Pos40) : MsSpecC msKG keygenImage KG_EN_ms_search := ms_core srAt_keygen frameIn_kg frameOut_kg (by decide) (by decide) (batch_all srAt_keygen (by decide)) h40
 
 end ShrincsGolfCandidate.S2769.Machine.Sr.TopE

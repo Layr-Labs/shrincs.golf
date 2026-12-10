@@ -10,6 +10,6 @@ theorem pos40 : Pos40 := fun h h4 => by
   | fts _ _ _ _ _ hp => exact hp
 
 theorem ms_spec_sign : MsSpec3 signImage SG_PC_ms_search := ms_sign pos40
-theorem ms_spec_keygen : MsSpec3 keygenImage KG_PC_ms_search := ms_keygen pos40
+theorem ms_spec_keygen : MsSpecC msKG keygenImage KG_EN_ms_search := ms_keygen pos40
 
 end ShrincsGolfCandidate.S2769.Machine.Sr.TopE

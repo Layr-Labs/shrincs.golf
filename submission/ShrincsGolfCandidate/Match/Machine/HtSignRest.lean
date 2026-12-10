@@ -145,35 +145,36 @@ def cyR : Nat → Nat | 0 => 90000 | n + 1 => (trCyc (2 - n) + msCyc (2 - n) + P
 def blR : Nat → Nat | 0 => 931 | n + 1 => sibBl (3 - n) + (trBl (2 - n) + mTop (2 - n) + 1) + blR n
 
 /-- The limits of `HtSignSpec`: entry, sibling leaf (read), repeated call and `hs_keep` of round 0, the rest, exit. -/
-theorem limits : 28 + 800 + 30 + 300 + cyR 3 + 17 ≤ HS_CYC ∧ 1 + blR 3 ≤ HS_BL := by decide +kernel
+theorem limits : 30 + 800 + 30 + 300 + cyR 3 + 17 ≤ HS_CYC ∧ 1 + blR 3 ≤ HS_BL := by decide +kernel
 
 abbrev oD : LayerOut := ⟨0, 0, [], [], (0, 0)⟩
 
 def AllPost (s : MachineState) (p : HTPos) (l F n : Nat) (t : MachineState) (r : Nat ⊕ List LayerOut) (c : ExecCost) : Prop :=
-  t.pc = hsP 243 ∧ RegsPreserved allClob s t ∧ MemEqOutside (wL p l F) s t ∧ Cost c (cyR n) (blR n) ∧
+  t.pc = hsP 156 ∧ RegsPreserved allClob s t ∧ MemEqOutside (wL p l F) s t ∧ Cost c (cyR n) (blR n) ∧
   match r with
   | .inl k => k < 4 ∧ t.getReg .x10 = BitVec.ofNat 64 k
   | .inr os => t.getReg .x10 = -1 ∧ os.length = n + 1 ∧ ∀ j < n + 1, LayerInMem t p (l + j) (os.getD j oD)
 end
 
 theorem rest_run (hS : SibSpec) (hT : TreeRSpec) (hK : KeepSpec) (hO : TopSpec) {seed : BitVec 128} {t3 : Scheme.Top} {gd : GoodDigest} {F : Nat} (hF : Fr F) :
-    ∀ (n l ctr : Nat) (pre : Pre) (ds : List Nat) (s : MachineState), l + n = 3 → (l = 3 → ctr = 0) → s.pc = (if l < 3 then hsP 28 else hsP 231) → Env s seed t3 gd →
+    ∀ (n l ctr : Nat) (pre : Pre) (ds : List Nat) (s : MachineState), l + n = 3 → (l = 3 → ctr = 0) → s.pc = (if l < 3 then hsP 16 else hsP 145) → Env s seed t3 gd →
       LR s F l (l + 1) (topH l) gd.pos → Wait s gd.pos F l ctr pre ds → (l = 3 → pre.nd = (authPath 3 (gd.pos.leafAt 3) t3.nds t3.pair).1.getD 0 0) →
+      (l = 3 → s.getReg .x6 = BitVec.ofNat 64 0x4420) →
       SimRun signImage s (signRestS (againU fullUP) seed t3 gd.pos n l ctr pre ds) (cyR n + blR n) (AllPost s gd.pos l F n) := by
   intro n
   induction n with
   | zero =>
-    intro l ctr pre ds s hn hc hpc henv hr hw ht
+    intro l ctr pre ds s hn hc hpc henv hr hw ht h6
     obtain rfl : l = 3 := by omega
     obtain rfl := hc rfl
     rw [signRestS]
-    refine sbind (m₂ := 0) (hO s seed t3 gd F pre ds hF hpc henv hr hw (ht rfl)) ?_ (by decide)
+    refine sbind (m₂ := 0) (hO s seed t3 gd F pre ds hF hpc (h6 rfl) henv hr hw (ht rfl)) ?_ (by decide)
     rintro t o c ⟨p1, v10, lm, r1, m1, k1⟩
     refine sdone (Steps.refl _) ⟨p1, r1, m1.mono in_top, cost_mono (cost_add k1 (cost_st 0 0)) le_rfl le_rfl, v10, rfl, fun j hj => ?_⟩ le_rfl
     obtain rfl : j = 0 := by omega
     exact lm
   | succ n ih =>
-    intro l ctr pre ds s hn _ hpc henv hr hw _
+    intro l ctr pre ds s hn _ hpc henv hr hw _ _
     have hl : l < 3 := by omega
     have e2 : 2 - n = l := by omega
     have e3 : 3 - n = l + 1 := by omega
@@ -207,9 +208,9 @@ theorem rest_run (hS : SibSpec) (hT : TreeRSpec) (hK : KeepSpec) (hO : TopSpec) 
       have sb2 : Sib t2 gd.pos F (l + 1) up := by
         unfold treeR uMem at m2; simp only [List.cons_append, List.nil_append] at m2
         exact sb1.frame hF (by omega) m2 lr2 (by rng; omega) (by rng; omega) (by rng; omega)
-      obtain ⟨t4, k, hk, s3, p3, lr3, w3, r3, m3⟩ := hK t2 gd.pos F (l + 1) 0 up d hF (by omega) p2 sb2 got2 pt2
+      obtain ⟨t4, k, hk, s3, p3, lr3, w3, r3, m3, x3⟩ := hK t2 gd.pos F (l + 1) 0 up d hF (by omega) p2 sb2 got2 pt2
       have M3 := m3.mono (in_keep (p := gd.pos) (l := l + 1) (by omega))
-      have hi := ih (l + 1) 0 up d t4 (by omega) (fun _ => rfl) p3 (E2.frame M3 (wL_free gd.pos (by omega) hF)) lr3 w3 tp1
+      have hi := ih (l + 1) 0 up d t4 (by omega) (fun _ => rfl) p3 (E2.frame M3 (wL_free gd.pos (by omega) hF)) lr3 w3 tp1 (fun _ => x3)
       refine srun s3 (m := cyR n + blR n) (sbind (m₂ := 0) hi ?_ le_rfl) (by omega)
       rintro u r c4 ⟨p4, r4, m4, k4, hr4⟩
       have R : RegsPreserved allClob s u := ((r1.trans r2 (c := allClob) (fun _ h => h) (fun _ h => h)).trans r3 (c := allClob) (fun _ h => h) (fun _ h => h)).trans r4 (fun _ h => h) (fun _ h => h)
@@ -250,7 +251,7 @@ theorem sign_of (hN : EntrySpec) (hX : ExitSpec) (hS : SibSpec) (hS0 : Sib0Spec)
   have fre := wL_free gd.pos (l := 0) (by decide) hF
   have e47 : slotA (1 + htChainOff 0) = slotA 47 ∧ slotA 47 = 0x25e0 ∧ lay4 gd.pos 0 = gd.pos.uLog := ⟨rfl, rfl, rfl⟩
   -- the end, from any state at `hs_ret`
-  have fin : ∀ t2 : MachineState, t2.pc = hsP 243 → RegsPreserved allClob t1 t2 → MemEqOutside (wL gd.pos 0 F) t1 t2 → ∃ u, Steps signImage t2 17 17 u ∧
+  have fin : ∀ t2 : MachineState, t2.pc = hsP 156 → RegsPreserved allClob t1 t2 → MemEqOutside (wL gd.pos 0 F) t1 t2 → ∃ u, Steps signImage t2 17 17 u ∧
       Ret s u callerClob [(0x1000, 0x1060), (0x1070, 0x1090), (0x10a0, 0x10e0), (0x1260, 0x1310), (0x1360, 0x1378), (0x1600, 0x19c0), (0x1a20, 0x1a40),
         (slotA 47, slotA 133), (mnodeA gd.pos.uLog, mnodeA 37), (0x4000, 0x40a0), (0x4100, 0x4428), (0x4700, 0x4828), (ADDR_UB, ADDR_UB + 0xb8), (0x100000, 0x110000), (MS_STATE, MS_TAB_END), stk s 528] ∧
       u.getReg .x10 = t2.getReg .x10 ∧ ∀ a, u.getMem a = t2.getMem a := by
@@ -284,15 +285,15 @@ theorem sign_of (hN : EntrySpec) (hX : ExitSpec) (hS : SibSpec) (hS0 : Sib0Spec)
   unfold ag0R at m4
   have sb4 := sb2.frame hF (by decide) m4 lr4 (by rng; omega) (by rng; omega) (by rng; omega)
   have pt4 : PT t4 F (laySlot gd.pos 0) := (PT.frame pt1 m2 (by omega) (by rng; omega)).frame m4 (by omega) (by rng; omega)
-  obtain ⟨t5, k, hk, s5, p5, lr5, w5, r5, m5⟩ := hK t4 gd.pos F 0 0 s0 d0 hF (by decide) p4 sb4 got4 pt4
+  obtain ⟨t5, k, hk, s5, p5, lr5, w5, r5, m5, -⟩ := hK t4 gd.pos F 0 0 s0 d0 hF (by decide) p4 sb4 got4 pt4
   have M5 := (M2.trans M4).trans (m5.mono (in_keep (p := gd.pos) (l := 0) (by decide)))
-  have hrun := rest_run hS hT hK hO (seed := seed) (t3 := t3) (gd := gd) hF 3 0 0 s0 d0 t5 rfl (fun h => absurd h (by decide)) p5 (env1.frame M5 fre) lr5 w5 (fun h => absurd h (by decide))
+  have hrun := rest_run hS hT hK hO (seed := seed) (t3 := t3) (gd := gd) hF 3 0 0 s0 d0 t5 rfl (fun h => absurd h (by decide)) p5 (env1.frame M5 fre) lr5 w5 (fun h => absurd h (by decide)) (fun h => absurd h (by decide))
   rw [← hC3, ← hB3] at hrun
   refine srun s5 (m := C + D + 17) (SimRun.then_steps_var (M := 17) hrun ?_) (by omega)
   rintro t6 r c6 ⟨p6, r6, m6, k6, hr6⟩ _
   rw [← hC3, ← hB3] at k6
   obtain ⟨u, su, hret, w10, mu⟩ := fin t6 p6 ((R4.trans r5 (c := allClob) (fun _ h => h) (fun _ h => h)).trans r6 (fun _ h => h) (fun _ h => h)) (M5.trans m6)
-  refine ⟨17, 17, u, le_rfl, su, hret, cost_mono (cost_add (cost_st (28 + k2) (28 + c2)) (cost_add k4 (cost_add (cost_st k k) (cost_add k6 (cost_st 17 17)))))
+  refine ⟨17, 17, u, le_rfl, su, hret, cost_mono (cost_add (cost_st (30 + k2) (30 + c2)) (cost_add k4 (cost_add (cost_st k k) (cost_add k6 (cost_st 17 17)))))
     (by clear * - B hcc hk; omega) (by clear * - B; omega), ?_⟩
   cases r with
   | inl j => exact ⟨hr6.1, w10.trans hr6.2⟩

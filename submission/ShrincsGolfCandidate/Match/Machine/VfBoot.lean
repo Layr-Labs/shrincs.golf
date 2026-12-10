@@ -22,6 +22,32 @@ private theorem vf_mt : CodeAt verifyImage 0x2520#64 MtExpand.words := by
   have h : (verifyImage.code.drop 1352).take 15 = MtExpand.words := by decide +kernel
   exact h ▸ List.take_prefix 15 (verifyImage.code.drop 1352)
 
+/-- R12 uses the former padding slot for SUB, just before the nibble loop.
+    JAL x0 is one instruction earlier and targets that slot with the same offset. -/
+private theorem vf_nib_entry :
+    RodecNib.VfNibEntry verifyImage 0x255c#64 0x1750#64 := by
+  intro s hpc
+  have jumpWord : verifyImage.code[1395]? = some 0x980ff06f#32 := by decide +kernel
+  have subWord : verifyImage.code[467]? = some 0x407303b3#32 := by decide +kernel
+  have fetchJ : fetch verifyImage s = some (.base (.JAL .x0 0x1ff180#21)) := by
+    unfold fetch
+    rw [hpc, if_pos (by decide)]
+    rw [show ((0x255c#64 + 112#64).toNat - 0x1000) / 4 = 1395 by decide, jumpWord]
+    rfl
+  let u := s.setPC 0x174c#64
+  have stepJ : ordinaryStep s (.base (.JAL .x0 0x1ff180#21)) = some u := by
+    change some (s.setPC (s.pc + signExtend21 0x1ff180#21)) = some u
+    rw [hpc]
+    rfl
+  have fetchS : fetch verifyImage u = some (.base (.SUB .x7 .x6 .x7)) := by
+    unfold fetch
+    rw [show u.pc = 0x174c#64 from rfl, if_pos (by decide)]
+    rw [show ((0x174c#64).toNat - 0x1000) / 4 = 467 by decide, subWord]
+    rfl
+  have stepS : ordinaryStep u (.base (.SUB .x7 .x6 .x7)) =
+      some ((s.setReg .x7 (s.getReg .x6 - s.getReg .x7)).setPC 0x1750#64) := rfl
+  exact Steps.step fetchJ stepJ (Steps.step fetchS stepS (Steps.refl _))
+
 private theorem vf_split : RodecNib.SplitCode verifyImage 0x255c#64 0x25bc#64 0x1750#64 0x1770#64 false := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, by decide, by decide, by decide⟩
   · refine ⟨by decide, by decide, by decide +kernel, ?_⟩
@@ -36,9 +62,7 @@ private theorem vf_split : RodecNib.SplitCode verifyImage 0x255c#64 0x25bc#64 0x
   · refine ⟨by decide, by decide, by decide +kernel, ?_⟩
     have h : (verifyImage.code.drop 1391).take 4 = (RodecNib.rodecNibCode.drop 24).take 4 := by decide +kernel
     exact h ▸ List.take_prefix 4 (verifyImage.code.drop 1391)
-  · refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-    have h : (verifyImage.code.drop 1395).take 2 = RodecNib.rnBlkNibInitVf := by decide +kernel
-    exact h ▸ List.take_prefix 2 (verifyImage.code.drop 1395)
+  · exact vf_nib_entry
   · refine ⟨by decide, by decide, by decide +kernel, ?_⟩
     have h : (verifyImage.code.drop 468).take 8 = RodecNib.rnBlkNibLoop := by decide +kernel
     exact h ▸ List.take_prefix 8 (verifyImage.code.drop 468)

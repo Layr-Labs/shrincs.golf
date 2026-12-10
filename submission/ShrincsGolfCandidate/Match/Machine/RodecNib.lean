@@ -245,7 +245,6 @@ def rnBlkOffSg     : List (BitVec 32) := [0x00329293#32, 0x15028f13#32, 0xac0f44
 def rnBlkNegSg     : List (BitVec 32) := [0x058f0393#32, 0x0003d463#32]
 def rnBlkNegSgJ    : List (BitVec 32) := [0x1c40106f#32]
 def rnBlkRepSg     : List (BitVec 32) := [0x41e308b3#32, 0x5000006f#32]
-def rnBlkNibInitVf : List (BitVec 32) := [0x407303b3#32, 0x980ff06f#32]
 def rnBlkNibEndVf  : List (BitVec 32) := [0x61c360e3#32]
 def rnBlkNibEndSg  : List (BitVec 32) := [0xb3c36063#32]
 def rnBlkNibLoop   : List (BitVec 32) := (rodecNibCode.drop 29).take 8
@@ -254,7 +253,6 @@ shrincs_block rnSymOffSg     := symRun {} rnBlkOffSg     0x1000#64 4
 shrincs_block rnSymNegSg     := symRun {} rnBlkNegSg     0x1000#64 3
 shrincs_block rnSymNegSgJ    := symRun {} rnBlkNegSgJ    0x1000#64 2
 shrincs_block rnSymRepSg     := symRun {} rnBlkRepSg     0x1000#64 3
-shrincs_block rnSymNibInitVf := symRun {} rnBlkNibInitVf 0x1000#64 3
 shrincs_block rnSymNibEndVf  := symRun {} rnBlkNibEndVf  0x1000#64 2
 shrincs_block rnSymNibEndSg  := symRun {} rnBlkNibEndSg  0x1000#64 2
 
@@ -262,7 +260,6 @@ private theorem rnIndepOffSg     : allPcIndep rnBlkOffSg     = true := rfl
 private theorem rnIndepNegSg     : allPcIndep rnBlkNegSg     = true := rfl
 private theorem rnIndepNegSgJ    : allPcIndep rnBlkNegSgJ    = true := rfl
 private theorem rnIndepRepSg     : allPcIndep rnBlkRepSg     = true := rfl
-private theorem rnIndepNibInitVf : allPcIndep rnBlkNibInitVf = true := rfl
 private theorem rnIndepNibEndVf  : allPcIndep rnBlkNibEndVf  = true := rfl
 private theorem rnIndepNibEndSg  : allPcIndep rnBlkNibEndSg  = true := rfl
 
@@ -270,7 +267,6 @@ private theorem rnPresOffSg     : regFilePreserved [.x5, .x30] rnSymOffSg.res.st
 private theorem rnPresNegSg     : regFilePreserved [.x7] rnSymNegSg.res.st.regs = true := rfl
 private theorem rnPresNegSgJ    : regFilePreserved [] rnSymNegSgJ.res.st.regs = true := rfl
 private theorem rnPresRepSg     : regFilePreserved [.x17] rnSymRepSg.res.st.regs = true := rfl
-private theorem rnPresNibInitVf : regFilePreserved [.x7] rnSymNibInitVf.res.st.regs = true := rfl
 private theorem rnPresNibEndVf  : regFilePreserved [] rnSymNibEndVf.res.st.regs = true := rfl
 private theorem rnPresNibEndSg  : regFilePreserved [] rnSymNibEndSg.res.st.regs = true := rfl
 
@@ -278,9 +274,14 @@ private theorem rnMemOffSg     : rnSymOffSg.res.st.mem = [] := rfl
 private theorem rnMemNegSg     : rnSymNegSg.res.st.mem = [] := rfl
 private theorem rnMemNegSgJ    : rnSymNegSgJ.res.st.mem = [] := rfl
 private theorem rnMemRepSg     : rnSymRepSg.res.st.mem = [] := rfl
-private theorem rnMemNibInitVf : rnSymNibInitVf.res.st.mem = [] := rfl
 private theorem rnMemNibEndVf  : rnSymNibEndVf.res.st.mem = [] := rfl
 private theorem rnMemNibEndSg  : rnSymNibEndSg.res.st.mem = [] := rfl
+
+/-- The two verify instructions must reach the actual loop with precisely the
+    specified full machine state, for every entry state. -/
+def VfNibEntry (image : Image) (base loop : Word) : Prop :=
+  ∀ s : MachineState, s.pc = base + 112#64 →
+    Steps image s 2 2 ((s.setReg .x7 (s.getReg .x6 - s.getReg .x7)).setPC loop)
 
 /-- Split code placement for verify (`isSg = false`) and sign (`isSg = true`). -/
 structure SplitCode (image : Image) (R1 Rneg RnibLoop RnibEnd : Word) (isSg : Bool) : Prop where
@@ -288,7 +289,8 @@ structure SplitCode (image : Image) (R1 Rneg RnibLoop RnibEnd : Word) (isSg : Bo
   off     : CodeAt image (R1 + 52#64) (if isSg then rnBlkOffSg else (rodecNibCode.drop 13).take 3)
   emit    : CodeAt image (R1 + 64#64) ((rodecNibCode.drop 16).take 8)
   neg     : CodeAt image Rneg (if isSg then rnBlkNegSg ++ rnBlkNegSgJ ++ rnBlkRepSg else (rodecNibCode.drop 24).take 4)
-  nibInit : CodeAt image (if isSg then RnibLoop - 4#64 else R1 + 112#64) (if isSg then (rodecNibCode.drop 28).take 1 else rnBlkNibInitVf)
+  nibInit : if isSg then CodeAt image (RnibLoop - 4#64) ((rodecNibCode.drop 28).take 1)
+            else VfNibEntry image R1 RnibLoop
   nibLoop : CodeAt image RnibLoop rnBlkNibLoop
   nibEnd  : CodeAt image RnibEnd (if isSg then rnBlkNibEndSg else rnBlkNibEndVf)
   hRneg     : Rneg = if isSg then R1 - 0x4fc#64 else R1 + 96#64
@@ -950,11 +952,15 @@ private theorem neg_to_nib {image : Image} {R1 Rneg RnibLoop RnibEnd : Word} {is
     have hrr4 : RegsPreserved [.x7] s r4 := SymState.regsPreserved rnPresNeg s _
     have hmr4 : ∀ a, r4.getMem a = s.getMem a := SymState.memEq_of_nil rnMemNeg s _
     have hr4_7 : r4.getReg .x7 = offv + 88#64 := by rw [hr4, SymState.toState_getReg]; simp only [rnSymNeg.res, RegFile.get, E.eval, BinOp.eval, h30]
-    have stNI := symRun_reloc rnSymNibInitVf rnIndepNibInitVf hNI r4 hp4 trivial
-    refine ⟨_, Steps.of_eq (stN.trans stNI) rfl rfl, ?_, ?_, fun a => (SymState.memEq_of_nil rnMemNibInitVf r4 _ a).trans (hmr4 a),
-      rp_chain hrr4 (SymState.regsPreserved rnPresNibInitVf r4 _)⟩
-    · rw [SymState.toState_pc, hRL]; simp only [rnSymNibInitVf.res, E.eval]; bv_omega
-    · rw [SymState.toState_getReg]; simp only [rnSymNibInitVf.res, RegFile.get, E.eval, BinOp.eval, hrr4 .x6 (by decide), hr4_7]
+    have stNI := hNI r4 hp4
+    refine ⟨_, Steps.of_eq (stN.trans stNI) rfl rfl, rfl, ?_, ?_, ?_⟩
+    · rw [MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide),
+        hrr4 .x6 (by decide), hr4_7]
+    · intro a
+      rw [MachineState.getMem_setPC, MachineState.getMem_setReg, hmr4]
+    · intro r hr
+      rw [MachineState.getReg_setPC,
+        MachineState.getReg_setReg_ne _ _ _ _ (Ne.symm (by simpa using hr)), hrr4 r hr]
   · simp only [↓reduceIte] at hNeg hNI hRn hRL
     have stN := symRun_reloc rnSymNegSg rnIndepNegSg (CodeAt.sub hNeg 0 2 (by decide)) s (by rw [hpc]; bv_omega) trivial
     set r4 := rnSymNegSg.res.st.toState s (rnSymNegSg.res.pc.eval s + ((Rneg + 0#64) - 0x1000#64)) with hr4

@@ -170,18 +170,18 @@ def CODE_VF_boot : List (BitVec 32) := [
   0xfe039ae3#32, 0x001e0e13#32, 0xfe0292e3#32, 0x0ff37393#32, 0xfc039ae3#32, 0x060307a3#32, 0x01000e37#32, 0xc0010313#32, 0x00300f93#32, 0x038f9f93#32,
   0x00000893#32, 0x00000393#32, 0x00010e83#32, 0x00110113#32, 0x00739393#32, 0x01d383b3#32, 0xfe0ed8e3#32, 0x03738293#32, 0x03d2e063#32, 0x00329293#32,
   0x15028f13#32, 0x020f4263#32, 0x41e302b3#32, 0xff82b283#32, 0x000f1463#32, 0x01f282b3#32, 0x00533023#32, 0x00830313#32, 0xfd136ae3#32, 0xfb9ff06f#32,
-  0x058f0393#32, 0x0003c663#32, 0x41e308b3#32, 0xfa9ff06f#32, 0x407303b3#32, 0x980ff06f#32]
+  0x058f0393#32, 0x0003c663#32, 0x41e308b3#32, 0xfa9ff06f#32, 0x980ff06f#32]
 /-- The end of the boot (nibble loop + exit, 11 words), moved into the room the word decoders left. -/
 def CODE_VF_nib : List (BitVec 32) := [
   0x00014e83#32, 0x00fef293#32, 0x00530023#32, 0x004ede93#32, 0x01d300a3#32, 0x00110113#32, 0x00230313#32, 0xfe7362e3#32, 0x61c360e3#32, 0x97030113#32,
   0x18c0006f#32]
-/-- One unreachable word (`nop`) that pads the room the word decoders left. -/
-def CODE_VF_gap : List (BitVec 32) := [
-  0x00000013#32]
+/-- R12. SUB falls through to the nibble loop after the relocated jump. -/
+def CODE_VF_nib_init : List (BitVec 32) := [
+  0x407303b3#32]
 
 def verifyCode : List (BitVec 32) :=
   CODE_vf_start ++ CODE_hout_node_c1 ++ CODE_hout_nodem ++ CODE_hash_merge_m ++ CODE_run_chain ++ CODE_leaf_pos ++ CODE_divmod_144_nhtx ++ CODE_divmod_128_64 ++ CODE_unrank_cw ++
-  CODE_check_hmsg ++ CODE_decode_hmsg_fields ++ CODE_build_dp0_only ++ CODE_fold_ok ++ CODE_VF_gap ++ CODE_VF_nib ++ CODE_unrank_wots ++ CODE_unrank_half ++ CODE_load_le_bytes ++ CODE_load_le_15 ++
+  CODE_check_hmsg ++ CODE_decode_hmsg_fields ++ CODE_build_dp0_only ++ CODE_fold_ok ++ CODE_VF_nib_init ++ CODE_VF_nib ++ CODE_unrank_wots ++ CODE_unrank_half ++ CODE_load_le_bytes ++ CODE_load_le_15 ++
   CODE_divmod_limbs32 ++ CODE_unpack_sig ++ CODE_bgs_verify ++ CODE_ht_verify ++ CODE_path_slots ++ CODE_fold_buf ++ CODE_run_fold ++ CODE_fold_go ++ CODE_VF_boot
 
 /-- The table of the weighted middle words (`CodeW.Dig.midTab`, 255 bytes and a zero), just below the data section. -/
@@ -302,7 +302,7 @@ def verifyImage : Image := ⟨verifyCode, bootData⟩
 def layout69 : Layout := { secretKey := 0, publicKey := 32, message := 48, signature := 80 }
 /-- Any submission with this layout and this verify image has the same verify runs. -/
 def vfSub : Submission := { sizes := { signature := S_BYTES }, layout := layout69, image := fun _ => verifyImage }
-theorem verify_byteSize : verifyImage.byteSize = 6020 := by decide +kernel
+theorem verify_byteSize : verifyImage.byteSize = 6016 := by decide +kernel
 theorem dataBase_verify : dataBase verifyImage = 0xfffe50 := by decide +kernel
 
 abbrev RODATA_LO : Nat := 0xfffa70

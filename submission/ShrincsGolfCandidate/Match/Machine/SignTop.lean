@@ -53,7 +53,7 @@ private theorem getReg_writeBytesAsWords (s : MachineState) (base : Word) (bs : 
       rw [ih _ hlen]; rfl
 
 theorem sign_init (sk : SecretKey) (msg : Message) : let s := initialState submission69 .sign (sk, msg)
-    s.pc = 0x1000#64 ∧ s.getReg .x2 = 0xfffcd0#64 ∧ s.getReg .x8 = 0#64 ∧ SkSeedInMem s (skSeedOf sk) ∧
+    s.pc = 0x1000#64 ∧ s.getReg .x2 = 0xfffd70#64 ∧ s.getReg .x8 = 0#64 ∧ SkSeedInMem s (skSeedOf sk) ∧
     SkPrfInMem s (skPrfOf sk) ∧ MsgInMem s msg ∧ SgGen.LebAt s ∧
     ∀ a : Word, 80 ≤ a.toNat → a.toNat < SG_DB → s.getMem a = 0 := by
   rw [sign_fold]
@@ -82,7 +82,7 @@ theorem sign_init (sk : SecretKey) (msg : Message) : let s := initialState submi
       (m _).trans ((m2 _ (.inl (by decide))).trans ((k 1 (by decide)).trans (RodInit.prf_hi sk)))⟩,
     fun i hi => (m _).trans (RodInit.load_bytes s1 48 msg rfl (by decide) i (by omega)),
     hleb,
-    fun a h h' => (hi_eq a h).trans (RodInit.data_zero SG_DB 816 _ _ SgGen.data_length (by decide) h')⟩
+    fun a h h' => (hi_eq a h).trans (RodInit.data_zero SG_DB 652 _ _ SgGen.data_length (by decide) h')⟩
 
 /-! ### The end -/
 
@@ -218,7 +218,7 @@ theorem sign_sim (HT : HtTreeSpec3 signImage SG_PC_ht_tree) (P0 : Pre0Spec) (HS 
     (Riscv.execute signImage CYCLE_LIMIT (initialState submission69 .sign (sk, msg))) (signIdealS searchP (againU fullUP) sk msg) := by
   obtain ⟨hpc, h2, h8, hsd, hpr, hms, hleb, hz⟩ := SgTop.sign_init sk msg
   obtain ⟨u, k, cyc, hk, hc, hboot, up, u2, u15, ums, ur0, ur1, ur14, umt, uro, umem⟩ :=
-    SignBoot.run _ hpc h2 h8 hleb (fun a ha hb => hz a (by omega) (by change a.toNat < 0xfffcd0; omega))
+    SignBoot.run _ hpc h2 h8 hleb (fun a ha hb => hz a (by omega) (by change a.toNat < 0xfffd70; omega))
   have hseed : SkSeedInMem u (skSeedOf sk) :=
     ⟨(umem _ (by decide)).trans hsd.1, (umem _ (by decide)).trans hsd.2⟩
   have hprf : SkPrfInMem u (skPrfOf sk) :=
@@ -236,14 +236,14 @@ theorem sign_sim (HT : HtTreeSpec3 signImage SG_PC_ht_tree) (P0 : Pre0Spec) (HS 
      fun i hi => (ur14 i hi).trans (r14_words i hi),
      fun i hi => (umt i hi).trans (mt_words i hi)⟩
   have hzero : ∀ a : Word, 80 ≤ a.toNat → a.toNat < RO_R0 → u.getMem a = 0 := fun a h h' =>
-    (umem a h').trans (hz a h (by change a.toNat < 0xffe4f0 at h'; change a.toNat < 0xfffcd0; omega))
+    (umem a h').trans (hz a h (by change a.toNat < 0xffe4f0 at h'; change a.toNat < 0xfffd70; omega))
   have hbody := SgTop.body_run HT PK (skSeedOf sk) (skPrfOf sk) msg u _ _
     (fun t3 r0 => signLoopS searchP (againU fullUP) (skSeedOf sk) msg t3 r0 M_FTS 0 0 [] [])
     (fun t3 r0 x h => SgTop.loop_run P0 HS M_FTS 0 0 [] [] x (Nat.zero_add _) (by decide) h)
     up u2 u15 hseed hprf hmsg uro utab umid hzero
   have hfull := SgTop.srun
-    (m' := 19000 + SgTop.MAIN_STEPS (trCyc 3 + msCyc 3 + trBl 3) (SgTop.LOOP_STEPS M_FTS 0))
-    (Q := fun t o c => SgTop.Done t o ∧ c.cycles ≤ 19000 +
+    (m' := 20000 + SgTop.MAIN_STEPS (trCyc 3 + msCyc 3 + trBl 3) (SgTop.LOOP_STEPS M_FTS 0))
+    (Q := fun t o c => SgTop.Done t o ∧ c.cycles ≤ 20000 +
       SgTop.MAIN_CYC (130 * trBl 3 + (trCyc 3 + msCyc 3)) (SgTop.LOOP_CYC M_FTS 0))
     hboot (hbody.conseq le_rfl (by
       rintro t o c ⟨hd, hcost⟩ _
@@ -252,7 +252,7 @@ theorem sign_sim (HT : HtTreeSpec3 signImage SG_PC_ht_tree) (P0 : Pre0Spec) (HS 
   rintro t o c ⟨⟨hf, h5, h10, ho⟩, hc'⟩ _
   refine ⟨hf, h5, ?_, ho, rfl, ?_⟩
   · rw [h10]; cases o <;> rfl
-  · have h1 : 19000 + SgTop.MAIN_CYC (130 * trBl 3 + (trCyc 3 + msCyc 3)) (SgTop.LOOP_CYC M_FTS 0) + 1 < CYCLE_LIMIT :=
+  · have h1 : 20000 + SgTop.MAIN_CYC (130 * trBl 3 + (trCyc 3 + msCyc 3)) (SgTop.LOOP_CYC M_FTS 0) + 1 < CYCLE_LIMIT :=
       by decide +kernel
     exact Nat.lt_of_le_of_lt (Nat.add_le_add_right hc' 1) h1
 

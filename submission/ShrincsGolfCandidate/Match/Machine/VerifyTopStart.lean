@@ -278,11 +278,11 @@ theorem parsed_eq (msg : Message) (p : ParsedSig) : verifyParsedM pk msg p = hQu
     cases J p.authTopRem carry <;> rfl
 
 /-- The whole program. -/
-theorem all_run (UN : UnpackSpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (verifyIdeal pk msg sig) 259838 256837 Done := by
+theorem all_run (UN : UnpackSpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (verifyIdeal pk msg sig) 260311 257310 Done := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := verify_init msg pk sig
   set s := initialState vfSub .verify (msg, pk, sig)
   obtain ⟨u, hst0, hu1, hux1, hux2, htabs, hmem, -⟩ := Rodec.vf_rodec s h1 h2 h6
-  refine Sim.steps hst0 14360 le_rfl le_rfl (n := 245478) (K := 242477) ?_
+  refine Sim.steps hst0 14833 le_rfl le_rfl (n := 245478) (K := 242477) ?_
   have eqall : ∀ rs : List (Nat × Nat), (∀ r ∈ rs, r.2 ≤ RO_R0) → EqOn rs s u := fun _ hle a ⟨r, hr, ha⟩ =>
     hmem a (by have := hle r hr; omega)
   have fu : Fr pk u := ⟨hux2, htabs.2.2.2.2, ⟨(hmem _ (by decide)).trans h3.1, (hmem _ (by decide)).trans h3.2⟩,

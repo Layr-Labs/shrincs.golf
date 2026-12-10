@@ -111,9 +111,9 @@ def CODE_ht_open3 : List (BitVec 32) := [
   0x00050613#32, 0x00058693#32, 0x00300513#32, 0x00000593#32, 0x01600713#32, 0x02a00793#32, 0x00004837#32, 0x30080813#32, 0xff9fe06f#32]
 def CODE_open_pad : List (BitVec 32) := [
   0x41f70733#32, 0x00a3b023#32, 0x0053b423#32, 0x01e3b823#32, 0x00b3bc23#32, 0x02c3b023#32, 0x03a3b423#32, 0x02e3b823#32, 0x02d3bc23#32, 0x04038393#32,
-  0x001c8c93#32, 0xed9a5ae3#32, 0x28030313#32, 0x00140413#32, 0x00700f93#32, 0xe9f444e3#32, 0x00610113#32, 0x6850006f#32, 0x00000013#32, 0x00015f03#32,
-  0x00214d03#32, 0x00410113#32, 0xec1ff06f#32, 0x01000fb7#32, 0x00014283#32, 0x00f2f393#32, 0x00730023#32, 0x0042d293#32, 0x005300a3#32, 0x00110113#32,
-  0x00230313#32, 0xfff162e3#32, 0xd00d8113#32, 0x010007b7#32, 0xde9fd06f#32, 0x00000013#32]
+  0x001c8c93#32, 0xed9a5ae3#32, 0x28030313#32, 0x00140413#32, 0x00700f93#32, 0xe9f444e3#32, 0xd1dfe06f#32, 0xd00d8113#32, 0xe29fd06f#32, 0x00015f03#32,
+  0x00214d03#32, 0x00410113#32, 0xec1ff06f#32, 0x00010283#32, 0x00110113#32, 0xae02da63#32, 0x00014383#32, 0x00110113#32, 0x407303b3#32, 0x0003ce03#32,
+  0x00138393#32, 0x01c30023#32, 0x00130313#32, 0x00128293#32, 0xfe0296e3#32, 0xad4ff06f#32]
 def CODE_ht_sign : List (BitVec 32) := [
   0xf2010113#32, 0x00113023#32, 0x00813423#32, 0x00913823#32, 0x01213c23#32, 0x03313023#32, 0x03413423#32, 0x03513823#32, 0x03613c23#32, 0x05713023#32,
   0x05813423#32, 0x05913823#32, 0x05a13c23#32, 0x07b13023#32, 0x06a13423#32, 0x06b13823#32, 0x06c13c23#32, 0x08d13023#32, 0x08e13423#32, 0x08f13823#32,
@@ -219,15 +219,17 @@ def CODE_hs_pre0 : List (BitVec 32) := [
   0x0202bc23#32, 0x06c2b023#32, 0x07b2b423#32, 0x038db303#32, 0x0662b823#32, 0x00d00313#32, 0x0662bc23#32, 0x0802b823#32, 0x00013083#32, 0x00813a03#32,
   0x01013a83#32, 0x01813b03#32, 0x02013d83#32, 0x03010113#32, 0xe59fe06f#32]
 /-- `u_const` in place of the unreached `sg_mt_pad`, then 8 words nothing reaches. -/
-def CODE_sg_mt_pad : List (BitVec 32) := CODE_u_const ++ [0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32]
+def CODE_sg_mt_pad : List (BitVec 32) := CODE_u_const ++ [
+  0x010007b7#32, 0x00ffe337#32, 0x4f030313#32, 0x00400f93#32, 0x00100e93#32, 0x1580206f#32, 0x00000013#32, 0x00000013#32]
 def CODE_sg_ro_pad : List (BitVec 32) := [
-  0xc4810313#32, 0x30000eb7#32, 0x01ce9e93#32, 0xfc700f13#32, 0x00000293#32, 0x00010383#32, 0x00110113#32, 0x00729293#32, 0x007282b3#32, 0xfe03d8e3#32,
-  0x03828e13#32, 0x007e6c63#32, 0x003e1e13#32, 0x006e0e33#32, 0x000e3e03#32, 0x01e39463#32, 0x01de0e33#32, 0x01c33023#32, 0x00830313#32, 0xfb810f93#32,
-  0xfdf360e3#32, 0x5050006f#32, 0x00128293#32, 0x26511923#32, 0x34d0006f#32]
+  0x30000eb7#32, 0x01ce9e93#32, 0xfc700f13#32, 0xda878f93#32, 0x00000293#32, 0x00010383#32, 0x00110113#32, 0x00729293#32, 0x007282b3#32, 0xfe03d8e3#32,
+  0x03828e13#32, 0x007e6c63#32, 0x003e1e13#32, 0x006e0e33#32, 0x000e3e03#32, 0x01e39463#32, 0x01de0e33#32, 0x01c33023#32, 0x00830313#32, 0xfdf362e3#32,
+  0x5090006f#32, 0x00530023#32, 0x00130313#32, 0x4ef31ee3#32, 0x4e10006f#32]
 def CODE_SG_mt_boot : List (BitVec 32) := [
-  0x00ffe337#32, 0x4f030313#32, 0x00400f93#32, 0x00100293#32, 0x00000e13#32, 0x0ff00f13#32, 0x0012f393#32, 0x0012d293#32, 0x00038e63#32, 0x00028663#32,
-  0x001e0e13#32, 0xfedff06f#32, 0x00013283#32, 0x00810113#32, 0xfe1ff06f#32, 0x01c30023#32, 0x00130313#32, 0xffff0f13#32, 0xfc0f18e3#32, 0x00030023#32,
-  0x00130313#32, 0xffff8f93#32, 0x000f8c63#32, 0xffff8393#32, 0xfa0398e3#32, 0x01000337#32, 0x97030313#32, 0xfa5ff06f#32, 0xbccfe06f#32]
+  0x00000e13#32, 0x02000f13#32, 0x00014283#32, 0x00110113#32, 0x1002e293#32, 0x0012f393#32, 0x007e0e33#32, 0x01c30023#32, 0x00130313#32, 0x0012d293#32,
+  0xffd296e3#32, 0xffff0f13#32, 0xfc0f1ce3#32, 0xfe030fa3#32, 0xffff8f93#32, 0x040f8463#32, 0xfddf90e3#32, 0xfff30f13#32, 0xf0030313#32, 0x00500293#32,
+  0x00014383#32, 0x00114e03#32, 0x00210113#32, 0x007303b3#32, 0x0003c503#32, 0x01c50533#32, 0x00a38023#32, 0x00138393#32, 0xffe398e3#32, 0xfff28293#32,
+  0xfc029ce3#32, 0x97078313#32, 0xf81ff06f#32, 0xbb8fe06f#32]
 def signCode : List (BitVec 32) :=
   CODE_sg_start ++ (CODE_SG_ms_far ++ (CODE_ms_go ++ (CODE_ms_search ++ (CODE_ms_base ++ (CODE_ms_kids ++ (CODE_ms_hjoin ++ (CODE_ms_htip ++ (CODE_ms_append ++ (CODE_ms_link ++ (CODE_ms_mark ++ (CODE_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hout_node_c1 ++ (CODE_hout_nodem ++ (CODE_hash_merge_m ++ (CODE_run_chain ++ (CODE_sg_mt_pad ++ (CODE_mulmod ++ (CODE_coefs ++ (CODE_poly_at ++ (CODE_leaf_pos ++ (CODE_SG_ht_leaf ++ (CODE_ht_tree ++ (CODE_sg_ro_pad ++ (CODE_divmod_128_64 ++ (CODE_unrank_cw ++ (CODE_check_hmsg ++ (CODE_decode_hmsg_fields ++ (CODE_build_dp0_only ++ (CODE_unrank_wots ++ (CODE_unrank_half ++ (CODE_store_le_bytes ++ (CODE_muladd_limbs32 ++ (CODE_bgs_build_owner ++ (CODE_bgs_sign ++ (CODE_sg_pad ++ (CODE_restore ++ (CODE_ht_open3 ++ (CODE_open_pad ++ (CODE_ht_sign ++ (CODE_hs_path ++ (CODE_hs_coefs ++ (CODE_pack_sig ++ (CODE_fold_buf ++ (CODE_run_fold ++ (CODE_SG_fold_go ++ (CODE_fold_ok ++ (CODE_u1_offers ++ (CODE_u_stop ++ (CODE_u_offer ++ (CODE_u_word ++ (CODE_u_hit ++ (CODE_u2_root ++ (CODE_hs_again ++ (CODE_hs_pre0 ++ (CODE_SG_mt_boot))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
 
@@ -456,11 +458,11 @@ def msParams : List Byte := [
   27#8, 49#8, 154#8, 23#8, 201#8, 12#8, 152#8, 7#8, 247#8, 4#8, 163#8, 0#8, 206#8, 0#8, 8#8, 15#8, 15#8, 28#8, 22#8, 0#8, 203#8, 109#8, 170#8, 45#8, 57#8, 25#8, 7#8, 13#8,
   7#8, 11#8, 151#8, 10#8, 243#8, 0#8, 16#8, 0#8, 4#8, 162#8, 236#8, 24#8, 9#8, 0#8, 236#8, 118#8, 140#8, 67#8, 35#8, 2#8, 32#8, 0#8, 5#8, 162#8, 236#8, 24#8, 9#8, 0#8,
   236#8, 118#8, 140#8, 67#8, 23#8, 10#8, 35#8, 2#8, 64#8, 0#8, 6#8, 162#8, 236#8, 24#8, 9#8, 0#8, 236#8, 118#8, 140#8, 67#8, 23#8, 10#8, 23#8, 5#8, 35#8, 2#8]
-abbrev SG_DB : Nat := 0xfffcd0
-def sgData : List Byte := msParams ++ List.replicate 6 0#8 ++ bootData
+abbrev SG_DB : Nat := 0xfffd70
+def sgData : List Byte := msParams ++ bootData
 
 def signImage : Image := ⟨signCode, sgData⟩
-theorem sign_byteSize : signImage.byteSize = 13312 := by decide +kernel
+theorem sign_byteSize : signImage.byteSize = 13168 := by decide +kernel
 theorem dataBase_sign : dataBase signImage = SG_DB := by decide +kernel
 theorem ms_end : RO_MS + msBytes.length = RO_MT := by decide +kernel
 

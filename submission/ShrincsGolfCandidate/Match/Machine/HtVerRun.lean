@@ -81,7 +81,7 @@ theorem layer_spec (V : Env s0 gd p authTop) (X : FoldV) {s : MachineState} {l :
     obtain ⟨t, n, cyc, hn, hcyc, st, tr, tm, hT⟩ := head_ans V hl (hF.step u6 (by simp)) u1 u2 u3 u4
     exact ⟨n, cyc, t, hn, st, u3.keep tr (by decide), (u5.mono (by decide)).trans tr hid (by decide), (sub' _ (by simp) u6).trans (sub' _ (by simp) tm),
       costMono (costAdd u7 (costSteps _ _)) (by omega) (by decide), hT⟩)
-  refine (SimRun.bind_flat h1 (m₂ := 12733 + 700) (fun t a c ht _ => ?_)).conseq (by decide) (fun _ _ _ h _ => h)
+  refine (SimRun.bind_flat h1 (m₂ := 12740 + 700) (fun t a c ht _ => ?_)).conseq (by decide) (fun _ _ _ h _ => h)
   obtain ⟨t1, t2, t3h, t4, t5⟩ := ht
   have t3 : MemEqOutside (lyRng s0) s t := sub _ (fun r hr => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; tauto) t3h
   cases hO : headO p l a with

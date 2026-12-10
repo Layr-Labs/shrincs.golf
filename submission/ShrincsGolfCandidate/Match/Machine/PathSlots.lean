@@ -15,7 +15,7 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
 set_option maxRecDepth 8000
 
-abbrev PS (k : Nat) : Word := 0x22dc#64 + BitVec.ofNat 64 (4 * k)
+abbrev PS (k : Nat) : Word := 0x22f8#64 + BitVec.ofNat 64 (4 * k)
 abbrev cut (i n : Nat) : List (BitVec 32) := (CODE_path_slots.drop i).take n
 
 theorem blk {k n fuel : Nat} {r : Result} (hrun : symRun {} (cut k n) (PS k) fuel = some r) (h : k + n ≤ 57) (s : MachineState) (hpc : s.pc = PS k) (ho : r.obligs s) :

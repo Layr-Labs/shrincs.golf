@@ -62,9 +62,9 @@ private theorem getReg_writeBytesAsWords (s : MachineState) (base : Word) (bs : 
       rw [ih _ hlen]; rfl
 
 theorem sign_init (sk : SecretKey) (msg : Message) : let s := initialState submission69 .sign (sk, msg)
-    s.pc = 0x1000#64 ∧ s.getReg .x2 = 0xfffdb0#64 ∧ s.getReg .x8 = 0#64 ∧ SkSeedInMem s (skSeedOf sk) ∧
-    SkPrfInMem s (skPrfOf sk) ∧ MsgInMem s msg ∧ RestoreSign.FileAt s ∧
-    ∀ a : Word, 80 ≤ a.toNat → a.toNat < 0xfffdb0 → s.getMem a = 0 := by
+    s.pc = 0x1000#64 ∧ s.getReg .x2 = 0xfffd80#64 ∧ s.getReg .x8 = 0#64 ∧ SkSeedInMem s (skSeedOf sk) ∧
+    SkPrfInMem s (skPrfOf sk) ∧ MsgInMem s msg ∧ SgGen.LebAt s ∧
+    ∀ a : Word, 80 ≤ a.toNat → a.toNat < 0xfffd80 → s.getMem a = 0 := by
   rw [sign_fold]
   set d := RodInit.dataSt SG_DB sgFile with hd
   set s1 := d.writeBytesAsWords (BitVec.ofNat 64 0) (bytes sk) with h1
@@ -76,7 +76,7 @@ theorem sign_init (sk : SecretKey) (msg : Message) : let s := initialState submi
     RodInit.load_ne _ 0 32 _ _ (RodInit.len_bytes sk) (by decide) (.inr h)
   have k : ∀ i, 8 * i + 8 ≤ 32 → s1.getMem (BitVec.ofNat 64 (0 + 8 * i)) = sk.extractLsb' (64 * i) 64 :=
     RodInit.load_bytes _ 0 sk rfl (by decide)
-  have hdata : RestoreSign.FileAt d := RestoreSign.FileAt.of_writeBytesAsWords initialMachine
+  have hdata : SgGen.LebAt d := SgGen.LebAt.of_writeBytesAsWords initialMachine
   refine ⟨by simp only [h2, h1, hd, MachineState.pc_setReg, MachineState.pc_writeBytesAsWords]; rfl,
     MachineState.getReg_setReg_eq (by decide),
     by rw [MachineState.getReg_setReg_ne _ _ _ _ (by decide), h2, h1, hd, RodInit.dataSt,
@@ -89,7 +89,7 @@ theorem sign_init (sk : SecretKey) (msg : Message) : let s := initialState submi
     hdata.of_getMem_eq fun a ha => (m a).trans ((m2 a (.inr (by omega))).trans (m1 a (by omega))),
     fun a h h' => ?_⟩
   rw [m, m2 _ (.inr h), m1 _ (by omega)]
-  exact RodInit.data_zero SG_DB 577 _ _ RestoreSign.file_length (by decide) h'
+  exact RodInit.data_zero SG_DB 640 _ _ SgGen.data_length (by decide) h'
 
 /-! ### The end -/
 

@@ -39,7 +39,7 @@ theorem tab_eq : ShrincsGolfCandidate.S2795.Sheet.at2 = at2 ∧ ShrincsGolfCandi
     Match2769.Pu = Pu ∧ Match2769.Hc = Hc ∧ Match2769.Lc = Lc := ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 /-- Sheet and scheme agree. -/
 theorem sheet_params : Z = Z_POS ∧ LD = LIFETIME + EARLY_CAP := by decide +kernel
-theorem sheet_acc : acc = (Z_POS * (2 ^ 52 * 173 * 167 * 255 ^ 12 * 143) * HMSG_MULT : Nat) / 2 ^ 256 := by decide +kernel
+theorem sheet_acc : acc = (Z_POS * (2 ^ 52 * 255 ^ 15) * HMSG_MULT : Nat) / 2 ^ 256 := by decide +kernel
 
 end ShrincsGolfCandidate.KeyW.Sheet
 

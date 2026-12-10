@@ -18,8 +18,8 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 
 /-- `unpack_sig`. The signature itself (bytes 80 to 2845) is not changed. A rejected one ends at the failing exit of `vf_start`. -/
 def UnpackSpec : Prop :=
-  ∀ (s : MachineState) (sig : Sig), s.pc = VF_PC_unpack_sig → RodataAt s → readBuffer s 80 S_BYTES = sig → StackOK s 80 → (s.getReg .x2).toNat ≤ RODATA_LO →
-    ∃ t k cyc, k ≤ 65000 ∧ cyc ≤ 65000 ∧ Steps verifyImage s k cyc t ∧
+  ∀ (s : MachineState) (sig : Sig), s.pc = VF_PC_unpack_sig → RodataAt s → readBuffer s 80 S_BYTES = sig → StackOK s 80 → (s.getReg .x2).toNat ≤ RODATA_LO → s.getReg .x13 = 0x1000000#64 →
+    ∃ t k cyc, k ≤ 54500 ∧ cyc ≤ 54500 ∧ Steps verifyImage s k cyc t ∧
       match decodeSig sig with
       | none => t.pc = 0x1124#64
       | some p => (t.pc = 0x1004#64 ∧ RegsPreserved allClob s t ∧ MemEqOutside [(0x1060, 0x10e0), (0x1800, 0x30a0), stk s 80] s t) ∧ SigInMem t p
@@ -46,7 +46,7 @@ layer fails, at the failing exit of `vf_start`. The stack pointer is not restore
 def HtSpec : Prop :=
   ∀ (s : MachineState) (gd : GoodDigest) (p : ParsedSig) (authTop : Nat) (msg : Node × Node), s.pc = VF_PC_ht_verify → Encodable p →
     authTop * 2 ^ mBit 3 1 < MERKLE_RADIX → RodataAt s → SigInMem s p → DigMem s gd → SlotsInMem s gd.pos p → TopSlot s authTop →
-    (∀ l < 4, DpInMem s (dpA l) (htW l) (htV l)) → StackOK s 208 → (s.getReg .x2).toNat ≤ RODATA_LO →
+    (∀ l < 4, DpInMem s (dpA l) (htW l) (htV l)) → StackOK s 208 → (s.getReg .x2).toNat ≤ RODATA_LO → s.getReg .x22 = 0x30a0#64 →
     NodeRegs s .x10 .x11 .x12 msg.1 → NodeRegs s .x13 .x14 .x15 msg.2 →
     SimRun verifyImage s (layersM gd.pos p authTop 3 0 msg) 112000 (fun t r c =>
       (RegsPreserved (.x2 :: allClob) s t ∧ MemEqOutside [(0x1000, 0x1060), (0x1260, 0x1310), (0x1360, 0x1380), (0x1600, 0x19c0), stk s 208] s t) ∧ Cost c 110000 1740 ∧

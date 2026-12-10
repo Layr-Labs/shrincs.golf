@@ -19,20 +19,20 @@ set_option maxRecDepth 8000
 theorem htVerify_spec (s : MachineState) (hpc : s.pc = VF_PC_ht_verify) (gd : GoodDigest) (p : ParsedSig) (authTop : Nat) (msg : Node × Node)
     (hp : Encodable p) (hro : RodataAt s) (hsig : SigInMem s p) (hgd : DigMem s gd) (hsl : SlotsInMem s gd.pos p) (hat : TopSlot s authTop)
     (htop : authTop * 2 ^ mBit 3 1 < MERKLE_RADIX) (hdp : ∀ l < 4, DpInMem s (dpA l) (htW l) (htV l)) (hsp : StackOK s 208) (hhi : (s.getReg .x2).toNat ≤ RODATA_LO)
-    (hL : NodeRegs s .x10 .x11 .x12 msg.1) (hR : NodeRegs s .x13 .x14 .x15 msg.2) :
+    (h22 : s.getReg .x22 = 0x30a0#64) (hL : NodeRegs s .x10 .x11 .x12 msg.1) (hR : NodeRegs s .x13 .x14 .x15 msg.2) :
     SimRun verifyImage s (layersM gd.pos p authTop 3 0 msg) 112000 (fun t r c =>
       (RegsPreserved (.x2 :: allClob) s t ∧ MemEqOutside [(0x1000, 0x1060), (0x1260, 0x1310), (0x1360, 0x1380), (0x1600, 0x19c0), stk s 208] s t) ∧ Cost c 110000 1739 ∧
       match r with
       | none => t.pc = 0x1124#64
       | some pk => t.pc = 0x10fc#64 ∧ ∃ raw, HoutAt t raw ∧ pk = pkRootOf raw) :=
-  HtVer.run_spec ⟨hp, hro, hsig, hgd, hsl, hat, htop, hdp, hsp.1, hsp.2.1, hhi⟩ hpc hL hR
+  HtVer.run_spec ⟨hp, hro, hsig, hgd, hsl, hat, htop, hdp, hsp.1, hsp.2.1, hhi⟩ hpc h22 hL hR
 
 theorem root_words (raw : BitVec 256) : (pkRootOf raw).extractLsb' 0 64 = raw.extractLsb' 0 64 ∧ (pkRootOf raw).extractLsb' 64 64 = raw.extractLsb' 64 64 := by
   constructor <;> (unfold pkRootOf; ext i hi; simp [show i < 128 by omega, show 64 + i < 128 by omega])
 
 /-- The interface that the main program uses. -/
-theorem htVerify_iface : HtSpec := fun s gd p authTop msg hpc hp htop hro hsig hgd hsl hat hdp hsp hhi hL hR => by
-  refine (htVerify_spec s hpc gd p authTop msg hp hro hsig hgd hsl hat htop hdp hsp hhi hL hR).conseq le_rfl ?_
+theorem htVerify_iface : HtSpec := fun s gd p authTop msg hpc hp htop hro hsig hgd hsl hat hdp hsp hhi h22 hL hR => by
+  refine (htVerify_spec s hpc gd p authTop msg hp hro hsig hgd hsl hat htop hdp hsp hhi h22 hL hR).conseq le_rfl ?_
   rintro t r c ⟨h1, h2, h3⟩ _
   refine ⟨h1, HtVer.costMono h2 le_rfl (by decide), ?_⟩
   rcases r with _ | k

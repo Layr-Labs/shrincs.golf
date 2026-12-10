@@ -52,7 +52,7 @@ noncomputable def valP (Φ : (I → Owner) → Owner → Owner → ℚ) (Ψ : (I
 /-- What the middle rounds hand over at round 2: the integers `S` bound the real value of rounds 2 to 14 in all four relations. -/
 def Mid2 (q : ℕ) (S : St) : Prop := ∀ (I : Type) [Fintype I] [DecidableEq I], Fintype.card I = q → InvP q KT S (I := I) (valP PWL.lastP P512L.lastO 12).1 (valP PWL.lastP P512L.lastO 12).2
 /-- **The last round and the twelve middle rounds at load `q`**, from kernel checks. -/
-theorem mid2 {q : ℕ} (hq : q ≤ 28) {S : ℕ → St} {P : ℕ → Par} (s : P512L.startC q (S 12) = true) (c : ∀ r < 12, ChkL q (S (r + 1)) (S r) (P r)) : Mid2 q (S 0) := fun I _ _ hI => by
+theorem mid2 {q : ℕ} (hq : q ≤ 28) {S : ℕ → St} {P : ℕ → Par} (s : PWL.startC q (S 12) = true) (c : ∀ r < 12, ChkL q (S (r + 1)) (S r) (P r)) : Mid2 q (S 0) := fun I _ _ hI => by
   have h : ∀ n ≤ 12, InvP q KT (S (12 - n)) (I := I) (valP PWL.lastP P512L.lastO n).1 (valP PWL.lastP P512L.lastO n).2 := by
     intro n
     induction n with

@@ -68,6 +68,23 @@ theorem verify_fold (msg : Message) (pk : PublicKey) (sig : Sig) : initialState 
       (BitVec.ofNat 64 80) (bytes sig)).setReg .x2 (BitVec.ofNat 64 (dataBase verifyImage)) := rfl
   rw [h, dataBase_verify]
 
+private theorem getReg_after_loadR5 (s : MachineState) (base : Word) (bs : List (BitVec 8)) (r : Reg) :
+    (s.writeBytesAsWords base bs).getReg r = s.getReg r := by
+  induction bs using WellFounded.induction (measure List.length).wf generalizing s base with
+  | h bs ih =>
+    cases bs with
+    | nil => unfold MachineState.writeBytesAsWords; rfl
+    | cons b bs' =>
+      rw [MachineState.writeBytesAsWords]
+      have hlen : ((b :: bs').drop 8).length < (b :: bs').length := by simp <;> omega
+      rw [ih _ hlen]; rfl
+
+/-- The real verify loader starts the decoder's counter at zero for every input. -/
+theorem verify_initial_x28 (msg : Message) (pk : PublicKey) (sig : Sig) :
+    (initialState vfSub .verify (msg, pk, sig)).getReg .x28 = 0#64 := by
+  rw [verify_fold, MachineState.getReg_setReg_ne _ _ _ _ (by decide), RodInit.dataSt]
+  simp only [getReg_after_loadR5] <;> rfl
+
 /-- [zV] The initial state: the decoder stream, the packed path widths, the inputs, zeros below the table. -/
 theorem verify_init (msg : Message) (pk : PublicKey) (sig : Sig) : let s := initialState vfSub .verify (msg, pk, sig)
     s.pc = 0x1000#64 ∧ s.getReg .x2 = 0xfffe10#64 ∧ PkInMem s pk ∧ MsgInMem s msg ∧ readBuffer s 80 S_BYTES = sig ∧

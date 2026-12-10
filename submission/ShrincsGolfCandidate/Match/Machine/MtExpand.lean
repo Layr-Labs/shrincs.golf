@@ -190,7 +190,29 @@ private theorem addr (i : Nat) : dst i + signExtend12 111#12 = pos i := by
   change BitVec.ofNat 64 (0xfff901+i) + BitVec.ofNat 64 111 = _
   rw [bv_ofNat_add]; unfold pos; congr 1; omega
 
-private theorem one {image : Image} {R : Word} (hc : CodeAt image R words)
+/-- Instructions used after initialization. R is the address origin for
+    the loop offsets. No instruction is fetched at R or R+4 by this loop. -/
+structure BodyAt (image : Image) (R : Word) : Prop where
+  at_load : CodeAt image (R + 8#64) ((words.drop 2).take 1)
+  at_fill : CodeAt image (R + 12#64) ((words.drop 3).take 3)
+  at_pop : CodeAt image (R + 16#64) ((words.drop 4).take 2)
+  at_emit : CodeAt image (R + 24#64) ((words.drop 6).take 1)
+  at_inc : CodeAt image (R + 28#64) ((words.drop 7).take 3)
+  at_lab : CodeAt image (R + 40#64) ((words.drop 10).take 2)
+  at_test : CodeAt image (R + 48#64) ((words.drop 12).take 2)
+  at_last : CodeAt image (R + 56#64) ((words.drop 14).take 1)
+
+private theorem bodyOfFull {image : Image} {R : Word} (h : CodeAt image R words) : BodyAt image R :=
+  ⟨CodeAt.sub h 2 1 (by decide),
+    CodeAt.sub h 3 3 (by decide),
+    CodeAt.sub h 4 2 (by decide),
+    CodeAt.sub h 6 1 (by decide),
+    CodeAt.sub h 7 3 (by decide),
+    CodeAt.sub h 10 2 (by decide),
+    CodeAt.sub h 12 2 (by decide),
+    CodeAt.sub h 14 1 (by decide)⟩
+
+private theorem one {image : Image} {R : Word} (hc : BodyAt image R)
     (r : Row) (s : MachineState) (h : Inv R r s) (g : good r = true) :
     ∃ t, Steps image s r.cost r.cost t ∧ Inv R r.next t ∧ Outside s t ∧ Kept s t := by
   rcases r with ⟨p,i,k,a,n,v⟩
@@ -205,11 +227,11 @@ private theorem one {image : Image} {R : Word} (hc : CodeAt image R words)
     have hk : k < 3 := of_decide_eq_true g
     obtain ⟨u, hu, up, u5, ur, um⟩ := ld_step (A := 0xfffe10+8*k) (by decide)
       (show fetch image s = some (.base (.LD .x5 .x2 0#12)) by
-        rw [CodeAt.fetch_at hc 2 0x00013283#32 rfl s hp]; rfl) h2 (by omega) (by omega)
+        rw [CodeAt.fetch_at hc.at_load 0 0x00013283#32 rfl s (by simpa using hp)]; rfl) h2 (by omega) (by omega)
     have ue : u.getReg .x5 = entry k := u5.trans (m.1 k hk)
     have u2 := (ur .x2 (by decide)).trans h2
     change s.pc = R + 8#64 at hp
-    have st := symRun_reloc fillRun fillIndep (CodeAt.sub hc 3 3 (by decide)) u
+    have st := symRun_reloc fillRun fillIndep hc.at_fill u
       (by rw [up,hp]; bv_omega) trivial
     let t := fillRun.res.st.toState u (fillRun.res.pc.eval u + ((R+12#64)-0x1000#64))
     have mem : ∀ x, t.getMem x = s.getMem x := fun x =>
@@ -229,7 +251,7 @@ private theorem one {image : Image} {R : Word} (hc : CodeAt image R words)
     · change u.getReg .x5 &&& 15#64 = entry k &&& 15#64; rw [ue]
   | pop =>
     have h6 : s.getReg .x6 = dst i := h6 (by simp)
-    have st := symRun_reloc popRun popIndep (CodeAt.sub hc 4 2 (by decide)) s hp trivial
+    have st := symRun_reloc popRun popIndep hc.at_pop s hp trivial
     let t := popRun.res.st.toState s (popRun.res.pc.eval s + ((R+16#64)-0x1000#64))
     have mem : ∀ x, t.getMem x = s.getMem x := SymState.memEq_of_nil popMem s t.pc
     have mm := same m mem
@@ -244,7 +266,7 @@ private theorem one {image : Image} {R : Word} (hc : CodeAt image R words)
     have h6 : s.getReg .x6 = dst i := h6 (by simp)
     have hg : i < 255 ∧ v.truncate 8 = label i := by simpa [good] using g
     have hf : fetch image s = some (.base (.SB .x6 .x28 111#12)) := by
-      rw [CodeAt.fetch_at hc 6 0x07c307a3#32 rfl s hp]; rfl
+      rw [CodeAt.fetch_at hc.at_emit 0 0x07c307a3#32 rfl s (by simpa using hp)]; rfl
     have hi := hg.1
     have hs := Steps.of_sb hf (by
       rw [h6,addr]; apply accessValid_of_nat
@@ -256,7 +278,7 @@ private theorem one {image : Image} {R : Word} (hc : CodeAt image R words)
     have u6 : u.getReg .x6 = dst i := h6
     change s.pc = R + 24#64 at hp
     have up : u.pc = R + 28#64 := by change s.pc + 4#64 = _; rw [hp]; bv_omega
-    have st := symRun_reloc incRun incIndep (CodeAt.sub hc 7 3 (by decide)) u up trivial
+    have st := symRun_reloc incRun incIndep hc.at_inc u up trivial
     let t := incRun.res.st.toState u (incRun.res.pc.eval u + ((R+28#64)-0x1000#64))
     have mem : ∀ x, t.getMem x = (s.setByte (pos i) (label i)).getMem x :=
       SymState.memEq_of_nil incMem u t.pc
@@ -272,7 +294,7 @@ private theorem one {image : Image} {R : Word} (hc : CodeAt image R words)
     · change u.getReg .x7 + 0xffffffffffffffff#64 = n + 0xffffffffffffffff#64; rw [u7]
   | bump =>
     have h6 : s.getReg .x6 = dst i := h6 (by simp)
-    have st := symRun_reloc labRun labIndep (CodeAt.sub hc 10 2 (by decide)) s hp trivial
+    have st := symRun_reloc labRun labIndep hc.at_lab s hp trivial
     let t := labRun.res.st.toState s (labRun.res.pc.eval s + ((R+40#64)-0x1000#64))
     have mem : ∀ x, t.getMem x = s.getMem x := SymState.memEq_of_nil labMem s t.pc
     have mm := same m mem
@@ -286,7 +308,7 @@ private theorem one {image : Image} {R : Word} (hc : CodeAt image R words)
     · change s.getReg .x28 + 1#64 = v + 1#64; rw [h28]
   | test =>
     have h6 : s.getReg .x6 = dst i := h6 (by simp)
-    have st := symRun_reloc testRun testIndep (CodeAt.sub hc 12 2 (by decide)) s hp trivial
+    have st := symRun_reloc testRun testIndep hc.at_test s hp trivial
     let t := testRun.res.st.toState s (testRun.res.pc.eval s + ((R+48#64)-0x1000#64))
     have mem : ∀ x, t.getMem x = s.getMem x := SymState.memEq_of_nil testMem s t.pc
     have mm := same m mem
@@ -302,7 +324,7 @@ private theorem one {image : Image} {R : Word} (hc : CodeAt image R words)
     have h6 : s.getReg .x6 = dst i := h6 (by simp)
     have hg : i = 255 ∧ label i = 0#8 := by simpa [good] using g
     have hf : fetch image s = some (.base (.SB .x6 .x0 111#12)) := by
-      rw [CodeAt.fetch_at hc 14 0x060307a3#32 rfl s hp]; rfl
+      rw [CodeAt.fetch_at hc.at_last 0 0x060307a3#32 rfl s (by simpa using hp)]; rfl
     have hs := Steps.of_sb hf (by rw [h6,addr,hg.1]; decide)
     have hz : (s.getReg .x0).truncate 8 = label i := hg.2.symm
     rw [h6,addr,hz] at hs
@@ -315,7 +337,7 @@ private theorem one {image : Image} {R : Word} (hc : CodeAt image R words)
     · change s.pc+4#64 = R+60#64; rw [hp]; bv_omega
   | done => contradiction
 
-private theorem complete {image : Image} {R : Word} (hc : CodeAt image R words) (n : Nat) :
+private theorem complete {image : Image} {R : Word} (hc : BodyAt image R) (n : Nat) :
     ∀ (r : Row) (c : Nat) (s : MachineState), Inv R r s → check n r c = true →
     ∃ t, Steps image s c c t ∧ t.pc = R + 60#64 ∧ t.getReg .x2 = 0xfffe28#64 ∧
       (∀ i < 256, t.getByte (pos i) = label i) ∧ Outside s t ∧ Kept s t := by
@@ -348,6 +370,30 @@ private theorem readInput {s : MachineState} (h : BootAt s) :
   rw [Nat.add_assoc]
   exact (h _ (by omega)).trans (chk k hk b hb)
 
+private theorem finish {image : Image} {R : Word} {s u : MachineState} {n : Nat}
+    (hc : BodyAt image R) (hin : BootAt s) (st : Steps image s n n u)
+    (um : ∀ x, u.getMem x = s.getMem x) (ur : Kept s u) (ui : Inv R start u) :
+    ∃ t, Steps image s (n + 1221) (n + 1221) t ∧ t.pc = R + 60#64 ∧ t.getReg .x2 = 0xfffe28#64 ∧ LebAt t ∧
+      (∀ k < 32, t.getMem (BitVec.ofNat 64 (0xfff970 + 8*k)) = bytesToWordLE ((mtBytes.drop (8*k)).take 8)) ∧
+      (∀ a : Word, a.toNat < 0xfff970 ∨ 0xfffa70 ≤ a.toNat → t.getMem a = s.getMem a) ∧
+      RegsPreserved [.x2,.x5,.x6,.x7,.x28] s t := by
+  obtain ⟨t, ht, tp, t2, out, tm, tr⟩ := complete hc 353 start 1221 u ui receipt
+  have keep := fun (x : Word) (hx : x.toNat < 0xfff970 ∨ 0xfffa70 ≤ x.toNat) => (tm x hx).trans (um x)
+  refine ⟨t,st.trans ht,tp,t2,?_,?_,keep,ur.trans tr (fun _ h => h) (fun _ h => h)⟩
+  · have bh := hin.of_getMem_eq (t := t) (fun x hx => keep x (.inr (by omega)))
+    intro i hi
+    have d := bh (24+i) (by omega)
+    rw [show 0xfffe10 + (24+i) = 0xfffe28+i by omega] at d
+    have chk : ∀ j < 472, bootData.getD (24+j) 0#8 = vfData.getD j 0#8 := by decide +kernel
+    exact d.trans (chk i hi)
+  · have chk : ∀ k < 32, ∀ b < 8,
+        label (8*k+b) = extractByte (bytesToWordLE ((mtBytes.drop (8*k)).take 8)) b := by decide +kernel
+    intro k hk
+    apply wordOfBytes _ _ (by omega) (by omega)
+    intro b hb
+    rw [Nat.add_assoc]
+    exact (out (8*k+b) (by omega)).trans (chk k hk b hb)
+
 theorem run {image : Image} {R : Word} (hc : CodeAt image R words)
     (s : MachineState) (hpc : s.pc = R) (hsp : s.getReg .x2 = 0xfffe10#64) (hin : BootAt s) :
     ∃ t, Steps image s 1223 1223 t ∧ t.pc = R + 60#64 ∧ t.getReg .x2 = 0xfffe28#64 ∧ LebAt t ∧
@@ -366,21 +412,31 @@ theorem run {image : Image} {R : Word} (hc : CodeAt image R words)
       simp only [initRun.res,E.eval]; bv_omega
     · change s.getReg .x2 + 0xfffffffffffffaf1#64 = 0xfff901#64
       rw [hsp]; decide
-  obtain ⟨t,ht,tp,t2,out,tm,tr⟩ := complete hc 353 start 1221 u ui receipt
-  have keep := fun (x : Word) (hx : x.toNat < 0xfff970 ∨ 0xfffa70 ≤ x.toNat) => (tm x hx).trans (um x)
-  refine ⟨t,st.trans ht,tp,t2,?_,?_,keep,ur.trans tr (fun _ h => h) (fun _ h => h)⟩
-  · have bh := hin.of_getMem_eq (t := t) (fun x hx => keep x (.inr (by omega)))
-    intro i hi
-    have d := bh (24+i) (by omega)
-    rw [show 0xfffe10 + (24+i) = 0xfffe28+i by omega] at d
-    have chk : ∀ j < 472, bootData.getD (24+j) 0#8 = vfData.getD j 0#8 := by decide +kernel
-    exact d.trans (chk i hi)
-  · have chk : ∀ k < 32, ∀ b < 8,
-        label (8*k+b) = extractByte (bytesToWordLE ((mtBytes.drop (8*k)).take 8)) b := by decide +kernel
-    intro k hk
-    apply wordOfBytes _ _ (by omega) (by omega)
-    intro b hb
-    rw [Nat.add_assoc]
-    exact (out (8*k+b) (by omega)).trans (chk k hk b hb)
+  exact finish (bodyOfFull hc) hin st um ur ui
+
+def shortInitWords : List (BitVec 32) := words.take 1
+shrincs_block r5Init := symRun {} shortInitWords 0x2550#64 2
+
+/-- Short verify bootstrap. Sign still uses the general two-instruction entry.
+    The caller supplies x28 = 0 from the actual loader. -/
+theorem runShort {image : Image}
+    (head : CodeAt image 0x2550#64 shortInitWords) (hc : BodyAt image 0x254c#64)
+    (s : MachineState) (hpc : s.pc = 0x2550#64) (hsp : s.getReg .x2 = 0xfffe10#64)
+    (hzero : s.getReg .x28 = 0#64) (hin : BootAt s) :
+    ∃ t, Steps image s 1222 1222 t ∧ t.pc = 0x2588#64 ∧ t.getReg .x2 = 0xfffe28#64 ∧ LebAt t ∧
+      (∀ k < 32, t.getMem (BitVec.ofNat 64 (0xfff970 + 8*k)) = bytesToWordLE ((mtBytes.drop (8*k)).take 8)) ∧
+      (∀ a : Word, a.toNat < 0xfff970 ∨ 0xfffa70 ≤ a.toNat → t.getMem a = s.getMem a) ∧
+      RegsPreserved [.x2,.x5,.x6,.x7,.x28] s t := by
+  have st := symRun_sound r5Init head s hpc trivial
+  let u := r5Init.res.toState s
+  have um : ∀ x, u.getMem x = s.getMem x := fun _ => rfl
+  have ur : Kept s u := SymState.regsPreserved (by decide) s u.pc
+  have ui : Inv 0x254c#64 start u := by
+    refine ⟨rfl, hsp, fun _ => ?_, hzero, fun h => False.elim (h rfl),
+      fun h => False.elim (h rfl), fun k hk => (um _).trans (readInput hin k hk),
+      fun j hj => False.elim (Nat.not_lt_zero j hj)⟩
+    change s.getReg .x2 + 0xfffffffffffffaf1#64 = 0xfff901#64
+    rw [hsp]; decide
+  exact finish hc hin st um ur ui
 
 end ShrincsGolfCandidate.S2769.Machine.MtExpand

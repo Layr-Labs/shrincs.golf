@@ -294,11 +294,21 @@ def vfData : List Byte := [
   88#8, 64#8, 100#8, 135#8]
 def bootData : List Byte := mtPacked ++ vfData
 
-def verifyImage : Image := ⟨verifyCode, bootData⟩
+def promotedBe3VerifyImage : Image := ⟨verifyCode, bootData⟩
+
+/-- bal7hazar / yukon-autoresearch, promoted submission e204f005. R5 V2 layout, sharing the original
+    decoder and input bytes. Only the verify selection uses this shortened image. -/
+def verifyImageR5 : Image :=
+  ⟨verifyCode.take 1365 ++ (verifyCode.drop 1366).take 44 ++ [0xb00ff06f#32], bootData⟩
+
+def verifyImage : Image := verifyImageR5
+
+theorem r5_same_boot_data : verifyImage.data = promotedBe3VerifyImage.data := rfl
+theorem r5_same_stack_base : dataBase verifyImage = dataBase promotedBe3VerifyImage := rfl
 def layout69 : Layout := { secretKey := 0, publicKey := 32, message := 48, signature := 80 }
 /-- Any submission with this layout and this verify image has the same verify runs. -/
 def vfSub : Submission := { sizes := { signature := S_BYTES }, layout := layout69, image := fun _ => verifyImage }
-theorem verify_byteSize : verifyImage.byteSize = 6140 := by decide +kernel
+theorem verify_byteSize : verifyImage.byteSize = 6136 := by decide +kernel
 theorem dataBase_verify : dataBase verifyImage = 0xfffe10 := by decide +kernel
 
 abbrev RODATA_LO : Nat := 0xfffa70

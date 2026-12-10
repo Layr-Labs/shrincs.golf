@@ -174,8 +174,8 @@ theorem node_words {V : Nat} (h : V < 2 ^ 128) : nodeLo0 (BitVec.ofNat 129 V) = 
   · rw [nodeHiBit, BitVec.getLsbD, Nat.testBit_lt_two_pow (by rw [hn]; omega)]; rfl
 
 /-- The range check of the sibling leaf. -/
-theorem hi_lt {V : Nat} (h : V < 2 ^ 128) : (BitVec.ofNat 64 (V / 2 ^ 64) >>> 56).ult 138#64 = decide (V < MERKLE_RADIX) := by
-  rw [bv_shr_ofNat_eq _ _ (by omega), bv_ult_eq, bv_ofNat_toNat_of_lt (by omega), show (138#64 : Word).toNat = 138 from rfl, show MERKLE_RADIX = 138 * 2 ^ 120 from rfl]
+theorem hi_lt {V : Nat} (h : V < 2 ^ 128) : (BitVec.ofNat 64 (V / 2 ^ 64) >>> 56).ult 136#64 = decide (V < MERKLE_RADIX) := by
+  rw [bv_shr_ofNat_eq _ _ (by omega), bv_ult_eq, bv_ofNat_toNat_of_lt (by omega), show (136#64 : Word).toNat = 136 from rfl, show MERKLE_RADIX = 136 * 2 ^ 120 from rfl]
   refine decide_eq_decide.2 ?_
   omega
 
@@ -296,7 +296,7 @@ theorem head_ans (V : Env s0 gd p authTop) {s : MachineState} {l tree lf : Nat} 
     simp only [Result.toState, SymState.toState_getReg, b74.res, RegFile.get, E.eval, BinOp.eval, w9, w8, w10, k4, aR, aR8, gR, gR8, gT, rv64_remu_ofNat Q _ hQ c3 c2]
   have y5 : (b74.res.toState w).getReg .x5 = BitVec.ofNat 64 0x1000 := rfl
   have p4 : (b74.res.toState w).pc = if p.carried l * htCarryT l + Q % htCarryT l < MERKLE_RADIX then pcv 89 else 0x1124#64 := by
-    have e : (b74.res.toState w).pc = if (!BitVec.ult ((b74.res.toState w).getReg .x31 >>> 56) 138#64) = true then 0x1124#64 else pcv 89 := rfl
+    have e : (b74.res.toState w).pc = if (!BitVec.ult ((b74.res.toState w).getReg .x31 >>> 56) 136#64) = true then 0x1124#64 else pcv 89 := rfl
     rw [e, y31, hi_lt hfit]
     by_cases h : p.carried l * htCarryT l + Q % htCarryT l < MERKLE_RADIX
     · rw [if_pos h, decide_eq_true h]; rfl
@@ -334,7 +334,7 @@ theorem head_ans (V : Env s0 gd p authTop) {s : MachineState} {l tree lf : Nat} 
     unfold A0
     rw [d0, d1, ← y30, ← y31]
     refine ⟨?_, ?_, ?_, d2⟩ <;> simp [Result.toState, SymState.toState_getMem, b91.res, memEval, Addr.eval, E.eval, y5]
-  have p5 : (b91.res.toState z).pc = VF_PC_divmod_128_64 + WOTS_unrank_wots := rfl
+  have p5 : (b91.res.toState z).pc = VF_PC_divmod_128_64 + WOTS_VF_unrank_wots := rfl
   have l5 : (b91.res.toState z).getReg .x1 = pcv 94 := rfl
   have x10 : (b91.res.toState z).getReg .x10 = BitVec.ofNat 64 (0xfffa70 + 128 * l) := (r4 .x9 (by decide)).trans hR.x9
   have x11' : (b91.res.toState z).getReg .x11 = BitVec.ofNat 64 rk := x11
@@ -347,7 +347,7 @@ theorem head_ans (V : Env s0 gd p authTop) {s : MachineState} {l tree lf : Nat} 
   have mn : (BitVec.ofNat 64 (0xfffa70 + 128 * l)).toNat = 0xfffa70 + 128 * l := bv_ofNat_toNat_of_lt (by omega)
   have hV := (htL_le l hl).2.2.2.2.2.2
   have hL := (htL_le l hl).1
-  obtain ⟨t, k6, y6, hk6, hy6, s6, ⟨p6, r6, m6⟩, D⟩ := unrankWots_spec wotsAt_VF y p5 l rk (BitVec.ofNat 64 (0xfffa70 + 128 * l)) hl hrk
+  obtain ⟨t, k6, y6, hk6, hy6, s6, ⟨p6, r6, m6⟩, D⟩ := unrankWotsV_spec wotsAt_VF y p5 l rk (BitVec.ofNat 64 (0xfffa70 + 128 * l)) hl hrk
     (fun i hi => by
       rw [bv_ofNat_add, V.get hFy _ (by unfold Saf; omega), ← bv_ofNat_add]; exact V.ro.meta hl i hi)
     (by rw [mn]; omega) (by rw [mn, x2n]; omega) (by rw [mn]; unfold MEMORY_BYTES; omega)

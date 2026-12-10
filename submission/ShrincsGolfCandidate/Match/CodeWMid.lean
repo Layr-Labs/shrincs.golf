@@ -38,7 +38,7 @@ set_option exponentiation.threshold 10000000
 set_option Elab.async false
 namespace PWS
 open PDW PWL
-open P512L (startC)
+open PWL (startC)
 open P512S (St Par)
 theorem start2 : startC 2 R2.S12 = true := by decide +kernel
 theorem mid2_2 : Mid2 2 R2.S0 := mid2 (by norm_num) (S := fun r => match r with | 0 => R2.S0 | 1 => R2.S1 | 2 => R2.S2 | 3 => R2.S3 | 4 => R2.S4 | 5 => R2.S5 | 6 => R2.S6 | 7 => R2.S7 | 8 => R2.S8 | 9 => R2.S9 | 10 => R2.S10 | 11 => R2.S11 | _ => R2.S12)

@@ -37,7 +37,7 @@ theorem byteAt (s : MachineState) (a b : Nat) (h8 : a % 8 = 0) (hb : b < 8) (ha 
   exact h
 
 /-- A word of the received signature. -/
-theorem sig_word {s : MachineState} {sig : Sig} (h : readBuffer s 80 S_BYTES = sig) (i : Nat) (hi : 8 * i + 8 ≤ 2760) :
+theorem sig_word {s : MachineState} {sig : Sig} (h : readBuffer s 80 S_BYTES = sig) (i : Nat) (hi : 8 * i + 8 ≤ 2759) :
     s.getMem (BitVec.ofNat 64 (80 + 8 * i)) = wd sig.toNat (64 * i) := by
   apply BitVec.eq_of_getLsbD_eq
   intro k hk
@@ -183,7 +183,7 @@ theorem loop {s0 : MachineState} {sig : Sig} {a b : Nat} {hi : Nat → Nat} (hro
     exact ⟨u, (st.trans st').of_eq (by omega) (by omega), h3, h4⟩
 
 /-- Bits of the stream, as bits of the signature. -/
-theorem cut_eq (sig : Sig) (o n : Nat) (h : o + n ≤ 4132) : sig.toNat / 2 ^ (15960 + o) % 2 ^ n = ((sig.extractLsb' OFF_STREAM STREAM_BITS).extractLsb' o n).toNat := by
+theorem cut_eq (sig : Sig) (o n : Nat) (h : o + n ≤ 4127) : sig.toNat / 2 ^ (15960 + o) % 2 ^ n = ((sig.extractLsb' OFF_STREAM STREAM_BITS).extractLsb' o n).toNat := by
   apply Nat.eq_of_testBit_eq
   intro i
   rw [BitVec.extractLsb'_toNat, BitVec.extractLsb'_toNat, Nat.testBit_mod_two_pow, Nat.testBit_mod_two_pow, Nat.testBit_div_two_pow, Nat.testBit_shiftRight,
@@ -276,7 +276,7 @@ theorem pathSlots_spec : PathSpec := by
       have e : val sig.toNat (15960 + slotOff q j) ((slotBits q).getD j 0) (if h : j < N_MERKLE then p.hi ⟨j, h⟩ else 0) = slotBase q p j := by
         rw [val, slotBase, stream_bit hdec]
         refine congrArg _ (congrArg (· * _) ?_)
-        have ho : slotOff q j + (120 - (slotBits q).getD j 0) ≤ 4132 := by
+        have ho : slotOff q j + (120 - (slotBits q).getD j 0) ≤ 4127 := by
           obtain ⟨r1, r2⟩ := row_ok _ (sh_lt 1 q.lf1.val) _ (sh_lt 3 q.lf3.val)
           rw [slotOff_eq, slotBits_eq, ← (r1 j hj).1]
           rcases (show j + 1 < 36 ∨ j + 1 = 36 by omega) with h | h

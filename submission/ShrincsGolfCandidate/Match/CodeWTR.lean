@@ -12,7 +12,7 @@ section
 set_option maxRecDepth 1000000
 set_option exponentiation.threshold 100000
 namespace PWP
-open P512P hiding Dt1.m N0_real N1_real Num1 Num1.cG Num1.cO Num1.cV Num1.cW Num1.dO Num1.dU Num1.dV Num1.mk Num1.ok Num1.pD Num1.pH Num1.rG Num1.rO Num1.rV Num1.rW Num1.rY Num1.u1 Num1.u2 Num1.v0 Num1.v1 Num1.v2 Num1.v3 Num1.v4 Num1.w Num1.w8 Num1.yG Num1.yW Num1.yb Num1.yh cM_real card_pth cn4 cov_real mP mP_bij nx1_real ow0 pairLe_model pair_real ptM ptM_inj rd0 rd1 rdT rdT_tp tpM um_rdT
+open P512P hiding Dt1.m Num1 Num1.cG Num1.cO Num1.cV Num1.cW Num1.dO Num1.dU Num1.dV Num1.mk Num1.ok Num1.pD Num1.pH Num1.rG Num1.rO Num1.rV Num1.rW Num1.rY Num1.u1 Num1.u2 Num1.v0 Num1.v1 Num1.v2 Num1.v3 Num1.v4 Num1.w Num1.w8 Num1.yG Num1.yW Num1.yb Num1.yh
 set_option linter.unusedSectionVars false
 open Finset
 open P512S hiding APg Bd ChkL DW F2 Fa Fa8 Fa_eq Fa_get G_eq K1OK K2OKm KDOK KSOK LLg LSg LW LW_ex LawOK LawOK.mono LawOK.take Loc Loc.kt Loc.l2 Loc.lD Loc.lJ Loc.lS Loc.lT Loc.mk Loc.mt Loc.sq OO OO_sum PL PNok RCS_eq ScOK TJOK TLg TSOK TSlit TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le TpM UU W4 W4_open W4p WL WL_eq Wd ZT base_ok cC cM card_wd cks_spec cksq_spec count count2 countQ countT countW cov0 cov0T covZ cov_tau cross cross1 d0_step dig dig_le expand fixA fixR frZ frZ_le_one frZ_le_tw frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc frc_dep full_lt gG gJ gT gT_eq gU gU_dep gU_le gU_nonneg gU_sum gl_sum gps_sum gpt_wd gr gt21 gt_eq instNonemptyWd instTape instTpM inv_r inv_step k1_of_kd k1_sum k2C k2C_spec k2_ok kap kdC_spec kd_ok ksC_spec ks_ok law8 lawC_spec law_ok leaf2 load m1R_sound m1_step m1_val m2R_sound m2_step mR_sound m_step m_step_whole midV midV_eq midX midX_eq mom mom_split mom_succ mq_eq nG nG_eq nu_gpt okS okS_lv one oq_eq ot_eq own2 ownRound ownRound_self ownT own_cls own_fac own_leaf own_sum pairRound pairSum pairSum_paths pair_load pb_eq pbn pk pk_eq pk_slot pr pr2M pr2M_dep pr2M_eq pr2M_nonneg pr2_K2 pr2_TS pr_K1 pr_KD pr_KS pr_TJ pr_dep pr_eq pr_nonneg pr_pair pre pre_nonneg roots_le round_law rounds_ok run_sound sT_le same same1 sbs_eq scQ scQ_ok scr sl7 sliceR_sound sp_eq step_ok sum_ind tS_eq tau tau_cap tau_le tjC_spec tj_le tj_ok tow_eq tsA_spec tsQ tsQ_ok ts_ok tw tw_mob tw_sum two_moments ug_eq wd wgt wt_eq zD zD_eq zK zK_eq zN zN_eq zT zT_eq zTs zTs_eq zd zd_eq zpD_eq zp_eq
@@ -107,7 +107,7 @@ theorem val1_of (h2 : 2 ≤ q) (hq : q ≤ 28) (hI : Fintype.card I = q) {L : L1
 
 /-! ### The table -/
 /-- **One load, one number of first owners** (`U = 2 go g`). -/
-theorem pairLe_of {U m go g : ℕ} [NeZero U] (h : P512F.Cs U m (go * 2) g) (h2 : 2 ≤ q) (hq : q ≤ 28) {L : L1T} (hL : L.Ok) {L0 : R0T} (hL0 : ∀ D : Dt1, L0.Ok 28 D.X) {B : ℚ} (c : Cert L L0 q go g B) : PairLe U q B := by
+theorem pairLe_of {U m go g : ℕ} [NeZero U] (h : PWF.Cs U m (go * 2) g) (h2 : 2 ≤ q) (hq : q ≤ 28) {L : L1T} (hL : L.Ok) {L0 : R0T} (hL0 : ∀ D : Dt1, L0.Ok 28 D.X) {B : ℚ} (c : Cert L L0 q go g B) : PairLe U q B := by
   obtain ⟨D, N, hB⟩ := c
   have e : 2 ≤ go ∧ 1 ≤ g := by rcases h.e with ⟨-, a, b, -⟩ | ⟨-, a, b, -⟩ | ⟨-, a, b, -⟩ <;> omega
   exact pairLe_model h ((r0_bound e.1 e.2 (Fintype.card_fin q) N.ok (r0_le hq (hL0 D)) (val1_of h2 hq (Fintype.card_fin q) hL N)).trans hB)
@@ -122,11 +122,11 @@ theorem table_pair_of {L : L1T} (hL : L.Ok) {L0 : R0T} (hL0 : ∀ D : Dt1, L0.Ok
   have s : ∀ {U q : ℕ} [NeZero U] (k : ℕ), U ∣ 64 → q ≤ 1 → PairLe U q (Sheet.at2 Sheet.Pu k q / 2 ^ 320) := fun k hU hq => (PairSmall.pair_small hU hq).trans (by positivity)
   refine ⟨fun q hq => ?_, fun q hq => ?_, fun q hq => ?_⟩ <;> rcases Nat.lt_or_ge q 2 with h | h
   · exact s 0 (by norm_num) (by omega)
-  · exact pairLe_of P512F.c16 h hq hL hL0 (c16 q h hq)
+  · exact pairLe_of PWF.c16 h hq hL hL0 (c16 q h hq)
   · exact s 1 (by norm_num) (by omega)
-  · exact pairLe_of P512F.c32 h hq hL hL0 (c32 q h hq)
+  · exact pairLe_of PWF.c32 h hq hL hL0 (c32 q h hq)
   · exact s 2 (by norm_num) (by omega)
-  · exact pairLe_of P512F.c64 h hq hL hL0 (c64 q h hq)
+  · exact pairLe_of PWF.c64 h hq hL hL0 (c64 q h hq)
 end PWP
 end
 
@@ -138,7 +138,7 @@ open P512K hiding K1r K1r_eq Lcr LdG LdG.e LdG.h16 LdG.h32 LdG.h64 LdG.mk LdG.s 
 open P512S hiding APg Bd ChkL DW Fa Fa8 Fa_eq Fa_get G_eq K1OK K2OKm KDOK KSOK LLg LSg LW LW_ex LawOK LawOK.mono LawOK.take Loc Loc.kt Loc.l2 Loc.lD Loc.lJ Loc.lS Loc.lT Loc.mk Loc.mt Loc.sq OO OO_sum PL PNok RCS_eq ScOK T3 TJOK TLg TSOK TSlit TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le TpM UU W4 W4_open W4p WL WL_eq Wd ZT b16_nn base_ok cC cM card_wd cks_spec cksq_spec cm count count2 countQ countT countW cov0 cov0T covZ cov_tau cross cross1 d0_step dL dig dig_le expand fG fixA fixR frZ frZ_le_one frZ_le_tw frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc frc_dep full_lt gG gJ gT gT_eq gU gU_dep gU_le gU_nonneg gU_sum get_mem gl_sum gps_sum gpt_wd gr gt21 gt_eq instNonemptyWd instTape instTpM inv_r inv_step k1_of_kd k1_sum k2C k2C_spec k2_ok kap kdC_spec kd_ok ksC_spec ks_ok law8 lawC_spec law_ok leaf2 load m1R_sound m1_step m1_val m2R_sound m2_step mR_sound m_step m_step_whole midV midV_eq midX midX_eq mom mom_split mom_succ mq_eq mrg_nn nG nG_eq nu_gpt okS okS_lv one oq_eq ot_eq own2 ownRound ownRound_self ownT own_cls own_fac own_leaf own_sum pairRound pairSum pairSum_paths pair_load pb_eq pbn pk pk_eq pk_slot pr pr2M pr2M_dep pr2M_eq pr2M_nonneg pr2_K2 pr2_TS pr_K1 pr_KD pr_KS pr_TJ pr_dep pr_eq pr_nonneg pr_pair pre pre_nonneg pv roots_le round_law rounds_ok rt run_sound sH sT_le same same1 sbs_eq scQ scQ_ok scr sl7 sliceR_sound sp_eq stD stF stM step_ok stp sum_ind tS_eq tau tau_cap tau_le tjC_spec tj_le tj_ok tow_eq tsA_spec tsQ tsQ_ok ts_ok tw tw_mob tw_sum two_moments ug_eq w2 wd wgt wt_eq zD zD_eq zK zK_eq zN zN_eq zT zT_eq zTs zTs_eq zd zd_eq zpD_eq zp_eq
 open PWS
 open Finset
-open P512P hiding Dt1.m N0_real N1_real Num1 Num1.cG Num1.cO Num1.cV Num1.cW Num1.dO Num1.dU Num1.dV Num1.mk Num1.ok Num1.pD Num1.pH Num1.rG Num1.rO Num1.rV Num1.rW Num1.rY Num1.u1 Num1.u2 Num1.v0 Num1.v1 Num1.v2 Num1.v3 Num1.v4 Num1.w Num1.w8 Num1.yG Num1.yW Num1.yb Num1.yh cM_real card_pth cn4 cov_real mP mP_bij nx1_real ow0 pairLe_model pair_real ptM ptM_inj rd0 rd1 rdT rdT_tp tpM um_rdT
+open P512P hiding Dt1.m Num1 Num1.cG Num1.cO Num1.cV Num1.cW Num1.dO Num1.dU Num1.dV Num1.mk Num1.ok Num1.pD Num1.pH Num1.rG Num1.rO Num1.rV Num1.rW Num1.rY Num1.u1 Num1.u2 Num1.v0 Num1.v1 Num1.v2 Num1.v3 Num1.v4 Num1.w Num1.w8 Num1.yG Num1.yW Num1.yb Num1.yh
 open PWP
 open P512V hiding LcOk LcOk.j LcOk.k1 LcOk.kD LcOk.kH LcOk.kO LcOk.kV LcOk.mk LcOk.s LcOk.s8 LcOk.t LcOk.t8 ckS_ok lc_ok
 open PWV

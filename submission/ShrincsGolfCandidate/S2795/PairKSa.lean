@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.S2795.PairLinkA
 namespace P512K
 open P512S Finset
 open P512G hiding cond_ble an_eq
-open ShrincsGolfCandidate.M167_2832.SplitFast (nth)
+open ShrincsGolfCandidate.M167_2832.SplitFast (nth cond_ble)
 set_option exponentiation.threshold 100000
 theorem pE (a b : ℕ) : Nat.pow a b = a ^ b := rfl
 theorem dE (a b : ℕ) : Nat.div a b = a / b := rfl

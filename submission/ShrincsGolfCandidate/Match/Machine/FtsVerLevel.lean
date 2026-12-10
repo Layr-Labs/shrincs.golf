@@ -163,7 +163,7 @@ theorem nodeRed {e : Env gd p} {r d idx : Nat} {s : MachineState} (h : Mid e r d
     have vr : RegsPreserved [.x1, .x13] u v := resRegs rfl u
     have vm : ∀ a, v.getMem a = u.getMem a := resMem rfl u
     have v1 : v.getReg .x1 = 0x1e0c#64 := by simp only [hv, Result.toState_getReg, c14.res, RegFile.get, E.eval]
-    have v13 : v.getReg .x13 = 138#64 := by simp only [hv, Result.toState_getReg, c14.res, RegFile.get, E.eval]
+    have v13 : v.getReg .x13 = 136#64 := by simp only [hv, Result.toState_getReg, c14.res, RegFile.get, E.eval]
     have vpc : v.pc = VF_PC_hout_node_c1 := rfl
     have hMv : Mid e r d idx v := hMu.step vr (memAll vm) (by decide)
     simp only [← vm] at hm

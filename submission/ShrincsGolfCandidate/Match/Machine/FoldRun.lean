@@ -85,7 +85,7 @@ theorem foldBuf_of {image : Image} {b : Word} (hc : CodeAt image b CODE_fold_buf
 
 /-! ### `fold_ok` -/
 
-private theorem foNat (l : Nat) (hl : l < 4) : (htL l = 21 ∧ foldA l = 14 ∧ foldM l = 7 ∧ htW l = 54 ∧ l % 2 = 0) ∨ (htL l = 22 ∧ foldA l = 15 ∧ foldM l = 8 ∧ htW l = 43 ∧ l % 2 = 1) := by
+theorem foNat (l : Nat) (hl : l < 4) : (htL l = 21 ∧ foldA l = 14 ∧ foldM l = 7 ∧ htW l = 54 ∧ l % 2 = 0) ∨ (htL l = 22 ∧ foldA l = 15 ∧ foldM l = 8 ∧ htW l = 43 ∧ l % 2 = 1) := by
   interval_cases l <;> decide
 
 /-- One digit: done with 3, or on to the next digit, or done with 0. -/
@@ -553,7 +553,7 @@ private theorem hdr_layer (K l lf c : Nat) : ((packHdr0 0 K l lf c 0 0 >>> 12) &
   have e : (1#64 : Word).toNat = 2 ^ 1 - 1 := rfl
   rw [BitVec.toNat_and, e, Nat.and_two_pow_sub_one_eq_mod, BitVec.toNat_ushiftRight, hdr_toNat, Nat.shiftRight_eq_div_pow, bv_ofNat_toNat_of_lt (by omega)]; omega
 
-private theorem rf_head {image : Image} {b : Word} (hc : CodeAt image b CODE_run_fold) (s : MachineState) (l lf c : Nat) (hl : l < 4) (hcL : c < 32) (hpc : s.pc = b)
+theorem rf_head {image : Image} {b : Word} (hc : CodeAt image b CODE_run_fold) (s : MachineState) (l lf c : Nat) (hl : l < 4) (hcL : c < 32) (hpc : s.pc = b)
     (h13 : s.getReg .x13 = packHdr0 0 KIND_F_HT l lf c 0 0) :
     ∃ u, Steps image s 5 5 u ∧ u.pc = b + BitVec.ofNat 64 (4 * if c < foldA l then 79 else 5) ∧ RegsPreserved [.x5, .x6, .x7] s u ∧ (∀ a, u.getMem a = s.getMem a) ∧
       u.getReg .x5 = BitVec.ofNat 64 c ∧ u.getReg .x6 = BitVec.ofNat 64 (l % 2) ∧ u.getReg .x7 = BitVec.ofNat 64 (foldA l) := by

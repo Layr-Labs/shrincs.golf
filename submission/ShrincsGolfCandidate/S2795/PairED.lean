@@ -119,12 +119,46 @@ set_option maxRecDepth 100000
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono umean_nonneg)
 open P512S (hs agree1 dx L16 Wd0 Wd1 dig0 dig1 covZ0 covZ1 frZ0 frZ1 pz pz2 pz0 pz02 Tb3 Tb4 wt)
 open Finset
-abbrev D0 : Wd0 → ℕ → ℕ := dgN (a := 5) (b := 7) (c := 9) (d := 9)
-abbrev D1 : Wd1 → ℕ → ℕ := dgN (a := 7) (b := 8) (c := 8) (d := 5)
+def D0 (v : Wd0) (k : ℕ) : ℕ := let t := P512S.WL0.getD v.val (0, 0, 0, 0); if k = 0 then t.1 else if k = 1 then t.2.1 else if k = 2 then t.2.2.1 else if k = 3 then t.2.2.2 else 0
+def D1 (v : Wd1) (k : ℕ) : ℕ := let t := P512S.WL1.getD v.val (0, 0, 0, 0); if k = 0 then t.1 else if k = 1 then t.2.1 else if k = 2 then t.2.2.1 else if k = 3 then t.2.2.2 else 0
 theorem dig0_eq (v : Wd0) (j : Fin 4) : dig0 v j = D0 v j.val := by fin_cases j <;> rfl
 theorem dig1_eq (v : Wd1) (j : Fin 4) : dig1 v j = D1 v j.val := by fin_cases j <;> rfl
-theorem card0 : Fintype.card Wd0 = 173 := by decide +kernel
-theorem card1 : Fintype.card Wd1 = 167 := by decide +kernel
+theorem card0 : Fintype.card Wd0 = 255 := Fintype.card_fin 255
+theorem card1 : Fintype.card Wd1 = 255 := Fintype.card_fin 255
+private theorem cd0_le : ∀ v : Wd0, ∀ k : Fin 4, D0 v k.val ≤ get 0 [4, 6, 8, 8] k.val := by decide +kernel
+private theorem cd1_le : ∀ v : Wd1, ∀ k : Fin 4, D1 v k.val ≤ get 0 [6, 7, 7, 4] k.val := by decide +kernel
+private theorem cd0_N : ∀ a : Fin 6, ∀ b : Fin 8, ∀ c : Fin 10, ∀ d : Fin 10,
+    g4 N0 a.val b.val c.val d.val = (Finset.univ.filter fun w : Wd0 => D0 w 0 < a.val ∧ D0 w 1 < b.val ∧ D0 w 2 < c.val ∧ D0 w 3 < d.val).card := by decide +kernel
+private theorem cd1_N : ∀ a : Fin 8, ∀ b : Fin 9, ∀ c : Fin 9, ∀ d : Fin 6,
+    g4 N1 a.val b.val c.val d.val = (Finset.univ.filter fun w : Wd1 => D1 w 0 < a.val ∧ D1 w 1 < b.val ∧ D1 w 2 < c.val ∧ D1 w 3 < d.val).card := by decide +kernel
+private theorem nn_card {V : Type} [Fintype V] (dg : V → ℕ → ℕ) (t : ℕ → ℕ) :
+    ((Finset.univ.filter fun w : V => dg w 0 < t 0 ∧ dg w 1 < t 1 ∧ dg w 2 < t 2 ∧ dg w 3 < t 3).card : ℤ) = NN dg t := by
+  unfold NN; rw [Finset.card_filter]; push_cast
+  refine Finset.sum_congr rfl fun w _ => ?_
+  have hiff : (dg w 0 < t 0 ∧ dg w 1 < t 1 ∧ dg w 2 < t 2 ∧ dg w 3 < t 3) ↔ ∀ k < 4, dg w k < t k := by
+    constructor
+    · intro h k hk; have : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
+      rcases this with rfl | rfl | rfl | rfl <;> [exact h.1; exact h.2.1; exact h.2.2.1; exact h.2.2.2]
+    · intro h; exact ⟨h 0 (by norm_num), h 1 (by norm_num), h 2 (by norm_num), h 3 (by norm_num)⟩
+  by_cases h : dg w 0 < t 0 ∧ dg w 1 < t 1 ∧ dg w 2 < t 2 ∧ dg w 3 < t 3
+  · rw [if_pos h, ind_t (hiff.mp h)]
+  · rw [if_neg h, ind_f (fun h' => h (hiff.mpr h'))]
+theorem cd0 : CdOk D0 [4, 6, 8, 8] N0 where
+  le v k hk := cd0_le v ⟨k, hk⟩
+  N t ht := by
+    have h0 : t 0 < 6 := Nat.lt_succ_of_le (ht 0 (by norm_num))
+    have h1 : t 1 < 8 := Nat.lt_succ_of_le (ht 1 (by norm_num))
+    have h2 : t 2 < 10 := Nat.lt_succ_of_le (ht 2 (by norm_num))
+    have h3 : t 3 < 10 := Nat.lt_succ_of_le (ht 3 (by norm_num))
+    rw [cd0_N ⟨t 0, h0⟩ ⟨t 1, h1⟩ ⟨t 2, h2⟩ ⟨t 3, h3⟩]; exact nn_card D0 t
+theorem cd1 : CdOk D1 [6, 7, 7, 4] N1 where
+  le v k hk := cd1_le v ⟨k, hk⟩
+  N t ht := by
+    have h0 : t 0 < 8 := Nat.lt_succ_of_le (ht 0 (by norm_num))
+    have h1 : t 1 < 9 := Nat.lt_succ_of_le (ht 1 (by norm_num))
+    have h2 : t 2 < 9 := Nat.lt_succ_of_le (ht 2 (by norm_num))
+    have h3 : t 3 < 6 := Nat.lt_succ_of_le (ht 3 (by norm_num))
+    rw [cd1_N ⟨t 0, h0⟩ ⟨t 1, h1⟩ ⟨t 2, h2⟩ ⟨t 3, h3⟩]; exact nn_card D1 t
 instance : Nonempty Wd0 := Fintype.card_pos_iff.mp (by rw [card0]; norm_num)
 instance : Nonempty Wd1 := Fintype.card_pos_iff.mp (by rw [card1]; norm_num)
 section

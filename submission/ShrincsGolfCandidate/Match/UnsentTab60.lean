@@ -34,13 +34,13 @@ theorem fits_ok {L : List Rl} {b i j C : ℕ} {s : Shp} (h : fits L b i j C s = 
     obtain ⟨⟨⟨⟨rfl, h1⟩, h2⟩, h3⟩, h4⟩ := h
     exact ⟨n, l, r, rfl, h1, h2, h3, Nat.le_of_ble_eq_true h4⟩
 
-theorem fit0 : fits L 6 7 7 8054 (tr 0) = true := by decide +kernel
-theorem fit1 : fits L 6 14 20 8265 (tr 1) = true := by decide +kernel
-theorem fit2 : fits L 5 26 26 7171 (tr 2) = true := by decide +kernel
-theorem fit3 : fits L 19 33 42 7183 (tr 3) = true ∧ fits Lk 19 7 16 7183 (tr 3) = true := by decide +kernel
-theorem fit4 : fits L 6 45 45 6761 (tr 4) = true := by decide +kernel
-theorem fit5 : fits L 6 48 48 6761 (tr 5) = true := by decide +kernel
-theorem fit6 : fits L 6 52 52 6761 (tr 6) = true := by decide +kernel
+theorem fit0 : fits L 6 7 7 7549 (tr 0) = true := by decide +kernel
+theorem fit1 : fits L 6 15 21 7737 (tr 1) = true := by decide +kernel
+theorem fit2 : fits L 5 27 27 6520 (tr 2) = true := by decide +kernel
+theorem fit3 : fits L 19 34 43 7183 (tr 3) = true ∧ fits Lk 19 7 16 7183 (tr 3) = true := by decide +kernel
+theorem fit4 : fits L 6 46 46 6380 (tr 4) = true := by decide +kernel
+theorem fit5 : fits L 6 49 49 6380 (tr 5) = true := by decide +kernel
+theorem fit6 : fits L 6 53 53 6380 (tr 6) = true := by decide +kernel
 /-- Room for short lists and twins, over `S`. -/
 def M : ℕ := 2 ^ 40 + 1
 

@@ -30,22 +30,11 @@ theorem constAt_of {s : MachineState} (hro : RodataAt s) : CodeW.Dig.M.ConstAt s
     (g 3 (by decide)).trans (v 3 (by decide)), (g 4 (by decide)).trans (v 4 (by decide)), (g 5 (by decide)).trans (v 5 (by decide)),
     (g 6 (by decide)).trans (v 6 (by decide)), (g 7 (by decide)).trans (v 7 (by decide))⟩
 
-/-- The table of the decoder is in place at the start of the verifier. -/
+/-- The tables of the decoder are in place at the start of the verifier and signer. -/
+theorem r0_words : ∀ i < 32, bytesToWordLE ((r0Bytes.drop (8 * i)).take 8) = BitVec.ofNat 64 (CodeW.Dig.M.r0TabWord i) := by decide +kernel
+theorem r1_words : ∀ i < 32, bytesToWordLE ((r1Bytes.drop (8 * i)).take 8) = BitVec.ofNat 64 (CodeW.Dig.M.r1TabWord i) := by decide +kernel
+theorem r14_words : ∀ i < 32, bytesToWordLE ((r14Bytes.drop (8 * i)).take 8) = BitVec.ofNat 64 (CodeW.Dig.M.r14TabWord i) := by decide +kernel
 theorem mt_words : ∀ i < 32, bytesToWordLE ((mtBytes.drop (8 * i)).take 8) = BitVec.ofNat 64 (CodeW.Dig.M.tabWord i) := by decide +kernel
-theorem verify_midTab (msg : Message) (pk : PublicKey) (sig : Sig) : CodeW.Dig.M.MidTabAt (initialState vfSub .verify (msg, pk, sig)) := by
-  intro i hi
-  rw [verify_fold]
-  have hl : (mtBytes ++ roBytes).length = 1680 := by rw [List.length_append, mt_len, ro_len]
-  have e : (BitVec.ofNat 64 (0xfff970 + 8 * i)).toNat = 0xfff970 + 8 * i := bv_ofNat_toNat_of_lt (by omega)
-  change (((((ShrincsGolfCandidate.S2795.Machine.RodInit.dataSt RO_MT (mtBytes ++ roBytes)).writeBytesAsWords (BitVec.ofNat 64 48) (bytes msg)).writeBytesAsWords (BitVec.ofNat 64 32) (bytes pk)).writeBytesAsWords
-      (BitVec.ofNat 64 80) (bytes sig)).getMem (BitVec.ofNat 64 (0xfff970 + 8 * i)) = _)
-  rw [ShrincsGolfCandidate.S2795.Machine.RodInit.load_ne _ 80 S_BYTES _ _ (ShrincsGolfCandidate.S2795.Machine.RodInit.len_bytes sig) (by decide) (.inr (by rw [e]; have : S_BYTES = 2760 := rfl; omega)),
-    ShrincsGolfCandidate.S2795.Machine.RodInit.load_ne _ 32 16 _ _ (ShrincsGolfCandidate.S2795.Machine.RodInit.len_bytes pk) (by decide) (.inr (by rw [e]; omega)),
-    ShrincsGolfCandidate.S2795.Machine.RodInit.load_ne _ 48 32 _ _ (ShrincsGolfCandidate.S2795.Machine.RodInit.len_bytes msg) (by decide) (.inr (by rw [e]; omega))]
-  refine (ShrincsGolfCandidate.S2795.Machine.RodInit.load_word _ i RO_MT _ (by rw [hl]; decide) (by rw [hl]; omega)).trans ?_
-  rw [List.drop_append_of_le_length (by rw [mt_len]; omega), List.take_append_of_le_length (by rw [List.length_drop, mt_len]; omega)]
-  exact mt_words i hi
-
 /-- `check_hmsg` decides `dgOK` and gives the carry and the leaves of layers 3 and 2. -/
 theorem checkHmsg_spec {image : Image} {b : Word} (hc : CodeAt image b CODE_check_hmsg) (s : MachineState) (hpc : s.pc = b)
     (ans : BitVec 256) (hro : RodataAt s) (hout : HoutAt s ans) :

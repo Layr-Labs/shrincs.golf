@@ -19,21 +19,21 @@ open ShrincsGolfCandidate.S2769.Machine.PathP (sh_lt)
 
 theorem ofNat_bit (x : Nat) {k : Nat} (h : k < 64) : (BitVec.ofNat 64 x).getLsbD k = x.testBit k := by
   rw [BitVec.getLsbD_ofNat, decide_eq_true h, Bool.true_and]
-theorem enc_rem (p : ParsedSig) {c k : Nat} (hc : c < 4) (hk : k < 104) : (encodeSig p).getLsbD (8 * (2512 + 13 * c) + k) = (p.carried c).testBit k := by
+theorem enc_rem (p : ParsedSig) {c k : Nat} (hc : c < 4) (hk : k < 104) : (encodeSig p).getLsbD (8 * (2511 + 13 * c) + k) = (p.carried c).testBit k := by
   obtain ⟨o1, o2, o3, o4, -⟩ := offs
-  rw [bits_encode p (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega), show (8 * (2512 + 13 * c) + k - OFF_CARRY) / 104 = c by omega,
-    show (8 * (2512 + 13 * c) + k - OFF_CARRY) % 104 = k by omega]
-theorem enc_topbit (p : ParsedSig) {k : Nat} (hk : k < 80) : (encodeSig p).getLsbD (8 * 2564 + k) = p.authTopRem.testBit k := by
+  rw [bits_encode p (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega), show (8 * (2511 + 13 * c) + k - OFF_CARRY) / 104 = c by omega,
+    show (8 * (2511 + 13 * c) + k - OFF_CARRY) % 104 = k by omega]
+theorem enc_topbit (p : ParsedSig) {k : Nat} (hk : k < 80) : (encodeSig p).getLsbD (8 * 2563 + k) = p.authTopRem.testBit k := by
   obtain ⟨o1, o2, o3, o4, o5, -⟩ := offs
-  rw [bits_encode p (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega), show 8 * 2564 + k - OFF_TOP = k by omega]
-theorem enc_saltbit (p : ParsedSig) {k : Nat} (hk : k < 88) : (encodeSig p).getLsbD (8 * 2574 + k) = p.r.getLsbD k := by
+  rw [bits_encode p (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega), show 8 * 2563 + k - OFF_TOP = k by omega]
+theorem enc_saltbit (p : ParsedSig) {k : Nat} (hk : k < 88) : (encodeSig p).getLsbD (8 * 2573 + k) = p.r.getLsbD k := by
   obtain ⟨o1, o2, o3, o4, o5, o6, -⟩ := offs
   rw [bits_encode p (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega),
-    show 8 * 2574 + k - OFF_SALT = k by omega]
-theorem enc_midbit (p : ParsedSig) {k : Nat} (hk : k < 128) : (encodeSig p).getLsbD (8 * 2585 + k) = (p.chainLike k).getLsbD 120 := by
+    show 8 * 2573 + k - OFF_SALT = k by omega]
+theorem enc_midbit (p : ParsedSig) {k : Nat} (hk : k < 128) : (encodeSig p).getLsbD (8 * 2584 + k) = (p.chainLike k).getLsbD 120 := by
   obtain ⟨o1, o2, o3, o4, o5, o6, o7, -⟩ := offs
   rw [bits_encode p (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega),
-    show 8 * 2585 + k - OFF_MID = k by omega]
+    show 8 * 2584 + k - OFF_MID = k by omega]
 
 /-- Three instructions that set `a0`, `a1`, `a2`, then the call of `store_le_bytes`. Only the first `m'` bytes count. -/
 theorem store3' (p : ParsedSig) {idx fuel : Nat} {r : Result} (hrun : symRun {} (cut idx 3) (PK idx) fuel = some r) (hlen : idx + 3 ≤ 246) (w : BitVec 32) (imm : BitVec 21)
@@ -42,7 +42,7 @@ theorem store3' (p : ParsedSig) {idx fuel : Nat} {r : Result} (hrun : symRun {} 
     (s : MachineState) (hpc : s.pc = PK idx) (ho : r.obligs s) (hst : r.steps = 3 ∧ r.cycles = 3) (hp : (r.toState s).pc = PK (idx + 3))
     (hrg : regFilePreserved [.x10, .x11, .x12] r.st.regs = true) (hm0 : ∀ a, (r.toState s).getMem a = s.getMem a) (n m m' : Nat) (hm' : m' ≤ m) (val : Word)
     (h10 : (r.toState s).getReg .x10 = 0x50#64 + BitVec.ofNat 64 n) (h11 : (r.toState s).getReg .x11 = val) (h12 : (r.toState s).getReg .x12 = BitVec.ofNat 64 m)
-    (hm1 : 1 ≤ m) (hm8 : m ≤ 8) (hn : n + m ≤ 2760) (hsig : SigBytesAt s p n) (hbits : ∀ k < 8 * m', (encodeSig p).getLsbD (8 * n + k) = val.getLsbD k) :
+    (hm1 : 1 ≤ m) (hm8 : m ≤ 8) (hn : n + m ≤ 2759) (hsig : SigBytesAt s p n) (hbits : ∀ k < 8 * m', (encodeSig p).getLsbD (8 * n + k) = val.getLsbD k) :
     ∃ t, Steps signImage s (6 + 4 * m) (6 + 4 * m) t ∧ t.pc = PK (idx + 4) ∧ RegsPreserved callerClob s t ∧ MemEqOutside [(0x50, 0xb28)] s t ∧ SigBytesAt t p (n + m') := by
   have r1 := blk hrun hlen s hpc ho
   have g1 : RegsPreserved [.x10, .x11, .x12] s (r.toState s) := SymState.regsPreserved hrg s _
@@ -55,7 +55,7 @@ theorem store3 (p : ParsedSig) {idx fuel : Nat} {r : Result} (hrun : symRun {} (
     (s : MachineState) (hpc : s.pc = PK idx) (ho : r.obligs s) (hst : r.steps = 3 ∧ r.cycles = 3) (hp : (r.toState s).pc = PK (idx + 3))
     (hrg : regFilePreserved [.x10, .x11, .x12] r.st.regs = true) (hm0 : ∀ a, (r.toState s).getMem a = s.getMem a) (n m : Nat) (val : Word)
     (h10 : (r.toState s).getReg .x10 = 0x50#64 + BitVec.ofNat 64 n) (h11 : (r.toState s).getReg .x11 = val) (h12 : (r.toState s).getReg .x12 = BitVec.ofNat 64 m)
-    (hm1 : 1 ≤ m) (hm8 : m ≤ 8) (hn : n + m ≤ 2760) (hsig : SigBytesAt s p n) (hbits : ∀ k < 8 * m, (encodeSig p).getLsbD (8 * n + k) = val.getLsbD k) :
+    (hm1 : 1 ≤ m) (hm8 : m ≤ 8) (hn : n + m ≤ 2759) (hsig : SigBytesAt s p n) (hbits : ∀ k < 8 * m, (encodeSig p).getLsbD (8 * n + k) = val.getLsbD k) :
     ∃ t, Steps signImage s (6 + 4 * m) (6 + 4 * m) t ∧ t.pc = PK (idx + 4) ∧ RegsPreserved callerClob s t ∧ MemEqOutside [(0x50, 0xb28)] s t ∧ SigBytesAt t p (n + m) :=
   store3' p hrun hlen w imm hw hdec htgt s hpc ho hst hp hrg hm0 n m m le_rfl val h10 h11 h12 hm1 hm8 hn hsig hbits
 
@@ -84,15 +84,15 @@ theorem Digs.buf {s t : MachineState} {p : ParsedSig} {a b : Nat} (h : Digs s p 
 structure InvB (p : ParsedSig) (i : Nat) (s : MachineState) : Prop where
   pc : s.pc = PK (if i < 65 then 144 else 151)
   sig : PkIn s p
-  x8 : s.getReg .x8 = 0x50#64 + BitVec.ofNat 64 (1992 + 8 * i)
+  x8 : s.getReg .x8 = 0x50#64 + BitVec.ofNat 64 (1991 + 8 * i)
   x18 : s.getReg .x18 = 0x3808#64
   x19 : s.getReg .x19 = ADDR_SMALL_DIGS
   x20 : s.getReg .x20 = BitVec.ofNat 64 (0x3600 + 8 * i)
   mid : Mid s p 133
-  out : SigBytesAt s p (min (1995 + 8 * i) 2512)
+  out : SigBytesAt s p (min (1995 + 8 * i) 2511)
   d0 : Digs s p 0 15
   d1 : Digs s p 16 185
-  wds : ∀ i < 65, ∀ k < 64, 64 * i + k < 4136 → (encodeSig p).getLsbD (15960 + (64 * i + k)) = (s.getMem (BitVec.ofNat 64 (0x3600 + 8 * i))).getLsbD k
+  wds : ∀ i < 65, ∀ k < 64, 64 * i + k < 4128 → (encodeSig p).getLsbD (15960 + (64 * i + k)) = (s.getMem (BitVec.ofNat 64 (0x3600 + 8 * i))).getLsbD k
 
 theorem wds_keep {s t : MachineState} (hm : MemEqOutside [(0x50, 0xb28)] s t) {i : Nat} (hi : i ≤ 64) :
     t.getMem (BitVec.ofNat 64 (0x3600 + 8 * i)) = s.getMem (BitVec.ofNat 64 (0x3600 + 8 * i)) :=
@@ -116,7 +116,7 @@ theorem bits_start {p : ParsedSig} {nds : List Node} {q : HTPos} (hstr : p.strea
   have tm' : ∀ x, x ≠ BitVec.ofNat 64 (0x3600 + 8 * 64) → t.getMem x = s.getMem x := fun x hx => by
     rw [ht, Result.toState_getMem]; dsimp only [b137.res]
     rw [pkMem_cons_ne (by dsimp only [Addr.eval, E.eval]; rw [h.x10, e64]; exact hx)]; rfl
-  have t64 : t.getMem (BitVec.ofNat 64 (0x3600 + 8 * 64)) = PathP.wd N (64 * 64) ||| s.getReg .x21 <<< 36 := by
+  have t64 : t.getMem (BitVec.ofNat 64 (0x3600 + 8 * 64)) = PathP.wd N (64 * 64) ||| s.getReg .x21 <<< 31 := by
     rw [ht, Result.toState_getMem]; dsimp only [b137.res]
     rw [pkMem_cons_eq (by dsimp only [Addr.eval, E.eval]; rw [h.x10, e64])]
     dsimp only [E.eval, BinOp.eval, Addr.eval]
@@ -132,15 +132,15 @@ theorem bits_start {p : ParsedSig} {nds : List Node} {q : HTPos} (hstr : p.strea
   · simp only [ht, Result.toState_getReg, b137.res, RegFile.get, E.eval, BinOp.eval, h.x8]; rfl
   · simp only [ht, Result.toState_getReg, b137.res, RegFile.get, E.eval, BinOp.eval, h.x10]; rfl
   · simp only [ht, Result.toState_getReg, b137.res, RegFile.get, E.eval, BinOp.eval, h.x10]
-  · have str : 64 * i + k < 4132 → (encodeSig p).getLsbD (15960 + (64 * i + k)) = N.testBit (64 * i + k) := fun h1 => by
+  · have str : 64 * i + k < 4127 → (encodeSig p).getLsbD (15960 + (64 * i + k)) = N.testBit (64 * i + k) := fun h1 => by
       rw [enc_str p h1, hstr, BitVec.getLsbD_ofNat, decide_eq_true (show 64 * i + k < STREAM_BITS from h1), Bool.true_and]
     by_cases h6 : i = 64
     · subst h6
       rw [t64, BitVec.getLsbD_or, BitVec.getLsbD_shiftLeft, PathP.wd_bit, decide_eq_true hk, Bool.true_and, Bool.true_and]
-      by_cases h1 : k < 36
+      by_cases h1 : k < 31
       · rw [str (by omega), decide_eq_true h1, Bool.not_true, Bool.false_and, Bool.or_false]
-      · obtain ⟨c, rfl⟩ : ∃ c, k = 36 + c := ⟨k - 36, by omega⟩
-        rw [show 64 * 64 + (36 + c) = 4132 + c by omega, enc_four p (by omega), Nat.testBit_lt_two_pow (lt_of_lt_of_le hN (Nat.pow_le_pow_right (by decide) (by omega))),
+      · obtain ⟨c, rfl⟩ : ∃ c, k = 31 + c := ⟨k - 31, by omega⟩
+        rw [show 64 * 64 + (31 + c) = 4127 + c by omega, enc_one p (by omega), Nat.testBit_lt_two_pow (lt_of_lt_of_le hN (Nat.pow_le_pow_right (by decide) (by omega))),
           decide_eq_false h1, Bool.not_false, Bool.true_and, Bool.false_or, Nat.add_sub_cancel_left, (h.mid c (by omega)).2.2, decide_eq_true (by omega), Bool.true_and]
     · rw [str (by omega), tm' _ (fun e => h6 (by
         have e := congrArg BitVec.toNat e
@@ -152,9 +152,9 @@ theorem bits_step (p : ParsedSig) : ∀ i < 65, ∀ s, InvB p i s → ∃ t k, k
   have hpc := h.pc; rw [if_pos hi] at hpc
   obtain ⟨u, st1, up, ur, um, ub⟩ := store3' p b144 (by decide) (jw 147) (ji 147 SG_PC_store_le_bytes) rfl rfl (by decide) s hpc
     (by simp only [Result.obligs, b144.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h.x20, BitVec.add_zero, and_true]
-        exact pkAcc (by rw [strA (by omega)]; omega) (by rw [strA (by omega)]; omega)) ⟨rfl, rfl⟩ rfl rfl (fun _ => rfl) (1995 + 8 * i) 8 (min 8 (517 - 8 * i)) (by omega)
-    (s.getMem (BitVec.ofNat 64 (0x3600 + 8 * i))) (by simp only [Result.toState_getReg, b144.res, RegFile.get, E.eval, BinOp.eval, h.x8]; rw [BitVec.add_assoc]; exact congrArg (0x50#64 + ·) ((bv_ofNat_add (1992 + 8 * i) 3).trans (congrArg _ (by omega))))
-    (by simp only [Result.toState_getReg, b144.res, RegFile.get, E.eval, Addr.eval, h.x20, BitVec.add_zero]) rfl (by decide) le_rfl (by omega) (by rw [← Nat.min_eq_left (show 1995 + 8 * i ≤ 2512 by omega)]; exact h.out)
+        exact pkAcc (by rw [strA (by omega)]; omega) (by rw [strA (by omega)]; omega)) ⟨rfl, rfl⟩ rfl rfl (fun _ => rfl) (1995 + 8 * i) 8 (min 8 (516 - 8 * i)) (by omega)
+    (s.getMem (BitVec.ofNat 64 (0x3600 + 8 * i))) (by simp only [Result.toState_getReg, b144.res, RegFile.get, E.eval, BinOp.eval, h.x8]; rw [BitVec.add_assoc]; exact congrArg (0x50#64 + ·) ((bv_ofNat_add (1991 + 8 * i) 4).trans (congrArg _ (by omega))))
+    (by simp only [Result.toState_getReg, b144.res, RegFile.get, E.eval, Addr.eval, h.x20, BitVec.add_zero]) rfl (by decide) le_rfl (by omega) (by rw [← Nat.min_eq_left (show 1995 + 8 * i ≤ 2511 by omega)]; exact h.out)
     (fun k hk => by rw [← h.wds i (by omega) k (by omega) (by omega)]; congr 1; omega)
   have uF : Fr s u := fr_of_buf ur (by decide) um
   have u20 := (ur .x20 (by decide)).trans h.x20
@@ -167,13 +167,13 @@ theorem bits_step (p : ParsedSig) : ∀ i < 65, ∀ s, InvB p i s → ∃ t k, k
   have tF : Fr s t := uF.trans (Fr.mk' tr (by decide) tm)
   refine ⟨t, _, ?_, st1.trans st2, ⟨?_, tF.sig h.sig, ?_, (tr _ (by decide)).trans u18, tF.x19.trans h.x19, ?_,
     (h.mid.keep ur (by decide) (by decide) (by decide)).keep tr (by decide) (by decide) (by decide),
-    (by rw [show min (1995 + 8 * (i + 1)) 2512 = 1995 + 8 * i + min 8 (517 - 8 * i) by omega]; exact ub.memEq tm), (h.d0.buf (by decide) um).memEq tm,
+    (by rw [show min (1995 + 8 * (i + 1)) 2511 = 1995 + 8 * i + min 8 (516 - 8 * i) by omega]; exact ub.memEq tm), (h.d0.buf (by decide) um).memEq tm,
     (h.d1.buf (by decide) um).memEq tm, fun j hj k hk hjk => ?_⟩, tF⟩
   · dsimp only [b148.res]; omega
   · simp only [ht, Result.toState_pc, b148.res, E.eval, BinOp.eval, CmpOp.eval, u20, u18]
     clear * - hi; revert i; decide
   · simp only [ht, Result.toState_getReg, b148.res, RegFile.get, E.eval, BinOp.eval, u8]
-    rw [BitVec.add_assoc]; exact congrArg (0x50#64 + ·) (bv_ofNat_add (1992 + 8 * i) 8)
+    rw [BitVec.add_assoc]; exact congrArg (0x50#64 + ·) (bv_ofNat_add (1991 + 8 * i) 8)
   · simp only [ht, Result.toState_getReg, b148.res, RegFile.get, E.eval, BinOp.eval, u20]; exact bv_ofNat_add _ 8
   · rw [tm, wds_keep um (by omega)]; exact h.wds j hj k hk hjk
 
@@ -182,13 +182,13 @@ theorem bits_step (p : ParsedSig) : ∀ i < 65, ∀ s, InvB p i s → ∃ t k, k
 structure InvR (p : ParsedSig) (i : Nat) (s : MachineState) : Prop where
   pc : s.pc = PK (if i < 4 then 155 else 167)
   sig : PkIn s p
-  x8 : s.getReg .x8 = 0x50#64 + BitVec.ofNat 64 (2512 + 13 * i)
+  x8 : s.getReg .x8 = 0x50#64 + BitVec.ofNat 64 (2511 + 13 * i)
   x9 : s.getReg .x9 = BitVec.ofNat 64 i
   x18 : s.getReg .x18 = 4#64
   x19 : s.getReg .x19 = ADDR_SMALL_DIGS
   x20 : s.getReg .x20 = BitVec.ofNat 64 (0x10a0 + 16 * i)
   mid : Mid s p 133
-  out : SigBytesAt s p (2512 + 13 * i)
+  out : SigBytesAt s p (2511 + 13 * i)
   d0 : Digs s p 0 15
   d1 : Digs s p 16 185
 
@@ -214,7 +214,7 @@ theorem rem_step (p : ParsedSig) : ∀ i < 4, ∀ s, InvR p i s → ∃ t k, k �
   have hA : ADDR_CARRY + BitVec.ofNat 64 (16 * (i + 1)) = BitVec.ofNat 64 (0x10a0 + 16 * i) := (bv_ofNat_add 0x1090 (16 * (i + 1))).trans (congrArg _ (by omega))
   rw [hA] at hnd
   obtain ⟨u, r1, up, ur, um, ub⟩ := ps_pair p 155 5 (by decide) rfl rfl rfl (jw 158) (jw 162) (ji 158 SG_PC_store_le_bytes) (ji 162 SG_PC_store_le_bytes) rfl rfl (by decide) rfl rfl (by decide)
-    (by decide) s hpc (2512 + 13 * i) (by omega) (0x10a0 + 16 * i) (by omega) (by omega) (by omega) h.x8 h.x20 h.out
+    (by decide) s hpc (2511 + 13 * i) (by omega) (0x10a0 + 16 * i) (by omega) (by omega) (by omega) h.x8 h.x20 h.out
     (fun k hk => by rw [enc_rem p hi (by omega), hnd.1, ofNat_bit _ hk])
     (fun k hk => by rw [Nat.add_assoc, enc_rem p hi (by omega), hnd.2, ofNat_bit _ (by omega), Nat.testBit_div_two_pow, Nat.add_comm])
   have uF : Fr s u := fr_of_buf ur (by decide) um
@@ -234,7 +234,7 @@ theorem rem_step (p : ParsedSig) : ∀ i < 4, ∀ s, InvR p i s → ∃ t k, k �
   · simp only [ht, Result.toState_pc, b163.res, E.eval, BinOp.eval, CmpOp.eval, u9, u18]
     clear * - hi; revert i; decide
   · simp only [ht, Result.toState_getReg, b163.res, RegFile.get, E.eval, BinOp.eval, u8]
-    rw [BitVec.add_assoc]; exact congrArg (0x50#64 + ·) (bv_ofNat_add (2512 + 13 * i) 13)
+    rw [BitVec.add_assoc]; exact congrArg (0x50#64 + ·) (bv_ofNat_add (2511 + 13 * i) 13)
   · simp only [ht, Result.toState_getReg, b163.res, RegFile.get, E.eval, BinOp.eval, u9]; exact bv_ofNat_add i 1
   · simp only [ht, Result.toState_getReg, b163.res, RegFile.get, E.eval, BinOp.eval, u20]; exact bv_ofNat_add _ 16
 
@@ -251,9 +251,9 @@ theorem salt_digit (p : ParsedSig) : ((p.r.extractLsb' 64 33).setWidth 64 : Word
 /-- State before the mixed-radix number is computed. -/
 structure Ready (p : ParsedSig) (s : MachineState) : Prop where
   pc : s.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 203)
-  x8 : s.getReg .x8 = 0x50#64 + BitVec.ofNat 64 2601
+  x8 : s.getReg .x8 = 0x50#64 + BitVec.ofNat 64 2600
   x19 : s.getReg .x19 = ADDR_SMALL_DIGS
-  out : SigBytesAt s p 2601
+  out : SigBytesAt s p 2600
   digs : SmallDigsAt s p
   limbs : LimbsAt s (List.replicate 40 0)
 
@@ -262,7 +262,7 @@ theorem ps_salt (p : ParsedSig) (s0 : MachineState) (h0 : InvR p 0 s0) : ∃ t k
   obtain ⟨s, k0, hk0, r0, h, sF⟩ := loop_run (Inv := InvR p) 4 68 (rem_step p) s0 h0
   -- top remainder
   obtain ⟨u, r1, up, ur, um, ub⟩ := store3 p b167 (by decide) (jw 170) (ji 170 SG_PC_store_le_bytes) rfl rfl (by decide) s h.pc
-    (by simp only [Result.obligs, b167.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h.x20]; decide) ⟨rfl, rfl⟩ rfl rfl (fun _ => rfl) 2564 8
+    (by simp only [Result.obligs, b167.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h.x20]; decide) ⟨rfl, rfl⟩ rfl rfl (fun _ => rfl) 2563 8
     (s.getMem 0x1090#64) (by simp only [Result.toState_getReg, b167.res, RegFile.get, E.eval, BinOp.eval, h.x8, BitVec.add_zero])
     (by simp only [Result.toState_getReg, b167.res, RegFile.get, E.eval, Addr.eval, h.x20]; rfl) rfl (by decide) (by decide) (by decide) h.out
     (fun k hk => by rw [enc_topbit p (by omega), h.sig.top.1, ofNat_bit _ (by omega)])
@@ -271,10 +271,10 @@ theorem ps_salt (p : ParsedSig) (s0 : MachineState) (h0 : InvR p 0 s0) : ∃ t k
   have u8 := (ur .x8 (by decide)).trans h.x8
   have u20 := (ur .x20 (by decide)).trans h.x20
   obtain ⟨v, r2, vp, vr, vm, vb⟩ := store3 p b171 (by decide) (jw 174) (ji 174 SG_PC_store_le_bytes) rfl rfl (by decide) u up
-    (by simp only [Result.obligs, b171.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, u20]; decide) ⟨rfl, rfl⟩ rfl rfl (fun _ => rfl) 2572 2
+    (by simp only [Result.obligs, b171.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, u20]; decide) ⟨rfl, rfl⟩ rfl rfl (fun _ => rfl) 2571 2
     (u.getMem 0x1098#64) (by simp only [Result.toState_getReg, b171.res, RegFile.get, E.eval, BinOp.eval, u8]; rfl)
     (by simp only [Result.toState_getReg, b171.res, RegFile.get, E.eval, Addr.eval, u20]; rfl) rfl (by decide) (by decide) (by decide) ub
-    (fun k hk => by rw [show 8 * 2572 + k = 8 * 2564 + (64 + k) by omega, enc_topbit p (by omega), show u.getMem 0x1098#64 = _ from uS.top.2, ofNat_bit _ (by omega),
+    (fun k hk => by rw [show 8 * 2571 + k = 8 * 2563 + (64 + k) by omega, enc_topbit p (by omega), show u.getMem 0x1098#64 = _ from uS.top.2, ofNat_bit _ (by omega),
       Nat.testBit_div_two_pow, Nat.add_comm])
   have vF : Fr s v := uF.trans (fr_of_buf vr (by decide) vm)
   have vS := vF.sig h.sig
@@ -306,7 +306,7 @@ theorem ps_salt (p : ParsedSig) (s0 : MachineState) (h0 : InvR p 0 s0) : ∃ t k
   clear_value w
   -- salt
   obtain ⟨x, r4, xp, xr, xm, xb⟩ := store3 p b179 (by decide) (jw 182) (ji 182 SG_PC_store_le_bytes) rfl rfl (by decide) w wp
-    (by simp only [Result.obligs, b179.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, w20]; decide) ⟨rfl, rfl⟩ rfl rfl (fun _ => rfl) 2574 8
+    (by simp only [Result.obligs, b179.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, w20]; decide) ⟨rfl, rfl⟩ rfl rfl (fun _ => rfl) 2573 8
     (w.getMem ADDR_R97) (by simp only [Result.toState_getReg, b179.res, RegFile.get, E.eval, BinOp.eval, w8]; rfl)
     (by simp only [Result.toState_getReg, b179.res, RegFile.get, E.eval, Addr.eval, w20]; rfl) rfl (by decide) (by decide) (by decide) wb
     (fun k hk => by rw [enc_saltbit p (by omega), wS.r0, BitVec.getLsbD_extractLsb', decide_eq_true (show k < 64 by omega), Bool.true_and, Nat.zero_add])
@@ -314,25 +314,25 @@ theorem ps_salt (p : ParsedSig) (s0 : MachineState) (h0 : InvR p 0 s0) : ∃ t k
   have x20 := (xr .x20 (by decide)).trans w20
   have x8 := (xr .x8 (by decide)).trans w8
   obtain ⟨y, r5, yp, yr, ym, yb⟩ := store3 p b183 (by decide) (jw 186) (ji 186 SG_PC_store_le_bytes) rfl rfl (by decide) x xp
-    (by simp only [Result.obligs, b183.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, x20]; decide) ⟨rfl, rfl⟩ rfl rfl (fun _ => rfl) 2582 3
+    (by simp only [Result.obligs, b183.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, x20]; decide) ⟨rfl, rfl⟩ rfl rfl (fun _ => rfl) 2581 3
     (x.getMem (ADDR_R97 + 8#64)) (by simp only [Result.toState_getReg, b183.res, RegFile.get, E.eval, BinOp.eval, x8]; rfl)
     (by simp only [Result.toState_getReg, b183.res, RegFile.get, E.eval, Addr.eval, x20]; rfl) rfl (by decide) (by decide) (by decide) xb
     (fun k hk => by
-      rw [show 8 * 2582 + k = 8 * 2574 + (64 + k) by omega, enc_saltbit p (by omega), xS.r1, BitVec.getLsbD_setWidth, BitVec.getLsbD_extractLsb',
+      rw [show 8 * 2581 + k = 8 * 2573 + (64 + k) by omega, enc_saltbit p (by omega), xS.r1, BitVec.getLsbD_setWidth, BitVec.getLsbD_extractLsb',
         decide_eq_true (show k < 64 by omega), decide_eq_true (show k < 33 by omega), Bool.true_and, Bool.true_and])
   -- middle bits
   have yM := (wM.keep xr (by decide) (by decide) (by decide)).keep yr (by decide) (by decide) (by decide)
   have y8 := (yr .x8 (by decide)).trans x8
   obtain ⟨z, r6, zp, zr, zm, zb⟩ := store3 p b187 (by decide) (jw 190) (ji 190 SG_PC_store_le_bytes) rfl rfl (by decide) y yp (by simp [Result.obligs, b187.res, Oblig.all]) ⟨rfl, rfl⟩ rfl rfl (fun _ => rfl)
-    2585 8 (y.getReg .x22) (by simp only [Result.toState_getReg, b187.res, RegFile.get, E.eval, BinOp.eval, y8]; rfl)
+    2584 8 (y.getReg .x22) (by simp only [Result.toState_getReg, b187.res, RegFile.get, E.eval, BinOp.eval, y8]; rfl)
     (by simp only [Result.toState_getReg, b187.res, RegFile.get, E.eval, BinOp.eval, BitVec.add_zero]) rfl (by decide) (by decide) (by decide) yb
     (fun k hk => by rw [enc_midbit p (by omega), (yM k (by omega)).1, decide_eq_true (by omega), Bool.true_and])
   have zM := yM.keep zr (by decide) (by decide) (by decide)
   have z8 := (zr .x8 (by decide)).trans y8
   obtain ⟨c, r7, cp, cr, cm, cb⟩ := store3 p b191 (by decide) (jw 194) (ji 194 SG_PC_store_le_bytes) rfl rfl (by decide) z zp (by simp [Result.obligs, b191.res, Oblig.all]) ⟨rfl, rfl⟩ rfl rfl (fun _ => rfl)
-    2593 8 (z.getReg .x23) (by simp only [Result.toState_getReg, b191.res, RegFile.get, E.eval, BinOp.eval, z8]; rfl)
+    2592 8 (z.getReg .x23) (by simp only [Result.toState_getReg, b191.res, RegFile.get, E.eval, BinOp.eval, z8]; rfl)
     (by simp only [Result.toState_getReg, b191.res, RegFile.get, E.eval, BinOp.eval, BitVec.add_zero]) rfl (by decide) (by decide) (by decide) zb
-    (fun k hk => by rw [show 8 * 2593 + k = 8 * 2585 + (64 + k) by omega, enc_midbit p (by omega), (zM k (by omega)).2.1, decide_eq_true (by omega), Bool.true_and])
+    (fun k hk => by rw [show 8 * 2592 + k = 8 * 2584 + (64 + k) by omega, enc_midbit p (by omega), (zM k (by omega)).2.1, decide_eq_true (by omega), Bool.true_and])
   have cR : RegsPreserved callerClob w c := ((xr.pcComp yr).pcComp zr).pcComp cr
   have cm' : MemEqOutside [(0x50, 0xb28)] w c := ((xm.trans ym).trans zm).trans cm
   have c8 := (cr .x8 (by decide)).trans z8
@@ -341,7 +341,7 @@ theorem ps_salt (p : ParsedSig) (s0 : MachineState) (h0 : InvR p 0 s0) : ∃ t k
   set d := b195.res.toState c with hd
   have dr : RegsPreserved [.x5, .x6, .x8] c d := SymState.regsPreserved (by decide) c _
   have dm : ∀ b, d.getMem b = c.getMem b := fun _ => rfl
-  have d8 : d.getReg .x8 = 0x50#64 + BitVec.ofNat 64 2601 := by simp only [hd, Result.toState_getReg, b195.res, RegFile.get, E.eval, BinOp.eval, c8]; rfl
+  have d8 : d.getReg .x8 = 0x50#64 + BitVec.ofNat 64 2600 := by simp only [hd, Result.toState_getReg, b195.res, RegFile.get, E.eval, BinOp.eval, c8]; rfl
   obtain ⟨t, r9, tp, tr, tz, tm⟩ := zeroLoop_spec (CodeAt.sub codeAt_SG_pack_sig 200 3 (by decide)) 0x1800 0x1940 (by decide) (by decide) (by decide) (by decide) 39 0x1800
     (by decide) le_rfl (by decide) d rfl rfl rfl
   have dF : Fr s d := (wF.trans (fr_of_buf cR (by decide) cm')).trans (Fr.mk' dr (by decide) dm)
@@ -473,17 +473,17 @@ private theorem ofLimbs_testBit (ls : List Nat) (hok : FracCodec.LimbsOK ls) :
 
 theorem enc_limb {p : ParsedSig} {ls : List Nat} (hl : ls.length = 40) (hok : FracCodec.LimbsOK ls)
     (hv : FracCodec.ofLimbs ls = FracCodec.encode smallRad (smallDigits p)) {i k : Nat} (hk : k < 32) (h : 32 * i + k < 1272) :
-    (encodeSig p).getLsbD (8 * (2601 + 4 * i) + k) = (BitVec.ofNat 64 (ls.getD i 0)).getLsbD k := by
+    (encodeSig p).getLsbD (8 * (2600 + 4 * i) + k) = (BitVec.ofNat 64 (ls.getD i 0)).getLsbD k := by
   obtain ⟨o1, o2, o3, o4, o5, o6, o7, -⟩ := offs
   rw [bits_encode p (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
-    show 8 * (2601 + 4 * i) + k - OFF_SMALL = 32 * i + k by omega, ← hv, ofLimbs_testBit ls hok i k (by omega) hk, ofNat_bit _ (by omega)]
+    show 8 * (2600 + 4 * i) + k - OFF_SMALL = 32 * i + k by omega, ← hv, ofLimbs_testBit ls hok i k (by omega) hk, ofNat_bit _ (by omega)]
 
 structure InvL (p : ParsedSig) (ls : List Nat) (i : Nat) (s : MachineState) : Prop where
   pc : s.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * (if i < 39 then 233 else 240))
-  x8 : s.getReg .x8 = 0x50#64 + BitVec.ofNat 64 (2601 + 4 * i)
+  x8 : s.getReg .x8 = 0x50#64 + BitVec.ofNat 64 (2600 + 4 * i)
   x9 : s.getReg .x9 = ADDR_SMALL_LIMBS + BitVec.ofNat 64 (8 * i)
   x18 : s.getReg .x18 = 0x1938#64
-  out : SigBytesAt s p (2601 + 4 * i)
+  out : SigBytesAt s p (2600 + 4 * i)
   limbs : LimbsAt s ls
 
 theorem limbA {i : Nat} (h : i < 40) : (ADDR_SMALL_LIMBS + BitVec.ofNat 64 (8 * i)).toNat = 0x1800 + 8 * i := by
@@ -505,7 +505,7 @@ private theorem limb_step (p : ParsedSig) (ls : List Nat) (hv : FracCodec.ofLimb
   have ur : RegsPreserved [.x10, .x11, .x12] s u := regsPreserved_of_sym rfl s _
   have um : ∀ a, u.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
   obtain ⟨v, r2, vp, vr, vm, vb⟩ := ps_store p 236 (jw 236) (ji 236 SG_PC_store_le_bytes) rfl rfl (by decide) u
-    (by rw [hu, SymState.toState_pc]; dsimp only [eASym.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl) (2601 + 4 * i) 4 (BitVec.ofNat 64 (ls.getD i 0))
+    (by rw [hu, SymState.toState_pc]; dsimp only [eASym.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl) (2600 + 4 * i) 4 (BitVec.ofNat 64 (ls.getD i 0))
     (by decide) (by decide) (by omega) (by rw [hu, SymState.toState_getReg]; exact h.x8)
     (by rw [hu, SymState.toState_getReg]; dsimp only [eASym.res, RegFile.get, E.eval]; rw [h.x9]; exact h.limbs.2.2 i (by omega)) rfl (h.out.memEq um)
     (fun k hk => enc_limb h.limbs.1 h.limbs.2.1 hv hk (by omega))
@@ -527,14 +527,14 @@ private theorem limb_step (p : ParsedSig) (ls : List Nat) (hv : FracCodec.ofLimb
     · rw [pkIte_true (by dsimp only [E.eval, BinOp.eval]; rw [hc]; exact decide_eq_true h6), if_pos h6]; dsimp only [E.eval]; exact bv_reloc_off _ _ _ _ rfl
     · rw [pkIte_false (by dsimp only [E.eval, BinOp.eval]; rw [hc]; exact decide_eq_false h6), if_neg h6]; dsimp only [E.eval]; exact bv_reloc_off _ _ _ _ rfl
   · rw [ht, SymState.toState_getReg]; dsimp only [eNSym.res, RegFile.get, E.eval, BinOp.eval]
-    rw [vr' .x8 (by decide), h.x8, BitVec.add_assoc]; exact congrArg (0x50#64 + ·) (bv_ofNat_add (2601 + 4 * i) 4)
+    rw [vr' .x8 (by decide), h.x8, BitVec.add_assoc]; exact congrArg (0x50#64 + ·) (bv_ofNat_add (2600 + 4 * i) 4)
   · rw [ht, SymState.toState_getReg]; dsimp only [eNSym.res, RegFile.get, E.eval, BinOp.eval]; rw [v9, h9]
   · rw [tr .x18 (by decide), vr' .x18 (by decide), h.x18]
 
 /-- `CODE_pack_sig[230..243]`. -/
 theorem ps_limbs (p : ParsedSig) (ls : List Nat) (hv : FracCodec.ofLimbs ls = FracCodec.encode smallRad (smallDigits p)) (s : MachineState)
-    (hpc : s.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 230)) (h8 : s.getReg .x8 = 0x50#64 + BitVec.ofNat 64 2601) (hb : SigBytesAt s p 2601) (hl : LimbsAt s ls) :
-    ∃ t k, k ≤ 1080 ∧ Steps signImage s k k t ∧ t.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 244) ∧ SigBytesAt t p 2760 ∧ Fr s t := by
+    (hpc : s.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 230)) (h8 : s.getReg .x8 = 0x50#64 + BitVec.ofNat 64 2600) (hb : SigBytesAt s p 2600) (hl : LimbsAt s ls) :
+    ∃ t k, k ≤ 1080 ∧ Steps signImage s k k t ∧ t.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 244) ∧ SigBytesAt t p 2759 ∧ Fr s t := by
   have r1 := symRun_reloc eISym eIi (CodeAt.sub codeAt_SG_pack_sig 230 3 (by decide)) s hpc (by trivial)
   set u := eISym.res.st.toState s _ with hu
   have ur : RegsPreserved [.x9, .x18] s u := regsPreserved_of_sym rfl s _
@@ -547,7 +547,7 @@ theorem ps_limbs (p : ParsedSig) (ls : List Nat) (hv : FracCodec.ofLimbs ls = Fr
   have wr : RegsPreserved [.x10, .x11, .x12] v w := regsPreserved_of_sym rfl v _
   have wm : ∀ a, w.getMem a = v.getMem a := SymState.memEq_of_nil rfl v _
   obtain ⟨t, r4, tp, tr, tm, tb⟩ := ps_store p 243 (jw 243) (ji 243 SG_PC_store_le_bytes) rfl rfl (by decide) w
-    (by rw [hw, SymState.toState_pc]; dsimp only [eLSym.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl) (2601 + 4 * 39) 3 (BitVec.ofNat 64 (ls.getD 39 0))
+    (by rw [hw, SymState.toState_pc]; dsimp only [eLSym.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl) (2600 + 4 * 39) 3 (BitVec.ofNat 64 (ls.getD 39 0))
     (by decide) (by decide) (by omega) (by rw [hw, SymState.toState_getReg]; exact h.x8)
     (by rw [hw, SymState.toState_getReg]; dsimp only [eLSym.res, RegFile.get, E.eval]; rw [h.x9]; exact h.limbs.2.2 39 (by omega)) rfl (h.out.memEq wm)
     (fun k hk => enc_limb h.limbs.1 h.limbs.2.1 hv (by omega) (by omega))
@@ -721,9 +721,9 @@ theorem ps_restore (s0 s : MachineState) (hpc : s.pc = SG_PC_pack_sig + BitVec.o
     rcases h1 with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> assumption
   · rw [vr r (by revert h h1; cases r <;> decide), ur r (by revert h h1; cases r <;> decide), hr r (by revert h h1; cases r <;> decide)]
 
-theorem readBuffer_of_sigBytesAt {t : MachineState} {p : ParsedSig} (hsig : SigBytesAt t p 2760) : readBuffer t 80 S_BYTES = encodeSig p := by
+theorem readBuffer_of_sigBytesAt {t : MachineState} {p : ParsedSig} (hsig : SigBytesAt t p 2759) : readBuffer t 80 S_BYTES = encodeSig p := by
   apply BitVec.eq_of_getLsbD_eq; intro i hi
-  have hi' : i < 8 * 2760 := hi
+  have hi' : i < 8 * 2759 := hi
   rw [readBuffer_getLsbD t 80 S_BYTES i hi, ← bv_ofNat_add, show BitVec.ofNat 64 80 + BitVec.ofNat 64 (i / 8) = 0x50#64 + BitVec.ofNat 64 (i / 8) from rfl,
     hsig (i / 8) (by omega), BitVec.getLsbD_extractLsb', decide_eq_true (Nat.mod_lt i (by decide)), Bool.true_and, show 8 * (i / 8) + i % 8 = i by omega]
 

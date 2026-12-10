@@ -66,7 +66,7 @@ theorem node_parts {hi x b c : Nat} {y : Node} (hb : b ≤ 120) (hh : hi < HI_A)
     _ < (x + 1) * 2 ^ b := by rw [Nat.succ_mul]; omega
     _ ≤ 2 ^ (120 - b) * 2 ^ b := Nat.mul_le_mul_right _ hx
     _ = 2 ^ 120 := by rw [← pow_add, Nat.sub_add_cancel hb]
-  have h2 : hi < 138 := hh
+  have h2 : hi < 136 := hh
   have e' : y.toNat = hi * 2 ^ 120 + (x * 2 ^ b + c) := by
     rw [← e, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega), Nat.add_assoc]
   rw [e']

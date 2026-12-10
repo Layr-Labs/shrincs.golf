@@ -79,7 +79,7 @@ theorem rpc {t u : MachineState} (k : Nat) (h : t.pc = u.getReg .x1 &&& ~~~1#64)
 
 /-- What stays true all the way. -/
 structure Fr (pk : PublicKey) (s : MachineState) : Prop where
-  x2 : s.getReg .x2 = BitVec.ofNat 64 RO_MT
+  x2 : s.getReg .x2 = BitVec.ofNat 64 RO_R0
   ro : RodataAt s
   pk : PkInMem s pk
   mt : CodeW.Dig.M.MidTabAt s
@@ -91,12 +91,12 @@ theorem Fr.next {s t : MachineState} (h : Fr pk s) (h2 : t.getReg .x2 = s.getReg
   ⟨h2.trans h.x2, ro_keep h.ro (eqOn hm d), pk_keep h.pk (eqOn hm d'), mt_keep h.mt (eqOn hm d)⟩
 theorem Fr.same {s t : MachineState} (h : Fr pk s) (h2 : t.getReg .x2 = s.getReg .x2) (hm : ∀ a, t.getMem a = s.getMem a) : Fr pk t :=
   h.next h2 (ws := []) (fun a _ => hm a) rfl rfl
-theorem Fr.stk {s : MachineState} (h : Fr pk s) (n : Nat) : stk s n = (RO_MT - n, RO_MT) := by
+theorem Fr.stk {s : MachineState} (h : Fr pk s) (n : Nat) : stk s n = (RO_R0 - n, RO_R0) := by
   unfold S2795.Machine.Specs.stk; rw [h.x2]; rfl
 theorem Fr.ok {s : MachineState} (h : Fr pk s) {n : Nat} (hn : n ≤ 300) : StackOK s n := by
   unfold StackOK; rw [h.x2, bv_ofNat_toNat_of_lt (by decide)]
   refine ⟨by decide, ?_, by decide⟩
-  unfold RO_MT; omega
+  unfold RO_R0; omega
 theorem Fr.hi {s : MachineState} (h : Fr pk s) : (s.getReg .x2).toNat ≤ RODATA_LO := by rw [h.x2]; decide
 
 /-- Answer after the four layers. -/

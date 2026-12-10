@@ -38,18 +38,18 @@ theorem preRad_succ {i : Nat} (h : i < 185) : preRad (i + 1) = preRad i * smallR
 theorem dig_next (N : Nat) {i : Nat} (h : i < 185) : N / preRad i / smallRad.getD i 0 = N / preRad (i + 1) := by
   rw [preRad_succ h, Nat.div_div_eq_div_mul]
 
-theorem triRad_eq : ∀ k < 56, smallRad.getD (17 + 3 * k) 0 = 138 ∧ smallRad.getD (17 + 3 * k + 1) 0 = 138 ∧ smallRad.getD (17 + 3 * k + 2) 0 = 138 := by
+theorem triRad_eq : ∀ k < 56, smallRad.getD (17 + 3 * k) 0 = 136 ∧ smallRad.getD (17 + 3 * k + 1) 0 = 136 ∧ smallRad.getD (17 + 3 * k + 2) 0 = 136 := by
   decide +kernel
 theorem headRad_pos : ∀ k < 17, 0 < smallRad.getD k 0 ∧ smallRad.getD k 0 < 2 ^ 32 := by decide +kernel
 theorem smallRad_big : 2 ^ 1272 < 2 ^ 32 * smallRad.prod := by decide +kernel
 theorem preRad_all : preRad 185 = smallRad.prod := by
   rw [preRad, List.take_of_length_le (by rw [smallRad_length])]
 
-/-- The three digits of one division by `138 ^ 3`. -/
+/-- The three digits of one division by `136 ^ 3`. -/
 theorem tri_math (N k : Nat) (hk : k < 56) :
-    let q := N / preRad (17 + 3 * k) % 2628072
-    q % 138 = dig N (17 + 3 * k) ∧ q / 138 % 138 = dig N (17 + 3 * k + 1) ∧ q / 138 / 138 = dig N (17 + 3 * k + 2) ∧
-      N / preRad (17 + 3 * k) / 2628072 = N / preRad (17 + 3 * (k + 1)) := by
+    let q := N / preRad (17 + 3 * k) % 2515456
+    q % 136 = dig N (17 + 3 * k) ∧ q / 136 % 136 = dig N (17 + 3 * k + 1) ∧ q / 136 / 136 = dig N (17 + 3 * k + 2) ∧
+      N / preRad (17 + 3 * k) / 2515456 = N / preRad (17 + 3 * (k + 1)) := by
   intro q
   obtain ⟨e0, e1, e2⟩ := triRad_eq k hk
   have n0 := dig_next N (i := 17 + 3 * k) (by omega)
@@ -93,7 +93,7 @@ structure TriI (s0 : MachineState) (sp : Nat) (sig : Sig) (N k : Nat) (t : Machi
   s1 : t.getReg .x9 = 56#64
   s2 : t.getReg .x18 = BitVec.ofNat 64 (0x1a00 + 8 * (17 + 3 * k))
   s3 : t.getReg .x19 = 0x1a00#64
-  s4 : t.getReg .x20 = 138#64
+  s4 : t.getReg .x20 = 136#64
   limbs : LimbsInMem t 40 (N / preRad (17 + 3 * k))
   digs : Digs t N (17 + 3 * k)
 
@@ -134,13 +134,13 @@ theorem tri_step {s0 : MachineState} {sp : Nat} (hsp : 0x200000 ≤ sp ∧ sp < 
   have m2 : ∀ a, (tC.res.toState s).getMem a = s.getMem a := fun a => rfl
   have e1 : (tC.res.toState s).getReg .x1 = PU 42 := rfl
   have e11 : (tC.res.toState s).getReg .x11 = 40#64 := rfl
-  have e10 : (tC.res.toState s).getReg .x10 = BitVec.ofNat 64 2628072 := rfl
+  have e10 : (tC.res.toState s).getReg .x10 = BitVec.ofNat 64 2515456 := rfl
   have p2 : (tC.res.toState s).pc = VF_PC_divmod_limbs32 := rfl
   generalize tC.res.toState s = t2 at *
   obtain ⟨t3, g3, p3, v3, l3, k3, m3⟩ := call_dml t2 p2 (N / preRad (17 + 3 * k)) _ (by decide) (by decide)
     ⟨h.limbs.1, fun i hi => by rw [m2]; exact h.limbs.2 i hi⟩ e10 e11
   rw [e1] at p3
-  obtain ⟨t4, g4, p4, v8, v18, k4, m4, d0, d1, d2⟩ := tri_post _ _ k (lt_trans (Nat.mod_lt _ (by decide)) (by decide)) hk rfl 138 (by decide) t3 p3
+  obtain ⟨t4, g4, p4, v8, v18, k4, m4, d0, d1, d2⟩ := tri_post _ _ k (lt_trans (Nat.mod_lt _ (by decide)) (by decide)) hk rfl 136 (by decide) t3 p3
     (by rw [k3 _ (by decide), k2 _ (by decide), h.s0]) (by rw [k3 _ (by decide), k2 _ (by decide), h.s1]) v3
     (by rw [k3 _ (by decide), k2 _ (by decide), h.s2]) (by rw [k3 _ (by decide), k2 _ (by decide), h.s4])
   obtain ⟨q0, q1, q2, q3⟩ := tri_math N k hk

@@ -20,12 +20,14 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base
 
-theorem searchAt_sg : SearchAt signImage SG_B_ms_search := by
+theorem goAt_sg : GoAt signImage SG_B_ms_search := by
   have h := CodeAt.sub codeAt_SG_ms_search 2 320 (by decide +kernel)
   rw [show (CODE_SG_ms_search.drop 2).take 320 = (CODE_ms_search.drop 14).take 320 from by decide +kernel] at h
-  refine ⟨?_⟩
+  refine ⟨?_, codeAt_SG_ms_go⟩
   rw [show ad SG_B_ms_search 14 = SG_PC_ms_search + BitVec.ofNat 64 (4 * 2) from by decide]
   exact h
+
+theorem searchAt_sg : SearchAt signImage SG_B_ms_search := ⟨Or.inl goAt_sg⟩
 
 end Sr
 
@@ -151,7 +153,7 @@ theorem enter_sg : Enter signImage SG_B_ms_search SG_PC_ms_search 20 := fun s hp
   have e104 := frk e0 104 18446744073709551576#64 (by decide)
   obtain ⟨-, bM⟩ := ok_nat h13
   rw [e104, bv_ofNat_toNat_of_lt (n := F + 104) (by omega)] at bM
-  obtain ⟨t1, st1, p1, x2, r1, sl, ou⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_ms_search 0 2 (by decide +kernel)) 0 (by decide) 0xf70#12 0x2790#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide)
+  obtain ⟨t1, st1, p1, x2, r1, sl, ou⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_ms_search 0 2 (by decide +kernel)) 0 (by decide) 0xf70#12 0x1e10#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide)
     s (hpc.trans (by decide)) F (by rw [show signExtend12 0xf70#12 = 18446744073709551472#64 from by decide]; exact e0) a8 (by omega)
   have q104 : t1.getReg .x2 + 104#64 = s.getReg .x2 + 18446744073709551576#64 := by rw [x2, e104]; exact bv_ofNat_add F 104
   obtain ⟨t, ⟨st2, tp, tr⟩, g9, g18, g19, m2⟩ := tEs searchAt_sg t1 (p1.trans (by decide)) (by rw [q104]; exact h13)

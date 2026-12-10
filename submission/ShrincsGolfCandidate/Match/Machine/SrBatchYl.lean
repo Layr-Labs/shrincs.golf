@@ -179,7 +179,7 @@ theorem yS (hc : SrAt image b) (hT : TabOK T) {i rd k x x0 : Nat} {s0 : MachineS
       obtain ⟨s9, r9, g12, m9⟩ := u252 hc.search s8 p8 (by rw [a128']; exact ok (by omega) (by omega))
       rw [a128', far8 _ (by omega) (by omega) (by omega), m7, v128] at g12
       have U9 := U8.nop hT hi ho (fun r hr => r9.regs r (by revert r; decide)) m9
-      obtain ⟨sA, rA, pA, raA, kA, mA⟩ := callB hc 248 405 _ _ rfl rfl (by decide) s9 r9.pc
+      obtain ⟨sA, rA, pA, raA, kA, mA⟩ := callB hc 248 408 _ _ rfl rfl (by decide) s9 r9.pc
       have UA := U9.nop hT hi ho (fun r hr => kA r (by revert r; decide)) mA
       obtain ⟨sB, rB, atB, -, nB, pB, kB, oB⟩ := append_spec hc hT sA i rd es ⟨merkleNodeOf a, x0, y⟩ pA UA.env hi UA.at_ UA.node rm
         (by rw [kA _ (by decide), r9.keep _, h10]) (by rw [kA _ (by decide), r9.keep _, h11]) (merkle_hiBit_zero (inMerkle_merkleNodeOf a))

@@ -89,6 +89,9 @@ def tip0 (k : Nat) : Nat := if k < 4 then 2 ^ (htHeight k - 2) + htDeep k / 4 el
 theorem tip0_tab : ∀ k < 7, msWords.getD (80 * k) 0 = BitVec.ofNat 64 (tip0 k) := by decide
 /-- Own cycles of one search without its offers: `Next60Num.msCyc`. -/
 def msCyc : Nat → Nat | 0 => 86000000 | 1 => 110000000 | 2 => 79000000 | 3 => 85000000 | _ => 50000000
+
+/-- The extra worst-case retired-instruction budget for keygen's duplicate scan. -/
+def msCycles (scan : Bool) (k : Nat) : Nat := if scan then msCyc k + 2000000000 else msCyc k
 /-- Own cycles per offered pair, trees 0 to 2 and the few-time top. The program needs 68 on its longest path (`u_offer` and the skip of an old pair), 56 on average
 with the reads of the root (emulator, 6 keys); the rest pays for reads, rows of the second phase and refused words. With these budgets `sg_sum` has room for 131 (`sg_room`). -/
 def PC : Nat := 100
@@ -244,11 +247,11 @@ def HtTreeSpecK (image : Image) (pc : Word) : Prop :=
     (∀ c, ds.getD c 0 < htW l) → StackMS s 272 →
     s.getReg .x10 = BitVec.ofNat 64 l → s.getReg .x11 = BitVec.ofNat 64 tree → s.getReg .x12 = heap → s.getReg .x13 = optR (pre.map Pre.lf) →
     s.getReg .x14 = optR opn → s.getReg .x15 = m → s.getReg .x16 = tab →
-    SimRun image s (htTreeS searchP seed l tree pre ds) (trCyc l + msCyc l + trBl l) (fun t r c =>
+    SimRun image s (htTreeS searchP seed l tree pre ds) (trCyc l + msCycles true l + trBl l) (fun t r c =>
       Ret s t (callerClob ++ [Reg.x2, Reg.x8, Reg.x9, Reg.x18, Reg.x19, Reg.x20, Reg.x21, Reg.x22, Reg.x23, Reg.x24, Reg.x25, Reg.x26, Reg.x27]) [(0x1000, 0x1060), (0x1600, 0x19c0), (0x4000, 0x40a0), (0x4100, 0x4228),
         if opn = none then (0, 0) else (slotA (1 + htChainOff l), slotA (1 + htChainOff (l + 1))),
         (heap.toNat + 64, heap.toNat + 64 * 2 ^ htHeight l), (MS_STATE, MS_TAB_END), stk s 272] ∧
-      Cost c (trCyc l + msCyc l) (trBl l) ∧ LeavesAt t heap l r.nds ∧
+      Cost c (trCyc l + msCycles true l) (trBl l) ∧ LeavesAt t heap l r.nds ∧
       (∀ lf, opn = some lf → ∀ c < htL l, NodeAt t (BitVec.ofNat 64 (slotA (1 + htChainOff l + c))) ((r.mids.getD lf []).getD c 0)) ∧
       match r.top with
       | none => t.getReg .x10 = 0#64

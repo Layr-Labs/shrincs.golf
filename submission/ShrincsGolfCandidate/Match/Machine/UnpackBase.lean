@@ -45,7 +45,7 @@ theorem Go.loop {I : Nat → MachineState → Prop} {n a : Nat} (hstep : ∀ i <
   exact this n le_rfl
 
 /-- Address of instruction `k` of `unpack_sig`. -/
-abbrev PU (k : Nat) : Word := BitVec.ofNat 64 (0x1818 + 4 * k)
+abbrev PU (k : Nat) : Word := BitVec.ofNat 64 (0x17f0 + 4 * k)
 
 theorem codeU (k len : Nat) (h : k + len ≤ 158) : CodeAt verifyImage (PU k) ((CODE_unpack_sig.drop k).take len) := by
   have h1 := CodeAt.sub codeAt_VF_unpack_sig k len h
@@ -83,7 +83,7 @@ theorem or_glue {a b k : Nat} (ha : a < 2 ^ k) (hk : k < 64) : BitVec.ofNat 64 a
 /-! ### The frame -/
 
 /-- Work memory that `unpack_sig` writes, without its stack. -/
-def wrk : List (Nat × Nat) := [(0x1060, 0x10e0), (0x1800, 0x1fc8), (0x2000, 0x30a0)]
+def wrk : List (Nat × Nat) := [(0x1060, 0x10e0), (0x1800, 0x1fc8), (0x2000, 0x30a0), (0xc08, 0xc18)]
 
 /-- What stays true from the prologue to the epilogue: signature, radices, slot 0 of the frame (never written), frame. -/
 structure Fr (s0 : MachineState) (sp : Nat) (sig : Sig) (t : MachineState) : Prop where
@@ -97,7 +97,7 @@ structure Fr (s0 : MachineState) (sp : Nat) (sig : Sig) (t : MachineState) : Pro
 
 theorem Fr.next {s0 t u : MachineState} {sp : Nat} {sig : Sig} (h : Fr s0 sp sig t) (hsp : 0x200000 ≤ sp ∧ sp < 2 ^ 64) {clob : List Reg}
     (hr : RegsPreserved clob t u) (hc : (Reg.x2 ∉ clob ∧ Reg.x3 ∉ clob ∧ Reg.x4 ∉ clob)) {rs : List (Nat × Nat)} (hm : MemEqOutside rs t u)
-    (hrs : ∀ r ∈ rs, 0x1060 ≤ r.1 ∧ r.2 ≤ 0x10e0 ∨ 0x1800 ≤ r.1 ∧ r.2 ≤ 0x1fc8 ∨ 0x2000 ≤ r.1 ∧ r.2 ≤ 0x30a0) : Fr s0 sp sig u where
+    (hrs : ∀ r ∈ rs, 0x1060 ≤ r.1 ∧ r.2 ≤ 0x10e0 ∨ 0x1800 ≤ r.1 ∧ r.2 ≤ 0x1fc8 ∨ 0x2000 ≤ r.1 ∧ r.2 ≤ 0x30a0 ∨ 0xc08 ≤ r.1 ∧ r.2 ≤ 0xc18) : Fr s0 sp sig u where
   raw := by
     rw [← h.raw]
     apply BitVec.eq_of_getLsbD_eq; intro b hb
@@ -128,6 +128,7 @@ theorem Fr.next {s0 t u : MachineState} {sp : Nat} {sig : Sig} (h : Fr s0 sp sig
     have h1 := ha (0x1060, 0x10e0) (by simp [wrk])
     have h2 := ha (0x1800, 0x1fc8) (by simp [wrk])
     have h3 := ha (0x2000, 0x30a0) (by simp [wrk])
+    have h4 := ha (0xc08, 0xc18) (by simp [wrk])
     omega
 
 /-! ### Bytes of the signature -/

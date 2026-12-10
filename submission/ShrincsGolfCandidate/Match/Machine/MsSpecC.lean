@@ -19,14 +19,14 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 abbrev msKG : List Reg := callerClob ++ [.x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27]
 
 /-- `MsSpec3`, where the search may change the registers `cl`. -/
-def MsSpecC (cl : List Reg) (image : Image) (pc : Word) : Prop :=
+def MsSpecC (cl : List Reg) (image : Image) (pc : Word) (scan : Bool := false) : Prop :=
   ∀ (s : MachineState) (c : Ctx) (t : Tr) (H k w : Nat) (tab heap : Word), s.pc = pc → MsCase c t H k w → k = 3 →
     MsTabAt s tab k → tab.toNat % 8 = 0 → (s.getReg .x2).toNat ≤ tab.toNat → tab.toNat + 640 ≤ MEMORY_BYTES →
     heap.toNat % 32 = 0 → 0x5000 ≤ heap.toNat → heap.toNat + 128 * tip0 k ≤ MS_STATE →
     (∀ i, tip0 k ≤ i → i < 2 * tip0 k → NodeAt s (heap + BitVec.ofNat 64 (64 * i)) (msLv c H i).1 ∧ NodeAt s (heap + BitVec.ofNat 64 (64 * i + 32)) (msLv c H i).2) →
     StackMS s 144 → s.getReg .x10 = tab → s.getReg .x11 = heap → s.getReg .x12 = BitVec.ofNat 64 w →
-    SimRun image s (searchP c t H) (msCyc k + t.hard) (fun u r cst =>
-      Ret s u cl [(0x1000, 0x1060), (heap.toNat + 64, heap.toNat + 64 * tip0 k), (MS_STATE, MS_TAB_END), stk s 144] ∧ Cost cst (msCyc k) t.hard ∧
+    SimRun image s (searchP c t H) (msCycles scan k + t.hard) (fun u r cst =>
+      Ret s u cl [(0x1000, 0x1060), (heap.toNat + 64, heap.toNat + 64 * tip0 k), (MS_STATE, MS_TAB_END), stk s 144] ∧ Cost cst (msCycles scan k) t.hard ∧
       match r with
       | none => u.getReg .x10 = 0#64
       | some p => u.getReg .x10 = 1#64 ∧ PairAt u heap t p)

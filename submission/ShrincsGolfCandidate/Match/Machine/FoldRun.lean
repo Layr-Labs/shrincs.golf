@@ -84,7 +84,7 @@ theorem foldBuf_of {image : Image} {b : Word} (hc : CodeAt image b CODE_fold_buf
   have hupc : u.pc = b + BitVec.ofNat 64 (4 * 6) := by
     simp only [hu, SymState.toState_pc, fbS.res, E.eval]; exact bv_reloc_eq b _ _ rfl
   have hreg : RegsPreserved [.x5, .x6, .x10, .x24] s u := SymState.regsPreserved rfl s _
-  refine ⟨_, Steps.of_eq (hst.trans (Steps.of_ret hc 6 rfl u hupc)) rfl rfl, ?_, ?_, ?_, fun r hr => ?_, fun a => ?_⟩
+  refine ⟨_, 7, le_rfl, Steps.of_eq (hst.trans (Steps.of_ret hc 6 rfl u hupc)) rfl rfl, ?_, ?_, ?_, fun r hr => ?_, fun a => ?_⟩
   · rw [MachineState.getReg_setPC]
     simp only [hu, SymState.toState_getReg, fbS.res, RegFile.get, E.eval, BinOp.eval, h10]
     interval_cases L <;> decide

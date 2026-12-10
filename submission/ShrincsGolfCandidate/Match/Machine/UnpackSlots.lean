@@ -50,8 +50,8 @@ theorem Slots.keep {t u : MachineState} {sig : Sig} {N k : Nat} (h : Slots t sig
 
 /-- Salt and counters are in memory. -/
 structure Hd (t : MachineState) (sig : Sig) (N : Nat) : Prop where
-  r0 : t.getMem 0x1060#64 = BitVec.ofNat 64 (byt sig 2573 8)
-  r1 : t.getMem 0x1068#64 = BitVec.ofNat 64 (byt sig 2581 3 + dig N 15 * 2 ^ 24)
+  r0 : t.getMem 0xc08#64 = BitVec.ofNat 64 (byt sig 2573 8)
+  r1 : t.getMem 0xc10#64 = BitVec.ofNat 64 (byt sig 2581 3 + dig N 15 * 2 ^ 24)
   ctr : ∀ l < 4, t.getMem (BitVec.ofNat 64 (0x1070 + 8 * l)) = BitVec.ofNat 64 (dig N l)
 
 theorem Hd.keep {t u : MachineState} {sig : Sig} {N : Nat} (h : Hd t sig N) {rs : List (Nat × Nat)} (hm : MemEqOutside rs t u)

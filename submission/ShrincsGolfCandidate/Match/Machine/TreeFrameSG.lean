@@ -42,7 +42,7 @@ theorem leafPro_SG (hin : En.leaf_in = SG_PC_ht_leaf) (hb : En.ht_leaf + 0x2c#64
   intro s F hpc hsp hF8 hFhi
   have hms : MEMORY_BYTES = 0x1000000 := rfl
   obtain ⟨t, st, tp, t2, tr, ts, tm⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_ht_leaf 0 2 (by decide +kernel)) 0 (by decide)
-    0xf80#12 0x1a2c#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (hin.trans (by decide))) F
+    0xf80#12 0x10fc#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (hin.trans (by decide))) F
     (SgSave.sp_sub 128 _ hsp (by decide) (by decide) (by omega)) hF8 (by omega)
   refine ⟨t, 16 - 0, by decide, st, tp.trans hb.symm, t2, tr, SgSave.save_out (by omega) tm 104 (by decide), saved_of_slots ts (by decide), ?_⟩
   rw [hx]; exact saved_of_slots ts (by decide)
@@ -52,7 +52,7 @@ theorem treePro_SG (hin : En.tree_in = SG_PC_ht_tree) (hb : En.ht_tree + 0x30#64
   intro s F hpc hsp hF8 hFhi
   have hms : MEMORY_BYTES = 0x1000000 := rfl
   obtain ⟨t, st, tp, t2, tr, ts, tm⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_ht_tree 0 2 (by decide +kernel)) 2 (by decide)
-    0xf90#12 0x18d8#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (hin.trans (by decide))) F
+    0xf90#12 0xfa8#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (hin.trans (by decide))) F
     (SgSave.sp_sub 112 _ hsp (by decide) (by decide) (by omega)) hF8 (by omega)
   exact ⟨t, 16 - 2, by decide, st, tp.trans hb.symm, t2, tr, SgSave.save_out (by omega) tm 88 (by decide), saved_of_slots ts (by decide)⟩
 
@@ -164,5 +164,152 @@ theorem treeEpi_SG (hb : En.ht_tree + 0x124#64 = SG_PC_ht_tree + BitVec.ofNat 64
     exact ⟨g1, g8, g9, g18, g19, g20, g21, g22, g23, g24, g25⟩
 
 end
+
+private theorem frame_off_eq (sp : Word) (N o : Nat) (hN : N ≤ sp.toNat) (ho : o ≤ N) :
+    BitVec.ofNat 64 (sp.toNat - N + o) = sp + BitVec.ofNat 64 (2 ^ 64 - N + o) := by
+  have hsp := sp.isLt
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
+  omega
+
+theorem coefsPro_at {image : Image} {pcS p : Word} {first : Nat}
+    (hcS : CodeAt image (pcS + BitVec.ofNat 64 (4 * first)) (CODE_save.drop first)) (hfirst : first ≤ 4)
+    {code : List (BitVec 32)} (hc : CodeAt image p code) (offJ : BitVec 21)
+    (hw0 : ∃ w, code[0]? = some w ∧ decodeInstruction w = some (.base (.ADDI .x2 .x2 0xfb0#12)))
+    (hw1 : ∃ w, code[1]? = some w ∧ decodeInstruction w = some (.base (.JAL .x29 offJ)))
+    (htgt : p + BitVec.ofNat 64 (4 * 1) + signExtend21 offJ = pcS + BitVec.ofNat 64 (4 * 4)) :
+    CoefsPro image p := by
+  intro s hpc hsp
+  obtain ⟨hs1, hs2, hs3⟩ := hsp
+  have hms : MEMORY_BYTES = 0x1000000 := rfl
+  set F := (s.getReg .x2).toNat - 80 with hFdef
+  have hsp' : s.getReg .x2 = BitVec.ofNat 64 (F + 80) := by
+    apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_ofNat]; omega
+  obtain ⟨t, st, tp, t2, tr, ts, tm⟩ := SgSave.pro_spec_suffix hcS hc 4 hfirst (by decide) 0xfb0#12 offJ hw0 hw1 htgt s hpc F
+    (SgSave.sp_sub 80 _ hsp' (by decide) (by decide) (by omega)) (by omega) (by omega)
+  have hslot : ∀ (i o : Nat), 4 ≤ i → i < 13 → o = 96 - 8 * i →
+      t.getMem (s.getReg .x2 + BitVec.ofNat 64 (2 ^ 64 - 80 + o)) = s.getReg (SgSave.saveReg i) := by
+    intro i o hi hi' ho
+    rw [← frame_off_eq (s.getReg .x2) 80 o (by omega) (by omega)]
+    exact SgSave.slot_at ts i o hi hi' ho
+  refine ⟨t, st, tp, ?_, tr, ?_, ?_⟩
+  · rw [t2]; exact frame_off_eq (s.getReg .x2) 80 0 (by omega) (by omega)
+  · exact ⟨hslot 12 0 (by decide) (by decide) rfl, hslot 11 8 (by decide) (by decide) rfl,
+      hslot 10 16 (by decide) (by decide) rfl, hslot 9 24 (by decide) (by decide) rfl,
+      hslot 8 32 (by decide) (by decide) rfl, hslot 7 40 (by decide) (by decide) rfl,
+      hslot 6 48 (by decide) (by decide) rfl, hslot 5 56 (by decide) (by decide) rfl,
+      hslot 4 64 (by decide) (by decide) rfl⟩
+  · have hmo := SgSave.save_out (by omega) tm 80 (by decide)
+    have hstk : (F, F + 80) = stk s 80 := by simp [stk, hFdef]; omega
+    rwa [hstk] at hmo
+
+theorem coefsEpi_at {image : Image} {pcR p : Word} {first : Nat}
+    (hcR : CodeAt image (pcR + BitVec.ofNat 64 (4 * first)) (CODE_restore.drop first)) (hfirst : first ≤ 4)
+    {code : List (BitVec 32)} (hc : CodeAt image p code) (offJ : BitVec 21)
+    (hw0 : ∃ w, code[0]? = some w ∧ decodeInstruction w = some (.base (.ADDI .x5 .x2 0x050#12)))
+    (hw1 : ∃ w, code[1]? = some w ∧ decodeInstruction w = some (.base (.JAL .x0 offJ)))
+    (htgt : p + BitVec.ofNat 64 (4 * 1) + signExtend21 offJ = pcR + BitVec.ofNat 64 (4 * 4)) :
+    CoefsEpi image p := by
+  intro s0 s hpc hsp h2 hS
+  obtain ⟨hs1, hs2, hs3⟩ := hsp
+  have hms : MEMORY_BYTES = 0x1000000 := rfl
+  set F := (s0.getReg .x2).toNat - 80 with hFdef
+  have hspF : s.getReg .x2 = BitVec.ofNat 64 F := by
+    rw [h2]; exact (frame_off_eq (s0.getReg .x2) 80 0 (by omega) (by omega)).symm
+  obtain ⟨t, st, tp, t2, ts, tr, tm⟩ := SgSave.epi_spec_suffix hcR hc 4 hfirst (by decide) 0x050#12 offJ hw0 hw1 htgt s hpc F hspF (by omega) (by omega)
+  obtain ⟨w1, w8, w9, w18, w19, w20, w21, w22, w23⟩ := hS
+  have hget : ∀ (i o : Nat), 4 ≤ i → i < 13 → o = 96 - 8 * i →
+      t.getReg (SgSave.saveReg i) = s.getMem (s0.getReg .x2 + BitVec.ofNat 64 (2 ^ 64 - 80 + o)) := by
+    intro i o hi hi' ho; subst ho
+    rw [← frame_off_eq (s0.getReg .x2) 80 _ (by omega) (by omega)]
+    exact ts i hi hi'
+  have hF0 : BitVec.ofNat 64 F = s0.getReg .x2 + 18446744073709551536#64 :=
+    frame_off_eq (s0.getReg .x2) 80 0 (by omega) (by omega)
+  have ht2 : t.getReg .x2 = s0.getReg .x2 := by
+    rw [t2, hF0]; simp [signExtend12, BitVec.add_assoc]
+  refine ⟨t, st, ?_, ?_, ?_, tm⟩
+  · rw [tp, hF0, w1]
+  · intro r hr
+    refine tr r (by revert hr; cases r <;> decide) (by revert hr; cases r <;> decide) fun i hi hi' => ?_
+    revert hr; interval_cases i <;> cases r <;> decide
+  · intro r hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact (hget 12 0 (by decide) (by decide) rfl).trans w1
+    · exact ht2
+    · exact (hget 11 8 (by decide) (by decide) rfl).trans w8
+    · exact (hget 10 16 (by decide) (by decide) rfl).trans w9
+    · exact (hget 9 24 (by decide) (by decide) rfl).trans w18
+    · exact (hget 8 32 (by decide) (by decide) rfl).trans w19
+    · exact (hget 7 40 (by decide) (by decide) rfl).trans w20
+    · exact (hget 6 48 (by decide) (by decide) rfl).trans w21
+    · exact (hget 5 56 (by decide) (by decide) rfl).trans w22
+    · exact (hget 4 64 (by decide) (by decide) rfl).trans w23
+
+theorem polyPro_at {image : Image} {pcS p : Word} {first : Nat}
+    (hcS : CodeAt image (pcS + BitVec.ofNat 64 (4 * first)) (CODE_save.drop first)) (hfirst : first ≤ 10)
+    {code : List (BitVec 32)} (hc : CodeAt image p code) (offJ : BitVec 21)
+    (hw0 : ∃ w, code[0]? = some w ∧ decodeInstruction w = some (.base (.ADDI .x2 .x2 0xfe0#12)))
+    (hw1 : ∃ w, code[1]? = some w ∧ decodeInstruction w = some (.base (.JAL .x29 offJ)))
+    (htgt : p + BitVec.ofNat 64 (4 * 1) + signExtend21 offJ = pcS + BitVec.ofNat 64 (4 * 10)) :
+    PolyPro image p := by
+  intro s hpc hsp
+  obtain ⟨hs1, hs2, hs3⟩ := hsp
+  have hms : MEMORY_BYTES = 0x1000000 := rfl
+  set F := (s.getReg .x2).toNat - 32 with hFdef
+  have hsp' : s.getReg .x2 = BitVec.ofNat 64 (F + 32) := by
+    apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_ofNat]; omega
+  obtain ⟨t, st, tp, t2, tr, ts, tm⟩ := SgSave.pro_spec_suffix hcS hc 10 hfirst (by decide) 0xfe0#12 offJ hw0 hw1 htgt s hpc F
+    (SgSave.sp_sub 32 _ hsp' (by decide) (by decide) (by omega)) (by omega) (by omega)
+  have hslot : ∀ (i o : Nat), 10 ≤ i → i < 13 → o = 96 - 8 * i →
+      t.getMem (s.getReg .x2 + BitVec.ofNat 64 (2 ^ 64 - 32 + o)) = s.getReg (SgSave.saveReg i) := by
+    intro i o hi hi' ho
+    rw [← frame_off_eq (s.getReg .x2) 32 o (by omega) (by omega)]
+    exact SgSave.slot_at ts i o hi hi' ho
+  refine ⟨t, st, tp, ?_, tr, ?_, ?_⟩
+  · rw [t2]; exact frame_off_eq (s.getReg .x2) 32 0 (by omega) (by omega)
+  · exact ⟨hslot 12 0 (by decide) (by decide) rfl, hslot 11 8 (by decide) (by decide) rfl,
+      hslot 10 16 (by decide) (by decide) rfl⟩
+  · have hmo := SgSave.save_out (by omega) tm 32 (by decide)
+    have hstk : (F, F + 32) = stk s 32 := by simp [stk, hFdef]; omega
+    rwa [hstk] at hmo
+
+theorem polyEpi_at {image : Image} {pcR p : Word} {first : Nat}
+    (hcR : CodeAt image (pcR + BitVec.ofNat 64 (4 * first)) (CODE_restore.drop first)) (hfirst : first ≤ 10)
+    {code : List (BitVec 32)} (hc : CodeAt image p code) (offJ : BitVec 21)
+    (hw0 : ∃ w, code[0]? = some w ∧ decodeInstruction w = some (.base (.ADDI .x5 .x2 0x020#12)))
+    (hw1 : ∃ w, code[1]? = some w ∧ decodeInstruction w = some (.base (.JAL .x0 offJ)))
+    (htgt : p + BitVec.ofNat 64 (4 * 1) + signExtend21 offJ = pcR + BitVec.ofNat 64 (4 * 10)) :
+    PolyEpi image p := by
+  intro s0 s hpc hsp h2 hS
+  obtain ⟨hs1, hs2, hs3⟩ := hsp
+  have hms : MEMORY_BYTES = 0x1000000 := rfl
+  set F := (s0.getReg .x2).toNat - 32 with hFdef
+  have hspF : s.getReg .x2 = BitVec.ofNat 64 F := by
+    rw [h2]; exact (frame_off_eq (s0.getReg .x2) 32 0 (by omega) (by omega)).symm
+  obtain ⟨t, st, tp, t2, ts, tr, tm⟩ := SgSave.epi_spec_suffix hcR hc 10 hfirst (by decide) 0x020#12 offJ hw0 hw1 htgt s hpc F hspF (by omega) (by omega)
+  obtain ⟨w1, w8, w9⟩ := hS
+  have hget : ∀ (i o : Nat), 10 ≤ i → i < 13 → o = 96 - 8 * i →
+      t.getReg (SgSave.saveReg i) = s.getMem (s0.getReg .x2 + BitVec.ofNat 64 (2 ^ 64 - 32 + o)) := by
+    intro i o hi hi' ho; subst ho
+    rw [← frame_off_eq (s0.getReg .x2) 32 _ (by omega) (by omega)]
+    exact ts i hi hi'
+  have hF0 : BitVec.ofNat 64 F = s0.getReg .x2 + 18446744073709551584#64 :=
+    frame_off_eq (s0.getReg .x2) 32 0 (by omega) (by omega)
+  have ht2 : t.getReg .x2 = s0.getReg .x2 := by
+    rw [t2, hF0]; simp [signExtend12, BitVec.add_assoc]
+  refine ⟨t, st, ?_, ?_, ?_, tm⟩
+  · rw [tp, hF0, w1]
+  · intro r hr
+    refine tr r (by revert hr; cases r <;> decide) (by revert hr; cases r <;> decide) fun i hi hi' => ?_
+    revert hr; interval_cases i <;> cases r <;> decide
+  · intro r hr
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl
+    · exact (hget 12 0 (by decide) (by decide) rfl).trans w1
+    · exact ht2
+    · exact (hget 11 8 (by decide) (by decide) rfl).trans w8
+    · exact (hget 10 16 (by decide) (by decide) rfl).trans w9
+
 
 end ShrincsGolfCandidate.S2769.Machine.TreeT

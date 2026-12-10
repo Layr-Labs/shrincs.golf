@@ -22,7 +22,7 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 
 /-! ### Code -/
 
-/-- `run_fold` at `b` (73 words), followed by `fold_ret` (word 73 -> `run_chain+39`) and `fold_go` (word 74 -> `run_chain`). -/
+/-- `run_fold` at `b`, with `fold_go` behind it (word 74), which jumps to `run_chain` at `rc`. -/
 structure FoldAt (image : Image) (b rc : Word) : Prop where
   fold : CodeAt image b CODE_run_fold
   ret : ∃ w off, CodeAt image (b + 0x124#64) [w] ∧ decodeInstruction w = some (.base (.JAL .x0 off)) ∧ b + 0x124#64 + signExtend21 off = rc + 0x9c#64
@@ -80,7 +80,7 @@ def RunFoldHigh (image : Image) (b : Word) : Prop :=
 /-- `fold_buf`: address of the leaf hash block, and the top bits of the absorbing ends. -/
 def FoldBuf (image : Image) (b : Word) : Prop :=
   ∀ (s : MachineState) (L : Nat), s.pc = b → 7 ≤ L → L ≤ 22 → s.getReg .x10 = BitVec.ofNat 64 L →
-    ∃ t, Steps image s 7 7 t ∧ t.getReg .x10 = BitVec.ofNat 64 (0x1590 + 16 * L) ∧ t.getReg .x24 = s.getReg .x24 >>> (L - 7) ∧
+    ∃ t n, n ≤ 7 ∧ Steps image s n n t ∧ t.getReg .x10 = BitVec.ofNat 64 (0x1590 + 16 * L) ∧ t.getReg .x24 = s.getReg .x24 >>> (L - 7) ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved [.x5, .x6, .x10, .x24] s t ∧ ∀ a, t.getMem a = s.getMem a
 
 /-- `fold_ok`: the rule for the digits at 0x1260. -/

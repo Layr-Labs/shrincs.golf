@@ -18,16 +18,16 @@ set_option maxRecDepth 8000
 abbrev PS (k : Nat) : Word := VF_PC_path_slots + BitVec.ofNat 64 (4 * k)
 abbrev cut (i n : Nat) : List (BitVec 32) := (CODE_path_slots.drop i).take n
 
-theorem blk {k n fuel : Nat} {r : Result} (hrun : symRun {} (cut k n) (PS k) fuel = some r) (h : k + n ≤ 52) (s : MachineState) (hpc : s.pc = PS k) (ho : r.obligs s) :
+theorem blk {k n fuel : Nat} {r : Result} (hrun : symRun {} (cut k n) (PS k) fuel = some r) (h : k + n ≤ 54) (s : MachineState) (hpc : s.pc = PS k) (ho : r.obligs s) :
     Steps verifyImage s r.steps r.cycles (r.toState s) := symRun_sound hrun (CodeAt.sub codeAt_VF_path_slots k n h) s hpc ho
 
-shrincs_block a0 := symRun {} (cut 0 7) (PS 0) 60
-shrincs_block a8 := symRun {} (cut 7 1) (PS 7) 60
-shrincs_block a9 := symRun {} (cut 8 1) (PS 8) 60
-shrincs_block a10 := symRun {} (cut 9 1) (PS 9) 60
-shrincs_block a11 := symRun {} (cut 10 5) (PS 10) 60
-shrincs_block a18 := symRun {} (cut 16 35) (PS 16) 60
-shrincs_block a56 := symRun {} (cut 51 1) (PS 51) 60
+shrincs_block a0 := symRun {} (cut 0 8) (PS 0) 60
+shrincs_block a8 := symRun {} (cut 8 1) (PS 8) 60
+shrincs_block a9 := symRun {} (cut 9 1) (PS 9) 60
+shrincs_block a10 := symRun {} (cut 10 1) (PS 10) 60
+shrincs_block a11 := symRun {} (cut 11 6) (PS 11) 60
+shrincs_block a18 := symRun {} (cut 18 35) (PS 18) 60
+shrincs_block a56 := symRun {} (cut 53 1) (PS 53) 60
 
 theorem byteAt (s : MachineState) (a b : Nat) (h8 : a % 8 = 0) (hb : b < 8) (ha : a + 8 < 2 ^ 64) :
     s.getByte (BitVec.ofNat 64 (a + b)) = extractByte (s.getMem (BitVec.ofNat 64 a)) b := by
@@ -53,9 +53,9 @@ theorem rob_row : ∀ a < 2, ∀ b < 2, ∀ j < 36, Dig.rob (1280 + 36 * (a + 2 
 structure Lp (s0 : MachineState) (N a b : Nat) (hi : Nat → Nat) (j : Nat) (s : MachineState) : Prop where
   x10 : s.getReg .x10 = BitVec.ofNat 64 (0x30a0 + 32 * j)
   x11 : s.getReg .x11 = 0x3520#64
-  x12 : s.getReg .x12 = BitVec.ofNat 64 (0x2000 + 8 * j)
+  x12 : s.getReg .x12 = BitVec.ofNat 64 (0x1ea8 + 8 * j)
   x13 : s.getReg .x13 = BitVec.ofNat 64 (408 + offs a b j)
-  x28 : s.getReg .x28 = BitVec.ofNat 64 (RODATA_LO + (1424 + 36 * (a + 2 * b) + j))
+  x28 : s.getReg .x28 = BitVec.ofNat 64 (RODATA_LO + (1280 + 36 * (a + 2 * b) + j))
   regs : RegsPreserved leafClob s0 s
   mem : MemEqOutside [(0x30a0, 0x3520)] s0 s
   slot : ∀ i < j, SlotAt s (mnodeA i) (val N (15960 + offs a b i) ((row a b).getD i 0) (hi i)) ((row a b).getD i 0)
@@ -79,8 +79,8 @@ theorem xor_sh (n : Nat) (hn : n < 2 ^ 64) : (BitVec.ofNat 64 n ^^^ 184467440737
 
 theorem turn {s0 : MachineState} {sig : Sig} {a b j : Nat} {hi : Nat → Nat} {s : MachineState} (hro : RodataAt s0) (hraw : readBuffer s0 80 S_BYTES = sig)
     (ha : a < 2) (hb : b < 2) (hj : j < 36) (hh : s0.getMem (BitVec.ofNat 64 (0x1ea8 + 8 * j)) = BitVec.ofNat 64 (hi j))
-    (H : Lp s0 sig.toNat a b hi j s) (hpc : s.pc = PS 15) :
-    ∃ t, Steps verifyImage s 36 36 t ∧ Lp s0 sig.toNat a b hi (j + 1) t ∧ t.pc = if j + 1 < 36 then PS 15 else PS 51 := by
+    (H : Lp s0 sig.toNat a b hi j s) (hpc : s.pc = PS 17) :
+    ∃ t, Steps verifyImage s 36 36 t ∧ Lp s0 sig.toNat a b hi (j + 1) t ∧ t.pc = if j + 1 < 36 then PS 17 else PS 53 := by
   have hk : RODATA_LO = 0xfffa70 := rfl
   have hMB : MEMORY_BYTES = 2 ^ 24 := rfl
   obtain ⟨o1, o2⟩ := (row_ok a ha b hb).1 j hj
@@ -88,20 +88,12 @@ theorem turn {s0 : MachineState} {sig : Sig} {a b j : Nat} {hi : Nat → Nat} {s
   have get : ∀ n, n < 0x30a0 ∨ 0x3520 ≤ n → n < 2 ^ 64 → s.getMem (BitVec.ofNat 64 n) = s0.getMem (BitVec.ofNat 64 n) := fun n h1 h2 =>
     H.mem _ (by simp only [List.mem_singleton, forall_eq]; rw [bv_ofNat_toNat_of_lt h2]; exact h1)
   have ro : RodataAt s := fun i hi => (get _ (by omega) (by omega)).trans (hro i hi)
-  obtain ⟨u, st1, upc, ur, u29, um⟩ := Dig.lbu_ro codeAt_VF_path_slots 15 (w := 0xf70e4e83#32) rfl (rd := .x29) (rs := .x28) (off := 0xf70#12) rfl (by decide) s hpc ro
-    (a := 1280 + 36 * (a + 2 * b) + j) (by omega) (by
-      rw [H.x28, show signExtend12 0xf70#12 = BitVec.ofNat 64 (2 ^ 64 - 144) from by decide, bv_ofNat_add]
-      apply BitVec.eq_of_toNat_eq
-      rw [BitVec.toNat_ofNat, BitVec.toNat_ofNat]; omega)
+  obtain ⟨u, st1, upc, ur, u29, um⟩ := Dig.lbu_ro codeAt_VF_path_slots 17 (w := 0x000e4e83#32) rfl (rd := .x29) (rs := .x28) (off := 0#12) rfl (by decide) s hpc ro
+    (a := 1280 + 36 * (a + 2 * b) + j) (by omega) (by rw [H.x28]; exact BitVec.add_zero _)
   rw [rob_row a ha b hb j hj] at u29
   have u10 := (ur .x10 (by decide)).trans H.x10
   have u11 := (ur .x11 (by decide)).trans H.x11
   have u12 := (ur .x12 (by decide)).trans H.x12
-  have eA : BitVec.ofNat 64 (0x2000 + 8 * j) + 18446744073709551272#64 = BitVec.ofNat 64 (0x1ea8 + 8 * j) := by
-    rw [show (18446744073709551272#64 : Word) = BitVec.ofNat 64 (2 ^ 64 - 344) from by decide, bv_ofNat_add]
-    apply BitVec.eq_of_toNat_eq
-    rw [BitVec.toNat_ofNat, BitVec.toNat_ofNat]; omega
-  have eA' : u.getReg .x12 + 18446744073709551272#64 = BitVec.ofNat 64 (0x1ea8 + 8 * j) := by rw [u12]; exact eA
   have u13 := (ur .x13 (by decide)).trans H.x13
   have u28 := (ur .x28 (by decide)).trans H.x28
   generalize hBB : (row a b).getD j 0 = B at *
@@ -131,7 +123,7 @@ theorem turn {s0 : MachineState} {sig : Sig} {a b j : Nat} {hi : Nat → Nat} {s
   have xB := xor_sh B (by omega)
   rw [show B % 64 = B by omega] at xB
   have st2 := blk a18 (by decide) u upc (by
-    simp only [Result.obligs, a18.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, eA', u10, u12, eA, u13, BitVec.reduceToNat, Nat.reduceMod, sh, BitVec.add_zero, and_true]
+    simp only [Result.obligs, a18.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, u10, u12, u13, BitVec.reduceToNat, Nat.reduceMod, sh, BitVec.add_zero, and_true]
     have v : ∀ x y : Nat, (x + y) % 8 = 0 → x + y + 8 ≤ 2 ^ 24 → accessValid (BitVec.ofNat 64 x + BitVec.ofNat 64 y) 8 = true := fun x y h1 h2 => by
       rw [bv_ofNat_add]; exact accessValid_of_align8 h1 h2
     have v1 : ∀ x y : Nat, x + y + 1 ≤ 2 ^ 24 → accessValid (BitVec.ofNat 64 x + BitVec.ofNat 64 y) 1 = true := fun x y h => by
@@ -180,7 +172,7 @@ theorem turn {s0 : MachineState} {sig : Sig} {a b j : Nat} {hi : Nat → Nat} {s
       · rw [if_neg (ne (by omega) (by omega) (by omega)), if_neg (ne (by omega) (by omega) (by omega)), if_neg (ne (by omega) (by omega) (by omega)), if_pos trivial, ← l1, ← f1]
         simp only [BinOp.eval, u13, u29, BitVec.reduceToNat, Nat.reduceMod, sh, q0, q1, w0, w1, sP, sB, xP, Nat.mul_zero, Nat.add_zero, Nat.mul_one]
       · rw [if_neg (ne (by omega) (by omega) (by omega)), if_neg (ne (by omega) (by omega) (by omega)), if_pos trivial, ← l2, ← f1, ← f2]
-        simp only [BinOp.eval, rb7, eA', u12, eA, u13, u29, hhw, BitVec.reduceToNat, Nat.reduceMod, sh, q0, q1, q2, w0, w1, w2, sP, sB, xP, xB, Nat.mul_zero, Nat.add_zero, Nat.mul_one]
+        simp only [BinOp.eval, rb7, u12, u13, u29, hhw, BitVec.reduceToNat, Nat.reduceMod, sh, q0, q1, q2, w0, w1, w2, sP, sB, xP, xB, Nat.mul_zero, Nat.add_zero, Nat.mul_one]
       · rw [if_pos trivial]
         simp only [BinOp.eval, u29, sB]
         exact (by decide : ∀ B ≤ 19, (1#64 : Word) <<< B + 18446744073709551615#64 = BitVec.ofNat 64 (2 ^ B - 1)) B hB
@@ -193,8 +185,8 @@ theorem turn {s0 : MachineState} {sig : Sig} {a b j : Nat} {hi : Nat → Nat} {s
 /-- The whole loop. -/
 theorem loop {s0 : MachineState} {sig : Sig} {a b : Nat} {hi : Nat → Nat} (hro : RodataAt s0) (hraw : readBuffer s0 80 S_BYTES = sig) (ha : a < 2) (hb : b < 2)
     (hh : ∀ j < 36, s0.getMem (BitVec.ofNat 64 (0x1ea8 + 8 * j)) = BitVec.ofNat 64 (hi j)) :
-    ∀ (n j : Nat) (s : MachineState), j + (n + 1) = 36 → Lp s0 sig.toNat a b hi j s → s.pc = PS 15 →
-      ∃ t, Steps verifyImage s (36 * (n + 1)) (36 * (n + 1)) t ∧ Lp s0 sig.toNat a b hi 36 t ∧ t.pc = PS 51
+    ∀ (n j : Nat) (s : MachineState), j + (n + 1) = 36 → Lp s0 sig.toNat a b hi j s → s.pc = PS 17 →
+      ∃ t, Steps verifyImage s (36 * (n + 1)) (36 * (n + 1)) t ∧ Lp s0 sig.toNat a b hi 36 t ∧ t.pc = PS 53
   | 0, j, s, hj, H, hpc => by
     obtain ⟨t, st, h1, h2⟩ := turn hro hraw ha hb (by omega) (hh j (by omega)) H hpc
     rw [if_neg (by omega)] at h2
@@ -263,16 +255,16 @@ theorem pathSlots_spec : PathSpec := by
     rw [dif_pos hj, ← hsig.hi ⟨j, hj⟩, show ADDR_SMALL_DIGS = BitVec.ofNat 64 0x1a00 from rfl, bv_ofNat_add]
     congr 2; simp only; omega
   -- from `ps_deep1` on
-  have rest : ∀ u : MachineState, u.pc = PS 8 → RegsPreserved leafClob s u → (∀ m, u.getMem m = s.getMem m) →
+  have rest : ∀ u : MachineState, u.pc = PS 9 → RegsPreserved leafClob s u → (∀ m, u.getMem m = s.getMem m) →
       u.getReg .x7 = (if (BitVec.ofNat 64 q.lf3.val).ult (BitVec.ofNat 64 312) then 1#64 else 0#64) →
-      u.getReg .x28 = BitVec.ofNat 64 (RODATA_LO + 1424 + 36 * shallow 1 q.lf1.val) →
+      u.getReg .x28 = BitVec.ofNat 64 (RODATA_LO + 1280 + 36 * shallow 1 q.lf1.val) →
       ∃ t k, k ≤ 1600 ∧ Steps verifyImage u k k t ∧ Ret s t leafClob [(0x30a0, 0x3520)] ∧ SlotsInMem t q p := by
     intro u upc ur um u7 u28
     have st1 := blk a9 (by decide) u upc (by simp [Result.obligs, a9.res, Oblig.all])
-    have p1 : (a9.res.toState u).pc = if (u.getReg .x7 != 0#64) = true then PS 10 else PS 9 := rfl
+    have p1 : (a9.res.toState u).pc = if (u.getReg .x7 != 0#64) = true then PS 11 else PS 10 := rfl
     rw [u7, slt_ne (by omega) (by decide)] at p1
-    obtain ⟨v, k, hk, st2, vpc, vr, vm, v28⟩ : ∃ v k, k ≤ 1 ∧ Steps verifyImage (a9.res.toState u) k k v ∧ v.pc = PS 10 ∧ RegsPreserved [.x28] u v ∧ (∀ m, v.getMem m = u.getMem m) ∧
-        v.getReg .x28 = BitVec.ofNat 64 (RODATA_LO + (1424 + 36 * (shallow 1 q.lf1.val + 2 * shallow 3 q.lf3.val) + 0)) := by
+    obtain ⟨v, k, hk, st2, vpc, vr, vm, v28⟩ : ∃ v k, k ≤ 1 ∧ Steps verifyImage (a9.res.toState u) k k v ∧ v.pc = PS 11 ∧ RegsPreserved [.x28] u v ∧ (∀ m, v.getMem m = u.getMem m) ∧
+        v.getReg .x28 = BitVec.ofNat 64 (RODATA_LO + (1280 + 36 * (shallow 1 q.lf1.val + 2 * shallow 3 q.lf3.val) + 0)) := by
       by_cases h : q.lf3.val < 312
       · rw [if_pos h] at p1
         rw [if_pos h] at s3
@@ -312,9 +304,9 @@ theorem pathSlots_spec : PathSpec := by
   have st1 := blk a0 (by decide) s hpc (by simp [Result.obligs, a0.res, Oblig.all])
   have ur : RegsPreserved leafClob s (a0.res.toState s) := SymState.regsPreserved (by decide) s _
   have um : ∀ m, (a0.res.toState s).getMem m = s.getMem m := fun _ => rfl
-  have p1 : (a0.res.toState s).pc = if ((if (s.getMem 4336#64).ult (BitVec.ofNat 64 960) then 1#64 else 0#64) != 0#64) = true then PS 8 else PS 7 := rfl
+  have p1 : (a0.res.toState s).pc = if ((if (s.getMem 4336#64).ult (BitVec.ofNat 64 960) then 1#64 else 0#64) != 0#64) = true then PS 9 else PS 8 := rfl
   have u7 : (a0.res.toState s).getReg .x7 = (if (s.getMem 4352#64).ult (BitVec.ofNat 64 312) then 1#64 else 0#64) := rfl
-  have u28 : (a0.res.toState s).getReg .x28 = BitVec.ofNat 64 (RODATA_LO + 1424) := rfl
+  have u28 : (a0.res.toState s).getReg .x28 = BitVec.ofNat 64 (RODATA_LO + 1280) := rfl
   rw [h1, slt_ne (by omega) (by decide)] at p1
   rw [h3] at u7
   generalize hU : a0.res.toState s = u at *

@@ -83,12 +83,12 @@ theorem Digs.keep {t u : MachineState} {N k : Nat} (h : Digs t N k) (hk : k ≤ 
   have := hrs r hr
   rw [bv_ofNat_toNat_of_lt (by omega)]; omega
 
-shrincs_block tC := symRun {} ((CODE_unpack_sig.drop 35).take 3) (PU 35) 9
-shrincs_block tD := symRun {} ((CODE_unpack_sig.drop 38).take 10) (PU 38) 19
+shrincs_block tC := symRun {} ((CODE_unpack_sig.drop 34).take 3) (PU 34) 9
+shrincs_block tD := symRun {} ((CODE_unpack_sig.drop 37).take 10) (PU 37) 19
 
 structure TriI (s0 : MachineState) (sp : Nat) (sig : Sig) (N k : Nat) (t : MachineState) : Prop where
   fr : Fr s0 sp sig t
-  pc : t.pc = PU (if k < 56 then 35 else 48)
+  pc : t.pc = PU (if k < 56 then 34 else 47)
   s0 : t.getReg .x8 = BitVec.ofNat 64 k
   s1 : t.getReg .x9 = 56#64
   s2 : t.getReg .x18 = BitVec.ofNat 64 (0x1a00 + 8 * (17 + 3 * k))
@@ -99,9 +99,9 @@ structure TriI (s0 : MachineState) (sp : Nat) (sig : Sig) (N k : Nat) (t : Machi
   a1 : t.getReg .x11 = 40#64
 
 theorem tri_post (a p k : Nat) (ha : a < 2 ^ 64) (hk : k < 56) (hp : p = 0x1a00 + 8 * (17 + 3 * k)) (r : Nat) (hr : 0 < r ∧ r < 2 ^ 64) (s : MachineState)
-    (hpc : s.pc = PU 38) (h8 : s.getReg .x8 = BitVec.ofNat 64 k) (h9 : s.getReg .x9 = 56#64) (h10 : s.getReg .x10 = BitVec.ofNat 64 a)
+    (hpc : s.pc = PU 37) (h8 : s.getReg .x8 = BitVec.ofNat 64 k) (h9 : s.getReg .x9 = 56#64) (h10 : s.getReg .x10 = BitVec.ofNat 64 a)
     (h18 : s.getReg .x18 = BitVec.ofNat 64 p) (h20 : s.getReg .x20 = BitVec.ofNat 64 r) :
-    ∃ t, Go 22 s t ∧ t.pc = PU (if k + 1 < 56 then 35 else 48) ∧ t.getReg .x8 = BitVec.ofNat 64 (k + 1) ∧ t.getReg .x18 = BitVec.ofNat 64 (p + 24) ∧
+    ∃ t, Go 22 s t ∧ t.pc = PU (if k + 1 < 56 then 34 else 47) ∧ t.getReg .x8 = BitVec.ofNat 64 (k + 1) ∧ t.getReg .x18 = BitVec.ofNat 64 (p + 24) ∧
       RegsPreserved [.x6, .x8, .x10, .x18] s t ∧ MemEqOutside [(p, p + 24)] s t ∧ t.getMem (BitVec.ofNat 64 p) = BitVec.ofNat 64 (a % r) ∧
       t.getMem (BitVec.ofNat 64 (p + 8)) = BitVec.ofNat 64 (a / r % r) ∧ t.getMem (BitVec.ofNat 64 (p + 16)) = BitVec.ofNat 64 (a / r / r) := by
   have hq : a / r < 2 ^ 64 := lt_of_le_of_lt (Nat.div_le_self _ _) ha
@@ -133,7 +133,7 @@ theorem tri_step {s0 : MachineState} {sp : Nat} (hsp : 0x200000 ≤ sp ∧ sp < 
   have g2 := go_sym tC 4 (by decide) (by decide) s hpc (by simp [Result.obligs, tC.res, Oblig.all])
   have k2 : RegsPreserved [.x1, .x10, .x11] s (tC.res.toState s) := SymState.regsPreserved (by decide) s _
   have m2 : ∀ a, (tC.res.toState s).getMem a = s.getMem a := fun a => rfl
-  have e1 : (tC.res.toState s).getReg .x1 = PU 38 := rfl
+  have e1 : (tC.res.toState s).getReg .x1 = PU 37 := rfl
   have e11 : (tC.res.toState s).getReg .x11 = 40#64 := h.a1
   have e10 : (tC.res.toState s).getReg .x10 = BitVec.ofNat 64 2515456 := rfl
   have p2 : (tC.res.toState s).pc = VF_PC_divmod_limbs32 := rfl

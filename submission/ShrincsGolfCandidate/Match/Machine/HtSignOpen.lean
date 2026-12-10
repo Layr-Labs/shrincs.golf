@@ -20,7 +20,7 @@ set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
 /-- Field routines in the sign image. -/
-theorem fieldSG : FieldAt signImage SG_PC_mulmod := treeAt_SG.field
+theorem fieldSG : FieldAt signImage SG_PC_mulmod 0x1c0#64 := treeAt_SG.field
 
 abbrev hoP (i : Nat) : Word := SG_PC_ht_open3 + BitVec.ofNat 64 (4 * i)
 abbrev hoC (i n : Nat) : List (BitVec 32) := (CODE_ht_open3.drop i).take n
@@ -66,7 +66,7 @@ theorem ret_hsP {i : Nat} (hi : i < 1000) : hsP i &&& ~~~1#64 = hsP i := by
 shrincs_block o1 := symRun {} (hoC 0 9) (hoP 0) 60
 
 /-- `ht_open3`: the opening of layer 3 is `ht_leaf`, which saves the opened values in the slots. -/
-theorem open_run (s : MachineState) (hpc : s.pc = SG_PC_ht_open3) (lf : Nat) (cs ds : List Nat) (hlf : lf < htN 3) (hcs : CoefAt s ADDR_COEF_B cs)
+theorem open_run (s : MachineState) (hgp : GpRun.Gp3Ok GpRun.GP3 s) (hpc : s.pc = SG_PC_ht_open3) (lf : Nat) (cs ds : List Nat) (hlf : lf < htN 3) (hcs : CoefAt s ADDR_COEF_B cs)
     (hds : ∀ c, ds.getD c 0 < htW 3) (hw : WDigs s ds (htL 3)) (hsp : StackOK s 160) (ha0 : s.getReg .x10 = BitVec.ofNat 64 lf)
     (ha1 : s.getReg .x11 = BitVec.ofNat 64 (slotA (1 + htChainOff 3))) :
     SimRun signImage s (htLeafM 3 0 lf cs ds) 39009 (fun t r c =>
@@ -82,7 +82,7 @@ theorem open_run (s : MachineState) (hpc : s.pc = SG_PC_ht_open3) (lf : Nat) (cs
   have x1 : t.getReg .x1 = s.getReg .x1 := r1 _ (by decide)
   have M1 : MemEqOutside [] s t := fun a _ => m1 a
   have hsv : slotA (1 + htChainOff 3) ≠ 0 := by decide
-  refine srun s1 ((htLeaf_spec treeAt_SG t p1 3 0 lf cs ds ADDR_COEF_B (slotA (1 + htChainOff 3)) (by decide) hlf (cbuf (Or.inr rfl)) (coefB_frame M1 hcs (by simp)) hds
+  refine srun s1 ((htLeaf_spec treeAt_SG t ((r1 _ (by decide)).trans hgp) p1 3 0 lf cs ds ADDR_COEF_B (slotA (1 + htChainOff 3)) (by decide) hlf (cbuf (Or.inr rfl)) (coefB_frame M1 hcs (by simp)) hds
     (Or.inr ⟨rfl, wdigs_frame M1 hw (by decide) (by simp)⟩) (by unfold StackOK at hsp ⊢; rw [x2]; exact hsp) v10 v11 (v12.trans ha0) (v13.trans ha1) v14 v15 v16).conseq le_rfl ?_) (by decide)
   rintro u r c ⟨⟨pu, ru, mu⟩, _, _, hn, hc⟩ _
   rw [if_neg hsv, show slotA (1 + htChainOff 3) + 32 * htL 3 = slotA 133 by decide] at mu

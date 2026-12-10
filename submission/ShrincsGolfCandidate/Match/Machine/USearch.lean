@@ -211,7 +211,7 @@ theorem restUP_eq (A : Judge) {n j : Nat} {h : HalfP} (tw : (h.l.twins || h.r.tw
   refine bind_congr fun x => bind_congr fun z => bind_congr fun y => ?_
   rcases y with (_ | ⟨p, a⟩) | y <;> rfl
 
-theorem restS (J : GJ T U c β N k tl tr) (h2 : U2Spec signImage bS SG_PC_u2_root ufP) {h : HalfP} {n j : Nat} {s : MachineState} (hpc : s.pc = ad bS 116) (E : Env T s) (H : HalfOK T β N tl tr 1 0 [] h s)
+theorem restS (J : GJ T U c β N k tl tr) (h2 : U2Spec signImage bS SG_PC_u2_root ufP) {h : HalfP} {n j : Nat} {s : MachineState} (hpc : s.pc = ad bS 116) (hgp : GpRun.GpOk GpRun.GP3 GpRun.GP4 s) (E : Env T s) (H : HalfOK T β N tl tr 1 0 [] h s)
     (u : UAt T U n j s) (mz : MarkZ s) (wl : Wf tl h.l) (wr : Wf tr h.r) (pl : Pd tl h.l) (pr : Pd tr h.r) (n1 : 1 ≤ n) (n2 : n < 2 ^ 32) (j2 : j < 2 ^ 32) :
     Amt signImage s (restUP c (accU (skipOK U.y) U.y U.cr) β tl tr k n j h) (restC T tl tr h.l h.r n j (mH β h)) fun v y _ m =>
       FinU T U tl tr s v y ∧ m + tot h.l + tot h.r ≤ tl.hardAt + tr.hardAt + n := by
@@ -310,7 +310,7 @@ theorem restS (J : GJ T U c β N k tl tr) (h2 : U2Spec signImage bS SG_PC_u2_roo
   have ulC := w8.ulC
   have R6 : RegsPreserved allClob s s6 := (R3.trans w8.regs (fun _ h => h) (fun _ h => h)).trans g6 (fun _ h => h) (by decide)
   have O6 : MemEqOutside (RU T) s s6 := (O3.trans (wr_RU w8.mem)).trans fun a _ => M6 a
-  have S := h2 s6 T U c β N k n j h.s tl tr l' r' ul ur p6 hT J.g.tu J.f J.g.up J.h4 J.g.F J.g.F2 J.g.tb J.g.hp J.ask E6 ⟨(g6 _ (by decide)).trans w8.at1.1, (g6 _ (by decide)).trans w8.at1.2⟩ T6
+  have S := h2 s6 T U c β N k n j h.s tl tr l' r' ul ur p6 (GpRun.GpOk.of_regsPreserved hgp R6 (by decide) (by decide)) hT J.g.tu J.f J.g.up J.h4 J.g.F J.g.F2 J.g.tb J.g.hp J.ask E6 ⟨(g6 _ (by decide)).trans w8.at1.1, (g6 _ (by decide)).trans w8.at1.2⟩ T6
     (fixK J (fun x hx => key6 x (by omega)) u.fix) ((key6 _ (by omega)).trans u.n) ((key6 _ (by omega)).trans u.j) ((M6 _).trans ((wr_keep J w8.mem _ (by omega)).trans w3)) ((key6 _ (by omega)).trans u.tb) n1 n2 j2
   unfold u2C at S
   rw [hX] at S
@@ -400,12 +400,12 @@ theorem wait_len {s : MachineState} {st n : Nat} {q : List (Nat × Nat)} (h : Wa
 def tryC (T : Tab) (tl tr : Tr) (l r : PSt) (f n j m : Nat) : Nat :=
   (Wk.wT 206 T tl 2 - 206 * tot l) + (Wk.wT 206 T tr 3 - 206 * tot r) + 85 * f + 70 * n + 10 * m + cWd * (j + 1) + (twC T (2 * T.tip0 - 2) 2 + 74 * T.tip0 + 88 * tl.cap + 400)
 
-theorem tryS (J : GJ T U c β N k tl tr) (h2 : U2Spec signImage bS SG_PC_u2_root ufP) : ∀ (f n j : Nat) (h : HalfP) (s : MachineState), s.pc = ad bS 48 → Env T s → AtJ T s 1 0 → HalfOK T β N tl tr 1 0 [] h s → h.q = [] →
+theorem tryS (J : GJ T U c β N k tl tr) (h2 : U2Spec signImage bS SG_PC_u2_root ufP) : ∀ (f n j : Nat) (h : HalfP) (s : MachineState), s.pc = ad bS 48 → GpRun.GpOk GpRun.GP3 GpRun.GP4 s → Env T s → AtJ T s 1 0 → HalfOK T β N tl tr 1 0 [] h s → h.q = [] →
     UAt T U n j s → MarkZ s → Wf tl h.l → Wf tr h.r → Pd tl h.l → Pd tr h.r → 1 ≤ n → n < 2 ^ 32 → j < 2 ^ 32 → tl.cap + tr.cap < f + h.s →
     Amt signImage s (tryP c (accU (skipOK U.y) U.y U.cr) β tl tr k f n j h) (tryC T tl tr h.l h.r f n j (mH β h)) fun v y _ m => FinU T U tl tr s v y ∧ m + tot h.l + tot h.r ≤ tl.hardAt + tr.hardAt + n
-  | 0, n, j, h, s, _, _, _, H, _, _, _, _, _, _, _, _, _, _, hf => by
+  | 0, n, j, h, s, _, _, _, _, H, _, _, _, _, _, _, _, _, _, _, hf => by
     have := H.ll; have := H.lr; have := Even.capZ H.el; have := Even.capZ H.er; omega
-  | f + 1, n, j, h, s, hpc, E, A, H, hq, u, mz, wl, wr, pl, pr, n1, n2, j2, hf => by
+  | f + 1, n, j, h, s, hpc, hgp, E, A, H, hq, u, mz, wl, wr, pl, pr, n1, n2, j2, hf => by
     have g1 := J.g.nums; have g2 := J.g.hp; have g3 := J.g.F; have g4 := J.h4
     have hT := J.g.ok
     have hB : UB = 0x4900 := rfl
@@ -453,7 +453,7 @@ theorem tryS (J : GJ T U c β N k tl tr) (h2 : U2Spec signImage bS SG_PC_u2_root
       rw [q0, List.length_nil, Nat.add_zero] at cm
       have bj := bud2 j
       rw [hX] at bj
-      have S := restS J h2 p1 I.env H' u1 z1 i1.l i1.r i2.l i2.r n1 n2 j2
+      have S := restS J h2 p1 (GpRun.GpOk.of_regsPreserved hgp R1 (by decide) (by decide)) I.env H' u1 z1 i1.l i1.r i2.l i2.r n1 n2 j2
       rw [cm] at S
       unfold restC at S
       generalize 13800 * (j + 1) = Y at bj S
@@ -468,7 +468,7 @@ theorem tryS (J : GJ T U c β N k tl tr) (h2 : U2Spec signImage bS SG_PC_u2_root
       obtain ⟨s2, mm, kk, b1, b2, b3, p2, E2, A2, R2, M2⟩ := foundU J p1 I.env A1 H'.lazy.2.1 (hpq ▸ H'.lazy.2.2.1)
       have H2 : HalfOK T β N tl tr 1 0 [] h' s2 := ⟨LazyAt.frameZ hT J.f le_rfl (fun _ _ _ _ _ => M2 _) H'.lazy, H'.ll, H'.lr, H'.el, H'.er⟩
       have u2 : UAt T U n j s2 := ⟨fixK J (fun x _ => M2 _) u1.fix, (M2 _).trans u1.n, (M2 _).trans u1.j, (M2 _).trans u1.w, (M2 _).trans u1.tb⟩
-      have S := u1Spec s2 T U c β N k n j tl tr h' p2 hT J.g.tu J.f J.g.up J.g.F J.g.F2 J.g.tb J.g.hp J.ask E2 A2 H2 q0 u2 n1 n2 j2
+      have S := u1Spec s2 T U c β N k n j tl tr h' p2 (GpRun.GpOk.of_regsPreserved (GpRun.GpOk.of_regsPreserved hgp R1 (by decide) (by decide)) R2 (by decide) (by decide)) hT J.g.tu J.f J.g.up J.g.F J.g.F2 J.g.tb J.g.hp J.ask E2 A2 H2 q0 u2 n1 n2 j2
       rw [hX] at S
       dsimp only [cJ] at c2
       refine Amt.go (Q := fun v y m' => FinU T U tl tr s v y ∧ m + m' + tot h.l + tot h.r ≤ tl.hardAt + tr.hardAt + n) (k1 := 17) b3 b1 b2 (by omega) (Amt.bind S (by omega) ?_)
@@ -483,7 +483,7 @@ theorem tryS (J : GJ T U c β N k tl tr) (h2 : U2Spec signImage bS SG_PC_u2_root
         exact (Amt.steps (k1 := k') (K := 0) z3 z1 le_rfl (Amt.pure ⟨z4.of R3 O3, by omega⟩)).mono (by omega) fun _ _ _ _ _ h => h
       · obtain ⟨p3, E3, A3, H3, u3, n1', nn, mq, jj, c3⟩ := res
         have z3 : MarkZ s3 := mark_keep (fun x h1 h2 => (out1 J.g o3 x (by omega)).trans (M2 _)) z1
-        have S3 := tryS J h2 f n' j' { h' with q := [] } s3 p3 E3 A3 H3 rfl u3 z3 i1.l i1.r i2.l i2.r n1' (by omega) (by omega) (by dsimp only; omega)
+        have S3 := tryS J h2 f n' j' { h' with q := [] } s3 p3 (GpRun.GpOk.of_regsPreserved hgp R3 (by decide) (by decide)) E3 A3 H3 rfl u3 z3 i1.l i1.r i2.l i2.r n1' (by omega) (by omega) (by dsimp only; omega)
         have eM : mH β { h' with q := [] } = mH β h + h'.q.length := cm
         rw [eM] at S3
         unfold tryC at S3
@@ -509,7 +509,7 @@ theorem lay_ok : ∀ y < 4, htN y ≤ 4096 ∧ htCarryT y < 2 ^ 64 := by decide 
 
 /-- **`ms_search` for trees 0 to 2**, from the second phase of the offers. -/
 theorem msU_of (h2 : U2Spec signImage SG_B_ms_search SG_PC_u2_root ufP) : MsUSpec := by
-  intro s l tree tn lf cr nds m tab heap hpc hl htr _ hlf hcr hub hup htab t8 sp1 t1 h32 h5 h6 hin hst a0 a1 a2
+  intro s l tree tn lf cr nds m tab heap hpc hgp hl htr _ hlf hcr hub hup htab t8 sp1 t1 h32 h5 h6 hin hst a0 a1 a2
   obtain ⟨st8, st0, st1⟩ := hst
   have hcase : MsCase (htCtx l tree nds) (htShape l) (htHeight l) l tree := .ht l tree nds (by omega) htr
   have q1 : MS_TAB_END = srTabHi := rfl
@@ -571,7 +571,7 @@ theorem msU_of (h2 : U2Spec signImage SG_B_ms_search SG_PC_u2_root ufP) : MsUSpe
   have la1 : LazyAt T s1 (.join β (mTop l) tl tr) 1 0 (PSt.init (.join β (mTop l) tl tr)) := lazy_init hT z1 z2 f le_rfl
   have H1 : HalfOK T β (mTop l) tl tr 1 0 [] ⟨PSt.init tl, PSt.init tr, 0, []⟩ s1 := ⟨la1, by simp [Z.init_es], by simp [Z.init_es], even_init tl, even_init tr⟩
   have mz : MarkZ s1 := fun i hi => z1 _ (by simp only [aMK]; omega) (by simp only [aMK]; omega) (by simp only [aMK]; omega)
-  have S := tryS J h2 (tl.cap + tr.cap + 1) (mTop l) SKIP_K ⟨PSt.init tl, PSt.init tr, 0, []⟩ s1 b1.pc E1 ⟨(s1.getReg .x25).toNat, ⟨⟨a8, a9⟩, a24, by simp⟩, fun h => absurd rfl h⟩ H1 rfl u0 mz (wf_init tl) (wf_init tr)
+  have S := tryS J h2 (tl.cap + tr.cap + 1) (mTop l) SKIP_K ⟨PSt.init tl, PSt.init tr, 0, []⟩ s1 b1.pc (GpRun.GpOk.of_regsPreserved hgp b1.regs (by decide) (by decide)) E1 ⟨(s1.getReg .x25).toNat, ⟨⟨a8, a9⟩, a24, by simp⟩, fun h => absurd rfl h⟩ H1 rfl u0 mz (wf_init tl) (wf_init tr)
     (pd_init tl) (pd_init tr) rP rL (by decide) (by dsimp only; omega)
   have i0 : ∀ t : Tr, tot (PSt.init t) = 0 := fun t => (have_tot _).symm.trans (have_init t)
   have m0 : mH β ⟨PSt.init tl, PSt.init tr, 0, []⟩ = 0 := by simp [mH, mN]

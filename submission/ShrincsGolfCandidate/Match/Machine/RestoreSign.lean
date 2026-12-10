@@ -28,15 +28,15 @@ theorem FileAt.of_writeBytesAsWords (s : MachineState) :
   rw [show (0xfffd30#64 : Word) + BitVec.ofNat 64 i = BitVec.ofNat 64 (0xfffd30 + i) from bv_ofNat_add _ _] at h
   rw [h, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega), Option.getD_some]
 
-private theorem code : CodeAt signImage 0x2d38#64 InitializeSign.program := by
+private theorem code : CodeAt signImage 0x2c9c#64 InitializeSign.program := by
   have h := CodeAt.sub codeAt_SG_sg_pad 0 1 (by decide)
   have eq : (CODE_sg_pad.drop 0).take 1 = InitializeSign.program := by decide +kernel
   rwa [eq] at h
 
 private theorem fileBytes : ∀ i < 714, sgFile.getD (6 + i) 0#8 = sgData.getD i 0#8 := by decide +kernel
 
-theorem restore (s : MachineState) (hp : s.pc = 0x2d38#64) (hs : s.getReg .x2 = 0xfffd30#64) (h : FileAt s) :
-    ∃ t, Steps signImage s 1 1 t ∧ t.pc = 0x2d3c#64 ∧ t.getReg .x2 = 0xfffd36#64 ∧
+theorem restore (s : MachineState) (hp : s.pc = 0x2c9c#64) (hs : s.getReg .x2 = 0xfffd30#64) (h : FileAt s) :
+    ∃ t, Steps signImage s 1 1 t ∧ t.pc = 0x2ca0#64 ∧ t.getReg .x2 = 0xfffd36#64 ∧
       t.getReg .x8 = s.getReg .x8 ∧ SgGen.LebAt t ∧ (∀ a : Word, t.getMem a = s.getMem a) := by
   obtain ⟨t, st, pc, sp, h8, m⟩ := InitializeSign.run code s hp hs
   refine ⟨t, st, pc, sp, h8, ?_, m⟩

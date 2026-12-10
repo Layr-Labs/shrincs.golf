@@ -558,7 +558,7 @@ theorem ucnt_loop (w1 : Nat) (hw : w1 < 2 ^ 64) (v : List Nat) (hv : v.length �
     simp only [beq_iff_eq]; congr 1; omega
 
 /-- What `unrank_wots` does in the sign program (`unrankWots_spec` at `wotsAt_SG`). -/
-def UnrankSG : Prop := ∀ (s : MachineState), s.pc = SG_PC_divmod_128_64 + WOTS_unrank_wots → ∀ (l rk : Nat) (m : Word),
+def UnrankSG : Prop := ∀ (s : MachineState), s.pc = SG_PC_divmod_128_64 + WOTS_unrank_wots → GpRun.GpOk GpRun.GP3 GpRun.GP4 s → ∀ (l rk : Nat) (m : Word),
     l < 4 → rk < N_HTX l → MetaAt s m l → m.toNat % 8 = 0 → (s.getReg .x2).toNat ≤ m.toNat → m.toNat + 128 ≤ MEMORY_BYTES → DpInMem s (dpA l) (htW l) (htV l) → StackOK s 48 →
     s.getReg .x10 = m → s.getReg .x11 = BitVec.ofNat 64 rk → s.getReg .x12 = BitVec.ofNat 64 (rk / 2 ^ 64) →
     ∃ t k cyc, k ≤ 13000 ∧ cyc ≤ 13500 ∧ Steps signImage s k cyc t ∧ Ret s t callerClob [(0x1260, 0x1260 + 8 * htL l), stk s 48] ∧ WDigs t (unrankWots l rk) (htL l)
@@ -669,7 +669,7 @@ theorem skip_eq {l W : Nat} (hW : htW l = W + 1) (ds : List Nat) : skipOK l ds =
 theorem uc_sub (r : Reg) : r ∉ callerClob → r ≠ .x9 → r ≠ .x23 → r ∉ ucClob := by cases r <;> decide
 
 /-- `u_word`: from an answer that decodes to the decision, and back through `u_const` if the word is refused. -/
-theorem word_run (hun : UnrankSG) (s : MachineState) (hpc : s.pc = uwP 0) (U : Up) (F pt rk j : Nat) (hU : UpOK U) (fx : UFix U s) (hp : pt = UB + 16 ∨ pt = UB + 32)
+theorem word_run (hun : UnrankSG) (s : MachineState) (hpc : s.pc = uwP 0) (hgp : GpRun.GpOk GpRun.GP3 GpRun.GP4 s) (U : Up) (F pt rk j : Nat) (hU : UpOK U) (fx : UFix U s) (hp : pt = UB + 16 ∨ pt = UB + 32)
     (h2 : s.getReg .x2 = BitVec.ofNat 64 F) (h8 : F % 8 = 0) (hF : MS_TAB_END + 48 ≤ F) (hF2 : F + 144 ≤ U.m) (h27 : s.getReg .x27 = BitVec.ofNat 64 UB) (hrk : rk < N_HTX U.y)
     (h28 : s.getReg .x28 = BitVec.ofNat 64 rk) (h29 : s.getReg .x29 = BitVec.ofNat 64 (rk / 2 ^ 64)) (h136 : ub s 136 = BitVec.ofNat 64 pt) (h120 : ub s 120 = BitVec.ofNat 64 j) (hj : j < 2 ^ 32)
     (h9 : s.getReg .x9 = BitVec.ofNat 64 (K_HIT_144 * htCarryT U.y)) (h23 : s.getReg .x23 = BitVec.ofNat 64 (htCarryT U.y)) :
@@ -692,7 +692,7 @@ theorem word_run (hun : UnrankSG) (s : MachineState) (hpc : s.pc = uwP 0) (U : U
   have b2 : b.getReg .x2 = BitVec.ofNat 64 F := ((rb _ (by decide)).trans (ra _)).trans h2
   have mb' : MemEqOutside (offR F pt) s b := fun x hx => (mb x).trans (ma' x hx)
   have fb := fx.frame hU hp hF hF2 mb'
-  obtain ⟨c, kc, cc, hkc, hcc, sc, ⟨pc, rc, mc⟩, dc⟩ := hun b pb U.y rk (BitVec.ofNat 64 U.m) hy.2 hrk fb.mt (by omega) (by rw [b2]; omega) (by omega) fb.dp
+  obtain ⟨c, kc, cc, hkc, hcc, sc, ⟨pc, rc, mc⟩, dc⟩ := hun b pb ⟨(rb _ (by decide)).trans ((ra _).trans hgp.1), (rb _ (by decide)).trans ((ra _).trans hgp.2)⟩ U.y rk (BitVec.ofNat 64 U.m) hy.2 hrk fb.mt (by omega) (by rw [b2]; omega) (by omega) fb.dp
     (by unfold StackOK; rw [b2]; omega) (b10.trans fa.m) (by rw [b11, ra, h28]) (by rw [b12, ra, h29])
   rw [b1, show uwP 5 &&& ~~~1#64 = uwP 5 by decide] at pc
   have mc' : MemEqOutside (offR F pt) b c := fun x hx => mc x (by
@@ -804,7 +804,7 @@ theorem msg_input (u : MachineState) (U : Up) (pt : Nat) (v w : Node) (hU : UpOK
   · exact key v w hv hw
 
 theorem oneSpec_of (hun : UnrankSG) : OneSpec signImage SG_PC_u_offer SG_PC_u_hit ufP := by
-  intro s U F pt e n j v w hpc hU fx oc hp h136 h2 h8 hF hF2 h1 h21 he8 he1 he2 hw hv h26 hn h120 hj
+  intro s U F pt e n j v w hpc hgp hU fx oc hp h136 h2 h8 hF hF2 h1 h21 he8 he1 he2 hw hv h26 hn h120 hj
   have hB : UB = 0x4900 := rfl
   have hE := tabE; have hR := roLo; have hy := hU.y; have hmm := hU.m
   have hc1 : cW1 = 13800 := rfl
@@ -859,7 +859,7 @@ theorem oneSpec_of (hun : UnrankSG) : OneSpec signImage SG_PC_u_offer SG_PC_u_hi
   rw [decodeU]
   by_cases hit : hWotsX a / N_HTX U.y < K_HIT_144 * htCarryT U.y ∧ hWotsX a / N_HTX U.y % htCarryT U.y = U.cr
   · rw [if_pos hit] at pt'
-    obtain ⟨x, kx, cx, hkx, hcx, sx, rx, mx, Hx⟩ := word_run hun t pt' U F pt (hWotsX a % N_HTX U.y) j hU (fx.frame hU hp hF hF2 mst) hp ((rst _ (by decide)).trans h2) h8 hF hF2
+    obtain ⟨x, kx, cx, hkx, hcx, sx, rx, mx, Hx⟩ := word_run hun t pt' (GpRun.GpOk.of_regsPreserved hgp rst (by decide) (by decide)) U F pt (hWotsX a % N_HTX U.y) j hU (fx.frame hU hp hF hF2 mst) hp ((rst _ (by decide)).trans h2) h8 hF hF2
       ((rst _ (by decide)).trans oc.s11) (Nat.mod_lt _ hN) (by rw [rt _ (by decide), d28]; apply BitVec.eq_of_toNat_eq; simp) (by rw [rt _ (by decide), d29])
       ((kt' (UB + 136) (by omega) (by omega)).trans h136) t120 hj ((rst _ (by decide)).trans oc.s1) ((rst _ (by decide)).trans oc.s7)
     refine ⟨x, _, _, 48 + cW1, S.trans sx, by omega, by omega, le_rfl, rfl, fun r hr => ?_, fun y hy => (mx y hy).trans (mst y hy), ?_⟩
@@ -891,6 +891,6 @@ theorem oneSpec_of (hun : UnrankSG) : OneSpec signImage SG_PC_u_offer SG_PC_u_hi
 
 /-- **One offer** in the sign program. -/
 theorem oneSpec_SG : OneSpec signImage SG_PC_u_offer SG_PC_u_hit ufP :=
-  oneSpec_of fun s hpc l rk m hl hrk hm hm8 hlo hhi hdp hsp a0 a1 a2 => unrankWots_spec wotsAt_SG s hpc l rk m hl hrk hm hm8 hlo hhi hdp hsp a0 a1 a2
+  oneSpec_of fun s hpc hgp l rk m hl hrk hm hm8 hlo hhi hdp hsp a0 a1 a2 => unrankWots_spec wotsAt_SG s hpc hgp l rk m hl hrk hm hm8 hlo hhi hdp hsp a0 a1 a2
 
 end ShrincsGolfCandidate.S2769.Machine.Sr.UO

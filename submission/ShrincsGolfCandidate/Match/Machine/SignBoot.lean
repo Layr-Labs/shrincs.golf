@@ -18,10 +18,10 @@ private def roJumpCode := (CODE_sg_ro_pad.drop 21).take 1
 private def endCode := (CODE_sg_mt_pad.drop 17).take 2
 
 shrincs_block sgEntry := symRun {} entryCode 0x1000#64 2
-shrincs_block sgPrepare := symRun {} prepareCode 0x2ecc#64 2
-shrincs_block mtJump := symRun {} mtJumpCode 0x3b9c#64 2
-shrincs_block roJump := symRun {} roJumpCode 0x230c#64 2
-shrincs_block sgEnd := symRun {} endCode 0x1de8#64 4
+shrincs_block sgPrepare := symRun {} prepareCode 0x2e30#64 2
+shrincs_block mtJump := symRun {} mtJumpCode 0x3b24#64 2
+shrincs_block roJump := symRun {} roJumpCode 0x22bc#64 2
+shrincs_block sgEnd := symRun {} endCode 0x1df0#64 4
 
 private theorem codeAt_mt : CodeAt signImage SG_PC_mt_boot MtExpand.words := by
   have h := CodeAt.sub codeAt_SG_mt_boot 0 26 (by decide)

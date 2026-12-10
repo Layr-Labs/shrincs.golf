@@ -17,6 +17,7 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
 open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+open ShrincsGolfCandidate.S2769.Machine.GpRun
 
 set_option maxRecDepth 8000
 
@@ -166,18 +167,23 @@ theorem blk {k len fuel : Nat} {r : Result} (hrun : symRun {} ((CODE_vf_start.dr
     (s : MachineState) (hpc : s.pc = PV k) (ho : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s) :=
   symRun_sound hrun (CodeAt.sub codeAt_VF_vf_start k len h) s hpc ho
 
-shrincs_block v0 := symRun {} ((CODE_vf_start.drop 0).take 1) (PV 0) 40
-shrincs_block v2 := symRun {} ((CODE_vf_start.drop 1).take 20) (PV 1) 40
-shrincs_block v25 := symRun {} ((CODE_vf_start.drop 21).take 1) (PV 21) 40
-shrincs_block v26 := symRun {} ((CODE_vf_start.drop 22).take 1) (PV 22) 40
-shrincs_block v27 := symRun {} ((CODE_vf_start.drop 23).take 2) (PV 23) 40
-shrincs_block v29 := symRun {} ((CODE_vf_start.drop 25).take 19) (PV 25) 40
-shrincs_block v50 := symRun {} ((CODE_vf_start.drop 44).take 8) (PV 44) 40
-shrincs_block v61 := symRun {} ((CODE_vf_start.drop 61).take 1) (PV 61) 40
-shrincs_block v62 := symRun {} ((CODE_vf_start.drop 52).take 5) (PV 52) 40
-shrincs_block v73 := symRun {} ((CODE_vf_start.drop 57).take 4) (PV 57) 40
-shrincs_block v86 := symRun {} ((CODE_vf_start.drop 62).take 4) (PV 62) 40
-shrincs_block v91 := symRun {} ((CODE_vf_start.drop 66).take 3) (PV 66) 40
+theorem blkGP {k len fuel : Nat} {r : Result} (hrun : symRunGP {} GP3 GP4 ((CODE_vf_start.drop k).take len) (PV k) fuel = some r) (h : k + len ≤ 75)
+    (s : MachineState) (hpc : s.pc = PV k) (hgp : GpOk GP3 GP4 s) (ho : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s) :=
+  symRunGP_sound hrun (CodeAt.sub codeAt_VF_vf_start k len h) s hpc hgp ho
+
+shrincs_block vInit := symRun {} ((CODE_vf_start.drop 0).take 3) (PV 0) 40
+shrincs_block v0 := symRun {} ((CODE_vf_start.drop 3).take 1) (PV 3) 40
+shrincs_block v2 := symRun {} ((CODE_vf_start.drop 4).take 20) (PV 4) 40
+shrincs_block v25 := symRun {} ((CODE_vf_start.drop 24).take 1) (PV 24) 40
+shrincs_block v26 := symRun {} ((CODE_vf_start.drop 25).take 1) (PV 25) 40
+shrincs_block v27 := symRun {} ((CODE_vf_start.drop 26).take 2) (PV 26) 40
+shrincs_block v29 := symRunGP {} GP3 GP4 ((CODE_vf_start.drop 28).take 17) (PV 28) 40
+shrincs_block v50 := symRun {} ((CODE_vf_start.drop 45).take 8) (PV 45) 40
+shrincs_block v62 := symRun {} ((CODE_vf_start.drop 53).take 5) (PV 53) 40
+shrincs_block v73 := symRun {} ((CODE_vf_start.drop 58).take 4) (PV 58) 40
+shrincs_block v61 := symRun {} ((CODE_vf_start.drop 62).take 1) (PV 62) 40
+shrincs_block v86 := symRunGP {} GP3 GP4 ((CODE_vf_start.drop 63).take 3) (PV 63) 40
+shrincs_block v91 := symRunGP {} GP3 GP4 ((CODE_vf_start.drop 66).take 3) (PV 66) 40
 shrincs_block v94 := symRun {} ((CODE_vf_start.drop 69).take 3) (PV 69) 40
 shrincs_block v97 := symRun {} ((CODE_vf_start.drop 72).take 3) (PV 72) 40
 

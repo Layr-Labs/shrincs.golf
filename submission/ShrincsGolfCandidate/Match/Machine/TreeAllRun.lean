@@ -183,7 +183,7 @@ theorem tree_runK {image : Image} {T : TreeEnt} (hT : TreeAt image T) (hP : Tree
   obtain ⟨d1, d2, d3, d4⟩ := C.still (t := s') (fun a _ => w1 a)
   have C' : TreeCtx s' F l tree H M pr op seed pre opn ds := ⟨C.hl, C.F8, C.Flo, C.Fhi, C.M8, C.Mlo, C.Mhi, C.hH, d1, d2,
     fun p hp => ⟨(C.hpre p hp).1, (C.hpre p hp).2.1, d3 p hp⟩,
-    fun lf h => ⟨(C.hopn lf h).1, (C.hopn lf h).2.1, d4 (by rw [h]; exact Option.some_ne_none lf)⟩, C.hds, C.hpr, C.hprg, C.hop⟩
+    fun lf h => ⟨(C.hopn lf h).1, (C.hopn lf h).2.1, d4 (by rw [h]; exact Option.some_ne_none lf)⟩, C.hds, C.hpr, C.hprg, C.hop, (w2 .x3 (by decide)).trans C.gp⟩
   have I1 : LeavesInv F l tree H M pr op opn s' 0 [] t1 := ⟨R1, fun r hr => (r1 r hr).trans (w2 r hr).symm, fun b hb => (m1 b (by
       simp only [treeW] at hb; rngs at hb ⊢; omega)).trans (w1 b).symm, S1, z1.trans w4.symm, rfl, by simp, fun j hj => absurd hj (by omega), fun _ _ h => absurd h (by omega)⟩
   unfold htTreeS

@@ -25,14 +25,22 @@ theorem saved_of_slots {L : List (Reg × Nat)} {F j : Nat} {s t : MachineState}
   obtain ⟨i, hi, hji, h1, h2⟩ := hL p hp
   rw [h1, h2]; exact h i hji hi
 
-def sgEL : List (BitVec 32) := (CODE_SG_ht_leaf.drop 85).take 2
-def sgET : List (BitVec 32) := (CODE_SG_ht_tree.drop 63).take 2
+def sgEL : List (BitVec 32) := (CODE_SG_ht_leaf.drop 83).take 2
+def sgET : List (BitVec 32) := (CODE_SG_ht_tree.drop 62).take 2
+def sgEC : List (BitVec 32) := (CODE_SG_coefs.drop 60).take 2
+def sgEP : List (BitVec 32) := (CODE_SG_poly_at.drop 14).take 2
 def sgRA : List (BitVec 32) := (CODE_restore.drop 0).take 14
 def sgRB : List (BitVec 32) := (CODE_restore.drop 2).take 12
+def sgRC : List (BitVec 32) := (CODE_restore.drop 4).take 10
+def sgRP : List (BitVec 32) := (CODE_restore.drop 10).take 4
 shrincs_block sgELSym := symRun {} sgEL 0x1000#64 2
 shrincs_block sgETSym := symRun {} sgET 0x1000#64 2
+shrincs_block sgECSym := symRun {} sgEC 0x1000#64 2
+shrincs_block sgEPSym := symRun {} sgEP 0x1000#64 2
 shrincs_block sgRASym := symRun {} sgRA 0x1000#64 30
 shrincs_block sgRBSym := symRun {} sgRB 0x1000#64 30
+shrincs_block sgRCSym := symRun {} sgRC 0x1000#64 30
+shrincs_block sgRPSym := symRun {} sgRP 0x1000#64 30
 
 section
 variable {En : TreeEnt}
@@ -42,7 +50,7 @@ theorem leafPro_SG (hin : En.leaf_in = SG_PC_ht_leaf) (hb : En.ht_leaf + 0x2c#64
   intro s F hpc hsp hF8 hFhi
   have hms : MEMORY_BYTES = 0x1000000 := rfl
   obtain ⟨t, st, tp, t2, tr, ts, tm⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_ht_leaf 0 2 (by decide +kernel)) 0 (by decide)
-    0xf80#12 0x1a34#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (hin.trans (by decide))) F
+    0xf80#12 0x105c#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (hin.trans (by decide))) F
     (SgSave.sp_sub 128 _ hsp (by decide) (by decide) (by omega)) hF8 (by omega)
   refine ⟨t, 16 - 0, by decide, st, tp.trans hb.symm, t2, tr, SgSave.save_out (by omega) tm 104 (by decide), saved_of_slots ts (by decide), ?_⟩
   rw [hx]; exact saved_of_slots ts (by decide)
@@ -52,16 +60,16 @@ theorem treePro_SG (hin : En.tree_in = SG_PC_ht_tree) (hb : En.ht_tree + 0x30#64
   intro s F hpc hsp hF8 hFhi
   have hms : MEMORY_BYTES = 0x1000000 := rfl
   obtain ⟨t, st, tp, t2, tr, ts, tm⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_ht_tree 0 2 (by decide +kernel)) 2 (by decide)
-    0xf90#12 0x18e0#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (hin.trans (by decide))) F
+    0xf90#12 0xf10#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (hin.trans (by decide))) F
     (SgSave.sp_sub 112 _ hsp (by decide) (by decide) (by omega)) hF8 (by omega)
   exact ⟨t, 16 - 2, by decide, st, tp.trans hb.symm, t2, tr, SgSave.save_out (by omega) tm 88 (by decide), saved_of_slots ts (by decide)⟩
 
-theorem leafEpi_SG (hb : En.ht_leaf + 0x178#64 = SG_PC_ht_leaf + BitVec.ofNat 64 (4 * 85)) (hx : En.lx = true) : LeafEpi signImage En := by
+theorem leafEpi_SG (hb : En.ht_leaf + 0x170#64 = SG_PC_ht_leaf + BitVec.ofNat 64 (4 * 83)) (hx : En.lx = true) : LeafEpi signImage En := by
   intro s0 s F hpc hsp hF8 hFhi hsx hxr
   rw [hx] at hsx hxr
   have hFhi' := hFhi
   unfold MEMORY_BYTES at hFhi'
-  have r1 := symRun_reloc sgELSym rfl (CodeAt.sub codeAt_SG_ht_leaf 85 2 (by decide)) s (hpc.trans hb) (by trivial)
+  have r1 := symRun_reloc sgELSym rfl (CodeAt.sub codeAt_SG_ht_leaf 83 2 (by decide)) s (hpc.trans hb) (by trivial)
   set u := sgELSym.res.st.toState s _ with hu
   have ur : RegsPreserved [.x5] s u := SymState.regsPreserved rfl s _
   have um : ∀ a, u.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
@@ -116,11 +124,11 @@ theorem leafEpi_SG (hb : En.ht_leaf + 0x178#64 = SG_PC_ht_leaf + BitVec.ofNat 64
   · simp only [leafSave, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true, MachineState.getReg_setPC]
     exact ⟨g1, g8, g9, g18, g19, g20, g21, g22, g24, g27⟩
 
-theorem treeEpi_SG (hb : En.ht_tree + 0x124#64 = SG_PC_ht_tree + BitVec.ofNat 64 (4 * 63)) : TreeEpi signImage En := by
+theorem treeEpi_SG (hb : En.ht_tree + 0x120#64 = SG_PC_ht_tree + BitVec.ofNat 64 (4 * 62)) : TreeEpi signImage En := by
   intro s F hpc hsp hF8 hFhi
   have hFhi' := hFhi
   unfold MEMORY_BYTES at hFhi'
-  have r1 := symRun_reloc sgETSym rfl (CodeAt.sub codeAt_SG_ht_tree 63 2 (by decide)) s (hpc.trans hb) (by trivial)
+  have r1 := symRun_reloc sgETSym rfl (CodeAt.sub codeAt_SG_ht_tree 62 2 (by decide)) s (hpc.trans hb) (by trivial)
   set u := sgETSym.res.st.toState s _ with hu
   have ur : RegsPreserved [.x5] s u := SymState.regsPreserved rfl s _
   have um : ∀ a, u.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
@@ -164,5 +172,149 @@ theorem treeEpi_SG (hb : En.ht_tree + 0x124#64 = SG_PC_ht_tree + BitVec.ofNat 64
     exact ⟨g1, g8, g9, g18, g19, g20, g21, g22, g23, g24, g25⟩
 
 end
+
+/-! ### Frames of `coefs` and `poly_at` in `signImage` -/
+
+private theorem coefsPro_at {p : Word}
+    {code : List (BitVec 32)} (hc : CodeAt signImage p code) (offJ : BitVec 21)
+    (hw0 : ∃ w, code[0]? = some w ∧ decodeInstruction w = some (.base (.ADDI .x2 .x2 0xfb0#12)))
+    (hw1 : ∃ w, code[1]? = some w ∧ decodeInstruction w = some (.base (.JAL .x29 offJ)))
+    (htgt : p + BitVec.ofNat 64 (4 * 1) + signExtend21 offJ = SG_PC_save + BitVec.ofNat 64 (4 * 4)) :
+    CoefsPro signImage true p (p + 8#64) := by
+  intro s F hpc hsp hF8 hFhi
+  have hms : MEMORY_BYTES = 0x1000000 := rfl
+  obtain ⟨t, st, tp, t2, tr, ts, tm⟩ := SgSave.pro_spec hc 4 (by decide)
+    0xfb0#12 offJ hw0 hw1 htgt s hpc F (SgSave.sp_sub 80 _ hsp (by decide) (by decide) (by omega)) hF8 (by omega)
+  refine ⟨t, 16 - 4, by decide, st, tp, t2, tr, SgSave.save_out (by omega) tm 80 (by decide), ?_⟩
+  · intro q hq
+    simp only [cSave, coefsSave, ↓reduceIte, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hq
+    rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact ts 11 (by decide) (by decide)
+    · exact ts 5 (by decide) (by decide)
+    · exact ts 12 (by decide) (by decide)
+    · exact ts 10 (by decide) (by decide)
+    · exact ts 9 (by decide) (by decide)
+    · exact ts 8 (by decide) (by decide)
+    · exact ts 7 (by decide) (by decide)
+    · exact ts 6 (by decide) (by decide)
+    · exact ts 4 (by decide) (by decide)
+
+theorem coefsPro_SG : CoefsPro signImage true SG_PC_coefs (SG_PC_coefs + 8#64) :=
+  coefsPro_at codeAt_SG_coefs 0x11c0#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide)
+
+private theorem polyPro_at {p : Word}
+    {code : List (BitVec 32)} (hc : CodeAt signImage p code) (offJ : BitVec 21)
+    (hw0 : ∃ w, code[0]? = some w ∧ decodeInstruction w = some (.base (.ADDI .x2 .x2 0xfe0#12)))
+    (hw1 : ∃ w, code[1]? = some w ∧ decodeInstruction w = some (.base (.JAL .x29 offJ)))
+    (htgt : p + BitVec.ofNat 64 (4 * 1) + signExtend21 offJ = SG_PC_save + BitVec.ofNat 64 (4 * 10)) :
+    PolyPro signImage p (p + 8#64) := by
+  intro s F hpc hsp hF8 hFhi
+  have hms : MEMORY_BYTES = 0x1000000 := rfl
+  obtain ⟨t, st, tp, t2, tr, ts, tm⟩ := SgSave.pro_spec hc 10 (by decide)
+    0xfe0#12 offJ hw0 hw1 htgt s hpc F (SgSave.sp_sub 32 _ hsp (by decide) (by decide) (by omega)) hF8 (by omega)
+  refine ⟨t, 16 - 10, by decide, st, tp, t2, tr, SgSave.save_out (by omega) tm 32 (by decide), ?_⟩
+  · intro q hq
+    simp only [polySave, List.mem_cons, List.not_mem_nil, or_false] at hq
+    rcases hq with rfl | rfl | rfl
+    · exact ts 12 (by decide) (by decide)
+    · exact ts 11 (by decide) (by decide)
+    · exact ts 10 (by decide) (by decide)
+
+theorem polyPro_SG : PolyPro signImage SG_PC_poly_at (SG_PC_poly_at + 8#64) :=
+  polyPro_at codeAt_SG_poly_at 0x10e0#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide)
+
+private theorem coefsEpi_of {image : Image} {rs p : Word} (hrs : CodeAt image rs CODE_restore)
+    (hstep : ∀ s F, s.pc = (p + 8#64) + BitVec.ofNat 64 (4 * 58) → s.getReg .x2 = BitVec.ofNat 64 F →
+      ∃ u, Steps image s 2 2 u ∧ u.pc = rs + BitVec.ofNat 64 (4 * 4) ∧ u.getReg .x2 = BitVec.ofNat 64 F ∧
+        u.getReg .x5 = BitVec.ofNat 64 (F + 80) ∧ RegsPreserved [.x5] s u ∧ ∀ a, u.getMem a = s.getMem a) :
+    CoefsEpi image true (p + 8#64) := by
+  intro s F hpc hsp hF8 hFhi
+  have hFhi' := hFhi
+  unfold MEMORY_BYTES at hFhi'
+  obtain ⟨u, r1, up, u2, u5, ur, um⟩ := hstep s F hpc hsp
+  have r2 := symRun_reloc sgRCSym rfl (CodeAt.sub hrs 4 10 (by decide)) u up (by
+    simp only [Result.obligs, sgRCSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, u2]
+    oblw)
+  set v := sgRCSym.res.st.toState u _ with hv
+  have vr : RegsPreserved [.x1, .x2, .x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23] u v := SymState.regsPreserved rfl u _
+  have vm : ∀ a, v.getMem a = u.getMem a := SymState.memEq_of_nil rfl u _
+  have vp : v.pc = rs + BitVec.ofNat 64 (4 * 14) := by rw [hv, SymState.toState_pc]; exact bv_reloc_off _ _ _ _ (by simp [sgRCSym.res, E.eval])
+  have r3 := Steps.of_ret hrs 14 rfl v vp
+  have ld : ∀ (r : Reg) (o : Nat), v.getReg r = u.getMem (u.getReg .x2 + BitVec.ofNat 64 o) → v.getReg r = s.getMem (BitVec.ofNat 64 (F + o)) := by
+    intro r o h; rw [h, u2, um, bv_ofNat_add]
+  have g1 : v.getReg .x1 = s.getMem (BitVec.ofNat 64 (F + 0)) := ld _ _ (by rw [hv, SymState.toState_getReg]; simp [sgRCSym.res, RegFile.get, E.eval, BinOp.eval])
+  have g8 : v.getReg .x8 = s.getMem (BitVec.ofNat 64 (F + 8)) := ld _ _ (by rw [hv, SymState.toState_getReg]; simp [sgRCSym.res, RegFile.get, E.eval, BinOp.eval])
+  have g9 : v.getReg .x9 = s.getMem (BitVec.ofNat 64 (F + 16)) := ld _ _ (by rw [hv, SymState.toState_getReg]; simp [sgRCSym.res, RegFile.get, E.eval, BinOp.eval])
+  have g18 : v.getReg .x18 = s.getMem (BitVec.ofNat 64 (F + 24)) := ld _ _ (by rw [hv, SymState.toState_getReg]; simp [sgRCSym.res, RegFile.get, E.eval, BinOp.eval])
+  have g19 : v.getReg .x19 = s.getMem (BitVec.ofNat 64 (F + 32)) := ld _ _ (by rw [hv, SymState.toState_getReg]; simp [sgRCSym.res, RegFile.get, E.eval, BinOp.eval])
+  have g20 : v.getReg .x20 = s.getMem (BitVec.ofNat 64 (F + 40)) := ld _ _ (by rw [hv, SymState.toState_getReg]; simp [sgRCSym.res, RegFile.get, E.eval, BinOp.eval])
+  have g21 : v.getReg .x21 = s.getMem (BitVec.ofNat 64 (F + 48)) := ld _ _ (by rw [hv, SymState.toState_getReg]; simp [sgRCSym.res, RegFile.get, E.eval, BinOp.eval])
+  have g22 : v.getReg .x22 = s.getMem (BitVec.ofNat 64 (F + 56)) := ld _ _ (by rw [hv, SymState.toState_getReg]; simp [sgRCSym.res, RegFile.get, E.eval, BinOp.eval])
+  have g23 : v.getReg .x23 = s.getMem (BitVec.ofNat 64 (F + 64)) := ld _ _ (by rw [hv, SymState.toState_getReg]; simp [sgRCSym.res, RegFile.get, E.eval, BinOp.eval])
+  have g2 : v.getReg .x2 = BitVec.ofNat 64 (F + 80) := by
+    rw [← u5, hv, SymState.toState_getReg]; simp [sgRCSym.res, RegFile.get, E.eval, BinOp.eval]
+  clear_value v
+  have s13 : Steps image s 13 13 (v.setPC (v.getReg .x1 &&& ~~~1#64)) := (r1.trans r2).trans r3
+  refine ⟨_, 13, by decide, s13, ?_, fun r hr => ?_, g2, ?_, fun a => (vm a).trans (um a)⟩
+  · show v.getReg .x1 &&& ~~~1#64 = _
+    rw [g1]; rfl
+  · rw [MachineState.getReg_setPC]
+    have hv' : r ∉ [Reg.x1, .x2, .x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23] := by
+      revert hr; cases r <;> decide
+    rw [vr r hv', ur r (by revert hr; cases r <;> decide)]
+  · simp only [cSave, coefsSave, ↓reduceIte, List.cons_append, List.nil_append, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true, MachineState.getReg_setPC]
+    exact ⟨g8, g22, g1, g9, g18, g19, g20, g21, g23⟩
+
+theorem coefsEpi_SG : CoefsEpi signImage true (SG_PC_coefs + 8#64) :=
+  coefsEpi_of codeAt_SG_restore fun s F hpc hsp => by
+    have hpc' : s.pc = SG_PC_coefs + BitVec.ofNat 64 (4 * 60) := by rw [hpc]; decide
+    have r1 := symRun_reloc sgECSym rfl (CodeAt.sub codeAt_SG_coefs 60 2 (by decide)) s hpc' (by trivial)
+    refine ⟨_, r1, ?_, (SymState.regsPreserved (clob := [.x5]) rfl s _ .x2 (by decide)).trans hsp, ?_, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
+    · rw [SymState.toState_pc]; dsimp only [sgECSym.res, E.eval]; rfl
+    · rw [SymState.toState_getReg]; dsimp only [sgECSym.res, RegFile.get, E.eval, BinOp.eval]; rw [hsp]; exact bv_ofNat_add F 80
+
+private theorem polyEpi_of {image : Image} {rs p : Word} (hrs : CodeAt image rs CODE_restore)
+    (hstep : ∀ s F, s.pc = (p + 8#64) + BitVec.ofNat 64 (4 * 12) → s.getReg .x2 = BitVec.ofNat 64 F →
+      ∃ u, Steps image s 2 2 u ∧ u.pc = rs + BitVec.ofNat 64 (4 * 10) ∧ u.getReg .x2 = BitVec.ofNat 64 F ∧
+        u.getReg .x5 = BitVec.ofNat 64 (F + 32) ∧ RegsPreserved [.x5] s u ∧ ∀ a, u.getMem a = s.getMem a) :
+    PolyEpi image (p + 8#64) := by
+  intro s F hpc hsp hF8 hFhi
+  have hFhi' := hFhi
+  unfold MEMORY_BYTES at hFhi'
+  obtain ⟨u, r1, up, u2, u5, ur, um⟩ := hstep s F hpc hsp
+  have r2 := symRun_reloc sgRPSym rfl (CodeAt.sub hrs 10 4 (by decide)) u up (by
+    simp only [Result.obligs, sgRPSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, u2]
+    oblw)
+  set v := sgRPSym.res.st.toState u _ with hv
+  have vr : RegsPreserved [.x1, .x2, .x8, .x9] u v := SymState.regsPreserved rfl u _
+  have vm : ∀ a, v.getMem a = u.getMem a := SymState.memEq_of_nil rfl u _
+  have vp : v.pc = rs + BitVec.ofNat 64 (4 * 14) := by rw [hv, SymState.toState_pc]; exact bv_reloc_off _ _ _ _ (by simp [sgRPSym.res, E.eval])
+  have r3 := Steps.of_ret hrs 14 rfl v vp
+  have ld : ∀ (r : Reg) (o : Nat), v.getReg r = u.getMem (u.getReg .x2 + BitVec.ofNat 64 o) → v.getReg r = s.getMem (BitVec.ofNat 64 (F + o)) := by
+    intro r o h; rw [h, u2, um, bv_ofNat_add]
+  have g1 : v.getReg .x1 = s.getMem (BitVec.ofNat 64 (F + 0)) := ld _ _ (by rw [hv, SymState.toState_getReg]; simp [sgRPSym.res, RegFile.get, E.eval, BinOp.eval])
+  have g8 : v.getReg .x8 = s.getMem (BitVec.ofNat 64 (F + 8)) := ld _ _ (by rw [hv, SymState.toState_getReg]; simp [sgRPSym.res, RegFile.get, E.eval, BinOp.eval])
+  have g9 : v.getReg .x9 = s.getMem (BitVec.ofNat 64 (F + 16)) := ld _ _ (by rw [hv, SymState.toState_getReg]; simp [sgRPSym.res, RegFile.get, E.eval, BinOp.eval])
+  have g2 : v.getReg .x2 = BitVec.ofNat 64 (F + 32) := by
+    rw [← u5, hv, SymState.toState_getReg]; simp [sgRPSym.res, RegFile.get, E.eval, BinOp.eval]
+  clear_value v
+  have s7 : Steps image s 7 7 (v.setPC (v.getReg .x1 &&& ~~~1#64)) := (r1.trans r2).trans r3
+  refine ⟨_, 7, by decide, s7, ?_, fun r hr => ?_, g2, ?_, fun a => (vm a).trans (um a)⟩
+  · show v.getReg .x1 &&& ~~~1#64 = _
+    rw [g1]; rfl
+  · rw [MachineState.getReg_setPC]
+    have hv' : r ∉ [Reg.x1, .x2, .x8, .x9] := by
+      revert hr; cases r <;> decide
+    rw [vr r hv', ur r (by revert hr; cases r <;> decide)]
+  · simp only [polySave, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true, MachineState.getReg_setPC]
+    exact ⟨g1, g8, g9⟩
+
+theorem polyEpi_SG : PolyEpi signImage (SG_PC_poly_at + 8#64) :=
+  polyEpi_of codeAt_SG_restore fun s F hpc hsp => by
+    have hpc' : s.pc = SG_PC_poly_at + BitVec.ofNat 64 (4 * 14) := by rw [hpc]; decide
+    have r1 := symRun_reloc sgEPSym rfl (CodeAt.sub codeAt_SG_poly_at 14 2 (by decide)) s hpc' (by trivial)
+    refine ⟨_, r1, ?_, (SymState.regsPreserved (clob := [.x5]) rfl s _ .x2 (by decide)).trans hsp, ?_, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
+    · rw [SymState.toState_pc]; dsimp only [sgEPSym.res, E.eval]; rfl
+    · rw [SymState.toState_getReg]; dsimp only [sgEPSym.res, RegFile.get, E.eval, BinOp.eval]; rw [hsp]; exact bv_ofNat_add F 32
 
 end ShrincsGolfCandidate.S2769.Machine.TreeT

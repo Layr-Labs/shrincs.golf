@@ -13,6 +13,7 @@ open ShrincsGolfCandidate.S2795 (FracCodec.decode FracCodec.decode_cons FracCode
 open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.LeafByteSpecs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.DivLimbs
+open ShrincsGolfCandidate.S2769.Machine.GpRun
 
 set_option maxRecDepth 8000
 
@@ -45,16 +46,20 @@ theorem Go.loop {I : Nat → MachineState → Prop} {n a : Nat} (hstep : ∀ i <
   exact this n le_rfl
 
 /-- Address of instruction `k` of `unpack_sig`. -/
-abbrev PU (k : Nat) : Word := BitVec.ofNat 64 (0x181c + 4 * k)
+abbrev PU (k : Nat) : Word := BitVec.ofNat 64 (0x184c + 4 * k)
 
-theorem codeU (k len : Nat) (h : k + len ≤ 158) : CodeAt verifyImage (PU k) ((CODE_unpack_sig.drop k).take len) := by
+theorem codeU (k len : Nat) (h : k + len ≤ 154) : CodeAt verifyImage (PU k) ((CODE_unpack_sig.drop k).take len) := by
   have h1 := CodeAt.sub codeAt_VF_unpack_sig k len h
   have h2 : VF_PC_unpack_sig + BitVec.ofNat 64 (4 * k) = PU k := bv_ofNat_add _ _
   rwa [h2] at h1
 
 theorem go_sym {cfg : Config} {k len fuel : Nat} {r : Result} (hrun : symRun cfg ((CODE_unpack_sig.drop k).take len) (PU k) fuel = some r)
-    (n : Nat) (h : k + len ≤ 158) (hn : r.steps ≤ n ∧ r.cycles ≤ n) (s : MachineState) (hpc : s.pc = PU k) (hobl : r.obligs s) : Go n s (r.toState s) :=
+    (n : Nat) (h : k + len ≤ 154) (hn : r.steps ≤ n ∧ r.cycles ≤ n) (s : MachineState) (hpc : s.pc = PU k) (hobl : r.obligs s) : Go n s (r.toState s) :=
   ⟨_, _, hn.1, hn.2, symRun_sound hrun (codeU k len h) s hpc hobl⟩
+
+theorem go_symGP {cfg : Config} {k len fuel : Nat} {r : Result} (hrun : symRunGP cfg GP3 GP4 ((CODE_unpack_sig.drop k).take len) (PU k) fuel = some r)
+    (n : Nat) (h : k + len ≤ 154) (hn : r.steps ≤ n ∧ r.cycles ≤ n) (s : MachineState) (hpc : s.pc = PU k) (hgp : GpOk GP3 GP4 s) (hobl : r.obligs s) : Go n s (r.toState s) :=
+  ⟨_, _, hn.1, hn.2, symRunGP_sound hrun (codeU k len h) s hpc hgp hobl⟩
 
 /-! ### Words -/
 
@@ -155,6 +160,21 @@ theorem call_llb (s : MachineState) (hpc : s.pc = VF_PC_load_le_bytes) (sig : Si
     (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega) h10 h11
   refine ⟨t, ⟨_, _, le_rfl, le_rfl, h1⟩, h2, ?_, h4, h5⟩
   rw [h3, bv_ofNat_toNat_of_lt (by omega), byt, ← rb_num hraw (p - 80) n (by omega), show 80 + (p - 80) = p by omega]
+
+theorem call_l15 (s : MachineState) (hpc : s.pc = VF_PC_load_le_15) (sig : Sig) (hraw : readBuffer s 80 S_BYTES = sig) (p : Nat)
+    (hj : 80 ≤ p ∧ p + 15 ≤ 2839) (h10 : s.getReg .x10 = BitVec.ofNat 64 p) :
+    ∃ t, Go 43 s t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = BitVec.ofNat 64 (byt sig (p - 80) 15 % 2 ^ 64) ∧
+      t.getReg .x11 = BitVec.ofNat 64 (byt sig (p - 80) 15 / 2 ^ 64) ∧ RegsPreserved S2795.Machine.WindowReader.clob s t ∧ ∀ a, t.getMem a = s.getMem a := by
+  obtain ⟨t, h1, h2, h3, h4, h5, h6⟩ := S2795.Machine.WindowReader.spec codeAt_VF_load_le_15 s hpc (BitVec.ofNat 64 p)
+    (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega) h10
+  have hb : (readBuffer s (BitVec.ofNat 64 p).toNat 15).toNat = byt sig (p - 80) 15 := by
+    rw [bv_ofNat_toNat_of_lt (by omega), byt, ← rb_num hraw (p - 80) 15 (by omega), show 80 + (p - 80) = p by omega]
+  have hlt := byt_lt sig (p - 80) 15
+  refine ⟨t, ⟨_, _, by decide, by decide, h1⟩, h2, ?_, ?_, h5, h6⟩
+  · rw [h3]; apply BitVec.eq_of_toNat_eq
+    rw [BitVec.extractLsb'_toNat, hb, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow]; omega
+  · rw [h4]; apply BitVec.eq_of_toNat_eq
+    rw [BitVec.zeroExtend, BitVec.toNat_setWidth, BitVec.extractLsb'_toNat, hb, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow]; omega
 
 theorem call_dml (s : MachineState) (hpc : s.pc = VF_PC_divmod_limbs32) (N D : Nat) (hD0 : 0 < D) (hD : D < 2 ^ 32) (hl : LimbsInMem s 40 N)
     (h10 : s.getReg .x10 = BitVec.ofNat 64 D) (h11 : s.getReg .x11 = 40#64) :

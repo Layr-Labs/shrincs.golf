@@ -3,6 +3,7 @@ import ShrincsGolfCandidate.Match.Machine.TreeLeafLay
 import ShrincsGolfCandidate.Match.Machine.Rod
 import ShrincsGolfCandidate.Match.BudGen
 import ShrincsGolfCandidate.Match.SearchUP
+import ShrincsGolfCandidate.Match.Machine.GpRun
 
 /-!
 # Statements of the routines that the sign program calls
@@ -149,7 +150,7 @@ def uMem : List (Nat × Nat) := [(0x1000, 0x1060), (0x1260, 0x1310), (ADDR_UB, A
 
 /-- `ms_search` for tree `l`, 0 to 2. It leaves the digits of the accepted word. 144 bytes of stack, and 48 for `unrank_wots`. -/
 def MsUSpec : Prop :=
-  ∀ (s : MachineState) (l tree tr lf cr : Nat) (nds : List Node) (m tab heap : Word), s.pc = SG_PC_ms_search → l < 3 → tree < 2 ^ 64 → tr < 2 ^ 64 → lf < htN (l + 1) →
+  ∀ (s : MachineState) (l tree tr lf cr : Nat) (nds : List Node) (m tab heap : Word), s.pc = SG_PC_ms_search → GpRun.GpOk GpRun.GP3 GpRun.GP4 s → l < 3 → tree < 2 ^ 64 → tr < 2 ^ 64 → lf < htN (l + 1) →
     cr < htCarryT (l + 1) → UBAt s l tr lf cr m → UpAt s l m →
     MsTabAt s tab l → tab.toNat % 8 = 0 → (s.getReg .x2).toNat ≤ tab.toNat → tab.toNat + 640 ≤ MEMORY_BYTES →
     heap.toNat % 32 = 0 → 0x5000 ≤ heap.toNat → heap.toNat + 128 * tip0 l ≤ MS_STATE →
@@ -188,7 +189,7 @@ structure Up0At (s : MachineState) (m : Word) : Prop where
 
 /-- `ms_search` for the few-time top with `2 ^ u` owners and offers to the message hash of leaf `lf` of layer 0 (table flag 1, block `UBFAt`). -/
 def MsUFSpec : Prop :=
-  ∀ (s : MachineState) (pos tr lf cr u : Nat) (tops : List (Node × Node)) (m tab heap : Word), s.pc = SG_PC_ms_search → 4 ≤ u → u ≤ 6 → pos < 2 ^ 40 → tr < 2 ^ 64 →
+  ∀ (s : MachineState) (pos tr lf cr u : Nat) (tops : List (Node × Node)) (m tab heap : Word), s.pc = SG_PC_ms_search → GpRun.GpOk GpRun.GP3 GpRun.GP4 s → 4 ≤ u → u ≤ 6 → pos < 2 ^ 40 → tr < 2 ^ 64 →
     lf < htN 0 → cr < htCarryT 0 → UBFAt s tr lf cr m → Up0At s m →
     MsTabAt s tab u → tab.toNat % 8 = 0 → (s.getReg .x2).toNat ≤ tab.toNat → tab.toNat + 640 ≤ MEMORY_BYTES →
     heap.toNat % 32 = 0 → 0x5000 ≤ heap.toNat → heap.toNat + 128 * tip0 u ≤ MS_STATE →
@@ -215,7 +216,7 @@ def optR (o : Option Nat) : Word := match o with | none => -1 | some x => BitVec
 /-- `ht_tree`: a0 = layer, a1 = tree, a2 = heap, a3 = known leaf (node at `ADDR_AUTH0`, coefficients at `ADDR_COEF_B`) or -1, a4 = leaf to open or -1,
 a5 = metadata row, a6 = table of the search. For the top tree; for trees 0 to 2 see `HtTreeUSpec`. -/
 def HtTreeSpec3 (image : Image) (pc : Word) : Prop :=
-  ∀ (s : MachineState) (seed : BitVec 128) (l tree : Nat) (pre : Option Pre) (opn : Option Nat) (ds : List Nat) (heap m tab : Word), s.pc = pc → l = 3 → tree < 2 ^ 64 →
+  ∀ (s : MachineState) (seed : BitVec 128) (l tree : Nat) (pre : Option Pre) (opn : Option Nat) (ds : List Nat) (heap m tab : Word), s.pc = pc → GpRun.Gp3Ok GpRun.GP3 s → l = 3 → tree < 2 ^ 64 →
     (heap = ADDR_L3_HEAP ∨ heap = ADDR_HT_HEAP) → MetaAt s m l → m.toNat % 8 = 0 → (s.getReg .x2).toNat ≤ m.toNat → m.toNat + 128 ≤ MEMORY_BYTES →
     MsTabAt s tab l → tab.toNat % 8 = 0 → (s.getReg .x2).toNat ≤ tab.toNat → tab.toNat + 640 ≤ MEMORY_BYTES → SkSeedInMem s seed →
     (∀ p, pre = some p → p.lf < htN l ∧ InMerkle p.nd ∧ NodeAt s ADDR_AUTH0 p.nd ∧ CoefAt s ADDR_COEF_B p.coefs) →
@@ -236,7 +237,7 @@ def HtTreeSpec3 (image : Image) (pc : Word) : Prop :=
 /-- `HtTreeSpec3` for the keygen routine: it restores `ra` only and its search keeps no saved register, so `sp` and the registers
 `x8, x9, x18 … x27` are not kept. -/
 def HtTreeSpecK (image : Image) (pc : Word) : Prop :=
-  ∀ (s : MachineState) (seed : BitVec 128) (l tree : Nat) (pre : Option Pre) (opn : Option Nat) (ds : List Nat) (heap m tab : Word), s.pc = pc → l = 3 → tree < 2 ^ 64 →
+  ∀ (s : MachineState) (seed : BitVec 128) (l tree : Nat) (pre : Option Pre) (opn : Option Nat) (ds : List Nat) (heap m tab : Word), s.pc = pc → GpRun.Gp3Ok GpRun.GP3 s → l = 3 → tree < 2 ^ 64 →
     (heap = ADDR_L3_HEAP ∨ heap = ADDR_HT_HEAP) → MetaAt s m l → m.toNat % 8 = 0 → (s.getReg .x2).toNat ≤ m.toNat → m.toNat + 128 ≤ MEMORY_BYTES →
     MsTabAt s tab l → tab.toNat % 8 = 0 → (s.getReg .x2).toNat ≤ tab.toNat → tab.toNat + 640 ≤ MEMORY_BYTES → SkSeedInMem s seed →
     (∀ p, pre = some p → p.lf < htN l ∧ InMerkle p.nd ∧ NodeAt s ADDR_AUTH0 p.nd ∧ CoefAt s ADDR_COEF_B p.coefs) →
@@ -256,7 +257,7 @@ def HtTreeSpecK (image : Image) (pc : Word) : Prop :=
 
 /-- `ht_tree` for trees 0 to 2, with the registers of `HtTreeSpec3`: the sibling leaf `pre` is known, leaf `opn` is opened for the digits `ds`. 112 bytes of stack above `MsUSpec`. -/
 def HtTreeUSpec : Prop :=
-  ∀ (s : MachineState) (seed : BitVec 128) (l tree tr lf cr : Nat) (pre : Pre) (opn : Nat) (ds : List Nat) (m mu tab : Word), s.pc = SG_PC_ht_tree → l < 3 → tree < 2 ^ 64 →
+  ∀ (s : MachineState) (seed : BitVec 128) (l tree tr lf cr : Nat) (pre : Pre) (opn : Nat) (ds : List Nat) (m mu tab : Word), s.pc = SG_PC_ht_tree → GpRun.GpOk GpRun.GP3 GpRun.GP4 s → l < 3 → tree < 2 ^ 64 →
     tr < 2 ^ 64 → lf < htN (l + 1) → cr < htCarryT (l + 1) → UBAt s l tr lf cr mu → UpAt s l mu →
     MetaAt s m l → m.toNat % 8 = 0 → (s.getReg .x2).toNat ≤ m.toNat → m.toNat + 128 ≤ MEMORY_BYTES →
     MsTabAt s tab l → tab.toNat % 8 = 0 → (s.getReg .x2).toNat ≤ tab.toNat → tab.toNat + 640 ≤ MEMORY_BYTES → SkSeedInMem s seed →
@@ -290,7 +291,7 @@ theorem bg_bl : 896540 + 70828 + mTop 4 ≤ BG_BL := by decide
 
 /-- `bgs_sign`, with the block `UB` of layer 0 in place. The result code is in a6; the word of the accepted pair is at `0x1260`. -/
 def BgsSpec : Prop :=
-  ∀ (s : MachineState) (seed : BitVec 128) (gd : GoodDigest) (sib : Node) (m : Word), s.pc = SG_PC_bgs_sign → RodataAt s → MsTabs s → DigestInMem s gd → SkSeedInMem s seed →
+  ∀ (s : MachineState) (seed : BitVec 128) (gd : GoodDigest) (sib : Node) (m : Word), s.pc = SG_PC_bgs_sign → GpRun.GpOk GpRun.GP3 GpRun.GP4 s → RodataAt s → MsTabs s → DigestInMem s gd → SkSeedInMem s seed →
     UBFAt s (htTree 0 gd.pos.nat) (gd.pos.leafAt 0) (auth0Strip 0 sib).2 m → Up0At s m → StackMS s 272 → (s.getReg .x2).toNat ≤ RO_MS →
     SimRun signImage s (ftsOfferU fullUP seed gd sib) (90000000 + msCyc 4 + PC * mTop 4 + BG_BL) (fun t r c =>
       Ret s t callerClob [(0x1000, 0x1060), (0x1240, 0x1310), (0x1a40, 0x1a48), (slotA 0, slotA 47), (mnodeA 0, mnodeA gd.pos.uLog), (0x4500, 0x4540),
@@ -310,7 +311,7 @@ def PRE_BL : Nat := htL 0 * (htW 0 - 1) + 7
 /-- `hs_pre0`, called by the main program instead of `bgs_sign`: the sibling leaf of layer 0 (to `ADDR_AUTH0`, its coefficients to `0x4700`), the block `UB`,
 then `bgs_sign`. -/
 def Pre0Spec : Prop :=
-  ∀ (s : MachineState) (seed : BitVec 128) (t3 : Scheme.Top) (gd : GoodDigest), s.pc = SG_PC_hs_pre0 → RodataAt s → MsTabs s → DigestInMem s gd → SkSeedInMem s seed →
+  ∀ (s : MachineState) (seed : BitVec 128) (t3 : Scheme.Top) (gd : GoodDigest), s.pc = SG_PC_hs_pre0 → GpRun.GpOk GpRun.GP3 GpRun.GP4 s → RodataAt s → MsTabs s → DigestInMem s gd → SkSeedInMem s seed →
     (∀ l < 4, DpInMem s (dpA l) (htW l) (htV l)) → StackMS s 384 → (s.getReg .x2).toNat ≤ RO_MS →
     SimRun signImage s (do let s0 ← sibM seed t3 gd.pos 0; let f ← ftsOfferU fullUP seed gd s0.nd; pure (s0, f))
       (PRE_CYC + 90000000 + msCyc 4 + PC * mTop 4 + (PRE_BL + BG_BL)) (fun t r c =>
@@ -351,7 +352,7 @@ def signLayers60S (U : WordFn) (seed : BitVec 128) (t3 : Scheme.Top) (p : HTPos)
 /-- `ht_sign` after `hs_pre0` and a successful `bgs_sign`: sibling leaf of layer 0 at `ADDR_AUTH0` with its coefficients at `0x4700`, word `d0` at `0x1260`.
 The pair `msg` is a pair of nodes of a tree (`InMerkle`): round 0 hashes it without the high bits. -/
 def HtSignSpec : Prop :=
-  ∀ (s : MachineState) (seed : BitVec 128) (t3 : Scheme.Top) (gd : GoodDigest) (s0 : Pre) (d0 : List Nat) (msg : Node × Node), s.pc = SG_PC_ht_sign → RodataAt s → MsTabs s →
+  ∀ (s : MachineState) (seed : BitVec 128) (t3 : Scheme.Top) (gd : GoodDigest) (s0 : Pre) (d0 : List Nat) (msg : Node × Node), s.pc = SG_PC_ht_sign → GpRun.GpOk GpRun.GP3 GpRun.GP4 s → RodataAt s → MsTabs s →
     DigestInMem s gd → SkSeedInMem s seed → TopTreeAt s t3 → (∀ l < 4, DpInMem s (dpA l) (htW l) (htV l)) → StackMS s 528 → (s.getReg .x2).toNat ≤ RO_MS →
     s0.lf = gd.pos.leafAt 0 ^^^ 1 → InMerkle s0.nd → NodeAt s ADDR_AUTH0 s0.nd → CoefAt s 0x4700#64 s0.coefs → WDigs s d0 (htL 0) → (∀ c, d0.getD c 0 < htW 0) →
     NodeRegs s .x10 .x11 .x12 msg.1 → NodeRegs s .x13 .x14 .x15 msg.2 → InMerkle msg.1 → InMerkle msg.2 →
@@ -378,7 +379,7 @@ structure PackMem (s : MachineState) (p : ParsedSig) (nds : List Node) : Prop wh
 
 /-- `pack_sig`. `nds` are the 36 sent path nodes. -/
 def PackSpec : Prop :=
-  ∀ (s : MachineState) (p : ParsedSig) (nds : List Node) (gd : GoodDigest), s.pc = SG_PC_pack_sig → Encodable p → (∀ x ∈ nds, InMerkle x) →
+  ∀ (s : MachineState) (p : ParsedSig) (nds : List Node) (gd : GoodDigest), s.pc = SG_PC_pack_sig → GpRun.GpOk GpRun.GP3 GpRun.GP4 s → Encodable p → (∀ x ∈ nds, InMerkle x) →
     (∀ j : Fin N_MERKLE, p.hi j = (nds.getD j.val 0).toNat / 2 ^ 120) → p.stream = streamOf gd.pos nds → RodataAt s → PackMem s p nds → DigestInMem s gd →
     StackMS s 80 → (s.getReg .x2).toNat ≤ RO_MS →
     ∃ t k cyc, k ≤ 80000 ∧ cyc ≤ 80000 ∧ Steps signImage s k cyc t ∧ Ret s t callerClob [(80, 2856), (0x1800, 0x1fd0), (0x3600, 0x3810), stk s 80] ∧

@@ -13,20 +13,25 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+open ShrincsGolfCandidate.S2769.Machine.GpRun
 
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
-shrincs_block t0 := symRun {} (mC 1 8) (mP 1) 60
-shrincs_block t10 := symRun {} (mC 9 1) (mP 9) 60
-shrincs_block t11 := symRun {} (mC 10 13) (mP 10) 60
-shrincs_block tLoop := symRun {} (mC 23 7) (mP 23) 60
-shrincs_block tIter1 := symRun {} (mC 15 8) (mP 15) 60
-shrincs_block tDp1 := symRun {} (mC 30 5) (mP 30) 60
-shrincs_block t44 := symRun {} (mC 35 4) (mP 35) 60
-shrincs_block tSalt0A := symRun {} (mC 39 2) (mP 39) 60
-shrincs_block tSalt0B := symRun {} (mC 41 3) (mP 41) 60
-shrincs_block t70 := symRun {} (mC 44 9) (mP 44) 60
+shrincs_block t0 := symRun {} (mC 1 11) (mP 1) 60
+shrincs_block t10 := symRun {} (mC 12 1) (mP 12) 60
+shrincs_block t11 := symRunGP3 {} GpRun.GP3 (mC 13 12) (mP 13) 60
+
+theorem m_stepsGP3 {cfg : Config} (i n : Nat) {r : Result} (h : symRunGP3 cfg GpRun.GP3 (mC i n) (mP i) 60 = some r) (hin : i + n ≤ CODE_sg_start.length) (s : MachineState)
+    (hpc : s.pc = mP i) (hgp : GpRun.Gp3Ok GpRun.GP3 s) (ho : r.obligs s) : Steps signImage s r.steps r.cycles (r.toState s) :=
+  symRunGP3_sound h (CodeAt.sub codeAt_SG_sg_start i n hin) s hpc hgp ho
+shrincs_block tLoop := symRun {} (mC 25 7) (mP 25) 60
+shrincs_block tIter1 := symRun {} (mC 17 8) (mP 17) 60
+shrincs_block tDp1 := symRun {} (mC 32 5) (mP 32) 60
+shrincs_block t44 := symRun {} (mC 37 4) (mP 37) 60
+shrincs_block tSalt0A := symRun {} (mC 41 2) (mP 41) 60
+shrincs_block tSalt0B := symRun {} (mC 43 3) (mP 43) 60
+shrincs_block t70 := symRun {} (mC 46 9) (mP 46) 60
 
 /-- A node without its 19 low bits, in two registers. -/
 theorem shr19 {nd : Node} (h : InMerkle nd) : nodeLo0 nd >>> 19 ||| nodeLo1 nd <<< 45 = BitVec.ofNat 64 (nd.toNat / 2 ^ 19) ∧
@@ -63,11 +68,11 @@ theorem TA_lt {t3 : Scheme.Top} {i : Nat} (h : FitPair (htShape 3) t3.pair) : TA
   exacts [hb _ (pair_val h).1, hb _ (pair_val h).2]
 
 /-- Everything between the top tree and the salt. -/
-theorem mid_run (s : MachineState) (hpc : s.pc = mP 10) {seed prf : BitVec 128} {msg : Message} {t3 : Scheme.Top} (hsd : SkSeedInMem s seed) (hpr : SkPrfInMem s prf)
+theorem mid_run (s : MachineState) (hpc : s.pc = mP 13) (hgp : GpRun.GpOk GpRun.GP3 GpRun.GP4 s) {seed prf : BitVec 128} {msg : Message} {t3 : Scheme.Top} (hsd : SkSeedInMem s seed) (hpr : SkPrfInMem s prf)
     (hms : MsgInMem s msg) (hro : RodataAt s) (htb : MsTabs s) (hlv : TopTreeAt s t3) (hmt : CodeW.Dig.M.MidTabAt s) (hz : ∀ a : Word, 0x10000 ≤ a.toNat → a.toNat < 0x40000 → s.getMem a = 0) :
-    ∃ t k cyc, k ≤ 43900 ∧ cyc ≤ 43900 ∧ Steps signImage s k cyc t ∧ t.pc = mP 141 ∧ t.getReg .x1 = mP 44 ∧ t.getReg .x21 = 0x13b0#64 ∧
+    ∃ t k cyc, k ≤ 43900 ∧ cyc ≤ 43900 ∧ Steps signImage s k cyc t ∧ t.pc = mP 143 ∧ t.getReg .x1 = mP 46 ∧ t.getReg .x21 = 0x13b0#64 ∧
       t.getReg .x5 = 0#64 ∧ t.getReg .x10 = 0x1000#64 ∧ t.getReg .x11 = 64#64 ∧
-      t.getReg .x12 = 0x1040#64 ∧ t.getReg .x2 = s.getReg .x2 ∧ hashInput t = wirePrfMsg prf msg ∧ Fixed t seed msg t3 ∧
+      t.getReg .x12 = 0x1040#64 ∧ t.getReg .x2 = s.getReg .x2 ∧ GpRun.GpOk GpRun.GP3 GpRun.GP4 t ∧ hashInput t = wirePrfMsg prf msg ∧ Fixed t seed msg t3 ∧
       ∀ a : Word, 0x60000 ≤ a.toNat → a.toNat < 0x70000 → t.getMem a = s.getMem a := by
   have hR : RODATA_LO = 0xfffa70 := rfl
   have hM : RO_MS = 0xffe7f0 := rfl
@@ -76,7 +81,9 @@ theorem mid_run (s : MachineState) (hpc : s.pc = mP 10) {seed prf : BitVec 128} 
   have n1 : NodeAt s 0x50060#64 t3.pair.2.val := VTAt.val hlv.pair.right
   obtain ⟨b0, b1⟩ := pair_val hlv.pair.fit
   -- first division
-  have s1 : Steps signImage s 13 13 (t11.res.toState s) := m_steps 10 13 t11 (by decide) s hpc trivial
+  have s1 : Steps signImage s 12 12 (t11.res.toState s) := m_stepsGP3 13 12 t11 (by decide) s hpc hgp.1 trivial
+  have r11_3 : (t11.res.toState s).getReg .x3 = GpRun.GP3 := rfl
+  have r11_4 : (t11.res.toState s).getReg .x4 = GpRun.GP4 := by change s.getReg .x4 = _; exact hgp.2
   have hH : s.getMem 16776352#64 = BitVec.ofNat 64 HMSG_T := (hro 70 (by decide)).trans (by decide)
   have g0 : (t11.res.toState s).getReg .x10 = BitVec.ofNat 64 (TA t3 0) := by
     change s.getMem 0x50040#64 >>> 19 ||| s.getMem (0x50040#64 + 8#64) <<< 45 = _
@@ -90,16 +97,16 @@ theorem mid_run (s : MachineState) (hpc : s.pc = mP 10) {seed prf : BitVec 128} 
   have x8 : u1.getReg .x8 = 0x50000#64 := r1 _ (by decide)
   have x2 : u1.getReg .x2 = s.getReg .x2 := r1 _ (by decide)
   replace m1 : ∀ a, u1.getMem a = s.getMem a := m1
-  replace p1 : u1.pc = mP 23 := p1.trans (by change mP 23 &&& ~~~1#64 = _; decide)
+  replace p1 : u1.pc = mP 25 := p1.trans (by change mP 25 &&& ~~~1#64 = _; decide)
   generalize t11.res.toState s = v1 at *
-  -- iter 0 store & loop back to mP 15
-  have s2 : Steps signImage u1 7 7 (tLoop.res.toState u1) := m_steps 23 7 tLoop (by decide) u1 p1 (by
+  -- iter 0 store & loop back to mP 17
+  have s2 : Steps signImage u1 7 7 (tLoop.res.toState u1) := m_steps 25 7 tLoop (by decide) u1 p1 (by
     simp only [Result.obligs, tLoop.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, x21]; decide)
   have m2 : ∀ a, (tLoop.res.toState u1).getMem a = if a = u1.getReg .x21 + 16#64 then u1.getReg .x11 else if a = u1.getReg .x21 + 8#64 then u1.getReg .x10 else
       if a = u1.getReg .x21 + 0#64 then u1.getReg .x12 else u1.getMem a := fun a => rfl
   have r2 : RegsPreserved [.x5, .x8, .x21] u1 (tLoop.res.toState u1) := SymState.regsPreserved rfl u1 _
-  have p2 : (tLoop.res.toState u1).pc = mP 15 := by
-    change (if ((u1.getReg .x21 + 24#64) &&& 8#64) != 0#64 then mP 15 else mP 30) = _
+  have p2 : (tLoop.res.toState u1).pc = mP 17 := by
+    change (if ((u1.getReg .x21 + 24#64) &&& 8#64) != 0#64 then mP 17 else mP 32) = _
     rw [x21]; decide
   have u2x8 : (tLoop.res.toState u1).getReg .x8 = 0x50020#64 := by
     change u1.getReg .x8 + 32#64 = _; rw [x8]; decide
@@ -110,7 +117,7 @@ theorem mid_run (s : MachineState) (hpc : s.pc = mP 10) {seed prf : BitVec 128} 
   have o2 : ∀ a : Word, a.toNat < 0x1380 ∨ 0x13b0 ≤ a.toNat → u2.getMem a = s.getMem a := fun a ha => by
     rw [m2, if_neg (by rintro rfl; revert ha; decide), if_neg (by rintro rfl; revert ha; decide), if_neg (by rintro rfl; revert ha; decide), m1]
   -- second division
-  have s3 : Steps signImage u2 8 8 (tIter1.res.toState u2) := m_steps 15 8 tIter1 (by decide) u2 p2 (by
+  have s3 : Steps signImage u2 8 8 (tIter1.res.toState u2) := m_steps 17 8 tIter1 (by decide) u2 p2 (by
     simp only [Result.obligs, tIter1.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, u2x8]; decide)
   have c0 : (tIter1.res.toState u2).getReg .x10 = BitVec.ofNat 64 (TA t3 1) := by
     change u2.getMem (u2.getReg .x8 + 64#64) >>> 19 ||| u2.getMem (u2.getReg .x8 + 72#64) <<< 45 = _
@@ -127,27 +134,31 @@ theorem mid_run (s : MachineState) (hpc : s.pc = mP 10) {seed prf : BitVec 128} 
   obtain ⟨u3, k3, y3, hk3, hy3, g3, p3, d1, d2, d3, r3, m3⟩ := div_run (tIter1.res.toState u2) rfl (x := TA t3 1) (TA_lt hlv.pair.fit) c0 c1 c2
   have z21 : u3.getReg .x21 = 0x1398#64 := (r3 _ (by decide)).trans u2x21
   have z2 : u3.getReg .x2 = s.getReg .x2 := (r3 _ (by decide)).trans ((r2 .x2 (by decide)).trans x2)
+  have z3 : u3.getReg .x3 = GpRun.GP3 := (r3 _ (by decide)).trans ((r2 .x3 (by decide)).trans ((r1 _ (by decide)).trans r11_3))
+  have z4 : u3.getReg .x4 = GpRun.GP4 := (r3 _ (by decide)).trans ((r2 .x4 (by decide)).trans ((r1 _ (by decide)).trans r11_4))
   replace m3 : ∀ a, u3.getMem a = u2.getMem a := m3
-  replace p3 : u3.pc = mP 23 := p3.trans (by change mP 23 &&& ~~~1#64 = _; decide)
+  replace p3 : u3.pc = mP 25 := p3.trans (by change mP 25 &&& ~~~1#64 = _; decide)
   generalize tIter1.res.toState u2 = v3 at *
-  -- iter 1 store & exit loop to mP 30 (with s5 = 0x13b0)
-  have s4a : Steps signImage u3 7 7 (tLoop.res.toState u3) := m_steps 23 7 tLoop (by decide) u3 p3 (by
+  -- iter 1 store & exit loop to mP 32 (with s5 = 0x13b0)
+  have s4a : Steps signImage u3 7 7 (tLoop.res.toState u3) := m_steps 25 7 tLoop (by decide) u3 p3 (by
     simp only [Result.obligs, tLoop.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, z21]; decide)
   have m4a : ∀ a, (tLoop.res.toState u3).getMem a = if a = u3.getReg .x21 + 16#64 then u3.getReg .x11 else if a = u3.getReg .x21 + 8#64 then u3.getReg .x10 else
       if a = u3.getReg .x21 + 0#64 then u3.getReg .x12 else u3.getMem a := fun a => rfl
   rw [z21] at m4a
-  have p4a : (tLoop.res.toState u3).pc = mP 30 := by
-    change (if ((u3.getReg .x21 + 24#64) &&& 8#64) != 0#64 then mP 15 else mP 30) = _
+  have p4a : (tLoop.res.toState u3).pc = mP 32 := by
+    change (if ((u3.getReg .x21 + 24#64) &&& 8#64) != 0#64 then mP 17 else mP 32) = _
     rw [z21]; decide
   have e4a21 : (tLoop.res.toState u3).getReg .x21 = 0x13b0#64 := by
     change u3.getReg .x21 + 24#64 = _; rw [z21]; decide
   have e4a2 : (tLoop.res.toState u3).getReg .x2 = s.getReg .x2 := z2
   -- first build_dp0_only call
-  have s4b : Steps signImage (tLoop.res.toState u3) 5 5 (tDp1.res.toState (tLoop.res.toState u3)) := m_steps 30 5 tDp1 (by decide) _ p4a trivial
+  have s4b : Steps signImage (tLoop.res.toState u3) 5 5 (tDp1.res.toState (tLoop.res.toState u3)) := m_steps 32 5 tDp1 (by decide) _ p4a trivial
   have s4 := s4a.trans s4b
   have m4 : ∀ a, (tDp1.res.toState (tLoop.res.toState u3)).getMem a = (tLoop.res.toState u3).getMem a := fun _ => rfl
   have e4 : (tDp1.res.toState (tLoop.res.toState u3)).getReg .x2 = s.getReg .x2 := e4a2
   have e4_21 : (tDp1.res.toState (tLoop.res.toState u3)).getReg .x21 = 0x13b0#64 := e4a21
+  have e4_3 : (tDp1.res.toState (tLoop.res.toState u3)).getReg .x3 = GpRun.GP3 := z3
+  have e4_4 : (tDp1.res.toState (tLoop.res.toState u3)).getReg .x4 = GpRun.GP4 := z4
   have o4 : ∀ a : Word, a.toNat < 0x1380 ∨ 0x13b0 ≤ a.toNat → (tDp1.res.toState (tLoop.res.toState u3)).getMem a = s.getMem a := fun a ha => by
     change (tLoop.res.toState u3).getMem a = _
     rw [m4a, if_neg (by rintro rfl; revert ha; decide), if_neg (by rintro rfl; revert ha; decide), if_neg (by rintro rfl; revert ha; decide), m3, o2 a ha]
@@ -162,20 +173,24 @@ theorem mid_run (s : MachineState) (hpc : s.pc = mP 10) {seed prf : BitVec 128} 
   obtain ⟨u5, k5, y5, hk5, hy5, g5, ⟨p5, r5, m5⟩, dp1, a5⟩ := buildDp_spec11 codeAt_SG_build_dp0_only (tDp1.res.toState (tLoop.res.toState u3)) rfl 1 (by decide)
     (fun a h1 h2 => by rw [show dpA 1 = 0x10000 from rfl] at h1 h2; rw [o4 a (by omega), hz a (by omega) (by omega)]) rfl rfl rfl rfl
   rw [show WDp.dpCost 1 = 19250 from rfl] at hk5 hy5
-  replace p5 : u5.pc = mP 35 := p5.trans (by change mP 35 &&& ~~~1#64 = _; decide)
+  replace p5 : u5.pc = mP 37 := p5.trans (by change mP 37 &&& ~~~1#64 = _; decide)
   have e5_21 : u5.getReg .x21 = 0x13b0#64 := (r5 .x21 (by decide)).trans e4_21
   generalize tDp1.res.toState (tLoop.res.toState u3) = v4 at *
   simp only [MemEqOutside, show dpA 1 = 0x10000 from rfl, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at m5
   -- second table
-  have s6 : Steps signImage u5 4 4 (t44.res.toState u5) := m_steps 35 4 t44 (by decide) u5 p5 trivial
+  have s6 : Steps signImage u5 4 4 (t44.res.toState u5) := m_steps 37 4 t44 (by decide) u5 p5 trivial
   have m6 : ∀ a, (t44.res.toState u5).getMem a = u5.getMem a := fun a => rfl
   have e6 : (t44.res.toState u5).getReg .x2 = s.getReg .x2 := (r5 .x2 (by decide)).trans e4
+  have e6_3 : (t44.res.toState u5).getReg .x3 = GpRun.GP3 := (r5 .x3 (by decide)).trans e4_3
+  have e6_4 : (t44.res.toState u5).getReg .x4 = GpRun.GP4 := (r5 .x4 (by decide)).trans e4_4
   have e6_21 : (t44.res.toState u5).getReg .x21 = 0x13b0#64 := e5_21
   obtain ⟨u7, k7, y7, hk7, hy7, g7, ⟨p7, r7, m7⟩, dp0⟩ := buildDp_spec codeAt_SG_build_dp0_only (t44.res.toState u5) rfl 0 (by decide)
     (fun a h1 h2 => by rw [show dpA 0 = 0x28000 from rfl] at h1 h2; rw [m6, m5 a (by omega), o4 a (by omega), hz a (by omega) (by omega)]) rfl a5 rfl rfl
   rw [show WDp.dpCost 0 = 23100 from rfl] at hk7 hy7
-  replace p7 : u7.pc = mP 39 := p7.trans (by change mP 39 &&& ~~~1#64 = _; decide)
+  replace p7 : u7.pc = mP 41 := p7.trans (by change mP 41 &&& ~~~1#64 = _; decide)
   have e7 : u7.getReg .x2 = s.getReg .x2 := (r7 .x2 (by decide)).trans e6
+  have e7_3 : u7.getReg .x3 = GpRun.GP3 := (r7 .x3 (by decide)).trans e6_3
+  have e7_4 : u7.getReg .x4 = GpRun.GP4 := (r7 .x4 (by decide)).trans e6_4
   have e7_21 : u7.getReg .x21 = 0x13b0#64 := (r7 .x21 (by decide)).trans e6_21
   generalize t44.res.toState u5 = v6 at *
   simp only [MemEqOutside, show dpA 0 = 0x28000 from rfl, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at m7
@@ -201,10 +216,10 @@ theorem mid_run (s : MachineState) (hpc : s.pc = mP 10) {seed prf : BitVec 128} 
         ⟨(q7 _ (by decide)).trans top4.2.2.2.1, (q7 _ (by decide)).trans top4.2.2.2.2⟩⟩
   have pr7 : SkPrfInMem u7 prf := ⟨(o7 _ (by decide)).trans hpr.1, (o7 _ (by decide)).trans hpr.2⟩
   -- the salt query via sg_prep_msg and sg_hash_r
-  have s8a : Steps signImage u7 2 2 (tSalt0A.res.toState u7) := m_steps 39 2 tSalt0A (by decide) u7 p7 trivial
+  have s8a : Steps signImage u7 2 2 (tSalt0A.res.toState u7) := m_steps 41 2 tSalt0A (by decide) u7 p7 trivial
   have r8a : RegsPreserved [.x1, .x5] u7 (tSalt0A.res.toState u7) := SymState.regsPreserved rfl u7 _
   obtain ⟨u8, s8b, p8b, _, b0, bm, b7, r8b, m8b⟩ := prep_msg_run (tSalt0A.res.toState u7) rfl 2#64 rfl msg fx7.ms
-  have s8c : Steps signImage u8 3 3 (tSalt0B.res.toState u8) := m_steps 41 3 tSalt0B (by decide) u8 (p8b.trans (by change mP 41 &&& ~~~1#64 = _; decide)) trivial
+  have s8c : Steps signImage u8 3 3 (tSalt0B.res.toState u8) := m_steps 43 3 tSalt0B (by decide) u8 (p8b.trans (by change mP 43 &&& ~~~1#64 = _; decide)) trivial
   have r8c : RegsPreserved [.x1, .x6, .x7] u8 (tSalt0B.res.toState u8) := SymState.regsPreserved rfl u8 _
   have g6 : (tSalt0B.res.toState u8).getReg .x6 = prf.extractLsb' 0 64 := by
     change u8.getMem 0#64 = _; exact (m8b 0#64 (by decide)).trans pr7.1
@@ -217,10 +232,13 @@ theorem mid_run (s : MachineState) (hpc : s.pc = mP 10) {seed prf : BitVec 128} 
     exact m8b a (by simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]; omega)
   have e9_2 : u9.getReg .x2 = s.getReg .x2 :=
     (r8d .x2 (by decide)).trans ((r8c .x2 (by decide)).trans ((r8b .x2 (by decide)).trans ((r8a .x2 (by decide)).trans e7)))
+  have e9_gp : GpRun.GpOk GpRun.GP3 GpRun.GP4 u9 :=
+    ⟨(r8d .x3 (by decide)).trans ((r8c .x3 (by decide)).trans ((r8b .x3 (by decide)).trans ((r8a .x3 (by decide)).trans e7_3))),
+     (r8d .x4 (by decide)).trans ((r8c .x4 (by decide)).trans ((r8b .x4 (by decide)).trans ((r8a .x4 (by decide)).trans e7_4)))⟩
   have e9_21 : u9.getReg .x21 = 0x13b0#64 :=
     (r8d .x21 (by decide)).trans ((r8c .x21 (by decide)).trans ((r8b .x21 (by decide)).trans ((r8a .x21 (by decide)).trans e7_21)))
   refine ⟨u9, _, _, ?_, ?_, (((((((((((s1.trans g1).trans s2).trans s3).trans g3).trans s4).trans g5).trans s6).trans g7).trans s8a).trans s8b).trans s8c).trans s8d,
-    p8d, r8d .x1 (by decide), e9_21, v5, v10, v11, v12, e9_2, ?_, fx7.frame fun a ha => m8 a ?_, fun a h1 h2 => (m8 a ?_).trans (o7 a (by omega))⟩
+    p8d, r8d .x1 (by decide), e9_21, v5, v10, v11, v12, e9_2, e9_gp, ?_, fx7.frame fun a ha => m8 a ?_, fun a h1 h2 => (m8 a ?_).trans (o7 a (by omega))⟩
   · omega
   · omega
   · unfold wirePrfMsg
@@ -239,15 +257,15 @@ theorem mid_run (s : MachineState) (hpc : s.pc = mP 10) {seed prf : BitVec 128} 
   · simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]; omega
 
 /-- **Salt**: from the hash call to the first digest. -/
-theorem salt0_run (s : MachineState) (hpc : s.pc = mP 141) {seed prf : BitVec 128} {msg : Message} {t3 : Scheme.Top}
-    (h1 : s.getReg .x1 = mP 44) (h21 : s.getReg .x21 = 0x13b0#64) (h5 : s.getReg .x5 = 0#64) (h10 : s.getReg .x10 = 0x1000#64)
+theorem salt0_run (s : MachineState) (hpc : s.pc = mP 143) (hgp : GpRun.GpOk GpRun.GP3 GpRun.GP4 s) {seed prf : BitVec 128} {msg : Message} {t3 : Scheme.Top}
+    (h1 : s.getReg .x1 = mP 46) (h21 : s.getReg .x21 = 0x13b0#64) (h5 : s.getReg .x5 = 0#64) (h10 : s.getReg .x10 = 0x1000#64)
     (h11 : s.getReg .x11 = 64#64) (h12 : s.getReg .x12 = 0x1040#64) (h2 : s.getReg .x2 = BitVec.ofNat 64 RO_R0) (hq : hashInput s = wirePrfMsg prf msg)
     (hf : Fixed s seed msg t3) (hz : ∀ a : Word, 0x60000 ≤ a.toNat → a.toNat < 0x70000 → s.getMem a = 0) :
     SimRun signImage s (hQuery (wirePrfMsg prf msg)) 26 (fun t a c => c.cycles ≤ 156 ∧ Head t seed msg t3 (rOfAns a) M_FTS 0 0 [] []) := by
   have hR : RODATA_LO = 0xfffa70 := rfl
   have hM : RO_MS = 0xffe7f0 := rfl
   have h0 : RO_R0 = 0xffe4f0 := rfl
-  have he : fetch signImage s = some (.base .ECALL) := by rw [CodeAt.fetch_at codeAt_SG_sg_start 141 0x00000073#32 rfl s hpc, decode_ecall]
+  have he : fetch signImage s = some (.base .ECALL) := by rw [CodeAt.fetch_at codeAt_SG_sg_start 143 0x00000073#32 rfl s hpc, decode_ecall]
   refine (SimRun.of_hash he h5 (hashArgumentsValid_of s _ _ 1 h10 h11 h12 le_rfl (by decide) (by decide) (by decide) (by decide)) hq).then_steps_var (M := 25) ?_
   rintro _ ans _ ⟨rfl, rfl⟩ _
   have hw := writeHash_getMem_words s ans
@@ -255,20 +273,24 @@ theorem salt0_run (s : MachineState) (hpc : s.pc = mP 141) {seed prf : BitVec 12
   have hwo : MemEqOutside [(0x1040, 0x1060)] s (writeHash s ans) := fun x hx => by
     have hx := hx (0x1040, 0x1060) (List.mem_cons_self ..)
     apply writeHash_getMem_ne <;> rw [h12] <;> rintro rfl <;> revert hx <;> decide
-  have hzp : (writeHash s ans).pc = mP 142 := by rw [writeHash_pc, hpc]; decide
-  have z1 : (writeHash s ans).getReg .x1 = mP 44 := (writeHash_getReg s ans _).trans h1
+  have hzp : (writeHash s ans).pc = mP 144 := by rw [writeHash_pc, hpc]; decide
+  have z1 : (writeHash s ans).getReg .x1 = mP 46 := (writeHash_getReg s ans _).trans h1
   have z21 : (writeHash s ans).getReg .x21 = 0x13b0#64 := (writeHash_getReg s ans _).trans h21
   have z12 : (writeHash s ans).getReg .x12 = 0x1040#64 := (writeHash_getReg s ans _).trans h12
   have z2 : (writeHash s ans).getReg .x2 = BitVec.ofNat 64 RO_R0 := (writeHash_getReg s ans _).trans h2
+  have z3 : (writeHash s ans).getReg .x3 = GpRun.GP3 := (writeHash_getReg s ans .x3).trans hgp.1
+  have z4 : (writeHash s ans).getReg .x4 = GpRun.GP4 := (writeHash_getReg s ans .x4).trans hgp.2
   generalize writeHash s ans = z at *
   simp only [MemEqOutside, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at hwo
   have fz := hf.frame (t := z) fun a ha => hwo a (by unfold Prot at ha; omega)
   obtain ⟨z', sRet, pRet, rRet, mRet⟩ := hash_r_ret z hzp
-  have pRet' : z'.pc = mP 44 := pRet.trans (by rw [z1]; decide)
+  have pRet' : z'.pc = mP 46 := pRet.trans (by rw [z1]; decide)
   have z'12 : z'.getReg .x12 = 0x1040#64 := (rRet .x12 (by decide)).trans z12
   have z'21 : z'.getReg .x21 = 0x13b0#64 := (rRet .x21 (by decide)).trans z21
   have z'2 : z'.getReg .x2 = BitVec.ofNat 64 RO_R0 := (rRet .x2 (by decide)).trans z2
-  have s1 : Steps signImage z' 9 9 (t70.res.toState z') := m_steps 44 9 t70 (by decide) z' pRet' (by
+  have z'3 : z'.getReg .x3 = GpRun.GP3 := (rRet .x3 (by decide)).trans z3
+  have z'4 : z'.getReg .x4 = GpRun.GP4 := (rRet .x4 (by decide)).trans z4
+  have s1 : Steps signImage z' 9 9 (t70.res.toState z') := m_steps 46 9 t70 (by decide) z' pRet' (by
     simp only [Result.obligs, t70.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, z'12, z'21]; decide)
   have e0 : (rOfAns ans).toNat = ans.toNat % 2 ^ 97 := by simp [rOfAns, R_BITS, BitVec.extractLsb'_toNat]
   have g8 : (t70.res.toState z').getReg .x8 = BitVec.ofNat 64 ((rOfAns ans).toNat % 2 ^ 64) := by
@@ -288,7 +310,7 @@ theorem salt0_run (s : MachineState) (hpc : s.pc = mP 141) {seed prf : BitVec 12
     rw [z'21, mRet]; rfl
   have rg1 : ∀ t, (∀ r, r ∉ [Reg.x1, .x5, .x6, .x10] → t.getReg r = (t70.res.toState z').getReg r) → Regs t t3 (rOfAns ans) 0 0 := fun t ht =>
     ⟨(ht _ (by decide)).trans z'2, (ht _ (by decide)).trans g8, (ht _ (by decide)).trans g9, ht _ (by decide), ht _ (by decide), ht _ (by decide), (ht _ (by decide)).trans z'21,
-      ((ht _ (by decide)).trans g22).trans fz.top.1, ((ht _ (by decide)).trans g23).trans fz.top.2.1⟩
+      ((ht _ (by decide)).trans g22).trans fz.top.1, ((ht _ (by decide)).trans g23).trans fz.top.2.1, (ht _ (by decide)).trans z'3, (ht _ (by decide)).trans z'4⟩
   obtain ⟨t, s2, p2, b2, r2, m2⟩ := prep_run (t70.res.toState z') rfl msg (fun i hi => (mRet _).trans (fz.ms i hi))
   simp only [MemEqOutside, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at m2
   have m2' : ∀ a : Word, a.toNat < 0x1000 ∨ 0x1040 ≤ a.toNat → t.getMem a = z.getMem a := fun a ha => (m2 a ha).trans (mRet a)

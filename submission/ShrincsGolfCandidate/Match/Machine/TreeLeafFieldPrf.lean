@@ -9,7 +9,7 @@ open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandi
 open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
-open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2769.Machine.GpRun
 
 set_option maxRecDepth 8000
 
@@ -37,9 +37,9 @@ theorem joinAns_limb : ∀ (as : List (BitVec 256)) (j i : Nat), j < as.length �
 
 /-! ### One call -/
 
-private def cfP1 : List (BitVec 32) := (coefsC.drop 38).take 1
-private def cfP2 : List (BitVec 32) := (coefsC.drop 40).take 5
-shrincs_block cfSymP1 := symRun {} cfP1 0x1000#64 30
+private def cfP1 : List (BitVec 32) := (coefsBodyC.drop 29).take 1
+private def cfP2 : List (BitVec 32) := (coefsBodyC.drop 31).take 5
+shrincs_block cfSymP1 := symRunGP3 {} GP3 cfP1 0x1000#64 30
 shrincs_block cfSymP2 := symRun {} cfP2 0x1000#64 30
 private theorem cfIndP1 : allPcIndep cfP1 = true := rfl
 private theorem cfIndP2 : allPcIndep cfP2 = true := rfl
@@ -50,7 +50,7 @@ def PrfBuf (s : MachineState) (seed : BitVec 128) (tree : Nat) : Prop :=
     s.getMem 0x1020#64 = 0#64 ∧ s.getMem 0x1028#64 = 0#64 ∧ s.getMem 0x1030#64 = 0#64 ∧ s.getMem 0x1038#64 = 0#64
 
 /-- Registers that stay fixed in the loop. -/
-def PrfRegs (s : MachineState) : Prop := s.getReg .x5 = 0#64 ∧ s.getReg .x7 = 0x10000000#64 ∧ s.getReg .x10 = 0x1000#64 ∧ s.getReg .x11 = 64#64 ∧ s.getReg .x16 = 0x1000#64
+def PrfRegs (s : MachineState) : Prop := s.getReg .x5 = 0#64 ∧ s.getReg .x7 = 0x10000000#64 ∧ s.getReg .x10 = 0x1000#64 ∧ s.getReg .x11 = 64#64
 
 def prfClob : List Reg := [.x6, .x9, .x12, .x13]
 
@@ -66,31 +66,31 @@ theorem ge_dec (r : Nat) (hr : r < 5) : CmpOp.eval .ge (BitVec.ofNat 64 r + 1844
   · rintro r' rfl
     apply BitVec.eq_of_toNat_eq; simp only [wadd, wof]; omega
 
-theorem cf_turn {image : Image} {p : Word} (hc : CodeAt image p coefsC) (seed : BitVec 128) (l tree g c r : Nat) (hcr : c + r < 5)
-    (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 38)) (h6 : s.getReg .x6 = packHdr0 TAG_PRF 0 l g c 0 0) (hR : PrfRegs s)
+theorem cf_turn {image : Image} {pB : Word} (hc : CodeAt image pB (coefsBodyC.take 45)) (seed : BitVec 128) (l tree g c r : Nat) (hcr : c + r < 5)
+    (s : MachineState) (hgp : Gp3Ok GP3 s) (hpc : s.pc = pB + BitVec.ofNat 64 (4 * 29)) (h6 : s.getReg .x6 = packHdr0 TAG_PRF 0 l g c 0 0) (hR : PrfRegs s)
     (h12 : s.getReg .x12 = BitVec.ofNat 64 (0x4000 + 32 * c)) (h13 : s.getReg .x13 = BitVec.ofNat 64 r) (hB : PrfBuf s seed tree) :
     SimRun image s (hQuery (wirePrfHt l tree g c seed)) 7 (fun t a k =>
-      t.pc = p + BitVec.ofNat 64 (4 * if r = 0 then 45 else 38) ∧ RegsPreserved prfClob s t ∧ t.getReg .x6 = packHdr0 TAG_PRF 0 l g (c + 1) 0 0 ∧
+      t.pc = pB + BitVec.ofNat 64 (4 * if r = 0 then 36 else 29) ∧ RegsPreserved prfClob s t ∧ t.getReg .x6 = packHdr0 TAG_PRF 0 l g (c + 1) 0 0 ∧
       t.getReg .x12 = BitVec.ofNat 64 (0x4000 + 32 * (c + 1)) ∧ t.getReg .x9 = BitVec.ofNat 64 (0x4000 + 32 * c + 24) ∧
       (∀ r', r = r' + 1 → t.getReg .x13 = BitVec.ofNat 64 r') ∧ (∀ i < 4, t.getMem (BitVec.ofNat 64 (0x4000 + 32 * c + 8 * i)) = a.extractLsb' (64 * i) 64) ∧
       MemEqOutside [(0x1000, 0x1008), (0x4000 + 32 * c, 0x4000 + 32 * (c + 1))] s t ∧ k = ⟨7, 6 + ORACLE_QUERY_RISCV_CYCLES, 1, 1⟩) := by
-  obtain ⟨h5, h7, h10, h11, h16⟩ := hR
-  have s1 := symRun_reloc cfSymP1 cfIndP1 (CodeAt.sub hc 38 1 (by decide)) s hpc (by
-    simp only [Result.obligs, cfSymP1.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h16]; decide)
-  generalize hq1 : cfSymP1.res.pc.eval s + (p + BitVec.ofNat 64 (4 * 38) - 0x1000#64) = q1 at *
-  have r1 : ∀ r, (cfSymP1.res.st.toState s q1).getReg r = s.getReg r := fun r => SymState.regsPreserved (clob := []) rfl s _ r (by simp)
+  obtain ⟨h5, h7, h10, h11⟩ := hR
+  have s1 := symRunGP3_reloc cfSymP1 cfIndP1 (CodeAt.sub hc 29 1 (by decide)) s hpc hgp (by
+    simp only [Result.obligs, cfSymP1.res, Oblig.all])
+  generalize hq1 : cfSymP1.res.pc.eval s + (pB + BitVec.ofNat 64 (4 * 29) - 0x1000#64) = q1 at *
+  have r1 : ∀ r, (cfSymP1.res.st.toState s q1).getReg r = s.getReg r := fun r => SymState.regsPreservedGP3 (clob := []) rfl s _ hgp r (by simp)
   have a1 : (cfSymP1.res.st.toState s q1).getMem 0x1000#64 = packHdr0 TAG_PRF 0 l g c 0 0 := by
-    have := read_reg cfSymP1.res.st s q1 .x16 0#64 (v := .reg .x6) rfl
-    rw [h16] at this; exact this.trans h6
+    rw [SymState.toState_getMem]
+    exact (readMem_sound (rfl : readMem {} ⟨none, 0x1000#64⟩ cfSymP1.res.st.mem = some (.reg .x6, [])) s (by simp)).trans h6
   have m1 : ∀ m, m ≠ 0x1000#64 → (cfSymP1.res.st.toState s q1).getMem m = s.getMem m := fun m hm => by
     rw [SymState.toState_getMem, memEval_eq_of_ne]
     intro kv hkv
     simp only [cfSymP1.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
     subst hkv
-    simpa only [Addr.eval, E.eval, h16, BitVec.add_zero] using hm
-  have p1 : (cfSymP1.res.st.toState s q1).pc = p + BitVec.ofNat 64 (4 * 39) := hq1.symm.trans (bv_reloc_off p _ _ _ (by simp [cfSymP1.res, E.eval]))
+    simpa only [Addr.eval, E.eval, BitVec.add_zero] using hm
+  have p1 : (cfSymP1.res.st.toState s q1).pc = pB + BitVec.ofNat 64 (4 * 30) := hq1.symm.trans (bv_reloc_off pB _ _ _ (by simp [cfSymP1.res, E.eval]))
   generalize cfSymP1.res.st.toState s q1 = t1 at *
-  have hf : fetch image t1 = some (.base .ECALL) := (CodeAt.fetch_at hc 39 0x00000073#32 rfl t1 p1).trans decode_ecall
+  have hf : fetch image t1 = some (.base .ECALL) := (CodeAt.fetch_at hc 30 0x00000073#32 rfl t1 p1).trans decode_ecall
   have hMB : 0x200000 ≤ MEMORY_BYTES := by decide
   have hva : hashArgumentsValid t1 = true := hashArgumentsValid_of t1 0x1000#64 (BitVec.ofNat 64 (0x4000 + 32 * c)) 1 ((r1 _).trans h10) ((r1 _).trans h11) ((r1 _).trans h12)
     le_rfl (by decide) (by decide) (by rw [wof]; omega) (by rw [wof]; omega)
@@ -115,18 +115,18 @@ theorem cf_turn {image : Image} {p : Word} (hc : CodeAt image p coefsC) (seed : 
   have e12 := (r1 .x12).trans h12
   rw [e12] at hwo hwn
   have rz : ∀ r, (writeHash t1 a).getReg r = s.getReg r := fun r => (writeHash_getReg t1 a r).trans (r1 r)
-  have pz : (writeHash t1 a).pc = p + BitVec.ofNat 64 (4 * 40) := by rw [writeHash_pc, p1, BitVec.add_assoc]; rfl
+  have pz : (writeHash t1 a).pc = pB + BitVec.ofNat 64 (4 * 31) := by rw [writeHash_pc, p1, BitVec.add_assoc]; rfl
   generalize writeHash t1 a = z at *
-  have s3 := symRun_reloc cfSymP2 cfIndP2 (CodeAt.sub hc 40 5 (by decide)) z pz (by simp [Result.obligs, cfSymP2.res, Oblig.all])
+  have s3 := symRun_reloc cfSymP2 cfIndP2 (CodeAt.sub hc 31 5 (by decide)) z pz (by simp [Result.obligs, cfSymP2.res, Oblig.all])
   obtain ⟨g1, g2⟩ := ge_dec r (by omega)
-  have m3 := SymState.memEq_of_nil (st := cfSymP2.res.st) rfl z (cfSymP2.res.pc.eval z + (p + BitVec.ofNat 64 (4 * 40) - 0x1000#64))
+  have m3 := SymState.memEq_of_nil (st := cfSymP2.res.st) rfl z (cfSymP2.res.pc.eval z + (pB + BitVec.ofNat 64 (4 * 31) - 0x1000#64))
   refine ⟨_, _, _, by simp [cfSymP2.res], s3, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simp only [SymState.toState_pc, cfSymP2.res, E.eval, BinOp.eval, rz, h13, g1, decide_eq_true_eq]
     by_cases h0 : r = 0
     · rw [if_pos h0, if_neg (by omega)]
-      exact bv_reloc_off p _ _ _ (by decide)
+      exact bv_reloc_off pB _ _ _ (by decide)
     · rw [if_neg h0, if_pos h0]
-      exact bv_reloc_off p _ _ _ (by decide)
+      exact bv_reloc_off pB _ _ _ (by decide)
   · intro r hr
     rw [SymState.regsPreserved (clob := prfClob) rfl z _ r hr, rz]
   · simp only [SymState.toState_getReg, cfSymP2.res, RegFile.get, E.eval, BinOp.eval, rz, h6, h7]
@@ -159,19 +159,19 @@ theorem cf_turn {image : Image} {p : Word} (hc : CodeAt image p coefsC) (seed : 
 
 /-! ### All calls -/
 
-theorem cf_prf {image : Image} {p : Word} (hc : CodeAt image p coefsC) (seed : BitVec 128) (l tree g : Nat) :
-    ∀ r c, c + r < 5 → ∀ s : MachineState, s.pc = p + BitVec.ofNat 64 (4 * 38) → s.getReg .x6 = packHdr0 TAG_PRF 0 l g c 0 0 → PrfRegs s →
+theorem cf_prf {image : Image} {pB : Word} (hc : CodeAt image pB (coefsBodyC.take 45)) (seed : BitVec 128) (l tree g : Nat) :
+    ∀ r c, c + r < 5 → ∀ s : MachineState, Gp3Ok GP3 s → s.pc = pB + BitVec.ofNat 64 (4 * 29) → s.getReg .x6 = packHdr0 TAG_PRF 0 l g c 0 0 → PrfRegs s →
       s.getReg .x12 = BitVec.ofNat 64 (0x4000 + 32 * c) → s.getReg .x13 = BitVec.ofNat 64 r → PrfBuf s seed tree →
       SimRun image s (seqM (fun c => hQuery (wirePrfHt l tree g c seed)) (r + 1) c) (7 * (r + 1)) (fun t as k =>
-        t.pc = p + BitVec.ofNat 64 (4 * 45) ∧ RegsPreserved prfClob s t ∧ t.getReg .x9 = BitVec.ofNat 64 (0x4000 + 32 * (c + r) + 24) ∧ as.length = r + 1 ∧
+        t.pc = pB + BitVec.ofNat 64 (4 * 36) ∧ RegsPreserved prfClob s t ∧ t.getReg .x9 = BitVec.ofNat 64 (0x4000 + 32 * (c + r) + 24) ∧ as.length = r + 1 ∧
         (∀ j < r + 1, ∀ i < 4, t.getMem (BitVec.ofNat 64 (0x4000 + 32 * (c + j) + 8 * i)) = (as.getD j 0).extractLsb' (64 * i) 64) ∧
         MemEqOutside [(0x1000, 0x1008), (0x4000 + 32 * c, 0x4000 + 32 * (c + r + 1))] s t ∧
         k = ⟨7 * (r + 1), (6 + ORACLE_QUERY_RISCV_CYCLES) * (r + 1), r + 1, r + 1⟩) := by
   intro r
   induction r with
   | zero =>
-    intro c hcr s hpc h6 hR h12 h13 hB
-    have h := (cf_turn hc seed l tree g c 0 hcr s hpc h6 hR h12 h13 hB).map (fun a => [a])
+    intro c hcr s hgp hpc h6 hR h12 h13 hB
+    have h := (cf_turn hc seed l tree g c 0 hcr s hgp hpc h6 hR h12 h13 hB).map (fun a => [a])
     have e : seqM (fun c => hQuery (wirePrfHt l tree g c seed)) (0 + 1) c = (fun a => [a]) <$> hQuery (wirePrfHt l tree g c seed) := by
       simp [seqM]
     rw [e]
@@ -181,10 +181,10 @@ theorem cf_prf {image : Image} {p : Word} (hc : CodeAt image p coefsC) (seed : B
     obtain rfl : j = 0 := by omega
     exact wt i hi
   | succ r ih =>
-    intro c hcr s hpc h6 hR h12 h13 hB
-    have h := (cf_turn hc seed l tree g c (r + 1) hcr s hpc h6 hR h12 h13 hB).bind
+    intro c hcr s hgp hpc h6 hR h12 h13 hB
+    have h := (cf_turn hc seed l tree g c (r + 1) hcr s hgp hpc h6 hR h12 h13 hB).bind
       (ideal₂ := fun a => (fun as => a :: as) <$> seqM (fun c => hQuery (wirePrfHt l tree g c seed)) (r + 1) (c + 1)) (m₂ := 7 * (r + 1))
-      (P₂ := fun t a k1 u bs k => ∃ as, (u.pc = p + BitVec.ofNat 64 (4 * 45) ∧ RegsPreserved prfClob t u ∧ u.getReg .x9 = BitVec.ofNat 64 (0x4000 + 32 * (c + 1 + r) + 24) ∧
+      (P₂ := fun t a k1 u bs k => ∃ as, (u.pc = pB + BitVec.ofNat 64 (4 * 36) ∧ RegsPreserved prfClob t u ∧ u.getReg .x9 = BitVec.ofNat 64 (0x4000 + 32 * (c + 1 + r) + 24) ∧
         as.length = r + 1 ∧ (∀ j < r + 1, ∀ i < 4, u.getMem (BitVec.ofNat 64 (0x4000 + 32 * (c + 1 + j) + 8 * i)) = (as.getD j 0).extractLsb' (64 * i) 64) ∧
         MemEqOutside [(0x1000, 0x1008), (0x4000 + 32 * (c + 1), 0x4000 + 32 * (c + 1 + r + 1))] t u ∧
         k = ⟨7 * (r + 1), (6 + ORACLE_QUERY_RISCV_CYCLES) * (r + 1), r + 1, r + 1⟩) ∧ bs = a :: as)
@@ -196,9 +196,8 @@ theorem cf_prf {image : Image} {p : Word} (hc : CodeAt image p coefsC) (seed : B
           · exact h1
           · left; simp only; omega
         obtain ⟨b1, b2, b3, b4, b5, b6, b7⟩ := hB
-        obtain ⟨h5, h7, h10, h11, h16⟩ := hR
-        exact (ih (c + 1) (by omega) t pt e6 ⟨(rt _ (by decide)).trans h5, (rt _ (by decide)).trans h7, (rt _ (by decide)).trans h10, (rt _ (by decide)).trans h11,
-          (rt _ (by decide)).trans h16⟩ e12 (e13 r rfl) ⟨(hM _ (by decide) (by decide)).trans b1, (hM _ (by decide) (by decide)).trans b2,
+        obtain ⟨h5, h7, h10, h11⟩ := hR
+        exact (ih (c + 1) (by omega) t ((rt _ (by decide)).trans hgp) pt e6 ⟨(rt _ (by decide)).trans h5, (rt _ (by decide)).trans h7, (rt _ (by decide)).trans h10, (rt _ (by decide)).trans h11⟩ e12 (e13 r rfl) ⟨(hM _ (by decide) (by decide)).trans b1, (hM _ (by decide) (by decide)).trans b2,
           (hM _ (by decide) (by decide)).trans b3, (hM _ (by decide) (by decide)).trans b4, (hM _ (by decide) (by decide)).trans b5,
           (hM _ (by decide) (by decide)).trans b6, (hM _ (by decide) (by decide)).trans b7⟩).map _)
     have e : seqM (fun c => hQuery (wirePrfHt l tree g c seed)) (r + 1 + 1) c = (hQuery (wirePrfHt l tree g c seed) >>= fun a =>

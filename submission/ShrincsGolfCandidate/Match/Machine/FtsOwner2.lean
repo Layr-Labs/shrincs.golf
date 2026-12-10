@@ -14,6 +14,7 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs
 open ShrincsGolfCandidate.S2795.Machine ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.S2769.Machine.GpRun
 
 set_option maxRecDepth 8000
 
@@ -21,9 +22,9 @@ variable {s t : MachineState}
 
 /-! ### PRF calls -/
 
-bbo_block gA 20 18
-bbo_block gB 39 4
-bbo_block gC 44 1
+bbo_blockGP3 gA 18 17
+bbo_block gB 36 4
+bbo_block gC 41 1
 
 /-- PRF packet number `k` in the hash buffer. -/
 structure PrfBuf (s : MachineState) (w k : Nat) (seed : BitVec 128) : Prop where
@@ -63,23 +64,23 @@ theorem hash_frame (a : BitVec 256) {D : Nat} (h12 : s.getReg .x12 = BitVec.ofNa
       (by rw [h12, bv_ofNat_add]; exact hn 16 (by decide)) (by rw [h12, bv_ofNat_add]; exact hn 24 (by decide))⟩
 
 theorem prf_run {o : Own} {seed : BitVec 128} {β : Type} {k : List (BitVec 128) → OracleComp HashSpec β} {K B : Nat} {Q : MachineState → β → Prop}
-    (hpc : s.pc = pcO 20) (c : Ctx o s) (hseed : SkSeedInMem s seed)
-    (h : ∀ t sd, t.pc = pcO 45 → Fr (.x24 :: callerClob) [hbR, prfR] s t → t.getReg .x24 = BitVec.ofNat 64 0 → Seeds t sd → Run t (k sd) K B Q) :
+    (hpc : s.pc = pcO 18) (hgp : Gp3Ok GP3 s) (c : Ctx o s) (hseed : SkSeedInMem s seed)
+    (h : ∀ t sd, t.pc = pcO 42 → Fr (.x24 :: callerClob) [hbR, prfR] s t → t.getReg .x24 = BitVec.ofNat 64 0 → Seeds t sd → Run t (k sd) K B Q) :
     Run s (do
       let a0 ← hQuery (wireBgsPrf o.pos 14 o.ow 0 seed)
       let a1 ← hQuery (wireBgsPrf o.pos 14 o.ow 1 seed)
-      k [a0.extractLsb' 0 128, a0.extractLsb' 128 128, a1.extractLsb' 0 128, a1.extractLsb' 128 128]) (25 + K) (2 + B) Q := by
-  have s1 := blk gA (by decide) hpc trivial
+      k [a0.extractLsb' 0 128, a0.extractLsb' 128 128, a1.extractLsb' 0 128, a1.extractLsb' 128 128]) (24 + K) (2 + B) Q := by
+  have s1 := blkGP3 gA (by decide) hpc hgp trivial
   have m1 : ∀ x, (gA.res.toState s).getMem x = memEval s gA.res.st.mem x := fun _ => rfl
   have b1 : PrfBuf (gA.res.toState s) (bgsWord1 o.pos 0 o.ow) 0 seed := by
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> rw [m1] <;> simp [gA.res, memEval, Addr.eval, E.eval, c.x20, hseed.1, hseed.2]
     decide
   have f1 : Fr (.x24 :: callerClob) [hbR, prfR] s (gA.res.toState s) := by
-    refine ⟨SymState.regsPreserved rfl s _, SymState.memEqOutside s _ fun kv hkv a ha => ?_⟩
+    refine ⟨SymState.regsPreservedGP3 rfl s _ hgp, SymState.memEqOutside s _ fun kv hkv a ha => ?_⟩
     have h0 := ha hbR (by simp)
     simp only [gA.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
     rcases hkv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> (simp only [Addr.eval]; rintro rfl; revert h0; decide)
-  have p1 : (gA.res.toState s).pc = pcO 38 := rfl
+  have p1 : (gA.res.toState s).pc = pcO 35 := rfl
   have r5 : (gA.res.toState s).getReg .x5 = 0#64 := rfl
   have r6 : (gA.res.toState s).getReg .x6 = 57601#64 := rfl
   have r10 : (gA.res.toState s).getReg .x10 = 0x1000#64 := rfl
@@ -91,7 +92,7 @@ theorem prf_run {o : Own} {seed : BitVec 128} {β : Type} {k : List (BitVec 128)
   have f2 : Fr [] [(0x4500, 0x4500 + 32)] t1 t2 := h2 ▸ hash_frame a0 r12 (by decide)
   have w2 := writeHash_getMem_words t1 a0
   rw [← h2, r12] at w2
-  have p2 : t2.pc = pcO 39 := by rw [h2, writeHash_pc, p1]; rfl
+  have p2 : t2.pc = pcO 36 := by rw [h2, writeHash_pc, p1]; rfl
   clear h2
   -- second packet
   have q6 : t2.getReg .x6 = 57601#64 := (f2.1 _ (by decide)).trans r6
@@ -112,7 +113,7 @@ theorem prf_run {o : Own} {seed : BitVec 128} {β : Type} {k : List (BitVec 128)
   have u5 : (gB.res.toState t2).getReg .x5 = 0#64 := (f2.1 _ (by decide)).trans r5
   have u10 : (gB.res.toState t2).getReg .x10 = 0x1000#64 := q10
   have u11 : (gB.res.toState t2).getReg .x11 = 64#64 := (f2.1 _ (by decide)).trans r11
-  have p3 : (gB.res.toState t2).pc = pcO 43 := rfl
+  have p3 : (gB.res.toState t2).pc = pcO 40 := rfl
   have w3 : ∀ x : BitVec 64, 0x4500 ≤ x.toNat → (gB.res.toState t2).getMem x = t2.getMem x := fun x hx => by
     rw [m3, if_neg]; rintro rfl; revert hx; decide
   refine Run.steps s3 (by decide) ?_
@@ -121,7 +122,7 @@ theorem prf_run {o : Own} {seed : BitVec 128} {β : Type} {k : List (BitVec 128)
   have f4 : Fr [] [(0x4520, 0x4520 + 32)] t3 t4 := h4 ▸ hash_frame a1 u12 (by decide)
   have w4 := writeHash_getMem_words t3 a1
   rw [← h4, u12] at w4
-  have p4 : t4.pc = pcO 44 := by rw [h4, writeHash_pc, p3]; rfl
+  have p4 : t4.pc = pcO 41 := by rw [h4, writeHash_pc, p3]; rfl
   clear h4
   refine Run.steps (blk gC (by decide) p4 trivial) (by decide) (h _ _ rfl ?_ rfl ?_)
   · refine (((f1.trans (f2.weaken (by simp) ?_)).trans f3).trans (f4.weaken (by simp) ?_)).trans (frR rfl rfl _) <;> simp [Sub]
@@ -138,18 +139,18 @@ theorem prf_run {o : Own} {seed : BitVec 128} {β : Type} {k : List (BitVec 128)
 
 /-! ### Guard chains -/
 
-bbo_block gD 45 11
-bbo_block gE 56 10
-bbo_block gF 66 10
-bbo_block gG 76 1
-bbo_block gH 77 6
-bbo_block gI 83 9
-bbo_block gJ 92 2
+bbo_block gD 42 11
+bbo_blockGP3 gE 53 9
+bbo_block gF 62 10
+bbo_block gG 72 1
+bbo_block gH 73 6
+bbo_block gI 80 2
+bbo_block gJ 82 2
 
 theorem seed_hi (x : BitVec 128) : BitVec.ofNat 64 (nodeHiBit (seedNode x)) = 0#64 := by rw [(seedNode_parts x).2.2]
 
-theorem gD_run {j : Nat} {sd : List (BitVec 128)} (hpc : s.pc = pcO 45) (hj : j < 4) (h24 : s.getReg .x24 = BitVec.ofNat 64 j) (hs : Seeds s sd) :
-    ∃ t, Steps signImage s 11 11 t ∧ t.pc = (if BitVec.ofNat 64 j = s.getReg .x19 then pcO 56 else pcO 77) ∧ NodeRegs t .x10 .x11 .x12 (seedNode (sd.getD j 0)) ∧
+theorem gD_run {j : Nat} {sd : List (BitVec 128)} (hpc : s.pc = pcO 42) (hj : j < 4) (h24 : s.getReg .x24 = BitVec.ofNat 64 j) (hs : Seeds s sd) :
+    ∃ t, Steps signImage s 11 11 t ∧ t.pc = (if BitVec.ofNat 64 j = s.getReg .x19 then pcO 53 else pcO 73) ∧ NodeRegs t .x10 .x11 .x12 (seedNode (sd.getD j 0)) ∧
       t.getReg .x25 = packHdr0 0 KIND_BGS_GUARD 14 j 2 0 0 ∧ Fr (.x25 :: callerClob) [] s t := by
   have hh : ∀ j < 4, 536929024#64 ||| BitVec.ofNat 64 j <<< 16 = packHdr0 0 KIND_BGS_GUARD 14 j 2 0 0 := by decide
   refine ⟨gD.res.toState s, blk gD (by decide) hpc ?_, ?_, ⟨?_, ?_, (seed_hi _).symm⟩, ?_, frR rfl rfl _⟩
@@ -161,48 +162,56 @@ theorem gD_run {j : Nat} {sd : List (BitVec 128)} (hpc : s.pc = pcO 45) (hj : j 
   · ev [gD.res, h24, shl_nat, bv_ofNat_add]; rw [← (hs j hj).2]; congr 2; omega
   · ev [gD.res, h24]; exact hh j hj
 
-theorem gE_run {o : Own} {e : Nat} {h0 : BitVec 64} (hpc : s.pc = pcO 56) (c : Ctx o s) (he : e ≤ 19) (hd : s.getMem 0x1250#64 = BitVec.ofNat 64 e) (h25 : s.getReg .x25 = h0) :
-    ∃ t, Steps signImage s 10 10 t ∧ t.pc = SG_PC_run_chain ∧ t.getReg .x1 = pcO 66 ∧ t.getReg .x13 = h0 ∧ t.getReg .x14 = BitVec.ofNat 64 (bgsWord1 o.pos 0 o.ow) ∧
+theorem gE_run {o : Own} {e : Nat} {h0 : BitVec 64} (hpc : s.pc = pcO 53) (hgp : Gp3Ok GP3 s) (c : Ctx o s) (he : e ≤ 19) (hd : s.getMem 0x1250#64 = BitVec.ofNat 64 e) (h25 : s.getReg .x25 = h0) :
+    ∃ t, Steps signImage s 9 9 t ∧ t.pc = SG_PC_run_chain ∧ t.getReg .x1 = pcO 62 ∧ t.getReg .x13 = h0 ∧ t.getReg .x14 = BitVec.ofNat 64 (bgsWord1 o.pos 0 o.ow) ∧
       t.getReg .x15 = BitVec.ofNat 64 0 ∧ t.getReg .x16 = BitVec.ofNat 64 (19 - e) ∧ t.getReg .x17 = 1#64 ∧ t.getReg .x26 = BitVec.ofNat 64 e ∧
       t.getReg .x27 = BitVec.ofNat 64 (19 - e) ∧ Fr [.x1, .x5, .x6, .x13, .x14, .x15, .x16, .x17, .x26, .x27] [] s t := by
   have hsub : 19#64 - BitVec.ofNat 64 e = BitVec.ofNat 64 (19 - e) := bv_ofNat_sub he (by omega)
-  exact ⟨gE.res.toState s, blk gE (by decide) hpc trivial, rfl, rfl, h25, c.x20, rfl, by ev [gE.res, hd, hsub], rfl, hd, by ev [gE.res, hd, hsub], frR rfl rfl _⟩
+  exact ⟨gE.res.toState s, blkGP3 gE (by decide) hpc hgp trivial, rfl, rfl, h25, c.x20, rfl, by ev [gE.res, hd, hsub], rfl, hd, by ev [gE.res, hd, hsub], frRGP3 rfl rfl _ hgp⟩
 
-theorem gF_run {o : Own} {a b : Nat} {h0 : BitVec 64} {nd : Node} (hpc : s.pc = pcO 66) (c : Ctx o s) (h25 : s.getReg .x25 = h0) (h26 : s.getReg .x26 = BitVec.ofNat 64 a)
+theorem gF_run {o : Own} {a b : Nat} {h0 : BitVec 64} {nd : Node} (hpc : s.pc = pcO 62) (c : Ctx o s) (h25 : s.getReg .x25 = h0) (h26 : s.getReg .x26 = BitVec.ofNat 64 a)
     (h27 : s.getReg .x27 = BitVec.ofNat 64 b) (h : NodeRegs s .x10 .x11 .x12 nd) :
-    ∃ t, Steps signImage s 10 10 t ∧ t.pc = SG_PC_run_chain ∧ t.getReg .x1 = pcO 76 ∧ t.getReg .x13 = h0 ∧ t.getReg .x14 = BitVec.ofNat 64 (bgsWord1 o.pos 0 o.ow) ∧
+    ∃ t, Steps signImage s 10 10 t ∧ t.pc = SG_PC_run_chain ∧ t.getReg .x1 = pcO 72 ∧ t.getReg .x13 = h0 ∧ t.getReg .x14 = BitVec.ofNat 64 (bgsWord1 o.pos 0 o.ow) ∧
       t.getReg .x15 = BitVec.ofNat 64 b ∧ t.getReg .x16 = BitVec.ofNat 64 a ∧ t.getReg .x17 = 1#64 ∧ Nd t 0x2000 nd ∧
       Fr [.x1, .x5, .x13, .x14, .x15, .x16, .x17] [(0x2000, 0x2000 + 24)] s t := by
   have hm := store3 (s := s) (t := gF.res.toState s) (a := 0x2000) (nd := nd) (fun _ => rfl) (by decide) rfl rfl rfl h.1 h.2.1 h.2.2
   exact ⟨gF.res.toState s, blk gF (by decide) hpc trivial, rfl, rfl, h25, c.x20, h27, h26, rfl, hm.1, SymState.regsPreserved rfl s _, hm.2⟩
 
-theorem gH_run {o : Own} {h0 : BitVec 64} (hpc : s.pc = pcO 77) (c : Ctx o s) (h25 : s.getReg .x25 = h0) :
-    ∃ t, Steps signImage s 6 6 t ∧ t.pc = SG_PC_run_chain ∧ t.getReg .x1 = pcO 83 ∧ t.getReg .x13 = h0 ∧ t.getReg .x14 = BitVec.ofNat 64 (bgsWord1 o.pos 0 o.ow) ∧
+theorem gH_run {o : Own} {h0 : BitVec 64} (hpc : s.pc = pcO 73) (c : Ctx o s) (h25 : s.getReg .x25 = h0) :
+    ∃ t, Steps signImage s 6 6 t ∧ t.pc = SG_PC_run_chain ∧ t.getReg .x1 = pcO 79 ∧ t.getReg .x13 = h0 ∧ t.getReg .x14 = BitVec.ofNat 64 (bgsWord1 o.pos 0 o.ow) ∧
       t.getReg .x15 = BitVec.ofNat 64 0 ∧ t.getReg .x16 = BitVec.ofNat 64 19 ∧ t.getReg .x17 = 1#64 ∧ Fr [.x1, .x13, .x14, .x15, .x16, .x17] [] s t :=
   ⟨gH.res.toState s, blk gH (by decide) hpc trivial, rfl, rfl, h25, c.x20, rfl, rfl, rfl, frR rfl rfl _⟩
 
-theorem gI_run {j : Nat} {nd : Node} (hpc : s.pc = pcO 83) (hj : j < 4) (h : NodeRegs s .x10 .x11 .x12 nd) (h24 : s.getReg .x24 = BitVec.ofNat 64 j) :
-    ∃ t, Steps signImage s 9 9 t ∧ t.pc = (if j + 1 < 4 then pcO 45 else pcO 92) ∧ t.getReg .x24 = BitVec.ofNat 64 (j + 1) ∧
+theorem gI_run {j : Nat} {nd : Node} (hpc : s.pc = pcO 79) (hj : j < 4) (h : NodeRegs s .x10 .x11 .x12 nd) (h24 : s.getReg .x24 = BitVec.ofNat 64 j) :
+    ∃ t, Steps signImage s 11 11 t ∧ t.pc = (if j + 1 < 4 then pcO 42 else pcO 82) ∧ t.getReg .x24 = BitVec.ofNat 64 (j + 1) ∧
       Nd t (0x5c200 + 32 * j) nd ∧ Fr (.x24 :: callerClob) [(0x5c200 + 32 * j, 0x5c200 + 32 * j + 24)] s t := by
-  have hm := store3 (s := s) (t := gI.res.toState s) (a := 0x5c200 + 32 * j) (nd := nd) (fun _ => rfl) (by omega)
-    (by ev [h24, shl_nat, bv_ofNat_add]; congr 1; omega) (by ev [h24, shl_nat, bv_ofNat_add]; congr 1; omega)
-    (by ev [h24, shl_nat, bv_ofNat_add]; congr 1; omega) h.1 h.2.1 h.2.2
-  refine ⟨gI.res.toState s, blk gI (by decide) hpc ?_, ?_, ?_, hm.1, SymState.regsPreserved rfl s _, hm.2⟩
-  · ev [gI.res, h24, shl_nat, bv_ofNat_add]
-    refine ⟨?_, ?_, ?_⟩ <;> exact av8 (by omega) (by omega)
-  · ev [gI.res, h24, bv_ofNat_add, ult_nat (show j + 1 < 2 ^ 64 by omega) (show 4 < 2 ^ 64 by omega), decide_eq_true_eq]
-  · ev [gI.res, h24, bv_ofNat_add]
+  obtain ⟨t1, s1, p1, rp1, mp1, ra1⟩ := callO_jal 79 0x244000ef#32 0x244#21 (pcO 224) rfl rfl (by decide) hpc
+  obtain ⟨t2, s2, p2, q24, nd2, f2⟩ := ownerStoreFull_spec p1 (by omega) ⟨(rp1 _ (by decide)).trans h.1, (rp1 _ (by decide)).trans h.2.1, (rp1 _ (by decide)).trans h.2.2⟩
+    ((rp1 _ (by decide)).trans h24)
+  have p2' : t2.pc = pcO 80 := p2.trans ra1
+  have s3 := blk gI (by decide) p2' trivial
+  have f1 : Fr [.x1] [] s t1 := ⟨rp1, fun a _ => mp1 a⟩
+  have f12 : Fr (.x24 :: callerClob) [(0x5c200 + 32 * j, 0x5c200 + 32 * j + 24)] s t2 :=
+    (f1.weaken (by decide) (by simp [Sub])).trans (f2.weaken (by decide) (Sub.refl _))
+  have f3x : Fr [.x5] [] t2 (gI.res.toState t2) := frR rfl rfl _
+  have f3 : Fr (.x24 :: callerClob) [(0x5c200 + 32 * j, 0x5c200 + 32 * j + 24)] t2 (gI.res.toState t2) :=
+    f3x.weaken (by decide) (by simp [Sub])
+  refine ⟨gI.res.toState t2, ((s1.trans s2).trans s3).of_eq rfl rfl, ?_, (f3x.1 _ (by decide)).trans q24,
+    nd2.frame f3x.2 (by omega) (by simp), f12.trans f3⟩
+  ev [gI.res, q24, ult_nat (show j + 1 < 2 ^ 64 by omega) (show 4 < 2 ^ 64 by omega), decide_eq_true_eq]
+  split_ifs <;> rfl
 
 /-- Registers of the guard loop, and what one guard chain may write besides its end. -/
 def gClob : List Reg := callerClob ++ [.x24, .x25, .x26, .x27]
 def guR (o : Own) : List (Nat × Nat) := [hbR, if o.act then (0x2000, 0x2000 + 24) else hbR]
 
-theorem guard_one {o : Own} (ok : o.Ok) (hr : o.r = 14) {j : Nat} {sd : List (BitVec 128)} (hpc : s.pc = pcO 45) (c : Ctx o s) (hj : j < 4)
+theorem guard_one {o : Own} (ok : o.Ok) (hr : o.r = 14) {j : Nat} {sd : List (BitVec 128)} (hpc : s.pc = pcO 42) (hgp : Gp3Ok GP3 s) (c : Ctx o s) (hj : j < 4)
     (h24 : s.getReg .x24 = BitVec.ofNat 64 j) (hs : Seeds s sd) :
-    Run s (ftsChainSaveM o.pos 14 o.ow 2 j (o.ds.getD 2 0) (seedNode (sd.getD j 0))) (485 + 1) 19 fun t b =>
-      t.pc = pcO 83 ∧ NodeRegs t .x10 .x11 .x12 b.1 ∧ t.getReg .x24 = BitVec.ofNat 64 j ∧ Fr gClob (if o.act ∧ j = o.lf then guR o else [hbR]) s t ∧
+    Run s (ftsChainSaveM o.pos 14 o.ow 2 j (o.ds.getD 2 0) (seedNode (sd.getD j 0))) (482 + 1) 19 fun t b =>
+      t.pc = pcO 79 ∧ NodeRegs t .x10 .x11 .x12 b.1 ∧ t.getReg .x24 = BitVec.ofNat 64 j ∧ Fr gClob (if o.act ∧ j = o.lf then guR o else [hbR]) s t ∧
         (o.act → j = o.lf → Nd t 0x2000 b.2) := by
   obtain ⟨t1, s1, p1, n1, a1, f1⟩ := gD_run hpc hj h24 hs
+  have hgp1 : Gp3Ok GP3 t1 := (f1.1 _ (by decide)).trans hgp
   have hlf : o.lf < 4 := by have h := ok.lf; rwa [hr] at h
   have he : o.ds.getD 2 0 ≤ 19 := by have h := ok.ds 2; rwa [hr] at h
   have hiff : BitVec.ofNat 64 j = s.getReg .x19 ↔ o.act = true ∧ j = o.lf := by
@@ -217,20 +226,23 @@ theorem guard_one {o : Own} (ok : o.Ok) (hr : o.r = 14) {j : Nat} {sd : List (Bi
   by_cases hopen : o.act = true ∧ j = o.lf
   · rw [if_pos (hiff.mpr hopen)] at p1
     have hdig : t1.getMem 0x1250#64 = BitVec.ofNat 64 (o.ds.getD 2 0) := c1.dig 2 (by rw [hr]; decide)
-    obtain ⟨t2, s2, p2, ra2, x13, x14, x15, x16, x17, x26, x27, f2⟩ := gE_run p1 c1 he hdig a1
+    obtain ⟨t2, s2, p2, ra2, x13, x14, x15, x16, x17, x26, x27, f2⟩ := gE_run p1 hgp1 c1 he hdig a1
+    have hgp2 : Gp3Ok GP3 t2 := (f2.1 _ (by decide)).trans hgp1
     have n2 : NodeRegs t2 .x10 .x11 .x12 (seedNode (sd.getD j 0)) := ⟨(f2.1 _ (by decide)).trans n1.1, (f2.1 _ (by decide)).trans n1.2.1, (f2.1 _ (by decide)).trans n1.2.2⟩
     have c2 : Ctx o t2 := c1.frame ok f2 (by decide) (by simp [Sub])
     rw [if_pos hopen]
     unfold ftsChainSaveM
     rw [show cap 14 2 = 19 from rfl]
-    refine (Run.steps s1 le_rfl (Run.steps s2 le_rfl (Run.bind (chainCall p2 (R := pcO 66) (by rw [ra2]; decide) o.pos 14 o.ow 2 j 0 _ _ (by omega) n2 x13 x14 x15 x16 x17)
+    refine (Run.steps s1 le_rfl (Run.steps s2 le_rfl (Run.bind (chainCall p2 (R := pcO 62) (by rw [ra2]; decide) o.pos 14 o.ow 2 j 0 _ _ (by omega) n2 x13 x14 x15 x16 x17 hgp2)
       (K' := 10 + (26 + 21 * o.ds.getD 2 0 + (1 + 0))) (B' := o.ds.getD 2 0 + 0) fun t3 mid h3 => ?_))).mono (by omega) (by omega) fun _ _ h => h
     obtain ⟨p3, n3, f3⟩ := h3
+    have hgp3 : Gp3Ok GP3 t3 := (f3.1 _ (by decide)).trans hgp2
     have c3 : Ctx o t3 := c2.frame ok f3 (by decide) sbh
     obtain ⟨t4, s4, p4, ra4, y13, y14, y15, y16, y17, N4, f4⟩ := gF_run (h0 := packHdr0 0 KIND_BGS_GUARD 14 j 2 0 0) p3 c3 (by rw [f3.1 _ (by decide), f2.1 _ (by decide)]; exact a1)
       ((f3.1 _ (by decide)).trans x26) ((f3.1 _ (by decide)).trans x27) n3
+    have hgp4 : Gp3Ok GP3 t4 := (f4.1 _ (by decide)).trans hgp3
     have n4 : NodeRegs t4 .x10 .x11 .x12 mid := ⟨(f4.1 _ (by decide)).trans n3.1, (f4.1 _ (by decide)).trans n3.2.1, (f4.1 _ (by decide)).trans n3.2.2⟩
-    refine Run.steps s4 le_rfl (Run.bind (chainCall p4 (R := pcO 76) (by rw [ra4]; decide) o.pos 14 o.ow 2 j _ _ mid (by omega) n4 y13 y14 y15 y16 y17) fun t5 fin h5 => ?_)
+    refine Run.steps s4 le_rfl (Run.bind (chainCall p4 (R := pcO 72) (by rw [ra4]; decide) o.pos 14 o.ow 2 j _ _ mid (by omega) n4 y13 y14 y15 y16 y17 hgp4) fun t5 fin h5 => ?_)
     obtain ⟨p5, n5, f5⟩ := h5
     have hb : Sub [hbR] (guR o) := by simp [Sub, guR]
     have hcl : ∀ r ∈ callerClob, r ∈ gClob := by decide
@@ -241,10 +253,11 @@ theorem guard_one {o : Own} (ok : o.Ok) (hr : o.r = 14) {j : Nat} {sd : List (Bi
     · exact (N4.frame f5.2 (by decide) (by simp)).frame (frR rfl rfl [] : Fr callerClob [] t5 (gG.res.toState t5)).2 (by decide) (by simp)
   · rw [if_neg (fun h => hopen (hiff.mp h))] at p1
     obtain ⟨t2, s2, p2, ra2, x13, x14, x15, x16, x17, f2⟩ := gH_run p1 c1 a1
+    have hgp2 : Gp3Ok GP3 t2 := (f2.1 _ (by decide)).trans hgp1
     have n2 : NodeRegs t2 .x10 .x11 .x12 (seedNode (sd.getD j 0)) := ⟨(f2.1 _ (by decide)).trans n1.1, (f2.1 _ (by decide)).trans n1.2.1, (f2.1 _ (by decide)).trans n1.2.2⟩
     rw [if_neg hopen]
-    refine (Run.steps s1 le_rfl (Run.steps s2 le_rfl (chain_full he (chainCall p2 (R := pcO 83) (by rw [ra2]; decide) o.pos 14 o.ow 2 j 0 19 _ (by omega) n2
-      x13 x14 x15 x16 x17)))).mono (by omega) le_rfl ?_
+    refine (Run.steps s1 le_rfl (Run.steps s2 le_rfl (chain_full he (chainCall p2 (R := pcO 79) (by rw [ra2]; decide) o.pos 14 o.ow 2 j 0 19 _ (by omega) n2
+      x13 x14 x15 x16 x17 hgp2)))).mono (by omega) le_rfl ?_
     rintro t ⟨b, m⟩ ⟨h1, h2, h3⟩
     exact ⟨h1, h2, by rw [h3.1 _ (by decide), f2.1 _ (by decide)]; exact a24,
       ((f1.weaken (by decide) (by simp [Sub])).trans (f2.weaken (by decide) (by simp [Sub]))).trans (h3.weaken (by decide) (Sub.refl _)), fun h h' => absurd ⟨h, h'⟩ hopen⟩
@@ -252,15 +265,15 @@ theorem guard_one {o : Own} (ok : o.Ok) (hr : o.r = 14) {j : Nat} {sd : List (Bi
 /-- What the last round writes before the climb. -/
 def g14R (o : Own) : List (Nat × Nat) := [hbR, (0x5c200, 0x5c400), if o.act then (0x2000, 0x2000 + 24) else hbR]
 
-theorem guards_run {o : Own} (ok : o.Ok) (hr : o.r = 14) {sd : List (BitVec 128)} (hpc : s.pc = pcO 45) (c : Ctx o s) (h24 : s.getReg .x24 = BitVec.ofNat 64 0) (hs : Seeds s sd) :
+theorem guards_run {o : Own} (ok : o.Ok) (hr : o.r = 14) {sd : List (BitVec 128)} (hpc : s.pc = pcO 42) (hgp : Gp3Ok GP3 s) (c : Ctx o s) (h24 : s.getReg .x24 = BitVec.ofNat 64 0) (hs : Seeds s sd) :
     Run s (seqM (fun x => ftsChainSaveM o.pos 14 o.ow 2 x (o.ds.getD 2 0) (seedNode (sd.getD x 0))) 4 0) (4 * 496) (4 * 19) fun t as =>
-      as.length = 4 ∧ t.pc = pcO 92 ∧ Fr gClob (g14R o) s t ∧ (Arr t 0x5c200 4 fun j => (as.getD j 0).1) ∧ (o.act → Nd t 0x2000 (as.getD o.lf 0).2) := by
+      as.length = 4 ∧ t.pc = pcO 82 ∧ Fr gClob (g14R o) s t ∧ (Arr t 0x5c200 4 fun j => (as.getD j 0).1) ∧ (o.act → Nd t 0x2000 (as.getD o.lf 0).2) := by
   have hlf : o.lf < 4 := by have h := ok.lf; rwa [hr] at h
   have hF0 := ok.F0
   have hsub : Sub (g14R o) (cWr o) := by
     cases h : o.act <;> simp [Sub, g14R, cWr, h]
   have hsub1 : ∀ j, Sub (if o.act ∧ j = o.lf then guR o else [hbR]) (g14R o) := fun j => by split <;> simp [Sub, g14R, guR]
-  refine (Run.seq (fun i as u => u.pc = (if i < 4 then pcO 45 else pcO 92) ∧ u.getReg .x24 = BitVec.ofNat 64 i ∧ Fr gClob (g14R o) s u ∧
+  refine (Run.seq (fun i as u => u.pc = (if i < 4 then pcO 42 else pcO 82) ∧ u.getReg .x24 = BitVec.ofNat 64 i ∧ Fr gClob (g14R o) s u ∧
     (Arr u 0x5c200 i fun j => (as.getD j 0).1) ∧ (o.act → o.lf < i → Nd u 0x2000 (as.getD o.lf 0).2)) ?_ ?_).mono le_rfl le_rfl ?_
   · rintro i as u hi hl ⟨hupc, hu24, hf, harr, hed⟩
     rw [if_pos hi] at hupc
@@ -268,10 +281,10 @@ theorem guards_run {o : Own} (ok : o.Ok) (hr : o.r = 14) {sd : List (BitVec 128)
       have key : ∀ a, 0x4500 ≤ a → a < 0x4540 → u.getMem (BitVec.ofNat 64 a) = s.getMem (BitVec.ofNat 64 a) := fun a h1 h2 => mem_nat hf.2 (by omega) (by
         cases h : o.act <;> simp [g14R, h] <;> omega)
       exact ⟨(key _ (by omega) (by omega)).trans (hs x hx).1, (key _ (by omega) (by omega)).trans (hs x hx).2⟩
-    refine (Run.andThen (c := 9) (guard_one ok hr hupc (c.frame ok hf (by decide) hsub) hi hu24 hs') ?_).mono (by omega) le_rfl fun _ _ h => h
+    refine (Run.andThen (c := 11) (guard_one ok hr hupc ((hf.1 _ (by decide)).trans hgp) (c.frame ok hf (by decide) hsub) hi hu24 hs') ?_).mono (by omega) le_rfl fun _ _ h => h
     rintro t1 b ⟨p1, n1, q1, f1, e1⟩
     obtain ⟨t2, s2, p2, q2, N2, f2⟩ := gI_run p1 hi n1 q1
-    refine ⟨t2, 9, le_rfl, s2, p2, q2, hf.trans ((f1.weaken (fun _ h => h) (hsub1 i)).trans (f2.weaken (by decide) ?_)), ?_, fun ha hs => ?_⟩
+    refine ⟨t2, 11, le_rfl, s2, p2, q2, hf.trans ((f1.weaken (fun _ h => h) (hsub1 i)).trans (f2.weaken (by decide) ?_)), ?_, fun ha hs => ?_⟩
     · simp [Sub, g14R]; omega
     · have harr1 : Arr t1 0x5c200 i fun j => (as.getD j 0).1 := harr.frame f1.2 (by omega) (by
         cases h : o.act
@@ -292,10 +305,10 @@ theorem guards_run {o : Own} (ok : o.Ok) (hr : o.r = 14) {sd : List (BitVec 128)
 
 /-! ### Start of a level -/
 
-bbo_block kA 127 4
-bbo_block kC 132 2
-bbo_block kD 134 3
-bbo_block kE 136 1
+bbo_block kA 111 4
+bbo_block kC 116 2
+bbo_block kD 118 3
+bbo_block kE 120 1
 
 theorem getByte_nat {A d : Nat} (hA : A % 8 = 0) (hd : d < 8) (h : A + d < 2 ^ 64) : s.getByte (BitVec.ofNat 64 (A + d)) = extractByte (s.getMem (BitVec.ofNat 64 A)) d := by
   have h1 : alignToDword (BitVec.ofNat 64 (A + d)) = BitVec.ofNat 64 A := by
@@ -307,9 +320,9 @@ theorem xor1_nat {a : Nat} (ha : a < 2 ^ 63) : BitVec.ofNat 64 a ^^^ 1#64 = BitV
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.toNat_xor, bv_ofNat_toNat_of_lt (by omega), bv_ofNat_toNat_of_lt (lt_trans (Nat.xor_lt_two_pow ha (by decide)) (by decide))]; rfl
 
-theorem level_start {o : Own} (ok : o.Ok) {d : Nat} (hpc : s.pc = pcO 127) (c : Ctx o s) (hd : d < roundL o.r)
+theorem level_start {o : Own} (ok : o.Ok) {d : Nat} (hpc : s.pc = pcO 111) (c : Ctx o s) (hd : d < roundL o.r)
     (h23 : s.getReg .x23 = BitVec.ofNat 64 (roundL o.r - 1 - d)) :
-    ∃ t k c, k ≤ c ∧ c ≤ 10 ∧ Steps signImage s k c t ∧ t.pc = pcO 137 ∧ t.getReg .x24 = BitVec.ofNat 64 d ∧ t.getReg .x25 = BitVec.ofNat 64 (cap o.r d) ∧
+    ∃ t k c, k ≤ c ∧ c ≤ 10 ∧ Steps signImage s k c t ∧ t.pc = pcO 121 ∧ t.getReg .x24 = BitVec.ofNat 64 d ∧ t.getReg .x25 = BitVec.ofNat 64 (cap o.r d) ∧
       t.getReg .x26 = (if o.act then BitVec.ofNat 64 (o.sib d) else -1) ∧ t.getReg .x27 = BitVec.ofNat 64 0 ∧ Fr [.x5, .x24, .x25, .x26, .x27] [] s t := by
   have h1 := ok.r; have h2 := (shape o.r ok.r).1; have h3 := ok.F0; have h4 := ok.F1; have h5 := ok.F8; have h6 := ok.lf
   have h16 : 2 ^ roundL o.r ≤ 2 ^ 4 := Nat.pow_le_pow_right (by decide) h2
@@ -322,12 +335,12 @@ theorem level_start {o : Own} (ok : o.Ok) {d : Nat} (hpc : s.pc = pcO 127) (c : 
     ev [kA.res, c.x2, c.x21, h23, bv_ofNat_add, c.rowP]
     rw [BitVec.add_assoc, hx24, bv_ofNat_add]
   have a24 : (kA.res.toState s).getReg .x24 = BitVec.ofNat 64 d := by ev [kA.res, c.x21, h23, hx24]
-  have p1 : (kA.res.toState s).pc = pcO 131 := rfl
+  have p1 : (kA.res.toState s).pc = pcO 115 := rfl
   generalize kA.res.toState s = t1 at *
   -- the cap
   have ha5 : t1.getReg .x5 + signExtend12 0#12 = BitVec.ofNat 64 (0xfffd38 + 8 * o.r + d) := by rw [a5]; exact BitVec.add_zero _
   have s2 := Steps.of_lbu (image := signImage) (s := t1) (rd := .x25) (rs1 := .x5) (off := 0#12)
-    (by rw [CodeAt.fetch_at codeAt_SG_bgs_build_owner 131 0x0002cc83#32 rfl t1 p1]; rfl) (by rw [ha5]; exact av1 (by omega))
+    (by rw [CodeAt.fetch_at codeAt_SG_bgs_build_owner 115 0x0002cc83#32 rfl t1 p1]; rfl) (by rw [ha5]; exact av1 (by omega))
   have hcap : (t1.getByte (t1.getReg .x5 + signExtend12 0#12)).zeroExtend 64 = BitVec.ofNat 64 (cap o.r d) := by
     rw [ha5, getByte_nat (by omega) (by omega) (by omega), f1.2 _ (by simp), c.row]; exact (row_facts o.r ok.r).1 d hd
   rw [hcap] at s2
@@ -335,14 +348,14 @@ theorem level_start {o : Own} (ok : o.Ok) {d : Nat} (hpc : s.pc = pcO 127) (c : 
     ⟨fun r hr => MachineState.getReg_setPC.trans (setReg_regsPreserved (by decide) _ _ r hr), fun _ _ => rfl⟩
   have b24 : ((t1.setReg .x25 (BitVec.ofNat 64 (cap o.r d))).setPC (t1.pc + 4#64)).getReg .x24 = BitVec.ofNat 64 d := a24
   have b25 : ((t1.setReg .x25 (BitVec.ofNat 64 (cap o.r d))).setPC (t1.pc + 4#64)).getReg .x25 = BitVec.ofNat 64 (cap o.r d) := rfl
-  have p2 : ((t1.setReg .x25 (BitVec.ofNat 64 (cap o.r d))).setPC (t1.pc + 4#64)).pc = pcO 132 := by change t1.pc + 4#64 = _; rw [p1]; rfl
+  have p2 : ((t1.setReg .x25 (BitVec.ofNat 64 (cap o.r d))).setPC (t1.pc + 4#64)).pc = pcO 116 := by change t1.pc + 4#64 = _; rw [p1]; rfl
   generalize ((t1.setReg .x25 (BitVec.ofNat 64 (cap o.r d))).setPC (t1.pc + 4#64)) = t2 at *
   -- the sibling
   have f12 := f1.trans f2
   have s3 := blk kC (by decide) p2 trivial
   have f3 : Fr [.x5, .x24, .x25, .x26, .x27] [] t2 (kC.res.toState t2) := frR rfl rfl _
   have h19 : t2.getReg .x19 = if o.act then BitVec.ofNat 64 o.lf else -1 := (f12.1 _ (by decide)).trans c.x19
-  have p3 : (kC.res.toState t2).pc = if o.act then pcO 134 else pcO 136 := by
+  have p3 : (kC.res.toState t2).pc = if o.act then pcO 118 else pcO 120 := by
     ev [kC.res, h19]
     cases o.act
     · rfl
@@ -367,13 +380,13 @@ theorem level_start {o : Own} (ok : o.Ok) {d : Nat} (hpc : s.pc = pcO 127) (c : 
 
 /-! ### End of a level -/
 
-bbo_block mA 192 3
-bbo_block mC 195 10
-bbo_block qA 233 2
+bbo_block mA 176 3
+bbo_block mC 179 10
+bbo_block qA 214 2
 
-theorem mid_run {o : Own} (ok : o.Ok) {d : Nat} (hpc : s.pc = pcO 192) (hd : d < roundL o.r) (h22 : s.getReg .x22 = BitVec.ofNat 64 (2 ^ (d + 1)))
+theorem mid_run {o : Own} (ok : o.Ok) {d : Nat} (hpc : s.pc = pcO 176) (hd : d < roundL o.r) (h22 : s.getReg .x22 = BitVec.ofNat 64 (2 ^ (d + 1)))
     (h24 : s.getReg .x24 = BitVec.ofNat 64 d) :
-    ∃ t, Steps signImage s 3 3 t ∧ t.pc = (if d = 0 then pcO 195 else pcO 205) ∧ t.getReg .x22 = BitVec.ofNat 64 (2 ^ d) ∧
+    ∃ t, Steps signImage s 3 3 t ∧ t.pc = (if d = 0 then pcO 179 else pcO 189) ∧ t.getReg .x22 = BitVec.ofNat 64 (2 ^ d) ∧
       t.getReg .x27 = BitVec.ofNat 64 0 ∧ Fr [.x22, .x27] [] s t := by
   have h2 := (shape o.r ok.r).1
   have hs16 : 2 ^ (d + 1) ≤ 2 ^ 4 := Nat.pow_le_pow_right (by decide) (by omega)
@@ -385,8 +398,8 @@ theorem mid_run {o : Own} (ok : o.Ok) {d : Nat} (hpc : s.pc = pcO 192) (hd : d <
   · ev [mA.res, h22]; rw [shr_nat _ (by omega), pow_succ]; simp
 
 /-- The right half of the top pair goes out. -/
-theorem mC_run {o : Own} (ok : o.Ok) {nd : Node} (hpc : s.pc = pcO 195) (c : Ctx o s) (hn : Nd s 0x5c420 nd) :
-    ∃ t, Steps signImage s 10 10 t ∧ t.pc = pcO 235 ∧ t.getReg .x5 = BitVec.ofNat 64 0x5c400 ∧ t.getReg .x29 = BitVec.ofNat 64 o.dst ∧
+theorem mC_run {o : Own} (ok : o.Ok) {nd : Node} (hpc : s.pc = pcO 179) (c : Ctx o s) (hn : Nd s 0x5c420 nd) :
+    ∃ t, Steps signImage s 10 10 t ∧ t.pc = pcO 216 ∧ t.getReg .x5 = BitVec.ofNat 64 0x5c400 ∧ t.getReg .x29 = BitVec.ofNat 64 o.dst ∧
       Nd t (o.dst + 32) nd ∧ Fr cClob [(o.dst + 32, o.dst + 56)] s t := by
   have h0 := ok.d0; have h1 := ok.d1; have h2 := ok.d8; have h3 := ok.F0; have h4 := ok.F1; have h5 := ok.F8
   have hm := store3 (s := s) (t := mC.res.toState s) (a := o.dst + 32) (nd := nd) (fun _ => rfl) (by omega)
@@ -398,8 +411,8 @@ theorem mC_run {o : Own} (ok : o.Ok) {nd : Node} (hpc : s.pc = pcO 195) (c : Ctx
   · ev [mC.res, c.x2, c.out, bv_ofNat_add]
 
 /-- Next level. -/
-theorem qA_run {n : Nat} (hpc : s.pc = pcO 233) (h23 : s.getReg .x23 = BitVec.ofNat 64 n) :
-    ∃ t, Steps signImage s 2 2 t ∧ t.pc = pcO 127 ∧ t.getReg .x23 = BitVec.ofNat 64 (n + 1) ∧ Fr [.x23] [] s t :=
+theorem qA_run {n : Nat} (hpc : s.pc = pcO 214) (h23 : s.getReg .x23 = BitVec.ofNat 64 n) :
+    ∃ t, Steps signImage s 2 2 t ∧ t.pc = pcO 111 ∧ t.getReg .x23 = BitVec.ofNat 64 (n + 1) ∧ Fr [.x23] [] s t :=
   ⟨qA.res.toState s, blk qA (by decide) hpc trivial, rfl, by ev [qA.res, h23, bv_ofNat_add], frR rfl rfl _⟩
 
 /-! ### The climb -/
@@ -407,7 +420,7 @@ theorem qA_run {n : Nat} (hpc : s.pc = pcO 233) (h23 : s.getReg .x23 = BitVec.of
 /-- Cost of `d` levels. -/
 def climbK (r : Nat) : Nat → Nat
   | 0 => 0
-  | d + 1 => 10 + (2 ^ (d + 1) * (105 + 21 * cap r d) + (4 + (2 ^ d * 68 + (12 + climbK r d))))
+  | d + 1 => 10 + (2 ^ (d + 1) * (105 + 21 * cap r d) + (4 + (2 ^ d * 70 + (12 + climbK r d))))
 def climbB (r : Nat) : Nat → Nat
   | 0 => 0
   | d + 1 => 2 ^ (d + 1) * cap r d + ((if d = 0 then 0 else 2 ^ d) + climbB r d)
@@ -418,7 +431,7 @@ def climbW (o : Own) (d : Nat) : List (Nat × Nat) :=
 
 /-- State before the last copy. -/
 structure TopAt (o : Own) (s t : MachineState) (d : Nat) (x : List Node × List Node) : Prop where
-  pc : t.pc = pcO 235
+  pc : t.pc = pcO 216
   fr : Fr cClob (climbW o d) s t
   x29 : t.getReg .x29 = BitVec.ofNat 64 o.dst
   x5 : t.getReg .x5 = BitVec.ofNat 64 0x5c400
@@ -470,10 +483,10 @@ theorem slot_out {o : Own} (ok : o.Ok) {d : Nat} (hd : d < roundL o.r) : ∀ r �
   · left; simp only; omega
 
 theorem climb_step {o : Own} (ok : o.Ok) (d : Nat)
-    (ih : ∀ e, d = e + 1 → ∀ (cur : List Node) (s : MachineState), s.pc = pcO 127 → Ctx o s →
+    (ih : ∀ e, d = e + 1 → ∀ (cur : List Node) (s : MachineState), s.pc = pcO 111 → Gp3Ok GP3 s → Ctx o s →
       s.getReg .x22 = BitVec.ofNat 64 (2 ^ d) → s.getReg .x23 = BitVec.ofNat 64 (roundL o.r - d) → (Arr s 0x5c200 (2 ^ d) fun j => cur.getD j 0) →
       Run s (ftsClimbM o.pos o.r o.ow o.lf o.ds d cur) (climbK o.r d) (climbB o.r d) fun t x => TopAt o s t d x)
-    (cur : List Node) (hd : d < roundL o.r) (hpc : s.pc = pcO 127) (c : Ctx o s)
+    (cur : List Node) (hd : d < roundL o.r) (hpc : s.pc = pcO 111) (hgp : Gp3Ok GP3 s) (c : Ctx o s)
     (h22 : s.getReg .x22 = BitVec.ofNat 64 (2 ^ (d + 1))) (h23 : s.getReg .x23 = BitVec.ofNat 64 (roundL o.r - 1 - d)) (hcur : Arr s 0x5c200 (2 ^ (d + 1)) fun j => cur.getD j 0) :
     Run s (ftsClimbM o.pos o.r o.ow o.lf o.ds (d + 1) cur) (climbK o.r (d + 1)) (climbB o.r (d + 1)) fun t x => TopAt o s t (d + 1) x := by
   have hsm := ok.slot_le hd; have hF0 := ok.F0; have hF1 := ok.F1; have hd0 := ok.d0; have hd1 := ok.d1
@@ -494,10 +507,11 @@ theorem climb_step {o : Own} (ok : o.Ok) (d : Nat)
       · exact ⟨(0x2000, 0x2600), by simp [cWr], by simp only; omega, by simp only; omega⟩
       · exact ⟨hbR, by simp [cWr], le_rfl, le_rfl⟩
   obtain ⟨t1, k1, c1, hk1, hc1, s1, p1, a24, a25, a26, a27, f1⟩ := level_start ok hpc c hd h23
+  have hgp1 : Gp3Ok GP3 t1 := (f1.1 _ (by decide)).trans hgp
   have C1 : Ctx o t1 := c.frame ok f1 (by decide) (by simp [Sub])
   rw [ftsClimbM]
-  refine (Run.steps s1 hk1 (Run.bind (chains_run ok p1 C1 hd ((f1.1 _ (by decide)).trans h22) a24 a25 a26 a27 (hcur.frame f1.2 (by omega) (by simp)))
-    (K' := 4 + (2 ^ d * 68 + (12 + climbK o.r d))) (B' := (if d = 0 then 0 else 2 ^ d) + climbB o.r d) fun t2 ch h2 => ?_)).mono (by rw [climbK]; omega) le_rfl fun _ _ h => h
+  refine (Run.steps s1 hk1 (Run.bind (chains_run ok p1 hgp1 C1 hd ((f1.1 _ (by decide)).trans h22) a24 a25 a26 a27 (hcur.frame f1.2 (by omega) (by simp)))
+    (K' := 4 + (2 ^ d * 70 + (12 + climbK o.r d))) (B' := (if d = 0 then 0 else 2 ^ d) + climbB o.r d) fun t2 ch h2 => ?_)).mono (by rw [climbK]; omega) le_rfl fun _ _ h => h
   obtain ⟨_, p2, f2, e2, ed2⟩ := h2
   have C2 : Ctx o t2 := C1.frame ok f2 (by decide) hcw
   obtain ⟨t3, s3, p3, b22, b27, f3⟩ := mid_run ok p2 hd (by rw [f2.1 _ (by decide), f1.1 _ (by decide)]; exact h22) ((f2.1 _ (by decide)).trans a24)
@@ -506,7 +520,7 @@ theorem climb_step {o : Own} (ok : o.Ok) (d : Nat)
   have ed3 : o.act → Nd t3 (o.slot d) (ch.getD (o.sib d) 0).2 := fun h => (ed2 h).frame f3.2 (by omega) (by simp)
   have e3 : Arr t3 0x5c400 (2 ^ (d + 1)) fun j => (ch.map Prod.fst).getD j 0 := fun j hj => by
     simp only [getD_fst]; exact (e2.frame f3.2 (by omega) (by simp)) j hj
-  refine (Run.steps s3 le_rfl ?_).mono (K := 3 + (2 ^ d * 68 + (12 + climbK o.r d))) (by omega) le_rfl fun _ _ h => h
+  refine (Run.steps s3 le_rfl ?_).mono (K := 3 + (2 ^ d * 70 + (12 + climbK o.r d))) (by omega) le_rfl fun _ _ h => h
   rcases Nat.eq_zero_or_pos d with rfl | hpos
   · -- two chain ends
     rw [if_pos rfl] at p3
@@ -532,7 +546,7 @@ theorem climb_step {o : Own} (ok : o.Ok) (d : Nat)
     have F5 : Fr cClob (climbW o (d + 1)) s t5 := (F3.trans (f4.weaken (by decide) hW3)).trans (f5.weaken (by decide) hW0)
     have ed5 : o.act → Nd t5 (o.slot d) (ch.getD (o.sib d) 0).2 := fun h => ((ed3 h).frame f4.2 (by omega) (by simp; omega)).frame f5.2 (by omega) (by simp)
     have e5 := e4.frame f5.2 (by omega) (by simp)
-    refine (Run.steps s5 le_rfl (Run.bind (ih (d - 1) (by omega) nxt t5 p5 C5 (by rw [f5.1 _ (by decide), f4.1 _ (by decide)]; exact b22) a23 e5) (K' := 0) (B' := 0)
+    refine (Run.steps s5 le_rfl (Run.bind (ih (d - 1) (by omega) nxt t5 p5 ((F5.1 _ (by decide)).trans hgp) C5 (by rw [f5.1 _ (by decide), f4.1 _ (by decide)]; exact b22) a23 e5) (K' := 0) (B' := 0)
       fun t6 x h6 => Run.ret ?_)).mono (by omega) le_rfl fun _ _ h => h
     refine ⟨h6.pc, F5.trans (h6.fr.weaken (fun _ h => h) (subW2 o d)), h6.x29, h6.x5, h6.left, h6.right, by simp [h6.len], fun ha e he => ?_⟩
     simp only [getD_push, h6.len]
@@ -541,13 +555,13 @@ theorem climb_step {o : Own} (ok : o.Ok) (d : Nat)
     · rw [if_neg (by omega), if_pos rfl]
       exact (ed5 ha).frame h6.fr.2 (by omega) (slot_out ok hd)
 
-theorem climb_run {o : Own} (ok : o.Ok) : ∀ (d : Nat) (cur : List Node) (s : MachineState), d < roundL o.r → s.pc = pcO 127 → Ctx o s →
+theorem climb_run {o : Own} (ok : o.Ok) : ∀ (d : Nat) (cur : List Node) (s : MachineState), d < roundL o.r → s.pc = pcO 111 → Gp3Ok GP3 s → Ctx o s →
     s.getReg .x22 = BitVec.ofNat 64 (2 ^ (d + 1)) → s.getReg .x23 = BitVec.ofNat 64 (roundL o.r - 1 - d) → (Arr s 0x5c200 (2 ^ (d + 1)) fun j => cur.getD j 0) →
     Run s (ftsClimbM o.pos o.r o.ow o.lf o.ds (d + 1) cur) (climbK o.r (d + 1)) (climbB o.r (d + 1)) fun t x => TopAt o s t (d + 1) x
-  | 0, cur, _, hd, hpc, c, h22, h23, hcur => climb_step ok 0 (fun e he => by omega) cur hd hpc c h22 h23 hcur
-  | d + 1, cur, _, hd, hpc, c, h22, h23, hcur => climb_step ok (d + 1) (fun e he cur s hpc c h22 h23 hcur => by
-      refine climb_run ok d cur s (by omega) hpc c h22 ?_ hcur
-      rw [h23]; congr 1; omega) cur hd hpc c h22 h23 hcur
+  | 0, cur, _, hd, hpc, hgp, c, h22, h23, hcur => climb_step ok 0 (fun e he => by omega) cur hd hpc hgp c h22 h23 hcur
+  | d + 1, cur, _, hd, hpc, hgp, c, h22, h23, hcur => climb_step ok (d + 1) (fun e he cur s hpc hgp c h22 h23 hcur => by
+      refine climb_run ok d cur s (by omega) hpc hgp c h22 ?_ hcur
+      rw [h23]; congr 1; omega) cur hd hpc hgp c h22 h23 hcur
 
 /-- Stack slots of the saved registers. -/
 def savedL : List (Nat × Reg) := [(0, .x1), (8, .x8), (16, .x9), (24, .x18), (32, .x19), (40, .x20), (48, .x21), (56, .x22), (64, .x23), (72, .x24), (80, .x25),
@@ -564,8 +578,8 @@ theorem off_inj {F a b : Nat} (hF : F + 144 ≤ 2 ^ 63) (ha : a < 144) (hb : b <
   rw [ofNat_inj (by omega) (by omega)]; omega
 
 bbo_block eA 2 5
-bbo_block eB 7 12
-bbo_block eC 235 8
+bbo_blockGP eB 7 10
+bbo_block eC 216 8
 shrincs_block eD := symRun {} CODE_restore SG_PC_restore 40
 
 /-- Entry: `addi sp, sp, -144; jal t4, save` (the shared stores of `s11 .. s0, ra`, `SgSave`), then words 2 to 6. -/
@@ -577,7 +591,7 @@ theorem eA_run {F dst : Nat} (hpc : s.pc = pcO 0) (hF8 : F % 8 = 0) (hF1 : F + 1
   have hF : F + 144 ≤ 2 ^ 63 := by omega
   have hms : MEMORY_BYTES = 0x1000000 := rfl
   obtain ⟨u, su, pu, u2, ur, us, um⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_bgs_build_owner 0 2 (by decide +kernel)) 0 (by decide)
-    0xf70#12 0x1280#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
+    0xf70#12 0x8cc#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
     (SgSave.sp_sub 144 _ h2 (by decide) (by decide) (by omega)) hF8 (by rw [hms]; omega)
   have sl : ∀ i < 13, u.getMem (BitVec.ofNat 64 (F + (96 - 8 * i))) = s.getReg (SgSave.saveReg i) := fun i hi => us i (Nat.zero_le _) hi
   have mo : MemEqOutside [(F, F + 112)] s u := SgSave.save_out (by omega) um 112 (by decide)
@@ -606,10 +620,10 @@ theorem eA_run {F dst : Nat} (hpc : s.pc = pcO 0) (hF8 : F % 8 = 0) (hF1 : F + 1
   · rw [hm]
     simp only [eA.res, memEval, Addr.eval, E.eval, u2, u14, bv_ofNat_add, ↓reduceIte]
 
-theorem eB_run {F r ow pos : Nat} (hpc : s.pc = pcO 7) (hF8 : F % 8 = 0) (hF0 : 0x200000 ≤ F) (hF1 : F + 144 ≤ 0xfffa70) (hr : r < 15) (how : ow < 2 ^ 16) (hp : pos < 2 ^ 40)
+theorem eB_run {F r ow pos : Nat} (hpc : s.pc = pcO 7) (hgp : GpOk GP3 GP4 s) (hF8 : F % 8 = 0) (hF0 : 0x200000 ≤ F) (hF1 : F + 144 ≤ 0xfffa70) (hr : r < 15) (how : ow < 2 ^ 16) (hp : pos < 2 ^ 40)
     (h2 : s.getReg .x2 = BitVec.ofNat 64 F) (h8 : s.getReg .x8 = BitVec.ofNat 64 r) (h9 : s.getReg .x9 = BitVec.ofNat 64 ow)
     (hpos : s.getMem 0x10e0#64 = BitVec.ofNat 64 pos) (hrow : s.getMem (BitVec.ofNat 64 (0xfffd38 + 8 * r)) = rowW r) :
-    ∃ t, Steps signImage s 12 12 t ∧ t.pc = (if r = 14 then pcO 19 else pcO 94) ∧ t.getReg .x20 = BitVec.ofNat 64 (bgsWord1 pos 0 ow) ∧
+    ∃ t, Steps signImage s 10 10 t ∧ t.pc = (if r = 14 then pcO 17 else pcO 84) ∧ t.getReg .x20 = BitVec.ofNat 64 (bgsWord1 pos 0 ow) ∧
       (r ≠ 14 → t.getReg .x21 = BitVec.ofNat 64 (roundL r)) ∧ t.getMem (BitVec.ofNat 64 (F + 112)) = BitVec.ofNat 64 (0xfffd38 + 8 * r) ∧
       Fr [.x5, .x6, .x7, .x20, .x21] [(F + 112, F + 120)] s t := by
   have hA : r * 8 + 0xfffd38 = 0xfffd38 + 8 * r := by omega
@@ -617,7 +631,7 @@ theorem eB_run {F r ow pos : Nat} (hpc : s.pc = pcO 7) (hF8 : F % 8 = 0) (hF0 : 
     rw [bv_or_shift_eq_add (by omega) (by decide) (by omega)]; congr 1; unfold bgsWord1; omega
   have hm : ∀ x, (eB.res.toState s).getMem x = if x = BitVec.ofNat 64 (F + 112) then BitVec.ofNat 64 (0xfffd38 + 8 * r) else s.getMem x := fun x => by
     rw [Result.toState_getMem]; ev [eB.res, memEval, h2, h8, shl_nat, bv_ofNat_add, hA]
-  refine ⟨eB.res.toState s, blk eB (by decide) hpc ?_, ?_, ?_, fun h14 => ?_, by rw [hm, if_pos rfl], SymState.regsPreserved rfl s _, fun x hx => ?_⟩
+  refine ⟨eB.res.toState s, blkGP eB (by decide) hpc hgp ?_, ?_, ?_, fun h14 => ?_, by rw [hm, if_pos rfl], SymState.regsPreservedGP rfl s _ hgp, fun x hx => ?_⟩
   · ev [eB.res, h2, h8, shl_nat, bv_ofNat_add]
     repeat' apply And.intro
     all_goals first | omega | (rw [Ne, ofNat_inj (by omega) (by omega)]; omega) | exact av1 (by omega) | exact av8 (by omega) (by omega)
@@ -631,7 +645,7 @@ theorem eB_run {F r ow pos : Nat} (hpc : s.pc = pcO 7) (hF8 : F % 8 = 0) (hF0 : 
     rw [hm, if_neg]
     rintro rfl; rw [bv_ofNat_toNat_of_lt (by omega)] at hx; simp only at hx; omega
 
-theorem end_run {u : MachineState} {F p dst : Nat} {nd : Node} (hpc : u.pc = pcO 235) (hF8 : F % 8 = 0) (hF1 : F + 144 ≤ 0x1000000) (hF0 : 0x200000 ≤ F)
+theorem end_run {u : MachineState} {F p dst : Nat} {nd : Node} (hpc : u.pc = pcO 216) (hF8 : F % 8 = 0) (hF1 : F + 144 ≤ 0x1000000) (hF0 : 0x200000 ≤ F)
     (h2 : u.getReg .x2 = BitVec.ofNat 64 F) (h5 : u.getReg .x5 = BitVec.ofNat 64 p) (h29 : u.getReg .x29 = BitVec.ofNat 64 dst) (hp : p = 0x5c200 ∨ p = 0x5c400)
     (hd8 : dst % 8 = 0) (hd : dst + 24 ≤ 0x200000) (hn : Nd u p nd) (hs : Saved s F u) :
     ∃ t, Steps signImage u 23 23 t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x2 = BitVec.ofNat 64 (F + 144) ∧ t.getReg .x3 = u.getReg .x3 ∧
@@ -666,10 +680,10 @@ theorem end_run {u : MachineState} {F p dst : Nat} {nd : Node} (hpc : u.pc = pcO
     rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       ev [eD.res, a2, bv_ofNat_add] <;> exact h
 
-bbo_block iA 94 5
-bbo_block iB 125 2
-bbo_block iC 126 1
-bbo_block iZ 19 1
+bbo_block iA 84 5
+bbo_block iB 109 2
+bbo_block iC 110 1
+bbo_block iZ 17 1
 
 /-- Registers that the leaves change, and what they may write. -/
 def lClob : List Reg := .x21 :: cClob
@@ -677,7 +691,7 @@ def leafW (o : Own) : List (Nat × Nat) := [hbR, prfR, (0x5c200, 0x5c400), if o.
 
 /-- State between the leaves and the climb. -/
 structure LeavesAt (o : Own) (s t : MachineState) (lv : List (Node × Node)) : Prop where
-  pc : t.pc = pcO 127
+  pc : t.pc = pcO 111
   ctx : Ctx o t
   x22 : t.getReg .x22 = BitVec.ofNat 64 (2 ^ roundL o.r)
   x23 : t.getReg .x23 = BitVec.ofNat 64 0
@@ -692,7 +706,7 @@ theorem child_eq {r ow x : Nat} (hr : r < 14) (hx : x < 2 ^ roundL r) : child r 
   rcases (show roundL r = 4 ∨ roundL r = 3 by unfold roundL; split_ifs <;> simp) with h | h <;> rw [h] at hx ⊢ <;> omega
 
 /-- Rounds 0 to 13. -/
-theorem leavesA {o : Own} (ok : o.Ok) (hr : o.r ≠ 14) {src : Nat} {tops : List (Node × Node)} (seed : BitVec 128) (hpc : s.pc = pcO 94) (c : Ctx o s)
+theorem leavesA {o : Own} (ok : o.Ok) (hr : o.r ≠ 14) {src : Nat} {tops : List (Node × Node)} (seed : BitVec 128) (hpc : s.pc = pcO 84) (c : Ctx o s)
     (how : o.ow < 512) (h9 : s.getReg .x9 = BitVec.ofNat 64 o.ow) (h18 : s.getReg .x18 = BitVec.ofNat 64 src) (hs8 : src % 8 = 0) (hlo : 0xa0000 ≤ src) (hhi : src + 0x8000 ≤ 0xb0000)
     (ht : ∀ x < 2 ^ roundL o.r, Nd s (src + 64 * child o.r o.ow x) (tops.getD (child o.r o.ow x) 0).1 ∧ Nd s (src + 64 * child o.r o.ow x + 32) (tops.getD (child o.r o.ow x) 0).2) :
     Run s (ftsLeavesM seed o.pos o.r o.ow tops (o.ds.getD 2 0)) 2100 (leafB o.r) (LeavesAt o s) := by
@@ -713,10 +727,10 @@ theorem leavesA {o : Own} (ok : o.Ok) (hr : o.r ≠ 14) {src : Nat} {tops : List
   have a25 : (iA.res.toState s).getReg .x25 = BitVec.ofNat 64 (2 ^ roundL o.r) := by
     rw [Result.toState_getReg]; simp only [iA.res, RegFile.get, E.eval, BinOp.eval, c.x21, hsh, shl_nat, Nat.one_mul]
   have a24 : (iA.res.toState s).getReg .x24 = BitVec.ofNat 64 0 := rfl
-  have p1 : (iA.res.toState s).pc = pcO 99 := rfl
+  have p1 : (iA.res.toState s).pc = pcO 89 := rfl
   unfold ftsLeavesM
   rw [if_neg hr]
-  refine (Run.steps s1 (by decide) (K := 2 ^ roundL o.r * 62 + 2) ?_).mono (by simp only [iA.res]; omega) (B := 2 ^ roundL o.r * 1) (by rw [leafB, if_neg hr]; omega) fun _ _ h => h
+  refine (Run.steps s1 (by decide) (K := 2 ^ roundL o.r * 64 + 2) ?_).mono (by simp only [iA.res]; omega) (B := 2 ^ roundL o.r * 1) (by rw [leafB, if_neg hr]; omega) fun _ _ h => h
   generalize iA.res.toState s = t1 at *
   have hT : ∀ x < 2 ^ roundL o.r, Nd t1 (src + 64 * (o.ow * 2 ^ roundL o.r % 512 + x)) (tops.getD (o.ow * 2 ^ roundL o.r % 512 + x) 0).1 ∧
       Nd t1 (src + 64 * (o.ow * 2 ^ roundL o.r % 512 + x) + 32) (tops.getD (o.ow * 2 ^ roundL o.r % 512 + x) 0).2 := fun x hx => by
@@ -734,19 +748,19 @@ theorem leavesA {o : Own} (ok : o.Ok) (hr : o.r ≠ 14) {src : Nat} {tops : List
     e2.frame f3'.2 (by omega) (by simp), fun _ h => absurd h hr⟩
 
 /-- Round 14. -/
-theorem leavesB {o : Own} (ok : o.Ok) (hr : o.r = 14) (tops : List (Node × Node)) {seed : BitVec 128} (hpc : s.pc = pcO 20) (c : Ctx o s) (hseed : SkSeedInMem s seed) :
+theorem leavesB {o : Own} (ok : o.Ok) (hr : o.r = 14) (tops : List (Node × Node)) {seed : BitVec 128} (hpc : s.pc = pcO 18) (hgp : Gp3Ok GP3 s) (c : Ctx o s) (hseed : SkSeedInMem s seed) :
     Run s (ftsLeavesM seed o.pos o.r o.ow tops (o.ds.getD 2 0)) 2099 (leafB o.r) (LeavesAt o s) := by
   have hL : roundL o.r = 2 := (shape o.r ok.r).2.2.1 hr
   unfold ftsLeavesM
   rw [if_pos hr]
   refine (prf_run (k := fun sd => seqM (fun x => ftsChainSaveM o.pos 14 o.ow 2 x (o.ds.getD 2 0) (seedNode (sd.getD x 0))) 4 0) (K := 4 * 496 + 3) (B := 4 * 19)
-    hpc c hseed fun t1 sd p1 f1 a24 hs => Run.andThen (guards_run ok hr p1 (c.frame ok f1 (by decide) (by simp [Sub, cWr])) a24 hs) ?_).mono
+    hpc hgp c hseed fun t1 sd p1 f1 a24 hs => Run.andThen (guards_run ok hr p1 ((f1.1 _ (by decide)).trans hgp) (c.frame ok f1 (by decide) (by simp [Sub, cWr])) a24 hs) ?_).mono
     (by omega) (by rw [leafB, if_pos hr]) fun _ _ h => h
   rintro t2 lv ⟨_, p2, f2, e2, g2⟩
   have hsub : Sub (g14R o) (cWr o) := by cases h : o.act <;> simp [Sub, g14R, cWr, h]
   have C2 : Ctx o t2 := (c.frame ok f1 (by decide) (by simp [Sub, cWr])).frame ok f2 (by decide) hsub
   have s3 := blk gJ (by decide) p2 trivial
-  have p3 : (gJ.res.toState t2).pc = pcO 126 := rfl
+  have p3 : (gJ.res.toState t2).pc = pcO 110 := rfl
   have s4 := blk iC (by decide) p3 trivial
   have f3 : Fr cClob [] t2 (iC.res.toState (gJ.res.toState t2)) := (frR rfl rfl [] : Fr cClob [] t2 (gJ.res.toState t2)).trans (frR rfl rfl _)
   have F2 : Fr lClob (leafW o) s t2 := (f1.weaken (by decide) (by simp [Sub, leafW])).trans (f2.weaken (by decide) (by
@@ -799,7 +813,7 @@ theorem subC (o : Own) : Sub (climbW o (roundL o.r)) (ownW o) := by
 theorem memW {rs : List (Nat × Nat)} {o : Own} (h : MemEqOutside rs s t) (hs : Sub rs (ownW o)) : MemEqOutside (ownW o) s t :=
   h.mono fun a ha r hr => by obtain ⟨r', h1, h2, h3⟩ := hs r hr; have := ha r' h1; omega
 
-theorem owner_run {o : Own} (ok : o.Ok) {src : Nat} {tops : List (Node × Node)} {seed : BitVec 128} (hpc : s.pc = SG_PC_bgs_build_owner) (how : o.ow < 512) (hp : o.pos < 2 ^ 40)
+theorem owner_run {o : Own} (ok : o.Ok) {src : Nat} {tops : List (Node × Node)} {seed : BitVec 128} (hpc : s.pc = SG_PC_bgs_build_owner) (hgp : GpOk GP3 GP4 s) (how : o.ow < 512) (hp : o.pos < 2 ^ 40)
     (h2 : s.getReg .x2 = BitVec.ofNat 64 (o.F + 144)) (h10 : s.getReg .x10 = BitVec.ofNat 64 o.r) (h11 : s.getReg .x11 = BitVec.ofNat 64 o.ow)
     (h12 : s.getReg .x12 = BitVec.ofNat 64 src) (h13 : s.getReg .x13 = if o.act then BitVec.ofNat 64 o.lf else -1) (h14 : s.getReg .x14 = BitVec.ofNat 64 o.dst)
     (hpos : s.getMem 0x10e0#64 = BitVec.ofNat 64 o.pos) (hrow : s.getMem (BitVec.ofNat 64 (0xfffd38 + 8 * o.r)) = rowW o.r)
@@ -814,9 +828,11 @@ theorem owner_run {o : Own} (ok : o.Ok) {src : Nat} {tops : List (Node × Node)}
   have hL16 : 2 ^ roundL o.r ≤ 2 ^ 4 := Nat.pow_le_pow_right (by decide) hL.1
   -- entry
   obtain ⟨t1, s1, p1, a2, a8, a9, a18, a19, a3, a4, sv1, o1, m1⟩ := eA_run hpc hF8 (by omega) h2 h14
+  have hgp1 : GpOk GP3 GP4 t1 := ⟨a3.trans hgp.1, a4.trans hgp.2⟩
   have key1 : ∀ a, a + 8 ≤ 0x1000000 → (a < 0x200000 ∨ 0xfffa70 ≤ a) → t1.getMem (BitVec.ofNat 64 a) = s.getMem (BitVec.ofNat 64 a) := fun a ha h => mem_nat m1 (by omega) (by simp; omega)
-  obtain ⟨t2, s2, p2, b20, b21, r2, f2⟩ := eB_run (r := o.r) (ow := o.ow) (pos := o.pos) p1 hF8 hF0 hF1 h1 (by omega) hp a2 (a8.trans h10) (a9.trans h11)
+  obtain ⟨t2, s2, p2, b20, b21, r2, f2⟩ := eB_run (r := o.r) (ow := o.ow) (pos := o.pos) p1 hgp1 hF8 hF0 hF1 h1 (by omega) hp a2 (a8.trans h10) (a9.trans h11)
     ((key1 0x10e0 (by decide) (by decide)).trans hpos) ((key1 _ (by omega) (by omega)).trans hrow)
+  have hgp2 : Gp3Ok GP3 t2 := (f2.1 _ (by decide)).trans hgp1.1
   have m2 : MemEqOutside [(o.F, o.F + 144)] s t2 := fun a ha => by
     have ha := ha _ (List.mem_singleton.mpr rfl)
     simp only at ha
@@ -838,7 +854,7 @@ theorem owner_run {o : Own} (ok : o.Ok) {src : Nat} {tops : List (Node × Node)}
     by_cases hr : o.r = 14
     · rw [if_pos hr] at p2
       have f3 : Fr [.x21] [] t2 (iZ.res.toState t2) := frR rfl rfl _
-      refine (Run.steps (blk iZ (by decide) p2 trivial) (by decide) (leavesB (s := iZ.res.toState t2) (seed := seed) ok hr tops rfl (mk _ f3 (by rw [hL.2.2.1 hr]; rfl)) ?_)).mono (by decide) le_rfl
+      refine (Run.steps (blk iZ (by decide) p2 trivial) (by decide) (leavesB (s := iZ.res.toState t2) (seed := seed) ok hr tops rfl ((f3.1 _ (by decide)).trans hgp2) (mk _ f3 (by rw [hL.2.2.1 hr]; rfl)) ?_)).mono (by decide) le_rfl
         fun t lv h => ⟨h.pc, h.ctx, h.x22, h.x23, (f3.weaken (by decide) (by simp [Sub])).trans h.fr, h.arr, h.guard⟩
       exact ⟨(f3.2 _ (by simp)).trans ((key2 0x10 (by decide) (by decide)).trans hseed.1), (f3.2 _ (by simp)).trans ((key2 0x18 (by decide) (by decide)).trans hseed.2)⟩
     · rw [if_neg hr] at p2
@@ -850,7 +866,7 @@ theorem owner_run {o : Own} (ok : o.Ok) {src : Nat} {tops : List (Node × Node)}
   have hcost := cost_all o.r h1
   unfold ftsOwnerM
   refine (Run.steps s1 le_rfl (Run.steps s2 le_rfl (Run.bind leaves (K' := climbK o.r (roundL o.r) + 23) (B' := climbB o.r (roundL o.r)) fun t3 lv h3 => ?_))).mono (by omega) hcost.2 fun _ _ h => h
-  have hcl := climb_run ok d (lv.map Prod.fst) t3 (by omega) h3.pc h3.ctx (by rw [← hd]; exact h3.x22) (by rw [h3.x23]; congr 1; omega)
+  have hcl := climb_run ok d (lv.map Prod.fst) t3 (by omega) h3.pc ((h3.fr.1 _ (by decide)).trans hgp2) h3.ctx (by rw [← hd]; exact h3.x22) (by rw [h3.x23]; congr 1; omega)
     (by rw [← hd]; intro j hj; simp only [getD_fst]; exact h3.arr j hj)
   rw [← hd] at hcl
   refine Run.bind hcl (K' := 23) (B' := 0) fun t4 x h4 => ?_
@@ -898,7 +914,7 @@ theorem owner_run {o : Own} (ok : o.Ok) {src : Nat} {tops : List (Node × Node)}
 
 /-- **`bgs_build_owner`**, as `FtsOwnerSpec.lean` states it. -/
 theorem buildOwner_spec : OwnerSpec 12000 ownB := by
-  intro s hpc seed gd r ow src dst tops act hr how hro hgd hseed hds hbuf htops hsp hhi ha0 ha1 ha2 ha3 ha4
+  intro s hpc hgp seed gd r ow src dst tops act hr how hro hgd hseed hds hbuf htops hsp hhi ha0 ha1 ha2 ha3 ha4
   have hposl : gd.pos.nat < 2 ^ 40 := by
     have h0 : gd.pos.lf0.val < 512 := gd.pos.lf0.isLt; have h1 : gd.pos.lf1.val < 992 := gd.pos.lf1.isLt
     have h2 : gd.pos.lf2.val < 512 := gd.pos.lf2.isLt; have h3 : gd.pos.lf3.val < 412 := gd.pos.lf3.isLt
@@ -923,7 +939,7 @@ theorem buildOwner_spec : OwnerSpec 12000 ownB := by
     r := hr, F8 := by change F % 8 = 0; omega, F0 := by change _ ≤ F; omega, F1 := by change F + 144 ≤ _; omega
     d8 := by change (dst + _) % 8 = 0; omega, d0 := by change _ ≤ dst + _; omega, d1 := by change dst + _ + 64 ≤ _; omega
     lf := by change gd.ch.leaf r < 2 ^ roundL r; rw [CodeW.Choice.leaf, dif_pos hr]; exact (gd.ch.lf ⟨r, hr⟩).isLt, ds := hw hr }
-  have hrun := owner_run (o := o) (src := src) (tops := tops) (seed := seed) ok hpc (lt_of_lt_of_le how hn.1) hposl h2 ha0 ha1 ha2 ha3 ha4
+  have hrun := owner_run (o := o) (src := src) (tops := tops) (seed := seed) ok hpc hgp (lt_of_lt_of_le how hn.1) hposl h2 ha0 ha1 ha2 ha3 ha4
     hgd.pos (by have h := hro (89 + r) (by omega); rw [show RODATA_LO + 8 * (89 + r) = 0xfffd38 + 8 * r by omega] at h; exact h)
     (fun d hd => by have h := hds d hd; rw [bv_ofNat_add] at h; exact h) hseed (by omega) (by omega) (by omega) (by change dst + _ + 64 ≤ _ ∨ _ ≤ dst + _; omega) (by
       intro hr14 x hx

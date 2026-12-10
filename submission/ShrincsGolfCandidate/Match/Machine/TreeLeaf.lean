@@ -20,7 +20,7 @@ open ShrincsGolfCandidate.S2795.Machine.TreeT
 set_option maxRecDepth 8000
 
 /-- `ht_leaf`: all chains of one leaf and the leaf hash. With `sv ≠ 0` it also saves the values that the word `ds` opens. -/
-theorem htLeaf_spec {image : Image} {E : TreeEnt} (hT : TreeAt image E) (s : MachineState) (hpc : s.pc = E.leaf_in)
+theorem htLeaf_spec {image : Image} {E : TreeEnt} (hT : TreeAt image E) (s : MachineState) (hgp : GpRun.Gp3Ok GpRun.GP3 s) (hpc : s.pc = E.leaf_in)
     (l tree lf : Nat) (cs ds : List Nat) (cb : Word) (sv : Nat) (hl : l < 4) (hlf : lf < htN l) (hcb : CBuf cb)
     (hcs : CoefAt s cb cs) (hds : ∀ c, ds.getD c 0 < htW l) (hsv : sv = 0 ∨ sv = slotA (1 + htChainOff l) ∧ WDigs s ds (htL l))
     (hsp : StackOK s 160) (ha0 : s.getReg .x10 = BitVec.ofNat 64 l) (ha1 : s.getReg .x11 = BitVec.ofNat 64 tree)
@@ -44,14 +44,14 @@ theorem htLeaf_spec {image : Image} {E : TreeEnt} (hT : TreeAt image E) (s : Mac
     rcases hsv with rfl | ⟨rfl, h⟩
     · exact fun h => absurd rfl h
     · exact fun _ => ⟨by simp only [slotA]; omega, h⟩
-  obtain ⟨t, k1, hk1, a1, p1, r1, m1, R1, x24, S1, S2, z1⟩ := TreeT.lfP_spec hT s hpc hx2 (by omega) (by omega) sphi ha0 ha1 ha2 ha3 ha4 ha5 ha6
+  obtain ⟨t, k1, hk1, a1, p1, r1, m1, R1, x24, S1, S2, z1⟩ := TreeT.lfP_spec hT s hgp hpc hx2 (by omega) (by omega) sphi ha0 ha1 ha2 ha3 ha4 ha5 ha6
   have I0 : TreeT.LeafInv E F l tree lf sv cb s 0 [] t := by
     refine ⟨by rw [p1, if_pos (by omega)], R1, rfl, x24, r1, m1.mono fun a ha => ?_, S1, S2, fun _ h => absurd h (by omega), fun n h1 h2 h3 => z1 n (by omega) h2 h3,
       fun _ _ h => absurd h (by omega), fun h => absurd h (by omega)⟩
     simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at ha ⊢
     omega
   -- one round, for any chain
-  have step := TreeT.leafLoop_step (F := F) (l := l) (tree := tree) (lf := lf) (sv := sv) (cb := cb) hT cs ds s hl (by omega) (by omega) (by omega) sphi hsv8 hsvh hcb hcs hds hw
+  have step := TreeT.leafLoop_step (F := F) (l := l) (tree := tree) (lf := lf) (sv := sv) (cb := cb) hT cs ds s hgp hl (by omega) (by omega) (by omega) sphi hsv8 hsvh hcb hcs hds hw
   -- the ordinary chains
   let f1 : Nat → OracleComp HashSpec (Node × Node) := fun c => do
     let mid ← htChainM l tree lf c 0 (htW l - 1 - ds.getD c 0) (startOf cs lf c)
@@ -95,7 +95,7 @@ theorem htLeaf_spec {image : Image} {E : TreeEnt} (hT : TreeAt image E) (s : Mac
   refine VfCommonHelpers.SimRun.bind_flat loop2 ?_
   rintro u ys c ⟨⟨-, I, -, -⟩, hc⟩ _
   have hys : (ws ++ ys).drop (foldA l) = ys := by rw [← I1.len, List.drop_left]
-  have tail := (TreeT.leafTail_spec hT s hl (by omega) (by omega) (by omega) sphi hsvh (fun h => (hw h).1) hx2 (ws ++ ys) u I).map
+  have tail := (TreeT.leafTail_spec hT s hgp hl (by omega) (by omega) (by omega) sphi hsvh (fun h => (hw h).1) hx2 (ws ++ ys) u I).map
     (fun ans => (merkleNodeOf ans, (ws ++ ys).map Prod.snd))
   rw [map_eq_bind_pure_comp, hys] at tail
   refine tail.conseq le_rfl ?_

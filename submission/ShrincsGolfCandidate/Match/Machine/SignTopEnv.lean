@@ -13,6 +13,7 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+open ShrincsGolfCandidate.S2769.Machine.GpRun
 
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
@@ -175,6 +176,10 @@ structure Regs (s : MachineState) (t3 : Scheme.Top) (r0 : RVal) (trial rej : Nat
   x21 : s.getReg .x21 = 0x13b0#64
   x22 : s.getReg .x22 = BitVec.ofNat 64 (TA t3 0 % HMSG_T)
   x23 : s.getReg .x23 = BitVec.ofNat 64 (TA t3 1 % HMSG_T)
+  x3 : s.getReg .x3 = GP3
+  x4 : s.getReg .x4 = GP4
+
+theorem Regs.gp {s : MachineState} {t3 : Scheme.Top} {r0 : RVal} {trial rej : Nat} (h : Regs s t3 r0 trial rej) : GpOk GP3 GP4 s := ⟨h.x3, h.x4⟩
 
 /-- Everything that holds at the head of the loop, apart from the hash input. -/
 structure Env (s : MachineState) (seed : BitVec 128) (msg : Message) (t3 : Scheme.Top) (r0 : RVal) (trial rej : Nat) (b3 : List Nat) (b2 : List (Nat × Nat)) :
@@ -199,7 +204,7 @@ theorem Env.frame {s t : MachineState} {seed : BitVec 128} {msg : Message} {t3 :
   m3 := h.m3.frame (by decide) fun a h1 h2 => hm a (Or.inr (by omega))
   m2 := h.m2.frame (by decide) fun a h1 h2 => hm a (Or.inr (by omega))
   rg := ⟨(hr _ (by decide)).trans h.rg.x2, (hr _ (by decide)).trans h.rg.x8, (hr _ (by decide)).trans h.rg.x9, (hr _ (by decide)).trans h.rg.x18,
-    (hr _ (by decide)).trans h.rg.x19, (hr _ (by decide)).trans h.rg.x20, (hr _ (by decide)).trans h.rg.x21, (hr _ (by decide)).trans h.rg.x22, (hr _ (by decide)).trans h.rg.x23⟩
+    (hr _ (by decide)).trans h.rg.x19, (hr _ (by decide)).trans h.rg.x20, (hr _ (by decide)).trans h.rg.x21, (hr _ (by decide)).trans h.rg.x22, (hr _ (by decide)).trans h.rg.x23, (hr _ (by decide)).trans h.rg.x3, (hr _ (by decide)).trans h.rg.x4⟩
 
 /-- The fixed words of the hash input. -/
 def BufAt (s : MachineState) (msg : Message) : Prop := s.getMem 0x1000#64 = 3#64 ∧ (∀ i < 4, s.getMem (BitVec.ofNat 64 (0x1018 + 8 * i)) = msg.extractLsb' (64 * i) 64) ∧

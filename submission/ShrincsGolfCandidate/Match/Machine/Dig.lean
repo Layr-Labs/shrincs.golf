@@ -17,6 +17,7 @@ open ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
+open ShrincsGolfCandidate.S2769.Machine.GpRun
 
 set_option maxRecDepth 8000
 
@@ -36,14 +37,14 @@ theorem r1_words : ∀ i < 32, bytesToWordLE ((r1Bytes.drop (8 * i)).take 8) = B
 theorem r14_words : ∀ i < 32, bytesToWordLE ((r14Bytes.drop (8 * i)).take 8) = BitVec.ofNat 64 (CodeW.Dig.M.r14TabWord i) := by decide +kernel
 theorem mt_words : ∀ i < 32, bytesToWordLE ((mtBytes.drop (8 * i)).take 8) = BitVec.ofNat 64 (CodeW.Dig.M.tabWord i) := by decide +kernel
 /-- `check_hmsg` decides `dgOK` and gives the carry and the leaves of layers 3 and 2. -/
-theorem checkHmsg_spec {image : Image} {b : Word} (hc : CodeAt image b CODE_check_hmsg) (s : MachineState) (hpc : s.pc = b)
+theorem checkHmsg_spec {image : Image} {b : Word} (hc : CodeAt image b CODE_check_hmsg) (s : MachineState) (hpc : s.pc = b) (hgp : GpOk GP3 GP4 s)
     (ans : BitVec 256) (hro : RodataAt s) (hout : HoutAt s ans) :
     ∃ t k cyc, k ≤ 51 ∧ cyc ≤ 73 ∧ Steps image s k cyc t ∧ Ret s t leafClob [] ∧
       match decodeHMsg ans with
       | none => t.getReg .x10 = 0#64
       | some (gd, carry) => t.getReg .x10 = 1#64 ∧ t.getReg .x11 = BitVec.ofNat 64 carry ∧ t.getReg .x12 = BitVec.ofNat 64 gd.pos.lf3.val ∧
           t.getReg .x13 = BitVec.ofNat 64 gd.pos.lf2.val := by
-  obtain ⟨t, k, cyc, h1, h2, h3, h4, h5⟩ := CodeW.Dig.M.checkHmsg_run hc s hpc ans (constAt_of hro) hout
+  obtain ⟨t, k, cyc, h1, h2, h3, h4, h5⟩ := CodeW.Dig.M.checkHmsg_run hc s hpc ans (constAt_of hro) hout hgp
   refine ⟨t, k, cyc, h1, h2, h3, h4, ?_⟩
   rw [decodeHMsg_eq]
   rcases hd : CodeW.Dig.dec CodeW.Dig.ok60 ans with _ | ⟨g, c⟩ <;> rw [hd] at h5
@@ -51,27 +52,27 @@ theorem checkHmsg_spec {image : Image} {b : Word} (hc : CodeAt image b CODE_chec
   · exact h5
 
 /-- `decode_hmsg_fields`: the digest in memory, in the form of the weighted decoder. Needs the table of the decoder. -/
-theorem decodeHmsgFields_spec {image : Image} {b : Word} (hc : CodeAt image b CODE_decode_hmsg_fields) (s : MachineState) (hpc : s.pc = b)
+theorem decodeHmsgFields_spec {image : Image} {b : Word} (hc : CodeAt image b CODE_decode_hmsg_fields) (s : MachineState) (hpc : s.pc = b) (hgp : GpOk GP3 GP4 s)
     (ans : BitVec 256) (gd : GoodDigest) (carry : Nat) (hout : HoutAt s ans) (hmt : CodeW.Dig.M.MidTabAt s) (hgd : decodeHMsg ans = some (gd, carry))
     (ha2 : s.getReg .x12 = BitVec.ofNat 64 gd.pos.lf3.val) (ha3 : s.getReg .x13 = BitVec.ofNat 64 gd.pos.lf2.val) :
     ∃ t k cyc, k ≤ 500 ∧ cyc ≤ 600 ∧ Steps image s k cyc t ∧ Ret s t leafClob digestRange ∧ CodeW.Dig.M.DigestInMem t (goodEquiv60 gd) :=
-  CodeW.Dig.M.decodeHmsgFields_run hc s hpc ans (goodEquiv60 gd) carry hout hmt (decodeHMsg_some.1 hgd) ha2 ha3
+  CodeW.Dig.M.decodeHmsgFields_run hc s hpc hgp ans (goodEquiv60 gd) carry hout hmt (decodeHMsg_some.1 hgd) ha2 ha3
 
 /-- `unrank_cw`: digits of word number `k` of round `r`. -/
-theorem unrankCw_spec {image : Image} {b : Word} (hc : CodeAt image b CODE_unrank_cw) (s : MachineState) (hpc : s.pc = b) (r k : Nat)
+theorem unrankCw_spec {image : Image} {b : Word} (hc : CodeAt image b CODE_unrank_cw) (s : MachineState) (hpc : s.pc = b) (hgp : GpOk GP3 GP4 s) (r k : Nat)
     (hr : r < 15) (hk : k < S2795.roundN r) (hro : RodataAt s) (ha0 : s.getReg .x10 = BitVec.ofNat 64 r) (ha1 : s.getReg .x11 = BitVec.ofNat 64 k)
     (ha2 : s.getReg .x12 = ADDR_BGS_DIGS) :
     ∃ t n cyc, n ≤ 300 ∧ cyc ≤ 300 ∧ Steps image s n cyc t ∧ Ret s t leafClob [(0x1240, 0x1260)] ∧ FDigs t r (S2795.digitsOf r k) := by
-  obtain ⟨t, n, cyc, hn, hcyc, st, rt, fd, -⟩ := Dig.unrankCw_run hc s hpc r k hr hk hro ha0 ha1 ha2
+  obtain ⟨t, n, cyc, hn, hcyc, st, rt, fd, -⟩ := Dig.unrankCw_run hc s hpc r k hr hk hro ha0 ha1 ha2 hgp
   exact ⟨t, n, cyc, hn, hcyc, st, rt, fd⟩
 
 /-- `unrank_cw` does not write `a2`: it still holds the address of the digits on return. -/
-theorem unrankCw_spec12 {image : Image} {b : Word} (hc : CodeAt image b CODE_unrank_cw) (s : MachineState) (hpc : s.pc = b) (r k : Nat)
+theorem unrankCw_spec12 {image : Image} {b : Word} (hc : CodeAt image b CODE_unrank_cw) (s : MachineState) (hpc : s.pc = b) (hgp : GpOk GP3 GP4 s) (r k : Nat)
     (hr : r < 15) (hk : k < S2795.roundN r) (hro : RodataAt s) (ha0 : s.getReg .x10 = BitVec.ofNat 64 r) (ha1 : s.getReg .x11 = BitVec.ofNat 64 k)
     (ha2 : s.getReg .x12 = ADDR_BGS_DIGS) :
     ∃ t n cyc, n ≤ 300 ∧ cyc ≤ 300 ∧ Steps image s n cyc t ∧ Ret s t leafClob [(0x1240, 0x1260)] ∧ FDigs t r (S2795.digitsOf r k) ∧
       t.getReg .x12 = ADDR_BGS_DIGS :=
-  Dig.unrankCw_run hc s hpc r k hr hk hro ha0 ha1 ha2
+  Dig.unrankCw_run hc s hpc r k hr hk hro ha0 ha1 ha2 hgp
 
 
 theorem digMem_of {s : MachineState} {gd : GoodDigest} (h : CodeW.Dig.M.DigestInMem s (goodEquiv60 gd)) : DigMem s gd where

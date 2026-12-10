@@ -19,7 +19,7 @@ set_option maxRecDepth 8000
 /-- `ht_tree` for the top tree: all its leaves and matched nodes. -/
 theorem htTree_specC {image : Image} {E : TreeEnt} (hT : TreeAt image E) (hP : TreePro image E) (hX : TreeEpi image E) {cl : List Reg} (hcl : ∀ r ∈ cl, r ∈ TreeT.treeAll) (hx2c : Reg.x2 ∉ cl) (hMs : MsSpecC cl image E.ms_search) :
     HtTreeSpec3 image E.tree_in := by
-  intro s seed l tree pre opn ds heap m tab hpc hl3 htr hheap hm hm8 hmlo hmhi htab ht8 htlo hthi hseed hpre hopn hds hsp ha0 ha1 ha2 ha3 ha4 ha5 ha6
+  intro s seed l tree pre opn ds heap m tab hpc hgp hl3 htr hheap hm hm8 hmlo hmhi htab ht8 htlo hthi hseed hpre hopn hds hsp ha0 ha1 ha2 ha3 ha4 ha5 ha6
   have hl : l < 4 := by omega
   obtain ⟨hs8, hslo, hshi⟩ := hsp
   simp only [MS_TAB_END] at hslo
@@ -37,7 +37,7 @@ theorem htTree_specC {image : Image} {E : TreeEnt} (hT : TreeAt image E) (hP : T
     rw [BitVec.toNat_ofNat, show (optR none).toNat = 18446744073709551615 from rfl] at this
     omega
   have C : TreeT.TreeCtx s F l tree heap.toNat m.toNat (optR (pre.map Pre.lf)) (optR opn) seed pre opn ds := by
-    refine ⟨hl, by omega, by omega, by omega, hm8, by omega, hmhi, ?_, ?_, hseed, hpre, hopn, hds, fun i hi => ?_, fun g hg => ?_, fun i hi => ?_⟩
+    refine ⟨hl, by omega, by omega, by omega, hm8, by omega, hmhi, ?_, ?_, hseed, hpre, hopn, hds, fun i hi => ?_, fun g hg => ?_, fun i hi => ?_, hgp⟩
     · rcases hheap with rfl | rfl
       exacts [Or.inl rfl, Or.inr rfl]
     · rw [← hMe] at hm
@@ -87,7 +87,7 @@ theorem htTree_spec {image : Image} {E : TreeEnt} (hT : TreeAt image E) (hP : Tr
 /-- The keygen `ht_tree`, which saves and restores `ra` only. -/
 theorem htTree_specCK {image : Image} {E : TreeEnt} (hT : TreeAt image E) (hP : TreeProK image E) (hX : TreeEpiK image E) {cl : List Reg} (hcl : ∀ r ∈ cl, r ∈ TreeT.treeAllK) (hx2c : Reg.x2 ∉ cl) (hMs : MsSpecC cl image E.ms_search) :
     HtTreeSpecK image E.tree_in := by
-  intro s seed l tree pre opn ds heap m tab hpc hl3 htr hheap hm hm8 hmlo hmhi htab ht8 htlo hthi hseed hpre hopn hds hsp ha0 ha1 ha2 ha3 ha4 ha5 ha6
+  intro s seed l tree pre opn ds heap m tab hpc hgp hl3 htr hheap hm hm8 hmlo hmhi htab ht8 htlo hthi hseed hpre hopn hds hsp ha0 ha1 ha2 ha3 ha4 ha5 ha6
   have hl : l < 4 := by omega
   obtain ⟨hs8, hslo, hshi⟩ := hsp
   simp only [MS_TAB_END] at hslo
@@ -105,7 +105,7 @@ theorem htTree_specCK {image : Image} {E : TreeEnt} (hT : TreeAt image E) (hP : 
     rw [BitVec.toNat_ofNat, show (optR none).toNat = 18446744073709551615 from rfl] at this
     omega
   have C : TreeT.TreeCtx s F l tree heap.toNat m.toNat (optR (pre.map Pre.lf)) (optR opn) seed pre opn ds := by
-    refine ⟨hl, by omega, by omega, by omega, hm8, by omega, hmhi, ?_, ?_, hseed, hpre, hopn, hds, fun i hi => ?_, fun g hg => ?_, fun i hi => ?_⟩
+    refine ⟨hl, by omega, by omega, by omega, hm8, by omega, hmhi, ?_, ?_, hseed, hpre, hopn, hds, fun i hi => ?_, fun g hg => ?_, fun i hi => ?_, hgp⟩
     · rcases hheap with rfl | rfl
       exacts [Or.inl rfl, Or.inr rfl]
     · rw [← hMe] at hm

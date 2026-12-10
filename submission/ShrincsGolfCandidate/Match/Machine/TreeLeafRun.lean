@@ -30,7 +30,7 @@ def saveR (sv L : Nat) : Nat × Nat := if sv = 0 then (0, 0) else (sv, sv + 32 *
 
 /-- Before chain `i`: `s` is the state at the entry of `ht_leaf`, `xs` the chains that are done. -/
 structure LeafInv (T : TreeEnt) (F l tree lf sv : Nat) (cb : Word) (s : MachineState) (i : Nat) (xs : List (Node × Node)) (t : MachineState) : Prop where
-  pc : t.pc = T.ht_leaf + if i < htL l then 0x68#64 else 0x134#64
+  pc : t.pc = T.ht_leaf + if i < htL l then 0x64#64 else 0x130#64
   regs : LeafRegs t F l tree lf sv cb i
   len : xs.length = i
   hi : t.getReg .x24 = BitVec.ofNat 64 (hiMaskOf (xs.map Prod.fst))
@@ -63,7 +63,7 @@ theorem LeafInv.pre {T : TreeEnt} {F l tree lf sv : Nat} {cb : Word} {s : Machin
   · exact I.pair (by omega)
 
 theorem leafLoop_step {image : Image} {T : TreeEnt} (hT : TreeAt image T) {F l tree lf sv : Nat} {cb : Word} (cs ds : List Nat) (s : MachineState)
-    (hl : l < 4) (hlf : lf < 4096) (hF8 : F % 8 = 0) (hFlo : 0x200020 ≤ F) (hFhi : F + 128 ≤ MEMORY_BYTES) (hsv8 : sv % 8 = 0) (hsv : sv + 704 ≤ 0x4000)
+    (hgp : GpRun.Gp3Ok GpRun.GP3 s) (hl : l < 4) (hlf : lf < 4096) (hF8 : F % 8 = 0) (hFlo : 0x200020 ≤ F) (hFhi : F + 128 ≤ MEMORY_BYTES) (hsv8 : sv % 8 = 0) (hsv : sv + 704 ≤ 0x4000)
     (hcb : CBuf cb) (hcs : CoefAt s cb cs) (hds : ∀ c, ds.getD c 0 < htW l) (hw : sv ≠ 0 → 0x2000 ≤ sv ∧ WDigs s ds (htL l))
     (i : Nat) (xs : List (Node × Node)) (t : MachineState) (hi : i < htL l) (I : LeafInv T F l tree lf sv cb s i xs t) (es : List Node)
     (hes : foldA l ≤ i → es = (xs.map Prod.fst).take (foldA l)) {r a b : Nat} (hR : Rt l i r a b) :
@@ -79,7 +79,8 @@ theorem leafLoop_step {image : Image} {T : TreeEnt} (hT : TreeAt image T) {F l t
     by_cases h0 : sv = 0
     · left; simp [saveR, slotR, h0]
     · right; simp [saveR, slotR, h0, (hw h0).1]
-  have run := oneChain_spec hT cs ds es hR t (by rw [I.pc, if_pos hi]) I.regs hl hlf hi hF8 hFlo hFhi hsv8 hsv hcb
+  have hgpT : GpRun.Gp3Ok GpRun.GP3 t := (I.keep .x3 (by decide)).trans hgp
+  have run := oneChain_spec hT cs ds es hR t hgpT (by rw [I.pc, if_pos hi]) I.regs hl hlf hi hF8 hFlo hFhi hsv8 hsv hcb
     (coef_keep I.mem hcs hcb (by simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
                                  rcases sR with ⟨_, e, _⟩ | ⟨_, e, _⟩ <;> rw [e] <;> omega)) (hds i)
     (fun h0 => ⟨(hw h0).1, wdigs_keep I.mem (hw h0).2 hL2 (by
@@ -87,7 +88,7 @@ theorem leafLoop_step {image : Image} {T : TreeEnt} (hT : TreeAt image T) {F l t
       rcases sR with ⟨_, e, _⟩ | ⟨_, e, _⟩ <;> rw [e] <;> omega)⟩) pre
   refine (SimRun.then_steps_var (M := 10) run ?_).conseq (by omega) (fun _ _ _ h _ => h)
   rintro u y c ⟨p1, n1, r1, m1, o1, oP, c1⟩ _
-  obtain ⟨v, st, p2, r2, m2, x27, x24, g0, g1⟩ := lfH_spec hT u p1 (I.regs.keep r1) hi hL2
+  obtain ⟨v, st, p2, r2, m2, x27, x24, g0, g1⟩ := lfH_spec hT u p1 (I.regs.keep r1) ((r1 _ (by decide)).trans hgpT) hi hL2
   refine ⟨9, 9, v, by decide, st, ?_, cost_mono (cost_add c1 (cost_steps _ _)) (by omega) (by omega)⟩
   have R := I.regs.keep r1
   have k : ∀ r, r ∉ [Reg.x5, .x6, .x24, .x27] → v.getReg r = u.getReg r := r2
@@ -137,7 +138,7 @@ theorem leafLoop_step {image : Image} {T : TreeEnt} (hT : TreeAt image T) {F l t
 
 /-- Leaf hash and exit, after all chains. -/
 theorem leafTail_spec {image : Image} {T : TreeEnt} (hT : TreeAt image T) {F l tree lf sv : Nat} {cb : Word} (s : MachineState)
-    (hl : l < 4) (hlf : lf < 4096) (hF8 : F % 8 = 0) (hFlo : 0x200020 ≤ F) (hFhi : F + 128 ≤ MEMORY_BYTES) (hsv : sv + 704 ≤ 0x4000)
+    (hgp : GpRun.Gp3Ok GpRun.GP3 s) (hl : l < 4) (hlf : lf < 4096) (hF8 : F % 8 = 0) (hFlo : 0x200020 ≤ F) (hFhi : F + 128 ≤ MEMORY_BYTES) (hsv : sv + 704 ≤ 0x4000)
     (hw : sv ≠ 0 → 0x2000 ≤ sv) (hsp : s.getReg .x2 = BitVec.ofNat 64 (F + 128)) (xs : List (Node × Node)) (t : MachineState)
     (I : LeafInv T F l tree lf sv cb s (htL l) xs t) :
     SimRun image t (hQuery (wireFoldLeaf l tree lf ((xs.drop (foldA l)).map Prod.fst))) 54 (fun u ans c =>
@@ -162,9 +163,9 @@ theorem leafTail_spec {image : Image} {T : TreeEnt} (hT : TreeAt image T) {F l t
     apply BitVec.eq_of_toNat_eq
     rw [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt h64, Nat.mod_eq_of_lt (hhm.trans (by decide)), Nat.shiftRight_eq_div_pow, e,
       Nat.add_mul_div_left _ _ (Nat.two_pow_pos _), Nat.div_eq_of_lt hlt, Nat.zero_add]
-  obtain ⟨t1, a1, p1, r1, m1, x5, x10, x11, x12, g0, g8⟩ := lfQ_spec hT t (by rw [I.pc, if_neg (by omega)]) I.regs hl hlf _ hhm h24
+  obtain ⟨t1, a1, p1, r1, m1, x5, x10, x11, x12, g0, g8⟩ := lfQ_spec hT t ((I.keep .x3 (by decide)).trans hgp) (by rw [I.pc, if_neg (by omega)]) I.regs hl hlf _ hhm h24
   have hf : fetch image t1 = some (.base .ECALL) := by
-    rw [CodeAt.fetch_at hT.ht_leaf_s6 13 0x00000073#32 rfl t1 (by rw [p1, BitVec.add_assoc]; rfl), decode_ecall]
+    rw [CodeAt.fetch_at hT.ht_leaf_s6 12 0x00000073#32 rfl t1 (by rw [p1, BitVec.add_assoc]; rfl), decode_ecall]
   have hv : hashArgumentsValid t1 = true := by
     rcases layer_cases hl with rfl | rfl | rfl | rfl <;> exact hashArgumentsValid_of t1 _ ADDR_HOUT 2 x10 x11 x12 (by decide) (by decide) (by decide) (by decide) (by decide)
   have hq : hashInput t1 = wireFoldLeaf l tree lf ((xs.drop (foldA l)).map Prod.fst) := by

@@ -18,6 +18,7 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs
 open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+open ShrincsGolfCandidate.S2769.Machine.GpRun
 
 set_option maxRecDepth 8000
 
@@ -52,8 +53,16 @@ theorem blk (off n : Nat) {pc : Word} {cfg : Config} {fuel : Nat} {r : Result}
     (s : MachineState) (hpc : s.pc = pc) (ho : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s) :=
   symRun_sound h (by rw [hp]; exact CodeAt.sub codeAt_VF_bgs_verify off n hl) s hpc ho
 
+theorem blkGP (off n : Nat) {pc : Word} {cfg : Config} {fuel : Nat} {r : Result}
+    (h : symRunGP cfg GP3 GP4 ((CODE_bgs_verify.drop off).take n) pc fuel = some r) (hp : pc = VF_PC_bgs_verify + BitVec.ofNat 64 (4 * off))
+    (hl : off + n ≤ CODE_bgs_verify.length)
+    (s : MachineState) (hpc : s.pc = pc) (hgp : GpOk GP3 GP4 s) (ho : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s) :=
+  symRunGP_sound h (by rw [hp]; exact CodeAt.sub codeAt_VF_bgs_verify off n hl) s hpc hgp ho
+
 theorem resRegs {clob : List Reg} {r : Result} (h : regFilePreserved clob r.st.regs = true) (s : MachineState) : RegsPreserved clob s (r.toState s) :=
   SymState.regsPreserved h s _
+theorem resRegsGP {clob : List Reg} {r : Result} (h : regPreservedGP GP3 GP4 clob r.st.regs = true) (s : MachineState) (hgp : GpOk GP3 GP4 s) :
+    RegsPreserved clob s (r.toState s) := SymState.regsPreservedGP h s _ hgp
 theorem resMem {r : Result} (h : r.st.mem = []) (s : MachineState) (a : Word) : (r.toState s).getMem a = s.getMem a := SymState.memEq_of_nil h s _ a
 
 theorem valid8 {a : Nat} (h8 : a % 8 = 0) (hhi : a + 8 ≤ MEMORY_BYTES) : accessValid (BitVec.ofNat 64 a) 8 = true := accessValid_of_align8 h8 hhi
@@ -73,6 +82,7 @@ structure Env (gd : GoodDigest) (p : ParsedSig) where
   al : sp.toNat % 8 = 0
   lo : 0x200000 ≤ sp.toNat
   hi : sp.toNat + 144 ≤ RODATA_LO
+  gp0 : GpOk GP3 GP4 s0
 
 variable {gd : GoodDigest} {p : ParsedSig}
 
@@ -84,6 +94,9 @@ structure Fr (e : Env gd p) (s : MachineState) : Prop where
   mem : MemEqOutside e.rg e.s0 s
   ra : s.getMem e.sp = e.ra
   gp : RegsPreserved (.x2 :: allClob) e.s0 s
+
+theorem Fr.gpOk {e : Env gd p} {s : MachineState} (h : Fr e s) : GpOk GP3 GP4 s :=
+  GpOk.of_regsPreserved e.gp0 h.gp (by decide) (by decide)
 
 /-- The stack slot at offset `k`. -/
 theorem Env.slot (e : Env gd p) {k : Nat} (hk : k < 144) : (e.sp + BitVec.ofNat 64 k).toNat = e.sp.toNat + k := by

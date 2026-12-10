@@ -12,7 +12,7 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machin
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine
 
-open ShrincsGolfCandidate.S2795.Machine.TreeT
+open ShrincsGolfCandidate.S2795.Machine.TreeT ShrincsGolfCandidate.S2769.Machine.GpRun
 
 set_option maxRecDepth 8000
 
@@ -42,6 +42,7 @@ structure TreeCtx (s : MachineState) (F l tree H M : Nat) (pr op : Word) (seed :
   hpr : ∀ i < 1000, BitVec.ofNat 64 i = pr ↔ ∃ p, pre = some p ∧ p.lf = i
   hprg : ∀ g < 1000, BitVec.ofNat 64 g = pr >>> 2 ↔ ∃ p, pre = some p ∧ p.lf / 4 = g
   hop : ∀ i < 1000, BitVec.ofNat 64 i = op ↔ opn = some i
+  gp : GpRun.Gp3Ok GpRun.GP3 s
 
 /-- Memory that the leaf loop may change. -/
 def treeW (F l H : Nat) (opn : Option Nat) : List (Nat × Nat) :=
@@ -121,16 +122,17 @@ include hT
 /-- Node of leaf `i` in registers: the known one, or a call of `ht_leaf`. -/
 theorem getLeaf_spec (co : List Nat) (cb : Word) (hcb : cb = ADDR_COEF_A ∨ cb = ADDR_COEF_B) (i : Nat) (xs : List (Node × List Node)) (t : MachineState)
     (hi : i < htN l) (I : LeavesInv F l tree H M pr op opn s i xs t) (hpc : t.pc = T.ht_tree + 0x84#64) (h23 : t.getReg .x23 = cb) (hco : CoefAt t cb co) :
-    SimRun image t (leaf1M l tree pre ds co i) 39012 (fun u a c => u.pc = T.ht_tree + 0xc8#64 ∧ NodeRegs u .x10 .x11 .x12 a.1 ∧ RegsPreserved callerClob t u ∧
+    SimRun image t (leaf1M l tree pre ds co i) 39012 (fun u a c => u.pc = T.ht_tree + 0xc4#64 ∧ NodeRegs u .x10 .x11 .x12 a.1 ∧ RegsPreserved callerClob t u ∧
       MemEqOutside [(0x1000, 0x1060), (0x1600, 0x19c0), if opn = some i then opR l opn else (0, 0), (F - 160, F)] t u ∧ a.1.toNat < MERKLE_RADIX ∧
       (opn = some i → ∀ c < htL l, NodeAt u (BitVec.ofNat 64 (slotA (1 + htChainOff l + c))) (a.2.getD c 0)) ∧ Cost c 45512 (htL l * (htW l - 1) + 2)) := by
+  have hgpT : GpRun.Gp3Ok GpRun.GP3 t := (I.keep .x3 (by decide)).trans C.gp
   obtain ⟨S1, S2, S3, S4⟩ := C.still I.mem
   have hN := htN_bd C.hl
   obtain ⟨t1, a1, p1, r1, m1⟩ := trD_spec hT t hpc I.regs
   by_cases hp : ∃ p, pre = some p ∧ p.lf = i
   · rw [if_pos ((C.hpr i (by omega)).mpr hp)] at p1
     obtain ⟨p, hp, hpi⟩ := hp
-    obtain ⟨t2, a2, p2, r2, m2, v0, v1, v2⟩ := trE_spec hT t1 p1
+    obtain ⟨t2, a2, p2, r2, m2, v0, v1, v2⟩ := trE_spec hT t1 ((r1 .x3 (by decide)).trans hgpT) p1
     rw [show leaf1M l tree pre ds co i = pure (p.nd, []) by rw [hp]; exact if_pos hpi]
     refine (SimRun.of_steps_val _ (a1.trans a2)).conseq (by decide) ?_
     rintro u a c ⟨rfl, rfl, rfl⟩ _
@@ -149,7 +151,7 @@ theorem getLeaf_spec (co : List Nat) (cb : Word) (hcb : cb = ADDR_COEF_A ∨ cb 
     have mk : ∀ {v : MachineState}, (∀ a, v.getMem a = t.getMem a) → MetaR v M l := fun hv =>
       ⟨(hv _).trans S1.m0, (hv _).trans S1.m8, (hv _).trans S1.m24, (hv _).trans S1.m32, (hv _).trans S1.m104, (hv _).trans S1.m112⟩
     -- where to save
-    obtain ⟨t3, kk, sv, hkk, a3, p3, r3, m3, y13, hsv⟩ : ∃ t3 kk sv, kk ≤ 1 ∧ Steps image t2 kk kk t3 ∧ t3.pc = T.ht_tree + 0xa8#64 ∧ RegsPreserved [.x13] t2 t3 ∧
+    obtain ⟨t3, kk, sv, hkk, a3, p3, r3, m3, y13, hsv⟩ : ∃ t3 kk sv, kk ≤ 1 ∧ Steps image t2 kk kk t3 ∧ t3.pc = T.ht_tree + 0xa4#64 ∧ RegsPreserved [.x13] t2 t3 ∧
         (∀ a, t3.getMem a = t2.getMem a) ∧ t3.getReg .x13 = BitVec.ofNat 64 sv ∧ sv = if opn = some i then slotA (1 + htChainOff l) else 0 := by
       by_cases ho : opn = some i
       · rw [if_pos ((C.hop i (by omega)).mpr ho)] at p2
@@ -168,7 +170,7 @@ theorem getLeaf_spec (co : List Nat) (cb : Word) (hcb : cb = ADDR_COEF_A ∨ cb 
     have hmb : MEMORY_BYTES = 16777216 := rfl
     have sp5 : (t5.getReg .x2).toNat = F := by rw [(I.regs.keep R5 (by decide)).r2, BitVec.toNat_ofNat]; omega
     have hs0 : slotA (1 + htChainOff l) ≠ 0 := by simp [slotA]
-    have run := htLeaf_spec hT t5 p5 l tree i co ds cb sv C.hl hi (cbuf hcb) (coef_keep (rs := []) (fun a _ => M5 a) hco (cbuf hcb) (by simp)) C.hds
+    have run := htLeaf_spec hT t5 ((R5 .x3 (by decide)).trans hgpT) p5 l tree i co ds cb sv C.hl hi (cbuf hcb) (coef_keep (rs := []) (fun a _ => M5 a) hco (cbuf hcb) (by simp)) C.hds
       (by
         rw [hsv]
         by_cases ho : opn = some i

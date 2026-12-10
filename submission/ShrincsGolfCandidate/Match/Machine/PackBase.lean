@@ -11,6 +11,7 @@ open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandi
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.LeafByteSpecs
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.S2769.Machine.GpRun
 
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
@@ -195,16 +196,16 @@ theorem ps_call_store_le_bytes
       omega), hs1m]
   · rw [hbytOut a ha]; unfold MachineState.getByte; rw [hs1m]
 
-private def malPre  : List (BitVec 32) := CODE_muladd_limbs32.take 4
-private def malIter : List (BitVec 32) := (CODE_muladd_limbs32.drop 4).take 9
+private def malPre  : List (BitVec 32) := CODE_muladd_limbs32.take 3
+private def malIter : List (BitVec 32) := (CODE_muladd_limbs32.drop 3).take 9
 
-shrincs_block malPreSym  := symRun {} malPre  0x1000#64 8
+shrincs_block malPreSym  := symRunGP3 {} GP3 malPre  0x1000#64 8
 shrincs_block malIterSym := symRun {} malIter 0x1000#64 12
 
 private theorem malIndepPre  : allPcIndep malPre  = true := rfl
 private theorem malIndepIter : allPcIndep malIter = true := rfl
 
-private theorem malPresPre  : regFilePreserved [.x5, .x6, .x7] malPreSym.res.st.regs = true := rfl
+private theorem malPresPre  : regPreservedGP3 GP3 [.x5, .x6, .x7] malPreSym.res.st.regs = true := rfl
 private theorem malPresIter : regFilePreserved [.x5, .x7, .x28, .x29] malIterSym.res.st.regs = true := rfl
 private theorem malMemPre   : malPreSym.res.st.mem = [] := rfl
 
@@ -222,7 +223,7 @@ private theorem muladd_loop {image : Image} (hc : CodeAt image SG_PC_muladd_limb
     (D : Nat) (hD : D ≤ 2 ^ 32) (ls : List Nat) (hlen : ls.length = 40) (hok : FracCodec.LimbsOK ls) :
     ∀ (rem k c : Nat), k + rem = 40 → rem > 0 → c < 2 ^ 32 →
     ∀ (s : MachineState),
-      s.pc = SG_PC_muladd_limbs32 + 0x10#64 →
+      s.pc = SG_PC_muladd_limbs32 + 0xc#64 →
       s.getReg .x10 = BitVec.ofNat 64 D →
       s.getReg .x5 = ADDR_SMALL_LIMBS + BitVec.ofNat 64 (8 * k) →
       s.getReg .x6 = ADDR_SMALL_LIMBS + 320#64 →
@@ -230,7 +231,7 @@ private theorem muladd_loop {image : Image} (hc : CodeAt image SG_PC_muladd_limb
       (∀ i, k ≤ i → i < 40 → s.getMem (ADDR_SMALL_LIMBS + BitVec.ofNat 64 (8 * i)) = BitVec.ofNat 64 (ls.getD i 0)) →
       ∃ t : MachineState,
         Steps image s (9 * rem) (12 * rem) t ∧
-        t.pc = SG_PC_muladd_limbs32 + 0x34#64 ∧
+        t.pc = SG_PC_muladd_limbs32 + 0x30#64 ∧
         RegsPreserved [.x5, .x7, .x28, .x29] s t ∧
         MemEqOutside [(0x1800 + 8 * k, 0x1940)] s t ∧
         (∀ i < rem, t.getMem (ADDR_SMALL_LIMBS + BitVec.ofNat 64 (8 * (k + i))) =
@@ -243,11 +244,11 @@ private theorem muladd_loop {image : Image} (hc : CodeAt image SG_PC_muladd_limb
     set base := SG_PC_muladd_limbs32
     have hptrN : (ADDR_SMALL_LIMBS + BitVec.ofNat 64 (8 * k)).toNat = 0x1800 + 8 * k := by
       simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_SMALL_LIMBS]; omega
-    have hst := symRun_reloc malIterSym malIndepIter (CodeAt.sub hc 4 9 (by decide)) s hpc
+    have hst := symRun_reloc malIterSym malIndepIter (CodeAt.sub hc 3 9 (by decide)) s hpc
       (by dsimp only [Result.obligs, Oblig.all, malIterSym.res, Oblig.holds, Addr.eval, E.eval]
           rw [h5, BitVec.add_zero]
           exact pkAcc (by rw [hptrN]; omega) (by rw [hptrN]; omega))
-    set s1 := malIterSym.res.st.toState s (malIterSym.res.pc.eval s + ((base + 0x10#64) - 0x1000#64))
+    set s1 := malIterSym.res.st.toState s (malIterSym.res.pc.eval s + ((base + 0xc#64) - 0x1000#64))
     have hs1pr : RegsPreserved [.x5, .x7, .x28, .x29] s s1 := regsPreserved_of_sym malPresIter s _
     have hs1m : MemEqOutside [(0x1800 + 8 * k, 0x1800 + 8 * k + 8)] s s1 := by
       apply SymState.memEqOutside; intro kv hkv a ha; dsimp only [malIterSym.res] at hkv
@@ -284,23 +285,23 @@ private theorem muladd_loop {image : Image} (hc : CodeAt image SG_PC_muladd_limb
     cases rem' with
     | zero =>
       have hk43 : k = 39 := by omega
-      have hs1pc : s1.pc = base + 0x34#64 := by
+      have hs1pc : s1.pc = base + 0x30#64 := by
         rw [SymState.toState_pc]; dsimp only [malIterSym.res]
         rw [pkIte_false (by
           dsimp only [CmpOp.eval, E.eval, BinOp.eval]; rw [h5, h6]
           simp [BitVec.ult, ADDR_SMALL_LIMBS]; omega)]
-        dsimp only [E.eval]; exact bv_reloc_off base 0x10#64 0x1024#64 0x34#64 (by decide)
+        dsimp only [E.eval]; exact bv_reloc_off base 0xc#64 0x1024#64 0x30#64 (by decide)
       refine ⟨s1, Steps.of_eq hst (by dsimp only [malIterSym.res]) (by dsimp only [malIterSym.res]),
         hs1pc, hs1pr, hs1m.pcWeaken (fun r hr => by simp at hr; subst hr; exact ⟨_, List.mem_cons_self .., le_rfl, by omega⟩), ?_⟩
       intro i hi; have hi0 : i = 0 := by omega
       subst hi0; rw [Nat.add_zero, hs1_cur, hdrop]; rfl
     | succ rem'' =>
-      have hs1pc : s1.pc = base + 0x10#64 := by
+      have hs1pc : s1.pc = base + 0xc#64 := by
         rw [SymState.toState_pc]; dsimp only [malIterSym.res]
         rw [pkIte_true (by
           dsimp only [CmpOp.eval, E.eval, BinOp.eval]; rw [h5, h6]
           simp [BitVec.ult, ADDR_SMALL_LIMBS]; omega)]
-        dsimp only [E.eval]; exact bv_reloc_off base 0x10#64 0x1000#64 0x10#64 (by decide)
+        dsimp only [E.eval]; exact bv_reloc_off base 0xc#64 0x1000#64 0xc#64 (by decide)
       obtain ⟨t, hst2, htpc, htpr, htm2, htmem⟩ := ih (k + 1) (v / 2 ^ 32) (by omega) (by omega) hno.2 s1 hs1pc
         ((hs1pr .x10 (by simp)).trans ha0) hs1_5 ((hs1pr .x6 (by simp)).trans h6) hs1_7
         (fun i hi1 hi2 => (hs1m _ (fun r hr => by
@@ -319,21 +320,21 @@ private theorem muladd_loop {image : Image} (hc : CodeAt image SG_PC_muladd_limb
 
 theorem muladdLimbs32_spec {image : Image} (hc : CodeAt image SG_PC_muladd_limbs32 CODE_muladd_limbs32)
     (D carry : Nat) (ls : List Nat) (hD : D ≤ 2 ^ 32) (hcarry : carry < 2 ^ 32)
-    (s : MachineState) (hpc : s.pc = SG_PC_muladd_limbs32)
+    (s : MachineState) (hpc : s.pc = SG_PC_muladd_limbs32) (hgp : Gp3Ok GP3 s)
     (ha0 : s.getReg .x10 = BitVec.ofNat 64 D) (ha1 : s.getReg .x11 = BitVec.ofNat 64 carry)
     (hls : LimbsAt s ls) :
     ∃ t : MachineState,
-      Steps image s 365 485 t ∧
+      Steps image s 364 484 t ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       RegsPreserved [.x5, .x6, .x7, .x28, .x29] s t ∧
       MemEqOutside [(0x1800, 0x1940)] s t ∧
       LimbsAt t (FracCodec.mulAddLimbs32 D ls carry).1 := by
   set base := SG_PC_muladd_limbs32
-  have hstPre := symRun_reloc malPreSym malIndepPre (CodeAt.sub hc 0 4 (by decide)) s hpc (by trivial)
+  have hstPre := symRunGP3_reloc malPreSym malIndepPre (CodeAt.sub hc 0 3 (by decide)) s hpc hgp (by trivial)
   set s1 := malPreSym.res.st.toState s (malPreSym.res.pc.eval s + ((base + 0#64) - 0x1000#64))
-  have hs1pc : s1.pc = base + 0x10#64 := by
-    rw [SymState.toState_pc]; dsimp only [malPreSym.res, E.eval]; exact bv_reloc_off base 0#64 0x1010#64 0x10#64 (by decide)
-  have hs1pr : RegsPreserved [.x5, .x6, .x7] s s1 := regsPreserved_of_sym malPresPre s _
+  have hs1pc : s1.pc = base + 0xc#64 := by
+    rw [SymState.toState_pc]; dsimp only [malPreSym.res, E.eval]; exact bv_reloc_off base 0#64 0x100c#64 0xc#64 (by decide)
+  have hs1pr : RegsPreserved [.x5, .x6, .x7] s s1 := SymState.regsPreservedGP3 malPresPre s _ hgp
   have hs1m : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil malMemPre s _
   obtain ⟨s2, hstL, hs2pc, hs2pr, hs2m, hs2limbs⟩ := muladd_loop hc D hD ls hls.1 hls.2.1 40 0 carry rfl (by decide) hcarry s1 hs1pc
     ((hs1pr .x10 (by simp)).trans ha0)
@@ -341,7 +342,7 @@ theorem muladdLimbs32_spec {image : Image} (hc : CodeAt image SG_PC_muladd_limbs
     (by rw [SymState.toState_getReg]; dsimp only [malPreSym.res, RegFile.get, E.eval, BinOp.eval]; decide)
     (by rw [SymState.toState_getReg]; dsimp only [malPreSym.res, RegFile.get, E.eval, BinOp.eval]; exact ha1)
     (fun i _ hi => (hs1m _).trans (hls.2.2 i hi))
-  have hret := Steps.of_ret hc 13 rfl s2 hs2pc
+  have hret := Steps.of_ret hc 12 rfl s2 hs2pc
   set t := s2.setPC (s2.getReg .x1 &&& ~~~1#64)
   have hok' := (FracCodec.mulAddLimbs32_ok hD hls.2.1 hcarry).1
   refine ⟨t, Steps.of_eq ((hstPre.trans hstL).trans hret) (by dsimp only [malPreSym.res]) (by dsimp only [malPreSym.res]),
@@ -362,16 +363,16 @@ theorem ps_call_muladd
     (hfit : FracCodec.ofLimbs ls * D + carry < 2 ^ (32 * 40))
     (s : MachineState) (hpc : s.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * idx))
     (ha0 : s.getReg .x10 = BitVec.ofNat 64 D) (ha1 : s.getReg .x11 = BitVec.ofNat 64 carry)
-    (hls : LimbsAt s ls) :
+    (hls : LimbsAt s ls) (hgp : Gp3Ok GP3 s) :
     ∃ (ls' : List Nat) (t : MachineState),
-      Steps signImage s 366 486 t ∧
+      Steps signImage s 365 485 t ∧
       t.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * (idx + 1)) ∧
       RegsPreserved [.x1, .x5, .x6, .x7, .x28, .x29] s t ∧
       MemEqOutside [(0x1800, 0x1940)] s t ∧
       LimbsAt t ls' ∧
       FracCodec.ofLimbs ls' = FracCodec.ofLimbs ls * D + carry := by
   obtain ⟨s1, hjal, hs1pc, hs1r, hs1m, hra⟩ := pk_call codeAt_SG_pack_sig idx w imm _ hw hdec htgt s hpc
-  obtain ⟨t, hst, htpc, htpr, htm, htls⟩ := muladdLimbs32_spec codeAt_SG_muladd_limbs32 D carry ls hD hcarry s1 hs1pc
+  obtain ⟨t, hst, htpc, htpr, htm, htls⟩ := muladdLimbs32_spec codeAt_SG_muladd_limbs32 D carry ls hD hcarry s1 hs1pc ((hs1r .x3 (by decide)).trans hgp)
     ((hs1r .x10 (by decide)).trans ha0) ((hs1r .x11 (by decide)).trans ha1) (hls.of_memEq hs1m)
   have hsp := FracCodec.mulAddLimbs32_spec D ls carry
   rw [hls.1] at hsp
@@ -598,16 +599,16 @@ theorem rad_head_le : ∀ k < 17, smallRad.getD k 0 ≤ 2 ^ 32 := by decide +ker
 
 /-! ### Blocks -/
 
-private def tC : List (BitVec 32) := (CODE_pack_sig.drop 184).take 10
-private def tD : List (BitVec 32) := (CODE_pack_sig.drop 195).take 2
-private def tI : List (BitVec 32) := (CODE_pack_sig.drop 182).take 2
-private def hI : List (BitVec 32) := (CODE_pack_sig.drop 197).take 3
-private def hA : List (BitVec 32) := (CODE_pack_sig.drop 200).take 4
-private def hD : List (BitVec 32) := (CODE_pack_sig.drop 205).take 2
+private def tC : List (BitVec 32) := (CODE_pack_sig.drop 179).take 10
+private def tD : List (BitVec 32) := (CODE_pack_sig.drop 190).take 2
+private def tI : List (BitVec 32) := (CODE_pack_sig.drop 177).take 2
+private def hI : List (BitVec 32) := (CODE_pack_sig.drop 192).take 2
+private def hA : List (BitVec 32) := (CODE_pack_sig.drop 194).take 4
+private def hD : List (BitVec 32) := (CODE_pack_sig.drop 199).take 2
 shrincs_block tCSym := symRun {} tC 0x1000#64 20
 shrincs_block tDSym := symRun {} tD 0x1000#64 10
 shrincs_block tISym := symRun {} tI 0x1000#64 10
-shrincs_block hISym := symRun {} hI 0x1000#64 10
+shrincs_block hISym := symRunGP {} GP3 GP4 hI 0x1000#64 10
 shrincs_block hASym := symRun {} hA 0x1000#64 10
 shrincs_block hDSym := symRun {} hD 0x1000#64 10
 private theorem tCi : allPcIndep tC = true := rfl
@@ -619,10 +620,10 @@ private theorem hDi : allPcIndep hD = true := rfl
 
 /-- One pass of `ps_tri`: three digits. -/
 private theorem tri_step (p : ParsedSig) (hp : Encodable p) (j : Nat) (hj : j < 56) (ls : List Nat) (s : MachineState)
-    (hpc : s.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 184)) (hdg : SmallDigsAt s p) (hls : LimbsAt s ls)
+    (hpc : s.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 179)) (hdg : SmallDigsAt s p) (hls : LimbsAt s ls)
     (hval : FracCodec.ofLimbs ls = tailVal p (17 + 3 * (j + 1))) (h9 : s.getReg .x9 = ADDR_SMALL_DIGS + 136#64)
-    (h18 : s.getReg .x18 = ADDR_SMALL_DIGS + BitVec.ofNat 64 (8 * (17 + 3 * j))) :
-    ∃ ls' t k c, k ≤ 420 ∧ c ≤ 580 ∧ Steps signImage s k c t ∧ t.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * (if 0 < j then 184 else 197)) ∧
+    (h18 : s.getReg .x18 = ADDR_SMALL_DIGS + BitVec.ofNat 64 (8 * (17 + 3 * j))) (hgp : Gp3Ok GP3 s) :
+    ∃ ls' t k c, k ≤ 420 ∧ c ≤ 580 ∧ Steps signImage s k c t ∧ t.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * (if 0 < j then 179 else 192)) ∧
       t.getReg .x9 = ADDR_SMALL_DIGS + 136#64 ∧ t.getReg .x18 = s.getReg .x18 + 0xffffffffffffffe8#64 ∧
       RegsPreserved (.x9 :: .x18 :: callerClob) s t ∧ MemEqOutside [(0x1800, 0x1940)] s t ∧
       LimbsAt t ls' ∧ FracCodec.ofLimbs ls' = tailVal p (17 + 3 * j) := by
@@ -650,11 +651,11 @@ private theorem tri_step (p : ParsedSig) (hp : Encodable p) (j : Nat) (hj : j < 
   generalize (smallDigits p).getD (17 + 3 * j + 1) 0 = e1 at *
   generalize (smallDigits p).getD (17 + 3 * j + 2) 0 = e2 at *
   simp only [Nat.mul_zero, Nat.mul_one, show 8 * 2 = 16 from rfl, BitVec.add_zero] at a0 a1 a2 d0 d1 d2
-  have s2 := symRun_reloc tCSym tCi (CodeAt.sub codeAt_SG_pack_sig 184 10 (by decide)) s hpc
+  have s2 := symRun_reloc tCSym tCi (CodeAt.sub codeAt_SG_pack_sig 179 10 (by decide)) s hpc
     (by dsimp only [Result.obligs, Oblig.all, tCSym.res, Oblig.holds, Addr.eval, E.eval]
         rw [h18]; simp only [BitVec.add_zero]; exact ⟨a0, a1, a2⟩)
   set v := tCSym.res.st.toState s _ with hv
-  have vp : v.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 194) := by
+  have vp : v.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 189) := by
     rw [hv, SymState.toState_pc]; dsimp only [tCSym.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
   have vr : RegsPreserved [.x6, .x7, .x10, .x11] s v := regsPreserved_of_sym rfl s _
   have vm : ∀ a, v.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
@@ -664,10 +665,10 @@ private theorem tri_step (p : ParsedSig) (hp : Encodable p) (j : Nat) (hj : j < 
     rw [hv, SymState.toState_getReg]; dsimp only [tCSym.res, RegFile.get, E.eval, BinOp.eval, Addr.eval]
     rw [h18, d0, d1, d2, show (136#64 : Word) = BitVec.ofNat 64 136 from rfl]; simp only [bv_ofNat_mul, bv_ofNat_add]
   obtain ⟨ls', w, s3, wp, wr, wm, wls, wval⟩ :=
-    ps_call_muladd 194 (jw 194) (ji 194 SG_PC_muladd_limbs32) rfl rfl (by decide) (136 * 136 * 136) ((e2 * 136 + e1) * 136 + e0) ls (by omega) (by omega)
-      (by rw [hval, ← htv]; exact tailVal_lt hp _ (by omega)) v vp v10 v11 (hls.of_memEq vm)
+    ps_call_muladd 189 (jw 189) (ji 189 SG_PC_muladd_limbs32) rfl rfl (by decide) (136 * 136 * 136) ((e2 * 136 + e1) * 136 + e0) ls (by omega) (by omega)
+      (by rw [hval, ← htv]; exact tailVal_lt hp _ (by omega)) v vp v10 v11 (hls.of_memEq vm) ((vr .x3 (by decide)).trans hgp)
   have hw : RegsPreserved callerClob s w := (vr.pcWeaken (by decide)).pcComp (wr.pcWeaken (by decide))
-  have s4 := symRun_reloc tDSym tDi (CodeAt.sub codeAt_SG_pack_sig 195 2 (by decide)) w wp (by trivial)
+  have s4 := symRun_reloc tDSym tDi (CodeAt.sub codeAt_SG_pack_sig 190 2 (by decide)) w wp (by trivial)
   set t := tDSym.res.st.toState w _ with ht
   have tr : RegsPreserved [.x18] w t := regsPreserved_of_sym rfl w _
   have tm : ∀ a, t.getMem a = w.getMem a := SymState.memEq_of_nil rfl w _
@@ -705,20 +706,20 @@ private theorem bv_sub8 (n : Nat) : BitVec.ofNat 64 (8 * (n + 1)) + 0xffffffffff
     show (BitVec.ofNat 64 8 + 0xfffffffffffffff8#64 : Word) = 0#64 from by decide, BitVec.add_zero]
 
 private theorem tri_loop (p : ParsedSig) (hp : Encodable p) : ∀ j, j < 56 → ∀ (ls : List Nat) (s : MachineState),
-    s.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 184) → SmallDigsAt s p → LimbsAt s ls → FracCodec.ofLimbs ls = tailVal p (17 + 3 * (j + 1)) →
+    s.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 179) → Gp3Ok GP3 s → SmallDigsAt s p → LimbsAt s ls → FracCodec.ofLimbs ls = tailVal p (17 + 3 * (j + 1)) →
     s.getReg .x9 = ADDR_SMALL_DIGS + 136#64 → s.getReg .x18 = ADDR_SMALL_DIGS + BitVec.ofNat 64 (8 * (17 + 3 * j)) →
-    ∃ ls' t k c, k ≤ 420 * (j + 1) ∧ c ≤ 580 * (j + 1) ∧ Steps signImage s k c t ∧ t.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 197) ∧
+    ∃ ls' t k c, k ≤ 420 * (j + 1) ∧ c ≤ 580 * (j + 1) ∧ Steps signImage s k c t ∧ t.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 192) ∧
       RegsPreserved (.x9 :: .x18 :: callerClob) s t ∧ MemEqOutside [(0x1800, 0x1940)] s t ∧
       LimbsAt t ls' ∧ FracCodec.ofLimbs ls' = tailVal p 17 := by
   intro j; induction j with
   | zero =>
-    intro hj ls s hpc hdg hls hval h9 h18
-    obtain ⟨ls', t, k, c, hk, hc, st, tp, -, -, tr, tm, tl, tv⟩ := tri_step p hp 0 hj ls s hpc hdg hls hval h9 h18
+    intro hj ls s hpc hgp hdg hls hval h9 h18
+    obtain ⟨ls', t, k, c, hk, hc, st, tp, -, -, tr, tm, tl, tv⟩ := tri_step p hp 0 hj ls s hpc hdg hls hval h9 h18 hgp
     exact ⟨ls', t, k, c, hk, hc, st, tp, tr, tm, tl, tv⟩
   | succ j ih =>
-    intro hj ls s hpc hdg hls hval h9 h18
-    obtain ⟨l1, u, k, c, hk, hc, st, up, u9, u18, ur, um, ul, uv⟩ := tri_step p hp (j + 1) hj ls s hpc hdg hls hval h9 h18
-    obtain ⟨ls', t, k', c', hk', hc', st', tp, tr, tm, tl, tv⟩ := ih (by omega) l1 u up (smallDigsAt_limbs hdg um) ul uv u9
+    intro hj ls s hpc hgp hdg hls hval h9 h18
+    obtain ⟨l1, u, k, c, hk, hc, st, up, u9, u18, ur, um, ul, uv⟩ := tri_step p hp (j + 1) hj ls s hpc hdg hls hval h9 h18 hgp
+    obtain ⟨ls', t, k', c', hk', hc', st', tp, tr, tm, tl, tv⟩ := ih (by omega) l1 u up ((ur .x3 (by decide)).trans hgp) (smallDigsAt_limbs hdg um) ul uv u9
       (by rw [u18, h18, BitVec.add_assoc, show 8 * (17 + 3 * (j + 1)) = 8 * (17 + 3 * j) + 24 by omega, bv_sub24])
     exact ⟨ls', t, _, _, by omega, by omega, st.trans st', tp, ur.pcComp tr, um.trans tm, tl, tv⟩
 
@@ -733,10 +734,10 @@ theorem roHead_at {s : MachineState} (h : RodataAt s) (k : Nat) (hk : k < 17) :
   exact this k hk
 
 private theorem head_step (p : ParsedSig) (hp : Encodable p) (j : Nat) (hj : j < 17) (ls : List Nat) (s : MachineState)
-    (hpc : s.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 200)) (hro : RodataAt s) (hdg : SmallDigsAt s p) (hls : LimbsAt s ls)
+    (hpc : s.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 194)) (hro : RodataAt s) (hdg : SmallDigsAt s p) (hls : LimbsAt s ls)
     (hval : FracCodec.ofLimbs ls = tailVal p (j + 1)) (h9 : s.getReg .x9 = BitVec.ofNat 64 (8 * j))
-    (h18 : s.getReg .x18 = BitVec.ofNat 64 RO_HEAD) (h19 : s.getReg .x19 = ADDR_SMALL_DIGS) :
-    ∃ ls' t, Steps signImage s 372 492 t ∧ t.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * (if 0 < j then 200 else 207)) ∧
+    (h18 : s.getReg .x18 = BitVec.ofNat 64 RO_HEAD) (h19 : s.getReg .x19 = ADDR_SMALL_DIGS) (hgp : Gp3Ok GP3 s) :
+    ∃ ls' t, Steps signImage s 371 491 t ∧ t.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * (if 0 < j then 194 else 201)) ∧
       t.getReg .x9 = BitVec.ofNat 64 (8 * j) + 0xfffffffffffffff8#64 ∧
       RegsPreserved (.x9 :: callerClob) s t ∧ MemEqOutside [(0x1800, 0x1940)] s t ∧ LimbsAt t ls' ∧ FracCodec.ofLimbs ls' = tailVal p j := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
@@ -744,12 +745,12 @@ private theorem head_step (p : ParsedSig) (hp : Encodable p) (j : Nat) (hj : j <
     simp only [BitVec.toNat_add, BitVec.toNat_ofNat, RO_HEAD]; omega
   have hdgN : (ADDR_SMALL_DIGS + BitVec.ofNat 64 (8 * j)).toNat = 0x1a00 + 8 * j := by
     simp only [BitVec.toNat_add, BitVec.toNat_ofNat, ADDR_SMALL_DIGS]; omega
-  have s1 := symRun_reloc hASym hAi (CodeAt.sub codeAt_SG_pack_sig 200 4 (by decide)) s hpc
+  have s1 := symRun_reloc hASym hAi (CodeAt.sub codeAt_SG_pack_sig 194 4 (by decide)) s hpc
     (by dsimp only [Result.obligs, Oblig.all, hASym.res, Oblig.holds, Addr.eval, E.eval, BinOp.eval]
         rw [h18, h19, h9]; simp only [BitVec.add_zero]
         exact ⟨pkAcc (by rw [hdgN]; omega) (by rw [hdgN]; omega), pkAcc (by rw [hroN]; simp only [RO_HEAD]; omega) (by rw [hroN]; simp only [RO_HEAD]; omega)⟩)
   set u := hASym.res.st.toState s _ with hu
-  have up : u.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 204) := by
+  have up : u.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 198) := by
     rw [hu, SymState.toState_pc]; dsimp only [hASym.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
   have ur : RegsPreserved [.x6, .x10, .x11] s u := regsPreserved_of_sym rfl s _
   have um : ∀ a, u.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
@@ -757,15 +758,15 @@ private theorem head_step (p : ParsedSig) (hp : Encodable p) (j : Nat) (hj : j <
   have hr := rad_head_le j hj
   have hd := smallDigits_lt_rad hp j (by omega)
   obtain ⟨ls', w, s3, wp, wr, wm, wls, wval⟩ :=
-    ps_call_muladd 204 (jw 204) (ji 204 SG_PC_muladd_limbs32) rfl rfl (by decide) (smallRad.getD j 0) ((smallDigits p).getD j 0) ls hr (by omega)
+    ps_call_muladd 198 (jw 198) (ji 198 SG_PC_muladd_limbs32) rfl rfl (by decide) (smallRad.getD j 0) ((smallDigits p).getD j 0) ls hr (by omega)
       (by rw [hval, ← htv]; exact tailVal_lt hp _ (by omega)) u up
       (by rw [hu, SymState.toState_getReg]; dsimp only [hASym.res, RegFile.get, E.eval, BinOp.eval, Addr.eval]
           rw [h18, h9]; exact roHead_at hro j hj)
       (by rw [hu, SymState.toState_getReg]; dsimp only [hASym.res, RegFile.get, E.eval, BinOp.eval, Addr.eval]
-          rw [h19, h9]; exact hdg j (by omega)) (hls.of_memEq um)
+          rw [h19, h9]; exact hdg j (by omega)) (hls.of_memEq um) ((ur .x3 (by decide)).trans hgp)
   have hw : RegsPreserved callerClob s w := (ur.pcWeaken (by decide)).pcComp (wr.pcWeaken (by decide))
   have w9 := (hw .x9 (by decide)).trans h9
-  have s4 := symRun_reloc hDSym hDi (CodeAt.sub codeAt_SG_pack_sig 205 2 (by decide)) w wp (by trivial)
+  have s4 := symRun_reloc hDSym hDi (CodeAt.sub codeAt_SG_pack_sig 199 2 (by decide)) w wp (by trivial)
   set t := hDSym.res.st.toState w _ with ht
   have tr : RegsPreserved [.x9] w t := regsPreserved_of_sym rfl w _
   have tm : ∀ a, t.getMem a = w.getMem a := SymState.memEq_of_nil rfl w _
@@ -782,51 +783,53 @@ private theorem head_step (p : ParsedSig) (hp : Encodable p) (j : Nat) (hj : j <
   · rw [ht, SymState.toState_getReg]; dsimp only [hDSym.res, RegFile.get, E.eval, BinOp.eval]; rw [w9]
 
 private theorem head_loop (p : ParsedSig) (hp : Encodable p) : ∀ j, j < 17 → ∀ (ls : List Nat) (s : MachineState),
-    s.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 200) → RodataAt s → SmallDigsAt s p → LimbsAt s ls → FracCodec.ofLimbs ls = tailVal p (j + 1) →
+    s.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 194) → Gp3Ok GP3 s → RodataAt s → SmallDigsAt s p → LimbsAt s ls → FracCodec.ofLimbs ls = tailVal p (j + 1) →
     s.getReg .x9 = BitVec.ofNat 64 (8 * j) → s.getReg .x18 = BitVec.ofNat 64 RO_HEAD → s.getReg .x19 = ADDR_SMALL_DIGS →
-    ∃ ls' t, Steps signImage s (372 * (j + 1)) (492 * (j + 1)) t ∧ t.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 207) ∧
+    ∃ ls' t, Steps signImage s (371 * (j + 1)) (491 * (j + 1)) t ∧ t.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 201) ∧
       RegsPreserved (.x9 :: callerClob) s t ∧ MemEqOutside [(0x1800, 0x1940)] s t ∧ LimbsAt t ls' ∧ FracCodec.ofLimbs ls' = tailVal p 0 := by
   intro j; induction j with
   | zero =>
-    intro hj ls s hpc hro hdg hls hval h9 h18 h19
-    obtain ⟨ls', t, st, tp, -, tr, tm, tl, tv⟩ := head_step p hp 0 hj ls s hpc hro hdg hls hval h9 h18 h19
+    intro hj ls s hpc hgp hro hdg hls hval h9 h18 h19
+    obtain ⟨ls', t, st, tp, -, tr, tm, tl, tv⟩ := head_step p hp 0 hj ls s hpc hro hdg hls hval h9 h18 h19 hgp
     exact ⟨ls', t, st, tp, tr, tm, tl, tv⟩
   | succ j ih =>
-    intro hj ls s hpc hro hdg hls hval h9 h18 h19
-    obtain ⟨l1, u, st, up, u9, ur, um, ul, uv⟩ := head_step p hp (j + 1) hj ls s hpc hro hdg hls hval h9 h18 h19
-    obtain ⟨ls', t, st', tp, tr, tm, tl, tv⟩ := ih (by omega) l1 u up (rodataAt_of_memEqOutside hro um (fun r hr => by simp at hr; subst hr; decide))
+    intro hj ls s hpc hgp hro hdg hls hval h9 h18 h19
+    obtain ⟨l1, u, st, up, u9, ur, um, ul, uv⟩ := head_step p hp (j + 1) hj ls s hpc hro hdg hls hval h9 h18 h19 hgp
+    obtain ⟨ls', t, st', tp, tr, tm, tl, tv⟩ := ih (by omega) l1 u up ((ur .x3 (by decide)).trans hgp) (rodataAt_of_memEqOutside hro um (fun r hr => by simp at hr; subst hr; decide))
       (smallDigsAt_limbs hdg um) ul uv (u9.trans (bv_sub8 j)) ((ur .x18 (by decide)).trans h18) ((ur .x19 (by decide)).trans h19)
     exact ⟨ls', t, Steps.of_eq (st.trans st') (by omega) (by omega), tp, ur.pcComp tr, um.trans tm, tl, tv⟩
 
 /-- `CODE_pack_sig[182..206]`: all 185 digits. -/
-theorem ps_horner_spec (p : ParsedSig) (hp : Encodable p) (s : MachineState) (hpc : s.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 182))
+theorem ps_horner_spec (p : ParsedSig) (hp : Encodable p) (s : MachineState) (hpc : s.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 177)) (hgp : GpOk GP3 GP4 s)
     (hro : RodataAt s) (hdg : SmallDigsAt s p) (hls : LimbsAt s (List.replicate 40 0)) (h19 : s.getReg .x19 = ADDR_SMALL_DIGS) :
-    ∃ ls' t k c, k ≤ 31000 ∧ c ≤ 42000 ∧ Steps signImage s k c t ∧ t.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 207) ∧
+    ∃ ls' t k c, k ≤ 31000 ∧ c ≤ 42000 ∧ Steps signImage s k c t ∧ t.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 201) ∧
       RegsPreserved (.x9 :: .x18 :: callerClob) s t ∧ MemEqOutside [(0x1800, 0x1940)] s t ∧
       LimbsAt t ls' ∧ FracCodec.ofLimbs ls' = FracCodec.encode smallRad (smallDigits p) := by
-  have s0 := symRun_reloc tISym tIi (CodeAt.sub codeAt_SG_pack_sig 182 2 (by decide)) s hpc (by trivial)
+  have s0 := symRun_reloc tISym tIi (CodeAt.sub codeAt_SG_pack_sig 177 2 (by decide)) s hpc (by trivial)
   set u := tISym.res.st.toState s _ with hu
-  have up : u.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 184) := by
+  have up : u.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 179) := by
     rw [hu, SymState.toState_pc]; dsimp only [tISym.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
   have ur : RegsPreserved [.x9, .x18] s u := regsPreserved_of_sym rfl s _
   have um : ∀ a, u.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
-  obtain ⟨l1, v, k1, c1, hk1, hc1, s1, vp, vr, vm, vl, vv⟩ := tri_loop p hp 55 (by decide) _ u up (fun k hk => (um _).trans (hdg k hk)) (hls.of_memEq um)
+  have ugp : GpOk GP3 GP4 u := hgp.of_regsPreserved ur (by decide) (by decide)
+  obtain ⟨l1, v, k1, c1, hk1, hc1, s1, vp, vr, vm, vl, vv⟩ := tri_loop p hp 55 (by decide) _ u up ugp.1 (fun k hk => (um _).trans (hdg k hk)) (hls.of_memEq um)
     (by rw [show 17 + 3 * (55 + 1) = 185 from rfl, tailVal_185]; rfl)
     (by rw [hu, SymState.toState_getReg]; dsimp only [tISym.res, RegFile.get, E.eval, BinOp.eval]; rw [h19])
     (by rw [hu, SymState.toState_getReg]; dsimp only [tISym.res, RegFile.get, E.eval, BinOp.eval]; rw [h19])
   have vm' : MemEqOutside [(0x1800, 0x1940)] s v := fun a ha => (vm a ha).trans (um a)
   have vr' : RegsPreserved (.x9 :: .x18 :: callerClob) s v := (ur.pcWeaken (by decide)).pcComp vr
-  have s2 := symRun_reloc hISym hIi (CodeAt.sub codeAt_SG_pack_sig 197 3 (by decide)) v vp (by trivial)
+  have vgp : GpOk GP3 GP4 v := ugp.of_regsPreserved vr (by decide) (by decide)
+  have s2 := symRunGP_reloc hISym hIi (CodeAt.sub codeAt_SG_pack_sig 192 2 (by decide)) v vp vgp (by trivial)
   set w := hISym.res.st.toState v _ with hw
-  have wp : w.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 200) := by
+  have wp : w.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 194) := by
     rw [hw, SymState.toState_pc]; dsimp only [hISym.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-  have wr : RegsPreserved [.x9, .x18] v w := regsPreserved_of_sym rfl v _
+  have wr : RegsPreserved [.x9, .x18] v w := SymState.regsPreservedGP rfl v _ vgp
   have wm : ∀ a, w.getMem a = v.getMem a := SymState.memEq_of_nil rfl v _
   have wm' : MemEqOutside [(0x1800, 0x1940)] s w := fun a ha => (wm a).trans (vm' a ha)
   have wr' : RegsPreserved (.x9 :: .x18 :: callerClob) s w := vr'.pcComp (wr.pcWeaken (by decide))
-  obtain ⟨ls', t, s3, tp, tr, tm, tl, tv⟩ := head_loop p hp 16 (by decide) l1 w wp
+  obtain ⟨ls', t, s3, tp, tr, tm, tl, tv⟩ := head_loop p hp 16 (by decide) l1 w wp ((wr .x3 (by decide)).trans vgp.1)
     (rodataAt_of_memEqOutside hro wm' (fun r hr => by simp at hr; subst hr; decide)) (smallDigsAt_limbs hdg wm') (vl.of_memEq wm) vv
-    (by rw [hw, SymState.toState_getReg]; rfl) (by rw [hw, SymState.toState_getReg]; rfl)
+    (by rw [hw, SymState.toState_getReg]; rfl) (by rw [hw, SymState.toState_getReg]; dsimp only [hISym.res, RegFile.get, E.eval, BinOp.eval])
     ((wr' .x19 (by decide)).trans h19)
   refine ⟨ls', t, _, _, ?_, ?_, ((s0.trans s1).trans s2).trans s3, tp, wr'.pcComp (tr.pcWeaken (by decide)), wm'.trans tm, tl, tv⟩
   · dsimp only [tISym.res, hISym.res]; omega

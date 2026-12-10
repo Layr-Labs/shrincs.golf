@@ -279,12 +279,12 @@ theorem OC.same {pt : Nat} {s t : MachineState} (h : OC U pt s) (r : ∀ q ∈ [
 
 /-- **One row of the second phase.** -/
 theorem row_run (g : GP U F (UB + 32) EB N) {c : Ctx} {k st : Nat} {l r : PSt} (hx : x < 2 ^ 32) (hst : st < 2 ^ 17) (hq : ∀ y < N, c.ask k 0 0 (l.at' x) (r.at' y) = msgQ U (UB + 32) v (P y)) :
-    ∀ (ys : List Nat) (n j : Nat) (s : MachineState), ys ≠ [] → s.pc = u2P 47 → R2 U F EB N P v x ((st + 1) / 2) (st / 2) ys n j s → (∀ y ∈ ys, y < N) → 1 ≤ n → n < 2 ^ 32 → j < 2 ^ 32 →
+    ∀ (ys : List Nat) (n j : Nat) (s : MachineState), ys ≠ [] → s.pc = u2P 47 → GpRun.GpOk GpRun.GP3 GpRun.GP4 s → R2 U F EB N P v x ((st + 1) / 2) (st / 2) ys n j s → (∀ y ∈ ys, y < N) → 1 ≤ n → n < 2 ^ 32 → j < 2 ^ 32 →
       Amt signImage s (offP c (accU (skipOK U.y) U.y U.cr) k l r ((ys.map fun y => (x, y)).filter (newI st)) n j) (10 * oldN st (ys.map fun y => (x, y)) + 60 * n + 1 + 13800 * (j + 1))
         (YPost U F EB P x st ys n j s)
-  | [], _, _, _, h, _, _, _, _, _, _ => absurd rfl h
-  | y :: ys, 0, _, _, _, _, _, _, h, _, _ => by omega
-  | y :: ys, n + 1, j, s, _, hpc, h, hy, _, hn, hj => by
+  | [], _, _, _, h, _, _, _, _, _, _, _ => absurd rfl h
+  | y :: ys, 0, _, _, _, _, _, _, _, h, _, _ => by omega
+  | y :: ys, n + 1, j, s, _, hpc, hgp, h, hy, _, hn, hj => by
     have g1 := g.E1; have g2 := g.E2; have g3 := g.F1; have g4 := g.F2; have g5 := g.E8; have g6 := g.N1
     have hM := roLo; have hTE : MS_TAB_END ≤ 2 ^ 24 := by decide
     have y1 := hy y (by simp)
@@ -314,7 +314,7 @@ theorem row_run (g : GP U F (UB + 32) EB N) {c : Ctx} {k st : Nat} {l r : PSt} (
         obtain ⟨Z, hZ⟩ : ∃ Z, Z = 10 * oldN st (ys.map fun y => (x, y)) + 60 * (n + 1) + 1 + 13800 * (j + 1) := ⟨_, rfl⟩
         refine Amt.mono (Q := YPost U F EB P x st (y :: ys) (n + 1) j s) (Amt.steps (k1 := 10) (K := Z) su hku hku ?_) (by omega) (fun _ _ _ _ _ h => h)
         rw [hZ]
-        refine (row_run g hx hst hq ys (n + 1) j u e pu (h.next g hy ru' u8 mu' ocu u26 ((mu _).trans h.j)) (fun z hz => hy z (by simp [hz])) (by omega) hn hj).mono le_rfl fun t' r' κ' m' _ h' => ?_
+        refine (row_run g hx hst hq ys (n + 1) j u e pu (GpRun.GpOk.of_regsPreserved hgp ru' (by decide) (by decide)) (h.next g hy ru' u8 mu' ocu u26 ((mu _).trans h.j)) (fun z hz => hy z (by simp [hz])) (by omega) hn hj).mono le_rfl fun t' r' κ' m' _ h' => ?_
         have := YPost.next (y := y) (m1 := 0) (e := 1) (n := n + 1) (κ1 := 10) ru' mu' (by rw [List.map_cons, e1, Nat.add_comm]) (Nat.add_zero (n + 1)) le_rfl (Nat.le_add_right _ _) h'
         rwa [Nat.zero_add] at this
     -- an offer
@@ -322,7 +322,7 @@ theorem row_run (g : GP U F (UB + 32) EB N) {c : Ctx} {k st : Nat} {l r : PSt} (
     obtain ⟨pu, u1, hku⟩ := H0
     have ni : newI st (x, y) = true := by rw [← Bool.not_eq_false, newI_iff]; exact old
     have e1 := (cons_new ni (ys.map fun y => (x, y))).1
-    have one := oneSpec_SG u U F (UB + 32) (EB + 24 * y) n j v (P y) pu g.up (h.fix.frame g.up g.pt g.F1 g.F2 mu') ocu g.pt ((mu _).trans h.pt) ((ru _ (by decide)).trans h.sp) g.F8 g.F1 g.F2
+    have one := oneSpec_SG u U F (UB + 32) (EB + 24 * y) n j v (P y) pu (GpRun.GpOk.of_regsPreserved hgp ru' (by decide) (by decide)) g.up (h.fix.frame g.up g.pt g.F1 g.F2 mu') ocu g.pt ((mu _).trans h.pt) ((ru _ (by decide)).trans h.sp) g.F8 g.F1 g.F2
       (by rw [u1]; decide) u21 (by omega) (by omega) (by omega) ⟨(mu _).trans (h.vs y y1).1, (mu _).trans (h.vs y y1).2.1, (h.vs y y1).2.2⟩
       (by rw [fixA32]; exact ⟨(mu _).trans h.fx.1, (mu _).trans h.fx.2.1, h.fx.2.2⟩) u26 (by omega) ((mu _).trans h.j) hj
     have hc1 : cW1 = 13800 := rfl
@@ -355,7 +355,7 @@ theorem row_run (g : GP U F (UB + 32) EB N) {c : Ctx} {k st : Nat} {l r : PSt} (
         exact Amt.pure ⟨rsw, msw, pw, ocw, (rw' _).trans t26, (mw _).trans tj, by omega, by omega, hj1, by omega⟩
       · rw [if_neg (by rwa [h0])] at pw
         have hl := h.next g hy rsw (by rw [rw', rt _ (by decide), u8]) msw ocw ((rw' _).trans t26) ((mw _).trans tj)
-        refine (row_run g hx hst hq ys n j1 w e pw hl (fun z hz => hy z (by simp [hz])) (by omega) (by omega) (by omega)).mono le_rfl fun t' r' κ' m' _ h' => ?_
+        refine (row_run g hx hst hq ys n j1 w e pw (GpRun.GpOk.of_regsPreserved hgp rsw (by decide) (by decide)) hl (fun z hz => hy z (by simp [hz])) (by omega) (by omega) (by omega)).mono le_rfl fun t' r' κ' m' _ h' => ?_
         have := YPost.next (y := y) (m1 := 1) (e := 0) (n := n + 1) (κ1 := 10 + κ + 2) rsw msw (by rw [List.map_cons, e1, Nat.zero_add]) rfl hj1 (by omega) h'
         rwa [show 10 + (κ + (2 + κ')) = 10 + κ + 2 + κ' by omega]
     refine (Amt.steps (k1 := 10) (K := 10 * oldN st (ys.map fun y => (x, y)) + 60 * (n + 1) + 1 + 13800 * (j + 1) - 10) su hku hku (Amt.bind one (by omega) ?_)).mono (by omega) (fun _ _ _ _ _ h => h)
@@ -584,16 +584,16 @@ theorem bud6 (R o1 o2 n J : Nat) : 10 * o1 + 60 * n + 1 + J ≤ 30 * (R + 1) + 1
 theorem bud7 (R o1 o2 n J : Nat) : 21 + (30 * (R + 1) + 10 * (o1 + o2) + 60 * n + 1 + J - 21) ≤ 30 * (R + 1) + 10 * (o1 + o2) + 60 * n + 1 + J := by omega
 
 theorem rows_run {T : Tab} {U : Up} (g : GU T U) {c : Ctx} {k β st : Nat} {l r : PSt} {ur : List Nat} (G : N2 T β l r ur) (hst : st < 2 ^ 17) (hc : ∀ v w, c.ask k 0 0 v w = wireHWots U.y U.tree U.lf 0 v w) :
-    ∀ (L : List Nat) (n j : Nat) (s : MachineState), s.pc = u2P 28 → X2 T U β st l r ur L n j s → (∀ x ∈ L, x < l.es.length) → 1 ≤ n → n < 2 ^ 32 → j < 2 ^ 32 →
+    ∀ (L : List Nat) (n j : Nat) (s : MachineState), s.pc = u2P 28 → GpRun.GpOk GpRun.GP3 GpRun.GP4 s → X2 T U β st l r ur L n j s → (∀ x ∈ L, x < l.es.length) → 1 ≤ n → n < 2 ^ 32 → j < 2 ^ 32 →
       Amt signImage s (offP c (accU (skipOK U.y) U.y U.cr) k l r ((pairsP β l r L ur).filter (newI st)) n j) (30 * L.length + 10 * oldN st (pairsP β l r L ur) + 60 * n + 1 + 13800 * (j + 1))
         (XPost T U β st l r ur L n j s)
-  | [], n, j, s, hpc, h, _, hn, _, _ => by
+  | [], n, j, s, hpc, _, h, _, hn, _, _ => by
     obtain ⟨t, st', pt, rt, mt⟩ := x0_run s hpc 0 (by decide) h.s2
     rw [if_pos rfl] at pt
     simp only [pairsP, List.flatMap_nil, List.filter_nil, offP]
     refine Amt.mono (Q := XPost T U β st l r ur [] n j s) (Amt.steps (k1 := 1) (K := 0) st' le_rfl le_rfl (Amt.pure ?_)) (by omega) (fun _ _ _ _ _ h => h)
     exact ⟨fun q _ => rt q, fun a _ => mt a, Nat.zero_le _, by omega, pt⟩
-  | x :: L, n, j, s, hpc, h, hL, hn, hn', hj => by
+  | x :: L, n, j, s, hpc, hgp, h, hL, hn, hn', hj => by
     have hB : UB = 0x4900 := rfl
     have e1 := G.el; have e2 := G.er; have e3 := G.ub; have hE := tabE; have h1 := g.nums; have h2 := g.F; have h3 := g.F2
     have hTE : MS_TAB_END ≤ 2 ^ 24 := by decide
@@ -630,7 +630,7 @@ theorem rows_run {T : Tab} {U : Up} (g : GU T U) {c : Ctx} {k β st : Nat} {l r 
         simp only [List.map_nil, List.filter_nil, offP]
         exact Amt.pure ⟨fun _ _ => rfl, fun _ _ => rfl, pu, ocu, u26, uj, hn, rfl, le_rfl, Nat.zero_le _⟩
       · rw [if_neg e] at pu
-        exact row_run gp (by omega) hst (fun y _ => by simp [msgQ, hc]) Y n j u e pu ⟨g.fix (u2L_u1 msu) h.fix, ocu, (rsu' _ (by decide)).trans h.sp, by rw [rsu' _ (by decide)]; exact h.s9, u8,
+        exact row_run gp (by omega) hst (fun y _ => by simp [msgQ, hc]) Y n j u e pu (GpRun.GpOk.of_regsPreserved hgp rsu (by decide) (by decide)) ⟨g.fix (u2L_u1 msu) h.fix, ocu, (rsu' _ (by decide)).trans h.sp, by rw [rsu' _ (by decide)]; exact h.s9, u8,
           Chain.frameZ (n := r.es.length) (fun y hy => ku _ (by omega) (by omega)) Y Yl bk.2, uv, (ku _ (by omega) (by omega)).trans h.pt, u26, uj,
           fun y hy => ⟨(ku _ (by omega) (by omega)).trans (h.vr y hy).1, (ku _ (by omega) (by omega)).trans (h.vr y hy).2.1, (h.vr y hy).2.2⟩, u18, (rsu' _ (by decide)).trans h.s8, (rsu' _ (by decide)).trans h.s6⟩ Yl hn hn' hj
     have hp := pairs_row β l r x L ur
@@ -666,7 +666,7 @@ theorem rows_run {T : Tab} {U : Up} (g : GU T U) {c : Ctx} {k β st : Nat} {l r 
       have rsw : RegsPreserved (.x18 :: luClob) s w := fun q hq => (rw'.mono (c₂ := .x18 :: luClob) (by decide) q hq).trans (rst' q hq)
       have msw : MemEqOutside (u2L T.F) s w := fun a ha => (mw a).trans (mst a ha)
       have hw := h.move g G (L' := L) rsw msw (a0.same fun q hq => rw' q (by revert hq; cases q <;> decide)) ((rw' _ (by decide)).trans a2) ((mw _).trans a3) w18 h.chL.2 (fun z hz => hL z (by simp [hz]))
-      have key := rows_run g G hst hc L n' j' w pw hw (fun z hz => hL z (by simp [hz])) a4 (by omega) (by omega)
+      have key := rows_run g G hst hc L n' j' w pw (GpRun.GpOk.of_regsPreserved hgp rsw (by decide) (by decide)) hw (fun z hz => hL z (by simp [hz])) a4 (by omega) (by omega)
       refine Amt.mono (Q := fun t' y' κ' m' => XPost T U β st l r ur (x :: L) n j s t' y' (21 + (κ + κ')) (m + m'))
         (Amt.steps (k1 := 8) (K := 30 * L.length + 10 * oldN st (pairsP β l r L ur) + 60 * n' + 1 + 13800 * (j' + 1)) q3 (by decide) (by decide) (key.mono le_rfl ?_)) (bud4 a6 a5 a7) (fun _ _ _ _ _ h => h)
       rintro t' y' κ' m' - ⟨b1, b2, b3, b4, b5⟩
@@ -961,12 +961,12 @@ theorem bud8 (R o n J : Nat) : 61 + (30 * R + 10 * o + 60 * n + 1 + J + 82) ≤ 
 
 /-- **The second phase.** -/
 theorem u2Spec : U2Spec signImage SG_B_ms_search SG_PC_u2_root ufP := by
-  intro s T U c β N k n j st tl tr l r ul ur hpc hT hT' hF hU h4 f1 f2 f3 f4 hc e hA W fx hn hj hw hb hn1 hn2 hj2
+  intro s T U c β N k n j st tl tr l r ul ur hpc hgp hT hT' hF hU h4 f1 f2 f3 f4 hc e hA W fx hn hj hw hb hn1 hn2 hj2
   have g : GU T U := ⟨hT, hT', hU, f1, f2, f3, f4⟩
   have hB : UB = 0x4900 := rfl
   have h1 := g.nums; have hE := tabE
   obtain ⟨G, u, ku, cu, hku, hcu, su, pu, X, u176, ru, mu⟩ := start2 g (hpc.trans (by decide)) h4 e hA W fx hn hj
-  have key := rows_run g G W.st hc ul n j u pu X W.ulL hn1 hn2 hj2
+  have key := rows_run g G W.st hc ul n j u pu (GpRun.GpOk.of_regsPreserved hgp ru (by decide) (by decide)) X W.ulL hn1 hn2 hj2
   have hC : u2C β st l r ul ur j = 160 + 30 * ul.length + 10 * oldN st (pairsP β l r ul ur) + 13800 * (j + 1) := rfl
   rw [hC]
   generalize hJ : 13800 * (j + 1) = J at key ⊢

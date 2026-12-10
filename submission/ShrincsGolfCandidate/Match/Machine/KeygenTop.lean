@@ -20,8 +20,8 @@ set_option maxRecDepth 8000
 namespace KeygenTopP
 
 abbrev PK (k : Nat) : Word := 0x1000#64 + BitVec.ofNat 64 (4 * k)
-abbrev PE (k : Nat) : Word := 0x1a40#64 + BitVec.ofNat 64 (4 * k)
-theorem blk {cfg : Config} {k len fuel : Nat} {r : Result} (hrun : symRun cfg ((CODE_kg_start.drop k).take len) (PK k) fuel = some r) (h : k + len ≤ 25)
+abbrev PE (k : Nat) : Word := 0x1a48#64 + BitVec.ofNat 64 (4 * k)
+theorem blk {cfg : Config} {k len fuel : Nat} {r : Result} (hrun : symRun cfg ((CODE_kg_start.drop k).take len) (PK k) fuel = some r) (h : k + len ≤ 27)
     (s : MachineState) (hpc : s.pc = PK k) (ho : r.obligs s) : Steps keygenImage s r.steps r.cycles (r.toState s) :=
   symRun_sound hrun (CodeAt.sub codeAt_KG_kg_start k len h) s hpc ho
 theorem blkE {cfg : Config} {k len fuel : Nat} {r : Result} (hrun : symRun cfg ((CODE_kg_end.drop k).take len) (PE k) fuel = some r) (h : k + len ≤ 12)
@@ -32,8 +32,8 @@ abbrev PS (k : Nat) : Word := KG_PC_ms_search + BitVec.ofNat 64 (4 * k)
 theorem blkS {cfg : Config} {k len fuel : Nat} {r : Result} (hrun : symRun cfg ((CODE_KG_ms_search.drop k).take len) (PS k) fuel = some r) (h : k + len ≤ 335)
     (s : MachineState) (hpc : s.pc = PS k) (ho : r.obligs s) : Steps keygenImage s r.steps r.cycles (r.toState s) :=
   symRun_sound hrun (CodeAt.sub codeAt_KG_ms_search k len h) s hpc ho
-shrincs_block k0 := symRun {} ((CODE_kg_start.drop 17).take 6) (PK 17) 40
-shrincs_block k8 := symRun {} ((CODE_kg_start.drop 23).take 2) (PK 23) 40
+shrincs_block k0 := symRun {} ((CODE_kg_start.drop 17).take 8) (PK 17) 40
+shrincs_block k8 := symRun {} ((CODE_kg_start.drop 25).take 2) (PK 25) 40
 shrincs_block k10 := symRun {} ((CODE_KG_ms_search.drop 0).take 1) (PS 0) 40
 shrincs_block k14 := symRun {} ((CODE_KG_ms_search.drop 1).take 1) (PS 1) 40
 shrincs_block k16 := symRun {} ((CODE_KG_ms_search.drop 2).take 3) (PS 2) 40
@@ -60,7 +60,7 @@ theorem read_pk (t : MachineState) (ans : BitVec 256) (h0 : t.getMem 32#64 = ans
     show 64 * (i / 64) + i % 64 = i by omega]
 
 /-- The two children of the root at `t0 + 64` and `t0 + 96`; after a failed search `t0 = 0x4ff80`, below the heap, where memory is still zero. -/
-theorem top_run (t : MachineState) (hpc : t.pc = PK 23) (top : Option (VT × VT))
+theorem top_run (t : MachineState) (hpc : t.pc = PK 25) (top : Option (VT × VT))
     (h : match top with | none => t.getReg .x10 = 0#64 | some p => t.getReg .x10 = 1#64 ∧ PairAt t ADDR_L3_HEAP (htShape 3) p)
     (hz : ∀ i < 8, t.getMem (BitVec.ofNat 64 (0x4ffc0 + 8 * i)) = 0#64) :
     ∃ u n, n ≤ 4 ∧ Steps keygenImage t n n u ∧ u.pc = PS 2 ∧ (u.getReg .x5 = 0x50000#64 ∨ u.getReg .x5 = 0x4ff80#64) ∧
@@ -119,7 +119,8 @@ theorem all_run (HT : HtTreeSpecK keygenImage KG_PC_ht_tree) (sk : SecretKey) :
   have u15 : u.getReg .x15 = BitVec.ofNat 64 KG_SP69 := ha5
   have u11 : u.getReg .x11 = BitVec.ofNat 64 0 := h11
   have u16 : u.getReg .x16 = BitVec.ofNat 64 (KG_SP69 + 128) := (congrArg (· + 128#64) h2).trans (by decide)
-  have hT := HT u (skSeedOf sk) 3 0 none none [] ADDR_L3_HEAP (BitVec.ofNat 64 KG_SP69) (BitVec.ofNat 64 (KG_SP69 + 128)) rfl rfl
+  have ugp : GpRun.Gp3Ok GpRun.GP3 u := rfl
+  have hT := HT u (skSeedOf sk) 3 0 none none [] ADDR_L3_HEAP (BitVec.ofNat 64 KG_SP69) (BitVec.ofNat 64 (KG_SP69 + 128)) rfl ugp rfl
     (by decide) (.inl rfl) h4 (by decide) (by rw [u2]) (by decide) h5 (by decide) (by rw [u2]; decide) (by decide) h3 (by simp) (by simp) (fun c => by simp [htW])
     (by unfold StackMS; rw [u2]; decide) rfl u11 rfl rfl rfl u15 u16
   unfold keygenIdealS
@@ -130,7 +131,7 @@ theorem all_run (HT : HtTreeSpecK keygenImage KG_PC_ht_tree) (sk : SecretKey) :
     intro i hi
     rw [tmem _ (by simp only [stk, u2]; interval_cases i <;> decide)]
     exact hz0 i hi
-  obtain ⟨t', n, hn, st, p', x5, n0, n1⟩ := top_run t (rpc (PK 23) t1 rfl (by decide)) top htop hzt
+  obtain ⟨t', n, hn, st, p', x5, n0, n1⟩ := top_run t (rpc (PK 25) t1 rfl (by decide)) top htop hzt
   dsimp only
   generalize (top.map nodesOf).getD (0, 0) = p at n0 n1 ⊢
   have hs' := blkS k16 (by decide) t' p' (by

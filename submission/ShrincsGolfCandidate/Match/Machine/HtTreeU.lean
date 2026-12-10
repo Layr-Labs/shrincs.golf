@@ -27,7 +27,7 @@ def treeUW (F l : Nat) (opn : Nat) : List (Nat × Nat) :=
   uMem ++ [(0x1600, 0x19c0), (0x4000, 0x40a0), (0x4100, 0x4228), opR l (some opn), (0x100000 + 64, 0x100000 + 64 * 2 ^ htHeight l), (MS_STATE, MS_TAB_END), (F - 192, F + 112)]
 
 theorem treeU_run (hMs : MsUSpec) {s : MachineState} {F l tree M tr lf cr opn : Nat} {pr op mu tab : Word} {seed : BitVec 128} {pre : Option Pre} {ds : List Nat}
-    (C : TreeCtx s F l tree 0x100000 M pr op seed pre (some opn) ds) (hl3 : l < 3) (hFs : MS_TAB_END + 192 ≤ F) (htr : tree < 2 ^ 64) (hrt : tr < 2 ^ 64) (hlf : lf < htN (l + 1))
+    (C : TreeCtx s F l tree 0x100000 M pr op seed pre (some opn) ds) (hgp : GpRun.GpOk GpRun.GP3 GpRun.GP4 s) (hl3 : l < 3) (hFs : MS_TAB_END + 192 ≤ F) (htr : tree < 2 ^ 64) (hrt : tr < 2 ^ 64) (hlf : lf < htN (l + 1))
     (hcr : cr < htCarryT (l + 1)) (hub : UBAt s l tr lf cr mu) (hup : UpAt s l mu)
     (hpc : s.pc = SG_PC_ht_tree) (hsp : s.getReg .x2 = BitVec.ofNat 64 (F + 112)) (htab : MsTabAt s tab l) (ht8 : tab.toNat % 8 = 0) (htlo : F + 112 ≤ tab.toNat)
     (hthi : tab.toNat + 640 ≤ MEMORY_BYTES) (ha0 : s.getReg .x10 = BitVec.ofNat 64 l) (ha1 : s.getReg .x11 = BitVec.ofNat 64 tree)
@@ -103,7 +103,7 @@ theorem treeU_run (hMs : MsUSpec) {s : MachineState} {F l tree M tr lf cr opn : 
   have hup4 : UpAt t4 l mu := ⟨fun i hi => (out _ (by rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega)).trans (hup.row i hi), hup.al, by rw [sp4n]; omega, hmh, fun k hk x hx => by
     have := HtS.dp_addr (l := l + 1) (by omega) hk hx
     exact (out _ (by rw [BitVec.toNat_ofNat]; omega)).trans (hup.dp k hk x hx)⟩
-  have run := hMs t4 l tree tr lf cr nds mu tab (BitVec.ofNat 64 H) p4 hl3 htr hrt hlf hcr hub4 hup4 htab4 ht8 (by rw [sp4n]; omega) hthi
+  have run := hMs t4 l tree tr lf cr nds mu tab (BitVec.ofNat 64 H) p4 ⟨(R4 _ (by decide)).trans ((I2.keep _ (by decide)).trans hgp.1), (R4 _ (by decide)).trans ((I2.keep _ (by decide)).trans hgp.2)⟩ hl3 htr hrt hlf hcr hub4 hup4 htab4 ht8 (by rw [sp4n]; omega) hthi
     (by rw [hHn]; omega) (by rw [hHn]; omega) (by rw [hHn]; simp only [MS_STATE]; omega)
     (fun i h1 h2 => by
       obtain ⟨⟨b1, b2⟩, b3, b4⟩ := tipLeaf_slot C.hl h1 h2
@@ -165,7 +165,7 @@ end TreeT
 
 /-- **`ht_tree` for trees 0 to 2.** -/
 theorem htTreeU_spec (hMs : MsUSpec) : HtTreeUSpec := by
-  intro s seed l tree tr lf cr pre opn ds m mu tab hpc hl3 htr hrt hlf hcr hub hup hm hm8 hmlo hmhi htab ht8 htlo hthi hseed hp1 hp2 hp3 hp4 ho1 ho2 hwd hds hsp ha0 ha1 ha2 ha3 ha4 ha5 ha6
+  intro s seed l tree tr lf cr pre opn ds m mu tab hpc hgp hl3 htr hrt hlf hcr hub hup hm hm8 hmlo hmhi htab ht8 htlo hthi hseed hp1 hp2 hp3 hp4 ho1 ho2 hwd hds hsp ha0 ha1 ha2 ha3 ha4 ha5 ha6
   have hl : l < 4 := by omega
   obtain ⟨hs8, hslo, hshi⟩ := hsp
   simp only [MS_TAB_END] at hslo
@@ -175,7 +175,7 @@ theorem htTreeU_spec (hMs : MsUSpec) : HtTreeUSpec := by
   have hMe : BitVec.ofNat 64 m.toNat = m := by rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]
   have hN := TreeT.htN_bd hl
   have C : TreeT.TreeCtx s F l tree 0x100000 m.toNat (BitVec.ofNat 64 pre.lf) (BitVec.ofNat 64 opn) seed (some pre) (some opn) ds := by
-    refine ⟨hl, by omega, by omega, by omega, hm8, by omega, hmhi, Or.inr rfl, ?_, hseed, ?_, ?_, hds, fun i hi => ?_, fun g hg => ?_, fun i hi => ?_⟩
+    refine ⟨hl, by omega, by omega, by omega, hm8, by omega, hmhi, Or.inr rfl, ?_, hseed, ?_, ?_, hds, fun i hi => ?_, fun g hg => ?_, fun i hi => ?_, hgp.1⟩
     · rw [← hMe] at hm
       exact ⟨(congrArg s.getMem (BitVec.add_zero _).symm).trans (hm.get hl (i := 0) (by decide)), hm.get hl (i := 1) (by decide), hm.get hl (i := 3) (by decide),
         hm.get hl (i := 4) (by decide), hm.get hl (i := 13) (by decide), hm.get hl (i := 14) (by decide)⟩
@@ -193,7 +193,7 @@ theorem htTreeU_spec (hMs : MsUSpec) : HtTreeUSpec := by
     · refine ⟨fun h => ?_, by rintro ⟨⟩; rfl⟩
       by_contra hne
       exact TreeT.ofNat_ne (by omega) (by omega) (fun e => hne (congrArg some e.symm)) h
-  refine (TreeT.treeU_run hMs C hl3 (by simp only [MS_TAB_END]; omega) htr hrt hlf hcr hub hup hpc hx2 htab ht8 (by omega) hthi ha0 ha1 ha2 ha3 ha4 (ha5.trans hMe.symm) ha6).conseq le_rfl ?_
+  refine (TreeT.treeU_run hMs C hgp hl3 (by simp only [MS_TAB_END]; omega) htr hrt hlf hcr hub hup hpc hx2 htab ht8 (by omega) hthi ha0 ha1 ha2 ha3 ha4 (ha5.trans hMe.symm) ha6).conseq le_rfl ?_
   rintro t r c ⟨h1, h2⟩ _
   refine ⟨?_, h2⟩
   rw [stk, hF, show F + 112 - 304 = F - 192 by omega]

@@ -26,7 +26,7 @@ theorem root_fts {u : Nat} (h4 : 4 ≤ u) (h6 : u ≤ 6) :
   interval_cases u <;> decide +kernel
 
 theorem msUF_of (h2 : U2Spec signImage SG_B_ms_search SG_PC_u2_root ufP) : MsUFSpec := by
-  intro s pos tn lf cr l tops m tab heap hpc hu4 hu6 hp _ hlf hcr hub hup htab t8 sp1 t1 h32 h5 h6 hin hst a0 a1 a2
+  intro s pos tn lf cr l tops m tab heap hpc hgp hu4 hu6 hp _ hlf hcr hub hup htab t8 sp1 t1 h32 h5 h6 hin hst a0 a1 a2
   rw [show msCyc 4 = msCyc l from (cyc_fts hu4 hu6).symm]
   obtain ⟨st8, st0, st1⟩ := hst
   have hcase : MsCase (ftsCtx pos tops) (ftsShape l) l l pos := .fts pos tops l hu4 hu6 hp
@@ -89,7 +89,7 @@ theorem msUF_of (h2 : U2Spec signImage SG_B_ms_search SG_PC_u2_root ufP) : MsUFS
   have la1 : LazyAt T s1 (.join β (mTop 4) tl tr) 1 0 (PSt.init (.join β (mTop 4) tl tr)) := lazy_init hT z1 z2 f le_rfl
   have H1 : HalfOK T β (mTop 4) tl tr 1 0 [] ⟨PSt.init tl, PSt.init tr, 0, []⟩ s1 := ⟨la1, by simp [Z.init_es], by simp [Z.init_es], even_init tl, even_init tr⟩
   have mz : MarkZ s1 := fun i hi => z1 _ (by simp only [aMK]; omega) (by simp only [aMK]; omega) (by simp only [aMK]; omega)
-  have S := tryS J h2 (tl.cap + tr.cap + 1) (mTop 4) SKIP_K ⟨PSt.init tl, PSt.init tr, 0, []⟩ s1 b1.pc E1 ⟨(s1.getReg .x25).toNat, ⟨⟨a8, a9⟩, a24, by simp⟩, fun h => absurd rfl h⟩ H1 rfl u0 mz (wf_init tl) (wf_init tr)
+  have S := tryS J h2 (tl.cap + tr.cap + 1) (mTop 4) SKIP_K ⟨PSt.init tl, PSt.init tr, 0, []⟩ s1 b1.pc (GpRun.GpOk.of_regsPreserved hgp b1.regs (by decide) (by decide)) E1 ⟨(s1.getReg .x25).toNat, ⟨⟨a8, a9⟩, a24, by simp⟩, fun h => absurd rfl h⟩ H1 rfl u0 mz (wf_init tl) (wf_init tr)
     (pd_init tl) (pd_init tr) rP rL (by decide) (by dsimp only; omega)
   have i0 : ∀ t : Tr, tot (PSt.init t) = 0 := fun t => (have_tot _).symm.trans (have_init t)
   have m0 : mH β ⟨PSt.init tl, PSt.init tr, 0, []⟩ = 0 := by simp [mH, mN]

@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.Machine.Img
 import ShrincsGolfCandidate.S2795.Machine.Defs
+import ShrincsGolfCandidate.Match.Machine.GpRun
 
 /-!
 # Memory predicates and ideal pieces of the 2,769 verifier

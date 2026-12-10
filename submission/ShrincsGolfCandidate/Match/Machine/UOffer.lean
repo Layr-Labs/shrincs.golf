@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.Match.Machine.SrLazyTree
 import ShrincsGolfCandidate.Match.Machine.LeafMathSpecs
 import ShrincsGolfCandidate.Match.SearchUP
+import ShrincsGolfCandidate.Match.Machine.GpRun
 
 /-!
 # Search of trees 0 to 2: the offers of the first phase (`u1_offers`, `u_offer`, `u_word`, `u_hit`)
@@ -168,7 +169,7 @@ abbrev cWd : Nat := 13900
 
 /-- **One offer**: `u_offer` at `uo`, return address in `ra`, partner's value `w` at `s5`. -/
 def OneSpec (image : Image) (uo hit fail : Word) : Prop :=
-  ∀ (s : MachineState) (U : Up) (F pt e n j : Nat) (v w : Node), s.pc = uo → UpOK U → UFix U s → OC U pt s → (pt = UB + 16 ∨ pt = UB + 32) → ub s 136 = BitVec.ofNat 64 pt →
+  ∀ (s : MachineState) (U : Up) (F pt e n j : Nat) (v w : Node), s.pc = uo → GpRun.GpOk GpRun.GP3 GpRun.GP4 s → UpOK U → UFix U s → OC U pt s → (pt = UB + 16 ∨ pt = UB + 32) → ub s 136 = BitVec.ofNat 64 pt →
     s.getReg .x2 = BitVec.ofNat 64 F → F % 8 = 0 → MS_TAB_END + 48 ≤ F → F + 144 ≤ U.m → s.getReg .x1 &&& ~~~1#64 = s.getReg .x1 →
     s.getReg .x21 = BitVec.ofNat 64 e → e % 8 = 0 → 0x110000 ≤ e → e + 24 ≤ MS_TAB_END → Val s e w → Val s (fixA pt) v →
     s.getReg .x26 = BitVec.ofNat 64 (n + 1) → n < 2 ^ 32 → ub s 120 = BitVec.ofNat 64 j → j < 2 ^ 32 →
@@ -198,7 +199,7 @@ structure TabU (T : Tab) : Prop where
 
 /-- **All partners of a new entry**: `u1_offers` at `u1`, at the root with `h.q ≠ []`. -/
 def U1Spec (image : Image) (b u1 fail : Word) : Prop :=
-  ∀ (s : MachineState) (T : Tab) (U : Up) (c : Ctx) (β N k n j : Nat) (tl tr : Tr) (h : HalfP), s.pc = u1 → TabOK T → TabU T → Fits T c (.join β N tl tr) 1 k 0 → UpOK U →
+  ∀ (s : MachineState) (T : Tab) (U : Up) (c : Ctx) (β N k n j : Nat) (tl tr : Tr) (h : HalfP), s.pc = u1 → GpRun.GpOk GpRun.GP3 GpRun.GP4 s → TabOK T → TabU T → Fits T c (.join β N tl tr) 1 k 0 → UpOK U →
     MS_TAB_END + 48 ≤ T.F → T.F + 144 ≤ U.m → T.F + 144 ≤ T.tb → 0x5000 ≤ T.hp → (∀ v w, c.ask k 0 0 v w = wireHWots U.y U.tree U.lf 0 v w) →
     Env T s → AtJ T s 1 0 → HalfOK T β N tl tr 1 0 [] h s → h.q ≠ [] → UAt T U n j s → 1 ≤ n → n < 2 ^ 32 → j < 2 ^ 32 →
     Amt image s (offP c (accU (skipOK U.y) U.y U.cr) k h.l h.r h.q n j) (66 + 58 * h.q.length + cWd * (j + 1)) fun t r κ m =>
@@ -248,7 +249,7 @@ def u2C (β st : Nat) (l r : PSt) (ul ur : List Nat) (j : Nat) : Nat := 160 + 30
 /-- **Second phase**: `u2_root` at `u2`, with `W = 3`. The call `offP` is the one in `restUP`. An accepted pair ends at `ms_pick` (word 82), after `uh_second`. It needs the image that saves s2 before
 `ld s2,0(t0)`. -/
 def U2Spec (image : Image) (b u2 fail : Word) : Prop :=
-  ∀ (s : MachineState) (T : Tab) (U : Up) (c : Ctx) (β N k n j st : Nat) (tl tr : Tr) (l r : PSt) (ul ur : List Nat), s.pc = u2 → TabOK T → TabU T → Fits T c (.join β N tl tr) 1 k 0 → UpOK U →
+  ∀ (s : MachineState) (T : Tab) (U : Up) (c : Ctx) (β N k n j st : Nat) (tl tr : Tr) (l r : PSt) (ul ur : List Nat), s.pc = u2 → GpRun.GpOk GpRun.GP3 GpRun.GP4 s → TabOK T → TabU T → Fits T c (.join β N tl tr) 1 k 0 → UpOK U →
     4 ≤ T.tip0 → MS_TAB_END + 48 ≤ T.F → T.F + 144 ≤ U.m → T.F + 144 ≤ T.tb → 0x5000 ≤ T.hp → (∀ v w, c.ask k 0 0 v w = wireHWots U.y U.tree U.lf 0 v w) →
     Env T s → AtN T s 1 → TwoAt T β st l r ul ur s → UFix U s → ub s 112 = BitVec.ofNat 64 n → ub s 120 = BitVec.ofNat 64 j → ub s 144 = 3#64 →
     s.getMem (BitVec.ofNat 64 (T.F + 104)) = BitVec.ofNat 64 T.tb → 1 ≤ n → n < 2 ^ 32 → j < 2 ^ 32 →

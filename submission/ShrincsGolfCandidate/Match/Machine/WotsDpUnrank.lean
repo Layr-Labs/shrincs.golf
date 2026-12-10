@@ -13,6 +13,7 @@ open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.WotsCode ShrincsGolfC
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.LeafMathSpecs
+open ShrincsGolfCandidate.S2769.Machine.GpRun
 
 set_option maxRecDepth 8000
 
@@ -43,11 +44,11 @@ theorem split_math {l rk : Nat} (hl : l < 4) (hrk : rk < N_HTX l) :
 theorem addr_eq (b u v w c : Word) (h : u + v + w = c) : b + u + v + w = b + c := by
   rw [← h, BitVec.add_assoc b u v, BitVec.add_assoc b (u + v) w]
 
-theorem unrank_run_tight {image : Image} {b : Word} (hW : WotsAt image b) (s : MachineState) (hpc : s.pc = b + WOTS_unrank_wots) (l rk : Nat) (m : Word)
+theorem unrank_run {image : Image} {b : Word} (hW : WotsAt image b) (s : MachineState) (hpc : s.pc = b + WOTS_unrank_wots) (hgp : GpOk GP3 GP4 s) (l rk : Nat) (m : Word)
     (hl : l < 4) (hrk : rk < N_HTX l) (hm : MetaAt s m l) (hm8 : m.toNat % 8 = 0) (hmlo : (s.getReg .x2).toNat ≤ m.toNat)
     (hmhi : m.toNat + 128 ≤ MEMORY_BYTES) (hdp : DpInMem s (dpA l) (htW l) (htV l)) (hsp : StackOK s 48)
     (ha0 : s.getReg .x10 = m) (ha1 : s.getReg .x11 = BitVec.ofNat 64 rk) (ha2 : s.getReg .x12 = BitVec.ofNat 64 (rk / 2 ^ 64)) :
-    ∃ t k cyc, k ≤ 9500 ∧ cyc ≤ 12050 ∧ Steps image s k cyc t ∧ Ret s t callerClob [(0x1260, 0x1260 + 8 * htL l), stk s 48] ∧
+    ∃ t k cyc, k ≤ 13000 ∧ cyc ≤ 13500 ∧ Steps image s k cyc t ∧ Ret s t callerClob [(0x1260, 0x1260 + 8 * htL l), stk s 48] ∧
       WDigs t (unrankWots l rk) (htL l) := by
   have hc := hW.unrank_wots
   have hh := hW.unrank_half
@@ -61,7 +62,7 @@ theorem unrank_run_tight {image : Image} {b : Word} (hW : WotsAt image b) (s : M
     (fun k hk x hx => by rw [m1]; exact hdp k hk x hx) ms mr (by omega) (b10.trans ha1) (b11.trans ha2) b8 b9
   generalize find (sc (htW l) (htRight l) (htV l)) (htV l + 1) 0 rk = x at *
   generalize hRd : cntW (htW l) (htRight l) (htV l - x.1) = R at *
-  obtain ⟨t4, s4, p4, g1, r4, m4⟩ := call_run hc 28 (w := 0xbbdff0ef#32) rfl rfl t2 p2
+  obtain ⟨t4, s4, p4, g1, r4, m4⟩ := call_run hc 28 (w := 0xbcdff0ef#32) rfl rfl t2 p2
   obtain ⟨t5, k5, c5, hk5, hc5, s5, p5, i10, -, i12, r5, m5⟩ := divmod128_64_spec hW.divmod_128_64 t4
     (p4.trans ((addr_eq _ _ _ _ 0#64 (by decide)).trans (BitVec.add_zero b))) (BitVec.ofNat 64 x.2) (BitVec.ofNat 64 (x.2 / 2 ^ 64)) R mR hRlt
     ((r4 _ (by decide)).trans c11) ((r4 _ (by decide)).trans c12) ((r4 _ (by decide)).trans c15)
@@ -70,8 +71,9 @@ theorem unrank_run_tight {image : Image} {b : Word} (hW : WotsAt image b) (s : M
   rw [hV2] at i10 i12
   rw [Nat.mod_eq_of_lt (mq.trans (cnt_lt64 fw (by omega) _))] at i10
   rw [g1, bv_ret_align hc] at p5
-  obtain ⟨t6, s6, p6, j15, j11, j13, j14, r6, m6⟩ := uwG_run hc t5 p5
-  obtain ⟨t7, s7, p7, n1, r7, m7⟩ := call_run hc 34 (w := 0x014000ef#32) rfl rfl t6 p6
+  have hgp5 : GpOk GP3 GP4 t5 := hgp.of_regsPreserved ((r1.trans r2 (c := callerClob) (by decide) (by decide)).trans (r4.trans r5 (c := callerClob) (by decide) (by decide)) (fun _ h => h) (by decide)) (by decide) (by decide)
+  obtain ⟨t6, s6, p6, j15, j11, j13, j14, r6, m6⟩ := uwG_run hc t5 p5 hgp5
+  obtain ⟨t7, s7, p7, n1, r7, m7⟩ := call_run hc 33 (w := 0x014000ef#32) rfl rfl t6 p6
   have M7 : ∀ a, t7.getMem a = s.getMem a := fun a => by rw [m7, m6, m5, m4, m2, m1]
   obtain ⟨t8, s8, p8, o13, r8, m8, dg8⟩ := half_run hh fw fV f8 fb flo 11 x.1 (x.2 / R) 0x1260 t7 (p7.trans (addr_eq _ _ _ _ _ (by decide))) (by omega) (by omega)
     mx (fun k hk y hy => by rw [M7]; exact hdp k hk y hy) mq (by omega) (by omega) ((r7 _ (by decide)).trans ((r6 _ (by decide)).trans i10))
@@ -113,14 +115,5 @@ theorem unrank_run_tight {image : Image} {b : Word} (hW : WotsAt image b) (s : M
     · obtain ⟨j, rfl⟩ : ∃ j, c = 11 + j := ⟨c - 11, by omega⟩
       rw [List.getD_append_right _ _ _ _ (by omega), hlen, Nat.add_sub_cancel_left, ← dg11 j (by omega)]
       congr 2; omega
-
-theorem unrank_run {image : Image} {b : Word} (hW : WotsAt image b) (s : MachineState) (hpc : s.pc = b + WOTS_unrank_wots) (l rk : Nat) (m : Word)
-    (hl : l < 4) (hrk : rk < N_HTX l) (hm : MetaAt s m l) (hm8 : m.toNat % 8 = 0) (hmlo : (s.getReg .x2).toNat ≤ m.toNat)
-    (hmhi : m.toNat + 128 ≤ MEMORY_BYTES) (hdp : DpInMem s (dpA l) (htW l) (htV l)) (hsp : StackOK s 48)
-    (ha0 : s.getReg .x10 = m) (ha1 : s.getReg .x11 = BitVec.ofNat 64 rk) (ha2 : s.getReg .x12 = BitVec.ofNat 64 (rk / 2 ^ 64)) :
-    ∃ t k cyc, k ≤ 13000 ∧ cyc ≤ 13500 ∧ Steps image s k cyc t ∧ Ret s t callerClob [(0x1260, 0x1260 + 8 * htL l), stk s 48] ∧
-      WDigs t (unrankWots l rk) (htL l) :=
-  let ⟨t, k, cyc, hk, hcyc, st, rt, wd⟩ := unrank_run_tight hW s hpc l rk m hl hrk hm hm8 hmlo hmhi hdp hsp ha0 ha1 ha2
-  ⟨t, k, cyc, by omega, by omega, st, rt, wd⟩
 
 end ShrincsGolfCandidate.S2769.Machine.WDp

@@ -11,10 +11,11 @@ open ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
+open ShrincsGolfCandidate.S2769.Machine.GpRun
 
 set_option maxRecDepth 8000
 
-theorem bgsVerify_spec (s : MachineState) (hpc : s.pc = VF_PC_bgs_verify) (gd : GoodDigest) (p : ParsedSig) (hro : RodataAt s) (hsig : SigInMem s p)
+theorem bgsVerify_spec (s : MachineState) (hpc : s.pc = VF_PC_bgs_verify) (hgp : GpOk GP3 GP4 s) (gd : GoodDigest) (p : ParsedSig) (hro : RodataAt s) (hsig : SigInMem s p)
     (hgd : DigMem s gd) (hsl : SlotsInMem s gd.pos p) (hdig : ∀ j, p.hi j < 136) (hnon : p.non 4 < 128) (hsp : StackOK s 144) (hhi : (s.getReg .x2).toNat ≤ RODATA_LO) :
     SimRun verifyImage s (ftsVerifyM gd p) 27000 (fun t r c =>
       (t.pc = VF_PC_ht_verify ∧ RegsPreserved allClob s t ∧ MemEqOutside [(0x1000, 0x1060), (0x1240, 0x1260), stk s 144] s t ∧ t.getReg .x22 = 0x30a0#64) ∧
@@ -23,7 +24,7 @@ theorem bgsVerify_spec (s : MachineState) (hpc : s.pc = VF_PC_bgs_verify) (gd : 
   have hsub : s.getReg .x2 + 18446744073709551472#64 = BitVec.ofNat 64 ((s.getReg .x2).toNat - 144) := S2795.Machine.VfCommonHelpers.bv_add_neg_imm (k := 144) (by omega)
   have hn : (BitVec.ofNat 64 ((s.getReg .x2).toNat - 144)).toNat = (s.getReg .x2).toNat - 144 := bv_ofNat_toNat_of_lt (by omega)
   let e : FtsVerP.Env gd p := ⟨s, BitVec.ofNat 64 ((s.getReg .x2).toNat - 144), s.getMem (BitVec.ofNat 64 ((s.getReg .x2).toNat - 144)), hro, hsig, hgd, hsl, hdig, hnon, by rw [hn]; omega, by rw [hn]; omega,
-    by rw [hn]; omega⟩
+    by rw [hn]; omega, hgp⟩
   refine SimRun.conseq (FtsVerP.whole (e := e) rfl hpc hsub rfl) (by decide) ?_
   rintro t r c ⟨⟨h1, h2, h3, h4, h5, h6, h7⟩, hc⟩ _
   refine ⟨⟨h1, fun x hx => ?_, h4.mono fun a ha rng hr => ?_, h7⟩, h5, h6, hc⟩

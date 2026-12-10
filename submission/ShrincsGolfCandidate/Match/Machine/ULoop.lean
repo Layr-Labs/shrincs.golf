@@ -187,11 +187,11 @@ theorem bud {L j j1 κ : Nat} (h : j1 ≤ j) (hκ : κ ≤ 48 + 13800 * (j - j1)
   omega
 
 theorem loop_run (g : GP U F pt EB N) {c : Ctx} {k : Nat} {l r : PSt} {f : Nat → Nat × Nat} (hq : ∀ x < N, c.ask k 0 0 (l.at' (f x).1) (r.at' (f x).2) = msgQ U pt v (P x)) :
-    ∀ (ps : List Nat) (n j : Nat) (s : MachineState), ps ≠ [] → s.pc = u1P 28 → LP U F pt EB N P v ps n j s → (∀ x ∈ ps, x < N) → 1 ≤ n → n < 2 ^ 32 → j < 2 ^ 32 →
+    ∀ (ps : List Nat) (n j : Nat) (s : MachineState), ps ≠ [] → s.pc = u1P 28 → GpRun.GpOk GpRun.GP3 GpRun.GP4 s → LP U F pt EB N P v ps n j s → (∀ x ∈ ps, x < N) → 1 ≤ n → n < 2 ^ 32 → j < 2 ^ 32 →
       Amt signImage s (offP c (accU (skipOK U.y) U.y U.cr) k l r (ps.map f) n j) (58 * ps.length + 13800 * (j + 1)) (LPost U F pt EB f ps n j s)
-  | [], _, _, _, h, _, _, _, _, _, _ => absurd rfl h
-  | x :: ps, 0, _, _, _, _, _, _, h, _, _ => by omega
-  | x :: ps, n + 1, j, s, _, hpc, h, hx, _, hn, hj => by
+  | [], _, _, _, h, _, _, _, _, _, _, _ => absurd rfl h
+  | x :: ps, 0, _, _, _, _, _, _, _, h, _, _ => by omega
+  | x :: ps, n + 1, j, s, _, hpc, hgp, h, hx, _, hn, hj => by
     have g1 := g.E1; have g2 := g.E2; have g3 := g.F1; have g4 := g.F2; have g5 := g.E8; have g6 := g.N1
     have hM := roLo; have hTE : MS_TAB_END ≤ 2 ^ 24 := by decide
     have x1 := hx x (by simp)
@@ -202,7 +202,7 @@ theorem loop_run (g : GP U F pt EB N) {c : Ctx} {k : Nat} {l r : PSt} {f : Nat �
     have ocu : OC U pt u := ⟨(k1 _ (by decide)).trans oc.t0, (k1 _ (by decide)).trans oc.a0, (k1 _ (by decide)).trans oc.a1, (k1 _ (by decide)).trans oc.a2, (k1 _ (by decide)).trans oc.a3,
       (k1 _ (by decide)).trans oc.a4, (k1 _ (by decide)).trans oc.a5, (k1 _ (by decide)).trans oc.a6, (k1 _ (by decide)).trans oc.a7, (k1 _ (by decide)).trans oc.s1,
       (k1 _ (by decide)).trans oc.s7, (k1 _ (by decide)).trans oc.s11⟩
-    have one := oneSpec_SG u U F pt (EB + 24 * x) n j v (P x) pu g.up (h.fix.frame g.up g.pt g.F1 g.F2 mu') ocu g.pt ((mu _).trans h.pt) ((k1 _ (by decide)).trans h.sp) g.F8 g.F1 g.F2
+    have one := oneSpec_SG u U F pt (EB + 24 * x) n j v (P x) pu ⟨(k1 _ (by decide)).trans hgp.1, (k1 _ (by decide)).trans hgp.2⟩ g.up (h.fix.frame g.up g.pt g.F1 g.F2 mu') ocu g.pt ((mu _).trans h.pt) ((k1 _ (by decide)).trans h.sp) g.F8 g.F1 g.F2
       (by rw [u1]; decide) u21 (by omega) (by omega) (by omega) ⟨(mu _).trans (h.vs x x1).1, (mu _).trans (h.vs x x1).2.1, (h.vs x x1).2.2⟩ ⟨(mu _).trans h.fx.1, (mu _).trans h.fx.2.1, h.fx.2.2⟩
       ((k1 _ (by decide)).trans h.n) (by omega) ((mu _).trans h.j) hj
     have hc1 : cW1 = 13800 := rfl
@@ -236,7 +236,7 @@ theorem loop_run (g : GP U F pt EB N) {c : Ctx} {k : Nat} {l r : PSt} {f : Nat �
         exact Amt.pure ⟨rsw, msw, pw, (rw' _).trans t26, (mw _).trans tj, by omega, by omega, by simp, hj1, by omega⟩
       · rw [if_neg (by cases ps with | nil => exact absurd rfl e | cons y l => simp [hd1])] at pw
         have hl := h.next g hx rsw (by rw [rw', rt _ (by decide), u8]) msw ocw ((rw' _).trans t26) ((mw _).trans tj)
-        refine (loop_run g hq ps n j1 w e pw hl (fun y hy => hx y (by simp [hy])) (by omega) (by omega) (by omega)).mono le_rfl fun t' r' κ' m' _ h' => ?_
+        refine (loop_run g hq ps n j1 w e pw (GpRun.GpOk.of_regsPreserved hgp rsw (by decide) (by decide)) hl (fun y hy => hx y (by simp [hy])) (by omega) (by omega) (by omega)).mono le_rfl fun t' r' κ' m' _ h' => ?_
         have := LPost.next (x := x) (κ1 := 8 + κ + 2) rsw msw hj1 (by omega) h'
         rwa [show 8 + (κ + (2 + κ')) = 8 + κ + 2 + κ' by omega]
     refine (Amt.steps (k1 := 8) (K := 58 * (ps.length + 1) + 13800 * (j + 1) - 8) su (by decide) (by decide) (Amt.bind one (by omega) ?_)).mono (by simp only [List.length_cons]; omega) (fun _ _ _ _ _ h => h)
@@ -724,7 +724,7 @@ theorem bud2 (j : Nat) : 13800 * (j + 1) + 100 ≤ cWd * (j + 1) := by
 theorem lu_all : ∀ r, r ∉ allClob → r ∉ (.x9 :: .x23 :: .x25 :: .x27 :: luClob : List Reg) := by intro r; cases r <;> decide
 
 /-- **All partners of a new entry**, with an accepted pair up to the last jump of `u_hit`. -/
-theorem u1_run (hb : SrAt signImage SG_B_ms_search) {T : Tab} {U : Up} (g : GU T U) {c : Ctx} {β N k n j : Nat} {tl tr : Tr} {h : HalfP} {s : MachineState} (hpc : s.pc = SG_PC_u1_offers)
+theorem u1_run (hb : SrAt signImage SG_B_ms_search) {T : Tab} {U : Up} (g : GU T U) {c : Ctx} {β N k n j : Nat} {tl tr : Tr} {h : HalfP} {s : MachineState} (hpc : s.pc = SG_PC_u1_offers) (hgp : GpRun.GpOk GpRun.GP3 GpRun.GP4 s)
     (hF : Fits T c (.join β N tl tr) 1 k 0) (hc : ∀ v w, c.ask k 0 0 v w = wireHWots U.y U.tree U.lf 0 v w) (e : Env T s) (hA : AtJ T s 1 0) (hH : HalfOK T β N tl tr 1 0 [] h s) (hq : h.q ≠ [])
     (hu : UAt T U n j s) (hn : 1 ≤ n) (hn' : n < 2 ^ 32) (hj : j < 2 ^ 32) :
     Amt signImage s (offP c (accU (skipOK U.y) U.y U.cr) k h.l h.r h.q n j) (150 + 58 * h.q.length + 13800 * (j + 1))
@@ -745,7 +745,7 @@ theorem u1_run (hb : SrAt signImage SG_B_ms_search) {T : Tab} {U : Up} (g : GU T
   obtain ⟨gp, u, ku, cu, hku, hcu, su, pu, lp, u128, ru, mu, ku'⟩ := start_run hb g (hpc.trans (by decide)) hF e hA hH hu x ps hbd.1 w1 w2 w3 hbd.2
   obtain ⟨n0, ⟨⟨-, r9⟩, r24, -⟩, -⟩ := hA
   have pc := ptU_cases h.s
-  have key := loop_run gp (c := c) (k := k) (l := h.l) (r := h.r) (f := prU h.s x) (fun y _ => (msgQ_ask hc h x y).symm) ps n j u ne pu lp hbd.2 hn hn' hj
+  have key := loop_run gp (c := c) (k := k) (l := h.l) (r := h.r) (f := prU h.s x) (fun y _ => (msgQ_ask hc h x y).symm) ps n j u ne pu (GpRun.GpOk.of_regsPreserved hgp ru (by decide) (by decide)) lp hbd.2 hn hn' hj
   rw [← w0'] at key
   have len : h.q.length = ps.length := by rw [w0', List.length_map]
   rw [← bind_pure (offP c (accU (skipOK U.y) U.y U.cr) k h.l h.r h.q n j)]
@@ -826,9 +826,9 @@ theorem u1_run (hb : SrAt signImage SG_B_ms_search) {T : Tab} {U : Up} (g : GU T
 
 /-- **All partners of a new entry**, up to the twin check (word 69): the last jump of `u_hit` added. -/
 theorem u1Spec_SG (hb : SrAt signImage SG_B_ms_search) : U1Spec signImage SG_B_ms_search SG_PC_u1_offers ufP := by
-  intro s T U c β N k n j tl tr h hpc hT hT' hF hU h1 h2 h3 h4 hc e hA hH hq hu hn hn' hj
+  intro s T U c β N k n j tl tr h hpc hgp hT hT' hF hU h1 h2 h3 h4 hc e hA hH hq hu hn hn' hj
   have bj := bud2 j
-  have key := u1_run hb (g := ⟨hT, hT', hU, h1, h2, h3, h4⟩) hpc hF hc e hA hH hq hu hn hn' hj
+  have key := u1_run hb (g := ⟨hT, hT', hU, h1, h2, h3, h4⟩) hpc hgp hF hc e hA hH hq hu hn hn' hj
   rw [← bind_pure (offP c (accU (skipOK U.y) U.y U.cr) k h.l h.r h.q n j)]
   generalize hX : cWd * (j + 1) = X at bj ⊢
   generalize hY : 13800 * (j + 1) = Y at bj key

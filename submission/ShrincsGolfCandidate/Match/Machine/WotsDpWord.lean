@@ -10,6 +10,7 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.WotsCode ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.S2769.Machine.GpRun
 
 set_option maxRecDepth 8000
 
@@ -18,14 +19,14 @@ private def uwA : List (BitVec 32) := (CODE_unrank_wots.drop 14).take 5
 private def uwB : List (BitVec 32) := (CODE_unrank_wots.drop 19).take 1
 private def uwC : List (BitVec 32) := (CODE_unrank_wots.drop 20).take 1
 private def uwD : List (BitVec 32) := (CODE_unrank_wots.drop 21).take 7
-private def uwG : List (BitVec 32) := (CODE_unrank_wots.drop 29).take 5
-private def uwH : List (BitVec 32) := (CODE_unrank_wots.drop 35).take 4
+private def uwG : List (BitVec 32) := (CODE_unrank_wots.drop 29).take 4
+private def uwH : List (BitVec 32) := (CODE_unrank_wots.drop 34).take 4
 shrincs_block uwQs := symRun {} uwQ 0x1000#64 30
 shrincs_block uwAs := symRun {} uwA 0x1000#64 30
 shrincs_block uwBs := symRun {} uwB 0x1000#64 30
 shrincs_block uwCs := symRun {} uwC 0x1000#64 30
 shrincs_block uwDs := symRun {} uwD 0x1000#64 30
-shrincs_block uwGs := symRun {} uwG 0x1000#64 30
+shrincs_block uwGs := symRunGP {} GP3 GP4 uwG 0x1000#64 30
 shrincs_block uwHs := symRun {} uwH 0x1000#64 30
 private theorem uwQi : allPcIndep uwQ = true := rfl
 private theorem uwAi : allPcIndep uwA = true := rfl
@@ -156,17 +157,17 @@ theorem uwD_run (hpc : s.pc = b + BitVec.ofNat 64 (4 * 21)) {r P : Nat} (hP : P 
   · simp only [SymState.toState_getReg, uwDs.res, RegFile.get, E.eval, BinOp.eval, h11, h7, h12, h28]
     exact hs.2
 
-theorem uwG_run (hpc : s.pc = b + BitVec.ofNat 64 (4 * 29)) : ∃ t, Steps image s 5 5 t ∧ t.pc = b + BitVec.ofNat 64 (4 * 34) ∧
+theorem uwG_run (hpc : s.pc = b + BitVec.ofNat 64 (4 * 29)) (hgp : GpOk GP3 GP4 s) : ∃ t, Steps image s 4 4 t ∧ t.pc = b + BitVec.ofNat 64 (4 * 33) ∧
     t.getReg .x15 = s.getReg .x12 ∧ t.getReg .x11 = s.getReg .x16 ∧ t.getReg .x13 = BitVec.ofNat 64 0x1260 ∧ t.getReg .x14 = BitVec.ofNat 64 11 ∧
     RegsPreserved [.x11, .x13, .x14, .x15] s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  have h := symRun_reloc uwGs uwGi (CodeAt.sub hc 29 5 (by decide)) s hpc (by simp [Result.obligs, uwGs.res, Oblig.all])
-  exact ⟨_, h, bv_reloc_off b _ _ _ (by simp [uwGs.res, E.eval]), rfl, rfl, rfl, rfl, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
+  have h := symRunGP_reloc uwGs uwGi (CodeAt.sub hc 29 4 (by decide)) s hpc hgp (by simp [Result.obligs, uwGs.res, Oblig.all])
+  exact ⟨_, h, bv_reloc_off b _ _ _ (by simp [uwGs.res, E.eval]), rfl, rfl, rfl, rfl, SymState.regsPreservedGP rfl s _ hgp, SymState.memEq_of_nil rfl s _⟩
 
 /-- The second half: its arguments, and the return address back in `ra`; the code of `unrank_half` follows. -/
-theorem uwH_run (hpc : s.pc = b + BitVec.ofNat 64 (4 * 35)) : ∃ t, Steps image s 4 4 t ∧ t.pc = b + BitVec.ofNat 64 (4 * 39) ∧
+theorem uwH_run (hpc : s.pc = b + BitVec.ofNat 64 (4 * 34)) : ∃ t, Steps image s 4 4 t ∧ t.pc = b + BitVec.ofNat 64 (4 * 38) ∧
     t.getReg .x10 = s.getReg .x15 ∧ t.getReg .x11 = s.getReg .x17 ∧ t.getReg .x14 = s.getReg .x30 ∧ t.getReg .x1 = s.getReg .x31 ∧
     RegsPreserved [.x1, .x10, .x11, .x14] s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  have h := symRun_reloc uwHs uwHi (CodeAt.sub hc 35 4 (by decide)) s hpc (by simp [Result.obligs, uwHs.res, Oblig.all])
+  have h := symRun_reloc uwHs uwHi (CodeAt.sub hc 34 4 (by decide)) s hpc (by simp [Result.obligs, uwHs.res, Oblig.all])
   exact ⟨_, h, bv_reloc_off b _ _ _ (by simp [uwHs.res, E.eval]), rfl, rfl, rfl, rfl, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
 end
 

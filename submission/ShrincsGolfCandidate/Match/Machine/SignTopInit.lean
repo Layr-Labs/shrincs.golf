@@ -64,7 +64,7 @@ theorem TA_lt {t3 : Scheme.Top} {i : Nat} (h : FitPair (htShape 3) t3.pair) : TA
 
 /-- Everything between the top tree and the salt. -/
 theorem mid_run (s : MachineState) (hpc : s.pc = mP 10) {seed prf : BitVec 128} {msg : Message} {t3 : Scheme.Top} (hsd : SkSeedInMem s seed) (hpr : SkPrfInMem s prf)
-    (hms : MsgInMem s msg) (hro : RodataAt s) (htb : MsTabs s) (hlv : TopTreeAt s t3) (hmt : CodeW.Dig.M.MidTabAt s) (hz : ∀ a : Word, 0x10000 ≤ a.toNat → a.toNat < 0x40000 → s.getMem a = 0) :
+    (hms : MessageAt s msg) (hro : RodataAt s) (htb : MsTabs s) (hlv : TopTreeAt s t3) (hmt : CodeW.Dig.M.MidTabAt s) (hz : ∀ a : Word, 0x10000 ≤ a.toNat → a.toNat < 0x40000 → s.getMem a = 0) :
     ∃ t k cyc, k ≤ 43900 ∧ cyc ≤ 43900 ∧ Steps signImage s k cyc t ∧ t.pc = mP 141 ∧ t.getReg .x1 = mP 44 ∧ t.getReg .x21 = 0x13b0#64 ∧
       t.getReg .x5 = 0#64 ∧ t.getReg .x10 = 0x1000#64 ∧ t.getReg .x11 = 64#64 ∧
       t.getReg .x12 = 0x1040#64 ∧ t.getReg .x2 = s.getReg .x2 ∧ hashInput t = wirePrfMsg prf msg ∧ Fixed t seed msg t3 ∧
@@ -183,7 +183,7 @@ theorem mid_run (s : MachineState) (hpc : s.pc = mP 10) {seed prf : BitVec 128} 
     rw [m7 a (by omega), m6, m5 a (by omega), o4 a (by omega)]
   have q7 : ∀ a : Word, a.toNat < 0x10000 → u7.getMem a = v4.getMem a := fun a ha => by rw [m7 a (by omega), m6, m5 a (by omega)]
   have fx7 : Fixed u7 seed msg t3 := by
-    refine ⟨⟨(o7 _ (by decide)).trans hsd.1, (o7 _ (by decide)).trans hsd.2⟩, fun i hi => (o7 _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (hms i hi),
+    refine ⟨⟨(o7 _ (by decide)).trans hsd.1, (o7 _ (by decide)).trans hsd.2⟩, fun i hi => (o7 _ (by unfold MSG_ADDR; rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (hms i hi),
       fun i hi => (o7 _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (hro i hi), fun k hk i hi => ?_, hlv.frame fun a ha => o7 a (by omega), fun l hl => ?_, ?_,
       ⟨fun i hi => (o7 _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (hmt.r0 i hi),
        fun i hi => (o7 _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (hmt.r1 i hi),

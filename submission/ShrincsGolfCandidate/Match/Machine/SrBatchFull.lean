@@ -76,7 +76,7 @@ theorem full_spec (hc : SrAt image b) {T : Tab} (h : TabOK T) {s : MachineState}
     have h3 := (h.tbo (T.row i + 8 * k) (by unfold Tab.row; omega) (by unfold Tab.row; omega)).2
     rw [far o2 _ (by unfold Tab.row; omega) (by omega)]
     exact rowW h e hi hk
-  have p2' : s2.pc = ad b 361 := by rw [p2]; unfold ad; rw [BitVec.add_assoc]; rfl
+  have p2' : s2.pc = ad b 349 := by rw [p2]; unfold ad; rw [BitVec.add_assoc]; rfl
   obtain ⟨s3, r3, x13, p3, g3, m3⟩ := base_core hc h hi (w2 0 (by omega)) (w2 1 (by omega)) ⟨(k2 _ (by decide)).trans hN.1, (k2 _ (by decide)).trans hN.2⟩ p2'
   rw [ra2, hc.search.even] at p3
   have k3 : ∀ r ∉ [Reg.x1, .x5, .x6, .x13], s3.getReg r = s.getReg r := fun r hr => by

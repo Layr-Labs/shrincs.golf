@@ -39,7 +39,7 @@ theorem msUF_of (h2 : U2Spec signImage SG_B_ms_search SG_PC_u2_root ufP) : MsUFS
   obtain ⟨y1, y2⟩ := lay_ok 0 (by omega)
   have u1 := hup.al; have u2 := hup.lo; have u3 := hup.hi
   set sp := (s.getReg .x2).toNat with hsp
-  have sm := Wk.sum_ok hcase (sp - 144) tab.toNat heap.toNat (BitVec.ofNat 64 pos) (msLv (ftsCtx pos tops) l)
+  have sm := Wk.sum_ok (scan := false) hcase (sp - 144) tab.toNat heap.toNat (BitVec.ofNat 64 pos) (msLv (ftsCtx pos tops) l) (fun h => nomatch h)
   have f0 := TopE.fits_tab hcase (fun _ => hp) (sp - 144) tab.toNat heap.toNat
   have hT : TabOK (msT l (sp - 144) tab.toNat heap.toNat (BitVec.ofNat 64 pos) (msLv (ftsCtx pos tops) l)) := msT_ok hk (by omega) (by omega) (by omega) t8 (by omega) t1 (by omega) (by omega) h6
   have et : BitVec.ofNat 64 tab.toNat = tab := by simp
@@ -81,7 +81,7 @@ theorem msUF_of (h2 : U2Spec signImage SG_B_ms_search SG_PC_u2_root ufP) : MsUFS
   have J : GJ T ⟨0, tn, lf, cr, m.toNat⟩ (upCtx (ftsCtx pos tops) l 0 tn lf) β (mTop 4) l tl tr :=
     ⟨⟨hT, ⟨P.w0.2.1, P.w0.2.2⟩, ⟨⟨by dsimp only; omega, by dsimp only; omega⟩, by dsimp only; omega, by dsimp only; omega, by dsimp only; omega⟩, by omega, by dsimp only; omega, by omega, by omega⟩,
       hLim, by omega, f, fun v w => by simp only [upCtx, if_true], hfl⟩
-  have e := Wk.wAll_eq hT 206 f
+  have e := Wk.wAll_eq (scan := false) hT 206 f
   obtain ⟨s1, b1, E1, a8, a9, a24, S1, z1, z2, o1⟩ := entryS srAtU.search enterU hT hpc P
   have kp : ∀ x, (x < 0x110000 ∨ T.F + 112 ≤ x ∧ x < 2 ^ 24) → gm s1 x = gm s x := fun x hx => out_at o1 (by omega) (by simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]; omega)
   have fx : UFix ⟨0, tn, lf, cr, m.toNat⟩ s := ⟨hub.hdr.trans (by simp [TAG_H_WOTS]), hub.tree, hub.z0, hub.z1, hub.carry, hub.row.trans em.symm, by dsimp only; rw [em]; exact hup.row, hup.dp⟩
@@ -101,7 +101,7 @@ theorem msUF_of (h2 : U2Spec signImage SG_B_ms_search SG_PC_u2_root ufP) : MsUFS
       | none => u.getReg .x10 = 0#64
       | some (p, a) => u.getReg .x10 = 1#64 ∧ PairAt u heap (.join β (mTop 4) tl tr) p ∧ WDigs u ((decodeHWotsTarget 0 cr a).getD []) (htL 0) := by
     rw [fullUP, ← bind_pure (tryP ..)]
-    simp only [frC] at sm
+    simp only [frC, msCycles, Bool.false_eq_true, if_false] at sm
     unfold PC
     refine Amt.go (k1 := 1364895) b1.run (by decide) (by decide) (by omega) (Amt.bind S (by omega) ?_)
     rintro v y κ m1 hκ ⟨fin, c1⟩

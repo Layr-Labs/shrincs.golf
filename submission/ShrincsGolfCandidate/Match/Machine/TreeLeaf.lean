@@ -47,7 +47,7 @@ theorem htLeaf_spec {image : Image} {E : TreeEnt} (hT : TreeAt image E) (s : Mac
   obtain ⟨t, k1, hk1, a1, p1, r1, m1, R1, x24, S1, S2, z1⟩ := TreeT.lfP_spec hT s hpc hx2 (by omega) (by omega) sphi ha0 ha1 ha2 ha3 ha4 ha5 ha6
   have I0 : TreeT.LeafInv E F l tree lf sv cb s 0 [] t := by
     refine ⟨by rw [p1, if_pos (by omega)], R1, rfl, x24, r1, m1.mono fun a ha => ?_, S1, S2, fun _ h => absurd h (by omega), fun n h1 h2 h3 => z1 n (by omega) h2 h3,
-      fun _ _ h => absurd h (by omega), fun h => absurd h (by omega)⟩
+      fun _ _ h => absurd h (by omega), fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
     simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at ha ⊢
     omega
   -- one round, for any chain

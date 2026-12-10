@@ -51,8 +51,8 @@ theorem found_blk (hb : SrAt image b) (hT : TabOK T) (hPs : PairSpec image b T) 
     ∃ t m k, m ≤ 13 ∧ k ≤ 13 ∧ Steps image s m k t ∧ t.pc = ad b 67 ∧ Env T t ∧ t.getReg .x9 = BitVec.ofNat 64 T.tb ∧ t.getReg .x10 = BitVec.ofNat 64 p.1 ∧
       t.getReg .x11 = BitVec.ofNat 64 p.2 ∧ RegsPreserved allClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have h0 := hT.tip0
-  have hs0 := hb.search.body
-  obtain ⟨t1, a1, p1, r1, K1, M1⟩ := call_step (callAt (i := 14) hs0 42 573 0x015000ef#32 _ rfl rfl (by decide) (by decide)) s (by rw [hpc])
+  have hs0 := hb.search.sub 14 53 (by decide)
+  obtain ⟨t1, a1, p1, r1, K1, M1⟩ := call_step (callAt (i := 14) hs0 42 561 0x7e4000ef#32 _ rfl rfl (by decide) (by decide)) s (by rw [hpc])
   have k1 : ∀ r, r ≠ .x1 → t1.getReg r = s.getReg r := fun r hr => K1 r (by simpa using hr)
   obtain ⟨t2, R2, x10, x11, p2, K2, M2⟩ := hPs t1 1 st p q p1 le_rfl (by omega) ((k1 _ (by decide)).trans hA.2.1) ((M1 _).trans hw) (by
     obtain ⟨e, ps, w0, w1, w2, w3⟩ := hq

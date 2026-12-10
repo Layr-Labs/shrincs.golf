@@ -62,9 +62,9 @@ theorem zhlS (hc : SearchAt image b) : ∀ (m : Nat) {s : MachineState} {a e : N
     | succ i => rw [show a + 8 * (i + 1) = a + 8 + 8 * i by ring]; exact w' i (by omega)
 
 /-- **`m2_zt`** clears `m + 1` buckets; `x6` is the last. -/
-theorem ztS (hc : SearchAt image b) : ∀ (m : Nat) {s : MachineState} {a : Nat}, s.pc = ad b 284 → s.getReg .x5 = BitVec.ofNat 64 a → s.getReg .x6 = BitVec.ofNat 64 (a + 8 * m) →
+theorem ztS (hc : SearchAt image b) : ∀ (m : Nat) {s : MachineState} {a : Nat}, s.pc = ad b 278 → s.getReg .x5 = BitVec.ofNat 64 a → s.getReg .x6 = BitVec.ofNat 64 (a + 8 * m) →
     a % 8 = 0 → a + 8 * (m + 1) ≤ MEMORY_BYTES →
-    ∃ t, Stp image b (3 * (m + 1)) 287 [.x5] s t ∧ Wds t a (m + 1) (fun _ => 0) ∧ MemEqOutside [(a, a + 8 * (m + 1))] s t := by
+    ∃ t, Stp image b (3 * (m + 1)) 281 [.x5] s t ∧ Wds t a (m + 1) (fun _ => 0) ∧ MemEqOutside [(a, a + 8 * (m + 1))] s t := by
   intro m
   induction m with
   | zero =>

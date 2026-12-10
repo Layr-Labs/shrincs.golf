@@ -72,7 +72,7 @@ shrincs_block yD := symRun {} (u2K 56 1) (u2P 56) 60
 shrincs_block yE := symRun {} (u2K 57 1) (u2P 57) 60
 shrincs_block yF := symRun {} (u2K 58 1) (u2P 58) 60
 shrincs_block yG := symRun {} (u2K 59 1) (u2P 59) 60
-shrincs_block zA := symRun {} (u2K 60 7) (u2P 60) 60
+shrincs_block zA := symRun {} (u2K 60 6) (u2P 60) 60
 shrincs_block xA := symRun {} (u2K 28 1) (u2P 28) 60
 shrincs_block xB := symRun {} (u2K 29 7) (u2P 29) 60
 shrincs_block xC := symRun {} (u2K 36 4) (u2P 36) 60
@@ -473,17 +473,19 @@ theorem x_run (s : MachineState) (hpc : s.pc = u2P 29) (EL BU x β M : Nat) (w :
 
 /-- The next left entry. -/
 theorem z_run (s : MachineState) (hpc : s.pc = u2P 60) (EL x : Nat) (h2 : s.getReg .x18 = BitVec.ofNat 64 (x + 1)) (h27 : s.getReg .x27 = BitVec.ofNat 64 UB) (w1 : ub s 152 + 24#64 = BitVec.ofNat 64 EL)
-    (hE : EL % 8 = 0 ∧ EL + 24 * x + 24 ≤ 2 ^ 24) : ∃ t, Steps signImage s 7 7 t ∧ t.pc = u2P 28 ∧ t.getReg .x18 = BitVec.ofNat 64 (fld 48 s EL x) ∧ RegsPreserved [.x6, .x7, .x18] s t ∧
+    (hE : EL % 8 = 0 ∧ EL + 24 * x + 24 ≤ 2 ^ 24) : ∃ t, Steps signImage s 6 9 t ∧ t.pc = u2P 28 ∧ t.getReg .x18 = BitVec.ofNat 64 (fld 48 s EL x) ∧ RegsPreserved [.x6, .x7, .x18] s t ∧
       ∀ a, t.getMem a = s.getMem a := by
-  have e1 : (s.getReg .x18 <<< 1 + s.getReg .x18) <<< 3 + s.getMem (s.getReg .x27 + 152#64) = BitVec.ofNat 64 (EL + 24 * x) := by rw [h2, h27, ubA]; exact ent_adr w1
+  have e1 : 24#64 * s.getReg .x18 + s.getMem (s.getReg .x27 + 152#64) = BitVec.ofNat 64 (EL + 24 * x) := by
+    rw [h2, h27, ubA, show (24#64 : Word) = BitVec.ofNat 64 24 from rfl, ← BitVec.ofNat_mul, ← t24]
+    exact ent_adr w1
   have e16 : BitVec.ofNat 64 (EL + 24 * x) + 16#64 = BitVec.ofNat 64 (EL + 24 * x + 16) := (BitVec.ofNat_add ..).symm
   have e22 : BitVec.ofNat 64 (EL + 24 * x) + 22#64 = BitVec.ofNat 64 (EL + 24 * x + 22) := (BitVec.ofNat_add ..).symm
-  refine ⟨_, u2_steps 60 7 zA (by decide) s hpc ?_, by simp only [Result.toState_pc, zA.res, E.eval] <;> decide, ?_, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
+  refine ⟨_, u2_steps 60 6 zA (by decide) s hpc ?_, by simp only [Result.toState_pc, zA.res, E.eval] <;> decide, ?_, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
   · have a0 : accessValid (s.getReg .x27 + 152#64) 8 = true := by rw [h27]; decide
-    have a1 : accessValid ((s.getReg .x18 <<< 1 + s.getReg .x18) <<< 3 + s.getMem (s.getReg .x27 + 152#64) + 22#64) 2 = true := by rw [e1, e22]; exact av2 (by omega) (by omega)
-    have a2 : (((s.getReg .x18 <<< 1 + s.getReg .x18) <<< 3 + s.getMem (s.getReg .x27 + 152#64)).toNat % 8) = 0 := by rw [e1]; exact al8 (by omega) (by omega)
+    have a1 : accessValid (24#64 * s.getReg .x18 + s.getMem (s.getReg .x27 + 152#64) + 22#64) 2 = true := by rw [e1, e22]; exact av2 (by omega) (by omega)
+    have a2 : ((24#64 * s.getReg .x18 + s.getMem (s.getReg .x27 + 152#64)).toNat % 8) = 0 := by rw [e1]; exact al8 (by omega) (by omega)
     exact ⟨a2, a1, a0⟩
-  · change LoadKind.hu.fromWord (s.getMem ((s.getReg .x18 <<< 1 + s.getReg .x18) <<< 3 + s.getMem (s.getReg .x27 + 152#64) + 16#64)) 6 = _
+  · change LoadKind.hu.fromWord (s.getMem (24#64 * s.getReg .x18 + s.getMem (s.getReg .x27 + 152#64) + 16#64)) 6 = _
     rw [lhu6_eq, e1, e16, fld48u]; rfl
 
 /-! ### All rows -/
@@ -561,7 +563,7 @@ def XPost (T : Tab) (U : Up) (β st : Nat) (l r : PSt) (ur L : List Nat) (n j : 
   | _ => t.pc = ufP
 
 theorem bud4 {o1 o2 R n n' m j j1 κ : Nat} (h : j1 ≤ j) (hn : n' + m = n) (hκ : κ ≤ 10 * o1 + 60 * m + 1 + 13800 * (j - j1)) :
-    8 + (30 * R + 10 * o2 + 60 * n' + 1 + 13800 * (j1 + 1)) ≤ 30 * (R + 1) + 10 * (o1 + o2) + 60 * n + 1 + 13800 * (j + 1) - 21 - κ := by
+    9 + (30 * R + 10 * o2 + 60 * n' + 1 + 13800 * (j1 + 1)) ≤ 30 * (R + 1) + 10 * (o1 + o2) + 60 * n + 1 + 13800 * (j + 1) - 20 - κ := by
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le h
   rw [Nat.add_sub_cancel_left] at hκ
   have e : 13800 * (j1 + d + 1) = 13800 * (j1 + 1) + 13800 * d := by ring
@@ -570,7 +572,7 @@ theorem bud4 {o1 o2 R n n' m j j1 κ : Nat} (h : j1 ≤ j) (hn : n' + m = n) (h�
   generalize 13800 * d = y at *
   omega
 theorem bud5 {o1 o2 R n' m m' j j1 κ κ' : Nat} (h : j1 ≤ j) (hκ : κ ≤ 10 * o1 + 60 * m + 1 + 13800 * (j - j1)) (hκ' : κ' ≤ 30 * R + 10 * o2 + 60 * m' + 1 + 13800 * (j1 + 1)) :
-    21 + (κ + (8 + κ')) ≤ 30 * (R + 1) + 10 * (o1 + o2) + 60 * (m + m') + 1 + 13800 * (j + 1) := by
+    20 + (κ + (9 + κ')) ≤ 30 * (R + 1) + 10 * (o1 + o2) + 60 * (m + m') + 1 + 13800 * (j + 1) := by
   have := n'
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le h
   rw [Nat.add_sub_cancel_left] at hκ
@@ -580,8 +582,8 @@ theorem bud5 {o1 o2 R n' m m' j j1 κ κ' : Nat} (h : j1 ≤ j) (hκ : κ ≤ 10
   generalize 13800 * d = y at *
   omega
 
-theorem bud6 (R o1 o2 n J : Nat) : 10 * o1 + 60 * n + 1 + J ≤ 30 * (R + 1) + 10 * (o1 + o2) + 60 * n + 1 + J - 21 := by omega
-theorem bud7 (R o1 o2 n J : Nat) : 21 + (30 * (R + 1) + 10 * (o1 + o2) + 60 * n + 1 + J - 21) ≤ 30 * (R + 1) + 10 * (o1 + o2) + 60 * n + 1 + J := by omega
+theorem bud6 (R o1 o2 n J : Nat) : 10 * o1 + 60 * n + 1 + J ≤ 30 * (R + 1) + 10 * (o1 + o2) + 60 * n + 1 + J - 20 := by omega
+theorem bud7 (R o1 o2 n J : Nat) : 20 + (30 * (R + 1) + 10 * (o1 + o2) + 60 * n + 1 + J - 20) ≤ 30 * (R + 1) + 10 * (o1 + o2) + 60 * n + 1 + J := by omega
 
 theorem rows_run {T : Tab} {U : Up} (g : GU T U) {c : Ctx} {k β st : Nat} {l r : PSt} {ur : List Nat} (G : N2 T β l r ur) (hst : st < 2 ^ 17) (hc : ∀ v w, c.ask k 0 0 v w = wireHWots U.y U.tree U.lf 0 v w) :
     ∀ (L : List Nat) (n j : Nat) (s : MachineState), s.pc = u2P 28 → X2 T U β st l r ur L n j s → (∀ x ∈ L, x < l.es.length) → 1 ≤ n → n < 2 ^ 32 → j < 2 ^ 32 →
@@ -637,11 +639,11 @@ theorem rows_run {T : Tab} {U : Up} (g : GU T U) {c : Ctx} {k β st : Nat} {l r 
     rw [← hY] at hp
     have ho := oldN_append st (Y.map fun y => (x, y)) (pairsP β l r L ur)
     rw [hp, List.filter_append, offP_append, ho, List.length_cons]
-    obtain ⟨Z, hZ⟩ : ∃ Z, Z = 30 * (L.length + 1) + 10 * (oldN st (Y.map fun y => (x, y)) + oldN st (pairsP β l r L ur)) + 60 * n + 1 + 13800 * (j + 1) - 21 := ⟨_, rfl⟩
+    obtain ⟨Z, hZ⟩ : ∃ Z, Z = 30 * (L.length + 1) + 10 * (oldN st (Y.map fun y => (x, y)) + oldN st (pairsP β l r L ur)) + 60 * n + 1 + 13800 * (j + 1) - 20 := ⟨_, rfl⟩
     have q12 : Steps signImage s 19 19 u := q1.trans q2
     have hZ1 : 10 * oldN st (Y.map fun y => (x, y)) + 60 * n + 1 + 13800 * (j + 1) ≤ Z := by rw [hZ]; exact bud6 ..
-    have hZ2 : 21 + Z ≤ 30 * (L.length + 1) + 10 * (oldN st (Y.map fun y => (x, y)) + oldN st (pairsP β l r L ur)) + 60 * n + 1 + 13800 * (j + 1) := by rw [hZ]; exact bud7 ..
-    refine Amt.mono (Q := XPost T U β st l r ur (x :: L) n j s) (Amt.steps (k1 := 21) (K := Z) q12 (by decide) (by decide) (Amt.bind row hZ1 ?_)) hZ2 (fun _ _ _ _ _ h => h)
+    have hZ2 : 20 + Z ≤ 30 * (L.length + 1) + 10 * (oldN st (Y.map fun y => (x, y)) + oldN st (pairsP β l r L ur)) + 60 * n + 1 + 13800 * (j + 1) := by rw [hZ]; exact bud7 ..
+    refine Amt.mono (Q := XPost T U β st l r ur (x :: L) n j s) (Amt.steps (k1 := 20) (K := Z) q12 (by decide) (by decide) (Amt.bind row hZ1 ?_)) hZ2 (fun _ _ _ _ _ h => h)
     subst hZ
     rintro t y κ m hκ ⟨rt, mt, H⟩
     have o2 := lp_out gp mt
@@ -667,8 +669,8 @@ theorem rows_run {T : Tab} {U : Up} (g : GU T U) {c : Ctx} {k β st : Nat} {l r 
       have msw : MemEqOutside (u2L T.F) s w := fun a ha => (mw a).trans (mst a ha)
       have hw := h.move g G (L' := L) rsw msw (a0.same fun q hq => rw' q (by revert hq; cases q <;> decide)) ((rw' _ (by decide)).trans a2) ((mw _).trans a3) w18 h.chL.2 (fun z hz => hL z (by simp [hz]))
       have key := rows_run g G hst hc L n' j' w pw hw (fun z hz => hL z (by simp [hz])) a4 (by omega) (by omega)
-      refine Amt.mono (Q := fun t' y' κ' m' => XPost T U β st l r ur (x :: L) n j s t' y' (21 + (κ + κ')) (m + m'))
-        (Amt.steps (k1 := 8) (K := 30 * L.length + 10 * oldN st (pairsP β l r L ur) + 60 * n' + 1 + 13800 * (j' + 1)) q3 (by decide) (by decide) (key.mono le_rfl ?_)) (bud4 a6 a5 a7) (fun _ _ _ _ _ h => h)
+      refine Amt.mono (Q := fun t' y' κ' m' => XPost T U β st l r ur (x :: L) n j s t' y' (20 + (κ + κ')) (m + m'))
+        (Amt.steps (k1 := 9) (K := 30 * L.length + 10 * oldN st (pairsP β l r L ur) + 60 * n' + 1 + 13800 * (j' + 1)) q3 (by decide) (by decide) (key.mono le_rfl ?_)) (bud4 a6 a5 a7) (fun _ _ _ _ _ h => h)
       rintro t' y' κ' m' - ⟨b1, b2, b3, b4, b5⟩
       refine ⟨fun q hq => (b1 q hq).trans (rsw q hq), fun a ha => (b2 a ha).trans (msw a ha), by omega, by rw [hp, ho, List.length_cons]; exact bud5 (n' := n') a6 a7 b4, ?_⟩
       rcases y' with (_ | ⟨p, a⟩) | ⟨n'', j''⟩
@@ -739,7 +741,7 @@ theorem hU_run (s : MachineState) (hpc : s.pc = uhP 21) (h27 : s.getReg .x27 = B
 
 /-- Half-steps of the root, then `ms_kids` for both bases. -/
 theorem bA_run (s : MachineState) (hpc : s.pc = u2P 0) (st : Nat) (hst : st < 2 ^ 17) (h22 : s.getReg .x22 = BitVec.ofNat 64 0x110000) (hm : s.getMem (BitVec.ofNat 64 (Tab.sa 1 + 8)) = BitVec.ofNat 64 st) :
-    ∃ t, Steps signImage s 9 9 t ∧ t.pc = ad SG_B_ms_search 366 ∧ t.getReg .x1 = u2P 9 ∧ t.getReg .x27 = BitVec.ofNat 64 UB ∧ t.getReg .x24 = BitVec.ofNat 64 ((st + 1) / 2) ∧
+    ∃ t, Steps signImage s 9 9 t ∧ t.pc = ad SG_B_ms_search 354 ∧ t.getReg .x1 = u2P 9 ∧ t.getReg .x27 = BitVec.ofNat 64 UB ∧ t.getReg .x24 = BitVec.ofNat 64 ((st + 1) / 2) ∧
       t.getReg .x22 = BitVec.ofNat 64 (st / 2) ∧ t.getReg .x10 = BitVec.ofNat 64 (2 ^ 64 - 1) ∧ t.getReg .x11 = BitVec.ofNat 64 (2 ^ 64 - 1) ∧
       RegsPreserved [.x1, .x5, .x10, .x11, .x22, .x24, .x27] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have e : s.getMem (s.getReg .x22 + 40#64) = BitVec.ofNat 64 st := by rw [h22, show BitVec.ofNat 64 0x110000 + 40#64 = BitVec.ofNat 64 (Tab.sa 1 + 8) by decide, hm]

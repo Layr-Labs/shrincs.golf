@@ -20,12 +20,14 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base
 
-theorem searchAt_sg : SearchAt signImage SG_B_ms_search := by
-  have h := CodeAt.sub codeAt_SG_ms_search 2 332 (by decide +kernel)
-  rw [show (CODE_SG_ms_search.drop 2).take 332 = (CODE_ms_search.drop 14).take 332 from by decide +kernel] at h
-  refine ⟨?_⟩
+theorem goAt_sg : GoAt signImage SG_B_ms_search := by
+  have h := CodeAt.sub codeAt_SG_ms_search 2 320 (by decide +kernel)
+  rw [show (CODE_SG_ms_search.drop 2).take 320 = (CODE_ms_search.drop 14).take 320 from by decide +kernel] at h
+  refine ⟨?_, codeAt_SG_ms_go⟩
   rw [show ad SG_B_ms_search 14 = SG_PC_ms_search + BitVec.ofNat 64 (4 * 2) from by decide]
   exact h
+
+theorem searchAt_sg : SearchAt signImage SG_B_ms_search := ⟨Or.inl goAt_sg⟩
 
 end Sr
 
@@ -41,7 +43,7 @@ set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
 shrincs_block kEs := symRun {} (bS 14 4) 0x1000#64 4
-shrincs_block kXs := symRun {} ((CODE_SG_ms_search.drop 334).take 2) 0x1000#64 2
+shrincs_block kXs := symRun {} ((CODE_SG_ms_search.drop 322).take 2) 0x1000#64 2
 shrincs_block kXr := symRun {} ((CODE_restore.drop 0).take 14) 0x1000#64 14
 
 /-- Words 14 to 17 of `ms_search`: the store of `a0` at `104(sp)` and the three copies, in both images. -/
@@ -151,7 +153,7 @@ theorem enter_sg : Enter signImage SG_B_ms_search SG_PC_ms_search 20 := fun s hp
   have e104 := frk e0 104 18446744073709551576#64 (by decide)
   obtain ⟨-, bM⟩ := ok_nat h13
   rw [e104, bv_ofNat_toNat_of_lt (n := F + 104) (by omega)] at bM
-  obtain ⟨t1, st1, p1, x2, r1, sl, ou⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_ms_search 0 2 (by decide +kernel)) 0 (by decide) 0xf70#12 0x24b4#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide)
+  obtain ⟨t1, st1, p1, x2, r1, sl, ou⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_ms_search 0 2 (by decide +kernel)) 0 (by decide) 0xf70#12 0x1e10#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide)
     s (hpc.trans (by decide)) F (by rw [show signExtend12 0xf70#12 = 18446744073709551472#64 from by decide]; exact e0) a8 (by omega)
   have q104 : t1.getReg .x2 + 104#64 = s.getReg .x2 + 18446744073709551576#64 := by rw [x2, e104]; exact bv_ofNat_add F 104
   obtain ⟨t, ⟨st2, tp, tr⟩, g9, g18, g19, m2⟩ := tEs searchAt_sg t1 (p1.trans (by decide)) (by rw [q104]; exact h13)
@@ -164,7 +166,7 @@ theorem enter_sg : Enter signImage SG_B_ms_search SG_PC_ms_search 20 := fun s hp
 
 /-- **Exit of `ms_search` in sign**: `addi t0, sp, 144 ; j restore`, the thirteen loads, `addi sp, t0, 0 ; ret`. -/
 theorem leave_sg : Leave signImage SG_B_ms_search 17 := fun s hpc h0 h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 => by
-  have r1 := symRun_reloc kXs rfl (CodeAt.sub codeAt_SG_ms_search 334 2 (by decide +kernel)) s (hpc.trans (by decide)) (by trivial)
+  have r1 := symRun_reloc kXs rfl (CodeAt.sub codeAt_SG_ms_search 322 2 (by decide +kernel)) s (hpc.trans (by decide)) (by trivial)
   set u := kXs.res.st.toState s _ with hu
   have ur : RegsPreserved [.x5] s u := SymState.regsPreserved rfl s _
   have um : ∀ a, u.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _

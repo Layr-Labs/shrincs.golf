@@ -108,7 +108,7 @@ theorem msUF_of (h2 : U2Spec signImage SG_B_ms_search SG_PC_u2_root ufP) : MsUFS
     have S3 : Sav T s v := S1.out hT fin.mem (by
       simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]; omega)
     obtain ⟨w, r1, r2, r3, r4, r5⟩ := retS srAtU leaveU hT P.sp S3 fin.sp (b1.regs.trans fin.regs (fun _ h => h) (fun r hr => List.mem_cons_of_mem _ hr)) fin.pc
-    refine (Amt.steps (k1 := 17) (K := 0) r1 le_rfl le_rfl (Amt.pure ?_)).mono (by omega) (fun _ _ _ _ _ h => h)
+    refine (Amt.steps (k1 := 17) (K := 0) r1 (by decide) (by decide) (Amt.pure ?_)).mono (by omega) (fun _ _ _ _ _ h => h)
     refine ⟨by omega, ⟨r2, r3, fun a ha => ?_⟩, ?_⟩
     · simp only [uMem, stk, List.cons_append, List.nil_append, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at ha
       have hA : ADDR_UB = 0x4900 := rfl

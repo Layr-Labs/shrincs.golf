@@ -244,7 +244,7 @@ theorem cap_num : (Match2769.Nc 26 0 : ℝ≥0∞) * (Match2769.Zw : ℝ≥0∞)
   exact (ENNReal.le_div_iff_mul_le (Or.inl (pow_ne_zero _ two_ne_zero)) (Or.inl (ENNReal.pow_ne_top ENNReal.ofNat_ne_top))).2 h'
 
 theorem fuel_num : (1 - (Match2769.Zw : ℝ≥0∞) * unitW) ^ M_FTS ≤ (2 ^ 483)⁻¹ := by
-  have h : 340 * 2 ^ 256 ≤ 2 ^ 26 * (Match2769.Zw * (2 ^ 52 * 173 * 167 * 255 ^ 12 * 143 * HMSG_MULT)) := by decide +kernel
+  have h : 340 * 2 ^ 256 ≤ 2 ^ 26 * (Match2769.Zw * (2 ^ 52 * 255 ^ 15 * HMSG_MULT)) := by decide +kernel
   have hc : Fintype.card (BitVec 256) = 2 ^ 256 := S2795.Budgets.card_bitVec_any 256
   rw [← card_choice, ← hc] at h
   unfold unitW

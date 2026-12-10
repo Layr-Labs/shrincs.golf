@@ -138,9 +138,11 @@ theorem keygen_sim (HT : HtTreeSpecK keygenImage KG_PC_ht_tree) (sk : SecretKey)
     · rw [h3]; rfl
     · have hl := kg_limit.2
       have hb := Nat.mul_le_mul_left ORACLE_QUERY_RISCV_CYCLES h5.2
-      have := h5.1
       change c.cycles + 1 < CYCLE_LIMIT
-      exact (fun (a b b2 S L : Nat) (h1 : a ≤ b + S) (h2 : b ≤ b2) (h3 : b2 + S + 1000 < L) => (by omega : a + 1 < L)) _ _ _ _ _ this hb hl
+      calc c.cycles + 1 ≤ ORACLE_QUERY_RISCV_CYCLES * c.blocks + (trCyc 3 + msCyc 3 + 2300) + 1 := Nat.add_le_add_right h5.1 1
+        _ ≤ ORACLE_QUERY_RISCV_CYCLES * (trBl 3 + 1) + (trCyc 3 + msCyc 3 + 2300) + 1000 :=
+          Nat.add_le_add (Nat.add_le_add_right hb _) (by decide)
+        _ < CYCLE_LIMIT := hl
 
 section
 open ShrincsGolf ShrincsGolf.Riscv OracleComp OracleSpec

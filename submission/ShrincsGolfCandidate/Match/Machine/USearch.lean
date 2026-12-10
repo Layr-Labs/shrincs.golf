@@ -37,8 +37,8 @@ theorem Amt.go {image : Image} {α : Type} {s t : MachineState} {n cyc k1 : Nat}
 variable {T : Tab} {U : Up} {c : Ctx} {β N k : Nat} {tl tr : Tr}
 
 /-- The frame of `ms_search` in sign. -/
-theorem enterU : Enter signImage SG_B_ms_search SG_PC_ms_search 20 := enter_sg
-theorem leaveU : Leave signImage SG_B_ms_search 17 := leave_sg
+theorem enterU : Enter signImage SG_B_ms_search SG_PC_ms_search 18 := enter_sg
+theorem leaveU : Leave signImage SG_B_ms_search 15 := leave_sg
 
 /-- One call of the search. -/
 structure GJ (T : Tab) (U : Up) (c : Ctx) (β N k : Nat) (tl tr : Tr) : Prop where
@@ -590,7 +590,7 @@ theorem msU_of (h2 : U2Spec signImage SG_B_ms_search SG_PC_u2_root ufP) : MsUSpe
     have S3 : Sav T s v := S1.out hT fin.mem (by
       simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]; omega)
     obtain ⟨w, r1, r2, r3, r4, r5⟩ := retS srAtU leaveU hT P.sp S3 fin.sp (b1.regs.trans fin.regs (fun _ h => h) (fun r hr => List.mem_cons_of_mem _ hr)) fin.pc
-    refine (Amt.steps (k1 := 17) (K := 0) r1 le_rfl le_rfl (Amt.pure ?_)).mono (by omega) (fun _ _ _ _ _ h => h)
+    refine (Amt.steps (k1 := 17) (K := 0) r1 (by decide) (by decide) (Amt.pure ?_)).mono (by omega) (fun _ _ _ _ _ h => h)
     refine ⟨by omega, ⟨r2, r3, fun a ha => ?_⟩, ?_⟩
     · simp only [uMem, stk, List.cons_append, List.nil_append, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at ha
       have hA : ADDR_UB = 0x4900 := rfl

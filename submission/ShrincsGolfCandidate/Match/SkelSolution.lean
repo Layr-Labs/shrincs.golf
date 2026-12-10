@@ -25,7 +25,7 @@ theorem certificate_of_open (hU : MsUSpec) : ShrincsGolf.Certificate submission6
   certificateP admission69
     (fun
       | .keygen => keygen_ok
-      | .sign => sign_all (htTree_spec treeAt_SG Sr.TopE.ms_spec_sign) Sr.TopE.ms_spec_sign (HtS.TR.tree_round (htTreeU_spec hU))
+      | .sign => sign_all (htTree_spec treeAt_SG treeP_SG treeX_SG rfl Sr.TopE.ms_spec_sign) Sr.TopE.ms_spec_sign (HtS.TR.tree_round (htTreeU_spec hU))
       | .verify => verify_ok rfl)
     (verify_cycles rfl) (by decide)
 

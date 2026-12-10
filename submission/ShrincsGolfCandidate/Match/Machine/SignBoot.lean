@@ -19,7 +19,7 @@ private def endCode := (CODE_open_pad.drop 32).take 3
 
 shrincs_block sgEntry := symRun {} entryCode 0x1000#64 2
 shrincs_block sgPrepare := symRun {} prepareCode 0x31d4#64 3
-shrincs_block mtJump := symRun {} mtJumpCode 0x40cc#64 2
+shrincs_block mtJump := symRun {} mtJumpCode 0x3510#64 2
 shrincs_block roJump := symRun {} roJumpCode 0x24ec#64 2
 shrincs_block nibPre := symRun {} nibPreCode 0x31f0#64 2
 shrincs_block sgEnd := symRun {} endCode 0x3214#64 4

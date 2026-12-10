@@ -204,11 +204,11 @@ theorem pkR (hc : SrAt image b) (hT : TabOK T) (hb : T.F + 144 ≤ T.tb) {tl tr 
   obtain ⟨s1, k1, hk1, h1, A1, e27, m1⟩ := lvlS (p := 85) (fun s h => tPV hc.search s h) (fun s h => tPV2 hc.search s h) hpc L i2 (by omega)
   have E1 : Env T s1 := Env.out (rs := []) E hT (fun r hr => h1.regs r (by revert r; decide)) (fun a _ => m1 a) (by simp) (by simp)
   -- the list
-  obtain ⟨s2, r2, q2, ra2, g2, m2⟩ := SearchAt.callS (i := 88) hc.search rfl rfl s1 h1.pc
+  obtain ⟨s2, r2, q2, ra2, g2, m2⟩ := callS (i := 88) hc.search rfl rfl s1 h1.pc
   have q2' : s2.pc = ad b 361 := by rw [q2]; unfold ad; rw [BitVec.add_assoc]; rfl
   have E2 : Env T s2 := Env.out (rs := []) E1 hT (fun r hr => g2 r (by revert r; decide)) (fun a _ => m2 a) (by simp) (by simp)
   obtain ⟨s3, r3, e13, q3, g3, m3⟩ := base_spec hc hT E2 nd ⟨(g2 _ (by decide)).trans A1.1, (g2 _ (by decide)).trans A1.2⟩ q2'
-  rw [ra2, hc.search.even] at q3
+  rw [ra2, adEven hc.search] at q3
   have mm : ∀ a, s3.getMem a = s.getMem a := fun a => (m3 a).trans ((m2 a).trans (m1 a))
   have k3 : ∀ q ∈ [Reg.x2, .x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23, .x27], s3.getReg q = s1.getReg q := fun q hq => by rw [g3 q (by revert q; decide), g2 q (by revert q; decide)]
   have E3 : Env T s3 := Env.out (rs := []) E1 hT (fun q hq => k3 q (by revert q; decide)) (fun a _ => (m3 a).trans (m2 a)) (by simp) (by simp)

@@ -12,6 +12,8 @@ program need not ask that call again. With `searchM` and `askU fullU` they are t
 Budgets of 2,760: `UnsentBud60Gen.lean` and the files above it.
 -/
 
+set_option maxRecDepth 100000
+
 namespace ShrincsGolfCandidate.S2769.Bud
 
 open ShrincsGolf OracleComp OracleSpec

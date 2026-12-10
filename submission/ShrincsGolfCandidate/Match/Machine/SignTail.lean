@@ -8,12 +8,12 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv
 set_option maxRecDepth 8000
 
 def firstCode : List (BitVec 32) :=
-  [0x01028293#32, 0x26512a23#32, 0x26512823#32, 0x0102d293#32, 0x5440006f#32]
+  [0x01028293#32, 0x26512a23#32, 0x26512823#32, 0x0102d293#32, 0x5e40006f#32]
 
-def secondCode : List (BitVec 32) := [0x00128293#32, 0x26511923#32, 0x2c50006f#32]
+def secondCode : List (BitVec 32) := [0x00128293#32, 0x26511923#32, 0x34d0006f#32]
 
-shrincs_block firstRun := symRun {} firstCode 0x1ee0#64 6
-shrincs_block secondRun := symRun {} secondCode 0x2434#64 4
+shrincs_block firstRun := symRun {} firstCode 0x1efc#64 6
+shrincs_block secondRun := symRun {} secondCode 0x24f0#64 4
 
 private theorem firstFrame (s : MachineState) (sp : s.getReg .x2 = 0xfffd80#64)
     (a : Word) (ha : a ≠ 0xfffff0#64) : (firstRun.res.toState s).getMem a = s.getMem a := by
@@ -68,10 +68,10 @@ private theorem secondWord (s : MachineState) (sp : s.getReg .x2 = 0xfffd80#64)
   rw [sp, show (0xfffd80#64 : Word) + 624#64 = 0xfffff0#64 by decide, if_pos rfl, old, h5] <;> decide
 
 theorem restore {image : Image}
-    (hcA : CodeAt image 0x1ee0#64 firstCode) (hcB : CodeAt image 0x2434#64 secondCode)
-    (s : MachineState) (hp : s.pc = 0x1ee0#64) (sp : s.getReg .x2 = 0xfffd80#64)
+    (hcA : CodeAt image 0x1efc#64 firstCode) (hcB : CodeAt image 0x24f0#64 secondCode)
+    (s : MachineState) (hp : s.pc = 0x1efc#64) (sp : s.getReg .x2 = 0xfffd80#64)
     (h5 : s.getReg .x5 = 0xffffffff87644058#64) :
-    ∃ t, Steps image s 8 8 t ∧ t.pc = 0x2f00#64 ∧ t.getReg .x2 = 0xfffd80#64 ∧
+    ∃ t, Steps image s 8 8 t ∧ t.pc = 0x3044#64 ∧ t.getReg .x2 = 0xfffd80#64 ∧
       t.getReg .x8 = s.getReg .x8 ∧ (∀ a : Word, a ≠ 0xfffff0#64 → t.getMem a = s.getMem a) ∧
       t.getMem 0xfffff0#64 = 0x8764406887654068#64 := by
   have sA := symRun_sound firstRun hcA s hp (by

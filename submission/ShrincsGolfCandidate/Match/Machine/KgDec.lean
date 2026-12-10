@@ -485,10 +485,10 @@ theorem codeAt_rodec : CodeAt keygenImage 0x1c1c#64 rodecCode :=
   CodeAt.sub codeAt_KG_kg_rodec 0 16 (by decide)
 
 private theorem prefix0 : ∀ i < 8, extractByte 0x8e03aa959b9b0388#64 i = kgData.getD i 0#8 := by decide +kernel
-private theorem prefix8 : ∀ i < 8, extractByte 0x0719e4634fa63003#64 i = kgData.getD (8 + i) 0#8 := by decide +kernel
+private theorem prefix8 : ∀ i < 8, extractByte 0x0719ef4f4e842a03#64 i = kgData.getD (8 + i) 0#8 := by decide +kernel
 
 private theorem prefixBytes (s : MachineState) (h0 : s.getMem 0xffff00#64 = 0x8e03aa959b9b0388#64)
-    (h8 : s.getMem 0xffff08#64 = 0x0719e4634fa63003#64) (i : Nat) (hi : i < 16) :
+    (h8 : s.getMem 0xffff08#64 = 0x0719ef4f4e842a03#64) (i : Nat) (hi : i < 16) :
     s.getByte (BitVec.ofNat 64 (0xffff00 + i)) = kgData.getD i 0#8 := by
   by_cases h : i < 8
   · have hb := getByte_aligned_eq s 0xffff00#64 (by decide) 0 i h (by change 0xffff00 + 8 * 0 + i < 2^64; omega)
@@ -531,7 +531,7 @@ private theorem repairedBytes (s : MachineState) (h0 : s.getMem 0xfffff0#64 = 0x
 private theorem readRestored {s t : MachineState} (packed : PackedAt s)
     (frame : ∀ a : Word, a ≠ 0xffff00#64 → a ≠ 0xffff08#64 → a ≠ 0xfffff0#64 → a ≠ 0xfffff8#64 → t.getMem a = s.getMem a)
     (h0 : t.getMem 0xffff00#64 = 0x8e03aa959b9b0388#64)
-    (h8 : t.getMem 0xffff08#64 = 0x0719e4634fa63003#64)
+    (h8 : t.getMem 0xffff08#64 = 0x0719ef4f4e842a03#64)
     (hl : t.getMem 0xfffff0#64 = 0x8080808080808048#64)
     (hs : t.getMem 0xfffff8#64 = 0x80808080#64) : LebAt t := by
   intro i hi

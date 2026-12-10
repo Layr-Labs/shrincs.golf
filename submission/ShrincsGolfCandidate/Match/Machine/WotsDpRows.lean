@@ -1,8 +1,6 @@
 import ShrincsGolfCandidate.Match.Machine.WotsDpTab
 
-/-! # Lane W: the loops of `build_dp0_only`
-
-The 2x unrolled `build_dp0_only` and the frameless `unrank_wots` with their proofs are from prasincs' entry e1c07ca6 (PR #719). -/
+/-! # Lane W: the loops of `build_dp0_only` -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.WDp
 
@@ -122,7 +120,7 @@ def rowsCost (w V : Nat) : Nat → Nat → Nat
 
 /-- The row loop. -/
 theorem rows_run {image : Image} {b : Word} (hc : CodeAt image b CODE_build_dp0_only) {tbl w V : Nat} (h8 : tbl % 8 = 0) (ht : tbl ≤ 0x28000) (hw0 : 0 < w)
-    (hw : w ≤ 54) (hV : V ≤ 444) : ∀ (c k : Nat) (s : MachineState), k + c = 10 → s.pc = b + BitVec.ofNat 64 (4 * 6) → Filled tbl w (V / 2 * 2 + 2) k 0 s →
+    (hw : w ≤ 54) (hV : V ≤ 445) : ∀ (c k : Nat) (s : MachineState), k + c = 10 → s.pc = b + BitVec.ofNat 64 (4 * 6) → Filled tbl w (V / 2 * 2 + 2) k 0 s →
     s.getReg .x11 = BitVec.ofNat 64 11 → s.getReg .x13 = BitVec.ofNat 64 V → s.getReg .x14 = BitVec.ofNat 64 (w - 1) → s.getReg .x15 = BitVec.ofNat 64 (8 * w) →
     s.getReg .x16 = BitVec.ofNat 64 (k + 1) → s.getReg .x17 = BitVec.ofNat 64 (cell tbl k 64) →
     ∃ t n cyc, n ≤ rowsCost w V (c + 1) k ∧ cyc ≤ rowsCost w V (c + 1) k ∧ Steps image s n cyc t ∧ t.pc = b + BitVec.ofNat 64 (4 * 36) ∧
@@ -171,20 +169,14 @@ theorem rows_run {image : Image} {b : Word} (hc : CodeAt image b CODE_build_dp0_
       ((r1 _ (by decide)).trans h14) ((r1 _ (by decide)).trans h15) g16 g17
     refine ⟨u, _, _, ?_, ?_, s1.trans s2, p2, f2, r1.trans r2 (by decide) (fun _ h => h), m1.trans m2, x2⟩ <;> rw [rowsCost] <;> omega
 
-/-- Steps (and cycles) of `build_dp0_only` for layer `l`: odd layers (w = 43) are cheaper. -/
-def dpCost : Nat → Nat
-  | 1 => 19250
-  | 3 => 19250
-  | _ => 23100
-
 theorem build_run {image : Image} {b : Word} (hc : CodeAt image b CODE_build_dp0_only) (s : MachineState) (hpc : s.pc = b) (l : Nat) (hl : l < 4)
     (hz : ∀ a : Word, dpA l ≤ a.toNat → a.toNat < dpA l + 0x18000 → s.getMem a = 0) (ha0 : s.getReg .x10 = BitVec.ofNat 64 (dpA l))
-    (ha1 : s.getReg .x11 = 11#64) (ha2 : s.getReg .x12 = BitVec.ofNat 64 (htW l)) (ha3 : s.getReg .x13 = BitVec.ofNat 64 (htV l)) :
-    ∃ t k cyc, k ≤ dpCost l ∧ cyc ≤ dpCost l ∧ Steps image s k cyc t ∧ Ret s t leafClob [(dpA l, dpA l + 0x18000)] ∧ DpInMem t (dpA l) (htW l) (htV l) ∧
+    (ha1 : s.getReg .x11 = 11#64) (ha2 : s.getReg .x12 = BitVec.ofNat 64 (htW l)) (ha3 : s.getReg .x13 = BitVec.ofNat 64 (htV l))
+    (D : Nat) (hD : rowsCost (htW l) (htV l) 11 0 + 50 ≤ D) :
+    ∃ t k cyc, k ≤ D ∧ cyc ≤ D ∧ Steps image s k cyc t ∧ Ret s t leafClob [(dpA l, dpA l + 0x18000)] ∧ DpInMem t (dpA l) (htW l) (htV l) ∧
       t.getReg .x11 = 11#64 := by
-  obtain ⟨fw0, fw, fV, f8, fb, fc⟩ : 0 < htW l ∧ htW l ≤ 54 ∧ htV l ≤ 444 ∧ dpA l % 8 = 0 ∧ dpA l ≤ 0x28000 ∧ rowsCost (htW l) (htV l) 11 0 + 50 ≤ dpCost l := by
+  obtain ⟨fw0, fw, fV, f8, fb⟩ : 0 < htW l ∧ htW l ≤ 54 ∧ htV l ≤ 445 ∧ dpA l % 8 = 0 ∧ dpA l ≤ 0x28000 := by
     interval_cases l <;> decide
-  generalize dpCost l = D at *
   generalize dpA l = tbl at *
   generalize htW l = w at *
   generalize htV l = V at *

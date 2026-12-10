@@ -25,7 +25,7 @@ variable {image : Image} {b : Word} {T : Tab} {c : Ctx} {s : MachineState}
 
 /-- Steps that change only the registers `cl` (none of `Env`) and no memory. -/
 theorem Env.keepZ {t : MachineState} (h : Env T s) (hr : RegsPreserved [.x1, .x5, .x6, .x7, .x8, .x9, .x24, .x25] s t) (hm : ∀ a, t.getMem a = s.getMem a) : Env T t :=
-  ⟨(hr _ (by decide)).trans h.sp, (hr _ (by decide)).trans h.s2, (hr _ (by decide)).trans h.s3, (hr _ (by decide)).trans h.s4, (hr _ (by decide)).trans h.s5,
+  ⟨(hr _ (by decide)).trans h.sp, (hr _ (by decide)).trans h.gp, (hr _ (by decide)).trans h.s2, (hr _ (by decide)).trans h.s3, (hr _ (by decide)).trans h.s4, (hr _ (by decide)).trans h.s5,
     (hr _ (by decide)).trans h.s6, (hr _ (by decide)).trans h.s7, fun d hd k hk => (hm _).trans (h.tab d hd k hk), fun i h1 h2 => by
       obtain ⟨⟨a, b, c⟩, d, e, f⟩ := h.inp i h1 h2
       exact ⟨⟨(hm _).trans a, (hm _).trans b, (hm _).trans c⟩, (hm _).trans d, (hm _).trans e, (hm _).trans f⟩⟩
@@ -54,7 +54,7 @@ theorem ask_blk (hb : SrAt image b) (hT : TabOK T) (hpc : s.pc = ad b 42) (hE : 
 
 /-- `m1_ask`, the limit of a join. -/
 theorem cap_blk (hb : SrAt image b) (hT : TabOK T) (hpc : s.pc = ad b 46) (hE : Env T s) {i n : Nat} (hi : T.Nd i) (hi' : i < T.tip0) (hA : AtS T s i n) (hn : n ≤ T.room i) :
-    ∃ t, Steps image s 2 2 t ∧ t.pc = ad b (if T.cap i ≤ n then 116 else 48) ∧ Env T t ∧ AtS T t i n ∧ RegsPreserved allClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
+    ∃ t, Steps image s 2 2 t ∧ t.pc = ad b (if T.cap i ≤ n then 112 else 48) ∧ Env T t ∧ AtS T t i n ∧ RegsPreserved allClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have e2 : s.getReg .x9 + 16#64 = BitVec.ofNat 64 (T.row i + 8 * 2) := by rw [hA.1.2]; exact bv_ofNat_add _ _
   obtain ⟨w2, _, w2''⟩ := hT.cap i hi
   have w := (rowW hT hE hi (k := 2) (by omega)).trans w2
@@ -72,7 +72,7 @@ theorem cap_blk (hb : SrAt image b) (hT : TabOK T) (hpc : s.pc = ad b 46) (hE : 
 
 /-- `m1_tip`, the limit of a nonce node. -/
 theorem tip_blk (hb : SrAt image b) (hT : TabOK T) (hpc : s.pc = ad b 61) (hE : Env T s) {i n : Nat} (hA : AtS T s i n) (hn : n ≤ T.R) :
-    ∃ t, Steps image s 1 1 t ∧ t.pc = ad b (if T.R ≤ n then 116 else 62) ∧ Env T t ∧ AtS T t i n ∧ RegsPreserved allClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
+    ∃ t, Steps image s 1 1 t ∧ t.pc = ad b (if T.R ≤ n then 112 else 62) ∧ Env T t ∧ AtS T t i n ∧ RegsPreserved allClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have hR := hT.R
   have a := symRun_reloc l5 rfl (hb.search.sub 61 1 (by decide)) s hpc trivial
   have r := SymState.regsPreserved (st := l5.res.st) (clob := []) rfl s (l5.res.pc.eval s + (b + BitVec.ofNat 64 (4 * 61) - 0x1000#64))

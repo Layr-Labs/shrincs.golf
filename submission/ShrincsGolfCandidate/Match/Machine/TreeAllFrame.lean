@@ -53,7 +53,7 @@ section
 variable {image : Image} {T : TreeEnt} (hT : TreeAt image T) {F l tree H M : Nat} {pr op : Word} {i : Nat}
 include hT
 
-theorem trP_spec (hP : TreePro image T) (s : MachineState) (hpc : s.pc = T.tree_in) (hsp : s.getReg .x2 = BitVec.ofNat 64 (F + 112))
+theorem trP_spec (hP : TreePro image T) (s : MachineState) (hpc : s.pc = T.tree_in) (hgp : s.getReg .x3 = 0x1000#64) (hsp : s.getReg .x2 = BitVec.ofNat 64 (F + 112))
     (hF8 : F % 8 = 0) (hFlo : 0x200000 ≤ F) (hFhi : F + 112 ≤ MEMORY_BYTES)
     (ha0 : s.getReg .x10 = BitVec.ofNat 64 l) (ha1 : s.getReg .x11 = BitVec.ofNat 64 tree) (ha2 : s.getReg .x12 = BitVec.ofNat 64 H)
     (ha3 : s.getReg .x13 = pr) (ha4 : s.getReg .x14 = op) (ha5 : s.getReg .x15 = BitVec.ofNat 64 M) :
@@ -70,7 +70,7 @@ theorem trP_spec (hP : TreePro image T) (s : MachineState) (hpc : s.pc = T.tree_
     oblw)
   refine ⟨_, k0 + 8, by omega, Steps.of_eq (st0.trans st1) (by simp [trP2Sym.res] <;> omega) (by simp [trP2Sym.res] <;> omega),
     bv_reloc_off _ _ _ _ (by simp [trP2Sym.res, E.eval]), fun r hr => ?_, fun a ha => ?_,
-    ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, rfl⟩, fun p hp => ?_, ?_⟩
+    ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, rfl⟩, fun p hp => ?_, ?_⟩
   · rw [SymState.regsPreserved (clob := [.x8, .x9, .x18, .x19, .x20, .x21, .x22]) rfl t0 _ r (by revert hr; cases r <;> decide)]
     exact k0' r (by rintro rfl; exact hr (by decide)) (by rintro rfl; exact hr (by decide))
   · have ha0 := ha _ List.mem_cons_self
@@ -83,6 +83,7 @@ theorem trP_spec (hP : TreePro image T) (s : MachineState) (hpc : s.pc = T.tree_
         subst hkv; simp only [Addr.eval, E.eval, sp0, e96]; rintro rfl; natw at hb'; omega)
     rw [h1 a (by simp only [List.forall_mem_singleton]; omega), mu0 a (by simp only [List.forall_mem_singleton]; omega)]
   · simp only [SymState.toState_getReg, trP2Sym.res, RegFile.get, E.eval, BinOp.eval]; exact sp0
+  · simp only [SymState.toState_getReg, trP2Sym.res, RegFile.get, E.eval, BinOp.eval]; rw [k0' .x3 (by decide) (by decide)]; exact hgp
   · simp only [SymState.toState_getReg, trP2Sym.res, RegFile.get, E.eval, BinOp.eval]; rw [k0' .x10 (by decide) (by decide)]; exact ha0
   · simp only [SymState.toState_getReg, trP2Sym.res, RegFile.get, E.eval, BinOp.eval]; rw [k0' .x11 (by decide) (by decide)]; exact ha1
   · simp only [SymState.toState_getReg, trP2Sym.res, RegFile.get, E.eval, BinOp.eval]; rw [k0' .x12 (by decide) (by decide)]; exact ha2
@@ -98,7 +99,7 @@ theorem trP_spec (hP : TreePro image T) (s : MachineState) (hpc : s.pc = T.tree_
     exact k0' .x16 (by decide) (by decide)
 
 /-- Entry of the keygen routine: `ra` and the table address go to the frame, nothing else is saved. -/
-theorem trPK_spec (hP : TreeProK image T) (s : MachineState) (hpc : s.pc = T.tree_in) (hsp : s.getReg .x2 = BitVec.ofNat 64 (F + 112))
+theorem trPK_spec (hP : TreeProK image T) (s : MachineState) (hpc : s.pc = T.tree_in) (hgp : s.getReg .x3 = 0x1000#64) (hsp : s.getReg .x2 = BitVec.ofNat 64 (F + 112))
     (hF8 : F % 8 = 0) (hFlo : 0x200000 ≤ F) (hFhi : F + 112 ≤ MEMORY_BYTES)
     (ha0 : s.getReg .x10 = BitVec.ofNat 64 l) (ha1 : s.getReg .x11 = BitVec.ofNat 64 tree) (ha2 : s.getReg .x12 = BitVec.ofNat 64 H)
     (ha3 : s.getReg .x13 = pr) (ha4 : s.getReg .x14 = op) (ha5 : s.getReg .x15 = BitVec.ofNat 64 M) :
@@ -115,7 +116,7 @@ theorem trPK_spec (hP : TreeProK image T) (s : MachineState) (hpc : s.pc = T.tre
     oblw)
   refine ⟨_, k0 + 8, by omega, Steps.of_eq (st0.trans st1) (by simp [trP2Sym.res] <;> omega) (by simp [trP2Sym.res] <;> omega),
     bv_reloc_off _ _ _ _ (by simp [trP2Sym.res, E.eval]), fun r hr => ?_, fun a ha => ?_,
-    ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, rfl⟩, ?_, ?_⟩
+    ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, rfl⟩, ?_, ?_⟩
   · rw [SymState.regsPreserved (clob := [.x8, .x9, .x18, .x19, .x20, .x21, .x22]) rfl t0 _ r (by revert hr; cases r <;> decide)]
     exact k0' r (by rintro rfl; exact hr (by decide)) (by rintro rfl; exact hr (by decide))
   · have ha0 := ha _ List.mem_cons_self
@@ -128,6 +129,7 @@ theorem trPK_spec (hP : TreeProK image T) (s : MachineState) (hpc : s.pc = T.tre
         subst hkv; simp only [Addr.eval, E.eval, sp0, e96]; rintro rfl; natw at hb'; omega)
     rw [h1 a (by simp only [List.forall_mem_singleton]; omega), mu0 a (by simp only [List.forall_mem_singleton]; omega)]
   · simp only [SymState.toState_getReg, trP2Sym.res, RegFile.get, E.eval, BinOp.eval]; exact sp0
+  · simp only [SymState.toState_getReg, trP2Sym.res, RegFile.get, E.eval, BinOp.eval]; rw [k0' .x3 (by decide) (by decide)]; exact hgp
   · simp only [SymState.toState_getReg, trP2Sym.res, RegFile.get, E.eval, BinOp.eval]; rw [k0' .x10 (by decide) (by decide)]; exact ha0
   · simp only [SymState.toState_getReg, trP2Sym.res, RegFile.get, E.eval, BinOp.eval]; rw [k0' .x11 (by decide) (by decide)]; exact ha1
   · simp only [SymState.toState_getReg, trP2Sym.res, RegFile.get, E.eval, BinOp.eval]; rw [k0' .x12 (by decide) (by decide)]; exact ha2
@@ -142,18 +144,18 @@ theorem trPK_spec (hP : TreeProK image T) (s : MachineState) (hpc : s.pc = T.tre
     exact k0' .x16 (by decide) (by decide)
 
 /-- Exit (own loads, or `restore`). -/
-theorem trX_spec (hX : TreeEpi image T) (s : MachineState) (hpc : s.pc = T.ht_tree + 0x124#64) (hsp : s.getReg .x2 = BitVec.ofNat 64 F)
+theorem trX_spec (hX : TreeEpi image T) (s : MachineState) (hpc : s.pc = T.ht_tree + 0x120#64) (hsp : s.getReg .x2 = BitVec.ofNat 64 F)
     (hF8 : F % 8 = 0) (hFhi : F + 112 ≤ MEMORY_BYTES) :
     ∃ t k, k ≤ 15 ∧ Steps image s k k t ∧ t.pc = t.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved (.x2 :: .x5 :: treeSave.map Prod.fst) s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
       t.getReg .x2 = BitVec.ofNat 64 (F + 112) ∧ ∀ p ∈ treeSave, t.getReg p.1 = s.getMem (BitVec.ofNat 64 (F + p.2)) :=
   hX s F hpc hsp hF8 hFhi
 
 /-- Arguments of the search. -/
-theorem trT_spec (s : MachineState) (hpc : s.pc = T.ht_tree + 0x114#64) (h : TreeRegs s F l tree H M pr op i) (hF8 : F % 8 = 0) (hFhi : F + 112 ≤ MEMORY_BYTES) :
-    ∃ t, Steps image s 3 3 t ∧ t.pc = T.ht_tree + 0x120#64 ∧ RegsPreserved [.x10, .x11, .x12] s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
+theorem trT_spec (s : MachineState) (hpc : s.pc = T.ht_tree + 0x110#64) (h : TreeRegs s F l tree H M pr op i) (hF8 : F % 8 = 0) (hFhi : F + 112 ≤ MEMORY_BYTES) :
+    ∃ t, Steps image s 3 3 t ∧ t.pc = T.ht_tree + 0x11c#64 ∧ RegsPreserved [.x10, .x11, .x12] s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
       t.getReg .x10 = s.getMem (BitVec.ofNat 64 (F + 96)) ∧ t.getReg .x11 = BitVec.ofNat 64 H ∧ t.getReg .x12 = BitVec.ofNat 64 tree := by
   unfold MEMORY_BYTES at hFhi
-  refine ⟨_, symRun_reloc trTSym rfl (piece (off' := 0x114#64) hT.ht_tree_s3 13 3 (by decide) rfl) s hpc ?_,
+  refine ⟨_, symRun_reloc trTSym rfl (piece (off' := 0x110#64) hT.ht_tree_s3 13 3 (by decide) rfl) s hpc ?_,
     bv_reloc_off _ _ _ _ (by simp [trTSym.res, E.eval]), SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _, ?_, ?_, ?_⟩
   · simp only [Result.obligs, trTSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h.r2]
     oblw

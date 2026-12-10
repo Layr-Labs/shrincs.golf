@@ -76,14 +76,14 @@ theorem leafPro_old (h0 : CodeAt image (En.ht_leaf + 0#64) foLF) (hin : En.leaf_
       simp only [SymState.toState_getMem, foLFSym.res, memEval, Addr.eval, E.eval, hsp, f0, f1, f2, f3, f4, f5, f6, f7, f8, f9] <;> memw
   · rw [hx]; intro p hp; simp [lxL] at hp
 
-theorem leafEpi_old (h5 : CodeAt image (En.ht_leaf + 0x178#64) CODE_ht_leaf_s5) : LeafEpi image En := by
+theorem leafEpi_old (h5 : CodeAt image (En.ht_leaf + 0x168#64) CODE_ht_leaf_s5) : LeafEpi image En := by
   intro s0 s F hpc hsp hF8 hFhi _ _
   unfold MEMORY_BYTES at hFhi
-  have st1 := symRun_reloc foLXSym rfl (piece (off' := 0x178#64) h5 0 11 (by decide) rfl) s hpc (by
+  have st1 := symRun_reloc foLXSym rfl (piece (off' := 0x168#64) h5 0 11 (by decide) rfl) s hpc (by
     simp only [Result.obligs, foLXSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, hsp]
     oblw)
-  have pc1 := bv_reloc_off En.ht_leaf 0x178#64 (foLXSym.res.pc.eval s) 0x1a4#64 (by simp [foLXSym.res, E.eval])
-  have st2 := Steps.of_ret h5 11 rfl (foLXSym.res.st.toState s (foLXSym.res.pc.eval s + (En.ht_leaf + 0x178#64 - 0x1000#64)))
+  have pc1 := bv_reloc_off En.ht_leaf 0x168#64 (foLXSym.res.pc.eval s) 0x194#64 (by simp [foLXSym.res, E.eval])
+  have st2 := Steps.of_ret h5 11 rfl (foLXSym.res.st.toState s (foLXSym.res.pc.eval s + (En.ht_leaf + 0x168#64 - 0x1000#64)))
     (by rw [SymState.toState_pc, pc1, BitVec.add_assoc]; rfl)
   refine ⟨_, 12, by decide, st1.trans st2, rfl, fun r hr => ?_, fun a => ?_, ?_, ?_⟩
   · rw [MachineState.getReg_setPC]
@@ -113,14 +113,14 @@ theorem treePro_old (h0 : CodeAt image (En.ht_tree + 0#64) foTF) (hin : En.tree_
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
       simp only [SymState.toState_getMem, foTFSym.res, memEval, Addr.eval, E.eval, hsp, f0, f1, f2, f3, f4, f5, f6, f7, f8, f9, f10] <;> memw
 
-theorem treeEpi_old (h4 : CodeAt image (En.ht_tree + 0x124#64) treeC4) : TreeEpi image En := by
+theorem treeEpi_old (h4 : CodeAt image (En.ht_tree + 0x120#64) treeC4) : TreeEpi image En := by
   intro s F hpc hsp hF8 hFhi
   unfold MEMORY_BYTES at hFhi
-  have st1 := symRun_reloc foTXSym rfl (piece (off' := 0x124#64) h4 0 12 (by decide) rfl) s hpc (by
+  have st1 := symRun_reloc foTXSym rfl (piece (off' := 0x120#64) h4 0 12 (by decide) rfl) s hpc (by
     simp only [Result.obligs, foTXSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hsp]
     oblw)
-  have pc1 := bv_reloc_off En.ht_tree 0x124#64 (foTXSym.res.pc.eval s) 0x154#64 (by simp [foTXSym.res, E.eval])
-  have st2 := Steps.of_ret h4 12 rfl (foTXSym.res.st.toState s (foTXSym.res.pc.eval s + (En.ht_tree + 0x124#64 - 0x1000#64)))
+  have pc1 := bv_reloc_off En.ht_tree 0x120#64 (foTXSym.res.pc.eval s) 0x150#64 (by simp [foTXSym.res, E.eval])
+  have st2 := Steps.of_ret h4 12 rfl (foTXSym.res.st.toState s (foTXSym.res.pc.eval s + (En.ht_tree + 0x120#64 - 0x1000#64)))
     (by rw [SymState.toState_pc, pc1, BitVec.add_assoc]; rfl)
   refine ⟨_, 13, by decide, st1.trans st2, rfl, fun r hr => ?_, fun a => ?_, ?_, ?_⟩
   · rw [MachineState.getReg_setPC]
@@ -150,14 +150,14 @@ theorem treeProK_old (h0 : CodeAt image (En.ht_tree + 0x28#64) foTFK) (hin : En.
     memw
 
 /-- Exit of the keygen routine: `ra` comes back; `sp` and the registers `s0 … s9` are left as they are. -/
-theorem treeEpiK_old (h4 : CodeAt image (En.ht_tree + 0x124#64) treeK4) : TreeEpiK image En := by
+theorem treeEpiK_old (h4 : CodeAt image (En.ht_tree + 0x120#64) treeK4) : TreeEpiK image En := by
   intro s F hpc hsp hF8 hFhi
   unfold MEMORY_BYTES at hFhi
-  have st1 := symRun_reloc foTXKSym rfl (piece (off' := 0x124#64) h4 0 1 (by decide) rfl) s hpc (by
+  have st1 := symRun_reloc foTXKSym rfl (piece (off' := 0x120#64) h4 0 1 (by decide) rfl) s hpc (by
     simp only [Result.obligs, foTXKSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hsp]
     oblw)
-  have pc1 := bv_reloc_off En.ht_tree 0x124#64 (foTXKSym.res.pc.eval s) 0x128#64 (by simp [foTXKSym.res, E.eval])
-  have st2 := Steps.of_ret h4 1 rfl (foTXKSym.res.st.toState s (foTXKSym.res.pc.eval s + (En.ht_tree + 0x124#64 - 0x1000#64)))
+  have pc1 := bv_reloc_off En.ht_tree 0x120#64 (foTXKSym.res.pc.eval s) 0x124#64 (by simp [foTXKSym.res, E.eval])
+  have st2 := Steps.of_ret h4 1 rfl (foTXKSym.res.st.toState s (foTXKSym.res.pc.eval s + (En.ht_tree + 0x120#64 - 0x1000#64)))
     (by rw [SymState.toState_pc, pc1, BitVec.add_assoc]; rfl)
   refine ⟨_, 2, by decide, st1.trans st2, rfl, fun r hr => ?_, fun a => ?_, ?_⟩
   · rw [MachineState.getReg_setPC]

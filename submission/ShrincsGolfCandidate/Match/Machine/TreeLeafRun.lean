@@ -30,7 +30,7 @@ def saveR (sv L : Nat) : Nat × Nat := if sv = 0 then (0, 0) else (sv, sv + 32 *
 
 /-- Before chain `i`: `s` is the state at the entry of `ht_leaf`, `xs` the chains that are done. -/
 structure LeafInv (T : TreeEnt) (F l tree lf sv : Nat) (cb : Word) (s : MachineState) (i : Nat) (xs : List (Node × Node)) (t : MachineState) : Prop where
-  pc : t.pc = T.ht_leaf + if i < htL l then 0x68#64 else 0x134#64
+  pc : t.pc = T.ht_leaf + if i < htL l then 0x64#64 else 0x128#64
   regs : LeafRegs t F l tree lf sv cb i
   len : xs.length = i
   hi : t.getReg .x24 = BitVec.ofNat 64 (hiMaskOf (xs.map Prod.fst))
@@ -88,7 +88,7 @@ theorem leafLoop_step {image : Image} {T : TreeEnt} (hT : TreeAt image T) {F l t
   refine (SimRun.then_steps_var (M := 10) run ?_).conseq (by omega) (fun _ _ _ h _ => h)
   rintro u y c ⟨p1, n1, r1, m1, o1, oP, c1⟩ _
   obtain ⟨v, st, p2, r2, m2, x27, x24, g0, g1⟩ := lfH_spec hT u p1 (I.regs.keep r1) hi hL2
-  refine ⟨9, 9, v, by decide, st, ?_, cost_mono (cost_add c1 (cost_steps _ _)) (by omega) (by omega)⟩
+  refine ⟨8, 8, v, by decide, st, ?_, cost_mono (cost_add c1 (cost_steps _ _)) (by omega) (by omega)⟩
   have R := I.regs.keep r1
   have k : ∀ r, r ∉ [Reg.x5, .x6, .x24, .x27] → v.getReg r = u.getReg r := r2
   -- memory seen from `t`
@@ -99,7 +99,7 @@ theorem leafLoop_step {image : Image} {T : TreeEnt} (hT : TreeAt image T) {F l t
     simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
     rcases sR with ⟨_, _, e⟩ | ⟨_, _, e⟩ <;> rw [e] <;> omega
   have hlen := I.len
-  refine ⟨p2, ⟨(k _ (by decide)).trans R.r2, (k _ (by decide)).trans R.r8, (k _ (by decide)).trans R.r9, (k _ (by decide)).trans R.r18,
+  refine ⟨p2, ⟨(k _ (by decide)).trans R.r2, (k _ (by decide)).trans R.r3, (k _ (by decide)).trans R.r8, (k _ (by decide)).trans R.r9, (k _ (by decide)).trans R.r18,
     (k _ (by decide)).trans R.r19, (k _ (by decide)).trans R.r20, (k _ (by decide)).trans R.r21, (k _ (by decide)).trans R.r22, x27⟩,
     by simp [hlen], ?_, (I.keep.trans r1 (fun _ h => h) (by decide)).trans r2 (fun _ h => h) (by decide), fun a ha => ?_, fun p hp => ?_, fun p hp => ?_, fun j hj => ?_,
     fun n h1 h2 h3 => ?_, fun h0 j hj => ?_, fun h => ?_⟩
@@ -164,7 +164,7 @@ theorem leafTail_spec {image : Image} {T : TreeEnt} (hT : TreeAt image T) {F l t
       Nat.add_mul_div_left _ _ (Nat.two_pow_pos _), Nat.div_eq_of_lt hlt, Nat.zero_add]
   obtain ⟨t1, a1, p1, r1, m1, x5, x10, x11, x12, g0, g8⟩ := lfQ_spec hT t (by rw [I.pc, if_neg (by omega)]) I.regs hl hlf _ hhm h24
   have hf : fetch image t1 = some (.base .ECALL) := by
-    rw [CodeAt.fetch_at hT.ht_leaf_s6 13 0x00000073#32 rfl t1 (by rw [p1, BitVec.add_assoc]; rfl), decode_ecall]
+    rw [CodeAt.fetch_at hT.ht_leaf_s6 12 0x00000073#32 rfl t1 (by rw [p1, BitVec.add_assoc]; rfl), decode_ecall]
   have hv : hashArgumentsValid t1 = true := by
     rcases layer_cases hl with rfl | rfl | rfl | rfl <;> exact hashArgumentsValid_of t1 _ ADDR_HOUT 2 x10 x11 x12 (by decide) (by decide) (by decide) (by decide) (by decide)
   have hq : hashInput t1 = wireFoldLeaf l tree lf ((xs.drop (foldA l)).map Prod.fst) := by
@@ -196,7 +196,7 @@ theorem leafTail_spec {image : Image} {T : TreeEnt} (hT : TreeAt image T) {F l t
     simp only [List.forall_mem_singleton] at ha
     apply writeHash_getMem_ne <;> rw [x12] <;> rintro rfl <;> revert ha <;> decide
   obtain ⟨t3, a3, p3, ra3, r3, m3⟩ := call_step hT.ht_leaf_c4 (writeHash t1 ans) (by rw [writeHash_pc, p1, BitVec.add_assoc]; rfl)
-  obtain ⟨t4, a4, p4, v0, v1, v2, r4, m4⟩ := houtNodeM_spec hT.hout_nodem t3 p3 ans ((m3 _).trans hwo.1) ((m3 _).trans hwo.2.1)
+  obtain ⟨t4, a4, p4, v0, v1, v2, r4, m4⟩ := houtNodeM_spec hT.hout_nodem t3 p3 ((r3 _ (by decide)).trans ((writeHash_getReg t1 ans .x3).trans ((r1 _ (by decide)).trans I.regs.r3))) ans ((m3 _).trans hwo.1) ((m3 _).trans hwo.2.1)
     ((m3 _).trans hwo.2.2.1)
   have R4 : RegsPreserved (.x24 :: callerClob) t t4 :=
     ((r1.trans (writeHash_regsPreserved [] t1 ans) (fun _ h => h) (by decide)).trans r3 (fun _ h => h) (by decide)).trans r4 (fun _ h => h) (by decide)

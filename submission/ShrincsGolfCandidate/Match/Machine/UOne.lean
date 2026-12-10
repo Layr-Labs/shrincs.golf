@@ -248,13 +248,6 @@ shrincs_block oD := symRun {} (uoC 23 1) (uoP 23) 60
 shrincs_block oE := symRun {} (uoC 24 5) (uoP 24) 60
 shrincs_block oG := symRun {} (uoC 29 1) (uoP 29) 60
 shrincs_block oH := symRun {} (uoC 30 2) (uoP 30) 60
-
-private theorem lhu0_shl17 (w : Word) : LoadKind.hu.fromWord w 0 <<< 17 = (w <<< 48) >>> 31 := by
-  apply BitVec.eq_of_toNat_eq
-  have := w.isLt
-  simp only [LoadKind.fromWord, extractHalfword, BitVec.truncate_eq_setWidth, BitVec.toNat_setWidth, BitVec.toNat_ushiftRight,
-    BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow]
-  omega
 shrincs_block wA := symRun {} (uwC 0 1) (uwP 0) 60
 shrincs_block wB := symRun {} (uwC 1 4) (uwP 1) 60
 shrincs_block wC := symRun {} (uwC 5 3) (uwP 5) 60
@@ -272,6 +265,17 @@ shrincs_block kA := symRun {} (CODE_u_const.take 12) SG_PC_u_const 60
 
 theorem av {n : Nat} (h8 : n % 8 = 0) (hn : n + 8 ≤ 2 ^ 24) : accessValid (BitVec.ofNat 64 n) 8 = true :=
   accessValid_of_nat _ 8 (by rw [bv_ofNat_toNat_of_lt (by omega)]; exact hn) (by rw [bv_ofNat_toNat_of_lt (by omega)]; exact h8)
+
+private theorem av2 {n : Nat} (h8 : n % 8 = 0) (hn : n + 8 ≤ 2 ^ 24) : accessValid (BitVec.ofNat 64 n) 2 = true := by
+  have hM : MEMORY_BYTES = 2 ^ 24 := rfl
+  exact accessValid_of_nat _ 2 (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega) (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)
+
+private theorem hu0_shl17 (w : Word) : (UnOp.ld .hu 0).eval w <<< ((17#64 : Word).toNat % 64) = (w <<< 48) >>> 31 := by
+  unfold UnOp.eval LoadKind.fromWord extractHalfword
+  apply BitVec.eq_of_toNat_eq
+  simp only [show (17#64 : Word).toNat % 64 = 17 from rfl, BitVec.zeroExtend, BitVec.truncate, BitVec.toNat_setWidth, BitVec.toNat_ushiftRight,
+    BitVec.toNat_shiftLeft, Nat.shiftRight_zero, Nat.shiftRight_eq_div_pow, Nat.shiftLeft_eq]
+  have hx := w.isLt; omega
 
 theorem ofN_ne {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) (h : a ≠ b) : BitVec.ofNat 64 a ≠ BitVec.ofNat 64 b := fun h' => by
   have := congrArg BitVec.toNat h'; rw [bv_ofNat_toNat_of_lt ha, bv_ofNat_toNat_of_lt hb] at this; exact h this
@@ -358,21 +362,16 @@ theorem div_run (s : MachineState) (hpc : s.pc = uoP 6) (ly A : Nat) (w0 w1 w2 :
   have e16 : BitVec.ofNat 64 A + 16#64 = BitVec.ofNat 64 (A + 16) := (BitVec.ofNat_add ..).symm
   have hNp := nHtx_pos ly
   set N := N_HTX ly
-  have alA : (BitVec.ofNat 64 A).toNat % 8 = 0 := by rw [bv_ofNat_toNat_of_lt (by omega)]; omega
-  have av2 : accessValid (BitVec.ofNat 64 (A + 16)) 2 = true :=
-    accessValid_of_nat _ 2 (by rw [bv_ofNat_toNat_of_lt (by omega)]; unfold MEMORY_BYTES; omega) (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)
   have sB := uo_steps 6 16 oB (by decide) s hpc (by
     simp only [Result.obligs, oB.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h12, e8, e16, BitVec.add_zero, av hA.1 (by omega),
-      av (n := A + 8) (by omega) (by omega), alA, av2, and_true])
+      av (n := A + 8) (by omega) (by omega), av2 (n := A + 16) (by omega) (by omega), and_true, true_and]
+    rw [bv_ofNat_toNat_of_lt (by omega)]; omega)
   have u30 : (oB.res.toState s).getReg .x30 = BitVec.ofNat 64 q := by
-    simp only [Result.toState_getReg, oB.res, RegFile.get, E.eval, UnOp.eval, BinOp.eval, h12, h15, e8, e16, m1, m2,
-      show (17#64 : Word).toNat % 64 = 17 from rfl, show (47#64 : Word).toNat % 64 = 47 from rfl, lhu0_shl17]; exact eQ
+    simp only [Result.toState_getReg, oB.res, RegFile.get, E.eval, BinOp.eval, h12, h15, e8, e16, m1, m2, hu0_shl17]; exact eQ
   have u28 : (oB.res.toState s).getReg .x28 = BitVec.ofNat 64 (R % 2 ^ 64) := by
-    simp only [Result.toState_getReg, oB.res, RegFile.get, E.eval, UnOp.eval, BinOp.eval, h12, h13, h15, e8, e16, m0, m1, m2,
-      show (17#64 : Word).toNat % 64 = 17 from rfl, show (47#64 : Word).toNat % 64 = 47 from rfl, lhu0_shl17]; exact er0
+    simp only [Result.toState_getReg, oB.res, RegFile.get, E.eval, BinOp.eval, h12, h13, h15, e8, e16, m0, m1, m2, hu0_shl17]; exact er0
   have u29 : (oB.res.toState s).getReg .x29 = BitVec.ofNat 64 (R / 2 ^ 64) := by
-    simp only [Result.toState_getReg, oB.res, RegFile.get, E.eval, UnOp.eval, BinOp.eval, h12, h13, h14, h15, e8, e16, m0, m1, m2,
-      show (17#64 : Word).toNat % 64 = 17 from rfl, show (47#64 : Word).toNat % 64 = 47 from rfl, lhu0_shl17]; exact er1
+    simp only [Result.toState_getReg, oB.res, RegFile.get, E.eval, BinOp.eval, h12, h13, h14, h15, e8, e16, m0, m1, m2, hu0_shl17]; exact er1
   have up : (oB.res.toState s).pc = if (BitVec.ofNat 64 (R / 2 ^ 64)).ult (BitVec.ofNat 64 (N / 2 ^ 64)) = true then uoP 29 else uoP 22 := by
     rw [← u29, ← h14]; exact congrArg₂ (ite _) (by simp only [E.eval]; decide) (by simp only [E.eval]; decide)
   have ur : RegsPreserved [.x6, .x7, .x28, .x29, .x30, .x31] s (oB.res.toState s) := SymState.regsPreserved rfl s _
@@ -560,7 +559,7 @@ theorem ucnt_loop (w1 : Nat) (hw : w1 < 2 ^ 64) (v : List Nat) (hv : v.length �
 /-- What `unrank_wots` does in the sign program (`unrankWots_spec` at `wotsAt_SG`). -/
 def UnrankSG : Prop := ∀ (s : MachineState), s.pc = SG_PC_divmod_128_64 + WOTS_unrank_wots → ∀ (l rk : Nat) (m : Word),
     l < 4 → rk < N_HTX l → MetaAt s m l → m.toNat % 8 = 0 → (s.getReg .x2).toNat ≤ m.toNat → m.toNat + 128 ≤ MEMORY_BYTES → DpInMem s (dpA l) (htW l) (htV l) → StackOK s 48 →
-    s.getReg .x10 = m → s.getReg .x11 = BitVec.ofNat 64 rk → s.getReg .x12 = BitVec.ofNat 64 (rk / 2 ^ 64) →
+    s.getReg .x3 = 0x1000#64 → s.getReg .x10 = m → s.getReg .x11 = BitVec.ofNat 64 rk → s.getReg .x12 = BitVec.ofNat 64 (rk / 2 ^ 64) →
     ∃ t k cyc, k ≤ 13000 ∧ cyc ≤ 13500 ∧ Steps signImage s k cyc t ∧ Ret s t callerClob [(0x1260, 0x1260 + 8 * htL l), stk s 48] ∧ WDigs t (unrankWots l rk) (htL l)
 
 /-- Metadata address and stack pointer of the word part. -/
@@ -672,7 +671,7 @@ theorem uc_sub (r : Reg) : r ∉ callerClob → r ≠ .x9 → r ≠ .x23 → r �
 theorem word_run (hun : UnrankSG) (s : MachineState) (hpc : s.pc = uwP 0) (U : Up) (F pt rk j : Nat) (hU : UpOK U) (fx : UFix U s) (hp : pt = UB + 16 ∨ pt = UB + 32)
     (h2 : s.getReg .x2 = BitVec.ofNat 64 F) (h8 : F % 8 = 0) (hF : MS_TAB_END + 48 ≤ F) (hF2 : F + 144 ≤ U.m) (h27 : s.getReg .x27 = BitVec.ofNat 64 UB) (hrk : rk < N_HTX U.y)
     (h28 : s.getReg .x28 = BitVec.ofNat 64 rk) (h29 : s.getReg .x29 = BitVec.ofNat 64 (rk / 2 ^ 64)) (h136 : ub s 136 = BitVec.ofNat 64 pt) (h120 : ub s 120 = BitVec.ofNat 64 j) (hj : j < 2 ^ 32)
-    (h9 : s.getReg .x9 = BitVec.ofNat 64 (K_HIT_144 * htCarryT U.y)) (h23 : s.getReg .x23 = BitVec.ofNat 64 (htCarryT U.y)) :
+    (h9 : s.getReg .x9 = BitVec.ofNat 64 (K_HIT_144 * htCarryT U.y)) (h23 : s.getReg .x23 = BitVec.ofNat 64 (htCarryT U.y)) (hgp : s.getReg .x3 = 0x1000#64) :
     ∃ t k c, k ≤ 13710 ∧ c ≤ 13710 ∧ Steps signImage s k c t ∧ RegsPreserved callerClob s t ∧ MemEqOutside (offR F pt) s t ∧
       if skipOK U.y (unrankWots U.y rk) = true then t.pc = SG_PC_u_hit ∧ WDigs t (unrankWots U.y rk) (htL U.y) ∧ ∀ y, UB ≤ y → y < UB + 64 → t.getMem (BitVec.ofNat 64 y) = s.getMem (BitVec.ofNat 64 y)
       else if j = 0 then t.pc = ufP else t.pc = s.getReg .x1 &&& ~~~1#64 ∧ OC U pt t ∧ ub t 120 = BitVec.ofNat 64 (j - 1) := by
@@ -693,7 +692,7 @@ theorem word_run (hun : UnrankSG) (s : MachineState) (hpc : s.pc = uwP 0) (U : U
   have mb' : MemEqOutside (offR F pt) s b := fun x hx => (mb x).trans (ma' x hx)
   have fb := fx.frame hU hp hF hF2 mb'
   obtain ⟨c, kc, cc, hkc, hcc, sc, ⟨pc, rc, mc⟩, dc⟩ := hun b pb U.y rk (BitVec.ofNat 64 U.m) hy.2 hrk fb.mt (by omega) (by rw [b2]; omega) (by omega) fb.dp
-    (by unfold StackOK; rw [b2]; omega) (b10.trans fa.m) (by rw [b11, ra, h28]) (by rw [b12, ra, h29])
+    (by unfold StackOK; rw [b2]; omega) (((rb _ (by decide)).trans (ra _)).trans hgp) (b10.trans fa.m) (by rw [b11, ra, h28]) (by rw [b12, ra, h29])
   rw [b1, show uwP 5 &&& ~~~1#64 = uwP 5 by decide] at pc
   have mc' : MemEqOutside (offR F pt) b c := fun x hx => mc x (by
     simp only [offR, stk, b2, eF, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at hx ⊢; omega)
@@ -705,7 +704,7 @@ theorem word_run (hun : UnrankSG) (s : MachineState) (hpc : s.pc = uwP 0) (U : U
   obtain ⟨hlen, hlt, _⟩ := Bud.unrankWots_ok hy.2 hrk
   -- `fold_ok`
   obtain ⟨d, sd, pd, d1, d10, rd, md⟩ := wC_run c pc U.m ((rsc _ (by decide)).trans h27) fc.m (by omega) (by omega)
-  obtain ⟨e, ke, hke, se, e10, pe, re, me⟩ := foldOk_SG d U.y (unrankWots U.y rk) pd hy.2 (by rw [d10, (metaU hy.2 fc.mt).L]) (fun i hi => (md _).trans (dc i hi))
+  obtain ⟨e, ke, hke, se, e10, pe, re, me⟩ := foldOk_SG d U.y (unrankWots U.y rk) pd ((rd _ (by decide)).trans ((rsc _ (by decide)).trans hgp)) hy.2 (by rw [d10, (metaU hy.2 fc.mt).L]) (fun i hi => (md _).trans (dc i hi))
     (fun i hi => by rw [← List.getElem_eq_getD (h := by omega)]; have := hlt _ (List.getElem_mem (l := unrankWots U.y rk) (n := i) (by omega)); omega)
   rw [d1, show uwP 8 &&& ~~~1#64 = uwP 8 by decide] at pe
   have rse : RegsPreserved callerClob s e := fun r hr => (re.mono (c₂ := callerClob) (by decide) r hr).trans ((rd.mono (c₂ := callerClob) (by decide) r hr).trans (rsc r hr))
@@ -804,7 +803,7 @@ theorem msg_input (u : MachineState) (U : Up) (pt : Nat) (v w : Node) (hU : UpOK
   · exact key v w hv hw
 
 theorem oneSpec_of (hun : UnrankSG) : OneSpec signImage SG_PC_u_offer SG_PC_u_hit ufP := by
-  intro s U F pt e n j v w hpc hU fx oc hp h136 h2 h8 hF hF2 h1 h21 he8 he1 he2 hw hv h26 hn h120 hj
+  intro s U F pt e n j v w hpc hU fx oc hp h136 h2 h8 hF hF2 h1 h21 he8 he1 he2 hw hv h26 hn h120 hj hgp
   have hB : UB = 0x4900 := rfl
   have hE := tabE; have hR := roLo; have hy := hU.y; have hmm := hU.m
   have hc1 : cW1 = 13800 := rfl
@@ -861,7 +860,7 @@ theorem oneSpec_of (hun : UnrankSG) : OneSpec signImage SG_PC_u_offer SG_PC_u_hi
   · rw [if_pos hit] at pt'
     obtain ⟨x, kx, cx, hkx, hcx, sx, rx, mx, Hx⟩ := word_run hun t pt' U F pt (hWotsX a % N_HTX U.y) j hU (fx.frame hU hp hF hF2 mst) hp ((rst _ (by decide)).trans h2) h8 hF hF2
       ((rst _ (by decide)).trans oc.s11) (Nat.mod_lt _ hN) (by rw [rt _ (by decide), d28]; apply BitVec.eq_of_toNat_eq; simp) (by rw [rt _ (by decide), d29])
-      ((kt' (UB + 136) (by omega) (by omega)).trans h136) t120 hj ((rst _ (by decide)).trans oc.s1) ((rst _ (by decide)).trans oc.s7)
+      ((kt' (UB + 136) (by omega) (by omega)).trans h136) t120 hj ((rst _ (by decide)).trans oc.s1) ((rst _ (by decide)).trans oc.s7) ((rst _ (by decide)).trans hgp)
     refine ⟨x, _, _, 48 + cW1, S.trans sx, by omega, by omega, le_rfl, rfl, fun r hr => ?_, fun y hy => (mx y hy).trans (mst y hy), ?_⟩
     · rw [rx.mono (c₂ := offClob) (by decide) r hr, rst.mono (c₂ := offClob) (by decide) r hr]
     have x26 : x.getReg .x26 = BitVec.ofNat 64 n := (rx _ (by decide)).trans t26
@@ -891,6 +890,6 @@ theorem oneSpec_of (hun : UnrankSG) : OneSpec signImage SG_PC_u_offer SG_PC_u_hi
 
 /-- **One offer** in the sign program. -/
 theorem oneSpec_SG : OneSpec signImage SG_PC_u_offer SG_PC_u_hit ufP :=
-  oneSpec_of fun s hpc l rk m hl hrk hm hm8 hlo hhi hdp hsp a0 a1 a2 => unrankWots_spec wotsAt_SG s hpc l rk m hl hrk hm hm8 hlo hhi hdp hsp a0 a1 a2
+  oneSpec_of fun s hpc l rk m hl hrk hm hm8 hlo hhi hdp hsp hgp a0 a1 a2 => unrankWots_spec wotsAt_SG s hpc l rk m hl hrk hm hm8 hlo hhi hdp hsp hgp a0 a1 a2
 
 end ShrincsGolfCandidate.S2769.Machine.Sr.UO

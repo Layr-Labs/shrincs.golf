@@ -65,7 +65,7 @@ theorem verify_ok_of (HT : HtSpec) (hv : image .verify = verifyImage) (h : Hash)
   obtain ⟨h1, h2, h3, h4⟩ := verify_eval HT hv h msg pk sig
   exact ⟨h1, h2, h3, lt_of_le_of_lt h4 (by decide)⟩
 
-/-- 551,800 = 200 * 2,759. -/
+/-- 552,400 = 200 * 2,762. -/
 theorem verify_cycles_of (HT : HtSpec) (hv : image .verify = verifyImage) : (sub69 layout69 image).VerificationCycles 551800 :=
   fun h (msg, pk, sig) => (verify_eval HT hv h msg pk sig).2.2.2
 

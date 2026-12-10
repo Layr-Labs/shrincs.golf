@@ -174,7 +174,7 @@ theorem fits_tab {c : Ctx} {t : Tr} {H k w : Nat} (h : MsCase c t H k w) (h40 : 
 
 /-! ### Cycles -/
 
-theorem hard_le {T : Tab} : ∀ (t : Tr) (i : Nat), 206 * t.hardAt ≤ wW T t i
+theorem hard_le {T : Tab} : ∀ (t : Tr) (i : Nat), 212 * t.hardAt ≤ wW T t i
   | .tip r, i => by simp only [Tr.hardAt, wW, cEnt, wTip, tailC]; omega
   | .join _ n l r, i => by
     have h1 := hard_le (T := T) l (2 * i)
@@ -184,8 +184,8 @@ theorem hard_le {T : Tab} : ∀ (t : Tr) (i : Nat), 206 * t.hardAt ≤ wW T t i
 /-! ### `MsSpec3` -/
 
 theorem ms_core {image : Image} {b en : Word} {p q : Nat} {fk : MachineState → MachineState} {cl : List Reg} (hc : SrAt image b) (hEn : FrameIn fk image b en p) (hLv : FrameOut fk cl image b q) (hp : p ≤ 20) (hq : q ≤ 17)
-    (hB : BatchTop image b 206 (wT 206)) (h40 : Pos40) : MsSpecC cl image en := by
-  intro s c t H k w tab heap hpc hcase k3 htab t8 sp1 t1 h32 h5 h6 hin hst a0 a1 a2
+    (hB : BatchTop image b 212 (wT 212)) (h40 : Pos40) : MsSpecC cl image en := by
+  intro s c t H k w tab heap hpc hgp hcase k3 htab t8 sp1 t1 h32 h5 h6 hin hst a0 a1 a2
   obtain ⟨st8, st0, st1⟩ := hst
   obtain ⟨hk, -⟩ := case_tab hcase
   have q1 : MS_TAB_END = srTabHi := rfl
@@ -202,6 +202,7 @@ theorem ms_core {image : Image} {b en : Word} {p q : Nat} {fk : MachineState →
     sp := by
       change s.getReg .x2 = BitVec.ofNat 64 (sp - 144 + 144)
       rw [Nat.sub_add_cancel (by omega), hsp]; simp
+    gp := hgp
     a0 := a0.trans et.symm
     a1 := a1.trans eh.symm
     a2 := a2
@@ -216,10 +217,10 @@ theorem ms_core {image : Image} {b en : Word} {p q : Nat} {fk : MachineState →
   cases t with
   | tip r => have := f.1; change tip0 k ≤ 1 at this; omega
   | join β n tl tr =>
-    have e := wAll_eq hT 206 f
-    have w1 : ∀ (t : Tr) i, 206 * t.hardAt ≤ wT 206 (msT k (sp - 144) tab.toNat heap.toNat (BitVec.ofNat 64 w) (msLv c H)) t i := fun t i => (hard_le t i).trans (Nat.le_add_right _ _)
+    have e := wAll_eq hT 212 f
+    have w1 : ∀ (t : Tr) i, 212 * t.hardAt ≤ wT 212 (msT k (sp - 144) tab.toNat heap.toNat (BitVec.ofNat 64 w) (msLv c H)) t i := fun t i => (hard_le t i).trans (Nat.le_add_right _ _)
     have top := SimRun.inv ((top_spec hc hEn hLv hp hq (lazyTop hc) hB hT hL h4 f (w1 tl 2) (w1 tr 3) P ((flag_tab k hk).trans (if_pos k3)) hpc).run (B := tl.hardAt + tr.hardAt) fun _ _ _ _ h => h.2.2.2.1) (fit_search c (.join β n tl tr) H)
-    have le : topC (msT k (sp - 144) tab.toNat heap.toNat (BitVec.ofNat 64 w) (msLv c H)) 126 (wT 206) (.join β n tl tr) + 4 ≤ msCyc k := by have := left_ge k; rw [topC, e]; omega
+    have le : topC (msT k (sp - 144) tab.toNat heap.toNat (BitVec.ofNat 64 w) (msLv c H)) 126 (wT 212) (.join β n tl tr) + 4 ≤ msCyc k := by have := left_ge k; rw [topC, e]; omega
     refine top.conseq (by omega) fun u y cst ⟨⟨⟨κ, m, _, h1, h2, h3, _, h5⟩, c1, c2⟩, hf⟩ _ => ⟨⟨h1, h2, out_sub h3 ?_⟩, ⟨by omega, c2⟩, ?_⟩
     · have e1 : sp - 144 + 144 = sp := by omega
       change ∀ x ∈ [(0x1000, 0x1060), (0x110000, srTabHi), (sp - 144 + 112, sp - 144 + 144)] ++ [(heap.toNat + 64, heap.toNat + 64 * tip0 k)] ++ [(sp - 144, sp - 144 + 144)], _
@@ -241,7 +242,7 @@ theorem srAt_keygen : SrAt keygenImage KG_B_ms_search :=
 /-- **Both images**, from the bound for few-time positions. -/
 theorem ms_sign (h40 : Pos40) : MsSpec3 signImage SG_PC_ms_search :=
   MsSpecC.spec3 (ms_core (fk := id) (cl := callerClob) srAt_sign (frameIn_of srAt_sign.search enter_sg) (frameOut_of srAt_sign leave_sg) (by decide) (by decide) (batch_all srAt_sign (by decide)) h40)
-/-- Keygen: the short frame of `SrFrameKG`, which does not give back `s0 … s11`. -/
-theorem ms_keygen (h40 : Pos40) : MsSpecC msKG keygenImage KG_EN_ms_search := ms_core srAt_keygen frameIn_kg frameOut_kg (by decide) (by decide) (batch_all srAt_keygen (by decide)) h40
+/-- Keygen: the short frame of `SrFrameKG`, which does not give back `s3 … s9`. -/
+theorem ms_keygen (h40 : Pos40) : MsSpecC msKG keygenImage KG_PC_ms_search := ms_core srAt_keygen frameIn_kg frameOut_kg (by decide) (by decide) (batch_all srAt_keygen (by decide)) h40
 
 end ShrincsGolfCandidate.S2769.Machine.Sr.TopE

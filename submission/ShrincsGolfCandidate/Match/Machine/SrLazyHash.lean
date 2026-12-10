@@ -42,24 +42,25 @@ theorem ofN {x k : Nat} : BitVec.ofNat 64 x + BitVec.ofNat 64 k = BitVec.ofNat 6
 def hCl : List Reg := [.x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17]
 
 /-- The common tail: call `hash_merge_m`, call `hout_nodem`, return to the saved address. `p`: instruction of the first call. -/
-theorem tail_spec (hb : SrAt image b) (hT : TabOK T) {p : Nat} (c1 : CallAt image (ad b p) (ad b 639)) (c2 : CallAt image (ad b (p + 1)) (ad b 627))
+theorem tail_spec (hb : SrAt image b) (hT : TabOK T) {p : Nat} (c1 : CallAt image (ad b p) (ad b 595)) (c2 : CallAt image (ad b (p + 1)) (ad b 584))
     (hc : CodeAt image (ad b (p + 2)) ((CODE_ms_hjoin.drop 13).take 2)) (s : MachineState) (hpc : s.pc = ad b p) {ra : Word} (hsp : s.getReg .x2 = BitVec.ofNat 64 T.F)
+    (hgp : s.getReg .x3 = 0x1000#64)
     (hra : s.getMem (BitVec.ofNat 64 (T.F + 120)) = ra) {q : Node → Node → Query} {x y : Node} (hq : IsAsk q (s.getReg .x10) (s.getReg .x11))
     (hx : s.getReg .x12 = nodeLo0 x ∧ s.getReg .x13 = nodeLo1 x ∧ s.getReg .x14 = BitVec.ofNat 64 (nodeHiBit x))
     (hy : s.getReg .x15 = nodeLo0 y ∧ s.getReg .x16 = nodeLo1 y ∧ s.getReg .x17 = BitVec.ofNat 64 (nodeHiBit y)) :
-    Amt image s (hQuery (q x y)) 39 fun t a _ m => m = 1 ∧ t.pc = ra &&& ~~~1#64 ∧ t.getReg .x1 = ra ∧ t.getReg .x10 = nodeLo0 (merkleNodeOf a) ∧
+    Amt image s (hQuery (q x y)) 38 fun t a _ m => m = 1 ∧ t.pc = ra &&& ~~~1#64 ∧ t.getReg .x1 = ra ∧ t.getReg .x10 = nodeLo0 (merkleNodeOf a) ∧
       t.getReg .x11 = nodeLo1 (merkleNodeOf a) ∧ t.getReg .x12 = 0#64 ∧ RegsPreserved (.x1 :: hCl) s t ∧ MemEqOutside [(0x1000, 0x1060)] s t := by
   obtain ⟨kind, layer, w, i1, i2, st, h1, h2, h3⟩ := hq
   rw [h3]
   obtain ⟨F8, Flo, Fhi⟩ := hT.F
   obtain ⟨t1, a1, p1, r1, k1, m1⟩ := call_step c1 s hpc
   have g : ∀ r, r ≠ .x1 → t1.getReg r = s.getReg r := fun r hr => k1 r (by simpa using hr)
-  have H := hashMergeN_spec hb.merge t1 p1 kind layer w i1 i2 st x y ((g _ (by decide)).trans h1) ((g _ (by decide)).trans h2) ((g _ (by decide)).trans hx.1)
+  have H := hashMergeN_spec hb.merge t1 p1 ((g _ (by decide)).trans hgp) kind layer w i1 i2 st x y ((g _ (by decide)).trans h1) ((g _ (by decide)).trans h2) ((g _ (by decide)).trans hx.1)
     ((g _ (by decide)).trans hx.2.1) ((g _ (by decide)).trans hx.2.2) ((g _ (by decide)).trans hy.1) ((g _ (by decide)).trans hy.2.1) ((g _ (by decide)).trans hy.2.2)
   refine (SimRun.then_steps_var (M := 16) (SimRun.steps_then a1 H) ?_).conseq (by omega) (fun _ _ _ h _ => h)
   rintro t2 a c ⟨c', ⟨p2, w0, w8, w16, _, k2, m2, rfl⟩, _, rfl⟩ _
   obtain ⟨t3, a3, p3, r3, k3, m3⟩ := call_step c2 t2 (by rw [p2, r1]; exact adad b p 1)
-  obtain ⟨t4, a4, p4, v0, v1, v2, k4, m4⟩ := houtNodeM_spec hb.hout t3 p3 a ((m3 _).trans w0) ((m3 _).trans w8) ((m3 _).trans w16)
+  obtain ⟨t4, a4, p4, v0, v1, v2, k4, m4⟩ := houtNodeM_spec hb.hout t3 p3 ((k3 .x3 (by decide)).trans ((k2 .x3 (by decide)).trans ((g _ (by decide)).trans hgp))) a ((m3 _).trans w0) ((m3 _).trans w8) ((m3 _).trans w16)
   have K4 : RegsPreserved (.x1 :: hCl) s t4 :=
     ((k1.trans k2 (by decide) (by decide) : RegsPreserved (.x1 :: hCl) s t2).trans k3 (fun _ h => h) (by decide)).trans k4 (fun _ h => h) (by decide)
   have M4 : MemEqOutside [(0x1000, 0x1060)] s t4 := fun z hz => by rw [m4, m3, m2 z hz, m1]
@@ -80,7 +81,7 @@ theorem tail_spec (hb : SrAt image b) (hT : TabOK T) {p : Nat} (c1 : CallAt imag
   have x1 : (hR.res.st.toState t4 z).getReg .x1 = ra := by
     simp only [SymState.toState_getReg, hR.res, RegFile.get, E.eval, BinOp.eval, sp4, e120, sv]
   have a6 := Steps.of_ret hc 1 rfl (hR.res.st.toState t4 z) p5
-  refine ⟨_, _, _, ?_, ((a3.trans a4).trans a5).trans a6, 39, le_rfl, ?_, ?_, rfl, ?_, x1, v0, v1, ?_, ?_, ?_⟩
+  refine ⟨_, _, _, ?_, ((a3.trans a4).trans a5).trans a6, 38, le_rfl, ?_, ?_, rfl, ?_, x1, v0, v1, ?_, ?_, ?_⟩
   · decide
   · decide
   · decide
@@ -112,7 +113,7 @@ theorem save_spec (hT : TabOK T) {p : Nat} (hc : CodeAt image (ad b p) ((CODE_ms
     dsimp only at this; omega
 
 /-- **`ms_hjoin`** (`askP`): a0, a1 = addresses of the two values. -/
-theorem hjoin_spec (hb : SrAt image b) (hT : TabOK T) (s : MachineState) (hpc : s.pc = ad b 369) (hE : Env T s) {i : Nat} (hi : T.Nd i) (hd : i.log2 < 10) (hat : AtN T s i)
+theorem hjoin_spec (hb : SrAt image b) (hT : TabOK T) (s : MachineState) (hpc : s.pc = ad b 359) (hE : Env T s) {i : Nat} (hi : T.Nd i) (hd : i.log2 < 10) (hat : AtN T s i)
     {q : Node → Node → Query} (hq : IsAsk q (T.hdJ i) T.x2) {x y : Node} {pa pb : Nat} (h10 : s.getReg .x10 = BitVec.ofNat 64 pa) (h11 : s.getReg .x11 = BitVec.ofNat 64 pb)
     (ha : pa % 8 = 0 ∧ 0x1060 ≤ pa ∧ pa + 16 ≤ T.F) (hb' : pb % 8 = 0 ∧ 0x1060 ≤ pb ∧ pb + 16 ≤ T.F) (hx : Val s pa x) (hy : Val s pb y) :
     Amt image s (hQuery (q x y)) 50 fun t a _ m => m = 1 ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = nodeLo0 (merkleNodeOf a) ∧
@@ -140,17 +141,17 @@ theorem hjoin_spec (hb : SrAt image b) (hT : TabOK T) (s : MachineState) (hpc : 
     simp only [Result.obligs, hJ.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, x10, x11, x9, e1]
     refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> refine accessValid_of_align8 ?_ ?_ <;> (try unfold Tab.row) <;> omega)
   generalize hz : hJ.res.pc.eval t1 + _ = z at a2
-  have p2 : z = ad b 380 := hz.symm.trans ((bv_reloc_off (ad b 369) _ 0x1028#64 44#64 rfl).trans (adad b 369 11))
+  have p2 : z = ad b 370 := hz.symm.trans ((bv_reloc_off (ad b 359) _ 0x1028#64 44#64 rfl).trans (adad b 359 11))
   have k2 : RegsPreserved hCl t1 (hJ.res.st.toState t1 z) := SymState.regsPreserved (st := hJ.res.st) rfl t1 z
   have m2 := SymState.memEq_of_nil (st := hJ.res.st) rfl t1 z
-  have H := tail_spec hb hT (p := 380) (callAt hb.hjoin 11 639 0x40c000ef#32 _ rfl rfl (by decide) (by decide)) (callAt hb.hjoin 12 627 0x3d8000ef#32 _ rfl rfl (by decide) (by decide))
-    (by have := CodeAt.sub hb.hjoin 13 2 (by decide); rwa [adad] at this) (hJ.res.st.toState t1 z) p2 ((k2 _ (by decide)).trans ((k1 _).trans hE.sp)) ((m2 _).trans v1)
+  have H := tail_spec hb hT (p := 370) (callAt hb.hjoin 11 595 0x384000ef#32 _ rfl rfl (by decide) (by decide)) (callAt hb.hjoin 12 584 0x354000ef#32 _ rfl rfl (by decide) (by decide))
+    (by have := CodeAt.sub hb.hjoin 13 2 (by decide); rwa [adad] at this) (hJ.res.st.toState t1 z) p2 ((k2 _ (by decide)).trans ((k1 _).trans hE.sp)) ((k2 _ (by decide)).trans ((k1 _).trans hE.gp)) ((m2 _).trans v1)
     (q := q) (x := x) (y := y) (by
       simp only [SymState.toState_getReg, hJ.res, RegFile.get, E.eval, BinOp.eval, x8, x9, x18, e1, tabw, BitVec.add_zero]
       exact hq) (by
       simp only [SymState.toState_getReg, hJ.res, RegFile.get, E.eval, BinOp.eval, x10, e1, far pa (by omega), far (pa + 8) (by omega), hx.1, hx.2.1, hx.2.2, true_and]) (by
       simp only [SymState.toState_getReg, hJ.res, RegFile.get, E.eval, BinOp.eval, x11, e1, far pb (by omega), far (pb + 8) (by omega), hy.1, hy.2.1, hy.2.2, true_and])
-  refine (Amt.steps (k1 := 11) (a1.trans a2) (by decide) (by decide) (H.mono (K' := 39) le_rfl ?_))
+  refine (Amt.steps (k1 := 11) (a1.trans a2) (by decide) (by decide) (H.mono (K' := 39) (by omega) ?_))
   rintro t a k m _ ⟨hm, h1, h2, h3, h4, h5, h6, h7⟩
   refine ⟨hm, h1, h3, h4, h5, fun r hr => ?_, fun w hw => ?_⟩
   · by_cases hr1 : r = .x1
@@ -159,7 +160,7 @@ theorem hjoin_spec (hb : SrAt image b) (hT : TabOK T) (s : MachineState) (hpc : 
   · rw [h7 w (fun r hr => hw r (by simp_all)), m2, m1 w (fun r hr => hw r (by simp_all))]
 
 /-- **`ms_htip`** (`tipP`): nonce `n` in s9. -/
-theorem htip_spec (hb : SrAt image b) (hT : TabOK T) (s : MachineState) (hpc : s.pc = ad b 384) (hE : Env T s) {i n : Nat} (hi : T.tip0 ≤ i) (hi2 : i < 2 * T.tip0)
+theorem htip_spec (hb : SrAt image b) (hT : TabOK T) (s : MachineState) (hpc : s.pc = ad b 374) (hE : Env T s) {i n : Nat} (hi : T.tip0 ≤ i) (hi2 : i < 2 * T.tip0)
     (hd : i.log2 < 10) (hat : AtN T s i) (h25 : s.getReg .x25 = BitVec.ofNat 64 n) {q : Node → Node → Query} (hq : IsAsk q (T.hdT i n) (T.w1T i)) :
     Amt image s (hQuery (q (T.inp i).1 (T.inp i).2)) 56 fun t a _ m => m = 1 ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = nodeLo0 (merkleNodeOf a) ∧
       t.getReg .x11 = nodeLo1 (merkleNodeOf a) ∧ t.getReg .x12 = 0#64 ∧ RegsPreserved hCl s t ∧ MemEqOutside [(0x1000, 0x1060), (T.F + 120, T.F + 128)] s t := by
@@ -214,19 +215,19 @@ theorem htip_spec (hb : SrAt image b) (hT : TabOK T) (s : MachineState) (hpc : s
     simp only [SymState.toState_getReg, hT'.res, RegFile.get, E.eval, BinOp.eval, x8, x19]
     change t1.getMem (_ + BitVec.ofNat 64 i <<< 6 + _) = _ ∧ t1.getMem (_ + BitVec.ofNat 64 i <<< 6 + _) = _ ∧ t1.getMem (_ + BitVec.ofNat 64 i <<< 6 + _) = _
     rw [e6]; simp only [e1, Nat.add_assoc]; exact ⟨r0, r1, r2⟩
-  have P2 : z = ad b (if T.few then 401 else 398) := by
+  have P2 : z = ad b (if T.few then 391 else 388) := by
     rw [← hz]
     dsimp only [hT'.res, E.eval]
     simp only [x23]
     cases T.few
-    · exact (bv_reloc_off (ad b 384) _ 0x1034#64 56#64 rfl).trans (adad b 384 14)
-    · exact (bv_reloc_off (ad b 384) _ 0x1040#64 68#64 rfl).trans (adad b 384 17)
+    · exact (bv_reloc_off (ad b 374) _ 0x1034#64 56#64 rfl).trans (adad b 374 14)
+    · exact (bv_reloc_off (ad b 374) _ 0x1040#64 68#64 rfl).trans (adad b 374 17)
   have pc2 : (hT'.res.st.toState t1 z).pc = z := rfl
   have a2' : Steps image t1 13 13 (hT'.res.st.toState t1 z) := a2
   clear a2 hz
   generalize hT'.res.st.toState t1 z = t2 at *
   -- the two ways to the header
-  obtain ⟨t3, a3, p3, k3, m3, h10, h11⟩ : ∃ t3, Steps image t2 3 3 t3 ∧ t3.pc = ad b 404 ∧ RegsPreserved [.x6, .x10, .x11] t2 t3 ∧ (∀ a, t3.getMem a = t2.getMem a) ∧
+  obtain ⟨t3, a3, p3, k3, m3, h10, h11⟩ : ∃ t3, Steps image t2 3 3 t3 ∧ t3.pc = ad b 394 ∧ RegsPreserved [.x6, .x10, .x11] t2 t3 ∧ (∀ a, t3.getMem a = t2.getMem a) ∧
       t3.getReg .x10 = T.hdT i n ∧ t3.getReg .x11 = T.w1T i := by
     have y8 : t2.getReg .x8 = BitVec.ofNat 64 i := (k2 _ (by decide)).trans x8
     have y20 : t2.getReg .x20 = BitVec.ofNat 64 T.tip0 := (k2 _ (by decide)).trans x20
@@ -235,26 +236,35 @@ theorem htip_spec (hb : SrAt image b) (hT : TabOK T) (s : MachineState) (hpc : s
     · rw [hf] at P2
       refine ⟨_, symRun_reloc hU rfl (CodeAt.sub hb.htip 14 3 (by decide)) t2 (by rw [pc2, P2, adad]; rfl) trivial, ?_, SymState.regsPreserved (st := hU.res.st) rfl t2 _,
         SymState.memEq_of_nil (st := hU.res.st) rfl t2 _, ?_, ?_⟩
-      · exact (bv_reloc_off (ad b 384) _ 0x1018#64 80#64 rfl).trans (adad b 384 20)
+      · exact (bv_reloc_off (ad b 374) _ 0x1018#64 80#64 rfl).trans (adad b 374 20)
       · simp only [SymState.toState_getReg, hU.res, RegFile.get, E.eval, BinOp.eval, y8, V.1]; rfl
       · exact V.2
     · rw [hf] at P2
       refine ⟨_, symRun_reloc hV rfl (CodeAt.sub hb.htip 17 3 (by decide)) t2 (by rw [pc2, P2, adad]; rfl) trivial, ?_, SymState.regsPreserved (st := hV.res.st) rfl t2 _,
         SymState.memEq_of_nil (st := hV.res.st) rfl t2 _, ?_, ?_⟩
-      · exact (bv_reloc_off (ad b 384) _ 0x100c#64 80#64 rfl).trans (adad b 384 20)
+      · exact (bv_reloc_off (ad b 374) _ 0x100c#64 80#64 rfl).trans (adad b 374 20)
       · rw [if_pos rfl, BitVec.add_zero]; exact V.1
       · simp only [SymState.toState_getReg, hV.res, RegFile.get, E.eval, BinOp.eval, y8, y20, V.2]; rfl
-  have g : ∀ r, r ∉ [Reg.x6, .x10, .x11] → t3.getReg r = t2.getReg r := k3
-  have H := tail_spec hb hT (p := 404) (callAt hb.htip 20 639 0x3ac000ef#32 _ rfl rfl (by decide) (by decide)) (callAt hb.htip 21 627 0x378000ef#32 _ rfl rfl (by decide) (by decide))
-    (by have := CodeAt.sub hb.htip 22 2 (by decide); rwa [adad, show (CODE_ms_htip.drop 22).take 2 = (CODE_ms_hjoin.drop 13).take 2 from rfl] at this) t3 p3
-    ((g _ (by decide)).trans ((k2 _ (by decide)).trans ((k1 _).trans hE.sp))) ((m3 _).trans ((m2 _).trans v1)) (q := q) (by rw [h10, h11]; exact hq)
+  have hf_j : fetch image t3 = some (.base (.JAL .x0 (BitVec.ofInt 21 (-96)))) := by
+    rw [CodeAt.fetch_at hb.htip 20 0xfa1ff06f#32 rfl t3 (by rw [p3, adad])]; rfl
+  have a3j := Steps.of_jal hf_j
+  set t3' := (t3.setReg .x0 (t3.pc + 4#64)).setPC (t3.pc + signExtend21 (BitVec.ofInt 21 (-96))) with ht3'
+  have p3' : t3'.pc = ad b 370 := by
+    change t3.pc + signExtend21 (BitVec.ofInt 21 (-96)) = _
+    rw [p3]; unfold ad; rw [BitVec.add_assoc]; rfl
+  have r3' : ∀ r, t3'.getReg r = t3.getReg r := fun r => by rw [ht3', MachineState.getReg_setPC]; simp [MachineState.setReg]
+  have m3' : ∀ a, t3'.getMem a = t3.getMem a := fun a => by rw [ht3', MachineState.getMem_setPC, MachineState.getMem_setReg]
+  have g : ∀ r, r ∉ [Reg.x6, .x10, .x11] → t3'.getReg r = t2.getReg r := fun r hr => (r3' r).trans (k3 r hr)
+  have H := tail_spec hb hT (p := 370) (callAt hb.hjoin 11 595 0x384000ef#32 _ rfl rfl (by decide) (by decide)) (callAt hb.hjoin 12 584 0x354000ef#32 _ rfl rfl (by decide) (by decide))
+    (by have := CodeAt.sub hb.hjoin 13 2 (by decide); rwa [adad] at this) t3' p3'
+    ((g _ (by decide)).trans ((k2 _ (by decide)).trans ((k1 _).trans hE.sp))) ((g _ (by decide)).trans ((k2 _ (by decide)).trans ((k1 _).trans hE.gp))) ((m3' _).trans ((m3 _).trans ((m2 _).trans v1))) (q := q) (by rw [r3', r3', h10, h11]; exact hq)
     (by rw [g _ (by decide), g _ (by decide), g _ (by decide)]; exact X) (by rw [g _ (by decide), g _ (by decide), g _ (by decide)]; exact Y)
-  refine (Amt.steps (k1 := 17) ((a1.trans a2').trans a3) (by decide) (by decide) (H.mono (K' := 39) le_rfl ?_))
+  refine (Amt.steps (k1 := 18) (((a1.trans a2').trans a3).trans a3j) (by decide) (by decide) (H.mono (K' := 38) le_rfl ?_))
   rintro t a k m _ ⟨hm, h1, h2, h3, h4, h5, h6, h7⟩
   refine ⟨hm, h1, h3, h4, h5, fun r hr => ?_, fun w hw => ?_⟩
   · by_cases hr1 : r = .x1
     · rw [hr1]; exact h2
-    · rw [h6 r (by simp [hr1, hr]), k3 r (fun h => hr ((by decide : ∀ r ∈ [Reg.x6, .x10, .x11], r ∈ hCl) r h)), k2 r hr, k1]
-  · rw [h7 w (fun r hr => hw r (by simp_all)), m3, m2, m1 w (fun r hr => hw r (by simp_all))]
+    · rw [h6 r (by simp [hr1, hr]), r3', k3 r (fun h => hr ((by decide : ∀ r ∈ [Reg.x6, .x10, .x11], r ∈ hCl) r h)), k2 r hr, k1]
+  · rw [h7 w (fun r hr => hw r (by simp_all)), m3', m3, m2, m1 w (fun r hr => hw r (by simp_all))]
 
 end ShrincsGolfCandidate.S2769.Machine.Sr.Z

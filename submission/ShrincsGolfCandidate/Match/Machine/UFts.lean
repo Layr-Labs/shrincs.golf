@@ -26,7 +26,7 @@ theorem root_fts {u : Nat} (h4 : 4 ≤ u) (h6 : u ≤ 6) :
   interval_cases u <;> decide +kernel
 
 theorem msUF_of (h2 : U2Spec signImage SG_B_ms_search SG_PC_u2_root ufP) : MsUFSpec := by
-  intro s pos tn lf cr l tops m tab heap hpc hu4 hu6 hp _ hlf hcr hub hup htab t8 sp1 t1 h32 h5 h6 hin hst a0 a1 a2
+  intro s pos tn lf cr l tops m tab heap hpc hgp hu4 hu6 hp _ hlf hcr hub hup htab t8 sp1 t1 h32 h5 h6 hin hst a0 a1 a2
   rw [show msCyc 4 = msCyc l from (cyc_fts hu4 hu6).symm]
   obtain ⟨st8, st0, st1⟩ := hst
   have hcase : MsCase (ftsCtx pos tops) (ftsShape l) l l pos := .fts pos tops l hu4 hu6 hp
@@ -50,6 +50,7 @@ theorem msUF_of (h2 : U2Spec signImage SG_B_ms_search SG_PC_u2_root ufP) : MsUFS
     sp := by
       change s.getReg .x2 = BitVec.ofNat 64 (sp - 144 + 144)
       rw [Nat.sub_add_cancel (by omega), hsp]; simp
+    gp := hgp
     a0 := a0.trans et.symm
     a1 := a1.trans eh.symm
     a2 := a2
@@ -81,7 +82,7 @@ theorem msUF_of (h2 : U2Spec signImage SG_B_ms_search SG_PC_u2_root ufP) : MsUFS
   have J : GJ T ⟨0, tn, lf, cr, m.toNat⟩ (upCtx (ftsCtx pos tops) l 0 tn lf) β (mTop 4) l tl tr :=
     ⟨⟨hT, ⟨P.w0.2.1, P.w0.2.2⟩, ⟨⟨by dsimp only; omega, by dsimp only; omega⟩, by dsimp only; omega, by dsimp only; omega, by dsimp only; omega⟩, by omega, by dsimp only; omega, by omega, by omega⟩,
       hLim, by omega, f, fun v w => by simp only [upCtx, if_true], hfl⟩
-  have e := Wk.wAll_eq hT 206 f
+  have e := Wk.wAll_eq hT 212 f
   obtain ⟨s1, b1, E1, a8, a9, a24, S1, z1, z2, o1⟩ := entryS srAtU.search enterU hT hpc P
   have kp : ∀ x, (x < 0x110000 ∨ T.F + 112 ≤ x ∧ x < 2 ^ 24) → gm s1 x = gm s x := fun x hx => out_at o1 (by omega) (by simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]; omega)
   have fx : UFix ⟨0, tn, lf, cr, m.toNat⟩ s := ⟨hub.hdr.trans (by simp [TAG_H_WOTS]), hub.tree, hub.z0, hub.z1, hub.carry, hub.row.trans em.symm, by dsimp only; rw [em]; exact hup.row, hup.dp⟩

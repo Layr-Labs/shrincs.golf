@@ -34,78 +34,40 @@ example : MS_TAB = srTabLo ∧ MS_TAB_END = srTabHi := ⟨rfl, rfl⟩
 
 /-! ### Code -/
 
-/-- Words 14 to 345 of `ms_search`: all of it but the entry (words 0 to 13) and the exit (346 to 360), which are not the same code in
+/-- Words 14 to 320 of `ms_search`: all of it but the entry (words 0 to 13) and the exit (321 to 335), which are not the same code in
 both images. `b` is where word 0 is, or would be. -/
-
-theorem sr_ok_nat {a : Word} (h : accessValid a 8 = true) : a.toNat % 8 = 0 ∧ a.toNat + 8 ≤ MEMORY_BYTES := by
-  have h' : (decide (a.toNat + 8 ≤ MEMORY_BYTES) && decide (a.toNat % 8 = 0)) = true := h
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at h'
-  exact ⟨h'.2, h'.1⟩
-
-theorem ok_al8 {a : Word} (h : accessValid a 8 = true) : a.toNat % 8 = 0 := (sr_ok_nat h).1
-
-theorem ok_av4 {a : Word} (h : accessValid a 8 = true) : accessValid a 4 = true := by
-  obtain ⟨h8, hm⟩ := sr_ok_nat h
-  exact accessValid_of_nat _ 4 (by omega) (by omega)
-
-theorem ok_al8_16 {a : Word} (h : accessValid (a + 16#64) 8 = true) : a.toNat % 8 = 0 := by
-  obtain ⟨h8, _⟩ := sr_ok_nat h
-  rw [BitVec.toNat_add] at h8
-  have : (16#64 : Word).toNat = 16 := rfl
-  rw [this] at h8
-  omega
-
-theorem ok_av2_22 {a : Word} (h : accessValid (a + 16#64) 8 = true) : accessValid (a + 22#64) 2 = true := by
-  obtain ⟨h8, hm⟩ := sr_ok_nat h
-  have e : a + 22#64 = (a + 16#64) + 6#64 := by bv_omega
-  rw [e]
-  have h6 : (6#64 : Word).toNat = 6 := rfl
-  have ht : ((a + 16#64) + 6#64).toNat = (a + 16#64).toNat + 6 := by
-    rw [BitVec.toNat_add, h6]; unfold MEMORY_BYTES at hm; omega
-  exact accessValid_of_nat _ 2 (by omega) (by omega)
-
-theorem sr_lwu0 (w : Word) : LoadKind.wu.fromWord w 0 = (w <<< 32) >>> 32 := by
-  apply BitVec.eq_of_toNat_eq; have := w.isLt
-  simp only [LoadKind.fromWord, extractWord32, BitVec.truncate_eq_setWidth, BitVec.toNat_setWidth,
-    BitVec.toNat_ushiftRight, BitVec.toNat_shiftLeft, Nat.shiftRight_eq_div_pow, Nat.shiftLeft_eq]; omega
-
-theorem sr_lhu6 (w : Word) : LoadKind.hu.fromWord w 6 = w >>> 48 := by
-  apply BitVec.eq_of_toNat_eq; have := w.isLt
-  simp only [LoadKind.fromWord, extractHalfword, BitVec.truncate_eq_setWidth, BitVec.toNat_setWidth,
-    BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]; omega
-
 structure SearchAt (image : Image) (b : Word) : Prop where
-  body : CodeAt image (ad b 14) ((CODE_ms_search.drop 14).take 320)
+  body : CodeAt image (ad b 14) ((CODE_ms_search.drop 14).take 307)
 
-theorem bodySlice (L : List (BitVec 32)) (k n : Nat) (h : k + n ≤ 320) : (((L.drop 14).take 320).drop k).take n = (L.drop (14 + k)).take n := by
+theorem bodySlice (L : List (BitVec 32)) (k n : Nat) (h : k + n ≤ 307) : (((L.drop 14).take 307).drop k).take n = (L.drop (14 + k)).take n := by
   rw [List.drop_take, List.take_take, List.drop_drop, Nat.min_eq_left (by omega)]
 
-theorem SearchAt.sub {image : Image} {b : Word} (h : SearchAt image b) (i n : Nat) (hr : 14 ≤ i ∧ i + n ≤ 334) :
+theorem SearchAt.sub {image : Image} {b : Word} (h : SearchAt image b) (i n : Nat) (hr : 14 ≤ i ∧ i + n ≤ 321) :
     CodeAt image (b + BitVec.ofNat 64 (4 * i)) ((CODE_ms_search.drop i).take n) := by
-  have h1 := CodeAt.sub h.body (i - 14) n (by rw [show ((CODE_ms_search.drop 14).take 320).length = 320 from by decide +kernel]; omega)
+  have h1 := CodeAt.sub h.body (i - 14) n (by rw [show ((CODE_ms_search.drop 14).take 307).length = 307 from by decide +kernel]; omega)
   rw [bodySlice _ _ _ (by omega), show 14 + (i - 14) = i from by omega] at h1
   rwa [show ad b 14 + BitVec.ofNat 64 (4 * (i - 14)) = b + BitVec.ofNat 64 (4 * i) from by
     unfold ad; rw [BitVec.add_assoc, bv_ofNat_add]; congr 2; omega] at h1
 
-theorem SearchAt.of_full {image : Image} {b : Word} (h : CodeAt image b CODE_ms_search) : SearchAt image b := ⟨CodeAt.sub h 14 320 (by decide)⟩
+theorem SearchAt.of_full {image : Image} {b : Word} (h : CodeAt image b CODE_ms_search) : SearchAt image b := ⟨CodeAt.sub h 14 307 (by decide)⟩
 
-/-- `go`: the four detours of `ms_search`, 16 words before it. -/
+/-- `go`: the four detours of `ms_search`, 11 words before `b`. -/
 structure SrAt (image : Image) (b : Word) : Prop where
-  go : CodeAt image (b - 64#64) CODE_ms_go
+  go : CodeAt image (b - 44#64) CODE_ms_go
   search : SearchAt image b
-  base : CodeAt image (ad b 349) CODE_ms_base
-  kids : CodeAt image (ad b 354) CODE_ms_kids
-  hjoin : CodeAt image (ad b 369) CODE_ms_hjoin
-  htip : CodeAt image (ad b 384) CODE_ms_htip
-  append : CodeAt image (ad b 408) CODE_ms_append
-  link : CodeAt image (ad b 422) CODE_ms_link
-  mark : CodeAt image (ad b 455) CODE_ms_mark
-  twins : CodeAt image (ad b 483) CODE_ms_twins
-  pair : CodeAt image (ad b 561) CODE_ms_pair
-  next : CodeAt image (ad b 571) CODE_ms_next_pair
-  read : CodeAt image (ad b 587) CODE_ms_read
-  hout : CodeAt image (ad b 627) CODE_hout_nodem
-  merge : CodeAt image (ad b 639) CODE_hash_merge_m
+  base : CodeAt image (ad b 342) CODE_ms_base
+  kids : CodeAt image (ad b 347) CODE_ms_kids
+  hjoin : CodeAt image (ad b 359) CODE_ms_hjoin
+  htip : CodeAt image (ad b 374) CODE_ms_htip
+  append : CodeAt image (ad b 395) CODE_ms_append
+  link : CodeAt image (ad b 408) CODE_ms_link
+  mark : CodeAt image (ad b 433) CODE_ms_mark
+  twins : CodeAt image (ad b 458) CODE_ms_twins
+  pair : CodeAt image (ad b 530) CODE_ms_pair
+  next : CodeAt image (ad b 540) CODE_ms_next_pair
+  read : CodeAt image (ad b 556) CODE_ms_read
+  hout : CodeAt image (ad b 584) CODE_hout_nodem
+  merge : CodeAt image (ad b 595) CODE_hash_merge_m
 
 /-! ### The numbers of one call -/
 
@@ -173,6 +135,7 @@ structure TabOK (T : Tab) : Prop where
 /-- What stays the same in every part: registers, the table, the inputs of the nonce nodes. -/
 structure Env (T : Tab) (s : MachineState) : Prop where
   sp : s.getReg .x2 = BitVec.ofNat 64 T.F
+  gp : s.getReg .x3 = 0x1000#64
   s2 : s.getReg .x18 = T.x2
   s3 : s.getReg .x19 = BitVec.ofNat 64 T.hp
   s4 : s.getReg .x20 = BitVec.ofNat 64 T.tip0
@@ -316,5 +279,133 @@ theorem Amt.bind {i : OracleComp HashSpec α} {j : α → OracleComp HashSpec β
 theorem Amt.run {i : OracleComp HashSpec α} {K B : Nat} {Q : MachineState → α → Nat → Nat → Prop} (h : Amt image s i K Q) (hB : ∀ t a k m, Q t a k m → m ≤ B) :
     SimRun image s i K fun t a c => (∃ k m, k ≤ K ∧ Q t a k m) ∧ S2795.Machine.Specs.Cost c K B :=
   SimRun.conseq h le_rfl fun t a c ⟨k, h0, _, h2, h3⟩ _ => ⟨⟨k, _, h0, h3⟩, by omega, hB _ _ _ _ h3⟩
+
+/-! ### Subword unsigned loads from 8-byte aligned dwords (`lwu` / `lhu`) -/
+
+theorem ok_to_av4 {a : Word} (h : accessValid a 8 = true) : accessValid a 4 = true := by
+  simp only [accessValid, rangeValid, Bool.and_eq_true, decide_eq_true_eq] at h ⊢
+  have hM : MEMORY_BYTES = 2 ^ 24 := rfl
+  omega
+
+theorem ok_to_av2_add {a : Word} (h : accessValid a 8 = true) {d : Nat} (hd : d = 2 ∨ d = 4 ∨ d = 6) :
+    accessValid (a + BitVec.ofNat 64 d) 2 = true := by
+  simp only [accessValid, rangeValid, Bool.and_eq_true, decide_eq_true_eq] at h ⊢
+  have hM : MEMORY_BYTES = 2 ^ 24 := rfl
+  have ha : (a + BitVec.ofNat 64 d).toNat = a.toNat + d := by
+    rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega)]; omega
+  rw [ha]; omega
+
+private theorem and7_toNat (x : Word) : (x &&& 7#64).toNat = x.toNat % 8 := by
+  rw [BitVec.toNat_and]
+  change x.toNat &&& (2 ^ 3 - 1) = x.toNat % 2 ^ 3
+  exact Nat.and_two_pow_sub_one_eq_mod _ _
+
+theorem lwu_aligned_eq (s : MachineState) {a : Word} (hal : a.toNat % 8 = 0) :
+    (s.getWord32 a).zeroExtend 64 = (s.getMem a <<< 32) >>> 32 := by
+  have halign : alignToDword a = a := by
+    apply BitVec.eq_of_toNat_eq; rw [alignToDword_toNat]; omega
+  unfold MachineState.getWord32 byteOffset
+  rw [halign, and7_toNat, show a.toNat % 8 / 4 = 0 by omega]
+  unfold extractWord32
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.zeroExtend, BitVec.truncate, BitVec.toNat_setWidth, BitVec.toNat_ushiftRight, BitVec.toNat_shiftLeft,
+    Nat.shiftRight_zero, Nat.shiftRight_eq_div_pow, Nat.shiftLeft_eq]
+  have hx := (s.getMem a).isLt
+  omega
+
+theorem lhu_aligned_add2 (s : MachineState) {a : Word} (hal : a.toNat % 8 = 0) (hlt : a.toNat + 8 ≤ 2 ^ 64) :
+    (s.getHalfword (a + 2#64)).zeroExtend 64 = (s.getMem a <<< 32) >>> 48 := by
+  have hat : (a + 2#64).toNat = a.toNat + 2 := by rw [BitVec.toNat_add]; simp; omega
+  have halign : alignToDword (a + 2#64) = a := by
+    apply BitVec.eq_of_toNat_eq; rw [alignToDword_toNat, hat]; omega
+  unfold MachineState.getHalfword byteOffset
+  rw [halign, and7_toNat, hat, show (a.toNat + 2) % 8 / 2 = 1 by omega]
+  unfold extractHalfword
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.zeroExtend, BitVec.truncate, BitVec.toNat_setWidth, BitVec.toNat_ushiftRight, BitVec.toNat_shiftLeft,
+    Nat.shiftRight_eq_div_pow, Nat.shiftLeft_eq]
+  have hx := (s.getMem a).isLt
+  omega
+
+theorem lhu_aligned_add4 (s : MachineState) {a : Word} (hal : a.toNat % 8 = 0) (hlt : a.toNat + 8 ≤ 2 ^ 64) :
+    (s.getHalfword (a + 4#64)).zeroExtend 64 = (s.getMem a <<< 16) >>> 48 := by
+  have hat : (a + 4#64).toNat = a.toNat + 4 := by rw [BitVec.toNat_add]; simp; omega
+  have halign : alignToDword (a + 4#64) = a := by
+    apply BitVec.eq_of_toNat_eq; rw [alignToDword_toNat, hat]; omega
+  unfold MachineState.getHalfword byteOffset
+  rw [halign, and7_toNat, hat, show (a.toNat + 4) % 8 / 2 = 2 by omega]
+  unfold extractHalfword
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.zeroExtend, BitVec.truncate, BitVec.toNat_setWidth, BitVec.toNat_ushiftRight, BitVec.toNat_shiftLeft,
+    Nat.shiftRight_eq_div_pow, Nat.shiftLeft_eq]
+  have hx := (s.getMem a).isLt
+  omega
+
+theorem lhu_aligned_add6 (s : MachineState) {a : Word} (hal : a.toNat % 8 = 0) (hlt : a.toNat + 8 ≤ 2 ^ 64) :
+    (s.getHalfword (a + 6#64)).zeroExtend 64 = s.getMem a >>> 48 := by
+  have hat : (a + 6#64).toNat = a.toNat + 6 := by rw [BitVec.toNat_add]; simp; omega
+  have halign : alignToDword (a + 6#64) = a := by
+    apply BitVec.eq_of_toNat_eq; rw [alignToDword_toNat, hat]; omega
+  unfold MachineState.getHalfword byteOffset
+  rw [halign, and7_toNat, hat, show (a.toNat + 6) % 8 / 2 = 3 by omega]
+  unfold extractHalfword
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.zeroExtend, BitVec.truncate, BitVec.toNat_setWidth, BitVec.toNat_ushiftRight,
+    Nat.shiftRight_eq_div_pow]
+  have hx := (s.getMem a).isLt
+  omega
+
+theorem ok_to_av2 {a : Word} (h : accessValid a 8 = true) : accessValid a 2 = true := by
+  have h1 : a.toNat % 8 = 0 ∧ a.toNat + 8 ≤ MEMORY_BYTES := by
+    unfold accessValid rangeValid at h; simp [Bool.and_eq_true] at h; omega
+  exact accessValid_of_nat a 2 (by omega) (by omega)
+
+theorem ok_align8 {a : Word} (h : accessValid a 8 = true) : a.toNat % 8 = 0 := by
+  have := h; simp only [accessValid, Bool.and_eq_true, decide_eq_true_eq] at this; exact this.2
+
+theorem ok_sub16_align8 {a : Word} (h : accessValid (a + 16#64) 8 = true) : a.toNat % 8 = 0 := by
+  have h1 := ok_align8 h
+  rw [BitVec.toNat_add] at h1
+  have h16 : (16#64 : Word).toNat = 16 := rfl
+  omega
+
+theorem ok_add22_av2 {a : Word} (h : accessValid (a + 16#64) 8 = true) : accessValid (a + 22#64) 2 = true := by
+  rw [show a + 22#64 = (a + 16#64) + 6#64 by rw [BitVec.add_assoc]; rfl]
+  exact ok_to_av2_add h (Or.inr (Or.inr rfl))
+
+theorem unop_hu0_eq (w : Word) : (UnOp.ld .hu 0).eval w = (w <<< 48) >>> 48 := by
+  unfold UnOp.eval LoadKind.fromWord extractHalfword
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.zeroExtend, BitVec.truncate, BitVec.toNat_setWidth, BitVec.toNat_ushiftRight, BitVec.toNat_shiftLeft,
+    Nat.shiftRight_zero, Nat.shiftRight_eq_div_pow, Nat.shiftLeft_eq]
+  have hx := w.isLt; omega
+
+theorem unop_hu2_eq (w : Word) : (UnOp.ld .hu 2).eval w = (w <<< 32) >>> 48 := by
+  unfold UnOp.eval LoadKind.fromWord extractHalfword
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.zeroExtend, BitVec.truncate, BitVec.toNat_setWidth, BitVec.toNat_ushiftRight, BitVec.toNat_shiftLeft,
+    Nat.shiftRight_eq_div_pow, Nat.shiftLeft_eq]
+  have hx := w.isLt; omega
+
+theorem unop_hu4_eq (w : Word) : (UnOp.ld .hu 4).eval w = (w <<< 16) >>> 48 := by
+  unfold UnOp.eval LoadKind.fromWord extractHalfword
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.zeroExtend, BitVec.truncate, BitVec.toNat_setWidth, BitVec.toNat_ushiftRight, BitVec.toNat_shiftLeft,
+    Nat.shiftRight_eq_div_pow, Nat.shiftLeft_eq]
+  have hx := w.isLt; omega
+
+theorem unop_hu6_eq (w : Word) : (UnOp.ld .hu 6).eval w = w >>> 48 := by
+  unfold UnOp.eval LoadKind.fromWord extractHalfword
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.zeroExtend, BitVec.truncate, BitVec.toNat_setWidth, BitVec.toNat_ushiftRight,
+    Nat.shiftRight_eq_div_pow]
+  have hx := w.isLt; omega
+
+theorem unop_wu0_eq (w : Word) : (UnOp.ld .wu 0).eval w = (w <<< 32) >>> 32 := by
+  unfold UnOp.eval LoadKind.fromWord extractWord32
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.zeroExtend, BitVec.truncate, BitVec.toNat_setWidth, BitVec.toNat_ushiftRight, BitVec.toNat_shiftLeft,
+    Nat.shiftRight_zero, Nat.shiftRight_eq_div_pow, Nat.shiftLeft_eq]
+  have hx := w.isLt; omega
 
 end ShrincsGolfCandidate.S2769.Machine.Sr

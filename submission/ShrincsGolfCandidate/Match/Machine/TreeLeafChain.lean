@@ -63,10 +63,10 @@ theorem FoldPre.keep {s t : MachineState} {l tree c : Nat} {es : List Node} {rs 
   · exact pairKeep hl h2 hm fun r hx => (ho r hx).2
 
 /-- Costs of a call: `r + a n` steps, `r + b n` cycles. -/
-def Rt (l c r a b : Nat) : Prop := (c < foldA l ∧ r = 33 ∧ a = 19 ∧ b = 21) ∨ (c = foldA l ∧ r = 185 ∧ a = 23 ∧ b = 25) ∨ (foldA l < c ∧ r = 45 ∧ a = 23 ∧ b = 25)
+def Rt (l c r a b : Nat) : Prop := (c < foldA l ∧ r = 32 ∧ a = 21 ∧ b = 23) ∨ (c = foldA l ∧ r = 186 ∧ a = 26 ∧ b = 28) ∨ (foldA l < c ∧ r = 46 ∧ a = 26 ∧ b = 28)
 
 theorem chainCall {image : Image} {T : TreeEnt} (hT : TreeAt image T) {off : Word} (hcall : CallAt image (T.ht_leaf + off) T.run_fold)
-    (s : MachineState) (hpc : s.pc = T.ht_leaf + off) (l tree lf c start steps : Nat) (nd : Node) (es : List Node) {r a b : Nat} (hR : Rt l c r a b) (hl : l < 4) (hc : c < htL l)
+    (s : MachineState) (hpc : s.pc = T.ht_leaf + off) (hgp : s.getReg .x3 = 0x1000#64) (l tree lf c start steps : Nat) (nd : Node) (es : List Node) {r a b : Nat} (hR : Rt l c r a b) (hl : l < 4) (hc : c < htL l)
     (hb : start + steps ≤ htW l - 1) (hP : FoldPre s l tree c es)
     (hn : NodeRegs s .x10 .x11 .x12 nd) (h13 : s.getReg .x13 = packHdr0 0 KIND_F_HT l lf c 0 0) (h14 : s.getReg .x14 = BitVec.ofNat 64 tree)
     (h15 : s.getReg .x15 = BitVec.ofNat 64 start) (h16 : s.getReg .x16 = BitVec.ofNat 64 steps) (h17 : s.getReg .x17 = 0#64) :
@@ -79,7 +79,7 @@ theorem chainCall {image : Image} {T : TreeEnt} (hT : TreeAt image T) {off : Wor
   have A : ChainArgs u l tree lf c start steps nd := ⟨⟨(k _ (by decide)).trans hn.1, (k _ (by decide)).trans hn.2.1, (k _ (by decide)).trans hn.2.2⟩, (k _ (by decide)).trans h13,
     (k _ (by decide)).trans h14, (k _ (by decide)).trans h15, (k _ (by decide)).trans h16, (k _ (by decide)).trans h17⟩
   by_cases h0 : c < foldA l
-  · have h := hT.fold.low u l tree lf c start steps nd upc hl h0 (by omega) A
+  · have h := hT.fold.low u l tree lf c start steps nd upc ((k .x3 (by decide)).trans hgp) hl h0 (by omega) A
     rw [runM, if_pos h0]
     obtain ⟨-, rfl, rfl, rfl⟩ | ⟨z, -⟩ | ⟨z, -⟩ := hR
     · refine (SimRun.steps_then hu h).conseq (by omega) ?_
@@ -89,9 +89,9 @@ theorem chainCall {image : Image} {T : TreeEnt} (hT : TreeAt image T) {off : Wor
     all_goals omega
   · have P : FoldPre u l tree c es := hP.keep (rs := []) hl (k _ (by decide)) (fun a _ => um a) (by simp)
     obtain ⟨p1, p2⟩ := P (by omega)
-    have h := hT.fold.high u l tree lf c start steps nd es upc hl (by omega) hc hb p1 A p2
+    have h := hT.fold.high u l tree lf c start steps nd es upc ((k .x3 (by decide)).trans hgp) hl (by omega) hc hb p1 A p2
     rw [runM, if_neg h0]
-    have hC : r = 1 + foldC l c ∧ a = 23 ∧ b = 25 := by
+    have hC : r = 1 + foldC l c ∧ a = 26 ∧ b = 28 := by
       unfold foldC
       rcases hR with ⟨z, -⟩ | ⟨z, rfl, rfl, rfl⟩ | ⟨z, rfl, rfl, rfl⟩
       · omega
@@ -122,11 +122,11 @@ theorem out2 {a : Word} {r r' : Nat × Nat} (h : a.toNat < r.1 ∨ r.2 ≤ a.toN
 def slotR (sv c : Nat) : Nat × Nat := if sv = 0 then (0, 0) else (sv + 32 * c, sv + 32 * c + 32)
 
 theorem oneChain_spec {image : Image} {T : TreeEnt} (hT : TreeAt image T) {F l tree lf sv : Nat} {cb : Word} {c : Nat} (cs ds : List Nat) (es : List Node) {r a b : Nat} (hR : Rt l c r a b)
-    (s : MachineState) (hpc : s.pc = T.ht_leaf + 0x68#64) (h : LeafRegs s F l tree lf sv cb c) (hl : l < 4) (hlf : lf < 4096) (hc : c < htL l)
+    (s : MachineState) (hpc : s.pc = T.ht_leaf + 0x64#64) (h : LeafRegs s F l tree lf sv cb c) (hl : l < 4) (hlf : lf < 4096) (hc : c < htL l)
     (hF8 : F % 8 = 0) (hFlo : 0x200020 ≤ F) (hFhi : F + 128 ≤ MEMORY_BYTES) (hsv8 : sv % 8 = 0) (hsv : sv + 704 ≤ 0x4000)
     (hcb : CBuf cb) (hcs : CoefAt s cb cs) (hds : ds.getD c 0 < htW l) (hw : sv ≠ 0 → 0x2000 ≤ sv ∧ WDigs s ds (htL l)) (hP : FoldPre s l tree c es) :
     SimRun image s (oneChainM l tree lf cs ds es c) (646 + 2 * r + a * (htW l - 1)) (fun t y k =>
-      t.pc = T.ht_leaf + 0x110#64 ∧ NodeRegs t .x10 .x11 .x12 y.1 ∧ RegsPreserved callerClob s t ∧
+      t.pc = T.ht_leaf + 0x108#64 ∧ NodeRegs t .x10 .x11 .x12 y.1 ∧ RegsPreserved callerClob s t ∧
       MemEqOutside [(0x1000, 0x1060), (0x1780, 0x19c0), slotR sv c, (F - 32, F), (F + 104, F + 128)] s t ∧ (sv ≠ 0 → NodeAt t (BitVec.ofNat 64 (sv + 32 * c)) y.2) ∧
       (foldA l ≤ c → PairBlk t l tree es) ∧ Cost k (806 + 2 * r + b * (htW l - 1)) (htW l - 1)) := by
   have split : ∀ z d, d ≤ htW l - 1 → z * (htW l - 1 - d) + z * d = z * (htW l - 1) := fun z d hd => by rw [← Nat.mul_add, Nat.sub_add_cancel hd]
@@ -157,7 +157,7 @@ theorem oneChain_spec {image : Image} {T : TreeEnt} (hT : TreeAt image T) {F l t
   · -- one run of all steps
     rw [if_pos h0] at p4
     obtain ⟨s5, a5, p5, r5, m5, x14, x15, x16, x17⟩ := lfG_spec hT s4 p4 (h.keep R4)
-    have run := chainCall hT hT.ht_leaf_c3 s5 p5 l tree lf c 0 (htW l - 1) (startOf cs lf c) es hR hl hc (by omega) (P4.keep (rs := []) hl (r5 _ (by decide)) (fun a _ => m5 a) (by simp))
+    have run := chainCall hT hT.ht_leaf_c3 s5 p5 ((r5 _ (by decide)).trans ((R4 _ (by decide)).trans h.r3)) l tree lf c 0 (htW l - 1) (startOf cs lf c) es hR hl hc (by omega) (P4.keep (rs := []) hl (r5 _ (by decide)) (fun a _ => m5 a) (by simp))
       ⟨(r5 _ (by decide)).trans V4.1, (r5 _ (by decide)).trans V4.2.1, (r5 _ (by decide)).trans V4.2.2⟩ ((r5 _ (by decide)).trans v4) x14 x15 x16 x17
     rw [← oneChainM_fst l tree lf cs ds es c (by omega)] at run
     refine (SimRun.steps_then (A4.trans a5) (simRun_ghost 0 run)).conseq (by omega) ?_
@@ -171,7 +171,7 @@ theorem oneChain_spec {image : Image} {T : TreeEnt} (hT : TreeAt image T) {F l t
     obtain ⟨s5, a5, p5, r5, m5, x14, x15, x16, x17, y13, yd, yr⟩ := lfC_spec hT s4 p4 (h.keep R4) hc' hF8 (by omega) hFhi (ds.getD c 0) (by omega) hW2
       ((M4 _ (by simp only [List.forall_mem_singleton]; natw; omega)).trans (hwd c hc))
     have R5 : RegsPreserved callerClob s s5 := R4.trans r5 (fun _ h => h) (by decide)
-    have run := chainCall hT hT.ht_leaf_c1 s5 p5 l tree lf c 0 (htW l - 1 - ds.getD c 0) (startOf cs lf c) es hR hl hc (by omega)
+    have run := chainCall hT hT.ht_leaf_c1 s5 p5 ((R5 _ (by decide)).trans h.r3) l tree lf c 0 (htW l - 1 - ds.getD c 0) (startOf cs lf c) es hR hl hc (by omega)
       (P4.keep hl (r5 _ (by decide)) m5 (by simp only [List.forall_mem_singleton]; omega))
       ⟨(r5 _ (by decide)).trans V4.1, (r5 _ (by decide)).trans V4.2.1, (r5 _ (by decide)).trans V4.2.2⟩ ((r5 _ (by decide)).trans v4) x14 x15 x16 x17
     refine steps_run (m := (r + a * (htW l - 1 - ds.getD c 0)) + (11 + r + a * ds.getD c 0)) (A4.trans a5) ?_ (by have := split a _ (by omega : ds.getD c 0 ≤ htW l - 1); omega)
@@ -190,7 +190,7 @@ theorem oneChain_spec {image : Image} {T : TreeEnt} (hT : TreeAt image T) {F l t
       · exact endsKeep hl (endsKeep hl o2 (r5 _ (by decide)) m5 (by simp only [List.forall_mem_singleton]; omega)) (q3 _ (by decide)) q4 (by simp)
       · exact qP hc'
     have P7 : FoldPre s7 l tree c es := P6.keep hl (r7 _ (by decide)) m7 (by simp only [List.forall_mem_singleton]; omega)
-    have run2 := chainCall hT hT.ht_leaf_c2 s7 p7 l tree lf c (htW l - 1 - ds.getD c 0) (ds.getD c 0) mid es hR hl hc (by omega) P7
+    have run2 := chainCall hT hT.ht_leaf_c2 s7 p7 ((r7 _ (by decide)).trans ((R6 _ (by decide)).trans h.r3)) l tree lf c (htW l - 1 - ds.getD c 0) (ds.getD c 0) mid es hR hl hc (by omega) P7
       ⟨(r7 _ (by decide)).trans q2.1, (r7 _ (by decide)).trans q2.2.1, (r7 _ (by decide)).trans q2.2.2⟩ (z13.trans (y13.trans v4)) z14
       (z15.trans yr) (z16.trans yd) z17
     refine steps_run (m := r + a * ds.getD c 0 + 1) a7 ?_ (by omega)

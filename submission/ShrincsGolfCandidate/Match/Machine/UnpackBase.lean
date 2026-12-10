@@ -44,16 +44,19 @@ theorem Go.loop {I : Nat → MachineState → Prop} {n a : Nat} (hstep : ∀ i <
       exact ⟨u, (h1.trans h3).mono (by rw [Nat.succ_mul]), h4⟩
   exact this n le_rfl
 
-/-- Address of instruction `k` of `unpack_sig`. -/
-abbrev PU (k : Nat) : Word := BitVec.ofNat 64 (0x181c + 4 * k)
+/-- Address of instruction `k` of `unpack_sig` (shifted by 1 since R2 dropped the dead `sp` frame word at old index 0). -/
+abbrev PU (k : Nat) : Word := BitVec.ofNat 64 (0x1778 + 4 * k)
+abbrev ucut (k len : Nat) : List (BitVec 32) := (CODE_unpack_sig.drop (k - 1)).take len
 
-theorem codeU (k len : Nat) (h : k + len ≤ 158) : CodeAt verifyImage (PU k) ((CODE_unpack_sig.drop k).take len) := by
-  have h1 := CodeAt.sub codeAt_VF_unpack_sig k len h
-  have h2 : VF_PC_unpack_sig + BitVec.ofNat 64 (4 * k) = PU k := bv_ofNat_add _ _
+theorem codeU (k len : Nat) (h : 1 ≤ k ∧ k + len ≤ 155) : CodeAt verifyImage (PU k) (ucut k len) := by
+  have hlen : CODE_unpack_sig.length = 154 := by decide +kernel
+  have h1 := CodeAt.sub codeAt_VF_unpack_sig (k - 1) len (by omega)
+  have h2 : VF_PC_unpack_sig + BitVec.ofNat 64 (4 * (k - 1)) = PU k := by
+    rw [show VF_PC_unpack_sig = BitVec.ofNat 64 0x177c from rfl, bv_ofNat_add]; congr 1; omega
   rwa [h2] at h1
 
-theorem go_sym {cfg : Config} {k len fuel : Nat} {r : Result} (hrun : symRun cfg ((CODE_unpack_sig.drop k).take len) (PU k) fuel = some r)
-    (n : Nat) (h : k + len ≤ 158) (hn : r.steps ≤ n ∧ r.cycles ≤ n) (s : MachineState) (hpc : s.pc = PU k) (hobl : r.obligs s) : Go n s (r.toState s) :=
+theorem go_sym {cfg : Config} {k len fuel : Nat} {r : Result} (hrun : symRun cfg (ucut k len) (PU k) fuel = some r)
+    (n : Nat) (h : 1 ≤ k ∧ k + len ≤ 155) (hn : r.steps ≤ n ∧ r.cycles ≤ n) (s : MachineState) (hpc : s.pc = PU k) (hobl : r.obligs s) : Go n s (r.toState s) :=
   ⟨_, _, hn.1, hn.2, symRun_sound hrun (codeU k len h) s hpc hobl⟩
 
 /-! ### Words -/
@@ -91,9 +94,9 @@ structure Fr (s0 : MachineState) (sp : Nat) (sig : Sig) (t : MachineState) : Pro
   ro : ∀ k < 17, t.getMem (BitVec.ofNat 64 (RO_HEAD + 8 * k)) = BitVec.ofNat 64 (smallRad.getD k 0)
   spv : t.getReg .x2 = BitVec.ofNat 64 sp
   ra : t.getMem (BitVec.ofNat 64 sp) = s0.getMem (BitVec.ofNat 64 sp)
-  gp : t.getReg .x3 = s0.getReg .x3
-  tp : t.getReg .x4 = s0.getReg .x4
-  mem : MemEqOutside (wrk ++ [(sp, sp + 80)]) s0 t
+  gp : t.getReg .x3 = 0x1000#64
+  tp : t.getReg .x4 = 0x1000000#64
+  mem : MemEqOutside (wrk ++ [(sp - 80, sp)]) s0 t
 
 theorem Fr.next {s0 t u : MachineState} {sp : Nat} {sig : Sig} (h : Fr s0 sp sig t) (hsp : 0x200000 ≤ sp ∧ sp < 2 ^ 64) {clob : List Reg}
     (hr : RegsPreserved clob t u) (hc : (Reg.x2 ∉ clob ∧ Reg.x3 ∉ clob ∧ Reg.x4 ∉ clob)) {rs : List (Nat × Nat)} (hm : MemEqOutside rs t u)
@@ -155,6 +158,21 @@ theorem call_llb (s : MachineState) (hpc : s.pc = VF_PC_load_le_bytes) (sig : Si
     (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega) h10 h11
   refine ⟨t, ⟨_, _, le_rfl, le_rfl, h1⟩, h2, ?_, h4, h5⟩
   rw [h3, bv_ofNat_toNat_of_lt (by omega), byt, ← rb_num hraw (p - 80) n (by omega), show 80 + (p - 80) = p by omega]
+
+theorem call_l15 (s : MachineState) (hpc : s.pc = VF_PC_load_le_15) (sig : Sig) (hraw : readBuffer s 80 S_BYTES = sig) (p : Nat)
+    (hj : 80 ≤ p ∧ p + 15 ≤ 2839) (h10 : s.getReg .x10 = BitVec.ofNat 64 p) :
+    ∃ t, Go 43 s t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = BitVec.ofNat 64 (byt sig (p - 80) 15 % 2 ^ 64) ∧
+      t.getReg .x11 = BitVec.ofNat 64 (byt sig (p - 80) 15 / 2 ^ 64) ∧ RegsPreserved S2795.Machine.WindowReader.clob s t ∧ ∀ a, t.getMem a = s.getMem a := by
+  obtain ⟨t, h1, h2, h3, h4, h5, h6⟩ := S2795.Machine.WindowReader.spec codeAt_VF_load_le_15 s hpc (BitVec.ofNat 64 p)
+    (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega) h10
+  have hb : (readBuffer s (BitVec.ofNat 64 p).toNat 15).toNat = byt sig (p - 80) 15 := by
+    rw [bv_ofNat_toNat_of_lt (by omega), byt, ← rb_num hraw (p - 80) 15 (by omega), show 80 + (p - 80) = p by omega]
+  have hlt := byt_lt sig (p - 80) 15
+  refine ⟨t, ⟨_, _, by decide, by decide, h1⟩, h2, ?_, ?_, h5, h6⟩
+  · rw [h3]; apply BitVec.eq_of_toNat_eq
+    rw [BitVec.extractLsb'_toNat, hb, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow]; omega
+  · rw [h4]; apply BitVec.eq_of_toNat_eq
+    rw [BitVec.zeroExtend, BitVec.toNat_setWidth, BitVec.extractLsb'_toNat, hb, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow]; omega
 
 theorem call_dml (s : MachineState) (hpc : s.pc = VF_PC_divmod_limbs32) (N D : Nat) (hD0 : 0 < D) (hD : D < 2 ^ 32) (hl : LimbsInMem s 40 N)
     (h10 : s.getReg .x10 = BitVec.ofNat 64 D) (h11 : s.getReg .x11 = 40#64) :

@@ -23,17 +23,18 @@ set_option maxRecDepth 8000
 
 /-! ### Code -/
 
-def sl (i n : Nat) : List (BitVec 32) := (CODE_ht_verify.drop i).take n
+def slIdx (i : Nat) : Nat := if i < 56 then i else i - 4
+def sl (i n : Nat) : List (BitVec 32) := (CODE_ht_verify.drop (slIdx i)).take n
 /-- Address of instruction `i`. -/
-abbrev pcv (i : Nat) : Word := BitVec.ofNat 64 (0x1e20 + 4 * i)
+abbrev pcv (i : Nat) : Word := BitVec.ofNat 64 (0x1d10 + 4 * slIdx i)
 
-theorem code_sl (i n : Nat) (h : i + n ≤ 220) : CodeAt verifyImage (pcv i) (sl i n) := by
-  have h1 := CodeAt.sub codeAt_VF_ht_verify i n (by have : CODE_ht_verify.length = 220 := by decide +kernel
-                                                    omega)
-  rwa [show VF_PC_ht_verify = BitVec.ofNat 64 0x1e20 from rfl, bv_ofNat_add] at h1
+theorem code_sl (i n : Nat) (h : slIdx i + n ≤ 215) : CodeAt verifyImage (pcv i) (sl i n) := by
+  have h1 := CodeAt.sub codeAt_VF_ht_verify (slIdx i) n (by have : CODE_ht_verify.length = 215 := by decide +kernel
+                                                            omega)
+  rwa [show VF_PC_ht_verify = BitVec.ofNat 64 0x1d10 from rfl, bv_ofNat_add] at h1
 
 /-- One straight piece of `ht_verify`. -/
-theorem stp {r : Result} {i n : Nat} (hr : symRun { noAlias := true } (sl i n) (pcv i) 60 = some r) (h : i + n ≤ 220) (s : MachineState)
+theorem stp {r : Result} {i n : Nat} (hr : symRun { noAlias := true } (sl i n) (pcv i) 60 = some r) (h : slIdx i + n ≤ 215) (s : MachineState)
     (hpc : s.pc = pcv i) (ho : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s) := symRun_sound hr (code_sl i n h) s hpc ho
 
 /-! ### Simulation -/
@@ -88,7 +89,7 @@ structure Env (s0 : MachineState) (gd : GoodDigest) (p : ParsedSig) (authTop : N
   dp : ∀ l < 4, DpInMem s0 (dpA l) (htW l) (htV l)
   sp8 : (s0.getReg .x2).toNat % 8 = 0
   spLo : 0x200000 + 208 ≤ (s0.getReg .x2).toNat
-  spHi : (s0.getReg .x2).toNat ≤ RODATA_LO
+  spHi : (s0.getReg .x2).toNat ≤ RO_R0
 
 abbrev rng (s0 : MachineState) : List (Nat × Nat) := [(0x1000, 0x1060), (0x1260, 0x1310), (0x1360, 0x1380), (0x1600, 0x19c0), stk s0 208]
 abbrev Fr (s0 s : MachineState) : Prop := MemEqOutside (rng s0) s0 s
@@ -104,7 +105,7 @@ variable {s0 : MachineState} {gd : GoodDigest} {p : ParsedSig} {authTop : Nat}
 
 theorem Env.spn_spec (E : Env s0 gd p authTop) : spn s0 % 8 = 0 ∧ 0x200030 ≤ spn s0 ∧ spn s0 + 160 ≤ 0xfffa70 ∧ (s0.getReg .x2).toNat = spn s0 + 160 := by
   have h1 := E.sp8; have h2 := E.spLo; have h3 := E.spHi
-  unfold spn; simp only [RODATA_LO] at h3; omega
+  unfold spn; simp only [RO_R0] at h3; omega
 
 theorem Env.get (E : Env s0 gd p authTop) {s : MachineState} (h : Fr s0 s) (n : Nat) (hn : Saf n) :
     s.getMem (BitVec.ofNat 64 n) = s0.getMem (BitVec.ofNat 64 n) := by
@@ -138,17 +139,18 @@ theorem Fr.step {s t : MachineState} {rs : List (Nat × Nat)} (h : Fr s0 s) (hm 
 
 structure LR (s0 : MachineState) (l tree lf : Nat) (t : MachineState) : Prop where
   x2 : t.getReg .x2 = BitVec.ofNat 64 (spn s0)
+  x3 : t.getReg .x3 = 0x1000#64
   x8 : t.getReg .x8 = BitVec.ofNat 64 l
   x9 : t.getReg .x9 = BitVec.ofNat 64 (0xfffa70 + 128 * l)
   x18 : t.getReg .x18 = BitVec.ofNat 64 tree
   x19 : t.getReg .x19 = BitVec.ofNat 64 lf
 
 theorem LR.keep {l tree lf : Nat} {s t : MachineState} {c : List Reg} (h : LR s0 l tree lf s) (hr : RegsPreserved c s t)
-    (hc : ([.x2, .x8, .x9, .x18, .x19] : List Reg).all (fun r => !c.contains r) = true) : LR s0 l tree lf t := by
-  have k : ∀ r ∈ ([.x2, .x8, .x9, .x18, .x19] : List Reg), t.getReg r = s.getReg r := fun r hm => hr r fun hcc => by
+    (hc : ([.x2, .x3, .x8, .x9, .x18, .x19] : List Reg).all (fun r => !c.contains r) = true) : LR s0 l tree lf t := by
+  have k : ∀ r ∈ ([.x2, .x3, .x8, .x9, .x18, .x19] : List Reg), t.getReg r = s.getReg r := fun r hm => hr r fun hcc => by
     have := List.all_eq_true.mp hc r hm
     simp at this; exact this hcc
-  exact ⟨(k _ (by decide)).trans h.x2, (k _ (by decide)).trans h.x8, (k _ (by decide)).trans h.x9, (k _ (by decide)).trans h.x18,
+  exact ⟨(k _ (by decide)).trans h.x2, (k _ (by decide)).trans h.x3, (k _ (by decide)).trans h.x8, (k _ (by decide)).trans h.x9, (k _ (by decide)).trans h.x18,
     (k _ (by decide)).trans h.x19⟩
 
 theorem nrKeep {a b d : Reg} {nd : Node} {s t : MachineState} {c : List Reg} (h : NodeRegs s a b d nd) (hr : RegsPreserved c s t)

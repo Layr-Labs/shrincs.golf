@@ -64,6 +64,8 @@ structure Env (gd : GoodDigest) (p : ParsedSig) where
   s0 : MachineState
   sp : Word
   ra : Word
+  hgp : s0.getReg .x3 = 0x1000#64
+  htp : s0.getReg .x4 = 0x1000000#64
   ro : RodataAt s0
   sig : SigInMem s0 p
   dg : DigMem s0 gd
@@ -72,7 +74,7 @@ structure Env (gd : GoodDigest) (p : ParsedSig) where
   non : p.non 4 < 128
   al : sp.toNat % 8 = 0
   lo : 0x200000 ≤ sp.toNat
-  hi : sp.toNat + 144 ≤ RODATA_LO
+  hi : sp.toNat + 144 ≤ RO_R0
 
 variable {gd : GoodDigest} {p : ParsedSig}
 
@@ -88,20 +90,20 @@ structure Fr (e : Env gd p) (s : MachineState) : Prop where
 /-- The stack slot at offset `k`. -/
 theorem Env.slot (e : Env gd p) {k : Nat} (hk : k < 144) : (e.sp + BitVec.ofNat 64 k).toNat = e.sp.toNat + k := by
   have := e.hi
-  rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt (by unfold RODATA_LO at this; omega)]
+  rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt (by unfold RO_R0 at this; omega)]
 
 theorem Env.slotOk (e : Env gd p) {k : Nat} (hk : k + 8 ≤ 144) (h8 : k % 8 = 0) : accessValid (e.sp + BitVec.ofNat 64 k) 8 = true := by
   have h1 := e.hi; have h2 := e.al
-  exact accessValid_of_nat _ 8 (by rw [e.slot (by omega)]; unfold RODATA_LO MEMORY_BYTES at *; omega) (by rw [e.slot (by omega)]; omega)
+  exact accessValid_of_nat _ 8 (by rw [e.slot (by omega)]; unfold RO_R0 MEMORY_BYTES at *; omega) (by rw [e.slot (by omega)]; omega)
 
 theorem Fr.get {e : Env gd p} {s : MachineState} (h : Fr e s) (a : Nat)
-    (ha : (0x1060 ≤ a ∧ a < 0x1240) ∨ (0x1260 ≤ a ∧ a < 0x200000) ∨ (RODATA_LO ≤ a ∧ a < 2 ^ 64)) :
+    (ha : (0x1060 ≤ a ∧ a < 0x1240) ∨ (0x1260 ≤ a ∧ a < 0x200000) ∨ (RO_R0 ≤ a ∧ a < 2 ^ 64)) :
     s.getMem (BitVec.ofNat 64 a) = e.s0.getMem (BitVec.ofNat 64 a) := by
   have h1 := e.lo; have h2 := e.hi
   refine h.mem _ fun rng hr => ?_
   rw [bv_ofNat_toNat_of_lt (by omega)]
   simp only [Env.rg, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl <;> simp only <;> unfold RODATA_LO at * <;> omega
+  rcases hr with rfl | rfl | rfl <;> simp only <;> unfold RO_R0 at * <;> omega
 
 /-- Memory changes of the called routines. -/
 def callRg : List (Nat × Nat) := [(0x1000, 0x1060), (0x1240, 0x1260)]
@@ -162,7 +164,7 @@ theorem rnd_off : ∀ r < 15, (extractByte (roWords.getD (89 + r) 0) 7).zeroExte
 
 theorem Fr.rndW {e : Env gd p} {s : MachineState} (h : Fr e s) {r : Nat} (hr : r < 15) :
     s.getMem (BitVec.ofNat 64 (RO_RND + 8 * r)) = roWords.getD (89 + r) 0 := by
-  rw [h.get _ (by unfold RO_RND RODATA_LO; omega), ← e.ro (89 + r) (by omega)]
+  rw [h.get _ (by unfold RO_RND RO_R0; omega), ← e.ro (89 + r) (by omega)]
   congr 2; unfold RO_RND RODATA_LO; omega
 
 theorem roundL_le (r : Nat) : 2 ≤ roundL r ∧ roundL r ≤ 4 := by unfold roundL; split_ifs <;> omega
@@ -244,26 +246,26 @@ theorem shr1 (n : Nat) (hn : n < 2 ^ 64) : BitVec.ofNat 64 n >>> 1 = BitVec.ofNa
 
 /-! ### The called routines -/
 
-theorem chainCall (s : MachineState) (hpc : s.pc = VF_PC_run_chain) (pos r ow d idx start steps : Nat) (nd : Node) (hb : start + steps < 128)
+theorem chainCall (s : MachineState) (hpc : s.pc = VF_PC_run_chain) (hgp : s.getReg .x3 = 0x1000#64) (pos r ow d idx start steps : Nat) (nd : Node) (hb : start + steps < 128)
     (hn : NodeRegs s .x10 .x11 .x12 nd) (h3 : s.getReg .x13 = packHdr0 0 KIND_BGS_GUARD r idx d 0 0)
     (h4 : s.getReg .x14 = BitVec.ofNat 64 (bgsWord1 pos 0 ow)) (h5 : s.getReg .x15 = BitVec.ofNat 64 start)
     (h6 : s.getReg .x16 = BitVec.ofNat 64 steps) (h7 : s.getReg .x17 = if decide (r = 14 ∧ d = 2) then 1#64 else 0#64) :
-    Sim s (ftsChainM pos r ow d idx start steps nd) (26 + 21 * steps) steps (fun t res =>
+    Sim s (ftsChainM pos r ow d idx start steps nd) (26 + 23 * steps) steps (fun t res =>
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧ NodeRegs t .x10 .x11 .x12 res ∧ RegsPreserved runChainClob s t ∧ MemEqOutside hashBufRange s t) := by
-  have h := runChain_spec codeAt_VF_run_chain s hpc KIND_BGS_GUARD r idx d (bgsWord1 pos 0 ow) start steps _ nd hb hn.1 hn.2.1 hn.2.2 h3 h4 h5 h6 h7
+  have h := runChain_spec codeAt_VF_run_chain s hpc hgp KIND_BGS_GUARD r idx d (bgsWord1 pos 0 ow) start steps _ nd hb hn.1 hn.2.1 hn.2.2 h3 h4 h5 h6 h7
   rw [chainIdeal_eq_ftsChainM] at h
   refine h.conseq (by omega) ?_
   rintro t a c ⟨h1, h2, h3, h4, h5, h6, _, h8, h9, _⟩ _
   refine ⟨⟨h1, ⟨h2, h3, h4⟩, h5, h6⟩, ?_, by omega⟩
   rw [h9, Nat.add_mul] at *; omega
 
-theorem mergeCall (s : MachineState) (hpc : s.pc = VF_PC_hash_merge_m) (kind layer word1 idx1 idx2 step : Nat) (l r : Node)
+theorem mergeCall (s : MachineState) (hpc : s.pc = VF_PC_hash_merge_m) (hgp : s.getReg .x3 = 0x1000#64) (kind layer word1 idx1 idx2 step : Nat) (l r : Node)
     (h0 : s.getReg .x10 = packHdr0 0 kind layer idx1 idx2 step 0) (h1 : s.getReg .x11 = BitVec.ofNat 64 word1)
     (hl : NodeRegs s .x12 .x13 .x14 l) (hr : NodeRegs s .x15 .x16 .x17 r) :
     Sim s (hQuery (wireCircuit 1 le_rfl kind layer word1 idx1 idx2 step [l, r])) 20 1 (fun t ans =>
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧ (t.getMem ADDR_HOUT = ans.extractLsb' 0 64 ∧ t.getMem (ADDR_HOUT + 8#64) = ans.extractLsb' 64 64 ∧
         t.getMem (ADDR_HOUT + 16#64) = ans.extractLsb' 128 64) ∧ RegsPreserved hashMergeMClob s t ∧ MemEqOutside hashBufRange s t) := by
-  refine (hashMergeN_spec codeAt_VF_hash_merge_m s hpc kind layer word1 idx1 idx2 step l r h0 h1 hl.1 hl.2.1 hl.2.2 hr.1 hr.2.1 hr.2.2).conseq le_rfl ?_
+  refine (hashMergeN_spec codeAt_VF_hash_merge_m s hpc hgp kind layer word1 idx1 idx2 step l r h0 h1 hl.1 hl.2.1 hl.2.2 hr.1 hr.2.1 hr.2.2).conseq (by decide) ?_
   rintro t a c ⟨h1, h2, h3, h4, _, h6, h7, rfl⟩ _
   exact ⟨⟨h1, ⟨h2, h3, h4⟩, h6, h7⟩, by simp only [Cost]; constructor <;> omega⟩
 

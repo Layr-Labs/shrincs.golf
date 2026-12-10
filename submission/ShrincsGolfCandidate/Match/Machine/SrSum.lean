@@ -32,7 +32,7 @@ theorem twC_eq (k F tb hp : Nat) (x2 : Word) (inp : Nat → Node × Node) : Top.
     | succ N ih => intro i; rw [Top.twC, Top.twC, ih]; rfl
   exact this _ _
 
-def msSum (k : Nat) (t : Tr) : Nat := cIn + 126 + wAll 206 t + twN k + 74 * tip0 k + frC t
+def msSum (k : Nat) (t : Tr) : Nat := cIn + 126 + wAll 212 t + twN k + 74 * tip0 k + frC t
 
 /-- The tree of table `k`. -/
 def tabTr (k : Nat) : Tr := if k < 4 then htShape k else ftsShape k
@@ -49,13 +49,13 @@ theorem case_tab {c : Ctx} {t : Tr} {H k w : Nat} (h : MsCase c t H k w) : k < 7
 
 /-- **All parts of one search, on its real table**, in the form of SrTop. `wAll_eq` splits `wAll`. -/
 theorem sum_ok {c : Ctx} {t : Tr} {H k w : Nat} (h : MsCase c t H k w) (F tb hp : Nat) (x2 : Word) (inp : Nat → Node × Node) :
-    1364893 + 126 + wAll 206 t + Top.twC (msT k F tb hp x2 inp) (2 * (msT k F tb hp x2 inp).tip0 - 2) 2 + 74 * (msT k F tb hp x2 inp).tip0 + frC t + left k ≤ msCyc k := by
+    1364893 + 126 + wAll 212 t + Top.twC (msT k F tb hp x2 inp) (2 * (msT k F tb hp x2 inp).tip0 - 2) 2 + 74 * (msT k F tb hp x2 inp).tip0 + frC t + left k ≤ msCyc k := by
   obtain ⟨hk, rfl⟩ := case_tab h
   have := sum_tab k hk
   rwa [msSum, ← twC_eq k F tb hp x2 inp] at this
 
 /-- The lazy phase alone: its entries are paid by the second phase that does not run. -/
-theorem lazy_le {T : Tab} {c : Ctx} {t : Tr} {st : PSt} {i k x : Nat} (f : Fits T c t i k x) (e : Even t st) : 206 * tot st ≤ wT 206 T t i := by
+theorem lazy_le {T : Tab} {c : Ctx} {t : Tr} {st : PSt} {i k x : Nat} (f : Fits T c t i k x) (e : Even t st) : 212 * tot st ≤ wT 212 T t i := by
   obtain ⟨a1, a2, -⟩ := cr_le f e
   have := tot_hs e
   simp only [cr, wT, cEnt, cHlf] at a2 ⊢

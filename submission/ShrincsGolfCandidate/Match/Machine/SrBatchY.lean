@@ -174,8 +174,8 @@ theorem weq {x y : Nat} (hx : x < 2 ^ 64) (hy : y < 2 ^ 64) : BitVec.ofNat 64 x 
 
 /-- `m2_known` (255): the index `j` goes to `MS_ES`. -/
 theorem putES (hc : SrAt image b) (hT : TabOK T) {i rd j : Nat} (hi : T.Nd i) {s0 s : MachineState} {es : List PEnt} {out : List Nat} (h : UV T i rd s0 s es out) (ho : out.length < 8704)
-    (hpc : s.pc = ad b 250) (h6 : s.getReg .x6 = BitVec.ofNat 64 j) :
-    ∃ t, Run image s t 6 ∧ t.pc = ad b 228 ∧ UV T i rd s0 t es (out ++ [j]) ∧ t.getReg .x27 = s.getReg .x27 ∧ t.getMem (BitVec.ofNat 64 (T.F + 112)) = s.getMem (BitVec.ofNat 64 (T.F + 112)) ∧
+    (hpc : s.pc = ad b 236) (h6 : s.getReg .x6 = BitVec.ofNat 64 j) :
+    ∃ t, Run image s t 6 ∧ t.pc = ad b 214 ∧ UV T i rd s0 t es (out ++ [j]) ∧ t.getReg .x27 = s.getReg .x27 ∧ t.getMem (BitVec.ofNat 64 (T.F + 112)) = s.getMem (BitVec.ofNat 64 (T.F + 112)) ∧
       ∀ f, Wds s aMK 4096 f → Wds t aMK 4096 f := by
   have hM : MEMORY_BYTES = 2 ^ 24 := rfl
   have q1 : aMK = 0x120000 := rfl

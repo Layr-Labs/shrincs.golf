@@ -52,7 +52,7 @@ theorem found_blk (hb : SrAt image b) (hT : TabOK T) (hPs : PairSpec image b T) 
       t.getReg .x11 = BitVec.ofNat 64 p.2 ∧ RegsPreserved allClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have h0 := hT.tip0
   have hs0 := hb.search.body
-  obtain ⟨t1, a1, p1, r1, K1, M1⟩ := call_step (callAt (i := 14) hs0 42 561 0x7e4000ef#32 _ rfl rfl (by decide) (by decide)) s (by rw [hpc])
+  obtain ⟨t1, a1, p1, r1, K1, M1⟩ := call_step (callAt (i := 14) hs0 42 530 _ _ rfl rfl (by decide) (by decide)) s (by rw [hpc])
   have k1 : ∀ r, r ≠ .x1 → t1.getReg r = s.getReg r := fun r hr => K1 r (by simpa using hr)
   obtain ⟨t2, R2, x10, x11, p2, K2, M2⟩ := hPs t1 1 st p q p1 le_rfl (by omega) ((k1 _ (by decide)).trans hA.2.1) ((M1 _).trans hw) (by
     obtain ⟨e, ps, w0, w1, w2, w3⟩ := hq
@@ -69,14 +69,14 @@ theorem found_blk (hb : SrAt image b) (hT : TabOK T) (hPs : PairSpec image b T) 
   · rw [SymState.toState_pc]
     simp only [l6.res, E.eval, x8]
     exact bv_reloc_off b _ 0x1028#64 _ rfl
-  · exact env_same hT (A := fun _ => False) (Same.of_eq M) (fun _ h => h.elim) hE (fun r hr => K r ((by decide : ∀ r ∈ [Reg.x2, .x18, .x19, .x20, .x21, .x22, .x23], r ∉ [Reg.x1, .x5, .x6, .x10, .x11]) r hr))
+  · exact env_same hT (A := fun _ => False) (Same.of_eq M) (fun _ h => h.elim) hE (fun r hr => K r ((by decide : ∀ r ∈ [Reg.x2, .x3, .x18, .x19, .x20, .x21, .x22, .x23], r ∉ [Reg.x1, .x5, .x6, .x10, .x11]) r hr))
   · exact (K _ (by decide)).trans hA.1.2
 
 theorem chg_of {s u : MachineState} (h : Same T (SubO T 1) s u) : Chg T (Sub 1) s u := fun a ha h1 h2 => h a ha h1 fun ⟨j, h3, h4, h5⟩ => h2 j h3.geZ h4 h3 h5
 
 /-- **Part 4.** -/
 theorem lazy_top (hb : SrAt image b) (hPut : ∀ T, TabOK T → PutS image b T) (hPair : ∀ T c, TabOK T → PairS image b T c) (hPs : ∀ T, TabOK T → PairSpec image b T) :
-    LazyTop image b 206 126 := by
+    LazyTop image b 212 126 := by
   intro T c β n tl tr k s hT hE hF hpc h8 h9 h24 hZ
   have fl := hF.2.2.2.2.2.1
   have fr := hF.2.2.2.2.2.2

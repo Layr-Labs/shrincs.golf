@@ -251,9 +251,9 @@ shrincs_block sE := symRun {} (usC 12 1) (usP 12) 60
 shrincs_block sF := symRun {} (usC 13 3) (usP 13) 60
 
 /-- Jump `i` of `ms_far`. -/
-theorem far_run (i : Nat) (hi : i < 4) (s : MachineState) (hpc : s.pc = ad (SG_B_ms_search - 80#64) i) :
+theorem far_run (i : Nat) (hi : i < 4) (s : MachineState) (hpc : s.pc = ad (SG_B_ms_search - 60#64) i) :
     ∃ t, Steps signImage s 1 1 t ∧ t.pc = [SG_PC_u1_offers, SG_PC_u_stop, usP 8, SG_PC_u2_root].getD i 0 ∧ (∀ r, t.getReg r = s.getReg r) ∧ ∀ a, t.getMem a = s.getMem a := by
-  have e : ∀ i < 4, ad (SG_B_ms_search - 80#64) i = fP i := by decide
+  have e : ∀ i < 4, ad (SG_B_ms_search - 60#64) i = fP i := by decide
   rw [e i hi] at hpc
   interval_cases i
   · exact ⟨_, symRun_sound f0 (CodeAt.sub codeAt_SG_ms_far 0 1 (by decide)) s hpc (by simp [Result.obligs, f0.res, Oblig.all]), by simp only [Result.toState_pc, f0.res, E.eval] <;> decide,
@@ -276,7 +276,7 @@ theorem stop_run (s : MachineState) (hpc : s.pc = SG_PC_u_stop) : ∃ t, t.pc = 
     · rw [if_pos c, if_neg (fun h => h c)] <;> decide
     · rw [if_neg c, if_pos c] <;> decide
   have r1 : RegsPreserved [.x5, .x27] s (sA.res.toState s) := SymState.regsPreserved rfl s _
-  have e1 : (sA.res.toState s).getReg .x27 = BitVec.ofNat 64 (UB + 1792) := rfl
+  have e1 : (sA.res.toState s).getReg .x27 = 0x5000#64 := rfl
   have m1 : ∀ a, (sA.res.toState s).getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
   generalize sA.res.toState s = u at *
   by_cases c : ub s 144 = 0#64
@@ -284,12 +284,12 @@ theorem stop_run (s : MachineState) (hpc : s.pc = SG_PC_u_stop) : ∃ t, t.pc = 
     refine ⟨_, ?_, ⟨6, by decide, q1.trans (symRun_sound sB (CodeAt.sub codeAt_SG_u_stop 3 3 (by decide)) u p1 (by simp only [Result.obligs, sB.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, e1]; decide))⟩,
       r1.trans (SymState.regsPreserved (clob := [.x5]) rfl u _) (by decide) (by decide), fun a => ?_⟩
     · rw [if_pos c]; simp only [Result.toState_pc, sB.res, E.eval] <;> decide
-    · simp only [c, true_and]; rw [← m1 a, show BitVec.ofNat 64 (UB + 144) = u.getReg .x27 + 18446744073709549968#64 from by rw [e1]; decide]; rfl
+    · simp only [c, true_and]; rw [← m1 a]; simp only [Result.toState_getMem, sB.res, memEval, Addr.eval, E.eval, e1]; rw [show (20480#64 : Word) + 18446744073709549968#64 = BitVec.ofNat 64 (UB + 144) by decide]
   · rw [if_neg c] at p1
     exact ⟨u, by rw [if_neg c]; exact p1, ⟨3, by decide, q1⟩, r1, fun a => by rw [if_neg fun h => c h.1]; exact m1 a⟩
 
 /-- `u_clean`. -/
-theorem clean_run (s : MachineState) (hpc : s.pc = usP 8) : ∃ t, t.pc = (if ub s 144 = 2#64 then ad SG_B_ms_search 117 else ad SG_B_ms_search 83) ∧ (∃ k ≤ 8, Steps signImage s k k t) ∧
+theorem clean_run (s : MachineState) (hpc : s.pc = usP 8) : ∃ t, t.pc = (if ub s 144 = 2#64 then ad SG_B_ms_search 113 else ad SG_B_ms_search 83) ∧ (∃ k ≤ 8, Steps signImage s k k t) ∧
     RegsPreserved [.x5, .x6, .x27] s t ∧ ∀ a, t.getMem a = if ub s 144 = 2#64 ∧ a = BitVec.ofNat 64 (UB + 144) then 3#64 else s.getMem a := by
   have q1 : Steps signImage s 4 4 _ := symRun_sound sD (CodeAt.sub codeAt_SG_u_stop 8 4 (by decide)) s hpc (by simp [Result.obligs, sD.res, Oblig.all])
   have p1 : (sD.res.toState s).pc = if ub s 144 = 2#64 then usP 13 else usP 12 := by
@@ -297,7 +297,7 @@ theorem clean_run (s : MachineState) (hpc : s.pc = usP 8) : ∃ t, t.pc = (if ub
     change (if ub s 144 = 2#64 then _ else _) = _
     exact congrArg₂ (ite _) (by decide) (by decide)
   have r1 : RegsPreserved [.x5, .x6, .x27] s (sD.res.toState s) := SymState.regsPreserved rfl s _
-  have e1 : (sD.res.toState s).getReg .x27 = BitVec.ofNat 64 (UB + 1792) := rfl
+  have e1 : (sD.res.toState s).getReg .x27 = 0x5000#64 := rfl
   have m1 : ∀ a, (sD.res.toState s).getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
   generalize sD.res.toState s = u at *
   by_cases c : ub s 144 = 2#64
@@ -305,7 +305,7 @@ theorem clean_run (s : MachineState) (hpc : s.pc = usP 8) : ∃ t, t.pc = (if ub
     refine ⟨_, ?_, ⟨7, by decide, q1.trans (symRun_sound sF (CodeAt.sub codeAt_SG_u_stop 13 3 (by decide)) u p1 (by simp only [Result.obligs, sF.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, e1]; decide))⟩,
       r1.trans (SymState.regsPreserved (clob := [.x5]) rfl u _) (by decide) (by decide), fun a => ?_⟩
     · rw [if_pos c]; simp only [Result.toState_pc, sF.res, E.eval] <;> decide
-    · simp only [c, true_and]; rw [← m1 a, show BitVec.ofNat 64 (UB + 144) = u.getReg .x27 + 18446744073709549968#64 from by rw [e1]; decide]; rfl
+    · simp only [c, true_and]; rw [← m1 a]; simp only [Result.toState_getMem, sF.res, memEval, Addr.eval, E.eval, e1]; rw [show (20480#64 : Word) + 18446744073709549968#64 = BitVec.ofNat 64 (UB + 144) by decide]
   · rw [if_neg c] at p1
     refine ⟨_, ?_, ⟨5, by decide, q1.trans (symRun_sound sE (CodeAt.sub codeAt_SG_u_stop 12 1 (by decide)) u p1 (by simp [Result.obligs, sE.res, Oblig.all]))⟩,
       r1.trans (SymState.regsPreserved (clob := []) rfl u _) (by decide) (by decide), fun a => ?_⟩
@@ -313,7 +313,7 @@ theorem clean_run (s : MachineState) (hpc : s.pc = usP 8) : ∃ t, t.pc = (if ub
     · rw [if_neg fun h => c h.1, ← m1 a]; exact SymState.memEq_of_nil rfl u _ a
 
 /-- `u_fail`. -/
-theorem fail_run (s : MachineState) (hpc : s.pc = ufP) : ∃ t, t.pc = ad SG_B_ms_search 334 ∧ t.getReg .x10 = 0#64 ∧ Steps signImage s 2 2 t ∧ RegsPreserved [.x10] s t ∧ ∀ a, t.getMem a = s.getMem a :=
+theorem fail_run (s : MachineState) (hpc : s.pc = ufP) : ∃ t, t.pc = ad SG_B_ms_search 321 ∧ t.getReg .x10 = 0#64 ∧ Steps signImage s 2 2 t ∧ RegsPreserved [.x10] s t ∧ ∀ a, t.getMem a = s.getMem a :=
   ⟨_, by simp only [Result.toState_pc, sC.res, E.eval] <;> decide, rfl, symRun_sound sC (CodeAt.sub codeAt_SG_u_stop 6 2 (by decide)) s hpc (by simp [Result.obligs, sC.res, Oblig.all]),
     SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
 
@@ -354,8 +354,8 @@ theorem Flg.four {s : MachineState} (f : Flg T s) (hT : TabOK T) : Ok (s.getReg 
   exact ⟨ok (by omega) (by omega), f.tb, ok (by omega) (by omega), by rw [flagM f.env, f.fl]; decide⟩
 
 /-- Word 116: a list is full. -/
-theorem mvStop (hT : TabOK T) {s : MachineState} (f : Flg T s) (hpc : s.pc = ad SG_B_ms_search 116) :
-    (ub s 144 = 0#64 → ∃ t, Mv 69 s t ∧ t.getReg .x9 = BitVec.ofNat 64 T.tb ∧ ub t 144 = 2#64) ∧ (ub s 144 ≠ 0#64 → ∃ t, Mv 334 s t ∧ t.getReg .x10 = 0#64) := by
+theorem mvStop (hT : TabOK T) {s : MachineState} (f : Flg T s) (hpc : s.pc = ad SG_B_ms_search 112) :
+    (ub s 144 = 0#64 → ∃ t, Mv 69 s t ∧ t.getReg .x9 = BitVec.ofNat 64 T.tb ∧ ub t 144 = 2#64) ∧ (ub s 144 ≠ 0#64 → ∃ t, Mv 321 s t ∧ t.getReg .x10 = 0#64) := by
   obtain ⟨o1, o2, o3, o4⟩ := f.four hT
   obtain ⟨s1, q1, e9, m1⟩ := goS srAtU s hpc o1 (by rw [o2]; exact o3)
   rw [o2, if_neg o4] at q1
@@ -376,7 +376,7 @@ theorem mvStop (hT : TabOK T) {s : MachineState} (f : Flg T s) (hpc : s.pc = ad 
 
 /-- Word 82: no twin. -/
 theorem mvClean (hT : TabOK T) {s : MachineState} (f : Flg T s) (hpc : s.pc = ad SG_B_ms_search 82) :
-    (ub s 144 = 1#64 → ∃ t, Mv 83 s t ∧ t.getReg .x9 = BitVec.ofNat 64 T.tb) ∧ (ub s 144 = 2#64 → ∃ t, Mv 117 s t ∧ t.getReg .x9 = BitVec.ofNat 64 T.tb ∧ ub t 144 = 3#64) := by
+    (ub s 144 = 1#64 → ∃ t, Mv 83 s t ∧ t.getReg .x9 = BitVec.ofNat 64 T.tb) ∧ (ub s 144 = 2#64 → ∃ t, Mv 113 s t ∧ t.getReg .x9 = BitVec.ofNat 64 T.tb ∧ ub t 144 = 3#64) := by
   obtain ⟨o1, o2, o3, o4⟩ := f.four hT
   obtain ⟨s1, q1, e9, m1⟩ := goP srAtU s hpc o1 (by rw [o2]; exact o3)
   rw [o2, if_neg o4] at q1

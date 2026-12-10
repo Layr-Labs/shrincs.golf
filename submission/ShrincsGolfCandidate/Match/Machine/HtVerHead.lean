@@ -191,7 +191,7 @@ abbrev hdRng (s0 : MachineState) : List (Nat × Nat) := [(0x1000, 0x1060), (0x12
 
 theorem head_ans (V : Env s0 gd p authTop) {s : MachineState} {l tree lf : Nat} {a : BitVec 256} (hl : l < 4) (hF : Fr s0 s) (hpc : s.pc = pcv 56) (hA : HoutAt s a)
     (hR : LR s0 l tree lf s) (hx12 : s.getReg .x12 = BitVec.ofNat 64 0x1040) :
-    ∃ t n cyc, n ≤ 13056 ∧ cyc ≤ 13580 ∧ Steps verifyImage s n cyc t ∧ RegsPreserved callerClob s t ∧ MemEqOutside (hdRng s0) s t ∧
+    ∃ t n cyc, n ≤ 9560 ∧ cyc ≤ 12130 ∧ Steps verifyImage s n cyc t ∧ RegsPreserved callerClob s t ∧ MemEqOutside (hdRng s0) s t ∧
       match headO p l a with
       | none => t.pc = 0x1120#64
       | some (ds, nd) => t.pc = pcv 87 ∧ WotsOK l ds ∧ WDigs t ds (htL l) ∧ A0 t nd := by
@@ -347,7 +347,7 @@ theorem head_ans (V : Env s0 gd p authTop) {s : MachineState} {l tree lf : Nat} 
   have mn : (BitVec.ofNat 64 (0xfffa70 + 128 * l)).toNat = 0xfffa70 + 128 * l := bv_ofNat_toNat_of_lt (by omega)
   have hV := (htL_le l hl).2.2.2.2.2.2
   have hL := (htL_le l hl).1
-  obtain ⟨t, k6, y6, hk6, hy6, s6, ⟨p6, r6, m6⟩, D⟩ := unrankWots_spec wotsAt_VF y p5 l rk (BitVec.ofNat 64 (0xfffa70 + 128 * l)) hl hrk
+  obtain ⟨t, k6, y6, hk6, hy6, s6, ⟨p6, r6, m6⟩, D⟩ := unrankWots_spec_tight wotsAt_VF y p5 l rk (BitVec.ofNat 64 (0xfffa70 + 128 * l)) hl hrk
     (fun i hi => by
       rw [bv_ofNat_add, V.get hFy _ (by unfold Saf; omega), ← bv_ofNat_add]; exact V.ro.meta hl i hi)
     (by rw [mn]; omega) (by rw [mn, x2n]; omega) (by rw [mn]; unfold MEMORY_BYTES; omega)

@@ -577,7 +577,7 @@ theorem eA_run {F dst : Nat} (hpc : s.pc = pcO 0) (hF8 : F % 8 = 0) (hF1 : F + 1
   have hF : F + 144 ≤ 2 ^ 63 := by omega
   have hms : MEMORY_BYTES = 0x1000000 := rfl
   obtain ⟨u, su, pu, u2, ur, us, um⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_bgs_build_owner 0 2 (by decide +kernel)) 0 (by decide)
-    0xf70#12 0x90c#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
+    0xf70#12 0x1280#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
     (SgSave.sp_sub 144 _ h2 (by decide) (by decide) (by omega)) hF8 (by rw [hms]; omega)
   have sl : ∀ i < 13, u.getMem (BitVec.ofNat 64 (F + (96 - 8 * i))) = s.getReg (SgSave.saveReg i) := fun i hi => us i (Nat.zero_le _) hi
   have mo : MemEqOutside [(F, F + 112)] s u := SgSave.save_out (by omega) um 112 (by decide)

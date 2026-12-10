@@ -43,11 +43,11 @@ theorem split_math {l rk : Nat} (hl : l < 4) (hrk : rk < N_HTX l) :
 theorem addr_eq (b u v w c : Word) (h : u + v + w = c) : b + u + v + w = b + c := by
   rw [← h, BitVec.add_assoc b u v, BitVec.add_assoc b (u + v) w]
 
-theorem unrank_run {image : Image} {b : Word} (hW : WotsAt image b) (s : MachineState) (hpc : s.pc = b + WOTS_unrank_wots) (l rk : Nat) (m : Word)
+theorem unrank_run_tight {image : Image} {b : Word} (hW : WotsAt image b) (s : MachineState) (hpc : s.pc = b + WOTS_unrank_wots) (l rk : Nat) (m : Word)
     (hl : l < 4) (hrk : rk < N_HTX l) (hm : MetaAt s m l) (hm8 : m.toNat % 8 = 0) (hmlo : (s.getReg .x2).toNat ≤ m.toNat)
     (hmhi : m.toNat + 128 ≤ MEMORY_BYTES) (hdp : DpInMem s (dpA l) (htW l) (htV l)) (hsp : StackOK s 48)
     (ha0 : s.getReg .x10 = m) (ha1 : s.getReg .x11 = BitVec.ofNat 64 rk) (ha2 : s.getReg .x12 = BitVec.ofNat 64 (rk / 2 ^ 64)) :
-    ∃ t k cyc, k ≤ 13000 ∧ cyc ≤ 13500 ∧ Steps image s k cyc t ∧ Ret s t callerClob [(0x1260, 0x1260 + 8 * htL l), stk s 48] ∧
+    ∃ t k cyc, k ≤ 9500 ∧ cyc ≤ 12050 ∧ Steps image s k cyc t ∧ Ret s t callerClob [(0x1260, 0x1260 + 8 * htL l), stk s 48] ∧
       WDigs t (unrankWots l rk) (htL l) := by
   have hc := hW.unrank_wots
   have hh := hW.unrank_half
@@ -113,5 +113,14 @@ theorem unrank_run {image : Image} {b : Word} (hW : WotsAt image b) (s : Machine
     · obtain ⟨j, rfl⟩ : ∃ j, c = 11 + j := ⟨c - 11, by omega⟩
       rw [List.getD_append_right _ _ _ _ (by omega), hlen, Nat.add_sub_cancel_left, ← dg11 j (by omega)]
       congr 2; omega
+
+theorem unrank_run {image : Image} {b : Word} (hW : WotsAt image b) (s : MachineState) (hpc : s.pc = b + WOTS_unrank_wots) (l rk : Nat) (m : Word)
+    (hl : l < 4) (hrk : rk < N_HTX l) (hm : MetaAt s m l) (hm8 : m.toNat % 8 = 0) (hmlo : (s.getReg .x2).toNat ≤ m.toNat)
+    (hmhi : m.toNat + 128 ≤ MEMORY_BYTES) (hdp : DpInMem s (dpA l) (htW l) (htV l)) (hsp : StackOK s 48)
+    (ha0 : s.getReg .x10 = m) (ha1 : s.getReg .x11 = BitVec.ofNat 64 rk) (ha2 : s.getReg .x12 = BitVec.ofNat 64 (rk / 2 ^ 64)) :
+    ∃ t k cyc, k ≤ 13000 ∧ cyc ≤ 13500 ∧ Steps image s k cyc t ∧ Ret s t callerClob [(0x1260, 0x1260 + 8 * htL l), stk s 48] ∧
+      WDigs t (unrankWots l rk) (htL l) :=
+  let ⟨t, k, cyc, hk, hcyc, st, rt, wd⟩ := unrank_run_tight hW s hpc l rk m hl hrk hm hm8 hmlo hmhi hdp hsp ha0 ha1 ha2
+  ⟨t, k, cyc, by omega, by omega, st, rt, wd⟩
 
 end ShrincsGolfCandidate.S2769.Machine.WDp

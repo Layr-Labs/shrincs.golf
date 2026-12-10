@@ -20,7 +20,7 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 `t6` holds `0x1000000`, as the start-up code leaves it: the routine takes the address of the radix table from it. -/
 def UnpackSpec : Prop :=
   ∀ (s : MachineState) (sig : Sig), s.pc = VF_PC_unpack_sig → RodataAt s → readBuffer s 80 S_BYTES = sig → StackOK s 80 → (s.getReg .x2).toNat ≤ RODATA_LO → s.getReg .x31 = 0x1000000#64 →
-    ∃ t k cyc, k ≤ 58000 ∧ cyc ≤ 58000 ∧ Steps verifyImage s k cyc t ∧
+    ∃ t k cyc, k ≤ 65900 ∧ cyc ≤ 65900 ∧ Steps verifyImage s k cyc t ∧
       match decodeSig sig with
       | none => t.pc = 0x1120#64
       | some p => (t.pc = 0x1004#64 ∧ RegsPreserved allClob s t ∧ MemEqOutside [(0x1060, 0x10e0), (0x1800, 0x30a0), stk s 80] s t) ∧ SigInMem t p
@@ -50,8 +50,8 @@ def HtSpec : Prop :=
     authTop * 2 ^ mBit 3 1 < MERKLE_RADIX → RodataAt s → SigInMem s p → DigMem s gd → SlotsInMem s gd.pos p → TopSlot s authTop →
     (∀ l < 4, DpInMem s (dpA l) (htW l) (htV l)) → StackOK s 208 → (s.getReg .x2).toNat ≤ RODATA_LO → s.getReg .x22 = 0x30a0#64 →
     NodeRegs s .x10 .x11 .x12 msg.1 → NodeRegs s .x13 .x14 .x15 msg.2 →
-    SimRun verifyImage s (layersM gd.pos p authTop 3 0 msg) 112000 (fun t r c =>
-      (RegsPreserved (.x2 :: allClob) s t ∧ MemEqOutside [(0x1000, 0x1060), (0x1260, 0x1310), (0x1360, 0x1380), (0x1600, 0x19c0), stk s 208] s t) ∧ Cost c 110000 1740 ∧
+    SimRun verifyImage s (layersM gd.pos p authTop 3 0 msg) 105000 (fun t r c =>
+      (RegsPreserved (.x2 :: allClob) s t ∧ MemEqOutside [(0x1000, 0x1060), (0x1260, 0x1310), (0x1360, 0x1380), (0x1600, 0x19c0), stk s 208] s t) ∧ Cost c 103000 1740 ∧
       match r with
       | none => t.pc = 0x1120#64
       | some k => t.pc = 0x10f8#64 ∧ t.getMem 0x1040#64 = k.extractLsb' 0 64 ∧ t.getMem 0x1048#64 = k.extractLsb' 64 64)

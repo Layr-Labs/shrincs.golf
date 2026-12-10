@@ -8,13 +8,13 @@ namespace ShrincsGolfCandidate.S2769.Machine
 open ShrincsGolf ShrincsGolf.Riscv ShrincsGolfCandidate.M167_2832.Machine.Rv
 
 def CODE_vf_start : List (BitVec 32) := [
-  0x428010ef#32, 0x00001537#32, 0x00300293#32, 0x00553023#32, 0x06053383#32, 0x06853e03#32, 0x00753423#32, 0x01c53823#32, 0x03003383#32, 0x00753c23#32,
+  0x3e4010ef#32, 0x00001537#32, 0x00300293#32, 0x00553023#32, 0x06053383#32, 0x06853e03#32, 0x00753423#32, 0x01c53823#32, 0x03003383#32, 0x00753c23#32,
   0x03803383#32, 0x02753023#32, 0x04003383#32, 0x02753423#32, 0x04803383#32, 0x02753823#32, 0x02053c23#32, 0x00000293#32, 0x04000593#32, 0x04050613#32,
   0x00000073#32, 0x374000ef#32, 0x0c050463#32, 0x00058413#32, 0x42c000ef#32, 0x000012b7#32, 0x0902b303#32, 0x0982b383#32, 0x01000e37#32, 0xca0e3e03#32,
   0x03c30eb3#32, 0x03c33f33#32, 0x03c38fb3#32, 0x01ff0f33#32, 0x008e8eb3#32, 0x008ebfb3#32, 0x01ff0f33#32, 0x02dedf93#32, 0x013f1f13#32, 0x01ff6f33#32,
   0x013e9e93#32, 0x038f5f93#32, 0x08800313#32, 0x066ffa63#32, 0x000032b7#32, 0x53d2b023#32, 0x53e2b423#32, 0x5202b823#32, 0x00080337#32, 0xfff30313#32,
-  0x5262bc23#32, 0x0fc010ef#32, 0x00010537#32, 0x00b00593#32, 0x02b00613#32, 0x18f00693#32, 0x564000ef#32, 0x00028537#32, 0x03600613#32, 0x1bb00693#32,
-  0x554000ef#32, 0x1d9000ef#32, 0x000012b7#32, 0x0402b303#32, 0x02003383#32, 0x00731e63#32, 0x0482b303#32, 0x02803383#32, 0x00731863#32, 0x00100293#32,
+  0x5262bc23#32, 0x0c4010ef#32, 0x00010537#32, 0x00b00593#32, 0x02b00613#32, 0x18f00693#32, 0x564000ef#32, 0x00028537#32, 0x03600613#32, 0x1bb00693#32,
+  0x554000ef#32, 0x1a1000ef#32, 0x000012b7#32, 0x0402b303#32, 0x02003383#32, 0x00731e63#32, 0x0482b303#32, 0x02803383#32, 0x00731863#32, 0x00100293#32,
   0x00000513#32, 0x00000073#32, 0x00100293#32, 0x00100513#32, 0x00000073#32]
 abbrev CODE_hout_node_c1 : List (BitVec 32) := S2795.Machine.Img.CODE_hout_node_c1
 def CODE_hout_nodem : List (BitVec 32) := [
@@ -69,48 +69,45 @@ def CODE_unrank_wots : List (BitVec 32) := [
   0x00080593#32, 0x000016b7#32, 0x26068693#32, 0x00b00713#32, 0x014000ef#32, 0x00078513#32, 0x00088593#32, 0x000f0713#32, 0x000f8093#32]
 abbrev CODE_unrank_half : List (BitVec 32) := S2795.Machine.Img.CODE_unrank_half
 abbrev CODE_load_le_bytes : List (BitVec 32) := S2795.Machine.Img.CODE_load_le_bytes
-def CODE_load_le_15 : List (BitVec 32) := [
-  0xff857293#32, 0x00351313#32, 0x0002b503#32, 0x0082b583#32, 0x0102b383#32, 0x00655533#32, 0xfff34293#32, 0x00559e33#32, 0x001e1e13#32, 0x01c56533#32,
-  0x0065d5b3#32, 0x005393b3#32, 0x00139393#32, 0x0075e5b3#32, 0x00859593#32, 0x0085d593#32, 0x00008067#32]
 abbrev CODE_divmod_limbs32 : List (BitVec 32) := S2795.Machine.Img.CODE_divmod_limbs32
 def CODE_unpack_sig : List (BitVec 32) := [
-  0xfb010113#32, 0x00001437#32, 0xa7840413#32, 0x000024b7#32, 0x80048493#32, 0x13848913#32, 0x00040513#32, 0x00400593#32, 0xf31ff0ef#32, 0x00a4b023#32,
-  0x00440413#32, 0x00848493#32, 0xff24e4e3#32, 0x00040513#32, 0x00300593#32, 0xf15ff0ef#32, 0x00a4b023#32, 0x0c848993#32, 0x00000413#32, 0x01100493#32,
+  0xfb010113#32, 0x00001437#32, 0xa7840413#32, 0x000024b7#32, 0x80048493#32, 0x13848913#32, 0x00040513#32, 0x00400593#32, 0xf75ff0ef#32, 0x00a4b023#32,
+  0x00440413#32, 0x00848493#32, 0xff24e4e3#32, 0x00040513#32, 0x00300593#32, 0xf59ff0ef#32, 0x00a4b023#32, 0x0c848993#32, 0x00000413#32, 0x01100493#32,
   0xcb0f8913#32, 0x00341293#32, 0x00590333#32, 0x00033503#32, 0x02800593#32, 0xf5dff0ef#32, 0x00341293#32, 0x00598333#32, 0x00a33023#32, 0x00140413#32,
   0xfc946ee3#32, 0x00000413#32, 0x03800493#32, 0x08898913#32, 0x08800a13#32, 0x00266537#32, 0x20050513#32, 0xf2dff0ef#32, 0x03457333#32, 0x03455533#32,
-  0x00693023#32, 0x03457333#32, 0x03455533#32, 0x00693423#32, 0x00a93823#32, 0x01890913#32, 0x00140413#32, 0xfc9468e3#32, 0xe009b303#32, 0xfe031e63#32,
+  0x00693023#32, 0x03457333#32, 0x03455533#32, 0x00693423#32, 0x00a93823#32, 0x01890913#32, 0x00140413#32, 0xfc9468e3#32, 0xe009b303#32, 0x840310e3#32,
   0x000012b7#32, 0x0009b303#32, 0x0662b823#32, 0x0089b303#32, 0x0662bc23#32, 0x0109b303#32, 0x0862b023#32, 0x0189b303#32, 0x0862b423#32, 0x0709ba83#32,
-  0x001a9a93#32, 0xa1e2c303#32, 0x00735313#32, 0x006aeab3#32, 0xa5d28413#32, 0x00040513#32, 0x00800593#32, 0xe45ff0ef#32, 0x60a431a3#32, 0x00840513#32,
-  0x00300593#32, 0xe35ff0ef#32, 0x0789b303#32, 0x1ff37313#32, 0x01831313#32, 0x00656533#32, 0x60a435a3#32, 0x00b40513#32, 0x00800593#32, 0xe15ff0ef#32,
-  0x00050b13#32, 0x01340513#32, 0xe09ff0ef#32, 0x00050b93#32, 0x05000413#32, 0x00000493#32, 0x08500913#32, 0x00002a37#32, 0x00040513#32, 0xe19ff0ef#32,
-  0x00aa3023#32, 0x00058513#32, 0x04000293#32, 0x0054f663#32, 0x009b5333#32, 0x0200006f#32, 0x08000293#32, 0x0054f863#32, 0xfc048393#32, 0x007bd333#32,
-  0x00c0006f#32, 0xf8048393#32, 0x007ad333#32, 0x00137313#32, 0x03831313#32, 0x00656533#32, 0x01048393#32, 0x00339393#32, 0x007983b3#32, 0x0003be03#32,
-  0x039e1e93#32, 0x01d56533#32, 0x00aa3423#32, 0x007e5e93#32, 0x01da3823#32, 0x00f40413#32, 0x020a0a13#32, 0x00148493#32, 0xf924e4e3#32, 0x00001437#32,
-  0xa1f40413#32, 0x00000493#32, 0x00400913#32, 0x68140a13#32, 0x00040513#32, 0x00800593#32, 0xd59ff0ef#32, 0x00aa3023#32, 0x00840513#32, 0x00500593#32,
-  0xd49ff0ef#32, 0x00a48393#32, 0x00339393#32, 0x007983b3#32, 0x0003be03#32, 0x028e1e13#32, 0x01c56533#32, 0x00aa3423#32, 0x00d40413#32, 0x010a0a13#32,
-  0x00148493#32, 0xfb24eee3#32, 0x00040513#32, 0x00800593#32, 0xd11ff0ef#32, 0xfaaa3823#32, 0x00840513#32, 0x00200593#32, 0xd01ff0ef#32, 0x0489be03#32,
-  0x010e1e13#32, 0x01c56533#32, 0xfaaa3c23#32, 0x05010113#32, 0xd3cff06f#32]
+  0x001a9a93#32, 0xa1e2c303#32, 0x00735313#32, 0x006aeab3#32, 0xa5d28413#32, 0x00040513#32, 0x00800593#32, 0xe89ff0ef#32, 0x60a431a3#32, 0x00840513#32,
+  0x00300593#32, 0xe79ff0ef#32, 0x0789b303#32, 0x1ff37313#32, 0x01831313#32, 0x00656533#32, 0x60a435a3#32, 0x00b40513#32, 0x00800593#32, 0xe59ff0ef#32,
+  0x00050b13#32, 0x01340513#32, 0xe4dff0ef#32, 0x00050b93#32, 0x05000413#32, 0x00000493#32, 0x08500913#32, 0x00002a37#32, 0x00040513#32, 0x00800593#32,
+  0xe2dff0ef#32, 0x00aa3023#32, 0x00840513#32, 0x00700593#32, 0xe1dff0ef#32, 0x04000293#32, 0x0054f663#32, 0x009b5333#32, 0x0200006f#32, 0x08000293#32,
+  0x0054f863#32, 0xfc048393#32, 0x007bd333#32, 0x00c0006f#32, 0xf8048393#32, 0x007ad333#32, 0x00137313#32, 0x03831313#32, 0x00656533#32, 0x01048393#32,
+  0x00339393#32, 0x007983b3#32, 0x0003be03#32, 0x039e1e93#32, 0x01d56533#32, 0x00aa3423#32, 0x007e5e93#32, 0x01da3823#32, 0x00f40413#32, 0x020a0a13#32,
+  0x00148493#32, 0xf724eee3#32, 0x00001437#32, 0xa1f40413#32, 0x00000493#32, 0x00400913#32, 0x68140a13#32, 0x00040513#32, 0x00800593#32, 0xd91ff0ef#32,
+  0x00aa3023#32, 0x00840513#32, 0x00500593#32, 0xd81ff0ef#32, 0x00a48393#32, 0x00339393#32, 0x007983b3#32, 0x0003be03#32, 0x028e1e13#32, 0x01c56533#32,
+  0x00aa3423#32, 0x00d40413#32, 0x010a0a13#32, 0x00148493#32, 0xfb24eee3#32, 0x00040513#32, 0x00800593#32, 0xd49ff0ef#32, 0xfaaa3823#32, 0x00840513#32,
+  0x00200593#32, 0xd39ff0ef#32, 0x0489be03#32, 0x010e1e13#32, 0x01c56533#32, 0xfaaa3c23#32, 0x05010113#32, 0xd74ff06f#32]
 def CODE_bgs_verify : List (BitVec 32) := [
   0xf7010113#32, 0x000012b7#32, 0x0e02b403#32, 0x00e00493#32, 0x00000913#32, 0x00000993#32, 0x00000a13#32, 0x00048513#32, 0x010002b7#32, 0xd3828293#32,
   0x00349313#32, 0x006282b3#32, 0x06513423#32, 0x0042ca83#32, 0x00001637#32, 0x006602b3#32, 0x4002bb83#32, 0x4802bb03#32, 0x5002b583#32, 0x24060613#32,
-  0x831ff0ef#32, 0x030b1393#32, 0x00746c33#32, 0x00e00293#32, 0x04549a63#32, 0x00200a93#32, 0x000022b7#32, 0x0002b503#32, 0x0082b583#32, 0x0102b603#32,
+  0x869ff0ef#32, 0x030b1393#32, 0x00746c33#32, 0x00e00293#32, 0x04549a63#32, 0x00200a93#32, 0x000022b7#32, 0x0002b503#32, 0x0082b583#32, 0x0102b603#32,
   0x2000e6b7#32, 0x30068693#32, 0x010b9293#32, 0x0056e6b3#32, 0x000c0713#32, 0x000012b7#32, 0x2502b803#32, 0x01300313#32, 0x410307b3#32, 0x00100893#32,
-  0xe6cff0ef#32, 0x00050913#32, 0x00058993#32, 0x00060a13#32, 0x0480006f#32, 0x00c49293#32, 0x4002e513#32, 0x010b9293#32, 0x00556533#32, 0x000c0593#32,
-  0x00090613#32, 0x00098693#32, 0x000a0713#32, 0x000c8793#32, 0x000d0813#32, 0x000d8893#32, 0xde0ff0ef#32, 0x08800693#32, 0xd78ff0ef#32, 0x00050913#32,
+  0xea4ff0ef#32, 0x00050913#32, 0x00058993#32, 0x00060a13#32, 0x0480006f#32, 0x00c49293#32, 0x4002e513#32, 0x010b9293#32, 0x00556533#32, 0x000c0593#32,
+  0x00090613#32, 0x00098693#32, 0x000a0713#32, 0x000c8793#32, 0x000d0813#32, 0x000d8893#32, 0xe18ff0ef#32, 0x08800693#32, 0xdb0ff0ef#32, 0x00050913#32,
   0x00058993#32, 0x00060a13#32, 0x00000c93#32, 0x419a8d33#32, 0xfffd0d13#32, 0x06813283#32, 0x01a282b3#32, 0x0002cd83#32, 0x00090513#32, 0x00098593#32,
   0x000a0613#32, 0x00c49293#32, 0x3002e693#32, 0x010b9293#32, 0x0056e6b3#32, 0x01cd1293#32, 0x0056e6b3#32, 0x000c0713#32, 0x00000793#32, 0x000d8813#32,
-  0x00000893#32, 0xdc8ff0ef#32, 0x06a13823#32, 0x06b13c23#32, 0x08c13023#32, 0x06813283#32, 0x0072c283#32, 0x01a282b3#32, 0x00529293#32, 0x00002337#32,
+  0x00000893#32, 0xe00ff0ef#32, 0x06a13823#32, 0x06b13c23#32, 0x08c13023#32, 0x06813283#32, 0x0072c283#32, 0x01a282b3#32, 0x00529293#32, 0x00002337#32,
   0x005302b3#32, 0x0002b503#32, 0x0082b583#32, 0x0102b603#32, 0x001bc393#32, 0x00c49293#32, 0x3002e693#32, 0x01039293#32, 0x0056e6b3#32, 0x01cd1293#32,
-  0x0056e6b3#32, 0x000c0713#32, 0x000012b7#32, 0x003d1313#32, 0x006282b3#32, 0x2402b803#32, 0x410d87b3#32, 0x00000893#32, 0xd5cff0ef#32, 0x001bf293#32,
+  0x0056e6b3#32, 0x000c0713#32, 0x000012b7#32, 0x003d1313#32, 0x006282b3#32, 0x2402b803#32, 0x410d87b3#32, 0x00000893#32, 0xd94ff0ef#32, 0x001bf293#32,
   0x02029063#32, 0x00050793#32, 0x00058813#32, 0x00060893#32, 0x07013603#32, 0x07813683#32, 0x08013703#32, 0x01c0006f#32, 0x00060713#32, 0x00058693#32,
   0x00050613#32, 0x07013783#32, 0x07813803#32, 0x08013883#32, 0x001bdb93#32, 0x020d1263#32, 0x02048063#32, 0x00060913#32, 0x00068993#32, 0x00070a13#32,
   0x00078c93#32, 0x00080d13#32, 0x00088d93#32, 0x0680006f#32, 0x00c49293#32, 0x5002e513#32, 0x010b9293#32, 0x00556533#32, 0x01cd1293#32, 0x00556533#32,
-  0x000c0593#32, 0x01a4e2b3#32, 0x00029a63#32, 0x000022b7#32, 0xa402b283#32, 0x02129293#32, 0x00556533#32, 0xc74ff0ef#32, 0x01a4e2b3#32, 0x00029663#32,
-  0xc38ff0ef#32, 0x00c0006f#32, 0x08800693#32, 0xbfcff0ef#32, 0x00050913#32, 0x00058993#32, 0x00060a13#32, 0x001c8c93#32, 0xe95ce2e3#32, 0xfff48493#32,
+  0x000c0593#32, 0x01a4e2b3#32, 0x00029a63#32, 0x000022b7#32, 0xa402b283#32, 0x02129293#32, 0x00556533#32, 0xcacff0ef#32, 0x01a4e2b3#32, 0x00029663#32,
+  0xc70ff0ef#32, 0x00c0006f#32, 0x08800693#32, 0xc34ff0ef#32, 0x00050913#32, 0x00058993#32, 0x00060a13#32, 0x001c8c93#32, 0xe95ce2e3#32, 0xfff48493#32,
   0xd804dee3#32, 0x000012b7#32, 0x1102bb83#32, 0x00000c93#32, 0x1182ba83#32, 0xfffa8a93#32, 0x00003b37#32, 0x0a0b0b13#32, 0x005c9293#32, 0x005b02b3#32,
   0x0002b303#32, 0x0182b383#32, 0x0123f3b3#32, 0x00736333#32, 0x0082b383#32, 0x001bfe13#32, 0x020e1063#32, 0x00090613#32, 0x00098693#32, 0x000a0713#32,
   0x00030793#32, 0x00038813#32, 0x00000893#32, 0x01c0006f#32, 0x00030613#32, 0x00038693#32, 0x00000713#32, 0x00090793#32, 0x00098813#32, 0x000a0893#32,
-  0x001bdb93#32, 0x010b9293#32, 0x6002e513#32, 0x01cc9293#32, 0x00556533#32, 0x00040593#32, 0xbb0ff0ef#32, 0xb7cff0ef#32, 0x00050913#32, 0x00058993#32,
+  0x001bdb93#32, 0x010b9293#32, 0x6002e513#32, 0x01cc9293#32, 0x00556533#32, 0x00040593#32, 0xbe8ff0ef#32, 0xbb4ff0ef#32, 0x00050913#32, 0x00058993#32,
   0x00060a13#32, 0x001c8c93#32, 0xf75cece3#32, 0x005a9393#32, 0x007b03b3#32, 0x0003b283#32, 0x0183b303#32, 0x01237333#32, 0x0062e2b3#32, 0x0083b303#32,
   0x00000393#32, 0x001bfe13#32, 0x020e1063#32, 0x00090513#32, 0x00098593#32, 0x000a0613#32, 0x00028693#32, 0x00030713#32, 0x00038793#32, 0x01c0006f#32,
   0x00028513#32, 0x00030593#32, 0x00038613#32, 0x00090693#32, 0x00098713#32, 0x000a0793#32, 0x09010113#32]
@@ -121,22 +118,22 @@ def CODE_ht_verify : List (BitVec 32) := [
   0x004f6e93#32, 0x00c99f13#32, 0x01eeeeb3#32, 0x01831f13#32, 0x01eeeeb3#32, 0x03039f13#32, 0x01eeeeb3#32, 0x031e1f13#32, 0x01eeeeb3#32, 0x00001537#32,
   0x01d53023#32, 0x01253423#32, 0x06813303#32, 0x07013383#32, 0x08013e03#32, 0x08813e83#32, 0x00653823#32, 0x00753c23#32, 0x03c53023#32, 0x03d53423#32,
   0x02053823#32, 0x02053c23#32, 0x00000293#32, 0x04000593#32, 0x04050613#32, 0x00000073#32, 0x00063503#32, 0x00863583#32, 0x01063603#32, 0x0484b683#32,
-  0x0504b703#32, 0x0584b783#32, 0xb50ff0ef#32, 0x0404b283#32, 0x9c557463#32, 0x0304b303#32, 0x026573b3#32, 0x000012b7#32, 0x00441e13#32, 0x01c28e33#32,
+  0x0504b703#32, 0x0584b783#32, 0xb88ff0ef#32, 0x0404b283#32, 0xa0557063#32, 0x0304b303#32, 0x026573b3#32, 0x000012b7#32, 0x00441e13#32, 0x01c28e33#32,
   0x0a8e3e83#32, 0x0a0e3e03#32, 0x026e0f33#32, 0x026e3fb3#32, 0x026e8e33#32, 0x01cf8fb3#32, 0x007f0f33#32, 0x007f3e33#32, 0x01cf8fb3#32, 0x038fde13#32,
-  0x08800e93#32, 0x99de7263#32, 0x37e2b023#32, 0x37f2b423#32, 0x3602bc23#32, 0x00048513#32, 0xf28ff0ef#32, 0x0184b503#32, 0x43c000ef#32, 0x96050263#32,
+  0x08800e93#32, 0x9bde7e63#32, 0x37e2b023#32, 0x37f2b423#32, 0x3602bc23#32, 0x00048513#32, 0xf60ff0ef#32, 0x0184b503#32, 0x430000ef#32, 0x98050e63#32,
   0x000012b7#32, 0x7002b023#32, 0x7002b423#32, 0x0184ba03#32, 0x0204ba83#32, 0xfffa8a93#32, 0x0704bb83#32, 0x00000c13#32, 0x00000c93#32, 0x000bb503#32,
   0x008bb583#32, 0x010bb603#32, 0x020b8b93#32, 0x00c41693#32, 0x01099293#32, 0x0056e6b3#32, 0x01cc9293#32, 0x0056e6b3#32, 0x00090713#32, 0x000012b7#32,
   0x003c9313#32, 0x006282b3#32, 0x2602b803#32, 0x410a87b3#32, 0x00000893#32, 0x298000ef#32, 0x004c9293#32, 0x00001337#32, 0x00530333#32, 0x60a33823#32,
   0x60b33c23#32, 0x019612b3#32, 0x005c6c33#32, 0x001c8c93#32, 0xf94ceee3#32, 0x000a0513#32, 0x250000ef#32, 0x00c41393#32, 0x1003e313#32, 0x01099393#32,
   0x00736333#32, 0x028c1393#32, 0x00736333#32, 0x00653023#32, 0x01253423#32, 0x00000293#32, 0x08000593#32, 0x00001637#32, 0x04060613#32, 0x00000073#32,
-  0x8d4ff0ef#32, 0x00050a13#32, 0x00058a93#32, 0x000022b7#32, 0x00341313#32, 0x006282b3#32, 0xa202bb03#32, 0x021b1b13#32, 0x0004bb83#32, 0x00300293#32,
-  0x00540463#32, 0xfffb8b93#32, 0x00098513#32, 0x0684b583#32, 0x9c4ff0ef#32, 0x00050c93#32, 0x00058d13#32, 0x09813c03#32, 0x000012b7#32, 0x36028293#32,
+  0x90cff0ef#32, 0x00050a13#32, 0x00058a93#32, 0x000022b7#32, 0x00341313#32, 0x006282b3#32, 0xa202bb03#32, 0x021b1b13#32, 0x0004bb83#32, 0x00300293#32,
+  0x00540463#32, 0xfffb8b93#32, 0x00098513#32, 0x0684b583#32, 0x9fcff0ef#32, 0x00050c93#32, 0x00058d13#32, 0x09813c03#32, 0x000012b7#32, 0x36028293#32,
   0x00c0006f#32, 0x000c0293#32, 0x020c0c13#32, 0x0002b303#32, 0x0182b383#32, 0x0143f3b3#32, 0x00736333#32, 0x0082b383#32, 0x00000713#32, 0x00000893#32,
   0x001cfe13#32, 0x000e1c63#32, 0x000a0613#32, 0x000a8693#32, 0x00030793#32, 0x00038813#32, 0x0140006f#32, 0x00030613#32, 0x00038693#32, 0x000a0793#32,
   0x000a8813#32, 0x001cdc93#32, 0x00c41293#32, 0x2002e513#32, 0x010c9293#32, 0x00556533#32, 0x01cd1293#32, 0x00556533#32, 0x01656533#32, 0x00000b13#32,
-  0x00090593#32, 0x838ff0ef#32, 0x804ff0ef#32, 0x00050a13#32, 0x00058a93#32, 0x001d0d13#32, 0xf77d6ae3#32, 0x00300293#32, 0x04540a63#32, 0x000c3303#32,
+  0x00090593#32, 0x870ff0ef#32, 0x83cff0ef#32, 0x00050a13#32, 0x00058a93#32, 0x001d0d13#32, 0xf77d6ae3#32, 0x00300293#32, 0x04540a63#32, 0x000c3303#32,
   0x018c3383#32, 0x0143f3b3#32, 0x00736333#32, 0x008c3383#32, 0x020c0c13#32, 0x09813c23#32, 0x001cfe93#32, 0x01d29eb3#32, 0x003e9e93#32, 0x01d102b3#32,
-  0x41d10eb3#32, 0x0542b823#32, 0x0552bc23#32, 0x0762b023#32, 0x086ebc23#32, 0x0a7eb023#32, 0x0a0eb423#32, 0x00140413#32, 0xccdff06f#32, 0xf35fe06f#32]
+  0x41d10eb3#32, 0x0542b823#32, 0x0552bc23#32, 0x0762b023#32, 0x086ebc23#32, 0x0a7eb023#32, 0x0a0eb423#32, 0x00140413#32, 0xccdff06f#32, 0xf6dfe06f#32]
 def CODE_path_slots : List (BitVec 32) := [
   0x000012b7#32, 0x0f02b303#32, 0x1002b383#32, 0x01000e37#32, 0xf70e0e13#32, 0x3c033313#32, 0x1383b393#32, 0x00031463#32, 0x024e0e13#32, 0x00039463#32,
   0x048e0e13#32, 0x00003537#32, 0x0a050513#32, 0x48050593#32, 0x00002637#32, 0xea860613#32, 0x19800693#32, 0x000e4e83#32, 0x0066d293#32, 0x00329293#32,
@@ -147,16 +144,16 @@ def CODE_path_slots : List (BitVec 32) := [
 def CODE_fold_buf : List (BitVec 32) := [
   0x00451293#32, 0x00001337#32, 0x006282b3#32, 0xff950313#32, 0x006c5c33#32, 0x59028513#32, 0x00008067#32]
 def CODE_run_fold : List (BitVec 32) := [
-  0x01c6d293#32, 0x00c6d313#32, 0x00137313#32, 0x00e30393#32, 0x1272e263#32, 0x04729c63#32, 0x00001e37#32, 0x780e0393#32, 0x000c0f13#32, 0x00730e93#32,
+  0x01c6d293#32, 0x00c6d313#32, 0x00137313#32, 0x00e30393#32, 0x1072ec63#32, 0x04729c63#32, 0x00001e37#32, 0x780e0393#32, 0x000c0f13#32, 0x00730e93#32,
   0x003f7f93#32, 0x029f9f93#32, 0x01f3b023#32, 0x00e3b823#32, 0x610e3f83#32, 0x03f3b423#32, 0x618e3f83#32, 0x03f3b823#32, 0x620e3f83#32, 0x03f3bc23#32,
-  0x628e3f83#32, 0x05f3b023#32, 0x002f5f13#32, 0x020e0e13#32, 0x04838393#32, 0xfffe8e93#32, 0xfc0e90e3#32, 0x0c080263#32, 0x00050e13#32, 0x00058e93#32,
+  0x628e3f83#32, 0x05f3b023#32, 0x002f5f13#32, 0x020e0e13#32, 0x04838393#32, 0xfffe8e93#32, 0xfc0e90e3#32, 0x0a080e63#32, 0x00050e13#32, 0x00058e93#32,
   0x00060f13#32, 0x02179393#32, 0x0076e6b3#32, 0x40600fb3#32, 0xff5fff93#32, 0x034f8f93#32, 0x40ff8fb3#32, 0x00730893#32, 0x031fffb3#32, 0x04800393#32,
   0x027f8533#32, 0x027887b3#32, 0x000018b7#32, 0x78888893#32, 0x01150533#32, 0x00000293#32, 0x04000593#32, 0x8b888613#32, 0x08800713#32, 0x01b59393#32,
   0xff853303#32, 0x028f1f93#32, 0x01f36333#32, 0x00d36333#32, 0x00653023#32, 0x01c53823#32, 0x01d53c23#32, 0x00000073#32, 0x00063e03#32, 0x00863e83#32,
   0x01063f03#32, 0x02ef7f33#32, 0x007e9e93#32, 0x007ede93#32, 0x039f1313#32, 0x006eeeb3#32, 0x007f5f13#32, 0x007686b3#32, 0xfff80813#32, 0x01151463#32,
-  0x00f50533#32, 0xfb850513#32, 0xfa0814e3#32, 0x000e0513#32, 0x000e8593#32, 0x000f0613#32, 0x00008067#32]
+  0x00f50533#32, 0xfb850513#32, 0xfa0814e3#32]
 def CODE_fold_go : List (BitVec 32) := [
-  0xde9fe06f#32]
+  0xecdfe06f#32, 0xe2dfe06f#32]
 def CODE_fold_ok : List (BitVec 32) := [
   0xffa50313#32, 0x00135313#32, 0x00351293#32, 0x000013b7#32, 0x007282b3#32, 0xfc828393#32, 0x00300513#32, 0x2603be03#32, 0x006e7863#32, 0x00838393#32,
   0xfe53eae3#32, 0x00000513#32, 0x00008067#32]
@@ -176,7 +173,7 @@ def CODE_tail_lz_vf_head : List (BitVec 32) := [
   0x01000fb7#32, 0x00010e83#32, 0x00110113#32, 0x960ec263#32, 0x01d30023#32, 0x00130313#32]
 
 def verifyCode : List (BitVec 32) :=
-  CODE_vf_start ++ CODE_hout_node_c1 ++ CODE_hout_nodem ++ CODE_hash_merge_m ++ CODE_run_chain ++ CODE_leaf_pos ++ CODE_divmod_144_nhtx ++ CODE_divmod_128_64 ++ CODE_unrank_cw ++ CODE_check_hmsg ++ CODE_decode_hmsg_fields ++ CODE_build_dp0_only ++ CODE_unrank_wots ++ CODE_unrank_half ++ CODE_load_le_bytes ++ CODE_load_le_15 ++ CODE_divmod_limbs32 ++ CODE_unpack_sig ++ CODE_bgs_verify ++ CODE_ht_verify ++ CODE_path_slots ++ CODE_fold_buf ++ CODE_run_fold ++ CODE_fold_go ++ CODE_fold_ok ++ CODE_VF_boot
+  CODE_vf_start ++ CODE_hout_node_c1 ++ CODE_hout_nodem ++ CODE_hash_merge_m ++ CODE_run_chain ++ CODE_leaf_pos ++ CODE_divmod_144_nhtx ++ CODE_divmod_128_64 ++ CODE_unrank_cw ++ CODE_check_hmsg ++ CODE_decode_hmsg_fields ++ CODE_build_dp0_only ++ CODE_unrank_wots ++ CODE_unrank_half ++ CODE_load_le_bytes ++ CODE_divmod_limbs32 ++ CODE_unpack_sig ++ CODE_bgs_verify ++ CODE_ht_verify ++ CODE_path_slots ++ CODE_fold_buf ++ CODE_run_fold ++ CODE_fold_go ++ CODE_fold_ok ++ CODE_VF_boot
 
 /-- The table of the weighted middle words (`CodeW.Dig.midTab`, 255 bytes and a zero), just below the data section. -/
 abbrev RO_R0 : Nat := 0xffe4f0
@@ -377,7 +374,7 @@ def verifyImage : Image := ⟨verifyCode, bootData⟩
 def layout69 : Layout := { secretKey := 0, publicKey := 32, message := 48, signature := 80 }
 /-- Any submission with this layout and this verify image has the same verify runs. -/
 def vfSub : Submission := { sizes := { signature := S_BYTES }, layout := layout69, image := fun _ => verifyImage }
-theorem verify_byteSize : verifyImage.byteSize = 6000 := by decide +kernel
+theorem verify_byteSize : verifyImage.byteSize = 5932 := by decide +kernel
 theorem dataBase_verify : dataBase verifyImage = 0xfffdc0 := by decide +kernel
 
 abbrev RODATA_LO : Nat := 0xfffa70
@@ -542,56 +539,51 @@ theorem codeAt_VF_load_le_bytes : CodeAt verifyImage VF_PC_load_le_bytes CODE_lo
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   have h : (verifyImage.code.drop 492).take 11 = CODE_load_le_bytes := by decide +kernel
   exact h ▸ List.take_prefix 11 (verifyImage.code.drop 492)
-abbrev VF_PC_load_le_15 : BitVec 64 := 0x17dc#64
-theorem codeAt_VF_load_le_15 : CodeAt verifyImage VF_PC_load_le_15 CODE_load_le_15 := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 503).take 17 = CODE_load_le_15 := by decide +kernel
-  exact h ▸ List.take_prefix 17 (verifyImage.code.drop 503)
-abbrev VF_PC_divmod_limbs32 : BitVec 64 := 0x1820#64
+abbrev VF_PC_divmod_limbs32 : BitVec 64 := 0x17dc#64
 theorem codeAt_VF_divmod_limbs32 : CodeAt verifyImage VF_PC_divmod_limbs32 CODE_divmod_limbs32 := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 520).take 16 = CODE_divmod_limbs32 := by decide +kernel
-  exact h ▸ List.take_prefix 16 (verifyImage.code.drop 520)
-abbrev VF_PC_unpack_sig : BitVec 64 := 0x1860#64
+  have h : (verifyImage.code.drop 503).take 16 = CODE_divmod_limbs32 := by decide +kernel
+  exact h ▸ List.take_prefix 16 (verifyImage.code.drop 503)
+abbrev VF_PC_unpack_sig : BitVec 64 := 0x181c#64
 theorem codeAt_VF_unpack_sig : CodeAt verifyImage VF_PC_unpack_sig CODE_unpack_sig := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 536).take 155 = CODE_unpack_sig := by decide +kernel
-  exact h ▸ List.take_prefix 155 (verifyImage.code.drop 536)
-abbrev VF_PC_bgs_verify : BitVec 64 := 0x1acc#64
+  have h : (verifyImage.code.drop 519).take 158 = CODE_unpack_sig := by decide +kernel
+  exact h ▸ List.take_prefix 158 (verifyImage.code.drop 519)
+abbrev VF_PC_bgs_verify : BitVec 64 := 0x1a94#64
 theorem codeAt_VF_bgs_verify : CodeAt verifyImage VF_PC_bgs_verify CODE_bgs_verify := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 691).take 227 = CODE_bgs_verify := by decide +kernel
-  exact h ▸ List.take_prefix 227 (verifyImage.code.drop 691)
-abbrev VF_PC_ht_verify : BitVec 64 := 0x1e58#64
+  have h : (verifyImage.code.drop 677).take 227 = CODE_bgs_verify := by decide +kernel
+  exact h ▸ List.take_prefix 227 (verifyImage.code.drop 677)
+abbrev VF_PC_ht_verify : BitVec 64 := 0x1e20#64
 theorem codeAt_VF_ht_verify : CodeAt verifyImage VF_PC_ht_verify CODE_ht_verify := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 918).take 220 = CODE_ht_verify := by decide +kernel
-  exact h ▸ List.take_prefix 220 (verifyImage.code.drop 918)
-abbrev VF_PC_path_slots : BitVec 64 := 0x21c8#64
+  have h : (verifyImage.code.drop 904).take 220 = CODE_ht_verify := by decide +kernel
+  exact h ▸ List.take_prefix 220 (verifyImage.code.drop 904)
+abbrev VF_PC_path_slots : BitVec 64 := 0x2190#64
 theorem codeAt_VF_path_slots : CodeAt verifyImage VF_PC_path_slots CODE_path_slots := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 1138).take 54 = CODE_path_slots := by decide +kernel
-  exact h ▸ List.take_prefix 54 (verifyImage.code.drop 1138)
-abbrev VF_PC_fold_buf : BitVec 64 := 0x22a0#64
+  have h : (verifyImage.code.drop 1124).take 54 = CODE_path_slots := by decide +kernel
+  exact h ▸ List.take_prefix 54 (verifyImage.code.drop 1124)
+abbrev VF_PC_fold_buf : BitVec 64 := 0x2268#64
 theorem codeAt_VF_fold_buf : CodeAt verifyImage VF_PC_fold_buf CODE_fold_buf := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 1192).take 7 = CODE_fold_buf := by decide +kernel
-  exact h ▸ List.take_prefix 7 (verifyImage.code.drop 1192)
-abbrev VF_PC_run_fold : BitVec 64 := 0x22bc#64
+  have h : (verifyImage.code.drop 1178).take 7 = CODE_fold_buf := by decide +kernel
+  exact h ▸ List.take_prefix 7 (verifyImage.code.drop 1178)
+abbrev VF_PC_run_fold : BitVec 64 := 0x2284#64
 theorem codeAt_VF_run_fold : CodeAt verifyImage VF_PC_run_fold CODE_run_fold := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 1199).take 77 = CODE_run_fold := by decide +kernel
-  exact h ▸ List.take_prefix 77 (verifyImage.code.drop 1199)
-abbrev VF_PC_fold_go : BitVec 64 := 0x23f0#64
+  have h : (verifyImage.code.drop 1185).take 73 = CODE_run_fold := by decide +kernel
+  exact h ▸ List.take_prefix 73 (verifyImage.code.drop 1185)
+abbrev VF_PC_fold_go : BitVec 64 := 0x23a8#64
 theorem codeAt_VF_fold_go : CodeAt verifyImage VF_PC_fold_go CODE_fold_go := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 1276).take 1 = CODE_fold_go := by decide +kernel
-  exact h ▸ List.take_prefix 1 (verifyImage.code.drop 1276)
-abbrev VF_PC_fold_ok : BitVec 64 := 0x23f4#64
+  have h : (verifyImage.code.drop 1258).take 2 = CODE_fold_go := by decide +kernel
+  exact h ▸ List.take_prefix 2 (verifyImage.code.drop 1258)
+abbrev VF_PC_fold_ok : BitVec 64 := 0x23b0#64
 theorem codeAt_VF_fold_ok : CodeAt verifyImage VF_PC_fold_ok CODE_fold_ok := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 1277).take 13 = CODE_fold_ok := by decide +kernel
-  exact h ▸ List.take_prefix 13 (verifyImage.code.drop 1277)
+  have h : (verifyImage.code.drop 1260).take 13 = CODE_fold_ok := by decide +kernel
+  exact h ▸ List.take_prefix 13 (verifyImage.code.drop 1260)
 
 abbrev WOTS_unrank_wots : BitVec 64 := 0x3d4#64
 abbrev WOTS_unrank_half : BitVec 64 := 0x470#64

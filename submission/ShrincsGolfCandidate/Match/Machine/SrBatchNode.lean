@@ -73,7 +73,7 @@ structure PostB (T : Tab) (b : Word) (i : Nat) (S : Nat → Prop) (s u : Machine
   regs : RegsPreserved allClob s u
   mem : MemEqOutside (WrB T) s u
   chg : ChgB T S s u
-  pc : u.pc = ad b 304
+  pc : u.pc = ad b 297
   at_ : AtN T u i
   mark : MarkZ u
   node : NodeD T u i rd es nF us
@@ -96,7 +96,7 @@ def wJoin (n a : Nat) : Nat := 140 * a + 110 * n + tailC (2 * n) n + 120
 
 /-- **`m2_lists` to `m2_next`**: `MS_ES` holds the used entries `out`; those without a twin go to the usable buckets. -/
 def ListsStmt (image : Image) (b : Word) : Prop :=
-  ∀ (T : Tab) (i rd nF : Nat) (es : List PEnt) (out : List Nat) (s : MachineState), TabOK T → Lim T → Env T s → T.Nd i → s.pc = ad b 271 → AtS T s i es.length → MarkZ s →
+  ∀ (T : Tab) (i rd nF : Nat) (es : List PEnt) (out : List Nat) (s : MachineState), TabOK T → Lim T → Env T s → T.Nd i → s.pc = ad b 265 → AtS T s i es.length → MarkZ s →
     NodeL T s i rd es → s.getMem (BitVec.ofNat 64 (Tab.sa i + 8)) = BitVec.ofNat 64 nF → rd ≤ nF → nF ≤ es.length →
     s.getReg .x26 = BitVec.ofNat 64 out.length → Arr s aES out → out.Nodup → (∀ j ∈ out, j < es.length) → es.length ≤ 17408 → out.length ≤ 8704 →
     ∃ t, Run image s t (tailC es.length out.length + 3 * zW T i) ∧ PostB T b i (fun j => j = i) s t rd es nF (loneP es out)

@@ -22,10 +22,11 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 
 /-! ### Code -/
 
-/-- `run_fold` at `b`, with `fold_go` behind it (word 79), which jumps to `run_chain` at `rc`. -/
+/-- `run_fold` at `b` (73 words), followed by `fold_ret` (word 73 -> `run_chain+39`) and `fold_go` (word 74 -> `run_chain`). -/
 structure FoldAt (image : Image) (b rc : Word) : Prop where
   fold : CodeAt image b CODE_run_fold
-  go : ∃ w off, CodeAt image (b + 0x13c#64) [w] ∧ decodeInstruction w = some (.base (.JAL .x0 off)) ∧ b + 0x13c#64 + signExtend21 off = rc
+  ret : ∃ w off, CodeAt image (b + 0x124#64) [w] ∧ decodeInstruction w = some (.base (.JAL .x0 off)) ∧ b + 0x124#64 + signExtend21 off = rc + 0x9c#64
+  go : ∃ w off, CodeAt image (b + 0x128#64) [w] ∧ decodeInstruction w = some (.base (.JAL .x0 off)) ∧ b + 0x128#64 + signExtend21 off = rc
   chain : CodeAt image rc CODE_run_chain
 
 /-! ### Memory -/
@@ -58,7 +59,7 @@ structure ChainArgs (s : MachineState) (l tree lf c st n : Nat) (x : Node) : Pro
 
 /-- `fold_go`: one jump. -/
 def FoldGo (image : Image) (b rc : Word) : Prop :=
-  ∀ s : MachineState, s.pc = b + 0x13c#64 → ∃ t, Steps image s 1 1 t ∧ t.pc = rc ∧ (∀ r, t.getReg r = s.getReg r) ∧ ∀ a, t.getMem a = s.getMem a
+  ∀ s : MachineState, s.pc = b + 0x128#64 → ∃ t, Steps image s 1 1 t ∧ t.pc = rc ∧ (∀ r, t.getReg r = s.getReg r) ∧ ∀ a, t.getMem a = s.getMem a
 
 /-- `run_fold` at an ordinary chain. -/
 def RunFoldLow (image : Image) (b : Word) : Prop :=

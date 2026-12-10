@@ -219,7 +219,7 @@ theorem mv_down (hc : SrAt image b) (hT : TabOK T) {s : MachineState} {i : Nat} 
   · rw [e8, h.keep .x8, hA.1, bv_shl_ofNat_eq _ 1 (by omega) (by omega)]; congr 1; ring
   · rw [e9, h.keep .x9, hA.2, show (64#64 : Word) = BitVec.ofNat 64 64 from rfl, ad8, Tab.row, Tab.row, show (2 * i).log2 = i.log2 + 1 from log2_kid (e := 0) h1 (by omega)]; congr 1
 
-theorem mv_right (hc : SrAt image b) (hT : TabOK T) {s : MachineState} {i : Nat} (e : Env T s) (hA : AtN T s (2 * i)) (h1 : 1 ≤ i) (hi : i < T.tip0) (hpc : s.pc = ad b 304) : ∃ t, Mv image b T 3 118 (2 * i + 1) s t := by
+theorem mv_right (hc : SrAt image b) (hT : TabOK T) {s : MachineState} {i : Nat} (e : Env T s) (hA : AtN T s (2 * i)) (h1 : 1 ≤ i) (hi : i < T.tip0) (hpc : s.pc = ad b 297) : ∃ t, Mv image b T 3 118 (2 * i + 1) s t := by
   have h0 := hT.tip0
   obtain ⟨t, h, e8, m⟩ := Top.tM hc.search s hpc
   have hz : s.getReg .x8 &&& 1#64 = 0#64 := by
@@ -234,7 +234,7 @@ theorem wk_sub_one (n : Nat) : BitVec.ofNat 64 (n + 1) + 18446744073709551615#64
 theorem wk_sub_row (n : Nat) : BitVec.ofNat 64 (n + 64) + 18446744073709551552#64 = BitVec.ofNat 64 n := by
   rw [show (18446744073709551552#64 : Word) = -BitVec.ofNat 64 64 by decide +kernel, ← ad8, add_neg_cancel_right]
 
-theorem mv_up (hc : SrAt image b) (hT : TabOK T) {s : MachineState} {i : Nat} (e : Env T s) (hA : AtN T s (2 * i + 1)) (h1 : 2 ≤ i) (hi : i < T.tip0) (hpc : s.pc = ad b 304) : ∃ t, Mv image b T 8 137 i s t := by
+theorem mv_up (hc : SrAt image b) (hT : TabOK T) {s : MachineState} {i : Nat} (e : Env T s) (hA : AtN T s (2 * i + 1)) (h1 : 2 ≤ i) (hi : i < T.tip0) (hpc : s.pc = ad b 297) : ∃ t, Mv image b T 8 137 i s t := by
   have h0 := hT.tip0
   obtain ⟨t, h, e8, m⟩ := Top.tM hc.search s hpc
   have hz : ¬ s.getReg .x8 &&& 1#64 = 0#64 := by

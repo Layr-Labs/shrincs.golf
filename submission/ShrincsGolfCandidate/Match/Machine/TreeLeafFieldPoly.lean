@@ -80,10 +80,10 @@ theorem ret_align {b : Word} (hb : b.toNat % 4 = 0) (k : Nat) : (b + BitVec.ofNa
 
 /-! ### `poly_at` -/
 
-private def paA : List (BitVec 32) := CODE_poly_at.take 10
-private def paB : List (BitVec 32) := (CODE_poly_at.drop 10).take 3
-private def paC : List (BitVec 32) := (CODE_poly_at.drop 14).take 2
-private def paD : List (BitVec 32) := (CODE_poly_at.drop 16).take 4
+private def paA : List (BitVec 32) := polyAtC.take 10
+private def paB : List (BitVec 32) := (polyAtC.drop 10).take 3
+private def paC : List (BitVec 32) := (polyAtC.drop 14).take 2
+private def paD : List (BitVec 32) := (polyAtC.drop 16).take 4
 shrincs_block paSymA := symRun { noAlias := true } paA 0x1000#64 30
 shrincs_block paSymB := symRun {} paB 0x1000#64 30
 shrincs_block paSymC := symRun {} paC 0x1000#64 30
@@ -101,7 +101,7 @@ theorem polyAt_drop (x : Nat) (cs : List Nat) (i : Nat) (hi : i < cs.length) :
   rw [List.drop_eq_getElem_cons hi, polyAt, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some, Nat.add_comm, Nat.mul_comm]
 
 /-- One turn of the loop. -/
-theorem pa_step {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc : CodeAt image p CODE_poly_at) (hp : p = b + FIELD_poly_at)
+theorem pa_step {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc : CodeAt image p polyAtC) (hp : p = b + FIELD_poly_at69)
     (x acc c i : Nat) (a : Word) (hx : x < 2 ^ 32) (ha8 : a.toNat % 8 = 0) (ha1 : 32 ≤ a.toNat) (ha2 : a.toNat + 296 ≤ MEMORY_BYTES)
     (hi : i < 9) (hacc : acc < P_F) (hcP : c < P_F) (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 10))
     (h8 : s.getReg .x8 = a + BitVec.ofNat 64 (32 * i)) (h9 : s.getReg .x9 = a) (h13 : s.getReg .x13 = BitVec.ofNat 64 x)
@@ -152,7 +152,7 @@ theorem pa_step {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc :
   · exact v2
 
 /-- The loop, entered with the coefficients above `i` done. -/
-theorem pa_loop {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc : CodeAt image p CODE_poly_at) (hp : p = b + FIELD_poly_at)
+theorem pa_loop {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc : CodeAt image p polyAtC) (hp : p = b + FIELD_poly_at69)
     (x : Nat) (a : Word) (cs : List Nat) (hx : x < 2 ^ 32) (ha8 : a.toNat % 8 = 0) (ha1 : 32 ≤ a.toNat) (ha2 : a.toNat + 296 ≤ MEMORY_BYTES)
     (hlen : cs.length ≤ 9) (hlt : ∀ y ∈ cs, y < P_F) :
     ∀ i < cs.length, ∀ s : MachineState, s.pc = p + BitVec.ofNat 64 (4 * 10) → s.getReg .x8 = a + BitVec.ofNat 64 (32 * i) → s.getReg .x9 = a →
@@ -176,7 +176,7 @@ theorem pa_loop {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc :
     exact ⟨u, (st.trans su).of_eq (by ring) (by ring), pu, rt.trans ru (fun _ h => h) (fun _ h => h), fun m => (mu m).trans (mt m), vu⟩
 
 /-- `poly_at` with its final state. -/
-theorem polyAt_run {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc : CodeAt image p CODE_poly_at) (hp : p = b + FIELD_poly_at)
+theorem polyAt_run {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc : CodeAt image p polyAtC) (hp : p = b + FIELD_poly_at69)
     (s : MachineState) (hpc : s.pc = p)
     (x : Nat) (a : Word) (cs : List Nat) (hx : x < 2 ^ 32) (ha : CBuf a) (hcs : CoefAt s a cs)
     (hsp : StackOK s 32) (ha0 : s.getReg .x10 = BitVec.ofNat 64 x) (ha1 : s.getReg .x11 = a) :

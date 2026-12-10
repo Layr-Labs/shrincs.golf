@@ -11,15 +11,15 @@ open ShrincsGolfCandidate.S2795.Machine.Specs
 
 set_option maxRecDepth 8000
 
-/-- 28-instruction PC-independent unary bitstream expander for all 4 weighted FTS tables (`r0`, `r1`, `r14`, `mt`). -/
+/-- 26-instruction PC-independent unary bitstream expander for all 4 weighted FTS tables (`r0`, `r1`, `r14`, `mt`). -/
 def words : List (BitVec 32) := [
-  0x00ffe337#32, 0x4f030313#32, 0x00400f93#32, 0x00100293#32,
+  0x00ffe337#32, 0x4f030313#32, 0x00300f93#32, 0x00100293#32,
   0x00000e13#32, 0x0ff00f13#32, 0x0012f393#32, 0x0012d293#32,
   0x00038e63#32, 0x00028663#32, 0x001e0e13#32, 0xfedff06f#32,
   0x00013283#32, 0x00810113#32, 0xfe1ff06f#32, 0x01c30023#32,
   0x00130313#32, 0xffff0f13#32, 0xfc0f18e3#32, 0x00030023#32,
-  0x00130313#32, 0xffff8f93#32, 0x000f8c63#32, 0xffff8393#32,
-  0xfa0398e3#32, 0x01000337#32, 0x97030313#32, 0xfa5ff06f#32]
+  0x00130313#32, 0xffff8f93#32, 0x000fc863#32, 0xfa0f9ae3#32,
+  0xb1010313#32, 0xfadff06f#32]
 
 private theorem wordOfBytes (s : MachineState) (a : Nat) (hal : a % 8 = 0)
     (hra : a + 8 < 2 ^ 64) (w : Word)
@@ -104,11 +104,11 @@ private theorem emitTailPres : regFilePreserved clob emitTailRun.res.st.regs = t
 private theorem emitTailMem : emitTailRun.res.st.mem = [] := rfl
 
 private def endDoneWords : List (BitVec 32) := (words.drop 20).take 3
-private def endNextWords : List (BitVec 32) := (words.drop 23).take 2
-private def endMtWords : List (BitVec 32) := (words.drop 25).take 3
+private def endNextWords : List (BitVec 32) := (words.drop 23).take 1
+private def endMtWords : List (BitVec 32) := (words.drop 24).take 2
 shrincs_block endDoneRun := symRun {} endDoneWords 0x1000#64 4
-shrincs_block endNextRun := symRun {} endNextWords 0x1000#64 3
-shrincs_block endMtRun := symRun {} endMtWords 0x1000#64 4
+shrincs_block endNextRun := symRun {} endNextWords 0x1000#64 2
+shrincs_block endMtRun := symRun {} endMtWords 0x1000#64 3
 private theorem endDoneIndep : allPcIndep endDoneWords = true := rfl
 private theorem endNextIndep : allPcIndep endNextWords = true := rfl
 private theorem endMtIndep : allPcIndep endMtWords = true := rfl
@@ -119,7 +119,7 @@ private theorem endDoneMem : endDoneRun.res.st.mem = [] := rfl
 private theorem endNextMem : endNextRun.res.st.mem = [] := rfl
 private theorem endMtMem : endMtRun.res.st.mem = [] := rfl
 
-private def src (k : Nat) : Word := BitVec.ofNat 64 (0xfffd60 + 8 * k)
+private def src (k : Nat) : Word := BitVec.ofNat 64 (0xfffdc0 + 8 * k)
 private def entry (k : Nat) : Word := bytesToWordLE ((mtPacked.drop (8 * k)).take 8)
 
 private def tabBase : Nat → Nat
@@ -156,14 +156,14 @@ private def pcOf (R : Word) : Phase → Word
   | reload => R + 48#64
   | emit => R + 60#64
   | endTab => R + 76#64
-  | done => R + 112#64
+  | done => R + 104#64
 
 private def Row.cost (r : Row) : Nat := match r.phase with
   | nextTab => 2
   | loopBit => if (r.a &&& 1#64) == 0#64 then 3 else if (r.a >>> 1) == 0#64 then 4 else 6
   | reload => 3
   | emit => 4
-  | endTab => if r.tab == 3 then 4 else if r.tab == 2 then 9 else 6
+  | endTab => if r.tab == 3 then 4 else if r.tab == 2 then 7 else 5
   | done => 0
 
 private def Row.next (r : Row) : Row := match r.phase with
@@ -183,7 +183,7 @@ private def good (r : Row) : Bool := match r.phase with
   | loopBit => decide (r.tab < 4 ∧ r.i < 255)
   | reload => decide (r.tab < 4 ∧ r.i < 255 ∧ r.k < 25)
   | emit => decide (r.tab < 4 ∧ r.i < 255) && (r.v.truncate 8 == label r.tab r.i)
-  | endTab => decide (r.tab < 4 ∧ r.i = 255) && (0#8 == label r.tab 255)
+  | endTab => decide (r.tab < 4 ∧ r.i = 255 ∧ (r.tab = 2 → r.k = 20)) && (0#8 == label r.tab 255)
   | done => false
 
 private def check (goal : Row) : Nat → Row → Nat → Bool
@@ -197,11 +197,11 @@ private def rTab3 : Row := ⟨nextTab, 3, 0, 20, 34848#64, 142#64⟩
 private def rDone : Row := ⟨done, 4, 0, 25, 1#64, 46#64⟩
 
 set_option maxHeartbeats 1200000 in
-private theorem rec0 : check rTab1 698 rStart 2874 = true := by decide +kernel
+private theorem rec0 : check rTab1 698 rStart 2873 = true := by decide +kernel
 set_option maxHeartbeats 1200000 in
-private theorem rec1 : check rTab2 692 rTab1 2838 = true := by decide +kernel
+private theorem rec1 : check rTab2 692 rTab1 2837 = true := by decide +kernel
 set_option maxHeartbeats 1200000 in
-private theorem rec2 : check rTab3 666 rTab2 2690 = true := by decide +kernel
+private theorem rec2 : check rTab3 666 rTab2 2688 = true := by decide +kernel
 set_option maxHeartbeats 1200000 in
 private theorem rec3 : check rDone 568 rTab3 2102 = true := by decide +kernel
 
@@ -220,7 +220,7 @@ private structure Inv (R : Word) (r : Row) (s : MachineState) : Prop where
   ptr : r.phase ≠ done → s.getReg .x6 = pos r.tab r.i
   val : r.phase ≠ nextTab → s.getReg .x28 = r.v
   rem : (r.phase = loopBit ∨ r.phase = reload ∨ r.phase = emit) → s.getReg .x30 = BitVec.ofNat 64 (255 - r.i)
-  tleft : r.phase ≠ done → s.getReg .x31 = BitVec.ofNat 64 (4 - r.tab)
+  tleft : r.phase ≠ done → s.getReg .x31 = BitVec.ofNat 64 (3 - r.tab)
   bits : s.getReg .x5 = r.a
   mem : MemInv s r.tab r.i
 
@@ -361,7 +361,7 @@ private theorem one {image : Image} {R : Word} (hc : CodeAt image R words)
   | reload =>
     simp only [good, decide_eq_true_eq] at g
     obtain ⟨ht, hi, hk⟩ := g
-    obtain ⟨u, hu, up, u5, ur, um⟩ := ld_step (A := 0xfffd60 + 8 * k) (by decide)
+    obtain ⟨u, hu, up, u5, ur, um⟩ := ld_step (A := 0xfffdc0 + 8 * k) (by decide)
       (show fetch image s = some (.base (.LD .x5 .x2 0#12)) by
         rw [CodeAt.fetch_at hc 12 0x00013283#32 rfl s h.pc]; rfl) h.sp (by omega) (by omega)
     have ue : u.getReg .x5 = entry k := u5.trans (h.mem.1 k hk)
@@ -430,7 +430,7 @@ private theorem one {image : Image} {R : Word} (hc : CodeAt image R words)
     · rw [if_neg (mt hcond.mp hlt), if_neg hlt]; change 0x100c#64 + ((R + 64#64) - 0x1000#64) = R + 76#64; bv_omega
   | endTab =>
     simp only [good, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at g
-    obtain ⟨⟨ht, hi⟩, hlab⟩ := g
+    obtain ⟨⟨ht, hi, hk⟩, hlab⟩ := g
     subst hi
     have hf : fetch image s = some (.base (.SB .x6 .x0 0#12)) := by
       rw [CodeAt.fetch_at hc 19 0x00030023#32 rfl s h.pc]; rfl
@@ -448,7 +448,7 @@ private theorem one {image : Image} {R : Word} (hc : CodeAt image R words)
     obtain ⟨outU, memU⟩ := write_byte (i := 255) h.mem ht (by decide)
     have memU' : MemInv u (tab + 1) 0 := memInv_nextTab memU
     have u6 : u.getReg .x6 = pos tab 255 := h6
-    have u31 : u.getReg .x31 = BitVec.ofNat 64 (4 - tab) := h.tleft (by simp)
+    have u31 : u.getReg .x31 = BitVec.ofNat 64 (3 - tab) := h.tleft (by simp)
     have upc : u.pc = R + 80#64 := by change s.pc + 4#64 = R + 80#64; rw [h.pc]; change R + 76#64 + 4#64 = R + 80#64; bv_omega
     have stD := symRun_reloc endDoneRun endDoneIndep (CodeAt.sub hc 20 3 (by decide)) u upc trivial
     let u1 := endDoneRun.res.st.toState u (endDoneRun.res.pc.eval u + ((R + 80#64) - 0x1000#64))
@@ -459,29 +459,11 @@ private theorem one {image : Image} {R : Word} (hc : CodeAt image R words)
     have hnrD : ¬(done = loopBit ∨ done = reload ∨ done = emit) := by decide
     rcases (show tab = 0 ∨ tab = 1 ∨ tab = 2 ∨ tab = 3 by omega) with rfl | rfl | rfl | rfl
     · have u1_pc : u1.pc = R + 92#64 := by
-        change (if (u.getReg .x31 + 0xffffffffffffffff#64 == 0#64) = true then 0x1020#64 else 0x100c#64) + ((R + 80#64) - 0x1000#64) = R + 92#64
-        rw [u31, if_neg (by decide)]; bv_omega
-      have u1_31 : u1.getReg .x31 = 3#64 := by change u.getReg .x31 + 0xffffffffffffffff#64 = 3#64; rw [u31]; decide
-      have u1_6 : u1.getReg .x6 = pos 1 0 := by change u.getReg .x6 + 1#64 = pos 1 0; rw [u6]; decide
-      have stN := symRun_reloc endNextRun endNextIndep (CodeAt.sub hc 23 2 (by decide)) u1 u1_pc trivial
-      let t := endNextRun.res.st.toState u1 (endNextRun.res.pc.eval u1 + ((R + 92#64) - 0x1000#64))
-      have memT : ∀ x, t.getMem x = u.getMem x := fun x => (SymState.memEq_of_nil endNextMem u1 t.pc x).trans (mem1 x)
-      have regT : Kept s t := reg1.trans (SymState.regsPreserved endNextPres u1 t.pc) (fun _ hx => hx) (fun _ hx => hx)
-      have kp2 : RegsPreserved [.x7] u1 t := SymState.regsPreserved (by decide) u1 t.pc
-      refine ⟨t, (hs.trans stD).trans stN, ⟨?_, (kp2 .x2 (by decide)).trans ((kp1 .x2 (by decide)).trans h.sp),
-        fun _ => (kp2 .x6 (by decide)).trans u1_6, fun bad => False.elim (bad rfl),
-        fun bad => False.elim (hnrN bad),
-        fun _ => (kp2 .x31 (by decide)).trans u1_31,
-        (kp2 .x5 (by decide)).trans ((kp1 .x5 (by decide)).trans h.bits), same memU' memT⟩,
-        fun x hx => (memT x).trans (outU x hx), regT⟩
-      change (if (u1.getReg .x31 + 0xffffffffffffffff#64 != 0#64) = true then 0x0fb4#64 else 0x1008#64) + ((R + 92#64) - 0x1000#64) = R + 16#64
-      rw [u1_31, if_pos (by decide)]; bv_omega
-    · have u1_pc : u1.pc = R + 92#64 := by
-        change (if (u.getReg .x31 + 0xffffffffffffffff#64 == 0#64) = true then 0x1020#64 else 0x100c#64) + ((R + 80#64) - 0x1000#64) = R + 92#64
+        change (if (BitVec.slt (u.getReg .x31 + 0xffffffffffffffff#64) 0#64) = true then 0x1018#64 else 0x100c#64) + ((R + 80#64) - 0x1000#64) = R + 92#64
         rw [u31, if_neg (by decide)]; bv_omega
       have u1_31 : u1.getReg .x31 = 2#64 := by change u.getReg .x31 + 0xffffffffffffffff#64 = 2#64; rw [u31]; decide
-      have u1_6 : u1.getReg .x6 = pos 2 0 := by change u.getReg .x6 + 1#64 = pos 2 0; rw [u6]; decide
-      have stN := symRun_reloc endNextRun endNextIndep (CodeAt.sub hc 23 2 (by decide)) u1 u1_pc trivial
+      have u1_6 : u1.getReg .x6 = pos 1 0 := by change u.getReg .x6 + 1#64 = pos 1 0; rw [u6]; decide
+      have stN := symRun_reloc endNextRun endNextIndep (CodeAt.sub hc 23 1 (by decide)) u1 u1_pc trivial
       let t := endNextRun.res.st.toState u1 (endNextRun.res.pc.eval u1 + ((R + 92#64) - 0x1000#64))
       have memT : ∀ x, t.getMem x = u.getMem x := fun x => (SymState.memEq_of_nil endNextMem u1 t.pc x).trans (mem1 x)
       have regT : Kept s t := reg1.trans (SymState.regsPreserved endNextPres u1 t.pc) (fun _ hx => hx) (fun _ hx => hx)
@@ -492,40 +474,61 @@ private theorem one {image : Image} {R : Word} (hc : CodeAt image R words)
         fun _ => (kp2 .x31 (by decide)).trans u1_31,
         (kp2 .x5 (by decide)).trans ((kp1 .x5 (by decide)).trans h.bits), same memU' memT⟩,
         fun x hx => (memT x).trans (outU x hx), regT⟩
-      change (if (u1.getReg .x31 + 0xffffffffffffffff#64 != 0#64) = true then 0x0fb4#64 else 0x1008#64) + ((R + 92#64) - 0x1000#64) = R + 16#64
+      change (if (u1.getReg .x31 != 0#64) = true then 0x0fb4#64 else 0x1004#64) + ((R + 92#64) - 0x1000#64) = R + 16#64
       rw [u1_31, if_pos (by decide)]; bv_omega
     · have u1_pc : u1.pc = R + 92#64 := by
-        change (if (u.getReg .x31 + 0xffffffffffffffff#64 == 0#64) = true then 0x1020#64 else 0x100c#64) + ((R + 80#64) - 0x1000#64) = R + 92#64
+        change (if (BitVec.slt (u.getReg .x31 + 0xffffffffffffffff#64) 0#64) = true then 0x1018#64 else 0x100c#64) + ((R + 80#64) - 0x1000#64) = R + 92#64
         rw [u31, if_neg (by decide)]; bv_omega
       have u1_31 : u1.getReg .x31 = 1#64 := by change u.getReg .x31 + 0xffffffffffffffff#64 = 1#64; rw [u31]; decide
-      have stN := symRun_reloc endNextRun endNextIndep (CodeAt.sub hc 23 2 (by decide)) u1 u1_pc trivial
+      have u1_6 : u1.getReg .x6 = pos 2 0 := by change u.getReg .x6 + 1#64 = pos 2 0; rw [u6]; decide
+      have stN := symRun_reloc endNextRun endNextIndep (CodeAt.sub hc 23 1 (by decide)) u1 u1_pc trivial
+      let t := endNextRun.res.st.toState u1 (endNextRun.res.pc.eval u1 + ((R + 92#64) - 0x1000#64))
+      have memT : ∀ x, t.getMem x = u.getMem x := fun x => (SymState.memEq_of_nil endNextMem u1 t.pc x).trans (mem1 x)
+      have regT : Kept s t := reg1.trans (SymState.regsPreserved endNextPres u1 t.pc) (fun _ hx => hx) (fun _ hx => hx)
+      have kp2 : RegsPreserved [.x7] u1 t := SymState.regsPreserved (by decide) u1 t.pc
+      refine ⟨t, (hs.trans stD).trans stN, ⟨?_, (kp2 .x2 (by decide)).trans ((kp1 .x2 (by decide)).trans h.sp),
+        fun _ => (kp2 .x6 (by decide)).trans u1_6, fun bad => False.elim (bad rfl),
+        fun bad => False.elim (hnrN bad),
+        fun _ => (kp2 .x31 (by decide)).trans u1_31,
+        (kp2 .x5 (by decide)).trans ((kp1 .x5 (by decide)).trans h.bits), same memU' memT⟩,
+        fun x hx => (memT x).trans (outU x hx), regT⟩
+      change (if (u1.getReg .x31 != 0#64) = true then 0x0fb4#64 else 0x1004#64) + ((R + 92#64) - 0x1000#64) = R + 16#64
+      rw [u1_31, if_pos (by decide)]; bv_omega
+    · have u1_pc : u1.pc = R + 92#64 := by
+        change (if (BitVec.slt (u.getReg .x31 + 0xffffffffffffffff#64) 0#64) = true then 0x1018#64 else 0x100c#64) + ((R + 80#64) - 0x1000#64) = R + 92#64
+        rw [u31, if_neg (by decide)]; bv_omega
+      have u1_31 : u1.getReg .x31 = 0#64 := by change u.getReg .x31 + 0xffffffffffffffff#64 = 0#64; rw [u31]; decide
+      have stN := symRun_reloc endNextRun endNextIndep (CodeAt.sub hc 23 1 (by decide)) u1 u1_pc trivial
       let u2 := endNextRun.res.st.toState u1 (endNextRun.res.pc.eval u1 + ((R + 92#64) - 0x1000#64))
       have mem2 : ∀ x, u2.getMem x = u.getMem x := fun x => (SymState.memEq_of_nil endNextMem u1 u2.pc x).trans (mem1 x)
       have reg2 : Kept s u2 := reg1.trans (SymState.regsPreserved endNextPres u1 u2.pc) (fun _ hx => hx) (fun _ hx => hx)
       have kp2 : RegsPreserved [.x7] u1 u2 := SymState.regsPreserved (by decide) u1 u2.pc
-      have u2_pc : u2.pc = R + 100#64 := by
-        change (if (u1.getReg .x31 + 0xffffffffffffffff#64 != 0#64) = true then 0x0fb4#64 else 0x1008#64) + ((R + 92#64) - 0x1000#64) = R + 100#64
+      have u2_pc : u2.pc = R + 96#64 := by
+        change (if (u1.getReg .x31 != 0#64) = true then 0x0fb4#64 else 0x1004#64) + ((R + 92#64) - 0x1000#64) = R + 96#64
         rw [u1_31, if_neg (by decide)]; bv_omega
-      have stM := symRun_reloc endMtRun endMtIndep (CodeAt.sub hc 25 3 (by decide)) u2 u2_pc trivial
-      let t := endMtRun.res.st.toState u2 (endMtRun.res.pc.eval u2 + ((R + 100#64) - 0x1000#64))
+      have stM := symRun_reloc endMtRun endMtIndep (CodeAt.sub hc 24 2 (by decide)) u2 u2_pc trivial
+      let t := endMtRun.res.st.toState u2 (endMtRun.res.pc.eval u2 + ((R + 96#64) - 0x1000#64))
       have memT : ∀ x, t.getMem x = u.getMem x := fun x => (SymState.memEq_of_nil endMtMem u2 t.pc x).trans (mem2 x)
       have regT : Kept s t := reg2.trans (SymState.regsPreserved endMtPres u2 t.pc) (fun _ hx => hx) (fun _ hx => hx)
       have kp3 : RegsPreserved [.x6] u2 t := SymState.regsPreserved (by decide) u2 t.pc
       refine ⟨t, ((hs.trans stD).trans stN).trans stM, ⟨?_,
         (kp3 .x2 (by decide)).trans ((kp2 .x2 (by decide)).trans ((kp1 .x2 (by decide)).trans h.sp)),
-        fun _ => rfl, fun bad => False.elim (bad rfl),
+        fun _ => by
+          change u2.getReg .x2 + 0xfffffffffffffb10#64 = pos 3 0
+          rw [(kp2 .x2 (by decide)).trans ((kp1 .x2 (by decide)).trans h.sp), hk rfl]; exact (by unfold src pos tabBase; decide : src 20 + 0xfffffffffffffb10#64 = pos 3 0),
+        fun bad => False.elim (bad rfl),
         fun bad => False.elim (hnrN bad),
         fun _ => (kp3 .x31 (by decide)).trans ((kp2 .x31 (by decide)).trans u1_31),
         (kp3 .x5 (by decide)).trans ((kp2 .x5 (by decide)).trans ((kp1 .x5 (by decide)).trans h.bits)), same memU' memT⟩,
         fun x hx => (memT x).trans (outU x hx), regT⟩
-      change endMtRun.res.pc.eval u2 + ((R + 100#64) - 0x1000#64) = R + 16#64
+      change endMtRun.res.pc.eval u2 + ((R + 96#64) - 0x1000#64) = R + 16#64
       simp only [endMtRun.res, E.eval]; bv_omega
     · refine ⟨u1, hs.trans stD, ⟨?_, (kp1 .x2 (by decide)).trans h.sp, fun bad => False.elim (bad rfl),
         fun _ => (kp1 .x28 (by decide)).trans (h.val (by simp)),
         fun bad => False.elim (hnrD bad), fun bad => False.elim (bad rfl),
         (kp1 .x5 (by decide)).trans h.bits, same memU' mem1⟩,
         fun x hx => (mem1 x).trans (outU x hx), reg1⟩
-      change (if (u.getReg .x31 + 0xffffffffffffffff#64 == 0#64) = true then 0x1020#64 else 0x100c#64) + ((R + 80#64) - 0x1000#64) = R + 112#64
+      change (if (BitVec.slt (u.getReg .x31 + 0xffffffffffffffff#64) 0#64) = true then 0x1018#64 else 0x100c#64) + ((R + 80#64) - 0x1000#64) = R + 104#64
       rw [u31, if_pos (by decide)]; bv_omega
   | done => contradiction
 
@@ -547,9 +550,9 @@ private theorem complete {image : Image} {R : Word} (hc : CodeAt image R words) 
     exact ⟨t, Steps.of_eq (hu.trans ht) (by omega) (by omega), ti,
       fun x hx => (tm x hx).trans (um x hx), ur.trans tr (fun _ h => h) (fun _ h => h)⟩
 
-private theorem readInput {s : MachineState} (h : BootAt s) :
+private theorem readInput {s : MachineState} (h : MtBootAt s) :
     ∀ k < 25, s.getMem (src k) = entry k := by
-  have chk : ∀ k < 25, ∀ b < 8, bootData.getD (8 * k + b) 0#8 = extractByte (entry k) b := by decide +kernel
+  have chk : ∀ k < 25, ∀ b < 8, (mtPacked ++ vfDataQ).getD (8 * k + b) 0#8 = extractByte (entry k) b := by decide +kernel
   intro k hk
   unfold src
   apply wordOfBytes _ _ (by omega) (by omega)
@@ -558,8 +561,8 @@ private theorem readInput {s : MachineState} (h : BootAt s) :
   exact (h _ (by omega)).trans (chk k hk b hb)
 
 theorem run {image : Image} {R : Word} (hc : CodeAt image R words)
-    (s : MachineState) (hpc : s.pc = R) (hsp : s.getReg .x2 = 0xfffd60#64) (hin : BootAt s) :
-    ∃ t, Steps image s 10508 10508 t ∧ t.pc = R + 112#64 ∧ t.getReg .x2 = 0xfffe28#64 ∧ LebAt t ∧
+    (s : MachineState) (hpc : s.pc = R) (hsp : s.getReg .x2 = 0xfffdc0#64) (hin : MtBootAt s) :
+    ∃ t, Steps image s 10504 10504 t ∧ t.pc = R + 104#64 ∧ t.getReg .x2 = 0xfffe88#64 ∧ LebAtQ t ∧
       (∀ k < 32, t.getMem (BitVec.ofNat 64 (0xffe4f0 + 8 * k)) = bytesToWordLE ((r0Bytes.drop (8 * k)).take 8)) ∧
       (∀ k < 32, t.getMem (BitVec.ofNat 64 (0xffe5f0 + 8 * k)) = bytesToWordLE ((r1Bytes.drop (8 * k)).take 8)) ∧
       (∀ k < 32, t.getMem (BitVec.ofNat 64 (0xffe6f0 + 8 * k)) = bytesToWordLE ((r14Bytes.drop (8 * k)).take 8)) ∧
@@ -578,9 +581,9 @@ theorem run {image : Image} {R : Word} (hc : CodeAt image R words)
       fun _ ht => absurd ht (Nat.not_lt_zero _), fun _ hj => absurd hj (Nat.not_lt_zero _)⟩
     change initRun.res.pc.eval s + ((R + 0#64) - 0x1000#64) = R + 16#64
     simp only [initRun.res, E.eval]; bv_omega
-  obtain ⟨u1, h1, i1, m1, r1⟩ := complete hc rTab1 698 rStart 2874 u0 i0 rec0
-  obtain ⟨u2, h2, i2, m2, r2⟩ := complete hc rTab2 692 rTab1 2838 u1 i1 rec1
-  obtain ⟨u3, h3, i3, m3, r3⟩ := complete hc rTab3 666 rTab2 2690 u2 i2 rec2
+  obtain ⟨u1, h1, i1, m1, r1⟩ := complete hc rTab1 698 rStart 2873 u0 i0 rec0
+  obtain ⟨u2, h2, i2, m2, r2⟩ := complete hc rTab2 692 rTab1 2837 u1 i1 rec1
+  obtain ⟨u3, h3, i3, m3, r3⟩ := complete hc rTab3 666 rTab2 2688 u2 i2 rec2
   obtain ⟨t, h4, i4, m4, r4⟩ := complete hc rDone 568 rTab3 2102 u3 i3 rec3
   have keep : Outside s t := fun x hx => (m4 x hx).trans ((m3 x hx).trans ((m2 x hx).trans ((m1 x hx).trans (u0m x))))
   have reg : Kept s t :=
@@ -604,8 +607,8 @@ theorem run {image : Image} {R : Word} (hc : CodeAt image R words)
   · have bh := hin.of_getMem_eq (t := t) (fun x hx => keep x (.inr (.inr (by omega))))
     intro i hi
     have d := bh (200 + i) (by omega)
-    rw [show 0xfffd60 + (200 + i) = 0xfffe28 + i by omega] at d
-    have chk : ∀ j < 472, bootData.getD (200 + j) 0#8 = vfData.getD j 0#8 := by decide +kernel
+    rw [show 0xfffdc0 + (200 + i) = 0xfffe88 + i by omega] at d
+    have chk : ∀ j < 376, (mtPacked ++ vfDataQ).getD (200 + j) 0#8 = vfDataQ.getD j 0#8 := by decide +kernel
     exact d.trans (chk i hi)
 
 end ShrincsGolfCandidate.S2769.Machine.MtExpand

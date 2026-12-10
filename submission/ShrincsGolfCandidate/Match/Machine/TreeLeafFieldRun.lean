@@ -24,7 +24,7 @@ theorem coefs_spec {image : Image} {b : Word} (hF : FieldAt image b) (s : Machin
   exact FieldRun.coefs_run hF.mulmod hF.coefs rfl s hpc seed l tree g dst hl hg hdst hsp hseed ha0 ha1 ha2 ha3 ha4
 
 /-- `poly_at`: Horner from the last coefficient. -/
-theorem polyAt_spec {image : Image} {b : Word} (hF : FieldAt image b) (s : MachineState) (hpc : s.pc = b + FIELD_poly_at)
+theorem polyAt_spec {image : Image} {b : Word} (hF : FieldAt image b) (s : MachineState) (hpc : s.pc = b + FIELD_poly_at69)
     (x : Nat) (a : Word) (cs : List Nat) (hx : x < 2 ^ 32) (ha : CBuf a) (hcs : CoefAt s a cs)
     (hsp : StackOK s 32) (ha0 : s.getReg .x10 = BitVec.ofNat 64 x) (ha1 : s.getReg .x11 = a) :
     ∃ t k cyc, k ≤ 600 ∧ cyc ≤ 760 ∧ Steps image s k cyc t ∧ NodeRegs t .x10 .x11 .x12 (BitVec.ofNat 129 (polyAt x cs)) ∧

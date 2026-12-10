@@ -2,9 +2,7 @@ import ShrincsGolfCandidate.Match.Machine.WotsDpWord
 import ShrincsGolfCandidate.S2795.Machine.LeafMathSpecs
 import Mathlib.Data.List.GetD
 
-/-! # Lane W: `unrank_wots`
-
-The 2x unrolled `build_dp0_only` and the frameless `unrank_wots` with their proofs are from prasincs' entry e1c07ca6 (PR #719). -/
+/-! # Lane W: `unrank_wots` -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.WDp
 
@@ -57,7 +55,7 @@ theorem unrank_run {image : Image} {b : Word} (hW : WotsAt image b) (s : Machine
   obtain ⟨mr, ms, mx, mxr, mR, mq, mm, mU⟩ := split_math hl hrk
   have hRlt := cnt_right_lt hl (htV l - (find (sc (htW l) (htRight l) (htV l)) (htV l + 1) 0 rk).1)
   obtain ⟨t1, s1, p1, b8, b9, b18, b31, b10, b11, r1, m1⟩ := uwQ_run hc s hpc hl hm hm8 hmhi ha0
-  obtain ⟨t2, k2, c2, hk2, hc2, s2, p2, c11, c12, c8, c9, c15, r2, m2⟩ := split_run hc fw fg' fV f8 fb (htV l + 1) 0 rk t1 p1
+  obtain ⟨t2, k2, c2, hk2, hc2, s2, p2, c11, c12, c8, c9, c15, r2, m2⟩ := split_run hc fw fg' (Nat.le_succ_of_le fV) f8 fb (htV l + 1) 0 rk t1 p1
     (fun k hk x hx => by rw [m1]; exact hdp k hk x hx) ms mr (by omega) (b10.trans ha1) (b11.trans ha2) b8 b9
   generalize find (sc (htW l) (htRight l) (htV l)) (htV l + 1) 0 rk = x at *
   generalize hRd : cntW (htW l) (htRight l) (htV l - x.1) = R at *

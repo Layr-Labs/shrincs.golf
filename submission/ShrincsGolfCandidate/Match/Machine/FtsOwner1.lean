@@ -211,7 +211,7 @@ variable {s t : MachineState}
 /-! ### Code blocks -/
 
 /-- Address of instruction `i`. -/
-abbrev pcO (i : Nat) : BitVec 64 := 0x29d0#64 + BitVec.ofNat 64 (4 * i)
+abbrev pcO (i : Nat) : BitVec 64 := 0x29c0#64 + BitVec.ofNat 64 (4 * i)
 
 macro "bbo_block " n:ident i:num k:num : command =>
   `(shrincs_block $n := symRun { noAlias := true } ((CODE_bgs_build_owner.drop $i).take $k) (pcO $i) 40)

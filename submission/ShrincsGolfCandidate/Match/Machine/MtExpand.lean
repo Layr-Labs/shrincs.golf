@@ -12,7 +12,7 @@ open ShrincsGolfCandidate.S2795.Machine.Specs
 set_option maxRecDepth 8000
 
 def words : List (BitVec 32) := [
-  0xaa910313#32, 0x00000e13#32, 0x00013283#32, 0x00810113#32, 0x00f2f393#32, 0x0042d293#32, 0x07c307a3#32, 0x00130313#32, 0xfff38393#32, 0xfe039ae3#32, 0x001e0e13#32, 0xfe0292e3#32,
+  0xaf110313#32, 0x00000e13#32, 0x00013283#32, 0x00810113#32, 0x00f2f393#32, 0x0042d293#32, 0x07c307a3#32, 0x00130313#32, 0xfff38393#32, 0xfe039ae3#32, 0x001e0e13#32, 0xfe0292e3#32,
   0x0ff37393#32, 0xfc039ae3#32, 0x060307a3#32]
 private theorem wordOfBytes (s : MachineState) (a : Nat) (hal : a % 8 = 0)
     (hra : a + 8 < 2 ^ 64) (w : Word)
@@ -89,7 +89,7 @@ private theorem testIndep : allPcIndep testWords = true := rfl
 private theorem testPres : regFilePreserved [.x2,.x5,.x6,.x7,.x28] testRun.res.st.regs = true := rfl
 private theorem testMem : testRun.res.st.mem = [] := rfl
 
-private def src (k : Nat) := BitVec.ofNat 64 (0xfffe58 + 8*k)
+private def src (k : Nat) := BitVec.ofNat 64 (0xfffe10 + 8*k)
 private def dst (i : Nat) := BitVec.ofNat 64 (0xfff901 + i)
 private def pos (i : Nat) := BitVec.ofNat 64 (0xfff970 + i)
 private def entry (k : Nat) := bytesToWordLE ((mtPacked.drop (8*k)).take 8)
@@ -203,7 +203,7 @@ private theorem one {image : Image} {R : Word} (hc : CodeAt image R words)
   | load =>
     have h6 : s.getReg .x6 = dst i := h6 (by simp)
     have hk : k < 3 := of_decide_eq_true g
-    obtain ⟨u, hu, up, u5, ur, um⟩ := ld_step (A := 0xfffe58+8*k) (by decide)
+    obtain ⟨u, hu, up, u5, ur, um⟩ := ld_step (A := 0xfffe10+8*k) (by decide)
       (show fetch image s = some (.base (.LD .x5 .x2 0#12)) by
         rw [CodeAt.fetch_at hc 2 0x00013283#32 rfl s hp]; rfl) h2 (by omega) (by omega)
     have ue : u.getReg .x5 = entry k := u5.trans (m.1 k hk)
@@ -317,7 +317,7 @@ private theorem one {image : Image} {R : Word} (hc : CodeAt image R words)
 
 private theorem complete {image : Image} {R : Word} (hc : CodeAt image R words) (n : Nat) :
     ∀ (r : Row) (c : Nat) (s : MachineState), Inv R r s → check n r c = true →
-    ∃ t, Steps image s c c t ∧ t.pc = R + 60#64 ∧ t.getReg .x2 = 0xfffe70#64 ∧
+    ∃ t, Steps image s c c t ∧ t.pc = R + 60#64 ∧ t.getReg .x2 = 0xfffe28#64 ∧
       (∀ i < 256, t.getByte (pos i) = label i) ∧ Outside s t ∧ Kept s t := by
   induction n with
   | zero =>
@@ -338,9 +338,9 @@ private theorem complete {image : Image} {R : Word} (hc : CodeAt image R words) 
     exact ⟨t, Steps.of_eq (hu.trans ht) (by omega) (by omega), tp,t2,to',
       fun x hx => (tm x hx).trans (um x hx), ur.trans tr (fun _ h => h) (fun _ h => h)⟩
 
-private theorem readInput {s : MachineState} (h : MtBootAt s) :
+private theorem readInput {s : MachineState} (h : BootAt s) :
     ∀ k < 3, s.getMem (src k) = entry k := by
-  have chk : ∀ k < 3, ∀ b < 8, (mtPacked ++ vfData).getD (8*k+b) 0#8 = extractByte (entry k) b := by decide +kernel
+  have chk : ∀ k < 3, ∀ b < 8, bootData.getD (8*k+b) 0#8 = extractByte (entry k) b := by decide +kernel
   intro k hk
   unfold src
   apply wordOfBytes _ _ (by omega) (by omega)
@@ -349,8 +349,8 @@ private theorem readInput {s : MachineState} (h : MtBootAt s) :
   exact (h _ (by omega)).trans (chk k hk b hb)
 
 theorem run {image : Image} {R : Word} (hc : CodeAt image R words)
-    (s : MachineState) (hpc : s.pc = R) (hsp : s.getReg .x2 = 0xfffe58#64) (hin : MtBootAt s) :
-    ∃ t, Steps image s 1223 1223 t ∧ t.pc = R + 60#64 ∧ t.getReg .x2 = 0xfffe70#64 ∧ LebAt t ∧
+    (s : MachineState) (hpc : s.pc = R) (hsp : s.getReg .x2 = 0xfffe10#64) (hin : BootAt s) :
+    ∃ t, Steps image s 1223 1223 t ∧ t.pc = R + 60#64 ∧ t.getReg .x2 = 0xfffe28#64 ∧ LebAt t ∧
       (∀ k < 32, t.getMem (BitVec.ofNat 64 (0xfff970 + 8*k)) = bytesToWordLE ((mtBytes.drop (8*k)).take 8)) ∧
       (∀ a : Word, a.toNat < 0xfff970 ∨ 0xfffa70 ≤ a.toNat → t.getMem a = s.getMem a) ∧
       RegsPreserved [.x2,.x5,.x6,.x7,.x28] s t := by
@@ -364,7 +364,7 @@ theorem run {image : Image} {R : Word} (hc : CodeAt image R words)
       fun k hk => (um _).trans (readInput hin k hk),fun j hj => False.elim (Nat.not_lt_zero j hj)⟩
     · change initRun.res.pc.eval s + ((R+0#64)-0x1000#64) = R+8#64
       simp only [initRun.res,E.eval]; bv_omega
-    · change s.getReg .x2 + 0xfffffffffffffaa9#64 = 0xfff901#64
+    · change s.getReg .x2 + 0xfffffffffffffaf1#64 = 0xfff901#64
       rw [hsp]; decide
   obtain ⟨t,ht,tp,t2,out,tm,tr⟩ := complete hc 353 start 1221 u ui receipt
   have keep := fun (x : Word) (hx : x.toNat < 0xfff970 ∨ 0xfffa70 ≤ x.toNat) => (tm x hx).trans (um x)
@@ -372,8 +372,8 @@ theorem run {image : Image} {R : Word} (hc : CodeAt image R words)
   · have bh := hin.of_getMem_eq (t := t) (fun x hx => keep x (.inr (by omega)))
     intro i hi
     have d := bh (24+i) (by omega)
-    rw [show 0xfffe58 + (24+i) = 0xfffe70+i by omega] at d
-    have chk : ∀ j < 400, (mtPacked ++ vfData).getD (24+j) 0#8 = vfData.getD j 0#8 := by decide +kernel
+    rw [show 0xfffe10 + (24+i) = 0xfffe28+i by omega] at d
+    have chk : ∀ j < 472, bootData.getD (24+j) 0#8 = vfData.getD j 0#8 := by decide +kernel
     exact d.trans (chk i hi)
   · have chk : ∀ k < 32, ∀ b < 8,
         label (8*k+b) = extractByte (bytesToWordLE ((mtBytes.drop (8*k)).take 8)) b := by decide +kernel

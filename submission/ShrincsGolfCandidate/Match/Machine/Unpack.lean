@@ -18,9 +18,9 @@ theorem unpackSig_spec (s : MachineState) (hpc : s.pc = VF_PC_unpack_sig) (sig :
     (hsp : StackOK s 80) (hhi : (s.getReg .x2).toNat ≤ RODATA_LO) :
     ∃ t k cyc, k ≤ 65000 ∧ cyc ≤ 65000 ∧ Steps verifyImage s k cyc t ∧
       match decodeSig sig with
-      | none => t.pc = 0x1124#64
+      | none => t.pc = 0x1834#64
       | some p => (t.pc = 0x1004#64 ∧ RegsPreserved allClob s t ∧ MemEqOutside [(0x1060, 0x10e0), (0x1800, 0x1fc8), (0x2000, 0x30a0), stk s 80] s t) ∧ SigInMem t p := by
-  have hsp' : 0x200000 ≤ (s.getReg .x2).toNat - 80 ∧ (s.getReg .x2).toNat - 80 < 2 ^ 64 := by
+  have hsp' : 0x200000 ≤ (s.getReg .x2).toNat ∧ (s.getReg .x2).toNat < 2 ^ 64 := by
     have := hsp.2.1; have := (s.getReg .x2).isLt; omega
   obtain ⟨t1, g1, i1⟩ := UnpackU.digits_run s hpc sig hro hsig hsp hhi
   obtain ⟨t2, g2, p2, i2⟩ := UnpackU.test_run hsp' t1 i1

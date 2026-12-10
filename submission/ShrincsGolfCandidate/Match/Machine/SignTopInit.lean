@@ -64,7 +64,7 @@ theorem TA_lt {t3 : Scheme.Top} {i : Nat} (h : FitPair (htShape 3) t3.pair) : TA
 /-- Everything between the top tree and the salt. -/
 theorem mid_run (s : MachineState) (hpc : s.pc = mP 11) {seed prf : BitVec 128} {msg : Message} {t3 : Scheme.Top} (hsd : SkSeedInMem s seed) (hpr : SkPrfInMem s prf)
     (hms : MsgInMem s msg) (hro : RodataAt s) (htb : MsTabs s) (hlv : TopTreeAt s t3) (hmt : CodeW.Dig.M.MidTabAt s) (hz : ∀ a : Word, 0x10000 ≤ a.toNat → a.toNat < 0x40000 → s.getMem a = 0) :
-    ∃ t k cyc, k ≤ 43850 ∧ cyc ≤ 43850 ∧ Steps signImage s k cyc t ∧ t.pc = mP 66 ∧ t.getReg .x5 = 0#64 ∧ t.getReg .x10 = 0x1000#64 ∧ t.getReg .x11 = 64#64 ∧
+    ∃ t k cyc, k ≤ 47700 ∧ cyc ≤ 47700 ∧ Steps signImage s k cyc t ∧ t.pc = mP 66 ∧ t.getReg .x5 = 0#64 ∧ t.getReg .x10 = 0x1000#64 ∧ t.getReg .x11 = 64#64 ∧
       t.getReg .x12 = 0x1040#64 ∧ t.getReg .x2 = s.getReg .x2 ∧ hashInput t = wirePrfMsg prf msg ∧ Fixed t seed msg t3 ∧
       ∀ a : Word, 0x60000 ≤ a.toNat → a.toNat < 0x70000 → t.getMem a = s.getMem a := by
   have hR : RODATA_LO = 0xfffa70 := rfl
@@ -139,7 +139,6 @@ theorem mid_run (s : MachineState) (hpc : s.pc = mP 11) {seed prf : BitVec 128} 
     · exact d2
   obtain ⟨u5, k5, y5, hk5, hy5, g5, ⟨p5, r5, m5⟩, dp1, a5⟩ := buildDp_spec11 codeAt_SG_build_dp0_only (t36.res.toState u3) rfl 1 (by decide)
     (fun a h1 h2 => by rw [show dpA 1 = 0x10000 from rfl] at h1 h2; rw [o4 a (by omega), hz a (by omega) (by omega)]) rfl rfl rfl rfl
-  rw [show WDp.dpCost 1 = 19250 from rfl] at hk5 hy5
   replace p5 : u5.pc = mP 43 := p5.trans (by change 4268#64 &&& ~~~1#64 = _; decide)
   generalize t36.res.toState u3 = v4 at *
   simp only [MemEqOutside, show dpA 1 = 0x10000 from rfl, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at m5
@@ -149,7 +148,6 @@ theorem mid_run (s : MachineState) (hpc : s.pc = mP 11) {seed prf : BitVec 128} 
   have e6 : (t44.res.toState u5).getReg .x2 = s.getReg .x2 := (r5 .x2 (by decide)).trans e4
   obtain ⟨u7, k7, y7, hk7, hy7, g7, ⟨p7, r7, m7⟩, dp0⟩ := buildDp_spec codeAt_SG_build_dp0_only (t44.res.toState u5) rfl 0 (by decide)
     (fun a h1 h2 => by rw [show dpA 0 = 0x28000 from rfl] at h1 h2; rw [m6, m5 a (by omega), o4 a (by omega), hz a (by omega) (by omega)]) rfl a5 rfl rfl
-  rw [show WDp.dpCost 0 = 23100 from rfl] at hk7 hy7
   replace p7 : u7.pc = mP 47 := p7.trans (by change 4284#64 &&& ~~~1#64 = _; decide)
   have e7 : u7.getReg .x2 = s.getReg .x2 := (r7 .x2 (by decide)).trans e6
   generalize t44.res.toState u5 = v6 at *

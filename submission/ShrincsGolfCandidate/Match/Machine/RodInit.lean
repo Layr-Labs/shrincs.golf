@@ -17,9 +17,9 @@ abbrev KG_SP69 : Nat := 0xfffd00
 theorem kro_row : ∀ i < 16, kroWords.getD i 0 = roWords.getD (48 + i) 0 := by decide +kernel
 theorem kro_tab : ∀ i < 80, kroWords.getD (16 + i) 0 = msWords.getD (240 + i) 0 := by decide +kernel
 
-theorem kg_leb_data : KgDec.LebAt (RodInit.dataSt 0xffff00 kgData) := by
+theorem kg_leb_data : KgDec.LebAt (RodInit.dataSt 0xffff10 kgData) := by
   intro i hi
-  have h := getByte_writeBytesAsWords_eq initialMachine (BitVec.ofNat 64 0xffff00) kgData (by decide)
+  have h := getByte_writeBytesAsWords_eq initialMachine (BitVec.ofNat 64 0xffff10) kgData (by decide)
     (by rw [KgDec.kg_len]; decide) i (by rw [KgDec.kg_len]; omega)
   rw [bv_ofNat_add] at h
   rw [h, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by rw [KgDec.kg_len]; omega), Option.getD_some]
@@ -36,17 +36,17 @@ private theorem getReg_writeBytesAsWords (s : MachineState) (base : Word) (bs : 
       rw [ih _ hlen]; rfl
 
 theorem keygen_fold (sk : SecretKey) : initialState submission69 .keygen sk =
-    ((RodInit.dataSt 0xffff00 kgData).writeBytesAsWords (BitVec.ofNat 64 0) (bytes sk)).setReg .x2 (BitVec.ofNat 64 0xffff00) := by
+    ((RodInit.dataSt 0xffff10 kgData).writeBytesAsWords (BitVec.ofNat 64 0) (bytes sk)).setReg .x2 (BitVec.ofNat 64 0xffff10) := by
   have h : initialState submission69 .keygen sk = ((initialMachine.writeBytesAsWords (BitVec.ofNat 64 (dataBase keygenImage)) kgData).writeBytesAsWords
     (BitVec.ofNat 64 0) (bytes sk)).setReg .x2 (BitVec.ofNat 64 (dataBase keygenImage)) := rfl
   rw [h, dataBase_keygen]
 
-/-- [zK] The initial state: the decoder stream at `dataBase = 0xffff00`, the secret key at `0`, `a1 = 0`. -/
+/-- [zK] The initial state: the decoder stream at `dataBase = 0xffff10`, the secret key at `0`, `a1 = 0`. -/
 theorem keygen_init (sk : SecretKey) : let s := initialState submission69 .keygen sk
-    s.pc = 0x1000#64 ∧ s.getReg .x2 = 0xffff00#64 ∧ s.getReg .x11 = 0#64 ∧ SkSeedInMem s (skSeedOf sk) ∧ KgDec.LebAt s := by
+    s.pc = 0x1000#64 ∧ s.getReg .x2 = 0xffff10#64 ∧ s.getReg .x11 = 0#64 ∧ SkSeedInMem s (skSeedOf sk) ∧ KgDec.LebAt s := by
   rw [keygen_fold]
-  set d := RodInit.dataSt 0xffff00 kgData with hd
-  have m : ∀ a, ((d.writeBytesAsWords (BitVec.ofNat 64 0) (bytes sk)).setReg .x2 (BitVec.ofNat 64 0xffff00)).getMem a =
+  set d := RodInit.dataSt 0xffff10 kgData with hd
+  have m : ∀ a, ((d.writeBytesAsWords (BitVec.ofNat 64 0) (bytes sk)).setReg .x2 (BitVec.ofNat 64 0xffff10)).getMem a =
     (d.writeBytesAsWords (BitVec.ofNat 64 0) (bytes sk)).getMem a := fun _ => rfl
   refine ⟨by simp only [hd, MachineState.pc_setReg, MachineState.pc_writeBytesAsWords]; rfl, MachineState.getReg_setReg_eq (by decide),
     by rw [MachineState.getReg_setReg_ne _ _ _ _ (by decide), hd, RodInit.dataSt, getReg_writeBytesAsWords, getReg_writeBytesAsWords]; rfl,
@@ -56,7 +56,7 @@ theorem keygen_init (sk : SecretKey) : let s := initialState submission69 .keyge
     rw [m, RodInit.load_ne _ 0 32 _ _ (RodInit.len_bytes sk) (by decide) (.inr (by omega))]
 
 /-- [zK] The start-up decoder and `mv a5, sp`, from `0x1000` to `0x1044`: `sp = a5 = KG_SP69`, the table there, `a1 = 0`. -/
-theorem keygen_start (sk : SecretKey) : ∃ u, Steps keygenImage (initialState submission69 .keygen sk) 2005 2005 u ∧
+theorem keygen_start (sk : SecretKey) : ∃ u, Steps keygenImage (initialState submission69 .keygen sk) 1930 1930 u ∧
     u.pc = 0x1044#64 ∧ u.getReg .x2 = BitVec.ofNat 64 KG_SP69 ∧ u.getReg .x15 = BitVec.ofNat 64 KG_SP69 ∧ u.getReg .x11 = 0#64 ∧
       SkSeedInMem u (skSeedOf sk) ∧ MetaAt u (BitVec.ofNat 64 KG_SP69) 3 ∧ MsTabAt u (BitVec.ofNat 64 (KG_SP69 + 128)) 3 := by
   obtain ⟨h1, h2, h11, h3, h4⟩ := keygen_init sk

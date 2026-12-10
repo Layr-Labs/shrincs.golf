@@ -140,8 +140,8 @@ private theorem tailSourceValue (s : MachineState) (sp : s.getReg .x2 = 0xffff00
 
 private theorem tailLo (s : MachineState) (sp : s.getReg .x2 = 0xffff00#64)
     (hs : s.getMem 0xffff38#64 = 0xdf74398080808080#64)
-    (hl : s.getMem 0xfffff0#64 = 0x80808048#64) :
-    (fixC.res.toState s).getMem 0xfffff0#64 = 0x8080808080808048#64 := by
+    (hl : s.getMem 0xfffff0#64 = 0x8048#64) :
+    (fixC.res.toState s).getMem 0xfffff0#64 = 0x8080808000008048#64 := by
   change (if (0xfffff0#64 : Word) = s.getReg .x2 + 248#64 then tailSource.eval s
     else if (0xfffff0#64 : Word) = s.getReg .x2 + 240#64 then
       replaceWord32 (s.getMem (s.getReg .x2 + 240#64)) 1 ((tailSource.eval s).truncate 32)
@@ -160,10 +160,10 @@ private theorem tailHi (s : MachineState) (sp : s.getReg .x2 = 0xffff00#64)
 theorem restoreTail {image : Image} (hc : CodeAt image 0x1088#64 tailCode)
     (s : MachineState) (hp : s.pc = 0x1088#64) (sp : s.getReg .x2 = 0xffff00#64)
     (hs : s.getMem 0xffff38#64 = 0xdf74398080808080#64)
-    (hl : s.getMem 0xfffff0#64 = 0x80808048#64) :
+    (hl : s.getMem 0xfffff0#64 = 0x8048#64) :
     ∃ t, Steps image s 4 4 t ∧ t.pc = 0x1c1c#64 ∧ t.getReg .x2 = 0xffff00#64 ∧
       (∀ a : Word, a ≠ 0xfffff0#64 → a ≠ 0xfffff8#64 → t.getMem a = s.getMem a) ∧
-      t.getMem 0xfffff0#64 = 0x8080808080808048#64 ∧ t.getMem 0xfffff8#64 = 0x80808080#64 := by
+      t.getMem 0xfffff0#64 = 0x8080808000008048#64 ∧ t.getMem 0xfffff8#64 = 0x80808080#64 := by
   have hob : fixC.res.obligs s := by
     simp only [Result.obligs, fixC.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, sp] <;> decide
   exact ⟨fixC.res.toState s, symRun_sound fixC hc s hp hob, rfl, sp, tailFrame s sp, tailLo s sp hs hl, tailHi s sp hs⟩

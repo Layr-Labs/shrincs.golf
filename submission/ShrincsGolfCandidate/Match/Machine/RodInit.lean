@@ -17,8 +17,8 @@ abbrev KG_SP69 : Nat := 0xfffd00
 theorem kro_row : ∀ i < 16, kroWords.getD i 0 = roWords.getD (48 + i) 0 := by decide +kernel
 theorem kro_tab : ∀ i < 80, kroWords.getD (16 + i) 0 = msWords.getD (240 + i) 0 := by decide +kernel
 
-private theorem packedLength : kgPacked.length = 228 := by decide +kernel
-private theorem packedData : ∀ i < 228, kgPacked.getD i 0#8 = kgData.getD (16 + i) 0#8 := by decide +kernel
+private theorem packedLength : kgPacked.length = 226 := by decide +kernel
+private theorem packedData : ∀ i < 226, kgPacked.getD i 0#8 = kgData.getD (16 + i) 0#8 := by decide +kernel
 
 theorem kg_leb_data : KgDec.PackedAt (RodInit.dataSt 0xffff10 kgPacked) := by
   refine ⟨?_, ?_, ?_⟩
@@ -54,7 +54,7 @@ theorem keygen_init (sk : SecretKey) : let s := initialState submission69 .keyge
     rw [m, RodInit.load_ne _ 0 32 _ _ (RodInit.len_bytes sk) (by decide) (.inr (by omega))]
 
 /-- [zK] The start-up decoder, from `0x1000` to `0x1004`: the state the old program started in (`sp = KG_SP69`, the table there). -/
-theorem keygen_start (sk : SecretKey) : ∃ u, Steps keygenImage (initialState submission69 .keygen sk) 2026 2026 u ∧
+theorem keygen_start (sk : SecretKey) : ∃ u, Steps keygenImage (initialState submission69 .keygen sk) 2036 2036 u ∧
     u.pc = 0x1004#64 ∧ u.getReg .x2 = BitVec.ofNat 64 KG_SP69 ∧ u.getReg .x15 = BitVec.ofNat 64 KG_SP69 ∧ SkSeedInMem u (skSeedOf sk) ∧ MetaAt u (BitVec.ofNat 64 KG_SP69) 3 ∧
       MsTabAt u (BitVec.ofNat 64 (KG_SP69 + 128)) 3 := by
   obtain ⟨h1, h2, h3, h4⟩ := keygen_init sk

@@ -230,13 +230,12 @@ def kgData : List Byte := [
   12#8, 128#8, 134#8, 47#8, 112#8, 12#8, 192#8, 110#8, 16#8, 128#8, 1#8, 57#8, 21#8, 159#8, 65#8, 255#8, 1#8, 175#8, 142#8, 110#8, 16#8, 128#8, 134#8, 31#8,
   96#8, 12#8, 192#8, 110#8, 24#8, 128#8, 1#8, 59#8, 101#8, 159#8, 63#8, 175#8, 1#8, 168#8, 142#8, 110#8, 24#8, 128#8, 134#8, 124#8, 0#8, 99#8, 255#8, 110#8,
   40#8, 128#8, 2#8, 52#8, 117#8, 159#8, 2#8, 231#8, 142#8, 128#8, 110#8, 70#8, 128#8, 130#8, 31#8, 127#8, 127#8, 127#8, 127#8, 127#8, 0#8, 12#8, 192#8, 110#8,
-  72#8, 128#8, 128#8, 128#8, 128#8, 128#8, 128#8, 128#8, 128#8, 128#8
-]
+  72#8, 128#8, 0#8, 0#8, 128#8, 128#8, 128#8, 128#8, 128#8, 128#8, 128#8, 128#8]
 
-def kgPacked : List Byte := (kgData.drop 16).take 228
+def kgPacked : List Byte := (kgData.drop 16).take 226
 
 def keygenImage : Image := ⟨keygenCode, kgPacked⟩
-theorem keygen_byteSize : keygenImage.byteSize = 5036 := by decide +kernel
+theorem keygen_byteSize : keygenImage.byteSize = 5034 := by decide +kernel
 theorem dataBase_keygen : dataBase keygenImage = 0xffff10 := by decide +kernel
 
 /-! ### Memory of the search, the same in keygen and sign -/

@@ -40,7 +40,7 @@ theorem Env.frameB (hT : TabOK T) {s t : MachineState} (h : Env T s) (hr : ∀ r
     · rw [e8]; exact (key 40 (by omega)).trans b1
     · rw [e16]; exact (key 48 (by omega)).trans b2
 
-theorem callB (hb : SrAt image b) (i k : Nat) (w : BitVec 32) (off : BitVec 21) (hw : CODE_ms_search[i]? = some w) (hd : decodeInstruction w = some (.base (.JAL .x1 off)))
+theorem callB (hb : SrAt image b) (i k : Nat) (w : BitVec 32) (off : BitVec 21) (hw : (CODE_ms_search.take 346)[i]? = some w) (hd : decodeInstruction w = some (.base (.JAL .x1 off)))
     (ho : BitVec.ofNat 64 (4 * i) + signExtend21 off = BitVec.ofNat 64 (4 * k)) (s : MachineState) (hpc : s.pc = ad b i) :
     ∃ t, Steps image s 1 1 t ∧ t.pc = ad b k ∧ t.getReg .x1 = ad b (i + 1) ∧ RegsPreserved [.x1] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   obtain ⟨t, h1, h2, h3⟩ := callS hb.search hw hd s hpc

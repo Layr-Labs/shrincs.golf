@@ -1,3 +1,4 @@
+import ShrincsGolfCandidate.Match.Machine.SearchRestore
 import ShrincsGolfCandidate.Match.Machine.SrTopMain
 import ShrincsGolfCandidate.Match.Machine.SrSum
 import ShrincsGolfCandidate.Match.Machine.SrLazyEnd
@@ -229,10 +230,10 @@ theorem ms_core {image : Image} {b : Word} (hc : SrAt image b) (hB : BatchTop im
         rw [eh] at h5; exact ⟨h5.1, hf p rfl, h5.2.1, h5.2.2⟩
 
 theorem srAt_sign : SrAt signImage SG_PC_ms_search :=
-  ⟨codeAt_SG_ms_go, codeAt_SG_ms_search, codeAt_SG_ms_base, codeAt_SG_ms_kids, codeAt_SG_ms_hjoin, codeAt_SG_ms_htip, codeAt_SG_ms_append, codeAt_SG_ms_link, codeAt_SG_ms_mark, codeAt_SG_ms_twins, codeAt_SG_ms_pair, codeAt_SG_ms_next_pair,
+  ⟨codeAt_SG_ms_go, codeAt_SG_ms_search, signSearchRestore, codeAt_SG_ms_base, codeAt_SG_ms_kids, codeAt_SG_ms_hjoin, codeAt_SG_ms_htip, codeAt_SG_ms_append, codeAt_SG_ms_link, codeAt_SG_ms_mark, codeAt_SG_ms_twins, codeAt_SG_ms_pair, codeAt_SG_ms_next_pair,
     codeAt_SG_ms_read, codeAt_SG_hout_nodem, codeAt_SG_hash_merge_m⟩
 theorem srAt_keygen : SrAt keygenImage KG_PC_ms_search :=
-  ⟨codeAt_KG_ms_go, codeAt_KG_ms_search, codeAt_KG_ms_base, codeAt_KG_ms_kids, codeAt_KG_ms_hjoin, codeAt_KG_ms_htip, codeAt_KG_ms_append, codeAt_KG_ms_link, codeAt_KG_ms_mark, codeAt_KG_ms_twins, codeAt_KG_ms_pair, codeAt_KG_ms_next_pair,
+  ⟨codeAt_KG_ms_go, keygenSearchBody, keygenSearchRestore, codeAt_KG_ms_base, codeAt_KG_ms_kids, codeAt_KG_ms_hjoin, codeAt_KG_ms_htip, codeAt_KG_ms_append, codeAt_KG_ms_link, codeAt_KG_ms_mark, codeAt_KG_ms_twins, codeAt_KG_ms_pair, codeAt_KG_ms_next_pair,
     codeAt_KG_ms_read, codeAt_KG_hout_nodem, codeAt_KG_hash_merge_m⟩
 
 /-- **Both images**, from the bound for few-time positions. -/

@@ -486,39 +486,29 @@ theorem phase2 (hc : SrAt image b) {cL : Nat} {W : Tab → Tr → Nat → Nat} (
 
 /-! ### The return -/
 
-theorem clob_split : ∀ r ∈ Reg.x2 :: allClob, r ∈ callerClob ∨ r ∈ [Reg.x2, .x1, .x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27] := by decide
-
 theorem retS (hc : SrAt image b) (hT : TabOK T) {s u : MachineState} (hs : s.getReg .x2 = BitVec.ofNat 64 (T.F + 144)) (S : Sav T s u) (hu : u.getReg .x2 = BitVec.ofNat 64 T.F) (g : RegsPreserved (.x2 :: allClob) s u) (hpc : u.pc = ad b 346) :
-    ∃ v, Steps image u 15 15 v ∧ v.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved callerClob s v ∧ v.getReg .x10 = u.getReg .x10 ∧ ∀ a, v.getMem a = u.getMem a := by
-  have hF := hT.F
-  have o : ∀ d, d % 8 = 0 → d ≤ 96 → Ok (u.getReg .x2 + BitVec.ofNat 64 d) := fun d h1 h2 => by rw [hu, ad8]; exact ok (by omega) (by omega)
-  have sv : ∀ d r, (d, r) ∈ [(0, Reg.x1), (8, .x8), (16, .x9), (24, .x18), (32, .x19), (40, .x20), (48, .x21), (56, .x22), (64, .x23), (72, .x24), (80, .x25), (88, .x26), (96, .x27)] →
-      u.getMem (u.getReg .x2 + BitVec.ofNat 64 d) = s.getReg r := fun d r h => by rw [hu, ad8]; exact S.2 (d, r) h
-  obtain ⟨t, h, e1, e8, e9, e18, e19, e20, e21, e22, e23, e24, e25, e26, e27, e2, m⟩ := tX hc.search u hpc (by rw [hu]; exact ok (by omega) (by omega)) (o 8 rfl (by decide)) (o 16 rfl (by decide)) (o 24 rfl (by decide)) (o 32 rfl (by decide))
-    (o 40 rfl (by decide)) (o 48 rfl (by decide)) (o 56 rfl (by decide)) (o 64 rfl (by decide)) (o 72 rfl (by decide)) (o 80 rfl (by decide)) (o 88 rfl (by decide)) (o 96 rfl (by decide))
-  have s0 := sv 0 .x1 (by simp)
-  rw [show (BitVec.ofNat 64 0 : Word) = 0#64 from rfl, BitVec.add_zero] at s0
-  refine ⟨_, h.run.trans (Steps.of_ret hc.search 360 rfl t h.pc), congrArg (· &&& ~~~1#64) (e1.trans s0), fun r hr => ?_, h.keep .x10, m⟩
-  rw [MachineState.getReg_setPC]
-  by_cases hk : r ∈ [Reg.x2, .x1, .x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27]
-  · simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
-    rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · rw [e2, hu, hs]; exact ad8 _ _
-    · exact absurd (by decide) hr
-    · exact e8.trans (sv 8 _ (by simp))
-    · exact e9.trans (sv 16 _ (by simp))
-    · exact e18.trans (sv 24 _ (by simp))
-    · exact e19.trans (sv 32 _ (by simp))
-    · exact e20.trans (sv 40 _ (by simp))
-    · exact e21.trans (sv 48 _ (by simp))
-    · exact e22.trans (sv 56 _ (by simp))
-    · exact e23.trans (sv 64 _ (by simp))
-    · exact e24.trans (sv 72 _ (by simp))
-    · exact e25.trans (sv 80 _ (by simp))
-    · exact e26.trans (sv 88 _ (by simp))
-    · exact e27.trans (sv 96 _ (by simp))
-  · rw [h.regs r hk]
-    exact g r fun h => (clob_split r h).elim hr hk
+    ∃ v n, n ≤ 17 ∧ Steps image u n n v ∧ v.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved callerClob s v ∧ v.getReg .x10 = u.getReg .x10 ∧ ∀ a, v.getMem a = u.getMem a := by
+  obtain ⟨v, n, hn, h, hret, rr, mem, rsp, regs⟩ := hc.restore u T.F hpc hu hT.F.1 hT.F.2.2
+  have saved : ∀ p ∈ searchSave, v.getReg p.1 = s.getReg p.1 := by
+    intro p hp
+    exact (regs p hp).trans (S.2 (p.2, p.1) ((by decide : ∀ q ∈ searchSave,
+      (q.2, q.1) ∈ [(0, Reg.x1), (8, .x8), (16, .x9), (24, .x18), (32, .x19), (40, .x20), (48, .x21),
+          (56, .x22), (64, .x23), (72, .x24), (80, .x25), (88, .x26), (96, .x27)]) p hp))
+  refine ⟨v, n, hn, h, hret.trans (congrArg (· &&& ~~~1#64) (saved (.x1, 0) (by decide))), ?_, rr .x10 (by decide), mem⟩
+  intro r hr
+  by_cases hsp : r = .x2
+  · subst r
+    exact rsp.trans hs.symm
+  by_cases hrSaved : r ∈ searchSave.map Prod.fst
+  · obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hrSaved
+    exact saved p hp
+  have hn : r ∉ .x5 :: .x2 :: searchSave.map Prod.fst := by
+    simp only [List.mem_cons, not_or]
+    exact ⟨fun h => hr (h.symm ▸ (by decide : Reg.x5 ∈ callerClob)), hsp, hrSaved⟩
+  rw [rr r hn, g r ?_]
+  intro h
+  exact ((by decide : ∀ q ∈ Reg.x2 :: allClob, q ∈ callerClob ∨ q = .x2 ∨ q ∈ searchSave.map Prod.fst) r h).elim hr
+    (fun h => h.elim hsp hrSaved)
 
 /-! ### The top theorem -/
 
@@ -640,7 +630,7 @@ theorem top_spec (hc : SrAt image b) {cL c0 : Nat} {W : Tab → Tr → Nat → N
   have hpo := hT.hpo
   obtain ⟨s1, h1, E1, a8, a9, a24, S1, z1, z2, o1⟩ := entryS hc.search hT hpc P
   have la1 : LazyAt T s1 (.join β n tl tr) 1 0 (PSt.init (.join β n tl tr)) := lazy_init hT z1 z2 f le_rfl
-  have tc : topC T c0 W (.join β n tl tr) = 1364893 + (c0 + (W T tl 2 + W T tr 3) + twC T (2 * T.tip0 - 2) 2 + 74 * T.tip0 + (43 * tl.cap + 72)) := by simp only [topC, frC]; omega
+  have tc : topC T c0 W (.join β n tl tr) = 1364893 + (c0 + (W T tl 2 + W T tr 3) + twC T (2 * T.tip0 - 2) 2 + 74 * T.tip0 + (43 * tl.cap + 74)) := by simp only [topC, frC]; omega
   rw [tc]
   refine Amt.steps (k1 := 1364893) h1.run le_rfl le_rfl ?_
   rw [searchP, ← bind_pure (bind _ _), bind_assoc]
@@ -670,8 +660,8 @@ theorem top_spec (hc : SrAt image b) {cL c0 : Nat} {W : Tab → Tr → Nat → N
   have S3 : Sav T s v := S2.out hT fin.mem (by
     simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false, forall_eq, or_imp, forall_and]; omega)
   have G : RegsPreserved (.x2 :: allClob) s v := (h1.regs.trans g2 (c := .x2 :: allClob) (by simp) (fun r hr => List.mem_cons_of_mem _ hr)).trans fin.regs (by simp) (fun r hr => List.mem_cons_of_mem _ hr)
-  obtain ⟨w, r1, r2, r3, r4, r5⟩ := retS hc hT P.sp S3 (fin.sp.trans E2.sp) G fin.pc
-  refine (Amt.steps (k1 := 15) (K := 0) r1 le_rfl le_rfl (Amt.pure ?_)).mono (by rw [hm, mul_add] at hκ'; rw [mul_add] at x2; unfold moveC at x2; omega) (fun _ _ _ _ _ h => h)
+  obtain ⟨w, nRet, hRet, r1, r2, r3, r4, r5⟩ := retS hc hT P.sp S3 (fin.sp.trans E2.sp) G fin.pc
+  refine (Amt.steps (k1 := 17) (K := 0) r1 hRet hRet (Amt.pure ?_)).mono (by rw [hm, mul_add] at hκ'; rw [mul_add] at x2; unfold moveC at x2; omega) (fun _ _ _ _ _ h => h)
   refine ⟨r2, r3, fun a ha => ?_, by omega, ?_⟩
   · have q1 := fun r hr => ha r (List.mem_append_left _ hr)
     have q2 := ha (T.F, T.F + 144) (by simp)

@@ -42,7 +42,7 @@ theorem Zr.out {s t : MachineState} {x y : Nat} {rs : List (Nat × Nat)} (h : Zr
   fun a h1 h2 h3 => (out_at ho (by omega) fun r hr => by have := hd r hr; omega).trans (h a h1 h2 h3)
 
 /-- **`ms_zstate`.** -/
-theorem z1S (hc : CodeAt image b CODE_ms_search) : ∀ (m : Nat) {s : MachineState} {a : Nat}, s.pc = ad b 24 → s.getReg .x5 = BitVec.ofNat 64 a → s.getReg .x6 = BitVec.ofNat 64 (a + 8 * (m + 1)) →
+theorem z1S (hc : CodeAt image b (CODE_ms_search.take 346)) : ∀ (m : Nat) {s : MachineState} {a : Nat}, s.pc = ad b 24 → s.getReg .x5 = BitVec.ofNat 64 a → s.getReg .x6 = BitVec.ofNat 64 (a + 8 * (m + 1)) →
     a % 8 = 0 → a + 8 * (m + 1) ≤ MEMORY_BYTES → ∃ t, Stp image b (3 * (m + 1)) 27 [.x5] s t ∧ Zr t a (a + 8 * (m + 1)) ∧ MemEqOutside [(a, a + 8 * (m + 1))] s t := by
   intro m
   induction m with
@@ -69,7 +69,7 @@ theorem z1S (hc : CodeAt image b CODE_ms_search) : ∀ (m : Nat) {s : MachineSta
     · exact w' x (by omega) (by omega) h3
 
 /-- **`ms_ztab`.** -/
-theorem z3S (hc : CodeAt image b CODE_ms_search) : ∀ (m : Nat) {s : MachineState} {a : Nat}, s.pc = ad b 29 → s.getReg .x5 = BitVec.ofNat 64 a → s.getReg .x6 = BitVec.ofNat 64 (a + 64 * (m + 1)) →
+theorem z3S (hc : CodeAt image b (CODE_ms_search.take 346)) : ∀ (m : Nat) {s : MachineState} {a : Nat}, s.pc = ad b 29 → s.getReg .x5 = BitVec.ofNat 64 a → s.getReg .x6 = BitVec.ofNat 64 (a + 64 * (m + 1)) →
     a % 8 = 0 → a + 64 * (m + 1) ≤ MEMORY_BYTES → ∃ t, Stp image b (10 * (m + 1)) 39 [.x5] s t ∧ Zr t a (a + 64 * (m + 1)) ∧ MemEqOutside [(a, a + 64 * (m + 1))] s t := by
   have step : ∀ {s : MachineState} {a : Nat}, s.pc = ad b 29 → s.getReg .x5 = BitVec.ofNat 64 a → a % 8 = 0 → a + 64 ≤ MEMORY_BYTES →
       ∃ t, Stp image b 10 (if (BitVec.ofNat 64 (a + 64)).toNat < (s.getReg .x6).toNat then 29 else 39) [.x5] s t ∧ t.getReg .x5 = BitVec.ofNat 64 (a + 64) ∧ Zr t a (a + 64) ∧ MemEqOutside [(a, a + 64)] s t := by
@@ -154,7 +154,7 @@ theorem spk {v : Word} {F k l : Nat} (h : v = BitVec.ofNat 64 (F + 144)) (_ : F 
   omega
 
 /-- **Entry of `ms_search`**, to `m1_look` at the root. -/
-theorem entryS (hc : CodeAt image b CODE_ms_search) (hT : TabOK T) {s : MachineState} (hpc : s.pc = ad b 0) (P : Pre T s) :
+theorem entryS (hc : CodeAt image b (CODE_ms_search.take 346)) (hT : TabOK T) {s : MachineState} (hpc : s.pc = ad b 0) (P : Pre T s) :
     ∃ t, Stp image b 1364893 48 (.x2 :: allClob) s t ∧ Env T t ∧ t.getReg .x8 = 1#64 ∧ t.getReg .x9 = BitVec.ofNat 64 T.tb ∧ t.getReg .x24 = BitVec.ofNat 64 (Tab.sa 1) ∧ Sav T s t ∧
       Zr t 0x110000 0x128000 ∧ Zr t srTabLo srTabHi ∧ MemEqOutside [(T.F, T.F + 112), (0x110000, srTabHi)] s t := by
   obtain ⟨F8, F0, F1⟩ := hT.F

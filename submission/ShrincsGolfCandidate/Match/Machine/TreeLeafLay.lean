@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.Machine.FoldSpec
+import ShrincsGolfCandidate.S2795.Machine.TreeLeafFrame
 
 /-!
 # Code of the tree routines at any base address
@@ -10,6 +11,7 @@ import ShrincsGolfCandidate.Match.Machine.FoldSpec
 namespace ShrincsGolfCandidate.S2769.Machine
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open ShrincsGolfCandidate.S2795.Machine.Base
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 
 /-- `mulmod` for the prime `138 * 2 ^ 121 - 5`. -/
@@ -42,6 +44,22 @@ def treeC3 : List (BitVec 32) := [
 def treeC4 : List (BitVec 32) := [
   0x00013083#32, 0x00813403#32, 0x01013483#32, 0x01813903#32, 0x02013983#32, 0x02813a03#32, 0x03013a83#32, 0x03813b03#32, 0x04013b83#32, 0x04813c03#32,
   0x05013c83#32, 0x07010113#32, 0x00008067#32]
+
+namespace TreeT
+
+def treeSave : List (Reg × Nat) :=
+  [(.x1, 0), (.x8, 8), (.x9, 16), (.x18, 24), (.x19, 32), (.x20, 40), (.x21, 48), (.x22, 56), (.x23, 64), (.x24, 72), (.x25, 80)]
+
+/-- Execution of a frame return, including restoration of the frame and saved registers. -/
+def FrameExit (image : Image) (entry : Word) (frame maxSteps : Nat) (saved : List (Reg × Nat)) : Prop :=
+  ∀ (s : MachineState) (F : Nat), s.pc = entry → s.getReg .x2 = BitVec.ofNat 64 F →
+    F % 8 = 0 → F + frame ≤ MEMORY_BYTES →
+    ∃ t n, n ≤ maxSteps ∧ Steps image s n n t ∧ t.pc = t.getReg .x1 &&& ~~~1#64 ∧
+      RegsPreserved (.x5 :: .x2 :: saved.map Prod.fst) s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
+      t.getReg .x2 = BitVec.ofNat 64 (F + frame) ∧
+      ∀ p ∈ saved, t.getReg p.1 = s.getMem (BitVec.ofNat 64 (F + p.2))
+
+end TreeT
 
 /-- Field routines (`field.s`). -/
 structure FieldAt (image : Image) (b : BitVec 64) : Prop where
@@ -86,7 +104,7 @@ structure TreeAt (image : Image) (E : TreeEnt) : Prop where
   ht_leaf_c5 : CallAt image (E.ht_leaf + 0x144#64) E.fold_buf
   ht_leaf_s6 : CodeAt image (E.ht_leaf + 0x148#64) leafC5
   ht_leaf_c4 : CallAt image (E.ht_leaf + 0x180#64) E.hout_nodem  -- hout_nodem
-  ht_leaf_s5 : CodeAt image (E.ht_leaf + 0x184#64) CODE_ht_leaf_s5
+  ht_leaf_s5 : TreeT.FrameExit image (E.ht_leaf + 0x184#64) 128 14 ShrincsGolfCandidate.S2795.Machine.TreeT.leafSave
   ht_tree_s0 : CodeAt image (E.ht_tree + 0x0#64) treeC0
   ht_tree_c0 : CallAt image (E.ht_tree + 0x80#64) (E.field + FIELD_coefs)
   ht_tree_s1 : CodeAt image (E.ht_tree + 0x84#64) treeC1
@@ -95,7 +113,7 @@ structure TreeAt (image : Image) (E : TreeEnt) : Prop where
   ht_tree_c2 : CallAt image (E.ht_tree + 0xe0#64) E.leaf_pos
   ht_tree_s3 : CodeAt image (E.ht_tree + 0xe4#64) treeC3
   ht_tree_c3 : CallAt image (E.ht_tree + 0x124#64) E.ms_search
-  ht_tree_s4 : CodeAt image (E.ht_tree + 0x128#64) treeC4
+  ht_tree_s4 : TreeT.FrameExit image (E.ht_tree + 0x128#64) 112 14 TreeT.treeSave
 
 /-- The three places for coefficients. The third is for the sibling leaf of the layer above, which `ht_sign` computes first. -/
 abbrev CBuf (b : Word) : Prop := b = ADDR_COEF_A ∨ b = ADDR_COEF_B ∨ b = 0x4700#64

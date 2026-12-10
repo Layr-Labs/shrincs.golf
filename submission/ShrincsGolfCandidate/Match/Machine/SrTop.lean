@@ -17,7 +17,7 @@ import ShrincsGolfCandidate.Match.Machine.IfaceSign
 
 `1364893 + c0 + wAll cL t + Top.twC T (2 * T.tip0 - 2) 2 + 74 * T.tip0 + frC t ≤ msCyc k`
 
-`1364893`: entry. `frC t = 43 * (cap of the left child) + 72`: **`m2_root` makes up to one round of 43 cycles for every usable entry of node 2**, so a constant is not enough; 72 is for the moves at
+`1364893`: entry. `frC t = 43 * (cap of the left child) + 74`: **`m2_root` makes up to one round of 43 cycles for every usable entry of node 2**, so a constant is not enough; 74 covers the moves at
 the root and the return.
 -/
 
@@ -38,7 +38,7 @@ def tot : PSt → Nat
 /-- Own cycles of `m2_root`, the moves at the root and the return. -/
 def frC : Tr → Nat
   | .tip _ => 0
-  | .join _ _ l _ => 43 * l.cap + 72
+  | .join _ _ l _ => 43 * l.cap + 74
 
 /-- All that a phase may write. -/
 abbrev Wr (T : Tab) : List (Nat × Nat) := WrB T

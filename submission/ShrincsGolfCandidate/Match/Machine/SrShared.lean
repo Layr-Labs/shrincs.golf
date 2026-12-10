@@ -34,10 +34,23 @@ example : MS_TAB = srTabLo ∧ MS_TAB_END = srTabHi := ⟨rfl, rfl⟩
 
 /-! ### Code -/
 
+def searchSave : List (Reg × Nat) :=
+  [(.x1, 0), (.x8, 8), (.x9, 16), (.x18, 24), (.x19, 32), (.x20, 40), (.x21, 48), (.x22, 56),
+    (.x23, 64), (.x24, 72), (.x25, 80), (.x26, 88), (.x27, 96)]
+
+def FrameReturn (image : Image) (entry : Word) (frame budget : Nat) (saved : List (Reg × Nat)) : Prop :=
+  ∀ (s : MachineState) (F : Nat), s.pc = entry → s.getReg .x2 = BitVec.ofNat 64 F →
+    F % 8 = 0 → F + frame ≤ MEMORY_BYTES →
+    ∃ t k, k ≤ budget ∧ Steps image s k k t ∧ t.pc = t.getReg .x1 &&& ~~~1#64 ∧
+      RegsPreserved (.x5 :: .x2 :: saved.map Prod.fst) s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
+      t.getReg .x2 = BitVec.ofNat 64 (F + frame) ∧
+      ∀ p ∈ saved, t.getReg p.1 = s.getMem (BitVec.ofNat 64 (F + p.2))
+
 /-- `go`: the four detours of `ms_search`, 16 words before it. -/
 structure SrAt (image : Image) (b : Word) : Prop where
   go : CodeAt image (b - 64#64) CODE_ms_go
-  search : CodeAt image b CODE_ms_search
+  search : CodeAt image b (CODE_ms_search.take 346)
+  restore : FrameReturn image (ad b 346) 144 17 searchSave
   base : CodeAt image (ad b 361) CODE_ms_base
   kids : CodeAt image (ad b 366) CODE_ms_kids
   hjoin : CodeAt image (ad b 381) CODE_ms_hjoin

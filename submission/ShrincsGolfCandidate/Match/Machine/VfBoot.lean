@@ -1,7 +1,5 @@
 import ShrincsGolfCandidate.Match.Machine.Rodec
-import ShrincsGolfCandidate.Match.Machine.RodecQ
-import ShrincsGolfCandidate.Match.Machine.MtExpandQ
-import ShrincsGolfCandidate.Match.Machine.TailLZ
+import ShrincsGolfCandidate.Match.Machine.MtExpand
 
 namespace ShrincsGolfCandidate.S2769.Machine.Rodec
 
@@ -13,41 +11,47 @@ open ShrincsGolfCandidate.S2795.Machine.Specs
 
 set_option maxRecDepth 8000
 
-/-! The start-up of the verifier (q60): `MtExpandQ`, then `RodecQ` (dwords 0 to 102), then `TailLZ` (the rest), then `sp` and the jump to `unpack_sig`. -/
-
-private theorem vf_mt : CodeAt verifyImage 0x2690#64 MtExpandQ.words := by
+private theorem vf_mt : CodeAt verifyImage 0x2690#64 MtExpand.words := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 1444).take 15 = MtExpandQ.words := by decide +kernel
+  have h : (verifyImage.code.drop 1444).take 15 = MtExpand.words := by decide +kernel
   exact h ▸ List.take_prefix 15 (verifyImage.code.drop 1444)
 
 private abbrev vf_main : BitVec 64 := 0x26cc#64
-private theorem codeAt_main : CodeAt verifyImage vf_main RodecQ.rodecCode := by
+private theorem codeAt_main : CodeAt verifyImage vf_main rodecCode := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 1459).take 21 = RodecQ.rodecCode := by decide +kernel
+  have h : (verifyImage.code.drop 1459).take 21 = rodecCode := by decide +kernel
   exact h ▸ List.take_prefix 21 (verifyImage.code.drop 1459)
 
-private abbrev vf_lz : BitVec 64 := 0x2720#64
-private theorem codeAt_lz : CodeAt verifyImage vf_lz CODE_tail_lz := by
+private abbrev vf_loop : BitVec 64 := 0x2720#64
+private theorem codeAt_loop : CodeAt verifyImage vf_loop NibbleTail.loopWords := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 1480).take 17 = CODE_tail_lz := by decide +kernel
-  exact h ▸ List.take_prefix 17 (verifyImage.code.drop 1480)
+  have h : (verifyImage.code.drop 1480).take 8 = NibbleTail.loopWords := by decide +kernel
+  exact h ▸ List.take_prefix 8 (verifyImage.code.drop 1480)
 
 private def exitCode : List (BitVec 32) := [
-  0x97078113#32, 0xa64ff06f#32]
-private abbrev vf_exit : BitVec 64 := 0x2764#64
+  0x97030113#32, 0xa88ff06f#32]
+private abbrev vf_exit : BitVec 64 := 0x2740#64
 private theorem codeAt_exit : CodeAt verifyImage vf_exit exitCode := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 1497).take 2 = exitCode := by decide +kernel
-  exact h ▸ List.take_prefix 2 (verifyImage.code.drop 1497)
+  have h : (verifyImage.code.drop 1488).take 2 = exitCode := by decide +kernel
+  exact h ▸ List.take_prefix 2 (verifyImage.code.drop 1488)
 
-shrincs_block vfLzExit := symRun {} exitCode vf_exit 5
 
-theorem vf_rodec (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0xfffe70#64) (hin : BootAtQ s) :
-    ∃ t, Steps verifyImage s 7283 7283 t ∧ t.pc = VF_PC_unpack_sig ∧
+private abbrev nibbleData (i : Nat) : BitVec 8 := vfData.getD (400+i) 0#8
+private abbrev tailWord (i : Nat) : Word := S2769.Machine.roWords.getD (160+i) 0
+
+private theorem nibble_words : ∀ k < 18, ∀ b < 4,
+    NibbleTail.low (nibbleData (4*k+b)) = extractByte (tailWord k) (2*b) ∧
+    NibbleTail.high (nibbleData (4*k+b)) = extractByte (tailWord k) (2*b+1) := by decide +kernel
+
+shrincs_block vfNibbleExit := symRun {} exitCode vf_exit 5
+
+theorem vf_rodec (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0xfffe10#64) (hin : BootAt s) :
+    ∃ t, Steps verifyImage s 5073 5073 t ∧ t.pc = VF_PC_unpack_sig ∧
       t.getReg .x1 = 0x1004#64 ∧ t.getReg .x2 = BitVec.ofNat 64 RO_MT ∧ RodataAt t ∧
       (∀ k < 32, t.getMem (BitVec.ofNat 64 (0xfff970 + 8*k)) = bytesToWordLE ((mtBytes.drop (8*k)).take 8)) ∧
       (∀ a : Word, a.toNat < RO_MT → t.getMem a = s.getMem a) ∧
-      RegsPreserved [.x1, .x2, .x5, .x6, .x7, .x15, .x28, .x29, .x30, .x31] s t := by
+      RegsPreserved [.x1, .x2, .x5, .x6, .x7, .x28, .x29, .x30, .x31] s t := by
   have hR : RODATA_LO = 0xfffa70 := rfl
   have hfC : fetch verifyImage s = some (.base (.JAL .x1 0x1690#21)) := by
     rw [CodeAt.fetch_at codeAt_VF_vf_start 0 0x690010ef#32 rfl s (by rw [hpc]; decide)]; rfl
@@ -57,33 +61,32 @@ theorem vf_rodec (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2
     rw [hs1, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (Ne.symm (by simpa using hr))]
   have hs1m : ∀ a, s1.getMem a = s.getMem a := fun a => by
     rw [hs1, MachineState.getMem_setPC, MachineState.getMem_setReg]
-  obtain ⟨z,hz,zpc,zsp,hleb,zmt,zm,zr⟩ := MtExpandQ.run vf_mt s1
+  obtain ⟨z,hz,zpc,zsp,hleb,zmt,zm,zr⟩ := MtExpand.run vf_mt s1
     (by change s.pc + _ = _; rw [hpc]; decide) (by rw [hs1r .x2 (by decide), hsp])
     (hin.of_getMem_eq fun a _ => hs1m a)
   obtain ⟨s2, h2, s2pc, s2sp, s2dst, mainWords, mainMem, mainRegs⟩ :=
-    RodecQ.rd_run codeAt_main z (zpc.trans (by decide)) zsp hleb
-  have htail : TailLZ.TailAt 0xffff88 s2 := by
-    intro i hi
-    let a := BitVec.ofNat 64 (0xffff88+i)
+    rd_run codeAt_main z (zpc.trans (by decide)) zsp hleb
+  have vh (i : Nat) (hi : i < 72) : s2.getByte (BitVec.ofNat 64 (0xffffb8+i)) = nibbleData i := by
+    let a := BitVec.ofNat 64 (0xffffb8+i)
     have hkeep : s2.getByte a = z.getByte a := by
       unfold MachineState.getByte
       rw [mainMem]
       right
       rw [alignToDword_toNat, bv_ofNat_toNat_of_lt (by omega)]
       omega
-    have load := hleb (256+i) (by omega)
-    have ha : BitVec.ofNat 64 (0xfffe88 + (256+i)) = a := by unfold a; congr 1; omega
+    have load := hleb (400+i) (by omega)
+    have ha : BitVec.ofNat 64 (0xfffe28 + (400+i)) = a := by unfold a; congr 1; omega
     rw [ha] at load
-    exact hkeep.trans (load.trans (TailLZ.tailPl_get i hi).symm)
-  obtain ⟨u, hrun, up, u15, out, um, ur⟩ := TailLZ.run codeAt_lz 0xffff88 (by decide) (by decide) s2
-    (s2pc.trans (by decide)) s2sp s2dst htail
-  have hx := symRun_sound vfLzExit codeAt_exit u (up.trans (by decide)) trivial
-  set t := vfLzExit.res.toState u
+    exact hkeep.trans load
+  obtain ⟨u, hrun, up, ur, out, um, u6⟩ := NibbleTail.run codeAt_loop nibbleData s2
+    (s2pc.trans (by decide)) s2sp s2dst vh
+  have hx := symRun_sound vfNibbleExit codeAt_exit u (up.trans (by decide)) trivial
+  set t := vfNibbleExit.res.toState u
   have tr : RegsPreserved [.x2] u t := SymState.regsPreserved (by decide) u _
   have tm : ∀ a, t.getMem a = u.getMem a := fun a => rfl
-  have tm0 : ∀ a : Word, a.toNat < 0xfffda8 → t.getMem a = s2.getMem a :=
+  have tm0 : ∀ a : Word, a.toNat < 0xffff70 → t.getMem a = s2.getMem a :=
     fun a ha => (tm a).trans (um a ha)
-  let clobbered : List Reg := [.x1, .x2, .x5, .x6, .x7, .x15, .x28, .x29, .x30, .x31]
+  let clobbered : List Reg := [.x1, .x2, .x5, .x6, .x7, .x28, .x29, .x30, .x31]
   have r2 : RegsPreserved clobbered s s2 := by
     have r1 : RegsPreserved clobbered s z := hs1r.trans zr (by decide) (by decide)
     exact r1.trans mainRegs (fun _ h => h) (by decide)
@@ -94,16 +97,17 @@ theorem vf_rodec (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2
   · have hs : s1.getReg .x1 = 0x1004#64 := by
       rw [hs1, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hpc]; decide
     rw [tr .x1 (by decide), ur .x1 (by decide), mainRegs .x1 (by decide), zr .x1 (by decide), hs]
-  · change u.getReg .x15 + _ = _
-    simp only [u15, E.eval]
+  · change u.getReg .x6 + _ = _
+    simp only [u6, E.eval]
     decide
   · intro k hk
-    by_cases h : k < 103
-    · have e : (BitVec.ofNat 64 (RODATA_LO + 8*k)).toNat < 0xfffda8 := by rw [hR, bv_ofNat_toNat_of_lt (by omega)]; omega
+    by_cases h : k < 160
+    · have e : (BitVec.ofNat 64 (RODATA_LO + 8*k)).toNat < 0xffff70 := by rw [hR, bv_ofNat_toNat_of_lt (by omega)]; omega
       rw [tm0 _ e, hR, mainWords k h]
-    · have eq : RODATA_LO + 8*k = 0xfffda8 + 8*(k-103) := by omega
-      rw [tm, eq, out (k-103) (by omega)]
-      rw [show 103+(k-103)=k by omega]
+    · have eq : RODATA_LO + 8*k = 0xffff70 + 8*(k-160) := by omega
+      rw [tm, eq, NibbleTail.words out tailWord nibble_words (k-160) (by omega)]
+      unfold tailWord
+      rw [show 160+(k-160)=k by omega]
   · intro k hk
     have he : (BitVec.ofNat 64 (0xfff970 + 8*k)).toNat = 0xfff970 + 8*k := bv_ofNat_toNat_of_lt (by omega)
     rw [tm0 _ (by omega), mainMem _ (.inl (by omega))]

@@ -25,7 +25,7 @@ theorem high_eq (b : BitVec 8) : ((b.zeroExtend 64) >>> 4).truncate 8 = high b :
 theorem room (i j : Nat) (hi : i < 72) (hj : i < j) : 0xffff70 + 2 * i + 1 < 0xffffb8 + j := by omega
 
 def loopWords : List (BitVec 32) :=
-  [0x00014283#32, 0x00f2f393#32, 0x00730023#32, 0x0042d293#32, 0x005300a3#32, 0x00110113#32, 0x00230313#32, 0xfff162e3#32]
+  [0x00014283#32, 0x00f2f393#32, 0x00730023#32, 0x0042d293#32, 0x005300a3#32, 0x00110113#32, 0x00230313#32, 0xfe2362e3#32]
 
 private def andWords : List (BitVec 32) := (loopWords.drop 1).take 1
 private def shiftWords : List (BitVec 32) := (loopWords.drop 3).take 1
@@ -59,8 +59,7 @@ def writePair (s : MachineState) (p : Word) (b : BitVec 8) : MachineState :=
 theorem one {image : Image} {R : Word} (hcode : CodeAt image R loopWords)
     (s : MachineState) (j : Nat) (hj : j < 72) (hp : s.pc = R)
     (h2 : s.getReg .x2 = BitVec.ofNat 64 (0xffffb8 + j))
-    (h6 : s.getReg .x6 = BitVec.ofNat 64 (0xffff70 + 2 * j))
-    (h31 : s.getReg .x31 = 0x1000000#64) :
+    (h6 : s.getReg .x6 = BitVec.ofNat 64 (0xffff70 + 2 * j)) :
     ∃ t, Steps image s 8 8 t ∧
       t.pc = (if j + 1 < 72 then R else R + 32#64) ∧
       t.getReg .x2 = BitVec.ofNat 64 (0xffffb8 + (j + 1)) ∧
@@ -135,7 +134,6 @@ theorem one {image : Image} {R : Word} (hcode : CodeAt image R loopWords)
       ((wr r).trans ((vr r (by simpa using h7)).trans (ur r (by simpa using h5))))
   have y2 : y.getReg .x2 = src := (ys .x2 (by decide)).trans h2
   have y6 : y.getReg .x6 = dst := (ys .x6 (by decide)).trans h6
-  have y31 : y.getReg .x31 = 0x1000000#64 := (ys .x31 (by decide)).trans h31
   have ht := symRun_reloc backProof backIndep (CodeAt.sub hcode 5 3 (by decide)) y yp trivial
   let t := backProof.res.st.toState y (backProof.res.pc.eval y + ((R + 20#64) - 0x1000#64))
   have t2 : t.getReg .x2 = BitVec.ofNat 64 (0xffffb8 + (j + 1)) := by
@@ -145,12 +143,14 @@ theorem one {image : Image} {R : Word} (hcode : CodeAt image R loopWords)
     change y.getReg .x6 + 2#64 = _
     rw [y6, show (2#64 : Word) = BitVec.ofNat 64 2 from rfl, bv_ofNat_add]
     exact congrArg (BitVec.ofNat 64) (by omega)
-  have hcmp : BitVec.ult (y.getReg .x2 + 1#64) (y.getReg .x31) = decide (j + 1 < 72) := by
-    rw [y2, y31]
-    change BitVec.ult (BitVec.ofNat 64 (0xffffb8 + j) + BitVec.ofNat 64 1) _ = _
-    rw [bv_ofNat_add]
+  -- The output pointer advances twice as fast and meets the input at the end.
+  have hcmp : BitVec.ult (y.getReg .x6 + 2#64) (y.getReg .x2 + 1#64) = decide (j + 1 < 72) := by
+    rw [y6, y2]
+    change BitVec.ult (BitVec.ofNat 64 (0xffff70 + 2 * j) + BitVec.ofNat 64 2)
+      (BitVec.ofNat 64 (0xffffb8 + j) + BitVec.ofNat 64 1) = _
+    rw [bv_ofNat_add, bv_ofNat_add]
     unfold BitVec.ult
-    rw [bv_ofNat_toNat_of_lt (by omega), show (0x1000000#64).toNat = 0x1000000 from rfl]
+    rw [bv_ofNat_toNat_of_lt (by omega), bv_ofNat_toNat_of_lt (by omega)]
     exact decide_eq_decide.mpr (by constructor <;> omega)
   refine ⟨t, (((((hu0.trans as).trans hw).trans sh).trans hy).trans ht), ?_, t2, t6, ?_, ?_⟩
   · change backProof.res.pc.eval y + ((R + 20#64) - 0x1000#64) = _
@@ -226,7 +226,7 @@ private def OutputAt (s : MachineState) (data : Nat → BitVec 8) (j : Nat) : Pr
 private theorem complete {image : Image} {R : Word} (hcode : CodeAt image R loopWords) (data : Nat → BitVec 8) :
     ∀ n j : Nat, n + j = 72 → ∀ s : MachineState,
     s.pc = (if j < 72 then R else R + 32#64) →
-    s.getReg .x2 = source j → s.getReg .x6 = output j → s.getReg .x31 = 0x1000000#64 →
+    s.getReg .x2 = source j → s.getReg .x6 = output j →
     InputAt s data j → OutputAt s data j →
     ∃ t, Steps image s (8 * n) (8 * n) t ∧ t.pc = R + 32#64 ∧
       RegsPreserved [.x2, .x5, .x6, .x7] s t ∧ OutputAt t data 72 ∧
@@ -234,14 +234,14 @@ private theorem complete {image : Image} {R : Word} (hcode : CodeAt image R loop
   intro n
   induction n with
   | zero =>
-    intro j h s hp _ h6 _ _ hw
+    intro j h s hp _ h6 _ hw
     have hj : j = 72 := by omega
     subst j
     exact ⟨s, Steps.refl s, by simpa using hp, RegsPreserved.refl _ _, hw, (fun _ _ => rfl), h6⟩
   | succ n ih =>
-    intro j h s hp h2 h6 h31 hin hout
+    intro j h s hp h2 h6 hin hout
     have hj : j < 72 := by omega
-    obtain ⟨u, hstep, up, u2, u6, ur, um⟩ := one hcode s j hj (by simpa [hj] using hp) h2 h6 h31
+    obtain ⟨u, hstep, up, u2, u6, ur, um⟩ := one hcode s j hj (by simpa [hj] using hp) h2 h6
     have hb : ∀ a, u.getByte a = (writePair s (output j) (data j)).getByte a :=
       getByte_mem_congr (fun a => by rw [← hin j le_rfl hj]; exact um a)
     have huout : OutputAt u data (j+1) := by
@@ -262,20 +262,19 @@ private theorem complete {image : Image} {R : Word} (hcode : CodeAt image R loop
       exact hin i (by omega) h72
     have hum : ∀ a, a.toNat < 0xffff70 → u.getMem a = s.getMem a := fun a ha =>
       (um a).trans (unaffected j hj _ a ha)
-    obtain ⟨t, hrest, tp, tr, tout, tm, t6⟩ := ih (j+1) (by omega) u up u2 u6
-      ((ur .x31 (by decide)).trans h31) huin huout
+    obtain ⟨t, hrest, tp, tr, tout, tm, t6⟩ := ih (j+1) (by omega) u up u2 u6 huin huout
     exact ⟨t, Steps.of_eq (hstep.trans hrest) (by omega) (by omega), tp,
       ur.trans tr (fun _ h => h) (fun _ h => h), tout, (fun a ha => (tm a ha).trans (hum a ha)), t6⟩
 
 theorem run {image : Image} {R : Word} (hcode : CodeAt image R loopWords) (data : Nat → BitVec 8)
     (s : MachineState) (hp : s.pc = R) (h2 : s.getReg .x2 = 0xffffb8#64)
-    (h6 : s.getReg .x6 = 0xffff70#64) (h31 : s.getReg .x31 = 0x1000000#64)
+    (h6 : s.getReg .x6 = 0xffff70#64)
     (hin : ∀ i < 72, s.getByte (source i) = data i) :
     ∃ t, Steps image s 576 576 t ∧ t.pc = R + 32#64 ∧
       RegsPreserved [.x2, .x5, .x6, .x7] s t ∧
       (∀ i < 72, t.getByte (output i) = low (data i) ∧ t.getByte (outputHi i) = high (data i)) ∧
       (∀ a, a.toNat < 0xffff70 → t.getMem a = s.getMem a) ∧ t.getReg .x6 = 0x1000000#64 := by
-  exact complete hcode data 72 0 rfl s hp h2 h6 h31 (fun i _ hi => hin i hi) (by simp [OutputAt])
+  exact complete hcode data 72 0 rfl s hp h2 h6 (fun i _ hi => hin i hi) (by simp [OutputAt])
 
 private theorem wordOfBytes (s : MachineState) (a : Nat) (hal : a % 8 = 0)
     (hra : a + 8 < 2 ^ 64) (w : Word)

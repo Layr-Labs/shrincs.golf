@@ -12,9 +12,9 @@ theorem LB21a : At2 mB 21 6 LB21 := mid_lit (j := 0) (n := 6) (i := 6) (V := (P5
 noncomputable def MB21 : List (List (List ℕ)) := ck3W% 21 16100 (midW mB 21 6 LB21 (pk3b 21 16100))
 theorem MB21c : midW mB 21 6 LB21 (fun R => bN (eq3 R MB21)) = 1 := by decide +kernel
 theorem MB21a : At2w mB 21 MB21 := midW_lit (j := 6) (n := 6) (V := LB21) okB (by decide) (Eq.refl 12) LB21a MB21c
-noncomputable def NB21 : List (List (List ℕ)) := ck3W% 21 16100 (run1 1 313 171 50 21 OP12 ON12 MB21 (pk3b 21 16100))
-theorem NB21c : run1 1 313 171 50 21 OP12 ON12 MB21 (fun R => bN (eq3 R NB21)) = 1 := by decide +kernel
-theorem NB21a : At1 mB 21 NB21 := r1_lit (V := MB21) okB (by decide) MB21a ot1.2 NB21c
-theorem cB21 : run0 1 313 171 50 21 OP02 ON02 NB21 (cmp mB 21 50 48 47 1552493736 442672698 151413208) = 1 := by decide +kernel
-theorem ldB21 : Ld mB 21 50 48 47 1552493736 442672698 151413208 := ld1 okB (by decide) (by decide) NB21a ot0.2 cB21
+noncomputable def NB21 : List (List (List ℕ)) := ck3W% 21 16100 (run1W 1 313 171 50 21 OP12W ON12W MB21 (pk3b 21 16100))
+theorem NB21c : run1W 1 313 171 50 21 OP12W ON12W MB21 (fun R => bN (eq3 R NB21)) = 1 := by decide +kernel
+theorem NB21a : At1 mB 21 NB21 := r1_lit (V := MB21) okB (by decide) MB21a ot1W.2 NB21c
+theorem cB21 : run0W 1 313 171 50 21 OP02W ON02W NB21 (cmp mB 21 50 49 47 1996870388 454188687 195838065) = 1 := by decide +kernel
+theorem ldB21 : Ld mB 21 50 49 47 1996870388 454188687 195838065 := ld1 okB (by decide) (by decide) NB21a ot0W.2 cB21
 end PWE

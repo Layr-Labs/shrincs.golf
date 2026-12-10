@@ -92,14 +92,14 @@ theorem ow_T {cp : Fin 4 → ℕ} (hc : ∀ w j, dg w j ≤ cp j) (a b c d : ℕ
 end
 
 /-- What the grid program needs from a code. -/
-structure CodeOK {Om : Type} [Fintype Om] (dg : Om → Fin 4 → ℕ) (wbF : ℕ → ℕ → ℕ → ℕ → ℕ) (N c0 c1 c2 c3 : ℕ) : Prop where
+structure CodeOK {Om : Type} [Fintype Om] (dg : Om → Fin 4 → ℕ) (N c0 c1 c2 c3 : ℕ) : Prop where
   cap : ∀ w j, dg w j ≤ (![c0, c1, c2, c3] : Fin 4 → ℕ) j
   card : Fintype.card Om = N
-  wb : ∀ a ≤ c0 + 1, ∀ b ≤ c1 + 1, ∀ c ≤ c2 + 1, ∀ d ≤ c3 + 1, Tc dg ![a, b, c, d] = wbF a b c d
+  wb : ∀ a ≤ c0 + 1, ∀ b ≤ c1 + 1, ∀ c ≤ c2 + 1, ∀ d ≤ c3 + 1, Tc dg ![a, b, c, d] = wbl a b c d
 
 /-- `[v][w][S]` for one sign. -/
-noncomputable def OWT (wbF : ℕ → ℕ → ℕ → ℕ → ℕ) (N m W neg c0 c1 c2 c3 z0 z1 z2 z3 : ℕ) : List (List (List ℕ)) :=
-  ownT (tb 16 (ptS (tb4 (c0 + 2) (c1 + 2) (c2 + 2) (c3 + 2) wbF) (mp (mp (mp (mp (gw N m (2 ^ W))))) (tb4 (c0 + 2) (c1 + 2) (c2 + 2) (c3 + 2) wbF)) neg c0 c1 c2 c3 z0 z1 z2 z3))
+noncomputable def OWT (N m W neg c0 c1 c2 c3 z0 z1 z2 z3 : ℕ) : List (List (List ℕ)) :=
+  ownT (tb 16 (ptS (tb4 (c0 + 2) (c1 + 2) (c2 + 2) (c3 + 2) wbl) (mp (mp (mp (mp (gw N m (2 ^ W))))) (tb4 (c0 + 2) (c1 + 2) (c2 + 2) (c3 + 2) wbl)) neg c0 c1 c2 c3 z0 z1 z2 z3))
 
 theorem ptS_sum (T X : List (List (List (List ℕ)))) (neg c0 c1 c2 c3 z0 z1 z2 z3 S v w : ℕ) :
     (acS (fun e => Nat.mul (nth 0 e 0) (Nat.mul (Nat.pow (nth 0 e 1) v) (Nat.pow (nth 0 e 2) w))) (ptS T X neg c0 c1 c2 c3 z0 z1 z2 z3 S) : ℤ) =
@@ -143,13 +143,67 @@ theorem ptS_sum (T X : List (List (List (List ℕ)))) (neg c0 c1 c2 c3 z0 z1 z2 
   · rw [if_neg hd, if_neg fun h => hd ((flv_iff c0 c1 c2 c3 a b c d S).mp h).2.2.2]
 
 /-- **The two tables of own signatures**: their difference is the grid sum. -/
-theorem own_ok {Om : Type} [Fintype Om] {dg : Om → Fin 4 → ℕ} {wbF : ℕ → ℕ → ℕ → ℕ → ℕ} {N c0 c1 c2 c3 : ℕ} (C : CodeOK dg wbF N c0 c1 c2 c3) {mo z0 z1 z2 z3 V : ℕ} (hz : ∀ d : Fin 4, ((![z0, z1, z2, z3] d : ℕ) : ℤ) = eL mo d * (V : ℤ) + rL mo d)
+theorem own_ok {Om : Type} [Fintype Om] {dg : Om → Fin 4 → ℕ} {N c0 c1 c2 c3 : ℕ} (C : CodeOK dg N c0 c1 c2 c3) {mo z0 z1 z2 z3 V : ℕ} (hz : ∀ d : Fin 4, ((![z0, z1, z2, z3] d : ℕ) : ℤ) = eL mo d * (V : ℤ) + rL mo d)
     (m W : ℕ) {v w S : ℕ} (hv : v + w < 8) (hS : S < 16) :
-    (at3 (OWT wbF N m W 0 c0 c1 c2 c3 z0 z1 z2 z3) v w S : ℤ) - at3 (OWT wbF N m W 1 c0 c1 c2 c3 z0 z1 z2 z3) v w S = OZ dg ![c0, c1, c2, c3] mo (fun T => (gZ m (sN N) (2 ^ W) T.toNat : ℤ)) V v w S := by
-  set T := tb4 (c0 + 2) (c1 + 2) (c2 + 2) (c3 + 2) wbF with hT
+    (at3 (OWT N m W 0 c0 c1 c2 c3 z0 z1 z2 z3) v w S : ℤ) - at3 (OWT N m W 1 c0 c1 c2 c3 z0 z1 z2 z3) v w S = OZ dg ![c0, c1, c2, c3] mo (fun T => (gZ m (sN N) (2 ^ W) T.toNat : ℤ)) V v w S := by
+  set T := tb4 (c0 + 2) (c1 + 2) (c2 + 2) (c3 + 2) wbl with hT
   set X := mp (mp (mp (mp (gw N m (2 ^ W))))) T with hX
-  have t : ∀ neg, (at3 (OWT wbF N m W neg c0 c1 c2 c3 z0 z1 z2 z3) v w S : ℤ) = (((v + w).choose v : ℕ) : ℤ) * (acS (fun e => Nat.mul (nth 0 e 0) (Nat.mul (Nat.pow (nth 0 e 1) v) (Nat.pow (nth 0 e 2) w))) (ptS T X neg c0 c1 c2 c3 z0 z1 z2 z3 S) : ℤ) := fun neg => by
+  have t : ∀ neg, (at3 (OWT N m W neg c0 c1 c2 c3 z0 z1 z2 z3) v w S : ℤ) = (((v + w).choose v : ℕ) : ℤ) * (acS (fun e => Nat.mul (nth 0 e 0) (Nat.mul (Nat.pow (nth 0 e 1) v) (Nat.pow (nth 0 e 2) w))) (ptS T X neg c0 c1 c2 c3 z0 z1 z2 z3 S) : ℤ) := fun neg => by
     unfold at3 OWT ownT
+    rw [tb_rl, nth_rl _ _ (by omega), tb_rl, nth_rl _ _ (by simp only [Nat.sub_eq]; omega), tb_rl, nth_rl _ _ hS, tb_rl, nth_rl _ _ hS]
+    exact Nat.cast_mul _ _
+  rw [t, t, ptS_sum, ptS_sum, ← mul_sub]
+  unfold OZ bxS
+  congr 1
+  simp only [← sum_sub_distrib]
+  refine sum_congr rfl fun a ha => sum_congr rfl fun b hb => sum_congr rfl fun c hc => sum_congr rfl fun d hd => ?_
+  have ha' : a ≤ c0 + 1 := Nat.lt_succ_iff.mp (mem_range.mp ha)
+  have hb' : b ≤ c1 + 1 := Nat.lt_succ_iff.mp (mem_range.mp hb)
+  have hc' : c ≤ c2 + 1 := Nat.lt_succ_iff.mp (mem_range.mp hc)
+  have hd' : d ≤ c3 + 1 := Nat.lt_succ_iff.mp (mem_range.mp hd)
+  have gT : ∀ a ≤ c0 + 1, ∀ b ≤ c1 + 1, ∀ c ≤ c2 + 1, ∀ d ≤ c3 + 1, (g4 T a b c d : ℤ) = Tc dg ![a, b, c, d] := fun a ha b hb c hc d hd => by
+    rw [hT, g4_tb, if_pos ⟨by omega, by omega, by omega, by omega⟩, C.wb a ha b hb c hc d hd]
+  have gX : ∀ a b c d, gr dg ![c0, c1, c2, c3] (fun T => (gZ m (sN N) (2 ^ W) T.toNat : ℤ)) a b c d = g4 X a b c d := fun a b c d => by
+    rw [hX, hT, map_tb4, g4_tb]
+    change (if a < c0 + 2 ∧ b < c1 + 2 ∧ c < c2 + 2 ∧ d < c3 + 2 then _ else _) = _
+    by_cases h : a < c0 + 2 ∧ b < c1 + 2 ∧ c < c2 + 2 ∧ d < c3 + 2
+    · rw [if_pos h, if_pos h, C.wb a (by omega) b (by omega) c (by omega) d (by omega), gw_eq]; simp only [Int.toNat_natCast]
+    · rw [if_neg h, if_neg h]; rfl
+  have eE : (ewt T c0 c1 c2 c3 z0 z1 z2 z3 a b c d : ℤ) = ew dg ![c0, c1, c2, c3] mo ![a, b, c, d] V := by
+    obtain ⟨o0, o1, o2, o3⟩ := ow_T dg C.cap a b c d
+    have e2 : ∀ x y : ℕ, Nat.add x y = x + y := fun _ _ => rfl
+    have e3 : ∀ x y : ℕ, Nat.mul x y = x * y := fun _ _ => rfl
+    unfold ew ewt
+    rw [Fin.sum_univ_four, o0, o1, o2, o3, ← hz 0, ← hz 1, ← hz 2, ← hz 3]
+    simp only [Matrix.cons_val, cond_ble, e2, e3, Nat.succ_eq_add_one]
+    push_cast
+    rw [gT _ le_rfl _ le_rfl _ le_rfl _ le_rfl, gT a ha' _ le_rfl _ le_rfl _ le_rfl, gT a ha' b hb' _ le_rfl _ le_rfl, gT a ha' b hb' c hc' _ le_rfl]
+    have i : ∀ (p q : ℕ) (x y : ℤ), (if p ≤ q then 0 else x * y) = (if q < p then x else 0) * y := fun p q x y => by split_ifs <;> first | omega | simp
+    simp only [i]; ring
+  split_ifs with h
+  · rw [eE, gT a ha' b hb' c hc' d hd', nu_PN X _ gX, ← sub_mul]
+    congr 1
+    change ((dP4 X a b c d - dN4 X a b c d : ℕ) : ℤ) - ((dN4 X a b c d - dP4 X a b c d : ℕ) : ℤ) = _
+    omega
+  · simp
+
+/-- Generalized grid code specification with custom cumulative weight function `wb`. -/
+structure CodeOKW {Om : Type} [Fintype Om] (dg : Om → Fin 4 → ℕ) (wb : ℕ → ℕ → ℕ → ℕ → ℕ) (N c0 c1 c2 c3 : ℕ) : Prop where
+  cap : ∀ w j, dg w j ≤ (![c0, c1, c2, c3] : Fin 4 → ℕ) j
+  card : Fintype.card Om = N
+  wb : ∀ a ≤ c0 + 1, ∀ b ≤ c1 + 1, ∀ c ≤ c2 + 1, ∀ d ≤ c3 + 1, Tc dg ![a, b, c, d] = wb a b c d
+
+/-- `[v][w][S]` for one sign with custom `wb`. -/
+noncomputable def OWTW (wb : ℕ → ℕ → ℕ → ℕ → ℕ) (N m W neg c0 c1 c2 c3 z0 z1 z2 z3 : ℕ) : List (List (List ℕ)) :=
+  ownT (tb 16 (ptS (tb4 (c0 + 2) (c1 + 2) (c2 + 2) (c3 + 2) wb) (mp (mp (mp (mp (gw N m (2 ^ W))))) (tb4 (c0 + 2) (c1 + 2) (c2 + 2) (c3 + 2) wb)) neg c0 c1 c2 c3 z0 z1 z2 z3))
+
+theorem own_okW {Om : Type} [Fintype Om] {dg : Om → Fin 4 → ℕ} {wb : ℕ → ℕ → ℕ → ℕ → ℕ} {N c0 c1 c2 c3 : ℕ} (C : CodeOKW dg wb N c0 c1 c2 c3) {mo z0 z1 z2 z3 V : ℕ} (hz : ∀ d : Fin 4, ((![z0, z1, z2, z3] d : ℕ) : ℤ) = eL mo d * (V : ℤ) + rL mo d)
+    (m W : ℕ) {v w S : ℕ} (hv : v + w < 8) (hS : S < 16) :
+    (at3 (OWTW wb N m W 0 c0 c1 c2 c3 z0 z1 z2 z3) v w S : ℤ) - at3 (OWTW wb N m W 1 c0 c1 c2 c3 z0 z1 z2 z3) v w S = OZ dg ![c0, c1, c2, c3] mo (fun T => (gZ m (sN N) (2 ^ W) T.toNat : ℤ)) V v w S := by
+  set T := tb4 (c0 + 2) (c1 + 2) (c2 + 2) (c3 + 2) wb with hT
+  set X := mp (mp (mp (mp (gw N m (2 ^ W))))) T with hX
+  have t : ∀ neg, (at3 (OWTW wb N m W neg c0 c1 c2 c3 z0 z1 z2 z3) v w S : ℤ) = (((v + w).choose v : ℕ) : ℤ) * (acS (fun e => Nat.mul (nth 0 e 0) (Nat.mul (Nat.pow (nth 0 e 1) v) (Nat.pow (nth 0 e 2) w))) (ptS T X neg c0 c1 c2 c3 z0 z1 z2 z3 S) : ℤ) := fun neg => by
+    unfold at3 OWTW ownT
     rw [tb_rl, nth_rl _ _ (by omega), tb_rl, nth_rl _ _ (by simp only [Nat.sub_eq]; omega), tb_rl, nth_rl _ _ hS, tb_rl, nth_rl _ _ hS]
     exact Nat.cast_mul _ _
   rw [t, t, ptS_sum, ptS_sum, ← mul_sub]

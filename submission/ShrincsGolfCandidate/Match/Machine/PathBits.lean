@@ -101,7 +101,7 @@ theorem slotBits_eq (p : HTPos) : slotBits p = row (shallow 1 p.lf1.val) (shallo
 
 /-- First bits of the slots, the end of the stream, and the bytes of the data section. -/
 def offs (a b j : Nat) : Nat := (((row a b).take j).map fun x => 120 - x).sum
-theorem row_ok : ∀ a < 2, ∀ b < 2, (∀ j < 36, offs a b (j + 1) = offs a b j + (120 - (row a b).getD j 0) ∧ offs a b j ≤ 4024) ∧ offs a b 36 = 4127 := by decide +kernel
+theorem row_ok : ∀ a < 2, ∀ b < 2, (∀ j < 36, offs a b (j + 1) = offs a b j + (120 - (row a b).getD j 0) ∧ offs a b j ≤ 4024) ∧ offs a b 36 = 4124 := by decide +kernel
 theorem slotOff_eq (p : HTPos) (j : Nat) : slotOff p j = offs (shallow 1 p.lf1.val) (shallow 3 p.lf3.val) j := by rw [slotOff, slotBits_eq]; rfl
 
 end ShrincsGolfCandidate.S2769.Machine.PathP

@@ -18,7 +18,7 @@ theorem charges_c : 0 ≤ Sheet.c ∧ Sheet.c * 2 ^ 127 ≤ 1 := by decide +kern
 theorem fireFact (H : TableFacts) : FireFact := Fire.fireFact_of H.mean H.far
 
 /-- Fewest hash calls of keygen, and so of an attack. -/
-abbrev Q_MIN : Nat := Match2769.keygen / 6
+abbrev Q_MIN : Nat := Match2769.qMin
 
 theorem numbers : 0 ≤ Sheet.Bs + Sheet.fire ∧ 0 ≤ Sheet.half ∧ 0 ≤ Cross.m2C ∧ 0 ≤ hb ∧ 0 ≤ Sheet.c ∧ Sheet.c * 2 ^ 127 ≤ 1 ∧
     9 / 2 * Sheet.c ≤ 5 * Btot ∧ Sheet.c * (hb / 2 + 1 / 2 ^ 40) = Sheet.half ∧

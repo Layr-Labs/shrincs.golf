@@ -162,20 +162,20 @@ theorem errG0 {u : Nat} (h4 : 4 ≤ u) (h7 : u < 7) : Match.errG (1 / 2 ^ 126) (
   have e : (2 : ℝ) ^ 40 * (1 / 2 ^ 126) ≤ 1 / 2 ^ 85 := by norm_num
   linarith [errG_sq (κ := 1 / 2 ^ 126) (by positivity) (shp (top0 u)), err0 h4 h7]
 
-theorem many0 : many (accU (skipOK 0) 0 0) M0 ≤ ENNReal.ofReal (1 / 2 ^ 78) := by
-  have h1 : 1 + sig (accU (skipOK 0) 0 0).bad * 256 ≤ ENNReal.ofReal (1 + 1 / 2 ^ 16) := by
-    refine (add_le_add_right (mul_le_mul_left (sig_le (by omega) (by decide)) 256) 1).trans (le_of_eq ?_)
-    rw [ENNReal.ofReal_add (by norm_num) (by positivity), ENNReal.ofReal_one, ← ENNReal.ofReal_ofNat 256, ← ENNReal.ofReal_mul (by positivity)]
+theorem many0 : many (accU (skipOK 0) 0 0) M0 ≤ ENNReal.ofReal (1 / 2 ^ 55) := by
+  have h1 : 1 + sig (accU (skipOK 0) 0 0).bad * 48 ≤ ENNReal.ofReal (1 + 1 / 82900) := by
+    refine (add_le_add_right (mul_le_mul_left (sig_le (by omega) (by decide)) 48) 1).trans (le_of_eq ?_)
+    rw [ENNReal.ofReal_add (by norm_num) (by positivity), ENNReal.ofReal_one, ← ENNReal.ofReal_ofNat 48, ← ENNReal.ofReal_mul (by positivity)]
     norm_num
-  have h2 : ((1 : ℝ) + 1 / 2 ^ 16) ^ 2 ^ 16 ≤ 2.7182818286 := by
+  have h2 : ((1 : ℝ) + 1 / 82900) ^ 82900 ≤ 2.7182818286 := by
     refine (pow_le_pow_left₀ (by positivity) ((add_comm _ _).trans_le (Real.add_one_le_exp _)) _).trans ?_
-    rw [← Real.exp_nat_mul, show ((2 ^ 16 : ℕ) : ℝ) * (1 / 2 ^ 16) = 1 by norm_num]
+    rw [← Real.exp_nat_mul, show ((82900 : ℕ) : ℝ) * (1 / 82900) = 1 by norm_num]
     exact Real.exp_one_lt_d9.le
-  have h3 : ((1 : ℝ) + 1 / 2 ^ 16) ^ M0 ≤ 2.7182818286 ^ 22 :=
-    (pow_le_pow_right₀ (by norm_num) (show M0 ≤ 2 ^ 16 * 22 by decide)).trans (by rw [pow_mul]; exact pow_le_pow_left₀ (by positivity) h2 22)
+  have h3 : ((1 : ℝ) + 1 / 82900) ^ M0 ≤ 2.7182818286 ^ 16 :=
+    (pow_le_pow_right₀ (by norm_num) (show M0 ≤ 82900 * 16 by decide)).trans (by rw [pow_mul]; exact pow_le_pow_left₀ (by positivity) h2 16)
   unfold many
   refine (ENNReal.div_le_div_right (pow_le_pow_left₀ bot_le h1 _) _).trans ?_
-  rw [← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_ofNat 256, ← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_div_of_pos (by positivity)]
+  rw [← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_ofNat 48, ← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_div_of_pos (by positivity)]
   refine ENNReal.ofReal_le_ofReal ((div_le_div_of_nonneg_right h3 (by positivity)).trans ?_)
   norm_num [SKIP_K]
 
@@ -211,16 +211,16 @@ theorem law0 (w : WotsLeaf) (h0 : w.l.val = 0) :
 
 /-! ### Numbers -/
 
-theorem count0 : K_HIT_144 * N_SKIP 0 * 2 ^ 112 * 47000 ≤ 2 ^ 256 ∧ 2 ^ 256 ≤ K_HIT_144 * N_SKIP 0 * 2 ^ 112 * 57000 := by decide +kernel
+theorem count0 : K_HIT_144 * N_SKIP 0 * 2 ^ 112 * 46000 ≤ 2 ^ 256 ∧ 2 ^ 256 ≤ K_HIT_144 * N_SKIP 0 * 2 ^ 112 * 57000 := by decide +kernel
 
-theorem rho0 : ENNReal.ofReal (46999 / 47000) ≤ rho (accU (skipOK 0) 0 0) ∧ rho (accU (skipOK 0) 0 0) ≤ ENNReal.ofReal (56999 / 57000) := by
+theorem rho0 : ENNReal.ofReal (45999 / 46000) ≤ rho (accU (skipOK 0) 0 0) ∧ rho (accU (skipOK 0) 0 0) ≤ ENNReal.ofReal (56999 / 57000) := by
   obtain ⟨h1, h2⟩ := count0
   rw [rho_eq (by decide)]
   obtain ⟨y, hy⟩ : ∃ y, y = K_HIT_144 * N_SKIP 0 * 2 ^ 112 := ⟨_, rfl⟩
   rw [← hy] at h1 h2 ⊢
-  have h1 : (y : ℝ) * 47000 ≤ 2 ^ 256 := by exact_mod_cast h1
+  have h1 : (y : ℝ) * 46000 ≤ 2 ^ 256 := by exact_mod_cast h1
   have h2 : (2 : ℝ) ^ 256 ≤ y * 57000 := by exact_mod_cast h2
-  have a1 : (y : ℝ) / 2 ^ 256 ≤ 1 / 47000 := by rw [div_le_div_iff₀ (by positivity) (by positivity)]; linarith
+  have a1 : (y : ℝ) / 2 ^ 256 ≤ 1 / 46000 := by rw [div_le_div_iff₀ (by positivity) (by positivity)]; linarith
   have a2 : (1 : ℝ) / 57000 ≤ y / 2 ^ 256 := by rw [div_le_div_iff₀ (by positivity) (by positivity)]; linarith
   exact ⟨ENNReal.ofReal_le_ofReal (by linarith), ENNReal.ofReal_le_ofReal (by linarith)⟩
 
@@ -253,7 +253,7 @@ theorem dead0 (w : WotsLeaf) (h0 : w.l.val = 0) : 1 / 2 ^ 28 ≤ Pr[fun f : Time
   refine le_trans ?_ (law0 w h0).1
   refine le_trans ?_ (pow_le_pow_left₀ bot_le rho0.1 _)
   rw [← ENNReal.ofReal_pow (by norm_num)]
-  have h1 : ((1 : ℝ) / 4) ^ 14 ≤ (46999 / 47000) ^ M0 :=
+  have h1 : ((1 : ℝ) / 4) ^ 14 ≤ (45999 / 46000) ^ M0 :=
     (pow_le_pow_left₀ (by norm_num) real_lo 14).trans (by rw [← pow_mul]; exact pow_le_pow_of_le_one (by norm_num) (by norm_num) (by decide))
   refine le_trans (le_of_eq ?_) (ENNReal.ofReal_le_ofReal h1)
   rw [show ((1 : ℝ) / 4) ^ 14 = 1 / 2 ^ 28 by norm_num, ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_one, ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]

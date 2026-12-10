@@ -41,15 +41,14 @@ theorem bit_ext (sig : Sig) (N i : Nat) (hi : i < 133) : bitN sig (FracCodec.dec
   · rw [if_pos h2, if_neg h1, if_pos h2, ← Nat.testBit_eq_decide_div_mod_eq, byt_bit _ _ _ _ (by omega), o]
     congr 1; omega
   have hB := byt_lt sig 2510 1
-  rw [if_neg h2, if_neg h1, if_neg h2, ← Nat.testBit_eq_decide_div_mod_eq, bitT,
-    show byt sig 2510 1 / 2 ^ 7 + dig N 14 * 2 = 2 ^ 1 * dig N 14 + byt sig 2510 1 / 2 ^ 7 by omega,
-    Nat.testBit_two_pow_mul_add _ (show byt sig 2510 1 / 2 ^ 7 < 2 ^ 1 by omega)]
-  by_cases h3 : i < 129
+  rw [if_neg h2, if_neg h1, if_neg h2, ← Nat.testBit_eq_decide_div_mod_eq, bitT, Nat.add_comm (byt sig 2510 1 / 2 ^ 4), Nat.mul_comm (dig N 14),
+    Nat.testBit_two_pow_mul_add _ (show byt sig 2510 1 / 2 ^ 4 < 2 ^ 4 by omega)]
+  by_cases h3 : i < 132
   · rw [if_pos h3, if_pos (by omega), Nat.testBit_div_two_pow, byt_bit _ _ _ _ (by omega)]
-    have e : OFF_STREAM + STREAM_BITS = 20087 := rfl
+    have e : OFF_STREAM + STREAM_BITS = 20084 := rfl
     congr 1; omega
   · rw [if_neg h3, if_neg (by omega), dig_eq N (by decide)]
-    congr 1
+    congr 1; omega
 
 /-! ### Nodes -/
 

@@ -18,7 +18,7 @@ open ShrincsGolfCandidate.Bgs4.Ext2899.R97 ShrincsGolfCandidate.Bgs4.Ext2899.Ear
 open ShrincsGolfCandidate.S2795.Cost
 open scoped BigOperators ENNReal
 
-theorem wide_room : (Match2769.SN / 100000 : ℚ) + 1 / (Match2769.keygen / 6 : Nat) ≤ 1 := by decide +kernel
+theorem wide_room : (Match2769.SN / 100000 : ℚ) + 1 / (Match2769.qMin : Nat) ≤ 1 := by decide +kernel
 
 theorem wide_numbers : ∀ r ∈ [rateA, rateB],
     (1 + 1 / 2 ^ 80) * ((1 + 5 * (1 / 2 ^ 24)) * r + 4 * (1 / 2 ^ 160) / Q_MIN) + 1 / 2 ^ 127 / Q_MIN ≤ 1 / 2 ^ 127 := by

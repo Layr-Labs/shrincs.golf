@@ -123,9 +123,9 @@ theorem wgt_list {β : Type} [DecidableEq β] (f : HTPos → β) (C D : Nat) (h 
     rw [List.length_cons, Nat.add_mul, Nat.one_mul]; omega
 
 /-- Answers per unit of weight. -/
-def Mch : Nat := HMSG_MULT * (2 ^ 52 * 255 ^ 15)
+def Mch : Nat := HMSG_MULT * (2 ^ 70 * 255 ^ 12 * 143)
 
-theorem Mch_mul (C : Nat) (hC : C = 2 ^ 52 * 255 ^ 15) (a : Nat) : a * HMSG_MULT * C = a * Mch := by
+theorem Mch_mul (C : Nat) (hC : C = 2 ^ 70 * 255 ^ 12 * 143) (a : Nat) : a * HMSG_MULT * C = a * Mch := by
   rw [hC, Mch, Nat.mul_assoc]
 
 attribute [irreducible] Mch

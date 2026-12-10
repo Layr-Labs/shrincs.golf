@@ -71,19 +71,20 @@ instance (k d' d : Nat) : Decidable (RowQ k d' d) := by unfold RowQ; infer_insta
 def RowsQ (k : Nat) : Prop := ∀ d' < 10, ∀ d < 10, RowQ k d' d
 instance (k : Nat) : Decidable (RowsQ k) := by unfold RowsQ; infer_instance
 theorem rows_apart : ∀ k < 7, RowsQ k := by decide +kernel
-theorem heads_ok : ∀ k < 7, 2 ≤ tip0 k ∧ tip0 k ≤ 512 ∧ tip0 k % 2 = 0 ∧ 1 ≤ tN k 0 1 ∧ tN k 0 1 < 2 ^ 7 ∧ (tN k 0 2 = 0 ∨ tN k 0 2 = 1) := by decide +kernel
+theorem heads_ok : ∀ k < 7, 2 ≤ tip0 k ∧ tip0 k ≤ 512 ∧ tip0 k % 2 = 0 ∧ 1 ≤ tN k 0 1 ∧ tN k 0 1 < 2 ^ 7 ∧ (tN k 0 2 = 0 ∨ tN k 0 2 = 7) := by decide +kernel
+theorem fts_tip_bt : ∀ k < 7, tN k 0 2 = 7 → ∀ d < 10, 2 ^ d < 2 * tip0 k → tip0 k ≤ 2 ^ (d + 1) - 1 → tB k d = 3 := by decide +kernel
 
 /-! ### The table as a `Tab` -/
 
 def msT (k F tb hp : Nat) (x2 : Word) (inp : Nat → Node × Node) : Tab where
   tip0 := tip0 k
   R := tN k 0 1
-  few := tN k 0 2 == 1
+  few := tN k 0 2 == 7
   w d j := msWords.getD (80 * k + (8 * d + j)) 0
   eb i := tE k i.log2 + (i - 2 ^ i.log2) * tN k i.log2 1
   lb i := tL k i.log2 + (i - 2 ^ i.log2) * 2 ^ tN k i.log2 5
   ub i := tU k i.log2 + (i - 2 ^ i.log2) * 2 ^ tN k i.log2 5
-  bt i := if i < tip0 k then tB k i.log2 else 0
+  bt i := if i < tip0 k then tB k i.log2 else if tN k 0 2 == 7 then 3 else 0
   cap i := tN k i.log2 2
   F := F
   tb := tb
@@ -97,7 +98,7 @@ theorem wordN (k d j : Nat) : msWords.getD (80 * k + (8 * d + j)) 0 = BitVec.ofN
 
 /-- The head of the table, as the frame needs it. -/
 theorem msT_head (hk : k < 7) : (msT k F tb hp x2 inp).w 0 0 = BitVec.ofNat 64 (tip0 k) ∧ (msT k F tb hp x2 inp).w 0 1 = BitVec.ofNat 64 (tN k 0 1) ∧
-    (msT k F tb hp x2 inp).w 0 2 = if (msT k F tb hp x2 inp).few then 1#64 else 0#64 := by
+    (msT k F tb hp x2 inp).w 0 2 = if (msT k F tb hp x2 inp).few then 7#64 else 0#64 := by
   refine ⟨tip0_tab k hk, wordN k 0 1, (wordN k 0 2).trans ?_⟩
   obtain ⟨-, -, -, -, -, h | h⟩ := heads_ok k hk <;> simp [msT, h]
 
@@ -147,13 +148,19 @@ theorem msT_room (hk : k < 7) {i : Nat} (hi : (msT k F tb hp x2 inp).Nd i) :
   · omega
 
 theorem msT_bt (hk : k < 7) {i : Nat} (hi : (msT k F tb hp x2 inp).Nd i) : 8 * 2 ^ (msT k F tb hp x2 inp).bt i ≤ 2 ^ tN k i.log2 5 := by
-  have r := (nodeRow hk hi).1
+  obtain ⟨r, _, h4, h3, _⟩ := nodeRow hk hi
   have b1 := r.bk
-  have e : (msT k F tb hp x2 inp).bt i = if i < tip0 k then tB k i.log2 else 0 := rfl
+  have e : (msT k F tb hp x2 inp).bt i = if i < tip0 k then tB k i.log2 else if tN k 0 2 == 7 then 3 else 0 := rfl
   rw [e]
   split
   · exact b1
-  · have := Nat.two_pow_pos (tB k i.log2); omega
+  · split
+    · rename_i hlt h7
+      have hi_lt : i < 2 ^ (i.log2 + 1) := Nat.lt_log2_self
+      have hhi : i < 2 * tip0 k := hi.2
+      have htb := fts_tip_bt k hk (beq_iff_eq.mp h7) i.log2 h4 (by omega) (by omega)
+      rwa [htb] at b1
+    · have := Nat.two_pow_pos (tB k i.log2); omega
 
 /-- **Limits of the work arrays.** -/
 theorem msT_lim (hk : k < 7) : Lim (msT k F tb hp x2 inp) := ⟨fun i hi h4 => (msT_room hk hi).2.2.1 h4, fun i hi _ => (nodeRow hk hi).1.cap2⟩
@@ -239,7 +246,7 @@ theorem msT_ok (hk : k < 7) (hF : F % 8 = 0) (hF0 : MS_TAB_END ≤ F) (hF1 : F +
   have eE : ∀ i, (msT k F tb hp x2 inp).eb i = tE k i.log2 + (i - 2 ^ i.log2) * tN k i.log2 1 := fun _ => rfl
   have eL : ∀ i, (msT k F tb hp x2 inp).lb i = tL k i.log2 + (i - 2 ^ i.log2) * 2 ^ tN k i.log2 5 := fun _ => rfl
   have eU : ∀ i, (msT k F tb hp x2 inp).ub i = tU k i.log2 + (i - 2 ^ i.log2) * 2 ^ tN k i.log2 5 := fun _ => rfl
-  have eB : ∀ i, (msT k F tb hp x2 inp).bt i = if i < tip0 k then tB k i.log2 else 0 := fun _ => rfl
+  have eB : ∀ i, (msT k F tb hp x2 inp).bt i = if i < tip0 k then tB k i.log2 else if tN k 0 2 == 7 then 3 else 0 := fun _ => rfl
   have eW : ∀ d j, (msT k F tb hp x2 inp).w d j = BitVec.ofNat 64 (tN k d j) := wordN k
   have sh' : ∀ i, (msT k F tb hp x2 inp).Nd i → ((msT k F tb hp x2 inp).w i.log2 5).toNat = tN k i.log2 5 := fun i hi => rfl
   have tbo : ∀ a, (msT k F tb hp x2 inp).tb ≤ a → a < (msT k F tb hp x2 inp).tb + 640 → ¬ Scr (msT k F tb hp x2 inp) a ∧ (a < 0x110000 ∨ srTabHi ≤ a) := fun a h1 _ => by
@@ -267,11 +274,11 @@ theorem msT_ok (hk : k < 7) (hF : F % 8 = 0) (hF0 : MS_TAB_END ≤ F) (hF1 : F +
     have lg : (i ^^^ 1).log2 = i.log2 := by rw [log2_half (by omega : 2 ≤ i ^^^ 1), log2_half i2, x1]
     have lt : (i ^^^ 1 < tip0 k) = (i < tip0 k) := propext (by omega)
     have b20 := r.b20
-    refine ⟨by rw [eB]; split <;> omega, by rw [eB, eB, lg]; simp only [lt], ?_⟩
+    refine ⟨by rw [eB]; split <;> (try split) <;> omega, by rw [eB, eB, lg]; simp only [lt], ?_⟩
     show if i < tip0 k then _ else _
     split
     · rename_i c; rw [eW, eB, if_pos c, ← r.bits]
-    · rename_i c; rw [eB, if_neg c]
+    · rename_i c; rw [eB, if_neg c]; rfl
   · rw [sh' i hi]; exact r.sh
   · have m1 : (i - 2 ^ i.log2) * 2 ^ tN k i.log2 5 % 8 = 0 := by rw [Nat.mul_mod, r.al3]; simp
     have z1 := r.al4; have z2 := r.l0; have z3 := r.lu; have z4 := r.u1

@@ -130,7 +130,7 @@ theorem read_specB (hc : SrAt image b) (h : TabOK T) : ReadSpecB image b T := by
   have M3 : ∀ a, s3.getMem a = s1.getMem a := fun a => (m3 a).trans (m2 a)
   -- mask, field, bucket base
   obtain ⟨s4, n4, hn4, t4, x31, M4⟩ : ∃ u n, n ≤ 3 ∧ Stp image (ad b 601) n 6 [.x31] s3 u ∧ u.getReg .x31 = BitVec.ofNat 64 (2 ^ T.bt c - 1) ∧ ∀ a, u.getMem a = s1.getMem a := by
-    obtain ⟨u, hu, u31, mu⟩ : ∃ u, Stp image (ad b 601) 2 (if (s3.getReg .x8).toNat < (s3.getReg .x20).toNat then 5 else 6) [.x31] s3 u ∧ u.getReg .x31 = 0#64 ∧ ∀ a, u.getMem a = s3.getMem a :=
+    obtain ⟨u, hu, u31, mu⟩ : ∃ u, Stp image (ad b 601) 2 (if (s3.getReg .x8).toNat < (s3.getReg .x20).toNat then 5 else 6) [.x31] s3 u ∧ u.getReg .x31 = s3.getReg .x23 ∧ ∀ a, u.getMem a = s3.getMem a :=
       ⟨_, ⟨symRun_reloc rd2 rfl (CodeAt.sub hc.read 3 2 (by decide)) s3 q3 (by trivial), by rw [SymState.toState_pc]; dsimp only [rd2.res, E.eval]; exact pcF (by sr_c) rfl rfl,
         SymState.regsPreserved rfl s3 _⟩, rfl, fun a => rfl⟩
     rw [k3 _ (by decide), k3 _ (by decide), hA.1, hE.s4, tn (by omega), tn (by omega)] at hu
@@ -146,7 +146,7 @@ theorem read_specB (hc : SrAt image b) (h : TabOK T) : ReadSpecB image b T := by
           by rw [SymState.toState_pc]; dsimp only [rd3.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl, SymState.regsPreserved rfl u _⟩, rfl, fun a => rfl⟩
       exact ⟨w, 3, le_rfl, hu.trans hw [.x31], by rw [w31, mu, M3, ← hb]; exact w3, fun a => (mw a).trans ((mu a).trans (M3 a))⟩
     · rw [if_neg q] at hu hb
-      exact ⟨u, 2, by omega, hu, by rw [u31, hb]; rfl, fun a => (mu a).trans (M3 a)⟩
+      exact ⟨u, 2, by omega, hu, by rw [u31, k3 _ (by decide), hE.s7, hb]; cases T.few <;> rfl, fun a => (mu a).trans (M3 a)⟩
   have y9 : s4.getReg .x9 = BitVec.ofNat 64 (T.row c) := (t4.keep .x9).trans ((k3 _ (by decide)).trans hA.2)
   obtain ⟨s5, t5, x14, x15, M5⟩ : ∃ u, Stp image (ad b 601) 2 8 [.x14, .x15] s4 u ∧ u.getReg .x14 = BitVec.ofNat 64 32 ∧ u.getReg .x15 = T.w c.log2 4 ∧ ∀ a, u.getMem a = s1.getMem a := by
     have v4 := rowOk h n1 (k := 4) (by omega)

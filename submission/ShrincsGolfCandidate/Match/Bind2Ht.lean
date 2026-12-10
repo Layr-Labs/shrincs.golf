@@ -70,7 +70,7 @@ def TopOk (v : Vals) (sd : List GoodDigest) (p : HTPos) (r o : Nat) (t : Node ×
 /-- Honest ends of the ordinary chains. -/
 def lowEnds (v : Vals) (l tree lf : Nat) : List Node := (List.range (foldA l)).map fun c => v.cv l tree lf c (htW l - 1)
 /-- Honest ends of the absorbing chains. -/
-def highEnds (v : Vals) (l tree lf : Nat) : List Node := (List.range 7).map fun j => v.cv l tree lf (foldA l + j) (htW l - 1)
+def highEnds (v : Vals) (l tree lf : Nat) : List Node := (List.range 3).map fun j => v.cv l tree lf (foldA l + j) (htW l - 1)
 
 /-- **A strike**: a call of `Q` gives an honest value, but its input is not the honest one, or not known from the signatures. -/
 inductive Strike (h : Hash) (v : Vals) (sd : List GoodDigest) (sw : SWords) (sc : SCtrs) (Q : Query → Prop) : Prop
@@ -81,12 +81,12 @@ inductive Strike (h : Hash) (v : Vals) (sd : List GoodDigest) (sw : SWords) (sc 
   /-- Step of an absorbing chain: another value, a value not known, or another pair. A missing end is 0 in every call (`hz`): other bytes there have no
   site, so no price. -/
   | fold (l : Nat) (p : HTPos) (c st : Nat) (x : Node) (t : Node × Node) (hl : l < 4) (ha : foldA l ≤ c) (hc : c < htL l) (hst : st < htW l - 1)
-      (hz : foldA l ≤ 2 * foldIx l st + 1 → t.2 = 0)
+      (hz : foldA l ≤ 2 * foldIx l c st + 1 → t.2 = 0)
       (hq : Q (wireFold l (htTree l p.nat) (p.leafAt l) c st x t))
       (hit : chainNodeOf (h (wireFold l (htTree l p.nat) (p.leafAt l) c st x t)) = v.cv l (htTree l p.nat) (p.leafAt l) c (st + 1))
-      (bad : ¬ (x = v.cv l (htTree l p.nat) (p.leafAt l) c st ∧ t = pairOf (lowEnds v l (htTree l p.nat) (p.leafAt l)) (foldIx l st) ∧
+      (bad : ¬ (x = v.cv l (htTree l p.nat) (p.leafAt l) c st ∧ t = pairOf (lowEnds v l (htTree l p.nat) (p.leafAt l)) (foldIx l c st) ∧
         Kn sw l (htTree l p.nat) (p.leafAt l) c st))
-  | leaf (l : Nat) (p : HTPos) (xs : List Node) (hl : l < 4) (hn : xs.length = 7) (hq : Q (wireFoldLeaf l (htTree l p.nat) (p.leafAt l) xs))
+  | leaf (l : Nat) (p : HTPos) (xs : List Node) (hl : l < 4) (hn : xs.length = 3) (hq : Q (wireFoldLeaf l (htTree l p.nat) (p.leafAt l) xs))
       (hit : merkleNodeOf (h (wireFoldLeaf l (htTree l p.nat) (p.leafAt l) xs)) = v.nd l (htTree l p.nat) (shallow l (p.leafAt l)) (leafIdx l (p.leafAt l)))
       (bad : ¬ (xs = highEnds v l (htTree l p.nat) (p.leafAt l) ∧ (sw l (htTree l p.nat) (p.leafAt l)).isSome))
   /-- The node above two leaves, with its nonce. -/
@@ -207,7 +207,7 @@ theorem fold_back (hn : ¬ Strike h v sd sw sc Q) {l : Nat} (hl : l < 4) (p : HT
     ∀ n st x, st + n = htW l - 1 → Within h Q (foldChainM l (htTree l p.nat) (p.leafAt l) c es st n x) →
     evalWithAnswerFn h (foldChainM l (htTree l p.nat) (p.leafAt l) c es st n x) = v.cv l (htTree l p.nat) (p.leafAt l) c (htW l - 1) →
     (sw l (htTree l p.nat) (p.leafAt l)).isSome → (x = v.cv l (htTree l p.nat) (p.leafAt l) c st ∧ Kn sw l (htTree l p.nat) (p.leafAt l) c st) ∧
-      ∀ j < n, pairOf es (foldIx l (st + j)) = pairOf (lowEnds v l (htTree l p.nat) (p.leafAt l)) (foldIx l (st + j))
+      ∀ j < n, pairOf es (foldIx l c (st + j)) = pairOf (lowEnds v l (htTree l p.nat) (p.leafAt l)) (foldIx l c (st + j))
   | 0, st, x, e, _, ho, hs => by
     obtain rfl : st = htW l - 1 := by omega
     obtain ⟨ds, hds⟩ := Option.isSome_iff_exists.1 hs
@@ -225,7 +225,7 @@ theorem fold_back (hn : ¬ Strike h v sd sw sc Q) {l : Nat} (hl : l < 4) (p : HT
     · have := b j (by omega)
       rwa [show st + 1 + j = st + (j + 1) by omega] at this
 
-theorem fold_shape {l : Nat} (hl : l < 4) : foldA l + 7 = htL l ∧ 0 < foldM l ∧ foldA l ≤ 2 * foldM l ∧ foldM l ≤ htW l - 1 := by
+theorem fold_shape {l : Nat} (hl : l < 4) : foldA l + 3 = htL l ∧ 9 ≤ foldM l ∧ foldA l ≤ 2 * foldM l ∧ foldM l ≤ htW l - 1 := by
   interval_cases l <;> decide
 
 /-- **The folded leaf read backwards.** The leaf hash gives the honest node, no call strikes, and the word keeps the rule: every sent value is the honest
@@ -242,24 +242,40 @@ theorem leaf_back (hn : ¬ Strike h v sd sw sc Q) {l : Nat} (hl : l < 4) (p : HT
   have e1 : evalWithAnswerFn h (lowM l (htTree l p.nat) (p.leafAt l) ds x) = (List.range (foldA l)).map fun c =>
       evalWithAnswerFn h (htChainM l (htTree l p.nat) (p.leafAt l) c (htW l - 1 - ds.getD c 0) (ds.getD c 0) (x c)) := by rw [lowM, eval_seqM_range]
   generalize hes : evalWithAnswerFn h (lowM l (htTree l p.nat) (p.leafAt l) ds x) = es at *
-  have e2 : evalWithAnswerFn h (highM l (htTree l p.nat) (p.leafAt l) ds x es) = (List.range 7).map fun j =>
+  have e2 : evalWithAnswerFn h (highM l (htTree l p.nat) (p.leafAt l) ds x es) = (List.range 3).map fun j =>
       evalWithAnswerFn h (foldChainM l (htTree l p.nat) (p.leafAt l) (foldA l + j) es (htW l - 1 - ds.getD (foldA l + j) 0) (ds.getD (foldA l + j) 0)
         (x (foldA l + j))) := by rw [highM, eval_seqM, List.range'_eq_map_range, List.map_map]; rfl
-  -- the leaf hash binds the 7 absorbing ends
+  -- the leaf hash binds the 3 absorbing ends
   obtain ⟨t1, hs⟩ : _ ∧ _ := by
     by_contra hb
     exact hn (.leaf l p _ hl (by rw [e2]; simp) w3 hit hb)
   rw [e2, highEnds, List.map_inj_left] at t1
-  have high := fun j (hj : j < 7) => fold_back hn hl p (c := foldA l + j) (by omega) (by omega) (by rw [e1]; simp) _ _ _ (Nat.sub_add_cancel (hds _)) (within_seqM w2 j hj)
+  have high := fun j (hj : j < 3) => fold_back hn hl p (c := foldA l + j) (by omega) (by omega) (by rw [e1]; simp) _ _ _ (Nat.sub_add_cancel (hds _)) (within_seqM w2 j hj)
     (t1 j (List.mem_range.2 hj)) hs
   rcases Nat.lt_or_ge c (foldA l) with hca | hca
-  · -- the chain of the rule hashes the pair of `c`
-    obtain ⟨j, hj, hd⟩ := hr
+  · -- one of the three staggered absorbing chains hashes the pair `q = c / 2`
     have hq : c / 2 < foldM l := by omega
+    obtain ⟨j, hj, t, ht, hmod⟩ : ∃ j < 3, ∃ t < ds.getD (foldA l + j) 0, (3 * j + t) % foldM l = c / 2 := by
+      unfold FoldOK at hr
+      obtain ⟨h0, h1, h2⟩ := hr
+      by_cases hq3 : c / 2 < 3
+      · rcases h0 with h | h | h
+        · exact ⟨0, by omega, c / 2, by simp only [Nat.add_zero]; omega, by simp [Nat.mod_eq_of_lt hq]⟩
+        · exact ⟨2, by omega, foldM l - 6 + c / 2, by omega, by rw [show 3 * 2 + (foldM l - 6 + c / 2) = foldM l + c / 2 by omega, Nat.add_mod_left, Nat.mod_eq_of_lt hq]⟩
+        · exact ⟨1, by omega, foldM l - 3 + c / 2, by omega, by rw [show 3 * 1 + (foldM l - 3 + c / 2) = foldM l + c / 2 by omega, Nat.add_mod_left, Nat.mod_eq_of_lt hq]⟩
+      · by_cases hq6 : c / 2 < 6
+        · rcases h1 with h | h | h
+          · exact ⟨1, by omega, c / 2 - 3, by omega, by rw [show 3 * 1 + (c / 2 - 3) = c / 2 by omega, Nat.mod_eq_of_lt hq]⟩
+          · exact ⟨0, by omega, c / 2, by simp only [Nat.add_zero]; omega, by simp [Nat.mod_eq_of_lt hq]⟩
+          · exact ⟨2, by omega, foldM l - 6 + c / 2, by omega, by rw [show 3 * 2 + (foldM l - 6 + c / 2) = foldM l + c / 2 by omega, Nat.add_mod_left, Nat.mod_eq_of_lt hq]⟩
+        · rcases h2 with h | h | h
+          · exact ⟨2, by omega, c / 2 - 6, by omega, by rw [show 3 * 2 + (c / 2 - 6) = c / 2 by omega, Nat.mod_eq_of_lt hq]⟩
+          · exact ⟨1, by omega, c / 2 - 3, by omega, by rw [show 3 * 1 + (c / 2 - 3) = c / 2 by omega, Nat.mod_eq_of_lt hq]⟩
+          · exact ⟨0, by omega, c / 2, by simp only [Nat.add_zero]; omega, by simp [Nat.mod_eq_of_lt hq]⟩
     have hdj := hds (foldA l + j)
-    have hp := (high j hj).2 (ds.getD (foldA l + j) 0 - 1 - c / 2) (by omega)
-    have hix : foldIx l (htW l - 1 - ds.getD (foldA l + j) 0 + (ds.getD (foldA l + j) 0 - 1 - c / 2)) = c / 2 := by
-      rw [foldIx, show htW l - 2 - (htW l - 1 - ds.getD (foldA l + j) 0 + (ds.getD (foldA l + j) 0 - 1 - c / 2)) = c / 2 by omega, Nat.mod_eq_of_lt hq]
+    have hp := (high j hj).2 (ds.getD (foldA l + j) 0 - 1 - t) (by omega)
+    have hix : foldIx l (foldA l + j) (htW l - 1 - ds.getD (foldA l + j) 0 + (ds.getD (foldA l + j) 0 - 1 - t)) = c / 2 := by
+      rw [foldIx, Nat.add_sub_cancel_left, show htW l - 2 - (htW l - 1 - ds.getD (foldA l + j) 0 + (ds.getD (foldA l + j) 0 - 1 - t)) = t by omega, hmod]
     rw [hix] at hp
     have hend : es.getD c 0 = (lowEnds v l (htTree l p.nat) (p.leafAt l)).getD c 0 := by
       rcases Nat.mod_two_eq_zero_or_one c with h0 | h0

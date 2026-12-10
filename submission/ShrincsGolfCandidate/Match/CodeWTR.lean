@@ -107,7 +107,7 @@ theorem val1_of (h2 : 2 ≤ q) (hq : q ≤ 28) (hI : Fintype.card I = q) {L : L1
 
 /-! ### The table -/
 /-- **One load, one number of first owners** (`U = 2 go g`). -/
-theorem pairLe_of {U m go g : ℕ} [NeZero U] (h : PWF.Cs U m (go * 2) g) (h2 : 2 ≤ q) (hq : q ≤ 28) {L : L1T} (hL : L.Ok) {L0 : R0T} (hL0 : ∀ D : Dt1, L0.Ok 28 D.X) {B : ℚ} (c : Cert L L0 q go g B) : PairLe U q B := by
+theorem pairLe_of {U m go g : ℕ} [NeZero U] (h : P512F.Cs U m (go * 2) g) (h2 : 2 ≤ q) (hq : q ≤ 28) {L : L1T} (hL : L.Ok) {L0 : R0T} (hL0 : ∀ D : Dt1, L0.Ok 28 D.X) {B : ℚ} (c : Cert L L0 q go g B) : PairLe U q B := by
   obtain ⟨D, N, hB⟩ := c
   have e : 2 ≤ go ∧ 1 ≤ g := by rcases h.e with ⟨-, a, b, -⟩ | ⟨-, a, b, -⟩ | ⟨-, a, b, -⟩ <;> omega
   exact pairLe_model h ((r0_bound e.1 e.2 (Fintype.card_fin q) N.ok (r0_le hq (hL0 D)) (val1_of h2 hq (Fintype.card_fin q) hL N)).trans hB)
@@ -122,11 +122,11 @@ theorem table_pair_of {L : L1T} (hL : L.Ok) {L0 : R0T} (hL0 : ∀ D : Dt1, L0.Ok
   have s : ∀ {U q : ℕ} [NeZero U] (k : ℕ), U ∣ 64 → q ≤ 1 → PairLe U q (Sheet.at2 Sheet.Pu k q / 2 ^ 320) := fun k hU hq => (PairSmall.pair_small hU hq).trans (by positivity)
   refine ⟨fun q hq => ?_, fun q hq => ?_, fun q hq => ?_⟩ <;> rcases Nat.lt_or_ge q 2 with h | h
   · exact s 0 (by norm_num) (by omega)
-  · exact pairLe_of PWF.c16 h hq hL hL0 (c16 q h hq)
+  · exact pairLe_of P512F.c16 h hq hL hL0 (c16 q h hq)
   · exact s 1 (by norm_num) (by omega)
-  · exact pairLe_of PWF.c32 h hq hL hL0 (c32 q h hq)
+  · exact pairLe_of P512F.c32 h hq hL hL0 (c32 q h hq)
   · exact s 2 (by norm_num) (by omega)
-  · exact pairLe_of PWF.c64 h hq hL hL0 (c64 q h hq)
+  · exact pairLe_of P512F.c64 h hq hL hL0 (c64 q h hq)
 end PWP
 end
 

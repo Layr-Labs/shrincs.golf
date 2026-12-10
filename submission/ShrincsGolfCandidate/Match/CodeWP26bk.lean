@@ -6,6 +6,6 @@ set_option maxHeartbeats 0
 set_option exponentiation.threshold 10000000
 namespace PWE
 open P512E
-noncomputable def KB26 : List (List (List (List ℕ))) := lw4% 0 2 313 171 26 OP12 ON12
-theorem KB26c : lw1 2 313 171 26 OP12 ON12 (fun L => bN (eq4 L KB26)) = 1 := by decide +kernel
+noncomputable def KB26 : List (List (List (List ℕ))) := lw4% 0 2 313 171 26 OP12W ON12W
+theorem KB26c : lw1W 2 313 171 26 OP12W ON12W (fun L => bN (eq4 L KB26)) = 1 := by decide +kernel
 end PWE

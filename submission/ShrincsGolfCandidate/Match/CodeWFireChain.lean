@@ -126,7 +126,7 @@ structure Pr (q : Nat) (b0 b1 b2 b : ℚ) : Prop where
   h : ∀ n : Fin 8 → Nat, ∑ y, n y ≤ q → ∏ y, price true true 64 8 (n y) ≤ b
 
 def c0 (j q : Nat) (b0 b1 : ℚ) : ℚ := 15 * (455 * b0 * 512) + priceT j q 8 + priceT j q 4 + 14 * (b1 * 512) + q.descFactorial 7 / 512 ^ 7 * 1024
-def cB (b2 : ℚ) : ℚ := 14 * (8 * b2 * (512 * 16 * 255))
+def cB (b2 : ℚ) : ℚ := 14 * (8 * b2 * (512 * 16 * 256))
 def c2 (q : Nat) (b : ℚ) : ℚ := 77 * (b * 512) + 11 * (q.descFactorial 14 / 512 ^ 14 * (512 * (8 * 8 * (64 * 64))))
 
 theorem priceT_nonneg (j q b : Nat) : 0 ≤ priceT j q b := by unfold priceT; split_ifs <;> positivity
@@ -162,7 +162,7 @@ theorem early_le {q : Nat} {b0 b1 b2 b : ℚ} (hj : 1 ≤ j) (hj' : j ≤ 6) (ht
   have s3' := mul_le_mul_of_nonneg_left (le 16 2 0) (priceT_nonneg j q 4)
   have s4 : pb (fun H : Fin q → Choice => St (2 ^ j) t 16 2 0 H) ≤ pb (fun H : Fin q → Choice => St (2 ^ j) t 17 2 0 H) := pb_mono fun H h => h.skip (by omega)
   have st : ∀ k, (k = 1 ∨ k = 9) → ∀ i < 7, pb (fun H : Fin q → Choice => St (2 ^ j) t (16 + k + i) 2 0 H) ≤ pb (fun H : Fin q → Choice => St (2 ^ j) t (16 + k + (i + 1)) 2 0 H) +
-      (f4b q + b1 * 512 * A + 8 * b2 * (512 * 16 * 255) * B) := fun k hk i hi => by
+      (f4b q + b1 * 512 * A + 8 * b2 * (512 * 16 * 256) * B) := fun k hk i hi => by
     have := step1 (q := q) (B := k + i) hj ht (by omega) P.h1 (b2 := fun _ => b2) P.h2
     have h := mul_le_mul_of_nonneg_left (le (16 + (k + i) + 1) 2 0) (by positivity : 0 ≤ b1 * 512)
     rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, Nat.cast_ofNat] at this

@@ -34,8 +34,7 @@ theorem valid_smallDigits {p : ParsedSig} (h : Encodable p) : FracCodec.valid sm
     · exact (Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _)).2 (h4 1)
     · exact (Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _)).2 (h4 2)
     · exact (Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _)).2 (h4 3)
-    · have h4b : ∀ b0 b1 b2 b3 : Bool, b0.toNat + 2 * b1.toNat + 4 * b2.toNat + 8 * b3.toNat < 2 ^ 4 := by decide
-      exact h4b _ _ _ _
+    · exact (bool_toNat _).1
     · exact (Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _)).2 (show p.r.toNat < 2 ^ (R_BITS - SALT_LO) * 2 ^ SALT_LO by rw [← Nat.pow_add]; exact hr)
     · exact (Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _)).2 h5
   · rw [dig_chain p hk, rad_chain hk, chainLike_succ p ⟨k, hk⟩]
@@ -55,7 +54,7 @@ theorem enc_stream : (encodeSig p).extractLsb' OFF_STREAM STREAM_BITS = p.stream
   obtain ⟨o1, o2, o3, o4, o5, o6, o7, -, -⟩ := offs
   refine BitVec.eq_of_toNat_eq ((extract_eq _ _ _ p.stream.toNat fun k hk => ?_).trans (Nat.mod_eq_of_lt p.stream.isLt))
   rw [bits_encode p (by omega), if_neg (by omega), if_pos (by omega), Nat.add_sub_cancel_left, BitVec.testBit_toNat]
-theorem enc_spare {j : Nat} (h : j < 1) : (encodeSig p).getLsbD (OFF_STREAM + STREAM_BITS + j) = (p.chainLike (128 + j)).getLsbD 120 := by
+theorem enc_spare {j : Nat} (h : j < 4) : (encodeSig p).getLsbD (OFF_STREAM + STREAM_BITS + j) = (p.chainLike (128 + j)).getLsbD 120 := by
   obtain ⟨o1, o2, o3, o4, o5, o6, o7, -, -⟩ := offs
   rw [bits_encode p (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega), Nat.add_sub_cancel_left]
 theorem enc_carry {c : Nat} (h : c < 4) : ((encodeSig p).extractLsb' (OFF_CARRY + 104 * c) 104).toNat = p.carried c % 2 ^ 104 := by
@@ -93,15 +92,11 @@ theorem dec_bit {i : Nat} (h : i ≤ N_CHAINS) : bitN (encodeSig p) (smallDigits
   by_cases hi : i < 128
   · rw [if_pos hi, enc_mid p hi]
   rw [if_neg hi]
-  by_cases h8 : i < 129
+  by_cases h8 : i < 132
   · rw [if_pos h8, enc_spare p (by omega), show 128 + (i - 128) = i by omega]
-  · rw [if_neg h8, dig_head p (by decide)]
-    have htb : ∀ b0 b1 b2 b3 : Bool, ∀ k < 4, (b0.toNat + 2 * b1.toNat + 4 * b2.toNat + 8 * b3.toNat).testBit k =
-        if k = 0 then b0 else if k = 1 then b1 else if k = 2 then b2 else b3 := by decide
-    rw [show (headDig p).getD 14 0 = ((p.chainLike 129).getLsbD 120).toNat + 2 * ((p.chainLike 130).getLsbD 120).toNat +
-        4 * ((p.chainLike 131).getLsbD 120).toNat + 8 * ((p.chainLike 132).getLsbD 120).toNat from rfl,
-      htb _ _ _ _ (i - 129) (by omega)]
-    interval_cases i <;> rfl
+  · obtain rfl : i = 132 := by omega
+    rw [if_neg h8, dig_head p (by decide)]
+    exact (bool_toNat _).2
 theorem dig_like {i : Nat} (h : i ≤ N_CHAINS) : (smallDigits p).getD (16 + i) 0 = (p.chainLike i).toNat / 2 ^ 121 := by
   rcases i with _ | i
   · exact dig_head p (by decide)

@@ -13,7 +13,7 @@ open ShrincsGolfCandidate.M167_2832.SplitRun (force3)
 noncomputable def eq4 : List (List (List (List ℕ))) → List (List (List (List ℕ))) → Bool := al2 eq3
 /- The law of `lw1` (`k = 0`) and `lw0` (`k = 1`) in code that compiles well. Nothing is proved about it: the checks read only the numerals. -/
 def lwT (k m W Pw q : Nat) (OP ON : List (List (List Nat))) : List (List (List (List Nat))) := Id.run do
-  let (N, tE, tR, CP, CN) := if k = 0 then (255, 1, 14, CP1, CN1) else (255, 3, 12, CP0, CN0)
+  let (N, tE, tR, CP, CN) := if k = 0 then (512, 1, 14, CP1, CN1) else (512, 3, 12, CP0, CN0)
   let z := 16 * W
   let R := (Array.range 9).map fun a => let d := N ^ (m + a); (2 ^ Pw + d - 1) / d
   let C := (Array.range (q + 1)).map fun n => (Array.range (q + 1)).map fun j => Nat.choose n j
@@ -68,12 +68,12 @@ open ShrincsGolfCandidate.M167_2832.SplitRun (force3)
 theorem eq4_ok {K C : List (List (List (List ℕ)))} (h : eq4 K C = true) : K = C := by
   have := al2_eq (g := id) (fun a b h => eq3_ok h) K C h
   rwa [List.map_id] at this
-theorem lw1_ex (m W Pw q : ℕ) (P N : List (List (List ℕ))) : ∃ K, ∀ k, lw1 m W Pw q P N k = k K := by
-  unfold lw1 lawE cst
+theorem lw1_ex (m W Pw q : ℕ) (P N : List (List (List ℕ))) : ∃ K, ∀ k, lw1W m W Pw q P N k = k K := by
+  unfold lw1W lawE cst
   simp only [force_eq, force1_eq, force2_eq, force3_eq, force4_eq]
   exact ⟨_, fun _ => rfl⟩
-theorem lw0_ex (m W Pw q : ℕ) (P N : List (List (List ℕ))) : ∃ K, ∀ k, lw0 m W Pw q P N k = k K := by
-  unfold lw0 lawE cst
+theorem lw0_ex (m W Pw q : ℕ) (P N : List (List (List ℕ))) : ∃ K, ∀ k, lw0W m W Pw q P N k = k K := by
+  unfold lw0W lawE cst
   simp only [force_eq, force1_eq, force2_eq, force3_eq, force4_eq]
   exact ⟨_, fun _ => rfl⟩
 /-- Round 1 with the law `K`. -/
@@ -82,16 +82,16 @@ noncomputable def rk1 (p W J q : ℕ) (K : List (List (List (List ℕ)))) (V : L
 /-- Round 0 with the law `K`. -/
 noncomputable def rk0 (p W J q : ℕ) (K : List (List (List (List ℕ)))) (V : List (List (List ℕ))) (k : List (List (List ℕ)) → ℕ) : ℕ :=
   rdE p W J (Nat.add (Nat.mul 4 q) 32) fun rd => rndE rd q 12 4 12 3 K V k
-theorem run1_cut {p W Pw J q : ℕ} {P N V : List (List (List ℕ))} {K : List (List (List (List ℕ)))} {k : List (List (List ℕ)) → ℕ} (h : lw1 (Nat.succ p) W Pw q P N (fun L => bN (eq4 L K)) = 1) (c : rk1 p W J q K V k = 1) :
-    run1 p W Pw J q P N V k = 1 := by
+theorem run1_cut {p W Pw J q : ℕ} {P N V : List (List (List ℕ))} {K : List (List (List (List ℕ)))} {k : List (List (List ℕ)) → ℕ} (h : lw1W (Nat.succ p) W Pw q P N (fun L => bN (eq4 L K)) = 1) (c : rk1 p W J q K V k = 1) :
+    run1W p W Pw J q P N V k = 1 := by
   obtain ⟨L, e⟩ := lw1_ex (Nat.succ p) W Pw q P N
   rw [e] at h
   obtain rfl := eq4_ok (bN_ok h)
-  unfold run1; simp only [e]; exact c
-theorem run0_cut {p W Pw J q : ℕ} {P N V : List (List (List ℕ))} {K : List (List (List (List ℕ)))} {k : List (List (List ℕ)) → ℕ} (h : lw0 (Nat.succ p) W Pw q P N (fun L => bN (eq4 L K)) = 1) (c : rk0 p W J q K V k = 1) :
-    run0 p W Pw J q P N V k = 1 := by
+  unfold run1W; simp only [e]; exact c
+theorem run0_cut {p W Pw J q : ℕ} {P N V : List (List (List ℕ))} {K : List (List (List (List ℕ)))} {k : List (List (List ℕ)) → ℕ} (h : lw0W (Nat.succ p) W Pw q P N (fun L => bN (eq4 L K)) = 1) (c : rk0 p W J q K V k = 1) :
+    run0W p W Pw J q P N V k = 1 := by
   obtain ⟨L, e⟩ := lw0_ex (Nat.succ p) W Pw q P N
   rw [e] at h
   obtain rfl := eq4_ok (bN_ok h)
-  unfold run0; simp only [e]; exact c
+  unfold run0W; simp only [e]; exact c
 end PWE

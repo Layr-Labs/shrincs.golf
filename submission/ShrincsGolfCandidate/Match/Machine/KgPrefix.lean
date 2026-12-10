@@ -12,7 +12,7 @@ set_option maxHeartbeats 400000
 def firstCode : List (BitVec 32) := [
   0xff010113#32, 0x9b9b02b7#32, 0x38828293#32, 0x00512023#32,
   0x8e03b2b7#32, 0xa9528293#32, 0x00512223#32,
-  0x4e8432b7#32, 0xa0328293#32, 0x0719f337#32, 0xf4f30313#32, 0x1840006f#32
+  0x4fa632b7#32, 0x00328293#32, 0x0719e337#32, 0x46330313#32, 0x1840006f#32
 ]
 
 def secondCode : List (BitVec 32) := [0x00512423#32, 0x00612623#32, 0xc1cff06f#32]
@@ -49,7 +49,7 @@ private theorem mergeA (old : Word) :
   decide
 
 private theorem mergeB (old : Word) :
-    replaceWord32 (replaceWord32 old 0 0x4e842a03#32) 1 0x0719ef4f#32 = 0x0719ef4f4e842a03#64 := by
+    replaceWord32 (replaceWord32 old 0 0x4fa63003#32) 1 0x0719e463#32 = 0x0719e4634fa63003#64 := by
   simp only [replaceWord32]
   rw [BitVec.and_or_distrib_right, BitVec.and_assoc]
   rw [show (~~~(0xFFFFFFFF#64 <<< (0 * 32 : Nat))) &&& (~~~(0xFFFFFFFF#64 <<< (1 * 32 : Nat))) = 0#64 by decide,
@@ -78,8 +78,8 @@ private theorem wordA (s : MachineState) (sp : s.getReg .x2 = 0xffff10#64) :
   rw [sp]; decide
 
 private theorem wordB (s : MachineState) (sp : s.getReg .x2 = 0xffff00#64)
-    (h5 : s.getReg .x5 = 0x4e842a03#64) (h6 : s.getReg .x6 = 0x0719ef4f#64) :
-    (fixB.res.toState s).getMem 0xffff08#64 = 0x0719ef4f4e842a03#64 := by
+    (h5 : s.getReg .x5 = 0x4fa63003#64) (h6 : s.getReg .x6 = 0x0719e463#64) :
+    (fixB.res.toState s).getMem 0xffff08#64 = 0x0719e4634fa63003#64 := by
   change (if (0xffff08#64 : Word) = s.getReg .x2 + 8#64 then
     replaceWord32 (replaceWord32 (s.getMem (s.getReg .x2 + 8#64)) 0 ((s.getReg .x5).truncate 32)) 1 ((s.getReg .x6).truncate 32)
     else s.getMem 0xffff08#64) = _
@@ -92,7 +92,7 @@ theorem restore {image : Image}
     ∃ t, Steps image s 15 15 t ∧ t.pc = 0x1088#64 ∧ t.getReg .x2 = 0xffff00#64 ∧
       (∀ a : Word, a ≠ 0xffff00#64 → a ≠ 0xffff08#64 → t.getMem a = s.getMem a) ∧
       t.getMem 0xffff00#64 = 0x8e03aa959b9b0388#64 ∧
-      t.getMem 0xffff08#64 = 0x0719ef4f4e842a03#64 := by
+      t.getMem 0xffff08#64 = 0x0719e4634fa63003#64 := by
   have hs := symRun_sound fixA h1 s hpc (by
     simp only [Result.obligs, fixA.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, sp]
     decide)
@@ -107,7 +107,7 @@ theorem restore {image : Image}
   have hst : Steps image s 15 15 t := hs.trans hv
   have m0 : t.getMem 0xffff00#64 = 0x8e03aa959b9b0388#64 :=
     (frameB v vsp 0xffff00#64 (by decide)).trans (wordA s sp)
-  have m8 : t.getMem 0xffff08#64 = 0x0719ef4f4e842a03#64 :=
+  have m8 : t.getMem 0xffff08#64 = 0x0719e4634fa63003#64 :=
     wordB v vsp rfl rfl
   exact ⟨t, hst, rfl, vsp,
     fun a h0 h8 => (frameB v vsp a h8).trans (frameA s sp a h0),

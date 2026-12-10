@@ -7,5 +7,5 @@ set_option exponentiation.threshold 10000000
 namespace PWE
 open P512E
 theorem NA26r : rk1 0 288 50 26 KA26 MA26 (fun R => bN (eq3 R NA26)) = 1 := by decide +kernel
-theorem NA26a : At1 mA 26 NA26 := r1_lit (V := MA26) okA (by decide) MA26a ot1.1 (run1_cut KA26c NA26r)
+theorem NA26a : At1 mA 26 NA26 := r1_lit (V := MA26) okA (by decide) MA26a ot1W.1 (run1_cut KA26c NA26r)
 end PWE

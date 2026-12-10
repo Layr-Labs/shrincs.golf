@@ -116,17 +116,18 @@ def fst (k : Nat) : Nat := (words 2).idxOf ((words 2).getD k [])
 /-- Every middle word has at least 4 ranks, from `fst` on. -/
 theorem four : ∀ k < 255, ∀ i < 4, fst k + i < 255 ∧ (words 2).getD (fst k + i) [] = (words 2).getD k [] := by decide +kernel
 theorem words_mid {r : Nat} (h : 2 ≤ r) (h' : r < 14) : words r = words 2 := by
-  have : caps r = caps 2 ∧ roundE r = roundE 2 ∧ roundWt r = roundWt 2 := by
-    unfold caps roundE roundWt
-    simp only [if_neg (show ¬ r = 0 by omega), if_neg (show ¬ r = 1 by omega), if_neg (show ¬ r < 2 by omega), if_pos h']; exact ⟨rfl, rfl, rfl⟩
+  have : caps r = caps 2 ∧ roundE r = roundE 2 := by
+    unfold caps roundE
+    simp only [if_neg (show ¬ r = 0 by omega), if_neg (show ¬ r = 1 by omega), if_neg (show ¬ r < 2 by omega), if_pos h']; exact ⟨rfl, rfl⟩
   unfold words
-  rw [this.1, this.2.1, this.2.2]
+  rw [if_neg (by omega), if_neg (by omega), if_pos h', if_neg (by decide), if_neg (by decide), if_pos (by decide), this.1, this.2]
 
 theorem owner_congr {U : Nat} {c c' : Choice} (hu : c.u = c'.u) : ∀ m ≤ 15, (∀ r < m, c.leaf r = c'.leaf r) → owner U c m = owner U c' m
   | 0, _, _ => by rw [owner_zero, owner_zero, hu]
   | m + 1, hm, h => by rw [owner_succ _ _ hm, owner_succ _ _ hm, owner_congr hu m (by omega) fun r hr => h r (by omega), h m (by omega)]
 
-theorem roundN_mid {r : Nat} (_h : 2 ≤ r) (_h' : r < 14) : roundN r = 255 := rfl
+theorem roundN_mid {r : Nat} (h : 2 ≤ r) (h' : r < 14) : roundN r = 255 := by
+  unfold roundN; rw [if_neg (by omega), if_neg (by omega), if_pos h']
 
 theorem card_same2 (hj : 1 ≤ j) (m : Nat) (t : Choice) (hm : 2 ≤ m) (hm' : m ≤ 12) :
     Fintype.card Choice ≤ 512 * (8 * 8 * (64 * 64)) * gc (same2 j m t) := by

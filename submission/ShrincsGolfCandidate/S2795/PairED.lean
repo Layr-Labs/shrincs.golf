@@ -119,244 +119,124 @@ set_option maxRecDepth 100000
 open ShrincsGolfCandidate.M167_2832.OccFirewall (umean umean_const umean_mono umean_nonneg)
 open P512S (hs agree1 dx L16 Wd0 Wd1 dig0 dig1 covZ0 covZ1 frZ0 frZ1 pz pz2 pz0 pz02 Tb3 Tb4 wt)
 open Finset
-def D0 (v : Wd0) (k : ℕ) : ℕ := let t := P512S.WL0.getD v.val (0, 0, 0, 0); if k = 0 then t.1 else if k = 1 then t.2.1 else if k = 2 then t.2.2.1 else if k = 3 then t.2.2.2 else 0
-def D1 (v : Wd1) (k : ℕ) : ℕ := let t := P512S.WL1.getD v.val (0, 0, 0, 0); if k = 0 then t.1 else if k = 1 then t.2.1 else if k = 2 then t.2.2.1 else if k = 3 then t.2.2.2 else 0
-theorem dig0_eq (v : Wd0) (j : Fin 4) : dig0 v j = D0 v j.val := by fin_cases j <;> rfl
-theorem dig1_eq (v : Wd1) (j : Fin 4) : dig1 v j = D1 v j.val := by fin_cases j <;> rfl
-theorem card0 : Fintype.card Wd0 = 255 := Fintype.card_fin 255
-theorem card1 : Fintype.card Wd1 = 255 := Fintype.card_fin 255
-private theorem cd0_le : ∀ v : Wd0, ∀ k : Fin 4, D0 v k.val ≤ get 0 [4, 6, 8, 8] k.val := by decide +kernel
-private theorem cd1_le : ∀ v : Wd1, ∀ k : Fin 4, D1 v k.val ≤ get 0 [6, 7, 7, 4] k.val := by decide +kernel
-private def delta4 (NT : T4) (a b c d : ℕ) : ℤ :=
-  (g4 NT (a+1) (b+1) (c+1) (d+1) : ℤ) - g4 NT (a+1) (b+1) (c+1) d
-  - g4 NT (a+1) (b+1) c (d+1) + g4 NT (a+1) (b+1) c d
-  - g4 NT (a+1) b (c+1) (d+1) + g4 NT (a+1) b (c+1) d
-  + g4 NT (a+1) b c (d+1) - g4 NT (a+1) b c d
-  - g4 NT a (b+1) (c+1) (d+1) + g4 NT a (b+1) (c+1) d
-  + g4 NT a (b+1) c (d+1) - g4 NT a (b+1) c d
-  + g4 NT a b (c+1) (d+1) - g4 NT a b (c+1) d
-  - g4 NT a b c (d+1) + g4 NT a b c d
+def D0 (w : Wd0) (k : ℕ) : ℕ := if h : k < 4 then dig0 w ⟨k, h⟩ else 0
+def D1 (w : Wd1) (k : ℕ) : ℕ := if h : k < 4 then dig1 w ⟨k, h⟩ else 0
+theorem dig0_eq (v : Wd0) (j : Fin 4) : dig0 v j = D0 v j.val := by unfold D0; rw [dif_pos j.isLt]
+theorem dig1_eq (v : Wd1) (j : Fin 4) : dig1 v j = D1 v j.val := by unfold D1; rw [dif_pos j.isLt]
+theorem card0 : Fintype.card Wd0 = 512 := Fintype.card_fin _
+theorem card1 : Fintype.card Wd1 = 512 := Fintype.card_fin _
+instance : Nonempty Wd0 := ⟨0⟩
+instance : Nonempty Wd1 := ⟨0⟩
 
-private def checkD (NT : T4) (a b c : ℕ) (L : List (ℕ × ℕ × ℕ × ℕ)) : ℕ → Bool
-  | 0 => true
-  | d + 1 => checkD NT a b c L d && (delta4 NT a b c d == (L.countP (fun t => t.2.2.2 == d) : ℤ))
+private theorem r0WLW_len : P512S.r0WLW.length = 512 := by decide +kernel
+private theorem r1WLW_len : P512S.r1WLW.length = 512 := by decide +kernel
+private theorem r0_cap : ∀ v : Wd0, ∀ j : Fin 4, dig0 v j ≤ get 0 [4, 6, 8, 8] j.val := by decide +kernel
+private theorem r1_cap : ∀ v : Wd1, ∀ j : Fin 4, dig1 v j ≤ get 0 [6, 7, 7, 4] j.val := by decide +kernel
 
-private def checkC (NT : T4) (a b D : ℕ) (L : List (ℕ × ℕ × ℕ × ℕ)) : ℕ → Bool
-  | 0 => true
-  | c + 1 => checkC NT a b D L c && checkD NT a b c (L.filter (fun t => t.2.2.1 == c)) D
+private theorem list_sum_flatMap {α β : Type} (l : List α) (g : α → List β) (f : β → ℕ) :
+    ((l.flatMap g).map f).sum = (l.map fun a => ((g a).map f).sum).sum := by
+  induction l with
+  | nil => simp
+  | cons a t ih => simp [List.flatMap_cons, List.map_append, List.sum_append, ih]
 
-private def checkB (NT : T4) (a C D : ℕ) (L : List (ℕ × ℕ × ℕ × ℕ)) : ℕ → Bool
-  | 0 => true
-  | b + 1 => checkB NT a C D L b && checkC NT a b D (L.filter (fun t => t.2.1 == b)) C
+private theorem list_sum_range (n : ℕ) (f : ℕ → ℕ) : ((List.range n).map f).sum = ∑ i ∈ range n, f i := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [List.range_succ, List.map_append, List.sum_append, sum_range_succ, ih]; simp
 
-private def checkA (NT : T4) (B C D : ℕ) (L : List (ℕ × ℕ × ℕ × ℕ)) : ℕ → Bool
-  | 0 => true
-  | a + 1 => checkA NT B C D L a && checkB NT a C D (L.filter (fun t => t.1 == a)) B
+private theorem sum_fin_getD {α : Type} {N : ℕ} (L : List α) (hL : L.length = N) (d0 : α) (f : α → ℕ) :
+    (∑ w : Fin N, f (L.getD w.val d0)) = (L.map f).sum := by
+  subst hL
+  rw [← List.sum_ofFn (f := fun w : Fin L.length => f (L.getD w.val d0))]
+  congr 1
+  apply List.ext_getElem
+  · simp
+  · intro i h1 h2
+    simp [List.getD_eq_getElem?_getD, h2]
 
-private def zeroFaces (NT : T4) (A B C D : ℕ) : Bool :=
-  (List.range (B + 1)).all (fun b => (List.range (C + 1)).all (fun c => (List.range (D + 1)).all (fun d => g4 NT 0 b c d == 0))) &&
-  (List.range (A + 1)).all (fun a => (List.range (C + 1)).all (fun c => (List.range (D + 1)).all (fun d => g4 NT a 0 c d == 0))) &&
-  (List.range (A + 1)).all (fun a => (List.range (B + 1)).all (fun b => (List.range (D + 1)).all (fun d => g4 NT a b 0 d == 0))) &&
-  (List.range (A + 1)).all (fun a => (List.range (B + 1)).all (fun b => (List.range (C + 1)).all (fun c => g4 NT a b c 0 == 0)))
+private theorem g3W_eq_g3G (M : List (List (List ℕ))) (x y z : ℕ) : P512S.g3W M x y z = g3G M x y z := by
+  unfold P512S.g3W g3G
+  simp only [get_eq]
 
-private theorem checkD_ok {NT : T4} {a b c : ℕ} {L : List (ℕ × ℕ × ℕ × ℕ)} :
-    ∀ {D}, checkD NT a b c L D = true → ∀ d < D, delta4 NT a b c d = (L.countP (fun t => t.2.2.2 == d) : ℤ)
-  | 0, _, _, hd => absurd hd (Nat.not_lt_zero _)
-  | D + 1, h, d, hd => by
-    simp only [checkD, Bool.and_eq_true, beq_iff_eq] at h
-    rcases Nat.lt_succ_iff_lt_or_eq.mp hd with hlt | rfl
-    · exact checkD_ok h.1 d hlt
-    · exact h.2
+private theorem wlMW_tc (M : List (List (List ℕ))) (c0 c1 c2 c3 a b c d : ℕ)
+    (ha : a ≤ c0 + 1) (hb : b ≤ c1 + 1) (hc : c ≤ c2 + 1) (hd : d ≤ c3 + 1) :
+    ((P512S.wlMW M c0 c1 c2 c3).map fun t => if t.1 < a ∧ t.2.1 < b ∧ t.2.2.1 < c ∧ t.2.2.2 < d then 1 else 0).sum =
+      ∑ x ∈ range a, ∑ y ∈ range b, ∑ z ∈ range c, if x + y + z ≤ 9 ∧ 9 - (x + y + z) < d then g3G M x y z else 0 := by
+  have cut : ∀ (n m : ℕ) (hm : m ≤ n) (F : ℕ → ℕ), (∑ i ∈ range n, if i < m then F i else 0) = ∑ i ∈ range m, F i := fun n m hm F => by
+    rw [← sum_filter]; exact sum_congr (by ext i; simp only [mem_filter, mem_range]; omega) fun _ _ => rfl
+  unfold P512S.wlMW
+  simp only [list_sum_flatMap, list_sum_range]
+  have inner : ∀ x y z, ((if x + y + z ≤ 9 ∧ 9 - (x + y + z) ≤ c3 then List.replicate (P512S.g3W M x y z) (x, y, z, 9 - (x + y + z)) else []).map
+      fun t => if t.1 < a ∧ t.2.1 < b ∧ t.2.2.1 < c ∧ t.2.2.2 < d then 1 else 0).sum =
+      if x < a then if y < b then if z < c then if x + y + z ≤ 9 ∧ 9 - (x + y + z) < d then g3G M x y z else 0 else 0 else 0 else 0 := fun x y z => by
+    rw [g3W_eq_g3G]
+    split_ifs <;> simp_all <;> omega
+  simp_rw [inner]
+  have s2 : ∀ x y, (∑ z ∈ range (c2 + 1), if x < a then if y < b then if z < c then if x + y + z ≤ 9 ∧ 9 - (x + y + z) < d then g3G M x y z else 0 else 0 else 0 else 0) =
+      if x < a then if y < b then ∑ z ∈ range c, if x + y + z ≤ 9 ∧ 9 - (x + y + z) < d then g3G M x y z else 0 else 0 else 0 := fun x y => by
+    split_ifs <;> simp [cut _ _ hc]
+  have s1 : ∀ x, (∑ y ∈ range (c1 + 1), if x < a then if y < b then ∑ z ∈ range c, if x + y + z ≤ 9 ∧ 9 - (x + y + z) < d then g3G M x y z else 0 else 0 else 0) =
+      if x < a then ∑ y ∈ range b, ∑ z ∈ range c, if x + y + z ≤ 9 ∧ 9 - (x + y + z) < d then g3G M x y z else 0 else 0 := fun x => by
+    split_ifs <;> simp [cut _ _ hb]
+  simp_rw [s2, s1]
+  exact cut _ _ ha _
 
-private theorem checkC_ok {NT : T4} {a b D : ℕ} {L : List (ℕ × ℕ × ℕ × ℕ)} :
-    ∀ {C}, checkC NT a b D L C = true → ∀ c < C, ∀ d < D,
-      delta4 NT a b c d = (L.countP (fun t => (t.2.2.1 == c) && (t.2.2.2 == d)) : ℤ)
-  | 0, _, _, hc, _, _ => absurd hc (Nat.not_lt_zero _)
-  | C + 1, h, c, hc, d, hd => by
-    simp only [checkC, Bool.and_eq_true] at h
-    rcases Nat.lt_succ_iff_lt_or_eq.mp hc with hlt | rfl
-    · exact checkC_ok h.1 c hlt d hd
-    · rw [checkD_ok h.2 d hd, List.countP_filter]
-      congr 2; ext t; exact Bool.and_comm _ _
-
-private theorem checkB_ok {NT : T4} {a C D : ℕ} {L : List (ℕ × ℕ × ℕ × ℕ)} :
-    ∀ {B}, checkB NT a C D L B = true → ∀ b < B, ∀ c < C, ∀ d < D,
-      delta4 NT a b c d = (L.countP (fun t => (t.2.1 == b) && (t.2.2.1 == c) && (t.2.2.2 == d)) : ℤ)
-  | 0, _, _, hb, _, _, _, _ => absurd hb (Nat.not_lt_zero _)
-  | B + 1, h, b, hb, c, hc, d, hd => by
-    simp only [checkB, Bool.and_eq_true] at h
-    rcases Nat.lt_succ_iff_lt_or_eq.mp hb with hlt | rfl
-    · exact checkB_ok h.1 b hlt c hc d hd
-    · rw [checkC_ok h.2 c hc d hd, List.countP_filter]
-      congr 2; ext t; cases (t.2.1 == b) <;> cases (t.2.2.1 == c) <;> cases (t.2.2.2 == d) <;> rfl
-
-private theorem checkA_ok {NT : T4} {B C D : ℕ} {L : List (ℕ × ℕ × ℕ × ℕ)} :
-    ∀ {A}, checkA NT B C D L A = true → ∀ a < A, ∀ b < B, ∀ c < C, ∀ d < D,
-      delta4 NT a b c d = (L.countP (fun t => (t.1 == a) && (t.2.1 == b) && (t.2.2.1 == c) && (t.2.2.2 == d)) : ℤ)
-  | 0, _, _, ha, _, _, _, _, _, _ => absurd ha (Nat.not_lt_zero _)
-  | A + 1, h, a, ha, b, hb, c, hc, d, hd => by
-    simp only [checkA, Bool.and_eq_true] at h
-    rcases Nat.lt_succ_iff_lt_or_eq.mp ha with hlt | rfl
-    · exact checkA_ok h.1 a hlt b hb c hc d hd
-    · rw [checkB_ok h.2 b hb c hc d hd, List.countP_filter]
-      congr 2; ext t; cases (t.1 == a) <;> cases (t.2.1 == b) <;> cases (t.2.2.1 == c) <;> cases (t.2.2.2 == d) <;> rfl
-
-private def cntBox (L : List (ℕ × ℕ × ℕ × ℕ)) (a b c d : ℕ) : ℕ :=
-  L.countP (fun t => decide (t.1 < a ∧ t.2.1 < b ∧ t.2.2.1 < c ∧ t.2.2.2 < d))
-
-private theorem delta4_cntBox (L : List (ℕ × ℕ × ℕ × ℕ)) (a b c d : ℕ) :
-    (cntBox L (a+1) (b+1) (c+1) (d+1) : ℤ) - cntBox L (a+1) (b+1) (c+1) d
-    - cntBox L (a+1) (b+1) c (d+1) + cntBox L (a+1) (b+1) c d
-    - cntBox L (a+1) b (c+1) (d+1) + cntBox L (a+1) b (c+1) d
-    + cntBox L (a+1) b c (d+1) - cntBox L (a+1) b c d
-    - cntBox L a (b+1) (c+1) (d+1) + cntBox L a (b+1) (c+1) d
-    + cntBox L a (b+1) c (d+1) - cntBox L a (b+1) c d
-    + cntBox L a b (c+1) (d+1) - cntBox L a b (c+1) d
-    - cntBox L a b c (d+1) + cntBox L a b c d =
-    (L.countP (fun t => (t.1 == a) && (t.2.1 == b) && (t.2.2.1 == c) && (t.2.2.2 == d)) : ℤ) := by
-  induction L with
-  | nil => simp [cntBox]
-  | cons t ts ih =>
-    simp only [cntBox, List.countP_cons, decide_eq_true_eq, Nat.cast_add, Nat.cast_ite, Nat.cast_one, Nat.cast_zero] at ih ⊢
-    have h1 : ∀ (p q r s : Prop) [Decidable p] [Decidable q] [Decidable r] [Decidable s],
-        (if p ∧ q ∧ r ∧ s then (1 : ℤ) else 0) =
-        (if p then (1 : ℤ) else 0) * (if q then 1 else 0) * (if r then 1 else 0) * (if s then 1 else 0) :=
-      fun p q r s _ _ _ _ => by by_cases hp : p <;> by_cases hq : q <;> by_cases hr : r <;> by_cases hs : s <;> simp [hp, hq, hr, hs]
-    have hstep : ∀ x y : ℕ, ((if x < y + 1 then (1 : ℤ) else 0) - (if x < y then 1 else 0)) = if x = y then 1 else 0 := fun x y => by
-      split_ifs <;> omega
-    have hfac :
-      ((if t.1 < a+1 then (1:ℤ) else 0) - (if t.1 < a then 1 else 0)) *
-      ((if t.2.1 < b+1 then (1:ℤ) else 0) - (if t.2.1 < b then 1 else 0)) *
-      ((if t.2.2.1 < c+1 then (1:ℤ) else 0) - (if t.2.2.1 < c then 1 else 0)) *
-      ((if t.2.2.2 < d+1 then (1:ℤ) else 0) - (if t.2.2.2 < d then 1 else 0)) =
-      (if ((t.1 == a) && (t.2.1 == b) && (t.2.2.1 == c) && (t.2.2.2 == d)) = true then (1 : ℤ) else 0) := by
-      rw [hstep, hstep, hstep, hstep]
-      simp only [Bool.and_eq_true, beq_iff_eq]
-      by_cases h1 : t.1 = a <;> by_cases h2 : t.2.1 = b <;> by_cases h3 : t.2.2.1 = c <;> by_cases h4 : t.2.2.2 = d <;> simp [h1, h2, h3, h4]
-    simp only [h1]
-    linarith [hfac]
-
-private theorem g4_eq_cntBox {NT : T4} {A B C D : ℕ} {L : List (ℕ × ℕ × ℕ × ℕ)}
-    (hz : zeroFaces NT A B C D = true) (hA : checkA NT B C D L A = true) :
-    ∀ a ≤ A, ∀ b ≤ B, ∀ c ≤ C, ∀ d ≤ D, g4 NT a b c d = cntBox L a b c d := by
-  simp only [zeroFaces, Bool.and_eq_true, List.all_eq_true, List.mem_range, beq_iff_eq] at hz
-  obtain ⟨⟨⟨hz0, hz1⟩, hz2⟩, hz3⟩ := hz
-  have hD := checkA_ok hA
-  intro a ha
-  induction a with
-  | zero =>
-    intro b hb c hc d hd
-    rw [hz0 b (Nat.lt_succ_of_le hb) c (Nat.lt_succ_of_le hc) d (Nat.lt_succ_of_le hd)]
-    simp [cntBox]
-  | succ a iha =>
-    intro b hb
-    induction b with
-    | zero =>
-      intro c hc d hd
-      rw [hz1 (a+1) (Nat.lt_succ_of_le ha) c (Nat.lt_succ_of_le hc) d (Nat.lt_succ_of_le hd)]
-      simp [cntBox]
-    | succ b ihb =>
-      intro c hc
-      induction c with
-      | zero =>
-        intro d hd
-        rw [hz2 (a+1) (Nat.lt_succ_of_le ha) (b+1) (Nat.lt_succ_of_le hb) d (Nat.lt_succ_of_le hd)]
-        simp [cntBox]
-      | succ c ihc =>
-        intro d hd
-        induction d with
-        | zero =>
-          rw [hz3 (a+1) (Nat.lt_succ_of_le ha) (b+1) (Nat.lt_succ_of_le hb) (c+1) (Nat.lt_succ_of_le hc)]
-          simp [cntBox]
-        | succ d ihd =>
-          have e0 := iha (Nat.le_of_succ_le ha) (b+1) hb (c+1) hc (d+1) hd
-          have e1 := iha (Nat.le_of_succ_le ha) (b+1) hb (c+1) hc d (Nat.le_of_succ_le hd)
-          have e2 := iha (Nat.le_of_succ_le ha) (b+1) hb c (Nat.le_of_succ_le hc) (d+1) hd
-          have e3 := iha (Nat.le_of_succ_le ha) (b+1) hb c (Nat.le_of_succ_le hc) d (Nat.le_of_succ_le hd)
-          have e4 := iha (Nat.le_of_succ_le ha) b (Nat.le_of_succ_le hb) (c+1) hc (d+1) hd
-          have e5 := iha (Nat.le_of_succ_le ha) b (Nat.le_of_succ_le hb) (c+1) hc d (Nat.le_of_succ_le hd)
-          have e6 := iha (Nat.le_of_succ_le ha) b (Nat.le_of_succ_le hb) c (Nat.le_of_succ_le hc) (d+1) hd
-          have e7 := iha (Nat.le_of_succ_le ha) b (Nat.le_of_succ_le hb) c (Nat.le_of_succ_le hc) d (Nat.le_of_succ_le hd)
-          have e8 := ihb (Nat.le_of_succ_le hb) (c+1) hc (d+1) hd
-          have e9 := ihb (Nat.le_of_succ_le hb) (c+1) hc d (Nat.le_of_succ_le hd)
-          have e10 := ihb (Nat.le_of_succ_le hb) c (Nat.le_of_succ_le hc) (d+1) hd
-          have e11 := ihb (Nat.le_of_succ_le hb) c (Nat.le_of_succ_le hc) d (Nat.le_of_succ_le hd)
-          have e12 := ihc (Nat.le_of_succ_le hc) (d+1) hd
-          have e13 := ihc (Nat.le_of_succ_le hc) d (Nat.le_of_succ_le hd)
-          have e14 := ihd (Nat.le_of_succ_le hd)
-          have hdel := hD a ha b hb c hc d hd
-          have hbox := delta4_cntBox L a b c d
-          unfold delta4 at hdel
-          omega
-
-private theorem card_filter_eq_cntBox {L : List (ℕ × ℕ × ℕ × ℕ)} (hL : L.length = 255) (a b c d : ℕ) :
-    (Finset.univ.filter fun w : Fin 255 =>
-      let t := L.getD w.val (0, 0, 0, 0); t.1 < a ∧ t.2.1 < b ∧ t.2.2.1 < c ∧ t.2.2.2 < d).card =
-    cntBox L a b c d := by
-  unfold cntBox
-  rw [Finset.card_filter, Fin.sum_univ_def, List.countP_eq_length_filter]
-  have h1 : ∀ l : List (ℕ × ℕ × ℕ × ℕ),
-      (List.finRange l.length |>.map (fun w => if (l.getD w.val (0,0,0,0)).1 < a ∧ (l.getD w.val (0,0,0,0)).2.1 < b ∧ (l.getD w.val (0,0,0,0)).2.2.1 < c ∧ (l.getD w.val (0,0,0,0)).2.2.2 < d then 1 else 0)).sum =
-      (l.filter fun t => decide (t.1 < a ∧ t.2.1 < b ∧ t.2.2.1 < c ∧ t.2.2.2 < d)).length := by
-    intro l
-    induction l with
-    | nil => simp
-    | cons x xs ih =>
-      rw [List.length_cons, List.finRange_succ, List.map_cons, List.sum_cons, List.map_map]
-      simp only [Function.comp_def, Fin.val_zero, Fin.val_succ, List.getD_cons_zero, List.getD_cons_succ, List.filter_cons]
-      rw [ih]
-      by_cases h : x.1 < a ∧ x.2.1 < b ∧ x.2.2.1 < c ∧ x.2.2.2 < d <;> simp [h, Nat.add_comm]
-  have h2 := h1 L
-  generalize hn : L.length = n at h2
-  rw [hL] at hn; subst hn
-  exact h2
-
-private theorem cd0_zero : zeroFaces N0 5 7 9 9 = true := by decide +kernel
-private theorem cd0_chk : checkA N0 7 9 9 P512S.WL0 5 = true := by decide +kernel
-private theorem cd1_zero : zeroFaces N1 7 8 8 5 = true := by decide +kernel
-private theorem cd1_chk : checkA N1 8 8 5 P512S.WL1 7 = true := by decide +kernel
-private theorem wl0_len : P512S.WL0.length = 255 := by decide
-private theorem wl1_len : P512S.WL1.length = 255 := by decide
-
-private theorem cd0_N : ∀ a : Fin 6, ∀ b : Fin 8, ∀ c : Fin 10, ∀ d : Fin 10,
-    g4 N0 a.val b.val c.val d.val = (Finset.univ.filter fun w : Wd0 => D0 w 0 < a.val ∧ D0 w 1 < b.val ∧ D0 w 2 < c.val ∧ D0 w 3 < d.val).card := fun a b c d => by
-  rw [g4_eq_cntBox cd0_zero cd0_chk a.val (by omega) b.val (by omega) c.val (by omega) d.val (by omega)]
-  exact (card_filter_eq_cntBox wl0_len a.val b.val c.val d.val).symm
-
-private theorem cd1_N : ∀ a : Fin 8, ∀ b : Fin 9, ∀ c : Fin 9, ∀ d : Fin 6,
-    g4 N1 a.val b.val c.val d.val = (Finset.univ.filter fun w : Wd1 => D1 w 0 < a.val ∧ D1 w 1 < b.val ∧ D1 w 2 < c.val ∧ D1 w 3 < d.val).card := fun a b c d => by
-  rw [g4_eq_cntBox cd1_zero cd1_chk a.val (by omega) b.val (by omega) c.val (by omega) d.val (by omega)]
-  exact (card_filter_eq_cntBox wl1_len a.val b.val c.val d.val).symm
-private theorem nn_card {V : Type} [Fintype V] (dg : V → ℕ → ℕ) (t : ℕ → ℕ) :
-    ((Finset.univ.filter fun w : V => dg w 0 < t 0 ∧ dg w 1 < t 1 ∧ dg w 2 < t 2 ∧ dg w 3 < t 3).card : ℤ) = NN dg t := by
-  unfold NN; rw [Finset.card_filter]; push_cast
-  refine Finset.sum_congr rfl fun w _ => ?_
-  have hiff : (dg w 0 < t 0 ∧ dg w 1 < t 1 ∧ dg w 2 < t 2 ∧ dg w 3 < t 3) ↔ ∀ k < 4, dg w k < t k := by
-    constructor
-    · intro h k hk; have : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
-      rcases this with rfl | rfl | rfl | rfl <;> [exact h.1; exact h.2.1; exact h.2.2.1; exact h.2.2.2]
-    · intro h; exact ⟨h 0 (by norm_num), h 1 (by norm_num), h 2 (by norm_num), h 3 (by norm_num)⟩
-  by_cases h : dg w 0 < t 0 ∧ dg w 1 < t 1 ∧ dg w 2 < t 2 ∧ dg w 3 < t 3
-  · rw [if_pos h, ind_t (hiff.mp h)]
-  · rw [if_neg h, ind_f (fun h' => h (hiff.mpr h'))]
-theorem cd0 : CdOk D0 [4, 6, 8, 8] N0 where
-  le v k hk := cd0_le v ⟨k, hk⟩
+private theorem cd_mk {L : List (ℕ × ℕ × ℕ × ℕ)} {M : List (List (List ℕ))} {c0 c1 c2 c3 : ℕ} {NT : T4}
+    {dg : Fin 512 → ℕ → ℕ}
+    (hL : L = P512S.wlMW M c0 c1 c2 c3) (hLen : L.length = 512)
+    (hN : ntTM (S2M M (c0 + 1) (c1 + 1) (c2 + 1) (c3 + 1)) (c0 + 1) (c1 + 1) (c2 + 1) (c3 + 1) = NT)
+    (hdg : ∀ w : Fin 512, ∀ k < 4, dg w k = match k with | 0 => (L.getD w.val (0, 0, 0, 0)).1 | 1 => (L.getD w.val (0, 0, 0, 0)).2.1 | 2 => (L.getD w.val (0, 0, 0, 0)).2.2.1 | _ => (L.getD w.val (0, 0, 0, 0)).2.2.2)
+    (hcap : ∀ w : Fin 512, ∀ k < 4, dg w k ≤ get 0 [c0, c1, c2, c3] k) :
+    CdOk dg [c0, c1, c2, c3] NT where
+  le := hcap
   N t ht := by
-    have h0 : t 0 < 6 := Nat.lt_succ_of_le (ht 0 (by norm_num))
-    have h1 : t 1 < 8 := Nat.lt_succ_of_le (ht 1 (by norm_num))
-    have h2 : t 2 < 10 := Nat.lt_succ_of_le (ht 2 (by norm_num))
-    have h3 : t 3 < 10 := Nat.lt_succ_of_le (ht 3 (by norm_num))
-    rw [cd0_N ⟨t 0, h0⟩ ⟨t 1, h1⟩ ⟨t 2, h2⟩ ⟨t 3, h3⟩]; exact nn_card D0 t
-theorem cd1 : CdOk D1 [6, 7, 7, 4] N1 where
-  le v k hk := cd1_le v ⟨k, hk⟩
-  N t ht := by
-    have h0 : t 0 < 8 := Nat.lt_succ_of_le (ht 0 (by norm_num))
-    have h1 : t 1 < 9 := Nat.lt_succ_of_le (ht 1 (by norm_num))
-    have h2 : t 2 < 9 := Nat.lt_succ_of_le (ht 2 (by norm_num))
-    have h3 : t 3 < 6 := Nat.lt_succ_of_le (ht 3 (by norm_num))
-    rw [cd1_N ⟨t 0, h0⟩ ⟨t 1, h1⟩ ⟨t 2, h2⟩ ⟨t 3, h3⟩]; exact nn_card D1 t
-instance : Nonempty Wd0 := Fintype.card_pos_iff.mp (by rw [card0]; norm_num)
-instance : Nonempty Wd1 := Fintype.card_pos_iff.mp (by rw [card1]; norm_num)
+    have h0 : t 0 ≤ c0 + 1 := ht 0 (by norm_num)
+    have h1 : t 1 ≤ c1 + 1 := ht 1 (by norm_num)
+    have h2 : t 2 ≤ c2 + 1 := ht 2 (by norm_num)
+    have h3 : t 3 ≤ c3 + 1 := ht 3 (by norm_num)
+    rw [← hN]
+    unfold g4 ntTM
+    rw [get_tab [] _ (by omega), get_tab [] _ (by omega), get_tab [] _ (by omega), get_tab 0 _ (by omega)]
+    rw [nt4M_eq M h0 h1 h2 h3, ← wlMW_tc M c0 c1 c2 c3 (t 0) (t 1) (t 2) (t 3) h0 h1 h2 h3, ← hL]
+    rw [← sum_fin_getD L hLen (0, 0, 0, 0)]
+    unfold NN
+    push_cast
+    refine sum_congr rfl fun w _ => ?_
+    have iff4 : (∀ k < 4, dg w k < t k) ↔
+        (L.getD w.val (0, 0, 0, 0)).1 < t 0 ∧ (L.getD w.val (0, 0, 0, 0)).2.1 < t 1 ∧
+        (L.getD w.val (0, 0, 0, 0)).2.2.1 < t 2 ∧ (L.getD w.val (0, 0, 0, 0)).2.2.2 < t 3 := by
+      constructor
+      · intro H
+        exact ⟨by simpa [hdg w 0 (by norm_num)] using H 0 (by norm_num),
+               by simpa [hdg w 1 (by norm_num)] using H 1 (by norm_num),
+               by simpa [hdg w 2 (by norm_num)] using H 2 (by norm_num),
+               by simpa [hdg w 3 (by norm_num)] using H 3 (by norm_num)⟩
+      · intro ⟨a0, a1, a2, a3⟩ k hk
+        have : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
+        rcases this with rfl | rfl | rfl | rfl
+        · simpa [hdg w 0 (by norm_num)] using a0
+        · simpa [hdg w 1 (by norm_num)] using a1
+        · simpa [hdg w 2 (by norm_num)] using a2
+        · simpa [hdg w 3 (by norm_num)] using a3
+    by_cases hc : ∀ k < 4, dg w k < t k
+    · rw [ind_t hc, if_pos (iff4.mp hc)]
+    · rw [ind_f hc, if_neg fun h => hc (iff4.mpr h)]
+
+theorem cd0 : CdOk D0 [4, 6, 8, 8] N0 :=
+  cd_mk (L := P512S.r0WLW) (M := P512S.r0MW) (c0 := 4) (c1 := 6) (c2 := 8) (c3 := 8) rfl r0WLW_len
+    N0_eq
+    (fun w k hk => by
+      have : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
+      rcases this with rfl | rfl | rfl | rfl <;> rfl)
+    (fun w k hk => by rw [← dig0_eq w ⟨k, hk⟩]; exact r0_cap w ⟨k, hk⟩)
+
+theorem cd1 : CdOk D1 [6, 7, 7, 4] N1 :=
+  cd_mk (L := P512S.r1WLW) (M := P512S.r1MW) (c0 := 6) (c1 := 7) (c2 := 7) (c3 := 4) rfl r1WLW_len
+    N1_eq
+    (fun w k hk => by
+      have : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
+      rcases this with rfl | rfl | rfl | rfl <;> rfl)
+    (fun w k hk => by rw [← dig1_eq w ⟨k, hk⟩]; exact r1_cap w ⟨k, hk⟩)
 section
 attribute [local instance 10] Classical.propDecidable
 variable {Z : Type} [Fintype Z] [DecidableEq Z]

@@ -182,9 +182,13 @@ open ShrincsGolfCandidate.CodeW (Choice owner roundL roundN child pathCov ofPath
 open ShrincsGolfCandidate.CodeW.Mean (dgt owner_lt leaf_lt owner_succ leaf_eq digit_eq)
 open P512S hiding APg Bd ChkL DW F2 Fa Fa8 Fa_eq Fa_get G_eq K1OK K2OKm KDOK KSOK LLg LSg LW LW_ex LawOK LawOK.mono LawOK.take Loc Loc.kt Loc.l2 Loc.lD Loc.lJ Loc.lS Loc.lT Loc.mk Loc.mt Loc.sq OO OO_sum PL PNok RCS_eq ScOK TJOK TLg TSOK TSlit TT_chk TT_eq TT_shape Tape Tc Tc_WL Tc_le TpM UU W4 W4_open W4p WL WL_eq Wd ZT base_ok cC cM card_wd cks_spec cksq_spec count count2 countQ countT countW cov0 cov0T covZ cov_tau cross cross1 d0_step dig dig_le expand fixA fixR frZ frZ_le_one frZ_le_tw frZ_nonneg frZ_pow_le_one frZ_tw frZ_zero frac_card frc frc_dep full_lt gG gJ gT gT_eq gU gU_dep gU_le gU_nonneg gU_sum gl_sum gps_sum gpt_wd gr gt21 gt_eq instNonemptyWd instTape instTpM inv_r inv_step k1_of_kd k1_sum k2C k2C_spec k2_ok kap kdC_spec kd_ok ksC_spec ks_ok law8 lawC_spec law_ok leaf2 load m1R_sound m1_step m1_val m2R_sound m2_step mR_sound m_step m_step_whole midV midV_eq midX midX_eq mom mom_split mom_succ mq_eq nG nG_eq nu_gpt okS okS_lv one oq_eq ot_eq own2 ownRound ownRound_self ownT own_cls own_fac own_leaf own_sum pairRound pairSum pairSum_paths pair_load pb_eq pbn pk pk_eq pk_slot pr pr2M pr2M_dep pr2M_eq pr2M_nonneg pr2_K2 pr2_TS pr_K1 pr_KD pr_KS pr_TJ pr_dep pr_eq pr_nonneg pr_pair pre pre_nonneg roots_le round_law rounds_ok run_sound sT_le same same1 sbs_eq scQ scQ_ok scr sl7 sliceR_sound sp_eq step_ok sum_ind tS_eq tau tau_cap tau_le tjC_spec tj_le tj_ok tow_eq tsA_spec tsQ tsQ_ok ts_ok tw tw_mob tw_sum two_moments ug_eq wd wgt wt_eq zD zD_eq zK zK_eq zN zN_eq zT zT_eq zTs zTs_eq zd zd_eq zpD_eq zp_eq
 open PWS
-open P512L (ownT ownT_inj)
-open PWL (ownT_child SigL cL lst)
-open PWF (um_bij Cs um_fp Cn W0 W1 W0_dg W1_dg W0_bij W1_bij rs rs2 lf16 lf8 lf8_val wd0 wd1 wd2 pT rL14 pathCov_eq own_step dw de dat um_dat tp v16)
+open P512L (ownT ownT_inj SigL)
+open PWL (ownT_child cL lst)
+open P512F (um_bij Cs um_fp)
+open PWF (Cn W0 W1 W0_dg W1_dg W0_bij W1_bij rs rs2 lf16 lf8 lf8_val wd0 wd1 wd2 pT rL14 pathCov_eq own_step dw de dat um_dat tp v16)
+
+theorem r0WLW_eq : r0WLW = P512E.r0WL := by decide +kernel
+theorem r1WLW_eq : r1WLW = P512E.r1WL := by decide +kernel
 
 section
 attribute [local instance 10] Classical.propDecidable
@@ -230,14 +234,15 @@ def N0 (t : Own0 ng g) : ℕ := t.1.val + 32 * t.2.val
 def N1 (t : Own1 ng) : ℕ := t.1.val * 16 + t.2.val
 theorem ng_le (h : Cs U m ng g) : ng ≤ 32 := by rcases h.e with ⟨-, rfl, -⟩ | ⟨-, rfl, -⟩ | ⟨-, rfl, -⟩ <;> norm_num
 theorem N0_inj (h : ng ≤ 32) : Function.Injective (N0 (ng := ng) (g := g)) := fun a b e => by
-  have := a.1.isLt; have := b.1.isLt; unfold N0 at e; exact Prod.ext (Fin.ext (by omega)) (Fin.ext (by omega))
+  have := a.1.isLt; have := b.1.isLt
+  unfold N0 at e
+  exact Prod.ext (Fin.ext (by omega)) (Fin.ext (by omega))
 theorem N1_inj : Function.Injective (N1 (ng := ng)) := fun a b e => by
-  have := a.2.isLt; have := b.2.isLt; unfold N1 at e; exact Prod.ext (Fin.ext (by omega)) (Fin.ext (by omega))
-theorem card_ptM : ∀ k, Fintype.card (PtM k) = 8 ^ k
-  | 0 => rfl
-  | k + 1 => by have e : Fintype.card (PtM (k + 1)) = Fintype.card (Leaf × PtM k) := rfl; rw [e, Fintype.card_prod, Fintype.card_fin, card_ptM k, pow_succ]; ring
-theorem card_pth0 (ng g k : ℕ) : Fintype.card (Pth0 ng g k) = ng * g * (16 * (16 * 8 ^ k)) := by
-  rw [Fintype.card_prod, Fintype.card_prod, Fintype.card_prod, Fintype.card_prod, card_ptM]; simp only [Fintype.card_fin]
+  have := a.2.isLt; have := b.2.isLt
+  unfold N1 at e
+  exact Prod.ext (Fin.ext (by omega)) (Fin.ext (by omega))
+theorem dig0_eq_dg0W (w : Fin 512) (j : Fin 4) : dig0 w j = P512E.dg0W w j := by unfold dig0 P512E.dg0W; rw [r0WLW_eq]
+theorem dig1_eq_dg1W (w : Fin 512) (j : Fin 4) : dig1 w j = P512E.dg1W w j := by unfold dig1 P512E.dg1W; rw [r1WLW_eq]
 theorem N0_real (h : Cs U m ng g) (c : Choice) : N0 (ow0 h c) = owner U c 0 := by
   change c.u.val % U % 32 + 32 * (c.u.val % U / 32) = c.u.val % U; omega
 theorem N1_real (h : Cs U m ng g) (c : Choice) : N1 (nx0 (ow0 h c) (lf16 c 0)) = owner U c 1 := by
@@ -258,7 +263,7 @@ theorem rd0 (h : Cs U m ng g) (H : I → Choice) (T : Choice) : frc0 (fun i => o
   rw [um_bij W0_bij]
   refine umean_congr fun k => if_congr ?_ rfl rfl
   refine (cn4 N0 (N0_inj hn) dig0 (fun i => ow0 h (H i)) (ow0 h T) (c0G _ _) (fun i => ?_) (own0 _ _) (fun i => by simp [own0]) (lf16 T 0) (fun i => lf16 (H i) 0) (fun i => wd0 (H i)) (W0 k) (fun i d => (H i).digit 0 d) (dgt 0 k.val)
-    (fun i j => (W0_dg _ j).trans (digit_eq (H i) 0 j).symm) fun j => W0_dg k j).trans ?_
+    (fun i j => (dig0_eq_dg0W _ j).trans ((W0_dg _ j).trans (digit_eq (H i) 0 j).symm)) fun j => (dig0_eq_dg0W _ j).trans (W0_dg k j)).trans ?_
   · have a := (ow0 h (H i)).1.isLt; have b := (ow0 h T).1.isLt
     simp only [c0G, mem_filter, mem_univ, true_and, N0, Fin.ext_iff]; omega
   · simp only [N0_real, v16 _ (show 0 < 2 by omega)]; rfl
@@ -267,7 +272,7 @@ theorem rd1 (h : Cs U m ng g) (H : I → Choice) (T : Choice) : frc1 (fun i => n
   rw [um_bij W1_bij]
   refine umean_congr fun k => if_congr ?_ rfl rfl
   refine (cn4 N1 N1_inj dig1 (fun i => nx0 (ow0 h (H i)) (lf16 (H i) 0)) (nx0 (ow0 h T) (lf16 T 0)) (c1G _ _) (fun i => ?_) (own1 _ _) (fun i => by simp [own1]) (lf16 T 1) (fun i => lf16 (H i) 1) (fun i => wd1 (H i)) (W1 k) (fun i d => (H i).digit 1 d) (dgt 1 k.val)
-    (fun i j => (W1_dg _ j).trans (digit_eq (H i) 1 j).symm) fun j => W1_dg k j).trans ?_
+    (fun i j => (dig1_eq_dg1W _ j).trans ((W1_dg _ j).trans (digit_eq (H i) 1 j).symm)) fun j => (dig1_eq_dg1W _ j).trans (W1_dg k j)).trans ?_
   · have a := (nx0 (ow0 h (H i)) (lf16 (H i) 0)).2.isLt; have b := (nx0 (ow0 h T) (lf16 T 0)).2.isLt
     simp only [c1G, mem_filter, mem_univ, true_and, N1, Fin.ext_iff]; omega
   · simp only [N1_real, v16 _ (show 1 < 2 by omega)]; rfl
@@ -307,6 +312,11 @@ theorem cov_real (h : Cs U m ng g) (hk : 2 + k = 14) (H : I → Choice) (p : Shr
   have e : ∀ f : ℕ → ℚ, ∏ r ∈ range 14, f r = f 0 * (f 1 * ∏ j ∈ range k, f (2 + j)) := fun f => by rw [← hk, prod_range_add, prod_range_succ, prod_range_one, mul_assoc]
   rw [e]; unfold rL14; ring
 
+theorem card_ptM : ∀ k, Fintype.card (PtM k) = 8 ^ k
+  | 0 => rfl
+  | k + 1 => by
+    have e : Fintype.card (PtM (k + 1)) = Fintype.card (Leaf × PtM k) := rfl
+    rw [e, Fintype.card_prod, Fintype.card_fin, card_ptM k, pow_succ]; ring
 theorem ptM_inj {c c' : Choice} : ∀ (k r : ℕ), 2 ≤ r → r + k = 14 → ptM k r c = ptM k r c' → ∀ s, r ≤ s → s < 14 → c.leaf s = c'.leaf s
   | 0, _, _, h, _, s, hs, hs' => by omega
   | k + 1, r, h2, h, e, s, hs, hs' => by
@@ -320,6 +330,8 @@ theorem card_pth (U : ℕ) : Fintype.card (ShrincsGolfCandidate.CodeW.Pth U) = U
   rw [Fintype.card_prod, Fintype.card_pi, Fintype.card_fin]
   simp only [Fintype.card_fin, c]
   simp [Fin.prod_univ_succ]
+theorem card_pth0 (ng g k : ℕ) : Fintype.card (Pth0 ng g k) = ng * g * (16 * (16 * 8 ^ k)) := by
+  rw [Fintype.card_prod, Fintype.card_prod, Fintype.card_prod, Fintype.card_prod, card_ptM]; simp only [Fintype.card_fin]
 /-- Different paths of the scheme are different paths of the model, and the model has no others. -/
 theorem mP_bij (h : Cs U m ng g) (hk : 2 + k = 14) : Function.Bijective (mP h k) := by
   refine (Fintype.bijective_iff_injective_and_card _).mpr ⟨fun p p' e => ?_, ?_⟩
@@ -387,7 +399,7 @@ theorem pair_real (h : Cs U m ng g) (hk : 2 + k = 14) : umean (I → Choice) (fu
   -- order of the means
   have s1 : ∀ (A B C : Type) [Fintype A] [Fintype B] [Fintype C] (f : A → B → C → ℚ), (umean A fun a => umean B fun b => umean C fun c => f a b c) = umean B fun b => umean A fun a => umean C fun c => f a b c := fun A B C _ _ _ f =>
     ShrincsGolfCandidate.M167_2832.OccDPBridge.umean_comm _
-  have e3 : ∀ (w : I → Fin ng) (r : I → L16) (z : I → Fin g × Wd0), (umean (PWE.Th1 I k) fun θ => umean (I → SigL) fun s => F fun i => (w i, r i, z i, (θ.1 i, θ.2 i), s i)) =
+  have e3 : ∀ (w : I → Fin ng) (r : I → L16) (z : I → Fin g × Wd0), (umean (PWE.Th1W I k) fun θ => umean (I → SigL) fun s => F fun i => (w i, r i, z i, (θ.1 i, θ.2 i), s i)) =
       umean ((I → L16) × (I → Wd1) × TpM I (I → SigL) k) (G (fun i => (w i, (z i).1)) r fun i => (z i).2) := fun w r z => by
     rw [umean_prod, um_fp, umean_prod]
     refine umean_congr fun a => ?_

@@ -359,12 +359,12 @@ theorem no_strike (hA : AllFound w) (hF : ∀ t, (pairA (w.sr t) t).isSome → F
     obtain ⟨a, b⟩ := t
     have hit := hit.trans (cv_at w p hl hc (st := st + 1) hst)
     have hA' : foldA l ≤ htL l := Nat.sub_le _ _
-    have h0 : 2 * foldIx l st < foldA l := foldIx_lt ⟨l, hl⟩ st
+    have h0 : 2 * foldIx l c st < foldA l := foldIx_lt ⟨l, hl⟩ c st
     have hn : ¬ c < foldA l := by omega
     have low : ∀ {j} (hj : j < foldA l), (lowEnds (hval w) l (htTree l p.nat) (p.leafAt l)).getD j 0 =
         labelNode w.vals (endLabel ⟨l, hl⟩ ⟨htTree l p.nat, htTree_lt hl (HTPos.nat_lt p)⟩ ⟨p.leafAt l, Red.leafAt_lt p hl⟩ ⟨j, hj.trans_le hA'⟩) := fun {j} hj => by
       rw [lowEnds, List.getD_eq_getElem _ _ (by simpa using hj), List.getElem_map, List.getElem_range]; exact cv_at w p hl (hj.trans_le hA') le_rfl
-    by_cases h1 : 2 * foldIx l st + 1 < foldA l
+    by_cases h1 : 2 * foldIx l c st + 1 < foldA l
     · rcases H.site (.htF ⟨l, hl⟩ ⟨htTree l p.nat, htTree_lt hl (HTPos.nat_lt p)⟩ ⟨p.leafAt l, Red.leafAt_lt p hl⟩ ⟨c, hc⟩ ⟨st, hst⟩) [x, a, b]
         (by simp [parents, foldEnds, hn, h1]) hq hit with hb | ⟨e, o⟩
       · exact hb
@@ -385,13 +385,13 @@ theorem no_strike (hA : AllFound w) (hF : ∀ t, (pairA (w.sr t) t).isSome → F
     have e := nd_leaf (w := w) p hl (leaf_not p hl (i := leafIdx l (p.leafAt l)) (by omega)) (by rw [h1]; exact Red.leafAt_lt p hl)
     simp only [h1] at e
     rw [e] at hit
-    have h7 : foldA l + 7 = htL l := (foldShape ⟨l, hl⟩).1
+    have h7 : foldA l + 3 = htL l := (foldShape ⟨l, hl⟩).1
     rcases H.site (.htLeaf ⟨l, hl⟩ ⟨htTree l p.nat, htTree_lt hl (HTPos.nat_lt p)⟩ ⟨p.leafAt l, Red.leafAt_lt p hl⟩) xs (by simp [parents, hn]) hq hit with hb | ⟨e, o⟩
     · exact hb
     · refine absurd ⟨?_, ?_⟩ bad
       · rw [e]
         refine List.ext_getElem (by simp [parents, highEnds]) fun i g1 g2 => ?_
-        have hi : i < 7 := by simpa [highEnds] using g2
+        have hi : i < 3 := by simpa [highEnds] using g2
         simp only [parents, highEnds, List.getElem_map, List.getElem_finRange, List.getElem_range]
         exact (cv_at w p hl (c := foldA l + i) (by omega) le_rfl).symm
       · rw [swOf_at p hl sw]

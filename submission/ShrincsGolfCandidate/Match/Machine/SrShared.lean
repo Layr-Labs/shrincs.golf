@@ -34,10 +34,27 @@ example : MS_TAB = srTabLo ∧ MS_TAB_END = srTabHi := ⟨rfl, rfl⟩
 
 /-! ### Code -/
 
+/-- Words 14 to 345 of `ms_search`: all of it but the entry (words 0 to 13) and the exit (346 to 360), which are not the same code in
+both images. `b` is where word 0 is, or would be. -/
+structure SearchAt (image : Image) (b : Word) : Prop where
+  body : CodeAt image (ad b 14) ((CODE_ms_search.drop 14).take 332)
+
+theorem bodySlice (L : List (BitVec 32)) (k n : Nat) (h : k + n ≤ 332) : (((L.drop 14).take 332).drop k).take n = (L.drop (14 + k)).take n := by
+  rw [List.drop_take, List.take_take, List.drop_drop, Nat.min_eq_left (by omega)]
+
+theorem SearchAt.sub {image : Image} {b : Word} (h : SearchAt image b) (i n : Nat) (hr : 14 ≤ i ∧ i + n ≤ 346) :
+    CodeAt image (b + BitVec.ofNat 64 (4 * i)) ((CODE_ms_search.drop i).take n) := by
+  have h1 := CodeAt.sub h.body (i - 14) n (by rw [show ((CODE_ms_search.drop 14).take 332).length = 332 from by decide +kernel]; omega)
+  rw [bodySlice _ _ _ (by omega), show 14 + (i - 14) = i from by omega] at h1
+  rwa [show ad b 14 + BitVec.ofNat 64 (4 * (i - 14)) = b + BitVec.ofNat 64 (4 * i) from by
+    unfold ad; rw [BitVec.add_assoc, bv_ofNat_add]; congr 2; omega] at h1
+
+theorem SearchAt.of_full {image : Image} {b : Word} (h : CodeAt image b CODE_ms_search) : SearchAt image b := ⟨CodeAt.sub h 14 332 (by decide)⟩
+
 /-- `go`: the four detours of `ms_search`, 16 words before it. -/
 structure SrAt (image : Image) (b : Word) : Prop where
   go : CodeAt image (b - 64#64) CODE_ms_go
-  search : CodeAt image b CODE_ms_search
+  search : SearchAt image b
   base : CodeAt image (ad b 361) CODE_ms_base
   kids : CodeAt image (ad b 366) CODE_ms_kids
   hjoin : CodeAt image (ad b 381) CODE_ms_hjoin
@@ -104,7 +121,7 @@ structure TabOK (T : Tab) : Prop where
   hp : T.hp % 8 = 0 ∧ T.hp + 128 * T.tip0 ≤ 0x110000
   eb : ∀ i, T.Nd i → T.w i.log2 1 * BitVec.ofNat 64 i + T.w i.log2 0 = BitVec.ofNat 64 (T.eb i) ∧ T.eb i % 8 = 0 ∧ 0x190000 ≤ T.eb i ∧ T.eb i + 24 * T.room i ≤ srTabLo
   cap : ∀ i, T.Nd i → T.w i.log2 2 = BitVec.ofNat 64 (T.cap i) ∧ 1 ≤ T.room i ∧ T.room i < 2 ^ 16
-  bt : ∀ i, T.Nd i → T.bt i ≤ 20 ∧ T.bt (i ^^^ 1) = T.bt i ∧ if i < T.tip0 then T.w i.log2 3 = BitVec.ofNat 64 (2 ^ T.bt i - 1) else T.bt i = 0
+  bt : ∀ i, T.Nd i → T.bt i ≤ 20 ∧ T.bt (i ^^^ 1) = T.bt i ∧ if i < T.tip0 then T.w i.log2 3 = BitVec.ofNat 64 (2 ^ T.bt i - 1) else T.bt i = if T.few then 3 else 0
   sh : ∀ i, T.Nd i → (T.w i.log2 5).toNat < 64
   lb : ∀ i, T.Nd i → (BitVec.ofNat 64 i <<< (T.w i.log2 5).toNat) + T.w i.log2 4 = BitVec.ofNat 64 (T.lb i) ∧ T.lb i % 8 = 0 ∧ srTabLo ≤ T.lb i ∧ T.lb i + 8 * 2 ^ T.bt i ≤ srTabHi
   ub : ∀ i, T.Nd i → (BitVec.ofNat 64 i <<< (T.w i.log2 5).toNat) + T.w i.log2 7 = BitVec.ofNat 64 (T.ub i) ∧ T.ub i % 8 = 0 ∧ srTabLo ≤ T.ub i ∧ T.ub i + 8 * 2 ^ T.bt i ≤ srTabHi
@@ -123,7 +140,7 @@ structure Env (T : Tab) (s : MachineState) : Prop where
   s4 : s.getReg .x20 = BitVec.ofNat 64 T.tip0
   s5 : s.getReg .x21 = BitVec.ofNat 64 T.R
   s6 : s.getReg .x22 = BitVec.ofNat 64 0x110000
-  s7 : s.getReg .x23 = if T.few then 1#64 else 0#64
+  s7 : s.getReg .x23 = if T.few then 7#64 else 0#64
   tab : ∀ d < 10, ∀ k < 8, s.getMem (BitVec.ofNat 64 (T.tb + 64 * d + 8 * k)) = T.w d k
   inp : ∀ i, T.tip0 ≤ i → i < 2 * T.tip0 → NodeAt s (BitVec.ofNat 64 (T.hp + 64 * i)) (T.inp i).1 ∧ NodeAt s (BitVec.ofNat 64 (T.hp + 64 * i + 32)) (T.inp i).2
 

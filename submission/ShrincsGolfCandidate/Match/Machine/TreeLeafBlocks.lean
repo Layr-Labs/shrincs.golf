@@ -15,6 +15,10 @@ open ShrincsGolfCandidate.S2795.Machine.TreeT
 
 set_option maxRecDepth 8000
 
+/-- [yG] `lfA` relative to the body piece `CODE_ht_leaf_s0.drop 11`. -/
+def lfA2 : List (BitVec 32) := ((CODE_ht_leaf_s0.drop 11).drop 16).take 6
+shrincs_block lfA2Sym := symRun {} lfA2 0x1000#64 30
+
 /-- Registers that `ht_leaf` keeps during its loop. `F` is its stack frame. -/
 structure LeafRegs (t : MachineState) (F l tree lf sv : Nat) (cb : Word) (c : Nat) : Prop where
   r2 : t.getReg .x2 = BitVec.ofNat 64 F
@@ -41,9 +45,9 @@ include hT
 theorem lfA_spec (s : MachineState) (hpc : s.pc = T.ht_leaf + 0x6c#64) (h : LeafRegs s F l tree lf sv cb c) (hlf : lf < 4096) (hc : c < 22) :
     ∃ t, Steps image s 6 9 t ∧ t.pc = T.ht_leaf + 0x84#64 ∧ RegsPreserved callerClob s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
       t.getReg .x10 = BitVec.ofNat 64 (L_MAX * (lf % 4) + c + 1) ∧ t.getReg .x11 = cb := by
-  refine ⟨_, symRun_reloc lfASym rfl (piece (off' := 0x6c#64) hT.ht_leaf_s0 27 6 (by decide) rfl) s hpc (by simp [Result.obligs, lfASym.res, Oblig.all]),
-    bv_reloc_off _ _ _ _ (by simp [lfASym.res, E.eval]), SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _, ?_, h.r22⟩
-  simp only [SymState.toState_getReg, lfASym.res, RegFile.get, E.eval, BinOp.eval, h.r18, h.r27]
+  refine ⟨_, symRun_reloc lfA2Sym rfl (piece (off' := 0x6c#64) hT.ht_leaf_s0 16 6 (by decide) rfl) s hpc (by simp [Result.obligs, lfA2Sym.res, Oblig.all]),
+    bv_reloc_off _ _ _ _ (by simp [lfA2Sym.res, E.eval]), SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _, ?_, h.r22⟩
+  simp only [SymState.toState_getReg, lfA2Sym.res, RegFile.get, E.eval, BinOp.eval, h.r18, h.r27]
   have e : (BitVec.ofNat 64 lf &&& 3#64 : Word) = BitVec.ofNat 64 (lf % 4) := by
     apply BitVec.eq_of_toNat_eq
     rw [BitVec.toNat_and, BitVec.toNat_ofNat, BitVec.toNat_ofNat]

@@ -37,26 +37,33 @@ def cap (r d : Nat) : Nat := (caps r).getD d 0
 /-- Digit sum. -/
 def roundE (r : Nat) : Nat := if r < 2 then 9 else if r < 14 then 9 else 20
 
-/-- Number of words: all 15 rounds are weighted to 255 ranks. -/
-def roundN (_ : Nat) : Nat := 255
+/-- Number of words. -/
+def roundN (r : Nat) : Nat := if r = 0 then 512 else if r = 1 then 512 else if r < 14 then 255 else 143
 
 /-- Words with the given caps and digit sum, in lexicographic order. -/
 def cwList : List Nat → Nat → List (List Nat)
   | [], E => if E = 0 then [[]] else []
   | c :: cs, E => (List.range (min c E + 1)).flatMap fun d => (cwList cs (E - d)).map (d :: ·)
 
-/-- Word multiplicities summing to 255 for rounds 0, 1, 2..13, and 14. -/
-def wt0 : List Nat := [5,3,2,2,2,2,3,6,5,3,2,1,1,1,2,3,5,3,2,1,1,1,1,2,3,2,2,1,1,1,1,2,2,1,1,1,1,2,2,2,1,2,2,3,2,2,3,5,2,2,1,1,1,2,2,5,2,1,1,1,1,1,1,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,3,1,1,1,1,1,1,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2]
-def wt1 : List Nat := [2,2,3,2,2,2,3,1,1,1,2,3,1,1,1,1,2,2,1,1,1,2,2,2,1,1,2,2,2,2,2,2,2,2,2,2,2,3,2,1,2,2,3,1,1,1,1,2,2,1,1,1,2,2,1,1,1,1,2,1,1,1,2,2,2,2,2,2,2,2,2,3,1,1,1,1,2,2,1,1,1,2,2,1,1,1,1,2,1,1,1,2,1,1,2,2,2,2,1,1,2,2,2,1,1,1,2,2,1,1,1,1,2,1,1,1,1,1,1,2,1,2,2,1,1,1,2,2,1,1,1,1,2,1,1,1,1,1,1,1,1,2,2,2,1,1,2,2,1,1,1,2,1,1,2,1,2,2,2,2,2,2,1,1,2,1,2]
-def wtM : List Nat := [5,5,5,5,6,8,7,5,5,5,5,7,9,7,6,4,4,5,5,7,6,6,4,4,4,5,6,6,5,4,4,4,5,5,5,5,4,5,6,5,5,5,6,6,6,7,7]
-def wt14 : List Nat := [3,3,3,2,2,2,2,2,1,1,1,1,1,0,4,3,3,3,3,2,2,2,2,2,1,1,1,1,1,3,3,3,3,3,2,2,2,2,2,2,1,1,1,1,3,3,3,3,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,0,1,1,1,2,2,2,2,2,2,2,2,2,2,1,0,0,1,1,1,1,2,2,2,2,2,2,2,3,0,0,0,0,1,1,1,2,2,2,2,3,3,0,0,0,0,1,1,1,2,2,2,3,3]
+/-- Weight of a middle word: 4 to 8, larger far from the digits `(4,4,3)`. -/
+def wt (w : List Nat) : Nat :=
+  let d (i m : Nat) : Nat := (w.getD i 0 - m) + (m - w.getD i 0)
+  let y := 9 * d 0 4 ^ 2 + 9 * d 1 4 ^ 2 + 16 * d 2 3 ^ 2
+  if y ≤ 84 then 4 else if y ≤ 180 then 5 else if y ≤ 260 then 6 else if y ≤ 329 then 7 else 8
 
-def roundWt (r : Nat) : List Nat :=
-  if r = 0 then wt0 else if r = 1 then wt1 else if r < 14 then wtM else wt14
+/-- Integer weights of round 0 (`[4,6,8,8]/9`, 173 words, sum 512) and round 1 (`[6,7,7,4]/9`, 167 words, sum 512, min 2). -/
+def r0Wt : List Nat :=
+  [11, 6, 4, 3, 3, 4, 7, 11, 12, 5, 3, 2, 2, 2, 3, 4, 10, 8, 4, 3, 3, 3, 3, 3, 6, 5, 3, 3, 3, 3, 3, 5, 4, 3, 3, 3, 3, 4, 4, 4, 4, 4, 5, 4, 5, 5, 5, 10, 5, 4, 3, 3, 3, 4, 5, 9, 5, 2, 1, 2, 2, 1, 2, 4, 4, 1, 2, 2, 2, 1, 3, 3, 1, 2, 2, 2, 2, 2, 1, 2, 2, 2, 2, 1, 1, 2, 2, 4, 3, 4, 3, 4, 4, 4, 4, 3, 4, 3, 2, 1, 1, 1, 1, 3, 3, 1, 2, 1, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 1, 2, 2, 2, 3, 3, 1, 2, 3, 4, 3, 3, 2, 2, 2, 2, 1, 2, 2, 2, 1, 1, 1, 2, 2, 1, 1, 2, 2, 2, 2, 3, 3, 3, 1, 1, 2, 2, 2, 2, 1, 3, 3, 3, 2, 2, 3, 3, 2, 2, 3, 3, 3, 3, 2]
 
-/-- Ranks of round `r`: each word stands `wt` times in a row. -/
+def r1Wt : List Nat :=
+  [2, 3, 5, 2, 2, 3, 5, 3, 3, 2, 4, 6, 3, 3, 2, 3, 5, 2, 2, 2, 3, 5, 4, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 6, 3, 4, 4, 6, 3, 2, 2, 4, 6, 3, 2, 3, 2, 4, 4, 2, 2, 3, 3, 5, 3, 3, 3, 3, 4, 3, 2, 3, 4, 3, 3, 5, 5, 3, 3, 3, 4, 6, 4, 2, 2, 2, 4, 4, 2, 2, 3, 3, 5, 2, 2, 2, 3, 3, 2, 3, 3, 3, 2, 2, 3, 3, 4, 3, 3, 3, 3, 4, 4, 2, 2, 2, 3, 4, 2, 3, 3, 3, 3, 3, 3, 3, 2, 3, 2, 2, 2, 2, 3, 3, 3, 3, 3, 4, 3, 2, 2, 3, 3, 2, 2, 3, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 2, 3, 3, 3, 3, 3, 3, 3, 2, 2, 3, 3, 3, 3, 2, 3, 4, 3, 3, 3, 2]
+
+/-- Ranks of round `r`: in rounds 0 to 13 each word stands according to its weight. -/
 def words (r : Nat) : List (List Nat) :=
-  ((cwList (caps r) (roundE r)).zip (roundWt r)).flatMap fun p => List.replicate p.2 p.1
+  if r = 0 then ((cwList (caps 0) (roundE 0)).zip r0Wt).flatMap fun p => List.replicate p.2 p.1
+  else if r = 1 then ((cwList (caps 1) (roundE 1)).zip r1Wt).flatMap fun p => List.replicate p.2 p.1
+  else if r < 14 then (cwList (caps r) (roundE r)).flatMap fun w => List.replicate (wt w) w
+  else cwList (caps r) (roundE r)
 
 /-- Word number `k` of round `r`. -/
 def digitsOf (r k : Nat) : List Nat := (words r).getD k []
@@ -71,7 +78,7 @@ def nOwners (U r : Nat) : Nat := if r = 0 then U else if r = 1 then min (16 * U)
 /-- Round-`(r+1)` owner below leaf `x` of owner `o`. -/
 def child (r o x : Nat) : Nat := (o * 2 ^ roundL r + x) % 512
 
-instance (r : Nat) : NeZero (roundN r) := ⟨by unfold roundN; decide⟩
+instance (r : Nat) : NeZero (roundN r) := ⟨by unfold roundN; split_ifs <;> decide⟩
 
 /-- What a digest chooses in the few-time layer. A route with `U < 64` owners ignores the top bits of `u`. -/
 structure Choice where
@@ -89,7 +96,7 @@ def choiceEquiv : Choice ≃ Fin 64 × ((r : Fin 15) → Fin (2 ^ roundL r)) × 
 instance : Fintype Choice := Fintype.ofEquiv _ choiceEquiv.symm
 instance : Inhabited Choice := ⟨⟨0, fun _ => 0, fun _ => 0⟩⟩
 
-theorem card_choice : Fintype.card Choice = 2 ^ 52 * 255 ^ 15 := by
+theorem card_choice : Fintype.card Choice = 2 ^ 70 * 255 ^ 12 * 143 := by
   rw [Fintype.card_congr choiceEquiv]
   simp only [Fintype.card_prod, Fintype.card_pi, Fintype.card_fin, Fin.prod_univ_succ, Finset.univ_eq_empty, Finset.prod_empty]
   decide +kernel

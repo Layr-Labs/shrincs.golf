@@ -10,8 +10,8 @@ open ShrincsGolfCandidate.S2769.Security (cE ofQ)
 open ShrincsGolfCandidate.Bgs4.Security.WaveD.Kernel
 open scoped ENNReal
 
-theorem cE_eq : cE = fr (2 ^ 59 + 136) (136 * 2 ^ 179) := by
-  have e : Match2769.c = ((2 ^ 59 + 136 : Nat) : ℚ) / ((136 * 2 ^ 179 : Nat) : ℚ) := rfl
+theorem cE_eq : cE = fr (2 ^ 59 + 137) (137 * 2 ^ 179) := by
+  have e : Match2769.c = ((2 ^ 59 + 137 : Nat) : ℚ) / ((137 * 2 ^ 179 : Nat) : ℚ) := rfl
   unfold cE ofQ fr
   change ENNReal.ofReal ((Match2769.c : ℚ) : ℝ) = _
   rw [e, Rat.cast_div, ENNReal.ofReal_div_of_pos (by norm_num)]

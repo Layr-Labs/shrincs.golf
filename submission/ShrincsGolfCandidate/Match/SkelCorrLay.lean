@@ -238,7 +238,7 @@ theorem ends_fwd (seed : BitVec 128) (l tree lf : Nat) (hl : l < 4) {ds : List N
     have hc := List.mem_range.1 hc
     rw [hx' (by omega)]
     exact low_end h seed _ _ _ _ hc (hds c)
-  have e2 : evalWithAnswerFn h (Scheme.Fold.highM l tree lf ds x (lowEs h seed l tree lf)) = (List.range 7).map fun j => cval h seed l tree lf (foldA l + j) (htW l - 1) := by
+  have e2 : evalWithAnswerFn h (Scheme.Fold.highM l tree lf ds x (lowEs h seed l tree lf)) = (List.range 3).map fun j => cval h seed l tree lf (foldA l + j) (htW l - 1) := by
     rw [Scheme.Fold.highM, eval_seq7]
     refine List.map_congr_left fun j hj => ?_
     have hj := List.mem_range.1 hj

@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.Match.Machine.IfaceSign
 import ShrincsGolfCandidate.S2795.Machine.TreeLeafBase
 import ShrincsGolfCandidate.Match.TopP
 
-/-! # The keygen program computes `keygenIdealS searchP`, if `ht_tree` is correct (`HtTreeSpec3`) -/
+/-! # The keygen program computes `keygenIdealS searchP`, if `ht_tree` is correct (`HtTreeSpecK`) -/
 
 namespace ShrincsGolfCandidate.S2769.Machine
 
@@ -77,7 +77,7 @@ theorem top_run (t : MachineState) (hpc : t.pc = PK 8) (top : Option (VT × VT))
 def KG_STEPS : Nat := trCyc 3 + msCyc 3 + trBl 3 + 2100
 
 /-- The whole program: the tree, the root hash, the public key. -/
-theorem all_run (HT : HtTreeSpec3 keygenImage KG_PC_ht_tree) (sk : SecretKey) :
+theorem all_run (HT : HtTreeSpecK keygenImage KG_PC_ht_tree) (sk : SecretKey) :
     SimRun keygenImage (initialState submission69 .keygen sk) (keygenIdealS searchP sk) KG_STEPS (fun t pk c =>
       fetch keygenImage t = some (.base .ECALL) ∧ t.getReg .x5 = 1#64 ∧ t.getReg .x10 = 0#64 ∧ readBuffer t 32 16 = pk ∧
       Cost c (trCyc 3 + msCyc 3 + 2300) (trBl 3 + 1)) := by
@@ -123,7 +123,7 @@ end KeygenTopP
 theorem kg_limit : KeygenTopP.KG_STEPS < CYCLE_LIMIT ∧ ORACLE_QUERY_RISCV_CYCLES * (trBl 3 + 1) + (trCyc 3 + msCyc 3 + 2300) + 1000 < CYCLE_LIMIT := by decide +kernel
 
 /-- **The keygen program**: output, compressions and cycles. -/
-theorem keygen_sim (HT : HtTreeSpec3 keygenImage KG_PC_ht_tree) (sk : SecretKey) : ExecSim
+theorem keygen_sim (HT : HtTreeSpecK keygenImage KG_PC_ht_tree) (sk : SecretKey) : ExecSim
     (fun e pk blks _ => e.exit = .success ∧ readBuffer e.state 32 16 = pk ∧ e.compressions = blks ∧ e.cycles < CYCLE_LIMIT)
     (Riscv.execute keygenImage CYCLE_LIMIT (initialState submission69 .keygen sk)) (keygenIdealS searchP sk) :=
   (KeygenTopP.all_run HT sk).halt kg_limit.1 fun t pk c ⟨h1, h2, h3, h4, h5⟩ _ => by
@@ -131,18 +131,16 @@ theorem keygen_sim (HT : HtTreeSpec3 keygenImage KG_PC_ht_tree) (sk : SecretKey)
     · rw [h3]; rfl
     · have hl := kg_limit.2
       have hb := Nat.mul_le_mul_left ORACLE_QUERY_RISCV_CYCLES h5.2
+      have := h5.1
       change c.cycles + 1 < CYCLE_LIMIT
-      calc c.cycles + 1 ≤ ORACLE_QUERY_RISCV_CYCLES * c.blocks + (trCyc 3 + msCyc 3 + 2300) + 1 := Nat.add_le_add_right h5.1 1
-        _ ≤ ORACLE_QUERY_RISCV_CYCLES * (trBl 3 + 1) + (trCyc 3 + msCyc 3 + 2300) + 1000 :=
-          Nat.add_le_add (Nat.add_le_add_right hb _) (by decide)
-        _ < CYCLE_LIMIT := hl
+      exact (fun (a b b2 S L : Nat) (h1 : a ≤ b + S) (h2 : b ≤ b2) (h3 : b2 + S + 1000 < L) => (by omega : a + 1 < L)) _ _ _ _ _ this hb hl
 
 section
 open ShrincsGolf ShrincsGolf.Riscv OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769.Top ShrincsGolfCandidate.S2769.Bud ShrincsGolfCandidate.S2795.Machine ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
 /-- `ProgOkP` for keygen. -/
-theorem keygen_ok_of (HT : HtTreeSpec3 keygenImage KG_PC_ht_tree) : ProgOkP layout69 images69 .keygen := by
+theorem keygen_ok_of (HT : HtTreeSpecK keygenImage KG_PC_ht_tree) : ProgOkP layout69 images69 .keygen := by
   intro h sk
   have ho := eval_run_output submission69 .keygen sk h
   have hb := eval_run_compressions submission69 .keygen sk h

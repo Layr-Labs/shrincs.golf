@@ -40,64 +40,140 @@ theorem skipOK_iff (l : Nat) (v : List Nat) : skipOK l v = true ↔ v.count (htW
 
 /-! ### Words that the signer takes
 
-`Match2769.rule_counts`: the words with at most 2 largest digits, without those that have all 7 absorbing digits below `foldM l`. -/
+`Match2769.rule_counts`: the words with at most 2 largest digits, without those failing `FoldOK` (staggered 3-chain cyclic folding). -/
 
-/-- `totRow` for two kinds of digits. -/
-def foldRow (m u V k : Nat) : Nat := (List.zipWith (· * ·) (cntRow m V 7) (cntRow u V k).reverse).sum
+def foldBad (m d0 d1 d2 : Nat) : Bool :=
+  !((3 ≤ d0 || m - 3 ≤ d2 || m ≤ d1) && (3 ≤ d1 || 6 ≤ d0 || m ≤ d2) && (m - 6 ≤ d2 || m - 3 ≤ d1 || m ≤ d0))
 
-theorem foldRow_eq {m u : Nat} (hm : 0 < m) (hu : 0 < u) (V k : Nat) : foldRow m u V k = ∑ a ∈ Finset.range (V + 1), cntW m 7 a * cntW u k (V - a) := by
-  have e : (cntRow u V k).reverse = (List.range' 0 (V + 1)).map fun j => cntW u k (V - j) := by
-    rw [cntRow_eq hu]
-    apply List.ext_getElem (by simp)
-    intro i h1 h2
-    simp at h1 ⊢
-  rw [foldRow, e, cntRow_eq hm, List.zipWith_map, List.zipWith_self, ← List.range_eq_range']
-  rfl
+theorem foldBad_lt {m d0 d1 d2 : Nat} (hm : 6 ≤ m) (h : foldBad m d0 d1 d2 = true) : d0 < m ∧ d1 < m ∧ d2 < m := by
+  unfold foldBad at h
+  simp only [Bool.not_eq_true', Bool.and_eq_false_iff, Bool.or_eq_false_iff, decide_eq_false_iff_not] at h
+  omega
+
+def badCnt (m a : Nat) : Nat :=
+  ((List.range m).map fun d0 => ((List.range m).map fun d1 =>
+    if d0 + d1 ≤ a ∧ a - d0 - d1 < m ∧ foldBad m d0 d1 (a - d0 - d1) = true then 1 else 0).sum).sum
+
+/-- `foldRow`: bad 3-chain triples convolved with `cntRow u V k`. -/
+def foldRow (m u V k : Nat) : Nat :=
+  ((List.range (3 * m)).map fun a => if a ≤ V then badCnt m a * (cntRow u V k).getD (V - a) 0 else 0).sum
+
+private theorem list_range_sum (n : Nat) (f : Nat → Nat) : ((List.range n).map f).sum = ∑ i ∈ Finset.range n, f i := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [List.range_succ, List.map_append, List.sum_append, List.map_singleton, List.sum_singleton, Finset.sum_range_succ, ih]
+
+theorem badCnt_eq (m a : Nat) : badCnt m a =
+    ((Finset.range m ×ˢ Finset.range m).filter fun p => p.1 + p.2 ≤ a ∧ a - p.1 - p.2 < m ∧ foldBad m p.1 p.2 (a - p.1 - p.2) = true).card := by
+  unfold badCnt
+  rw [list_range_sum]
+  simp only [list_range_sum, Finset.card_filter, Finset.sum_product]
+
+theorem badCnt_zero {m a : Nat} (h : 3 * m ≤ a) : badCnt m a = 0 := by
+  rw [badCnt_eq, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+  intro p hp
+  simp only [Finset.mem_product, Finset.mem_range] at hp
+  omega
+
+theorem card_badCnt (m a : Nat) :
+    ((wF m 3 a).filter fun q => foldBad m (q.getD 0 0) (q.getD 1 0) (q.getD 2 0) = true).card = badCnt m a := by
+  rw [badCnt_eq]
+  refine Finset.card_bij' (fun q _ => (q.getD 0 0, q.getD 1 0)) (fun p _ => [p.1, p.2, a - p.1 - p.2]) ?_ ?_ ?_ ?_
+  · intro q hq
+    simp only [Finset.mem_filter, mem_wF, HalfOK, Finset.mem_product, Finset.mem_range] at hq ⊢
+    obtain ⟨⟨h1, h2, h3⟩, h4⟩ := hq
+    rcases q with _ | ⟨d0, _ | ⟨d1, _ | ⟨d2, _ | _⟩⟩⟩ <;> simp at h1
+    simp only [List.sum_cons, List.sum_nil, add_zero, List.getD_cons_zero, List.getD_cons_succ] at h3 h4 ⊢
+    have a0 := h2 d0 (by simp); have a1 := h2 d1 (by simp); have a2 := h2 d2 (by simp)
+    refine ⟨⟨a0, a1⟩, by omega, by omega, ?_⟩
+    rwa [show a - d0 - d1 = d2 by omega]
+  · intro p hp
+    simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range, mem_wF, HalfOK] at hp ⊢
+    obtain ⟨⟨h0, h1⟩, h2, h3, h4⟩ := hp
+    refine ⟨⟨rfl, fun d hd => ?_, by simp; omega⟩, h4⟩
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hd
+    rcases hd with rfl | rfl | rfl <;> omega
+  · intro q hq
+    simp only [Finset.mem_filter, mem_wF, HalfOK] at hq
+    obtain ⟨⟨h1, _, h3⟩, _⟩ := hq
+    rcases q with _ | ⟨d0, _ | ⟨d1, _ | ⟨d2, _ | _⟩⟩⟩ <;> simp at h1
+    simp only [List.sum_cons, List.sum_nil, add_zero, List.getD_cons_zero, List.getD_cons_succ, List.cons.injEq, and_true, true_and] at h3 ⊢
+    omega
+  · intro p _; rfl
+
+theorem foldRow_eq {m u : Nat} (hu : 0 < u) (V k : Nat) :
+    foldRow m u V k = ∑ a ∈ Finset.range (V + 1), badCnt m a * cntW u k (V - a) := by
+  unfold foldRow
+  rw [list_range_sum]
+  have h1 : ∑ a ∈ Finset.range (3 * m), (if a ≤ V then badCnt m a * (cntRow u V k).getD (V - a) 0 else 0) =
+      ∑ a ∈ Finset.range (min (3 * m) (V + 1)), badCnt m a * cntW u k (V - a) := by
+    rw [← Finset.sum_subset (Finset.range_mono (Nat.min_le_left _ _))]
+    · refine Finset.sum_congr rfl fun a ha => ?_
+      have ha' : a ≤ V := by have := Finset.mem_range.mp ha; omega
+      rw [if_pos ha', row_getD hu V k (V - a) (Nat.sub_le _ _)]
+    · intro a ha hb
+      have : ¬ a ≤ V := by
+        have := Finset.mem_range.mp ha
+        have : ¬ a < min (3 * m) (V + 1) := fun h => hb (Finset.mem_range.mpr h)
+        omega
+      rw [if_neg this]
+  rw [h1]
+  refine Finset.sum_subset (Finset.range_mono (Nat.min_le_right _ _)) fun a ha hb => ?_
+  have : 3 * m ≤ a := by
+    have := Finset.mem_range.mp ha
+    have : ¬ a < min (3 * m) (V + 1) := fun h => hb (Finset.mem_range.mpr h)
+    omega
+  rw [badCnt_zero this, Nat.zero_mul]
 
 /-- The sheet's numbers, from rows of `cntW`. -/
 theorem skip_rows : ∀ l < 4, N_SKIP l + ∑ j ∈ Finset.range 3, (Fold.foldA l).choose j * foldRow (Fold.foldM l) (htW l - 1) (htV l - j * (htW l - 1)) (Fold.foldA l - j) =
     ∑ j ∈ Finset.range 3, (htL l).choose j * (cntRow (htW l - 1) (htV l) (htL l - j)).getD (htV l - j * (htW l - 1)) 0 := by
   decide +kernel
 
-/-- Words of `k + 7` digits with `j` largest digits `u` and the last 7 digits below `m`. -/
-theorem card_bad {m u : Nat} (hm : m ≤ u) (j k V : Nat) :
-    ((wF (u + 1) (k + 7) V).filter fun v => v.count u = j ∧ ∀ i < 7, v.getD (k + i) 0 < m).card = ∑ a ∈ Finset.range (V + 1), wG m 0 7 a * wG u j k (V - a) := by
-  have cnt0 : ∀ q : List Nat, q.length = 7 → (∀ i < 7, q.getD i 0 < m) → ∀ d ∈ q, d < m := fun q h1 h2 d hd => by
-    obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hd
-    have := h2 i (by omega)
-    rwa [List.getD_eq_getElem _ _ hi] at this
+/-- Words of `k + 3` digits with `j` largest digits `u` and the last 3 digits failing `FoldOK`. -/
+theorem card_bad {m u : Nat} (hm6 : 6 ≤ m) (hm : m ≤ u) (j k V : Nat) :
+    ((wF (u + 1) (k + 3) V).filter fun v => v.count u = j ∧ foldBad m (v.getD k 0) (v.getD (k + 1) 0) (v.getD (k + 2) 0) = true).card =
+      ∑ a ∈ Finset.range (V + 1), badCnt m a * wG u j k (V - a) := by
   rw [Finset.card_eq_sum_card_fiberwise (f := fun v : List Nat => (v.drop k).sum) (t := Finset.range (V + 1))]
   · refine Finset.sum_congr rfl fun a ha => ?_
     have ha := Finset.mem_range.mp ha
-    rw [wG, wG, ← Finset.card_product]
+    rw [← card_badCnt, wG, ← Finset.card_product]
     refine Finset.card_bij' (fun v _ => (v.drop k, v.take k)) (fun x _ => x.2 ++ x.1) ?_ ?_ ?_ ?_
     · intro v hv
       simp only [Finset.mem_filter, mem_wF, HalfOK] at hv
       obtain ⟨⟨⟨h1, h2, h3⟩, h4, h5⟩, h6⟩ := hv
-      have l7 : (v.drop k).length = 7 := by rw [List.length_drop]; omega
-      have lo := cnt0 _ l7 fun i hi => by simpa [List.getD_eq_getElem?_getD, List.getElem?_drop] using h5 i hi
+      have l3 : (v.drop k).length = 3 := by rw [List.length_drop]; omega
+      have g0 : (v.drop k).getD 0 0 = v.getD k 0 := by simp [List.getD_eq_getElem?_getD, List.getElem?_drop]
+      have g1 : (v.drop k).getD 1 0 = v.getD (k + 1) 0 := by simp [List.getD_eq_getElem?_getD, List.getElem?_drop]
+      have g2 : (v.drop k).getD 2 0 = v.getD (k + 2) 0 := by simp [List.getD_eq_getElem?_getD, List.getElem?_drop]
+      have hbad : foldBad m ((v.drop k).getD 0 0) ((v.drop k).getD 1 0) ((v.drop k).getD 2 0) = true := by rwa [g0, g1, g2]
+      obtain ⟨b0, b1, b2⟩ := foldBad_lt hm6 hbad
+      have lo : ∀ d ∈ v.drop k, d < m := fun d hd => by
+        obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hd
+        have : i = 0 ∨ i = 1 ∨ i = 2 := by omega
+        rcases this with rfl | rfl | rfl
+        · rwa [List.getD_eq_getElem _ _ hi] at b0
+        · rwa [List.getD_eq_getElem _ _ hi] at b1
+        · rwa [List.getD_eq_getElem _ _ hi] at b2
       have e := List.take_append_drop k v
       have es : (v.take k).sum + (v.drop k).sum = V := by rw [← List.sum_append, e, h3]
       have ec : (v.take k).count u + (v.drop k).count u = j := by rw [← List.count_append, e, h4]
       have c0 : (v.drop k).count u = 0 := List.count_eq_zero.mpr fun h => by have := lo _ h; omega
       simp only [Finset.mem_product, Finset.mem_filter, mem_wF, HalfOK]
-      exact ⟨⟨⟨l7, fun d hd => by have := lo d hd; omega, h6⟩, List.count_eq_zero.mpr fun h => by have := lo _ h; omega⟩,
-        ⟨by rw [List.length_take]; omega, fun d hd => h2 d (List.mem_of_mem_take hd), by omega⟩, by omega⟩
+      exact ⟨⟨⟨l3, lo, h6⟩, hbad⟩, ⟨by rw [List.length_take]; omega, fun d hd => h2 d (List.mem_of_mem_take hd), by omega⟩, by omega⟩
     · rintro ⟨q, p⟩ hx
       simp only [Finset.mem_product, Finset.mem_filter, mem_wF, HalfOK] at hx
       obtain ⟨⟨⟨h1, h2, h3⟩, h4⟩, ⟨h5, h6, h7⟩, h8⟩ := hx
-      have lo : ∀ d ∈ q, d < m := fun d hd => by
-        have := h2 d hd
-        have : d ≠ m := fun e => List.count_eq_zero.mp h4 (e ▸ hd)
-        omega
       simp only [Finset.mem_filter, mem_wF, HalfOK]
-      refine ⟨⟨⟨by rw [List.length_append]; omega, fun d hd => ?_, by rw [List.sum_append]; omega⟩, ?_, fun i hi => ?_⟩, ?_⟩
+      have g : ∀ i, (p ++ q).getD (k + i) 0 = q.getD i 0 := fun i => by
+        rw [List.getD_append_right _ _ _ _ (by omega), h5, Nat.add_sub_cancel_left]
+      refine ⟨⟨⟨by rw [List.length_append]; omega, fun d hd => ?_, by rw [List.sum_append]; omega⟩, ?_, ?_⟩, ?_⟩
       · rcases List.mem_append.mp hd with h | h
         · exact h6 d h
-        · have := lo d h; omega
-      · rw [List.count_append, h8, List.count_eq_zero.mpr fun h => by have := lo _ h; omega, Nat.add_zero]
-      · rw [List.getD_append_right _ _ _ _ (by omega), h5, Nat.add_sub_cancel_left, List.getD_eq_getElem _ _ (by omega)]
-        exact lo _ (List.getElem_mem _)
+        · have := h2 d h; omega
+      · rw [List.count_append, h8, List.count_eq_zero.mpr fun h => by have := h2 _ h; omega, Nat.add_zero]
+      · have g0 : (p ++ q).getD k 0 = q.getD 0 0 := by simpa using g 0
+        rw [g0, g 1, g 2]; exact h4
       · rw [← h5, List.drop_left]; exact h3
     · intro v _; exact List.take_append_drop k v
     · rintro ⟨q, p⟩ hx
@@ -110,12 +186,13 @@ theorem card_bad {m u : Nat} (hm : m ≤ u) (j k V : Nat) :
     have es : (v.take k).sum + (v.drop k).sum = V := by rw [← List.sum_append, List.take_append_drop, h.2.2]
     simp only [Finset.coe_range, Set.mem_Iio]; omega
 
-theorem sum_bad {m u j k V : Nat} (hm : 0 < m) (hu : 0 < u) (hj : j * u ≤ V) : ∑ a ∈ Finset.range (V + 1), wG m 0 7 a * wG u j k (V - a) = k.choose j * foldRow m u (V - j * u) (k - j) := by
-  rw [foldRow_eq hm hu, Finset.mul_sum]
+theorem sum_bad {m u j k V : Nat} (hu : 0 < u) (hj : j * u ≤ V) :
+    ∑ a ∈ Finset.range (V + 1), badCnt m a * wG u j k (V - a) = k.choose j * foldRow m u (V - j * u) (k - j) := by
+  rw [foldRow_eq hu, Finset.mul_sum]
   symm
   refine (Finset.sum_congr rfl fun a ha => ?_).trans (Finset.sum_subset (Finset.range_mono (by omega)) fun a ha hb => ?_)
   · have ha := Finset.mem_range.mp ha
-    rw [wG_eq, wG_eq, if_pos (by omega), if_pos (by omega), Nat.zero_mul, Nat.choose_zero_right, Nat.one_mul, Nat.sub_zero, Nat.sub_zero, Nat.sub_right_comm]
+    rw [wG_eq, if_pos (by omega), Nat.sub_right_comm]
     ring
   · have ha := Finset.mem_range.mp ha
     have hb : ¬ a < V - j * u + 1 := fun h => hb (Finset.mem_range.mpr h)
@@ -135,7 +212,7 @@ theorem card_le2 {S : Finset (List Nat)} {u : Nat} (P : List Nat → Prop) [Deci
 
 /-- Words that the signer takes. -/
 theorem words_skip {l : Nat} (hl : l < 4) : ((wF (htW l) (htL l) (htV l)).filter fun v => skipOK l v = true).card = N_SKIP l := by
-  have hw : 2 ≤ htW l ∧ 2 * (htW l - 1) ≤ htV l ∧ 0 < Fold.foldM l ∧ Fold.foldM l ≤ htW l - 1 ∧ Fold.foldA l + 7 = htL l := by interval_cases l <;> decide
+  have hw : 2 ≤ htW l ∧ 2 * (htW l - 1) ≤ htV l ∧ 6 ≤ Fold.foldM l ∧ Fold.foldM l ≤ htW l - 1 ∧ Fold.foldA l + 3 = htL l := by interval_cases l <;> decide
   obtain ⟨w1, w2, w3, w4, w5⟩ := hw
   have jl : ∀ j ∈ Finset.range 3, j * (htW l - 1) ≤ htV l := fun j hj => (Nat.mul_le_mul_right _ (by have := Finset.mem_range.mp hj; omega)).trans w2
   have e1 : ((wF (htW l) (htL l) (htV l)).filter fun v => v.count (htW l - 1) ≤ 2 ∧ True).card =
@@ -148,8 +225,11 @@ theorem words_skip {l : Nat} (hl : l < 4) : ((wF (htW l) (htL l) (htV l)).filter
       ∑ j ∈ Finset.range 3, (Fold.foldA l).choose j * foldRow (Fold.foldM l) (htW l - 1) (htV l - j * (htW l - 1)) (Fold.foldA l - j) := by
     rw [card_le2]
     refine Finset.sum_congr rfl fun j hj => ?_
-    rw [← sum_bad w3 (by omega) (jl j hj), ← card_bad w4, Nat.sub_add_cancel (by omega), w5]
-    exact congrArg Finset.card (Finset.filter_congr fun v _ => by unfold Fold.FoldOK; push Not; rfl)
+    rw [← sum_bad (by omega) (jl j hj), ← card_bad w3 w4, Nat.sub_add_cancel (by omega), w5]
+    refine congrArg Finset.card (Finset.filter_congr fun v _ => ?_)
+    unfold Fold.FoldOK foldBad
+    simp only [Bool.not_eq_true', Bool.and_eq_false_iff, Bool.or_eq_false_iff, decide_eq_false_iff_not]
+    tauto
   have e3 := Finset.card_filter_add_card_filter_not (s := (wF (htW l) (htL l) (htV l)).filter fun v => v.count (htW l - 1) ≤ 2 ∧ True) (fun v => Fold.FoldOK l v)
   rw [Finset.filter_filter, Finset.filter_filter] at e3
   simp only [and_true] at e1 e3

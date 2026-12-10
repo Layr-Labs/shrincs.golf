@@ -125,7 +125,7 @@ end
 /-- What `NodeCall.Ok` asks of node, index and nonce. -/
 def NodeOk (t : STree) (k i n : Nat) : Prop := t.HasNode k i ∧ n < 128 ∧ (t.inputs k i = none → n = 0)
 
-theorem mNonce_le (t : Nat) : mNonce t ≤ 45 := by unfold mNonce; split <;> decide
+theorem mNonce_le (t : Nat) : mNonce t ≤ 117 := by unfold mNonce; split <;> decide
 
 theorem fts_inputs {pos : PosN} {k i : Nat} (hk : k = 0) (hi : i < posU pos.val) : (STree.fts pos).inputs k i ≠ none := by
   unfold STree.inputs; dsimp only; rw [dif_pos ⟨hk, hi⟩]; exact Option.some_ne_none _

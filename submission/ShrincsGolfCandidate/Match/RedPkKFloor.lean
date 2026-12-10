@@ -35,7 +35,7 @@ theorem calls_foldChainM (h : Hash) (l tree lf ch : Nat) (es : List Node) : ∀ 
   | n + 1, st, nd => by rw [Fold.foldChainM, calls_bind, calls_hQuery, calls_foldChainM h l tree lf ch es n]; omega
 
 theorem calls_htLeafM_ge (h : Hash) (l tree lf : Nat) (co : List Nat) : htL l * (htW l - 1) ≤ calls h (htLeafM l tree lf co []) := by
-  have e : S2769.Fold.foldA l + 7 = htL l := by unfold S2769.Fold.foldA htL; split <;> omega
+  have e : S2769.Fold.foldA l + 3 = htL l := by unfold S2769.Fold.foldA htL; split <;> omega
   rw [htLeafM, calls_bind, calls_bind, ← e, Nat.add_mul, ← Nat.add_assoc]
   refine le_trans (Nat.add_le_add (calls_seqM_ge h _ _ fun c _ => ?_) (calls_seqM_ge h _ _ fun c _ => ?_)) (Nat.le_add_right _ _)
   · rw [calls_bind, calls_bind, calls_htChainM, calls_htChainM]

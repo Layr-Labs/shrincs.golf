@@ -19,7 +19,7 @@ theorem chT_nth {q n : ℕ} (hn : n ≤ q) (k : ℕ) : nth 0 (nth [] (chT q) n) 
 
 /-- A table of own signatures: rows of 16 entries. -/
 def OSh (O : List (List (List ℕ))) : Prop := ∀ v w, v + w < 8 → (nth [] (nth [] O v) w).length = 16
-theorem OWT_sh (wbF : ℕ → ℕ → ℕ → ℕ → ℕ) (N m W neg c0 c1 c2 c3 z0 z1 z2 z3 : ℕ) : OSh (OWT wbF N m W neg c0 c1 c2 c3 z0 z1 z2 z3) := fun v w h => by
+theorem OWT_sh (N m W neg c0 c1 c2 c3 z0 z1 z2 z3 : ℕ) : OSh (OWT N m W neg c0 c1 c2 c3 z0 z1 z2 z3) := fun v w h => by
   unfold OWT ownT
   rw [tb_rl, nth_rl _ _ (by omega), tb_rl, nth_rl _ _ (by simp only [Nat.sub_eq]; omega), tb_rl]; simp [rl]
 
@@ -93,7 +93,7 @@ theorem lawE_eq {m W Pw N q tE tR : ℕ} {CP CN : List (List ℕ)} {OP ON : List
     rw [shl, shl, chT_nth hs', pow_add, pow_mul, pow_mul]; ring
 
 /-! ### The numbers are the packed counts -/
-theorem nm_cnt {Om : Type} [Fintype Om] {dg : Om → Fin 4 → ℕ} {wbF : ℕ → ℕ → ℕ → ℕ → ℕ} {N c0 c1 c2 c3 mo te tr m W q : ℕ} (C : CodeOK dg wbF N c0 c1 c2 c3) (hm : Mo mo) (t1 : tE mo = te) (t2 : tR mo = tr) (hQ : ∀ Q, nE mo Q ≤ te ∧ nR mo Q ≤ tr)
+theorem nm_cnt {Om : Type} [Fintype Om] {dg : Om → Fin 4 → ℕ} {N c0 c1 c2 c3 mo te tr m W q : ℕ} (C : CodeOK dg N c0 c1 c2 c3) (hm : Mo mo) (t1 : tE mo = te) (t2 : tR mo = tr) (hQ : ∀ Q, nE mo Q ≤ te ∧ nR mo Q ≤ tr)
     {CP CN : List (List ℕ)} (hc : CfOK mo te tr CP CN) {OP ON : List (List (List ℕ))}
     (hO : ∀ v w S, v + w < 8 → S < 16 → (at3 OP v w S : ℤ) - at3 ON v w S = OZ dg ![c0, c1, c2, c3] mo (gV N m W) (((2 ^ W) ^ 16 : ℕ) : ℤ) v w S)
     {Z : Type} [Fintype Z] [DecidableEq Z] (M : Finset Z) (l : L16) {s a x : ℕ} (hs : Fintype.card Z = s) (hq : s ≤ q) (hM : M.card = a) (ha : a < 8) (hx : x ≤ s) (h0 : a + x ≠ 0) :
@@ -144,4 +144,35 @@ theorem nm_cn8 {mo te tr : ℕ} (hm : Mo mo) (t1 : tE mo = te) (t2 : tR mo = tr)
   · have h1 := hs_two mo l r
     rw [(mem_filter.mp hr).2] at h1
     omega
+
+theorem OWTW_sh (wb : ℕ → ℕ → ℕ → ℕ → ℕ) (N m W neg c0 c1 c2 c3 z0 z1 z2 z3 : ℕ) : OSh (OWTW wb N m W neg c0 c1 c2 c3 z0 z1 z2 z3) := fun v w h => by
+  unfold OWTW ownT
+  rw [tb_rl, nth_rl _ _ (by omega), tb_rl, nth_rl _ _ (by simp only [Nat.sub_eq]; omega), tb_rl]; simp [rl]
+
+theorem nm_cntW {Om : Type} [Fintype Om] {dg : Om → Fin 4 → ℕ} {wb : ℕ → ℕ → ℕ → ℕ → ℕ} {N c0 c1 c2 c3 mo te tr m W q : ℕ} (C : CodeOKW dg wb N c0 c1 c2 c3) (hm : Mo mo) (t1 : tE mo = te) (t2 : tR mo = tr) (hQ : ∀ Q, nE mo Q ≤ te ∧ nR mo Q ≤ tr)
+    {CP CN : List (List ℕ)} (hc : CfOK mo te tr CP CN) {OP ON : List (List (List ℕ))}
+    (hO : ∀ v w S, v + w < 8 → S < 16 → (at3 OP v w S : ℤ) - at3 ON v w S = OZ dg ![c0, c1, c2, c3] mo (gV N m W) (((2 ^ W) ^ 16 : ℕ) : ℤ) v w S)
+    {Z : Type} [Fintype Z] [DecidableEq Z] (M : Finset Z) (l : L16) {s a x : ℕ} (hs : Fintype.card Z = s) (hq : s ≤ q) (hM : M.card = a) (ha : a < 8) (hx : x ≤ s) (h0 : a + x ≠ 0) :
+    nmE W te tr OP ON (fun n S => nth 0 (nth [] (frG (bsL te tr (2 ^ (W * 16))) CP CN q) n) S) s a x = pack W (16 * (s - x + 1)) (cnt dg ![c0, c1, c2, c3] m (sN N) mo M l x) := by
+  have hMs : a ≤ s := by rw [← hM, ← hs]; exact card_le_univ M
+  have r := law_row C.cap hm m (sN N) W M l (hs.symm ▸ hx)
+  rw [hM, hs] at r
+  unfold nmE
+  rw [if_pos ha, if_neg h0]
+  set g : ℕ → ℕ → ℕ := fun n S => nth 0 (nth [] (frG (bsL te tr (2 ^ (W * 16))) CP CN q) n) S with hg
+  have key : rowZ dg ![c0, c1, c2, c3] mo (gV N m W) (((2 ^ W) ^ 16 : ℕ) : ℤ) a (s - a) x = (kRf OP g a (s - a) x : ℤ) - kRf ON g a (s - a) x := by
+    unfold rowZ kRf
+    simp only [Nat.cast_sum, Nat.cast_mul, Nat.cast_ite, Nat.cast_zero]
+    rw [← sum_sub_distrib]
+    refine sum_congr rfl fun v hv => ?_
+    have hv' := mem_range.mp hv
+    split_ifs with hx'
+    · rw [← mul_sub, ← sum_sub_distrib]
+      refine congrArg _ (sum_congr rfl fun S hS => ?_)
+      have e := frG_ok hm t1 t2 hQ hc q (2 ^ (W * 16)) (n := s - a - (x - v)) (by omega) (mem_range.mp hS)
+      rw [← hO v (a - v) S (by omega) (mem_range.mp hS), ← pow_mul 2 W 16, ← e]; ring
+    · simp
+  change rowZ dg ![c0, c1, c2, c3] mo (gV N m W) _ a (s - a) x = _ at r
+  rw [key] at r
+  omega
 end P512E

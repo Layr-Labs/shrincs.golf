@@ -85,10 +85,10 @@ open Classical in
 /-- Message calls of `w`. -/
 noncomputable def isMsg (w : WotsLeaf) (q : Query) : Bool := decide (∃ a b, q = msgQ w a b)
 
-/-- Refused words: at most one answer in `2 ^ 24`. -/
-theorem bad_count : ∀ l < 4, N_SKIP l ≤ N_HTX l ∧ K_HIT_144 * (N_HTX l - N_SKIP l) * 2 ^ 112 * 2 ^ 24 ≤ 2 ^ 256 := by decide +kernel
+/-- Refused words: at most one answer in `48 * 82900`. -/
+theorem bad_count : ∀ l < 4, N_SKIP l ≤ N_HTX l ∧ K_HIT_144 * (N_HTX l - N_SKIP l) * 2 ^ 112 * (48 * 82900) ≤ 2 ^ 256 := by decide +kernel
 
-theorem sig_le {l cr : Nat} (hl : l < 4) (hc : cr < htCarryT l) : sig (accU (skipOK l) l cr).bad ≤ ENNReal.ofReal (1 / 2 ^ 24) := by
+theorem sig_le {l cr : Nat} (hl : l < 4) (hc : cr < htCarryT l) : sig (accU (skipOK l) l cr).bad ≤ ENNReal.ofReal (1 / (48 * 82900)) := by
   classical
   have h1 := card_target hl hc fun v => ¬ skipOK l v = true
   have hn := Finset.card_filter_add_card_filter_not (s := Finset.range (N_HTX l)) fun r => skipOK l (unrankWots l r) = true
@@ -103,36 +103,36 @@ theorem sig_le {l cr : Nat} (hl : l < 4) (hc : cr < htCarryT l) : sig (accU (ski
   obtain ⟨y, hy⟩ : ∃ y, y = K_HIT_144 * (N_HTX l - N_SKIP l) * 2 ^ 112 := ⟨_, rfl⟩
   rw [← hy] at h1 h2
   rw [sig, probEvent_uniformSample, hc', e, h1]
-  have h3 : (y : ℝ) * 2 ^ 24 ≤ 2 ^ 256 := by exact_mod_cast h2
-  have h4 : (y : ℝ) / (2 ^ 256 : ℕ) ≤ 1 / 2 ^ 24 := by
+  have h3 : (y : ℝ) * (48 * 82900) ≤ 2 ^ 256 := by exact_mod_cast h2
+  have h4 : (y : ℝ) / (2 ^ 256 : ℕ) ≤ 1 / (48 * 82900) := by
     rw [Nat.cast_pow, Nat.cast_ofNat, div_le_div_iff₀ (by positivity) (by positivity)]; linarith
   refine le_of_eq_of_le ?_ (ENNReal.ofReal_le_ofReal h4)
   rw [ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_natCast, ENNReal.ofReal_natCast]
 
-theorem top_le : ∀ l < 3, mTop l ≤ 2 ^ 16 * 22 := by decide
+theorem top_le : ∀ l < 3, mTop l ≤ 82900 * 16 := by decide
 
 /-- **`SKIP_K + 1` refused words** among the offers of tree `l`. -/
-theorem many_le {l cr : Nat} (hl : l < 3) (hc : cr < htCarryT (l + 1)) : many (accU (skipOK (l + 1)) (l + 1) cr) (mTop l) ≤ ENNReal.ofReal (1 / 2 ^ 78) := by
-  have h1 : 1 + sig (accU (skipOK (l + 1)) (l + 1) cr).bad * 256 ≤ ENNReal.ofReal (1 + 1 / 2 ^ 16) := by
-    refine (add_le_add_right (mul_le_mul_left (sig_le (by omega) hc) 256) 1).trans (le_of_eq ?_)
-    rw [ENNReal.ofReal_add (by norm_num) (by positivity), ENNReal.ofReal_one, ← ENNReal.ofReal_ofNat 256, ← ENNReal.ofReal_mul (by positivity)]
+theorem many_le {l cr : Nat} (hl : l < 3) (hc : cr < htCarryT (l + 1)) : many (accU (skipOK (l + 1)) (l + 1) cr) (mTop l) ≤ ENNReal.ofReal (1 / 2 ^ 55) := by
+  have h1 : 1 + sig (accU (skipOK (l + 1)) (l + 1) cr).bad * 48 ≤ ENNReal.ofReal (1 + 1 / 82900) := by
+    refine (add_le_add_right (mul_le_mul_left (sig_le (by omega) hc) 48) 1).trans (le_of_eq ?_)
+    rw [ENNReal.ofReal_add (by norm_num) (by positivity), ENNReal.ofReal_one, ← ENNReal.ofReal_ofNat 48, ← ENNReal.ofReal_mul (by positivity)]
     norm_num
-  have h2 : ((1 : ℝ) + 1 / 2 ^ 16) ^ 2 ^ 16 ≤ 2.7182818286 := by
+  have h2 : ((1 : ℝ) + 1 / 82900) ^ 82900 ≤ 2.7182818286 := by
     refine (pow_le_pow_left₀ (by positivity) ((add_comm _ _).trans_le (Real.add_one_le_exp _)) _).trans ?_
-    rw [← Real.exp_nat_mul, show ((2 ^ 16 : ℕ) : ℝ) * (1 / 2 ^ 16) = 1 by norm_num]
+    rw [← Real.exp_nat_mul, show ((82900 : ℕ) : ℝ) * (1 / 82900) = 1 by norm_num]
     exact Real.exp_one_lt_d9.le
-  have h3 : ((1 : ℝ) + 1 / 2 ^ 16) ^ mTop l ≤ 2.7182818286 ^ 22 :=
-    (pow_le_pow_right₀ (by norm_num) (top_le l hl)).trans (by rw [pow_mul]; exact pow_le_pow_left₀ (by positivity) h2 22)
+  have h3 : ((1 : ℝ) + 1 / 82900) ^ mTop l ≤ 2.7182818286 ^ 16 :=
+    (pow_le_pow_right₀ (by norm_num) (top_le l hl)).trans (by rw [pow_mul]; exact pow_le_pow_left₀ (by positivity) h2 16)
   unfold many
   refine (ENNReal.div_le_div_right (pow_le_pow_left₀ bot_le h1 _) _).trans ?_
-  rw [← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_ofNat 256, ← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_div_of_pos (by positivity)]
+  rw [← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_ofNat 48, ← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_div_of_pos (by positivity)]
   refine ENNReal.ofReal_le_ofReal ((div_le_div_of_nonneg_right h3 (by positivity)).trans ?_)
   norm_num [SKIP_K]
 
 /-- Twins, short lists and refused words together. -/
 theorem err_all {l cr : Nat} (hl : l < 3) (hc : cr < htCarryT (l + 1)) (x : ℝ≥0∞) :
     ENNReal.ofReal (Match.errG (1 / 2 ^ 126) (shp (htShape l))) + (x + many (accU (skipOK (l + 1)) (l + 1) cr) (mTop l)) ≤ ENNReal.ofReal (eU l) + x := by
-  refine (add_le_add (ENNReal.ofReal_le_ofReal (errG_up hl)) (add_le_add_right (many_le hl hc) x)).trans (le_of_eq_of_le ?_ (add_le_add_left (ENNReal.ofReal_le_ofReal (show wHt l + 1 / 2 ^ 85 + 1 / 2 ^ 78 ≤ eU l by unfold eU; linarith [show (1 : ℝ) / 2 ^ 85 + 1 / 2 ^ 78 ≤ 1 / 2 ^ 77 by norm_num])) x))
+  refine (add_le_add (ENNReal.ofReal_le_ofReal (errG_up hl)) (add_le_add_right (many_le hl hc) x)).trans (le_of_eq_of_le ?_ (add_le_add_left (ENNReal.ofReal_le_ofReal (show wHt l + 1 / 2 ^ 85 + 1 / 2 ^ 55 ≤ eU l by unfold eU; linarith [show (1 : ℝ) / 2 ^ 85 + 1 / 2 ^ 55 ≤ 1 / 2 ^ 54 by norm_num])) x))
   rw [ENNReal.ofReal_add (add_nonneg (by unfold wHt; split <;> positivity) (by positivity)) (by positivity)]; ring
 
 /-- Both bounds for the failure of one search. -/
@@ -168,7 +168,7 @@ theorem unsent_law (w : WotsLeaf) (h0 : w.l.val ≠ 0) :
 
 /-! ### Numbers -/
 
-theorem acc_count : ∀ l < 4, l ≠ 0 → K_HIT_144 * N_SKIP l * 2 ^ 112 * 47000 ≤ 2 ^ 256 ∧ 2 ^ 256 ≤ K_HIT_144 * N_SKIP l * 2 ^ 112 * 57000 := by decide +kernel
+theorem acc_count : ∀ l < 4, l ≠ 0 → K_HIT_144 * N_SKIP l * 2 ^ 112 * 46000 ≤ 2 ^ 256 ∧ 2 ^ 256 ≤ K_HIT_144 * N_SKIP l * 2 ^ 112 * 57000 := by decide +kernel
 
 theorem rho_eq {l : Nat} (hl : l < 4) : rho (accU (skipOK l) l 0) = ENNReal.ofReal (1 - (K_HIT_144 * N_SKIP l * 2 ^ 112 : Nat) / 2 ^ 256) := by
   classical
@@ -190,22 +190,22 @@ theorem rho_eq {l : Nat} (hl : l < 4) : rho (accU (skipOK l) l 0) = ENNReal.ofRe
     rw [Nat.cast_pow, Nat.cast_ofNat, eq_div_iff (by positivity), sub_mul, div_mul_cancel₀ _ (by positivity)]; linarith
   rw [h3, ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_natCast, ENNReal.ofReal_natCast]
 
-theorem rho_bounds {l : Nat} (hl : l < 4) (h0 : l ≠ 0) : ENNReal.ofReal (46999 / 47000) ≤ rho (accU (skipOK l) l 0) ∧ rho (accU (skipOK l) l 0) ≤ ENNReal.ofReal (56999 / 57000) := by
+theorem rho_bounds {l : Nat} (hl : l < 4) (h0 : l ≠ 0) : ENNReal.ofReal (45999 / 46000) ≤ rho (accU (skipOK l) l 0) ∧ rho (accU (skipOK l) l 0) ≤ ENNReal.ofReal (56999 / 57000) := by
   obtain ⟨h1, h2⟩ := acc_count l hl h0
   rw [rho_eq hl]
   obtain ⟨y, hy⟩ : ∃ y, y = K_HIT_144 * N_SKIP l * 2 ^ 112 := ⟨_, rfl⟩
   rw [← hy] at h1 h2 ⊢
-  have h1 : (y : ℝ) * 47000 ≤ 2 ^ 256 := by exact_mod_cast h1
+  have h1 : (y : ℝ) * 46000 ≤ 2 ^ 256 := by exact_mod_cast h1
   have h2 : (2 : ℝ) ^ 256 ≤ y * 57000 := by exact_mod_cast h2
-  have a1 : (y : ℝ) / 2 ^ 256 ≤ 1 / 47000 := by rw [div_le_div_iff₀ (by positivity) (by positivity)]; linarith
+  have a1 : (y : ℝ) / 2 ^ 256 ≤ 1 / 46000 := by rw [div_le_div_iff₀ (by positivity) (by positivity)]; linarith
   have a2 : (1 : ℝ) / 57000 ≤ y / 2 ^ 256 := by rw [div_le_div_iff₀ (by positivity) (by positivity)]; linarith
   exact ⟨ENNReal.ofReal_le_ofReal (by linarith), ENNReal.ofReal_le_ofReal (by linarith)⟩
 
-theorem pow_lo : 47000 ^ 47000 ≤ 4 * 46999 ^ 47000 := by decide +kernel
+theorem pow_lo : 46000 ^ 46000 ≤ 4 * 45999 ^ 46000 := by decide +kernel
 theorem pow_hi : 2 * 56999 ^ 57000 ≤ 57000 ^ 57000 := by decide +kernel
-theorem tops : ∀ l < 4, l ≠ 0 → mTop (l - 1) ≤ 47000 * 30 ∧ 57000 * 15 ≤ mTop (l - 1) := by decide
+theorem tops : ∀ l < 4, l ≠ 0 → mTop (l - 1) ≤ 46000 * 30 ∧ 57000 * 15 ≤ mTop (l - 1) := by decide
 
-theorem real_lo : (1 : ℝ) / 4 ≤ (46999 / 47000) ^ 47000 := by
+theorem real_lo : (1 : ℝ) / 4 ≤ (45999 / 46000) ^ 46000 := by
   rw [div_pow, div_le_div_iff₀ (by norm_num) (by positivity), one_mul, mul_comm]
   exact_mod_cast pow_lo
 theorem real_hi : ((56999 : ℝ) / 57000) ^ 57000 ≤ 1 / 2 := by
@@ -217,7 +217,7 @@ theorem dead (w : WotsLeaf) (h0 : w.l.val ≠ 0) : 1 / 2 ^ 60 ≤ Pr[fun f : Tim
   refine le_trans ?_ (unsent_law w h0).1
   refine le_trans ?_ (pow_le_pow_left₀ bot_le (rho_bounds w.l.isLt h0).1 _)
   rw [← ENNReal.ofReal_pow (by norm_num)]
-  have h1 : ((1 : ℝ) / 4) ^ 30 ≤ (46999 / 47000) ^ mTop (w.l.val - 1) :=
+  have h1 : ((1 : ℝ) / 4) ^ 30 ≤ (45999 / 46000) ^ mTop (w.l.val - 1) :=
     (pow_le_pow_left₀ (by norm_num) real_lo 30).trans (by rw [← pow_mul]; exact pow_le_pow_of_le_one (by norm_num) (by norm_num) (tops _ w.l.isLt h0).1)
   refine le_trans (le_of_eq ?_) (ENNReal.ofReal_le_ofReal h1)
   rw [show ((1 : ℝ) / 4) ^ 30 = 1 / 2 ^ 60 by norm_num, ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_one, ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]

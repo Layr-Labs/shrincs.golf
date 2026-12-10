@@ -171,20 +171,20 @@ def htChainM (l tree lf ch : Nat) : Nat → Nat → Node → OracleComp HashSpec
 /-! The folded leaf (`FoldLeaf.lean`): the last 7 chains absorb the ends of the others. -/
 namespace Fold
 open ShrincsGolfCandidate.S2769.Fold (foldA foldM FoldOK)
-/-- The pair that the step from height `st` hashes. -/
-def foldIx (l st : Nat) : Nat := (htW l - 2 - st) % foldM l
+/-- The pair that the step from height `st` of absorbing chain `c` hashes (staggered cyclic offsets `0, 3, 6` mod `foldM l`). -/
+def foldIx (l c st : Nat) : Nat := (3 * (c - foldA l) + (htW l - 2 - st)) % foldM l
 /-- Pair `p` of the ends `es`; a missing end is 0. -/
 def pairOf (es : List Node) (p : Nat) : Node × Node := (es.getD (2 * p) 0, es.getD (2 * p + 1) 0)
 
 /-- Step of an absorbing chain: `wireF` with two more nodes in the same block. -/
 def wireFold (l tree lf c st : Nat) (x : Node) (t : Node × Node) : Query := wireCircuit 1 (by decide) KIND_F_HT l tree lf c st [x, t.1, t.2]
-/-- Leaf hash over the 7 absorbing ends. -/
-def wireFoldLeaf (l tree lf : Nat) (es : List Node) : Query := wireCircuit 2 (by decide) KIND_WOTS_LEAF l tree lf 0 0 es
+/-- Leaf hash over the 3 absorbing ends: 1 SHA-256 block. -/
+def wireFoldLeaf (l tree lf : Nat) (es : List Node) : Query := wireCircuit 1 (by decide) KIND_WOTS_LEAF l tree lf 0 0 es
 
 def foldChainM (l tree lf c : Nat) (es : List Node) : Nat → Nat → Node → OracleComp HashSpec Node
   | _, 0, x => pure x
   | st, n + 1, x => do
-      let ans ← hQuery (wireFold l tree lf c st x (pairOf es (foldIx l st)))
+      let ans ← hQuery (wireFold l tree lf c st x (pairOf es (foldIx l c st)))
       foldChainM l tree lf c es (st + 1) n (chainNodeOf ans)
 
 /-- The verifier's ordinary chains for the word `ds`, from the sent values `x`. -/
@@ -192,7 +192,7 @@ def lowM (l tree lf : Nat) (ds : List Nat) (x : Nat → Node) : OracleComp HashS
   seqM (fun c => htChainM l tree lf c (htW l - 1 - ds.getD c 0) (ds.getD c 0) (x c)) (foldA l) 0
 /-- Its absorbing chains, with the ends `es` of the ordinary ones. -/
 def highM (l tree lf : Nat) (ds : List Nat) (x : Nat → Node) (es : List Node) : OracleComp HashSpec (List Node) :=
-  seqM (fun c => foldChainM l tree lf c es (htW l - 1 - ds.getD c 0) (ds.getD c 0) (x c)) 7 (foldA l)
+  seqM (fun c => foldChainM l tree lf c es (htW l - 1 - ds.getD c 0) (ds.getD c 0) (x c)) 3 (foldA l)
 /-- **The folded leaf**: the leaf node for the word `ds` and the sent values `x`. -/
 def foldLeafM (l tree lf : Nat) (ds : List Nat) (x : Nat → Node) : OracleComp HashSpec Node := do
   let es ← lowM l tree lf ds x
@@ -212,7 +212,7 @@ def htLeafM (l tree lf : Nat) (coefs ds : List Nat) : OracleComp HashSpec (Node 
   let ts ← seqM (fun c => do
     let mid ← Fold.foldChainM l tree lf c (cs.map Prod.fst) 0 (htW l - 1 - ds.getD c 0) (startOf coefs lf c)
     let fin ← Fold.foldChainM l tree lf c (cs.map Prod.fst) (htW l - 1 - ds.getD c 0) (ds.getD c 0) mid
-    pure (fin, mid)) 7 (foldA l)
+    pure (fin, mid)) 3 (foldA l)
   let ans ← hQuery (Fold.wireFoldLeaf l tree lf (ts.map Prod.fst))
   pure (merkleNodeOf ans, (cs ++ ts).map Prod.snd)
 

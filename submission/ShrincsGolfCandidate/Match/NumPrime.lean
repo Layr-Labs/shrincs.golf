@@ -1,26 +1,24 @@
 import ShrincsGolfCandidate.Match.NumSheet
 import ShrincsGolfCandidate.S2795.RedFieldLucas
-/-! The modulus `PF` of the chain starts is prime. PF = 136 * 2^121 - 1 of 2759; certificate from `Next60Num.lean`. -/
-set_option maxRecDepth 100000
-set_option exponentiation.threshold 100000000
+/-! The modulus `PF` of the chain starts is prime. PF = 137 * 2^121 - 83 of 2,759 (`364208470845066949175643134516814413741`). -/
 namespace Match2769
 open ShrincsGolfCandidate.S2795.Red
-private theorem prime_470203441 : Nat.Prime 470203441 :=
-  prime_of_lucasOk (a := 19) (qs := [2, 2, 2, 2, 3, 5, 7, 279883])
+private theorem prime_0 : Nat.Prime 59352217 :=
+  prime_of_lucasOk (a := 13) (qs := [2, 2, 2, 3, 7, 11, 32117])
+    (by simp only [List.forall_mem_cons]; exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by simp⟩) (by decide +kernel)
+private theorem prime_1 : Nat.Prime 16640051 :=
+  prime_of_lucasOk (a := 2) (qs := [2, 5, 5, 7, 47543])
+    (by simp only [List.forall_mem_cons]; exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by simp⟩) (by decide +kernel)
+private theorem prime_2 : Nat.Prime 195961201 :=
+  prime_of_lucasOk (a := 13) (qs := [2, 2, 2, 2, 3, 5, 5, 73, 2237])
+    (by simp only [List.forall_mem_cons]; exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by simp⟩) (by decide +kernel)
+private theorem prime_3 : Nat.Prime 138780568291 :=
+  prime_of_lucasOk (a := 3) (qs := [2, 3, 5, 7, 13, 37, 149, 9221])
     (by simp only [List.forall_mem_cons]; exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by simp⟩) (by decide +kernel)
-private theorem prime_0 : Nat.Prime 13669671641 :=
-  prime_of_lucasOk (a := 6) (qs := [2, 2, 2, 5, 3169, 107839])
-    (by simp only [List.forall_mem_cons]; exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by simp⟩) (by decide +kernel)
-private theorem prime_1 : Nat.Prime 20413824617972093778857 :=
-  prime_of_lucasOk (a := 3) (qs := [2, 2, 2, 397, 470203441, 13669671641])
-    (by simp only [List.forall_mem_cons]; exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, prime_470203441, prime_0, by simp⟩) (by decide +kernel)
-private theorem prime_2 : Nat.Prime 268409621538735109172174071369 :=
-  prime_of_lucasOk (a := 11) (qs := [2, 2, 2, 3, 3, 182617, 20413824617972093778857])
-    (by simp only [List.forall_mem_cons]; exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, prime_1, by simp⟩) (by decide +kernel)
-private theorem prime_3 : Nat.Prime 32209154584648213100660888564281 :=
-  prime_of_lucasOk (a := 7) (qs := [2, 2, 2, 3, 5, 268409621538735109172174071369])
-    (by simp only [List.forall_mem_cons]; exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, prime_2, by simp⟩) (by decide +kernel)
+private theorem prime_4 : Nat.Prime 2715217708538337405365952247 :=
+  prime_of_lucasOk (a := 3) (qs := [2, 3, 16640051, 195961201, 138780568291])
+    (by simp only [List.forall_mem_cons]; exact ⟨by norm_num, by norm_num, prime_1, prime_2, prime_3, by simp⟩) (by decide +kernel)
 theorem prime_PF : Nat.Prime PF :=
-  prime_of_lucasOk (a := 3) (qs := [2, 3, 3, 5, 191, 653, 32209154584648213100660888564281])
-    (by simp only [List.forall_mem_cons]; exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, prime_3, by simp⟩) (by decide +kernel)
+  prime_of_lucasOk (a := 2) (qs := [2, 2, 5, 113, 59352217, 2715217708538337405365952247])
+    (by simp only [List.forall_mem_cons]; exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, prime_0, prime_4, by simp⟩) (by decide +kernel)
 end Match2769

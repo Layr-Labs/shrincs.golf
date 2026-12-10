@@ -63,8 +63,8 @@ theorem slotBits_le (p : HTPos) (j : Nat) : (slotBits p).getD j 0 ≤ 19 := by
   refine getD_le (fun x hx => ?_) j
   simp only [slotBits, List.mem_append, List.mem_map, List.mem_flatMap] at hx
   rcases hx with ⟨k, -, rfl⟩ | ⟨l, -, k, -, rfl⟩
-  · unfold ftsBits; split_ifs <;> [exact Nat.zero_le _; exact mBit_le _ _]
-  · unfold layBits; split_ifs <;> [exact Nat.zero_le _; exact mBit_le _ _]
+  · unfold ftsBits; split_ifs <;> [decide; exact mBit_le _ _]
+  · unfold layBits; split_ifs <;> [decide; exact mBit_le _ _]
 
 theorem slotBase_ok (p : HTPos) (sg : ParsedSig) (hh : ∀ j, sg.hi j < 144) (j : Nat) :
     slotBase p sg j % 2 ^ (slotBits p).getD j 0 = 0 ∧ slotBase p sg j + 2 ^ (slotBits p).getD j 0 ≤ 2 ^ 128 := by

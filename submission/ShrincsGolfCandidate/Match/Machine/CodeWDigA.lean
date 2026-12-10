@@ -16,34 +16,34 @@ set_option maxRecDepth 8000
 /-! ### The words of the two routines: same places and lengths as at 2,762 -/
 
 def CODE_check_hmsg : List (BitVec 32) := [
-  0x000012b7#32, 0x04028293#32, 0x01000337#32, 0xc7030313#32, 0x0082b703#32, 0x00e75713#32, 0x00033383#32, 0x0a777463#32, 0x0102b783#32, 0x0027d793#32,
+  0x000012b7#32, 0x04028293#32, 0x01000337#32, 0xc7030313#32, 0x0082b703#32, 0x01e75713#32, 0x00033383#32, 0x0a777463#32, 0x0102b783#32, 0x0047d793#32,
   0x00833383#32, 0x0877fc63#32, 0x0182b803#32, 0x00185813#32, 0x03833383#32, 0x08787463#32, 0x01033383#32, 0x02775e33#32, 0x02033383#32, 0x027e0e33#32,
   0x01833383#32, 0x02785eb3#32, 0x01de0e33#32, 0x02833383#32, 0x067e7263#32, 0x03033383#32, 0x027e75b3#32, 0x0002bf03#32, 0x009f5693#32, 0x1ff6f693#32,
   0x02700393#32, 0x02775e33#32, 0x08700393#32, 0x027e7e33#32, 0x004e1e13#32, 0x019f5e93#32, 0x00fefe93#32, 0x01de0e33#32, 0x61800e93#32, 0x00500393#32,
   0x00000613#32, 0x01de6863#32, 0x41de0e33#32, 0x00600393#32, 0x13800613#32, 0x027e5e33#32, 0x01c60633#32, 0x00100513#32, 0x00008067#32, 0x00000513#32,
   0x00008067#32]
 def CODE_decode_hmsg_fields : List (BitVec 32) := [
-  0x000012b7#32, 0x04028293#32, 0x0a028f93#32, 0x0002b703#32, 0x0082b783#32, 0x00e7d313#32, 0x02700393#32, 0x02737e33#32, 0x007e1e13#32, 0x01275e93#32,
-  0x07fefe93#32, 0x01de0e33#32, 0x00001eb7#32, 0x2c0e8e93#32, 0x00500393#32, 0x00000813#32, 0x01de6863#32, 0x41de0e33#32, 0x00600393#32, 0x3c000813#32,
-  0x027e5e33#32, 0x01c80833#32, 0x1ff77393#32, 0x007fb423#32, 0x010fb823#32, 0x00dfbc23#32, 0x02cfb023#32, 0x00981e13#32, 0x01c3e3b3#32, 0x01369e13#32,
-  0x01c3e3b3#32, 0x01c61e13#32, 0x01c3e3b3#32, 0x007fb023#32, 0x3c083393#32, 0x13863e13#32, 0x01c383b3#32, 0x00600e13#32, 0x407e03b3#32, 0x027fbc23#32,
-  0x01d75e13#32, 0xfff00e93#32, 0x007e9eb3#32, 0xfffece93#32, 0x01de7e33#32, 0x03cfb823#32, 0x02375313#32, 0x03279e93#32, 0x015ede93#32, 0x01d36333#32,
-  0x0102be83#32, 0x003efe93#32, 0x02be9e93#32, 0x01d36333#32, 0x0182be83#32, 0x001efe93#32, 0x02de9e93#32, 0x01d36333#32, 0x3c028813#32, 0x07080893#32,
-  0x01080f13#32, 0x00f37e93#32, 0x00435313#32, 0x01d83023#32, 0x09c83023#32, 0x004e1e13#32, 0x01de6e33#32, 0x1ffe7e13#32, 0x00880813#32, 0xffe860e3#32,
-  0x00737e93#32, 0x00335313#32, 0x01d83023#32, 0x09c83023#32, 0x003e1e13#32, 0x01de6e33#32, 0x1ffe7e13#32, 0x00880813#32, 0xff1860e3#32, 0x00683023#32,
-  0x09c83023#32, 0x00e7d313#32, 0x000013b7#32, 0x49138393#32, 0x02735333#32, 0x0ff00393#32, 0x00ffeeb7#32, 0x02737e33#32, 0x02735333#32, 0x01de0e33#32,
-  0x4f0e4e03#32, 0x09c83823#32, 0x02737e33#32, 0x02735333#32, 0x01de0e33#32, 0x5f0e4e03#32, 0x09c83c23#32, 0x02737e33#32, 0x01de0e33#32, 0x6f0e4e03#32,
-  0x11c83023#32, 0x0a080813#32, 0x0102b303#32, 0x00235313#32, 0x03080f13#32, 0x06080f93#32, 0x01000eb7#32, 0x02737e33#32, 0x02735333#32, 0x01de0e33#32,
-  0x970e4e03#32, 0x01c83023#32, 0x00880813#32, 0xffe864e3#32, 0x0182b303#32, 0x00135313#32, 0x030f0f13#32, 0xfdf86ce3#32, 0x00008067#32]
+  0x000012b7#32, 0x04028293#32, 0x00001fb7#32, 0x0e0f8f93#32, 0x0002b703#32, 0x0082b783#32, 0x01e7d313#32, 0x02700393#32, 0x02737e33#32, 0x007e1e13#32,
+  0x01275e93#32, 0x07fefe93#32, 0x01de0e33#32, 0x00001eb7#32, 0x2c0e8e93#32, 0x00500393#32, 0x00000813#32, 0x01de6863#32, 0x41de0e33#32, 0x00600393#32,
+  0x3c000813#32, 0x027e5e33#32, 0x01c80833#32, 0x1ff77393#32, 0x007fb423#32, 0x010fb823#32, 0x00dfbc23#32, 0x02cfb023#32, 0x00981e13#32, 0x01c3e3b3#32,
+  0x01369e13#32, 0x01c3e3b3#32, 0x01c61e13#32, 0x01c3e3b3#32, 0x007fb023#32, 0x3c083393#32, 0x13863e13#32, 0x01c383b3#32, 0x00600e13#32, 0x407e03b3#32,
+  0x027fbc23#32, 0x01d75e13#32, 0xfff00e93#32, 0x007e9eb3#32, 0xfffece93#32, 0x01de7e33#32, 0x03fe7e13#32, 0x03cfb823#32, 0x02375313#32, 0x02f79e93#32,
+  0x012ede93#32, 0x01d36333#32, 0x00001837#32, 0x40080813#32, 0x07080893#32, 0x01080f13#32, 0x00f37e93#32, 0x00435313#32, 0x01d83023#32, 0x09c83023#32,
+  0x004e1e13#32, 0x01de6e33#32, 0x1ffe7e13#32, 0x00880813#32, 0xffe860e3#32, 0x00737e93#32, 0x00335313#32, 0x01d83023#32, 0x09c83023#32, 0x003e1e13#32,
+  0x01de6e33#32, 0x1ffe7e13#32, 0x00880813#32, 0xff1860e3#32, 0x00683023#32, 0x09c83023#32, 0x0117de13#32, 0x1ffe7e13#32, 0x00fffeb7#32, 0x01de0e33#32,
+  0x570e4e03#32, 0x09c83823#32, 0x01a7de13#32, 0x00fe7e13#32, 0x0102b703#32, 0x00f77313#32, 0x00431313#32, 0x006e6e33#32, 0x0182b883#32, 0x0018f313#32,
+  0x00831313#32, 0x006e6e33#32, 0x01de0e33#32, 0x770e4e03#32, 0x09c83c23#32, 0x01e7d313#32, 0x000013b7#32, 0x49138393#32, 0x02735333#32, 0x08f00393#32,
+  0x02737e33#32, 0x11c83023#32, 0x0a080813#32, 0x00475313#32, 0x03080f13#32, 0x06080f93#32, 0x0ff00393#32, 0x01000eb7#32, 0x02737e33#32, 0x02735333#32,
+  0x01de0e33#32, 0x970e4e03#32, 0x01c83023#32, 0x00880813#32, 0xffe864e3#32, 0x0018d313#32, 0x030f0f13#32, 0xfdf86ee3#32, 0x00008067#32]
 
 /-! ### The decoder with literals -/
 
-abbrev HMSG_BASE : Nat := 39 * 135 * 255 * 255 * 255
+abbrev HMSG_BASE : Nat := 39 * 135 * 143
 abbrev HMSG_MID : Nat := 255 ^ 6
-abbrev HMSG_Q1 : Nat := 2 ^ 50 / HMSG_BASE
-abbrev HMSG_Q2 : Nat := 2 ^ 62 / HMSG_MID
+abbrev HMSG_Q1 : Nat := 2 ^ 34 / HMSG_BASE
+abbrev HMSG_Q2 : Nat := 2 ^ 60 / HMSG_MID
 abbrev HMSG_Q3 : Nat := 2 ^ 63 / HMSG_MID
-abbrev HMSG_T : Nat := 110000
+abbrev HMSG_T : Nat := 112600
 abbrev HMSG_K : Nat := HMSG_Q1 * HMSG_Q3 / HMSG_T
 def dgRaw (a : BitVec 256) : Nat := raw p60 a
 def dgF1 (a : BitVec 256) : Nat := f1 p60 a
@@ -77,15 +77,15 @@ theorem dw_lt (a : BitVec 256) (i : Nat) : dw a i < 2 ^ 64 := (a.extractLsb' (64
 theorem hout_dw {s : MachineState} {a : BitVec 256} (h : HoutAt s a) (i : Nat) (hi : i < 4) : s.getMem (BitVec.ofNat 64 (0x1040 + 8 * i)) = BitVec.ofNat 64 (dw a i) := by
   rw [dw, BitVec.ofNat_toNat, BitVec.setWidth_eq, ← h i hi, ← bv_ofNat_add]
 
-theorem dg_fields (a : BitVec 256) : dgF1 a = dw a 1 / 2 ^ 14 ∧ dgF2 a = dw a 2 / 2 ^ 2 ∧ dgF3 a = dw a 3 / 2 ^ 1 ∧
-    dgRaw a = dw a 0 + dw a 1 % 2 ^ 14 * 2 ^ 64 + dw a 2 % 2 ^ 2 * 2 ^ 78 + dw a 3 % 2 ^ 1 * 2 ^ 80 := by
+theorem dg_fields (a : BitVec 256) : dgF1 a = dw a 1 / 2 ^ 30 ∧ dgF2 a = dw a 2 / 2 ^ 4 ∧ dgF3 a = dw a 3 / 2 ^ 1 ∧
+    dgRaw a = dw a 0 + dw a 1 % 2 ^ 30 * 2 ^ 64 + dw a 2 % 2 ^ 4 * 2 ^ 94 + dw a 3 % 2 ^ 1 * 2 ^ 98 := by
   have := a.isLt
   simp only [dgF1, dgF2, dgF3, dgRaw, raw, f1, f2, f3, Par.W1, Par.W2, Par.W3, p60, dw, Nat.reduceSub, Nat.reduceAdd, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow]
   generalize a.toNat = x at *
-  have k14 : ∀ y, y % 18446744073709551616 % 16384 = y % 16384 := fun y => by omega
-  have k2 : ∀ y, y % 18446744073709551616 % 4 = y % 4 := fun y => by omega
+  have k30 : ∀ y, y % 18446744073709551616 % 1073741824 = y % 1073741824 := fun y => by omega
+  have k4 : ∀ y, y % 18446744073709551616 % 16 = y % 16 := fun y => by omega
   have k1 : ∀ y, y % 18446744073709551616 % 2 = y % 2 := fun y => by omega
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> simp only [Nat.mul_zero, Nat.mul_one, Nat.reduceMul, Nat.reducePow, Nat.div_one, k14, k2, k1] <;> omega
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> simp only [Nat.mul_zero, Nat.mul_one, Nat.reduceMul, Nat.reducePow, Nat.div_one, k30, k4, k1] <;> omega
 
 /-! ### Arithmetic on register values -/
 
@@ -236,7 +236,7 @@ theorem checkHmsg_run {image : Image} {p : Word} (hc : CodeAt image p CODE_check
     simp [Result.obligs, ckSymA.res, Oblig.all])
   replace r1 : RegsPreserved leafClob s t1 := r1 _ rfl
   have e14 : t1.getReg .x14 = BitVec.ofNat 64 (dgF1 a) := by
-    rw [v1, f1, ← shr_nat 14 l1, ← hout_dw hout 1 (by decide)]; rfl
+    rw [v1, f1, ← shr_nat 30 l1, ← hout_dw hout 1 (by decide)]; rfl
   have g5 : t1.getReg .x5 = 0x1040#64 := v1 _
   have g6 : t1.getReg .x6 = 0xfffc70#64 := v1 _
   have g7 : t1.getReg .x7 = BitVec.ofNat 64 (HMSG_Q1 * HMSG_BASE) := (v1 _).trans c0
@@ -257,7 +257,7 @@ theorem checkHmsg_run {image : Image} {p : Word} (hc : CodeAt image p CODE_check
     simp only [Result.obligs, ckSymB.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, g5, g6]; decide)
   replace r2 : RegsPreserved [.x7, .x15] t1 t2 := r2 _ rfl
   have e15 : t2.getReg .x15 = BitVec.ofNat 64 (dgF2 a) := by
-    rw [v2, f2, ← shr_nat 2 l2, ← hout_dw hout 2 (by decide), ← m1]; simp only [ckSymB.res, RegFile.get, E.eval, BinOp.eval, g5, BitVec.reduceAdd]; rfl
+    rw [v2, f2, ← shr_nat 4 l2, ← hout_dw hout 2 (by decide), ← m1]; simp only [ckSymB.res, RegFile.get, E.eval, BinOp.eval, g5, BitVec.reduceAdd]; rfl
   have g7 : t2.getReg .x7 = BitVec.ofNat 64 (HMSG_Q2 * HMSG_MID) := by
     rw [v2, ← c1, ← m1]; simp only [ckSymB.res, RegFile.get, E.eval, BinOp.eval, g6, BitVec.reduceAdd]
   have p2' : t2.pc = p + BitVec.ofNat 64 (4 * if dgF2 a < HMSG_Q2 * HMSG_MID then 12 else 49) := by

@@ -34,7 +34,7 @@ theorem hs_stepsA (i n : Nat) {r : Result} (h : symRun { noAlias := true } (hsC 
 /-! ### Entry and exit -/
 
 shrincs_block c0 := symRun { noAlias := true } (hsC 2 14) (hsP 2) 60
-shrincs_block c20 := symRun {} (hsC 219 2) (hsP 219) 60
+shrincs_block c20 := symRun {} (hsC 156 2) (hsP 156) 60
 shrincs_block c21 := symRun {} CODE_restore SG_PC_restore 60
 
 theorem spk (F k : Nat) : BitVec.ofNat 64 (F + 224) + BitVec.ofNat 64 (18446744073709551392 + k) = BitVec.ofNat 64 (F + k) := by
@@ -49,7 +49,7 @@ theorem entry_run {s : MachineState} {F : Nat} {msg : Node × Node} (hpc : s.pc 
   -- words 0, 1: `addi sp, sp, -224; jal t4, save`: the shared save block stores `s11 .. s0, ra` (`SgSave`).
   have hms : MEMORY_BYTES = 0x1000000 := rfl
   obtain ⟨u, su, pu, u2, ur, us, um⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_ht_sign 0 2 (by decide +kernel)) 0 (by decide)
-    0xf20#12 0x238#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
+    0xf20#12 0x274#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
     (SgSave.sp_sub 224 _ h2 (by decide) (by decide) (by omega)) hF8 (by rw [hms]; omega)
   have uR : ∀ r, r ≠ .x2 → r ≠ .x29 → u.getReg r = s.getReg r := ur
   have g0 : u.getMem (BitVec.ofNat 64 F) = s.getReg .x1 := by
@@ -109,11 +109,11 @@ theorem entry_run {s : MachineState} {F : Nat} {msg : Node × Node} (hpc : s.pc 
     rw [this, uo a fun r hr => by
       simp only [List.mem_singleton] at hr; subst hr; dsimp only; rcases ha' with h | h <;> [left; right] <;> omega]
 
-theorem exit_run {s0 s : MachineState} {F : Nat} (hpc : s.pc = hsP 219) (hF8 : F % 8 = 0) (hF : F + 224 ≤ 2 ^ 24) (h0 : s0.getReg .x2 = BitVec.ofNat 64 (F + 224))
+theorem exit_run {s0 s : MachineState} {F : Nat} (hpc : s.pc = hsP 156) (hF8 : F % 8 = 0) (hF : F + 224 ≤ 2 ^ 24) (h0 : s0.getReg .x2 = BitVec.ofNat 64 (F + 224))
     (h2 : s.getReg .x2 = BitVec.ofNat 64 F) (hs : Sv s0 s F) (hr : RegsPreserved (.x2 :: allClob) s0 s) :
     ∃ t, Steps signImage s 17 17 t ∧ t.pc = s0.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = s.getReg .x10 ∧ RegsPreserved callerClob s0 t ∧ ∀ a, t.getMem a = s.getMem a := by
   obtain ⟨t, st, pt, v5, r1, m1⟩ : ∃ t, Steps signImage s 2 2 t ∧ t.pc = SG_PC_restore ∧ t.getReg .x5 = BitVec.ofNat 64 (F + 224) ∧ RegsPreserved [.x5] s t ∧ ∀ a, t.getMem a = s.getMem a :=
-    ⟨_, hs_steps 219 2 c20 (by decide) s hpc (by simp [Result.obligs, c20.res, Oblig.all]), by simp only [Result.toState_pc, c20.res, E.eval], by evr [c20.res, h2],
+    ⟨_, hs_steps 156 2 c20 (by decide) s hpc (by simp [Result.obligs, c20.res, Oblig.all]), by simp only [Result.toState_pc, c20.res, E.eval], by evr [c20.res, h2],
       SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
   have h2' : t.getReg .x2 = BitVec.ofNat 64 F := (r1 _ (by decide)).trans h2
   have hs' : Sv s0 t F := fun i hi => (m1 _).trans (hs i hi)

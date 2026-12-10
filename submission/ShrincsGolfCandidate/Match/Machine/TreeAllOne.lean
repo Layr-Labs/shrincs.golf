@@ -121,9 +121,9 @@ include hT
 /-- Node of leaf `i` in registers: the known one, or a call of `ht_leaf`. -/
 theorem getLeaf_spec (co : List Nat) (cb : Word) (hcb : cb = ADDR_COEF_A ∨ cb = ADDR_COEF_B) (i : Nat) (xs : List (Node × List Node)) (t : MachineState)
     (hi : i < htN l) (I : LeavesInv F l tree H M pr op opn s i xs t) (hpc : t.pc = T.ht_tree + 0x84#64) (h23 : t.getReg .x23 = cb) (hco : CoefAt t cb co) :
-    SimRun image t (leaf1M l tree pre ds co i) 39012 (fun u a c => u.pc = T.ht_tree + 0xc8#64 ∧ NodeRegs u .x10 .x11 .x12 a.1 ∧ RegsPreserved callerClob t u ∧
+    SimRun image t (leaf1M l tree pre ds co i) 41512 (fun u a c => u.pc = T.ht_tree + 0xc8#64 ∧ NodeRegs u .x10 .x11 .x12 a.1 ∧ RegsPreserved callerClob t u ∧
       MemEqOutside [(0x1000, 0x1060), (0x1600, 0x19c0), if opn = some i then opR l opn else (0, 0), (F - 160, F)] t u ∧ a.1.toNat < MERKLE_RADIX ∧
-      (opn = some i → ∀ c < htL l, NodeAt u (BitVec.ofNat 64 (slotA (1 + htChainOff l + c))) (a.2.getD c 0)) ∧ Cost c 45512 (htL l * (htW l - 1) + 2)) := by
+      (opn = some i → ∀ c < htL l, NodeAt u (BitVec.ofNat 64 (slotA (1 + htChainOff l + c))) (a.2.getD c 0)) ∧ Cost c 47012 (htL l * (htW l - 1) + 2)) := by
   obtain ⟨S1, S2, S3, S4⟩ := C.still I.mem
   have hN := htN_bd C.hl
   obtain ⟨t1, a1, p1, r1, m1⟩ := trD_spec hT t hpc I.regs
@@ -178,7 +178,7 @@ theorem getLeaf_spec (co : List Nat) (cb : Word) (hcb : cb = ADDR_COEF_A ∨ cb 
       ⟨by rw [sp5]; exact hF8, by rw [sp5]; omega, by rw [sp5]; omega⟩ ((k5 _ (by decide)).trans x10) ((k5 _ (by decide)).trans x11) ((k5 _ (by decide)).trans x12)
       ((k5 _ (by decide)).trans ((r4 _ (by decide)).trans y13)) ((k5 _ (by decide)).trans x14) ((k5 _ (by decide)).trans x15)
       ((k5 _ (by decide)).trans (x16.trans ((R3 _ (by decide)).trans h23)))
-    refine steps_run ((((a1.trans a2).trans a3).trans a4).trans a5) (run.conseq (m₂ := 39000) le_rfl ?_) (by omega)
+    refine steps_run ((((a1.trans a2).trans a3).trans a4).trans a5) (run.conseq (m₂ := 41500) le_rfl ?_) (by omega)
     rintro u a c ⟨⟨q1, q2, q3⟩, q4, q5, q6, q7⟩ _
     refine ⟨by rw [q1, ra5, BitVec.add_assoc]; rfl, q4, R5.trans q2 (fun _ h => h) (fun _ h => h), fun b hb => ?_, q5, fun ho c hc => ?_,
       cost_mono (cost_add (cost_steps _ _) q7) (by omega) (by omega)⟩

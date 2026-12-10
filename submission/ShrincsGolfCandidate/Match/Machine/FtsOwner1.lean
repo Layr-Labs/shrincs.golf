@@ -266,7 +266,7 @@ theorem chainCall (hpc : s.pc = SG_PC_run_chain) {R : BitVec 64} (hR : s.getReg 
     (hb : st + n < 128) (h : NodeRegs s .x10 .x11 .x12 nd) (h13 : s.getReg .x13 = packHdr0 0 KIND_BGS_GUARD r j d 0 0)
     (h14 : s.getReg .x14 = BitVec.ofNat 64 (bgsWord1 pos 0 ow)) (h15 : s.getReg .x15 = BitVec.ofNat 64 st) (h16 : s.getReg .x16 = BitVec.ofNat 64 n)
     (h17 : s.getReg .x17 = if r = 14 ∧ d = 2 then 1#64 else 0#64) :
-    Run s (ftsChainM pos r ow d j st n nd) (26 + 21 * n) n fun t x => t.pc = R ∧ NodeRegs t .x10 .x11 .x12 x ∧ Fr callerClob [hbR] s t := by
+    Run s (ftsChainM pos r ow d j st n nd) (26 + 23 * n) n fun t x => t.pc = R ∧ NodeRegs t .x10 .x11 .x12 x ∧ Fr callerClob [hbR] s t := by
   rw [← chainIdeal_eq_ftsChainM]
   refine (runChain_spec codeAt_SG_run_chain s hpc KIND_BGS_GUARD r j d (bgsWord1 pos 0 ow) st n _ nd hb h.1 h.2.1 h.2.2 h13 h14 h15 h16
     (by rw [h17]; simp)).conseq (by omega) ?_
@@ -496,7 +496,7 @@ def edR (o : Own) (d : Nat) : List (Nat × Nat) := [hbR, (o.F + 120, o.F + 144),
 theorem chain_one {o : Own} (ok : o.Ok) {d j : Nat} {nd : Node} (hpc : s.pc = pcO 137) (c : Ctx o s) (hd : d < roundL o.r) (hj : j < 16)
     (h24 : s.getReg .x24 = BitVec.ofNat 64 d) (h25 : s.getReg .x25 = BitVec.ofNat 64 (cap o.r d))
     (h26 : s.getReg .x26 = if o.act then BitVec.ofNat 64 (o.sib d) else -1) (h27 : s.getReg .x27 = BitVec.ofNat 64 j) (hn : Nd s (0x5c200 + 32 * j) nd) :
-    Run s (ftsChainSaveM o.pos o.r o.ow d j (o.ds.getD d 0) nd) (96 + 21 * cap o.r d) (cap o.r d) fun t b =>
+    Run s (ftsChainSaveM o.pos o.r o.ow d j (o.ds.getD d 0) nd) (96 + 23 * cap o.r d) (cap o.r d) fun t b =>
       t.pc = pcO 184 ∧ NodeRegs t .x10 .x11 .x12 b.1 ∧ Fr callerClob (if o.act ∧ j = o.sib d then edR o d else [hbR]) s t ∧
         (o.act → j = o.sib d → Nd t (o.slot d) b.2) := by
   obtain ⟨t1, s1, p1, n1, a1, f1⟩ := jA_run ok hpc c hd hj h24 h27 hn
@@ -522,7 +522,7 @@ theorem chain_one {o : Own} (ok : o.Ok) {d j : Nat} {nd : Node} (hpc : s.pc = pc
     unfold ftsChainSaveM
     have hds := ok.ds d
     refine (Run.steps s1 le_rfl (Run.steps s2 le_rfl (Run.bind (chainCall p2 (R := pcO 163) (by rw [ra2]; decide) o.pos o.r o.ow d j 0 _ nd (by omega) n2
-      ((f2.1 _ (by decide)).trans a1) a2 b2 d2 (by rw [if_neg hcap.2]; exact e2)) (K' := 15 + (26 + 21 * o.ds.getD d 0 + (1 + 0))) (B' := o.ds.getD d 0 + 0) fun t3 mid h3 => ?_))).mono
+      ((f2.1 _ (by decide)).trans a1) a2 b2 d2 (by rw [if_neg hcap.2]; exact e2)) (K' := 15 + (26 + 23 * o.ds.getD d 0 + (1 + 0))) (B' := o.ds.getD d 0 + 0) fun t3 mid h3 => ?_))).mono
       (by omega) (by omega) fun _ _ h => h
     obtain ⟨p3, n3, f3⟩ := h3
     have c3 : Ctx o t3 := c2.frame ok f3 (by decide) sbh
@@ -558,7 +558,7 @@ theorem chains_run {o : Own} (ok : o.Ok) {d : Nat} {cur : List Node} (hpc : s.pc
     (h22 : s.getReg .x22 = BitVec.ofNat 64 (2 ^ (d + 1))) (h24 : s.getReg .x24 = BitVec.ofNat 64 d) (h25 : s.getReg .x25 = BitVec.ofNat 64 (cap o.r d))
     (h26 : s.getReg .x26 = if o.act then BitVec.ofNat 64 (o.sib d) else -1) (h27 : s.getReg .x27 = BitVec.ofNat 64 0)
     (hcur : Arr s 0x5c200 (2 ^ (d + 1)) fun j => cur.getD j 0) :
-    Run s (seqM (fun j => ftsChainSaveM o.pos o.r o.ow d j (o.ds.getD d 0) (cur.getD j 0)) (2 ^ (d + 1)) 0) (2 ^ (d + 1) * (105 + 21 * cap o.r d))
+    Run s (seqM (fun j => ftsChainSaveM o.pos o.r o.ow d j (o.ds.getD d 0) (cur.getD j 0)) (2 ^ (d + 1)) 0) (2 ^ (d + 1) * (105 + 23 * cap o.r d))
       (2 ^ (d + 1) * cap o.r d) fun t as => as.length = 2 ^ (d + 1) ∧ t.pc = pcO 192 ∧ Fr (.x27 :: callerClob) (endR :: edR o d) s t ∧
         (Arr t 0x5c400 (2 ^ (d + 1)) fun j => (as.getD j 0).1) ∧ (o.act → Nd t (o.slot d) (as.getD (o.sib d) 0).2) := by
   have hs16 : 2 ^ (d + 1) ≤ 2 ^ 4 := Nat.pow_le_pow_right (by decide) (by have := (shape o.r ok.r).1; omega)

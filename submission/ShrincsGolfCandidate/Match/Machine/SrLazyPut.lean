@@ -1,3 +1,4 @@
+import Mathlib.Data.Nat.Bitwise
 import ShrincsGolfCandidate.Match.Machine.SrLazy
 import ShrincsGolfCandidate.Match.Machine.SrChain
 
@@ -62,9 +63,10 @@ theorem WaitAt.same {u v : MachineState} {i st : Nat} {q : List (Nat × Nat)} (h
 /-! ### Blocks of the main program -/
 
 theorem callM (hb : SrAt image b) (i k : Nat) (w : BitVec 32) (off : BitVec 21) (hw : CODE_ms_search[i]? = some w) (hd : decodeInstruction w = some (.base (.JAL .x1 off)))
-    (ho : BitVec.ofNat 64 (4 * i) + signExtend21 off = BitVec.ofNat 64 (4 * k)) (s : MachineState) (hpc : s.pc = ad b i) (hi : 14 ≤ i ∧ i + 1 ≤ 334 := by decide) :
+    (ho : BitVec.ofNat 64 (4 * i) + signExtend21 off = BitVec.ofNat 64 (4 * k)) (s : MachineState) (hpc : s.pc = ad b i) (hi : 14 ≤ i ∧ i + 1 ≤ 334 := by decide)
+    (same : (CODE_KG_ms_search.drop (i - 7)).take 1 = (CODE_ms_search.drop i).take 1 := by decide +kernel) :
     ∃ t, Steps image s 1 1 t ∧ t.pc = ad b k ∧ t.getReg .x1 = ad b (i + 1) ∧ RegsPreserved [.x1] s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  obtain ⟨t, h1, h2, h3⟩ := SearchAt.callS hb.search hw hd s hpc hi
+  obtain ⟨t, h1, h2, h3⟩ := SearchAt.callS hb.search hw hd s hpc hi same
   exact ⟨t, h1, by rw [h2, ad, BitVec.add_assoc, ho], h3⟩
 
 /-! ### `m1_put` -/

@@ -403,10 +403,10 @@ theorem pickS (hc : SrAt image b) (hT : TabOK T) (hb : T.F + 144 ≤ T.tb) {tl t
   have hF := hT.F
   have htb := hT.tb
   have tb' : s.getMem (BitVec.ofNat 64 (T.F + 104)) = BitVec.ofNat 64 T.tb := tb
-  obtain ⟨s1, h1, e9, m1⟩ := nP hc s hpc (by rw [E.sp, ad8]; exact ok (by omega) (by omega)) (by rw [E.sp, ad8, tb', ad8]; exact ok (by omega) (by omega)) (by rw [E.sp, ad8, tb', ad8, flagM E, fl])
+  obtain ⟨s1, n, hn, h1, e9, m1⟩ := nP hc s hpc (by rw [E.sp, ad8]; exact ok (by omega) (by omega)) (by rw [E.sp, ad8, tb', ad8]; exact ok (by omega) (by omega)) (by rw [E.sp, ad8, tb', ad8, flagM E, fl])
   rw [E.sp, ad8, tb'] at e9
   have E1 : Env T s1 := Env.out (rs := []) E hT (fun q hq => h1.regs q (by revert q; decide)) (fun a _ => m1 a) (by simp) (by simp)
   obtain ⟨u, n', k', a1, a2, a3, a4, a5, a6, a7, a8, a9, a10⟩ := pickS1 hc hT hb (P.out (rs := []) hT (fun a _ => m1 a) (by simp)) E1 e9 ((m1 _).trans w1) ((m1 _).trans w2) h1.pc
-  exact ⟨u, 5 + n', 5 + k', by omega, by omega, h1.run.trans a3, a4, a5.trans (h1.keep .x2), a6, h1.regs.trans a7 (by decide) (by simp), fun a ha => (a8 a ha).trans (m1 a), a9, a10⟩
+  exact ⟨u, n + n', n + k', by omega, by omega, h1.run.trans a3, a4, a5.trans (h1.keep .x2), a6, h1.regs.trans a7 (by decide) (by simp), fun a ha => (a8 a ha).trans (m1 a), a9, a10⟩
 
 end ShrincsGolfCandidate.S2769.Machine.Sr.Top

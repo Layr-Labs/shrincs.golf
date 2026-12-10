@@ -16,9 +16,9 @@ set_option maxRecDepth 8000
 
 theorem bgsVerify_spec (s : MachineState) (hpc : s.pc = VF_PC_bgs_verify) (gd : GoodDigest) (p : ParsedSig) (hro : RodataAt s) (hsig : SigInMem s p)
     (hgd : DigMem s gd) (hsl : SlotsInMem s gd.pos p) (hdig : ∀ j, p.hi j < 136) (hnon : p.non 4 < 128) (hsp : StackOK s 144) (hhi : (s.getReg .x2).toNat ≤ RODATA_LO) :
-    SimRun verifyImage s (ftsVerifyM gd p) 27000 (fun t r c =>
+    SimRun verifyImage s (ftsVerifyM gd p) 27800 (fun t r c =>
       (t.pc = VF_PC_ht_verify ∧ RegsPreserved allClob s t ∧ MemEqOutside [(0x1000, 0x1060), (0x1240, 0x1260), stk s 144] s t ∧ t.getReg .x22 = 0x30a0#64) ∧
-      NodeRegs t .x10 .x11 .x12 r.1 ∧ NodeRegs t .x13 .x14 .x15 r.2 ∧ Cost c 26000 600) := by
+      NodeRegs t .x10 .x11 .x12 r.1 ∧ NodeRegs t .x13 .x14 .x15 r.2 ∧ Cost c 26800 600) := by
   obtain ⟨h8, hlo, -⟩ := hsp
   have hsub : s.getReg .x2 + 18446744073709551472#64 = BitVec.ofNat 64 ((s.getReg .x2).toNat - 144) := S2795.Machine.VfCommonHelpers.bv_add_neg_imm (k := 144) (by omega)
   have hn : (BitVec.ofNat 64 ((s.getReg .x2).toNat - 144)).toNat = (s.getReg .x2).toNat - 144 := bv_ofNat_toNat_of_lt (by omega)

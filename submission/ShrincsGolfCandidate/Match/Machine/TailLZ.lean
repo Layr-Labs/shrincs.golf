@@ -12,7 +12,7 @@ set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
 
 /-- The 121-byte compressed tail stream (last 121 bytes of `vfDataQ`). -/
-def tailPl : List Byte := vfDataQ.drop 255
+def tailPl : List Byte := vfDataQ.drop 254
 
 /-- The 600 target bytes (`roWords[103..177]`). -/
 def tailRaw : List Byte := roBytes.drop 824
@@ -52,11 +52,11 @@ theorem tailPl_len : tailPl.length = 121 := by decide +kernel
 theorem tailRaw_len : tailRaw.length = 600 := by decide +kernel
 theorem tokDst_end : tokDst 93 = 600 := by decide
 theorem tokSrc_end : tokSrc 93 = 121 := by decide
-theorem tailPl_get : ∀ i < 121, tailPl.getD i 0#8 = vfDataQ.getD (255 + i) 0#8 := by decide +kernel
+theorem tailPl_get : ∀ i < 121, tailPl.getD i 0#8 = vfDataQ.getD (254 + i) 0#8 := by decide +kernel
 theorem tokStepsFrom_unsplit : tokStepsFrom false 0 93 = 3861 := by decide +kernel
 theorem tokStepsFrom_split : tokStepsFrom true 0 93 = 3824 := by decide +kernel
 
-/-- Each token is well-formed, reproduces `tailRaw`, and never overwrites unread bytes of `tailPl` (for any `srcBase ≥ 0xffff87`). -/
+/-- Each token is well-formed, reproduces `tailRaw`, and never overwrites unread bytes of `tailPl` (for any `srcBase ≥ 0xffff7f`). -/
 abbrev TokOk (k : Nat) : Prop :=
   let d0 := tokDst k
   let d1 := tokDst (k + 1)
@@ -64,7 +64,7 @@ abbrev TokOk (k : Nat) : Prop :=
   let s1 := tokSrc (k + 1)
   let b := tailPl.getD s0 0#8
   d0 < d1 ∧ d1 ≤ 600 ∧ s0 < s1 ∧ s1 ≤ 121 ∧
-  (s1 < 121 → 0xfffda8 + d1 ≤ 0xffff87 + s1) ∧
+  (s1 < 121 → 0xfffda8 + d1 ≤ 0xffff7f + s1) ∧
   (if BitVec.slt (b.signExtend 64) 0#64 = true then
     let dist := (tailPl.getD (s0 + 1) 0#8).toNat
     s1 = s0 + 2 ∧
@@ -374,7 +374,7 @@ private theorem cp_loop {image : Image} {Rm : Word} (hm : CodeAt image Rm matchW
 /-! ### Single token step & 93-token induction (unified for split and unsplit) -/
 
 private theorem tok_step {image : Image} {R Rm : Word} {split : Bool} (hc : SplitCode image R Rm split)
-    (srcBase : Nat) (hge : 0xffff87 ≤ srcBase) (hle : srcBase + 121 ≤ 0x1000000)
+    (srcBase : Nat) (hge : 0xffff7f ≤ srcBase) (hle : srcBase + 121 ≤ 0x1000000)
     (k : Nat) (hk : k < 93) (s : MachineState)
     (hpc : s.pc = R + 4#64)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (srcBase + tokSrc k))
@@ -687,7 +687,7 @@ private theorem tok_step {image : Image} {R Rm : Word} {split : Bool} (hc : Spli
           hr3 (by decide) (by decide) (c := [.x2, .x5, .x6, .x29, .x30])).trans hreg4 (by decide) (by decide))
 
 private theorem tok_loop {image : Image} {R Rm : Word} {split : Bool} (hc : SplitCode image R Rm split)
-    (srcBase : Nat) (hge : 0xffff87 ≤ srcBase) (hle : srcBase + 121 ≤ 0x1000000) :
+    (srcBase : Nat) (hge : 0xffff7f ≤ srcBase) (hle : srcBase + 121 ≤ 0x1000000) :
     ∀ n k (s : MachineState), k + n = 92 →
       s.pc = R + 4#64 →
       s.getReg .x2 = BitVec.ofNat 64 (srcBase + tokSrc k) →
@@ -724,7 +724,7 @@ private theorem tok_loop {image : Image} {R Rm : Word} {split : Bool} (hc : Spli
       hreg1.trans hreg2 (fun _ h => h) (fun _ h => h)⟩
 
 theorem run_gen {image : Image} {R Rm : Word} {split : Bool} (hc : SplitCode image R Rm split)
-    (srcBase : Nat) (hge : 0xffff87 ≤ srcBase) (hle : srcBase + 121 ≤ 0x1000000)
+    (srcBase : Nat) (hge : 0xffff7f ≤ srcBase) (hle : srcBase + 121 ≤ 0x1000000)
     (s : MachineState) (hpc : s.pc = R)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 srcBase)
     (ht1 : s.getReg .x6 = 0xfffda8#64)
@@ -772,7 +772,7 @@ theorem run_gen {image : Image} {R Rm : Word} {split : Bool} (hc : SplitCode ima
   exact htbytes (8 * k + j) (by omega)
 
 theorem run {image : Image} {R : Word} (hcode : CodeAt image R CODE_tail_lz)
-    (srcBase : Nat) (hge : 0xffff87 ≤ srcBase) (hle : srcBase + 121 ≤ 0x1000000)
+    (srcBase : Nat) (hge : 0xffff7f ≤ srcBase) (hle : srcBase + 121 ≤ 0x1000000)
     (s : MachineState) (hpc : s.pc = R)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 srcBase)
     (ht1 : s.getReg .x6 = 0xfffda8#64)

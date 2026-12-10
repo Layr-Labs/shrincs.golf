@@ -43,17 +43,20 @@ theorem split_math {l rk : Nat} (hl : l < 4) (hrk : rk < N_HTX l) :
 theorem addr_eq (b u v w c : Word) (h : u + v + w = c) : b + u + v + w = b + c := by
   rw [← h, BitVec.add_assoc b u v, BitVec.add_assoc b (u + v) w]
 
-theorem unrank_run {image : Image} {b : Word} (hW : WotsAt image b) (s : MachineState) (hpc : s.pc = b + WOTS_unrank_wots) (l rk : Nat) (m : Word)
+def unrankCyc (l : Nat) : Nat := if l % 2 = 0 then 12000 else 10900
+
+theorem unrank_run_tight {image : Image} {b : Word} (hW : WotsAt image b) (s : MachineState) (hpc : s.pc = b + WOTS_unrank_wots) (l rk : Nat) (m : Word)
     (hl : l < 4) (hrk : rk < N_HTX l) (hm : MetaAt s m l) (hm8 : m.toNat % 8 = 0) (hmlo : (s.getReg .x2).toNat ≤ m.toNat)
     (hmhi : m.toNat + 128 ≤ MEMORY_BYTES) (hdp : DpInMem s (dpA l) (htW l) (htV l)) (hsp : StackOK s 48)
     (ha0 : s.getReg .x10 = m) (ha1 : s.getReg .x11 = BitVec.ofNat 64 rk) (ha2 : s.getReg .x12 = BitVec.ofNat 64 (rk / 2 ^ 64)) :
-    ∃ t k cyc, k ≤ 13000 ∧ cyc ≤ 13500 ∧ Steps image s k cyc t ∧ Ret s t callerClob [(0x1260, 0x1260 + 8 * htL l), stk s 48] ∧
+    ∃ t k cyc, k ≤ 9500 ∧ cyc ≤ unrankCyc l ∧ Steps image s k cyc t ∧ Ret s t callerClob [(0x1260, 0x1260 + 8 * htL l), stk s 48] ∧
       WDigs t (unrankWots l rk) (htL l) := by
   have hc := hW.unrank_wots
   have hh := hW.unrank_half
-  have F : htW l ≤ 54 ∧ htV l ≤ 444 ∧ 10 ≤ htRight l ∧ htRight l ≤ 11 ∧ htL l = 11 + htRight l ∧ dpA l % 8 = 0 ∧ dpA l ≤ 0x28000 ∧ 0x10000 ≤ dpA l := by
+  have F : htW l ≤ 54 ∧ htV l ≤ (if l % 2 = 0 then 443 else 399) ∧ 10 ≤ htRight l ∧ htRight l ≤ 11 ∧ htL l = 11 + htRight l ∧ dpA l % 8 = 0 ∧ dpA l ≤ 0x28000 ∧ 0x10000 ≤ dpA l := by
     interval_cases l <;> decide
-  obtain ⟨fw, fV, fg, fg', fL, f8, fb, flo⟩ := F
+  obtain ⟨fw, fV0, fg, fg', fL, f8, fb, flo⟩ := F
+  have fV : htV l ≤ 444 := by split at fV0 <;> omega
   obtain ⟨mr, ms, mx, mxr, mR, mq, mm, mU⟩ := split_math hl hrk
   have hRlt := cnt_right_lt hl (htV l - (find (sc (htW l) (htRight l) (htV l)) (htV l + 1) 0 rk).1)
   obtain ⟨t1, s1, p1, b8, b9, b18, b31, b10, b11, r1, m1⟩ := uwQ_run hc s hpc hl hm hm8 hmhi ha0
@@ -104,7 +107,7 @@ theorem unrank_run {image : Image} {b : Word} (hW : WotsAt image b) (s : Machine
   refine ⟨t11, _, _, ?_, ?_, (((((((s1.trans s2).trans s4).trans s5).trans s6).trans s7).trans s8).trans s9).trans s11,
     ⟨p11, R11, fun a ha => M11 a (ha _ List.mem_cons_self)⟩, fun c hc' => ?_⟩
   · omega
-  · omega
+  · unfold unrankCyc; split_ifs at fV0 ⊢ <;> omega
   · have hlen : (unrankHalf (htW l) 11 x.1 (x.2 / R)).length = 11 := (Scheme.Counts.unrankHalf_spec _ _ _ _ mq).1
     rw [mU, show (ADDR_WOTS_DIGS + BitVec.ofNat 64 (8 * c) : Word) = BitVec.ofNat 64 (0x1260 + 8 * c) from ofNat_add _ _]
     by_cases h11 : c < 11
@@ -113,5 +116,14 @@ theorem unrank_run {image : Image} {b : Word} (hW : WotsAt image b) (s : Machine
     · obtain ⟨j, rfl⟩ : ∃ j, c = 11 + j := ⟨c - 11, by omega⟩
       rw [List.getD_append_right _ _ _ _ (by omega), hlen, Nat.add_sub_cancel_left, ← dg11 j (by omega)]
       congr 2; omega
+
+theorem unrank_run {image : Image} {b : Word} (hW : WotsAt image b) (s : MachineState) (hpc : s.pc = b + WOTS_unrank_wots) (l rk : Nat) (m : Word)
+    (hl : l < 4) (hrk : rk < N_HTX l) (hm : MetaAt s m l) (hm8 : m.toNat % 8 = 0) (hmlo : (s.getReg .x2).toNat ≤ m.toNat)
+    (hmhi : m.toNat + 128 ≤ MEMORY_BYTES) (hdp : DpInMem s (dpA l) (htW l) (htV l)) (hsp : StackOK s 48)
+    (ha0 : s.getReg .x10 = m) (ha1 : s.getReg .x11 = BitVec.ofNat 64 rk) (ha2 : s.getReg .x12 = BitVec.ofNat 64 (rk / 2 ^ 64)) :
+    ∃ t k cyc, k ≤ 13000 ∧ cyc ≤ 13500 ∧ Steps image s k cyc t ∧ Ret s t callerClob [(0x1260, 0x1260 + 8 * htL l), stk s 48] ∧
+      WDigs t (unrankWots l rk) (htL l) :=
+  let ⟨t, k, cyc, hk, hcyc, st, rt, wd⟩ := unrank_run_tight hW s hpc l rk m hl hrk hm hm8 hmlo hmhi hdp hsp ha0 ha1 ha2
+  ⟨t, k, cyc, by omega, by unfold unrankCyc at hcyc; split_ifs at hcyc <;> omega, st, rt, wd⟩
 
 end ShrincsGolfCandidate.S2769.Machine.WDp

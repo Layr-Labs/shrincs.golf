@@ -55,11 +55,13 @@ abbrev lyRng (s0 : MachineState) : List (Nat × Nat) :=
 /-- The same before the climb: the slot address stays. -/
 abbrev hlRng (s0 : MachineState) : List (Nat × Nat) := [(0x1000, 0x1060), (0x1260, 0x1310), (0x1360, 0x1380), (0x1600, 0x19c0), (spn s0 - 48, spn s0)]
 
+def layerCyc (l : Nat) : Nat := if l % 2 = 0 then 26510 else 24010
+
 theorem layer_spec (V : Env s0 gd p authTop) (X : FoldV) {s : MachineState} {l : Nat} {msg : Node × Node} (hl : l < 4) (hF : Fr s0 s) (hpc : s.pc = pcv 13)
     (hx2 : s.getReg .x2 = BitVec.ofNat 64 (spn s0)) (hx8 : s.getReg .x8 = BitVec.ofNat 64 l) (hm : MsgAt s0 s msg) (hP : PtrAt s0 s (laySlot gd.pos l)) :
-    SimRun verifyImage s (verifyLayerM gd.pos p authTop l msg) 26633 (fun t o c => RegsPreserved allClob s t ∧ MemEqOutside (lyRng s0) s t ∧ Cost c 27156 (htV l + 12) ∧
+    SimRun verifyImage s (verifyLayerM gd.pos p authTop l msg) 24500 (fun t o c => RegsPreserved allClob s t ∧ MemEqOutside (lyRng s0) s t ∧ Cost c (layerCyc l) (htV l + 12) ∧
       match o with
-      | none => t.pc = 0x1120#64
+      | none => t.pc = 0x10f4#64
       | some r => Done gd.pos s0 t l r) := by
   have hid : ∀ r ∈ allClob, r ∈ allClob := fun _ h => h
   have hsp := V.spn_spec
@@ -72,22 +74,22 @@ theorem layer_spec (V : Env s0 gd p authTop) (X : FoldV) {s : MachineState} {l :
     simp only [rng, stk, hsp.2.2.2, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, exists_eq_or_imp, exists_eq_left]
     omega)
   rw [verifyLayerM_eq]
-  have h1 := SimRun.then_steps_var (M := 13056) (head_hash V hl hF hpc hx2 hx8 hm.1 hm.2)
-    (Q := fun t a c => LR s0 l (htTree l gd.pos.nat) (gd.pos.leafAt l) t ∧ RegsPreserved allClob s t ∧ MemEqOutside (hlRng s0) s t ∧ Cost c 13628 1 ∧
+  have h1 := SimRun.then_steps_var (M := 9560) (head_hash V hl hF hpc hx2 hx8 hm.1 hm.2)
+    (Q := fun t a c => LR s0 l (htTree l gd.pos.nat) (gd.pos.leafAt l) t ∧ RegsPreserved allClob s t ∧ MemEqOutside (hlRng s0) s t ∧ Cost c (if l % 2 = 0 then 12130 else 11030) 1 ∧
       match headO p l a with
-      | none => t.pc = 0x1120#64
+      | none => t.pc = 0x10f4#64
       | some (ds, nd) => t.pc = pcv 87 ∧ WotsOK l ds ∧ WDigs t ds (htL l) ∧ A0 t nd) (by
     rintro u a c ⟨u1, u2, u3, u4, u5, u6, u7⟩ _
     obtain ⟨t, n, cyc, hn, hcyc, st, tr, tm, hT⟩ := head_ans V hl (hF.step u6 (by simp)) u1 u2 u3 u4
     exact ⟨n, cyc, t, hn, st, u3.keep tr (by decide), (u5.mono (by decide)).trans tr hid (by decide), (sub' _ (by simp) u6).trans (sub' _ (by simp) tm),
-      costMono (costAdd u7 (costSteps _ _)) (by omega) (by decide), hT⟩)
-  refine (SimRun.bind_flat h1 (m₂ := 12733 + 700) (fun t a c ht _ => ?_)).conseq (by decide) (fun _ _ _ h _ => h)
+      costMono (costAdd u7 (costSteps _ _)) (by split_ifs at hcyc ⊢ <;> omega) (by decide), hT⟩)
+  refine (SimRun.bind_flat h1 (m₂ := 14133 + 700) (fun t a c ht _ => ?_)).conseq (by decide) (fun _ _ _ h _ => h)
   obtain ⟨t1, t2, t3h, t4, t5⟩ := ht
   have t3 : MemEqOutside (lyRng s0) s t := sub _ (fun r hr => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr ⊢; tauto) t3h
   cases hO : headO p l a with
   | none =>
     rw [hO] at t5
-    exact (simPure _ (Steps.refl t) ⟨t2, t3, costMono (costAdd t4 (costSteps 0 0)) (by decide) (by omega), t5⟩).conseq (by decide) (fun _ _ _ h _ => h)
+    exact (simPure _ (Steps.refl t) ⟨t2, t3, costMono (costAdd t4 (costSteps 0 0)) (by unfold layerCyc; split_ifs <;> omega) (by omega), t5⟩).conseq (by decide) (fun _ _ _ h _ => h)
   | some x =>
     obtain ⟨ds, nd⟩ := x
     rw [hO] at t5
@@ -96,7 +98,7 @@ theorem layer_spec (V : Env s0 gd p authTop) (X : FoldV) {s : MachineState} {l :
     obtain ⟨u3, u4, u5, u1⟩ := hu
     have mu := t3.trans (sub _ (by simp) u4)
     rcases o with _ | la
-    · exact (simPure _ (Steps.refl u) ⟨t2.trans u3 hid (by decide), mu, costMono (costAdd t4 (costAdd u5 (costSteps 0 0))) (by decide) (by omega), u1⟩).conseq (by decide) (fun _ _ _ h _ => h)
+    · exact (simPure _ (Steps.refl u) ⟨t2.trans u3 hid (by decide), mu, costMono (costAdd t4 (costAdd u5 (costSteps 0 0))) (by unfold layerCyc; split_ifs <;> omega) (by omega), u1⟩).conseq (by decide) (fun _ _ _ h _ => h)
     obtain ⟨u1, raw, rfl, u2⟩ := u1
     have n0 : A0 u nd := by
       have mq : ∀ n, 0x1360 ≤ n → n < 0x1380 → u.getMem (BitVec.ofNat 64 n) = t.getMem (BitVec.ofNat 64 n) := fun n h1 h2 =>
@@ -106,7 +108,7 @@ theorem layer_spec (V : Env s0 gd p authTop) (X : FoldV) {s : MachineState} {l :
       intro r hr; simp at hr; rw [bv_ofNat_toNat_of_lt (by omega)]; rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp only <;> omega)).trans hP
     refine (tail_spec V (big mu) hl (t1.keep u3 (by decide)) u1 u2 n0 hPu).conseq le_rfl ?_
     rintro v o k ⟨r, rfl, v1, v2, v3, v4⟩ _
-    exact ⟨(t2.trans u3 hid (by decide)).trans v2 hid hid, mu.trans (sub _ (by simp) v3), costMono (costAdd t4 (costAdd u5 v4)) (by decide) (by omega), v1⟩
+    exact ⟨(t2.trans u3 hid (by decide)).trans v2 hid hid, mu.trans (sub _ (by simp) v3), costMono (costAdd t4 (costAdd u5 v4)) (by unfold layerCyc; split_ifs <;> omega) (by omega), v1⟩
 
 /-! ### All layers -/
 
@@ -115,11 +117,15 @@ def blks : Nat → Nat → Nat
   | 0, l => htV l + 12
   | n + 1, l => htV l + 12 + blks n (l + 1)
 
+def layersCyc : Nat → Nat → Nat
+  | 0, l => layerCyc l
+  | n + 1, l => layerCyc l + layersCyc n (l + 1)
+
 theorem layers_spec (V : Env s0 gd p authTop) (X : FoldV) : ∀ (n l : Nat) (msg : Node × Node) (s : MachineState), l + n = 3 → Fr s0 s → s.pc = pcv 13 →
     s.getReg .x2 = BitVec.ofNat 64 (spn s0) → s.getReg .x8 = BitVec.ofNat 64 l → MsgAt s0 s msg → PtrAt s0 s (laySlot gd.pos l) →
-    SimRun verifyImage s (layersM gd.pos p authTop n l msg) (26633 * (n + 1)) (fun t o c => RegsPreserved allClob s t ∧ MemEqOutside (lyRng s0) s t ∧
-      Cost c (27156 * (n + 1)) (blks n l) ∧ match o with
-      | none => t.pc = 0x1120#64
+    SimRun verifyImage s (layersM gd.pos p authTop n l msg) (24500 * (n + 1)) (fun t o c => RegsPreserved allClob s t ∧ MemEqOutside (lyRng s0) s t ∧
+      Cost c (layersCyc n l) (blks n l) ∧ match o with
+      | none => t.pc = 0x10f4#64
       | some pk => t.pc = pcv 219 ∧ ∃ raw, HoutAt t raw ∧ pk = pkRootOf raw) := by
   have hid : ∀ r ∈ allClob, r ∈ allClob := fun _ h => h
   have hsp := V.spn_spec
@@ -131,17 +137,17 @@ theorem layers_spec (V : Env s0 gd p authTop) (X : FoldV) : ∀ (n l : Nat) (msg
     refine (SimRun.bind_flat (layer_spec V X (by omega) hF hpc hx2 hx8 hm hP) (m₂ := 0) (fun t o c ht _ => ?_)).conseq (by omega) (fun _ _ _ h _ => h)
     obtain ⟨t1, t2, t3, t4⟩ := ht
     rcases o with _ | ⟨m, pk⟩
-    · exact simPure _ (Steps.refl t) ⟨t1, t2, costMono (costAdd t3 (costSteps 0 0)) (by decide) le_rfl, t4⟩
+    · exact simPure _ (Steps.refl t) ⟨t1, t2, costMono (costAdd t3 (costSteps 0 0)) (by simp [layersCyc]) le_rfl, t4⟩
     · rcases t4 with ⟨h, _⟩ | ⟨_, q1, raw, q2, rfl⟩
       · omega
-      · exact simPure _ (Steps.refl t) ⟨t1, t2, costMono (costAdd t3 (costSteps 0 0)) (by decide) le_rfl, q1, raw, q2, rfl⟩
+      · exact simPure _ (Steps.refl t) ⟨t1, t2, costMono (costAdd t3 (costSteps 0 0)) (by simp [layersCyc]) le_rfl, q1, raw, q2, rfl⟩
   | succ n ih =>
     intro l msg s hn hF hpc hx2 hx8 hm hP
     rw [layersM]
-    refine (SimRun.bind_flat (layer_spec V X (by omega) hF hpc hx2 hx8 hm hP) (m₂ := 26633 * (n + 1)) (fun t o c ht _ => ?_)).conseq (by omega) (fun _ _ _ h _ => h)
+    refine (SimRun.bind_flat (layer_spec V X (by omega) hF hpc hx2 hx8 hm hP) (m₂ := 24500 * (n + 1)) (fun t o c ht _ => ?_)).conseq (by omega) (fun _ _ _ h _ => h)
     obtain ⟨t1, t2, t3, t4⟩ := ht
     rcases o with _ | ⟨m, pk⟩
-    · exact (simPure _ (Steps.refl t) ⟨t1, t2, costMono (costAdd t3 (costSteps 0 0)) (by omega) (by unfold blks; omega), t4⟩).conseq (by omega) (fun _ _ _ h _ => h)
+    · exact (simPure _ (Steps.refl t) ⟨t1, t2, costMono (costAdd t3 (costSteps 0 0)) (by simp only [layersCyc]; omega) (by unfold blks; omega), t4⟩).conseq (by omega) (fun _ _ _ h _ => h)
     · rcases t4 with ⟨_, q1, q2, q3, q5⟩ | ⟨h, _⟩
       swap
       · omega
@@ -150,7 +156,7 @@ theorem layers_spec (V : Env s0 gd p authTop) (X : FoldV) : ∀ (n l : Nat) (msg
         omega)
       refine (ih (l + 1) m t (by omega) hFt q1 ((t1 .x2 (by decide)).trans hx2) q2 q3 q5).conseq le_rfl ?_
       rintro u o c' ⟨u1, u2, u3, u4⟩ _
-      exact ⟨t1.trans u1 hid hid, t2.trans u2, costMono (costAdd t3 u3) (by omega) le_rfl, u4⟩
+      exact ⟨t1.trans u1 hid hid, t2.trans u2, costMono (costAdd t3 u3) (by simp only [layersCyc]; omega) le_rfl, u4⟩
 
 /-! ### Entry and exit -/
 
@@ -202,17 +208,17 @@ theorem entry (V : Env s0 gd p authTop) {msg : Node × Node} (hpc : s0.pc = VF_P
 /-- The whole routine. A failed layer has already left for the failing exit of `vf_start`; after the last layer one jump goes to
 the comparison with the public key. The stack pointer stays where the prologue put it. -/
 theorem run_spec (V : Env s0 gd p authTop) {msg : Node × Node} (hpc : s0.pc = VF_PC_ht_verify) (h22 : s0.getReg .x22 = 0x30a0#64) (hL : NodeRegs s0 .x10 .x11 .x12 msg.1) (hR : NodeRegs s0 .x13 .x14 .x15 msg.2) :
-    SimRun verifyImage s0 (layersM gd.pos p authTop 3 0 msg) 112000 (fun t r c =>
-      (RegsPreserved (.x2 :: allClob) s0 t ∧ MemEqOutside (rng s0) s0 t) ∧ Cost c 110000 1739 ∧
+    SimRun verifyImage s0 (layersM gd.pos p authTop 3 0 msg) 110600 (fun t r c =>
+      (RegsPreserved (.x2 :: allClob) s0 t ∧ MemEqOutside (rng s0) s0 t) ∧ Cost c 101400 1739 ∧
       match r with
-      | none => t.pc = 0x1120#64
-      | some pk => t.pc = 0x10f8#64 ∧ ∃ raw, HoutAt t raw ∧ pk = pkRootOf raw) := by
+      | none => t.pc = 0x10f4#64
+      | some pk => t.pc = 0x10cc#64 ∧ ∃ raw, HoutAt t raw ∧ pk = pkRootOf raw) := by
   have X : FoldV := ⟨runFoldLow_VF, runFoldHigh_VF, foldBuf_VF, foldOk_VF⟩
   have hsp := V.spn_spec
   obtain ⟨u, s1, u1, u2, u3, u4, uP, u6, u7⟩ := entry V hpc h22 hL hR
-  have h := simPre s1 (layers_spec V X 3 0 msg u rfl u7 u1 u2 u3 u4 uP) (Q := fun t o c => RegsPreserved allClob u t ∧ MemEqOutside (lyRng s0) u t ∧ Cost c 108640 1739 ∧
+  have h := simPre s1 (layers_spec V X 3 0 msg u rfl u7 u1 u2 u3 u4 uP) (Q := fun t o c => RegsPreserved allClob u t ∧ MemEqOutside (lyRng s0) u t ∧ Cost c 101060 1739 ∧
       match o with
-      | none => t.pc = 0x1120#64
+      | none => t.pc = 0x10f4#64
       | some pk => t.pc = pcv 219 ∧ ∃ raw, HoutAt t raw ∧ pk = pkRootOf raw) (fun t o c ⟨h1, h2, h3, h4⟩ => ⟨h1, h2, costMono (costAdd (costSteps _ _) h3) (by decide) (by decide), h4⟩)
   refine (SimRun.then_steps_var (M := 5) h (Q := _) (fun t o c ht _ => ?_)).conseq (by decide) (fun _ _ _ h _ => h)
   obtain ⟨t1, t2, t3, t4⟩ := ht

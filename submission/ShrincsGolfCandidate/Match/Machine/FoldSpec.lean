@@ -22,10 +22,13 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 
 /-! ### Code -/
 
-/-- `run_fold` at `b`, with `fold_go` behind it (word 78), which jumps to `run_chain` at `rc`. -/
+/-- `run_fold` at `b`, with `fold_go` behind it (word 61), which jumps to `run_chain` at `rc`. -/
 structure FoldAt (image : Image) (b rc : Word) : Prop where
-  fold : CodeAt image b CODE_run_fold
-  go : ∃ w off, CodeAt image (b + 0x134#64) [w] ∧ decodeInstruction w = some (.base (.JAL .x0 off)) ∧ b + 0x134#64 + signExtend21 off = rc
+  pre : CodeAt image b CODE_run_fold_pre
+  step : ∃ w off, CodeAt image (b + 0xd8#64) [w] ∧ decodeInstruction w = some (.base (.JAL .x31 off)) ∧ b + 0xd8#64 + signExtend21 off = rc + 0x78#64
+  post : CodeAt image (b + 0xdc#64) CODE_run_fold_post
+  ret : ∃ w off, CodeAt image (b + 0xf4#64) [w] ∧ decodeInstruction w = some (.base (.JAL .x0 off)) ∧ b + 0xf4#64 + signExtend21 off = rc + 0x68#64
+  go : ∃ w off, CodeAt image (b + 0xf8#64) [w] ∧ decodeInstruction w = some (.base (.JAL .x0 off)) ∧ b + 0xf8#64 + signExtend21 off = rc
   chain : CodeAt image rc CODE_run_chain
 
 /-! ### Memory -/
@@ -58,13 +61,13 @@ structure ChainArgs (s : MachineState) (l tree lf c st n : Nat) (x : Node) : Pro
 
 /-- `fold_go`: one jump. -/
 def FoldGo (image : Image) (b rc : Word) : Prop :=
-  ∀ s : MachineState, s.pc = b + 0x134#64 → ∃ t, Steps image s 1 1 t ∧ t.pc = rc ∧ (∀ r, t.getReg r = s.getReg r) ∧ ∀ a, t.getMem a = s.getMem a
+  ∀ s : MachineState, s.pc = b + 0xf8#64 → ∃ t, Steps image s 1 1 t ∧ t.pc = rc ∧ (∀ r, t.getReg r = s.getReg r) ∧ ∀ a, t.getMem a = s.getMem a
 
 /-- `run_fold` at an ordinary chain. -/
 def RunFoldLow (image : Image) (b : Word) : Prop :=
   ∀ (s : MachineState) (l tree lf c st n : Nat) (x : Node), s.pc = b → l < 4 → c < foldA l → st + n < 128 → ChainArgs s l tree lf c st n x →
-    SimRun image s (htChainM l tree lf c st n x) (32 + 19 * n) fun t y k =>
-      NodeRegs t .x10 .x11 .x12 y ∧ Ret s t leafClob [(0x1000, 0x1060)] ∧ Cost k (32 + 21 * n) n
+    SimRun image s (htChainM l tree lf c st n x) (32 + 21 * n) fun t y k =>
+      NodeRegs t .x10 .x11 .x12 y ∧ Ret s t leafClob [(0x1000, 0x1060)] ∧ Cost k (32 + 23 * n) n
 
 /-- Cycles of `run_fold` before and after the loop: the first absorbing chain copies 7 or 8 pairs. -/
 def foldC (l c : Nat) : Nat := if c = foldA l then 184 else 44
@@ -73,13 +76,13 @@ def foldC (l c : Nat) : Nat := if c = foldA l then 184 else 44
 def RunFoldHigh (image : Image) (b : Word) : Prop :=
   ∀ (s : MachineState) (l tree lf c st n : Nat) (x : Node) (es : List Node), s.pc = b → l < 4 → foldA l ≤ c → c < htL l → st + n ≤ htW l - 1 → es.length = foldA l →
     ChainArgs s l tree lf c st n x → (if c = foldA l then EndsIn s l es else PairBlk s l tree es) →
-    SimRun image s (foldChainM l tree lf c es st n x) (foldC l c + 23 * n) fun t y k =>
-      NodeRegs t .x10 .x11 .x12 y ∧ PairBlk t l tree es ∧ Ret s t leafClob [(0x1000, 0x1060), (0x1780, 0x19c0)] ∧ Cost k (foldC l c + 25 * n) n
+    SimRun image s (foldChainM l tree lf c es st n x) (foldC l c + 26 * n) fun t y k =>
+      NodeRegs t .x10 .x11 .x12 y ∧ PairBlk t l tree es ∧ Ret s t leafClob [(0x1000, 0x1060), (0x1780, 0x19c0)] ∧ Cost k (foldC l c + 28 * n) n
 
 /-- `fold_buf`: address of the leaf hash block, and the top bits of the absorbing ends. -/
 def FoldBuf (image : Image) (b : Word) : Prop :=
   ∀ (s : MachineState) (L : Nat), s.pc = b → 7 ≤ L → L ≤ 22 → s.getReg .x10 = BitVec.ofNat 64 L →
-    ∃ t, Steps image s 7 7 t ∧ t.getReg .x10 = BitVec.ofNat 64 (0x1590 + 16 * L) ∧ t.getReg .x24 = s.getReg .x24 >>> (L - 7) ∧
+    ∃ t n, n ≤ 7 ∧ Steps image s n n t ∧ t.getReg .x10 = BitVec.ofNat 64 (0x1590 + 16 * L) ∧ t.getReg .x24 = s.getReg .x24 >>> (L - 7) ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved [.x5, .x6, .x10, .x24] s t ∧ ∀ a, t.getMem a = s.getMem a
 
 /-- `fold_ok`: the rule for the digits at 0x1260. -/

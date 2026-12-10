@@ -7,7 +7,7 @@ import ShrincsGolfCandidate.Match.Machine.SrTopBlk
 
 `walk_spec`: from `m2_down` (118) at node `i` to `m2_next` (304) at `i`, the program is `batchP`. By induction on the tree, from `TipStmt` and `JoinStmt` (SrBatchNode).
 
-* Budget: `wW T t i`, less `cr st` for what the lazy phase has done: `cEnt` for an entry, `cHlf` for a half-step.
+* Budget: `wW scan T t i`, less `cr st` for what the lazy phase has done: `cEnt` for an entry, `cHlf` for a half-step.
 * The waiting pairs of a node are a chain of `nx` fields in a child list. The second phase of the child keeps them: the lazy buckets hold the same entries before and
   after, and a bucket fixes the fields of its entries (`fld_keep`).
 -/
@@ -157,11 +157,11 @@ def hs : PSt → Nat
 /-- What the lazy phase has already done. -/
 def cr (st : PSt) : Nat := cEnt * tot st + cHlf * hs st
 /-- **Own cycles of the second phase** in the subtree `t` at node `i`. -/
-def wW (T : Tab) : Tr → Nat → Nat
-  | .tip r, i => cEnt * r + wTip r + 3 * zW T i + 1
-  | .join _ n l r, i => cEnt * (2 * n) + cHlf * (2 * l.cap) + wJoin n l.cap + 3 * zW T i + 15 + wW T l (2 * i) + wW T r (2 * i + 1)
+def wW (scan : Bool) (T : Tab) : Tr → Nat → Nat
+  | .tip r, i => cEnt * r + wTip scan r + 3 * zW T i + 1
+  | .join _ n l r, i => cEnt * (2 * n) + cHlf * (2 * l.cap) + wJoin scan n l.cap + 3 * zW T i + 15 + wW scan T l (2 * i) + wW scan T r (2 * i + 1)
 
-theorem cr_le : ∀ {t : Tr} {st : PSt} {i k x : Nat}, Fits T c t i k x → Even t st → st.es.length ≤ t.cap ∧ cr st + 1 ≤ wW T t i ∧ tot st ≤ t.hardAt
+theorem cr_le (scan : Bool := false) : ∀ {t : Tr} {st : PSt} {i k x : Nat}, Fits T c t i k x → Even t st → st.es.length ≤ t.cap ∧ cr st + 1 ≤ wW scan T t i ∧ tot st ≤ t.hardAt
   | .tip r, .tip es, i, k, x, _, e => by
     have e : es.length ≤ r := e
     refine ⟨e, ?_, e⟩
@@ -169,8 +169,8 @@ theorem cr_le : ∀ {t : Tr} {st : PSt} {i k x : Nat}, Fits T c t i k x → Even
   | .join _ n l r, .join es a b' s q, i, k, x, f, e => by
     obtain ⟨e1, e2, e3, e4, e5⟩ := e
     obtain ⟨-, -, -, -, f5, f6, f7⟩ := f
-    obtain ⟨a1, a2, a3⟩ := cr_le f6 e4
-    obtain ⟨b1, b2, b3⟩ := cr_le f7 e5
+    obtain ⟨a1, a2, a3⟩ := cr_le scan f6 e4
+    obtain ⟨b1, b2, b3⟩ := cr_le scan f7 e5
     refine ⟨e1, ?_, ?_⟩
     · simp only [cr, tot, hs, wW, cEnt, cHlf] at a2 b2 ⊢; omega
     · simp only [tot, Tr.hardAt]; omega

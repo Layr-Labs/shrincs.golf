@@ -53,7 +53,7 @@ theorem treeU_run (hMs : MsUSpec) {s : MachineState} {F l tree M tr lf cr opn : 
   have I1 : LeavesInv F l tree H M pr op (some opn) s 0 [] t1 := ⟨R1, r1, fun b hb => m1 b (by
       simp only [treeW] at hb; rngs at hb ⊢; omega), S1, z1, rfl, by simp, fun j hj => absurd hj (by omega), fun _ _ h => absurd h (by omega)⟩
   unfold htTreeU
-  refine steps_run (m := nGrps l * 188173 + (4 + (msCyc l + Y + (mTop l + (htShape l).hard) + 15))) a1 ?_ (by unfold trCyc trBl; omega)
+  refine steps_run (m := nGrps l * 198173 + (4 + (msCyc l + Y + (mTop l + (htShape l).hard) + 15))) a1 ?_ (by unfold trCyc trBl; omega)
   refine VfCommonHelpers.SimRun.bind_flat (leaves_run hT C t1 I1 p1) ?_
   rintro t2 xs c2 ⟨p2, I2, hc2⟩ _
   obtain ⟨t3, a3, p3, r3, m3, x10, x11, x12⟩ := trT_spec hT t2 p2 I2.regs C.F8 C.Fhi

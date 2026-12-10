@@ -29,7 +29,7 @@ variable {s0 : MachineState} {gd : GoodDigest} {p : ParsedSig} {authTop : Nat}
 
 theorem ecall_fetch (i : Nat) (hi : i < 220) (hw : CODE_ht_verify[i]? = some 0x00000073#32) (s : MachineState) (hpc : s.pc = pcv i) :
     fetch verifyImage s = some (.base .ECALL) := by
-  rw [CodeAt.fetch_at codeAt_VF_ht_verify i 0x00000073#32 hw s (by rw [hpc, show VF_PC_ht_verify = BitVec.ofNat 64 0x1e58 from rfl, bv_ofNat_add]), decode_ecall]
+  rw [CodeAt.fetch_at codeAt_VF_ht_verify i 0x00000073#32 hw s (by rw [hpc, show VF_PC_ht_verify = BitVec.ofNat 64 0x1dfc from rfl, bv_ofNat_add]), decode_ecall]
 
 /-- A hash call of `ht_verify` with its answer at `ADDR_HOUT`. -/
 theorem hash_step {s : MachineState} (i src b : Nat) (q : Query) (hi : i < 220) (hw : CODE_ht_verify[i]? = some 0x00000073#32) (hpc : s.pc = pcv i)
@@ -113,16 +113,17 @@ structure FoldV : Prop where
 /-- **`run_fold`** at any chain. -/
 theorem runF (X : FoldV) {s : MachineState} {l tree lf c st n : Nat} {x : Node} {es : List Node} (hpc : s.pc = VF_PC_run_fold) (hl : l < 4) (hc : c < htL l) (hes : es.length = c) (hn : st + n = htW l - 1)
     (A : ChainArgs s l tree lf c st n x) (hE : EndsAt s es) (h24 : s.getReg .x24 = BitVec.ofNat 64 (hiMaskOf es)) (hP : foldA l < c → PairBlk s l tree (es.take (foldA l))) :
-    SimRun verifyImage s (chI l tree lf es c st n x) (fC l c + 23 * n) fun t y k =>
-      NodeRegs t .x10 .x11 .x12 y ∧ (foldA l ≤ c → PairBlk t l tree (es.take (foldA l))) ∧ Ret s t leafClob [(0x1000, 0x1060), (0x1780, 0x19c0)] ∧ Cost k (fC l c + 25 * n) n := by
+    SimRun verifyImage s (chI l tree lf es c st n x) (fC l c + 26 * n) fun t y k =>
+      NodeRegs t .x10 .x11 .x12 y ∧ (foldA l ≤ c → PairBlk t l tree (es.take (foldA l))) ∧ Ret s t leafClob [(0x1000, 0x1060), (0x1780, 0x19c0)] ∧
+        Cost k (fC l c + (if c < foldA l then 23 else 28) * n) n := by
   have hW : htW l ≤ 54 := (by decide : ∀ l < 4, htW l ≤ 54) l hl
   unfold chI fC
   by_cases h : c < foldA l
-  · rw [if_pos h, if_pos h]
+  · rw [if_pos h, if_pos h, if_pos h]
     refine (X.low s l tree lf c st n x hpc hl h (by omega) A).conseq (by omega) ?_
     rintro t y k ⟨h1, ⟨h2, h3, h4⟩, h5⟩ _
     exact ⟨h1, fun h' => absurd h' (by omega), ⟨h2, h3, fun a ha => h4 a fun r hr => ha r (by simp at hr; simp [hr])⟩, costMono h5 (by omega) le_rfl⟩
-  · rw [if_neg h, if_neg h]
+  · rw [if_neg h, if_neg h, if_neg h]
     refine (X.high s l tree lf c st n x (es.take (foldA l)) hpc hl (by omega) hc (by omega) (by rw [List.length_take]; omega) A ?_).conseq le_rfl ?_
     · split_ifs with e
       · rw [List.take_of_length_le (by omega)]; exact hE.input hl (by omega) h24
@@ -134,9 +135,9 @@ theorem htL_le : ∀ l < 4, htL l ≤ 22 ∧ 1 ≤ htL l ∧ htW l ≤ 54 ∧ 1 
 
 theorem chain_one (V : Env s0 gd p authTop) (X : FoldV) {s : MachineState} {l tree lf c : Nat} {ds : List Nat} {es : List Node} (hl : l < 4) (hlf : lf < 1024) (hc : c < htL l)
     (hes : es.length = c) (hd : ds.getD c 0 < htW l) (hI : ChI s0 l tree lf ds c es s) (hpc : s.pc = pcv 99) :
-    SimRun verifyImage s (chI l tree lf es c (htW l - 1 - ds.getD c 0) (ds.getD c 0) (p.chainLike (1 + htChainOff l + c))) (28 + fC l c + 25 * ds.getD c 0)
+    SimRun verifyImage s (chI l tree lf es c (htW l - 1 - ds.getD c 0) (ds.getD c 0) (p.chainLike (1 + htChainOff l + c))) (28 + fC l c + 28 * ds.getD c 0)
       (fun t e k => t.pc = (if c + 1 < htL l then pcv 99 else pcv 125) ∧ ChI s0 l tree lf ds (c + 1) (es ++ [e]) t ∧ RegsPreserved chClob s t ∧
-        MemEqOutside chRng s t ∧ Cost k (28 + fC l c + 25 * ds.getD c 0) (ds.getD c 0)) := by
+        MemEqOutside chRng s t ∧ Cost k (28 + fC l c + (if c < foldA l then 23 else 28) * ds.getD c 0) (ds.getD c 0)) := by
   obtain ⟨hL, _, hW, _, hO, _, _⟩ := htL_le l hl
   -- arguments
   have e8 : BitVec.ofNat 64 (slotA (1 + htChainOff l + c)) + 8#64 = BitVec.ofNat 64 (slotA (1 + htChainOff l + c) + 8) := bv_ofNat_add _ _
@@ -182,8 +183,9 @@ theorem chain_one (V : Env s0 gd p authTop) (X : FoldV) {s : MachineState} {l tr
   have uP : foldA l < c → PairBlk u l tree (es.take (foldA l)) := fun h q hq => by simpa only [m1] using hI.pair h q hq
   have hr := runF X up hl hc hes (by omega) ⟨u10, u13, u14, u15, u16, u17⟩ uE u24 uP
   refine (SimRun.then_exists_steps (k := 10) (simPre s1 hr (Q := fun t e k => t.pc = u.getReg .x1 &&& ~~~1#64 ∧ NodeRegs t .x10 .x11 .x12 e ∧
-      RegsPreserved leafClob u t ∧ (MemEqOutside [(0x1000, 0x1060), (0x1780, 0x19c0)] u t ∧ (foldA l ≤ c → PairBlk t l tree (es.take (foldA l)))) ∧ Cost k (18 + (fC l c + 25 * ds.getD c 0)) (ds.getD c 0)) ?_) (Q := _) ?_).conseq
-    (by change 17 + (fC l c + 23 * _) + 10 ≤ _; omega) (fun _ _ _ h _ => h)
+      RegsPreserved leafClob u t ∧ (MemEqOutside [(0x1000, 0x1060), (0x1780, 0x19c0)] u t ∧ (foldA l ≤ c → PairBlk t l tree (es.take (foldA l)))) ∧
+      Cost k (18 + (fC l c + (if c < foldA l then 23 else 28) * ds.getD c 0)) (ds.getD c 0)) ?_) (Q := _) ?_).conseq
+    (by change 17 + (fC l c + 26 * _) + 10 ≤ _; omega) (fun _ _ _ h _ => h)
   · rintro t e k ⟨h1, h2, ⟨h3, h4, h5⟩, h6⟩
     exact ⟨h3, h1, h4, ⟨h5, h2⟩, costMono (costAdd (costSteps _ _) h6) (by change 17 + _ ≤ _; omega) (by omega)⟩
   · rintro t e k ⟨tp, tn, tr, ⟨tm, tP⟩, tc⟩ _
@@ -272,29 +274,32 @@ theorem stC_drop (ds : List Nat) : ∀ n c, c + n ≤ ds.length → stC ds n c +
     rw [stC, sum_drop ds c (by omega), ← this, show c + 1 + n = c + (n + 1) by omega]; omega
 
 /-- `n` chains from `c` on. `F c'` is chain `c'` after the ends so far. -/
-theorem chain_loop (V : Env s0 gd p authTop) (X : FoldV) {l tree lf : Nat} {ds : List Nat} (hl : l < 4) (hlf : lf < 1024) (hd : ∀ c < htL l, ds.getD c 0 < htW l) (F : Nat → OracleComp HashSpec Node) :
+theorem chain_loop (V : Env s0 gd p authTop) (X : FoldV) {l tree lf : Nat} {ds : List Nat} (hl : l < 4) (hlf : lf < 1024) (hd : ∀ c < htL l, ds.getD c 0 < htW l) (F : Nat → OracleComp HashSpec Node) (sc : Nat) :
     ∀ (n c : Nat) (es : List Node) (s : MachineState), c + n ≤ htL l → es.length = c → ChI s0 l tree lf ds c es s → s.pc = (if c < htL l then pcv 99 else pcv 125) →
+    (∀ c', c ≤ c' → c' < c + n → (if c' < foldA l then 23 else 28) ≤ sc) →
     (∀ c' r, c ≤ c' → c' < c + n → r.length = c' - c → F c' = chI l tree lf (es ++ r) c' (htW l - 1 - ds.getD c' 0) (ds.getD c' 0) (p.chainLike (1 + htChainOff l + c'))) →
-    SimRun verifyImage s (seqM F n c) (fixC l n c + 25 * stC ds n c) (fun t r k => t.pc = (if c + n < htL l then pcv 99 else pcv 125) ∧ r.length = n ∧ ChI s0 l tree lf ds (c + n) (es ++ r) t ∧
-      RegsPreserved chClob s t ∧ MemEqOutside chRng s t ∧ Cost k (fixC l n c + 25 * stC ds n c) (stC ds n c)) := by
+    SimRun verifyImage s (seqM F n c) (fixC l n c + 28 * stC ds n c) (fun t r k => t.pc = (if c + n < htL l then pcv 99 else pcv 125) ∧ r.length = n ∧ ChI s0 l tree lf ds (c + n) (es ++ r) t ∧
+      RegsPreserved chClob s t ∧ MemEqOutside chRng s t ∧ Cost k (fixC l n c + sc * stC ds n c) (stC ds n c)) := by
   intro n
   induction n with
   | zero =>
-    intro c es s _ _ hI hpc _
+    intro c es s _ _ hI hpc _ _
     exact (simPure _ (Steps.refl s) ⟨hpc, rfl, by rw [List.append_nil]; exact hI, fun _ _ => rfl, fun _ _ => rfl, costMono (costSteps 0 0) (Nat.zero_le _) le_rfl⟩).conseq (Nat.zero_le _) (fun _ _ _ h _ => h)
   | succ n ih =>
-    intro c es s hn hes hI hpc hF
+    intro c es s hn hes hI hpc hsc hF
     rw [if_pos (by omega)] at hpc
     rw [seqM, hF c [] le_rfl (by omega) (by simp), List.append_nil]
-    refine (SimRun.bind_flat (chain_one V X hl hlf (by omega) hes (hd c (by omega)) hI hpc) (m₂ := fixC l n (c + 1) + 25 * stC ds n (c + 1)) (fun t e k ht _ => ?_)).conseq
+    have hsc0 : (if c < foldA l then 23 else 28) ≤ sc := hsc c le_rfl (by omega)
+    refine (SimRun.bind_flat (chain_one V X hl hlf (by omega) hes (hd c (by omega)) hI hpc) (m₂ := fixC l n (c + 1) + 28 * stC ds n (c + 1)) (fun t e k ht _ => ?_)).conseq
       (by rw [fixC, stC]; omega) (fun _ _ _ h _ => h)
     obtain ⟨q1, q2, q3, q4, q5⟩ := ht
-    refine (SimRun.bind_flat (ih (c + 1) (es ++ [e]) t (by omega) (by simp [hes]) q2 q1 fun c' r h1 h2 h3 => ?_) (m₂ := 0) (fun u r k' hu _ => simPure _ (Steps.refl u) ?_)).conseq (by omega)
+    refine (SimRun.bind_flat (ih (c + 1) (es ++ [e]) t (by omega) (by simp [hes]) q2 q1 (fun c' h1 h2 => hsc c' (by omega) (by omega)) fun c' r h1 h2 h3 => ?_) (m₂ := 0) (fun u r k' hu _ => simPure _ (Steps.refl u) ?_)).conseq (by omega)
       (fun _ _ _ h _ => h)
     · rw [List.append_assoc]; exact hF c' ([e] ++ r) (by omega) (by omega) (by simp; omega)
     · obtain ⟨w1, w2, w3, w4, w5, w6⟩ := hu
       rw [List.append_assoc] at w3
       rw [show c + 1 + n = c + (n + 1) by omega] at w1 w3
-      exact ⟨w1, by simp [w2], w3, q3.trans w4 (fun _ h => h) (fun _ h => h), q4.trans w5, costMono (costAdd q5 (costAdd w6 (costSteps 0 0))) (by rw [fixC, stC]; omega) (by rw [stC]; omega)⟩
+      have hmul : (if c < foldA l then 23 else 28) * ds.getD c 0 ≤ sc * ds.getD c 0 := Nat.mul_le_mul_right _ hsc0
+      exact ⟨w1, by simp [w2], w3, q3.trans w4 (fun _ h => h) (fun _ h => h), q4.trans w5, costMono (costAdd q5 (costAdd w6 (costSteps 0 0))) (by rw [fixC, stC, Nat.mul_add]; omega) (by rw [stC]; omega)⟩
 
 end ShrincsGolfCandidate.S2769.Machine.HtVer

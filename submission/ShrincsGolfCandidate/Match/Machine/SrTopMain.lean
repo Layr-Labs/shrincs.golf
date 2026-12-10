@@ -412,7 +412,7 @@ theorem phase2 (hc : SrAt image b) {cL : Nat} {W : Tab → Tr → Nat → Nat} (
   have nd2 : T.Nd 2 := ⟨le_rfl, by omega⟩
   have nd3 : T.Nd 3 := ⟨by decide, by omega⟩
   have tb' : s.getMem (BitVec.ofNat 64 (T.F + 104)) = BitVec.ofNat 64 T.tb := tb
-  obtain ⟨s1, h1, a9, m1⟩ := nS hc s hpc (by rw [E.sp, ad8]; exact ok (by omega) (by omega)) (by rw [E.sp, ad8, tb', ad8]; exact ok (by omega) (by omega)) (by rw [E.sp, ad8, tb', ad8, flagM E, fl0])
+  obtain ⟨s1, nS, hnS, h1, a9, m1⟩ := nS hc s hpc (by rw [E.sp, ad8]; exact ok (by omega) (by omega)) (by rw [E.sp, ad8, tb', ad8]; exact ok (by omega) (by omega)) (by rw [E.sp, ad8, tb', ad8, flagM E, fl0])
   rw [E.sp, ad8, tb'] at a9
   have E1 : Env T s1 := Env.out (rs := []) E hT (fun q hq => h1.regs q (by revert q; decide)) (fun a _ => m1 a) (by simp) (by simp)
   have C0 : ∀ S, ChgW T S s s1 := fun S a _ _ _ _ => m1 _
@@ -426,7 +426,7 @@ theorem phase2 (hc : SrAt image b) {cL : Nat} {W : Tab → Tr → Nat → Nat} (
       let (r', _, ur) ← batchP c tr (k - 1) 1 r
       pure (l', ul, r', ur)) >>= fun y => pure ((pairsP β y.1 y.2.2.1 y.2.1 y.2.2.2).head?.map fun p => (y.1.pick p.1, y.2.2.1.pick p.2)) := by simp only [bind_assoc, pure_bind]
   rw [split]
-  refine (Amt.steps (k1 := 5) (K := (W T tl 2 - cL * tot l) + (W T tr 3 - cL * tot r) + (moveC T tl - 5)) h1.run le_rfl le_rfl ?_).mono (by unfold moveC; omega) (fun _ _ _ _ _ h => h)
+  refine (Amt.steps (k1 := 5) (K := (W T tl 2 - cL * tot l) + (W T tr 3 - cL * tot r) + (moveC T tl - 5)) h1.run hnS hnS ?_).mono (by unfold moveC; omega) (fun _ _ _ _ _ h => h)
   refine Amt.bind (batch2 hc hB hT hL h4 f0 E1 R1 w1 w2 a9 h1.pc) (by unfold moveC; omega) ?_
   rintro s8 ⟨l', ul, r', ur⟩ κ1 n1 hκ1 ⟨w8, b1, b2⟩
   dsimp only at w8 ⊢
@@ -448,7 +448,7 @@ theorem phase2 (hc : SrAt image b) {cL : Nat} {W : Tab → Tr → Nat → Nat} (
   rw [show Nat.log2 2 = 1 by decide] at uu sh
   have adr : BinOp.sll.eval (s8.getReg .x8 <<< 1) (s8.getMem (s8.getReg .x9 + 104#64)) + s8.getMem (s8.getReg .x9 + 120#64) = BitVec.ofNat 64 (T.ub 2) := by
     rw [o5, w5, o7, w7, A8.1, sllE sh, ← uu]; rfl
-  obtain ⟨s9, h9, k27, m9⟩ := nR hc s8 w8.pc (by rw [r9, ad8]; exact ok (by omega) (by omega)) (by rw [r9, ad8, flagM E8, fl0]) (by rw [o5]; exact ok (by omega) (by omega)) (by rw [o7]; exact ok (by omega) (by omega)) (by rw [adr]; exact ok (by omega) (by omega))
+  obtain ⟨s9, nR, hnR, h9, k27, m9⟩ := nR hc s8 w8.pc (by rw [r9, ad8]; exact ok (by omega) (by omega)) (by rw [r9, ad8, flagM E8, fl0]) (by rw [o5]; exact ok (by omega) (by omega)) (by rw [o7]; exact ok (by omega) (by omega)) (by rw [adr]; exact ok (by omega) (by omega))
   rw [adr, show s8.getMem (BitVec.ofNat 64 (T.ub 2)) = _ from w8.hdU, lo32 (fun x hx => (ulL x hx).trans_le n2b) r2] at k27
   have E9 : Env T s9 := Env.out (rs := []) E8 hT (fun q hq => h9.regs q (by revert q; decide)) (fun a _ => m9 a) (by simp) (by simp)
   have C9 : ∀ S, ChgW T S s8 s9 := fun S a _ _ _ _ => m9 _
@@ -539,11 +539,11 @@ theorem frameOut_of (hc : SrAt image b) {q : Nat} (hLv : Leave image b q) : Fram
 /-! ### The top theorem -/
 
 /-- Own cycles of one search. -/
-def topC (T : Tab) (c0 : Nat) (W : Tab → Tr → Nat → Nat) : Tr → Nat
+def topC (scan : Bool) (T : Tab) (c0 : Nat) (W : Tab → Tr → Nat → Nat) : Tr → Nat
   | .tip _ => 0
-  | .join β n tl tr => 1364893 + c0 + (W T tl 2 + W T tr 3) + twC T (2 * T.tip0 - 2) 2 + 74 * T.tip0 + frC (.join β n tl tr)
+  | .join β n tl tr => 1364893 + c0 + (W T tl 2 + W T tr 3) + twC scan T (2 * T.tip0 - 2) 2 + 74 * T.tip0 + frC (.join β n tl tr)
 
-theorem fillS (hc : SrAt image b) {cL : Nat} {W : Tab → Tr → Nat → Nat} (hB : BatchTop image b cL W) (hT : TabOK T) (hL : Lim T) (h4 : 4 ≤ T.tip0) (hb : T.F + 144 ≤ T.tb) {β n k : Nat} {tl tr : Tr} (f : Fits T c (.join β n tl tr) 1 k 0)
+theorem fillS (hc : SrAt image b) {scan : Bool} (hTw : TwinsAt image b scan) {cL : Nat} {W : Tab → Tr → Nat → Nat} (hB : BatchTop image b cL W) (hT : TabOK T) (hL : Lim T) (h4 : 4 ≤ T.tip0) (hb : T.F + 144 ≤ T.tb) {β n k : Nat} {tl tr : Tr} (f : Fits T c (.join β n tl tr) 1 k 0)
     {h : HalfP} {s : MachineState} (E : Env T s) (la : LazyAt T s (.join β n tl tr) 1 0 (.join [] h.l h.r h.s h.q)) (R : Rdy T tl tr h.l h.r s) (w1 : cL * tot h.l ≤ W T tl 2) (w2 : cL * tot h.r ≤ W T tr 3)
     (t1 : tot h.l ≤ tl.hardAt) (t2 : tot h.r ≤ tr.hardAt) (e1 : h.l.es.length = (h.s + 1) / 2) (e2 : h.r.es.length = h.s / 2) (tb : gm s (T.F + 104) = BitVec.ofNat 64 T.tb) (fl0 : T.w 0 3 = 0#64)
     (hpc : match h.q with | [] => s.pc = ad b 116 | p :: _ => s.pc = ad b 67 ∧ s.getReg .x9 = BitVec.ofNat 64 T.tb ∧ s.getReg .x10 = BitVec.ofNat 64 p.1 ∧ s.getReg .x11 = BitVec.ofNat 64 p.2) :
@@ -553,8 +553,8 @@ theorem fillS (hc : SrAt image b) {cL : Nat} {W : Tab → Tr → Nat → Nat} (h
           let (l, _, ul) ← batchP c tl (k - 1) 0 h.l
           let (r, _, ur) ← batchP c tr (k - 1) 1 h.r
           pure ((pairsP β l r ul ur).head?.map fun p => (l.pick p.1, r.pick p.2)))
-      (8 + twC T (2 * T.tip0 - 2) 2 + ((W T tl 2 - cL * tot h.l) + (W T tr 3 - cL * tot h.r) + moveC T tl)) fun u y κ m =>
-        Fin T b s u y ∧ m + tot h.l + tot h.r ≤ tl.hardAt + tr.hardAt ∧ κ + cL * (tot h.l + tot h.r) ≤ 8 + twC T (2 * T.tip0 - 2) 2 + (W T tl 2 + W T tr 3 + moveC T tl) := by
+      (8 + twC scan T (2 * T.tip0 - 2) 2 + ((W T tl 2 - cL * tot h.l) + (W T tr 3 - cL * tot h.r) + moveC T tl)) fun u y κ m =>
+        Fin T b s u y ∧ m + tot h.l + tot h.r ≤ tl.hardAt + tr.hardAt ∧ κ + cL * (tot h.l + tot h.r) ≤ 8 + twC scan T (2 * T.tip0 - 2) 2 + (W T tl 2 + W T tr 3 + moveC T tl) := by
   obtain ⟨l, r, st, q⟩ := h
   dsimp only at la R w1 w2 t1 t2 e1 e2 hpc ⊢
   have hF := hT.F
@@ -565,7 +565,7 @@ theorem fillS (hc : SrAt image b) {cL : Nat} {W : Tab → Tr → Nat → Nat} (h
   | nil => exact (phase2 hc hB hT hL h4 hb f E R w1 w2 tb fl0 hpc).mono (by omega) fun _ _ _ _ _ h => ⟨h.1, h.2.1, by have := h.2.2; omega⟩
   | cons p q =>
     obtain ⟨hpc, r9, r10, r11⟩ := hpc
-    obtain ⟨s1, h1, a8, a27, m1⟩ := nF hc s hpc (by rw [r9, ad8]; exact ok (by omega) (by omega)) (by rw [r9, ad8, flagM E, fl0]) (by rw [E.s3, ad8]; exact ok (by omega) (by omega)) (by rw [E.s3, ad8]; exact ok (by omega) (by omega))
+    obtain ⟨s1, nF, hnF, h1, a8, a27, m1⟩ := nF hc s hpc (by rw [r9, ad8]; exact ok (by omega) (by omega)) (by rw [r9, ad8, flagM E, fl0]) (by rw [E.s3, ad8]; exact ok (by omega) (by omega)) (by rw [E.s3, ad8]; exact ok (by omega) (by omega))
     rw [E.s3, ad8, ad8, r10, r11] at m1
     have o1 : MemEqOutside (rtW T) s s1 := out_of (ws := [T.hp + 88, T.hp + 120]) (fun a ha => by rw [m1, if_neg (ha _ (by simp)), if_neg (ha _ (by simp))])
       (by simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, exists_eq_or_imp, exists_eq_left]; omega)
@@ -590,7 +590,7 @@ theorem fillS (hc : SrAt image b) {cL : Nat} {W : Tab → Tr → Nat → Nat} (h
       · exact absurd rfl j1
       · exact small_of fl (by decide) R.el h
       · exact small_of fr (by decide) R.er h
-    obtain ⟨u, n', k', b1, b2, b3, E2, la2, g2, ⟨o2, km⟩, res⟩ := twS hc hT hL f sm (2 * T.tip0 - 3) (i := 2) (by omega) le_rfl E1 la1 ⟨a8, (h1.keep .x9).trans r9, a27⟩ h1.pc
+    obtain ⟨u, n', k', b1, b2, b3, E2, la2, g2, ⟨o2, km⟩, res⟩ := twS hc hTw hT hL f sm (2 * T.tip0 - 3) (i := 2) (by omega) le_rfl E1 la1 ⟨a8, (h1.keep .x9).trans r9, a27⟩ h1.pc
     rw [show 2 * T.tip0 - 3 + 1 = 2 * T.tip0 - 2 by omega] at b2
     have g : RegsPreserved allClob s u := h1.regs.trans g2 (by decide) (by decide)
     have o : MemEqOutside (WrH T) s u := fun a ha => by
@@ -618,7 +618,7 @@ theorem fillS (hc : SrAt image b) {cL : Nat} {W : Tab → Tr → Nat → Nat} (h
       obtain ⟨v, n'', k'', v1, v2, v3, v4, v5, v6, v7, v8, v9, v10⟩ := pickS hc hT hb (tl := tl) (tr := tr) (c := c) (k := k - 1) (l := l) (r := r) (x1 := p.1) (x2 := p.2) ⟨fl, fr, R.wl, R.wr, p1, p2, LazyAt.ent l6, LazyAt.ent l7⟩ E2 tb2
         (by rw [hl' _ (by omega) (by omega)]; change s1.getMem _ = _; rw [m1, if_neg (ne' (by omega) (by omega) (by omega)), if_pos rfl])
         (by rw [hl' _ (by omega) (by omega)]; change s1.getMem _ = _; rw [m1, if_pos rfl]) fl0 pu
-      refine (Amt.steps (k1 := 8 + k' + k'') (K := 0) ((h1.run.trans b3).trans v3) (by omega) le_rfl (Amt.pure ?_)).mono (by unfold moveC; omega) (fun _ _ _ _ _ h => h)
+      refine (Amt.steps (k1 := 8 + k' + k'') (K := 0) ((h1.run.trans b3).trans v3) (by omega) (by omega) (Amt.pure ?_)).mono (by unfold moveC; omega) (fun _ _ _ _ _ h => h)
       exact ⟨⟨v4, v5.trans (E2.sp.trans E.sp.symm), g.trans v7 (by simp) (by simp), o.trans fun a ha => v8 a fun r hr => ha r (List.mem_append_right _ hr), v6, v9, v10⟩, by omega, by unfold moveC; rw [mul_add]; omega⟩
     · -- a twin
       rw [show (l.twins || r.twins) = true from by
@@ -628,7 +628,7 @@ theorem fillS (hc : SrAt image b) {cL : Nat} {W : Tab → Tr → Nat → Nat} (h
       obtain ⟨-, -, -, -, -, z6, z7⟩ := la
       have R2 : Rdy T tl tr l r u := ⟨by rw [← e1, min_self] at l6; exact l6, by rw [← e2, min_self] at l7; exact l7, R.el, R.er, R.pl, R.pr, R.wl, R.wr, fun i hi => by
         refine (km _ (by simp only [aMK]; omega) (by simp only [aMK]; omega)).trans ((keep _ ?_ ?_).trans (R.mz i hi)) <;> simp only [aMK] <;> omega⟩
-      refine (Amt.steps (k1 := 8 + k') (h1.run.trans b3) (by omega) le_rfl ((phase2 hc hB hT hL h4 hb f E2 R2 w1 w2 tb2 fl0 pu).mono le_rfl fun v y κ m _ h => ?_)).mono (by omega) (fun _ _ _ _ _ h => h)
+      refine (Amt.steps (k1 := 8 + k') (h1.run.trans b3) (by omega) (by omega) ((phase2 hc hB hT hL h4 hb f E2 R2 w1 w2 tb2 fl0 pu).mono le_rfl fun v y κ m _ h => ?_)).mono (by omega) (fun _ _ _ _ _ h => h)
       obtain ⟨F, x1, x2⟩ := h
       exact ⟨⟨F.pc, F.sp.trans (E2.sp.trans E.sp.symm), g.trans F.regs (by simp) (by simp), o.trans F.mem, F.res⟩, x1, by omega⟩
 
@@ -643,9 +643,9 @@ theorem tot_hard : ∀ {t : Tr} {st : PSt}, Even t st → tot st ≤ t.hardAt
   | .join .., .tip _, e => e.elim
 
 /-- **`ms_search` is `searchP`**, for any table without the flag of the joint search. -/
-theorem top_spec (hc : SrAt image b) {en : Word} {p q : Nat} {fk : MachineState → MachineState} {cl : List Reg} (hEn : FrameIn fk image b en p) (hLv : FrameOut fk cl image b q) (hp : p ≤ 20) (hq : q ≤ 17) {cL c0 : Nat} {W : Tab → Tr → Nat → Nat} (hZ : LazyTop image b cL c0) (hB : BatchTop image b cL W) (hT : TabOK T) (hL : Lim T) (h4 : 4 ≤ T.tip0) {β n k : Nat} {tl tr : Tr}
+theorem top_spec (hc : SrAt image b) {scan : Bool} (hTw : TwinsAt image b scan) {en : Word} {p q : Nat} {fk : MachineState → MachineState} {cl : List Reg} (hEn : FrameIn fk image b en p) (hLv : FrameOut fk cl image b q) (hp : p ≤ 20) (hq : q ≤ 17) {cL c0 : Nat} {W : Tab → Tr → Nat → Nat} (hZ : LazyTop image b cL c0) (hB : BatchTop image b cL W) (hT : TabOK T) (hL : Lim T) (h4 : 4 ≤ T.tip0) {β n k : Nat} {tl tr : Tr}
     (f : Fits T c (.join β n tl tr) 1 k 0) (w1 : cL * tl.hardAt ≤ W T tl 2) (w2 : cL * tr.hardAt ≤ W T tr 3) {s : MachineState} (P : Pre T s) (fl0 : T.w 0 3 = 0#64) (hpc : s.pc = en) :
-    Amt image s (searchP c (.join β n tl tr) k) (topC T c0 W (.join β n tl tr) + 4) fun u y _ m =>
+    Amt image s (searchP c (.join β n tl tr) k) (topC scan T c0 W (.join β n tl tr) + 4) fun u y _ m =>
       (u.pc = s.getReg .x1 &&& ~~~1#64) ∧ RegsPreserved cl s u ∧ MemEqOutside (WrH T ++ [(T.F, T.F + 144)]) s u ∧ m ≤ tl.hardAt + tr.hardAt ∧
       match y with
       | none => u.getReg .x10 = 0#64
@@ -656,7 +656,7 @@ theorem top_spec (hc : SrAt image b) {en : Word} {p q : Nat} {fk : MachineState 
   have hpo := hT.hpo
   obtain ⟨s1, h1, E1, a8, a9, a24, S1, z1, z2, o1⟩ := hEn T s hT hpc P
   have la1 : LazyAt T s1 (.join β n tl tr) 1 0 (PSt.init (.join β n tl tr)) := lazy_init hT z1 z2 f le_rfl
-  have tc : topC T c0 W (.join β n tl tr) + 4 = 1364895 + (c0 + (W T tl 2 + W T tr 3) + twC T (2 * T.tip0 - 2) 2 + 74 * T.tip0 + (43 * tl.cap + 72) + 2) := by simp only [topC, frC]; omega
+  have tc : topC scan T c0 W (.join β n tl tr) + 4 = 1364895 + (c0 + (W T tl 2 + W T tr 3) + twC scan T (2 * T.tip0 - 2) 2 + 74 * T.tip0 + (43 * tl.cap + 72) + 2) := by simp only [topC, frC]; omega
   rw [tc]
   refine Amt.steps (k1 := 1364895) h1.run (by omega) (by omega) ?_
   rw [searchP, ← bind_pure (bind _ _), bind_assoc]
@@ -680,7 +680,7 @@ theorem top_spec (hc : SrAt image b) {en : Word} {p q : Nat} {fk : MachineState 
   have l7 := la2.2.2.2.2.2.2
   rw [← e1, min_self] at l6
   rw [← e2, min_self] at l7
-  have F := fillS hc hB hT hL h4 P.hi f (h := h) E2 la2 ⟨l6, l7, ev1, ev2, hpd.2.1, hpd.2.2, hw.l, hw.r, mz⟩ k1 k2 t1 t2 e1 e2 S2.1 fl0 hp
+  have F := fillS hc hTw hB hT hL h4 P.hi f (h := h) E2 la2 ⟨l6, l7, ev1, ev2, hpd.2.1, hpd.2.2, hw.l, hw.r, mz⟩ k1 k2 t1 t2 e1 e2 S2.1 fl0 hp
   refine Amt.bind F (by rw [hm, mul_add] at hκ'; unfold moveC; omega) ?_
   rintro v y κ3 m3 hκ3 ⟨fin, x1, x2⟩
   have S3 : Sav T (fk s) v := S2.out hT fin.mem (by

@@ -199,7 +199,7 @@ def guR (o : Own) : List (Nat × Nat) := [hbR, if o.act then (0x2000, 0x2000 + 2
 
 theorem guard_one {o : Own} (ok : o.Ok) (hr : o.r = 14) {j : Nat} {sd : List (BitVec 128)} (hpc : s.pc = pcO 45) (c : Ctx o s) (hj : j < 4)
     (h24 : s.getReg .x24 = BitVec.ofNat 64 j) (hs : Seeds s sd) :
-    Run s (ftsChainSaveM o.pos 14 o.ow 2 j (o.ds.getD 2 0) (seedNode (sd.getD j 0))) (485 + 1) 19 fun t b =>
+    Run s (ftsChainSaveM o.pos 14 o.ow 2 j (o.ds.getD 2 0) (seedNode (sd.getD j 0))) (523 + 1) 19 fun t b =>
       t.pc = pcO 83 ∧ NodeRegs t .x10 .x11 .x12 b.1 ∧ t.getReg .x24 = BitVec.ofNat 64 j ∧ Fr gClob (if o.act ∧ j = o.lf then guR o else [hbR]) s t ∧
         (o.act → j = o.lf → Nd t 0x2000 b.2) := by
   obtain ⟨t1, s1, p1, n1, a1, f1⟩ := gD_run hpc hj h24 hs
@@ -224,7 +224,7 @@ theorem guard_one {o : Own} (ok : o.Ok) (hr : o.r = 14) {j : Nat} {sd : List (Bi
     unfold ftsChainSaveM
     rw [show cap 14 2 = 19 from rfl]
     refine (Run.steps s1 le_rfl (Run.steps s2 le_rfl (Run.bind (chainCall p2 (R := pcO 66) (by rw [ra2]; decide) o.pos 14 o.ow 2 j 0 _ _ (by omega) n2 x13 x14 x15 x16 x17)
-      (K' := 10 + (26 + 21 * o.ds.getD 2 0 + (1 + 0))) (B' := o.ds.getD 2 0 + 0) fun t3 mid h3 => ?_))).mono (by omega) (by omega) fun _ _ h => h
+      (K' := 10 + (26 + 23 * o.ds.getD 2 0 + (1 + 0))) (B' := o.ds.getD 2 0 + 0) fun t3 mid h3 => ?_))).mono (by omega) (by omega) fun _ _ h => h
     obtain ⟨p3, n3, f3⟩ := h3
     have c3 : Ctx o t3 := c2.frame ok f3 (by decide) sbh
     obtain ⟨t4, s4, p4, ra4, y13, y14, y15, y16, y17, N4, f4⟩ := gF_run (h0 := packHdr0 0 KIND_BGS_GUARD 14 j 2 0 0) p3 c3 (by rw [f3.1 _ (by decide), f2.1 _ (by decide)]; exact a1)
@@ -253,7 +253,7 @@ theorem guard_one {o : Own} (ok : o.Ok) (hr : o.r = 14) {j : Nat} {sd : List (Bi
 def g14R (o : Own) : List (Nat × Nat) := [hbR, (0x5c200, 0x5c400), if o.act then (0x2000, 0x2000 + 24) else hbR]
 
 theorem guards_run {o : Own} (ok : o.Ok) (hr : o.r = 14) {sd : List (BitVec 128)} (hpc : s.pc = pcO 45) (c : Ctx o s) (h24 : s.getReg .x24 = BitVec.ofNat 64 0) (hs : Seeds s sd) :
-    Run s (seqM (fun x => ftsChainSaveM o.pos 14 o.ow 2 x (o.ds.getD 2 0) (seedNode (sd.getD x 0))) 4 0) (4 * 496) (4 * 19) fun t as =>
+    Run s (seqM (fun x => ftsChainSaveM o.pos 14 o.ow 2 x (o.ds.getD 2 0) (seedNode (sd.getD x 0))) 4 0) (4 * 534) (4 * 19) fun t as =>
       as.length = 4 ∧ t.pc = pcO 92 ∧ Fr gClob (g14R o) s t ∧ (Arr t 0x5c200 4 fun j => (as.getD j 0).1) ∧ (o.act → Nd t 0x2000 (as.getD o.lf 0).2) := by
   have hlf : o.lf < 4 := by have h := ok.lf; rwa [hr] at h
   have hF0 := ok.F0
@@ -407,7 +407,7 @@ theorem qA_run {n : Nat} (hpc : s.pc = pcO 233) (h23 : s.getReg .x23 = BitVec.of
 /-- Cost of `d` levels. -/
 def climbK (r : Nat) : Nat → Nat
   | 0 => 0
-  | d + 1 => 10 + (2 ^ (d + 1) * (105 + 21 * cap r d) + (4 + (2 ^ d * 68 + (12 + climbK r d))))
+  | d + 1 => 10 + (2 ^ (d + 1) * (105 + 23 * cap r d) + (4 + (2 ^ d * 68 + (12 + climbK r d))))
 def climbB (r : Nat) : Nat → Nat
   | 0 => 0
   | d + 1 => 2 ^ (d + 1) * cap r d + ((if d = 0 then 0 else 2 ^ d) + climbB r d)
@@ -577,7 +577,7 @@ theorem eA_run {F dst : Nat} (hpc : s.pc = pcO 0) (hF8 : F % 8 = 0) (hF1 : F + 1
   have hF : F + 144 ≤ 2 ^ 63 := by omega
   have hms : MEMORY_BYTES = 0x1000000 := rfl
   obtain ⟨u, su, pu, u2, ur, us, um⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_bgs_build_owner 0 2 (by decide +kernel)) 0 (by decide)
-    0xf70#12 0x90c#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
+    0xf70#12 0x800#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
     (SgSave.sp_sub 144 _ h2 (by decide) (by decide) (by omega)) hF8 (by rw [hms]; omega)
   have sl : ∀ i < 13, u.getMem (BitVec.ofNat 64 (F + (96 - 8 * i))) = s.getReg (SgSave.saveReg i) := fun i hi => us i (Nat.zero_le _) hi
   have mo : MemEqOutside [(F, F + 112)] s u := SgSave.save_out (by omega) um 112 (by decide)
@@ -695,7 +695,7 @@ theorem child_eq {r ow x : Nat} (hr : r < 14) (hx : x < 2 ^ roundL r) : child r 
 theorem leavesA {o : Own} (ok : o.Ok) (hr : o.r ≠ 14) {src : Nat} {tops : List (Node × Node)} (seed : BitVec 128) (hpc : s.pc = pcO 94) (c : Ctx o s)
     (how : o.ow < 512) (h9 : s.getReg .x9 = BitVec.ofNat 64 o.ow) (h18 : s.getReg .x18 = BitVec.ofNat 64 src) (hs8 : src % 8 = 0) (hlo : 0xa0000 ≤ src) (hhi : src + 0x8000 ≤ 0xb0000)
     (ht : ∀ x < 2 ^ roundL o.r, Nd s (src + 64 * child o.r o.ow x) (tops.getD (child o.r o.ow x) 0).1 ∧ Nd s (src + 64 * child o.r o.ow x + 32) (tops.getD (child o.r o.ow x) 0).2) :
-    Run s (ftsLeavesM seed o.pos o.r o.ow tops (o.ds.getD 2 0)) 2100 (leafB o.r) (LeavesAt o s) := by
+    Run s (ftsLeavesM seed o.pos o.r o.ow tops (o.ds.getD 2 0)) 2400 (leafB o.r) (LeavesAt o s) := by
   have hr14 : o.r < 14 := by have := ok.r; omega
   have hL := (shape o.r ok.r).1
   have hL16 : 2 ^ roundL o.r ≤ 2 ^ 4 := Nat.pow_le_pow_right (by decide) hL
@@ -735,11 +735,11 @@ theorem leavesA {o : Own} (ok : o.Ok) (hr : o.r ≠ 14) {src : Nat} {tops : List
 
 /-- Round 14. -/
 theorem leavesB {o : Own} (ok : o.Ok) (hr : o.r = 14) (tops : List (Node × Node)) {seed : BitVec 128} (hpc : s.pc = pcO 20) (c : Ctx o s) (hseed : SkSeedInMem s seed) :
-    Run s (ftsLeavesM seed o.pos o.r o.ow tops (o.ds.getD 2 0)) 2099 (leafB o.r) (LeavesAt o s) := by
+    Run s (ftsLeavesM seed o.pos o.r o.ow tops (o.ds.getD 2 0)) 2399 (leafB o.r) (LeavesAt o s) := by
   have hL : roundL o.r = 2 := (shape o.r ok.r).2.2.1 hr
   unfold ftsLeavesM
   rw [if_pos hr]
-  refine (prf_run (k := fun sd => seqM (fun x => ftsChainSaveM o.pos 14 o.ow 2 x (o.ds.getD 2 0) (seedNode (sd.getD x 0))) 4 0) (K := 4 * 496 + 3) (B := 4 * 19)
+  refine (prf_run (k := fun sd => seqM (fun x => ftsChainSaveM o.pos 14 o.ow 2 x (o.ds.getD 2 0) (seedNode (sd.getD x 0))) 4 0) (K := 4 * 534 + 3) (B := 4 * 19)
     hpc c hseed fun t1 sd p1 f1 a24 hs => Run.andThen (guards_run ok hr p1 (c.frame ok f1 (by decide) (by simp [Sub, cWr])) a24 hs) ?_).mono
     (by omega) (by rw [leafB, if_pos hr]) fun _ _ h => h
   rintro t2 lv ⟨_, p2, f2, e2, g2⟩
@@ -756,7 +756,7 @@ theorem leavesB {o : Own} (ok : o.Ok) (hr : o.r = 14) (tops : List (Node × Node
 
 /-! ### The whole routine -/
 
-theorem cost_all : ∀ r < 15, 34 + (2100 + (climbK r (roundL r) + 23)) ≤ 12000 ∧ leafB r + climbB r (roundL r) ≤ ownB r := by decide +kernel
+theorem cost_all : ∀ r < 15, 34 + (2400 + (climbK r (roundL r) + 23)) ≤ 12000 ∧ leafB r + climbB r (roundL r) ≤ ownB r := by decide +kernel
 
 /-- Everything that the routine writes. -/
 def ownW (o : Own) : List (Nat × Nat) :=
@@ -834,7 +834,7 @@ theorem owner_run {o : Own} (ok : o.Ok) {src : Nat} {tops : List (Node × Node)}
     · rw [hm]; exact (mem_nat f2.2 (by omega) (by simp)).trans o1
     · rw [hm]; exact (key2 _ (by omega) (by omega)).trans hrow
     · rw [hm]; exact (key2 _ (by omega) (by omega)).trans (hdig d hd)
-  have leaves : Run t2 (ftsLeavesM seed o.pos o.r o.ow tops (o.ds.getD 2 0)) 2100 (leafB o.r) (LeavesAt o t2) := by
+  have leaves : Run t2 (ftsLeavesM seed o.pos o.r o.ow tops (o.ds.getD 2 0)) 2400 (leafB o.r) (LeavesAt o t2) := by
     by_cases hr : o.r = 14
     · rw [if_pos hr] at p2
       have f3 : Fr [.x21] [] t2 (iZ.res.toState t2) := frR rfl rfl _

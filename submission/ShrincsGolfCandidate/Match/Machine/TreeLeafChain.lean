@@ -63,7 +63,7 @@ theorem FoldPre.keep {s t : MachineState} {l tree c : Nat} {es : List Node} {rs 
   · exact pairKeep hl h2 hm fun r hx => (ho r hx).2
 
 /-- Costs of a call: `r + a n` steps, `r + b n` cycles. -/
-def Rt (l c r a b : Nat) : Prop := (c < foldA l ∧ r = 33 ∧ a = 19 ∧ b = 21) ∨ (c = foldA l ∧ r = 185 ∧ a = 23 ∧ b = 25) ∨ (foldA l < c ∧ r = 45 ∧ a = 23 ∧ b = 25)
+def Rt (l c r a b : Nat) : Prop := (c < foldA l ∧ r = 33 ∧ a = 21 ∧ b = 23) ∨ (c = foldA l ∧ r = 185 ∧ a = 26 ∧ b = 28) ∨ (foldA l < c ∧ r = 45 ∧ a = 26 ∧ b = 28)
 
 theorem chainCall {image : Image} {T : TreeEnt} (hT : TreeAt image T) {off : Word} (hcall : CallAt image (T.ht_leaf + off) T.run_fold)
     (s : MachineState) (hpc : s.pc = T.ht_leaf + off) (l tree lf c start steps : Nat) (nd : Node) (es : List Node) {r a b : Nat} (hR : Rt l c r a b) (hl : l < 4) (hc : c < htL l)
@@ -91,7 +91,7 @@ theorem chainCall {image : Image} {T : TreeEnt} (hT : TreeAt image T) {off : Wor
     obtain ⟨p1, p2⟩ := P (by omega)
     have h := hT.fold.high u l tree lf c start steps nd es upc hl (by omega) hc hb p1 A p2
     rw [runM, if_neg h0]
-    have hC : r = 1 + foldC l c ∧ a = 23 ∧ b = 25 := by
+    have hC : r = 1 + foldC l c ∧ a = 26 ∧ b = 28 := by
       unfold foldC
       rcases hR with ⟨z, -⟩ | ⟨z, rfl, rfl, rfl⟩ | ⟨z, rfl, rfl, rfl⟩
       · omega

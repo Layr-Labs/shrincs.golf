@@ -20,7 +20,7 @@ set_option maxRecDepth 8000
 namespace KeygenTopP
 
 abbrev PK (k : Nat) : Word := 0x1000#64 + BitVec.ofNat 64 (4 * k)
-abbrev PE (k : Nat) : Word := 0x1a40#64 + BitVec.ofNat 64 (4 * k)
+abbrev PE (k : Nat) : Word := KG_PC_kg_end + BitVec.ofNat 64 (4 * k)
 theorem blk {cfg : Config} {k len fuel : Nat} {r : Result} (hrun : symRun cfg ((CODE_kg_start.drop k).take len) (PK k) fuel = some r) (h : k + len ≤ 25)
     (s : MachineState) (hpc : s.pc = PK k) (ho : r.obligs s) : Steps keygenImage s r.steps r.cycles (r.toState s) :=
   symRun_sound hrun (CodeAt.sub codeAt_KG_kg_start k len h) s hpc ho
@@ -105,13 +105,13 @@ theorem top_run (t : MachineState) (hpc : t.pc = PK 23) (top : Option (VT × VT)
     · have h1 := v _ _ h.2.right; rw [wx5]; exact ⟨(wm _).trans h1.1, (wm _).trans h1.2.1, (wm _).trans h1.2.2⟩
 
 /-- Steps of the whole program. -/
-def KG_STEPS : Nat := trCyc 3 + msCyc 3 + trBl 3 + 2100
+def KG_STEPS : Nat := trCyc 3 + msCycles true 3 + trBl 3 + 2100
 
 /-- The whole program: the tree, the root hash, the public key. -/
 theorem all_run (HT : HtTreeSpecK keygenImage KG_PC_ht_tree) (sk : SecretKey) :
     SimRun keygenImage (initialState submission69 .keygen sk) (keygenIdealS searchP sk) KG_STEPS (fun t pk c =>
       fetch keygenImage t = some (.base .ECALL) ∧ t.getReg .x5 = 1#64 ∧ t.getReg .x10 = 0#64 ∧ readBuffer t 32 16 = pk ∧
-      Cost c (trCyc 3 + msCyc 3 + 2300) (trBl 3 + 1)) := by
+      Cost c (trCyc 3 + msCycles true 3 + 2300) (trBl 3 + 1)) := by
   obtain ⟨s, hs0, h1, h2, ha5, h11, h3, h4, h5, hz0⟩ := keygen_start sk
   have hs := hs0.trans (blk k0 (by decide) s h1 trivial)
   set u := k0.res.toState s
@@ -123,7 +123,7 @@ theorem all_run (HT : HtTreeSpecK keygenImage KG_PC_ht_tree) (sk : SecretKey) :
     (by decide) (.inl rfl) h4 (by decide) (by rw [u2]) (by decide) h5 (by decide) (by rw [u2]; decide) (by decide) h3 (by simp) (by simp) (fun c => by simp [htW])
     (by unfold StackMS; rw [u2]; decide) rfl u11 rfl rfl rfl u15 u16
   unfold keygenIdealS
-  refine S2795.Machine.TreeT.steps_run (m := trCyc 3 + msCyc 3 + trBl 3 + 50) hs ?_ (by unfold KG_STEPS; simp only [k0.res]; omega)
+  refine S2795.Machine.TreeT.steps_run (m := trCyc 3 + msCycles true 3 + trBl 3 + 50) hs ?_ (by unfold KG_STEPS; simp only [k0.res]; omega)
   refine SimRun.bind_flat hT ?_
   rintro t ⟨nds, mids, top⟩ c ⟨⟨t1, -, tmem⟩, hc, -, -, htop⟩ _
   have hzt : ∀ i < 8, t.getMem (BitVec.ofNat 64 (0x4ffc0 + 8 * i)) = 0#64 := by
@@ -162,7 +162,7 @@ theorem all_run (HT : HtTreeSpecK keygenImage KG_PC_ht_tree) (sk : SecretKey) :
 
 end KeygenTopP
 
-theorem kg_limit : KeygenTopP.KG_STEPS < CYCLE_LIMIT ∧ ORACLE_QUERY_RISCV_CYCLES * (trBl 3 + 1) + (trCyc 3 + msCyc 3 + 2300) + 1000 < CYCLE_LIMIT := by decide +kernel
+theorem kg_limit : KeygenTopP.KG_STEPS < CYCLE_LIMIT ∧ ORACLE_QUERY_RISCV_CYCLES * (trBl 3 + 1) + (trCyc 3 + msCycles true 3 + 2300) + 1000 < CYCLE_LIMIT := by decide +kernel
 
 /-- **The keygen program**: output, compressions and cycles. -/
 theorem keygen_sim (HT : HtTreeSpecK keygenImage KG_PC_ht_tree) (sk : SecretKey) : ExecSim

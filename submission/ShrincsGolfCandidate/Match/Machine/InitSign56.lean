@@ -9,11 +9,11 @@ set_option maxRecDepth 8000
 
 def program : List (BitVec 32) := [0x00610113#32]
 
-shrincs_block fixup := symRun {} program 0x2d38#64 5
+shrincs_block fixup := symRun {} program 0x38b8#64 5
 
-theorem run (hc : CodeAt signImage 0x2d38#64 program) (s : MachineState)
-    (hp : s.pc = 0x2d38#64) (hs : s.getReg .x2 = 0xfffd30#64) :
-    ∃ t, Steps signImage s 1 1 t ∧ t.pc = 0x2d3c#64 ∧ t.getReg .x2 = 0xfffd36#64 ∧
+theorem run (hc : CodeAt signImage 0x38b8#64 program) (s : MachineState)
+    (hp : s.pc = 0x38b8#64) (hs : s.getReg .x2 = 0xfffd60#64) :
+    ∃ t, Steps signImage s 1 1 t ∧ t.pc = 0x38bc#64 ∧ t.getReg .x2 = 0xfffd66#64 ∧
       t.getReg .x8 = s.getReg .x8 ∧ (∀ a : Word, t.getMem a = s.getMem a) := by
   have st := symRun_sound fixup hc s hp trivial
   refine ⟨fixup.res.toState s, st, rfl, ?_, rfl, fun _ => rfl⟩

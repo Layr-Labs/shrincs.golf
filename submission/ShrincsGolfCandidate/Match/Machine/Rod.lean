@@ -113,15 +113,15 @@ theorem vf_data_tabs : VfTabsAt (RodInit.dataSt RO_R0 vfRawData) := by
       show 8 * (688 + i) - 256 - 256 - 256 - 4480 - 256 = 8 * i by omega]
     exact ro_words i hi
 
-theorem boot_len : bootData.length = 576 := by decide +kernel
+theorem boot_len : bootData.length = 575 := by decide +kernel
 
-/-- The 376-byte `vfDataQ` stream at `0xfffe88..0x1000000` for `RodecQ` and `TailLZ`. -/
+/-- The 375-byte `vfDataQ` stream at `0xfffe88..0x1000000` for `RodecQ` and `TailLZ`. -/
 def LebAtQ (s : MachineState) : Prop :=
-  ∀ i < 376, s.getByte (BitVec.ofNat 64 (0xfffe88 + i)) = vfDataQ.getD i 0#8
+  ∀ i < 375, s.getByte (BitVec.ofNat 64 (0xfffe88 + i)) = vfDataQ.getD i 0#8
 
-/-- The compressed verifier boot stream at `0xfffdc0`: 200 bytes of unary FTS tables, then 376 bytes of `vfDataQ`. -/
+/-- The compressed verifier boot stream at `0xfffdc0`: 200 bytes of unary FTS tables, then 375 bytes of `vfDataQ`. -/
 def BootAt (s : MachineState) : Prop :=
-  ∀ i < 576, s.getByte (BitVec.ofNat 64 (0xfffdc0 + i)) = bootData.getD i 0#8
+  ∀ i < 575, s.getByte (BitVec.ofNat 64 (0xfffdc0 + i)) = bootData.getD i 0#8
 
 theorem BootAt.of_getMem_eq {s t : MachineState} (h : BootAt s) (heq : ∀ a : Word, 0xfffdc0 ≤ a.toNat → t.getMem a = s.getMem a) : BootAt t := by
   intro i hi
@@ -130,7 +130,7 @@ theorem BootAt.of_getMem_eq {s t : MachineState} (h : BootAt s) (heq : ∀ a : W
 
 /-- The 600-byte `mtPacked ++ vfData` payload at `0xfffdc0..0x1000000`, shared by verify and sign `MtExpand`. -/
 def MtBootAt (s : MachineState) : Prop :=
-  ∀ i < 576, s.getByte (BitVec.ofNat 64 (0xfffdc0 + i)) = (mtPacked ++ vfDataQ).getD i 0#8
+  ∀ i < 575, s.getByte (BitVec.ofNat 64 (0xfffdc0 + i)) = (mtPacked ++ vfDataQ).getD i 0#8
 
 theorem MtBootAt.of_getMem_eq {s t : MachineState} (h : MtBootAt s) (heq : ∀ a : Word, 0xfffdc0 ≤ a.toNat → t.getMem a = s.getMem a) : MtBootAt t := by
   intro i hi
@@ -177,6 +177,6 @@ theorem verify_init (msg : Message) (pk : PublicKey) (sig : Sig) : let s := init
   · rw [m, m3 _ (.inr (by omega)), m2 _ (by omega), m1 _ (by omega)]
   · unfold RO_R0 at h'
     rw [m, m3 _ (.inr (by omega)), m2 _ (by omega), m1 _ (by omega)]
-    exact RodInit.data_zero 0xfffdc0 576 _ _ boot_len (by decide) (by omega)
+    exact RodInit.data_zero 0xfffdc0 575 _ _ boot_len (by decide) (by omega)
 
 end ShrincsGolfCandidate.S2769.Machine

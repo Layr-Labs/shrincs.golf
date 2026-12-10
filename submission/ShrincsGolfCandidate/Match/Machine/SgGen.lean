@@ -33,11 +33,11 @@ theorem Steps.of_lbu {image : Image} {s : MachineState} {rd rs1 : Reg} {off : Bi
 
 /-! ### Data facts & pure `msWords` generator -/
 
-theorem data_length : sgData.length = 714 := by decide +kernel
+theorem data_length : sgData.length = 713 := by decide +kernel
 
-/-- All 714 bytes of `sgData` sit at `0xfffd36`. -/
+/-- All 713 bytes of `sgData` sit at `0xfffd36`. -/
 def LebAt (s : MachineState) : Prop :=
-  ∀ i < 714, s.getByte (BitVec.ofNat 64 (0xfffd36 + i)) = sgData.getD i 0#8
+  ∀ i < 713, s.getByte (BitVec.ofNat 64 (0xfffd36 + i)) = sgData.getD i 0#8
 
 theorem LebAt.of_getMem_eq {s t : MachineState} (h : LebAt s)
     (heq : ∀ a : Word, 0xfffd30 ≤ a.toNat → t.getMem a = s.getMem a) : LebAt t := by

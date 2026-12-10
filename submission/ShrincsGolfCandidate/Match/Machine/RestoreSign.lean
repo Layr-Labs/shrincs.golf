@@ -8,11 +8,11 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base
 set_option maxRecDepth 8000
 
-theorem file_length : sgFile.length = 720 := by decide +kernel
+theorem file_length : sgFile.length = 719 := by decide +kernel
 
-/-- All 720 bytes of `sgFile` sit at `SG_DB = 0xfffd30`. -/
+/-- All 719 bytes of `sgFile` sit at `SG_DB = 0xfffd30`. -/
 def FileAt (s : MachineState) : Prop :=
-  ∀ i < 720, s.getByte (BitVec.ofNat 64 (0xfffd30 + i)) = sgFile.getD i 0#8
+  ∀ i < 719, s.getByte (BitVec.ofNat 64 (0xfffd30 + i)) = sgFile.getD i 0#8
 
 theorem FileAt.of_getMem_eq {s t : MachineState} (h : FileAt s)
     (heq : ∀ a : Word, 0xfffd30 ≤ a.toNat → t.getMem a = s.getMem a) : FileAt t := by
@@ -33,7 +33,7 @@ private theorem code : CodeAt signImage 0x2d38#64 InitializeSign.program := by
   have eq : (CODE_sg_pad.drop 0).take 1 = InitializeSign.program := by decide +kernel
   rwa [eq] at h
 
-private theorem fileBytes : ∀ i < 714, sgFile.getD (6 + i) 0#8 = sgData.getD i 0#8 := by decide +kernel
+private theorem fileBytes : ∀ i < 713, sgFile.getD (6 + i) 0#8 = sgData.getD i 0#8 := by decide +kernel
 
 theorem restore (s : MachineState) (hp : s.pc = 0x2d38#64) (hs : s.getReg .x2 = 0xfffd30#64) (h : FileAt s) :
     ∃ t, Steps signImage s 1 1 t ∧ t.pc = 0x2d3c#64 ∧ t.getReg .x2 = 0xfffd36#64 ∧

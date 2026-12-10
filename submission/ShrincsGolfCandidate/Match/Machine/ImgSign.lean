@@ -495,7 +495,7 @@ def sgData : List Byte := msParams ++ signPackedData
 def sgFile : List Byte := List.replicate 6 0#8 ++ sgData
 
 def signImage : Image := ⟨signCode, sgFile⟩
-theorem sign_byteSize : signImage.byteSize = 11972 := by decide +kernel
+theorem sign_byteSize : signImage.byteSize = 11971 := by decide +kernel
 theorem dataBase_sign : dataBase signImage = SG_DB := by decide +kernel
 theorem ms_end : RO_MS + msBytes.length = RO_MT := by decide +kernel
 

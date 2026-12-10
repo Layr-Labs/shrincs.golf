@@ -37,7 +37,7 @@ private theorem codeAt_exit : CodeAt verifyImage vf_exit exitCode := by
 shrincs_block vfExit := symRun {} exitCode vf_exit 5
 
 theorem vf_rodec (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0xfffdc0#64) (hin : BootAt s) :
-    ∃ t, Steps verifyImage s 16564 16564 t ∧ t.pc = VF_PC_unpack_sig ∧
+    ∃ t, Steps verifyImage s 16568 16568 t ∧ t.pc = VF_PC_unpack_sig ∧
       t.getReg .x1 = 0x1004#64 ∧ t.getReg .x2 = 0xffe000#64 ∧ VfTabsAt t ∧
       (∀ a : Word, a.toNat < RO_R0 → t.getMem a = s.getMem a) ∧
       RegsPreserved [.x1, .x2, .x5, .x6, .x7, .x15, .x28, .x29, .x30, .x31] s t ∧
@@ -61,7 +61,7 @@ theorem vf_rodec (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2
       unfold MachineState.getByte
       rw [qm _ (.inr (by rw [alignToDword_toNat, bv_ofNat_toNat_of_lt (by omega)]; omega))]
     rw [heq, show 0xffff87 + i = 0xfffe88 + (255 + i) by omega, hleb (255 + i) (by omega), ← TailLZ.tailPl_get i hi]
-  obtain ⟨u, hu, upc, u31, uw, um, ur⟩ := TailLZ.run vf_lz 0xffff87 le_rfl (by decide) q (qpc.trans (by decide)) qsp q6 qtail
+  obtain ⟨u, hu, upc, u31, uw, um, ur⟩ := TailLZ.run vf_lz 0xffff87 le_rfl (by decide) q (qpc.trans (by decide)) qsp q6 qw qtail
   have hx := symRun_sound vfExit codeAt_exit u (upc.trans (by decide)) trivial
   set t := vfExit.res.toState u
   have tr : RegsPreserved [.x2] u t := SymState.regsPreserved (by decide) u _

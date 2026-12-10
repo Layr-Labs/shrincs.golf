@@ -38,7 +38,7 @@ private theorem codeAt_lz : CodeAt signImage SG_PC_rep_nodem CODE_tail_lz := by
   have e : CODE_sg_mt_pad.take 17 = CODE_tail_lz := by decide +kernel
   rw [List.drop_zero, e] at h; exact h
 
-private theorem data_boot : ∀ i < 576, sgData.getD (138 + i) 0#8 = (mtPacked ++ vfDataQ).getD i 0#8 := by decide +kernel
+private theorem data_boot : ∀ i < 575, sgData.getD (138 + i) 0#8 = (mtPacked ++ vfDataQ).getD i 0#8 := by decide +kernel
 
 theorem run (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0xfffd30#64)
     (hs0 : s.getReg .x8 = 0#64) (hfile : RestoreSign.FileAt s)
@@ -81,7 +81,7 @@ theorem run (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0x
       unfold MachineState.getByte
       rw [qMem _ (.inr (by rw [alignToDword_toNat, bv_ofNat_toNat_of_lt (by omega)]; omega))]; rfl
     rw [heq, show 0xffff87 + i = 0xfffe88 + (255 + i) by omega, gIn (255 + i) (by omega), ← TailLZ.tailPl_get i hi]
-  obtain ⟨r, stR, pr, r31, rTail, rMem, rRegs⟩ := TailLZ.run codeAt_lz 0xffff87 le_rfl (by decide) rj rfl q2 q6 rjTail
+  obtain ⟨r, stR, pr, r31, rTail, rMem, rRegs⟩ := TailLZ.run codeAt_lz 0xffff87 le_rfl (by decide) rj rfl q2 q6 (fun k hk => by change q.getMem _ = _; exact qW k hk) rjTail
   have stFinal := symRun_sound sgEnd (CodeAt.sub codeAt_SG_rep_nodem 17 2 (by decide)) r (pr.trans (by decide)) trivial
   let t := sgEnd.res.toState r
   have r27 : r.getReg .x27 = 0xffe7f0#64 :=

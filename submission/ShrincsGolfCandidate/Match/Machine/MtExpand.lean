@@ -608,7 +608,7 @@ theorem run {image : Image} {R : Word} (hc : CodeAt image R words)
     intro i hi
     have d := bh (200 + i) (by omega)
     rw [show 0xfffdc0 + (200 + i) = 0xfffe88 + i by omega] at d
-    have chk : ∀ j < 376, (mtPacked ++ vfDataQ).getD (200 + j) 0#8 = vfDataQ.getD j 0#8 := by decide +kernel
+    have chk : ∀ j < 375, (mtPacked ++ vfDataQ).getD (200 + j) 0#8 = vfDataQ.getD j 0#8 := by decide +kernel
     exact d.trans (chk i hi)
 
 end ShrincsGolfCandidate.S2769.Machine.MtExpand

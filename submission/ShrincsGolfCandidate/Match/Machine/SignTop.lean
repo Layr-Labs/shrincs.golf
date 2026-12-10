@@ -80,7 +80,7 @@ theorem sign_init (sk : SecretKey) (msg : Message) : let s := initialState submi
       (m _).trans ((m2 _ (.inl (by decide))).trans ((k 1 (by decide)).trans (RodInit.prf_hi sk)))⟩,
     fun i hi => (m _).trans (RodInit.load_bytes s1 48 msg rfl (by decide) i (by omega)),
     hleb,
-    fun a h h' => (hi_eq a h).trans (RodInit.data_zero SG_DB 720 _ _ RestoreSign.file_length (by decide) h')⟩
+    fun a h h' => (hi_eq a h).trans (RodInit.data_zero SG_DB 719 _ _ RestoreSign.file_length (by decide) h')⟩
 
 /-! ### The end -/
 

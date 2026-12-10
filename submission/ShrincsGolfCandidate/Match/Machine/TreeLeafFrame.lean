@@ -15,6 +15,10 @@ open ShrincsGolfCandidate.S2795.Machine.TreeT
 
 set_option maxRecDepth 8000
 
+def lfP2 : List (BitVec 32) := ((CODE_ht_leaf_s0.drop 11).drop 0).take 12
+def lfZ2 : List (BitVec 32) := ((CODE_ht_leaf_s0.drop 11).drop 15).take 1
+shrincs_block lfP2Sym := symRun {} lfP2 0x1000#64 30
+shrincs_block lfZ2Sym := symRun {} lfZ2 0x1000#64 30
 def lfN : List (BitVec 32) := (leafC4.drop 10).take 1
 def lfR : List (BitVec 32) := (leafC5.drop 0).take 13
 shrincs_block lfNSym := symRun {} lfN 0x1000#64 30
@@ -24,87 +28,72 @@ section
 variable {image : Image} {T : TreeEnt} (hT : TreeAt image T) {F l tree lf sv : Nat} {cb : Word}
 include hT
 
-theorem lfP_spec (s : MachineState) (hpc : s.pc = T.ht_leaf) (hsp : s.getReg .x2 = BitVec.ofNat 64 (F + 128))
+theorem lfP_spec (s : MachineState) (hpc : s.pc = T.leaf_in) (hsp : s.getReg .x2 = BitVec.ofNat 64 (F + 128))
     (hF8 : F % 8 = 0) (hFlo : 0x200000 ≤ F) (hFhi : F + 128 ≤ MEMORY_BYTES)
     (ha0 : s.getReg .x10 = BitVec.ofNat 64 l) (ha1 : s.getReg .x11 = BitVec.ofNat 64 tree) (ha2 : s.getReg .x12 = BitVec.ofNat 64 lf)
     (ha3 : s.getReg .x13 = BitVec.ofNat 64 sv) (ha4 : s.getReg .x14 = BitVec.ofNat 64 (htL l)) (ha5 : s.getReg .x15 = BitVec.ofNat 64 (htW l - 1))
     (ha6 : s.getReg .x16 = cb) :
-    ∃ t, Steps image s 168 168 t ∧ t.pc = T.ht_leaf + 0x6c#64 ∧ RegsPreserved leafAll s t ∧ MemEqOutside [(0x1600, 0x1780), (F, F + 104)] s t ∧
-      LeafRegs t F l tree lf sv cb 0 ∧ t.getReg .x24 = 0#64 ∧ Saved leafSave F s t ∧
+    ∃ t k, k ≤ 173 ∧ Steps image s k k t ∧ t.pc = T.ht_leaf + 0x6c#64 ∧ RegsPreserved leafAll s t ∧ MemEqOutside [(0x1600, 0x1780), (F, F + 104)] s t ∧
+      LeafRegs t F l tree lf sv cb 0 ∧ t.getReg .x24 = 0#64 ∧ Saved leafSave F s t ∧ Saved (lxL T.lx) F s t ∧
       ∀ n, 0x1600 ≤ n → n < 0x1780 → n % 8 = 0 → t.getMem (BitVec.ofNat 64 n) = 0#64 := by
   have hFhi' := hFhi
   unfold MEMORY_BYTES at hFhi'
-  obtain ⟨f0, f1, f2, f3, f4, f5, f6, f7, f8, f9⟩ := leafFrame F
-  have st1 := symRun_reloc lfPSym rfl (piece (off' := 0#64) hT.ht_leaf_s0 0 23 (by decide) rfl) s (by rw [hpc, BitVec.add_zero]) (by
-    simp only [Result.obligs, lfPSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hsp, f0, f1, f2, f3, f4, f5, f6, f7, f8, f9]
-    oblw)
-  generalize hq : lfPSym.res.pc.eval s + (T.ht_leaf + 0#64 - 0x1000#64) = q at st1
-  have p1 : q = T.ht_leaf + 0x5c#64 := hq.symm.trans (bv_reloc_off _ _ _ _ (by simp [lfPSym.res, E.eval]))
-  have r1 : RegsPreserved leafAll s (lfPSym.res.st.toState s q) := SymState.regsPreserved rfl s _
-  have m1 : MemEqOutside [(F, F + 104)] s (lfPSym.res.st.toState s q) := by
-    apply SymState.memEqOutside s _
-    intro kv hkv a ha
-    simp only [lfPSym.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
-    have ha' := ha _ List.mem_cons_self
-    rcases hkv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [Addr.eval, E.eval, hsp, f0, f1, f2, f3, f4, f5, f6, f7, f8, f9] <;> rintro rfl <;>
-      natw at ha' <;> omega
-  have v1 : (lfPSym.res.st.toState s q).getReg .x2 = BitVec.ofNat 64 F := by
-    simp only [SymState.toState_getReg, lfPSym.res, RegFile.get, E.eval, BinOp.eval, hsp, f0, Nat.add_zero]
-  have sv1 : Saved leafSave F s (lfPSym.res.st.toState s q) := by
-    simp only [Saved, leafSave, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-      simp only [SymState.toState_getMem, lfPSym.res, memEval, Addr.eval, E.eval, hsp, f0, f1, f2, f3, f4, f5, f6, f7, f8, f9] <;> memw
-  have w1 : (lfPSym.res.st.toState s q).getReg .x8 = s.getReg .x10 ∧ (lfPSym.res.st.toState s q).getReg .x9 = s.getReg .x11 ∧
-      (lfPSym.res.st.toState s q).getReg .x18 = s.getReg .x12 ∧ (lfPSym.res.st.toState s q).getReg .x19 = s.getReg .x13 ∧
-      (lfPSym.res.st.toState s q).getReg .x20 = s.getReg .x14 ∧ (lfPSym.res.st.toState s q).getReg .x21 = s.getReg .x15 ∧
-      (lfPSym.res.st.toState s q).getReg .x22 = s.getReg .x16 ∧ (lfPSym.res.st.toState s q).getReg .x24 = 0#64 ∧
-      (lfPSym.res.st.toState s q).getReg .x5 = BitVec.ofNat 64 0x1600 ∧ (lfPSym.res.st.toState s q).getReg .x6 = BitVec.ofNat 64 0x1780 :=
-    ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  have pc1 : (lfPSym.res.st.toState s q).pc = T.ht_leaf + 0x5c#64 := p1
-  have st1' : Steps image s 23 23 (lfPSym.res.st.toState s q) := st1
+  -- [yG] the frame (own stores, or the shared save block)
+  obtain ⟨t0, n0, hn0, st0, pc0, sp0, rg0, mu0, sv0, sx0⟩ := hT.lpro s F hpc hsp hF8 hFhi
+  have r0 : RegsPreserved leafAll s t0 := fun r hr =>
+    rg0 r (by rintro rfl; exact hr (by decide)) (by rintro rfl; exact hr (by decide))
+  -- register moves and the bounds of the zero loop
+  have st1 := symRun_reloc lfP2Sym rfl (piece (off' := 0x2c#64) hT.ht_leaf_s0 0 12 (by decide) rfl) t0 pc0
+    (by simp [Result.obligs, lfP2Sym.res, Oblig.all])
+  generalize hq : lfP2Sym.res.pc.eval t0 + (T.ht_leaf + 0x2c#64 - 0x1000#64) = q at st1
+  have p1 : q = T.ht_leaf + 0x5c#64 := hq.symm.trans (bv_reloc_off _ _ _ _ (by simp [lfP2Sym.res, E.eval]))
+  have r1' : RegsPreserved [.x5, .x6, .x8, .x9, .x18, .x19, .x20, .x21, .x22, .x24] t0 (lfP2Sym.res.st.toState t0 q) :=
+    SymState.regsPreserved rfl t0 _
+  have r1 : RegsPreserved leafAll s (lfP2Sym.res.st.toState t0 q) := r0.trans r1' (fun _ h => h) (by decide)
+  have mq : ∀ a, (lfP2Sym.res.st.toState t0 q).getMem a = t0.getMem a := SymState.memEq_of_nil rfl t0 q
+  have m1 : MemEqOutside [(F, F + 104)] s (lfP2Sym.res.st.toState t0 q) := fun a ha => (mq a).trans (mu0 a ha)
+  have v1 : (lfP2Sym.res.st.toState t0 q).getReg .x2 = BitVec.ofNat 64 F := (r1' .x2 (by decide)).trans sp0
+  have sv1 : Saved leafSave F s (lfP2Sym.res.st.toState t0 q) := fun p hp => (mq _).trans (sv0 p hp)
+  have sx1 : Saved (lxL T.lx) F s (lfP2Sym.res.st.toState t0 q) := fun p hp => (mq _).trans (sx0 p hp)
+  have k0 : ∀ r, r ≠ .x2 → r ≠ .x29 → t0.getReg r = s.getReg r := rg0
+  have w1 : (lfP2Sym.res.st.toState t0 q).getReg .x8 = s.getReg .x10 ∧ (lfP2Sym.res.st.toState t0 q).getReg .x9 = s.getReg .x11 ∧
+      (lfP2Sym.res.st.toState t0 q).getReg .x18 = s.getReg .x12 ∧ (lfP2Sym.res.st.toState t0 q).getReg .x19 = s.getReg .x13 ∧
+      (lfP2Sym.res.st.toState t0 q).getReg .x20 = s.getReg .x14 ∧ (lfP2Sym.res.st.toState t0 q).getReg .x21 = s.getReg .x15 ∧
+      (lfP2Sym.res.st.toState t0 q).getReg .x22 = s.getReg .x16 ∧ (lfP2Sym.res.st.toState t0 q).getReg .x24 = 0#64 ∧
+      (lfP2Sym.res.st.toState t0 q).getReg .x5 = BitVec.ofNat 64 0x1600 ∧ (lfP2Sym.res.st.toState t0 q).getReg .x6 = BitVec.ofNat 64 0x1780 :=
+    ⟨(show _ = t0.getReg .x10 from rfl).trans (k0 _ (by decide) (by decide)), (show _ = t0.getReg .x11 from rfl).trans (k0 _ (by decide) (by decide)),
+      (show _ = t0.getReg .x12 from rfl).trans (k0 _ (by decide) (by decide)), (show _ = t0.getReg .x13 from rfl).trans (k0 _ (by decide) (by decide)),
+      (show _ = t0.getReg .x14 from rfl).trans (k0 _ (by decide) (by decide)), (show _ = t0.getReg .x15 from rfl).trans (k0 _ (by decide) (by decide)),
+      (show _ = t0.getReg .x16 from rfl).trans (k0 _ (by decide) (by decide)), rfl, rfl, rfl⟩
+  have pc1 : (lfP2Sym.res.st.toState t0 q).pc = T.ht_leaf + 0x5c#64 := p1
+  have st1' : Steps image t0 12 12 (lfP2Sym.res.st.toState t0 q) := st1
   clear st1 hq
-  generalize lfPSym.res.st.toState s q = t1 at *
+  generalize lfP2Sym.res.st.toState t0 q = t1 at *
   obtain ⟨w8, w9, w18, w19, w20, w21, w22, w24, w5, w6⟩ := w1
   -- zero loop
-  have hz : CodeAt image (T.ht_leaf + 0x5c#64) CODE_zeroLoop := piece (off' := 0x5c#64) hT.ht_leaf_s0 23 3 (by decide) rfl
+  have hz : CodeAt image (T.ht_leaf + 0x5c#64) CODE_zeroLoop := piece (off' := 0x5c#64) hT.ht_leaf_s0 12 3 (by decide) rfl
   obtain ⟨t2, st2, pc2, r2, z2, m2⟩ := zeroLoop_spec hz 0x1600 0x1780 (by decide) (by decide) (by decide) (by decide)
     47 0x1600 (by decide) le_rfl (by decide) t1 pc1 w5 w6
-  have st3 := symRun_reloc lfZSym rfl (piece (off' := 0x68#64) hT.ht_leaf_s0 26 1 (by decide) rfl) t2 (by rw [pc2, BitVec.add_assoc]; rfl)
-    (by simp [Result.obligs, lfZSym.res, Oblig.all])
-  generalize hq : lfZSym.res.pc.eval t2 + (T.ht_leaf + 0x68#64 - 0x1000#64) = q3 at st3
-  have r3 : RegsPreserved [.x27] t2 (lfZSym.res.st.toState t2 q3) := SymState.regsPreserved rfl t2 _
-  have m3 := SymState.memEq_of_nil (st := lfZSym.res.st) rfl t2 q3
-  have k : ∀ r, r ∉ [Reg.x27, .x5] → (lfZSym.res.st.toState t2 q3).getReg r = t1.getReg r := fun r hr =>
+  have st3 := symRun_reloc lfZ2Sym rfl (piece (off' := 0x68#64) hT.ht_leaf_s0 15 1 (by decide) rfl) t2 (by rw [pc2, BitVec.add_assoc]; rfl)
+    (by simp [Result.obligs, lfZ2Sym.res, Oblig.all])
+  generalize hq : lfZ2Sym.res.pc.eval t2 + (T.ht_leaf + 0x68#64 - 0x1000#64) = q3 at st3
+  have r3 : RegsPreserved [.x27] t2 (lfZ2Sym.res.st.toState t2 q3) := SymState.regsPreserved rfl t2 _
+  have m3 := SymState.memEq_of_nil (st := lfZ2Sym.res.st) rfl t2 q3
+  have k : ∀ r, r ∉ [Reg.x27, .x5] → (lfZ2Sym.res.st.toState t2 q3).getReg r = t1.getReg r := fun r hr =>
     (r3 r (fun h => hr (by simp_all))).trans (r2 r (fun h => hr (by simp_all)))
-  refine ⟨_, Steps.of_eq ((st1'.trans st2).trans st3) (by simp [lfZSym.res]) (by simp [lfZSym.res]), hq.symm.trans (bv_reloc_off _ _ _ _ (by simp [lfZSym.res, E.eval])),
+  refine ⟨_, n0 + 157, by omega, Steps.of_eq ((st0.trans (st1'.trans st2)).trans st3) (by simp [lfZ2Sym.res] <;> omega) (by simp [lfZ2Sym.res] <;> omega),
+    hq.symm.trans (bv_reloc_off _ _ _ _ (by simp [lfZ2Sym.res, E.eval])),
     (r1.trans r2 (fun _ h => h) (by decide)).trans r3 (fun _ h => h) (by decide), fun a ha => ?_,
     ⟨(k _ (by decide)).trans v1, (k _ (by decide)).trans (w8.trans ha0), (k _ (by decide)).trans (w9.trans ha1), (k _ (by decide)).trans (w18.trans ha2),
       (k _ (by decide)).trans (w19.trans ha3), (k _ (by decide)).trans (w20.trans ha4), (k _ (by decide)).trans (w21.trans ha5),
       (k _ (by decide)).trans (w22.trans ha6), rfl⟩, (k _ (by decide)).trans w24,
     (sv1.keep m2 (by decide) (by omega) (by simp only [List.forall_mem_singleton]; omega) (by decide)).keep (rs := []) (fun a _ => m3 a) (by decide) (by omega)
-      (by simp) (by decide), fun n h1 h2 h3 => (m3 _).trans (z2 n h1 h2 h3)⟩
+      (by simp) (by decide),
+    (sx1.keep m2 (fun p hp => by have := (lxL_ok T.lx p hp).2.2; omega) (by omega) (by simp only [List.forall_mem_singleton]; omega)
+      (fun p hp => by have := (lxL_ok T.lx p hp).2.2; omega)).keep (rs := []) (fun a _ => m3 a)
+      (fun p hp => by have := (lxL_ok T.lx p hp).2.2; omega) (by omega) (by simp) (fun p hp => by have := (lxL_ok T.lx p hp).2.2; omega),
+    fun n h1 h2 h3 => (m3 _).trans (z2 n h1 h2 h3)⟩
   rw [m3, m2 a (by intro r hr; exact ha r (by simp_all)), m1 a (by intro r hr; exact ha r (by simp_all))]
-
-/-- Exit. -/
-theorem lfX_spec (s : MachineState) (hpc : s.pc = T.ht_leaf + 0x184#64) (hsp : s.getReg .x2 = BitVec.ofNat 64 F)
-    (hF8 : F % 8 = 0) (hFhi : F + 128 ≤ MEMORY_BYTES) :
-    ∃ t, Steps image s 12 12 t ∧ t.pc = t.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved (.x2 :: leafSave.map Prod.fst) s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
-      t.getReg .x2 = BitVec.ofNat 64 (F + 128) ∧ ∀ p ∈ leafSave, t.getReg p.1 = s.getMem (BitVec.ofNat 64 (F + p.2)) := by
-  unfold MEMORY_BYTES at hFhi
-  have st1 := symRun_reloc lfXSym rfl (piece (off' := 0x184#64) hT.ht_leaf_s5 0 11 (by decide) rfl) s hpc (by
-    simp only [Result.obligs, lfXSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, hsp]
-    oblw)
-  have pc1 := bv_reloc_off T.ht_leaf 0x184#64 (lfXSym.res.pc.eval s) 0x1b0#64 (by simp [lfXSym.res, E.eval])
-  have st2 := Steps.of_ret hT.ht_leaf_s5 11 rfl (lfXSym.res.st.toState s (lfXSym.res.pc.eval s + (T.ht_leaf + 0x184#64 - 0x1000#64)))
-    (by rw [SymState.toState_pc, pc1, BitVec.add_assoc]; rfl)
-  refine ⟨_, st1.trans st2, rfl, fun r hr => ?_, fun a => ?_, ?_, ?_⟩
-  · rw [MachineState.getReg_setPC]
-    exact SymState.regsPreserved (clob := .x2 :: leafSave.map Prod.fst) rfl s _ r hr
-  · rw [MachineState.getMem_setPC]; exact SymState.memEq_of_nil rfl s _ a
-  · rw [MachineState.getReg_setPC]
-    simp only [SymState.toState_getReg, lfXSym.res, RegFile.get, E.eval, BinOp.eval, hsp, BitVec.ofNat_add, BitVec.add_zero]
-  · simp only [leafSave, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true, MachineState.getReg_setPC,
-      SymState.toState_getReg, lfXSym.res, RegFile.get, E.eval, BinOp.eval, hsp, BitVec.ofNat_add, BitVec.add_zero]
 
 /-- `fold_buf`, then the header of the leaf hash. -/
 theorem lfQ_spec (s : MachineState) (hpc : s.pc = T.ht_leaf + 0x140#64) (h : LeafRegs s F l tree lf sv cb (htL l)) (hl : l < 4) (hlf : lf < 4096)

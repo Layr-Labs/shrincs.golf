@@ -251,9 +251,9 @@ shrincs_block sE := symRun {} (usC 14 1) (usP 14) 60
 shrincs_block sF := symRun {} (usC 15 3) (usP 15) 60
 
 /-- Jump `i` of `ms_far`. -/
-theorem far_run (i : Nat) (hi : i < 4) (s : MachineState) (hpc : s.pc = ad (SG_PC_ms_search - 80#64) i) :
+theorem far_run (i : Nat) (hi : i < 4) (s : MachineState) (hpc : s.pc = ad (SG_B_ms_search - 80#64) i) :
     ∃ t, Steps signImage s 1 1 t ∧ t.pc = [SG_PC_u1_offers, SG_PC_u_stop, usP 9, SG_PC_u2_root].getD i 0 ∧ (∀ r, t.getReg r = s.getReg r) ∧ ∀ a, t.getMem a = s.getMem a := by
-  have e : ∀ i < 4, ad (SG_PC_ms_search - 80#64) i = fP i := by decide
+  have e : ∀ i < 4, ad (SG_B_ms_search - 80#64) i = fP i := by decide
   rw [e i hi] at hpc
   interval_cases i
   · exact ⟨_, symRun_sound f0 (CodeAt.sub codeAt_SG_ms_far 0 1 (by decide)) s hpc (by simp [Result.obligs, f0.res, Oblig.all]), by simp only [Result.toState_pc, f0.res, E.eval] <;> decide,
@@ -266,7 +266,7 @@ theorem far_run (i : Nat) (hi : i < 4) (s : MachineState) (hpc : s.pc = ad (SG_P
       fun r => SymState.regsPreserved (clob := []) rfl s _ r (by simp), SymState.memEq_of_nil rfl s _⟩
 
 /-- `u_stop`. -/
-theorem stop_run (s : MachineState) (hpc : s.pc = SG_PC_u_stop) : ∃ t, t.pc = (if ub s 144 = 0#64 then ad SG_PC_ms_search 69 else ufP) ∧ (∃ k ≤ 7, Steps signImage s k k t) ∧ RegsPreserved [.x5, .x27] s t ∧
+theorem stop_run (s : MachineState) (hpc : s.pc = SG_PC_u_stop) : ∃ t, t.pc = (if ub s 144 = 0#64 then ad SG_B_ms_search 69 else ufP) ∧ (∃ k ≤ 7, Steps signImage s k k t) ∧ RegsPreserved [.x5, .x27] s t ∧
     ∀ a, t.getMem a = if ub s 144 = 0#64 ∧ a = BitVec.ofNat 64 (UB + 144) then 2#64 else s.getMem a := by
   have q1 : Steps signImage s 4 4 _ := symRun_sound sA (CodeAt.sub codeAt_SG_u_stop 0 4 (by decide)) s (hpc.trans (by decide)) (by simp [Result.obligs, sA.res, Oblig.all])
   have p1 : (sA.res.toState s).pc = if ub s 144 = 0#64 then usP 4 else ufP := by
@@ -289,7 +289,7 @@ theorem stop_run (s : MachineState) (hpc : s.pc = SG_PC_u_stop) : ∃ t, t.pc = 
     exact ⟨u, by rw [if_neg c]; exact p1, ⟨4, by decide, q1⟩, r1, fun a => by rw [if_neg fun h => c h.1]; exact m1 a⟩
 
 /-- `u_clean`. -/
-theorem clean_run (s : MachineState) (hpc : s.pc = usP 9) : ∃ t, t.pc = (if ub s 144 = 2#64 then ad SG_PC_ms_search 117 else ad SG_PC_ms_search 83) ∧ (∃ k ≤ 8, Steps signImage s k k t) ∧
+theorem clean_run (s : MachineState) (hpc : s.pc = usP 9) : ∃ t, t.pc = (if ub s 144 = 2#64 then ad SG_B_ms_search 117 else ad SG_B_ms_search 83) ∧ (∃ k ≤ 8, Steps signImage s k k t) ∧
     RegsPreserved [.x5, .x6, .x27] s t ∧ ∀ a, t.getMem a = if ub s 144 = 2#64 ∧ a = BitVec.ofNat 64 (UB + 144) then 3#64 else s.getMem a := by
   have q1 : Steps signImage s 5 5 _ := symRun_sound sD (CodeAt.sub codeAt_SG_u_stop 9 5 (by decide)) s hpc (by simp [Result.obligs, sD.res, Oblig.all])
   have p1 : (sD.res.toState s).pc = if ub s 144 = 2#64 then usP 15 else usP 14 := by
@@ -313,7 +313,7 @@ theorem clean_run (s : MachineState) (hpc : s.pc = usP 9) : ∃ t, t.pc = (if ub
     · rw [if_neg fun h => c h.1, ← m1 a]; exact SymState.memEq_of_nil rfl u _ a
 
 /-- `u_fail`. -/
-theorem fail_run (s : MachineState) (hpc : s.pc = ufP) : ∃ t, t.pc = ad SG_PC_ms_search 346 ∧ t.getReg .x10 = 0#64 ∧ Steps signImage s 2 2 t ∧ RegsPreserved [.x10] s t ∧ ∀ a, t.getMem a = s.getMem a :=
+theorem fail_run (s : MachineState) (hpc : s.pc = ufP) : ∃ t, t.pc = ad SG_B_ms_search 346 ∧ t.getReg .x10 = 0#64 ∧ Steps signImage s 2 2 t ∧ RegsPreserved [.x10] s t ∧ ∀ a, t.getMem a = s.getMem a :=
   ⟨_, by simp only [Result.toState_pc, sC.res, E.eval] <;> decide, rfl, symRun_sound sC (CodeAt.sub codeAt_SG_u_stop 7 2 (by decide)) s hpc (by simp [Result.obligs, sC.res, Oblig.all]),
     SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
 
@@ -324,7 +324,7 @@ abbrev mvCl : List Reg := [.x5, .x6, .x9, .x10, .x27]
 /-- A short way: only the state word of the block changes. -/
 structure Mv (p : Nat) (s t : MachineState) : Prop where
   run : ∃ k ≤ 16, Steps signImage s k k t
-  pc : t.pc = ad SG_PC_ms_search p
+  pc : t.pc = ad SG_B_ms_search p
   regs : RegsPreserved mvCl s t
   mem : MemEqOutside [(UB + 144, UB + 152)] s t
 
@@ -354,7 +354,7 @@ theorem Flg.four {s : MachineState} (f : Flg T s) (hT : TabOK T) : Ok (s.getReg 
   exact ⟨ok (by omega) (by omega), f.tb, ok (by omega) (by omega), by rw [flagM f.env, f.fl]; decide⟩
 
 /-- Word 116: a list is full. -/
-theorem mvStop (hT : TabOK T) {s : MachineState} (f : Flg T s) (hpc : s.pc = ad SG_PC_ms_search 116) :
+theorem mvStop (hT : TabOK T) {s : MachineState} (f : Flg T s) (hpc : s.pc = ad SG_B_ms_search 116) :
     (ub s 144 = 0#64 → ∃ t, Mv 69 s t ∧ t.getReg .x9 = BitVec.ofNat 64 T.tb ∧ ub t 144 = 2#64) ∧ (ub s 144 ≠ 0#64 → ∃ t, Mv 346 s t ∧ t.getReg .x10 = 0#64) := by
   obtain ⟨o1, o2, o3, o4⟩ := f.four hT
   obtain ⟨s1, q1, e9, m1⟩ := goS srAtU s hpc o1 (by rw [o2]; exact o3)
@@ -375,7 +375,7 @@ theorem mvStop (hT : TabOK T) {s : MachineState} (f : Flg T s) (hpc : s.pc = ad 
     exact ⟨s4, ⟨⟨_, by omega, ((q1.run.trans q2).trans q3).trans q4⟩, p4, fun r hr => (r4 r fun h => hr (by revert h; cases r <;> decide)).trans (R r hr), fun a ha => (m4 a).trans (stOut m3 a ha)⟩, e4⟩
 
 /-- Word 82: no twin. -/
-theorem mvClean (hT : TabOK T) {s : MachineState} (f : Flg T s) (hpc : s.pc = ad SG_PC_ms_search 82) :
+theorem mvClean (hT : TabOK T) {s : MachineState} (f : Flg T s) (hpc : s.pc = ad SG_B_ms_search 82) :
     (ub s 144 = 1#64 → ∃ t, Mv 83 s t ∧ t.getReg .x9 = BitVec.ofNat 64 T.tb) ∧ (ub s 144 = 2#64 → ∃ t, Mv 117 s t ∧ t.getReg .x9 = BitVec.ofNat 64 T.tb ∧ ub t 144 = 3#64) := by
   obtain ⟨o1, o2, o3, o4⟩ := f.four hT
   obtain ⟨s1, q1, e9, m1⟩ := goP srAtU s hpc o1 (by rw [o2]; exact o3)

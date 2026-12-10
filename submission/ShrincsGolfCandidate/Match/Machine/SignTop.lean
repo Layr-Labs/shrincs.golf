@@ -62,9 +62,9 @@ private theorem getReg_writeBytesAsWords (s : MachineState) (base : Word) (bs : 
       rw [ih _ hlen]; rfl
 
 theorem sign_init (sk : SecretKey) (msg : Message) : let s := initialState submission69 .sign (sk, msg)
-    s.pc = 0x1000#64 ∧ s.getReg .x2 = 0xfffdb0#64 ∧ s.getReg .x8 = 0#64 ∧ SkSeedInMem s (skSeedOf sk) ∧
+    s.pc = 0x1000#64 ∧ s.getReg .x2 = 0xfffe10#64 ∧ s.getReg .x8 = 0#64 ∧ SkSeedInMem s (skSeedOf sk) ∧
     SkPrfInMem s (skPrfOf sk) ∧ MsgInMem s msg ∧ RestoreSign.FileAt s ∧
-    ∀ a : Word, 80 ≤ a.toNat → a.toNat < 0xfffdb0 → s.getMem a = 0 := by
+    ∀ a : Word, 80 ≤ a.toNat → a.toNat < 0xfffe10 → s.getMem a = 0 := by
   rw [sign_fold]
   set d := RodInit.dataSt SG_DB sgFile with hd
   set s1 := d.writeBytesAsWords (BitVec.ofNat 64 0) (bytes sk) with h1
@@ -89,7 +89,7 @@ theorem sign_init (sk : SecretKey) (msg : Message) : let s := initialState submi
     hdata.of_getMem_eq fun a ha => (m a).trans ((m2 a (.inr (by omega))).trans (m1 a (by omega))),
     fun a h h' => ?_⟩
   rw [m, m2 _ (.inr h), m1 _ (by omega)]
-  exact RodInit.data_zero SG_DB 577 _ _ RestoreSign.file_length (by decide) h'
+  exact RodInit.data_zero SG_DB 496 _ _ RestoreSign.file_length (by decide) h'
 
 /-! ### The end -/
 
@@ -128,8 +128,8 @@ theorem end_run (PK : PackSpec) (s : MachineState) (o : Option Sig) (h : match o
 
 /-! ### The whole run -/
 
-abbrev MAIN_STEPS (T L : Nat) : Nat := 11 + T + 47700 + 24 + L + 80003
-abbrev MAIN_CYC (T L : Nat) : Nat := 11 + T + 47700 + 153 + L + 80003
+abbrev MAIN_STEPS (T L : Nat) : Nat := 11 + T + 43500 + 24 + L + 80003
+abbrev MAIN_CYC (T L : Nat) : Nat := 11 + T + 43500 + 153 + L + 80003
 
 /-- The run from a state like the first one, with the loop as a hypothesis. -/
 theorem body_run (HT : HtTreeSpec3 signImage SG_PC_ht_tree) (PK : PackSpec) (seed prf : BitVec 128) (msg : Message) (s : MachineState) (L K : Nat)
@@ -156,8 +156,8 @@ theorem body_run (HT : HtTreeSpec3 signImage SG_PC_ht_tree) (PK : PackSpec) (see
   generalize t0.res.toState s = v at *
   generalize trBl 3 = B at *
   generalize trCyc 3 + msCyc 3 = C at *
-  refine srun (m := C + B + (1 + 47700 + 24 + L + 80003)) s1 ?_ (by unfold MAIN_STEPS; omega)
-  refine sbind hT (m₂ := 1 + 47700 + 24 + L + 80003) ?_ (by omega)
+  refine srun (m := C + B + (1 + 43500 + 24 + L + 80003)) s1 ?_ (by unfold MAIN_STEPS; omega)
+  refine sbind hT (m₂ := 1 + 43500 + 24 + L + 80003) ?_ (by omega)
   rintro u ⟨nds, mids, top⟩ c1 ⟨⟨p1, r1, M1⟩, hc1, hlv, -, htop⟩
   dsimp only at hlv htop ⊢
   have sp : (v.getReg .x2).toNat = 0xffe7f0 := by rw [q2]; rfl
@@ -245,8 +245,8 @@ theorem sign_sim (HT : HtTreeSpec3 signImage SG_PC_ht_tree) (P0 : Pre0Spec) (HS 
     (fun t3 r0 x h => SgTop.loop_run P0 HS M_FTS 0 0 [] [] x (Nat.zero_add _) (by decide) h)
     up u2 u15 hseed hprf hmsg uro htab hmid hzero
   have hfull := SgTop.srun
-    (m' := 10000 + SgTop.MAIN_STEPS (trCyc 3 + msCyc 3 + trBl 3) (SgTop.LOOP_STEPS M_FTS 0))
-    (Q := fun t o c => SgTop.Done t o ∧ c.cycles ≤ 10000 +
+    (m' := 12000 + SgTop.MAIN_STEPS (trCyc 3 + msCyc 3 + trBl 3) (SgTop.LOOP_STEPS M_FTS 0))
+    (Q := fun t o c => SgTop.Done t o ∧ c.cycles ≤ 12000 +
       SgTop.MAIN_CYC (130 * trBl 3 + (trCyc 3 + msCyc 3)) (SgTop.LOOP_CYC M_FTS 0))
     hboot (hbody.conseq le_rfl (by
       rintro t o c ⟨hd, hcost⟩ _
@@ -255,7 +255,7 @@ theorem sign_sim (HT : HtTreeSpec3 signImage SG_PC_ht_tree) (P0 : Pre0Spec) (HS 
   rintro t o c ⟨⟨hf, h5, h10, ho⟩, hc'⟩ _
   refine ⟨hf, h5, ?_, ho, rfl, ?_⟩
   · rw [h10]; cases o <;> rfl
-  · have h1 : 10000 + SgTop.MAIN_CYC (130 * trBl 3 + (trCyc 3 + msCyc 3)) (SgTop.LOOP_CYC M_FTS 0) + 1 < CYCLE_LIMIT :=
+  · have h1 : 12000 + SgTop.MAIN_CYC (130 * trBl 3 + (trCyc 3 + msCyc 3)) (SgTop.LOOP_CYC M_FTS 0) + 1 < CYCLE_LIMIT :=
       by decide +kernel
     exact Nat.lt_of_le_of_lt (Nat.add_le_add_right hc' 1) h1
 

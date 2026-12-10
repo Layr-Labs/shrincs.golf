@@ -55,18 +55,8 @@ def CODE_decode_hmsg_fields : List (BitVec 32) := [
   0x02735333#32, 0x09c83823#32, 0x0a700393#32, 0x02737e33#32, 0x02735333#32, 0x09c83c23#32, 0x08f00393#32, 0x02737e33#32, 0x11c83023#32, 0x0a080813#32,
   0x0102b303#32, 0x00235313#32, 0x03080f13#32, 0x06080f93#32, 0x0ff00393#32, 0x01000eb7#32, 0x02737e33#32, 0x02735333#32, 0x01de0e33#32, 0x970e4e03#32,
   0x01c83023#32, 0x00880813#32, 0xffe864e3#32, 0x0182b303#32, 0x00135313#32, 0x030f0f13#32, 0xfdf86ce3#32, 0x00008067#32, 0x00008067#32]
-/-- The routine of the 2,789 line (ercw, f141c8ea), re-linked for this image. -/
-def CODE_build_dp0_only : List (BitVec 32) := [
-  0x00100293#32, 0x20553023#32, 0xfff60713#32, 0x00361793#32, 0x00100813#32, 0x20050893#32, 0x00002f37#32, 0x01e88eb3#32, 0x02e802b3#32, 0x00d2e463#32,
-  0x00068293#32, 0x00228293#32, 0xffe2f293#32, 0x00329293#32, 0x00588fb3#32, 0x00088e13#32, 0x40f88f33#32, 0x000e8513#32, 0x00000393#32, 0x000e3283#32,
-  0x000f3303#32, 0x005383b3#32, 0x406383b3#32, 0x00753023#32, 0x008e3283#32, 0x008f3303#32, 0x005383b3#32, 0x406383b3#32, 0x00753423#32, 0x010e0e13#32,
-  0x01050513#32, 0x010f0f13#32, 0xfdfe66e3#32, 0x000e8893#32, 0x00180813#32, 0xf905f6e3#32, 0x00008067#32]
-/-- The routine of the 2,789 line (ercw, f141c8ea), re-linked for this image. -/
-def CODE_unrank_wots : List (BitVec 32) := [
-  0x00008f93#32, 0x06053283#32, 0x20028293#32, 0x00016337#32, 0x00628833#32, 0x01853f03#32, 0xff5f0f13#32, 0x00df1313#32, 0x006288b3#32, 0x02853303#32,
-  0x00331313#32, 0x006888b3#32, 0x00058513#32, 0x00060593#32, 0x00083283#32, 0x0008b603#32, 0x02c283b3#32, 0x02c2be33#32, 0x03c5e463#32, 0x01c59463#32,
-  0x02756063#32, 0x00753eb3#32, 0x40750533#32, 0x41c585b3#32, 0x41d585b3#32, 0x00880813#32, 0xff888893#32, 0xfcdff06f#32, 0xb2dff0ef#32, 0x00060793#32,
-  0x00080593#32, 0x000016b7#32, 0x26068693#32, 0x00b00713#32, 0x014000ef#32, 0x00078513#32, 0x00088593#32, 0x000f0713#32, 0x000f8093#32]
+abbrev CODE_build_dp0_only : List (BitVec 32) := S2795.Machine.Img.CODE_build_dp0_only
+abbrev CODE_unrank_wots : List (BitVec 32) := S2795.Machine.Img.CODE_unrank_wots
 abbrev CODE_unrank_half : List (BitVec 32) := S2795.Machine.Img.CODE_unrank_half
 abbrev CODE_load_le_bytes : List (BitVec 32) := S2795.Machine.Img.CODE_load_le_bytes
 def CODE_load_le_15 : List (BitVec 32) := [
@@ -125,7 +115,7 @@ def CODE_ht_verify : List (BitVec 32) := [
   0x00001637#32, 0x04060613#32, 0x00000073#32, 0x00063503#32, 0x00863583#32, 0x01063603#32, 0x0484b683#32, 0x0504b703#32, 0x0584b783#32, 0xa70ff0ef#32,
   0x0404b283#32, 0x8c557c63#32, 0x0304b303#32, 0x026573b3#32, 0x000012b7#32, 0x00441e13#32, 0x01c28e33#32, 0x0a8e3e83#32, 0x0a0e3e03#32, 0x026e0f33#32,
   0x026e3fb3#32, 0x026e8e33#32, 0x01cf8fb3#32, 0x007f0f33#32, 0x007f3e33#32, 0x01cf8fb3#32, 0x038fde13#32, 0x08a00e93#32, 0x89de7a63#32, 0x37e2b023#32,
-  0x37f2b423#32, 0x3602bc23#32, 0x00048513#32, 0xed8ff0ef#32, 0x0184b503#32, 0x470000ef#32, 0x86050a63#32, 0x000012b7#32, 0x7002b023#32, 0x7002b423#32,
+  0x37f2b423#32, 0x3602bc23#32, 0x00048513#32, 0xea0ff0ef#32, 0x0184b503#32, 0x470000ef#32, 0x86050a63#32, 0x000012b7#32, 0x7002b023#32, 0x7002b423#32,
   0x00000013#32, 0x0184ba03#32, 0x0204ba83#32, 0xfffa8a93#32, 0x0704bb83#32, 0x00000c13#32, 0x00000c93#32, 0x000bb503#32, 0x008bb583#32, 0x010bb603#32,
   0x020b8b93#32, 0x00c41693#32, 0x01099293#32, 0x0056e6b3#32, 0x01cc9293#32, 0x0056e6b3#32, 0x00090713#32, 0x000012b7#32, 0x26028293#32, 0x003c9313#32,
   0x006282b3#32, 0x0002b803#32, 0x410a87b3#32, 0x00000893#32, 0x2bc000ef#32, 0x004c9293#32, 0x00001337#32, 0x61030313#32, 0x00530333#32, 0x00a33023#32,
@@ -164,17 +154,21 @@ def CODE_fold_ok : List (BitVec 32) := [
   0xffa50313#32, 0x00135313#32, 0x00351293#32, 0x000013b7#32, 0x007282b3#32, 0xfc828393#32, 0x00300513#32, 0x2603be03#32, 0x006e7863#32, 0x00838393#32,
   0xfe53eae3#32, 0x00000513#32, 0x00008067#32]
 def CODE_VF_boot : List (BitVec 32) := [
-  0xaf110313#32, 0x00000e13#32, 0x00013283#32, 0x00810113#32, 0x00f2f393#32, 0x0042d293#32, 0x07c307a3#32, 0x00130313#32, 0xfff38393#32, 0xfe039ae3#32, 0x001e0e13#32, 0xfe0292e3#32,
-  0x0ff37393#32, 0xfc039ae3#32, 0x060307a3#32, 0x990ff06f#32, 0x00014283#32, 0x00f2f393#32, 0x00730023#32, 0x0042d293#32, 0x005300a3#32, 0x00110113#32, 0x00230313#32, 0xfff162e3#32,
-  0x97030113#32, 0xb50ff06f#32]
+  0xaf110313#32, 0x00000e13#32, 0x00013283#32, 0x00810113#32, 0x00f2f393#32, 0x0042d293#32, 0x07c307a3#32, 0x00130313#32, 0xfff38393#32, 0xfe039ae3#32,
+  0x001e0e13#32, 0xfe0292e3#32, 0x0ff37393#32, 0xfc039ae3#32, 0x060307a3#32, 0xc4810313#32, 0x30000eb7#32, 0x01ce9e93#32, 0xfc700f13#32, 0x00000293#32,
+  0x00010383#32, 0x00110113#32, 0x00729293#32, 0x007282b3#32, 0xfe03d8e3#32, 0x03828e13#32, 0x007e6c63#32, 0x003e1e13#32, 0x006e0e33#32, 0x000e3e03#32,
+  0x01e39463#32, 0x01de0e33#32, 0x01c33023#32, 0x00830313#32, 0xfb810f93#32, 0xfdf360e3#32, 0x01000fb7#32, 0x00014283#32, 0x00f2f393#32, 0x00730023#32,
+  0x0042d293#32, 0x005300a3#32, 0x00110113#32, 0x00230313#32, 0xfff162e3#32, 0x97030113#32, 0xafcff06f#32]
 
-/-- In the words left by the cuts in `build_dp0_only` and `unrank_wots`: the table reader of the start-up block (`rodecCode`), `lui t6, 0x1000`
-and the jump to the expander of the packed path widths; one word nothing reaches. -/
-def CODE_VF_gap : List (BitVec 32) := [
-  0xc4810313#32, 0x30000eb7#32, 0x01ce9e93#32, 0xfc700f13#32, 0x00000293#32, 0x00010383#32, 0x00110113#32, 0x00729293#32, 0x007282b3#32, 0xfe03d8e3#32, 0x03828e13#32, 0x007e6c63#32,
-  0x003e1e13#32, 0x006e0e33#32, 0x000e3e03#32, 0x01e39463#32, 0x01de0e33#32, 0x01c33023#32, 0x00830313#32, 0xfb810f93#32, 0xfdf360e3#32, 0x01000fb7#32, 0x61d0006f#32, 0x00000013#32]
+/-- stepsii's byte decoder (entry 8c186dd4), as carried by ercw's f48b4e98. -/
+def CODE_tail_lz : List (BitVec 32) := [
+  0x010007b7#32, 0x00010e83#32, 0x00110113#32, 0x000ec863#32, 0x01d30023#32, 0x00130313#32, 0x0280006f#32, 0x00014f03#32, 0x00110113#32, 0x41e30f33#32, 0x000f4283#32, 0x00530023#32,
+  0x001f0f13#32, 0x00130313#32, 0x001e8e93#32, 0xfe0e96e3#32, 0xfcf362e3#32]
+
 def verifyCode : List (BitVec 32) :=
-  CODE_vf_start ++ CODE_hout_node_c1 ++ CODE_hout_nodem ++ CODE_hash_merge_m ++ CODE_run_chain ++ CODE_leaf_pos ++ CODE_divmod_144_nhtx ++ CODE_divmod_128_64 ++ CODE_unrank_cw ++ CODE_check_hmsg ++ CODE_decode_hmsg_fields ++ CODE_build_dp0_only ++ CODE_VF_gap ++ CODE_unrank_wots ++ CODE_unrank_half ++ CODE_load_le_bytes ++ CODE_load_le_15 ++ CODE_divmod_limbs32 ++ CODE_unpack_sig ++ CODE_bgs_verify ++ CODE_ht_verify ++ CODE_path_slots ++ CODE_fold_buf ++ CODE_run_fold ++ CODE_fold_go ++ CODE_fold_ok ++ CODE_VF_boot
+  CODE_vf_start ++ CODE_hout_node_c1 ++ CODE_hout_nodem ++ CODE_hash_merge_m ++ CODE_run_chain ++ CODE_leaf_pos ++ CODE_divmod_144_nhtx ++ CODE_divmod_128_64 ++ CODE_unrank_cw ++
+  CODE_check_hmsg ++ CODE_decode_hmsg_fields ++ CODE_build_dp0_only ++ CODE_unrank_wots ++ CODE_unrank_half ++ CODE_load_le_bytes ++ CODE_load_le_15 ++ CODE_divmod_limbs32 ++ CODE_unpack_sig ++
+  CODE_bgs_verify ++ CODE_ht_verify ++ CODE_path_slots ++ CODE_fold_buf ++ CODE_run_fold ++ CODE_fold_go ++ CODE_fold_ok ++ CODE_VF_boot
 
 /-- The table of the weighted middle words (`CodeW.Dig.midTab`, 255 bytes and a zero), just below the data section. -/
 def mtBytes : List Byte := [
@@ -305,11 +299,30 @@ def vfData : List Byte := [
   88#8, 64#8, 100#8, 135#8]
 def bootData : List Byte := mtPacked ++ vfData
 
+def vfDataQ : List Byte := [
+  0#8, 0#8, 0#8, 209#8, 4#8, 200#8, 200#8, 221#8, 254#8, 4#8, 131#8, 2#8, 117#8, 145#8, 38#8, 45#8, 251#8, 21#8, 76#8, 74#8, 15#8, 222#8, 67#8, 22#8,
+  6#8, 18#8, 118#8, 41#8, 80#8, 119#8, 173#8, 47#8, 52#8, 76#8, 111#8, 34#8, 21#8, 165#8, 1#8, 44#8, 100#8, 96#8, 18#8, 108#8, 39#8, 127#8, 100#8, 243#8,
+  10#8, 0#8, 200#8, 188#8, 76#8, 168#8, 187#8, 210#8, 8#8, 168#8, 182#8, 222#8, 243#8, 3#8, 215#8, 3#8, 48#8, 239#8, 53#8, 124#8, 229#8, 25#8, 7#8, 105#8,
+  82#8, 210#8, 108#8, 61#8, 13#8, 56#8, 2#8, 111#8, 112#8, 74#8, 236#8, 40#8, 110#8, 6#8, 33#8, 50#8, 27#8, 227#8, 1#8, 72#8, 62#8, 103#8, 13#8, 34#8,
+  120#8, 44#8, 117#8, 221#8, 4#8, 0#8, 200#8, 8#8, 136#8, 81#8, 200#8, 184#8, 186#8, 180#8, 219#8, 168#8, 168#8, 168#8, 168#8, 56#8, 67#8, 140#8, 168#8, 168#8,
+  168#8, 168#8, 168#8, 188#8, 87#8, 136#8, 184#8, 184#8, 3#8, 228#8, 228#8, 168#8, 168#8, 168#8, 168#8, 79#8, 100#8, 173#8, 168#8, 168#8, 168#8, 168#8, 168#8, 3#8,
+  128#8, 92#8, 168#8, 184#8, 1#8, 127#8, 127#8, 126#8, 85#8, 81#8, 46#8, 221#8, 63#8, 127#8, 108#8, 118#8, 7#8, 10#8, 8#8, 71#8, 205#8, 81#8, 4#8, 13#8,
+  124#8, 237#8, 62#8, 65#8, 110#8, 96#8, 59#8, 116#8, 201#8, 2#8, 6#8, 210#8, 6#8, 59#8, 118#8, 102#8, 178#8, 7#8, 13#8, 198#8, 127#8, 127#8, 89#8, 108#8,
+  14#8, 20#8, 17#8, 14#8, 210#8, 201#8, 201#8, 198#8, 198#8, 211#8, 211#8, 198#8, 215#8, 234#8, 20#8, 136#8, 2#8, 134#8, 1#8, 236#8, 198#8, 198#8, 202#8, 158#8,
+  1#8, 222#8, 1#8, 0#8, 2#8, 32#8, 64#8, 64#8, 32#8, 12#8, 204#8, 5#8, 2#8, 2#8, 32#8, 64#8, 32#8, 28#8, 14#8, 206#8, 9#8, 4#8, 2#8, 32#8,
+  48#8, 0#8, 24#8, 16#8, 208#8, 199#8, 199#8, 199#8, 199#8, 199#8, 199#8, 199#8, 199#8, 199#8, 199#8, 199#8, 9#8, 14#8, 19#8, 0#8, 3#8, 20#8, 11#8, 45#8,
+  1#8, 3#8, 6#8, 10#8, 15#8, 21#8, 28#8, 35#8, 42#8, 47#8, 0#8, 235#8, 1#8, 1#8, 2#8, 3#8, 4#8, 5#8, 6#8, 7#8, 8#8, 9#8, 8#8, 233#8,
+  32#8, 248#8, 1#8, 0#8, 233#8, 32#8, 0#8, 226#8, 1#8, 251#8, 128#8, 20#8, 25#8, 30#8, 33#8, 34#8, 229#8, 128#8, 253#8, 1#8, 4#8, 3#8, 234#8, 32#8,
+  247#8, 124#8, 223#8, 128#8, 227#8, 224#8, 7#8, 7#8, 6#8, 227#8, 224#8, 192#8, 96#8, 8#8, 9#8, 10#8, 11#8, 12#8, 13#8, 14#8, 15#8, 251#8, 1#8, 14#8,
+  244#8, 32#8, 237#8, 1#8, 212#8, 96#8, 0#8, 9#8, 8#8, 6#8, 0#8, 251#8, 98#8, 252#8, 8#8, 4#8, 4#8, 248#8, 9#8, 6#8, 6#8, 8#8, 8#8, 5#8,
+  249#8, 17#8, 0#8, 4#8, 244#8, 37#8, 232#8, 36#8, 227#8, 73#8, 249#8, 36#8, 243#8, 37#8, 235#8, 36#8]
+def bootDataQ : List Byte := mtPacked ++ vfDataQ
+
 def verifyImage : Image := ⟨verifyCode, bootData⟩
 def layout69 : Layout := { secretKey := 0, publicKey := 32, message := 48, signature := 80 }
 /-- Any submission with this layout and this verify image has the same verify runs. -/
 def vfSub : Submission := { sizes := { signature := S_BYTES }, layout := layout69, image := fun _ => verifyImage }
-theorem verify_byteSize : verifyImage.byteSize = 6056 := by decide +kernel
+theorem verify_byteSize : verifyImage.byteSize = 6140 := by decide +kernel
 theorem dataBase_verify : dataBase verifyImage = 0xfffe10 := by decide +kernel
 
 abbrev RODATA_LO : Nat := 0xfffa70
@@ -457,13 +470,13 @@ theorem codeAt_VF_decode_hmsg_fields : CodeAt verifyImage VF_PC_decode_hmsg_fiel
 abbrev VF_PC_build_dp0_only : BitVec 64 := 0x1688#64
 theorem codeAt_VF_build_dp0_only : CodeAt verifyImage VF_PC_build_dp0_only CODE_build_dp0_only := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 418).take 37 = CODE_build_dp0_only := by decide +kernel
-  exact h ▸ List.take_prefix 37 (verifyImage.code.drop 418)
-abbrev VF_PC_unrank_wots : BitVec 64 := 0x177c#64
+  have h : (verifyImage.code.drop 418).take 47 = CODE_build_dp0_only := by decide +kernel
+  exact h ▸ List.take_prefix 47 (verifyImage.code.drop 418)
+abbrev VF_PC_unrank_wots : BitVec 64 := 0x1744#64
 theorem codeAt_VF_unrank_wots : CodeAt verifyImage VF_PC_unrank_wots CODE_unrank_wots := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 479).take 39 = CODE_unrank_wots := by decide +kernel
-  exact h ▸ List.take_prefix 39 (verifyImage.code.drop 479)
+  have h : (verifyImage.code.drop 465).take 53 = CODE_unrank_wots := by decide +kernel
+  exact h ▸ List.take_prefix 53 (verifyImage.code.drop 465)
 abbrev VF_PC_unrank_half : BitVec 64 := 0x1818#64
 theorem codeAt_VF_unrank_half : CodeAt verifyImage VF_PC_unrank_half CODE_unrank_half := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
@@ -526,7 +539,7 @@ theorem codeAt_VF_fold_ok : CodeAt verifyImage VF_PC_fold_ok CODE_fold_ok := by
   exact h ▸ List.take_prefix 13 (verifyImage.code.drop 1351)
 
 /-! ### Word decoding: three routines that call each other -/
-abbrev WOTS_unrank_wots : BitVec 64 := 0x464#64
+abbrev WOTS_unrank_wots : BitVec 64 := 0x42c#64
 abbrev WOTS_unrank_half : BitVec 64 := 0x500#64
 structure WotsAt (image : Image) (b : BitVec 64) : Prop where
   divmod_128_64 : CodeAt image b CODE_divmod_128_64

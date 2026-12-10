@@ -18,7 +18,7 @@ def program : List (BitVec 32) := [
 
 def gapProgram : List (BitVec 32) := [0x22512723#32, 0xe69ff06f#32]
 
-shrincs_block fixup := symRun {} program 0x331c#64 44
+shrincs_block fixup := symRun {} program 0x32c4#64 44
 
 private theorem frame (s : MachineState) (sp : s.getReg .x2 = 0xfffe00#64)
     (a : Word) (ha : a.toNat < 0xfffdc8 ∨ 0xfffe00 ≤ a.toNat ∧ a.toNat < 0xfffff8) :
@@ -104,10 +104,10 @@ private theorem combine_w554 (w : Word) :
       BitVec.and_zero, BitVec.zero_or]
   decide
 
-private theorem gap_run {image : Image} (hcg : CodeAt image 0x3094#64 gapProgram)
-    (u : MachineState) (hpu : u.pc = 0x3094#64) (hu2 : u.getReg .x2 = 0xfffdce#64)
+private theorem gap_run {image : Image} (hcg : CodeAt image 0x303c#64 gapProgram)
+    (u : MachineState) (hpu : u.pc = 0x303c#64) (hu2 : u.getReg .x2 = 0xfffdce#64)
     (hu5 : u.getReg .x5 = 0xffffffff87644058#64) :
-    ∃ t, Steps image u 2 2 t ∧ t.pc = 0x2f00#64 ∧
+    ∃ t, Steps image u 2 2 t ∧ t.pc = 0x2ea8#64 ∧
       (∀ r, t.getReg r = u.getReg r) ∧
       (∀ a : Word, a ≠ 0xfffff8#64 → t.getMem a = u.getMem a) ∧
       t.getMem 0xfffff8#64 = replaceWord32 (u.getMem 0xfffff8#64) 1 0x87644058#32 := by
@@ -115,20 +115,20 @@ private theorem gap_run {image : Image} (hcg : CodeAt image 0x3094#64 gapProgram
     rw [CodeAt.fetch_at hcg 0 0x22512723#32 rfl u hpu]; rfl
   have haddr : u.getReg .x2 + signExtend12 558#12 = 0xfffffc#64 := by rw [hu2]; decide
   have hs0 : ordinaryStep u (.base (.SW .x2 .x5 558#12)) =
-      some ((u.setWord32 0xfffffc#64 0x87644058#32).setPC 0x3098#64) := by
+      some ((u.setWord32 0xfffffc#64 0x87644058#32).setPC 0x3040#64) := by
     rw [classify_sound (m := .store .w .x2 .x5 (signExtend12 558#12)) rfl u]
     simp only [Micro.exec, StoreKind.width, haddr, show accessValid 0xfffffc#64 4 = true by decide,
       ite_true, StoreKind.write, hu5, hpu]; rfl
-  let u1 := (u.setWord32 0xfffffc#64 0x87644058#32).setPC 0x3098#64
+  let u1 := (u.setWord32 0xfffffc#64 0x87644058#32).setPC 0x3040#64
   have st0 : Steps image u 1 1 u1 := Steps.step hf0 hs0 (Steps.refl _)
   have hf1 : fetch image u1 = some (.base (.JAL .x0 0x1ffe68#21)) := by
     rw [CodeAt.fetch_at hcg 1 0xe69ff06f#32 rfl u1 rfl]; rfl
   have hs1 : ordinaryStep u1 (.base (.JAL .x0 0x1ffe68#21)) =
-      some ((u1.setReg .x0 (0x3098#64 + 4#64)).setPC 0x2f00#64) := by
-    have hpu1 : u1.pc = 0x3098#64 := rfl
+      some ((u1.setReg .x0 (0x3040#64 + 4#64)).setPC 0x2ea8#64) := by
+    have hpu1 : u1.pc = 0x3040#64 := rfl
     rw [classify_sound (m := .jal .x0 (signExtend21 0x1ffe68#21)) rfl u1]
-    simp only [Micro.exec, hpu1, show (0x3098#64 : Word) + signExtend21 0x1ffe68#21 = 0x2f00#64 by decide]; rfl
-  let t := (u1.setReg .x0 (0x3098#64 + 4#64)).setPC 0x2f00#64
+    simp only [Micro.exec, hpu1, show (0x3040#64 : Word) + signExtend21 0x1ffe68#21 = 0x2ea8#64 by decide]; rfl
+  let t := (u1.setReg .x0 (0x3040#64 + 4#64)).setPC 0x2ea8#64
   have st1 : Steps image u1 1 1 t := Steps.step hf1 hs1 (Steps.refl _)
   have hsw : u1.getMem = (u.setMem 0xfffff8#64 (replaceWord32 (u.getMem 0xfffff8#64) 1 0x87644058#32)).getMem := by
     funext a
@@ -146,9 +146,9 @@ private theorem gap_run {image : Image} (hcg : CodeAt image 0x3094#64 gapProgram
   · change u1.getMem 0xfffff8#64 = _
     rw [hsw]; exact MachineState.getMem_setMem_eq
 
-theorem run {image : Image} (hc : CodeAt image 0x331c#64 program) (hcg : CodeAt image 0x3094#64 gapProgram)
-    (s : MachineState) (hp : s.pc = 0x331c#64) (sp : s.getReg .x2 = 0xfffe00#64) :
-    ∃ t, Steps image s 45 45 t ∧ t.pc = 0x2f00#64 ∧ t.getReg .x2 = 0xfffdce#64 ∧
+theorem run {image : Image} (hc : CodeAt image 0x32c4#64 program) (hcg : CodeAt image 0x303c#64 gapProgram)
+    (s : MachineState) (hp : s.pc = 0x32c4#64) (sp : s.getReg .x2 = 0xfffe00#64) :
+    ∃ t, Steps image s 45 45 t ∧ t.pc = 0x2ea8#64 ∧ t.getReg .x2 = 0xfffdce#64 ∧
       t.getReg .x8 = s.getReg .x8 ∧
       (∀ a : Word, a.toNat < 0xfffdc8 ∨ 0xfffe00 ≤ a.toNat ∧ a.toNat < 0xfffff8 → t.getMem a = s.getMem a) ∧
       t.getByte 0xfffdce#64 = 0#8 ∧ t.getByte 0xfffdcf#64 = 1#8 ∧

@@ -28,12 +28,12 @@ theorem FileAt.of_writeBytesAsWords (s : MachineState) :
   rw [show (0xfffe00#64 : Word) + BitVec.ofNat 64 i = BitVec.ofNat 64 (0xfffe00 + i) from bv_ofNat_add _ _] at h
   rw [h, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega), Option.getD_some]
 
-private theorem code : CodeAt signImage 0x331c#64 InitializeSign.program := by
+private theorem code : CodeAt signImage 0x32c4#64 InitializeSign.program := by
   have h := CodeAt.sub codeAt_SG_ht_sign 143 43 (by decide)
   have eq : (CODE_ht_sign.drop 143).take 43 = InitializeSign.program := by decide +kernel
   rwa [eq] at h
 
-private theorem codeGap : CodeAt signImage 0x3094#64 InitializeSign.gapProgram := by
+private theorem codeGap : CodeAt signImage 0x303c#64 InitializeSign.gapProgram := by
   have h := CodeAt.sub codeAt_SG_open_pad 17 2 (by decide)
   have eq : (CODE_open_pad.drop 17).take 2 = InitializeSign.gapProgram := by decide +kernel
   rwa [eq] at h
@@ -42,8 +42,8 @@ private def packedWord (k : Nat) := bytesToWordLE ((sgData.drop (2 + 8*k)).take 
 private theorem packedBytes : ∀ k < 70, ∀ j < 8, extractByte (packedWord k) j = sgData.getD (2 + 8*k + j) 0#8 := by decide +kernel
 private theorem fileBytes : ∀ i < 504, sgFile.getD i 0#8 = sgData.getD (50 + i) 0#8 := by decide +kernel
 
-theorem restore (s : MachineState) (hp : s.pc = 0x331c#64) (hs : s.getReg .x2 = 0xfffe00#64) (h : FileAt s) :
-    ∃ t, Steps signImage s 45 45 t ∧ t.pc = 0x2f00#64 ∧ t.getReg .x2 = 0xfffdce#64 ∧
+theorem restore (s : MachineState) (hp : s.pc = 0x32c4#64) (hs : s.getReg .x2 = 0xfffe00#64) (h : FileAt s) :
+    ∃ t, Steps signImage s 45 45 t ∧ t.pc = 0x2ea8#64 ∧ t.getReg .x2 = 0xfffdce#64 ∧
       t.getReg .x8 = s.getReg .x8 ∧ SgGen.LebAt t ∧ (∀ a : Word, a.toNat < 0xfffdc8 → t.getMem a = s.getMem a) := by
   obtain ⟨t, st, pc, sp, h8, m, hb0, hb1, w0, w1, w2, w3, w4, w5, w69⟩ := InitializeSign.run code codeGap s hp hs
   have words : ∀ k : Nat, k < 6 ∨ k = 69 →

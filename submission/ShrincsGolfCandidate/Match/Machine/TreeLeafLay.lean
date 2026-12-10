@@ -12,6 +12,7 @@ namespace ShrincsGolfCandidate.S2769.Machine
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
+open ShrincsGolfCandidate.S2795.Machine.Base
 
 /-- `mulmod` for the prime `138 * 2 ^ 121 - 5`. -/
 def mulmodC : List (BitVec 32) := [
@@ -47,11 +48,65 @@ def treeC4 : List (BitVec 32) := [
 def treeK0 : List (BitVec 32) := [0xf9010113#32, 0x00113023#32]
 def treeK4 : List (BitVec 32) := [0x00013083#32, 0x00008067#32]
 
+/-- Relative offset of `poly_at` from `mulmod` after `coefs` compaction (`-60` bytes vs `S2795`). -/
+abbrev FIELD_poly_at_v10 : BitVec 64 := 0x1cc#64
+
+/-- Shared 61-word body of `coefs` (at `p + 8#64`, right after `addi sp, sp, -80 ; jal t4, save + 16`). -/
+def coefsBodyC : List (BitVec 32) := [
+  0x00261293#32, 0x405686b3#32, 0x00400293#32, 0x0056e463#32, 0x00028693#32, 0x00070993#32, 0x00669293#32, 0x005702b3#32,
+  0x12573023#32, 0x02028a13#32, 0x00001837#32, 0x00c51313#32, 0x01061393#32, 0x00736333#32, 0x00136313#32, 0x00b83423#32,
+  0x01003383#32, 0x00783823#32, 0x01803383#32, 0x00783c23#32, 0x02083023#32, 0x02083423#32, 0x02083823#32, 0x02083c23#32,
+  0x00004937#32, 0x00090613#32, 0x00080513#32, 0x04000593#32, 0x00000293#32, 0x100003b7#32, 0x00683023#32, 0x00000073#32,
+  0x00730333#32, 0x02060613#32, 0xff860493#32, 0xfff68693#32, 0xfe06d4e3#32, 0x00000513#32, 0x00000593#32, 0x00000613#32,
+  0x00100693#32, 0x02069693#32, 0x00000793#32, 0x00000813#32, 0x00048a93#32, 0x000abb03#32, 0x020b5713#32, 0xe75ff0ef#32,
+  0x02089b93#32, 0x020b1713#32, 0x02075713#32, 0xe65ff0ef#32, 0x011bebb3#32, 0x017ab023#32, 0xff8a8a93#32, 0xfd2afce3#32,
+  0x00a9b023#32, 0x00b9b423#32, 0x00c9b823#32, 0x02098993#32, 0xfb49e2e3#32]
+
+/-- Shared 12-word body of `poly_at` (at `p + 8#64`, right after `addi sp, sp, -32 ; jal t4, save + 40`). -/
+def polyBodyC : List (BitVec 32) := [
+  0x1205b403#32, 0x00058493#32, 0x00050693#32, 0x00000513#32, 0x00000593#32, 0x00000613#32,
+  0x00043703#32, 0x00843783#32, 0x01043803#32, 0xe09ff0ef#32, 0xfe040413#32, 0xfe9476e3#32]
+
+def coefsSave : List (Reg × Nat) :=
+  [(.x1, 0), (.x8, 8), (.x9, 16), (.x18, 24), (.x19, 32), (.x20, 40), (.x21, 48), (.x22, 56), (.x23, 64)]
+
+def polySave : List (Reg × Nat) := [(.x1, 0), (.x8, 8), (.x9, 16)]
+
+def CoefsPro (image : Image) (p : Word) : Prop :=
+  ∀ (s : MachineState) (F : Nat), s.pc = p → s.getReg .x2 = BitVec.ofNat 64 (F + 80) → F % 8 = 0 → F + 80 ≤ MEMORY_BYTES →
+    ∃ t k, k ≤ 12 ∧ Steps image s k k t ∧ t.pc = p + 8#64 ∧ t.getReg .x2 = BitVec.ofNat 64 F ∧
+      (∀ r, r ≠ .x2 → r ≠ .x29 → t.getReg r = s.getReg r) ∧ MemEqOutside [(F, F + 80)] s t ∧
+      ∀ q ∈ coefsSave, t.getMem (BitVec.ofNat 64 (F + q.2)) = s.getReg q.1
+
+def CoefsEpi (image : Image) (p : Word) : Prop :=
+  ∀ (s : MachineState) (F : Nat), s.pc = p + BitVec.ofNat 64 (4 * 63) → s.getReg .x2 = BitVec.ofNat 64 F → F % 8 = 0 → F + 80 ≤ MEMORY_BYTES →
+    ∃ t k, k ≤ 14 ∧ Steps image s k k t ∧ t.pc = s.getMem (BitVec.ofNat 64 F) &&& ~~~1#64 ∧
+      RegsPreserved [.x1, .x2, .x5, .x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23] s t ∧
+      t.getReg .x2 = BitVec.ofNat 64 (F + 80) ∧ (∀ q ∈ coefsSave, t.getReg q.1 = s.getMem (BitVec.ofNat 64 (F + q.2))) ∧
+      ∀ a, t.getMem a = s.getMem a
+
+def PolyPro (image : Image) (p : Word) : Prop :=
+  ∀ (s : MachineState) (F : Nat), s.pc = p → s.getReg .x2 = BitVec.ofNat 64 (F + 32) → F % 8 = 0 → F + 32 ≤ MEMORY_BYTES →
+    ∃ t k, k ≤ 6 ∧ Steps image s k k t ∧ t.pc = p + 8#64 ∧ t.getReg .x2 = BitVec.ofNat 64 F ∧
+      (∀ r, r ≠ .x2 → r ≠ .x29 → t.getReg r = s.getReg r) ∧ MemEqOutside [(F, F + 32)] s t ∧
+      ∀ q ∈ polySave, t.getMem (BitVec.ofNat 64 (F + q.2)) = s.getReg q.1
+
+def PolyEpi (image : Image) (p : Word) : Prop :=
+  ∀ (s : MachineState) (F : Nat), s.pc = p + BitVec.ofNat 64 (4 * 14) → s.getReg .x2 = BitVec.ofNat 64 F → F % 8 = 0 → F + 32 ≤ MEMORY_BYTES →
+    ∃ t k, k ≤ 8 ∧ Steps image s k k t ∧ t.pc = s.getMem (BitVec.ofNat 64 F) &&& ~~~1#64 ∧
+      RegsPreserved [.x1, .x2, .x5, .x8, .x9] s t ∧
+      t.getReg .x2 = BitVec.ofNat 64 (F + 32) ∧ (∀ q ∈ polySave, t.getReg q.1 = s.getMem (BitVec.ofNat 64 (F + q.2))) ∧
+      ∀ a, t.getMem a = s.getMem a
+
 /-- Field routines (`field.s`). -/
 structure FieldAt (image : Image) (b : BitVec 64) : Prop where
   mulmod : CodeAt image b mulmodC
-  coefs : CodeAt image (b + FIELD_coefs) S2795.Machine.Img.CODE_coefs
-  poly_at : CodeAt image (b + FIELD_poly_at) S2795.Machine.Img.CODE_poly_at
+  coefsBody : CodeAt image (b + FIELD_coefs + 8#64) coefsBodyC
+  coefsPro : CoefsPro image (b + FIELD_coefs)
+  coefsEpi : CoefsEpi image (b + FIELD_coefs)
+  polyBody : CodeAt image (b + FIELD_poly_at_v10 + 8#64) polyBodyC
+  polyPro : PolyPro image (b + FIELD_poly_at_v10)
+  polyEpi : PolyEpi image (b + FIELD_poly_at_v10)
 
 /-- Entry points used by the tree routines. -/
 structure TreeEnt where
@@ -146,7 +201,7 @@ structure TreeAt (image : Image) (E : TreeEnt) : Prop where
   field : FieldAt image E.field
   leaf_pos : CodeAt image E.leaf_pos CODE_leaf_pos
   ht_leaf_s0 : CodeAt image (E.ht_leaf + 0x2c#64) (CODE_ht_leaf_s0.drop 11)
-  ht_leaf_c0 : CallAt image (E.ht_leaf + 0x84#64) (E.field + FIELD_poly_at)  -- poly_at
+  ht_leaf_c0 : CallAt image (E.ht_leaf + 0x84#64) (E.field + FIELD_poly_at_v10)  -- poly_at
   ht_leaf_s1 : CodeAt image (E.ht_leaf + 0x88#64) CODE_ht_leaf_s1
   ht_leaf_c1 : CallAt image (E.ht_leaf + 0xd0#64) E.run_fold
   ht_leaf_s2 : CodeAt image (E.ht_leaf + 0xd4#64) CODE_ht_leaf_s2

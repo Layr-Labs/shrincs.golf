@@ -241,13 +241,13 @@ private def rnBlkNibBack : List (BitVec 32) := (rodecNibCode.drop 34).take 3
 private def rnBlkNibEnd  : List (BitVec 32) := (rodecNibCode.drop 37).take 1
 
 -- Split-layout blocks for verify (`isSg = false`) and sign (`isSg = true`)
-def rnBlkOffSg     : List (BitVec 32) := [0x00329293#32, 0x15028f13#32, 0xac0f44e3#32]
+def rnBlkOffSg     : List (BitVec 32) := [0x00329293#32, 0x15028f13#32, 0xb00f4ce3#32]
 def rnBlkNegSg     : List (BitVec 32) := [0x058f0393#32, 0x0003d463#32]
-def rnBlkNegSgJ    : List (BitVec 32) := [0x1c40106f#32]
-def rnBlkRepSg     : List (BitVec 32) := [0x41e308b3#32, 0x5000006f#32]
+def rnBlkNegSgJ    : List (BitVec 32) := [0x16c0106f#32]
+def rnBlkRepSg     : List (BitVec 32) := [0x41e308b3#32, 0x4b00006f#32]
 def rnBlkNibInitVf : List (BitVec 32) := [0x407303b3#32, 0x980ff06f#32]
 def rnBlkNibEndVf  : List (BitVec 32) := [0x61c360e3#32]
-def rnBlkNibEndSg  : List (BitVec 32) := [0xb3c36063#32]
+def rnBlkNibEndSg  : List (BitVec 32) := [0xb3c36463#32]
 def rnBlkNibLoop   : List (BitVec 32) := (rodecNibCode.drop 29).take 8
 
 shrincs_block rnSymOffSg     := symRun {} rnBlkOffSg     0x1000#64 4
@@ -291,8 +291,8 @@ structure SplitCode (image : Image) (R1 Rneg RnibLoop RnibEnd : Word) (isSg : Bo
   nibInit : CodeAt image (if isSg then RnibLoop - 4#64 else R1 + 112#64) (if isSg then (rodecNibCode.drop 28).take 1 else rnBlkNibInitVf)
   nibLoop : CodeAt image RnibLoop rnBlkNibLoop
   nibEnd  : CodeAt image RnibEnd (if isSg then rnBlkNibEndSg else rnBlkNibEndVf)
-  hRneg     : Rneg = if isSg then R1 - 0x4fc#64 else R1 + 96#64
-  hRnibLoop : RnibLoop = if isSg then R1 + 0xcd4#64 else R1 - 0xe0c#64
+  hRneg     : Rneg = if isSg then R1 - 0x4ac#64 else R1 + 96#64
+  hRnibLoop : RnibLoop = if isSg then R1 + 0xccc#64 else R1 - 0xe0c#64
   hRnibEnd  : RnibEnd = RnibLoop + 32#64
 
 shrincs_block rnSymInit    := symRun {} rnBlkInit    0x1000#64 6

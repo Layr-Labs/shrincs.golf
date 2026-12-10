@@ -45,7 +45,7 @@ theorem call_run {image : Image} {b : Word} {code : List (BitVec 32)} (hc : Code
   exact congrArg (b + ·) (ofNat_add _ 4)
 
 section
-variable {image : Image} {b : Word} (hc : CodeAt image b CODE_unrank_wots) (s : MachineState)
+variable {image : Image} {b : Word} (hc : CodeAt image b (CODE_unrank_wots.take 28)) (s : MachineState)
 include hc
 
 /-- Entry: the return address goes to `t6`, the two table pointers to `a6`/`a7`, the right length to `t5`, the rank to `a0`/`a1`. -/
@@ -156,25 +156,31 @@ theorem uwD_run (hpc : s.pc = b + BitVec.ofNat 64 (4 * 21)) {r P : Nat} (hP : P 
   · simp only [SymState.toState_getReg, uwDs.res, RegFile.get, E.eval, BinOp.eval, h11, h7, h12, h28]
     exact hs.2
 
-theorem uwG_run (hpc : s.pc = b + BitVec.ofNat 64 (4 * 29)) : ∃ t, Steps image s 5 5 t ∧ t.pc = b + BitVec.ofNat 64 (4 * 34) ∧
+end
+
+theorem uwG_run {image : Image} {b : Word} (hpost : CodeAt image (b + 116#64) (CODE_unrank_wots.drop 29)) (s : MachineState)
+    (hpc : s.pc = b + BitVec.ofNat 64 (4 * 29)) : ∃ t, Steps image s 5 5 t ∧ t.pc = b + BitVec.ofNat 64 (4 * 34) ∧
     t.getReg .x15 = s.getReg .x12 ∧ t.getReg .x11 = s.getReg .x16 ∧ t.getReg .x13 = BitVec.ofNat 64 0x1260 ∧ t.getReg .x14 = BitVec.ofNat 64 11 ∧
     RegsPreserved [.x11, .x13, .x14, .x15] s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  have h := symRun_reloc uwGs uwGi (CodeAt.sub hc 29 5 (by decide)) s hpc (by simp [Result.obligs, uwGs.res, Oblig.all])
-  exact ⟨_, h, bv_reloc_off b _ _ _ (by simp [uwGs.res, E.eval]), rfl, rfl, rfl, rfl, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
+  have h := symRun_reloc uwGs uwGi (CodeAt.sub hpost 0 5 (by decide)) s (by
+    rw [hpc, BitVec.add_assoc]; exact congrArg (b + ·) (by decide)) (by simp [Result.obligs, uwGs.res, Oblig.all])
+  exact ⟨_, h, by rw [bv_reloc_off (b + 116#64) 0#64 _ 20#64 (by simp [uwGs.res, E.eval]), BitVec.add_assoc]; exact congrArg (b + ·) (by decide),
+    rfl, rfl, rfl, rfl, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
 
 /-- The second half: its arguments, and the return address back in `ra`; the code of `unrank_half` follows. -/
-theorem uwH_run (hpc : s.pc = b + BitVec.ofNat 64 (4 * 35)) : ∃ t, Steps image s 4 4 t ∧ t.pc = b + BitVec.ofNat 64 (4 * 39) ∧
+theorem uwH_run {image : Image} {b : Word} (hpost : CodeAt image (b + 116#64) (CODE_unrank_wots.drop 29)) (s : MachineState)
+    (hpc : s.pc = b + BitVec.ofNat 64 (4 * 35)) : ∃ t, Steps image s 4 4 t ∧ t.pc = b + BitVec.ofNat 64 (4 * 39) ∧
     t.getReg .x10 = s.getReg .x15 ∧ t.getReg .x11 = s.getReg .x17 ∧ t.getReg .x14 = s.getReg .x30 ∧ t.getReg .x1 = s.getReg .x31 ∧
     RegsPreserved [.x1, .x10, .x11, .x14] s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  have h := symRun_reloc uwHs uwHi (CodeAt.sub hc 35 4 (by decide)) s hpc (by simp [Result.obligs, uwHs.res, Oblig.all])
-  exact ⟨_, h, bv_reloc_off b _ _ _ (by simp [uwHs.res, E.eval]), rfl, rfl, rfl, rfl, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
-end
+  have h := symRun_reloc uwHs uwHi (CodeAt.sub hpost 6 4 (by decide)) s (by
+    rw [hpc, BitVec.add_assoc]; exact congrArg (b + ·) (by decide)) (by simp [Result.obligs, uwHs.res, Oblig.all])
+  exact ⟨_, h, by rw [bv_reloc_off (b + 116#64) 24#64 _ 40#64 (by simp [uwHs.res, E.eval]), BitVec.add_assoc, SymState.toState_pc]; exact congrArg (b + ·) (by decide),
+    rfl, rfl, rfl, rfl, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
 
 /-- Ranks of the words whose left half has sum `j`. -/
 def sc (w g V j : Nat) : Nat := cntW w 11 j * cntW w g (V - j)
-
 /-- The search for the sum of the left half. -/
-theorem split_run {image : Image} {b : Word} (hc : CodeAt image b CODE_unrank_wots) {tbl w g V : Nat} (hw : w ≤ 54) (hg : g ≤ 11)
+theorem split_run {image : Image} {b : Word} (hc : CodeAt image b (CODE_unrank_wots.take 28)) {tbl w g V : Nat} (hw : w ≤ 54) (hg : g ≤ 11)
     (hV : V ≤ 444) (ht8 : tbl % 8 = 0) (htb : tbl ≤ 0x28000) : ∀ (fuel d r : Nat) (s : MachineState), s.pc = b + BitVec.ofNat 64 (4 * 14) →
     DpInMem s tbl w V → r < ∑ j ∈ Finset.range fuel, sc w g V (d + j) → r < 2 ^ 128 → d + fuel = V + 1 →
     s.getReg .x10 = BitVec.ofNat 64 r → s.getReg .x11 = BitVec.ofNat 64 (r / 2 ^ 64) →

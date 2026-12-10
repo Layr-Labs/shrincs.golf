@@ -43,13 +43,15 @@ theorem split_math {l rk : Nat} (hl : l < 4) (hrk : rk < N_HTX l) :
 theorem addr_eq (b u v w c : Word) (h : u + v + w = c) : b + u + v + w = b + c := by
   rw [← h, BitVec.add_assoc b u v, BitVec.add_assoc b (u + v) w]
 
-theorem unrank_run {image : Image} {b : Word} (hW : WotsAt image b) (s : MachineState) (hpc : s.pc = b + WOTS_unrank_wots) (l rk : Nat) (m : Word)
+theorem unrank_run {image : Image} {b uWots : Word} (hW : WotsAt image b uWots) (s : MachineState) (hpc : s.pc = b + uWots) (l rk : Nat) (m : Word)
     (hl : l < 4) (hrk : rk < N_HTX l) (hm : MetaAt s m l) (hm8 : m.toNat % 8 = 0) (hmlo : (s.getReg .x2).toNat ≤ m.toNat)
     (hmhi : m.toNat + 128 ≤ MEMORY_BYTES) (hdp : DpInMem s (dpA l) (htW l) (htV l)) (hsp : StackOK s 48)
     (ha0 : s.getReg .x10 = m) (ha1 : s.getReg .x11 = BitVec.ofNat 64 rk) (ha2 : s.getReg .x12 = BitVec.ofNat 64 (rk / 2 ^ 64)) :
     ∃ t k cyc, k ≤ 13000 ∧ cyc ≤ 13500 ∧ Steps image s k cyc t ∧ Ret s t callerClob [(0x1260, 0x1260 + 8 * htL l), stk s 48] ∧
       WDigs t (unrankWots l rk) (htL l) := by
-  have hc := hW.unrank_wots
+  have hc := hW.unrank_pre
+  have hcall := hW.unrank_call
+  have hpost := hW.unrank_post
   have hh := hW.unrank_half
   have F : htW l ≤ 54 ∧ htV l ≤ 444 ∧ 10 ≤ htRight l ∧ htRight l ≤ 11 ∧ htL l = 11 + htRight l ∧ dpA l % 8 = 0 ∧ dpA l ≤ 0x28000 ∧ 0x10000 ≤ dpA l := by
     interval_cases l <;> decide
@@ -61,24 +63,46 @@ theorem unrank_run {image : Image} {b : Word} (hW : WotsAt image b) (s : Machine
     (fun k hk x hx => by rw [m1]; exact hdp k hk x hx) ms mr (by omega) (b10.trans ha1) (b11.trans ha2) b8 b9
   generalize find (sc (htW l) (htRight l) (htV l)) (htV l + 1) 0 rk = x at *
   generalize hRd : cntW (htW l) (htRight l) (htV l - x.1) = R at *
-  obtain ⟨t4, s4, p4, g1, r4, m4⟩ := call_run hc 28 (w := 0xb2dff0ef#32) rfl rfl t2 p2
-  obtain ⟨t5, k5, c5, hk5, hc5, s5, p5, i10, -, i12, r5, m5⟩ := divmod128_64_spec hW.divmod_128_64 t4
-    (p4.trans ((addr_eq _ _ _ _ 0#64 (by decide)).trans (BitVec.add_zero b))) (BitVec.ofNat 64 x.2) (BitVec.ofNat 64 (x.2 / 2 ^ 64)) R mR hRlt
+  obtain ⟨t4, s4, p4, g1, r4, m4⟩ :
+      ∃ t, Steps image t2 1 1 t ∧ t.pc = b ∧ t.getReg .x1 = b + uWots + 116#64 ∧ RegsPreserved [.x1] t2 t ∧ ∀ a, t.getMem a = t2.getMem a := by
+    rcases hW.hU with hU | hU
+    · subst hU
+      obtain ⟨t, st, pt, g1, rt, mt⟩ := call_run hcall 0 (w := 0xb2dff0ef#32) rfl rfl t2 (by rw [p2, BitVec.add_zero])
+      exact ⟨t, st, pt.trans (by
+          rw [BitVec.add_zero, BitVec.add_assoc, BitVec.add_assoc,
+            show (WOTS_unrank_wots + (112#64 + signExtend21 (RiscvZkvm.Interpreter.immJ 0xb2dff0ef#32)) : Word) = 0#64 from by decide,
+            BitVec.add_zero]),
+        g1.trans (by rw [BitVec.add_assoc]; rfl), rt, mt⟩
+    · subst hU
+      obtain ⟨t, st, pt, g1, rt, mt⟩ := call_run hcall 0 (w := 0xb35ff0ef#32) rfl rfl t2 (by rw [p2, BitVec.add_zero])
+      exact ⟨t, st, pt.trans (by
+          rw [BitVec.add_zero, BitVec.add_assoc, BitVec.add_assoc,
+            show (0x45c#64 + (112#64 + signExtend21 (RiscvZkvm.Interpreter.immJ 0xb35ff0ef#32)) : Word) = 0#64 from by decide,
+            BitVec.add_zero]),
+        g1.trans (by rw [BitVec.add_assoc]; rfl), rt, mt⟩
+  obtain ⟨t5, k5, c5, hk5, hc5, s5, p5, i10, -, i12, r5, m5⟩ := divmod128_64_spec hW.divmod_128_64 t4 p4
+    (BitVec.ofNat 64 x.2) (BitVec.ofNat 64 (x.2 / 2 ^ 64)) R mR hRlt
     ((r4 _ (by decide)).trans c11) ((r4 _ (by decide)).trans c12) ((r4 _ (by decide)).trans c15)
   have hV2 : (BitVec.ofNat 64 x.2).toNat + (BitVec.ofNat 64 (x.2 / 2 ^ 64)).toNat * 2 ^ 64 = x.2 := by
     rw [BitVec.toNat_ofNat, BitVec.toNat_ofNat]; omega
   rw [hV2] at i10 i12
   rw [Nat.mod_eq_of_lt (mq.trans (cnt_lt64 fw (by omega) _))] at i10
-  rw [g1, bv_ret_align hc] at p5
-  obtain ⟨t6, s6, p6, j15, j11, j13, j14, r6, m6⟩ := uwG_run hc t5 p5
-  obtain ⟨t7, s7, p7, n1, r7, m7⟩ := call_run hc 34 (w := 0x014000ef#32) rfl rfl t6 p6
+  have hret : (b + uWots + 116#64) &&& ~~~1#64 = b + uWots + 116#64 := by
+    rw [show (116#64 : Word) = 112#64 + BitVec.ofNat 64 (4 * 1) from rfl, ← BitVec.add_assoc]
+    exact bv_ret_align hcall 1
+  rw [g1, hret] at p5
+  obtain ⟨t6, s6, p6, j15, j11, j13, j14, r6, m6⟩ := uwG_run hpost t5 (by rw [p5])
+  obtain ⟨t7, s7, p7, n1, r7, m7⟩ := call_run hpost 5 (w := 0x014000ef#32) rfl rfl t6
+    (by rw [p6, show BitVec.ofNat 64 (4 * 34) = 116#64 + BitVec.ofNat 64 (4 * 5) from by decide, ← BitVec.add_assoc])
   have M7 : ∀ a, t7.getMem a = s.getMem a := fun a => by rw [m7, m6, m5, m4, m2, m1]
-  obtain ⟨t8, s8, p8, o13, r8, m8, dg8⟩ := half_run hh fw fV f8 fb flo 11 x.1 (x.2 / R) 0x1260 t7 (p7.trans (addr_eq _ _ _ _ _ (by decide))) (by omega) (by omega)
+  obtain ⟨t8, s8, p8, o13, r8, m8, dg8⟩ := half_run hh fw fV f8 fb flo 11 x.1 (x.2 / R) 0x1260 t7 (by
+    rw [p7, BitVec.add_assoc (b + uWots + 116#64), BitVec.add_assoc (b + uWots)]
+    exact congrArg (b + uWots + ·) (by decide)) (by omega) (by omega)
     mx (fun k hk y hy => by rw [M7]; exact hdp k hk y hy) mq (by omega) (by omega) ((r7 _ (by decide)).trans ((r6 _ (by decide)).trans i10))
     ((r7 _ (by decide)).trans (j11.trans ((r5 _ (by decide)).trans ((r4 _ (by decide)).trans c8))))
     ((r7 _ (by decide)).trans j13) ((r7 _ (by decide)).trans j14)
-  rw [n1, bv_ret_align hc] at p8
-  obtain ⟨t9, s9, p9, u10, u11, u14, u1, r9, m9⟩ := uwH_run hc t8 p8
+  rw [n1, bv_ret_align hpost, BitVec.add_assoc] at p8
+  obtain ⟨t9, s9, p9, u10, u11, u14, u1, r9, m9⟩ := uwH_run hpost t8 (by rw [p8]; exact congrArg (b + uWots + ·) (by decide))
   have k17 : t8.getReg .x17 = BitVec.ofNat 64 (ent (dpA l) (htRight l) (htV l - x.1)) := by
     rw [r8 .x17 (by decide), r7 .x17 (by decide), r6 .x17 (by decide), r5 .x17 (by decide), r4 .x17 (by decide), c9]
   have k30 : t8.getReg .x30 = BitVec.ofNat 64 (htRight l) := by
@@ -86,7 +110,7 @@ theorem unrank_run {image : Image} {b : Word} (hW : WotsAt image b) (s : Machine
   have k15 : t8.getReg .x15 = BitVec.ofNat 64 (x.2 % R) := by rw [r8 .x15 (by decide), r7 .x15 (by decide), j15, i12]
   have k31 : t8.getReg .x31 = s.getReg .x1 := by
     rw [r8 .x31 (by decide), r7 .x31 (by decide), r6 .x31 (by decide), r5 .x31 (by decide), r4 .x31 (by decide), r2 .x31 (by decide), b31]
-  have p9' : t9.pc = b + WOTS_unrank_half := p9.trans (by rw [BitVec.add_assoc]; exact congrArg (b + ·) (by decide))
+  have p9' : t9.pc = b + uWots + 0x9c#64 := p9
   have M9 : ∀ a : Word, a.toNat < 0x1260 ∨ 0x1260 + 88 ≤ a.toNat → t9.getMem a = s.getMem a := fun a ha => by
     rw [m9, m8 a (fun q hq => by rw [List.mem_singleton.1 hq]; exact ha), M7]
   obtain ⟨t11, s11, p11, -, r11, m11, dg11⟩ := half_run hh fw fV f8 fb flo (htRight l) (htV l - x.1) (x.2 % R) (0x1260 + 8 * 11) t9

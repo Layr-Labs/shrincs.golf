@@ -16,16 +16,16 @@ private def mtJumpCode := (CODE_sg_mt_pad.drop 15).take 1
 private def endCode := (CODE_open_pad.drop 33).take 3
 
 shrincs_block sgEntry := symRun {} entryCode 0x1000#64 2
-shrincs_block sgPrepare := symRun {} prepareCode 0x3090#64 2
+shrincs_block sgPrepare := symRun {} prepareCode 0x3038#64 2
 shrincs_block mtJump := symRun {} mtJumpCode 0x1edc#64 2
-shrincs_block sgEnd := symRun {} endCode 0x30d4#64 4
+shrincs_block sgEnd := symRun {} endCode 0x307c#64 4
 
 private theorem codeAt_mt : CodeAt signImage SG_PC_rep_nodem MtExpand.words := by
   have h := CodeAt.sub codeAt_SG_rep_nodem 0 15 (by decide)
   have e : CODE_sg_mt_pad.take 15 = MtExpand.words := by decide +kernel
   rw [List.drop_zero, e] at h; exact h
 
-private theorem sg_split : RodecNib.SplitCode signImage 0x23dc#64 0x1ee0#64 0x30b0#64 0x30d0#64 true := by
+private theorem sg_split : RodecNib.SplitCode signImage 0x238c#64 0x1ee0#64 0x3058#64 0x3078#64 true := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, by decide, by decide, by decide⟩
   · have h := CodeAt.sub codeAt_SG_sg_ro_pad 0 13 (by decide)
     have e : CODE_sg_ro_pad.take 13 = RodecNib.rodecNibCode.take 13 := by decide +kernel

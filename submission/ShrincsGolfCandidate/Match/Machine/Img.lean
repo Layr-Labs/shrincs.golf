@@ -518,10 +518,37 @@ theorem codeAt_VF_fold_ok : CodeAt verifyImage VF_PC_fold_ok CODE_fold_ok := by
 /-! ### Word decoding: three routines that call each other -/
 abbrev WOTS_unrank_wots : BitVec 64 := 0x464#64
 abbrev WOTS_unrank_half : BitVec 64 := 0x500#64
-structure WotsAt (image : Image) (b : BitVec 64) : Prop where
+structure WotsAt (image : Image) (b : BitVec 64) (uWots : BitVec 64 := WOTS_unrank_wots) : Prop where
   divmod_128_64 : CodeAt image b CODE_divmod_128_64
-  unrank_wots : CodeAt image (b + WOTS_unrank_wots) CODE_unrank_wots
-  unrank_half : CodeAt image (b + WOTS_unrank_half) CODE_unrank_half
-theorem wotsAt_VF : WotsAt verifyImage VF_PC_divmod_128_64 := ⟨codeAt_VF_divmod_128_64, codeAt_VF_unrank_wots, codeAt_VF_unrank_half⟩
+  unrank_pre : CodeAt image (b + uWots) (CODE_unrank_wots.take 28)
+  unrank_call : CodeAt image (b + uWots + 112#64) [if uWots = 0x45c#64 then 0xb35ff0ef#32 else 0xb2dff0ef#32]
+  unrank_post : CodeAt image (b + uWots + 116#64) (CODE_unrank_wots.drop 29)
+  unrank_half : CodeAt image (b + uWots + 0x9c#64) CODE_unrank_half
+  hU : uWots = WOTS_unrank_wots ∨ uWots = 0x45c#64
+theorem wotsAt_VF : WotsAt verifyImage VF_PC_divmod_128_64 := by
+  have hco := codeAt_VF_unrank_wots.2.2.2
+  change CODE_unrank_wots <+: verifyImage.code.drop 479 at hco
+  obtain ⟨rest, hrest⟩ := hco
+  have hdrop1 : ∀ l : List (BitVec 32), l.drop 507 = (l.drop 479).drop 28 := fun l => by rw [List.drop_drop]
+  have hdrop2 : ∀ l : List (BitVec 32), l.drop 508 = (l.drop 507).drop 1 := fun l => by rw [List.drop_drop]
+  have hd28 : verifyImage.code.drop 507 = [0xb2dff0ef#32] ++ (CODE_unrank_wots.drop 29 ++ rest) := by
+    have h1 := hdrop1 verifyImage.code
+    rw [h1, ← hrest]
+    have e28 : CODE_unrank_wots = CODE_unrank_wots.take 28 ++ ([0xb2dff0ef#32] ++ CODE_unrank_wots.drop 29) := by decide +kernel
+    conv_lhs => rw [e28, List.append_assoc, List.drop_left' (by decide +kernel)]
+    exact List.append_assoc _ _ _
+  have hd29 : verifyImage.code.drop 508 = CODE_unrank_wots.drop 29 ++ rest := by
+    have h1 := hdrop2 verifyImage.code
+    rw [h1, hd28]; rfl
+  refine ⟨codeAt_VF_divmod_128_64,
+    ⟨by decide, by decide, by decide +kernel, ?_⟩,
+    ⟨by decide, by decide, by decide +kernel, ?_⟩,
+    ⟨by decide, by decide, by decide +kernel, ?_⟩,
+    codeAt_VF_unrank_half, Or.inl rfl⟩
+  · exact (List.take_prefix 28 CODE_unrank_wots).trans codeAt_VF_unrank_wots.2.2.2
+  · change [0xb2dff0ef#32] <+: verifyImage.code.drop 507
+    rw [hd28]; exact List.prefix_append _ _
+  · change CODE_unrank_wots.drop 29 <+: verifyImage.code.drop 508
+    rw [hd29]; exact List.prefix_append _ _
 
 end ShrincsGolfCandidate.S2769.Machine

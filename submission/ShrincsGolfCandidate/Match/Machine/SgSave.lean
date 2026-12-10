@@ -103,12 +103,12 @@ theorem save_pc_next (M : Word) (j : Nat) :
 
 /-! ### The store loop (slots `j..12`) -/
 
-theorem save_loop :
+theorem save_loop_at {image : Image} {sv : Word} (hsv : CodeAt image sv CODE_save) :
     ∀ n j, j + n = 13 → ∀ s : MachineState,
-      s.pc = SG_PC_save + BitVec.ofNat 64 (4 * j) →
+      s.pc = sv + BitVec.ofNat 64 (4 * j) →
       (s.getReg .x2).toNat % 8 = 0 → (s.getReg .x2).toNat + (104 - 8 * j) ≤ MEMORY_BYTES →
-      ∃ t, Steps signImage s n n t ∧
-        t.pc = SG_PC_save + BitVec.ofNat 64 (4 * 13) ∧
+      ∃ t, Steps image s n n t ∧
+        t.pc = sv + BitVec.ofNat 64 (4 * 13) ∧
         (∀ r, t.getReg r = s.getReg r) ∧
         (∀ i, j ≤ i → i < 13 →
           t.getMem (s.getReg .x2 + BitVec.ofNat 64 (96 - 8 * i)) = s.getReg (saveReg i)) ∧
@@ -126,8 +126,8 @@ theorem save_loop :
     intro j hj s hpc hal hhi
     have hj13 : j < 13 := by omega
     obtain ⟨w, hw, hdec⟩ := save_sd_word j hj13
-    have hf : fetch signImage s = some (.base (.SD .x2 (saveReg j) (BitVec.ofNat 12 (96 - 8 * j)))) := by
-      rw [CodeAt.fetch_at codeAt_SG_save j w hw s hpc, hdec]
+    have hf : fetch image s = some (.base (.SD .x2 (saveReg j) (BitVec.ofNat 12 (96 - 8 * j)))) := by
+      rw [CodeAt.fetch_at hsv j w hw s hpc, hdec]
     have hse := save_sext j hj13
     have haddr : (s.getReg .x2 + BitVec.ofNat 64 (96 - 8 * j)).toNat = (s.getReg .x2).toNat + (96 - 8 * j) :=
       save_slot_toNat _ _ (by omega)
@@ -139,7 +139,7 @@ theorem save_loop :
       (s.pc + 4#64) with hs1
     have hs1r : ∀ r, s1.getReg r = s.getReg r := fun r => by
       rw [hs1, MachineState.getReg_setPC, sv_getReg_setMem]
-    have hs1pc : s1.pc = SG_PC_save + BitVec.ofNat 64 (4 * (j + 1)) := by
+    have hs1pc : s1.pc = sv + BitVec.ofNat 64 (4 * (j + 1)) := by
       change s.pc + 4#64 = _; rw [hpc, save_pc_next]
     obtain ⟨t, hst, htpc, hreg, hslot, hmem⟩ :=
       ih (j + 1) (by omega) s1 hs1pc (by rw [hs1r]; exact hal) (by rw [hs1r]; omega)
@@ -157,26 +157,31 @@ theorem save_loop :
       rw [hmem a (fun i hi hi' => by rw [hs1r]; exact ha i (by omega) hi'), hs1,
         MachineState.getMem_setPC, MachineState.getMem_setMem_ne (ha j le_rfl hj13)]
 
+abbrev save_loop := @save_loop_at signImage SG_PC_save codeAt_SG_save
+
 /-- The shared stores from slot `j`, then the return through `t4`. -/
-theorem save_spec (j : Nat) (hj : j ≤ 12) (s : MachineState)
-    (hpc : s.pc = SG_PC_save + BitVec.ofNat 64 (4 * j))
+theorem save_spec_at {image : Image} {sv : Word} (hsv : CodeAt image sv CODE_save)
+    (j : Nat) (hj : j ≤ 12) (s : MachineState)
+    (hpc : s.pc = sv + BitVec.ofNat 64 (4 * j))
     (hal : (s.getReg .x2).toNat % 8 = 0) (hhi : (s.getReg .x2).toNat + (104 - 8 * j) ≤ MEMORY_BYTES) :
-    ∃ t, Steps signImage s (14 - j) (14 - j) t ∧
+    ∃ t, Steps image s (14 - j) (14 - j) t ∧
       t.pc = s.getReg .x29 &&& ~~~1#64 ∧
       (∀ r, t.getReg r = s.getReg r) ∧
       (∀ i, j ≤ i → i < 13 →
         t.getMem (s.getReg .x2 + BitVec.ofNat 64 (96 - 8 * i)) = s.getReg (saveReg i)) ∧
       (∀ a, (∀ i, j ≤ i → i < 13 → a ≠ s.getReg .x2 + BitVec.ofNat 64 (96 - 8 * i)) →
         t.getMem a = s.getMem a) := by
-  obtain ⟨t, hst, htpc, hreg, hslot, hmem⟩ := save_loop (13 - j) j (by omega) s hpc hal hhi
-  have hf : fetch signImage t = some (.base (.JALR .x0 .x29 0#12)) := by
-    rw [CodeAt.fetch_at codeAt_SG_save 13 0x000e8067#32 rfl t htpc]; rfl
+  obtain ⟨t, hst, htpc, hreg, hslot, hmem⟩ := save_loop_at hsv (13 - j) j (by omega) s hpc hal hhi
+  have hf : fetch image t = some (.base (.JALR .x0 .x29 0#12)) := by
+    rw [CodeAt.fetch_at hsv 13 0x000e8067#32 rfl t htpc]; rfl
   have hjr := sv_jr hf
   refine ⟨_, Steps.of_eq (hst.trans hjr) (by omega) (by omega), ?_, fun r => ?_, fun i hi hi' => ?_, fun a ha => ?_⟩
   · show t.getReg .x29 &&& ~~~1#64 = _; rw [hreg]
   · rw [MachineState.getReg_setPC, hreg]
   · rw [MachineState.getMem_setPC]; exact hslot i hi hi'
   · rw [MachineState.getMem_setPC]; exact hmem a ha
+
+abbrev save_spec := @save_spec_at signImage SG_PC_save codeAt_SG_save
 
 /-! ### Routine-side prologue -/
 
@@ -208,14 +213,15 @@ theorem save_out {t s : MachineState} {F j : Nat} (hF : F + 104 < 2 ^ 64)
   omega
 
 /-- Prologue `addi sp, sp, -N ; jal t4, save + 4 j` at `B`, together with the shared stores. The frame is at `F`. -/
-theorem pro_spec {B : Word} {code : List (BitVec 32)} (hc : CodeAt signImage B code)
+theorem pro_spec_at {image : Image} {sv : Word} (hsv : CodeAt image sv CODE_save)
+    {B : Word} {code : List (BitVec 32)} (hc : CodeAt image B code)
     (j : Nat) (hj : j ≤ 12) (immN : BitVec 12) (offJ : BitVec 21)
     (hw0 : ∃ w, code[0]? = some w ∧ decodeInstruction w = some (.base (.ADDI .x2 .x2 immN)))
     (hw1 : ∃ w, code[1]? = some w ∧ decodeInstruction w = some (.base (.JAL .x29 offJ)))
-    (htgt : B + BitVec.ofNat 64 (4 * 1) + signExtend21 offJ = SG_PC_save + BitVec.ofNat 64 (4 * j))
+    (htgt : B + BitVec.ofNat 64 (4 * 1) + signExtend21 offJ = sv + BitVec.ofNat 64 (4 * j))
     (s : MachineState) (hpc : s.pc = B) (F : Nat)
     (hF : s.getReg .x2 + signExtend12 immN = BitVec.ofNat 64 F) (hF8 : F % 8 = 0) (hFhi : F + (104 - 8 * j) ≤ MEMORY_BYTES) :
-    ∃ t, Steps signImage s (16 - j) (16 - j) t ∧
+    ∃ t, Steps image s (16 - j) (16 - j) t ∧
       t.pc = B + BitVec.ofNat 64 (4 * 2) ∧
       t.getReg .x2 = BitVec.ofNat 64 F ∧
       (∀ r, r ≠ .x2 → r ≠ .x29 → t.getReg r = s.getReg r) ∧
@@ -224,7 +230,7 @@ theorem pro_spec {B : Word} {code : List (BitVec 32)} (hc : CodeAt signImage B c
   have hms : MEMORY_BYTES = 0x1000000 := rfl
   obtain ⟨w0, hw0, hd0⟩ := hw0
   obtain ⟨w1, hw1, hd1⟩ := hw1
-  have hf0 : fetch signImage s = some (.base (.ADDI .x2 .x2 immN)) := by
+  have hf0 : fetch image s = some (.base (.ADDI .x2 .x2 immN)) := by
     rw [CodeAt.fetch_at hc 0 w0 hw0 s (by rw [hpc]; simp), hd0]
   have hst0 := sv_addi hf0
   set s1 := (s.setReg .x2 (s.getReg .x2 + signExtend12 immN)).setPC (s.pc + 4#64) with hs1
@@ -233,11 +239,11 @@ theorem pro_spec {B : Word} {code : List (BitVec 32)} (hc : CodeAt signImage B c
     rw [hs1, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (Ne.symm hr)]
   have hs1sp : s1.getReg .x2 = BitVec.ofNat 64 F := by
     rw [hs1, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hF]
-  have hf1 : fetch signImage s1 = some (.base (.JAL .x29 offJ)) := by
+  have hf1 : fetch image s1 = some (.base (.JAL .x29 offJ)) := by
     rw [CodeAt.fetch_at hc 1 w1 hw1 s1 hs1pc, hd1]
   have hst1 := sv_jal hf1
   set s2 := (s1.setReg .x29 (s1.pc + 4#64)).setPC (s1.pc + signExtend21 offJ) with hs2
-  have hs2pc : s2.pc = SG_PC_save + BitVec.ofNat 64 (4 * j) := by
+  have hs2pc : s2.pc = sv + BitVec.ofNat 64 (4 * j) := by
     change s1.pc + signExtend21 offJ = _; rw [hs1pc]; exact htgt
   have hs2r : ∀ r, r ≠ .x29 → s2.getReg r = s1.getReg r := fun r hr => by
     rw [hs2, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (Ne.symm hr)]
@@ -249,7 +255,7 @@ theorem pro_spec {B : Word} {code : List (BitVec 32)} (hc : CodeAt signImage B c
       MachineState.getMem_setReg]
   have hFn : (BitVec.ofNat 64 F).toNat = F := bv_ofNat_toNat_of_lt (by omega)
   obtain ⟨s3, hst3, hs3pc, hs3r, hs3slot, hs3m⟩ :=
-    save_spec j hj s2 hs2pc (by rw [hs2sp, hFn]; exact hF8) (by rw [hs2sp, hFn]; omega)
+    save_spec_at hsv j hj s2 hs2pc (by rw [hs2sp, hFn]; exact hF8) (by rw [hs2sp, hFn]; omega)
   have hadd : ∀ i, BitVec.ofNat 64 F + BitVec.ofNat 64 (96 - 8 * i) = BitVec.ofNat 64 (F + (96 - 8 * i)) := fun i => bv_ofNat_add _ _
   refine ⟨s3, Steps.of_eq ((hst0.trans hst1).trans hst3) (by omega) (by omega), ?_, ?_, ?_, ?_, ?_⟩
   · rw [hs3pc, hs2t4]; exact bv_ret_align hc 2
@@ -260,5 +266,7 @@ theorem pro_spec {B : Word} {code : List (BitVec 32)} (hc : CodeAt signImage B c
     rw [← hadd, ← hs2sp, hs3slot i hi hi', hs2r _ (saveReg_ne_x29 i hi'), hs1r _ (saveReg_ne_x2 i hi')]
   · intro a ha
     rw [hs3m a (fun i hi hi' => by rw [hs2sp, hadd]; exact ha i hi hi'), hs2m]
+
+abbrev pro_spec := @pro_spec_at signImage SG_PC_save codeAt_SG_save
 
 end ShrincsGolfCandidate.S2769.Machine.SgSave

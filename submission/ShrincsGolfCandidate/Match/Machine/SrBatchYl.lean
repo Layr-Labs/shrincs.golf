@@ -126,7 +126,7 @@ theorem yS (hc : SrAt image b) (hT : TabOK T) {i rd k x x0 : Nat} {s0 : MachineS
     obtain ⟨s4, r4, p4, ra4, k4, m4⟩ := callB hc 245 366 _ _ rfl rfl (by decide) s3 r3.pc
     have U4 := U3.nop hT hi ho (fun r hr => k4 r (by revert r; decide)) m4
     obtain ⟨s5, r5, f10, f11, p5, k5, m5⟩ := kids_spec hc hT s4 i x0 y p4 U4.env (by omega) G.jn U4.at_.1 ((k4 _ (by decide)).trans g10) ((k4 _ (by decide)).trans g11)
-    rw [ra4, adEven hc.search] at p5
+    rw [ra4, hc.search.even] at p5
     have U5 := U4.nop hT hi ho (fun r hr => k5 r (by revert r; decide)) m5
     -- the next partner
     have a112' := ffr U5.env 112
@@ -166,7 +166,7 @@ theorem yS (hc : SrAt image b) (hT : TabOK T) {i rd k x x0 : Nat} {s0 : MachineS
       refine AmtP.bind (P := fun t a m => m = 1 ∧ t.pc = s7.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = nodeLo0 (merkleNodeOf a) ∧ t.getReg .x11 = nodeLo1 (merkleNodeOf a) ∧ RegsPreserved Z.hCl s7 t ∧
         MemEqOutside [(0x1000, 0x1060), (T.F + 120, T.F + 128)] s7 t) (Amt.mono H le_rfl fun _ _ _ _ _ h => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2⟩) ?_
       rintro s8 a m ⟨rfl, p8, h10, h11, k8, o8⟩
-      rw [ra7, adEven hc.search] at p8
+      rw [ra7, hc.search.even] at p8
       rw [pure_bind]
       have far8 : ∀ a < MEMORY_BYTES, 0x1060 ≤ a → (a < T.F + 120 ∨ T.F + 128 ≤ a) → s8.getMem (BitVec.ofNat 64 a) = s7.getMem (BitVec.ofNat 64 a) := fun a ha h1 h2 =>
         outB o8 ha (by simp only [List.forall_mem_cons]; exact ⟨by omega, by omega, fun _ h => absurd h List.not_mem_nil⟩)
@@ -184,7 +184,7 @@ theorem yS (hc : SrAt image b) (hT : TabOK T) {i rd k x x0 : Nat} {s0 : MachineS
       obtain ⟨sB, rB, atB, -, nB, pB, kB, oB⟩ := append_spec hc hT sA i rd es ⟨merkleNodeOf a, x0, y⟩ pA UA.env hi UA.at_ UA.node rm
         (by rw [kA _ (by decide), r9.keep _, h10]) (by rw [kA _ (by decide), r9.keep _, h11]) (merkle_hiBit_zero (inMerkle_merkleNodeOf a))
         (by rw [kA _ (by decide), g12]; congr 1; ring) (by dsimp only; omega) (by dsimp only; omega)
-      rw [raA, adEven hc.search] at pB
+      rw [raA, hc.search.even] at pB
       have UB := UA.app hT hi ho rm atB nB (fun r hr => kB r (by revert r; decide)) oB
       obtain ⟨sC, rC, g6C, mC⟩ := u254 hc.search sB pB
       have UC := UB.nop hT hi ho (fun r hr => rC.regs r (by revert r; decide)) mC

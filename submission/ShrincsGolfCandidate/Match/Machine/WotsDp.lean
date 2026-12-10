@@ -19,7 +19,16 @@ set_option maxRecDepth 8000
 theorem buildDp_spec {image : Image} {b : Word} (hc : CodeAt image b CODE_build_dp0_only) (s : MachineState) (hpc : s.pc = b) (l : Nat) (hl : l < 4)
     (hz : ∀ a : Word, dpA l ≤ a.toNat → a.toNat < dpA l + 0x18000 → s.getMem a = 0) (ha0 : s.getReg .x10 = BitVec.ofNat 64 (dpA l))
     (ha1 : s.getReg .x11 = 11#64) (ha2 : s.getReg .x12 = BitVec.ofNat 64 (htW l)) (ha3 : s.getReg .x13 = BitVec.ofNat 64 (htV l)) :
-    ∃ t k cyc, k ≤ 21000 ∧ cyc ≤ 21000 ∧ Steps image s k cyc t ∧ Ret s t leafClob [(dpA l, dpA l + 0x18000)] ∧ DpInMem t (dpA l) (htW l) (htV l) :=
+    ∃ t k cyc, k ≤ 21000 ∧ cyc ≤ 21000 ∧ Steps image s k cyc t ∧ Ret s t leafClob [(dpA l, dpA l + 0x18000)] ∧ DpInMem t (dpA l) (htW l) (htV l) := by
+  obtain ⟨t, k, cyc, hk, hcyc, st, rt, dp, -⟩ := WDp.build_run hc s hpc l hl hz ha0 ha1 ha2 ha3
+  exact ⟨t, k, cyc, hk, hcyc, st, rt, dp⟩
+
+/-- `build_dp0_only` never writes `a1`: the row count is still in it on return. -/
+theorem buildDp_spec11 {image : Image} {b : Word} (hc : CodeAt image b CODE_build_dp0_only) (s : MachineState) (hpc : s.pc = b) (l : Nat) (hl : l < 4)
+    (hz : ∀ a : Word, dpA l ≤ a.toNat → a.toNat < dpA l + 0x18000 → s.getMem a = 0) (ha0 : s.getReg .x10 = BitVec.ofNat 64 (dpA l))
+    (ha1 : s.getReg .x11 = 11#64) (ha2 : s.getReg .x12 = BitVec.ofNat 64 (htW l)) (ha3 : s.getReg .x13 = BitVec.ofNat 64 (htV l)) :
+    ∃ t k cyc, k ≤ 21000 ∧ cyc ≤ 21000 ∧ Steps image s k cyc t ∧ Ret s t leafClob [(dpA l, dpA l + 0x18000)] ∧ DpInMem t (dpA l) (htW l) (htV l) ∧
+      t.getReg .x11 = 11#64 :=
   WDp.build_run hc s hpc l hl hz ha0 ha1 ha2 ha3
 
 /-- A table for larger sums serves smaller ones: layers 0 and 2 (sum 444) share one table. -/

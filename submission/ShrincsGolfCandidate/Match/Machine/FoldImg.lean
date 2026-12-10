@@ -1,4 +1,7 @@
 import ShrincsGolfCandidate.Match.Machine.FoldRun
+import ShrincsGolfCandidate.Match.Machine.FoldRunV
+import ShrincsGolfCandidate.Match.Machine.FoldRunS
+import ShrincsGolfCandidate.Match.Machine.FoldRunK
 import ShrincsGolfCandidate.Match.Machine.ImgKeygen
 import ShrincsGolfCandidate.Match.Machine.ImgSign
 
@@ -11,28 +14,25 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machin
 
 /-! ### keygen -/
 
-private theorem foldAt_KG : FoldAt keygenImage KG_PC_run_fold KG_PC_run_chain := ⟨codeAt_KG_run_fold, ⟨_, _, codeAt_KG_fold_go, rfl, by decide⟩, codeAt_KG_run_chain⟩
-theorem foldGo_KG : FoldGo keygenImage KG_PC_run_fold KG_PC_run_chain := foldGo_of foldAt_KG
-theorem runFoldLow_KG : RunFoldLow keygenImage KG_PC_run_fold := runFoldLow_of foldAt_KG
+/-- Keygen has no `fold_go`: `run_chain` is right behind `run_fold`. -/
+theorem runFoldLow_KG : RunFoldLow keygenImage KG_PC_run_fold :=
+  runFoldLow_fall codeAt_KG_run_fold (by rw [show KG_PC_run_fold + 0x13c#64 = KG_PC_run_chain from by decide]; exact codeAt_KG_run_chain)
 theorem runFoldHigh_KG : RunFoldHigh keygenImage KG_PC_run_fold := runFoldHigh_of codeAt_KG_run_fold
 theorem foldBuf_KG : FoldBuf keygenImage KG_PC_fold_buf := foldBuf_of codeAt_KG_fold_buf
 
 /-! ### sign -/
 
-private theorem foldAt_SG : FoldAt signImage SG_PC_run_fold SG_PC_run_chain := ⟨codeAt_SG_run_fold, ⟨_, _, codeAt_SG_fold_go, rfl, by decide⟩, codeAt_SG_run_chain⟩
-theorem foldGo_SG : FoldGo signImage SG_PC_run_fold SG_PC_run_chain := foldGo_of foldAt_SG
-theorem runFoldLow_SG : RunFoldLow signImage SG_PC_run_fold := runFoldLow_of foldAt_SG
+private theorem foldAt_SG : FRS.FoldAtS signImage SG_PC_run_fold SG_PC_run_chain := ⟨codeAt_SG_run_fold, by decide, codeAt_SG_run_chain⟩
+theorem runFoldLow_SG : RunFoldLow signImage SG_PC_run_fold := FRS.runFoldLow_of foldAt_SG
 theorem runFoldHigh_SG : RunFoldHigh signImage SG_PC_run_fold := runFoldHigh_of codeAt_SG_run_fold
 theorem foldBuf_SG : FoldBuf signImage SG_PC_fold_buf := foldBuf_of codeAt_SG_fold_buf
 theorem foldOk_SG : FoldOk signImage SG_PC_fold_ok := foldOk_of codeAt_SG_fold_ok
 
 /-! ### verify -/
 
-theorem foldAt_VF : FoldAt verifyImage VF_PC_run_fold VF_PC_run_chain := ⟨codeAt_VF_run_fold, ⟨_, _, codeAt_VF_fold_go, rfl, by decide⟩, codeAt_VF_run_chain⟩
-theorem foldGo_VF : FoldGo verifyImage VF_PC_run_fold VF_PC_run_chain := foldGo_of foldAt_VF
-theorem runFoldLow_VF : RunFoldLow verifyImage VF_PC_run_fold := runFoldLow_of foldAt_VF
-theorem runFoldHigh_VF : RunFoldHigh verifyImage VF_PC_run_fold := runFoldHigh_of codeAt_VF_run_fold
-theorem foldBuf_VF : FoldBuf verifyImage VF_PC_fold_buf := foldBuf_of codeAt_VF_fold_buf
-theorem foldOk_VF : FoldOk verifyImage VF_PC_fold_ok := foldOk_of codeAt_VF_fold_ok
+theorem foldAt_VF : FRV.FoldAtV verifyImage VF_PC_run_fold VF_PC_run_chain := ⟨codeAt_VF_run_fold, by decide, codeAt_VF_run_chain⟩
+theorem foldGo_VF : FRV.FoldGoV verifyImage VF_PC_run_fold VF_PC_run_chain := FRV.foldGo_of foldAt_VF
+theorem runFoldLow_VF : RunFoldLow verifyImage VF_PC_run_fold := FRV.runFoldLow_of foldAt_VF
+theorem runFoldHigh_VF : RunFoldHigh verifyImage VF_PC_run_fold := FRV.runFoldHigh_of codeAt_VF_run_fold
 
 end ShrincsGolfCandidate.S2769.Machine

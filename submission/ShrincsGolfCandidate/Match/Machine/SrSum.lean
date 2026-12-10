@@ -39,6 +39,8 @@ def tabTr (k : Nat) : Tr := if k < 4 then htShape k else ftsShape k
 /-- Room that is left. -/
 def left : Nat → Nat | 0 => 4000000 | 1 => 4000000 | 2 => 4000000 | 3 => 3000000 | 4 => 4000000 | 5 => 4000000 | _ => 4000000
 
+theorem left_ge (k : Nat) : 4 ≤ left k := by unfold left; split <;> decide
+
 theorem sum_tab : ∀ k < 7, msSum k (tabTr k) + left k ≤ msCyc k := by decide +kernel
 
 theorem case_tab {c : Ctx} {t : Tr} {H k w : Nat} (h : MsCase c t H k w) : k < 7 ∧ t = tabTr k := by

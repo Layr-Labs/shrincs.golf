@@ -21,8 +21,8 @@ set_option linter.unusedSimpArgs false
 
 variable {s0 : MachineState} {gd : GoodDigest} {p : ParsedSig} {authTop : Nat}
 
-shrincs_block b0 := symRun { noAlias := true } (sl 0 15) (pcv 0) 60
-shrincs_block b241 := symRun { noAlias := true } (sl 234 1) (pcv 234) 60
+shrincs_block b0 := symRun { noAlias := true } (sl 0 13) (pcv 0) 60
+shrincs_block b241 := symRun { noAlias := true } (sl 219 1) (pcv 219) 60
 
 /-! ### One layer -/
 
@@ -55,7 +55,7 @@ abbrev lyRng (s0 : MachineState) : List (Nat × Nat) :=
 /-- The same before the climb: the slot address stays. -/
 abbrev hlRng (s0 : MachineState) : List (Nat × Nat) := [(0x1000, 0x1060), (0x1260, 0x1310), (0x1360, 0x1380), (0x1600, 0x19c0), (spn s0 - 48, spn s0)]
 
-theorem layer_spec (V : Env s0 gd p authTop) (X : FoldV) {s : MachineState} {l : Nat} {msg : Node × Node} (hl : l < 4) (hF : Fr s0 s) (hpc : s.pc = pcv 15)
+theorem layer_spec (V : Env s0 gd p authTop) (X : FoldV) {s : MachineState} {l : Nat} {msg : Node × Node} (hl : l < 4) (hF : Fr s0 s) (hpc : s.pc = pcv 13)
     (hx2 : s.getReg .x2 = BitVec.ofNat 64 (spn s0)) (hx8 : s.getReg .x8 = BitVec.ofNat 64 l) (hm : MsgAt s0 s msg) (hP : PtrAt s0 s (laySlot gd.pos l)) :
     SimRun verifyImage s (verifyLayerM gd.pos p authTop l msg) 26633 (fun t o c => RegsPreserved allClob s t ∧ MemEqOutside (lyRng s0) s t ∧ Cost c 27156 (htV l + 12) ∧
       match o with
@@ -76,7 +76,7 @@ theorem layer_spec (V : Env s0 gd p authTop) (X : FoldV) {s : MachineState} {l :
     (Q := fun t a c => LR s0 l (htTree l gd.pos.nat) (gd.pos.leafAt l) t ∧ RegsPreserved allClob s t ∧ MemEqOutside (hlRng s0) s t ∧ Cost c 13628 1 ∧
       match headO p l a with
       | none => t.pc = 0x1124#64
-      | some (ds, nd) => t.pc = pcv 94 ∧ WotsOK l ds ∧ WDigs t ds (htL l) ∧ A0 t nd) (by
+      | some (ds, nd) => t.pc = pcv 87 ∧ WotsOK l ds ∧ WDigs t ds (htL l) ∧ A0 t nd) (by
     rintro u a c ⟨u1, u2, u3, u4, u5, u6, u7⟩ _
     obtain ⟨t, n, cyc, hn, hcyc, st, tr, tm, hT⟩ := head_ans V hl (hF.step u6 (by simp)) u1 u2 u3 u4
     exact ⟨n, cyc, t, hn, st, u3.keep tr (by decide), (u5.mono (by decide)).trans tr hid (by decide), (sub' _ (by simp) u6).trans (sub' _ (by simp) tm),
@@ -115,12 +115,12 @@ def blks : Nat → Nat → Nat
   | 0, l => htV l + 12
   | n + 1, l => htV l + 12 + blks n (l + 1)
 
-theorem layers_spec (V : Env s0 gd p authTop) (X : FoldV) : ∀ (n l : Nat) (msg : Node × Node) (s : MachineState), l + n = 3 → Fr s0 s → s.pc = pcv 15 →
+theorem layers_spec (V : Env s0 gd p authTop) (X : FoldV) : ∀ (n l : Nat) (msg : Node × Node) (s : MachineState), l + n = 3 → Fr s0 s → s.pc = pcv 13 →
     s.getReg .x2 = BitVec.ofNat 64 (spn s0) → s.getReg .x8 = BitVec.ofNat 64 l → MsgAt s0 s msg → PtrAt s0 s (laySlot gd.pos l) →
     SimRun verifyImage s (layersM gd.pos p authTop n l msg) (26633 * (n + 1)) (fun t o c => RegsPreserved allClob s t ∧ MemEqOutside (lyRng s0) s t ∧
       Cost c (27156 * (n + 1)) (blks n l) ∧ match o with
       | none => t.pc = 0x1124#64
-      | some pk => t.pc = pcv 234 ∧ ∃ raw, HoutAt t raw ∧ pk = pkRootOf raw) := by
+      | some pk => t.pc = pcv 219 ∧ ∃ raw, HoutAt t raw ∧ pk = pkRootOf raw) := by
   have hid : ∀ r ∈ allClob, r ∈ allClob := fun _ h => h
   have hsp := V.spn_spec
   intro n
@@ -154,8 +154,8 @@ theorem layers_spec (V : Env s0 gd p authTop) (X : FoldV) : ∀ (n l : Nat) (msg
 
 /-! ### Entry and exit -/
 
-theorem entry (V : Env s0 gd p authTop) {msg : Node × Node} (hpc : s0.pc = VF_PC_ht_verify) (hL : NodeRegs s0 .x10 .x11 .x12 msg.1) (hR : NodeRegs s0 .x13 .x14 .x15 msg.2) :
-    ∃ t, Steps verifyImage s0 15 15 t ∧ t.pc = pcv 15 ∧ t.getReg .x2 = BitVec.ofNat 64 (spn s0) ∧ t.getReg .x8 = BitVec.ofNat 64 0 ∧ MsgAt s0 t msg ∧ PtrAt s0 t (laySlot gd.pos 0) ∧
+theorem entry (V : Env s0 gd p authTop) {msg : Node × Node} (hpc : s0.pc = VF_PC_ht_verify) (h22 : s0.getReg .x22 = 0x30a0#64) (hL : NodeRegs s0 .x10 .x11 .x12 msg.1) (hR : NodeRegs s0 .x13 .x14 .x15 msg.2) :
+    ∃ t, Steps verifyImage s0 13 13 t ∧ t.pc = pcv 13 ∧ t.getReg .x2 = BitVec.ofNat 64 (spn s0) ∧ t.getReg .x8 = BitVec.ofNat 64 0 ∧ MsgAt s0 t msg ∧ PtrAt s0 t (laySlot gd.pos 0) ∧
       RegsPreserved [.x2, .x5, .x6, .x8] s0 t ∧ Fr s0 t := by
   have hsp := V.spn_spec
   have e2 : s0.getReg .x2 = BitVec.ofNat 64 (spn s0 + 160) := by rw [← hsp.2.2.2]; simp
@@ -178,8 +178,8 @@ theorem entry (V : Env s0 gd p authTop) {msg : Node × Node} (hpc : s0.pc = VF_P
   have s1 := stp b0 (by decide) s0 hpc (by
     simp only [Result.obligs, b0.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, o0, o104, o112, o120, o128, o136, o144, o152]
     simp [sp_valid V, ne, show accessValid 4376#64 8 = true by decide, Ne.symm (ne _ _)])
-  have wU : BitVec.ofNat 64 gd.pos.uLog <<< 5 + 12448#64 = BitVec.ofNat 64 (mnodeA (laySlot gd.pos 0)) := by
-    rw [bv_shl_ofNat_eq _ 5 (by decide) (by omega)]; exact (bv_ofNat_add _ 12448).trans (congrArg _ (by simp only [laySlot, mnodeA]; omega))
+  have wU : BitVec.ofNat 64 gd.pos.uLog <<< 5 + s0.getReg .x22 = BitVec.ofNat 64 (mnodeA (laySlot gd.pos 0)) := by
+    rw [h22, bv_shl_ofNat_eq _ 5 (by decide) (by omega)]; exact (bv_ofNat_add _ 12448).trans (congrArg _ (by simp only [laySlot, mnodeA]; omega))
   have g : ∀ k < 160, (b0.res.toState s0).getMem (BitVec.ofNat 64 (spn s0 + k)) = if k = 152 then BitVec.ofNat 64 (mnodeA (laySlot gd.pos 0)) else if k = 144 then s0.getReg .x15 else if k = 136 then s0.getReg .x14 else if k = 128 then s0.getReg .x13 else if k = 120 then s0.getReg .x12 else if k = 112 then s0.getReg .x11 else if k = 104 then s0.getReg .x10 else
       s0.getMem (BitVec.ofNat 64 (spn s0 + k)) := fun k hk => by
     rw [← wU, ← gU]
@@ -201,7 +201,7 @@ theorem entry (V : Env s0 gd p authTop) {msg : Node × Node} (hpc : s0.pc = VF_P
 
 /-- The whole routine. A failed layer has already left for the failing exit of `vf_start`; after the last layer one jump goes to
 the comparison with the public key. The stack pointer stays where the prologue put it. -/
-theorem run_spec (V : Env s0 gd p authTop) {msg : Node × Node} (hpc : s0.pc = VF_PC_ht_verify) (hL : NodeRegs s0 .x10 .x11 .x12 msg.1) (hR : NodeRegs s0 .x13 .x14 .x15 msg.2) :
+theorem run_spec (V : Env s0 gd p authTop) {msg : Node × Node} (hpc : s0.pc = VF_PC_ht_verify) (h22 : s0.getReg .x22 = 0x30a0#64) (hL : NodeRegs s0 .x10 .x11 .x12 msg.1) (hR : NodeRegs s0 .x13 .x14 .x15 msg.2) :
     SimRun verifyImage s0 (layersM gd.pos p authTop 3 0 msg) 112000 (fun t r c =>
       (RegsPreserved (.x2 :: allClob) s0 t ∧ MemEqOutside (rng s0) s0 t) ∧ Cost c 110000 1739 ∧
       match r with
@@ -209,11 +209,11 @@ theorem run_spec (V : Env s0 gd p authTop) {msg : Node × Node} (hpc : s0.pc = V
       | some pk => t.pc = 0x10fc#64 ∧ ∃ raw, HoutAt t raw ∧ pk = pkRootOf raw) := by
   have X : FoldV := ⟨runFoldLow_VF, runFoldHigh_VF, foldBuf_VF, foldOk_VF⟩
   have hsp := V.spn_spec
-  obtain ⟨u, s1, u1, u2, u3, u4, uP, u6, u7⟩ := entry V hpc hL hR
+  obtain ⟨u, s1, u1, u2, u3, u4, uP, u6, u7⟩ := entry V hpc h22 hL hR
   have h := simPre s1 (layers_spec V X 3 0 msg u rfl u7 u1 u2 u3 u4 uP) (Q := fun t o c => RegsPreserved allClob u t ∧ MemEqOutside (lyRng s0) u t ∧ Cost c 108640 1739 ∧
       match o with
       | none => t.pc = 0x1124#64
-      | some pk => t.pc = pcv 234 ∧ ∃ raw, HoutAt t raw ∧ pk = pkRootOf raw) (fun t o c ⟨h1, h2, h3, h4⟩ => ⟨h1, h2, costMono (costAdd (costSteps _ _) h3) (by decide) (by decide), h4⟩)
+      | some pk => t.pc = pcv 219 ∧ ∃ raw, HoutAt t raw ∧ pk = pkRootOf raw) (fun t o c ⟨h1, h2, h3, h4⟩ => ⟨h1, h2, costMono (costAdd (costSteps _ _) h3) (by decide) (by decide), h4⟩)
   refine (SimRun.then_steps_var (M := 5) h (Q := _) (fun t o c ht _ => ?_)).conseq (by decide) (fun _ _ _ h _ => h)
   obtain ⟨t1, t2, t3, t4⟩ := ht
   -- registers and memory at either exit

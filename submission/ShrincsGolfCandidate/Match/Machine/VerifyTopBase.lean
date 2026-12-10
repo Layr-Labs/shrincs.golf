@@ -72,7 +72,7 @@ theorem EqOn.three {rs : List (Nat × Nat)} {s t : MachineState} (h : EqOn rs s 
     t.getMem (BitVec.ofNat 64 b + BitVec.ofNat 64 k + BitVec.ofNat 64 j) = s.getMem (BitVec.ofNat 64 b + BitVec.ofNat 64 k + BitVec.ofNat 64 j) := by
   rw [bv_ofNat_add]; exact h.two _ _ ha hr
 
-def roR : List (Nat × Nat) := [(RO_MT, RODATA_LO + 1424)]
+def roR : List (Nat × Nat) := [(RO_R0, RODATA_LO + 1424)]
 def ioR : List (Nat × Nat) := [(32, 80)]
 /-- The signature as received. -/
 def rawR : List (Nat × Nat) := [(80, 2856)]
@@ -83,9 +83,12 @@ def houtR : List (Nat × Nat) := [(0x1040, 0x1060)]
 def atR : List (Nat × Nat) := [(0x3520, 0x3540)]
 
 theorem ro_keep {s t : MachineState} (h : RodataAt s) (e : EqOn roR s t) : RodataAt t := fun i hi =>
-  (e.at (RODATA_LO + 8 * i) (by unfold RODATA_LO; omega) ⟨_, List.mem_singleton.mpr rfl, by simp only; unfold RO_MT RODATA_LO; omega, by simp only; omega⟩).trans (h i hi)
-theorem mt_keep {s t : MachineState} (h : CodeW.Dig.M.MidTabAt s) (e : EqOn roR s t) : CodeW.Dig.M.MidTabAt t := fun i hi =>
-  (e.at (0xfff970 + 8 * i) (by omega) ⟨_, List.mem_singleton.mpr rfl, by simp only; unfold RO_MT; omega, by simp only; unfold RODATA_LO; omega⟩).trans (h i hi)
+  (e.at (RODATA_LO + 8 * i) (by unfold RODATA_LO; omega) ⟨_, List.mem_singleton.mpr rfl, by simp only; unfold RO_R0 RODATA_LO; omega, by simp only; omega⟩).trans (h i hi)
+theorem mt_keep {s t : MachineState} (h : CodeW.Dig.M.MidTabAt s) (e : EqOn roR s t) : CodeW.Dig.M.MidTabAt t where
+  r0 i hi := (e.at (0xffe4f0 + 8 * i) (by omega) ⟨_, List.mem_singleton.mpr rfl, by simp only; unfold RO_R0; omega, by simp only; unfold RODATA_LO; omega⟩).trans (h.r0 i hi)
+  r1 i hi := (e.at (0xffe5f0 + 8 * i) (by omega) ⟨_, List.mem_singleton.mpr rfl, by simp only; unfold RO_R0; omega, by simp only; unfold RODATA_LO; omega⟩).trans (h.r1 i hi)
+  r14 i hi := (e.at (0xffe6f0 + 8 * i) (by omega) ⟨_, List.mem_singleton.mpr rfl, by simp only; unfold RO_R0; omega, by simp only; unfold RODATA_LO; omega⟩).trans (h.r14 i hi)
+  mid i hi := (e.at (0xfff970 + 8 * i) (by omega) ⟨_, List.mem_singleton.mpr rfl, by simp only; unfold RO_R0; omega, by simp only; unfold RODATA_LO; omega⟩).trans (h.mid i hi)
 
 theorem pk_keep {s t : MachineState} {pk : PublicKey} (h : PkInMem s pk) (e : EqOn ioR s t) : PkInMem t pk :=
   ⟨(e.at 32 (by decide) (by decide)).trans h.1, (e.at 40 (by decide) (by decide)).trans h.2⟩

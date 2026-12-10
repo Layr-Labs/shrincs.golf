@@ -1,5 +1,4 @@
 import Lean
-import ShrincsGolfCandidate.S2795.MeanTab
 import ShrincsGolfCandidate.Match.CodeWBig
 import ShrincsGolfCandidate.Match.CodeWMeanThy
 section
@@ -123,9 +122,9 @@ theorem parM (r : ℕ) (h2 : 2 ≤ r) (h14 : r < 14) : Par r 3 8 255 wM := by
   have h : ∀ r < 14, 2 ≤ r → roundL r = 3 ∧ ml (r + 1) = 8 ∧ roundN r = 255 ∧ words r = wM := by decide +kernel
   obtain ⟨a, b, c, d⟩ := h r h14 h2
   exact ⟨a, b, c, d, by decide +kernel, by decide +kernel⟩
-theorem par1 : Par 1 4 8 167 w1 := ⟨by decide, by decide, by decide, by decide +kernel, by decide +kernel, by decide +kernel⟩
-theorem par0 : Par 0 4 4 173 w0 := ⟨by decide, by decide, by decide, by decide +kernel, by decide +kernel, by decide +kernel⟩
-theorem parL : Par 14 2 8 143 wL := ⟨by decide, by decide, by decide, by decide +kernel, by decide +kernel, by decide +kernel⟩
+theorem par1 : Par 1 4 8 255 w1 := ⟨by decide, by decide, by decide, by decide +kernel, by decide +kernel, by decide +kernel⟩
+theorem par0 : Par 0 4 4 255 w0 := ⟨by decide, by decide, by decide, by decide +kernel, by decide +kernel, by decide +kernel⟩
+theorem parL : Par 14 2 8 255 wL := ⟨by decide, by decide, by decide, by decide +kernel, by decide +kernel, by decide +kernel⟩
 
 end ShrincsGolfCandidate.CodeW.Mean
 end

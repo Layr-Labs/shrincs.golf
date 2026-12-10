@@ -39,7 +39,7 @@ def npos : Nat → Nat
   | 1 => 2^18 * (deep 1 * (N 3 - deep 3) + (N 1 - deep 1) * deep 3)
   | _ => 2^18 * ((N 1 - deep 1) * (N 3 - deep 3))
 /-- The powers of two in `Z1` and `Z3` go to the raw bits. -/
-def base : Nat := O1 * O3 * 173*167*143
+def base : Nat := O1 * O3 * 255*255*255
 def Q1 : Nat := 2^W1 / base
 def Q2 : Nat := 2^W2 / 255^6
 def Q3 : Nat := 2^W3 / 255^6
@@ -49,7 +49,7 @@ theorem digest : Z1 = 2^T1*O1 ∧ Z3 = 2^T3*O3 ∧ RAW = 18+T1+T3+52 ∧ RAW + W
   0 < Q1 ∧ 0 < Q2 ∧ 0 < Q3 ∧ 0 < K_MSG ∧ W1 < 64 ∧ W2 < 64 ∧ W3 < 64 ∧ Q1 * base < 2^W1 ∧ Q2 * 255^6 < 2^W2 ∧ Q3 * 255^6 < 2^W3 ∧
   npos 0 * slot 0 + npos 1 * slot 1 + npos 2 * slot 2 = Z := by decide +kernel
 /-- `BudVDigest.acc_nat`, `Security.sheet_acc` -/
-theorem acc_nat : 2^RAW * base * 255^12 * (Q2 * K_MSG) = Z * (2^52 * 173 * 167 * 255^12 * 143) * (Q2 * K_MSG) ∧ 0 < acc ∧ acc ≤ 1 := by decide +kernel
+theorem acc_nat : 2^RAW * base * 255^12 * (Q2 * K_MSG) = Z * (2^52 * 255^15) * (Q2 * K_MSG) ∧ 0 < acc ∧ acc ≤ 1 := by decide +kernel
 
 /-! ### Size -/
 /-- Remainders of the carried nodes: `CorrectWire:128,131`. The top sibling has lost its matched bits. -/
@@ -119,5 +119,5 @@ theorem goodpos : (2/32*(6*N 3/Z3) + 2/32*(6*N 3/Z3)*(6*N 1/Z1) : ℚ) ≤ 3/16 
 /-- `Sheet.rejcap`, `BudFTab.cap_num` -/
 theorem rejcap : Nc 26 0 * 2^483 ≤ (Z - 3*Z/16)^26 ∧ Z - 3*Z/16 ≤ Zw := by decide +kernel
 /-- `Sheet.fuel`, `BudFTab.fuel_num`, **with 340 in place of 400**, which is false here; `fuel_aux` needs only `e^-340 ≤ 2^-483`. -/
-theorem fuel : (340:ℚ) ≤ 2^26 * (13/16) * acc ∧ 340 * 2^256 ≤ 2^26 * (Zw * (2^52 * 173 * 167 * 255^12 * 143 * (Q2 * K_MSG))) := by decide +kernel
+theorem fuel : (340:ℚ) ≤ 2^26 * (13/16) * acc ∧ 340 * 2^256 ≤ 2^26 * (Zw * (2^52 * 255^15 * (Q2 * K_MSG))) := by decide +kernel
 end Match2769

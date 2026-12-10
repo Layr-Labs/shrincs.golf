@@ -218,7 +218,7 @@ def slotBits (p : HTPos) : List Nat :=
 def slotOff (p : HTPos) (j : Nat) : Nat := (((slotBits p).take j).map fun b => 120 - b).sum
 
 /-- Few-time paths send 457, 573 or 689 bits. -/
-theorem fts_sent : ∀ u ∈ [(4, 457), (5, 573), (6, 689)], ((List.range u.1).map fun k => 120 - ftsBits u.1 k).sum = u.2 := by decide
+theorem fts_sent : ∀ u ∈ [(4, 456), (5, 572), (6, 688)], ((List.range u.1).map fun k => 120 - ftsBits u.1 k).sum = u.2 := by decide
 
 /-- The path node in slot `j`, whose sibling on the path is `cur`. -/
 def sibAt (p : HTPos) (sg : ParsedSig) (j : Nat) (cur : Node) : Node :=
@@ -246,7 +246,7 @@ def auth0Join (l rem carry : Nat) : Option Node :=
 def smallDigits (p : ParsedSig) : List Nat :=
   [p.ctr 0, p.ctr 1, p.ctr 2, p.ctr 3, p.nonce 0, p.nonce 1, p.nonce 2, p.nonce 3, p.nonce 4, p.authTopRem / 2 ^ 80,
    p.auth0Rem 0 / 2 ^ 104, p.auth0Rem 1 / 2 ^ 104, p.auth0Rem 2 / 2 ^ 104, p.auth0Rem 3 / 2 ^ 104,
-   ((p.chainLike 132).getLsbD 120).toNat,
+   ((p.chainLike 129).getLsbD 120).toNat + 2 * ((p.chainLike 130).getLsbD 120).toNat + 4 * ((p.chainLike 131).getLsbD 120).toNat + 8 * ((p.chainLike 132).getLsbD 120).toNat,
    p.r.toNat / 2 ^ SALT_LO, p.guard.toNat / 2 ^ 121]
   ++ (List.range N_CHAINS).map (fun i => (p.chainLike (1 + i)).toNat / 2 ^ 121)
   ++ (List.finRange N_MERKLE).map p.hi
@@ -268,7 +268,7 @@ def decodeSig (raw : Sig) : Option ParsedSig :=
   | none => none
   | some ds =>
     let d (k : Nat) : Nat := ds.getD k 0
-    let bit (i : Nat) : Bool := if i < 128 then raw.getLsbD (OFF_MID + i) else if i < 132 then raw.getLsbD (OFF_STREAM + STREAM_BITS + (i - 128)) else (d 14).testBit 0
+    let bit (i : Nat) : Bool := if i < 128 then raw.getLsbD (OFF_MID + i) else if i < 129 then raw.getLsbD (OFF_STREAM + STREAM_BITS + (i - 128)) else (d 14).testBit (i - 129)
     let chain (i : Nat) : Node := BitVec.ofNat 129 ((raw.extractLsb' (120 * i) 120).toNat + (if bit i then 2 ^ 120 else 0) + d (16 + i) * 2 ^ 121)
     some {
       r := BitVec.ofNat R_BITS ((raw.extractLsb' OFF_SALT SALT_LO).toNat + d 15 * 2 ^ SALT_LO)

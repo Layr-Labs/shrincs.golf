@@ -27,7 +27,7 @@ theorem htLeaf_spec {image : Image} {E : TreeEnt} (hT : TreeAt image E) (s : Mac
     (ha2 : s.getReg .x12 = BitVec.ofNat 64 lf) (ha3 : s.getReg .x13 = BitVec.ofNat 64 sv) (ha4 : s.getReg .x14 = BitVec.ofNat 64 (htL l))
     (ha5 : s.getReg .x15 = BitVec.ofNat 64 (htW l - 1)) (ha6 : s.getReg .x16 = cb) :
     SimRun image s (htLeafM l tree lf cs ds) 39000 (fun t r c =>
-      Ret s t callerClob [(0x1000, 0x1060), (0x1600, 0x19c0), if sv = 0 then (0, 0) else (sv, sv + 32 * htL l), stk s 160] ∧
+      RetL E s t (leafClobB E.lx) [(0x1000, 0x1060), (0x1600, 0x19c0), if sv = 0 then (0, 0) else (sv, sv + 32 * htL l), stk s 160] ∧
       NodeRegs t .x10 .x11 .x12 r.1 ∧ r.1.toNat < MERKLE_RADIX ∧ (sv ≠ 0 → ∀ c < htL l, NodeAt t (BitVec.ofNat 64 (sv + 32 * c)) (r.2.getD c 0)) ∧
       Cost c 45500 (htL l * (htW l - 1) + 2)) := by
   obtain ⟨hL1, hL2, hW1, hW2, hA, -⟩ := TreeT.htL_bd hl

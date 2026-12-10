@@ -233,8 +233,13 @@ def HtTreeSpec3 (image : Image) (pc : Word) : Prop :=
       | none => t.getReg .x10 = 0#64
       | some p => t.getReg .x10 = 1#64 ∧ PairAt t heap (htShape l) p)
 
-/-- `HtTreeSpec3` for the keygen routine: it restores `ra` only, so `sp` and the registers `x8, x9, x18 … x25` are not kept. -/
-def HtTreeSpecK (image : Image) (pc : Word) : Prop :=
+/-- How the keygen `ht_tree` ends: not through `ra`, but at `ex`. -/
+def RetK (ex : Word) (s t : MachineState) (clob : List Reg) (rs : List (Nat × Nat)) : Prop :=
+  t.pc = ex ∧ RegsPreserved clob s t ∧ MemEqOutside rs s t
+
+/-- `HtTreeSpec3` for the keygen routine: it saves nothing and does not return (its search goes on at `ex`), and its
+search keeps no saved register, so `sp` and the registers `x8, x9, x18 … x27` are not kept. -/
+def HtTreeSpecK (image : Image) (pc ex : Word) : Prop :=
   ∀ (s : MachineState) (seed : BitVec 128) (l tree : Nat) (pre : Option Pre) (opn : Option Nat) (ds : List Nat) (heap m tab : Word), s.pc = pc → l = 3 → tree < 2 ^ 64 →
     (heap = ADDR_L3_HEAP ∨ heap = ADDR_HT_HEAP) → MetaAt s m l → m.toNat % 8 = 0 → (s.getReg .x2).toNat ≤ m.toNat → m.toNat + 128 ≤ MEMORY_BYTES →
     MsTabAt s tab l → tab.toNat % 8 = 0 → (s.getReg .x2).toNat ≤ tab.toNat → tab.toNat + 640 ≤ MEMORY_BYTES → SkSeedInMem s seed →
@@ -244,7 +249,7 @@ def HtTreeSpecK (image : Image) (pc : Word) : Prop :=
     s.getReg .x10 = BitVec.ofNat 64 l → s.getReg .x11 = BitVec.ofNat 64 tree → s.getReg .x12 = heap → s.getReg .x13 = optR (pre.map Pre.lf) →
     s.getReg .x14 = optR opn → s.getReg .x15 = m → s.getReg .x16 = tab →
     SimRun image s (htTreeS searchP seed l tree pre ds) (trCyc l + msCyc l + trBl l) (fun t r c =>
-      Ret s t (callerClob ++ [Reg.x2, Reg.x8, Reg.x9, Reg.x18, Reg.x19, Reg.x20, Reg.x21, Reg.x22, Reg.x23, Reg.x24, Reg.x25]) [(0x1000, 0x1060), (0x1600, 0x19c0), (0x4000, 0x40a0), (0x4100, 0x4228),
+      RetK ex s t (callerClob ++ [Reg.x2, Reg.x8, Reg.x9, Reg.x18, Reg.x19, Reg.x20, Reg.x21, Reg.x22, Reg.x23, Reg.x24, Reg.x25, Reg.x26, Reg.x27]) [(0x1000, 0x1060), (0x1600, 0x19c0), (0x4000, 0x40a0), (0x4100, 0x4228),
         if opn = none then (0, 0) else (slotA (1 + htChainOff l), slotA (1 + htChainOff (l + 1))),
         (heap.toNat + 64, heap.toNat + 64 * 2 ^ htHeight l), (MS_STATE, MS_TAB_END), stk s 272] ∧
       Cost c (trCyc l + msCyc l) (trBl l) ∧ LeavesAt t heap l r.nds ∧
@@ -310,11 +315,11 @@ def PRE_BL : Nat := htL 0 * (htW 0 - 1) + 7
 then `bgs_sign`. -/
 def Pre0Spec : Prop :=
   ∀ (s : MachineState) (seed : BitVec 128) (t3 : Scheme.Top) (gd : GoodDigest), s.pc = SG_PC_hs_pre0 → RodataAt s → MsTabs s → DigestInMem s gd → SkSeedInMem s seed →
-    (∀ l < 4, DpInMem s (dpA l) (htW l) (htV l)) → StackMS s 320 → (s.getReg .x2).toNat ≤ RO_MS →
+    (∀ l < 4, DpInMem s (dpA l) (htW l) (htV l)) → StackMS s 384 → (s.getReg .x2).toNat ≤ RO_MS →
     SimRun signImage s (do let s0 ← sibM seed t3 gd.pos 0; let f ← ftsOfferU fullUP seed gd s0.nd; pure (s0, f))
       (PRE_CYC + 90000000 + msCyc 4 + PC * mTop 4 + (PRE_BL + BG_BL)) (fun t r c =>
       Ret s t callerClob [(0x1000, 0x1060), (0x1240, 0x1310), (0x1360, 0x1378), (0x1600, 0x19c0), (0x1a40, 0x1a48), (slotA 0, slotA 47), (mnodeA 0, mnodeA gd.pos.uLog),
-        (0x4000, 0x40a0), (0x4500, 0x4540), (0x4700, 0x4828), (ADDR_UB, ADDR_UB + 0xb8), (0x5c200, 0x5c600), (0xa0000, 0xb0000), (MS_STATE, MS_TAB_END), stk s 320] ∧
+        (0x4000, 0x40a0), (0x4500, 0x4540), (0x4700, 0x4828), (ADDR_UB, ADDR_UB + 0xb8), (0x5c200, 0x5c600), (0xa0000, 0xb0000), (MS_STATE, MS_TAB_END), stk s 384] ∧
       Cost c (PRE_CYC + 90000000 + msCyc 4 + PC * mTop 4) (PRE_BL + BG_BL) ∧
       r.1.lf = gd.pos.leafAt 0 ^^^ 1 ∧ InMerkle r.1.nd ∧ NodeAt t ADDR_AUTH0 r.1.nd ∧ CoefAt t 0x4700#64 r.1.coefs ∧
       match r.2 with
@@ -391,7 +396,7 @@ theorem hs_need : 62 * htMaxCtr 0 + PC * (mTop 0 + mTop 1 + mTop 2) + 4 * 300000
 /-- One attempt with its hash calls: `hs_pre0` with `bgs_sign` and its offers, `ht_sign`. -/
 def SG_TRY : Nat := 130 * (PRE_BL + BG_BL) + (PRE_CYC + 90000000 + msCyc 4 + PC * mTop 4) + 130 * HS_BL + HS_CYC + 2000
 /-- Top tree, two counting tables, `pack_sig`, the rest of the main program. -/
-def SG_ONCE : Nat := 130 * trBl 3 + trCyc 3 + msCyc 3 + 42350 + 80000 + 5000
+def SG_ONCE : Nat := 130 * trBl 3 + trCyc 3 + msCyc 3 + 42000 + 80000 + 5000
 theorem sg_sum : 2 ^ 26 * 260 + 26 * SG_TRY + SG_ONCE < CYCLE_LIMIT := by decide +kernel
 /-- Room: 31 more own cycles per offer would still fit (`PC` up to 131 with these budgets), 32 would not. -/
 theorem sg_room : 2 ^ 26 * 260 + 26 * (SG_TRY + 31 * (mTop 0 + mTop 1 + mTop 2 + mTop 4)) + SG_ONCE < CYCLE_LIMIT ∧

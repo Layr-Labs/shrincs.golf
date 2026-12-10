@@ -16,10 +16,10 @@ open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.M167_2832.Machine.Rv Shrinc
 /-- `mulmod` for the prime `138 * 2 ^ 121 - 5`. -/
 def mulmodC : List (BitVec 32) := [
   0x02d502b3#32, 0x02d53333#32, 0x02d583b3#32, 0x02d5be33#32, 0x02d60eb3#32, 0x00e282b3#32, 0x00e2bf33#32, 0x01e30333#32, 0x00730333#32, 0x00733f33#32,
-  0x00f30333#32, 0x00f33fb3#32, 0x01de0e33#32, 0x01ee0e33#32, 0x01fe0e33#32, 0x010e0e33#32, 0x007e1e13#32, 0x03935e93#32, 0x01de6e33#32, 0x08a00f13#32,
-  0x03ee58b3#32, 0x03ee7e33#32, 0x00188893#32, 0x00500f93#32, 0x03f88fb3#32, 0x01f282b3#32, 0x01f2bfb3#32, 0x00731313#32, 0x00735313#32, 0x01f30333#32,
+  0x00f30333#32, 0x00f33fb3#32, 0x01de0e33#32, 0x01ee0e33#32, 0x01fe0e33#32, 0x010e0e33#32, 0x007e1e13#32, 0x03935e93#32, 0x01de6e33#32, 0x08800f13#32,
+  0x03ee58b3#32, 0x03ee7e33#32, 0x00188893#32, 0x00100f93#32, 0x03f88fb3#32, 0x01f282b3#32, 0x01f2bfb3#32, 0x00731313#32, 0x00735313#32, 0x01f30333#32,
   0x03935f93#32, 0x01fe0e33#32, 0x00731313#32, 0x00735313#32, 0x01ee3fb3#32, 0x41f888b3#32, 0xffff8e93#32, 0x01eefeb3#32, 0x41de0e33#32, 0x41f00fb3#32,
-  0x005fff93#32, 0x039e1f13#32, 0x01e36333#32, 0x007e5613#32, 0x01f2bf33#32, 0x41f28533#32, 0x01e33fb3#32, 0x41e305b3#32, 0x41f60633#32, 0x00008067#32]
+  0x001fff93#32, 0x039e1f13#32, 0x01e36333#32, 0x007e5613#32, 0x01f2bf33#32, 0x41f28533#32, 0x01e33fb3#32, 0x41e305b3#32, 0x41f60633#32, 0x00008067#32]
 /-- `ht_leaf` after the chain call: words 70 to 80, and 82 to 95 (behind the call of `fold_buf`). -/
 def leafC4 : List (BitVec 32) := [
   0x004d9293#32, 0x00001337#32, 0x61030313#32, 0x00530333#32, 0x00a33023#32, 0x00b33423#32, 0x01b612b3#32, 0x005c6c33#32, 0x001d8d93#32, 0xf34de8e3#32,
@@ -43,9 +43,9 @@ def treeC3 : List (BitVec 32) := [
 def treeC4 : List (BitVec 32) := [
   0x00013083#32, 0x00813403#32, 0x01013483#32, 0x01813903#32, 0x02013983#32, 0x02813a03#32, 0x03013a83#32, 0x03813b03#32, 0x04013b83#32, 0x04813c03#32,
   0x05013c83#32, 0x07010113#32, 0x00008067#32]
-/-- Entry and exit of the keygen `ht_tree`, which saves and restores `ra` only and leaves `sp` 112 below. -/
-def treeK0 : List (BitVec 32) := [0xf9010113#32, 0x00113023#32]
-def treeK4 : List (BitVec 32) := [0x00013083#32, 0x00008067#32]
+/-- Entry of the keygen `ht_tree`, which saves nothing, leaves `sp` 112 below and does not return: its search goes on to the
+top-level program. -/
+def treeK0 : List (BitVec 32) := [0xf9010113#32]
 
 /-- Field routines (`field.s`). -/
 structure FieldAt (image : Image) (b : BitVec 64) : Prop where
@@ -82,6 +82,33 @@ def lxL : Bool → List (Reg × Nat)
 theorem lxL_ok : ∀ (b : Bool), ∀ p ∈ lxL b, p.1 ∉ leafAll ∧ p.2 % 8 = 0 ∧ p.2 ≤ 96 := by
   intro b; cases b <;> decide
 
+/-- The registers that `ht_leaf` saves and restores: all of `leafSave` in sign (`lx = true`); in keygen (`lx = false`) not `ra`, `s8` and `s11`,
+which neither the tree routine of keygen nor its caller reads after a leaf. -/
+def leafSv : Bool → List (Reg × Nat)
+  | true => leafSave
+  | false => [(.x8, 8), (.x9, 16), (.x18, 24), (.x19, 32), (.x20, 40), (.x21, 48), (.x22, 56)]
+
+/-- Where `ht_leaf` goes back to: `ra` in sign; in keygen, whose only call of it is in `ht_tree`, the word after that call. -/
+def leafRet (E : TreeEnt) (s : MachineState) : BitVec 64 :=
+  if E.lx then s.getReg .x1 &&& ~~~1#64 else E.ht_tree + 0xcc#64
+
+/-- `Ret` of `ht_leaf`: it goes back to `leafRet E s`. -/
+def RetL (E : TreeEnt) (s t : MachineState) (clob : List Reg) (rs : List (Nat × Nat)) : Prop :=
+  t.pc = leafRet E s ∧ RegsPreserved clob s t ∧ MemEqOutside rs s t
+
+/-- What a call of `ht_leaf` may change: the caller-saved registers, and `s8`, `s11` in keygen. -/
+def leafClobB : Bool → List Reg
+  | true => callerClob
+  | false => .x24 :: .x27 :: callerClob
+
+theorem leafSv_ok : ∀ (b : Bool), (∀ p ∈ leafSv b, p.2 % 8 = 0 ∧ p.2 ≤ 96) ∧ (∀ r ∈ Reg.x2 :: Reg.x5 :: (leafSv b).map Prod.fst, r ∈ leafAll) ∧
+    (∀ r ∈ leafAll, r ∈ leafClobB b ∨ r = .x2 ∨ r ∈ (leafSv b).map Prod.fst) ∧ (∀ r ∈ callerClob, r ∈ leafClobB b) := by
+  intro b; cases b <;> decide
+theorem leafSv_lt104 : ∀ (b : Bool), ∀ p ∈ leafSv b, p.2 < 104 := by
+  intro b; cases b <;> decide
+theorem leafSv_lt128 : ∀ (b : Bool), ∀ p ∈ leafSv b, p.2 < 128 := by
+  intro b; cases b <;> decide
+
 /-- [yG] Saved registers of `ht_tree`. -/
 def treeSv : List (Reg × Nat) :=
   [(.x1, 0), (.x8, 8), (.x9, 16), (.x18, 24), (.x19, 32), (.x20, 40), (.x21, 48), (.x22, 56), (.x23, 64), (.x24, 72), (.x25, 80)]
@@ -91,15 +118,16 @@ def LeafPro (image : Image) (E : TreeEnt) : Prop :=
   ∀ (s : MachineState) (F : Nat), s.pc = E.leaf_in → s.getReg .x2 = BitVec.ofNat 64 (F + 128) → F % 8 = 0 → F + 128 ≤ MEMORY_BYTES →
     ∃ t k, k ≤ 16 ∧ Steps image s k k t ∧ t.pc = E.ht_leaf + 0x2c#64 ∧ t.getReg .x2 = BitVec.ofNat 64 F ∧
       (∀ r, r ≠ .x2 → r ≠ .x29 → t.getReg r = s.getReg r) ∧ MemEqOutside [(F, F + 104)] s t ∧
-      Saved leafSave F s t ∧ Saved (lxL E.lx) F s t
+      Saved (leafSv E.lx) F s t ∧ Saved (lxL E.lx) F s t
 
 /-- [yG] Frame exit of `ht_leaf` (from body word 97). -/
 def LeafEpi (image : Image) (E : TreeEnt) : Prop :=
   ∀ (s0 s : MachineState) (F : Nat), s.pc = E.ht_leaf + 0x184#64 → s.getReg .x2 = BitVec.ofNat 64 F → F % 8 = 0 → F + 128 ≤ MEMORY_BYTES →
     Saved (lxL E.lx) F s0 s → (∀ p ∈ lxL E.lx, s.getReg p.1 = s0.getReg p.1) →
-    ∃ t k, k ≤ 17 ∧ Steps image s k k t ∧ t.pc = t.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved (.x2 :: .x5 :: leafSave.map Prod.fst) s t ∧
+    ∃ t k, k ≤ 17 ∧ Steps image s k k t ∧ t.pc = (if E.lx then t.getReg .x1 &&& ~~~1#64 else E.ht_tree + 0xcc#64) ∧
+      RegsPreserved (.x2 :: .x5 :: (leafSv E.lx).map Prod.fst) s t ∧
       (∀ a, t.getMem a = s.getMem a) ∧ t.getReg .x2 = BitVec.ofNat 64 (F + 128) ∧
-      ∀ p ∈ leafSave, t.getReg p.1 = s.getMem (BitVec.ofNat 64 (F + p.2))
+      ∀ p ∈ leafSv E.lx, t.getReg p.1 = s.getMem (BitVec.ofNat 64 (F + p.2))
 
 /-- [yG] Frame entry of `ht_tree` (to body word 12). -/
 def TreePro (image : Image) (E : TreeEnt) : Prop :=
@@ -121,14 +149,7 @@ def treeSaveK : List (Reg × Nat) := [(.x1, 0)]
 def TreeProK (image : Image) (E : TreeEnt) : Prop :=
   ∀ (s : MachineState) (F : Nat), s.pc = E.tree_in → s.getReg .x2 = BitVec.ofNat 64 (F + 112) → F % 8 = 0 → F + 112 ≤ MEMORY_BYTES →
     ∃ t k, k ≤ 14 ∧ Steps image s k k t ∧ t.pc = E.ht_tree + 0x30#64 ∧ t.getReg .x2 = BitVec.ofNat 64 F ∧
-      (∀ r, r ≠ .x2 → r ≠ .x29 → t.getReg r = s.getReg r) ∧ MemEqOutside [(F, F + 88)] s t ∧
-      t.getMem (BitVec.ofNat 64 (F + 0)) = s.getReg .x1
-
-/-- Frame exit of the keygen `ht_tree` (from body word 74): `ra` comes back, `sp` stays 112 below. -/
-def TreeEpiK (image : Image) (E : TreeEnt) : Prop :=
-  ∀ (s : MachineState) (F : Nat), s.pc = E.ht_tree + 0x128#64 → s.getReg .x2 = BitVec.ofNat 64 F → F % 8 = 0 → F + 112 ≤ MEMORY_BYTES →
-    ∃ t k, k ≤ 15 ∧ Steps image s k k t ∧ t.pc = t.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved [.x1] s t ∧
-      (∀ a, t.getMem a = s.getMem a) ∧ ∀ p ∈ treeSaveK, t.getReg p.1 = s.getMem (BitVec.ofNat 64 (F + p.2))
+      (∀ r, r ≠ .x2 → r ≠ .x29 → t.getReg r = s.getReg r) ∧ MemEqOutside [(F, F + 88)] s t
 
 end Frames
 

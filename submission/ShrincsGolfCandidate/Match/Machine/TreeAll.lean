@@ -17,7 +17,7 @@ open ShrincsGolfCandidate.S2795.Machine.TreeT
 set_option maxRecDepth 8000
 
 /-- `ht_tree` for the top tree: all its leaves and matched nodes. -/
-theorem htTree_specC {image : Image} {E : TreeEnt} (hT : TreeAt image E) (hP : TreePro image E) (hX : TreeEpi image E) {cl : List Reg} (hcl : ∀ r ∈ cl, r ∈ TreeT.treeAll) (hx2c : Reg.x2 ∉ cl) (hMs : MsSpecC cl image E.ms_search) :
+theorem htTree_specC {image : Image} {E : TreeEnt} (hT : TreeAt image E) (hP : TreePro image E) (hX : TreeEpi image E) (hx : E.lx = true) {cl : List Reg} (hcl : ∀ r ∈ cl, r ∈ TreeT.treeAll) (hx2c : Reg.x2 ∉ cl) (hMs : MsSpecC cl image E.ms_search) :
     HtTreeSpec3 image E.tree_in := by
   intro s seed l tree pre opn ds heap m tab hpc hl3 htr hheap hm hm8 hmlo hmhi htab ht8 htlo hthi hseed hpre hopn hds hsp ha0 ha1 ha2 ha3 ha4 ha5 ha6
   have hl : l < 4 := by omega
@@ -72,7 +72,7 @@ theorem htTree_specC {image : Image} {E : TreeEnt} (hT : TreeAt image E) (hP : T
         refine ⟨fun h => ?_, by rintro ⟨⟩; rfl⟩
         by_contra hne
         exact TreeT.ofNat_ne (by omega) (by omega) (fun e => hne (congrArg some e.symm)) h
-  refine (TreeT.tree_run hT hP hX hcl hx2c hMs C (by omega) htr hpc hx2 htab ht8 (by omega) hthi ha0 ha1 (ha2.trans hHe.symm) ha3 ha4 (ha5.trans hMe.symm) ha6).conseq le_rfl ?_
+  refine (TreeT.tree_run hT hP hX hx hcl hx2c hMs C (by omega) htr hpc hx2 htab ht8 (by omega) hthi ha0 ha1 (ha2.trans hHe.symm) ha3 ha4 (ha5.trans hMe.symm) ha6).conseq le_rfl ?_
   rintro t r c ⟨h1, h2⟩ _
   rw [hHe] at h2
   refine ⟨?_, h2⟩
@@ -80,13 +80,13 @@ theorem htTree_specC {image : Image} {E : TreeEnt} (hT : TreeAt image E) (hP : T
   exact h1
 
 /-- With a search that gives back every saved register (`MsSpec3`: sign). -/
-theorem htTree_spec {image : Image} {E : TreeEnt} (hT : TreeAt image E) (hP : TreePro image E) (hX : TreeEpi image E) (hMs : MsSpec3 image E.ms_search) :
+theorem htTree_spec {image : Image} {E : TreeEnt} (hT : TreeAt image E) (hP : TreePro image E) (hX : TreeEpi image E) (hx : E.lx = true) (hMs : MsSpec3 image E.ms_search) :
     HtTreeSpec3 image E.tree_in :=
-  htTree_specC hT hP hX (cl := callerClob) (by decide) (by decide) (MsSpec3.specC hMs)
+  htTree_specC hT hP hX hx (cl := callerClob) (by decide) (by decide) (MsSpec3.specC hMs)
 
 /-- The keygen `ht_tree`, which saves and restores `ra` only. -/
-theorem htTree_specCK {image : Image} {E : TreeEnt} (hT : TreeAt image E) (hP : TreeProK image E) (hX : TreeEpiK image E) {cl : List Reg} (hcl : ∀ r ∈ cl, r ∈ TreeT.treeAll) (hx2c : Reg.x2 ∉ cl) (hMs : MsSpecC cl image E.ms_search) :
-    HtTreeSpecK image E.tree_in := by
+theorem htTree_specCK {image : Image} {E : TreeEnt} {ex : Word} (hT : TreeAt image E) (hP : TreeProK image E) {cl : List Reg} (hcl : ∀ r ∈ cl, r ∈ TreeT.treeAllK) (hMs : MsSpecR (fun _ => ex) cl image E.ms_search) :
+    HtTreeSpecK image E.tree_in ex := by
   intro s seed l tree pre opn ds heap m tab hpc hl3 htr hheap hm hm8 hmlo hmhi htab ht8 htlo hthi hseed hpre hopn hds hsp ha0 ha1 ha2 ha3 ha4 ha5 ha6
   have hl : l < 4 := by omega
   obtain ⟨hs8, hslo, hshi⟩ := hsp
@@ -140,7 +140,7 @@ theorem htTree_specCK {image : Image} {E : TreeEnt} (hT : TreeAt image E) (hP : 
         refine ⟨fun h => ?_, by rintro ⟨⟩; rfl⟩
         by_contra hne
         exact TreeT.ofNat_ne (by omega) (by omega) (fun e => hne (congrArg some e.symm)) h
-  refine (TreeT.tree_runK hT hP hX hcl hx2c hMs C (by omega) htr hpc hx2 htab ht8 (by omega) hthi ha0 ha1 (ha2.trans hHe.symm) ha3 ha4 (ha5.trans hMe.symm) ha6).conseq le_rfl ?_
+  refine (TreeT.tree_runK hT hP hcl hMs C (by omega) htr hpc hx2 htab ht8 (by omega) hthi ha0 ha1 (ha2.trans hHe.symm) ha3 ha4 (ha5.trans hMe.symm) ha6).conseq le_rfl ?_
   rintro t r c ⟨h1, h2⟩ _
   rw [hHe] at h2
   refine ⟨?_, h2⟩

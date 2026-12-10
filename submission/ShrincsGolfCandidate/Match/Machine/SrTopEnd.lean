@@ -183,8 +183,8 @@ theorem hard_le {T : Tab} : ∀ (t : Tr) (i : Nat), 206 * t.hardAt ≤ wW T t i
 
 /-! ### `MsSpec3` -/
 
-theorem ms_core {image : Image} {b en : Word} {p q : Nat} {fk : MachineState → MachineState} {cl : List Reg} (hc : SrAt image b) (hEn : FrameIn fk image b en p) (hLv : FrameOut fk cl image b q) (hp : p ≤ 20) (hq : q ≤ 17)
-    (hB : BatchTop image b 206 (wT 206)) (h40 : Pos40) : MsSpecC cl image en := by
+theorem ms_core {image : Image} {b en : Word} {p q : Nat} {fk : MachineState → MachineState} {cl : List Reg} {rp : MachineState → Word} (hc : SrAt image b) (hEn : FrameIn fk image b en p) (hLv : FrameOut fk cl rp image b q) (hp : p ≤ 20) (hq : q ≤ 17)
+    (hB : BatchTop image b 206 (wT 206)) (h40 : Pos40) : MsSpecR rp cl image en := by
   intro s c t H k w tab heap hpc hcase k3 htab t8 sp1 t1 h32 h5 h6 hin hst a0 a1 a2
   obtain ⟨st8, st0, st1⟩ := hst
   obtain ⟨hk, -⟩ := case_tab hcase
@@ -240,8 +240,8 @@ theorem srAt_keygen : SrAt keygenImage KG_B_ms_search :=
 
 /-- **Both images**, from the bound for few-time positions. -/
 theorem ms_sign (h40 : Pos40) : MsSpec3 signImage SG_PC_ms_search :=
-  MsSpecC.spec3 (ms_core (fk := id) (cl := callerClob) srAt_sign (frameIn_of srAt_sign.search enter_sg) (frameOut_of srAt_sign leave_sg) (by decide) (by decide) (batch_all srAt_sign (by decide)) h40)
-/-- Keygen: the short frame of `SrFrameKG`, which does not give back `s3 … s9`. -/
-theorem ms_keygen (h40 : Pos40) : MsSpecC msKG keygenImage KG_PC_ms_search := ms_core srAt_keygen frameIn_kg frameOut_kg (by decide) (by decide) (batch_all srAt_keygen (by decide)) h40
+  MsSpecC.spec3 (MsSpecR.toC (ms_core (fk := id) (cl := callerClob) srAt_sign (frameIn_of srAt_sign.search enter_sg) (frameOut_of srAt_sign leave_sg) (by decide) (by decide) (batch_all srAt_sign (by decide)) h40))
+/-- Keygen: the short frame of `SrFrameKG`, which gives back nothing and goes on at `KG_X_ms_search`. -/
+theorem ms_keygen (h40 : Pos40) : MsSpecR (fun _ => KG_X_ms_search) msKGX keygenImage KG_EN_ms_search := ms_core srAt_keygen frameIn_kg frameOut_kg (by decide) (by decide) (batch_all srAt_keygen (by decide)) h40
 
 end ShrincsGolfCandidate.S2769.Machine.Sr.TopE

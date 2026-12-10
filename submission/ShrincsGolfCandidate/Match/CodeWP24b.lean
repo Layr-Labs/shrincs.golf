@@ -9,6 +9,6 @@ namespace PWE
 open P512E
 theorem NB24r : rk1 1 313 50 24 KB24 MB24 (fun R => bN (eq3 R NB24)) = 1 := by decide +kernel
 theorem NB24a : At1 mB 24 NB24 := r1_lit (V := MB24) okB (by decide) MB24a ot1.2 (run1_cut KB24c NB24r)
-theorem cB24 : rk0 1 313 50 24 JB24 NB24 (cmp mB 24 50 48 47 9819175825 2911102958 1021810195) = 1 := by decide +kernel
-theorem ldB24 : Ld mB 24 50 48 47 9819175825 2911102958 1021810195 := ld1 okB (by decide) (by decide) NB24a ot0.2 (run0_cut JB24c cB24)
+theorem cB24 : rk0 1 313 50 24 JB24 NB24 (cmp mB 24 50 48 47 7028403199 2032110583 713837161) = 1 := by decide +kernel
+theorem ldB24 : Ld mB 24 50 48 47 7028403199 2032110583 713837161 := ld1 okB (by decide) (by decide) NB24a ot0.2 (run0_cut JB24c cB24)
 end PWE

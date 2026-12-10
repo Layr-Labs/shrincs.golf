@@ -48,9 +48,9 @@ def treeW (F l H : Nat) (opn : Option Nat) : List (Nat × Nat) :=
   [(0x1000, 0x1060), (0x1600, 0x19c0), (0x4000, 0x40a0), (0x4100, 0x4228), opR l opn, (H + 64, H + 64 * 2 ^ htHeight l), (F - 160, F + 112)]
 
 /-- Before leaf `i`; `xs` are the leaves that are done. -/
-structure LeavesInv (F l tree H M : Nat) (pr op : Word) (opn : Option Nat) (s : MachineState) (i : Nat) (xs : List (Node × List Node)) (t : MachineState) : Prop where
+structure LeavesInv (x : Bool) (F l tree H M : Nat) (pr op : Word) (opn : Option Nat) (s : MachineState) (i : Nat) (xs : List (Node × List Node)) (t : MachineState) : Prop where
   regs : TreeRegs t F l tree H M pr op i
-  keep : RegsPreserved treeAll s t
+  keep : RegsPreserved (treeAllB x) s t
   mem : MemEqOutside (treeW F l H opn) s t
   saved : Saved treeSave F s t
   tab : t.getMem (BitVec.ofNat 64 (F + 96)) = s.getReg .x16
@@ -120,8 +120,8 @@ include hT
 
 /-- Node of leaf `i` in registers: the known one, or a call of `ht_leaf`. -/
 theorem getLeaf_spec (co : List Nat) (cb : Word) (hcb : cb = ADDR_COEF_A ∨ cb = ADDR_COEF_B) (i : Nat) (xs : List (Node × List Node)) (t : MachineState)
-    (hi : i < htN l) (I : LeavesInv F l tree H M pr op opn s i xs t) (hpc : t.pc = T.ht_tree + 0x84#64) (h23 : t.getReg .x23 = cb) (hco : CoefAt t cb co) :
-    SimRun image t (leaf1M l tree pre ds co i) 39012 (fun u a c => u.pc = T.ht_tree + 0xcc#64 ∧ NodeRegs u .x10 .x11 .x12 a.1 ∧ RegsPreserved callerClob t u ∧
+    (hi : i < htN l) (I : LeavesInv T.lx F l tree H M pr op opn s i xs t) (hpc : t.pc = T.ht_tree + 0x84#64) (h23 : t.getReg .x23 = cb) (hco : CoefAt t cb co) :
+    SimRun image t (leaf1M l tree pre ds co i) 39012 (fun u a c => u.pc = T.ht_tree + 0xcc#64 ∧ NodeRegs u .x10 .x11 .x12 a.1 ∧ RegsPreserved (.x24 :: leafClobB T.lx) t u ∧
       MemEqOutside [(0x1000, 0x1060), (0x1600, 0x19c0), if opn = some i then opR l opn else (0, 0), (F - 160, F)] t u ∧ a.1.toNat < MERKLE_RADIX ∧
       (opn = some i → ∀ c < htL l, NodeAt u (BitVec.ofNat 64 (slotA (1 + htChainOff l + c))) (a.2.getD c 0)) ∧ Cost c 45512 (htL l * (htW l - 1) + 2)) := by
   obtain ⟨S1, S2, S3, S4⟩ := C.still I.mem
@@ -135,7 +135,7 @@ theorem getLeaf_spec (co : List Nat) (cb : Word) (hcb : cb = ADDR_COEF_A ∨ cb 
     refine (SimRun.of_steps_val _ (a1.trans a2)).conseq (by decide) ?_
     rintro u a c ⟨rfl, rfl, rfl⟩ _
     obtain ⟨g1, g2, g3⟩ := (S3 p hp).1
-    exact ⟨p2, ⟨v0.trans ((m1 _).trans g1), v1.trans ((m1 _).trans g2), v2.trans ((m1 _).trans g3)⟩, r1.trans r2 (by decide) (by decide),
+    exact ⟨p2, ⟨v0.trans ((m1 _).trans g1), v1.trans ((m1 _).trans g2), v2.trans ((m1 _).trans g3)⟩, r1.trans r2 (by cases T.lx <;> decide) (by cases T.lx <;> decide),
       fun a _ => (m2 a).trans (m1 a), (C.hpre p hp).2.1, fun h => absurd hpi ((C.hopn i h).2.1 p hp), cost_mono (cost_steps _ _) (by decide) (Nat.zero_le _)⟩
   · rw [if_neg (fun h => hp ((C.hpr i (by omega)).mp h))] at p1
     have hM : leaf1M l tree pre ds co i = htLeafM l tree i co ds := by
@@ -180,7 +180,12 @@ theorem getLeaf_spec (co : List Nat) (cb : Word) (hcb : cb = ADDR_COEF_A ∨ cb 
       ((k5 _ (by decide)).trans (x16.trans ((R3 _ (by decide)).trans h23)))
     refine steps_run ((((a1.trans a2).trans a3).trans a4).trans a5) (run.conseq (m₂ := 39000) le_rfl ?_) (by omega)
     rintro u a c ⟨⟨q1, q2, q3⟩, q4, q5, q6, q7⟩ _
-    refine ⟨by rw [q1, ra5, BitVec.add_assoc]; rfl, q4, R5.trans q2 (fun _ h => h) (fun _ h => h), fun b hb => ?_, q5, fun ho c hc => ?_,
+    have pcL : u.pc = T.ht_tree + 0xcc#64 := by
+      rw [q1]; unfold leafRet
+      cases hx : T.lx
+      · rfl
+      · rw [if_pos rfl, ra5, BitVec.add_assoc]; rfl
+    refine ⟨pcL, q4, R5.trans q2 (fun r h => List.mem_cons_of_mem _ ((leafSv_ok T.lx).2.2.2 r h)) (fun _ h => List.mem_cons_of_mem _ h), fun b hb => ?_, q5, fun ho c hc => ?_,
       cost_mono (cost_add (cost_steps _ _) q7) (by omega) (by omega)⟩
     · rw [q3 b, M5]
       rngs at hb ⊢

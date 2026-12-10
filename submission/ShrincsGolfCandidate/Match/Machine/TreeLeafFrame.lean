@@ -34,7 +34,7 @@ theorem lfP_spec (s : MachineState) (hpc : s.pc = T.leaf_in) (hsp : s.getReg .x2
     (ha3 : s.getReg .x13 = BitVec.ofNat 64 sv) (ha4 : s.getReg .x14 = BitVec.ofNat 64 (htL l)) (ha5 : s.getReg .x15 = BitVec.ofNat 64 (htW l - 1))
     (ha6 : s.getReg .x16 = cb) :
     ∃ t k, k ≤ 173 ∧ Steps image s k k t ∧ t.pc = T.ht_leaf + 0x6c#64 ∧ RegsPreserved leafAll s t ∧ MemEqOutside [(0x1600, 0x1780), (F, F + 104)] s t ∧
-      LeafRegs t F l tree lf sv cb 0 ∧ t.getReg .x24 = 0#64 ∧ Saved leafSave F s t ∧ Saved (lxL T.lx) F s t ∧
+      LeafRegs t F l tree lf sv cb 0 ∧ t.getReg .x24 = 0#64 ∧ Saved (leafSv T.lx) F s t ∧ Saved (lxL T.lx) F s t ∧
       ∀ n, 0x1600 ≤ n → n < 0x1780 → n % 8 = 0 → t.getMem (BitVec.ofNat 64 n) = 0#64 := by
   have hFhi' := hFhi
   unfold MEMORY_BYTES at hFhi'
@@ -53,7 +53,7 @@ theorem lfP_spec (s : MachineState) (hpc : s.pc = T.leaf_in) (hsp : s.getReg .x2
   have mq : ∀ a, (lfP2Sym.res.st.toState t0 q).getMem a = t0.getMem a := SymState.memEq_of_nil rfl t0 q
   have m1 : MemEqOutside [(F, F + 104)] s (lfP2Sym.res.st.toState t0 q) := fun a ha => (mq a).trans (mu0 a ha)
   have v1 : (lfP2Sym.res.st.toState t0 q).getReg .x2 = BitVec.ofNat 64 F := (r1' .x2 (by decide)).trans sp0
-  have sv1 : Saved leafSave F s (lfP2Sym.res.st.toState t0 q) := fun p hp => (mq _).trans (sv0 p hp)
+  have sv1 : Saved (leafSv T.lx) F s (lfP2Sym.res.st.toState t0 q) := fun p hp => (mq _).trans (sv0 p hp)
   have sx1 : Saved (lxL T.lx) F s (lfP2Sym.res.st.toState t0 q) := fun p hp => (mq _).trans (sx0 p hp)
   have k0 : ∀ r, r ≠ .x2 → r ≠ .x29 → t0.getReg r = s.getReg r := rg0
   have w1 : (lfP2Sym.res.st.toState t0 q).getReg .x8 = s.getReg .x10 ∧ (lfP2Sym.res.st.toState t0 q).getReg .x9 = s.getReg .x11 ∧
@@ -87,8 +87,8 @@ theorem lfP_spec (s : MachineState) (hpc : s.pc = T.leaf_in) (hsp : s.getReg .x2
     ⟨(k _ (by decide)).trans v1, (k _ (by decide)).trans (w8.trans ha0), (k _ (by decide)).trans (w9.trans ha1), (k _ (by decide)).trans (w18.trans ha2),
       (k _ (by decide)).trans (w19.trans ha3), (k _ (by decide)).trans (w20.trans ha4), (k _ (by decide)).trans (w21.trans ha5),
       (k _ (by decide)).trans (w22.trans ha6), rfl⟩, (k _ (by decide)).trans w24,
-    (sv1.keep m2 (by decide) (by omega) (by simp only [List.forall_mem_singleton]; omega) (by decide)).keep (rs := []) (fun a _ => m3 a) (by decide) (by omega)
-      (by simp) (by decide),
+    (sv1.keep m2 (leafSv_lt128 T.lx) (by omega) (by simp only [List.forall_mem_singleton]; omega) (leafSv_lt104 T.lx)).keep (rs := []) (fun a _ => m3 a) (leafSv_lt128 T.lx) (by omega)
+      (by simp) (leafSv_lt104 T.lx),
     (sx1.keep m2 (fun p hp => by have := (lxL_ok T.lx p hp).2.2; omega) (by omega) (by simp only [List.forall_mem_singleton]; omega)
       (fun p hp => by have := (lxL_ok T.lx p hp).2.2; omega)).keep (rs := []) (fun a _ => m3 a)
       (fun p hp => by have := (lxL_ok T.lx p hp).2.2; omega) (by omega) (by simp) (fun p hp => by have := (lxL_ok T.lx p hp).2.2; omega),

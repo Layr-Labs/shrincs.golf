@@ -296,8 +296,8 @@ private theorem pair_loop {image : Image} {b : Word} (hc : CodeAt image b CODE_r
 
 private theorem fold_node (ans : BitVec 256) :
     nodeLo0 (chainNodeOf ans) = ans.extractLsb' 0 64 ∧
-    nodeLo1 (chainNodeOf ans) = (((ans.extractLsb' 64 64) <<< 7) >>> 7) ||| (rv64_remu (ans.extractLsb' 128 64) 138#64 <<< 57) ∧
-    BitVec.ofNat 64 (nodeHiBit (chainNodeOf ans)) = rv64_remu (ans.extractLsb' 128 64) 138#64 >>> 7 :=
+    nodeLo1 (chainNodeOf ans) = (((ans.extractLsb' 64 64) <<< 7) >>> 7) ||| (rv64_remu (ans.extractLsb' 128 64) 136#64 <<< 57) ∧
+    BitVec.ofNat 64 (nodeHiBit (chainNodeOf ans)) = rv64_remu (ans.extractLsb' 128 64) 136#64 >>> 7 :=
   node_c1_parts ans HI_A (by decide) (by decide)
 
 private theorem fold_bits (a b c : Nat) (ha : a < 2) (hb : b < 2) (hc : c < 2) :
@@ -322,7 +322,7 @@ private structure LoopSt (s : MachineState) (l tree lf c st n : Nat) (x : Node) 
   h11 : s.getReg .x11 = 64#64
   h12 : s.getReg .x12 = ADDR_HOUT
   h13 : s.getReg .x13 = packHdr0 0 KIND_F_HT l lf c st 0
-  h14 : s.getReg .x14 = 138#64
+  h14 : s.getReg .x14 = 136#64
   h15 : s.getReg .x15 = BitVec.ofNat 64 (72 * foldM l)
   h16 : s.getReg .x16 = BitVec.ofNat 64 n
   h17 : s.getReg .x17 = 6024#64
@@ -342,7 +342,7 @@ private theorem ix_next {l st : Nat} (hl : l < 4) (h : st + 1 ≤ htW l - 2) :
 /-- After the hash call: next node, next header, next pair block. -/
 private theorem fold_post {image : Image} {b : Word} (hc : CodeAt image b CODE_run_fold) (l tree lf c st n : Nat) (es : List Node) (ans : BitVec 256) (hl : l < 4) (hst : st + (n + 1) ≤ htW l - 1)
     (s : MachineState) (hpc : s.pc = b + BitVec.ofNat 64 (4 * 60)) (h5 : s.getReg .x5 = 0#64) (h7 : s.getReg .x7 = 1#64 <<< 33) (h10 : s.getReg .x10 = BitVec.ofNat 64 (pairA (foldIx l st) + 8))
-    (h11 : s.getReg .x11 = 64#64) (h12 : s.getReg .x12 = ADDR_HOUT) (h13 : s.getReg .x13 = packHdr0 0 KIND_F_HT l lf c st 0) (h14 : s.getReg .x14 = 138#64)
+    (h11 : s.getReg .x11 = 64#64) (h12 : s.getReg .x12 = ADDR_HOUT) (h13 : s.getReg .x13 = packHdr0 0 KIND_F_HT l lf c st 0) (h14 : s.getReg .x14 = 136#64)
     (h15 : s.getReg .x15 = BitVec.ofNat 64 (72 * foldM l)) (h16 : s.getReg .x16 = BitVec.ofNat 64 (n + 1)) (h17 : s.getReg .x17 = 6024#64)
     (hw0 : s.getMem ADDR_HOUT = ans.extractLsb' 0 64) (hw1 : s.getMem (ADDR_HOUT + 8#64) = ans.extractLsb' 64 64) (hw2 : s.getMem (ADDR_HOUT + 16#64) = ans.extractLsb' 128 64)
     (hblk : ∀ p < foldM l, PB s tree es p) :

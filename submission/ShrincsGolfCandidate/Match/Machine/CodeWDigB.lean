@@ -21,10 +21,18 @@ open ShrincsGolfCandidate.S2769.Machine.Dig (plain_block bv_ult_nat)
 
 set_option maxRecDepth 8000
 
-/-- Eight bytes of the table. -/
-def tabWord (i : Nat) : Nat := (List.range 8).foldr (fun j x => midTab.getD (8 * i + j) 0 + 256 * x) 0
-/-- **The table of 255 bytes (and a zero) just below the old data section.** -/
-def MidTabAt (s : MachineState) : Prop := ∀ i < 32, s.getMem (BitVec.ofNat 64 (0xfff970 + 8 * i)) = BitVec.ofNat 64 (tabWord i)
+/-- Eight bytes of a 255-byte table (zero-padded to 256 bytes). -/
+def tabWordAt (tab : List Nat) (i : Nat) : Nat := (List.range 8).foldr (fun j x => tab.getD (8 * i + j) 0 + 256 * x) 0
+def tabWord (i : Nat) : Nat := tabWordAt midTab i
+def r0TabWord (i : Nat) : Nat := tabWordAt r0Tab i
+def r1TabWord (i : Nat) : Nat := tabWordAt r1Tab i
+def r14TabWord (i : Nat) : Nat := tabWordAt r14Tab i
+/-- **The four 256-byte lookup tables** (`r0Tab`, `r1Tab`, `r14Tab` at `0xffe4f0..0xffe7f0` and `midTab` at `0xfff970..0xfffa70`). -/
+structure MidTabAt (s : MachineState) : Prop where
+  r0 : ∀ i < 32, s.getMem (BitVec.ofNat 64 (0xffe4f0 + 8 * i)) = BitVec.ofNat 64 (r0TabWord i)
+  r1 : ∀ i < 32, s.getMem (BitVec.ofNat 64 (0xffe5f0 + 8 * i)) = BitVec.ofNat 64 (r1TabWord i)
+  r14 : ∀ i < 32, s.getMem (BitVec.ofNat 64 (0xffe6f0 + 8 * i)) = BitVec.ofNat 64 (r14TabWord i)
+  mid : ∀ i < 32, s.getMem (BitVec.ofNat 64 (0xfff970 + 8 * i)) = BitVec.ofNat 64 (tabWord i)
 
 /-- The digest in memory (`Defs.DigestInMem`); the middle rounds hold numbers of plain words, so `unrank_cw` stays as it is. -/
 structure DigestInMem (s : MachineState) (g : Good p60) : Prop where
@@ -57,11 +65,11 @@ theorem hi_bits (x : Word) : x <<< 50 >>> 21 = (x &&& BitVec.ofNat 64 (2 ^ 14 - 
   rw [bv_ofNat_toNat_of_lt (by omega), BitVec.toNat_ushiftRight, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow]
   omega
 
-private def dhA : List (BitVec 32) := CODE_decode_hmsg_fields.take 18
-private def dhA2 : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 18).take 3
-private def dhA3 : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 21).take 2
-private def dhB : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 23).take 29
-private def dhC : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 52).take 12
+private def dhA : List (BitVec 32) := CODE_decode_hmsg_fields.take 17
+private def dhA2 : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 17).take 3
+private def dhA3 : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 20).take 2
+private def dhB : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 22).take 28
+private def dhC : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 50).take 11
 shrincs_block dhSymA := symRun {} dhA 0x1000#64 50
 shrincs_block dhSymA2 := symRun {} dhA2 0x1000#64 50
 shrincs_block dhSymA3 := symRun {} dhA3 0x1000#64 50
@@ -104,19 +112,17 @@ theorem uLog_val (b d : Nat) (hb : b < 992) (hd : d < 412) :
 
 /-- The first owner. -/
 theorem own0_val (w u : Nat) (hw : w < 2 ^ 64) (h4 : 4 ≤ u) (h6 : u ≤ 6) :
-    BitVec.ofNat 64 w >>> 29 &&& (18446744073709551615#64 <<< ((BitVec.ofNat 64 u).toNat % 64) ^^^ 18446744073709551615#64) &&& 63#64 = BitVec.ofNat 64 (w / 2 ^ 29 % 2 ^ u) := by
+    BitVec.ofNat 64 w >>> 29 &&& (18446744073709551615#64 <<< ((BitVec.ofNat 64 u).toNat % 64) ^^^ 18446744073709551615#64) = BitVec.ofNat 64 (w / 2 ^ 29 % 2 ^ u) := by
   rw [shr_nat 29 hw]
   have e : 18446744073709551615#64 <<< ((BitVec.ofNat 64 u).toNat % 64) ^^^ 18446744073709551615#64 = BitVec.ofNat 64 (2 ^ u - 1) := by
     interval_cases u <;> decide
   rw [e, and_nat u (by omega) (by omega)]
-  have hlt : w / 2 ^ 29 % 2 ^ u < 2 ^ 6 := lt_of_lt_of_le (Nat.mod_lt _ (by positivity)) (Nat.pow_le_pow_right (by decide) h6)
-  refine (and_nat 6 (by decide) (by omega)).trans (congrArg _ (Nat.mod_eq_of_lt hlt))
 
 /-! ### Blocks -/
 
 /-- Registers with digest words, and the leaf of layer 1. -/
 theorem dh_lf1 {image : Image} {p : Word} (hc : CodeAt image p CODE_decode_hmsg_fields) (s : MachineState) (hpc : s.pc = p) (a : BitVec 256) (hout : HoutAt s a) :
-    ∃ t k cyc, k ≤ 23 ∧ cyc ≤ 29 ∧ Steps image s k cyc t ∧ t.pc = p + BitVec.ofNat 64 (4 * 23) ∧ RegsPreserved [.x5, .x6, .x7, .x14, .x15, .x16, .x28, .x29, .x31] s t ∧
+    ∃ t k cyc, k ≤ 22 ∧ cyc ≤ 28 ∧ Steps image s k cyc t ∧ t.pc = p + BitVec.ofNat 64 (4 * 22) ∧ RegsPreserved [.x5, .x6, .x7, .x14, .x15, .x16, .x28, .x29, .x31] s t ∧
       (∀ m, t.getMem m = s.getMem m) ∧ t.getReg .x5 = 0x1040#64 ∧ t.getReg .x31 = 0x10e0#64 ∧ t.getReg .x14 = BitVec.ofNat 64 (dw a 0) ∧ t.getReg .x15 = BitVec.ofNat 64 (dw a 1) ∧
       t.getReg .x16 = BitVec.ofNat 64 (pick 960 (dgV1 a)) := by
   obtain ⟨f1, -, -, fr⟩ := dg_fields a
@@ -124,7 +130,7 @@ theorem dh_lf1 {image : Image} {p : Word} (hc : CodeAt image p CODE_decode_hmsg_
   have l1 := dw_lt a 1
   have w0 := hout_dw hout 0 (by decide)
   have w1 := hout_dw hout 1 (by decide)
-  obtain ⟨t1, s1, v1, p1, r1, m1⟩ := read_block hc 0 18 rfl (by decide) dhSymA dhIndA rfl s (hpc.trans (BitVec.add_zero p).symm) (by simp [Result.obligs, dhSymA.res, Oblig.all])
+  obtain ⟨t1, s1, v1, p1, r1, m1⟩ := read_block hc 0 17 rfl (by decide) dhSymA dhIndA rfl s (hpc.trans (BitVec.add_zero p).symm) (by simp [Result.obligs, dhSymA.res, Oblig.all])
   replace r1 : RegsPreserved [.x5, .x6, .x7, .x14, .x15, .x16, .x28, .x29, .x31] s t1 := r1 _ rfl
   have hV : dgV1 a = dgF1 a % 39 * 2 ^ 7 + dw a 0 / 2 ^ 18 % 2 ^ 7 := by unfold dgV1; omega
   have hV1 := dgV1_lt a
@@ -133,13 +139,13 @@ theorem dh_lf1 {image : Image} {p : Word} (hc : CodeAt image p CODE_decode_hmsg_
     rw [e, show s.getMem 0x1048#64 = _ from w1, show s.getMem 0x1040#64 = _ from w0, shr_nat 14 l1, ← f1, shr_nat 18 l0, rv64_remu_ofNat _ 39 (by omega) (by decide) (by decide),
       shl_nat 7 (by decide) (by omega), show (127#64 : Word) = BitVec.ofNat 64 (2 ^ 7 - 1) from rfl, and_nat 7 (by decide) (by omega), bv_ofNat_add, hV]
   have e29 : t1.getReg .x29 = 4800#64 := v1 _
-  have p1' : t1.pc = p + BitVec.ofNat 64 (4 * if dgV1 a < 4800 then 21 else 18) := by
+  have p1' : t1.pc = p + BitVec.ofNat 64 (4 * if dgV1 a < 4800 then 20 else 17) := by
     have e : (t1.getReg .x28).ult (t1.getReg .x29) = decide (dgV1 a < 4800) := by rw [e28, e29]; exact bv_ult_nat (by omega) (by decide)
-    have e' : t1.pc = (if (t1.getReg .x28).ult (t1.getReg .x29) = true then 0x1054#64 else 0x1048#64) + (p + BitVec.ofNat 64 (4 * 0) - 0x1000#64) := by rw [p1, v1, v1]; rfl
+    have e' : t1.pc = (if (t1.getReg .x28).ult (t1.getReg .x29) = true then 0x1050#64 else 0x1044#64) + (p + BitVec.ofNat 64 (4 * 0) - 0x1000#64) := by rw [p1, v1, v1]; rfl
     rw [e', e]
     simp only [decide_eq_true_eq]
     split_ifs <;> exact bv_reloc_off p _ _ _ (by decide)
-  obtain ⟨t2, n2, hn2, s2, p2, r2, m2, A, B, e7, e16, e28', hB0, hB, hval⟩ : ∃ t2 n2, n2 ≤ 3 ∧ Steps image t1 n2 n2 t2 ∧ t2.pc = p + BitVec.ofNat 64 (4 * 21) ∧ RegsPreserved [.x7, .x16, .x28] t1 t2 ∧
+  obtain ⟨t2, n2, hn2, s2, p2, r2, m2, A, B, e7, e16, e28', hB0, hB, hval⟩ : ∃ t2 n2, n2 ≤ 3 ∧ Steps image t1 n2 n2 t2 ∧ t2.pc = p + BitVec.ofNat 64 (4 * 20) ∧ RegsPreserved [.x7, .x16, .x28] t1 t2 ∧
       (∀ m, t2.getMem m = t1.getMem m) ∧ ∃ A B, t2.getReg .x7 = BitVec.ofNat 64 B ∧ t2.getReg .x16 = BitVec.ofNat 64 A ∧
         t2.getReg .x28 = BitVec.ofNat 64 (dgV1 a - if dgV1 a < 4800 then 0 else 4800) ∧ 0 < B ∧ B < 7 ∧ pick 960 (dgV1 a) = A + (dgV1 a - if dgV1 a < 4800 then 0 else 4800) / B := by
     have hpk : pick 960 (dgV1 a) = if dgV1 a < 4800 then dgV1 a / 5 else 960 + (dgV1 a - 4800) / 6 := rfl
@@ -150,11 +156,11 @@ theorem dh_lf1 {image : Image} {p : Word} (hc : CodeAt image p CODE_decode_hmsg_
       exact ⟨t1, 0, by omega, Steps.refl _, p1', fun _ _ => rfl, fun _ => rfl, 0, 5, v1 _, v1 _, e28, by decide, by decide, by omega⟩
     · rw [if_neg h] at p1'
       simp only [if_neg h]
-      obtain ⟨t2, s2, v2, p2, r2, m2⟩ := plain_block hc 18 3 rfl (by decide) dhSymA2 dhIndA2 rfl rfl t1 p1'
+      obtain ⟨t2, s2, v2, p2, r2, m2⟩ := plain_block hc 17 3 rfl (by decide) dhSymA2 dhIndA2 rfl rfl t1 p1'
       refine ⟨t2, 3, le_rfl, s2, p2.trans (bv_reloc_off p _ _ _ (by simp [dhSymA2.res, E.eval])), r2 _ rfl, m2, 960, 6, v2 _, v2 _, ?_, by decide, by decide, rfl⟩
       have e : t2.getReg .x28 = t1.getReg .x28 - t1.getReg .x29 := v2 _
       rw [e, e28, e29]; exact bv_ofNat_sub (by omega) (by omega)
-  obtain ⟨t3, s3, v3, p3, r3, m3⟩ := plain_block hc 21 2 rfl (by decide) dhSymA3 dhIndA3 rfl rfl t2 p2
+  obtain ⟨t3, s3, v3, p3, r3, m3⟩ := plain_block hc 20 2 rfl (by decide) dhSymA3 dhIndA3 rfl rfl t2 p2
   replace r3 : RegsPreserved [.x16, .x28] t2 t3 := r3 _ rfl
   refine ⟨t3, _, _, ?_, ?_, (s1.trans s2).trans s3, p3.trans (bv_reloc_off p _ _ _ (by simp [dhSymA3.res, E.eval])),
     (r1.trans r2 (fun _ h => h) (by decide)).trans r3 (fun _ h => h) (by decide), fun m => (m3 m).trans ((m2 m).trans (m1 m)), ?_, ?_, ?_, ?_, ?_⟩
@@ -177,10 +183,10 @@ structure HeadAt (t : MachineState) (P : Pos p60) (o : Nat) : Prop where
 theorem leafAt_eq (P : Pos p60) : P.leafAt 0 = P.lf0.val ∧ P.leafAt 1 = P.lf1.val ∧ P.leafAt 2 = P.lf2.val ∧ P.leafAt 3 = P.lf3.val := ⟨rfl, rfl, rfl, rfl⟩
 
 /-- The stores of the first part, and the leaf bits. -/
-theorem dh_store {image : Image} {p : Word} (hc : CodeAt image p CODE_decode_hmsg_fields) (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 23)) (a : BitVec 256) (hout : HoutAt s a)
+theorem dh_store {image : Image} {p : Word} (hc : CodeAt image p CODE_decode_hmsg_fields) (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 22)) (a : BitVec 256) (hout : HoutAt s a)
     (h5 : s.getReg .x5 = 0x1040#64) (h31 : s.getReg .x31 = 0x10e0#64) (h14 : s.getReg .x14 = BitVec.ofNat 64 (dw a 0)) (h15 : s.getReg .x15 = BitVec.ofNat 64 (dw a 1))
     (h16 : s.getReg .x16 = BitVec.ofNat 64 (pick 960 (dgV1 a))) (h13 : s.getReg .x13 = BitVec.ofNat 64 (dgPos a).lf2.val) (h12 : s.getReg .x12 = BitVec.ofNat 64 (dgPos a).lf3.val) :
-    ∃ t, Steps image s 41 41 t ∧ t.pc = p + BitVec.ofNat 64 (4 * 64) ∧ RegsPreserved [.x6, .x7, .x16, .x17, .x28, .x29, .x30] s t ∧
+    ∃ t, Steps image s 39 39 t ∧ t.pc = p + BitVec.ofNat 64 (4 * 61) ∧ RegsPreserved [.x6, .x7, .x16, .x17, .x28, .x29, .x30] s t ∧
       MemEqOutside [(0x10e0, 0x1120)] s t ∧ HeadAt t (dgPos a) (dw a 0 / 2 ^ 29 % 2 ^ (dgPos a).uLog) ∧
       t.getReg .x6 = BitVec.ofNat 64 (dgRaw a / 2 ^ 35) ∧ t.getReg .x28 = BitVec.ofNat 64 (dw a 0 / 2 ^ 29 % 2 ^ (dgPos a).uLog) ∧
       t.getReg .x16 = 0x1400#64 ∧ t.getReg .x17 = 0x1470#64 ∧ t.getReg .x30 = 0x1410#64 := by
@@ -193,9 +199,9 @@ theorem dh_store {image : Image} {p : Word} (hc : CodeAt image p CODE_decode_hms
   have hu : 4 ≤ (dgPos a).uLog ∧ (dgPos a).uLog ≤ 6 := by
     simp only [Pos.uLog, Pos.sh, shallow]; split_ifs <;> omega
   have h16' : s.getReg .x16 = BitVec.ofNat 64 (dgPos a).lf1.val := h16
-  have s1 := symRun_reloc dhSymB dhIndB (CodeAt.sub hc 23 29 (by decide)) s hpc (by
+  have s1 := symRun_reloc dhSymB dhIndB (CodeAt.sub hc 22 28 (by decide)) s hpc (by
     simp only [Result.obligs, dhSymB.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h31]; decide)
-  generalize hq1 : dhSymB.res.pc.eval s + (p + BitVec.ofNat 64 (4 * 23) - 0x1000#64) = q1 at *
+  generalize hq1 : dhSymB.res.pc.eval s + (p + BitVec.ofNat 64 (4 * 22) - 0x1000#64) = q1 at *
   have eU := uLog_val _ _ hL.2.1 hL.2.2.2
   rw [← h16', ← h12] at eU
   have e511 : s.getReg .x14 &&& 511#64 = BitVec.ofNat 64 (dgPos a).lf0.val := by
@@ -227,24 +233,27 @@ theorem dh_store {image : Image} {p : Word} (hc : CodeAt image p CODE_decode_hms
     simp only [dhSymB.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
     rcases hkv with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [Addr.eval, E.eval, h31] <;> lane_ne
   have r1 : RegsPreserved [.x6, .x7, .x28, .x29] s (dhSymB.res.st.toState s q1) := SymState.regsPreserved rfl s _
-  have p1 : (dhSymB.res.st.toState s q1).pc = p + BitVec.ofNat 64 (4 * 52) := hq1.symm.trans (bv_reloc_off p _ _ _ (by simp [dhSymB.res, E.eval]))
+  have p1 : (dhSymB.res.st.toState s q1).pc = p + BitVec.ofNat 64 (4 * 50) := hq1.symm.trans (bv_reloc_off p _ _ _ (by simp [dhSymB.res, E.eval]))
   generalize dhSymB.res.st.toState s q1 = t1 at *
   have g5 := (r1 .x5 (by decide)).trans h5
-  obtain ⟨t2, s2, v2, p2, r2, m2⟩ := read_block hc 52 12 rfl (by decide) dhSymC dhIndC rfl t1 p1 (by
+  obtain ⟨t2, s2, v2, p2, r2, m2⟩ := read_block hc 50 11 rfl (by decide) dhSymC dhIndC rfl t1 p1 (by
     simp only [Result.obligs, dhSymC.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, g5]; decide)
   replace r2 : RegsPreserved [.x6, .x16, .x17, .x29, .x30] t1 t2 := r2 _ rfl
   have w2 : t1.getMem 0x1050#64 = BitVec.ofNat 64 (dw a 2) := (m1 _ (by decide)).trans (hout_dw hout 2 (by decide))
   have w3 : t1.getMem 0x1058#64 = BitVec.ofNat 64 (dw a 3) := (m1 _ (by decide)).trans (hout_dw hout 3 (by decide))
   refine ⟨t2, s1.trans s2, p2.trans (bv_reloc_off p _ _ _ (by simp [dhSymC.res, E.eval])), r1.trans r2 (by decide) (by decide), fun m hm => (m2 m).trans (m1 m hm),
-    ⟨(m2 _).trans H.pos, fun l hl => (m2 _).trans (H.leaf l hl), (m2 _).trans H.own0, (m2 _).trans H.uLog⟩, ?_, (r2 _ (by decide)).trans e28, v2 _, v2 _, v2 _⟩
-  have e : t2.getReg .x6 = t1.getReg .x6 ||| (t1.getMem (t1.getReg .x5 + 16#64) &&& 3#64) <<< 43 ||| (t1.getMem (t1.getReg .x5 + 24#64) &&& 1#64) <<< 45 := v2 _
-  rw [e, g5, show t1.getMem (0x1040#64 + 24#64) = _ from w3, show t1.getMem (0x1040#64 + 16#64) = _ from w2, e6, show (3#64 : Word) = BitVec.ofNat 64 (2 ^ 2 - 1) from rfl,
-    and_nat 2 (by decide) l2, or_nat 43 (by decide) (by omega) (by omega), show (1#64 : Word) = BitVec.ofNat 64 (2 ^ 1 - 1) from rfl, and_nat 1 (by decide) l3,
-    or_nat 45 (by decide) (by omega) (by omega)]
-  congr 1; omega
+    ⟨(m2 _).trans H.pos, fun l hl => (m2 _).trans (H.leaf l hl), (m2 _).trans H.own0, (m2 _).trans H.uLog⟩, ?_, (r2 _ (by decide)).trans e28, ?_, ?_, ?_⟩
+  · have e : t2.getReg .x6 = t1.getReg .x6 ||| (t1.getMem (t1.getReg .x5 + 16#64) &&& 3#64) <<< 43 ||| (t1.getMem (t1.getReg .x5 + 24#64) &&& 1#64) <<< 45 := v2 _
+    rw [e, g5, show t1.getMem (0x1040#64 + 24#64) = _ from w3, show t1.getMem (0x1040#64 + 16#64) = _ from w2, e6, show (3#64 : Word) = BitVec.ofNat 64 (2 ^ 2 - 1) from rfl,
+      and_nat 2 (by decide) l2, or_nat 43 (by decide) (by omega) (by omega), show (1#64 : Word) = BitVec.ofNat 64 (2 ^ 1 - 1) from rfl, and_nat 1 (by decide) l3,
+      or_nat 45 (by decide) (by omega) (by omega)]
+    congr 1; omega
+  · rw [v2]; simp [dhSymC.res, RegFile.get, E.eval, BinOp.eval, g5]
+  · rw [v2]; simp [dhSymC.res, RegFile.get, E.eval, BinOp.eval, g5]
+  · rw [v2]; simp [dhSymC.res, RegFile.get, E.eval, BinOp.eval, g5]
 
-private def dl4 : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 64).take 9
-private def dl3 : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 73).take 9
+private def dl4 : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 61).take 9
+private def dl3 : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 70).take 9
 shrincs_block dlSym4 := symRun {} dl4 0x1000#64 50
 shrincs_block dlSym3 := symRun {} dl3 0x1000#64 50
 private theorem dlInd4 : allPcIndep dl4 = true := rfl
@@ -254,18 +263,18 @@ private theorem dlInd3 : allPcIndep dl3 = true := rfl
 
 /-- One turn of the loop for leaves of 4 bits. -/
 theorem leaf_turn4 {image : Image} {p : Word} (hc : CodeAt image p CODE_decode_hmsg_fields) (r T o : Nat) (hr : r < 2) (hT : T < 2 ^ 64) (ho : o < 512)
-    (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 64)) (h16 : s.getReg .x16 = BitVec.ofNat 64 (0x1400 + 8 * r)) (hB : s.getReg .x30 = BitVec.ofNat 64 (0x1400 + 8 * 2))
+    (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 61)) (h16 : s.getReg .x16 = BitVec.ofNat 64 (0x1400 + 8 * r)) (hB : s.getReg .x30 = BitVec.ofNat 64 (0x1400 + 8 * 2))
     (h6 : s.getReg .x6 = BitVec.ofNat 64 T) (h28 : s.getReg .x28 = BitVec.ofNat 64 o) :
-    ∃ t, Steps image s 9 9 t ∧ t.pc = p + BitVec.ofNat 64 (4 * if r + 1 < 2 then 64 else 73) ∧ RegsPreserved [.x6, .x16, .x28, .x29] s t ∧
+    ∃ t, Steps image s 9 9 t ∧ t.pc = p + BitVec.ofNat 64 (4 * if r + 1 < 2 then 61 else 70) ∧ RegsPreserved [.x6, .x16, .x28, .x29] s t ∧
       t.getReg .x16 = BitVec.ofNat 64 (0x1400 + 8 * (r + 1)) ∧ t.getReg .x6 = BitVec.ofNat 64 (T / 2 ^ 4) ∧ t.getReg .x28 = BitVec.ofNat 64 ((o * 2 ^ 4 + T % 2 ^ 4) % 512) ∧
       t.getMem (BitVec.ofNat 64 (0x1400 + 8 * r)) = BitVec.ofNat 64 (T % 2 ^ 4) ∧ t.getMem (BitVec.ofNat 64 (0x1480 + 8 * r)) = BitVec.ofNat 64 o ∧
       ∀ m, m ≠ BitVec.ofNat 64 (0x1400 + 8 * r) → m ≠ BitVec.ofNat 64 (0x1480 + 8 * r) → t.getMem m = s.getMem m := by
   have hMB : MEMORY_BYTES = 2 ^ 24 := rfl
   have e128 : BitVec.ofNat 64 (0x1400 + 8 * r) + 128#64 = BitVec.ofNat 64 (0x1480 + 8 * r) := (bv_ofNat_add _ 128).trans (congrArg _ (by omega))
-  have s1 := symRun_reloc dlSym4 dlInd4 (CodeAt.sub hc 64 9 (by decide)) s hpc (by
+  have s1 := symRun_reloc dlSym4 dlInd4 (CodeAt.sub hc 61 9 (by decide)) s hpc (by
     simp only [Result.obligs, dlSym4.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h16]
     refine ⟨?_, ?_⟩ <;> lane_acc)
-  generalize hq1 : dlSym4.res.pc.eval s + (p + BitVec.ofNat 64 (4 * 64) - 0x1000#64) = q1 at *
+  generalize hq1 : dlSym4.res.pc.eval s + (p + BitVec.ofNat 64 (4 * 61) - 0x1000#64) = q1 at *
   have eT : s.getReg .x6 &&& 15#64 = BitVec.ofNat 64 (T % 2 ^ 4) := by rw [h6]; exact and_nat 4 (by decide) hT
   have hm : ∀ m, m ≠ BitVec.ofNat 64 (0x1400 + 8 * r) → m ≠ BitVec.ofNat 64 (0x1480 + 8 * r) → (dlSym4.res.st.toState s q1).getMem m = s.getMem m := fun m h1 h2 => by
     rw [SymState.toState_getMem, memEval_eq_of_ne]
@@ -290,18 +299,18 @@ theorem leaf_turn4 {image : Image} {p : Word} (hc : CodeAt image p CODE_decode_h
 
 /-- One turn of the loop for leaves of 3 bits. -/
 theorem leaf_turn3 {image : Image} {p : Word} (hc : CodeAt image p CODE_decode_hmsg_fields) (r T o : Nat) (hr : r < 14) (hT : T < 2 ^ 64) (ho : o < 512)
-    (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 73)) (h16 : s.getReg .x16 = BitVec.ofNat 64 (0x1400 + 8 * r)) (hB : s.getReg .x17 = BitVec.ofNat 64 (0x1400 + 8 * 14))
+    (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 70)) (h16 : s.getReg .x16 = BitVec.ofNat 64 (0x1400 + 8 * r)) (hB : s.getReg .x17 = BitVec.ofNat 64 (0x1400 + 8 * 14))
     (h6 : s.getReg .x6 = BitVec.ofNat 64 T) (h28 : s.getReg .x28 = BitVec.ofNat 64 o) :
-    ∃ t, Steps image s 9 9 t ∧ t.pc = p + BitVec.ofNat 64 (4 * if r + 1 < 14 then 73 else 82) ∧ RegsPreserved [.x6, .x16, .x28, .x29] s t ∧
+    ∃ t, Steps image s 9 9 t ∧ t.pc = p + BitVec.ofNat 64 (4 * if r + 1 < 14 then 70 else 79) ∧ RegsPreserved [.x6, .x16, .x28, .x29] s t ∧
       t.getReg .x16 = BitVec.ofNat 64 (0x1400 + 8 * (r + 1)) ∧ t.getReg .x6 = BitVec.ofNat 64 (T / 2 ^ 3) ∧ t.getReg .x28 = BitVec.ofNat 64 ((o * 2 ^ 3 + T % 2 ^ 3) % 512) ∧
       t.getMem (BitVec.ofNat 64 (0x1400 + 8 * r)) = BitVec.ofNat 64 (T % 2 ^ 3) ∧ t.getMem (BitVec.ofNat 64 (0x1480 + 8 * r)) = BitVec.ofNat 64 o ∧
       ∀ m, m ≠ BitVec.ofNat 64 (0x1400 + 8 * r) → m ≠ BitVec.ofNat 64 (0x1480 + 8 * r) → t.getMem m = s.getMem m := by
   have hMB : MEMORY_BYTES = 2 ^ 24 := rfl
   have e128 : BitVec.ofNat 64 (0x1400 + 8 * r) + 128#64 = BitVec.ofNat 64 (0x1480 + 8 * r) := (bv_ofNat_add _ 128).trans (congrArg _ (by omega))
-  have s1 := symRun_reloc dlSym3 dlInd3 (CodeAt.sub hc 73 9 (by decide)) s hpc (by
+  have s1 := symRun_reloc dlSym3 dlInd3 (CodeAt.sub hc 70 9 (by decide)) s hpc (by
     simp only [Result.obligs, dlSym3.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h16]
     refine ⟨?_, ?_⟩ <;> lane_acc)
-  generalize hq1 : dlSym3.res.pc.eval s + (p + BitVec.ofNat 64 (4 * 73) - 0x1000#64) = q1 at *
+  generalize hq1 : dlSym3.res.pc.eval s + (p + BitVec.ofNat 64 (4 * 70) - 0x1000#64) = q1 at *
   have eT : s.getReg .x6 &&& 7#64 = BitVec.ofNat 64 (T % 2 ^ 3) := by rw [h6]; exact and_nat 3 (by decide) hT
   have hm : ∀ m, m ≠ BitVec.ofNat 64 (0x1400 + 8 * r) → m ≠ BitVec.ofNat 64 (0x1480 + 8 * r) → (dlSym3.res.st.toState s q1).getMem m = s.getMem m := fun m h1 h2 => by
     rw [SymState.toState_getMem, memEval_eq_of_ne]
@@ -335,7 +344,7 @@ structure LeafInv (t : MachineState) (X : Nat) (O : Nat → Nat) (r : Nat) : Pro
   own : ∀ j < r, t.getMem (BitVec.ofNat 64 (0x1480 + 8 * j)) = BitVec.ofNat 64 (O j)
 
 /-- Where the loop for round `r` starts. -/
-def leafPc (r : Nat) : Nat := if r < 2 then 64 else if r < 14 then 73 else 82
+def leafPc (r : Nat) : Nat := if r < 2 then 61 else if r < 14 then 70 else 79
 
 theorem leaf_step {image : Image} {p : Word} (hc : CodeAt image p CODE_decode_hmsg_fields) (X : Nat) (hX : X < 2 ^ 81) (O : Nat → Nat) (hO : ∀ r, O r < 512)
     (hOs : ∀ r < 14, O (r + 1) = (O r * 2 ^ roundL r + X / 2 ^ leafBit r % 2 ^ roundL r) % 512) (r : Nat) (hr : r < 14) (s : MachineState)
@@ -382,7 +391,7 @@ theorem leaf_step {image : Image} {p : Word} (hc : CodeAt image p CODE_decode_hm
 theorem leaf_loop {image : Image} {p : Word} (hc : CodeAt image p CODE_decode_hmsg_fields) (X : Nat) (hX : X < 2 ^ 81) (O : Nat → Nat) (hO : ∀ r, O r < 512)
     (hOs : ∀ r < 14, O (r + 1) = (O r * 2 ^ roundL r + X / 2 ^ leafBit r % 2 ^ roundL r) % 512) :
     ∀ n r, r + n = 14 → ∀ s : MachineState, s.pc = p + BitVec.ofNat 64 (4 * leafPc r) → LeafInv s X O r →
-      ∃ t, Steps image s (9 * n) (9 * n) t ∧ t.pc = p + BitVec.ofNat 64 (4 * 82) ∧ RegsPreserved [.x6, .x16, .x28, .x29] s t ∧ LeafInv t X O 14 ∧
+      ∃ t, Steps image s (9 * n) (9 * n) t ∧ t.pc = p + BitVec.ofNat 64 (4 * 79) ∧ RegsPreserved [.x6, .x16, .x28, .x29] s t ∧ LeafInv t X O 14 ∧
         MemEqOutside [(0x1400, 0x1500)] s t := by
   intro n
   induction n with
@@ -396,41 +405,56 @@ theorem leaf_loop {image : Image} {p : Word} (hc : CodeAt image p CODE_decode_hm
     obtain ⟨u, su, pu, ru, Iu, mu⟩ := ih (r + 1) (by omega) t pt It
     exact ⟨u, (st.trans su).of_eq (by ring) (by ring), pu, rt.trans ru (fun _ h => h) (fun _ h => h), Iu, mt.trans mu⟩
 
-/-! ### Word numbers of the middle rounds -/
+/-! ### Word numbers of the weighted rounds -/
 
-private def dlK1 : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 106).take 3
-private def dlK2 : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 110).take 3
+private def dlK1 : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 107).take 3
+private def dlK2 : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 111).take 3
 shrincs_block dlSymK1 := symRun {} dlK1 0x1000#64 50
 shrincs_block dlSymK2 := symRun {} dlK2 0x1000#64 50
 private theorem dlIndK1 : allPcIndep dlK1 = true := rfl
 private theorem dlIndK2 : allPcIndep dlK2 = true := rfl
 
 theorem tab_byte : ∀ k < 255, tabWord (k / 8) / 2 ^ (8 * (k % 8)) % 256 = midTab.getD k 0 ∧ tabWord (k / 8) < 2 ^ 64 := by decide +kernel
+theorem r0_tab_byte : ∀ k < 255, r0TabWord (k / 8) / 2 ^ (8 * (k % 8)) % 256 = r0Tab.getD k 0 ∧ r0TabWord (k / 8) < 2 ^ 64 := by decide +kernel
+theorem r1_tab_byte : ∀ k < 255, r1TabWord (k / 8) / 2 ^ (8 * (k % 8)) % 256 = r1Tab.getD k 0 ∧ r1TabWord (k / 8) < 2 ^ 64 := by decide +kernel
+theorem r14_tab_byte : ∀ k < 255, r14TabWord (k / 8) / 2 ^ (8 * (k % 8)) % 256 = r14Tab.getD k 0 ∧ r14TabWord (k / 8) < 2 ^ 64 := by decide +kernel
 
-theorem mt_byte {s : MachineState} (h : MidTabAt s) {k : Nat} (hk : k < 255) : (s.getByte (BitVec.ofNat 64 (0xfff970 + k))).zeroExtend 64 = BitVec.ofNat 64 (midTab.getD k 0) := by
-  have e1 : (BitVec.ofNat 64 0xfff970).toNat = 0xfff970 := rfl
-  have h1 := getByte_aligned_eq s (BitVec.ofNat 64 0xfff970) (by omega) (k / 8) (k % 8) (Nat.mod_lt _ (by decide)) (by omega)
-  obtain ⟨t1, t2⟩ := tab_byte k hk
-  have t3 : midTab.getD k 0 < 256 := t1 ▸ Nat.mod_lt _ (by decide)
-  rw [e1, Nat.div_add_mod, bv_ofNat_add, h _ (by omega)] at h1
+theorem tab_byte_mem {s : MachineState} {base : Nat} {tab : List Nat} {tw : Nat → Nat} (hb8 : base % 8 = 0) (hb : base + 256 < 2 ^ 64)
+    (hmem : ∀ i < 32, s.getMem (BitVec.ofNat 64 (base + 8 * i)) = BitVec.ofNat 64 (tw i))
+    (htb : ∀ k < 255, tw (k / 8) / 2 ^ (8 * (k % 8)) % 256 = tab.getD k 0 ∧ tw (k / 8) < 2 ^ 64) {k : Nat} (hk : k < 255) :
+    (s.getByte (BitVec.ofNat 64 (base + k))).zeroExtend 64 = BitVec.ofNat 64 (tab.getD k 0) := by
+  have e1 : (BitVec.ofNat 64 base).toNat = base := bv_ofNat_toNat_of_lt (by omega)
+  have h1 := getByte_aligned_eq s (BitVec.ofNat 64 base) (by omega) (k / 8) (k % 8) (Nat.mod_lt _ (by decide)) (by omega)
+  obtain ⟨t1, t2⟩ := htb k hk
+  have t3 : tab.getD k 0 < 256 := t1 ▸ Nat.mod_lt _ (by decide)
+  rw [e1, Nat.div_add_mod, bv_ofNat_add, hmem _ (by omega)] at h1
   rw [h1]
   apply BitVec.eq_of_toNat_eq
   rw [bv_ofNat_toNat_of_lt (lt_trans t3 (by decide)), BitVec.zeroExtend, BitVec.toNat_setWidth, extractByte, BitVec.truncate, BitVec.toNat_setWidth,
     BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, bv_ofNat_toNat_of_lt t2, Nat.mul_comm (k % 8) 8]
   generalize 8 * (k % 8) = z at *
-  generalize tabWord (k / 8) / 2 ^ z = y at *
+  generalize tw (k / 8) / 2 ^ z = y at *
   omega
 
-/-- The `lbu` of the loop: from a rank to a plain word number. -/
-theorem lbu_mt {image : Image} {p : Word} (hc : CodeAt image p CODE_decode_hmsg_fields) (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 109)) (hro : MidTabAt s) {k : Nat} (hk : k < 255)
+theorem mt_byte {s : MachineState} (h : MidTabAt s) {k : Nat} (hk : k < 255) : (s.getByte (BitVec.ofNat 64 (0xfff970 + k))).zeroExtend 64 = BitVec.ofNat 64 (midTab.getD k 0) :=
+  tab_byte_mem (by decide) (by decide) h.mid tab_byte hk
+theorem r0_byte {s : MachineState} (h : MidTabAt s) {k : Nat} (hk : k < 255) : (s.getByte (BitVec.ofNat 64 (0xffe4f0 + k))).zeroExtend 64 = BitVec.ofNat 64 (r0Tab.getD k 0) :=
+  tab_byte_mem (by decide) (by decide) h.r0 r0_tab_byte hk
+theorem r1_byte {s : MachineState} (h : MidTabAt s) {k : Nat} (hk : k < 255) : (s.getByte (BitVec.ofNat 64 (0xffe5f0 + k))).zeroExtend 64 = BitVec.ofNat 64 (r1Tab.getD k 0) :=
+  tab_byte_mem (by decide) (by decide) h.r1 r1_tab_byte hk
+theorem r14_byte {s : MachineState} (h : MidTabAt s) {k : Nat} (hk : k < 255) : (s.getByte (BitVec.ofNat 64 (0xffe6f0 + k))).zeroExtend 64 = BitVec.ofNat 64 (r14Tab.getD k 0) :=
+  tab_byte_mem (by decide) (by decide) h.r14 r14_tab_byte hk
+
+/-- The `lbu` of the middle-round loop: from a rank to a plain word number. -/
+theorem lbu_mt {image : Image} {p : Word} (hc : CodeAt image p CODE_decode_hmsg_fields) (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 110)) (hro : MidTabAt s) {k : Nat} (hk : k < 255)
     (h28 : s.getReg .x28 = BitVec.ofNat 64 (k + 0x1000000)) :
-    ∃ t, Steps image s 1 1 t ∧ t.pc = p + BitVec.ofNat 64 (4 * 110) ∧ RegsPreserved [.x28] s t ∧ t.getReg .x28 = BitVec.ofNat 64 (midTab.getD k 0) ∧ ∀ m, t.getMem m = s.getMem m := by
+    ∃ t, Steps image s 1 1 t ∧ t.pc = p + BitVec.ofNat 64 (4 * 111) ∧ RegsPreserved [.x28] s t ∧ t.getReg .x28 = BitVec.ofNat 64 (midTab.getD k 0) ∧ ∀ m, t.getMem m = s.getMem m := by
   have hMB : MEMORY_BYTES = 2 ^ 24 := rfl
   have hA : s.getReg .x28 + signExtend12 0x970#12 = BitVec.ofNat 64 (0xfff970 + k) := by
     rw [h28, show signExtend12 0x970#12 = BitVec.ofNat 64 (2 ^ 64 - 1680) from by decide, bv_ofNat_add]
     apply BitVec.eq_of_toNat_eq
     rw [BitVec.toNat_ofNat, BitVec.toNat_ofNat]; omega
-  have st := Steps.of_lbu (rd := .x28) (rs1 := .x28) (off := 0x970#12) ((CodeAt.fetch_at hc 109 _ rfl s hpc).trans rfl) (accessValid_of_nat _ _ (by rw [hA, wof]; omega) (by omega))
+  have st := Steps.of_lbu (rd := .x28) (rs1 := .x28) (off := 0x970#12) ((CodeAt.fetch_at hc 110 _ rfl s hpc).trans rfl) (accessValid_of_nat _ _ (by rw [hA, wof]; omega) (by omega))
   rw [hA, mt_byte hro hk] at st
   refine ⟨_, st, ?_, fun r hr => ?_, ?_, fun m => ?_⟩
   · change s.pc + 4#64 = _
@@ -440,26 +464,32 @@ theorem lbu_mt {image : Image} {p : Word} (hc : CodeAt image p CODE_decode_hmsg_
   · rw [MachineState.getReg_setPC]; exact MachineState.getReg_setReg_eq (by decide)
   · simp
 
+theorem MidTabAt.keep {s t : MachineState} (h : MidTabAt s) (hm : ∀ n, 0x2000 ≤ n → n < 2 ^ 64 → t.getMem (BitVec.ofNat 64 n) = s.getMem (BitVec.ofNat 64 n)) : MidTabAt t :=
+  ⟨fun i hi => (hm _ (by omega) (by omega)).trans (h.r0 i hi),
+   fun i hi => (hm _ (by omega) (by omega)).trans (h.r1 i hi),
+   fun i hi => (hm _ (by omega) (by omega)).trans (h.r14 i hi),
+   fun i hi => (hm _ (by omega) (by omega)).trans (h.mid i hi)⟩
+
 theorem rk_turn {image : Image} {p : Word} (hc : CodeAt image p CODE_decode_hmsg_fields) (A Q T : Nat) (hA8 : A % 8 = 0) (hA : A < 0x2000) (hE : Q < 0x2000) (hT : T < 2 ^ 64) (s : MachineState)
-    (hpc : s.pc = p + BitVec.ofNat 64 (4 * 106)) (hro : MidTabAt s)
+    (hpc : s.pc = p + BitVec.ofNat 64 (4 * 107)) (hro : MidTabAt s)
     (h16 : s.getReg .x16 = BitVec.ofNat 64 A) (h30 : s.getReg .x30 = BitVec.ofNat 64 Q) (h7 : s.getReg .x7 = 255#64) (h29 : s.getReg .x29 = 0x1000000#64) (h6 : s.getReg .x6 = BitVec.ofNat 64 T) :
-    ∃ t, Steps image s 7 13 t ∧ t.pc = p + BitVec.ofNat 64 (4 * if A + 8 < Q then 106 else 113) ∧ RegsPreserved [.x6, .x16, .x28] s t ∧ t.getReg .x16 = BitVec.ofNat 64 (A + 8) ∧
+    ∃ t, Steps image s 7 13 t ∧ t.pc = p + BitVec.ofNat 64 (4 * if A + 8 < Q then 107 else 114) ∧ RegsPreserved [.x6, .x16, .x28] s t ∧ t.getReg .x16 = BitVec.ofNat 64 (A + 8) ∧
       t.getReg .x6 = BitVec.ofNat 64 (T / 255) ∧ t.getMem (BitVec.ofNat 64 A) = BitVec.ofNat 64 (midTab.getD (T % 255) 0) ∧ ∀ m, m ≠ BitVec.ofNat 64 A → t.getMem m = s.getMem m := by
   have hMB : MEMORY_BYTES = 2 ^ 24 := rfl
-  obtain ⟨t1, s1, v1, p1, r1, m1⟩ := plain_block hc 106 3 rfl (by decide) dlSymK1 dlIndK1 rfl rfl s hpc
+  obtain ⟨t1, s1, v1, p1, r1, m1⟩ := plain_block hc 107 3 rfl (by decide) dlSymK1 dlIndK1 rfl rfl s hpc
   replace r1 : RegsPreserved [.x6, .x28] s t1 := r1 _ rfl
   have e6 : t1.getReg .x6 = BitVec.ofNat 64 (T / 255) := by
     rw [← rv64_divu_ofNat T 255 hT (by decide) (by decide), ← h6, ← h7]; exact v1 _
   have e28 : t1.getReg .x28 = BitVec.ofNat 64 (T % 255 + 0x1000000) := by
     rw [← bv_ofNat_add, ← rv64_remu_ofNat T 255 hT (by decide) (by decide), ← h6, ← h7, ← h29]; exact v1 _
-  obtain ⟨t2, s2, p2, r2, f28, m2⟩ := lbu_mt hc t1 (p1.trans (bv_reloc_off p _ _ _ (by simp [dlSymK1.res, E.eval]))) (fun i hi => (m1 _).trans (hro i hi)) (Nat.mod_lt _ (by decide)) e28
+  obtain ⟨t2, s2, p2, r2, f28, m2⟩ := lbu_mt hc t1 (p1.trans (bv_reloc_off p _ _ _ (by simp [dlSymK1.res, E.eval]))) (hro.keep fun n _ _ => m1 _) (Nat.mod_lt _ (by decide)) e28
   have r02 : RegsPreserved [.x6, .x28] s t2 := r1.trans r2 (fun _ h => h) (by decide)
   have g16 := (r02 .x16 (by decide)).trans h16
   have g30 := (r02 .x30 (by decide)).trans h30
-  have s3 := symRun_reloc dlSymK2 dlIndK2 (CodeAt.sub hc 110 3 (by decide)) t2 p2 (by
+  have s3 := symRun_reloc dlSymK2 dlIndK2 (CodeAt.sub hc 111 3 (by decide)) t2 p2 (by
     simp only [Result.obligs, dlSymK2.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, g16]
     lane_acc)
-  generalize hq1 : dlSymK2.res.pc.eval t2 + (p + BitVec.ofNat 64 (4 * 110) - 0x1000#64) = q1 at *
+  generalize hq1 : dlSymK2.res.pc.eval t2 + (p + BitVec.ofNat 64 (4 * 111) - 0x1000#64) = q1 at *
   have e16 : t2.getReg .x16 + 8#64 = BitVec.ofNat 64 (A + 8) := by rw [g16]; exact bv_ofNat_add _ 8
   have r3 : RegsPreserved [.x16] t2 (dlSymK2.res.st.toState t2 q1) := SymState.regsPreserved rfl t2 _
   refine ⟨_, ((s1.trans s2).trans s3).of_eq rfl rfl, ?_, (r02.mono (by decide)).trans r3 (c := [.x6, .x16, .x28]) (fun _ h => h) (by decide), e16, (r3 _ (by decide)).trans ((r2 _ (by decide)).trans e6), ?_, fun m h => ?_⟩
@@ -475,13 +505,10 @@ theorem rk_turn {image : Image} {p : Word} (hc : CodeAt image p CODE_decode_hmsg
     subst hkv
     simpa only [Addr.eval, E.eval, g16, BitVec.add_zero] using h
 
-theorem MidTabAt.keep {s t : MachineState} (h : MidTabAt s) (hm : ∀ n, 0x2000 ≤ n → n < 2 ^ 64 → t.getMem (BitVec.ofNat 64 n) = s.getMem (BitVec.ofNat 64 n)) : MidTabAt t :=
-  fun i hi => (hm _ (by omega) (by omega)).trans (h i hi)
-
 theorem rk_loop {image : Image} {p : Word} (hc : CodeAt image p CODE_decode_hmsg_fields) (Q : Nat) (hE : Q < 0x2000) :
-    ∀ n A T, A + 8 * (n + 1) = Q → A % 8 = 0 → T < 2 ^ 64 → ∀ s : MachineState, s.pc = p + BitVec.ofNat 64 (4 * 106) → MidTabAt s → s.getReg .x16 = BitVec.ofNat 64 A → s.getReg .x30 = BitVec.ofNat 64 Q →
+    ∀ n A T, A + 8 * (n + 1) = Q → A % 8 = 0 → T < 2 ^ 64 → ∀ s : MachineState, s.pc = p + BitVec.ofNat 64 (4 * 107) → MidTabAt s → s.getReg .x16 = BitVec.ofNat 64 A → s.getReg .x30 = BitVec.ofNat 64 Q →
       s.getReg .x7 = 255#64 → s.getReg .x29 = 0x1000000#64 → s.getReg .x6 = BitVec.ofNat 64 T →
-      ∃ t, Steps image s (7 * (n + 1)) (13 * (n + 1)) t ∧ t.pc = p + BitVec.ofNat 64 (4 * 113) ∧ RegsPreserved [.x6, .x16, .x28] s t ∧ t.getReg .x16 = BitVec.ofNat 64 Q ∧
+      ∃ t, Steps image s (7 * (n + 1)) (13 * (n + 1)) t ∧ t.pc = p + BitVec.ofNat 64 (4 * 114) ∧ RegsPreserved [.x6, .x16, .x28] s t ∧ t.getReg .x16 = BitVec.ofNat 64 Q ∧
         (∀ j ≤ n, t.getMem (BitVec.ofNat 64 (A + 8 * j)) = BitVec.ofNat 64 (midTab.getD (T / 255 ^ j % 255) 0)) ∧ MemEqOutside [(A, Q)] s t := by
   intro n
   induction n with
@@ -517,77 +544,205 @@ theorem rk_loop {image : Image} {p : Word} (hc : CodeAt image p CODE_decode_hmsg
         rw [bv_ofNat_toNat_of_lt (by omega)] at h0; omega
       · intro r hr; rw [List.mem_singleton.1 hr]; simp only; omega
 
-private def dfA : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 82).take 18
-private def dfB : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 100).take 6
-private def dfC : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 113).take 4
-shrincs_block dfSymA := symRun {} dfA 0x1000#64 50
+private def dfA0 : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 79).take 11
+private def dfA1 : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 91).take 4
+private def dfA2 : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 96).take 3
+private def dfA3 : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 100).take 1
+private def dfB : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 101).take 6
+private def dfC : List (BitVec 32) := (CODE_decode_hmsg_fields.drop 114).take 4
+shrincs_block dfSymA0 := symRun {} dfA0 0x1000#64 50
+shrincs_block dfSymA1 := symRun {} dfA1 0x1000#64 50
+shrincs_block dfSymA2 := symRun {} dfA2 0x1000#64 50
+shrincs_block dfSymA3 := symRun {} dfA3 0x1000#64 50
 shrincs_block dfSymB := symRun {} dfB 0x1000#64 50
 shrincs_block dfSymC := symRun {} dfC 0x1000#64 50
-private theorem dfIndA : allPcIndep dfA = true := rfl
+private theorem dfIndA0 : allPcIndep dfA0 = true := rfl
+private theorem dfIndA1 : allPcIndep dfA1 = true := rfl
+private theorem dfIndA2 : allPcIndep dfA2 = true := rfl
+private theorem dfIndA3 : allPcIndep dfA3 = true := rfl
 private theorem dfIndB : allPcIndep dfB = true := rfl
 private theorem dfIndC : allPcIndep dfC = true := rfl
 
-/-- Last leaf and owner, and the word numbers of rounds 0, 1 and 14. -/
-theorem df_mid {image : Image} {p : Word} (hc : CodeAt image p CODE_decode_hmsg_fields) (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 82)) (W F : Nat) (hW : W < 2 ^ 64)
+private theorem lbu_r0 {image : Image} {p : Word} (hc : CodeAt image p CODE_decode_hmsg_fields) (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 90)) (hro : MidTabAt s) {k : Nat} (hk : k < 255)
+    (h28 : s.getReg .x28 = BitVec.ofNat 64 (k + 0xffe000)) :
+    ∃ t, Steps image s 1 1 t ∧ t.pc = p + BitVec.ofNat 64 (4 * 91) ∧ RegsPreserved [.x28] s t ∧ t.getReg .x28 = BitVec.ofNat 64 (r0Tab.getD k 0) ∧ ∀ m, t.getMem m = s.getMem m := by
+  have hMB : MEMORY_BYTES = 2 ^ 24 := rfl
+  have hA : s.getReg .x28 + signExtend12 0x4f0#12 = BitVec.ofNat 64 (0xffe4f0 + k) := by
+    rw [h28, show signExtend12 0x4f0#12 = BitVec.ofNat 64 0x4f0 from by decide, bv_ofNat_add]; congr 1; omega
+  have st := Steps.of_lbu (rd := .x28) (rs1 := .x28) (off := 0x4f0#12) ((CodeAt.fetch_at hc 90 _ rfl s hpc).trans rfl) (accessValid_of_nat _ _ (by rw [hA, wof]; omega) (by omega))
+  rw [hA, r0_byte hro hk] at st
+  refine ⟨_, st, ?_, fun r hr => ?_, ?_, fun m => ?_⟩
+  · change s.pc + 4#64 = _; rw [hpc, BitVec.add_assoc]; congr 1
+  · rw [MachineState.getReg_setPC]; exact MachineState.getReg_setReg_ne s .x28 r _ (fun h => hr (by simp [h]))
+  · rw [MachineState.getReg_setPC]; exact MachineState.getReg_setReg_eq (by decide)
+  · simp
+
+private theorem lbu_r1 {image : Image} {p : Word} (hc : CodeAt image p CODE_decode_hmsg_fields) (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 95)) (hro : MidTabAt s) {k : Nat} (hk : k < 255)
+    (h28 : s.getReg .x28 = BitVec.ofNat 64 (k + 0xffe000)) :
+    ∃ t, Steps image s 1 1 t ∧ t.pc = p + BitVec.ofNat 64 (4 * 96) ∧ RegsPreserved [.x28] s t ∧ t.getReg .x28 = BitVec.ofNat 64 (r1Tab.getD k 0) ∧ ∀ m, t.getMem m = s.getMem m := by
+  have hMB : MEMORY_BYTES = 2 ^ 24 := rfl
+  have hA : s.getReg .x28 + signExtend12 0x5f0#12 = BitVec.ofNat 64 (0xffe5f0 + k) := by
+    rw [h28, show signExtend12 0x5f0#12 = BitVec.ofNat 64 0x5f0 from by decide, bv_ofNat_add]; congr 1; omega
+  have st := Steps.of_lbu (rd := .x28) (rs1 := .x28) (off := 0x5f0#12) ((CodeAt.fetch_at hc 95 _ rfl s hpc).trans rfl) (accessValid_of_nat _ _ (by rw [hA, wof]; omega) (by omega))
+  rw [hA, r1_byte hro hk] at st
+  refine ⟨_, st, ?_, fun r hr => ?_, ?_, fun m => ?_⟩
+  · change s.pc + 4#64 = _; rw [hpc, BitVec.add_assoc]; congr 1
+  · rw [MachineState.getReg_setPC]; exact MachineState.getReg_setReg_ne s .x28 r _ (fun h => hr (by simp [h]))
+  · rw [MachineState.getReg_setPC]; exact MachineState.getReg_setReg_eq (by decide)
+  · simp
+
+private theorem lbu_r14 {image : Image} {p : Word} (hc : CodeAt image p CODE_decode_hmsg_fields) (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 99)) (hro : MidTabAt s) {k : Nat} (hk : k < 255)
+    (h28 : s.getReg .x28 = BitVec.ofNat 64 (k + 0xffe000)) :
+    ∃ t, Steps image s 1 1 t ∧ t.pc = p + BitVec.ofNat 64 (4 * 100) ∧ RegsPreserved [.x28] s t ∧ t.getReg .x28 = BitVec.ofNat 64 (r14Tab.getD k 0) ∧ ∀ m, t.getMem m = s.getMem m := by
+  have hMB : MEMORY_BYTES = 2 ^ 24 := rfl
+  have hA : s.getReg .x28 + signExtend12 0x6f0#12 = BitVec.ofNat 64 (0xffe6f0 + k) := by
+    rw [h28, show signExtend12 0x6f0#12 = BitVec.ofNat 64 0x6f0 from by decide, bv_ofNat_add]; congr 1; omega
+  have st := Steps.of_lbu (rd := .x28) (rs1 := .x28) (off := 0x6f0#12) ((CodeAt.fetch_at hc 99 _ rfl s hpc).trans rfl) (accessValid_of_nat _ _ (by rw [hA, wof]; omega) (by omega))
+  rw [hA, r14_byte hro hk] at st
+  refine ⟨_, st, ?_, fun r hr => ?_, ?_, fun m => ?_⟩
+  · change s.pc + 4#64 = _; rw [hpc, BitVec.add_assoc]; congr 1
+  · rw [MachineState.getReg_setPC]; exact MachineState.getReg_setReg_ne s .x28 r _ (fun h => hr (by simp [h]))
+  · rw [MachineState.getReg_setPC]; exact MachineState.getReg_setReg_eq (by decide)
+  · simp
+
+/-- Last leaf and owner, and the weighted word numbers of rounds 0, 1 and 14. -/
+theorem df_mid {image : Image} {p : Word} (hc : CodeAt image p CODE_decode_hmsg_fields) (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 79)) (hro : MidTabAt s) (W F : Nat) (hW : W < 2 ^ 64)
     (hF : F = W / 2 ^ 14) (h16 : s.getReg .x16 = 0x1470#64) (h15 : s.getReg .x15 = BitVec.ofNat 64 W) :
-    ∃ t, Steps image s 18 36 t ∧ t.pc = p + BitVec.ofNat 64 (4 * 100) ∧ RegsPreserved [.x6, .x7, .x16, .x28] s t ∧ t.getReg .x16 = 0x1510#64 ∧
-      t.getMem 0x1470#64 = s.getReg .x6 ∧ t.getMem 0x14f0#64 = s.getReg .x28 ∧ t.getMem 0x1500#64 = BitVec.ofNat 64 (F / 5265 % 173) ∧
-      t.getMem 0x1508#64 = BitVec.ofNat 64 (F / 5265 / 173 % 167) ∧ t.getMem 0x1570#64 = BitVec.ofNat 64 (F / 5265 / 173 / 167 % 143) ∧
+    ∃ t, Steps image s 22 40 t ∧ t.pc = p + BitVec.ofNat 64 (4 * 101) ∧ RegsPreserved [.x6, .x7, .x28, .x29] s t ∧ t.getReg .x7 = 255#64 ∧
+      t.getMem 0x1470#64 = s.getReg .x6 ∧ t.getMem 0x14f0#64 = s.getReg .x28 ∧ t.getMem 0x1500#64 = BitVec.ofNat 64 (r0Tab.getD (F / 5265 % 255) 0) ∧
+      t.getMem 0x1508#64 = BitVec.ofNat 64 (r1Tab.getD (F / 5265 / 255 % 255) 0) ∧ t.getMem 0x1570#64 = BitVec.ofNat 64 (r14Tab.getD (F / 5265 / 255 / 255 % 255) 0) ∧
       MemEqOutside [(0x1470, 0x1478), (0x14f0, 0x1510), (0x1570, 0x1578)] s t := by
-  have s1 := symRun_reloc dfSymA dfIndA (CodeAt.sub hc 82 18 (by decide)) s hpc (by
-    simp only [Result.obligs, dfSymA.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h16]; decide)
-  generalize hq1 : dfSymA.res.pc.eval s + (p + BitVec.ofNat 64 (4 * 82) - 0x1000#64) = q1 at *
-  have rd : ∀ (off : Word) {v : E}, readMem {} ⟨some (.reg .x16), off⟩ dfSymA.res.st.mem = some (v, []) → (dfSymA.res.st.toState s q1).getMem (0x1470#64 + off) = v.eval s := fun off v h => by
-    rw [← read_reg _ s q1 .x16 _ h, h16]
-  have e0 : s.getReg .x15 >>> 14 = BitVec.ofNat 64 F := by rw [h15, shr_nat 14 hW, hF]
-  have e1 : rv64_divu (s.getReg .x15 >>> 14) 5265#64 = BitVec.ofNat 64 (F / 5265) := by rw [e0]; exact rv64_divu_ofNat _ _ (by omega) (by decide) (by decide)
-  have e2 : rv64_divu (rv64_divu (s.getReg .x15 >>> 14) 5265#64) 173#64 = BitVec.ofNat 64 (F / 5265 / 173) := by rw [e1]; exact rv64_divu_ofNat _ _ (by omega) (by decide) (by decide)
-  have e3 : rv64_divu (rv64_divu (rv64_divu (s.getReg .x15 >>> 14) 5265#64) 173#64) 167#64 = BitVec.ofNat 64 (F / 5265 / 173 / 167) := by
-    rw [e2]; exact rv64_divu_ofNat _ _ (by omega) (by decide) (by decide)
-  have g1 : rv64_remu (rv64_divu (s.getReg .x15 >>> 14) 5265#64) 173#64 = BitVec.ofNat 64 (F / 5265 % 173) := by rw [e1]; exact rv64_remu_ofNat _ _ (by omega) (by decide) (by decide)
-  have g2 : rv64_remu (rv64_divu (rv64_divu (s.getReg .x15 >>> 14) 5265#64) 173#64) 167#64 = BitVec.ofNat 64 (F / 5265 / 173 % 167) := by
-    rw [e2]; exact rv64_remu_ofNat _ _ (by omega) (by decide) (by decide)
-  have g3 : rv64_remu (rv64_divu (rv64_divu (rv64_divu (s.getReg .x15 >>> 14) 5265#64) 173#64) 167#64) 143#64 = BitVec.ofNat 64 (F / 5265 / 173 / 167 % 143) := by
-    rw [e3]; exact rv64_remu_ofNat _ _ (by omega) (by decide) (by decide)
-  refine ⟨_, s1, hq1.symm.trans (bv_reloc_off p _ _ _ (by simp [dfSymA.res, E.eval])), SymState.regsPreserved rfl s _, ?_, rd 0#64 rfl, rd 128#64 rfl, (rd 144#64 rfl).trans g1, (rd 152#64 rfl).trans g2,
-    (rd 256#64 rfl).trans g3, ?_⟩
-  · simp only [SymState.toState_getReg, dfSymA.res, RegFile.get, E.eval, BinOp.eval, h16, BitVec.reduceAdd]
-  · refine SymState.memEqOutside s _ fun kv hkv m hm => ?_
+  have s1 := symRun_reloc dfSymA0 dfIndA0 (CodeAt.sub hc 79 11 (by decide)) s hpc (by
+    simp only [Result.obligs, dfSymA0.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h16]; decide)
+  generalize hq1 : dfSymA0.res.pc.eval s + (p + BitVec.ofNat 64 (4 * 79) - 0x1000#64) = q1 at *
+  have p1 : (dfSymA0.res.st.toState s q1).pc = p + BitVec.ofNat 64 (4 * 90) := hq1.symm.trans (bv_reloc_off p _ _ _ (by simp [dfSymA0.res, E.eval]))
+  have r1 : RegsPreserved [.x6, .x7, .x28, .x29] s (dfSymA0.res.st.toState s q1) := SymState.regsPreserved rfl s _
+  have m1 : MemEqOutside [(0x1470, 0x1478), (0x14f0, 0x1510), (0x1570, 0x1578)] s (dfSymA0.res.st.toState s q1) := by
+    refine SymState.memEqOutside s _ fun kv hkv m hm => ?_
     have h1 := hm _ (List.mem_cons_self ..)
     have h2 := hm _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))
-    have h3 := hm _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))
-    simp only at h1 h2 h3
-    simp only [dfSymA.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
-    rcases hkv with rfl | rfl | rfl | rfl | rfl <;> simp only [Addr.eval, E.eval, h16] <;> lane_ne
+    simp only at h1 h2
+    simp only [dfSymA0.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
+    rcases hkv with rfl | rfl <;> simp only [Addr.eval, E.eval, h16] <;> lane_ne
+  have w14 : (dfSymA0.res.st.toState s q1).getMem 0x1470#64 = s.getReg .x6 := by
+    have h := read_reg dfSymA0.res.st s q1 .x16 0#64 rfl; rw [h16, BitVec.add_zero] at h; exact h
+  have o14 : (dfSymA0.res.st.toState s q1).getMem 0x14f0#64 = s.getReg .x28 := by
+    have h := read_reg dfSymA0.res.st s q1 .x16 128#64 rfl; rw [h16] at h; exact h
+  have e0 : s.getReg .x15 >>> 14 = BitVec.ofNat 64 F := by rw [h15, shr_nat 14 hW, hF]
+  have e1 : rv64_divu (s.getReg .x15 >>> 14) 5265#64 = BitVec.ofNat 64 (F / 5265) := by rw [e0]; exact rv64_divu_ofNat _ _ (by omega) (by decide) (by decide)
+  have e2 : rv64_divu (rv64_divu (s.getReg .x15 >>> 14) 5265#64) 255#64 = BitVec.ofNat 64 (F / 5265 / 255) := by rw [e1]; exact rv64_divu_ofNat _ _ (by omega) (by decide) (by decide)
+  have g1 : rv64_remu (rv64_divu (s.getReg .x15 >>> 14) 5265#64) 255#64 = BitVec.ofNat 64 (F / 5265 % 255) := by rw [e1]; exact rv64_remu_ofNat _ _ (by omega) (by decide) (by decide)
+  have t1_6 : (dfSymA0.res.st.toState s q1).getReg .x6 = BitVec.ofNat 64 (F / 5265 / 255) := by
+    simpa only [SymState.toState_getReg, dfSymA0.res, RegFile.get, E.eval, BinOp.eval, show ((14#64 : Word).toNat % 64) = 14 from rfl] using e2
+  have t1_7 : (dfSymA0.res.st.toState s q1).getReg .x7 = 255#64 := rfl
+  have t1_29 : (dfSymA0.res.st.toState s q1).getReg .x29 = 0xffe000#64 := rfl
+  have t1_28 : (dfSymA0.res.st.toState s q1).getReg .x28 = BitVec.ofNat 64 (F / 5265 % 255 + 0xffe000) := by
+    have : (dfSymA0.res.st.toState s q1).getReg .x28 = rv64_remu (rv64_divu (s.getReg .x15 >>> 14) 5265#64) 255#64 + 0xffe000#64 := rfl
+    rw [this, g1, bv_ofNat_add]
+  generalize dfSymA0.res.st.toState s q1 = t1 at *
+  have hro1 : MidTabAt t1 := hro.keep fun n h1 h2 => m1 _ fun r hr => by
+    rw [bv_ofNat_toNat_of_lt h2]; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl | rfl <;> simp only <;> omega
+  obtain ⟨t2, s2, p2, r2, t2_28, m2⟩ := lbu_r0 hc t1 p1 hro1 (Nat.mod_lt _ (by decide)) t1_28
+  have t2_16 : t2.getReg .x16 = 0x1470#64 := (r2 .x16 (by decide)).trans ((r1 .x16 (by decide)).trans h16)
+  have t2_6 : t2.getReg .x6 = BitVec.ofNat 64 (F / 5265 / 255) := (r2 .x6 (by decide)).trans t1_6
+  have t2_7 : t2.getReg .x7 = 255#64 := (r2 .x7 (by decide)).trans t1_7
+  have t2_29 : t2.getReg .x29 = 0xffe000#64 := (r2 .x29 (by decide)).trans t1_29
+  have s3 := symRun_reloc dfSymA1 dfIndA1 (CodeAt.sub hc 91 4 (by decide)) t2 p2 (by
+    simp only [Result.obligs, dfSymA1.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, t2_16]; decide)
+  generalize hq3 : dfSymA1.res.pc.eval t2 + (p + BitVec.ofNat 64 (4 * 91) - 0x1000#64) = q3 at *
+  have p3 : (dfSymA1.res.st.toState t2 q3).pc = p + BitVec.ofNat 64 (4 * 95) := hq3.symm.trans (bv_reloc_off p _ _ _ (by simp [dfSymA1.res, E.eval]))
+  have r3 : RegsPreserved [.x6, .x28] t2 (dfSymA1.res.st.toState t2 q3) := SymState.regsPreserved rfl t2 _
+  have m3 : ∀ m, m ≠ 0x1500#64 → (dfSymA1.res.st.toState t2 q3).getMem m = t2.getMem m := fun m hm => by
+    rw [SymState.toState_getMem, memEval_eq_of_ne]
+    intro kv hkv; simp only [dfSymA1.res, List.mem_cons, List.not_mem_nil, or_false] at hkv; subst hkv
+    simpa only [Addr.eval, E.eval, t2_16, show (5232#64 + 144#64 : Word) = 5376#64 from rfl] using hm
+  have k0 : (dfSymA1.res.st.toState t2 q3).getMem 0x1500#64 = BitVec.ofNat 64 (r0Tab.getD (F / 5265 % 255) 0) := by
+    have h := read_reg dfSymA1.res.st t2 q3 .x16 144#64 rfl; rw [t2_16] at h; exact h.trans t2_28
+  have t3_6 : (dfSymA1.res.st.toState t2 q3).getReg .x6 = BitVec.ofNat 64 (F / 5265 / 255 / 255) := by
+    have : (dfSymA1.res.st.toState t2 q3).getReg .x6 = rv64_divu (t2.getReg .x6) (t2.getReg .x7) := rfl
+    rw [this, t2_6, t2_7]; exact rv64_divu_ofNat _ _ (by omega) (by decide) (by decide)
+  have t3_28 : (dfSymA1.res.st.toState t2 q3).getReg .x28 = BitVec.ofNat 64 (F / 5265 / 255 % 255 + 0xffe000) := by
+    have : (dfSymA1.res.st.toState t2 q3).getReg .x28 = rv64_remu (t2.getReg .x6) (t2.getReg .x7) + t2.getReg .x29 := rfl
+    rw [this, t2_6, t2_7, t2_29, rv64_remu_ofNat _ _ (by omega) (by decide) (by decide), bv_ofNat_add]
+  generalize dfSymA1.res.st.toState t2 q3 = t3 at *
+  have hro3 : MidTabAt t3 := hro1.keep fun n h1 h2 => (m3 _ (adr_ne (by omega) (by decide) (by omega))).trans (m2 _)
+  obtain ⟨t4, s4, p4, r4, t4_28, m4⟩ := lbu_r1 hc t3 p3 hro3 (Nat.mod_lt _ (by decide)) t3_28
+  have t4_16 : t4.getReg .x16 = 0x1470#64 := (r4 .x16 (by decide)).trans ((r3 .x16 (by decide)).trans t2_16)
+  have t4_6 : t4.getReg .x6 = BitVec.ofNat 64 (F / 5265 / 255 / 255) := (r4 .x6 (by decide)).trans t3_6
+  have t4_7 : t4.getReg .x7 = 255#64 := (r4 .x7 (by decide)).trans ((r3 .x7 (by decide)).trans t2_7)
+  have t4_29 : t4.getReg .x29 = 0xffe000#64 := (r4 .x29 (by decide)).trans ((r3 .x29 (by decide)).trans t2_29)
+  have s5 := symRun_reloc dfSymA2 dfIndA2 (CodeAt.sub hc 96 3 (by decide)) t4 p4 (by
+    simp only [Result.obligs, dfSymA2.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, t4_16]; decide)
+  generalize hq5 : dfSymA2.res.pc.eval t4 + (p + BitVec.ofNat 64 (4 * 96) - 0x1000#64) = q5 at *
+  have p5 : (dfSymA2.res.st.toState t4 q5).pc = p + BitVec.ofNat 64 (4 * 99) := hq5.symm.trans (bv_reloc_off p _ _ _ (by simp [dfSymA2.res, E.eval]))
+  have r5 : RegsPreserved [.x28] t4 (dfSymA2.res.st.toState t4 q5) := SymState.regsPreserved rfl t4 _
+  have m5 : ∀ m, m ≠ 0x1508#64 → (dfSymA2.res.st.toState t4 q5).getMem m = t4.getMem m := fun m hm => by
+    rw [SymState.toState_getMem, memEval_eq_of_ne]
+    intro kv hkv; simp only [dfSymA2.res, List.mem_cons, List.not_mem_nil, or_false] at hkv; subst hkv
+    simpa only [Addr.eval, E.eval, t4_16, show (5232#64 + 152#64 : Word) = 5384#64 from rfl] using hm
+  have k1 : (dfSymA2.res.st.toState t4 q5).getMem 0x1508#64 = BitVec.ofNat 64 (r1Tab.getD (F / 5265 / 255 % 255) 0) := by
+    have h := read_reg dfSymA2.res.st t4 q5 .x16 152#64 rfl; rw [t4_16] at h; exact h.trans t4_28
+  have t5_28 : (dfSymA2.res.st.toState t4 q5).getReg .x28 = BitVec.ofNat 64 (F / 5265 / 255 / 255 % 255 + 0xffe000) := by
+    have : (dfSymA2.res.st.toState t4 q5).getReg .x28 = rv64_remu (t4.getReg .x6) (t4.getReg .x7) + t4.getReg .x29 := rfl
+    rw [this, t4_6, t4_7, t4_29, rv64_remu_ofNat _ _ (by omega) (by decide) (by decide), bv_ofNat_add]
+  generalize dfSymA2.res.st.toState t4 q5 = t5 at *
+  have hro5 : MidTabAt t5 := hro3.keep fun n h1 h2 => (m5 _ (adr_ne (by omega) (by decide) (by omega))).trans (m4 _)
+  obtain ⟨t6, s6, p6, r6, t6_28, m6⟩ := lbu_r14 hc t5 p5 hro5 (Nat.mod_lt _ (by decide)) t5_28
+  have t6_16 : t6.getReg .x16 = 0x1470#64 := (r6 .x16 (by decide)).trans ((r5 .x16 (by decide)).trans t4_16)
+  have s7 := symRun_reloc dfSymA3 dfIndA3 (CodeAt.sub hc 100 1 (by decide)) t6 p6 (by
+    simp only [Result.obligs, dfSymA3.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, t6_16]; decide)
+  generalize hq7 : dfSymA3.res.pc.eval t6 + (p + BitVec.ofNat 64 (4 * 100) - 0x1000#64) = q7 at *
+  have p7 : (dfSymA3.res.st.toState t6 q7).pc = p + BitVec.ofNat 64 (4 * 101) := hq7.symm.trans (bv_reloc_off p _ _ _ (by simp [dfSymA3.res, E.eval]))
+  have r7 : RegsPreserved [] t6 (dfSymA3.res.st.toState t6 q7) := SymState.regsPreserved rfl t6 _
+  have m7 : ∀ m, m ≠ 0x1570#64 → (dfSymA3.res.st.toState t6 q7).getMem m = t6.getMem m := fun m hm => by
+    rw [SymState.toState_getMem, memEval_eq_of_ne]
+    intro kv hkv; simp only [dfSymA3.res, List.mem_cons, List.not_mem_nil, or_false] at hkv; subst hkv
+    simpa only [Addr.eval, E.eval, t6_16, show (5232#64 + 256#64 : Word) = 5488#64 from rfl] using hm
+  have k14 : (dfSymA3.res.st.toState t6 q7).getMem 0x1570#64 = BitVec.ofNat 64 (r14Tab.getD (F / 5265 / 255 / 255 % 255) 0) := by
+    have h := read_reg dfSymA3.res.st t6 q7 .x16 256#64 rfl; rw [t6_16] at h; exact h.trans t6_28
+  generalize dfSymA3.res.st.toState t6 q7 = t7 at *
+  have r07 : RegsPreserved [.x6, .x7, .x28, .x29] s t7 :=
+    (((((r1.trans r2 (fun _ h => h) (by decide)).trans r3 (fun _ h => h) (by decide)).trans r4 (fun _ h => h) (by decide)).trans r5 (fun _ h => h) (by decide)).trans r6 (fun _ h => h) (by decide)).trans r7 (fun _ h => h) (by decide)
+  refine ⟨t7, ((((((s1.trans s2).trans s3).trans s4).trans s5).trans s6).trans s7).of_eq rfl rfl, p7, r07,
+    (r7 .x7 (by decide)).trans ((r6 .x7 (by decide)).trans ((r5 .x7 (by decide)).trans t4_7)),
+    (m7 _ (by decide)).trans ((m6 _).trans ((m5 _ (by decide)).trans ((m4 _).trans ((m3 _ (by decide)).trans ((m2 _).trans w14))))),
+    (m7 _ (by decide)).trans ((m6 _).trans ((m5 _ (by decide)).trans ((m4 _).trans ((m3 _ (by decide)).trans ((m2 _).trans o14))))),
+    (m7 _ (by decide)).trans ((m6 _).trans ((m5 _ (by decide)).trans ((m4 _).trans k0))),
+    (m7 _ (by decide)).trans ((m6 _).trans k1), k14, fun m hm => ?_⟩
+  have h2 := hm _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))
+  have h3 := hm _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_self ..)))
+  simp only at h2 h3
+  rw [m7 m (by rintro rfl; simp at h3), m6 m, m5 m (by rintro rfl; simp at h2), m4 m, m3 m (by rintro rfl; simp at h2), m2 m, m1 m hm]
 
 /-- The word numbers of rounds 2 to 13, and the return. One loop runs twice. -/
-theorem df_words {image : Image} {p : Word} (hc : CodeAt image p CODE_decode_hmsg_fields) (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 100)) (a : BitVec 256) (hout : HoutAt s a) (hro : MidTabAt s)
-    (h5 : s.getReg .x5 = 0x1040#64) (h16 : s.getReg .x16 = 0x1510#64) :
-    ∃ t, Steps image s 99 171 t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved [.x6, .x7, .x16, .x28, .x29, .x30, .x31] s t ∧
+theorem df_words {image : Image} {p : Word} (hc : CodeAt image p CODE_decode_hmsg_fields) (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 101)) (a : BitVec 256) (hout : HoutAt s a) (hro : MidTabAt s)
+    (h5 : s.getReg .x5 = 0x1040#64) (h7 : s.getReg .x7 = 255#64) (h16 : s.getReg .x16 = 0x1470#64) :
+    ∃ t, Steps image s 99 171 t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved [.x6, .x16, .x28, .x29, .x30, .x31] s t ∧
       (∀ j < 6, t.getMem (BitVec.ofNat 64 (0x1510 + 8 * j)) = BitVec.ofNat 64 (midTab.getD (dgF2 a / 255 ^ j % 255) 0)) ∧
       (∀ j < 6, t.getMem (BitVec.ofNat 64 (0x1540 + 8 * j)) = BitVec.ofNat 64 (midTab.getD (dgF3 a / 255 ^ j % 255) 0)) ∧ MemEqOutside [(0x1510, 0x1570)] s t := by
   obtain ⟨-, f2, f3, -⟩ := dg_fields a
   have l2 := dw_lt a 2
   have l3 := dw_lt a 3
-  obtain ⟨t1, s1, v1, p1, r1, m1⟩ := read_block hc 100 6 rfl (by decide) dfSymB dfIndB rfl s hpc (by
+  obtain ⟨t1, s1, v1, p1, r1, m1⟩ := read_block hc 101 6 rfl (by decide) dfSymB dfIndB rfl s hpc (by
     simp only [Result.obligs, dfSymB.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h5]; decide)
-  replace r1 : RegsPreserved [.x6, .x7, .x29, .x30, .x31] s t1 := r1 _ rfl
+  replace r1 : RegsPreserved [.x6, .x16, .x29, .x30, .x31] s t1 := r1 _ rfl
   have e6 : t1.getReg .x6 = BitVec.ofNat 64 (dgF2 a) := by
     have e : t1.getReg .x6 = s.getMem (s.getReg .x5 + 16#64) >>> 2 := v1 _
     rw [e, h5, show s.getMem (0x1040#64 + 16#64) = _ from hout_dw hout 2 (by decide), shr_nat 2 l2, f2]
+  have e16a : t1.getReg .x16 = 0x1510#64 := by
+    have e : t1.getReg .x16 = s.getReg .x16 + 160#64 := v1 _
+    rw [e, h16]; rfl
   have e30 : t1.getReg .x30 = 0x1540#64 := by
-    have e : t1.getReg .x30 = s.getReg .x16 + 48#64 := v1 _
-    rw [e, h16]; rfl
+    rw [v1 .x30]; simp only [dfSymB.res, RegFile.get, E.eval, BinOp.eval, h16]; decide
   have e31 : t1.getReg .x31 = 0x1570#64 := by
-    have e : t1.getReg .x31 = s.getReg .x16 + 96#64 := v1 _
-    rw [e, h16]; rfl
-  have e7 : t1.getReg .x7 = 255#64 := v1 _
+    rw [v1 .x31]; simp only [dfSymB.res, RegFile.get, E.eval, BinOp.eval, h16]; decide
+  have e7 : t1.getReg .x7 = 255#64 := (r1 .x7 (by decide)).trans h7
   have e29 : t1.getReg .x29 = 0x1000000#64 := v1 _
-  have o1 : MidTabAt t1 := fun i hi => (m1 _).trans (hro i hi)
+  have o1 : MidTabAt t1 := hro.keep fun n _ _ => m1 _
   obtain ⟨t2, s2, p2, r2, e16, w2, m2⟩ := rk_loop hc 0x1540 (by decide) 5 0x1510 _ rfl rfl (by rw [f2]; omega) t1 (p1.trans (bv_reloc_off p _ _ _ (by simp [dfSymB.res, E.eval]))) o1
-    ((r1 _ (by decide)).trans h16) e30 e7 e29 e6
+    e16a e30 e7 e29 e6
   have g5 : t2.getReg .x5 = 0x1040#64 := (r2 .x5 (by decide)).trans ((r1 .x5 (by decide)).trans h5)
-  obtain ⟨t3, s3, v3, p3, r3, m3⟩ := read_block hc 113 4 rfl (by decide) dfSymC dfIndC rfl t2 p2 (by
+  obtain ⟨t3, s3, v3, p3, r3, m3⟩ := read_block hc 114 4 rfl (by decide) dfSymC dfIndC rfl t2 p2 (by
     simp only [Result.obligs, dfSymC.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, g5]; decide)
   replace r3 : RegsPreserved [.x6, .x30] t2 t3 := r3 _ rfl
   have f6 : t3.getReg .x6 = BitVec.ofNat 64 (dgF3 a) := by
@@ -596,21 +751,21 @@ theorem df_words {image : Image} {p : Word} (hc : CodeAt image p CODE_decode_hms
   have f30 : t3.getReg .x30 = 0x1570#64 := by
     have e : t3.getReg .x30 = t2.getReg .x30 + 48#64 := v3 _
     rw [e, r2 _ (by decide), e30]; rfl
-  have q3 : t3.pc = p + BitVec.ofNat 64 (4 * 106) := by
+  have q3 : t3.pc = p + BitVec.ofNat 64 (4 * 107) := by
     rw [p3]; simp only [dfSymC.res, E.eval, CmpOp.eval, e16, (r2 .x31 (by decide)).trans e31]
     exact bv_reloc_off p _ _ _ (by decide)
   have o3 : MidTabAt t3 := o1.keep fun n h1 h2 => (m3 _).trans (m2 _ fun r hr => by rw [List.mem_singleton.1 hr, bv_ofNat_toNat_of_lt h2]; right; simp only; omega)
   obtain ⟨t4, s4, p4, r4, f16, w4, m4⟩ := rk_loop hc 0x1570 (by decide) 5 0x1540 _ rfl rfl (by rw [f3]; omega) t3 q3 o3
     ((r3 _ (by decide)).trans e16) f30 ((r3 _ (by decide)).trans ((r2 _ (by decide)).trans e7)) ((r3 _ (by decide)).trans ((r2 _ (by decide)).trans e29)) f6
   have k5 : t4.getReg .x5 = 0x1040#64 := (r4 .x5 (by decide)).trans ((r3 .x5 (by decide)).trans g5)
-  obtain ⟨t5, s5, v5, p5, r5, m5⟩ := read_block hc 113 4 rfl (by decide) dfSymC dfIndC rfl t4 p4 (by
+  obtain ⟨t5, s5, v5, p5, r5, m5⟩ := read_block hc 114 4 rfl (by decide) dfSymC dfIndC rfl t4 p4 (by
     simp only [Result.obligs, dfSymC.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, k5]; decide)
   replace r5 : RegsPreserved [.x6, .x30] t4 t5 := r5 _ rfl
-  have q5 : t5.pc = p + BitVec.ofNat 64 (4 * 117) := by
+  have q5 : t5.pc = p + BitVec.ofNat 64 (4 * 118) := by
     rw [p5]; simp only [dfSymC.res, E.eval, CmpOp.eval, f16, (r4 .x31 (by decide)).trans ((r3 .x31 (by decide)).trans ((r2 .x31 (by decide)).trans e31))]
     exact bv_reloc_off p _ _ _ (by decide)
-  have r15 : RegsPreserved [.x6, .x7, .x16, .x28, .x29, .x30, .x31] s t5 := (((r1.trans r2 (by decide) (by decide)).trans r3 (fun _ h => h) (by decide)).trans r4 (fun _ h => h) (by decide)).trans r5 (fun _ h => h) (by decide)
-  refine ⟨_, (((((s1.trans s2).trans s3).trans s4).trans s5).trans (Steps.of_ret hc 117 rfl t5 q5)).of_eq rfl rfl, ?_, fun r h => MachineState.getReg_setPC.trans (r15 r h), fun j hj => ?_, fun j hj => (m5 _).trans (w4 j (by omega)), fun m hm => ?_⟩
+  have r15 : RegsPreserved [.x6, .x16, .x28, .x29, .x30, .x31] s t5 := (((r1.trans r2 (by decide) (by decide)).trans r3 (fun _ h => h) (by decide)).trans r4 (fun _ h => h) (by decide)).trans r5 (fun _ h => h) (by decide)
+  refine ⟨_, (((((s1.trans s2).trans s3).trans s4).trans s5).trans (Steps.of_ret hc 118 rfl t5 q5)).of_eq rfl rfl, ?_, fun r h => MachineState.getReg_setPC.trans (r15 r h), fun j hj => ?_, fun j hj => (m5 _).trans (w4 j (by omega)), fun m hm => ?_⟩
   · change t5.getReg .x1 &&& ~~~1#64 = _
     rw [r15 _ (by decide)]
   · refine Eq.trans ?_ (w2 j (by omega))
@@ -625,7 +780,7 @@ theorem owner_lt (U : Nat) (hU : U ≤ 512) (hU0 : 0 < U) (c : Choice) : ∀ r, 
   | r + 1 => by rw [owner]; split_ifs; exacts [Nat.mod_lt _ (by decide), by decide]
 
 /-- Word numbers of a digest. -/
-theorem wd_val (a : BitVec 256) : word p60 a 0 = dgF1 a / 5265 ∧ word p60 a 1 = dgF1 a / 5265 / 173 ∧ word p60 a 14 = dgF1 a / 5265 / 173 / 167 ∧
+theorem wd_val (a : BitVec 256) : word p60 a 0 = dgF1 a / 5265 ∧ word p60 a 1 = dgF1 a / 5265 / 255 ∧ word p60 a 14 = dgF1 a / 5265 / 255 / 255 ∧
     (∀ j < 6, word p60 a (2 + j) = dgF2 a / 255 ^ j) ∧ ∀ j < 6, word p60 a (8 + j) = dgF3 a / 255 ^ j := by
   refine ⟨rfl, ?_, ?_, fun j hj => ?_, fun j hj => ?_⟩
   · rw [Nat.div_div_eq_div_mul]; rfl
@@ -661,7 +816,9 @@ theorem decodeHmsgFields_run {image : Image} {p : Word} (hc : CodeAt image p COD
   obtain ⟨t2, s2, p2, r2, m2, H2, e6, e28, e16, e17, e30⟩ := dh_store hc t1 p1 a hout1 g5 g31 g14 g15 g16 ((r1 _ (by decide)).trans ha3) ((r1 _ (by decide)).trans ha2)
   obtain ⟨t3, s3, p3, r3, I3, m3⟩ := leaf_loop hc (dgRaw a) hX _ hO hOs 14 0 rfl t2 p2
     ⟨e16, e6, by rw [e28, hO0], e17, fun _ => e30, fun j hj => absurd hj (by omega), fun j hj => absurd hj (by omega)⟩
-  obtain ⟨t4, s4, p4, r4, h16, w14, o14, k0, k1', k14, m4⟩ := df_mid hc t3 p3 (dw a 1) (dgF1 a) l1 f1 I3.x16 (by rw [r3 _ (by decide), r2 _ (by decide), g15])
+  have hro3 : MidTabAt t3 := hro.keep fun n h1 h2 => by
+    rw [m3, m2, m1] <;> intro r hr <;> rw [List.mem_singleton.1 hr, bv_ofNat_toNat_of_lt h2] <;> simp only <;> omega
+  obtain ⟨t4, s4, p4, r4, h7, w14, o14, k0, k1', k14, m4⟩ := df_mid hc t3 p3 hro3 (dw a 1) (dgF1 a) l1 f1 I3.x16 (by rw [r3 _ (by decide), r2 _ (by decide), g15])
   have M4 : MemEqOutside [(0x10e0, 0x1120), (0x1400, 0x1578)] s t4 := fun m hm => by
     have h1 := hm _ (List.mem_cons_self ..)
     have h2 := hm _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))
@@ -672,7 +829,7 @@ theorem decodeHmsgFields_run {image : Image} {p : Word} (hc : CodeAt image p COD
     · rcases hr with rfl | rfl | rfl <;> simp only <;> omega
   have hout4 : HoutAt t4 a := fun i hi => (M4 _ (by interval_cases i <;> decide)).trans (hout i hi)
   obtain ⟨t5, s5, p5, r5, w5, w6, m5⟩ := df_words hc t4 p4 a hout4 (hro.keep fun n h1 h2 => M4 _ fun r hr => by
-    rw [bv_ofNat_toNat_of_lt h2]; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> simp only <;> omega) (by rw [r4 _ (by decide), r3 _ (by decide), r2 _ (by decide), g5]) h16
+    rw [bv_ofNat_toNat_of_lt h2]; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> simp only <;> omega) (by rw [r4 _ (by decide), r3 _ (by decide), r2 _ (by decide), g5]) h7 ((r4 _ (by decide)).trans I3.x16)
   have r04 : RegsPreserved leafClob s t4 := ((r1.trans r2 (c := leafClob) (by decide) (by decide)).trans r3 (fun _ h => h) (by decide)).trans r4 (fun _ h => h) (by decide)
   have r05 : RegsPreserved leafClob s t5 := r04.trans r5 (fun _ h => h) (by decide)
   -- words below the loops are kept to the end
@@ -709,12 +866,12 @@ theorem decodeHmsgFields_run {image : Image} {p : Word} (hc : CodeAt image p COD
   · obtain ⟨r, hr⟩ := r
     change t5.getMem (BitVec.ofNat 64 (0x1500 + 8 * r)) = BitVec.ofNat 64 (plainNo r (word p60 a r % roundN r))
     rcases (show r = 0 ∨ r = 1 ∨ (2 ≤ r ∧ r < 8) ∨ (8 ≤ r ∧ r < 14) ∨ r = 14 by omega) with rfl | rfl | ⟨h1, h2⟩ | ⟨h1, h2⟩ | rfl
-    · rw [q0]; exact (hi 0x1500#64 (by decide)).trans k0
-    · rw [q1]; exact (hi 0x1508#64 (by decide)).trans k1'
+    · rw [plainNo, if_pos rfl, q0, show roundN 0 = 255 from rfl]; exact (hi 0x1500#64 (by decide)).trans k0
+    · rw [plainNo, if_neg (by decide), if_pos rfl, q1, show roundN 1 = 255 from rfl]; exact (hi 0x1508#64 (by decide)).trans k1'
     · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le h1
-      rw [plainNo, if_pos (by omega), q2 j (by omega), show roundN (2 + j) = 255 by unfold roundN; split_ifs <;> omega, ← w5 j (by omega)]; congr 2; omega
+      rw [plainNo, if_neg (by omega), if_neg (by omega), if_pos (by omega), q2 j (by omega), show roundN (2 + j) = 255 from rfl, ← w5 j (by omega)]; congr 2; omega
     · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le h1
-      rw [plainNo, if_pos (by omega), q3 j (by omega), show roundN (8 + j) = 255 by unfold roundN; split_ifs <;> omega, ← w6 j (by omega)]; congr 2; omega
-    · rw [q14]; exact (hi 0x1570#64 (by decide)).trans k14
+      rw [plainNo, if_neg (by omega), if_neg (by omega), if_pos (by omega), q3 j (by omega), show roundN (8 + j) = 255 from rfl, ← w6 j (by omega)]; congr 2; omega
+    · rw [plainNo, if_neg (by decide), if_neg (by decide), if_neg (by decide), q14, show roundN 14 = 255 from rfl]; exact (hi 0x1570#64 (by decide)).trans k14
 
 end ShrincsGolfCandidate.CodeW.Dig.M

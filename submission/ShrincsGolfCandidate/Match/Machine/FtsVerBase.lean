@@ -3,11 +3,94 @@ import ShrincsGolfCandidate.Match.Machine.Slot
 import ShrincsGolfCandidate.Match.Machine.Hash
 
 /-!
+S=2,758 constants (HI_A 135, HMSG_T 108,200, sig layout) follow altantosun's submission dc167b73 (PR #790).
+
 # `bgs_verify`: tools
 
 `Sim` is `SimRun` in the verify image with one number for steps and for cycles besides the hash calls. `Env` holds what the routine reads and never
 writes; `Fr` is what stays true all the way; `Lv` adds what stays true within one round.
 -/
+
+namespace ShrincsGolfCandidate.S2769.Machine
+
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
+open ShrincsGolfCandidate.S2769.Scheme
+open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs
+
+/-! ### `hout_node_c1` of the verifier (10 insns: 9 body + 1 `ret`): its own list, the offset 64 in its three loads, based on `gp = 0x1000`.
+From bal7hazar's PR #785 (submission 785fa04e). -/
+
+private def hnc1VfBlk : List (BitVec 32) := CODE_VF_hout_node_c1.take 9
+shrincs_block hnc1VfSym := symRun {} hnc1VfBlk 0x1000#64 20
+private theorem hnc1VfIndep : allPcIndep hnc1VfBlk = true := rfl
+private theorem hnc1VfPres : regFilePreserved houtNodeC1Clob hnc1VfSym.res.st.regs = true := rfl
+private theorem hnc1VfMemNil : hnc1VfSym.res.st.mem = [] := rfl
+
+theorem houtNodeC1Vf_spec {image : Image} {base : Word}
+    (hcode : CodeAt image base CODE_VF_hout_node_c1) (s : MachineState) (hpc : s.pc = base) (hx3 : s.getReg .x3 = 0x1000#64)
+    (ans : BitVec 256) (H : Nat) (hH0 : 0 < H) (hH256 : H < 256)
+    (ha3 : s.getReg .x13 = BitVec.ofNat 64 H)
+    (hm0 : s.getMem ADDR_HOUT = ans.extractLsb' 0 64)
+    (hm8 : s.getMem (ADDR_HOUT + 8#64) = ans.extractLsb' 64 64)
+    (hm16 : s.getMem (ADDR_HOUT + 16#64) = ans.extractLsb' 128 64) :
+    let nd : Node := BitVec.ofNat 129
+      ((ans.extractLsb' 0 121).toNat + ((ans.extractLsb' 128 64).toNat % H) * 2 ^ 121)
+    ∃ t : MachineState,
+      Steps image s 10 13 t ∧
+      t.pc = s.getReg .x1 &&& ~~~1#64 ∧
+      t.getReg .x10 = nodeLo0 nd ∧
+      t.getReg .x11 = nodeLo1 nd ∧
+      t.getReg .x12 = BitVec.ofNat 64 (nodeHiBit nd) ∧
+      RegsPreserved houtNodeC1Clob s t ∧
+      (∀ a, t.getMem a = s.getMem a) := by
+  intro nd
+  have hsub : CodeAt image base hnc1VfBlk := by
+    simpa [hnc1VfBlk] using CodeAt.sub hcode 0 9 (by decide)
+  have hobl : hnc1VfSym.res.obligs s := by
+    simp only [Result.obligs, hnc1VfSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, hx3, and_true] <;> decide
+  have hst := symRun_reloc hnc1VfSym hnc1VfIndep hsub s hpc hobl
+  set u := hnc1VfSym.res.st.toState s (hnc1VfSym.res.pc.eval s + (base - 0x1000#64)) with hu
+  have hupc : u.pc = base + BitVec.ofNat 64 (4 * 9) := by
+    simp only [hu, SymState.toState_pc, hnc1VfSym.res, E.eval]; exact bv_reloc_eq base _ _ rfl
+  have hret := Steps.of_ret hcode 9 rfl u hupc
+  have hregs : RegsPreserved houtNodeC1Clob s u := SymState.regsPreserved hnc1VfPres s _
+  obtain ⟨hp0, hp1, hp2⟩ := node_c1_parts ans H hH0 hH256
+  refine ⟨_, Steps.of_eq (hst.trans hret) rfl rfl, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · change u.getReg .x1 &&& ~~~1#64 = _; rw [hregs .x1 (by decide)]
+  · rw [MachineState.getReg_setPC]
+    simp only [hu, SymState.toState_getReg, hnc1VfSym.res, RegFile.get, E.eval, Addr.eval, BinOp.eval, hx3]
+    exact (show s.getMem 4160#64 = ans.extractLsb' 0 64 from hm0).trans hp0.symm
+  · simp only [MachineState.getReg_setPC, hu, SymState.toState_getReg, hnc1VfSym.res, RegFile.get,
+      E.eval, Addr.eval, BinOp.eval, hx3]
+    change (((s.getMem (ADDR_HOUT + 8#64) <<< 7) >>> 7) |||
+      ((rv64_remu (s.getMem (ADDR_HOUT + 16#64)) (s.getReg .x13)) <<< 57)) = _
+    rw [hm8, hm16, ha3, hp1]
+  · simp only [MachineState.getReg_setPC, hu, SymState.toState_getReg, hnc1VfSym.res, RegFile.get,
+      E.eval, Addr.eval, BinOp.eval, hx3]
+    change (rv64_remu (s.getMem (ADDR_HOUT + 16#64)) (s.getReg .x13)) >>> 7 = _
+    rw [hm16, ha3, hp2]
+  · intro r hr; rw [MachineState.getReg_setPC]; exact hregs r hr
+  · intro a; rw [MachineState.getMem_setPC]; exact SymState.memEq_of_nil hnc1VfMemNil s _ a
+
+theorem houtNodeChainVf_spec {image : Image} {base : Word}
+    (hcode : CodeAt image base CODE_VF_hout_node_c1) (s : MachineState) (hpc : s.pc = base) (hx3 : s.getReg .x3 = 0x1000#64)
+    (ans : BitVec 256) (ha3 : s.getReg .x13 = 135#64)
+    (hm0 : s.getMem ADDR_HOUT = ans.extractLsb' 0 64)
+    (hm8 : s.getMem (ADDR_HOUT + 8#64) = ans.extractLsb' 64 64)
+    (hm16 : s.getMem (ADDR_HOUT + 16#64) = ans.extractLsb' 128 64) :
+    ∃ t : MachineState,
+      Steps image s 10 13 t ∧
+      t.pc = s.getReg .x1 &&& ~~~1#64 ∧
+      t.getReg .x10 = nodeLo0 (chainNodeOf ans) ∧
+      t.getReg .x11 = nodeLo1 (chainNodeOf ans) ∧
+      t.getReg .x12 = BitVec.ofNat 64 (nodeHiBit (chainNodeOf ans)) ∧
+      RegsPreserved houtNodeC1Clob s t ∧
+      (∀ a, t.getMem a = s.getMem a) :=
+  houtNodeC1Vf_spec hcode s hpc hx3 ans HI_A (by decide) (by decide) ha3 hm0 hm8 hm16
+
+end ShrincsGolfCandidate.S2769.Machine
 
 namespace ShrincsGolfCandidate.S2769.Machine.FtsVerP
 
@@ -56,6 +139,29 @@ theorem resRegs {clob : List Reg} {r : Result} (h : regFilePreserved clob r.st.r
   SymState.regsPreserved h s _
 theorem resMem {r : Result} (h : r.st.mem = []) (s : MachineState) (a : Word) : (r.toState s).getMem a = s.getMem a := SymState.memEq_of_nil h s _ a
 
+/-- Symbolic start state with `x3 = 0x1000` (set once in the prologue). -/
+def σG : SymState := ⟨RegFile.init.set .x3 (.c 0x1000#64), [], []⟩
+
+theorem σG_toState (s : MachineState) (h3 : s.getReg .x3 = 0x1000#64) : σG.toState s s.pc = s := by
+  apply MachineState.ext' <;> try rfl
+  funext r
+  cases r <;> first | rfl | exact h3.symm
+
+/-- A block that reads the base `x3 = 0x1000`. -/
+theorem blkG (off n : Nat) {pc : Word} {cfg : Config} {fuel : Nat} {r : Result}
+    (h : symRunAux cfg ((CODE_bgs_verify.drop off).take n) pc fuel σG = some r) (hp : pc = VF_PC_bgs_verify + BitVec.ofNat 64 (4 * off))
+    (hl : off + n ≤ CODE_bgs_verify.length)
+    (s : MachineState) (hpc : s.pc = pc) (h3 : s.getReg .x3 = 0x1000#64) (ho : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s) := by
+  have := (symRunAux_sound cfg verifyImage s _ _ _ _ r h (by rw [hp]; exact CodeAt.sub codeAt_VF_bgs_verify off n hl) ((Oblig.all_iff s _).mp ho)).1
+  rwa [← hpc, σG_toState s h3] at this
+
+theorem resRegsG {clob : List Reg} {r : Result} (h : regFilePreserved (.x3 :: clob) r.st.regs = true) (hk : r.st.regs.get .x3 = .c 0x1000#64)
+    (s : MachineState) (h3 : s.getReg .x3 = 0x1000#64) : RegsPreserved clob s (r.toState s) := by
+  intro x hx
+  by_cases e : x = .x3
+  · subst e; rw [Result.toState_getReg, hk, h3]; rfl
+  · exact resRegs h s x (by simp [e, hx])
+
 theorem valid8 {a : Nat} (h8 : a % 8 = 0) (hhi : a + 8 ≤ MEMORY_BYTES) : accessValid (BitVec.ofNat 64 a) 8 = true := accessValid_of_align8 h8 hhi
 
 /-! ### What stays true -/
@@ -83,7 +189,8 @@ structure Fr (e : Env gd p) (s : MachineState) : Prop where
   x8 : s.getReg .x8 = BitVec.ofNat 64 gd.pos.nat
   mem : MemEqOutside e.rg e.s0 s
   ra : s.getMem e.sp = e.ra
-  gp : RegsPreserved (.x2 :: allClob) e.s0 s
+  gp : RegsPreserved (.x3 :: .x2 :: allClob) e.s0 s
+  x3 : s.getReg .x3 = 0x1000#64
 
 /-- The stack slot at offset `k`. -/
 theorem Env.slot (e : Env gd p) {k : Nat} (hk : k < 144) : (e.sp + BitVec.ofNat 64 k).toNat = e.sp.toNat + k := by
@@ -122,7 +229,8 @@ theorem memAll {rg : List (Nat × Nat)} {s t : MachineState} (h : ∀ a, t.getMe
 
 theorem Fr.step {e : Env gd p} {s t : MachineState} (h : Fr e s) {c : List Reg} (hr : RegsPreserved c s t) (hm : MemEqOutside callRg s t)
     (hc : ∀ r ∈ [Reg.x2, .x8], r ∉ c) (hg : ∀ r ∈ c, r ∈ Reg.x2 :: allClob := by decide) : Fr e t where
-  gp := h.gp.trans hr (fun _ h => h) hg
+  gp := h.gp.trans hr (fun _ h => h) (fun r hm => List.mem_cons_of_mem _ (hg r hm))
+  x3 := (hr _ (fun hm => absurd (hg _ hm) (by decide))).trans h.x3
   x2 := (hr _ (hc _ (by simp))).trans h.x2
   x8 := (hr _ (hc _ (by simp))).trans h.x8
   mem := h.mem.trans (hm.mono fun a ha rng hr => ha rng (by
@@ -208,16 +316,22 @@ theorem hdrGuard (r idx d : Nat) (hr : r < 16) (hi : idx < 4096) (hd : d < 32) :
     ((768#64 ||| (BitVec.ofNat 64 r <<< 12)) ||| (BitVec.ofNat 64 idx <<< 16)) ||| (BitVec.ofNat 64 d <<< 28) = packHdr0 0 KIND_BGS_GUARD r idx d 0 0 := by
   have h := packHdr0_or_fields 0 KIND_BGS_GUARD r idx d 0 (by decide) (by decide) hr hi hd (by decide)
   simpa [KIND_BGS_GUARD, show (3#64 <<< 8 : Word) = 768#64 from rfl] using h
+theorem hdrGuard' (r idx d : Nat) (hr : r < 16) (hi : idx < 4096) (hd : d < 32) :
+    (((BitVec.ofNat 64 r <<< 12) ||| 768#64) ||| (BitVec.ofNat 64 idx <<< 16)) ||| (BitVec.ofNat 64 d <<< 28) = packHdr0 0 KIND_BGS_GUARD r idx d 0 0 := by
+  rw [BitVec.or_comm (BitVec.ofNat 64 r <<< 12) 768#64]; exact hdrGuard r idx d hr hi hd
 theorem hdrNode (r idx d : Nat) (hr : r < 16) (hi : idx < 4096) (hd : d < 32) :
-    ((1280#64 ||| (BitVec.ofNat 64 r <<< 12)) ||| (BitVec.ofNat 64 idx <<< 16)) ||| (BitVec.ofNat 64 d <<< 28) = packHdr0 0 KIND_BGS_NODE r idx d 0 0 := by
+    (((BitVec.ofNat 64 r <<< 12) ||| 1280#64) ||| (BitVec.ofNat 64 idx <<< 16)) ||| (BitVec.ofNat 64 d <<< 28) = packHdr0 0 KIND_BGS_NODE r idx d 0 0 := by
+  rw [BitVec.or_comm (BitVec.ofNat 64 r <<< 12) 1280#64]
   have h := packHdr0_or_fields 0 KIND_BGS_NODE r idx d 0 (by decide) (by decide) hr hi hd (by decide)
   simpa [KIND_BGS_NODE, show (5#64 <<< 8 : Word) = 1280#64 from rfl] using h
 theorem hdrLeaf (r lf : Nat) (hr : r < 16) (hi : lf < 4096) :
-    (1024#64 ||| (BitVec.ofNat 64 r <<< 12)) ||| (BitVec.ofNat 64 lf <<< 16) = packHdr0 0 KIND_BGS_LEAF r lf 0 0 0 := by
+    ((BitVec.ofNat 64 r <<< 12) ||| 1024#64) ||| (BitVec.ofNat 64 lf <<< 16) = packHdr0 0 KIND_BGS_LEAF r lf 0 0 0 := by
+  rw [BitVec.or_comm (BitVec.ofNat 64 r <<< 12) 1024#64]
   have h := packHdr0_or_fields 0 KIND_BGS_LEAF r lf 0 0 (by decide) (by decide) hr hi (by decide) (by decide)
   simpa [KIND_BGS_LEAF, show (4#64 <<< 8 : Word) = 1024#64 from rfl] using h
 theorem hdrMerkle (idx k : Nat) (hi : idx < 4096) (hk : k < 32) :
-    (1536#64 ||| (BitVec.ofNat 64 idx <<< 16)) ||| (BitVec.ofNat 64 k <<< 28) = packHdr0 0 KIND_BGS_MERKLE 0 idx k 0 0 := by
+    ((BitVec.ofNat 64 idx <<< 16) ||| 1536#64) ||| (BitVec.ofNat 64 k <<< 28) = packHdr0 0 KIND_BGS_MERKLE 0 idx k 0 0 := by
+  rw [BitVec.or_comm (BitVec.ofNat 64 idx <<< 16) 1536#64]
   have h := packHdr0_or_fields 0 KIND_BGS_MERKLE 0 idx k 0 (by decide) (by decide) (by decide) hi hk (by decide)
   simpa [KIND_BGS_MERKLE, show (6#64 <<< 8 : Word) = 1536#64 from rfl] using h
 theorem hdrLast (lf : Nat) (hi : lf < 4096) : 536929024#64 ||| (BitVec.ofNat 64 lf <<< 16) = packHdr0 0 KIND_BGS_GUARD 14 lf 2 0 0 := by

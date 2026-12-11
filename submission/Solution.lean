@@ -9,11 +9,11 @@ def submission : ShrincsGolf.Submission := ShrincsGolfCandidate.S2769.Machine.su
 theorem signature_bytes : submission.sizes.signature = 2758 := rfl
 
 theorem layout_offsets : submission.layout =
-    { message := 48, secretKey := 0, publicKey := 32, signature := 80 } := rfl
+    { message := 3096, secretKey := 0, publicKey := 32, signature := 80 } := rfl
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 37944 := by decide +kernel
+    (submission.image .verify).byteSize = 21245 := by decide +kernel
 
 theorem certificate : ShrincsGolf.Certificate submission 551600 :=
   ShrincsGolfCandidate.S2769.Draft.certificate_of_open ShrincsGolfCandidate.S2769.Machine.Sr.UO.msU

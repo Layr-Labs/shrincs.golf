@@ -1,6 +1,8 @@
 import ShrincsGolfCandidate.Match.Machine.UnpackTail
 
-/-! # Lane U: the words in memory are the decoded signature -/
+/-! # Lane U: the words in memory are the decoded signature
+
+S=2,758 constants (HI_A 135, HMSG_T 108,200, sig layout) follow altantosun's submission dc167b73 (PR #790). -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.UnpackU
 

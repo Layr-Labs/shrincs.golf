@@ -4,6 +4,8 @@ import ShrincsGolfCandidate.Match.BudCount
 import ShrincsGolfCandidate.Match.SkelTop
 
 /-!
+S=2,758 constants (HI_A 135, HMSG_T 108,200, sig layout) follow altantosun's submission dc167b73 (PR #790).
+
 # The verify program in any submission of this layout, if `ht_verify` is correct (`HtSpec`)
 
 For all images with `image .verify = verifyImage`. `VerifyOk.lean` puts in the proof of `HtSpec`.
@@ -65,7 +67,7 @@ theorem verify_ok_of (HT : HtSpec) (hv : image .verify = verifyImage) (h : Hash)
   obtain ⟨h1, h2, h3, h4⟩ := verify_eval HT hv h msg pk sig
   exact ⟨h1, h2, h3, lt_of_le_of_lt h4 (by decide)⟩
 
-/-- 551,600 = 200 * 2,758. -/
+/-- 551,800 = 200 * 2,759. -/
 theorem verify_cycles_of (HT : HtSpec) (hv : image .verify = verifyImage) : (sub69 layout69 image).VerificationCycles 551600 :=
   fun h (msg, pk, sig) => (verify_eval HT hv h msg pk sig).2.2.2
 

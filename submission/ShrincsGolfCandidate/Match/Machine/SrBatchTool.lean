@@ -41,9 +41,10 @@ theorem Env.frameB (hT : TabOK T) {s t : MachineState} (h : Env T s) (hr : ∀ r
     · rw [e16]; exact (key 48 (by omega)).trans b2
 
 theorem callB (hb : SrAt image b) (i k : Nat) (w : BitVec 32) (off : BitVec 21) (hw : CODE_ms_search[i]? = some w) (hd : decodeInstruction w = some (.base (.JAL .x1 off)))
-    (ho : BitVec.ofNat 64 (4 * i) + signExtend21 off = BitVec.ofNat 64 (4 * k)) (s : MachineState) (hpc : s.pc = ad b i) :
+    (ho : BitVec.ofNat 64 (4 * i) + signExtend21 off = BitVec.ofNat 64 (4 * k)) (s : MachineState) (hpc : s.pc = ad b i) (hi : 14 ≤ i ∧ i + 1 ≤ 329 := by decide)
+    (same : (CODE_KG_ms_search.drop (i - 7)).take 1 = (CODE_ms_search.drop i).take 1 := by decide +kernel) :
     ∃ t, Steps image s 1 1 t ∧ t.pc = ad b k ∧ t.getReg .x1 = ad b (i + 1) ∧ RegsPreserved [.x1] s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  obtain ⟨t, h1, h2, h3⟩ := callS hb.search hw hd s hpc
+  obtain ⟨t, h1, h2, h3⟩ := SearchAt.callS hb.search hw hd s hpc hi same
   exact ⟨t, h1, by rw [h2, ad, BitVec.add_assoc, ho], h3⟩
 
 theorem Own.rangeB (hT : TabOK T) {j a : Nat} (hj : j < 2 * T.tip0) (h : Own T j a) : 0x110000 ≤ a ∧ a < srTabHi := by

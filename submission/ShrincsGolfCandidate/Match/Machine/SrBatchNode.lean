@@ -73,7 +73,7 @@ structure PostB (T : Tab) (b : Word) (i : Nat) (S : Nat → Prop) (s u : Machine
   regs : RegsPreserved allClob s u
   mem : MemEqOutside (WrB T) s u
   chg : ChgB T S s u
-  pc : u.pc = ad b 304
+  pc : u.pc = ad b 292
   at_ : AtN T u i
   mark : MarkZ u
   node : NodeD T u i rd es nF us
@@ -87,19 +87,19 @@ abbrev cHlf : Nat := 110
 /-- Buckets to clear. -/
 def zW (T : Tab) (i : Nat) : Nat := if i % 2 = 0 then 1 else 2 ^ T.bt i
 /-- `m2_lists` to `m2_next` with `m` entries and `u` used ones, without `3 * zW`. -/
-def tailC (m u : Nat) : Nat := Nat.clog 2 m * (16 * m + 21) + 36 * m + 50 * u + 60
-def wTip (R : Nat) : Nat := 4 * R + tailC R R + 20
+def tailC (scan : Bool) (m u : Nat) : Nat := twinsCycles scan m + 50 * u + 43
+def wTip (scan : Bool) (R : Nat) : Nat := 4 * R + tailC scan R R + 20
 /-- `n`: limit of the node; `a`: limit of both children. -/
-def wJoin (n a : Nat) : Nat := 140 * a + 110 * n + tailC (2 * n) n + 120
+def wJoin (scan : Bool) (n a : Nat) : Nat := 140 * a + 110 * n + tailC scan (2 * n) n + 120
 
 /-! ### The statements -/
 
 /-- **`m2_lists` to `m2_next`**: `MS_ES` holds the used entries `out`; those without a twin go to the usable buckets. -/
 def ListsStmt (image : Image) (b : Word) : Prop :=
-  ∀ (T : Tab) (i rd nF : Nat) (es : List PEnt) (out : List Nat) (s : MachineState), TabOK T → Lim T → Env T s → T.Nd i → s.pc = ad b 271 → AtS T s i es.length → MarkZ s →
+  ∀ (T : Tab) (i rd nF : Nat) (es : List PEnt) (out : List Nat) (s : MachineState), TabOK T → Lim T → Env T s → T.Nd i → s.pc = ad b 261 → AtS T s i es.length → MarkZ s →
     NodeL T s i rd es → s.getMem (BitVec.ofNat 64 (Tab.sa i + 8)) = BitVec.ofNat 64 nF → rd ≤ nF → nF ≤ es.length →
     s.getReg .x26 = BitVec.ofNat 64 out.length → Arr s aES out → out.Nodup → (∀ j ∈ out, j < es.length) → es.length ≤ 17408 → out.length ≤ 8704 →
-    ∃ t, Run image s t (tailC es.length out.length + 3 * zW T i) ∧ PostB T b i (fun j => j = i) s t rd es nF (loneP es out)
+    ∃ t, Run image s t (tailC false es.length out.length + 3 * zW T i) ∧ PostB T b i (fun j => j = i) s t rd es nF (loneP es out)
 
 /-- Ranges that `m2_more` writes. -/
 abbrev MR (T : Tab) (i : Nat) : List (Nat × Nat) :=
@@ -109,12 +109,12 @@ abbrev MR (T : Tab) (i : Nat) : List (Nat × Nat) :=
 /-- Not used, and false for `st ≥ 2 ^ 64`: `MoreStmtB` (SrMore) has the bound. **`m2_join` to `m2_full`**: the complete list `F` of node `i`. The children keep their values, indices and `us` fields. -/
 def MoreStmt (image : Image) (b : Word) : Prop :=
   ∀ (T : Tab) (c : Ctx) (i k x rd : Nat) (l r : PSt) (nl nr : Nat) (es : List PEnt) (st : Nat) (q : List (Nat × Nat)) (s : MachineState),
-    TabOK T → Env T s → T.Nd i → i < T.tip0 → IsAsk (c.ask k x 0) (T.hdJ i) T.x2 → s.pc = ad b 137 → AtN T s i →
+    TabOK T → Env T s → T.Nd i → i < T.tip0 → IsAsk (c.ask k x 0) (T.hdJ i) T.x2 → s.pc = ad b 133 → AtN T s i →
     NodeL T s i rd es → s.getMem (BitVec.ofNat 64 (Tab.sa i + 8)) = BitVec.ofNat 64 st → WaitAt T s i st q → MoreI (T.cap i) nl nr es st q →
     s.getMem (BitVec.ofNat 64 (Tab.sa (2 * i) + 8)) = BitVec.ofNat 64 nl → s.getMem (BitVec.ofNat 64 (Tab.sa (2 * i + 1) + 8)) = BitVec.ofNat 64 nr → nl ≤ l.es.length → nr ≤ r.es.length →
     NodeK T s (2 * i) (min ((st + 1) / 2) nl) l.es → NodeK T s (2 * i + 1) (min (st / 2) nr) r.es →
     Amt image s (moreP c (T.bt (2 * i)) (T.cap i) k x l r (l.es.take nl) (r.es.take nr) (T.cap i + nl + nr) es st q) (cEnt * (T.cap i - es.length) + cHlf * (nl + nr - st) + 20) fun u F _ m =>
-      u.pc = ad b 168 ∧ Env T u ∧ RegsPreserved allClob s u ∧ MemEqOutside (MR T i) s u ∧ AtS T u i F.length ∧ NodeL T u i rd F ∧ (∃ st' q', MoreI (T.cap i) nl nr F st' q') ∧
+      u.pc = ad b 164 ∧ Env T u ∧ RegsPreserved allClob s u ∧ MemEqOutside (MR T i) s u ∧ AtS T u i F.length ∧ NodeL T u i rd F ∧ (∃ st' q', MoreI (T.cap i) nl nr F st' q') ∧
       F.length = es.length + m ∧ EntsAt u (T.eb (2 * i)) l.es ∧ SameF 48 s u (T.eb (2 * i)) l.es.length ∧ EntsAt u (T.eb (2 * i + 1)) r.es ∧ SameF 48 s u (T.eb (2 * i + 1)) r.es.length
 
 /-- The calls at a join after both children: the rest of `batchP`. -/
@@ -129,21 +129,21 @@ theorem batchP_join (c : Ctx) (b n k x s : Nat) (tl tr : Tr) (es : List PEnt) (l
   rw [batchP]; simp only [nodeP, bind_assoc, pure_bind]
 
 /-- **A nonce node.** -/
-def TipStmt (image : Image) (b : Word) : Prop :=
-  ∀ (T : Tab) (c : Ctx) (i k x : Nat) (es : List PEnt) (s : MachineState), TabOK T → Lim T → Env T s → T.Nd i → Fits T c (.tip T.R) i k x → s.pc = ad b 122 → AtN T s i → MarkZ s →
+def TipStmt (image : Image) (b : Word) (scan : Bool := false) : Prop :=
+  ∀ (T : Tab) (c : Ctx) (i k x : Nat) (es : List PEnt) (s : MachineState), TabOK T → Lim T → Env T s → T.Nd i → Fits T c (.tip T.R) i k x → s.pc = ad b 118 → AtN T s i → MarkZ s →
     NodeL T s i es.length es → es.length ≤ T.R →
-    Amt image s (tipsP c k x (T.R - es.length) es) (cEnt * (T.R - es.length) + wTip T.R + 3 * zW T i) fun u es' _ m =>
+    Amt image s (tipsP c k x (T.R - es.length) es) (cEnt * (T.R - es.length) + wTip scan T.R + 3 * zW T i) fun u es' _ m =>
       m = T.R - es.length ∧ es'.length = T.R ∧ PostB T b i (fun j => j = i) s u es.length es' T.R (loneP es' (List.range es'.length))
 
 /-- **A join below the root**, when both children are done. `a`: limit of the children. The last line is for the parent: `m` calls, one for each new entry. -/
-def JoinStmt (image : Image) (b : Word) : Prop :=
+def JoinStmt (image : Image) (b : Word) (scan : Bool := false) : Prop :=
   ∀ (T : Tab) (c : Ctx) (i k x a : Nat) (l r : PSt) (nl nr : Nat) (ul ur : List Nat) (es : List PEnt) (st : Nat) (q : List (Nat × Nat)) (s : MachineState),
-    TabOK T → Lim T → Env T s → T.Nd i → i < T.tip0 → IsAsk (c.ask k x 0) (T.hdJ i) T.x2 → s.pc = ad b 137 → AtN T s i → MarkZ s →
+    TabOK T → Lim T → Env T s → T.Nd i → i < T.tip0 → IsAsk (c.ask k x 0) (T.hdJ i) T.x2 → s.pc = ad b 133 → AtN T s i → MarkZ s →
     NodeL T s i es.length es → s.getMem (BitVec.ofNat 64 (Tab.sa i + 8)) = BitVec.ofNat 64 st → WaitAt T s i st q → MoreI (T.cap i) nl nr es st q →
     NodeD T s (2 * i) (min ((st + 1) / 2) nl) l.es nl ul → NodeD T s (2 * i + 1) (min (st / 2) nr) r.es nr ur →
     nl ≤ a → nr ≤ a → l.es.length ≤ 2 * a → ul.length ≤ a → st < 2 ^ 64 →
     Amt image s (nodeP c (T.bt (2 * i)) (T.cap i) k x l r nl nr ul ur es st q)
-      (cEnt * (2 * T.cap i - es.length) + cHlf * (nl + nr - st) + wJoin (T.cap i) a + 3 * zW T i) fun u y _ m =>
+      (cEnt * (2 * T.cap i - es.length) + cHlf * (nl + nr - st) + wJoin scan (T.cap i) a + 3 * zW T i) fun u y _ m =>
       PostB T b i (fun j => j = i ∨ j = 2 * i ∨ j = 2 * i + 1) s u es.length y.1 y.2.1 y.2.2 ∧ EntsAt u (T.eb (2 * i)) l.es ∧ EntsAt u (T.eb (2 * i + 1)) r.es ∧
       es.length ≤ y.2.1 ∧ y.2.1 ≤ T.cap i ∧ y.2.2.length ≤ T.cap i ∧ y.1.length = es.length + m ∧ y.1.length ≤ 2 * T.cap i
 

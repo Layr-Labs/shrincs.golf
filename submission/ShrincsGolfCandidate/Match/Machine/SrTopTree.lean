@@ -345,13 +345,6 @@ theorem lvlS {p : Nat} (v1 : ∀ s : MachineState, s.pc = ad b p → ∃ t, Stp 
 
 /-- Limit of a list in the lazy phase. -/
 def cc (T : Tab) (i : Nat) : Nat := if i < T.tip0 then T.cap i else T.R
-/-- Own cycles of `ms_twins`. -/
-def srtC (m : Nat) : Nat := Nat.clog 2 m * (16 * m + 21) + 36 * m + 17
-theorem srtC_mono {m n : Nat} (h : m ≤ n) : srtC m ≤ srtC n := by
-  unfold srtC
-  have := Nat.mul_le_mul (Nat.clog_mono_right 2 h) (by omega : 16 * m + 21 ≤ 16 * n + 21)
-  omega
-
 theorem cc_le (hT : TabOK T) (hL : Lim T) {i : Nat} (hi : T.Nd i) : cc T i ≤ T.room i ∧ cc T i ≤ 17408 := by
   unfold cc Tab.room
   have := hT.R
@@ -371,11 +364,11 @@ def KM (s u : MachineState) : Prop := ∀ a, 0x120000 ≤ a → a < 0x128000 →
 def Small (T : Tab) (st : PSt) : Prop := ∀ j es, AtE st 1 j es → j ≠ 1 → es.length ≤ cc T j
 
 /-- `m1_row` to the next node, or to `m2_start` (116) at a twin. -/
-theorem rowS (hc : SrAt image b) (hT : TabOK T) (hL : Lim T) {c : Ctx} {β n k x : Nat} {tl tr : Tr} {st : PSt} (f : Fits T c (.join β n tl tr) 1 k x) (sm : Small T st) {s : MachineState} {i : Nat} (E : Env T s)
+theorem rowS (hc : SrAt image b) {scan : Bool} (hTw : TwinsAt image b scan) (hT : TabOK T) (hL : Lim T) {c : Ctx} {β n k x : Nat} {tl tr : Tr} {st : PSt} (f : Fits T c (.join β n tl tr) 1 k x) (sm : Small T st) {s : MachineState} {i : Nat} (E : Env T s)
     (la : LazyAt T s (.join β n tl tr) 1 0 st) (nd : T.Nd i) (hA : AtN T s i) (hpc : s.pc = ad b 74) :
-    ∃ u n' k', n' ≤ k' ∧ k' ≤ srtC (cc T i) + 5 ∧ Steps image s n' k' u ∧ Env T u ∧ LazyAt T u (.join β n tl tr) 1 0 st ∧ RegsPreserved twCl s u ∧ (MemEqOutside (Wr T) s u ∧ KM s u) ∧
+    ∃ u n' k', n' ≤ k' ∧ k' ≤ twinsCycles scan (cc T i) + 5 ∧ Steps image s n' k' u ∧ Env T u ∧ LazyAt T u (.join β n tl tr) 1 0 st ∧ RegsPreserved twCl s u ∧ (MemEqOutside (Wr T) s u ∧ KM s u) ∧
       u.getReg .x8 = s.getReg .x8 ∧ u.getReg .x9 = s.getReg .x9 ∧ u.getReg .x27 = s.getReg .x27 ∧
-      (u.pc = ad b 79 ∧ (∀ es, AtE st 1 i es → (es.map PEnt.v).Nodup) ∨ u.pc = ad b 116 ∧ ∃ es, AtE st 1 i es ∧ ¬ (es.map PEnt.v).Nodup) := by
+      (u.pc = ad b 79 ∧ (∀ es, AtE st 1 i es → (es.map PEnt.v).Nodup) ∨ u.pc = ad b 112 ∧ ∃ es, AtE st 1 i es ∧ ¬ (es.map PEnt.v).Nodup) := by
   classical
   obtain ⟨t8, t512⟩ := hT.tip0
   obtain ⟨F8, F0, F1⟩ := hT.F
@@ -393,8 +386,8 @@ theorem rowS (hc : SrAt image b) (hT : TabOK T) (hL : Lim T) {c : Ctx} {β n k x
     omega
   obtain ⟨s1, h1, e25, m1⟩ := tR hc.search s hpc (by rw [sh]; exact ok (by unfold Tab.sa; omega) (by unfold Tab.sa; omega))
   rw [sh, N.cnt] at e25
-  obtain ⟨s2, r2, q2, ra2, g2, m2⟩ := callS (i := 77) hc.search rfl rfl s1 h1.pc
-  have q2' : s2.pc = ad b 495 := by rw [q2]; unfold ad; rw [BitVec.add_assoc]; rfl
+  obtain ⟨s2, r2, q2, ra2, g2, m2⟩ := SearchAt.callS (i := 77) hc.search rfl rfl s1 h1.pc
+  have q2' : s2.pc = ad b 461 := by rw [q2]; unfold ad; rw [BitVec.add_assoc]; rfl
   have k2 : ∀ r ∉ [Reg.x1, .x5, .x25], s2.getReg r = s.getReg r := fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     rw [g2 r (by simp [hr]), h1.regs r (by simp [hr])]
@@ -404,9 +397,9 @@ theorem rowS (hc : SrAt image b) (hT : TabOK T) (hL : Lim T) {c : Ctx} {β n k x
     have := N.ents y hy
     unfold EntAt Val lw at this ⊢
     simpa only [mm] using this
-  obtain ⟨u, n', k', nk, kk, r3, x17, tE, tR3⟩ := twins_spec hc hT E2 nd ⟨(k2 _ (by decide)).trans hA.1, (k2 _ (by decide)).trans hA.2⟩ q2' ((g2 _ (by decide)).trans e25) (by omega) (by omega)
+  obtain ⟨u, n', k', nk, kk, r3, x17, tE, tR3⟩ := twins_spec hc hTw hT E2 nd ⟨(k2 _ (by decide)).trans hA.1, (k2 _ (by decide)).trans hA.2⟩ q2' ((g2 _ (by decide)).trans e25) (by omega) (by omega)
   obtain ⟨pu, ru, ou⟩ := tR3
-  rw [ra2, adEven hc.search] at pu
+  rw [ra2, hc.search.even] at pu
   obtain ⟨e8, e0, e1⟩ := (hT.eb i nd).2
   have oW : MemEqOutside (Wr T) s u := fun a ha => by
     rw [out_sub ou ?_ a ha, mm]
@@ -477,8 +470,8 @@ theorem rowS (hc : SrAt image b) (hT : TabOK T) (hL : Lim T) {c : Ctx} {β n k x
   refine ⟨v, 3 + (1 + (n' + 1)), 3 + (1 + (k' + 1)), by omega, ?_, h1.run.trans (r2.trans (r3.trans h4.run)), Env.out (rs := []) Eu hT (fun r _ => kv r) (fun a _ => m4 a) (by simp) (by simp),
     LazyAt.mark (by unfold Ge; omega) la' (fun j es' _ => ⟨fun z _ => m4 _, fun _ => ⟨fun y _ => ⟨m4 _, m4 _⟩, fun y _ => .inl (m4 _), fun y _ => m4 _⟩⟩), fun r hr => (kv r).trans (ku r hr), ⟨fun a ha => (m4 a).trans (oW a ha), fun a h1 h2 => (m4 _).trans (ow a (by omega) (by omega) (by omega))⟩,
     (kv _).trans (keep _ (by simp)), (kv _).trans (keep _ (by simp)), (kv _).trans (keep _ (by simp)), ?_⟩
-  · have := srtC_mono c2
-    change k' ≤ srtC es.length at kk
+  · have := twinsCycles_mono scan c2
+    change k' ≤ twinsCycles scan es.length at kk
     omega
   · have pv := h4.pc
     have nd' : (∃ j < es.length, Dup (keyAt s2 (T.eb i)) es.length j) ↔ ¬ (es.map PEnt.v).Nodup := by
@@ -507,9 +500,9 @@ theorem rowS (hc : SrAt image b) (hT : TabOK T) (hL : Lim T) {c : Ctx} {β n k x
       exact d ⟨y, by omega, by have := (dup_iff N2' hy).2 ty; rwa [le] at this⟩
 
 /-- Own cycles of the twin check of `N` nodes from `i` on. -/
-def twC (T : Tab) : Nat → Nat → Nat
+def twC (scan : Bool) (T : Tab) : Nat → Nat → Nat
   | 0, _ => 0
-  | N + 1, i => srtC (cc T i) + 11 + twC T N (i + 1)
+  | N + 1, i => twinsCycles scan (cc T i) + 11 + twC scan T N (i + 1)
 
 /-- The end of a loop over the nodes: `addi s0,s0,1`, `slli t0,s4,1`, `bltu`. -/
 theorem endC {s : MachineState} (hT : TabOK T) (E : Env T s) {i : Nat} (hi : i < 2 * T.tip0) (h8 : s.getReg .x8 = BitVec.ofNat 64 i) :
@@ -520,15 +513,15 @@ theorem endC {s : MachineState} (hT : TabOK T) (E : Env T s) {i : Nat} (hi : i <
   omega
 
 /-- One round of `m1_level`. -/
-theorem twR (hc : SrAt image b) (hT : TabOK T) (hL : Lim T) {c : Ctx} {β n k x : Nat} {tl tr : Tr} {st : PSt} (f : Fits T c (.join β n tl tr) 1 k x) (sm : Small T st) {s : MachineState} {i : Nat}
+theorem twR (hc : SrAt image b) {scan : Bool} (hTw : TwinsAt image b scan) (hT : TabOK T) (hL : Lim T) {c : Ctx} {β n k x : Nat} {tl tr : Tr} {st : PSt} (f : Fits T c (.join β n tl tr) 1 k x) (sm : Small T st) {s : MachineState} {i : Nat}
     (i2 : 2 ≤ i) (i3 : i < 2 * T.tip0) (E : Env T s) (la : LazyAt T s (.join β n tl tr) 1 0 st) (L : Lvl T s i) (hpc : s.pc = ad b 71) :
-    ∃ u n' k', n' ≤ k' ∧ k' ≤ srtC (cc T i) + 11 ∧ Steps image s n' k' u ∧ Env T u ∧ LazyAt T u (.join β n tl tr) 1 0 st ∧ RegsPreserved twCl s u ∧ (MemEqOutside (Wr T) s u ∧ KM s u) ∧
-      (u.pc = ad b (if i + 1 < 2 * T.tip0 then 71 else 82) ∧ Lvl T u (i + 1) ∧ (∀ es, AtE st 1 i es → (es.map PEnt.v).Nodup) ∨ u.pc = ad b 116 ∧ ∃ es, AtE st 1 i es ∧ ¬ (es.map PEnt.v).Nodup) := by
+    ∃ u n' k', n' ≤ k' ∧ k' ≤ twinsCycles scan (cc T i) + 11 ∧ Steps image s n' k' u ∧ Env T u ∧ LazyAt T u (.join β n tl tr) 1 0 st ∧ RegsPreserved twCl s u ∧ (MemEqOutside (Wr T) s u ∧ KM s u) ∧
+      (u.pc = ad b (if i + 1 < 2 * T.tip0 then 71 else 82) ∧ Lvl T u (i + 1) ∧ (∀ es, AtE st 1 i es → (es.map PEnt.v).Nodup) ∨ u.pc = ad b 112 ∧ ∃ es, AtE st 1 i es ∧ ¬ (es.map PEnt.v).Nodup) := by
   have h0 := hT.tip0
   obtain ⟨s1, k1, hk1, h1, A1, e27, m1⟩ := lvlS (p := 71) (fun s h => tV hc.search s h) (fun s h => tV2 hc.search s h) hpc L i2 (by omega)
   have E1 : Env T s1 := Env.out (rs := []) E hT (fun r hr => h1.regs r (by revert r; decide)) (fun a _ => m1 a) (by simp) (by simp)
   have la1 : LazyAt T s1 (.join β n tl tr) 1 0 st := LazyAt.mark (by unfold Ge; omega) la fun j es' _ => ⟨fun z _ => m1 _, fun _ => ⟨fun y _ => ⟨m1 _, m1 _⟩, fun y _ => .inl (m1 _), fun y _ => m1 _⟩⟩
-  obtain ⟨u, n', k', nk, kk, r2, E2, la2, g2, ⟨o2, km⟩, x8, x9, x27, res⟩ := rowS hc hT hL f sm E1 la1 ⟨i2, i3⟩ A1 h1.pc
+  obtain ⟨u, n', k', nk, kk, r2, E2, la2, g2, ⟨o2, km⟩, x8, x9, x27, res⟩ := rowS hc hTw hT hL f sm E1 la1 ⟨i2, i3⟩ A1 h1.pc
   have g : RegsPreserved twCl s u := (h1.regs).trans g2 (by decide) (by decide)
   have o : MemEqOutside (Wr T) s u := fun a ha => (o2 a ha).trans (m1 a)
   have km : KM s u := fun a h1 h2 => (km a h1 h2).trans (m1 _)
@@ -548,15 +541,15 @@ theorem twR (hc : SrAt image b) (hT : TabOK T) (hL : Lim T) {c : Ctx} {β n k x 
   · exact ⟨u, k1 + n', k1 + k', by omega, by omega, h1.run.trans r2, E2, la2, g, ⟨o, km⟩, .inr ⟨pu, tw⟩⟩
 
 /-- **`m1_level`**: the twin check of all nodes from `i` on. -/
-theorem twS (hc : SrAt image b) (hT : TabOK T) (hL : Lim T) {c : Ctx} {β n k x : Nat} {tl tr : Tr} {st : PSt} (f : Fits T c (.join β n tl tr) 1 k x) (sm : Small T st) : ∀ (N : Nat) {s : MachineState} {i : Nat},
+theorem twS (hc : SrAt image b) {scan : Bool} (hTw : TwinsAt image b scan) (hT : TabOK T) (hL : Lim T) {c : Ctx} {β n k x : Nat} {tl tr : Tr} {st : PSt} (f : Fits T c (.join β n tl tr) 1 k x) (sm : Small T st) : ∀ (N : Nat) {s : MachineState} {i : Nat},
     i + (N + 1) = 2 * T.tip0 → 2 ≤ i → Env T s → LazyAt T s (.join β n tl tr) 1 0 st → Lvl T s i → s.pc = ad b 71 →
-    ∃ u n' k', n' ≤ k' ∧ k' ≤ twC T (N + 1) i ∧ Steps image s n' k' u ∧ Env T u ∧ LazyAt T u (.join β n tl tr) 1 0 st ∧ RegsPreserved twCl s u ∧ (MemEqOutside (Wr T) s u ∧ KM s u) ∧
-      (u.pc = ad b 82 ∧ (∀ j, i ≤ j → j < 2 * T.tip0 → ∀ es, AtE st 1 j es → (es.map PEnt.v).Nodup) ∨ u.pc = ad b 116 ∧ ∃ j es, j ≠ 1 ∧ AtE st 1 j es ∧ ¬ (es.map PEnt.v).Nodup) := by
+    ∃ u n' k', n' ≤ k' ∧ k' ≤ twC scan T (N + 1) i ∧ Steps image s n' k' u ∧ Env T u ∧ LazyAt T u (.join β n tl tr) 1 0 st ∧ RegsPreserved twCl s u ∧ (MemEqOutside (Wr T) s u ∧ KM s u) ∧
+      (u.pc = ad b 82 ∧ (∀ j, i ≤ j → j < 2 * T.tip0 → ∀ es, AtE st 1 j es → (es.map PEnt.v).Nodup) ∨ u.pc = ad b 112 ∧ ∃ j es, j ≠ 1 ∧ AtE st 1 j es ∧ ¬ (es.map PEnt.v).Nodup) := by
   intro N
   induction N with
   | zero =>
     intro s i hN i2 E la L hpc
-    obtain ⟨u, n', k', h1, h2, h3, h4, h5, h6, h7, h8⟩ := twR hc hT hL f sm i2 (by omega) E la L hpc
+    obtain ⟨u, n', k', h1, h2, h3, h4, h5, h6, h7, h8⟩ := twR hc hTw hT hL f sm i2 (by omega) E la L hpc
     refine ⟨u, n', k', h1, by simpa [twC] using h2, h3, h4, h5, h6, h7, ?_⟩
     rcases h8 with ⟨p, -, d⟩ | ⟨p, es, d⟩
     · rw [if_neg (by omega)] at p
@@ -565,7 +558,7 @@ theorem twS (hc : SrAt image b) (hT : TabOK T) (hL : Lim T) {c : Ctx} {β n k x 
     · exact .inr ⟨p, i, es, by omega, d⟩
   | succ N ih =>
     intro s i hN i2 E la L hpc
-    obtain ⟨u, n', k', h1, h2, h3, h4, h5, h6, h7, h8⟩ := twR hc hT hL f sm i2 (by omega) E la L hpc
+    obtain ⟨u, n', k', h1, h2, h3, h4, h5, h6, h7, h8⟩ := twR hc hTw hT hL f sm i2 (by omega) E la L hpc
     rcases h8 with ⟨p, L', d⟩ | ⟨p, es, d⟩
     · rw [if_pos (by omega)] at p
       obtain ⟨v, n2, k2, a1, a2, a3, a4, a5, a6, a7, a8⟩ := ih (by omega) (by omega) h4 h5 L' p

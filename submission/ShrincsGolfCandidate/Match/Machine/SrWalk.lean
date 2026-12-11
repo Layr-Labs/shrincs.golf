@@ -7,7 +7,7 @@ import ShrincsGolfCandidate.Match.Machine.SrTopBlk
 
 `walk_spec`: from `m2_down` (118) at node `i` to `m2_next` (304) at `i`, the program is `batchP`. By induction on the tree, from `TipStmt` and `JoinStmt` (SrBatchNode).
 
-* Budget: `wW T t i`, less `cr st` for what the lazy phase has done: `cEnt` for an entry, `cHlf` for a half-step.
+* Budget: `wW scan T t i`, less `cr st` for what the lazy phase has done: `cEnt` for an entry, `cHlf` for a half-step.
 * The waiting pairs of a node are a chain of `nx` fields in a child list. The second phase of the child keeps them: the lazy buckets hold the same entries before and
   after, and a bucket fixes the fields of its entries (`fld_keep`).
 -/
@@ -157,11 +157,11 @@ def hs : PSt → Nat
 /-- What the lazy phase has already done. -/
 def cr (st : PSt) : Nat := cEnt * tot st + cHlf * hs st
 /-- **Own cycles of the second phase** in the subtree `t` at node `i`. -/
-def wW (T : Tab) : Tr → Nat → Nat
-  | .tip r, i => cEnt * r + wTip r + 3 * zW T i + 1
-  | .join _ n l r, i => cEnt * (2 * n) + cHlf * (2 * l.cap) + wJoin n l.cap + 3 * zW T i + 15 + wW T l (2 * i) + wW T r (2 * i + 1)
+def wW (scan : Bool) (T : Tab) : Tr → Nat → Nat
+  | .tip r, i => cEnt * r + wTip scan r + 3 * zW T i + 1
+  | .join _ n l r, i => cEnt * (2 * n) + cHlf * (2 * l.cap) + wJoin scan n l.cap + 3 * zW T i + 15 + wW scan T l (2 * i) + wW scan T r (2 * i + 1)
 
-theorem cr_le : ∀ {t : Tr} {st : PSt} {i k x : Nat}, Fits T c t i k x → Even t st → st.es.length ≤ t.cap ∧ cr st + 1 ≤ wW T t i ∧ tot st ≤ t.hardAt
+theorem cr_le (scan : Bool := false) : ∀ {t : Tr} {st : PSt} {i k x : Nat}, Fits T c t i k x → Even t st → st.es.length ≤ t.cap ∧ cr st + 1 ≤ wW scan T t i ∧ tot st ≤ t.hardAt
   | .tip r, .tip es, i, k, x, _, e => by
     have e : es.length ≤ r := e
     refine ⟨e, ?_, e⟩
@@ -169,8 +169,8 @@ theorem cr_le : ∀ {t : Tr} {st : PSt} {i k x : Nat}, Fits T c t i k x → Even
   | .join _ n l r, .join es a b' s q, i, k, x, f, e => by
     obtain ⟨e1, e2, e3, e4, e5⟩ := e
     obtain ⟨-, -, -, -, f5, f6, f7⟩ := f
-    obtain ⟨a1, a2, a3⟩ := cr_le f6 e4
-    obtain ⟨b1, b2, b3⟩ := cr_le f7 e5
+    obtain ⟨a1, a2, a3⟩ := cr_le scan f6 e4
+    obtain ⟨b1, b2, b3⟩ := cr_le scan f7 e5
     refine ⟨e1, ?_, ?_⟩
     · simp only [cr, tot, hs, wW, cEnt, cHlf] at a2 b2 ⊢; omega
     · simp only [tot, Tr.hardAt]; omega
@@ -200,14 +200,14 @@ structure Mv (image : Image) (b : Word) (T : Tab) (n p j : Nat) (s t : MachineSt
   regs : RegsPreserved [.x5, .x8, .x9] s t
   mem : ∀ a, t.getMem a = s.getMem a
 
-theorem mv_tip (hc : SrAt image b) (hT : TabOK T) {s : MachineState} {i : Nat} (e : Env T s) (hA : AtN T s i) (hi : T.tip0 ≤ i) (hi2 : i < 2 * T.tip0) (hpc : s.pc = ad b 118) : ∃ t, Mv image b T 1 122 i s t := by
+theorem mv_tip (hc : SrAt image b) (hT : TabOK T) {s : MachineState} {i : Nat} (e : Env T s) (hA : AtN T s i) (hi : T.tip0 ≤ i) (hi2 : i < 2 * T.tip0) (hpc : s.pc = ad b 114) : ∃ t, Mv image b T 1 118 i s t := by
   have h0 := hT.tip0
   have hM : MEMORY_BYTES = 2 ^ 24 := rfl
   obtain ⟨t, h, m⟩ := Top.tD hc.search s hpc
   rw [hA.1, e.s4, tn (by omega), tn (by omega), if_neg (by omega)] at h
   exact ⟨t, h.run, h.pc, ⟨(h.keep .x8).trans hA.1, (h.keep .x9).trans hA.2⟩, env_mem e h.regs (by decide) m, h.regs.mono (by decide), m⟩
 
-theorem mv_down (hc : SrAt image b) (hT : TabOK T) {s : MachineState} {i : Nat} (e : Env T s) (hA : AtN T s i) (h1 : 1 ≤ i) (hi : i < T.tip0) (hpc : s.pc = ad b 118) : ∃ t, Mv image b T 4 118 (2 * i) s t := by
+theorem mv_down (hc : SrAt image b) (hT : TabOK T) {s : MachineState} {i : Nat} (e : Env T s) (hA : AtN T s i) (h1 : 1 ≤ i) (hi : i < T.tip0) (hpc : s.pc = ad b 114) : ∃ t, Mv image b T 4 114 (2 * i) s t := by
   have h0 := hT.tip0
   have hM : MEMORY_BYTES = 2 ^ 24 := rfl
   obtain ⟨t, h, m⟩ := Top.tD hc.search s hpc
@@ -219,7 +219,7 @@ theorem mv_down (hc : SrAt image b) (hT : TabOK T) {s : MachineState} {i : Nat} 
   · rw [e8, h.keep .x8, hA.1, bv_shl_ofNat_eq _ 1 (by omega) (by omega)]; congr 1; ring
   · rw [e9, h.keep .x9, hA.2, show (64#64 : Word) = BitVec.ofNat 64 64 from rfl, ad8, Tab.row, Tab.row, show (2 * i).log2 = i.log2 + 1 from log2_kid (e := 0) h1 (by omega)]; congr 1
 
-theorem mv_right (hc : SrAt image b) (hT : TabOK T) {s : MachineState} {i : Nat} (e : Env T s) (hA : AtN T s (2 * i)) (h1 : 1 ≤ i) (hi : i < T.tip0) (hpc : s.pc = ad b 304) : ∃ t, Mv image b T 3 118 (2 * i + 1) s t := by
+theorem mv_right (hc : SrAt image b) (hT : TabOK T) {s : MachineState} {i : Nat} (e : Env T s) (hA : AtN T s (2 * i)) (h1 : 1 ≤ i) (hi : i < T.tip0) (hpc : s.pc = ad b 292) : ∃ t, Mv image b T 3 114 (2 * i + 1) s t := by
   have h0 := hT.tip0
   obtain ⟨t, h, e8, m⟩ := Top.tM hc.search s hpc
   have hz : s.getReg .x8 &&& 1#64 = 0#64 := by
@@ -234,7 +234,7 @@ theorem wk_sub_one (n : Nat) : BitVec.ofNat 64 (n + 1) + 18446744073709551615#64
 theorem wk_sub_row (n : Nat) : BitVec.ofNat 64 (n + 64) + 18446744073709551552#64 = BitVec.ofNat 64 n := by
   rw [show (18446744073709551552#64 : Word) = -BitVec.ofNat 64 64 by decide +kernel, ← ad8, add_neg_cancel_right]
 
-theorem mv_up (hc : SrAt image b) (hT : TabOK T) {s : MachineState} {i : Nat} (e : Env T s) (hA : AtN T s (2 * i + 1)) (h1 : 2 ≤ i) (hi : i < T.tip0) (hpc : s.pc = ad b 304) : ∃ t, Mv image b T 8 137 i s t := by
+theorem mv_up (hc : SrAt image b) (hT : TabOK T) {s : MachineState} {i : Nat} (e : Env T s) (hA : AtN T s (2 * i + 1)) (h1 : 2 ≤ i) (hi : i < T.tip0) (hpc : s.pc = ad b 292) : ∃ t, Mv image b T 8 133 i s t := by
   have h0 := hT.tip0
   obtain ⟨t, h, e8, m⟩ := Top.tM hc.search s hpc
   have hz : ¬ s.getReg .x8 &&& 1#64 = 0#64 := by

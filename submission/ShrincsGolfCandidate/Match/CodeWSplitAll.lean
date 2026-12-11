@@ -2,14 +2,7 @@ import ShrincsGolfCandidate.Match.CodeWSheetSplit
 import ShrincsGolfCandidate.Match.CodeWPairAll
 import ShrincsGolfCandidate.Match.CodeWSplitThy
 import ShrincsGolfCandidate.Match.CodeWSL13_16
-import ShrincsGolfCandidate.Match.CodeWSL17_19
-import ShrincsGolfCandidate.Match.CodeWSL20_22
 import ShrincsGolfCandidate.Match.CodeWSL23
-import ShrincsGolfCandidate.Match.CodeWSL24
-import ShrincsGolfCandidate.Match.CodeWSL25
-import ShrincsGolfCandidate.Match.CodeWSL26
-import ShrincsGolfCandidate.Match.CodeWSL27
-import ShrincsGolfCandidate.Match.CodeWSL28
 /-! # Combined `B-FRAC` + `B2-AMGM` split certificate (`table_split_all`). -/
 set_option maxRecDepth 1000000
 namespace PWK

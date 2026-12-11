@@ -53,12 +53,12 @@ def TA (t3 : Scheme.Top) (i : Nat) : Nat := (if i = 0 then t3.pair.1 else t3.pai
 
 /-- Residues and quotients of the two top nodes. -/
 def TopAt (s : MachineState) (t3 : Scheme.Top) : Prop :=
-  s.getMem 0x1380#64 = BitVec.ofNat 64 (TA t3 0 % HMSG_T) ∧ s.getMem 0x1388#64 = BitVec.ofNat 64 (TA t3 1 % HMSG_T) ∧
-  W2At s 0x1390#64 (TA t3 0 / HMSG_T) ∧ W2At s 0x13a0#64 (TA t3 1 / HMSG_T)
+  s.getMem 0x1380#64 = BitVec.ofNat 64 (TA t3 0 % HMSG_T) ∧ s.getMem 0x1398#64 = BitVec.ofNat 64 (TA t3 1 % HMSG_T) ∧
+  W2At s 0x1388#64 (TA t3 0 / HMSG_T) ∧ W2At s 0x13a0#64 (TA t3 1 / HMSG_T)
 
 structure Fixed (s : MachineState) (seed : BitVec 128) (msg : Message) (t3 : Scheme.Top) : Prop where
   sd : SkSeedInMem s seed
-  ms : MsgInMem s msg
+  ms : MessageAt s msg
   ro : RodataAt s
   tb : MsTabs s
   lv : TopTreeAt s t3
@@ -68,7 +68,7 @@ structure Fixed (s : MachineState) (seed : BitVec 128) (msg : Message) (t3 : Sch
   mt : CodeW.Dig.M.MidTabAt s
 
 /-- Addresses behind `Fixed`. -/
-def Prot (n : Nat) : Prop := n < 80 ∨ 0x1380 ≤ n ∧ n < 0x13b0 ∨ 0x10000 ≤ n ∧ n < 0x40000 ∨ 0x50000 ≤ n ∧ n < 0x58000 ∨ RO_R0 ≤ n
+def Prot (n : Nat) : Prop := (n < 80 ∨ 0xc18 ≤ n ∧ n < 0xc38) ∨ 0x1380 ≤ n ∧ n < 0x13b0 ∨ 0x10000 ≤ n ∧ n < 0x40000 ∨ 0x50000 ≤ n ∧ n < 0x58000 ∨ RO_R0 ≤ n
 instance (n : Nat) : Decidable (Prot n) := by unfold Prot; infer_instance
 
 /-! ### Frames of trees -/
@@ -143,7 +143,7 @@ theorem Fixed.frame {s t : MachineState} {seed : BitVec 128} {msg : Message} {t3
   have hM : RO_MS = 0xffe7f0 := rfl
   have h0 : RO_R0 = 0xffe4f0 := rfl
   have e : ∀ n, n < 2 ^ 64 → Prot n → t.getMem (BitVec.ofNat 64 n) = s.getMem (BitVec.ofNat 64 n) := fun n h1 h2 => hm _ (by rwa [bv_ofNat_toNat_of_lt h1])
-  refine ⟨⟨(hm _ (by decide)).trans h.sd.1, (hm _ (by decide)).trans h.sd.2⟩, fun i hi => (e _ (by omega) (Or.inl (by omega))).trans (h.ms i hi),
+  refine ⟨⟨(hm _ (by decide)).trans h.sd.1, (hm _ (by decide)).trans h.sd.2⟩, fun i hi => (e (MSG_ADDR + 8 * i) (by unfold MSG_ADDR; omega) (Or.inl (by unfold MSG_ADDR; omega))).trans (h.ms i hi),
     fun i hi => (e _ (by omega) (by unfold Prot; omega)).trans (h.ro i hi), fun k hk i hi => ?_, h.lv.frame fun a ha => hm a (Or.inr (Or.inr (Or.inr (Or.inl ha)))), fun l hl k hk x hx => ?_, ?_,
     ⟨fun i hi => (e _ (by omega) (by unfold Prot; omega)).trans (h.mt.r0 i hi),
      fun i hi => (e _ (by omega) (by unfold Prot; omega)).trans (h.mt.r1 i hi),
@@ -167,12 +167,14 @@ def f2 (b2 : List (Nat × Nat)) (i : Nat) : Bool := b2.contains (i / 512, i % 51
 
 structure Regs (s : MachineState) (t3 : Scheme.Top) (r0 : RVal) (trial rej : Nat) : Prop where
   x2 : s.getReg .x2 = BitVec.ofNat 64 RO_R0
+  x3 : s.getReg .x3 = 0x1000#64
+  x4 : s.getReg .x4 = 0x5c000#64
   x8 : s.getReg .x8 = BitVec.ofNat 64 (r0.toNat % 2 ^ 64)
   x9 : s.getReg .x9 = BitVec.ofNat 64 (r0.toNat / 2 ^ 64)
   x18 : s.getReg .x18 = BitVec.ofNat 64 trial
   x19 : s.getReg .x19 = BitVec.ofNat 64 (2 ^ 26)
   x20 : s.getReg .x20 = BitVec.ofNat 64 rej
-  x21 : s.getReg .x21 = 0x1380#64
+  x21 : s.getReg .x21 = 0x13b0#64
   x22 : s.getReg .x22 = BitVec.ofNat 64 (TA t3 0 % HMSG_T)
   x23 : s.getReg .x23 = BitVec.ofNat 64 (TA t3 1 % HMSG_T)
 
@@ -198,7 +200,7 @@ theorem Env.frame {s t : MachineState} {seed : BitVec 128} {msg : Message} {t3 :
   fx := h.fx.frame fun a ha => hm a (Or.inl ha)
   m3 := h.m3.frame (by decide) fun a h1 h2 => hm a (Or.inr (by omega))
   m2 := h.m2.frame (by decide) fun a h1 h2 => hm a (Or.inr (by omega))
-  rg := ⟨(hr _ (by decide)).trans h.rg.x2, (hr _ (by decide)).trans h.rg.x8, (hr _ (by decide)).trans h.rg.x9, (hr _ (by decide)).trans h.rg.x18,
+  rg := ⟨(hr _ (by decide)).trans h.rg.x2, (hr _ (by decide)).trans h.rg.x3, (hr _ (by decide)).trans h.rg.x4, (hr _ (by decide)).trans h.rg.x8, (hr _ (by decide)).trans h.rg.x9, (hr _ (by decide)).trans h.rg.x18,
     (hr _ (by decide)).trans h.rg.x19, (hr _ (by decide)).trans h.rg.x20, (hr _ (by decide)).trans h.rg.x21, (hr _ (by decide)).trans h.rg.x22, (hr _ (by decide)).trans h.rg.x23⟩
 
 /-- The fixed words of the hash input. -/
@@ -239,6 +241,26 @@ theorem bit_test (w : Word) (i : Nat) : ((w >>> ((BitVec.ofNat 64 i).toNat % 64)
   rw [show (BitVec.ofNat 64 i).toNat % 64 = i % 64 by rw [BitVec.toNat_ofNat]; omega, BitVec.getLsbD, Nat.testBit]
   generalize i % 64 = k
   rw [Bool.eq_iff_iff, bne_iff_ne, bne_iff_ne, Ne, Ne, ← BitVec.toNat_inj, BitVec.toNat_and, BitVec.toNat_ushiftRight, Nat.and_comm]; rfl
+
+/-- Testing a bit via mask `1 <<< (i % 64)`. -/
+theorem bit_test_mask (w : Word) (i : Nat) : (w &&& (1#64 <<< ((BitVec.ofNat 64 i).toNat % 64)) != 0#64) = w.getLsbD (i % 64) := by
+  rw [show (BitVec.ofNat 64 i).toNat % 64 = i % 64 by rw [BitVec.toNat_ofNat]; omega]
+  have hk : i % 64 < 64 := Nat.mod_lt _ (by decide)
+  generalize i % 64 = k at hk
+  rw [← BitVec.twoPow_eq]
+  cases hb : w.getLsbD k with
+  | false =>
+    rw [bne_eq_false_iff_eq]
+    apply BitVec.eq_of_getLsbD_eq; intro j hj
+    rw [BitVec.getLsbD_and, BitVec.getLsbD_twoPow, BitVec.getLsbD_zero]
+    by_cases hjk : j = k
+    · subst hjk; simp [hb]
+    · simp [Ne.symm hjk]
+  | true =>
+    rw [bne_iff_ne]; intro heq
+    have := congrArg (fun x => x.getLsbD k) heq
+    rw [BitVec.getLsbD_and, BitVec.getLsbD_twoPow, BitVec.getLsbD_zero, hb] at this
+    simp [hk] at this
 
 /-- Setting a bit. -/
 theorem bit_set (w : Word) (i j : Nat) (hj : j < 64) : (w ||| (1#64 <<< ((BitVec.ofNat 64 i).toNat % 64))).getLsbD j = (w.getLsbD j || decide (j = i % 64)) := by

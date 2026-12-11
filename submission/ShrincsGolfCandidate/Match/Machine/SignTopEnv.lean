@@ -39,15 +39,32 @@ theorem sbind {image : Image} {s : MachineState} {α β : Type} {p : OracleComp 
 /-! ### Blocks of the main program -/
 
 /-- Instruction index in R3 `CODE_sg_start` (159 words). -/
-def mIdx (i : Nat) : Nat :=
+def mIdx0 (i : Nat) : Nat :=
   if i < 21 then i
   else if i < 32 then i - 5
   else if i < 90 then i - 10
   else if i < 100 then i - 13
   else if i < 135 then i - 17
-  else if i < 149 then i - 21
-  else if i < 160 then i - 26
+  else if i < 149 then i - 23
+  else if i < 160 then i - 28
   else i - 27
+
+set_option maxRecDepth 20000 in
+/-- `check_hmsg` is inline in `sg_start` (words 65..106). -/
+theorem codeAt_SG_check_hmsg : CodeAt signImage SG_PC_check_hmsg CODE_check_hmsg := by
+  have h := ShrincsGolfCandidate.S2795.Machine.Base.CodeAt.sub codeAt_SG_sg_start 65 42 (by decide)
+  rw [show (CODE_sg_start.drop 65).take 42 = CODE_check_hmsg by decide +kernel] at h
+  exact h
+
+set_option maxRecDepth 20000 in
+/-- `decode_hmsg_fields` is inline in `sg_start` (words 100..198). -/
+theorem codeAt_SG_decode_hmsg_fields : CodeAt signImage SG_PC_decode_hmsg_fields CODE_decode_hmsg_fields := by
+  have h := ShrincsGolfCandidate.S2795.Machine.Base.CodeAt.sub codeAt_SG_sg_start 141 99 (by decide)
+  rw [show (CODE_sg_start.drop 141).take 99 = CODE_decode_hmsg_fields by decide +kernel] at h
+  exact h
+
+/-- `decode_hmsg_fields` (99 words) sits inline at R3 word 100: later words move by 98. -/
+def mIdx (i : Nat) : Nat := if mIdx0 i ≤ 65 then mIdx0 i else if mIdx0 i ≤ 100 then mIdx0 i + 41 else mIdx0 i + 139
 
 /-- Address of R2-indexed instruction `i`. -/
 abbrev mP (i : Nat) : Word := 0x1000#64 + BitVec.ofNat 64 (4 * mIdx i)

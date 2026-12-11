@@ -46,14 +46,14 @@ theorem Go.loop {I : Nat → MachineState → Prop} {n a : Nat} (hstep : ∀ i <
   exact this n le_rfl
 
 /-- Address of instruction `k` of `unpack_sig` (0-indexed, len 107 at `0x16a8`). -/
-abbrev PU (k : Nat) : Word := BitVec.ofNat 64 (0x16a8 + 4 * k)
+abbrev PU (k : Nat) : Word := BitVec.ofNat 64 (0x167c + 4 * k)
 abbrev ucut (k len : Nat) : List (BitVec 32) := (CODE_unpack_sig.drop k).take len
 
 theorem codeU (k len : Nat) (h : k + len ≤ 107) : CodeAt verifyImage (PU k) (ucut k len) := by
   have hlen : CODE_unpack_sig.length = 107 := by decide +kernel
   have h1 := CodeAt.sub codeAt_VF_unpack_sig k len (by omega)
   have h2 : VF_PC_unpack_sig + BitVec.ofNat 64 (4 * k) = PU k := by
-    rw [show VF_PC_unpack_sig = BitVec.ofNat 64 0x16a8 from rfl, bv_ofNat_add]
+    rw [show VF_PC_unpack_sig = BitVec.ofNat 64 0x167c from rfl, bv_ofNat_add]
   rwa [h2] at h1
 
 theorem go_sym {cfg : Config} {k len fuel : Nat} {r : Result} (hrun : symRun cfg (ucut k len) (PU k) fuel = some r)

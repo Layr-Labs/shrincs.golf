@@ -88,6 +88,12 @@ def FoldBuf (image : Image) (b : Word) : Prop :=
     ∃ t, Steps image s 6 6 t ∧ t.getReg .x10 = BitVec.ofNat 64 (0x15d0 + 16 * L) ∧ t.getReg .x24 = s.getReg .x24 >>> (L - 3) ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved [.x5, .x6, .x10, .x24] s t ∧ ∀ a, t.getMem a = s.getMem a
 
+/-- `fold_buf` as verify has it: inline in `ht_verify` (no `ret`), it falls through to its word 5. -/
+def FoldBufI (image : Image) (b : Word) : Prop :=
+  ∀ (s : MachineState) (L : Nat), s.pc = b → s.getReg .x3 = 0x1000#64 → 3 ≤ L → L ≤ 22 → s.getReg .x10 = BitVec.ofNat 64 L →
+    ∃ t, Steps image s 5 5 t ∧ t.getReg .x10 = BitVec.ofNat 64 (0x15d0 + 16 * L) ∧ t.getReg .x24 = s.getReg .x24 >>> (L - 3) ∧
+      t.pc = b + BitVec.ofNat 64 (4 * 5) ∧ RegsPreserved [.x5, .x6, .x10, .x24] s t ∧ ∀ a, t.getMem a = s.getMem a
+
 /-- `run_fold` at an ordinary chain (VM-safe). -/
 def RunFoldLowSafe (image : Image) (b : Word) : Prop :=
   ∀ (s : MachineState) (l tree lf c st n : Nat) (x : Node), s.pc = b → s.getReg .x3 = 0x1000#64 → l < 4 → c < foldA l → st + n < 128 → ChainArgs s l tree lf c st n x →
@@ -107,10 +113,18 @@ def FoldBufSafe (image : Image) (b : Word) : Prop :=
     ∃ t, SafeSteps image s 6 6 t ∧ t.getReg .x10 = BitVec.ofNat 64 (0x15d0 + 16 * L) ∧ t.getReg .x24 = s.getReg .x24 >>> (L - 3) ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved [.x5, .x6, .x10, .x24] s t ∧ ∀ a, t.getMem a = s.getMem a
 
-/-- `fold_ok`: the rule for the digits at 0x1260. -/
+/-- `fold_ok`: the rule for the digits at 0x1260; sign has it inline, so it falls through to its word 21. -/
 def FoldOk (image : Image) (b : Word) : Prop :=
   ∀ (s : MachineState) (l : Nat) (ds : List Nat), s.pc = b → s.getReg .x3 = 0x1000#64 → l < 4 → s.getReg .x10 = BitVec.ofNat 64 (htL l) → WDigs s ds (htL l) → (∀ c < htL l, ds.getD c 0 < 2 ^ 64) →
     ∃ t k, k ≤ 37 ∧ Steps image s k k t ∧ (t.getReg .x10 = if FoldOK l ds then 3#64 else 0#64) ∧
-      t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved [.x5, .x6, .x7, .x10, .x28, .x29, .x30] s t ∧ ∀ a, t.getMem a = s.getMem a
+      t.pc = b + BitVec.ofNat 64 (4 * 21) ∧ RegsPreserved [.x5, .x6, .x7, .x10, .x28, .x29, .x30] s t ∧ ∀ a, t.getMem a = s.getMem a
+
+/-- `fold_ok` as verify has it: entered by a jump, with 8 times the length already in `x5`. It goes
+on at `b + 0xfffffffffffffce4#64` (back in `ht_verify`) when the rule holds and at `b + 0xfffffffffffff0d8#64`
+(below the code, where no instruction can be fetched) when it does not. -/
+def FoldOkV (image : Image) (b : Word) : Prop :=
+  ∀ (s : MachineState) (l : Nat) (ds : List Nat), s.pc = b → s.getReg .x3 = 0x1000#64 → l < 4 → s.getReg .x10 = BitVec.ofNat 64 (htL l) → s.getReg .x5 = s.getReg .x10 <<< 3 → WDigs s ds (htL l) → (∀ c < htL l, ds.getD c 0 < 2 ^ 64) →
+    ∃ t k, k ≤ 20 ∧ Steps image s k k t ∧ t.pc = b + (if FoldOK l ds then 0xfffffffffffffce4#64 else 0xfffffffffffff0d8#64) ∧
+      RegsPreserved [.x5, .x6, .x7, .x10, .x28, .x29, .x30] s t ∧ ∀ a, t.getMem a = s.getMem a
 
 end ShrincsGolfCandidate.S2769.Machine

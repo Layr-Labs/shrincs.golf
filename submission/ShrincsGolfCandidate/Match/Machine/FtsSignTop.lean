@@ -18,13 +18,13 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
 set_option maxRecDepth 8000
 
-shrincs_block bP := symRun {} ((CODE_bgs_sign.drop 2).take 3) 0x2818#64 40
-shrincs_block bI := symRun {} ((CODE_bgs_sign.drop 42).take 13) 0x28b8#64 40
-shrincs_block bQ := symRun {} ((CODE_bgs_sign.drop 55).take 2) 0x28ec#64 40
-shrincs_block bN := symRun {} ((CODE_bgs_sign.drop 57).take 6) 0x28f4#64 40
-shrincs_block bE := symRun {} ((CODE_bgs_sign.drop 63).take 8) 0x290c#64 40
-shrincs_block bF := symRun {} ((CODE_bgs_sign.drop 69).take 2) 0x2924#64 40
-shrincs_block bX := symRun {} ((CODE_restore.drop 3).take 12) 0x2938#64 40
+shrincs_block bP := symRun {} ((CODE_bgs_sign.drop 2).take 3) 0x27a4#64 40
+shrincs_block bI := symRun {} ((CODE_bgs_sign.drop 65).take 13) 0x28a0#64 40
+shrincs_block bQ := symRun {} ((CODE_bgs_sign.drop 78).take 2) 0x28d4#64 40
+shrincs_block bN := symRun {} ((CODE_bgs_sign.drop 80).take 6) 0x28dc#64 40
+shrincs_block bE := symRun {} ((CODE_bgs_sign.drop 86).take 8) 0x28f4#64 40
+shrincs_block bF := symRun {} ((CODE_bgs_sign.drop 92).take 2) 0x290c#64 40
+shrincs_block bX := symRun {} ((CODE_restore.drop 3).take 12) 0x2920#64 40
 
 /-! ### Saved registers -/
 
@@ -64,7 +64,7 @@ def saves (q : Nat) (s : MachineState) : List (Nat × Word) :=
 
 /-- Words 0, 1: `addi sp, sp, -80; jal t4, save + 12` (the shared stores of `s8 .. s0, ra`, `SgSave`), then words 2 to 4. -/
 theorem runP (s : MachineState) (hpc : s.pc = SG_PC_bgs_sign) (hsp : StackOK s 224) :
-    ∃ t, Steps signImage s 16 16 t ∧ t.pc = 0x2824#64 ∧ t.getReg .x2 = BitVec.ofNat 64 ((s.getReg .x2).toNat - 80) ∧ t.getReg .x8 = BitVec.ofNat 64 0xa0000 ∧
+    ∃ t, Steps signImage s 16 16 t ∧ t.pc = 0x27b0#64 ∧ t.getReg .x2 = BitVec.ofNat 64 ((s.getReg .x2).toNat - 80) ∧ t.getReg .x8 = BitVec.ofNat 64 0xa0000 ∧
       t.getReg .x9 = BitVec.ofNat 64 0xa8000 ∧ t.getReg .x22 = BitVec.ofNat 64 14 ∧ RegsPreserved [.x2, .x8, .x9, .x22, .x29] s t ∧
       MemEqOutside [((s.getReg .x2).toNat - 80, (s.getReg .x2).toNat)] s t ∧
       ∀ x ∈ saves ((s.getReg .x2).toNat - 80) s, t.getMem (BitVec.ofNat 64 x.1) = x.2 := by
@@ -76,7 +76,7 @@ theorem runP (s : MachineState) (hpc : s.pc = SG_PC_bgs_sign) (hsp : StackOK s 2
   have hx : s.getReg .x2 = BitVec.ofNat 64 (q + 80) := by rw [hq, BitVec.ofNat_toNat, BitVec.setWidth_eq]
   have hq8 : q % 8 = 0 := by omega
   obtain ⟨u, su, pu, u2, ur, us, um⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_bgs_sign 0 2 (by decide +kernel)) 3 (by decide)
-    0xfb0#12 0xd18#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) q
+    0xfb0#12 3424#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) q
     (SgSave.sp_sub 80 _ hx (by decide) (by decide) (by omega)) hq8 (by rw [hms]; omega)
   have mo : MemEqOutside [(q, q + 80)] s u := SgSave.save_out (by omega) um 80 (by decide)
   have rsu : RegsPreserved [.x2, .x29] s u := fun r hr => ur r (by rintro rfl; exact hr (by decide)) (by rintro rfl; exact hr (by decide))
@@ -104,7 +104,7 @@ theorem runP (s : MachineState) (hpc : s.pc = SG_PC_bgs_sign) (hsp : StackOK s 2
 /-- Registers that `restore_s8` loads. -/
 def backR : List Reg := .x1 :: .x2 :: [.x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23, .x24]
 
-theorem runX (u : MachineState) (hpc : u.pc = 0x2938#64) (q : Nat) (s : MachineState) (hq : q + 80 = (s.getReg .x2).toNat)
+theorem runX (u : MachineState) (hpc : u.pc = 0x2920#64) (q : Nat) (s : MachineState) (hq : q + 80 = (s.getReg .x2).toNat)
     (hq8 : q % 8 = 0) (hqM : q + 80 ≤ MEMORY_BYTES) (u2 : u.getReg .x2 = BitVec.ofNat 64 q) (a5 : u.getReg .x5 = BitVec.ofNat 64 (q + 80))
     (hs : ∀ x ∈ saves q s, u.getMem (BitVec.ofNat 64 x.1) = x.2) (hk : RegsPreserved (.x2 :: rdClob ++ [.x24]) s u) :
     ∃ v, Steps signImage u 12 12 v ∧ v.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved callerClob s v ∧ (∀ x, v.getMem x = u.getMem x) ∧ RegsPreserved backR u v := by
@@ -145,10 +145,10 @@ theorem runX (u : MachineState) (hpc : u.pc = 0x2938#64) (q : Nat) (s : MachineS
 /-! ### A found tree -/
 
 /-- From the return of `ms_search` with a tree to `restore_s8`: nonce, path (via `hs_path + 20`) and the two top nodes. -/
-theorem runFound (s : MachineState) (hpc : s.pc = 0x28f4#64) {hp j n q : Nat} {t : Tr} {p : VT × VT} (hn : n < 6) (hf : full t (n + 1) = true) (hj : j / 2 ^ (n + 1) = 1)
+theorem runFound (s : MachineState) (hpc : s.pc = 0x28dc#64) {hp j n q : Nat} {t : Tr} {p : VT × VT} (hn : n < 6) (hf : full t (n + 1) = true) (hj : j / 2 ^ (n + 1) = 1)
     (h8 : hp % 8 = 0) (h5 : 0x50000 ≤ hp) (hh : hp ≤ 0x100000) (h : PairAt s (BitVec.ofNat 64 hp) t p)
     (h2 : s.getReg .x2 = BitVec.ofNat 64 q) (h16 : s.getReg .x16 = 1#64) (h18 : s.getReg .x18 = BitVec.ofNat 64 j) (h23 : s.getReg .x23 = BitVec.ofNat 64 hp) :
-    ∃ v, Steps signImage s (6 + (8 + 12 * (n + 1)) + 8) (6 + (8 + 12 * (n + 1)) + 8) v ∧ v.pc = 0x2938#64 ∧ v.getReg .x5 = BitVec.ofNat 64 (q + 80) ∧ v.getReg .x16 = 1#64 ∧
+    ∃ v, Steps signImage s (6 + (8 + 12 * (n + 1)) + 8) (6 + (8 + 12 * (n + 1)) + 8) v ∧ v.pc = 0x2920#64 ∧ v.getReg .x5 = BitVec.ofNat 64 (q + 80) ∧ v.getReg .x16 = 1#64 ∧
       NodeRegs v .x10 .x11 .x12 p.1.val ∧ NodeRegs v .x13 .x14 .x15 p.2.val ∧ RegsPreserved (.x18 :: callerClob) s v ∧
       MemEqOutside [(0x1a40, 0x1a48), (mnodeA 0, mnodeA (n + 1))] s v ∧ NonceAt v 4 (openPair p (route (n + 1) j)).2 ∧
       ∀ k < n + 1, NodeAt v (BitVec.ofNat 64 (mnodeA k)) ((openPair p (route (n + 1) j)).1.getD k 0) := by
@@ -159,11 +159,11 @@ theorem runFound (s : MachineState) (hpc : s.pc = 0x28f4#64) {hp j n q : Nat} {t
     have := Nat.pow_le_pow_right (n := 2) (by decide) (show n + 1 ≤ 6 by omega)
     omega
   have hh' : hp + 0x1000 ≤ 0x110000 := by omega
-  have s1 := symRun_sound bN (bsAt 57 6 (by decide)) s hpc trivial
+  have s1 := symRun_sound bN (bsAt 80 6 (by decide)) s hpc trivial
   have r1 : RegsPreserved [.x6, .x10, .x11, .x12, .x29] s (bN.res.toState s) := SymState.regsPreserved rfl s _
   have m1 : ∀ b, (bN.res.toState s).getMem b = s.getMem b := SymState.memEq_of_nil rfl s _
   have p1 : (bN.res.toState s).pc = HtS.haP 5 := by simp only [Result.toState_pc, bN.res, E.eval]; decide
-  have a29 : (bN.res.toState s).getReg .x29 = 0x290c#64 := by simp only [Result.toState_getReg, RegFile.get, bN.res, E.eval]
+  have a29 : (bN.res.toState s).getReg .x29 = 0x28f4#64 := by simp only [Result.toState_getReg, RegFile.get, bN.res, E.eval]
   have a10 : (bN.res.toState s).getReg .x10 = BitVec.ofNat 64 4 := rfl
   have a11 : (bN.res.toState s).getReg .x11 = BitVec.ofNat 64 hp := h23
   have a12 : (bN.res.toState s).getReg .x12 = BitVec.ofNat 64 j := h18
@@ -184,7 +184,7 @@ theorem runFound (s : MachineState) (hpc : s.pc = 0x28f4#64) {hp j n q : Nat} {t
     (o := (openPair p (route (n + 1) j)).1) (v := BitVec.ofNat 64 (openPair p (route (n + 1) j)).2)
     (by decide) h8 h5 (by omega) (by unfold mnodeA; omega) (by unfold mnodeA; omega) (by omega) (by unfold mnodeA; omega)
     (by omega) hj hmer ho.2.1 p1 a10 a11 a12 a6 hv0 hsib
-  rw [a29, show (0x290c#64 : Word) &&& ~~~1#64 = 0x290c#64 from rfl] at p2
+  rw [a29, show (0x28f4#64 : Word) &&& ~~~1#64 = 0x28f4#64 from rfl] at p2
   have hME : mnodeA 0 + 32 * (n + 1) = mnodeA (n + 1) := by unfold mnodeA; ring
   have hN4 : 0x1a20 + 8 * 4 = 0x1a40 := rfl
   rw [hN4, hME] at m2
@@ -210,7 +210,7 @@ theorem runFound (s : MachineState) (hpc : s.pc = 0x28f4#64) {hp j n q : Nat} {t
   have b1 := t1.2.1
   have b2 := t2.2.1
   rw [bv_ofNat_add _ 8] at b1 b2
-  refine ⟨_, (s1.trans s2).trans (symRun_sound bE (bsAt 63 8 (by decide)) v p2 o3), rfl, (congrArg (· + 80#64) v2).trans (bv_ofNat_add q 80),
+  refine ⟨_, (s1.trans s2).trans (symRun_sound bE (bsAt 86 8 (by decide)) v p2 o3), rfl, (congrArg (· + 80#64) v2).trans (bv_ofNat_add q 80),
     (SymState.regsPreserved (clob := [.x5, .x10, .x11, .x12, .x13, .x14, .x15]) rfl v _ .x16 (by decide)).trans ((r2 .x16 (by decide)).trans ((r1 .x16 (by decide)).trans h16)),
     ⟨(e 64).trans t1.1, (e 72).trans b1, ?_⟩, ⟨(e 96).trans t2.1, (e 104).trans b2, ?_⟩, ?_, ?_, ?_, fun k hk => ?_⟩
   · rw [hiBit_zero i1.1]; rfl

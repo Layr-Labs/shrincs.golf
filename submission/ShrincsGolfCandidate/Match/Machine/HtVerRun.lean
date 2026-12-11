@@ -22,7 +22,7 @@ set_option linter.unusedSimpArgs false
 variable {s0 : MachineState} {gd : GoodDigest} {p : ParsedSig} {authTop : Nat}
 
 shrincs_block b0 := symRun { noAlias := true } (sl 0 2) (pcv 0) 60
-shrincs_block b241 := symRun { noAlias := true } (sl 145 1) (pcv 145) 60
+shrincs_block b241 := symRun { noAlias := true } (sl 177 1) (pcv 177) 60
 
 /-! ### One layer -/
 
@@ -60,7 +60,7 @@ theorem layer_spec (V : Env s0 gd p authTop) (X : FoldV) {s : MachineState} {l :
     (hm : MsgAt s msg) (hP : PtrAt s0 s (laySlot gd.pos l)) :
     SimRun verifyImage s (verifyLayerM gd.pos p authTop l msg) (14126 + 28 * htV l) (fun t o c => RegsPreserved allClob s t ∧ MemEqOutside (lyRng s0) s t ∧ Cost c (14699 + 28 * htV l) (htV l + 11) ∧
       match o with
-      | none => t.pc = 0x10f0#64
+      | none => t.pc = 0xffc#64
       | some r => Done gd.pos s0 t l r) := by
   have hid : ∀ r ∈ allClob, r ∈ allClob := fun _ h => h
   have hsp := V.spn_spec
@@ -76,8 +76,8 @@ theorem layer_spec (V : Env s0 gd p authTop) (X : FoldV) {s : MachineState} {l :
   have h1 := SimRun.then_steps_var (M := 11556) (head_hash V hl hF hpc hx2 hx3 hx4 hx8 hm.1 hm.2.1 hm.2.2.1 hm.2.2.2)
     (Q := fun t a c => LR s0 l (htTree l gd.pos.nat) (gd.pos.leafAt l) t ∧ RegsPreserved allClob s t ∧ MemEqOutside (hlRng s0) s t ∧ Cost c 12167 1 ∧
       match headO p l a with
-      | none => t.pc = 0x10f0#64
-      | some (ds, nd) => t.pc = pcv 52 ∧ WotsOK l ds ∧ WDigs t ds (htL l) ∧ A0 t nd) (by
+      | none => t.pc = 0xffc#64
+      | some (ds, nd) => t.pc = pcv 75 ∧ WotsOK l ds ∧ WDigs t ds (htL l) ∧ A0 t nd) (by
     rintro u a c ⟨u1, u2, u3, u4, u5, u6, u7⟩ _
     obtain ⟨t, n, cyc, hn, hcyc, st, tr, tm, hT⟩ := head_ans V hl (hF.step u6 (by simp)) u1 u2 u3 u4
     exact ⟨n, cyc, t, hn, st, u3.keep tr (by decide), (u5.mono (by decide)).trans tr hid (by decide), (sub' _ (by simp) u6).trans (sub' _ (by simp) tm),
@@ -128,8 +128,8 @@ theorem layers_spec (V : Env s0 gd p authTop) (X : FoldV) : ∀ (n l : Nat) (msg
     s.getReg .x2 = BitVec.ofNat 64 (spn s0) → s.getReg .x3 = 0x1000#64 → s.getReg .x4 = 0x1000000#64 → s.getReg .x8 = BitVec.ofNat 64 l → MsgAt s msg → PtrAt s0 s (laySlot gd.pos l) →
     SimRun verifyImage s (layersM gd.pos p authTop n l msg) (layStp n l) (fun t o c => RegsPreserved allClob s t ∧ MemEqOutside (lyRng s0) s t ∧
       Cost c (layCyc n l) (blks n l) ∧ match o with
-      | none => t.pc = 0x10f0#64
-      | some pk => t.pc = pcv 145 ∧ ∃ raw, HoutAt t raw ∧ pk = pkRootOf raw) := by
+      | none => t.pc = 0xffc#64
+      | some pk => t.pc = pcv 177 ∧ ∃ raw, HoutAt t raw ∧ pk = pkRootOf raw) := by
   have hid : ∀ r ∈ allClob, r ∈ allClob := fun _ h => h
   have hsp := V.spn_spec
   intro n
@@ -195,15 +195,15 @@ theorem run_spec (V : Env s0 gd p authTop) {msg : Node × Node} (hpc : s0.pc = V
     SimRun verifyImage s0 (layersM gd.pos p authTop 3 0 msg) 108110 (fun t r c =>
       (RegsPreserved (.x2 :: allClob) s0 t ∧ MemEqOutside (rng s0) s0 t) ∧ Cost c 106110 1731 ∧
       match r with
-      | none => t.pc = 0x10f0#64
-      | some pk => t.pc = 0x10d0#64 ∧ ∃ raw, HoutAt t raw ∧ pk = pkRootOf raw) := by
+      | none => t.pc = 0xffc#64
+      | some pk => t.pc = 0x13c4#64 ∧ ∃ raw, HoutAt t raw ∧ pk = pkRootOf raw) := by
   have X : FoldV := ⟨runFoldLow_VF, runFoldHigh_VF, foldBuf_VF, foldOk_VF⟩
   have hsp := V.spn_spec
   obtain ⟨u, s1, u1, u2, u3, u4, uP, u6, u7⟩ := entry V hpc hL hR hx22 hhi1 hhi2
   have h := simPre s1 (layers_spec V X 3 0 msg u rfl u7 u1 u2 ((u6 .x3 (by decide)).trans hgp) ((u6 .x4 (by decide)).trans htp) u3 u4 uP) (Q := fun t o c => RegsPreserved allClob u t ∧ MemEqOutside (lyRng s0) u t ∧ Cost c 106100 1731 ∧
       match o with
-      | none => t.pc = 0x10f0#64
-      | some pk => t.pc = pcv 145 ∧ ∃ raw, HoutAt t raw ∧ pk = pkRootOf raw) (fun t o c ⟨h1, h2, h3, h4⟩ => ⟨h1, h2, costMono (costAdd (costSteps _ _) h3) (by decide) (by decide), h4⟩)
+      | none => t.pc = 0xffc#64
+      | some pk => t.pc = pcv 177 ∧ ∃ raw, HoutAt t raw ∧ pk = pkRootOf raw) (fun t o c ⟨h1, h2, h3, h4⟩ => ⟨h1, h2, costMono (costAdd (costSteps _ _) h3) (by decide) (by decide), h4⟩)
   refine (SimRun.then_steps_var (M := 5) h (Q := _) (fun t o c ht _ => ?_)).conseq (by decide) (fun _ _ _ h _ => h)
   obtain ⟨t1, t2, t3, t4⟩ := ht
   -- registers and memory at either exit

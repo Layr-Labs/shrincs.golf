@@ -125,7 +125,7 @@ theorem unpackSig_spec (s : MachineState) (hpc : s.pc = VF_PC_unpack_sig) (hgp :
     (hsp : StackOK s 80) (hhi : (s.getReg .x2).toNat ≤ RO_R0) :
     ∃ t k cyc, k ≤ 62000 ∧ cyc ≤ 62000 ∧ Steps verifyImage s k cyc t ∧
       match decodeSig sig with
-      | none => t.pc = 0x10f0#64
+      | none => t.pc = 0xffc#64
       | some p => (t.pc = 0x1004#64 ∧ RegsPreserved allClob s t ∧ MemEqOutside [(0x1060, 0x10e0), (0x1800, 0x1fc8), (0x2000, 0x30a0), stk s 80] s t) ∧ SigInMem t p := by
   have hsp' : 0x200000 ≤ (s.getReg .x2).toNat ∧ (s.getReg .x2).toNat < 2 ^ 64 := by
     have := hsp.2.1; have := (s.getReg .x2).isLt; omega
@@ -198,10 +198,13 @@ theorem vf_sum : ORACLE_QUERY_RISCV_CYCLES * VERIFY_COMPS + VF_OWN ≤ 551600 :=
 theorem verify_sim (UN : UnpackSpec) (HT : HtSpec) (msg : Message) (pk : PublicKey) (sig : Sig) : ExecSim
     (fun e ok blks _ => e.exit = (if ok then .success else .failure) ∧ e.compressions = blks ∧ e.cycles ≤ ORACLE_QUERY_RISCV_CYCLES * blks + VF_OWN)
     (Riscv.execute verifyImage CYCLE_LIMIT (initialState vfSub .verify (msg, pk, sig))) (verifyIdeal pk msg sig) :=
-  (VerifyTopP.all_run (pk := pk) UN HT pathSlots_spec msg sig).halt (by decide) fun t ok c ⟨⟨h1, h2, h3⟩, h4⟩ _ => by
-    refine ⟨h1, h2, ?_, rfl, ?_⟩
-    · cases ok <;> simp [h3]
-    · simp only [VF_OWN]; omega
+  VerifyTopP.finish (VerifyTopP.all_run (pk := pk) UN HT pathSlots_spec msg sig) (by decide) fun t ok c ⟨hd, h4⟩ _ => by
+    rcases hd with ⟨h1, h2, h3⟩ | ⟨h1, rfl⟩
+    · refine .inl ⟨h1, h2, ?_, rfl, ?_⟩
+      · cases ok <;> simp_all
+      · simp only [VF_OWN]; omega
+    · refine .inr ⟨h1, rfl, rfl, ?_⟩
+      simp only [VF_OWN]; omega
 
 theorem htVerify_spec (s : MachineState) (hpc : s.pc = VF_PC_ht_verify) (hgp : s.getReg .x3 = 0x1000#64) (htp : s.getReg .x4 = 0x1000000#64) (gd : GoodDigest) (p : ParsedSig) (authTop : Nat) (msg : Node × Node)
     (hp : Encodable p) (hro : RodataAt s) (hsig : SigInMem s p) (hgd : DigMem s gd) (hsl : SlotsInMem s gd.pos p) (hat : TopSlot s authTop)
@@ -211,8 +214,8 @@ theorem htVerify_spec (s : MachineState) (hpc : s.pc = VF_PC_ht_verify) (hgp : s
     SimRun verifyImage s (layersM gd.pos p authTop 3 0 msg) 108110 (fun t r c =>
       (RegsPreserved (.x2 :: allClob) s t ∧ MemEqOutside [(0x1000, 0x1060), (0x1260, 0x1310), (0x1360, 0x1380), (0x1600, 0x1780), (0x3600, 0x38d0), ((s.getReg .x2).toNat, (s.getReg .x2).toNat + 144), stk s 208] s t) ∧ Cost c 106110 1731 ∧
       match r with
-      | none => t.pc = 0x10f0#64
-      | some pk => t.pc = 0x10d0#64 ∧ ∃ raw, HoutAt t raw ∧ pk = pkRootOf raw) :=
+      | none => t.pc = 0xffc#64
+      | some pk => t.pc = 0x13c4#64 ∧ ∃ raw, HoutAt t raw ∧ pk = pkRootOf raw) :=
   HtVer.run_spec ⟨hp, hro, hsig, hgd, hsl, hat, htop, hdp, hsp.1, hsp.2.1, hhi⟩ hpc hgp htp hL hR hx22 hhi1 hhi2
 
 theorem root_words (raw : BitVec 256) : (pkRootOf raw).extractLsb' 0 64 = raw.extractLsb' 0 64 ∧ (pkRootOf raw).extractLsb' 64 64 = raw.extractLsb' 64 64 := by

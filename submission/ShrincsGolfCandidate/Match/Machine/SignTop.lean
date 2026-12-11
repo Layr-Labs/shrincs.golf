@@ -86,14 +86,15 @@ theorem sign_init (sk : SecretKey) (msg : Message) : let s := initialState submi
 
 /-! ### The end -/
 
-shrincs_block t195 := symRun {} (mC 157 2) (mP 157) 60
-shrincs_block tEx := symRun {} (rawMC 135 1) (rawMP 135) 60
+shrincs_block t195 := symRun {} (mC 157 1) (mP 157) 60
 shrincs_block t198 := symRun {} (mC 160 1) (mP 160) 60
 shrincs_block t199 := symRun {} (mC 161 2) (mP 161) 60
 
-/-- The program stands at its last `ecall`. -/
+/-- The program stands at its final `ecall` (success) or at fetch fault `0xffc` (failure). -/
 def Done (t : MachineState) (o : Option Sig) : Prop :=
-  fetch signImage t = some (.base .ECALL) ∧ t.getReg .x5 = 1#64 ∧ t.getReg .x10 = (if o.isSome then 0#64 else 1#64) ∧ ∀ sig, o = some sig → readBuffer t 80 S_BYTES = sig
+  match o with
+  | none => fetch signImage t = none
+  | some sig => fetch signImage t = some (.base .ECALL) ∧ t.getReg .x5 = 1#64 ∧ t.getReg .x10 = 0#64 ∧ readBuffer t 80 S_BYTES = sig
 
 /-- Output and exit. -/
 theorem end_run (PK : PackSpec) (s : MachineState) (o : Option Sig) (h : match o with
@@ -101,11 +102,10 @@ theorem end_run (PK : PackSpec) (s : MachineState) (o : Option Sig) (h : match o
       | some sig => Won s sig) : ∃ k cyc t, k ≤ 80003 ∧ Steps signImage s k cyc t ∧ cyc ≤ 80003 ∧ Done t o := by
   cases o with
   | none =>
-    have s1 : Steps signImage s 2 2 (t195.res.toState s) := m_steps 157 2 t195 (by decide) s h trivial
-    have s2 : Steps signImage (t195.res.toState s) 1 1 (tEx.res.toState (t195.res.toState s)) :=
-      raw_m_steps 135 1 tEx (by decide) _ (by simp [Result.toState_pc, t195.res, E.eval]; decide) trivial
-    refine ⟨3, 3, _, by decide, s1.trans s2, by decide, ?_, rfl, rfl, fun sig h => by cases h⟩
-    rw [CodeAt.fetch_at codeAt_SG_sg_start 136 0x00000073#32 rfl _ (by simp [Result.toState_pc, tEx.res, E.eval]; decide), decode_ecall]
+    have s1 : Steps signImage s 1 1 (t195.res.toState s) := m_steps 157 1 t195 (by decide) s h trivial
+    refine ⟨1, 1, _, by decide, s1, by decide, ?_⟩
+    have hpc : (t195.res.toState s).pc = 0xffc#64 := by simp [Result.toState_pc, t195.res, E.eval]
+    unfold Done fetch; rw [hpc]; exact if_neg (by decide)
   | some sig =>
     obtain ⟨p, h2, h3, h4, hro, ps, nds, gd, he, hn, hh, hs, hm, hg, rfl⟩ := h
     have s1 : Steps signImage s 1 1 (t198.res.toState s) := m_steps 160 1 t198 (by decide) s p trivial
@@ -117,11 +117,10 @@ theorem end_run (PK : PackSpec) (s : MachineState) (o : Option Sig) (h : match o
       ⟨hm.r0, hm.r1, hm.ctr, hm.top, hm.carried, hm.chains, hm.nonce, hm.nodes⟩ (hg.frame fun _ _ => rfl) (by unfold StackMS MEMORY_BYTES; omega) (by omega)
     have p2' : u.pc = mP 161 := p2.trans (by simp [Result.toState_getReg, t198.res, RegFile.get, E.eval]; decide)
     have s3 : Steps signImage u 2 2 (t199.res.toState u) := m_steps 161 2 t199 (by decide) u p2' trivial
-    refine ⟨_, _, _, ?_, (s1.trans s2).trans s3, ?_, ?_, rfl, rfl, fun sig h => ?_⟩
+    refine ⟨_, _, _, ?_, (s1.trans s2).trans s3, ?_, ?_, rfl, rfl, hb⟩
     · omega
     · omega
-    · rw [CodeAt.fetch_at codeAt_SG_sg_start 136 0x00000073#32 rfl _ (by simp [Result.toState_pc, t199.res, E.eval]; decide), decode_ecall]
-    · cases h; exact hb
+    · rw [CodeAt.fetch_at codeAt_SG_sg_start 275 0x00000073#32 rfl _ (by simp [Result.toState_pc, t199.res, E.eval]; decide), decode_ecall]
 
 /-! ### The whole run -/
 
@@ -256,13 +255,32 @@ theorem sign_sim (HT : HtTreeSpec3 signImage SG_PC_ht_tree) (P0 : Pre0Spec) (HS 
     hboot (hbody.conseq le_rfl (by
       rintro t o c ⟨hd, hcost⟩ _
       exact ⟨hd, by simp only [ExecCost.add]; exact Nat.add_le_add hc hcost⟩)) (Nat.add_le_add_right hk _)
-  refine hfull.halt (by decide +kernel) ?_
-  rintro t o c ⟨⟨hf, h5, h10, ho⟩, hc'⟩ _
-  refine ⟨hf, h5, ?_, ho, rfl, ?_⟩
-  · rw [h10]; cases o <;> rfl
-  · have h1 : 20000 + SgTop.MAIN_CYC (130 * trBl 3 + (trCyc 3 + msCyc 3)) (SgTop.LOOP_CYC M_FTS 0) + 1 < CYCLE_LIMIT :=
-      by decide +kernel
-    exact Nat.lt_of_le_of_lt (Nat.add_le_add_right hc' 1) h1
+  have hlim : 20000 + SgTop.MAIN_CYC (130 * trBl 3 + (trCyc 3 + msCyc 3)) (SgTop.LOOP_CYC M_FTS 0) + 1 < CYCLE_LIMIT :=
+    by decide +kernel
+  have hfuel : 20000 + SgTop.MAIN_STEPS (trCyc 3 + msCyc 3 + trBl 3) (SgTop.LOOP_STEPS M_FTS 0) + 1 ≤ CYCLE_LIMIT :=
+    by decide +kernel
+  rw [← bind_pure (signIdealS searchP (againU fullUP) sk msg)]
+  apply hfull CYCLE_LIMIT (Nat.le_of_succ_le hfuel) pure
+  intro t o c ⟨⟨hd, hc'⟩, _⟩ hst
+  have hfk : (CYCLE_LIMIT - c.steps - 1) + 1 = CYCLE_LIMIT - c.steps := by omega
+  cases o with
+  | none =>
+    have hf : fetch signImage t = none := hd
+    have hx : Riscv.execute signImage ((CYCLE_LIMIT - c.steps - 1) + 1) t =
+        pure { exit := .failure, state := t, cycles := 0, compressions := 0 } := by
+      simp [Riscv.execute, hf]
+    rw [← hfk, hx]
+    apply ExecSim.pure
+    refine ⟨rfl, (fun _ h => nomatch h), rfl, ?_⟩
+    show c.cycles + 0 < CYCLE_LIMIT
+    exact Nat.lt_of_le_of_lt (by simpa using Nat.le_trans hc' (Nat.le_succ _)) hlim
+  | some sig =>
+    obtain ⟨hf, h5, h10, hb⟩ := hd
+    rw [← hfk, execute_halt (CYCLE_LIMIT - c.steps - 1) hf h5]
+    apply ExecSim.pure
+    refine ⟨by simp [Execution.charge, h10], (fun _ h => by cases h; exact hb), rfl, ?_⟩
+    show c.cycles + 1 < CYCLE_LIMIT
+    exact Nat.lt_of_le_of_lt (Nat.add_le_add_right hc' 1) hlim
 
 /-- `Open.sign` (`SkelSolution.lean`), from the four routines. -/
 theorem sign_ok (HT : HtTreeSpec3 signImage SG_PC_ht_tree) (P0 : Pre0Spec) (HS : HtSignSpec) (PK : PackSpec) : ProgOkP layout69 images69 .sign := by

@@ -16,8 +16,8 @@ theorem codeAt_cast {image : Image} {a b : Word} {c c' : List (BitVec 32)} (h : 
   subst ha; subst hc; exact h
 
 /-- [yG] Body bases of `ht_leaf` and `ht_tree` in the sign image: 9 and 10 words before their entries (shared save block). -/
-abbrev SG_PV_ht_leaf : BitVec 64 := 0x1e24#64
-abbrev SG_PV_ht_tree : BitVec 64 := 0x1f44#64
+abbrev SG_PV_ht_leaf : BitVec 64 := 0x2050#64
+abbrev SG_PV_ht_tree : BitVec 64 := 0x2170#64
 def entSG : TreeEnt := ⟨SG_PC_run_chain, SG_PC_run_fold, SG_PC_fold_buf, SG_PC_hout_nodem, SG_PC_mulmod, SG_PC_leaf_pos, SG_PV_ht_leaf, SG_PV_ht_tree, SG_PC_ms_search,
   SG_PC_ht_leaf, SG_PC_ht_tree, true⟩
 theorem treeAt_SG : TreeAt signImage entSG := ⟨codeAt_SG_run_chain, ⟨runFoldLow_SG, runFoldHigh_SG, foldBuf_SG⟩, codeAt_SG_hout_nodem, ⟨⟨rfl, rfl⟩, codeAt_SG_mulmod, codeAt_SG_coefs, codeAt_SG_poly_at⟩, codeAt_SG_leaf_pos,
@@ -28,11 +28,11 @@ theorem treeAt_SG : TreeAt signImage entSG := ⟨codeAt_SG_run_chain, ⟨runFold
   (by
     have h := codeAt_SG_ht_leaf.piece 26 12 (by decide +kernel)
     exact h),
-  ⟨0x094010ef#32, _, codeAt_SG_ht_leaf.piece 38 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0x651000ef#32, _, codeAt_SG_ht_leaf.piece 38 1 (by decide +kernel), rfl, by decide⟩,
   (by
     have h := codeAt_SG_ht_leaf.piece 39 11 (by decide +kernel)
     exact h),
-  ⟨0x064010ef#32, _, codeAt_SG_ht_leaf.piece 50 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0x621000ef#32, _, codeAt_SG_ht_leaf.piece 50 1 (by decide +kernel), rfl, by decide⟩,
   (by
     have h := codeAt_SG_ht_leaf.piece 51 9 (by decide +kernel)
     exact h),

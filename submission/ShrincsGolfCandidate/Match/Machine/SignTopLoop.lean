@@ -129,7 +129,7 @@ theorem att_run (P0 : Pre0Spec) (HS : HtSignSpec) (s : MachineState) (hpc : s.pc
   have hU : ADDR_UB = 0x4900 := rfl
   have hu := uLog_le gd.pos
   have lt3 : gd.pos.lf3.val < 412 := gd.pos.lf3.isLt
-  obtain ⟨u1, k1, hk1, s1, p1, v1, v12, v13, v24, v25, w0, w1, wc, r1, m1⟩ := pre_run s hpc h.rg h1008 h1010 h.fx.top lt3 h12 h13
+  obtain ⟨u1, k1, hk1, s1, p1, v12, v13, v24, v25, w0, w1, wc, r1, m1⟩ := pre_run s hpc h.rg h1008 h1010 h.fx.top lt3 h12 h13
   simp only [MemEqOutside, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at m1
   obtain ⟨u2, k2, y2, hk2, hy2, s2, ⟨p2, r2, m2⟩, dg2⟩ := decodeHmsgFields_spec codeAt_SG_decode_hmsg_fields u1 p1 ((r1 _ (by decide)).trans h.rg.x3) ((r1 _ (by decide)).trans h.rg.x4) ans gd cr
     (fun i hi => (m1 _ (by rw [show ADDR_HOUT = BitVec.ofNat 64 0x1040 from rfl, bv_ofNat_add, bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (ho i hi))
@@ -138,7 +138,6 @@ theorem att_run (P0 : Pre0Spec) (HS : HtSignSpec) (s : MachineState) (hpc : s.pc
      fun i hi => (m1 _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (h.fx.mt.r14 i hi),
      fun i hi => (m1 _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (h.fx.mt.mid i hi)⟩ hD v12 v13
   simp only [MemEqOutside, digestRange, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at m2
-  rw [v1] at p2
   have s3 : Steps signImage u2 1 1 (t156.res.toState u2) := m_steps 118 1 t156 (by decide) u2 (p2.trans (by decide)) trivial
   have p3 : (t156.res.toState u2).pc = SG_PC_hs_pre0 := rfl
   have q3 : (t156.res.toState u2).getReg .x1 = mP 119 := rfl

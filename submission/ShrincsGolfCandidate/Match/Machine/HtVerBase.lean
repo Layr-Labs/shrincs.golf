@@ -27,15 +27,27 @@ set_option maxRecDepth 8000
 def slIdx (i : Nat) : Nat := i
 def sl (i n : Nat) : List (BitVec 32) := (CODE_ht_verify.drop i).take n
 /-- Address of instruction `i`. -/
-abbrev pcv (i : Nat) : Word := BitVec.ofNat 64 (0x1aa0 + 4 * i)
+abbrev pcv (i : Nat) : Word := BitVec.ofNat 64 (0x1ad0 + 4 * i)
 
-theorem code_sl (i n : Nat) (h : i + n ≤ 146) : CodeAt verifyImage (pcv i) (sl i n) := by
-  have hlen : CODE_ht_verify.length = 146 := by decide +kernel
+theorem code_sl (i n : Nat) (h : i + n ≤ 178) : CodeAt verifyImage (pcv i) (sl i n) := by
+  have hlen : CODE_ht_verify.length = 178 := by decide +kernel
   have h1 := CodeAt.sub codeAt_VF_ht_verify i n (by omega)
-  rwa [show VF_PC_ht_verify = BitVec.ofNat 64 0x1aa0 from rfl, bv_ofNat_add] at h1
+  rwa [show VF_PC_ht_verify = BitVec.ofNat 64 0x1ad0 from rfl, bv_ofNat_add] at h1
+
+set_option maxRecDepth 20000 in
+theorem codeAt_VF_divmod_144_nhtx : CodeAt verifyImage VF_PC_divmod_144_nhtx (CODE_divmod_144_nhtx.take 24) := by
+  have h := CodeAt.sub codeAt_VF_ht_verify 28 24 (by decide)
+  rw [show (CODE_ht_verify.drop 28).take 24 = CODE_divmod_144_nhtx.take 24 by decide +kernel] at h
+  exact h
+
+set_option maxRecDepth 20000 in
+theorem codeAt_VF_leaf_pos : CodeAt verifyImage VF_PC_leaf_pos (CODE_leaf_pos.take 6) := by
+  have h := CodeAt.sub codeAt_VF_ht_verify 139 6 (by decide)
+  rw [show (CODE_ht_verify.drop 139).take 6 = CODE_leaf_pos.take 6 by decide +kernel] at h
+  exact h
 
 /-- One straight piece of `ht_verify`. -/
-theorem stp {r : Result} {i n : Nat} (hr : symRun { noAlias := true } (sl i n) (pcv i) 60 = some r) (h : i + n ≤ 146) (s : MachineState)
+theorem stp {r : Result} {i n : Nat} (hr : symRun { noAlias := true } (sl i n) (pcv i) 60 = some r) (h : i + n ≤ 178) (s : MachineState)
     (hpc : s.pc = pcv i) (ho : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s) := symRun_sound hr (code_sl i n h) s hpc ho
 
 /-! ### Simulation -/

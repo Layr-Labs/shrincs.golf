@@ -149,7 +149,7 @@ theorem frameIn_sg : FrameIn id Pre signImage SG_B_ms_search SG_PC_ms_search := 
   have k88 : s.getReg .x2 + 18446744073709551560#64 = BitVec.ofNat 64 (T.F + 88) := spk P.sp (by omega) rfl (by decide)
   have k96 : s.getReg .x2 + 18446744073709551568#64 = BitVec.ofNat 64 (T.F + 96) := spk P.sp (by omega) rfl (by decide)
   have k104 : s.getReg .x2 + 18446744073709551576#64 = BitVec.ofNat 64 (T.F + 104) := spk P.sp (by omega) rfl (by decide)
-  obtain ⟨t1, st1, p1, x2, r1, sl, ou⟩ := SgSave.pro_spec_safe (CodeAt.sub codeAt_SG_ms_search 0 2 (by decide +kernel)) 0 (by decide) 0xf70#12 8748#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide)
+  obtain ⟨t1, st1, p1, x2, r1, sl, ou⟩ := SgSave.pro_spec_safe (CodeAt.sub codeAt_SG_ms_search 0 2 (by decide +kernel)) 0 (by decide) 0xf70#12 0x2228#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide)
     s (hpc.trans (by decide)) T.F (by rw [show signExtend12 0xf70#12 = 18446744073709551472#64 from by decide, k0, Nat.add_zero]) F8 (by omega)
     (fun i _ hi => Or.inr (by rw [bv_ofNat_toNat_of_lt (by omega)]; unfold VM_HI; omega))
   have q104 : t1.getReg .x2 + 104#64 = BitVec.ofNat 64 (T.F + 104) := by rw [x2, bv_ofNat_add]
@@ -248,3 +248,11 @@ theorem leave_sg : Leave signImage SG_B_ms_search 17 := fun s hpc h0 h1 h2 h3 h4
     exact ⟨g8, g9, g18, g19, g20, g21, g22, g23, g24, g25, g26, g27, g2, fun a => (vm a).trans (um a)⟩
 
 end ShrincsGolfCandidate.S2769.Machine.Sr.Top
+
+/-
+R50 modification notice (sidhujag): the proof's fixed JAL displacement was adapted from 0x2298#21 to 0x2228#21 to match the frozen compact-fold/native fold_ok executable layout.
+This is a proof-argument repair; executable words and theorem statements are unchanged.
+Public source credits: abhay #811 (8cfcc364f88f48cf296e447fc328f3b68f4e3e50)
+and GumbiiDigital #809 (54398711633e6cc4ed9c821c6c32f5474100f076).
+Original notices and the repository Apache-2.0 license remain in effect.
+-/

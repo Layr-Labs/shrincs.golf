@@ -1359,3 +1359,14 @@ theorem kg_htTree_spec (s : MachineState) (seed : BitVec 128) (hpc : s.pc = KG_P
   exact TreeT.cost_mono (TreeT.cost_add (TreeT.cost_steps _ _) (TreeT.cost_add hc2 (TreeT.cost_add (TreeT.cost_steps _ _) hc5))) (by unfold trCyc; rw [hng3]; simp only [kgTrProSym.res, kgTrTailSym.res]; omega) (by unfold trBl; rw [← hH3, hng3, hl3, hw3]; omega)
 
 end ShrincsGolfCandidate.S2769.Machine.KgTree
+
+/-!
+R50 modification notice (2026-12-11): retained abhay's published #811
+all-access SafeSimRun proof extensions (8cfcc364f88f48cf296e447fc328f3b68f4e3e50)
+and restored GumbiiDigital's accepted #809 compact-fold caller cost46
+(54398711633e6cc4ed9c821c6c32f5474100f076). The selected foldC is45 and
+the caller charges one JAL. Only three internal cost literals are restored;
+the universal theorem statements, safety premises, query programs, executable
+images, and exported41000/46600 and tree resource bounds remain unchanged.
+Original source authorship, notices, and Apache-2.0 licensing are retained.
+-/

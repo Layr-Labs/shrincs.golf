@@ -615,7 +615,7 @@ theorem eA_run {F dst : Nat} (hpc : s.pc = pcO 0) (hF8 : F % 8 = 0) (hF1 : F + 1
   have hF : F + 144 ≤ 2 ^ 63 := by omega
   have hms : MEMORY_BYTES = 0x1000000 := rfl
   obtain ⟨u, su, pu, u2, ur, us, um⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_bgs_build_owner 0 2 (by decide +kernel)) 0 (by decide)
-    0xf70#12 4164#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
+    0xf70#12 0x1040#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
     (SgSave.sp_sub 144 _ h2 (by decide) (by decide) (by omega)) hF8 (by rw [hms]; omega)
   have sl : ∀ i < 13, u.getMem (BitVec.ofNat 64 (F + (96 - 8 * i))) = s.getReg (SgSave.saveReg i) := fun i hi => us i (Nat.zero_le _) hi
   have mo : MemEqOutside [(F, F + 112)] s u := SgSave.save_out (by omega) um 112 (by decide)
@@ -1067,3 +1067,10 @@ theorem buildOwner_spec : OwnerSpec 12000 ownB := by
   · exact nd_iff.mpr h.right
 
 end ShrincsGolfCandidate.S2769.Machine.FtsOwn
+
+/-
+R50 modification notice (sidhujag): this file was adapted for the native fold_ok register reuse and associated PC/size proofs.
+Public source credits: GumbiiDigital #809 (54398711633e6cc4ed9c821c6c32f5474100f076)
+and abhay #811 (8cfcc364f88f48cf296e447fc328f3b68f4e3e50), as recorded in the source provenance.
+Original notices and the repository Apache-2.0 license remain in effect.
+-/

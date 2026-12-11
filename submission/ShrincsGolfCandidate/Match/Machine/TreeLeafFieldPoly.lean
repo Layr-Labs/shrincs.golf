@@ -267,7 +267,7 @@ theorem polyAt_run {image : Image} {b : Word} (hF : FieldAt image b)
   obtain ⟨F, hFn⟩ : ∃ F, (s.getReg .x2).toNat = F + 32 := ⟨(s.getReg .x2).toNat - 32, by omega⟩
   have hspF : s.getReg .x2 = BitVec.ofNat 64 (F + 32) := by rw [← hFn, BitVec.ofNat_toNat, BitVec.setWidth_eq]
   obtain ⟨t1, s1, p1, e2, r1, sl1, ou1⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_poly_at 0 2 (by decide +kernel)) 10 (by decide)
-    0xfe0#12 5964#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
+    0xfe0#12 0x1748#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
     (SgSave.sp_sub 32 _ hspF (by decide) (by decide) (by omega)) (by omega) (by omega)
   have m1 : MemEqOutside [stk s 32] s t1 := by
     have h := SgSave.save_out (F := F) (j := 10) (by omega) ou1 32 (by decide)
@@ -335,3 +335,11 @@ theorem polyAt_run {image : Image} {b : Word} (hF : FieldAt image b)
     exact (vm m).trans ((um m).trans ((m2 m).trans (m1 m hm)))
 
 end ShrincsGolfCandidate.S2769.Machine.FieldRun
+
+/-
+R50 modification notice (sidhujag): the proof's fixed JAL displacement was adapted from 0x17b8#21 to 0x1748#21 to match the frozen compact-fold/native fold_ok executable layout.
+This is a proof-argument repair; executable words and theorem statements are unchanged.
+Public source credits: abhay #811 (8cfcc364f88f48cf296e447fc328f3b68f4e3e50)
+and GumbiiDigital #809 (54398711633e6cc4ed9c821c6c32f5474100f076).
+Original notices and the repository Apache-2.0 license remain in effect.
+-/

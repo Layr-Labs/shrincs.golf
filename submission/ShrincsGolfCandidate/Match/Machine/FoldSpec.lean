@@ -23,15 +23,8 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.
 
 /-! ### Code -/
 
-/-- `run_fold` at `b`, followed immediately by `run_chain` at `rc = b + 0x13c`. -/
+/-- `run_fold` at `b`, followed immediately by `run_chain` at `rc = b + 0xd0`. -/
 structure FoldAt (image : Image) (b rc : Word) : Prop where
-  fold : CodeAt image b CODE_KG_run_fold
-  adj : rc = b + 0x13c#64
-  chain : CodeAt image rc CODE_run_chain
-
-/-- The 52-word `run_fold` of sign and verify at `b`, followed immediately by `run_chain` at `rc = b + 0xd0`; its steps call
-`run_chain`'s shared hash core and leave through its epilogue. -/
-structure FoldAtN (image : Image) (b rc : Word) : Prop where
   fold : CodeAt image b CODE_run_fold
   adj : rc = b + 0xd0#64
   chain : CodeAt image rc CODE_run_chain
@@ -112,3 +105,10 @@ def FoldOk (image : Image) (b : Word) : Prop :=
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved [.x5, .x6, .x7, .x10, .x28] s t ∧ ∀ a, t.getMem a = s.getMem a
 
 end ShrincsGolfCandidate.S2769.Machine
+
+/-
+R50 modification notice (sidhujag): this file was adapted for the compact 914-word guest fold, native fold_ok change, and guest safety proof composition.
+Public source credits: GumbiiDigital #809 (54398711633e6cc4ed9c821c6c32f5474100f076)
+and abhay #811 (8cfcc364f88f48cf296e447fc328f3b68f4e3e50), as recorded in the source provenance.
+Original notices and the repository Apache-2.0 license remain in effect.
+-/

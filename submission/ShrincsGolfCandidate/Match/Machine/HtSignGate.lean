@@ -49,7 +49,7 @@ theorem entry_run {s : MachineState} {F : Nat} {msg : Node × Node} (hpc : s.pc 
   -- words 0, 1: `addi sp, sp, -224; jal t4, save`: the shared save block stores `s11 .. s0, ra` (`SgSave`).
   have hms : MEMORY_BYTES = 0x1000000 := rfl
   obtain ⟨u, su, pu, u2, ur, us, um⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_ht_sign 0 2 (by decide +kernel)) 0 (by decide)
-    0xf20#12 2820#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
+    0xf20#12 0xb00#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
     (SgSave.sp_sub 224 _ h2 (by decide) (by decide) (by omega)) hF8 (by rw [hms]; omega)
   have uR : ∀ r, r ≠ .x2 → r ≠ .x29 → u.getReg r = s.getReg r := ur
   have g0 : u.getMem (BitVec.ofNat 64 F) = s.getReg .x1 := by
@@ -152,3 +152,10 @@ theorem exitSpec : ExitSpec := fun _ _ _ hF hpc h0 h2 hs hr => by
   exact TR.exit_run hpc hF.f8 (by omega) h0 h2 hs hr
 
 end ShrincsGolfCandidate.S2769.Machine.HtS
+
+/-
+R50 modification notice (sidhujag): this file was adapted for the native fold_ok register reuse and associated PC/size proofs.
+Public source credits: GumbiiDigital #809 (54398711633e6cc4ed9c821c6c32f5474100f076)
+and abhay #811 (8cfcc364f88f48cf296e447fc328f3b68f4e3e50), as recorded in the source provenance.
+Original notices and the repository Apache-2.0 license remain in effect.
+-/

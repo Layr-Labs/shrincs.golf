@@ -15,23 +15,23 @@ private def mtPrepCode := (CODE_SG_mt_boot.drop 86).take 4
 private def endCode := (CODE_SG_mt_boot.drop 159).take 3
 
 shrincs_block sgEntry := symRun {} entryCode 0x1000#64 2
-shrincs_block sgMtPrep := symRun {} mtPrepCode 0x36c4#64 6
-shrincs_block sgEnd := symRun {} endCode 0x37e8#64 5
+shrincs_block sgMtPrep := symRun {} mtPrepCode 0x36c0#64 6
+shrincs_block sgEnd := symRun {} endCode 0x37e4#64 5
 
-private theorem codeAt_mtPrep : CodeAt signImage 0x36c4#64 mtPrepCode :=
+private theorem codeAt_mtPrep : CodeAt signImage 0x36c0#64 mtPrepCode :=
   CodeAt.sub codeAt_SG_sg_mt_boot 86 4 (by decide)
 
-private theorem codeAt_mt : CodeAt signImage 0x36d4#64 MtExpand.bodyWords := by
+private theorem codeAt_mt : CodeAt signImage 0x36d0#64 MtExpand.bodyWords := by
   have h := CodeAt.sub codeAt_SG_sg_mt_boot 90 33 (by decide)
   have e : (CODE_SG_mt_boot.drop 90).take 33 = MtExpand.bodyWords := by decide +kernel
   rwa [e] at h
 
-private theorem codeAt_ro : CodeAt signImage 0x3758#64 Rodec.rodecCode := by
+private theorem codeAt_ro : CodeAt signImage 0x3754#64 Rodec.rodecCode := by
   have h := CodeAt.sub codeAt_SG_sg_mt_boot 123 20 (by decide)
   have e : (CODE_SG_mt_boot.drop 123).take 20 = Rodec.rodecCode := by decide +kernel
   rwa [e] at h
 
-private theorem codeAt_lz : CodeAt signImage 0x37a8#64 NibbleTail.vfWords := by
+private theorem codeAt_lz : CodeAt signImage 0x37a4#64 NibbleTail.vfWords := by
   have h := CodeAt.sub codeAt_SG_sg_mt_boot 143 16 (by decide)
   have e : (CODE_SG_mt_boot.drop 143).take 16 = NibbleTail.vfWords := by decide +kernel
   rwa [e] at h
@@ -152,3 +152,10 @@ theorem run (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0x
     exact aMem x (.inl (by omega))
 
 end ShrincsGolfCandidate.S2769.Machine.SignBoot
+
+/-
+R50 modification notice (sidhujag): this file was adapted for the native fold_ok register reuse and associated PC/size proofs.
+Public source credits: GumbiiDigital #809 (54398711633e6cc4ed9c821c6c32f5474100f076)
+and abhay #811 (8cfcc364f88f48cf296e447fc328f3b68f4e3e50), as recorded in the source provenance.
+Original notices and the repository Apache-2.0 license remain in effect.
+-/

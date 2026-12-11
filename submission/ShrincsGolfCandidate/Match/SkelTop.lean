@@ -1,8 +1,6 @@
 import ShrincsGolfCandidate.Match.SkelCorrect
+import ShrincsGolfCandidate.Match.RedMain
 import ShrincsGolfCandidate.S2795.Budgets
-import ShrincsGolfCandidate.Match.RedBillDet10
-
-/-! # The security proof of the 2,769 entry: `Red.ideal_secure66`, `Red.signerCap` (`RedMain.lean`) -/
 
 /-!
 # Completeness of the 2,769 entry (`SkelTop.lean`)

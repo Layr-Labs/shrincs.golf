@@ -669,7 +669,7 @@ theorem ps_prologue (s : MachineState) (hpc : s.pc = SG_PC_pack_sig) (N : Nat) (
   -- `addi sp, sp, -80; jal t4, save + 16` (`SgSave`): the shared save block stores `s7 .. s0, ra`.
   have hms : MEMORY_BYTES = 0x1000000 := rfl
   obtain ⟨t, st, tp, t2, tr, ts, tm⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_pack_sig 0 2 (by decide +kernel)) 4 (by decide)
-    0xfb0#12 2176#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) N
+    0xfb0#12 0x87c#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) N
     (SgSave.sp_sub 80 _ hx (by decide) (by decide) (by omega)) hN8 (by rw [hms]; omega)
   refine ⟨t, st, tp.trans (by decide), t2, fun r hr => tr r (by rintro rfl; exact hr (by decide)) (by rintro rfl; exact hr (by decide)),
     SgSave.save_out (by omega) tm 80 (by decide), ?_⟩
@@ -813,3 +813,10 @@ theorem packSig : PackSpec := by
       simp only [List.mem_singleton] at hr; subst hr; simp)]
 
 end ShrincsGolfCandidate.S2769.Machine.PackP
+
+/-
+R50 modification notice (sidhujag): this file was adapted for the native fold_ok register reuse and associated PC/size proofs.
+Public source credits: GumbiiDigital #809 (54398711633e6cc4ed9c821c6c32f5474100f076)
+and abhay #811 (8cfcc364f88f48cf296e447fc328f3b68f4e3e50), as recorded in the source provenance.
+Original notices and the repository Apache-2.0 license remain in effect.
+-/

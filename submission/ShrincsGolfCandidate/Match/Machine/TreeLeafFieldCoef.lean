@@ -48,7 +48,7 @@ theorem cf_save (s : MachineState) (hpc : s.pc = SG_PC_coefs) (F g H : Nat) (hg 
       t.getReg .x2 = BitVec.ofNat 64 F ∧ t.getReg .x13 = BitVec.ofNat 64 (min 4 (H - 4 * g)) ∧ Saved F s t ∧ MemEqOutside [(F, F + 64)] s t := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
   obtain ⟨t0, s0, p0, e2, r0, sl0, ou0⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_coefs 0 2 (by decide +kernel)) 6 (by decide)
-    0xfc0#12 6180#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
+    0xfc0#12 0x1820#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
     (SgSave.sp_sub 64 _ hsp (by decide) (by decide) (by omega)) hF8 (by omega)
   have m0 : MemEqOutside [(F, F + 64)] s t0 := SgSave.save_out (F := F) (j := 6) (by omega) ou0 64 (by decide)
   have w0 : Saved F s t0 :=
@@ -289,3 +289,11 @@ theorem coefs_run {image : Image} {b : Word} (hF : FieldAt image b)
   · simp only [ExecCost.add]; omega
 
 end ShrincsGolfCandidate.S2769.Machine.FieldRun
+
+/-
+R50 modification notice (sidhujag): the proof's fixed JAL displacement was adapted from 0x1890#21 to 0x1820#21 to match the frozen compact-fold/native fold_ok executable layout.
+This is a proof-argument repair; executable words and theorem statements are unchanged.
+Public source credits: abhay #811 (8cfcc364f88f48cf296e447fc328f3b68f4e3e50)
+and GumbiiDigital #809 (54398711633e6cc4ed9c821c6c32f5474100f076).
+Original notices and the repository Apache-2.0 license remain in effect.
+-/

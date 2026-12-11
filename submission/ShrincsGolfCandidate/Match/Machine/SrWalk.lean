@@ -182,10 +182,10 @@ theorem cr_le : ∀ {t : Tr} {st : PSt} {i k x : Nat}, Fits T c t i k x → Even
 theorem log2_kid {i e : Nat} (hi : 1 ≤ i) (he : e < 2) : (2 * i + e).log2 = i.log2 + 1 := by
   rw [Nat.log2_def, if_pos (by omega)]; congr 2; omega
 
-theorem env_mem {s t : MachineState} (e : Env T s) {cl : List Reg} (hr : RegsPreserved cl s t) (hcl : ∀ r ∈ [Reg.x2, .x18, .x19, .x20, .x21, .x22, .x23], r ∉ cl) (hm : ∀ a, t.getMem a = s.getMem a) :
+theorem env_mem {s t : MachineState} (e : Env T s) {cl : List Reg} (hr : RegsPreserved cl s t) (hcl : ∀ r ∈ [Reg.x2, .x3, .x18, .x19, .x20, .x21, .x22, .x23], r ∉ cl) (hm : ∀ a, t.getMem a = s.getMem a) :
     Env T t := by
-  have h : ∀ r ∈ [Reg.x2, .x18, .x19, .x20, .x21, .x22, .x23], t.getReg r = s.getReg r := fun r h => hr r (hcl r h)
-  refine ⟨(h _ (by simp)).trans e.sp, (h _ (by simp)).trans e.s2, (h _ (by simp)).trans e.s3, (h _ (by simp)).trans e.s4, (h _ (by simp)).trans e.s5, (h _ (by simp)).trans e.s6,
+  have h : ∀ r ∈ [Reg.x2, .x3, .x18, .x19, .x20, .x21, .x22, .x23], t.getReg r = s.getReg r := fun r h => hr r (hcl r h)
+  refine ⟨(h _ (by simp)).trans e.sp, (h _ (by simp)).trans e.gp, (h _ (by simp)).trans e.s2, (h _ (by simp)).trans e.s3, (h _ (by simp)).trans e.s4, (h _ (by simp)).trans e.s5, (h _ (by simp)).trans e.s6,
     (h _ (by simp)).trans e.s7, fun d hd k hk => (hm _).trans (e.tab d hd k hk), fun i h1 h2 => ?_⟩
   have := e.inp i h1 h2
   unfold NodeAt at this ⊢
@@ -200,14 +200,14 @@ structure Mv (image : Image) (b : Word) (T : Tab) (n p j : Nat) (s t : MachineSt
   regs : RegsPreserved [.x5, .x8, .x9] s t
   mem : ∀ a, t.getMem a = s.getMem a
 
-theorem mv_tip (hc : SrAt image b) (hT : TabOK T) {s : MachineState} {i : Nat} (e : Env T s) (hA : AtN T s i) (hi : T.tip0 ≤ i) (hi2 : i < 2 * T.tip0) (hpc : s.pc = ad b 118) : ∃ t, Mv image b T 1 122 i s t := by
+theorem mv_tip (hc : SrAt image b) (hT : TabOK T) {s : MachineState} {i : Nat} (e : Env T s) (hA : AtN T s i) (hi : T.tip0 ≤ i) (hi2 : i < 2 * T.tip0) (hpc : s.pc = ad b 114) : ∃ t, Mv image b T 1 118 i s t := by
   have h0 := hT.tip0
   have hM : MEMORY_BYTES = 2 ^ 24 := rfl
   obtain ⟨t, h, m⟩ := Top.tD hc.search s hpc
   rw [hA.1, e.s4, tn (by omega), tn (by omega), if_neg (by omega)] at h
   exact ⟨t, h.run, h.pc, ⟨(h.keep .x8).trans hA.1, (h.keep .x9).trans hA.2⟩, env_mem e h.regs (by decide) m, h.regs.mono (by decide), m⟩
 
-theorem mv_down (hc : SrAt image b) (hT : TabOK T) {s : MachineState} {i : Nat} (e : Env T s) (hA : AtN T s i) (h1 : 1 ≤ i) (hi : i < T.tip0) (hpc : s.pc = ad b 118) : ∃ t, Mv image b T 4 118 (2 * i) s t := by
+theorem mv_down (hc : SrAt image b) (hT : TabOK T) {s : MachineState} {i : Nat} (e : Env T s) (hA : AtN T s i) (h1 : 1 ≤ i) (hi : i < T.tip0) (hpc : s.pc = ad b 114) : ∃ t, Mv image b T 4 114 (2 * i) s t := by
   have h0 := hT.tip0
   have hM : MEMORY_BYTES = 2 ^ 24 := rfl
   obtain ⟨t, h, m⟩ := Top.tD hc.search s hpc
@@ -219,7 +219,7 @@ theorem mv_down (hc : SrAt image b) (hT : TabOK T) {s : MachineState} {i : Nat} 
   · rw [e8, h.keep .x8, hA.1, bv_shl_ofNat_eq _ 1 (by omega) (by omega)]; congr 1; ring
   · rw [e9, h.keep .x9, hA.2, show (64#64 : Word) = BitVec.ofNat 64 64 from rfl, ad8, Tab.row, Tab.row, show (2 * i).log2 = i.log2 + 1 from log2_kid (e := 0) h1 (by omega)]; congr 1
 
-theorem mv_right (hc : SrAt image b) (hT : TabOK T) {s : MachineState} {i : Nat} (e : Env T s) (hA : AtN T s (2 * i)) (h1 : 1 ≤ i) (hi : i < T.tip0) (hpc : s.pc = ad b 304) : ∃ t, Mv image b T 3 118 (2 * i + 1) s t := by
+theorem mv_right (hc : SrAt image b) (hT : TabOK T) {s : MachineState} {i : Nat} (e : Env T s) (hA : AtN T s (2 * i)) (h1 : 1 ≤ i) (hi : i < T.tip0) (hpc : s.pc = ad b 282) : ∃ t, Mv image b T 3 114 (2 * i + 1) s t := by
   have h0 := hT.tip0
   obtain ⟨t, h, e8, m⟩ := Top.tM hc.search s hpc
   have hz : s.getReg .x8 &&& 1#64 = 0#64 := by
@@ -234,7 +234,7 @@ theorem wk_sub_one (n : Nat) : BitVec.ofNat 64 (n + 1) + 18446744073709551615#64
 theorem wk_sub_row (n : Nat) : BitVec.ofNat 64 (n + 64) + 18446744073709551552#64 = BitVec.ofNat 64 n := by
   rw [show (18446744073709551552#64 : Word) = -BitVec.ofNat 64 64 by decide +kernel, ← ad8, add_neg_cancel_right]
 
-theorem mv_up (hc : SrAt image b) (hT : TabOK T) {s : MachineState} {i : Nat} (e : Env T s) (hA : AtN T s (2 * i + 1)) (h1 : 2 ≤ i) (hi : i < T.tip0) (hpc : s.pc = ad b 304) : ∃ t, Mv image b T 8 137 i s t := by
+theorem mv_up (hc : SrAt image b) (hT : TabOK T) {s : MachineState} {i : Nat} (e : Env T s) (hA : AtN T s (2 * i + 1)) (h1 : 2 ≤ i) (hi : i < T.tip0) (hpc : s.pc = ad b 282) : ∃ t, Mv image b T 8 133 i s t := by
   have h0 := hT.tip0
   obtain ⟨t, h, e8, m⟩ := Top.tM hc.search s hpc
   have hz : ¬ s.getReg .x8 &&& 1#64 = 0#64 := by

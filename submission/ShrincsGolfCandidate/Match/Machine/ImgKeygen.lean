@@ -235,7 +235,7 @@ def kgData : List Byte := [
   128#8, 128#8, 128#8, 128#8, 128#8, 128#8
 ]
 def keygenImage : Image := ⟨keygenCode, kgData⟩
-theorem keygen_byteSize : keygenImage.byteSize = 3962 := by decide +kernel
+theorem keygen_byteSize : keygenImage.byteSize = 3854 := by decide +kernel
 theorem dataBase_keygen : dataBase keygenImage = 0xffff30 := by decide +kernel
 
 abbrev MS_STATE : Nat := 0x110000
@@ -414,11 +414,11 @@ theorem codeAt_KG_run_fold : CodeAt keygenImage KG_PC_run_fold CODE_run_fold := 
   change CODE_run_fold <+: keygenImage.code.drop 815
   rw [kg_drop_22]
   exact List.prefix_append _ _
-abbrev KG_PC_run_chain : BitVec 64 := 0x1df8#64
-private theorem kg_drop_23 : keygenImage.code.drop 894 = CODE_run_chain := kg_drop_next (n := 79) kg_drop_22 (by decide +kernel)
+abbrev KG_PC_run_chain : BitVec 64 := 0x1d8c#64
+private theorem kg_drop_23 : keygenImage.code.drop 867 = CODE_run_chain := kg_drop_next (n := 52) kg_drop_22 (by decide +kernel)
 theorem codeAt_KG_run_chain : CodeAt keygenImage KG_PC_run_chain CODE_run_chain := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_run_chain <+: keygenImage.code.drop 894
+  change CODE_run_chain <+: keygenImage.code.drop 867
   rw [kg_drop_23]
 
 end ShrincsGolfCandidate.S2769.Machine

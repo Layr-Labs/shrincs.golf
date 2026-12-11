@@ -15,23 +15,23 @@ private def mtPrepCode := (CODE_SG_mt_boot.drop 86).take 4
 private def endCode := (CODE_SG_mt_boot.drop 159).take 3
 
 shrincs_block sgEntry := symRun {} entryCode 0x1000#64 2
-shrincs_block sgMtPrep := symRun {} mtPrepCode 0x3730#64 6
-shrincs_block sgEnd := symRun {} endCode 0x3854#64 5
+shrincs_block sgMtPrep := symRun {} mtPrepCode 0x36c4#64 6
+shrincs_block sgEnd := symRun {} endCode 0x37e8#64 5
 
-private theorem codeAt_mtPrep : CodeAt signImage 0x3730#64 mtPrepCode :=
+private theorem codeAt_mtPrep : CodeAt signImage 0x36c4#64 mtPrepCode :=
   CodeAt.sub codeAt_SG_sg_mt_boot 86 4 (by decide)
 
-private theorem codeAt_mt : CodeAt signImage 0x3740#64 MtExpand.bodyWords := by
+private theorem codeAt_mt : CodeAt signImage 0x36d4#64 MtExpand.bodyWords := by
   have h := CodeAt.sub codeAt_SG_sg_mt_boot 90 33 (by decide)
   have e : (CODE_SG_mt_boot.drop 90).take 33 = MtExpand.bodyWords := by decide +kernel
   rwa [e] at h
 
-private theorem codeAt_ro : CodeAt signImage 0x37c4#64 Rodec.rodecCode := by
+private theorem codeAt_ro : CodeAt signImage 0x3758#64 Rodec.rodecCode := by
   have h := CodeAt.sub codeAt_SG_sg_mt_boot 123 20 (by decide)
   have e : (CODE_SG_mt_boot.drop 123).take 20 = Rodec.rodecCode := by decide +kernel
   rwa [e] at h
 
-private theorem codeAt_lz : CodeAt signImage 0x3814#64 NibbleTail.vfWords := by
+private theorem codeAt_lz : CodeAt signImage 0x37a8#64 NibbleTail.vfWords := by
   have h := CodeAt.sub codeAt_SG_sg_mt_boot 143 16 (by decide)
   have e : (CODE_SG_mt_boot.drop 143).take 16 = NibbleTail.vfWords := by decide +kernel
   rwa [e] at h

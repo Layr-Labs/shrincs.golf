@@ -49,7 +49,7 @@ theorem entry_run {s : MachineState} {F : Nat} {msg : Node × Node} (hpc : s.pc 
   -- words 0, 1: `addi sp, sp, -224; jal t4, save`: the shared save block stores `s11 .. s0, ra` (`SgSave`).
   have hms : MEMORY_BYTES = 0x1000000 := rfl
   obtain ⟨u, su, pu, u2, ur, us, um⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_ht_sign 0 2 (by decide +kernel)) 0 (by decide)
-    0xf20#12 0xb70#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
+    0xf20#12 0xb04#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
     (SgSave.sp_sub 224 _ h2 (by decide) (by decide) (by omega)) hF8 (by rw [hms]; omega)
   have uR : ∀ r, r ≠ .x2 → r ≠ .x29 → u.getReg r = s.getReg r := ur
   have g0 : u.getMem (BitVec.ofNat 64 F) = s.getReg .x1 := by

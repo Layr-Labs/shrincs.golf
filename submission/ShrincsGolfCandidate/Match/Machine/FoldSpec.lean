@@ -25,7 +25,7 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 /-- `run_fold` at `b`, followed immediately by `run_chain` at `rc = b + 0x13c`. -/
 structure FoldAt (image : Image) (b rc : Word) : Prop where
   fold : CodeAt image b CODE_run_fold
-  adj : rc = b + 0x13c#64
+  adj : rc = b + 0xd0#64
   chain : CodeAt image rc CODE_run_chain
 
 /-! ### Memory -/
@@ -63,7 +63,7 @@ def RunFoldLow (image : Image) (b : Word) : Prop :=
       NodeRegs t .x10 .x11 .x12 y ∧ Ret s t leafClob [(0x1000, 0x1060)] ∧ Cost k (31 + 23 * n) n
 
 /-- Cycles of `run_fold` before and after the loop: the first absorbing chain copies 9 or 10 pairs. -/
-def foldC (l c : Nat) : Nat := if c = foldA l then 220 else 44
+def foldC (l c : Nat) : Nat := if c = foldA l then 220 else 45
 
 /-- `run_fold` at an absorbing chain. -/
 def RunFoldHigh (image : Image) (b : Word) : Prop :=

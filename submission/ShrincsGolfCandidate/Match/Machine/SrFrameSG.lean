@@ -149,7 +149,7 @@ theorem frameIn_sg : FrameIn id Pre signImage SG_B_ms_search SG_PC_ms_search := 
   have k88 : s.getReg .x2 + 18446744073709551560#64 = BitVec.ofNat 64 (T.F + 88) := spk P.sp (by omega) rfl (by decide)
   have k96 : s.getReg .x2 + 18446744073709551568#64 = BitVec.ofNat 64 (T.F + 96) := spk P.sp (by omega) rfl (by decide)
   have k104 : s.getReg .x2 + 18446744073709551576#64 = BitVec.ofNat 64 (T.F + 104) := spk P.sp (by omega) rfl (by decide)
-  obtain ⟨t1, st1, p1, x2, r1, sl, ou⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_ms_search 0 2 (by decide +kernel)) 0 (by decide) 0xf70#12 0x2298#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide)
+  obtain ⟨t1, st1, p1, x2, r1, sl, ou⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_ms_search 0 2 (by decide +kernel)) 0 (by decide) 0xf70#12 0x222c#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide)
     s (hpc.trans (by decide)) T.F (by rw [show signExtend12 0xf70#12 = 18446744073709551472#64 from by decide, k0, Nat.add_zero]) F8 (by omega)
   have q104 : t1.getReg .x2 + 104#64 = BitVec.ofNat 64 (T.F + 104) := by rw [x2, bv_ofNat_add]
   obtain ⟨s1, ⟨st2, tp, tr⟩, g9, g18, g19, m2⟩ := tEs_sg t1 (p1.trans (by decide)) (by rw [q104]; exact ok (by omega) (by omega))

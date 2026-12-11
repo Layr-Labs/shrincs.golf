@@ -69,12 +69,12 @@ theorem htLeaf_spec {image : Image} {E : TreeEnt} (hT : TreeAt image E) (s : Mac
   -- the absorbing chains
   have e : htLeafM l tree lf cs ds = seqM f1 (foldA l) 0 >>= fun xs => seqM (f2 (xs.map Prod.fst)) 3 (foldA l) >>= fun ys =>
       hQuery (wireFoldLeaf l tree lf (ys.map Prod.fst)) >>= fun ans => pure (merkleNodeOf ans, (xs ++ ys).map Prod.snd) := rfl
-  have num : foldA l * (596 + 2 * 32 + 21 * (htW l - 1)) + (596 + 2 * 221 + 26 * (htW l - 1) + 2 * (596 + 2 * 45 + 26 * (htW l - 1))) ≤ 40850 ∧
-      foldA l * (816 + 2 * 32 + 23 * (htW l - 1)) + (816 + 2 * 221 + 28 * (htW l - 1) + 2 * (816 + 2 * 45 + 28 * (htW l - 1))) ≤ 48200 ∧
+  have num : foldA l * (596 + 2 * 32 + 21 * (htW l - 1)) + (596 + 2 * 221 + 26 * (htW l - 1) + 2 * (596 + 2 * 46 + 26 * (htW l - 1))) ≤ 40850 ∧
+      foldA l * (816 + 2 * 32 + 23 * (htW l - 1)) + (816 + 2 * 221 + 28 * (htW l - 1) + 2 * (816 + 2 * 46 + 28 * (htW l - 1))) ≤ 48200 ∧
       foldA l * (htW l - 1) + (2 + 1) * (htW l - 1) = htL l * (htW l - 1) := by rcases TreeT.layer_cases hl with rfl | rfl | rfl | rfl <;> decide
   obtain ⟨num1, num2, num3⟩ := num
   rw [e]
-  refine TreeT.steps_run (m := foldA l * (596 + 2 * 32 + 21 * (htW l - 1)) + ((596 + 2 * 221 + 26 * (htW l - 1) + 2 * (596 + 2 * 45 + 26 * (htW l - 1))) + 54)) a1 ?_ (by omega)
+  refine TreeT.steps_run (m := foldA l * (596 + 2 * 32 + 21 * (htW l - 1)) + ((596 + 2 * 221 + 26 * (htW l - 1) + 2 * (596 + 2 * 46 + 26 * (htW l - 1))) + 54)) a1 ?_ (by omega)
   refine VfCommonHelpers.SimRun.bind_flat loop1 ?_
   rintro t1 ws c1 ⟨I1, hc1⟩ _
   rw [List.nil_append] at I1
@@ -89,7 +89,7 @@ theorem htLeaf_spec {image : Image} {E : TreeEnt} (hT : TreeAt image E) (s : Mac
     exact ⟨⟨J, by omega, by rw [List.map_append, List.take_append_of_le_length (by rw [List.length_map, I.len]; exact h1), h2]⟩, hc⟩
   have loop2 := TreeT.seqM_run_first (image := image) (f := f2 (ws.map Prod.fst)) (n := htL l)
     (I := fun i xs t => foldA l < i ∧ TreeT.LeafInv E F l tree lf sv cb s i xs t ∧ foldA l ≤ i ∧ (xs.map Prod.fst).take (foldA l) = ws.map Prod.fst)
-    (m := 596 + 2 * 45 + 26 * (htW l - 1)) (K := 816 + 2 * 45 + 28 * (htW l - 1)) (B := htW l - 1) (m0 := 596 + 2 * 221 + 26 * (htW l - 1)) (K0 := 816 + 2 * 221 + 28 * (htW l - 1))
+    (m := 596 + 2 * 46 + 26 * (htW l - 1)) (K := 816 + 2 * 46 + 28 * (htW l - 1)) (B := htW l - 1) (m0 := 596 + 2 * 221 + 26 * (htW l - 1)) (K0 := 816 + 2 * 221 + 28 * (htW l - 1))
     (fun i xs t hi ⟨h0, I⟩ => (step2 i xs t hi I (Or.inr (Or.inr ⟨h0, rfl, rfl, rfl⟩))).conseq le_rfl (by rintro u y c ⟨J, hc⟩ _; exact ⟨⟨by omega, J⟩, hc⟩)) 2 (foldA l) ws t1 (by omega)
     ((step2 (foldA l) ws t1 (by omega) ⟨I1, le_rfl, hes⟩ (Or.inr (Or.inl ⟨rfl, rfl, rfl, rfl⟩))).conseq le_rfl (by rintro u y c ⟨J, hc⟩ _; exact ⟨⟨by omega, J⟩, hc⟩))
   refine VfCommonHelpers.SimRun.bind_flat loop2 ?_

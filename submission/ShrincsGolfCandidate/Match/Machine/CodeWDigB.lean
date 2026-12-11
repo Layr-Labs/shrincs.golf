@@ -21,12 +21,12 @@ open ShrincsGolfCandidate.S2769.Machine.Dig (plain_block bv_ult_nat)
 
 set_option maxRecDepth 8000
 
-/-- Eight bytes of a 255-byte table (zero-padded to 256 bytes). -/
+/-- Eight bytes from the lookup table including its trailing pad. -/
 def tabWordAt (tab : List Nat) (i : Nat) : Nat := (List.range 8).foldr (fun j x => tab.getD (8 * i + j) 0 + 256 * x) 0
-def tabWord (i : Nat) : Nat := tabWordAt midTab i
-def r0TabWord (i : Nat) : Nat := tabWordAt r0Tab i
-def r1TabWord (i : Nat) : Nat := tabWordAt r1Tab i
-def r14TabWord (i : Nat) : Nat := tabWordAt r14Tab i
+def tabWord (i : Nat) : Nat := tabWordAt (midTab ++ [46]) i
+def r0TabWord (i : Nat) : Nat := tabWordAt (r0Tab ++ [172]) i
+def r1TabWord (i : Nat) : Nat := tabWordAt (r1Tab ++ [166]) i
+def r14TabWord (i : Nat) : Nat := tabWordAt (r14Tab ++ [142]) i
 /-- **The four 256-byte lookup tables** (`r0Tab`, `r1Tab`, `r14Tab` at `0xffe4f0..0xffe7f0` and `midTab` at `0xfff970..0xfffa70`). -/
 structure MidTabAt (s : MachineState) : Prop where
   r0 : ∀ i < 32, s.getMem (BitVec.ofNat 64 (0xffe4f0 + 8 * i)) = BitVec.ofNat 64 (r0TabWord i)

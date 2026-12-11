@@ -113,15 +113,15 @@ theorem vf_data_tabs : VfTabsAt (RodInit.dataSt RO_R0 vfRawData) := by
       show 8 * (688 + i) - 256 - 256 - 256 - 4480 - 256 = 8 * i by omega]
     exact ro_words i hi
 
-theorem boot_len : bootData.length = 550 := by decide +kernel
+theorem boot_len : bootData.length = 549 := by decide +kernel
 
-/-- The `vfData` stream at `0xfffe5a` (412 bytes: 400 bytes of `Rodec` + 72 bytes of `NibbleTail`). -/
+/-- The `vfData` stream at `0xfffe59` (412 bytes: 400 bytes of `Rodec` + 72 bytes of `NibbleTail`). -/
 def LebAt (s : MachineState) : Prop :=
-  ∀ i < 412, s.getByte (BitVec.ofNat 64 (0xfffe5a + i)) = vfData.getD i 0#8
+  ∀ i < 412, s.getByte (BitVec.ofNat 64 (0xfffe59 + i)) = vfData.getD i 0#8
 
-/-- The compressed verifier boot stream at `0xfffdd0`: 200 bytes of unary FTS tables then 412 bytes of `vfData`. -/
+/-- The compressed verifier boot stream at `0xfffdd0`: 137 bytes of packed FTS tables then 412 bytes of `vfData`. -/
 def BootAt (s : MachineState) : Prop :=
-  ∀ i < 550, s.getByte (BitVec.ofNat 64 (0xfffdd0 + i)) = bootData.getD i 0#8
+  ∀ i < 549, s.getByte (BitVec.ofNat 64 (0xfffdd0 + i)) = bootData.getD i 0#8
 
 theorem BootAt.of_getMem_eq {s t : MachineState} (h : BootAt s) (heq : ∀ a : Word, 0xfffdd0 ≤ a.toNat → t.getMem a = s.getMem a) : BootAt t := by
   intro i hi
@@ -168,6 +168,6 @@ theorem verify_init (msg : Message) (pk : PublicKey) (sig : Sig) : let s := init
   · rw [m, m3 _ (.inr (by omega)), m2 _ (by omega), m1 _ (by omega)]
   · unfold RO_R0 at h'
     rw [m, m3 _ (.inr (by omega)), m2 _ (by omega), m1 _ (by omega)]
-    exact RodInit.data_zero 0xfffdd0 550 _ _ boot_len (by decide) (by omega)
+    exact RodInit.data_zero 0xfffdd0 549 _ _ boot_len (by decide) (by omega)
 
 end ShrincsGolfCandidate.S2769.Machine

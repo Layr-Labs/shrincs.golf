@@ -1,3 +1,4 @@
+import Mathlib.Data.Nat.Bitwise
 import ShrincsGolfCandidate.Match.Machine.SrWalk
 
 /-!

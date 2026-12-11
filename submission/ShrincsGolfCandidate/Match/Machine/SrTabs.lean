@@ -1,3 +1,4 @@
+import Mathlib.Data.Nat.Bitwise
 import ShrincsGolfCandidate.Match.Machine.SrChain
 import ShrincsGolfCandidate.Match.Machine.SrBatchNode
 import ShrincsGolfCandidate.Match.Machine.IfaceSign

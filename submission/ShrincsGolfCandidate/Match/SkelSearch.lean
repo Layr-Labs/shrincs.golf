@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.Match.SkelParams
 import ShrincsGolfCandidate.S2795.Scheme
-import ShrincsGolfCandidate.Match.SearchShape
+import ShrincsGolfCandidate.Match.SearchDisc
+import Mathlib.Data.List.GetD
 
 /-!
 # The matched search (`SkelSearch.lean`)

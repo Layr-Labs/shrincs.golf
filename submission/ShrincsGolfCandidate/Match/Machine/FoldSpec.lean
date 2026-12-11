@@ -23,17 +23,16 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.
 
 /-! ### Code -/
 
-/-- `run_fold` at `b`, followed immediately by `run_chain` at `rc = b + 0x13c`. -/
+/-- `run_fold` at `b`, followed immediately by `run_chain` at `rc = b + 0xd0`. -/
 structure FoldAt (image : Image) (b rc : Word) : Prop where
-  fold : CodeAt image b CODE_KG_run_fold
-  adj : rc = b + 0x13c#64
-  chain : CodeAt image rc CODE_run_chain
-
-/-- The 52-word `run_fold` of sign and verify at `b`, followed immediately by `run_chain` at `rc = b + 0xd0`; its steps call
-`run_chain`'s shared hash core and leave through its epilogue. -/
-structure FoldAtN (image : Image) (b rc : Word) : Prop where
   fold : CodeAt image b CODE_run_fold
   adj : rc = b + 0xd0#64
+  chain : CodeAt image rc CODE_run_chain
+
+/-- `run_fold` at `b`, followed immediately by `run_chain` at `rc = b + 0x13c`. -/
+structure KgFoldAt (image : Image) (b rc : Word) : Prop where
+  fold : CodeAt image b CODE_KG_run_fold
+  adj : rc = b + 0x13c#64
   chain : CodeAt image rc CODE_run_chain
 
 /-! ### Memory -/
@@ -73,6 +72,9 @@ def RunFoldLow (image : Image) (b : Word) : Prop :=
 /-- Cycles of `run_fold` before and after the loop: the first absorbing chain copies 9 or 10 pairs. -/
 def foldC (l c : Nat) : Nat := if c = foldA l then 220 else 45
 
+/-- Fixed call cost of the original fold routine in the keygen guest. -/
+def kgFoldC (l c : Nat) : Nat := if c = foldA l then 220 else 44
+
 /-- `run_fold` at an absorbing chain. -/
 def RunFoldHigh (image : Image) (b : Word) : Prop :=
   ∀ (s : MachineState) (l tree lf c st n : Nat) (x : Node) (es : List Node), s.pc = b → s.getReg .x3 = 0x1000#64 → l < 4 → foldA l ≤ c → c < htL l → st + n ≤ htW l - 1 → es.length = foldA l →
@@ -96,8 +98,8 @@ def RunFoldLowSafe (image : Image) (b : Word) : Prop :=
 def RunFoldHighSafe (image : Image) (b : Word) : Prop :=
   ∀ (s : MachineState) (l tree lf c st n : Nat) (x : Node) (es : List Node), s.pc = b → s.getReg .x3 = 0x1000#64 → l < 4 → foldA l ≤ c → c < htL l → st + n ≤ htW l - 1 → es.length = foldA l →
     ChainArgs s l tree lf c st n x → (if c = foldA l then EndsIn s l es else PairBlk s l tree es) →
-    SafeSimRun image s (foldChainM l tree lf c es st n x) (foldC l c + 26 * n) fun t y k =>
-      NodeRegs t .x10 .x11 .x12 y ∧ PairBlk t l tree es ∧ Ret s t leafClob [(0x1000, 0x1060), (0x3600, 0x38d0)] ∧ Cost k (foldC l c + 28 * n) n
+    SafeSimRun image s (foldChainM l tree lf c es st n x) (kgFoldC l c + 26 * n) fun t y k =>
+      NodeRegs t .x10 .x11 .x12 y ∧ PairBlk t l tree es ∧ Ret s t leafClob [(0x1000, 0x1060), (0x3600, 0x38d0)] ∧ Cost k (kgFoldC l c + 28 * n) n
 
 /-- `fold_buf`: address of the leaf hash block, and the top bits of the absorbing ends. -/
 def FoldBufSafe (image : Image) (b : Word) : Prop :=
@@ -109,6 +111,6 @@ def FoldBufSafe (image : Image) (b : Word) : Prop :=
 def FoldOk (image : Image) (b : Word) : Prop :=
   ∀ (s : MachineState) (l : Nat) (ds : List Nat), s.pc = b → s.getReg .x3 = 0x1000#64 → l < 4 → s.getReg .x10 = BitVec.ofNat 64 (htL l) → WDigs s ds (htL l) → (∀ c < htL l, ds.getD c 0 < 2 ^ 64) →
     ∃ t k, k ≤ 37 ∧ Steps image s k k t ∧ (t.getReg .x10 = if FoldOK l ds then 3#64 else 0#64) ∧
-      t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved [.x5, .x6, .x7, .x10, .x28] s t ∧ ∀ a, t.getMem a = s.getMem a
+      t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved [.x5, .x6, .x7, .x10, .x28, .x29, .x30] s t ∧ ∀ a, t.getMem a = s.getMem a
 
 end ShrincsGolfCandidate.S2769.Machine

@@ -20,6 +20,8 @@ open ShrincsGolfCandidate.S2795.Machine.TreeT ShrincsGolfCandidate.S2769.Machine
 
 set_option maxRecDepth 16000
 
+private def KgRt (l c r a b : Nat) : Prop := (c < foldA l ∧ r = 32 ∧ a = 21 ∧ b = 23) ∨ (c = foldA l ∧ r = 221 ∧ a = 26 ∧ b = 28) ∨ (foldA l < c ∧ r = 45 ∧ a = 26 ∧ b = 28)
+
 private theorem getD_snoc {α : Type} (xs : List α) (a d : α) (j : Nat) (hj : j ≤ xs.length) :
     (xs ++ [a]).getD j d = if j < xs.length then xs.getD j d else a := by
   by_cases h : j < xs.length
@@ -631,7 +633,7 @@ set_option maxHeartbeats 400000 in
 private theorem kg_leaf_step (F lf : Nat) (cs : List Nat) (s : MachineState) (hlf : lf < 412)
     (hF8 : F % 8 = 0) (hFlo : 0xe10010 ≤ F) (hFhi : F + 16 ≤ MEMORY_BYTES) (hcs : CoefAt s ADDR_COEF_A cs)
     (c : Nat) (xs : List (Node × Node)) (t : MachineState) (hc : c < 22) (I : KgLeafInv F lf s c xs t)
-    (es : List Node) (hes : 19 ≤ c → es = (xs.take 19).map Prod.fst) {r a b : Nat} (hR : TreeT.Rt 3 c r a b) :
+    (es : List Node) (hes : 19 ≤ c → es = (xs.take 19).map Prod.fst) {r a b : Nat} (hR : KgRt 3 c r a b) :
     SafeSimRun keygenImage t (TreeT.oneChainM 3 0 lf cs [] es c) (640 + r + 42 * a) (fun u y k =>
       KgLeafInv F lf s (c + 1) (xs ++ [y]) u ∧ Cost k (810 + r + 42 * b) 42) := by
   have hmb : MEMORY_BYTES = 16777216 := rfl
@@ -743,9 +745,9 @@ private theorem kg_leaf_step (F lf : Nat) (cs : List Nat) (s : MachineState) (hl
           have hP := I.pairs (by omega)
           rw [← hes'] at hP
           exact TreeT.pairKeep (by decide) hP m5 (by simp only [List.forall_mem_singleton]; omega)
-      have hC : r = 1 + foldC 3 c ∧ a = 26 ∧ b = 28 := by
-        unfold TreeT.Rt at hR
-        unfold foldC
+      have hC : r = 1 + kgFoldC 3 c ∧ a = 26 ∧ b = 28 := by
+        unfold KgRt at hR
+        unfold kgFoldC
         rw [hFA] at hR ⊢
         rcases hR with ⟨z, -⟩ | ⟨z, rfl, rfl, rfl⟩ | ⟨z, rfl, rfl, rfl⟩
         · omega
@@ -896,12 +898,12 @@ private theorem kg_htLeaf_inlined (s : MachineState) (F lf : Nat) (cs : List Nat
       hQuery (wireFoldLeaf 3 0 lf (ys.map Prod.fst)) >>= fun ans => pure (merkleNodeOf ans, (xs ++ ys).map Prod.snd) := by
     unfold htLeafM; simp only [foldA, htL, htW, List.getD_nil, Nat.sub_zero]; rfl
   rw [e]
-  refine SafeSimRun.steps_run (m := 19 * (640 + 32 + 42 * 21) + ((640 + 221 + 42 * 26 + 2 * (640 + 46 + 42 * 26)) + 50)) sInit ?_ (by simp only [kgLfInitSym.res]; decide)
+  refine SafeSimRun.steps_run (m := 19 * (640 + 32 + 42 * 21) + ((640 + 221 + 42 * 26 + 2 * (640 + 45 + 42 * 26)) + 50)) sInit ?_ (by simp only [kgLfInitSym.res]; decide)
   refine SafeSimRun.bind_flat loop1 ?_
   rintro t5 ws c1 ⟨I1, hc1⟩ _
   rw [List.nil_append] at I1
   have hes : (ws.map Prod.fst).take 19 = ws.map Prod.fst := List.take_of_length_le (by rw [List.length_map, I1.len])
-  have step2 : ∀ {r a b : Nat} i xs t, i < 22 → KgLeafInv F lf s i xs t ∧ 19 ≤ i ∧ (xs.map Prod.fst).take 19 = ws.map Prod.fst → TreeT.Rt 3 i r a b →
+  have step2 : ∀ {r a b : Nat} i xs t, i < 22 → KgLeafInv F lf s i xs t ∧ 19 ≤ i ∧ (xs.map Prod.fst).take 19 = ws.map Prod.fst → KgRt 3 i r a b →
       SafeSimRun keygenImage t (f2 (ws.map Prod.fst) i) (640 + r + 42 * a) (fun u y c =>
         (KgLeafInv F lf s (i + 1) (xs ++ [y]) u ∧ 19 ≤ i + 1 ∧ ((xs ++ [y]).map Prod.fst).take 19 = ws.map Prod.fst) ∧ Cost c (810 + r + 42 * b) 42) := fun i xs t hi ⟨I, h1, h2⟩ hR => by
     rw [e2 _ i h1]
@@ -910,7 +912,7 @@ private theorem kg_htLeaf_inlined (s : MachineState) (F lf : Nat) (cs : List Nat
     exact ⟨⟨J, by omega, by rw [List.map_append, List.take_append_of_le_length (by rw [List.length_map, I.len]; exact h1), h2]⟩, hc⟩
   have loop2 := seqM_run_first_safe (image := keygenImage) (f := f2 (ws.map Prod.fst)) (n := 22)
     (I := fun i xs t => 19 < i ∧ KgLeafInv F lf s i xs t ∧ 19 ≤ i ∧ (xs.map Prod.fst).take 19 = ws.map Prod.fst)
-    (m := 640 + 46 + 42 * 26) (K := 810 + 46 + 42 * 28) (B := 42) (m0 := 640 + 221 + 42 * 26) (K0 := 810 + 221 + 42 * 28)
+    (m := 640 + 45 + 42 * 26) (K := 810 + 45 + 42 * 28) (B := 42) (m0 := 640 + 221 + 42 * 26) (K0 := 810 + 221 + 42 * 28)
     (fun i xs t hi ⟨h0, I⟩ => (step2 i xs t hi I (Or.inr (Or.inr ⟨by simp only [foldA, htL]; omega, rfl, rfl, rfl⟩))).conseq le_rfl (by rintro u y c ⟨J, hc⟩ _; exact ⟨⟨by omega, J⟩, hc⟩)) 2 19 ws t5 (by decide)
     ((step2 19 ws t5 (by decide) ⟨I1, le_rfl, hes⟩ (Or.inr (Or.inl ⟨rfl, rfl, rfl, rfl⟩))).conseq le_rfl (by rintro u y c ⟨J, hc⟩ _; exact ⟨⟨by omega, J⟩, hc⟩))
   refine SafeSimRun.bind_flat loop2 ?_

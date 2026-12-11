@@ -85,6 +85,7 @@ theorem open_run (s : MachineState) (hpc : s.pc = SG_PC_ht_open3) (lf : Nat) (cs
   refine srun s1 ((htLeaf_spec treeAt_SG t p1 3 0 lf cs ds ADDR_COEF_B (slotA (1 + htChainOff 3)) (by decide) hlf (cbuf (Or.inr rfl)) (coefB_frame M1 hcs (by simp)) hds
     (Or.inr ⟨rfl, wdigs_frame M1 hw (by decide) (by simp)⟩) (by unfold StackOK at hsp ⊢; rw [x2]; exact hsp) v10 v11 (v12.trans ha0) (v13.trans ha1) v14 v15 v16).conseq le_rfl ?_) (by decide)
   rintro u r c ⟨⟨pu, ru, mu⟩, _, _, hn, hc⟩ _
+  rw [leafRet, if_pos (show entSG.lx = true from rfl)] at pu
   rw [if_neg hsv, show slotA (1 + htChainOff 3) + 32 * htL 3 = slotA 133 by decide] at mu
   refine ⟨⟨by rw [pu, x1], r1.trans ru (by decide) (fun _ h => h), fun a ha => ?_⟩, fun c hc => ?_, cost_mono (cost_pre hc) (by decide) (by decide)⟩
   · rw [mu a (by simpa only [stk, x2] using ha), m1]

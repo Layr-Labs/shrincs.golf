@@ -84,6 +84,7 @@ theorem leaf_run {t : MachineState} {co : List Nat} (hF : Fr F) (hl3 : l < 3) (h
   refine srun s1 ((htLeaf_spec treeAt_SG t1 p1 l _ _ co [] 0x4700#64 0 hl hxN (Or.inr (Or.inr rfl)) (coef_frame (a := 0x4700) (rs := []) (fun a _ => m1 a) hcs (by decide) (by simp))
     (fun c => by simp; interval_cases l <;> decide) (Or.inl rfl) (by unfold StackOK MEMORY_BYTES; rw [x2]; omega) v10 v11 v12 v13 v14 v15 v16).conseq le_rfl ?_) (by omega)
   rintro u r c ⟨⟨pu, ru, mu⟩, hn, hr, _, hc⟩ _
+  rw [leafRet, if_pos (show entSG.lx = true from rfl)] at pu
   rw [v1, ret_hsP (by decide)] at pu
   simp only [if_true, stk, x2] at mu
   exact ⟨pu, r1.trans ru (by decide) (fun _ h => h), fun a ha => by

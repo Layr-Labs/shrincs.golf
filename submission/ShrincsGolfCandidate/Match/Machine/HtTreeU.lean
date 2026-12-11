@@ -50,7 +50,7 @@ theorem treeU_run (hMs : MsUSpec) {s : MachineState} {F l tree M tr lf cr opn : 
   obtain ⟨Y, hY⟩ : ∃ Y, Y = PC * mTop l := ⟨_, rfl⟩
   rw [← hY]
   obtain ⟨t1, k1, hk1, a1, p1, r1, m1, R1, S1, z1⟩ := trP_spec hT treeP_SG s hpc hsp C.F8 (by omega) C.Fhi ha0 ha1 ha2 ha3 ha4 ha5
-  have I1 : LeavesInv F l tree H M pr op (some opn) s 0 [] t1 := ⟨R1, r1, fun b hb => m1 b (by
+  have I1 : LeavesInv true F l tree H M pr op (some opn) s 0 [] t1 := ⟨R1, r1, fun b hb => m1 b (by
       simp only [treeW] at hb; rngs at hb ⊢; omega), S1, z1, rfl, by simp, fun j hj => absurd hj (by omega), fun _ _ h => absurd h (by omega)⟩
   unfold htTreeU
   refine steps_run (m := nGrps l * 188173 + (4 + (msCyc l + Y + (mTop l + (htShape l).hard) + 15))) a1 ?_ (by unfold trCyc trBl; omega)

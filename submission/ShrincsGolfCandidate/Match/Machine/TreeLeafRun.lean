@@ -36,7 +36,7 @@ structure LeafInv (T : TreeEnt) (F l tree lf sv : Nat) (cb : Word) (s : MachineS
   hi : t.getReg .x24 = BitVec.ofNat 64 (hiMaskOf (xs.map Prod.fst))
   keep : RegsPreserved leafAll s t
   mem : MemEqOutside [(0x1000, 0x1060), (0x1600, 0x19c0), saveR sv (htL l), (F - 32, F + 128)] s t
-  saved : Saved leafSave F s t
+  saved : Saved (leafSv T.lx) F s t
   saved2 : Saved (lxL T.lx) F s t
   ends : ∀ j < i, t.getMem (BitVec.ofNat 64 (0x1610 + 16 * j)) = nodeLo0 (xs.getD j 0).1 ∧ t.getMem (BitVec.ofNat 64 (0x1618 + 16 * j)) = nodeLo1 (xs.getD j 0).1
   zero : ∀ n, 0x1610 + 16 * i ≤ n → n < 0x1780 → n % 8 = 0 → t.getMem (BitVec.ofNat 64 n) = 0#64
@@ -109,7 +109,7 @@ theorem leafLoop_step {image : Image} {T : TreeEnt} (hT : TreeAt image T) {F l t
   · have ha' := ha
     simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at ha'
     rw [M a (by omega) (by omega) (by omega) (by omega) (by omega) (by rcases sR with ⟨_, e, _⟩ | ⟨_, e, _⟩ <;> rw [e] at ha' <;> omega), I.mem a ha]
-  · have h104 : p.2 ≤ 96 := by revert p; decide
+  · have h104 : p.2 ≤ 96 := ((leafSv_ok T.lx).1 p hp).2
     rw [M _ (by natw; omega) (by natw; omega) (by natw; omega) (by natw; omega) (by natw; omega) (by natw; omega), I.saved p hp]
   · have h104 : p.2 ≤ 96 := (lxL_ok _ p hp).2.2
     rw [M _ (by natw; omega) (by natw; omega) (by natw; omega) (by natw; omega) (by natw; omega) (by natw; omega), I.saved2 p hp]
@@ -146,7 +146,7 @@ theorem leafTail_spec {image : Image} {T : TreeEnt} (hT : TreeAt image T) {F l t
     (hw : sv ≠ 0 → 0x2000 ≤ sv) (hsp : s.getReg .x2 = BitVec.ofNat 64 (F + 128)) (xs : List (Node × Node)) (t : MachineState)
     (I : LeafInv T F l tree lf sv cb s (htL l) xs t) :
     SimRun image t (hQuery (wireFoldLeaf l tree lf ((xs.drop (foldA l)).map Prod.fst))) 54 (fun u ans c =>
-      u.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved callerClob s u ∧
+      u.pc = leafRet T s ∧ RegsPreserved (leafClobB T.lx) s u ∧
       MemEqOutside [(0x1000, 0x1060), (0x1600, 0x19c0), saveR sv (htL l), (F - 32, F + 128)] s u ∧ NodeRegs u .x10 .x11 .x12 (merkleNodeOf ans) ∧
       (sv ≠ 0 → ∀ j < htL l, NodeAt u (BitVec.ofNat 64 (sv + 32 * j)) (xs.getD j 0).2) ∧ Cost c 105 2) := by
   obtain ⟨hL1, hL2, hW1, hW2, hA, _⟩ := htL_bd hl
@@ -207,25 +207,28 @@ theorem leafTail_spec {image : Image} {T : TreeEnt} (hT : TreeAt image T) {F l t
     ((r1.trans (writeHash_regsPreserved [] t1 ans) (fun _ h => h) (by decide)).trans r3 (fun _ h => h) (by decide)).trans r4 (fun _ h => h) (by decide)
   have M4 : MemEqOutside [(0x1040, 0x1060), (0x1590 + 16 * htL l, 0x15a0 + 16 * htL l)] t t4 := fun a ha => by
     rw [m4, m3, m2 a (by intro r hr; exact ha r (by simp_all)), m1 a (by intro r hr; exact ha r (by simp_all))]
-  have sv4 : Saved leafSave F s t4 := I.saved.keep M4 (by decide) (by omega)
-    (by simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]; omega) (by decide)
+  have sv4 : Saved (leafSv T.lx) F s t4 := I.saved.keep M4 (leafSv_lt128 T.lx) (by omega)
+    (by simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]; omega) (leafSv_lt104 T.lx)
   have sx4 : Saved (lxL T.lx) F s t4 := I.saved2.keep M4 (fun p hp => by have := (lxL_ok _ p hp).2.2; omega) (by omega)
     (by simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]; omega) (fun p hp => by have := (lxL_ok _ p hp).2.2; omega)
   have kx4 : ∀ p ∈ lxL T.lx, t4.getReg p.1 = s.getReg p.1 := fun p hp => by
     have h1 := (lxL_ok _ p hp).1
     rw [R4 p.1 (fun h => h1 ((by decide : ∀ r ∈ Reg.x24 :: callerClob, r ∈ leafAll) _ h)), I.keep p.1 h1]
   obtain ⟨t5, k5, hk5, a5, p5, r5, m5, v5, s5⟩ := hT.lepi s t4 F (by rw [p4, ra3, BitVec.add_assoc]; rfl) ((R4 _ (by decide)).trans I.regs.r2) hF8 hFhi sx4 kx4
-  have S5 : ∀ p ∈ leafSave, t5.getReg p.1 = s.getReg p.1 := fun p hp => (s5 p hp).trans (sv4 p hp)
+  have S5 : ∀ p ∈ leafSv T.lx, t5.getReg p.1 = s.getReg p.1 := fun p hp => (s5 p hp).trans (sv4 p hp)
   refine ⟨_, _, t5, by omega, (a3.trans a4).trans a5, ?_, ?_, fun a ha => ?_, ⟨?_, ?_, ?_⟩, fun h0 j hj => ?_, ?_⟩
-  · rw [p5, S5 (.x1, 0) (by decide)]
-  · have sub1 : ∀ r ∈ Reg.x2 :: Reg.x5 :: leafSave.map Prod.fst, r ∈ leafAll := by decide
-    have sub2 : ∀ r ∈ leafAll, r ∈ callerClob ∨ r = .x2 ∨ r ∈ leafSave.map Prod.fst := by decide
+  · rw [p5]; unfold leafRet
+    cases hx : T.lx
+    · rfl
+    · rw [if_pos rfl, if_pos rfl, S5 (.x1, 0) (by rw [hx]; decide)]
+  · have sub1 : ∀ r ∈ Reg.x2 :: Reg.x5 :: (leafSv T.lx).map Prod.fst, r ∈ leafAll := (leafSv_ok T.lx).2.1
+    have sub2 : ∀ r ∈ leafAll, r ∈ leafClobB T.lx ∨ r = .x2 ∨ r ∈ (leafSv T.lx).map Prod.fst := (leafSv_ok T.lx).2.2.1
     have R5 : ∀ r, r ∉ leafAll → t5.getReg r = s.getReg r := fun r hr =>
       ((r5 r (fun h => hr (sub1 r h))).trans (R4 r (fun h => hr ((by decide : ∀ r ∈ Reg.x24 :: callerClob, r ∈ leafAll) r h)))).trans (I.keep r hr)
     intro r hr
     by_cases h2 : r = .x2
     · subst h2; exact v5.trans hsp.symm
-    by_cases h3 : r ∈ leafSave.map Prod.fst
+    by_cases h3 : r ∈ (leafSv T.lx).map Prod.fst
     · obtain ⟨p, hp, rfl⟩ := List.mem_map.mp h3
       exact S5 p hp
     · refine R5 r fun h => ?_
@@ -234,9 +237,9 @@ theorem leafTail_spec {image : Image} {T : TreeEnt} (hT : TreeAt image T) {F l t
   · have ha' := ha
     simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at ha'
     rw [m5, M4 a (by simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]; omega), I.mem a ha]
-  · exact (r5 _ (by decide)).trans v0
-  · exact (r5 _ (by decide)).trans v1
-  · exact (r5 _ (by decide)).trans v2
+  · exact (r5 _ (by cases T.lx <;> decide)).trans v0
+  · exact (r5 _ (by cases T.lx <;> decide)).trans v1
+  · exact (r5 _ (by cases T.lx <;> decide)).trans v2
   · have := hw h0
     refine (I.opened h0 j hj).of_memEqOutside (fun a ha => (m5 a).trans (M4 a ha)) ?_ ?_ ?_ <;>
       simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] <;> natw <;> omega

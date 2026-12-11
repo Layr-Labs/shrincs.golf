@@ -45,7 +45,7 @@ theorem Go.loop {I : Nat → MachineState → Prop} {n a : Nat} (hstep : ∀ i <
   exact this n le_rfl
 
 /-- Address of instruction `k` of `unpack_sig`. -/
-abbrev PU (k : Nat) : Word := BitVec.ofNat 64 (0x17f0 + 4 * k)
+abbrev PU (k : Nat) : Word := BitVec.ofNat 64 (0x17ec + 4 * k)
 
 theorem codeU (k len : Nat) (h : k + len ≤ 158) : CodeAt verifyImage (PU k) ((CODE_unpack_sig.drop k).take len) := by
   have h1 := CodeAt.sub codeAt_VF_unpack_sig k len h

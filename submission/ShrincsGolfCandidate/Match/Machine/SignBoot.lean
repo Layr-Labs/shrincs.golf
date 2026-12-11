@@ -38,7 +38,7 @@ private theorem codeAt_lz : CodeAt signImage SG_PC_rep_nodem CODE_tail_lz := by
   have e : CODE_sg_mt_pad.take 17 = CODE_tail_lz := by decide +kernel
   rw [List.drop_zero, e] at h; exact h
 
-private theorem data_boot : ∀ i < 528, sgData.getD (138 + i) 0#8 = (mtPacked ++ vfDataQ).getD i 0#8 := by decide +kernel
+private theorem data_boot : ∀ i < 527, sgData.getD (138 + i) 0#8 = (mtPacked ++ vfDataQ).getD i 0#8 := by decide +kernel
 
 theorem run (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0xfffd60#64)
     (hs0 : s.getReg .x8 = 0#64) (hfile : RestoreSign.FileAt s)
@@ -74,14 +74,14 @@ theorem run (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0x
   obtain ⟨q, stQ, pq, q2, q6, qW, qMem, qRegs⟩ := RodecQ.rd_run codeAt_rq j rfl g2 gIn
   have stRJ := symRun_sound roJump (CodeAt.sub codeAt_SG_sg_ro_pad 21 1 (by decide)) q (pq.trans (by decide)) trivial
   let rj := roJump.res.toState q
-  have rjTail : TailLZ.TailAt 0xffff87 rj := by
+  have rjTail : TailLZ.TailAt 0xffff86 rj := by
     intro i hi
-    have heq : rj.getByte (BitVec.ofNat 64 (0xffff87 + i)) = g.getByte (BitVec.ofNat 64 (0xffff87 + i)) := by
-      change q.getByte (BitVec.ofNat 64 (0xffff87 + i)) = g.getByte (BitVec.ofNat 64 (0xffff87 + i))
+    have heq : rj.getByte (BitVec.ofNat 64 (0xffff86 + i)) = g.getByte (BitVec.ofNat 64 (0xffff86 + i)) := by
+      change q.getByte (BitVec.ofNat 64 (0xffff86 + i)) = g.getByte (BitVec.ofNat 64 (0xffff86 + i))
       unfold MachineState.getByte
       rw [qMem _ (.inr (by rw [alignToDword_toNat, bv_ofNat_toNat_of_lt (by omega)]; omega))]; rfl
-    rw [heq, show 0xffff87 + i = 0xfffe88 + (255 + i) by omega, gIn (255 + i) (by omega), ← TailLZ.tailPl_get i hi]
-  obtain ⟨r, stR, pr, r31, rTail, rMem, rRegs⟩ := TailLZ.run codeAt_lz 0xffff87 (by decide) (by decide) rj rfl q2 q6 rjTail
+    rw [heq, show 0xffff86 + i = 0xfffe88 + (254 + i) by omega, gIn (254 + i) (by omega), ← TailLZ.tailPl_get i hi]
+  obtain ⟨r, stR, pr, r31, rTail, rMem, rRegs⟩ := TailLZ.run codeAt_lz 0xffff86 (by decide) (by decide) rj rfl q2 q6 rjTail
   have stFinal := symRun_sound sgEnd (CodeAt.sub codeAt_SG_rep_nodem 17 2 (by decide)) r (pr.trans (by decide)) trivial
   let t := sgEnd.res.toState r
   have r27 : r.getReg .x27 = 0xffe7f0#64 :=

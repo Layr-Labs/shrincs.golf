@@ -632,7 +632,7 @@ theorem run {image : Image} {R : Word} (hc : CodeAt image R words)
     intro i hi
     have d := bh (152 + i) (by omega)
     rw [show 0xfffdf0 + (152 + i) = 0xfffe88 + i by omega] at d
-    have chk : ∀ j < 376, (mtPacked ++ vfDataQ).getD (152 + j) 0#8 = vfDataQ.getD j 0#8 := by decide +kernel
+    have chk : ∀ j < 375, (mtPacked ++ vfDataQ).getD (152 + j) 0#8 = vfDataQ.getD j 0#8 := by decide +kernel
     exact d.trans (chk i hi)
 
 end ShrincsGolfCandidate.S2769.Machine.MtExpand

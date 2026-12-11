@@ -12,7 +12,7 @@ set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
 
 /-- The 121-byte compressed tail stream (last 121 bytes of `vfDataQ`). -/
-def tailPl : List Byte := vfDataQ.drop 255
+def tailPl : List Byte := vfDataQ.drop 254
 
 /-- The 600 target bytes (`roWords[103..177]`). -/
 def tailRaw : List Byte := roBytes.drop 824
@@ -52,7 +52,7 @@ theorem tailPl_len : tailPl.length = 121 := by decide +kernel
 theorem tailRaw_len : tailRaw.length = 600 := by decide +kernel
 theorem tokDst_end : tokDst 93 = 600 := by decide
 theorem tokSrc_end : tokSrc 93 = 121 := by decide
-theorem tailPl_get : ∀ i < 121, tailPl.getD i 0#8 = vfDataQ.getD (255 + i) 0#8 := by decide +kernel
+theorem tailPl_get : ∀ i < 121, tailPl.getD i 0#8 = vfDataQ.getD (254 + i) 0#8 := by decide +kernel
 theorem tokStepsFrom_unsplit : tokStepsFrom false 0 93 = 3861 := by decide +kernel
 theorem tokStepsFrom_split : tokStepsFrom true 0 93 = 3824 := by decide +kernel
 

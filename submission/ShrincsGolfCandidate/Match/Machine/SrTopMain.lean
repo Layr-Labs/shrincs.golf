@@ -529,12 +529,12 @@ def FrameIn (fk : MachineState → MachineState) (image : Image) (b en : Word) (
       Zr t 0x110000 0x128000 ∧ Zr t srTabLo srTabHi ∧ MemEqOutside [(T.F, T.F + 112), (0x110000, srTabHi)] s t
 
 /-- The exit of the routine: `retS`, with the registers `cl` that the caller does not get back. -/
-def FrameOut (fk : MachineState → MachineState) (cl : List Reg) (image : Image) (b : Word) (q : Nat) : Prop :=
+def FrameOut (fk : MachineState → MachineState) (cl : List Reg) (rp : MachineState → Word) (image : Image) (b : Word) (q : Nat) : Prop :=
   ∀ (T : Tab) (s u : MachineState), TabOK T → s.getReg .x2 = BitVec.ofNat 64 (T.F + 144) → Sav T (fk s) u → u.getReg .x2 = BitVec.ofNat 64 T.F → RegsPreserved (.x2 :: allClob) s u → u.pc = ad b 334 →
-    ∃ v, Steps image u q q v ∧ v.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved cl s v ∧ v.getReg .x10 = u.getReg .x10 ∧ ∀ a, v.getMem a = u.getMem a
+    ∃ v, Steps image u q q v ∧ v.pc = rp s ∧ RegsPreserved cl s v ∧ v.getReg .x10 = u.getReg .x10 ∧ ∀ a, v.getMem a = u.getMem a
 
 theorem frameIn_of (hc : SearchAt image b) {en : Word} {p : Nat} (hEn : Enter image b en p) : FrameIn id image b en p := fun _ _ hT hpc P => entryS hc hEn hT hpc P
-theorem frameOut_of (hc : SrAt image b) {q : Nat} (hLv : Leave image b q) : FrameOut id callerClob image b q := fun _ _ _ hT hs S hu g hpc => retS hc hLv hT hs S hu g hpc
+theorem frameOut_of (hc : SrAt image b) {q : Nat} (hLv : Leave image b q) : FrameOut id callerClob (fun s => s.getReg .x1 &&& ~~~1#64) image b q := fun _ _ _ hT hs S hu g hpc => retS hc hLv hT hs S hu g hpc
 
 /-! ### The top theorem -/
 
@@ -643,10 +643,10 @@ theorem tot_hard : ∀ {t : Tr} {st : PSt}, Even t st → tot st ≤ t.hardAt
   | .join .., .tip _, e => e.elim
 
 /-- **`ms_search` is `searchP`**, for any table without the flag of the joint search. -/
-theorem top_spec (hc : SrAt image b) {scan : Bool} (hTw : TwinsAt image b scan) {en : Word} {p q : Nat} {fk : MachineState → MachineState} {cl : List Reg} (hEn : FrameIn fk image b en p) (hLv : FrameOut fk cl image b q) (hp : p ≤ 20) (hq : q ≤ 17) {cL c0 : Nat} {W : Tab → Tr → Nat → Nat} (hZ : LazyTop image b cL c0) (hB : BatchTop image b cL W) (hT : TabOK T) (hL : Lim T) (h4 : 4 ≤ T.tip0) {β n k : Nat} {tl tr : Tr}
+theorem top_spec (hc : SrAt image b) {scan : Bool} (hTw : TwinsAt image b scan) {en : Word} {p q : Nat} {fk : MachineState → MachineState} {cl : List Reg} {rp : MachineState → Word} (hEn : FrameIn fk image b en p) (hLv : FrameOut fk cl rp image b q) (hp : p ≤ 20) (hq : q ≤ 17) {cL c0 : Nat} {W : Tab → Tr → Nat → Nat} (hZ : LazyTop image b cL c0) (hB : BatchTop image b cL W) (hT : TabOK T) (hL : Lim T) (h4 : 4 ≤ T.tip0) {β n k : Nat} {tl tr : Tr}
     (f : Fits T c (.join β n tl tr) 1 k 0) (w1 : cL * tl.hardAt ≤ W T tl 2) (w2 : cL * tr.hardAt ≤ W T tr 3) {s : MachineState} (P : Pre T s) (fl0 : T.w 0 3 = 0#64) (hpc : s.pc = en) :
     Amt image s (searchP c (.join β n tl tr) k) (topC scan T c0 W (.join β n tl tr) + 4) fun u y _ m =>
-      (u.pc = s.getReg .x1 &&& ~~~1#64) ∧ RegsPreserved cl s u ∧ MemEqOutside (WrH T ++ [(T.F, T.F + 144)]) s u ∧ m ≤ tl.hardAt + tr.hardAt ∧
+      (u.pc = rp s) ∧ RegsPreserved cl s u ∧ MemEqOutside (WrH T ++ [(T.F, T.F + 144)]) s u ∧ m ≤ tl.hardAt + tr.hardAt ∧
       match y with
       | none => u.getReg .x10 = 0#64
       | some p => u.getReg .x10 = 1#64 ∧ VTAt u (BitVec.ofNat 64 T.hp) p.1 2 ∧ VTAt u (BitVec.ofNat 64 T.hp) p.2 3 := by

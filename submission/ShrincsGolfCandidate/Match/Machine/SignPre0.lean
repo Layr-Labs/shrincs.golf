@@ -81,7 +81,7 @@ theorem q01_run {s : MachineState} {F : Nat} (hpc : s.pc = pP 0) (hF8 : F % 8 = 
       ∀ i, i < 13 → t.getMem (BitVec.ofNat 64 (F + (96 - 8 * i))) = s.getReg (SgSave.saveReg i) := by
   have hms : MEMORY_BYTES = 2 ^ 24 := rfl
   obtain ⟨t, st, tp, t2, tr, ts, tm⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_hs_pre0 0 2 (by decide +kernel)) 0 (by decide)
-    0xf90#12 0x1ff6f0#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
+    0xf90#12 0x1ff6f4#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
     (SgSave.sp_sub 112 _ h2 (by decide) (by decide) (by omega)) hF8 (by omega)
   refine ⟨t, st, tp.trans (by decide), t2, fun r hr => tr r (by intro h; subst h; exact hr (by decide)) (by intro h; subst h; exact hr (by decide)),
     SgSave.save_out (by omega) tm 112 (by decide), fun i hi => ts i (by omega) hi⟩
@@ -349,6 +349,7 @@ theorem pre0_spec (BG : BgsSpec) : Pre0Spec := by
     (Or.inl rfl) (by unfold StackOK; rw [x2v2]; omega) c10 c11 c12 c13 c14 c15 c16
   refine HtS.srun s4 (m := 39000 + (700 + (90000000 + X_M4 + X_P4 + BG_BL + 17))) (sbind L ?_ le_rfl) (by omega)
   rintro v3 ⟨nd, mid⟩ c2 ⟨⟨pv3, rv3, mv3⟩, hn3, hm3, -, k2⟩
+  rw [leafRet, if_pos (show entSG.lx = true from rfl)] at pv3
   rw [c1x, ret_pP (by decide)] at pv3
   simp only [if_true, stk, x2v2] at mv3
   have x2v3 : v3.getReg .x2 = BitVec.ofNat 64 F := by rw [rv3 _ (by decide), r4 _ (by decide), rv1 _ (by decide), r3 _ (by decide), r2 _ (by decide), x0]

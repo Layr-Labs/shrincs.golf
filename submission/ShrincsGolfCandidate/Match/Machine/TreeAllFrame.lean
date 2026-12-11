@@ -23,6 +23,14 @@ shrincs_block trP2Sym := symRun {} trP2 0x1000#64 40
 abbrev treeSave : List (Reg × Nat) := treeSv
 /-- Registers that `ht_tree` changes before it restores them. -/
 def treeAll : List Reg := callerClob ++ [.x2, .x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23, .x24, .x25]
+/-- What the leaf loop of `ht_tree` may change: `treeAll`, and `s11` in keygen, whose `ht_leaf` does not keep it (`lx = false`). -/
+def treeAllB : Bool → List Reg
+  | true => treeAll
+  | false => treeAll ++ [.x27]
+theorem treeAllB_ok : ∀ (b : Bool), (∀ r ∈ treeAll, r ∈ treeAllB b) ∧ (∀ r ∈ Reg.x22 :: Reg.x24 :: leafClobB b, r ∈ treeAllB b) ∧
+    (∀ r ∈ [Reg.x2, .x8, .x9, .x18, .x19, .x20, .x21, .x22], r ∉ Reg.x24 :: leafClobB b) ∧ (∀ r ∈ Reg.x23 :: callerClob, r ∈ treeAllB b) := by
+  intro b; cases b <;> decide
+
 
 theorem treeFrame (F : Nat) :
     (BitVec.ofNat 64 (F + 112) + 18446744073709551504#64 : Word) = BitVec.ofNat 64 (F + 0) ∧
@@ -103,11 +111,11 @@ theorem trPK_spec (hP : TreeProK image T) (s : MachineState) (hpc : s.pc = T.tre
     (ha0 : s.getReg .x10 = BitVec.ofNat 64 l) (ha1 : s.getReg .x11 = BitVec.ofNat 64 tree) (ha2 : s.getReg .x12 = BitVec.ofNat 64 H)
     (ha3 : s.getReg .x13 = pr) (ha4 : s.getReg .x14 = op) (ha5 : s.getReg .x15 = BitVec.ofNat 64 M) :
     ∃ t k, k ≤ 22 ∧ Steps image s k k t ∧ t.pc = T.ht_tree + 0x50#64 ∧ RegsPreserved treeAll s t ∧ MemEqOutside [(F, F + 112)] s t ∧
-      TreeRegs t F l tree H M pr op 0 ∧ t.getMem (BitVec.ofNat 64 (F + 0)) = s.getReg .x1 ∧ t.getMem (BitVec.ofNat 64 (F + 96)) = s.getReg .x16 := by
+      TreeRegs t F l tree H M pr op 0 ∧ t.getMem (BitVec.ofNat 64 (F + 96)) = s.getReg .x16 := by
   have hFhi' := hFhi
   unfold MEMORY_BYTES at hFhi'
   -- the frame of keygen: `ra` only
-  obtain ⟨t0, k0, hk0, st0, pc0, sp0, rg0, mu0, sv0⟩ := hP s F hpc hsp hF8 hFhi
+  obtain ⟨t0, k0, hk0, st0, pc0, sp0, rg0, mu0⟩ := hP s F hpc hsp hF8 hFhi
   have k0' : ∀ r, r ≠ .x2 → r ≠ .x29 → t0.getReg r = s.getReg r := rg0
   have e96 : (BitVec.ofNat 64 F + 96#64 : Word) = BitVec.ofNat 64 (F + 96) := bv_ofNat_add F 96
   have st1 := symRun_reloc trP2Sym rfl (piece (off' := 0x30#64) hT.ht_tree_s0 0 8 (by decide) rfl) t0 pc0 (by
@@ -115,7 +123,7 @@ theorem trPK_spec (hP : TreeProK image T) (s : MachineState) (hpc : s.pc = T.tre
     oblw)
   refine ⟨_, k0 + 8, by omega, Steps.of_eq (st0.trans st1) (by simp [trP2Sym.res] <;> omega) (by simp [trP2Sym.res] <;> omega),
     bv_reloc_off _ _ _ _ (by simp [trP2Sym.res, E.eval]), fun r hr => ?_, fun a ha => ?_,
-    ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, rfl⟩, ?_, ?_⟩
+    ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, rfl⟩, ?_⟩
   · rw [SymState.regsPreserved (clob := [.x8, .x9, .x18, .x19, .x20, .x21, .x22]) rfl t0 _ r (by revert hr; cases r <;> decide)]
     exact k0' r (by rintro rfl; exact hr (by decide)) (by rintro rfl; exact hr (by decide))
   · have ha0 := ha _ List.mem_cons_self
@@ -134,9 +142,6 @@ theorem trPK_spec (hP : TreeProK image T) (s : MachineState) (hpc : s.pc = T.tre
   · simp only [SymState.toState_getReg, trP2Sym.res, RegFile.get, E.eval, BinOp.eval]; rw [k0' .x13 (by decide) (by decide)]; exact ha3
   · simp only [SymState.toState_getReg, trP2Sym.res, RegFile.get, E.eval, BinOp.eval]; rw [k0' .x14 (by decide) (by decide)]; exact ha4
   · simp only [SymState.toState_getReg, trP2Sym.res, RegFile.get, E.eval, BinOp.eval]; rw [k0' .x15 (by decide) (by decide)]; exact ha5
-  · rw [← sv0]
-    simp only [SymState.toState_getMem, trP2Sym.res, memEval, Addr.eval, E.eval, sp0, e96]
-    memw
   · simp only [SymState.toState_getMem, trP2Sym.res, memEval, Addr.eval, E.eval, sp0, e96]
     memw
     exact k0' .x16 (by decide) (by decide)
@@ -165,20 +170,19 @@ end
 
 /-- A state that differs from `s` in the registers `x8, x9, x18 … x25` only, for which the frame of `t` holds every register of `treeSave`:
 the leaf loop asks for `Saved treeSave F s t`, and the keygen routine saves `ra` only. -/
-theorem fakeSaved (s t : MachineState) (F : Nat) (h0 : t.getMem (BitVec.ofNat 64 (F + 0)) = s.getReg .x1) :
-    ∃ s' : MachineState, (∀ a, s'.getMem a = s.getMem a) ∧ (∀ r, r ∉ treeAll → s'.getReg r = s.getReg r) ∧ s'.getReg .x1 = s.getReg .x1 ∧
+theorem fakeSaved (s t : MachineState) (F : Nat) :
+    ∃ s' : MachineState, (∀ a, s'.getMem a = s.getMem a) ∧ (∀ r, r ∉ treeAll → s'.getReg r = s.getReg r) ∧
       s'.getReg .x16 = s.getReg .x16 ∧ Saved treeSave F s' t := by
   refine ⟨{ s with regs := fun r => match r with
-      | .x8 => t.getMem (BitVec.ofNat 64 (F + 8)) | .x9 => t.getMem (BitVec.ofNat 64 (F + 16)) | .x18 => t.getMem (BitVec.ofNat 64 (F + 24))
+      | .x1 => t.getMem (BitVec.ofNat 64 (F + 0)) | .x8 => t.getMem (BitVec.ofNat 64 (F + 8)) | .x9 => t.getMem (BitVec.ofNat 64 (F + 16)) | .x18 => t.getMem (BitVec.ofNat 64 (F + 24))
       | .x19 => t.getMem (BitVec.ofNat 64 (F + 32)) | .x20 => t.getMem (BitVec.ofNat 64 (F + 40)) | .x21 => t.getMem (BitVec.ofNat 64 (F + 48))
       | .x22 => t.getMem (BitVec.ofNat 64 (F + 56)) | .x23 => t.getMem (BitVec.ofNat 64 (F + 64)) | .x24 => t.getMem (BitVec.ofNat 64 (F + 72))
       | .x25 => t.getMem (BitVec.ofNat 64 (F + 80)) | r => s.regs r },
-    fun _ => rfl, fun r hr => ?_, rfl, rfl, ?_⟩
+    fun _ => rfl, fun r hr => ?_, rfl, ?_⟩
   · cases r <;> first | rfl | exact absurd (by decide) hr
   · intro p hp
     simp only [treeSave, treeSv, List.mem_cons, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact h0
     all_goals rfl
 
 end ShrincsGolfCandidate.S2769.Machine.TreeT

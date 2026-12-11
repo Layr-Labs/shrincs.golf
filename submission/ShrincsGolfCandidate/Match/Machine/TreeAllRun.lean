@@ -46,7 +46,7 @@ theorem fst_getD (xs : List (Node × List Node)) (i : Nat) : (xs.map Prod.fst).g
 theorem snd_getD (xs : List (Node × List Node)) (i : Nat) : (xs.map Prod.snd).getD i [] = (xs.getD i (0, [])).2 := by
   rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_map]; cases xs[i]? <;> rfl
 
-theorem tree_run {image : Image} {T : TreeEnt} (hT : TreeAt image T) (hP : TreePro image T) (hX : TreeEpi image T) {cl : List Reg} (hcl : ∀ r ∈ cl, r ∈ treeAll) (hx2c : Reg.x2 ∉ cl) (hMs : MsSpecC cl image T.ms_search) {s : MachineState} {F l tree H M : Nat} {pr op tab : Word}
+theorem tree_run {image : Image} {T : TreeEnt} (hT : TreeAt image T) (hP : TreePro image T) (hX : TreeEpi image T) (hx : T.lx = true) {cl : List Reg} (hcl : ∀ r ∈ cl, r ∈ treeAll) (hx2c : Reg.x2 ∉ cl) (hMs : MsSpecC cl image T.ms_search) {s : MachineState} {F l tree H M : Nat} {pr op tab : Word}
     {seed : BitVec 128} {pre : Option Pre} {opn : Option Nat} {ds : List Nat} (C : TreeCtx s F l tree H M pr op seed pre opn ds) (hl3 : 3 ≤ l) (htr : tree < 2 ^ 64)
     (hpc : s.pc = T.tree_in) (hsp : s.getReg .x2 = BitVec.ofNat 64 (F + 112)) (htab : MsTabAt s tab l) (ht8 : tab.toNat % 8 = 0) (htlo : F + 112 ≤ tab.toNat)
     (hthi : tab.toNat + 640 ≤ MEMORY_BYTES) (ha0 : s.getReg .x10 = BitVec.ofNat 64 l) (ha1 : s.getReg .x11 = BitVec.ofNat 64 tree)
@@ -64,7 +64,7 @@ theorem tree_run {image : Image} {T : TreeEnt} (hT : TreeAt image T) (hP : TreeP
   have hmb : MEMORY_BYTES = 16777216 := rfl
   have hoR := opR_bd C.hl opn
   obtain ⟨t1, k1, hk1, a1, p1, r1, m1, R1, S1, z1⟩ := trP_spec hT hP s hpc hsp C.F8 (by omega) C.Fhi ha0 ha1 ha2 ha3 ha4 ha5
-  have I1 : LeavesInv F l tree H M pr op opn s 0 [] t1 := ⟨R1, r1, fun b hb => m1 b (by
+  have I1 : LeavesInv T.lx F l tree H M pr op opn s 0 [] t1 := ⟨R1, by rw [hx]; exact r1, fun b hb => m1 b (by
       simp only [treeW] at hb; rngs at hb ⊢; omega), S1, z1, rfl, by simp, fun j hj => absurd hj (by omega), fun _ _ h => absurd h (by omega)⟩
   unfold htTreeS
   refine steps_run (m := nGrps l * 188173 + (4 + (msCyc l + (htShape l).hard + 15))) a1 ?_ (by unfold trCyc trBl; omega)
@@ -136,7 +136,7 @@ theorem tree_run {image : Image} {T : TreeEnt} (hT : TreeAt image T) (hP : TreeP
       exact sv p hp
     · have h1 : ∀ r ∈ treeAll, r ∈ callerClob ∨ r = .x2 ∨ r ∈ treeSave.map Prod.fst := by decide
       have hA : r ∉ treeAll := fun h => (h1 r h).elim hr (fun h => h.elim h2 hs)
-      rw [r6 r (by simp only [List.mem_cons, not_or]; exact ⟨h2, fun h => hr (h ▸ by decide), hs⟩), r5 r (fun h => hA (hcl r h)), R4 r hr, I2.keep r hA]
+      rw [r6 r (by simp only [List.mem_cons, not_or]; exact ⟨h2, fun h => hr (h ▸ by decide), hs⟩), r5 r (fun h => hA (hcl r h)), R4 r hr, I2.keep r (by rw [hx]; exact hA)]
   · have hb' := hb
     rngs at hb'
     rw [M6 b (by rngs; omega), I2.mem b (by simp only [treeW]; rngs; exact ⟨hb'.1, hb'.2.1, hb'.2.2.1, hb'.2.2.2.1, hb'.2.2.2.2.1, hb'.2.2.2.2.2.1, hb'.2.2.2.2.2.2.2⟩)]
@@ -159,15 +159,16 @@ theorem tree_run {image : Image} {T : TreeEnt} (hT : TreeAt image T) (hP : TreeP
 
 /-- What the tree routine of keygen may change: `treeAll`, and `x26, x27`, which its search does not keep. -/
 def treeAllK : List Reg := callerClob ++ [.x2, .x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27]
+theorem treeAllB_K : ∀ (b : Bool), ∀ r ∈ treeAllB b, r ∈ treeAllK := by intro b; cases b <;> decide
 
 /-- `tree_run` for the keygen routine, which saves and restores `ra` only: the registers `x8, x9, x18 … x27` and `sp` are not restored. -/
-theorem tree_runK {image : Image} {T : TreeEnt} (hT : TreeAt image T) (hP : TreeProK image T) (hX : TreeEpiK image T) {cl : List Reg} (hcl : ∀ r ∈ cl, r ∈ treeAllK) (hx2c : Reg.x2 ∉ cl) (hMs : MsSpecC cl image T.ms_search true) {s : MachineState} {F l tree H M : Nat} {pr op tab : Word}
+theorem tree_runK {image : Image} {T : TreeEnt} {ex : Word} (hT : TreeAt image T) (hP : TreeProK image T) {cl : List Reg} (hcl : ∀ r ∈ cl, r ∈ treeAllK) (hMs : MsSpecR (fun _ => ex) cl image T.ms_search true) {s : MachineState} {F l tree H M : Nat} {pr op tab : Word}
     {seed : BitVec 128} {pre : Option Pre} {opn : Option Nat} {ds : List Nat} (C : TreeCtx s F l tree H M pr op seed pre opn ds) (hl3 : 3 ≤ l) (htr : tree < 2 ^ 64)
     (hpc : s.pc = T.tree_in) (hsp : s.getReg .x2 = BitVec.ofNat 64 (F + 112)) (htab : MsTabAt s tab l) (ht8 : tab.toNat % 8 = 0) (htlo : F + 112 ≤ tab.toNat)
     (hthi : tab.toNat + 640 ≤ MEMORY_BYTES) (ha0 : s.getReg .x10 = BitVec.ofNat 64 l) (ha1 : s.getReg .x11 = BitVec.ofNat 64 tree)
     (ha2 : s.getReg .x12 = BitVec.ofNat 64 H) (ha3 : s.getReg .x13 = pr) (ha4 : s.getReg .x14 = op) (ha5 : s.getReg .x15 = BitVec.ofNat 64 M) (ha6 : s.getReg .x16 = tab) :
     SimRun image s (htTreeS searchP seed l tree pre ds) (trCyc l + msCycles true l + trBl l) (fun t r c =>
-      Ret s t treeAllK [(0x1000, 0x1060), (0x1600, 0x19c0), (0x4000, 0x40a0), (0x4100, 0x4228), opR l opn, (H + 64, H + 64 * 2 ^ htHeight l),
+      RetK ex s t treeAllK [(0x1000, 0x1060), (0x1600, 0x19c0), (0x4000, 0x40a0), (0x4100, 0x4228), opR l opn, (H + 64, H + 64 * 2 ^ htHeight l),
         (MS_STATE, MS_TAB_END), (F - 160, F + 112)] ∧
       Cost c (trCyc l + msCycles true l) (trBl l) ∧ LeavesAt t (BitVec.ofNat 64 H) l r.nds ∧
       (∀ lf, opn = some lf → ∀ c < htL l, NodeAt t (BitVec.ofNat 64 (slotA (1 + htChainOff l + c))) ((r.mids.getD lf []).getD c 0)) ∧
@@ -178,14 +179,14 @@ theorem tree_runK {image : Image} {T : TreeEnt} (hT : TreeAt image T) (hP : Tree
   have hF := C.Flo; have hFh := C.Fhi; have hH := C.hH; have hF8 := C.F8
   have hmb : MEMORY_BYTES = 16777216 := rfl
   have hoR := opR_bd C.hl opn
-  obtain ⟨t1, k1, hk1, a1, p1, r1, m1, R1, z0, z1⟩ := trPK_spec hT hP s hpc hsp C.F8 (by omega) C.Fhi ha0 ha1 ha2 ha3 ha4 ha5
+  obtain ⟨t1, k1, hk1, a1, p1, r1, m1, R1, z1⟩ := trPK_spec hT hP s hpc hsp C.F8 (by omega) C.Fhi ha0 ha1 ha2 ha3 ha4 ha5
   -- the leaf loop and the search run against `s'`, for which the frame holds all the registers of `treeSave`
-  obtain ⟨s', w1, w2, w3, w4, S1⟩ := fakeSaved s t1 F z0
+  obtain ⟨s', w1, w2, w4, S1⟩ := fakeSaved s t1 F
   obtain ⟨d1, d2, d3, d4⟩ := C.still (t := s') (fun a _ => w1 a)
   have C' : TreeCtx s' F l tree H M pr op seed pre opn ds := ⟨C.hl, C.F8, C.Flo, C.Fhi, C.M8, C.Mlo, C.Mhi, C.hH, d1, d2,
     fun p hp => ⟨(C.hpre p hp).1, (C.hpre p hp).2.1, d3 p hp⟩,
     fun lf h => ⟨(C.hopn lf h).1, (C.hopn lf h).2.1, d4 (by rw [h]; exact Option.some_ne_none lf)⟩, C.hds, C.hpr, C.hprg, C.hop⟩
-  have I1 : LeavesInv F l tree H M pr op opn s' 0 [] t1 := ⟨R1, fun r hr => (r1 r hr).trans (w2 r hr).symm, fun b hb => (m1 b (by
+  have I1 : LeavesInv T.lx F l tree H M pr op opn s' 0 [] t1 := ⟨R1, fun r hr => (r1 r (fun h => hr ((treeAllB_ok T.lx).1 r h))).trans (w2 r (fun h => hr ((treeAllB_ok T.lx).1 r h))).symm, fun b hb => (m1 b (by
       simp only [treeW] at hb; rngs at hb ⊢; omega)).trans (w1 b).symm, S1, z1.trans w4.symm, rfl, by simp, fun j hj => absurd hj (by omega), fun _ _ h => absurd h (by omega)⟩
   unfold htTreeS
   refine steps_run (m := nGrps l * 188173 + (4 + (msCycles true l + (htShape l).hard + 15))) a1 ?_ (by unfold trCyc trBl; omega)
@@ -239,28 +240,15 @@ theorem tree_runK {image : Image} {T : TreeEnt} (hT : TreeAt image T) (hP : Tree
   refine (SimRun.then_steps_var (M := 15) run' ?_).conseq le_rfl (fun _ _ _ h _ => h)
   rintro t5 r c5 ⟨top, ⟨⟨p5, r5, m5⟩, hc5, q5⟩, rfl⟩ _
   rw [hHn, stk, sp4n] at m5
-  obtain ⟨t6, k6, hk6, a6, p6, r6, m6, zs⟩ := hX t5 F (by rw [p5, ra4, BitVec.add_assoc]; rfl) ((r5 _ hx2c).trans sp4) C.F8 C.Fhi
   -- memory since the end of the leaf loop
-  have M6 : MemEqOutside [(0x1000, 0x1060), (H + 64, H + 64 * tip0 l), (MS_STATE, MS_TAB_END), (F - 144, F)] t2 t6 := fun b hb => by rw [m6, m5 b hb, M4]
+  have M6 : MemEqOutside [(0x1000, 0x1060), (H + 64, H + 64 * tip0 l), (MS_STATE, MS_TAB_END), (F - 144, F)] t2 t5 := fun b hb => by rw [m5 b hb, M4]
   simp only [MS_STATE, MS_TAB_END] at M6 ⊢
-  have sv : ∀ p ∈ treeSaveK, t6.getReg p.1 = s'.getReg p.1 := fun p hp => by
-    have h104 : p.2 ≤ 80 := by revert p; decide
-    have hp' : p ∈ treeSave := by revert p; decide
-    rw [zs p hp, ← m6, M6 _ (by rngs; natw; omega)]
-    exact I2.saved p hp'
-  refine ⟨k6, k6, t6, hk6, a6, ⟨?_, fun r hr => ?_, fun b hb => ?_⟩, ?_, ⟨hnl, hnt, fun i hi => ?_⟩, fun lf hlf c hc => ?_, ?_⟩
-  · rw [p6]
-    exact congrArg (fun x : Word => x &&& ~~~1#64) ((sv (.x1, 0) (by decide)).trans w3)
+  refine ⟨0, 0, t5, by omega, Steps.refl _, ⟨p5, fun r hr => ?_, fun b hb => ?_⟩, ?_, ⟨hnl, hnt, fun i hi => ?_⟩, fun lf hlf c hc => ?_, ?_⟩
   · have hK : ∀ r ∈ treeAll, r ∈ treeAllK := by decide
     have hA : r ∉ treeAll := fun h => hr (hK r h)
     have h1 : ∀ r ∈ callerClob, r ∈ treeAll := by decide
     have hcc : r ∉ callerClob := fun h => hA (h1 r h)
-    have hx : r ∉ [Reg.x1] := by
-      intro h
-      rw [List.mem_singleton] at h
-      subst h
-      exact hr (by decide)
-    rw [r6 r hx, r5 r (fun h => hr (hcl r h)), R4 r hcc, I2.keep r hA]
+    rw [r5 r (fun h => hr (hcl r h)), R4 r hcc, I2.keep r (fun h => hr (treeAllB_K T.lx r h))]
     exact w2 r hA
   · have hb' := hb
     rngs at hb'
@@ -277,10 +265,7 @@ theorem tree_runK {image : Image} {T : TreeEnt} (hT : TreeAt image T) (hP : Tree
     have h := I2.opened lf hlf (C.hopn lf hlf).1 c hc
     rw [snd_getD]
     refine h.of_memEqOutside M6 ?_ ?_ ?_ <;> rw [hsA] <;> rngs <;> natw <;> omega
-  · have x6 : t6.getReg .x10 = t5.getReg .x10 := r6 _ (by decide)
-    cases top with
-    | none => exact x6.trans q5
-    | some p => exact ⟨x6.trans q5.1, q5.2.congr m6⟩
+  · exact q5
 
 end TreeT
 

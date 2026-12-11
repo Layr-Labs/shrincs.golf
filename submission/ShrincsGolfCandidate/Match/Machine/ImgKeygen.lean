@@ -7,7 +7,7 @@ namespace ShrincsGolfCandidate.S2769.Machine
 open ShrincsGolf ShrincsGolf.Riscv ShrincsGolfCandidate.M167_2832.Machine.Rv
 
 def CODE_kg_start : List (BitVec 32) := [
-  0x3540106f#32, 0x00300513#32, 0x00000593#32, 0x00050637#32, 0xfff00693#32, 0xfff00713#32, 0x08010813#32, 0x080010ef#32, 0x000502b7#32, 0x00051e63#32,
+  0x2b50006f#32, 0x00300513#32, 0x00000593#32, 0x00050637#32, 0xfff00693#32, 0xfff00713#32, 0x08010813#32, 0x080010ef#32, 0x000502b7#32, 0x00051e63#32,
   0x0402b023#32, 0x0402b423#32, 0x0402b823#32, 0x0602b023#32, 0x0602b423#32, 0x0602b823#32, 0x0402b603#32, 0x0482b683#32, 0x0502b703#32, 0x0602b783#32,
   0x0682b803#32, 0x0702b883#32, 0x40002537#32, 0x90050513#32, 0x00151513#32, 0x00000593#32, 0x2b1000ef#32, 0x00063283#32, 0x02503023#32, 0x00863283#32,
   0x02503423#32, 0x00100293#32, 0x00000513#32, 0x00000073#32]
@@ -137,15 +137,9 @@ def CODE_kg_rodec : List (BitVec 32) := [
 ]
 /-- Restores the initial sixteen bytes of the keygen stream. -/
 def CODE_kg_prefix : List (BitVec 32) := [
-  0xff010113#32, 0x9b9b02b7#32, 0x38828293#32, 0x00512023#32, 0x8e03b2b7#32, 0xa9528293#32,
-  0x00512223#32, 0x4e8432b7#32, 0xa0328293#32, 0x0719f337#32, 0xf4f30313#32, 0x1840006f#32
-]
-def CODE_KG_boot : List (BitVec 32) := [
-  0x00c10113#32, 0xe0410313#32, 0x30000eb7#32, 0x01ce9e93#32, 0xfc700f13#32, 0x00000293#32, 0x00010383#32, 0x00110113#32, 0x00729293#32, 0x007282b3#32,
-  0xfe03d8e3#32, 0x03828e13#32, 0x007e6c63#32, 0x003e1e13#32, 0x006e0e33#32, 0x000e3e03#32, 0x01e39463#32, 0x01de0e33#32, 0x01c33023#32, 0x00830313#32,
-  0x00010f93#32, 0xfdf360e3#32, 0xd00f8113#32, 0x00010793#32, 0xc51fe06f#32]
+  0xff010113#32, 0x9b0392b7#32, 0x80028293#32, 0x00512023#32, 0x03aa92b7#32, 0x59b28293#32, 0x00512223#32, 0xf32602b7#32, 0x38e28293#32, 0x19be8337#32, 0x94e30313#32, 0x1840006f#32]
 def keygenCode : List (BitVec 32) :=
-  CODE_kg_start ++ CODE_kg_patch_tail ++ CODE_ms_go ++ CODE_ms_search ++ CODE_ms_base ++ CODE_ms_kids ++ CODE_ms_hjoin ++ CODE_ms_htip ++ CODE_ms_append ++ CODE_ms_link ++ CODE_ms_mark ++ CODE_ms_twins ++ CODE_ms_pair ++ CODE_ms_next_pair ++ CODE_ms_read ++ CODE_kg_prefix ++ CODE_hout_nodem ++ CODE_hash_merge_m ++ CODE_run_chain ++ CODE_kg_rodec ++ CODE_mulmod ++ CODE_coefs ++ CODE_poly_at ++ CODE_leaf_pos ++ CODE_ht_leaf ++ CODE_ht_tree ++ CODE_fold_buf ++ CODE_run_fold ++ CODE_KG_fold_go ++ CODE_KG_boot
+  CODE_kg_start ++ CODE_kg_patch_tail ++ CODE_ms_go ++ CODE_ms_search ++ CODE_ms_base ++ CODE_ms_kids ++ CODE_ms_hjoin ++ CODE_ms_htip ++ CODE_ms_append ++ CODE_ms_link ++ CODE_ms_mark ++ CODE_ms_twins ++ CODE_ms_pair ++ CODE_ms_next_pair ++ CODE_ms_read ++ CODE_kg_prefix ++ CODE_hout_nodem ++ CODE_hash_merge_m ++ CODE_run_chain ++ CODE_kg_rodec ++ CODE_mulmod ++ CODE_coefs ++ CODE_poly_at ++ CODE_leaf_pos ++ CODE_ht_leaf ++ CODE_ht_tree ++ CODE_fold_buf ++ CODE_run_fold ++ CODE_KG_fold_go
 
 /-- Metadata row of layer 3 (128 bytes), then the search table of the top tree (640 bytes). -/
 def kroBytes : List Byte := [
@@ -196,22 +190,25 @@ def kroWords : List (BitVec 64) := [
   0x403120#64, 0x120#64, 0xc#64, 0x0#64, 0xdd1800#64, 0x3#64, 0xffffffffff003200#64, 0xdd1ce0#64,
   0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64]
 
+/-- Stream decoded into `kroWords` before entering the keygen routine. -/
 def kgData : List Byte := [
-  0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 209#8, 3#8, 228#8, 228#8, 222#8, 243#8, 3#8, 215#8, 3#8, 39#8, 188#8, 78#8,
-  122#8, 135#8, 25#8, 7#8, 103#8, 2#8, 228#8, 108#8, 61#8, 13#8, 56#8, 2#8, 111#8, 112#8, 74#8, 236#8, 40#8, 110#8, 6#8, 33#8, 50#8, 27#8, 227#8, 1#8,
-  72#8, 62#8, 103#8, 13#8, 34#8, 120#8, 44#8, 117#8, 221#8, 4#8, 0#8, 200#8, 3#8, 128#8, 92#8, 168#8, 200#8, 2#8, 150#8, 212#8, 200#8, 200#8, 200#8, 200#8,
-  200#8, 200#8, 57#8, 117#8, 168#8, 21#8, 6#8, 152#8, 56#8, 215#8, 32#8, 0#8, 199#8, 1#8, 127#8, 127#8, 127#8, 127#8, 127#8, 126#8, 110#8, 0#8, 200#8, 222#8,
-  6#8, 127#8, 120#8, 100#8, 200#8, 197#8, 124#8, 77#8, 232#8, 4#8, 48#8, 136#8, 12#8, 156#8, 2#8, 199#8, 6#8, 109#8, 64#8, 200#8, 211#8, 5#8, 127#8, 112#8,
-  100#8, 200#8, 6#8, 110#8, 0#8, 200#8, 1#8, 18#8, 108#8, 232#8, 1#8, 76#8, 152#8, 4#8, 231#8, 1#8, 199#8, 6#8, 110#8, 64#8, 200#8, 210#8, 4#8, 127#8,
-  96#8, 100#8, 200#8, 6#8, 111#8, 0#8, 200#8, 1#8, 31#8, 58#8, 232#8, 103#8, 168#8, 2#8, 218#8, 1#8, 135#8, 6#8, 111#8, 64#8, 200#8, 209#8, 3#8, 127#8,
-  64#8, 100#8, 200#8, 6#8, 112#8, 0#8, 200#8, 1#8, 44#8, 74#8, 232#8, 50#8, 232#8, 1#8, 206#8, 215#8, 6#8, 112#8, 96#8, 200#8, 207#8, 2#8, 127#8, 0#8,
-  100#8, 200#8, 6#8, 113#8, 0#8, 200#8, 1#8, 48#8, 18#8, 232#8, 43#8, 216#8, 1#8, 187#8, 215#8, 195#8, 207#8, 1#8, 126#8, 0#8, 100#8, 200#8, 6#8, 113#8,
-  64#8, 200#8, 1#8, 49#8, 34#8, 232#8, 42#8, 200#8, 1#8, 184#8, 215#8, 195#8, 207#8, 124#8, 0#8, 100#8, 200#8, 6#8, 114#8, 64#8, 200#8, 2#8, 0#8, 98#8,
-  232#8, 2#8, 232#8, 212#8, 200#8, 6#8, 116#8, 48#8, 200#8, 203#8, 1#8, 127#8, 127#8, 127#8, 127#8, 127#8, 120#8, 0#8, 100#8, 200#8, 6#8, 116#8, 58#8, 168#8,
-  200#8, 200#8, 200#8, 200#8, 200#8, 200#8, 200#8, 200#8]
-def keygenImage : Image := ⟨keygenCode, kgData⟩
-theorem keygen_byteSize : keygenImage.byteSize = 5320 := by decide +kernel
-theorem dataBase_keygen : dataBase keygenImage = 0xfffef0 := by decide +kernel
+  0#8, 136#8, 3#8, 155#8, 155#8, 149#8, 170#8, 3#8, 142#8, 3#8, 38#8, 243#8, 78#8, 121#8, 190#8, 25#8, 7#8, 103#8, 2#8, 155#8, 108#8, 61#8, 13#8, 56#8,
+  2#8, 111#8, 112#8, 74#8, 163#8, 40#8, 110#8, 6#8, 33#8, 50#8, 27#8, 154#8, 1#8, 72#8, 62#8, 103#8, 13#8, 34#8, 120#8, 44#8, 117#8, 148#8, 64#8, 128#8,
+  2#8, 183#8, 91#8, 223#8, 128#8, 1#8, 205#8, 139#8, 128#8, 128#8, 128#8, 128#8, 0#8, 128#8, 128#8, 57#8, 116#8, 223#8, 21#8, 5#8, 207#8, 56#8, 142#8, 31#8,
+  127#8, 254#8, 31#8, 127#8, 127#8, 127#8, 127#8, 127#8, 109#8, 96#8, 128#8, 149#8, 111#8, 127#8, 12#8, 192#8, 31#8, 127#8, 127#8, 127#8, 127#8, 127#8, 109#8, 96#8,
+  128#8, 124#8, 77#8, 159#8, 4#8, 47#8, 191#8, 11#8, 211#8, 1#8, 254#8, 109#8, 88#8, 128#8, 138#8, 95#8, 126#8, 12#8, 192#8, 109#8, 96#8, 128#8, 1#8, 18#8,
+  108#8, 159#8, 1#8, 75#8, 207#8, 4#8, 158#8, 254#8, 109#8, 104#8, 128#8, 137#8, 79#8, 124#8, 12#8, 192#8, 109#8, 112#8, 128#8, 1#8, 31#8, 58#8, 159#8, 102#8,
+  223#8, 2#8, 145#8, 190#8, 109#8, 120#8, 128#8, 136#8, 63#8, 120#8, 12#8, 192#8, 110#8, 0#8, 128#8, 1#8, 44#8, 74#8, 159#8, 50#8, 159#8, 1#8, 133#8, 142#8,
+  110#8, 12#8, 128#8, 134#8, 47#8, 112#8, 12#8, 192#8, 110#8, 16#8, 128#8, 1#8, 48#8, 18#8, 159#8, 43#8, 143#8, 242#8, 142#8, 110#8, 16#8, 128#8, 134#8, 31#8,
+  96#8, 12#8, 192#8, 110#8, 24#8, 128#8, 1#8, 49#8, 34#8, 159#8, 41#8, 255#8, 239#8, 142#8, 110#8, 24#8, 128#8, 134#8, 124#8, 0#8, 99#8, 255#8, 110#8, 40#8,
+  128#8, 2#8, 0#8, 98#8, 159#8, 2#8, 159#8, 139#8, 128#8, 110#8, 70#8, 128#8, 130#8, 31#8, 127#8, 127#8, 127#8, 127#8, 127#8, 0#8, 12#8, 192#8, 6#8, 116#8,
+  57#8, 223#8, 128#8, 128#8, 128#8, 128#8, 128#8, 128#8, 128#8, 128#8]
+
+def kgPacked : List Byte := (kgData.drop 16).take 228
+
+def keygenImage : Image := ⟨keygenCode, kgPacked⟩
+theorem keygen_byteSize : keygenImage.byteSize = 5176 := by decide +kernel
+theorem dataBase_keygen : dataBase keygenImage = 0xffff10 := by decide +kernel
 
 /-! ### Memory of the search, the same in keygen and sign -/
 /-- 32 bytes per heap node. -/
@@ -472,11 +469,5 @@ theorem codeAt_KG_fold_go : CodeAt keygenImage KG_PC_fold_go CODE_KG_fold_go := 
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   have h : (keygenImage.code.drop 1236).take 1 = CODE_KG_fold_go := by decide +kernel
   exact h ▸ List.take_prefix 1 (keygenImage.code.drop 1236)
-
-abbrev KG_PC_boot : BitVec 64 := 0x2354#64
-theorem codeAt_KG_boot : CodeAt keygenImage KG_PC_boot CODE_KG_boot := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (keygenImage.code.drop 1237).take 25 = CODE_KG_boot := by decide +kernel
-  exact h ▸ List.take_prefix 25 (keygenImage.code.drop 1237)
 
 end ShrincsGolfCandidate.S2769.Machine

@@ -102,6 +102,22 @@ theorem boot_data_at : MtBootAt (RodInit.dataSt 0xfffdc0 vfBootFile) := by
   simp only [List.append_assoc, List.getElem_append_right (by simp : (List.replicate 8 (0#8 : Byte)).length ≤ 8 + i),
     List.length_replicate, Nat.add_sub_cancel_left]
 
+/-! Sign's start-up data (16d5e892's format), shared names kept for `SignBoot`. -/
+theorem boot_len : sgBootData.length = 704 := by decide +kernel
+
+/-- The `sgVfData` stream at `0xfffe08` (504 bytes: 432 bytes of `Rodec` + 72 bytes of `NibbleTail`). -/
+def LebAt (s : MachineState) : Prop :=
+  ∀ i < 504, s.getByte (BitVec.ofNat 64 (0xfffe08 + i)) = sgVfData.getD i 0#8
+
+/-- The compressed verifier boot stream at `0xfffd40`: 200 bytes of unary FTS tables then 504 bytes of `sgVfData`. -/
+def BootAt (s : MachineState) : Prop :=
+  ∀ i < 704, s.getByte (BitVec.ofNat 64 (0xfffd40 + i)) = sgBootData.getD i 0#8
+
+theorem BootAt.of_getMem_eq {s t : MachineState} (h : BootAt s) (heq : ∀ a : Word, 0xfffd40 ≤ a.toNat → t.getMem a = s.getMem a) : BootAt t := by
+  intro i hi
+  rw [← h i hi]; unfold MachineState.getByte; rw [heq]
+  rw [alignToDword_toNat, bv_ofNat_toNat_of_lt (by omega)]; omega
+
 theorem verify_fold (msg : Message) (pk : PublicKey) (sig : Sig) : initialState vfSub .verify (msg, pk, sig) =
     ((((RodInit.dataSt 0xfffdc0 vfBootFile).writeBytesAsWords (BitVec.ofNat 64 48) (bytes msg)).writeBytesAsWords (BitVec.ofNat 64 32) (bytes pk)).writeBytesAsWords
       (BitVec.ofNat 64 80) (bytes sig)).setReg .x2 0xfffdc0#64 := by

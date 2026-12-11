@@ -47,6 +47,37 @@ structure Stp (image : Image) (b : Word) (n p : Nat) (cl : List Reg) (s t : Mach
   pc : t.pc = ad b p
   regs : RegsPreserved cl s t
 
+/-- `t` follows `s` after `n` steps and `c` cycles at instruction `p`; only the registers `cl` changed. -/
+structure StpC (image : Image) (b : Word) (n c p : Nat) (cl : List Reg) (s t : MachineState) : Prop where
+  run : Steps image s n c t
+  pc : t.pc = ad b p
+  regs : RegsPreserved cl s t
+
+theorem StpC.keep {n c p : Nat} {cl : List Reg} {s t : MachineState} (h : StpC image b n c p cl s t) (r : Reg) (hr : r ∉ cl := by decide) :
+    t.getReg r = s.getReg r := h.regs r hr
+
+theorem StpC.trans {n1 c1 n2 c2 p q : Nat} {cl1 cl2 : List Reg} {s t u : MachineState}
+    (h1 : StpC image b n1 c1 p cl1 s t) (h2 : StpC image b n2 c2 q cl2 t u) (cl : List Reg)
+    (s1 : ∀ r ∈ cl1, r ∈ cl := by decide) (s2 : ∀ r ∈ cl2, r ∈ cl := by decide) :
+    StpC image b (n1 + n2) (c1 + c2) q cl s u :=
+  ⟨h1.run.trans h2.run, h2.pc, h1.regs.trans h2.regs s1 s2⟩
+
+theorem StpC.transStp {n1 c1 n2 p q : Nat} {cl1 cl2 : List Reg} {s t u : MachineState}
+    (h1 : StpC image b n1 c1 p cl1 s t) (h2 : Stp image b n2 q cl2 t u) (cl : List Reg)
+    (s1 : ∀ r ∈ cl1, r ∈ cl := by decide) (s2 : ∀ r ∈ cl2, r ∈ cl := by decide) :
+    StpC image b (n1 + n2) (c1 + n2) q cl s u :=
+  ⟨h1.run.trans h2.run, h2.pc, h1.regs.trans h2.regs s1 s2⟩
+
+theorem Stp.transStpC {n1 n2 c2 p q : Nat} {cl1 cl2 : List Reg} {s t u : MachineState}
+    (h1 : Stp image b n1 p cl1 s t) (h2 : StpC image b n2 c2 q cl2 t u) (cl : List Reg)
+    (s1 : ∀ r ∈ cl1, r ∈ cl := by decide) (s2 : ∀ r ∈ cl2, r ∈ cl := by decide) :
+    StpC image b (n1 + n2) (n1 + c2) q cl s u :=
+  ⟨h1.run.trans h2.run, h2.pc, h1.regs.trans h2.regs s1 s2⟩
+
+theorem Stp.toStpC {n p : Nat} {cl : List Reg} {s t : MachineState} (h : Stp image b n p cl s t) :
+    StpC image b n n p cl s t :=
+  ⟨h.run, h.pc, h.regs⟩
+
 /-- The address is a word of memory. -/
 abbrev Ok (a : Word) : Prop := accessValid a 8 = true
 

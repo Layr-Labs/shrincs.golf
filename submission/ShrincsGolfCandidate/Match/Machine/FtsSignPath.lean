@@ -105,7 +105,7 @@ theorem opens_pair {s : MachineState} {heap : Word} {j n : Nat} {t : Tr} {p : VT
 
 /-! ### The copy loop -/
 
-shrincs_block bL := symRun {} ((CODE_bgs_sign.drop 80).take 12) 0x2ff0#64 40
+shrincs_block bL := symRun {} ((CODE_bgs_sign.drop 64).take 12) 0x2be0#64 40
 
 /-- Words written at `a`, `a + 8`, `a + 16`, as the symbolic blocks do it. -/
 theorem sto3 {s t : MachineState} {a : Nat} {x y z : Word} (ha : a + 24 < 2 ^ 64)
@@ -137,41 +137,44 @@ theorem hiBit_zero {x : Node} (h : InMerkle x) : nodeHiBit x = 0 := by
 theorem idx_arith : ∀ x < 128, (BitVec.ofNat 64 x ^^^ 1#64) <<< 5 = BitVec.ofNat 64 (32 * (x ^^^ 1)) ∧ BitVec.ofNat 64 x >>> 1 = BitVec.ofNat 64 (x / 2) ∧
     (BitVec.ofNat 64 x >>> 1 != 1#64) = decide (x / 2 ≠ 1) ∧ x ^^^ 1 < 128 := by decide +kernel
 
-theorem pathStep (s : MachineState) (hpc : s.pc = 0x2ff0#64) (hp i k : Nat) (hi : i < 128) (hk : k < 37) (h8 : hp % 8 = 0) (hh : hp + 0x1000 ≤ MS_STATE) (nd : Node)
-    (h18 : s.getReg .x18 = BitVec.ofNat 64 i) (h23 : s.getReg .x23 = BitVec.ofNat 64 hp) (h30 : s.getReg .x30 = BitVec.ofNat 64 (mnodeA k))
+theorem pathStep (s : MachineState) (hpc : s.pc = 0x2be0#64) (hp i k : Nat) (hi : i < 128) (hk : k < 37) (h8 : hp % 8 = 0) (hh : hp + 0x1000 ≤ MS_STATE) (nd : Node)
+    (h18 : s.getReg .x18 = BitVec.ofNat 64 i) (h23 : s.getReg .x23 = BitVec.ofNat 64 hp) (h30 : s.getReg .x30 = BitVec.ofNat 64 (0x3000 + 32 * k))
     (hn : NodeAt s (BitVec.ofNat 64 hp + BitVec.ofNat 64 (32 * (i ^^^ 1))) nd) (hm : InMerkle nd) :
-    ∃ t, Steps signImage s 12 12 t ∧ t.pc = (if i / 2 ≠ 1 then 0x2ff0#64 else 0x3020#64) ∧ t.getReg .x18 = BitVec.ofNat 64 (i / 2) ∧
-      t.getReg .x30 = BitVec.ofNat 64 (mnodeA (k + 1)) ∧ RegsPreserved [.x5, .x6, .x7, .x18, .x30] s t ∧ MemEqOutside [(mnodeA k, mnodeA k + 32)] s t ∧
+    ∃ t, Steps signImage s 12 12 t ∧ t.pc = (if i / 2 ≠ 1 then 0x2be0#64 else 0x2c10#64) ∧ t.getReg .x18 = BitVec.ofNat 64 (i / 2) ∧
+      t.getReg .x30 = BitVec.ofNat 64 (0x3000 + 32 * (k + 1)) ∧ RegsPreserved [.x5, .x6, .x7, .x18, .x30] s t ∧ MemEqOutside [(mnodeA k, mnodeA k + 32)] s t ∧
       NodeAt t (BitVec.ofNat 64 (mnodeA k)) nd := by
   obtain ⟨a1, a2, a3, a4⟩ := idx_arith i hi
   have hM : mnodeA k + 32 ≤ 0x4000 ∧ mnodeA k % 8 = 0 := by unfold mnodeA; omega
+  have h30_160 : BitVec.ofNat 64 (0x3000 + 32 * k) + 160#64 = BitVec.ofNat 64 (mnodeA k) := by
+    rw [bv_ofNat_add]; unfold mnodeA; congr 1; omega
+  have h30_168 : BitVec.ofNat 64 (0x3000 + 32 * k) + 168#64 = BitVec.ofNat 64 (mnodeA k) + 8#64 := by
+    rw [bv_ofNat_add, bv_ofNat_add]; unfold mnodeA; congr 1; omega
+  have h30_176 : BitVec.ofNat 64 (0x3000 + 32 * k) + 176#64 = BitVec.ofNat 64 (mnodeA k) + 16#64 := by
+    rw [bv_ofNat_add, bv_ofNat_add]; unfold mnodeA; congr 1; omega
   have hb : bL.res.obligs s := by
     simp only [Result.obligs, bL.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, h18, h23, h30]
-    change accessValid (BitVec.ofNat 64 (mnodeA k) + BitVec.ofNat 64 16) 8 = true ∧ accessValid (BitVec.ofNat 64 (mnodeA k) + BitVec.ofNat 64 8) 8 = true ∧
-      accessValid (BitVec.ofNat 64 (mnodeA k) + BitVec.ofNat 64 0) 8 = true ∧ accessValid (BitVec.ofNat 64 hp + (BitVec.ofNat 64 i ^^^ 1#64) <<< 5 + BitVec.ofNat 64 8) 8 = true ∧
+    change accessValid (BitVec.ofNat 64 (0x3000 + 32 * k) + 176#64) 8 = true ∧ accessValid (BitVec.ofNat 64 (0x3000 + 32 * k) + 168#64) 8 = true ∧
+      accessValid (BitVec.ofNat 64 (0x3000 + 32 * k) + 160#64) 8 = true ∧ accessValid (BitVec.ofNat 64 hp + (BitVec.ofNat 64 i ^^^ 1#64) <<< 5 + BitVec.ofNat 64 8) 8 = true ∧
       accessValid (BitVec.ofNat 64 hp + (BitVec.ofNat 64 i ^^^ 1#64) <<< 5 + BitVec.ofNat 64 0) 8 = true
-    rw [a1]; simp only [bv_ofNat_add]
+    rw [h30_176, h30_168, h30_160, a1]; simp only [bv_ofNat_add]
     simp only [MS_STATE] at hh
     refine ⟨valid8 ?_ ?_, valid8 ?_ ?_, valid8 ?_ ?_, valid8 ?_ ?_, valid8 ?_ ?_⟩ <;> (try unfold MEMORY_BYTES) <;> omega
   have e0 : s.getReg .x23 + (s.getReg .x18 ^^^ 1#64) <<< 5 = BitVec.ofNat 64 hp + BitVec.ofNat 64 (32 * (i ^^^ 1)) := by rw [h23, h18, a1]
   have hst := sto3 (s := s) (t := bL.res.toState s) (a := mnodeA k) (x := nodeLo0 nd) (y := nodeLo1 nd) (z := 0#64) (by omega) (fun b => by
-    have z : s.getReg .x30 + 0#64 = BitVec.ofNat 64 (mnodeA k) := (BitVec.add_zero _).trans h30
-    refine Eq.trans ?_ (congrArg (fun z => if b = BitVec.ofNat 64 (mnodeA k) + 16#64 then 0#64 else
-      if b = BitVec.ofNat 64 (mnodeA k) + 8#64 then nodeLo1 nd else if b = z then nodeLo0 nd else s.getMem b) z)
-    rw [← h30, ← hn.1, ← hn.2.1, ← e0]; rfl)
-  refine ⟨_, symRun_sound bL (bsAt 80 12 (by decide)) s hpc hb, ?_, ?_, ?_, SymState.regsPreserved rfl s _, hst.2.2.2, hst.1, hst.2.1, ?_⟩
-  · change (if s.getReg .x18 >>> 1 != 1#64 then 0x2ff0#64 else 0x3020#64) = _
+    simp only [Result.toState_getMem, bL.res, memEval, Addr.eval, E.eval, BinOp.eval, BitVec.add_zero, show (5#64 : Word).toNat % 64 = 5 from rfl, h30, h30_176, h30_168, h30_160, e0, hn.1, hn.2.1])
+  refine ⟨_, symRun_sound bL (bsAt 64 12 (by decide)) s hpc hb, ?_, ?_, ?_, SymState.regsPreserved rfl s _, hst.2.2.2, hst.1, hst.2.1, ?_⟩
+  · change (if s.getReg .x18 >>> 1 != 1#64 then 0x2be0#64 else 0x2c10#64) = _
     rw [h18, a3]; simp only [decide_eq_true_eq]
   · change s.getReg .x18 >>> 1 = _
     rw [h18, a2]
   · change s.getReg .x30 + 32#64 = _
-    rw [h30, bv_ofNat_add _ 32]; unfold mnodeA; congr 1
+    rw [h30, bv_ofNat_add _ 32, show 0x3000 + 32 * k + 32 = 0x3000 + 32 * (k + 1) by omega]
   · rw [hst.2.2.1, hiBit_zero hm]
 
 theorem pathLoop {hp j u : Nat} (hj : j / 2 ^ u = 1) (hu : u ≤ 6) (h8 : hp % 8 = 0) (hh : hp + 0x1000 ≤ MS_STATE) (h5 : 0x5000 ≤ hp) (P : Nat → Node) (hP : ∀ k < u, InMerkle (P k)) :
-    ∀ (m k : Nat) (s : MachineState), k + (m + 1) = u → s.pc = 0x2ff0#64 → s.getReg .x18 = BitVec.ofNat 64 (j / 2 ^ k) → s.getReg .x23 = BitVec.ofNat 64 hp →
-      s.getReg .x30 = BitVec.ofNat 64 (mnodeA k) → (∀ i < u, NodeAt s (BitVec.ofNat 64 hp + BitVec.ofNat 64 (32 * (j / 2 ^ i ^^^ 1))) (P i)) →
-      ∃ t, Steps signImage s (12 * (m + 1)) (12 * (m + 1)) t ∧ t.pc = 0x3020#64 ∧ RegsPreserved [.x5, .x6, .x7, .x18, .x30] s t ∧
+    ∀ (m k : Nat) (s : MachineState), k + (m + 1) = u → s.pc = 0x2be0#64 → s.getReg .x18 = BitVec.ofNat 64 (j / 2 ^ k) → s.getReg .x23 = BitVec.ofNat 64 hp →
+      s.getReg .x30 = BitVec.ofNat 64 (0x3000 + 32 * k) → (∀ i < u, NodeAt s (BitVec.ofNat 64 hp + BitVec.ofNat 64 (32 * (j / 2 ^ i ^^^ 1))) (P i)) →
+      ∃ t, Steps signImage s (12 * (m + 1)) (12 * (m + 1)) t ∧ t.pc = 0x2c10#64 ∧ RegsPreserved [.x5, .x6, .x7, .x18, .x30] s t ∧
         MemEqOutside [(mnodeA k, mnodeA u)] s t ∧ ∀ i, k ≤ i → i < u → NodeAt t (BitVec.ofNat 64 (mnodeA i)) (P i) := by
   have hj2 : j < 128 := by
     have h := Nat.lt_mul_div_succ j (Nat.two_pow_pos u)

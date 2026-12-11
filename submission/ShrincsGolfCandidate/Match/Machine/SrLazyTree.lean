@@ -91,7 +91,7 @@ def NextPost (b : Word) (T : Tab) (t : Tr) (i : Nat) (st : PSt) (s u : MachineSt
   Inv T i s u ∧ Even t y.2 ∧ m + have' st = have' y.2 ∧
   if y.1 = true then κ + cP ≤ cJ * m ∧ ∃ st0 e, y.2 = push e st0 ∧ st0.es.length = st.es.length ∧ st.es.length < t.cap ∧ u.pc = ad b 63 ∧ AtS T u i st.es.length ∧ ERegs u e ∧
     EOk e st0 ∧ LazyAt T u t i st.es.length st0
-  else κ ≤ cJ * m + fz t ∧ u.pc = ad b 116 ∧ y.2.es.length = st.es.length ∧ LazyAt T u t i st.es.length y.2
+  else κ ≤ cJ * m + fz t ∧ u.pc = ad b 112 ∧ y.2.es.length = st.es.length ∧ LazyAt T u t i st.es.length y.2
 
 def NextOK (image : Image) (b : Word) (T : Tab) (c : Ctx) (t : Tr) (i k x : Nat) : Prop :=
   ∀ (s : MachineState) (st : PSt), s.pc = ad b 42 → Env T s → AtN T s i → LazyAt T s t i st.es.length st → Even t st →
@@ -111,7 +111,7 @@ structure HalfOK (T : Tab) (β n : Nat) (tl tr : Tr) (i rd : Nat) (es : List PEn
 def FillPost (b : Word) (T : Tab) (β n : Nat) (tl tr : Tr) (i rd : Nat) (es : List PEnt) (h : HalfP) (s u : MachineState) (y : Bool × HalfP) (κ m : Nat) : Prop :=
   Inv T i s u ∧ HalfOK T β n tl tr i rd es y.2 u ∧ m + have' h.l + have' h.r = have' y.2.l + have' y.2.r ∧
   if y.1 = true then κ ≤ cJ * m + 2 ∧ u.pc = ad b 56 ∧ y.2.q ≠ [] ∧ AtJ T u i es.length
-  else κ ≤ cJ * m + 8 + max (fz tl) (fz tr) ∧ u.pc = ad b 116 ∧ y.2.q = []
+  else κ ≤ cJ * m + 8 + max (fz tl) (fz tr) ∧ u.pc = ad b 112 ∧ y.2.q = []
 
 def FillOK (image : Image) (b : Word) (T : Tab) (c : Ctx) (β n : Nat) (tl tr : Tr) (i k x rd : Nat) (es : List PEnt) (fuel : Nat) (h : HalfP) : Prop :=
   ∀ s : MachineState, s.pc = ad b 48 → Env T s → AtJ T s i es.length → HalfOK T β n tl tr i rd es h s →
@@ -449,8 +449,8 @@ theorem next_tip (hb : SrAt image b) (hT : TabOK T) {r i k x : Nat} (hF : Fits T
   · rw [if_pos hlt]
     rw [if_neg (by omega)] at p2
     simp only [tipP, bind_assoc, pure_bind, f4]
-    have hs0 : CodeAt image (ad b 0) CODE_ms_search := by simpa [ad] using hb.search
-    obtain ⟨t3, a3, p3, r3, K3, M3⟩ := call_step (callAt (i := 0) hs0 62 396 0x538000ef#32 _ rfl rfl (by decide) (by decide)) t2 (by rw [p2])
+    have hs0 := hb.search.sub 14 53 (by decide)
+    obtain ⟨t3, a3, p3, r3, K3, M3⟩ := call_step (callAt (i := 14) hs0 48 375 0x4e4000ef#32 _ rfl rfl (by decide) (by decide)) t2 (by rw [p2])
     have k3 : ∀ r, r ≠ .x1 → t3.getReg r = t2.getReg r := fun r hr => K3 r (by simpa using hr)
     have E3 : Env T t3 := Env.keepZ E2 (K3.mono (by decide)) M3
     have H := htip_spec hb hT t3 p3 E3 f1 f2 ((Nat.log2_lt (by omega)).mpr (by omega)) ⟨(k3 _ (by decide)).trans A2.1.1, (k3 _ (by decide)).trans A2.1.2⟩ ((k3 _ (by decide)).trans A2.2.2) (f5 _ hlt)

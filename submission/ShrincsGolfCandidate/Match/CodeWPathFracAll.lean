@@ -2,9 +2,7 @@ import ShrincsGolfCandidate.Match.CodeWSheet
 import ShrincsGolfCandidate.Match.CodeWPathFracTab
 import ShrincsGolfCandidate.Match.CodeWP0
 import ShrincsGolfCandidate.Match.CodeWPFrac0
-import ShrincsGolfCandidate.Match.CodeWPFrac1
 import ShrincsGolfCandidate.Match.CodeWPFracA
-import ShrincsGolfCandidate.Match.CodeWPFracB
 /-! # All fractional path tables (`CodeWPathFracAll.lean`): loads 0..1 binary (`CodeWP0`), loads 2..28 fractional (`CodeWPFrac*`). -/
 namespace PWF
 open ShrincsGolfCandidate.CodeW

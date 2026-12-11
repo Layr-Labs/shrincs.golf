@@ -1,3 +1,4 @@
+import Mathlib.Data.Nat.Bitwise
 import ShrincsGolfCandidate.Match.Machine.IfaceSign
 import ShrincsGolfCandidate.Match.Machine.HtSignSearch
 import ShrincsGolfCandidate.Match.Machine.HtSignOpen

@@ -2,10 +2,6 @@ import ShrincsGolfCandidate.Match.CodeWSplitThy
 import ShrincsGolfCandidate.Match.CodeWSB13_16
 import ShrincsGolfCandidate.Match.CodeWSB17_23
 import ShrincsGolfCandidate.Match.CodeWSB24
-import ShrincsGolfCandidate.Match.CodeWSB25
-import ShrincsGolfCandidate.Match.CodeWSB26
-import ShrincsGolfCandidate.Match.CodeWSB27
-import ShrincsGolfCandidate.Match.CodeWSB28
 /-! Modified `V` tables (`S2 < K` masked out) and fast `rnd1WL` elaborator for loads 13..28. -/
 set_option maxRecDepth 1000000
 set_option maxHeartbeats 0

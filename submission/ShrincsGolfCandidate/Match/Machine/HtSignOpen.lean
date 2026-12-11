@@ -20,10 +20,7 @@ set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
 /-- Field routines in the sign image. -/
-theorem fieldSG : FieldAt signImage SG_PC_mulmod := by
-  refine ⟨?_, codeAt_SG_coefs, codeAt_SG_poly_at⟩
-  have e : CODE_mulmod = mulmodC := by decide +kernel
-  exact e ▸ codeAt_SG_mulmod
+theorem fieldSG : FieldAt signImage SG_PC_mulmod := treeAt_SG.field
 
 abbrev hoP (i : Nat) : Word := SG_PC_ht_open3 + BitVec.ofNat 64 (4 * i)
 abbrev hoC (i n : Nat) : List (BitVec 32) := (CODE_ht_open3.drop i).take n

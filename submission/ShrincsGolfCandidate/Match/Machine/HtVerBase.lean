@@ -7,7 +7,12 @@ import ShrincsGolfCandidate.Match.Machine.LeafMathSpecs
 import ShrincsGolfCandidate.Match.Machine.Hash
 import ShrincsGolfCandidate.Match.BudCode
 
-/-! # `ht_verify`: frame, layer registers, small steps -/
+-- Addresses after the `bgs_verify` tree loop exit of yukonautominer's PR #794, submission 13ca10bb.
+
+/-! # `ht_verify`: frame, layer registers, small steps
+
+Built on abhay's submission cc023e19 (PR #775). The shorter `ht_verify` and its proofs are from b10claude's submission d9c38c5a (PR #768).
+The `ht_verify` base is `gp = 0x1000`, which `bgs_verify` sets (`σK`, `LR.x3`) and the layer step is `sltiu`/`sub` (203 words; the six message `sd` now sit in `bgs_verify`, so the code starts at word 6). -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.HtVer
 
@@ -23,18 +28,39 @@ set_option maxRecDepth 8000
 
 /-! ### Code -/
 
-def sl (i n : Nat) : List (BitVec 32) := (CODE_ht_verify.drop i).take n
-/-- Address of instruction `i`. -/
-abbrev pcv (i : Nat) : Word := BitVec.ofNat 64 (0x2044 + 4 * i)
+def sl (i n : Nat) : List (BitVec 32) := (CODE_ht_verify.drop (i - 6)).take n
+/-- Address of instruction `i`; the numbering starts at 6 (the six `sd` of the message nodes moved into `bgs_verify`). -/
+abbrev pcv (i : Nat) : Word := BitVec.ofNat 64 (0x1d50 + 4 * i)
 
-theorem code_sl (i n : Nat) (h : i + n ≤ 244) : CodeAt verifyImage (pcv i) (sl i n) := by
-  have h1 := CodeAt.sub codeAt_VF_ht_verify i n (by have : CODE_ht_verify.length = 244 := by decide +kernel
-                                                    omega)
-  rwa [show VF_PC_ht_verify = BitVec.ofNat 64 0x2044 from rfl, bv_ofNat_add] at h1
+theorem code_sl (i n : Nat) (h : 6 ≤ i ∧ i + n ≤ 203) : CodeAt verifyImage (pcv i) (sl i n) := by
+  have h1 := CodeAt.sub codeAt_VF_ht_verify (i - 6) n (by have : CODE_ht_verify.length = 197 := by decide +kernel
+                                                          omega)
+  rwa [show VF_PC_ht_verify = BitVec.ofNat 64 0x1d68 from rfl, bv_ofNat_add, show 0x1d68 + 4 * (i - 6) = 0x1d50 + 4 * i by omega] at h1
 
 /-- One straight piece of `ht_verify`. -/
-theorem stp {r : Result} {i n : Nat} (hr : symRun { noAlias := true } (sl i n) (pcv i) 60 = some r) (h : i + n ≤ 244) (s : MachineState)
+theorem stp {r : Result} {i n : Nat} (hr : symRun { noAlias := true } (sl i n) (pcv i) 60 = some r) (h : 6 ≤ i ∧ i + n ≤ 203) (s : MachineState)
     (hpc : s.pc = pcv i) (ho : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s) := symRun_sound hr (code_sl i n h) s hpc ho
+
+/-- Symbolic start state with `x3 = 0x1000` (set by `bgs_verify`). -/
+def σK : SymState := ⟨RegFile.init.set .x3 (.c 0x1000#64), [], []⟩
+
+theorem σK_toState (s : MachineState) (h27 : s.getReg .x3 = 0x1000#64) : σK.toState s s.pc = s := by
+  apply MachineState.ext' <;> try rfl
+  funext r
+  cases r <;> first | rfl | exact h27.symm
+
+/-- One straight piece of `ht_verify` that reads `x3 = 0x1000`. -/
+theorem stpK {r : Result} {i n : Nat} (hr : symRunAux { noAlias := true } (sl i n) (pcv i) 60 σK = some r) (h : 6 ≤ i ∧ i + n ≤ 203) (s : MachineState)
+    (hpc : s.pc = pcv i) (h27 : s.getReg .x3 = 0x1000#64) (ho : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s) := by
+  have := (symRunAux_sound _ verifyImage s _ _ _ _ r hr (code_sl i n h) ((Oblig.all_iff s _).mp ho)).1
+  rwa [← hpc, σK_toState s h27] at this
+
+theorem regsPreservedK {clob : List Reg} {st : SymState} (h : regFilePreserved (.x3 :: clob) st.regs = true) (hk : st.regs.get .x3 = .c 0x1000#64)
+    (s : MachineState) (pc : Word) (h27 : s.getReg .x3 = 0x1000#64) : RegsPreserved clob s (st.toState s pc) := by
+  intro r hr
+  by_cases e : r = .x3
+  · subst e; rw [SymState.toState_getReg, hk, h27]; rfl
+  · exact SymState.regsPreserved h s pc r (by simp [e, hr])
 
 /-! ### Simulation -/
 
@@ -94,8 +120,8 @@ abbrev rng (s0 : MachineState) : List (Nat × Nat) := [(0x1000, 0x1060), (0x1260
 abbrev Fr (s0 s : MachineState) : Prop := MemEqOutside (rng s0) s0 s
 
 /-- Addresses that the whole run leaves alone. -/
-def Saf (n : Nat) : Prop := (0x1060 ≤ n ∧ n < 0x1260) ∨ (0x1310 ≤ n ∧ n < 0x1360) ∨ (0x1380 ≤ n ∧ n < 0x1600) ∨ (0x1780 ≤ n ∧ n < 0x3600) ∨
-  (0x38d0 ≤ n ∧ n < 0x200000) ∨ (0xfffa70 ≤ n ∧ n < 0x1000000)
+def Saf (n : Nat) : Prop := (0x1060 ≤ n ∧ n < 0x1260) ∨ (0x1310 ≤ n ∧ n < 0x1360) ∨ (0x1380 ≤ n ∧ n < 0x1600) ∨ (0x1780 ≤ n ∧ n < 0x3600) ∨ (0x38d0 ≤ n ∧ n < 0x200000) ∨
+  (0xfffa70 ≤ n ∧ n < 0x1000000)
 
 /-- Stack pointer inside the routine. -/
 def spn (s0 : MachineState) : Nat := (s0.getReg .x2).toNat - 160
@@ -142,14 +168,15 @@ structure LR (s0 : MachineState) (l tree lf : Nat) (t : MachineState) : Prop whe
   x9 : t.getReg .x9 = BitVec.ofNat 64 (0xfffa70 + 128 * l)
   x18 : t.getReg .x18 = BitVec.ofNat 64 tree
   x19 : t.getReg .x19 = BitVec.ofNat 64 lf
+  x3 : t.getReg .x3 = 0x1000#64
 
 theorem LR.keep {l tree lf : Nat} {s t : MachineState} {c : List Reg} (h : LR s0 l tree lf s) (hr : RegsPreserved c s t)
-    (hc : ([.x2, .x8, .x9, .x18, .x19] : List Reg).all (fun r => !c.contains r) = true) : LR s0 l tree lf t := by
-  have k : ∀ r ∈ ([.x2, .x8, .x9, .x18, .x19] : List Reg), t.getReg r = s.getReg r := fun r hm => hr r fun hcc => by
+    (hc : ([.x2, .x8, .x9, .x18, .x19, .x3] : List Reg).all (fun r => !c.contains r) = true) : LR s0 l tree lf t := by
+  have k : ∀ r ∈ ([.x2, .x8, .x9, .x18, .x19, .x3] : List Reg), t.getReg r = s.getReg r := fun r hm => hr r fun hcc => by
     have := List.all_eq_true.mp hc r hm
     simp at this; exact this hcc
   exact ⟨(k _ (by decide)).trans h.x2, (k _ (by decide)).trans h.x8, (k _ (by decide)).trans h.x9, (k _ (by decide)).trans h.x18,
-    (k _ (by decide)).trans h.x19⟩
+    (k _ (by decide)).trans h.x19, (k _ (by decide)).trans h.x3⟩
 
 theorem nrKeep {a b d : Reg} {nd : Node} {s t : MachineState} {c : List Reg} (h : NodeRegs s a b d nd) (hr : RegsPreserved c s t)
     (hc : ([a, b, d] : List Reg).all (fun r => !c.contains r) = true) : NodeRegs t a b d nd := by

@@ -74,7 +74,7 @@ theorem a1_run {s : MachineState} {l tr lf : Nat} {a b : Node} (hpc : s.pc = SG_
 theorem again_run {s : MachineState} {l tr lf : Nat} {a b : Node} (hpc : s.pc = hsP 129) (hl : l < 3) (hlf : lf < 1024) (h20 : s.getReg .x20 = BitVec.ofNat 64 (l + 1))
     (h21 : s.getReg .x21 = BitVec.ofNat 64 tr) (h22 : s.getReg .x22 = BitVec.ofNat 64 lf) (ha : NodeAt s (BitVec.ofNat 64 0x100040) a) (hb : NodeAt s (BitVec.ofNat 64 0x100060) b)
     (ka : InMerkle a) (kb : InMerkle b) :
-    SimRun signImage s (hQuery (wireHWots (l + 1) tr lf 0 a b)) 24 (fun t _ c => t.pc = hsP 207 ∧ RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x12] s t ∧
+    SimRun signImage s (hQuery (wireHWots (l + 1) tr lf 0 a b)) 24 (fun t _ c => t.pc = hsP 164 ∧ RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x12] s t ∧
       MemEqOutside [(0x1000, 0x1060)] s t ∧ Cost c 24 1) := by
   have s0 : Steps signImage s 1 1 (a0.res.toState s) := hs_steps 129 1 a0 (by decide) s hpc (by simp [Result.obligs, a0.res, Oblig.all])
   have r0 : RegsPreserved [] s (a0.res.toState s) := SymState.regsPreserved rfl s _

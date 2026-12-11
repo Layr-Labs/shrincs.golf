@@ -33,7 +33,7 @@ theorem hs_stepsA (i n : Nat) {r : Result} (h : symRun { noAlias := true } (hsC 
 /-! ### Entry and exit -/
 
 shrincs_block c0 := symRun { noAlias := true } (hsC 0 28) (hsP 0) 60
-shrincs_block c20 := symRun {} (hsC 243 2) (hsP 243) 60
+shrincs_block c20 := symRun {} (hsC 200 2) (hsP 200) 60
 shrincs_block c21 := symRun {} CODE_restore SG_PC_restore 60
 
 theorem spk (F k : Nat) : BitVec.ofNat 64 (F + 224) + BitVec.ofNat 64 (18446744073709551392 + k) = BitVec.ofNat 64 (F + k) := by
@@ -81,11 +81,11 @@ theorem entry_run {s : MachineState} {F : Nat} {msg : Node × Node} (hpc : s.pc 
     simp only [Result.toState_getMem, c0.res, memEval, Addr.eval, E.eval, BinOp.eval, h2, e0, e1, e2, e3, e4, e5, e6, e7, e8, e9, e10, e11, e12, e13, e14, e15, e16, e17, e18, e19]
     simp [k, k0]
 
-theorem exit_run {s0 s : MachineState} {F : Nat} (hpc : s.pc = hsP 243) (hF8 : F % 8 = 0) (hF : F + 224 ≤ 2 ^ 24) (h0 : s0.getReg .x2 = BitVec.ofNat 64 (F + 224))
+theorem exit_run {s0 s : MachineState} {F : Nat} (hpc : s.pc = hsP 200) (hF8 : F % 8 = 0) (hF : F + 224 ≤ 2 ^ 24) (h0 : s0.getReg .x2 = BitVec.ofNat 64 (F + 224))
     (h2 : s.getReg .x2 = BitVec.ofNat 64 F) (hs : Sv s0 s F) (hr : RegsPreserved (.x2 :: allClob) s0 s) :
     ∃ t, Steps signImage s 17 17 t ∧ t.pc = s0.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = s.getReg .x10 ∧ RegsPreserved callerClob s0 t ∧ ∀ a, t.getMem a = s.getMem a := by
   obtain ⟨t, st, pt, v5, r1, m1⟩ : ∃ t, Steps signImage s 2 2 t ∧ t.pc = SG_PC_restore ∧ t.getReg .x5 = BitVec.ofNat 64 (F + 224) ∧ RegsPreserved [.x5] s t ∧ ∀ a, t.getMem a = s.getMem a :=
-    ⟨_, hs_steps 243 2 c20 (by decide) s hpc (by simp [Result.obligs, c20.res, Oblig.all]), by simp only [Result.toState_pc, c20.res, E.eval], by evr [c20.res, h2],
+    ⟨_, hs_steps 200 2 c20 (by decide) s hpc (by simp [Result.obligs, c20.res, Oblig.all]), by simp only [Result.toState_pc, c20.res, E.eval], by evr [c20.res, h2],
       SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
   have h2' : t.getReg .x2 = BitVec.ofNat 64 F := (r1 _ (by decide)).trans h2
   have hs' : Sv s0 t F := fun i hi => (m1 _).trans (hs i hi)

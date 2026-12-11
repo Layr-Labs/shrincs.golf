@@ -1,21 +1,28 @@
 import ShrincsGolf
-import ShrincsGolfCandidate.Match.SkelSolution
-import ShrincsGolfCandidate.Match.Machine.USearch
+import ShrincsGolfCandidate.M167_2832.Machine.Refines
 
 namespace ShrincsGolf.Challenge
 
-def submission : ShrincsGolf.Submission := ShrincsGolfCandidate.S2769.Machine.submission69
+def submission : ShrincsGolf.Submission :=
+  ShrincsGolfCandidate.M167_2832.Machine.Images.submission
 
-theorem signature_bytes : submission.sizes.signature = 2758 := rfl
+theorem signature_bytes : submission.sizes.signature = 2828 := by
+  unfold submission
+  exact ShrincsGolfCandidate.M167_2832.Machine.Images.signature_bytes
 
 theorem layout_offsets : submission.layout =
-    { message := 48, secretKey := 0, publicKey := 32, signature := 80 } := rfl
+    { message := 48, secretKey := 0, publicKey := 32, signature := 80 } := by
+  unfold submission
+  exact ShrincsGolfCandidate.M167_2832.Machine.Images.layout_offsets
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 37944 := by decide +kernel
+    (submission.image .verify).byteSize = 20778 := by
+  unfold submission
+  exact ShrincsGolfCandidate.M167_2832.Machine.Images.algorithm_bytes
 
-theorem certificate : ShrincsGolf.Certificate submission 551600 :=
-  ShrincsGolfCandidate.S2769.Draft.certificate_of_open ShrincsGolfCandidate.S2769.Machine.Sr.UO.msU
+theorem certificate : ShrincsGolf.Certificate submission 565600 := by
+  unfold submission
+  exact ShrincsGolfCandidate.M167_2832.Machine.Refines.certificate
 
 end ShrincsGolf.Challenge

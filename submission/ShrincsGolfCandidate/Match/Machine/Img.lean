@@ -8,7 +8,7 @@ namespace ShrincsGolfCandidate.S2769.Machine
 open ShrincsGolf ShrincsGolf.Riscv ShrincsGolfCandidate.M167_2832.Machine.Rv
 
 def CODE_vf_start : List (BitVec 32) := [
-  0x1cd000ef#32, 0x18050063#32, 0x00001537#32, 0x00300293#32, 0x00553023#32, 0x00001337#32, 0x06030313#32, 0x00033383#32, 0x00833e03#32, 0x00753423#32,
+  0x6fc010ef#32, 0x18050063#32, 0x00001537#32, 0x00300293#32, 0x00553023#32, 0x00001337#32, 0x06030313#32, 0x00033383#32, 0x00833e03#32, 0x00753423#32,
   0x01c53823#32, 0x03003383#32, 0x00753c23#32, 0x03803383#32, 0x02753023#32, 0x04003383#32, 0x02753423#32, 0x04803383#32, 0x02753823#32, 0x02053c23#32,
   0x00000293#32, 0x04000593#32, 0x00001637#32, 0x04060613#32, 0x00000073#32, 0x3dc000ef#32, 0x10050e63#32, 0x00058413#32, 0x49c000ef#32, 0x000012b7#32,
   0x09028293#32, 0x0002b303#32, 0x0082b383#32, 0x01000e37#32, 0xc70e0e13#32, 0x030e3e03#32, 0x03c30eb3#32, 0x03c33f33#32, 0x03c38fb3#32, 0x01ff0f33#32,
@@ -164,8 +164,35 @@ def CODE_fold_ok_pad : List (BitVec 32) := [
   0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32,
   0x00000013#32, 0x00000013#32, 0x00000013#32]
 
+def verifyTableMove : List (BitVec 32) := [
+  0x00ffe2b7#32, 0x4f028293#32, 0x00fff337#32, 0x67030313#32, 0x00033383#32, 0x0072b023#32, 0x00833383#32, 0x0072b423#32,
+  0x01033383#32, 0x0072b823#32, 0x01833383#32, 0x0072bc23#32, 0x02033383#32, 0x0272b023#32, 0x02833383#32, 0x0272b423#32,
+  0x03033383#32, 0x0272b823#32, 0x03833383#32, 0x0272bc23#32, 0x04033383#32, 0x0472b023#32, 0x04833383#32, 0x0472b423#32,
+  0x05033383#32, 0x0472b823#32, 0x05833383#32, 0x0472bc23#32, 0x06033383#32, 0x0672b023#32, 0x06833383#32, 0x0672b423#32,
+  0x07033383#32, 0x0672b823#32, 0x07833383#32, 0x0672bc23#32, 0x08033383#32, 0x0872b023#32, 0x08833383#32, 0x0872b423#32,
+  0x09033383#32, 0x0872b823#32, 0x09833383#32, 0x0872bc23#32, 0x0a033383#32, 0x0a72b023#32, 0x0a833383#32, 0x0a72b423#32,
+  0x0b033383#32, 0x0a72b823#32, 0x0b833383#32, 0x0a72bc23#32, 0x0c033383#32, 0x0c72b023#32, 0x0c833383#32, 0x0c72b423#32,
+  0x0d033383#32, 0x0c72b823#32, 0x0d833383#32, 0x0c72bc23#32, 0x0e033383#32, 0x0e72b023#32, 0x0e833383#32, 0x0e72b423#32,
+  0x0f033383#32, 0x0e72b823#32, 0x0f833383#32, 0x0e72bc23#32, 0x10033383#32, 0x1072b023#32, 0x10833383#32, 0x1072b423#32,
+  0x11033383#32, 0x1072b823#32, 0x11833383#32, 0x1072bc23#32, 0x12033383#32, 0x1272b023#32, 0x12833383#32, 0x1272b423#32,
+  0x13033383#32, 0x1272b823#32, 0x13833383#32, 0x1272bc23#32, 0x14033383#32, 0x1472b023#32, 0x14833383#32, 0x1472b423#32,
+  0x15033383#32, 0x1472b823#32, 0x15833383#32, 0x1472bc23#32, 0x16033383#32, 0x1672b023#32, 0x16833383#32, 0x1672b423#32,
+  0x17033383#32, 0x1672b823#32, 0x17833383#32, 0x1672bc23#32, 0x18033383#32, 0x1872b023#32, 0x18833383#32, 0x1872b423#32,
+  0x19033383#32, 0x1872b823#32, 0x19833383#32, 0x1872bc23#32, 0x1a033383#32, 0x1a72b023#32, 0x1a833383#32, 0x1a72b423#32,
+  0x1b033383#32, 0x1a72b823#32, 0x1b833383#32, 0x1a72bc23#32, 0x1c033383#32, 0x1c72b023#32, 0x1c833383#32, 0x1c72b423#32,
+  0x1d033383#32, 0x1c72b823#32, 0x1d833383#32, 0x1c72bc23#32, 0x1e033383#32, 0x1e72b023#32, 0x1e833383#32, 0x1e72b423#32,
+  0x1f033383#32, 0x1e72b823#32, 0x1f833383#32, 0x1e72bc23#32, 0x20033383#32, 0x2072b023#32, 0x20833383#32, 0x2072b423#32,
+  0x21033383#32, 0x2072b823#32, 0x21833383#32, 0x2072bc23#32, 0x22033383#32, 0x2272b023#32, 0x22833383#32, 0x2272b423#32,
+  0x23033383#32, 0x2272b823#32, 0x23833383#32, 0x2272bc23#32, 0x24033383#32, 0x2472b023#32, 0x24833383#32, 0x2472b423#32,
+  0x25033383#32, 0x2472b823#32, 0x25833383#32, 0x2472bc23#32, 0x26033383#32, 0x2672b023#32, 0x26833383#32, 0x2672b423#32,
+  0x27033383#32, 0x2672b823#32, 0x27833383#32, 0x2672bc23#32, 0x28033383#32, 0x2872b023#32, 0x28833383#32, 0x2872b423#32,
+  0x29033383#32, 0x2872b823#32, 0x29833383#32, 0x2872bc23#32, 0x2a033383#32, 0x2a72b023#32, 0x2a833383#32, 0x2a72b423#32,
+  0x2b033383#32, 0x2a72b823#32, 0x2b833383#32, 0x2a72bc23#32, 0x2c033383#32, 0x2c72b023#32, 0x2c833383#32, 0x2c72b423#32,
+  0x2d033383#32, 0x2c72b823#32, 0x2d833383#32, 0x2c72bc23#32, 0x2e033383#32, 0x2e72b023#32, 0x2e833383#32, 0x2e72b423#32,
+  0x2f033383#32, 0x2e72b823#32, 0x2f833383#32, 0x2e72bc23#32, 0x00028113#32, 0xfbdfe06f#32]
+
 def verifyCode : List (BitVec 32) :=
-  CODE_vf_start ++ CODE_hout_node_c1 ++ CODE_hout_nodem ++ CODE_hash_merge_m ++ CODE_run_chain ++ CODE_leaf_pos ++ CODE_divmod_144_nhtx ++ CODE_divmod_128_64 ++ CODE_unrank_cw ++ CODE_check_hmsg ++ CODE_decode_hmsg_fields ++ CODE_build_dp0_only ++ CODE_unrank_wots ++ CODE_unrank_half ++ CODE_load_le_bytes ++ CODE_load_le_15 ++ CODE_divmod_limbs32 ++ CODE_unpack_sig ++ CODE_bgs_verify ++ CODE_ht_verify ++ CODE_path_slots ++ CODE_fold_buf ++ CODE_run_fold ++ CODE_fold_go ++ CODE_fold_ok_pad ++ CODE_spare_bit ++ CODE_fold_ok
+  CODE_vf_start ++ CODE_hout_node_c1 ++ CODE_hout_nodem ++ CODE_hash_merge_m ++ CODE_run_chain ++ CODE_leaf_pos ++ CODE_divmod_144_nhtx ++ CODE_divmod_128_64 ++ CODE_unrank_cw ++ CODE_check_hmsg ++ CODE_decode_hmsg_fields ++ CODE_build_dp0_only ++ CODE_unrank_wots ++ CODE_unrank_half ++ CODE_load_le_bytes ++ CODE_load_le_15 ++ CODE_divmod_limbs32 ++ CODE_unpack_sig ++ CODE_bgs_verify ++ CODE_ht_verify ++ CODE_path_slots ++ CODE_fold_buf ++ CODE_run_fold ++ CODE_fold_go ++ CODE_fold_ok_pad ++ CODE_spare_bit ++ CODE_fold_ok ++ verifyTableMove
 
 /-- The table of the weighted middle words (`CodeW.Dig.midTab`, 255 bytes and a zero), just below the data section. -/
 def r0Bytes : List Byte := [
@@ -293,14 +320,18 @@ def roWords : List (BitVec 64) := [
 abbrev RO_WORDS : Nat := 178
 
 def vfRawData : List Byte := r0Bytes ++ r1Bytes ++ r14Bytes ++ List.replicate 4480 0#8 ++ mtBytes ++ roBytes
-def verifyImage : Image := ⟨verifyCode, vfRawData⟩
+def vfPackedData : List Byte := r0Bytes ++ r1Bytes ++ r14Bytes ++ mtBytes ++ roBytes
+
+abbrev vfPackedBase : Nat := 0xfff670
+
+def verifyImage : Image := ⟨verifyCode, vfPackedData⟩
 def layout69 : Layout := { secretKey := 0, publicKey := 32, message := 48, signature := 80 }
 /-- Any submission with this layout and this verify image has the same verify runs. -/
 def vfSub : Submission := { sizes := { signature := S_BYTES }, layout := layout69, image := fun _ => verifyImage }
 set_option maxRecDepth 16000 in
-theorem verify_byteSize : verifyImage.byteSize = 12812 := by decide +kernel
+theorem verify_byteSize : verifyImage.byteSize = 9124 := by decide +kernel
 set_option maxRecDepth 16000 in
-theorem dataBase_verify : dataBase verifyImage = 0xffe4f0 := by decide +kernel
+theorem dataBase_verify : dataBase verifyImage = vfPackedBase := by decide +kernel
 
 abbrev RODATA_LO : Nat := 0xfffa70
 abbrev RO_R0 : Nat := 0xffe4f0

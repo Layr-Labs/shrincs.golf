@@ -1,3 +1,4 @@
+import ShrincsGolfCandidate.Match.Machine.VerifyTableMove
 import ShrincsGolfCandidate.Match.Machine.VerifyTopRun
 
 /-! # The verify program, from its start to `bgs_verify` -/
@@ -278,25 +279,38 @@ theorem parsed_eq (msg : Message) (p : ParsedSig) : verifyParsedM pk msg p = hQu
 
 /-- The whole program from any state matching `verify_init`. -/
 theorem all_run_of (UN : UnpackSpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) (sig : Sig) (s : MachineState)
-    (h1 : s.pc = 0x1000#64) (h2 : s.getReg .x2 = BitVec.ofNat 64 RO_R0) (h3 : PkInMem s pk) (h4 : MsgInMem s msg)
-    (h5 : readBuffer s 80 S_BYTES = sig) (h6 : VfTabsAt s) (h7 : ∀ a : Word, 2856 ≤ a.toNat → a.toNat < RO_R0 → s.getMem a = 0) :
-    Sim s (verifyIdeal pk msg sig) 245479 242478 Done := by
-  have hst0 : Steps verifyImage s 1 1 (v0.res.toState s) := blk v0 (by decide) s h1 trivial
-  refine Sim.steps hst0 1 le_rfl le_rfl (n := 245478) (K := 242477) ?_
-  have hu1 : (v0.res.toState s).pc = VF_PC_unpack_sig := rfl
-  have hux1 : (v0.res.toState s).getReg .x1 = PV 1 := rfl
-  have hux2 : (v0.res.toState s).getReg .x2 = s.getReg .x2 := rfl
-  have hm : ∀ a, (v0.res.toState s).getMem a = s.getMem a := fun _ => rfl
-  generalize v0.res.toState s = u at hu1 hux1 hux2 hm ⊢
-  have hf : Fr pk s := ⟨h2, h6.2.2.2.2, h3,
-    ⟨fun i hi => (h6.1 i hi).trans (r0_words i hi),
-     fun i hi => (h6.2.1 i hi).trans (r1_words i hi),
-     fun i hi => (h6.2.2.1 i hi).trans (r14_words i hi),
-     fun i hi => (h6.2.2.2.1 i hi).trans (mt_words i hi)⟩⟩
-  have fu : Fr pk u := hf.same hux2 hm
-  have h4u : MsgInMem u msg := msg_keep h4 fun a _ => hm a
-  have h5u : readBuffer u 80 S_BYTES = sig := (raw_keep (s := s) (t := u) fun a _ => hm a).trans h5
-  have h7u : ∀ a : Word, 2856 ≤ a.toNat → a.toNat < RO_R0 → u.getMem a = 0 := fun a ha ha' => (hm a).trans (h7 a ha ha')
+    (h1 : s.pc = 0x1000#64) (h2 : s.getReg .x2 = BitVec.ofNat 64 vfPackedBase) (h3 : PkInMem s pk) (h4 : MsgInMem s msg)
+    (h5 : readBuffer s 80 S_BYTES = sig) (h6 : VfPackedTabsAt s) (h7 : ∀ a : Word, 2856 ≤ a.toNat → a.toNat < vfPackedBase → s.getMem a = 0) :
+    Sim s (verifyIdeal pk msg sig) 245677 242676 Done := by
+  have entry : Steps verifyImage s 1 1 (v0.res.toState s) := blk v0 (by decide) s h1 trivial
+  let start := v0.res.toState s
+  have pc : start.pc = 0x26fc#64 := rfl
+  have ra : start.getReg .x1 = 0x1004#64 := rfl
+  have noWrite : ∀ a, start.getMem a = s.getMem a := fun _ => rfl
+  have input := h6.of_getMem_eq (t := start) (fun a _ => noWrite a)
+  obtain ⟨u, run, hu1, hux1, hux2, tabs, frame⟩ := TableMove.run start pc ra input
+  refine Sim.steps (entry.trans run) 199 (by decide) (by decide) (n := 245478) (K := 242477) ?_
+  have low (a : Word) (ha : a.toNat < RO_R0) : u.getMem a = s.getMem a :=
+    (frame a (Or.inl ha)).trans (noWrite a)
+  have io : EqOn ioR s u := by
+    intro a ⟨r, hr, _, h⟩
+    simp only [ioR,List.mem_singleton] at hr
+    rcases hr with rfl
+    exact low a (by unfold RO_R0; omega)
+  have raw : EqOn rawR s u := by
+    intro a ⟨r, hr, _, h⟩
+    simp only [rawR,List.mem_singleton] at hr
+    rcases hr with rfl
+    exact low a (by unfold RO_R0; omega)
+  have fu : Fr pk u := ⟨hux2, tabs.2.2.2.2, pk_keep h3 io,
+    ⟨fun i hi => (tabs.1 i hi).trans (r0_words i hi),
+     fun i hi => (tabs.2.1 i hi).trans (r1_words i hi),
+     fun i hi => (tabs.2.2.1 i hi).trans (r14_words i hi),
+     fun i hi => (tabs.2.2.2.1 i hi).trans (mt_words i hi)⟩⟩
+  have h4u : MsgInMem u msg := msg_keep h4 io
+  have h5u : readBuffer u 80 S_BYTES = sig := (raw_keep raw).trans h5
+  have h7u : ∀ a : Word, 2856 ≤ a.toNat → a.toNat < RO_R0 → u.getMem a = 0 := fun a ha hb =>
+    (low a hb).trans (h7 a ha (by unfold RO_R0 at hb; unfold vfPackedBase; omega))
   obtain ⟨t, k, c, hk, hc, hst, ⟨g1, g2, g3⟩, g4⟩ := UN u sig hu1 fu.ro h5u (fu.ok (by decide)) fu.hi
   rw [fu.stk] at g3
   refine Sim.steps hst 58000 hk hc (n := 187478) (K := 184477) ?_
@@ -320,7 +334,7 @@ theorem all_run_of (UN : UnpackSpec) (HT : HtSpec) (PS : PathSpec) (msg : Messag
       (zero_keep (s := u) (z 0x28000 (by decide) (by decide)) (eqOn g3 (by decide)))
 
 /-- The whole program. -/
-theorem all_run (UN : UnpackSpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (verifyIdeal pk msg sig) 245479 242478 Done := by
+theorem all_run (UN : UnpackSpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (verifyIdeal pk msg sig) 245677 242676 Done := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := verify_init msg pk sig
   exact all_run_of UN HT PS msg sig _ h1 h2 h3 h4 h5 h6 h7
 

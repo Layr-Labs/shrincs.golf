@@ -20,10 +20,10 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 def UnpackSpec : Prop :=
   ∀ (s : MachineState) (sig : Sig), s.pc = VF_PC_unpack_sig → s.getReg .x3 = 0x1000#64 → s.getReg .x4 = 0x1000000#64 → RodataAt s → readBuffer s 80 S_BYTES = sig →
     (∀ l < 4, s.getMem (BitVec.ofNat 64 (0x1070 + 8 * l)) = 0#64) → StackOK s 80 → (s.getReg .x2).toNat ≤ RO_R0 →
-    ∃ t k cyc, k ≤ 62000 ∧ cyc ≤ 62000 ∧ Steps verifyImage s k cyc t ∧
+    ∃ t k cyc, k ≤ 47243 ∧ cyc ≤ 47243 ∧ Steps verifyImage s k cyc t ∧
       match decodeSig sig with
-      | none => t.pc = 0x10f0#64
-      | some p => (t.pc = 0x1004#64 ∧ RegsPreserved allClob s t ∧ MemEqOutside [(0x1060, 0x10e0), (0x1800, 0x30a0), stk s 80] s t) ∧ SigInMem t p
+      | none => t.pc = (VF_PC_vf_start + 232#64)
+      | some p => (t.pc = VF_PC_vf_start + 4#64 ∧ RegsPreserved allClob s t ∧ MemEqOutside [(0x1060, 0x10e0), (0x1800, 0x30a0), stk s 80] s t) ∧ SigInMem t p
 
 /-- The digest in memory as the verify routines read it: `Defs.DigestInMem` without the single nodes, with the middle ranks given as numbers of plain
 words (`CodeW.Dig.plainNo`). -/
@@ -52,9 +52,9 @@ def HtSpec : Prop :=
     NodeRegs s .x12 .x13 .x14 msg.1 → NodeRegs s .x15 .x16 .x17 msg.2 →
     s.getReg .x22 = BitVec.ofNat 64 (0x30a0 + 32 * gd.pos.uLog) → nodeHiBit msg.1 = 0 → nodeHiBit msg.2 = 0 →
     SimRun verifyImage s (layersM gd.pos p authTop 3 0 msg) 108110 (fun t r c =>
-      (RegsPreserved (.x2 :: allClob) s t ∧ MemEqOutside [(0x1000, 0x1060), (0x1260, 0x1310), (0x1360, 0x1380), (0x1600, 0x1780), (0x3600, 0x38d0), (s.getReg .x2 |>.toNat, (s.getReg .x2 |>.toNat) + 144), stk s 208] s t) ∧ Cost c 106110 1740 ∧
+      (RegsPreserved (.x2 :: allClob) s t ∧ MemEqOutside [(0x1000, 0x1060), (0x1260, 0x1310), (0x1360, 0x1380), (0x1600, 0x1780), (0x3600, 0x38d0), (s.getReg .x2 |>.toNat, (s.getReg .x2 |>.toNat) + 144), stk s 208] s t) ∧ Cost c 104972 1740 ∧
       match r with
-      | none => t.pc = 0x10f0#64
-      | some k => t.pc = 0x10d0#64 ∧ t.getMem 0x1040#64 = k.extractLsb' 0 64 ∧ t.getMem 0x1048#64 = k.extractLsb' 64 64)
+      | none => t.pc = (VF_PC_vf_start + 232#64)
+      | some k => t.pc = (VF_PC_vf_start + 200#64) ∧ t.getMem 0x1040#64 = k.extractLsb' 0 64 ∧ t.getMem 0x1048#64 = k.extractLsb' 64 64)
 
 end ShrincsGolfCandidate.S2769.Machine

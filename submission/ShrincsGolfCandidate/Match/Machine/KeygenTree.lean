@@ -172,7 +172,7 @@ theorem rest1_spec {p : Word} (hc : CodeAt keygenImage p (rest1C ++ [0x00008067#
   refine ⟨_, s1.trans s2, by change u.getReg .x1 &&& ~~~1#64 = _; rw [u1], fun r hr => (MachineState.getReg_setPC ..).trans (ur r hr),
     (MachineState.getReg_setPC ..).trans u1, (MachineState.getReg_setPC ..).trans u2, fun a => (MachineState.getMem_setPC ..).trans (um a)⟩
 
-private theorem decode_jal_x0_m2744 : decodeInstruction 0xd30ff06f#32 = some (.base (.JAL .x0 (BitVec.ofInt 21 (-2768)))) := rfl
+private theorem decode_jal_x0_m2744 : decodeInstruction 0xd2cff06f#32 = some (.base (.JAL .x0 (BitVec.ofInt 21 (-2772)))) := rfl
 
 private theorem tail_rest1_spec {p : Word} {w : BitVec 32} {off : BitVec 21}
     (hc : CodeAt keygenImage p [w]) (hd : decodeInstruction w = some (.base (.JAL .x0 off)))
@@ -212,7 +212,7 @@ theorem kg_polyAt_spec (s : MachineState) (hpc : s.pc = KG_PC_poly_at) (x : Nat)
   obtain ⟨t2, s2, p2, r2, m2, v2⟩ := pa_body_gen_safe codeAt_KG_mulmod
     (CodeAt.sub codeAt_KG_poly_at 2 6 (by decide +kernel))
     (by have h := CodeAt.sub codeAt_KG_poly_at 8 3 (by decide +kernel); exact h)
-    ⟨0x151000ef#32, _, CodeAt.sub codeAt_KG_poly_at 11 1 (by decide +kernel), rfl, by decide⟩
+    ⟨0x155000ef#32, _, CodeAt.sub codeAt_KG_poly_at 11 1 (by decide +kernel), rfl, by decide⟩
     (by have h := CodeAt.sub codeAt_KG_poly_at 12 2 (by decide +kernel); exact h)
     (by decide) t1 (p1.trans (by decide)) x ADDR_COEF_A cs hx (Or.inl rfl) hcs1 ((r1 .x10 (by decide)).trans ha0) ((r1 .x11 (by decide)).trans ha1)
   obtain ⟨t3, s3, p3, r3, _, e2', m3⟩ := rest1_spec (CodeAt.sub codeAt_KG_poly_at 14 3 (by decide +kernel)) t2 (p2.trans (by decide)) F (by omega) (by omega) (by omega) ((r2 .x2 (by decide)).trans e2)
@@ -659,7 +659,7 @@ private theorem kg_leaf_step (F lf : Nat) (cs : List Nat) (s : MachineState) (hl
     simp only [t1, Result.toState, SymState.toState_getReg, kgLfASym.res, RegFile.get, E.eval, BinOp.eval, I.r26]
     rw [show (1#64 : Word) = BitVec.ofNat 64 1 from rfl, bv_ofNat_add]; congr 1
   -- call poly_at at idx 22
-  have hcallP : CallAt keygenImage (KTR 22) KG_PC_poly_at := ⟨0xc9cff0ef#32, _, CodeAt.sub codeAt_KG_ht_tree 22 1 (by decide +kernel), rfl, by decide⟩
+  have hcallP : CallAt keygenImage (KTR 22) KG_PC_poly_at := ⟨0xc98ff0ef#32, _, CodeAt.sub codeAt_KG_ht_tree 22 1 (by decide +kernel), rfl, by decide⟩
   obtain ⟨t2, sC1, pC1, ra1, rC1, mC1⟩ := call_step_safe hcallP t1 rfl
   have sp2 : (t2.getReg .x2).toNat = F := by rw [rC1 .x2 (by decide), rA .x2 (by decide), I.r2, bv_ofNat_toNat_of_lt (by omega)]
   have hcs2 : CoefAt t2 ADDR_COEF_A cs := ⟨hcsT.pos, hcsT.len, hcsT.lt, fun j hj => by
@@ -922,7 +922,7 @@ private theorem kg_htLeaf_inlined (s : MachineState) (F lf : Nat) (cs : List Nat
   set t7 := kgLfDSym.res.toState t6
   have rD : RegsPreserved [.x10] t6 t7 := SymState.regsPreserved rfl t6 _
   have mD : ∀ a, t7.getMem a = t6.getMem a := SymState.memEq_of_nil rfl t6 _
-  have hcallB : CallAt keygenImage (KTR 40) KG_PC_fold_buf := ⟨0xc98ff0ef#32, _, CodeAt.sub codeAt_KG_ht_tree 40 1 (by decide +kernel), rfl, by decide⟩
+  have hcallB : CallAt keygenImage (KTR 40) KG_PC_fold_buf := ⟨0xc94ff0ef#32, _, CodeAt.sub codeAt_KG_ht_tree 40 1 (by decide +kernel), rfl, by decide⟩
   obtain ⟨t8, sCB, pCB, raB, rCB, mCB⟩ := call_step_safe hcallB t7 rfl
   obtain ⟨t9, sFB, x10_9, x24_9, pFB, rFB, mFB⟩ := foldBuf_KG_safe t8 22 pCB ((rCB .x3 (by decide)).trans ((rD .x3 (by decide)).trans I2.r3)) (by decide) (by decide) (rCB .x10 (by decide))
   have r9 : RegsPreserved [.x1, .x5, .x6, .x10, .x24] t6 t9 :=

@@ -105,7 +105,7 @@ theorem end_run (PK : PackSpec) (s : MachineState) (o : Option Sig) (h : match o
     have s2 : Steps signImage (t195.res.toState s) 1 1 (tEx.res.toState (t195.res.toState s)) :=
       raw_m_steps 135 1 tEx (by decide) _ (by simp [Result.toState_pc, t195.res, E.eval]; decide) trivial
     refine ⟨3, 3, _, by decide, s1.trans s2, by decide, ?_, rfl, rfl, fun sig h => by cases h⟩
-    rw [CodeAt.fetch_at codeAt_SG_sg_start 136 0x00000073#32 rfl _ (by simp [Result.toState_pc, tEx.res, E.eval]; decide), decode_ecall]
+    rw [CodeAt.fetch_at codeAt_SG_sg_start (sgMainIdx 136) 0x00000073#32 rfl _ (by simp [Result.toState_pc, tEx.res, E.eval]; decide), decode_ecall]
   | some sig =>
     obtain ⟨p, h2, h3, h4, hro, ps, nds, gd, he, hn, hh, hs, hm, hg, rfl⟩ := h
     have s1 : Steps signImage s 1 1 (t198.res.toState s) := m_steps 160 1 t198 (by decide) s p trivial
@@ -120,13 +120,13 @@ theorem end_run (PK : PackSpec) (s : MachineState) (o : Option Sig) (h : match o
     refine ⟨_, _, _, ?_, (s1.trans s2).trans s3, ?_, ?_, rfl, rfl, fun sig h => ?_⟩
     · omega
     · omega
-    · rw [CodeAt.fetch_at codeAt_SG_sg_start 136 0x00000073#32 rfl _ (by simp [Result.toState_pc, t199.res, E.eval]; decide), decode_ecall]
+    · rw [CodeAt.fetch_at codeAt_SG_sg_start (sgMainIdx 136) 0x00000073#32 rfl _ (by simp [Result.toState_pc, t199.res, E.eval]; decide), decode_ecall]
     · cases h; exact hb
 
 /-! ### The whole run -/
 
-abbrev MAIN_STEPS (T L : Nat) : Nat := 11 + T + 47700 + 29 + L + 80003
-abbrev MAIN_CYC (T L : Nat) : Nat := 11 + T + 47700 + 158 + L + 80003
+abbrev MAIN_STEPS (T L : Nat) : Nat := 11 + T + 58320 + 29 + L + 80003
+abbrev MAIN_CYC (T L : Nat) : Nat := 11 + T + 58320 + 158 + L + 80003
 
 /-- The run from a state like the first one, with the loop as a hypothesis. -/
 theorem body_run (HT : HtTreeSpec3 signImage SG_PC_ht_tree) (PK : PackSpec) (seed prf : BitVec 128) (msg : Message) (s : MachineState) (L K : Nat)
@@ -156,8 +156,8 @@ theorem body_run (HT : HtTreeSpec3 signImage SG_PC_ht_tree) (PK : PackSpec) (see
   generalize t0.res.toState s = v at *
   generalize trBl 3 = B at *
   generalize trCyc 3 + msCyc 3 = C at *
-  refine srun (m := C + B + (1 + 47700 + 29 + L + 80003)) s1 ?_ (by unfold MAIN_STEPS; omega)
-  refine sbind hT (m₂ := 1 + 47700 + 29 + L + 80003) ?_ (by omega)
+  refine srun (m := C + B + (1 + 58320 + 29 + L + 80003)) s1 ?_ (by unfold MAIN_STEPS; omega)
+  refine sbind hT (m₂ := 1 + 58320 + 29 + L + 80003) ?_ (by omega)
   rintro u ⟨nds, mids, top⟩ c1 ⟨⟨p1, r1, M1⟩, hc1, hlv, -, htop⟩
   dsimp only at hlv htop ⊢
   have sp : (v.getReg .x2).toNat = 0xffe4f0 := by rw [q2]; rfl

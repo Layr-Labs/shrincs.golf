@@ -11,51 +11,43 @@ open ShrincsGolfCandidate.S2795.Machine.Specs
 
 set_option maxRecDepth 8000
 
-private theorem vf_mt : CodeAt verifyImage 0x2048#64 MtExpand.words := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 1042).take 29 = MtExpand.words := by decide +kernel
-  exact h ▸ List.take_prefix 29 (verifyImage.code.drop 1042)
+private theorem rowRecipeAt : CodeAt verifyImage 0x1000#64 verifyCode :=
+  ⟨by decide, by decide, by decide +kernel, List.prefix_rfl⟩
 
-private abbrev vf_main : BitVec 64 := 0x20bc#64
-private theorem codeAt_main : CodeAt verifyImage vf_main rodecCode := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 1071).take 19 = rodecCode := by decide +kernel
-  exact h ▸ List.take_prefix 19 (verifyImage.code.drop 1071)
+private def rowRecipeBootExitWords : List (BitVec 32) := [0x4f018113#32, 0x000011b7#32]
+shrincs_block rowRecipeBootExit := symRun {} rowRecipeBootExitWords 0x10f8#64 2
 
-private abbrev vf_lz : BitVec 64 := 0x2108#64
-private theorem codeAt_lz : CodeAt verifyImage vf_lz NibbleTail.vfWords := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 1090).take 14 = NibbleTail.vfWords := by decide +kernel
-  exact h ▸ List.take_prefix 14 (verifyImage.code.drop 1090)
+private theorem rowRecipeMtAt : CodeAt verifyImage 0x1000#64 MtExpand.words := by
+  have cut := CodeAt.sub rowRecipeAt 0 29 (by decide +kernel)
+  have words : (verifyCode.drop 0).take 29 = MtExpand.words := by decide +kernel
+  rwa [words] at cut
 
-private def exitCode : List (BitVec 32) := [0x4f018113#32, 0x000011b7#32, 0xd60ff06f#32]
-private abbrev vf_exit : BitVec 64 := 0x2140#64
-private theorem codeAt_exit : CodeAt verifyImage vf_exit exitCode := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 1104).take 3 = exitCode := by decide +kernel
-  exact h ▸ List.take_prefix 3 (verifyImage.code.drop 1104)
+private theorem rowRecipeRodAt : CodeAt verifyImage 0x1074#64 Rodec.rodecCode := by
+  have cut := CodeAt.sub rowRecipeAt 29 19 (by decide +kernel)
+  have words : (verifyCode.drop 29).take 19 = Rodec.rodecCode := by decide +kernel
+  rwa [words] at cut
 
-shrincs_block vfExit := symRun {} exitCode vf_exit 6
+private theorem rowRecipeLzAt : CodeAt verifyImage 0x10c0#64 NibbleTail.vfWords := by
+  have cut := CodeAt.sub rowRecipeAt 48 14 (by decide +kernel)
+  have words : (verifyCode.drop 48).take 14 = NibbleTail.vfWords := by decide +kernel
+  rwa [words] at cut
 
+private theorem rowRecipeBootExitAt : CodeAt verifyImage 0x10f8#64 rowRecipeBootExitWords := by
+  have cut := CodeAt.sub rowRecipeAt 62 2 (by decide +kernel)
+  have words : (verifyCode.drop 62).take 2 = rowRecipeBootExitWords := by decide +kernel
+  rwa [words] at cut
+
+/-- The relocated boot starts directly at 0x1000 and falls through to unpacking. -/
 theorem vf_rodec (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0xfffdd0#64) (hin : BootAt s) :
-    ∃ t, Steps verifyImage s 13367 13367 t ∧ t.pc = VF_PC_unpack_sig ∧
-      t.getReg .x1 = 0x1004#64 ∧ t.getReg .x2 = BitVec.ofNat 64 RO_R0 ∧
+    ∃ t, Steps verifyImage s 13365 13365 t ∧ t.pc = VF_PC_unpack_sig ∧
+      t.getReg .x1 = s.getReg .x1 ∧ t.getReg .x2 = BitVec.ofNat 64 RO_R0 ∧
       t.getReg .x3 = 0x1000#64 ∧ t.getReg .x4 = 0x1000000#64 ∧ VfTabsAt t ∧
       (∀ a : Word, a.toNat < RO_R0 → t.getMem a = s.getMem a) ∧
-      RegsPreserved [.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x10, .x17, .x28, .x29, .x30, .x31] s t := by
-  have hfC : fetch verifyImage s = some (.base (.JAL .x1 0x1048#21)) := by
-    rw [CodeAt.fetch_at codeAt_VF_vf_start 0 0x048010ef#32 rfl s (by rw [hpc]; decide)]; rfl
-  have h1 := Steps.of_jal_ra hfC
-  set s1 := (s.setReg .x1 (s.pc + 4#64)).setPC (s.pc + signExtend21 0x1048#21) with hs1
-  have hs1r : RegsPreserved [.x1] s s1 := fun r hr => by
-    rw [hs1, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (Ne.symm (by simpa using hr))]
-  have hs1m : ∀ a, s1.getMem a = s.getMem a := fun a => by
-    rw [hs1, MachineState.getMem_setPC, MachineState.getMem_setReg]
-  obtain ⟨z, hz, zpc, zsp, z6, z4, z3, z29, hleb, zr0, zr1, zr14, zmt, zm, zr⟩ := MtExpand.run vf_mt s1
-    (by change s.pc + _ = _; rw [hpc]; decide) (by rw [hs1r .x2 (by decide), hsp])
-    (hin.of_getMem_eq fun a _ => hs1m a)
+      RegsPreserved [.x2, .x3, .x4, .x5, .x6, .x7, .x10, .x17, .x28, .x29, .x30, .x31] s t := by
+  obtain ⟨z, hz, zpc, zsp, z6, z4, z3, z29, hleb, zr0, zr1, zr14, zmt, zm, zr⟩ :=
+    MtExpand.run rowRecipeMtAt s hpc hsp hin
   obtain ⟨s2, h2, s2pc, s2sp, s2dst, mainWords, mainMem, mainRegs⟩ :=
-    rd_run codeAt_main 0xfffe59 (by decide) (by decide) z (zpc.trans (by decide)) zsp z6 z4 z29
+    rd_run rowRecipeRodAt 0xfffe59 (by decide) (by decide) z (zpc.trans (by decide)) zsp z6 z4 z29
       (fun i hi => hleb i (by omega))
   have htail_src : ∀ j < 124, s2.getByte (BitVec.ofNat 64 (0xffff79 + j)) = NibbleTail.lzData j := by
     intro j hj
@@ -73,25 +65,22 @@ theorem vf_rodec (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2
       unfold byteOffset; rw [BitVec.toNat_and, bv_ofNat_toNat_of_lt (by omega), show (7#64 : Word).toNat = 2 ^ 3 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]; omega
     rw [hal, hbo, hdw]
   have hs2x4 : s2.getReg .x4 = 0x1000000#64 := (mainRegs .x4 (by decide)).trans z4
-  obtain ⟨u, hrun, up, ur, uRo, um⟩ := NibbleTail.run_vf codeAt_lz 0xffff79 (by decide) (by decide) s2
+  obtain ⟨u, hrun, up, ur, uRo, um⟩ := NibbleTail.run_vf rowRecipeLzAt 0xffff79 (by decide) (by decide) s2
     (s2pc.trans (by decide)) s2sp s2dst hs2x4 htail_src hpre
-  have hx := symRun_sound vfExit codeAt_exit u (up.trans (by decide)) trivial
-  set t := vfExit.res.toState u
+  have hx := symRun_sound rowRecipeBootExit rowRecipeBootExitAt u (up.trans (by decide)) trivial
+  set t := rowRecipeBootExit.res.toState u
   have tr : RegsPreserved [.x2, .x3] u t := SymState.regsPreserved (by decide) u _
   have tm : ∀ a, t.getMem a = u.getMem a := fun a => rfl
   have tm0 : ∀ a : Word, a.toNat < 0xfffda8 → t.getMem a = s2.getMem a :=
     fun a ha => (tm a).trans (um a ha)
-  let clobbered : List Reg := [.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x10, .x17, .x28, .x29, .x30, .x31]
+  let clobbered : List Reg := [.x2, .x3, .x4, .x5, .x6, .x7, .x10, .x17, .x28, .x29, .x30, .x31]
   have r2 : RegsPreserved clobbered s s2 := by
-    have r1 : RegsPreserved clobbered s z := hs1r.trans zr (by decide) (by decide)
-    exact r1.trans mainRegs (fun _ h => h) (by decide)
+    exact zr.trans mainRegs (by decide) (by decide)
   have ru : RegsPreserved clobbered s u := r2.trans ur (fun _ h => h) (by decide)
   have clob : RegsPreserved clobbered s t := ru.trans tr (fun _ h => h) (by decide)
-  refine ⟨t, Steps.of_eq ((((h1.trans hz).trans h2).trans hrun).trans hx) rfl rfl, rfl,
+  refine ⟨t, Steps.of_eq (((hz.trans h2).trans hrun).trans hx) rfl rfl, rfl,
     ?_, ?_, rfl, ?_, ⟨?_, ?_, ?_, ?_, ?_⟩, ?_, clob⟩
-  · have hs : s1.getReg .x1 = 0x1004#64 := by
-      rw [hs1, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hpc]; decide
-    rw [tr .x1 (by decide), ur .x1 (by decide), mainRegs .x1 (by decide), zr .x1 (by decide), hs]
+  · exact clob .x1 (by decide)
   · have hu3 := (ur .x3 (by decide)).trans ((mainRegs .x3 (by decide)).trans z3)
     change u.getReg .x3 + 0x4f0#64 = BitVec.ofNat 64 RO_R0
     rw [hu3]; decide
@@ -111,6 +100,6 @@ theorem vf_rodec (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2
   · intro k hk; rw [tm]; exact uRo k hk
   · intro a ha
     unfold RO_R0 at ha
-    exact (tm0 a (by omega)).trans ((mainMem a (.inl (by omega))).trans ((zm a (.inl ha)).trans (hs1m a)))
+    exact (tm0 a (by omega)).trans ((mainMem a (.inl (by omega))).trans (zm a (.inl ha)))
 
 end ShrincsGolfCandidate.S2769.Machine.Rodec

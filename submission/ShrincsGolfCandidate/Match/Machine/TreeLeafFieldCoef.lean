@@ -48,7 +48,7 @@ theorem cf_save (s : MachineState) (hpc : s.pc = SG_PC_coefs) (F g H : Nat) (hg 
       t.getReg .x2 = BitVec.ofNat 64 F ∧ t.getReg .x13 = BitVec.ofNat 64 (min 4 (H - 4 * g)) ∧ Saved F s t ∧ MemEqOutside [(F, F + 64)] s t := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
   obtain ⟨t0, s0, p0, e2, r0, sl0, ou0⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_coefs 0 2 (by decide +kernel)) 6 (by decide)
-    0xfc0#12 0x1814#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
+    0xfc0#12 0x17dc#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
     (SgSave.sp_sub 64 _ hsp (by decide) (by decide) (by omega)) hF8 (by omega)
   have m0 : MemEqOutside [(F, F + 64)] s t0 := SgSave.save_out (F := F) (j := 6) (by omega) ou0 64 (by decide)
   have w0 : Saved F s t0 :=

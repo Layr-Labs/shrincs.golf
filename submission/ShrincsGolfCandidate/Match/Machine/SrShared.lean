@@ -66,8 +66,8 @@ structure SrAt (image : Image) (b : Word) : Prop where
   pair : CodeAt image (ad b 530) CODE_ms_pair
   next : CodeAt image (ad b 540) CODE_ms_next_pair
   read : CodeAt image (ad b 556) CODE_ms_read
-  merge : CodeAt image (ad b 583) CODE_hash_merge_m
-  hout : CodeAt image (ad b 601) CODE_hout_nodem ∨ CodeAt image (ad b 601) CODE_KG_hout_nodem
+  merge : CodeAt image (ad b 584) CODE_hash_merge_m
+  hout : CodeAt image (ad b 602) CODE_hout_nodem ∨ CodeAt image (ad b 602) CODE_KG_hout_nodem
 
 private def hnmKGBlk : List (BitVec 32) := CODE_KG_hout_nodem.take 10
 shrincs_block hnmKGSym := symRun {} hnmKGBlk 0x1000#64 20

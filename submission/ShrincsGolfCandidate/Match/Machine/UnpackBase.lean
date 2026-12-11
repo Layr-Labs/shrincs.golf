@@ -45,19 +45,19 @@ theorem Go.loop {I : Nat → MachineState → Prop} {n a : Nat} (hstep : ∀ i <
       exact ⟨u, (h1.trans h3).mono (by rw [Nat.succ_mul]), h4⟩
   exact this n le_rfl
 
-/-- Address of instruction `k` of `unpack_sig` (0-indexed, len 107 at `0x16a8`). -/
-abbrev PU (k : Nat) : Word := BitVec.ofNat 64 (0x16a8 + 4 * k)
+/-- Address of instruction `k` of `unpack_sig` (0-indexed, len 87 at `0x1100`). -/
+abbrev PU (k : Nat) : Word := BitVec.ofNat 64 (0x1100 + 4 * k)
 abbrev ucut (k len : Nat) : List (BitVec 32) := (CODE_unpack_sig.drop k).take len
 
-theorem codeU (k len : Nat) (h : k + len ≤ 107) : CodeAt verifyImage (PU k) (ucut k len) := by
-  have hlen : CODE_unpack_sig.length = 107 := by decide +kernel
+theorem codeU (k len : Nat) (h : k + len ≤ 87) : CodeAt verifyImage (PU k) (ucut k len) := by
+  have hlen : CODE_unpack_sig.length = 87 := by decide +kernel
   have h1 := CodeAt.sub codeAt_VF_unpack_sig k len (by omega)
   have h2 : VF_PC_unpack_sig + BitVec.ofNat 64 (4 * k) = PU k := by
-    rw [show VF_PC_unpack_sig = BitVec.ofNat 64 0x16a8 from rfl, bv_ofNat_add]
+    rw [show VF_PC_unpack_sig = BitVec.ofNat 64 0x1100 from rfl, bv_ofNat_add]
   rwa [h2] at h1
 
 theorem go_sym {cfg : Config} {k len fuel : Nat} {r : Result} (hrun : symRun cfg (ucut k len) (PU k) fuel = some r)
-    (n : Nat) (h : k + len ≤ 107) (hn : r.steps ≤ n ∧ r.cycles ≤ n) (s : MachineState) (hpc : s.pc = PU k) (hobl : r.obligs s) : Go n s (r.toState s) :=
+    (n : Nat) (h : k + len ≤ 87) (hn : r.steps ≤ n ∧ r.cycles ≤ n) (s : MachineState) (hpc : s.pc = PU k) (hobl : r.obligs s) : Go n s (r.toState s) :=
   ⟨_, _, hn.1, hn.2, symRun_sound hrun (codeU k len h) s hpc hobl⟩
 
 /-! ### Words -/
@@ -220,16 +220,17 @@ private theorem r3_readBuffer_eq_sum (s : MachineState) (ptr0 n : Nat) (hn8 : n 
   · rw [BitVec.getLsbD_of_ge _ _ (by omega),
         Nat.testBit_lt_two_pow (lt_of_lt_of_le hlt (Nat.pow_le_pow_right (by decide) (by omega)))]
 
-private theorem r3_llb_loop (ptr0 n : Nat) (hn8 : n ≤ 8) (hmem : ptr0 + n ≤ 0x1000000) :
+private theorem r3_llb_loop {img : Image} {readerPC : Word}
+    (code : CodeAt img readerPC CODE_load_le_bytes) (ptr0 n : Nat) (hn8 : n ≤ 8) (hmem : ptr0 + n ≤ 0x1000000) :
     ∀ (rem k : Nat), k + (rem + 1) = n → ∀ s : MachineState,
-      s.pc = VF_PC_load_le_bytes + BitVec.ofNat 64 (4 * 4) →
+      s.pc = readerPC + BitVec.ofNat 64 (4 * 4) →
       s.getReg .x10 = BitVec.ofNat 64 (∑ i ∈ Finset.range k, (s.getByte (BitVec.ofNat 64 (ptr0 + i))).toNat * 2 ^ (8 * i)) →
       s.getReg .x6 = BitVec.ofNat 64 (8 * k) →
       s.getReg .x7 = BitVec.ofNat 64 (ptr0 + n) →
       s.getReg .x8 = BitVec.ofNat 64 (ptr0 + k) →
       ∃ t : MachineState,
-        Steps verifyImage s (6 * (rem + 1)) (6 * (rem + 1)) t ∧
-        t.pc = VF_PC_load_le_bytes + BitVec.ofNat 64 (4 * 10) ∧
+        Steps img s (6 * (rem + 1)) (6 * (rem + 1)) t ∧
+        t.pc = readerPC + BitVec.ofNat 64 (4 * 10) ∧
         t.getReg .x10 = BitVec.ofNat 64 (∑ i ∈ Finset.range n, (s.getByte (BitVec.ofNat 64 (ptr0 + i))).toNat * 2 ^ (8 * i)) ∧
         t.getReg .x8 = BitVec.ofNat 64 (ptr0 + n) ∧
         RegsPreserved llbR3Clob s t ∧
@@ -238,15 +239,15 @@ private theorem r3_llb_loop (ptr0 n : Nat) (hn8 : n ≤ 8) (hmem : ptr0 + n ≤ 
   induction rem with
   | zero =>
     intro k hkn s hpc hx10 hx6 hx7 hx8
-    have hf : fetch verifyImage s = some (.base (.LBU .x28 .x8 0#12)) := by
-      rw [CodeAt.fetch_at codeAt_VF_load_le_bytes 4 0x00044e03#32 rfl s hpc]; rfl
+    have hf : fetch img s = some (.base (.LBU .x28 .x8 0#12)) := by
+      rw [CodeAt.fetch_at code 4 0x00044e03#32 rfl s hpc]; rfl
     have haddr : s.getReg .x8 + signExtend12 0#12 = BitVec.ofNat 64 (ptr0 + k) := by rw [hx8]; simp [signExtend12]
     have hval : accessValid (s.getReg .x8 + signExtend12 0#12) 1 = true := by
       rw [haddr]; exact accessValid_of_nat _ 1 (by rw [bv_ofNat_toNat_of_lt (by omega)]; unfold MEMORY_BYTES; omega) (Nat.mod_one _)
     have hstLbu := Steps.of_lbu hf hval
     set u1 := (s.setReg .x28 ((s.getByte (s.getReg .x8 + signExtend12 0#12)).zeroExtend 64)).setPC (s.pc + 4#64) with hu1
-    have hu1pc : u1.pc = VF_PC_load_le_bytes + BitVec.ofNat 64 (4 * 5) := by change s.pc + 4#64 = _; rw [hpc, BitVec.add_assoc]; rfl
-    have hstB := symRun_reloc r3LlbBodySym rfl (CodeAt.sub codeAt_VF_load_le_bytes 5 5 (by decide)) u1 hu1pc (by simp [Result.obligs, r3LlbBodySym.res, Oblig.all])
+    have hu1pc : u1.pc = readerPC + BitVec.ofNat 64 (4 * 5) := by change s.pc + 4#64 = _; rw [hpc, BitVec.add_assoc]; rfl
+    have hstB := symRun_reloc r3LlbBodySym rfl (CodeAt.sub code 5 5 (by decide)) u1 hu1pc (by simp [Result.obligs, r3LlbBodySym.res, Oblig.all])
     set u2 := r3LlbBodySym.res.st.toState u1 _ with hu2
     have hr1 : RegsPreserved llbR3Clob s u1 := fun r hr => by
       have hne : Reg.x28 ≠ r := fun h => hr (by subst h; decide)
@@ -273,15 +274,15 @@ private theorem r3_llb_loop (ptr0 n : Nat) (hn8 : n ≤ 8) (hmem : ptr0 + n ≤ 
     · simp only [hu2, SymState.toState_getReg, r3LlbBodySym.res, RegFile.get, E.eval, BinOp.eval, u1_8, hadd1]
   | succ r ih =>
     intro k hkn s hpc hx10 hx6 hx7 hx8
-    have hf : fetch verifyImage s = some (.base (.LBU .x28 .x8 0#12)) := by
-      rw [CodeAt.fetch_at codeAt_VF_load_le_bytes 4 0x00044e03#32 rfl s hpc]; rfl
+    have hf : fetch img s = some (.base (.LBU .x28 .x8 0#12)) := by
+      rw [CodeAt.fetch_at code 4 0x00044e03#32 rfl s hpc]; rfl
     have haddr : s.getReg .x8 + signExtend12 0#12 = BitVec.ofNat 64 (ptr0 + k) := by rw [hx8]; simp [signExtend12]
     have hval : accessValid (s.getReg .x8 + signExtend12 0#12) 1 = true := by
       rw [haddr]; exact accessValid_of_nat _ 1 (by rw [bv_ofNat_toNat_of_lt (by omega)]; unfold MEMORY_BYTES; omega) (Nat.mod_one _)
     have hstLbu := Steps.of_lbu hf hval
     set u1 := (s.setReg .x28 ((s.getByte (s.getReg .x8 + signExtend12 0#12)).zeroExtend 64)).setPC (s.pc + 4#64) with hu1
-    have hu1pc : u1.pc = VF_PC_load_le_bytes + BitVec.ofNat 64 (4 * 5) := by change s.pc + 4#64 = _; rw [hpc, BitVec.add_assoc]; rfl
-    have hstB := symRun_reloc r3LlbBodySym rfl (CodeAt.sub codeAt_VF_load_le_bytes 5 5 (by decide)) u1 hu1pc (by simp [Result.obligs, r3LlbBodySym.res, Oblig.all])
+    have hu1pc : u1.pc = readerPC + BitVec.ofNat 64 (4 * 5) := by change s.pc + 4#64 = _; rw [hpc, BitVec.add_assoc]; rfl
+    have hstB := symRun_reloc r3LlbBodySym rfl (CodeAt.sub code 5 5 (by decide)) u1 hu1pc (by simp [Result.obligs, r3LlbBodySym.res, Oblig.all])
     set u2 := r3LlbBodySym.res.st.toState u1 _ with hu2
     have hr1 : RegsPreserved llbR3Clob s u1 := fun r hr => by
       have hne : Reg.x28 ≠ r := fun h => hr (by subst h; decide)
@@ -302,7 +303,7 @@ private theorem r3_llb_loop (ptr0 n : Nat) (hn8 : n ≤ 8) (hmem : ptr0 + n ≤ 
       rw [BitVec.ult, bv_ofNat_toNat_of_lt (by omega : ptr0 + (k + 1) < 2 ^ 64),
           bv_ofNat_toNat_of_lt (by omega : ptr0 + n < 2 ^ 64), decide_eq_true (by omega)]
     have hsh : (BitVec.ofNat 64 (8 * k)).toNat % 64 = 8 * k := by rw [bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
-    have hu2pc : u2.pc = VF_PC_load_le_bytes + BitVec.ofNat 64 (4 * 4) := by
+    have hu2pc : u2.pc = readerPC + BitVec.ofNat 64 (4 * 4) := by
       simp only [hu2, SymState.toState_pc, r3LlbBodySym.res, E.eval, BinOp.eval, CmpOp.eval, u1_8, u1_7, hadd1, hultT, ↓reduceIte]
       exact bv_reloc_off _ _ _ _ rfl
     have hu2_10 : u2.getReg .x10 = BitVec.ofNat 64 (∑ i ∈ Finset.range (k + 1), (u2.getByte (BitVec.ofNat 64 (ptr0 + i))).toNat * 2 ^ (8 * i)) := by
@@ -322,24 +323,29 @@ private theorem r3_llb_loop (ptr0 n : Nat) (hn8 : n ≤ 8) (hmem : ptr0 + n ≤ 
       (hr1.trans hr2 (fun _ h => h) (fun _ h => h)).trans hregR (fun _ h => h) (fun _ h => h),
       fun a => (hmemR a).trans (hm2 a)⟩
 
-theorem call_llb_r3 (s : MachineState) (hpc : s.pc = VF_PC_load_le_bytes + 4#64) (sig : Sig) (hraw : readBuffer s 80 S_BYTES = sig) (p n : Nat)
+/-- A bounded run of the shared little-endian reader in either verifier image. -/
+abbrev RowRead (img : Image) (n : Nat) (s t : MachineState) : Prop :=
+  ∃ k c, k ≤ n ∧ c ≤ n ∧ Steps img s k c t
+
+theorem call_llb_at {img : Image} {readerPC : Word}
+    (code : CodeAt img readerPC CODE_load_le_bytes) (s : MachineState) (hpc : s.pc = readerPC + 4#64) (sig : Sig) (hraw : readBuffer s 80 S_BYTES = sig) (p n : Nat)
     (hn1 : 1 ≤ n) (hn8 : n ≤ 8) (hj : 80 ≤ p ∧ p + n ≤ 2838) (h8 : s.getReg .x8 = BitVec.ofNat 64 p) (h11 : s.getReg .x11 = BitVec.ofNat 64 n) :
-    ∃ t, Go (4 + 6 * n) s t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
+    ∃ t, RowRead img (4 + 6 * n) s t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       t.getReg .x10 = BitVec.ofNat 64 (byt sig (p - 80) n) ∧ t.getReg .x8 = BitVec.ofNat 64 (p + n) ∧
       RegsPreserved llbR3Clob s t ∧ ∀ a, t.getMem a = s.getMem a := by
   obtain ⟨rem, rfl⟩ : ∃ rem, n = rem + 1 := ⟨n - 1, by omega⟩
-  have hstI := symRun_reloc r3LlbInitSym rfl (CodeAt.sub codeAt_VF_load_le_bytes 1 3 (by decide)) s hpc (by simp [Result.obligs, r3LlbInitSym.res, Oblig.all])
+  have hstI := symRun_reloc r3LlbInitSym rfl (CodeAt.sub code 1 3 (by decide)) s hpc (by simp [Result.obligs, r3LlbInitSym.res, Oblig.all])
   set u := r3LlbInitSym.res.st.toState s _ with hu
-  have hupc : u.pc = VF_PC_load_le_bytes + BitVec.ofNat 64 (4 * 4) := by
+  have hupc : u.pc = readerPC + BitVec.ofNat 64 (4 * 4) := by
     simp only [hu, SymState.toState_pc, r3LlbInitSym.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
   have hrI : RegsPreserved llbR3Clob s u := SymState.regsPreserved rfl s _
   have hmI : ∀ a, u.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
   have hu7 : u.getReg .x7 = BitVec.ofNat 64 (p + (rem + 1)) := by
     simp only [hu, SymState.toState_getReg, r3LlbInitSym.res, RegFile.get, E.eval, BinOp.eval, h8, h11, bv_ofNat_add]
-  obtain ⟨v, hstL, hvpc, hv10, hv8, hrL, hmL⟩ := r3_llb_loop p (rem + 1) hn8 (by omega) rem 0 (by omega) u hupc
+  obtain ⟨v, hstL, hvpc, hv10, hv8, hrL, hmL⟩ := r3_llb_loop code p (rem + 1) hn8 (by omega) rem 0 (by omega) u hupc
     (by simp [hu, r3LlbInitSym.res, RegFile.get, E.eval]) (by simp [hu, r3LlbInitSym.res, RegFile.get, E.eval])
     hu7 (by simp [hu, r3LlbInitSym.res, RegFile.get, E.eval, h8])
-  have hret := Steps.of_ret codeAt_VF_load_le_bytes 10 rfl v hvpc
+  have hret := Steps.of_ret code 10 rfl v hvpc
   have hall : RegsPreserved llbR3Clob s v := hrI.trans hrL (fun _ h => h) (fun _ h => h)
   have hbytes : ∀ a, u.getByte a = s.getByte a := fun a => by unfold MachineState.getByte; rw [hmI]
   refine ⟨_, ⟨_, _, by simp [r3LlbInitSym.res], by simp [r3LlbInitSym.res], (hstI.trans hstL).trans hret⟩,
@@ -350,30 +356,49 @@ theorem call_llb_r3 (s : MachineState) (hpc : s.pc = VF_PC_load_le_bytes + 4#64)
   simp only [hbytes]
   rw [r3_readBuffer_eq_sum s p (rem + 1) hn8, byt, ← rb_num hraw (p - 80) (rem + 1) (by omega), show 80 + (p - 80) = p by omega]
 
-theorem call_load8_r3 (s : MachineState) (hpc : s.pc = VF_PC_load_le_bytes) (sig : Sig) (hraw : readBuffer s 80 S_BYTES = sig) (p : Nat)
+theorem call_load8_at {img : Image} {readerPC : Word}
+    (code : CodeAt img readerPC CODE_load_le_bytes) (s : MachineState) (hpc : s.pc = readerPC) (sig : Sig) (hraw : readBuffer s 80 S_BYTES = sig) (p : Nat)
     (hj : 80 ≤ p ∧ p + 8 ≤ 2838) (h8 : s.getReg .x8 = BitVec.ofNat 64 p) :
-    ∃ t, Go 53 s t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
+    ∃ t, RowRead img 53 s t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       t.getReg .x10 = BitVec.ofNat 64 (byt sig (p - 80) 8) ∧ t.getReg .x8 = BitVec.ofNat 64 (p + 8) ∧
       RegsPreserved load8R3Clob s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  have hst0 := symRun_reloc r3Llb0Sym rfl (by simpa [r3Llb0] using CodeAt.sub codeAt_VF_load_le_bytes 0 1 (by decide)) s hpc (by simp [Result.obligs, r3Llb0Sym.res, Oblig.all])
+  have hst0 := symRun_reloc r3Llb0Sym rfl (by simpa [r3Llb0] using CodeAt.sub code 0 1 (by decide)) s hpc (by simp [Result.obligs, r3Llb0Sym.res, Oblig.all])
   set u := r3Llb0Sym.res.st.toState s _ with hu
-  have hupc : u.pc = VF_PC_load_le_bytes + 4#64 := by
+  have hupc : u.pc = readerPC + 4#64 := by
     simp only [hu, SymState.toState_pc, r3Llb0Sym.res, E.eval]; exact bv_reloc_eq _ _ _ rfl
   have hr0 : RegsPreserved [.x11] s u := SymState.regsPreserved rfl s _
   have hm0 : ∀ a, u.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
   have hrawU : readBuffer u 80 S_BYTES = sig := by
     rw [← hraw]; apply BitVec.eq_of_getLsbD_eq; intro b hb
     rw [readBuffer_getLsbD u 80 S_BYTES b hb, readBuffer_getLsbD s 80 S_BYTES b hb]; unfold MachineState.getByte; rw [hm0]
-  obtain ⟨t, gt, pt, t10, t8, rt, mt⟩ := call_llb_r3 u hupc sig hrawU p 8 (by decide) (by decide) hj
+  obtain ⟨t, gt, pt, t10, t8, rt, mt⟩ := call_llb_at code u hupc sig hrawU p 8 (by decide) (by decide) hj
     ((hr0 .x8 (by decide)).trans h8) (by simp [hu, r3Llb0Sym.res, RegFile.get, E.eval])
-  exact ⟨t, (Go.trans ⟨1, 1, le_rfl, le_rfl, hst0⟩ gt).mono (by decide), by rw [pt, hr0 .x1 (by decide)],
-    t10, t8, hr0.trans rt (by decide) (by decide), fun a => (mt a).trans (hm0 a)⟩
+  obtain ⟨k, c, hk, hc, run⟩ := gt
+  exact ⟨t, ⟨1 + k, 1 + c, by omega, by omega, hst0.trans run⟩,
+    by rw [pt, hr0 .x1 (by decide)], t10, t8,
+    hr0.trans rt (by decide) (by decide), fun a => (mt a).trans (hm0 a)⟩
 
-/-! ### R3 `divmod_limbs32` (14 words, fixed 40 limbs, 326 steps / 566 cycles) -/
+theorem call_llb_r3 (s : MachineState) (hpc : s.pc = VF_PC_load_le_bytes + 4#64) (sig : Sig) (hraw : readBuffer s 80 S_BYTES = sig) (p n : Nat)
+    (hn1 : 1 ≤ n) (hn8 : n ≤ 8) (hj : 80 ≤ p ∧ p + n ≤ 2838) (h8 : s.getReg .x8 = BitVec.ofNat 64 p) (h11 : s.getReg .x11 = BitVec.ofNat 64 n) :
+    ∃ t, Go (4 + 6 * n) s t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
+      t.getReg .x10 = BitVec.ofNat 64 (byt sig (p - 80) n) ∧ t.getReg .x8 = BitVec.ofNat 64 (p + n) ∧
+      RegsPreserved llbR3Clob s t ∧ ∀ a, t.getMem a = s.getMem a :=
+  call_llb_at codeAt_VF_load_le_bytes s hpc sig hraw p n hn1 hn8 hj h8 h11
+
+theorem call_load8_r3 (s : MachineState) (hpc : s.pc = VF_PC_load_le_bytes) (sig : Sig) (hraw : readBuffer s 80 S_BYTES = sig) (p : Nat)
+    (hj : 80 ≤ p ∧ p + 8 ≤ 2838) (h8 : s.getReg .x8 = BitVec.ofNat 64 p) :
+    ∃ t, Go 53 s t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
+      t.getReg .x10 = BitVec.ofNat 64 (byt sig (p - 80) 8) ∧ t.getReg .x8 = BitVec.ofNat 64 (p + 8) ∧
+      RegsPreserved load8R3Clob s t ∧ ∀ a, t.getMem a = s.getMem a :=
+  call_load8_at codeAt_VF_load_le_bytes s hpc sig hraw p hj h8
+
+/-! ### R3 `divmod_limbs32` (14 words, one entry for fixed width and one for decreasing widths) -/
 
 abbrev ADDR_SMALL_LIMBS : Word := 0x1800#64
 
-private def r3DmlInit : List (BitVec 32) := CODE_divmod_limbs32.take 4
+abbrev r3DmlClob : List Reg := [.x5, .x6, .x7, .x10, .x28, .x29]
+
+private def r3DmlInit : List (BitVec 32) := (CODE_divmod_limbs32.drop 1).take 3
 private def r3DmlLoop : List (BitVec 32) := (CODE_divmod_limbs32.drop 4).take 8
 private def r3DmlFin  : List (BitVec 32) := (CODE_divmod_limbs32.drop 12).take 1
 
@@ -395,7 +420,7 @@ private theorem r3_dml_loop (N D : Nat) (hD0 : 0 < D) (hD32 : D < 2 ^ 32) :
         t.pc = VF_PC_divmod_limbs32 + BitVec.ofNat 64 (4 * 12) ∧
         t.getReg .x7 = BitVec.ofNat 64 (N % D) ∧
         (∀ j < 40, t.getMem (ADDR_SMALL_LIMBS + BitVec.ofNat 64 (8 * j)) = BitVec.ofNat 64 (((N / D) / 2 ^ (32 * j)) % 2 ^ 32)) ∧
-        RegsPreserved divmodLimbs32Clob s t ∧
+        RegsPreserved r3DmlClob s t ∧
         MemEqOutside [(0x1800, 0x1800 + 8 * (i + 1))] s t := by
   intro i
   induction i with
@@ -405,7 +430,7 @@ private theorem r3_dml_loop (N D : Nat) (hD0 : 0 < D) (hD32 : D < 2 ^ 32) :
     have hstL := symRun_reloc r3DmlLoopSym rfl (CodeAt.sub codeAt_VF_divmod_limbs32 4 8 (by decide)) s hpc (by
       simp only [Result.obligs, r3DmlLoopSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, hx5, haddr0, BitVec.add_zero, and_true]; decide)
     set t := r3DmlLoopSym.res.st.toState s _ with ht
-    have hregL : RegsPreserved divmodLimbs32Clob s t := SymState.regsPreserved (by decide) s _
+    have hregL : RegsPreserved r3DmlClob s t := SymState.regsPreserved (by decide) s _
     have hlimb0 : s.getMem ADDR_SMALL_LIMBS = BitVec.ofNat 64 (N % 2 ^ 32) := by simpa [haddr0] using hlo 0 le_rfl
     have hrem : (N / 2 ^ 32) % D < D := Nat.mod_lt _ hD0
     have hcur_eq : (BitVec.ofNat 64 ((N / 2 ^ 32) % D) <<< 32) ||| BitVec.ofNat 64 (N % 2 ^ 32) =
@@ -467,7 +492,7 @@ private theorem r3_dml_loop (N D : Nat) (hD0 : 0 < D) (hD32 : D < 2 ^ 32) :
       simp only [Result.obligs, r3DmlLoopSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, hx5, ← haddrI, BitVec.add_zero, and_true]
       exact accessValid_of_nat _ 8 (by rw [haddrI_toNat]; unfold MEMORY_BYTES; omega) (by rw [haddrI_toNat]; omega))
     set u := r3DmlLoopSym.res.st.toState s _ with hu
-    have hregL : RegsPreserved divmodLimbs32Clob s u := SymState.regsPreserved (by decide) s _
+    have hregL : RegsPreserved r3DmlClob s u := SymState.regsPreserved (by decide) s _
     have hdec : addrI + 18446744073709551608#64 = ADDR_SMALL_LIMBS + BitVec.ofNat 64 (8 * i) := by
       rw [show (18446744073709551608#64 : Word) = BitVec.ofNat 64 (2 ^ 64 - 8) from rfl,
           bv_add_neg_imm (by rw [haddrI_toNat]; omega), haddrI_toNat]
@@ -540,38 +565,210 @@ private theorem r3_dml_loop (N D : Nat) (hD0 : 0 < D) (hD32 : D < 2 ^ 32) :
     have h0 := ha _ List.mem_cons_self
     rw [hmemR a (by intro r hr; simp at hr; subst hr; omega), hmem_u a (by intro heq; rw [heq, haddrI_toNat] at h0; omega)]
 
-theorem call_dml_r3 (s : MachineState) (hpc : s.pc = VF_PC_divmod_limbs32) (N D : Nat) (hD0 : 0 < D) (hD : D < 2 ^ 32) (hl : LimbsInMem s 40 N)
+/-- Enter the long division at an already initialized most-significant limb.
+The omitted limbs are zero before and after the division. -/
+theorem dml_prefix (s : MachineState) (hpc : s.pc = VF_PC_divmod_limbs32 + 16#64)
+    (N D i : Nat) (hD0 : 0 < D) (hD : D < 2 ^ 32) (hi : i < 40)
+    (hN : N < 2 ^ (32 * (i + 1))) (hl : LimbsInMem s 40 N)
+    (h5 : s.getReg .x5 = ADDR_SMALL_LIMBS + BitVec.ofNat 64 (8 * i))
+    (h6 : s.getReg .x6 = ADDR_SMALL_LIMBS) (h7 : s.getReg .x7 = 0#64)
     (h10 : s.getReg .x10 = BitVec.ofNat 64 D) :
-    ∃ t, Go 566 s t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = BitVec.ofNat 64 (N % D) ∧ LimbsInMem t 40 (N / D) ∧
-      RegsPreserved divmodLimbs32Clob s t ∧ MemEqOutside [(0x1800, 0x1940)] s t := by
-  have hstI := symRun_reloc r3DmlInitSym rfl (by simpa [r3DmlInit] using CodeAt.sub codeAt_VF_divmod_limbs32 0 4 (by decide)) s hpc (by simp [Result.obligs, r3DmlInitSym.res, Oblig.all])
-  set u := r3DmlInitSym.res.st.toState s _ with hu
-  have hupc : u.pc = VF_PC_divmod_limbs32 + BitVec.ofNat 64 (4 * 4) := by
-    simp only [hu, SymState.toState_pc, r3DmlInitSym.res, E.eval]; exact bv_reloc_eq _ _ _ rfl
-  have hrI : RegsPreserved divmodLimbs32Clob s u := SymState.regsPreserved rfl s _
-  have hmI : ∀ a, u.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
-  have hu5 : u.getReg .x5 = ADDR_SMALL_LIMBS + BitVec.ofNat 64 (8 * 39) := by
-    simp only [hu, SymState.toState_getReg, r3DmlInitSym.res, RegFile.get, E.eval, BinOp.eval]; decide
-  have hu6 : u.getReg .x6 = ADDR_SMALL_LIMBS := by
-    simp only [hu, SymState.toState_getReg, r3DmlInitSym.res, RegFile.get, E.eval, BinOp.eval]
-  have hu7 : u.getReg .x7 = BitVec.ofNat 64 ((N / 2 ^ (32 * 40)) % D) := by
-    rw [Nat.div_eq_of_lt hl.1, Nat.zero_mod]; simp [hu, r3DmlInitSym.res, RegFile.get, E.eval]
-  have hu10 : u.getReg .x10 = BitVec.ofNat 64 D := by simp [hu, r3DmlInitSym.res, RegFile.get, E.eval, h10]
-  obtain ⟨v, hstL, hvpc, hv7, hvmem, hrL, hmL⟩ := r3_dml_loop N D hD0 hD 39 (by decide) u hupc hu5 hu6 hu7 hu10
-    (fun j hj => by rw [hmI]; exact hl.2 j (by omega)) (fun j hj1 hj2 => by omega)
+    ∃ t, Go (14 * (i + 1) + 2) s t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
+      t.getReg .x10 = BitVec.ofNat 64 (N % D) ∧ LimbsInMem t 40 (N / D) ∧
+      RegsPreserved r3DmlClob s t ∧ MemEqOutside [(0x1800, 0x1940)] s t := by
+  have hu7 : s.getReg .x7 = BitVec.ofNat 64 ((N / 2 ^ (32 * (i + 1))) % D) := by
+    rw [h7, Nat.div_eq_of_lt hN, Nat.zero_mod]
+  obtain ⟨v, hstL, hvpc, hv7, hvmem, hrL, hmL⟩ := r3_dml_loop N D hD0 hD i hi s hpc h5 h6 hu7 h10
+    (fun j hj => hl.2 j (by omega)) (fun j hj hj40 => by
+      have hj' : 2 ^ (32 * (i + 1)) ≤ 2 ^ (32 * j) := Nat.pow_le_pow_right (by decide) (by omega)
+      have hn : N < 2 ^ (32 * j) := lt_of_lt_of_le hN hj'
+      rw [hl.2 j hj40, Nat.div_eq_of_lt hn,
+        Nat.div_eq_of_lt (lt_of_le_of_lt (Nat.div_le_self N D) hn)])
   have hstF := symRun_reloc r3DmlFinSym rfl (CodeAt.sub codeAt_VF_divmod_limbs32 12 1 (by decide)) v hvpc (by simp [Result.obligs, r3DmlFinSym.res, Oblig.all])
   set w := r3DmlFinSym.res.st.toState v _ with hw
   have hwpc : w.pc = VF_PC_divmod_limbs32 + BitVec.ofNat 64 (4 * 13) := by
     simp only [hw, SymState.toState_pc, r3DmlFinSym.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-  have hrF : RegsPreserved divmodLimbs32Clob v w := SymState.regsPreserved rfl v _
+  have hrF : RegsPreserved r3DmlClob v w := SymState.regsPreserved rfl v _
   have hmF : ∀ a, w.getMem a = v.getMem a := SymState.memEq_of_nil rfl v _
   have hret := Steps.of_ret codeAt_VF_divmod_limbs32 13 rfl w hwpc
-  have hall : RegsPreserved divmodLimbs32Clob s w := (hrI.trans hrL (fun _ h => h) (fun _ h => h)).trans hrF (fun _ h => h) (fun _ h => h)
-  refine ⟨_, ⟨_, _, by simp [r3DmlInitSym.res, r3DmlFinSym.res], by simp [r3DmlInitSym.res, r3DmlFinSym.res], ((hstI.trans hstL).trans hstF).trans hret⟩,
+  have hall : RegsPreserved r3DmlClob s w := hrL.trans hrF (fun _ h => h) (fun _ h => h)
+  refine ⟨_, ⟨_, _, by simp [r3DmlFinSym.res], by simp [r3DmlFinSym.res], (hstL.trans hstF).trans hret⟩,
     by change w.getReg .x1 &&& ~~~1#64 = _; rw [hall .x1 (by decide)],
     by simp [hw, r3DmlFinSym.res, RegFile.get, E.eval, hv7],
     ⟨lt_of_le_of_lt (Nat.div_le_self N D) hl.1, fun j hj => by rw [MachineState.getMem_setPC, hmF]; exact hvmem j hj⟩,
     fun r hr => (MachineState.getReg_setPC ..).trans (hall r hr),
-    fun a ha => by rw [MachineState.getMem_setPC, hmF, hmL a ha, hmI]⟩
+    fun a ha => by
+      rw [MachineState.getMem_setPC, hmF, hmL a]
+      intro r hr
+      have h := ha (0x1800, 0x1940) (by simp)
+      simp only [List.mem_singleton] at hr
+      subst r
+      omega⟩
+
+/-- The selected divisor is in x10. The header enters after the decrement
+and processes the whole accumulator using the limb loader's original x18. -/
+theorem call_dml_r3 (s : MachineState) (hpc : s.pc = VF_PC_divmod_limbs32 + 4#64)
+    (N D : Nat) (hD0 : 0 < D) (hD : D < 2 ^ 32) (hl : LimbsInMem s 40 N)
+    (h10 : s.getReg .x10 = BitVec.ofNat 64 D)
+    (h18 : s.getReg .x18 = 0x1938#64) (h19 : s.getReg .x19 = 0x1a00#64) :
+    ∃ t, Go 565 s t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = BitVec.ofNat 64 (N % D) ∧ LimbsInMem t 40 (N / D) ∧
+      RegsPreserved r3DmlClob s t ∧ MemEqOutside [(0x1800, 0x1940)] s t := by
+  have hstI := symRun_reloc r3DmlInitSym rfl (by simpa [r3DmlInit] using CodeAt.sub codeAt_VF_divmod_limbs32 1 3 (by decide)) s hpc (by simp [Result.obligs, r3DmlInitSym.res, Oblig.all])
+  set u := r3DmlInitSym.res.st.toState s _ with hu
+  have hupc : u.pc = VF_PC_divmod_limbs32 + BitVec.ofNat 64 (4 * 4) := rfl
+  have hrI : RegsPreserved r3DmlClob s u := SymState.regsPreserved rfl s _
+  have hmI : ∀ a, u.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
+  have hu5 : u.getReg .x5 = ADDR_SMALL_LIMBS + BitVec.ofNat 64 (8 * 39) := by
+    simp only [hu, SymState.toState_getReg, r3DmlInitSym.res, RegFile.get, E.eval, BinOp.eval, h18]; rfl
+  have hu6 : u.getReg .x6 = ADDR_SMALL_LIMBS := by
+    simp only [hu, SymState.toState_getReg, r3DmlInitSym.res, RegFile.get, E.eval, BinOp.eval, h19]; rfl
+  have hu7 : u.getReg .x7 = 0#64 := rfl
+  have hu10 : u.getReg .x10 = BitVec.ofNat 64 D := by
+    simp only [hu, SymState.toState_getReg, r3DmlInitSym.res, RegFile.get, E.eval, h10]
+  have huL : LimbsInMem u 40 N := ⟨hl.1, fun j hj => by rw [hmI]; exact hl.2 j hj⟩
+  obtain ⟨v, g, hvpc, hv10, hvL, hvR, hvM⟩ := dml_prefix u hupc N D 39 hD0 hD (by decide)
+    hl.1 huL hu5 hu6 hu7 hu10
+  have gI : Go 3 s u := ⟨_, _, by decide, by decide, hstI⟩
+  refine ⟨v, (gI.trans g).mono (by decide), ?_, hv10, hvL, hrI.trans hvR (by decide) (by decide), ?_⟩
+  · rw [hvpc, hrI .x1 (by decide)]
+  · intro a ha
+    rw [hvM a ha, hmI]
+
+theorem verifyImage_size : verifyImage.byteSize = 4861 := by decide +kernel
+
+private theorem rowRecipeAt : CodeAt verifyImage 0x1000#64 verifyCode :=
+  ⟨by decide, by decide, by decide +kernel, List.prefix_rfl⟩
+
+theorem rowRecipeReaderAt : CodeAt verifyImage 0x185c#64 CODE_load_le_bytes := by
+  have cut := CodeAt.sub rowRecipeAt 535 11 (by decide +kernel)
+  have words : (verifyCode.drop 535).take 11 = CODE_load_le_bytes := by decide +kernel
+  rwa [words] at cut
+
+private def rowRecipeTailWords : List (BitVec 32) :=
+  [0x000bbe03#32, 0x01ae1eb3#32, 0x01d56533#32, 0x00aa3423#32, 0x000c8067#32]
+shrincs_block rowRecipeTail := symRun {} rowRecipeTailWords 0x20c4#64 5
+
+/-- The suffix joins the second little-endian value to the shifted spill
+word and writes the result in the upper half of the destination row. -/
+theorem rowRecipeTail_run (s : MachineState) (pc : s.pc = 0x20c4#64)
+    (readOk : accessValid (s.getReg .x23) 8 = true)
+    (storeOk : accessValid (s.getReg .x20 + 8#64) 8 = true) :
+    ∃ t, Steps verifyImage s 5 5 t ∧ t.pc = s.getReg .x25 &&& ~~~1#64 ∧
+      t.getReg .x28 = s.getMem (s.getReg .x23) ∧
+      t.getReg .x10 = s.getReg .x10 ||| (s.getMem (s.getReg .x23) <<< ((s.getReg .x26).toNat % 64)) ∧
+      RegsPreserved [.x10, .x28, .x29] s t ∧ ∀ a, t.getMem a =
+        if a = s.getReg .x20 + 8#64 then t.getReg .x10 else s.getMem a := by
+  have atTail : CodeAt verifyImage 0x20c4#64 rowRecipeTailWords := by
+    have cut := CodeAt.sub rowRecipeAt 1073 5 (by decide +kernel)
+    have words : (verifyCode.drop 1073).take 5 = rowRecipeTailWords := by decide +kernel
+    rwa [words] at cut
+  have valid : rowRecipeTail.res.obligs s := by
+    simp only [Result.obligs, rowRecipeTail.res, Oblig.all, Oblig.holds, Addr.eval, E.eval,
+      BitVec.add_zero]
+    exact ⟨storeOk, readOk⟩
+  let t := rowRecipeTail.res.toState s
+  refine ⟨t, symRun_sound rowRecipeTail atTail s pc valid, rfl, ?_, ?_,
+    SymState.regsPreserved rfl s _, ?_⟩
+  · simp [t, Result.toState_getReg, rowRecipeTail.res, RegFile.get, E.eval, Addr.eval]
+  · simp [t, Result.toState_getReg, rowRecipeTail.res, RegFile.get, E.eval, Addr.eval, BinOp.eval]
+  · intro a
+    simp [t, Result.toState_getMem, Result.toState_getReg, rowRecipeTail.res, RegFile.get,
+      memEval, Addr.eval, E.eval, BinOp.eval]
+    by_cases hit : a = s.getReg .x20 + 8#64 <;> simp [hit]
+
+private def rowRecipeJumpWords : List (BitVec 32) := [0xfa8ff0ef#32]
+private def rowRecipeMiddleWords : List (BitVec 32) := [0x00aa3023#32, 0x003d5593#32, 0xfa0ff0ef#32]
+shrincs_block rowRecipeJump := symRun {} rowRecipeJumpWords 0x20b4#64 1
+shrincs_block rowRecipeMiddle := symRun {} rowRecipeMiddleWords 0x20b8#64 3
+
+def recipeClob : List Reg := [.x1, .x6, .x7, .x8, .x10, .x11, .x28, .x29]
+
+/-- Read a low word and a narrower high field, then splice in the spill.
+A shift of 57 leaves bit 56 for the long row's ownership bit. -/
+theorem rowRecipe_run (s : MachineState) (pc : s.pc = 0x20b4#64)
+    (sig : Sig) (raw : readBuffer s 80 S_BYTES = sig) (p sh : Nat)
+    (fit : 80 ≤ p ∧ p + 8 + sh / 8 ≤ 2838) (width : 1 ≤ sh / 8 ∧ sh < 64)
+    (cursor : s.getReg .x8 = BitVec.ofNat 64 p) (shift : s.getReg .x26 = BitVec.ofNat 64 sh)
+    (readOk : accessValid (s.getReg .x23) 8 = true)
+    (lowOk : accessValid (s.getReg .x20) 8 = true)
+    (highOk : accessValid (s.getReg .x20 + 8#64) 8 = true)
+    (disjoint : 2856 ≤ (s.getReg .x20).toNat) (separate : s.getReg .x23 ≠ s.getReg .x20) :
+    ∃ t, RowRead verifyImage (66 + 6 * (sh / 8)) s t ∧ t.pc = s.getReg .x25 &&& ~~~1#64 ∧
+      t.getReg .x8 = BitVec.ofNat 64 (p + 8 + sh / 8) ∧ RegsPreserved recipeClob s t ∧
+      t.getReg .x28 = s.getMem (s.getReg .x23) ∧
+      t.getReg .x10 = (BitVec.ofNat 64 (byt sig (p + 8 - 80) (sh / 8)) ||| (s.getMem (s.getReg .x23) <<< sh)) ∧
+      ∀ a, t.getMem a =
+        if a = s.getReg .x20 + 8#64 then
+          BitVec.ofNat 64 (byt sig (p + 8 - 80) (sh / 8)) ||| (s.getMem (s.getReg .x23) <<< sh)
+        else if a = s.getReg .x20 then BitVec.ofNat 64 (byt sig (p - 80) 8)
+        else s.getMem a := by
+  have atJump : CodeAt verifyImage 0x20b4#64 rowRecipeJumpWords := by
+    have cut := CodeAt.sub rowRecipeAt 1069 1 (by decide +kernel)
+    have words : (verifyCode.drop 1069).take 1 = rowRecipeJumpWords := by decide +kernel
+    rwa [words] at cut
+  have atMiddle : CodeAt verifyImage 0x20b8#64 rowRecipeMiddleWords := by
+    have cut := CodeAt.sub rowRecipeAt 1070 3 (by decide +kernel)
+    have words : (verifyCode.drop 1070).take 3 = rowRecipeMiddleWords := by decide +kernel
+    rwa [words] at cut
+  let j := rowRecipeJump.res.toState s
+  have jump := symRun_sound rowRecipeJump atJump s pc trivial
+  have jr : RegsPreserved [.x1] s j := SymState.regsPreserved rfl s _
+  have jraw : readBuffer j 80 S_BYTES = sig := raw
+  obtain ⟨u, ⟨k1, c1, hk1, hc1, readLow⟩, upc, lo, ucur, keptLow, umem⟩ :=
+    call_load8_at rowRecipeReaderAt j rfl sig jraw p (by omega) (by exact cursor)
+  have memLow : ∀ a, u.getMem a = s.getMem a := umem
+  have keepLow : RegsPreserved recipeClob s u := jr.trans keptLow (by decide) (by decide)
+  have jumpBack : u.pc = 0x20b8#64 := by
+    rw [upc]
+    simp [j, Result.toState_getReg, rowRecipeJump.res, RegFile.get, E.eval]
+  have validMiddle : rowRecipeMiddle.res.obligs u := by
+    simp only [Result.obligs, rowRecipeMiddle.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BitVec.add_zero]
+    exact (keepLow .x20 (by decide)) ▸ lowOk
+  let v := rowRecipeMiddle.res.toState u
+  have middle := symRun_sound rowRecipeMiddle atMiddle u jumpBack validMiddle
+  have midKeep : RegsPreserved [.x1, .x11] u v := SymState.regsPreserved rfl u _
+  have vkeep : RegsPreserved recipeClob s v := keepLow.trans midKeep (by decide) (by decide)
+  have vmem (a : Word) : v.getMem a =
+      if a = s.getReg .x20 then BitVec.ofNat 64 (byt sig (p - 80) 8) else s.getMem a := by
+    have x20 := keepLow .x20 (by decide)
+    simp [v, Result.toState_getMem, rowRecipeMiddle.res, memEval, Addr.eval, E.eval, lo, x20, memLow]
+  have vraw : readBuffer v 80 S_BYTES = sig := by
+    rw [← raw]
+    apply BitVec.eq_of_getLsbD_eq; intro b hb
+    rw [readBuffer_getLsbD v 80 S_BYTES b hb, readBuffer_getLsbD s 80 S_BYTES b hb]
+    unfold MachineState.getByte
+    rw [vmem, if_neg]
+    intro eq
+    have hb' : b < 8 * 2758 := hb
+    have h := congrArg BitVec.toNat eq
+    rw [alignToDword_toNat, bv_ofNat_toNat_of_lt (by omega)] at h
+    omega
+  have vcur : v.getReg .x8 = BitVec.ofNat 64 (p + 8) := (midKeep .x8 (by decide)).trans ucur
+  have vwidth : v.getReg .x11 = BitVec.ofNat 64 (sh / 8) := by
+    change u.getReg .x26 >>> 3 = _
+    rw [keepLow .x26 (by decide), shift, bv_shr_ofNat_eq _ _ (by omega)]
+    rfl
+  obtain ⟨w, ⟨k2, c2, hk2, hc2, readHigh⟩, wpc, hi, wcur, keptHigh, wmem⟩ :=
+    call_llb_at rowRecipeReaderAt v rfl sig vraw (p + 8) (sh / 8) width.1 (by omega) (by omega) vcur vwidth
+  have keepHigh : RegsPreserved recipeClob s w := vkeep.trans keptHigh (by decide) (by decide)
+  have doneRead : w.pc = 0x20c4#64 := by
+    rw [wpc]
+    simp [v, Result.toState_getReg, rowRecipeMiddle.res, RegFile.get, E.eval]
+  have x20 := keepHigh .x20 (by decide)
+  have x23 := keepHigh .x23 (by decide)
+  obtain ⟨t, writeHigh, tpc, spill, high, rtail, tmem⟩ :=
+    rowRecipeTail_run w doneRead (by rw [x23]; exact readOk) (by rw [x20]; exact highOk)
+  have retain : RegsPreserved recipeClob s t := keepHigh.trans rtail (by decide) (by decide)
+  have value : t.getReg .x10 =
+      BitVec.ofNat 64 (byt sig (p + 8 - 80) (sh / 8)) ||| (s.getMem (s.getReg .x23) <<< sh) := by
+    rw [high, hi, x23, wmem, vmem, if_neg separate, keepHigh .x26 (by decide), shift,
+      bv_ofNat_toNat_of_lt (by omega : sh < 2 ^ 64), Nat.mod_eq_of_lt width.2]
+  refine ⟨t, ⟨1 + k1 + 3 + k2 + 5, 1 + c1 + 3 + c2 + 5, by omega, by omega,
+      (((jump.trans readLow).trans middle).trans readHigh).trans writeHigh⟩, ?_, ?_, retain, ?_, value, ?_⟩
+  · rwa [keepHigh .x25 (by decide)] at tpc
+  · exact (rtail .x8 (by decide)).trans wcur
+  · rw [spill, x23, wmem, vmem, if_neg separate]
+  · intro a
+    rw [tmem, x20, value, wmem, vmem]
 
 end ShrincsGolfCandidate.S2769.Machine.UnpackU

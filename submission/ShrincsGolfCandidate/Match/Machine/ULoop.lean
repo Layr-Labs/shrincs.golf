@@ -1,6 +1,5 @@
 import ShrincsGolfCandidate.Match.Machine.UOne
 import ShrincsGolfCandidate.Match.Machine.SrChain
-import ShrincsGolfCandidate.Match.Machine.SrFrameSG
 
 /-! # 2,762: the offers for a new entry of the root (`u1_offers`, `u_hit`): `U1Spec` -/
 
@@ -364,7 +363,7 @@ theorem pH_run (s : MachineState) (hpc : s.pc = u1P 25) (A : Nat) (h24 : s.getRe
   · change s.getMem (s.getReg .x24 + 24#64) = _; rw [e1]
   · change s.getMem (s.getReg .x27 + 112#64) = _; rw [h27, ubA]
 
-theorem pC_run (s : MachineState) (hpc : s.pc = u1P 14) : ∃ t, Steps signImage s 1 1 t ∧ t.pc = ad SG_B_ms_search 354 ∧ t.getReg .x1 = u1P 15 ∧ RegsPreserved [.x1] s t ∧ ∀ a, t.getMem a = s.getMem a :=
+theorem pC_run (s : MachineState) (hpc : s.pc = u1P 14) : ∃ t, Steps signImage s 1 1 t ∧ t.pc = ad SG_PC_ms_search 366 ∧ t.getReg .x1 = u1P 15 ∧ RegsPreserved [.x1] s t ∧ ∀ a, t.getMem a = s.getMem a :=
   ⟨_, u1_steps 14 1 pC (by decide) s hpc (by simp [Result.obligs, pC.res, Oblig.all]), by simp only [Result.toState_pc, pC.res, E.eval] <;> decide,
     by simp only [Result.toState_getReg, pC.res, RegFile.get, E.eval] <;> decide, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
 
@@ -374,7 +373,7 @@ theorem pC_run (s : MachineState) (hpc : s.pc = u1P 14) : ∃ t, Steps signImage
 theorem eA_run (s : MachineState) (hpc : s.pc = u1P 36) (A F tb n : Nat) (h24 : s.getReg .x24 = BitVec.ofNat 64 A) (hA : A % 8 = 0 ∧ A + 32 ≤ 2 ^ 24) (h27 : s.getReg .x27 = BitVec.ofNat 64 UB)
     (h26 : s.getReg .x26 = BitVec.ofNat 64 n) (h2 : s.getReg .x2 = BitVec.ofNat 64 F) (hF : F % 8 = 0 ∧ F + 112 ≤ 2 ^ 24) (ht : tb % 8 = 0 ∧ tb + 24 ≤ 2 ^ 24)
     (hm : s.getMem (BitVec.ofNat 64 (F + 104)) = BitVec.ofNat 64 tb) (n1 : F + 104 ≠ UB + 112) (n2 : F + 104 ≠ A + 24) (n3 : tb + 8 ≠ UB + 112 ∧ tb + 16 ≠ UB + 112) (n4 : tb + 8 ≠ A + 24 ∧ tb + 16 ≠ A + 24) :
-    ∃ t, Steps signImage s 7 7 t ∧ t.pc = ad SG_B_ms_search 48 ∧ t.getReg .x8 = 1#64 ∧ t.getReg .x9 = BitVec.ofNat 64 tb ∧ t.getReg .x21 = s.getMem (BitVec.ofNat 64 (tb + 8)) ∧
+    ∃ t, Steps signImage s 7 7 t ∧ t.pc = ad SG_PC_ms_search 48 ∧ t.getReg .x8 = 1#64 ∧ t.getReg .x9 = BitVec.ofNat 64 tb ∧ t.getReg .x21 = s.getMem (BitVec.ofNat 64 (tb + 8)) ∧
       t.getReg .x23 = s.getMem (BitVec.ofNat 64 (tb + 16)) ∧ RegsPreserved [.x8, .x9, .x21, .x23] s t ∧
       ∀ a, t.getMem a = if a = BitVec.ofNat 64 (A + 24) then 0#64 else if a = BitVec.ofNat 64 (UB + 112) then BitVec.ofNat 64 n else s.getMem a := by
   have hB : UB = 0x4900 := rfl
@@ -491,7 +490,7 @@ theorem hC_run (s : MachineState) (hpc : s.pc = uhP 11) (H F tb : Nat) (h19 : s.
   · rw [← cM a, ← dM a, ← eM a]; exact SymState.memEq_of_nil rfl w _ a
 
 /-- The last jump of `u_hit`. -/
-theorem hG_run (s : MachineState) (hpc : s.pc = uhP 20) : ∃ t, Steps signImage s 1 1 t ∧ t.pc = ad SG_B_ms_search 69 ∧ (∀ r, t.getReg r = s.getReg r) ∧ ∀ a, t.getMem a = s.getMem a :=
+theorem hG_run (s : MachineState) (hpc : s.pc = uhP 20) : ∃ t, Steps signImage s 1 1 t ∧ t.pc = ad SG_PC_ms_search 69 ∧ (∀ r, t.getReg r = s.getReg r) ∧ ∀ a, t.getMem a = s.getMem a :=
   ⟨_, uh_steps 20 1 hG (by decide) s hpc (by simp [Result.obligs, hG.res, Oblig.all]), by simp only [Result.toState_pc, hG.res, E.eval] <;> decide,
     fun r => SymState.regsPreserved (clob := []) rfl s _ r (by simp), SymState.memEq_of_nil rfl s _⟩
 
@@ -583,7 +582,7 @@ theorem ptU_cases (st : Nat) : st % 2 = 1 ∧ ptU st = UB + 32 ∧ fixA (ptU st)
   · left; refine ⟨h, ?_, ?_⟩ <;> simp [ptU, h, fixA]
 
 /-- `u1_offers` up to its loop. -/
-theorem start_run (hb : SrAt signImage SG_B_ms_search) {T : Tab} {U : Up} (g : GU T U) {c : Ctx} {β N0 k n j : Nat} {tl tr : Tr} {h : HalfP} {s : MachineState} (hpc : s.pc = u1P 0)
+theorem start_run (hb : SrAt signImage SG_PC_ms_search) {T : Tab} {U : Up} (g : GU T U) {c : Ctx} {β N0 k n j : Nat} {tl tr : Tr} {h : HalfP} {s : MachineState} (hpc : s.pc = u1P 0)
     (hF : Fits T c (.join β N0 tl tr) 1 k 0) (e : Env T s) (hA : AtJ T s 1 0) (hH : HalfOK T β N0 tl tr 1 0 [] h s) (hu : UAt T U n j s) (x : Nat) (ps : List Nat)
     (hx : x < (if h.s % 2 = 1 then h.l else h.r).es.length) (w1 : s.getMem (BitVec.ofNat 64 (Tab.sa 1 + 16)) = BitVec.ofNat 64 x)
     (w2 : s.getMem (BitVec.ofNat 64 (Tab.sa 1 + 24)) = BitVec.ofNat 64 (hd1 ps)) (w3 : Chain 32 s (T.eb (2 + h.s % 2)) ps) (hps : ∀ y ∈ ps, y < (if h.s % 2 = 1 then h.r else h.l).es.length) :
@@ -724,11 +723,11 @@ theorem bud2 (j : Nat) : 13800 * (j + 1) + 100 ≤ cWd * (j + 1) := by
 theorem lu_all : ∀ r, r ∉ allClob → r ∉ (.x9 :: .x23 :: .x25 :: .x27 :: luClob : List Reg) := by intro r; cases r <;> decide
 
 /-- **All partners of a new entry**, with an accepted pair up to the last jump of `u_hit`. -/
-theorem u1_run (hb : SrAt signImage SG_B_ms_search) {T : Tab} {U : Up} (g : GU T U) {c : Ctx} {β N k n j : Nat} {tl tr : Tr} {h : HalfP} {s : MachineState} (hpc : s.pc = SG_PC_u1_offers)
+theorem u1_run (hb : SrAt signImage SG_PC_ms_search) {T : Tab} {U : Up} (g : GU T U) {c : Ctx} {β N k n j : Nat} {tl tr : Tr} {h : HalfP} {s : MachineState} (hpc : s.pc = SG_PC_u1_offers)
     (hF : Fits T c (.join β N tl tr) 1 k 0) (hc : ∀ v w, c.ask k 0 0 v w = wireHWots U.y U.tree U.lf 0 v w) (e : Env T s) (hA : AtJ T s 1 0) (hH : HalfOK T β N tl tr 1 0 [] h s) (hq : h.q ≠ [])
     (hu : UAt T U n j s) (hn : 1 ≤ n) (hn' : n < 2 ^ 32) (hj : j < 2 ^ 32) :
     Amt signImage s (offP c (accU (skipOK U.y) U.y U.cr) k h.l h.r h.q n j) (150 + 58 * h.q.length + 13800 * (j + 1))
-      (U1Post SG_B_ms_search ufP (uhP 20) 139 T U β N n j tl tr h s) := by
+      (U1Post SG_PC_ms_search ufP (uhP 20) 139 T U β N n j tl tr h s) := by
   have hB : UB = 0x4900 := rfl
   have hs : Tab.sa 1 = 0x110020 := rfl
   have h1 := g.nums; have h2 := g.F; have h3 := g.F2; have h4 := g.hp; have h5 := g.tb
@@ -749,7 +748,7 @@ theorem u1_run (hb : SrAt signImage SG_B_ms_search) {T : Tab} {U : Up} (g : GU T
   rw [← w0'] at key
   have len : h.q.length = ps.length := by rw [w0', List.length_map]
   rw [← bind_pure (offP c (accU (skipOK U.y) U.y U.cr) k h.l h.r h.q n j)]
-  refine Amt.mono (Q := U1Post SG_B_ms_search ufP (uhP 20) 139 T U β N n j tl tr h s) (Amt.steps (k1 := 59) (K := 58 * ps.length + 13800 * (j + 1) + 80) su hku hcu (Amt.bind key (Nat.le_add_right _ _) ?_)) (bud1 len)
+  refine Amt.mono (Q := U1Post SG_PC_ms_search ufP (uhP 20) 139 T U β N n j tl tr h s) (Amt.steps (k1 := 59) (K := 58 * ps.length + 13800 * (j + 1) + 80) su hku hcu (Amt.bind key (Nat.le_add_right _ _) ?_)) (bud1 len)
     (fun _ _ _ _ _ h => h)
   rintro t r κ m hκ ⟨rt, mt, H⟩
   have mst : MemEqOutside (u1R0 T.F) s t := fun y hy => (mt y (by
@@ -825,7 +824,7 @@ theorem u1_run (hb : SrAt signImage SG_B_ms_search) {T : Tab} {U : Up} (g : GU T
     · rw [kw _ (by omega) (by omega) (by omega), kt _ (by omega) (by omega)]; exact w1
 
 /-- **All partners of a new entry**, up to the twin check (word 69): the last jump of `u_hit` added. -/
-theorem u1Spec_SG (hb : SrAt signImage SG_B_ms_search) : U1Spec signImage SG_B_ms_search SG_PC_u1_offers ufP := by
+theorem u1Spec_SG (hb : SrAt signImage SG_PC_ms_search) : U1Spec signImage SG_PC_ms_search SG_PC_u1_offers ufP := by
   intro s T U c β N k n j tl tr h hpc hT hT' hF hU h1 h2 h3 h4 hc e hA hH hq hu hn hn' hj
   have bj := bud2 j
   have key := u1_run hb (g := ⟨hT, hT', hU, h1, h2, h3, h4⟩) hpc hF hc e hA hH hq hu hn hn' hj
@@ -849,11 +848,11 @@ theorem u1Spec_SG (hb : SrAt signImage SG_B_ms_search) : U1Spec signImage SG_B_m
   · obtain ⟨b1, b2, b3, b4, b5, b6, b7, b8, b9, b10⟩ := H
     exact Amt.pure ⟨a1, a2, a3, a4, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10.trans (Nat.add_le_add_left (Nat.mul_le_mul_right _ (by decide)) _)⟩
 
-theorem srAtU : SrAt signImage SG_B_ms_search :=
-  ⟨searchAt_sg, codeAt_SG_ms_base, codeAt_SG_ms_kids, codeAt_SG_ms_hjoin, codeAt_SG_ms_htip, codeAt_SG_ms_append, codeAt_SG_ms_link,
-    codeAt_SG_ms_mark, codeAt_SG_ms_pair, codeAt_SG_ms_next_pair, codeAt_SG_ms_read, codeAt_SG_hout_nodem, codeAt_SG_hash_merge_m⟩
+theorem srAtU : SrAt signImage SG_PC_ms_search :=
+  ⟨(by decide : SG_PC_ms_go = SG_PC_ms_search - 64#64) ▸ codeAt_SG_ms_go, codeAt_SG_ms_search, codeAt_SG_ms_base, codeAt_SG_ms_kids, codeAt_SG_ms_hjoin, codeAt_SG_ms_htip, codeAt_SG_ms_append, codeAt_SG_ms_link,
+    codeAt_SG_ms_mark, codeAt_SG_ms_twins, codeAt_SG_ms_pair, codeAt_SG_ms_next_pair, codeAt_SG_ms_read, codeAt_SG_hout_nodem, codeAt_SG_hash_merge_m⟩
 
 /-- `U1Spec` without hypotheses. -/
-theorem u1Spec : U1Spec signImage SG_B_ms_search SG_PC_u1_offers ufP := u1Spec_SG srAtU
+theorem u1Spec : U1Spec signImage SG_PC_ms_search SG_PC_u1_offers ufP := u1Spec_SG srAtU
 
 end ShrincsGolfCandidate.S2769.Machine.Sr.UO

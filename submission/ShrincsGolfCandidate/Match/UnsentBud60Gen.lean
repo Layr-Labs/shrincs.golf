@@ -114,20 +114,20 @@ theorem upF_inj (p : HTPos) (tops : List (Node × Node)) : AskInjAt (upF p tops)
   rw [hw, SignU.sub_zero p]; rfl
 
 /-- `SKIP_K + 1` refused words among `M0` offers, for any carry. -/
-theorem many_fts {cr : Nat} (hc : cr < htCarryT 0) : many (accU (skipOK 0) 0 cr) M0 ≤ ENNReal.ofReal (1 / 2 ^ 78) := by
-  have h1 : 1 + sig (accU (skipOK 0) 0 cr).bad * 256 ≤ ENNReal.ofReal (1 + 1 / 2 ^ 16) := by
-    refine (add_le_add_right (mul_le_mul_left (sig_le (by omega) hc) 256) 1).trans (le_of_eq ?_)
-    rw [ENNReal.ofReal_add (by norm_num) (by positivity), ENNReal.ofReal_one, ← ENNReal.ofReal_ofNat 256, ← ENNReal.ofReal_mul (by positivity)]
+theorem many_fts {cr : Nat} (hc : cr < htCarryT 0) : many (accU (skipOK 0) 0 cr) M0 ≤ ENNReal.ofReal (1 / 2 ^ 55) := by
+  have h1 : 1 + sig (accU (skipOK 0) 0 cr).bad * 48 ≤ ENNReal.ofReal (1 + 1 / 80000) := by
+    refine (add_le_add_right (mul_le_mul_left (sig_le (by omega) hc) 48) 1).trans (le_of_eq ?_)
+    rw [ENNReal.ofReal_add (by norm_num) (by positivity), ENNReal.ofReal_one, ← ENNReal.ofReal_ofNat 48, ← ENNReal.ofReal_mul (by positivity)]
     norm_num
-  have h2 : ((1 : ℝ) + 1 / 2 ^ 16) ^ 2 ^ 16 ≤ 2.7182818286 := by
+  have h2 : ((1 : ℝ) + 1 / 80000) ^ 80000 ≤ 2.7182818286 := by
     refine (pow_le_pow_left₀ (by positivity) ((add_comm _ _).trans_le (Real.add_one_le_exp _)) _).trans ?_
-    rw [← Real.exp_nat_mul, show ((2 ^ 16 : ℕ) : ℝ) * (1 / 2 ^ 16) = 1 by norm_num]
+    rw [← Real.exp_nat_mul, show ((80000 : ℕ) : ℝ) * (1 / 80000) = 1 by norm_num]
     exact Real.exp_one_lt_d9.le
-  have h3 : ((1 : ℝ) + 1 / 2 ^ 16) ^ M0 ≤ 2.7182818286 ^ 22 :=
-    (pow_le_pow_right₀ (by norm_num) (show M0 ≤ 2 ^ 16 * 22 by decide)).trans (by rw [pow_mul]; exact pow_le_pow_left₀ (by positivity) h2 22)
+  have h3 : ((1 : ℝ) + 1 / 80000) ^ M0 ≤ 2.7182818286 ^ 8 :=
+    (pow_le_pow_right₀ (by norm_num) (show M0 ≤ 80000 * 8 by decide)).trans (by rw [pow_mul]; exact pow_le_pow_left₀ (by positivity) h2 8)
   unfold many
   refine (ENNReal.div_le_div_right (pow_le_pow_left₀ bot_le h1 _) _).trans ?_
-  rw [← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_ofNat 256, ← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_div_of_pos (by positivity)]
+  rw [← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_ofNat 48, ← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_div_of_pos (by positivity)]
   refine ENNReal.ofReal_le_ofReal ((div_le_div_of_nonneg_right h3 (by positivity)).trans ?_)
   norm_num [SKIP_K]
 
@@ -154,8 +154,8 @@ theorem failF_le {u cr : Nat} (h4 : 4 ≤ u) (h7 : u < 7) (hc : cr < htCarryT 0)
   refine (add_le_add (ENNReal.ofReal_le_ofReal er) (add_le_add h1 (many_fts hc))).trans ?_
   rw [← ENNReal.ofReal_add (by positivity) (by positivity), ← ENNReal.ofReal_add (by positivity) (by positivity), qE]
   refine ENNReal.ofReal_le_ofReal ?_
-  have e : ((Next60.pL 0 : ℚ) : ℝ) = 1 / 2 ^ 19 + ((4000 : ℝ) / 10 ^ 7) ^ 14 := by
-    rw [show Next60.pL 0 = 1 / 2 ^ 19 + ((4000 : ℚ) / 10 ^ 7) ^ 14 by decide +kernel]; push_cast; rfl
+  have e : ((Next60.pL 0 : ℚ) : ℝ) = 1 / 2 ^ 19 + ((71219 : ℝ) / 10 ^ 7) ^ 14 := by
+    rw [show Next60.pL 0 = 1 / 2 ^ 19 + ((71219 : ℚ) / 10 ^ 7) ^ 14 by decide +kernel]; push_cast; rfl
   rw [e]
   norm_num [htB]
 

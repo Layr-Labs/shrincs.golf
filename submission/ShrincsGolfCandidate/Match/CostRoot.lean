@@ -201,17 +201,17 @@ abbrev Rl := ℕ × ℕ × ℕ × ℕ × ℕ × ℕ
 
 /-- Kind of a node. -/
 def kind (L : List Rl) : Shp → Option ℕ
-  | tip r => if r ≤ 40 then some 0 else none
+  | tip r => if r ≤ 128 then some 0 else none
   | join b n l r => match kind L l, kind L r with
     | some i, some j => (L.find? fun e => e.1 == b && e.2.1 == i && e.2.2.1 == j && Nat.ble l.cap e.2.2.2.1 && Nat.ble n e.2.2.2.2.1 && l.cap == r.cap).map
         fun e => e.2.2.2.2.2
     | _, _ => none
 
-def t0 : List ℕ := List.replicate 41 S
-lemma t0_get (j : ℕ) (hj : j ≤ 40) : t0.getD j 0 = S := by
+def t0 : List ℕ := List.replicate 129 S
+lemma t0_get (j : ℕ) (hj : j ≤ 128) : t0.getD j 0 = S := by
   rw [t0, List.getD_eq_getElem _ _ (by simp; omega), List.getElem_replicate]
 lemma t0_tb : Tb t0 := ⟨fun i hi => by
-  have : t0.length = 41 := List.length_replicate
+  have : t0.length = 129 := List.length_replicate
   rw [t0_get i (by omega), t0_get (i + 1) (by omega)], t0_get 0 (by omega)⟩
 
 section

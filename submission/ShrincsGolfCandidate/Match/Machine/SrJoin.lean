@@ -10,7 +10,7 @@ import ShrincsGolfCandidate.Match.Machine.SrMore
 `MoreStmtB` (SrMore): `m2_join` to `m2_full`. `UseStmt` (SrBatchX): `m2_full` to `m2_lists`. `TailStmt` (SrUse): `m2_lists` to `m2_next`.
 
 **Cycles**, with `n` the limit of the node, `a` that of the children, `e` entries before: `cEnt (n - e) + cHlf (nl + nr - st) + 20` for `moreP`, `119 a + 48 n + cEnt n + 39`
-for `useP`, `tailC scan (2 n) n + 3 zW` for the rest. Without the parts that are equal: `119 a + 48 n + 59` of `140 a + 110 n + 120`.
+for `useP`, `tailC (2 n) n + 3 zW` for the rest. Without the parts that are equal: `119 a + 48 n + 59` of `140 a + 110 n + 120`.
 -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Sr
@@ -26,15 +26,15 @@ variable {image : Image} {b : Word} {T : Tab} {c : Ctx}
 
 /-! ### Cycles -/
 
-theorem tailC_mono (scan : Bool) {m m' u u' : Nat} (h : m ≤ m') (h' : u ≤ u') : tailC scan m u ≤ tailC scan m' u' := by
+theorem tailC_mono {m m' u u' : Nat} (h : m ≤ m') (h' : u ≤ u') : tailC m u ≤ tailC m' u' := by
   unfold tailC
-  have h1 := twinsCycles_mono scan h
+  have h1 : Nat.clog 2 m * (16 * m + 21) ≤ Nat.clog 2 m' * (16 * m' + 21) := Nat.mul_le_mul (Nat.clog_mono_right 2 h) (by omega)
   omega
 
 /-- The sum for one node. -/
-theorem join_cyc (scan : Bool) {n a e h z nx nu f m u : Nat} (h1 : e ≤ n) (h2 : nx ≤ 2 * a) (h3 : nu ≤ a) (h4 : f ≤ n) (h5 : m ≤ 2 * n) (h6 : u ≤ n) :
-    cEnt * (n - e) + cHlf * h + 20 + (3 * nx + 113 * nu + 48 * f + cEnt * n + 39 + (tailC scan m u + 3 * z)) ≤ cEnt * (2 * n - e) + cHlf * h + wJoin scan n a + 3 * z := by
-  have := tailC_mono scan h5 h6
+theorem join_cyc {n a e h z nx nu f m u : Nat} (h1 : e ≤ n) (h2 : nx ≤ 2 * a) (h3 : nu ≤ a) (h4 : f ≤ n) (h5 : m ≤ 2 * n) (h6 : u ≤ n) :
+    cEnt * (n - e) + cHlf * h + 20 + (3 * nx + 113 * nu + 48 * f + cEnt * n + 39 + (tailC m u + 3 * z)) ≤ cEnt * (2 * n - e) + cHlf * h + wJoin n a + 3 * z := by
+  have := tailC_mono h5 h6
   unfold wJoin cEnt cHlf; omega
 
 /-! ### Frames -/
@@ -112,7 +112,7 @@ theorem ub_mr (hT : TabOK T) {i e : Nat} (hi : T.Nd i) (hj : i < T.tip0) (he : e
 
 /-! ### The node -/
 
-theorem join_stmt {scan : Bool} (hMo : MoreStmtB image b) (hUs : UseStmt image b) (hTa : TailStmt image b scan) : JoinStmt image b scan := by
+theorem join_stmt (hMo : MoreStmtB image b) (hUs : UseStmt image b) (hTa : TailStmt image b) : JoinStmt image b := by
   intro T c i k x a l r nl nr ul ur es st q s hT hLim hE hi hj hq hpc hA hmk hN hst hW hI hDl hDr h1 h2 h3 h4 h5
   have hM : MEMORY_BYTES = 2 ^ 24 := rfl
   have q1 : aMK = 0x120000 := rfl
@@ -146,7 +146,7 @@ theorem join_stmt {scan : Bool} (hMo : MoreStmtB image b) (hUs : UseStmt image b
   have hle := hI.len
   unfold nodeP
   refine AmtP.mono (K := cEnt * (T.cap i - es.length) + cHlf * (nl + nr - st) + 20 + (3 * l.es.length + 113 * ul.length + 48 * T.cap i + cEnt * T.cap i + 39 +
-    (tailC scan (2 * T.cap i) (T.cap i) + 3 * zW T i))) ?_ (join_cyc scan hle h3 h4 le_rfl le_rfl le_rfl) fun _ _ _ h => h
+    (tailC (2 * T.cap i) (T.cap i) + 3 * zW T i))) ?_ (join_cyc hle h3 h4 le_rfl le_rfl le_rfl) fun _ _ _ h => h
   -- m2_more
   refine AmtP.bind (hMo T c i k x es.length l r nl nr es st q s hT hE hi hj hq hpc hA hN hst hW hI hDl.full hDr.full hDl.le hDr.le (hDl.k (by omega)) (hDr.k (by omega)) h5) ?_
   rintro u F mu ⟨pu, Eu, Gu, Ou, Au, Nu, ⟨st', q', Iu⟩, Lu, xu, fu, yu, gu⟩
@@ -170,8 +170,8 @@ theorem join_stmt {scan : Bool} (hMo : MoreStmtB image b) (hUs : UseStmt image b
   dsimp only at Aw Nw sw aw dw ow Lw hsz hol
   -- m2_lists
   obtain ⟨z, Rz, Pz, Oz⟩ := hTa T i es.length F.length es' out w hT Ew hi pw Aw.1 kw Aw.2.2 sw Nw fw (by omega) (by omega) (by omega) aw (by omega) ow dw
-  have hK := tailC_mono scan hsz hol
-  refine (AmtP.run (K := 0) (Rz.mn (K' := tailC scan (2 * T.cap i) (T.cap i) + 3 * zW T i) (by omega)) (AmtP.pure ?_)).mono le_rfl fun _ _ _ h => h
+  have hK := tailC_mono hsz hol
+  refine (AmtP.run (K := 0) (Rz.mn (K' := tailC (2 * T.cap i) (T.cap i) + 3 * zW T i) (by omega)) (AmtP.pure ?_)).mono le_rfl fun _ _ _ h => h
   have Osw : MemEqOutside (JR T i) s w := fun a ha => (xr_jr Ow a ha).trans (mr_jr Ou a ha)
   obtain ⟨j1, j2⟩ := jr_post hT hi hj Osw
   -- the children after the last two parts

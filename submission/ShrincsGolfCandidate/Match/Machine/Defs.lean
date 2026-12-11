@@ -50,8 +50,8 @@ def TopSlot (s : MachineState) (v : Nat) : Prop := SlotAt s (mnodeA 36) (v * 2 ^
 /-- What `unpack_sig` writes: everything but the node stream, which stays in the signature. Digits `4, ..., 8` are the nonces, digits `149, ...` the top digits
 of the path nodes. -/
 structure SigInMem (s : MachineState) (p : ParsedSig) : Prop where
-  r0 : s.getMem 0xc08#64 = p.r.extractLsb' 0 64
-  r1 : s.getMem 0xc10#64 = (p.r.extractLsb' 64 33).setWidth 64
+  r0 : s.getMem ADDR_R97 = p.r.extractLsb' 0 64
+  r1 : s.getMem (ADDR_R97 + 8#64) = (p.r.extractLsb' 64 33).setWidth 64
   ctr : ∀ l : Fin 4, s.getMem (ADDR_CTRS + BitVec.ofNat 64 (8 * l.val)) = BitVec.ofNat 64 (p.ctr l)
   top : W2At s ADDR_CARRY p.authTopRem
   carried : ∀ l < 4, W2At s (ADDR_CARRY + BitVec.ofNat 64 (16 * (l + 1))) (p.carried l)

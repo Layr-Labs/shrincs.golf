@@ -1,6 +1,8 @@
 import ShrincsGolfCandidate.Match.CodeWCen
+import ShrincsGolfCandidate.Match.CodeWSplitDef
 import ShrincsGolfCandidate.Match.CodeWFireNum
 import ShrincsGolfCandidate.Match.CodeWSheetP
+import ShrincsGolfCandidate.Match.CodeWSheetSplit
 import ShrincsGolfCandidate.S2795.CenLoad
 import ShrincsGolfCandidate.S2795.CenThin
 import ShrincsGolfCandidate.S2795.CenBound
@@ -31,12 +33,9 @@ noncomputable def ofQ (x : ℚ) : ℝ≥0∞ := ENNReal.ofReal (x : ℝ)
 structure TableFacts : Prop where
   mean : ∀ k < 3, ∀ q ≤ 64, MeanLe (Sheet.own k) q (Sheet.at2 Sheet.Mt k q / 2 ^ 200)
   far : ∀ k < 3, ∀ i < 3, MeanLe (Sheet.own k) ([80, 96, 128].getD i 0) (Sheet.at2 Sheet.Mf k i / 2 ^ 200)
-  pair16 : ∀ q ≤ 28, PairLe 16 q (Sheet.at2 Sheet.Pu 0 q / 2 ^ 320)
-  pair32 : ∀ q ≤ 28, PairLe 32 q (Sheet.at2 Sheet.Pu 1 q / 2 ^ 320)
-  pair64 : ∀ q ≤ 28, PairLe 64 q (Sheet.at2 Sheet.Pu 2 q / 2 ^ 320)
-  path16 : ∀ q ≤ 28, PathLe 16 q (Sheet.at2 Sheet.Hc 0 q / 2 ^ 140) (Sheet.at2 Sheet.Lc 0 q / 2 ^ 165)
-  path32 : ∀ q ≤ 28, PathLe 32 q (Sheet.at2 Sheet.Hc 1 q / 2 ^ 140) (Sheet.at2 Sheet.Lc 1 q / 2 ^ 165)
-  path64 : ∀ q ≤ 28, PathLe 64 q (Sheet.at2 Sheet.Hc 2 q / 2 ^ 140) (Sheet.at2 Sheet.Lc 2 q / 2 ^ 165)
+  split16 : ∀ q ≤ 28, SplitLe 16 q (Sheet.at2 SheetSplit.Hc 0 q / 2 ^ 140) (Sheet.at2 SheetSplit.Lc 0 q / 2 ^ 165) (Sheet.at2 SheetSplit.Pu 0 q / 2 ^ 320)
+  split32 : ∀ q ≤ 28, SplitLe 32 q (Sheet.at2 SheetSplit.Hc 1 q / 2 ^ 140) (Sheet.at2 SheetSplit.Lc 1 q / 2 ^ 165) (Sheet.at2 SheetSplit.Pu 1 q / 2 ^ 320)
+  split64 : ∀ q ≤ 28, SplitLe 64 q (Sheet.at2 SheetSplit.Hc 2 q / 2 ^ 140) (Sheet.at2 SheetSplit.Lc 2 q / 2 ^ 165) (Sheet.at2 SheetSplit.Pu 2 q / 2 ^ 320)
 
 end ShrincsGolfCandidate.CodeW.Security
 
@@ -53,8 +52,8 @@ open scoped BigOperators ENNReal
 set_option exponentiation.threshold 1000
 set_option maxRecDepth 65536
 
-/-- Constant in the second-moment step: `2^-44` up to `2^96` queries, then `2^-101`. -/
-def thE (Q : Nat) : Nat := if Q ≤ 2 ^ 96 then 44 else 101
+/-- Constant in the second-moment step: `2^-46` up to `2^96` queries, then `2^-101`. -/
+def thE (Q : Nat) : Nat := if Q ≤ 2 ^ 96 then 46 else 101
 theorem ofQ_add {a b : ℚ} (ha : 0 ≤ a) (hb : 0 ≤ b) : ofQ (a + b) = ofQ a + ofQ b := by
   unfold ofQ; rw [Rat.cast_add, ENNReal.ofReal_add (by exact_mod_cast ha) (by exact_mod_cast hb)]
 theorem ofQ_mul {a : ℚ} (ha : 0 ≤ a) (b : ℚ) : ofQ (a * b) = ofQ a * ofQ b := by
@@ -163,20 +162,41 @@ theorem get_ofFn {G : (q : Nat) → (Fin q → Choice) → ℚ} {q : Nat} (H : F
   have h : ∀ (l : List Choice) (e : l.length = q), G l.length l.get = G q fun i => l.get (i.cast e.symm) := fun l e => by subst e; rfl
   rw [h _ List.length_ofFn]; congr 1; funext i; simp
 
+/-- **Heavy and light part** of direct coverage using joint fractional light-pair bound `SplitLe`. -/
+theorem split_path_light (U m q : Nat) [NeZero U] (h : m * U = 64) {a b c : ℚ} (hs : SplitLe U q a b c) :
+    ∃ lt hv : (Fin q → Choice) → ℚ, (∀ H, 0 ≤ lt H ∧ 0 ≤ hv H ∧ covDir U (Set.range H) = lt H + hv H) ∧
+      umean _ hv ≤ a ∧ umean _ (fun H => lt H ^ 2) ≤ (b + c) / (U * 2 ^ 44 : Nat) := by
+  obtain ⟨wt, hw, h1, h2, h3⟩ := hs
+  refine ⟨fun H => umean (Pth U) fun p => wt H p * pathCov U (Set.range H) p,
+    fun H => umean (Pth U) fun p => (1 - wt H p) * pathCov U (Set.range H) p, fun H => ⟨?_, ?_, ?_⟩, h1, ?_⟩
+  · exact umean_nonneg fun p => mul_nonneg (hw H p).1 (pathCov_nonneg U _ p)
+  · exact umean_nonneg fun p => mul_nonneg (sub_nonneg.mpr (hw H p).2) (pathCov_nonneg U _ p)
+  · rw [covDir_eq U m h, ← umean_add]
+    exact umean_congr fun p => by ring
+  · have s : ∀ H : Fin q → Choice, _ := fun H =>
+      sq_mean (fun p => wt H p * pathCov U (Set.range H) p)
+        (fun p => wt H p * pathCov U (Set.range H) p)
+        (fun p => mul_nonneg (hw H p).1 (pathCov_nonneg U _ p))
+        (fun _ => le_rfl)
+    refine (umean_mono s).trans ?_
+    simp only [div_eq_mul_inv]
+    rw [umean_mul_right, umean_add, card_path]
+    exact mul_le_mul_of_nonneg_right (add_le_add h2 h3) (by positivity)
+
 /-- **Light and heavy part** for loads up to 28. -/
 theorem class_split (hT : TableFacts) {k : Nat} (hk : k < 3) : ∃ LT HV : List Choice → ℚ,
     (∀ l, 0 ≤ LT l ∧ 0 ≤ HV l) ∧ (∀ l, l.length ≤ 28 → covDir (Sheet.own k) (lst l) = LT l + HV l) ∧ (∀ l, 28 < l.length → LT l = 0 ∧ HV l = 0) ∧
-    ∀ q ≤ 28, umean (Fin q → Choice) (fun H => HV (List.ofFn H)) ≤ Sheet.at2 Sheet.Hc k q / 2 ^ 140 ∧
+    ∀ q ≤ 28, umean (Fin q → Choice) (fun H => HV (List.ofFn H)) ≤ Sheet.at2 SheetSplit.Hc k q / 2 ^ 140 ∧
       umean (Fin q → Choice) (fun H => LT (List.ofFn H) ^ 2) ≤
-        (Sheet.at2 Sheet.Lc k q / 2 ^ 165 + Sheet.at2 Sheet.Pu k q / 2 ^ 320) / (Sheet.own k * 2 ^ 44 : Nat) := by
+        (Sheet.at2 SheetSplit.Lc k q / 2 ^ 165 + Sheet.at2 SheetSplit.Pu k q / 2 ^ 320) / (Sheet.own k * 2 ^ 44 : Nat) := by
   have key : ∀ q ≤ 28, ∃ lt hv : (Fin q → Choice) → ℚ, (∀ H, 0 ≤ lt H ∧ 0 ≤ hv H ∧ covDir (Sheet.own k) (Set.range H) = lt H + hv H) ∧
-      umean _ hv ≤ Sheet.at2 Sheet.Hc k q / 2 ^ 140 ∧ umean _ (fun H => lt H ^ 2) ≤
-        (Sheet.at2 Sheet.Lc k q / 2 ^ 165 + Sheet.at2 Sheet.Pu k q / 2 ^ 320) / (Sheet.own k * 2 ^ 44 : Nat) := by
+      umean _ hv ≤ Sheet.at2 SheetSplit.Hc k q / 2 ^ 140 ∧ umean _ (fun H => lt H ^ 2) ≤
+        (Sheet.at2 SheetSplit.Lc k q / 2 ^ 165 + Sheet.at2 SheetSplit.Pu k q / 2 ^ 320) / (Sheet.own k * 2 ^ 44 : Nat) := by
     intro q hq
     interval_cases k
-    · exact split_path 16 4 q rfl (hT.path16 q hq) (hT.pair16 q hq)
-    · exact split_path 32 2 q rfl (hT.path32 q hq) (hT.pair32 q hq)
-    · exact split_path 64 1 q rfl (hT.path64 q hq) (hT.pair64 q hq)
+    · exact split_path_light 16 4 q rfl (hT.split16 q hq)
+    · exact split_path_light 32 2 q rfl (hT.split32 q hq)
+    · exact split_path_light 64 1 q rfl (hT.split64 q hq)
   choose! lt hv h1 h2 h3 using key
   refine ⟨fun l => if l.length ≤ 28 then lt l.length l.get else 0, fun l => if l.length ≤ 28 then hv l.length l.get else 0, fun l => ?_, fun l hl => ?_,
     fun l hl => ?_, fun q hq => ⟨?_, ?_⟩⟩

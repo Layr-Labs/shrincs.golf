@@ -38,7 +38,7 @@ theorem nC_le : nC ≤ nM := by
 theorem mG_of {a b : ℝ≥0∞} (ha : a ≤ nM) (hb : b ≤ nM) : a * b ≤ mG := mul_le_mul' (ha.trans nM_le) (hb.trans nM_le)
 /-- A half-known owner root: one chain end and a Merkle node. -/
 theorem half_room : nC + mM ≤ cE + cE / 2 := by
-  have e : cE / 2 = fr (2 ^ 59 + 136) (136 * 2 ^ 180) := by
+  have e : cE / 2 = fr (2 ^ 59 + 135) (135 * 2 ^ 180) := by
     rw [cE_eq]; unfold fr
     rw [div_eq_mul_inv, div_eq_mul_inv, div_eq_mul_inv, mul_assoc, ← ENNReal.mul_inv (.inr (by norm_num)) (.inr (by norm_num))]
     congr 2; norm_num

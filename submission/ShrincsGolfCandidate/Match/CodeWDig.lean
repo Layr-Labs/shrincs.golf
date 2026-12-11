@@ -456,7 +456,7 @@ theorem digits_plain {r k : Nat} (hr : r < 15) (hk : k < roundN r) : plainNo r k
 /-! ### The numbers -/
 
 /-- 2,759: 992 and 412 leaves, words of 50, 62 and 63 bits. `CodeWDig60` compares it with the sheet `Next60Num`. -/
-def p60 : Par := ⟨14, 2, 1, 992, 960, 412, 312, 7, 39, 4, 135, 110000⟩
+def p60 : Par := ⟨14, 2, 1, 992, 960, 412, 312, 7, 39, 4, 135, 108200⟩
 theorem ok60 : p60.OK := by decide +kernel
 /-- 2,761 (model, no sheet yet): 960 and 416 leaves, words of 47, 62 and 62 bits. -/
 def p61 : Par := ⟨17, 2, 2, 960, 896, 416, 320, 8, 19, 7, 17, 124129⟩

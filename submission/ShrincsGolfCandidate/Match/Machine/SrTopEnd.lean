@@ -1,6 +1,4 @@
 import ShrincsGolfCandidate.Match.Machine.SrTopMain
-import ShrincsGolfCandidate.Match.Machine.SrFrameSG
-import ShrincsGolfCandidate.Match.Machine.SrFrameKG
 import ShrincsGolfCandidate.Match.Machine.SrSum
 import ShrincsGolfCandidate.Match.Machine.SrLazyEnd
 import ShrincsGolfCandidate.Match.Machine.SrBatchAll
@@ -31,7 +29,7 @@ set_option maxRecDepth 8000
 /-- Every node of the tree is at its place (`d`: depth, `h`: heap number), with the numbers of SkelParams; `q`: tree number there. -/
 def Chk (q T0 R : Nat) : Tr → Nat → Nat → Bool
   | .tip r, _, h => Nat.ble T0 h && Nat.blt h (2 * T0) && Nat.beq r R
-  | .join b n l r, d, h => Nat.blt h T0 && (Nat.beq h 1 || Nat.beq n (mCap q d)) && Nat.beq (bif Nat.blt (2 * h) T0 then mBit q (d + 1) else 0) b && Nat.beq l.cap r.cap && Chk q T0 R l (d + 1) (2 * h) && Chk q T0 R r (d + 1) (2 * h + 1)
+  | .join b n l r, d, h => Nat.blt h T0 && (Nat.beq h 1 || Nat.beq n (mCap q d)) && Nat.beq (bif Nat.blt (2 * h) T0 then mBit q (d + 1) else mBitTip q) b && Nat.beq l.cap r.cap && Chk q T0 R l (d + 1) (2 * h) && Chk q T0 R r (d + 1) (2 * h + 1)
 
 /-- The tables have the numbers of SkelParams. -/
 theorem rows_par : ∀ k < 7, mNonce (min k 4) = tN k 0 1 ∧ ∀ d < 10, 1 ≤ d → 2 ^ d < tip0 k → mCap (min k 4) d = tN k d 2 ∧ mBit (min k 4) d = tB k d := by decide +kernel
@@ -48,7 +46,7 @@ theorem chk_tab (k : Nat) (hk : k < 7) : Chk (min k 4) (tip0 k) (mNonce (min k 4
 
 theorem lg {d i : Nat} (h : i < 2 ^ d) : (2 ^ d + i).log2 = d := (Nat.log2_eq_iff (by have := Nat.two_pow_pos d; omega)).2 ⟨by omega, by rw [pow_succ]; omega⟩
 
-theorem fits_of {T : Tab} {c : Ctx} {k H : Nat} (hk : k < 7) (h0 : T.tip0 = tip0 k) (hR : T.R = tN k 0 1) (hcp : ∀ i, T.cap i = tN k i.log2 2) (hbt : ∀ i, T.bt i = if i < tip0 k then tB k i.log2 else 0) (hin : T.inp = msLv c H)
+theorem fits_of {T : Tab} {c : Ctx} {k H : Nat} (hk : k < 7) (h0 : T.tip0 = tip0 k) (hR : T.R = tN k 0 1) (hcp : ∀ i, T.cap i = tN k i.log2 2) (hbt : ∀ i, T.bt i = if i < tip0 k then tB k i.log2 else mBitTip (min k 4)) (hin : T.inp = msLv c H)
     (aJ : ∀ d i, d ≠ 0 → i < 2 ^ d → 2 ^ d + i < tip0 k → IsAsk (c.ask (H - d) i 0) (T.hdJ (2 ^ d + i)) T.x2)
     (aT : ∀ d i n, i < 2 ^ d → tip0 k ≤ 2 ^ d + i → 2 ^ d + i < 2 * tip0 k → n < T.R → IsAsk (c.ask (H - d) i n) (T.hdT (2 ^ d + i) n) (T.w1T (2 ^ d + i))) :
     ∀ (t : Tr) (d i : Nat), i < 2 ^ d → Chk (min k 4) (tip0 k) (mNonce (min k 4)) t d (2 ^ d + i) = true → Fits T c t (2 ^ d + i) (H - d) i
@@ -84,7 +82,8 @@ theorem fits_of {T : Tab} {c : Ctx} {k H : Nat} (hk : k < 7) (h0 : T.tip0 = tip0
 /-! ### Headers -/
 
 theorem hdr_ht : ∀ k < 4, tN k 0 2 = 0 ∧ ∀ d < 10, 2 ^ d < 2 * tip0 k → 2 ≤ 2 ^ d → (tN k d 6 + 2 ^ d * 2 ^ 16) % 2 ^ 64 = 2 * 2 ^ 8 + k * 2 ^ 12 + (htHeight k - d - 1) * 2 ^ 28 ∧ htHeight k - d - 1 < 32 := by decide +kernel
-theorem hdr_fts : ∀ k < 7, 4 ≤ k → tN k 0 2 = 1 ∧ tN k k 6 = 5 * 2 ^ 8 ∧ tip0 k = 2 ^ k ∧ ∀ d < k, 2 ≤ 2 ^ d → (tN k d 6 + 2 ^ d * 2 ^ 16) % 2 ^ 64 = 6 * 2 ^ 8 + (k - d - 1) * 2 ^ 28 := by decide +kernel
+theorem hdr_fts : ∀ k < 7, 4 ≤ k → tN k 0 2 = 7 ∧ tN k k 6 = 5 * 2 ^ 8 ∧ tip0 k = 2 ^ k ∧ ∀ d < k, 2 ≤ 2 ^ d → (tN k d 6 + 2 ^ d * 2 ^ 16) % 2 ^ 64 = 6 * 2 ^ 8 + (k - d - 1) * 2 ^ 28 := by decide +kernel
+theorem tip_bt_eq : ∀ k < 7, (if tN k 0 2 == 7 then 3 else 0) = mBitTip (min k 4) := by decide +kernel
 
 theorem dep {k d i : Nat} (hk : k < 7) (h : 2 ^ d + i < 2 * tip0 k) : d < 10 ∧ 2 ^ d ≤ 512 := by
   have := (heads_ok k hk).2.1
@@ -117,7 +116,7 @@ theorem fits_tab {c : Ctx} {t : Tr} {H k w : Nat} (h : MsCase c t H k w) (h40 : 
   have nR := (heads_ok k hk).2.2.2.2.1
   have hw : ∀ d j, (msT k F tb hp (BitVec.ofNat 64 w) (msLv c H)).w d j = BitVec.ofNat 64 (tN k d j) := fun d j => wordN k d j
   have r2 : ∀ d, d ≠ 0 → 2 ≤ 2 ^ d := fun d hd => by obtain ⟨e, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hd; rw [Nat.succ_eq_add_one, pow_succ]; have := Nat.two_pow_pos e; omega
-  refine fits_of (T := msT k F tb hp (BitVec.ofNat 64 w) (msLv c H)) (H := H) (k := k) hk rfl rfl (fun _ => rfl) (fun _ => rfl) rfl ?_ ?_ t 0 0 (by decide) ck
+  refine fits_of (T := msT k F tb hp (BitVec.ofNat 64 w) (msLv c H)) (H := H) (k := k) hk rfl rfl (fun _ => rfl) (fun i => by unfold msT; simp only [tip_bt_eq k hk]) rfl ?_ ?_ t 0 0 (by decide) ck
   · intro d i d0 hi hd
     obtain ⟨d10, d512⟩ := dep (d := d) (i := i) hk (by omega)
     change IsAsk _ (BitVec.ofNat 64 (2 ^ d + i) <<< 16 + (msT k F tb hp (BitVec.ofNat 64 w) (msLv c H)).w (2 ^ d + i).log2 6) (BitVec.ofNat 64 w)
@@ -143,8 +142,8 @@ theorem fits_tab {c : Ctx} {t : Tr} {H k w : Nat} (h : MsCase c t H k w) (h40 : 
     obtain ⟨d10, d512⟩ := dep hk h2
     have hn : n < tN k 0 1 := hn
     have d0 : d ≠ 0 := by rintro rfl; have := (heads_ok k hk).1; simp at hi h1; omega
-    change IsAsk _ ((msT k F tb hp (BitVec.ofNat 64 w) (msLv c H)).w (2 ^ d + i).log2 6 + BitVec.ofNat 64 n <<< 33 + (if (tN k 0 2 == 1) = true then 0#64 else BitVec.ofNat 64 (2 ^ d + i) <<< 16))
-      (if (tN k 0 2 == 1) = true then BitVec.ofNat 64 w ||| ((BitVec.ofNat 64 (2 ^ d + i) - BitVec.ofNat 64 (tip0 k)) <<< 48) else BitVec.ofNat 64 w)
+    change IsAsk _ ((msT k F tb hp (BitVec.ofNat 64 w) (msLv c H)).w (2 ^ d + i).log2 6 + BitVec.ofNat 64 n <<< 33 + (if (tN k 0 2 == 7) = true then 0#64 else BitVec.ofNat 64 (2 ^ d + i) <<< 16))
+      (if (tN k 0 2 == 7) = true then BitVec.ofNat 64 w ||| ((BitVec.ofNat 64 (2 ^ d + i) - BitVec.ofNat 64 (tip0 k)) <<< 48) else BitVec.ofNat 64 w)
     rw [lg hi, hw]
     cases h with
     | ht l tree nds hl htr =>
@@ -174,26 +173,16 @@ theorem fits_tab {c : Ctx} {t : Tr} {H k w : Nat} (h : MsCase c t H k w) (h40 : 
 
 /-! ### Cycles -/
 
-theorem hard_le {scan : Bool} {T : Tab} : ∀ (t : Tr) (i : Nat), 206 * t.hardAt ≤ wW scan T t i
-  | .tip r, i => by
-    simp only [Tr.hardAt, wW, cEnt, wTip, tailC]
-    cases scan
-    · simp only [twinsCycles, Bool.false_eq_true, if_false, sortCycles]
-      omega
-    · simp only [twinsCycles, if_true, scanCycles, scanPotential]
-      by_cases h : 3 ≤ r
-      · have lb := Nat.mul_le_mul_right r (by omega : 9 ≤ 3 * r)
-        omega
-      · interval_cases r <;> omega
+theorem hard_le {T : Tab} : ∀ (t : Tr) (i : Nat), 206 * t.hardAt ≤ wW T t i
+  | .tip r, i => by simp only [Tr.hardAt, wW, cEnt, wTip, tailC]; omega
   | .join _ n l r, i => by
-    have h1 := hard_le (scan := scan) (T := T) l (2 * i)
-    have h2 := hard_le (scan := scan) (T := T) r (2 * i + 1)
+    have h1 := hard_le (T := T) l (2 * i)
+    have h2 := hard_le (T := T) r (2 * i + 1)
     simp only [Tr.hardAt, wW, cEnt, cHlf, wJoin, tailC]; omega
 
 /-! ### `MsSpec3` -/
 
-theorem ms_core {image : Image} {b en : Word} {p q : Nat} {fk : MachineState → MachineState} {cl : List Reg} {rp : MachineState → Word} (hc : SrAt image b) {scan : Bool} (hTw : TwinsAt image b scan) (hEn : FrameIn fk image b en p) (hLv : FrameOut fk cl rp image b q) (hp : p ≤ 20) (hq : q ≤ 17)
-    (hB : BatchTop image b 206 (wT 206 scan)) (h40 : Pos40) : MsSpecR rp cl image en scan := by
+theorem ms_core {image : Image} {b : Word} (hc : SrAt image b) (hB : BatchTop image b 206 (wT 206)) (h40 : Pos40) : MsSpec3 image b := by
   intro s c t H k w tab heap hpc hcase k3 htab t8 sp1 t1 h32 h5 h6 hin hst a0 a1 a2
   obtain ⟨st8, st0, st1⟩ := hst
   obtain ⟨hk, -⟩ := case_tab hcase
@@ -201,7 +190,7 @@ theorem ms_core {image : Image} {b en : Word} {p q : Nat} {fk : MachineState →
   have q2 : MS_STATE = 0x110000 := rfl
   set sp := (s.getReg .x2).toNat with hsp
   have f := fits_tab hcase (h40 hcase) (sp - 144) tab.toNat heap.toNat
-  have sm := sum_ok (scan := scan) hcase (sp - 144) tab.toNat heap.toNat (BitVec.ofNat 64 w) (msLv c H) (fun _ => k3)
+  have sm := sum_ok hcase (sp - 144) tab.toNat heap.toNat (BitVec.ofNat 64 w) (msLv c H)
   have hT : TabOK (msT k (sp - 144) tab.toNat heap.toNat (BitVec.ofNat 64 w) (msLv c H)) := msT_ok hk (by omega) (by omega) (by omega) t8 (by omega) t1 (by omega) (by omega) h6
   have hL : Lim (msT k (sp - 144) tab.toNat heap.toNat (BitVec.ofNat 64 w) (msLv c H)) := msT_lim hk
   have et : BitVec.ofNat 64 tab.toNat = tab := by simp
@@ -225,10 +214,10 @@ theorem ms_core {image : Image} {b en : Word} {p q : Nat} {fk : MachineState →
   cases t with
   | tip r => have := f.1; change tip0 k ≤ 1 at this; omega
   | join β n tl tr =>
-    have e := wAll_eq (scan := scan) hT 206 f
-    have w1 : ∀ (t : Tr) i, 206 * t.hardAt ≤ wT 206 scan (msT k (sp - 144) tab.toNat heap.toNat (BitVec.ofNat 64 w) (msLv c H)) t i := fun t i => (hard_le t i).trans (Nat.le_add_right _ _)
-    have top := SimRun.inv ((top_spec hc hTw hEn hLv hp hq (lazyTop hc) hB hT hL h4 f (w1 tl 2) (w1 tr 3) P ((flag_tab k hk).trans (if_pos k3)) hpc).run (B := tl.hardAt + tr.hardAt) fun _ _ _ _ h => h.2.2.2.1) (fit_search c (.join β n tl tr) H)
-    have le : topC scan (msT k (sp - 144) tab.toNat heap.toNat (BitVec.ofNat 64 w) (msLv c H)) 126 (wT 206 scan) (.join β n tl tr) + 4 ≤ msCycles scan k := by have := left_ge k; rw [topC, e]; omega
+    have e := wAll_eq hT 206 f
+    have w1 : ∀ (t : Tr) i, 206 * t.hardAt ≤ wT 206 (msT k (sp - 144) tab.toNat heap.toNat (BitVec.ofNat 64 w) (msLv c H)) t i := fun t i => (hard_le t i).trans (Nat.le_add_right _ _)
+    have top := SimRun.inv ((top_spec hc (lazyTop hc) hB hT hL h4 f (w1 tl 2) (w1 tr 3) P ((flag_tab k hk).trans (if_pos k3)) (hpc.trans (BitVec.add_zero _).symm)).run (B := tl.hardAt + tr.hardAt) fun _ _ _ _ h => h.2.2.2.1) (fit_search c (.join β n tl tr) H)
+    have le : topC (msT k (sp - 144) tab.toNat heap.toNat (BitVec.ofNat 64 w) (msLv c H)) 126 (wT 206) (.join β n tl tr) ≤ msCyc k := by rw [topC, e]; omega
     refine top.conseq (by omega) fun u y cst ⟨⟨⟨κ, m, _, h1, h2, h3, _, h5⟩, c1, c2⟩, hf⟩ _ => ⟨⟨h1, h2, out_sub h3 ?_⟩, ⟨by omega, c2⟩, ?_⟩
     · have e1 : sp - 144 + 144 = sp := by omega
       change ∀ x ∈ [(0x1000, 0x1060), (0x110000, srTabHi), (sp - 144 + 112, sp - 144 + 144)] ++ [(heap.toNat + 64, heap.toNat + 64 * tip0 k)] ++ [(sp - 144, sp - 144 + 144)], _
@@ -240,20 +229,15 @@ theorem ms_core {image : Image} {b en : Word} {p q : Nat} {fk : MachineState →
         have h5 : u.getReg .x10 = 1#64 ∧ VTAt u (BitVec.ofNat 64 heap.toNat) p.1 2 ∧ VTAt u (BitVec.ofNat 64 heap.toNat) p.2 3 := h5
         rw [eh] at h5; exact ⟨h5.1, hf p rfl, h5.2.1, h5.2.2⟩
 
-theorem srAt_sign : SrAt signImage SG_B_ms_search :=
-  ⟨searchAt_sg, codeAt_SG_ms_base, codeAt_SG_ms_kids, codeAt_SG_ms_hjoin, codeAt_SG_ms_htip, codeAt_SG_ms_append, codeAt_SG_ms_link, codeAt_SG_ms_mark, codeAt_SG_ms_pair, codeAt_SG_ms_next_pair,
+theorem srAt_sign : SrAt signImage SG_PC_ms_search :=
+  ⟨codeAt_SG_ms_go, codeAt_SG_ms_search, codeAt_SG_ms_base, codeAt_SG_ms_kids, codeAt_SG_ms_hjoin, codeAt_SG_ms_htip, codeAt_SG_ms_append, codeAt_SG_ms_link, codeAt_SG_ms_mark, codeAt_SG_ms_twins, codeAt_SG_ms_pair, codeAt_SG_ms_next_pair,
     codeAt_SG_ms_read, codeAt_SG_hout_nodem, codeAt_SG_hash_merge_m⟩
-theorem srAt_keygen : SrAt keygenImage KG_B_ms_search :=
-  ⟨searchAt_kg, codeAt_KG_ms_base, codeAt_KG_ms_kids, codeAt_KG_ms_hjoin, codeAt_KG_ms_htip, codeAt_KG_ms_append, codeAt_KG_ms_link, codeAt_KG_ms_mark, codeAt_KG_ms_pair, codeAt_KG_ms_next_pair,
+theorem srAt_keygen : SrAt keygenImage KG_PC_ms_search :=
+  ⟨codeAt_KG_ms_go, codeAt_KG_ms_search, codeAt_KG_ms_base, codeAt_KG_ms_kids, codeAt_KG_ms_hjoin, codeAt_KG_ms_htip, codeAt_KG_ms_append, codeAt_KG_ms_link, codeAt_KG_ms_mark, codeAt_KG_ms_twins, codeAt_KG_ms_pair, codeAt_KG_ms_next_pair,
     codeAt_KG_ms_read, codeAt_KG_hout_nodem, codeAt_KG_hash_merge_m⟩
 
-theorem twinsAt_sign : TwinsAt signImage SG_B_ms_search false := codeAt_SG_ms_twins
-theorem twinsAt_keygen : TwinsAt keygenImage KG_B_ms_search true := codeAt_KG_ms_twins
-
 /-- **Both images**, from the bound for few-time positions. -/
-theorem ms_sign (h40 : Pos40) : MsSpec3 signImage SG_PC_ms_search :=
-  MsSpecC.spec3 (MsSpecR.toC (ms_core (fk := id) (cl := callerClob) srAt_sign twinsAt_sign (frameIn_of srAt_sign.search enter_sg) (frameOut_of srAt_sign leave_sg) (by decide) (by decide) (batch_all srAt_sign twinsAt_sign (by decide)) h40))
-/-- Keygen: the short frame of `SrFrameKG`, which gives back nothing and goes on at `KG_X_ms_search`. -/
-theorem ms_keygen (h40 : Pos40) : MsSpecR (fun _ => KG_X_ms_search) msKGX keygenImage KG_EN_ms_search true := ms_core srAt_keygen twinsAt_keygen frameIn_kg frameOut_kg (by decide) (by decide) (batch_all srAt_keygen twinsAt_keygen (by decide)) h40
+theorem ms_sign (h40 : Pos40) : MsSpec3 signImage SG_PC_ms_search := ms_core srAt_sign (batch_all srAt_sign (by decide)) h40
+theorem ms_keygen (h40 : Pos40) : MsSpec3 keygenImage KG_PC_ms_search := ms_core srAt_keygen (batch_all srAt_keygen (by decide)) h40
 
 end ShrincsGolfCandidate.S2769.Machine.Sr.TopE

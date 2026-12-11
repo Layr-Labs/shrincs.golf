@@ -37,8 +37,8 @@ theorem joinAns_limb : ∀ (as : List (BitVec 256)) (j i : Nat), j < as.length �
 
 /-! ### One call -/
 
-private def cfP1 : List (BitVec 32) := (coefsC.drop 30).take 1
-private def cfP2 : List (BitVec 32) := (coefsC.drop 32).take 5
+private def cfP1 : List (BitVec 32) := (CODE_coefs.drop 39).take 1
+private def cfP2 : List (BitVec 32) := (CODE_coefs.drop 41).take 5
 shrincs_block cfSymP1 := symRun {} cfP1 0x1000#64 30
 shrincs_block cfSymP2 := symRun {} cfP2 0x1000#64 30
 private theorem cfIndP1 : allPcIndep cfP1 = true := rfl
@@ -66,18 +66,18 @@ theorem ge_dec (r : Nat) (hr : r < 5) : CmpOp.eval .ge (BitVec.ofNat 64 r + 1844
   · rintro r' rfl
     apply BitVec.eq_of_toNat_eq; simp only [wadd, wof]; omega
 
-theorem cf_turn {image : Image} {q : Word} (hc : CodeAt image q coefsC) (seed : BitVec 128) (l tree g c r : Nat) (hcr : c + r < 5)
-    (s : MachineState) (hpc : s.pc = q + BitVec.ofNat 64 (4 * 30)) (h6 : s.getReg .x6 = packHdr0 TAG_PRF 0 l g c 0 0) (hR : PrfRegs s)
+theorem cf_turn {image : Image} {p : Word} (hc : CodeAt image p CODE_coefs) (seed : BitVec 128) (l tree g c r : Nat) (hcr : c + r < 5)
+    (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 39)) (h6 : s.getReg .x6 = packHdr0 TAG_PRF 0 l g c 0 0) (hR : PrfRegs s)
     (h12 : s.getReg .x12 = BitVec.ofNat 64 (0x4000 + 32 * c)) (h13 : s.getReg .x13 = BitVec.ofNat 64 r) (hB : PrfBuf s seed tree) :
     SimRun image s (hQuery (wirePrfHt l tree g c seed)) 7 (fun t a k =>
-      t.pc = q + BitVec.ofNat 64 (4 * if r = 0 then 37 else 30) ∧ RegsPreserved prfClob s t ∧ t.getReg .x6 = packHdr0 TAG_PRF 0 l g (c + 1) 0 0 ∧
+      t.pc = p + BitVec.ofNat 64 (4 * if r = 0 then 46 else 39) ∧ RegsPreserved prfClob s t ∧ t.getReg .x6 = packHdr0 TAG_PRF 0 l g (c + 1) 0 0 ∧
       t.getReg .x12 = BitVec.ofNat 64 (0x4000 + 32 * (c + 1)) ∧ t.getReg .x9 = BitVec.ofNat 64 (0x4000 + 32 * c + 24) ∧
       (∀ r', r = r' + 1 → t.getReg .x13 = BitVec.ofNat 64 r') ∧ (∀ i < 4, t.getMem (BitVec.ofNat 64 (0x4000 + 32 * c + 8 * i)) = a.extractLsb' (64 * i) 64) ∧
       MemEqOutside [(0x1000, 0x1008), (0x4000 + 32 * c, 0x4000 + 32 * (c + 1))] s t ∧ k = ⟨7, 6 + ORACLE_QUERY_RISCV_CYCLES, 1, 1⟩) := by
   obtain ⟨h5, h7, h10, h11, h16⟩ := hR
-  have s1 := symRun_reloc cfSymP1 cfIndP1 (CodeAt.sub hc 30 1 (by decide)) s hpc (by
+  have s1 := symRun_reloc cfSymP1 cfIndP1 (CodeAt.sub hc 39 1 (by decide)) s hpc (by
     simp only [Result.obligs, cfSymP1.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h16]; decide)
-  generalize hq1 : cfSymP1.res.pc.eval s + (q + BitVec.ofNat 64 (4 * 30) - 0x1000#64) = q1 at *
+  generalize hq1 : cfSymP1.res.pc.eval s + (p + BitVec.ofNat 64 (4 * 39) - 0x1000#64) = q1 at *
   have r1 : ∀ r, (cfSymP1.res.st.toState s q1).getReg r = s.getReg r := fun r => SymState.regsPreserved (clob := []) rfl s _ r (by simp)
   have a1 : (cfSymP1.res.st.toState s q1).getMem 0x1000#64 = packHdr0 TAG_PRF 0 l g c 0 0 := by
     have := read_reg cfSymP1.res.st s q1 .x16 0#64 (v := .reg .x6) rfl
@@ -88,9 +88,9 @@ theorem cf_turn {image : Image} {q : Word} (hc : CodeAt image q coefsC) (seed : 
     simp only [cfSymP1.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
     subst hkv
     simpa only [Addr.eval, E.eval, h16, BitVec.add_zero] using hm
-  have p1 : (cfSymP1.res.st.toState s q1).pc = q + BitVec.ofNat 64 (4 * 31) := hq1.symm.trans (bv_reloc_off q _ _ _ (by simp [cfSymP1.res, E.eval]))
+  have p1 : (cfSymP1.res.st.toState s q1).pc = p + BitVec.ofNat 64 (4 * 40) := hq1.symm.trans (bv_reloc_off p _ _ _ (by simp [cfSymP1.res, E.eval]))
   generalize cfSymP1.res.st.toState s q1 = t1 at *
-  have hf : fetch image t1 = some (.base .ECALL) := (CodeAt.fetch_at hc 31 0x00000073#32 rfl t1 p1).trans decode_ecall
+  have hf : fetch image t1 = some (.base .ECALL) := (CodeAt.fetch_at hc 40 0x00000073#32 rfl t1 p1).trans decode_ecall
   have hMB : 0x200000 ≤ MEMORY_BYTES := by decide
   have hva : hashArgumentsValid t1 = true := hashArgumentsValid_of t1 0x1000#64 (BitVec.ofNat 64 (0x4000 + 32 * c)) 1 ((r1 _).trans h10) ((r1 _).trans h11) ((r1 _).trans h12)
     le_rfl (by decide) (by decide) (by rw [wof]; omega) (by rw [wof]; omega)
@@ -115,18 +115,18 @@ theorem cf_turn {image : Image} {q : Word} (hc : CodeAt image q coefsC) (seed : 
   have e12 := (r1 .x12).trans h12
   rw [e12] at hwo hwn
   have rz : ∀ r, (writeHash t1 a).getReg r = s.getReg r := fun r => (writeHash_getReg t1 a r).trans (r1 r)
-  have pz : (writeHash t1 a).pc = q + BitVec.ofNat 64 (4 * 32) := by rw [writeHash_pc, p1, BitVec.add_assoc]; rfl
+  have pz : (writeHash t1 a).pc = p + BitVec.ofNat 64 (4 * 41) := by rw [writeHash_pc, p1, BitVec.add_assoc]; rfl
   generalize writeHash t1 a = z at *
-  have s3 := symRun_reloc cfSymP2 cfIndP2 (CodeAt.sub hc 32 5 (by decide)) z pz (by simp [Result.obligs, cfSymP2.res, Oblig.all])
+  have s3 := symRun_reloc cfSymP2 cfIndP2 (CodeAt.sub hc 41 5 (by decide)) z pz (by simp [Result.obligs, cfSymP2.res, Oblig.all])
   obtain ⟨g1, g2⟩ := ge_dec r (by omega)
-  have m3 := SymState.memEq_of_nil (st := cfSymP2.res.st) rfl z (cfSymP2.res.pc.eval z + (q + BitVec.ofNat 64 (4 * 32) - 0x1000#64))
+  have m3 := SymState.memEq_of_nil (st := cfSymP2.res.st) rfl z (cfSymP2.res.pc.eval z + (p + BitVec.ofNat 64 (4 * 41) - 0x1000#64))
   refine ⟨_, _, _, by simp [cfSymP2.res], s3, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simp only [SymState.toState_pc, cfSymP2.res, E.eval, BinOp.eval, rz, h13, g1, decide_eq_true_eq]
     by_cases h0 : r = 0
     · rw [if_pos h0, if_neg (by omega)]
-      exact bv_reloc_off q _ _ _ (by decide)
+      exact bv_reloc_off p _ _ _ (by decide)
     · rw [if_neg h0, if_pos h0]
-      exact bv_reloc_off q _ _ _ (by decide)
+      exact bv_reloc_off p _ _ _ (by decide)
   · intro r hr
     rw [SymState.regsPreserved (clob := prfClob) rfl z _ r hr, rz]
   · simp only [SymState.toState_getReg, cfSymP2.res, RegFile.get, E.eval, BinOp.eval, rz, h6, h7]
@@ -159,11 +159,11 @@ theorem cf_turn {image : Image} {q : Word} (hc : CodeAt image q coefsC) (seed : 
 
 /-! ### All calls -/
 
-theorem cf_prf {image : Image} {q : Word} (hc : CodeAt image q coefsC) (seed : BitVec 128) (l tree g : Nat) :
-    ∀ r c, c + r < 5 → ∀ s : MachineState, s.pc = q + BitVec.ofNat 64 (4 * 30) → s.getReg .x6 = packHdr0 TAG_PRF 0 l g c 0 0 → PrfRegs s →
+theorem cf_prf {image : Image} {p : Word} (hc : CodeAt image p CODE_coefs) (seed : BitVec 128) (l tree g : Nat) :
+    ∀ r c, c + r < 5 → ∀ s : MachineState, s.pc = p + BitVec.ofNat 64 (4 * 39) → s.getReg .x6 = packHdr0 TAG_PRF 0 l g c 0 0 → PrfRegs s →
       s.getReg .x12 = BitVec.ofNat 64 (0x4000 + 32 * c) → s.getReg .x13 = BitVec.ofNat 64 r → PrfBuf s seed tree →
       SimRun image s (seqM (fun c => hQuery (wirePrfHt l tree g c seed)) (r + 1) c) (7 * (r + 1)) (fun t as k =>
-        t.pc = q + BitVec.ofNat 64 (4 * 37) ∧ RegsPreserved prfClob s t ∧ t.getReg .x9 = BitVec.ofNat 64 (0x4000 + 32 * (c + r) + 24) ∧ as.length = r + 1 ∧
+        t.pc = p + BitVec.ofNat 64 (4 * 46) ∧ RegsPreserved prfClob s t ∧ t.getReg .x9 = BitVec.ofNat 64 (0x4000 + 32 * (c + r) + 24) ∧ as.length = r + 1 ∧
         (∀ j < r + 1, ∀ i < 4, t.getMem (BitVec.ofNat 64 (0x4000 + 32 * (c + j) + 8 * i)) = (as.getD j 0).extractLsb' (64 * i) 64) ∧
         MemEqOutside [(0x1000, 0x1008), (0x4000 + 32 * c, 0x4000 + 32 * (c + r + 1))] s t ∧
         k = ⟨7 * (r + 1), (6 + ORACLE_QUERY_RISCV_CYCLES) * (r + 1), r + 1, r + 1⟩) := by
@@ -184,7 +184,7 @@ theorem cf_prf {image : Image} {q : Word} (hc : CodeAt image q coefsC) (seed : B
     intro c hcr s hpc h6 hR h12 h13 hB
     have h := (cf_turn hc seed l tree g c (r + 1) hcr s hpc h6 hR h12 h13 hB).bind
       (ideal₂ := fun a => (fun as => a :: as) <$> seqM (fun c => hQuery (wirePrfHt l tree g c seed)) (r + 1) (c + 1)) (m₂ := 7 * (r + 1))
-      (P₂ := fun t a k1 u bs k => ∃ as, (u.pc = q + BitVec.ofNat 64 (4 * 37) ∧ RegsPreserved prfClob t u ∧ u.getReg .x9 = BitVec.ofNat 64 (0x4000 + 32 * (c + 1 + r) + 24) ∧
+      (P₂ := fun t a k1 u bs k => ∃ as, (u.pc = p + BitVec.ofNat 64 (4 * 46) ∧ RegsPreserved prfClob t u ∧ u.getReg .x9 = BitVec.ofNat 64 (0x4000 + 32 * (c + 1 + r) + 24) ∧
         as.length = r + 1 ∧ (∀ j < r + 1, ∀ i < 4, u.getMem (BitVec.ofNat 64 (0x4000 + 32 * (c + 1 + j) + 8 * i)) = (as.getD j 0).extractLsb' (64 * i) 64) ∧
         MemEqOutside [(0x1000, 0x1008), (0x4000 + 32 * (c + 1), 0x4000 + 32 * (c + 1 + r + 1))] t u ∧
         k = ⟨7 * (r + 1), (6 + ORACLE_QUERY_RISCV_CYCLES) * (r + 1), r + 1, r + 1⟩) ∧ bs = a :: as)

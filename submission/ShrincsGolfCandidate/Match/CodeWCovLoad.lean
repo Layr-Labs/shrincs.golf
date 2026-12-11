@@ -32,7 +32,9 @@ open ShrincsGolfCandidate.Bgs4.Ext2899.R97 ShrincsGolfCandidate.Bgs4.Ext2899.Ear
 open scoped BigOperators ENNReal
 
 export Match2769 (Z1 Z3 Z npos acc c q B Zm Zw Y ex1 ex2 ex_ok pe wy sh far last muLo muHi off D kap path shift Bs price half)
-export ShrincsGolfCandidate.CodeW.Sheet (own slot LD s3 sm at2 Mt Mf Pu Hc Lc fr fire cdv expsum)
+export ShrincsGolfCandidate.CodeW.Sheet (own slot LD s3 sm at2 Mt Mf fr fire cdv expsum)
+-- Path and pair tables of the joint split (`CodeWSheetSplit.lean`, `PWK.table_split_all`).
+export ShrincsGolfCandidate.CodeW.SheetSplit (Pu Hc Lc)
 
 /-- `NumSec.lean` reads the weighted tables with the reader of `S2795.Sheet`; both readers and tables are the same. -/
 theorem tab_eq : ShrincsGolfCandidate.S2795.Sheet.at2 = at2 ∧ ShrincsGolfCandidate.S2795.Sheet.own = own ∧ Match2769.Mt = Mt ∧ Match2769.Mf = Mf ∧

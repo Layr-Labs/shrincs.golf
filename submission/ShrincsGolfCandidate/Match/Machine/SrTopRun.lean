@@ -42,7 +42,7 @@ theorem Zr.out {s t : MachineState} {x y : Nat} {rs : List (Nat × Nat)} (h : Zr
   fun a h1 h2 h3 => (out_at ho (by omega) fun r hr => by have := hd r hr; omega).trans (h a h1 h2 h3)
 
 /-- **`ms_zstate`.** -/
-theorem z1S (hc : SearchAt image b) : ∀ (m : Nat) {s : MachineState} {a : Nat}, s.pc = ad b 24 → s.getReg .x5 = BitVec.ofNat 64 a → s.getReg .x6 = BitVec.ofNat 64 (a + 8 * (m + 1)) →
+theorem z1S (hc : CodeAt image b CODE_ms_search) : ∀ (m : Nat) {s : MachineState} {a : Nat}, s.pc = ad b 24 → s.getReg .x5 = BitVec.ofNat 64 a → s.getReg .x6 = BitVec.ofNat 64 (a + 8 * (m + 1)) →
     a % 8 = 0 → a + 8 * (m + 1) ≤ MEMORY_BYTES → ∃ t, Stp image b (3 * (m + 1)) 27 [.x5] s t ∧ Zr t a (a + 8 * (m + 1)) ∧ MemEqOutside [(a, a + 8 * (m + 1))] s t := by
   intro m
   induction m with
@@ -69,7 +69,7 @@ theorem z1S (hc : SearchAt image b) : ∀ (m : Nat) {s : MachineState} {a : Nat}
     · exact w' x (by omega) (by omega) h3
 
 /-- **`ms_ztab`.** -/
-theorem z3S (hc : SearchAt image b) : ∀ (m : Nat) {s : MachineState} {a : Nat}, s.pc = ad b 29 → s.getReg .x5 = BitVec.ofNat 64 a → s.getReg .x6 = BitVec.ofNat 64 (a + 64 * (m + 1)) →
+theorem z3S (hc : CodeAt image b CODE_ms_search) : ∀ (m : Nat) {s : MachineState} {a : Nat}, s.pc = ad b 29 → s.getReg .x5 = BitVec.ofNat 64 a → s.getReg .x6 = BitVec.ofNat 64 (a + 64 * (m + 1)) →
     a % 8 = 0 → a + 64 * (m + 1) ≤ MEMORY_BYTES → ∃ t, Stp image b (10 * (m + 1)) 39 [.x5] s t ∧ Zr t a (a + 64 * (m + 1)) ∧ MemEqOutside [(a, a + 64 * (m + 1))] s t := by
   have step : ∀ {s : MachineState} {a : Nat}, s.pc = ad b 29 → s.getReg .x5 = BitVec.ofNat 64 a → a % 8 = 0 → a + 64 ≤ MEMORY_BYTES →
       ∃ t, Stp image b 10 (if (BitVec.ofNat 64 (a + 64)).toNat < (s.getReg .x6).toNat then 29 else 39) [.x5] s t ∧ t.getReg .x5 = BitVec.ofNat 64 (a + 64) ∧ Zr t a (a + 64) ∧ MemEqOutside [(a, a + 64)] s t := by
@@ -126,7 +126,7 @@ structure Pre (T : Tab) (s : MachineState) : Prop where
   a2 : s.getReg .x12 = T.x2
   tab : ∀ d < 10, ∀ k < 8, gm s (T.tb + 64 * d + 8 * k) = T.w d k
   inp : ∀ i, T.tip0 ≤ i → i < 2 * T.tip0 → NodeAt s (BitVec.ofNat 64 (T.hp + 64 * i)) (T.inp i).1 ∧ NodeAt s (BitVec.ofNat 64 (T.hp + 64 * i + 32)) (T.inp i).2
-  w0 : T.w 0 0 = BitVec.ofNat 64 T.tip0 ∧ T.w 0 1 = BitVec.ofNat 64 T.R ∧ T.w 0 2 = if T.few then 1#64 else 0#64
+  w0 : T.w 0 0 = BitVec.ofNat 64 T.tip0 ∧ T.w 0 1 = BitVec.ofNat 64 T.R ∧ T.w 0 2 = if T.few then 7#64 else 0#64
   hi : T.F + 144 ≤ T.tb
 
 theorem nodeAt_out {s t : MachineState} {rs : List (Nat × Nat)} (ho : MemEqOutside rs s t) {a : Nat} {v : Node} (h : NodeAt s (BitVec.ofNat 64 a) v) (ha : a + 24 ≤ MEMORY_BYTES)
@@ -153,59 +153,9 @@ theorem spk {v : Word} {F k l : Nat} (h : v = BitVec.ofNat 64 (F + 144)) (_ : F 
   simp only [BitVec.toNat_add, BitVec.toNat_ofNat]
   omega
 
-/-- **`ms_search` after its frame**: from word 18 to `m1_look` at the root. `s'` is the caller as the frame holds it: `s` itself when the
-frame saves every register, or the state that a shorter frame stands for (`SrFrameKG`). -/
-theorem entryR (hc : SearchAt image b) (hT : TabOK T) {p : Nat} {s s' s1 : MachineState} (P : Pre T s)
-    (h1 : Stp image b p 18 ([.x2, .x9, .x18, .x19] ++ [.x29]) s s1) (e2 : s1.getReg .x2 = BitVec.ofNat 64 (T.F + 0))
-    (e9 : s1.getReg .x9 = s.getReg .x10) (e18 : s1.getReg .x18 = s.getReg .x12) (e19 : s1.getReg .x19 = s.getReg .x11)
-    (o1 : MemEqOutside [(T.F, T.F + 112), (0x110000, srTabHi)] s s1) (sv : Sav T s' s1) :
-    ∃ t, Stp image b (p + 1364875) 48 (.x2 :: allClob) s t ∧ Env T t ∧ t.getReg .x8 = 1#64 ∧ t.getReg .x9 = BitVec.ofNat 64 T.tb ∧ t.getReg .x24 = BitVec.ofNat 64 (Tab.sa 1) ∧ Sav T s' t ∧
-      Zr t 0x110000 0x128000 ∧ Zr t srTabLo srTabHi ∧ MemEqOutside [(T.F, T.F + 112), (0x110000, srTabHi)] s t := by
-  obtain ⟨F8, F0, F1⟩ := hT.F
-  obtain ⟨b8, b1⟩ := hT.tb
-  have hM : MEMORY_BYTES = 2 ^ 24 := rfl
-  have hp := hT.hp
-  have hpo := hT.hpo
-  have ht := hT.tip0
-  have q10 : s1.getReg .x10 = BitVec.ofNat 64 T.tb := (h1.keep .x10).trans P.a0
-  have tb1 : ∀ d < 10, ∀ k < 8, gm s1 (T.tb + 64 * d + 8 * k) = T.w d k := fun d hd k hk => by
-    have := P.hi
-    exact (out_at o1 (by omega) (by simp; omega)).trans (P.tab d hd k hk)
-  obtain ⟨s2, h2, e20, e21, e23, e22, e5, e6, m2⟩ := tE2 hc s1 h1.pc (by rw [q10]; exact ok (by omega) (by omega)) (by rw [q10, ad8]; exact ok (by omega) (by omega)) (by rw [q10, ad8]; exact ok (by omega) (by omega))
-  rw [q10] at e20 e21 e23
-  rw [ad8] at e21 e23
-  obtain ⟨s3, h3, z3, o3⟩ := z1S hc 12287 (a := 0x110000) h2.pc e5 e6 (by decide) (by decide)
-  obtain ⟨s4, h4, f5, f6, m4⟩ := tZ2 hc s3 h3.pc
-  obtain ⟨s5, h5, z5, o5⟩ := z3S hc 132799 (a := srTabLo) h4.pc f5 f6 (by decide) (by decide)
-  obtain ⟨s6, h6, g8, g24, m6⟩ := tL hc s5 h5.pc
-  have kk : ∀ r ∈ [Reg.x2, .x18, .x19, .x20, .x21, .x22, .x23, .x9], s6.getReg r = s2.getReg r := fun r hr => by
-    have n1 : r ∉ [Reg.x8, .x24] := by revert r; decide
-    have n2 : r ∉ [Reg.x5] := by revert r; decide
-    have n3 : r ∉ [Reg.x5, .x6] := by revert r; decide
-    rw [h6.regs r n1, h5.regs r n2, h4.regs r n3, h3.regs r n2]
-  have o2 : MemEqOutside [(0x110000, srTabHi)] s1 s6 := fun a ha => by
-    rw [m6, out_sub o5 (by simp) a ha, m4, out_sub o3 (by simp) a ha, m2]
-  have oo : MemEqOutside [(T.F, T.F + 112), (0x110000, srTabHi)] s s6 := o1.trans (out_sub o2 (by simp))
-  have run := ((((h1.trans h2 (.x2 :: allClob)).trans h3 (.x2 :: allClob)).trans h4 (.x2 :: allClob)).trans h5 (.x2 :: allClob)).trans h6 (.x2 :: allClob)
-  refine ⟨s6, ⟨run.run.of_eq (by omega) (by omega), run.pc, run.regs⟩, ?_, g8, ?_, ?_, sv.out hT o2 (by simp; omega), ?_, ?_, oo⟩
-  · have := P.hi
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, fun d hd k hk => (out_at o2 (by omega) (by simp; omega)).trans (tb1 d hd k hk), fun i hi hi' => ?_⟩
-    · rw [kk _ (by simp), h2.keep .x2, e2, Nat.add_zero]
-    · rw [kk _ (by simp), h2.keep .x18, e18, P.a2]
-    · rw [kk _ (by simp), h2.keep .x19, e19, P.a1]
-    · rw [kk _ (by simp), e20, ← P.w0.1]; exact tb1 0 (by decide) 0 (by decide)
-    · rw [kk _ (by simp), e21, ← P.w0.2.1]; exact tb1 0 (by decide) 1 (by decide)
-    · rw [kk _ (by simp), e22]
-    · rw [kk _ (by simp), e23, ← P.w0.2.2]; exact tb1 0 (by decide) 2 (by decide)
-    · exact ⟨nodeAt_out oo (P.inp i hi hi').1 (by omega) (by simp; omega), nodeAt_out oo (P.inp i hi hi').2 (by omega) (by simp; omega)⟩
-  · rw [kk _ (by simp), h2.keep .x9, e9, P.a0]
-  · rw [g24, h5.keep .x22, h4.keep .x22, h3.keep .x22, e22]; rfl
-  · exact fun a h1 h2 h3 => by show s6.getMem _ = _; rw [m6]; exact (out_at o5 (by omega) (by simp; omega)).trans ((m4 _).trans (z3 a h1 h2 h3))
-  · exact fun a h1 h2 h3 => by show s6.getMem _ = _; rw [m6]; exact z5 a h1 h2 h3
-
 /-- **Entry of `ms_search`**, to `m1_look` at the root. -/
-theorem entryS (hc : SearchAt image b) {en : Word} {p : Nat} (hEn : Enter image b en p) (hT : TabOK T) {s : MachineState} (hpc : s.pc = en) (P : Pre T s) :
-    ∃ t, Stp image b (p + 1364875) 48 (.x2 :: allClob) s t ∧ Env T t ∧ t.getReg .x8 = 1#64 ∧ t.getReg .x9 = BitVec.ofNat 64 T.tb ∧ t.getReg .x24 = BitVec.ofNat 64 (Tab.sa 1) ∧ Sav T s t ∧
+theorem entryS (hc : CodeAt image b CODE_ms_search) (hT : TabOK T) {s : MachineState} (hpc : s.pc = ad b 0) (P : Pre T s) :
+    ∃ t, Stp image b 1364893 48 (.x2 :: allClob) s t ∧ Env T t ∧ t.getReg .x8 = 1#64 ∧ t.getReg .x9 = BitVec.ofNat 64 T.tb ∧ t.getReg .x24 = BitVec.ofNat 64 (Tab.sa 1) ∧ Sav T s t ∧
       Zr t 0x110000 0x128000 ∧ Zr t srTabLo srTabHi ∧ MemEqOutside [(T.F, T.F + 112), (0x110000, srTabHi)] s t := by
   obtain ⟨F8, F0, F1⟩ := hT.F
   obtain ⟨b8, b1⟩ := hT.tb
@@ -227,7 +177,7 @@ theorem entryS (hc : SearchAt image b) {en : Word} {p : Nat} (hEn : Enter image 
   have k88 : s.getReg .x2 + 18446744073709551560#64 = BitVec.ofNat 64 (T.F + 88) := spk P.sp (by omega) rfl (by decide)
   have k96 : s.getReg .x2 + 18446744073709551568#64 = BitVec.ofNat 64 (T.F + 96) := spk P.sp (by omega) rfl (by decide)
   have k104 : s.getReg .x2 + 18446744073709551576#64 = BitVec.ofNat 64 (T.F + 104) := spk P.sp (by omega) rfl (by decide)
-  obtain ⟨s1, h1, e2, e9, e18, e19, m1⟩ := hEn s hpc (by rw [k0]; exact ok (by omega) (by omega)) (by rw [k8]; exact ok (by omega) (by omega)) (by rw [k16]; exact ok (by omega) (by omega)) (by rw [k24]; exact ok (by omega) (by omega)) (by rw [k32]; exact ok (by omega) (by omega)) (by rw [k40]; exact ok (by omega) (by omega)) (by rw [k48]; exact ok (by omega) (by omega)) (by rw [k56]; exact ok (by omega) (by omega)) (by rw [k64]; exact ok (by omega) (by omega)) (by rw [k72]; exact ok (by omega) (by omega)) (by rw [k80]; exact ok (by omega) (by omega)) (by rw [k88]; exact ok (by omega) (by omega)) (by rw [k96]; exact ok (by omega) (by omega)) (by rw [k104]; exact ok (by omega) (by omega))
+  obtain ⟨s1, h1, e2, e9, e18, e19, m1⟩ := tE hc s hpc (by rw [k0]; exact ok (by omega) (by omega)) (by rw [k8]; exact ok (by omega) (by omega)) (by rw [k16]; exact ok (by omega) (by omega)) (by rw [k24]; exact ok (by omega) (by omega)) (by rw [k32]; exact ok (by omega) (by omega)) (by rw [k40]; exact ok (by omega) (by omega)) (by rw [k48]; exact ok (by omega) (by omega)) (by rw [k56]; exact ok (by omega) (by omega)) (by rw [k64]; exact ok (by omega) (by omega)) (by rw [k72]; exact ok (by omega) (by omega)) (by rw [k80]; exact ok (by omega) (by omega)) (by rw [k88]; exact ok (by omega) (by omega)) (by rw [k96]; exact ok (by omega) (by omega)) (by rw [k104]; exact ok (by omega) (by omega))
   simp only [k0, k8, k16, k24, k32, k40, k48, k56, k64, k72, k80, k88, k96, k104] at m1 e2
   have o1 : MemEqOutside [(T.F, T.F + 112), (0x110000, srTabHi)] s s1 := out_of (ws := [T.F + 0, T.F + 8, T.F + 16, T.F + 24, T.F + 32, T.F + 40, T.F + 48, T.F + 56, T.F + 64, T.F + 72, T.F + 80, T.F + 88, T.F + 96, T.F + 104]) (fun x hx => by
       simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at hx
@@ -252,6 +202,40 @@ theorem entryS (hc : SearchAt image b) {en : Word} {p : Nat} (hEn : Enter image 
       · show s1.getMem _ = _; rw [m1, if_neg (g 80 104 (by decide) (by decide) (by decide)), if_neg (g 80 96 (by decide) (by decide) (by decide)), if_neg (g 80 88 (by decide) (by decide) (by decide)), if_pos rfl]
       · show s1.getMem _ = _; rw [m1, if_neg (g 88 104 (by decide) (by decide) (by decide)), if_neg (g 88 96 (by decide) (by decide) (by decide)), if_pos rfl]
       · show s1.getMem _ = _; rw [m1, if_neg (g 96 104 (by decide) (by decide) (by decide)), if_pos rfl]
-  exact entryR hc hT P h1 e2 e9 e18 e19 o1 sv
+  have q10 : s1.getReg .x10 = BitVec.ofNat 64 T.tb := (h1.keep .x10).trans P.a0
+  have tb1 : ∀ d < 10, ∀ k < 8, gm s1 (T.tb + 64 * d + 8 * k) = T.w d k := fun d hd k hk => by
+    have := P.hi
+    exact (out_at o1 (by omega) (by simp; omega)).trans (P.tab d hd k hk)
+  obtain ⟨s2, h2, e20, e21, e23, e22, e5, e6, m2⟩ := tE2 hc s1 h1.pc (by rw [q10]; exact ok (by omega) (by omega)) (by rw [q10, ad8]; exact ok (by omega) (by omega)) (by rw [q10, ad8]; exact ok (by omega) (by omega))
+  rw [q10] at e20 e21 e23
+  rw [ad8] at e21 e23
+  obtain ⟨s3, h3, z3, o3⟩ := z1S hc 12287 (a := 0x110000) h2.pc e5 e6 (by decide) (by decide)
+  obtain ⟨s4, h4, f5, f6, m4⟩ := tZ2 hc s3 h3.pc
+  obtain ⟨s5, h5, z5, o5⟩ := z3S hc 132799 (a := srTabLo) h4.pc f5 f6 (by decide) (by decide)
+  obtain ⟨s6, h6, g8, g24, m6⟩ := tL hc s5 h5.pc
+  have kk : ∀ r ∈ [Reg.x2, .x18, .x19, .x20, .x21, .x22, .x23, .x9], s6.getReg r = s2.getReg r := fun r hr => by
+    have n1 : r ∉ [Reg.x8, .x24] := by revert r; decide
+    have n2 : r ∉ [Reg.x5] := by revert r; decide
+    have n3 : r ∉ [Reg.x5, .x6] := by revert r; decide
+    rw [h6.regs r n1, h5.regs r n2, h4.regs r n3, h3.regs r n2]
+  have o2 : MemEqOutside [(0x110000, srTabHi)] s1 s6 := fun a ha => by
+    rw [m6, out_sub o5 (by simp) a ha, m4, out_sub o3 (by simp) a ha, m2]
+  have oo : MemEqOutside [(T.F, T.F + 112), (0x110000, srTabHi)] s s6 := o1.trans (out_sub o2 (by simp))
+  have run := ((((h1.trans h2 (.x2 :: allClob)).trans h3 (.x2 :: allClob)).trans h4 (.x2 :: allClob)).trans h5 (.x2 :: allClob)).trans h6 (.x2 :: allClob)
+  refine ⟨s6, run, ?_, g8, ?_, ?_, sv.out hT o2 (by simp; omega), ?_, ?_, oo⟩
+  · have := P.hi
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, fun d hd k hk => (out_at o2 (by omega) (by simp; omega)).trans (tb1 d hd k hk), fun i hi hi' => ?_⟩
+    · rw [kk _ (by simp), h2.keep .x2, e2, Nat.add_zero]
+    · rw [kk _ (by simp), h2.keep .x18, e18, P.a2]
+    · rw [kk _ (by simp), h2.keep .x19, e19, P.a1]
+    · rw [kk _ (by simp), e20, ← P.w0.1]; exact tb1 0 (by decide) 0 (by decide)
+    · rw [kk _ (by simp), e21, ← P.w0.2.1]; exact tb1 0 (by decide) 1 (by decide)
+    · rw [kk _ (by simp), e22]
+    · rw [kk _ (by simp), e23, ← P.w0.2.2]; exact tb1 0 (by decide) 2 (by decide)
+    · exact ⟨nodeAt_out oo (P.inp i hi hi').1 (by omega) (by simp; omega), nodeAt_out oo (P.inp i hi hi').2 (by omega) (by simp; omega)⟩
+  · rw [kk _ (by simp), h2.keep .x9, e9, P.a0]
+  · rw [g24, h5.keep .x22, h4.keep .x22, h3.keep .x22, e22]; rfl
+  · exact fun a h1 h2 h3 => by show s6.getMem _ = _; rw [m6]; exact (out_at o5 (by omega) (by simp; omega)).trans ((m4 _).trans (z3 a h1 h2 h3))
+  · exact fun a h1 h2 h3 => by show s6.getMem _ = _; rw [m6]; exact z5 a h1 h2 h3
 
 end ShrincsGolfCandidate.S2769.Machine.Sr.Top

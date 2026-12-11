@@ -1,7 +1,6 @@
 import ShrincsGolfCandidate.Match.SkelParams
 import ShrincsGolfCandidate.S2795.Scheme
-import ShrincsGolfCandidate.Match.SearchDisc
-import Mathlib.Data.List.GetD
+import ShrincsGolfCandidate.Match.SearchShape
 
 /-!
 # The matched search (`SkelSearch.lean`)
@@ -49,7 +48,7 @@ def shape (t nd : Nat) : Nat → Nat → Nat → Tr
   | 0, _, _ => .tip (mNonce t)
   | m + 1, d, i =>
     if m = 0 ∧ nd ≤ 2 * i then .tip (mNonce t)
-    else .join (if m = 0 ∨ m = 1 ∧ nd ≤ 4 * i then 0 else mBit t (d + 1)) (if d = 0 then mTop t else mCap t d)
+    else .join (if m = 0 ∨ m = 1 ∧ nd ≤ 4 * i then mBitTip t else mBit t (d + 1)) (if d = 0 then mTop t else mCap t d)
       (shape t nd m (d + 1) (2 * i)) (shape t nd m (d + 1) (2 * i + 1))
 
 /-- A chosen node: its value and how it was made. -/

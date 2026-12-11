@@ -44,10 +44,10 @@ theorem cost_htChain (h : Hash) (l tree lf ch : Nat) : ∀ n st nd, compBlocks h
   | n + 1, st, nd => by
     rw [htChainM, compBlocks_bind, compBlocks_hQuery, blocks_wireF, cost_htChain h l tree lf ch n]; omega
 
-theorem foldA_add (l : Nat) : Fold.foldA l + 7 = htL l := by unfold Fold.foldA htL; split <;> omega
+theorem foldA_add (l : Nat) : Fold.foldA l + 3 = htL l := by unfold Fold.foldA htL; split <;> omega
 
 theorem blocks_wireFold (l tree lf c st : Nat) (x : Node) (t : Node × Node) : (Scheme.Fold.wireFold l tree lf c st x t).blocks = 1 := mkQuery_blocks 1 (by decide) _
-theorem blocks_wireFoldLeaf (l tree lf : Nat) (es : List Node) : (Scheme.Fold.wireFoldLeaf l tree lf es).blocks = 2 := mkQuery_blocks 2 (by decide) _
+theorem blocks_wireFoldLeaf (l tree lf : Nat) (es : List Node) : (Scheme.Fold.wireFoldLeaf l tree lf es).blocks = 1 := mkQuery_blocks 1 (by decide) _
 
 theorem cost_foldChain (h : Hash) (l tree lf ch : Nat) (es : List Node) : ∀ n st nd, compBlocks h (Scheme.Fold.foldChainM l tree lf ch es st n nd) = n
   | 0, _, _ => rfl
@@ -66,23 +66,23 @@ theorem cost_coefs (h : Hash) (seed : BitVec 128) (l tree g : Nat) : compBlocks 
 
 /-- A leaf, for digits of the right size. -/
 theorem cost_htLeafD (h : Hash) (l tree lf : Nat) (coefs ds : List Nat) (hd : ∀ c, ds.getD c 0 ≤ htW l - 1) :
-    compBlocks h (htLeafM l tree lf coefs ds) = htL l * (htW l - 1) + 2 := by
+    compBlocks h (htLeafM l tree lf coefs ds) = htL l * (htW l - 1) + 1 := by
   have e : ∀ c, htW l - 1 - ds.getD c 0 + ds.getD c 0 = htW l - 1 := fun c => Nat.sub_add_cancel (hd c)
   simp only [htLeafM, compBlocks_bind, compBlocks_pure, compBlocks_hQuery, blocks_wireFoldLeaf, compBlocks_seqM, cost_htChain, cost_foldChain, Nat.add_zero, e, Finset.sum_const,
     Finset.card_range, smul_eq_mul]
   rw [← foldA_add l, Nat.add_mul]; omega
 
 theorem cost_htLeaf (h : Hash) (l tree lf : Nat) (coefs : List Nat) :
-    compBlocks h (htLeafM l tree lf coefs []) = htL l * (htW l - 1) + 2 := cost_htLeafD h l tree lf coefs [] (by simp)
+    compBlocks h (htLeafM l tree lf coefs []) = htL l * (htW l - 1) + 1 := cost_htLeafD h l tree lf coefs [] (by simp)
 
 theorem cost_htLeaves (h : Hash) (seed : BitVec 128) (l tree : Nat) : compBlocks h (htLeavesM seed l tree none []) =
-    ∑ g ∈ Finset.range (nGrps l), (grpCalls l g + grpLeaves l g * (htL l * (htW l - 1) + 2)) := by
+    ∑ g ∈ Finset.range (nGrps l), (grpCalls l g + grpLeaves l g * (htL l * (htW l - 1) + 1)) := by
   rw [htLeavesM, compBlocks_bind, compBlocks_pure, compBlocks_seqM, Nat.add_zero]
   refine Finset.sum_congr rfl fun g _ => ?_
   rw [Nat.zero_add, compBlocks_bind, cost_coefs, compBlocks_seqM, Finset.sum_congr rfl fun j _ => cost_htLeaf h l tree _ _,
     Finset.sum_const, Finset.card_range, smul_eq_mul]
 
-theorem keygen_leaves : ∑ g ∈ Finset.range (nGrps 3), (grpCalls 3 g + grpLeaves 3 g * (htL 3 * (htW 3 - 1) + 2)) = KEYGEN_LEAVES := by
+theorem keygen_leaves : ∑ g ∈ Finset.range (nGrps 3), (grpCalls 3 g + grpLeaves 3 g * (htL 3 * (htW 3 - 1) + 1)) = KEYGEN_LEAVES := by
   decide +kernel
 
 theorem cost_ftsNode (h : Hash) (pos r ow d idx : Nat) (a b : Node) : compBlocks h (ftsNodeM pos r ow d idx a b) = 1 := by
@@ -162,7 +162,7 @@ theorem cost_ftsVerify (h : Hash) (gd : GoodDigest) (p : ParsedSig) : compBlocks
   omega
 
 /-- Cost of layer `l`, plus 1 for a shallow leaf. -/
-def lyCost (l : Nat) : Nat := htV l + htHeight l + 2 + if l = 3 then 1 else 0
+def lyCost (l : Nat) : Nat := htV l + htHeight l + 1 + if l = 3 then 1 else 0
 
 theorem cost_layer (h : Hash) (p : HTPos) (sg : ParsedSig) (authTop : Nat) {l : Nat} (hl : l < 4) (msg : Node × Node) :
     compBlocks h (verifyLayerM p sg authTop l msg) + shallow l (p.leafAt l) ≤ lyCost l := by
@@ -191,7 +191,7 @@ theorem cost_layer (h : Hash) (p : HTPos) (sg : ParsedSig) (authTop : Nat) {l : 
   · simp only [if_neg c, compBlocks_pure]
     omega
 
-theorem layers_total : lyCost 0 + lyCost 1 + lyCost 2 + lyCost 3 = 1730 := by decide
+theorem layers_total : lyCost 0 + lyCost 1 + lyCost 2 + lyCost 3 = 1729 := by decide
 
 /-- On every route; a rejected signature may cost less. -/
 theorem compBlocks_verifyIdeal_le (h : Hash) (pk : PublicKey) (msg : Message) (sig : Sig) :

@@ -1,10 +1,9 @@
-import Mathlib.Data.Nat.Bitwise
 import ShrincsGolfCandidate.Match.Machine.SrWalk
 
 /-!
 # Tree search, second phase: `BatchTop` from the statements for one node (`SrWalkTop.lean`)
 
-`walk_spec` is the induction; `batch_top` gives `BatchTop` for every price `cL ≤ 240` of a lazy entry, with `wT cL scan` own cycles for a subtree.
+`walk_spec` is the induction; `batch_top` gives `BatchTop` for every price `cL ≤ 240` of a lazy entry, with `wT cL` own cycles for a subtree.
 `wAll_eq`: the sum for both children of the root, as a number that depends only on the shape of the tree.
 -/
 
@@ -37,15 +36,15 @@ theorem Mv.postB {n p j i rd nF : Nat} {S R : Nat → Prop} {s t u : MachineStat
 theorem markZ_mem {s t : MachineState} (h : MarkZ s) (hm : ∀ a, t.getMem a = s.getMem a) : MarkZ t := fun i hi => (hm _).trans (h i hi)
 
 /-- **The walk.** -/
-theorem walk_spec {scan : Bool} (hc : SrAt image b) (hT : TabOK T) (hL : Lim T) (h1 : TipStmt image b scan) (h2 : JoinStmt image b scan) : ∀ (t : Tr) (i k x : Nat) (st : PSt) (s : MachineState),
+theorem walk_spec (hc : SrAt image b) (hT : TabOK T) (hL : Lim T) (h1 : TipStmt image b) (h2 : JoinStmt image b) : ∀ (t : Tr) (i k x : Nat) (st : PSt) (s : MachineState),
     Env T s → T.Nd i → Fits T c t i k x → s.pc = ad b 118 → AtN T s i → MarkZ s → LazyAt T s t i st.es.length st → Even t st → Pd t st →
-    Amt image s (batchP c t k x st) (wW scan T t i - cr st) fun u y _ m => Post T b t i s st u y m
+    Amt image s (batchP c t k x st) (wW T t i - cr st) fun u y _ m => Post T b t i s st u y m
   | .tip r, i, k, x, .tip es, s, hE, hi, hF, hpc, hA, hm, hz, he, _ => by
     obtain rfl : r = T.R := hF.2.2.1
     have he' : es.length ≤ T.R := he
     obtain ⟨t, mv⟩ := mv_tip hc hT hE hA hF.1 hF.2.1 hpc
     have key := h1 T c i k x es t hT hL mv.env hi hF mv.pc mv.at_ (markZ_mem hm mv.mem) (NodeL.frameZ hi (fun a _ => mv.mem _) hz.1) he'
-    have e : wW scan T (.tip T.R) i - cr (.tip es) = 1 + (cEnt * (T.R - es.length) + wTip scan T.R + 3 * zW T i) := by
+    have e : wW T (.tip T.R) i - cr (.tip es) = 1 + (cEnt * (T.R - es.length) + wTip T.R + 3 * zW T i) := by
       simp only [wW, cr, tot, hs, cEnt, cHlf]; omega
     rw [e, batchP]
     refine Amt.steps mv.run le_rfl le_rfl (key.bind le_rfl fun u es' κ m hκ ⟨q1, q2, q3⟩ => Amt.pure ?_)
@@ -73,14 +72,14 @@ theorem walk_spec {scan : Bool} (hc : SrAt image b) (hT : TabOK T) (hL : Lim T) 
     have lr := g7.ltZ
     have il : T.Nd (2 * i) := ⟨by omega, ll⟩
     have ir : T.Nd (2 * i + 1) := ⟨by omega, lr⟩
-    obtain ⟨cl1, cl2, cl3⟩ := cr_le scan g6 e4
-    obtain ⟨cr1, cr2, cr3⟩ := cr_le scan g7 e5
+    obtain ⟨cl1, cl2, cl3⟩ := cr_le g6 e4
+    obtain ⟨cr1, cr2, cr3⟩ := cr_le g7 e5
     -- left child
     obtain ⟨s1, v1⟩ := mv_down hc hT hE hA (by omega) g2 hpc
     have w1 := Amt.inv (walk_spec hc hT hL h1 h2 tl (2 * i) (k - 1) (2 * x) l s1 v1.env il g6 v1.pc v1.at_ (markZ_mem hm v1.mem) (LazyAt.frameZ hT g6 (by omega) (fun _ _ _ a _ => v1.mem _) z6) e4 d2)
       (batch_pre tl (k - 1) (2 * x) l)
-    set M := wW scan T (.join β (T.cap i) tl tr) i - cr (.join es l r a q) with hM
-    have hM' : M + (cEnt * es.length + cHlf * a) + cr l + cr r = cEnt * (2 * T.cap i) + cHlf * (2 * tl.cap) + wJoin scan (T.cap i) tl.cap + 3 * zW T i + 15 + wW scan T tl (2 * i) + wW scan T tr (2 * i + 1) := by
+    set M := wW T (.join β (T.cap i) tl tr) i - cr (.join es l r a q) with hM
+    have hM' : M + (cEnt * es.length + cHlf * a) + cr l + cr r = cEnt * (2 * T.cap i) + cHlf * (2 * tl.cap) + wJoin (T.cap i) tl.cap + 3 * zW T i + 15 + wW T tl (2 * i) + wW T tr (2 * i + 1) := by
       rw [hM]; simp only [wW, cr, tot, hs, cEnt, cHlf] at cl2 cr2 ⊢; omega
     simp only [cEnt, cHlf] at hM'
     rw [batchP_join, show M = 4 + (M - 4) by omega]
@@ -153,11 +152,11 @@ theorem tot_hs : ∀ {t : Tr} {st : PSt}, Even t st → tot st = st.es.length + 
   | .join .., .tip _, e => e.elim
 
 /-- Own cycles of a subtree, if the lazy phase pays `cL` for an entry. The half-steps that read the list of node `i` are not paid here. -/
-def wT (cL : Nat) (scan : Bool) (T : Tab) (t : Tr) (i : Nat) : Nat := wW scan T t i + (cL - cEnt) * t.cap
+def wT (cL : Nat) (T : Tab) (t : Tr) (i : Nat) : Nat := wW T t i + (cL - cEnt) * t.cap
 
-theorem batch_top {scan : Bool} (hc : SrAt image b) (h1 : TipStmt image b scan) (h2 : JoinStmt image b scan) {cL : Nat} (hL : cL ≤ cEnt + cHlf) : BatchTop image b cL (wT cL scan) := by
+theorem batch_top (hc : SrAt image b) (h1 : TipStmt image b) (h2 : JoinStmt image b) {cL : Nat} (hL : cL ≤ cEnt + cHlf) : BatchTop image b cL (wT cL) := by
   intro T c t i k x st s hT hl hE hi hF hpc hA hm hz he hd
-  obtain ⟨a1, a2, -⟩ := cr_le scan hF he
+  obtain ⟨a1, a2, -⟩ := cr_le hF he
   have key : cL * tot st ≤ cr st + (cL - cEnt) * t.cap := by
     have e := tot_hs he
     have x1 : (cL - cEnt) * st.es.length ≤ (cL - cEnt) * t.cap := Nat.mul_le_mul_left _ a1
@@ -173,32 +172,32 @@ theorem batch_top {scan : Bool} (hc : SrAt image b) (h1 : TipStmt image b scan) 
 /-! ### The sum over the tree -/
 
 /-- `wW` from the shape alone; `z`: buckets that the top node clears. -/
-def wS (scan : Bool) : Tr → Nat → Nat
-  | .tip r, z => cEnt * r + wTip scan r + 3 * z + 1
-  | .join b n l r, z => cEnt * (2 * n) + cHlf * (2 * l.cap) + wJoin scan n l.cap + 3 * z + 15 + wS scan l 1 + wS scan r (2 ^ b)
+def wS : Tr → Nat → Nat
+  | .tip r, z => cEnt * r + wTip r + 3 * z + 1
+  | .join b n l r, z => cEnt * (2 * n) + cHlf * (2 * l.cap) + wJoin n l.cap + 3 * z + 15 + wS l 1 + wS r (2 ^ b)
 
 theorem zW_kids (hT : TabOK T) {i b : Nat} (h1 : 1 ≤ i) (hi : i < T.tip0) (hb : T.bt (2 * i) = b) : zW T (2 * i) = 1 ∧ zW T (2 * i + 1) = 2 ^ b := by
   have e := (hT.bt (2 * i) ⟨by omega, by omega⟩).2.1
   rw [show (2 * i) ^^^ 1 = 2 * i + 1 by rw [Nat.xor_one_of_even (by simp)]] at e
   exact ⟨if_pos (by omega), by rw [zW, if_neg (by omega), e, hb]⟩
 
-theorem wW_eq (scan : Bool) (hT : TabOK T) : ∀ {t : Tr} {i k x : Nat}, Fits T c t i k x → wW scan T t i = wS scan t (zW T i)
+theorem wW_eq (hT : TabOK T) : ∀ {t : Tr} {i k x : Nat}, Fits T c t i k x → wW T t i = wS t (zW T i)
   | .tip _, _, _, _, _ => rfl
   | .join b n l r, i, k, x, f => by
     obtain ⟨f1, f2, -, f4, -, f6, f7⟩ := f
     obtain ⟨z1, z2⟩ := zW_kids hT f1 f2 f4
-    rw [wW, wS, wW_eq scan hT f6, wW_eq scan hT f7, z1, z2]
+    rw [wW, wS, wW_eq hT f6, wW_eq hT f7, z1, z2]
 
 /-- Own cycles of the whole second phase below the root, with the lazy phase at `cL` for an entry. -/
-def wAll (cL : Nat) (scan : Bool) : Tr → Nat
+def wAll (cL : Nat) : Tr → Nat
   | .tip _ => 0
-  | .join b _ l r => wS scan l 1 + (cL - cEnt) * l.cap + (wS scan r (2 ^ b) + (cL - cEnt) * r.cap)
+  | .join b _ l r => wS l 1 + (cL - cEnt) * l.cap + (wS r (2 ^ b) + (cL - cEnt) * r.cap)
 
-theorem wAll_eq {scan : Bool} (hT : TabOK T) (cL : Nat) {b n k : Nat} {l r : Tr} (f : Fits T c (.join b n l r) 1 k 0) : wT cL scan T l 2 + wT cL scan T r 3 = wAll cL scan (.join b n l r) := by
+theorem wAll_eq (hT : TabOK T) (cL : Nat) {b n k : Nat} {l r : Tr} (f : Fits T c (.join b n l r) 1 k 0) : wT cL T l 2 + wT cL T r 3 = wAll cL (.join b n l r) := by
   obtain ⟨f1, f2, -, f4, -, f6, f7⟩ := f
   obtain ⟨z1, z2⟩ := zW_kids hT f1 f2 f4
-  have a := wW_eq scan hT f6
-  have b := wW_eq scan hT f7
+  have a := wW_eq hT f6
+  have b := wW_eq hT f7
   rw [z1] at a
   rw [z2] at b
   rw [wT, wT, wAll, ← a, ← b]

@@ -40,7 +40,7 @@ theorem verify_eval (HT : HtSpec) (hv : image .verify = verifyImage) (h : Hash) 
     r.output = evalWithAnswerFn h ((fun ok => if ok then some () else none) <$> verifyIdeal pk msg sig) ∧
       r.compressions = compBlocks h ((fun ok : Bool => if ok then some () else none) <$> verifyIdeal pk msg sig) ∧
       calls h ((sub69 layout69 image).run .verify (msg, pk, sig)) = calls h ((fun ok : Bool => if ok then some () else none) <$> verifyIdeal pk msg sig) ∧
-      r.cycles ≤ 551600 := by
+      r.cycles ≤ 552000 := by
   have ho := eval_run_output (sub69 layout69 image) .verify (msg, pk, sig) h
   have hb := eval_run_compressions (sub69 layout69 image) .verify (msg, pk, sig) h
   have hy := eval_run_cycles (sub69 layout69 image) .verify (msg, pk, sig) h
@@ -65,8 +65,8 @@ theorem verify_ok_of (HT : HtSpec) (hv : image .verify = verifyImage) (h : Hash)
   obtain ⟨h1, h2, h3, h4⟩ := verify_eval HT hv h msg pk sig
   exact ⟨h1, h2, h3, lt_of_le_of_lt h4 (by decide)⟩
 
-/-- 551,600 = 200 * 2,758. -/
-theorem verify_cycles_of (HT : HtSpec) (hv : image .verify = verifyImage) : (sub69 layout69 image).VerificationCycles 551600 :=
+/-- 552,400 = 200 * 2,762. -/
+theorem verify_cycles_of (HT : HtSpec) (hv : image .verify = verifyImage) : (sub69 layout69 image).VerificationCycles 552000 :=
   fun h (msg, pk, sig) => (verify_eval HT hv h msg pk sig).2.2.2
 
 end ShrincsGolfCandidate.S2769.Machine

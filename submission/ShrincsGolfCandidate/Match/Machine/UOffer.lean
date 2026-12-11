@@ -194,7 +194,7 @@ structure UAt (T : Tab) (U : Up) (n j : Nat) (s : MachineState) : Prop where
 /-- What the offers need of the table besides `TabOK`: words 1 and 2 of row 0 are s5 and s7 of `ms_search`, read again after the offers. -/
 structure TabU (T : Tab) : Prop where
   r1 : T.w 0 1 = BitVec.ofNat 64 T.R
-  r2 : T.w 0 2 = if T.few then 7#64 else 0#64
+  r2 : T.w 0 2 = if T.few then 1#64 else 0#64
 
 /-- **All partners of a new entry**: `u1_offers` at `u1`, at the root with `h.q ≠ []`. -/
 def U1Spec (image : Image) (b u1 fail : Word) : Prop :=

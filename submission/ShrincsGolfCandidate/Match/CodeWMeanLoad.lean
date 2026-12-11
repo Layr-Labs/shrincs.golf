@@ -10,7 +10,7 @@ set_option Elab.async false
 namespace ShrincsGolfCandidate.CodeW.Mean
 
 theorem ct8 : CtOk 3 8 ∧ CtOk 4 8 ∧ CtOk 4 4 := by unfold CtOk; decide +kernel
-theorem dM : ∀ s < 24, 255 * 2040 ^ s < 2 ^ 320 ∧ 255 * 4080 ^ s < 2 ^ 320 ∧ 255 * 4080 ^ s < 2 ^ 320 ∧ 255 * 8160 ^ s < 2 ^ 320 := by decide +kernel
+theorem dM : ∀ s < 24, 255 * 2040 ^ s < 2 ^ 320 ∧ 167 * 2672 ^ s < 2 ^ 320 ∧ 173 * 2768 ^ s < 2 ^ 320 ∧ 173 * 5536 ^ s < 2 ^ 320 := by decide +kernel
 
 theorem c8 {a s : ℕ} (ha : a < 8) (has : a ≤ s) : a < cond (Nat.ble 8 s) 8 (Nat.succ s) := by cases Nat.ble 8 s; exacts [Nat.lt_succ_of_le has, ha]
 

@@ -66,7 +66,7 @@ theorem node_parts {hi x b c : Nat} {y : Node} (hb : b ≤ 120) (hh : hi < HI_A)
     _ < (x + 1) * 2 ^ b := by rw [Nat.succ_mul]; omega
     _ ≤ 2 ^ (120 - b) * 2 ^ b := Nat.mul_le_mul_right _ hx
     _ = 2 ^ 120 := by rw [← pow_add, Nat.sub_add_cancel hb]
-  have h2 : hi < 135 := hh
+  have h2 : hi < 138 := hh
   have e' : y.toNat = hi * 2 ^ 120 + (x * 2 ^ b + c) := by
     rw [← e, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega), Nat.add_assoc]
   rw [e']
@@ -90,7 +90,7 @@ theorem slotBits_le (p : HTPos) (j : Nat) : (slotBits p).getD j 0 ≤ 120 := by
     generalize (slotBits p)[j] = b at hm
     simp only [slotBits, List.mem_append, List.mem_map, List.mem_flatMap] at hm
     rcases hm with ⟨k, _, rfl⟩ | ⟨l, _, k, _, rfl⟩
-    · unfold ftsBits; split_ifs; exacts [by decide, mBit_le _ _]
+    · unfold ftsBits; split_ifs; exacts [Nat.zero_le _, mBit_le _ _]
     · unfold layBits; split_ifs; exacts [Nat.zero_le _, mBit_le _ _]
   · rw [List.getD_eq_default _ _ (by omega)]; exact Nat.zero_le _
 

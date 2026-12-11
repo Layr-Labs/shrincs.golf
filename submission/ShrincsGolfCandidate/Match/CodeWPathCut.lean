@@ -13,7 +13,7 @@ open ShrincsGolfCandidate.M167_2832.SplitRun (force3)
 noncomputable def eq4 : List (List (List (List ℕ))) → List (List (List (List ℕ))) → Bool := al2 eq3
 /- The law of `lw1` (`k = 0`) and `lw0` (`k = 1`) in code that compiles well. Nothing is proved about it: the checks read only the numerals. -/
 def lwT (k m W Pw q : Nat) (OP ON : List (List (List Nat))) : List (List (List (List Nat))) := Id.run do
-  let (N, tE, tR, CP, CN) := if k = 0 then (255, 1, 14, CP1, CN1) else (255, 3, 12, CP0, CN0)
+  let (N, tE, tR, CP, CN) := if k = 0 then (167, 1, 14, CP1, CN1) else (173, 3, 12, CP0, CN0)
   let z := 16 * W
   let R := (Array.range 9).map fun a => let d := N ^ (m + a); (2 ^ Pw + d - 1) / d
   let C := (Array.range (q + 1)).map fun n => (Array.range (q + 1)).map fun j => Nat.choose n j

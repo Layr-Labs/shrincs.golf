@@ -21,7 +21,7 @@ open ShrincsGolf
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Top ShrincsGolfCandidate.S2769.SearchP ShrincsGolfCandidate.S2769.Machine
 
 /-- The certificate, given `MsUSpec` (the joint search of the trees below the top). -/
-theorem certificate_of_open (hU : MsUSpec) : ShrincsGolf.Certificate submission69 551600 :=
+theorem certificate_of_open (hU : MsUSpec) : ShrincsGolf.Certificate submission69 552000 :=
   certificateP admission69
     (fun
       | .keygen => keygen_ok
@@ -29,6 +29,6 @@ theorem certificate_of_open (hU : MsUSpec) : ShrincsGolf.Certificate submission6
       | .verify => verify_ok rfl)
     (verify_cycles rfl) (by decide)
 
-theorem signature_bytes : submission69.sizes.signature = 2758 := rfl
+theorem signature_bytes : submission69.sizes.signature = 2760 := rfl
 
 end ShrincsGolfCandidate.S2769.Draft

@@ -30,7 +30,7 @@ shrincs_block t70 := symRun {} (mC 70 11) (mP 70) 60
 /-- A node without its 19 low bits, in two registers. -/
 theorem shr19 {nd : Node} (h : InMerkle nd) : nodeLo0 nd >>> 19 ||| nodeLo1 nd <<< 45 = BitVec.ofNat 64 (nd.toNat / 2 ^ 19) ∧
     nodeLo1 nd >>> 19 = BitVec.ofNat 64 (nd.toNat / 2 ^ 19 / 2 ^ 64) := by
-  have h : nd.toNat < 135 * 2 ^ 120 := h
+  have h : nd.toNat < 138 * 2 ^ 120 := h
   have e0 : (nodeLo0 nd).toNat = nd.toNat % 2 ^ 64 := by simp [nodeLo0, BitVec.extractLsb'_toNat]
   have e1 : (nodeLo1 nd).toNat = nd.toNat / 2 ^ 64 := by
     simp only [nodeLo1, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow]; omega
@@ -69,7 +69,6 @@ theorem mid_run (s : MachineState) (hpc : s.pc = mP 11) {seed prf : BitVec 128} 
       ∀ a : Word, 0x60000 ≤ a.toNat → a.toNat < 0x70000 → t.getMem a = s.getMem a := by
   have hR : RODATA_LO = 0xfffa70 := rfl
   have hM : RO_MS = 0xffe7f0 := rfl
-  have h0 : RO_R0 = 0xffe4f0 := rfl
   have n0 : NodeAt s 0x50040#64 t3.pair.1.val := VTAt.val hlv.pair.left
   have n1 : NodeAt s 0x50060#64 t3.pair.2.val := VTAt.val hlv.pair.right
   obtain ⟨b0, b1⟩ := pair_val hlv.pair.fit
@@ -159,18 +158,15 @@ theorem mid_run (s : MachineState) (hpc : s.pc = mP 11) {seed prf : BitVec 128} 
   have fx7 : Fixed u7 seed msg t3 := by
     refine ⟨⟨(o7 _ (by decide)).trans hsd.1, (o7 _ (by decide)).trans hsd.2⟩, fun i hi => (o7 _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (hms i hi),
       fun i hi => (o7 _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (hro i hi), fun k hk i hi => ?_, hlv.frame fun a ha => o7 a (by omega), fun l hl => ?_, ?_,
-      ⟨fun i hi => (o7 _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (hmt.r0 i hi),
-       fun i hi => (o7 _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (hmt.r1 i hi),
-       fun i hi => (o7 _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (hmt.r14 i hi),
-       fun i hi => (o7 _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (hmt.mid i hi)⟩⟩
+      fun i hi => (o7 _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (hmt i hi)⟩
     · have := htb k hk i hi
       rw [bv_ofNat_add] at this ⊢
       exact (o7 _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans this
     · have dp1' : DpInMem u7 (dpA 1) (htW 1) (htV 1) := fun k hk x hx => by
-        have hx' : x ≤ 400 := hx
+        have hx' : x ≤ 399 := hx
         rw [m7 _ (by rw [show dpA 1 = 0x10000 from rfl, bv_ofNat_toNat_of_lt (by omega)]; omega), m6]; exact dp1 k hk x hx
       interval_cases l
-      exacts [dp0, dp1', dp0, dpInMem_mono dp1' (by decide)]
+      exacts [dp0, dp1', dpInMem_mono dp0 (by decide), dp1']
     · exact ⟨(q7 _ (by decide)).trans top4.1, (q7 _ (by decide)).trans top4.2.1, ⟨(q7 _ (by decide)).trans top4.2.2.1.1, (q7 _ (by decide)).trans top4.2.2.1.2⟩,
         ⟨(q7 _ (by decide)).trans top4.2.2.2.1, (q7 _ (by decide)).trans top4.2.2.2.2⟩⟩
   have pr7 : SkPrfInMem u7 prf := ⟨(o7 _ (by decide)).trans hpr.1, (o7 _ (by decide)).trans hpr.2⟩
@@ -194,12 +190,11 @@ theorem mid_run (s : MachineState) (hpc : s.pc = mP 11) {seed prf : BitVec 128} 
 
 /-- **Salt**: from the hash call to the first digest. -/
 theorem salt0_run (s : MachineState) (hpc : s.pc = mP 69) {seed prf : BitVec 128} {msg : Message} {t3 : Scheme.Top} (h5 : s.getReg .x5 = 0#64) (h10 : s.getReg .x10 = 0x1000#64)
-    (h11 : s.getReg .x11 = 64#64) (h12 : s.getReg .x12 = 0x1040#64) (h2 : s.getReg .x2 = BitVec.ofNat 64 RO_R0) (hq : hashInput s = wirePrfMsg prf msg)
+    (h11 : s.getReg .x11 = 64#64) (h12 : s.getReg .x12 = 0x1040#64) (h2 : s.getReg .x2 = BitVec.ofNat 64 RO_MS) (hq : hashInput s = wirePrfMsg prf msg)
     (hf : Fixed s seed msg t3) (hz : ∀ a : Word, 0x60000 ≤ a.toNat → a.toNat < 0x70000 → s.getMem a = 0) :
     SimRun signImage s (hQuery (wirePrfMsg prf msg)) 24 (fun t a c => c.cycles ≤ 153 ∧ Head t seed msg t3 (rOfAns a) M_FTS 0 0 [] []) := by
   have hR : RODATA_LO = 0xfffa70 := rfl
   have hM : RO_MS = 0xffe7f0 := rfl
-  have h0 : RO_R0 = 0xffe4f0 := rfl
   have he : fetch signImage s = some (.base .ECALL) := by rw [CodeAt.fetch_at codeAt_SG_sg_start 69 0x00000073#32 rfl s hpc, decode_ecall]
   refine (SimRun.of_hash he h5 (hashArgumentsValid_of s _ _ 1 h10 h11 h12 le_rfl (by decide) (by decide) (by decide) (by decide)) hq).then_steps_var (M := 23) ?_
   rintro _ ans _ ⟨rfl, rfl⟩ _
@@ -210,7 +205,7 @@ theorem salt0_run (s : MachineState) (hpc : s.pc = mP 69) {seed prf : BitVec 128
     apply writeHash_getMem_ne <;> rw [h12] <;> rintro rfl <;> revert hx <;> decide
   have hzp : (writeHash s ans).pc = mP 70 := by rw [writeHash_pc, hpc]; decide
   have z12 : (writeHash s ans).getReg .x12 = 0x1040#64 := (writeHash_getReg s ans _).trans h12
-  have z2 : (writeHash s ans).getReg .x2 = BitVec.ofNat 64 RO_R0 := (writeHash_getReg s ans _).trans h2
+  have z2 : (writeHash s ans).getReg .x2 = BitVec.ofNat 64 RO_MS := (writeHash_getReg s ans _).trans h2
   generalize writeHash s ans = z at *
   simp only [MemEqOutside, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at hwo
   have fz := hf.frame (t := z) fun a ha => hwo a (by unfold Prot at ha; omega)

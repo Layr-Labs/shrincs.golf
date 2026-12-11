@@ -17,11 +17,8 @@ export Match2769 (Btot rateA rateB)
 theorem charges_c : 0 ≤ Sheet.c ∧ Sheet.c * 2 ^ 127 ≤ 1 := by decide +kernel
 theorem fireFact (H : TableFacts) : FireFact := Fire.fireFact_of H.mean H.far
 
-/-- Fewest hash calls of keygen, and so of an attack (`RedPkKFloor`: `103 * 4 * 22 * 42 = 380,688`). -/
-abbrev Q_MIN : Nat := 380688
-
-theorem qMin_le : 0 < Match2769.qMin ∧ Match2769.qMin ≤ Q_MIN := by decide +kernel
-theorem rateA_ge : Btot + 2 / 2 ^ 142 + (2 ^ 46 * Cross.m2C + 1 / 2 ^ 367) / (Q_MIN : Nat) ≤ rateA := by decide +kernel
+/-- Fewest hash calls of keygen, and so of an attack. -/
+abbrev Q_MIN : Nat := Match2769.keygen / 6
 
 theorem numbers : 0 ≤ Sheet.Bs + Sheet.fire ∧ 0 ≤ Sheet.half ∧ 0 ≤ Cross.m2C ∧ 0 ≤ hb ∧ 0 ≤ Sheet.c ∧ Sheet.c * 2 ^ 127 ≤ 1 ∧
     9 / 2 * Sheet.c ≤ 5 * Btot ∧ Sheet.c * (hb / 2 + 1 / 2 ^ 40) = Sheet.half ∧
@@ -33,14 +30,7 @@ theorem numbers : 0 ≤ Sheet.Bs + Sheet.fire ∧ 0 ≤ Sheet.half ∧ 0 ≤ Cro
     rcases hr with rfl | rfl
     · exact a6.trans a8.le
     · exact a7.trans a8.le
-  rw [Match2769.bill, ← le_div_iff₀ (by positivity)] at h
-  have hqm : (0 : ℚ) < (Match2769.qMin : Nat) := by exact_mod_cast qMin_le.1
-  have hle : ((Match2769.qMin : Nat) : ℚ) ≤ (Q_MIN : Nat) := by exact_mod_cast qMin_le.2
-  have h1 : (4 * (1 / 2 ^ 160) : ℚ) / (Q_MIN : Nat) ≤ 4 * (1 / 2 ^ 160) / (Match2769.qMin : Nat) :=
-    div_le_div_of_nonneg_left (by positivity) hqm hle
-  have h2 : (1 / 2 ^ 145 : ℚ) / (Q_MIN : Nat) ≤ 1 / 2 ^ 145 / (Match2769.qMin : Nat) :=
-    div_le_div_of_nonneg_left (by positivity) hqm hle
-  exact le_trans (by gcongr) h
+  rw [le_div_iff₀ (by positivity)]; exact h
 
 /-- Bill of a good key as a rational number. -/
 def betaQ (Q : Nat) : ℚ :=
@@ -56,14 +46,13 @@ theorem betaQ_le {Q : Nat} (h1 : Q_MIN ≤ Q) (h2 : Q ≤ 2 ^ 127) : ∃ r ∈ [
   have sq : ∀ {M : ℚ}, (Q : ℚ) ≤ M → (Q : ℚ) * Q ≤ Q * M := fun h => mul_le_mul_of_nonneg_left h (by positivity)
   by_cases h : Q ≤ 2 ^ 96
   · refine ⟨rateA, by simp, ?_⟩
-    have a := key (x := 2 ^ 46 * Cross.m2C + 1 / 2 ^ 367) (by positivity) hq0 h1'
+    have a := key (x := 2 ^ 44 * Cross.m2C + 1 / 2 ^ 367) (by positivity) hq0 h1'
     have b := sq (show (Q : ℚ) ≤ 2 ^ 96 by exact_mod_cast h)
-    have hstep : betaQ Q ≤ (Q : ℚ) * (Btot + 2 / 2 ^ 142 + (2 ^ 46 * Cross.m2C + 1 / 2 ^ 367) / ((Q_MIN : Nat) : ℚ)) := by
-      unfold betaQ thE; rw [if_pos h]
-      generalize (2 ^ 46 * Cross.m2C + 1 / 2 ^ 367) / ((Q_MIN : Nat) : ℚ) = y at *
-      generalize Cross.m2C = m at *; generalize Btot = B at *
-      linarith
-    exact hstep.trans (mul_le_mul_of_nonneg_left rateA_ge (by positivity))
+    unfold betaQ rateA thE; rw [if_pos h]
+    change _ ≤ (Q : ℚ) * (_ + _ + (2 ^ 44 * Cross.m2C + 1 / 2 ^ 367) / ((Q_MIN : Nat) : ℚ))
+    generalize (2 ^ 44 * Cross.m2C + 1 / 2 ^ 367) / ((Q_MIN : Nat) : ℚ) = y at *
+    generalize Cross.m2C = m at *; generalize Btot = B at *
+    linarith
   · refine ⟨rateB, by simp, ?_⟩
     have h96 : (2 ^ 96 : ℚ) ≤ Q := by exact_mod_cast (Nat.lt_of_not_le h).le
     have a := key (x := 2 ^ 101 * Cross.m2C + 1 / 2 ^ 367) (by positivity) (by positivity) h96

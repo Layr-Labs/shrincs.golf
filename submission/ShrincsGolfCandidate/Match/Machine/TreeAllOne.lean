@@ -45,7 +45,7 @@ structure TreeCtx (s : MachineState) (F l tree H M : Nat) (pr op : Word) (seed :
 
 /-- Memory that the leaf loop may change. -/
 def treeW (F l H : Nat) (opn : Option Nat) : List (Nat × Nat) :=
-  [(0x1000, 0x1060), (0x1600, 0x1780), (0x3600, 0x38d0), (0x4000, 0x40a0), (0x4100, 0x4228), opR l opn, (H + 64, H + 64 * 2 ^ htHeight l), (F - 160, F + 112)]
+  [(0x1000, 0x1060), (0x1600, 0x19c0), (0x4000, 0x40a0), (0x4100, 0x4228), opR l opn, (H + 64, H + 64 * 2 ^ htHeight l), (F - 160, F + 112)]
 
 /-- Before leaf `i`; `xs` are the leaves that are done. -/
 structure LeavesInv (F l tree H M : Nat) (pr op : Word) (opn : Option Nat) (s : MachineState) (i : Nat) (xs : List (Node × List Node)) (t : MachineState) : Prop where
@@ -89,7 +89,7 @@ theorem TreeCtx.still {t : MachineState} (hm : MemEqOutside (treeW F l H opn) s 
   have K : ∀ a : Word, (a.toNat < 0x1000 ∨ 0x1060 ≤ a.toNat ∧ a.toNat < 0x1600 ∨ 0x4300 ≤ a.toNat ∧ a.toNat < 0x50000 ∨ F + 112 ≤ a.toNat) →
       t.getMem a = s.getMem a := fun a ha => hm a (by
     simp only [treeW]; rngs
-    refine ⟨by omega, by omega, by omega, by omega, by omega, ?_, by omega, by omega⟩
+    refine ⟨by omega, by omega, by omega, by omega, ?_, by omega, by omega⟩
     rcases h1 with ⟨_, e⟩ | ⟨e1, e2, _⟩
     · rw [e]; exact Or.inr (Nat.zero_le _)
     · omega)
@@ -122,7 +122,7 @@ include hT
 theorem getLeaf_spec (co : List Nat) (cb : Word) (hcb : cb = ADDR_COEF_A ∨ cb = ADDR_COEF_B) (i : Nat) (xs : List (Node × List Node)) (t : MachineState)
     (hi : i < htN l) (I : LeavesInv F l tree H M pr op opn s i xs t) (hpc : t.pc = T.ht_tree + 0x84#64) (h23 : t.getReg .x23 = cb) (hco : CoefAt t cb co) :
     SimRun image t (leaf1M l tree pre ds co i) 39012 (fun u a c => u.pc = T.ht_tree + 0xcc#64 ∧ NodeRegs u .x10 .x11 .x12 a.1 ∧ RegsPreserved callerClob t u ∧
-      MemEqOutside [(0x1000, 0x1060), (0x1600, 0x1780), (0x3600, 0x38d0), if opn = some i then opR l opn else (0, 0), (F - 160, F)] t u ∧ a.1.toNat < MERKLE_RADIX ∧
+      MemEqOutside [(0x1000, 0x1060), (0x1600, 0x19c0), if opn = some i then opR l opn else (0, 0), (F - 160, F)] t u ∧ a.1.toNat < MERKLE_RADIX ∧
       (opn = some i → ∀ c < htL l, NodeAt u (BitVec.ofNat 64 (slotA (1 + htChainOff l + c))) (a.2.getD c 0)) ∧ Cost c 45512 (htL l * (htW l - 1) + 2)) := by
   obtain ⟨S1, S2, S3, S4⟩ := C.still I.mem
   have hN := htN_bd C.hl
@@ -184,8 +184,8 @@ theorem getLeaf_spec (co : List Nat) (cb : Word) (hcb : cb = ADDR_COEF_A ∨ cb 
       cost_mono (cost_add (cost_steps _ _) q7) (by omega) (by omega)⟩
     · rw [q3 b, M5]
       rngs at hb ⊢
-      refine ⟨hb.1, hb.2.1, hb.2.2.1, ?_, by rw [stk, sp5]; exact hb.2.2.2.2⟩
-      have hb3 := hb.2.2.2.1
+      refine ⟨hb.1, hb.2.1, ?_, by rw [stk, sp5]; exact hb.2.2.2⟩
+      have hb3 := hb.2.2.1
       by_cases ho : opn = some i
       · rw [if_pos ho] at hb3 hsv
         rcases opR_bd C.hl opn with ⟨e, _⟩ | ⟨_, _, e, _⟩

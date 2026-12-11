@@ -292,7 +292,7 @@ theorem mid_run (hT : HtTreeUSpec) : MidSpec := by
   simp only [uMem, List.cons_append, List.nil_append, ADDR_UB, stk, x2, show ADDR_HT_HEAP.toNat = 0x100000 from rfl] at m3
   have l3 := LR.keep l2 r3 (by decide)
   have R3 : RegsPreserved allClob s t3' := R2.trans r3 (fun _ h => h) (by decide)
-  have M3 : MemEqOutside [(0x1000, 0x1060), (0x1260, 0x1310), (0x4900, 0x49b8), (0x1600, 0x1780), (0x3600, 0x38d0), (0x4000, 0x40a0), (0x4100, 0x4228), (slotA (1 + htChainOff l), slotA (1 + htChainOff (l + 1))),
+  have M3 : MemEqOutside [(0x1000, 0x1060), (0x1260, 0x1310), (0x4900, 0x49b8), (0x1600, 0x19c0), (0x4000, 0x40a0), (0x4100, 0x4228), (slotA (1 + htChainOff l), slotA (1 + htChainOff (l + 1))),
       (0x100000, 0x110000), (MS_STATE, MS_TAB_END), (F - 304, F)] s t3' := fun a ha => by
     rngat ha
     rw [m3 a (by rng; omega), M2 a (by rng; omega)]

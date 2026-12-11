@@ -7,7 +7,6 @@ import ShrincsGolfCandidate.S2795.RedFieldLucas
 import ShrincsGolfCandidate.Match.SearchCaps
 import ShrincsGolfCandidate.Match.CodeWSheet
 import ShrincsGolfCandidate.Match.CodeWSheetP
-import ShrincsGolfCandidate.Match.CodeWSheetSplit
 /-! # Number sheet of S = 2,760 (`Next60Num.lean`)
 
 2,762 (`Next62Num`) with three changes. This file uses no parameter of the other sheets. Changes by lane: `NEXT60.md`.
@@ -29,25 +28,25 @@ open ShrincsGolfCandidate.S2795.Sheet (coef prf slot LD ZR expsum cdv sm s3 fr a
 
 /-! ### Parameters -/
 /-- Signature bytes. -/
-def SZ : Nat := 2758
+def SZ : Nat := 2760
 /-- Chain radix `A * 2^121`, Merkle radix `A * 2^120`. -/
-def A : Nat := 135
+def A : Nat := 138
 /-- Guard step 1: radix `H1 * 2^121`. -/
-def H1 : Nat := 143
+def H1 : Nat := 150
 /-- Chain starts are taken mod `A * 2^121 - PSUB`. -/
-def PSUB : Nat := 7
+def PSUB : Nat := 5
 /-- Leaves, deep leaves, height, chains, chain length, digit sum. -/
 def N : Nat → Nat | 0 => 512 | 1 => 992 | 2 => 512 | _ => 412
 def deep : Nat → Nat | 0 => 512 | 1 => 960 | 2 => 512 | _ => 312
 def ht : Nat → Nat | 0 => 9 | 1 => 10 | 2 => 9 | _ => 9
 def L : Nat → Nat | 0 => 21 | 1 => 22 | 2 => 21 | _ => 22
 def w : Nat → Nat | 0 => 54 | 1 => 43 | 2 => 54 | _ => 43
-def V : Nat → Nat | 0 => 444 | 1 => 400 | 2 => 444 | _ => 399
+def V : Nat → Nat | 0 => 443 | 1 => 399 | 2 => 443 | _ => 399
 /-- A leaf has no counter hit with probability at most `2^-B l`. -/
 def B : Nat → Nat | 0 => 19 | 1 => 23 | 2 => 28 | _ => 34
 /-- Carry of the counter search; tries that make a leaf of layer `l` fail with at most `2^-B l`. No counter is sent. -/
-def CT : Nat → Nat | 0 => 45635 | 1 => 53159 | 2 => 45635 | _ => 54132
-def CR : Nat → Nat | 0 => 605321 | 1 => 859126 | 2 => 892051 | _ => 1293403
+def CT : Nat → Nat | 0 => 47689 | 1 => 55335 | 2 => 47689 | _ => 55335
+def CR : Nat → Nat | 0 => 628303 | 1 => 884153 | 2 => 925920 | _ => 1307009
 /-- **`mTop`**: top pairs that the search of tree 0, 1, 2 offers to the message hash of the leaf above: `CR` and 100 more, which pay for short lists (`room`). -/
 def mT (l : Nat) : Nat := CR (l+1) + 100
 /-- The same for a few-time top and layer 0 (`Unsent0Num.M0`). -/
@@ -55,81 +54,74 @@ def mF : Nat := CR 0 + 100
 /-- The lists of trees 0, 1, 2 are too short with probability at most `2^-ER l`. -/
 def ER : Nat → Nat | 0 => 33 | 1 => 38 | _ => 44
 /-- Carry of the digest. -/
-def T_MSG : Nat := 108200
+def T_MSG : Nat := 116350
 /-- Digest: raw bits and three words. -/
 def RAW : Nat := 81
 def W1 : Nat := 50
 def W2 : Nat := 62
 def W3 : Nat := 63
-/-- Matched bits by depth: trees of layers 0 to 3, few-time top with 64 owners (16 and 32 owners use the first levels; tip-join bt4 = 3 on tree 4). -/
-def mb : List (List Nat) := [[6, 8, 9, 7, 6, 5, 5], [6, 8, 9, 7, 6, 5, 4, 4], [5, 9, 9, 7, 6, 5, 4], [19, 8, 7, 6, 4, 4, 4], [6, 9, 9, 4, 4]]
+/-- Matched bits by depth: trees of layers 0 to 3, few-time top with 64 owners (16 and 32 owners use the first levels). -/
+def mb : List (List Nat) := [[6, 8, 8, 7, 6, 5, 4], [6, 8, 8, 7, 6, 4, 4, 4], [5, 8, 8, 6, 6, 4, 4], [19, 8, 7, 6, 4, 4, 4], [6, 8, 9, 4, 4]]
 /-- List caps by depth. -/
-def ls : List (List Nat) := [[7476, 1455, 961, 403, 201, 112, 92], [7603, 1471, 972, 409, 205, 116, 72, 63], [6485, 1932, 1104, 436, 213, 119, 75], [7183, 1492, 543, 274, 134, 115, 112], [6308, 1891, 1077, 156, 75]]
+def ls : List (List Nat) := [[8054, 1644, 799, 429, 247, 151, 98], [8265, 1679, 818, 442, 257, 122, 96, 89], [7171, 1585, 807, 332, 235, 122, 99], [7183, 1756, 730, 403, 208, 176, 169], [6761, 1505, 1048, 194, 103]]
 /-- Nonce ranges. -/
-def R : Nat → Nat | 0 => 11 | 1 => 10 | 2 => 10 | 3 => 12 | _ => 114
+def R : Nat → Nat | 0 => 11 | 1 => 11 | 2 => 11 | 3 => 15 | _ => 34
 /-- **Search cost, computed outside of Lean**: a first search has `E[z^calls] ≤ z^(nodes + X i)`. Trees 0 to 2 and the few-time tops: lists only, for the success chance `1 - (1 - x) z` (`MoU_le`, `sv_le`), and 1 for the second hash of the accepted pair; the offers are in `Sr`. Then the top tree
 and the few-time tops with 16, 32 and 64 owners. -/
-def X : Nat → Nat | 0 => 32834 | 1 => 35662 | 2 => 30476 | 3 => 12478 | 4 => 13620 | 5 => 15111 | _ => 16685
+def X : Nat → Nat | 0 => 27580 | 1 => 30530 | 2 => 21324 | 3 => 12484 | 4 => 10995 | 5 => 12500 | _ => 13925
 /-- The same for the top tree at the keygen rate. -/
-def XK : Nat := 12511
+def XK : Nat := 12517
 /-- Hard caps of the lists of trees 0 to 2, and of the few-time tops (`hard_values`). -/
-def HB : Nat → Nat | 0 => 123384 | 1 => 152420 | 2 => 123636 | _ => 74680
+def HB : Nat → Nat | 0 => 134920 | 1 => 178540 | 2 => 123716 | _ => 70828
 /-- Failed leaves per layer that a key of the strong and of the weak tier stays below. -/
 def fs : Nat → Nat | 0 => 614408 | 1 => 83 | 2 => 3 | _ => 1
 def fw : Nat → Nat | 0 => 614408 | 1 => 146 | 2 => 13 | _ => 6
 /-! ### Witnesses -/
 /-- Words with digit sum `V l`; those that the signer takes: at most 2 largest digits, and the rule `FoldOK`. -/
-def NX : Nat → Nat | 0 => 3932138059078085353945536883126920 | 1 => 3375594372784055822939621682083396 | 2 => 3932138059078085353945536883126920 | _ => 3314937321959258818499682779276580
-def NS : Nat → Nat | 0 => 3904133796984096631450854097079323 | 1 => 3329878497838854655930207939266466 | 2 => 3904133796984096631450854097079323 | _ => 3269656894528854493300944412468903
+def NX : Nat → Nat | 0 => 3846432559293715549930032874142565 | 1 => 3314937321959258818499682779276580 | 2 => 3846432559293715549930032874142565 | _ => 3314937321959258818499682779276580
+def NS : Nat → Nat | 0 => 3844894164958147778697168459355404 | 1 => 3307506442500997944281898101581310 | 2 => 3844894164958147778697168459355404 | _ => 3307506442500997944281898101581310
 /-- Skips per word, over 10^7. -/
-def q : Nat → Nat | 0 => 71219 | 1 => 135431 | 2 => 71219 | _ => 136596
-def K_MSG : Nat := 3998
+def q : Nat → Nat | 0 => 4000 | 1 => 22417 | 2 => 4000 | _ => 22417
+def K_MSG : Nat := 14923
 def T1 : Nat := 7
 def O1 : Nat := 39
 def T3 : Nat := 4
 def O3 : Nat := 135
 /-- Longest list. -/
-def LMAX : Nat := 7603
+def LMAX : Nat := 8265
 /-- Remainders of the carried nodes: raw low bits, radix of the top digit. -/
 def TLO : Nat := 84
-def THI : Nat := 164
+def THI : Nat := 156
 def CLO : Nat → Nat | 0 => 104 | 1 => 104 | 2 => 104 | _ => 104
-def CHI : Nat → Nat | 0 => 194 | 1 => 167 | 2 => 194 | _ => 164
+def CHI : Nat → Nat | 0 => 190 | 1 => 164 | 2 => 190 | _ => 164
 /-- Weight of failing leaves. -/
 def wt : Nat → Nat | 0 => 5391361 | 1 => 336961 | 2 => 10531 | _ => 165
 /-- `z^n ≤ sn/10^12 * 2^ip`, grid `2^-14`: `rows`. -/
-def ws : List (Nat × Nat × Nat × Nat) := [(394503, 1, 11231, 1608243479995), (821043, 3, 8320, 1421892602170), (875270, 3, 12116, 1669599360621), (885036, 3, 12800, 1718619298123), (604352, 2, 9536, 1496955411768), (955492, 4, 1347, 1058641676053), (601994, 2, 9371, 1486542231042), (930, 0, 66, 1002796120741), (680102, 2, 14839, 1873454167281), (1554129, 6, 10483, 1558147210836), (1964402, 8, 6434, 1312848275685), (1988658, 8, 8132, 1410628302139), (1119, 0, 79, 1003347792754), (930, 0, 66, 1002796120741), (1119, 0, 79, 1003347792754), (943031, 4, 475, 1020298788777)]
+def ws : List (Nat × Nat × Nat × Nat) := [(394921, 1, 11260, 1610217819161), (818418, 3, 8137, 1410926726350), (872659, 3, 11933, 1656723128457), (882276, 3, 12606, 1704571575165), (599610, 2, 9204, 1476076586799), (951352, 4, 1058, 1045776963155), (593354, 2, 8766, 1448976482653), (931, 0, 66, 1002796120741), (699232, 2, 16178, 1982645518185), (1591204, 6, 13078, 1738951593451), (2025383, 8, 10702, 1572650668957), (2002856, 8, 9125, 1471151476547), (1120, 0, 79, 1003347792754), (931, 0, 66, 1002796120741), (1120, 0, 79, 1003347792754), (939179, 4, 206, 1008753194486)]
 /-- Over 10^10: counter search; then `a0 b0 a2 b2 zF`. -/
-def SrN : Nat → Nat | 0 => 11575610707 | 1 => 11898931406 | 2 => 11575610707 | _ => 11940694146
-def ab : List Nat := [11513651362993, 419002, 1043239133489939, 7569037262227, 119848359652]
+def SrN : Nat → Nat | 0 => 11645273365 | 1 => 11965120288 | 2 => 11645273365 | _ => 11965120288
+def ab : List Nat := [11147960553298, 465644, 1196003124950962, 8930442355634, 118923390713]
 /-- Potential after `j` rejected positions, over 10^6. -/
-def U : List Nat := [20321678867, 20407611519, 20494273960, 20581675530, 20669825725, 20758734206, 20848410802, 20938865510, 21030108504, 21122150135, 21215000935, 21308671624, 21403173111, 21498516501, 21594713094, 21691774398, 21789712125, 21888538202, 21988264773, 22088904203, 22190469085, 22292972247, 22396426747, 22500844478, 22605869158, 22618507702, 1000000]
+def U : List Nat := [20244895049, 20334099232, 20424092956, 20514886749, 20606491331, 20698917613, 20792176703, 20886279908, 20981238744, 21077064935, 21173770422, 21271367365, 21369868150, 21469285392, 21569631944, 21670920899, 21773165599, 21876379637, 21980576866, 22085771404, 22191977642, 22299210246, 22407484160, 22516812180, 22626676949, 22625483338, 1000000]
 /-- Upper bounds of e^-x, over 2^160. -/
 def ex : List (Nat × Nat) := [(11779288427085613129952365, 85744844971272583548217794963629914601859190), (11779514717610127693201547, 85728796484457853971430035053517745557060731), (11946088842590482519274141, 74694159082460324008533967906807430700376013), (14135146112502735755942839, 12214895675368288588757502201831101958258721), (14135417661132153231841856, 12212152276535811030159769649034603522384412), (14335306611108579023128969, 10351042922864891422765080849709402962419106), (16962175335003282907131406, 1178441025337489981836167056221172419012439), (16962501193358583878210228, 1178123426772128591613787615167594038719283), (17202367933330294827754763, 966097748840157360488501145092126106085443)]
 /-- Shift, over `100 * 2^127`; price of a light path. -/
-def DN : Nat := 44
-def kap : Nat → Nat | 0 => 7185920937 | 1 => 4311552562 | _ => 2586931538
+def DN : Nat := 43
+def kap : Nat → Nat | 0 => 6838456287 | 1 => 4103073772 | _ => 2461844263
 /-- Second moment from coverage that is not direct, over 2^176; second moment, over 100 * 2^168; whole security sum, over 10^5 * 2^127. -/
-def XN : Nat := 26
-def MN : Nat := 121
-def SN : Nat := 99999
+def XN : Nat := 20
+def MN : Nat := 132
+def SN : Nat := 99993
 
 /-! ### Trees and codes -/
 theorem tree_full : ∀ l < 4, deep l % 2 = 0 ∧ deep l / 2 + (N l - deep l) = 2 ^ (ht l - 1) ∧ N l % 4 = 0 := by decide +kernel
-/-- `Sheet.counts`; words without the staggered 3-chain rule fail `FoldOK`. -/
+/-- `Sheet.counts`; words without the rule have 7 absorbing digits below `fM l`. -/
 theorem counts : ∀ l < 4, coef (w l) (L l) (V l) = NX l := by decide +kernel
 /-- Number of folded pairs (`foldM`). -/
-def fM (l : Nat) : Nat := (L l - 3 + 1) / 2
-/-- Failing 3-chain digit triples for staggered offsets 0, 3, 6 mod `m`. -/
-def foldBad (m d0 d1 d2 : Nat) : Bool :=
-  !((3 ≤ d0 || m - 3 ≤ d2 || m ≤ d1) && (3 ≤ d1 || 6 ≤ d0 || m ≤ d2) && (m - 6 ≤ d2 || m - 3 ≤ d1 || m ≤ d0))
-def badCnt (m a : Nat) : Nat :=
-  ((List.range m).map fun d0 => ((List.range m).map fun d1 =>
-    if d0 + d1 ≤ a ∧ a - d0 - d1 < m ∧ foldBad m d0 d1 (a - d0 - d1) = true then 1 else 0).sum).sum
-/-- Words of 3 failing absorbing digits and `n` digits below `w` with digit sum `v`. -/
-def coef2 (m w n v : Nat) : Nat :=
-  (((List.range (3 * m)).map fun a => badCnt m a * 2^(160*a)).sum * ((2^(160*w) - 1) / (2^160 - 1)) ^ n) / 2^(160*v) % 2^160
-theorem rule_counts : ∀ l < 4, fM l < w l - 1 ∧ ((List.range 3).map fun j => (L l - 3).choose j * coef2 (fM l) (w l - 1) (L l - 3 - j) (V l - j*(w l - 1))).sum + NS l =
+def fM (l : Nat) : Nat := (L l - 7 + 1) / 2
+/-- Words of 7 digits below `m` and `n` digits below `w` with digit sum `v`. -/
+def coef2 (m w n v : Nat) : Nat := ((2^(160*m) - 1) / (2^160 - 1)) ^ 7 * ((2^(160*w) - 1) / (2^160 - 1)) ^ n / 2^(160*v) % 2^160
+theorem rule_counts : ∀ l < 4, fM l < w l - 1 ∧ ((List.range 3).map fun j => (L l - 7).choose j * coef2 (fM l) (w l - 1) (L l - 7 - j) (V l - j*(w l - 1))).sum + NS l =
   ((List.range 3).map fun j => (L l).choose j * coef (w l - 1) (L l - j) (V l - j*(w l - 1))).sum := by decide +kernel
 def KH : Nat := 2^24 / A
 /-- `Sheet.carries`, `BudVSkip.carry_room`, `RedBillMass.wots_numbers` -/
@@ -141,7 +133,7 @@ theorem dead_room : ∀ l < 3, mT l * (KH * NS (l+1)) ≤ 24 * 2^144 := by decid
 /-- **Room for short lists**: 100 more offers take off at least 1/600 of `2^-B`, and the lists fail with at most `2^-10` of it. -/
 theorem room : ∀ l < 3, B (l+1) + 10 ≤ ER l ∧ 2^144 ≤ KH * NS (l+1) * 57000 ∧ (56999^100 : Nat) * 600 ≤ 599 * 57000^100 := by decide +kernel
 /-- `dead_room` and `room` for the few-time tops and layer 0 (`Unsent0Law`: `dead0`, `fail0`, `count0`). -/
-theorem room0 : mF * (KH * NS 0) ≤ 24 * 2^144 ∧ B 0 + 12 ≤ 31 ∧ 2^144 ≤ KH * NS 0 * 57000 ∧ KH * NS 0 * 45000 ≤ 2^144 := by decide +kernel
+theorem room0 : mF * (KH * NS 0) ≤ 24 * 2^144 ∧ B 0 + 12 ≤ 31 ∧ 2^144 ≤ KH * NS 0 * 57000 ∧ KH * NS 0 * 47000 ≤ 2^144 := by decide +kernel
 /-- `Sheet.skips`, `BudFLeaf:79` -/
 theorem skips : ∀ l < 4, (NX l - NS l) * 10^7 ≤ q l * NX l ∧ NS l ≤ NX l := by decide +kernel
 
@@ -154,7 +146,7 @@ def npos : Nat → Nat
   | 1 => 2^18 * (deep 1 * (N 3 - deep 3) + (N 1 - deep 1) * deep 3)
   | _ => 2^18 * ((N 1 - deep 1) * (N 3 - deep 3))
 /-- The powers of two in `Z1` and `Z3` go to the raw bits. -/
-def base : Nat := O1 * O3 * 255*255*255
+def base : Nat := O1 * O3 * 173*167*143
 def Q1 : Nat := 2^W1 / base
 def Q2 : Nat := 2^W2 / 255^6
 def Q3 : Nat := 2^W3 / 255^6
@@ -164,14 +156,14 @@ theorem digest : Z1 = 2^T1*O1 ∧ Z3 = 2^T3*O3 ∧ RAW = 18+T1+T3+52 ∧ RAW + W
   0 < Q1 ∧ 0 < Q2 ∧ 0 < Q3 ∧ 0 < K_MSG ∧ W1 < 64 ∧ W2 < 64 ∧ W3 < 64 ∧ Q1 * base < 2^W1 ∧ Q2 * 255^6 < 2^W2 ∧ Q3 * 255^6 < 2^W3 ∧
   npos 0 * slot 0 + npos 1 * slot 1 + npos 2 * slot 2 = Z := by decide +kernel
 /-- `BudVDigest.acc_nat`, `Security.sheet_acc` -/
-theorem acc_nat : 2^RAW * base * 255^12 * (Q2 * K_MSG) = Z * (2^52 * 255^15) * (Q2 * K_MSG) ∧ 0 < acc ∧ acc ≤ 1 := by decide +kernel
+theorem acc_nat : 2^RAW * base * 255^12 * (Q2 * K_MSG) = Z * (2^52 * 173 * 167 * 255^12 * 143) * (Q2 * K_MSG) ∧ 0 < acc ∧ acc ≤ 1 := by decide +kernel
 
 /-! ### Size -/
 theorem carried : A * 2^(120 - (mb.getD 3 []).getD 0 0) ≤ T_MSG * (THI * 2^TLO) ∧ ∀ l < 4, A * 2^120 ≤ CT l * (CHI l * 2^CLO l) := by decide +kernel
 def out (i : Nat) : Nat := (mb.getD i []).sum
 /-- Raw bits: salt, 133 chain values, path nodes less the matched bits, few-time top with 16 owners, carried remainders. -/
 def rawBits : Nat := 97 + 121*133 + (120*8 - out 0) + (120*9 - out 1) + (120*8 - out 2) + (120*7 - (out 3 - (mb.getD 3 []).getD 0 0)) +
-  (120*4 - ((mb.getD 4 []).take 3).sum - 3) + TLO + (CLO 0 + CLO 1 + CLO 2 + CLO 3)
+  (120*4 - ((mb.getD 4 []).take 3).sum) + TLO + (CLO 0 + CLO 1 + CLO 2 + CLO 3)
 def small : Nat := H1 * A^132 * A^(8+9+8+7+4) * (R 0 * R 1 * R 2 * R 3 * R 4) * (THI * CHI 0 * CHI 1 * CHI 2 * CHI 3)
 /-- **Size**: 0.03 bit to spare, and one byte less does not fit. -/
 theorem wire : 2^rawBits * small * 101 ≤ 2^(8*SZ) * 100 ∧ ¬ 2^rawBits * small ≤ 2^(8*(SZ-1)) := by decide +kernel
@@ -180,14 +172,14 @@ theorem routes : (mb.getD 4 []).drop 3 = [4, 4] ∧ (mb.getD 1 []).getLastD 0 = 
   ∀ i < 4, (mb.getD i []).length + 2 = ht i := by decide +kernel
 
 /-! ### Calls of verify and keygen -/
-def verifyCalls : Nat := 2 + (40 + 37 + 12*34 + 47) + (9+10+9+9) + 4*1 + (V 0+V 1+V 2+V 3)
-/-- **Verify calls**: 2,262 of 2,262. -/
-theorem verify : verifyCalls = 2262 ∧ verifyCalls * 5024 ≤ 4121 * SZ ∧ ¬ (verifyCalls + 1) * 5024 ≤ 4121 * SZ := by decide +kernel
+def verifyCalls : Nat := 2 + (40 + 37 + 12*34 + 47) + (9+10+9+9) + 4*2 + (V 0+V 1+V 2+V 3)
+/-- **Verify calls**: 2,263 of 2,263. -/
+theorem verify : verifyCalls = 2263 ∧ verifyCalls * 5024 ≤ 4121 * SZ ∧ ¬ (verifyCalls + 1) * 5024 ≤ 4121 * SZ := by decide +kernel
 /-- Calls of a tree without the search. -/
-def tree (l : Nat) : Nat := N l * (L l * (w l - 1) + 1) + prf (N l) + (N l - 2)
+def tree (l : Nat) : Nat := N l * (L l * (w l - 1) + 2) + prf (N l) + (N l - 2)
 def keygen : Nat := tree 3 + 1
-/-- **Keygen**, 726 calls to spare. -/
-theorem keygen_ok : keygen + XK + 726 = BUDGET_KEYGEN := by decide +kernel
+/-- **Keygen**, 308 calls to spare. -/
+theorem keygen_ok : keygen + XK + 308 = BUDGET_KEYGEN := by decide +kernel
 
 /-! ### Charges per hash call -/
 def c : ℚ := (2^59 + A : Nat) / (A * 2^179 : Nat)
@@ -233,7 +225,7 @@ theorem goodpos : (2/32*(6*N 3/Z3) + 2/32*(6*N 3/Z3)*(6*N 1/Z1) : ℚ) ≤ 3/16 
 theorem rejcap : Nc 26 0 * 2^483 ≤ (Z - 3*Z/16)^26 ∧ Z - 3*Z/16 ≤ Zw := by decide +kernel
 /-- `Sheet.fuel`, `BudFTab.fuel_num` **with 340 in place of 400**, as in 2,762 (here 468, so 400 is true too). `fuel_aux` needs only `e^-340 ≤ 2^-483`: `fuel_exp`. -/
 theorem fuel_exp : 2^483 * 10^340 ≤ 27^340 := by decide +kernel
-theorem fuel : (340:ℚ) ≤ 2^26 * (13/16) * acc ∧ 340 * 2^256 ≤ 2^26 * (Zw * (2^52 * 255^15 * (Q2 * K_MSG))) := by decide +kernel
+theorem fuel : (340:ℚ) ≤ 2^26 * (13/16) * acc ∧ 340 * 2^256 ≤ 2^26 * (Zw * (2^52 * 173 * 167 * 255^12 * 143 * (Q2 * K_MSG))) := by decide +kernel
 
 /-! ### Shapes, hard caps and failure of the searches (`SkelSearch.shape`, `SignerCaps`) -/
 open ShrincsGolfCandidate.Match (Shp errF pT pE pr_nonneg pr_le_one)
@@ -241,7 +233,7 @@ open ShrincsGolfCandidate.Match.Caps
 def shape (t nd : Nat) : Nat → Nat → Nat → Shp
   | 0, _, _ => .tip (R t)
   | m + 1, d, i => if m = 0 ∧ nd ≤ 2 * i then .tip (R t)
-    else .join (if m = 0 ∨ m = 1 ∧ nd ≤ 4 * i then (if t = 4 then 3 else 0) else (mb.getD t []).getD d 0) (if d = 0 then (if t < 3 then mT t else if t = 3 then 1 else mF) else (ls.getD t []).getD (d - 1) 1)
+    else .join (if m = 0 ∨ m = 1 ∧ nd ≤ 4 * i then 0 else (mb.getD t []).getD d 0) (if d = 0 then (if t < 3 then mT t else if t = 3 then 1 else mF) else (ls.getD t []).getD (d - 1) 1)
       (shape t nd m (d + 1) (2 * i)) (shape t nd m (d + 1) (2 * i + 1))
 /-- Layers 0 to 3, few-time tops with 16, 32, 64 owners. -/
 def tr (i : Nat) : Shp := if i < 4 then shape i (deep i / 2) (ht i - 1) 0 0 else shape 4 (2^i) i 0 0
@@ -250,7 +242,7 @@ def hardAt : Shp → Nat | .tip r => r | .join _ n l r => 2 * n + hardAt l + har
 def hard2 : Shp → Nat | .tip _ => 0 | .join _ _ l r => hardAt l + hardAt r
 def sqs : Shp → Nat | .tip _ => 0 | .join _ _ l r => sqs l + sqs r + (2 * l.cap)^2
 /-- **Hard caps**; all below the keygen budget, as the cost proof needs. -/
-theorem hard_values : (List.range 7).map (fun i => hard2 (tr i)) = [123384, 152420, 123636, 101364, 59416, 66232, 74680] ∧
+theorem hard_values : (List.range 7).map (fun i => hard2 (tr i)) = [134920, 178540, 123716, 132650, 56396, 63148, 70828] ∧
   (∀ i < 7, hard2 (tr i) ≤ BUDGET_KEYGEN ∧ sqs (tr i) ≤ 2^40) ∧ (∀ i < 3, hard2 (tr i) ≤ HB i) ∧ ∀ i < 3, hard2 (tr (4+i)) ≤ HB 3 := by decide +kernel
 /-- **`TIMES` = 2^21** covers every search. -/
 theorem times : (∀ l < 3, mT l + hard2 (tr l) ≤ 2^21) ∧ ∀ i < 3, mF + hard2 (tr (4+i)) ≤ 2^21 := by decide +kernel
@@ -286,127 +278,124 @@ theorem jt_small (b m n e : ℕ) (hm : m ≤ 16000) (he : e ≤ 80) (h1 : pT (Fi
   unfold jt
   linarith
 
-theorem s0_0 : jt (1 / 2 ^ 126) 6 7476 859226 ≤ 1 / 2 ^ 40 :=
-  jt_small 6 7476 859226 40 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 7476 859225 668818 4084 395 40 (by decide +kernel))
-theorem s0_1 : jt (1 / 2 ^ 126) 8 1455 7476 ≤ 1 / 2 ^ 40 :=
-  jt_small 8 1455 7476 40 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 8 1455 7475 35879 3780 47 40 (by decide +kernel))
-theorem s0_2 : jt (1 / 2 ^ 126) 9 961 1455 ≤ 1 / 2 ^ 40 :=
-  jt_small 9 961 1455 40 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 9 961 1454 10560 3388 40 40 (by decide +kernel))
-theorem s0_3 : jt (1 / 2 ^ 126) 7 403 961 ≤ 1 / 2 ^ 40 :=
-  jt_small 7 403 961 40 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 7 403 960 22010 3367 40 40 (by decide +kernel))
-theorem s0_4 : jt (1 / 2 ^ 126) 6 201 403 ≤ 1 / 2 ^ 40 :=
-  jt_small 6 201 403 40 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 201 402 24550 3162 41 40 (by decide +kernel))
-theorem s0_5 : jt (1 / 2 ^ 126) 5 112 201 ≤ 1 / 2 ^ 40 :=
-  jt_small 5 112 201 40 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 5 112 200 29901 3051 44 40 (by decide +kernel))
-theorem s0_6 : jt (1 / 2 ^ 126) 5 92 112 ≤ 1 / 2 ^ 40 :=
-  jt_small 5 92 112 40 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 5 92 111 24322 2777 41 40 (by decide +kernel))
-theorem s0_z92 : jt (1 / 2 ^ 126) 0 11 92 ≤ 1 / 2 ^ 200 := jt_zero _ (by positivity) le_rfl 11 92 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-theorem s1_0 : jt (1 / 2 ^ 126) 6 7603 892151 ≤ 1 / 2 ^ 46 :=
-  jt_small 6 7603 892151 46 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 7603 892150 920131 4074 533 46 (by decide +kernel))
-theorem s1_1 : jt (1 / 2 ^ 126) 8 1471 7603 ≤ 1 / 2 ^ 46 :=
-  jt_small 8 1471 7603 46 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 8 1471 7602 36917 3771 48 46 (by decide +kernel))
-theorem s1_2 : jt (1 / 2 ^ 126) 9 972 1471 ≤ 1 / 2 ^ 46 :=
-  jt_small 9 972 1471 46 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 9 972 1470 10862 3359 40 46 (by decide +kernel))
-theorem s1_3 : jt (1 / 2 ^ 126) 7 409 972 ≤ 1 / 2 ^ 46 :=
-  jt_small 7 409 972 46 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 7 409 971 22831 3344 40 46 (by decide +kernel))
-theorem s1_4 : jt (1 / 2 ^ 126) 6 205 409 ≤ 1 / 2 ^ 46 :=
-  jt_small 6 205 409 46 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 205 408 25459 3148 41 46 (by decide +kernel))
-theorem s1_5 : jt (1 / 2 ^ 126) 5 116 205 ≤ 1 / 2 ^ 46 :=
-  jt_small 5 116 205 46 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 5 116 204 31467 3042 45 46 (by decide +kernel))
-theorem s1_6 : jt (1 / 2 ^ 126) 4 72 116 ≤ 1 / 2 ^ 46 :=
-  jt_small 4 72 116 46 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 72 115 41015 3047 50 46 (by decide +kernel))
-theorem s1_7 : jt (1 / 2 ^ 126) 4 63 72 ≤ 1 / 2 ^ 46 :=
-  jt_small 4 63 72 46 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 63 71 35400 2838 47 46 (by decide +kernel))
-theorem s1_z63 : jt (1 / 2 ^ 126) 0 10 63 ≤ 1 / 2 ^ 200 := jt_zero _ (by positivity) le_rfl 10 63 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-theorem s1_z72 : jt (1 / 2 ^ 126) 0 10 72 ≤ 1 / 2 ^ 200 := jt_zero _ (by positivity) le_rfl 10 72 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-theorem s2_0 : jt (1 / 2 ^ 126) 5 6485 1293503 ≤ 1 / 2 ^ 51 :=
-  jt_small 5 6485 1293503 51 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 5 6485 1293502 1365304 4086 777 51 (by decide +kernel))
-theorem s2_1 : jt (1 / 2 ^ 126) 9 1932 6485 ≤ 1 / 2 ^ 51 :=
-  jt_small 9 1932 6485 51 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 9 1932 6484 22078 3704 40 51 (by decide +kernel))
-theorem s2_2 : jt (1 / 2 ^ 126) 9 1104 1932 ≤ 1 / 2 ^ 51 :=
-  jt_small 9 1104 1932 51 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 9 1104 1931 12528 3418 40 51 (by decide +kernel))
-theorem s2_3 : jt (1 / 2 ^ 126) 7 436 1104 ≤ 1 / 2 ^ 51 :=
-  jt_small 7 436 1104 51 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 7 436 1103 24830 3364 41 51 (by decide +kernel))
-theorem s2_4 : jt (1 / 2 ^ 126) 6 213 436 ≤ 1 / 2 ^ 51 :=
-  jt_small 6 213 436 51 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 213 435 26857 3156 42 51 (by decide +kernel))
-theorem s2_5 : jt (1 / 2 ^ 126) 5 119 213 ≤ 1 / 2 ^ 51 :=
-  jt_small 5 119 213 51 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 5 119 212 32500 3052 45 51 (by decide +kernel))
-theorem s2_6 : jt (1 / 2 ^ 126) 4 75 119 ≤ 1 / 2 ^ 51 :=
-  jt_small 4 75 119 51 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 75 118 42946 3056 51 51 (by decide +kernel))
-theorem s2_z75 : jt (1 / 2 ^ 126) 0 10 75 ≤ 1 / 2 ^ 200 := jt_zero _ (by positivity) le_rfl 10 75 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+theorem s0_0 : jt (1 / 2 ^ 126) 6 8054 884253 ≤ 1 / 2 ^ 40 :=
+  jt_small 6 8054 884253 40 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 8054 884252 518292 4092 338 40 (by decide +kernel))
+theorem s0_1 : jt (1 / 2 ^ 126) 8 1644 8054 ≤ 1 / 2 ^ 40 :=
+  jt_small 8 1644 8054 40 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 8 1644 8053 26624 3998 63 40 (by decide +kernel))
+theorem s0_2 : jt (1 / 2 ^ 126) 8 799 1644 ≤ 1 / 2 ^ 40 :=
+  jt_small 8 799 1644 40 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 8 799 1643 13007 3804 53 40 (by decide +kernel))
+theorem s0_3 : jt (1 / 2 ^ 126) 7 429 799 ≤ 1 / 2 ^ 40 :=
+  jt_small 7 429 799 40 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 7 429 798 14055 3688 54 40 (by decide +kernel))
+theorem s0_4 : jt (1 / 2 ^ 126) 6 247 429 ≤ 1 / 2 ^ 40 :=
+  jt_small 6 247 429 40 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 247 428 16305 3573 55 40 (by decide +kernel))
+theorem s0_5 : jt (1 / 2 ^ 126) 5 151 247 ≤ 1 / 2 ^ 40 :=
+  jt_small 5 151 247 40 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 5 151 246 20105 3464 58 40 (by decide +kernel))
+theorem s0_6 : jt (1 / 2 ^ 126) 4 98 151 ≤ 1 / 2 ^ 40 :=
+  jt_small 4 98 151 40 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 98 150 26339 3374 63 40 (by decide +kernel))
+theorem s0_z98 : jt (1 / 2 ^ 126) 0 11 98 ≤ 1 / 2 ^ 200 := jt_zero _ (by positivity) le_rfl 11 98 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+theorem s1_0 : jt (1 / 2 ^ 126) 6 8265 926020 ≤ 1 / 2 ^ 46 :=
+  jt_small 6 8265 926020 46 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 8265 926019 531833 4092 345 46 (by decide +kernel))
+theorem s1_1 : jt (1 / 2 ^ 126) 8 1679 8265 ≤ 1 / 2 ^ 46 :=
+  jt_small 8 1679 8265 46 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 8 1679 8264 27188 3994 63 46 (by decide +kernel))
+theorem s1_2 : jt (1 / 2 ^ 126) 8 818 1679 ≤ 1 / 2 ^ 46 :=
+  jt_small 8 818 1679 46 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 8 818 1678 13314 3791 53 46 (by decide +kernel))
+theorem s1_3 : jt (1 / 2 ^ 126) 7 442 818 ≤ 1 / 2 ^ 46 :=
+  jt_small 7 442 818 46 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 7 442 817 14476 3671 54 46 (by decide +kernel))
+theorem s1_4 : jt (1 / 2 ^ 126) 6 257 442 ≤ 1 / 2 ^ 46 :=
+  jt_small 6 257 442 46 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 257 441 16955 3553 56 46 (by decide +kernel))
+theorem s1_5 : jt (1 / 2 ^ 126) 4 122 257 ≤ 1 / 2 ^ 46 :=
+  jt_small 4 122 257 46 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 122 256 32628 3543 67 46 (by decide +kernel))
+theorem s1_6 : jt (1 / 2 ^ 126) 4 96 122 ≤ 1 / 2 ^ 46 :=
+  jt_small 4 96 122 46 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 96 121 25815 3250 62 46 (by decide +kernel))
+theorem s1_7 : jt (1 / 2 ^ 126) 4 89 96 ≤ 1 / 2 ^ 46 :=
+  jt_small 4 89 96 46 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 89 95 23977 3140 61 46 (by decide +kernel))
+theorem s1_z89 : jt (1 / 2 ^ 126) 0 11 89 ≤ 1 / 2 ^ 200 := jt_zero _ (by positivity) le_rfl 11 89 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+theorem s1_z96 : jt (1 / 2 ^ 126) 0 11 96 ≤ 1 / 2 ^ 200 := jt_zero _ (by positivity) le_rfl 11 96 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+theorem s2_0 : jt (1 / 2 ^ 126) 5 7171 1307109 ≤ 1 / 2 ^ 51 :=
+  jt_small 5 7171 1307109 51 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 5 7171 1307108 923240 4092 550 51 (by decide +kernel))
+theorem s2_1 : jt (1 / 2 ^ 126) 8 1585 7171 ≤ 1 / 2 ^ 51 :=
+  jt_small 8 1585 7171 51 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 8 1585 7170 25675 3978 62 51 (by decide +kernel))
+theorem s2_2 : jt (1 / 2 ^ 126) 8 807 1585 ≤ 1 / 2 ^ 51 :=
+  jt_small 8 807 1585 51 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 8 807 1584 13136 3764 53 51 (by decide +kernel))
+theorem s2_3 : jt (1 / 2 ^ 126) 6 332 807 ≤ 1 / 2 ^ 51 :=
+  jt_small 6 332 807 51 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 332 806 21824 3711 59 51 (by decide +kernel))
+theorem s2_4 : jt (1 / 2 ^ 126) 6 235 332 ≤ 1 / 2 ^ 51 :=
+  jt_small 6 235 332 51 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 235 331 15524 3428 55 51 (by decide +kernel))
+theorem s2_5 : jt (1 / 2 ^ 126) 4 122 235 ≤ 1 / 2 ^ 51 :=
+  jt_small 4 122 235 51 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 122 234 32628 3494 67 51 (by decide +kernel))
+theorem s2_6 : jt (1 / 2 ^ 126) 4 99 122 ≤ 1 / 2 ^ 51 :=
+  jt_small 4 99 122 51 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 99 121 26602 3230 63 51 (by decide +kernel))
+theorem s2_z99 : jt (1 / 2 ^ 126) 0 11 99 ≤ 1 / 2 ^ 200 := jt_zero _ (by positivity) le_rfl 11 99 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
 theorem s3_0 : jt (1 / 2 ^ 126) 19 7183 1 ≤ 1 / 2 ^ 140 :=
   jt_big 19 7183 1 140 (by norm_num) (by norm_num) (ckRoot_sound 19 7183 18195737869231482528 140 (by decide +kernel))
     (ckRoot_sound 19 7181 18195807280661565945 100 (by decide +kernel))
-theorem s3_1 : jt (1 / 2 ^ 126) 8 1492 7183 ≤ 1 / 2 ^ 140 :=
-  jt_big 8 1492 7183 140 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 8 1492 7182 44451 3642 52 140 (by decide +kernel))
-    (ShrincsGolfCandidate.Match.Num.check_sound 8 1490 7182 44220 3645 52 100 (by decide +kernel))
-theorem s3_2 : jt (1 / 2 ^ 126) 7 543 1492 ≤ 1 / 2 ^ 140 :=
-  jt_big 7 543 1492 140 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 7 543 1491 35657 3319 47 140 (by decide +kernel))
-    (ShrincsGolfCandidate.Match.Num.check_sound 7 541 1491 35387 3323 47 100 (by decide +kernel))
-theorem s3_3 : jt (1 / 2 ^ 126) 6 274 543 ≤ 1 / 2 ^ 140 :=
-  jt_big 6 274 543 140 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 274 542 38640 3129 49 140 (by decide +kernel))
-    (ShrincsGolfCandidate.Match.Num.check_sound 6 272 542 38261 3131 49 100 (by decide +kernel))
-theorem s3_4 : jt (1 / 2 ^ 126) 4 134 274 ≤ 1 / 2 ^ 140 :=
-  jt_big 4 134 274 140 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 134 273 78615 3381 71 140 (by decide +kernel))
-    (ShrincsGolfCandidate.Match.Num.check_sound 4 132 273 77554 3378 70 100 (by decide +kernel))
-theorem s3_5 : jt (1 / 2 ^ 126) 4 115 134 ≤ 1 / 2 ^ 140 :=
-  jt_big 4 115 134 140 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 115 133 65591 3172 64 140 (by decide +kernel))
-    (ShrincsGolfCandidate.Match.Num.check_sound 4 113 133 64557 3166 63 100 (by decide +kernel))
-theorem s3_6 : jt (1 / 2 ^ 126) 4 112 115 ≤ 1 / 2 ^ 140 :=
-  jt_big 4 112 115 140 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 112 114 63478 3123 62 140 (by decide +kernel))
-    (ShrincsGolfCandidate.Match.Num.check_sound 4 110 114 62446 3117 62 100 (by decide +kernel))
-theorem s3_z112 : jt (1 / 2 ^ 126) 0 12 112 ≤ 1 / 2 ^ 200 := jt_zero _ (by positivity) le_rfl 12 112 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-theorem s3_z115 : jt (1 / 2 ^ 126) 0 12 115 ≤ 1 / 2 ^ 200 := jt_zero _ (by positivity) le_rfl 12 115 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-theorem s4_0 : jt (1 / 2 ^ 126) 6 6308 605421 ≤ 1 / 2 ^ 36 :=
-  jt_small 6 6308 605421 36 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 6308 605420 492838 4087 298 36 (by decide +kernel))
-theorem s4_1 : jt (1 / 2 ^ 126) 9 1891 6308 ≤ 1 / 2 ^ 36 :=
-  jt_small 9 1891 6308 36 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 9 1891 6307 20689 3745 40 36 (by decide +kernel))
-theorem s4_2 : jt (1 / 2 ^ 126) 9 1077 1891 ≤ 1 / 2 ^ 36 :=
-  jt_small 9 1077 1891 36 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 9 1077 1890 11694 3490 40 36 (by decide +kernel))
-theorem s4_3 : jt (1 / 2 ^ 126) 4 156 1077 ≤ 1 / 2 ^ 36 :=
-  jt_small 4 156 1077 36 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 156 1076 91344 3702 78 36 (by decide +kernel))
-theorem s4_4 : jt (1 / 2 ^ 126) 4 75 156 ≤ 1 / 2 ^ 36 :=
-  jt_small 4 75 156 36 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 75 155 42568 3171 51 36 (by decide +kernel))
-theorem s4_t75 : jt (1 / 2 ^ 126) 3 114 75 ≤ 1 / 2 ^ 80 :=
-  jt_small 3 114 75 80 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 3 114 74 121801 3446 94 80 (by decide +kernel))
-theorem s4_t156 : jt (1 / 2 ^ 126) 3 114 156 ≤ 1 / 2 ^ 80 :=
-  jt_small 3 114 156 80 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 3 114 155 126019 3541 97 80 (by decide +kernel))
-theorem s4_t1077 : jt (1 / 2 ^ 126) 3 114 1077 ≤ 1 / 2 ^ 36 :=
-  jt_small 3 114 1077 36 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 3 114 1076 140677 3795 105 36 (by decide +kernel))
+theorem s3_1 : jt (1 / 2 ^ 126) 8 1756 7183 ≤ 1 / 2 ^ 140 :=
+  jt_big 8 1756 7183 140 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 8 1756 7182 28427 3910 64 140 (by decide +kernel))
+    (ShrincsGolfCandidate.Match.Num.check_sound 8 1754 7182 28427 3910 64 100 (by decide +kernel))
+theorem s3_2 : jt (1 / 2 ^ 126) 7 730 1756 ≤ 1 / 2 ^ 140 :=
+  jt_big 7 730 1756 140 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 7 730 1755 23787 3688 61 140 (by decide +kernel))
+    (ShrincsGolfCandidate.Match.Num.check_sound 7 728 1755 23787 3688 61 100 (by decide +kernel))
+theorem s3_3 : jt (1 / 2 ^ 126) 6 403 730 ≤ 1 / 2 ^ 140 :=
+  jt_big 6 403 730 140 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 403 729 26426 3494 63 140 (by decide +kernel))
+    (ShrincsGolfCandidate.Match.Num.check_sound 6 401 729 26426 3494 63 100 (by decide +kernel))
+theorem s3_4 : jt (1 / 2 ^ 126) 4 208 403 ≤ 1 / 2 ^ 140 :=
+  jt_big 4 208 403 140 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 208 402 55071 3505 81 140 (by decide +kernel))
+    (ShrincsGolfCandidate.Match.Num.check_sound 4 206 402 55071 3505 81 100 (by decide +kernel))
+theorem s3_5 : jt (1 / 2 ^ 126) 4 176 208 ≤ 1 / 2 ^ 140 :=
+  jt_big 4 176 208 140 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 176 207 46733 3277 76 140 (by decide +kernel))
+    (ShrincsGolfCandidate.Match.Num.check_sound 4 174 207 46733 3277 76 100 (by decide +kernel))
+theorem s3_6 : jt (1 / 2 ^ 126) 4 169 176 ≤ 1 / 2 ^ 140 :=
+  jt_big 4 169 176 140 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 169 175 44907 3214 75 140 (by decide +kernel))
+    (ShrincsGolfCandidate.Match.Num.check_sound 4 167 175 44907 3214 75 100 (by decide +kernel))
+theorem s3_z169 : jt (1 / 2 ^ 126) 0 15 169 ≤ 1 / 2 ^ 200 := jt_zero _ (by positivity) le_rfl 15 169 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+theorem s3_z176 : jt (1 / 2 ^ 126) 0 15 176 ≤ 1 / 2 ^ 200 := jt_zero _ (by positivity) le_rfl 15 176 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+theorem s4_0 : jt (1 / 2 ^ 126) 6 6761 628403 ≤ 1 / 2 ^ 36 :=
+  jt_small 6 6761 628403 36 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 6761 628402 435303 4092 293 36 (by decide +kernel))
+theorem s4_1 : jt (1 / 2 ^ 126) 8 1505 6761 ≤ 1 / 2 ^ 36 :=
+  jt_small 8 1505 6761 36 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 8 1505 6760 24386 3991 61 36 (by decide +kernel))
+theorem s4_2 : jt (1 / 2 ^ 126) 9 1048 1505 ≤ 1 / 2 ^ 36 :=
+  jt_small 9 1048 1505 36 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 9 1048 1504 8512 3756 49 36 (by decide +kernel))
+theorem s4_3 : jt (1 / 2 ^ 126) 4 194 1048 ≤ 1 / 2 ^ 36 :=
+  jt_small 4 194 1048 36 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 194 1047 51425 3894 79 36 (by decide +kernel))
+theorem s4_4 : jt (1 / 2 ^ 126) 4 103 194 ≤ 1 / 2 ^ 36 :=
+  jt_small 4 103 194 36 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 103 193 27651 3495 63 36 (by decide +kernel))
+theorem s4_z103 : jt (1 / 2 ^ 126) 0 34 103 ≤ 1 / 2 ^ 200 := jt_zero _ (by positivity) le_rfl 34 103 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+theorem s4_z194 : jt (1 / 2 ^ 126) 0 34 194 ≤ 1 / 2 ^ 200 := jt_zero _ (by positivity) le_rfl 34 194 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+theorem s4_z1048 : jt (1 / 2 ^ 126) 0 34 1048 ≤ 1 / 2 ^ 200 := jt_zero _ (by positivity) le_rfl 34 1048 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
 theorem err0 : errF (1 / 2 ^ 126) (tr 0) ≤ 1 / 2 ^ 33 := by
-  refine (errF_le (1 / 2 ^ 126) [(6, 7476, 859226, 1461501637330902918203684832716283019655932542976), (8, 1455, 7476, 1461501637330902918203684832716283019655932542976), (9, 961, 1455, 1461501637330902918203684832716283019655932542976), (7, 403, 961, 1461501637330902918203684832716283019655932542976), (6, 201, 403, 1461501637330902918203684832716283019655932542976), (5, 112, 201, 1461501637330902918203684832716283019655932542976), (5, 92, 112, 1461501637330902918203684832716283019655932542976), (0, 11, 92, 1)] (by
+  refine (errF_le (1 / 2 ^ 126) [(6, 8054, 884253, 1461501637330902918203684832716283019655932542976), (8, 1644, 8054, 1461501637330902918203684832716283019655932542976), (8, 799, 1644, 1461501637330902918203684832716283019655932542976), (7, 429, 799, 1461501637330902918203684832716283019655932542976), (6, 247, 429, 1461501637330902918203684832716283019655932542976), (5, 151, 247, 1461501637330902918203684832716283019655932542976), (4, 98, 151, 1461501637330902918203684832716283019655932542976), (0, 11, 98, 1)] (by
     simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
-    exact ⟨s0_0.trans (by norm_num), s0_1.trans (by norm_num), s0_2.trans (by norm_num), s0_3.trans (by norm_num), s0_4.trans (by norm_num), s0_5.trans (by norm_num), s0_6.trans (by norm_num), s0_z92.trans (by norm_num)⟩) _ 185610707941024670611867973754967943496303432958080 (by decide +kernel)).trans ?_
+    exact ⟨s0_0.trans (by norm_num), s0_1.trans (by norm_num), s0_2.trans (by norm_num), s0_3.trans (by norm_num), s0_4.trans (by norm_num), s0_5.trans (by norm_num), s0_6.trans (by norm_num), s0_z98.trans (by norm_num)⟩) _ 185610707941024670611867973754967943496303432958080 (by decide +kernel)).trans ?_
   norm_num
 theorem err1 : errF (1 / 2 ^ 126) (tr 1) ≤ 1 / 2 ^ 38 := by
-  refine (errF_le (1 / 2 ^ 126) [(6, 7603, 892151, 22835963083295358096932575511191922182123945984), (8, 1471, 7603, 22835963083295358096932575511191922182123945984), (9, 972, 1471, 22835963083295358096932575511191922182123945984), (7, 409, 972, 22835963083295358096932575511191922182123945984), (6, 205, 409, 22835963083295358096932575511191922182123945984), (5, 116, 205, 22835963083295358096932575511191922182123945984), (4, 72, 116, 22835963083295358096932575511191922182123945984), (4, 63, 72, 22835963083295358096932575511191922182123945984), (0, 10, 63, 1), (0, 10, 72, 1)] (by
+  refine (errF_le (1 / 2 ^ 126) [(6, 8265, 926020, 22835963083295358096932575511191922182123945984), (8, 1679, 8265, 22835963083295358096932575511191922182123945984), (8, 818, 1679, 22835963083295358096932575511191922182123945984), (7, 442, 818, 22835963083295358096932575511191922182123945984), (6, 257, 442, 22835963083295358096932575511191922182123945984), (4, 122, 257, 22835963083295358096932575511191922182123945984), (4, 96, 122, 22835963083295358096932575511191922182123945984), (4, 89, 96, 22835963083295358096932575511191922182123945984), (0, 11, 89, 1), (0, 11, 96, 1)] (by
     simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
-    exact ⟨s1_0.trans (by norm_num), s1_1.trans (by norm_num), s1_2.trans (by norm_num), s1_3.trans (by norm_num), s1_4.trans (by norm_num), s1_5.trans (by norm_num), s1_6.trans (by norm_num), s1_7.trans (by norm_num), s1_z63.trans (by norm_num), s1_z72.trans (by norm_num)⟩) _ 5640482881573953449942346151264404778984614658296 (by decide +kernel)).trans ?_
+    exact ⟨s1_0.trans (by norm_num), s1_1.trans (by norm_num), s1_2.trans (by norm_num), s1_3.trans (by norm_num), s1_4.trans (by norm_num), s1_5.trans (by norm_num), s1_6.trans (by norm_num), s1_7.trans (by norm_num), s1_z89.trans (by norm_num), s1_z96.trans (by norm_num)⟩) _ 5640482881573953449942346151264404778984614658296 (by decide +kernel)).trans ?_
   norm_num
 theorem err2 : errF (1 / 2 ^ 126) (tr 2) ≤ 1 / 2 ^ 44 := by
-  refine (errF_le (1 / 2 ^ 126) [(5, 6485, 1293503, 713623846352979940529142984724747568191373312), (9, 1932, 6485, 713623846352979940529142984724747568191373312), (9, 1104, 1932, 713623846352979940529142984724747568191373312), (7, 436, 1104, 713623846352979940529142984724747568191373312), (6, 213, 436, 713623846352979940529142984724747568191373312), (5, 119, 213, 713623846352979940529142984724747568191373312), (4, 75, 119, 713623846352979940529142984724747568191373312), (0, 10, 75, 1)] (by
+  refine (errF_le (1 / 2 ^ 126) [(5, 7171, 1307109, 713623846352979940529142984724747568191373312), (8, 1585, 7171, 713623846352979940529142984724747568191373312), (8, 807, 1585, 713623846352979940529142984724747568191373312), (6, 332, 807, 713623846352979940529142984724747568191373312), (6, 235, 332, 713623846352979940529142984724747568191373312), (4, 122, 235, 713623846352979940529142984724747568191373312), (4, 99, 122, 713623846352979940529142984724747568191373312), (0, 11, 99, 1)] (by
     simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
-    exact ⟨s2_0.trans (by norm_num), s2_1.trans (by norm_num), s2_2.trans (by norm_num), s2_3.trans (by norm_num), s2_4.trans (by norm_num), s2_5.trans (by norm_num), s2_6.trans (by norm_num), s2_z75.trans (by norm_num)⟩) _ 90630228486828452447201159060042941160304410752 (by decide +kernel)).trans ?_
+    exact ⟨s2_0.trans (by norm_num), s2_1.trans (by norm_num), s2_2.trans (by norm_num), s2_3.trans (by norm_num), s2_4.trans (by norm_num), s2_5.trans (by norm_num), s2_6.trans (by norm_num), s2_z99.trans (by norm_num)⟩) _ 90630228486828452447201159060042941160304410752 (by decide +kernel)).trans ?_
   norm_num
 theorem err3 : errF (1 / 2 ^ 126) (tr 3) ≤ 1 / 2 ^ 132 := by
-  refine (errF_le (1 / 2 ^ 126) [(19, 7183, 1, 1152921504606846976), (8, 1492, 7183, 1152921504606846976), (7, 543, 1492, 1152921504606846976), (6, 274, 543, 1152921504606846976), (4, 134, 274, 1152921504606846976), (4, 115, 134, 1152921504606846976), (4, 112, 115, 1152921504606846976), (0, 12, 112, 1), (0, 12, 115, 1)] (by
+  refine (errF_le (1 / 2 ^ 126) [(19, 7183, 1, 1152921504606846976), (8, 1756, 7183, 1152921504606846976), (7, 730, 1756, 1152921504606846976), (6, 403, 730, 1152921504606846976), (4, 208, 403, 1152921504606846976), (4, 176, 208, 1152921504606846976), (4, 169, 176, 1152921504606846976), (0, 15, 169, 1), (0, 15, 176, 1)] (by
     simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
-    exact ⟨s3_0.trans (by norm_num), s3_1.trans (by norm_num), s3_2.trans (by norm_num), s3_3.trans (by norm_num), s3_4.trans (by norm_num), s3_5.trans (by norm_num), s3_6.trans (by norm_num), s3_z112.trans (by norm_num), s3_z115.trans (by norm_num)⟩) _ 117597993469898391655 (by decide +kernel)).trans ?_
+    exact ⟨s3_0.trans (by norm_num), s3_1.trans (by norm_num), s3_2.trans (by norm_num), s3_3.trans (by norm_num), s3_4.trans (by norm_num), s3_5.trans (by norm_num), s3_6.trans (by norm_num), s3_z169.trans (by norm_num), s3_z176.trans (by norm_num)⟩) _ 117597993469898391655 (by decide +kernel)).trans ?_
   norm_num
 theorem err4 : errF (1 / 2 ^ 126) (tr 4) ≤ 1 / 2 ^ 31 := by
-  refine (errF_le (1 / 2 ^ 126) [(6, 6308, 605421, 23384026197294446691258957323460528314494920687616), (9, 1891, 6308, 23384026197294446691258957323460528314494920687616), (9, 1077, 1891, 23384026197294446691258957323460528314494920687616), (4, 156, 1077, 23384026197294446691258957323460528314494920687616), (4, 75, 156, 23384026197294446691258957323460528314494920687616), (3, 114, 75, 1329227995784915872903807060280344576), (3, 114, 156, 1329227995784915872903807060280344576), (3, 114, 1077, 23384026197294446691258957323460528314494920687616)] (by
+  refine (errF_le (1 / 2 ^ 126) [(6, 6761, 628403, 23384026197294446691258957323460528314494920687616), (8, 1505, 6761, 23384026197294446691258957323460528314494920687616), (9, 1048, 1505, 23384026197294446691258957323460528314494920687616), (4, 194, 1048, 23384026197294446691258957323460528314494920687616), (4, 103, 194, 23384026197294446691258957323460528314494920687616), (0, 34, 103, 1), (0, 34, 194, 1), (0, 34, 1048, 1)] (by
     simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
-    exact ⟨s4_0.trans (by norm_num), s4_1.trans (by norm_num), s4_2.trans (by norm_num), s4_3.trans (by norm_num), s4_4.trans (by norm_num), s4_t75.trans (by norm_num), s4_t156.trans (by norm_num), s4_t1077.trans (by norm_num)⟩) _ 350760392959416700368884359851907924717423810314240 (by decide +kernel)).trans ?_
+    exact ⟨s4_0.trans (by norm_num), s4_1.trans (by norm_num), s4_2.trans (by norm_num), s4_3.trans (by norm_num), s4_4.trans (by norm_num), s4_z103.trans (by norm_num), s4_z194.trans (by norm_num), s4_z1048.trans (by norm_num)⟩) _ 163688183381061126838812701264223698201464444813320 (by decide +kernel)).trans ?_
   norm_num
 theorem err5 : errF (1 / 2 ^ 126) (tr 5) ≤ 1 / 2 ^ 31 := by
-  refine (errF_le (1 / 2 ^ 126) [(6, 6308, 605421, 23384026197294446691258957323460528314494920687616), (9, 1891, 6308, 23384026197294446691258957323460528314494920687616), (9, 1077, 1891, 23384026197294446691258957323460528314494920687616), (4, 156, 1077, 23384026197294446691258957323460528314494920687616), (4, 75, 156, 23384026197294446691258957323460528314494920687616), (3, 114, 75, 1329227995784915872903807060280344576), (3, 114, 156, 1329227995784915872903807060280344576), (3, 114, 1077, 23384026197294446691258957323460528314494920687616)] (by
+  refine (errF_le (1 / 2 ^ 126) [(6, 6761, 628403, 23384026197294446691258957323460528314494920687616), (8, 1505, 6761, 23384026197294446691258957323460528314494920687616), (9, 1048, 1505, 23384026197294446691258957323460528314494920687616), (4, 194, 1048, 23384026197294446691258957323460528314494920687616), (4, 103, 194, 23384026197294446691258957323460528314494920687616), (0, 34, 103, 1), (0, 34, 194, 1), (0, 34, 1048, 1)] (by
     simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
-    exact ⟨s4_0.trans (by norm_num), s4_1.trans (by norm_num), s4_2.trans (by norm_num), s4_3.trans (by norm_num), s4_4.trans (by norm_num), s4_t75.trans (by norm_num), s4_t156.trans (by norm_num), s4_t1077.trans (by norm_num)⟩) _ 350760392959437968016816918505874385630388295827456 (by decide +kernel)).trans ?_
+    exact ⟨s4_0.trans (by norm_num), s4_1.trans (by norm_num), s4_2.trans (by norm_num), s4_3.trans (by norm_num), s4_4.trans (by norm_num), s4_z103.trans (by norm_num), s4_z194.trans (by norm_num), s4_z1048.trans (by norm_num)⟩) _ 350760392959416700368884359851907924717423810314256 (by decide +kernel)).trans ?_
   norm_num
 theorem err6 : errF (1 / 2 ^ 126) (tr 6) ≤ 1 / 2 ^ 31 := by
-  refine (errF_le (1 / 2 ^ 126) [(6, 6308, 605421, 23384026197294446691258957323460528314494920687616), (9, 1891, 6308, 23384026197294446691258957323460528314494920687616), (9, 1077, 1891, 23384026197294446691258957323460528314494920687616), (4, 156, 1077, 23384026197294446691258957323460528314494920687616), (4, 75, 156, 23384026197294446691258957323460528314494920687616), (3, 114, 75, 1329227995784915872903807060280344576), (3, 114, 156, 1329227995784915872903807060280344576), (3, 114, 1077, 23384026197294446691258957323460528314494920687616)] (by
+  refine (errF_le (1 / 2 ^ 126) [(6, 6761, 628403, 23384026197294446691258957323460528314494920687616), (8, 1505, 6761, 23384026197294446691258957323460528314494920687616), (9, 1048, 1505, 23384026197294446691258957323460528314494920687616), (4, 194, 1048, 23384026197294446691258957323460528314494920687616), (4, 103, 194, 23384026197294446691258957323460528314494920687616), (0, 34, 103, 1), (0, 34, 194, 1), (0, 34, 1048, 1)] (by
     simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
-    exact ⟨s4_0.trans (by norm_num), s4_1.trans (by norm_num), s4_2.trans (by norm_num), s4_3.trans (by norm_num), s4_4.trans (by norm_num), s4_t75.trans (by norm_num), s4_t156.trans (by norm_num), s4_t1077.trans (by norm_num)⟩) _ 724904812116170382724892794335209299575271512342528 (by decide +kernel)).trans ?_
+    exact ⟨s4_0.trans (by norm_num), s4_1.trans (by norm_num), s4_2.trans (by norm_num), s4_3.trans (by norm_num), s4_4.trans (by norm_num), s4_z103.trans (by norm_num), s4_z194.trans (by norm_num), s4_z1048.trans (by norm_num)⟩) _ 724904812116127847429027677027276377749342541316128 (by decide +kernel)).trans ?_
   norm_num
 /-- **Failure of the searches that stop the signer**: only the top tree (`TreesOk`), with the `2^-146` of `BudFTab.table_le`. -/
 theorem fail_sum : errF (1/2^126) (tr 3) ≤ 1/2^132 ∧ (1/2^132 + 1/2^146 : ℝ) ≤ 1/2^128 := ⟨err3, by norm_num⟩
@@ -432,8 +421,8 @@ def tr9 (c : List Nat) (n : Nat) : Nat := ((List.range c.length).map fun j => c.
 def FS (u : Nat) : Nat := u - 2 + u*(tr9 [4,6,8,8] 16 + 1) + min (16*u) 512 * tr9 [6,7,7,4] 16 + 12*512*tr9 [8,8,6] 8 + 512*154
 /-- Opening a leaf of the top tree runs the whole leaf: absorbing chains need the ends of all ordinary chains. The trees of layers 0 to 2 and keygen run
 every leaf anyway, with the opened values saved on the way. -/
-def opC : Nat := L 3 * (w 3 - 1) + 1 + 5
-def sibC (l : Nat) : Nat := L l * (w l - 1) + 1 + 5
+def opC : Nat := L 3 * (w 3 - 1) + 2 + 5
+def sibC (l : Nat) : Nat := L l * (w l - 1) + 2 + 5
 def rows : List Nat := [tree 3 + X 3, FS 16 + 1 + X 4, FS 32 + 1 + X 5, FS 64 + 1 + X 6, tree 0 + X 0, tree 1 + X 1, tree 2 + X 2, opC,
   HB 3 + mF + 1, tree 0 + HB 0 + mT 0 + 1, tree 1 + HB 1 + mT 1 + 1, tree 2 + HB 2 + mT 2 + 1, sibC 0, sibC 1, sibC 2, FS 64 + 1 + HB 3]
 theorem ws_ok : ws.all (fun x => decide (16 * x.1 * 2^14 ≤ (2^14 * x.2.1 + x.2.2.1) * BUDGET_SIGN ∧ 2^x.2.2.1 * (10^12)^(2^14) ≤ x.2.2.2^(2^14))) = true := by decide +kernel
@@ -474,11 +463,11 @@ def msSum (i tips : Nat) : Nat := match tr i with
   | .tip _ => 0
   | .join b _ l r => 29 + 3*12288 + 10*((TAB1 - TAB0)/64) + 126 + wS l 1 + 76*l.cap + wS r (2^b) + 76*r.cap + twS l + twS r + 74*tips + 43*l.cap + 60
 /-- Own cycles of a search. -/
-def msCyc : Nat → Nat | 0 => 79000000 | 1 => 94000000 | 2 => 80000000 | 3 => 67000000 | _ => 53000000
+def msCyc : Nat → Nat | 0 => 86000000 | 1 => 110000000 | 2 => 79000000 | 3 => 85000000 | _ => 50000000
 theorem cycles : msSum 0 256 + 4000000 ≤ msCyc 0 ∧ msSum 1 496 + 4000000 ≤ msCyc 1 ∧ msSum 2 256 + 4000000 ≤ msCyc 2 ∧ msSum 3 206 + 3000000 ≤ msCyc 3 ∧
   ∀ i < 3, msSum (4+i) (2^(4+i)) + 4000000 ≤ msCyc 4 := by decide +kernel
 /-- Hash blocks and own cycles as in `IfaceSign`, with the 214,173 cycles for 4 leaves of 2,766. -/
-def trBl (i : Nat) : Nat := N i/4 * (4*(L i*(w i - 1) + 1) + 5) + hard2 (tr i)
+def trBl (i : Nat) : Nat := N i/4 * (4*(L i*(w i - 1) + 2) + 5) + hard2 (tr i)
 def trCyc (i : Nat) : Nat := N i/4 * 214173 + 1000
 /-- **Allowed** own cycles per offered pair; the program needs about 65 (`mprog`). -/
 def PC : Nat := 80
@@ -500,13 +489,13 @@ theorem memory : (∀ t < 5, 0x190000 + entB t ([8, 9, 8, 8, 6].getD t 0) ≤ TA
 /-! ### Tables of the weighted code (`CodeW.tableFacts`) -/
 def Mt : List (List Nat) := ShrincsGolfCandidate.CodeW.Sheet.Mt
 def Mf : List (List Nat) := ShrincsGolfCandidate.CodeW.Sheet.Mf
-def Hc : List (List Nat) := ShrincsGolfCandidate.CodeW.SheetSplit.Hc
-def Lc : List (List Nat) := ShrincsGolfCandidate.CodeW.SheetSplit.Lc
-def Pu : List (List Nat) := ShrincsGolfCandidate.CodeW.SheetSplit.Pu
+def Hc : List (List Nat) := ShrincsGolfCandidate.CodeW.Sheet.Hc
+def Lc : List (List Nat) := ShrincsGolfCandidate.CodeW.Sheet.Lc
+def Pu : List (List Nat) := ShrincsGolfCandidate.CodeW.Sheet.Pu
 /-- Firewall gap `CodeW.Fire.tabN` (`CodeWFireTab.lean`, branch `match`), over 2^300. -/
-def Gt : List (List Nat) := [[0, 70276892469914307950732254996736423226, 2300600410274852657786403250047070999982, 43896878364947057989275227963391624630757, 636981008518930746497748064778271147814381, 8087183526567081359743327497383887764635035, 89145545637776856515835508988941379279600993, 890195841612960000809313155044855968430384437, 8271748751571621791289751025846903395426421218, 39327825897919278054070403114030937145357012291, 185916429124465919841381030708426407315381194146, 893478610724536567785872972170871852586440479769, 4488683316042162468740169340511622172528352579618, 24136506308419889035119629141949200406168659200352, 127672116881283185714775445130877132726146993335777, 561472651858696539229266256208042614366820664735177, 2127119355994593659150053048588963678883080852960992, 6900912986881490035773668483842417693824620262237082, 22174912757910707137342686627745234650360710076902839, 70588775256789759011627971779702947808574620955195715, 222622959564215195690893923040057595552285618523151505, 695603664103755214600466247124596109115195886257449320, 2153212600347628391327961307780929806229541017840180823, 6605230088397813226118756998909251604211084791839825200, 19928719802314374800389567854388106522581908259123088449, 54983949853748148678724005399129957474624605996518914720, 140760575537666202346592120724719388020170804751533778676, 338768044580218293852259953416625648165872946901073618600, 774016922688078723913075513870741527600847337421060591946, 1695836840057409784258187788256051296361370473477332845922, 3685609571280926645791260070681357800154120299853509090546, 7948950725687869783287216784376585300146731735821523332050, 17019498156798097197957439114752449651629594977723770679089, 36133898689500343421064173425454561749950657243354016816317, 75816157742901087781890773263947702213328178263352918583351, 158082519964773650448701463698961796378336646317647772578180, 327649050390945611033962772086972810736147909901635122693342, 657508956088098557209568176323026452497249909394716220939312, 1279926928214928005320350388481291441509388692365538862612141, 2438994549713638650965997535927752412274381573416911154620858, 11008036259852759410023239656117944997689569609522090898395700, 15860447030053165898413365163091015297389457694714846627732172, 27970724370611532700192865666804463155417021928153938006056233, 73953176995901856509994936733172526379119759091434734558335282, 353020146018755166099843529769384549973635627150019676454684129, 1321339685339365435787967052352744585933833637979504233504563897, 5505063023113177684227400878768591792730249258724257343653157620, 23042518433108635761504022822543760272404999081477925236958426970, 96222130340726559271618128715377435324417243961360328837588676659, 371454180719407675041768704149434311989436114950080702473563696402, 1391533987607648981014581028095038099304278165606133190405134678868, 5030457781495969826408888168419287308973539885141529320431049008715, 17539904491578967211905118493196386472905799429089121729015584975359, 59166206618107429821217169051080649900412309433076812540334554227258, 194027335297386947592706356537642896053739421077729542140300085683111, 620823215937935042345757840562510015556120277457989390671426106959697, 1941073907598122787977828451655664609404708511291066177179333049728491, 5936981170396368043669739982251492207442171399886771992720864100068303, 17784745927288474840389800629704897519161358104912763016190192669896851, 52226599457360298217738554524159224687819740503326314035182796597944268, 150469657963909165349990386270483489549321771415073060823876951655698928, 421833928882333317646253885122960095375418651544649765148250152476375293, 1152114500339721017719098715435917240580233559929427477224976588500882743, 3069319435337084875989002287564053989527453923554253060546735538496868504, 8037483373451087672717446510403156091654068493849858678039339101953263275, 20446022555596749442614767669327141004469139156697470473369660162212701962, 51191262966449165016075201631646478980474142480251621807101217732516855518, 126380942957775346314633303130789985468231363889981898983682141854799704639, 307768922601182501592904815148023046212532871591350746449784921702603429188, 739689348060649025845753245587190253586591760653404562509281954197010638044, 1755533009463690803929667081931168973823373744574379688681013926406195612815, 4116699241927074191460254228048407772373068162032149543047443616182989803679, 9540476046545394401538312173779216653603182993174577956518860216314641836946, 21696551042216706357562967731281923521721711122477390969210843113976226389155, 48603913257987877348489227140160627456742892850367272902777999242163290098762, 108247548578765330735468589998886172376671233989858444326825886129324477429184, 269204053275189964687542662467224027151257225981473911330555124611800969853047, 1739303999290544166830793919954411754624541154873188227438786439102022098561731, 38949379880251905993952403756496894603083106448052130415092834873135659733421826, 988077649508895076000716540930038553200855405006477087620083325151963287189762346, 21738954812208062065341479603530384683388461815208250226801430379852825405116912952, 405569564344516478342077489979328402603876927031128043299445052659663024682309730176, 6400363814639811067960749178270984285582215345179462193993939334986047132036197704438, 85302621743439294875867103746770243229645504619066493001366804838330193652859074173977, 957035949578318737312101011091314598134409973197924822686842788892153300825691868803588, 8969909044565271084346531483630632540437046906710417514925323330679166480697128886207504, 69742267020103858138267436151067292619579909856503501324144351587159702351917791669311178, 435331415149734263616525206094522441636816651180292742942580972216987289428165397601974592, 1932087208751102044517623681808918173441544903542947256871143976577610608840166333478018464, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376],
-  [0, 19490008291859748157637933103501400081, 605106950682408590555134280127808146450, 11120845198495769847319784981133854916133, 156682485307700950575989810330957059514606, 1941495687787710286476443313625708394805852, 20965848089152233701300125540586907547283728, 205695329654377421727910688158003682708018698, 1882200925400288174152915189902675949736551678, 8829297911544261996551837950520403609787753965, 41247615772774546268192841849372077402665941030, 196162906630084866098117114509388733682488517800, 976383916080082773962218293251591371131986049994, 5207123698803732509225298967287288432020256361051, 27342691359169413532347101511406468679077227878731, 119467847378179695451217257826775394571799435094353, 449996846630153103646887308175088273407212887009048, 1452463212779154697811486095360588830043675503561886, 4646217348193164014105525202657632249629222989239408, 14731471301889617818606060403099561558795751050437281, 46298400002420255862043543669175904767051676408838823, 144223968521279956298819526304779577799470015260079387, 445265938732097611428514491780350840235982918393686111, 1362825230806272326426390494399447253015210510853487144, 4103937438807698604600571457066820132424207669455773549, 11304828430712416119506345048744224201515854679957551751, 28902983571846389549552829510153108552551410238614138739, 69488812190528305123210130803706128735548444024873009255, 158643445668696773454990411662272210533457198792556355625, 347388462675059170689184794241352223229600219093049577410, 754733141255124641231679368394101696670972548857985856785, 1627545403623604167856059948504056541646786430380698237118, 3484894209051763367764340595321416956807975315563820985136, 7400344255640693515977684462684958742580234221070694620057, 15533270101465019091840777170460524699219048484583297131622, 32405533093935933659651387038145510211203197964987386323839, 67220069163005443614000973341945766113102480337182973591825, 135158702091538271562246124589330061120754202387511289215513, 265143455358649834331248125129235078185456554889815143232175, 522095946159684020823672007951323609447578389556770536431415, 2438024978280062123403084537932230723434249971173063130140294, 4396522192008060134627890748461461546261842492861130090492168, 12635423526082512119047363344934442416240628206858060869906091, 53431128167619851686237330445051586941361469199930637596341659, 268840624691810047298382864165330320600595379776749279316434923, 1209322212191007133602136101309618838112599043145387941307163877, 5356296959337585674176989188041721754119548664937993086067170031, 22844422029953639668620281014481913857036048067909863655061820810, 94158592690440010625430267038331740491603703881039002631853532301, 368745791830964738255978285108089882735631472185134861812758539518, 1388028898314176325358548228422200315985111662625229781415372434552, 5025978759977891938959373109217296348947782860145622381118664284382, 17534246211528821273322677482250667368604855027237932030766790367333, 59159113444042409679715061772838983523437075464771813308522996284057, 194018467225039194095956588954346480455411445734552311035864987923068, 620812036419932552665809384524402905608833576066149094521806905238590, 1940984222623810609410733438804472502350921073659973931804416502528594, 5936869028655231811831008616864718879517031726315959736272837862531304, 17784605696163947856005908638449184334050455928698961462580580239819186, 52226424086640516590842410837552236923411747663345697757130158671903866, 150469438627922842907147445221224309540026920873804901688832142585664858, 421833656142285080855793226939676039591880768783003431320187477174696300, 1152113739097429412147488155020487714956978703091706810902800862105724943, 3069182371692609388472054485646645671246787341703794847535753875783275600, 8009409780262627181254362373816857251283706208724788717511348023729789364, 20412193579892674272304990963430772713513063002299154793126129981515129433, 51150568033944048993970906520415897299900634162812261744109949428865184007, 126331975224354038802689090274196105047355793823664060799409675818433195990, 307709981020968957240557340107559987151138896119609357160080877094953285013, 739618373525554572894873055938974278809568933825452828757193349564159389666, 1755447505856937393274537929055247141733705310043312464151861279715195464886, 4116596180960988732872706374031069344318349126964440400752417333713678619323, 9540351784487995441322692351845192390044063293841806786088923047353270408418, 21696402314462682899716568906740971108402328660410167548872840096160471890362, 48603736025858816227506565830043069998951012375305293557762197326668593027606, 108247337793574871697146846853807079446211031983199323285000517073750154658103, 269203802287590451672736555277309338414252456927129704775863422774663715188778, 1739303700010600543031572249764426521784881749374876879047753366713407851941287, 38949379522809205091566918275295750293606159898426733081845691166671074514374813, 988077649081190790438535436929514816627115326342889528020210028964922546346644762, 21738954811695075687286377458114383176641613744197953834142352440735758308011376007, 405569564343899441821579710003771449732569152998581854683185172280376979339372256451, 6400363814639066284701349418020804006186565285355958137241724563979028831890296714539, 85302621743438392039379831422151233563193269005290924398272164450450314938511913827756, 957035949578317637088410303272508950349617920698447147186202265257916139406318058531074, 8969909044565269735755507107463227079449513277563832827954946438039878400894528260689638, 69742267020103856472714811274115713910996973183903335146269748459018022316862043978509981, 435331415149734261552949898613157565193256499935409743121508540827649193105700787094689701, 1932087208751102042150060613728981345039615986535576802275151804839556129150676589617126575, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376],
-  [0, 6269813816342591353771956535092604305, 189367916785925723493596879131083576356, 3432290363328830660333744066445813813203, 6340670842242282262407429405240102680386080711, 95065393363473570262230759171137346750418800564, 761591812528994370671124155611062821043796234924, 4348596015481831690695663520341747792938749807645, 19867191828640767459038616770883990733948911885185, 77235298527269971749810017823158283530137220505421, 265306745041306752122812780937133172029624085935280, 825712795567587785842377963142477936482788007947736, 2370040711617525498004950803786306310420201931452636, 6356469471681724193289670144857725466478648073416755, 16090151354526132535573098457817323439643030714268129, 38740993722858902440205819668393580516860504463750719, 89280611835803844567036089832901856817310558417733471, 197918325882353097442312508101494333057398872798036599, 423941194683489962287481658277847600140243617625299608, 880744635650343661243720233758102510348638416491454151, 1780725723548266196511147186157297641529596149744716485, 3515337219410128796594715582337625315627958427095462625, 6798987103379645348143900323557371321937072780413714436, 12934495104462144065300378203919951532907333889989103166, 24316298243512614139994085189176823333248208058830941164, 45182259946681820967182376252699311006891474572127625631, 83086839052866035113741558796004745042959083947684359807, 151357953989000329147393501870990982072664314956434920794, 273294791599666365239038225551273984324551067266536724915, 489539111928788740584196376085987319651483022342319970834, 876985818619293440175482059589570454304488505354504384504, 1576233162271427962726108729243546555274147461626362493981, 2850867763861858159270045236485869607131331433599007919242, 5198715652966427997250531706606535291515738141059839158230, 9556010198886726183226684461008368095865001420396066656624, 17764935261790372867178217636468119689981313224071533278688, 33419111898666350174920914606115744117909794552605490146551, 62534046842949374335444046820256652241904886600314487473624, 117571720041416422057872892212445673375638434239531424940670, 239396014626276212473022877971489506243420633579340208950310, 1130841937254958255871414147209750105227736962757984711203044, 2681311679376917255080996913709206932758257180654375706999119, 10704171862920432489586730460505238490617488578585888221298794, 53076777982863685580167052205133280466868253418427820240443203, 270382377254872015147251978289238176413601681447332359843595463, 1266545897255553762949075846483431716761963747029952076065293018, 5687859639037532548606616113301991381518380240021225773476026082, 24418035481651114640081254429784916598449634262248949939201023489, 100714606758424832677994622101519454316501377614460191832032158402, 396714773398474567029997283099023572200412669483504725818666968968, 1499784026052213711190960617998056772464444171228950131802732438606, 5452388732908591874423595913247657703931812067114236694933045530959, 19102225556485896303426733181603932837339005982440896846798791845814, 64753197739470552924633422262406459463542957781037798014698010269187, 213462722447232409043298341242410874765993228750685311708952083963013, 686771603399146598481876493778845189885304275576891695172429524384232, 2159636822972916892026624998876874023437181926414438664250650736454508, 6646105431104963069267097397728061683304264976779395802726138089807214, 20037414198708698787660823340094249183236152318630910018002854713331519, 59232975877942545024493602233762377647552978130958493484832925415221144, 171656060856705897781029097733808384819392688307138280414465787446351458, 484197988136660434005601705126613062151104620925592560028269712721850559, 1331105914873848112347182297963344417564509440217854676628849492332727386, 3571709016933227754026033307617656963113683170174869650704129005129243022, 9384721686010448936081104004893192976586168775552678522016650207517860323, 24147333824660250503989570943423206881893879436240141991087646451352196204, 61344167581199485522045856218358179660023003334478723600788604734811390481, 156780993338684234090761159441356822939619826646885877149608207077974085019, 437283845768080492373641404527040111297671421600537930642100924670949731290, 1719787082637044044616166924886992992788837445154976824518755325918867754413, 11987766766952998155100605052960225625799713251805169294301102731354215693944, 116361782832387099936909786938831106676085257941811499111849354442715500966643, 1193051269551286770136765889642106946592344385769413261123943303195194072811974, 11776636806244444478326537434017806863967376442939171259226389326516883271504993, 109667339216706622685428074879330970231146130434151842272730546660607698701588400, 958916223733443384833868763709904782896553547784714645243740926755578092242484330, 7863684463984260310719282541961489508659127635696621743321021024645086349908680291, 60452041987263325384970112719070121370799049192571901963352153708158068218109624639, 435473441591841587313502979308023910536478550739433962601233912314476651162159140381, 2939177688872202793368588309467420816410345635114000528946681582918306429027000811013, 18589353174164242914918130174740165215198977226926367104735489015540998547363579194700, 110088250437066193586782530141205973946994144425223641543262831006830746200311282632132, 609548210670888800909476899335669476544974470499864667062375180925232663970418250358700, 3145896753162651099573740783455395617049770736851355771884253098980589863599154127470079, 15038219991522400786219690311268825891172299659519767833194317764643189469476297435583943, 65727891989212585185465841823122157668593819888974704241813497787682565907667897169419127, 256661464133104379931055353951488538027239832534997831495039530029023253278022261188182607, 848306565845562419293632287943893186857168626725555839788273261588818375149321128615935634, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376]]
+def Gt : List (List Nat) := [[0, 68674359769520097641322794993296885924, 2318195164794882889067659556846581516230, 45114781027916833229562888594180629200569, 664260685854789559477447360153865948960503, 8417571779278936541920509072101550838338712, 93052075275336895366126283649338733767462721, 936866122167366662548751913785658261695536697, 8767331070165800260568525356297017673780989122, 41256911480716726562845111002471079682878590833, 190762906574000983885814051100005507410699302793, 882368362544029823108758936298846072793556825208, 4193696398650465165859644081714287633076857111442, 21110491575018348271848042904782823554101611331228, 106040533463240793963848222683540250262678656417205, 456049469938477405551325091324657951316289749662728, 1713898749616577319606632213550026146614976976958569, 5471900122511711209705502003312945573471837482505580, 17345531744426195996045658755716165081445373715876394, 54599467623931159328011357084162590269478862289189353, 170652189878973632447602763259080863263533886377795549, 529466017755405631643634824696308486992633290298805139, 1630039444877977763064343042189240506299053203943406479, 4980410650344949429255100816410713972681911666600030367, 14985369848358238241350904710861369795810999016523880472, 41261322130868045830436657058967034820789588335558716873, 105541375800152327029789933109624359635981410000220743007, 253950136301550277472242689956686727769495310152053642828, 580294677564925162447309544896487015463811187478777361650, 1271755075913334159480655409013813381348034644978686776075, 2764657367040093675775291955341603791096662673187978586428, 5964164557395189087467842990813848651880616456231698236928, 12772899188820753779109606553035815505179353228870869407321, 27120631023755634503428590797226788035054000677104216208577, 56911828432073515509394262029665318448962434116580463969615, 118682547120032537742170529798755082224023237583940162497271, 246026465044829804527130789927122557598567525943839093623979, 493843634216413419390022598044566546502579170727357843219592, 961984009171010293609358657201629820311094202201770520625069, 1837548218616396615287096491937915074261772137728998446562692, 8316480436205170432426546852428510952519590522880897793174376, 12181651138065999374513286572709959451294483454825395810132583, 22511792507853190201709793408646842180538236961502866035456703, 63250794516246556003475537024721204978043953787982019007081719, 301108199427105298311586487304151568317132894060509658185061445, 1145010386219125714242622695280746274051972780731621046969596175, 4727931125306481010461947927174536641380036833509995611910679904, 19415507888335399285757543965927790942793082778503484626790352998, 79070897171779278391252304993024552079758722435641934238523450546, 298668577807794024530896306383301104195077267830238643362560082567, 1094641287249573889315282401988226776620470146347209702761245328924, 3876117688573386549022284100926057359530303047743128403262389016351, 13260190287253824004958905755351520140443955565583022127596735831669, 43955548211103292961985828947052794177774122386311535835884721200011, 141836550559785141367595462044109156633909959604194862921228344723408, 447113944490697645048640122903687423566084668413040101248436637350787, 1379147480479610925740865496221915164512898810391303991351922660850388, 4167408508979398269302406883128636224795549272912568383998412288367350, 12350738852460543276627104507890943485905526917603108950916010493204013, 35931234900068444233349212610666062032236397015785996547105275890624590, 102687513602542294422216066027249593703985280989073290587300882511734135, 285979967986453551690339350777178727003087926482403026247604459050666041, 776839018686022765216011428145599677946621894083868323035602112693745490, 2060337294833418774273524567902779141670810988969469098776169145865160587, 5377718591917225624726152308629050071656479298035559588601118287947176120, 13634250826195142380270720332590587231248349797970612732316491032846233034, 34042084555115480303580077187409111195032714197494699147970045296969759123, 83846821259659461266083656929474274750679413666456450156196835370458885066, 203782934692145239195213441429908455573992196586343683272696226727623174153, 488944024216934982787845773011040702047018450388323184941583707026073329659, 1158763438840249208024834743538346371692977919332124268920907672653585081276, 2713964982194285568177844755430523521542769973018650549585634650982281149539, 6283116686145889554325583521666916675364897911695454744287086249872824996295, 14276766032501743029454533138138350964296839761867226057545212372767412612467, 31959949083371551880481702880444795619738237690264280660688068531983917197864, 71135526089277956492271619071754871061876418977657904737049464802942170378439, 176760926553811568220421004826231077047429884704181911095928720727494838231004, 1140013525882576243989444885729168717023660051007562617220345628412092059080560, 25512697488952026653932418270676724707971357317522575286504934419974005990748975, 647187764504753784223105679071993974223542623048636983290648287379842176752647341, 14239312587933655508078350250826857024354005588546708474112086441086443823776233091, 265669222324975725548162586593590306288177687325576718915476133354512533111544800171, 4193083153436616549532432236725639963245751038697540063625500645869259132897325121607, 55898922940316525420410540431958338955331613417644306813293371819354590319336104471816, 627501617248669319747298683729133308866868363773109810598544028918240369504987175738606, 5888903123081691958119641048505561701612282356738917928698641369631498726944650643281866, 45931149052577688973992761340308797164367528174435773517183178863935343996400891095670339, 289159659509097792626662568934430604691397011309383674600221864816969496437133629462510410, 1322197721731198300709258954334515527519624306886777494066840553668419811327473053800171568, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376],
+  [0, 18341388697496947417991662833012158555, 591819401243076532500829767626662048834, 11144857802902333325166697056790261289209, 159834273895708901545634523299472260001490, 1981581537458966367425019978608418592056020, 21501417107618527497263947298060780784080480, 213034805206314249608920175659873808573908868, 1965987060772481653896535995745922151275170295, 9139193264882965995232727474005647196088855316, 41806773015231225483410841530197009076889864234, 191557263173044052846222486836896533718544014716, 902868323239732687591938699734076524087743841557, 4511579173471359286356688159306269493301072515855, 22515427435379522175205789522675023444425521212149, 96279181701786162649255069569289550480991475653956, 360011808574622386860749773618409642511825940074816, 1144325878893940685928138099483504272431669846916353, 3613447918266657748788490640616307265302290170187936, 11336134808532646644545710501776857986900023946302725, 35328937034356503124872764703300688405573800273542961, 109340449247341472684040295234118170845908789374638303, 335916329045575451638753060533589395654960410953743796, 1024567354788458478299588541918844418132629945936979654, 3078397610246198928043557446109142784159486235284048575, 8466628040791933402336721494419478540319770065174910738, 21638053172972170000144083497046401969930574850939899304, 52033224128468122873176363210493409007555351955293297186, 118855179122884950979550044052322955451905800884152574522, 260437190076107527376070172615978007507483733515391408613, 566182764374208997246914704183419994760478257805781604167, 1221687730443992051493584063363478143996987671736413381203, 2617393289258134247575253441820691592873777716248365932304, 5560534059064651322934322454866845302027362014652759053642, 11676701105968788280504299265035683770315410948156060914108, 24370878316185137759382423776940177725803819987189695906932, 50578324030219399758957329605127962195023168439074863494719, 101784758503218383274837122721854054492283520633479773856348, 200220950051783246223602606851542255269036562149144165226091, 398400244915012865975731722728813656341008318887241432662314, 1878456217119717302011812120009647251428478842527303106609511, 3570452427006803191433859069138582301832556690301036384887762, 10993600962966782935340335531415641248647885200740574599955843, 47838118486115179999572418812363336478428475653924618099102316, 237874793004564617193076480616682774215288619162723141371453351, 1060871059431209113204282552400319409981695639963216690074739680, 4616195077262079465644584711886785848547750110474688828778935253, 19266728170194704675587742236869819108668415185960799510560531944, 77521801670339285578803546529285010523962295455402975256267519981, 296635484836304805190251685375506719946876617707192397225076514612, 1092010231772922807098754248377176391008918732118181795728183354113, 3872755654802336564813123411246970321175607307125653695978488522356, 13255943173164355846368148325095112406476630249675993595978746273124, 43950224159203289109693444824075881225906150768708140079398859443287, 141829894397724594471778999659977828104148899611991709810762460780295, 447105553649874108205817205184122211770165798811457388863002022287579, 1379080252853619294069777523800577957413188923171665972154647255432122, 4167324448985591422105108506131212821577239792631398483156211927416835, 12350633738404202072475165830680158480295402234124246921382333574284018, 35931103447785037405670660384391079758681903763372120121404553110686889, 102687349197220087094120804358861170649978790493365823533778296863929199, 285979763567933754432133253591492628179345795257415563894413980534243558, 776838454039253161063581127978682103637803937155600010022863375826636477, 2060236456446389562486921058792916369092143422688040115604464720442637998, 5357064909983621836804744600003514833124137281161445465456389450451328902, 13609363018686231084529636165562713936952794336374447545122760776274367730, 34012145600790331129228835054073466546470647339629329900469942773144725868, 83810796190860768929521692805749587442487933139170309634015382164233522198, 203739572107640605675474735703258879763948304619714506143918387201527252812, 488891809304852538487116582246473168729764930718869964344810915700395073523, 1158700535301374676832638345987157824022502445723207850672393939229311281071, 2713889162250514641631011453762716626091574144427388173568010492976152344269, 6283025269277070390432520629517981981246130056990360569489183640103784356544, 14276656617062866771710933077153285176288889906932139063747651554652909711435, 31959818698189877102914567844171809027392235538118481000851510782918911103406, 71135371020166738089002608677850894834248522205323810829140144357131559270229, 176760741909092896996384825361343637312372882348892078929263955302427665829533, 1140013305710794993738170928962638200523295894343945536436815727021954266260568, 25512697225991950579708614753035725579271876140810197764883536792285497712356516, 647187764190104897480259682232579843373461967538963987724900085133355310267506542, 14239312587556267903849976004071372292281005958376602660907431185906269350624156685, 265669222324521792446848947090828838205561546249405196408432859701723152699127825226, 4193083153436068638489872205030800865494819951474403528168345587285503013191729930828, 55898922940315861236455067766844739029781721329611632495234017714905586820292279329018, 627501617248668510354482404814571818640496524447893310964478024186096742747880040667142, 5888903123081690966015150240368806610503490018974858534690923688726895965993200054561052, 45931149052577687748716180092275532279935374538774985109487394372935781715165978609639716, 289159659509097791108585976198771384069370143088524082756554071423368873505509960850968335, 1322197721731198298967610754964536950402782354148120411805278238855539871399541134062574832, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376],
+  [0, 5482070701272555521228768697089913376, 173726060683088975798677585563728468109, 3247594772064030455717848648974573388755, 6137186308713523030553861719825982938627328569, 93670720202594102171782304512059824648232982909, 761474455056390732276220937644647967467567548557, 4401909004250794165745815039799249417033885425477, 20325639764215105211973487099223145551443109317885, 79755616703486655934577479674354321164110630563793, 276228326092993843107424091275464259685327497934229, 866049678850198264137297578900618218026886960878392, 2502321832164250989085925072166942441016277112208862, 6751472370707869545079179125982334988458341180886673, 17182513380731615999521901107940532151945034540363670, 41573815638204100846169836756642231829926380661445091, 96234350230636938124960588086276498328551160292796669, 214192043654375113805174848533171341906245463597037033, 460434340178185008079393707649223771071502166286221527, 959473213786498785716612176467163857844025574545153218, 1944573154767992795858764360653862265623883845368382929, 3844723407324281060684364249565333112406281542475468161, 7438234391215951935681722100297742185109567121126675740, 14127775537239857046964813971635783991145997831012008882, 26441686056370054109361063149094835568933700745740402374, 48799302235000605962741453533878543240254092795183038355, 88939130540153211802400855209405559731762520298226093542, 160265955047135435316142167365891936536251196133806146972, 285788645336297942540204270874810135432762132429934423195, 504858089544442882862174903331912899872873173313148260851, 889096553616731071078545690241011878298036014459276259270, 1565719430112740861145525490251362503144454834692090298249, 2765916064143776206697381794001321356076934082006712693509, 4913782187684615905348735123584248687917845622193929994251, 8788078542241818466370538465724032751748474757983883883498, 15883628407717714914551760624386259615385821074334412494713, 29063834201549199138823498690729391243809423898613428400782, 53130561618879547783297755932982691273917625608716585953762, 98243152819234578605568950282528455590726554545972779525184, 199632516624474450775246625086937552670948556149173074447159, 944958733195455761893970154413915557974334919855918874095744, 2344887098061441818412555277946945582136389671507045879257858, 9674305389687091363481749269769433307059763569058193960348644, 48041649081525687707184858497620789194887585608331130880160364, 241136375551341269192154863398356409521119704623813280453031830, 1112324069150990489865842898034621153670515084141001067290431107, 4897781512912675481655152493023722253478738654771939588377512746, 20562947345816195474217319928331469183550571677320929271268620481, 82805621430408814159555870327821187564418287529736622056796694415, 318618694387163487470035123119277614684343372393277617339180062624, 1177993998731676480805127915722080020967135407414012020695741218228, 4194620690932781057643932069821437573706284781383719436510619573878, 14419027127259035784546103510506298149375025247372746082508626494011, 48033425457960031382410097942798151064295603888465380267473754638593, 155813320328122863637332218061396758384155596878218712098727564537934, 493905966007417939019514743552242549428236000413540638602260284954585, 1532363397680142042786245385357260587480418846820690091010067910845128, 4659271672069064572232722945225650094443648986454207764785304473536177, 13898857160339235526802917515081419355799739467530342959798525979039407, 40708238177851603603661540180402839332385231035615100296572790865177072, 117039119540221783771686724480780836252158785828767685740245555483012181, 328000908211487005790172632961531183155347424522747285599055699329890689, 896916514175063228686924210009560092451103997666014433121122406368392722, 2396144947679378475736765594870287596071425101130067407701879919690449219, 6273251561122392552465284111213404265973571177151971465785184020584605357, 16093032432861762075000553999590625427924085527664132683903215225988822579, 40797981000919320470503954923082740943716289672844927655307707191374618222, 104363033622162464259948109034172881913549780605077924352612542075084859628, 294956251620065257732506103845264675490817562756053676793687008239435119283, 1208865388411724606238756683991615738666446249924811537979581296792061681763, 8797216164058725299019303920326320760434670669470435609924843060635348628868, 86839959324177002123777887186088195456093814553993898450837869467654057244698, 894107016820414816418840755189598628804394872812316012702345347202831498801651, 8834206786038919013358371426126552374574588358862687709029789638419298579743899, 82284840200330441274952072441468228281650208729964882922882828554017721193250008, 719525823445682028321343559406603306620068240123976103087079530139845516909059652, 5900620525059346549428586653163382979139764647009919771882023710739054041597203845, 45361170582919555780714046836882730910417973425739482872278585254536583508173391928, 326765275892937682393907736100340168808086871440700373709300380156536084706605241173, 2205476447371611729305358670922289544217890866058953988450881688317710358535628301212, 13949213937837328749347986331729088549074685522540595884522200049119543844731006788730, 82614846315374266152402328979508956681768589860030187710869055662869998787222370950304, 457538633992153524447194285358472587985694008742359641090976574881475573371422317079379, 2363010847031163453530779265649655149226004272533162822586348075013747092427037790787388, 11316925763946346652409818648868910246438445425939836428902445117768525120422947534048817, 49694733873667407385504145958186373247516101052652045316518612236921103063192967810442100, 196251816676981084687951063815513541075366779429375299916025754075038991961390217193779465, 667122040259378924499136300254735866033446603394699432774613468345934063734877464245474928, 1747036769545307417954432623311867983074958383870744108222297302371898876108638770935388322, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376, 2037035976334486086268445688409378161051468393665936250636140449354381299763336706183397376]]
 def gB (k q : Nat) : ℚ := if q < 104 then (at2 Gt k q : ℚ) / 2^300 else 1
 
 /-! ### Load weights (`CenLoad`) -/
@@ -570,9 +559,9 @@ theorem weak_num : c + acc*(mt 2 + last 2 + fire/acc) ≤ 3*c := by decide +kern
 
 /-! ### The closing sum (`Closing`) -/
 def Btot : ℚ := Bs + fire + half
-/-- Fewest hash calls of keygen (`RedPkKFloor.Q_MIN_KEYGEN = 380688`). -/
-def qMin : Nat := 380688
-def rateA : ℚ := Btot + 2/2^142 + (2^46*m2C + 1/2^367)/qMin
+/-- Fewest hash calls of keygen; the search only adds calls. -/
+def qMin : Nat := keygen / 6
+def rateA : ℚ := Btot + 2/2^140 + (2^44*m2C + 1/2^367)/qMin
 def rateB : ℚ := Btot + (1 + 2^31)/2^197 + (2^101*m2C + 1/2^367)/2^96
 /-- The whole bill per query, in units of 2^-127. -/
 def bill (r : ℚ) : ℚ := ((1 + 1/2^80) * ((1 + 5*(1/2^24))*r + 4*(1/2^160)/qMin) + 1/2^145/qMin) * 2^127
@@ -581,25 +570,25 @@ theorem security : 0 ≤ Bs + fire ∧ 0 ≤ half ∧ 0 ≤ m2C ∧ 0 ≤ hb ∧
 
 /-! ### The modulus of the chain starts is prime (`NumPrime`) -/
 open ShrincsGolfCandidate.S2795.Red (prime_of_lucasOk)
-private theorem prime_0 : Nat.Prime 33863831 :=
-  prime_of_lucasOk (a := 14) (qs := [2, 5, 7, 11, 13, 17, 199])
-    (by simp only [List.forall_mem_cons]; exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by simp⟩) (by decide +kernel)
-private theorem prime_1 : Nat.Prime 1683683761 :=
-  prime_of_lucasOk (a := 13) (qs := [2, 2, 2, 2, 3, 5, 11, 109, 5851])
+private theorem prime_0 : Nat.Prime 130855709 :=
+  prime_of_lucasOk (a := 2) (qs := [2, 2, 43, 47, 16187])
+    (by simp only [List.forall_mem_cons]; exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by simp⟩) (by decide +kernel)
+private theorem prime_1 : Nat.Prime 261711419 :=
+  prime_of_lucasOk (a := 2) (qs := [2, 130855709])
+    (by simp only [List.forall_mem_cons]; exact ⟨by norm_num, prime_0, by simp⟩) (by decide +kernel)
+private theorem prime_2 : Nat.Prime 4710805543 :=
+  prime_of_lucasOk (a := 6) (qs := [2, 3, 3, 261711419])
+    (by simp only [List.forall_mem_cons]; exact ⟨by norm_num, by norm_num, by norm_num, prime_1, by simp⟩) (by decide +kernel)
+private theorem prime_3 : Nat.Prime 809313807937 :=
+  prime_of_lucasOk (a := 7) (qs := [2, 2, 2, 2, 2, 2, 3, 107, 39394169])
     (by simp only [List.forall_mem_cons]; exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by simp⟩) (by decide +kernel)
-private theorem prime_2 : Nat.Prime 2706323 :=
-  prime_of_lucasOk (a := 2) (qs := [2, 19, 229, 311])
-    (by simp only [List.forall_mem_cons]; exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, by simp⟩) (by decide +kernel)
-private theorem prime_3 : Nat.Prime 5169076931 :=
-  prime_of_lucasOk (a := 2) (qs := [2, 5, 191, 2706323])
-    (by simp only [List.forall_mem_cons]; exact ⟨by norm_num, by norm_num, by norm_num, prime_2, by simp⟩) (by decide +kernel)
-private theorem prime_4 : Nat.Prime 76108586129 :=
-  prime_of_lucasOk (a := 3) (qs := [2, 2, 2, 2, 179, 307, 86561])
-    (by simp only [List.forall_mem_cons]; exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by simp⟩) (by decide +kernel)
-private theorem prime_5 : Nat.Prime 152217172259 :=
-  prime_of_lucasOk (a := 2) (qs := [2, 76108586129])
-    (by simp only [List.forall_mem_cons]; exact ⟨by norm_num, prime_4, by simp⟩) (by decide +kernel)
+private theorem prime_4 : Nat.Prime 448969976996370183820577743 :=
+  prime_of_lucasOk (a := 5) (qs := [2, 3, 19, 1033, 4710805543, 809313807937])
+    (by simp only [List.forall_mem_cons]; exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, prime_2, prime_3, by simp⟩) (by decide +kernel)
+private theorem prime_5 : Nat.Prime 2137995030456714815353591212167 :=
+  prime_of_lucasOk (a := 5) (qs := [2, 2381, 448969976996370183820577743])
+    (by simp only [List.forall_mem_cons]; exact ⟨by norm_num, by norm_num, prime_4, by simp⟩) (by decide +kernel)
 theorem prime_PF : Nat.Prime PF :=
-  prime_of_lucasOk (a := 3) (qs := [2, 2, 2, 33863831, 1683683761, 5169076931, 152217172259])
-    (by simp only [List.forall_mem_cons]; exact ⟨by norm_num, by norm_num, by norm_num, prime_0, prime_1, prime_3, prime_5, by simp⟩) (by decide +kernel)
+  prime_of_lucasOk (a := 10) (qs := [2, 3, 3, 3, 5, 635533, 2137995030456714815353591212167])
+    (by simp only [List.forall_mem_cons]; exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, prime_5, by simp⟩) (by decide +kernel)
 end Next60

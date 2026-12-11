@@ -15,10 +15,10 @@ theorem XX0_eq : ∀ U < 16, exJ 8 B560 PI R01 (wL 0 1024 1434 1024) U = get [] 
 clit WtJ0 := wL 0 1024 1434 1024
 def gnX (A n q c B P Q : ℕ) (XX : List T4) : List (List (List ℕ)) :=
   (List.range A).map fun a => (List.range (a + 1)).map fun a' => (cols n q (a + a')).map fun b => pk1 B P (c ^ (a + a' + 2) * 16384 ^ (a + a' + b)) (a + a' + b + 1) Q (vX XX a a' 0 b - vX XX a a' 1 b)
-clit tJ0 := gnX 8 1 28 255 B560 P64 Q40 XX0
-theorem tJ0_k : chX 8 1 28 255 B560 P64 Q40 WtJ0 XX0 tJ0 = true := by decide +kernel
-theorem tJ0_ok : chX 8 1 28 255 B560 P64 Q40 (wL 0 1024 1434 1024) XX0 tJ0 = true := (by decide +kernel : WtJ0 = wL 0 1024 1434 1024) ▸ tJ0_k
-clit tJ0b := gnO 8 29 28 255 1 B560 P64 Q40 WtJ0 R01
-theorem tJ0b_k : chO 8 29 28 255 1 B560 P64 Q40 WtJ0 R01 tJ0b = true := by decide +kernel
-theorem tJ0b_ok : chO 8 29 28 255 1 B560 P64 Q40 (wL 0 1024 1434 1024) R01 tJ0b = true := (by decide +kernel : WtJ0 = wL 0 1024 1434 1024) ▸ tJ0b_k
+clit tJ0 := gnX 8 1 28 173 B560 P64 Q40 XX0
+theorem tJ0_k : chX 8 1 28 173 B560 P64 Q40 WtJ0 XX0 tJ0 = true := by decide +kernel
+theorem tJ0_ok : chX 8 1 28 173 B560 P64 Q40 (wL 0 1024 1434 1024) XX0 tJ0 = true := (by decide +kernel : WtJ0 = wL 0 1024 1434 1024) ▸ tJ0_k
+clit tJ0b := gnO 8 29 28 173 1 B560 P64 Q40 WtJ0 R01
+theorem tJ0b_k : chO 8 29 28 173 1 B560 P64 Q40 WtJ0 R01 tJ0b = true := by decide +kernel
+theorem tJ0b_ok : chO 8 29 28 173 1 B560 P64 Q40 (wL 0 1024 1434 1024) R01 tJ0b = true := (by decide +kernel : WtJ0 = wL 0 1024 1434 1024) ▸ tJ0b_k
 end P512G

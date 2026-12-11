@@ -26,12 +26,12 @@ variable (p : Par)
 abbrev W1 : Nat := 64 - p.R1
 abbrev W2 : Nat := 64 - p.R2
 abbrev W3 : Nat := 64 - p.R3
-def BASE : Nat := p.O1 * p.O3 * 255 * 255 * 255
-def MID : Nat := 255 ^ 6
-def Q1 : Nat := 2 ^ p.W1 / p.BASE
-def Q2 : Nat := 2 ^ p.W2 / MID
-def Q3 : Nat := 2 ^ p.W3 / MID
-def K : Nat := p.Q1 * p.Q3 / p.T
+abbrev BASE : Nat := p.O1 * p.O3 * 173 * 167 * 143
+abbrev MID : Nat := 255 ^ 6
+abbrev Q1 : Nat := 2 ^ p.W1 / p.BASE
+abbrev Q2 : Nat := 2 ^ p.W2 / MID
+abbrev Q3 : Nat := 2 ^ p.W3 / MID
+abbrev K : Nat := p.Q1 * p.Q3 / p.T
 /-- Answers per digest, carry and unit of weight. -/
 abbrev MULT : Nat := p.Q2 * p.K
 abbrev Z1 : Nat := 5 * p.D1 + 6 * (p.N1 - p.D1)
@@ -94,10 +94,10 @@ def leafBit (r : Nat) : Nat := if r < 2 then 6 + 4 * r else 14 + 3 * (r - 2)
 /-- Word number, not yet reduced below `roundN r`. -/
 def word (p : Par) (a : BitVec 256) (r : Nat) : Nat :=
   if r = 0 then f1 p a / (p.O1 * p.O3)
-  else if r = 1 then f1 p a / (p.O1 * p.O3 * 255)
+  else if r = 1 then f1 p a / (p.O1 * p.O3 * 173)
   else if r < 8 then f2 p a / 255 ^ (r - 2)
   else if r < 14 then f3 p a / 255 ^ (r - 8)
-  else f1 p a / (p.O1 * p.O3 * 255 * 255)
+  else f1 p a / (p.O1 * p.O3 * 173 * 167)
 
 def choice (p : Par) (a : BitVec 256) : Choice where
   u := Fin.ofNat 64 (fts p a)
@@ -197,7 +197,7 @@ theorem fields_mk (h : p.OK) {R F1 F2 F3 : Nat} (hR : R < 2 ^ (18 + p.T1 + p.T3 
 /-! ### Digits -/
 
 def rawRad (p : Par) : List Nat := [2 ^ 9, 2 ^ 9, 2 ^ p.T1, 2 ^ p.T3, 2 ^ 6, 2 ^ 4, 2 ^ 4, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 3, 2 ^ 2]
-def f1Rad (p : Par) : List Nat := [p.O1, p.O3, 255, 255, 255]
+def f1Rad (p : Par) : List Nat := [p.O1, p.O3, 173, 167, 143]
 def midRad : List Nat := [255, 255, 255, 255, 255, 255]
 
 /-- With variables: the kernel must not multiply by literals here. -/
@@ -405,58 +405,34 @@ theorem card_dec (h : p.OK) (g : Good p) {t : Nat} (ht : t < p.T) : (Finset.univ
 
 /-! ### From a rank to a word -/
 
-/-- Unweighted word lists for rounds 0, 1, 2..13, and 14. -/
-def plain0 : List (List Nat) := cwList [4, 6, 8, 8] 9
-def plain1 : List (List Nat) := cwList [6, 7, 7, 4] 9
+/-- The 47 middle words without weights: the old code of rounds 2 to 13. -/
 def plain : List (List Nat) := cwList [8, 8, 6] 9
-def plain14 : List (List Nat) := cwList [9, 14, 19] 20
-/-- **The lookup tables of the program**: 255 bytes each for rounds 0, 1, 2..13, 14. -/
-def r0Tab : List Nat := (List.range 173).flatMap fun i => List.replicate (wt0.getD i 0) i
-def r1Tab : List Nat := (List.range 167).flatMap fun i => List.replicate (wt1.getD i 0) i
-def midTab : List Nat := (List.range 47).flatMap fun i => List.replicate (wtM.getD i 0) i
-def r14Tab : List Nat := (List.range 143).flatMap fun i => List.replicate (wt14.getD i 0) i
+/-- **The table of the program**: place in `plain` of the word with each rank, 255 bytes. -/
+def midTab : List Nat := (List.range 47).flatMap fun i => List.replicate (wt (plain.getD i [])) i
 /-- Word number that `unrank_cw` gets. -/
-def plainNo (r k : Nat) : Nat :=
-  if r = 0 then r0Tab.getD k 0
-  else if r = 1 then r1Tab.getD k 0
-  else if r < 14 then midTab.getD k 0
-  else r14Tab.getD k 0
+def plainNo (r k : Nat) : Nat := if 2 ≤ r ∧ r < 14 then midTab.getD k 0 else k
 
-theorem r0Tab_spec : r0Tab.length = 255 ∧ plain0.length = 173 ∧ (∀ k < 255, r0Tab.getD k 0 < 173) ∧ plain0 = S2795.words 0 := by decide +kernel
-theorem r1Tab_spec : r1Tab.length = 255 ∧ plain1.length = 167 ∧ (∀ k < 255, r1Tab.getD k 0 < 167) ∧ plain1 = S2795.words 1 := by decide +kernel
 theorem midTab_spec : midTab.length = 255 ∧ plain.length = 47 ∧ (∀ k < 255, midTab.getD k 0 < 47) ∧ plain = S2795.words 2 := by decide +kernel
-theorem r14Tab_spec : r14Tab.length = 255 ∧ plain14.length = 143 ∧ (∀ k < 255, r14Tab.getD k 0 < 143) ∧ plain14 = S2795.words 14 := by decide +kernel
-theorem plain0_digits : ∀ k < 255, plain0.getD (r0Tab.getD k 0) [] = digitsOf 0 k := by decide +kernel
-theorem plain1_digits : ∀ k < 255, plain1.getD (r1Tab.getD k 0) [] = digitsOf 1 k := by decide +kernel
 theorem plain_digits : ∀ k < 255, plain.getD (midTab.getD k 0) [] = digitsOf 2 k := by decide +kernel
-theorem plain14_digits : ∀ k < 255, plain14.getD (r14Tab.getD k 0) [] = digitsOf 14 k := by decide +kernel
 theorem mid_round {r : Nat} (h : 2 ≤ r ∧ r < 14) : words r = words 2 ∧ S2795.words r = S2795.words 2 ∧ roundN r = 255 ∧ S2795.roundN r = 47 := by
   have : r = 2 ∨ r = 3 ∨ r = 4 ∨ r = 5 ∨ r = 6 ∨ r = 7 ∨ r = 8 ∨ r = 9 ∨ r = 10 ∨ r = 11 ∨ r = 12 ∨ r = 13 := by omega
   rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨rfl, rfl, rfl, rfl⟩
 /-- **Rank to word**: digits of rank `k` are those of the old word `plainNo r k`. -/
 theorem digits_plain {r k : Nat} (hr : r < 15) (hk : k < roundN r) : plainNo r k < S2795.roundN r ∧ digitsOf r k = S2795.digitsOf r (plainNo r k) := by
   unfold plainNo
-  by_cases h0 : r = 0
-  · subst h0; rw [if_pos rfl, digitsOf, S2795.digitsOf, ← r0Tab_spec.2.2.2]
-    exact ⟨r0Tab_spec.2.2.1 k hk, (plain0_digits k hk).symm⟩
-  · rw [if_neg h0]
-    by_cases h1 : r = 1
-    · subst h1; rw [if_pos rfl, digitsOf, S2795.digitsOf, ← r1Tab_spec.2.2.2]
-      exact ⟨r1Tab_spec.2.2.1 k hk, (plain1_digits k hk).symm⟩
-    · rw [if_neg h1]
-      by_cases hm : r < 14
-      · obtain ⟨e1, e2, e3, e4⟩ := mid_round ⟨by omega, hm⟩
-        rw [e3] at hk
-        rw [if_pos hm, digitsOf, S2795.digitsOf, e1, e2, e4, ← midTab_spec.2.2.2]
-        exact ⟨midTab_spec.2.2.1 k hk, (plain_digits k hk).symm⟩
-      · have h14 : r = 14 := by omega
-        subst h14; rw [if_neg (by omega), digitsOf, S2795.digitsOf, ← r14Tab_spec.2.2.2]
-        exact ⟨r14Tab_spec.2.2.1 k hk, (plain14_digits k hk).symm⟩
+  by_cases h : 2 ≤ r ∧ r < 14
+  · obtain ⟨e1, e2, e3, e4⟩ := mid_round h
+    rw [e3] at hk
+    rw [if_pos h, digitsOf, S2795.digitsOf, e1, e2, e4, ← midTab_spec.2.2.2]
+    exact ⟨midTab_spec.2.2.1 k hk, (plain_digits k hk).symm⟩
+  · rw [if_neg h]
+    have : r = 0 ∨ r = 1 ∨ r = 14 := by omega
+    rcases this with rfl | rfl | rfl <;> exact ⟨hk, rfl⟩
 
 /-! ### The numbers -/
 
-/-- 2,759: 992 and 412 leaves, words of 50, 62 and 63 bits. `CodeWDig60` compares it with the sheet `Next60Num`. -/
-def p60 : Par := ⟨14, 2, 1, 992, 960, 412, 312, 7, 39, 4, 135, 108200⟩
+/-- 2,760: 992 and 412 leaves, words of 50, 62 and 63 bits. `CodeWDig60` compares it with the sheet `Next60Num`. -/
+def p60 : Par := ⟨14, 2, 1, 992, 960, 412, 312, 7, 39, 4, 135, 116350⟩
 theorem ok60 : p60.OK := by decide +kernel
 /-- 2,761 (model, no sheet yet): 960 and 416 leaves, words of 47, 62 and 62 bits. -/
 def p61 : Par := ⟨17, 2, 2, 960, 896, 416, 320, 8, 19, 7, 17, 124129⟩

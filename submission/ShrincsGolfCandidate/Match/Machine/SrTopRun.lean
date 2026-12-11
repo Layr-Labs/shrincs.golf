@@ -126,7 +126,7 @@ structure Pre (T : Tab) (s : MachineState) : Prop where
   a2 : s.getReg .x12 = T.x2
   tab : ∀ d < 10, ∀ k < 8, gm s (T.tb + 64 * d + 8 * k) = T.w d k
   inp : ∀ i, T.tip0 ≤ i → i < 2 * T.tip0 → NodeAt s (BitVec.ofNat 64 (T.hp + 64 * i)) (T.inp i).1 ∧ NodeAt s (BitVec.ofNat 64 (T.hp + 64 * i + 32)) (T.inp i).2
-  w0 : T.w 0 0 = BitVec.ofNat 64 T.tip0 ∧ T.w 0 1 = BitVec.ofNat 64 T.R ∧ T.w 0 2 = if T.few then 7#64 else 0#64
+  w0 : T.w 0 0 = BitVec.ofNat 64 T.tip0 ∧ T.w 0 1 = BitVec.ofNat 64 T.R ∧ T.w 0 2 = if T.few then 1#64 else 0#64
   hi : T.F + 144 ≤ T.tb
 
 theorem nodeAt_out {s t : MachineState} {rs : List (Nat × Nat)} (ho : MemEqOutside rs s t) {a : Nat} {v : Node} (h : NodeAt s (BitVec.ofNat 64 a) v) (ha : a + 24 ≤ MEMORY_BYTES)

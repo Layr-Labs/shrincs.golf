@@ -283,7 +283,7 @@ theorem mergeCall (hpc : s.pc = SG_PC_hash_merge_m) {R : BitVec 64} (hR : s.getR
   rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl
   exacts [h2, h3, h4, h5]
 
-theorem c1Call (hpc : s.pc = SG_PC_hout_node_c1) {R : BitVec 64} (hR : s.getReg .x1 &&& ~~~1#64 = R) {x : BitVec 256} (h13 : s.getReg .x13 = 135#64)
+theorem c1Call (hpc : s.pc = SG_PC_hout_node_c1) {R : BitVec 64} (hR : s.getReg .x1 &&& ~~~1#64 = R) {x : BitVec 256} (h13 : s.getReg .x13 = 138#64)
     (h : HoutAt s x) : ∃ t, Steps signImage s 12 15 t ∧ t.pc = R ∧ NodeRegs t .x10 .x11 .x12 (chainNodeOf x) ∧ Fr callerClob [] s t := by
   obtain ⟨t, h0, h1, h2, h3, h4, h5, h6⟩ := houtNodeChain_spec codeAt_SG_hout_node_c1 s hpc x h13 (h 0 (by decide)) (h 1 (by decide)) (h 2 (by decide))
   exact ⟨t, h0, h1.trans hR, ⟨h2, h3, h4⟩, h5.mono (by decide), fun a _ => h6 a⟩

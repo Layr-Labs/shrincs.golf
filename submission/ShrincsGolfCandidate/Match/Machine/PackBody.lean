@@ -21,9 +21,13 @@ set_option linter.unusedSimpArgs false
 theorem enc_slot (p : ParsedSig) {i k : Nat} (hi : i < 133) (hk : k < 120) : (encodeSig p).getLsbD (8 * (15 * i) + k) = (p.chainLike i).getLsbD k := by
   rw [bits_encode p (by omega), if_pos (by rw [offs.1]; omega), show (8 * (15 * i) + k) / 120 = i by omega, show (8 * (15 * i) + k) % 120 = k by omega]
 /-- The node stream. -/
-theorem enc_str (p : ParsedSig) {k : Nat} (hk : k < 4120) : (encodeSig p).getLsbD (15960 + k) = p.stream.getLsbD k := by
+theorem enc_str (p : ParsedSig) {k : Nat} (hk : k < 4132) : (encodeSig p).getLsbD (15960 + k) = p.stream.getLsbD k := by
   obtain ⟨o1, o2, o3, -⟩ := offs
   rw [bits_encode p (by omega), if_neg (by omega), if_pos (by omega), show 15960 + k - OFF_STREAM = k by omega]
+/-- Bit 120 of chain values 128 to 131, behind the stream. -/
+theorem enc_four (p : ParsedSig) {k : Nat} (hk : k < 4) : (encodeSig p).getLsbD (15960 + (4132 + k)) = (p.chainLike (128 + k)).getLsbD 120 := by
+  obtain ⟨o1, o2, o3, -⟩ := offs
+  rw [bits_encode p (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega), show 15960 + (4132 + k) - (OFF_STREAM + STREAM_BITS) = k by omega]
 /-- Top digits of the 133 chain slots. -/
 theorem dig_slot (p : ParsedSig) {i : Nat} (h : i ≤ 132) : (smallDigits p).getD (16 + i) 0 = (p.chainLike i).toNat / 2 ^ 121 := by
   rcases i with _ | i
@@ -410,8 +414,8 @@ def strN (a b : Nat) (nds : List Node) (j : Nat) : Nat :=
 theorem strN_succ (a b : Nat) (nds : List Node) (j : Nat) :
     strN a b nds (j + 1) = strN a b nds j + (nds.getD j 0).toNat % 2 ^ 120 / 2 ^ (row a b).getD j 0 * 2 ^ PathP.offs a b j := by
   rw [strN, List.range_succ, List.map_append, List.sum_append, List.map_singleton, List.sum_singleton]; rfl
-/-- The offsets of the pieces: every route fills the 4,120 bits. -/
-theorem offs_ok : ∀ a < 2, ∀ b < 2, (∀ j < 36, PathP.offs a b (j + 1) = PathP.offs a b j + (120 - (row a b).getD j 0) ∧ PathP.offs a b j ≤ 4024) ∧ PathP.offs a b 36 = 4120 := by
+/-- The offsets of the pieces: every route fills the 4,125 bits. -/
+theorem offs_ok : ∀ a < 2, ∀ b < 2, (∀ j < 36, PathP.offs a b (j + 1) = PathP.offs a b j + (120 - (row a b).getD j 0) ∧ PathP.offs a b j ≤ 4024) ∧ PathP.offs a b 36 = 4132 := by
   decide +kernel
 theorem row_le : ∀ a < 2, ∀ b < 2, ∀ j < 36, (row a b).getD j 0 ≤ 19 := by decide +kernel
 theorem strN_lt {a b : Nat} (ha : a < 2) (hb : b < 2) (nds : List Node) : ∀ j ≤ 36, strN a b nds j < 2 ^ PathP.offs a b j := by
@@ -610,22 +614,18 @@ theorem slt_ne {x c : Nat} {A B : Word} (hx : x < 2 ^ 64) (hc : c < 2 ^ 64) :
     (if ((if (BitVec.ofNat 64 x).ult (BitVec.ofNat 64 c) then 1#64 else 0#64) != 0#64) = true then A else B) = if x < c then A else B := by
   rw [ult_ofNat hx hc]; by_cases h : x < c <;> simp [h]
 
-/-- Digit 14: bit 120 of slots 128 to 132 (2,758: all 5 bits live in `smallRad[14] = 2^5`). -/
-theorem last_digit {s : MachineState} {p : ParsedSig} (h : Mid s p 133) : s.getReg .x21 >>> 0 = BitVec.ofNat 64 ((smallDigits p).getD 14 0) := by
-  have e : (smallDigits p).getD 14 0 = ((p.chainLike 128).getLsbD 120).toNat + 2 * ((p.chainLike 129).getLsbD 120).toNat +
-      4 * ((p.chainLike 130).getLsbD 120).toNat + 8 * ((p.chainLike 131).getLsbD 120).toNat + 16 * ((p.chainLike 132).getLsbD 120).toNat := by
-    rw [dig_head p (by decide)]; rfl
-  have hb : ∀ (b0 b1 b2 b3 b4 : Bool) (k : Nat), k < 5 →
-      (b0.toNat + 2 * b1.toNat + 4 * b2.toNat + 8 * b3.toNat + 16 * b4.toNat).testBit k =
-      if k = 0 then b0 else if k = 1 then b1 else if k = 2 then b2 else if k = 3 then b3 else b4 := by decide
-  have hlt : ∀ (b0 b1 b2 b3 b4 : Bool), b0.toNat + 2 * b1.toNat + 4 * b2.toNat + 8 * b3.toNat + 16 * b4.toNat < 2 ^ 5 := by decide
+/-- Digit 14: bit 120 of slot 132 (2,760: slots 128 to 131 are in the tail byte of the stream). -/
+theorem last_digit {s : MachineState} {p : ParsedSig} (h : Mid s p 133) : s.getReg .x21 >>> 4 = BitVec.ofNat 64 ((smallDigits p).getD 14 0) := by
+  have e : (smallDigits p).getD 14 0 = ((p.chainLike 132).getLsbD 120).toNat := by rw [dig_head p (by decide)]; rfl
+  obtain ⟨f1, f2⟩ := bool_toNat ((p.chainLike 132).getLsbD 120)
   rw [e]; apply BitVec.eq_of_getLsbD_eq; intro k hk
-  rw [BitVec.getLsbD_ushiftRight, BitVec.getLsbD_ofNat, decide_eq_true hk, Bool.true_and, Nat.zero_add, (h k hk).2.2]
-  by_cases h5 : k < 5
-  · rw [hb _ _ _ _ _ k h5]
-    interval_cases k <;> simp
-  · rw [decide_eq_false (by omega), Bool.false_and,
-      Nat.testBit_lt_two_pow (lt_of_lt_of_le (hlt _ _ _ _ _) (Nat.pow_le_pow_right (by decide) (by omega)))]
+  rw [BitVec.getLsbD_ushiftRight, BitVec.getLsbD_ofNat, decide_eq_true hk, Bool.true_and]
+  by_cases h4 : 4 + k < 64
+  · rw [(h (4 + k) h4).2.2, show 128 + (4 + k) = 132 + k by omega]
+    by_cases h0 : k = 0
+    · subst h0; rw [decide_eq_true (by omega), Bool.true_and, Nat.add_zero]; exact f2.symm
+    · rw [decide_eq_false (by omega), Bool.false_and, Nat.testBit_lt_two_pow (lt_of_lt_of_le f1 (Nat.pow_le_pow_right (by decide) (by omega)))]
+  · rw [BitVec.getLsbD_of_ge _ _ (by omega), Nat.testBit_lt_two_pow (lt_of_lt_of_le f1 (Nat.pow_le_pow_right (by decide) (by omega)))]
 
 /-- `CODE_pack_sig[83..136]`. -/
 theorem ps_nodes {p : ParsedSig} {nds : List Node} {q : HTPos} (hin : ∀ j < 36, InMerkle (nds.getD j 0)) (hhi : ∀ j < 36, hiN p j = (nds.getD j 0).toNat / 2 ^ 120)

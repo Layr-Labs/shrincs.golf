@@ -25,7 +25,7 @@ def lay4 (p : HTPos) (l : Nat) : Nat := if l < 4 then laySlot p l else 37
 
 /-- What is written while layer `l` waits and after that: nothing of the finished layers. -/
 def wL (p : HTPos) (l F : Nat) : List (Nat × Nat) :=
-  [(0x1000, 0x1060), (0x1070 + 8 * l, 0x1090), (0x10a0 + 16 * l, 0x10e0), (0x1260, 0x1310), (0x1360, 0x1378), (0x1600, 0x1780), (0x3600, 0x38d0), (0x1a20 + 8 * l, 0x1a40),
+  [(0x1000, 0x1060), (0x1070 + 8 * l, 0x1090), (0x10a0 + 16 * l, 0x10e0), (0x1260, 0x1310), (0x1360, 0x1378), (0x1600, 0x19c0), (0x1a20 + 8 * l, 0x1a40),
     (slotA (1 + htChainOff l), slotA 133), (mnodeA (lay4 p l), mnodeA 37),
     (0x4000, 0x40a0), (0x4100, 0x4428), (0x4700, 0x4828), (ADDR_UB, ADDR_UB + 0xb8), (0x100000, 0x110000), (MS_STATE, MS_TAB_END), (F - 304, F), (F + 152, F + 224)]
 
@@ -251,7 +251,7 @@ theorem sign_of (hN : EntrySpec) (hX : ExitSpec) (hS : SibSpec) (hS0 : Sib0Spec)
   have e47 : slotA (1 + htChainOff 0) = slotA 47 ∧ slotA 47 = 0x25e0 ∧ lay4 gd.pos 0 = gd.pos.uLog := ⟨rfl, rfl, rfl⟩
   -- the end, from any state at `hs_ret`
   have fin : ∀ t2 : MachineState, t2.pc = hsP 243 → RegsPreserved allClob t1 t2 → MemEqOutside (wL gd.pos 0 F) t1 t2 → ∃ u, Steps signImage t2 17 17 u ∧
-      Ret s u callerClob [(0x1000, 0x1060), (0x1070, 0x1090), (0x10a0, 0x10e0), (0x1260, 0x1310), (0x1360, 0x1378), (0x1600, 0x1780), (0x3600, 0x38d0), (0x1a20, 0x1a40),
+      Ret s u callerClob [(0x1000, 0x1060), (0x1070, 0x1090), (0x10a0, 0x10e0), (0x1260, 0x1310), (0x1360, 0x1378), (0x1600, 0x19c0), (0x1a20, 0x1a40),
         (slotA 47, slotA 133), (mnodeA gd.pos.uLog, mnodeA 37), (0x4000, 0x40a0), (0x4100, 0x4428), (0x4700, 0x4828), (ADDR_UB, ADDR_UB + 0xb8), (0x100000, 0x110000), (MS_STATE, MS_TAB_END), stk s 528] ∧
       u.getReg .x10 = t2.getReg .x10 ∧ ∀ a, u.getMem a = t2.getMem a := by
     intro t2 p2 r2 m2

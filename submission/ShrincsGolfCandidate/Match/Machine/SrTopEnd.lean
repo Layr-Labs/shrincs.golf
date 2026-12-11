@@ -29,7 +29,7 @@ set_option maxRecDepth 8000
 /-- Every node of the tree is at its place (`d`: depth, `h`: heap number), with the numbers of SkelParams; `q`: tree number there. -/
 def Chk (q T0 R : Nat) : Tr → Nat → Nat → Bool
   | .tip r, _, h => Nat.ble T0 h && Nat.blt h (2 * T0) && Nat.beq r R
-  | .join b n l r, d, h => Nat.blt h T0 && (Nat.beq h 1 || Nat.beq n (mCap q d)) && Nat.beq (bif Nat.blt (2 * h) T0 then mBit q (d + 1) else mBitTip q) b && Nat.beq l.cap r.cap && Chk q T0 R l (d + 1) (2 * h) && Chk q T0 R r (d + 1) (2 * h + 1)
+  | .join b n l r, d, h => Nat.blt h T0 && (Nat.beq h 1 || Nat.beq n (mCap q d)) && Nat.beq (bif Nat.blt (2 * h) T0 then mBit q (d + 1) else 0) b && Nat.beq l.cap r.cap && Chk q T0 R l (d + 1) (2 * h) && Chk q T0 R r (d + 1) (2 * h + 1)
 
 /-- The tables have the numbers of SkelParams. -/
 theorem rows_par : ∀ k < 7, mNonce (min k 4) = tN k 0 1 ∧ ∀ d < 10, 1 ≤ d → 2 ^ d < tip0 k → mCap (min k 4) d = tN k d 2 ∧ mBit (min k 4) d = tB k d := by decide +kernel
@@ -46,7 +46,7 @@ theorem chk_tab (k : Nat) (hk : k < 7) : Chk (min k 4) (tip0 k) (mNonce (min k 4
 
 theorem lg {d i : Nat} (h : i < 2 ^ d) : (2 ^ d + i).log2 = d := (Nat.log2_eq_iff (by have := Nat.two_pow_pos d; omega)).2 ⟨by omega, by rw [pow_succ]; omega⟩
 
-theorem fits_of {T : Tab} {c : Ctx} {k H : Nat} (hk : k < 7) (h0 : T.tip0 = tip0 k) (hR : T.R = tN k 0 1) (hcp : ∀ i, T.cap i = tN k i.log2 2) (hbt : ∀ i, T.bt i = if i < tip0 k then tB k i.log2 else mBitTip (min k 4)) (hin : T.inp = msLv c H)
+theorem fits_of {T : Tab} {c : Ctx} {k H : Nat} (hk : k < 7) (h0 : T.tip0 = tip0 k) (hR : T.R = tN k 0 1) (hcp : ∀ i, T.cap i = tN k i.log2 2) (hbt : ∀ i, T.bt i = if i < tip0 k then tB k i.log2 else 0) (hin : T.inp = msLv c H)
     (aJ : ∀ d i, d ≠ 0 → i < 2 ^ d → 2 ^ d + i < tip0 k → IsAsk (c.ask (H - d) i 0) (T.hdJ (2 ^ d + i)) T.x2)
     (aT : ∀ d i n, i < 2 ^ d → tip0 k ≤ 2 ^ d + i → 2 ^ d + i < 2 * tip0 k → n < T.R → IsAsk (c.ask (H - d) i n) (T.hdT (2 ^ d + i) n) (T.w1T (2 ^ d + i))) :
     ∀ (t : Tr) (d i : Nat), i < 2 ^ d → Chk (min k 4) (tip0 k) (mNonce (min k 4)) t d (2 ^ d + i) = true → Fits T c t (2 ^ d + i) (H - d) i
@@ -82,8 +82,7 @@ theorem fits_of {T : Tab} {c : Ctx} {k H : Nat} (hk : k < 7) (h0 : T.tip0 = tip0
 /-! ### Headers -/
 
 theorem hdr_ht : ∀ k < 4, tN k 0 2 = 0 ∧ ∀ d < 10, 2 ^ d < 2 * tip0 k → 2 ≤ 2 ^ d → (tN k d 6 + 2 ^ d * 2 ^ 16) % 2 ^ 64 = 2 * 2 ^ 8 + k * 2 ^ 12 + (htHeight k - d - 1) * 2 ^ 28 ∧ htHeight k - d - 1 < 32 := by decide +kernel
-theorem hdr_fts : ∀ k < 7, 4 ≤ k → tN k 0 2 = 7 ∧ tN k k 6 = 5 * 2 ^ 8 ∧ tip0 k = 2 ^ k ∧ ∀ d < k, 2 ≤ 2 ^ d → (tN k d 6 + 2 ^ d * 2 ^ 16) % 2 ^ 64 = 6 * 2 ^ 8 + (k - d - 1) * 2 ^ 28 := by decide +kernel
-theorem tip_bt_eq : ∀ k < 7, (if tN k 0 2 == 7 then 3 else 0) = mBitTip (min k 4) := by decide +kernel
+theorem hdr_fts : ∀ k < 7, 4 ≤ k → tN k 0 2 = 1 ∧ tN k k 6 = 5 * 2 ^ 8 ∧ tip0 k = 2 ^ k ∧ ∀ d < k, 2 ≤ 2 ^ d → (tN k d 6 + 2 ^ d * 2 ^ 16) % 2 ^ 64 = 6 * 2 ^ 8 + (k - d - 1) * 2 ^ 28 := by decide +kernel
 
 theorem dep {k d i : Nat} (hk : k < 7) (h : 2 ^ d + i < 2 * tip0 k) : d < 10 ∧ 2 ^ d ≤ 512 := by
   have := (heads_ok k hk).2.1
@@ -116,7 +115,7 @@ theorem fits_tab {c : Ctx} {t : Tr} {H k w : Nat} (h : MsCase c t H k w) (h40 : 
   have nR := (heads_ok k hk).2.2.2.2.1
   have hw : ∀ d j, (msT k F tb hp (BitVec.ofNat 64 w) (msLv c H)).w d j = BitVec.ofNat 64 (tN k d j) := fun d j => wordN k d j
   have r2 : ∀ d, d ≠ 0 → 2 ≤ 2 ^ d := fun d hd => by obtain ⟨e, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hd; rw [Nat.succ_eq_add_one, pow_succ]; have := Nat.two_pow_pos e; omega
-  refine fits_of (T := msT k F tb hp (BitVec.ofNat 64 w) (msLv c H)) (H := H) (k := k) hk rfl rfl (fun _ => rfl) (fun i => by unfold msT; simp only [tip_bt_eq k hk]) rfl ?_ ?_ t 0 0 (by decide) ck
+  refine fits_of (T := msT k F tb hp (BitVec.ofNat 64 w) (msLv c H)) (H := H) (k := k) hk rfl rfl (fun _ => rfl) (fun _ => rfl) rfl ?_ ?_ t 0 0 (by decide) ck
   · intro d i d0 hi hd
     obtain ⟨d10, d512⟩ := dep (d := d) (i := i) hk (by omega)
     change IsAsk _ (BitVec.ofNat 64 (2 ^ d + i) <<< 16 + (msT k F tb hp (BitVec.ofNat 64 w) (msLv c H)).w (2 ^ d + i).log2 6) (BitVec.ofNat 64 w)
@@ -142,8 +141,8 @@ theorem fits_tab {c : Ctx} {t : Tr} {H k w : Nat} (h : MsCase c t H k w) (h40 : 
     obtain ⟨d10, d512⟩ := dep hk h2
     have hn : n < tN k 0 1 := hn
     have d0 : d ≠ 0 := by rintro rfl; have := (heads_ok k hk).1; simp at hi h1; omega
-    change IsAsk _ ((msT k F tb hp (BitVec.ofNat 64 w) (msLv c H)).w (2 ^ d + i).log2 6 + BitVec.ofNat 64 n <<< 33 + (if (tN k 0 2 == 7) = true then 0#64 else BitVec.ofNat 64 (2 ^ d + i) <<< 16))
-      (if (tN k 0 2 == 7) = true then BitVec.ofNat 64 w ||| ((BitVec.ofNat 64 (2 ^ d + i) - BitVec.ofNat 64 (tip0 k)) <<< 48) else BitVec.ofNat 64 w)
+    change IsAsk _ ((msT k F tb hp (BitVec.ofNat 64 w) (msLv c H)).w (2 ^ d + i).log2 6 + BitVec.ofNat 64 n <<< 33 + (if (tN k 0 2 == 1) = true then 0#64 else BitVec.ofNat 64 (2 ^ d + i) <<< 16))
+      (if (tN k 0 2 == 1) = true then BitVec.ofNat 64 w ||| ((BitVec.ofNat 64 (2 ^ d + i) - BitVec.ofNat 64 (tip0 k)) <<< 48) else BitVec.ofNat 64 w)
     rw [lg hi, hw]
     cases h with
     | ht l tree nds hl htr =>

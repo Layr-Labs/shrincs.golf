@@ -108,10 +108,10 @@ theorem lfX_spec (s : MachineState) (hpc : s.pc = T.ht_leaf + 0x184#64) (hsp : s
 
 /-- `fold_buf`, then the header of the leaf hash. -/
 theorem lfQ_spec (s : MachineState) (hpc : s.pc = T.ht_leaf + 0x140#64) (h : LeafRegs s F l tree lf sv cb (htL l)) (hl : l < 4) (hlf : lf < 4096)
-    (hm : Nat) (hhm : hm < 2 ^ 24) (h24 : s.getReg .x24 >>> (htL l - 3) = BitVec.ofNat 64 hm) :
-    ∃ t, Steps image s 22 22 t ∧ t.pc = T.ht_leaf + 0x17c#64 ∧ RegsPreserved (.x24 :: callerClob) s t ∧ MemEqOutside [(0x15d0 + 16 * htL l, 0x15e0 + 16 * htL l)] s t ∧
-      t.getReg .x5 = 0#64 ∧ t.getReg .x10 = BitVec.ofNat 64 (0x15d0 + 16 * htL l) ∧ t.getReg .x11 = BitVec.ofNat 64 (64 * 1) ∧ t.getReg .x12 = ADDR_HOUT ∧
-      t.getMem (BitVec.ofNat 64 (0x15d0 + 16 * htL l)) = packHdr0 0 KIND_WOTS_LEAF l lf 0 0 hm ∧ t.getMem (BitVec.ofNat 64 (0x15d8 + 16 * htL l)) = BitVec.ofNat 64 tree := by
+    (hm : Nat) (hhm : hm < 2 ^ 24) (h24 : s.getReg .x24 >>> (htL l - 7) = BitVec.ofNat 64 hm) :
+    ∃ t, Steps image s 22 22 t ∧ t.pc = T.ht_leaf + 0x17c#64 ∧ RegsPreserved (.x24 :: callerClob) s t ∧ MemEqOutside [(0x1590 + 16 * htL l, 0x15a0 + 16 * htL l)] s t ∧
+      t.getReg .x5 = 0#64 ∧ t.getReg .x10 = BitVec.ofNat 64 (0x1590 + 16 * htL l) ∧ t.getReg .x11 = BitVec.ofNat 64 (64 * 2) ∧ t.getReg .x12 = ADDR_HOUT ∧
+      t.getMem (BitVec.ofNat 64 (0x1590 + 16 * htL l)) = packHdr0 0 KIND_WOTS_LEAF l lf 0 0 hm ∧ t.getMem (BitVec.ofNat 64 (0x1598 + 16 * htL l)) = BitVec.ofNat 64 tree := by
   obtain ⟨hL1, hL2, -⟩ := htL_bd hl
   have a1 := symRun_reloc lfNSym rfl (piece (off' := 0x140#64) hT.ht_leaf_s4 10 1 (by decide) rfl) s hpc (by simp [Result.obligs, lfNSym.res, Oblig.all])
   have p1 : lfNSym.res.pc.eval s + (T.ht_leaf + 0x140#64 - 0x1000#64) = T.ht_leaf + 0x144#64 := bv_reloc_off _ _ _ _ (by simp [lfNSym.res, E.eval])
@@ -131,14 +131,14 @@ theorem lfQ_spec (s : MachineState) (hpc : s.pc = T.ht_leaf + 0x140#64) (h : Lea
   have y8 : s3.getReg .x8 = BitVec.ofNat 64 l := (R3 _ (by decide)).trans h.r8
   have y9 : s3.getReg .x9 = BitVec.ofNat 64 tree := (R3 _ (by decide)).trans h.r9
   have y18 : s3.getReg .x18 = BitVec.ofNat 64 lf := (R3 _ (by decide)).trans h.r18
-  have e8 : (BitVec.ofNat 64 (0x15d0 + 16 * htL l) + 8#64 : Word) = BitVec.ofNat 64 (0x15d8 + 16 * htL l) := by rw [← BitVec.ofNat_add]; congr 1; omega
+  have e8 : (BitVec.ofNat 64 (0x1590 + 16 * htL l) + 8#64 : Word) = BitVec.ofNat 64 (0x1598 + 16 * htL l) := by rw [← BitVec.ofNat_add]; congr 1; omega
   have a4 := symRun_reloc lfRSym rfl (piece (off' := 0x148#64) hT.ht_leaf_s6 0 13 (by decide) rfl) s3 p3 (by
     simp only [Result.obligs, lfRSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, x10, e8, BitVec.add_zero]
     oblw)
   refine ⟨_, ((a1.trans a2).trans a3).trans a4, bv_reloc_off _ _ _ _ (by simp [lfRSym.res, E.eval]), R3.trans (SymState.regsPreserved (clob := callerClob) rfl s3 _) (fun _ h => h) (by decide), fun a ha => ?_,
     rfl, ?_, rfl, rfl, ?_, ?_⟩
   · rw [← M3]
-    refine SymState.memEqOutside (ranges := [(0x15d0 + 16 * htL l, 0x15e0 + 16 * htL l)]) s3 _ ?_ a ha
+    refine SymState.memEqOutside (ranges := [(0x1590 + 16 * htL l, 0x15a0 + 16 * htL l)]) s3 _ ?_ a ha
     intro kv hkv a ha
     simp only [lfRSym.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
     have ha' := ha _ List.mem_cons_self

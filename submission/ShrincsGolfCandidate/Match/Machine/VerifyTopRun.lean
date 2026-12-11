@@ -79,7 +79,7 @@ theorem rpc {t u : MachineState} (k : Nat) (h : t.pc = u.getReg .x1 &&& ~~~1#64)
 
 /-- What stays true all the way. -/
 structure Fr (pk : PublicKey) (s : MachineState) : Prop where
-  x2 : s.getReg .x2 = BitVec.ofNat 64 RO_R0
+  x2 : s.getReg .x2 = BitVec.ofNat 64 RO_MT
   ro : RodataAt s
   pk : PkInMem s pk
   mt : CodeW.Dig.M.MidTabAt s
@@ -91,12 +91,12 @@ theorem Fr.next {s t : MachineState} (h : Fr pk s) (h2 : t.getReg .x2 = s.getReg
   ⟨h2.trans h.x2, ro_keep h.ro (eqOn hm d), pk_keep h.pk (eqOn hm d'), mt_keep h.mt (eqOn hm d)⟩
 theorem Fr.same {s t : MachineState} (h : Fr pk s) (h2 : t.getReg .x2 = s.getReg .x2) (hm : ∀ a, t.getMem a = s.getMem a) : Fr pk t :=
   h.next h2 (ws := []) (fun a _ => hm a) rfl rfl
-theorem Fr.stk {s : MachineState} (h : Fr pk s) (n : Nat) : stk s n = (RO_R0 - n, RO_R0) := by
+theorem Fr.stk {s : MachineState} (h : Fr pk s) (n : Nat) : stk s n = (RO_MT - n, RO_MT) := by
   unfold S2795.Machine.Specs.stk; rw [h.x2]; rfl
 theorem Fr.ok {s : MachineState} (h : Fr pk s) {n : Nat} (hn : n ≤ 300) : StackOK s n := by
   unfold StackOK; rw [h.x2, bv_ofNat_toNat_of_lt (by decide)]
   refine ⟨by decide, ?_, by decide⟩
-  unfold RO_R0; omega
+  unfold RO_MT; omega
 theorem Fr.hi {s : MachineState} (h : Fr pk s) : (s.getReg .x2).toNat ≤ RODATA_LO := by rw [h.x2]; decide
 
 /-- Answer after the four layers. -/
@@ -156,12 +156,12 @@ theorem dp_run (HT : HtSpec) (s : MachineState) (hpc : s.pc = PV 62) (gd : GoodD
   have e1 : MemEqOutside [(0x10000, 0x40000)] u w := fun a ha => by
     have := ha _ (List.mem_singleton.mpr rfl)
     exact (g3 a (by simp only [List.mem_singleton, forall_eq]; omega)).trans (h3 a (by simp only [List.mem_singleton, forall_eq]; omega))
-  have d1 : DpInMem w 0x10000 43 400 := dp_keep (s := v) h4 (eqOn g3 (by decide)) (by decide) (by decide)
+  have d1 : DpInMem w 0x10000 43 399 := dp_keep (s := v) h4 (eqOn g3 (by decide)) (by decide) (by decide)
   refine ht_run HT w (rpc 78 g1 rfl (by decide)) gd p top m (fv.next (g2 .x2 (by decide)) g3 (by decide) (by decide)) hp (sig_keep (s := u) (sig_keep hsig fun _ _ => rfl) (eqOn e1 (by decide)))
     (dg_keep (s := u) (dg_keep hgd fun _ _ => rfl) (eqOn e1 (by decide))) hb (slots_keep (s := u) (slots_keep hsl fun _ _ => rfl) (eqOn e1 (by decide))) (top_keep (s := u) (top_keep hat fun _ _ => rfl) (eqOn e1 (by decide)))
     (fun l hl => ?_) ?_ ?_
   · rcases (show l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 by omega) with rfl | rfl | rfl | rfl
-    exacts [g4, d1, g4, dpInMem_mono d1 (by decide)]
+    exacts [g4, d1, g4, d1]
   · exact ⟨(hu .x9 (by decide)).trans hL.1, (hu .x18 (by decide)).trans hL.2.1, (hu .x19 (by decide)).trans hL.2.2⟩
   · exact ⟨(hu .x20 (by decide)).trans hR.1, (hu .x21 (by decide)).trans hR.2.1, (hu .x22 (by decide)).trans hR.2.2⟩
 

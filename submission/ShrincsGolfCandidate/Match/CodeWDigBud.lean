@@ -131,7 +131,7 @@ theorem wgt_list {β : Type} [DecidableEq β] (f : Pos p → β) (C D : Nat) (h 
 @[irreducible] def Mch (p : Par) : Nat := p.MULT * Fintype.card Choice
 theorem Mch_of {C : Nat} (hC : Fintype.card Choice = C) (p : Par) : Mch p = p.MULT * C := by unfold Mch; exact congrArg (p.MULT * ·) hC
 theorem Mch_mul {C : Nat} (hC : Fintype.card Choice = C) (p : Par) (a : Nat) : a * p.MULT * C = a * Mch p := by rw [Mch_of hC, Nat.mul_assoc]
-theorem Mch_eq (p : Par) : Mch p = p.MULT * (2 ^ 52 * 255 ^ 15) := Mch_of card_choice p
+theorem Mch_eq (p : Par) : Mch p = p.MULT * (2 ^ 52 * 173 * 167 * 255 ^ 12 * 143) := Mch_of card_choice p
 
 theorem target_dec_iff (h : p.OK) (tgt : Nat → Nat) (u : BitVec 256) (g : Good p) : decT h tgt u = some g ↔ dec h u = some (g, tgt g.pos.lf3.val) := by
   unfold decT

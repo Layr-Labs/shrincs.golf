@@ -68,7 +68,7 @@ structure Fixed (s : MachineState) (seed : BitVec 128) (msg : Message) (t3 : Sch
   mt : CodeW.Dig.M.MidTabAt s
 
 /-- Addresses behind `Fixed`. -/
-def Prot (n : Nat) : Prop := n < 80 ∨ 0x1380 ≤ n ∧ n < 0x13b0 ∨ 0x10000 ≤ n ∧ n < 0x40000 ∨ 0x50000 ≤ n ∧ n < 0x58000 ∨ RO_R0 ≤ n
+def Prot (n : Nat) : Prop := n < 80 ∨ 0x1380 ≤ n ∧ n < 0x13b0 ∨ 0x10000 ≤ n ∧ n < 0x40000 ∨ 0x50000 ≤ n ∧ n < 0x58000 ∨ RO_MS ≤ n
 instance (n : Nat) : Decidable (Prot n) := by unfold Prot; infer_instance
 
 /-! ### Frames of trees -/
@@ -141,14 +141,9 @@ theorem Fixed.frame {s t : MachineState} {seed : BitVec 128} {msg : Message} {t3
     (hm : ∀ a : Word, Prot a.toNat → t.getMem a = s.getMem a) : Fixed t seed msg t3 := by
   have hR : RODATA_LO = 0xfffa70 := rfl
   have hM : RO_MS = 0xffe7f0 := rfl
-  have h0 : RO_R0 = 0xffe4f0 := rfl
   have e : ∀ n, n < 2 ^ 64 → Prot n → t.getMem (BitVec.ofNat 64 n) = s.getMem (BitVec.ofNat 64 n) := fun n h1 h2 => hm _ (by rwa [bv_ofNat_toNat_of_lt h1])
   refine ⟨⟨(hm _ (by decide)).trans h.sd.1, (hm _ (by decide)).trans h.sd.2⟩, fun i hi => (e _ (by omega) (Or.inl (by omega))).trans (h.ms i hi),
-    fun i hi => (e _ (by omega) (by unfold Prot; omega)).trans (h.ro i hi), fun k hk i hi => ?_, h.lv.frame fun a ha => hm a (Or.inr (Or.inr (Or.inr (Or.inl ha)))), fun l hl k hk x hx => ?_, ?_,
-    ⟨fun i hi => (e _ (by omega) (by unfold Prot; omega)).trans (h.mt.r0 i hi),
-     fun i hi => (e _ (by omega) (by unfold Prot; omega)).trans (h.mt.r1 i hi),
-     fun i hi => (e _ (by omega) (by unfold Prot; omega)).trans (h.mt.r14 i hi),
-     fun i hi => (e _ (by omega) (by unfold Prot; omega)).trans (h.mt.mid i hi)⟩⟩
+    fun i hi => (e _ (by omega) (by unfold Prot; omega)).trans (h.ro i hi), fun k hk i hi => ?_, h.lv.frame fun a ha => hm a (Or.inr (Or.inr (Or.inr (Or.inl ha)))), fun l hl k hk x hx => ?_, ?_, fun i hi => (e _ (by omega) (by unfold Prot; omega)).trans (h.mt i hi)⟩
   · have := h.tb k hk i hi
     rw [bv_ofNat_add] at this ⊢
     exact (e _ (by omega) (by unfold Prot; omega)).trans this
@@ -166,7 +161,7 @@ def f3 (b3 : List Nat) (i : Nat) : Bool := b3.contains i
 def f2 (b2 : List (Nat × Nat)) (i : Nat) : Bool := b2.contains (i / 512, i % 512)
 
 structure Regs (s : MachineState) (t3 : Scheme.Top) (r0 : RVal) (trial rej : Nat) : Prop where
-  x2 : s.getReg .x2 = BitVec.ofNat 64 RO_R0
+  x2 : s.getReg .x2 = BitVec.ofNat 64 RO_MS
   x8 : s.getReg .x8 = BitVec.ofNat 64 (r0.toNat % 2 ^ 64)
   x9 : s.getReg .x9 = BitVec.ofNat 64 (r0.toNat / 2 ^ 64)
   x18 : s.getReg .x18 = BitVec.ofNat 64 trial

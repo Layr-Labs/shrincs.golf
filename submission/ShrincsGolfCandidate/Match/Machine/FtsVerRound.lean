@@ -275,7 +275,7 @@ theorem roundB {e : Env gd p} {r : Nat} {q : Node × Node} {s : MachineState} (h
     have xr : RegsPreserved [.x1, .x13] w x := resRegs rfl w
     have xm : ∀ a, x.getMem a = w.getMem a := resMem rfl w
     have x1 : x.getReg .x1 = 0x1d84#64 := by simp only [hx, Result.toState_getReg, d7.res, RegFile.get, E.eval]
-    have x13 : x.getReg .x13 = 135#64 := by simp only [hx, Result.toState_getReg, d7.res, RegFile.get, E.eval]
+    have x13 : x.getReg .x13 = 138#64 := by simp only [hx, Result.toState_getReg, d7.res, RegFile.get, E.eval]
     have xpc : x.pc = VF_PC_hout_node_c1 := rfl
     have hLx := hLw.step xr (memAll xm) (by decide)
     have x23 := (xr .x23 (by decide)).trans w23

@@ -1,6 +1,6 @@
 import ShrincsGolfCandidate.Match.Machine.Defs
 
-/-! # Hash routines of `core.s` with radices 135 and 143: `hout_nodem`, `run_chain`. From `LeafHashSpecs.lean` of 2,790 -/
+/-! # Hash routines of `core.s` with radices 138 and 150: `hout_nodem`, `run_chain`. From `LeafHashSpecs.lean` of 2,790 -/
 
 namespace ShrincsGolfCandidate.S2769.Machine
 
@@ -15,14 +15,14 @@ set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
 theorem chainNodeOf_parts (ans : BitVec 256) :
-    let q : Word := rv64_remu (ans.extractLsb' 128 64) 135#64
+    let q : Word := rv64_remu (ans.extractLsb' 128 64) 138#64
     nodeLo0 (chainNodeOf ans) = ans.extractLsb' 0 64 ∧
     nodeLo1 (chainNodeOf ans) = (((ans.extractLsb' 64 64) <<< 7) >>> 7) ||| (q <<< 57) ∧
     BitVec.ofNat 64 (nodeHiBit (chainNodeOf ans)) = q >>> 7 :=
   node_c1_parts ans HI_A (by decide) (by decide)
 
 theorem step1NodeOf_parts (ans : BitVec 256) :
-    let q : Word := rv64_remu (ans.extractLsb' 128 64) 143#64
+    let q : Word := rv64_remu (ans.extractLsb' 128 64) 150#64
     nodeLo0 (step1NodeOf ans) = ans.extractLsb' 0 64 ∧
     nodeLo1 (step1NodeOf ans) = (((ans.extractLsb' 64 64) <<< 7) >>> 7) ||| (q <<< 57) ∧
     BitVec.ofNat 64 (nodeHiBit (step1NodeOf ans)) = q >>> 7 :=
@@ -34,14 +34,14 @@ theorem merkleNodeOf_toNat (ans : BitVec 256) :
   rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt]
   have h1 := (ans.extractLsb' 0 120).isLt
   have h2 : (ans.extractLsb' 128 64).toNat % HI_A < HI_A := Nat.mod_lt _ (by decide)
-  have e : HI_A = 135 := rfl
+  have e : HI_A = 138 := rfl
   omega
 theorem inMerkle_merkleNodeOf (ans : BitVec 256) : InMerkle (merkleNodeOf ans) := by
   unfold InMerkle; rw [merkleNodeOf_toNat]
   have h1 := (ans.extractLsb' 0 120).isLt
   have h2 : (ans.extractLsb' 128 64).toNat % HI_A < HI_A := Nat.mod_lt _ (by decide)
-  have e : HI_A = 135 := rfl
-  have e' : MERKLE_RADIX = 135 * 2 ^ 120 := rfl
+  have e : HI_A = 138 := rfl
+  have e' : MERKLE_RADIX = 138 * 2 ^ 120 := rfl
   omega
 theorem merkle_hiBit_zero {x : Node} (hx : InMerkle x) : nodeHiBit x = 0 := by
   unfold nodeHiBit
@@ -51,15 +51,15 @@ theorem merkle_hiBit_zero {x : Node} (hx : InMerkle x) : nodeHiBit x = 0 := by
   rw [hbit]; rfl
 
 theorem merkleNodeOf_parts (ans : BitVec 256) :
-    let q : Word := rv64_remu (ans.extractLsb' 128 64) 135#64
+    let q : Word := rv64_remu (ans.extractLsb' 128 64) 138#64
     nodeLo0 (merkleNodeOf ans) = ans.extractLsb' 0 64 ∧
     nodeLo1 (merkleNodeOf ans) = (((ans.extractLsb' 64 64) <<< 8) >>> 8) ||| (q <<< 56) ∧
     BitVec.ofNat 64 (nodeHiBit (merkleNodeOf ans)) = 0#64 := by
   intro q
-  have hq : q.toNat = (ans.extractLsb' 128 64).toNat % HI_A := rv64_remu_toNat (ans.extractLsb' 128 64) 135#64 (by decide)
+  have hq : q.toNat = (ans.extractLsb' 128 64).toNat % HI_A := rv64_remu_toNat (ans.extractLsb' 128 64) 138#64 (by decide)
   have hq_lt : q.toNat < 256 := by
     have h1 := Nat.mod_lt (ans.extractLsb' 128 64).toNat (show 0 < HI_A by decide)
-    have h2 : HI_A = 135 := rfl
+    have h2 : HI_A = 138 := rfl
     omega
   have hnd_toNat : (merkleNodeOf ans).toNat = (ans.extractLsb' 0 120).toNat + q.toNat * 2 ^ 120 := by
     rw [merkleNodeOf_toNat, hq]
@@ -103,7 +103,7 @@ theorem merkleNodeOf_parts (ans : BitVec 256) :
 
 theorem houtNodeChain_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_hout_node_c1) (s : MachineState) (hpc : s.pc = base)
-    (ans : BitVec 256) (ha3 : s.getReg .x13 = 135#64)
+    (ans : BitVec 256) (ha3 : s.getReg .x13 = 138#64)
     (hm0 : s.getMem ADDR_HOUT = ans.extractLsb' 0 64)
     (hm8 : s.getMem (ADDR_HOUT + 8#64) = ans.extractLsb' 64 64)
     (hm16 : s.getMem (ADDR_HOUT + 16#64) = ans.extractLsb' 128 64) :
@@ -155,7 +155,7 @@ theorem houtNodeM_spec {image : Image} {base : Word}
   · simp only [MachineState.getReg_setPC, hu, SymState.toState_getReg, hnmSym.res, RegFile.get,
       E.eval, BinOp.eval]
     change (((s.getMem (ADDR_HOUT + 8#64) <<< 8) >>> 8) |||
-      ((rv64_remu (s.getMem (ADDR_HOUT + 16#64)) 135#64) <<< 56)) = _
+      ((rv64_remu (s.getMem (ADDR_HOUT + 16#64)) 138#64) <<< 56)) = _
     rw [hm8, hm16]; exact hp1.symm
   · simp [hu, hnmSym.res, RegFile.get, E.eval, hp2]
   · intro r hr; rw [MachineState.getReg_setPC]; exact hregs r hr

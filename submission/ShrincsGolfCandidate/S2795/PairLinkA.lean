@@ -1,4 +1,4 @@
-import ShrincsGolfCandidate.S2795.PairR0Load
+import ShrincsGolfCandidate.S2795.PairLink
 import ShrincsGolfCandidate.S2795.PairR0Chain
 import ShrincsGolfCandidate.S2795.PairChain
 import ShrincsGolfCandidate.S2795.PairKT

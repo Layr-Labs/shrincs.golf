@@ -97,15 +97,15 @@ structure Wait (s : MachineState) (p : HTPos) (F l ctr : Nat) (pre : Pre) (ds : 
 /-! ### What the parts write -/
 
 def sibR (l F : Nat) : List (Nat × Nat) :=
-  [(0x1000, 0x1060), (0x10a0 + 16 * l, 0x10a0 + 16 * l + 16), (0x1600, 0x1780), (0x3600, 0x38d0), (0x4000, 0x40a0), (0x4700, 0x4828), (F - 304, F), (F + 168, F + 192)]
+  [(0x1000, 0x1060), (0x10a0 + 16 * l, 0x10a0 + 16 * l + 16), (0x1600, 0x19c0), (0x4000, 0x40a0), (0x4700, 0x4828), (F - 304, F), (F + 168, F + 192)]
 def sib0R (F : Nat) : List (Nat × Nat) := [(0x10a0, 0x10b0), (F + 168, F + 192)]
 def ag0R : List (Nat × Nat) := [(0x1000, 0x1060), (0x1070, 0x1078)]
 def treeR (p : HTPos) (l F : Nat) : List (Nat × Nat) :=
-  uMem ++ [(0x1070 + 8 * (l + 1), 0x1070 + 8 * (l + 1) + 8), (0x1600, 0x1780), (0x3600, 0x38d0), (0x1a20 + 8 * l, 0x1a20 + 8 * l + 8), (slotA (1 + htChainOff l), slotA (1 + htChainOff (l + 1))),
+  uMem ++ [(0x1070 + 8 * (l + 1), 0x1070 + 8 * (l + 1) + 8), (0x1600, 0x19c0), (0x1a20 + 8 * l, 0x1a20 + 8 * l + 8), (slotA (1 + htChainOff l), slotA (1 + htChainOff (l + 1))),
     (mnodeA (laySlot p l), mnodeA (pEnd p l)), (0x4000, 0x40a0), (0x4100, 0x4228), (0x100000, 0x110000), (MS_STATE, MS_TAB_END), (F - 304, F), (F + 160, F + 168)]
 def keepR (F : Nat) : List (Nat × Nat) := [(0x1360, 0x1378), (0x4300, 0x4428), (F + 192, F + 224)]
 def topR (p : HTPos) (F : Nat) : List (Nat × Nat) :=
-  [(0x1000, 0x1060), (0x1600, 0x1780), (0x3600, 0x38d0), (0x1a38, 0x1a40), (slotA (1 + htChainOff 3), slotA 133), (mnodeA (laySlot p 3), mnodeA 37), (0x4000, 0x40a0), (0x4300, 0x4428), (F - 304, F), (F + 160, F + 168)]
+  [(0x1000, 0x1060), (0x1600, 0x19c0), (0x1a38, 0x1a40), (slotA (1 + htChainOff 3), slotA 133), (mnodeA (laySlot p 3), mnodeA 37), (0x4000, 0x40a0), (0x4300, 0x4428), (F - 304, F), (F + 160, F + 168)]
 
 /-! ### The parts -/
 

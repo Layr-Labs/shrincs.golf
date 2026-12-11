@@ -68,7 +68,7 @@ structure Env (gd : GoodDigest) (p : ParsedSig) where
   sig : SigInMem s0 p
   dg : DigMem s0 gd
   sl : SlotsInMem s0 gd.pos p
-  hd : ∀ j, p.hi j < 135
+  hd : ∀ j, p.hi j < 138
   non : p.non 4 < 128
   al : sp.toNat % 8 = 0
   lo : 0x200000 ≤ sp.toNat

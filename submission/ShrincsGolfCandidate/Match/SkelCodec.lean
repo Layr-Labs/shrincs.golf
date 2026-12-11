@@ -153,18 +153,12 @@ def WotsOK (l : Nat) (v : List Nat) : Prop := v.length = htL l ∧ (∀ d ∈ v,
 def startsOf (l : Nat) (v : List Nat) : Nat := v.count (htW l - 1)
 
 namespace Fold
-/-- Ordinary chains: `c < foldA l` (18 or 19). Absorbing chains: last 3 chains (`foldA l ≤ c < htL l`). -/
-def foldA (l : Nat) : Nat := htL l - 3
-/-- Number of folded pairs: 9 or 10. -/
+/-- Ordinary chains: `c < foldA l`. Absorbing chains: `foldA l ≤ c < htL l`. -/
+def foldA (l : Nat) : Nat := htL l - 7
+/-- Number of folded pairs: 7 or 8. -/
 def foldM (l : Nat) : Nat := (foldA l + 1) / 2
-/-- **The rule of the cyclic 3-chain folded leaf** (staggered offsets 0, 3, 6 mod `foldM l` ∈ {9, 10}):
-    the three circular arcs `[0, d0)`, `[3, 3+d1)`, `[6, 6+d2)` cover `0 .. foldM l - 1`. -/
-def FoldOK (l : Nat) (ds : List Nat) : Prop :=
-  let a := foldA l; let m := foldM l
-  let d0 := ds.getD a 0; let d1 := ds.getD (a + 1) 0; let d2 := ds.getD (a + 2) 0
-  (3 ≤ d0 ∨ m - 3 ≤ d2 ∨ m ≤ d1) ∧
-  (3 ≤ d1 ∨ 6 ≤ d0 ∨ m ≤ d2) ∧
-  (m - 6 ≤ d2 ∨ m - 3 ≤ d1 ∨ m ≤ d0)
+/-- **The rule of the folded leaf**: some absorbing digit is at least the number of pairs. The signer skips other words, the verifier rejects them. -/
+def FoldOK (l : Nat) (ds : List Nat) : Prop := ∃ j < 7, foldM l ≤ ds.getD (foldA l + j) 0
 instance (l : Nat) (ds : List Nat) : Decidable (FoldOK l ds) := by unfold FoldOK; infer_instance
 end Fold
 
@@ -211,8 +205,8 @@ def Encodable (p : ParsedSig) : Prop :=
 def pathLen (l lf : Nat) : Nat := htHeight l - shallow l lf
 /-- Matched bits of path node `j` (from the bottom): none for the sibling of a nonce node (`j = 1`). -/
 def layBits (l lf j : Nat) : Nat := if j ≤ 1 then 0 else mBit l (pathLen l lf - j)
-/-- The same at height `k` of the few-time top (`k = 0` matches `mBitTip 4 = 3` bits). -/
-def ftsBits (uLog k : Nat) : Nat := if k = 0 then mBitTip 4 else mBit 4 (uLog - k)
+/-- The same at height `k` of the few-time top. -/
+def ftsBits (uLog k : Nat) : Nat := if k = 0 then 0 else mBit 4 (uLog - k)
 /-- Path nodes in the stream: the few-time top, then the layers without the sibling leaf; layer 3 also without its top node. -/
 def layLen (p : HTPos) (l : Nat) : Nat := pathLen l (p.leafAt l) - 1 - (if l = 3 then 1 else 0)
 def laySlot (p : HTPos) : Nat → Nat
@@ -223,8 +217,8 @@ def slotBits (p : HTPos) : List Nat :=
 /-- First bit of slot `j`. -/
 def slotOff (p : HTPos) (j : Nat) : Nat := (((slotBits p).take j).map fun b => 120 - b).sum
 
-/-- Few-time paths send 453, 569 or 685 bits. -/
-theorem fts_sent : ∀ u ∈ [(4, 453), (5, 569), (6, 685)], ((List.range u.1).map fun k => 120 - ftsBits u.1 k).sum = u.2 := by decide
+/-- Few-time paths send 457, 573 or 689 bits. -/
+theorem fts_sent : ∀ u ∈ [(4, 457), (5, 573), (6, 689)], ((List.range u.1).map fun k => 120 - ftsBits u.1 k).sum = u.2 := by decide
 
 /-- The path node in slot `j`, whose sibling on the path is `cur`. -/
 def sibAt (p : HTPos) (sg : ParsedSig) (j : Nat) (cur : Node) : Node :=
@@ -252,7 +246,7 @@ def auth0Join (l rem carry : Nat) : Option Node :=
 def smallDigits (p : ParsedSig) : List Nat :=
   [p.ctr 0, p.ctr 1, p.ctr 2, p.ctr 3, p.nonce 0, p.nonce 1, p.nonce 2, p.nonce 3, p.nonce 4, p.authTopRem / 2 ^ 80,
    p.auth0Rem 0 / 2 ^ 104, p.auth0Rem 1 / 2 ^ 104, p.auth0Rem 2 / 2 ^ 104, p.auth0Rem 3 / 2 ^ 104,
-   ((p.chainLike 128).getLsbD 120).toNat + 2 * ((p.chainLike 129).getLsbD 120).toNat + 4 * ((p.chainLike 130).getLsbD 120).toNat + 8 * ((p.chainLike 131).getLsbD 120).toNat + 16 * ((p.chainLike 132).getLsbD 120).toNat,
+   ((p.chainLike 132).getLsbD 120).toNat,
    p.r.toNat / 2 ^ SALT_LO, p.guard.toNat / 2 ^ 121]
   ++ (List.range N_CHAINS).map (fun i => (p.chainLike (1 + i)).toNat / 2 ^ 121)
   ++ (List.finRange N_MERKLE).map p.hi
@@ -261,7 +255,8 @@ def encodeSig (p : ParsedSig) : Sig :=
   let small := FracCodec.encode smallRad (smallDigits p)
   ofBits (8 * S_BYTES) fun k =>
     if k < OFF_STREAM then (p.chainLike (k / 120)).getLsbD (k % 120)
-    else if k < OFF_CARRY then p.stream.getLsbD (k - OFF_STREAM)
+    else if k < OFF_STREAM + STREAM_BITS then p.stream.getLsbD (k - OFF_STREAM)
+    else if k < OFF_CARRY then (p.chainLike (128 + (k - (OFF_STREAM + STREAM_BITS)))).getLsbD 120
     else if k < OFF_TOP then (p.carried ((k - OFF_CARRY) / 104)).testBit ((k - OFF_CARRY) % 104)
     else if k < OFF_SALT then p.authTopRem.testBit (k - OFF_TOP)
     else if k < OFF_MID then p.r.getLsbD (k - OFF_SALT)
@@ -273,7 +268,7 @@ def decodeSig (raw : Sig) : Option ParsedSig :=
   | none => none
   | some ds =>
     let d (k : Nat) : Nat := ds.getD k 0
-    let bit (i : Nat) : Bool := if i < 128 then raw.getLsbD (OFF_MID + i) else (d 14).testBit (i - 128)
+    let bit (i : Nat) : Bool := if i < 128 then raw.getLsbD (OFF_MID + i) else if i < 132 then raw.getLsbD (OFF_STREAM + STREAM_BITS + (i - 128)) else (d 14).testBit 0
     let chain (i : Nat) : Node := BitVec.ofNat 129 ((raw.extractLsb' (120 * i) 120).toNat + (if bit i then 2 ^ 120 else 0) + d (16 + i) * 2 ^ 121)
     some {
       r := BitVec.ofNat R_BITS ((raw.extractLsb' OFF_SALT SALT_LO).toNat + d 15 * 2 ^ SALT_LO)

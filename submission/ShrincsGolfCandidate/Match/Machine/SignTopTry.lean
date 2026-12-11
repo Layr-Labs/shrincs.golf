@@ -249,7 +249,6 @@ theorem try_run (s : MachineState) (hpc : s.pc = mP 93) {seed : BitVec 128} {msg
   have eY : Env y seed msg t3 r0 trial rej b3 b2 := h.frame rY fun a ha => mY a (by
     have hR : RODATA_LO = 0xfffa70 := rfl
     have hM : RO_MS = 0xffe7f0 := rfl
-    have h0 : RO_R0 = 0xffe4f0 := rfl
     unfold Prot at ha
     simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]; omega)
   have bY : BufAt y msg := hb.frame fun a ha => mY a (by

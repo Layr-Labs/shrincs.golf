@@ -94,7 +94,7 @@ theorem coef_eq {s t : MachineState} {a : Word} {cs : List Nat} (hm : ∀ a, t.g
 theorem dim_of {s : MachineState} {gd : GoodDigest} (h : DigMem s gd) : DigestInMem s gd := ⟨h.pos, h.leaf, h.own0, h.uLog, h.leaves, h.owners, h.words⟩
 
 /-- Ready for `pack_sig`. -/
-def Won (t : MachineState) (sig : Sig) : Prop := t.pc = mP 198 ∧ t.getReg .x2 = BitVec.ofNat 64 RO_R0 ∧ RodataAt t ∧ ∃ p nds gd, Encodable p ∧ (∀ x ∈ nds, InMerkle x) ∧
+def Won (t : MachineState) (sig : Sig) : Prop := t.pc = mP 198 ∧ t.getReg .x2 = BitVec.ofNat 64 RO_MS ∧ RodataAt t ∧ ∃ p nds gd, Encodable p ∧ (∀ x ∈ nds, InMerkle x) ∧
   (∀ j : Fin N_MERKLE, p.hi j = (nds.getD j.val 0).toNat / 2 ^ 120) ∧ p.stream = streamOf gd.pos nds ∧ PackMem t p nds ∧ DigestInMem t gd ∧ sig = encodeSig p
 
 def ATT_STEPS : Nat := (PRE_CYC + 90000000 + msCyc 4 + PC * mTop 4) + (PRE_BL + BG_BL) + (HS_CYC + HS_BL) + 1000
@@ -123,7 +123,6 @@ theorem att_run (P0 : Pre0Spec) (HS : HtSignSpec) (s : MachineState) (hpc : s.pc
   generalize HS_BL = B2 at *
   have hR : RODATA_LO = 0xfffa70 := rfl
   have hM : RO_MS = 0xffe7f0 := rfl
-  have h0 : RO_R0 = 0xffe4f0 := rfl
   have hB : MS_TAB_END = 0xdd3000 := rfl
   have hA : MS_STATE = 0x110000 := rfl
   have hU : ADDR_UB = 0x4900 := rfl
@@ -133,7 +132,7 @@ theorem att_run (P0 : Pre0Spec) (HS : HtSignSpec) (s : MachineState) (hpc : s.pc
   simp only [MemEqOutside, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at m1
   obtain ⟨u2, k2, y2, hk2, hy2, s2, ⟨p2, r2, m2⟩, dg2⟩ := decodeHmsgFields_spec codeAt_SG_decode_hmsg_fields u1 p1 ans gd cr
     (fun i hi => (m1 _ (by rw [show ADDR_HOUT = BitVec.ofNat 64 0x1040 from rfl, bv_ofNat_add, bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (ho i hi))
-    (h.fx.mt.keep fun n _ hn => m1 _ (by rw [bv_ofNat_toNat_of_lt hn]; omega)) hD v12 v13
+    (fun i hi => (m1 _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (h.fx.mt i hi)) hD v12 v13
   simp only [MemEqOutside, digestRange, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at m2
   rw [v1] at p2
   have s3 : Steps signImage u2 1 1 (t156.res.toState u2) := m_steps 156 1 t156 (by decide) u2 (p2.trans (by decide)) trivial
@@ -147,7 +146,7 @@ theorem att_run (P0 : Pre0Spec) (HS : HtSignSpec) (s : MachineState) (hpc : s.pc
     unfold Prot at ha; rw [m3, m2 a (by omega), m1 a (by omega)]
   have d3 : DigestInMem u3 gd := (dim_of (digMem_of dg2)).frame fun a _ => m3 a
   have M3 : ∀ a : Word, 0x1060 ≤ a.toNat ∧ a.toNat < 0x10a0 → u3.getMem a = u1.getMem a := fun a ha => by rw [m3, m2 a (by omega)]
-  have sp3 : (u3.getReg .x2).toNat = 0xffe4f0 := by rw [e3.rg.x2]; rfl
+  have sp3 : (u3.getReg .x2).toNat = 0xffe7f0 := by rw [e3.rg.x2]; rfl
   rw [signAttemptS_eq]
   refine srun (m := X5 + 90000000 + X1 + X4 + (X6 + X7) + (B + B2) + 100) ((s1.trans s2).trans s3) ?_ (by omega)
   refine sbind (SimRun.inv (P0 u3 seed t3 gd p3 e3.fx.ro e3.fx.tb d3 e3.fx.sd e3.fx.dp (by unfold StackMS MEMORY_BYTES; omega) (by omega)) (pre0_in seed t3 gd))
@@ -199,7 +198,7 @@ theorem att_run (P0 : Pre0Spec) (HS : HtSignSpec) (s : MachineState) (hpc : s.pc
     unfold Prot at ha; rw [m5, m4 a (by omega)]
   have d5 : DigestInMem u5 gd := d3.frame fun a ha => by rw [m5, m4 a (by omega)]
   have M5 : ∀ a : Word, 0x1060 ≤ a.toNat ∧ a.toNat < 0x10a0 → u5.getMem a = u1.getMem a := fun a ha => by rw [m5, m4 a (by omega), M3 a ha]
-  have sp5 : (u5.getReg .x2).toNat = 0xffe4f0 := by rw [e5.rg.x2]; rfl
+  have sp5 : (u5.getReg .x2).toNat = 0xffe7f0 := by rw [e5.rg.x2]; rfl
   refine srun (m := B + B2 + 50) s5' ?_ (by omega)
   refine sbind (SimRun.inv (HS u5 seed t3 gd s0 d0 f.top p5 e5.fx.ro e5.fx.tb d5 e5.fx.sd e5.fx.lv e5.fx.dp (by unfold StackMS MEMORY_BYTES; omega) (by omega)
       hlf hin hN5 (coef_eq m5 hC) wd5 fine.2 nL5 nR5 iL iR)
@@ -254,8 +253,8 @@ theorem att_run (P0 : Pre0Spec) (HS : HtSignSpec) (s : MachineState) (hpc : s.pc
 
 /-! ### The loop -/
 
-abbrev ATT_S : Nat := 894074220
-abbrev ATT_C : Nat := 1826888500
+abbrev ATT_S : Nat := 915372420
+abbrev ATT_C : Nat := 1848186700
 theorem att_num : ATT_STEPS = ATT_S ∧ ATT_CYC = ATT_C := by decide +kernel
 
 abbrev LOOP_STEPS (fuel rej : Nat) : Nat := fuel * 100 + (26 - rej) * ATT_S

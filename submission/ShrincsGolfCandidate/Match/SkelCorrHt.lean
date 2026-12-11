@@ -33,10 +33,10 @@ theorem foldchain_add (l tree lf c : Nat) (es : List Node) : ∀ a st b x, evalW
     rw [show a + 1 + b = (a + b) + 1 by omega, Scheme.Fold.foldChainM, Scheme.Fold.foldChainM, evalWithAnswerFn_bind, evalWithAnswerFn_bind,
       foldchain_add l tree lf c es a (st + 1) b, show st + 1 + a = st + (a + 1) by omega]
 
-theorem foldA_seven : ∀ l, foldA l + 3 = htL l
+theorem foldA_seven : ∀ l, foldA l + 7 = htL l
   | 0 | 1 | 2 | _ + 3 => rfl
 
-/-- The 3 absorbing chains, as a sequence that starts at `foldA l`. -/
+/-- The 7 absorbing chains, as a sequence that starts at `foldA l`. -/
 theorem eval_seq7 {α : Type} (f : Nat → OracleComp HashSpec α) (n a : Nat) : evalWithAnswerFn h (seqM f n a) = (List.range n).map fun j => evalWithAnswerFn h (f (a + j)) := by
   rw [S2795.Scheme.eval_seqM, List.range'_eq_map_range, List.map_map]; rfl
 
@@ -49,7 +49,7 @@ def cval (seed : BitVec 128) (l tree lf c st : Nat) : Node :=
   if c < foldA l then lowV h seed l tree lf c st
   else evalWithAnswerFn h (Scheme.Fold.foldChainM l tree lf c (lowEs h seed l tree lf) 0 st (startOf (coef h seed l tree (lf / 4)) lf c))
 def leafN (seed : BitVec 128) (l tree lf : Nat) : Node :=
-  merkleNodeOf (h (Scheme.Fold.wireFoldLeaf l tree lf ((List.range 3).map fun j => cval h seed l tree lf (foldA l + j) (htW l - 1))))
+  merkleNodeOf (h (Scheme.Fold.wireFoldLeaf l tree lf ((List.range 7).map fun j => cval h seed l tree lf (foldA l + j) (htW l - 1))))
 def opened (seed : BitVec 128) (l tree : Nat) (ds : List Nat) (lf : Nat) : List Node := (List.range (htL l)).map fun c => cval h seed l tree lf c (htW l - 1 - ds.getD c 0)
 
 theorem low_end (seed : BitVec 128) (l tree lf c : Nat) {d : Nat} (hc : c < foldA l) (hd : d ≤ htW l - 1) :
@@ -80,10 +80,10 @@ theorem eval_leaf (seed : BitVec 128) (l tree lf : Nat) {ds : List Nat} (hd : �
     have hv : evalWithAnswerFn h (htChainM l tree lf c 0 (htW l - 1 - ds.getD c 0) (startOf (coef h seed l tree (lf / 4)) lf c)) =
         cval h seed l tree lf c (htW l - 1 - ds.getD c 0) := by rw [cval, if_pos hc, lowV]
     simp only [evalWithAnswerFn_bind, evalWithAnswerFn_pure, hv, low_end h seed l tree lf c hc (hd c)]
-  have e2 : ((List.range 3).map fun j => evalWithAnswerFn h (do
+  have e2 : ((List.range 7).map fun j => evalWithAnswerFn h (do
       let mid ← Scheme.Fold.foldChainM l tree lf (foldA l + j) (lowEs h seed l tree lf) 0 (htW l - 1 - ds.getD (foldA l + j) 0) (startOf (coef h seed l tree (lf / 4)) lf (foldA l + j))
       let fin ← Scheme.Fold.foldChainM l tree lf (foldA l + j) (lowEs h seed l tree lf) (htW l - 1 - ds.getD (foldA l + j) 0) (ds.getD (foldA l + j) 0) mid
-      pure (fin, mid))) = (List.range 3).map fun j => (cval h seed l tree lf (foldA l + j) (htW l - 1), cval h seed l tree lf (foldA l + j) (htW l - 1 - ds.getD (foldA l + j) 0)) := by
+      pure (fin, mid))) = (List.range 7).map fun j => (cval h seed l tree lf (foldA l + j) (htW l - 1), cval h seed l tree lf (foldA l + j) (htW l - 1 - ds.getD (foldA l + j) 0)) := by
     refine List.map_congr_left fun j _ => ?_
     have hc : foldA l ≤ foldA l + j := Nat.le_add_right _ _
     have hv : evalWithAnswerFn h (Scheme.Fold.foldChainM l tree lf (foldA l + j) (lowEs h seed l tree lf) 0 (htW l - 1 - ds.getD (foldA l + j) 0)

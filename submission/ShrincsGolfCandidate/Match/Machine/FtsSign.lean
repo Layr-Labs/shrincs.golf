@@ -18,8 +18,8 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 set_option maxRecDepth 8000
 
 theorem eEnd15 : eEnd 15 = 46 := by decide
-theorem sums : rF 12000 15 + 1000 ≤ 90000000 ∧ rK 15 + 1000 ≤ 90000000 ∧ rB ownB 15 + (mTop 4 + 74680) + 200 ≤ BG_BL := by decide +kernel
-theorem hard_le : (ftsShape 4).hard ≤ 74680 ∧ (ftsShape 5).hard ≤ 74680 ∧ (ftsShape 6).hard ≤ 74680 := by decide +kernel
+theorem sums : rF 12000 15 + 1000 ≤ 90000000 ∧ rK 15 + 1000 ≤ 90000000 ∧ rB ownB 15 + (mTop 4 + 70828) + 200 ≤ BG_BL := by decide +kernel
+theorem hard_le : (ftsShape 4).hard ≤ 70828 ∧ (ftsShape 5).hard ≤ 70828 ∧ (ftsShape 6).hard ≤ 70828 := by decide +kernel
 theorem log2_tab : ∀ u < 7, ∀ i < 128, 2 ^ u ≤ i → i < 2 * 2 ^ u → Nat.log2 i = u := by decide +kernel
 
 theorem route_add {n o : Nat} : route n (2 ^ n + o) = route n o := by
@@ -50,7 +50,7 @@ theorem up0_frame {rs : List (Nat × Nat)} {s t : MachineState} {m : Word} (h : 
       rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega)]; exact Nat.mod_eq_of_lt (by omega)
     rw [← h.row i hi']
     exact hm _ (by rw [e]; exact hd _ (Or.inl (by omega)))
-  · have hV : htV 0 = 444 := rfl
+  · have hV : htV 0 = 443 := rfl
     have hA : dpA 0 = 0x28000 := rfl
     rw [← h.dp k hk x hx]
     rw [hA] at *
@@ -147,13 +147,13 @@ theorem bgsSign_spec (hM : MsUFSpec) (hO : OwnerSpec 12000 ownB) : BgsSpec := by
   have hcrT : cr < htCarryT 0 := by rw [hcr]; exact Nat.mod_lt _ (by decide)
   obtain ⟨L, hL⟩ : ∃ L, L = gd.pos.uLog := ⟨_, rfl⟩
   have hfull : full (ftsShape L) L = true := by rcases hU with h | h | h <;> rw [hL, h] <;> first | exact full_fts.1 | exact full_fts.2.1 | exact full_fts.2.2
-  have hhard : (ftsShape L).hard ≤ 74680 := by rcases hU with h | h | h <;> rw [hL, h] <;> first | exact hard_le.1 | exact hard_le.2.1 | exact hard_le.2.2
+  have hhard : (ftsShape L).hard ≤ 70828 := by rcases hU with h | h | h <;> rw [hL, h] <;> first | exact hard_le.1 | exact hard_le.2.1 | exact hard_le.2.2
   have htip : tip0 L = 2 ^ L := if_neg (by omega)
   have h64 : 16 ≤ 2 ^ L ∧ 2 ^ L ≤ 64 ∧ 2 ^ L % 16 = 0 := by rcases hU with h | h | h <;> rw [hL, h] <;> decide
   rw [← hL] at hown hU
   have h3 := h2.bind (ideal₂ := fun x => fin x <$> fullUP (upCtx (ftsCtx gd.pos.nat x.1) gd.pos.uLog 0 (htTree 0 gd.pos.nat) (gd.pos.leafAt 0)) (accU (skipOK 0) 0 cr)
-      (ftsShape gd.pos.uLog) gd.pos.uLog) (m₂ := 16 + (msCyc 4 + PC * mTop 4 + (mTop 4 + 74680)) + 120)
-    (P₂ := fun _ _ _ t o c => Ret s t callerClob (outR s gd) ∧ Cost c (msCyc 4 + PC * mTop 4 + 200) (mTop 4 + 74680) ∧ outV t gd o) (by
+      (ftsShape gd.pos.uLog) gd.pos.uLog) (m₂ := 16 + (msCyc 4 + PC * mTop 4 + (mTop 4 + 70828)) + 120)
+    (P₂ := fun _ _ _ t o c => Ret s t callerClob (outR s gd) ∧ Cost c (msCyc 4 + PC * mTop 4 + 200) (mTop 4 + 70828) ∧ outV t gd o) (by
     rintro u x c ⟨c, ⟨⟨pu, u8, nu, lu, u18, u21, ru, mu, gu, _, du⟩, _⟩, _, rfl⟩ _
     rw [if_pos (by decide)] at u8 nu
     rw [a2n, eEnd15, show gSlot (14 + 1 - 1) = 1 from rfl] at mu
@@ -297,7 +297,7 @@ theorem bgsSign_spec (hM : MsUFSpec) (hO : OwnerSpec 12000 ownB) : BgsSpec := by
         exact NodeAt.same m5 this
       · rw [hL] at nc
         exact (m5 _).trans nc)
-  refine h3.conseq (sum_fuel sums.1 (X := mTop 4 + 74680) ((Nat.add_le_add_right (Nat.le_add_left (mTop 4 + 74680) (rB ownB 15)) 200).trans sums.2.2)) ?_
+  refine h3.conseq (sum_fuel sums.1 (X := mTop 4 + 70828) ((Nat.add_le_add_right (Nat.le_add_left (mTop 4 + 70828) (rB ownB 15)) 200).trans sums.2.2)) ?_
   rintro t o c ⟨u, x, c1, c2, ⟨c', ⟨_, k1⟩, _, rfl⟩, _, ⟨g1, k2, g2⟩, _, rfl⟩ _
   exact ⟨g1, cost_mono (cost_add (cost_add (cost_steps (K := 14) le_rfl) k1) k2) (sum_cyc sums.2.1) (sum_bl sums.2.2), g2⟩
 

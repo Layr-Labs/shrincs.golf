@@ -20,14 +20,15 @@ theorem dig_lt (N : Nat) {i : Nat} (h : i < 185) : dig N i < smallRad.getD i 0 :
 
 /-! ### Expected words -/
 
-/-- Bit 120 of slots 128 to 132: all five bits in digit 14 (`k_tail = 0`). -/
-def bitT (_sig : Sig) (N : Nat) : Nat := dig N 14
+/-- Bit 120 of slots 128 to 132: three bits behind the stream, then digit 14. -/
+def bitT (sig : Sig) (N : Nat) : Nat := byt sig 2511 1 / 2 ^ 4 + dig N 14 * 2 ^ 4
 theorem bitT_lt (sig : Sig) (N : Nat) : bitT sig N < 2 ^ 64 := by
+  have h1 := byt_lt sig 2511 1
   have h2 := dig_lt N (i := 14) (by decide)
   have h3 := (smallRad_le 14 (by decide)).2.1 (by decide)
   unfold bitT; omega
 /-- Word that holds bit 120 of slot `i` as its lowest bit. -/
-def bitW (sig : Sig) (N i : Nat) : Nat := if i < 64 then byt sig 2583 8 / 2 ^ i else if i < 128 then byt sig 2591 8 / 2 ^ (i - 64) else bitT sig N / 2 ^ (i - 128)
+def bitW (sig : Sig) (N i : Nat) : Nat := if i < 64 then byt sig 2585 8 / 2 ^ i else if i < 128 then byt sig 2593 8 / 2 ^ (i - 64) else bitT sig N / 2 ^ (i - 128)
 /-- Second word of slot `i`. -/
 def slot1 (sig : Sig) (N i : Nat) : Nat := byt sig (15 * i) 15 / 2 ^ 64 + bitW sig N i % 2 * 2 ^ 56 + dig N (16 + i) * 2 ^ 57
 /-- Third word of slot `i`. -/
@@ -49,8 +50,8 @@ theorem Slots.keep {t u : MachineState} {sig : Sig} {N k : Nat} (h : Slots t sig
 
 /-- Salt and counters are in memory. -/
 structure Hd (t : MachineState) (sig : Sig) (N : Nat) : Prop where
-  r0 : t.getMem 0x1060#64 = BitVec.ofNat 64 (byt sig 2572 8)
-  r1 : t.getMem 0x1068#64 = BitVec.ofNat 64 (byt sig 2580 3 + dig N 15 * 2 ^ 24)
+  r0 : t.getMem 0x1060#64 = BitVec.ofNat 64 (byt sig 2574 8)
+  r1 : t.getMem 0x1068#64 = BitVec.ofNat 64 (byt sig 2582 3 + dig N 15 * 2 ^ 24)
   ctr : ∀ l < 4, t.getMem (BitVec.ofNat 64 (0x1070 + 8 * l)) = BitVec.ofNat 64 (dig N l)
 
 theorem Hd.keep {t u : MachineState} {sig : Sig} {N : Nat} (h : Hd t sig N) {rs : List (Nat × Nat)} (hm : MemEqOutside rs t u)
@@ -116,8 +117,8 @@ structure ChainI (s0 : MachineState) (sp : Nat) (sig : Sig) (N k : Nat) (t : Mac
   s1 : t.getReg .x9 = BitVec.ofNat 64 k
   s2 : t.getReg .x18 = 133#64
   s5 : t.getReg .x21 = BitVec.ofNat 64 (bitT sig N)
-  s6 : t.getReg .x22 = BitVec.ofNat 64 (byt sig 2583 8)
-  s7 : t.getReg .x23 = BitVec.ofNat 64 (byt sig 2591 8)
+  s6 : t.getReg .x22 = BitVec.ofNat 64 (byt sig 2585 8)
+  s7 : t.getReg .x23 = BitVec.ofNat 64 (byt sig 2593 8)
 
 theorem sub_imm (a k : Nat) (hk : k ≤ a) (ha : a < 2 ^ 64) : BitVec.ofNat 64 a + BitVec.ofNat 64 (2 ^ 64 - k) = BitVec.ofNat 64 (a - k) := by
   rw [bv_add_neg_imm (by rw [bv_ofNat_toNat_of_lt ha]; exact hk), bv_ofNat_toNat_of_lt ha]
@@ -128,11 +129,11 @@ theorem srl_num (x k : Nat) (hx : x < 2 ^ 64) (hk : k < 64) : BitVec.ofNat 64 x 
 /-- Choice of the word with bit 120; the first store happens here too. -/
 theorem bit_sel (sig : Sig) (N k p : Nat) (a b : Word) (hk : k < 133) (hp : p % 8 = 0 ∧ p < 2 ^ 20) (s : MachineState) (hpc : s.pc = PU 103)
     (h9 : s.getReg .x9 = BitVec.ofNat 64 k) (h10 : s.getReg .x10 = a) (h11 : s.getReg .x11 = b) (h20 : s.getReg .x20 = BitVec.ofNat 64 p)
-    (h21 : s.getReg .x21 = BitVec.ofNat 64 (bitT sig N)) (h22 : s.getReg .x22 = BitVec.ofNat 64 (byt sig 2583 8)) (h23 : s.getReg .x23 = BitVec.ofNat 64 (byt sig 2591 8)) :
+    (h21 : s.getReg .x21 = BitVec.ofNat 64 (bitT sig N)) (h22 : s.getReg .x22 = BitVec.ofNat 64 (byt sig 2585 8)) (h23 : s.getReg .x23 = BitVec.ofNat 64 (byt sig 2593 8)) :
     ∃ t, Go 9 s t ∧ t.pc = PU 116 ∧ t.getReg .x6 = BitVec.ofNat 64 (bitW sig N k) ∧ t.getReg .x10 = b ∧ RegsPreserved [.x5, .x6, .x7, .x10] s t ∧
       ∀ x, t.getMem x = if x = BitVec.ofNat 64 p then a else s.getMem x := by
-  have b6 := byt_lt sig 2583 8
-  have b7 := byt_lt sig 2591 8
+  have b6 := byt_lt sig 2585 8
+  have b7 := byt_lt sig 2593 8
   have b5 := bitT_lt sig N
   have g1 := go_sym cB 4 (by decide) (by decide) s hpc (by
     simp only [Result.obligs, cB.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h20, BitVec.add_zero, and_true]

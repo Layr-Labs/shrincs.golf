@@ -22,16 +22,16 @@ open ShrincsGolfCandidate.S2795.Sheet (FS)
 open ShrincsGolfCandidate.CodeW (words_spec)
 
 /-- The opening of layer 3 is the whole leaf: its absorbing chains need every ordinary end. -/
-def opC : Nat := htL 3 * (htW 3 - 1) + 1 + 5
+def opC : Nat := htL 3 * (htW 3 - 1) + 2 + 5
 /-- The sibling leaf, with the coefficients of its group. -/
-def sibC (l : Nat) : Nat := if l = 3 then 0 else htL l * (htW l - 1) + 1 + 5
+def sibC (l : Nat) : Nat := if l = 3 then 0 else htL l * (htW l - 1) + 2 + 5
 /-- Leaves of a tree without the sibling leaf. -/
 def lvsC (l : Nat) : Nat := tree l - (htN l - 2) - sibC l
 
 /-! ### Compressions -/
 
 /-- One leaf. -/
-def leafC (l : Nat) : Nat := htL l * (htW l - 1) + 1
+def leafC (l : Nat) : Nat := htL l * (htW l - 1) + 2
 
 theorem cost_leaf (h : Hash) (l tree lf : Nat) (co ds : List Nat) (hd : ∀ c, ds.getD c 0 ≤ htW l - 1) :
     compBlocks h (htLeafM l tree lf co ds) = leafC l := cost_htLeafD h l tree lf co ds hd

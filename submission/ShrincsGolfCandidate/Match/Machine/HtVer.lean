@@ -21,7 +21,7 @@ theorem htVerify_spec (s : MachineState) (hpc : s.pc = VF_PC_ht_verify) (gd : Go
     (htop : authTop * 2 ^ mBit 3 1 < MERKLE_RADIX) (hdp : ∀ l < 4, DpInMem s (dpA l) (htW l) (htV l)) (hsp : StackOK s 208) (hhi : (s.getReg .x2).toNat ≤ RODATA_LO)
     (hL : NodeRegs s .x10 .x11 .x12 msg.1) (hR : NodeRegs s .x13 .x14 .x15 msg.2) :
     SimRun verifyImage s (layersM gd.pos p authTop 3 0 msg) 112000 (fun t r c =>
-      Ret s t allClob [(0x1000, 0x1060), (0x1260, 0x1310), (0x1360, 0x1380), (0x1600, 0x1780), (0x3600, 0x38d0), stk s 208] ∧ Cost c 110000 1731 ∧
+      Ret s t allClob [(0x1000, 0x1060), (0x1260, 0x1310), (0x1360, 0x1380), (0x1600, 0x19c0), stk s 208] ∧ Cost c 110000 1739 ∧
       match r with
       | none => t.getReg .x10 = 0#64
       | some pk => t.getReg .x10 = 1#64 ∧ ∃ raw, HoutAt t raw ∧ pk = pkRootOf raw) :=

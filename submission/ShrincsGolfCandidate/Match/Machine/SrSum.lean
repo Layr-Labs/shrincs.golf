@@ -37,7 +37,7 @@ def msSum (k : Nat) (t : Tr) : Nat := cIn + 126 + wAll 206 t + twN k + 74 * tip0
 /-- The tree of table `k`. -/
 def tabTr (k : Nat) : Tr := if k < 4 then htShape k else ftsShape k
 /-- Room that is left. -/
-def left : Nat → Nat | 0 => 4000000 | 1 => 4000000 | 2 => 4000000 | 3 => 3000000 | 4 => 4000000 | 5 => 4000000 | _ => 4000000
+def left : Nat → Nat | 0 => 4700000 | 1 => 4000000 | 2 => 4700000 | 3 => 3100000 | 4 => 12600000 | 5 => 8800000 | _ => 4500000
 
 theorem sum_tab : ∀ k < 7, msSum k (tabTr k) + left k ≤ msCyc k := by decide +kernel
 

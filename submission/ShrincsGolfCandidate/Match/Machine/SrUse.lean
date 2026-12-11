@@ -285,37 +285,35 @@ theorem use_loop (hc : SrAt image b) (hT : TabOK T) (hL : LinkSpecB image b T) {
 
 /-- The mask of the usable buckets: one bucket for a left child. -/
 theorem mask_spec (hc : SrAt image b) (hT : TabOK T) {i : Nat} (hi : T.Nd i) (s : MachineState) (e : Env T s) (hA : AtN T s i) (hpc : s.pc = ad b 273) :
-    ∃ t β, Run image s t 8 ∧ t.pc = ad b 278 ∧ β ≤ T.bt i ∧ β = (if i % 2 = 0 then 0 else T.bt i) ∧ t.getReg .x31 = BitVec.ofNat 64 (2 ^ β - 1) ∧ RegsPreserved [.x5, .x31] s t ∧
+    ∃ t β, Run image s t 5 ∧ t.pc = ad b 278 ∧ β ≤ T.bt i ∧ β = (if i % 2 = 0 then 0 else T.bt i) ∧ t.getReg .x31 = BitVec.ofNat 64 (2 ^ β - 1) ∧ RegsPreserved [.x5, .x31] s t ∧
       ∀ a, t.getMem a = s.getMem a := by
   have hM : MEMORY_BYTES = 2 ^ 24 := rfl
   have hES : aES = 0x128000 := rfl
   have i2 := hi.2
   have t2 := hT.tip0.2
-  obtain ⟨s2, r2, p2, y31, g2, m2⟩ : ∃ s2, Run image s s2 3 ∧ s2.pc = ad b 276 ∧ s2.getReg .x31 = BitVec.ofNat 64 (2 ^ T.bt i - 1) ∧ RegsPreserved [.x31] s s2 ∧ ∀ a, s2.getMem a = s.getMem a := by
-    obtain ⟨s1, t1, x31, m1⟩ := u273 hc.search s hpc
-    rw [hA.1, e.s4, tn (by omega), tn (by omega)] at t1
+  obtain ⟨s1, t1, -, x31, m1⟩ := u273 hc.search s hpc
+  have ev : s.getReg .x8 &&& 1#64 = 0#64 ↔ i % 2 = 0 := by
+    rw [hA.1, and1]
+    rcases Nat.mod_two_eq_zero_or_one i with h | h <;> rw [h] <;> decide
+  rw [if_congr ev rfl rfl] at t1
+  by_cases c : i % 2 = 0
+  · rw [if_pos c] at t1
+    exact ⟨s1, 0, t1.toRun.mn (by omega), t1.pc, Nat.zero_le _, (if_pos c).symm, x31, t1.regs, m1⟩
+  · rw [if_neg c] at t1
+    obtain ⟨s2, t2', m2⟩ := u276 hc.search s1 t1.pc
+    rw [t1.keep .x8, t1.keep .x20, hA.1, e.s4, tn (by omega), tn (by omega)] at t2'
+    have k2 : ∀ r, s2.getReg r = s1.getReg r := fun r => t2'.regs r (by simp)
     have hb := (hT.bt i hi).2.2
     by_cases c' : i < T.tip0
-    · rw [if_pos c'] at t1 hb
+    · rw [if_pos c'] at t2' hb
       have w3 := rowW hT e hi (k := 3) (by omega)
       have v3 := rowOk hT hi (k := 3) (by omega)
-      rw [← ad8, ← hA.2, ← t1.keep .x9] at w3 v3
-      obtain ⟨s2, t2', y31, m2⟩ := u275 hc.search s1 t1.pc v3
-      exact ⟨s2, t1.toRun.tr t2'.toRun, t2'.pc, by rw [y31, m1, ← hb]; exact w3,
-        t1.regs.trans t2'.regs (fun _ h => h) (fun _ h => h), fun a => (m2 a).trans (m1 a)⟩
-    · rw [if_neg c'] at t1 hb
-      exact ⟨s1, t1.toRun.mn (by omega), t1.pc, by rw [x31, e.s7, hb]; cases T.few <;> rfl, t1.regs, m1⟩
-  obtain ⟨s3, r3, p3, g3, -, z31, m3⟩ := u276 hc.search s2 p2
-  have hx8 : s2.getReg .x8 = BitVec.ofNat 64 i := (g2 .x8 (by decide)).trans hA.1
-  rw [y31, hx8, and1] at z31
-  have g23 : RegsPreserved [.x5, .x31] s s3 := g2.trans g3 (by decide) (fun _ h => h)
-  have m23 : ∀ a, s3.getMem a = s.getMem a := fun a => (m3 a).trans (m2 a)
-  by_cases c : i % 2 = 0
-  · refine ⟨s3, 0, r2.tr r3, p3, Nat.zero_le _, (if_pos c).symm, ?_, g23, m23⟩
-    rw [z31, c]; simp
-  · refine ⟨s3, T.bt i, r2.tr r3, p3, le_rfl, (if_neg c).symm, ?_, g23, m23⟩
-    have h1 : i % 2 = 1 := by omega
-    rw [z31, h1]; simp
+      rw [← ad8, ← hA.2, ← t1.keep .x9, ← k2] at w3 v3
+      obtain ⟨s3, t3, y31, m3⟩ := u277 hc.search s2 t2'.pc v3
+      exact ⟨s3, T.bt i, ((t1.toRun.tr t2'.toRun).tr t3.toRun).mn (by omega), t3.pc, le_rfl, (if_neg c).symm, by rw [y31, m2, m1, ← hb]; exact w3,
+        fun r hr => by rw [t3.regs r (fun h => hr (List.mem_cons_of_mem _ h)), k2, t1.regs r hr], fun a => by rw [m3, m2, m1]⟩
+    · rw [if_neg c'] at t2' hb
+      exact ⟨s2, T.bt i, (t1.toRun.tr t2'.toRun).mn (by omega), t2'.pc, le_rfl, (if_neg c).symm, by rw [k2, x31, hb]; rfl, fun r hr => by rw [k2, t1.regs r hr], fun a => by rw [m2, m1]⟩
 
 theorem inB_zero {es : List PEnt} (L : List Nat) : inB 0 es L 0 = L := by unfold inB; simp [Nat.mod_one]
 

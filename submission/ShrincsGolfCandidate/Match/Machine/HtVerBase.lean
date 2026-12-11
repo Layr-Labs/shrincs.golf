@@ -90,12 +90,12 @@ structure Env (s0 : MachineState) (gd : GoodDigest) (p : ParsedSig) (authTop : N
   spLo : 0x200000 + 208 ≤ (s0.getReg .x2).toNat
   spHi : (s0.getReg .x2).toNat ≤ RODATA_LO
 
-abbrev rng (s0 : MachineState) : List (Nat × Nat) := [(0x1000, 0x1060), (0x1260, 0x1310), (0x1360, 0x1380), (0x1600, 0x1780), (0x3600, 0x38d0), stk s0 208]
+abbrev rng (s0 : MachineState) : List (Nat × Nat) := [(0x1000, 0x1060), (0x1260, 0x1310), (0x1360, 0x1380), (0x1600, 0x19c0), stk s0 208]
 abbrev Fr (s0 s : MachineState) : Prop := MemEqOutside (rng s0) s0 s
 
 /-- Addresses that the whole run leaves alone. -/
-def Saf (n : Nat) : Prop := (0x1060 ≤ n ∧ n < 0x1260) ∨ (0x1310 ≤ n ∧ n < 0x1360) ∨ (0x1380 ≤ n ∧ n < 0x1600) ∨ (0x1780 ≤ n ∧ n < 0x3600) ∨
-  (0x38d0 ≤ n ∧ n < 0x200000) ∨ (0xfffa70 ≤ n ∧ n < 0x1000000)
+def Saf (n : Nat) : Prop := (0x1060 ≤ n ∧ n < 0x1260) ∨ (0x1310 ≤ n ∧ n < 0x1360) ∨ (0x1380 ≤ n ∧ n < 0x1600) ∨ (0x19c0 ≤ n ∧ n < 0x200000) ∨
+  (0xfffa70 ≤ n ∧ n < 0x1000000)
 
 /-- Stack pointer inside the routine. -/
 def spn (s0 : MachineState) : Nat := (s0.getReg .x2).toNat - 160
@@ -115,7 +115,7 @@ theorem Env.get (E : Env s0 gd p authTop) {s : MachineState} (h : Fr s0 s) (n : 
   rw [bv_ofNat_toNat_of_lt hlt]
   unfold Saf at hn
   simp only [rng, stk, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [h4] <;> omega
+  rcases hr with rfl | rfl | rfl | rfl | rfl <;> simp only [h4] <;> omega
 
 theorem Env.node (E : Env s0 gd p authTop) {s : MachineState} (h : Fr s0 s) (n : Nat) (nd : Node) (hn : NodeAt s0 (BitVec.ofNat 64 n) nd)
     (h0 : Saf n) (h1 : Saf (n + 8)) (h2 : Saf (n + 16)) : NdA s n nd := by

@@ -15,7 +15,7 @@ theorem err_up {l : Nat} (hl : l < 3) : errF (1 / 2 ^ 126) (shp (htShape l)) ≤
   exacts [err_ht0, err_ht1, err_ht2]
 
 /-- Short lists, twins and refused words of tree `l`. -/
-noncomputable def eU (l : Nat) : ℝ := wHt l + 1 / 2 ^ 52
+noncomputable def eU (l : Nat) : ℝ := wHt l + 1 / 2 ^ 77
 theorem eU_nonneg (l : Nat) : 0 ≤ eU l := by unfold eU wHt; split <;> positivity
 theorem eU_room {l : Nat} (hl : l < 3) : eU l ≤ 1 / 2 ^ htB (l + 1) * (1 / 1000) := by
   interval_cases l <;> norm_num [eU, wHt, htB]
@@ -50,7 +50,7 @@ theorem errG_up {l : Nat} (hl : l < 3) : errG (1 / 2 ^ 126) (shp (htShape l)) �
 theorem errG_31 {l : Nat} (hl : l < 3) : errG (1 / 2 ^ 126) (shp (htShape l)) ≤ 1 / 2 ^ 31 := by
   have h := eU_le hl
   have e : (1 : ℝ) / 2 ^ 32 + 1 / 2 ^ 85 ≤ 1 / 2 ^ 31 := by norm_num
-  have h0 : (0 : ℝ) ≤ 1 / 2 ^ 52 := by positivity
+  have h0 : (0 : ℝ) ≤ 1 / 2 ^ 77 := by positivity
   unfold eU at h
   linarith [errG_up hl]
 

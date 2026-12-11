@@ -14,9 +14,9 @@ namespace P512G
 set_option maxRecDepth 1000000
 set_option exponentiation.threshold 1000000
 clit WuT4 := wX 4 1229 1024
-clit uT4 := gnT 8 29 28 255 B480 P64 Q40 WuT4 4 1 B11 C11
-theorem uT4_k : chT 8 29 28 255 B480 P64 Q40 WuT4 4 1 B11 C11 uT4 = true := by decide +kernel
-theorem uT4_ok : chT 8 29 28 255 B480 P64 Q40 (wX 4 1229 1024) 4 1 B11 C11 uT4 = true := (by decide +kernel : WuT4 = wX 4 1229 1024) ▸ uT4_k
+clit uT4 := gnT 8 29 28 167 B480 P64 Q40 WuT4 4 1 B11 C11
+theorem uT4_k : chT 8 29 28 167 B480 P64 Q40 WuT4 4 1 B11 C11 uT4 = true := by decide +kernel
+theorem uT4_ok : chT 8 29 28 167 B480 P64 Q40 (wX 4 1229 1024) 4 1 B11 C11 uT4 = true := (by decide +kernel : WuT4 = wX 4 1229 1024) ▸ uT4_k
 end P512G
 namespace P512G
 set_option maxRecDepth 1000000
@@ -31,7 +31,7 @@ namespace P512G
 set_option maxRecDepth 1000000
 set_option exponentiation.threshold 1000000
 clit WuT1 := wX 1 1229 1024
-clit uT1 := gnT 8 29 28 255 B480 P64 Q40 WuT1 1 3 B13 C13
-theorem uT1_k : chT 8 29 28 255 B480 P64 Q40 WuT1 1 3 B13 C13 uT1 = true := by decide +kernel
-theorem uT1_ok : chT 8 29 28 255 B480 P64 Q40 (wX 1 1229 1024) 1 3 B13 C13 uT1 = true := (by decide +kernel : WuT1 = wX 1 1229 1024) ▸ uT1_k
+clit uT1 := gnT 8 29 28 167 B480 P64 Q40 WuT1 1 3 B13 C13
+theorem uT1_k : chT 8 29 28 167 B480 P64 Q40 WuT1 1 3 B13 C13 uT1 = true := by decide +kernel
+theorem uT1_ok : chT 8 29 28 167 B480 P64 Q40 (wX 1 1229 1024) 1 3 B13 C13 uT1 = true := (by decide +kernel : WuT1 = wX 1 1229 1024) ▸ uT1_k
 end P512G

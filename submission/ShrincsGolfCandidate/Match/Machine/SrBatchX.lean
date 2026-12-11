@@ -182,7 +182,7 @@ theorem xS (hc : SrAt image b) (hT : TabOK T) {i rd k x : Nat} {s0 : MachineStat
       · rw [if_neg ht] at r8
         have e31 := b20.2.2
         rw [if_neg ht] at e31
-        exact ⟨s8, r8.r.up (by omega), r8.pc, h5, by rw [h31, U7.env.s7, e31]; cases T.few <;> rfl, r8.regs, m8⟩
+        exact ⟨s8, r8.r.up (by omega), r8.pc, h5, by rw [h31, e31]; rfl, r8.regs, m8⟩
     have U9 := U7.nop hT hi ho (fun r hr => k9 r (by revert r; decide)) m9
     -- the bucket of the partners
     set v := (l.es.getD x0 default).v with hv

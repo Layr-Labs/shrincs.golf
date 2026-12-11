@@ -48,10 +48,10 @@ theorem leaf_step (co : List Nat) (cb : Word) (hcb : cb = ADDR_COEF_A ∨ cb = A
   have mem1 : MemEqOutside (treeW F l H opn) s t1 := fun b hb => by
     rw [m1 b, I.mem b hb]
     simp only [treeW] at hb; rngs at hb ⊢
-    refine ⟨hb.1, hb.2.1, hb.2.2.1, ?_, by omega⟩
+    refine ⟨hb.1, hb.2.1, ?_, by omega⟩
     rcases hiR with e | ⟨_, _, e, _⟩
     · rw [e]; exact Or.inr (Nat.zero_le _)
-    · rw [e]; exact hb.2.2.2.2.2.1
+    · rw [e]; exact hb.2.2.2.2.1
   have R1 := I.regs.keep r1 kR
   obtain ⟨t2, a2, p2, r2, m2, x10, x11, x13, x14, x15⟩ := trR_spec hT t1 p1 R1 (C.still mem1).1 C.M8 C.Mhi
   obtain ⟨t3, a3, p3, ra3, r3, m3⟩ := call_step hT.ht_tree_c2 t2 p2
@@ -66,16 +66,16 @@ theorem leaf_step (co : List Nat) (cb : Word) (hcb : cb = ADDR_COEF_A ∨ cb = A
     exact (r4 r (h1 r hr).1).trans (r3 r (h1 r hr).2)
   have R5 : RegsPreserved (.x22 :: callerClob) t t5 :=
     ((r1.trans R4 (fun _ h => h) (fun _ h => h)).trans r5 (c := .x22 :: callerClob) (fun _ h => List.mem_cons_of_mem _ h) (by decide))
-  have M5 : MemEqOutside [(0x1000, 0x1060), (0x1600, 0x1780), (0x3600, 0x38d0), iR, (F - 160, F), (H + 32 * leafSlot l i, H + 32 * leafSlot l i + 32)] t t5 := fun b hb => by
+  have M5 : MemEqOutside [(0x1000, 0x1060), (0x1600, 0x19c0), iR, (F - 160, F), (H + 32 * leafSlot l i, H + 32 * leafSlot l i + 32)] t t5 := fun b hb => by
     rngs at hb
-    rw [m5 b (by rngs; exact hb.2.2.2.2.2), M4, m1 b (by rngs; exact ⟨hb.1, hb.2.1, hb.2.2.1, hb.2.2.2.1, hb.2.2.2.2.1⟩)]
+    rw [m5 b (by rngs; exact hb.2.2.2.2), M4, m1 b (by rngs; exact ⟨hb.1, hb.2.1, hb.2.2.1, hb.2.2.2.1⟩)]
   have hlen := I.len
   have hiR' : iR = (0, 0) ∨ 0x2000 ≤ iR.1 ∧ iR.2 ≤ 0x30a0 := hiR.imp id fun h => ⟨h.1, h.2.1⟩
   -- addresses that this round leaves alone
-  have K : ∀ b : Word, (0x1780 ≤ b.toNat ∧ b.toNat < 0x2000 ∨ 0x30a0 ≤ b.toNat ∧ b.toNat < 0x3600 ∨ 0x38d0 ≤ b.toNat) → (b.toNat < F - 160 ∨ F ≤ b.toNat) →
+  have K : ∀ b : Word, (0x19c0 ≤ b.toNat ∧ b.toNat < 0x2000 ∨ 0x30a0 ≤ b.toNat) → (b.toNat < F - 160 ∨ F ≤ b.toNat) →
       (b.toNat < H + 32 * leafSlot l i ∨ H + 32 * leafSlot l i + 32 ≤ b.toNat) → t5.getMem b = t.getMem b := fun b h1 h2 h3 => M5 b (by
     rngs
-    refine ⟨by omega, by omega, by omega, ?_, h2, h3⟩
+    refine ⟨by omega, by omega, ?_, h2, h3⟩
     rcases hiR' with e | e
     · rw [e]; exact Or.inr (Nat.zero_le _)
     · omega)
@@ -121,7 +121,7 @@ theorem leaf_step (co : List Nat) (cb : Word) (hcb : cb = ADDR_COEF_A ∨ cb = A
     have hbn : cb.toNat = 0x4100 ∨ cb.toNat = 0x4300 := by rcases hcb with rfl | rfl <;> decide
     refine coef_keep M5 hco (cbuf hcb) ?_
     rngs
-    refine ⟨by omega, by omega, by omega, ?_, by omega, by omega⟩
+    refine ⟨by omega, by omega, ?_, by omega, by omega⟩
     rcases hiR' with e | e
     · rw [e]; exact Or.inr (Nat.zero_le _)
     · omega

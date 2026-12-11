@@ -24,7 +24,7 @@ namespace TreeT
 
 /-- Memory that the leaf loop and the search change. -/
 def treeUW (F l : Nat) (opn : Nat) : List (Nat × Nat) :=
-  uMem ++ [(0x1600, 0x1780), (0x3600, 0x38d0), (0x4000, 0x40a0), (0x4100, 0x4228), opR l (some opn), (0x100000 + 64, 0x100000 + 64 * 2 ^ htHeight l), (MS_STATE, MS_TAB_END), (F - 192, F + 112)]
+  uMem ++ [(0x1600, 0x19c0), (0x4000, 0x40a0), (0x4100, 0x4228), opR l (some opn), (0x100000 + 64, 0x100000 + 64 * 2 ^ htHeight l), (MS_STATE, MS_TAB_END), (F - 192, F + 112)]
 
 theorem treeU_run (hMs : MsUSpec) {s : MachineState} {F l tree M tr lf cr opn : Nat} {pr op mu tab : Word} {seed : BitVec 128} {pre : Option Pre} {ds : List Nat}
     (C : TreeCtx s F l tree 0x100000 M pr op seed pre (some opn) ds) (hl3 : l < 3) (hFs : MS_TAB_END + 192 ≤ F) (htr : tree < 2 ^ 64) (hrt : tr < 2 ^ 64) (hlf : lf < htN (l + 1))
@@ -79,7 +79,7 @@ theorem treeU_run (hMs : MsUSpec) {s : MachineState} {F l tree M tr lf cr opn : 
     have hn : (tab + BitVec.ofNat 64 (8 * i)).toNat = tab.toNat + 8 * i := by rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
     rw [M4, I2.mem _ (by
       simp only [treeW]; rngs; rw [hn]
-      refine ⟨by omega, by omega, by omega, by omega, by omega, ?_, ?_, by omega⟩
+      refine ⟨by omega, by omega, by omega, by omega, ?_, ?_, by omega⟩
       · rcases hoR with ⟨_, e⟩ | ⟨e1, e2, _⟩
         · rw [e]; exact Or.inr (Nat.zero_le _)
         · omega
@@ -93,7 +93,7 @@ theorem treeU_run (hMs : MsUSpec) {s : MachineState} {F l tree M tr lf cr opn : 
     rw [M4, I2.mem _ (by
       simp only [treeW]; rngs
       have : 2 ^ htHeight l ≤ 1024 := by rcases layer_cases C.hl with h | h | h | h <;> rw [h] <;> decide
-      refine ⟨by omega, by omega, by omega, by omega, by omega, ?_, by omega, by omega⟩
+      refine ⟨by omega, by omega, by omega, by omega, ?_, by omega, by omega⟩
       rcases hoR with ⟨h, _⟩ | ⟨e1, e2, _⟩
       · cases h
       · omega)]
@@ -143,7 +143,7 @@ theorem treeU_run (hMs : MsUSpec) {s : MachineState} {F l tree M tr lf cr opn : 
   · have hb' := hb
     simp only [treeUW, uMem, List.cons_append, List.nil_append, ADDR_UB, MS_STATE, MS_TAB_END, ← hHdef] at hb'
     rngs at hb'
-    rw [M6 b (by rngs; omega), I2.mem b (by simp only [treeW]; rngs; obtain ⟨h1, _, _, h4, h5, h6, h7, h8, h9, _, h10⟩ := hb'; exact ⟨h1, h4, h5, h6, h7, h8, h9, by omega⟩)]
+    rw [M6 b (by rngs; omega), I2.mem b (by simp only [treeW]; rngs; obtain ⟨h1, _, _, h4, h5, h6, h7, h8, _, h9⟩ := hb'; exact ⟨h1, h4, h5, h6, h7, h8, by omega⟩)]
   · refine cost_mono (cost_add (cost_steps _ _) (cost_add hc2 (cost_add (cost_steps _ _) (cost_add hc5 (cost_steps _ _))))) ?_ ?_ <;> (try unfold trCyc) <;> (try unfold trBl) <;> omega
   · have hb := leafSlot_bd C.hl hi
     have hb2 := leafSlot_tip C.hl hi

@@ -92,8 +92,8 @@ theorem joint60 {i : ℕ} (hi : i ∈ [0, 1, 2, 4, 5, 6]) {t : Tr} (ht : shp t =
   have z0 : (0 : ℝ) ≤ zr := zero_le_one.trans zr_one
   have hM : MoU merkleNodeOf rsd A zr (shp t) ≤ (J i).R / S := by rw [ht]; exact mou60 hi (ht ▸ hb.bal) A hA
   have hE : errG (1 / 2 ^ 126) (shp t) * zr ^ hc60 i ≤ M / S := by rw [ht]; exact rare hi
-  have hn : (((J i).R : ℝ) + M) * 10 ^ 10 ≤ SrN (lay i) * (pwL 18446798701602677371 16 (nodes i + X i - 1) : ℕ) := by exact_mod_cast hn
-  have g := hn.trans (mul_le_mul_of_nonneg_left (pwL_le z0 zr_lo 16 _ hx) (Nat.cast_nonneg _))
+  have hn : (((J i).R : ℝ) + M) * 10 ^ 10 ≤ SrN (lay i) * (pwL 18446798701602677371 15 (nodes i + X i - 1) : ℕ) := by exact_mod_cast hn
+  have g := hn.trans (mul_le_mul_of_nonneg_left (pwL_le z0 zr_lo 15 _ hx) (Nat.cast_nonneg _))
   have g5 : ((J i).R : ℝ) / S + M / S ≤ SrN (lay i) / 10 ^ 10 * zr ^ (nodes i + X i - 1) := by
     rw [← add_div, div_le_iff₀ S_pos, div_mul_eq_mul_div, div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
     linarith
@@ -176,7 +176,7 @@ include hS hc hf hw hb h1
 /-- **The top tree when signing.** -/
 theorem top60 : Pays S' (ENNReal.ofReal (zR 3744996)) c t k (nodes 3 + X 3) := by
   obtain ⟨p1, -, p3, -, p5, p6⟩ := pays3
-  have hR : Mo merkleNodeOf rsd (zR 3744996) (shp t) 1 ≤ (19164376260842254433 : ℕ) / S := by
+  have hR : Mo merkleNodeOf rsd (zR 3744996) (shp t) 1 ≤ (19164712031269060826 : ℕ) / S := by
     obtain ⟨n, l, r, hj, a1, a2, a3, a4⟩ := fits_ok fit3.1
     have hb := hb.bal
     rw [ht, hj] at hb ⊢
@@ -187,7 +187,7 @@ theorem top60 : Pays S' (ENNReal.ofReal (zR 3744996)) c t k (nodes 3 + X 3) := b
 /-- **The top tree in keygen.** -/
 theorem key60 : Pays S' (ENNReal.ofReal (zR 395263)) c t k (nodes 3 + XK) := by
   obtain ⟨-, p2, -, p4, p5, p6⟩ := pays3
-  have hR : Mo merkleNodeOf rsd (zR 395263) (shp t) 1 ≤ (26506828250875212235 : ℕ) / S := by
+  have hR : Mo merkleNodeOf rsd (zR 395263) (shp t) 1 ≤ (26511318555979273138 : ℕ) / S := by
     obtain ⟨n, l, r, hj, a1, a2, a3, a4⟩ := fits_ok fit3.2
     have hb := hb.bal
     rw [ht, hj] at hb ⊢

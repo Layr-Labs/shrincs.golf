@@ -30,8 +30,8 @@ theorem cP12 : ow1 2 313 0 (fun L => bN (eq3 L OP12)) = 1 := by decide +kernel
 theorem cN12 : ow1 2 313 1 (fun L => bN (eq3 L ON12)) = 1 := by decide +kernel
 
 /-- Own signatures of rounds 1 and 0 by sign. -/
-noncomputable abbrev O1 (m W neg : ℕ) : List (List (List ℕ)) := OWT (g4 P512G.N1) 255 m W neg 6 7 7 4 ((2 ^ W) ^ 16 + 7) 4 2 1
-noncomputable abbrev O0 (m W neg : ℕ) : List (List (List ℕ)) := OWT (g4 P512G.N0) 255 m W neg 4 6 8 8 (2 * (2 ^ W) ^ 16 + 6) ((2 ^ W) ^ 16 + 3) 2 1
+noncomputable abbrev O1 (m W neg : ℕ) : List (List (List ℕ)) := OWT 167 m W neg 6 7 7 4 ((2 ^ W) ^ 16 + 7) 4 2 1
+noncomputable abbrev O0 (m W neg : ℕ) : List (List (List ℕ)) := OWT 173 m W neg 4 6 8 8 (2 * (2 ^ W) ^ 16 + 6) ((2 ^ W) ^ 16 + 3) 2 1
 theorem o1 {m W neg : ℕ} {C : List (List (List ℕ))} (h : ow1 m W neg (fun L => bN (eq3 L C)) = 1) : O1 m W neg = C := by rw [ow1_eq] at h; exact eq3_ok (bN_ok h)
 theorem o0 {m W neg : ℕ} {C : List (List (List ℕ))} (h : ow0 m W neg (fun L => bN (eq3 L C)) = 1) : O0 m W neg = C := by rw [ow0_eq] at h; exact eq3_ok (bN_ok h)
 theorem ot1 : (O1 1 288 0 = OP11 ∧ O1 1 288 1 = ON11) ∧ O1 2 313 0 = OP12 ∧ O1 2 313 1 = ON12 := ⟨⟨o1 cP11, o1 cN11⟩, o1 cP12, o1 cN12⟩

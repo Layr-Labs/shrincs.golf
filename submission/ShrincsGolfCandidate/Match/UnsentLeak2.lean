@@ -291,7 +291,7 @@ end
 /-! ### The search -/
 
 /-- Bound for `SKIP_K + 1` refused words among `n` offers. -/
-noncomputable def many (A : Judge) (n : Nat) : ℝ≥0∞ := (1 + sig A.bad * 48) ^ n / 48 ^ (SKIP_K + 1)
+noncomputable def many (A : Judge) (n : Nat) : ℝ≥0∞ := (1 + sig A.bad * 256) ^ n / 256 ^ (SKIP_K + 1)
 /-- What a failed search shows on a good hash. -/
 def Lost (A : Judge) (M : Query → Bool) (n : Nat) (L : Lg) : Prop := (Rej A M L ∧ num M L = n) ∨ SKIP_K + 1 ≤ nb M A.bad L
 

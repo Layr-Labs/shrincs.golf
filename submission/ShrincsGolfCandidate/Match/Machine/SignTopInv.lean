@@ -569,7 +569,7 @@ def ChOk (l : Nat) (cs : List Node) : Prop := cs.length = htL l ∧ ∀ x ∈ cs
 theorem foldChain_in (l tree lf ch : Nat) (es : List Node) : ∀ n st nd, InChain nd → Leaves InChain (Scheme.Fold.foldChainM l tree lf ch es st n nd)
   | 0, _, _, h => lv_pure h
   | n + 1, st, _, _ => lv_bind (lv_query _ fun _ => trivial) fun a _ => foldChain_in l tree lf ch es n (st + 1) _ (Corr.inChain_chainNodeOf a)
-theorem foldA_add (l : Nat) : Fold.foldA l + 3 = htL l := by
+theorem foldA_add (l : Nat) : Fold.foldA l + 7 = htL l := by
   unfold Fold.foldA; unfold htL; split <;> rfl
 
 theorem htLeaf_in (l tree lf : Nat) (co ds : List Nat) : Leaves (fun r => InMerkle r.1 ∧ ChOk l r.2) (htLeafM l tree lf co ds) := by

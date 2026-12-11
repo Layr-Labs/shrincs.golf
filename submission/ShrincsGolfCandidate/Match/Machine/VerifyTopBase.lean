@@ -180,9 +180,6 @@ shrincs_block v62 := symRun {} ((CODE_vf_start.drop 42).take 5) (PV 42) 40
 shrincs_block v73 := symRun {} ((CODE_vf_start.drop 47).take 4) (PV 47) 40
 shrincs_block v61 := symRun {} ((CODE_vf_start.drop 51).take 1) (PV 51) 40
 shrincs_block v86 := symRun {} ((CODE_vf_start.drop 52).take 3) (PV 52) 40
-shrincs_block v91 := symRun {} ((CODE_vf_start.drop 55).take 3) (PV 55) 40
-shrincs_block v94 := symRun {} ((CODE_vf_start.drop 58).take 2) (PV 58) 40
-shrincs_block v97 := symRun {} ((CODE_vf_start.drop 60).take 2) (PV 60) 40
-shrincs_block v98 := symRun {} ((CODE_vf_start.drop 61).take 1) (PV 61) 40
+shrincs_block v91 := symRun {} ((CODE_vf_start.drop 55).take 4) (PV 55) 40
 
 end ShrincsGolfCandidate.S2769.Machine.VerifyTopP

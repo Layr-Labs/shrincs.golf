@@ -28,14 +28,16 @@ private theorem codeAt_lz : CodeAt verifyImage vf_lz NibbleTail.vfWords := by
   have h : (verifyImage.code.drop 1104).take 16 = NibbleTail.vfWords := by decide +kernel
   exact h ▸ List.take_prefix 16 (verifyImage.code.drop 1104)
 
-private def exitCode : List (BitVec 32) := [0x00ffe137#32, 0x4f010113#32, 0x000011b7#32, 0xd1cff06f#32]
+private def exitCode : List (BitVec 32) := [0xf71fe06f#32]
 private abbrev vf_exit : BitVec 64 := 0x2180#64
 private theorem codeAt_exit : CodeAt verifyImage vf_exit exitCode := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 1120).take 4 = exitCode := by decide +kernel
-  exact h ▸ List.take_prefix 4 (verifyImage.code.drop 1120)
+  have h : (verifyImage.code.drop 1120).take 1 = exitCode := by decide +kernel
+  exact h ▸ List.take_prefix 1 (verifyImage.code.drop 1120)
 
 shrincs_block vfExit := symRun {} exitCode vf_exit 6
+-- The exit code goes on in the three words after the exit call of `vf_start`.
+shrincs_block vfExit2 := symRun {} ((CODE_vf_start.drop 60).take 3) (VF_PC_vf_start + BitVec.ofNat 64 (4 * 60)) 6
 
 theorem vf_rodec (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0xfffdd0#64) (hin : BootAt s) :
     ∃ t, Steps verifyImage s 14935 14935 t ∧ t.pc = VF_PC_unpack_sig ∧
@@ -51,7 +53,7 @@ theorem vf_rodec (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2
     rw [hs1, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (Ne.symm (by simpa using hr))]
   have hs1m : ∀ a, s1.getMem a = s.getMem a := fun a => by
     rw [hs1, MachineState.getMem_setPC, MachineState.getMem_setReg]
-  obtain ⟨z, hz, zpc, zsp, z6, z4, hleb, zr0, zr1, zr14, zmt, zm, zr⟩ := MtExpand.run vf_mt s1
+  obtain ⟨z, hz, zpc, zsp, z6, z4, hleb, zr0, zr1, zr14, zmt, zm, zr, z3⟩ := MtExpand.run vf_mt s1
     (by change s.pc + _ = _; rw [hpc]; decide) (by rw [hs1r .x2 (by decide), hsp])
     (hin.of_getMem_eq fun a _ => hs1m a)
   obtain ⟨s2, h2, s2pc, s2sp, s2dst, mainWords, mainMem, mainRegs⟩ :=
@@ -76,8 +78,15 @@ theorem vf_rodec (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2
   obtain ⟨u, hrun, up, ur, uRo, um⟩ := NibbleTail.run_vf codeAt_lz 0xffff7a (by decide) (by decide) s2
     (s2pc.trans (by decide)) s2sp s2dst hs2x4 htail_src hpre
   have hx := symRun_sound vfExit codeAt_exit u (up.trans (by decide)) trivial
-  set t := vfExit.res.toState u
-  have tr : RegsPreserved [.x2, .x3] u t := SymState.regsPreserved (by decide) u _
+  have u3 : u.getReg .x3 = 0xffe000#64 := by rw [ur .x3 (by decide), mainRegs .x3 (by decide)]; exact z3
+  have hx2 := symRun_sound vfExit2 (CodeAt.sub codeAt_VF_vf_start 60 3 (by decide)) (vfExit.res.toState u) rfl trivial
+  have t2 : (vfExit2.res.toState (vfExit.res.toState u)).getReg .x2 = BitVec.ofNat 64 RO_R0 := by
+    have e : (vfExit2.res.toState (vfExit.res.toState u)).getReg .x2 = u.getReg .x3 + 1264#64 := rfl
+    rw [e, u3]; decide
+  set t := vfExit2.res.toState (vfExit.res.toState u)
+  have tr : RegsPreserved [.x2, .x3] u t :=
+    (SymState.regsPreserved (by decide) u _ : RegsPreserved [.x2, .x3] u (vfExit.res.toState u)).trans
+      (SymState.regsPreserved (by decide) (vfExit.res.toState u) _) (fun _ h => h) (fun _ h => h)
   have tm : ∀ a, t.getMem a = u.getMem a := fun a => rfl
   have tm0 : ∀ a : Word, a.toNat < 0xfffda8 → t.getMem a = s2.getMem a :=
     fun a ha => (tm a).trans (um a ha)
@@ -87,8 +96,8 @@ theorem vf_rodec (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2
     exact r1.trans mainRegs (fun _ h => h) (by decide)
   have ru : RegsPreserved clobbered s u := r2.trans ur (fun _ h => h) (by decide)
   have clob : RegsPreserved clobbered s t := ru.trans tr (fun _ h => h) (by decide)
-  refine ⟨t, Steps.of_eq ((((h1.trans hz).trans h2).trans hrun).trans hx) rfl rfl, rfl,
-    ?_, rfl, rfl, ?_, ⟨?_, ?_, ?_, ?_, ?_⟩, ?_, clob⟩
+  refine ⟨t, Steps.of_eq (((((h1.trans hz).trans h2).trans hrun).trans hx).trans hx2) rfl rfl, rfl,
+    ?_, t2, rfl, ?_, ⟨?_, ?_, ?_, ?_, ?_⟩, ?_, clob⟩
   · have hs : s1.getReg .x1 = 0x1004#64 := by
       rw [hs1, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hpc]; decide
     rw [tr .x1 (by decide), ur .x1 (by decide), mainRegs .x1 (by decide), zr .x1 (by decide), hs]

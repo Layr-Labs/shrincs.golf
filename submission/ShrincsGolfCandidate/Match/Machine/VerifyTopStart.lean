@@ -129,7 +129,7 @@ theorem join_run (HT : HtSpec) (PS : PathSpec) (s : MachineState) (hpc : s.pc = 
     simp only [Result.toState_getReg, v29.res, RegFile.get, E.eval, BinOp.eval, Addr.eval, hgp, htp]; exact q1
   have x30 : (v29.res.toState s).getReg .x30 = BitVec.ofNat 64 (V * 2 ^ mBit 3 1 / 2 ^ 64) := by
     simp only [Result.toState_getReg, v29.res, RegFile.get, E.eval, BinOp.eval, Addr.eval, hgp, htp]; exact q2
-  have pc1 : (v29.res.toState s).pc = if (!((v29.res.toState s).getReg .x30 >>> 56).ult 135#64) then PV 60 else PV 35 := by
+  have pc1 : (v29.res.toState s).pc = if (!((v29.res.toState s).getReg .x30 >>> 56).ult 135#64) then 0xffc#64 else PV 35 := by
     simp only [Result.toState_pc, Result.toState_getReg, v29.res, RegFile.get, E.eval, CmpOp.eval, BinOp.eval, Addr.eval, hgp, htp]; rfl
   have ft : Fr pk (v29.res.toState s) := hf.same rfl rfl rfl fun _ => rfl
   have wt : Raw (v29.res.toState s) p := hraw.keep fun _ _ => rfl
@@ -176,7 +176,7 @@ theorem dig_run (HT : HtSpec) (PS : PathSpec) (s : MachineState) (hpc : s.pc = P
   refine Sim.steps hst 73 (by omega) hc (n := 180930) (K := 178930) ?_
   replace h3 : ∀ b, t.getMem b = s.getMem b := fun b => h3 b (by simp)
   have pt := rpc 15 h1 rfl (by decide)
-  have p1 : (v26.res.toState t).pc = if (t.getReg .x10 == 0#64) then PV 60 else PV 16 := rfl
+  have p1 : (v26.res.toState t).pc = if (t.getReg .x10 == 0#64) then 0xffc#64 else PV 16 := rfl
   refine Sim.steps (blk v26 (by decide) t pt trivial) 1 (by decide) (by decide) (n := 180929) (K := 178929) ?_
   unfold afterHash
   cases hd : decodeHMsg a with

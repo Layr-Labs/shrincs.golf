@@ -17,8 +17,8 @@ set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
 
 /-- Full 38-word expander (`verifyImage`): 5-word init + 33-word relocatable body. -/
-def words : List (BitVec 32) := [0x01000237#32, 0x00ffe337#32, 0x4f030313#32, 0x00400f93#32, 0x00100e93#32, 0x00000e13#32, 0x02000f13#32, 0x00014283#32, 0x00110113#32, 0x1002e293#32, 0x0012f393#32, 0x007e0e33#32, 0x01c30023#32, 0x00130313#32, 0x0012d293#32, 0xffd296e3#32, 0xffff0f13#32, 0xfc0f1ce3#32, 0xfe030fa3#32, 0xffff8f93#32, 0x040f8463#32, 0xfddf90e3#32, 0xfff30f13#32, 0xf0030313#32, 0x00500293#32, 0x00014383#32, 0x00114e03#32, 0x00210113#32, 0x007303b3#32, 0x0003c503#32, 0x01c50533#32, 0x00a38023#32, 0x00138393#32, 0xffe398e3#32, 0xfff28293#32, 0xfc029ce3#32, 0x97020313#32, 0xf81ff06f#32]
-def initWords : List (BitVec 32) := [0x01000237#32, 0x00ffe337#32, 0x4f030313#32, 0x00400f93#32, 0x00100e93#32]
+def words : List (BitVec 32) := [0x01000237#32, 0x00ffe1b7#32, 0x4f018313#32, 0x00400f93#32, 0x00100e93#32, 0x00000e13#32, 0x02000f13#32, 0x00014283#32, 0x00110113#32, 0x1002e293#32, 0x0012f393#32, 0x007e0e33#32, 0x01c30023#32, 0x00130313#32, 0x0012d293#32, 0xffd296e3#32, 0xffff0f13#32, 0xfc0f1ce3#32, 0xfe030fa3#32, 0xffff8f93#32, 0x040f8463#32, 0xfddf90e3#32, 0xfff30f13#32, 0xf0030313#32, 0x00500293#32, 0x00014383#32, 0x00114e03#32, 0x00210113#32, 0x007303b3#32, 0x0003c503#32, 0x01c50533#32, 0x00a38023#32, 0x00138393#32, 0xffe398e3#32, 0xfff28293#32, 0xfc029ce3#32, 0x97020313#32, 0xf81ff06f#32]
+def initWords : List (BitVec 32) := [0x01000237#32, 0x00ffe1b7#32, 0x4f018313#32, 0x00400f93#32, 0x00100e93#32]
 def bodyWords : List (BitVec 32) := [0x00000e13#32, 0x02000f13#32, 0x00014283#32, 0x00110113#32, 0x1002e293#32, 0x0012f393#32, 0x007e0e33#32, 0x01c30023#32, 0x00130313#32, 0x0012d293#32, 0xffd296e3#32, 0xffff0f13#32, 0xfc0f1ce3#32, 0xfe030fa3#32, 0xffff8f93#32, 0x040f8463#32, 0xfddf90e3#32, 0xfff30f13#32, 0xf0030313#32, 0x00500293#32, 0x00014383#32, 0x00114e03#32, 0x00210113#32, 0x007303b3#32, 0x0003c503#32, 0x01c50533#32, 0x00a38023#32, 0x00138393#32, 0xffe398e3#32, 0xfff28293#32, 0xfc029ce3#32, 0x97020313#32, 0xf81ff06f#32]
 
 /-! ### Pure specification of 1-bit-per-step decoding + 5-segment `r14` patch -/
@@ -98,7 +98,7 @@ private theorem indPatchINext : allPcIndep bPatchINext = true := rfl
 private theorem indPatchONext : allPcIndep bPatchONext = true := rfl
 private theorem indMtJump : allPcIndep bMtJump = true := rfl
 
-private theorem presInit : regFilePreserved [.x6, .x4, .x29, .x31] symInit.res.st.regs = true := rfl
+private theorem presInit : regFilePreserved [.x6, .x4, .x3, .x29, .x31] symInit.res.st.regs = true := rfl
 private theorem presTabInit : regFilePreserved [.x28, .x30] symTabInit.res.st.regs = true := rfl
 private theorem presBytePrep : regFilePreserved [.x2, .x5] symBytePrep.res.st.regs = true := rfl
 private theorem presBitA : regFilePreserved [.x7, .x28] symBitA.res.st.regs = true := rfl
@@ -859,7 +859,7 @@ theorem run {img : Image} {R : Word} (hcode : CodeAt img R words)
       (∀ k < 32, t.getMem (BitVec.ofNat 64 (0xffe6f0 + 8 * k)) = bytesToWordLE ((r14Bytes.drop (8 * k)).take 8)) ∧
       (∀ k < 32, t.getMem (BitVec.ofNat 64 (0xfff970 + 8 * k)) = bytesToWordLE ((mtBytes.drop (8 * k)).take 8)) ∧
       (∀ a : Word, (a.toNat < 0xffe4f0 ∨ (0xffe7f0 ≤ a.toNat ∧ a.toNat < 0xfff970) ∨ 0xfffa70 ≤ a.toNat) → t.getMem a = s.getMem a) ∧
-      RegsPreserved (.x4 :: clobAll) s t := by
+      RegsPreserved (.x3 :: .x4 :: clobAll) s t ∧ t.getReg .x3 = 0xffe000#64 := by
   have hmt_len : mtPacked.length = 138 := by decide +kernel
   have hmt_boot : ∀ i < 138, bootData.getD i 0#8 = mtPacked.getD i 0#8 := fun i hi => by
     unfold bootData; simp only [List.getD_eq_getElem?_getD, List.getElem?_append_left (by omega : i < mtPacked.length)]
@@ -875,7 +875,7 @@ theorem run {img : Image} {R : Word} (hcode : CodeAt img R words)
     rw [he] at h; exact h
   have st0 := symRun_reloc symInit indInit hinitC s hpc trivial
   set s1 := symInit.res.st.toState s (symInit.res.pc.eval s + (R - 0x1000#64))
-  have hs1r : RegsPreserved [.x6, .x4, .x29, .x31] s s1 := SymState.regsPreserved presInit s _
+  have hs1r : RegsPreserved [.x6, .x4, .x3, .x29, .x31] s s1 := SymState.regsPreserved presInit s _
   have hs1m : ∀ a, s1.getMem a = s.getMem a := fun a => by simp [s1, SymState.toState_getMem, symInit.res]
   obtain ⟨t, stB, pt, t2, t6, t15, tr0, tr1, tr14, tmt, tmem, tr⟩ :=
     run_body hbodyC 0xfffdd0 (by decide) (by decide) s1
@@ -887,7 +887,8 @@ theorem run {img : Image} {R : Word} (hcode : CodeAt img R words)
       (by simp [s1, SymState.toState_getReg, symInit.res, RegFile.get, E.eval, BinOp.eval])
       (fun i hi => by rw [getByte_of_memEq hs1m, hin i (by omega), hmt_boot i hi])
   refine ⟨t, st0.trans stB, by rw [pt]; exact pc_add_const R 20#64 132#64 152#64 (by decide), t2, t6, t15, ?_,
-    tr0, tr1, tr14, tmt, fun a ha => (tmem a ha).trans (hs1m a), hs1r.trans tr (by decide) (by decide)⟩
+    tr0, tr1, tr14, tmt, fun a ha => (tmem a ha).trans (hs1m a), hs1r.trans tr (by decide) (by decide),
+    (tr .x3 (by decide)).trans (by simp [s1, SymState.toState_getReg, symInit.res, RegFile.get, E.eval, BinOp.eval])⟩
   intro i hi
   have hkeep : t.getByte (BitVec.ofNat 64 (0xfffe5a + i)) = s.getByte (BitVec.ofNat 64 (0xfffe5a + i)) := by
     unfold MachineState.getByte

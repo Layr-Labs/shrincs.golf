@@ -264,7 +264,7 @@ theorem head_ans (V : Env s0 gd p authTop) {s : MachineState} {l tree lf : Nat} 
     (hR : LR s0 l tree lf s) (hx12 : s.getReg .x12 = BitVec.ofNat 64 0x1040) :
     ∃ t n cyc, n ≤ 11556 ∧ cyc ≤ 12130 ∧ Steps verifyImage s n cyc t ∧ RegsPreserved callerClob s t ∧ MemEqOutside (hdRng s0) s t ∧
       match headO p l a with
-      | none => t.pc = 0x10f0#64
+      | none => t.pc = 0xffc#64
       | some (ds, nd) => t.pc = pcv 52 ∧ WotsOK l ds ∧ WDigs t ds (htL l) ∧ A0 t nd := by
   have hid : ∀ r ∈ callerClob, r ∈ callerClob := fun _ h => h
   have hsp := V.spn_spec
@@ -313,7 +313,7 @@ theorem head_ans (V : Env s0 gd p authTop) {s : MachineState} {l tree lf : Nat} 
   -- range check
   have s3 := stp b72 (by decide) v (by rw [p2, l1]; decide) (by
     simp only [Result.obligs, b72.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, v9, and_true]; exact hval 8 (by decide))
-  have p3 : (b72.res.toState v).pc = if Q < K_HIT_144 * htCarryT l then pcv 31 else 0x10f0#64 := by
+  have p3 : (b72.res.toState v).pc = if Q < K_HIT_144 * htCarryT l then pcv 31 else 0xffc#64 := by
     simp only [Result.toState, SymState.toState_pc, b72.res, E.eval, BinOp.eval, CmpOp.eval, v9, v10, mv]
     rw [show s.getMem (BitVec.ofNat 64 (0xfffa70 + 128 * l) + 64#64) = BitVec.ofNat 64 (K_HIT_144 * htCarryT l) from hrow 8 (by decide), bv_uge_eq,
       bv_ofNat_toNat_of_lt c1, bv_ofNat_toNat_of_lt hQ]
@@ -367,8 +367,8 @@ theorem head_ans (V : Env s0 gd p authTop) {s : MachineState} {l tree lf : Nat} 
     rw [← f2]
     simp only [Result.toState, SymState.toState_getReg, b74.res, RegFile.get, E.eval, BinOp.eval, w3, w9, w8, w10, k4, aR, aR8, gR, gR8, gT, rv64_remu_ofNat Q _ hQ c3 c2]
   have y3 : (b74.res.toState w).getReg .x3 = BitVec.ofNat 64 0x1000 := w3
-  have p4 : (b74.res.toState w).pc = if p.carried l * htCarryT l + Q % htCarryT l < MERKLE_RADIX then pcv 47 else 0x10f0#64 := by
-    have e : (b74.res.toState w).pc = if (!BitVec.ult ((b74.res.toState w).getReg .x31 >>> 56) 135#64) = true then 0x10f0#64 else pcv 47 := rfl
+  have p4 : (b74.res.toState w).pc = if p.carried l * htCarryT l + Q % htCarryT l < MERKLE_RADIX then pcv 47 else 0xffc#64 := by
+    have e : (b74.res.toState w).pc = if (!BitVec.ult ((b74.res.toState w).getReg .x31 >>> 56) 135#64) = true then 0xffc#64 else pcv 47 := rfl
     rw [e, y31, hi_lt hfit]
     by_cases h : p.carried l * htCarryT l + Q % htCarryT l < MERKLE_RADIX
     · rw [if_pos h, decide_eq_true h]; rfl

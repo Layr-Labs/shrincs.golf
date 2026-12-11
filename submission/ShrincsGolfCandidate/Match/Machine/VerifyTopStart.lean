@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.Machine.VerifyTopRun
+import ShrincsGolfCandidate.Match.Machine.RodecQ
 
 /-! # The verify program, from its start to `bgs_verify` -/
 
@@ -276,10 +277,11 @@ theorem parsed_eq (msg : Message) (p : ParsedSig) : verifyParsedM pk msg p = hQu
     simp only
     cases J p.authTopRem carry <;> rfl
 
-/-- The whole program from the entry of `unpack_sig` after boot. -/
-theorem all_run_of (UN : UnpackSpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) (sig : Sig) (u : MachineState)
-    (hu1 : u.pc = VF_PC_unpack_sig) (hux1 : u.getReg .x1 = PV 1) (hux2 : u.getReg .x2 = BitVec.ofNat 64 RO_R0) (h3 : PkInMem u pk) (h4u : MsgInMem u msg)
-    (h5u : readBuffer u 80 S_BYTES = sig) (h6 : VfTabsAt u) (h7u : ∀ a : Word, 2856 ≤ a.toNat → a.toNat < RO_R0 → u.getMem a = 0) :
+/-- The whole program from the post-boot state at `VF_PC_unpack_sig`. -/
+theorem all_run_after_boot (UN : UnpackSpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) (sig : Sig) (u : MachineState)
+    (hu1 : u.pc = VF_PC_unpack_sig) (hux1 : u.getReg .x1 = PV 1) (hux2 : u.getReg .x2 = BitVec.ofNat 64 RO_R0)
+    (h3 : PkInMem u pk) (h4u : MsgInMem u msg) (h5u : readBuffer u 80 S_BYTES = sig) (h6 : VfTabsAt u)
+    (h7u : ∀ a : Word, 2856 ≤ a.toNat → a.toNat < RO_R0 → u.getMem a = 0) :
     Sim u (verifyIdeal pk msg sig) 245478 242477 Done := by
   have fu : Fr pk u := ⟨hux2, h6.2.2.2.2, h3,
     ⟨fun i hi => (h6.1 i hi).trans (r0_words i hi),
@@ -309,8 +311,14 @@ theorem all_run_of (UN : UnpackSpec) (HT : HtSpec) (PS : PathSpec) (msg : Messag
       (zero_keep (s := u) (z 0x28000 (by decide) (by decide)) (eqOn g3 (by decide)))
 
 /-- The whole program. -/
-theorem all_run (UN : UnpackSpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (verifyIdeal pk msg sig) 245964 242963 Done := by
-  obtain ⟨u, hboot, hu1, hux1, hux2, h3, h4, h5, h6, h7⟩ := verify_boot msg pk sig
-  exact Sim.steps hboot 486 le_rfl le_rfl (all_run_of UN HT PS msg sig u hu1 hux1 hux2 h3 h4 h5 h6 h7)
+theorem all_run (UN : UnpackSpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (verifyIdeal pk msg sig) 259935 256934 Done := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := verify_init msg pk sig
+  obtain ⟨u, hst, hu1, hux1, hux2, htabs, hlow⟩ := RodecQ.vf_rodec _ h1 h2 h6
+  refine Sim.steps hst 14457 le_rfl le_rfl (n := 245478) (K := 242477) ?_
+  exact all_run_after_boot UN HT PS msg sig u hu1 hux1 hux2
+    ⟨(hlow _ (by decide)).trans h3.1, (hlow _ (by decide)).trans h3.2⟩
+    (msg_keep h4 fun a ⟨p, hp, _, hp2⟩ => hlow a (by simp [ioR] at hp; subst hp; unfold RO_R0; omega))
+    ((raw_keep (s := initialState vfSub .verify (msg, pk, sig)) (t := u) fun a ⟨p, hp, _, hp2⟩ => hlow a (by simp [rawR] at hp; subst hp; unfold RO_R0; omega)).trans h5)
+    htabs (fun a ha ha' => (hlow a ha').trans (h7 a ha ha'))
 
 end ShrincsGolfCandidate.S2769.Machine.VerifyTopP

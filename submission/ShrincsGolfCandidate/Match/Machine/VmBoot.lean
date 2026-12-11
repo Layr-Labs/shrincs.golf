@@ -3,9 +3,9 @@ import ShrincsGolfCandidate.Match.Machine.VmExec
 /-!
 # RV64IM Bytecode VM Boot Unpacker Verification (`VmBoot.lean`)
 
-Proves that `emuKeygenImage`'s boot unpacker (`PV 0 .. PV 136`) starting from `emuKgInit sk`
-reaches `PC_VM_FETCH` (`PV 137`) in at most `1,700,000` steps (and equal cycles), producing a
-machine state satisfying `HostMatches kgUops64 vmKgJtab h_boot (natKgInit sk)`.
+Proves that `emuKeygenImage`'s boot unpacker (`PV 0 .. PV 120`) starting from `emuKgInit sk`
+reaches `PC_VM_FETCH` (`PV 121`) in at most `1,700,000` steps (and equal cycles), producing a
+machine state satisfying `HostMatches kgUops64 h_boot (natKgInit sk)`.
 -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Vm
@@ -31,54 +31,52 @@ def natKgInit (sk : SecretKey) : MachineState :=
 
 /-! ### Symbolic block witnesses for `CODE_vm_boot` -/
 
-shrincs_block b_boot_init    := symRun {} ((vmKgCode.drop 0).take 9)    (PV 0)   20
-shrincs_block b_bl_chk       := symRun {} ((vmKgCode.drop 9).take 1)    (PV 9)   10
-shrincs_block b_bl_tag       := symRun {} ((vmKgCode.drop 10).take 2)   (PV 10)  10
-shrincs_block b_bl_tptr      := symRun {} ((vmKgCode.drop 12).take 2)   (PV 12)  10
-shrincs_block b_bl_mchk      := symRun {} ((vmKgCode.drop 16).take 2)   (PV 16)  10
-shrincs_block b_bm_mlen      := symRun {} ((vmKgCode.drop 18).take 2)   (PV 18)  10
-shrincs_block b_bm_dist      := symRun {} ((vmKgCode.drop 20).take 3)   (PV 20)  10
-shrincs_block b_bm_ptr       := symRun {} ((vmKgCode.drop 23).take 3)   (PV 23)  10
-shrincs_block b_lz_cp        := symRun {} ((vmKgCode.drop 26).take 6)   (PV 26)  15
-shrincs_block b_bm_j         := symRun {} ((vmKgCode.drop 32).take 1)   (PV 32)  10
-shrincs_block b_lit_op       := symRun {} ((vmKgCode.drop 33).take 4)   (PV 33)  10
-shrincs_block b_lit_rd_call  := symRun {} ((vmKgCode.drop 37).take 2)   (PV 37)  10
-shrincs_block b_lit_rd_mv    := symRun {} ((vmKgCode.drop 39).take 1)   (PV 39)  10
-shrincs_block b_lit_rs1_a    := symRun {} ((vmKgCode.drop 40).take 3)   (PV 40)  10
-shrincs_block b_lit_rs1_b    := symRun {} ((vmKgCode.drop 43).take 3)   (PV 43)  10
-shrincs_block b_lit_rs1_call := symRun {} ((vmKgCode.drop 46).take 2)   (PV 46)  10
-shrincs_block b_lit_rs1_mv   := symRun {} ((vmKgCode.drop 48).take 1)   (PV 48)  10
-shrincs_block b_lit_rs2_a    := symRun {} ((vmKgCode.drop 49).take 4)   (PV 49)  10
-shrincs_block b_lit_rs2_call := symRun {} ((vmKgCode.drop 53).take 2)   (PV 53)  10
-shrincs_block b_lit_rs2_mv   := symRun {} ((vmKgCode.drop 55).take 1)   (PV 55)  10
-shrincs_block b_lit_imm_a    := symRun {} ((vmKgCode.drop 56).take 4)   (PV 56)  10
-shrincs_block b_lit_imm_call := symRun {} ((vmKgCode.drop 60).take 2)   (PV 60)  10
-shrincs_block b_lit_imm_ptr  := symRun {} ((vmKgCode.drop 62).take 3)   (PV 62)  10
-shrincs_block b_lit_imm_cmp  := symRun {} ((vmKgCode.drop 65).take 1)   (PV 65)  10
-shrincs_block b_lit_imm_rb   := symRun {} ((vmKgCode.drop 66).take 2)   (PV 66)  10
-shrincs_block b_lit_imm_sext := symRun {} ((vmKgCode.drop 68).take 4)   (PV 68)  10
-shrincs_block b_lit_br_chk   := symRun {} ((vmKgCode.drop 72).take 2)   (PV 72)  10
-shrincs_block b_lit_br_fix   := symRun {} ((vmKgCode.drop 74).take 3)   (PV 74)  10
-shrincs_block b_lit_lui_chk  := symRun {} ((vmKgCode.drop 77).take 2)   (PV 77)  10
-shrincs_block b_lit_lui_fix  := symRun {} ((vmKgCode.drop 79).take 1)   (PV 79)  10
-shrincs_block b_lit_end      := symRun {} ((vmKgCode.drop 80).take 3)   (PV 80)  10
-shrincs_block b_rbit_chk     := symRun {} ((vmKgCode.drop 83).take 1)   (PV 83)  10
-shrincs_block b_rbit_refill  := symRun {} ((vmKgCode.drop 85).take 2)   (PV 85)  10
-shrincs_block b_rbit_ok      := symRun {} ((vmKgCode.drop 87).take 4)   (PV 87)  10
-shrincs_block b_rb_init      := symRun {} ((vmKgCode.drop 91).take 1)   (PV 91)  10
-shrincs_block b_rb_call      := symRun {} ((vmKgCode.drop 92).take 1)   (PV 92)  10
-shrincs_block b_rb_step      := symRun {} ((vmKgCode.drop 93).take 4)   (PV 93)  10
-shrincs_block b_rb_ret       := symRun {} ((vmKgCode.drop 97).take 2)   (PV 97)  10
-shrincs_block b_hd_init      := symRun {} ((vmKgCode.drop 99).take 4)   (PV 99)  10
-shrincs_block b_hd_call      := symRun {} ((vmKgCode.drop 103).take 1)  (PV 103) 10
-shrincs_block b_hd_shift     := symRun {} ((vmKgCode.drop 104).take 2)  (PV 104) 10
-shrincs_block b_hd_cmp       := symRun {} ((vmKgCode.drop 107).take 2)  (PV 107) 10
-shrincs_block b_hd_next      := symRun {} ((vmKgCode.drop 109).take 4)  (PV 109) 10
-shrincs_block b_hd_hit1      := symRun {} ((vmKgCode.drop 113).take 3)  (PV 113) 10
-shrincs_block b_hd_ret       := symRun {} ((vmKgCode.drop 117).take 1)  (PV 117) 10
-shrincs_block b_boot_done    := symRun ⟨true⟩ ((vmKgCode.drop 118).take 14) (PV 118) 25
-shrincs_block b_zero_blob    := symRun {} ((vmKgCode.drop 132).take 3)  (PV 132) 10
-shrincs_block b_boot_fin     := symRun {} ((vmKgCode.drop 135).take 2)  (PV 135) 10
+shrincs_block b_boot_init    := symRun {} ((vmKgCode.drop 0).take 6)    (PV 0)   20
+shrincs_block b_bl_chk       := symRun {} ((vmKgCode.drop 6).take 1)    (PV 6)   10
+shrincs_block b_bl_tag       := symRun {} ((vmKgCode.drop 7).take 2)    (PV 7)   10
+shrincs_block b_bl_tptr      := symRun {} ((vmKgCode.drop 9).take 2)    (PV 9)   10
+shrincs_block b_bl_mchk      := symRun {} ((vmKgCode.drop 13).take 2)   (PV 13)  10
+shrincs_block b_bm_mlen      := symRun {} ((vmKgCode.drop 15).take 2)   (PV 15)  10
+shrincs_block b_bm_dist      := symRun {} ((vmKgCode.drop 17).take 3)   (PV 17)  10
+shrincs_block b_bm_ptr       := symRun {} ((vmKgCode.drop 20).take 3)   (PV 20)  10
+shrincs_block b_lz_cp        := symRun {} ((vmKgCode.drop 23).take 6)   (PV 23)  15
+shrincs_block b_bm_j         := symRun {} ((vmKgCode.drop 29).take 1)   (PV 29)  10
+shrincs_block b_lit_op       := symRun {} ((vmKgCode.drop 30).take 4)   (PV 30)  10
+shrincs_block b_lit_rd_call  := symRun {} ((vmKgCode.drop 34).take 1)   (PV 34)  10
+shrincs_block b_lit_rs1_a    := symRun {} ((vmKgCode.drop 35).take 3)   (PV 35)  10
+shrincs_block b_lit_rs1_b    := symRun {} ((vmKgCode.drop 38).take 3)   (PV 38)  10
+shrincs_block b_lit_rs1_call := symRun {} ((vmKgCode.drop 41).take 1)   (PV 41)  10
+shrincs_block b_lit_rs2_a    := symRun {} ((vmKgCode.drop 42).take 4)   (PV 42)  10
+shrincs_block b_lit_rs2_call := symRun {} ((vmKgCode.drop 46).take 1)   (PV 46)  10
+shrincs_block b_lit_imm_a    := symRun {} ((vmKgCode.drop 47).take 4)   (PV 47)  10
+shrincs_block b_lit_imm_call := symRun {} ((vmKgCode.drop 51).take 2)   (PV 51)  10
+shrincs_block b_lit_imm_ptr  := symRun {} ((vmKgCode.drop 53).take 3)   (PV 53)  10
+shrincs_block b_lit_imm_cmp  := symRun {} ((vmKgCode.drop 56).take 1)   (PV 56)  10
+shrincs_block b_lit_imm_rb   := symRun {} ((vmKgCode.drop 57).take 2)   (PV 57)  10
+shrincs_block b_lit_imm_sext := symRun {} ((vmKgCode.drop 59).take 4)   (PV 59)  10
+shrincs_block b_lit_br_chk   := symRun {} ((vmKgCode.drop 63).take 2)   (PV 63)  10
+shrincs_block b_lit_br_fix   := symRun {} ((vmKgCode.drop 65).take 3)   (PV 65)  10
+shrincs_block b_lit_lui_chk  := symRun {} ((vmKgCode.drop 68).take 2)   (PV 68)  10
+shrincs_block b_lit_lui_fix  := symRun {} ((vmKgCode.drop 70).take 1)   (PV 70)  10
+shrincs_block b_lit_end      := symRun {} ((vmKgCode.drop 71).take 3)   (PV 71)  10
+shrincs_block b_rbit_chk     := symRun {} ((vmKgCode.drop 74).take 1)   (PV 74)  10
+shrincs_block b_rbit_refill  := symRun {} ((vmKgCode.drop 76).take 2)   (PV 76)  10
+shrincs_block b_rbit_ok      := symRun {} ((vmKgCode.drop 78).take 4)   (PV 78)  10
+shrincs_block b_rb_init      := symRun {} ((vmKgCode.drop 82).take 1)   (PV 82)  10
+shrincs_block b_rb_call      := symRun {} ((vmKgCode.drop 83).take 1)   (PV 83)  10
+shrincs_block b_rb_step      := symRun {} ((vmKgCode.drop 84).take 4)   (PV 84)  10
+shrincs_block b_rb_ret       := symRun {} ((vmKgCode.drop 88).take 2)   (PV 88)  10
+shrincs_block b_hd_reg       := symRun {} ((vmKgCode.drop 90).take 1)   (PV 90)  10
+shrincs_block b_hd_init      := symRun {} ((vmKgCode.drop 91).take 4)   (PV 91)  10
+shrincs_block b_hd_call      := symRun {} ((vmKgCode.drop 95).take 1)   (PV 95)  10
+shrincs_block b_hd_shift     := symRun {} ((vmKgCode.drop 96).take 2)   (PV 96)  10
+shrincs_block b_hd_cmp       := symRun {} ((vmKgCode.drop 99).take 2)   (PV 99)  10
+shrincs_block b_hd_next      := symRun {} ((vmKgCode.drop 101).take 4)  (PV 101) 10
+shrincs_block b_hd_hit1      := symRun {} ((vmKgCode.drop 105).take 3)  (PV 105) 10
+shrincs_block b_hd_ret       := symRun {} ((vmKgCode.drop 109).take 2)  (PV 109) 10
+shrincs_block b_boot_done    := symRun ⟨true⟩ ((vmKgCode.drop 111).take 5) (PV 111) 15
+shrincs_block b_zero_blob    := symRun {} ((vmKgCode.drop 116).take 3)  (PV 116) 10
+shrincs_block b_boot_fin     := symRun {} ((vmKgCode.drop 119).take 2)  (PV 119) 10
 
 /-! ### Helper lemmas for unaligned `lb`, byte/word packing, and flag bitmasks -/
 
@@ -92,7 +90,7 @@ theorem Steps.of_lb {image : Image} {s : MachineState} {rd rs1 : Reg} {off : Bit
     simp [ordinaryStep, memoryArgumentsValid, memAccess, hv, execInstrBr]
   exact Steps.step hf hs (Steps.refl _)
 
-theorem vmKgData_len : vmKgData.length = 2278 := by decide +kernel
+theorem vmKgData_len : vmKgData.length = 2246 := by decide +kernel
 
 private def tagInfoCleanAux : List Byte → Bool
   | _ :: fl :: rest =>
@@ -226,7 +224,7 @@ private theorem byte_flag_ne0 :
   cases h : decide ((n &&& mask) = 0) <;> simp_all
 
 theorem uops_slot_ne_outside (idx : Nat) (hi : idx < N_UOPS) {a : Word}
-    (ha : a.toNat < VM_LO ∨ 0xe01d60 ≤ a.toNat) :
+    (ha : a.toNat < VM_LO ∨ 0xe01d68 ≤ a.toNat) :
     a ≠ VM_UOPS + BitVec.ofNat 64 (8 * idx) := by
   intro heq
   have hto := congrArg BitVec.toNat heq
@@ -285,17 +283,14 @@ def BootRegsPreserved (h h' : MachineState) : Prop :=
   h'.getReg .x16 = h.getReg .x16 ∧
   h'.getReg .x21 = h.getReg .x21 ∧
   h'.getReg .x22 = h.getReg .x22 ∧
-  h'.getReg .x23 = h.getReg .x23 ∧
   h'.getReg .x24 = h.getReg .x24 ∧
-  h'.getReg .x25 = h.getReg .x25 ∧
-  h'.getReg .x26 = h.getReg .x26
+  h'.getReg .x25 = h.getReg .x25
 
 theorem BootRegsPreserved.trans {a b c : MachineState}
     (h1 : BootRegsPreserved a b) (h2 : BootRegsPreserved b c) : BootRegsPreserved a c :=
   ⟨h2.1.trans h1.1, h2.2.1.trans h1.2.1, h2.2.2.1.trans h1.2.2.1,
    h2.2.2.2.1.trans h1.2.2.2.1, h2.2.2.2.2.1.trans h1.2.2.2.2.1,
-   h2.2.2.2.2.2.1.trans h1.2.2.2.2.2.1, h2.2.2.2.2.2.2.1.trans h1.2.2.2.2.2.2.1,
-   h2.2.2.2.2.2.2.2.1.trans h1.2.2.2.2.2.2.2.1, h2.2.2.2.2.2.2.2.2.trans h1.2.2.2.2.2.2.2.2⟩
+   h2.2.2.2.2.2.1.trans h1.2.2.2.2.2.1, h2.2.2.2.2.2.2.trans h1.2.2.2.2.2.2⟩
 
 structure BootInv (h h0 : MachineState) (acc : List Word) (st : BitSt) : Prop where
   lenLe : acc.length ≤ N_UOPS
@@ -303,19 +298,18 @@ structure BootInv (h h0 : MachineState) (acc : List Word) (st : BitSt) : Prop wh
   s1    : h.getReg .x9  = VM_UOPS + BitVec.ofNat 64 (8 * N_UOPS)
   s5    : h.getReg .x21 = BitVec.ofNat 64 VM_DATA_BASE
   s6    : h.getReg .x22 = BitVec.ofNat 64 (VM_DATA_BASE + OFF_TAG_INFO)
-  s7    : h.getReg .x23 = BitVec.ofNat 64 (VM_DATA_BASE + OFF_BS)
   bs    : BitStAt h st
   blob  : BlobAt h
   uops  : ∀ i (hi : i < acc.length),
     h.getMem (VM_UOPS + BitVec.ofNat 64 (8 * i)) = acc.reverse[i]'(by simp [hi])
-  outM  : ∀ a : Word, (a.toNat < VM_LO ∨ 0xe01d60 ≤ a.toNat) → h.getMem a = h0.getMem a
+  outM  : ∀ a : Word, (a.toNat < VM_LO ∨ 0xe01d68 ≤ a.toNat) → h.getMem a = h0.getMem a
 
-/-! ### 1. `read_bit` (`PV 83 .. PV 90`) -/
+/-! ### 1. `read_bit` (`PV 74 .. PV 81`) -/
 
 theorem step_read_bit {h : MachineState} {st st' : BitSt} {bit : Nat} {retpc : Word}
     (hblob : BlobAt h) (hbs : BitStAt h st)
     (hcall : readBit st = some (bit, st'))
-    (hpc : h.pc = PV 83)
+    (hpc : h.pc = PV 74)
     (ht3 : h.getReg .x28 = retpc) (hret : retpc &&& ~~~1#64 = retpc) :
     ∃ h' k, k ≤ 8 ∧ Steps emuKeygenImage h k k h' ∧
       h'.pc = retpc ∧
@@ -349,17 +343,17 @@ theorem step_read_bit {h : MachineState} {st st' : BitSt} {bit : Nat} {retpc : W
         have hcons := List.drop_eq_getElem_cons hpos_lt
         rw [hbs.bsEq, hcons] at hdrop
         exact (List.cons.inj hdrop).2.symm
-      have h1_pc : h1.pc = PV 84 := by
+      have h1_pc : h1.pc = PV 75 := by
         simp only [h1, Result.toState_pc, b_rbit_chk.res, E.eval, BinOp.eval, CmpOp.eval]
         simp only [hbs.s4, hnb0]; decide
       have hf_lbu : fetch emuKeygenImage h1 = some (.base (.LBU .x19 .x18 0#12)) := by
-        rw [vm_fetch_word 84 0x00094983#32 (by decide) h1 h1_pc]; rfl
+        rw [vm_fetch_word 75 0x00094983#32 (by decide) h1 h1_pc]; rfl
       have hv_lbu : accessValid (h1.getReg .x18 + signExtend12 0#12) 1 = true := by
         rw [h1_reg .x18, hbs.s2, show signExtend12 0#12 = 0#64 from rfl, BitVec.add_zero]
         exact blob_addr_valid st.pos hpos_lt
       have st_lbu := Steps.of_lbu hf_lbu hv_lbu
       set h2 := (h1.setReg .x19 ((h1.getByte (h1.getReg .x18 + signExtend12 0#12)).zeroExtend 64)).setPC (h1.pc + 4#64)
-      have h2_pc : h2.pc = PV 85 := by change h1.pc + 4#64 = PV 85; rw [h1_pc]; decide
+      have h2_pc : h2.pc = PV 76 := by change h1.pc + 4#64 = PV 76; rw [h1_pc]; decide
       have h2_s3 : h2.getReg .x19 = BitVec.ofNat 64 b.toNat := by
         have hg : h2.getReg .x19 = (h1.getByte (h1.getReg .x18 + signExtend12 0#12)).zeroExtend 64 := by
           simp [h2, MachineState.setPC, MachineState.setReg, MachineState.getReg]
@@ -409,7 +403,7 @@ theorem step_read_bit {h : MachineState} {st st' : BitSt} {bit : Nat} {retpc : W
     obtain ⟨rfl, rfl⟩ := hcall
     have hnb_nz : (BitVec.ofNat 64 st.nbits != 0#64) = true := by
       have : st.nbits ≤ 8 := hbs.nbLe; interval_cases st.nbits <;> first | exact absurd rfl hnb0 | decide
-    have h1_pc : h1.pc = PV 87 := by
+    have h1_pc : h1.pc = PV 78 := by
       simp only [h1, Result.toState_pc, b_rbit_chk.res, E.eval, BinOp.eval, CmpOp.eval]
       simp only [hbs.s4, hnb_nz]; decide
     have st_ok := vmBlk b_rbit_ok (by decide) h1 h1_pc trivial
@@ -440,20 +434,21 @@ theorem step_read_bit {h : MachineState} {st st' : BitSt} {bit : Nat} {retpc : W
     · change (h.getReg .x19 &&& 1#64) = BitVec.ofNat 64 (st.buf % 2)
       rw [hbs.s3, hand1]
 
-/-! ### 2. `read_bits` (`PV 91 .. PV 98`) -/
+/-! ### 2. `read_bits` (`PV 82 .. PV 89`) -/
 
 theorem step_read_bits_aux :
     ∀ k (_hk : 0 < k) (_hklt : k < 64) (acc : Nat) (_hacc : acc < 2 ^ (64 - k))
       {h : MachineState} {st st' : BitSt} {val : Nat},
       BlobAt h → BitStAt h st →
       readBitsAux k acc st = some (val, st') →
-      h.pc = PV 92 →
+      h.pc = PV 83 →
       h.getReg .x10 = BitVec.ofNat 64 k →
       h.getReg .x11 = BitVec.ofNat 64 acc →
       ∃ h' steps, steps ≤ 13 * k ∧ Steps emuKeygenImage h steps steps h' ∧
-        h'.pc = PV 97 ∧
+        h'.pc = PV 88 ∧
         h'.getReg .x11 = BitVec.ofNat 64 val ∧
         h'.getReg .x1 = h.getReg .x1 ∧
+        h'.getReg .x26 = h.getReg .x26 ∧
         val < 2 ^ 64 ∧
         BitStAt h' st' ∧
         BootRegsPreserved h h' ∧
@@ -476,7 +471,7 @@ theorem step_read_bits_aux :
         { posLe := hbs.posLe, bsEq := hbs.bsEq, bufLt := hbs.bufLt, nbLe := hbs.nbLe,
           s2 := hbs.s2, s3 := hbs.s3, s4 := hbs.s4 }
       obtain ⟨h2, krb, hkrb, st_rb, h2_pc, h2_t0, hbit_lt, h2_bs, h2_pres, h2_mem⟩ :=
-        step_read_bit (retpc := PV 93) (hblob.of_mem_eq (h' := h1) (fun _ => rfl)) h1_bs hr rfl rfl (by decide)
+        step_read_bit (retpc := PV 84) (hblob.of_mem_eq (h' := h1) (fun _ => rfl)) h1_bs hr rfl rfl (by decide)
       have st_step := vmBlk b_rb_step (by decide) h2 h2_pc trivial
       set h3 := b_rb_step.res.toState h2
       have h3_a1 : h3.getReg .x11 = BitVec.ofNat 64 (acc * 2 + bit) := by
@@ -514,10 +509,8 @@ theorem step_read_bits_aux :
          h2_pres .x16 (by decide) (by decide) (by decide) (by decide),
          h2_pres .x21 (by decide) (by decide) (by decide) (by decide),
          h2_pres .x22 (by decide) (by decide) (by decide) (by decide),
-         h2_pres .x23 (by decide) (by decide) (by decide) (by decide),
          h2_pres .x24 (by decide) (by decide) (by decide) (by decide),
-         h2_pres .x25 (by decide) (by decide) (by decide) (by decide),
-         h2_pres .x26 (by decide) (by decide) (by decide) (by decide)⟩
+         h2_pres .x25 (by decide) (by decide) (by decide) (by decide)⟩
       have h3_bs : BitStAt h3 st1 :=
         { posLe := h2_bs.posLe, bsEq := h2_bs.bsEq, bufLt := h2_bs.bufLt, nbLe := h2_bs.nbLe,
           s2 := h2_bs.s2, s3 := h2_bs.s3, s4 := h2_bs.s4 }
@@ -527,21 +520,23 @@ theorem step_read_bits_aux :
       · rw [hk0] at hcall h3_a0 hacc
         simp only [readBitsAux, Option.some.injEq, Prod.mk.injEq] at hcall
         obtain ⟨rfl, rfl⟩ := hcall
-        have h3_pc : h3.pc = PV 97 := by
+        have h3_pc : h3.pc = PV 88 := by
           simp only [h3, Result.toState_pc, b_rb_step.res, E.eval, BinOp.eval, CmpOp.eval]
           have hz : h2.getReg .x10 + 0xffffffffffffffff#64 = 0#64 := h3_a0
           simp only [hz]; decide
         have hval_lt : acc * 2 + bit < 2 ^ 64 := by
           have : 2 ^ (64 - (0 + 1)) * 2 = 2 ^ 64 := by rw [← Nat.pow_succ]
           omega
+        have h3_s10 : h3.getReg .x26 = h.getReg .x26 :=
+          h2_pres .x26 (by decide) (by decide) (by decide) (by decide)
         exact ⟨h3, 1 + krb + 4, by omega,
           Steps.of_eq ((st_call.trans st_rb).trans st_step)
             (by dsimp only [b_rb_call.res, b_rb_step.res])
             (by dsimp only [b_rb_call.res, b_rb_step.res]),
-          h3_pc, h3_a1, h3_ra, hval_lt, h3_bs, h3_boot, h3_mem⟩
+          h3_pc, h3_a1, h3_ra, h3_s10, hval_lt, h3_bs, h3_boot, h3_mem⟩
       · have hnz : (BitVec.ofNat 64 k != 0#64) = true :=
           bv_ofNat_bne_zero hk0 (by omega)
-        have h3_pc : h3.pc = PV 92 := by
+        have h3_pc : h3.pc = PV 83 := by
           simp only [h3, Result.toState_pc, b_rb_step.res, E.eval, BinOp.eval, CmpOp.eval]
           simp only [show h2.getReg .x10 + 0xffffffffffffffff#64 = BitVec.ofNat 64 k from h3_a0, hnz]
           decide
@@ -549,13 +544,15 @@ theorem step_read_bits_aux :
           have hpow : 2 ^ (64 - k) = 2 ^ (64 - (k + 1)) * 2 := by
             rw [show 64 - k = (64 - (k + 1)) + 1 by omega, Nat.pow_succ]
           omega
-        obtain ⟨h4, ktail, hktail, st_tail, h4_pc, h4_a1, h4_ra, hval_lt, h4_bs, h4_boot, h4_mem⟩ :=
+        have h3_s10 : h3.getReg .x26 = h.getReg .x26 :=
+          h2_pres .x26 (by decide) (by decide) (by decide) (by decide)
+        obtain ⟨h4, ktail, hktail, st_tail, h4_pc, h4_a1, h4_ra, h4_s10, hval_lt, h4_bs, h4_boot, h4_mem⟩ :=
           ih (by omega) (by omega) (acc * 2 + bit) hacc' h3_blob h3_bs hcall h3_pc h3_a0 h3_a1
         exact ⟨h4, 1 + krb + 4 + ktail, by omega,
           Steps.of_eq (((st_call.trans st_rb).trans st_step).trans st_tail)
             (by dsimp only [b_rb_call.res, b_rb_step.res])
             (by dsimp only [b_rb_call.res, b_rb_step.res]),
-          h4_pc, h4_a1, h4_ra.trans h3_ra, hval_lt, h4_bs,
+          h4_pc, h4_a1, h4_ra.trans h3_ra, h4_s10.trans h3_s10, hval_lt, h4_bs,
           h3_boot.trans h4_boot, fun a => (h4_mem a).trans (h3_mem a)⟩
 
 theorem readBitsAux_lt : ∀ k acc st val st',
@@ -587,12 +584,13 @@ theorem step_read_bits {h : MachineState} {k val : Nat} {st st' : BitSt} {retpc 
     (hblob : BlobAt h) (hbs : BitStAt h st)
     (hklt : k < 64)
     (hcall : readBits k st = some (val, st'))
-    (hpc : h.pc = PV 91)
+    (hpc : h.pc = PV 82)
     (ha0 : h.getReg .x10 = BitVec.ofNat 64 k)
     (hra : h.getReg .x1 = retpc) (hret : retpc &&& ~~~1#64 = retpc) :
     ∃ h' steps, steps ≤ 13 * k + 3 ∧ Steps emuKeygenImage h steps steps h' ∧
       h'.pc = retpc ∧
       h'.getReg .x10 = BitVec.ofNat 64 val ∧
+      h'.getReg .x26 = h.getReg .x26 ∧
       val < 2 ^ k ∧
       BitStAt h' st' ∧
       BootRegsPreserved h h' ∧
@@ -607,7 +605,7 @@ theorem step_read_bits {h : MachineState} {k val : Nat} {st st' : BitSt} {retpc 
   have h1_bs : BitStAt h1 st :=
     { posLe := hbs.posLe, bsEq := hbs.bsEq, bufLt := hbs.bufLt, nbLe := hbs.nbLe,
       s2 := hbs.s2, s3 := hbs.s3, s4 := hbs.s4 }
-  obtain ⟨h2, klp, hklp, st_lp, h2_pc, h2_a1, h2_ra, _, h2_bs, h2_boot, h2_mem⟩ :=
+  obtain ⟨h2, klp, hklp, st_lp, h2_pc, h2_a1, h2_ra, h2_s10, _, h2_bs, h2_boot, h2_mem⟩ :=
     step_read_bits_aux k (by omega) hklt 0 (Nat.two_pow_pos _) (hblob.of_mem_eq (h' := h1) (fun _ => rfl)) h1_bs hcall rfl ha0 rfl
   have st_ret := vmBlk b_rb_ret (by decide) h2 h2_pc trivial
   set h3 := b_rb_ret.res.toState h2
@@ -616,12 +614,12 @@ theorem step_read_bits {h : MachineState} {k val : Nat} {st st' : BitSt} {retpc 
       (by dsimp only [b_rb_init.res, b_rb_ret.res])
       (by dsimp only [b_rb_init.res, b_rb_ret.res]),
     by change (h2.getReg .x1 &&& 0xfffffffffffffffe#64) = retpc; rw [h2_ra, show h1.getReg .x1 = h.getReg .x1 from rfl, hra]; exact hret,
-    h2_a1, hval_lt,
+    h2_a1, h2_s10, hval_lt,
     { posLe := h2_bs.posLe, bsEq := h2_bs.bsEq, bufLt := h2_bs.bufLt, nbLe := h2_bs.nbLe,
       s2 := h2_bs.s2, s3 := h2_bs.s3, s4 := h2_bs.s4 },
     h2_boot, h2_mem⟩
 
-/-! ### 3. `huff_dec` (`PV 99 .. PV 117`) -/
+/-! ### 3. `huff_dec` (`PV 91 .. PV 110`) -/
 
 theorem step_huff_dec_aux (indexed : Bool) (tblOff tblLen : Nat)
     (htbl_end : tblOff + tblLen ≤ vmKgData.length) (htbl_ge : MAX_HLEN ≤ tblLen) (htbl_max : tblLen ≤ MAX_HLEN + 256) :
@@ -632,14 +630,14 @@ theorem step_huff_dec_aux (indexed : Bool) (tblOff tblLen : Nat)
       code < 2 ^ step → first ≤ 2 * code → idx ≤ 256 * step →
       BlobAt h → BitStAt h st →
       huffDecAux indexed (((vmKgData.drop tblOff).take tblLen).drop MAX_HLEN) cnts code first idx st = some (sym, st') →
-      h.pc = PV 103 →
+      h.pc = PV 95 →
       h.getReg .x10 = BitVec.ofNat 64 (VM_DATA_BASE + tblOff) →
       h.getReg .x11 = BitVec.ofNat 64 code →
       h.getReg .x12 = BitVec.ofNat 64 first →
       h.getReg .x13 = BitVec.ofNat 64 idx →
       h.getReg .x14 = BitVec.ofNat 64 (VM_DATA_BASE + tblOff + step) →
       ∃ h' steps, steps ≤ 18 * cnts.length + 5 ∧ Steps emuKeygenImage h steps steps h' ∧
-        h'.pc = PV 117 ∧
+        h'.pc = PV 109 ∧
         h'.getReg (if indexed then .x13 else .x10) = BitVec.ofNat 64 sym ∧
         h'.getReg .x1 = h.getReg .x1 ∧
         sym < 256 ∧
@@ -672,12 +670,12 @@ theorem step_huff_dec_aux (indexed : Bool) (tblOff tblLen : Nat)
         { posLe := hbs.posLe, bsEq := hbs.bsEq, bufLt := hbs.bufLt, nbLe := hbs.nbLe,
           s2 := hbs.s2, s3 := hbs.s3, s4 := hbs.s4 }
       obtain ⟨h2, krb, hkrb, st_rb, h2_pc, h2_t0, hbit_lt, h2_bs, h2_pres, h2_mem⟩ :=
-        step_read_bit (retpc := PV 104) (hblob.of_mem_eq (h' := h1) (fun _ => rfl)) h1_bs hr rfl rfl (by decide)
+        step_read_bit (retpc := PV 96) (hblob.of_mem_eq (h' := h1) (fun _ => rfl)) h1_bs hr rfl rfl (by decide)
       have st_sh := vmBlk b_hd_shift (by decide) h2 h2_pc trivial
       set h3 := b_hd_shift.res.toState h2
       have hcode'_lt : code * 2 + bit < 2 ^ (step + 1) := by rw [pow_succ]; omega
-      have hpow_step : 2 ^ (step + 1) ≤ 512 := by
-        have : 2 ^ MAX_HLEN = 512 := by decide
+      have hpow_step : 2 ^ (step + 1) ≤ 256 := by
+        have : 2 ^ MAX_HLEN = 256 := by decide
         rw [← this]; exact Nat.pow_le_pow_right (by decide) (by omega)
       have h3_a1 : h3.getReg .x11 = BitVec.ofNat 64 (code * 2 + bit) := by
         change ((h2.getReg .x11 <<< ((1#64 : Word).toNat % 64)) ||| h2.getReg .x5) = _
@@ -698,13 +696,13 @@ theorem step_huff_dec_aux (indexed : Bool) (tblOff tblLen : Nat)
       have h3_a4 : h3.getReg .x14 = BitVec.ofNat 64 (VM_DATA_BASE + tblOff + step) :=
         (h2_pres .x14 (by decide) (by decide) (by decide) (by decide)).trans ha4
       have hf_lbu1 : fetch emuKeygenImage h3 = some (.base (.LBU .x6 .x14 0#12)) := by
-        rw [vm_fetch_word 106 0x00074303#32 (by decide) h3 rfl]; rfl
+        rw [vm_fetch_word 98 0x00074303#32 (by decide) h3 rfl]; rfl
       have hv_lbu1 : accessValid (h3.getReg .x14 + signExtend12 0#12) 1 = true := by
         rw [h3_a4, show signExtend12 0#12 = 0#64 from rfl, BitVec.add_zero, Nat.add_assoc]
         exact blob_addr_valid (tblOff + step) hpos_lt
       have st_lbu1 := Steps.of_lbu hf_lbu1 hv_lbu1
       set h4 := (h3.setReg .x6 ((h3.getByte (h3.getReg .x14 + signExtend12 0#12)).zeroExtend 64)).setPC (h3.pc + 4#64)
-      have h4_pc : h4.pc = PV 107 := by change h3.pc + 4#64 = PV 107; change PV 106 + 4#64 = PV 107; decide
+      have h4_pc : h4.pc = PV 99 := by change h3.pc + 4#64 = PV 99; change PV 98 + 4#64 = PV 99; decide
       have h4_mem : ∀ a, h4.getMem a = h.getMem a := fun a => h2_mem a
       have h4_t1 : h4.getReg .x6 = BitVec.ofNat 64 cb.toNat := by
         have hg : h4.getReg .x6 = (h3.getByte (h3.getReg .x14 + signExtend12 0#12)).zeroExtend 64 := by
@@ -732,10 +730,8 @@ theorem step_huff_dec_aux (indexed : Bool) (tblOff tblLen : Nat)
          h2_pres .x16 (by decide) (by decide) (by decide) (by decide),
          h2_pres .x21 (by decide) (by decide) (by decide) (by decide),
          h2_pres .x22 (by decide) (by decide) (by decide) (by decide),
-         h2_pres .x23 (by decide) (by decide) (by decide) (by decide),
          h2_pres .x24 (by decide) (by decide) (by decide) (by decide),
-         h2_pres .x25 (by decide) (by decide) (by decide) (by decide),
-         h2_pres .x26 (by decide) (by decide) (by decide) (by decide)⟩
+         h2_pres .x25 (by decide) (by decide) (by decide) (by decide)⟩
       have st_cmp := vmBlk b_hd_cmp (by decide) h4 h4_pc trivial
       set h5 := b_hd_cmp.res.toState h4
       have hcb_lt : cb.toNat < 256 := cb.isLt
@@ -768,7 +764,7 @@ theorem step_huff_dec_aux (indexed : Bool) (tblOff tblLen : Nat)
             have heq_idx : tblOff + (MAX_HLEN + (idx + (code * 2 + bit - first))) =
                 tblOff + MAX_HLEN + (idx + (code * 2 + bit - first)) := by omega
             simpa [heq_idx] using this.symm
-          have h5_pc : h5.pc = PV 113 := by
+          have h5_pc : h5.pc = PV 105 := by
             simp only [h5, Result.toState_pc, b_hd_cmp.res, E.eval, BinOp.eval, CmpOp.eval]
             simp only [h4_a1, h4_a2, h4_t1, hsum_eq, hult_eq, decide_eq_true hhit]; decide
           have st_hit1 := vmBlk b_hd_hit1 (by decide) h5 h5_pc trivial
@@ -782,21 +778,21 @@ theorem step_huff_dec_aux (indexed : Bool) (tblOff tblLen : Nat)
             rw [hsub]; apply BitVec.eq_of_toNat_eq
             simp only [BitVec.toNat_add, BitVec.toNat_ofNat, VM_DATA_BASE]
             rw [vmKgData_len] at hsym_pos_lt; omega
-          have haddr_sym : h6.getReg .x10 + signExtend12 9#12 =
+          have haddr_sym : h6.getReg .x10 + signExtend12 8#12 =
               BitVec.ofNat 64 (VM_DATA_BASE + (tblOff + MAX_HLEN + (idx + (code * 2 + bit - first)))) := by
-            rw [h6_a0, show signExtend12 9#12 = 9#64 from by decide]
+            rw [h6_a0, show signExtend12 8#12 = 8#64 from by decide]
             apply BitVec.eq_of_toNat_eq
             simp only [BitVec.toNat_add, BitVec.toNat_ofNat, VM_DATA_BASE, MAX_HLEN]
             rw [vmKgData_len] at hsym_pos_lt; omega
-          have hf_lbu2 : fetch emuKeygenImage h6 = some (.base (.LBU .x10 .x10 9#12)) := by
-            rw [vm_fetch_word 116 0x00954503#32 (by decide) h6 rfl]; rfl
-          have hv_lbu2 : accessValid (h6.getReg .x10 + signExtend12 9#12) 1 = true := by
+          have hf_lbu2 : fetch emuKeygenImage h6 = some (.base (.LBU .x10 .x10 8#12)) := by
+            rw [vm_fetch_word 108 0x00854503#32 (by decide) h6 rfl]; rfl
+          have hv_lbu2 : accessValid (h6.getReg .x10 + signExtend12 8#12) 1 = true := by
             rw [haddr_sym]; exact blob_addr_valid _ hsym_pos_lt
           have st_lbu2 := Steps.of_lbu hf_lbu2 hv_lbu2
-          set h7 := (h6.setReg .x10 ((h6.getByte (h6.getReg .x10 + signExtend12 9#12)).zeroExtend 64)).setPC (h6.pc + 4#64)
-          have h7_pc : h7.pc = PV 117 := by change h6.pc + 4#64 = PV 117; change PV 116 + 4#64 = PV 117; decide
+          set h7 := (h6.setReg .x10 ((h6.getByte (h6.getReg .x10 + signExtend12 8#12)).zeroExtend 64)).setPC (h6.pc + 4#64)
+          have h7_pc : h7.pc = PV 109 := by change h6.pc + 4#64 = PV 109; change PV 108 + 4#64 = PV 109; decide
           have h7_a0 : h7.getReg .x10 = BitVec.ofNat 64 sb.toNat := by
-            have hg : h7.getReg .x10 = (h6.getByte (h6.getReg .x10 + signExtend12 9#12)).zeroExtend 64 := by
+            have hg : h7.getReg .x10 = (h6.getByte (h6.getReg .x10 + signExtend12 8#12)).zeroExtend 64 := by
               simp [h7, MachineState.setPC, MachineState.setReg, MachineState.getReg]
             rw [hg, haddr_sym]
             have hgetb : h6.getByte (BitVec.ofNat 64 (VM_DATA_BASE + (tblOff + MAX_HLEN + (idx + (code * 2 + bit - first))))) = sb := by
@@ -828,9 +824,9 @@ theorem step_huff_dec_aux (indexed : Bool) (tblOff tblLen : Nat)
             { posLe := h2_bs.posLe, bsEq := h2_bs.bsEq, bufLt := h2_bs.bufLt, nbLe := h2_bs.nbLe,
               s2 := h2_bs.s2, s3 := h2_bs.s3, s4 := h2_bs.s4 },
             h4_boot, h4_mem⟩
-      · -- MISS branch: `b_hd_next` (4 insns) → loop back to `PV 103`!
+      · -- MISS branch: `b_hd_next` (4 insns) → loop back to `PV 95`!
         simp only [hhit, ↓reduceIte] at hcall
-        have h5_pc : h5.pc = PV 109 := by
+        have h5_pc : h5.pc = PV 101 := by
           simp only [h5, Result.toState_pc, b_hd_cmp.res, E.eval, BinOp.eval, CmpOp.eval]
           simp only [h4_a1, h4_a2, h4_t1, hsum_eq, hult_eq, decide_eq_false hhit]; decide
         have st_next := vmBlk b_hd_next (by decide) h5 h5_pc trivial
@@ -876,12 +872,13 @@ theorem step_huff_dec_mode (indexed : Bool) (tblOff tblLen : Nat)
     {h : MachineState} {st st' : BitSt} {sym : Nat} {retpc : Word}
     (hblob : BlobAt h) (hbs : BitStAt h st)
     (hcall : huffDecMode indexed ((vmKgData.drop tblOff).take tblLen) st = some (sym, st'))
-    (hpc : h.pc = PV 99)
+    (hpc : h.pc = PV 91)
     (ha0 : h.getReg .x10 = BitVec.ofNat 64 (VM_DATA_BASE + tblOff))
     (hra : h.getReg .x1 = retpc) (hret : retpc &&& ~~~1#64 = retpc) :
     ∃ h' steps, steps ≤ 210 ∧ Steps emuKeygenImage h steps steps h' ∧
       h'.pc = retpc ∧
       h'.getReg (if indexed then .x13 else .x10) = BitVec.ofNat 64 sym ∧
+      (indexed = false → h'.getReg .x26 = BitVec.ofNat 64 sym) ∧
       sym < 256 ∧
       BitStAt h' st' ∧
       BootRegsPreserved h h' ∧
@@ -906,17 +903,47 @@ theorem step_huff_dec_mode (indexed : Bool) (tblOff tblLen : Nat)
       (by change h.getReg .x10 = BitVec.ofNat 64 (VM_DATA_BASE + tblOff + 0); simpa using ha0)
   have st_ret := vmBlk b_hd_ret (by decide) h2 h2_pc trivial
   set h3 := b_hd_ret.res.toState h2
-  exact ⟨h3, 4 + klp + 1, by rw [hcnts_len] at hklp; unfold MAX_HLEN at hklp; omega,
+  exact ⟨h3, 4 + klp + 2, by rw [hcnts_len] at hklp; unfold MAX_HLEN at hklp; omega,
     Steps.of_eq ((hst_init.trans st_lp).trans st_ret)
       (by dsimp only [b_hd_init.res, b_hd_ret.res])
       (by dsimp only [b_hd_init.res, b_hd_ret.res]),
     by change (h2.getReg .x1 &&& 0xfffffffffffffffe#64) = retpc; rw [h2_ra, show h1.getReg .x1 = h.getReg .x1 from rfl, hra]; exact hret,
-    by cases indexed <;> exact h2_a0, hsym_lt,
+    by cases indexed <;> exact h2_a0,
+    fun hind => by subst hind; change h2.getReg .x10 = _; exact h2_a0,
+    hsym_lt,
     { posLe := h2_bs.posLe, bsEq := h2_bs.bsEq, bufLt := h2_bs.bufLt, nbLe := h2_bs.nbLe,
       s2 := h2_bs.s2, s3 := h2_bs.s3, s4 := h2_bs.s4 },
     h2_boot, h2_mem⟩
 
-/-! ### 4. `lz_cp` (`PV 26 .. PV 31`) -/
+theorem step_huff_dec_reg {h : MachineState} {st st' : BitSt} {sym : Nat} {retpc : Word}
+    (hblob : BlobAt h) (hbs : BitStAt h st)
+    (hs5 : h.getReg .x21 = BitVec.ofNat 64 VM_DATA_BASE)
+    (hcall : huffDec vmTReg st = some (sym, st'))
+    (hpc : h.pc = PV 90)
+    (hra : h.getReg .x1 = retpc) (hret : retpc &&& ~~~1#64 = retpc) :
+    ∃ h' steps, steps ≤ 211 ∧ Steps emuKeygenImage h steps steps h' ∧
+      h'.pc = retpc ∧
+      h'.getReg .x26 = BitVec.ofNat 64 sym ∧
+      sym < 256 ∧
+      BitStAt h' st' ∧
+      BootRegsPreserved h h' ∧
+      (∀ a, h'.getMem a = h.getMem a) := by
+  have st_reg := vmBlk b_hd_reg (by decide) h hpc trivial
+  set h1 := b_hd_reg.res.toState h
+  have h1_a0 : h1.getReg .x10 = BitVec.ofNat 64 (VM_DATA_BASE + OFF_T_REG) := by
+    change h.getReg .x21 + BitVec.ofNat 64 OFF_T_REG = _; rw [hs5]; decide
+  have h1_bs : BitStAt h1 st :=
+    { posLe := hbs.posLe, bsEq := hbs.bsEq, bufLt := hbs.bufLt, nbLe := hbs.nbLe,
+      s2 := hbs.s2, s3 := hbs.s3, s4 := hbs.s4 }
+  obtain ⟨h2, k, hk, st_dec, h2_pc, _, h2_s10, hsym_lt, h2_bs, h2_boot, h2_mem⟩ :=
+    step_huff_dec_mode false OFF_T_REG (OFF_T_IMM - OFF_T_REG)
+      (by rw [vmKgData_len]; decide) (by decide) (by decide)
+      (hblob.of_mem_eq (h' := h1) (fun _ => rfl)) h1_bs hcall rfl h1_a0 hra hret
+  exact ⟨h2, 1 + k, by omega,
+    Steps.of_eq (st_reg.trans st_dec) (by dsimp only [b_hd_reg.res]) (by dsimp only [b_hd_reg.res]),
+    h2_pc, h2_s10 rfl, hsym_lt, h2_bs, h2_boot, h2_mem⟩
+
+/-! ### 4. `lz_cp` (`PV 23 .. PV 28`) -/
 
 theorem step_lz_cp {h0 : MachineState} {st : BitSt} :
     ∀ (ln dist : Nat) (_hln : 0 < ln) (_hdist : 0 < dist)
@@ -924,11 +951,11 @@ theorem step_lz_cp {h0 : MachineState} {st : BitSt} :
       dist ≤ acc.length → acc.length + ln ≤ N_UOPS →
       copyRev ln dist acc = some acc' →
       BootInv h h0 acc st →
-      h.pc = PV 26 →
+      h.pc = PV 23 →
       h.getReg .x5 = VM_UOPS + BitVec.ofNat 64 (8 * (acc.length - dist)) →
       h.getReg .x26 = BitVec.ofNat 64 ln →
       ∃ h', Steps emuKeygenImage h (6 * ln) (6 * ln) h' ∧
-        h'.pc = PV 32 ∧
+        h'.pc = PV 29 ∧
         BootInv h' h0 acc' st := by
   intro ln
   induction ln with
@@ -976,7 +1003,7 @@ theorem step_lz_cp {h0 : MachineState} {st : BitSt} :
       change h.getReg .x26 + 0xffffffffffffffff#64 = BitVec.ofNat 64 ln
       rw [hs10]; exact bv_succ_add_neg1 ln
     have h1_inv : BootInv h1 h0 (w :: acc) st :=
-      { lenLe := by simp; omega, s0 := h1_s0, s1 := hinv.s1, s5 := hinv.s5, s6 := hinv.s6, s7 := hinv.s7,
+      { lenLe := by simp; omega, s0 := h1_s0, s1 := hinv.s1, s5 := hinv.s5, s6 := hinv.s6,
         bs := { posLe := hinv.bs.posLe, bsEq := hinv.bs.bsEq, bufLt := hinv.bs.bufLt, nbLe := hinv.bs.nbLe,
                 s2 := hinv.bs.s2, s3 := hinv.bs.s3, s4 := hinv.bs.s4 },
         blob := hinv.blob.of_set_uop (idx := acc.length) (by omega) (fun a hne => by rw [h1_mem, if_neg hne]),
@@ -994,14 +1021,14 @@ theorem step_lz_cp {h0 : MachineState} {st : BitSt} :
     by_cases hln0 : ln = 0
     · rw [hln0] at hcp h1_s10 ⊢
       simp only [copyRev, Option.some.injEq] at hcp; subst hcp
-      have h1_pc : h1.pc = PV 32 := by
+      have h1_pc : h1.pc = PV 29 := by
         simp only [h1, Result.toState_pc, b_lz_cp.res, E.eval, BinOp.eval, CmpOp.eval]
         have hz : h.getReg .x26 + 0xffffffffffffffff#64 = 0#64 := h1_s10
         simp only [hz]; decide
       exact ⟨h1, Steps.of_eq st1 (by dsimp only [b_lz_cp.res]) (by dsimp only [b_lz_cp.res]), h1_pc, h1_inv⟩
     · have hnz : (BitVec.ofNat 64 ln != 0#64) = true :=
         bv_ofNat_bne_zero hln0 (by unfold N_UOPS at hle; omega)
-      have h1_pc : h1.pc = PV 26 := by
+      have h1_pc : h1.pc = PV 23 := by
         simp only [h1, Result.toState_pc, b_lz_cp.res, E.eval, BinOp.eval, CmpOp.eval]
         simp only [show h.getReg .x26 + 0xffffffffffffffff#64 = BitVec.ofNat 64 ln from h1_s10, hnz]
         decide
@@ -1010,7 +1037,7 @@ theorem step_lz_cp {h0 : MachineState} {st : BitSt} :
       exact ⟨h2, Steps.of_eq (st1.trans st2) (by dsimp only [b_lz_cp.res]; omega) (by dsimp only [b_lz_cp.res]; omega),
         h2_pc, h2_inv⟩
 
-/-! ### 5. Main `boot_loop` (`PV 9 .. PV 82` → `PV 118`) -/
+/-! ### 5. Main `boot_loop` (`PV 6 .. PV 73` → `PV 111`) -/
 
 private theorem boot_slot_valid (idx : Nat) (hi : idx < N_UOPS) :
     accessValid (VM_UOPS + BitVec.ofNat 64 (8 * idx)) 1 = true ∧
@@ -1030,7 +1057,7 @@ private theorem copyRev_length : ∀ n d l l', copyRev n d l = some l' → l'.le
     | none => rw [hg] at h; cases h
     | some w => rw [hg] at h; simp only [Bind.bind, Option.bind_some] at h; have := ih d (w :: l) l' h; simp at this; omega
 
-/-- LZ match branch (`PV 18 .. PV 32` → `PV 9`). -/
+/-- LZ match branch (`PV 15 .. PV 29` → `PV 6`). -/
 private theorem step_boot_match {h0 h7 : MachineState} {acc acc' : List Word} {st1 st2 st3 : BitSt}
     {rem lenMinusOne d0 : Nat} {opB flB : Byte}
     (hsum : acc.length + (rem + 1) = N_UOPS)
@@ -1039,9 +1066,9 @@ private theorem step_boot_match {h0 h7 : MachineState} {acc acc' : List Word} {s
     (hbad : ¬(lenMinusOne + 1 = 0 ∨ lenMinusOne + 1 > rem + 1 ∨ d0 + 1 > acc.length))
     (hcp : copyRev (lenMinusOne + 1) (d0 + 1) acc = some acc')
     (h7_inv : BootInv h7 h0 acc st1) (h7_s8 : h7.getReg .x24 = BitVec.ofNat 64 flB.toNat)
-    (h7_s9 : h7.getReg .x25 = BitVec.ofNat 64 opB.toNat) (h7_pc : h7.pc = PV 18) :
+    (h7_s9 : h7.getReg .x25 = BitVec.ofNat 64 opB.toNat) (h7_pc : h7.pc = PV 15) :
     ∃ h14 k, k ≤ 6 * (lenMinusOne + 1) + 380 ∧ Steps emuKeygenImage h7 k k h14 ∧
-      h14.pc = PV 9 ∧ BootInv h14 h0 acc' st3 ∧ acc'.length = acc.length + (lenMinusOne + 1) := by
+      h14.pc = PV 6 ∧ BootInv h14 h0 acc' st3 ∧ acc'.length = acc.length + (lenMinusOne + 1) := by
   let ln := lenMinusOne + 1
   have hacc_lt : acc.length < N_UOPS := by omega
   have st_m1 := vmBlk b_bm_mlen (by decide) h7 h7_pc trivial
@@ -1055,11 +1082,11 @@ private theorem step_boot_match {h0 h7 : MachineState} {acc acc' : List Word} {s
     simp only [BitVec.toNat_and, BitVec.toNat_ofNat]
     rw [Nat.mod_eq_of_lt (by have := opB.isLt; omega : opB.toNat < 2 ^ 64),
         show (3 : Nat) % 2 ^ 64 = 3 from rfl, Nat.mod_eq_of_lt (by omega)]
-  obtain ⟨h9, kml, hkml, st_m2, h9_pc, h9_len, h9_len_lt, h9_bs, h9_boot, h9_mem⟩ :=
+  obtain ⟨h9, kml, hkml, st_m2, h9_pc, h9_len, _, h9_len_lt, h9_bs, h9_boot, h9_mem⟩ :=
     step_read_bits (hblob := h7_inv.blob.of_mem_eq (h' := h8) (fun _ => rfl))
       { posLe := h7_inv.bs.posLe, bsEq := h7_inv.bs.bsEq, bufLt := h7_inv.bs.bufLt,
         nbLe := h7_inv.bs.nbLe, s2 := h7_inv.bs.s2, s3 := h7_inv.bs.s3, s4 := h7_inv.bs.s4 }
-      (by omega) (retpc := PV 20) hml rfl h8_a0 rfl (by decide)
+      (by omega) (retpc := PV 17) hml rfl h8_a0 rfl (by decide)
   have st_d1 := vmBlk b_bm_dist (by decide) h9 h9_pc trivial
   set h10 := b_bm_dist.res.toState h9
   have h10_bs : BitStAt h10 st2 :=
@@ -1069,7 +1096,7 @@ private theorem step_boot_match {h0 h7 : MachineState} {acc acc' : List Word} {s
     Nat.and_lt_two_pow _ (by decide)
   have h10_a0 : h10.getReg .x10 = BitVec.ofNat 64 (flB.toNat &&& 15) := by
     change (h9.getReg .x24 &&& 15#64) = _
-    rw [h9_boot.2.2.2.2.2.2.1, show h8.getReg .x24 = h7.getReg .x24 from rfl, h7_s8]
+    rw [h9_boot.2.2.2.2.2.1, show h8.getReg .x24 = h7.getReg .x24 from rfl, h7_s8]
     apply BitVec.eq_of_toNat_eq
     simp only [BitVec.toNat_and, BitVec.toNat_ofNat]
     rw [Nat.mod_eq_of_lt (by have := flB.isLt; omega : flB.toNat < 2 ^ 64),
@@ -1080,9 +1107,9 @@ private theorem step_boot_match {h0 h7 : MachineState} {acc acc' : List Word} {s
     apply BitVec.eq_of_toNat_eq
     simp only [ln, BitVec.toNat_add, BitVec.toNat_ofNat]
     omega
-  obtain ⟨h11, kd0, hkd0, st_d2, h11_pc, h11_d0, hd0_lt, h11_bs, h11_boot, h11_mem⟩ :=
+  obtain ⟨h11, kd0, hkd0, st_d2, h11_pc, h11_d0, h11_s10, hd0_lt, h11_bs, h11_boot, h11_mem⟩ :=
     step_read_bits (hblob := h7_inv.blob.of_mem_eq (h' := h10) h9_mem) h10_bs (by omega)
-      (retpc := PV 23) hd0 rfl h10_a0 rfl (by decide)
+      (retpc := PV 20) hd0 rfl h10_a0 rfl (by decide)
   have st_ptr := vmBlk b_bm_ptr (by decide) h11 h11_pc trivial
   set h12 := b_bm_ptr.res.toState h11
   have h12_t0 : h12.getReg .x5 = VM_UOPS + BitVec.ofNat 64 (8 * (acc.length - (d0 + 1))) := by
@@ -1093,7 +1120,7 @@ private theorem step_boot_match {h0 h7 : MachineState} {acc acc' : List Word} {s
     simp only [VM_UOPS, BitVec.toNat_sub, BitVec.toNat_add, BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.shiftLeft_eq, N_UOPS] at hbad hacc_lt hd0_lt ⊢
     omega
   have h12_s10 : h12.getReg .x26 = BitVec.ofNat 64 ln :=
-    (h11_boot.2.2.2.2.2.2.2.2).trans h10_s10
+    h11_s10.trans h10_s10
   have h12_mem : ∀ a, h12.getMem a = h7.getMem a := fun a => (h11_mem a).trans (h9_mem a)
   have h12_inv : BootInv h12 h0 acc st3 :=
     { lenLe := h7_inv.lenLe,
@@ -1101,7 +1128,6 @@ private theorem step_boot_match {h0 h7 : MachineState} {acc acc' : List Word} {s
       s1 := h11_boot.2.1.trans (h9_boot.2.1.trans h7_inv.s1),
       s5 := h11_boot.2.2.2.1.trans (h9_boot.2.2.2.1.trans h7_inv.s5),
       s6 := h11_boot.2.2.2.2.1.trans (h9_boot.2.2.2.2.1.trans h7_inv.s6),
-      s7 := h11_boot.2.2.2.2.2.1.trans (h9_boot.2.2.2.2.2.1.trans h7_inv.s7),
       bs := { posLe := h11_bs.posLe, bsEq := h11_bs.bsEq, bufLt := h11_bs.bufLt, nbLe := h11_bs.nbLe,
               s2 := h11_bs.s2, s3 := h11_bs.s3, s4 := h11_bs.s4 },
       blob := h7_inv.blob.of_mem_eq h12_mem,
@@ -1117,40 +1143,38 @@ private theorem step_boot_match {h0 h7 : MachineState} {acc acc' : List Word} {s
       (by dsimp only [b_bm_mlen.res, b_bm_dist.res, b_bm_ptr.res, b_bm_j.res]),
     rfl,
     { lenLe := h13_inv.lenLe, s0 := h13_inv.s0, s1 := h13_inv.s1,
-      s5 := h13_inv.s5, s6 := h13_inv.s6, s7 := h13_inv.s7,
+      s5 := h13_inv.s5, s6 := h13_inv.s6,
       bs := { posLe := h13_inv.bs.posLe, bsEq := h13_inv.bs.bsEq, bufLt := h13_inv.bs.bufLt,
               nbLe := h13_inv.bs.nbLe, s2 := h13_inv.bs.s2, s3 := h13_inv.bs.s3, s4 := h13_inv.bs.s4 },
       blob := h13_inv.blob.of_mem_eq (h' := h14) (fun _ => rfl),
       uops := h13_inv.uops, outM := h13_inv.outM },
     copyRev_length ln (d0 + 1) acc acc' hcp⟩
 
-/-- Immediate post-fixup (`PV 72 .. PV 79` → `PV 80`). -/
+/-- Immediate post-fixup (`PV 63 .. PV 70` → `PV 71`). -/
 private theorem step_boot_imm_fix {hfx : MachineState} {flB : Byte} {imm0 : Word} {idx : Nat} {st5 : BitSt}
-    (hfx_pc : hfx.pc = PV 72) (hfx_a6 : hfx.getReg .x16 = imm0)
+    (hfx_pc : hfx.pc = PV 63) (hfx_a6 : hfx.getReg .x16 = imm0)
     (hfx_s8 : hfx.getReg .x24 = BitVec.ofNat 64 flB.toNat)
     (hfx_s0 : hfx.getReg .x8 = VM_UOPS + BitVec.ofNat 64 (8 * idx))
     (hfx_s1 : hfx.getReg .x9 = VM_UOPS + BitVec.ofNat 64 (8 * N_UOPS))
     (hfx_s5 : hfx.getReg .x21 = BitVec.ofNat 64 VM_DATA_BASE)
     (hfx_s6 : hfx.getReg .x22 = BitVec.ofNat 64 (VM_DATA_BASE + OFF_TAG_INFO))
-    (hfx_s7 : hfx.getReg .x23 = BitVec.ofNat 64 (VM_DATA_BASE + OFF_BS))
     (hfx_bs : BitStAt hfx st5) :
     let imm : Word :=
       if (flB.toNat &&& 32) ≠ 0 then (imm0 <<< 2) - 4#64
       else if (flB.toNat &&& 64) ≠ 0 then imm0 <<< 12
       else imm0
     ∃ h80 k80, k80 ≤ 7 ∧ Steps emuKeygenImage hfx k80 k80 h80 ∧
-      h80.pc = PV 80 ∧ h80.getReg .x16 = imm ∧
+      h80.pc = PV 71 ∧ h80.getReg .x16 = imm ∧
       h80.getReg .x8 = VM_UOPS + BitVec.ofNat 64 (8 * idx) ∧
       h80.getReg .x9 = VM_UOPS + BitVec.ofNat 64 (8 * N_UOPS) ∧
       h80.getReg .x21 = BitVec.ofNat 64 VM_DATA_BASE ∧
       h80.getReg .x22 = BitVec.ofNat 64 (VM_DATA_BASE + OFF_TAG_INFO) ∧
-      h80.getReg .x23 = BitVec.ofNat 64 (VM_DATA_BASE + OFF_BS) ∧
       BitStAt h80 st5 ∧ (∀ a, h80.getMem a = hfx.getMem a) := by
   intro imm
   have st_br1 := vmBlk b_lit_br_chk (by decide) hfx hfx_pc trivial
   set hbr1 := b_lit_br_chk.res.toState hfx
   by_cases hf32 : (flB.toNat &&& 32) ≠ 0
-  · have hbr1_pc : hbr1.pc = PV 74 := by
+  · have hbr1_pc : hbr1.pc = PV 65 := by
       simp only [hbr1, Result.toState_pc, b_lit_br_chk.res, E.eval, BinOp.eval, CmpOp.eval]
       simp only [hfx_s8, byte_flag_eq0 flB.toNat flB.isLt 32 (by decide), decide_eq_false hf32]
       decide
@@ -1164,11 +1188,11 @@ private theorem step_boot_imm_fix {hfx : MachineState} {flB : Byte} {imm0 : Word
         simp only [imm, if_pos hf32, hfx_a6]
         have hsh : ((2#64 : Word).toNat % 64) = 2 := by decide
         rw [hsh, show (0xfffffffffffffffc#64 : Word) = -4#64 from by decide, ← BitVec.sub_eq_add_neg],
-      hfx_s0, hfx_s1, hfx_s5, hfx_s6, hfx_s7,
+      hfx_s0, hfx_s1, hfx_s5, hfx_s6,
       { posLe := hfx_bs.posLe, bsEq := hfx_bs.bsEq, bufLt := hfx_bs.bufLt, nbLe := hfx_bs.nbLe,
         s2 := hfx_bs.s2, s3 := hfx_bs.s3, s4 := hfx_bs.s4 },
       fun _ => rfl⟩
-  · have hbr1_pc : hbr1.pc = PV 77 := by
+  · have hbr1_pc : hbr1.pc = PV 68 := by
       have h0 : (flB.toNat &&& 32) = 0 := by omega
       simp only [hbr1, Result.toState_pc, b_lit_br_chk.res, E.eval, BinOp.eval, CmpOp.eval]
       simp only [hfx_s8, byte_flag_eq0 flB.toNat flB.isLt 32 (by decide), decide_eq_true h0]
@@ -1176,7 +1200,7 @@ private theorem step_boot_imm_fix {hfx : MachineState} {flB : Byte} {imm0 : Word
     have st_lc := vmBlk b_lit_lui_chk (by decide) hbr1 hbr1_pc trivial
     set hlc := b_lit_lui_chk.res.toState hbr1
     by_cases hf64 : (flB.toNat &&& 64) ≠ 0
-    · have hlc_pc : hlc.pc = PV 79 := by
+    · have hlc_pc : hlc.pc = PV 70 := by
         simp only [hlc, Result.toState_pc, b_lit_lui_chk.res, E.eval, BinOp.eval, CmpOp.eval]
         simp only [show hbr1.getReg .x24 = hfx.getReg .x24 from rfl, hfx_s8,
           byte_flag_eq0 flB.toNat flB.isLt 64 (by decide), decide_eq_false hf64]
@@ -1191,11 +1215,11 @@ private theorem step_boot_imm_fix {hfx : MachineState} {flB : Byte} {imm0 : Word
           simp only [imm, if_neg hf32, if_pos hf64, hfx_a6]
           have hsh : ((12#64 : Word).toNat % 64) = 12 := by decide
           rw [hsh],
-        hfx_s0, hfx_s1, hfx_s5, hfx_s6, hfx_s7,
+        hfx_s0, hfx_s1, hfx_s5, hfx_s6,
         { posLe := hfx_bs.posLe, bsEq := hfx_bs.bsEq, bufLt := hfx_bs.bufLt, nbLe := hfx_bs.nbLe,
           s2 := hfx_bs.s2, s3 := hfx_bs.s3, s4 := hfx_bs.s4 },
         fun _ => rfl⟩
-    · have hlc_pc : hlc.pc = PV 80 := by
+    · have hlc_pc : hlc.pc = PV 71 := by
         have h0 : (flB.toNat &&& 64) = 0 := by omega
         simp only [hlc, Result.toState_pc, b_lit_lui_chk.res, E.eval, BinOp.eval, CmpOp.eval]
         simp only [show hbr1.getReg .x24 = hfx.getReg .x24 from rfl, hfx_s8,
@@ -1206,7 +1230,7 @@ private theorem step_boot_imm_fix {hfx : MachineState} {flB : Byte} {imm0 : Word
           (by dsimp only [b_lit_br_chk.res, b_lit_lui_chk.res])
           (by dsimp only [b_lit_br_chk.res, b_lit_lui_chk.res]),
         hlc_pc, by simp only [imm, hf32, hf64, ↓reduceIte]; exact hfx_a6,
-        hfx_s0, hfx_s1, hfx_s5, hfx_s6, hfx_s7,
+        hfx_s0, hfx_s1, hfx_s5, hfx_s6,
         { posLe := hfx_bs.posLe, bsEq := hfx_bs.bsEq, bufLt := hfx_bs.bufLt, nbLe := hfx_bs.nbLe,
           s2 := hfx_bs.s2, s3 := hfx_bs.s3, s4 := hfx_bs.s4 },
         fun _ => rfl⟩
@@ -1229,15 +1253,14 @@ private theorem immediate_symbol (it : Nat) (hit : it < 256) :
     decide +kernel
   exact allSymbols ⟨it, hit⟩
 
-/-- Immediate decode (`PV 60 .. PV 79` → `PV 80`) when `flags &&& 16 ≠ 0`. -/
+/-- Immediate decode (`PV 51 .. PV 70` → `PV 71`) when `flags &&& 16 ≠ 0`. -/
 private theorem step_boot_imm {hl6 : MachineState} {flB : Byte} {idx : Nat} {st4 st5 : BitSt} {imm0 : Word}
-    (hl6_pc : hl6.pc = PV 60)
+    (hl6_pc : hl6.pc = PV 51)
     (hl6_s8 : hl6.getReg .x24 = BitVec.ofNat 64 flB.toNat)
     (hl6_s0 : hl6.getReg .x8 = VM_UOPS + BitVec.ofNat 64 (8 * idx))
     (hl6_s1 : hl6.getReg .x9 = VM_UOPS + BitVec.ofNat 64 (8 * N_UOPS))
     (hl6_s5 : hl6.getReg .x21 = BitVec.ofNat 64 VM_DATA_BASE)
     (hl6_s6 : hl6.getReg .x22 = BitVec.ofNat 64 (VM_DATA_BASE + OFF_TAG_INFO))
-    (hl6_s7 : hl6.getReg .x23 = BitVec.ofNat 64 (VM_DATA_BASE + OFF_BS))
     (hl6_bs : BitStAt hl6 st4) (hl6_blob : BlobAt hl6)
     (himm_call : vmImmediate vmTImm st4 = some (imm0, st5)) :
     let imm : Word :=
@@ -1245,12 +1268,11 @@ private theorem step_boot_imm {hl6 : MachineState} {flB : Byte} {idx : Nat} {st4
       else if (flB.toNat &&& 64) ≠ 0 then imm0 <<< 12
       else imm0
     ∃ hl7 k4, k4 ≤ 500 ∧ Steps emuKeygenImage hl6 k4 k4 hl7 ∧
-      hl7.pc = PV 80 ∧ hl7.getReg .x16 = imm ∧
+      hl7.pc = PV 71 ∧ hl7.getReg .x16 = imm ∧
       hl7.getReg .x8 = VM_UOPS + BitVec.ofNat 64 (8 * idx) ∧
       hl7.getReg .x9 = VM_UOPS + BitVec.ofNat 64 (8 * N_UOPS) ∧
       hl7.getReg .x21 = BitVec.ofNat 64 VM_DATA_BASE ∧
       hl7.getReg .x22 = BitVec.ofNat 64 (VM_DATA_BASE + OFF_TAG_INFO) ∧
-      hl7.getReg .x23 = BitVec.ofNat 64 (VM_DATA_BASE + OFF_BS) ∧
       BitStAt hl7 st5 ∧ (∀ a, hl7.getMem a = hl6.getMem a) := by
   intro imm
   unfold vmImmediate at himm_call
@@ -1264,12 +1286,12 @@ private theorem step_boot_imm {hl6 : MachineState} {flB : Byte} {idx : Nat} {st4
     set hic := b_lit_imm_call.res.toState hl6
     have hic_a0 : hic.getReg .x10 = BitVec.ofNat 64 (VM_DATA_BASE + OFF_T_IMM) := by
       change hl6.getReg .x21 + BitVec.ofNat 64 OFF_T_IMM = _; rw [hl6_s5]; decide
-    obtain ⟨hir, kir, hkir, st_ir, hir_pc, hir_it, hit_lt, hir_bs, hir_boot, hir_mem⟩ :=
+    obtain ⟨hir, kir, hkir, st_ir, hir_pc, hir_it, _, hit_lt, hir_bs, hir_boot, hir_mem⟩ :=
       step_huff_dec_mode false OFF_T_IMM (OFF_TAG_INFO - OFF_T_IMM) (by rw [vmKgData_len]; decide) (by decide) (by decide)
         (hl6_blob.of_mem_eq (h' := hic) (fun _ => rfl))
         { posLe := hl6_bs.posLe, bsEq := hl6_bs.bsEq, bufLt := hl6_bs.bufLt,
           nbLe := hl6_bs.nbLe, s2 := hl6_bs.s2, s3 := hl6_bs.s3, s4 := hl6_bs.s4 }
-        (retpc := PV 62) hit rfl hic_a0 rfl (by decide)
+        (retpc := PV 53) hit rfl hic_a0 rfl (by decide)
     have st_ip := vmBlk b_lit_imm_ptr (by decide) hir hir_pc trivial
     set hip := b_lit_imm_ptr.res.toState hir
     let value : Word := (BitVec.ofNat 8 it).signExtend 64
@@ -1287,13 +1309,12 @@ private theorem step_boot_imm {hl6 : MachineState} {flB : Byte} {idx : Nat} {st4
       rw [hip_value, hip_cmp]
       exact hsym.2.1
     have hreach_imm0 : ∃ hfx kfx, kfx ≤ 270 ∧ Steps emuKeygenImage hcmp kfx kfx hfx ∧
-        hfx.pc = PV 72 ∧ hfx.getReg .x16 = imm0 ∧
+        hfx.pc = PV 63 ∧ hfx.getReg .x16 = imm0 ∧
         hfx.getReg .x24 = BitVec.ofNat 64 flB.toNat ∧
         hfx.getReg .x8 = VM_UOPS + BitVec.ofNat 64 (8 * idx) ∧
         hfx.getReg .x9 = VM_UOPS + BitVec.ofNat 64 (8 * N_UOPS) ∧
         hfx.getReg .x21 = BitVec.ofNat 64 VM_DATA_BASE ∧
         hfx.getReg .x22 = BitVec.ofNat 64 (VM_DATA_BASE + OFF_TAG_INFO) ∧
-        hfx.getReg .x23 = BitVec.ofNat 64 (VM_DATA_BASE + OFF_BS) ∧
         BitStAt hfx st5 ∧ (∀ a, hfx.getMem a = hl6.getMem a) := by
       by_cases hraw : 128 ≤ it ∧ it ≤ 148
       · simp only [if_pos hraw] at himm_call
@@ -1308,7 +1329,7 @@ private theorem step_boot_imm {hl6 : MachineState} {flB : Byte} {idx : Nat} {st4
             by_contra hn
             have hz : it - 128 = 0 := by omega
             simp [hz, readBits] at hrb
-          have hcmp_pc : hcmp.pc = PV 66 := by
+          have hcmp_pc : hcmp.pc = PV 57 := by
             simp only [hcmp, Result.toState_pc, b_lit_imm_cmp.res, E.eval, hbranch,
               hraw, not_true_eq_false, decide_false, ↓reduceIte]
             decide
@@ -1318,8 +1339,8 @@ private theorem step_boot_imm {hl6 : MachineState} {flB : Byte} {idx : Nat} {st4
             change hip.getReg .x16 + 128#64 = _
             rw [hip_value]
             exact hsym.2.2.1 hraw
-          obtain ⟨hrb2, krb, hkrb, st_rb2, hrb2_pc, hrb2_raw, _, hrb2_bs, hrb2_boot, hrb2_mem⟩ :=
-            step_read_bits (retpc := PV 68) (hblob := hl6_blob.of_mem_eq (h' := hrb1) hir_mem)
+          obtain ⟨hrb2, krb, hkrb, st_rb2, hrb2_pc, hrb2_raw, _, _, hrb2_bs, hrb2_boot, hrb2_mem⟩ :=
+            step_read_bits (retpc := PV 59) (hblob := hl6_blob.of_mem_eq (h' := hrb1) hir_mem)
               { posLe := hir_bs.posLe, bsEq := hir_bs.bsEq, bufLt := hir_bs.bufLt,
                 nbLe := hir_bs.nbLe, s2 := hir_bs.s2, s3 := hir_bs.s3, s4 := hir_bs.s4 }
               (by omega) hrb rfl hrb1_a0 rfl (by decide)
@@ -1337,45 +1358,43 @@ private theorem step_boot_imm {hl6 : MachineState} {flB : Byte} {idx : Nat} {st4
               (by dsimp only [b_lit_imm_rb.res, b_lit_imm_sext.res])
               (by dsimp only [b_lit_imm_rb.res, b_lit_imm_sext.res]),
             rfl, hsx_a6,
-            hrb2_boot.2.2.2.2.2.2.1.trans (hir_boot.2.2.2.2.2.2.1.trans hl6_s8),
+            hrb2_boot.2.2.2.2.2.1.trans (hir_boot.2.2.2.2.2.1.trans hl6_s8),
             hrb2_boot.1.trans (hir_boot.1.trans hl6_s0),
             hrb2_boot.2.1.trans (hir_boot.2.1.trans hl6_s1),
             hrb2_boot.2.2.2.1.trans (hir_boot.2.2.2.1.trans hl6_s5),
             hrb2_boot.2.2.2.2.1.trans (hir_boot.2.2.2.2.1.trans hl6_s6),
-            hrb2_boot.2.2.2.2.2.1.trans (hir_boot.2.2.2.2.2.1.trans hl6_s7),
             { posLe := hrb2_bs.posLe, bsEq := hrb2_bs.bsEq, bufLt := hrb2_bs.bufLt, nbLe := hrb2_bs.nbLe,
               s2 := hrb2_bs.s2, s3 := hrb2_bs.s3, s4 := hrb2_bs.s4 },
             fun a => (hrb2_mem a).trans (hir_mem a)⟩
       · simp only [if_neg hraw, Option.some.injEq, Prod.mk.injEq] at himm_call
         obtain ⟨rfl, rfl⟩ := himm_call
-        have hcmp_pc : hcmp.pc = PV 72 := by
+        have hcmp_pc : hcmp.pc = PV 63 := by
           simp only [hcmp, Result.toState_pc, b_lit_imm_cmp.res, E.eval, hbranch,
             hraw, not_false_eq_true, decide_true, ↓reduceIte]
           decide
         exact ⟨hcmp, 0, by decide, Steps.refl _, hcmp_pc, hip_value,
-          hir_boot.2.2.2.2.2.2.1.trans hl6_s8,
+          hir_boot.2.2.2.2.2.1.trans hl6_s8,
           hir_boot.1.trans hl6_s0, hir_boot.2.1.trans hl6_s1,
           hir_boot.2.2.2.1.trans hl6_s5, hir_boot.2.2.2.2.1.trans hl6_s6,
-          hir_boot.2.2.2.2.2.1.trans hl6_s7,
           { posLe := hir_bs.posLe, bsEq := hir_bs.bsEq, bufLt := hir_bs.bufLt, nbLe := hir_bs.nbLe,
             s2 := hir_bs.s2, s3 := hir_bs.s3, s4 := hir_bs.s4 }, hir_mem⟩
     obtain ⟨hfx, kfx, hkfx, st_fx, hfx_pc, hfx_a6, hfx_s8, hfx_s0, hfx_s1,
-            hfx_s5, hfx_s6, hfx_s7, hfx_bs, hfx_mem⟩ := hreach_imm0
+            hfx_s5, hfx_s6, hfx_bs, hfx_mem⟩ := hreach_imm0
     obtain ⟨h80, k80, hk80, st_80, h80_pc, h80_a6, h80_s0, h80_s1,
-            h80_s5, h80_s6, h80_s7, h80_bs, h80_mem⟩ :=
-      step_boot_imm_fix hfx_pc hfx_a6 hfx_s8 hfx_s0 hfx_s1 hfx_s5 hfx_s6 hfx_s7 hfx_bs
+            h80_s5, h80_s6, h80_bs, h80_mem⟩ :=
+      step_boot_imm_fix hfx_pc hfx_a6 hfx_s8 hfx_s0 hfx_s1 hfx_s5 hfx_s6 hfx_bs
     exact ⟨h80, 2 + kir + 3 + 1 + kfx + k80, by omega,
       Steps.of_eq (((((st_ic.trans st_ir).trans st_ip).trans st_icmp).trans st_fx).trans st_80)
         (by dsimp only [b_lit_imm_call.res, b_lit_imm_ptr.res, b_lit_imm_cmp.res])
         (by dsimp only [b_lit_imm_call.res, b_lit_imm_ptr.res, b_lit_imm_cmp.res]),
-      h80_pc, h80_a6, h80_s0, h80_s1, h80_s5, h80_s6, h80_s7, h80_bs,
+      h80_pc, h80_a6, h80_s0, h80_s1, h80_s5, h80_s6, h80_bs,
       fun a => (h80_mem a).trans (hfx_mem a)⟩
 
-/-- Literal branch (`PV 33 .. PV 82` → `PV 9`). -/
+/-- Literal branch (`PV 30 .. PV 73` → `PV 6`). -/
 private theorem step_boot_lit {h0 h7 : MachineState} {acc : List Word} {st1 st2 st3 st4 st5 : BitSt}
     {opB flB : Byte} {rd8 rs1_8 rs2_8 : Nat} {imm0 : Word}
     (hacc_lt : acc.length < N_UOPS)
-    (h7_inv : BootInv h7 h0 acc st1) (h7_pc : h7.pc = PV 33)
+    (h7_inv : BootInv h7 h0 acc st1) (h7_pc : h7.pc = PV 30)
     (h7_s8 : h7.getReg .x24 = BitVec.ofNat 64 flB.toNat)
     (h7_s9 : h7.getReg .x25 = BitVec.ofNat 64 opB.toNat)
     (hfl_clean : (flB.toNat &&& 16) = 0 → (flB.toNat &&& 32) = 0 ∧ (flB.toNat &&& 64) = 0)
@@ -1391,7 +1410,7 @@ private theorem step_boot_lit {h0 h7 : MachineState} {acc : List Word} {st1 st2 
       else imm0
     let uop := packUop opB.toNat rd8 rs1_8 rs2_8 imm
     ∃ hl8 k, k ≤ 1170 ∧ Steps emuKeygenImage h7 k k hl8 ∧
-      hl8.pc = PV 9 ∧ BootInv hl8 h0 (uop :: acc) st5 := by
+      hl8.pc = PV 6 ∧ BootInv hl8 h0 (uop :: acc) st5 := by
   intro imm uop
   have hslot := boot_slot_valid acc.length hacc_lt
   -- Step L1: `sb op, 0(s0)` + optional `rd8`
@@ -1410,54 +1429,48 @@ private theorem step_boot_lit {h0 h7 : MachineState} {acc : List Word} {st1 st2 
   have hl0_blob : BlobAt hl0 :=
     h7_inv.blob.of_set_uop hacc_lt (fun a hne => by rw [hl0_mem, if_neg hne])
   have hreach_rd : ∃ hl1 k1, k1 ≤ 213 ∧ Steps emuKeygenImage hl0 k1 k1 hl1 ∧
-      hl1.pc = PV 40 ∧ hl1.getReg .x26 = BitVec.ofNat 64 rd8 ∧ rd8 < 256 ∧
+      hl1.pc = PV 35 ∧ hl1.getReg .x26 = BitVec.ofNat 64 rd8 ∧ rd8 < 256 ∧
       hl1.getReg .x24 = BitVec.ofNat 64 flB.toNat ∧
       hl1.getReg .x8 = VM_UOPS + BitVec.ofNat 64 (8 * acc.length) ∧
       hl1.getReg .x9 = VM_UOPS + BitVec.ofNat 64 (8 * N_UOPS) ∧
       hl1.getReg .x21 = BitVec.ofNat 64 VM_DATA_BASE ∧
       hl1.getReg .x22 = BitVec.ofNat 64 (VM_DATA_BASE + OFF_TAG_INFO) ∧
-      hl1.getReg .x23 = BitVec.ofNat 64 (VM_DATA_BASE + OFF_BS) ∧
       BitStAt hl1 st2 ∧ (∀ a, hl1.getMem a = hl0.getMem a) := by
     by_cases hf1 : (flB.toNat &&& 1) ≠ 0
     · rw [if_pos hf1] at hrd_call
-      have hl0_pc : hl0.pc = PV 37 := by
+      have hl0_pc : hl0.pc = PV 34 := by
         simp only [hl0, Result.toState_pc, b_lit_op.res, E.eval, BinOp.eval, CmpOp.eval]
         simp only [h7_s8, byte_flag_eq0 flB.toNat flB.isLt 1 (by decide), decide_eq_false hf1]
         decide
       have st_c := vmBlk b_lit_rd_call (by decide) hl0 hl0_pc trivial
       set hc := b_lit_rd_call.res.toState hl0
-      have hc_a0 : hc.getReg .x10 = BitVec.ofNat 64 (VM_DATA_BASE + OFF_T_REG) := by
-        change h7.getReg .x21 + BitVec.ofNat 64 OFF_T_REG = _; rw [h7_inv.s5]; decide
       obtain ⟨hr, kr, hkr, st_r, hr_pc, hr_val, hrd_lt, hr_bs, hr_boot, hr_mem⟩ :=
-        step_huff_dec_mode false OFF_T_REG (OFF_T_IMM - OFF_T_REG) (by rw [vmKgData_len]; decide) (by decide) (by decide)
-          (hl0_blob.of_mem_eq (h' := hc) (fun _ => rfl))
+        step_huff_dec_reg (hl0_blob.of_mem_eq (h' := hc) (fun _ => rfl))
           { posLe := h7_inv.bs.posLe, bsEq := h7_inv.bs.bsEq, bufLt := h7_inv.bs.bufLt,
             nbLe := h7_inv.bs.nbLe, s2 := h7_inv.bs.s2, s3 := h7_inv.bs.s3, s4 := h7_inv.bs.s4 }
-          (retpc := PV 39) hrd_call rfl hc_a0 rfl (by decide)
-      have st_mv := vmBlk b_lit_rd_mv (by decide) hr hr_pc trivial
-      exact ⟨b_lit_rd_mv.res.toState hr, 2 + kr + 1, by omega,
-        Steps.of_eq ((st_c.trans st_r).trans st_mv)
-          (by dsimp only [b_lit_rd_call.res, b_lit_rd_mv.res])
-          (by dsimp only [b_lit_rd_call.res, b_lit_rd_mv.res]),
-        rfl, hr_val, hrd_lt, hr_boot.2.2.2.2.2.2.1.trans h7_s8,
+          h7_inv.s5 (retpc := PV 35) hrd_call rfl rfl (by decide)
+      exact ⟨hr, 1 + kr, by omega,
+        Steps.of_eq (st_c.trans st_r)
+          (by dsimp only [b_lit_rd_call.res])
+          (by dsimp only [b_lit_rd_call.res]),
+        hr_pc, hr_val, hrd_lt, hr_boot.2.2.2.2.2.1.trans h7_s8,
         hr_boot.1.trans h7_inv.s0, hr_boot.2.1.trans h7_inv.s1,
         hr_boot.2.2.2.1.trans h7_inv.s5, hr_boot.2.2.2.2.1.trans h7_inv.s6,
-        hr_boot.2.2.2.2.2.1.trans h7_inv.s7,
         { posLe := hr_bs.posLe, bsEq := hr_bs.bsEq, bufLt := hr_bs.bufLt, nbLe := hr_bs.nbLe,
           s2 := hr_bs.s2, s3 := hr_bs.s3, s4 := hr_bs.s4 }, hr_mem⟩
     · rw [if_neg hf1] at hrd_call; simp only [Option.some.injEq, Prod.mk.injEq] at hrd_call
       obtain ⟨rfl, rfl⟩ := hrd_call
-      have hl0_pc : hl0.pc = PV 40 := by
+      have hl0_pc : hl0.pc = PV 35 := by
         have h0 : (flB.toNat &&& 1) = 0 := by omega
         simp only [hl0, Result.toState_pc, b_lit_op.res, E.eval, BinOp.eval, CmpOp.eval]
         simp only [h7_s8, byte_flag_eq0 flB.toNat flB.isLt 1 (by decide), decide_eq_true h0]
         decide
       exact ⟨hl0, 0, by decide, Steps.refl _, hl0_pc, rfl, by decide, h7_s8,
-        h7_inv.s0, h7_inv.s1, h7_inv.s5, h7_inv.s6, h7_inv.s7,
+        h7_inv.s0, h7_inv.s1, h7_inv.s5, h7_inv.s6,
         { posLe := h7_inv.bs.posLe, bsEq := h7_inv.bs.bsEq, bufLt := h7_inv.bs.bufLt, nbLe := h7_inv.bs.nbLe,
           s2 := h7_inv.bs.s2, s3 := h7_inv.bs.s3, s4 := h7_inv.bs.s4 }, fun _ => rfl⟩
   obtain ⟨hl1, k1, hk1, st_l1, hl1_pc, hl1_s10, hrd_lt, hl1_s8, hl1_s0, hl1_s1,
-          hl1_s5, hl1_s6, hl1_s7, hl1_bs, hl1_mem⟩ := hreach_rd
+          hl1_s5, hl1_s6, hl1_bs, hl1_mem⟩ := hreach_rd
   -- Step L2: `sb rd8, 1(s0)` + optional `rs1_8`
   have hobl_rs1a : b_lit_rs1_a.res.obligs hl1 := by
     simp only [Result.obligs, b_lit_rs1_a.res, Oblig.all, Oblig.holds, Addr.eval, E.eval,
@@ -1475,27 +1488,26 @@ private theorem step_boot_lit {h0 h7 : MachineState} {acc : List Word} {st1 st2 
   have hl2_blob : BlobAt hl2 :=
     h7_inv.blob.of_set_uop hacc_lt (fun a hne => by rw [hl2_mem, if_neg hne])
   have hreach_rs1 : ∃ hl3 k2, k2 ≤ 216 ∧ Steps emuKeygenImage hl2 k2 k2 hl3 ∧
-      hl3.pc = PV 49 ∧ hl3.getReg .x26 = BitVec.ofNat 64 rs1_8 ∧ rs1_8 < 256 ∧
+      hl3.pc = PV 42 ∧ hl3.getReg .x26 = BitVec.ofNat 64 rs1_8 ∧ rs1_8 < 256 ∧
       hl3.getReg .x24 = BitVec.ofNat 64 flB.toNat ∧
       hl3.getReg .x8 = VM_UOPS + BitVec.ofNat 64 (8 * acc.length) ∧
       hl3.getReg .x9 = VM_UOPS + BitVec.ofNat 64 (8 * N_UOPS) ∧
       hl3.getReg .x21 = BitVec.ofNat 64 VM_DATA_BASE ∧
       hl3.getReg .x22 = BitVec.ofNat 64 (VM_DATA_BASE + OFF_TAG_INFO) ∧
-      hl3.getReg .x23 = BitVec.ofNat 64 (VM_DATA_BASE + OFF_BS) ∧
       BitStAt hl3 st3 ∧ (∀ a, hl3.getMem a = hl2.getMem a) := by
     by_cases hf4 : (flB.toNat &&& 4) ≠ 0
     · rw [if_pos hf4] at hrs1_call; simp only [Option.some.injEq, Prod.mk.injEq] at hrs1_call
       obtain ⟨rfl, rfl⟩ := hrs1_call
-      have hl2_pc : hl2.pc = PV 49 := by
+      have hl2_pc : hl2.pc = PV 42 := by
         simp only [hl2, Result.toState_pc, b_lit_rs1_a.res, E.eval, BinOp.eval, CmpOp.eval]
         simp only [hl1_s8, byte_flag_ne0 flB.toNat flB.isLt 4 (by decide), decide_eq_true hf4]
         decide
       exact ⟨hl2, 0, by decide, Steps.refl _, hl2_pc, hl1_s10, hrd_lt, hl1_s8,
-        hl1_s0, hl1_s1, hl1_s5, hl1_s6, hl1_s7,
+        hl1_s0, hl1_s1, hl1_s5, hl1_s6,
         { posLe := hl1_bs.posLe, bsEq := hl1_bs.bsEq, bufLt := hl1_bs.bufLt, nbLe := hl1_bs.nbLe,
           s2 := hl1_bs.s2, s3 := hl1_bs.s3, s4 := hl1_bs.s4 }, fun _ => rfl⟩
     · rw [if_neg hf4] at hrs1_call
-      have hl2_pc : hl2.pc = PV 43 := by
+      have hl2_pc : hl2.pc = PV 38 := by
         simp only [hl2, Result.toState_pc, b_lit_rs1_a.res, E.eval, BinOp.eval, CmpOp.eval]
         simp only [hl1_s8, byte_flag_ne0 flB.toNat flB.isLt 4 (by decide), decide_eq_false hf4]
         decide
@@ -1503,46 +1515,41 @@ private theorem step_boot_lit {h0 h7 : MachineState} {acc : List Word} {st1 st2 
       set hb := b_lit_rs1_b.res.toState hl2
       by_cases hf2 : (flB.toNat &&& 2) ≠ 0
       · rw [if_pos hf2] at hrs1_call
-        have hb_pc : hb.pc = PV 46 := by
+        have hb_pc : hb.pc = PV 41 := by
           simp only [hb, Result.toState_pc, b_lit_rs1_b.res, E.eval, BinOp.eval, CmpOp.eval]
           simp only [show hl2.getReg .x24 = hl1.getReg .x24 from rfl, hl1_s8,
             byte_flag_eq0 flB.toNat flB.isLt 2 (by decide), decide_eq_false hf2]
           decide
         have st_c := vmBlk b_lit_rs1_call (by decide) hb hb_pc trivial
         set hc := b_lit_rs1_call.res.toState hb
-        have hc_a0 : hc.getReg .x10 = BitVec.ofNat 64 (VM_DATA_BASE + OFF_T_REG) := by
-          change hl1.getReg .x21 + BitVec.ofNat 64 OFF_T_REG = _; rw [hl1_s5]; decide
         obtain ⟨hr, kr, hkr, st_r, hr_pc, hr_val, hrs1_lt, hr_bs, hr_boot, hr_mem⟩ :=
-          step_huff_dec_mode false OFF_T_REG (OFF_T_IMM - OFF_T_REG) (by rw [vmKgData_len]; decide) (by decide) (by decide)
-            (hl2_blob.of_mem_eq (h' := hc) (fun _ => rfl))
+          step_huff_dec_reg (hl2_blob.of_mem_eq (h' := hc) (fun _ => rfl))
             { posLe := hl1_bs.posLe, bsEq := hl1_bs.bsEq, bufLt := hl1_bs.bufLt,
               nbLe := hl1_bs.nbLe, s2 := hl1_bs.s2, s3 := hl1_bs.s3, s4 := hl1_bs.s4 }
-            (retpc := PV 48) hrs1_call rfl hc_a0 rfl (by decide)
-        have st_mv := vmBlk b_lit_rs1_mv (by decide) hr hr_pc trivial
-        exact ⟨b_lit_rs1_mv.res.toState hr, 3 + 2 + kr + 1, by omega,
-          Steps.of_eq (((st_b.trans st_c).trans st_r).trans st_mv)
-            (by dsimp only [b_lit_rs1_b.res, b_lit_rs1_call.res, b_lit_rs1_mv.res])
-            (by dsimp only [b_lit_rs1_b.res, b_lit_rs1_call.res, b_lit_rs1_mv.res]),
-          rfl, hr_val, hrs1_lt, hr_boot.2.2.2.2.2.2.1.trans hl1_s8,
+            hl1_s5 (retpc := PV 42) hrs1_call rfl rfl (by decide)
+        exact ⟨hr, 3 + 1 + kr, by omega,
+          Steps.of_eq ((st_b.trans st_c).trans st_r)
+            (by dsimp only [b_lit_rs1_b.res, b_lit_rs1_call.res])
+            (by dsimp only [b_lit_rs1_b.res, b_lit_rs1_call.res]),
+          hr_pc, hr_val, hrs1_lt, hr_boot.2.2.2.2.2.1.trans hl1_s8,
           hr_boot.1.trans hl1_s0, hr_boot.2.1.trans hl1_s1,
           hr_boot.2.2.2.1.trans hl1_s5, hr_boot.2.2.2.2.1.trans hl1_s6,
-          hr_boot.2.2.2.2.2.1.trans hl1_s7,
           { posLe := hr_bs.posLe, bsEq := hr_bs.bsEq, bufLt := hr_bs.bufLt, nbLe := hr_bs.nbLe,
             s2 := hr_bs.s2, s3 := hr_bs.s3, s4 := hr_bs.s4 }, hr_mem⟩
       · rw [if_neg hf2] at hrs1_call; simp only [Option.some.injEq, Prod.mk.injEq] at hrs1_call
         obtain ⟨rfl, rfl⟩ := hrs1_call
-        have hb_pc : hb.pc = PV 49 := by
+        have hb_pc : hb.pc = PV 42 := by
           have h0 : (flB.toNat &&& 2) = 0 := by omega
           simp only [hb, Result.toState_pc, b_lit_rs1_b.res, E.eval, BinOp.eval, CmpOp.eval]
           simp only [show hl2.getReg .x24 = hl1.getReg .x24 from rfl, hl1_s8,
             byte_flag_eq0 flB.toNat flB.isLt 2 (by decide), decide_eq_true h0]
           decide
         exact ⟨hb, 3, by decide, Steps.of_eq st_b (by dsimp only [b_lit_rs1_b.res]) (by dsimp only [b_lit_rs1_b.res]),
-          hb_pc, rfl, by decide, hl1_s8, hl1_s0, hl1_s1, hl1_s5, hl1_s6, hl1_s7,
+          hb_pc, rfl, by decide, hl1_s8, hl1_s0, hl1_s1, hl1_s5, hl1_s6,
           { posLe := hl1_bs.posLe, bsEq := hl1_bs.bsEq, bufLt := hl1_bs.bufLt, nbLe := hl1_bs.nbLe,
             s2 := hl1_bs.s2, s3 := hl1_bs.s3, s4 := hl1_bs.s4 }, fun _ => rfl⟩
   obtain ⟨hl3, k2, hk2, st_l2, hl3_pc, hl3_s10, hrs1_lt, hl3_s8, hl3_s0, hl3_s1,
-          hl3_s5, hl3_s6, hl3_s7, hl3_bs, hl3_mem⟩ := hreach_rs1
+          hl3_s5, hl3_s6, hl3_bs, hl3_mem⟩ := hreach_rs1
   -- Step L3: `sb rs1_8, 2(s0)` + optional `rs2_8`
   have hobl_rs2a : b_lit_rs2_a.res.obligs hl3 := by
     simp only [Result.obligs, b_lit_rs2_a.res, Oblig.all, Oblig.holds, Addr.eval, E.eval,
@@ -1560,54 +1567,48 @@ private theorem step_boot_lit {h0 h7 : MachineState} {acc : List Word} {st1 st2 
   have hl4_blob : BlobAt hl4 :=
     h7_inv.blob.of_set_uop hacc_lt (fun a hne => by rw [hl4_mem, if_neg hne])
   have hreach_rs2 : ∃ hl5 k3, k3 ≤ 213 ∧ Steps emuKeygenImage hl4 k3 k3 hl5 ∧
-      hl5.pc = PV 56 ∧ hl5.getReg .x26 = BitVec.ofNat 64 rs2_8 ∧ rs2_8 < 256 ∧
+      hl5.pc = PV 47 ∧ hl5.getReg .x26 = BitVec.ofNat 64 rs2_8 ∧ rs2_8 < 256 ∧
       hl5.getReg .x24 = BitVec.ofNat 64 flB.toNat ∧
       hl5.getReg .x8 = VM_UOPS + BitVec.ofNat 64 (8 * acc.length) ∧
       hl5.getReg .x9 = VM_UOPS + BitVec.ofNat 64 (8 * N_UOPS) ∧
       hl5.getReg .x21 = BitVec.ofNat 64 VM_DATA_BASE ∧
       hl5.getReg .x22 = BitVec.ofNat 64 (VM_DATA_BASE + OFF_TAG_INFO) ∧
-      hl5.getReg .x23 = BitVec.ofNat 64 (VM_DATA_BASE + OFF_BS) ∧
       BitStAt hl5 st4 ∧ (∀ a, hl5.getMem a = hl4.getMem a) := by
     by_cases hf8 : (flB.toNat &&& 8) ≠ 0
     · rw [if_pos hf8] at hrs2_call
-      have hl4_pc : hl4.pc = PV 53 := by
+      have hl4_pc : hl4.pc = PV 46 := by
         simp only [hl4, Result.toState_pc, b_lit_rs2_a.res, E.eval, BinOp.eval, CmpOp.eval]
         simp only [hl3_s8, byte_flag_eq0 flB.toNat flB.isLt 8 (by decide), decide_eq_false hf8]
         decide
       have st_c := vmBlk b_lit_rs2_call (by decide) hl4 hl4_pc trivial
       set hc := b_lit_rs2_call.res.toState hl4
-      have hc_a0 : hc.getReg .x10 = BitVec.ofNat 64 (VM_DATA_BASE + OFF_T_REG) := by
-        change hl3.getReg .x21 + BitVec.ofNat 64 OFF_T_REG = _; rw [hl3_s5]; decide
       obtain ⟨hr, kr, hkr, st_r, hr_pc, hr_val, hrs2_lt, hr_bs, hr_boot, hr_mem⟩ :=
-        step_huff_dec_mode false OFF_T_REG (OFF_T_IMM - OFF_T_REG) (by rw [vmKgData_len]; decide) (by decide) (by decide)
-          (hl4_blob.of_mem_eq (h' := hc) (fun _ => rfl))
+        step_huff_dec_reg (hl4_blob.of_mem_eq (h' := hc) (fun _ => rfl))
           { posLe := hl3_bs.posLe, bsEq := hl3_bs.bsEq, bufLt := hl3_bs.bufLt,
             nbLe := hl3_bs.nbLe, s2 := hl3_bs.s2, s3 := hl3_bs.s3, s4 := hl3_bs.s4 }
-          (retpc := PV 55) hrs2_call rfl hc_a0 rfl (by decide)
-      have st_mv := vmBlk b_lit_rs2_mv (by decide) hr hr_pc trivial
-      exact ⟨b_lit_rs2_mv.res.toState hr, 2 + kr + 1, by omega,
-        Steps.of_eq ((st_c.trans st_r).trans st_mv)
-          (by dsimp only [b_lit_rs2_call.res, b_lit_rs2_mv.res])
-          (by dsimp only [b_lit_rs2_call.res, b_lit_rs2_mv.res]),
-        rfl, hr_val, hrs2_lt, hr_boot.2.2.2.2.2.2.1.trans hl3_s8,
+          hl3_s5 (retpc := PV 47) hrs2_call rfl rfl (by decide)
+      exact ⟨hr, 1 + kr, by omega,
+        Steps.of_eq (st_c.trans st_r)
+          (by dsimp only [b_lit_rs2_call.res])
+          (by dsimp only [b_lit_rs2_call.res]),
+        hr_pc, hr_val, hrs2_lt, hr_boot.2.2.2.2.2.1.trans hl3_s8,
         hr_boot.1.trans hl3_s0, hr_boot.2.1.trans hl3_s1,
         hr_boot.2.2.2.1.trans hl3_s5, hr_boot.2.2.2.2.1.trans hl3_s6,
-        hr_boot.2.2.2.2.2.1.trans hl3_s7,
         { posLe := hr_bs.posLe, bsEq := hr_bs.bsEq, bufLt := hr_bs.bufLt, nbLe := hr_bs.nbLe,
           s2 := hr_bs.s2, s3 := hr_bs.s3, s4 := hr_bs.s4 }, hr_mem⟩
     · rw [if_neg hf8] at hrs2_call; simp only [Option.some.injEq, Prod.mk.injEq] at hrs2_call
       obtain ⟨rfl, rfl⟩ := hrs2_call
-      have hl4_pc : hl4.pc = PV 56 := by
+      have hl4_pc : hl4.pc = PV 47 := by
         have h0 : (flB.toNat &&& 8) = 0 := by omega
         simp only [hl4, Result.toState_pc, b_lit_rs2_a.res, E.eval, BinOp.eval, CmpOp.eval]
         simp only [hl3_s8, byte_flag_eq0 flB.toNat flB.isLt 8 (by decide), decide_eq_true h0]
         decide
       exact ⟨hl4, 0, by decide, Steps.refl _, hl4_pc, rfl, by decide, hl3_s8,
-        hl3_s0, hl3_s1, hl3_s5, hl3_s6, hl3_s7,
+        hl3_s0, hl3_s1, hl3_s5, hl3_s6,
         { posLe := hl3_bs.posLe, bsEq := hl3_bs.bsEq, bufLt := hl3_bs.bufLt, nbLe := hl3_bs.nbLe,
           s2 := hl3_bs.s2, s3 := hl3_bs.s3, s4 := hl3_bs.s4 }, fun _ => rfl⟩
   obtain ⟨hl5, k3, hk3, st_l3, hl5_pc, hl5_s10, hrs2_lt, hl5_s8, hl5_s0, hl5_s1,
-          hl5_s5, hl5_s6, hl5_s7, hl5_bs, hl5_mem⟩ := hreach_rs2
+          hl5_s5, hl5_s6, hl5_bs, hl5_mem⟩ := hreach_rs2
   -- Step L4: `sb rs2_8, 3(s0)` + optional `imm`
   have hobl_imma : b_lit_imm_a.res.obligs hl5 := by
     simp only [Result.obligs, b_lit_imm_a.res, Oblig.all, Oblig.holds, Addr.eval, E.eval,
@@ -1625,26 +1626,25 @@ private theorem step_boot_lit {h0 h7 : MachineState} {acc : List Word} {st1 st2 
   have hl6_blob : BlobAt hl6 :=
     h7_inv.blob.of_set_uop hacc_lt (fun a hne => by rw [hl6_mem, if_neg hne])
   have hreach_imm : ∃ hl7 k4, k4 ≤ 500 ∧ Steps emuKeygenImage hl6 k4 k4 hl7 ∧
-      hl7.pc = PV 80 ∧ hl7.getReg .x16 = imm ∧
+      hl7.pc = PV 71 ∧ hl7.getReg .x16 = imm ∧
       hl7.getReg .x8 = VM_UOPS + BitVec.ofNat 64 (8 * acc.length) ∧
       hl7.getReg .x9 = VM_UOPS + BitVec.ofNat 64 (8 * N_UOPS) ∧
       hl7.getReg .x21 = BitVec.ofNat 64 VM_DATA_BASE ∧
       hl7.getReg .x22 = BitVec.ofNat 64 (VM_DATA_BASE + OFF_TAG_INFO) ∧
-      hl7.getReg .x23 = BitVec.ofNat 64 (VM_DATA_BASE + OFF_BS) ∧
       BitStAt hl7 st5 ∧ (∀ a, hl7.getMem a = hl6.getMem a) := by
     by_cases hf16 : (flB.toNat &&& 16) ≠ 0
     · rw [if_pos hf16] at himm_call
-      have hl6_pc : hl6.pc = PV 60 := by
+      have hl6_pc : hl6.pc = PV 51 := by
         simp only [hl6, Result.toState_pc, b_lit_imm_a.res, E.eval, BinOp.eval, CmpOp.eval]
         simp only [hl5_s8, byte_flag_eq0 flB.toNat flB.isLt 16 (by decide), decide_eq_false hf16]
         decide
-      exact step_boot_imm hl6_pc hl5_s8 hl5_s0 hl5_s1 hl5_s5 hl5_s6 hl5_s7
+      exact step_boot_imm hl6_pc hl5_s8 hl5_s0 hl5_s1 hl5_s5 hl5_s6
         { posLe := hl5_bs.posLe, bsEq := hl5_bs.bsEq, bufLt := hl5_bs.bufLt, nbLe := hl5_bs.nbLe,
           s2 := hl5_bs.s2, s3 := hl5_bs.s3, s4 := hl5_bs.s4 } hl6_blob himm_call
     · rw [if_neg hf16] at himm_call
       simp only [Option.some.injEq, Prod.mk.injEq] at himm_call
       obtain ⟨rfl, rfl⟩ := himm_call
-      have hl6_pc : hl6.pc = PV 80 := by
+      have hl6_pc : hl6.pc = PV 71 := by
         have h0 : (flB.toNat &&& 16) = 0 := by omega
         simp only [hl6, Result.toState_pc, b_lit_imm_a.res, E.eval, BinOp.eval, CmpOp.eval]
         simp only [hl5_s8, byte_flag_eq0 flB.toNat flB.isLt 16 (by decide), decide_eq_true h0]
@@ -1653,11 +1653,11 @@ private theorem step_boot_lit {h0 h7 : MachineState} {acc : List Word} {st1 st2 
       have himm_zero : imm = 0#64 := by
         simp only [imm, hcl.1, hcl.2, ne_eq, not_true_eq_false, ↓reduceIte]
       exact ⟨hl6, 0, by decide, Steps.refl _, hl6_pc, himm_zero.symm,
-        hl5_s0, hl5_s1, hl5_s5, hl5_s6, hl5_s7,
+        hl5_s0, hl5_s1, hl5_s5, hl5_s6,
         { posLe := hl5_bs.posLe, bsEq := hl5_bs.bsEq, bufLt := hl5_bs.bufLt, nbLe := hl5_bs.nbLe,
           s2 := hl5_bs.s2, s3 := hl5_bs.s3, s4 := hl5_bs.s4 }, fun _ => rfl⟩
   obtain ⟨hl7, k4, hk4, st_l4, hl7_pc, hl7_a6, hl7_s0, hl7_s1,
-          hl7_s5, hl7_s6, hl7_s7, hl7_bs, hl7_mem⟩ := hreach_imm
+          hl7_s5, hl7_s6, hl7_bs, hl7_mem⟩ := hreach_imm
   -- Step L5: `sw a6, 4(s0); addi s0, s0, 8; j boot_loop`
   have hobl_end : b_lit_end.res.obligs hl7 := by
     simp only [Result.obligs, b_lit_end.res, Oblig.all, Oblig.holds, Addr.eval, E.eval,
@@ -1683,7 +1683,7 @@ private theorem step_boot_lit {h0 h7 : MachineState} {acc : List Word} {st1 st2 
       (by dsimp only [b_lit_op.res, b_lit_rs1_a.res, b_lit_rs2_a.res, b_lit_imm_a.res, b_lit_end.res])
       (by dsimp only [b_lit_op.res, b_lit_rs1_a.res, b_lit_rs2_a.res, b_lit_imm_a.res, b_lit_end.res]),
     rfl,
-    { lenLe := by simp; omega, s0 := hl8_s0, s1 := hl7_s1, s5 := hl7_s5, s6 := hl7_s6, s7 := hl7_s7,
+    { lenLe := by simp; omega, s0 := hl8_s0, s1 := hl7_s1, s5 := hl7_s5, s6 := hl7_s6,
       bs := { posLe := hl7_bs.posLe, bsEq := hl7_bs.bsEq, bufLt := hl7_bs.bufLt, nbLe := hl7_bs.nbLe,
               s2 := hl7_bs.s2, s3 := hl7_bs.s3, s4 := hl7_bs.s4 },
       blob := h7_inv.blob.of_set_uop hacc_lt (fun a hne => by rw [hl8_mem, if_neg hne]),
@@ -1729,9 +1729,9 @@ theorem step_boot_loop {h0 : MachineState} :
       acc.length + rem = N_UOPS →
       vmDecodeAux vmTTag vmTReg vmTImm vmTagInfo fuel rem st acc = some out →
       BootInv h h0 acc st →
-      h.pc = PV 9 →
+      h.pc = PV 6 →
       ∃ h' steps st', steps ≤ 1400 * rem + 1 ∧ Steps emuKeygenImage h steps steps h' ∧
-        h'.pc = PV 118 ∧
+        h'.pc = PV 111 ∧
         BootInv h' h0 out.reverse st' ∧
         out.length = N_UOPS := by
   intro fuel
@@ -1744,13 +1744,13 @@ theorem step_boot_loop {h0 : MachineState} :
       have hlen : acc.length = N_UOPS := by omega
       have st_chk := vmBlk b_bl_chk (by decide) h hpc trivial
       set h1 := b_bl_chk.res.toState h
-      have h1_pc : h1.pc = PV 118 := by
+      have h1_pc : h1.pc = PV 111 := by
         simp only [h1, Result.toState_pc, b_bl_chk.res, E.eval, BinOp.eval, CmpOp.eval]
         simp only [hinv.s0, hinv.s1, hlen]; decide
       refine ⟨h1, 1, st, by omega, Steps.of_eq st_chk (by dsimp only [b_bl_chk.res]) (by dsimp only [b_bl_chk.res]),
         h1_pc, ?_, by simp [hlen]⟩
       rw [List.reverse_reverse]
-      exact { lenLe := hinv.lenLe, s0 := hinv.s0, s1 := hinv.s1, s5 := hinv.s5, s6 := hinv.s6, s7 := hinv.s7,
+      exact { lenLe := hinv.lenLe, s0 := hinv.s0, s1 := hinv.s1, s5 := hinv.s5, s6 := hinv.s6,
               bs := { posLe := hinv.bs.posLe, bsEq := hinv.bs.bsEq, bufLt := hinv.bs.bufLt, nbLe := hinv.bs.nbLe,
                       s2 := hinv.bs.s2, s3 := hinv.bs.s3, s4 := hinv.bs.s4 },
               blob := hinv.blob.of_mem_eq (h' := h1) (fun _ => rfl), uops := hinv.uops, outM := hinv.outM }
@@ -1763,13 +1763,13 @@ theorem step_boot_loop {h0 : MachineState} :
       have hlen : acc.length = N_UOPS := by omega
       have st_chk := vmBlk b_bl_chk (by decide) h hpc trivial
       set h1 := b_bl_chk.res.toState h
-      have h1_pc : h1.pc = PV 118 := by
+      have h1_pc : h1.pc = PV 111 := by
         simp only [h1, Result.toState_pc, b_bl_chk.res, E.eval, BinOp.eval, CmpOp.eval]
         simp only [hinv.s0, hinv.s1, hlen]; decide
       refine ⟨h1, 1, st, by omega, Steps.of_eq st_chk (by dsimp only [b_bl_chk.res]) (by dsimp only [b_bl_chk.res]),
         h1_pc, ?_, by simp [hlen]⟩
       rw [List.reverse_reverse]
-      exact { lenLe := hinv.lenLe, s0 := hinv.s0, s1 := hinv.s1, s5 := hinv.s5, s6 := hinv.s6, s7 := hinv.s7,
+      exact { lenLe := hinv.lenLe, s0 := hinv.s0, s1 := hinv.s1, s5 := hinv.s5, s6 := hinv.s6,
               bs := { posLe := hinv.bs.posLe, bsEq := hinv.bs.bsEq, bufLt := hinv.bs.bufLt, nbLe := hinv.bs.nbLe,
                       s2 := hinv.bs.s2, s3 := hinv.bs.s3, s4 := hinv.bs.s4 },
               blob := hinv.blob.of_mem_eq (h' := h1) (fun _ => rfl), uops := hinv.uops, outM := hinv.outM }
@@ -1781,7 +1781,7 @@ theorem step_boot_loop {h0 : MachineState} :
           (VM_UOPS + BitVec.ofNat 64 (8 * N_UOPS)) = true := by
         simp only [BitVec.ult, VM_UOPS, BitVec.toNat_add, BitVec.toNat_ofNat, N_UOPS, decide_eq_true_eq] at hacc_lt ⊢
         omega
-      have h1_pc : h1.pc = PV 10 := by
+      have h1_pc : h1.pc = PV 7 := by
         simp only [h1, Result.toState_pc, b_bl_chk.res, E.eval, BinOp.eval, CmpOp.eval]
         simp only [hinv.s0, hinv.s1, hult_s0_s1]; decide
       have hopt_bind : ∀ {α β : Type} (a : α) (f : α → Option β), (some a >>= f) = f a := fun _ _ => rfl
@@ -1801,14 +1801,14 @@ theorem step_boot_loop {h0 : MachineState} :
             have st_tag1 := vmBlk b_bl_tag (by decide) h1 h1_pc trivial
             set h2 := b_bl_tag.res.toState h1
             have h2_a0 : h2.getReg .x10 = BitVec.ofNat 64 (VM_DATA_BASE + OFF_T_TAG) := by
-              change h.getReg .x21 + BitVec.ofNat 64 OFF_T_TAG = _
+              change h.getReg .x21 = _
               rw [hinv.s5]; decide
-            obtain ⟨h3, ktag, hktag, st_tag2, h3_pc, h3_tid, htid_lt, h3_bs, h3_boot, h3_mem⟩ :=
+            obtain ⟨h3, ktag, hktag, st_tag2, h3_pc, h3_tid, _, htid_lt, h3_bs, h3_boot, h3_mem⟩ :=
               step_huff_dec_mode true OFF_T_TAG VM_TAG_DEC_LEN (by rw [vmKgData_len]; decide) (by decide) (by decide)
                 (hinv.blob.of_mem_eq (h' := h2) (fun _ => rfl))
                 { posLe := hinv.bs.posLe, bsEq := hinv.bs.bsEq, bufLt := hinv.bs.bufLt,
                   nbLe := hinv.bs.nbLe, s2 := hinv.bs.s2, s3 := hinv.bs.s3, s4 := hinv.bs.s4 }
-                (retpc := PV 12) htag rfl h2_a0 rfl (by decide)
+                (retpc := PV 9) htag rfl h2_a0 rfl (by decide)
             have st_tptr := vmBlk b_bl_tptr (by decide) h3 h3_pc trivial
             set h4 := b_bl_tptr.res.toState h3
             have hti_len : 2 * tid + 1 < OFF_BS - OFF_TAG_INFO := by
@@ -1837,13 +1837,13 @@ theorem step_boot_loop {h0 : MachineState} :
               simp only [BitVec.toNat_add, BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.shiftLeft_eq, VM_DATA_BASE, OFF_TAG_INFO]
               unfold OFF_TAG_INFO OFF_BS at hti_len; omega
             have hf_lbu_op : fetch emuKeygenImage h4 = some (.base (.LBU .x25 .x5 0#12)) := by
-              rw [vm_fetch_word 14 0x0002cc83#32 (by decide) h4 rfl]; rfl
+              rw [vm_fetch_word 11 0x0002cc83#32 (by decide) h4 rfl]; rfl
             have hv_lbu_op : accessValid (h4.getReg .x5 + signExtend12 0#12) 1 = true := by
               rw [h4_t0, show signExtend12 0#12 = 0#64 from rfl, BitVec.add_zero]
               exact blob_addr_valid _ hop_pos
             have st_op := Steps.of_lbu hf_lbu_op hv_lbu_op
             set h5 := (h4.setReg .x25 ((h4.getByte (h4.getReg .x5 + signExtend12 0#12)).zeroExtend 64)).setPC (h4.pc + 4#64)
-            have h5_pc : h5.pc = PV 15 := by change h4.pc + 4#64 = PV 15; change PV 14 + 4#64 = PV 15; decide
+            have h5_pc : h5.pc = PV 12 := by change h4.pc + 4#64 = PV 12; change PV 11 + 4#64 = PV 12; decide
             have h5_t0 : h5.getReg .x5 = BitVec.ofNat 64 (VM_DATA_BASE + (OFF_TAG_INFO + 2 * tid)) := by
               simpa [h5, MachineState.setPC, MachineState.setReg, MachineState.getReg] using h4_t0
             have h5_s9 : h5.getReg .x25 = BitVec.ofNat 64 opB.toNat := by
@@ -1863,12 +1863,12 @@ theorem step_boot_loop {h0 : MachineState} :
               simp only [BitVec.toNat_add, BitVec.toNat_ofNat, VM_DATA_BASE, OFF_TAG_INFO]
               unfold OFF_TAG_INFO OFF_BS at hti_len; omega
             have hf_lbu_fl : fetch emuKeygenImage h5 = some (.base (.LBU .x24 .x5 1#12)) := by
-              rw [vm_fetch_word 15 0x0012cc03#32 (by decide) h5 h5_pc]; rfl
+              rw [vm_fetch_word 12 0x0012cc03#32 (by decide) h5 h5_pc]; rfl
             have hv_lbu_fl : accessValid (h5.getReg .x5 + signExtend12 1#12) 1 = true := by
               rw [h5_t0_p1]; exact blob_addr_valid _ hfl_pos
             have st_fl := Steps.of_lbu hf_lbu_fl hv_lbu_fl
             set h6 := (h5.setReg .x24 ((h5.getByte (h5.getReg .x5 + signExtend12 1#12)).zeroExtend 64)).setPC (h5.pc + 4#64)
-            have h6_pc : h6.pc = PV 16 := by change h5.pc + 4#64 = PV 16; rw [h5_pc]; decide
+            have h6_pc : h6.pc = PV 13 := by change h5.pc + 4#64 = PV 13; rw [h5_pc]; decide
             have h6_s8 : h6.getReg .x24 = BitVec.ofNat 64 flB.toNat := by
               have hg : h6.getReg .x24 = (h5.getByte (h5.getReg .x5 + signExtend12 1#12)).zeroExtend 64 := by
                 simp [h6, MachineState.setPC, MachineState.setReg, MachineState.getReg]
@@ -1887,7 +1887,6 @@ theorem step_boot_loop {h0 : MachineState} :
               { lenLe := hinv.lenLe,
                 s0 := h3_boot.1.trans hinv.s0, s1 := h3_boot.2.1.trans hinv.s1,
                 s5 := h3_boot.2.2.2.1.trans hinv.s5, s6 := h3_boot.2.2.2.2.1.trans hinv.s6,
-                s7 := h3_boot.2.2.2.2.2.1.trans hinv.s7,
                 bs := { posLe := h3_bs.posLe, bsEq := h3_bs.bsEq, bufLt := h3_bs.bufLt, nbLe := h3_bs.nbLe,
                         s2 := h3_bs.s2, s3 := h3_bs.s3, s4 := h3_bs.s4 },
                 blob := hinv.blob.of_mem_eq (h' := h7) h3_mem,
@@ -1914,7 +1913,7 @@ theorem step_boot_loop {h0 : MachineState} :
                   | none => rw [hcp] at hdec; cases hdec
                   | some acc' =>
                     rw [hcp, hopt_bind] at hdec
-                    have h7_pc : h7.pc = PV 18 := by
+                    have h7_pc : h7.pc = PV 15 := by
                       simp only [h7, Result.toState_pc, b_bl_mchk.res, E.eval, BinOp.eval, CmpOp.eval]
                       simp only [h6_s8, byte_flag_eq0 flB.toNat flB.isLt 128 (by decide), decide_eq_false hmatch]
                       decide
@@ -1925,7 +1924,7 @@ theorem step_boot_loop {h0 : MachineState} :
                     exact ⟨hf', (1 + 2 + ktag + 2 + 1 + 1 + 2) + km + ktail, stf, by omega,
                       (st_pre.trans st_m).trans st_tail, hf'_pc, hf'_inv, hout_len⟩
             · rw [if_neg hmatch] at hdec
-              have h7_pc : h7.pc = PV 33 := by
+              have h7_pc : h7.pc = PV 30 := by
                 have h0 : (flB.toNat &&& 128) = 0 := by omega
                 simp only [h7, Result.toState_pc, b_bl_mchk.res, E.eval, BinOp.eval, CmpOp.eval]
                 simp only [h6_s8, byte_flag_eq0 flB.toNat flB.isLt 128 (by decide), decide_eq_true h0]
@@ -1953,15 +1952,15 @@ theorem step_boot_loop {h0 : MachineState} :
               exact ⟨hf', (1 + 2 + ktag + 2 + 1 + 1 + 2) + kl + ktail, stf, by omega,
                 (st_pre.trans st_l).trans st_tail, hf'_pc, hf'_inv, hout_len⟩
 
-/-! ### 6. `zero_blob` (`PV 132 .. PV 134`) -/
+/-! ### 6. `zero_blob` (`PV 116 .. PV 118`) -/
 
 theorem step_zero_blob :
-    ∀ (n k : Nat) (_hn : 0 < n) (_hk : k + n = 260) {h : MachineState},
-      h.pc = PV 132 →
+    ∀ (n k : Nat) (_hn : 0 < n) (_hk : k + n = 256) {h : MachineState},
+      h.pc = PV 116 →
       h.getReg .x21 = BitVec.ofNat 64 (VM_DATA_BASE + 8 * k) →
       h.getReg .x5  = 0xffff30#64 →
       ∃ h', Steps emuKeygenImage h (3 * n) (3 * n) h' ∧
-        h'.pc = PV 135 ∧
+        h'.pc = PV 119 ∧
         (∀ r : Reg, r ≠ .x21 → h'.getReg r = h.getReg r) ∧
         (∀ a : Word, h'.getMem a =
           if ∃ j < n, a = BitVec.ofNat 64 (VM_DATA_BASE + 8 * (k + j)) then 0#64 else h.getMem a) := by
@@ -1993,11 +1992,11 @@ theorem step_zero_blob :
       cases r <;> first | exact absurd rfl hr | rfl
     by_cases hn0 : n = 0
     · rw [hn0] at hk ⊢
-      have hk259 : k = 259 := by omega
-      have h1_pc : h1.pc = PV 135 := by
+      have hk255 : k = 255 := by omega
+      have h1_pc : h1.pc = PV 119 := by
         simp only [h1, Result.toState_pc, b_zero_blob.res, E.eval, BinOp.eval, CmpOp.eval]
         simp only [show h.getReg .x21 + 8#64 = BitVec.ofNat 64 (VM_DATA_BASE + 8 * (k + 1)) from h1_s5,
-            hk259, ht0]; decide
+            hk255, ht0]; decide
       refine ⟨h1, Steps.of_eq st1 (by dsimp only [b_zero_blob.res]) (by dsimp only [b_zero_blob.res]),
         h1_pc, h1_reg, fun a => ?_⟩
       rw [h1_mem]
@@ -2006,7 +2005,7 @@ theorem step_zero_blob :
       · rw [if_neg heq, if_neg (by rintro ⟨j, hj, rfl⟩; exact heq (by congr 2; omega))]
     · have hult : BitVec.ult (BitVec.ofNat 64 (VM_DATA_BASE + 8 * (k + 1))) 0xffff30#64 = true := by
         simp only [BitVec.ult, BitVec.toNat_ofNat, VM_DATA_BASE, decide_eq_true_eq]; omega
-      have h1_pc : h1.pc = PV 132 := by
+      have h1_pc : h1.pc = PV 116 := by
         simp only [h1, Result.toState_pc, b_zero_blob.res, E.eval, BinOp.eval, CmpOp.eval]
         simp only [show h.getReg .x21 + 8#64 = BitVec.ofNat 64 (VM_DATA_BASE + 8 * (k + 1)) from h1_s5,
             ht0, hult]; decide
@@ -2120,7 +2119,7 @@ private theorem writeBytesAsWords_congr_mem (s1 s2 : MachineState) (base : Word)
       · rw [setMem_getMem_ne s1 _ hhit, setMem_getMem_ne s2 _ hhit, heq]
 
 private theorem getMem_emuKgInit_vs_natKgInit (sk : SecretKey) (a : Word)
-    (hnotblob : ∀ j < 260, a ≠ BitVec.ofNat 64 (VM_DATA_BASE + 8 * j)) :
+    (hnotblob : ∀ j < 256, a ≠ BitVec.ofNat 64 (VM_DATA_BASE + 8 * j)) :
     (emuKgInit sk).getMem a = (natKgInit sk).getMem a := by
   unfold emuKgInit natKgInit
   change ((initialMachine.writeBytesAsWords (BitVec.ofNat 64 (dataBase emuKeygenImage)) emuKeygenImage.data).writeBytesAsWords
@@ -2131,20 +2130,20 @@ private theorem getMem_emuKgInit_vs_natKgInit (sk : SecretKey) (a : Word)
   rw [emuKeygen_dataBase, dataBase_keygen]
   change (initialMachine.writeBytesAsWords (BitVec.ofNat 64 VM_DATA_BASE) vmKgData).getMem a =
     (initialMachine.writeBytesAsWords 0xffff30#64 kgData).getMem a
-  have hsplit : vmKgData = vmKgData.take 2080 ++ vmKgData.drop 2080 := (List.take_append_drop 2080 vmKgData).symm
-  rw [hsplit, writeBytesAsWords_append_mul8 260 initialMachine (BitVec.ofNat 64 VM_DATA_BASE)
-      (vmKgData.take 2080) (vmKgData.drop 2080) (by simp [vmKgData_len])]
-  have hbase_eq : BitVec.ofNat 64 VM_DATA_BASE + BitVec.ofNat 64 (8 * 260) = 0xffff30#64 := by decide
+  have hsplit : vmKgData = vmKgData.take 2048 ++ vmKgData.drop 2048 := (List.take_append_drop 2048 vmKgData).symm
+  rw [hsplit, writeBytesAsWords_append_mul8 256 initialMachine (BitVec.ofNat 64 VM_DATA_BASE)
+      (vmKgData.take 2048) (vmKgData.drop 2048) (by simp [vmKgData_len])]
+  have hbase_eq : BitVec.ofNat 64 VM_DATA_BASE + BitVec.ofNat 64 (8 * 256) = 0xffff30#64 := by decide
   rw [hbase_eq, vmKgData_tail]
   apply writeBytesAsWords_congr_mem
-  apply writeBytesAsWords_mem_only 260 initialMachine (BitVec.ofNat 64 VM_DATA_BASE) (vmKgData.take 2080) a
+  apply writeBytesAsWords_mem_only 256 initialMachine (BitVec.ofNat 64 VM_DATA_BASE) (vmKgData.take 2048) a
     (by simp [vmKgData_len])
   intro j hj
   have heq : BitVec.ofNat 64 VM_DATA_BASE + BitVec.ofNat 64 (8 * j) = BitVec.ofNat 64 (VM_DATA_BASE + 8 * j) := by
     apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_add, BitVec.toNat_ofNat, VM_DATA_BASE]; omega
   rw [heq]; exact hnotblob j hj
 
-private theorem getMem_natKgInit_blob_zero (sk : SecretKey) (j : Nat) (hj : j < 260) :
+private theorem getMem_natKgInit_blob_zero (sk : SecretKey) (j : Nat) (hj : j < 256) :
     (natKgInit sk).getMem (BitVec.ofNat 64 (VM_DATA_BASE + 8 * j)) = 0#64 := by
   unfold natKgInit
   change ((initialMachine.writeBytesAsWords (BitVec.ofNat 64 (dataBase keygenImage)) keygenImage.data).writeBytesAsWords
@@ -2170,15 +2169,15 @@ private theorem getMem_emuKgInit_vm_zero (sk : SecretKey) (a : Word)
     intro heq; have hto := congrArg BitVec.toNat heq
     simp only [BitVec.toNat_add, BitVec.toNat_ofNat, VM_LO, VM_HI] at ha hto; omega)]
   change (initialMachine.writeBytesAsWords (BitVec.ofNat 64 VM_DATA_BASE) vmKgData).getMem a = 0#64
-  have hsplit : vmKgData = vmKgData.take 2080 ++ vmKgData.drop 2080 := (List.take_append_drop 2080 vmKgData).symm
-  rw [hsplit, writeBytesAsWords_append_mul8 260 initialMachine (BitVec.ofNat 64 VM_DATA_BASE)
-      (vmKgData.take 2080) (vmKgData.drop 2080) (by simp [vmKgData_len])]
-  have hbase_eq : BitVec.ofNat 64 VM_DATA_BASE + BitVec.ofNat 64 (8 * 260) = 0xffff30#64 := by decide
+  have hsplit : vmKgData = vmKgData.take 2048 ++ vmKgData.drop 2048 := (List.take_append_drop 2048 vmKgData).symm
+  rw [hsplit, writeBytesAsWords_append_mul8 256 initialMachine (BitVec.ofNat 64 VM_DATA_BASE)
+      (vmKgData.take 2048) (vmKgData.drop 2048) (by simp [vmKgData_len])]
+  have hbase_eq : BitVec.ofNat 64 VM_DATA_BASE + BitVec.ofNat 64 (8 * 256) = 0xffff30#64 := by decide
   rw [hbase_eq, vmKgData_tail]
   rw [writeBytesAsWords_kgData_mem_only _ a (fun i hi => by
     intro heq; have hto := congrArg BitVec.toNat heq
     simp only [BitVec.toNat_add, BitVec.toNat_ofNat, VM_LO, VM_HI] at ha hto; omega)]
-  rw [writeBytesAsWords_mem_only 260 initialMachine (BitVec.ofNat 64 VM_DATA_BASE) (vmKgData.take 2080) a
+  rw [writeBytesAsWords_mem_only 256 initialMachine (BitVec.ofNat 64 VM_DATA_BASE) (vmKgData.take 2048) a
       (by simp [vmKgData_len]) (fun i hi => by
     intro heq; have hto := congrArg BitVec.toNat heq
     simp only [BitVec.toNat_add, BitVec.toNat_ofNat, VM_DATA_BASE, VM_LO, VM_HI] at ha hto; omega)]
@@ -2205,81 +2204,77 @@ private theorem blobAt_emuKgInit (sk : SecretKey) : BlobAt (emuKgInit sk) := by
   exact hb
 
 /-- Full boot unpack theorem: `emuKeygenImage` starting from `emuKgInit sk` reaches `PC_VM_FETCH`
-in at most `1,700,000` steps (with `cycles = steps`) satisfying `HostMatches kgUops64 vmKgJtab h' (natKgInit sk)`. -/
+in at most `1,700,000` steps (with `cycles = steps`) satisfying `HostMatches kgUops64 h' (natKgInit sk)`. -/
 theorem boot_unpack (sk : SecretKey) :
     ∃ h' k, k ≤ 1900000 ∧ Steps emuKeygenImage (emuKgInit sk) k k h' ∧
-      HostMatches kgUops64 vmKgJtab h' (natKgInit sk) := by
+      HostMatches kgUops64 h' (natKgInit sk) := by
   set h0 := emuKgInit sk
   have h0_pc : h0.pc = PV 0 := by
     simp only [h0, emuKgInit, MachineState.pc_setReg, MachineState.pc_writeBytesAsWords]; rfl
   have h0_sp : h0.getReg .x2 = BitVec.ofNat 64 VM_DATA_BASE := by
     simp only [h0, emuKgInit, emuKeygen_dataBase]
     exact MachineState.getReg_setReg_eq (by decide)
-  -- Phase 1: `b_boot_init` (`PV 0 .. PV 8` → `PV 9`)
+  have hwb : ∀ (r : Reg) (s : MachineState) (b : Word) (bs : List Byte),
+      (s.writeBytesAsWords b bs).getReg r = s.getReg r := by
+    intro r s b bs
+    induction bs using WellFounded.induction (measure List.length).wf generalizing s b with
+    | h bs ih =>
+      cases bs with
+      | nil => rw [writeBytesAsWords_nil]
+      | cons b' bs' =>
+        rw [MachineState.writeBytesAsWords]
+        rw [ih _ (by show ((b' :: bs').drop 8).length < (b' :: bs').length; simp)]
+        rfl
+  -- Phase 1: `b_boot_init` (`PV 0 .. PV 5` → `PV 6`)
   have st_init := vmBlk b_boot_init (by decide) h0 h0_pc trivial
   set h1 := b_boot_init.res.toState h0
   have h1_inv : BootInv h1 h0 [] ⟨OFF_BS, vmKgData.drop OFF_BS, 0, 0⟩ :=
     { lenLe := by decide,
       s0 := by change 0xe00000#64 = _; decide,
-      s1 := by change 0xe01d60#64 = _; decide,
+      s1 := by change 0xe01d68#64 = _; decide,
       s5 := h0_sp,
       s6 := by change h0.getReg .x2 + BitVec.ofNat 64 OFF_TAG_INFO = _; rw [h0_sp]; decide,
-      s7 := by change h0.getReg .x2 + BitVec.ofNat 64 OFF_BS = _; rw [h0_sp]; decide,
       bs := { posLe := by rw [vmKgData_len]; decide, bsEq := rfl, bufLt := by decide, nbLe := by decide,
               s2 := by change h0.getReg .x2 + BitVec.ofNat 64 OFF_BS = _; rw [h0_sp]; decide,
-              s3 := by change 0#64 = _; decide, s4 := by change 0#64 = _; decide },
+              s3 := by change h0.getReg .x19 = _; unfold h0 emuKgInit; rw [MachineState.getReg_setReg_ne _ _ _ _ (by decide : Reg.x2 ≠ Reg.x19), hwb, hwb]; rfl,
+              s4 := by change h0.getReg .x20 = _; unfold h0 emuKgInit; rw [MachineState.getReg_setReg_ne _ _ _ _ (by decide : Reg.x2 ≠ Reg.x20), hwb, hwb]; rfl },
       blob := (blobAt_emuKgInit sk).of_mem_eq (h' := h1) (fun _ => rfl),
       uops := fun _ hi => (by cases hi),
       outM := fun _ _ => rfl }
-  -- Phase 2: `step_boot_loop` (`PV 9 .. PV 82` → `PV 118`), using `vmDecodeKg_eq`!
+  -- Phase 2: `step_boot_loop` (`PV 6 .. PV 73` → `PV 111`), using `vmDecodeKg_eq`!
   obtain ⟨h2, klp, _, hklp, st_lp, h2_pc, h2_inv, _⟩ :=
     step_boot_loop N_UOPS N_UOPS (by simp) vmDecodeKg_eq h1_inv rfl
-  -- Phase 3: `b_boot_done` (`PV 118 .. PV 131` → `PV 132`): copy 32B jtab + set guest `sp = 0xffff30`
+  -- Phase 3: `b_boot_done` (`PV 111 .. PV 115` → `PV 116`): set guest `sp = 0xffff30`
   have hobl_done : b_boot_done.res.obligs h2 := by
     simp only [Result.obligs, b_boot_done.res, Oblig.all, Oblig.holds, Addr.eval, E.eval,
       BinOp.eval, h2_inv.s5]
-    decide
   have st_done := vmBlk b_boot_done (by decide) h2 h2_pc hobl_done
   set h3 := b_boot_done.res.toState h2
   have h3_mem : ∀ a, h3.getMem a =
       if a = 0xe08010#64 then 0xffff30#64
-      else if a = 0xe08118#64 then h2.getMem (BitVec.ofNat 64 VM_DATA_BASE + 24#64)
-      else if a = 0xe08110#64 then h2.getMem (BitVec.ofNat 64 VM_DATA_BASE + 16#64)
-      else if a = 0xe08108#64 then h2.getMem (BitVec.ofNat 64 VM_DATA_BASE + 8#64)
-      else if a = 0xe08100#64 then h2.getMem (BitVec.ofNat 64 VM_DATA_BASE)
       else h2.getMem a := by
     intro a
     simp only [h3, Result.toState_getMem, b_boot_done.res, memEval, Addr.eval, E.eval,
-      BinOp.eval, h2_inv.s5, BitVec.add_zero]
-  -- Phase 4: `step_zero_blob` (`PV 132 .. PV 134`, 260 iters → `PV 135`)
+      BinOp.eval, h2_inv.s5, BitVec.add_zero]; rfl
+  -- Phase 4: `step_zero_blob` (`PV 116 .. PV 118`, 256 iters → `PV 119`)
   have h3_s5 : h3.getReg .x21 = BitVec.ofNat 64 (VM_DATA_BASE + 8 * 0) := by
     change h2.getReg .x21 = _; simpa using h2_inv.s5
   obtain ⟨h4, st_zb, h4_pc, h4_reg, h4_mem⟩ :=
-    step_zero_blob 260 0 (by decide) rfl rfl h3_s5 rfl
-  -- Phase 5: `b_boot_fin` (`PV 135 .. PV 136` → `PV 137 = PC_VM_FETCH`)
+    step_zero_blob 256 0 (by decide) rfl rfl h3_s5 rfl
+  -- Phase 5: `b_boot_fin` (`PV 119 .. PV 120` → `PV 121 = PC_VM_FETCH`)
   have st_fin := vmBlk b_boot_fin (by decide) h4 h4_pc trivial
   set h5 := b_boot_fin.res.toState h4
   have h5_mem : ∀ a, h5.getMem a = h4.getMem a := fun _ => rfl
-  -- Verify `HostMatches kgUops64 vmKgJtab h5 (natKgInit sk)`!
+  -- Verify `HostMatches kgUops64 h5 (natKgInit sk)`!
   have hnat_pc : (natKgInit sk).pc = 0x1000#64 := by
     simp only [natKgInit, MachineState.pc_setReg, MachineState.pc_writeBytesAsWords]; rfl
   have hnat_reg : ∀ r : Reg, (natKgInit sk).getReg r = if r = .x2 then 0xffff30#64 else 0#64 := by
     intro r
-    have hwb : ∀ (s : MachineState) (b : Word) (bs : List Byte), (s.writeBytesAsWords b bs).getReg r = s.getReg r := by
-      intro s b bs
-      induction bs using WellFounded.induction (measure List.length).wf generalizing s b with
-      | h bs ih =>
-        cases bs with
-        | nil => rw [writeBytesAsWords_nil]
-        | cons b' bs' =>
-          rw [MachineState.writeBytesAsWords]
-          rw [ih _ (by show ((b' :: bs').drop 8).length < (b' :: bs').length; simp)]
-          rfl
     unfold natKgInit
     by_cases hr2 : r = .x2
     · subst hr2; rw [if_pos rfl, dataBase_keygen]; exact MachineState.getReg_setReg_eq (by decide)
     · rw [if_neg hr2, MachineState.getReg_setReg_ne _ _ _ _ (Ne.symm hr2), hwb, hwb]; cases r <;> rfl
-  refine ⟨h5, 9 + klp + 14 + 3 * 260 + 2, by unfold N_UOPS at hklp; omega,
+  refine ⟨h5, 6 + klp + 5 + 3 * 256 + 2, by unfold N_UOPS at hklp; omega,
     Steps.of_eq ((((st_init.trans st_lp).trans st_done).trans st_zb).trans st_fin)
       (by dsimp only [b_boot_init.res, b_boot_done.res, b_boot_fin.res])
       (by dsimp only [b_boot_init.res, b_boot_done.res, b_boot_fin.res]),
@@ -2287,71 +2282,27 @@ theorem boot_unpack (sk : SecretKey) :
       s0 := (h4_reg .x8 (by decide)).trans rfl,
       s1 := (h4_reg .x9 (by decide)).trans rfl,
       s2 := hnat_pc.symm,
-      s3 := (h4_reg .x19 (by decide)).trans rfl,
-      s4 := by change 0x1290#64 = PC_HANDLERS_BASE; decide,
+      s4 := by change 0x124c#64 = PC_HANDLERS_BASE; decide,
       uopsH := fun idx hi => by
         rw [h5_mem, h4_mem]
-        have hnotz : ¬ ∃ j < 260, VM_UOPS + BitVec.ofNat 64 (8 * idx) = BitVec.ofNat 64 (VM_DATA_BASE + 8 * (0 + j)) := by
+        have hnotz : ¬ ∃ j < 256, VM_UOPS + BitVec.ofNat 64 (8 * idx) = BitVec.ofNat 64 (VM_DATA_BASE + 8 * (0 + j)) := by
           rintro ⟨j, hj, heq⟩; have hto := congrArg BitVec.toNat heq
           have hlen : kgUops64.length = N_UOPS := kgUops_len
           simp only [VM_UOPS, VM_DATA_BASE, N_UOPS, BitVec.toNat_add, BitVec.toNat_ofNat] at hto hlen ⊢; omega
         rw [if_neg hnotz, h3_mem]
         have hlt : idx < 941 := by have : kgUops64.length = N_UOPS := kgUops_len; unfold N_UOPS at this; omega
-        have hne_all : VM_UOPS + BitVec.ofNat 64 (8 * idx) ≠ 0xe08118#64 ∧
-            VM_UOPS + BitVec.ofNat 64 (8 * idx) ≠ 0xe08110#64 ∧
-            VM_UOPS + BitVec.ofNat 64 (8 * idx) ≠ 0xe08108#64 ∧
-            VM_UOPS + BitVec.ofNat 64 (8 * idx) ≠ 0xe08100#64 ∧
-            VM_UOPS + BitVec.ofNat 64 (8 * idx) ≠ 0xe08010#64 := by
-          refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> (intro heq; have hto := congrArg BitVec.toNat heq; simp only [VM_UOPS, BitVec.toNat_add, BitVec.toNat_ofNat] at hto; omega)
-        rw [if_neg hne_all.2.2.2.2, if_neg hne_all.1, if_neg hne_all.2.1, if_neg hne_all.2.2.1, if_neg hne_all.2.2.2.1]
+        have hne_sp : VM_UOPS + BitVec.ofNat 64 (8 * idx) ≠ 0xe08010#64 := by
+          intro heq; have hto := congrArg BitVec.toNat heq; simp only [VM_UOPS, BitVec.toNat_add, BitVec.toNat_ofNat] at hto; omega
+        rw [if_neg hne_sp]
         have hu := h2_inv.uops idx (by simp [hi])
         simpa [List.reverse_reverse] using hu,
-      jtabH := fun k hk => by
-        simp only [MachineState.getByte, h5_mem, h4_mem]
-        have hnotz : ¬ ∃ j < 260, alignToDword (VM_JTAB + BitVec.ofNat 64 k) = BitVec.ofNat 64 (VM_DATA_BASE + 8 * (0 + j)) := by
-          rintro ⟨j, hj, heq⟩; have hto := congrArg BitVec.toNat heq
-          rw [alignToDword_toNat] at hto
-          simp only [VM_JTAB, VM_DATA_BASE, BitVec.toNat_add, BitVec.toNat_ofNat] at hto; omega
-        rw [if_neg hnotz, h3_mem]
-        have hjt : vmKgJtab.getD k 0#8 = vmKgData[k]'(by rw [vmKgData_len]; omega) := by
-          unfold vmKgJtab
-          rw [List.getD_eq_getElem?_getD, List.getElem?_take, if_pos hk,
-              List.getElem?_eq_getElem (by rw [vmKgData_len]; omega)]; rfl
-        rw [hjt, ← h2_inv.blob k (by rw [vmKgData_len]; omega)]
-        simp only [MachineState.getByte]
-        have hbo : byteOffset (VM_JTAB + BitVec.ofNat 64 k) = byteOffset (BitVec.ofNat 64 (VM_DATA_BASE + k)) := by
-          rw [byteOffset_eq, byteOffset_eq]
-          simp only [VM_JTAB, VM_DATA_BASE, BitVec.toNat_add, BitVec.toNat_ofNat]; omega
-        rw [hbo]
-        apply congrArg (fun w => extractByte w _)
-        have hal_jt : ∀ d, 8 * d ≤ k → k < 8 * d + 8 →
-            alignToDword (VM_JTAB + BitVec.ofNat 64 k) = VM_JTAB + BitVec.ofNat 64 (8 * d) ∧
-            alignToDword (BitVec.ofNat 64 (VM_DATA_BASE + k)) = BitVec.ofNat 64 VM_DATA_BASE + BitVec.ofNat 64 (8 * d) := by
-          intro d hlo hhi
-          constructor <;> (apply BitVec.eq_of_toNat_eq; rw [alignToDword_toNat]; simp only [VM_JTAB, VM_DATA_BASE, BitVec.toNat_add, BitVec.toNat_ofNat]; omega)
-        by_cases hk8 : k < 8
-        · obtain ⟨ha1, ha2⟩ := hal_jt 0 (by omega) hk8
-          rw [ha1, ha2]; simp [VM_JTAB]
-        · by_cases hk16 : k < 16
-          · obtain ⟨ha1, ha2⟩ := hal_jt 1 (by omega) hk16
-            rw [ha1, ha2]; simp [VM_JTAB]
-          · by_cases hk24 : k < 24
-            · obtain ⟨ha1, ha2⟩ := hal_jt 2 (by omega) hk24
-              rw [ha1, ha2]; simp [VM_JTAB]
-            · obtain ⟨ha1, ha2⟩ := hal_jt 3 (by omega) (by omega)
-              rw [ha1, ha2]; simp [VM_JTAB],
       regsH := fun r => by
         rw [h5_mem, h4_mem, hnat_reg r]
         have hr : r.toNat < 32 := by cases r <;> decide
-        have hnotz : ¬ ∃ j < 260, VM_REGS + BitVec.ofNat 64 (8 * r.toNat) = BitVec.ofNat 64 (VM_DATA_BASE + 8 * (0 + j)) := by
+        have hnotz : ¬ ∃ j < 256, VM_REGS + BitVec.ofNat 64 (8 * r.toNat) = BitVec.ofNat 64 (VM_DATA_BASE + 8 * (0 + j)) := by
           rintro ⟨j, hj, heq⟩; have hto := congrArg BitVec.toNat heq
           simp only [VM_REGS, VM_DATA_BASE, BitVec.toNat_add, BitVec.toNat_ofNat] at hto; omega
         rw [if_neg hnotz, h3_mem]
-        have hne_jt : VM_REGS + BitVec.ofNat 64 (8 * r.toNat) ≠ 0xe08118#64 ∧
-            VM_REGS + BitVec.ofNat 64 (8 * r.toNat) ≠ 0xe08110#64 ∧
-            VM_REGS + BitVec.ofNat 64 (8 * r.toNat) ≠ 0xe08108#64 ∧
-            VM_REGS + BitVec.ofNat 64 (8 * r.toNat) ≠ 0xe08100#64 := by
-          refine ⟨?_, ?_, ?_, ?_⟩ <;> (intro heq; have hto := congrArg BitVec.toNat heq; simp only [VM_REGS, BitVec.toNat_add, BitVec.toNat_ofNat] at hto; omega)
         by_cases hr2 : r = .x2
         · subst hr2
           rw [if_pos (by decide : VM_REGS + BitVec.ofNat 64 (8 * Reg.x2.toNat) = 0xe08010#64), if_pos rfl]
@@ -2360,21 +2311,20 @@ theorem boot_unpack (sk : SecretKey) :
             simp only [VM_REGS, BitVec.toNat_add, BitVec.toNat_ofNat] at hto
             have h2 : r.toNat = 2 := by omega
             cases r <;> first | exact hr2 rfl | (simp [Reg.toNat] at h2)
-          rw [if_neg hne2, if_neg hne_jt.1, if_neg hne_jt.2.1, if_neg hne_jt.2.2.1, if_neg hne_jt.2.2.2, if_neg hr2]
+          rw [if_neg hne2, if_neg hr2]
           rw [h2_inv.outM _ (Or.inr (by simp only [VM_REGS, BitVec.toNat_add, BitVec.toNat_ofNat]; omega))]
           exact getMem_emuKgInit_vm_zero sk _ (by simp only [VM_REGS, VM_LO, VM_HI, BitVec.toNat_add, BitVec.toNat_ofNat]; omega),
       memH := fun a ha => by
         rw [h5_mem, h4_mem]
-        by_cases hz : ∃ j < 260, a = BitVec.ofNat 64 (VM_DATA_BASE + 8 * (0 + j))
+        by_cases hz : ∃ j < 256, a = BitVec.ofNat 64 (VM_DATA_BASE + 8 * (0 + j))
         · rw [if_pos hz]
           obtain ⟨j, hj, rfl⟩ := hz
           simpa [Nat.zero_add] using (getMem_natKgInit_blob_zero sk j hj).symm
         · rw [if_neg hz, h3_mem]
-          have hne_all : a ≠ 0xe08118#64 ∧ a ≠ 0xe08110#64 ∧ a ≠ 0xe08108#64 ∧ a ≠ 0xe08100#64 ∧ a ≠ 0xe08010#64 := by
-            unfold SafeWord VM_LO VM_HI at ha
-            refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> (rintro rfl; simp at ha)
-          rw [if_neg hne_all.2.2.2.2, if_neg hne_all.1, if_neg hne_all.2.1, if_neg hne_all.2.2.1, if_neg hne_all.2.2.2.1]
-          have hout : a.toNat < VM_LO ∨ 0xe01d60 ≤ a.toNat := by
+          have hne_sp : a ≠ 0xe08010#64 := by
+            unfold SafeWord VM_LO VM_HI at ha; rintro rfl; simp at ha
+          rw [if_neg hne_sp]
+          have hout : a.toNat < VM_LO ∨ 0xe01d68 ≤ a.toNat := by
             unfold SafeWord VM_LO VM_HI at ha; unfold VM_LO; omega
           rw [h2_inv.outM a hout]
           exact getMem_emuKgInit_vs_natKgInit sk a (fun j hj heq => hz ⟨j, hj, by simpa using heq⟩) }⟩

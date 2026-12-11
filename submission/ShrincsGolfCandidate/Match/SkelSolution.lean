@@ -318,10 +318,10 @@ set_option maxRecDepth 8000
 /-- Multi-step lift of `SafeSteps keygenImage` into `Steps emuKeygenImage`. -/
 theorem emu_steps {g g' : MachineState} {k c : Nat}
     (hst : SafeSteps keygenImage g k c g') :
-    ∀ {h : MachineState}, HostMatches kgUops64 vmKgJtab h g →
+    ∀ {h : MachineState}, HostMatches kgUops64 h g →
       ∃ h' hk hc, hk ≤ 30 * k ∧ hc ≤ 30 * k ∧
         Steps emuKeygenImage h hk hc h' ∧
-        HostMatches kgUops64 vmKgJtab h' g' := by
+        HostMatches kgUops64 h' g' := by
   induction hst with
   | refl s =>
     intro h hm
@@ -339,12 +339,12 @@ theorem SafeSimRun0.emulate {g : MachineState} {α : Type}
     {ideal : OracleComp HashSpec α} {m : Nat}
     {P : MachineState → α → ExecCost → Prop}
     (hrun : SafeSimRun0 keygenImage g ideal m P) :
-    ∀ {h : MachineState}, HostMatches kgUops64 vmKgJtab h g →
+    ∀ {h : MachineState}, HostMatches kgUops64 h g →
       ∀ (fuel : Nat), 30 * m ≤ fuel →
         ∀ {β : Type} (cont : α → OracleComp HashSpec β) (R : Execution → β → Nat → Nat → Prop),
           (∀ t a c h' hk hc, P t a c → c.steps ≤ m →
             hk ≤ 30 * c.steps → hc ≤ 30 * c.steps →
-            HostMatches kgUops64 vmKgJtab h' t →
+            HostMatches kgUops64 h' t →
             ExecSim (fun e b tailBlks tailCalls =>
               R (e.charge (hc + ORACLE_QUERY_RISCV_CYCLES * c.blocks) c.blocks)
                 b (c.blocks + tailBlks) (c.calls + tailCalls))
@@ -361,7 +361,7 @@ theorem SafeSimRun0.emulate {g : MachineState} {α : Type}
     simpa [Nat.mul_zero, Nat.add_zero] using hres
   | @of_hash s q hf ht0 hv hsafe hq =>
     intro h hm fuel hfuel β cont R hcont
-    obtain ⟨he, ke, hke, ste, hfe, hpe, hs0, hs1, hs2, hs3, hs4, h5, h10, h11, h12, hmem⟩ :=
+    obtain ⟨he, ke, hke, ste, hfe, hpe, hs0, hs1, hs2, hs4, h5, h10, h11, h12, hmem⟩ :=
       emu_ecall_pre hm hf
     obtain ⟨hv_he, hq_he⟩ := emu_hash_input_eq hm h10 h11 h12 hmem hv hsafe
     have hke_fuel : (fuel - ke) + ke = fuel := by omega
@@ -372,7 +372,7 @@ theorem SafeSimRun0.emulate {g : MachineState} {α : Type}
     apply ExecSim.query_bind
     intro a
     apply ExecSim.map_left (fun r => r.charge (ORACLE_QUERY_RISCV_CYCLES * q.blocks) q.blocks)
-    obtain ⟨h', stpost, hm'⟩ := emu_hash_post a hm hpe hs0 hs1 hs2 hs3 hs4 h12 hmem hv hsafe
+    obtain ⟨h', stpost, hm'⟩ := emu_hash_post a hm hpe hs0 hs1 hs2 hs4 h12 hmem hv hsafe
     have hpost_fuel : (fuel - ke - 1 - 1) + 1 = fuel - ke - 1 := by omega
     rw [← hpost_fuel, stpost.execute (fuel - ke - 1 - 1)]
     apply ExecSim.map_left (fun r => r.charge 1 0)
@@ -475,7 +475,7 @@ theorem emu_keygen_sim (sk : SecretKey) :
   rw [← hbind]
   apply SafeSimRun0.emulate (KeygenTopP.all_run_safe sk) hm0 (CYCLE_LIMIT - kboot) (by omega) pure
   intro t pk c h' hk hc ⟨⟨hfe, h5, h10, hpk, hcost⟩, _⟩ hst hle hce hm'
-  obtain ⟨he, ke, hke, ste, hfe_he, _, _, _, _, _, _, h5_he, h10_he, _, _, hmem_he⟩ :=
+  obtain ⟨he, ke, hke, ste, hfe_he, _, _, _, _, _, h5_he, h10_he, _, _, hmem_he⟩ :=
     emu_ecall_pre hm' hfe
   have hke_fuel : (CYCLE_LIMIT - kboot - hk - ke) + ke = CYCLE_LIMIT - kboot - hk := by omega
   rw [← hke_fuel, ste.execute (CYCLE_LIMIT - kboot - hk - ke)]

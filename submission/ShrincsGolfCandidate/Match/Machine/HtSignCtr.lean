@@ -17,7 +17,7 @@ set_option linter.unusedSimpArgs false
 
 shrincs_block c1 := symRun {} (hsC 130 19) (hsP 130) 60
 shrincs_block c2 := symRun {} (hsC 150 2) (hsP 150) 60
-shrincs_block b9 := symRun {} (hsC 202 5) (hsP 202) 60
+shrincs_block b9 := symRun {} (hsC 159 5) (hsP 159) 60
 
 /-- Words 130 to 148: the input of the message call of layer 0, counter 0. The program leaves out the high bits of the pair, which are 0. -/
 theorem c1_run {s : MachineState} {tree lf F : Nat} {msg : Node × Node} (hpc : s.pc = hsP 130) (hlf : lf < 1024) (hF8 : F % 8 = 0) (hF : F + 224 ≤ 2 ^ 24)
@@ -43,10 +43,10 @@ theorem c1_run {s : MachineState} {tree lf F : Nat} {msg : Node × Node} (hpc : 
     ev [c1.res, h2, h21, h22]
     simp [k]
 
-theorem b9_run {s : MachineState} (hpc : s.pc = hsP 202) (h20 : s.getReg .x20 = BitVec.ofNat 64 0) :
-    ∃ t, Steps signImage s 5 5 t ∧ t.pc = hsP 207 ∧ t.getMem (BitVec.ofNat 64 0x1070) = s.getReg .x18 ∧ RegsPreserved [.x5, .x6] s t ∧ MemEqOutside [(0x1070, 0x1078)] s t := by
+theorem b9_run {s : MachineState} (hpc : s.pc = hsP 159) (h20 : s.getReg .x20 = BitVec.ofNat 64 0) :
+    ∃ t, Steps signImage s 5 5 t ∧ t.pc = hsP 164 ∧ t.getMem (BitVec.ofNat 64 0x1070) = s.getReg .x18 ∧ RegsPreserved [.x5, .x6] s t ∧ MemEqOutside [(0x1070, 0x1078)] s t := by
   have e4 := shlN (a := 0) (k := 3) (by decide) (by decide)
-  refine ⟨_, hs_steps 202 5 b9 (by decide) s hpc ?_, by simp only [Result.toState_pc, b9.res, E.eval]; decide, ?_, SymState.regsPreserved rfl s _, memOne (by decide) fun a ha => ?_⟩
+  refine ⟨_, hs_steps 159 5 b9 (by decide) s hpc ?_, by simp only [Result.toState_pc, b9.res, E.eval]; decide, ?_, SymState.regsPreserved rfl s _, memOne (by decide) fun a ha => ?_⟩
   all_goals ev [b9.res, h20, sh3, e4, Nat.zero_mul, Nat.zero_add]
   · exact accN0 (by decide) (by decide)
   · exact if_pos trivial
@@ -77,7 +77,7 @@ theorem ag0_spec : Ag0Spec := by
   have hzr : ∀ r, (writeHash u ans).getReg r = u.getReg r := writeHash_getReg u ans
   generalize writeHash u ans = z at *
   have s2 : Steps signImage z 2 2 (c2.res.toState z) := hs_steps 150 2 c2 (by decide) z hzp (by simp [Result.obligs, c2.res, Oblig.all])
-  have p2 : (c2.res.toState z).pc = hsP 202 := by simp only [Result.toState_pc, c2.res, E.eval]; decide
+  have p2 : (c2.res.toState z).pc = hsP 159 := by simp only [Result.toState_pc, c2.res, E.eval]; decide
   have v18 : (c2.res.toState z).getReg .x18 = 0#64 := rfl
   have r2 : RegsPreserved [.x18] z (c2.res.toState z) := SymState.regsPreserved rfl z _
   have m2 : ∀ x, (c2.res.toState z).getMem x = z.getMem x := SymState.memEq_of_nil rfl z _

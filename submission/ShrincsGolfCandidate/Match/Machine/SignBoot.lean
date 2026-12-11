@@ -16,29 +16,29 @@ private def bumpCode : List (BitVec 32) := CODE_SG_boot.take 1
 private def endCode : List (BitVec 32) := (CODE_SG_boot.drop 151).take 4
 
 shrincs_block sgEntry := symRun {} entryCode 0x1000#64 2
-shrincs_block sgBump := symRun {} bumpCode 0x40c8#64 2
-shrincs_block sgEnd := symRun {} endCode 0x4324#64 6
+shrincs_block sgBump := symRun {} bumpCode 0x3e04#64 2
+shrincs_block sgEnd := symRun {} endCode 0x4060#64 6
 
-private theorem codeAt_bump : CodeAt signImage 0x40c8#64 bumpCode := by
+private theorem codeAt_bump : CodeAt signImage 0x3e04#64 bumpCode := by
   have h := CodeAt.sub codeAt_SG_sg_boot 0 1 (by decide)
   exact h
 
-private theorem codeAt_mt : CodeAt signImage 0x4224#64 MtExpand.words := by
+private theorem codeAt_mt : CodeAt signImage 0x3f60#64 MtExpand.words := by
   have h := CodeAt.sub codeAt_SG_sg_boot 87 26 (by decide)
   have e : (CODE_SG_boot.drop 87).take 26 = MtExpand.words := by decide +kernel
   rwa [e] at h
 
-private theorem codeAt_rq : CodeAt signImage 0x428c#64 RodecQ.rodecCode := by
+private theorem codeAt_rq : CodeAt signImage 0x3fc8#64 RodecQ.rodecCode := by
   have h := CodeAt.sub codeAt_SG_sg_boot 113 21 (by decide)
   have e : (CODE_SG_boot.drop 113).take 21 = RodecQ.rodecCode := by decide +kernel
   rwa [e] at h
 
-private theorem codeAt_lz : CodeAt signImage 0x42e0#64 CODE_tail_lz := by
+private theorem codeAt_lz : CodeAt signImage 0x401c#64 CODE_tail_lz := by
   have h := CodeAt.sub codeAt_SG_sg_boot 134 17 (by decide)
   have e : (CODE_SG_boot.drop 134).take 17 = CODE_tail_lz := by decide +kernel
   rwa [e] at h
 
-private theorem codeAt_end : CodeAt signImage 0x4324#64 endCode := by
+private theorem codeAt_end : CodeAt signImage 0x4060#64 endCode := by
   have h := CodeAt.sub codeAt_SG_sg_boot 151 4 (by decide)
   exact h
 
@@ -57,7 +57,7 @@ theorem run (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0x
       RodataAt t ∧ (∀ a : Word, a.toNat < RO_R0 → t.getMem a = s.getMem a) := by
   have stE := symRun_sound sgEntry (by have h := CodeAt.sub codeAt_SG_sg_start 0 1 (by decide); rw [List.drop_zero] at h; exact h) s hpc trivial
   set s1 := sgEntry.res.toState s with hs1
-  have s1p : s1.pc = 0x40c8#64 := rfl
+  have s1p : s1.pc = 0x3e04#64 := rfl
   have s1m : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
   have s1sp : s1.getReg .x2 = 0xfffd30#64 := (SymState.regsPreserved (clob := []) (by decide) s _ .x2 (by decide)).trans hsp
   have s1x8 : s1.getReg .x8 = 0#64 := (SymState.regsPreserved (clob := []) (by decide) s _ .x8 (by decide)).trans hs0

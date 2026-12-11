@@ -584,35 +584,35 @@ theorem rd_run {image : Image} {R : Word} (hcode : CodeAt image R rodecCode)
 /-! ### Verifier startup boot (`CODE_VF_boot` at `0x26fc`) -/
 
 private def vfBump : List (BitVec 32) := [0x00810113#32]
-private def vfExitCode : List (BitVec 32) := [0x00ffe137#32, 0x4f010113#32, 0x9c4ff06f#32]
+private def vfExitCode : List (BitVec 32) := [0x00ffe137#32, 0x4f010113#32, 0x9f8ff06f#32]
 
-private theorem vf_bump : CodeAt verifyImage 0x26fc#64 vfBump := by
+private theorem vf_bump : CodeAt verifyImage 0x26c8#64 vfBump := by
   have h := CodeAt.sub codeAt_VF_boot 0 1 (by decide)
   have e : (CODE_VF_boot.drop 0).take 1 = vfBump := by decide +kernel
   rwa [e] at h
 
-private theorem vf_mt : CodeAt verifyImage 0x2700#64 MtExpand.words := by
+private theorem vf_mt : CodeAt verifyImage 0x26cc#64 MtExpand.words := by
   have h := CodeAt.sub codeAt_VF_boot 1 26 (by decide)
   have e : (CODE_VF_boot.drop 1).take 26 = MtExpand.words := by decide +kernel
   rwa [e] at h
 
-private theorem vf_rq : CodeAt verifyImage 0x2768#64 rodecCode := by
+private theorem vf_rq : CodeAt verifyImage 0x2734#64 rodecCode := by
   have h := CodeAt.sub codeAt_VF_boot 27 21 (by decide)
   have e : (CODE_VF_boot.drop 27).take 21 = rodecCode := by decide +kernel
   rwa [e] at h
 
-private theorem vf_lz : CodeAt verifyImage 0x27bc#64 CODE_tail_lz := by
+private theorem vf_lz : CodeAt verifyImage 0x2788#64 CODE_tail_lz := by
   have h := CodeAt.sub codeAt_VF_boot 48 17 (by decide)
   have e : (CODE_VF_boot.drop 48).take 17 = CODE_tail_lz := by decide +kernel
   rwa [e] at h
 
-private theorem vf_exit : CodeAt verifyImage 0x2800#64 vfExitCode := by
+private theorem vf_exit : CodeAt verifyImage 0x27cc#64 vfExitCode := by
   have h := CodeAt.sub codeAt_VF_boot 65 3 (by decide)
   have e : (CODE_VF_boot.drop 65).take 3 = vfExitCode := by decide +kernel
   rwa [e] at h
 
-shrincs_block vfBumpBlk := symRun {} vfBump 0x26fc#64 4
-shrincs_block vfExitBlk := symRun {} vfExitCode 0x2800#64 6
+shrincs_block vfBumpBlk := symRun {} vfBump 0x26c8#64 4
+shrincs_block vfExitBlk := symRun {} vfExitCode 0x27cc#64 6
 
 private theorem Steps.of_jal_ra {image : Image} {s : MachineState} {imm : BitVec 21}
     (hf : fetch image s = some (.base (.JAL .x1 imm))) :
@@ -626,11 +626,11 @@ theorem vf_rodec (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2
     ∃ t, Steps verifyImage s 14457 14457 t ∧ t.pc = VF_PC_unpack_sig ∧
       t.getReg .x1 = 0x1004#64 ∧ t.getReg .x2 = BitVec.ofNat 64 RO_R0 ∧ VfTabsAt t ∧
       (∀ a : Word, a.toNat < RO_R0 → t.getMem a = s.getMem a) := by
-  have hfC : fetch verifyImage s = some (.base (.JAL .x1 0x16fc#21)) := by
-    rw [CodeAt.fetch_at codeAt_VF_vf_start 0 0x6fc010ef#32 rfl s (by rw [hpc]; decide)]; rfl
+  have hfC : fetch verifyImage s = some (.base (.JAL .x1 0x16c8#21)) := by
+    rw [CodeAt.fetch_at codeAt_VF_vf_start 0 0x6c8010ef#32 rfl s (by rw [hpc]; decide)]; rfl
   have h1 := Steps.of_jal_ra hfC
-  set s1 := (s.setReg .x1 (s.pc + 4#64)).setPC (s.pc + signExtend21 0x16fc#21) with hs1
-  have hs1pc : s1.pc = 0x26fc#64 := by rw [hs1]; simp [MachineState.setPC, hpc]; decide
+  set s1 := (s.setReg .x1 (s.pc + 4#64)).setPC (s.pc + signExtend21 0x16c8#21) with hs1
+  have hs1pc : s1.pc = 0x26c8#64 := by rw [hs1]; simp [MachineState.setPC, hpc]; decide
   have hs1sp : s1.getReg .x2 = 0xfffdc0#64 := by
     rw [hs1, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide), hsp]
   have hs1ra : s1.getReg .x1 = 0x1004#64 := by
@@ -639,7 +639,7 @@ theorem vf_rodec (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2
     rw [hs1, MachineState.getMem_setPC, MachineState.getMem_setReg]
   have h2 := symRun_sound vfBumpBlk vf_bump s1 hs1pc trivial
   set s2 := vfBumpBlk.res.toState s1 with hs2
-  have hs2pc : s2.pc = 0x2700#64 := rfl
+  have hs2pc : s2.pc = 0x26cc#64 := rfl
   have hs2sp : s2.getReg .x2 = 0xfffdc8#64 := by
     rw [hs2, Result.toState_getReg]; simp only [vfBumpBlk.res, RegFile.get, E.eval, BinOp.eval, hs1sp]; decide
   have hs2ra : s2.getReg .x1 = 0x1004#64 := (SymState.regsPreserved (clob := [.x2]) (by decide) s1 _ .x1 (by decide)).trans hs1ra

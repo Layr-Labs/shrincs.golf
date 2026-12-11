@@ -33,11 +33,11 @@ shrincs_block bQ := symRun {} (ss 40 2) 0x1000#64 9
 shrincs_block bRt := symRun {} (ss 38 4) 0x1000#64 9
 shrincs_block bE := symRun {} (ss 42 1) 0x1000#64 9
 shrincs_block bW := symRun {} (ss 43 5) 0x1000#64 5
-shrincs_block bT0 := symRun {} (ss 48 5) 0x1000#64 5
-shrincs_block bT1 := symRun {} (ss 53 1) 0x1000#64 9
-shrincs_block bT2 := symRun {} (ss 54 6) 0x1000#64 9
-shrincs_block bT3 := symRun {} (ss 60 3) 0x1000#64 9
-shrincs_block bT4 := symRun { noAlias := true } (ss 63 8) 0x1000#64 8
+shrincs_block bT0 := symRun {} (ss 48 3) 0x1000#64 3
+shrincs_block bT1 := symRun {} (ss 51 1) 0x1000#64 9
+shrincs_block bT2 := symRun {} (ss 52 6) 0x1000#64 9
+shrincs_block bT3 := symRun {} (ss 58 3) 0x1000#64 9
+shrincs_block bT4 := symRun { noAlias := true } (ss 61 4) 0x1000#64 4
 
 variable {image : Image} {b : Word}
 
@@ -69,7 +69,7 @@ theorem cN (x y : Word) : (x != y) = true ↔ ¬ x = y := by simp
 macro "sr_c" : tactic => `(tactic| first | exact cU _ _ | exact cV _ _ | exact cE _ _ | exact cN _ _)
 
 theorem sA (hc : CodeAt image b CODE_sort) (s : MachineState) (hpc : s.pc = ad b 0) :
-    ∃ t, Stp image b 2 (if s.getReg .x25 <<< 3 = 0#64 then 71 else 2) [.x12] s t ∧
+    ∃ t, Stp image b 2 (if s.getReg .x25 <<< 3 = 0#64 then 65 else 2) [.x12] s t ∧
       t.getReg .x12 = s.getReg .x25 <<< 3 ∧
       ∀ a, t.getMem a = s.getMem a := by
   refine ⟨_, ⟨symRun_reloc bA rfl (CodeAt.sub hc 0 2 (by decide)) s hpc (by trivial), ?_, SymState.regsPreserved rfl s _⟩,
@@ -244,47 +244,62 @@ theorem sW (hc : CodeAt image b CODE_sort) (s : MachineState) (hpc : s.pc = ad b
   rw [SymState.toState_pc]; dsimp only [bW.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
 
 theorem sT0 (hc : CodeAt image b CODE_sort) (s : MachineState) (hpc : s.pc = ad b 48) :
-    ∃ t, Stp image b 5 53 [.x12, .x17, .x31] s t ∧
+    ∃ t, Stp image b 3 51 [.x12, .x17] s t ∧
       t.getReg .x12 = s.getReg .x10 + s.getReg .x12 + 18446744073709551608#64 ∧
       t.getReg .x17 = 0#64 ∧
-      t.getReg .x31 = 1#64 <<< 48 ∧
       ∀ a, t.getMem a = s.getMem a := by
-  refine ⟨_, ⟨symRun_reloc bT0 rfl (CodeAt.sub hc 48 5 (by decide)) s hpc (by trivial), ?_, SymState.regsPreserved rfl s _⟩,
-    (rfl), (rfl), (rfl), SymState.memEq_of_nil rfl s _⟩
+  refine ⟨_, ⟨symRun_reloc bT0 rfl (CodeAt.sub hc 48 3 (by decide)) s hpc (by trivial), ?_, SymState.regsPreserved rfl s _⟩,
+    (rfl), (rfl), SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [bT0.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
 
-theorem sT1 (hc : CodeAt image b CODE_sort) (s : MachineState) (hpc : s.pc = ad b 53) :
-    ∃ t, Stp image b 1 (if (s.getReg .x10).toNat < (s.getReg .x12).toNat then 54 else 71) [] s t ∧
+theorem sT1 (hc : CodeAt image b CODE_sort) (s : MachineState) (hpc : s.pc = ad b 51) :
+    ∃ t, Stp image b 1 (if (s.getReg .x10).toNat < (s.getReg .x12).toNat then 52 else 65) [] s t ∧
       ∀ a, t.getMem a = s.getMem a := by
-  refine ⟨_, ⟨symRun_reloc bT1 rfl (CodeAt.sub hc 53 1 (by decide)) s hpc (by trivial), ?_, SymState.regsPreserved rfl s _⟩,
+  refine ⟨_, ⟨symRun_reloc bT1 rfl (CodeAt.sub hc 51 1 (by decide)) s hpc (by trivial), ?_, SymState.regsPreserved rfl s _⟩,
     SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [bT1.res, E.eval]; exact pcF (by sr_c) rfl rfl
 
-theorem sT2 (hc : CodeAt image b CODE_sort) (s : MachineState) (hpc : s.pc = ad b 54)
+theorem sT2 (hc : CodeAt image b CODE_sort) (s : MachineState) (hpc : s.pc = ad b 52)
     (h1 : Ok (s.getReg .x10)) (h2 : Ok (s.getReg .x10 + 8#64)) (h3 : Ok (s.getMem (s.getReg .x10))) (h4 : Ok (s.getMem (s.getReg .x10 + 8#64))) :
-    ∃ t, Stp image b 6 (if s.getMem (s.getMem (s.getReg .x10)) = s.getMem (s.getMem (s.getReg .x10 + 8#64)) then 60 else 53) [.x5, .x6, .x10, .x29, .x30] s t ∧
+    ∃ t, Stp image b 6 (if s.getMem (s.getMem (s.getReg .x10)) = s.getMem (s.getMem (s.getReg .x10 + 8#64)) then 58 else 51) [.x5, .x6, .x10, .x29, .x30] s t ∧
       t.getReg .x10 = s.getReg .x10 + 8#64 ∧
       t.getReg .x29 = s.getMem (s.getReg .x10) ∧
       t.getReg .x30 = s.getMem (s.getReg .x10 + 8#64) ∧
       ∀ a, t.getMem a = s.getMem a := by
-  refine ⟨_, ⟨symRun_reloc bT2 rfl (CodeAt.sub hc 54 6 (by decide)) s hpc (by simp only [Result.obligs, bT2.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BitVec.add_zero]; exact ⟨h4, h3, h2, h1⟩), ?_, SymState.regsPreserved rfl s _⟩,
+  refine ⟨_, ⟨symRun_reloc bT2 rfl (CodeAt.sub hc 52 6 (by decide)) s hpc (by simp only [Result.obligs, bT2.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BitVec.add_zero]; exact ⟨h4, h3, h2, h1⟩), ?_, SymState.regsPreserved rfl s _⟩,
     (rfl), (rfl), (rfl), SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [bT2.res, E.eval]; exact pcF (by sr_c) rfl rfl
 
-theorem sT3 (hc : CodeAt image b CODE_sort) (s : MachineState) (hpc : s.pc = ad b 60) (h1 : Ok (s.getReg .x29 + 8#64)) (h2 : Ok (s.getReg .x30 + 8#64)) :
-    ∃ t, Stp image b 3 (if s.getMem (s.getReg .x29 + 8#64) = s.getMem (s.getReg .x30 + 8#64) then 63 else 53) [.x5, .x6] s t ∧
+theorem sT3 (hc : CodeAt image b CODE_sort) (s : MachineState) (hpc : s.pc = ad b 58) (h1 : Ok (s.getReg .x29 + 8#64)) (h2 : Ok (s.getReg .x30 + 8#64)) :
+    ∃ t, Stp image b 3 (if s.getMem (s.getReg .x29 + 8#64) = s.getMem (s.getReg .x30 + 8#64) then 61 else 51) [.x5, .x6] s t ∧
       ∀ a, t.getMem a = s.getMem a := by
-  refine ⟨_, ⟨symRun_reloc bT3 rfl (CodeAt.sub hc 60 3 (by decide)) s hpc (by simp only [Result.obligs, bT3.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BitVec.add_zero]; exact ⟨h2, h1⟩), ?_, SymState.regsPreserved rfl s _⟩,
+  refine ⟨_, ⟨symRun_reloc bT3 rfl (CodeAt.sub hc 58 3 (by decide)) s hpc (by simp only [Result.obligs, bT3.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BitVec.add_zero]; exact ⟨h2, h1⟩), ?_, SymState.regsPreserved rfl s _⟩,
     SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [bT3.res, E.eval]; exact pcF (by sr_c) rfl rfl
 
-theorem sT4 (hc : CodeAt image b CODE_sort) (s : MachineState) (hpc : s.pc = ad b 63)
+private theorem ok_add16_sb {a : Word} (h : Ok (a + 16#64)) : a.toNat % 8 = 0 ∧ accessValid (a + 22#64) 1 = true := by
+  have hM : MEMORY_BYTES = 2 ^ 24 := rfl
+  simp only [Ok, accessValid, rangeValid, Bool.and_eq_true, decide_eq_true_eq] at h ⊢
+  rw [BitVec.toNat_add, show (16#64 : Word).toNat = 16 from rfl] at h
+  have ha : (a + 22#64).toNat = (a.toNat + 22) % 2 ^ 64 := by rw [BitVec.toNat_add]; rfl
+  have hlt := a.isLt
+  constructor
+  · omega
+  · rw [ha]; omega
+
+theorem sT4 (hc : CodeAt image b CODE_sort) (s : MachineState) (hpc : s.pc = ad b 61)
     (h1 : Ok (s.getReg .x29 + 16#64)) (h2 : Ok (s.getReg .x30 + 16#64)) (hn : s.getReg .x30 + 16#64 ≠ s.getReg .x29 + 16#64) :
-    ∃ t, Stp image b 8 53 [.x5, .x17] s t ∧
+    ∃ t, Stp image b 4 51 [.x17] s t ∧
       t.getReg .x17 = 1#64 ∧
-      ∀ a, t.getMem a = if a = s.getReg .x30 + 16#64 then s.getMem (s.getReg .x30 + 16#64) ||| s.getReg .x31 else if a = s.getReg .x29 + 16#64 then s.getMem (s.getReg .x29 + 16#64) ||| s.getReg .x31 else s.getMem a := by
-  refine ⟨_, ⟨symRun_reloc bT4 rfl (CodeAt.sub hc 63 8 (by decide)) s hpc (by simp only [Result.obligs, bT4.res, Oblig.all, Oblig.holds, Addr.eval, E.eval]; exact ⟨hn, h2, h1⟩), ?_, SymState.regsPreserved rfl s _⟩,
-    (rfl), fun a => by simp only [SymState.toState_getMem, bT4.res, memEval, Addr.eval, E.eval, BinOp.eval]; rfl⟩
+      ∀ a, t.getMem a = if a = s.getReg .x30 + 16#64 then replaceByte (s.getMem (s.getReg .x30 + 16#64)) 6 1#8
+                        else if a = s.getReg .x29 + 16#64 then replaceByte (s.getMem (s.getReg .x29 + 16#64)) 6 1#8
+                        else s.getMem a := by
+  obtain ⟨ha29, hv29⟩ := ok_add16_sb h1
+  obtain ⟨ha30, hv30⟩ := ok_add16_sb h2
+  refine ⟨_, ⟨symRun_reloc bT4 rfl (CodeAt.sub hc 61 4 (by decide)) s hpc (by
+    simp only [Result.obligs, bT4.res, Oblig.all, Oblig.holds, Addr.eval, E.eval]
+    exact ⟨hn, ha30, hv30, ha29, hv29⟩), ?_, SymState.regsPreserved rfl s _⟩,
+    (rfl), fun a => by simp only [SymState.toState_getMem, bT4.res, memEval, Addr.eval, E.eval, BinOp.eval, StoreKind.merge]; rfl⟩
   rw [SymState.toState_pc]; dsimp only [bT4.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
 
 end ShrincsGolfCandidate.S2769.Machine.Sr

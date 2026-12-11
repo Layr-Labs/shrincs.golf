@@ -226,7 +226,7 @@ private theorem byte_flag_ne0 :
   cases h : decide ((n &&& mask) = 0) <;> simp_all
 
 theorem uops_slot_ne_outside (idx : Nat) (hi : idx < N_UOPS) {a : Word}
-    (ha : a.toNat < VM_LO ∨ 0xe01d68 ≤ a.toNat) :
+    (ha : a.toNat < VM_LO ∨ 0xe01d60 ≤ a.toNat) :
     a ≠ VM_UOPS + BitVec.ofNat 64 (8 * idx) := by
   intro heq
   have hto := congrArg BitVec.toNat heq
@@ -308,7 +308,7 @@ structure BootInv (h h0 : MachineState) (acc : List Word) (st : BitSt) : Prop wh
   blob  : BlobAt h
   uops  : ∀ i (hi : i < acc.length),
     h.getMem (VM_UOPS + BitVec.ofNat 64 (8 * i)) = acc.reverse[i]'(by simp [hi])
-  outM  : ∀ a : Word, (a.toNat < VM_LO ∨ 0xe01d68 ≤ a.toNat) → h.getMem a = h0.getMem a
+  outM  : ∀ a : Word, (a.toNat < VM_LO ∨ 0xe01d60 ≤ a.toNat) → h.getMem a = h0.getMem a
 
 /-! ### 1. `read_bit` (`PV 83 .. PV 90`) -/
 
@@ -2221,7 +2221,7 @@ theorem boot_unpack (sk : SecretKey) :
   have h1_inv : BootInv h1 h0 [] ⟨OFF_BS, vmKgData.drop OFF_BS, 0, 0⟩ :=
     { lenLe := by decide,
       s0 := by change 0xe00000#64 = _; decide,
-      s1 := by change 0xe01d68#64 = _; decide,
+      s1 := by change 0xe01d60#64 = _; decide,
       s5 := h0_sp,
       s6 := by change h0.getReg .x2 + BitVec.ofNat 64 OFF_TAG_INFO = _; rw [h0_sp]; decide,
       s7 := by change h0.getReg .x2 + BitVec.ofNat 64 OFF_BS = _; rw [h0_sp]; decide,
@@ -2374,7 +2374,7 @@ theorem boot_unpack (sk : SecretKey) :
             unfold SafeWord VM_LO VM_HI at ha
             refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> (rintro rfl; simp at ha)
           rw [if_neg hne_all.2.2.2.2, if_neg hne_all.1, if_neg hne_all.2.1, if_neg hne_all.2.2.1, if_neg hne_all.2.2.2.1]
-          have hout : a.toNat < VM_LO ∨ 0xe01d68 ≤ a.toNat := by
+          have hout : a.toNat < VM_LO ∨ 0xe01d60 ≤ a.toNat := by
             unfold SafeWord VM_LO VM_HI at ha; unfold VM_LO; omega
           rw [h2_inv.outM a hout]
           exact getMem_emuKgInit_vs_natKgInit sk a (fun j hj heq => hz ⟨j, hj, by simpa using heq⟩) }⟩

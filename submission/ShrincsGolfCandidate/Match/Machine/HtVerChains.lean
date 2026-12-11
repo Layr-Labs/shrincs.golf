@@ -109,7 +109,7 @@ structure FoldV : Prop where
   low : RunFoldLow verifyImage VF_PC_run_fold
   high : RunFoldHigh verifyImage VF_PC_run_fold
   buf : FoldBuf verifyImage VF_PC_fold_buf
-  ok : FoldOk verifyImage VF_PC_fold_ok
+  ok : FoldOkV verifyImage VF_PC_fold_ok
 
 /-- **`run_fold`** at any chain. -/
 theorem runF (X : FoldV) {s : MachineState} {l tree lf c st n : Nat} {x : Node} {es : List Node} (hpc : s.pc = VF_PC_run_fold) (hgp : s.getReg .x3 = 0x1000#64) (hl : l < 4) (hc : c < htL l) (hes : es.length = c) (hn : st + n = htW l - 1)

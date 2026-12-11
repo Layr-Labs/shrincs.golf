@@ -11,29 +11,29 @@ open ShrincsGolfCandidate.S2795.Machine.Specs
 
 set_option maxRecDepth 8000
 
-private theorem vf_mt : CodeAt verifyImage 0x2048#64 MtExpand.words := by
+private theorem vf_mt : CodeAt verifyImage 0x2038#64 MtExpand.words := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 1042).take 29 = MtExpand.words := by decide +kernel
-  exact h ▸ List.take_prefix 29 (verifyImage.code.drop 1042)
+  have h : (verifyImage.code.drop 1038).take 29 = MtExpand.words := by decide +kernel
+  exact h ▸ List.take_prefix 29 (verifyImage.code.drop 1038)
 
-private abbrev vf_main : BitVec 64 := 0x20bc#64
+private abbrev vf_main : BitVec 64 := 0x20ac#64
 private theorem codeAt_main : CodeAt verifyImage vf_main rodecCode := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 1071).take 19 = rodecCode := by decide +kernel
-  exact h ▸ List.take_prefix 19 (verifyImage.code.drop 1071)
+  have h : (verifyImage.code.drop 1067).take 19 = rodecCode := by decide +kernel
+  exact h ▸ List.take_prefix 19 (verifyImage.code.drop 1067)
 
-private abbrev vf_lz : BitVec 64 := 0x2108#64
+private abbrev vf_lz : BitVec 64 := 0x20f8#64
 private theorem codeAt_lz : CodeAt verifyImage vf_lz NibbleTail.vfWords := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 1090).take 14 = NibbleTail.vfWords := by decide +kernel
-  exact h ▸ List.take_prefix 14 (verifyImage.code.drop 1090)
+  have h : (verifyImage.code.drop 1086).take 14 = NibbleTail.vfWords := by decide +kernel
+  exact h ▸ List.take_prefix 14 (verifyImage.code.drop 1086)
 
-private def exitCode : List (BitVec 32) := [0xfb1fe06f#32]
-private abbrev vf_exit : BitVec 64 := 0x2140#64
+private def exitCode : List (BitVec 32) := [0xfc1fe06f#32]
+private abbrev vf_exit : BitVec 64 := 0x2130#64
 private theorem codeAt_exit : CodeAt verifyImage vf_exit exitCode := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 1104).take 1 = exitCode := by decide +kernel
-  exact h ▸ List.take_prefix 1 (verifyImage.code.drop 1104)
+  have h : (verifyImage.code.drop 1100).take 1 = exitCode := by decide +kernel
+  exact h ▸ List.take_prefix 1 (verifyImage.code.drop 1100)
 
 shrincs_block vfExit := symRun {} exitCode vf_exit 6
 shrincs_block vfExit2 := symRun {} ((CODE_vf_start.drop 60).take 3) (VF_PC_vf_start + BitVec.ofNat 64 (4 * 60)) 6
@@ -44,10 +44,10 @@ theorem vf_rodec (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2
       t.getReg .x3 = 0x1000#64 ∧ t.getReg .x4 = 0x1000000#64 ∧ VfTabsAt t ∧
       (∀ a : Word, a.toNat < RO_R0 → t.getMem a = s.getMem a) ∧
       RegsPreserved [.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x10, .x17, .x28, .x29, .x30, .x31] s t := by
-  have hfC : fetch verifyImage s = some (.base (.JAL .x1 0x1048#21)) := by
-    rw [CodeAt.fetch_at codeAt_VF_vf_start 0 0x048010ef#32 rfl s (by rw [hpc]; decide)]; rfl
+  have hfC : fetch verifyImage s = some (.base (.JAL .x1 0x1038#21)) := by
+    rw [CodeAt.fetch_at codeAt_VF_vf_start 0 0x038010ef#32 rfl s (by rw [hpc]; decide)]; rfl
   have h1 := Steps.of_jal_ra hfC
-  set s1 := (s.setReg .x1 (s.pc + 4#64)).setPC (s.pc + signExtend21 0x1048#21) with hs1
+  set s1 := (s.setReg .x1 (s.pc + 4#64)).setPC (s.pc + signExtend21 0x1038#21) with hs1
   have hs1r : RegsPreserved [.x1] s s1 := fun r hr => by
     rw [hs1, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (Ne.symm (by simpa using hr))]
   have hs1m : ∀ a, s1.getMem a = s.getMem a := fun a => by

@@ -21,8 +21,7 @@ set_option linter.unusedSimpArgs false
 
 variable {s0 : MachineState} {gd : GoodDigest} {p : ParsedSig} {authTop : Nat}
 
-shrincs_block b96 := symRun { noAlias := true } (sl 52 2) (pcv 52) 60
-shrincs_block b98 := symRun { noAlias := true } (sl 54 1) (pcv 54) 60
+shrincs_block b96 := symRun { noAlias := true } (sl 52 3) (pcv 52) 60
 shrincs_block b99 := symRun { noAlias := true } (sl 55 11) (pcv 55) 60
 shrincs_block b137 := symRun { noAlias := true } (sl 87 2) (pcv 87) 60
 shrincs_block b139 := symRun { noAlias := true } (sl 89 8) (pcv 89) 60
@@ -47,29 +46,21 @@ theorem chains_init (V : Env s0 gd p authTop) (X : FoldV) {s : MachineState} {l 
   have x10 : (b96.res.toState s).getReg .x10 = BitVec.ofNat 64 (htL l) := by
     refine Eq.trans ?_ (hrow hF 3 (by decide))
     simp only [Result.toState, SymState.toState_getReg, b96.res, RegFile.get, E.eval, BinOp.eval, hR.x9]
-  have x1 : (b96.res.toState s).getReg .x1 = pcv 54 := rfl
+  have x5 : (b96.res.toState s).getReg .x5 = (b96.res.toState s).getReg .x10 <<< 3 := rfl
   have p1 : (b96.res.toState s).pc = VF_PC_fold_ok := rfl
-  obtain ⟨u, k, hk, s2, u10, up, ur, um⟩ := X.ok _ l ds p1 ((r1 .x3 (by decide)).trans hR.x3) hl x10 (fun i hi => (m1 _).trans (hD i hi)) (fun c hc => by have := hds c hc; omega)
-  rw [x1, show pcv 54 &&& ~~~1#64 = pcv 54 by decide] at up
-  have ru : RegsPreserved lfClob s u := r1.trans ur hid (by decide)
-  have mu : ∀ a, u.getMem a = s.getMem a := fun a => (um a).trans (m1 a)
-  have s3 := stp b98 (by decide) u up (by simp [Result.obligs, b98.res, Oblig.all])
-  have r3 : RegsPreserved lfClob u (b98.res.toState u) := SymState.regsPreserved rfl u _
-  have m3 : ∀ a, (b98.res.toState u).getMem a = u.getMem a := SymState.memEq_of_nil rfl u _
-  have p3 : (b98.res.toState u).pc = if FoldOK l ds then pcv 55 else 0xffc#64 := by
-    simp only [Result.toState, SymState.toState_pc, b98.res, E.eval, BinOp.eval, CmpOp.eval, u10]
-    by_cases h : FoldOK l ds <;> simp [h] <;> rfl
-  have c3 : b98.res.steps = 1 ∧ b98.res.cycles = 1 := ⟨rfl, rfl⟩
-  have c1 : b96.res.steps = 2 ∧ b96.res.cycles = 2 := ⟨rfl, rfl⟩
+  obtain ⟨v, k, hk, s2, up, ur, um⟩ := X.ok _ l ds p1 ((r1 .x3 (by decide)).trans hR.x3) hl x10 x5 (fun i hi => (m1 _).trans (hD i hi)) (fun c hc => by have := hds c hc; omega)
+  have p3 : v.pc = if FoldOK l ds then pcv 55 else 0xffc#64 := by
+    rw [up]; by_cases h : FoldOK l ds
+    · rw [if_pos h, if_pos h]; decide
+    · rw [if_neg h, if_neg h]; decide
+  have c1 : b96.res.steps = 3 ∧ b96.res.cycles = 3 := ⟨rfl, rfl⟩
   rw [c1.1, c1.2] at s1
-  rw [c3.1, c3.2] at s3
-  generalize b98.res.toState u = v at *
-  have rv : RegsPreserved lfClob s v := ru.trans r3 hid hid
-  have mv : ∀ a, v.getMem a = s.getMem a := fun a => (m3 a).trans (mu a)
+  have rv : RegsPreserved lfClob s v := r1.trans ur hid (by decide)
+  have mv : ∀ a, v.getMem a = s.getMem a := fun a => (um a).trans (m1 a)
   by_cases hok : FoldOK l ds
   swap
   · rw [if_neg hok] at p3
-    exact ⟨v, 2 + k + 1, by omega, (s1.trans s2).trans s3, rv, fun a _ => mv a, by rw [if_neg hok]; exact p3⟩
+    exact ⟨v, 3 + k, by omega, s1.trans s2, rv, fun a _ => mv a, by rw [if_neg hok]; exact p3⟩
   rw [if_pos hok] at p3
   have hFv : Fr s0 v := hF.step (rs := chRng) (fun a _ => mv a) (by simp)
   have v9 := (rv .x9 (by decide)).trans hR.x9
@@ -86,7 +77,7 @@ theorem chains_init (V : Env s0 gd p authTop) (X : FoldV) {s : MachineState} {l 
   have mt : MemEqOutside chRng s (b99.res.toState v) := fun a ha => by
     have h := ha (0x1600, 0x1780) (by simp)
     rw [m4, if_neg (by rintro rfl; revert h; decide), if_neg (by rintro rfl; revert h; decide), mv]
-  refine ⟨_, 2 + k + 1 + b99.res.steps, by simp only [b99.res]; omega, ((s1.trans s2).trans s3).trans s4, rt, mt, ?_⟩
+  refine ⟨_, 3 + k + b99.res.steps, by simp only [b99.res]; omega, (s1.trans s2).trans s4, rt, mt, ?_⟩
   rw [if_pos hok]
   refine ⟨rfl, ⟨hF.step mt (by simp), hR.keep rt (by decide), fun i hi => ?_, ⟨fun i hi => absurd hi (Nat.not_lt_zero _), fun _ => ⟨?_, ?_⟩⟩, ?_, ?_, ?_, ?_, rfl, rfl, fun h => absurd h (Nat.not_lt_zero _)⟩⟩
   · have := hD i hi

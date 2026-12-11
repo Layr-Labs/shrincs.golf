@@ -32,6 +32,6 @@ theorem foldAt_VF : FoldAt verifyImage VF_PC_run_fold VF_PC_run_chain := ⟨code
 theorem runFoldLow_VF : RunFoldLow verifyImage VF_PC_run_fold := SharedFold.runFoldLow_of foldAt_VF
 theorem runFoldHigh_VF : RunFoldHigh verifyImage VF_PC_run_fold := SharedFold.runFoldHigh_of foldAt_VF
 theorem foldBuf_VF : FoldBuf verifyImage VF_PC_fold_buf := foldBuf_of codeAt_VF_fold_buf
-theorem foldOk_VF : FoldOk verifyImage VF_PC_fold_ok := foldOk_of codeAt_VF_fold_ok
+theorem foldOk_VF : FoldOkV verifyImage VF_PC_fold_ok := foldOkV_of codeAt_VF_fold_ok
 
 end ShrincsGolfCandidate.S2769.Machine

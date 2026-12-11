@@ -925,7 +925,7 @@ theorem start2 {T : Tab} {U : Up} (g : GU T U) {β n j st : Nat} {l r : PSt} {ul
   have kt := fun y y0 y1 => (mt (BitVec.ofNat 64 y)).trans (kq y y0 y1)
   have mid : ∀ y, y < 2 ^ 64 → y ≠ UB + 136 → y ≠ UB + 176 → t.getMem (BitVec.ofNat 64 y) = f.getMem (BitVec.ofNat 64 y) := fun y y0 y1 y2 => by
     rw [mt, mq, mm, if_neg (ofN_ne y0 (by omega) y1), if_neg (ofN_ne y0 (by omega) y2)]
-  refine ⟨t, _, _, ?_, ?_, ((((sa.trans sd).trans sf).trans sm).trans sq).trans st', pt, ?_, ?_, ?_, kt⟩
+  refine ⟨t, _, _, ?_, ?_, ((((sa.trans sd.toSteps).trans sf).trans sm).trans sq).trans st', pt, ?_, ?_, ?_, kt⟩
   · omega
   · omega
   · refine ⟨fix2 g.up (by omega) (fun y y0 y1 => kt y y0 (by omega)) fx, oc, ?_, ?_, ?_, ?_, ?_, ?_, ?_, (kt _ (by omega) (by omega)).trans hj, (mt _).trans q136, ?_, ?_, ?_,

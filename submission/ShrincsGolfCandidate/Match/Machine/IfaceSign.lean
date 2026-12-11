@@ -44,8 +44,8 @@ set_option maxRecDepth 8000
 
 /-- `n` free bytes of stack above the memory of the search. -/
 def StackMS (s : MachineState) (n : Nat) : Prop :=
-  (s.getReg .x2).toNat % 8 = 0 ∧ MS_TAB_END + n ≤ (s.getReg .x2).toNat ∧ (s.getReg .x2).toNat ≤ MEMORY_BYTES
-theorem StackMS.ok {s : MachineState} {n : Nat} (h : StackMS s n) : StackOK s n := ⟨h.1, by have := h.2.1; simp only [MS_TAB_END] at this; omega, h.2.2⟩
+  (s.getReg .x2).toNat % 8 = 0 ∧ 0xe10000 + n ≤ (s.getReg .x2).toNat ∧ (s.getReg .x2).toNat ≤ MEMORY_BYTES
+theorem StackMS.ok {s : MachineState} {n : Nat} (h : StackMS s n) : StackOK s n := ⟨h.1, by have := h.2.1; omega, h.2.2⟩
 
 /-- Search table `k` at `a`: layers 0 to 3, then the few-time top with `2 ^ k` owners (`k` = 4, 5, 6). -/
 def MsTabAt (s : MachineState) (a : Word) (k : Nat) : Prop := ∀ i < 80, s.getMem (a + BitVec.ofNat 64 (8 * i)) = msWords.getD (80 * k + i) 0

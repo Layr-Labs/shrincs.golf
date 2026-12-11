@@ -8,7 +8,7 @@ namespace ShrincsGolfCandidate.S2769.Machine.Sr
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.Specs
 
 set_option maxRecDepth 8000
 
@@ -24,7 +24,7 @@ abbrev fuR (i n : Nat) : List (Nat × Nat) := [(Tab.sa i + 8, Tab.sa i + 16), (a
 theorem full_spec (hc : SrAt image b) {T : Tab} (h : TabOK T) {s : MachineState} {i nx : Nat} {F : List PEnt} (e : Env T s) (hi : T.Nd i) (hj : i < T.tip0) (hA : AtS T s i F.length)
     (hpc : s.pc = ad b 164) (hx : s.getMem (BitVec.ofNat 64 (Tab.sa (2 * i))) = BitVec.ofNat 64 nx) (hnx : nx ≤ 4096) (hF : F.length ≤ 9216) (hR : F.length ≤ T.room i)
     (hli : ∀ e ∈ F, e.li < nx) (hL : Lws s (T.eb i) F) :
-    ∃ t n k, n ≤ k ∧ k ≤ 3 * nx + 12 * F.length + 31 ∧ Steps image s n k t ∧ t.pc = ad b 194 ∧ HlI t F nx 0 ∧
+    ∃ t n k, n ≤ k ∧ k ≤ 3 * nx + 12 * F.length + 31 ∧ SafeSteps image s n k t ∧ t.pc = ad b 194 ∧ HlI t F nx 0 ∧
       t.getMem (BitVec.ofNat 64 (Tab.sa i + 8)) = BitVec.ofNat 64 F.length ∧ RegsPreserved (.x1 :: leafClob) s t ∧ MemEqOutside (fuR i F.length) s t := by
   have hM : MEMORY_BYTES = 2 ^ 24 := rfl
   have q1 : aHL = 0x118000 := rfl
@@ -39,9 +39,9 @@ theorem full_spec (hc : SrAt image b) {T : Tab} (h : TabOK T) {s : MachineState}
     rw [e.s6, hN.1, bv_shl_ofNat_eq _ 6 (by omega) (by omega), ad8, sai2]; congr 2; ring
   have b2 : s.getReg .x24 + 8#64 = BitVec.ofNat 64 (Tab.sa i + 8) := by rw [r24]; exact ad8 _ 8
   -- the length, and the bound of `m2_zhl`
-  have r0 := symRun_reloc fu0 rfl (hc.search.sub 164 7 (by decide)) s hpc
+  have r0 := symRun_safe_reloc fu0 rfl (hc.search.sub 164 7 (by decide)) s hpc
     (by
-      simp only [Result.obligs, fu0.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, evA, evL _ 6 (by decide), BitVec.add_zero]; rw [b1, b2]
+      simp only [Result.obligsSafe, fu0.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, evA, evL _ 6 (by decide), BitVec.add_zero]; rw [b1, b2]
       exact ⟨ne' (by omega) (by omega) (by omega), ok (by omega) (by omega), ok (by omega) (by omega)⟩)
   have p0 : fu0.res.pc.eval s + (b + BitVec.ofNat 64 (4 * 164) - 0x1000#64) = ad b 171 := by dsimp only [fu0.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
   rw [p0] at r0
@@ -83,7 +83,7 @@ theorem full_spec (hc : SrAt image b) {T : Tab} (h : TabOK T) {s : MachineState}
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     rw [g3 r (by simp [hr]), k2 r (by simp [hr])]
   -- registers of `m2_hl`
-  have r4 := symRun_reloc fu1 rfl (hc.search.sub 175 8 (by decide)) s3 p3 (by trivial)
+  have r4 := symRun_safe_reloc fu1 rfl (hc.search.sub 175 8 (by decide)) s3 p3 (by trivial)
   have p4 : fu1.res.pc.eval s3 + (b + BitVec.ofNat 64 (4 * 175) - 0x1000#64) = ad b 183 := by dsimp only [fu1.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
   rw [p4] at r4
   have g4 : RegsPreserved [.x5, .x6, .x7, .x30, .x31] s3 (fu1.res.st.toState s3 (ad b 183)) := SymState.regsPreserved rfl s3 _

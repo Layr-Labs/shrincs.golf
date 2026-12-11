@@ -22,7 +22,6 @@ theorem htTree_specC {image : Image} {E : TreeEnt} (hT : TreeAt image E) (hP : T
   intro s seed l tree pre opn ds heap m tab hpc hgp hl3 htr hheap hm hm8 hmlo hmhi htab ht8 htlo hthi hseed hpre hopn hds hsp ha0 ha1 ha2 ha3 ha4 ha5 ha6
   have hl : l < 4 := by omega
   obtain ⟨hs8, hslo, hshi⟩ := hsp
-  simp only [MS_TAB_END] at hslo
   have hpre : ∀ p, pre = some p → p.lf < htN l ∧ InMerkle p.nd ∧ NodeAt s ADDR_AUTH0 p.nd ∧ CoefAt s ADDR_COEF_B p.coefs := fun p hp =>
     let ⟨a, b, c, d⟩ := hpre p hp
     ⟨a, b, c, d.pos, d.len, fun x hx => lt_of_lt_of_le (d.lt x hx) (by norm_num [P_F, S2795.P_F]), d.mem, d.last⟩
@@ -90,7 +89,6 @@ theorem htTree_specCK {image : Image} {E : TreeEnt} (hT : TreeAt image E) (hP : 
   intro s seed l tree pre opn ds heap m tab hpc hgp hl3 htr hheap hm hm8 hmlo hmhi htab ht8 htlo hthi hseed hpre hopn hds hsp ha0 ha1 ha2 ha3 ha4 ha5 ha6
   have hl : l < 4 := by omega
   obtain ⟨hs8, hslo, hshi⟩ := hsp
-  simp only [MS_TAB_END] at hslo
   have hpre : ∀ p, pre = some p → p.lf < htN l ∧ InMerkle p.nd ∧ NodeAt s ADDR_AUTH0 p.nd ∧ CoefAt s ADDR_COEF_B p.coefs := fun p hp =>
     let ⟨a, b, c, d⟩ := hpre p hp
     ⟨a, b, c, d.pos, d.len, fun x hx => lt_of_lt_of_le (d.lt x hx) (by norm_num [P_F, S2795.P_F]), d.mem, d.last⟩

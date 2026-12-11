@@ -8,7 +8,7 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
 set_option maxRecDepth 8000
@@ -66,17 +66,17 @@ theorem ge_dec (r : Nat) (hr : r < 5) : CmpOp.eval .ge (BitVec.ofNat 64 r + 1844
   · rintro r' rfl
     apply BitVec.eq_of_toNat_eq; simp only [wadd, wof]; omega
 
-theorem cf_turn {image : Image} {p : Word} (hc : CodeAt image p prfLoopC) (seed : BitVec 128) (l tree g c r : Nat) (hcr : c + r < 5)
+theorem cf_turn_safe {image : Image} {p : Word} (hc : CodeAt image p prfLoopC) (seed : BitVec 128) (l tree g c r : Nat) (hcr : c + r < 5)
     (s : MachineState) (hpc : s.pc = p) (h6 : s.getReg .x6 = packHdr0 TAG_PRF 0 l g c 0 0) (hR : PrfRegs s)
     (h12 : s.getReg .x12 = BitVec.ofNat 64 (0x4000 + 32 * c)) (h13 : s.getReg .x13 = BitVec.ofNat 64 r) (hB : PrfBuf s seed tree) :
-    SimRun image s (hQuery (wirePrfHt l tree g c seed)) 7 (fun t a k =>
+    SafeSimRun image s (hQuery (wirePrfHt l tree g c seed)) 7 (fun t a k =>
       t.pc = p + BitVec.ofNat 64 (4 * if r = 0 then 7 else 0) ∧ RegsPreserved prfClob s t ∧ t.getReg .x6 = packHdr0 TAG_PRF 0 l g (c + 1) 0 0 ∧
       t.getReg .x12 = BitVec.ofNat 64 (0x4000 + 32 * (c + 1)) ∧ t.getReg .x9 = BitVec.ofNat 64 (0x4000 + 32 * c + 24) ∧
       (∀ r', r = r' + 1 → t.getReg .x13 = BitVec.ofNat 64 r') ∧ (∀ i < 4, t.getMem (BitVec.ofNat 64 (0x4000 + 32 * c + 8 * i)) = a.extractLsb' (64 * i) 64) ∧
       MemEqOutside [(0x1000, 0x1008), (0x4000 + 32 * c, 0x4000 + 32 * (c + 1))] s t ∧ k = ⟨7, 6 + ORACLE_QUERY_RISCV_CYCLES, 1, 1⟩) := by
   obtain ⟨h5, h7, h10, h11, h3⟩ := hR
-  have s1 := symRun_reloc cfSymP1 cfIndP1 (by have h := CodeAt.sub hc 0 1 (by decide); rwa [show p + BitVec.ofNat 64 (4 * 0) = p from BitVec.add_zero p] at h) s hpc (by
-    simp only [Result.obligs, cfSymP1.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h3]; decide)
+  have s1 := symRun_safe_reloc cfSymP1 cfIndP1 (by have h := CodeAt.sub hc 0 1 (by decide); rwa [show p + BitVec.ofNat 64 (4 * 0) = p from BitVec.add_zero p] at h) s hpc (by
+    simp only [Result.obligsSafe, cfSymP1.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, h3]; decide)
   generalize hq1 : cfSymP1.res.pc.eval s + (p - 0x1000#64) = q1 at *
   have r1 : ∀ r, (cfSymP1.res.st.toState s q1).getReg r = s.getReg r := fun r => SymState.regsPreserved (clob := []) rfl s _ r (by simp)
   have a1 : (cfSymP1.res.st.toState s q1).getMem 0x1000#64 = packHdr0 TAG_PRF 0 l g c 0 0 := by
@@ -108,7 +108,7 @@ theorem cf_turn {image : Image} {p : Word} (hc : CodeAt image p prfLoopC) (seed 
     · exact (m1 _ (by decide)).trans b5
     · exact (m1 _ (by decide)).trans b6
     · exact (m1 _ (by decide)).trans b7
-  refine ((SimRun.steps_then s1 (SimRun.of_hash hf (by rw [r1, h5]) hva hq)).then_steps_var (M := 5) ?_).conseq (by simp [cfSymP1.res]) (fun _ _ _ h _ => h)
+  refine ((SafeSimRun.steps_then s1 (SafeSimRun.of_hash hf (by rw [r1, h5]) hva ⟨Or.inl (by rw [r1, h10, r1, h11]; decide), Or.inl (by rw [r1, h12, bv_ofNat_toNat_of_lt (by omega)]; unfold VM_LO; omega)⟩ hq)).then_steps_var (M := 5) ?_).conseq (by simp [cfSymP1.res]) (fun _ _ _ h _ => h)
   rintro t a k ⟨k', ⟨rfl, rfl⟩, -, rfl⟩ -
   have hwo := writeHash_getMem_words t1 a
   have hwn := writeHash_getMem_ne t1 a
@@ -117,7 +117,7 @@ theorem cf_turn {image : Image} {p : Word} (hc : CodeAt image p prfLoopC) (seed 
   have rz : ∀ r, (writeHash t1 a).getReg r = s.getReg r := fun r => (writeHash_getReg t1 a r).trans (r1 r)
   have pz : (writeHash t1 a).pc = p + BitVec.ofNat 64 (4 * 2) := by rw [writeHash_pc, p1, BitVec.add_assoc]; rfl
   generalize writeHash t1 a = z at *
-  have s3 := symRun_reloc cfSymP2 cfIndP2 (CodeAt.sub hc 2 5 (by decide)) z pz (by simp [Result.obligs, cfSymP2.res, Oblig.all])
+  have s3 := symRun_safe_reloc cfSymP2 cfIndP2 (CodeAt.sub hc 2 5 (by decide)) z pz (by simp [Result.obligsSafe, cfSymP2.res, Oblig.allSafe])
   obtain ⟨g1, g2⟩ := ge_dec r (by omega)
   have m3 := SymState.memEq_of_nil (st := cfSymP2.res.st) rfl z (cfSymP2.res.pc.eval z + (p + BitVec.ofNat 64 (4 * 2) - 0x1000#64))
   refine ⟨_, _, _, by simp [cfSymP2.res], s3, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -159,10 +159,10 @@ theorem cf_turn {image : Image} {p : Word} (hc : CodeAt image p prfLoopC) (seed 
 
 /-! ### All calls -/
 
-theorem cf_prf {image : Image} {p : Word} (hc : CodeAt image p prfLoopC) (seed : BitVec 128) (l tree g : Nat) :
+theorem cf_prf_safe {image : Image} {p : Word} (hc : CodeAt image p prfLoopC) (seed : BitVec 128) (l tree g : Nat) :
     ∀ r c, c + r < 5 → ∀ s : MachineState, s.pc = p → s.getReg .x6 = packHdr0 TAG_PRF 0 l g c 0 0 → PrfRegs s →
       s.getReg .x12 = BitVec.ofNat 64 (0x4000 + 32 * c) → s.getReg .x13 = BitVec.ofNat 64 r → PrfBuf s seed tree →
-      SimRun image s (seqM (fun c => hQuery (wirePrfHt l tree g c seed)) (r + 1) c) (7 * (r + 1)) (fun t as k =>
+      SafeSimRun image s (seqM (fun c => hQuery (wirePrfHt l tree g c seed)) (r + 1) c) (7 * (r + 1)) (fun t as k =>
         t.pc = p + BitVec.ofNat 64 (4 * 7) ∧ RegsPreserved prfClob s t ∧ t.getReg .x9 = BitVec.ofNat 64 (0x4000 + 32 * (c + r) + 24) ∧ as.length = r + 1 ∧
         (∀ j < r + 1, ∀ i < 4, t.getMem (BitVec.ofNat 64 (0x4000 + 32 * (c + j) + 8 * i)) = (as.getD j 0).extractLsb' (64 * i) 64) ∧
         MemEqOutside [(0x1000, 0x1008), (0x4000 + 32 * c, 0x4000 + 32 * (c + r + 1))] s t ∧
@@ -171,7 +171,7 @@ theorem cf_prf {image : Image} {p : Word} (hc : CodeAt image p prfLoopC) (seed :
   induction r with
   | zero =>
     intro c hcr s hpc h6 hR h12 h13 hB
-    have h := (cf_turn hc seed l tree g c 0 hcr s hpc h6 hR h12 h13 hB).map (fun a => [a])
+    have h := (cf_turn_safe hc seed l tree g c 0 hcr s hpc h6 hR h12 h13 hB).map (fun a => [a])
     have e : seqM (fun c => hQuery (wirePrfHt l tree g c seed)) (0 + 1) c = (fun a => [a]) <$> hQuery (wirePrfHt l tree g c seed) := by
       simp [seqM]
     rw [e]
@@ -182,7 +182,7 @@ theorem cf_prf {image : Image} {p : Word} (hc : CodeAt image p prfLoopC) (seed :
     exact wt i hi
   | succ r ih =>
     intro c hcr s hpc h6 hR h12 h13 hB
-    have h := (cf_turn hc seed l tree g c (r + 1) hcr s hpc h6 hR h12 h13 hB).bind
+    have h := (cf_turn_safe hc seed l tree g c (r + 1) hcr s hpc h6 hR h12 h13 hB).bind
       (ideal₂ := fun a => (fun as => a :: as) <$> seqM (fun c => hQuery (wirePrfHt l tree g c seed)) (r + 1) (c + 1)) (m₂ := 7 * (r + 1))
       (P₂ := fun t a k1 u bs k => ∃ as, (u.pc = p + BitVec.ofNat 64 (4 * 7) ∧ RegsPreserved prfClob t u ∧ u.getReg .x9 = BitVec.ofNat 64 (0x4000 + 32 * (c + 1 + r) + 24) ∧
         as.length = r + 1 ∧ (∀ j < r + 1, ∀ i < 4, u.getMem (BitVec.ofNat 64 (0x4000 + 32 * (c + 1 + j) + 8 * i)) = (as.getD j 0).extractLsb' (64 * i) 64) ∧
@@ -226,5 +226,15 @@ theorem cf_prf {image : Image} {p : Word} (hc : CodeAt image p prfLoopC) (seed :
                         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
                         rcases hr with rfl | rfl <;> simp only <;> omega
     · simp only [ExecCost.add, ExecCost.mk.injEq]; refine ⟨by omega, by ring, by omega, by omega⟩
+
+theorem cf_prf {image : Image} {p : Word} (hc : CodeAt image p prfLoopC) (seed : BitVec 128) (l tree g : Nat) :
+    ∀ r c, c + r < 5 → ∀ s : MachineState, s.pc = p → s.getReg .x6 = packHdr0 TAG_PRF 0 l g c 0 0 → PrfRegs s →
+      s.getReg .x12 = BitVec.ofNat 64 (0x4000 + 32 * c) → s.getReg .x13 = BitVec.ofNat 64 r → PrfBuf s seed tree →
+      SimRun image s (seqM (fun c => hQuery (wirePrfHt l tree g c seed)) (r + 1) c) (7 * (r + 1)) (fun t as k =>
+        t.pc = p + BitVec.ofNat 64 (4 * 7) ∧ RegsPreserved prfClob s t ∧ t.getReg .x9 = BitVec.ofNat 64 (0x4000 + 32 * (c + r) + 24) ∧ as.length = r + 1 ∧
+        (∀ j < r + 1, ∀ i < 4, t.getMem (BitVec.ofNat 64 (0x4000 + 32 * (c + j) + 8 * i)) = (as.getD j 0).extractLsb' (64 * i) 64) ∧
+        MemEqOutside [(0x1000, 0x1008), (0x4000 + 32 * c, 0x4000 + 32 * (c + r + 1))] s t ∧
+        k = ⟨7 * (r + 1), (6 + ORACLE_QUERY_RISCV_CYCLES) * (r + 1), r + 1, r + 1⟩) :=
+  fun r c hcr s hpc h6 hR h12 h13 hB => (cf_prf_safe hc seed l tree g r c hcr s hpc h6 hR h12 h13 hB).toSimRun
 
 end ShrincsGolfCandidate.S2769.Machine.FieldRun

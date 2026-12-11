@@ -8,7 +8,7 @@ namespace ShrincsGolfCandidate.S2769.Machine.Sr.Top
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 
 set_option maxRecDepth 8000
 
@@ -59,7 +59,7 @@ theorem row1 {s : MachineState} (E : Env T s) (A : AtN T s 1) {j : Nat} (hj : j 
 
 theorem rootL (hc : SrAt image b) (hT : TabOK T) (h4 : 4 ≤ T.tip0) (hb : T.F + 144 ≤ T.tb) {l r : PSt} {R : List Nat} : ∀ (L : List Nat) {s : MachineState}, s.pc = ad b 296 → Env T s → AtN T s 1 → s.getReg .x27 = BitVec.ofNat 64 (hd1 L) →
     EntsAt s (T.eb 2) l.es → l.es.length ≤ T.room 2 → (∀ x ∈ L, x < l.es.length) → Chain 48 s (T.eb 2) L → Bkts 48 s (T.ub 3) (T.eb 3) (T.bt 3) r.es R → (∀ y ∈ R, y < T.room 3) →
-    ∃ u n' k', n' ≤ k' ∧ k' ≤ 48 * L.length + 2 ∧ Steps image s n' k' u ∧ RegsPreserved rtCl s u ∧ MemEqOutside (rtW T) s u ∧
+    ∃ u n' k', n' ≤ k' ∧ k' ≤ 48 * L.length + 2 ∧ SafeSteps image s n' k' u ∧ RegsPreserved rtCl s u ∧ MemEqOutside (rtW T) s u ∧
       match (pairsP (T.bt 3) l r L R).head? with
       | none => u.pc = ad b 321 ∧ u.getReg .x10 = 0#64
       | some p => u.pc = ad b 82 ∧ gm u (T.hp + 88) = BitVec.ofNat 64 p.1 ∧ gm u (T.hp + 120) = BitVec.ofNat 64 p.2 := by
@@ -259,7 +259,7 @@ theorem batch_len (c : Ctx) : ∀ (t : Tr) (k i : Nat) (st : PSt), Wf t st → P
 
 theorem Amt.inv {s : MachineState} {α : Type} {i : OracleComp HashSpec α} {K : Nat} {Q : MachineState → α → Nat → Nat → Prop} {P : α → Prop} (h : Amt image s i K Q) (hP : PathInv P i) :
     Amt image s i K fun t a k m => Q t a k m ∧ P a :=
-  (SimRun.inv h hP).conseq le_rfl fun _ _ _ ⟨⟨k, h0, h1, h2, h3⟩, p⟩ _ => ⟨k, h0, h1, h2, h3, p⟩
+  (SafeSimRun.inv h hP).conseq le_rfl fun _ _ _ ⟨⟨k, h0, h1, h2, h3⟩, p⟩ _ => ⟨k, h0, h1, h2, h3, p⟩
 
 /-- All that the search writes after its entry. -/
 abbrev WrH (T : Tab) : List (Nat × Nat) := Wr T ++ [(T.hp + 64, T.hp + 64 * T.tip0)]
@@ -489,7 +489,7 @@ theorem phase2 (hc : SrAt image b) {cL : Nat} {W : Tab → Tr → Nat → Nat} (
 theorem clob_split : ∀ r ∈ Reg.x2 :: allClob, r ∈ callerClob ∨ r ∈ [Reg.x2, .x1, .x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27] := by decide
 
 theorem retS (hc : SrAt image b) {q : Nat} (hLv : Leave image b q) (hT : TabOK T) {s u : MachineState} (hs : s.getReg .x2 = BitVec.ofNat 64 (T.F + 144)) (S : Sav T s u) (hu : u.getReg .x2 = BitVec.ofNat 64 T.F) (g : RegsPreserved (.x2 :: allClob) s u) (hpc : u.pc = ad b 321) :
-    ∃ v, Steps image u q q v ∧ v.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved callerClob s v ∧ v.getReg .x10 = u.getReg .x10 ∧ ∀ a, v.getMem a = u.getMem a := by
+    ∃ v, SafeSteps image u q q v ∧ v.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved callerClob s v ∧ v.getReg .x10 = u.getReg .x10 ∧ ∀ a, v.getMem a = u.getMem a := by
   have hF := hT.F
   have o : ∀ d, d % 8 = 0 → d ≤ 96 → Ok (u.getReg .x2 + BitVec.ofNat 64 d) := fun d h1 h2 => by rw [hu, ad8]; exact ok (by omega) (by omega)
   have sv : ∀ d r, (d, r) ∈ [(0, Reg.x1), (8, .x8), (16, .x9), (24, .x18), (32, .x19), (40, .x20), (48, .x21), (56, .x22), (64, .x23), (72, .x24), (80, .x25), (88, .x26), (96, .x27)] →
@@ -531,7 +531,7 @@ def FrameIn (fk : MachineState → MachineState) (P0 : Tab → MachineState → 
 /-- The exit of the routine: `retS`, with the registers `cl` that the caller does not get back. -/
 def FrameOut (fk : MachineState → MachineState) (cl : List Reg) (image : Image) (b : Word) (q : Nat) : Prop :=
   ∀ (T : Tab) (s u : MachineState), TabOK T → s.getReg .x2 = BitVec.ofNat 64 (T.F + 144) → Sav T (fk s) u → u.getReg .x2 = BitVec.ofNat 64 T.F → RegsPreserved (.x2 :: allClob) s u → u.pc = ad b 321 →
-    ∃ v, Steps image u q q v ∧ v.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved cl s v ∧ v.getReg .x10 = u.getReg .x10 ∧ ∀ a, v.getMem a = u.getMem a
+    ∃ v, SafeSteps image u q q v ∧ v.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved cl s v ∧ v.getReg .x10 = u.getReg .x10 ∧ ∀ a, v.getMem a = u.getMem a
 
 theorem frameOut_of (hc : SrAt image b) {q : Nat} (hLv : Leave image b q) : FrameOut id callerClob image b q := fun _ _ _ hT hs S hu g hpc => retS hc hLv hT hs S hu g hpc
 

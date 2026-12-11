@@ -11,7 +11,7 @@ namespace ShrincsGolfCandidate.S2769.Machine.Sr
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
 set_option maxRecDepth 8000
 
@@ -36,8 +36,9 @@ theorem out1 {s t : MachineState} {r : Nat} {w : Word} (hm : ∀ a, t.getMem a =
 
 /-- **`m2_zhl`** clears `m + 1` words: the loop tests at its end. -/
 theorem zhlS (hc : SearchAt image b) : ∀ (m : Nat) {s : MachineState} {a e : Nat}, s.pc = ad b 171 → s.getReg .x6 = BitVec.ofNat 64 a → s.getReg .x5 = BitVec.ofNat 64 e →
-    (m = 0 ∧ e ≤ a + 8 ∨ e = a + 8 * (m + 1)) → a % 8 = 0 → a + 8 * (m + 1) ≤ MEMORY_BYTES →
+    (m = 0 ∧ e ≤ a + 8 ∨ e = a + 8 * (m + 1)) → a % 8 = 0 → a + 8 * (m + 1) ≤ 0xe00000 →
     ∃ t, Stp image b (3 * (m + 1)) 174 [.x6] s t ∧ Wds t a (m + 1) (fun _ => 0) ∧ MemEqOutside [(a, a + 8 * (m + 1))] s t := by
+  have hM : MEMORY_BYTES = 2 ^ 24 := rfl
   intro m
   induction m with
   | zero =>
@@ -63,8 +64,9 @@ theorem zhlS (hc : SearchAt image b) : ∀ (m : Nat) {s : MachineState} {a e : N
 
 /-- **`m2_zt`** clears `m + 1` buckets; `x6` is the last. -/
 theorem ztS (hc : SearchAt image b) : ∀ (m : Nat) {s : MachineState} {a : Nat}, s.pc = ad b 264 → s.getReg .x5 = BitVec.ofNat 64 a → s.getReg .x6 = BitVec.ofNat 64 (a + 8 * m) →
-    a % 8 = 0 → a + 8 * (m + 1) ≤ MEMORY_BYTES →
+    a % 8 = 0 → a + 8 * (m + 1) ≤ 0xe00000 →
     ∃ t, Stp image b (3 * (m + 1)) 267 [.x5] s t ∧ Wds t a (m + 1) (fun _ => 0) ∧ MemEqOutside [(a, a + 8 * (m + 1))] s t := by
+  have hM : MEMORY_BYTES = 2 ^ 24 := rfl
   intro m
   induction m with
   | zero =>
@@ -90,7 +92,7 @@ theorem ztS (hc : SearchAt image b) : ∀ (m : Nat) {s : MachineState} {a : Nat}
 
 /-- **`m2_fill`**: a nonce node uses all its entries. -/
 theorem fillES (hc : SearchAt image b) : ∀ (m : Nat) {s : MachineState} {a i n : Nat}, s.pc = ad b 128 → s.getReg .x5 = BitVec.ofNat 64 a → s.getReg .x26 = BitVec.ofNat 64 i →
-    s.getReg .x25 = BitVec.ofNat 64 n → n = i + m + 1 → a % 8 = 0 → a + 8 * (m + 1) ≤ MEMORY_BYTES → n < 2 ^ 16 →
+    s.getReg .x25 = BitVec.ofNat 64 n → n = i + m + 1 → a % 8 = 0 → a + 8 * (m + 1) ≤ 0xe00000 → n < 2 ^ 16 →
     ∃ t, Stp image b (4 * (m + 1)) 132 [.x5, .x26] s t ∧ t.getReg .x26 = BitVec.ofNat 64 n ∧ Wds t a (m + 1) (fun j => i + j) ∧ MemEqOutside [(a, a + 8 * (m + 1))] s t := by
   intro m
   have hM : MEMORY_BYTES = 2 ^ 24 := rfl
@@ -164,7 +166,7 @@ theorem sub8 {x k : Nat} (c : Word) (hc : c = -BitVec.ofNat 64 k) : BitVec.ofNat
   rw [hc, ← ad8, BitVec.add_assoc, BitVec.add_right_neg, BitVec.add_zero]
 
 /-- **`m2_hl`.** From the last entry to the first. -/
-theorem hlS (hc : SearchAt image b) {F : List PEnt} {eb nx : Nat} (e8 : eb % 8 = 0) (e0 : 0x190000 ≤ eb) (eB : eb + 24 * F.length ≤ MEMORY_BYTES) (hnx : nx ≤ 4096)
+theorem hlS (hc : SearchAt image b) {F : List PEnt} {eb nx : Nat} (e8 : eb % 8 = 0) (e0 : 0x190000 ≤ eb) (eB : eb + 24 * F.length ≤ 0xe00000) (hnx : nx ≤ 4096)
     (hF : F.length ≤ 9216) (hli : ∀ e ∈ F, e.li < nx) : ∀ (m : Nat) {s : MachineState}, m ≤ F.length → s.pc = ad b 183 → s.getReg .x5 = BitVec.ofNat 64 m →
     s.getReg .x6 = BitVec.ofNat 64 (eb + 24 * m) → s.getReg .x30 = BitVec.ofNat 64 (aHN + 8 * m) → s.getReg .x31 = BitVec.ofNat 64 aHL → Lws s eb F → HlI s F nx m →
     ∃ t, Stp image b (11 * m + 1) 194 [.x5, .x6, .x7, .x28, .x29, .x30] s t ∧ HlI t F nx 0 ∧ MemEqOutside [(aHL, aHL + 8 * nx), (aHN, aHN + 8 * F.length)] s t := by
@@ -172,6 +174,7 @@ theorem hlS (hc : SearchAt image b) {F : List PEnt} {eb nx : Nat} (e8 : eb % 8 =
   have q1 : aHL = 0x118000 := rfl
   have q2 : aMK = 0x120000 := rfl
   have q3 : aHN = 0x17e000 := rfl
+  have hM : MEMORY_BYTES = 2 ^ 24 := rfl
   intro m
   induction m with
   | zero =>
@@ -192,7 +195,7 @@ theorem hlS (hc : SearchAt image b) {F : List PEnt} {eb nx : Nat} (e8 : eb % 8 =
     have a30 : s1.getReg .x30 + 18446744073709551608#64 = BitVec.ofNat 64 (aHN + 8 * m) := by
       rw [h1.keep .x30, r30, show aHN + 8 * (m + 1) = aHN + 8 * m + 8 by ring]; exact sub8 _ (by decide)
     obtain ⟨t, h2, t5, t6, t30, m2⟩ := lH1 hc s1 h1.pc (w := s.getMem (BitVec.ofNat 64 (eb + 24 * m + 16))) (e := BitVec.ofNat 64 (aHL + 8 * x0)) (by rw [a6, m1])
-      (by rw [h1.keep .x31, r31, hlA_eq, ad8]; congr 3; unfold lw at l1; omega) (by rw [a6]; exact ok (by omega) (by omega)) (ok (by omega) (by omega)) (by rw [a30]; exact ok (by omega) (by omega))
+      (by rw [h1.keep .x31, r31, hlA_eq, ad8]; congr 3; unfold lw at l1; omega) (by rw [a6]; exact ok (by omega) (by omega)) (ok (by omega) (by omega) (Or.inl (by omega))) (by rw [a30]; exact ok (by omega) (by omega) (Or.inl (by omega)))
     rw [a30, h1.keep .x5, r5] at m2
     have nHL : ∀ x < nx, x ≠ x0 → t.getMem (BitVec.ofNat 64 (aHL + 8 * x)) = s.getMem (BitVec.ofNat 64 (aHL + 8 * x)) := fun x h h' => by
       rw [m2, if_neg (ne' (by omega) (by omega) (by omega)), if_neg (ne' (by omega) (by omega) (by omega)), m1]
@@ -224,11 +227,11 @@ theorem hlS (hc : SearchAt image b) {F : List PEnt} {eb nx : Nat} (e8 : eb % 8 =
     rwa [show 1 + 10 + (11 * m + 1) = 11 * (m + 1) + 1 by ring] at this
 
 /-- **`mm_loop`.** `v = -1` writes the numbers (+ 1) of the entries in `l` at their right indices, `v = 0` clears these places. -/
-theorem markS (hc : CodeAt image b CODE_ms_mark) {F : List PEnt} {eb ny : Nat} (e8 : eb % 8 = 0) (e0 : 0x190000 ≤ eb) (eB : eb + 24 * F.length ≤ MEMORY_BYTES) (hny : ny ≤ 4096)
+theorem markS (hc : CodeAt image b CODE_ms_mark) {F : List PEnt} {eb ny : Nat} (e8 : eb % 8 = 0) (e0 : 0x190000 ≤ eb) (eB : eb + 24 * F.length ≤ 0xe00000) (hny : ny ≤ 4096)
     (hF : F.length ≤ 9216) (hri : ∀ e ∈ F, e.ri < ny) {on : Bool} : ∀ (l : List Nat) {s : MachineState} {h : Nat} {f : Nat → Nat}, (∀ j ∈ l, j < F.length) → s.pc = ad b 10 →
     s.getReg .x5 = BitVec.ofNat 64 h → h < 2 ^ 64 → s.getReg .x13 = BitVec.ofNat 64 eb → s.getReg .x14 = (if on then -1#64 else 0#64) → s.getReg .x30 = 24#64 → s.getReg .x31 = BitVec.ofNat 64 aMK → Lws s eb F → Lk s h l →
     Wds s aMK ny f →
-    ∃ t, Steps image s (14 * l.length + 1) (17 * l.length + 1) t ∧ t.pc = ad b 24 ∧ RegsPreserved [.x5, .x6, .x7, .x28, .x29] s t ∧
+    ∃ t, SafeSteps image s (14 * l.length + 1) (17 * l.length + 1) t ∧ t.pc = ad b 24 ∧ RegsPreserved [.x5, .x6, .x7, .x28, .x29] s t ∧
       Wds t aMK ny (l.foldl (fun m j => Function.update m (F.getD j default).ri (if on then j + 1 else 0)) f) ∧ MemEqOutside [(aMK, aMK + 8 * ny)] s t := by
   have hM : MEMORY_BYTES = 2 ^ 24 := rfl
   have q1 : aHL = 0x118000 := rfl
@@ -257,7 +260,7 @@ theorem markS (hc : CodeAt image b CODE_ms_mark) {F : List PEnt} {eb ny : Nat} (
       (by rw [h1.keep .x13, h1.keep .x5, r13, r5, mwA, a5, show (24#64 : Word) = BitVec.ofNat 64 24 from rfl, ← BitVec.ofNat_mul, ad8, ad8]; congr 1; ring) (m1 _)
       (by rw [h1.keep .x31, r31, riA_eq, ad8]; congr 3; unfold lw at l1; omega)
       (by rw [h1.keep .x5, r5, a5, bv_shl_ofNat_eq _ 3 (by omega) (by omega), show (0x17e000#64 : Word) = BitVec.ofNat 64 aHN from rfl, ad8]; congr 1; ring)
-      (ok (by omega) (by omega)) (ok (by omega) (by omega)) (ok (by omega) (by omega)) (ne' (by omega) (by omega) (by omega))
+      (ok (by omega) (by omega)) (ok (by omega) (by omega) (Or.inl (by omega))) (ok (by omega) (by omega) (Or.inl (by omega))) (ne' (by omega) (by omega) (by omega))
     have ev : s1.getReg .x5 &&& s1.getReg .x14 = BitVec.ofNat 64 (if on then j + 1 else 0) := by
       rw [h1.keep .x5, h1.keep .x14, r5, r14]; cases on
       · exact BitVec.and_zero

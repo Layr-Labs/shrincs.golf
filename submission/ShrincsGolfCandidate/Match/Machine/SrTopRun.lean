@@ -6,7 +6,7 @@ namespace ShrincsGolfCandidate.S2769.Machine.Sr.Top
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 
 set_option maxRecDepth 8000
 
@@ -43,7 +43,8 @@ theorem Zr.out {s t : MachineState} {x y : Nat} {rs : List (Nat × Nat)} (h : Zr
 
 /-- Generic 3-word clearing loop (`sd zero, 0(t0); addi t0, 8; bltu t0, t1, -8`). -/
 theorem z1S {p : Nat} (hc : CodeAt image (ad b p) (bS 24 3)) : ∀ (m : Nat) {s : MachineState} {a : Nat}, s.pc = ad b p → s.getReg .x5 = BitVec.ofNat 64 a → s.getReg .x6 = BitVec.ofNat 64 (a + 8 * (m + 1)) →
-    a % 8 = 0 → a + 8 * (m + 1) ≤ MEMORY_BYTES → ∃ t, Stp image b (3 * (m + 1)) (p + 3) [.x5] s t ∧ Zr t a (a + 8 * (m + 1)) ∧ MemEqOutside [(a, a + 8 * (m + 1))] s t := by
+    a % 8 = 0 → a + 8 * (m + 1) ≤ 0xe00000 → ∃ t, Stp image b (3 * (m + 1)) (p + 3) [.x5] s t ∧ Zr t a (a + 8 * (m + 1)) ∧ MemEqOutside [(a, a + 8 * (m + 1))] s t := by
+  have hM : MEMORY_BYTES = 2 ^ 24 := rfl
   intro m
   induction m with
   | zero =>
@@ -141,7 +142,7 @@ theorem entryR_sg (hc : SearchAt image b) (hE2 : CodeAt image (ad b 25) (bS 18 6
     ∃ t, Stp image b (p + 3224075) 48 (.x2 :: allClob) s t ∧ Env T t ∧ t.getReg .x8 = 1#64 ∧ t.getReg .x9 = BitVec.ofNat 64 T.tb ∧ t.getReg .x24 = BitVec.ofNat 64 (Tab.sa 1) ∧ Sav T s' t ∧
       Zr t 0x110000 0x128000 ∧ Zr t srTabLo srTabHi ∧ MemEqOutside [(T.F, T.F + 112), (0x110000, srTabHi)] s t := by
   obtain ⟨F8, F0, F1⟩ := hT.F
-  obtain ⟨b8, b1⟩ := hT.tb
+  obtain ⟨b8, b1, bsafe⟩ := hT.tb
   have hM : MEMORY_BYTES = 2 ^ 24 := rfl
   have hp := hT.hp
   have hpo := hT.hpo

@@ -14,11 +14,11 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order)
 open ShrincsGolfCandidate.S2769.Fold (foldA foldM)
 open ShrincsGolfCandidate.S2769.Scheme.Fold (wireFoldLeaf foldChainM)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 open ShrincsGolfCandidate.S2795.Machine.TreeT ShrincsGolfCandidate.S2769.Machine.FieldRun
 
-set_option maxRecDepth 8000
+set_option maxRecDepth 16000
 
 private theorem getD_snoc {α : Type} (xs : List α) (a d : α) (j : Nat) (hj : j ≤ xs.length) :
     (xs ++ [a]).getD j d = if j < xs.length then xs.getD j d else a := by
@@ -29,6 +29,56 @@ private theorem getD_snoc {α : Type} (xs : List α) (a d : α) (j : Nat) (hj : 
 
 /-! ### Shared 16-byte `ra`-only frame -/
 
+
+private theorem call_step_safe {image : Image} {p tgt : Word} (hc : CallAt image p tgt) (s : MachineState) (hpc : s.pc = p) :
+    ∃ t, SafeSteps image s 1 1 t ∧ t.pc = tgt ∧ t.getReg .x1 &&& ~~~1#64 = p + 4#64 ∧ RegsPreserved [.x1] s t ∧ ∀ a, t.getMem a = s.getMem a := by
+  obtain ⟨w, off, hw, hd, ht⟩ := hc
+  have hf : fetch image s = some (.base (.JAL .x1 off)) := by
+    rw [CodeAt.fetch_at hw 0 w rfl s (hpc.trans (BitVec.add_zero p).symm), hd]
+  refine ⟨_, SafeSteps.of_jal_ra hf, by change s.pc + signExtend21 off = tgt; rw [hpc]; exact ht,
+    by rw [jal_getReg_x1, hpc]; exact bv_ret_align hw 1, fun r hr => jal_getReg_ne s _ _ (by simpa using hr), jal_getMem s _ _⟩
+
+private theorem seqM_run_safe {image : Image} {α : Type} {f : Nat → OracleComp HashSpec α} {I : Nat → List α → MachineState → Prop} {n m K B : Nat}
+    (hstep : ∀ i xs s, i < n → I i xs s →
+      SafeSimRun image s (f i) m fun t x c => I (i + 1) (xs ++ [x]) t ∧ Cost c K B) :
+    ∀ k j xs s, j + k = n → I j xs s →
+      SafeSimRun image s (seqM f k j) (k * m) fun t ys c =>
+        I n (xs ++ ys) t ∧ Cost c (k * K) (k * B) := by
+  intro k
+  induction k with
+  | zero =>
+    intro j xs s hj hI
+    obtain rfl : j = n := by omega
+    refine (SafeSimRun.of_steps_val [] (SafeSteps.refl s)).conseq (by omega) ?_
+    rintro t ys c ⟨rfl, rfl, rfl⟩ _
+    exact ⟨by simpa using hI, by simp [Cost]⟩
+  | succ k ih =>
+    intro j xs s hj hI
+    have h1 := hstep j xs s (by omega) hI
+    have h2 : SafeSimRun image s (f j >>= fun x => (x :: ·) <$> seqM f k (j + 1)) (m + k * m) fun t ys c =>
+        I n (xs ++ ys) t ∧ Cost c ((k + 1) * K) ((k + 1) * B) :=
+      h1.bind_flat fun t x c1 ⟨hIt, hc1⟩ _ =>
+        ((ih (j + 1) (xs ++ [x]) t (by omega) hIt).map (x :: ·)).conseq le_rfl fun u zs c2 ⟨ys, ⟨hIu, hc2⟩, hzs⟩ _ => by
+          subst hzs
+          exact ⟨by simpa [List.append_assoc] using hIu, cost_mono (cost_add hc1 hc2) (by rw [Nat.succ_mul]; omega) (by rw [Nat.succ_mul]; omega)⟩
+    have heq : seqM f (k + 1) j = (f j >>= fun x => (x :: ·) <$> seqM f k (j + 1)) := by
+      rw [seqM]; simp only [map_eq_bind_pure_comp]; rfl
+    rw [heq]
+    exact h2.conseq (by ring_nf; omega) fun _ _ _ h _ => h
+
+private theorem seqM_run_first_safe {image : Image} {α : Type} {f : Nat → OracleComp HashSpec α} {I : Nat → List α → MachineState → Prop} {n m K B m0 K0 : Nat}
+    (hstep : ∀ i xs s, i < n → I i xs s → SafeSimRun image s (f i) m (fun t a c => I (i + 1) (xs ++ [a]) t ∧ Cost c K B))
+    (k i : Nat) (xs : List α) (s : MachineState) (hi : i + (k + 1) = n)
+    (h0 : SafeSimRun image s (f i) m0 (fun t a c => I (i + 1) (xs ++ [a]) t ∧ Cost c K0 B)) :
+    SafeSimRun image s (seqM f (k + 1) i) (m0 + k * m) (fun t as c => I n (xs ++ as) t ∧ Cost c (K0 + k * K) ((k + 1) * B)) := by
+  rw [seqM]
+  refine SafeSimRun.bind_flat (m₂ := k * m) h0 (fun t a c ⟨h1, h2⟩ _ => ?_)
+  have h3 := (seqM_run_safe hstep k (i + 1) (xs ++ [a]) t (by omega) h1).map (fun as => a :: as)
+  rw [map_eq_bind_pure_comp] at h3
+  refine h3.conseq le_rfl ?_
+  rintro u as c' ⟨as', ⟨h4, h5⟩, rfl⟩ _
+  exact ⟨by simpa using h4, cost_mono (cost_add h2 h5) le_rfl (by rw [Nat.succ_mul]; omega)⟩
+
 private def save1C : List (BitVec 32) := [0xff010113#32, 0x00113023#32]
 private def rest1C : List (BitVec 32) := [0x00013083#32, 0x01010113#32]
 shrincs_block save1Sym := symRun {} save1C 0x1000#64 10
@@ -38,27 +88,27 @@ private theorem rest1Ind : allPcIndep rest1C = true := rfl
 
 private theorem sv_addi_kg {s : MachineState} {rd rs1 : Reg} {imm : BitVec 12}
     (hf : fetch keygenImage s = some (.base (.ADDI rd rs1 imm))) :
-    Steps keygenImage s 1 1 ((s.setReg rd (s.getReg rs1 + signExtend12 imm)).setPC (s.pc + 4#64)) := by
+    SafeSteps keygenImage s 1 1 ((s.setReg rd (s.getReg rs1 + signExtend12 imm)).setPC (s.pc + 4#64)) := by
   have hs : ordinaryStep s (.base (.ADDI rd rs1 imm)) =
       some ((s.setReg rd (s.getReg rs1 + signExtend12 imm)).setPC (s.pc + 4#64)) := by
     simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr]
-  exact Steps.step hf hs (Steps.refl _)
+  exact SafeSteps.step hf hs trivial (SafeSteps.refl _)
 
 private theorem sv_sd_kg {s : MachineState} {rs1 rs2 : Reg} {off : BitVec 12}
     (hf : fetch keygenImage s = some (.base (.SD rs1 rs2 off)))
-    (hv : accessValid (s.getReg rs1 + signExtend12 off) 8 = true) :
-    Steps keygenImage s 1 1 ((s.setMem (s.getReg rs1 + signExtend12 off) (s.getReg rs2)).setPC (s.pc + 4#64)) := by
+    (hv : safeAccessValid (s.getReg rs1 + signExtend12 off) 8 = true) :
+    SafeSteps keygenImage s 1 1 ((s.setMem (s.getReg rs1 + signExtend12 off) (s.getReg rs2)).setPC (s.pc + 4#64)) := by
   have hs : ordinaryStep s (.base (.SD rs1 rs2 off)) =
       some ((s.setMem (s.getReg rs1 + signExtend12 off) (s.getReg rs2)).setPC (s.pc + 4#64)) := by
-    simp [ordinaryStep, memoryArgumentsValid, memAccess, hv, execInstrBr]
-  exact Steps.step hf hs (Steps.refl _)
+    simp [ordinaryStep, memoryArgumentsValid, memAccess, safeAccessValid_accessValid hv, execInstrBr]
+  exact SafeSteps.step hf hs (by simpa [SafeInstr, memAccess] using safeAccessValid_safeWord hv) (SafeSteps.refl _)
 
 private theorem sv_getReg_setMem_kg (s : MachineState) (a v : Word) (r : Reg) : (s.setMem a v).getReg r = s.getReg r := by
   cases r <;> rfl
 
 theorem save1_spec {p : Word} (hc : CodeAt keygenImage p save1C) (s : MachineState) (hpc : s.pc = p)
-    (F : Nat) (hF8 : F % 8 = 0) (hFlo : 0x50000 ≤ F) (hFhi : F + 16 ≤ MEMORY_BYTES) (hsp : s.getReg .x2 = BitVec.ofNat 64 (F + 16)) :
-    ∃ t, Steps keygenImage s 2 2 t ∧ t.pc = p + 8#64 ∧ RegsPreserved [.x2] s t ∧ t.getReg .x2 = BitVec.ofNat 64 F ∧
+    (F : Nat) (hF8 : F % 8 = 0) (hFlo : 0xe10000 ≤ F) (hFhi : F + 16 ≤ MEMORY_BYTES) (hsp : s.getReg .x2 = BitVec.ofNat 64 (F + 16)) :
+    ∃ t, SafeSteps keygenImage s 2 2 t ∧ t.pc = p + 8#64 ∧ RegsPreserved [.x2] s t ∧ t.getReg .x2 = BitVec.ofNat 64 F ∧
       t.getMem (BitVec.ofNat 64 F) = s.getReg .x1 ∧ MemEqOutside [(F, F + 16)] s t := by
   have hmb : MEMORY_BYTES = 16777216 := rfl
   have hse : (signExtend12 0xff0#12).toNat = 2 ^ 64 - 16 := by decide
@@ -78,8 +128,11 @@ theorem save1_spec {p : Word} (hc : CodeAt keygenImage p save1C) (s : MachineSta
     rw [CodeAt.fetch_at hc 1 0x00113023#32 rfl u upc]; rfl
   have haddr : u.getReg .x2 + signExtend12 0#12 = BitVec.ofNat 64 F := by
     rw [u2, show signExtend12 0#12 = 0#64 from rfl, BitVec.add_zero]
-  have hv : accessValid (u.getReg .x2 + signExtend12 0#12) 8 = true := by
-    rw [haddr]; apply accessValid_of_nat <;> rw [bv_ofNat_toNat_of_lt (by omega)] <;> omega
+  have hv : safeAccessValid (u.getReg .x2 + signExtend12 0#12) 8 = true := by
+    rw [haddr]; apply safeAccessValid_of_nat
+    · rw [bv_ofNat_toNat_of_lt (by omega)]; omega
+    · rw [bv_ofNat_toNat_of_lt (by omega)]; omega
+    · right; rw [bv_ofNat_toNat_of_lt (by omega)]; unfold VM_HI; omega
   have st1 := sv_sd_kg hf1 hv
   set t := (u.setMem (u.getReg .x2 + signExtend12 0#12) (u.getReg .x1)).setPC (u.pc + 4#64) with ht
   refine ⟨t, st0.trans st1, ?_, ?_, ?_, ?_, ?_⟩
@@ -98,13 +151,13 @@ theorem save1_spec {p : Word} (hc : CodeAt keygenImage p save1C) (s : MachineSta
       MachineState.getMem_setPC, MachineState.getMem_setReg]
 
 theorem rest1_spec {p : Word} (hc : CodeAt keygenImage p (rest1C ++ [0x00008067#32])) (s : MachineState) (hpc : s.pc = p)
-    (F : Nat) (hF8 : F % 8 = 0) (hFhi : F + 16 ≤ MEMORY_BYTES) (hsp : s.getReg .x2 = BitVec.ofNat 64 F) :
-    ∃ t, Steps keygenImage s 3 3 t ∧ t.pc = s.getMem (BitVec.ofNat 64 F) &&& ~~~1#64 ∧ RegsPreserved [.x1, .x2] s t ∧
+    (F : Nat) (hF8 : F % 8 = 0) (hFlo : 0xe10000 ≤ F) (hFhi : F + 16 ≤ MEMORY_BYTES) (hsp : s.getReg .x2 = BitVec.ofNat 64 F) :
+    ∃ t, SafeSteps keygenImage s 3 3 t ∧ t.pc = s.getMem (BitVec.ofNat 64 F) &&& ~~~1#64 ∧ RegsPreserved [.x1, .x2] s t ∧
       t.getReg .x1 = s.getMem (BitVec.ofNat 64 F) ∧ t.getReg .x2 = BitVec.ofNat 64 (F + 16) ∧ ∀ a, t.getMem a = s.getMem a := by
   have hMB : MEMORY_BYTES < 2 ^ 63 := by unfold MEMORY_BYTES; omega
-  have s1 := symRun_reloc rest1Sym rest1Ind (by have h := CodeAt.sub hc 0 2 (by decide); rwa [show p + BitVec.ofNat 64 (4 * 0) = p from BitVec.add_zero p] at h) s hpc (by
-    simp only [Result.obligs, rest1Sym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hsp, BitVec.add_zero]
-    apply accessValid_of_nat <;> rw [bv_ofNat_toNat_of_lt (by omega)] <;> omega)
+  have s1 := symRun_safe_reloc rest1Sym rest1Ind (by have h := CodeAt.sub hc 0 2 (by decide); rwa [show p + BitVec.ofNat 64 (4 * 0) = p from BitVec.add_zero p] at h) s hpc (by
+    simp only [Result.obligsSafe, rest1Sym.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, hsp, BitVec.add_zero]
+    apply safeAccessValid_of_nat; (rw [bv_ofNat_toNat_of_lt (by omega)]; omega); (rw [bv_ofNat_toNat_of_lt (by omega)]; omega); (right; rw [bv_ofNat_toNat_of_lt (by omega)]; unfold VM_HI; omega))
   set u := rest1Sym.res.st.toState s (rest1Sym.res.pc.eval s + (p - 0x1000#64)) with hu
   have upc : u.pc = p + BitVec.ofNat 64 (4 * 2) := bv_reloc_eq p _ _ rfl
   have u1 : u.getReg .x1 = s.getMem (BitVec.ofNat 64 F) := by
@@ -113,7 +166,7 @@ theorem rest1_spec {p : Word} (hc : CodeAt keygenImage p (rest1C ++ [0x00008067#
     rw [hu, SymState.toState_getReg]; simp only [rest1Sym.res, RegFile.get, E.eval, BinOp.eval, hsp]; exact bv_ofNat_add F 16
   have ur : RegsPreserved [.x1, .x2] s u := SymState.regsPreserved rfl s _
   have um : ∀ a, u.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
-  have s2 := Steps.of_ret hc 2 rfl u upc
+  have s2 := SafeSteps.of_ret hc 2 rfl u upc
   refine ⟨_, s1.trans s2, by change u.getReg .x1 &&& ~~~1#64 = _; rw [u1], fun r hr => (MachineState.getReg_setPC ..).trans (ur r hr),
     (MachineState.getReg_setPC ..).trans u1, (MachineState.getReg_setPC ..).trans u2, fun a => (MachineState.getMem_setPC ..).trans (um a)⟩
 
@@ -122,24 +175,24 @@ private theorem decode_jal_x0_m2744 : decodeInstruction 0xd2cff06f#32 = some (.b
 private theorem tail_rest1_spec {p : Word} {w : BitVec 32} {off : BitVec 21}
     (hc : CodeAt keygenImage p [w]) (hd : decodeInstruction w = some (.base (.JAL .x0 off)))
     (htgt : p + signExtend21 off = KG_PC_poly_at + BitVec.ofNat 64 (4 * 14))
-    (s : MachineState) (hpc : s.pc = p) (F : Nat) (hF8 : F % 8 = 0) (hFhi : F + 16 ≤ MEMORY_BYTES) (hsp : s.getReg .x2 = BitVec.ofNat 64 F) :
-    ∃ t, Steps keygenImage s 4 4 t ∧ t.pc = s.getMem (BitVec.ofNat 64 F) &&& ~~~1#64 ∧ RegsPreserved [.x1, .x2] s t ∧
+    (s : MachineState) (hpc : s.pc = p) (F : Nat) (hF8 : F % 8 = 0) (hFlo : 0xe10000 ≤ F) (hFhi : F + 16 ≤ MEMORY_BYTES) (hsp : s.getReg .x2 = BitVec.ofNat 64 F) :
+    ∃ t, SafeSteps keygenImage s 4 4 t ∧ t.pc = s.getMem (BitVec.ofNat 64 F) &&& ~~~1#64 ∧ RegsPreserved [.x1, .x2] s t ∧
       t.getReg .x1 = s.getMem (BitVec.ofNat 64 F) ∧ t.getReg .x2 = BitVec.ofNat 64 (F + 16) ∧ ∀ a, t.getMem a = s.getMem a := by
   have hf : fetch keygenImage s = some (.base (.JAL .x0 off)) := by
     rw [CodeAt.fetch_at hc 0 w rfl s (hpc.trans (BitVec.add_zero p).symm), hd]
-  have s0 := Steps.of_jal hf
+  have s0 := SafeSteps.of_jal hf
   set u := (s.setReg .x0 (s.pc + 4#64)).setPC (s.pc + signExtend21 off) with hu
   have ur : ∀ r, u.getReg r = s.getReg r := fun r => by rw [hu, MachineState.getReg_setPC]; simp [MachineState.setReg]
   have um : ∀ a, u.getMem a = s.getMem a := fun a => by rw [hu, MachineState.getMem_setPC, MachineState.getMem_setReg]
   have upc : u.pc = KG_PC_poly_at + BitVec.ofNat 64 (4 * 14) := by change s.pc + signExtend21 off = _; rw [hpc, htgt]
-  obtain ⟨t, st, pt, rt, t1, t2, mt⟩ := rest1_spec (CodeAt.sub codeAt_KG_poly_at 14 3 (by decide +kernel)) u upc F hF8 hFhi ((ur .x2).trans hsp)
+  obtain ⟨t, st, pt, rt, t1, t2, mt⟩ := rest1_spec (CodeAt.sub codeAt_KG_poly_at 14 3 (by decide +kernel)) u upc F hF8 hFlo hFhi ((ur .x2).trans hsp)
   exact ⟨t, (s0.trans st).of_eq rfl rfl, pt.trans (by rw [um]), fun r hr => (rt r hr).trans (ur r), t1.trans (um _), t2, fun a => (mt a).trans (um a)⟩
 
 /-! ### 1. `KG_poly_at` -/
 
 theorem kg_polyAt_spec (s : MachineState) (hpc : s.pc = KG_PC_poly_at) (x : Nat) (cs : List Nat) (hx : x < 2 ^ 32)
-    (hcs : CoefAt s ADDR_COEF_A cs) (hsp : StackOK s 16) (ha0 : s.getReg .x10 = BitVec.ofNat 64 x) (ha1 : s.getReg .x11 = ADDR_COEF_A) :
-    ∃ t k cyc, k ≤ 600 ∧ cyc ≤ 760 ∧ Steps keygenImage s k cyc t ∧ NodeRegs t .x10 .x11 .x12 (BitVec.ofNat 129 (polyAt x cs)) ∧
+    (hcs : CoefAt s ADDR_COEF_A cs) (hsp : StackMS s 16) (ha0 : s.getReg .x10 = BitVec.ofNat 64 x) (ha1 : s.getReg .x11 = ADDR_COEF_A) :
+    ∃ t k cyc, k ≤ 600 ∧ cyc ≤ 760 ∧ SafeSteps keygenImage s k cyc t ∧ NodeRegs t .x10 .x11 .x12 (BitVec.ofNat 129 (polyAt x cs)) ∧
       Ret s t (.x8 :: .x9 :: callerClob) [stk s 16] := by
   obtain ⟨hs8, hslo, hshi⟩ := hsp
   have hlen := hcs.len
@@ -154,13 +207,13 @@ theorem kg_polyAt_spec (s : MachineState) (hpc : s.pc = KG_PC_poly_at) (x : Nat)
     rw [BitVec.add_assoc, bv_ofNat_add] at h1 h2
     exact ⟨(hk _ (by omega)).trans h0, by rw [BitVec.add_assoc, bv_ofNat_add, hk _ (by omega), h1], by rw [BitVec.add_assoc, bv_ofNat_add, hk _ (by omega), h2]⟩,
     (hk 288 (by omega)).trans hcs.last⟩
-  obtain ⟨t2, s2, p2, r2, m2, v2⟩ := pa_body_gen codeAt_KG_mulmod
+  obtain ⟨t2, s2, p2, r2, m2, v2⟩ := pa_body_gen_safe codeAt_KG_mulmod
     (CodeAt.sub codeAt_KG_poly_at 2 6 (by decide +kernel))
     (by have h := CodeAt.sub codeAt_KG_poly_at 8 3 (by decide +kernel); exact h)
     ⟨0x155000ef#32, _, CodeAt.sub codeAt_KG_poly_at 11 1 (by decide +kernel), rfl, by decide⟩
     (by have h := CodeAt.sub codeAt_KG_poly_at 12 2 (by decide +kernel); exact h)
     (by decide) t1 (p1.trans (by decide)) x ADDR_COEF_A cs hx (Or.inl rfl) hcs1 ((r1 .x10 (by decide)).trans ha0) ((r1 .x11 (by decide)).trans ha1)
-  obtain ⟨t3, s3, p3, r3, _, e2', m3⟩ := rest1_spec (CodeAt.sub codeAt_KG_poly_at 14 3 (by decide +kernel)) t2 (p2.trans (by decide)) F (by omega) (by omega) ((r2 .x2 (by decide)).trans e2)
+  obtain ⟨t3, s3, p3, r3, _, e2', m3⟩ := rest1_spec (CodeAt.sub codeAt_KG_poly_at 14 3 (by decide +kernel)) t2 (p2.trans (by decide)) F (by omega) (by omega) (by omega) ((r2 .x2 (by decide)).trans e2)
   refine ⟨t3, _, _, by omega, by omega, (s1.trans s2).trans s3, ?_, ?_, ?_, ?_⟩
   · have n2 := nodeRegs_nat (polyAt_lt x cs) v2
     exact ⟨(r3 .x10 (by decide)).trans n2.1, (r3 .x11 (by decide)).trans n2.2.1, (r3 .x12 (by decide)).trans n2.2.2⟩
@@ -193,14 +246,14 @@ private theorem divBody_KG : DivBody keygenImage KG_PC_mulmod (KCF 31) :=
 private theorem kg_cf_turn (seed : BitVec 128) (g c : Nat) (hc : c < 5)
     (s : MachineState) (hpc : s.pc = KCF 26) (h6 : s.getReg .x6 = packHdr0 TAG_PRF 0 3 g c 0 0)
     (hR : PrfRegs s) (h9 : s.getReg .x9 = 0x40a0#64) (h12 : s.getReg .x12 = BitVec.ofNat 64 (0x4000 + 32 * c)) (hB : PrfBuf s seed 0) :
-    SimRun keygenImage s (hQuery (wirePrfHt 3 0 g c seed)) 5 (fun t a k =>
+    SafeSimRun keygenImage s (hQuery (wirePrfHt 3 0 g c seed)) 5 (fun t a k =>
       t.pc = (if c + 1 < 5 then KCF 26 else KCF 31) ∧ RegsPreserved [.x6, .x12] s t ∧
       t.getReg .x6 = packHdr0 TAG_PRF 0 3 g (c + 1) 0 0 ∧ t.getReg .x12 = BitVec.ofNat 64 (0x4000 + 32 * (c + 1)) ∧
       (∀ i < 4, t.getMem (BitVec.ofNat 64 (0x4000 + 32 * c + 8 * i)) = a.extractLsb' (64 * i) 64) ∧
       MemEqOutside [(0x1000, 0x1008), (0x4000 + 32 * c, 0x4000 + 32 * (c + 1))] s t ∧ k = ⟨5, 4 + ORACLE_QUERY_RISCV_CYCLES, 1, 1⟩) := by
   obtain ⟨h5, h7, h10, h11, h3⟩ := hR
-  have s1 := symRun_sound kgPrfP1Sym (CodeAt.sub codeAt_KG_coefs 26 1 (by decide +kernel)) s hpc (by
-    simp only [Result.obligs, kgPrfP1Sym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h3]; decide)
+  have s1 := symRun_safe_sound kgPrfP1Sym (CodeAt.sub codeAt_KG_coefs 26 1 (by decide +kernel)) s hpc (by
+    simp only [Result.obligsSafe, kgPrfP1Sym.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, h3]; decide)
   set t1 := kgPrfP1Sym.res.toState s with ht1
   have r1 : ∀ r, t1.getReg r = s.getReg r := fun r => SymState.regsPreserved (clob := []) rfl s _ r (by simp)
   have a1 : t1.getMem 0x1000#64 = packHdr0 TAG_PRF 0 3 g c 0 0 := by
@@ -223,7 +276,7 @@ private theorem kg_cf_turn (seed : BitVec 128) (g c : Nat) (hc : c < 5)
     rcases (show j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 by omega) with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     exacts [a1, (m1 _ (by decide)).trans b1, (m1 _ (by decide)).trans b2, (m1 _ (by decide)).trans b3,
       (m1 _ (by decide)).trans b4, (m1 _ (by decide)).trans b5, (m1 _ (by decide)).trans b6, (m1 _ (by decide)).trans b7]
-  refine ((SimRun.steps_then s1 (SimRun.of_hash hf (by rw [r1, h5]) hva hq)).then_steps_var (M := 3) ?_).conseq (by simp [kgPrfP1Sym.res]) (fun _ _ _ h _ => h)
+  refine ((SafeSimRun.steps_then s1 (SafeSimRun.of_hash hf (by rw [r1, h5]) hva ⟨Or.inl (by rw [r1, h10, r1, h11]; decide), Or.inl (by rw [r1, h12, bv_ofNat_toNat_of_lt (by omega)]; unfold VM_LO; omega)⟩ hq)).then_steps_var (M := 3) ?_).conseq (by simp [kgPrfP1Sym.res]) (fun _ _ _ h _ => h)
   rintro z a k ⟨k', ⟨rfl, rfl⟩, -, rfl⟩ -
   have hwo := writeHash_getMem_words t1 a
   have hwn := writeHash_getMem_ne t1 a
@@ -232,7 +285,7 @@ private theorem kg_cf_turn (seed : BitVec 128) (g c : Nat) (hc : c < 5)
   have rz : ∀ r, (writeHash t1 a).getReg r = s.getReg r := fun r => (writeHash_getReg t1 a r).trans (r1 r)
   have pz : (writeHash t1 a).pc = KCF 28 := by rw [writeHash_pc, p1]; decide
   generalize writeHash t1 a = z at *
-  have s3 := symRun_sound kgPrfP2Sym (CodeAt.sub codeAt_KG_coefs 28 3 (by decide +kernel)) z pz (by simp [Result.obligs, kgPrfP2Sym.res, Oblig.all])
+  have s3 := symRun_safe_sound kgPrfP2Sym (CodeAt.sub codeAt_KG_coefs 28 3 (by decide +kernel)) z pz (by simp [Result.obligsSafe, kgPrfP2Sym.res, Oblig.allSafe])
   have e6 := (rz .x6).trans h6
   have e7 := (rz .x7).trans h7
   have e9 := (rz .x9).trans h9
@@ -270,7 +323,7 @@ private theorem kg_cf_turn (seed : BitVec 128) (g c : Nat) (hc : c < 5)
 private theorem kg_cf_prf (seed : BitVec 128) (g : Nat) :
     ∀ n c, 0 < n → c + n = 5 → ∀ s : MachineState, s.pc = KCF 26 → s.getReg .x6 = packHdr0 TAG_PRF 0 3 g c 0 0 →
       PrfRegs s → s.getReg .x9 = 0x40a0#64 → s.getReg .x12 = BitVec.ofNat 64 (0x4000 + 32 * c) → PrfBuf s seed 0 →
-      SimRun keygenImage s (seqM (fun i => hQuery (wirePrfHt 3 0 g i seed)) n c) (5 * n) (fun t as k =>
+      SafeSimRun keygenImage s (seqM (fun i => hQuery (wirePrfHt 3 0 g i seed)) n c) (5 * n) (fun t as k =>
         t.pc = KCF 31 ∧ RegsPreserved [.x6, .x12] s t ∧ as.length = n ∧
         (∀ j < n, ∀ i < 4, t.getMem (BitVec.ofNat 64 (0x4000 + 32 * (c + j) + 8 * i)) = (as.getD j 0).extractLsb' (64 * i) 64) ∧
         MemEqOutside [(0x1000, 0x1008), (0x4000 + 32 * c, 0x4000 + 32 * (c + n))] s t ∧
@@ -291,7 +344,7 @@ private theorem kg_cf_prf (seed : BitVec 128) (g : Nat) :
         hQuery (wirePrfHt 3 0 g c seed) >>= fun a => (a :: ·) <$> seqM (fun i => hQuery (wirePrfHt 3 0 g i seed)) (n + 1) (c + 1) := by
       simp [seqM, map_eq_bind_pure_comp]
     rw [he]
-    refine (SimRun.bind_flat (kg_cf_turn seed g c (by omega) s hpc h6 hR h9 h12 hB) (m₂ := 5 * (n + 1)) ?_).conseq (by omega) (fun _ _ _ h _ => h)
+    refine (SafeSimRun.bind_flat (kg_cf_turn seed g c (by omega) s hpc h6 hR h9 h12 hB) (m₂ := 5 * (n + 1)) ?_).conseq (by omega) (fun _ _ _ h _ => h)
     rintro t1 a k1 ⟨p1, r1, v6, v12, w1, m1, rfl⟩ -
     rw [if_pos (by omega)] at p1
     have hR1 : PrfRegs t1 := ⟨(r1 .x5 (by decide)).trans hR.1, (r1 .x7 (by decide)).trans hR.2.1, (r1 .x10 (by decide)).trans hR.2.2.1,
@@ -324,12 +377,12 @@ private theorem kg_cf_dig (X k : Nat) (hk : k < 9) (s : MachineState) (hpc : s.p
     (h9 : s.getReg .x9 = 0x40a0#64) (h18 : s.getReg .x18 = 0x4000#64)
     (h19 : s.getReg .x19 = BitVec.ofNat 64 (0x4100 + 32 * k)) (h20 : s.getReg .x20 = BitVec.ofNat 64 (0x4100 + 32 * 9))
     (hX : X < 2 ^ (64 * 20)) (hL : Lims s 20 X) :
-    ∃ t, Steps keygenImage s (110 * 20 + 13) (158 * 20 + 13) t ∧ t.pc = (if k + 1 = 9 then KCF 49 else KCF 31) ∧ RegsPreserved digClob s t ∧
+    ∃ t, SafeSteps keygenImage s (110 * 20 + 13) (158 * 20 + 13) t ∧ t.pc = (if k + 1 = 9 then KCF 49 else KCF 31) ∧ RegsPreserved digClob s t ∧
       t.getReg .x19 = BitVec.ofNat 64 (0x4100 + 32 * (k + 1)) ∧ Lims t 20 (X / P_F) ∧
       NodeAt t (BitVec.ofNat 64 (0x4100 + 32 * k)) (BitVec.ofNat 129 (X % P_F)) ∧
       MemEqOutside [(0x4000, 0x40a0), (0x4100 + 32 * k, 0x4100 + 32 * (k + 1))] s t := by
   have hP : 0 < P_F := by norm_num [P_F]
-  have s1 := symRun_sound kgDivInitSym (CodeAt.sub codeAt_KG_coefs 31 8 (by decide +kernel)) s hpc (by simp [Result.obligs, kgDivInitSym.res, Oblig.all])
+  have s1 := symRun_safe_sound kgDivInitSym (CodeAt.sub codeAt_KG_coefs 31 8 (by decide +kernel)) s hpc (by simp [Result.obligsSafe, kgDivInitSym.res, Oblig.allSafe])
   set t1 := kgDivInitSym.res.toState s with ht1
   have r1 : RegsPreserved digClob s t1 := SymState.regsPreserved rfl s _
   have m1 : ∀ m, t1.getMem m = s.getMem m := SymState.memEq_of_nil rfl s _
@@ -342,15 +395,15 @@ private theorem kg_cf_dig (X k : Nat) (hk : k < 9) (s : MachineState) (hpc : s.p
   have t1_16 : t1.getReg .x16 = 0#64 := rfl
   have t1_A : NatRegs t1 .x10 .x11 .x12 0 := ⟨rfl, rfl, rfl⟩
   have k1 : t1.getReg .x19 = s.getReg .x19 := rfl
-  obtain ⟨t2, s2, p2, r2, l2, m2, v2⟩ := cf_limbs codeAt_KG_mulmod divBody_KG 20 X (by decide) 19 (by decide) t1 p1 t1_21 ((r1 _ (by decide)).trans h18)
+  obtain ⟨t2, s2, p2, r2, l2, m2, v2⟩ := cf_limbs_safe codeAt_KG_mulmod divBody_KG 20 X (by decide) 19 (by decide) t1 p1 t1_21 ((r1 _ (by decide)).trans h18)
     t1_13 t1_15 t1_16 (by rw [Nat.div_eq_of_lt hX]; exact t1_A) (fun j hj => by rw [m1]; exact hL j hj)
   have e19 : t2.getReg .x19 = BitVec.ofNat 64 (0x4100 + 32 * k) := by rw [r2 _ (by decide), k1, h19]
   have e20 : t2.getReg .x20 = BitVec.ofNat 64 (0x4100 + 32 * 9) := by rw [r2 _ (by decide), r1 _ (by decide), h20]
   have p2' : t2.pc = KCF 44 := p2.trans (by decide)
-  have s3 := symRun_sound kgDivStoreSym (CodeAt.sub codeAt_KG_coefs 44 5 (by decide +kernel)) t2 p2' (by
-    simp only [Result.obligs, kgDivStoreSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, e19]
+  have s3 := symRun_safe_sound kgDivStoreSym (CodeAt.sub codeAt_KG_coefs 44 5 (by decide +kernel)) t2 p2' (by
+    simp only [Result.obligsSafe, kgDivStoreSym.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, e19]
     have hMB : 0x200000 ≤ MEMORY_BYTES := by decide
-    refine ⟨?_, ?_, ?_⟩ <;> lane_acc)
+    refine ⟨?_, ?_, ?_⟩ <;> (apply safeAccessValid_of_nat; (simp only [wadd, wof]; omega); (simp only [wadd, wof]; omega); (left; simp only [wadd, wof, VM_LO]; omega)))
   have eg : BitVec.ofNat 64 (0x4100 + 32 * k) + 32#64 = BitVec.ofNat 64 (0x4100 + 32 * (k + 1)) := bv_ofNat_add _ 32
   have hmem : ∀ m, (∀ i < 3, m ≠ BitVec.ofNat 64 (0x4100 + 32 * k + 8 * i)) → (kgDivStoreSym.res.toState t2).getMem m = t2.getMem m := by
     intro m hm
@@ -382,11 +435,11 @@ private theorem kg_cf_dig (X k : Nat) (hk : k < 9) (s : MachineState) (hpc : s.p
     rw [hmem m fun i hi => by rintro rfl; rw [bv_ofNat_toNat_of_lt (by omega)] at h2; omega,
         m2 m fun r hr => by rw [List.mem_singleton.1 hr]; omega, m1]
 
-private theorem kg_cf_digs :
+private theorem kg_cf_digs_safe :
     ∀ d k X, k + d + 1 = 9 → ∀ s : MachineState, s.pc = KCF 31 → s.getReg .x9 = 0x40a0#64 →
       s.getReg .x18 = 0x4000#64 → s.getReg .x19 = BitVec.ofNat 64 (0x4100 + 32 * k) → s.getReg .x20 = BitVec.ofNat 64 (0x4100 + 32 * 9) →
       X < 2 ^ (64 * 20) → Lims s 20 X →
-      ∃ t, Steps keygenImage s ((110 * 20 + 13) * (d + 1)) ((158 * 20 + 13) * (d + 1)) t ∧ t.pc = KCF 49 ∧ RegsPreserved digClob s t ∧
+      ∃ t, SafeSteps keygenImage s ((110 * 20 + 13) * (d + 1)) ((158 * 20 + 13) * (d + 1)) t ∧ t.pc = KCF 49 ∧ RegsPreserved digClob s t ∧
         (∀ i < d + 1, NodeAt t (BitVec.ofNat 64 (0x4100 + 32 * (k + i))) (BitVec.ofNat 129 (X / P_F ^ i % P_F))) ∧
         MemEqOutside [(0x4000, 0x40a0), (0x4100 + 32 * k, 0x4100 + 32 * 9)] s t
   | 0, k, X, hk, s, hpc, h9, h18, h19, h20, hX, hL => by
@@ -399,7 +452,7 @@ private theorem kg_cf_digs :
   | d + 1, k, X, hk, s, hpc, h9, h18, h19, h20, hX, hL => by
     obtain ⟨t, st, pt, rt, et, lt, nt, mt⟩ := kg_cf_dig X k (by omega) s hpc h9 h18 h19 h20 hX hL
     rw [if_neg (by omega)] at pt
-    obtain ⟨u, su, pu, ru, nu, mu⟩ := kg_cf_digs d (k + 1) (X / P_F) (by omega) t pt ((rt _ (by decide)).trans h9) ((rt _ (by decide)).trans h18) et
+    obtain ⟨u, su, pu, ru, nu, mu⟩ := kg_cf_digs_safe d (k + 1) (X / P_F) (by omega) t pt ((rt _ (by decide)).trans h9) ((rt _ (by decide)).trans h18) et
       ((rt _ (by decide)).trans h20) (lt_of_le_of_lt (Nat.div_le_self _ _) hX) lt
     refine ⟨u, (st.trans su).of_eq (by ring) (by ring), pu, rt.trans ru (fun _ h => h) (fun _ h => h), fun i hi => ?_, fun m hm => ?_⟩
     · cases i with
@@ -420,9 +473,9 @@ private theorem kg_cf_digs :
       rw [mu, mt] <;> (intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> simp only <;> omega)
 
 theorem kg_coefs_spec (s : MachineState) (hpc : s.pc = KG_PC_coefs) (seed : BitVec 128) (g : Nat) (hg : g < 103)
-    (hsp : StackOK s 16) (hgp : s.getReg .x3 = 0x1000#64) (hseed : SkSeedInMem s seed)
+    (hsp : StackMS s 16) (hgp : s.getReg .x3 = 0x1000#64) (hseed : SkSeedInMem s seed)
     (ha2 : s.getReg .x12 = BitVec.ofNat 64 g) (ha4 : s.getReg .x14 = ADDR_COEF_A) :
-    SimRun keygenImage s (coefsM seed 3 0 g) 20100 (fun t cs c =>
+    SafeSimRun keygenImage s (coefsM seed 3 0 g) 20100 (fun t cs c =>
       Ret s t kgCfClob [(0x1000, 0x1040), (0x4000, 0x40a0), (0x4100, 0x4228), stk s 16] ∧
       CoefAt t ADDR_COEF_A cs ∧ cs.length = 9 ∧ Cost c 29000 5) := by
   have hgm : grpLeaves 3 g = 4 := by unfold grpLeaves; simp only [htN]; omega
@@ -435,8 +488,8 @@ theorem kg_coefs_spec (s : MachineState) (hpc : s.pc = KG_PC_coefs) (seed : BitV
   have ha4' : t1.getReg .x14 = ADDR_COEF_A := (r1 .x14 (by decide)).trans ha4
   have hseed1 : SkSeedInMem t1 seed := hseed.of_memEqOutside m1 (fun r hr => by rw [List.mem_singleton.1 hr]; left; omega)
     (fun r hr => by rw [List.mem_singleton.1 hr]; left; omega)
-  have s2 := symRun_sound kgCfInitSym (CodeAt.sub codeAt_KG_coefs 2 24 (by decide +kernel)) t1 (p1.trans (by decide)) (by
-    simp only [Result.obligs, kgCfInitSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hgp1, ha4']; decide)
+  have s2 := symRun_safe_sound kgCfInitSym (CodeAt.sub codeAt_KG_coefs 2 24 (by decide +kernel)) t1 (p1.trans (by decide)) (by
+    simp only [Result.obligsSafe, kgCfInitSym.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, hgp1, ha4']; decide)
   set t2 := kgCfInitSym.res.toState t1 with ht2
   have p2 : t2.pc = KCF 26 := rfl
   have r2 : RegsPreserved [.x5, .x6, .x7, .x9, .x10, .x11, .x12, .x18, .x19, .x20] t1 t2 := SymState.regsPreserved rfl t1 _
@@ -483,10 +536,10 @@ theorem kg_coefs_spec (s : MachineState) (hpc : s.pc = KG_PC_coefs) (seed : BitV
       have h' := hw (j / 4) (by omega) (j % 4) (Nat.mod_lt _ (by decide))
       rw [Nat.div_add_mod] at h; rw [h, ← h']; congr 2; omega
     have hX : joinAns as < 2 ^ (64 * 20) := lt_of_lt_of_le (joinAns_lt as) (by rw [hlen])
-    obtain ⟨t4, s4, p4, r4, n4, m4⟩ := kg_cf_digs 8 0 (joinAns as) rfl
+    obtain ⟨t4, s4, p4, r4, n4, m4⟩ := kg_cf_digs_safe 8 0 (joinAns as) rfl
       t3 p3 ((r3 .x9 (by decide)).trans f9) ((r3 .x18 (by decide)).trans f18) ((r3 .x19 (by decide)).trans f19) ((r3 .x20 (by decide)).trans f20) hX hL
     have e2_4 : t4.getReg .x2 = BitVec.ofNat 64 F := (r4 .x2 (by decide)).trans ((r3 .x2 (by decide)).trans ((r2 .x2 (by decide)).trans e2))
-    obtain ⟨t5, s5, p5, r5, _, e2_5, m5⟩ := tail_rest1_spec (CodeAt.sub codeAt_KG_coefs 49 1 (by decide +kernel)) decode_jal_x0_m2744 (by decide) t4 p4 F (by omega) (by omega) e2_4
+    obtain ⟨t5, s5, p5, r5, _, e2_5, m5⟩ := tail_rest1_spec (CodeAt.sub codeAt_KG_coefs 49 1 (by decide +kernel)) decode_jal_x0_m2744 (by decide) t4 p4 F (by omega) (by omega) (by omega) e2_4
     have M41 : MemEqOutside [(0x1000, 0x1040), (0x4000, 0x40a0), (0x4100, 0x4228)] t1 t4 := fun a ha => by
       simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at ha
       rw [m4 a (by simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]; omega),
@@ -511,7 +564,7 @@ theorem kg_coefs_spec (s : MachineState) (hpc : s.pc = KG_PC_coefs) (seed : BitV
       · rw [coefsOf_length, m5, m4 _ (by simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]; decide),
             m3 _ (by simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]; decide), fL]
     · simp only [Cost, ExecCost.add, ORACLE_QUERY_RISCV_CYCLES]; constructor <;> omega)
-  have hR2 := SimRun.steps_then (s1.trans s2) hR
+  have hR2 := SafeSimRun.steps_then (s1.trans s2) hR
   rw [map_eq_bind_pure_comp] at hR2
   refine hR2.conseq (by simp only [kgCfInitSym.res]; decide) ?_
   rintro t cs c ⟨c', ⟨h1, h2, h3, h4⟩, -, rfl⟩ -
@@ -576,10 +629,10 @@ private theorem seqM_congr {α : Type} (f g : Nat → OracleComp HashSpec α) :
 
 set_option maxHeartbeats 400000 in
 private theorem kg_leaf_step (F lf : Nat) (cs : List Nat) (s : MachineState) (hlf : lf < 412)
-    (hF8 : F % 8 = 0) (hFlo : 0x200010 ≤ F) (hFhi : F + 16 ≤ MEMORY_BYTES) (hcs : CoefAt s ADDR_COEF_A cs)
+    (hF8 : F % 8 = 0) (hFlo : 0xe10010 ≤ F) (hFhi : F + 16 ≤ MEMORY_BYTES) (hcs : CoefAt s ADDR_COEF_A cs)
     (c : Nat) (xs : List (Node × Node)) (t : MachineState) (hc : c < 22) (I : KgLeafInv F lf s c xs t)
     (es : List Node) (hes : 19 ≤ c → es = (xs.take 19).map Prod.fst) {r a b : Nat} (hR : TreeT.Rt 3 c r a b) :
-    SimRun keygenImage t (TreeT.oneChainM 3 0 lf cs [] es c) (640 + r + 42 * a) (fun u y k =>
+    SafeSimRun keygenImage t (TreeT.oneChainM 3 0 lf cs [] es c) (640 + r + 42 * a) (fun u y k =>
       KgLeafInv F lf s (c + 1) (xs ++ [y]) u ∧ Cost k (810 + r + 42 * b) 42) := by
   have hmb : MEMORY_BYTES = 16777216 := rfl
   have hcsT : CoefAt t ADDR_COEF_A cs := by
@@ -594,7 +647,7 @@ private theorem kg_leaf_step (F lf : Nat) (cs : List Nat) (s : MachineState) (hl
       exact ⟨(hk _ (by omega)).trans h0, by rw [BitVec.add_assoc, bv_ofNat_add, hk _ (by omega), h1], by rw [BitVec.add_assoc, bv_ofNat_add, hk _ (by omega), h2]⟩,
       (hk 288 (by omega)).trans hcs.last⟩
   -- A: 19..21
-  have sA := symRun_sound kgLfASym (CodeAt.sub codeAt_KG_ht_tree 19 3 (by decide +kernel)) t (by rw [I.pc, if_pos hc]) trivial
+  have sA := symRun_safe_sound kgLfASym (CodeAt.sub codeAt_KG_ht_tree 19 3 (by decide +kernel)) t (by rw [I.pc, if_pos hc]) trivial
   set t1 := kgLfASym.res.toState t
   have rA : RegsPreserved [.x10, .x11, .x26] t t1 := SymState.regsPreserved rfl t _
   have mA : ∀ a, t1.getMem a = t.getMem a := SymState.memEq_of_nil rfl t _
@@ -605,7 +658,7 @@ private theorem kg_leaf_step (F lf : Nat) (cs : List Nat) (s : MachineState) (hl
     rw [show (1#64 : Word) = BitVec.ofNat 64 1 from rfl, bv_ofNat_add]; congr 1
   -- call poly_at at idx 22
   have hcallP : CallAt keygenImage (KTR 22) KG_PC_poly_at := ⟨0xc98ff0ef#32, _, CodeAt.sub codeAt_KG_ht_tree 22 1 (by decide +kernel), rfl, by decide⟩
-  obtain ⟨t2, sC1, pC1, ra1, rC1, mC1⟩ := call_step hcallP t1 rfl
+  obtain ⟨t2, sC1, pC1, ra1, rC1, mC1⟩ := call_step_safe hcallP t1 rfl
   have sp2 : (t2.getReg .x2).toNat = F := by rw [rC1 .x2 (by decide), rA .x2 (by decide), I.r2, bv_ofNat_toNat_of_lt (by omega)]
   have hcs2 : CoefAt t2 ADDR_COEF_A cs := ⟨hcsT.pos, hcsT.len, hcsT.lt, fun j hj => by
     obtain ⟨h0, h1, h2⟩ := hcsT.mem j hj; exact ⟨(mC1 _).trans ((mA _).trans h0), (mC1 _).trans ((mA _).trans h1), (mC1 _).trans ((mA _).trans h2)⟩,
@@ -619,7 +672,7 @@ private theorem kg_leaf_step (F lf : Nat) (cs : List Nat) (s : MachineState) (hl
   have m3 : MemEqOutside [(F - 16, F)] t t3 := fun a ha => by
     rw [mP a (by simp only [List.forall_mem_singleton, stk, sp2] at ha ⊢; exact ha), mC1, mA]
   -- B: 23..28
-  have sB := symRun_sound kgLfBSym (CodeAt.sub codeAt_KG_ht_tree 23 6 (by decide +kernel)) t3 p3 trivial
+  have sB := symRun_safe_sound kgLfBSym (CodeAt.sub codeAt_KG_ht_tree 23 6 (by decide +kernel)) t3 p3 trivial
   set t4 := kgLfBSym.res.toState t3
   have rB : RegsPreserved [.x13, .x14, .x15, .x16, .x17] t3 t4 := SymState.regsPreserved rfl t3 _
   have mB : ∀ a, t4.getMem a = t3.getMem a := SymState.memEq_of_nil rfl t3 _
@@ -637,7 +690,7 @@ private theorem kg_leaf_step (F lf : Nat) (cs : List Nat) (s : MachineState) (hl
     exact ⟨⟨(rB .x10 (by decide)).trans vP.1, (rB .x11 (by decide)).trans vP.2.1, (rB .x12 (by decide)).trans vP.2.2⟩, hdr4, rfl, rfl, rfl, rfl⟩
   -- call run_fold at idx 29
   have hcallF : CallAt keygenImage (KTR 29) KG_PC_run_fold := ⟨0x090000ef#32, _, CodeAt.sub codeAt_KG_ht_tree 29 1 (by decide +kernel), rfl, by decide⟩
-  obtain ⟨t5, sC2, pC2, ra2, rC2, mC2⟩ := call_step hcallF t4 rfl
+  obtain ⟨t5, sC2, pC2, ra2, rC2, mC2⟩ := call_step_safe hcallF t4 rfl
   have r5 : RegsPreserved (.x8 :: .x9 :: .x26 :: callerClob) t t5 := r4.trans rC2 (fun _ h => h) (by decide)
   have x26_5 : t5.getReg .x26 = BitVec.ofNat 64 ((lf % 4) * 22 + (c + 1) + 1) := (rC2 .x26 (by decide)).trans ((rB .x26 (by decide)).trans x26_3)
   have m5 : MemEqOutside [(F - 16, F)] t t5 := fun a ha => (mC2 a).trans ((mB a).trans (m3 a ha))
@@ -647,13 +700,13 @@ private theorem kg_leaf_step (F lf : Nat) (cs : List Nat) (s : MachineState) (hl
       (rC2 .x16 (by decide)).trans arg4.n, (rC2 .x17 (by decide)).trans arg4.z⟩
   have hgp5 : t5.getReg .x3 = 0x1000#64 := (r5 .x3 (by decide)).trans I.r3
   have sPre := (((sA.trans sC1).trans sP).trans sB).trans sC2
-  have hrun : SimRun keygenImage t5 (TreeT.runM 3 0 lf c es 0 42 (startOf cs lf c)) (r + 42 * a) (fun u y k =>
+  have hrun : SafeSimRun keygenImage t5 (TreeT.runM 3 0 lf c es 0 42 (startOf cs lf c)) (r + 42 * a) (fun u y k =>
       u.pc = KTR 30 ∧ NodeRegs u .x10 .x11 .x12 y ∧ RegsPreserved callerClob t5 u ∧
       MemEqOutside [(0x1000, 0x1060), (0x3600, 0x38d0)] t5 u ∧ (19 ≤ c → PairBlk u 3 0 es) ∧ Cost k (r + 42 * b) 42) := by
     by_cases h15 : c < 19
     · simp only [TreeT.runM, foldA, htL, if_pos h15]
       obtain ⟨-, rfl, rfl, rfl⟩ | ⟨z, -⟩ | ⟨z, -⟩ := hR
-      · refine (runFoldLow_KG t5 3 0 lf c 0 42 (startOf cs lf c) pC2 hgp5 (by decide) h15 (by decide) arg5).conseq (by omega) ?_
+      · refine (runFoldLow_KG_safe t5 3 0 lf c 0 42 (startOf cs lf c) pC2 hgp5 (by decide) h15 (by decide) arg5).conseq (by omega) ?_
         rintro u y k ⟨hnd, ⟨hu1, hu2, hu3⟩, hkc⟩ _
         exact ⟨by rw [hu1, ra2]; decide, hnd, fun r hr => hu2 r (by revert hr; cases r <;> decide),
           fun a ha => hu3 a (by simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at ha ⊢; exact ha.1),
@@ -699,11 +752,11 @@ private theorem kg_leaf_step (F lf : Nat) (cs : List Nat) (s : MachineState) (hl
         · rw [if_pos z]; exact ⟨rfl, rfl, rfl⟩
         · rw [if_neg (by omega)]; exact ⟨rfl, rfl, rfl⟩
       obtain ⟨rfl, rfl, rfl⟩ := hC
-      refine (runFoldHigh_KG t5 3 0 lf c 0 42 (startOf cs lf c) es pC2 hgp5 (by decide) (by rw [hFA]; omega) (by show c < 22; omega) (by show 0 + 42 ≤ htW 3 - 1; decide) helen arg5 hFP).conseq (by omega) ?_
+      refine (runFoldHigh_KG_safe t5 3 0 lf c 0 42 (startOf cs lf c) es pC2 hgp5 (by decide) (by rw [hFA]; omega) (by show c < 22; omega) (by show 0 + 42 ≤ htW 3 - 1; decide) helen arg5 hFP).conseq (by omega) ?_
       rintro u y k ⟨hnd, hpb, ⟨hu1, hu2, hu3⟩, hkc⟩ _
       exact ⟨by rw [hu1, ra2]; decide, hnd, fun r hr => hu2 r (by revert hr; cases r <;> decide), hu3, fun _ => hpb, cost_mono hkc (by omega) (by omega)⟩
   rw [oneChainM_nil]
-  refine SimRun.steps_then sPre ((hrun.map (fun x => (x, x))).then_steps_var (M := 9)
+  refine SafeSimRun.steps_then sPre ((hrun.map (fun x => (x, x))).then_steps_var (M := 9)
     (Q := fun u y k => KgLeafInv F lf s (c + 1) (xs ++ [y]) u ∧ Cost k (r + 42 * b + 9) 42) ?_) |>.conseq (by simp only [kgLfASym.res, kgLfBSym.res]; omega) ?_
   · rintro t6 y k ⟨x, ⟨p6, v6, r6, m6, pb6, hc6⟩, rfl⟩ -
     have r27_6 : t6.getReg .x27 = BitVec.ofNat 64 c := (r6 .x27 (by decide)).trans ((r5 .x27 (by decide)).trans I.r27)
@@ -717,9 +770,9 @@ private theorem kg_leaf_step (F lf : Nat) (cs : List Nat) (s : MachineState) (hl
       rw [show (1552#64 : Word) = BitVec.ofNat 64 1552 from rfl, bv_ofNat_add]; congr 1; omega
     have haddr8 : BitVec.ofNat 64 (0x1000 + 16 * c) + 1560#64 = BitVec.ofNat 64 (0x1618 + 16 * c) := by
       rw [show (1560#64 : Word) = BitVec.ofNat 64 1560 from rfl, bv_ofNat_add]; congr 1; omega
-    have sC := symRun_sound kgLfCSym (CodeAt.sub codeAt_KG_ht_tree 30 9 (by decide +kernel)) t6 p6 (by
-      simp only [Result.obligs, kgLfCSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, r3_6, r27_6, haddr, haddr0, haddr8]
-      constructor <;> apply accessValid_of_nat <;> (rw [bv_ofNat_toNat_of_lt (by omega)]; omega))
+    have sC := symRun_safe_sound kgLfCSym (CodeAt.sub codeAt_KG_ht_tree 30 9 (by decide +kernel)) t6 p6 (by
+      simp only [Result.obligsSafe, kgLfCSym.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, BinOp.eval, r3_6, r27_6, haddr, haddr0, haddr8]
+      constructor <;> (apply safeAccessValid_of_nat; (rw [bv_ofNat_toNat_of_lt (by omega)]; omega); (rw [bv_ofNat_toNat_of_lt (by omega)]; omega); (left; rw [bv_ofNat_toNat_of_lt (by omega)]; unfold VM_LO; omega)))
     set t7 := kgLfCSym.res.toState t6 with ht7
     have rC : RegsPreserved [.x5, .x6, .x24, .x27] t6 t7 := SymState.regsPreserved rfl t6 _
     have p7 : t7.pc = if c + 1 < 22 then KTR 19 else KTR 39 := by
@@ -793,17 +846,17 @@ private theorem kg_leaf_step (F lf : Nat) (cs : List Nat) (s : MachineState) (hl
 set_option maxHeartbeats 400000 in
 /-- Inlined leaf computation `KTR 12 .. KTR 51`. -/
 private theorem kg_htLeaf_inlined (s : MachineState) (F lf : Nat) (cs : List Nat) (hlf : lf < 412)
-    (hF8 : F % 8 = 0) (hFlo : 0x200010 ≤ F) (hFhi : F + 16 ≤ MEMORY_BYTES)
+    (hF8 : F % 8 = 0) (hFlo : 0xe10010 ≤ F) (hFhi : F + 16 ≤ MEMORY_BYTES)
     (hpc : s.pc = KTR 12) (hcs : CoefAt s ADDR_COEF_A cs) (hsp : s.getReg .x2 = BitVec.ofNat 64 F)
     (hgp : s.getReg .x3 = 0x1000#64) (h23 : s.getReg .x23 = BitVec.ofNat 64 lf)
     (h25 : s.getReg .x25 = ADDR_COEF_A) (h26 : s.getReg .x26 = BitVec.ofNat 64 ((lf % 4) * 22 + 1)) :
-    SimRun keygenImage s (htLeafM 3 0 lf cs []) 41000 (fun t r c =>
+    SafeSimRun keygenImage s (htLeafM 3 0 lf cs []) 41000 (fun t r c =>
       t.pc = KTR 51 ∧ RegsPreserved kgLfClob s t ∧ t.getReg .x26 = BitVec.ofNat 64 ((lf % 4) * 22 + 23) ∧
       MemEqOutside [(0x1000, 0x1060), (0x1600, 0x1780), (0x3600, 0x38d0), (F - 16, F)] s t ∧
       NodeRegs t .x10 .x11 .x12 r.1 ∧ r.1.toNat < MERKLE_RADIX ∧ Cost c 46600 (22 * 42 + 2)) := by
   have hmb : MEMORY_BYTES = 16777216 := rfl
-  have sInit := symRun_sound kgLfInitSym (CodeAt.sub codeAt_KG_ht_tree 12 7 (by decide +kernel)) s hpc (by
-    simp only [Result.obligs, kgLfInitSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hgp]; decide)
+  have sInit := symRun_safe_sound kgLfInitSym (CodeAt.sub codeAt_KG_ht_tree 12 7 (by decide +kernel)) s hpc (by
+    simp only [Result.obligsSafe, kgLfInitSym.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, hgp]; decide)
   set t4 := kgLfInitSym.res.toState s with ht4
   have rInit : RegsPreserved [.x5, .x21, .x24, .x27] s t4 := SymState.regsPreserved rfl s _
   have mInit : MemEqOutside [(0x1740, 0x1750)] s t4 := by
@@ -837,39 +890,39 @@ private theorem kg_htLeaf_inlined (s : MachineState) (F lf : Nat) (cs : List Nat
     pure (fin, mid)
   have e1 : ∀ c < 19, f1 c = TreeT.oneChainM 3 0 lf cs [] [] c := fun c hc => by simp only [f1, TreeT.oneChainM, TreeT.runM, foldA, htL, htW, List.getD_nil, Nat.sub_zero, if_pos hc]
   have e2 : ∀ es c, 19 ≤ c → f2 es c = TreeT.oneChainM 3 0 lf cs [] es c := fun es c hc => by simp only [f2, TreeT.oneChainM, TreeT.runM, foldA, htL, htW, List.getD_nil, Nat.sub_zero, if_neg (Nat.not_lt.2 hc)]
-  have loop1 := TreeT.seqM_run (image := keygenImage) (f := f1) (I := KgLeafInv F lf s) (n := 19) (m := 640 + 32 + 42 * 21) (K := 810 + 32 + 42 * 23) (B := 42)
+  have loop1 := seqM_run_safe (image := keygenImage) (f := f1) (I := KgLeafInv F lf s) (n := 19) (m := 640 + 32 + 42 * 21) (K := 810 + 32 + 42 * 23) (B := 42)
     (fun i xs t hi I => by rw [e1 i hi]; exact step i xs t (by omega) I [] (fun h => absurd h (by omega)) (Or.inl ⟨hi, rfl, rfl, rfl⟩)) 19 0 [] t4 (by omega) I0
   have e : htLeafM 3 0 lf cs [] = seqM f1 19 0 >>= fun xs => seqM (f2 (xs.map Prod.fst)) 3 19 >>= fun ys =>
       hQuery (wireFoldLeaf 3 0 lf (ys.map Prod.fst)) >>= fun ans => pure (merkleNodeOf ans, (xs ++ ys).map Prod.snd) := by
     unfold htLeafM; simp only [foldA, htL, htW, List.getD_nil, Nat.sub_zero]; rfl
   rw [e]
-  refine TreeT.steps_run (m := 19 * (640 + 32 + 42 * 21) + ((640 + 221 + 42 * 26 + 2 * (640 + 46 + 42 * 26)) + 50)) sInit ?_ (by simp only [kgLfInitSym.res]; decide)
-  refine VfCommonHelpers.SimRun.bind_flat loop1 ?_
+  refine SafeSimRun.steps_run (m := 19 * (640 + 32 + 42 * 21) + ((640 + 221 + 42 * 26 + 2 * (640 + 46 + 42 * 26)) + 50)) sInit ?_ (by simp only [kgLfInitSym.res]; decide)
+  refine SafeSimRun.bind_flat loop1 ?_
   rintro t5 ws c1 ⟨I1, hc1⟩ _
   rw [List.nil_append] at I1
   have hes : (ws.map Prod.fst).take 19 = ws.map Prod.fst := List.take_of_length_le (by rw [List.length_map, I1.len])
   have step2 : ∀ {r a b : Nat} i xs t, i < 22 → KgLeafInv F lf s i xs t ∧ 19 ≤ i ∧ (xs.map Prod.fst).take 19 = ws.map Prod.fst → TreeT.Rt 3 i r a b →
-      SimRun keygenImage t (f2 (ws.map Prod.fst) i) (640 + r + 42 * a) (fun u y c =>
+      SafeSimRun keygenImage t (f2 (ws.map Prod.fst) i) (640 + r + 42 * a) (fun u y c =>
         (KgLeafInv F lf s (i + 1) (xs ++ [y]) u ∧ 19 ≤ i + 1 ∧ ((xs ++ [y]).map Prod.fst).take 19 = ws.map Prod.fst) ∧ Cost c (810 + r + 42 * b) 42) := fun i xs t hi ⟨I, h1, h2⟩ hR => by
     rw [e2 _ i h1]
     refine (step i xs t hi I _ (fun _ => h2.symm.trans (List.map_take ..).symm) hR).conseq le_rfl ?_
     rintro u y c ⟨J, hc⟩ _
     exact ⟨⟨J, by omega, by rw [List.map_append, List.take_append_of_le_length (by rw [List.length_map, I.len]; exact h1), h2]⟩, hc⟩
-  have loop2 := TreeT.seqM_run_first (image := keygenImage) (f := f2 (ws.map Prod.fst)) (n := 22)
+  have loop2 := seqM_run_first_safe (image := keygenImage) (f := f2 (ws.map Prod.fst)) (n := 22)
     (I := fun i xs t => 19 < i ∧ KgLeafInv F lf s i xs t ∧ 19 ≤ i ∧ (xs.map Prod.fst).take 19 = ws.map Prod.fst)
     (m := 640 + 46 + 42 * 26) (K := 810 + 46 + 42 * 28) (B := 42) (m0 := 640 + 221 + 42 * 26) (K0 := 810 + 221 + 42 * 28)
     (fun i xs t hi ⟨h0, I⟩ => (step2 i xs t hi I (Or.inr (Or.inr ⟨by simp only [foldA, htL]; omega, rfl, rfl, rfl⟩))).conseq le_rfl (by rintro u y c ⟨J, hc⟩ _; exact ⟨⟨by omega, J⟩, hc⟩)) 2 19 ws t5 (by decide)
     ((step2 19 ws t5 (by decide) ⟨I1, le_rfl, hes⟩ (Or.inr (Or.inl ⟨rfl, rfl, rfl, rfl⟩))).conseq le_rfl (by rintro u y c ⟨J, hc⟩ _; exact ⟨⟨by omega, J⟩, hc⟩))
-  refine VfCommonHelpers.SimRun.bind_flat loop2 ?_
+  refine SafeSimRun.bind_flat loop2 ?_
   rintro t6 ys c2 ⟨⟨-, I2, -, -⟩, hc2⟩ _
   -- tail: 39..53 -> KTR 54
-  have sD := symRun_sound kgLfDSym (CodeAt.sub codeAt_KG_ht_tree 39 1 (by decide +kernel)) t6 (by rw [I2.pc]; decide) trivial
+  have sD := symRun_safe_sound kgLfDSym (CodeAt.sub codeAt_KG_ht_tree 39 1 (by decide +kernel)) t6 (by rw [I2.pc]; decide) trivial
   set t7 := kgLfDSym.res.toState t6
   have rD : RegsPreserved [.x10] t6 t7 := SymState.regsPreserved rfl t6 _
   have mD : ∀ a, t7.getMem a = t6.getMem a := SymState.memEq_of_nil rfl t6 _
   have hcallB : CallAt keygenImage (KTR 40) KG_PC_fold_buf := ⟨0xc94ff0ef#32, _, CodeAt.sub codeAt_KG_ht_tree 40 1 (by decide +kernel), rfl, by decide⟩
-  obtain ⟨t8, sCB, pCB, raB, rCB, mCB⟩ := call_step hcallB t7 rfl
-  obtain ⟨t9, sFB, x10_9, x24_9, pFB, rFB, mFB⟩ := foldBuf_KG t8 22 pCB ((rCB .x3 (by decide)).trans ((rD .x3 (by decide)).trans I2.r3)) (by decide) (by decide) (rCB .x10 (by decide))
+  obtain ⟨t8, sCB, pCB, raB, rCB, mCB⟩ := call_step_safe hcallB t7 rfl
+  obtain ⟨t9, sFB, x10_9, x24_9, pFB, rFB, mFB⟩ := foldBuf_KG_safe t8 22 pCB ((rCB .x3 (by decide)).trans ((rD .x3 (by decide)).trans I2.r3)) (by decide) (by decide) (rCB .x10 (by decide))
   have r9 : RegsPreserved [.x1, .x5, .x6, .x10, .x24] t6 t9 :=
     (rD.trans rCB (c := [.x1, .x5, .x6, .x10, .x24]) (by decide) (by decide)).trans rFB (fun _ h => h) (by decide)
   have m9 : ∀ a, t9.getMem a = t6.getMem a := fun a => (mFB a).trans ((mCB a).trans (mD a))
@@ -888,8 +941,8 @@ private theorem kg_htLeaf_inlined (s : MachineState) (F lf : Nat) (cs : List Nat
   have x10_9' : t9.getReg .x10 = 0x1730#64 := x10_9
   have x3_9 : t9.getReg .x3 = 0x1000#64 := (r9 .x3 (by decide)).trans I2.r3
   have x21_9 : t9.getReg .x21 = 12288#64 ||| (BitVec.ofNat 64 lf <<< 16) := (r9 .x21 (by decide)).trans I2.r21
-  have sE := symRun_sound kgLfESym (CodeAt.sub codeAt_KG_ht_tree 41 8 (by decide +kernel)) t9 (by rw [pFB, raB]; decide) (by
-    simp only [Result.obligs, kgLfESym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, x10_9']; decide)
+  have sE := symRun_safe_sound kgLfESym (CodeAt.sub codeAt_KG_ht_tree 41 8 (by decide +kernel)) t9 (by rw [pFB, raB]; decide) (by
+    simp only [Result.obligsSafe, kgLfESym.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, x10_9']; decide)
   set t10 := kgLfESym.res.toState t9 with ht10
   have rE : RegsPreserved [.x5, .x6, .x7, .x11, .x12] t9 t10 := SymState.regsPreserved rfl t9 _
   have hf : fetch keygenImage t10 = some (.base .ECALL) := (CodeAt.fetch_at codeAt_KG_ht_tree 49 0x00000073#32 rfl t10 rfl).trans decode_ecall
@@ -939,7 +992,7 @@ private theorem kg_htLeaf_inlined (s : MachineState) (F lf : Nat) (cs : List Nat
     · rw [show (0x1730#64 + BitVec.ofNat 64 (8 * j) : Word) = BitVec.ofNat 64 (0x1618 + 16 * (19 + (j - 2) / 2)) by
         rw [show (0x1730#64 : Word) = BitVec.ofNat 64 0x1730 from rfl, bv_ofNat_add]; congr 1; omega]; exact e.2
   have sTailPre := ((sD.trans sCB).trans sFB).trans sE
-  have hTail := ((SimRun.steps_then sTailPre (SimRun.of_hash hf x5_10 hv hq)).map (fun ans => (merkleNodeOf ans, (ws ++ ys).map Prod.snd))).then_steps_var (M := 20) (Q := fun v r c =>
+  have hTail := ((SafeSimRun.steps_then sTailPre (SafeSimRun.of_hash hf x5_10 hv ⟨Or.inl (by rw [x10_10, x11_10]; decide), Or.inl (by rw [x12_10]; decide)⟩ hq)).map (fun ans => (merkleNodeOf ans, (ws ++ ys).map Prod.snd))).then_steps_var (M := 20) (Q := fun v r c =>
       v.pc = KTR 51 ∧ RegsPreserved kgLfClob s v ∧ v.getReg .x26 = BitVec.ofNat 64 ((lf % 4) * 22 + 23) ∧
       MemEqOutside [(0x1000, 0x1060), (0x1600, 0x1780), (0x3600, 0x38d0), (F - 16, F)] s v ∧
       NodeRegs v .x10 .x11 .x12 r.1 ∧ r.1.toNat < MERKLE_RADIX ∧ Cost c 100 1) (by
@@ -949,7 +1002,7 @@ private theorem kg_htLeaf_inlined (s : MachineState) (F lf : Nat) (cs : List Nat
       simp only [List.forall_mem_singleton] at ha
       apply writeHash_getMem_ne <;> rw [x12_10] <;> rintro rfl <;> revert ha <;> decide
     have hcallH : CallAt keygenImage (KTR 50) KG_PC_hout_nodem := ⟨0xd7dff0ef#32, _, CodeAt.sub codeAt_KG_ht_tree 50 1 (by decide +kernel), rfl, by decide⟩
-    obtain ⟨t11, sCH, pCH, raH, rCH, mCH⟩ := call_step hcallH (writeHash t10 ans) (by rw [writeHash_pc]; exact show KTR 49 + 4#64 = KTR 50 by decide)
+    obtain ⟨t11, sCH, pCH, raH, rCH, mCH⟩ := call_step_safe hcallH (writeHash t10 ans) (by rw [writeHash_pc]; exact show KTR 49 + 4#64 = KTR 50 by decide)
     have x3_11 : t11.getReg .x3 = 0x1000#64 := (rCH .x3 (by decide)).trans ((writeHash_getReg t10 ans .x3).trans ((rE .x3 (by decide)).trans x3_9))
     obtain ⟨t12, sHN, pHN, v0, v1, v2, rHN, mHN⟩ := Sr.houtNodeM_KG_spec codeAt_KG_hout_nodem t11 pCH x3_11 ans ((mCH _).trans hwo.1) ((mCH _).trans hwo.2.1) ((mCH _).trans hwo.2.2.1)
     have r12 : RegsPreserved kgLfClob t6 t12 := (((r9.trans rE (by decide) (by decide)).trans (writeHash_regsPreserved [] t10 ans) (fun _ h => h) (by decide)).trans rCH (fun _ h => h) (by decide)).trans rHN (fun _ h => h) (by decide)
@@ -987,10 +1040,10 @@ private structure KgTreeInv (F : Nat) (s : MachineState) (i : Nat) (xs : List (N
   lt : ∀ x ∈ xs, x.1.toNat < MERKLE_RADIX
   nodes : ∀ j < i, NodeAt t (BitVec.ofNat 64 (0x50000 + 32 * TreeT.leafSlot 3 j)) (xs.getD j (0, [])).1
 
-private theorem kg_leaf1_step (F : Nat) (s : MachineState) (co : List Nat) (hF8 : F % 8 = 0) (hFlo : 0xdd30a0 ≤ F) (hFhi : F + 16 ≤ MEMORY_BYTES)
+private theorem kg_leaf1_step (F : Nat) (s : MachineState) (co : List Nat) (hF8 : F % 8 = 0) (hFlo : 0xe10010 ≤ F) (hFhi : F + 16 ≤ MEMORY_BYTES)
     (i : Nat) (xs : List (Node × List Node)) (t : MachineState) (hi : i < 412) (I : KgTreeInv F s i xs t)
     (hpc : t.pc = KTR 12) (h26 : t.getReg .x26 = BitVec.ofNat 64 ((i % 4) * 22 + 1)) (hco : CoefAt t ADDR_COEF_A co) :
-    SimRun keygenImage t (htLeafM 3 0 i co []) 41020 (fun u a c =>
+    SafeSimRun keygenImage t (htLeafM 3 0 i co []) 41020 (fun u a c =>
       u.pc = (if i + 1 < 412 then KTR 6 else KTR 62) ∧ u.getReg .x26 = BitVec.ofNat 64 ((i % 4) * 22 + 23) ∧
       KgTreeInv F s (i + 1) (xs ++ [a]) u ∧ CoefAt u ADDR_COEF_A co ∧ Cost c 46620 (22 * 42 + 2)) := by
   have hmb : MEMORY_BYTES = 16777216 := rfl
@@ -1001,13 +1054,13 @@ private theorem kg_leaf1_step (F : Nat) (s : MachineState) (co : List Nat) (hF8 
     have r23_2 : t2.getReg .x23 = BitVec.ofNat 64 i := (rL .x23 (by decide)).trans I.r23
     have r25_2 : t2.getReg .x25 = ADDR_COEF_A := (rL .x25 (by decide)).trans I.r25
     -- Slot computation: 51..53 (+ 54 if 312 ≤ i) -> KTR 55 with x5 = leafSlot 3 i
-    have sLt := symRun_sound kgTrSlotLtSym (CodeAt.sub codeAt_KG_ht_tree 51 3 (by decide +kernel)) t2 p2 trivial
+    have sLt := symRun_safe_sound kgTrSlotLtSym (CodeAt.sub codeAt_KG_ht_tree 51 3 (by decide +kernel)) t2 p2 trivial
     set t3 := kgTrSlotLtSym.res.toState t2 with ht3
     have rLt : RegsPreserved [.x5, .x6] t2 t3 := SymState.regsPreserved rfl t2 _
     have mLt : ∀ b, t3.getMem b = t2.getMem b := SymState.memEq_of_nil rfl t2 _
     have hslot_formula := leafSlot3_eq i hi
     obtain ⟨t4, ks, hks, sSlot, p4, x5_4, rSlot, mSlot⟩ :
-        ∃ t4 ks, ks ≤ 4 ∧ Steps keygenImage t2 ks ks t4 ∧ t4.pc = KTR 55 ∧
+        ∃ t4 ks, ks ≤ 4 ∧ SafeSteps keygenImage t2 ks ks t4 ∧ t4.pc = KTR 55 ∧
           t4.getReg .x5 = BitVec.ofNat 64 (TreeT.leafSlot 3 i) ∧ RegsPreserved [.x5, .x6] t2 t4 ∧ ∀ b, t4.getMem b = t2.getMem b := by
       by_cases h312 : i < 312
       · refine ⟨t3, 3, by decide, sLt, ?_, ?_, rLt, mLt⟩
@@ -1018,7 +1071,7 @@ private theorem kg_leaf1_step (F : Nat) (s : MachineState) (co : List Nat) (hF8 
       · have p3 : t3.pc = KTR 54 := by
           simp only [ht3, Result.toState, SymState.toState_pc, kgTrSlotLtSym.res, E.eval, BinOp.eval, CmpOp.eval, r23_2]
           rw [bv_ult_eq, bv_ofNat_toNat_of_lt (by omega), show (312#64 : Word).toNat = 312 from rfl, if_neg (by rw [decide_eq_true_eq]; exact h312)]; decide
-        have sGe := symRun_sound kgTrSlotGeSym (CodeAt.sub codeAt_KG_ht_tree 54 1 (by decide +kernel)) t3 p3 trivial
+        have sGe := symRun_safe_sound kgTrSlotGeSym (CodeAt.sub codeAt_KG_ht_tree 54 1 (by decide +kernel)) t3 p3 trivial
         set t4 := kgTrSlotGeSym.res.toState t3 with ht4
         have rGe : RegsPreserved [.x5] t3 t4 := SymState.regsPreserved rfl t3 _
         have mGe : ∀ b, t4.getMem b = t3.getMem b := SymState.memEq_of_nil rfl t3 _
@@ -1036,9 +1089,9 @@ private theorem kg_leaf1_step (F : Nat) (s : MachineState) (co : List Nat) (hF8 
       rw [show (5#64 : Word).toNat % 64 = 5 from rfl,
           bv_shl_ofNat_eq (TreeT.leafSlot 3 i) 5 (by decide) (by omega), show 2 ^ 5 = 32 from rfl, Nat.mul_comm,
           show (ADDR_L3_HEAP : Word) = BitVec.ofNat 64 0x50000 from rfl, bv_ofNat_add]
-    have sSt := symRun_sound kgTrStSym (CodeAt.sub codeAt_KG_ht_tree 55 7 (by decide +kernel)) t4 p4 (by
-      simp only [Result.obligs, kgTrStSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, r22_4, x5_4, hslot_eq]
-      constructor <;> (apply accessValid_of_nat <;> (try rw [add_nat (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)]) <;> rw [bv_ofNat_toNat_of_lt (by omega)] <;> omega))
+    have sSt := symRun_safe_sound kgTrStSym (CodeAt.sub codeAt_KG_ht_tree 55 7 (by decide +kernel)) t4 p4 (by
+      simp only [Result.obligsSafe, kgTrStSym.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, BinOp.eval, r22_4, x5_4, hslot_eq]
+      constructor <;> (apply safeAccessValid_of_nat; ((try rw [add_nat (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)]); rw [bv_ofNat_toNat_of_lt (by omega)]; omega); ((try rw [add_nat (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)]); rw [bv_ofNat_toNat_of_lt (by omega)]; omega); (left; unfold VM_LO; (try rw [add_nat (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)]); rw [bv_ofNat_toNat_of_lt (by omega)]; omega)))
     set t6 := kgTrStSym.res.toState t4 with ht6
     have rSt : RegsPreserved [.x5, .x23] t4 t6 := SymState.regsPreserved rfl t4 _
     have p6 : t6.pc = if i + 1 < 412 then KTR 6 else KTR 62 := by
@@ -1103,13 +1156,13 @@ private theorem kg_leaf1_step (F : Nat) (s : MachineState) (co : List Nat) (hF8 
         exact ⟨(hk _ (by omega)).trans h0, by rw [BitVec.add_assoc, bv_ofNat_add, hk _ (by omega), h1], by rw [BitVec.add_assoc, bv_ofNat_add, hk _ (by omega), h2]⟩,
         (hk 288 (by omega)).trans hco.last⟩) |>.conseq (by decide) (fun _ _ _ h _ => h)
 
-private theorem kg_group_step (F : Nat) (s : MachineState) (seed : BitVec 128) (hF8 : F % 8 = 0) (hFlo : 0xdd30a0 ≤ F) (hFhi : F + 16 ≤ MEMORY_BYTES)
+private theorem kg_group_step (F : Nat) (s : MachineState) (seed : BitVec 128) (hF8 : F % 8 = 0) (hFlo : 0xe10010 ≤ F) (hFhi : F + 16 ≤ MEMORY_BYTES)
     (hseed : SkSeedInMem s seed) (g : Nat) (xs : List (Node × List Node)) (t : MachineState) (hg : g < 103) (hpc : t.pc = KTR 6) (I : KgTreeInv F s (4 * g) xs t) :
-    SimRun keygenImage t (coefsM seed 3 0 g >>= fun co => seqM (fun j => htLeafM 3 0 (4 * g + j) co []) 4 0) 186000 (fun u ys c =>
+    SafeSimRun keygenImage t (coefsM seed 3 0 g >>= fun co => seqM (fun j => htLeafM 3 0 (4 * g + j) co []) 4 0) 186000 (fun u ys c =>
       u.pc = (if 4 * g + 4 < 412 then KTR 6 else KTR 62) ∧ KgTreeInv F s (4 * g + 4) (xs ++ ys) u ∧ Cost c 220000 (4 * (22 * 42 + 2) + 5)) := by
   have hmb : MEMORY_BYTES = 16777216 := rfl
   -- Check (4*g) & 3 == 0 -> fall through to idx 8, call KG_coefs, then li s10, 1
-  have sChk0 := symRun_sound kgTrChkSym (CodeAt.sub codeAt_KG_ht_tree 6 2 (by decide +kernel)) t hpc trivial
+  have sChk0 := symRun_safe_sound kgTrChkSym (CodeAt.sub codeAt_KG_ht_tree 6 2 (by decide +kernel)) t hpc trivial
   set t1 := kgTrChkSym.res.toState t
   have p1 : t1.pc = KTR 8 := by
     simp only [t1, Result.toState, SymState.toState_pc, kgTrChkSym.res, E.eval, BinOp.eval, I.r23]
@@ -1119,12 +1172,12 @@ private theorem kg_group_step (F : Nat) (s : MachineState) (seed : BitVec 128) (
     rw [this]; decide
   have r1 : RegsPreserved [.x5] t t1 := SymState.regsPreserved rfl t _
   have m1 : ∀ a, t1.getMem a = t.getMem a := SymState.memEq_of_nil rfl t _
-  have sCf := symRun_sound kgTrCfSym (CodeAt.sub codeAt_KG_ht_tree 8 2 (by decide +kernel)) t1 p1 trivial
+  have sCf := symRun_safe_sound kgTrCfSym (CodeAt.sub codeAt_KG_ht_tree 8 2 (by decide +kernel)) t1 p1 trivial
   set t2 := kgTrCfSym.res.toState t1
   have r2 : RegsPreserved [.x12, .x14] t1 t2 := SymState.regsPreserved rfl t1 _
   have m2 : ∀ a, t2.getMem a = t1.getMem a := SymState.memEq_of_nil rfl t1 _
   have hcallC : CallAt keygenImage (KTR 10) KG_PC_coefs := ⟨0xf11ff0ef#32, _, CodeAt.sub codeAt_KG_ht_tree 10 1 (by decide +kernel), rfl, by decide⟩
-  obtain ⟨t3, sCC, pCC, raC, rCC, mCC⟩ := call_step hcallC t2 rfl
+  obtain ⟨t3, sCC, pCC, raC, rCC, mCC⟩ := call_step_safe hcallC t2 rfl
   have M3 : ∀ a, t3.getMem a = t.getMem a := fun a => (mCC a).trans ((m2 a).trans (m1 a))
   have sp3 : (t3.getReg .x2).toNat = F := by rw [rCC .x2 (by decide), r2 .x2 (by decide), r1 .x2 (by decide), I.r2, bv_ofNat_toNat_of_lt (by omega)]
   have hseed3 : SkSeedInMem t3 seed := hseed.of_memEqOutside (fun a ha => (M3 a).trans (I.mem a ha))
@@ -1138,10 +1191,10 @@ private theorem kg_group_step (F : Nat) (s : MachineState) (seed : BitVec 128) (
   have x14_3 : t3.getReg .x14 = ADDR_COEF_A := (rCC .x14 (by decide)).trans ((r1 .x25 (by decide)).trans I.r25)
   have runC := kg_coefs_spec t3 pCC seed g hg ⟨by rw [sp3]; exact hF8, by rw [sp3]; omega, by rw [sp3]; omega⟩
     ((rCC .x3 (by decide)).trans ((r2 .x3 (by decide)).trans ((r1 .x3 (by decide)).trans I.r3))) hseed3 x12_3 x14_3
-  refine TreeT.steps_run (m := 20100 + (1 + 4 * 41024)) ((sChk0.trans sCf).trans sCC) (VfCommonHelpers.SimRun.bind_flat (m₂ := 1 + 4 * 41024) runC ?_) (by simp only [kgTrChkSym.res, kgTrCfSym.res]; decide)
+  refine SafeSimRun.steps_run (m := 20100 + (1 + 4 * 41024)) ((sChk0.trans sCf).trans sCC) (SafeSimRun.bind_flat (m₂ := 1 + 4 * 41024) runC ?_) (by simp only [kgTrChkSym.res, kgTrCfSym.res]; decide)
   rintro t4 co c1 ⟨⟨pC, rC, mC⟩, hco, -, hc1⟩ _
   have p4 : t4.pc = KTR 11 := by rw [pC, raC]; decide
-  have sS10 := symRun_sound kgTrS10Sym (CodeAt.sub codeAt_KG_ht_tree 11 1 (by decide +kernel)) t4 p4 trivial
+  have sS10 := symRun_safe_sound kgTrS10Sym (CodeAt.sub codeAt_KG_ht_tree 11 1 (by decide +kernel)) t4 p4 trivial
   set t4' := kgTrS10Sym.res.toState t4
   have rS10 : RegsPreserved [.x26] t4 t4' := SymState.regsPreserved rfl t4 _
   have mS10 : ∀ a, t4'.getMem a = t4.getMem a := SymState.memEq_of_nil rfl t4 _
@@ -1168,18 +1221,18 @@ private theorem kg_group_step (F : Nat) (s : MachineState) (seed : BitVec 128) (
   have hco4' : CoefAt t4' ADDR_COEF_A co := ⟨hco.pos, hco.len, hco.lt, fun j hj => by
     obtain ⟨h0, h1, h2⟩ := hco.mem j hj; exact ⟨(mS10 _).trans h0, (mS10 _).trans h1, (mS10 _).trans h2⟩, (mS10 _).trans hco.last⟩
   -- Run 4 leaves: j = 0, 1, 2, 3
-  have loop4 := TreeT.seqM_run (image := keygenImage) (f := fun j => htLeafM 3 0 (4 * g + j) co []) (n := 4) (m := 41024) (K := 46624) (B := 22 * 42 + 2)
+  have loop4 := seqM_run_safe (image := keygenImage) (f := fun j => htLeafM 3 0 (4 * g + j) co []) (n := 4) (m := 41024) (K := 46624) (B := 22 * 42 + 2)
     (I := fun j ys u => (if j < 4 then u.pc = KTR 12 ∧ u.getReg .x26 = BitVec.ofNat 64 (j * 22 + 1) else u.pc = if 4 * g + j < 412 then KTR 6 else KTR 62) ∧
       KgTreeInv F s (4 * g + j) (xs ++ ys) u ∧ CoefAt u ADDR_COEF_A co)
     (fun j ys u hj ⟨hp, Iu, hco'⟩ => by
       rw [if_pos hj] at hp
       have hmod : (4 * g + j) % 4 = j := by omega
-      refine (SimRun.then_steps_var (M := 2) (kg_leaf1_step F s co hF8 hFlo hFhi (4 * g + j) (xs ++ ys) u (by omega) Iu hp.1 (by rw [hmod]; exact hp.2) hco') ?_).conseq (by decide) (fun _ _ _ h _ => h)
+      refine (SafeSimRun.then_steps_var (M := 2) (kg_leaf1_step F s co hF8 hFlo hFhi (4 * g + j) (xs ++ ys) u (by omega) Iu hp.1 (by rw [hmod]; exact hp.2) hco') ?_).conseq (by decide) (fun _ _ _ h _ => h)
       rintro v a c ⟨pv, v26, Iv, hcoV, hcV⟩ _
       rw [List.append_assoc] at Iv
       rw [hmod] at v26
       by_cases hj' : j + 1 < 4
-      · have sChk := symRun_sound kgTrChkSym (CodeAt.sub codeAt_KG_ht_tree 6 2 (by decide +kernel)) v (by rw [pv, if_pos (by omega)]) trivial
+      · have sChk := symRun_safe_sound kgTrChkSym (CodeAt.sub codeAt_KG_ht_tree 6 2 (by decide +kernel)) v (by rw [pv, if_pos (by omega)]) trivial
         set w := kgTrChkSym.res.toState v
         have pw : w.pc = KTR 12 := by
           simp only [w, Result.toState, SymState.toState_pc, kgTrChkSym.res, E.eval, BinOp.eval, Iv.r23]
@@ -1197,10 +1250,10 @@ private theorem kg_group_step (F : Nat) (s : MachineState) (seed : BitVec 128) (
           Iv.len, Iv.lt, fun k hk => by obtain ⟨a0, a1, a2⟩ := Iv.nodes k hk; exact ⟨(mw' _).trans a0, (mw' _).trans a1, (mw' _).trans a2⟩⟩,
           ⟨hcoV.pos, hcoV.len, hcoV.lt, fun k hk => by obtain ⟨a0, a1, a2⟩ := hcoV.mem k hk; exact ⟨(mw' _).trans a0, (mw' _).trans a1, (mw' _).trans a2⟩, (mw' _).trans hcoV.last⟩⟩,
           cost_mono (cost_add hcV (cost_steps _ _)) (by omega) (by omega)⟩
-      · exact ⟨0, 0, v, by decide, Steps.refl _, ⟨by rw [if_neg hj']; exact pv, Iv, hcoV⟩,
+      · exact ⟨0, 0, v, by decide, SafeSteps.refl _, ⟨by rw [if_neg hj']; exact pv, Iv, hcoV⟩,
           cost_mono (cost_add hcV (cost_steps _ _)) (by omega) (by omega)⟩)
     4 0 [] t4' (by decide) ⟨by rw [if_pos (by decide)]; exact ⟨rfl, rfl⟩, by simpa using I4, hco4'⟩
-  refine TreeT.steps_run (m := 4 * 41024) sS10 (loop4.conseq (by decide) ?_) (by simp only [kgTrS10Sym.res]; decide)
+  refine SafeSimRun.steps_run (m := 4 * 41024) sS10 (loop4.conseq (by decide) ?_) (by simp only [kgTrS10Sym.res]; decide)
   rintro u ys c2 ⟨⟨hp, Iu, -⟩, hc2⟩ _
   rw [if_neg (by decide)] at hp
   exact ⟨hp, Iu, cost_mono (cost_add (cost_steps _ _) (cost_add hc1 (cost_add (cost_steps _ _) hc2))) (by simp only [kgTrChkSym.res, kgTrCfSym.res, kgTrS10Sym.res]; omega) (by omega)⟩
@@ -1210,7 +1263,7 @@ set_option maxHeartbeats 800000 in
 theorem kg_htTree_spec (s : MachineState) (seed : BitVec 128) (hpc : s.pc = KG_PC_ht_tree) (hgp : s.getReg .x3 = 0x1000#64)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 0xfffd80) (hseed : SkSeedInMem s seed) (htab : MsTabAt s 0xfffd80#64 3)
     (hzr : ∀ a, 0x50000 ≤ a → a < 0xdd3000 → a % 8 = 0 → s.getMem (BitVec.ofNat 64 a) = 0#64) :
-    SimRun keygenImage s (htTreeS searchP seed 3 0 none []) (trCyc 3 + msCyc 3 + trBl 3) (fun t r c =>
+    SafeSimRun keygenImage s (htTreeS searchP seed 3 0 none []) (trCyc 3 + msCyc 3 + trBl 3) (fun t r c =>
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x3 = 0x1000#64 ∧ Cost c (trCyc 3 + msCyc 3) (trBl 3) ∧
       match r.top with
       | none => t.getReg .x10 = 0#64
@@ -1218,7 +1271,7 @@ theorem kg_htTree_spec (s : MachineState) (seed : BitVec 128) (hpc : s.pc = KG_P
   set F : Nat := 0xfffd70
   have hmb : MEMORY_BYTES = 16777216 := rfl
   obtain ⟨t1, s1, p1, r1, e2, w1, m1⟩ := save1_spec (by have h := CodeAt.sub codeAt_KG_ht_tree 0 2 (by decide +kernel); rwa [show KG_PC_ht_tree + BitVec.ofNat 64 (4 * 0) = KG_PC_ht_tree from BitVec.add_zero _] at h) s hpc F (by omega) (by omega) (by omega) hsp
-  have s2 := symRun_sound kgTrProSym (CodeAt.sub codeAt_KG_ht_tree 2 4 (by decide +kernel)) t1 (p1.trans (by decide)) trivial
+  have s2 := symRun_safe_sound kgTrProSym (CodeAt.sub codeAt_KG_ht_tree 2 4 (by decide +kernel)) t1 (p1.trans (by decide)) trivial
   set t2 := kgTrProSym.res.toState t1
   have r2 : RegsPreserved [.x22, .x23, .x25] t1 t2 := SymState.regsPreserved rfl t1 _
   have m2 : ∀ a, t2.getMem a = t1.getMem a := SymState.memEq_of_nil rfl t1 _
@@ -1233,7 +1286,7 @@ theorem kg_htTree_spec (s : MachineState) (seed : BitVec 128) (hpc : s.pc = KG_P
     refine congrArg (· >>= _) (seqM_congr _ _ 103 0 fun g _ hg => ?_)
     have h4 : grpLeaves 3 g = 4 := by unfold grpLeaves; have : htN 3 = 412 := rfl; rw [this]; omega
     simp only [h4]
-  have loopG := TreeT.seqM_run (image := keygenImage) (f := fun g => coefsM seed 3 0 g >>= fun co => seqM (fun j => htLeafM 3 0 (4 * g + j) co []) 4 0)
+  have loopG := seqM_run_safe (image := keygenImage) (f := fun g => coefsM seed 3 0 g >>= fun co => seqM (fun j => htLeafM 3 0 (4 * g + j) co []) 4 0)
     (I := fun g xss t => t.pc = (if 4 * g < 412 then KTR 6 else KTR 62) ∧ KgTreeInv F s (4 * g) xss.flatten t) (n := 103) (m := 186000) (K := 220000) (B := 4 * (22 * 42 + 2) + 5)
     (fun g xss t hg ⟨pg, Ig⟩ => (kg_group_step F s seed (by omega) (by omega) (by omega) hseed g xss.flatten t hg (by rw [pg, if_pos (by omega)]) Ig).conseq le_rfl (by
       rintro u ys c ⟨pu, Iu, hc⟩ _; rw [List.flatten_append, List.flatten_singleton]; exact ⟨⟨by simpa [Nat.mul_add] using pu, by simpa [Nat.mul_add] using Iu⟩, hc⟩)) 103 0 [] t2 (by decide) ⟨rfl, I0⟩
@@ -1244,14 +1297,14 @@ theorem kg_htTree_spec (s : MachineState) (seed : BitVec 128) (hpc : s.pc = KG_P
   obtain ⟨H3, hH3⟩ : ∃ H3, H3 = (htShape 3).hard := ⟨_, rfl⟩
   unfold htTreeS
   rw [hLeaves]
-  refine TreeT.steps_run (m := 103 * 186000 + (3 + (msCyc 3 + H3))) (s1.trans s2) ?_ (by
+  refine SafeSimRun.steps_run (m := 103 * 186000 + (3 + (msCyc 3 + H3))) (s1.trans s2) ?_ (by
     unfold trCyc trBl; rw [← hH3, hng3, hl3, hw3]; simp only [kgTrProSym.res]; omega)
-  refine VfCommonHelpers.SimRun.bind_flat (loopG.map List.flatten) ?_
+  refine SafeSimRun.bind_flat (loopG.map List.flatten) ?_
   rintro t3 xs c2 ⟨xss, ⟨⟨p3, I3⟩, hc2⟩, hxs⟩ _
   rw [List.nil_append, ← hxs] at I3
   -- Tail: 62..64 -> tail-jumps to KG_PC_ms_search!
-  have sTail := symRun_sound kgTrTailSym (CodeAt.sub codeAt_KG_ht_tree 62 3 (by decide +kernel)) t3 (by rw [p3]; decide) (by
-    simp only [Result.obligs, kgTrTailSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, I3.r2]; decide +kernel)
+  have sTail := symRun_safe_sound kgTrTailSym (CodeAt.sub codeAt_KG_ht_tree 62 3 (by decide +kernel)) t3 (by rw [p3]; decide) (by
+    simp only [Result.obligsSafe, kgTrTailSym.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, I3.r2]; decide +kernel)
   set t4 := kgTrTailSym.res.toState t3 with ht4
   have p4 : t4.pc = KG_PC_ms_search := rfl
   have r4 : RegsPreserved [.x1, .x2] t3 t4 := SymState.regsPreserved rfl t3 _
@@ -1290,7 +1343,7 @@ theorem kg_htTree_spec (s : MachineState) (seed : BitVec 128) (hpc : s.pc = KG_P
   have htip3 : tip0 3 = 206 := by decide
   have hmsS : MS_STATE = 0x110000 := rfl
   have hmsE : MS_TAB_END = 0xdd3000 := rfl
-  have runMs := Sr.TopE.ms_spec_keygen t4 (htCtx 3 0 nds) (htShape 3) (htHeight 3) 3 0xfffd80#64 ADDR_L3_HEAP p4
+  have runMs := Sr.TopE.ms_spec_keygen_safe t4 (htCtx 3 0 nds) (htShape 3) (htHeight 3) 3 0xfffd80#64 ADDR_L3_HEAP p4
     ((r4 .x3 (by decide)).trans I3.r3) (.ht 3 0 nds (by decide) (by decide)) rfl htab4
     (by have := htabn; omega) x2_4 (by have := htabn; have := hmb; omega)
     (by have := hheapn; omega) (by have := hheapn; omega) (by have := hheapn; have := htip3; have := hmsS; omega) hnd4
@@ -1300,7 +1353,7 @@ theorem kg_htTree_spec (s : MachineState) (seed : BitVec 128) (hpc : s.pc = KG_P
       (fun top => (⟨nds, xs.map Prod.snd, top⟩ : TreeOut)) <$> searchP (htCtx 3 0 nds) (htShape 3) (htHeight 3) := by
     simp only [map_eq_bind_pure_comp, Function.comp_def]
   rw [hMap]
-  refine TreeT.steps_run (m := msCyc 3 + H3) sTail ((runMs.map (fun top => (⟨nds, xs.map Prod.snd, top⟩ : TreeOut))).conseq (by rw [hH3]) ?_) (by simp only [kgTrTailSym.res]; omega)
+  refine SafeSimRun.steps_run (m := msCyc 3 + H3) sTail ((runMs.map (fun top => (⟨nds, xs.map Prod.snd, top⟩ : TreeOut))).conseq (by rw [hH3]) ?_) (by simp only [kgTrTailSym.res]; omega)
   rintro t5 r c5 ⟨top, ⟨⟨p5, r5, -⟩, hc5, q5⟩, rfl⟩ _
   refine ⟨by rw [p5, x1_4], (r5 .x3 (by decide)).trans ((r4 .x3 (by decide)).trans I3.r3), ?_, q5⟩
   exact TreeT.cost_mono (TreeT.cost_add (TreeT.cost_steps _ _) (TreeT.cost_add hc2 (TreeT.cost_add (TreeT.cost_steps _ _) hc5))) (by unfold trCyc; rw [hng3]; simp only [kgTrProSym.res, kgTrTailSym.res]; omega) (by unfold trBl; rw [← hH3, hng3, hl3, hw3]; omega)

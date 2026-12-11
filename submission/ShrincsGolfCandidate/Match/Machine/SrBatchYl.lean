@@ -10,7 +10,7 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2795.Scheme (hQuery)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.Specs
 
 set_option maxRecDepth 8000
@@ -114,7 +114,7 @@ theorem yS (hc : SrAt image b) (hT : TabOK T) {i rd k x x0 : Nat} {s0 : MachineS
     have bm' : BitVec.ofNat 64 y <<< 3 + 1179648#64 = BitVec.ofNat 64 (aMK + 8 * y) := by
       rw [bv_shl_ofNat_eq _ 3 (by omega) (by omega), show (1179648#64 : Word) = BitVec.ofNat 64 1179648 from rfl, ad8]; congr 1; omega
     have a128 := ffr U2.env 128
-    obtain ⟨s3, r3, g5, -, g10, g11, m3⟩ := u236 hc.search s2 r2.pc (by rw [b7, bm', a128]; exact ne' (by omega) (by omega) (by omega)) (by rw [b7, bm']; exact ok (by omega) (by omega))
+    obtain ⟨s3, r3, g5, -, g10, g11, m3⟩ := u236 hc.search s2 r2.pc (by rw [b7, bm', a128]; exact ne' (by omega) (by omega) (by omega)) (by rw [b7, bm']; exact ok (by omega) (by omega) (by simp only [aMK, VM_LO]; omega))
       (by rw [a128]; exact ok (by omega) (by omega))
     rw [b7, bm', m2, m1, hW y (by omega)] at g5
     rw [b27] at g10

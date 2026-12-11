@@ -18,7 +18,7 @@ namespace Sr
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open ShrincsGolfCandidate.S2795.Machine.Base
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe
 
 theorem searchAt_kg : SearchAt keygenImage KG_B_ms_search := by
   have h := CodeAt.sub codeAt_KG_ms_search 11 282 (by decide +kernel)
@@ -35,7 +35,7 @@ namespace ShrincsGolfCandidate.S2769.Machine.Sr.Top
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
@@ -62,7 +62,7 @@ def fkK (s : MachineState) : MachineState := { s with regs := fun r => match r w
 theorem tXk (s : MachineState) (hpc : s.pc = ad KG_B_ms_search 321) (h0 : Ok (s.getReg .x2)) :
     ∃ t, Stp keygenImage KG_B_ms_search 2 323 [.x2, .x1] s t ∧
       t.getReg .x1 = s.getMem (s.getReg .x2) ∧ t.getReg .x2 = s.getReg .x2 + 144#64 ∧ ∀ a, t.getMem a = s.getMem a := by
-  refine ⟨_, ⟨symRun_reloc kXk rfl (CodeAt.sub codeAt_KG_ms_search 293 2 (by decide +kernel)) s (hpc.trans (by decide)) (by simp only [Result.obligs, kXk.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BitVec.add_zero]; exact h0), ?_, SymState.regsPreserved rfl s _⟩,
+  refine ⟨_, ⟨symRun_safe_reloc kXk rfl (CodeAt.sub codeAt_KG_ms_search 293 2 (by decide +kernel)) s (hpc.trans (by decide)) (by simp only [Result.obligsSafe, kXk.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, BitVec.add_zero]; exact h0), ?_, SymState.regsPreserved rfl s _⟩,
     (rfl), (rfl), SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [kXk.res, E.eval]; first | rfl | decide
 
@@ -94,8 +94,8 @@ theorem frameIn_kg : FrameIn fkK PreKG keygenImage KG_B_ms_search KG_PC_ms_searc
   have htb : T.tb = T.F + 144 := P.tbEq
   have hne : ∀ x y, x ≤ 144 → y ≤ 144 → x ≠ y → BitVec.ofNat 64 (T.F + x) ≠ BitVec.ofNat 64 (T.F + y) :=
     fun x y _ _ h => ne' (by omega) (by omega) (by omega)
-  have hst1 := symRun_reloc kEk rfl (CodeAt.sub codeAt_KG_ms_search 0 11 (by decide +kernel)) s (hpc.trans (by decide)) (by
-    simp only [Result.obligs, kEk.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, BitVec.add_zero, k0, k104]
+  have hst1 := symRun_safe_reloc kEk rfl (CodeAt.sub codeAt_KG_ms_search 0 11 (by decide +kernel)) s (hpc.trans (by decide)) (by
+    simp only [Result.obligsSafe, kEk.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, BinOp.eval, BitVec.add_zero, k0, k104]
     simp only [P.sp, ad8]
     repeat' apply And.intro
     all_goals first
@@ -161,7 +161,7 @@ theorem frameOut_kg : FrameOut fkK msKG keygenImage KG_B_ms_search 3 := fun T s 
     have h := S.2 (0, Reg.x1) (by simp)
     rw [hu]; exact h
   obtain ⟨v, st, e1, e2, m⟩ := tXk u hpc (by rw [hu]; exact ok (by omega) (by omega))
-  refine ⟨_, st.run.trans (Steps.of_ret codeAt_KG_ms_search 295 rfl v (st.pc.trans (by decide))), ?_, fun r hr => ?_, ?_, fun a => ?_⟩
+  refine ⟨_, st.run.trans (SafeSteps.of_ret codeAt_KG_ms_search 295 rfl v (st.pc.trans (by decide))), ?_, fun r hr => ?_, ?_, fun a => ?_⟩
   · exact congrArg (· &&& ~~~1#64) (e1.trans s0)
   · rw [MachineState.getReg_setPC]
     by_cases hk : r ∈ [Reg.x2, .x1]

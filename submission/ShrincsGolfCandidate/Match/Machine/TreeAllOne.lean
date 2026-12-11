@@ -28,7 +28,7 @@ def opR (l : Nat) (opn : Option Nat) : Nat × Nat := if opn = none then (0, 0) e
 structure TreeCtx (s : MachineState) (F l tree H M : Nat) (pr op : Word) (seed : BitVec 128) (pre : Option Pre) (opn : Option Nat) (ds : List Nat) : Prop where
   hl : l < 4
   F8 : F % 8 = 0
-  Flo : 0xdd30a0 ≤ F
+  Flo : 0xe100a0 ≤ F
   Fhi : F + 112 ≤ MEMORY_BYTES
   M8 : M % 8 = 0
   Mlo : F + 112 ≤ M

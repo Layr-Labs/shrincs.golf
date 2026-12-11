@@ -519,7 +519,7 @@ structure GU (T : Tab) (U : Up) : Prop where
 theorem GU.nums {T : Tab} {U : Up} (g : GU T U) : T.F % 8 = 0 ∧ T.F + 144 ≤ U.m ∧ RODATA_LO + 512 ≤ 2 ^ 24 ∧ U.m + 128 ≤ 2 ^ 24 ∧ 0x200000 ≤ MS_TAB_END ∧ T.tb % 8 = 0 ∧ T.tb + 640 ≤ 2 ^ 24 ∧
     T.hp % 8 = 0 ∧ T.hp + 128 * T.tip0 ≤ 0x110000 ∧ 2 ≤ T.tip0 := by
   have h1 := g.up.m; have h2 := roLo; have h3 := g.F2; have h4 := tabE
-  have h5 : T.tb + 640 ≤ 2 ^ 24 := g.ok.tb.2
+  have h5 : T.tb + 640 ≤ 2 ^ 24 := g.ok.tb.2.1
   exact ⟨g.ok.F.1, by omega, by omega, by omega, h4, g.ok.tb.1, h5, g.ok.hp.1, g.ok.hp.2, g.ok.tip0.1⟩
 
 /-- A word that the offers do not write. -/
@@ -677,7 +677,7 @@ theorem start_run (hb : SrAt signImage SG_B_ms_search) {T : Tab} {U : Up} (g : G
   have mlt : ∀ y, t.getMem y = l.getMem y := fun y => (mt y).trans (mo y)
   have mst : MemEqOutside (u1R0 T.F) s t := fun y hy => (mlt y).trans (msl y hy)
   have kt := fun y y0 y1 => (mlt (BitVec.ofNat 64 y)).trans (kl y y0 y1)
-  refine ⟨t, _, _, ?_, ?_, (((((sa.trans sb').trans sd).trans sf).trans sl).trans so).trans st, pt, ?_, ?_, ?_, mst, fun y y1 y0 => kt y y0 (.inr y1)⟩
+  refine ⟨t, _, _, ?_, ?_, (((((sa.trans sb').trans sd.toSteps).trans sf).trans sl).trans so).trans st, pt, ?_, ?_, ?_, mst, fun y y1 y0 => kt y y0 (.inr y1)⟩
   · omega
   · omega
   · rw [← hp]

@@ -9,7 +9,7 @@ namespace ShrincsGolfCandidate.S2769.Machine.Sr.Top
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 
 set_option maxRecDepth 8000
 
@@ -373,7 +373,7 @@ def Small (T : Tab) (st : PSt) : Prop := ∀ j es, AtE st 1 j es → j ≠ 1 →
 /-- `m1_row` to the next node, or to `m2_start` (116) at a twin. -/
 theorem rowS (hc : SrAt image b) (hT : TabOK T) (hL : Lim T) {c : Ctx} {β n k x : Nat} {tl tr : Tr} {st : PSt} (f : Fits T c (.join β n tl tr) 1 k x) (sm : Small T st) {s : MachineState} {i : Nat} (E : Env T s)
     (la : LazyAt T s (.join β n tl tr) 1 0 st) (nd : T.Nd i) (hA : AtN T s i) (hpc : s.pc = ad b 74) :
-    ∃ u n' k', n' ≤ k' ∧ k' ≤ srtC (cc T i) + 5 ∧ Steps image s n' k' u ∧ Env T u ∧ LazyAt T u (.join β n tl tr) 1 0 st ∧ RegsPreserved twCl s u ∧ (MemEqOutside (Wr T) s u ∧ KM s u) ∧
+    ∃ u n' k', n' ≤ k' ∧ k' ≤ srtC (cc T i) + 5 ∧ SafeSteps image s n' k' u ∧ Env T u ∧ LazyAt T u (.join β n tl tr) 1 0 st ∧ RegsPreserved twCl s u ∧ (MemEqOutside (Wr T) s u ∧ KM s u) ∧
       u.getReg .x8 = s.getReg .x8 ∧ u.getReg .x9 = s.getReg .x9 ∧ u.getReg .x27 = s.getReg .x27 ∧
       (u.pc = ad b 79 ∧ (∀ es, AtE st 1 i es → (es.map PEnt.v).Nodup) ∨ u.pc = ad b 112 ∧ ∃ es, AtE st 1 i es ∧ ¬ (es.map PEnt.v).Nodup) := by
   classical
@@ -391,7 +391,7 @@ theorem rowS (hc : SrAt image b) (hT : TabOK T) (hL : Lim T) {c : Ctx} {β n k x
     apply BitVec.eq_of_toNat_eq
     simp only [BitVec.toNat_add, BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.shiftLeft_eq, Tab.sa]
     omega
-  obtain ⟨s1, h1, e25, m1⟩ := tR hc.search s hpc (by rw [sh]; exact ok (by unfold Tab.sa; omega) (by unfold Tab.sa; omega))
+  obtain ⟨s1, h1, e25, m1⟩ := tR hc.search s hpc (by rw [sh]; exact ok (by unfold Tab.sa; omega) (by unfold Tab.sa; omega) (Or.inl (by unfold Tab.sa; omega)))
   rw [sh, N.cnt] at e25
   obtain ⟨s2, r2, q2, ra2, g2, m2⟩ := SearchAt.callS (i := 77) hc.search rfl rfl s1 h1.pc
   have q2' : s2.pc = ad b 458 := by rw [q2]; unfold ad; rw [BitVec.add_assoc]; rfl
@@ -524,7 +524,7 @@ theorem endC {s : MachineState} (hT : TabOK T) (E : Env T s) {i : Nat} (hi : i <
 /-- One round of `m1_level`. -/
 theorem twR (hc : SrAt image b) (hT : TabOK T) (hL : Lim T) {c : Ctx} {β n k x : Nat} {tl tr : Tr} {st : PSt} (f : Fits T c (.join β n tl tr) 1 k x) (sm : Small T st) {s : MachineState} {i : Nat}
     (i2 : 2 ≤ i) (i3 : i < 2 * T.tip0) (E : Env T s) (la : LazyAt T s (.join β n tl tr) 1 0 st) (L : Lvl T s i) (hpc : s.pc = ad b 71) :
-    ∃ u n' k', n' ≤ k' ∧ k' ≤ srtC (cc T i) + 11 ∧ Steps image s n' k' u ∧ Env T u ∧ LazyAt T u (.join β n tl tr) 1 0 st ∧ RegsPreserved twCl s u ∧ (MemEqOutside (Wr T) s u ∧ KM s u) ∧
+    ∃ u n' k', n' ≤ k' ∧ k' ≤ srtC (cc T i) + 11 ∧ SafeSteps image s n' k' u ∧ Env T u ∧ LazyAt T u (.join β n tl tr) 1 0 st ∧ RegsPreserved twCl s u ∧ (MemEqOutside (Wr T) s u ∧ KM s u) ∧
       (u.pc = ad b (if i + 1 < 2 * T.tip0 then 71 else 82) ∧ Lvl T u (i + 1) ∧ (∀ es, AtE st 1 i es → (es.map PEnt.v).Nodup) ∨ u.pc = ad b 112 ∧ ∃ es, AtE st 1 i es ∧ ¬ (es.map PEnt.v).Nodup) := by
   have h0 := hT.tip0
   obtain ⟨s1, k1, hk1, h1, A1, e27, m1⟩ := lvlS (p := 71) (fun s h => tV hc.search s h) (fun s h => tV2 hc.search s h) hpc L i2 (by omega)
@@ -552,7 +552,7 @@ theorem twR (hc : SrAt image b) (hT : TabOK T) (hL : Lim T) {c : Ctx} {β n k x 
 /-- **`m1_level`**: the twin check of all nodes from `i` on. -/
 theorem twS (hc : SrAt image b) (hT : TabOK T) (hL : Lim T) {c : Ctx} {β n k x : Nat} {tl tr : Tr} {st : PSt} (f : Fits T c (.join β n tl tr) 1 k x) (sm : Small T st) : ∀ (N : Nat) {s : MachineState} {i : Nat},
     i + (N + 1) = 2 * T.tip0 → 2 ≤ i → Env T s → LazyAt T s (.join β n tl tr) 1 0 st → Lvl T s i → s.pc = ad b 71 →
-    ∃ u n' k', n' ≤ k' ∧ k' ≤ twC T (N + 1) i ∧ Steps image s n' k' u ∧ Env T u ∧ LazyAt T u (.join β n tl tr) 1 0 st ∧ RegsPreserved twCl s u ∧ (MemEqOutside (Wr T) s u ∧ KM s u) ∧
+    ∃ u n' k', n' ≤ k' ∧ k' ≤ twC T (N + 1) i ∧ SafeSteps image s n' k' u ∧ Env T u ∧ LazyAt T u (.join β n tl tr) 1 0 st ∧ RegsPreserved twCl s u ∧ (MemEqOutside (Wr T) s u ∧ KM s u) ∧
       (u.pc = ad b 82 ∧ (∀ j, i ≤ j → j < 2 * T.tip0 → ∀ es, AtE st 1 j es → (es.map PEnt.v).Nodup) ∨ u.pc = ad b 112 ∧ ∃ j es, j ≠ 1 ∧ AtE st 1 j es ∧ ¬ (es.map PEnt.v).Nodup) := by
   intro N
   induction N with

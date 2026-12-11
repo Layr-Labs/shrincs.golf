@@ -103,6 +103,62 @@ open ShrincsGolfCandidate.S2769.Machine ShrincsGolfCandidate.S2769.Machine.Sr.Z
 
 set_option maxRecDepth 8000
 
+def Amt (image : Image) (s : MachineState) {α : Type} (i : OracleComp HashSpec α) (K : Nat) (Q : MachineState → α → Nat → Nat → Prop) : Prop :=
+  SimRun image s i K fun t a c => ∃ k ≤ K, c.steps ≤ k ∧ c.cycles ≤ ORACLE_QUERY_RISCV_CYCLES * c.blocks + k ∧ Q t a k c.blocks
+
+theorem Amt.mono {image : Image} {α : Type} {s : MachineState} {i : OracleComp HashSpec α} {K K' : Nat} {Q Q' : MachineState → α → Nat → Nat → Prop} (h : Amt image s i K Q) (hK : K ≤ K')
+    (hQ : ∀ t a k n, k ≤ K → Q t a k n → Q' t a k n) : Amt image s i K' Q' :=
+  SimRun.conseq h hK fun t a _ ⟨k, h0, h1, h2, h3⟩ _ => ⟨k, h0.trans hK, h1, h2, hQ t a k _ h0 h3⟩
+
+theorem Amt.pure {image : Image} {α : Type} {s : MachineState} {a : α} {K : Nat} {Q : MachineState → α → Nat → Nat → Prop} (h : Q s a 0 0) : Amt image s (pure a) K Q :=
+  (SimRun.of_steps_val a (Steps.refl s)).conseq (Nat.zero_le K) fun t b c ⟨ht, hb, hc⟩ _ => by subst ht hb hc; exact ⟨0, Nat.zero_le _, le_rfl, by simp, h⟩
+
+theorem Amt.steps {image : Image} {α : Type} {s t : MachineState} {n cyc k1 : Nat} {i : OracleComp HashSpec α} {K : Nat} {Q : MachineState → α → Nat → Nat → Prop} (hs : Steps image s n cyc t) (h1 : n ≤ k1)
+    (h2 : cyc ≤ k1) (h : Amt image t i K fun u a k m => Q u a (k1 + k) m) : Amt image s i (k1 + K) Q :=
+  (SimRun.steps_then hs h).conseq (by omega) fun u a c ⟨c', ⟨k, h3, h4, h5, hq⟩, _, hc⟩ _ => by
+    subst hc; exact ⟨k1 + k, by omega, by simp only [ExecCost.add]; omega, by simp only [ExecCost.add, Nat.zero_add]; omega, by simpa [ExecCost.add] using hq⟩
+
+theorem Amt.bind {image : Image} {α β : Type} {s : MachineState} {i : OracleComp HashSpec α} {j : α → OracleComp HashSpec β} {K M : Nat} {P : MachineState → α → Nat → Nat → Prop}
+    {Q : MachineState → β → Nat → Nat → Prop} (h : Amt image s i K P) (hK : K ≤ M)
+    (h' : ∀ t a k m, k ≤ K → P t a k m → Amt image t (j a) (M - k) fun u b k' m' => Q u b (k + k') (m + m')) : Amt image s (i >>= j) M Q := by
+  intro fuel hfuel γ cont R hcont
+  rw [bind_assoc]
+  apply h fuel (hK.trans hfuel) (fun a => j a >>= cont) R
+  rintro t a c₁ ⟨⟨k, k0, k1, k2, hp⟩, o₁⟩ hst₁
+  apply h' t a k _ k0 hp (fuel - c₁.steps) (by omega) cont
+    (fun e b tb tc => R (e.charge c₁.cycles c₁.blocks) b (c₁.blocks + tb) (c₁.calls + tc))
+  rintro u b c₂ ⟨⟨k', l0, l1, l2, hq⟩, o₂⟩ hst₂
+  have hc := hcont u b (c₁.add c₂) ⟨⟨k + k', by omega, by simp only [ExecCost.add]; omega, by simp only [ExecCost.add, Nat.mul_add]; omega, hq⟩, o₁.bind o₂⟩
+    (by simp only [ExecCost.add]; omega)
+  rw [Nat.sub_sub]
+  refine hc.conseq ?_
+  intro e g x y hr
+  simpa [ExecCost.add, charge_charge, Nat.add_assoc] using hr
+
+theorem Amt.run {image : Image} {α : Type} {s : MachineState} {i : OracleComp HashSpec α} {K B : Nat} {Q : MachineState → α → Nat → Nat → Prop} (h : Amt image s i K Q) (hB : ∀ t a k m, Q t a k m → m ≤ B) :
+    SimRun image s i K fun t a c => (∃ k m, k ≤ K ∧ Q t a k m) ∧ S2795.Machine.Specs.Cost c K B :=
+  SimRun.conseq h le_rfl fun t a c ⟨k, h0, _, h2, h3⟩ _ => ⟨⟨k, _, h0, h3⟩, by omega, hB _ _ _ _ h3⟩
+
+theorem Amt.inv {image : Image} {α : Type} {s : MachineState} {i : OracleComp HashSpec α} {K : Nat} {Q : MachineState → α → Nat → Nat → Prop} {P : α → Prop} (h : Amt image s i K Q) (hP : PathInv P i) :
+    Amt image s i K fun t a k m => Q t a k m ∧ P a :=
+  (SimRun.inv h hP).conseq le_rfl fun _ _ _ ⟨⟨k, h0, h1, h2, h3⟩, p⟩ _ => ⟨k, h0, h1, h2, h3, p⟩
+
+theorem ok_to_av4 {a : Word} (h : accessValid a 8 = true) : accessValid a 4 = true := by
+  simp only [accessValid, rangeValid, Bool.and_eq_true, decide_eq_true_eq] at h ⊢
+  have hM : MEMORY_BYTES = 2 ^ 24 := rfl
+  omega
+
+theorem ok_to_av2_add {a : Word} (h : accessValid a 8 = true) {d : Nat} (hd : d = 2 ∨ d = 4 ∨ d = 6) :
+    accessValid (a + BitVec.ofNat 64 d) 2 = true := by
+  simp only [accessValid, rangeValid, Bool.and_eq_true, decide_eq_true_eq] at h ⊢
+  have hM : MEMORY_BYTES = 2 ^ 24 := rfl
+  have ha : (a + BitVec.ofNat 64 d).toNat = a.toNat + d := by
+    rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega)]; omega
+  rw [ha]; omega
+
+theorem ofSrAmt {image : Image} {α : Type} {s : MachineState} {i : OracleComp HashSpec α} {K : Nat} {Q : MachineState → α → Nat → Nat → Prop}
+    (h : Sr.Amt image s i K Q) : Amt image s i K Q := h.toSimRun
+
 /-! ### Memory -/
 
 abbrev UB : Nat := 0x4900

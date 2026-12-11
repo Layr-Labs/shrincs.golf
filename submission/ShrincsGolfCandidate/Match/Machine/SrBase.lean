@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.Machine.Defs
 import ShrincsGolfCandidate.Match.Machine.SrSort
+import ShrincsGolfCandidate.Match.Machine.VmSafe
 
 /-!
 # Tree search `ms_search` (`match.s`): proof plan and shared predicates

@@ -15,7 +15,7 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2795.Scheme (hQuery)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.Specs
 
 set_option maxRecDepth 8000
 
@@ -40,7 +40,7 @@ theorem Run.mn {s t : MachineState} {K K' : Nat} (h : Run image s t K) (hK : K �
   obtain ⟨n, k, a1, a2, a3⟩ := h
   exact ⟨n, k, a1, by omega, a3⟩
 theorem Stp.toRun {n p : Nat} {cl : List Reg} {s t : MachineState} (h : Stp image b n p cl s t) : Run image s t n := ⟨n, n, le_rfl, le_rfl, h.run⟩
-theorem Run.one {s t : MachineState} (h : Steps image s 1 1 t) : Run image s t 1 := ⟨1, 1, le_rfl, le_rfl, h⟩
+theorem Run.one {s t : MachineState} (h : SafeSteps image s 1 1 t) : Run image s t 1 := ⟨1, 1, le_rfl, le_rfl, h⟩
 
 /-- All that the second phase at a nonce node writes. -/
 abbrev FrN (T : Tab) (i : Nat) : List (Nat × Nat) :=
@@ -220,7 +220,7 @@ theorem use_step (hc : SrAt image b) (hT : TabOK T) (hL : LinkSpecB image b T) {
   obtain ⟨s1, t1, m1⟩ := u292 hc.search s h.pc
   rw [h.x11, k .x12 (by decide), C.x12, tn (by omega), tn (by omega), if_pos (by omega)] at t1
   have k1 : ∀ r, s1.getReg r = s.getReg r := fun r => t1.regs r (by simp)
-  obtain ⟨s2, t2_st, t2_pc, t2_rg, -, a10, a11, m2⟩ := u293 hc.search s1 t1.pc (by simp only [k1, m1, ew]; exact ok (by omega) (by omega)) (by rw [k1, h.x11]; exact ok (by omega) (by omega))
+  obtain ⟨s2, t2_st, t2_pc, t2_rg, -, a10, a11, m2⟩ := u293 hc.search s1 t1.pc (by simp only [k1, m1, ew]; exact ok (by omega) (by omega)) (by rw [k1, h.x11]; exact ok (by omega) (by omega) (Or.inl (by have : aES = 0x128000 := rfl; omega)))
   simp only [k1, m1, ew] at t2_pc a10 a11
   rw [w10] at a10
   rw [h.x11, ad8] at a11
@@ -276,7 +276,7 @@ theorem use_step (hc : SrAt image b) (hT : TabOK T) (hL : LinkSpecB image b T) {
 
 theorem use_loop (hc : SrAt image b) (hT : TabOK T) (hL : LinkSpecB image b T) {i β : Nat} {es : List PEnt} {out : List Nat} {s0 : MachineState} (C : UC T i β es out s0) :
     ∀ (r d : List Nat) (s : MachineState), UI T b i β es out s0 s d → out = d ++ r → ∃ t, Run image s t (43 * r.length) ∧ UI T b i β es out s0 t out
-  | [], d, s, h, ho => ⟨s, ⟨0, 0, le_rfl, Nat.zero_le _, Steps.refl s⟩, by rw [List.append_nil] at ho; rw [ho] at h ⊢; exact h⟩
+  | [], d, s, h, ho => ⟨s, ⟨0, 0, le_rfl, Nat.zero_le _, SafeSteps.refl s⟩, by rw [List.append_nil] at ho; rw [ho] at h ⊢; exact h⟩
   | j :: r, d, s, h, ho => by
     obtain ⟨t, r1, h1⟩ := use_step hc hT hL C h ho
     obtain ⟨u, r2, h2⟩ := use_loop hc hT hL C r (d ++ [j]) t h1 (by rw [ho]; simp)
@@ -549,7 +549,7 @@ theorem nonce_loop (hc : SrAt image b) (hT : TabOK T) {i k x rd : Nat} (hi : T.N
     have IH := nonce_loop hc hT hi ⟨f1, f2, rfl, f4, f5⟩ m s6 (es ++ [⟨merkleNodeOf a, 0, 0⟩]) (by omega) t6.pc E6
       ⟨⟨(k6 _).trans A5.1.1, (k6 _).trans A5.1.2⟩, (k6 _).trans A5.2.1, by rw [k6, A5.2.2, ll]⟩ (N5.congr (m6 _) (fun _ _ _ => m6 _) (fun _ _ _ => m6 _))
     refine (Amt.steps (k1 := 21) (K := 79 * m + 1) (Q := fun u es' _ n => n = m ∧ es'.length = T.R ∧ u.pc = ad b 125 ∧ Env T u ∧ AtS T u i T.R ∧ NodeL T u i rd es' ∧ RegsPreserved allClob s6 u ∧
-      MemEqOutside (FrN T i) s6 u) ((Steps.trans r4 r5).trans t6.run) (by omega) (by omega) IH).mono (by omega) ?_
+      MemEqOutside (FrN T i) s6 u) ((SafeSteps.trans r4 r5).trans t6.run) (by omega) (by omega) IH).mono (by omega) ?_
     rintro u es' ku n _ ⟨b1, b2, b3, b4, b5, b6, b7, b8⟩
     exact ⟨by omega, b2, b3, b4, b5, b6, G6.trans b7 (fun _ h => h) (fun _ h => h), fun y hy => (b8 y hy).trans (O6 y hy)⟩
 

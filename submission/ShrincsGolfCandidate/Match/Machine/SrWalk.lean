@@ -16,7 +16,7 @@ namespace ShrincsGolfCandidate.S2769.Machine.Sr.Wk
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.MemPreds
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.MemPreds
 
 set_option maxRecDepth 8000
 
@@ -58,7 +58,7 @@ theorem batch_pre : ∀ t k i st, PathInv (fun y : PSt × Nat × List Nat => st.
 
 theorem Amt.inv {α : Type} {s : MachineState} {i : OracleComp HashSpec α} {K : Nat} {Q : MachineState → α → Nat → Nat → Prop} {P : α → Prop} (h : Amt image s i K Q)
     (hP : PathInv P i) : Amt image s i K fun u a k m => Q u a k m ∧ P a :=
-  (SimRun.inv h hP).conseq le_rfl fun _ _ _ ⟨⟨k, h0, h1, h2, h3⟩, hp⟩ _ => ⟨k, h0, h1, h2, h3, hp⟩
+  (SafeSimRun.inv h hP).conseq le_rfl fun _ _ _ ⟨⟨k, h0, h1, h2, h3⟩, hp⟩ _ => ⟨k, h0, h1, h2, h3, hp⟩
 
 /-! ### Frames -/
 
@@ -191,9 +191,9 @@ theorem env_mem {s t : MachineState} (e : Env T s) {cl : List Reg} (hr : RegsPre
   unfold NodeAt at this ⊢
   simpa only [hm] using this
 
-/-- Steps that only move between nodes. -/
+/-- SafeSteps that only move between nodes. -/
 structure Mv (image : Image) (b : Word) (T : Tab) (n p j : Nat) (s t : MachineState) : Prop where
-  run : Steps image s n n t
+  run : SafeSteps image s n n t
   pc : t.pc = ad b p
   at_ : AtN T t j
   env : Env T t

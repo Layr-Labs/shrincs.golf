@@ -19,7 +19,7 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2795.Scheme (hQuery)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.Specs
 open Z (hCl)
 
@@ -184,7 +184,7 @@ theorem ask_step (hb : SrAt image b) (hT : TabOK T) {i rd nl nr st k x : Nat} {l
       exact ⟨(S5 _ (by omega) (by unfold Scr; omega) (by omega)).trans z1, (S5 _ (by omega) (by unfold Scr; omega) (by omega)).trans z2, z3⟩
   have H := Z.hjoin_spec hb hT s5 q5 E5 hi (log2_lt hT hi) ⟨(G5 _ (by decide)).trans hat.1.1, (G5 _ (by decide)).trans hat.1.2⟩ hq a10 a11
     (by omega) (by omega) (val el.2.2.1 (by omega) (by omega) h.kv.kl.ents) (val er.2.2.1 (by omega) (by omega) h.kv.kr.ents)
-  have big := (Steps.trans (Steps.trans (r1.trans r2) r4) r5)
+  have big := (SafeSteps.trans (SafeSteps.trans (r1.trans r2) r4) r5)
   refine Amt.steps (k1 := 48) (K := 74) big (by omega) (by omega) ?_
   refine Amt.bind H (by decide) ?_
   rintro t a k' m hk' ⟨hm, pt, b10, b11, _, gt, mt⟩
@@ -427,7 +427,7 @@ theorem more_loop (hb : SrAt image b) (hT : TabOK T) {i rd nl nr k x : Nat} {l r
   have hsa : ∀ j, Tab.sa j = 0x110000 + 32 * j := fun _ => rfl
   have hd := log2_lt hT hi
   have okR : Ok (BitVec.ofNat 64 (T.row i) + 16#64) := by
-    rw [show BitVec.ofNat 64 (T.row i) + 16#64 = _ from ad8 _ 16]; exact ok (by unfold Tab.row; omega) (by unfold Tab.row; omega)
+    rw [show BitVec.ofNat 64 (T.row i) + 16#64 = _ from ad8 _ 16]; exact ok (by unfold Tab.row; omega) (by unfold Tab.row; omega) (by unfold Tab.row; rcases tb.2.2 with h | h <;> [left; right] <;> omega)
   have ci := hT.cap i hi
   have rm : T.room i = 2 * T.cap i := if_pos h2
   have n1 : T.Nd (2 * i) := ⟨by omega, by omega⟩
@@ -519,7 +519,7 @@ theorem more_loop (hb : SrAt image b) (hT : TabOK T) {i rd nl nr k x : Nat} {l r
         have x10' : y.getReg .x10 = BitVec.ofNat 64 (st / 2) := by
           rw [x10, x5]; apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_ushiftRight, tst, Nat.shiftRight_eq_div_pow, BitVec.toNat_ofNat]; omega
         -- the length of the list to read
-        have side : ∃ z, ∃ n ≤ 4, Steps image v n n z ∧ z.pc = ad b 151 ∧ RegsPreserved [.x6, .x7, .x10] v z ∧ (∀ a, z.getMem a = v.getMem a) ∧ z.getReg .x6 = y.getReg .x6 ∧ z.getReg .x10 = y.getReg .x10 ∧
+        have side : ∃ z, ∃ n ≤ 4, SafeSteps image v n n z ∧ z.pc = ad b 151 ∧ RegsPreserved [.x6, .x7, .x10] v z ∧ (∀ a, z.getMem a = v.getMem a) ∧ z.getReg .x6 = y.getReg .x6 ∧ z.getReg .x10 = y.getReg .x10 ∧
             z.getReg .x7 = BitVec.ofNat 64 (if st % 2 = 0 then nl else nr) := by
           rcases Nat.mod_two_eq_zero_or_one st with o | o
           · rw [o, if_pos rfl] at r4'

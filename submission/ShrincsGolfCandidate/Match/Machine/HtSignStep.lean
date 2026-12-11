@@ -26,10 +26,10 @@ set_option maxRecDepth 8000
 /-- The frame of `ht_sign`: 224 bytes at `F`. -/
 structure Fr (F : Nat) : Prop where
   f8 : F % 8 = 0
-  lo : MS_TAB_END + 304 ≤ F
+  lo : 0xe10000 + 304 ≤ F
   hi : F + 224 ≤ RO_R0
 
-theorem Fr.num {F : Nat} (h : Fr F) : 0xdd3130 ≤ F ∧ F + 224 ≤ RO_R0 ∧ RO_R0 ≤ 0x1000000 := ⟨h.lo, h.hi, by decide⟩
+theorem Fr.num {F : Nat} (h : Fr F) : 0xe10130 ≤ F ∧ F + 224 ≤ RO_R0 ∧ RO_R0 ≤ 0x1000000 := ⟨h.lo, h.hi, by decide⟩
 
 /-- Message of layer 0, in the frame. -/
 structure FM (s : MachineState) (F : Nat) (msg : Node × Node) : Prop where

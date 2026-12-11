@@ -7,7 +7,7 @@ namespace ShrincsGolfCandidate.S2769.Machine.Sr
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.Specs
 
 set_option maxRecDepth 8000
 
@@ -42,7 +42,7 @@ theorem mark_core (hc : SrAt image b) {T : Tab} (h : TabOK T) {s : MachineState}
     (hx : x < 4096) (r27 : s.getReg .x27 = BitVec.ofNat 64 (x + 1)) {on : Bool} (r14 : s.getReg .x14 = if on then 1#64 else 0#64) (hny : ny ≤ 4096) (hF : F.length ≤ 9216)
     (hR : F.length ≤ T.room i) (hri : ∀ e ∈ F, e.ri < ny) (hL : Lws s (T.eb i) F) {l : List Nat} (hl : ∀ j ∈ l, j < F.length)
     (hk : Lk s (s.getMem (BitVec.ofNat 64 (aHL + 8 * x))).toNat l) {f : Nat → Nat} (hf : Wds s aMK ny f) :
-    ∃ t n k, n ≤ k ∧ k ≤ 18 * l.length + 20 ∧ Steps image s n k t ∧
+    ∃ t n k, n ≤ k ∧ k ≤ 18 * l.length + 20 ∧ SafeSteps image s n k t ∧
       Wds t aMK ny (l.foldl (fun m j => Function.update m (F.getD j default).ri (if on then j + 1 else 0)) f) ∧ Ret s t leafClob [(T.F + 120, T.F + 128), (aMK, aMK + 8 * ny)] := by
   have hM : MEMORY_BYTES = 2 ^ 24 := rfl
   have q1 : aHL = 0x118000 := rfl
@@ -51,8 +51,8 @@ theorem mark_core (hc : SrAt image b) {T : Tab} (h : TabOK T) {s : MachineState}
   obtain ⟨F8, F0, F1⟩ := h.F
   obtain ⟨-, e8, e0, e1⟩ := h.eb i hi
   -- save ra
-  have r0 := symRun_reloc mk0 rfl (CodeAt.sub hc.mark 0 1 (by decide)) s (hpc.trans (BitVec.add_zero _).symm)
-    (by simp only [Result.obligs, mk0.res, Oblig.all, Oblig.holds, Addr.eval, E.eval]; rw [e.sp]; exact (ad8 T.F 120).symm ▸ ok (by omega) (by omega))
+  have r0 := symRun_safe_reloc mk0 rfl (CodeAt.sub hc.mark 0 1 (by decide)) s (hpc.trans (BitVec.add_zero _).symm)
+    (by simp only [Result.obligsSafe, mk0.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval]; rw [e.sp]; exact (ad8 T.F 120).symm ▸ ok (by omega) (by omega))
   have p0 : mk0.res.pc.eval s + (ad b 433 + BitVec.ofNat 64 (4 * 0) - 0x1000#64) = ad (ad b 433) 1 := by dsimp only [mk0.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
   rw [p0] at r0
   have g0 : RegsPreserved [] s (mk0.res.st.toState s (ad (ad b 433) 1)) := SymState.regsPreserved rfl s _
@@ -84,10 +84,10 @@ theorem mark_core (hc : SrAt image b) {T : Tab} (h : TabOK T) {s : MachineState}
   -- head of the list
   have a5 : s2.getReg .x27 <<< 3 + 0x117ff8#64 = BitVec.ofNat 64 (aHL + 8 * x) := by
     rw [k2 _ (by decide), r27, bv_shl_ofNat_eq _ 3 (by omega) (by omega), show (0x117ff8#64 : Word) = BitVec.ofNat 64 0x117ff8 from rfl, ad8]; congr 1; omega
-  have r3 := symRun_reloc mk1 rfl (CodeAt.sub hc.mark 2 8 (by decide)) s2 q2
+  have r3 := symRun_safe_reloc mk1 rfl (CodeAt.sub hc.mark 2 8 (by decide)) s2 q2
     (by
-      simp only [Result.obligs, mk1.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, evL _ 3 (by decide)]; rw [a5, k2 .x2 (by decide), e.sp]
-      exact ⟨ok (by omega) (by omega), (ad8 T.F 120).symm ▸ ok (by omega) (by omega)⟩)
+      simp only [Result.obligsSafe, mk1.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, evL _ 3 (by decide)]; rw [a5, k2 .x2 (by decide), e.sp]
+      exact ⟨ok (by omega) (by omega) (Or.inl (by unfold aHL; omega)), (ad8 T.F 120).symm ▸ ok (by omega) (by omega)⟩)
   have p3 : mk1.res.pc.eval s2 + (ad b 433 + BitVec.ofNat 64 (4 * 2) - 0x1000#64) = ad (ad b 433) 10 := by dsimp only [mk1.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
   rw [p3] at r3
   have g3 : RegsPreserved [.x1, .x5, .x6, .x14, .x30, .x31] s2 (mk1.res.st.toState s2 (ad (ad b 433) 10)) := SymState.regsPreserved rfl s2 _
@@ -107,7 +107,7 @@ theorem mark_core (hc : SrAt image b) {T : Tab} (h : TabOK T) {s : MachineState}
     (by rw [x5, ← m3, hE _ (by omega), BitVec.ofNat_toNat, BitVec.setWidth_eq]) (BitVec.isLt _) (by rw [g3 _ (by decide), x13])
     (by rw [x14, k2 _ (by decide), r14]; cases on <;> rfl) x30 x31 (fun j hj => by unfold lw; rw [hE _ (by omega)]; exact hL j hj)
     (hk.congr fun j hj => hE _ (by have := hl j hj; omega)) (fun j hj => by rw [hE _ (by omega)]; exact hf j hj)
-  refine ⟨_, _, _, ?_, ?_, (((r0.trans r1).trans r2).trans r3).trans (r4.trans (Steps.of_ret hc.mark 24 rfl s4 p4)), fun j hj => ?_, ?_, fun r hr => ?_, fun a ha => ?_⟩
+  refine ⟨_, _, _, ?_, ?_, (((r0.trans r1).trans r2).trans r3).trans (r4.trans (SafeSteps.of_ret hc.mark 24 rfl s4 p4)), fun j hj => ?_, ?_, fun r hr => ?_, fun a ha => ?_⟩
   · simp only [mk0.res, mk1.res]; omega
   · simp only [mk0.res, mk1.res]; omega
   · rw [MachineState.getMem_setPC]; exact w4 j hj
@@ -126,14 +126,14 @@ theorem mark_core (hc : SrAt image b) {T : Tab} (h : TabOK T) {s : MachineState}
 theorem mark_on (hc : SrAt image b) {T : Tab} (h : TabOK T) {s : MachineState} {i x nx ny : Nat} {F : List PEnt} (e : Env T s) (hi : T.Nd i) (hA : AtN T s i) (hpc : s.pc = ad b 433)
     (hx : x < nx) (hnx : nx ≤ 4096) (r27 : s.getReg .x27 = BitVec.ofNat 64 (x + 1)) (r14 : s.getReg .x14 = 1#64) (hny : ny ≤ 4096) (hF : F.length ≤ 9216)
     (hR : F.length ≤ T.room i) (hri : ∀ e ∈ F, e.ri < ny) (hL : Lws s (T.eb i) F) (hn : (F.map ixs).Nodup) (hI : HlI s F nx 0) (hf : Wds s aMK ny fun _ => 0) :
-    ∃ t n k, n ≤ k ∧ k ≤ 18 * (withL F x).length + 20 ∧ Steps image s n k t ∧ Wds t aMK ny (mark F x) ∧ Ret s t leafClob [(T.F + 120, T.F + 128), (aMK, aMK + 8 * ny)] := by
+    ∃ t n k, n ≤ k ∧ k ≤ 18 * (withL F x).length + 20 ∧ SafeSteps image s n k t ∧ Wds t aMK ny (mark F x) ∧ Ret s t leafClob [(T.F + 120, T.F + 128), (aMK, aMK + 8 * ny)] := by
   obtain ⟨t, n, k, h1, h2, h3, h4, h5⟩ := mark_core hc h e hi hA hpc (by omega) r27 (on := true) r14 hny hF hR hri hL (l := withL F x) (fun j hj => (mem_withL.1 hj).1) (wl_zero F x ▸ hI x hx) hf
   exact ⟨t, n, k, h1, h2, h3, fun y hy => (h4 y hy).trans (congrArg _ (mark_loop hn x y)), h5⟩
 /-- **`ms_mark` with a4 = 0** clears it again. -/
 theorem mark_off (hc : SrAt image b) {T : Tab} (h : TabOK T) {s : MachineState} {i x nx ny : Nat} {F : List PEnt} (e : Env T s) (hi : T.Nd i) (hA : AtN T s i) (hpc : s.pc = ad b 433)
     (hx : x < nx) (hnx : nx ≤ 4096) (r27 : s.getReg .x27 = BitVec.ofNat 64 (x + 1)) (r14 : s.getReg .x14 = 0#64) (hny : ny ≤ 4096) (hF : F.length ≤ 9216)
     (hR : F.length ≤ T.room i) (hri : ∀ e ∈ F, e.ri < ny) (hL : Lws s (T.eb i) F) (hI : HlI s F nx 0) (hf : Wds s aMK ny (mark F x)) :
-    ∃ t n k, n ≤ k ∧ k ≤ 18 * (withL F x).length + 20 ∧ Steps image s n k t ∧ Wds t aMK ny (fun _ => 0) ∧ Ret s t leafClob [(T.F + 120, T.F + 128), (aMK, aMK + 8 * ny)] := by
+    ∃ t n k, n ≤ k ∧ k ≤ 18 * (withL F x).length + 20 ∧ SafeSteps image s n k t ∧ Wds t aMK ny (fun _ => 0) ∧ Ret s t leafClob [(T.F + 120, T.F + 128), (aMK, aMK + 8 * ny)] := by
   obtain ⟨t, n, k, h1, h2, h3, h4, h5⟩ := mark_core hc h e hi hA hpc (by omega) r27 (on := false) r14 hny hF hR hri hL (l := withL F x) (fun j hj => (mem_withL.1 hj).1) (wl_zero F x ▸ hI x hx) hf
   exact ⟨t, n, k, h1, h2, h3, fun y hy => (h4 y hy).trans (congrArg _ (unmark_loop F x y)), h5⟩
 

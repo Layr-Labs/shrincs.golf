@@ -8,7 +8,7 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
 set_option maxRecDepth 8000
@@ -60,25 +60,25 @@ private theorem cfIndDecBr : allPcIndep cfDecBr = true := rfl
 private theorem decode_lwu_x14_x21 : decodeInstruction 0x000ae703#32 = some (.base (.LWU .x14 .x21 0#12)) := rfl
 private theorem decode_sw_x21_x17 : decodeInstruction 0x011aa023#32 = some (.base (.SW .x21 .x17 0#12)) := rfl
 
-private theorem step_lwu_x14 {image : Image} {s : MachineState}
+private theorem step_lwu_x14_safe {image : Image} {s : MachineState}
     (hf : fetch image s = some (.base (.LWU .x14 .x21 0#12)))
-    (hv : accessValid (s.getReg .x21) 4 = true) :
-    Steps image s 1 1 ((s.setReg .x14 ((s.getWord32 (s.getReg .x21)).zeroExtend 64)).setPC (s.pc + 4#64)) := by
+    (hv : safeAccessValid (s.getReg .x21) 4 = true) :
+    SafeSteps image s 1 1 ((s.setReg .x14 ((s.getWord32 (s.getReg .x21)).zeroExtend 64)).setPC (s.pc + 4#64)) := by
   have haddr : s.getReg .x21 + signExtend12 0#12 = s.getReg .x21 := by rw [show signExtend12 0#12 = 0#64 from rfl, BitVec.add_zero]
   have hs : ordinaryStep s (.base (.LWU .x14 .x21 0#12)) =
       some ((s.setReg .x14 ((s.getWord32 (s.getReg .x21)).zeroExtend 64)).setPC (s.pc + 4#64)) := by
-    simp [ordinaryStep, memoryArgumentsValid, memAccess, haddr, hv, execInstrBr]
-  exact Steps.step hf hs (Steps.refl _)
+    simp [ordinaryStep, memoryArgumentsValid, memAccess, haddr, safeAccessValid_accessValid hv, execInstrBr]
+  exact SafeSteps.step hf hs (by simpa [SafeInstr, memAccess, haddr] using safeAccessValid_safeWord hv) (SafeSteps.refl _)
 
-private theorem step_sw_x17 {image : Image} {s : MachineState}
+private theorem step_sw_x17_safe {image : Image} {s : MachineState}
     (hf : fetch image s = some (.base (.SW .x21 .x17 0#12)))
-    (hv : accessValid (s.getReg .x21) 4 = true) :
-    Steps image s 1 1 ((s.setWord32 (s.getReg .x21) ((s.getReg .x17).truncate 32)).setPC (s.pc + 4#64)) := by
+    (hv : safeAccessValid (s.getReg .x21) 4 = true) :
+    SafeSteps image s 1 1 ((s.setWord32 (s.getReg .x21) ((s.getReg .x17).truncate 32)).setPC (s.pc + 4#64)) := by
   have haddr : s.getReg .x21 + signExtend12 0#12 = s.getReg .x21 := by rw [show signExtend12 0#12 = 0#64 from rfl, BitVec.add_zero]
   have hs : ordinaryStep s (.base (.SW .x21 .x17 0#12)) =
       some ((s.setWord32 (s.getReg .x21) ((s.getReg .x17).truncate 32)).setPC (s.pc + 4#64)) := by
-    simp [ordinaryStep, memoryArgumentsValid, memAccess, haddr, hv, execInstrBr]
-  exact Steps.step hf hs (Steps.refl _)
+    simp [ordinaryStep, memoryArgumentsValid, memAccess, haddr, safeAccessValid_accessValid hv, execInstrBr]
+  exact SafeSteps.step hf hs (by simpa [SafeInstr, memAccess, haddr] using safeAccessValid_safeWord hv) (SafeSteps.refl _)
 
 private theorem alignToDword_lo (j : Nat) (hj : j < 20) :
     alignToDword (BitVec.ofNat 64 (0x4000 + 8 * j)) = BitVec.ofNat 64 (0x4000 + 8 * j) ∧
@@ -176,7 +176,7 @@ private theorem cf_half {image : Image} {b p : Word} (hm : CodeAt image b mulmod
     (h18 : s.getReg .x18 = 0x4000#64) (h13 : s.getReg .x13 = BitVec.ofNat 64 (2 ^ 32))
     (h15 : s.getReg .x15 = 0#64) (h16 : s.getReg .x16 = 0#64) (hA : NatRegs s .x10 .x11 .x12 r)
     (hval : (s.getWord32 (BitVec.ofNat 64 (0x4000 + 8 * j + 4 * hi))).zeroExtend 64 = BitVec.ofNat 64 c) :
-    ∃ t, Steps image s 55 79 t ∧
+    ∃ t, SafeSteps image s 55 79 t ∧
       t.pc = p + BitVec.ofNat 64 (4 * if j = 0 ∧ hi = 0 then 13 else 8) ∧
       RegsPreserved limbClob s t ∧
       t.getMem (BitVec.ofNat 64 (0x4000 + 8 * j)) =
@@ -186,8 +186,8 @@ private theorem cf_half {image : Image} {b p : Word} (hm : CodeAt image b mulmod
       (∀ i, hi = 0 → j = i + 1 → t.getReg .x21 = BitVec.ofNat 64 (0x4000 + 8 * i + 4)) ∧
       NatRegs t .x10 .x11 .x12 ((r * 2 ^ 32 + c) % P_F) := by
   have hMB : MEMORY_BYTES = 2 ^ 24 := rfl
-  have hAv : accessValid (BitVec.ofNat 64 (0x4000 + 8 * j + 4 * hi)) 4 = true :=
-    accessValid_of_nat _ 4 (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega) (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)
+  have hAv : safeAccessValid (BitVec.ofNat 64 (0x4000 + 8 * j + 4 * hi)) 4 = true :=
+    safeAccessValid_of_nat _ 4 (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega) (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega) (Or.inl (by rw [bv_ofNat_toNat_of_lt (by omega)]; unfold VM_LO; omega))
   have hAlW : alignToDword (BitVec.ofNat 64 (0x4000 + 8 * j + 4 * hi)) = BitVec.ofNat 64 (0x4000 + 8 * j) ∧
       (byteOffset (BitVec.ofNat 64 (0x4000 + 8 * j + 4 * hi))) / 4 = hi := by
     rcases (show hi = 0 ∨ hi = 1 by omega) with rfl | rfl
@@ -196,7 +196,7 @@ private theorem cf_half {image : Image} {b p : Word} (hm : CodeAt image b mulmod
   -- 1. lwu x14, 0(x21)
   have hfL : fetch image s = some (.base (.LWU .x14 .x21 0#12)) := by
     rw [CodeAt.fetch_at hc.l1 0 0x000ae703#32 rfl s (hpc.trans (BitVec.add_zero _).symm), decode_lwu_x14_x21]
-  have s1 := step_lwu_x14 hfL (by rw [h21]; exact hAv)
+  have s1 := step_lwu_x14_safe hfL (by rw [h21]; exact hAv)
   set t1 := (s.setReg .x14 ((s.getWord32 (s.getReg .x21)).zeroExtend 64)).setPC (s.pc + 4#64) with ht1
   have p1 : t1.pc = p + BitVec.ofNat 64 (4 * 9) := by change s.pc + 4#64 = _; rw [hpc, BitVec.add_assoc]; rfl
   have r1 : RegsPreserved [.x14] s t1 := fun r hr => by
@@ -208,7 +208,7 @@ private theorem cf_half {image : Image} {b p : Word} (hm : CodeAt image b mulmod
   obtain ⟨wJ1, offJ1, hcJ1, hdJ1, htJ1⟩ := hc.c1
   have hf1 : fetch image t1 = some (.base (.JAL .x1 offJ1)) := by
     rw [CodeAt.fetch_at hcJ1 0 wJ1 rfl t1 (p1.trans (BitVec.add_zero _).symm), hdJ1]
-  obtain ⟨t2, s2, p2, r2, m2, v2, u2⟩ := mmCall hm hf1 (by rw [p1]; exact htJ1)
+  obtain ⟨t2, s2, p2, r2, m2, v2, u2⟩ := mmCall_safe hm hf1 (by rw [p1]; exact htJ1)
     (by rw [p1, BitVec.add_assoc]; exact ret_align hc.hp4 10) r (2 ^ 32) c hr le_rfl (small_lt hc32) (fun _ => hc32)
     ⟨(r1 _ (by decide)).trans hA.1, (r1 _ (by decide)).trans hA.2.1, (r1 _ (by decide)).trans hA.2.2⟩ ((r1 _ (by decide)).trans h13)
     (small_regs hc32 v1 ((r1 _ (by decide)).trans h15) ((r1 _ (by decide)).trans h16))
@@ -218,7 +218,7 @@ private theorem cf_half {image : Image} {b p : Word} (hm : CodeAt image b mulmod
   -- 3. sw x17, 0(x21)
   have hfS : fetch image t2 = some (.base (.SW .x21 .x17 0#12)) := by
     rw [CodeAt.fetch_at hc.l2 0 0x011aa023#32 rfl t2 (p2.trans (BitVec.add_zero _).symm), decode_sw_x21_x17]
-  have s3 := step_sw_x17 hfS (by rw [t2_21]; exact hAv)
+  have s3 := step_sw_x17_safe hfS (by rw [t2_21]; exact hAv)
   set t3 := (t2.setWord32 (t2.getReg .x21) ((t2.getReg .x17).truncate 32)).setPC (t2.pc + 4#64) with ht3
   have p3 : t3.pc = p + BitVec.ofNat 64 (4 * 11) := by change t2.pc + 4#64 = _; rw [p2, BitVec.add_assoc]; rfl
   have r3 : ∀ r, t3.getReg r = t2.getReg r := fun r => by rw [ht3, MachineState.getReg_setPC, getReg_setWord32]
@@ -234,7 +234,7 @@ private theorem cf_half {image : Image} {b p : Word} (hm : CodeAt image b mulmod
     have h := CodeAt.sub hc.l2 1 2 (by decide)
     rw [BitVec.add_assoc] at h
     exact h
-  have s4 := symRun_reloc cfSymDecBr cfIndDecBr hDecBr t3 p3 (by simp [Result.obligs, cfSymDecBr.res, Oblig.all])
+  have s4 := symRun_safe_reloc cfSymDecBr cfIndDecBr hDecBr t3 p3 (by simp [Result.obligsSafe, cfSymDecBr.res, Oblig.allSafe])
   have e21 : t3.getReg .x21 = BitVec.ofNat 64 (0x4000 + 8 * j + 4 * hi) := (r3 .x21).trans t2_21
   have e18 : t3.getReg .x18 = 0x4000#64 := (r3 .x18).trans ((r12 .x18 (by decide)).trans h18)
   have eg : (BitVec.ofNat 64 (0x4000 + 8 * j + 4 * hi) + 18446744073709551612#64).toNat = 0x4000 + 8 * j + 4 * hi - 4 := by
@@ -262,12 +262,12 @@ private theorem cf_half {image : Image} {b p : Word} (hm : CodeAt image b mulmod
     · exact v2.2.1
     · exact v2.2.2
 
-theorem cf_limb {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc : DivBody image b p)
+theorem cf_limb_safe {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc : DivBody image b p)
     (r w j : Nat) (hr : r < P_F) (hw : w < 2 ^ 64) (hj : j < 20) (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 8))
     (h21 : s.getReg .x21 = BitVec.ofNat 64 (0x4000 + 8 * j + 4)) (h18 : s.getReg .x18 = 0x4000#64) (h13 : s.getReg .x13 = BitVec.ofNat 64 (2 ^ 32))
     (h15 : s.getReg .x15 = 0#64) (h16 : s.getReg .x16 = 0#64) (hA : NatRegs s .x10 .x11 .x12 r)
     (hn : s.getMem (BitVec.ofNat 64 (0x4000 + 8 * j)) = BitVec.ofNat 64 w) :
-    ∃ t, Steps image s 110 158 t ∧ t.pc = p + BitVec.ofNat 64 (4 * if j = 0 then 13 else 8) ∧ RegsPreserved limbClob s t ∧
+    ∃ t, SafeSteps image s 110 158 t ∧ t.pc = p + BitVec.ofNat 64 (4 * if j = 0 then 13 else 8) ∧ RegsPreserved limbClob s t ∧
       t.getMem (BitVec.ofNat 64 (0x4000 + 8 * j)) = BitVec.ofNat 64 ((r * 2 ^ 64 + w) / P_F) ∧
       (∀ m, m ≠ BitVec.ofNat 64 (0x4000 + 8 * j) → t.getMem m = s.getMem m) ∧ (∀ i, j = i + 1 → t.getReg .x21 = BitVec.ofNat 64 (0x4000 + 8 * i + 4)) ∧
       NatRegs t .x10 .x11 .x12 ((r * 2 ^ 64 + w) % P_F) := by
@@ -302,18 +302,18 @@ theorem adr_ne {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) (h : a ≠ b) : B
   have := congrArg BitVec.toNat e; rwa [bv_ofNat_toNat_of_lt ha, bv_ofNat_toNat_of_lt hb] at this)
 
 /-- The limbs `j, ..., 0` of one digit. -/
-theorem cf_limbs {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc : DivBody image b p)
+theorem cf_limbs_safe {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc : DivBody image b p)
     (n X : Nat) (hn : n ≤ 20) : ∀ j < n, ∀ s : MachineState, s.pc = p + BitVec.ofNat 64 (4 * 8) →
       s.getReg .x21 = BitVec.ofNat 64 (0x4000 + 8 * j + 4) → s.getReg .x18 = 0x4000#64 → s.getReg .x13 = BitVec.ofNat 64 (2 ^ 32) →
       s.getReg .x15 = 0#64 → s.getReg .x16 = 0#64 → NatRegs s .x10 .x11 .x12 (X / 2 ^ (64 * (j + 1)) % P_F) → Lims s (j + 1) X →
-      ∃ t, Steps image s (110 * (j + 1)) (158 * (j + 1)) t ∧ t.pc = p + BitVec.ofNat 64 (4 * 13) ∧ RegsPreserved limbClob s t ∧
+      ∃ t, SafeSteps image s (110 * (j + 1)) (158 * (j + 1)) t ∧ t.pc = p + BitVec.ofNat 64 (4 * 13) ∧ RegsPreserved limbClob s t ∧
         Lims t (j + 1) (X / P_F) ∧ MemEqOutside [(0x4000, 0x4000 + 8 * (j + 1))] s t ∧ NatRegs t .x10 .x11 .x12 (X % P_F) := by
   have hP : 0 < P_F := by norm_num [P_F]
   -- one turn, with its meaning for `X`
   have key : ∀ j < n, ∀ s : MachineState, s.pc = p + BitVec.ofNat 64 (4 * 8) →
       s.getReg .x21 = BitVec.ofNat 64 (0x4000 + 8 * j + 4) → s.getReg .x18 = 0x4000#64 → s.getReg .x13 = BitVec.ofNat 64 (2 ^ 32) →
       s.getReg .x15 = 0#64 → s.getReg .x16 = 0#64 → NatRegs s .x10 .x11 .x12 (X / 2 ^ (64 * (j + 1)) % P_F) → Lims s (j + 1) X →
-      ∃ t, Steps image s 110 158 t ∧ t.pc = p + BitVec.ofNat 64 (4 * if j = 0 then 13 else 8) ∧ RegsPreserved limbClob s t ∧
+      ∃ t, SafeSteps image s 110 158 t ∧ t.pc = p + BitVec.ofNat 64 (4 * if j = 0 then 13 else 8) ∧ RegsPreserved limbClob s t ∧
         t.getMem (BitVec.ofNat 64 (0x4000 + 8 * j)) = BitVec.ofNat 64 (X / P_F / 2 ^ (64 * j)) ∧
         (∀ m, m ≠ BitVec.ofNat 64 (0x4000 + 8 * j) → t.getMem m = s.getMem m) ∧ (∀ i, j = i + 1 → t.getReg .x21 = BitVec.ofNat 64 (0x4000 + 8 * i + 4)) ∧
         NatRegs t .x10 .x11 .x12 (X / 2 ^ (64 * j) % P_F) := by
@@ -325,7 +325,7 @@ theorem cf_limbs {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc 
     rw [hY2]
     generalize X / 2 ^ (64 * j) = Y at *
     have hw : BitVec.ofNat 64 Y = BitVec.ofNat 64 (Y % 2 ^ 64) := BitVec.eq_of_toNat_eq (by simp only [wof]; omega)
-    obtain ⟨t, st, pt, rt, l1, l2, e, vt⟩ := cf_limb hm hc _ _ j (Nat.mod_lt _ hP) (Nat.mod_lt _ (by decide)) (by omega) s hpc h21 h18 h13 h15 h16 hA (hl.trans hw)
+    obtain ⟨t, st, pt, rt, l1, l2, e, vt⟩ := cf_limb_safe hm hc _ _ j (Nat.mod_lt _ hP) (Nat.mod_lt _ (by decide)) (by omega) s hpc h21 h18 h13 h15 h16 hA (hl.trans hw)
     rw [(limb_math Y).1] at vt
     rw [(limb_math Y).2] at l1
     exact ⟨t, st, pt, rt, l1, l2, e, vt⟩
@@ -368,15 +368,15 @@ private theorem cfIndD2 : allPcIndep cfD2 = true := rfl
 def digClob : List Reg := .x19 :: .x13 :: .x15 :: .x16 :: limbClob
 
 /-- One digit. -/
-theorem cf_dig {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc : DivAt image b p)
+theorem cf_dig_safe {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc : DivAt image b p)
     (n X A N k : Nat) (hn0 : 1 ≤ n) (hn : n ≤ 20) (hA8 : A % 8 = 0) (hA1 : 0x40a0 ≤ A) (hA2 : A + 296 ≤ 0x200000) (hN : N ≤ 9) (hk : k < N)
     (s : MachineState) (hpc : s.pc = p) (h9 : s.getReg .x9 = BitVec.ofNat 64 (0x4000 + 8 * (n - 1))) (h18 : s.getReg .x18 = 0x4000#64)
     (h19 : s.getReg .x19 = BitVec.ofNat 64 (A + 32 * k)) (h20 : s.getReg .x20 = BitVec.ofNat 64 (A + 32 * N)) (hX : X < 2 ^ (64 * n)) (hL : Lims s n X) :
-    ∃ t, Steps image s (110 * n + 13) (158 * n + 13) t ∧ t.pc = p + BitVec.ofNat 64 (4 * if k + 1 = N then 18 else 0) ∧ RegsPreserved digClob s t ∧
+    ∃ t, SafeSteps image s (110 * n + 13) (158 * n + 13) t ∧ t.pc = p + BitVec.ofNat 64 (4 * if k + 1 = N then 18 else 0) ∧ RegsPreserved digClob s t ∧
       t.getReg .x19 = BitVec.ofNat 64 (A + 32 * (k + 1)) ∧ Lims t n (X / P_F) ∧ NodeAt t (BitVec.ofNat 64 (A + 32 * k)) (BitVec.ofNat 129 (X % P_F)) ∧
       MemEqOutside [(0x4000, 0x40a0), (A + 32 * k, A + 32 * (k + 1))] s t := by
   have hP : 0 < P_F := by norm_num [P_F]
-  have s1 := symRun_reloc cfSymD1 cfIndD1 hc.init s hpc (by simp [Result.obligs, cfSymD1.res, Oblig.all])
+  have s1 := symRun_safe_reloc cfSymD1 cfIndD1 hc.init s hpc (by simp [Result.obligsSafe, cfSymD1.res, Oblig.allSafe])
   generalize hq1 : cfSymD1.res.pc.eval s + (p - 0x1000#64) = q1 at *
   have r1 : RegsPreserved digClob s (cfSymD1.res.st.toState s q1) := SymState.regsPreserved rfl s _
   have m1 := SymState.memEq_of_nil (st := cfSymD1.res.st) rfl s q1
@@ -390,15 +390,15 @@ theorem cf_dig {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc : 
   generalize cfSymD1.res.st.toState s q1 = t1 at *
   have t1_21 : t1.getReg .x21 = BitVec.ofNat 64 (0x4000 + 8 * (n - 1) + 4) := by
     rw [v1.1, h9, show (4#64 : Word) = BitVec.ofNat 64 4 from rfl, ← BitVec.ofNat_add]
-  obtain ⟨t2, s2, p2, r2, l2, m2, v2⟩ := cf_limbs hm hc.toBody n X hn (n - 1) (by omega) t1 p1 t1_21 ((r1 _ (by decide)).trans h18) v1.2.1 v1.2.2.1 v1.2.2.2.1
+  obtain ⟨t2, s2, p2, r2, l2, m2, v2⟩ := cf_limbs_safe hm hc.toBody n X hn (n - 1) (by omega) t1 p1 t1_21 ((r1 _ (by decide)).trans h18) v1.2.1 v1.2.2.1 v1.2.2.2.1
     (by rw [Nat.sub_add_cancel hn0, Nat.div_eq_of_lt hX]; exact v1.2.2.2.2) (by rw [Nat.sub_add_cancel hn0]; intro j hj; rw [m1]; exact hL j hj)
   rw [Nat.sub_add_cancel hn0] at s2 l2 m2
   have e19 : t2.getReg .x19 = BitVec.ofNat 64 (A + 32 * k) := by rw [r2 _ (by decide), k1, h19]
   have e20 : t2.getReg .x20 = BitVec.ofNat 64 (A + 32 * N) := by rw [r2 _ (by decide), r1 _ (by decide), h20]
-  have s3 := symRun_reloc cfSymD2 cfIndD2 hc.st t2 p2 (by
-    simp only [Result.obligs, cfSymD2.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, e19]
+  have s3 := symRun_safe_reloc cfSymD2 cfIndD2 hc.st t2 p2 (by
+    simp only [Result.obligsSafe, cfSymD2.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, e19]
     have hMB : 0x200000 ≤ MEMORY_BYTES := by decide
-    refine ⟨?_, ?_, ?_⟩ <;> lane_acc)
+    refine ⟨?_, ?_, ?_⟩ <;> (apply safeAccessValid_of_nat; (simp only [wadd, wof]; omega); (simp only [wadd, wof]; omega); (left; simp only [wadd, wof, VM_LO]; omega)))
   have eg : BitVec.ofNat 64 (A + 32 * k) + 32#64 = BitVec.ofNat 64 (A + 32 * (k + 1)) := bv_ofNat_add _ 32
   have hmem : ∀ q3 m, (∀ i < 3, m ≠ BitVec.ofNat 64 (A + 32 * k + 8 * i)) → (cfSymD2.res.st.toState t2 q3).getMem m = t2.getMem m := by
     intro q3 m hm
@@ -446,18 +446,18 @@ theorem coefsOf_getD : ∀ n X i, i < n → (coefsOf n X).getD i 0 = X / P_F ^ i
     rw [coefsOf, List.getD_cons_succ, coefsOf_getD n _ i (by omega), Nat.div_div_eq_div_mul, ← pow_succ']
 
 /-- The digits `k, ..., N - 1`. -/
-theorem cf_digs {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc : DivAt image b p)
+theorem cf_digs_safe {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc : DivAt image b p)
     (n A N : Nat) (hn0 : 1 ≤ n) (hn : n ≤ 20) (hA8 : A % 8 = 0) (hA1 : 0x40a0 ≤ A) (hA2 : A + 296 ≤ 0x200000) (hN : N ≤ 9) :
     ∀ d k X, k + d + 1 = N → ∀ s : MachineState, s.pc = p → s.getReg .x9 = BitVec.ofNat 64 (0x4000 + 8 * (n - 1)) →
       s.getReg .x18 = 0x4000#64 → s.getReg .x19 = BitVec.ofNat 64 (A + 32 * k) → s.getReg .x20 = BitVec.ofNat 64 (A + 32 * N) → X < 2 ^ (64 * n) → Lims s n X →
-      ∃ t, Steps image s ((110 * n + 13) * (d + 1)) ((158 * n + 13) * (d + 1)) t ∧ t.pc = p + BitVec.ofNat 64 (4 * 18) ∧ RegsPreserved digClob s t ∧
+      ∃ t, SafeSteps image s ((110 * n + 13) * (d + 1)) ((158 * n + 13) * (d + 1)) t ∧ t.pc = p + BitVec.ofNat 64 (4 * 18) ∧ RegsPreserved digClob s t ∧
         (∀ i < d + 1, NodeAt t (BitVec.ofNat 64 (A + 32 * (k + i))) (BitVec.ofNat 129 (X / P_F ^ i % P_F))) ∧
         MemEqOutside [(0x4000, 0x40a0), (A + 32 * k, A + 32 * N)] s t := by
   intro d
   induction d with
   | zero =>
     intro k X hk s hpc h9 h18 h19 h20 hX hL
-    obtain ⟨t, st, pt, rt, -, -, nt, mt⟩ := cf_dig hm hc n X A N k hn0 hn hA8 hA1 hA2 hN (by omega) s hpc h9 h18 h19 h20 hX hL
+    obtain ⟨t, st, pt, rt, -, -, nt, mt⟩ := cf_dig_safe hm hc n X A N k hn0 hn hA8 hA1 hA2 hN (by omega) s hpc h9 h18 h19 h20 hX hL
     rw [if_pos (by omega)] at pt
     refine ⟨t, st.of_eq (by omega) (by omega), pt, rt, fun i hi => ?_, ?_⟩
     · obtain rfl : i = 0 := by omega
@@ -465,7 +465,7 @@ theorem cf_digs {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc :
     · rw [show N = k + 1 by omega]; exact mt
   | succ d ih =>
     intro k X hk s hpc h9 h18 h19 h20 hX hL
-    obtain ⟨t, st, pt, rt, et, lt, nt, mt⟩ := cf_dig hm hc n X A N k hn0 hn hA8 hA1 hA2 hN (by omega) s hpc h9 h18 h19 h20 hX hL
+    obtain ⟨t, st, pt, rt, et, lt, nt, mt⟩ := cf_dig_safe hm hc n X A N k hn0 hn hA8 hA1 hA2 hN (by omega) s hpc h9 h18 h19 h20 hX hL
     rw [if_neg (by omega), show p + BitVec.ofNat 64 (4 * 0) = p from BitVec.add_zero p] at pt
     obtain ⟨u, su, pu, ru, nu, mu⟩ := ih (k + 1) (X / P_F) (by omega) t pt ((rt _ (by decide)).trans h9) ((rt _ (by decide)).trans h18) et
       ((rt _ (by decide)).trans h20) (lt_of_le_of_lt (Nat.div_le_self _ _) hX) lt
@@ -493,5 +493,26 @@ theorem cf_digs {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc :
       rw [mu, mt] <;> · intro r hr
                         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
                         rcases hr with rfl | rfl <;> simp only <;> omega
+
+theorem cf_limbs {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc : DivBody image b p)
+    (n X : Nat) (hn : n ≤ 20) : ∀ j < n, ∀ s : MachineState, s.pc = p + BitVec.ofNat 64 (4 * 8) →
+      s.getReg .x21 = BitVec.ofNat 64 (0x4000 + 8 * j + 4) → s.getReg .x18 = 0x4000#64 → s.getReg .x13 = BitVec.ofNat 64 (2 ^ 32) →
+      s.getReg .x15 = 0#64 → s.getReg .x16 = 0#64 → NatRegs s .x10 .x11 .x12 (X / 2 ^ (64 * (j + 1)) % P_F) → Lims s (j + 1) X →
+      ∃ t, Steps image s (110 * (j + 1)) (158 * (j + 1)) t ∧ t.pc = p + BitVec.ofNat 64 (4 * 13) ∧ RegsPreserved limbClob s t ∧
+        Lims t (j + 1) (X / P_F) ∧ MemEqOutside [(0x4000, 0x4000 + 8 * (j + 1))] s t ∧ NatRegs t .x10 .x11 .x12 (X % P_F) := by
+  intro j hj s hpc h21 h18 h13 h15 h16 hA hL
+  obtain ⟨t, hs, h⟩ := cf_limbs_safe hm hc n X hn j hj s hpc h21 h18 h13 h15 h16 hA hL
+  exact ⟨t, hs.toSteps, h⟩
+
+theorem cf_digs {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc : DivAt image b p)
+    (n A N : Nat) (hn0 : 1 ≤ n) (hn : n ≤ 20) (hA8 : A % 8 = 0) (hA1 : 0x40a0 ≤ A) (hA2 : A + 296 ≤ 0x200000) (hN : N ≤ 9) :
+    ∀ d k X, k + d + 1 = N → ∀ s : MachineState, s.pc = p → s.getReg .x9 = BitVec.ofNat 64 (0x4000 + 8 * (n - 1)) →
+      s.getReg .x18 = 0x4000#64 → s.getReg .x19 = BitVec.ofNat 64 (A + 32 * k) → s.getReg .x20 = BitVec.ofNat 64 (A + 32 * N) → X < 2 ^ (64 * n) → Lims s n X →
+      ∃ t, Steps image s ((110 * n + 13) * (d + 1)) ((158 * n + 13) * (d + 1)) t ∧ t.pc = p + BitVec.ofNat 64 (4 * 18) ∧ RegsPreserved digClob s t ∧
+        (∀ i < d + 1, NodeAt t (BitVec.ofNat 64 (A + 32 * (k + i))) (BitVec.ofNat 129 (X / P_F ^ i % P_F))) ∧
+        MemEqOutside [(0x4000, 0x40a0), (A + 32 * k, A + 32 * N)] s t := by
+  intro d k X hk s hpc h9 h18 h19 h20 hX hL
+  obtain ⟨t, hs, h⟩ := cf_digs_safe hm hc n A N hn0 hn hA8 hA1 hA2 hN d k X hk s hpc h9 h18 h19 h20 hX hL
+  exact ⟨t, hs.toSteps, h⟩
 
 end ShrincsGolfCandidate.S2769.Machine.FieldRun

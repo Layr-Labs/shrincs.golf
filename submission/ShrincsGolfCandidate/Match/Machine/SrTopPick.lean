@@ -10,7 +10,7 @@ namespace ShrincsGolfCandidate.S2769.Machine.Sr.Top
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 
 set_option maxRecDepth 8000
 
@@ -188,7 +188,7 @@ theorem li_of {w : Word} {a c : Nat} (h : w.toNat % 2 ^ 32 = a + 2 ^ 16 * c) (ha
 /-- One round of `ms_node`. -/
 theorem pkR (hc : SrAt image b) (hT : TabOK T) (hb : T.F + 144 ≤ T.tb) {tl tr : Tr} {k : Nat} {l r : PSt} {x1 x2 : Nat} {s : MachineState} {i : Nat} (P : PSrc T c tl tr k l r x1 x2 s) (i2 : 2 ≤ i) (i3 : i < 2 * T.tip0)
     (E : Env T s) (L : Lvl T s i) (I : PInv T l r x1 x2 s i) (hpc : s.pc = ad b 85) :
-    ∃ u n' k', n' ≤ k' ∧ k' ≤ 37 ∧ Steps image s n' k' u ∧ Env T u ∧ PSrc T c tl tr k l r x1 x2 u ∧ PInv T l r x1 x2 u (i + 1) ∧ Lvl T u (i + 1) ∧ RegsPreserved pkCl s u ∧ MemEqOutside (pkW T) s u ∧
+    ∃ u n' k', n' ≤ k' ∧ k' ≤ 37 ∧ SafeSteps image s n' k' u ∧ Env T u ∧ PSrc T c tl tr k l r x1 x2 u ∧ PInv T l r x1 x2 u (i + 1) ∧ Lvl T u (i + 1) ∧ RegsPreserved pkCl s u ∧ MemEqOutside (pkW T) s u ∧
       u.pc = ad b (if i + 1 < 2 * T.tip0 then 85 else 110) := by
   have hM : MEMORY_BYTES = 2 ^ 24 := rfl
   have h0 := hT.tip0
@@ -255,7 +255,7 @@ theorem pkR (hc : SrAt image b) (hT : TabOK T) (hb : T.F + 144 ≤ T.tb) {tl tr 
       · congr 1
         rw [eq_iff_iff]; exact ⟨fun h => by have := congrArg BitVec.toNat h; rwa [tn ha, tn (by omega)] at this, fun h => by rw [h]⟩
     · rw [if_neg fun h => ct (c5.1 h)] at h5
-      exact ⟨s5, 0, by decide, ⟨Steps.refl _, h5.pc, fun _ _ => rfl⟩, fun _ _ => rfl, fun a _ => by simp [ct]⟩
+      exact ⟨s5, 0, by decide, ⟨SafeSteps.refl _, h5.pc, fun _ _ => rfl⟩, fun _ _ => rfl, fun a _ => by simp [ct]⟩
   have m5' : ∀ a ≤ MEMORY_BYTES, gm s5 a = if a = T.hp + 32 * i + 16 then 0#64 else if a = T.hp + 32 * i + 8 then nodeLo1 e.v else if a = T.hp + 32 * i then nodeLo0 e.v else gm s a := fun a ha => by
     have q : ∀ z, z ≤ MEMORY_BYTES → ((BitVec.ofNat 64 a = BitVec.ofNat 64 z) = (a = z)) := fun z hz => by
       rw [eq_iff_iff]; exact ⟨fun h => by have := congrArg BitVec.toNat h; rwa [tn ha, tn hz] at this, fun h => by rw [h]⟩
@@ -345,7 +345,7 @@ theorem pkR (hc : SrAt image b) (hT : TabOK T) (hb : T.F + 144 ≤ T.tb) {tl tr 
 /-- All rounds. -/
 theorem pkL (hc : SrAt image b) (hT : TabOK T) (hb : T.F + 144 ≤ T.tb) {tl tr : Tr} {k : Nat} {l r : PSt} {x1 x2 : Nat} : ∀ (N : Nat) {s : MachineState} {i : Nat}, i + (N + 1) = 2 * T.tip0 → 2 ≤ i →
     PSrc T c tl tr k l r x1 x2 s → Env T s → Lvl T s i → PInv T l r x1 x2 s i → s.pc = ad b 85 →
-    ∃ u n' k', n' ≤ k' ∧ k' ≤ 37 * (N + 1) ∧ Steps image s n' k' u ∧ Env T u ∧ PInv T l r x1 x2 u (2 * T.tip0) ∧ PSrc T c tl tr k l r x1 x2 u ∧ RegsPreserved pkCl s u ∧ MemEqOutside (pkW T) s u ∧ u.pc = ad b 110 := by
+    ∃ u n' k', n' ≤ k' ∧ k' ≤ 37 * (N + 1) ∧ SafeSteps image s n' k' u ∧ Env T u ∧ PInv T l r x1 x2 u (2 * T.tip0) ∧ PSrc T c tl tr k l r x1 x2 u ∧ RegsPreserved pkCl s u ∧ MemEqOutside (pkW T) s u ∧ u.pc = ad b 110 := by
   intro N
   induction N with
   | zero =>
@@ -364,7 +364,7 @@ theorem pkL (hc : SrAt image b) (hT : TabOK T) (hb : T.F + 144 ≤ T.tb) {tl tr 
 /-- **`ms_pick`** (83 to 346): the chosen tree is in the heap. For any flag. -/
 theorem pickS1 (hc : SrAt image b) (hT : TabOK T) (hb : T.F + 144 ≤ T.tb) {tl tr : Tr} {k : Nat} {l r : PSt} {x1 x2 : Nat} {s : MachineState} (P : PSrc T c tl tr k l r x1 x2 s) (E : Env T s)
     (r9 : s.getReg .x9 = BitVec.ofNat 64 T.tb) (w1 : gm s (T.hp + 88) = BitVec.ofNat 64 x1) (w2 : gm s (T.hp + 120) = BitVec.ofNat 64 x2) (hpc : s.pc = ad b 83) :
-    ∃ u n' k', n' ≤ k' ∧ k' + 60 ≤ 74 * T.tip0 ∧ Steps image s n' k' u ∧ u.pc = ad b 321 ∧ u.getReg .x2 = s.getReg .x2 ∧ u.getReg .x10 = 1#64 ∧ RegsPreserved allClob s u ∧ MemEqOutside (pkW T) s u ∧
+    ∃ u n' k', n' ≤ k' ∧ k' + 60 ≤ 74 * T.tip0 ∧ SafeSteps image s n' k' u ∧ u.pc = ad b 321 ∧ u.getReg .x2 = s.getReg .x2 ∧ u.getReg .x10 = 1#64 ∧ RegsPreserved allClob s u ∧ MemEqOutside (pkW T) s u ∧
       VTAt u (BitVec.ofNat 64 T.hp) (l.pick x1) 2 ∧ VTAt u (BitVec.ofNat 64 T.hp) (r.pick x2) 3 := by
   have h0 := hT.tip0
   have hF := hT.F
@@ -399,7 +399,7 @@ theorem flagM {s : MachineState} (E : Env T s) : s.getMem (BitVec.ofNat 64 (T.tb
 /-- **`ms_pick`** (82 to 346), when the search has no offers. -/
 theorem pickS (hc : SrAt image b) (hT : TabOK T) (hb : T.F + 144 ≤ T.tb) {tl tr : Tr} {k : Nat} {l r : PSt} {x1 x2 : Nat} {s : MachineState} (P : PSrc T c tl tr k l r x1 x2 s) (E : Env T s)
     (tb : gm s (T.F + 104) = BitVec.ofNat 64 T.tb) (w1 : gm s (T.hp + 88) = BitVec.ofNat 64 x1) (w2 : gm s (T.hp + 120) = BitVec.ofNat 64 x2) (fl : T.w 0 3 = 0#64) (hpc : s.pc = ad b 82) :
-    ∃ u n' k', n' ≤ k' ∧ k' ≤ 74 * T.tip0 ∧ Steps image s n' k' u ∧ u.pc = ad b 321 ∧ u.getReg .x2 = s.getReg .x2 ∧ u.getReg .x10 = 1#64 ∧ RegsPreserved allClob s u ∧ MemEqOutside (pkW T) s u ∧
+    ∃ u n' k', n' ≤ k' ∧ k' ≤ 74 * T.tip0 ∧ SafeSteps image s n' k' u ∧ u.pc = ad b 321 ∧ u.getReg .x2 = s.getReg .x2 ∧ u.getReg .x10 = 1#64 ∧ RegsPreserved allClob s u ∧ MemEqOutside (pkW T) s u ∧
       VTAt u (BitVec.ofNat 64 T.hp) (l.pick x1) 2 ∧ VTAt u (BitVec.ofNat 64 T.hp) (r.pick x2) 3 := by
   have hF := hT.F
   have htb := hT.tb

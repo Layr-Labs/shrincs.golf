@@ -12,7 +12,7 @@ import ShrincsGolfCandidate.Match.SearchP
   the number of entries. Phase 2 adds entries that are not linked yet.
 * `DoneAt T s i es nF us`: one node after the second phase.
 * Every write of a part is in `Scr` (hash buffer, frame words) or in `Own T j` for a node `j`. `TabOK.sep`: no address belongs to two nodes.
-* `Amt`: `SimRun` with a budget; what one part leaves over is for the next one.
+* `Amt`: `SafeSimRun` with a budget; what one part leaves over is for the next one.
 -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Sr
@@ -22,7 +22,7 @@ open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Scheme (hQuery)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.MemPreds
 
 set_option maxRecDepth 8000
 
@@ -83,7 +83,7 @@ theorem houtNodeM_KG_spec {image : Image} {base : Word}
     (hm8 : s.getMem (ADDR_HOUT + 8#64) = ans.extractLsb' 64 64)
     (hm16 : s.getMem (ADDR_HOUT + 16#64) = ans.extractLsb' 128 64) :
     ∃ t : MachineState,
-      Steps image s 11 14 t ∧
+      SafeSteps image s 11 14 t ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       t.getReg .x10 = nodeLo0 (merkleNodeOf ans) ∧
       t.getReg .x11 = nodeLo1 (merkleNodeOf ans) ∧
@@ -92,16 +92,16 @@ theorem houtNodeM_KG_spec {image : Image} {base : Word}
       (∀ a, t.getMem a = s.getMem a) := by
   have hsub : CodeAt image base hnmKGBlk := by
     simpa [hnmKGBlk] using CodeAt.sub hcode 0 10 (by decide)
-  have hobl : hnmKGSym.res.obligs s := by
-    simp only [Result.obligs, hnmKGSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hgp]; decide
-  have hst := symRun_reloc hnmKGSym hnmKGIndep hsub s hpc hobl
+  have hobl : hnmKGSym.res.obligsSafe s := by
+    simp only [Result.obligsSafe, hnmKGSym.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, hgp]; decide
+  have hst := symRun_safe_reloc hnmKGSym hnmKGIndep hsub s hpc hobl
   set u := hnmKGSym.res.st.toState s (hnmKGSym.res.pc.eval s + (base - 0x1000#64)) with hu
   have hupc : u.pc = base + BitVec.ofNat 64 (4 * 10) := by
     simp only [hu, SymState.toState_pc, hnmKGSym.res, E.eval]; exact bv_reloc_eq base _ _ rfl
-  have hret := Steps.of_ret hcode 10 rfl u hupc
+  have hret := SafeSteps.of_ret hcode 10 rfl u hupc
   have hregs : RegsPreserved S2795.Machine.LeafHashSpecs.houtNodeC1Clob s u := SymState.regsPreserved hnmKGPres s _
   obtain ⟨hp0, hp1, hp2⟩ := merkleNodeOf_parts ans
-  refine ⟨_, Steps.of_eq (hst.trans hret) rfl rfl, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨_, SafeSteps.of_eq (hst.trans hret) rfl rfl, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · change u.getReg .x1 &&& ~~~1#64 = _; rw [hregs .x1 (by decide)]
   · simp [hu, hnmKGSym.res, RegFile.get, E.eval, BinOp.eval, hgp, ADDR_HOUT, hm0, hp0]
   · simp only [MachineState.getReg_setPC, hu, SymState.toState_getReg, hnmKGSym.res, RegFile.get,
@@ -121,7 +121,7 @@ theorem houtNodeM_any_spec {image : Image} {base : Word}
     (hm8 : s.getMem (ADDR_HOUT + 8#64) = ans.extractLsb' 64 64)
     (hm16 : s.getMem (ADDR_HOUT + 16#64) = ans.extractLsb' 128 64) :
     ∃ t : MachineState, ∃ k c : Nat, k ≤ 13 ∧ c ≤ 16 ∧
-      Steps image s k c t ∧
+      SafeSteps image s k c t ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       t.getReg .x10 = nodeLo0 (merkleNodeOf ans) ∧
       t.getReg .x11 = nodeLo1 (merkleNodeOf ans) ∧
@@ -129,7 +129,7 @@ theorem houtNodeM_any_spec {image : Image} {base : Word}
       RegsPreserved S2795.Machine.LeafHashSpecs.houtNodeC1Clob s t ∧
       (∀ a, t.getMem a = s.getMem a) := by
   rcases hcode with hc | hc
-  · obtain ⟨t, hst, rest⟩ := houtNodeM_spec hc s hpc hgp ans hm0 hm8 hm16
+  · obtain ⟨t, hst, rest⟩ := houtNodeM_spec_safe hc s hpc hgp ans hm0 hm8 hm16
     exact ⟨t, 13, 16, le_rfl, le_rfl, hst, rest⟩
   · obtain ⟨t, hst, rest⟩ := houtNodeM_KG_spec hc s hpc hgp ans hm0 hm8 hm16
     exact ⟨t, 11, 14, by decide, by decide, hst, rest⟩
@@ -181,8 +181,8 @@ def Scr (T : Tab) (a : Nat) : Prop := (0x1000 ≤ a ∧ a < 0x1060) ∨ (T.F + 1
 structure TabOK (T : Tab) : Prop where
   tip0 : 2 ≤ T.tip0 ∧ T.tip0 ≤ 512
   R : 1 ≤ T.R ∧ T.R < 2 ^ 7
-  F : T.F % 8 = 0 ∧ srTabHi ≤ T.F ∧ T.F + 144 ≤ MEMORY_BYTES
-  tb : T.tb % 8 = 0 ∧ T.tb + 640 ≤ MEMORY_BYTES
+  F : T.F % 8 = 0 ∧ 0xe10000 ≤ T.F ∧ T.F + 144 ≤ MEMORY_BYTES
+  tb : T.tb % 8 = 0 ∧ T.tb + 640 ≤ MEMORY_BYTES ∧ (T.tb + 640 ≤ 0xe00000 ∨ 0xe10000 ≤ T.tb)
   hp : T.hp % 8 = 0 ∧ T.hp + 128 * T.tip0 ≤ 0x110000
   eb : ∀ i, T.Nd i → T.w i.log2 1 * BitVec.ofNat 64 i + T.w i.log2 0 = BitVec.ofNat 64 (T.eb i) ∧ T.eb i % 8 = 0 ∧ 0x190000 ≤ T.eb i ∧ T.eb i + 24 * T.room i ≤ srTabLo
   cap : ∀ i, T.Nd i → T.w i.log2 2 = BitVec.ofNat 64 (T.cap i) ∧ 1 ≤ T.room i ∧ T.room i < 2 ^ 16
@@ -306,59 +306,65 @@ def Chg (T : Tab) (S : Nat → Prop) (s t : MachineState) : Prop :=
 
 /-- At most `K` steps; the postcondition gets the own cycles `k` that were used (also a bound for the steps), and the blocks. -/
 def Amt (image : Image) (s : MachineState) {α : Type} (i : OracleComp HashSpec α) (K : Nat) (Q : MachineState → α → Nat → Nat → Prop) : Prop :=
-  SimRun image s i K fun t a c => ∃ k ≤ K, c.steps ≤ k ∧ c.cycles ≤ ORACLE_QUERY_RISCV_CYCLES * c.blocks + k ∧ Q t a k c.blocks
+  SafeSimRun image s i K fun t a c => ∃ k ≤ K, c.steps ≤ k ∧ c.cycles ≤ ORACLE_QUERY_RISCV_CYCLES * c.blocks + k ∧ Q t a k c.blocks
 
 variable {image : Image} {α β : Type} {s t : MachineState}
 
 theorem Amt.mono {i : OracleComp HashSpec α} {K K' : Nat} {Q Q' : MachineState → α → Nat → Nat → Prop} (h : Amt image s i K Q) (hK : K ≤ K')
     (hQ : ∀ t a k n, k ≤ K → Q t a k n → Q' t a k n) : Amt image s i K' Q' :=
-  SimRun.conseq h hK fun t a _ ⟨k, h0, h1, h2, h3⟩ _ => ⟨k, h0.trans hK, h1, h2, hQ t a k _ h0 h3⟩
+  SafeSimRun.conseq h hK fun t a _ ⟨k, h0, h1, h2, h3⟩ _ => ⟨k, h0.trans hK, h1, h2, hQ t a k _ h0 h3⟩
 
 theorem Amt.pure {a : α} {K : Nat} {Q : MachineState → α → Nat → Nat → Prop} (h : Q s a 0 0) : Amt image s (pure a) K Q :=
-  (SimRun.of_steps_val a (Steps.refl s)).conseq (Nat.zero_le K) fun t b c ⟨ht, hb, hc⟩ _ => by subst ht hb hc; exact ⟨0, Nat.zero_le _, le_rfl, by simp, h⟩
+  (SafeSimRun.of_steps_val a (SafeSteps.refl s)).conseq (Nat.zero_le K) fun t b c ⟨ht, hb, hc⟩ _ => by subst ht hb hc; exact ⟨0, Nat.zero_le _, le_rfl, by simp, h⟩
 
-theorem Amt.steps {n cyc k1 : Nat} {i : OracleComp HashSpec α} {K : Nat} {Q : MachineState → α → Nat → Nat → Prop} (hs : Steps image s n cyc t) (h1 : n ≤ k1)
+theorem Amt.steps {n cyc k1 : Nat} {i : OracleComp HashSpec α} {K : Nat} {Q : MachineState → α → Nat → Nat → Prop} (hs : SafeSteps image s n cyc t) (h1 : n ≤ k1)
     (h2 : cyc ≤ k1) (h : Amt image t i K fun u a k m => Q u a (k1 + k) m) : Amt image s i (k1 + K) Q :=
-  (SimRun.steps_then hs h).conseq (by omega) fun u a c ⟨c', ⟨k, h3, h4, h5, hq⟩, _, hc⟩ _ => by
+  (SafeSimRun.steps_then hs h).conseq (by omega) fun u a c ⟨c', ⟨k, h3, h4, h5, hq⟩, _, hc⟩ _ => by
     subst hc; exact ⟨k1 + k, by omega, by simp only [ExecCost.add]; omega, by simp only [ExecCost.add, Nat.zero_add]; omega, by simpa [ExecCost.add] using hq⟩
 
 /-- The second part may use all that the first part left of `M`. -/
 theorem Amt.bind {i : OracleComp HashSpec α} {j : α → OracleComp HashSpec β} {K M : Nat} {P : MachineState → α → Nat → Nat → Prop}
     {Q : MachineState → β → Nat → Nat → Prop} (h : Amt image s i K P) (hK : K ≤ M)
     (h' : ∀ t a k m, k ≤ K → P t a k m → Amt image t (j a) (M - k) fun u b k' m' => Q u b (k + k') (m + m')) : Amt image s (i >>= j) M Q := by
-  intro fuel hfuel γ cont R hcont
-  rw [bind_assoc]
-  apply h fuel (hK.trans hfuel) (fun a => j a >>= cont) R
-  rintro t a c₁ ⟨⟨k, k0, k1, k2, hp⟩, o₁⟩ hst₁
-  apply h' t a k _ k0 hp (fuel - c₁.steps) (by omega) cont
-    (fun e b tb tc => R (e.charge c₁.cycles c₁.blocks) b (c₁.blocks + tb) (c₁.calls + tc))
-  rintro u b c₂ ⟨⟨k', l0, l1, l2, hq⟩, o₂⟩ hst₂
-  have hc := hcont u b (c₁.add c₂) ⟨⟨k + k', by omega, by simp only [ExecCost.add]; omega, by simp only [ExecCost.add, Nat.mul_add]; omega, hq⟩, o₁.bind o₂⟩
-    (by simp only [ExecCost.add]; omega)
-  rw [Nat.sub_sub]
-  refine hc.conseq ?_
-  intro e g x y hr
-  simpa [ExecCost.add, charge_charge, Nat.add_assoc] using hr
+  have hb := SafeSimRun0.bind_var (m₂ := fun _ _ c₁ => M - c₁.steps)
+    (P₂ := fun _ a c₁ u b c₂ =>
+      (∃ k k', k ≤ K ∧ c₁.steps ≤ k ∧ c₁.cycles ≤ ORACLE_QUERY_RISCV_CYCLES * c₁.blocks + k ∧
+        k' ≤ M - k ∧ c₂.steps ≤ k' ∧ c₂.cycles ≤ ORACLE_QUERY_RISCV_CYCLES * c₂.blocks + k' ∧
+        Q u b (k + k') (c₁.blocks + c₂.blocks)) ∧ Out (j a) b)
+    h hK (fun _ _ c₁ ⟨⟨k, k0, k1, _, _⟩, _⟩ _ => by omega)
+      (fun t a c₁ ⟨⟨k, k0, k1, k2, hp⟩, _⟩ _ =>
+       (h' t a k c₁.blocks k0 hp).conseq (by omega)
+         (fun u b c₂ ⟨k', l0, l1, l2, hq⟩ _ => ⟨k, k', k0, k1, k2, l0, l1, l2, hq⟩))
+  refine hb.conseq le_rfl ?_
+  rintro u b c ⟨t, a, c₁, c₂, ⟨_, o₁⟩, _, ⟨⟨k, k', k0, k1, k2, l0, l1, l2, hq⟩, o₂⟩, _, rfl⟩ _
+  exact ⟨⟨k + k', by omega, by simp only [ExecCost.add]; omega,
+    by simp only [ExecCost.add, Nat.mul_add]; omega, by simpa [ExecCost.add] using hq⟩, o₁.bind o₂⟩
 
 /-- Back to the form of the other routines. -/
 theorem Amt.run {i : OracleComp HashSpec α} {K B : Nat} {Q : MachineState → α → Nat → Nat → Prop} (h : Amt image s i K Q) (hB : ∀ t a k m, Q t a k m → m ≤ B) :
-    SimRun image s i K fun t a c => (∃ k m, k ≤ K ∧ Q t a k m) ∧ S2795.Machine.Specs.Cost c K B :=
-  SimRun.conseq h le_rfl fun t a c ⟨k, h0, _, h2, h3⟩ _ => ⟨⟨k, _, h0, h3⟩, by omega, hB _ _ _ _ h3⟩
+    SafeSimRun image s i K fun t a c => (∃ k m, k ≤ K ∧ Q t a k m) ∧ S2795.Machine.Specs.Cost c K B :=
+  SafeSimRun.conseq h le_rfl fun t a c ⟨k, h0, _, h2, h3⟩ _ => ⟨⟨k, _, h0, h3⟩, by omega, hB _ _ _ _ h3⟩
 
 /-! ### Subword unsigned loads from 8-byte aligned dwords (`lwu` / `lhu`) -/
 
-theorem ok_to_av4 {a : Word} (h : accessValid a 8 = true) : accessValid a 4 = true := by
-  simp only [accessValid, rangeValid, Bool.and_eq_true, decide_eq_true_eq] at h ⊢
+theorem ok_to_av4 {a : Word} (h : safeAccessValid a 8 = true) : safeAccessValid a 4 = true := by
+  have hav := safeAccessValid_accessValid h
+  have hsw := safeAccessValid_safeWord h
+  simp only [accessValid, rangeValid, Bool.and_eq_true, decide_eq_true_eq] at hav
   have hM : MEMORY_BYTES = 2 ^ 24 := rfl
-  omega
+  exact safeAccessValid_of_nat a 4 (by omega) (by omega) hsw
 
-theorem ok_to_av2_add {a : Word} (h : accessValid a 8 = true) {d : Nat} (hd : d = 2 ∨ d = 4 ∨ d = 6) :
-    accessValid (a + BitVec.ofNat 64 d) 2 = true := by
-  simp only [accessValid, rangeValid, Bool.and_eq_true, decide_eq_true_eq] at h ⊢
+theorem ok_to_av2_add {a : Word} (h : safeAccessValid a 8 = true) {d : Nat} (hd : d = 2 ∨ d = 4 ∨ d = 6) :
+    safeAccessValid (a + BitVec.ofNat 64 d) 2 = true := by
+  have hav := safeAccessValid_accessValid h
+  have hsw := safeAccessValid_safeWord h
+  simp only [accessValid, rangeValid, Bool.and_eq_true, decide_eq_true_eq] at hav
+  unfold SafeWord VM_LO VM_HI at hsw
   have hM : MEMORY_BYTES = 2 ^ 24 := rfl
   have ha : (a + BitVec.ofNat 64 d).toNat = a.toNat + d := by
     rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega)]; omega
-  rw [ha]; omega
+  exact safeAccessValid_of_nat _ 2 (by rw [ha]; omega) (by rw [ha]; omega)
+    (by unfold SafeWord VM_LO VM_HI; rw [ha]; rcases hsw with hsw | hsw; exact Or.inl (by omega); exact Or.inr (by omega))
 
 private theorem and7_toNat (x : Word) : (x &&& 7#64).toNat = x.toNat % 8 := by
   rw [BitVec.toNat_and]
@@ -420,21 +426,24 @@ theorem lhu_aligned_add6 (s : MachineState) {a : Word} (hal : a.toNat % 8 = 0) (
   have hx := (s.getMem a).isLt
   omega
 
-theorem ok_to_av2 {a : Word} (h : accessValid a 8 = true) : accessValid a 2 = true := by
+theorem ok_to_av2 {a : Word} (h : safeAccessValid a 8 = true) : safeAccessValid a 2 = true := by
+  have hav := safeAccessValid_accessValid h
+  have hsw := safeAccessValid_safeWord h
   have h1 : a.toNat % 8 = 0 ∧ a.toNat + 8 ≤ MEMORY_BYTES := by
-    unfold accessValid rangeValid at h; simp [Bool.and_eq_true] at h; omega
-  exact accessValid_of_nat a 2 (by omega) (by omega)
+    unfold accessValid rangeValid at hav; simp [Bool.and_eq_true] at hav; omega
+  exact safeAccessValid_of_nat a 2 (by omega) (by omega) hsw
 
-theorem ok_align8 {a : Word} (h : accessValid a 8 = true) : a.toNat % 8 = 0 := by
-  have := h; simp only [accessValid, Bool.and_eq_true, decide_eq_true_eq] at this; exact this.2
+theorem ok_align8 {a : Word} (h : safeAccessValid a 8 = true) : a.toNat % 8 = 0 := by
+  have hav := safeAccessValid_accessValid h
+  simp only [accessValid, Bool.and_eq_true, decide_eq_true_eq] at hav; exact hav.2
 
-theorem ok_sub16_align8 {a : Word} (h : accessValid (a + 16#64) 8 = true) : a.toNat % 8 = 0 := by
+theorem ok_sub16_align8 {a : Word} (h : safeAccessValid (a + 16#64) 8 = true) : a.toNat % 8 = 0 := by
   have h1 := ok_align8 h
   rw [BitVec.toNat_add] at h1
   have h16 : (16#64 : Word).toNat = 16 := rfl
   omega
 
-theorem ok_add22_av2 {a : Word} (h : accessValid (a + 16#64) 8 = true) : accessValid (a + 22#64) 2 = true := by
+theorem ok_add22_av2 {a : Word} (h : safeAccessValid (a + 16#64) 8 = true) : safeAccessValid (a + 22#64) 2 = true := by
   rw [show a + 22#64 = (a + 16#64) + 6#64 by rw [BitVec.add_assoc]; rfl]
   exact ok_to_av2_add h (Or.inr (Or.inr rfl))
 

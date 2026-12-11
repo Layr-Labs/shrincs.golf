@@ -27,7 +27,7 @@ def treeUW (F l : Nat) (opn : Nat) : List (Nat × Nat) :=
   uMem ++ [(0x1600, 0x1780), (0x3600, 0x38d0), (0x4000, 0x40a0), (0x4100, 0x4228), opR l (some opn), (0x100000 + 64, 0x100000 + 64 * 2 ^ htHeight l), (MS_STATE, MS_TAB_END), (F - 192, F + 112)]
 
 theorem treeU_run (hMs : MsUSpec) {s : MachineState} {F l tree M tr lf cr opn : Nat} {pr op mu tab : Word} {seed : BitVec 128} {pre : Option Pre} {ds : List Nat}
-    (C : TreeCtx s F l tree 0x100000 M pr op seed pre (some opn) ds) (hl3 : l < 3) (hFs : MS_TAB_END + 192 ≤ F) (htr : tree < 2 ^ 64) (hrt : tr < 2 ^ 64) (hlf : lf < htN (l + 1))
+    (C : TreeCtx s F l tree 0x100000 M pr op seed pre (some opn) ds) (hl3 : l < 3) (hFs : 0xe10000 + 192 ≤ F) (htr : tree < 2 ^ 64) (hrt : tr < 2 ^ 64) (hlf : lf < htN (l + 1))
     (hcr : cr < htCarryT (l + 1)) (hub : UBAt s l tr lf cr mu) (hup : UpAt s l mu)
     (hpc : s.pc = SG_PC_ht_tree) (hgp : s.getReg .x3 = 0x1000#64) (hsp : s.getReg .x2 = BitVec.ofNat 64 (F + 112)) (htab : MsTabAt s tab l) (ht8 : tab.toNat % 8 = 0) (htlo : F + 112 ≤ tab.toNat)
     (hthi : tab.toNat + 640 ≤ MEMORY_BYTES) (ha0 : s.getReg .x10 = BitVec.ofNat 64 l) (ha1 : s.getReg .x11 = BitVec.ofNat 64 tree)
@@ -46,7 +46,6 @@ theorem treeU_run (hMs : MsUSpec) {s : MachineState} {F l tree M tr lf cr opn : 
   have hF := C.Flo; have hFh := C.Fhi; have hH := C.hH; have hF8 := C.F8
   have hmb : MEMORY_BYTES = 16777216 := rfl
   have hoR := opR_bd C.hl (some opn)
-  simp only [MS_TAB_END] at hFs
   obtain ⟨Y, hY⟩ : ∃ Y, Y = PC * mTop l := ⟨_, rfl⟩
   rw [← hY]
   obtain ⟨t1, k1, hk1, a1, p1, r1, m1, R1, S1, z1⟩ := trP_spec hT treeP_SG s hpc hgp hsp C.F8 (by omega) C.Fhi ha0 ha1 ha2 ha3 ha4 ha5
@@ -112,7 +111,7 @@ theorem treeU_run (hMs : MsUSpec) {s : MachineState} {F l tree M tr lf cr opn : 
       rw [b2, show 32 * (2 * i) = 64 * i by omega, BitVec.ofNat_add] at g1
       rw [b4, show 32 * (2 * i + 1) = 64 * i + 32 by omega, BitVec.ofNat_add] at g2
       exact ⟨g1, g2⟩)
-    ⟨by rw [sp4n]; exact hF8, by rw [sp4n]; simp only [MS_TAB_END]; omega, by rw [sp4n]; omega⟩
+    ⟨by rw [sp4n]; exact hF8, by rw [sp4n]; omega, by rw [sp4n]; omega⟩
     ((k4 _ (by decide)).trans (x10.trans (I2.tab.trans ha6))) ((k4 _ (by decide)).trans x11) ((k4 _ (by decide)).trans x12)
   simp only [hnds]
   refine steps_run (m := msCyc l + Y + (mTop l + (htShape l).hard) + 15) (a3.trans a4) ?_ (by omega)
@@ -168,7 +167,6 @@ theorem htTreeU_spec (hMs : MsUSpec) : HtTreeUSpec := by
   intro s seed l tree tr lf cr pre opn ds m mu tab hpc hgp hl3 htr hrt hlf hcr hub hup hm hm8 hmlo hmhi htab ht8 htlo hthi hseed hp1 hp2 hp3 hp4 ho1 ho2 hwd hds hsp ha0 ha1 ha2 ha3 ha4 ha5 ha6
   have hl : l < 4 := by omega
   obtain ⟨hs8, hslo, hshi⟩ := hsp
-  simp only [MS_TAB_END] at hslo
   have hmb : MEMORY_BYTES = 16777216 := rfl
   obtain ⟨F, hF⟩ : ∃ F, (s.getReg .x2).toNat = F + 112 := ⟨(s.getReg .x2).toNat - 112, by omega⟩
   have hx2 : s.getReg .x2 = BitVec.ofNat 64 (F + 112) := by rw [← hF, BitVec.ofNat_toNat, BitVec.setWidth_eq]
@@ -193,7 +191,7 @@ theorem htTreeU_spec (hMs : MsUSpec) : HtTreeUSpec := by
     · refine ⟨fun h => ?_, by rintro ⟨⟩; rfl⟩
       by_contra hne
       exact TreeT.ofNat_ne (by omega) (by omega) (fun e => hne (congrArg some e.symm)) h
-  refine (TreeT.treeU_run hMs C hl3 (by simp only [MS_TAB_END]; omega) htr hrt hlf hcr hub hup hpc hgp hx2 htab ht8 (by omega) hthi ha0 ha1 ha2 ha3 ha4 (ha5.trans hMe.symm) ha6).conseq le_rfl ?_
+  refine (TreeT.treeU_run hMs C hl3 (by omega) htr hrt hlf hcr hub hup hpc hgp hx2 htab ht8 (by omega) hthi ha0 ha1 ha2 ha3 ha4 (ha5.trans hMe.symm) ha6).conseq le_rfl ?_
   rintro t r c ⟨h1, h2⟩ _
   refine ⟨?_, h2⟩
   rw [stk, hF, show F + 112 - 304 = F - 192 by omega]

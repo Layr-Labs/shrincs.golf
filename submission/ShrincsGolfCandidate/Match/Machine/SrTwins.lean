@@ -7,7 +7,7 @@ namespace ShrincsGolfCandidate.S2769.Machine.Sr
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.Specs
 
 set_option maxRecDepth 8000
 
@@ -123,10 +123,12 @@ abbrev clT : List Reg := [.x5, .x6, .x10, .x17, .x29, .x30]
 
 open Classical in
 /-- **`so_twin`.** Equal neighbours of the rest `x :: l` get the mark. -/
-theorem twinS (hc : CodeAt image b CODE_sort) {eb m : Nat} {K : Nat → Nat} (e8 : eb % 8 = 0) (eB : eb + 24 * m ≤ MEMORY_BYTES) : ∀ (l : List Nat) {s : MachineState} {x a : Nat},
-    s.pc = ad b 51 → s.getReg .x10 = BitVec.ofNat 64 a → s.getReg .x12 = BitVec.ofNat 64 (a + 8 * l.length) → a % 8 = 0 → a + 8 * l.length + 8 ≤ MEMORY_BYTES →
+theorem twinS (hc : CodeAt image b CODE_sort) {eb m : Nat} {K : Nat → Nat} (e8 : eb % 8 = 0) (eB : eb + 24 * m ≤ 0xe00000) : ∀ (l : List Nat) {s : MachineState} {x a : Nat},
+    s.pc = ad b 51 → s.getReg .x10 = BitVec.ofNat 64 a → s.getReg .x12 = BitVec.ofNat 64 (a + 8 * l.length) → a % 8 = 0 → a + 8 * l.length + 8 ≤ 0xe00000 →
     (a + 8 * l.length + 8 ≤ eb ∨ eb + 24 * m ≤ a) → Arr s a (ptr eb (x :: l)) → (∀ j ∈ x :: l, j < m) → (x :: l).Nodup → Ks s eb m K →
     ∃ t k, k ≤ 14 * l.length + 1 ∧ Stp image b k 65 clT s t ∧ t.getReg .x17 = (if ∃ j, tw K (x :: l) j then 1#64 else s.getReg .x17) ∧ Mk eb m (tw K (x :: l)) s t := by
+  have hMB : MEMORY_BYTES = 0x1000000 := rfl
+  have hM : MEMORY_BYTES = 2 ^ 24 := rfl
   intro l
   induction l with
   | nil =>
@@ -196,7 +198,7 @@ theorem twinS (hc : CodeAt image b CODE_sort) {eb m : Nat} {K : Nat → Nat} (e8
               · exact q2 e
               · exact q1 e
         obtain ⟨z, k', hk', hz, z17, mz⟩ := ih (s := w) (x := y) (a := a + 8) hw.pc ((hw.keep .x10).trans v10) (by rw [j3.keep .x12, r12]; congr 1; omega) (by omega)
-          (by omega) (by omega) (mk1.arr eB (by simp only [List.length_map]; omega) (by simp only [List.length_map]; omega) hA1) (fun j hj => hn j (List.mem_cons_of_mem _ hj)) (List.nodup_cons.mp hd).2 (mk1.ks eB hK)
+          (by omega) (by omega) (mk1.arr (by omega) (by simp only [List.length_map]; omega) (by simp only [List.length_map]; omega) hA1) (fun j hj => hn j (List.mem_cons_of_mem _ hj)) (List.nodup_cons.mp hd).2 (mk1.ks (by have : MEMORY_BYTES = 0x1000000 := rfl; omega) hK)
         refine ⟨z, 1 + 6 + 3 + 4 + k', by omega, j3.trans hz clT, ?_, mk1.trans mz (fun j => by simp [tw, hk])⟩
         rw [z17, w17, ite_self, if_pos ⟨x, Or.inl ⟨hk, Or.inl rfl⟩⟩]
       · rw [if_neg c2] at j2
@@ -210,9 +212,10 @@ theorem twinS (hc : CodeAt image b CODE_sort) {eb m : Nat} {K : Nat → Nat} (e8
 theorem subL : ∀ r ∈ Reg.x12 :: clP, r ∈ leafClob := by decide
 
 /-- **`so_fill`.** -/
-theorem fillS (hc : CodeAt image b CODE_sort) {a eb m : Nat} (a8 : a % 8 = 0) (ab : a + 8 * m + 8 ≤ MEMORY_BYTES) : ∀ (N : Nat) {s : MachineState} {i : Nat}, i + N + 1 = m → s.pc = ad b 4 →
+theorem fillS (hc : CodeAt image b CODE_sort) {a eb m : Nat} (a8 : a % 8 = 0) (ab : a + 8 * m + 8 ≤ 0xe00000) : ∀ (N : Nat) {s : MachineState} {i : Nat}, i + N + 1 = m → s.pc = ad b 4 →
     s.getReg .x5 = BitVec.ofNat 64 (a + 8 * i) → s.getReg .x6 = BitVec.ofNat 64 (a + 8 * m) → s.getReg .x13 = BitVec.ofNat 64 (eb + 24 * i) →
     ∃ t, Stp image b (4 * (N + 1)) 8 [.x5, .x13] s t ∧ Arr t (a + 8 * i) (ptr eb (List.range' i (N + 1))) ∧ MemEqOutside [(a + 8 * i, a + 8 * m)] s t := by
+  have hM : MEMORY_BYTES = 2 ^ 24 := rfl
   intro N
   induction N with
   | zero =>
@@ -240,7 +243,7 @@ open Classical in
 is set exactly where a value occurs twice, and a7 tells if there is such an entry. -/
 theorem sort_spec (hc : CodeAt image b CODE_sort) {s : MachineState} {a c eb m : Nat} (g : Geo a c eb m) (hpc : s.pc = b) (r25 : s.getReg .x25 = BitVec.ofNat 64 m)
     (r10 : s.getReg .x10 = BitVec.ofNat 64 a) (r11 : s.getReg .x11 = BitVec.ofNat 64 c) (r13 : s.getReg .x13 = BitVec.ofNat 64 eb) (r17 : s.getReg .x17 = 0#64) :
-    ∃ t k, k ≤ Nat.clog 2 m * (16 * m + 21) + 36 * m + 3 ∧ Steps image s k k t ∧
+    ∃ t k, k ≤ Nat.clog 2 m * (16 * m + 21) + 36 * m + 3 ∧ SafeSteps image s k k t ∧
       t.getReg .x17 = (if ∃ j < m, Dup (keyAt s eb) m j then 1#64 else 0#64) ∧
       (∀ j < m, t.getMem (BitVec.ofNat 64 (eb + 24 * j)) = s.getMem (BitVec.ofNat 64 (eb + 24 * j)) ∧
         t.getMem (BitVec.ofNat 64 (eb + 24 * j + 8)) = s.getMem (BitVec.ofNat 64 (eb + 24 * j + 8)) ∧
@@ -254,8 +257,8 @@ theorem sort_spec (hc : CodeAt image b CODE_sort) {s : MachineState} {a c eb m :
   rw [r25, bv_shl_ofNat_eq _ 3 (by omega) (by omega)] at h1 e12
   -- the return
   have fin : ∀ (t : MachineState) (k : Nat), Stp image b k 65 (.x12 :: clP) s t →
-      ∃ u, Steps image s (k + 1) (k + 1) u ∧ (∀ r, u.getReg r = t.getReg r) ∧ (∀ w, u.getMem w = t.getMem w) ∧ u.pc = s.getReg .x1 &&& ~~~1#64 := fun t k h =>
-    ⟨_, h.run.trans (Steps.of_ret hc 65 rfl t h.pc), fun r => MachineState.getReg_setPC .., fun w => MachineState.getMem_setPC .., by rw [← h.keep .x1]; rfl⟩
+      ∃ u, SafeSteps image s (k + 1) (k + 1) u ∧ (∀ r, u.getReg r = t.getReg r) ∧ (∀ w, u.getMem w = t.getMem w) ∧ u.pc = s.getReg .x1 &&& ~~~1#64 := fun t k h =>
+    ⟨_, h.run.trans (SafeSteps.of_ret hc 65 rfl t h.pc), fun r => MachineState.getReg_setPC .., fun w => MachineState.getMem_setPC .., by rw [← h.keep .x1]; rfl⟩
   rcases Nat.eq_zero_or_pos m with rfl | hm
   · rw [if_pos (by simp)] at h1
     obtain ⟨u, su, ru, mu, pu⟩ := fin s1 2 ⟨h1.run, h1.pc, h1.regs.mono (by decide)⟩
@@ -280,7 +283,7 @@ theorem sort_spec (hc : CodeAt image b CODE_sort) {s : MachineState} {a c eb m :
   rw [← hN, ← List.range_eq_range'] at a3
   obtain ⟨s5, k5, l, a', hk5, h5, ha', f10, a5, p5, t5, K5, o5⟩ := passS hc (Nat.clog 2 m) (s := s4) (w := 1) (R := m) (l := List.range m) g (by omega) (by omega)
     (by rw [Nat.one_mul]; exact Nat.le_pow_clog (by omega) m) (by omega) List.length_range h4.pc e14 f12 (by rw [k4 _ (by simp), r10]) (by rw [k4 _ (by simp), r11]) (a3.same m4)
-    (fun x hx => List.mem_range.mp hx) (K0.out o4 eB g.ae.symm) (runs_one _ _)
+    (fun x hx => List.mem_range.mp hx) (K0.out o4 (by have : MEMORY_BYTES = 2 ^ 24 := rfl; omega) g.ae.symm) (runs_one _ _)
   obtain ⟨s6, h6, g12, g17, m6⟩ := sT0 hc s5 h5.pc
   have hl : l.length = m := by rw [p5.length_eq, List.length_range]
   obtain ⟨x, l, rfl⟩ : ∃ x l', l = x :: l' := by
@@ -288,7 +291,7 @@ theorem sort_spec (hc : CodeAt image b CODE_sort) {s : MachineState} {a c eb m :
     | nil => simp at hl; omega
     | cons x l => exact ⟨x, l, rfl⟩
   rw [List.length_cons] at hl
-  have ga : a' % 8 = 0 ∧ a' + 8 * m + 8 ≤ MEMORY_BYTES ∧ (a' + 8 * m ≤ eb ∨ eb + 24 * m ≤ a') := by
+  have ga : a' % 8 = 0 ∧ a' + 8 * m + 8 ≤ 0xe00000 ∧ (a' + 8 * m ≤ eb ∨ eb + 24 * m ≤ a') := by
     rcases ha' with rfl | rfl
     · exact ⟨g.a8, ab, g.ae⟩
     · exact ⟨g.c8, cb, g.ce⟩
@@ -313,9 +316,9 @@ theorem sort_spec (hc : CodeAt image b CODE_sort) {s : MachineState} {a c eb m :
   refine ⟨u, _, ?_, su, ?_, fun j hj => ⟨?_, ?_, ?_⟩, pu, fun r hr => ?_, fun w hw => ?_⟩
   · omega
   · rw [ru, g7, g17]; simp only [tw']
-  · rw [mu, mk7.other eB (by omega) (fun i hi => by omega), hE _ (by omega) (by omega)]
-  · rw [mu, mk7.other eB (by omega) (fun i hi => by omega), hE _ (by omega) (by omega)]
-  · rw [mu, mk7.last eB hj, hE _ (by omega) (by omega)]; simp only [tw', hj, true_and]
+  · rw [mu, mk7.other (by have : MEMORY_BYTES = 2 ^ 24 := rfl; omega) (by omega) (fun i hi => by omega), hE _ (by omega) (by omega)]
+  · rw [mu, mk7.other (by have : MEMORY_BYTES = 2 ^ 24 := rfl; omega) (by omega) (fun i hi => by omega), hE _ (by omega) (by omega)]
+  · rw [mu, mk7.last (by have : MEMORY_BYTES = 2 ^ 24 := rfl; omega) hj, hE _ (by omega) (by omega)]; simp only [tw', hj, true_and]
   · rw [ru]; exact j7.regs r (fun h => hr (subL r h))
   · rw [mu, mk7 w, if_neg, o6 w (fun r hr => hw r (by simp at hr ⊢; tauto))]
     rintro ⟨j, hj, -, rfl⟩

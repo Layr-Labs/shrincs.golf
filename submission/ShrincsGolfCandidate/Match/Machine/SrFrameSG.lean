@@ -17,7 +17,7 @@ namespace Sr
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open ShrincsGolfCandidate.S2795.Machine.Base
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe
 
 theorem searchAt_sg : SearchAt signImage SG_B_ms_search := by
   have h := CodeAt.sub codeAt_SG_ms_search 20 282 (by decide +kernel)
@@ -34,7 +34,7 @@ namespace ShrincsGolfCandidate.S2769.Machine.Sr.Top
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
@@ -54,12 +54,12 @@ private theorem tEs_sg (s : MachineState) (hpc : s.pc = ad SG_B_ms_search 21) (h
     rw [show (CODE_SG_ms_search.drop 2).take 4 = bS 14 4 from by decide +kernel,
       show SG_PC_ms_search + BitVec.ofNat 64 (4 * 2) = ad SG_B_ms_search 21 from by decide] at h
     exact h
-  refine ⟨_, ⟨symRun_reloc kEs rfl hc s hpc (by simp only [Result.obligs, kEs.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BitVec.add_zero]; exact h0), ?_, SymState.regsPreserved rfl s _⟩,
+  refine ⟨_, ⟨symRun_safe_reloc kEs rfl hc s hpc (by simp only [Result.obligsSafe, kEs.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, BitVec.add_zero]; exact h0), ?_, SymState.regsPreserved rfl s _⟩,
     (rfl), (rfl), (rfl), fun a => by simp only [SymState.toState_getMem, kEs.res, memEval, Addr.eval, E.eval, BitVec.add_zero] <;> rfl⟩
   rw [SymState.toState_pc]; dsimp only [kEs.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
 
 theorem ok_nat {a : Word} (h : Ok a) : a.toNat % 8 = 0 ∧ a.toNat + 8 ≤ MEMORY_BYTES := by
-  have h' : (decide (a.toNat + 8 ≤ MEMORY_BYTES) && decide (a.toNat % 8 = 0)) = true := h
+  have h' : (decide (a.toNat + 8 ≤ MEMORY_BYTES) && decide (a.toNat % 8 = 0)) = true := safeAccessValid_accessValid h
   simp only [Bool.and_eq_true, decide_eq_true_eq] at h'
   exact ⟨h'.2, h'.1⟩
 
@@ -149,10 +149,11 @@ theorem frameIn_sg : FrameIn id Pre signImage SG_B_ms_search SG_PC_ms_search := 
   have k88 : s.getReg .x2 + 18446744073709551560#64 = BitVec.ofNat 64 (T.F + 88) := spk P.sp (by omega) rfl (by decide)
   have k96 : s.getReg .x2 + 18446744073709551568#64 = BitVec.ofNat 64 (T.F + 96) := spk P.sp (by omega) rfl (by decide)
   have k104 : s.getReg .x2 + 18446744073709551576#64 = BitVec.ofNat 64 (T.F + 104) := spk P.sp (by omega) rfl (by decide)
-  obtain ⟨t1, st1, p1, x2, r1, sl, ou⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_ms_search 0 2 (by decide +kernel)) 0 (by decide) 0xf70#12 0x222c#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide)
+  obtain ⟨t1, st1, p1, x2, r1, sl, ou⟩ := SgSave.pro_spec_safe (CodeAt.sub codeAt_SG_ms_search 0 2 (by decide +kernel)) 0 (by decide) 0xf70#12 8748#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide)
     s (hpc.trans (by decide)) T.F (by rw [show signExtend12 0xf70#12 = 18446744073709551472#64 from by decide, k0, Nat.add_zero]) F8 (by omega)
+    (fun i _ hi => Or.inr (by rw [bv_ofNat_toNat_of_lt (by omega)]; unfold VM_HI; omega))
   have q104 : t1.getReg .x2 + 104#64 = BitVec.ofNat 64 (T.F + 104) := by rw [x2, bv_ofNat_add]
-  obtain ⟨s1, ⟨st2, tp, tr⟩, g9, g18, g19, m2⟩ := tEs_sg t1 (p1.trans (by decide)) (by rw [q104]; exact ok (by omega) (by omega))
+  obtain ⟨s1, ⟨st2, tp, tr⟩, g9, g18, g19, m2⟩ := tEs_sg t1 (p1.trans (by decide)) (by rw [q104]; exact ok (by omega) (by omega) (Or.inr (by omega)))
   have h1 : Stp signImage SG_B_ms_search 20 25 ([.x2, .x9, .x18, .x19] ++ [.x29]) s s1 :=
     ⟨st1.trans st2, tp, fun r hr => by rw [tr r (by revert hr; cases r <;> decide), r1 r (by revert hr; cases r <;> decide) (by revert hr; cases r <;> decide)]⟩
   have m1 : ∀ a, s1.getMem a = if a = BitVec.ofNat 64 (T.F + 104) then s.getReg .x10 else if a = BitVec.ofNat 64 (T.F + 96) then s.getReg .x27 else if a = BitVec.ofNat 64 (T.F + 88) then s.getReg .x26 else if a = BitVec.ofNat 64 (T.F + 80) then s.getReg .x25 else if a = BitVec.ofNat 64 (T.F + 72) then s.getReg .x24 else if a = BitVec.ofNat 64 (T.F + 64) then s.getReg .x23 else if a = BitVec.ofNat 64 (T.F + 56) then s.getReg .x22 else if a = BitVec.ofNat 64 (T.F + 48) then s.getReg .x21 else if a = BitVec.ofNat 64 (T.F + 40) then s.getReg .x20 else if a = BitVec.ofNat 64 (T.F + 32) then s.getReg .x19 else if a = BitVec.ofNat 64 (T.F + 24) then s.getReg .x18 else if a = BitVec.ofNat 64 (T.F + 16) then s.getReg .x9 else if a = BitVec.ofNat 64 (T.F + 8) then s.getReg .x8 else if a = BitVec.ofNat 64 T.F then s.getReg .x1 else s.getMem a := fun a => by
@@ -202,7 +203,7 @@ theorem frameIn_sg : FrameIn id Pre signImage SG_B_ms_search SG_PC_ms_search := 
 
 /-- **Exit of `ms_search` in sign**: `addi t0, sp, 144 ; j restore`, the thirteen loads, `addi sp, t0, 0 ; ret`. -/
 theorem leave_sg : Leave signImage SG_B_ms_search 17 := fun s hpc h0 h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 => by
-  have r1 := symRun_reloc kXs rfl (CodeAt.sub codeAt_SG_ms_search 302 2 (by decide +kernel)) s (hpc.trans (by decide)) (by trivial)
+  have r1 := symRun_safe_reloc kXs rfl (CodeAt.sub codeAt_SG_ms_search 302 2 (by decide +kernel)) s (hpc.trans (by decide)) (by trivial)
   set u := kXs.res.st.toState s _ with hu
   have ur : RegsPreserved [.x5] s u := SymState.regsPreserved rfl s _
   have um : ∀ a, u.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
@@ -210,14 +211,14 @@ theorem leave_sg : Leave signImage SG_B_ms_search 17 := fun s hpc h0 h1 h2 h3 h4
   have u5 : u.getReg .x5 = s.getReg .x2 + 144#64 := by
     rw [hu, SymState.toState_getReg]; simp [kXs.res, RegFile.get, E.eval, BinOp.eval]
   have up : u.pc = SG_PC_restore + BitVec.ofNat 64 (4 * 0) := by rw [hu, SymState.toState_pc]; dsimp only [kXs.res, E.eval]; rfl
-  have r2 := symRun_reloc kXr rfl (CodeAt.sub codeAt_SG_restore 0 14 (by decide)) u up (by
-    simp only [Result.obligs, kXr.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, BitVec.add_zero, u2]
+  have r2 := symRun_safe_reloc kXr rfl (CodeAt.sub codeAt_SG_restore 0 14 (by decide)) u up (by
+    simp only [Result.obligsSafe, kXr.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, BinOp.eval, BitVec.add_zero, u2]
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> with_reducible assumption)
   set v := kXr.res.st.toState u _ with hv
   have vr : RegsPreserved [.x2, .x1, .x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27] u v := SymState.regsPreserved rfl u _
   have vm : ∀ a, v.getMem a = u.getMem a := SymState.memEq_of_nil rfl u _
   have vp : v.pc = SG_PC_restore + BitVec.ofNat 64 (4 * 14) := by rw [hv, SymState.toState_pc]; exact bv_reloc_off _ _ _ _ (by simp [kXr.res, E.eval])
-  have r3 := Steps.of_ret codeAt_SG_restore 14 rfl v vp
+  have r3 := SafeSteps.of_ret codeAt_SG_restore 14 rfl v vp
   have ld : ∀ (r : Reg) (o : Nat), v.getReg r = u.getMem (u.getReg .x2 + BitVec.ofNat 64 o) → v.getReg r = s.getMem (s.getReg .x2 + BitVec.ofNat 64 o) := by
     intro r o h; rw [h, u2, um]
   have g1 : v.getReg .x1 = s.getMem (s.getReg .x2) := by
@@ -238,7 +239,7 @@ theorem leave_sg : Leave signImage SG_B_ms_search 17 := fun s hpc h0 h1 h2 h3 h4
   have g2 : v.getReg .x2 = s.getReg .x2 + 144#64 := by
     rw [← u5, hv, SymState.toState_getReg]; simp [kXr.res, RegFile.get, E.eval, BinOp.eval]
   clear_value v u
-  have s17 : Steps signImage s 17 17 (v.setPC (v.getReg .x1 &&& ~~~1#64)) := (r1.trans r2).trans r3
+  have s17 : SafeSteps signImage s 17 17 (v.setPC (v.getReg .x1 &&& ~~~1#64)) := (r1.trans r2).trans r3
   refine ⟨_, s17, ?_, fun r hr => ?_, ?_⟩
   · show v.getReg .x1 &&& ~~~1#64 = _
     rw [g1]

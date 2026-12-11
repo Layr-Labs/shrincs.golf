@@ -43,10 +43,10 @@ theorem vf_rodec (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2
       t.getReg .x3 = 0x1000#64 ∧ t.getReg .x4 = 0x1000000#64 ∧ VfTabsAt t ∧
       (∀ a : Word, a.toNat < RO_R0 → t.getMem a = s.getMem a) ∧
       RegsPreserved [.x1, .x2, .x3, .x4, .x5, .x6, .x7, .x10, .x28, .x29, .x30, .x31] s t := by
-  have hfC : fetch verifyImage s = some (.base (.JAL .x1 0x1058#21)) := by
+  have hfC : fetch verifyImage s = some (.base (.JAL .x1 4184#21)) := by
     rw [CodeAt.fetch_at codeAt_VF_vf_start 0 0x058010ef#32 rfl s (by rw [hpc]; decide)]; rfl
   have h1 := Steps.of_jal_ra hfC
-  set s1 := (s.setReg .x1 (s.pc + 4#64)).setPC (s.pc + signExtend21 0x1058#21) with hs1
+  set s1 := (s.setReg .x1 (s.pc + 4#64)).setPC (s.pc + signExtend21 4184#21) with hs1
   have hs1r : RegsPreserved [.x1] s s1 := fun r hr => by
     rw [hs1, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (Ne.symm (by simpa using hr))]
   have hs1m : ∀ a, s1.getMem a = s.getMem a := fun a => by

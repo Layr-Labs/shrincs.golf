@@ -2,9 +2,6 @@ import ShrincsGolfCandidate.Match.Machine.Defs
 
 namespace ShrincsGolfCandidate.S2769.Machine.TailLZ
 
-private def CODE_tail_lz_vf_head : List (BitVec 32) := [
-  0x01000fb7#32, 0x00010e83#32, 0x00110113#32, 0x960ec263#32, 0x01d30023#32, 0x00130313#32]
-
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
@@ -59,7 +56,7 @@ theorem tailPl_get : ∀ i < 125, tailPl.getD i 0#8 = vfDataQ.getD (288 + i) 0#8
 theorem tokStepsFrom_unsplit : tokStepsFrom false 0 96 = 3870 := by decide +kernel
 theorem tokStepsFrom_split : tokStepsFrom true 0 96 = 3832 := by decide +kernel
 
-/-- Each token is well-formed, reproduces `tailRaw`, and never overwrites unread bytes of `tailPl` (for any `srcBase ≥ 0xffff80`). -/
+/-- Each token is well-formed, reproduces `tailRaw`, and never overwrites unread bytes of `tailPl` (for any `srcBase ≥ 0xffff70`). -/
 abbrev TokOk (k : Nat) : Prop :=
   let d0 := tokDst k
   let d1 := tokDst (k + 1)
@@ -67,7 +64,7 @@ abbrev TokOk (k : Nat) : Prop :=
   let s1 := tokSrc (k + 1)
   let b := tailPl.getD s0 0#8
   d0 < d1 ∧ d1 ≤ 600 ∧ s0 < s1 ∧ s1 ≤ 125 ∧
-  (s1 < 125 → 0xfffda8 + d1 ≤ 0xffff80 + s1) ∧
+  (s1 < 125 → 0xfffda8 + d1 ≤ 0xffff70 + s1) ∧
   (if BitVec.slt (b.signExtend 64) 0#64 = true then
     let dist := (tailPl.getD (s0 + 1) 0#8).toNat
     s1 = s0 + 2 ∧
@@ -377,7 +374,7 @@ private theorem cp_loop {image : Image} {Rm : Word} (hm : CodeAt image Rm matchW
 /-! ### Single token step & 96-token induction (unified for split and unsplit) -/
 
 private theorem tok_step {image : Image} {R Rm : Word} {split : Bool} (hc : SplitCode image R Rm split)
-    (srcBase : Nat) (hge : 0xffff80 ≤ srcBase) (hle : srcBase + 125 ≤ 0x1000000)
+    (srcBase : Nat) (hge : 0xffff70 ≤ srcBase) (hle : srcBase + 125 ≤ 0x1000000)
     (k : Nat) (hk : k < 96) (s : MachineState)
     (hpc : s.pc = R + 4#64)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 (srcBase + tokSrc k))
@@ -690,7 +687,7 @@ private theorem tok_step {image : Image} {R Rm : Word} {split : Bool} (hc : Spli
           hr3 (by decide) (by decide) (c := [.x2, .x5, .x6, .x29, .x30])).trans hreg4 (by decide) (by decide))
 
 private theorem tok_loop {image : Image} {R Rm : Word} {split : Bool} (hc : SplitCode image R Rm split)
-    (srcBase : Nat) (hge : 0xffff80 ≤ srcBase) (hle : srcBase + 125 ≤ 0x1000000) :
+    (srcBase : Nat) (hge : 0xffff70 ≤ srcBase) (hle : srcBase + 125 ≤ 0x1000000) :
     ∀ n k (s : MachineState), k + n = 95 →
       s.pc = R + 4#64 →
       s.getReg .x2 = BitVec.ofNat 64 (srcBase + tokSrc k) →
@@ -727,7 +724,7 @@ private theorem tok_loop {image : Image} {R Rm : Word} {split : Bool} (hc : Spli
       hreg1.trans hreg2 (fun _ h => h) (fun _ h => h)⟩
 
 theorem run_gen {image : Image} {R Rm : Word} {split : Bool} (hc : SplitCode image R Rm split)
-    (srcBase : Nat) (hge : 0xffff80 ≤ srcBase) (hle : srcBase + 125 ≤ 0x1000000)
+    (srcBase : Nat) (hge : 0xffff70 ≤ srcBase) (hle : srcBase + 125 ≤ 0x1000000)
     (s : MachineState) (hpc : s.pc = R)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 srcBase)
     (ht1 : s.getReg .x6 = 0xfffda8#64)
@@ -775,7 +772,7 @@ theorem run_gen {image : Image} {R Rm : Word} {split : Bool} (hc : SplitCode ima
   exact htbytes (8 * k + j) (by omega)
 
 theorem run {image : Image} {R : Word} (hcode : CodeAt image R CODE_tail_lz)
-    (srcBase : Nat) (hge : 0xffff80 ≤ srcBase) (hle : srcBase + 125 ≤ 0x1000000)
+    (srcBase : Nat) (hge : 0xffff70 ≤ srcBase) (hle : srcBase + 125 ≤ 0x1000000)
     (s : MachineState) (hpc : s.pc = R)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 srcBase)
     (ht1 : s.getReg .x6 = 0xfffda8#64)

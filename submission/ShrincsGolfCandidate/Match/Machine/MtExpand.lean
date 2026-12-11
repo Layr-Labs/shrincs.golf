@@ -1,4 +1,4 @@
-import ShrincsGolfCandidate.Match.Machine.TailLZ
+import ShrincsGolfCandidate.Match.Machine.NibbleTail
 import ShrincsGolfCandidate.Match.Machine.Rod
 
 namespace ShrincsGolfCandidate.S2769.Machine.MtExpand
@@ -15,7 +15,7 @@ set_option maxRecDepth 8000
 def words : List (BitVec 32) := [
   0x00ffe337#32, 0x4f030313#32, 0x02100f93#32, 0x00100293#32, 0x008ffe93#32, 0xfff00e13#32, 0x0ff30f13#32, 0x0012f393#32, 0x0012d293#32, 0x00038863#32,
   0x02028a63#32, 0x001e0e13#32, 0xfe0e96e3#32, 0x01c30023#32, 0x00130313#32, 0xffe310e3#32, 0x00030023#32, 0x00130313#32, 0xff5f8f93#32, 0x000fce63#32,
-  0xfc0f90e3#32, 0xb3010313#32, 0xfb9ff06f#32, 0x00013283#32, 0x00810113#32, 0xfb9ff06f#32]
+  0xfc0f90e3#32, 0xb3810313#32, 0xfb9ff06f#32, 0x00013283#32, 0x00810113#32, 0xfb9ff06f#32]
 
 private theorem wordOfBytes (s : MachineState) (a : Nat) (hal : a % 8 = 0)
     (hra : a + 8 < 2 ^ 64) (w : Word)
@@ -115,7 +115,7 @@ private theorem endDoneMem : endDoneRun.res.st.mem = [] := rfl
 private theorem endNextMem : endNextRun.res.st.mem = [] := rfl
 private theorem endMtMem : endMtRun.res.st.mem = [] := rfl
 
-private def src (k : Nat) : Word := BitVec.ofNat 64 (0xfffdc8 + 8 * k)
+private def src (k : Nat) : Word := BitVec.ofNat 64 (0xfffdc0 + 8 * k)
 private def entry (k : Nat) : Word := bytesToWordLE ((mtPacked.drop (8 * k)).take 8)
 
 private def tabBase : Nat → Nat
@@ -381,7 +381,7 @@ private theorem one {image : Image} {R : Word} (hc : CodeAt image R words)
   | reload =>
     simp only [good, decide_eq_true_eq] at g
     obtain ⟨ht, hi, hk⟩ := g
-    obtain ⟨u, hu, up, u5, ur, um⟩ := ld_step (A := 0xfffdc8 + 8 * k) (by decide)
+    obtain ⟨u, hu, up, u5, ur, um⟩ := ld_step (A := 0xfffdc0 + 8 * k) (by decide)
       (show fetch image s = some (.base (.LD .x5 .x2 0#12)) by
         rw [CodeAt.fetch_at hc 23 0x00013283#32 rfl s h.pc]; rfl) h.sp (by omega) (by omega)
     have ue : u.getReg .x5 = entry k := u5.trans (h.mem.1 k hk)
@@ -537,8 +537,8 @@ private theorem one {image : Image} {R : Word} (hc : CodeAt image R words)
       refine ⟨t, ((hs.trans stD).trans stN).trans stM, ⟨?_,
         (kp3 .x2 (by decide)).trans ((kp2 .x2 (by decide)).trans ((kp1 .x2 (by decide)).trans h.sp)),
         fun _ => by
-          change u2.getReg .x2 + 0xfffffffffffffb30#64 = pos 3 0
-          rw [(kp2 .x2 (by decide)).trans ((kp1 .x2 (by decide)).trans h.sp), hk rfl]; exact (by unfold src pos tabBase; decide : src 15 + 0xfffffffffffffb30#64 = pos 3 0),
+          change u2.getReg .x2 + 0xfffffffffffffb38#64 = pos 3 0
+          rw [(kp2 .x2 (by decide)).trans ((kp1 .x2 (by decide)).trans h.sp), hk rfl]; exact (by unfold src pos tabBase; decide : src 15 + 0xfffffffffffffb38#64 = pos 3 0),
         fun bad => False.elim (bad rfl),
         fun bad => False.elim (hnrN bad),
         fun _ => (kp3 .x31 (by decide)).trans ((kp2 .x31 (by decide)).trans u1_31),
@@ -584,8 +584,8 @@ private theorem readInput {s : MachineState} (h : MtBootAt s) :
   exact (h _ (by omega)).trans (chk k hk b hb)
 
 theorem run {image : Image} {R : Word} (hc : CodeAt image R words)
-    (s : MachineState) (hpc : s.pc = R) (hsp : s.getReg .x2 = 0xfffdc8#64) (hin : MtBootAt s) :
-    ∃ t, Steps image s 8309 8309 t ∧ t.pc = R + 104#64 ∧ t.getReg .x2 = 0xfffe60#64 ∧ LebAtQ t ∧
+    (s : MachineState) (hpc : s.pc = R) (hsp : s.getReg .x2 = 0xfffdc0#64) (hin : MtBootAt s) :
+    ∃ t, Steps image s 8309 8309 t ∧ t.pc = R + 104#64 ∧ t.getReg .x2 = 0xfffe58#64 ∧ LebAtQ t ∧
       (∀ k < 32, t.getMem (BitVec.ofNat 64 (0xffe4f0 + 8 * k)) = bytesToWordLE ((r0Bytes.drop (8 * k)).take 8)) ∧
       (∀ k < 32, t.getMem (BitVec.ofNat 64 (0xffe5f0 + 8 * k)) = bytesToWordLE ((r1Bytes.drop (8 * k)).take 8)) ∧
       (∀ k < 32, t.getMem (BitVec.ofNat 64 (0xffe6f0 + 8 * k)) = bytesToWordLE ((r14Bytes.drop (8 * k)).take 8)) ∧
@@ -631,7 +631,7 @@ theorem run {image : Image} {R : Word} (hc : CodeAt image R words)
   · have bh := hin.of_getMem_eq (t := t) (fun x hx => keep x (.inr (.inr (by omega))))
     intro i hi
     have d := bh (152 + i) (by omega)
-    rw [show 0xfffdc8 + (152 + i) = 0xfffe60 + i by omega] at d
+    rw [show 0xfffdc0 + (152 + i) = 0xfffe58 + i by omega] at d
     have chk : ∀ j < 413, (mtPacked ++ vfDataQ).getD (152 + j) 0#8 = vfDataQ.getD j 0#8 := by decide +kernel
     exact d.trans (chk i hi)
 

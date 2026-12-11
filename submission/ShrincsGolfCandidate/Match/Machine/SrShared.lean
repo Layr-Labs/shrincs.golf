@@ -34,23 +34,119 @@ example : MS_TAB = srTabLo ∧ MS_TAB_END = srTabHi := ⟨rfl, rfl⟩
 
 /-! ### Code -/
 
-/-- `go`: the four detours of `ms_search`, 16 words before it. -/
-structure SrAt (image : Image) (b : Word) : Prop where
+theorem sr_ok_nat {a : Word} (h : accessValid a 8 = true) : a.toNat % 8 = 0 ∧ a.toNat + 8 ≤ MEMORY_BYTES := by
+  have h' : (decide (a.toNat + 8 ≤ MEMORY_BYTES) && decide (a.toNat % 8 = 0)) = true := h
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at h'
+  exact ⟨h'.2, h'.1⟩
+
+theorem ok_al8 {a : Word} (h : accessValid a 8 = true) : a.toNat % 8 = 0 := (sr_ok_nat h).1
+
+theorem ok_av4 {a : Word} (h : accessValid a 8 = true) : accessValid a 4 = true := by
+  obtain ⟨h8, hm⟩ := sr_ok_nat h
+  exact accessValid_of_nat _ 4 (by omega) (by omega)
+
+theorem ok_al8_16 {a : Word} (h : accessValid (a + 16#64) 8 = true) : a.toNat % 8 = 0 := by
+  obtain ⟨h8, _⟩ := sr_ok_nat h
+  rw [BitVec.toNat_add] at h8
+  have : (16#64 : Word).toNat = 16 := rfl
+  rw [this] at h8
+  omega
+
+theorem ok_av2_22 {a : Word} (h : accessValid (a + 16#64) 8 = true) : accessValid (a + 22#64) 2 = true := by
+  obtain ⟨h8, hm⟩ := sr_ok_nat h
+  have e : a + 22#64 = (a + 16#64) + 6#64 := by bv_omega
+  rw [e]
+  have h6 : (6#64 : Word).toNat = 6 := rfl
+  have ht : ((a + 16#64) + 6#64).toNat = (a + 16#64).toNat + 6 := by
+    rw [BitVec.toNat_add, h6]; unfold MEMORY_BYTES at hm; omega
+  exact accessValid_of_nat _ 2 (by omega) (by omega)
+
+theorem sr_lwu0 (w : Word) : LoadKind.wu.fromWord w 0 = (w <<< 32) >>> 32 := by
+  apply BitVec.eq_of_toNat_eq; have := w.isLt
+  simp only [LoadKind.fromWord, extractWord32, BitVec.truncate_eq_setWidth, BitVec.toNat_setWidth,
+    BitVec.toNat_ushiftRight, BitVec.toNat_shiftLeft, Nat.shiftRight_eq_div_pow, Nat.shiftLeft_eq]; omega
+
+theorem sr_lhu6 (w : Word) : LoadKind.hu.fromWord w 6 = w >>> 48 := by
+  apply BitVec.eq_of_toNat_eq; have := w.isLt
+  simp only [LoadKind.fromWord, extractHalfword, BitVec.truncate_eq_setWidth, BitVec.toNat_setWidth,
+    BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]; omega
+
+/-- Search body with the four flag-dependent continuations in a separate routine. -/
+structure GoAt (image : Image) (b : Word) : Prop where
+  body : CodeAt image (ad b 14) ((CODE_ms_search.drop 14).take 320)
   go : CodeAt image (b - 64#64) CODE_ms_go
-  search : CodeAt image b CODE_ms_search
-  base : CodeAt image (ad b 361) CODE_ms_base
-  kids : CodeAt image (ad b 366) CODE_ms_kids
-  hjoin : CodeAt image (ad b 381) CODE_ms_hjoin
-  htip : CodeAt image (ad b 396) CODE_ms_htip
-  append : CodeAt image (ad b 420) CODE_ms_append
-  link : CodeAt image (ad b 434) CODE_ms_link
-  mark : CodeAt image (ad b 467) CODE_ms_mark
-  twins : CodeAt image (ad b 495) CODE_ms_twins
-  pair : CodeAt image (ad b 573) CODE_ms_pair
-  next : CodeAt image (ad b 583) CODE_ms_next_pair
-  read : CodeAt image (ad b 601) CODE_ms_read
-  hout : CodeAt image (ad b 643) CODE_hout_nodem
-  merge : CodeAt image (ad b 656) CODE_hash_merge_m
+
+/-- The keygen body inlines the flag-zero path at each of the four continuations. -/
+abbrev InlinedAt (image : Image) (b : Word) : Prop :=
+  CodeAt image (ad b 14) ((CODE_KG_ms_search.drop 7).take 320)
+
+/-- Words 14 through 333 of the search, with either implementation of the continuations. -/
+structure SearchAt (image : Image) (b : Word) : Prop where
+  code : GoAt image b ∨ InlinedAt image b
+
+theorem bodySlice (L : List (BitVec 32)) (base k n : Nat) (h : k + n ≤ 320) : (((L.drop base).take 320).drop k).take n = (L.drop (base + k)).take n := by
+  rw [List.drop_take, List.take_take, List.drop_drop, Nat.min_eq_left (by omega)]
+
+private theorem at_search_slice {image : Image} {b : Word} {L : List (BitVec 32)} {base : Nat}
+    (hc : CodeAt image (ad b 14) ((L.drop base).take 320)) (hlen : ((L.drop base).take 320).length = 320)
+    (i n : Nat) (hr : 14 ≤ i ∧ i + n ≤ 334) :
+    CodeAt image (ad b i) ((L.drop (base + (i - 14))).take n) := by
+  have h := CodeAt.sub hc (i - 14) n (by rw [hlen]; omega)
+  rw [bodySlice _ _ _ _ (by omega)] at h
+  rwa [show ad b 14 + BitVec.ofNat 64 (4 * (i - 14)) = ad b i from by
+    unfold ad; rw [BitVec.add_assoc, bv_ofNat_add]; congr 2; omega] at h
+
+theorem GoAt.sub {image : Image} {b : Word} (h : GoAt image b) (i n : Nat) (hr : 14 ≤ i ∧ i + n ≤ 334) :
+    CodeAt image (ad b i) ((CODE_ms_search.drop i).take n) := by
+  simpa only [show 14 + (i - 14) = i by omega] using at_search_slice h.body (by decide +kernel) i n hr
+
+theorem InlinedAt.sub {image : Image} {b : Word} (h : InlinedAt image b) (i n : Nat) (hr : 14 ≤ i ∧ i + n ≤ 334) :
+    CodeAt image (ad b i) ((CODE_KG_ms_search.drop (i - 7)).take n) := by
+  simpa only [show 7 + (i - 14) = i - 7 by omega] using at_search_slice h (by decide +kernel) i n hr
+
+theorem SearchAt.sub {image : Image} {b : Word} (h : SearchAt image b) (i n : Nat) (hr : 14 ≤ i ∧ i + n ≤ 334)
+    (same : (CODE_KG_ms_search.drop (i - 7)).take n = (CODE_ms_search.drop i).take n := by decide +kernel) :
+    CodeAt image (ad b i) ((CODE_ms_search.drop i).take n) :=
+  h.code.elim (fun h => h.sub i n hr) (fun h => same ▸ h.sub i n hr)
+
+/-- The search body and the routines it calls. -/
+structure SrAt (image : Image) (b : Word) : Prop where
+  search : SearchAt image b
+  base : CodeAt image (ad b 349) CODE_ms_base
+  kids : CodeAt image (ad b 354) CODE_ms_kids
+  hjoin : CodeAt image (ad b 369) CODE_ms_hjoin
+  htip : CodeAt image (ad b 384) CODE_ms_htip
+  append : CodeAt image (ad b 405) CODE_ms_append
+  link : CodeAt image (ad b 419) CODE_ms_link
+  mark : CodeAt image (ad b 451) CODE_ms_mark
+  pair : CodeAt image (ad b 557) CODE_ms_pair
+  next : CodeAt image (ad b 567) CODE_ms_next_pair
+  read : CodeAt image (ad b 583) CODE_ms_read
+  hout : CodeAt image (ad b 622) CODE_hout_nodem
+  merge : CodeAt image (ad b 634) CODE_hash_merge_m
+
+/-- Code for the table's duplicate-marking routine. -/
+def TwinsAt (image : Image) (b : Word) (scan : Bool) : Prop :=
+  CodeAt image (ad b 479) (if scan then CODE_KG_ms_twins else CODE_ms_twins)
+
+/-- Cost of the signer duplicate check, including the base-pointer setup. -/
+def sortCycles (m : Nat) : Nat := Nat.clog 2 m * (16 * m + 21) + 36 * m + 17
+
+def scanPotential (j : Nat) : Nat := 3 * j * j + 13 * j
+
+/-- Worst-case scanner cycles, including its caller's base-pointer setup. -/
+def scanCycles (m : Nat) : Nat := scanPotential m + 22
+
+def twinsCycles (scan : Bool) (m : Nat) : Nat :=
+  if scan then scanCycles m else sortCycles m
+
+theorem twinsCycles_mono (scan : Bool) {m n : Nat} (h : m ≤ n) : twinsCycles scan m ≤ twinsCycles scan n := by
+  cases scan
+  · have hc : Nat.clog 2 m ≤ Nat.clog 2 n := Nat.clog_mono_right 2 h
+    exact Nat.add_le_add_right
+      (Nat.add_le_add (Nat.mul_le_mul hc (by omega)) (Nat.mul_le_mul_left 36 h)) 17
+  · exact Nat.add_le_add_right
+      (Nat.add_le_add (Nat.mul_le_mul (Nat.mul_le_mul_left 3 h) h) (Nat.mul_le_mul_left 13 h)) 22
 
 /-! ### The numbers of one call -/
 

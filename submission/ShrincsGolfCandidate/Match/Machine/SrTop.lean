@@ -74,7 +74,7 @@ def BatchTop (image : Image) (b : Word) (cL : Nat) (W : Tab → Tr → Nat → N
   ∀ (T : Tab) (c : Ctx) (t : Tr) (i k x : Nat) (st : PSt) (s : MachineState), TabOK T → Lim T → Env T s → T.Nd i → Fits T c t i k x → s.pc = ad b 118 → AtN T s i → MarkZ s →
     LazyAt T s t i st.es.length st → Even t st → Pd t st →
     Amt image s (batchP c t k x st) (W T t i - cL * tot st) fun u y κ m =>
-      Env T u ∧ RegsPreserved allClob s u ∧ MemEqOutside (Wr T) s u ∧ ChgW T (Sub i) s u ∧ u.pc = ad b 304 ∧ AtN T u i ∧ MarkZ u ∧
+      Env T u ∧ RegsPreserved allClob s u ∧ MemEqOutside (Wr T) s u ∧ ChgW T (Sub i) s u ∧ u.pc = ad b 297 ∧ AtN T u i ∧ MarkZ u ∧
       EntT T u i y.1 ∧ UseAt T u i y.1.es y.2.2 ∧ m + tot st ≤ t.hardAt ∧ κ + cL * tot st ≤ W T t i
 
 /-! ### The result fits, on every path -/

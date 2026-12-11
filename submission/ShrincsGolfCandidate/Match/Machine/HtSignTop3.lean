@@ -16,33 +16,34 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
-shrincs_block d0 := symRun {} (hsC 231 4) (hsP 231) 60
-shrincs_block d1 := symRun {} (hsC 235 3) (hsP 235) 60
-shrincs_block d2 := symRun {} (hsC 238 4) (hsP 238) 60
-shrincs_block d3 := symRun {} (hsC 242 1) (hsP 242) 60
+shrincs_block d0 := symRun {} (hsC 145 3) (hsP 145) 60
+shrincs_block d1 := symRun {} (hsC 148 3) (hsP 148) 60
+shrincs_block d2 := symRun {} (hsC 151 4) (hsP 151) 60
+shrincs_block d3 := symRun {} (hsC 155 1) (hsP 155) 60
 
-theorem d0_run {s : MachineState} (hpc : s.pc = hsP 231) : ∃ t, Steps signImage s 4 4 t ∧ t.pc = SG_PC_hs_coefs ∧ t.getReg .x1 = hsP 235 ∧ t.getReg .x14 = ADDR_COEF_B ∧
+theorem d0_run {s : MachineState} (hpc : s.pc = hsP 145) (h6 : s.getReg .x6 = BitVec.ofNat 64 0x4420) : ∃ t, Steps signImage s 3 3 t ∧ t.pc = SG_PC_hs_coefs ∧ t.getReg .x1 = hsP 148 ∧ t.getReg .x14 = ADDR_COEF_B ∧
     t.getReg .x20 = BitVec.ofNat 64 3 ∧ RegsPreserved [.x1, .x14, .x20] s t ∧ ∀ a, t.getMem a = s.getMem a :=
-  ⟨_, hs_steps 231 4 d0 (by decide) s hpc (by simp [Result.obligs, d0.res, Oblig.all]), by simp only [Result.toState_pc, d0.res, E.eval], rfl, rfl, rfl,
+  ⟨_, hs_steps 145 3 d0 (by decide) s hpc (by simp [Result.obligs, d0.res, Oblig.all]), by simp only [Result.toState_pc, d0.res, E.eval], rfl,
+    (by show s.getReg .x6 + 18446744073709551328#64 = _; rw [h6]; rfl), rfl,
     SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
 
-theorem d1_run {s : MachineState} (hpc : s.pc = hsP 235) (h27 : s.getReg .x27 = BitVec.ofNat 64 (RODATA_LO + 128 * 3)) (mv : MetaV s (BitVec.ofNat 64 (RODATA_LO + 128 * 3)) 3) :
-    ∃ t, Steps signImage s 3 3 t ∧ t.pc = SG_PC_ht_open3 ∧ t.getReg .x1 = hsP 238 ∧ t.getReg .x10 = s.getReg .x22 ∧ t.getReg .x11 = BitVec.ofNat 64 (slotA (1 + htChainOff 3)) ∧
+theorem d1_run {s : MachineState} (hpc : s.pc = hsP 148) (h27 : s.getReg .x27 = BitVec.ofNat 64 (RODATA_LO + 128 * 3)) (mv : MetaV s (BitVec.ofNat 64 (RODATA_LO + 128 * 3)) 3) :
+    ∃ t, Steps signImage s 3 3 t ∧ t.pc = SG_PC_ht_open3 ∧ t.getReg .x1 = hsP 151 ∧ t.getReg .x10 = s.getReg .x22 ∧ t.getReg .x11 = BitVec.ofNat 64 (slotA (1 + htChainOff 3)) ∧
       RegsPreserved [.x1, .x10, .x11] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have hR : RODATA_LO = 16775792 := rfl
   have m3 := mv.chn
   simp only [bv_ofNat_add] at m3
-  refine ⟨_, hs_steps 235 3 d1 (by decide) s hpc ?_, by simp only [Result.toState_pc, d1.res, E.eval], rfl, rfl, ?_, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
+  refine ⟨_, hs_steps 148 3 d1 (by decide) s hpc ?_, by simp only [Result.toState_pc, d1.res, E.eval], rfl, rfl, ?_, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
   · ev [d1.res, h27]; exact accN0 (by omega) (by omega)
   · ev [d1.res, h27, m3]
 
-theorem d2_run {s : MachineState} (hpc : s.pc = hsP 238) : ∃ t, Steps signImage s 4 4 t ∧ t.pc = SG_PC_hs_path ∧ t.getReg .x1 = hsP 242 ∧ t.getReg .x10 = BitVec.ofNat 64 3 ∧
+theorem d2_run {s : MachineState} (hpc : s.pc = hsP 151) : ∃ t, Steps signImage s 4 4 t ∧ t.pc = SG_PC_hs_path ∧ t.getReg .x1 = hsP 155 ∧ t.getReg .x10 = BitVec.ofNat 64 3 ∧
     t.getReg .x11 = s.getReg .x25 ∧ t.getReg .x12 = s.getReg .x23 ∧ RegsPreserved [.x1, .x10, .x11, .x12] s t ∧ ∀ a, t.getMem a = s.getMem a :=
-  ⟨_, hs_steps 238 4 d2 (by decide) s hpc (by simp [Result.obligs, d2.res, Oblig.all]), by simp only [Result.toState_pc, d2.res, E.eval], rfl, rfl, rfl, rfl,
+  ⟨_, hs_steps 151 4 d2 (by decide) s hpc (by simp [Result.obligs, d2.res, Oblig.all]), by simp only [Result.toState_pc, d2.res, E.eval], rfl, rfl, rfl, rfl,
     SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
 
-theorem d3_run {s : MachineState} (hpc : s.pc = hsP 242) : ∃ t, Steps signImage s 1 1 t ∧ t.pc = hsP 243 ∧ t.getReg .x10 = -1 ∧ RegsPreserved [.x10] s t ∧ ∀ a, t.getMem a = s.getMem a :=
-  ⟨_, hs_steps 242 1 d3 (by decide) s hpc (by simp [Result.obligs, d3.res, Oblig.all]), by simp only [Result.toState_pc, d3.res, E.eval]; decide, rfl,
+theorem d3_run {s : MachineState} (hpc : s.pc = hsP 155) : ∃ t, Steps signImage s 1 1 t ∧ t.pc = hsP 156 ∧ t.getReg .x10 = -1 ∧ RegsPreserved [.x10] s t ∧ ∀ a, t.getMem a = s.getMem a :=
+  ⟨_, hs_steps 155 1 d3 (by decide) s hpc (by simp [Result.obligs, d3.res, Oblig.all]), by simp only [Result.toState_pc, d3.res, E.eval]; decide, rfl,
     SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
 
 theorem digs_lt {l : Nat} {ds : List Nat} (hl : l < 4) (h : WotsOK l ds) (c : Nat) : ds.getD c 0 < htW l := by
@@ -52,7 +53,7 @@ theorem digs_lt {l : Nat} {ds : List Nat} (hl : l < 4) (h : WotsOK l ds) (c : Na
   · rw [List.getElem?_eq_none hc]; interval_cases l <;> decide
 
 theorem top_spec : TopSpec := by
-  intro s seed t3 gd F pre ds hF hpc henv hr hw hnd
+  intro s seed t3 gd F pre ds hF hpc h6 henv hr hw hnd
   have hl4 : 3 < 4 := by decide
   obtain ⟨hlo, hhi, hh16⟩ := hF.num
   have hf8 := hF.f8
@@ -63,12 +64,12 @@ theorem top_spec : TopSpec := by
   have hsb := (sib_ok 3 hl4 _ hlfN).1
   have ht0 : htTree 3 gd.pos.nat = 0 := Nat.div_eq_of_lt (lt_of_lt_of_le (posNat_lt gd.pos) (by decide))
   have eF : (BitVec.ofNat 64 F).toNat = F := bv_ofNat_toNat_of_lt (by omega)
-  obtain ⟨t1, s1, p1, v1, v14, v20, r1, m1⟩ := d0_run hpc
+  obtain ⟨t1, s1, p1, v1, v14, v20, r1, m1⟩ := d0_run hpc h6
   have E1 := henv.same m1
   have M1 : MemEqOutside [] s t1 := fun a _ => m1 a
   have lr1 : LR t1 F 3 3 (topH 3) gd.pos := ⟨(r1 _ (by decide)).trans hr.x2, v20, (r1 _ (by decide)).trans hr.x21, (r1 _ (by decide)).trans hr.x22, (r1 _ (by decide)).trans hr.x23,
     (r1 _ (by decide)).trans hr.x25, (r1 _ (by decide)).trans hr.x27⟩
-  have hco := coef_run (i := 235) (by decide) hF hl4 (cbuf (Or.inr rfl)) lr1 E1 p1 v1 v14
+  have hco := coef_run (i := 148) (by decide) hF hl4 (cbuf (Or.inr rfl)) lr1 E1 p1 v1 v14
   rw [ht0] at hco
   rw [signTopM]
   refine srun s1 (m := 80000) (sbind (m₂ := 40000) hco ?_ (by decide)) (by decide)

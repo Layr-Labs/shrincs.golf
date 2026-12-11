@@ -39,7 +39,7 @@ theorem full_spec (hc : SrAt image b) {T : Tab} (h : TabOK T) {s : MachineState}
     rw [e.s6, hN.1, bv_shl_ofNat_eq _ 6 (by omega) (by omega), ad8, sai2]; congr 2; ring
   have b2 : s.getReg .x24 + 8#64 = BitVec.ofNat 64 (Tab.sa i + 8) := by rw [r24]; exact ad8 _ 8
   -- the length, and the bound of `m2_zhl`
-  have r0 := symRun_reloc fu0 rfl (CodeAt.sub hc.search 168 7 (by decide)) s hpc
+  have r0 := symRun_reloc fu0 rfl (hc.search.sub 168 7 (by decide)) s hpc
     (by
       simp only [Result.obligs, fu0.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, evA, evL _ 6 (by decide), BitVec.add_zero]; rw [b1, b2]
       exact ⟨ne' (by omega) (by omega) (by omega), ok (by omega) (by omega), ok (by omega) (by omega)⟩)
@@ -61,7 +61,7 @@ theorem full_spec (hc : SrAt image b) {T : Tab} (h : TabOK T) {s : MachineState}
   have o1' : MemEqOutside (fuR i F.length) s s1 := o0.trans fun a ha => o1 a fun r hr => by
     have := ha (aHL, aHL + 8 * 4096) (by simp); rw [List.mem_singleton.mp hr]; dsimp only at this ⊢; omega
   -- ms_base
-  obtain ⟨s2, r2, p2, ra2, g2, m2⟩ := callS (i := 178) hc.search rfl rfl s1 h1.pc
+  obtain ⟨s2, r2, p2, ra2, g2, m2⟩ := SearchAt.callS (i := 178) hc.search rfl rfl s1 h1.pc
   have k2 : ∀ r ∉ [Reg.x1, .x5, .x6], s2.getReg r = s.getReg r := fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     rw [g2 r (by simp [hr]), h1.keep r (by simp [hr]), g0 r (by simp [hr])]
@@ -76,14 +76,14 @@ theorem full_spec (hc : SrAt image b) {T : Tab} (h : TabOK T) {s : MachineState}
     have h3 := (h.tbo (T.row i + 8 * k) (by unfold Tab.row; omega) (by unfold Tab.row; omega)).2
     rw [far o2 _ (by unfold Tab.row; omega) (by omega)]
     exact rowW h e hi hk
-  have p2' : s2.pc = ad b 361 := by rw [p2]; unfold ad; rw [BitVec.add_assoc]; rfl
+  have p2' : s2.pc = ad b 349 := by rw [p2]; unfold ad; rw [BitVec.add_assoc]; rfl
   obtain ⟨s3, r3, x13, p3, g3, m3⟩ := base_core hc h hi (w2 0 (by omega)) (w2 1 (by omega)) ⟨(k2 _ (by decide)).trans hN.1, (k2 _ (by decide)).trans hN.2⟩ p2'
-  rw [ra2, adEven hc.search] at p3
+  rw [ra2, hc.search.even] at p3
   have k3 : ∀ r ∉ [Reg.x1, .x5, .x6, .x13], s3.getReg r = s.getReg r := fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     rw [g3 r (by simp [hr]), k2 r (by simp [hr])]
   -- registers of `m2_hl`
-  have r4 := symRun_reloc fu1 rfl (CodeAt.sub hc.search 179 9 (by decide)) s3 p3 (by trivial)
+  have r4 := symRun_reloc fu1 rfl (hc.search.sub 179 9 (by decide)) s3 p3 (by trivial)
   have p4 : fu1.res.pc.eval s3 + (b + BitVec.ofNat 64 (4 * 179) - 0x1000#64) = ad b 188 := by dsimp only [fu1.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
   rw [p4] at r4
   have g4 : RegsPreserved [.x5, .x6, .x7, .x30, .x31] s3 (fu1.res.st.toState s3 (ad b 188)) := SymState.regsPreserved rfl s3 _

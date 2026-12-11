@@ -76,7 +76,7 @@ theorem runP (s : MachineState) (hpc : s.pc = SG_PC_bgs_sign) (hsp : StackOK s 2
   have hx : s.getReg .x2 = BitVec.ofNat 64 (q + 80) := by rw [hq, BitVec.ofNat_toNat, BitVec.setWidth_eq]
   have hq8 : q % 8 = 0 := by omega
   obtain ⟨u, su, pu, u2, ur, us, um⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_bgs_sign 0 2 (by decide +kernel)) 3 (by decide)
-    0xfb0#12 0xd18#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) q
+    0xfb0#12 0xd10#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) q
     (SgSave.sp_sub 80 _ hx (by decide) (by decide) (by omega)) hq8 (by rw [hms]; omega)
   have mo : MemEqOutside [(q, q + 80)] s u := SgSave.save_out (by omega) um 80 (by decide)
   have rsu : RegsPreserved [.x2, .x29] s u := fun r hr => ur r (by rintro rfl; exact hr (by decide)) (by rintro rfl; exact hr (by decide))

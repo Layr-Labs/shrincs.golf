@@ -45,8 +45,8 @@ def mIdx (i : Nat) : Nat :=
   else if i < 90 then i - 10
   else if i < 100 then i - 13
   else if i < 135 then i - 17
-  else if i < 149 then i - 21
-  else if i < 160 then i - 26
+  else if i < 149 then i - 23
+  else if i < 160 then i - 28
   else i - 27
 
 /-- Address of R2-indexed instruction `i`. -/

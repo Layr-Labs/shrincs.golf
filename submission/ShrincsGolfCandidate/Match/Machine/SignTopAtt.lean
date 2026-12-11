@@ -25,10 +25,10 @@ shrincs_block t159 := symRun {} (mC 121 1) (mP 121) 60
 shrincs_block t160 := symRun {} (mC 122 2) (mP 122) 60
 shrincs_block t162 := symRun {} (mC 124 2) (mP 124) 60
 shrincs_block t164a := symRun {} (mC 126 3) (mP 126) 60
-shrincs_block t164b := symRun {} (rawMC 112 3) (rawMP 112) 60
+shrincs_block t164b := symRun {} (rawMC 112 1) (rawMP 112) 60
 shrincs_block t174 := symRun {} (mC 136 2) (mP 136) 60
 shrincs_block t176a := symRun {} (mC 138 4) (mP 138) 60
-shrincs_block t176b := symRun {} (rawMC 121 2) (rawMP 121) 60
+shrincs_block t176b := symRun {} (rawMC 119 2) (rawMP 119) 60
 shrincs_block t187 := symRun {} (mC 149 3) (mP 149) 60
 shrincs_block t190 := symRun {} (mC 152 2) (mP 152) 60
 shrincs_block t192 := symRun {} (mC 154 1) (mP 154) 60
@@ -139,14 +139,21 @@ theorem set3_run (s : MachineState) (hpc : s.pc = mP 126) {seed : BitVec 128} {m
   have p1 : (t164a.res.toState s).pc = rawMP 152 := by simp [Result.toState_pc, t164a.res, E.eval]; decide
   obtain ⟨u, s2, p2, u6, u28, u31, r2, m2⟩ := bm_run (t164a.res.toState s) p1 (i := a) (base := 0x60000) (by omega) (by decide) (by decide) h24 rfl
   have p2' : u.pc = rawMP 112 := p2.trans (by change (t164a.res.toState s).getReg .x30 &&& ~~~1#64 = _; simp [Result.toState_getReg, t164a.res, RegFile.get, E.eval]; decide)
-  have s3 := raw_m_steps 112 3 t164b (by decide) u p2' (by
-    simp only [Result.obligs, t164b.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, RegFile.get, u6, BitVec.add_zero]
+  have s3 := raw_m_steps 112 1 t164b (by decide) u p2' trivial
+  have p3' : (t164b.res.toState u).pc = rawMP 119 := by simp [Result.toState_pc, t164b.res, E.eval]; decide
+  have u6' : (t164b.res.toState u).getReg .x6 = BitVec.ofNat 64 (0x60000 + 8 * (a / 64)) := u6
+  have u28' : (t164b.res.toState u).getReg .x28 = s.getMem (BitVec.ofNat 64 (0x60000 + 8 * (a / 64))) := u28
+  have u31' : (t164b.res.toState u).getReg .x31 = 1#64 <<< ((BitVec.ofNat 64 a).toNat % 64) := u31
+  have m3' : ∀ x, (t164b.res.toState u).getMem x = s.getMem x := fun x => (m2 x).trans (m1 x)
+  have s4 := raw_m_steps 119 2 t176b (by decide) (t164b.res.toState u) p3' (by
+    simp only [Result.obligs, t176b.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, RegFile.get, u6', BitVec.add_zero]
     exact accessValid_of_align8 (by omega) (by unfold MEMORY_BYTES; omega))
-  have hm : ∀ x, (t164b.res.toState u).getMem x = if x = BitVec.ofNat 64 (0x60000 + 8 * (a / 64)) then
+  have hm : ∀ x, (t176b.res.toState (t164b.res.toState u)).getMem x = if x = BitVec.ofNat 64 (0x60000 + 8 * (a / 64)) then
       s.getMem (BitVec.ofNat 64 (0x60000 + 8 * (a / 64))) ||| 1#64 <<< ((BitVec.ofNat 64 a).toNat % 64) else s.getMem x := fun x => by
-    simp only [Result.toState_getMem, memEval, t164b.res, Addr.eval, E.eval, BinOp.eval, RegFile.get, u6, u28, u31, m2, m1, BitVec.add_zero]
-  have r3 : RegsPreserved [.x28] u (t164b.res.toState u) := SymState.regsPreserved rfl u _
-  refine ⟨_, (s1.trans s2).trans s3, by simp [Result.toState_pc, t164b.res, E.eval]; decide,
+    simp only [Result.toState_getMem, memEval, t176b.res, Addr.eval, E.eval, BinOp.eval, RegFile.get, u6', u28', u31', m3', BitVec.add_zero]
+  have r3 : RegsPreserved [.x28] u (t176b.res.toState (t164b.res.toState u)) :=
+    (SymState.regsPreserved (clob := []) rfl u _).trans (SymState.regsPreserved (clob := [.x28]) rfl _ _) (by decide) (by decide)
+  refine ⟨_, ((s1.trans s2).trans s3).trans s4, by simp [Result.toState_pc, t176b.res, E.eval]; decide,
     env_bits h ((r1.trans r2 (c := bClob) (by decide) (by decide)).trans r3 (fun _ h => h) (by decide)) (fun x hx => ?_)
       (h.m3.set ha (by decide) ?_ (fun x hx => ?_) fun j hj => ?_)
       (h.m2.frame (by decide) fun x h1 h2 => ?_)⟩
@@ -167,8 +174,8 @@ theorem set2_run (s : MachineState) (hpc : s.pc = mP 138) {seed : BitVec 128} {m
   have h5 : (t176a.res.toState s).getReg .x5 = BitVec.ofNat 64 (a * 512 + b) := by
     change s.getReg .x24 <<< 9 ||| s.getReg .x25 = _; rw [h24, h25, idx2 ha hb]
   obtain ⟨u, s2, p2, u6, u28, u31, r2, m2⟩ := bm_run (t176a.res.toState s) p1 (i := a * 512 + b) (base := 0x61000) (by omega) (by decide) (by decide) h5 rfl
-  have p2' : u.pc = rawMP 121 := p2.trans (by change (t176a.res.toState s).getReg .x30 &&& ~~~1#64 = _; simp [Result.toState_getReg, t176a.res, RegFile.get, E.eval]; decide)
-  have s3 := raw_m_steps 121 2 t176b (by decide) u p2' (by
+  have p2' : u.pc = rawMP 119 := p2.trans (by change (t176a.res.toState s).getReg .x30 &&& ~~~1#64 = _; simp [Result.toState_getReg, t176a.res, RegFile.get, E.eval]; decide)
+  have s3 := raw_m_steps 119 2 t176b (by decide) u p2' (by
     simp only [Result.obligs, t176b.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, RegFile.get, u6, BitVec.add_zero]
     exact accessValid_of_align8 (by omega) (by unfold MEMORY_BYTES; omega))
   have hm : ∀ x, (t176b.res.toState u).getMem x = if x = BitVec.ofNat 64 (0x61000 + 8 * ((a * 512 + b) / 64)) then

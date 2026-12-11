@@ -28,17 +28,18 @@ private theorem codeAt_lz : CodeAt verifyImage vf_lz NibbleTail.vfWords := by
   have h : (verifyImage.code.drop 1090).take 14 = NibbleTail.vfWords := by decide +kernel
   exact h ▸ List.take_prefix 14 (verifyImage.code.drop 1090)
 
-private def exitCode : List (BitVec 32) := [0x4f018113#32, 0x000011b7#32, 0xd60ff06f#32]
+private def exitCode : List (BitVec 32) := [0xfb1fe06f#32]
 private abbrev vf_exit : BitVec 64 := 0x2140#64
 private theorem codeAt_exit : CodeAt verifyImage vf_exit exitCode := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 1104).take 3 = exitCode := by decide +kernel
-  exact h ▸ List.take_prefix 3 (verifyImage.code.drop 1104)
+  have h : (verifyImage.code.drop 1104).take 1 = exitCode := by decide +kernel
+  exact h ▸ List.take_prefix 1 (verifyImage.code.drop 1104)
 
 shrincs_block vfExit := symRun {} exitCode vf_exit 6
+shrincs_block vfExit2 := symRun {} ((CODE_vf_start.drop 60).take 3) (VF_PC_vf_start + BitVec.ofNat 64 (4 * 60)) 6
 
 theorem vf_rodec (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0xfffdd0#64) (hin : BootAt s) :
-    ∃ t, Steps verifyImage s 13367 13367 t ∧ t.pc = VF_PC_unpack_sig ∧
+    ∃ t, Steps verifyImage s 13368 13368 t ∧ t.pc = VF_PC_unpack_sig ∧
       t.getReg .x1 = 0x1004#64 ∧ t.getReg .x2 = BitVec.ofNat 64 RO_R0 ∧
       t.getReg .x3 = 0x1000#64 ∧ t.getReg .x4 = 0x1000000#64 ∧ VfTabsAt t ∧
       (∀ a : Word, a.toNat < RO_R0 → t.getMem a = s.getMem a) ∧
@@ -75,9 +76,13 @@ theorem vf_rodec (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2
   have hs2x4 : s2.getReg .x4 = 0x1000000#64 := (mainRegs .x4 (by decide)).trans z4
   obtain ⟨u, hrun, up, ur, uRo, um⟩ := NibbleTail.run_vf codeAt_lz 0xffff79 (by decide) (by decide) s2
     (s2pc.trans (by decide)) s2sp s2dst hs2x4 htail_src hpre
-  have hx := symRun_sound vfExit codeAt_exit u (up.trans (by decide)) trivial
-  set t := vfExit.res.toState u
-  have tr : RegsPreserved [.x2, .x3] u t := SymState.regsPreserved (by decide) u _
+  have hx1 := symRun_sound vfExit codeAt_exit u (up.trans (by decide)) trivial
+  have hx2 := symRun_sound vfExit2 (CodeAt.sub codeAt_VF_vf_start 60 3 (by decide)) (vfExit.res.toState u) (by simp only [Result.toState_pc, vfExit.res, E.eval]; decide) trivial
+  have hx := hx1.trans hx2
+  set t := vfExit2.res.toState (vfExit.res.toState u)
+  have tr1 : RegsPreserved [] u (vfExit.res.toState u) := SymState.regsPreserved (by decide) u _
+  have tr2 : RegsPreserved [.x2, .x3] (vfExit.res.toState u) t := SymState.regsPreserved (by decide) (vfExit.res.toState u) _
+  have tr : RegsPreserved [.x2, .x3] u t := (tr1.mono (by decide)).trans tr2 (fun _ h => h) (fun _ h => h)
   have tm : ∀ a, t.getMem a = u.getMem a := fun a => rfl
   have tm0 : ∀ a : Word, a.toNat < 0xfffda8 → t.getMem a = s2.getMem a :=
     fun a ha => (tm a).trans (um a ha)

@@ -62,9 +62,9 @@ theorem treeAt_SG : TreeAt signImage entSG := ⟨codeAt_SG_run_chain, ⟨runFold
   rfl,
   codeAt_SG_SG_dbl.piece 0 4 (by decide),
   ⟨0xc29fe06f#32, _, codeAt_SG_SG_dbl.piece 4 1 (by decide), rfl, by decide⟩,
-  codeAt_SG_SG_dbl.piece 5 24 (by decide),
-  ⟨0xbc5fe0ef#32, _, codeAt_SG_SG_dbl.piece 29 1 (by decide), rfl, by decide⟩,
-  codeAt_SG_SG_dbl.piece 30 6 (by decide)⟩
+  codeAt_SG_SG_dbl.piece 5 22 (by decide),
+  ⟨0xbcdfe0ef#32, _, codeAt_SG_SG_dbl.piece 27 1 (by decide), rfl, by decide⟩,
+  codeAt_SG_SG_dbl.piece 28 6 (by decide)⟩
 
 /-- Entry and exit of `ht_tree`: the shared save block in sign. -/
 theorem treeP_SG : TreePro signImage entSG := TreeT.treePro_SG rfl (by decide)

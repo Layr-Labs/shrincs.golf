@@ -178,7 +178,7 @@ theorem uop_ptr_eq (gpc : Word) (hge : 0x1000 ≤ gpc.toNat) (hal : gpc.toNat % 
     (_hlt : (gpc.toNat - 0x1000) / 4 < keygenCode.length) :
     0xdfe000#64 + (gpc <<< ((1#64 : Word).toNat % 64)) =
       VM_UOPS + BitVec.ofNat 64 (8 * ((gpc.toNat - 0x1000) / 4)) := by
-  have hlen : keygenCode.length = 967 := by decide
+  have hlen : keygenCode.length = 940 := by decide
   have hsh : ((1#64 : Word).toNat % 64) = 1 := by decide
   rw [hsh]
   apply BitVec.eq_of_toNat_eq
@@ -192,7 +192,7 @@ theorem uop_ptr_valid (idx : Nat) (hi : idx < keygenCode.length) :
     accessValid (VM_UOPS + BitVec.ofNat 64 (8 * idx) + 3#64) 1 = true ∧
     accessValid (VM_UOPS + BitVec.ofNat 64 (8 * idx) + 4#64) 4 = true ∧
     (VM_UOPS + BitVec.ofNat 64 (8 * idx)).toNat % 8 = 0 := by
-  have hlen : keygenCode.length = 967 := by decide
+  have hlen : keygenCode.length = 940 := by decide
   have hto : (VM_UOPS + BitVec.ofNat 64 (8 * idx)).toNat = 0xe00000 + 8 * idx := by
     simp only [VM_UOPS, BitVec.toNat_add, BitVec.toNat_ofNat]; omega
   refine ⟨?_, ?_, ?_, ?_, ?_, by omega⟩
@@ -226,7 +226,7 @@ theorem reg_ptr_align (r : Reg) :
 theorem uop_ptr_align (idx : Nat) (_hi : idx < keygenCode.length) :
     alignToDword (VM_UOPS + BitVec.ofNat 64 (8 * idx)) =
       VM_UOPS + BitVec.ofNat 64 (8 * idx) := by
-  have hlen : keygenCode.length = 967 := by decide
+  have hlen : keygenCode.length = 940 := by decide
   apply BitVec.eq_of_toNat_eq
   rw [alignToDword_toNat]
   simp only [VM_UOPS, BitVec.toNat_add, BitVec.toNat_ofNat]
@@ -235,7 +235,7 @@ theorem uop_ptr_align (idx : Nat) (_hi : idx < keygenCode.length) :
 theorem uop_align_ne_reg (idx : Nat) (hi : idx < keygenCode.length) (r : Reg) :
     alignToDword (VM_UOPS + BitVec.ofNat 64 (8 * idx)) ≠
       alignToDword (VM_REGS + BitVec.ofNat 64 (8 * r.toNat)) := by
-  have hlen : keygenCode.length = 967 := by decide
+  have hlen : keygenCode.length = 940 := by decide
   have hr : r.toNat < 32 := by cases r <;> decide
   rw [uop_ptr_align idx hi, reg_ptr_align]
   intro heq
@@ -257,7 +257,7 @@ theorem reg_align_ne_safe (a : Word) (ha : SafeWord a) (r : Reg) :
 
 theorem safe_align_ne_uop (a : Word) (ha : SafeWord a) (idx : Nat) (hi : idx < keygenCode.length) :
     alignToDword (VM_UOPS + BitVec.ofNat 64 (8 * idx)) ≠ alignToDword a := by
-  have hlen : keygenCode.length = 967 := by decide
+  have hlen : keygenCode.length = 940 := by decide
   have hsa := safeWord_alignToDword ha
   rw [uop_ptr_align idx hi]
   intro heq

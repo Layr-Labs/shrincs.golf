@@ -106,6 +106,13 @@ def RunFoldHighSafe (image : Image) (b : Word) : Prop :=
     SafeSimRun image s (foldChainM l tree lf c es st n x) (kgFoldC l c + 26 * n) fun t y k =>
       NodeRegs t .x10 .x11 .x12 y ∧ PairBlk t l tree es ∧ Ret s t leafClob [(0x1000, 0x1060), (0x3600, 0x38d0)] ∧ Cost k (kgFoldC l c + 28 * n) n
 
+/-- Shared `CODE_run_fold` at an absorbing chain (VM-safe, using `foldC`). -/
+def RunFoldHighSafeF (image : Image) (b : Word) : Prop :=
+  ∀ (s : MachineState) (l tree lf c st n : Nat) (x : Node) (es : List Node), s.pc = b → s.getReg .x3 = 0x1000#64 → l < 4 → foldA l ≤ c → c < htL l → st + n ≤ htW l - 1 → es.length = foldA l →
+    ChainArgs s l tree lf c st n x → (if c = foldA l then EndsIn s l es else PairBlk s l tree es) →
+    SafeSimRun image s (foldChainM l tree lf c es st n x) (foldC l c + 26 * n) fun t y k =>
+      NodeRegs t .x10 .x11 .x12 y ∧ PairBlk t l tree es ∧ Ret s t leafClob [(0x1000, 0x1060), (0x3600, 0x38d0)] ∧ Cost k (foldC l c + 28 * n) n
+
 /-- `fold_buf`: address of the leaf hash block, and the top bits of the absorbing ends. -/
 def FoldBufSafe (image : Image) (b : Word) : Prop :=
   ∀ (s : MachineState) (L : Nat), s.pc = b → s.getReg .x3 = 0x1000#64 → 3 ≤ L → L ≤ 22 → s.getReg .x10 = BitVec.ofNat 64 L →

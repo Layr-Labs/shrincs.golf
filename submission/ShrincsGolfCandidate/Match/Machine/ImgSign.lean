@@ -292,9 +292,9 @@ def CODE_SG_mt_boot : List (BitVec 32) := [
 /-- Doubled-leaf hash of matejbester's dc2f4a29, linked into the golfed image. -/
 def CODE_SG_dbl : List (BitVec 32) := [
   0x00d00293#32, 0x0082d2b3#32, 0x0012f293#32, 0x00029463#32, 0xc29fe06f#32, 0x00441313#32, 0x00936313#32, 0x00831313#32, 0x01091393#32, 0x00736333#32,
-  0x00653023#32, 0x00953423#32, 0x000012b7#32, 0x0402b303#32, 0x00653823#32, 0x0482b303#32, 0x00653c23#32, 0x0502b303#32, 0x02653023#32, 0x0582b303#32,
-  0x02653423#32, 0x02053823#32, 0x02053c23#32, 0x00000293#32, 0x04000593#32, 0x00001637#32, 0x04060613#32, 0x00000073#32, 0x00008e13#32, 0xbc5fe0ef#32,
-  0x0385d313#32, 0x03731313#32, 0x00959593#32, 0x0095d593#32, 0x0065e5b3#32, 0x000e0067#32
+  0x00653023#32, 0x00953423#32, 0x0401b303#32, 0x00653823#32, 0x0481b303#32, 0x00653c23#32, 0x0501b303#32, 0x02653023#32, 0x0581b303#32, 0x02653423#32,
+  0x02053823#32, 0x02053c23#32, 0x00000293#32, 0x04000593#32, 0x04018613#32, 0x00000073#32, 0x00008e13#32, 0xbcdfe0ef#32, 0x0385d313#32, 0x03731313#32,
+  0x00959593#32, 0x0095d593#32, 0x0065e5b3#32, 0x000e0067#32
 ]
 
 def signCode : List (BitVec 32) :=
@@ -579,7 +579,7 @@ abbrev SG_DB : Nat := 0xfffd60
 def sgData : List Byte := msParams ++ bootData
 
 def signImage : Image := ⟨signCode, sgData⟩
-theorem sign_byteSize : signImage.byteSize = 10758 := by decide +kernel
+theorem sign_byteSize : signImage.byteSize = 10750 := by decide +kernel
 theorem dataBase_sign : dataBase signImage = SG_DB := by decide +kernel
 theorem ms_end : RO_MS + msBytes.length = RO_MT := by decide +kernel
 def images69 : Program → Image

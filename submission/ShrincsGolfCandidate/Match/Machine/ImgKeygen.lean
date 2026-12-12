@@ -201,7 +201,7 @@ def CODE_KG_dbl : List (BitVec 32) := [
 ]
 
 def keygenCode : List (BitVec 32) :=
-  CODE_kg_start ++ (CODE_ms_go ++ (CODE_KG_poly_at ++ (CODE_fold_buf ++ (CODE_KG_ms_search ++ (CODE_kg_rodec ++ (CODE_ms_base ++ (CODE_ms_kids ++ (CODE_ms_hjoin ++ (CODE_ms_htip ++ (CODE_ms_append ++ (CODE_ms_link ++ (CODE_ms_mark ++ (CODE_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hash_merge_m ++ (CODE_KG_hout_nodem ++ (CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_KG_run_fold ++ (CODE_run_chain))))))))))))))))))))))))
+  CODE_kg_start ++ (CODE_ms_go ++ (CODE_KG_poly_at ++ (CODE_fold_buf ++ (CODE_KG_ms_search ++ (CODE_kg_rodec ++ (CODE_ms_base ++ (CODE_ms_kids ++ (CODE_ms_hjoin ++ (CODE_ms_htip ++ (CODE_ms_append ++ (CODE_ms_link ++ (CODE_ms_mark ++ (CODE_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hash_merge_m ++ (CODE_KG_hout_nodem ++ (CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_run_fold ++ (CODE_run_chain))))))))))))))))))))))))
 
 def kroBytes : List Byte := [
   9#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 156#8, 1#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 28#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8,
@@ -263,7 +263,7 @@ def kgData : List Byte := [
   128#8, 128#8, 128#8, 128#8, 128#8, 128#8
 ]
 def keygenImage : Image := ⟨keygenCode, kgData⟩
-theorem keygen_byteSize : keygenImage.byteSize = 4066 := by decide +kernel
+theorem keygen_byteSize : keygenImage.byteSize = 3958 := by decide +kernel
 theorem dataBase_keygen : dataBase keygenImage = 0xffff30 := by decide +kernel
 
 abbrev MS_STATE : Nat := 0x110000
@@ -283,178 +283,178 @@ private theorem kg_drop_next {l u v : List (BitVec 32)} {i n : Nat}
     (h : l.drop i = u ++ v) (hu : u.length = n) : l.drop (i + n) = v := by
   rw [← List.drop_drop, h, ← hu, List.drop_left]
 abbrev KG_PC_kg_start : BitVec 64 := 0x1000#64
-private theorem kg_drop_0 : keygenImage.code.drop 0 = CODE_kg_start ++ (CODE_ms_go ++ (CODE_KG_poly_at ++ (CODE_fold_buf ++ (CODE_KG_ms_search ++ (CODE_kg_rodec ++ (CODE_ms_base ++ (CODE_ms_kids ++ (CODE_ms_hjoin ++ (CODE_ms_htip ++ (CODE_ms_append ++ (CODE_ms_link ++ (CODE_ms_mark ++ (CODE_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hash_merge_m ++ (CODE_KG_hout_nodem ++ (CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_KG_run_fold ++ (CODE_run_chain)))))))))))))))))))))))) := rfl
+private theorem kg_drop_0 : keygenImage.code.drop 0 = CODE_kg_start ++ (CODE_ms_go ++ (CODE_KG_poly_at ++ (CODE_fold_buf ++ (CODE_KG_ms_search ++ (CODE_kg_rodec ++ (CODE_ms_base ++ (CODE_ms_kids ++ (CODE_ms_hjoin ++ (CODE_ms_htip ++ (CODE_ms_append ++ (CODE_ms_link ++ (CODE_ms_mark ++ (CODE_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hash_merge_m ++ (CODE_KG_hout_nodem ++ (CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_run_fold ++ (CODE_run_chain)))))))))))))))))))))))) := rfl
 theorem codeAt_KG_kg_start : CodeAt keygenImage KG_PC_kg_start CODE_kg_start := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   change CODE_kg_start <+: keygenImage.code.drop 0
   rw [kg_drop_0]
   exact List.prefix_append _ _
 abbrev KG_PC_ms_go : BitVec 64 := 0x1068#64
-private theorem kg_drop_1 : keygenImage.code.drop 26 = CODE_ms_go ++ (CODE_KG_poly_at ++ (CODE_fold_buf ++ (CODE_KG_ms_search ++ (CODE_kg_rodec ++ (CODE_ms_base ++ (CODE_ms_kids ++ (CODE_ms_hjoin ++ (CODE_ms_htip ++ (CODE_ms_append ++ (CODE_ms_link ++ (CODE_ms_mark ++ (CODE_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hash_merge_m ++ (CODE_KG_hout_nodem ++ (CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_KG_run_fold ++ (CODE_run_chain))))))))))))))))))))))) := kg_drop_next (n := 26) kg_drop_0 (by decide +kernel)
+private theorem kg_drop_1 : keygenImage.code.drop 26 = CODE_ms_go ++ (CODE_KG_poly_at ++ (CODE_fold_buf ++ (CODE_KG_ms_search ++ (CODE_kg_rodec ++ (CODE_ms_base ++ (CODE_ms_kids ++ (CODE_ms_hjoin ++ (CODE_ms_htip ++ (CODE_ms_append ++ (CODE_ms_link ++ (CODE_ms_mark ++ (CODE_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hash_merge_m ++ (CODE_KG_hout_nodem ++ (CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_run_fold ++ (CODE_run_chain))))))))))))))))))))))) := kg_drop_next (n := 26) kg_drop_0 (by decide +kernel)
 theorem codeAt_KG_ms_go : CodeAt keygenImage KG_PC_ms_go CODE_ms_go := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   change CODE_ms_go <+: keygenImage.code.drop 26
   rw [kg_drop_1]
   exact List.prefix_append _ _
 abbrev KG_PC_poly_at : BitVec 64 := 0x10a8#64
-private theorem kg_drop_2 : keygenImage.code.drop 42 = CODE_KG_poly_at ++ (CODE_fold_buf ++ (CODE_KG_ms_search ++ (CODE_kg_rodec ++ (CODE_ms_base ++ (CODE_ms_kids ++ (CODE_ms_hjoin ++ (CODE_ms_htip ++ (CODE_ms_append ++ (CODE_ms_link ++ (CODE_ms_mark ++ (CODE_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hash_merge_m ++ (CODE_KG_hout_nodem ++ (CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_KG_run_fold ++ (CODE_run_chain)))))))))))))))))))))) := kg_drop_next (n := 16) kg_drop_1 (by decide +kernel)
+private theorem kg_drop_2 : keygenImage.code.drop 42 = CODE_KG_poly_at ++ (CODE_fold_buf ++ (CODE_KG_ms_search ++ (CODE_kg_rodec ++ (CODE_ms_base ++ (CODE_ms_kids ++ (CODE_ms_hjoin ++ (CODE_ms_htip ++ (CODE_ms_append ++ (CODE_ms_link ++ (CODE_ms_mark ++ (CODE_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hash_merge_m ++ (CODE_KG_hout_nodem ++ (CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_run_fold ++ (CODE_run_chain)))))))))))))))))))))) := kg_drop_next (n := 16) kg_drop_1 (by decide +kernel)
 theorem codeAt_KG_poly_at : CodeAt keygenImage KG_PC_poly_at CODE_KG_poly_at := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   change CODE_KG_poly_at <+: keygenImage.code.drop 42
   rw [kg_drop_2]
   exact List.prefix_append _ _
 abbrev KG_PC_fold_buf : BitVec 64 := 0x10ec#64
-private theorem kg_drop_3 : keygenImage.code.drop 59 = CODE_fold_buf ++ (CODE_KG_ms_search ++ (CODE_kg_rodec ++ (CODE_ms_base ++ (CODE_ms_kids ++ (CODE_ms_hjoin ++ (CODE_ms_htip ++ (CODE_ms_append ++ (CODE_ms_link ++ (CODE_ms_mark ++ (CODE_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hash_merge_m ++ (CODE_KG_hout_nodem ++ (CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_KG_run_fold ++ (CODE_run_chain))))))))))))))))))))) := kg_drop_next (n := 17) kg_drop_2 (by decide +kernel)
+private theorem kg_drop_3 : keygenImage.code.drop 59 = CODE_fold_buf ++ (CODE_KG_ms_search ++ (CODE_kg_rodec ++ (CODE_ms_base ++ (CODE_ms_kids ++ (CODE_ms_hjoin ++ (CODE_ms_htip ++ (CODE_ms_append ++ (CODE_ms_link ++ (CODE_ms_mark ++ (CODE_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hash_merge_m ++ (CODE_KG_hout_nodem ++ (CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_run_fold ++ (CODE_run_chain))))))))))))))))))))) := kg_drop_next (n := 17) kg_drop_2 (by decide +kernel)
 theorem codeAt_KG_fold_buf : CodeAt keygenImage KG_PC_fold_buf CODE_fold_buf := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   change CODE_fold_buf <+: keygenImage.code.drop 59
   rw [kg_drop_3]
   exact List.prefix_append _ _
 abbrev KG_PC_ms_search : BitVec 64 := 0x1104#64
-private theorem kg_drop_4 : keygenImage.code.drop 65 = CODE_KG_ms_search ++ (CODE_kg_rodec ++ (CODE_ms_base ++ (CODE_ms_kids ++ (CODE_ms_hjoin ++ (CODE_ms_htip ++ (CODE_ms_append ++ (CODE_ms_link ++ (CODE_ms_mark ++ (CODE_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hash_merge_m ++ (CODE_KG_hout_nodem ++ (CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_KG_run_fold ++ (CODE_run_chain)))))))))))))))))))) := kg_drop_next (n := 6) kg_drop_3 (by decide +kernel)
+private theorem kg_drop_4 : keygenImage.code.drop 65 = CODE_KG_ms_search ++ (CODE_kg_rodec ++ (CODE_ms_base ++ (CODE_ms_kids ++ (CODE_ms_hjoin ++ (CODE_ms_htip ++ (CODE_ms_append ++ (CODE_ms_link ++ (CODE_ms_mark ++ (CODE_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hash_merge_m ++ (CODE_KG_hout_nodem ++ (CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_run_fold ++ (CODE_run_chain)))))))))))))))))))) := kg_drop_next (n := 6) kg_drop_3 (by decide +kernel)
 theorem codeAt_KG_ms_search : CodeAt keygenImage KG_PC_ms_search CODE_KG_ms_search := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   change CODE_KG_ms_search <+: keygenImage.code.drop 65
   rw [kg_drop_4]
   exact List.prefix_append _ _
 abbrev KG_PC_kg_rodec : BitVec 64 := 0x15a4#64
-private theorem kg_drop_5 : keygenImage.code.drop 361 = CODE_kg_rodec ++ (CODE_ms_base ++ (CODE_ms_kids ++ (CODE_ms_hjoin ++ (CODE_ms_htip ++ (CODE_ms_append ++ (CODE_ms_link ++ (CODE_ms_mark ++ (CODE_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hash_merge_m ++ (CODE_KG_hout_nodem ++ (CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_KG_run_fold ++ (CODE_run_chain))))))))))))))))))) := kg_drop_next (n := 296) kg_drop_4 (by decide +kernel)
+private theorem kg_drop_5 : keygenImage.code.drop 361 = CODE_kg_rodec ++ (CODE_ms_base ++ (CODE_ms_kids ++ (CODE_ms_hjoin ++ (CODE_ms_htip ++ (CODE_ms_append ++ (CODE_ms_link ++ (CODE_ms_mark ++ (CODE_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hash_merge_m ++ (CODE_KG_hout_nodem ++ (CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_run_fold ++ (CODE_run_chain))))))))))))))))))) := kg_drop_next (n := 296) kg_drop_4 (by decide +kernel)
 theorem codeAt_KG_kg_rodec : CodeAt keygenImage KG_PC_kg_rodec CODE_kg_rodec := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   change CODE_kg_rodec <+: keygenImage.code.drop 361
   rw [kg_drop_5]
   exact List.prefix_append _ _
 abbrev KG_PC_ms_base : BitVec 64 := 0x15ec#64
-private theorem kg_drop_6 : keygenImage.code.drop 379 = CODE_ms_base ++ (CODE_ms_kids ++ (CODE_ms_hjoin ++ (CODE_ms_htip ++ (CODE_ms_append ++ (CODE_ms_link ++ (CODE_ms_mark ++ (CODE_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hash_merge_m ++ (CODE_KG_hout_nodem ++ (CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_KG_run_fold ++ (CODE_run_chain)))))))))))))))))) := kg_drop_next (n := 18) kg_drop_5 (by decide +kernel)
+private theorem kg_drop_6 : keygenImage.code.drop 379 = CODE_ms_base ++ (CODE_ms_kids ++ (CODE_ms_hjoin ++ (CODE_ms_htip ++ (CODE_ms_append ++ (CODE_ms_link ++ (CODE_ms_mark ++ (CODE_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hash_merge_m ++ (CODE_KG_hout_nodem ++ (CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_run_fold ++ (CODE_run_chain)))))))))))))))))) := kg_drop_next (n := 18) kg_drop_5 (by decide +kernel)
 theorem codeAt_KG_ms_base : CodeAt keygenImage KG_PC_ms_base CODE_ms_base := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   change CODE_ms_base <+: keygenImage.code.drop 379
   rw [kg_drop_6]
   exact List.prefix_append _ _
 abbrev KG_PC_ms_kids : BitVec 64 := 0x1600#64
-private theorem kg_drop_7 : keygenImage.code.drop 384 = CODE_ms_kids ++ (CODE_ms_hjoin ++ (CODE_ms_htip ++ (CODE_ms_append ++ (CODE_ms_link ++ (CODE_ms_mark ++ (CODE_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hash_merge_m ++ (CODE_KG_hout_nodem ++ (CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_KG_run_fold ++ (CODE_run_chain))))))))))))))))) := kg_drop_next (n := 5) kg_drop_6 (by decide +kernel)
+private theorem kg_drop_7 : keygenImage.code.drop 384 = CODE_ms_kids ++ (CODE_ms_hjoin ++ (CODE_ms_htip ++ (CODE_ms_append ++ (CODE_ms_link ++ (CODE_ms_mark ++ (CODE_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hash_merge_m ++ (CODE_KG_hout_nodem ++ (CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_run_fold ++ (CODE_run_chain))))))))))))))))) := kg_drop_next (n := 5) kg_drop_6 (by decide +kernel)
 theorem codeAt_KG_ms_kids : CodeAt keygenImage KG_PC_ms_kids CODE_ms_kids := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   change CODE_ms_kids <+: keygenImage.code.drop 384
   rw [kg_drop_7]
   exact List.prefix_append _ _
 abbrev KG_PC_ms_hjoin : BitVec 64 := 0x1630#64
-private theorem kg_drop_8 : keygenImage.code.drop 396 = CODE_ms_hjoin ++ (CODE_ms_htip ++ (CODE_ms_append ++ (CODE_ms_link ++ (CODE_ms_mark ++ (CODE_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hash_merge_m ++ (CODE_KG_hout_nodem ++ (CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_KG_run_fold ++ (CODE_run_chain)))))))))))))))) := kg_drop_next (n := 12) kg_drop_7 (by decide +kernel)
+private theorem kg_drop_8 : keygenImage.code.drop 396 = CODE_ms_hjoin ++ (CODE_ms_htip ++ (CODE_ms_append ++ (CODE_ms_link ++ (CODE_ms_mark ++ (CODE_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hash_merge_m ++ (CODE_KG_hout_nodem ++ (CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_run_fold ++ (CODE_run_chain)))))))))))))))) := kg_drop_next (n := 12) kg_drop_7 (by decide +kernel)
 theorem codeAt_KG_ms_hjoin : CodeAt keygenImage KG_PC_ms_hjoin CODE_ms_hjoin := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   change CODE_ms_hjoin <+: keygenImage.code.drop 396
   rw [kg_drop_8]
   exact List.prefix_append _ _
 abbrev KG_PC_ms_htip : BitVec 64 := 0x166c#64
-private theorem kg_drop_9 : keygenImage.code.drop 411 = CODE_ms_htip ++ (CODE_ms_append ++ (CODE_ms_link ++ (CODE_ms_mark ++ (CODE_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hash_merge_m ++ (CODE_KG_hout_nodem ++ (CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_KG_run_fold ++ (CODE_run_chain))))))))))))))) := kg_drop_next (n := 15) kg_drop_8 (by decide +kernel)
+private theorem kg_drop_9 : keygenImage.code.drop 411 = CODE_ms_htip ++ (CODE_ms_append ++ (CODE_ms_link ++ (CODE_ms_mark ++ (CODE_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hash_merge_m ++ (CODE_KG_hout_nodem ++ (CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_run_fold ++ (CODE_run_chain))))))))))))))) := kg_drop_next (n := 15) kg_drop_8 (by decide +kernel)
 theorem codeAt_KG_ms_htip : CodeAt keygenImage KG_PC_ms_htip CODE_ms_htip := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   change CODE_ms_htip <+: keygenImage.code.drop 411
   rw [kg_drop_9]
   exact List.prefix_append _ _
 abbrev KG_PC_ms_append : BitVec 64 := 0x16c4#64
-private theorem kg_drop_10 : keygenImage.code.drop 433 = CODE_ms_append ++ (CODE_ms_link ++ (CODE_ms_mark ++ (CODE_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hash_merge_m ++ (CODE_KG_hout_nodem ++ (CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_KG_run_fold ++ (CODE_run_chain)))))))))))))) := kg_drop_next (n := 22) kg_drop_9 (by decide +kernel)
+private theorem kg_drop_10 : keygenImage.code.drop 433 = CODE_ms_append ++ (CODE_ms_link ++ (CODE_ms_mark ++ (CODE_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hash_merge_m ++ (CODE_KG_hout_nodem ++ (CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_run_fold ++ (CODE_run_chain)))))))))))))) := kg_drop_next (n := 22) kg_drop_9 (by decide +kernel)
 theorem codeAt_KG_ms_append : CodeAt keygenImage KG_PC_ms_append CODE_ms_append := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   change CODE_ms_append <+: keygenImage.code.drop 433
   rw [kg_drop_10]
   exact List.prefix_append _ _
 abbrev KG_PC_ms_link : BitVec 64 := 0x16f8#64
-private theorem kg_drop_11 : keygenImage.code.drop 446 = CODE_ms_link ++ (CODE_ms_mark ++ (CODE_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hash_merge_m ++ (CODE_KG_hout_nodem ++ (CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_KG_run_fold ++ (CODE_run_chain))))))))))))) := kg_drop_next (n := 13) kg_drop_10 (by decide +kernel)
+private theorem kg_drop_11 : keygenImage.code.drop 446 = CODE_ms_link ++ (CODE_ms_mark ++ (CODE_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hash_merge_m ++ (CODE_KG_hout_nodem ++ (CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_run_fold ++ (CODE_run_chain))))))))))))) := kg_drop_next (n := 13) kg_drop_10 (by decide +kernel)
 theorem codeAt_KG_ms_link : CodeAt keygenImage KG_PC_ms_link CODE_ms_link := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   change CODE_ms_link <+: keygenImage.code.drop 446
   rw [kg_drop_11]
   exact List.prefix_append _ _
 abbrev KG_PC_ms_mark : BitVec 64 := 0x175c#64
-private theorem kg_drop_12 : keygenImage.code.drop 471 = CODE_ms_mark ++ (CODE_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hash_merge_m ++ (CODE_KG_hout_nodem ++ (CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_KG_run_fold ++ (CODE_run_chain)))))))))))) := kg_drop_next (n := 25) kg_drop_11 (by decide +kernel)
+private theorem kg_drop_12 : keygenImage.code.drop 471 = CODE_ms_mark ++ (CODE_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hash_merge_m ++ (CODE_KG_hout_nodem ++ (CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_run_fold ++ (CODE_run_chain)))))))))))) := kg_drop_next (n := 25) kg_drop_11 (by decide +kernel)
 theorem codeAt_KG_ms_mark : CodeAt keygenImage KG_PC_ms_mark CODE_ms_mark := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   change CODE_ms_mark <+: keygenImage.code.drop 471
   rw [kg_drop_12]
   exact List.prefix_append _ _
 abbrev KG_PC_ms_twins : BitVec 64 := 0x17c0#64
-private theorem kg_drop_13 : keygenImage.code.drop 496 = CODE_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hash_merge_m ++ (CODE_KG_hout_nodem ++ (CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_KG_run_fold ++ (CODE_run_chain))))))))))) := kg_drop_next (n := 25) kg_drop_12 (by decide +kernel)
+private theorem kg_drop_13 : keygenImage.code.drop 496 = CODE_ms_twins ++ (CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hash_merge_m ++ (CODE_KG_hout_nodem ++ (CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_run_fold ++ (CODE_run_chain))))))))))) := kg_drop_next (n := 25) kg_drop_12 (by decide +kernel)
 theorem codeAt_KG_ms_twins : CodeAt keygenImage KG_PC_ms_twins CODE_ms_twins := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   change CODE_ms_twins <+: keygenImage.code.drop 496
   rw [kg_drop_13]
   exact List.prefix_append _ _
 abbrev KG_PC_ms_pair : BitVec 64 := 0x18e0#64
-private theorem kg_drop_14 : keygenImage.code.drop 568 = CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hash_merge_m ++ (CODE_KG_hout_nodem ++ (CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_KG_run_fold ++ (CODE_run_chain)))))))))) := kg_drop_next (n := 72) kg_drop_13 (by decide +kernel)
+private theorem kg_drop_14 : keygenImage.code.drop 568 = CODE_ms_pair ++ (CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hash_merge_m ++ (CODE_KG_hout_nodem ++ (CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_run_fold ++ (CODE_run_chain)))))))))) := kg_drop_next (n := 72) kg_drop_13 (by decide +kernel)
 theorem codeAt_KG_ms_pair : CodeAt keygenImage KG_PC_ms_pair CODE_ms_pair := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   change CODE_ms_pair <+: keygenImage.code.drop 568
   rw [kg_drop_14]
   exact List.prefix_append _ _
 abbrev KG_PC_ms_next_pair : BitVec 64 := 0x1908#64
-private theorem kg_drop_15 : keygenImage.code.drop 578 = CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hash_merge_m ++ (CODE_KG_hout_nodem ++ (CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_KG_run_fold ++ (CODE_run_chain))))))))) := kg_drop_next (n := 10) kg_drop_14 (by decide +kernel)
+private theorem kg_drop_15 : keygenImage.code.drop 578 = CODE_ms_next_pair ++ (CODE_ms_read ++ (CODE_hash_merge_m ++ (CODE_KG_hout_nodem ++ (CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_run_fold ++ (CODE_run_chain))))))))) := kg_drop_next (n := 10) kg_drop_14 (by decide +kernel)
 theorem codeAt_KG_ms_next_pair : CodeAt keygenImage KG_PC_ms_next_pair CODE_ms_next_pair := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   change CODE_ms_next_pair <+: keygenImage.code.drop 578
   rw [kg_drop_15]
   exact List.prefix_append _ _
 abbrev KG_PC_ms_read : BitVec 64 := 0x1948#64
-private theorem kg_drop_16 : keygenImage.code.drop 594 = CODE_ms_read ++ (CODE_hash_merge_m ++ (CODE_KG_hout_nodem ++ (CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_KG_run_fold ++ (CODE_run_chain)))))))) := kg_drop_next (n := 16) kg_drop_15 (by decide +kernel)
+private theorem kg_drop_16 : keygenImage.code.drop 594 = CODE_ms_read ++ (CODE_hash_merge_m ++ (CODE_KG_hout_nodem ++ (CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_run_fold ++ (CODE_run_chain)))))))) := kg_drop_next (n := 16) kg_drop_15 (by decide +kernel)
 theorem codeAt_KG_ms_read : CodeAt keygenImage KG_PC_ms_read CODE_ms_read := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   change CODE_ms_read <+: keygenImage.code.drop 594
   rw [kg_drop_16]
   exact List.prefix_append _ _
 abbrev KG_PC_hash_merge_m : BitVec 64 := 0x19b4#64
-private theorem kg_drop_17 : keygenImage.code.drop 621 = CODE_hash_merge_m ++ (CODE_KG_hout_nodem ++ (CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_KG_run_fold ++ (CODE_run_chain))))))) := kg_drop_next (n := 27) kg_drop_16 (by decide +kernel)
+private theorem kg_drop_17 : keygenImage.code.drop 621 = CODE_hash_merge_m ++ (CODE_KG_hout_nodem ++ (CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_run_fold ++ (CODE_run_chain))))))) := kg_drop_next (n := 27) kg_drop_16 (by decide +kernel)
 theorem codeAt_KG_hash_merge_m : CodeAt keygenImage KG_PC_hash_merge_m CODE_hash_merge_m := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   change CODE_hash_merge_m <+: keygenImage.code.drop 621
   rw [kg_drop_17]
   exact List.prefix_append _ _
 abbrev KG_PC_hout_nodem : BitVec 64 := 0x19fc#64
-private theorem kg_drop_18 : keygenImage.code.drop 639 = CODE_KG_hout_nodem ++ (CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_KG_run_fold ++ (CODE_run_chain)))))) := kg_drop_next (n := 18) kg_drop_17 (by decide +kernel)
+private theorem kg_drop_18 : keygenImage.code.drop 639 = CODE_KG_hout_nodem ++ (CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_run_fold ++ (CODE_run_chain)))))) := kg_drop_next (n := 18) kg_drop_17 (by decide +kernel)
 theorem codeAt_KG_hout_nodem : CodeAt keygenImage KG_PC_hout_nodem CODE_KG_hout_nodem := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   change CODE_KG_hout_nodem <+: keygenImage.code.drop 639
   rw [kg_drop_18]
   exact List.prefix_append _ _
 abbrev KG_PC_mulmod : BitVec 64 := 0x1a28#64
-private theorem kg_drop_19 : keygenImage.code.drop 650 = CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_KG_run_fold ++ (CODE_run_chain))))) := kg_drop_next (n := 11) kg_drop_18 (by decide +kernel)
+private theorem kg_drop_19 : keygenImage.code.drop 650 = CODE_mulmod ++ (CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_run_fold ++ (CODE_run_chain))))) := kg_drop_next (n := 11) kg_drop_18 (by decide +kernel)
 theorem codeAt_KG_mulmod : CodeAt keygenImage KG_PC_mulmod CODE_mulmod := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   change CODE_mulmod <+: keygenImage.code.drop 650
   rw [kg_drop_19]
   exact List.prefix_append _ _
 abbrev KG_PC_coefs : BitVec 64 := 0x1af0#64
-private theorem kg_drop_20 : keygenImage.code.drop 700 = CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_KG_run_fold ++ (CODE_run_chain)))) := kg_drop_next (n := 50) kg_drop_19 (by decide +kernel)
+private theorem kg_drop_20 : keygenImage.code.drop 700 = CODE_KG_coefs ++ (CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_run_fold ++ (CODE_run_chain)))) := kg_drop_next (n := 50) kg_drop_19 (by decide +kernel)
 theorem codeAt_KG_coefs : CodeAt keygenImage KG_PC_coefs CODE_KG_coefs := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   change CODE_KG_coefs <+: keygenImage.code.drop 700
   rw [kg_drop_20]
   exact List.prefix_append _ _
 abbrev KG_PC_ht_tree : BitVec 64 := 0x1bb8#64
-private theorem kg_drop_21 : keygenImage.code.drop 750 = CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_KG_run_fold ++ (CODE_run_chain))) := kg_drop_next (n := 50) kg_drop_20 (by decide +kernel)
+private theorem kg_drop_21 : keygenImage.code.drop 750 = CODE_KG_ht_tree ++ (CODE_KG_dbl ++ (CODE_run_fold ++ (CODE_run_chain))) := kg_drop_next (n := 50) kg_drop_20 (by decide +kernel)
 theorem codeAt_KG_ht_tree : CodeAt keygenImage KG_PC_ht_tree CODE_KG_ht_tree := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   change CODE_KG_ht_tree <+: keygenImage.code.drop 750
   rw [kg_drop_21]
   exact List.prefix_append _ _
 abbrev KG_PC_KG_dbl : BitVec 64 := 0x1cbc#64
-private theorem kg_drop_22 : keygenImage.code.drop 815 = CODE_KG_dbl ++ (CODE_KG_run_fold ++ (CODE_run_chain)) := kg_drop_next (n := 65) kg_drop_21 (by decide +kernel)
+private theorem kg_drop_22 : keygenImage.code.drop 815 = CODE_KG_dbl ++ (CODE_run_fold ++ (CODE_run_chain)) := kg_drop_next (n := 65) kg_drop_21 (by decide +kernel)
 theorem codeAt_KG_KG_dbl : CodeAt keygenImage KG_PC_KG_dbl CODE_KG_dbl := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   change CODE_KG_dbl <+: keygenImage.code.drop 815
   rw [kg_drop_22]
   exact List.prefix_append _ _
 abbrev KG_PC_run_fold : BitVec 64 := 0x1d24#64
-private theorem kg_drop_23 : keygenImage.code.drop 841 = CODE_KG_run_fold ++ (CODE_run_chain) := kg_drop_next (n := 26) kg_drop_22 (by decide +kernel)
-theorem codeAt_KG_run_fold : CodeAt keygenImage KG_PC_run_fold CODE_KG_run_fold := by
+private theorem kg_drop_23 : keygenImage.code.drop 841 = CODE_run_fold ++ (CODE_run_chain) := kg_drop_next (n := 26) kg_drop_22 (by decide +kernel)
+theorem codeAt_KG_run_fold : CodeAt keygenImage KG_PC_run_fold CODE_run_fold := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_KG_run_fold <+: keygenImage.code.drop 841
+  change CODE_run_fold <+: keygenImage.code.drop 841
   rw [kg_drop_23]
   exact List.prefix_append _ _
-abbrev KG_PC_run_chain : BitVec 64 := 0x1e60#64
-private theorem kg_drop_24 : keygenImage.code.drop 920 = CODE_run_chain := kg_drop_next (n := 79) kg_drop_23 (by decide +kernel)
+abbrev KG_PC_run_chain : BitVec 64 := 0x1df4#64
+private theorem kg_drop_24 : keygenImage.code.drop 893 = CODE_run_chain := kg_drop_next (n := 52) kg_drop_23 (by decide +kernel)
 theorem codeAt_KG_run_chain : CodeAt keygenImage KG_PC_run_chain CODE_run_chain := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_run_chain <+: keygenImage.code.drop 920
+  change CODE_run_chain <+: keygenImage.code.drop 893
   rw [kg_drop_24]
 
 end ShrincsGolfCandidate.S2769.Machine

@@ -1,5 +1,5 @@
 import ShrincsGolfCandidate.S2795.PathStart
-import ShrincsGolfCandidate.S2795.PathMidK
+import ShrincsGolfCandidate.S2795.PathMidGen
 import ShrincsGolfCandidate.S2795.PairSound
 import ShrincsGolfCandidate.S2795.PairLaw4
 import ShrincsGolfCandidate.S2795.PairLastNum
@@ -34,6 +34,12 @@ structure Mo2 where
   K : List (List (List ℕ))
   T : List ℕ
   L : ℕ → ℚ
+section
+set_option maxRecDepth 1000000
+set_option exponentiation.threshold 10000000
+noncomputable def KA : List (List (List ℕ)) := midK% 1 140 250
+noncomputable def KB : List (List (List ℕ)) := midK% 2 140 275
+end
 noncomputable def mA : Mo2 := ⟨0, 250, 288, 146, 140, KA, TA, P512L.r1⟩
 noncomputable def mB : Mo2 := ⟨1, 275, 313, 171, 165, KB, TB, P512L.r2⟩
 structure MOK (μ : Mo2) : Prop where

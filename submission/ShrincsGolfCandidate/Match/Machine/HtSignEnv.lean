@@ -1,6 +1,29 @@
+import ShrincsGolfCandidate.Match.Machine.HtSignGrind
+import Mathlib.Data.Nat.Bitwise
 import ShrincsGolfCandidate.Match.Machine.IfaceSign
-import ShrincsGolfCandidate.Match.Machine.HtSignSearch
 import ShrincsGolfCandidate.Match.Machine.HtSignOpen
+
+section
+-- From HtSignSearch.lean
+/-! # `ht_sign`: costs of straight-line steps (2,760: the counter search of 2,762 is gone) -/
+
+namespace ShrincsGolfCandidate.S2769.Machine.HtS
+
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
+open ShrincsGolfCandidate.S2769.Scheme
+open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff searchSkipM)
+open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+
+set_option maxRecDepth 8000
+set_option linter.unusedSimpArgs false
+
+theorem cost_st (k cyc : Nat) : Cost ⟨k, cyc, 0, 0⟩ cyc 0 := ⟨by simp, le_rfl⟩
+
+end ShrincsGolfCandidate.S2769.Machine.HtS
+end
 
 /-! # `ht_sign`: what is kept, what a layer writes, and the way down a chosen tree -/
 
@@ -29,7 +52,7 @@ theorem fr {rs : List (Nat × Nat)} {s t : MachineState} (hm : MemEqOutside rs s
     t.getMem (BitVec.ofNat 64 a) = s.getMem (BitVec.ofNat 64 a) := hm _ fun r h => by rw [bv_ofNat_toNat_of_lt ha]; exact hr r h
 
 /-- A range that leaves the inputs of `ht_sign` alone. -/
-def Free (r : Nat × Nat) : Prop := 0x20 ≤ r.1 ∧ r.2 ≤ RO_MS ∧ (r.2 ≤ 0x10e0 ∨ 0x1120 ≤ r.1) ∧ (r.2 ≤ 0x1400 ∨ 0x1578 ≤ r.1) ∧ (r.2 ≤ 0x10000 ∨ 0x58000 ≤ r.1)
+def Free (r : Nat × Nat) : Prop := 0x20 ≤ r.1 ∧ r.2 ≤ RO_R0 ∧ (r.2 ≤ 0x10e0 ∨ 0x1120 ≤ r.1) ∧ (r.2 ≤ 0x1400 ∨ 0x1578 ≤ r.1) ∧ (r.2 ≤ 0x10000 ∨ 0x58000 ≤ r.1)
 
 /-- The inputs of `ht_sign`. -/
 structure Env (s : MachineState) (seed : BitVec 128) (t3 : Scheme.Top) (gd : GoodDigest) : Prop where
@@ -112,7 +135,8 @@ theorem leaves_frame {rs : List (Nat × Nat)} {s t : MachineState} {l H : Nat} {
 theorem Env.frame {s t : MachineState} {seed : BitVec 128} {t3 : Scheme.Top} {gd : GoodDigest} {rs : List (Nat × Nat)} (h : Env s seed t3 gd)
     (hm : MemEqOutside rs s t) (hr : ∀ rng ∈ rs, Free rng) : Env t seed t3 gd := by
   have hR : RODATA_LO = 0xfffa70 := rfl
-  have hS : RO_MS = 0xffe7f0 := rfl
+  have hS : RO_R0 = 0xffe4f0 := rfl
+  have hMS : RO_MS = 0xffe7f0 := rfl
   have k1 : ∀ n : Nat, 0x10e0 ≤ n → n < 0x1120 → t.getMem (BitVec.ofNat 64 n) = s.getMem (BitVec.ofNat 64 n) := fun n h1 h2 =>
     fr hm (by omega) fun r hrm => by have := (hr r hrm).2.2.1; omega
   have k2 : ∀ n : Nat, 0x1400 ≤ n → n < 0x1578 → t.getMem (BitVec.ofNat 64 n) = s.getMem (BitVec.ofNat 64 n) := fun n h1 h2 =>

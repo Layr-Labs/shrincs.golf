@@ -833,7 +833,7 @@ theorem sig_encodable : Encodable (mkSig r gd.pos f o) := by
     rw [List.getLastD_eq_getLast?, List.getLast?_eq_getElem?, ← List.getD_eq_getElem?_getD]
     exact getD_in (by decide) (ho 3 (by decide)).path _
   refine ⟨fun l => (ho _ l.isLt).ctr, fun t => ?_, authTop_rem hT,
-    fun l => auth0_rem l.isLt (ho _ l.isLt).a0, hf.g, fun i => ?_, fun j => ?_⟩
+    fun l => Corr.auth0_rem l.isLt (ho _ l.isLt).a0, hf.g, fun i => ?_, fun j => ?_⟩
   · change (if t.val < 4 then (o t.val).nonce else f.nonce) < _
     split_ifs with ht
     · exact (ho _ ht).nonce

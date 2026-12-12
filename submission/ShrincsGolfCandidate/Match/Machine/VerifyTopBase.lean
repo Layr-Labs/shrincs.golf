@@ -1,5 +1,46 @@
+import ShrincsGolfCandidate.Match.Machine.FtsVerTree
 import ShrincsGolfCandidate.Match.Machine.Iface
-import ShrincsGolfCandidate.Match.Machine.FtsVer
+
+section
+-- From FtsVer.lean
+/-! # Lane V1: `bgs_verify` -/
+
+namespace ShrincsGolfCandidate.S2769.Machine
+
+open ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Budgets
+open ShrincsGolfCandidate.S2769.Scheme
+open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
+open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
+
+set_option maxRecDepth 8000
+
+theorem bgsVerify_spec (s : MachineState) (hpc : s.pc = VF_PC_bgs_verify) (hgp : s.getReg .x3 = 0x1000#64) (htp : s.getReg .x4 = 0x1000000#64) (gd : GoodDigest) (p : ParsedSig) (hro : RodataAt s) (hsig : SigInMem s p)
+    (hgd : DigMem s gd) (hsl : SlotsInMem s gd.pos p) (hdig : ∀ j, p.hi j < 135) (hnon : p.non 4 < 256) (hsp : StackOK s 144) (hhi : (s.getReg .x2).toNat ≤ RO_R0) :
+    SimRun verifyImage s (ftsVerifyM gd p) 28400 (fun t r c =>
+      (t.pc = VF_PC_ht_verify ∧ t.getReg .x2 = BitVec.ofNat 64 ((s.getReg .x2).toNat - 144) ∧ RegsPreserved (.x2 :: allClob) s t ∧
+        MemEqOutside [(0x1000, 0x1060), (0x1240, 0x1260), stk s 144] s t) ∧ NodeRegs t .x12 .x13 .x14 r.1 ∧ NodeRegs t .x15 .x16 .x17 r.2 ∧
+      t.getReg .x22 = BitVec.ofNat 64 (0x30a0 + 32 * gd.pos.uLog) ∧ nodeHiBit r.1 = 0 ∧ nodeHiBit r.2 = 0 ∧ Cost c 28400 600) := by
+  obtain ⟨h8, hlo, -⟩ := hsp
+  have hsub : s.getReg .x2 + 18446744073709551472#64 = BitVec.ofNat 64 ((s.getReg .x2).toNat - 144) := S2795.Machine.VfCommonHelpers.bv_add_neg_imm (k := 144) (by omega)
+  have hn : (BitVec.ofNat 64 ((s.getReg .x2).toNat - 144)).toNat = (s.getReg .x2).toNat - 144 := bv_ofNat_toNat_of_lt (by omega)
+  let e : FtsVerP.Env gd p := ⟨s, BitVec.ofNat 64 ((s.getReg .x2).toNat - 144), s.getMem (BitVec.ofNat 64 ((s.getReg .x2).toNat - 144)), hgp, htp, hro, hsig, hgd, hsl, hdig, hnon, by rw [hn]; omega, by rw [hn]; omega,
+    by rw [hn]; omega⟩
+  refine SimRun.conseq (FtsVerP.whole (e := e) rfl hpc hsub rfl) (by decide) ?_
+  rintro t r c ⟨⟨h1, h2, h3, h4, h5, h6, h7, h8, h9⟩, hc⟩ _
+  refine ⟨⟨h1, h2, h3, h4.mono fun a ha rng hr => ?_⟩, h5, h6, h7, h8, h9, hc⟩
+  have hs := ha (stk s 144) (by simp)
+  simp only [FtsVerP.Env.rg, List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl
+  · exact ha _ (by simp)
+  · exact ha _ (by simp)
+  · simp only [stk] at hs
+    simp only [e, hn]; omega
+
+end ShrincsGolfCandidate.S2769.Machine
+end
 
 /-!
 # The verify program: tools
@@ -160,29 +201,39 @@ theorem zero_keep {s t : MachineState} {b n : Nat} (h : ∀ a : Word, b ≤ a.to
 
 /-! ### Blocks of the program -/
 
-abbrev PV (k : Nat) : Word := 0x1000#64 + BitVec.ofNat 64 (4 * k)
+def pvIdx (k : Nat) : Nat := k - (if 45 < k then 1 else 0) - (if 49 < k then 1 else 0)
+abbrev PV (k : Nat) : Word := VF_PC_vf_start + BitVec.ofNat 64 (4 * pvIdx k)
 
-theorem blk {k len fuel : Nat} {r : Result} (hrun : symRun {} ((CODE_vf_start.drop k).take len) (PV k) fuel = some r) (h : k + len ≤ 100)
-    (s : MachineState) (hpc : s.pc = PV k) (ho : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s) :=
-  symRun_sound hrun (CodeAt.sub codeAt_VF_vf_start k len h) s hpc ho
+theorem mainCut (k len : Nat) (first : 1 ≤ pvIdx k) (inside : pvIdx k + len ≤ 58) :
+    CodeAt verifyImage (PV k) ((CODE_vf_start.drop (pvIdx k)).take len) := by
+  have cut := CodeAt.sub codeAt_VF_vf_start (pvIdx k - 1) len (by
+    rw [show (CODE_vf_start.drop 1).length = 57 by decide]; omega)
+  have words : (((CODE_vf_start.drop 1).drop (pvIdx k - 1)).take len) = (CODE_vf_start.drop (pvIdx k)).take len := by
+    rw [List.drop_drop, show 1 + (pvIdx k - 1) = pvIdx k by omega]
+  have pc : VF_PC_vf_start + 4#64 + BitVec.ofNat 64 (4 * (pvIdx k - 1)) = PV k := by
+    unfold PV
+    rw [BitVec.add_assoc, show (4#64 : Word) = BitVec.ofNat 64 4 by rfl, bv_ofNat_add]
+    congr 2
+    omega
+  rwa [words, pc] at cut
 
-shrincs_block v0 := symRun {} ((CODE_vf_start.drop 0).take 1) (PV 0) 40
-shrincs_block v1 := symRun {} ((CODE_vf_start.drop 1).take 1) (PV 1) 40
-shrincs_block v2 := symRun {} ((CODE_vf_start.drop 2).take 23) (PV 2) 40
-shrincs_block v25 := symRun {} ((CODE_vf_start.drop 25).take 1) (PV 25) 40
-shrincs_block v26 := symRun {} ((CODE_vf_start.drop 26).take 1) (PV 26) 40
-shrincs_block v27 := symRun {} ((CODE_vf_start.drop 27).take 2) (PV 27) 40
-shrincs_block v29 := symRun {} ((CODE_vf_start.drop 29).take 21) (PV 29) 40
-shrincs_block v50 := symRun {} ((CODE_vf_start.drop 50).take 10) (PV 50) 40
-shrincs_block v60 := symRun {} ((CODE_vf_start.drop 60).take 1) (PV 60) 40
-shrincs_block v61 := symRun {} ((CODE_vf_start.drop 61).take 1) (PV 61) 40
-shrincs_block v62 := symRun {} ((CODE_vf_start.drop 62).take 11) (PV 62) 40
-shrincs_block v73 := symRun {} ((CODE_vf_start.drop 73).take 5) (PV 73) 40
-shrincs_block v78 := symRun {} ((CODE_vf_start.drop 78).take 7) (PV 78) 40
-shrincs_block v85 := symRun {} ((CODE_vf_start.drop 85).take 1) (PV 85) 40
-shrincs_block v86 := symRun {} ((CODE_vf_start.drop 86).take 5) (PV 86) 40
-shrincs_block v91 := symRun {} ((CODE_vf_start.drop 91).take 3) (PV 91) 40
-shrincs_block v94 := symRun {} ((CODE_vf_start.drop 94).take 3) (PV 94) 40
-shrincs_block v97 := symRun {} ((CODE_vf_start.drop 97).take 3) (PV 97) 40
+theorem blk {cfg : Config} {k len fuel : Nat} {r : Result} (hrun : symRun cfg ((CODE_vf_start.drop (pvIdx k)).take len) (PV k) fuel = some r)
+    (h : pvIdx k + len ≤ 58) (s : MachineState) (hpc : s.pc = PV k) (ho : r.obligs s)
+    (first : 1 ≤ pvIdx k := by decide) : Steps verifyImage s r.steps r.cycles (r.toState s) :=
+  symRun_sound hrun (mainCut k len first h) s hpc ho
+
+shrincs_block v1 := symRun { noAlias := true } ((CODE_vf_start.drop (pvIdx 1)).take 7) (PV 1) 40
+shrincs_block vLoop := symRun { noAlias := true } ((CODE_vf_start.drop (pvIdx 8)).take 5) (PV 8) 40
+shrincs_block v13 := symRun {} ((CODE_vf_start.drop (pvIdx 13)).take 1) (PV 13) 40
+shrincs_block v25 := symRun {} ((CODE_vf_start.drop (pvIdx 14)).take 1) (PV 14) 40
+shrincs_block v26 := symRun {} ((CODE_vf_start.drop (pvIdx 15)).take 1) (PV 15) 40
+shrincs_block v27 := symRun {} ((CODE_vf_start.drop (pvIdx 16)).take 2) (PV 16) 40
+shrincs_block v29 := symRun {} ((CODE_vf_start.drop (pvIdx 18)).take 17) (PV 18) 40
+shrincs_block v50 := symRun {} ((CODE_vf_start.drop (pvIdx 35)).take 7) (PV 35) 40
+shrincs_block v62 := symRun {} ((CODE_vf_start.drop (pvIdx 42)).take 4) (PV 42) 40
+shrincs_block v73 := symRun {} ((CODE_vf_start.drop (pvIdx 47)).take 3) (PV 47) 40
+shrincs_block v61 := symRun {} ((CODE_vf_start.drop (pvIdx 51)).take 1) (PV 51) 40
+shrincs_block v86 := symRun {} ((CODE_vf_start.drop (pvIdx 52)).take 3) (PV 52) 40
+shrincs_block v91 := symRun {} ((CODE_vf_start.drop (pvIdx 55)).take 4) (PV 55) 40
 
 end ShrincsGolfCandidate.S2769.Machine.VerifyTopP

@@ -1,5 +1,89 @@
-import ShrincsGolfCandidate.Match.Machine.SrBatchPairs
+import ShrincsGolfCandidate.S2795.Machine.Base
+import ShrincsGolfCandidate.Match.Machine.SrBatch
 import ShrincsGolfCandidate.Match.Machine.SrBatchFull
+
+section
+-- From SrBatchPairs.lean
+/-! # Tree search, second phase: the lazy phase leaves different index pairs, on every path
+
+`Pd` is the part of the start state of the second phase that `LazyAt` and `Even` do not say. -/
+
+namespace ShrincsGolfCandidate.S2769.Machine.Sr
+
+open ShrincsGolf OracleComp OracleSpec
+open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2795.Machine.Base
+
+/-- In every node the entries and the waiting pairs have different index pairs, all found before the half-step that comes next. -/
+def Pd : Tr → PSt → Prop
+  | .tip _, .tip _ => True
+  | .join _ n tl tr, .join es l r s q => MoreI n l.es.length r.es.length es s q ∧ Pd tl l ∧ Pd tr r
+  | _, _ => False
+
+theorem pd_init : ∀ t, Pd t (PSt.init t)
+  | .tip _ => trivial
+  | .join _ n l r => ⟨MoreI.init n _ _, pd_init l, pd_init r⟩
+
+/-- A child that makes one more entry keeps `Pd` and does not shrink. -/
+def NxD (t : Tr) (nx : PSt → OracleComp HashSpec (Bool × PSt)) : Prop := ∀ st, Pd t st → PathInv (fun y => Pd t y.2 ∧ st.es.length ≤ y.2.es.length) (nx st)
+
+/-- `Pd` of a half-built node with the entries `es`. -/
+structure HD (tl tr : Tr) (n : Nat) (es : List PEnt) (h : HalfP) : Prop where
+  m : MoreI n h.l.es.length h.r.es.length es h.s h.q
+  l : Pd tl h.l
+  r : Pd tr h.r
+
+theorem fill_pd {b n : Nat} {tl tr : Tr} {es : List PEnt} {nl nr : PSt → OracleComp HashSpec (Bool × PSt)} (hl : NxD tl nl) (hr : NxD tr nr) : ∀ (f : Nat) (h : HalfP), HD tl tr n es h →
+    PathInv (fun y => HD tl tr n es y.2) (fillP b nl nr f h)
+  | 0, _, w => w
+  | f + 1, h, w => by
+    rw [fillP]
+    split_ifs with h1 h2
+    · exact w
+    · have hq : h.q = [] := by simpa using h1
+      refine PathInv.bind (hl h.l w.l) fun y hy => ?_
+      obtain ⟨ok, l'⟩ := y
+      dsimp only at hy ⊢
+      have m := w.m.mono hy.2 le_rfl
+      split_ifs
+      · exact fill_pd hl hr f _ ⟨(hq ▸ m).read, hy.1, w.r⟩
+      · exact ⟨m, hy.1, w.r⟩
+    · have hq : h.q = [] := by simpa using h1
+      refine PathInv.bind (hr h.r w.r) fun y hy => ?_
+      obtain ⟨ok, r'⟩ := y
+      dsimp only at hy ⊢
+      have m := w.m.mono le_rfl hy.2
+      split_ifs
+      · exact fill_pd hl hr f _ ⟨(hq ▸ m).read, w.l, hy.1⟩
+      · exact ⟨m, w.l, hy.1⟩
+
+theorem next_pd (c : Ctx) : ∀ (t : Tr) (k i : Nat), NxD t (nextP c t k i)
+  | .tip r, k, i, .tip es, w => by
+    rw [nextP]
+    split_ifs with h
+    · exact PathInv.bind (P := fun _ => True) (fun _ => trivial) fun e _ => ⟨trivial, by simp [PSt.es]⟩
+    · exact ⟨w, le_rfl⟩
+  | .join b n tl tr, k, i, .join es l r s q, w => by
+    rw [nextP]
+    split_ifs with h
+    · refine PathInv.bind (fill_pd (next_pd c tl _ _) (next_pd c tr _ _) _ ⟨l, r, s, q⟩ ⟨w.1, w.2.1, w.2.2⟩) fun y hy => ?_
+      obtain ⟨ok, hh⟩ := y
+      dsimp only at hy ⊢
+      split
+      · rename_i p q' hq
+        refine PathInv.bind (P := fun e : PEnt => ixs e = p) (fun a => rfl) fun e he => ?_
+        exact ⟨⟨(hq ▸ hy.m).ask h he, hy.l, hy.r⟩, by simp [PSt.es]⟩
+      · exact ⟨⟨hy.m, hy.l, hy.r⟩, le_rfl⟩
+    · exact ⟨w, le_rfl⟩
+  | .tip _, _, _, .join .., w => w.elim
+  | .join .., _, _, .tip _, w => w.elim
+
+/-- **The first phase from empty lists, at the root.** -/
+theorem top_pd (c : Ctx) (β n f : Nat) (tl tr : Tr) (k kl kr : Nat) :
+    PathInv (fun y => Pd (.join β n tl tr) (.join [] y.2.l y.2.r y.2.s y.2.q)) (fillP β (nextP c tl k kl) (nextP c tr k kr) f ⟨PSt.init tl, PSt.init tr, 0, []⟩) :=
+  PathInv.mono (fill_pd (n := n) (es := []) (next_pd c tl k kl) (next_pd c tr k kr) f _ ⟨MoreI.init _ _ _, pd_init tl, pd_init tr⟩) fun _ h => ⟨h.m, h.l, h.r⟩
+
+end ShrincsGolfCandidate.S2769.Machine.Sr
+end
 
 /-!
 # Tree search, second phase at one node: the two statements for the walk over the tree (`SrWalk`)
@@ -20,7 +104,7 @@ import ShrincsGolfCandidate.Match.Machine.SrBatchFull
 namespace ShrincsGolfCandidate.S2769.Machine.Sr
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.Specs
 
 /-! ### Predicates -/
 
@@ -73,7 +157,7 @@ structure PostB (T : Tab) (b : Word) (i : Nat) (S : Nat → Prop) (s u : Machine
   regs : RegsPreserved allClob s u
   mem : MemEqOutside (WrB T) s u
   chg : ChgB T S s u
-  pc : u.pc = ad b 304
+  pc : u.pc = ad b 282
   at_ : AtN T u i
   mark : MarkZ u
   node : NodeD T u i rd es nF us
@@ -96,7 +180,7 @@ def wJoin (n a : Nat) : Nat := 140 * a + 110 * n + tailC (2 * n) n + 120
 
 /-- **`m2_lists` to `m2_next`**: `MS_ES` holds the used entries `out`; those without a twin go to the usable buckets. -/
 def ListsStmt (image : Image) (b : Word) : Prop :=
-  ∀ (T : Tab) (i rd nF : Nat) (es : List PEnt) (out : List Nat) (s : MachineState), TabOK T → Lim T → Env T s → T.Nd i → s.pc = ad b 271 → AtS T s i es.length → MarkZ s →
+  ∀ (T : Tab) (i rd nF : Nat) (es : List PEnt) (out : List Nat) (s : MachineState), TabOK T → Lim T → Env T s → T.Nd i → s.pc = ad b 251 → AtS T s i es.length → MarkZ s →
     NodeL T s i rd es → s.getMem (BitVec.ofNat 64 (Tab.sa i + 8)) = BitVec.ofNat 64 nF → rd ≤ nF → nF ≤ es.length →
     s.getReg .x26 = BitVec.ofNat 64 out.length → Arr s aES out → out.Nodup → (∀ j ∈ out, j < es.length) → es.length ≤ 22528 → out.length ≤ 11264 →
     ∃ t, Run image s t (tailC es.length out.length + 3 * zW T i) ∧ PostB T b i (fun j => j = i) s t rd es nF (loneP es out)
@@ -109,12 +193,12 @@ abbrev MR (T : Tab) (i : Nat) : List (Nat × Nat) :=
 /-- Not used, and false for `st ≥ 2 ^ 64`: `MoreStmtB` (SrMore) has the bound. **`m2_join` to `m2_full`**: the complete list `F` of node `i`. The children keep their values, indices and `us` fields. -/
 def MoreStmt (image : Image) (b : Word) : Prop :=
   ∀ (T : Tab) (c : Ctx) (i k x rd : Nat) (l r : PSt) (nl nr : Nat) (es : List PEnt) (st : Nat) (q : List (Nat × Nat)) (s : MachineState),
-    TabOK T → Env T s → T.Nd i → i < T.tip0 → IsAsk (c.ask k x 0) (T.hdJ i) T.x2 → s.pc = ad b 137 → AtN T s i →
+    TabOK T → Env T s → T.Nd i → i < T.tip0 → IsAsk (c.ask k x 0) (T.hdJ i) T.x2 → s.pc = ad b 133 → AtN T s i →
     NodeL T s i rd es → s.getMem (BitVec.ofNat 64 (Tab.sa i + 8)) = BitVec.ofNat 64 st → WaitAt T s i st q → MoreI (T.cap i) nl nr es st q →
     s.getMem (BitVec.ofNat 64 (Tab.sa (2 * i) + 8)) = BitVec.ofNat 64 nl → s.getMem (BitVec.ofNat 64 (Tab.sa (2 * i + 1) + 8)) = BitVec.ofNat 64 nr → nl ≤ l.es.length → nr ≤ r.es.length →
     NodeK T s (2 * i) (min ((st + 1) / 2) nl) l.es → NodeK T s (2 * i + 1) (min (st / 2) nr) r.es →
     Amt image s (moreP c (T.bt (2 * i)) (T.cap i) k x l r (l.es.take nl) (r.es.take nr) (T.cap i + nl + nr) es st q) (cEnt * (T.cap i - es.length) + cHlf * (nl + nr - st) + 20) fun u F _ m =>
-      u.pc = ad b 168 ∧ Env T u ∧ RegsPreserved allClob s u ∧ MemEqOutside (MR T i) s u ∧ AtS T u i F.length ∧ NodeL T u i rd F ∧ (∃ st' q', MoreI (T.cap i) nl nr F st' q') ∧
+      u.pc = ad b 164 ∧ Env T u ∧ RegsPreserved allClob s u ∧ MemEqOutside (MR T i) s u ∧ AtS T u i F.length ∧ NodeL T u i rd F ∧ (∃ st' q', MoreI (T.cap i) nl nr F st' q') ∧
       F.length = es.length + m ∧ EntsAt u (T.eb (2 * i)) l.es ∧ SameF 48 s u (T.eb (2 * i)) l.es.length ∧ EntsAt u (T.eb (2 * i + 1)) r.es ∧ SameF 48 s u (T.eb (2 * i + 1)) r.es.length
 
 /-- The calls at a join after both children: the rest of `batchP`. -/
@@ -130,7 +214,7 @@ theorem batchP_join (c : Ctx) (b n k x s : Nat) (tl tr : Tr) (es : List PEnt) (l
 
 /-- **A nonce node.** -/
 def TipStmt (image : Image) (b : Word) : Prop :=
-  ∀ (T : Tab) (c : Ctx) (i k x : Nat) (es : List PEnt) (s : MachineState), TabOK T → Lim T → Env T s → T.Nd i → Fits T c (.tip T.R) i k x → s.pc = ad b 122 → AtN T s i → MarkZ s →
+  ∀ (T : Tab) (c : Ctx) (i k x : Nat) (es : List PEnt) (s : MachineState), TabOK T → Lim T → Env T s → T.Nd i → Fits T c (.tip T.R) i k x → s.pc = ad b 118 → AtN T s i → MarkZ s →
     NodeL T s i es.length es → es.length ≤ T.R →
     Amt image s (tipsP c k x (T.R - es.length) es) (cEnt * (T.R - es.length) + wTip T.R + 3 * zW T i) fun u es' _ m =>
       m = T.R - es.length ∧ es'.length = T.R ∧ PostB T b i (fun j => j = i) s u es.length es' T.R (loneP es' (List.range es'.length))
@@ -138,7 +222,7 @@ def TipStmt (image : Image) (b : Word) : Prop :=
 /-- **A join below the root**, when both children are done. `a`: limit of the children. The last line is for the parent: `m` calls, one for each new entry. -/
 def JoinStmt (image : Image) (b : Word) : Prop :=
   ∀ (T : Tab) (c : Ctx) (i k x a : Nat) (l r : PSt) (nl nr : Nat) (ul ur : List Nat) (es : List PEnt) (st : Nat) (q : List (Nat × Nat)) (s : MachineState),
-    TabOK T → Lim T → Env T s → T.Nd i → i < T.tip0 → IsAsk (c.ask k x 0) (T.hdJ i) T.x2 → s.pc = ad b 137 → AtN T s i → MarkZ s →
+    TabOK T → Lim T → Env T s → T.Nd i → i < T.tip0 → IsAsk (c.ask k x 0) (T.hdJ i) T.x2 → s.pc = ad b 133 → AtN T s i → MarkZ s →
     NodeL T s i es.length es → s.getMem (BitVec.ofNat 64 (Tab.sa i + 8)) = BitVec.ofNat 64 st → WaitAt T s i st q → MoreI (T.cap i) nl nr es st q →
     NodeD T s (2 * i) (min ((st + 1) / 2) nl) l.es nl ul → NodeD T s (2 * i + 1) (min (st / 2) nr) r.es nr ur →
     nl ≤ a → nr ≤ a → l.es.length ≤ 2 * a → ul.length ≤ a → st < 2 ^ 64 →

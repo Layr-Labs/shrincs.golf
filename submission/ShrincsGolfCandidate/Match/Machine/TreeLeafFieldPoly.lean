@@ -267,7 +267,7 @@ theorem polyAt_run {image : Image} {b : Word} (hF : FieldAt image b)
   obtain ⟨F, hFn⟩ : ∃ F, (s.getReg .x2).toNat = F + 32 := ⟨(s.getReg .x2).toNat - 32, by omega⟩
   have hspF : s.getReg .x2 = BitVec.ofNat 64 (F + 32) := by rw [← hFn, BitVec.ofNat_toNat, BitVec.setWidth_eq]
   obtain ⟨t1, s1, p1, e2, r1, sl1, ou1⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_poly_at 0 2 (by decide +kernel)) 10 (by decide)
-    0xfe0#12 0x1730#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
+    0xfe0#12 0x1704#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
     (SgSave.sp_sub 32 _ hspF (by decide) (by decide) (by omega)) (by omega) (by omega)
   have m1 : MemEqOutside [stk s 32] s t1 := by
     have h := SgSave.save_out (F := F) (j := 10) (by omega) ou1 32 (by decide)

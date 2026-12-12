@@ -38,24 +38,26 @@ theorem sbind {image : Image} {s : MachineState} {α β : Type} {p : OracleComp 
 
 /-! ### Blocks of the main program -/
 
+def sgMainIdx (i : Nat) : Nat := i - (if 28 < i then 1 else 0) - (if 32 < i then 1 else 0)
+
 /-- Instruction index in R3 `CODE_sg_start` (159 words). -/
 def mIdx (i : Nat) : Nat :=
-  if i < 21 then i
+  sgMainIdx (if i < 21 then i
   else if i < 32 then i - 5
   else if i < 90 then i - 10
   else if i < 100 then i - 13
   else if i < 135 then i - 17
-  else if i < 149 then i - 23
-  else if i < 160 then i - 28
-  else i - 27
+  else if i < 149 then i - 21
+  else if i < 160 then i - 26
+  else i - 27)
 
 /-- Address of R2-indexed instruction `i`. -/
 abbrev mP (i : Nat) : Word := 0x1000#64 + BitVec.ofNat 64 (4 * mIdx i)
 abbrev mC (i n : Nat) : List (BitVec 32) := (CODE_sg_start.drop (mIdx i)).take n
 
 /-- Address of raw R3-indexed instruction `i`. -/
-abbrev rawMP (i : Nat) : Word := 0x1000#64 + BitVec.ofNat 64 (4 * i)
-abbrev rawMC (i n : Nat) : List (BitVec 32) := (CODE_sg_start.drop i).take n
+abbrev rawMP (i : Nat) : Word := 0x1000#64 + BitVec.ofNat 64 (4 * sgMainIdx i)
+abbrev rawMC (i n : Nat) : List (BitVec 32) := (CODE_sg_start.drop (sgMainIdx i)).take n
 
 theorem m_steps (i n : Nat) {r : Result} (h : symRun {} (mC i n) (mP i) 60 = some r) (hin : mIdx i + n ≤ CODE_sg_start.length) (s : MachineState)
     (hpc : s.pc = mP i) (ho : r.obligs s) : Steps signImage s r.steps r.cycles (r.toState s) :=
@@ -65,9 +67,9 @@ theorem m_steps_na (i n : Nat) {r : Result} (h : symRun { noAlias := true } (mC 
     (hpc : s.pc = mP i) (ho : r.obligs s) : Steps signImage s r.steps r.cycles (r.toState s) :=
   symRun_sound h (CodeAt.sub codeAt_SG_sg_start (mIdx i) n hin) s hpc ho
 
-theorem raw_m_steps (i n : Nat) {r : Result} (h : symRun {} (rawMC i n) (rawMP i) 60 = some r) (hin : i + n ≤ CODE_sg_start.length) (s : MachineState)
+theorem raw_m_steps (i n : Nat) {r : Result} (h : symRun {} (rawMC i n) (rawMP i) 60 = some r) (hin : sgMainIdx i + n ≤ CODE_sg_start.length) (s : MachineState)
     (hpc : s.pc = rawMP i) (ho : r.obligs s) : Steps signImage s r.steps r.cycles (r.toState s) :=
-  symRun_sound h (CodeAt.sub codeAt_SG_sg_start i n hin) s hpc ho
+  symRun_sound h (CodeAt.sub codeAt_SG_sg_start (sgMainIdx i) n hin) s hpc ho
 
 /-! ### Memory that the loop keeps -/
 

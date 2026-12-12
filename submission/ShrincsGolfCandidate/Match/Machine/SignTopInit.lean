@@ -23,8 +23,8 @@ shrincs_block t11 := symRun {} (mC 11 5) (mP 11) 60
 shrincs_block tSh19 := symRun {} (rawMC 146 6) (rawMP 146) 60
 shrincs_block t25 := symRun {} (mC 21 3) (mP 21) 60
 shrincs_block t28 := symRun {} (mC 24 3) (mP 24) 60
-shrincs_block t36 := symRun {} (mC 32 8) (mP 32) 60
-shrincs_block t44 := symRun {} (mC 40 4) (mP 40) 60
+shrincs_block t36 := symRun {} (mC 32 7) (mP 32) 60
+shrincs_block t44 := symRun {} (mC 40 3) (mP 40) 60
 shrincs_block t49 := symRun { noAlias := true } (mC 44 8) (mP 44) 60
 shrincs_block t52 := symRun {} (mC 52 1) (mP 52) 60
 shrincs_block t70 := symRun {} (mC 53 10) (mP 53) 60
@@ -49,7 +49,7 @@ theorem div_run (s : MachineState) (hpc : s.pc = SG_PC_divmod_128_64) {x : Nat} 
       t.getReg .x11 = BitVec.ofNat 64 (x / HMSG_T / 2 ^ 64) ∧ t.getReg .x12 = BitVec.ofNat 64 (x % HMSG_T) ∧ RegsPreserved leafClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
   obtain ⟨t, k, cyc, hk, hc, st, p, q0, q1, q2, r, m⟩ := S2769.Machine.divmod128_64_spec codeAt_SG_divmod_128_64 s hpc _ _ HMSG_T (by decide) (by decide) h0 h1 h2
   rw [show (BitVec.ofNat 64 x).toNat + (BitVec.ofNat 64 (x / 2 ^ 64)).toNat * 2 ^ 64 = x by simp only [BitVec.toNat_ofNat]; omega] at q0 q1 q2
-  exact ⟨t, k, cyc, hk, hc, st, p, q0.trans (BitVec.eq_of_toNat_eq (by simp)), q1, q2, r.mono (by decide), m⟩
+  exact ⟨t, k, cyc, hk.trans (by decide), hc.trans (by decide), st, p, q0.trans (BitVec.eq_of_toNat_eq (by simp)), q1, q2, r.mono (by decide), m⟩
 
 theorem VTAt.val {s : MachineState} {heap : Word} {x : VT} {i : Nat} (h : VTAt s heap x i) : NodeAt s (heap + BitVec.ofNat 64 (32 * i)) x.val := by
   cases x <;> exact h.1
@@ -83,7 +83,7 @@ theorem mkQuery_prfMsgW (prf : BitVec 128) (msg : Message) : mkQuery 1 le_rfl (p
 /-- Everything between the top tree and the salt. -/
 theorem mid_run (s : MachineState) (hpc : s.pc = mP 11) (hgp : s.getReg .x3 = 0x1000#64) (htp : s.getReg .x4 = 0x1000000#64) {seed prf : BitVec 128} {msg : Message} {t3 : Scheme.Top} (hsd : SkSeedInMem s seed) (hpr : SkPrfInMem s prf)
     (hms : MsgInMem s msg) (hro : RodataAt s) (htb : MsTabs s) (hlv : TopTreeAt s t3) (hmt : CodeW.Dig.M.MidTabAt s) (hz : ∀ a : Word, 0x10000 ≤ a.toNat → a.toNat < 0x40000 → s.getMem a = 0) :
-    ∃ t k cyc, k ≤ 47700 ∧ cyc ≤ 47700 ∧ Steps signImage s k cyc t ∧ t.pc = SG_PC_hash_merge_m + BitVec.ofNat 64 (4 * 12) ∧ t.getReg .x1 = mP 53 ∧
+    ∃ t k cyc, k ≤ 58320 ∧ cyc ≤ 58320 ∧ Steps signImage s k cyc t ∧ t.pc = SG_PC_hash_merge_m + BitVec.ofNat 64 (4 * 12) ∧ t.getReg .x1 = mP 53 ∧
       t.getReg .x2 = s.getReg .x2 ∧ t.getReg .x3 = 0x1000#64 ∧ t.getReg .x4 = 0x1000000#64 ∧
       (∀ j < 8, t.getMem (ADDR_HBUF + BitVec.ofNat 64 (8 * j)) = prfMsgW prf msg j) ∧ Fixed t seed msg t3 ∧
       ∀ a : Word, 0x60000 ≤ a.toNat → a.toNat < 0x70000 → t.getMem a = s.getMem a := by
@@ -152,7 +152,7 @@ theorem mid_run (s : MachineState) (hpc : s.pc = mP 11) (hgp : s.getReg .x3 = 0x
   replace p3 : u3.pc = mP 32 := p3.trans (by simp [Result.toState_getReg, tSh19.res, t28.res, RegFile.get, E.eval]; decide)
   generalize tSh19.res.toState (t28.res.toState u2) = v3 at *
   -- its results, first table
-  have s4 : Steps signImage u3 8 8 (t36.res.toState u3) := m_steps 32 8 t36 (by decide) u3 p3 (by
+  have s4 : Steps signImage u3 7 7 (t36.res.toState u3) := m_steps 32 7 t36 (by decide) u3 p3 (by
     simp only [Result.obligs, t36.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, z3]; decide)
   have m4 : ∀ a, (t36.res.toState u3).getMem a = if a = u3.getReg .x3 + 936#64 then u3.getReg .x11 else if a = u3.getReg .x3 + 928#64 then u3.getReg .x10 else
       if a = u3.getReg .x3 + 904#64 then u3.getReg .x12 else u3.getMem a := fun a => rfl
@@ -170,19 +170,19 @@ theorem mid_run (s : MachineState) (hpc : s.pc = mP 11) (hgp : s.getReg .x3 = 0x
     · exact (m3 _).trans ((m2 _).trans a2)
     · exact d1
     · exact d2
-  obtain ⟨u5, k5, y5, hk5, hy5, g5, ⟨p5, r5, m5⟩, dp1, a5⟩ := buildDp_spec11 codeAt_SG_build_dp0_only (t36.res.toState u3) rfl 1 (by decide)
-    (fun a h1 h2 => by rw [show dpA 1 = 0x10000 from rfl] at h1 h2; rw [o4 a (by omega), hz a (by omega) (by omega)]) rfl rfl rfl rfl
+  obtain ⟨u5, k5, y5, hk5, hy5, g5, ⟨p5, r5, m5⟩, dp1, a5⟩ := WDp.build_run codeAt_SG_build_dp0_only (t36.res.toState u3) rfl 1 (by decide)
+    (fun a h1 h2 => by rw [show dpA 1 = 0x10000 from rfl] at h1 h2; rw [o4 a (by omega), hz a (by omega) (by omega)]) rfl rfl rfl 25143 (by decide)
   replace p5 : u5.pc = mP 40 := p5.trans (by simp [Result.toState_getReg, t36.res, RegFile.get, E.eval]; decide)
   generalize t36.res.toState u3 = v4 at *
   simp only [MemEqOutside, show dpA 1 = 0x10000 from rfl, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at m5
   -- second table
-  have s6 : Steps signImage u5 4 4 (t44.res.toState u5) := m_steps 40 4 t44 (by decide) u5 p5 trivial
+  have s6 : Steps signImage u5 3 3 (t44.res.toState u5) := m_steps 40 3 t44 (by decide) u5 p5 trivial
   have m6 : ∀ a, (t44.res.toState u5).getMem a = u5.getMem a := fun a => rfl
   have e6 : (t44.res.toState u5).getReg .x2 = s.getReg .x2 := (r5 .x2 (by decide)).trans e4
   have e63 : (t44.res.toState u5).getReg .x3 = 0x1000#64 := (r5 .x3 (by decide)).trans e43
   have e64 : (t44.res.toState u5).getReg .x4 = 0x1000000#64 := (r5 .x4 (by decide)).trans e44
-  obtain ⟨u7, k7, y7, hk7, hy7, g7, ⟨p7, r7, m7⟩, dp0⟩ := buildDp_spec codeAt_SG_build_dp0_only (t44.res.toState u5) rfl 0 (by decide)
-    (fun a h1 h2 => by rw [show dpA 0 = 0x28000 from rfl] at h1 h2; rw [m6, m5 a (by omega), o4 a (by omega), hz a (by omega) (by omega)]) rfl a5 rfl rfl
+  obtain ⟨u7, k7, y7, hk7, hy7, g7, ⟨p7, r7, m7⟩, dp0⟩ := buildDp_specD codeAt_SG_build_dp0_only (t44.res.toState u5) rfl 0 (by decide) 31677 (by decide)
+    (fun a h1 h2 => by rw [show dpA 0 = 0x28000 from rfl] at h1 h2; rw [m6, m5 a (by omega), o4 a (by omega), hz a (by omega) (by omega)]) rfl a5 rfl
   replace p7 : u7.pc = mP 44 := p7.trans (by simp [Result.toState_getReg, t44.res, RegFile.get, E.eval]; decide)
   have e7 : u7.getReg .x2 = s.getReg .x2 := (r7 .x2 (by decide)).trans e6
   have e73 : u7.getReg .x3 = 0x1000#64 := (r7 .x3 (by decide)).trans e63

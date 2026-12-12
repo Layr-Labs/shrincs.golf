@@ -27,12 +27,12 @@ set_option maxRecDepth 8000
 def slIdx (i : Nat) : Nat := i
 def sl (i n : Nat) : List (BitVec 32) := (CODE_ht_verify.drop i).take n
 /-- Address of instruction `i`. -/
-abbrev pcv (i : Nat) : Word := BitVec.ofNat 64 (0x1aa0 + 4 * i)
+abbrev pcv (i : Nat) : Word := BitVec.ofNat 64 (0x1b0c + 4 * i)
 
 theorem code_sl (i n : Nat) (h : i + n ≤ 146) : CodeAt verifyImage (pcv i) (sl i n) := by
   have hlen : CODE_ht_verify.length = 146 := by decide +kernel
   have h1 := CodeAt.sub codeAt_VF_ht_verify i n (by omega)
-  rwa [show VF_PC_ht_verify = BitVec.ofNat 64 0x1aa0 from rfl, bv_ofNat_add] at h1
+  rwa [show VF_PC_ht_verify = BitVec.ofNat 64 0x1b0c from rfl, bv_ofNat_add] at h1
 
 /-- One straight piece of `ht_verify`. -/
 theorem stp {r : Result} {i n : Nat} (hr : symRun { noAlias := true } (sl i n) (pcv i) 60 = some r) (h : i + n ≤ 146) (s : MachineState)

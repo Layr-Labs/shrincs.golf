@@ -123,10 +123,10 @@ set_option maxRecDepth 8000
 theorem unpackSig_spec (s : MachineState) (hpc : s.pc = VF_PC_unpack_sig) (hgp : s.getReg .x3 = 0x1000#64) (htp : s.getReg .x4 = 0x1000000#64) (sig : Sig) (hro : RodataAt s) (hsig : readBuffer s 80 S_BYTES = sig)
     (hctr0 : ∀ l < 4, s.getMem (BitVec.ofNat 64 (0x1070 + 8 * l)) = 0#64)
     (hsp : StackOK s 80) (hhi : (s.getReg .x2).toNat ≤ RO_R0) :
-    ∃ t k cyc, k ≤ 62000 ∧ cyc ≤ 62000 ∧ Steps verifyImage s k cyc t ∧
+    ∃ t k cyc, k ≤ 47243 ∧ cyc ≤ 47243 ∧ Steps verifyImage s k cyc t ∧
       match decodeSig sig with
-      | none => t.pc = 0xffc#64
-      | some p => (t.pc = 0x1004#64 ∧ RegsPreserved allClob s t ∧ MemEqOutside [(0x1060, 0x10e0), (0x1800, 0x1fc8), (0x2000, 0x30a0), stk s 80] s t) ∧ SigInMem t p := by
+      | none => t.pc = (VF_PC_vf_start + 232#64)
+      | some p => (t.pc = VF_PC_vf_start + 4#64 ∧ RegsPreserved allClob s t ∧ MemEqOutside [(0x1060, 0x10e0), (0x1800, 0x1fc8), (0x2000, 0x30a0), stk s 80] s t) ∧ SigInMem t p := by
   have hsp' : 0x200000 ≤ (s.getReg .x2).toNat ∧ (s.getReg .x2).toNat < 2 ^ 64 := by
     have := hsp.2.1; have := (s.getReg .x2).isLt; omega
   obtain ⟨t1, g1, i1⟩ := UnpackU.digits_run s hpc hgp htp sig hro hsig hsp hhi
@@ -137,15 +137,14 @@ theorem unpackSig_spec (s : MachineState) (hpc : s.pc = VF_PC_unpack_sig) (hgp :
     obtain ⟨t3, g3, i3⟩ := UnpackU.mid_run hsp' t2 i2 hctr0 p2
     obtain ⟨t4, g4, i4⟩ := UnpackU.slots_run hsp' t3 i3
     obtain ⟨t5, g5, i5⟩ := UnpackU.car_start hsp' t4 i4
-    obtain ⟨t6, g6, i6⟩ := UnpackU.Go.loop (n := 4) (a := 98) (fun _ hi s hs => UnpackU.car_step hsp' hi s hs) i5
+    obtain ⟨t6, g6, i6⟩ := UnpackU.Go.loop (n := 4) (a := 100) (fun _ hi s hs => UnpackU.car_step hsp' hi s hs) i5
     obtain ⟨t7, g7, p7, i7, q1, q2, q3, q4, q5⟩ := UnpackU.top_run hsp' t6 i6
-    obtain ⟨t8, g8, -, m8, hret⟩ := UnpackU.ret_run hgp htp hsp hhi _ i7.fr p7
-    obtain ⟨k, c, hk, hc, hst⟩ := (((((((g1.trans g2).trans g3).trans g4).trans g5).trans g6).trans g7).trans g8).mono (b := 62000) (by decide)
-    have e : MemEqOutside [] t7 t8 := fun a _ => m8 a
-    exact ⟨t8, k, c, hk, hc, hst, hret, UnpackU.sig_in_mem (i7.digs.keep le_rfl e (by simp)) (q1.keep le_rfl e (by simp)) (q2.keep e (by simp))
-      (fun c hc => by rw [m8, m8]; exact q3 c hc) ((m8 _).trans q4) ((m8 _).trans q5)⟩
+    obtain ⟨k, c, hk, hc, hst⟩ :=
+      ((((((g1.trans g2).trans g3).trans g4).trans g5).trans g6).trans g7).mono (b := 47243) (by decide)
+    obtain ⟨regs, frame⟩ := UnpackU.unpack_frame hgp htp i7.fr
+    exact ⟨t7, k, c, hk, hc, hst, ⟨p7, regs, frame⟩, UnpackU.sig_in_mem i7.digs q1 q2 q3 q4 q5⟩
   · rw [if_neg hN] at p2 ⊢
-    obtain ⟨k, c, hk, hc, hst⟩ := (g1.trans g2).mono (b := 62000) (by decide)
+    obtain ⟨k, c, hk, hc, hst⟩ := (g1.trans g2).mono (b := 47243) (by decide)
     exact ⟨t2, k, c, hk, hc, hst, p2⟩
 
 /-- The form that `VerifyTop` uses, with one written range instead of two. -/
@@ -192,19 +191,16 @@ open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine
 set_option maxRecDepth 8000
 
 /-- Cycles besides the compressions: `unpack_sig`, `bgs_verify`, two tables, `ht_verify`, `path_slots`, and the digest routines and main program. -/
-abbrev VF_OWN : Nat := 62000 + 28400 + 42400 + 106110 + 1340 + 1000 + 14935
-theorem vf_sum : ORACLE_QUERY_RISCV_CYCLES * VERIFY_COMPS + VF_OWN ≤ 551600 := by decide
+abbrev VF_OWN : Nat := 47243 + 28400 + 56820 + 104972 + 1340 + 1000 + 13365
+theorem vf_sum : ORACLE_QUERY_RISCV_CYCLES * VERIFY_COMPS + VF_OWN ≤ 547200 := by decide
 
 theorem verify_sim (UN : UnpackSpec) (HT : HtSpec) (msg : Message) (pk : PublicKey) (sig : Sig) : ExecSim
     (fun e ok blks _ => e.exit = (if ok then .success else .failure) ∧ e.compressions = blks ∧ e.cycles ≤ ORACLE_QUERY_RISCV_CYCLES * blks + VF_OWN)
     (Riscv.execute verifyImage CYCLE_LIMIT (initialState vfSub .verify (msg, pk, sig))) (verifyIdeal pk msg sig) :=
-  VerifyTopP.finish (VerifyTopP.all_run (pk := pk) UN HT pathSlots_spec msg sig) (by decide) fun t ok c ⟨hd, h4⟩ _ => by
-    rcases hd with ⟨h1, h2, h3⟩ | ⟨h1, rfl⟩
-    · refine .inl ⟨h1, h2, ?_, rfl, ?_⟩
-      · cases ok <;> simp_all
-      · simp only [VF_OWN]; omega
-    · refine .inr ⟨h1, rfl, rfl, ?_⟩
-      simp only [VF_OWN]; omega
+  (VerifyTopP.all_run (pk := pk) UN HT pathSlots_spec msg sig).halt (by decide) fun t ok c ⟨⟨h1, h2, h3⟩, h4⟩ _ => by
+    refine ⟨h1, h2, ?_, rfl, ?_⟩
+    · cases ok <;> simp [h3]
+    · simp only [VF_OWN]; omega
 
 theorem htVerify_spec (s : MachineState) (hpc : s.pc = VF_PC_ht_verify) (hgp : s.getReg .x3 = 0x1000#64) (htp : s.getReg .x4 = 0x1000000#64) (gd : GoodDigest) (p : ParsedSig) (authTop : Nat) (msg : Node × Node)
     (hp : Encodable p) (hro : RodataAt s) (hsig : SigInMem s p) (hgd : DigMem s gd) (hsl : SlotsInMem s gd.pos p) (hat : TopSlot s authTop)
@@ -212,10 +208,10 @@ theorem htVerify_spec (s : MachineState) (hpc : s.pc = VF_PC_ht_verify) (hgp : s
     (hL : NodeRegs s .x12 .x13 .x14 msg.1) (hR : NodeRegs s .x15 .x16 .x17 msg.2)
     (hx22 : s.getReg .x22 = BitVec.ofNat 64 (0x30a0 + 32 * gd.pos.uLog)) (hhi1 : nodeHiBit msg.1 = 0) (hhi2 : nodeHiBit msg.2 = 0) :
     SimRun verifyImage s (layersM gd.pos p authTop 3 0 msg) 108110 (fun t r c =>
-      (RegsPreserved (.x2 :: allClob) s t ∧ MemEqOutside [(0x1000, 0x1060), (0x1260, 0x1310), (0x1360, 0x1380), (0x1600, 0x1780), (0x3600, 0x38d0), ((s.getReg .x2).toNat, (s.getReg .x2).toNat + 144), stk s 208] s t) ∧ Cost c 106110 1731 ∧
+      (RegsPreserved (.x2 :: allClob) s t ∧ MemEqOutside [(0x1000, 0x1060), (0x1260, 0x1310), (0x1360, 0x1380), (0x1600, 0x1780), (0x3600, 0x38d0), ((s.getReg .x2).toNat, (s.getReg .x2).toNat + 144), stk s 208] s t) ∧ Cost c 104972 1731 ∧
       match r with
-      | none => t.pc = 0xffc#64
-      | some pk => t.pc = 0x10d0#64 ∧ ∃ raw, HoutAt t raw ∧ pk = pkRootOf raw) :=
+      | none => t.pc = (VF_PC_vf_start + 232#64)
+      | some pk => t.pc = (VF_PC_vf_start + 200#64) ∧ ∃ raw, HoutAt t raw ∧ pk = pkRootOf raw) :=
   HtVer.run_spec ⟨hp, hro, hsig, hgd, hsl, hat, htop, hdp, hsp.1, hsp.2.1, hhi⟩ hpc hgp htp hL hR hx22 hhi1 hhi2
 
 theorem root_words (raw : BitVec 256) : (pkRootOf raw).extractLsb' 0 64 = raw.extractLsb' 0 64 ∧ (pkRootOf raw).extractLsb' 64 64 = raw.extractLsb' 64 64 := by
@@ -249,7 +245,7 @@ theorem verify_eval (HT : HtSpec) (hv : image .verify = verifyImage) (h : Hash) 
     r.output = evalWithAnswerFn h ((fun ok => if ok then some () else none) <$> verifyIdeal pk msg sig) ∧
       r.compressions = compBlocks h ((fun ok : Bool => if ok then some () else none) <$> verifyIdeal pk msg sig) ∧
       calls h ((sub69 layout69 image).run .verify (msg, pk, sig)) = calls h ((fun ok : Bool => if ok then some () else none) <$> verifyIdeal pk msg sig) ∧
-      r.cycles ≤ 551600 := by
+      r.cycles ≤ 547200 := by
   have ho := eval_run_output (sub69 layout69 image) .verify (msg, pk, sig) h
   have hb := eval_run_compressions (sub69 layout69 image) .verify (msg, pk, sig) h
   have hy := eval_run_cycles (sub69 layout69 image) .verify (msg, pk, sig) h
@@ -273,7 +269,7 @@ theorem verify_ok_of (HT : HtSpec) (hv : image .verify = verifyImage) (h : Hash)
   obtain ⟨h1, h2, h3, h4⟩ := verify_eval HT hv h msg pk sig
   exact ⟨h1, h2, h3, lt_of_le_of_lt h4 (by decide)⟩
 
-theorem verify_cycles_of (HT : HtSpec) (hv : image .verify = verifyImage) : (sub69 layout69 image).VerificationCycles 551600 :=
+theorem verify_cycles_of (HT : HtSpec) (hv : image .verify = verifyImage) : (sub69 layout69 image).VerificationCycles 547200 :=
   fun h (msg, pk, sig) => (verify_eval HT hv h msg pk sig).2.2.2
 
 theorem verify_ok (hv : image .verify = verifyImage) (h : Hash) (input : Input Sizes69 .verify) :
@@ -282,7 +278,7 @@ theorem verify_ok (hv : image .verify = verifyImage) (h : Hash) (input : Input S
       calls h ((sub69 layout69 image).run .verify input) = calls h (Red.idealProgram .verify input) ∧ r.cycles < CYCLE_LIMIT :=
   verify_ok_of htVerify_iface hv h input
 
-theorem verify_cycles (hv : image .verify = verifyImage) : (sub69 layout69 image).VerificationCycles 551600 := verify_cycles_of htVerify_iface hv
+theorem verify_cycles (hv : image .verify = verifyImage) : (sub69 layout69 image).VerificationCycles 547200 := verify_cycles_of htVerify_iface hv
 end
 
 theorem keygen_ok : ProgOkP layout69 images69 .keygen := keygen_ok_of
@@ -364,7 +360,7 @@ theorem SafeSimRun0.emulate {g : MachineState} {α : Type}
     simpa [Nat.mul_zero, Nat.add_zero] using hres
   | @of_hash s q hf ht0 hv hsafe hq =>
     intro h hm fuel hfuel β cont R hcont
-    obtain ⟨he, ke, hke, ste, hfe, hpe, hs0, hs1, hs2, hs3, hs4, h5, h10, h11, h12, hmem⟩ :=
+    obtain ⟨he, ke, hke, ste, hfe, hpe, hs0, hs1, hs2, hs4, h5, h10, h11, h12, hmem⟩ :=
       emu_ecall_pre hm hf
     obtain ⟨hv_he, hq_he⟩ := emu_hash_input_eq hm h10 h11 h12 hmem hv hsafe
     have hke_fuel : (fuel - ke) + ke = fuel := by omega
@@ -375,7 +371,7 @@ theorem SafeSimRun0.emulate {g : MachineState} {α : Type}
     apply ExecSim.query_bind
     intro a
     apply ExecSim.map_left (fun r => r.charge (ORACLE_QUERY_RISCV_CYCLES * q.blocks) q.blocks)
-    obtain ⟨h', stpost, hm'⟩ := emu_hash_post a hm hpe hs0 hs1 hs2 hs3 hs4 h12 hmem hv hsafe
+    obtain ⟨h', stpost, hm'⟩ := emu_hash_post a hm hpe hs0 hs1 hs2 hs4 h12 hmem hv hsafe
     have hpost_fuel : (fuel - ke - 1 - 1) + 1 = fuel - ke - 1 := by omega
     rw [← hpost_fuel, stpost.execute (fuel - ke - 1 - 1)]
     apply ExecSim.map_left (fun r => r.charge 1 0)
@@ -478,7 +474,7 @@ theorem emu_keygen_sim (sk : SecretKey) :
   rw [← hbind]
   apply SafeSimRun0.emulate (KeygenTopP.all_run_safe sk) hm0 (CYCLE_LIMIT - kboot) (by omega) pure
   intro t pk c h' hk hc ⟨⟨hfe, h5, h10, hpk, hcost⟩, _⟩ hst hle hce hm'
-  obtain ⟨he, ke, hke, ste, hfe_he, _, _, _, _, _, _, h5_he, h10_he, _, _, hmem_he⟩ :=
+  obtain ⟨he, ke, hke, ste, hfe_he, _, _, _, _, _, h5_he, h10_he, _, _, hmem_he⟩ :=
     emu_ecall_pre hm' hfe
   have hke_fuel : (CYCLE_LIMIT - kboot - hk - ke) + ke = CYCLE_LIMIT - kboot - hk := by omega
   rw [← hke_fuel, ste.execute (CYCLE_LIMIT - kboot - hk - ke)]
@@ -520,7 +516,7 @@ open ShrincsGolf
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Top ShrincsGolfCandidate.S2769.SearchP ShrincsGolfCandidate.S2769.Machine ShrincsGolfCandidate.S2769.Machine.Vm
 
 /-- The certificate, given `MsUSpec` (the joint search of the trees below the top). -/
-theorem certificate_of_open (hU : MsUSpec) : ShrincsGolf.Certificate submission69 551600 :=
+theorem certificate_of_open (hU : MsUSpec) : ShrincsGolf.Certificate submission69 547200 :=
   certificateP admission69
     (fun
       | .keygen => keygen_ok
@@ -535,7 +531,7 @@ set_option maxRecDepth 16000 in
 theorem emuAdmission69 : emuSubmission69.Admission := by decide +kernel
 
 /-- The certificate for the VM-compressed keygen submission, given `MsUSpec`. -/
-theorem emu_certificate_of_open (hU : MsUSpec) : ShrincsGolf.Certificate emuSubmission69 551600 :=
+theorem emu_certificate_of_open (hU : MsUSpec) : ShrincsGolf.Certificate emuSubmission69 547200 :=
   certificateP emuAdmission69
     (fun
       | .keygen => emu_keygen_ok

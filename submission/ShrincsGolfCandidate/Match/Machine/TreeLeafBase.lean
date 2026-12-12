@@ -15,6 +15,7 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 open ShrincsGolfCandidate.S2795.Machine
 
 open ShrincsGolfCandidate.S2795.Machine.TreeT
+open ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2769.Machine.VmHybrid
 
 set_option maxRecDepth 8000
 
@@ -73,6 +74,19 @@ theorem seqM_run_first {image : Image} {α : Type} {f : Nat → OracleComp HashS
   refine h3.conseq le_rfl ?_
   rintro u as c' ⟨as', ⟨h4, h5⟩, rfl⟩ _
   exact ⟨by simpa using h4, cost_mono (cost_add h2 h5) le_rfl (by rw [Nat.succ_mul]; omega)⟩
+
+/-- `HybridSimRun.seqM_run` with other costs for the first round. -/
+theorem hyb_seqM_run_first {α : Type} {f : Nat → OracleComp HashSpec α} {I : Nat → List α → MachineState → Prop} {n m K B m0 K0 : Nat}
+    (hstep : ∀ i xs s, i < n → I i xs s → HybridSimRun s (f i) m (fun t a c => I (i + 1) (xs ++ [a]) t ∧ Cost c K B)) (k i : Nat) (xs : List α) (s : MachineState) (hi : i + (k + 1) = n)
+    (h0 : HybridSimRun s (f i) m0 (fun t a c => I (i + 1) (xs ++ [a]) t ∧ Cost c K0 B)) :
+    HybridSimRun s (seqM f (k + 1) i) (m0 + k * m) (fun t as c => I n (xs ++ as) t ∧ Cost c (K0 + k * K) ((k + 1) * B)) := by
+  rw [seqM]
+  refine h0.bind_flat (m₂ := k * m) (fun t a c ⟨h1, h2⟩ _ => ?_)
+  have h3 := (HybridSimRun.seqM_run' hstep k (i + 1) (xs ++ [a]) t (by omega) h1).map (fun as => a :: as)
+  rw [map_eq_bind_pure_comp] at h3
+  refine h3.conseq le_rfl ?_
+  rintro u as c' ⟨as', ⟨h4, h5⟩, rfl⟩ _
+  exact ⟨by rw [show i + 1 + k = n by omega] at h4; simpa using h4, cost_mono (cost_add h2 h5) le_rfl (by rw [Nat.succ_mul]; omega)⟩
 
 theorem hiMaskOf_append (a b : List Node) : hiMaskOf (a ++ b) = hiMaskOf a + 2 ^ a.length * hiMaskOf b := by
   induction b using List.reverseRecOn with

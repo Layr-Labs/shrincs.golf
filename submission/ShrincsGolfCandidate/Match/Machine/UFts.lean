@@ -25,7 +25,7 @@ theorem root_fts {u : Nat} (h4 : 4 ≤ u) (h6 : u ≤ 6) :
     (rootN (ftsShape u)).1 = mTop 4 ∧ (rootN (ftsShape u)).2 ≤ 11264 ∧ mTop 4 < 2 ^ 32 ∧ 1 ≤ mTop 4 ∧ Wk.msSum u (ftsShape u) + 2750000 ≤ msCyc u := by
   interval_cases u <;> decide +kernel
 
-theorem msUF_of (h2 : U2Spec signImage SG_B_ms_search SG_PC_u2_root ufP) : MsUFSpec := by
+theorem msUF_of (h2 : U2Spec hybridSignImage SG_B_ms_search SG_PC_u2_root ufP) : MsUFSpec := by
   intro s pos tn lf cr l tops m tab heap hpc hgp hu4 hu6 hp _ hlf hcr hub hup htab t8 sp1 t1 h32 h5 h6 hin hst a0 a1 a2
   rw [show msCyc 4 = msCyc l from (cyc_fts hu4 hu6).symm]
   obtain ⟨st8, st0, st1⟩ := hst
@@ -97,7 +97,7 @@ theorem msUF_of (h2 : U2Spec signImage SG_B_ms_search SG_PC_u2_root ufP) : MsUFS
   have m0 : mH β ⟨PSt.init tl, PSt.init tr, 0, []⟩ = 0 := by simp [mH, mN]
   simp only [i0, m0, tryC, Nat.mul_zero, Nat.sub_zero, Nat.add_zero] at S
   have kS : cWd * (SKIP_K + 1) ≤ 200000 := by decide
-  have top : Amt signImage s (fullUP (upCtx (ftsCtx pos tops) l 0 tn lf) (accU (skipOK 0) 0 cr) (.join β (mTop 4) tl tr) l) (msCyc l + PC * mTop 4) fun u y _ m' =>
+  have top : Amt hybridSignImage s (fullUP (upCtx (ftsCtx pos tops) l 0 tn lf) (accU (skipOK 0) 0 cr) (.join β (mTop 4) tl tr) l) (msCyc l + PC * mTop 4) fun u y _ m' =>
       m' ≤ mTop 4 + (tl.hardAt + tr.hardAt) ∧ Ret s u callerClob (uMem ++ [(heap.toNat + 64, heap.toNat + 64 * tip0 l), (MS_STATE, MS_TAB_END), stk s 192]) ∧
       match y with
       | none => u.getReg .x10 = 0#64

@@ -11,14 +11,12 @@ import ShrincsGolfCandidate.Match.Machine.HtVerRun
 import ShrincsGolfCandidate.Match.Machine.Iface
 import ShrincsGolfCandidate.Match.Machine.KeygenTop
 import ShrincsGolfCandidate.Match.Machine.TreeAllAt
-import ShrincsGolfCandidate.Match.Machine.TreeAll
 import ShrincsGolfCandidate.Match.Machine.HtTreeU
 import ShrincsGolfCandidate.Match.Machine.HtSignAgain
 import ShrincsGolfCandidate.Match.Machine.SignTop
 import ShrincsGolfCandidate.Match.Machine.HtSignRest
 import ShrincsGolfCandidate.Match.Machine.HtSignGate
 import ShrincsGolfCandidate.Match.Machine.HtSignSib
-import ShrincsGolfCandidate.Match.Machine.HtSignCtr
 import ShrincsGolfCandidate.Match.Machine.HtSignKeep
 import ShrincsGolfCandidate.Match.Machine.HtSignTop3
 import ShrincsGolfCandidate.Match.Machine.FtsSign
@@ -28,6 +26,95 @@ import ShrincsGolfCandidate.Match.Machine.UFts
 import ShrincsGolfCandidate.Match.Machine.Pack
 import ShrincsGolfCandidate.Match.Machine.SrAll
 import ShrincsGolfCandidate.Match.Machine.VmBoot
+import ShrincsGolfCandidate.Match.Machine.VmSignExec
+import ShrincsGolfCandidate.Match.Machine.TreeLeaf
+import ShrincsGolfCandidate.Match.Machine.TreeAllRun
+import ShrincsGolfCandidate.Match.Machine.Hash
+
+
+section -- folded ShrincsGolfCandidate.Match.Machine.TreeAll
+/-! # Lane T2: `ht_tree` (keygen and sign) -/
+
+namespace ShrincsGolfCandidate.S2769.Machine
+
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
+open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order)
+open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.S2795.Machine
+
+open ShrincsGolfCandidate.S2795.Machine.TreeT
+open ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2769.Machine.VmHybrid
+
+set_option maxRecDepth 8000
+
+/-- `ht_tree` for the top tree (cold VM): all its leaves and matched nodes. -/
+theorem htTree_specCold {E : TreeEnt} (hT : TreeAt hybridSignImage E) (hP : TreePro E) (hX : TreeEpi E)
+    (hrf_lt : E.run_fold.toNat < SG_PC_COLD_BASE.toNat) (hhout_lt : E.hout_nodem.toNat < SG_PC_COLD_BASE.toNat) (hms_lt : E.ms_search.toNat < SG_PC_COLD_BASE.toNat)
+    (hMs : MsSpec3 hybridSignImage E.ms_search) :
+    HtTreeSpec3Cold E.tree_in := by
+  intro s seed l tree pre opn ds heap m tab hpc hgp hl3 htr hheap hm hm8 hmlo hmhi htab ht8 htlo hthi hseed hpre hopn hds hsp ha0 ha1 ha2 ha3 ha4 ha5 ha6
+  have hl : l < 4 := by omega
+  obtain ⟨hs8, hslo, hshi⟩ := hsp
+  have hpre : ∀ p, pre = some p → p.lf < htN l ∧ InLeaf l p.nd ∧ NodeAt s ADDR_AUTH0 p.nd ∧ CoefAt s ADDR_COEF_B p.coefs := fun p hp =>
+    let ⟨a, b, c, d⟩ := hpre p hp
+    ⟨a, b, c, d.pos, d.len, fun x hx => lt_of_lt_of_le (d.lt x hx) (by norm_num [P_F, S2795.P_F]), d.mem, d.last⟩
+  have hmb : MEMORY_BYTES = 16777216 := rfl
+  obtain ⟨F, hF⟩ : ∃ F, (s.getReg .x2).toNat = F + 112 := ⟨(s.getReg .x2).toNat - 112, by omega⟩
+  have hx2 : s.getReg .x2 = BitVec.ofNat 64 (F + 112) := by rw [← hF, BitVec.ofNat_toNat, BitVec.setWidth_eq]
+  have hMe : BitVec.ofNat 64 m.toNat = m := by rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]
+  have hHe : BitVec.ofNat 64 heap.toNat = heap := by rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]
+  have hN := TreeT.htN_bd hl
+  have hng : ∀ i < 1000, BitVec.ofNat 64 i ≠ optR none := fun i hi e => by
+    have := congrArg BitVec.toNat e
+    rw [BitVec.toNat_ofNat, show (optR none).toNat = 18446744073709551615 from rfl] at this
+    omega
+  have C : TreeT.TreeCtx s F l tree heap.toNat m.toNat (optR (pre.map Pre.lf)) (optR opn) seed pre opn ds := by
+    refine ⟨hl, by omega, by omega, by omega, hm8, by omega, hmhi, ?_, ?_, hseed, hpre, hopn, hds, fun i hi => ?_, fun g hg => ?_, fun i hi => ?_⟩
+    · rcases hheap with rfl | rfl
+      exacts [Or.inl rfl, Or.inr rfl]
+    · rw [← hMe] at hm
+      exact ⟨(congrArg s.getMem (BitVec.add_zero _).symm).trans (hm.get hl (i := 0) (by decide)), hm.get hl (i := 1) (by decide), hm.get hl (i := 3) (by decide),
+        hm.get hl (i := 4) (by decide), hm.get hl (i := 13) (by decide), hm.get hl (i := 14) (by decide)⟩
+    · cases pre with
+      | none => exact ⟨fun h => absurd h (hng i hi), by rintro ⟨p, h, _⟩; cases h⟩
+      | some p =>
+        have hp := (hpre p rfl).1
+        refine ⟨fun h => ⟨p, rfl, ?_⟩, ?_⟩
+        · by_contra hne
+          exact TreeT.ofNat_ne (by omega) (by omega) (Ne.symm hne) h
+        · rintro ⟨q, h, rfl⟩; cases h; rfl
+    · cases pre with
+      | none =>
+        refine ⟨fun h => ?_, by rintro ⟨p, h, _⟩; cases h⟩
+        have := congrArg BitVec.toNat h
+        rw [BitVec.toNat_ofNat, show (optR (Option.map Pre.lf none) >>> 2).toNat = 4611686018427387903 from rfl] at this
+        omega
+      | some p =>
+        have hp := (hpre p rfl).1
+        have e : optR (Option.map Pre.lf (some p)) >>> 2 = BitVec.ofNat 64 (p.lf / 4) := TreeT.shr_ofNat p.lf 2 (by omega)
+        rw [e]
+        refine ⟨fun h => ⟨p, rfl, ?_⟩, ?_⟩
+        · by_contra hne
+          exact TreeT.ofNat_ne (by omega) (by omega) (Ne.symm hne) h
+        · rintro ⟨q, h, rfl⟩; cases h; rfl
+    · cases opn with
+      | none => exact ⟨fun h => absurd h (hng i hi), by rintro ⟨⟩⟩
+      | some lf =>
+        have hp := (hopn lf rfl).1
+        refine ⟨fun h => ?_, by rintro ⟨⟩; rfl⟩
+        by_contra hne
+        exact TreeT.ofNat_ne (by omega) (by omega) (fun e => hne (congrArg some e.symm)) h
+  refine (TreeT.tree_run hT hP hX hrf_lt hhout_lt hms_lt hMs C (by omega) htr hpc hgp hx2 htab ht8 (by omega) hthi ha0 ha1 (ha2.trans hHe.symm) ha3 ha4 (ha5.trans hMe.symm) ha6).conseq le_rfl ?_
+  rintro t r c ⟨h1, h2⟩ _
+  rw [hHe] at h2
+  refine ⟨?_, h2⟩
+  rw [stk, hF, show F + 112 - 272 = F - 160 by omega]
+  exact h1
+
+end ShrincsGolfCandidate.S2769.Machine
+end -- folded ShrincsGolfCandidate.Match.Machine.TreeAll
 
 section -- ShrincsGolfCandidate.Match.SearchP6
 /-!
@@ -215,7 +302,7 @@ theorem htVerify_spec (s : MachineState) (hpc : s.pc = VF_PC_ht_verify) (hgp : s
       (RegsPreserved (.x2 :: allClob) s t ∧ MemEqOutside [(0x1000, 0x1060), (0x1260, 0x1310), (0x1360, 0x1380), (0x1600, 0x1780), (0x3600, 0x38d0), ((s.getReg .x2).toNat, (s.getReg .x2).toNat + 144), stk s 208] s t) ∧ Cost c 105472 1733 ∧
       match r with
       | none => t.pc = 0xffc#64
-      | some pk => t.pc = VF_PC_vf_start + 2420#64 ∧ ∃ raw, HoutAt t raw ∧ pk = pkRootOf raw) :=
+      | some pk => t.pc = VF_PC_vf_start_tail ∧ ∃ raw, HoutAt t raw ∧ pk = pkRootOf raw) :=
   HtVer.run_spec ⟨hp, hro, hsig, hgd, hsl, hat, htop, hdp, hsp.1, hsp.2.1, hhi⟩ hpc hgp htp hL hR hx22 hhi1 hhi2
 
 theorem root_words (raw : BitVec 256) : (pkRootOf raw).extractLsb' 0 64 = raw.extractLsb' 0 64 ∧ (pkRootOf raw).extractLsb' 64 64 = raw.extractLsb' 64 64 := by
@@ -294,11 +381,14 @@ end
 
 theorem keygen_ok : ProgOkP layout69 images69 .keygen := keygen_ok_of
 
-theorem htSign_spec (hT : HtS.TreeRSpec) : HtSignSpec :=
-  HtS.sign_of HtS.entrySpec HtS.exitSpec HtS.sib_spec HtS.sib0_spec HtS.ag0_spec hT HtS.keep_run HtS.top_spec
+/-! ### Hybrid sign cold-call stub wrappers (`VmSg.emulate_cold_call` / `emulate_cold_steps`) -/
 
-theorem sign_all (hT3 : HtTreeSpec3 signImage SG_PC_ht_tree) (_hMs : MsSpec3 signImage SG_PC_ms_search) (hT : HtS.TreeRSpec) : ProgOkP layout69 images69 .sign :=
-  sign_ok hT3 (Pre0P.pre0_spec (FtsSignP.bgsSign_spec Sr.UO.msUF FtsOwn.buildOwner_spec)) (htSign_spec hT) PackP.packSig
+theorem sign_all {img : Program → Image} (himg : img .sign = hybridSignImage) (hT : HtS.TreeRSpec) : ProgOkP layout69 img .sign :=
+  sign_ok himg
+    (htTree_specCold treeAt_SG treeP_SG treeX_SG (by decide) (by decide) (by decide) Sr.TopE.ms_spec_sign)
+    (Pre0P.pre0_spec (FtsSignP.bgsSign_spec Sr.UO.msUF FtsOwn.buildOwner_spec))
+    (HtS.sign_of HtS.entrySpec HtS.exitSpec HtS.sib_spec HtS.sib0_spec HtS.ag0_spec hT HtS.keep_run HtS.top_spec)
+    PackP.packSigCold
 
 end ShrincsGolfCandidate.S2769.Machine
 
@@ -448,11 +538,11 @@ theorem emu_kg_limit :
     1900000 + 30 * KeygenTopP.KG_STEPS + ORACLE_QUERY_RISCV_CYCLES * (trBl 3 + 1) + 100 < CYCLE_LIMIT := by
   decide +kernel
 
-/-- Emulated keygen image bundle (compressed VM keygen + existing native verify and sign). -/
+/-- Emulated image bundle (compressed VM keygen + hybrid VM sign + native verify). -/
 def emuImages69 : Program → Image
   | .keygen => emuKeygenImage
   | .verify => images69 .verify
-  | .sign   => images69 .sign
+  | .sign   => hybridSignImage
 
 def emuSubmission69 : Submission :=
   { sizes := { signature := S_BYTES }, layout := layout69, image := emuImages69 }
@@ -525,18 +615,6 @@ namespace ShrincsGolfCandidate.S2769.Draft
 open ShrincsGolf
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Top ShrincsGolfCandidate.S2769.SearchP ShrincsGolfCandidate.S2769.Machine ShrincsGolfCandidate.S2769.Machine.Vm
 
-/-- The certificate, given `MsUSpec` (the joint search of the trees below the top). -/
-theorem certificate_of_open (hU : MsUSpec) : ShrincsGolf.Certificate submission69 551400 :=
-  certificateP ShrincsGolfCandidate.KeyW.Security.winBill94 admission69
-    (fun
-      | .keygen => keygen_ok
-      | .sign => sign_all (htTree_spec treeAt_SG treeP_SG treeX_SG Sr.TopE.ms_spec_sign) Sr.TopE.ms_spec_sign (HtS.TR.tree_round (htTreeU_spec hU))
-      | .verify => verify_ok rfl)
-    (verify_cycles rfl) (by decide)
-
-theorem signature_bytes : submission69.sizes.signature = 2757 := rfl
-
-
 theorem emuAdmission69 : emuSubmission69.Admission := by
   constructor
   · decide +kernel
@@ -548,12 +626,12 @@ theorem emu_verify_compressions (h : Hash) (input : Input emuSubmission69.sizes 
   obtain ⟨msg, pk, sig⟩ := input
   exact verify_compressions_of (image := emuImages69) htVerify_iface rfl h msg pk sig
 
-/-- The certificate for the VM-compressed keygen submission, given `MsUSpec`. -/
+/-- The certificate for the VM-compressed keygen + hybrid-VM sign submission, given `MsUSpec`. -/
 theorem emu_certificate_of_open (hU : MsUSpec) : ShrincsGolf.Certificate emuSubmission69 551400 :=
   certificateP ShrincsGolfCandidate.KeyW.Security.winBill94 emuAdmission69
     (fun
       | .keygen => emu_keygen_ok
-      | .sign => sign_all (htTree_spec treeAt_SG treeP_SG treeX_SG Sr.TopE.ms_spec_sign) Sr.TopE.ms_spec_sign (HtS.TR.tree_round (htTreeU_spec hU))
+      | .sign => sign_all rfl (HtS.TR.tree_round (htTreeU_spec hU))
       | .verify => verify_ok rfl)
     (verify_cycles rfl) (by decide)
 

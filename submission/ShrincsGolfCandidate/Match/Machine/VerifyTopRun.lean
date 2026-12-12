@@ -26,9 +26,9 @@ def Done (t : MachineState) (ok : Bool) : Prop :=
   (fetch verifyImage t = some (.base .ECALL) ∧ t.getReg .x5 = 1#64 ∧ (t.getReg .x10 = 0#64 ↔ ok = true)) ∨
   (fetch verifyImage t = none ∧ ok = false)
 
-theorem ecall_at (t : MachineState) (hpc : t.pc = PV 59) :
+theorem ecall_at (t : MachineState) (hpc : t.pc = VF_PC_vf_start_tail + BitVec.ofNat 64 (4 * 7)) :
     fetch verifyImage t = some (.base .ECALL) := by
-  exact (CodeAt.fetch_at (mainCut 59 1 (by decide) (by decide)) 0 _ rfl t (hpc.trans rfl)).trans decode_ecall
+  exact (CodeAt.fetch_at (tailCut 7 1 (by decide)) 0 _ rfl t (hpc.trans rfl)).trans decode_ecall
 
 /-- A run ends at an exit call, or at a fetch outside the code, which fails at no cost. -/
 theorem finish {s : MachineState} {α : Type} {ideal : OracleComp HashSpec α} {m fuel : Nat}
@@ -78,15 +78,15 @@ theorem beq_two {k pk : PublicKey} : (k == pk) =
 /-- The public key that the last hash gives, where the program reads it. -/
 def KeyAt (s : MachineState) (k : PublicKey) : Prop := s.getMem 0x1040#64 = k.extractLsb' 0 64 ∧ s.getMem 0x1048#64 = k.extractLsb' 64 64
 
-theorem cmp_run (s : MachineState) (hpc : s.pc = PV 52) (hgp : s.getReg .x3 = 0x1000#64) (raw : PublicKey) (pk : PublicKey) (hh : KeyAt s raw) (hk : PkInMem s pk) :
+theorem cmp_run (s : MachineState) (hpc : s.pc = VF_PC_vf_start_tail) (hgp : s.getReg .x3 = 0x1000#64) (raw : PublicKey) (pk : PublicKey) (hh : KeyAt s raw) (hk : PkInMem s pk) :
     Sim s (pure (raw == pk)) 11 11 Done := by
   have e0 : s.getMem 4160#64 = raw.extractLsb' 0 64 := hh.1
   have e1 : s.getMem 4168#64 = raw.extractLsb' 64 64 := hh.2
-  have p1 : (v86.res.toState s).pc = if (s.getMem 4160#64 != s.getMem 32#64) then 0xffc#64 else PV 55 := by
+  have p1 : (v86.res.toState s).pc = if (s.getMem 4160#64 != s.getMem 32#64) then 0xffc#64 else VF_PC_vf_start_tail + BitVec.ofNat 64 (4 * 3) := by
     simp only [Result.toState_pc, v86.res, E.eval, CmpOp.eval, Addr.eval, hgp]; rfl
   rw [e0, hk.1] at p1
   rw [beq_two]
-  refine Sim.steps (blk v86 (by decide) s hpc (by
+  refine Sim.steps (blkTail v86 (by decide) s (hpc.trans (by decide)) (by
     simp only [Result.obligs, v86.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hgp]; decide)) 5 (by decide) (by decide) (n := 6) (K := 6) ?_
   by_cases h0 : raw.extractLsb' 0 64 = pk.extractLsb' 0 64
   · rw [if_neg (by simp [h0])] at p1
@@ -95,7 +95,7 @@ theorem cmp_run (s : MachineState) (hpc : s.pc = PV 52) (hgp : s.getReg .x3 = 0x
       simp only [Result.toState_getReg, v91.res, RegFile.get, E.eval, BinOp.eval, Addr.eval, gp1]; rfl
     have hq : (v91.res.toState (v86.res.toState s)).getReg .x10 = 0#64 ↔ raw.extractLsb' 64 64 = pk.extractLsb' 64 64 := by
       rw [x10, e1, hk.2]; exact BitVec.xor_eq_zero_iff
-    refine (Sim.steps (blk v91 (by decide) _ p1 (by
+    refine (Sim.steps (blkTail v91 (by decide) _ p1 (by
       simp only [Result.obligs, v91.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, gp1]; decide)) 4 (by decide) (by decide)
       (Sim.pure (.inl ⟨ecall_at _ rfl, rfl, ?_⟩))).mono (by decide) (by decide)
     simpa [h0] using hq
@@ -151,7 +151,7 @@ theorem ht_run (HT : HtSpec) (s : MachineState) (hpc : s.pc = VF_PC_ht_verify) (
   have h := HT s gd p top m hpc hx3 hx4 hp hb hro hsig hgd hsl hat hdp hsp hhi hL hR hx22 hhi1 hhi2
   refine Sim.mono (n := 108621) (K := 105483) ?_ (by decide) (by decide)
   refine Sim.bind (n := 108610) (K := 105472) (n' := 11) (K' := 11)
-    (P := fun t r => match r with | none => t.pc = 0xffc#64 | some raw => t.pc = PV 52 ∧ t.getReg .x3 = 0x1000#64 ∧ PkInMem t pk ∧ KeyAt t raw)
+    (P := fun t r => match r with | none => t.pc = 0xffc#64 | some raw => t.pc = VF_PC_vf_start_tail ∧ t.getReg .x3 = 0x1000#64 ∧ PkInMem t pk ∧ KeyAt t raw)
     (SimRun.conseq h le_rfl ?_) ?_
   · rintro t r c ⟨⟨hr, h3⟩, h4, h5⟩ _
     rw [hstk, hspn] at h3
@@ -168,42 +168,34 @@ theorem ht_run (HT : HtSpec) (s : MachineState) (hpc : s.pc = VF_PC_ht_verify) (
 def Zero (s : MachineState) (b : Nat) : Prop := ∀ a : Word, b ≤ a.toNat → a.toNat < b + 0x18000 → s.getMem a = 0
 
 /-- `bgs_verify`, with the two tables already built: it leaves them alone and falls into `ht_verify` with `sp = RO_R0 - 144` and `(L, R)` in `x12..x17`. -/
-theorem bgs_run (HT : HtSpec) (s : MachineState) (hpc : s.pc = PV 51) (gd : GoodDigest) (p : ParsedSig) (top : Nat) (hf : Fr pk s)
+theorem bgs_run (HT : HtSpec) (s : MachineState) (hpc : s.pc = VF_PC_bgs_verify) (gd : GoodDigest) (p : ParsedSig) (top : Nat) (hf : Fr pk s)
     (hp : Encodable p) (hsig : SigInMem s p) (hgd : DigMem s gd) (hb : top * 2 ^ mBit 3 1 < MERKLE_RADIX) (hsl : SlotsInMem s gd.pos p) (hat : TopSlot s top)
     (hdp : ∀ l < 4, DpInMem s (dpA l) (htW l) (htV l)) :
     Sim s (ftsVerifyM gd p >>= fun m => layersM gd.pos p top 3 0 m >>= fun o => pure (final pk o)) 137030 133892 Done := by
-  refine Sim.steps (blk v61 (by decide) s hpc trivial) 1 (by decide) (by decide) (n := 137029) (K := 133891) ?_
-  set u := v61.res.toState s
-  have fu : Fr pk u := hf.same rfl rfl rfl fun _ => rfl
-  have su : SigInMem u p := sig_keep hsig fun _ _ => rfl
-  have du : DigMem u gd := dg_keep hgd fun _ _ => rfl
-  have lu : SlotsInMem u gd.pos p := slots_keep hsl fun _ _ => rfl
-  have au : TopSlot u top := top_keep hat fun _ _ => rfl
-  have hdu : ∀ l < 4, DpInMem u (dpA l) (htW l) (htV l) := hdp
   have hn : p.non 4 < 256 := by
     rw [ParsedSig.non, dif_pos (by decide)]; exact lt_trans (hp.2.1 4) (by decide)
-  have h := bgsVerify_spec u rfl fu.x3 fu.x4 gd p fu.ro su du lu hp.2.2.2.2.2.2 hn (fu.ok (by decide)) fu.hi
-  refine Sim.bind (n := 28400) (K := 28400) (n' := 108629) (K' := 105491)
-    (P := fun t r => t.pc = VF_PC_ht_verify ∧ t.getReg .x2 = BitVec.ofNat 64 (RO_R0 - 144) ∧ t.getReg .x3 = u.getReg .x3 ∧ t.getReg .x4 = u.getReg .x4 ∧
-      MemEqOutside [(0x1000, 0x1060), (0x1240, 0x1260), (RO_R0 - 144, RO_R0)] u t ∧
+  have h := bgsVerify_spec s hpc hf.x3 hf.x4 gd p hf.ro hsig hgd hsl hp.2.2.2.2.2.2 hn (hf.ok (by decide)) hf.hi
+  refine (Sim.bind (n := 28400) (K := 28400) (n' := 108629) (K' := 105491)
+    (P := fun t r => t.pc = VF_PC_ht_verify ∧ t.getReg .x2 = BitVec.ofNat 64 (RO_R0 - 144) ∧ t.getReg .x3 = s.getReg .x3 ∧ t.getReg .x4 = s.getReg .x4 ∧
+      MemEqOutside [(0x1000, 0x1060), (0x1240, 0x1260), (RO_R0 - 144, RO_R0)] s t ∧
       NodeRegs t .x12 .x13 .x14 r.1 ∧ NodeRegs t .x15 .x16 .x17 r.2 ∧
       t.getReg .x22 = BitVec.ofNat 64 (0x30a0 + 32 * gd.pos.uLog) ∧ nodeHiBit r.1 = 0 ∧ nodeHiBit r.2 = 0)
-    (SimRun.conseq h le_rfl ?_) ?_
+    (SimRun.conseq h le_rfl ?_) ?_).mono (by decide) (by decide)
   · rintro t r c ⟨⟨h1, hx2, h2, h3⟩, h4, h5, hx22, hhi1, hhi2, h6⟩ _
-    rw [fu.stk] at h3
-    rw [fu.x2] at hx2
+    rw [hf.stk] at h3
+    rw [hf.x2] at hx2
     exact ⟨⟨h1, hx2.trans rfl, h2 .x3 (by decide), h2 .x4 (by decide), h3, h4, h5, hx22, hhi1, hhi2⟩, h6.1⟩
   · rintro t r ⟨h1, h2, h3g, h4g, h3, h4, h5, hx22, hhi1, hhi2⟩
-    have d0 : DpInMem t 0x28000 54 444 := dp_keep (s := u) (hdu 0 (by decide)) (eqOn h3 (by decide)) (by decide) (by decide)
-    have d1 : DpInMem t 0x10000 43 399 := dp_keep (s := u) (hdu 1 (by decide)) (eqOn h3 (by decide)) (by decide) (by decide)
-    refine ht_run HT t h1 gd p top r h2 (h3g.trans fu.x3) (h4g.trans fu.x4) (ro_keep fu.ro (eqOn h3 (by decide))) (pk_keep fu.pk (eqOn h3 (by decide)))
-      hp (sig_keep su (eqOn h3 (by decide))) (dg_keep du (eqOn h3 (by decide)))
-      hb (slots_keep lu (eqOn h3 (by decide))) (top_keep au (eqOn h3 (by decide))) (fun l hl => ?_) h4 h5 hx22 hhi1 hhi2
+    have d0 : DpInMem t 0x28000 54 444 := dp_keep (s := s) (hdp 0 (by decide)) (eqOn h3 (by decide)) (by decide) (by decide)
+    have d1 : DpInMem t 0x10000 43 399 := dp_keep (s := s) (hdp 1 (by decide)) (eqOn h3 (by decide)) (by decide) (by decide)
+    refine ht_run HT t h1 gd p top r h2 (h3g.trans hf.x3) (h4g.trans hf.x4) (ro_keep hf.ro (eqOn h3 (by decide))) (pk_keep hf.pk (eqOn h3 (by decide)))
+      hp (sig_keep hsig (eqOn h3 (by decide))) (dg_keep hgd (eqOn h3 (by decide)))
+      hb (slots_keep hsl (eqOn h3 (by decide))) (top_keep hat (eqOn h3 (by decide))) (fun l hl => ?_) h4 h5 hx22 hhi1 hhi2
     rcases (show l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 by omega) with rfl | rfl | rfl | rfl
     exacts [d0, d1, d0, dpInMem_mono d1 (by decide)]
 
 /-- The two tables, then `bgs_verify`. -/
-theorem dp_run (HT : HtSpec) (s : MachineState) (hpc : s.pc = PV 42) (gd : GoodDigest) (p : ParsedSig) (top : Nat) (hf : Fr pk s)
+theorem dp_run (HT : HtSpec) (s : MachineState) (hpc : s.pc = PV 231) (gd : GoodDigest) (p : ParsedSig) (top : Nat) (hf : Fr pk s)
     (hp : Encodable p) (hsig : SigInMem s p) (hgd : DigMem s gd) (hb : top * 2 ^ mBit 3 1 < MERKLE_RADIX) (hsl : SlotsInMem s gd.pos p) (hat : TopSlot s top)
     (z1 : Zero s 0x10000) (z2 : Zero s 0x28000) :
     Sim s (ftsVerifyM gd p >>= fun m => layersM gd.pos p top 3 0 m >>= fun o => pure (final pk o)) 193866 190728 Done := by
@@ -214,7 +206,7 @@ theorem dp_run (HT : HtSpec) (s : MachineState) (hpc : s.pc = PV 42) (gd : GoodD
   refine Sim.steps hst 25143 hk hc (n := 168712) (K := 165574) ?_
   replace h3 : MemEqOutside [(0x10000, 0x28000)] u t := h3
   have ft := fu.next (h2 .x2 (by decide)) (h2 .x3 (by decide)) (h2 .x4 (by decide)) h3 (by decide) (by decide)
-  refine Sim.steps (blk v73 (by decide) t (rpc 47 h1 rfl (by decide)) trivial) 5 (by decide) (by decide) (n := 168707) (K := 165569) ?_
+  refine Sim.steps (blk v73 (by decide) t (rpc 236 h1 rfl (by decide)) trivial) 5 (by decide) (by decide) (n := 168707) (K := 165569) ?_
   set v := v73.res.toState t
   have fv : Fr pk v := ft.same rfl rfl rfl fun _ => rfl
   have z2' : Zero v 0x28000 := zero_keep z2 (eqOn (t := t) (s := u) h3 (by decide))
@@ -225,7 +217,7 @@ theorem dp_run (HT : HtSpec) (s : MachineState) (hpc : s.pc = PV 42) (gd : GoodD
     have := ha _ (List.mem_singleton.mpr rfl)
     exact (g3 a (by simp only [List.mem_singleton, forall_eq]; omega)).trans (h3 a (by simp only [List.mem_singleton, forall_eq]; omega))
   have d1 : DpInMem w 0x10000 43 399 := dp_keep (s := v) h4 (eqOn g3 (by decide)) (by decide) (by decide)
-  refine bgs_run HT w (rpc 51 g1 rfl (by decide)) gd p top (fv.next (g2 .x2 (by decide)) (g2 .x3 (by decide)) (g2 .x4 (by decide)) g3 (by decide) (by decide)) hp (sig_keep (s := u) (sig_keep hsig fun _ _ => rfl) (eqOn e1 (by decide)))
+  refine bgs_run HT w (by rw [g1, show v.getReg .x1 = VF_PC_bgs_verify from rfl]; decide) gd p top (fv.next (g2 .x2 (by decide)) (g2 .x3 (by decide)) (g2 .x4 (by decide)) g3 (by decide) (by decide)) hp (sig_keep (s := u) (sig_keep hsig fun _ _ => rfl) (eqOn e1 (by decide)))
     (dg_keep (s := u) (dg_keep hgd fun _ _ => rfl) (eqOn e1 (by decide))) hb (slots_keep (s := u) (slots_keep hsl fun _ _ => rfl) (eqOn e1 (by decide))) (top_keep (s := u) (top_keep hat fun _ _ => rfl) (eqOn e1 (by decide)))
     (fun l hl => ?_)
   rcases (show l = 0 ∨ l = 1 ∨ l = 2 ∨ l = 3 by omega) with rfl | rfl | rfl | rfl

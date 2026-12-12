@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.Machine.FoldSpec
 import ShrincsGolfCandidate.Match.Machine.SgSave
+import ShrincsGolfCandidate.Match.Machine.VmHybrid
 import ShrincsGolfCandidate.S2795.Machine.TreeLeafFrame
 
 /-!
@@ -13,6 +14,7 @@ namespace ShrincsGolfCandidate.S2769.Machine
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
+open ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2769.Machine.VmHybrid
 
 /-- `mulmod` for the prime `136 * 2 ^ 121 - 5`. -/
 def mulmodC : List (BitVec 32) := [
@@ -23,8 +25,8 @@ def mulmodC : List (BitVec 32) := [
   0x007fff93#32, 0x039e1f13#32, 0x01e36333#32, 0x007e5613#32, 0x01f2bf33#32, 0x41f28533#32, 0x01e33fb3#32, 0x41e305b3#32, 0x41f60633#32, 0x00008067#32]
 abbrev coefsC : List (BitVec 32) := CODE_coefs
 abbrev polyAtC : List (BitVec 32) := CODE_poly_at
-abbrev FIELD_coefs : BitVec 64 := 0xd8#64
-abbrev FIELD_poly_at : BitVec 64 := 0x1c0#64
+abbrev FIELD_coefs : BitVec 64 := SG_PC_coefs - SG_PC_mulmod
+abbrev FIELD_poly_at : BitVec 64 := 0xc8#64
 /-- Shared body pieces of `poly_at` and `coefs` (identical in KG and SG). -/
 abbrev paInitC : List (BitVec 32) := (polyAtC.drop 2).take 6
 abbrev paLoadC : List (BitVec 32) := (polyAtC.drop 8).take 3
@@ -81,9 +83,9 @@ def dblC2 : List (BitVec 32) := [
 
 /-- Field routines (`field.s`, sign image using `SgSave` + `restore`). -/
 structure FieldAt (image : Image) (b : BitVec 64) : Prop where
-  isSG : image = signImage ∧ b = SG_PC_mulmod
+  isSG : image = hybridSignImage ∧ b = SG_PC_mulmod
   mulmod : CodeAt image b mulmodC
-  coefs : CodeAt image (b + FIELD_coefs) coefsC
+  coefs : CodeAt coldSignImage (b + FIELD_coefs) coefsC
   poly_at : CodeAt image (b + FIELD_poly_at) polyAtC
 
 /-- Entry points used by the tree routines. -/
@@ -120,31 +122,31 @@ theorem lxL_ok : ∀ (b : Bool), ∀ p ∈ lxL b, p.1 ∉ leafAll ∧ p.2 % 8 = 
 def treeSv : List (Reg × Nat) :=
   [(.x1, 0), (.x8, 8), (.x9, 16), (.x18, 24), (.x19, 32), (.x20, 40), (.x21, 48), (.x22, 56), (.x23, 64), (.x24, 72), (.x25, 80)]
 
-/-- [yG] Frame entry of `ht_leaf` (to body word 11). -/
-def LeafPro (image : Image) (E : TreeEnt) : Prop :=
-  ∀ (s : MachineState) (F : Nat), s.pc = E.leaf_in → s.getReg .x2 = BitVec.ofNat 64 (F + 128) → F % 8 = 0 → F + 128 ≤ MEMORY_BYTES →
-    ∃ t k, k ≤ 16 ∧ Steps image s k k t ∧ t.pc = E.ht_leaf + 0x2c#64 ∧ t.getReg .x2 = BitVec.ofNat 64 F ∧
+/-- [yG] Frame entry of `ht_leaf` (to body word 11, cold VM). -/
+def LeafPro (E : TreeEnt) : Prop :=
+  ∀ (s : MachineState) (F : Nat), s.pc = E.leaf_in → s.getReg .x2 = BitVec.ofNat 64 (F + 128) → F % 8 = 0 → VM_HI ≤ F → F + 128 ≤ MEMORY_BYTES →
+    ∃ t k, k ≤ 16 ∧ SafeSteps coldSignImage s k k t ∧ t.pc = E.ht_leaf + 0x2c#64 ∧ t.getReg .x2 = BitVec.ofNat 64 F ∧
       (∀ r, r ≠ .x2 → r ≠ .x29 → t.getReg r = s.getReg r) ∧ MemEqOutside [(F, F + 104)] s t ∧
       Saved leafSave F s t ∧ Saved (lxL E.lx) F s t
 
-/-- [yG] Frame exit of `ht_leaf` (from body word 84 = `+0x150`). -/
-def LeafEpi (image : Image) (E : TreeEnt) : Prop :=
-  ∀ (s : MachineState) (F : Nat), s.pc = E.ht_leaf + 0x150#64 → s.getReg .x2 = BitVec.ofNat 64 F → F % 8 = 0 → F + 128 ≤ MEMORY_BYTES →
-    ∃ t k, k ≤ 17 ∧ Steps image s k k t ∧ t.pc = t.getReg .x1 &&& ~~~1#64 ∧
+/-- [yG] Frame exit of `ht_leaf` (from body word 80 = `+0x140`, cold VM). -/
+def LeafEpi (E : TreeEnt) : Prop :=
+  ∀ (s : MachineState) (F : Nat), s.pc = E.ht_leaf + 0x140#64 → s.getReg .x2 = BitVec.ofNat 64 F → F % 8 = 0 → VM_HI ≤ F → F + 128 ≤ MEMORY_BYTES →
+    ∃ t k, k ≤ 17 ∧ SafeSteps coldSignImage s k k t ∧ t.pc = t.getReg .x1 &&& ~~~1#64 ∧
       RegsPreserved (.x2 :: .x5 :: (leafSave ++ lxL E.lx).map Prod.fst) s t ∧
       (∀ a, t.getMem a = s.getMem a) ∧ t.getReg .x2 = BitVec.ofNat 64 (F + 128) ∧
       ∀ p ∈ leafSave ++ lxL E.lx, t.getReg p.1 = s.getMem (BitVec.ofNat 64 (F + p.2))
 
-/-- [yG] Frame entry of `ht_tree` (to body word 12). -/
-def TreePro (image : Image) (E : TreeEnt) : Prop :=
-  ∀ (s : MachineState) (F : Nat), s.pc = E.tree_in → s.getReg .x2 = BitVec.ofNat 64 (F + 112) → F % 8 = 0 → F + 112 ≤ MEMORY_BYTES →
-    ∃ t k, k ≤ 14 ∧ Steps image s k k t ∧ t.pc = E.ht_tree + 0x30#64 ∧ t.getReg .x2 = BitVec.ofNat 64 F ∧
+/-- [yG] Frame entry of `ht_tree` (to body word 12, cold VM). -/
+def TreePro (E : TreeEnt) : Prop :=
+  ∀ (s : MachineState) (F : Nat), s.pc = E.tree_in → s.getReg .x2 = BitVec.ofNat 64 (F + 112) → F % 8 = 0 → VM_HI ≤ F → F + 112 ≤ MEMORY_BYTES →
+    ∃ t k, k ≤ 14 ∧ SafeSteps coldSignImage s k k t ∧ t.pc = E.ht_tree + 0x30#64 ∧ t.getReg .x2 = BitVec.ofNat 64 F ∧
       (∀ r, r ≠ .x2 → r ≠ .x29 → t.getReg r = s.getReg r) ∧ MemEqOutside [(F, F + 88)] s t ∧ Saved treeSv F s t
 
-/-- [yG] Frame exit of `ht_tree` (from body word 72). -/
-def TreeEpi (image : Image) (E : TreeEnt) : Prop :=
-  ∀ (s : MachineState) (F : Nat), s.pc = E.ht_tree + 0x120#64 → s.getReg .x2 = BitVec.ofNat 64 F → F % 8 = 0 → F + 112 ≤ MEMORY_BYTES →
-    ∃ t k, k ≤ 15 ∧ Steps image s k k t ∧ t.pc = t.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved (.x2 :: .x5 :: treeSv.map Prod.fst) s t ∧
+/-- [yG] Frame exit of `ht_tree` (from body word 72, cold VM). -/
+def TreeEpi (E : TreeEnt) : Prop :=
+  ∀ (s : MachineState) (F : Nat), s.pc = E.ht_tree + 0x120#64 → s.getReg .x2 = BitVec.ofNat 64 F → F % 8 = 0 → VM_HI ≤ F → F + 112 ≤ MEMORY_BYTES →
+    ∃ t k, k ≤ 15 ∧ SafeSteps coldSignImage s k k t ∧ t.pc = t.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved (.x2 :: .x5 :: treeSv.map Prod.fst) s t ∧
       (∀ a, t.getMem a = s.getMem a) ∧ t.getReg .x2 = BitVec.ofNat 64 (F + 112) ∧
       ∀ p ∈ treeSv, t.getReg p.1 = s.getMem (BitVec.ofNat 64 (F + p.2))
 
@@ -170,7 +172,8 @@ end Frames
 structure FoldRuns (image : Image) (E : TreeEnt) : Prop where
   low : RunFoldLow image E.run_fold
   high : RunFoldHigh image E.run_fold
-  buf : FoldBufInline image E.fold_buf
+  buf : FoldBufSafe image E.fold_buf
+  buf_lt : E.fold_buf.toNat < SG_PC_COLD_BASE.toNat
 
 /-- A `jal zero` at `pc` that goes to `target`. -/
 def LeafJmpAt (image : Image) (pc target : BitVec 64) : Prop :=
@@ -182,33 +185,33 @@ structure TreeAt (image : Image) (E : TreeEnt) : Prop where
   fold : FoldRuns image E
   hout_nodem : CodeAt image E.hout_nodem CODE_hout_nodem
   field : FieldAt image E.field
-  leaf_pos : CodeAt image E.leaf_pos CODE_leaf_pos
-  ht_leaf_s0 : CodeAt image (E.ht_leaf + 0x2c#64) leafC0
-  ht_leaf_c0 : CallAt image (E.ht_leaf + 0x88#64) (E.field + FIELD_poly_at)  -- poly_at
-  ht_leaf_s1 : CodeAt image (E.ht_leaf + 0x8c#64) leafC1
-  ht_leaf_c1 : CallAt image (E.ht_leaf + 0xbc#64) E.run_fold
-  ht_leaf_s2 : CodeAt image (E.ht_leaf + 0xc0#64) leafS2
-  ht_leaf_c2 : CallAt image (E.ht_leaf + 0xec#64) E.run_fold
-  ht_leaf_s4 : CodeAt image (E.ht_leaf + 0xf0#64) leafC4
-  ht_leaf_c5 : E.ht_leaf + 0x114#64 = E.fold_buf
-  ht_leaf_s6 : CodeAt image (E.ht_leaf + 0x128#64) leafC5
-  ht_leaf_c4 : CallAt image (E.ht_leaf + 0x14c#64) E.dbl
-  ht_tree_s0 : CodeAt image (E.ht_tree + 0x30#64) (treeC0.drop 12)
-  ht_tree_c0 : CallAt image (E.ht_tree + 0x80#64) (E.field + FIELD_coefs)
-  ht_tree_s1 : CodeAt image (E.ht_tree + 0x84#64) treeC1
-  ht_tree_c1 : CallAt image (E.ht_tree + 0xc0#64) E.leaf_in
-  ht_tree_s2 : CodeAt image (E.ht_tree + 0xc4#64) treeC2
-  ht_tree_c2 : CallAt image (E.ht_tree + 0xd8#64) E.leaf_pos
-  ht_tree_s3 : CodeAt image (E.ht_tree + 0xdc#64) treeC3
-  ht_tree_c3 : CallAt image (E.ht_tree + 0x11c#64) E.ms_search
-  lpro : LeafPro image E
-  lepi : LeafEpi image E
+  leaf_pos : CodeAt coldSignImage E.leaf_pos CODE_leaf_pos
+  ht_leaf_s0 : CodeAt coldSignImage (E.ht_leaf + 0x2c#64) leafC0
+  ht_leaf_c0 : CallAt coldSignImage (E.ht_leaf + 0x88#64) (E.field + FIELD_poly_at)  -- poly_at
+  ht_leaf_s1 : CodeAt coldSignImage (E.ht_leaf + 0x8c#64) leafC1
+  ht_leaf_c1 : CallAt coldSignImage (E.ht_leaf + 0xbc#64) E.run_fold
+  ht_leaf_s2 : CodeAt coldSignImage (E.ht_leaf + 0xc0#64) leafS2
+  ht_leaf_c2 : CallAt coldSignImage (E.ht_leaf + 0xec#64) E.run_fold
+  ht_leaf_s4 : CodeAt coldSignImage (E.ht_leaf + 0xf0#64) leafC4
+  ht_leaf_c5 : CallAt coldSignImage (E.ht_leaf + 0x114#64) E.fold_buf
+  ht_leaf_s6 : CodeAt coldSignImage (E.ht_leaf + 0x118#64) leafC5
+  ht_leaf_c4 : CallAt coldSignImage (E.ht_leaf + 0x13c#64) E.dbl
+  ht_tree_s0 : CodeAt coldSignImage (E.ht_tree + 0x30#64) (treeC0.drop 12)
+  ht_tree_c0 : CallAt coldSignImage (E.ht_tree + 0x80#64) (E.field + FIELD_coefs)
+  ht_tree_s1 : CodeAt coldSignImage (E.ht_tree + 0x84#64) treeC1
+  ht_tree_c1 : CallAt coldSignImage (E.ht_tree + 0xc0#64) E.leaf_in
+  ht_tree_s2 : CodeAt coldSignImage (E.ht_tree + 0xc4#64) treeC2
+  ht_tree_c2 : CallAt coldSignImage (E.ht_tree + 0xd8#64) E.leaf_pos
+  ht_tree_s3 : CodeAt coldSignImage (E.ht_tree + 0xdc#64) treeC3
+  ht_tree_c3 : CallAt coldSignImage (E.ht_tree + 0x11c#64) E.ms_search
+  lpro : LeafPro E
+  lepi : LeafEpi E
   lx_true : E.lx = true
-  dbl_s0 : CodeAt image E.dbl dblC0
-  dbl_j0 : LeafJmpAt image (E.dbl + 0x10#64) E.hout_nodem
-  dbl_s1 : CodeAt image (E.dbl + 0x14#64) dblC1
-  dbl_c1 : CallAt image (E.dbl + 0x74#64) E.hout_nodem
-  dbl_s2 : CodeAt image (E.dbl + 0x78#64) dblC2
+  dbl_s0 : CodeAt coldSignImage E.dbl dblC0
+  dbl_j0 : LeafJmpAt coldSignImage (E.dbl + 0x10#64) E.hout_nodem
+  dbl_s1 : CodeAt coldSignImage (E.dbl + 0x14#64) dblC1
+  dbl_c1 : CallAt coldSignImage (E.dbl + 0x74#64) E.hout_nodem
+  dbl_s2 : CodeAt coldSignImage (E.dbl + 0x78#64) dblC2
 
 /-- The three places for coefficients. The third is for the sibling leaf of the layer above, which `ht_sign` computes first. -/
 abbrev CBuf (b : Word) : Prop := b = ADDR_COEF_A ∨ b = ADDR_COEF_B ∨ b = 0x4700#64

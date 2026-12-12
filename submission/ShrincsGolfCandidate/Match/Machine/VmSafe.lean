@@ -126,6 +126,63 @@ theorem SafeSteps.of_jal_ra {image : Image} {s : MachineState} {off : BitVec 21}
     simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr]
   exact SafeSteps.step hf hs trivial (SafeSteps.refl _)
 
+theorem SafeSteps.of_jal {image : Image} {s : MachineState} {rd : Reg} {off : BitVec 21}
+    (hf : fetch image s = some (.base (.JAL rd off))) :
+    SafeSteps image s 1 1 ((s.setReg rd (s.pc + 4#64)).setPC (s.pc + signExtend21 off)) := by
+  have hs : ordinaryStep s (.base (.JAL rd off)) =
+      some ((s.setReg rd (s.pc + 4#64)).setPC (s.pc + signExtend21 off)) := by
+    simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr]
+  exact SafeSteps.step hf hs trivial (SafeSteps.refl _)
+
+theorem SafeSteps.of_j {image : Image} {s : MachineState} {off : BitVec 21}
+    (hf : fetch image s = some (.base (.JAL .x0 off))) :
+    SafeSteps image s 1 1 (s.setPC (s.pc + signExtend21 off)) := by
+  have hs : ordinaryStep s (.base (.JAL .x0 off)) =
+      some (s.setPC (s.pc + signExtend21 off)) := by
+    simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, MachineState.setReg]
+  exact SafeSteps.step hf hs trivial (SafeSteps.refl _)
+
+theorem SafeSteps.of_jr {image : Image} {s : MachineState} {rs1 : Reg}
+    (hf : fetch image s = some (.base (.JALR .x0 rs1 0#12))) :
+    SafeSteps image s 1 1 (s.setPC (s.getReg rs1 &&& ~~~1#64)) := by
+  have hs : ordinaryStep s (.base (.JALR .x0 rs1 0#12)) =
+      some (s.setPC (s.getReg rs1 &&& ~~~1#64)) := by
+    simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, MachineState.setReg, signExtend12]
+  exact SafeSteps.step hf hs trivial (SafeSteps.refl _)
+
+theorem SafeSteps.of_lbu {image : Image} {s : MachineState} {rd rs1 : Reg} {off : BitVec 12}
+    (hf : fetch image s = some (.base (.LBU rd rs1 off)))
+    (hv : accessValid (s.getReg rs1 + signExtend12 off) 1 = true)
+    (hsf : SafeWord (s.getReg rs1 + signExtend12 off)) :
+    SafeSteps image s 1 1
+      ((s.setReg rd ((s.getByte (s.getReg rs1 + signExtend12 off)).zeroExtend 64)).setPC (s.pc + 4#64)) := by
+  have hs : ordinaryStep s (.base (.LBU rd rs1 off)) =
+      some ((s.setReg rd ((s.getByte (s.getReg rs1 + signExtend12 off)).zeroExtend 64)).setPC (s.pc + 4#64)) := by
+    simp [ordinaryStep, memoryArgumentsValid, memAccess, hv, execInstrBr]
+  exact SafeSteps.step hf hs hsf (SafeSteps.refl _)
+
+theorem SafeSteps.of_lb {image : Image} {s : MachineState} {rd rs1 : Reg} {off : BitVec 12}
+    (hf : fetch image s = some (.base (.LB rd rs1 off)))
+    (hv : accessValid (s.getReg rs1 + signExtend12 off) 1 = true)
+    (hsf : SafeWord (s.getReg rs1 + signExtend12 off)) :
+    SafeSteps image s 1 1
+      ((s.setReg rd ((s.getByte (s.getReg rs1 + signExtend12 off)).signExtend 64)).setPC (s.pc + 4#64)) := by
+  have hs : ordinaryStep s (.base (.LB rd rs1 off)) =
+      some ((s.setReg rd ((s.getByte (s.getReg rs1 + signExtend12 off)).signExtend 64)).setPC (s.pc + 4#64)) := by
+    simp [ordinaryStep, memoryArgumentsValid, memAccess, hv, execInstrBr]
+  exact SafeSteps.step hf hs hsf (SafeSteps.refl _)
+
+theorem SafeSteps.of_sb {image : Image} {s : MachineState} {rs1 rs2 : Reg} {off : BitVec 12}
+    (hf : fetch image s = some (.base (.SB rs1 rs2 off)))
+    (hv : accessValid (s.getReg rs1 + signExtend12 off) 1 = true)
+    (hsf : SafeWord (s.getReg rs1 + signExtend12 off)) :
+    SafeSteps image s 1 1
+      ((s.setByte (s.getReg rs1 + signExtend12 off) ((s.getReg rs2).truncate 8)).setPC (s.pc + 4#64)) := by
+  have hs : ordinaryStep s (.base (.SB rs1 rs2 off)) =
+      some ((s.setByte (s.getReg rs1 + signExtend12 off) ((s.getReg rs2).truncate 8)).setPC (s.pc + 4#64)) := by
+    simp [ordinaryStep, memoryArgumentsValid, memAccess, hv, execInstrBr]
+  exact SafeSteps.step hf hs hsf (SafeSteps.refl _)
+
 /-! ### Safe symbolic execution (`Oblig.holdsSafe`, `symRun_safe_sound`, `symRun_safe_reloc`) -/
 
 end ShrincsGolfCandidate.S2769.Machine.VmSafe

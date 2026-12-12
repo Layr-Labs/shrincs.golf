@@ -1,11 +1,14 @@
 import ShrincsGolfCandidate.Match.Machine.IfaceSign
 import ShrincsGolfCandidate.Match.UnsentBudCost
 
-/-! 
-# Statement of `bgs_build_owner`
+/-!
+# Statement of cold `bgs_build_owner` (Design A7)
 
-`bgs_sign` (`FtsSign*.lean`) needs `OwnerSpec 12000 ownB`, with the bounds of 2,790 (the exact numbers are one less, `owC` of `UnsentBudCost`). New against 2,790: every owner writes its two top nodes, 64 bytes, round 0 too.
- -/
+In Design A7, `CODE_bgs_build_owner` (202 words) runs in the cold VM (`HybridSimRun`),
+escaping to native `run_chain`, `hash_merge_m`, and `SG_hout_node_c1` via `VM_NATIVE_CALL`.
+Its cycle budget is parameterized by `(r, act)` so inactive owners (`511/512` per round)
+get the exact tighter bound without the active-chain split overhead.
+-/
 
 namespace ShrincsGolfCandidate.S2769.Machine
 
@@ -16,6 +19,7 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+open ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2769.Machine.VmHybrid
 
 set_option maxRecDepth 8000
 
@@ -29,20 +33,27 @@ def edgeRange (r : Nat) : List (Nat × Nat) :=
 /-- Compressions of an owner of round `r`, at most. -/
 def ownB (r : Nat) : Nat := if r = 0 then 256 else if r = 1 then 191 else if r < 14 then 111 else 155
 
-/-- `bgs_build_owner`: owner `ow` of round `r`, in `F` steps and at most `B r` compressions; with `act` it also saves what the target opens. -/
-def OwnerSpec (F : Nat) (B : Nat → Nat) : Prop :=
+/-- Host own cycles/steps bound (excluding hash compressions) for cold `bgs_build_owner` in round `r` with active flag `act`. -/
+def ownK (r : Nat) (act : Bool) : Nat :=
+  if r = 0 then (if act then 93000 else 70500)
+  else if r = 1 then (if act then 91500 else 69100)
+  else if r < 14 then (if act then 46500 else 35500)
+  else (if act then 27000 else 22500)
+
+/-- Cold `bgs_build_owner`: owner `ow` of round `r`, in `F r act` host steps/cycles (besides hashes) and at most `B r` compressions. -/
+def OwnerSpec (F : Nat → Bool → Nat) (B : Nat → Nat) : Prop :=
   ∀ (s : MachineState) (_ : s.pc = SG_PC_bgs_build_owner) (_ : s.getReg .x3 = 0x1000#64) (_ : s.getReg .x4 = 0x1000000#64) (seed : BitVec 128) (gd : GoodDigest) (r ow src dst : Nat)
     (tops : List (Node × Node)) (act : Bool) (_ : r < 15) (_ : ow < nOwners gd.pos.U r) (_ : RodataAt s) (_ : DigestInMem s gd)
     (_ : SkSeedInMem s seed) (_ : FDigs s r (gd.ch.digits r)) (_ : src = 0xa0000 ∧ dst = 0xa8000 ∨ src = 0xa8000 ∧ dst = 0xa0000)
-    (_ : r = 14 ∨ tops.length = nOwners gd.pos.U (r + 1) ∧ TopsAt s src tops) (_ : StackOK s 144) (_ : (s.getReg .x2).toNat ≤ RODATA_LO)
+    (_ : r = 14 ∨ tops.length = nOwners gd.pos.U (r + 1) ∧ TopsAt s src tops) (_ : StackMS s 144) (_ : (s.getReg .x2).toNat ≤ RODATA_LO)
     (_ : s.getReg .x10 = BitVec.ofNat 64 r) (_ : s.getReg .x11 = BitVec.ofNat 64 ow) (_ : s.getReg .x12 = BitVec.ofNat 64 src)
     (_ : s.getReg .x13 = if act then BitVec.ofNat 64 (gd.ch.leaf r) else -1) (_ : s.getReg .x14 = BitVec.ofNat 64 (dst + 64 * ow)),
-    SimRun signImage s (ftsOwnerM seed gd.pos.nat r tops (gd.ch.leaf r) (gd.ch.digits r) ow) F (fun t o c =>
+    HybridSimRun s (ftsOwnerM seed gd.pos.nat r tops (gd.ch.leaf r) (gd.ch.digits r) ow) (F r act) (fun t o c =>
       Ret s t callerClob ([(0x1000, 0x1060), (0x4500, 0x4540), (0x5c200, 0x5c600), (dst + 64 * ow, dst + 64 * (ow + 1)), stk s 144] ++
         if act then edgeRange r else []) ∧
       NodeAt t (BitVec.ofNat 64 (dst + 64 * ow)) o.1.1 ∧ NodeAt t (BitVec.ofNat 64 (dst + 64 * ow + 32)) o.1.2 ∧
       (act → (r = 14 → NodeAt t (BitVec.ofNat 64 (slotA 0)) o.2.1) ∧
         ∀ d < roundL r, NodeAt t (BitVec.ofNat 64 (slotA (1 + ftsEdgeOff r + d))) (o.2.2.getD d 0)) ∧
-      Cost c 12000 (B r))
+      Cost c (F r act) (B r))
 
 end ShrincsGolfCandidate.S2769.Machine

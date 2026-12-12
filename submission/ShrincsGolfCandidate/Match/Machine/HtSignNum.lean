@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.Machine.Rod
 import ShrincsGolfCandidate.Match.Machine.LeafMathSpecs
+import ShrincsGolfCandidate.Match.Machine.VmHybrid
 import ShrincsGolfCandidate.Match.BudCode
 
 /-! # `ht_sign`: tools and arithmetic that do not depend on the image -/
@@ -13,6 +14,7 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff searchSkipM
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+open ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2769.Machine.VmHybrid
 
 set_option maxRecDepth 8000
 
@@ -25,20 +27,22 @@ theorem cost_mono {a : ExecCost} {K K' B B' : Nat} (h : Cost a K B) (hK : K ≤ 
 theorem cost_pre {c : ExecCost} {K B k cyc : Nat} (h : Cost c K B) : Cost ((ExecCost.mk k cyc 0 0).add c) (cyc + K) B :=
   ⟨by have := h.1; simp only [ExecCost.add, Nat.zero_add]; omega, by simpa [ExecCost.add] using h.2⟩
 
-/-- Straight-line steps, then a run. -/
-theorem srun {image : Image} {s t : MachineState} {k cyc m m' : Nat} {α : Type} {ideal : OracleComp HashSpec α}
-    {Q : MachineState → α → ExecCost → Prop} (hs : Steps image s k cyc t)
-    (hr : SimRun image t ideal m (fun u a c => Q u a ((ExecCost.mk k cyc 0 0).add c))) (hm : k + m ≤ m') : SimRun image s ideal m' Q :=
-  (SimRun.steps_then hs hr).conseq hm (by rintro _ _ _ ⟨_, h, _, rfl⟩ _; exact h)
+/-- Straight-line cold steps, then a hybrid run. -/
+theorem srun {s t : MachineState} {k cyc m m' : Nat} {α : Type} {ideal : OracleComp HashSpec α}
+    {Q : MachineState → α → ExecCost → Prop} (hs : SafeSteps coldSignImage s k cyc t)
+    (hr : HybridSimRun t ideal m (fun u a c => Q u a ((ExecCost.mk (28 * k) (28 * k) 0 0).add c))) (hm : 28 * k + m ≤ m') : HybridSimRun s ideal m' Q :=
+  (HybridSimRun.steps_then hs hr).conseq hm (by rintro _ _ _ ⟨_, h, _, rfl⟩ _; exact h)
 
-/-- Straight-line steps that end the computation. -/
-theorem sdone {image : Image} {s t : MachineState} {k cyc m : Nat} {α : Type} {v : α}
-    {Q : MachineState → α → ExecCost → Prop} (hs : Steps image s k cyc t) (hq : Q t v ⟨k, cyc, 0, 0⟩) (hm : k ≤ m) : SimRun image s (pure v) m Q :=
-  (SimRun.of_steps_val v hs).conseq hm (by rintro _ _ _ ⟨rfl, rfl, rfl⟩ _; exact hq)
+/-- Straight-line cold steps that end the computation. -/
+theorem sdone {s t : MachineState} {k cyc m : Nat} {α : Type} {v : α}
+    {Q : MachineState → α → ExecCost → Prop} (hs : SafeSteps coldSignImage s k cyc t) (hq : Q t v ⟨28 * k, 28 * k, 0, 0⟩) (hm : 28 * k ≤ m) : HybridSimRun s (pure v) m Q :=
+  (HybridSimRun.of_steps_val v hs).conseq hm (by rintro _ _ _ ⟨rfl, rfl, rfl⟩ _; exact hq)
 
-theorem acc8 {a : Word} {k : Nat} (h8 : a.toNat % 8 = 0) (hk : k % 8 = 0) (hhi : a.toNat + k + 8 ≤ 2 ^ 24) : accessValid (a + BitVec.ofNat 64 k) 8 = true := by
+theorem acc8 {a : Word} {k : Nat} (h8 : a.toNat % 8 = 0) (hk : k % 8 = 0) (hhi : a.toNat + k + 8 ≤ 2 ^ 24)
+    (hs : a.toNat + k < VM_LO ∨ VM_HI ≤ a.toNat + k := by dsimp only [VM_LO, VM_HI] at *; omega) :
+    safeAccessValid (a + BitVec.ofNat 64 k) 8 = true := by
   have e : (a + BitVec.ofNat 64 k).toNat = a.toNat + k := by rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
-  exact accessValid_of_nat _ 8 (by rw [e]; exact hhi) (by rw [e]; omega)
+  exact safeAccessValid_of_nat _ 8 (by rw [e]; exact hhi) (by rw [e]; omega) (by unfold SafeWord; rw [e]; exact hs)
 
 theorem addN {a : Word} {k : Nat} (h : a.toNat + k < 2 ^ 64) : (a + BitVec.ofNat 64 k).toNat = a.toNat + k := by
   rw [BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt h]

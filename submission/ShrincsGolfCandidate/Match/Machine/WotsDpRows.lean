@@ -7,7 +7,7 @@ namespace ShrincsGolfCandidate.S2769.Machine.WDp
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.WotsCode ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 
 set_option maxRecDepth 8000
 
@@ -63,13 +63,13 @@ theorem cell_run {M : Nat} (hMN : M ≤ N) (n : Nat) (hn : n + 1 ≤ M) (s : Mac
     (h7 : s.getReg .x7 = BitVec.ofNat 64 (run w k n)) (h28 : s.getReg .x17 = BitVec.ofNat 64 (cell tbl k (64 + n)))
     (h30 : s.getReg .x30 = BitVec.ofNat 64 (cell tbl k (64 + n - w))) (h10 : s.getReg .x10 = BitVec.ofNat 64 (cell tbl (k + 1) (64 + n)))
     (h31 : s.getReg .x31 = BitVec.ofNat 64 (cell tbl k (64 + M))) :
-    ∃ t, Steps image s 9 9 t ∧ t.pc = (if n + 1 < M then b + BitVec.ofNat 64 (4 * 12) else b + BitVec.ofNat 64 (4 * 21)) ∧ Filled tbl w N k (n + 1) t ∧
+    ∃ t, SafeSteps image s 9 9 t ∧ t.pc = (if n + 1 < M then b + BitVec.ofNat 64 (4 * 12) else b + BitVec.ofNat 64 (4 * 21)) ∧ Filled tbl w N k (n + 1) t ∧
       t.getReg .x7 = BitVec.ofNat 64 (run w k (n + 1)) ∧ t.getReg .x17 = BitVec.ofNat 64 (cell tbl k (64 + (n + 1))) ∧
       t.getReg .x30 = BitVec.ofNat 64 (cell tbl k (64 + (n + 1) - w)) ∧ t.getReg .x10 = BitVec.ofNat 64 (cell tbl (k + 1) (64 + (n + 1))) ∧
       RegsPreserved sumClob s t ∧ MemEqOutside [(tbl, tbl + 0x18000)] s t := by
-  have bP : cell tbl k (64 + n) % 8 = 0 ∧ cell tbl k (64 + n) + 32 ≤ MEMORY_BYTES := by unfold cell MEMORY_BYTES; omega
-  have bQ : cell tbl k (64 + n - w) % 8 = 0 ∧ cell tbl k (64 + n - w) + 32 ≤ MEMORY_BYTES := by unfold cell MEMORY_BYTES; omega
-  have bR : cell tbl (k + 1) (64 + n) % 8 = 0 ∧ cell tbl (k + 1) (64 + n) + 32 ≤ MEMORY_BYTES := by unfold cell MEMORY_BYTES; omega
+  have bP : cell tbl k (64 + n) % 8 = 0 ∧ cell tbl k (64 + n) + 32 ≤ VM_LO := by unfold cell VM_LO; omega
+  have bQ : cell tbl k (64 + n - w) % 8 = 0 ∧ cell tbl k (64 + n - w) + 32 ≤ VM_LO := by unfold cell VM_LO; omega
+  have bR : cell tbl (k + 1) (64 + n) % 8 = 0 ∧ cell tbl (k + 1) (64 + n) + 32 ≤ VM_LO := by unfold cell VM_LO; omega
   have aP : ∀ j, cell tbl k (64 + n) + 8 * j = cell tbl k (64 + (n + j)) := fun j => by unfold cell; omega
   have aQ : ∀ j, cell tbl k (64 + n - w) + 8 * j = cell tbl k (64 + (n + j) - w) := fun j => by unfold cell; omega
   have aR : ∀ j, cell tbl (k + 1) (64 + n) + 8 * j = cell tbl (k + 1) (64 + (n + j)) := fun j => by unfold cell; omega
@@ -91,7 +91,7 @@ theorem sum_run {M : Nat} (hMN : M ≤ N) : ∀ (c n : Nat) (s : MachineState), 
     s.getReg .x7 = BitVec.ofNat 64 (run w k n) → s.getReg .x17 = BitVec.ofNat 64 (cell tbl k (64 + n)) →
     s.getReg .x30 = BitVec.ofNat 64 (cell tbl k (64 + n - w)) → s.getReg .x10 = BitVec.ofNat 64 (cell tbl (k + 1) (64 + n)) →
     s.getReg .x31 = BitVec.ofNat 64 (cell tbl k (64 + M)) →
-    ∃ t, Steps image s (9 * (c + 1)) (9 * (c + 1)) t ∧ t.pc = b + BitVec.ofNat 64 (4 * 21) ∧ Filled tbl w N k M t ∧ t.getReg .x10 = BitVec.ofNat 64 (cell tbl (k + 1) (64 + M)) ∧
+    ∃ t, SafeSteps image s (9 * (c + 1)) (9 * (c + 1)) t ∧ t.pc = b + BitVec.ofNat 64 (4 * 21) ∧ Filled tbl w N k M t ∧ t.getReg .x10 = BitVec.ofNat 64 (cell tbl (k + 1) (64 + M)) ∧
       RegsPreserved sumClob s t ∧ MemEqOutside [(tbl, tbl + 0x18000)] s t := by
   intro c
   induction c with
@@ -118,13 +118,13 @@ theorem rows_run {image : Image} {b : Word} (hc : CodeAt image b CODE_build_dp0_
     (hw : w ≤ 54) : ∀ (c k : Nat) (s : MachineState), k + c = 10 → s.pc = b + BitVec.ofNat 64 (4 * 7) → Filled tbl w (rowN w 11) k 0 s →
     s.getReg .x11 = BitVec.ofNat 64 11 → s.getReg .x12 = 8192#64 → s.getReg .x13 = BitVec.ofNat 64 (8 * rowN w k) → s.getReg .x14 = BitVec.ofNat 64 (8 * (w - 1)) → s.getReg .x15 = BitVec.ofNat 64 (8 * w) →
     s.getReg .x16 = BitVec.ofNat 64 (k + 1) → s.getReg .x17 = BitVec.ofNat 64 (cell tbl k 64) →
-    ∃ t n cyc, n ≤ rowsCost w (c + 1) k ∧ cyc ≤ rowsCost w (c + 1) k ∧ Steps image s n cyc t ∧ t.pc = b + BitVec.ofNat 64 (4 * 24) ∧
+    ∃ t n cyc, n ≤ rowsCost w (c + 1) k ∧ cyc ≤ rowsCost w (c + 1) k ∧ SafeSteps image s n cyc t ∧ t.pc = b + BitVec.ofNat 64 (4 * 24) ∧
       Filled tbl w (rowN w 11) 11 0 t ∧ RegsPreserved leafClob s t ∧ MemEqOutside [(tbl, tbl + 0x18000)] s t ∧
       t.getReg .x11 = BitVec.ofNat 64 11 := by
   have row : ∀ (k : Nat) (s : MachineState), k ≤ 10 → s.pc = b + BitVec.ofNat 64 (4 * 7) → Filled tbl w (rowN w 11) k 0 s →
       s.getReg .x11 = BitVec.ofNat 64 11 → s.getReg .x12 = 8192#64 → s.getReg .x13 = BitVec.ofNat 64 (8 * rowN w k) → s.getReg .x14 = BitVec.ofNat 64 (8 * (w - 1)) → s.getReg .x15 = BitVec.ofNat 64 (8 * w) →
       s.getReg .x16 = BitVec.ofNat 64 (k + 1) → s.getReg .x17 = BitVec.ofNat 64 (cell tbl k 64) →
-      ∃ t n cyc, n ≤ 8 + 9 * rowN w (k + 1) ∧ cyc ≤ 8 + 9 * rowN w (k + 1) ∧ Steps image s n cyc t ∧
+      ∃ t n cyc, n ≤ 8 + 9 * rowN w (k + 1) ∧ cyc ≤ 8 + 9 * rowN w (k + 1) ∧ SafeSteps image s n cyc t ∧
         t.pc = (if k < 10 then b + BitVec.ofNat 64 (4 * 7) else b + BitVec.ofNat 64 (4 * 24)) ∧ Filled tbl w (rowN w 11) (k + 1) 0 t ∧
         t.getReg .x13 = BitVec.ofNat 64 (8 * rowN w (k + 1)) ∧ t.getReg .x16 = BitVec.ofNat 64 (k + 1 + 1) ∧ t.getReg .x17 = BitVec.ofNat 64 (cell tbl (k + 1) 64) ∧
         RegsPreserved [.x5, .x6, .x7, .x10, .x13, .x16, .x17, .x28, .x29, .x30, .x31] s t ∧ MemEqOutside [(tbl, tbl + 0x18000)] s t := by
@@ -170,11 +170,11 @@ theorem rows_run {image : Image} {b : Word} (hc : CodeAt image b CODE_build_dp0_
       ((r1 _ (by decide)).trans h14) ((r1 _ (by decide)).trans h15) g16 g17
     refine ⟨u, _, _, ?_, ?_, s1.trans s2, p2, f2, r1.trans r2 (by decide) (fun _ h => h), m1.trans m2, x2⟩ <;> rw [rowsCost] <;> omega
 
-theorem build_run {image : Image} {b : Word} (hc : CodeAt image b CODE_build_dp0_only) (s : MachineState) (hpc : s.pc = b) (l : Nat) (hl : l < 4)
+theorem build_run_safe {image : Image} {b : Word} (hc : CodeAt image b CODE_build_dp0_only) (s : MachineState) (hpc : s.pc = b) (l : Nat) (hl : l < 4)
     (hz : ∀ a : Word, dpA l ≤ a.toNat → a.toNat < dpA l + 0x18000 → s.getMem a = 0) (ha0 : s.getReg .x10 = BitVec.ofNat 64 (dpA l))
     (ha1 : s.getReg .x11 = 11#64) (ha2 : s.getReg .x12 = BitVec.ofNat 64 (htW l))
     (D : Nat) (hD : rowsCost (htW l) 11 0 + 8 ≤ D) :
-    ∃ t k cyc, k ≤ D ∧ cyc ≤ D ∧ Steps image s k cyc t ∧ Ret s t leafClob [(dpA l, dpA l + 0x18000)] ∧ DpInMem t (dpA l) (htW l) (htV l) ∧
+    ∃ t k cyc, k ≤ D ∧ cyc ≤ D ∧ SafeSteps image s k cyc t ∧ Ret s t leafClob [(dpA l, dpA l + 0x18000)] ∧ DpInMem t (dpA l) (htW l) (htV l) ∧
       t.getReg .x11 = 11#64 := by
   obtain ⟨fw0, fw, fV, f8, fb⟩ : 0 < htW l ∧ htW l ≤ 54 ∧ htV l < rowN (htW l) 11 ∧ dpA l % 8 = 0 ∧ dpA l ≤ 0x28000 := by
     interval_cases l <;> decide
@@ -197,7 +197,7 @@ theorem build_run {image : Image} {b : Word} (hc : CodeAt image b CODE_build_dp0
       · rw [if_neg e']; rfl
   obtain ⟨t2, n, cyc, hn, hcyc, s2, p2, f2, r2, m2, x2⟩ := rows_run hc f8 fb fw0 fw 10 0 t1 (by omega) p1 f1 (a11.trans ha1) a12 (by simpa [rowN] using a13) a14 a15 a16 a17
   simp only [Nat.reduceAdd] at hn hcyc
-  have s3 := Steps.of_ret hc 24 rfl t2 p2
+  have s3 := SafeSteps.of_ret hc 24 rfl t2 p2
   have R := r1.trans r2 (fun _ h => h) (fun _ h => h)
   refine ⟨_, _, _, ?_, ?_, (s1.trans s2).trans s3, ⟨?_, fun r hr => MachineState.getReg_setPC.trans (R r hr), fun a ha => (m2 a ha).trans ?_⟩, fun k hk x hx => ?_, MachineState.getReg_setPC.trans x2⟩
   · omega
@@ -213,5 +213,14 @@ theorem build_run {image : Image} {b : Word} (hc : CodeAt image b CODE_build_dp0
     rw [if_pos ⟨by omega, by omega⟩, Nat.add_sub_cancel_left] at h
     rw [← h]
     exact congrArg t2.getMem (congrArg (BitVec.ofNat 64) (by unfold cell; omega))
+
+theorem build_run {image : Image} {b : Word} (hc : CodeAt image b CODE_build_dp0_only) (s : MachineState) (hpc : s.pc = b) (l : Nat) (hl : l < 4)
+    (hz : ∀ a : Word, dpA l ≤ a.toNat → a.toNat < dpA l + 0x18000 → s.getMem a = 0) (ha0 : s.getReg .x10 = BitVec.ofNat 64 (dpA l))
+    (ha1 : s.getReg .x11 = 11#64) (ha2 : s.getReg .x12 = BitVec.ofNat 64 (htW l))
+    (D : Nat) (hD : rowsCost (htW l) 11 0 + 8 ≤ D) :
+    ∃ t k cyc, k ≤ D ∧ cyc ≤ D ∧ Steps image s k cyc t ∧ Ret s t leafClob [(dpA l, dpA l + 0x18000)] ∧ DpInMem t (dpA l) (htW l) (htV l) ∧
+      t.getReg .x11 = 11#64 :=
+  let ⟨t, k, cyc, hk, hc, st, rt, dp, h11⟩ := build_run_safe hc s hpc l hl hz ha0 ha1 ha2 D hD
+  ⟨t, k, cyc, hk, hc, st.toSteps, rt, dp, h11⟩
 
 end ShrincsGolfCandidate.S2769.Machine.WDp

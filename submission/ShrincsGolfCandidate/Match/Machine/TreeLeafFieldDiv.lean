@@ -53,14 +53,14 @@ theorem limb_math (Y : Nat) : (Y / 2 ^ 64 % P_F * 2 ^ 64 + Y % 2 ^ 64) % P_F = Y
 
 /-! ### One limb (generic over KG and SG, using single 32-bit `lwu`/`sw` loop) -/
 
-private def cfDecBr : List (BitVec 32) := divL2C.drop 1
+def cfDecBr : List (BitVec 32) := divL2C.drop 1
 shrincs_block cfSymDecBr := symRun {} cfDecBr 0x1000#64 10
-private theorem cfIndDecBr : allPcIndep cfDecBr = true := rfl
+theorem cfIndDecBr : allPcIndep cfDecBr = true := rfl
 
-private theorem decode_lwu_x14_x21 : decodeInstruction 0x000ae703#32 = some (.base (.LWU .x14 .x21 0#12)) := rfl
-private theorem decode_sw_x21_x17 : decodeInstruction 0x011aa023#32 = some (.base (.SW .x21 .x17 0#12)) := rfl
+theorem decode_lwu_x14_x21 : decodeInstruction 0x000ae703#32 = some (.base (.LWU .x14 .x21 0#12)) := rfl
+theorem decode_sw_x21_x17 : decodeInstruction 0x011aa023#32 = some (.base (.SW .x21 .x17 0#12)) := rfl
 
-private theorem step_lwu_x14_safe {image : Image} {s : MachineState}
+theorem step_lwu_x14_safe {image : Image} {s : MachineState}
     (hf : fetch image s = some (.base (.LWU .x14 .x21 0#12)))
     (hv : safeAccessValid (s.getReg .x21) 4 = true) :
     SafeSteps image s 1 1 ((s.setReg .x14 ((s.getWord32 (s.getReg .x21)).zeroExtend 64)).setPC (s.pc + 4#64)) := by
@@ -70,7 +70,7 @@ private theorem step_lwu_x14_safe {image : Image} {s : MachineState}
     simp [ordinaryStep, memoryArgumentsValid, memAccess, haddr, safeAccessValid_accessValid hv, execInstrBr]
   exact SafeSteps.step hf hs (by simpa [SafeInstr, memAccess, haddr] using safeAccessValid_safeWord hv) (SafeSteps.refl _)
 
-private theorem step_sw_x17_safe {image : Image} {s : MachineState}
+theorem step_sw_x17_safe {image : Image} {s : MachineState}
     (hf : fetch image s = some (.base (.SW .x21 .x17 0#12)))
     (hv : safeAccessValid (s.getReg .x21) 4 = true) :
     SafeSteps image s 1 1 ((s.setWord32 (s.getReg .x21) ((s.getReg .x17).truncate 32)).setPC (s.pc + 4#64)) := by
@@ -80,17 +80,17 @@ private theorem step_sw_x17_safe {image : Image} {s : MachineState}
     simp [ordinaryStep, memoryArgumentsValid, memAccess, haddr, safeAccessValid_accessValid hv, execInstrBr]
   exact SafeSteps.step hf hs (by simpa [SafeInstr, memAccess, haddr] using safeAccessValid_safeWord hv) (SafeSteps.refl _)
 
-private theorem alignToDword_lo (j : Nat) (hj : j < 20) :
+theorem alignToDword_lo (j : Nat) (hj : j < 20) :
     alignToDword (BitVec.ofNat 64 (0x4000 + 8 * j)) = BitVec.ofNat 64 (0x4000 + 8 * j) ∧
     (byteOffset (BitVec.ofNat 64 (0x4000 + 8 * j))) / 4 = 0 := by
   interval_cases j <;> decide
 
-private theorem alignToDword_hi (j : Nat) (hj : j < 20) :
+theorem alignToDword_hi (j : Nat) (hj : j < 20) :
     alignToDword (BitVec.ofNat 64 (0x4000 + 8 * j + 4)) = BitVec.ofNat 64 (0x4000 + 8 * j) ∧
     (byteOffset (BitVec.ofNat 64 (0x4000 + 8 * j + 4))) / 4 = 1 := by
   interval_cases j <;> decide
 
-private theorem getReg_setWord32 (s : MachineState) (a : Word) (v : BitVec 32) (r : Reg) :
+theorem getReg_setWord32 (s : MachineState) (a : Word) (v : BitVec 32) (r : Reg) :
     (s.setWord32 a v).getReg r = s.getReg r := by
   cases r <;> rfl
 
@@ -357,12 +357,12 @@ theorem cf_limbs_safe {image : Image} {b p : Word} (hm : CodeAt image b mulmodC)
         rw [bv_ofNat_toNat_of_lt (by omega)] at h0; simp only at h0; omega
       · intro r hr; rw [List.mem_singleton.1 hr]; simp only at h0 ⊢; omega
 
-private def cfD1 : List (BitVec 32) := divInitC
-private def cfD2 : List (BitVec 32) := divStoreC
+def cfD1 : List (BitVec 32) := divInitC
+def cfD2 : List (BitVec 32) := divStoreC
 shrincs_block cfSymD1 := symRun {} cfD1 0x1000#64 30
 shrincs_block cfSymD2 := symRun {} cfD2 0x1000#64 30
-private theorem cfIndD1 : allPcIndep cfD1 = true := rfl
-private theorem cfIndD2 : allPcIndep cfD2 = true := rfl
+theorem cfIndD1 : allPcIndep cfD1 = true := rfl
+theorem cfIndD2 : allPcIndep cfD2 = true := rfl
 
 /-- Registers changed by the digit loop. -/
 def digClob : List Reg := .x19 :: .x13 :: .x15 :: .x16 :: limbClob

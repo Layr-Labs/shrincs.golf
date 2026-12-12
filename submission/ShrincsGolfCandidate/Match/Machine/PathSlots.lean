@@ -15,18 +15,25 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
 set_option maxRecDepth 8000
 
+def CODE_path_slots_vf : List (BitVec 32) := ((CODE_vf_start.drop 1).drop 175).take 50
 abbrev PS (k : Nat) : Word := VF_PC_path_slots + BitVec.ofNat 64 (4 * k)
-abbrev cut (i n : Nat) : List (BitVec 32) := (CODE_path_slots.drop i).take n
+abbrev cut (i n : Nat) : List (BitVec 32) := (CODE_path_slots_vf.drop i).take n
 
-theorem blk {cfg : Config} {k n fuel : Nat} {r : Result} (hrun : symRun cfg (cut k n) (PS k) fuel = some r) (h : k + n ≤ 51) (s : MachineState) (hpc : s.pc = PS k) (ho : r.obligs s) :
+set_option maxRecDepth 20000 in
+/-- `path_slots` is inline in `vf_start` (words 175..224, 50w). -/
+theorem codeAt_VF_path_slots : CodeAt verifyImage VF_PC_path_slots CODE_path_slots_vf := by
+  have h := ShrincsGolfCandidate.S2795.Machine.Base.CodeAt.sub codeAt_VF_vf_start 175 50 (by decide)
+  exact h
+
+theorem blk {cfg : Config} {k n fuel : Nat} {r : Result} (hrun : symRun cfg (cut k n) (PS k) fuel = some r) (h : k + n ≤ 50) (s : MachineState) (hpc : s.pc = PS k) (ho : r.obligs s) :
     Steps verifyImage s r.steps r.cycles (r.toState s) := symRun_sound hrun (CodeAt.sub codeAt_VF_path_slots k n h) s hpc ho
 
 shrincs_block a0 := symRun {} (cut 0 6) (PS 0) 60
 shrincs_block a6 := symRun {} (cut 6 1) (PS 6) 60
 shrincs_block a7 := symRun {} (cut 7 1) (PS 7) 60
 shrincs_block a8 := symRun {} (cut 8 1) (PS 8) 60
-shrincs_block a9 := symRun {} (cut 9 6) (PS 9) 60
-shrincs_block a16 := symRun { noAlias := true } (cut 16 35) (PS 16) 60
+shrincs_block a9 := symRun {} (cut 9 5) (PS 9) 60
+shrincs_block a16 := symRun { noAlias := true } (cut 15 35) (PS 15) 60
 
 theorem merge_b7_eq (w : Word) (h : Nat) :
     replaceByte w 7 (((extractByte (BitVec.ofNat 64 h) 0).zeroExtend 64).truncate 8) = (w <<< 8) >>> 8 ||| BitVec.ofNat 64 h <<< 56 := by
@@ -78,8 +85,8 @@ theorem xor_sh (n : Nat) (hn : n < 2 ^ 64) : (BitVec.ofNat 64 n ^^^ 184467440737
 
 theorem turn {s0 : MachineState} {sig : Sig} {a b j : Nat} {hi : Nat → Nat} {s : MachineState} (hro : RodataAt s0) (hraw : readBuffer s0 80 S_BYTES = sig)
     (ha : a < 2) (hb : b < 2) (hj : j < 36) (hh : s0.getMem (BitVec.ofNat 64 (0x1ea8 + 8 * j)) = BitVec.ofNat 64 (hi j))
-    (H : Lp s0 sig.toNat a b hi j s) (hpc : s.pc = PS 15) :
-    ∃ t, Steps verifyImage s 36 36 t ∧ Lp s0 sig.toNat a b hi (j + 1) t ∧ t.pc = if j + 1 < 36 then PS 15 else PS 51 := by
+    (H : Lp s0 sig.toNat a b hi j s) (hpc : s.pc = PS 14) :
+    ∃ t, Steps verifyImage s 36 36 t ∧ Lp s0 sig.toNat a b hi (j + 1) t ∧ t.pc = if j + 1 < 36 then PS 14 else PS 50 := by
   have hk : RODATA_LO = 0xfffa70 := rfl
   have hMB : MEMORY_BYTES = 2 ^ 24 := rfl
   obtain ⟨o1, o2⟩ := (row_ok a ha b hb).1 j hj
@@ -87,7 +94,7 @@ theorem turn {s0 : MachineState} {sig : Sig} {a b j : Nat} {hi : Nat → Nat} {s
   have get : ∀ n, n < 0x30a0 ∨ 0x3520 ≤ n → n < 2 ^ 64 → s.getMem (BitVec.ofNat 64 n) = s0.getMem (BitVec.ofNat 64 n) := fun n h1 h2 =>
     H.mem _ (by simp only [List.mem_singleton, forall_eq]; rw [bv_ofNat_toNat_of_lt h2]; exact h1)
   have ro : RodataAt s := fun i hi => (get _ (by omega) (by omega)).trans (hro i hi)
-  obtain ⟨u, st1, upc, ur, u29, um⟩ := Dig.lbu_ro codeAt_VF_path_slots 15 (w := 0x000e4e83#32) rfl (rd := .x29) (rs := .x28) (off := 0#12) rfl (by decide) s hpc ro
+  obtain ⟨u, st1, upc, ur, u29, um⟩ := Dig.lbu_ro codeAt_VF_path_slots 14 (w := 0x000e4e83#32) rfl (rd := .x29) (rs := .x28) (off := 0#12) rfl (by decide) s hpc ro
     (a := 1280 + 36 * (a + 2 * b) + j) (by omega) (by rw [H.x28]; exact BitVec.add_zero _)
   rw [rob_row a ha b hb j hj] at u29
   have u10 := (ur .x10 (by decide)).trans H.x10
@@ -145,7 +152,7 @@ theorem turn {s0 : MachineState} {sig : Sig} {a b j : Nat} {hi : Nat → Nat} {s
     rcases hkv with rfl | rfl | rfl | rfl <;> simp only [Addr.eval, E.eval, v10, e24, e16, e8, BitVec.add_zero] <;> rintro rfl <;>
       rw [bv_ofNat_toNat_of_lt (by omega)] at hm <;> omega
   have tr : RegsPreserved leafClob u t := SymState.regsPreserved (by decide) u _
-  refine ⟨t, Steps.of_eq (st1.trans st2) rfl rfl, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+  refine ⟨t, Steps.of_eq (st1.toSteps.trans st2) rfl rfl, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
   · simp only [ht, Result.toState_getReg, a16.res, RegFile.get, E.eval, BinOp.eval, u10]
     exact (bv_ofNat_add _ 32).trans (congrArg _ (by omega))
   · simp only [ht, Result.toState_getReg, a16.res, RegFile.get, E.eval, u11]
@@ -186,8 +193,8 @@ theorem turn {s0 : MachineState} {sig : Sig} {a b j : Nat} {hi : Nat → Nat} {s
 /-- The whole loop. -/
 theorem loop {s0 : MachineState} {sig : Sig} {a b : Nat} {hi : Nat → Nat} (hro : RodataAt s0) (hraw : readBuffer s0 80 S_BYTES = sig) (ha : a < 2) (hb : b < 2)
     (hh : ∀ j < 36, s0.getMem (BitVec.ofNat 64 (0x1ea8 + 8 * j)) = BitVec.ofNat 64 (hi j)) :
-    ∀ (n j : Nat) (s : MachineState), j + (n + 1) = 36 → Lp s0 sig.toNat a b hi j s → s.pc = PS 15 →
-      ∃ t, Steps verifyImage s (36 * (n + 1)) (36 * (n + 1)) t ∧ Lp s0 sig.toNat a b hi 36 t ∧ t.pc = PS 51
+    ∀ (n j : Nat) (s : MachineState), j + (n + 1) = 36 → Lp s0 sig.toNat a b hi j s → s.pc = PS 14 →
+      ∃ t, Steps verifyImage s (36 * (n + 1)) (36 * (n + 1)) t ∧ Lp s0 sig.toNat a b hi 36 t ∧ t.pc = PS 50
   | 0, j, s, hj, H, hpc => by
     obtain ⟨t, st, h1, h2⟩ := turn hro hraw ha hb (by omega) (hh j (by omega)) H hpc
     rw [if_neg (by omega)] at h2
@@ -243,7 +250,7 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers PathP
 set_option maxRecDepth 8000
 
 theorem pathSlots_spec : PathSpec := by
-  intro s sig p gd hpc hgp htp hro hraw hdec hsig hdg
+  intro s sig p gd hpc hgp htp ht0 hro hraw hdec hsig hdg
   set q := gd.pos with hq
   have h1 : s.getMem 4336#64 = BitVec.ofNat 64 q.lf1.val := hdg.leaf 1 (by decide)
   have h3 : s.getMem 4352#64 = BitVec.ofNat 64 q.lf3.val := hdg.leaf 3 (by decide)
@@ -257,10 +264,11 @@ theorem pathSlots_spec : PathSpec := by
     congr 2; simp only; omega
   -- from `ps_deep1` on
   have rest : ∀ u : MachineState, u.pc = PS 7 → RegsPreserved leafClob s u → (∀ m, u.getMem m = s.getMem m) →
+      u.getReg .x5 = 0x3000#64 →
       u.getReg .x7 = (if (BitVec.ofNat 64 q.lf3.val).ult (BitVec.ofNat 64 312) then 1#64 else 0#64) →
       u.getReg .x28 = BitVec.ofNat 64 (RODATA_LO + 1280 + 36 * shallow 1 q.lf1.val) →
-      ∃ t k, k ≤ 1320 ∧ Steps verifyImage u k k t ∧ Fallthrough (VF_PC_path_slots + BitVec.ofNat 64 (4 * 51)) s t leafClob [(0x30a0, 0x3520)] ∧ SlotsInMem t q p := by
-    intro u upc ur um u7 u28
+      ∃ t k, k ≤ 1320 ∧ Steps verifyImage u k k t ∧ (t.pc = PS 50 ∧ RegsPreserved leafClob s t ∧ MemEqOutside [(0x30a0, 0x3520)] s t) ∧ SlotsInMem t q p := by
+    intro u upc ur um u5 u7 u28
     have st1 := blk a7 (by decide) u upc (by simp [Result.obligs, a7.res, Oblig.all])
     have p1 : (a7.res.toState u).pc = if (u.getReg .x7 != 0#64) = true then PS 9 else PS 8 := rfl
     rw [u7, slt_ne (by omega) (by decide)] at p1
@@ -276,12 +284,15 @@ theorem pathSlots_spec : PathSpec := by
         · exact (SymState.regsPreserved (clob := [.x28]) (by decide) u _).trans (SymState.regsPreserved (clob := [.x28]) (by decide) _ _) (fun _ h => h) (fun _ h => h)
         · change u.getReg .x28 + 72#64 = _
           rw [u28]; exact (bv_ofNat_add _ 72).trans (congrArg _ (by rw [s3]; omega))
+    have v5 : v.getReg .x5 = 0x3000#64 := (vr .x5 (by decide)).trans u5
     have st3 := blk a9 (by decide) v vpc (by simp [Result.obligs, a9.res, Oblig.all])
     have wr : RegsPreserved leafClob v (a9.res.toState v) := SymState.regsPreserved (by decide) v _
     obtain ⟨t, st4, L, tpc⟩ := loop (a := shallow 1 q.lf1.val) (b := shallow 3 q.lf3.val) hro hraw (sh_lt _ _) (sh_lt _ _) hh 35 0 (a9.res.toState v) rfl
-      ⟨rfl, rfl, rfl, rfl, v28, (ur.trans vr (c := leafClob) (fun _ h => h) (by decide)).trans wr (fun _ h => h) (fun _ h => h),
+      ⟨by simp [Result.toState_getReg, a9.res, RegFile.get, E.eval, BinOp.eval, v5],
+       by simp [Result.toState_getReg, a9.res, RegFile.get, E.eval, BinOp.eval, v5],
+       rfl, rfl, v28, (ur.trans vr (c := leafClob) (fun _ h => h) (by decide)).trans wr (fun _ h => h) (fun _ h => h),
         fun m _ => (vm m).trans (um m), fun i hi => absurd hi (Nat.not_lt_zero i)⟩ rfl
-    refine ⟨t, _, ?_, ((st1.trans st2).trans st3).trans st4, ⟨tpc, L.regs, L.mem⟩, fun j hj => ?_⟩
+    refine ⟨_, _, ?_, Steps.of_eq (((st1.trans st2).trans st3).trans st4) rfl rfl, ⟨tpc, L.regs, fun m hm => L.mem m hm⟩, fun j hj => ?_⟩
     · simp only [a7.res, a9.res]; omega
     · have g := L.slot j hj
       rw [← slotBits_eq, ← slotOff_eq] at g
@@ -303,6 +314,7 @@ theorem pathSlots_spec : PathSpec := by
   have um : ∀ m, (a0.res.toState s).getMem m = s.getMem m := fun _ => rfl
   have p1 : (a0.res.toState s).pc = if ((if (s.getMem 4336#64).ult (BitVec.ofNat 64 960) then 1#64 else 0#64) != 0#64) = true then PS 7 else PS 6 := by
     simp only [Result.toState_pc, a0.res, E.eval, CmpOp.eval, BinOp.eval, Addr.eval, hgp]; rfl
+  have u5 : (a0.res.toState s).getReg .x5 = 0x3000#64 := ht0
   have u7 : (a0.res.toState s).getReg .x7 = (if (s.getMem 4352#64).ult (BitVec.ofNat 64 312) then 1#64 else 0#64) := by
     simp only [Result.toState_getReg, a0.res, RegFile.get, E.eval, BinOp.eval, Addr.eval, hgp]; rfl
   have u28 : (a0.res.toState s).getReg .x28 = BitVec.ofNat 64 (RODATA_LO + 1280) := by
@@ -312,12 +324,12 @@ theorem pathSlots_spec : PathSpec := by
   generalize hU : a0.res.toState s = u at *
   by_cases hd : q.lf1.val < 960
   · rw [if_pos hd] at p1 s1
-    obtain ⟨t, k, hk, st, g1, g3⟩ := rest u p1 ur um u7 (u28.trans (congrArg _ (by rw [s1])))
+    obtain ⟨t, k, hk, st, g1, g3⟩ := rest u p1 ur um u5 u7 (u28.trans (congrArg _ (by rw [s1])))
     refine ⟨t, _, _, ?_, ?_, st1.trans st, g1, hpad, g3⟩ <;> simp only [a0.res] <;> omega
   · rw [if_neg hd] at p1 s1
     have st2 := blk a6 (by decide) u p1 (by simp [Result.obligs, a6.res, Oblig.all])
     obtain ⟨t, k, hk, st, g1, g3⟩ := rest (a6.res.toState u) rfl
-      (ur.trans (SymState.regsPreserved (clob := [.x28]) (by decide) _ _) (fun _ h => h) (by decide)) um u7 (by
+      (ur.trans (SymState.regsPreserved (clob := [.x28]) (by decide) _ _) (fun _ h => h) (by decide)) um u5 u7 (by
         change u.getReg .x28 + 36#64 = _
         rw [u28]; exact (bv_ofNat_add _ 36).trans (congrArg _ (by rw [s1])))
     refine ⟨t, _, _, ?_, ?_, (st1.trans st2).trans st, g1, hpad, g3⟩ <;> simp only [a0.res, a6.res] <;> omega

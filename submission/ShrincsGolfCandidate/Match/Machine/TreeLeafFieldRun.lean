@@ -9,19 +9,20 @@ open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandi
 open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2769.Machine.VmHybrid
 
 set_option maxRecDepth 8000
 
-/-- `coefs`: PRF answers of group `g`, then their base-`P_F` digits (long division by `mulmod` with x = 2^32). -/
+/-- `coefs`: PRF answers of group `g`, then their base-`P_F` digits (long division by native `mulmod` with x = 2^32, cold VM). -/
 theorem coefs_spec {image : Image} {b : Word} (hF : FieldAt image b) (s : MachineState) (hpc : s.pc = b + FIELD_coefs)
     (seed : BitVec 128) (l tree g : Nat) (dst : Word) (hl : l < 4) (hg : g < nGrps l) (hdst : CBuf dst)
-    (hsp : StackOK s 80) (hgp : s.getReg .x3 = 0x1000#64) (hseed : SkSeedInMem s seed)
+    (hsp : StackOK s 80) (hsp_vm : VM_HI + 80 ≤ (s.getReg .x2).toNat) (hgp : s.getReg .x3 = 0x1000#64) (hseed : SkSeedInMem s seed)
     (ha0 : s.getReg .x10 = BitVec.ofNat 64 l) (ha1 : s.getReg .x11 = BitVec.ofNat 64 tree) (ha2 : s.getReg .x12 = BitVec.ofNat 64 g)
     (ha3 : s.getReg .x13 = BitVec.ofNat 64 (htN l)) (ha4 : s.getReg .x14 = dst) :
-    SimRun image s (coefsM seed l tree g) 32000 (fun t cs c =>
+    HybridSimRun s (coefsM seed l tree g) 87000 (fun t cs c =>
       Ret s t callerClob [(0x1000, 0x1040), (0x4000, 0x40a0), (dst.toNat, dst.toNat + 296), stk s 80] ∧
-      CoefAt t dst cs ∧ cs.length = grpCoefs l g ∧ Cost c 32000 5) := by
-  exact FieldRun.coefs_run hF s hpc seed l tree g dst hl hg hdst hsp hgp hseed ha0 ha1 ha2 ha3 ha4
+      CoefAt t dst cs ∧ cs.length = grpCoefs l g ∧ Cost c 96000 5) := by
+  exact FieldRun.coefs_run hF s hpc seed l tree g dst hl hg hdst hsp hsp_vm hgp hseed ha0 ha1 ha2 ha3 ha4
 
 /-- `poly_at`: Horner from the last coefficient. -/
 theorem polyAt_spec {image : Image} {b : Word} (hF : FieldAt image b) (s : MachineState) (hpc : s.pc = b + FIELD_poly_at)

@@ -11,10 +11,11 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+open ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2769.Machine.VmHybrid
 
 set_option maxRecDepth 8000
 
-shrincs_block bO5 := symRun {} ((CODE_bgs_sign.drop 60).take 5) 0x2d48#64 40
+shrincs_block bO5 := symRun {} ((CODE_bgs_sign.drop 37).take 5) 0x3404#64 40
 
 def rdClob : List Reg := callerClob ++ [.x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23]
 
@@ -23,12 +24,12 @@ theorem Bufs.swap {src dst : Nat} (h : Bufs src dst) : Bufs dst src := by unfold
 
 /-- State at the head of round `r`. -/
 structure RdEnv (s : MachineState) (seed : BitVec 128) (gd : GoodDigest) (r src dst : Nat) (tops : List (Node × Node)) : Prop where
-  pc : s.pc = 0x2c6c#64
+  pc : s.pc = 0x3384#64
   ro : RodataAt s
   dig : DigestInMem s gd
   sd : SkSeedInMem s seed
   tp : r = 14 ∨ tops.length = nOwners gd.pos.U (r + 1) ∧ TopsAt s src tops
-  sp : StackOK s 144
+  sp : StackMS s 144
   hi : (s.getReg .x2).toNat ≤ RODATA_LO
   h3 : s.getReg .x3 = 0x1000#64
   h4 : s.getReg .x4 = 0x1000000#64
@@ -48,21 +49,22 @@ theorem rdR_out {a b g sp n w : Nat} (h1 : n + w < 0x1000 ∨ 0x1060 ≤ n) (h1'
   exact ⟨h1, h1', h2, h3, h4, h5, h6, h7, fun _ h => absurd h List.not_mem_nil⟩
 
 /-- Cycles besides the hash calls, steps and compressions of a round. -/
-def rdK (r : Nat) : Nat := nCap r * 12011 + 335
+def rdK (F : Nat → Bool → Nat) (r : Nat) : Nat := (nCap r - 1) * (F r false + 312) + (F r true + 312) + 9400
 
 theorem bge_val {r : Nat} (hr : r < 15) {x : Word} (hx : x = BitVec.ofNat 64 r) :
-    (if !(x + 18446744073709551615#64).slt 0#64 then 0x2c6c#64 else 0x2d5c#64) = (if r = 0 then 0x2d5c#64 else 0x2c6c#64) ∧
+    (if !(x + 18446744073709551615#64).slt 0#64 then 0x3384#64 else 0x3418#64) = (if r = 0 then 0x3418#64 else 0x3384#64) ∧
       (r ≠ 0 → x + 18446744073709551615#64 = BitVec.ofNat 64 (r - 1)) := by
   subst hx; revert r; decide
 
-theorem oneRound {F : Nat} {B : Nat → Nat} (hO : OwnerSpec F B) {s : MachineState} {seed : BitVec 128} {gd : GoodDigest} {r src dst : Nat}
+theorem oneRound {F : Nat → Bool → Nat} {B : Nat → Nat} (hO : OwnerSpec F B) (hFm : ∀ r < 15, F r false ≤ F r true)
+    {s : MachineState} {seed : BitVec 128} {gd : GoodDigest} {r src dst : Nat}
     {tops : List (Node × Node)} (h : RdEnv s seed gd r src dst tops) (hr : r < 15) (hbuf : Bufs src dst) :
-    SimRun signImage s (seqM (ftsOwnerM seed gd.pos.nat r tops (gd.ch.leaf r) (gd.ch.digits r)) (nOwners gd.pos.U r) 0) (nCap r * (F + 11) + 335)
-      (fun t os c => t.pc = (if r = 0 then 0x2d5c#64 else 0x2c6c#64) ∧ (r ≠ 0 → t.getReg .x22 = BitVec.ofNat 64 (r - 1)) ∧
+    HybridSimRun s (seqM (ftsOwnerM seed gd.pos.nat r tops (gd.ch.leaf r) (gd.ch.digits r)) (nOwners gd.pos.U r) 0) (rdK F r)
+      (fun t os c => t.pc = (if r = 0 then 0x3418#64 else 0x3384#64) ∧ (r ≠ 0 → t.getReg .x22 = BitVec.ofNat 64 (r - 1)) ∧
         t.getReg .x8 = BitVec.ofNat 64 dst ∧ t.getReg .x9 = BitVec.ofNat 64 src ∧ t.getReg .x18 = BitVec.ofNat 64 (gd.owner r) ∧
         t.getReg .x21 = BitVec.ofNat 64 (nOwners gd.pos.U r) ∧ RegsPreserved rdClob s t ∧
         MemEqOutside (rdR (eEnd r) (eEnd (r + 1)) (gSlot r) (s.getReg .x2).toNat) s t ∧ os.length = nOwners gd.pos.U r ∧
-        (∀ j < nOwners gd.pos.U r, OwnOut t gd r dst j (os.getD j ((0, 0), 0, []))) ∧ Cost c (rdK r) (nCap r * B r)) := by
+        (∀ j < nOwners gd.pos.U r, OwnOut t gd r dst j (os.getD j ((0, 0), 0, []))) ∧ Cost c (rdK F r) (nCap r * B r)) := by
   obtain ⟨hc, hc0⟩ := nOwners_cap gd.pos r
   obtain ⟨u, k, y, hk, hy, su, pu, u18, u19, u20, u21, u23, uf, ru, mu⟩ := roundPre s h.pc h.h3 h.h4 gd r hr h.h22 h.ro h.dig
   have u2 := ru .x2 (by decide)
@@ -81,11 +83,13 @@ theorem oneRound {F : Nat} {B : Nat → Nat} (hO : OwnerSpec F B) {s : MachineSt
   obtain ⟨m, hm⟩ : ∃ m, nOwners gd.pos.U r = m + 1 := ⟨_, (Nat.succ_pred_eq_of_pos hc0).symm⟩
   have h1 := ownLoop hO hr hbuf m 0 u (by omega) hu pu u20
   rw [← hm, Nat.zero_add] at h1
-  have hF : nOwners gd.pos.U r * (F + 11) ≤ nCap r * (F + 11) := Nat.mul_le_mul_right _ hc
+  have hF : owK F r (gd.owner r) (nOwners gd.pos.U r) 0 ≤ (nCap r - 1) * (F r false + 312) + (F r true + 312) := by
+    rw [hm]
+    exact (owK_le F r (gd.owner r) (hFm r hr) m 0).trans (Nat.add_le_add_right (Nat.mul_le_mul_right _ (by omega)) _)
   have hB : nOwners gd.pos.U r * B r ≤ nCap r * B r := Nat.mul_le_mul_right _ hc
   have hst : 64 * nOwners gd.pos.U r ≤ 0x8000 := by
     unfold nCap at hc; split_ifs at hc <;> omega
-  refine SimRun.conseq (m₁ := k + nOwners gd.pos.U r * (F + 11) + 5) (SimRun.then_steps_var (SimRun.steps_then su h1) ?_) (by omega) (fun t a c h _ => h)
+  refine HybridSimRun.conseq (m₁ := 28 * k + owK F r (gd.owner r) (nOwners gd.pos.U r) 0 + 28 * 5) (HybridSimRun.then_steps_var (M := 5) (HybridSimRun.steps_then su h1) ?_) (by unfold rdK; omega) (fun t a c h _ => h)
   rintro t os c ⟨c, ⟨pt, rt, mt, hl, ho, hcost⟩, _, rfl⟩ _
   rw [u2] at mt
   have q : ∀ x ∉ callerClob ++ [.x18, .x19, .x20, .x21, .x23], t.getReg x = s.getReg x := fun x hx => by
@@ -95,7 +99,7 @@ theorem oneRound {F : Nat} {B : Nat → Nat} (hO : OwnerSpec F B) {s : MachineSt
     · decide
     · exact List.mem_append_left _ h'
   have t22 : t.getReg .x22 = BitVec.ofNat 64 r := (q _ (by decide)).trans h.h22
-  refine ⟨5, 5, _, le_rfl, symRun_sound bO5 (bsAt 60 5 (by decide)) t pt trivial, ?_, fun h0 => ?_, (q .x9 (by decide)).trans h.h9,
+  refine ⟨5, 5, _, le_rfl, symRun_safe_sound bO5 (bsAt 37 5 (by decide)) t pt trivial, ?_, fun h0 => ?_, (q .x9 (by decide)).trans h.h9,
     (q .x8 (by decide)).trans h.h8, (rt .x18 (by decide)).trans u18, (rt .x21 (by decide)).trans u21, ?_, ?_, hl, fun j hj => by have := ho j hj; rw [Nat.zero_add] at this; exact this, ?_⟩
   · have e := (bge_val hr t22).1
     simp only [Result.toState, SymState.toState_pc, bO5.res, E.eval, CmpOp.eval, BinOp.eval]
@@ -114,16 +118,13 @@ theorem oneRound {F : Nat} {B : Nat → Nat} (hO : OwnerSpec F B) {s : MachineSt
       · unfold slotA at *; omega
     · simp only [rdR, List.forall_mem_cons] at hn
       exact near n 0 hn.2.1
-  · exact cost_mono (cost_add (cost_add (cost_steps (K := 330) hy) hcost) (cost_steps (K := 5) le_rfl)) (by unfold rdK; omega) (by omega)
+  · exact cost_mono (cost_add (cost_add (cost_steps (K := 9240) (by omega)) hcost) (cost_steps (K := 140) (by decide))) (by unfold rdK; omega) (by omega)
 
 /-! ### All rounds -/
 
-def rF (F : Nat) : Nat → Nat
+def rK (F : Nat → Bool → Nat) : Nat → Nat
   | 0 => 0
-  | r + 1 => nCap r * (F + 11) + 335 + rF F r
-def rK : Nat → Nat
-  | 0 => 0
-  | r + 1 => rdK r + rK r
+  | r + 1 => rdK F r + rK F r
 def rB (B : Nat → Nat) : Nat → Nat
   | 0 => 0
   | r + 1 => nCap r * B r + rB B r
@@ -138,25 +139,25 @@ theorem getD_app_r {l r : List Node} {i : Nat} (h : l.length ≤ i) : (l ++ r).g
 
 /-- The rounds leave the round-0 tops in a buffer, and the guard value and all edges in their slots. -/
 def RdOut (s t : MachineState) (gd : GoodDigest) (fb n : Nat) (o : List (Node × Node) × Node × List Node) : Prop :=
-  t.pc = 0x2d5c#64 ∧ t.getReg .x8 = BitVec.ofNat 64 fb ∧ TopsAt t fb o.1 ∧ o.1.length = gd.pos.U ∧
+  t.pc = 0x3418#64 ∧ t.getReg .x8 = BitVec.ofNat 64 fb ∧ TopsAt t fb o.1 ∧ o.1.length = gd.pos.U ∧
   t.getReg .x18 = BitVec.ofNat 64 (gd.owner 0) ∧ t.getReg .x21 = BitVec.ofNat 64 gd.pos.U ∧ RegsPreserved rdClob s t ∧
   MemEqOutside (rdR 0 (eEnd n) (gSlot (n - 1)) (s.getReg .x2).toNat) s t ∧ (n = 15 → NodeAt t (BitVec.ofNat 64 (slotA 0)) o.2.1) ∧
   o.2.2.length = eEnd n ∧ ∀ i < eEnd n, NodeAt t (BitVec.ofNat 64 (slotA (1 + i))) (o.2.2.getD i 0)
 
-theorem allRounds {F : Nat} {B : Nat → Nat} (hO : OwnerSpec F B) {seed : BitVec 128} {gd : GoodDigest} :
+theorem allRounds {F : Nat → Bool → Nat} {B : Nat → Nat} (hO : OwnerSpec F B) (hFm : ∀ r < 15, F r false ≤ F r true) {seed : BitVec 128} {gd : GoodDigest} :
     ∀ (r : Nat), r < 15 → ∀ (s : MachineState) (src dst : Nat) (tops : List (Node × Node)), RdEnv s seed gd r src dst tops → Bufs src dst →
-    SimRun signImage s (ftsRoundsM seed gd (r + 1) tops) (rF F (r + 1)) (fun t o c => RdOut s t gd (if r % 2 = 0 then dst else src) (r + 1) o ∧ Cost c (rK (r + 1)) (rB B (r + 1))) := by
+    HybridSimRun s (ftsRoundsM seed gd (r + 1) tops) (rK F (r + 1)) (fun t o c => RdOut s t gd (if r % 2 = 0 then dst else src) (r + 1) o ∧ Cost c (rK F (r + 1)) (rB B (r + 1))) := by
   intro r
   induction r with
   | zero =>
     intro hr s src dst tops h hbuf
-    have h1 := (oneRound hO h hr hbuf).map (fun os => ((os.map Prod.fst, (0 : Node), [] ++ (os.getD (gd.owner 0) ((0, 0), 0, [])).2.2) :
+    have h1 := (oneRound hO hFm h hr hbuf).map (fun os => ((os.map Prod.fst, (0 : Node), [] ++ (os.getD (gd.owner 0) ((0, 0), 0, [])).2.2) :
       List (Node × Node) × Node × List Node))
     have e : ftsRoundsM seed gd (0 + 1) tops = (fun os => ((os.map Prod.fst, (0 : Node), [] ++ (os.getD (gd.owner 0) ((0, 0), 0, [])).2.2) :
         List (Node × Node) × Node × List Node)) <$> seqM (ftsOwnerM seed gd.pos.nat 0 tops (gd.ch.leaf 0) (gd.ch.digits 0)) (nOwners gd.pos.U 0) 0 := by
       rw [ftsRoundsM, map_eq_bind_pure_comp]; rfl
     rw [e]
-    refine h1.conseq (by simp only [rF]; omega) ?_
+    refine h1.conseq (by simp only [rK]; omega) ?_
     rintro t o c ⟨os, ⟨p1, _, a8, _, a18, a21, r1, m1, l1, o1, c1⟩, rfl⟩ _
     obtain ⟨_, _, g3, g4⟩ := o1 _ (owner_lt gd hr)
     have g3 := (g3 rfl).2
@@ -170,7 +171,7 @@ theorem allRounds {F : Nat} {B : Nat → Nat} (hO : OwnerSpec F B) {seed : BitVe
       exact this
   | succ r ih =>
     intro hr s src dst tops h hbuf
-    have h1 := oneRound hO h hr hbuf
+    have h1 := oneRound hO hFm h hr hbuf
     let fin := fun (os : List ((Node × Node) × Node × List Node)) (x : List (Node × Node) × Node × List Node) =>
       ((x.1, if r + 1 = 14 then (os.getD (gd.owner (r + 1)) ((0, 0), 0, [])).2.1 else x.2.1, x.2.2 ++ (os.getD (gd.owner (r + 1)) ((0, 0), 0, [])).2.2) :
         List (Node × Node) × Node × List Node)
@@ -185,7 +186,7 @@ theorem allRounds {F : Nat} {B : Nat → Nat} (hO : OwnerSpec F B) {seed : BitVe
     have hb1 := eEnd_le (r + 1 + 1) (by omega)
     have hb2 := eEnd_succ (r + 1) hr
     have hg := gSlot_le (r + 1)
-    have h2 := h1.bind (ideal₂ := fun os => fin os <$> ftsRoundsM seed gd (r + 1) (os.map Prod.fst)) (m₂ := rF F (r + 1)) (fun t os c ht _ => by
+    have h2 := h1.bind (ideal₂ := fun os => fin os <$> ftsRoundsM seed gd (r + 1) (os.map Prod.fst)) (m₂ := rK F (r + 1)) (fun t os c ht _ => by
       obtain ⟨p1, a22, a8, a9, _, _, r1, m1, l1, o1, _⟩ := ht
       have g2 := r1 .x2 (by decide)
       have far : ∀ n w, n + w < 0x1000 ∨ 0x1060 ≤ n → n + w < 0x1240 ∨ 0x1260 ≤ n → n + w < 0x2000 ∨ 0xb0000 ≤ n → n + w < (s.getReg .x2).toNat - 144 ∨ (s.getReg .x2).toNat ≤ n →
@@ -200,7 +201,7 @@ theorem allRounds {F : Nat} {B : Nat → Nat} (hO : OwnerSpec F B) {seed : BitVe
         exact ⟨(o1 i hi).1, (o1 i hi).2.1⟩
       · exact ⟨by rw [g2]; exact e1, by rw [g2]; exact e2, by rw [g2]; exact e3⟩
       · rw [g2]; exact hL)
-    refine h2.conseq (by simp only [rF]; omega) ?_
+    refine h2.conseq (by simp only [rK]; omega) ?_
     rintro v o c ⟨t, os, c1, c2, ⟨_, _, _, _, _, _, r1, m1, l1, o1, k1⟩, _, ⟨x, ⟨⟨p2, b8, b2, l2, a18, a21, r2, m2, _, n2, d2⟩, k2⟩, rfl⟩, _, rfl⟩ _
     rw [r1 .x2 (by decide)] at m2
     have hg0 : gSlot (r + 1 - 1) = 0 := if_neg (by omega)

@@ -12,6 +12,7 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff searchSkipM
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+open ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2769.Machine.VmHybrid
 
 set_option maxRecDepth 8000
 
@@ -29,7 +30,8 @@ abbrev hsP (i : Nat) : Word := SG_PC_ht_sign + BitVec.ofNat 64 (4 * hsIdx i)
 abbrev hsC (i n : Nat) : List (BitVec 32) := (CODE_ht_sign.drop (hsIdx i)).take n
 
 theorem hs_steps (i n : Nat) {r : Result} (h : symRun {} (hsC i n) (hsP i) 60 = some r) (hin : hsIdx i + n ≤ CODE_ht_sign.length) (s : MachineState)
-    (hpc : s.pc = hsP i) (ho : r.obligs s) : Steps signImage s r.steps r.cycles (r.toState s) :=
-  symRun_sound h (CodeAt.sub codeAt_SG_ht_sign (hsIdx i) n hin) s hpc ho
+    (hpc : s.pc = hsP i) (ho : r.obligsSafe s) (hcs : symRunConstSafe {} (hsC i n) (hsP i) 60 SymState.init = true := by decide) :
+    SafeSteps coldSignImage s r.steps r.cycles (r.toState s) :=
+  symRun_safe_sound h (CodeAt.sub (codeAt_cold codeAt_SG_ht_sign) (hsIdx i) n hin) s hpc ho hcs
 
 end ShrincsGolfCandidate.S2769.Machine.HtS

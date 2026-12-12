@@ -24,8 +24,17 @@ set_option maxRecDepth 8000
 
 /-! ### Code -/
 
-/-- Indices from tree w's verifier, with the three inserted radix instructions. -/
-def slIdx (i : Nat) : Nat := i + (if 28 < i then 23 else 0) + (if 44 < i then 3 else 0) + (if 88 < i then 4 else 0) + (if 112 < i then 5 else 0) + (if 54 < i then 17 else 0)
+/-- Indices from tree w's verifier mapped to V2-Max `CODE_ht_verify` (266 words). -/
+def slIdx (i : Nat) : Nat :=
+  if i ≤ 27 then i
+  else if i ≤ 69 then i - 1
+  else if i ≤ 74 then i + 2
+  else if i ≤ 77 then i + 50
+  else if i ≤ 115 then i + 67
+  else if i ≤ 125 then i + 66
+  else if i ≤ 144 then i + 92
+  else if i ≤ 149 then i + 91
+  else i + 89
 def sl (i n : Nat) : List (BitVec 32) := (CODE_ht_verify.drop (slIdx i)).take n
 /-- Address of instruction `i`. -/
 abbrev pcv (i : Nat) : Word := BitVec.ofNat 64 (VF_PC_ht_verify.toNat + 4 * slIdx i)
@@ -33,13 +42,13 @@ abbrev pcv (i : Nat) : Word := BitVec.ofNat 64 (VF_PC_ht_verify.toNat + 4 * slId
 theorem pcv_eq (i : Nat) : pcv i = VF_PC_ht_verify + BitVec.ofNat 64 (4 * slIdx i) := by
   simpa only [pcv, BitVec.ofNat_toNat, BitVec.setWidth_eq] using (bv_ofNat_add VF_PC_ht_verify.toNat (4 * slIdx i)).symm
 
-theorem code_sl (i n : Nat) (h : i + n ≤ 145) : CodeAt verifyImage (pcv i) (sl i n) := by
-  have hlen : CODE_ht_verify.length = 197 := by decide +kernel
-  have h1 := CodeAt.sub codeAt_VF_ht_verify (slIdx i) n (by unfold slIdx; split_ifs <;> omega)
+theorem code_sl (i n : Nat) (h : slIdx i + n ≤ 266) : CodeAt verifyImage (pcv i) (sl i n) := by
+  have hlen : CODE_ht_verify.length = 266 := by decide +kernel
+  have h1 := CodeAt.sub codeAt_VF_ht_verify (slIdx i) n (by omega)
   simpa only [sl, pcv_eq] using h1
 
 /-- One straight piece of `ht_verify`. -/
-theorem stp {r : Result} {i n : Nat} (hr : symRun { noAlias := true } (sl i n) (pcv i) 60 = some r) (h : i + n ≤ 145) (s : MachineState)
+theorem stp {r : Result} {i n : Nat} (hr : symRun { noAlias := true } (sl i n) (pcv i) 60 = some r) (h : slIdx i + n ≤ 266) (s : MachineState)
     (hpc : s.pc = pcv i) (ho : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s) := symRun_sound hr (code_sl i n h) s hpc ho
 
 /-! ### Simulation -/

@@ -13,6 +13,7 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+open ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2769.Machine.VmHybrid
 
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
@@ -36,40 +37,67 @@ theorem sbind {image : Image} {s : MachineState} {α β : Type} {p : OracleComp 
     (hf : ∀ t a c, P t a c → SimRun image t (f a) m₂ (fun u b c' => Q u b (c.add c'))) (hm : m₁ + m₂ ≤ m) : SimRun image s (p >>= f) m Q :=
   (h.bind fun t a c hp _ => hf t a c hp).conseq hm (by rintro _ _ _ ⟨_, _, _, _, _, _, h, _, rfl⟩ _; exact h)
 
-/-! ### Blocks of the main program -/
+/-- Cold VM straight-line steps, then a `HybridSimRun`. -/
+theorem hsrun {s t : MachineState} {k cyc m m' : Nat} {α : Type} {ideal : OracleComp HashSpec α}
+    {Q : MachineState → α → ExecCost → Prop} (hs : SafeSteps coldSignImage s k cyc t)
+    (hr : HybridSimRun t ideal m (fun u a c => Q u a ((ExecCost.mk (28 * k) (28 * k) 0 0).add c))) (hm : 28 * k + m ≤ m') :
+    HybridSimRun s ideal m' Q :=
+  (HybridSimRun.steps_then hs hr).conseq hm (by rintro _ _ _ ⟨_, h, _, rfl⟩ _; exact h)
 
-def sgMainIdx (i : Nat) : Nat := i - (if 28 < i then 1 else 0) - (if 32 < i then 1 else 0) + (if 65 < i then 41 else 0) + (if 100 < i then 98 else 0) - 1 - (if 132 < i then 3 else 0) + (if 133 < i then 165 else 0)
+/-- Cold VM straight-line steps that end the computation. -/
+theorem hsdone {s t : MachineState} {k cyc m : Nat} {α : Type} {v : α}
+    {Q : MachineState → α → ExecCost → Prop} (hs : SafeSteps coldSignImage s k cyc t)
+    (hq : Q t v ⟨28 * k, 28 * k, 0, 0⟩) (hm : 28 * k ≤ m) : HybridSimRun s (pure v) m Q :=
+  (HybridSimRun.of_steps_val v hs).conseq hm (by rintro _ _ _ ⟨rfl, rfl, rfl⟩ _; exact hq)
 
-/-- Instruction index in R3 `CODE_sg_start` (159 words). -/
+/-- A `HybridSimRun`, then the rest of the ideal computation. -/
+theorem hsbind {s : MachineState} {α β : Type} {p : OracleComp HashSpec α} {f : α → OracleComp HashSpec β} {m₁ m₂ m : Nat}
+    {P : MachineState → α → ExecCost → Prop} {Q : MachineState → β → ExecCost → Prop} (h : HybridSimRun s p m₁ P)
+    (hf : ∀ t a c, P t a c → HybridSimRun t (f a) m₂ (fun u b c' => Q u b (c.add c'))) (hm : m₁ + m₂ ≤ m) :
+    HybridSimRun s (p >>= f) m Q :=
+  (h.bind fun t a c hp _ => hf t a c hp).conseq hm (by rintro _ _ _ ⟨_, _, _, _, _, _, h, _, rfl⟩ _; exact h)
+
+/-! ### Blocks of the cold main program (`CODE_sg_start_cold`, 137 words) -/
+
+def sgMainIdx (i : Nat) : Nat := i - (if 28 < i then 1 else 0) - (if 32 < i then 1 else 0)
+
+/-- Map original `CODE_sg_start` word index `k` to `CODE_sg_start_cold` word index. -/
+def scIdx (k : Nat) : Nat :=
+  if k ≤ 55 then k - 1 else if k ≤ 124 then k - 18 else k - 20
+
+/-- Instruction index in cold `CODE_sg_start_cold` (137 words). -/
 def mIdx (i : Nat) : Nat :=
-  sgMainIdx (if i < 21 then i
+  scIdx (sgMainIdx (if i < 21 then i
   else if i < 32 then i - 5
   else if i < 90 then i - 10
   else if i < 100 then i - 13
   else if i < 135 then i - 17
   else if i < 149 then i - 23
   else if i < 160 then i - 28
-  else i - 27)
+  else i - 27))
 
-/-- Address of R2-indexed instruction `i`. -/
-abbrev mP (i : Nat) : Word := SG_PC_sg_start + BitVec.ofNat 64 (4 * mIdx i)
-abbrev mC (i n : Nat) : List (BitVec 32) := (CODE_sg_start.drop (mIdx i)).take n
+/-- Address of R2-indexed instruction `i` in `CODE_sg_start_cold`. -/
+abbrev mP (i : Nat) : Word := SG_PC_sg_start_cold + BitVec.ofNat 64 (4 * mIdx i)
+abbrev mC (i n : Nat) : List (BitVec 32) := (CODE_sg_start_cold.drop (mIdx i)).take n
 
-/-- Address of raw R3-indexed instruction `i`. -/
-abbrev rawMP (i : Nat) : Word := SG_PC_sg_start + BitVec.ofNat 64 (4 * sgMainIdx i)
-abbrev rawMC (i n : Nat) : List (BitVec 32) := (CODE_sg_start.drop (sgMainIdx i)).take n
+/-- Address of raw R3-indexed instruction `i` in `CODE_sg_start_cold`. -/
+abbrev rawMP (i : Nat) : Word := SG_PC_sg_start_cold + BitVec.ofNat 64 (4 * scIdx (sgMainIdx i))
+abbrev rawMC (i n : Nat) : List (BitVec 32) := (CODE_sg_start_cold.drop (scIdx (sgMainIdx i))).take n
 
-theorem m_steps (i n : Nat) {r : Result} (h : symRun {} (mC i n) (mP i) 60 = some r) (hin : mIdx i + n ≤ CODE_sg_start.length) (s : MachineState)
-    (hpc : s.pc = mP i) (ho : r.obligs s) : Steps signImage s r.steps r.cycles (r.toState s) :=
-  symRun_sound h (CodeAt.sub codeAt_SG_sg_start (mIdx i) n hin) s hpc ho
+theorem m_steps (i n : Nat) {r : Result} (h : symRun {} (mC i n) (mP i) 60 = some r) (hin : mIdx i + n ≤ CODE_sg_start_cold.length) (s : MachineState)
+    (hpc : s.pc = mP i) (ho : r.obligsSafe s) (hcs : symRunConstSafe {} (mC i n) (mP i) 60 SymState.init = true := by decide) :
+    SafeSteps coldSignImage s r.steps r.cycles (r.toState s) :=
+  symRun_safe_sound h (CodeAt.sub (codeAt_cold codeAt_SG_sg_start_cold) (mIdx i) n hin) s hpc ho hcs
 
-theorem m_steps_na (i n : Nat) {r : Result} (h : symRun { noAlias := true } (mC i n) (mP i) 60 = some r) (hin : mIdx i + n ≤ CODE_sg_start.length) (s : MachineState)
-    (hpc : s.pc = mP i) (ho : r.obligs s) : Steps signImage s r.steps r.cycles (r.toState s) :=
-  symRun_sound h (CodeAt.sub codeAt_SG_sg_start (mIdx i) n hin) s hpc ho
+theorem m_steps_na (i n : Nat) {r : Result} (h : symRun { noAlias := true } (mC i n) (mP i) 60 = some r) (hin : mIdx i + n ≤ CODE_sg_start_cold.length) (s : MachineState)
+    (hpc : s.pc = mP i) (ho : r.obligsSafe s) (hcs : symRunConstSafe { noAlias := true } (mC i n) (mP i) 60 SymState.init = true := by decide) :
+    SafeSteps coldSignImage s r.steps r.cycles (r.toState s) :=
+  symRun_safe_sound h (CodeAt.sub (codeAt_cold codeAt_SG_sg_start_cold) (mIdx i) n hin) s hpc ho hcs
 
-theorem raw_m_steps (i n : Nat) {r : Result} (h : symRun {} (rawMC i n) (rawMP i) 60 = some r) (hin : sgMainIdx i + n ≤ CODE_sg_start.length) (s : MachineState)
-    (hpc : s.pc = rawMP i) (ho : r.obligs s) : Steps signImage s r.steps r.cycles (r.toState s) :=
-  symRun_sound h (CodeAt.sub codeAt_SG_sg_start (sgMainIdx i) n hin) s hpc ho
+theorem raw_m_steps (i n : Nat) {r : Result} (h : symRun {} (rawMC i n) (rawMP i) 60 = some r) (hin : scIdx (sgMainIdx i) + n ≤ CODE_sg_start_cold.length) (s : MachineState)
+    (hpc : s.pc = rawMP i) (ho : r.obligsSafe s) (hcs : symRunConstSafe {} (rawMC i n) (rawMP i) 60 SymState.init = true := by decide) :
+    SafeSteps coldSignImage s r.steps r.cycles (r.toState s) :=
+  symRun_safe_sound h (CodeAt.sub (codeAt_cold codeAt_SG_sg_start_cold) (scIdx (sgMainIdx i)) n hin) s hpc ho hcs
 
 /-! ### Memory that the loop keeps -/
 

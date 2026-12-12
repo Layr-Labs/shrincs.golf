@@ -5,9 +5,7 @@ import ShrincsGolfCandidate.Match.Machine.USearch
 namespace ShrincsGolf.Challenge
 
 /-! The S = 2,757 construction, including the salt survival bound and doubled leaves,
-is from matejbester's dc2f4a29. The compressed images are ported from tree w.
-The VM and earlier image cuts build on 198814c8 and 9d7bfeb7. The single-site
-inlining pass follows abb02a1d. The VM register and Huffman review follows a8682898. -/
+is from matejbester's dc2f4a29. The compressed images are ported from tree w. -/
 
 def submission : ShrincsGolf.Submission := ShrincsGolfCandidate.S2769.Machine.Vm.emuSubmission69
 
@@ -18,7 +16,7 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 18594 := by decide +kernel
+    (submission.image .verify).byteSize = 17366 := by decide +kernel
 
 theorem certificate : ShrincsGolf.Certificate submission 551400 :=
   ShrincsGolfCandidate.S2769.Draft.emu_certificate_of_open ShrincsGolfCandidate.S2769.Machine.Sr.UO.msU

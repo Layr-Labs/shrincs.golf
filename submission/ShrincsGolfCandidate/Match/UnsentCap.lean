@@ -56,11 +56,12 @@ theorem trees_tab (hI : Pr[fun w : Plant => ¬ TreesOk w.sr | $ᵗ Plant] ≤ of
   have : Finite Message := finite_bitVec256
   have : Nonempty CoefTab := ⟨fun _ _ => ⟨0, pF_pos⟩⟩
   have := finite_midTab
-  let _ : Fintype (PrfTab × SiteTab × BitVec 256 × MidTab × MsgTab × CtrTab) := Fintype.ofFinite _
-  let _ : Fintype (SecretKey × StartTab × SiteTab × BitVec 256 × MidTab) := Fintype.ofFinite _
-  let e1 : HTab ≃ SrchTab × (PrfTab × SiteTab × BitVec 256 × MidTab × MsgTab × CtrTab) := splitTab.trans
+  have := PkACD.finite_rootTab
+  let _ : Fintype (PrfTab × SiteTab × RootTab × MidTab × MsgTab × CtrTab) := Fintype.ofFinite _
+  let _ : Fintype (SecretKey × StartTab × SiteTab × RootTab × MidTab) := Fintype.ofFinite _
+  let e1 : HTab ≃ SrchTab × (PrfTab × SiteTab × RootTab × MidTab × MsgTab × CtrTab) := splitTab.trans
     ⟨fun x => (x.2.2.1, x.1, x.2.1, x.2.2.2), fun x => (x.2.1, x.2.2.1, x.1, x.2.2.2), fun _ => rfl, fun _ => rfl⟩
-  let e2 : Plant ≃ SrchTab × (SecretKey × StartTab × SiteTab × BitVec 256 × MidTab) := splitPlant.trans
+  let e2 : Plant ≃ SrchTab × (SecretKey × StartTab × SiteTab × RootTab × MidTab) := splitPlant.trans
     ⟨fun x => (x.2.2.2.1, x.1, x.2.1, x.2.2.1, x.2.2.2.2), fun x => (x.2.1, x.2.2.1, x.2.2.2.1, x.1, x.2.2.2.2), fun _ => rfl, fun _ => rfl⟩
   have h1 := pr_part e1 fun sr => ¬ TreesOk sr
   have h2 := pr_part e2 fun sr => ¬ TreesOk sr
@@ -205,9 +206,10 @@ theorem caps_le [Fintype HTab] (sk : SecretKey) (hZ : ∀ (t : HTab) (base : Has
   let _ : Fintype WotsLeaf := Fintype.ofFinite _
   let _ : Fintype Low := Fintype.ofFinite _
   have := finite_midTab
-  let _ : Fintype (PrfTab × SiteTab × (Free → TimeN → BitVec 256) × (BitVec 256 × MidTab) × MsgTab) := Fintype.ofFinite _
-  let e : HTab × (D → BitVec 256) ≃ (PrfTab × SiteTab × (Free → TimeN → BitVec 256) × (BitVec 256 × MidTab) × MsgTab) × (Hi D → BitVec 256) :=
-    ⟨fun x => ((fun c => x.1 (.prf c), fun s => x.1 (.site s), fun y => x.1.sr y.1, (x.1 .root, fun m => x.1 (.mid m)), fun m => x.1 (.msg m)), hiOf D x.1 x.2),
+  have := PkACD.finite_rootTab
+  let _ : Fintype (PrfTab × SiteTab × (Free → TimeN → BitVec 256) × (RootTab × MidTab) × MsgTab) := Fintype.ofFinite _
+  let e : HTab × (D → BitVec 256) ≃ (PrfTab × SiteTab × (Free → TimeN → BitVec 256) × (RootTab × MidTab) × MsgTab) × (Hi D → BitVec 256) :=
+    ⟨fun x => ((fun c => x.1 (.prf c), fun s => x.1 (.site s), fun y => x.1.sr y.1, (x.1.rt, fun m => x.1 (.mid m)), fun m => x.1 (.msg m)), hiOf D x.1 x.2),
       fun x => (PkACD.tabOf x.1.1 x.1.2.1 (joinS x.1.2.2.1 fun y i => x.2 (.inl (y, i))) x.1.2.2.2.1.1 x.1.2.2.2.1.2 x.1.2.2.2.2 fun w c => x.2 (.inr (.inl (w, c))), fun d => x.2 (.inr (.inr d))),
       fun x => Prod.ext (by
         funext k
@@ -220,7 +222,7 @@ theorem caps_le [Fintype HTab] (sk : SecretKey) (hZ : ∀ (t : HTab) (base : Has
         · exact congrFun (joinS_low x.1.2.2.1 (fun y i => x.2 (.inl (y, i))) y.2) i
         · rfl
         · rfl)⟩
-  let Q : (PrfTab × SiteTab × (Free → TimeN → BitVec 256) × (BitVec 256 × MidTab) × MsgTab) × (Hi D → BitVec 256) → Prop := fun y =>
+  let Q : (PrfTab × SiteTab × (Free → TimeN → BitVec 256) × (RootTab × MidTab) × MsgTab) × (Hi D → BitVec 256) → Prop := fun y =>
     ∃ m, (placesOf D hD y.1.2.2.1 y.1.2.2.2.2).Cap m y.2 ∨ (placesOf D hD y.1.2.2.1 y.1.2.2.2.2).NoGood m y.2
   refine (pr_mono (Q := fun x => Q (e x)) fun x ⟨hT, m, hm⟩ => ⟨m, bad_of D hD sk hZ x.1 x.2 hT m hm⟩).trans ((pr_equiv e Q).le.trans ?_)
   rw [pr_prod]

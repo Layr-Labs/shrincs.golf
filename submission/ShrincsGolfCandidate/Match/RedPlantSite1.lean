@@ -109,6 +109,68 @@ inductive Site where
   | htLeaf (l : Fin 4) (tree : TreeN l.val) (leaf : Fin (htN l.val))
   deriving DecidableEq
 
+/-- All eight coordinates of a masked child, including the three virtual labels. -/
+structure MergeGroup where
+  pos : PosN
+  r : Fin 14
+  t : Fin 512
+  masked : smMasked r.val t.val = true
+  deriving DecidableEq
+
+theorem MergeGroup.round (g : MergeGroup) : 2 ≤ g.r.val := by
+  have h := g.masked
+  simp only [smMasked, decide_eq_true_eq] at h
+  exact h.1
+
+theorem MergeGroup.width (g : MergeGroup) : roundL g.r.val = 3 := by
+  simp only [roundL, if_neg (Nat.not_lt.mpr g.round), if_pos g.r.isLt]
+
+theorem MergeGroup.owner_lt (g : MergeGroup) (j : Fin 8) :
+    smOwner g.t.val j.val < nOwners (posU g.pos.val) g.r.val := by
+  have := g.round
+  have := g.t.isLt
+  have := j.isLt
+  unfold smOwner nOwners
+  split_ifs <;> omega
+
+theorem MergeGroup.leaf_lt (g : MergeGroup) : g.t.val % 8 < 2 ^ roundL g.r.val := by
+  rw [g.width]
+  exact Nat.mod_lt _ (by decide)
+
+
+def MergeGroup.site (g : MergeGroup) (j : Fin 8) : Site :=
+  .bgsMerge g.pos g.r ⟨smOwner g.t.val j.val, g.owner_lt j⟩ ⟨g.t.val % 8, g.leaf_lt⟩
+
+def Site.shared : Site → Bool
+  | .bgsMerge _ r o x => smMasked r.val (child r.val o.val x.val)
+  | _ => false
+
+def Site.lane : Site → Nat
+  | .bgsMerge _ _ o _ => smLane o.val
+  | _ => 0
+
+def Site.virtual (s : Site) : Bool := s.shared && decide (s.lane < 3)
+
+def Site.group (s : Site) (h : s.shared = true) : MergeGroup := by
+  cases s with
+  | bgsMerge p r o x =>
+    exact ⟨p, r, ⟨child r.val o.val x.val, Nat.mod_lt _ (by decide : 0 < 512)⟩, h⟩
+  | _ => cases h
+
+def firstLane (j : Nat) : Fin 8 := ⟨smFst j, by unfold smFst; split <;> decide⟩
+def secondLane (j : Nat) : Fin 8 := ⟨smSnd j, by unfold smSnd; split <;> decide⟩
+
+def Site.sources (s : Site) : Option (Site × Site) :=
+  if h : s.virtual = true then
+    let g := s.group (Bool.and_eq_true_iff.mp h).1
+    some (g.site (firstLane s.lane), g.site (secondLane s.lane))
+  else none
+
+def Site.readSites (s : Site) : List Site :=
+  match s.sources with
+  | some (a, b) => [a, b]
+  | none => [s]
+
 abbrev Label : Type := Seed ⊕ Site
 
 def guardLabel (pos : PosN) (owner : Fin 512) (leaf : Fin 4) : (st : Nat) → st ≤ 19 → Label
@@ -174,7 +236,8 @@ def parents : Site → List Label
 def labelDepth : Label → Nat
   | .inl _ => 0
   | .inr (.bgsGuard _ _ _ step) => 1 + step.val
-  | .inr (.bgsMerge _ r _ _) => (14 - r.val) * 100
+  | .inr (.bgsMerge p r o x) =>
+    (14 - r.val) * 100 + (if (Site.bgsMerge p r o x).virtual then 1 else 0)
   | .inr (.bgsEdge _ r _ d _ step) => (14 - r.val) * 100 + 22 + (3 - d.val) * 18 + step.val
   | .inr (.bgsNode _ r _ d _ _) => (14 - r.val) * 100 + 22 + (3 - d.val) * 18 + 16
   | .inr (.htF l _ _ ci step) => (if ci.val < foldA l.val then 1 else 100) + step.val
@@ -201,6 +264,7 @@ theorem labelDepth_end (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (
 
 def siteRed : Site → BitVec 256 → Node
   | .bgsGuard _ _ _ step => if step.val = 0 then step1NodeOf else chainNodeOf
+  | .bgsMerge p r o x => if (Site.bgsMerge p r o x).shared then mergeNodeOf else chainNodeOf
   | .htLeaf l .. => leafNodeOf l.val
   | _ => chainNodeOf
 
@@ -219,23 +283,38 @@ structure CircuitVals where
   st : ChainSeed → Node
   av : Site → BitVec 256
 
+/-- Synthesis reads the two full answers. The virtual slot itself is unused. -/
+def siteValue (av : Site → BitVec 256) (s : Site) : Node :=
+  match s.sources with
+  | some (a, b) => smSyn (smA s.lane) (av a) (av b)
+  | none => siteRed s (av s)
+
 def labelNode (v : CircuitVals) : Label → Node
   | .inl (.inl g) => seedNode (v.gs g)
   | .inl (.inr c) => v.st c
-  | .inr s => siteRed s (v.av s)
+  | .inr s => siteValue v.av s
 
 def canonicalQuery (v : CircuitVals) (s : Site) : Query := siteQuery s ((parents s).map (labelNode v))
 
-/-- Answer of site `s` under hash `h`: on a doubled leaf, the second call on the fold answer. -/
+/-- A virtual slot has no oracle constraint. Doubled leaves still use the second answer. -/
 def siteAns (h : Hash) (v : CircuitVals) : Site → BitVec 256
   | .htLeaf l tree lf => Fold.leafAns h l.val tree.val lf.val (h (canonicalQuery v (.htLeaf l tree lf)))
-  | s => h (canonicalQuery v s)
+  | s => if s.virtual then v.av s else h (canonicalQuery v s)
 
-theorem siteAns_of_single (h : Hash) (v : CircuitVals) (s : Site) (hs : ∀ l tree lf, s = .htLeaf l tree lf → DBL l.val = false) :
+theorem siteAns_of_single (h : Hash) (v : CircuitVals) (s : Site) (hv : s.virtual = false)
+    (hs : ∀ l tree lf, s = .htLeaf l tree lf → DBL l.val = false) :
     siteAns h v s = h (canonicalQuery v s) := by
   cases s with
   | htLeaf l tree lf => simp [siteAns, Fold.leafAns, hs l tree lf rfl]
+  | bgsMerge p r o x => simp only [siteAns, hv, Bool.false_eq_true, if_false]
   | _ => rfl
+
+/-- Ordered verifier calls at a merge, with the same candidate pair in both queries. -/
+def mergeQueries (s : Site) (tp : Node × Node) : List Query :=
+  s.readSites.map fun a => siteQuery a [tp.1, tp.2]
+
+def mergeEval (h : Hash) (s : Site) (tp : Node × Node) : Node :=
+  siteValue (fun a => h (siteQuery a [tp.1, tp.2])) s
 
 /-- Leaves of a doubled layer: their fold answer is planted apart. Empty when no layer is doubled. -/
 abbrev MidN : Type := (l : {l : Fin 4 // DBL l.val = true}) × TreeN l.1.val × Fin (htN l.1.val)

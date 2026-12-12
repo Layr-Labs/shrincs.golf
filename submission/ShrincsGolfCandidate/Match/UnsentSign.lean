@@ -20,6 +20,68 @@ open ShrincsGolfCandidate.S2795.Wire (wireHMsg wirePrfMsg wireHWots)
 open ShrincsGolfCandidate.S2795.Scheme (hQuery evalWithAnswerFn_hQuery)
 open ShrincsGolfCandidate.S2795.Red (eval_searchSkipM)
 
+section
+open ShrincsGolfCandidate.S2795.Red (asked asked_bind asked_pure eval_seqM_range getD_map_range)
+open ShrincsGolfCandidate.S2795.Scheme (seqM)
+
+/-- A middle round visits each child once, in order, even when some top pairs coincide. -/
+theorem asked_merge_row (h : Hash) (pos r : Nat) (tops : List (Node × Node)) (hr : 2 ≤ r ∧ r < 14) :
+    asked h (ftsMergeRowM pos r tops) =
+      (List.range 512).flatMap fun t => asked h (ftsGroupM pos r t (tops.getD t 0)) := by
+  have calls (f : Nat → OracleComp HashSpec (List Node)) : ∀ n i,
+      asked h (seqM f n i) = (List.range' i n).flatMap (fun t => asked h (f t)) := by
+    intro n
+    induction n with
+    | zero => intro i; rfl
+    | succ n ih =>
+      intro i
+      rw [seqM, asked_bind, asked_bind, asked_pure, List.append_nil, ih, List.range'_succ,
+        List.flatMap_cons]
+  rw [ftsMergeRowM, if_pos hr, calls, List.range_eq_range']
+
+/-- Middle-round owners read the completed row without issuing any more merge calls. -/
+theorem asked_leaves_middle (h : Hash) (seed : BitVec 128) (pos r ow : Nat)
+    (tops : List (Node × Node)) (mg : List (List Node)) (e : Nat) (hr : 2 ≤ r ∧ r < 14) :
+    asked h (ftsLeavesM seed pos r ow tops mg e) = [] := by
+  rw [ftsLeavesM, if_neg hr.2.ne, if_pos hr.1, asked_pure]
+
+/-- Run one signer pass, then verify every lane of a child against the same lazy cache.
+Both shared and ordinary groups agree, for arbitrary initial cache contents. -/
+theorem lazy_row_all (cache : HashSpec.QueryCache) (pos r : Nat) (tops : List (Node × Node))
+    (hr : 2 ≤ r ∧ r < 14) (t : Fin 512) :
+    let run : OracleComp HashSpec (List Node × List Node) := do
+      let row ← ftsMergeRowM pos r tops
+      let checks ← seqM (fun j => ftsVerifyMergeM pos r (smOwner t.val j) (t.val % 8)
+        (tops.getD t.val 0)) 8 0
+      pure (row.getD t.val [], checks)
+    Pr[fun z => z.1.1 = z.1.2 | (simulateQ HashSpec.randomOracle run).run cache] = 1 := by
+  intro run
+  refine (probEvent_eq_one_simulateQ_randomOracle_run_iff run cache
+    (fun z => z.1 = z.2)).2 fun h _ => ?_
+  simp only [run, evalWithAnswerFn_bind, ftsMergeRowM, if_pos hr, eval_seqM_range,
+    evalWithAnswerFn_pure, getD_map_range _ _ t.isLt]
+  apply List.ext_getElem
+  · unfold ftsGroupM
+    split <;> simp only [evalWithAnswerFn_bind, evalWithAnswerFn_pure, eval_seqM_range,
+      List.length_map, List.length_range]
+  intro j hj hj'
+  have hj8 : j < 8 := by simpa using hj'
+  have ht := t.isLt
+  have hw : roundL r = 3 := by simp [CodeW.roundL, Nat.not_lt.mpr hr.1, hr.2]
+  have ho : smOwner t.val j < 512 := by unfold smOwner; omega
+  have hx : t.val % 8 < 2 ^ roundL r := by rw [hw]; exact Nat.mod_lt _ (by decide)
+  have hc : child r (smOwner t.val j) (t.val % 8) = t.val := by
+    unfold CodeW.child smOwner
+    rw [hw]
+    omega
+  have hl : smLane (smOwner t.val j) = j := by unfold smLane smOwner; omega
+  rw [← List.getD_eq_getElem _ 0 hj, List.getElem_map, List.getElem_range]
+  have e := Corr.group_lane h (pos := pos) (tops.getD t.val 0) hr.1 hr.2 ho hx
+  rw [hc, hl] at e
+  exact e
+
+end
+
 theorem mkSig_congr (r : MRVal) (p : HTPos) (f : FtsOut) {o o' : Nat → LayerOut} (h : ∀ l < 4, o l = o' l) : mkSig r p f o = mkSig r p f o' := by
   have hs : sentNodes f o = sentNodes f o' := by
     unfold sentNodes; rw [h 0 (by decide), h 1 (by decide), h 2 (by decide), h 3 (by decide)]
@@ -49,9 +111,13 @@ theorem leaf2_eq {p q : HTPos} (h3 : p.lf3.val = q.lf3.val) (h2 : p.lf2.val = q.
   have e' : (wotsLeafAt 2 p).leaf = (wotsLeafAt 2 q).leaf := Fin.ext h2
   exact congrArg₂ (fun t l => (⟨2, t, l⟩ : WotsLeaf)) e e'
 
-theorem carry_top (w : Plant) : (fun lf3 => (authTopStrip (topSib (topOf w) lf3)).2) = l3CarryOf w.sr := funext fun lf3 =>
-  congrArg (fun x => (authTopStrip x).2) (topSib_nds _ _ _ lf3)
-
+theorem carry_top (w : Plant) : (fun lf3 => (authTopStrip (topSib (topOf w) lf3)).2) = l3CarryOf w.sr := by
+  have drop (n : List Node) (p : VT × VT) (c : Sparse.Cache) (lf : Nat) :
+      (authTopStrip (topSib ⟨n, p, c⟩ lf)).2 = (authTopStrip (topSib ⟨[], p, []⟩ lf)).2 :=
+    congrArg (fun x => (authTopStrip x).2) (topSib_nds n [] p lf)
+  funext lf
+  unfold l3CarryOf topOf
+  exact drop _ _ _ lf
 
 /-- The first layer, from below, whose leaf on the route of `p` has no word. -/
 def failAt (W : CWords) (p : HTPos) : Option (Fin 4) := (List.finRange 4).find? fun l => (W (wotsLeafAt l p)).isNone
@@ -210,9 +276,9 @@ theorem eval_signTop (p : HTPos) {x : Nat × List Nat} (hx : wordsOf w.sr raw (w
   have h0 : x.1 = 0 := by
     rw [wordsOf_up _ _ (show (3 : Nat) ≠ 0 by decide)] at hx
     obtain ⟨ds, -, rfl⟩ := Option.map_eq_some_iff.1 hx; rfl
-  have hc : evalWithAnswerFn h (htLeafM 3 0 (p.leafAt 3) (coefsAt h (skSeedOf w.key) 3 0 (p.leafAt 3 / 4)) x.2) = _ :=
-    eval_htLeafM S 3 ⟨0, by decide⟩ (wotsLeafAt 3 p).leaf (coefsAt h (skSeedOf w.key) 3 0 (p.leafAt 3 / 4)) x.2 (fun c => (hst (wotsLeafAt 3 p).leaf c).symm) (fun c _ => words_digit hx c)
-  rw [layerOut_top, signTopM, evalWithAnswerFn_bind, eval_coefsM, evalWithAnswerFn_bind, hc, evalWithAnswerFn_pure, h0]
+  have hc : evalWithAnswerFn h (Sparse.openM (p.leafAt 3) ((topOf w).cache.getD (p.leafAt 3) []) x.2) = _ :=
+    PkACD.eval_open_top S hst (wotsLeafAt 3 p).leaf x.2 (words_digit hx)
+  rw [layerOut_top, signTopM, evalWithAnswerFn_bind, hc, evalWithAnswerFn_pure, h0]
 
 /-- `eval_signTree`, with the counter that the table holds. -/
 theorem eval_tree_ctr (p : HTPos) (l l' : Fin 4) (hl : l'.val = l.val + 1) (up : Pre) (hu : up.nd = labelNode w.vals (.inr (auth0Site (wotsLeafAt l' p)))) {x : Nat × List Nat}
@@ -341,8 +407,11 @@ theorem eval_sign_planted (hT : TreesOk w.sr) (hZ : Zero0 w pa pm raw base) {m :
   obtain ⟨q, hq⟩ := Option.isSome_iff_exists.1 hT
   have hq' : pairOf ((w.tab pa pm raw).sr (.ht 3 ⟨0, by decide⟩)) (.ht 3 ⟨0, by decide⟩) = some q := hq
   rw [hq', PlantU.tab_vals hpa pm raw] at ht
-  have e3 : (⟨leafVals w.vals 3 ⟨0, by decide⟩, q⟩ : Top) = topOf w := by unfold topOf; rw [hq]; rfl
-  rw [signIdeal, signWithFuel, evalWithAnswerFn_bind,
+  have sites := PlantU.sites w.key (w.tab pa pm raw) base
+  have starts := PlantU.starts w.key (w.tab pa pm raw) base 3 ⟨0, by decide⟩
+  rw [PlantU.tab_vals hpa pm raw] at sites starts
+  have e3 : (⟨leafVals w.vals 3 ⟨0, by decide⟩, q, PkACD.topCache w.vals⟩ : Top) = topOf w := by unfold topOf; rw [hq]; rfl
+  rw [signIdeal, signWithFuel, evalWithAnswerFn_bind, Corr.eval_sparse_tree, PkACD.cache_eq sites starts,
     show evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (htTreeM (skSeedOf w.key) 3 0 none []) = _ from ht] at h
   dsimp only at h
   rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, planted_msg, e3] at h

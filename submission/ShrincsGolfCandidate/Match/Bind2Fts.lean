@@ -1,3 +1,4 @@
+import ShrincsGolfCandidate.Match.RedPlantMerge
 import ShrincsGolfCandidate.Match.Bind2Ht
 
 /-!
@@ -100,7 +101,7 @@ theorem level_back (hn : ¬ Strike h v sd sw sc Q) (p : HTPos) {r o : Nat} (hr :
 /-- Leaf node of round `r`, from the guard (last round) or the top pair `t` of the next round. -/
 def leafM (g : GoodDigest) (sg : ParsedSig) (r : Nat) (t : Node × Node) : OracleComp HashSpec Node :=
   if r = 14 then ftsChainM g.pos.nat 14 (g.owner 14) 2 (g.ch.leaf r) (cap 14 2 - (g.ch.digits r).getD 2 0) ((g.ch.digits r).getD 2 0) sg.guard
-  else hQuery (wireBgsMerge g.pos.nat r (g.owner r) (g.ch.leaf r) t.1 t.2) >>= fun ans => pure (chainNodeOf ans)
+  else ftsVerifyMergeM g.pos.nat r (g.owner r) (g.ch.leaf r) t
 
 theorem rounds_succ (g : GoodDigest) (sg : ParsedSig) (r : Nat) (t : Node × Node) : ftsVerifyRoundsM g sg (r + 1) t =
     (leafM g sg r t >>= fun nd => ftsVerifyClimbM g.pos.nat r (g.owner r) (g.ch.digits r) (fun d => sg.chainLike (1 + ftsEdgeOff r + d))
@@ -140,10 +141,19 @@ theorem rounds_back (hn : ¬ Strike h v sd sw sc Q) (g : GoodDigest) (sg : Parse
     refine ⟨fun h15 => ?_, fun h15 => ?_, fun r' hr1 d hd => ?_⟩
     · have h14 : ¬ r = 14 := by omega
       rw [leafM, if_neg h14] at hwn hleaf
-      rw [within_bind, within_hQuery] at hwn
+      have hr14 : r < 14 := by omega
+      let p := Red.posFin g.pos
+      let u : Fin 14 := ⟨r, hr14⟩
+      let o : Red.OwnerN p.val u.val := ⟨g.owner r, by
+        change g.owner r < nOwners (Red.posU g.pos.nat) r
+        rw [Red.PkE.posU_nat]
+        exact own_lt g hr'⟩
+      let x : Fin (2 ^ roundL u.val) := ⟨g.ch.leaf r, hlf⟩
+      have hq := (Red.within_verify_merge h Q p u o x t).mp hwn
+      have hit := (Red.eval_verify_merge h p u o x t).symm.trans hleaf.1
       rw [show g.owner (r + 1) = child r (g.owner r) (g.ch.leaf r) from owner_succ _ _ hr']
       by_contra hb
-      exact hn (.merge g.pos r (g.owner r) (g.ch.leaf r) t (by omega) (own_lt g hr') hlf hwn.1 hleaf.1 hb)
+      exact hn (.merge g.pos r (g.owner r) (g.ch.leaf r) t hr14 (own_lt g hr') hlf hq hit hb)
     · obtain rfl : r = 14 := by omega
       rw [leafM, if_pos rfl] at hwn hleaf
       have hd : (g.ch.digits 14).getD 2 0 ≤ 19 := digit_le g.ch hr' 2

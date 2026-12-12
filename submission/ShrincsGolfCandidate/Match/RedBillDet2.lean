@@ -10,7 +10,7 @@ open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 
-open ShrincsGolfCandidate.S2769.Security (cE covL keyCost FailLaw IsKey alive Q_MIN ofQ)
+open ShrincsGolfCandidate.S2769.Security (cE covL keyCost FailLaw IsKey alive Q_KEYGEN ofQ)
 
 open ShrincsGolfCandidate.S2795 (Choice.digit)
 
@@ -36,13 +36,15 @@ noncomputable def openAns (w : Plant) (raw : CtrTab) (sd : List GoodDigest) (sw 
     | some c => if h : (Pub sd sw c.t ∧ LowOpen sd sw c.t c.k c.i) ∧ ∃ j, (callsOf w.vals (w.sr c.t) c.t)[j]? = some q then
         some (stream (w.sr c.t) h.2.choose) else none
     | none => match rootFrame q with
-      | some p => if p = rootPair w.sr then some w.rt else none
+      | some p => if p = rootPair w.sr then some w.rt.first else none
       | none => match wotsFrame q with
         | some (f, _, _, _) =>
           if h : (sw f).isSome ∧ ∃ j, (callsOf w.vals (w.sr f.sub) f.sub)[j]? = some q then some (shiftAns f.l (auth0CarryOf w.vals f) (stream (w.sr f.sub) h.2.choose)) else none
         | none => match leafFrame q with
           | some (m, x) => if x = w.mid m ∧ InOpen sd sw m.site then some (w.av m.site) else none
-          | none => none
+          | none => match rootRepFrame q with
+            | some (j, x) => if x = w.rt.input j then some (w.rt.rep j) else none
+            | none => none
 
 end
 
@@ -79,7 +81,7 @@ noncomputable def detRun (w : Plant) (pm : MsgTab) (raw : CtrTab) {α : Type} : 
       | _, _ => pure (none, st)
 
 noncomputable def detGame (w : Plant) (pm : MsgTab) (raw : CtrTab) (Q : Nat) (adv : Adversary Sizes69) : OracleComp World DetSt :=
-  Prod.snd <$> detRun w pm raw (withVerify adv (pkRootOf w.rt)) Q LIFETIME ⟨[], [], []⟩
+  Prod.snd <$> detRun w pm raw (withVerify adv w.pk) Q LIFETIME ⟨[], [], []⟩
 
 noncomputable def detExp (Q : Nat) (adv : Adversary Sizes69) : ProbComp (Plant × CtrTab × DetSt) := do
   let w ← $ᵗ Plant
@@ -90,7 +92,7 @@ noncomputable def detExp (Q : Nat) (adv : Adversary Sizes69) : ProbComp (Plant �
 
 /-- H1. `CovClose.bill_le` with the larger loss. It costs `1.6e-5` of the `2.8e-3` that the sheet leaves. -/
 theorem bill_wide (hW : KeyW.Security.WinBill94) {Env : Type} (σ : ProbComp Env) (fails : Env → Set (Fin 4 × Nat)) (P : Env → Prm ShrincsGolfCandidate.S2769.Security.Salt GoodDigest)
-    (A : Env → Adv ShrincsGolfCandidate.S2769.Security.Salt Message GoodDigest) (hF : FailLaw σ fails) (hP : ∀ e, IsKey (alive (fails e)) (P e)) {Q : Nat} (h1 : Q_MIN ≤ Q) (h2 : Q ≤ 2 ^ 127) :
+    (A : Env → Adv ShrincsGolfCandidate.S2769.Security.Salt Message GoodDigest) (hF : FailLaw σ fails) (hP : ∀ e, IsKey (alive (fails e)) (P e)) {Q : Nat} (h1 : Q_KEYGEN ≤ Q) (h2 : Q ≤ 2 ^ 127) :
     (1 + ofQ (1 / 2 ^ 80)) * expectedValue σ (fun e => keyCost (P e) (A e) Q) + ofQ LOSS ≤ (Q : ℝ≥0∞) / 2 ^ 127 :=
   @ShrincsGolfCandidate.S2769.Security.bill_wide hW Env σ fails P A hF hP Q h1 h2
 

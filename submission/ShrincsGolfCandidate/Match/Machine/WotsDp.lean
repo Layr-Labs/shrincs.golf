@@ -45,7 +45,7 @@ theorem dpInMem_mono {s : MachineState} {b w V V' : Nat} (h : DpInMem s b w V) (
   fun k hk x hx => h k hk x (hx.trans hV)
 
 /-- `unrank_wots` (with `unrank_half` and `divmod_128_64`): the word of number `rk`. -/
-theorem unrankWots_spec_cost {image : Image} {b : Word} (hW : WotsAt image b) (s : MachineState) (hpc : s.pc = b + WOTS_unrank_wots) (l rk : Nat) (m : Word)
+theorem unrankWots_spec_cost {image : Image} {b : Word} (hW : WotsAt image b) (s : MachineState) (hpc : s.pc = b) (l rk : Nat) (m : Word)
     (hl : l < 4) (hrk : rk < N_HTX l) (hm : MetaAt s m l) (hm8 : m.toNat % 8 = 0) (hmlo : (s.getReg .x2).toNat ≤ m.toNat)
     (hmhi : m.toNat + 128 ≤ MEMORY_BYTES) (hdp : DpInMem s (dpA l) (htW l) (htV l)) (hsp : StackOK s 48)
     (hgp : s.getReg .x3 = 0x1000#64)
@@ -54,7 +54,7 @@ theorem unrankWots_spec_cost {image : Image} {b : Word} (hW : WotsAt image b) (s
       WDigs t (unrankWots l rk) (htL l) :=
   WDp.unrank_run hW s hpc hgp l rk m hl hrk hm hm8 hmlo hmhi hdp hsp ha0 ha1 ha2
 
-theorem unrankWots_spec {image : Image} {b : Word} (hW : WotsAt image b) (s : MachineState) (hpc : s.pc = b + WOTS_unrank_wots) (l rk : Nat) (m : Word)
+theorem unrankWots_spec {image : Image} {b : Word} (hW : WotsAt image b) (s : MachineState) (hpc : s.pc = b) (l rk : Nat) (m : Word)
     (hl : l < 4) (hrk : rk < N_HTX l) (hm : MetaAt s m l) (hm8 : m.toNat % 8 = 0) (hmlo : (s.getReg .x2).toNat ≤ m.toNat)
     (hmhi : m.toNat + 128 ≤ MEMORY_BYTES) (hdp : DpInMem s (dpA l) (htW l) (htV l)) (hsp : StackOK s 48)
     (hgp : s.getReg .x3 = 0x1000#64)

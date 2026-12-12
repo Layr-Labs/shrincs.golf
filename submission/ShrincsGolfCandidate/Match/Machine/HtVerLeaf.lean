@@ -21,9 +21,9 @@ set_option linter.unusedSimpArgs false
 
 variable {s0 : MachineState} {gd : GoodDigest} {p : ParsedSig} {authTop : Nat}
 
-shrincs_block b96 := symRun { noAlias := true } (sl 52 3) (pcv 52) 60
+shrincs_block b96 := symRun { noAlias := true } (sl 52 2) (pcv 52) 60
 shrincs_block b99 := symRun { noAlias := true } (sl 55 11) (pcv 55) 60
-shrincs_block b137 := symRun { noAlias := true } (sl 87 2) (pcv 87) 60
+shrincs_block b137 := symRun { noAlias := true } (sl 87 1) (pcv 87) 60
 shrincs_block b139 := symRun { noAlias := true } (sl 89 8) (pcv 89) 60
 shrincs_block b153 := symRun { noAlias := true } (sl 98 1) (pcv 98) 60
 
@@ -53,14 +53,14 @@ theorem chains_init (V : Env s0 gd p authTop) (X : FoldV) {s : MachineState} {l 
     rw [up]; by_cases h : FoldOK l ds
     · rw [if_pos h, if_pos h]; decide
     · rw [if_neg h, if_neg h]; decide
-  have c1 : b96.res.steps = 3 ∧ b96.res.cycles = 3 := ⟨rfl, rfl⟩
+  have c1 : b96.res.steps = 2 ∧ b96.res.cycles = 2 := ⟨rfl, rfl⟩
   rw [c1.1, c1.2] at s1
   have rv : RegsPreserved lfClob s v := r1.trans ur hid (by decide)
   have mv : ∀ a, v.getMem a = s.getMem a := fun a => (um a).trans (m1 a)
   by_cases hok : FoldOK l ds
   swap
   · rw [if_neg hok] at p3
-    exact ⟨v, 3 + k, by omega, s1.trans s2, rv, fun a _ => mv a, by rw [if_neg hok]; exact p3⟩
+    exact ⟨v, 2 + k, by omega, s1.trans s2, rv, fun a _ => mv a, by rw [if_neg hok]; exact p3⟩
   rw [if_pos hok] at p3
   have hFv : Fr s0 v := hF.step (rs := chRng) (fun a _ => mv a) (by simp)
   have v9 := (rv .x9 (by decide)).trans hR.x9
@@ -77,7 +77,7 @@ theorem chains_init (V : Env s0 gd p authTop) (X : FoldV) {s : MachineState} {l 
   have mt : MemEqOutside chRng s (b99.res.toState v) := fun a ha => by
     have h := ha (0x1600, 0x1780) (by simp)
     rw [m4, if_neg (by rintro rfl; revert h; decide), if_neg (by rintro rfl; revert h; decide), mv]
-  refine ⟨_, 3 + k + b99.res.steps, by simp only [b99.res]; omega, (s1.trans s2).trans s4, rt, mt, ?_⟩
+  refine ⟨_, 2 + k + b99.res.steps, by simp only [b99.res]; omega, (s1.trans s2).trans s4, rt, mt, ?_⟩
   rw [if_pos hok]
   refine ⟨rfl, ⟨hF.step mt (by simp), hR.keep rt (by decide), fun i hi => ?_, ⟨fun i hi => absurd hi (Nat.not_lt_zero _), fun _ => ⟨?_, ?_⟩⟩, ?_, ?_, ?_, ?_, rfl, rfl, fun h => absurd h (Nat.not_lt_zero _)⟩⟩
   · have := hD i hi
@@ -144,10 +144,8 @@ theorem leaf_hash (V : Env s0 gd p authTop) (X : FoldV) {s : MachineState} {l tr
   have m1 : ∀ a, (b137.res.toState s).getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
   have u10 : (b137.res.toState s).getReg .x10 = BitVec.ofNat 64 (htL l) := by
     simp only [Result.toState, SymState.toState_getReg, b137.res, RegFile.get, E.eval, BinOp.eval, hI.x20]
-  have u1 : (b137.res.toState s).getReg .x1 = pcv 89 := rfl
   have u24 : (b137.res.toState s).getReg .x24 = BitVec.ofNat 64 (hiMaskOf (es ++ ts)) := hI.x24
   obtain ⟨u, s2, v10, v24, vp, vr, vm⟩ := X.buf (b137.res.toState s) (htL l) rfl ((r1 .x3 (by decide)).trans hI.lr.x3) (by omega) (by omega) u10
-  rw [u1, show pcv 89 &&& ~~~1#64 = pcv 89 by decide] at vp
   rw [← eA] at v10
   have v24 : u.getReg .x24 = BitVec.ofNat 64 (hiMaskOf ts) := by
     rw [v24, u24]

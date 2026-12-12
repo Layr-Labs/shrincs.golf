@@ -27,12 +27,12 @@ variable {s0 : MachineState} {gd : GoodDigest} {p : ParsedSig} {authTop : Nat}
 
 /-! ### Hash calls -/
 
-theorem ecall_fetch (i : Nat) (hi : i < 146) (hw : CODE_ht_verify[slIdx i]? = some 0x00000073#32) (s : MachineState) (hpc : s.pc = pcv i) :
+theorem ecall_fetch (i : Nat) (hi : i < 145) (hw : CODE_ht_verify[slIdx i]? = some 0x00000073#32) (s : MachineState) (hpc : s.pc = pcv i) :
     fetch verifyImage s = some (.base .ECALL) := by
   rw [CodeAt.fetch_at codeAt_VF_ht_verify (slIdx i) 0x00000073#32 hw s (by rw [hpc, pcv_eq]), decode_ecall]
 
 /-- A hash call of `ht_verify` with its answer at `ADDR_HOUT`. -/
-theorem hash_step {s : MachineState} (i src b : Nat) (q : Query) (hi : i < 146) (hw : CODE_ht_verify[slIdx i]? = some 0x00000073#32) (hpc : s.pc = pcv i)
+theorem hash_step {s : MachineState} (i src b : Nat) (q : Query) (hi : i < 145) (hw : CODE_ht_verify[slIdx i]? = some 0x00000073#32) (hpc : s.pc = pcv i)
     (h5 : s.getReg .x5 = 0#64) (h10 : s.getReg .x10 = BitVec.ofNat 64 src) (h11 : s.getReg .x11 = BitVec.ofNat 64 (64 * b)) (h12 : s.getReg .x12 = ADDR_HOUT)
     (hb : 1 ≤ b) (h8 : src % 8 = 0) (hr : src + 64 * b ≤ 0x1000000) (hq : hashInput s = q) (hqb : q.blocks = b) :
     SimRun verifyImage s (hQuery q) 1 (fun t a c => t.pc = pcv (i + 1) ∧ HoutAt t a ∧ (∀ r, t.getReg r = s.getReg r) ∧ MemEqOutside [(0x1000, 0x1060)] s t ∧
@@ -49,7 +49,26 @@ theorem hash_step {s : MachineState} (i src b : Nat) (q : Query) (hi : i < 146) 
       intro he; subst i
       have hc : CODE_ht_verify[slIdx 44]? ≠ some 0x00000073#32 := by decide +kernel
       exact hc hw
-    exact (bv_ofNat_add _ 4).trans (congrArg _ (by unfold slIdx; split <;> split <;> omega))
+    have hm28 : i ≠ 28 := by
+      intro he
+      subst i
+      exact (by decide +kernel : CODE_ht_verify[slIdx 28]? ≠ some 0x00000073#32) hw
+    have hm54 : i ≠ 54 := by
+      intro he
+      subst i
+      exact (by decide +kernel : CODE_ht_verify[slIdx 54]? ≠ some 0x00000073#32) hw
+    have hm88 : i ≠ 88 := by
+      intro he
+      subst i
+      exact (by decide +kernel : CODE_ht_verify[slIdx 88]? ≠ some 0x00000073#32) hw
+    have hm112 : i ≠ 112 := by
+      intro he
+      subst i
+      exact (by decide +kernel : CODE_ht_verify[slIdx 112]? ≠ some 0x00000073#32) hw
+    exact (bv_ofNat_add _ 4).trans (congrArg _ (by
+      unfold slIdx
+      simp only [show (28 < i + 1) = (28 < i) by apply propext; omega, show (44 < i + 1) = (44 < i) by apply propext; omega, show (54 < i + 1) = (54 < i) by apply propext; omega, show (88 < i + 1) = (88 < i) by apply propext; omega, show (112 < i + 1) = (112 < i) by apply propext; omega]
+      omega))
   · interval_cases j
     · simpa using hw4.1
     · exact hw4.2.1
@@ -112,7 +131,7 @@ def fC (l c : Nat) : Nat := if c < foldA l then 31 else foldC l c
 structure FoldV : Prop where
   low : RunFoldLow verifyImage VF_PC_run_fold
   high : RunFoldHigh verifyImage VF_PC_run_fold
-  buf : FoldBuf verifyImage VF_PC_fold_buf
+  buf : FoldBufInline verifyImage VF_PC_fold_buf
   ok : FoldOkV verifyImage VF_PC_fold_ok
 
 /-- **`run_fold`** at any chain. -/

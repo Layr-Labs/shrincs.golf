@@ -21,7 +21,7 @@ variable {s0 : MachineState} {gd : GoodDigest} {p : ParsedSig} {authTop : Nat}
 shrincs_block b16a := symRun { noAlias := true } (sl 2 10) (pcv 2) 60
 shrincs_block b16b := symRun { noAlias := true } (sl 12 10) (pcv 12) 60
 shrincs_block bHmm := symRun { noAlias := true } (CODE_hash_merge_m.take 12) VF_PC_hash_merge_m 30
-shrincs_block b65 := symRun { noAlias := true } (sl 22 7) (pcv 22) 60
+shrincs_block b65 := symRun { noAlias := true } (sl 22 6) (pcv 22) 60
 shrincs_block b72 := symRun { noAlias := true } (sl 29 2) (pcv 29) 60
 shrincs_block b74 := symRun { noAlias := true } (sl 31 13) (pcv 31) 60
 shrincs_block b91 := symRun { noAlias := true } (sl 47 5) (pcv 47) 60
@@ -293,7 +293,6 @@ theorem head_ans (V : Env s0 gd p authTop) {s : MachineState} {l tree lf : Nat} 
   have u15 : (b65.res.toState s).getReg .x15 = BitVec.ofNat 64 (htBarrettM l) := by
     simp only [Result.toState, SymState.toState_getReg, b65.res, RegFile.get, E.eval, BinOp.eval, hR.x9]; exact hrow 11 (by decide)
   have p1 : (b65.res.toState s).pc = VF_PC_divmod_144_nhtx := rfl
-  have l1 : (b65.res.toState s).getReg .x1 = pcv 29 := rfl
   generalize b65.res.toState s = u at *
   obtain ⟨v, k2, y2, hk2, hy2, s2, p2, v10, v11, v12, r2, m2⟩ := divmod144_spec codeAt_VF_divmod_144_nhtx u p1 l _ _ _ u10 u11 u12 u13 u14 u15
   rw [← hWotsX_words] at v10 v11 v12
@@ -311,7 +310,7 @@ theorem head_ans (V : Env s0 gd p authTop) {s : MachineState} {l tree lf : Nat} 
   have mv : ∀ a, v.getMem a = s.getMem a := fun a => (m2 a).trans (m1 a)
   have v9 := (rv .x9 (by decide)).trans hR.x9
   -- range check
-  have s3 := stp b72 (by decide) v (by rw [p2, l1]; decide) (by
+  have s3 := stp b72 (by decide) v p2 (by
     simp only [Result.obligs, b72.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, v9, and_true]; exact hval 8 (by decide))
   have p3 : (b72.res.toState v).pc = if Q < K_HIT_144 * htCarryT l then pcv 31 else 0xffc#64 := by
     simp only [Result.toState, SymState.toState_pc, b72.res, E.eval, BinOp.eval, CmpOp.eval, v9, v10, mv]
@@ -334,7 +333,7 @@ theorem head_ans (V : Env s0 gd p authTop) {s : MachineState} {l tree lf : Nat} 
   swap
   · rw [if_neg h1] at p3
     simp only [if_neg h1]
-    exact ⟨w, _, _, by change 7 + k2 + 2 ≤ _; omega, by change 7 + y2 + 2 ≤ _; omega, s123, r3, fun a _ => m3 a, p3⟩
+    exact ⟨w, _, _, by change 6 + k2 + 2 ≤ _; omega, by change 6 + y2 + 2 ≤ _; omega, s123, r3, fun a _ => m3 a, p3⟩
   rw [if_pos h1] at p3
   simp only [if_pos h1]
   -- lowest path node
@@ -407,7 +406,7 @@ theorem head_ans (V : Env s0 gd p authTop) {s : MachineState} {l tree lf : Nat} 
     unfold A0
     rw [d0, d1, ← z30, ← z31]
     refine ⟨?_, ?_, ?_, d2⟩ <;> simp [Result.toState, SymState.toState_getMem, b91.res, memEval, Addr.eval, E.eval, z3]
-  have p5 : (b91.res.toState z).pc = VF_PC_divmod_128_64 + WOTS_unrank_wots := rfl
+  have p5 : (b91.res.toState z).pc = VF_PC_unrank_wots := rfl
   have l5 : (b91.res.toState z).getReg .x1 = pcv 52 := rfl
   have x10 : (b91.res.toState z).getReg .x10 = BitVec.ofNat 64 (0xfffa70 + 128 * l) := (r4' .x9 (by decide)).trans hR.x9
   have x11' : (b91.res.toState z).getReg .x11 = BitVec.ofNat 64 rk := x11

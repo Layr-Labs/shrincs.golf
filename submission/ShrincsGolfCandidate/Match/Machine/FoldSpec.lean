@@ -83,6 +83,11 @@ def RunFoldHigh (image : Image) (b : Word) : Prop :=
       NodeRegs t .x10 .x11 .x12 y ∧ PairBlk t l tree es ∧ Ret s t leafClob [(0x1000, 0x1060), (0x3600, 0x38d0)] ∧ Cost k (foldC l c + 28 * n) n
 
 /-- `fold_buf`: address of the leaf hash block, and the top bits of the absorbing ends. -/
+def FoldBufInline (image : Image) (b : Word) : Prop :=
+  ∀ (s : MachineState) (L : Nat), s.pc = b → s.getReg .x3 = 0x1000#64 → 3 ≤ L → L ≤ 22 → s.getReg .x10 = BitVec.ofNat 64 L →
+    ∃ t, Steps image s 5 5 t ∧ t.getReg .x10 = BitVec.ofNat 64 (0x15d0 + 16 * L) ∧ t.getReg .x24 = s.getReg .x24 >>> (L - 3) ∧
+      t.pc = b + BitVec.ofNat 64 (4 * 5) ∧ RegsPreserved [.x5, .x6, .x10, .x24] s t ∧ ∀ a, t.getMem a = s.getMem a
+
 def FoldBuf (image : Image) (b : Word) : Prop :=
   ∀ (s : MachineState) (L : Nat), s.pc = b → s.getReg .x3 = 0x1000#64 → 3 ≤ L → L ≤ 22 → s.getReg .x10 = BitVec.ofNat 64 L →
     ∃ t, Steps image s 6 6 t ∧ t.getReg .x10 = BitVec.ofNat 64 (0x15d0 + 16 * L) ∧ t.getReg .x24 = s.getReg .x24 >>> (L - 3) ∧
@@ -111,14 +116,14 @@ def FoldBufSafe (image : Image) (b : Word) : Prop :=
 def FoldOk (image : Image) (b : Word) : Prop :=
   ∀ (s : MachineState) (l : Nat) (ds : List Nat), s.pc = b → s.getReg .x3 = 0x1000#64 → l < 4 → s.getReg .x10 = BitVec.ofNat 64 (htL l) → WDigs s ds (htL l) → (∀ c < htL l, ds.getD c 0 < 2 ^ 64) →
     ∃ t k, k ≤ 37 ∧ Steps image s k k t ∧ (t.getReg .x10 = if FoldOK l ds then 3#64 else 0#64) ∧
-      t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved [.x5, .x6, .x7, .x10, .x28, .x29, .x30] s t ∧ ∀ a, t.getMem a = s.getMem a
+      t.pc = b + BitVec.ofNat 64 (4 * 21) ∧ RegsPreserved [.x5, .x6, .x7, .x10, .x28, .x29, .x30] s t ∧ ∀ a, t.getMem a = s.getMem a
 
 /-- `fold_ok` as verify has it: entered by a jump, with 8 times the length already in `x5`. It goes
-on at `b + 0xfffffffffffffc20#64` (back in `ht_verify`) when the rule holds and at `b + 0xfffffffffffff038#64`
+on at `b + 0x48#64` (back in `ht_verify`) when the rule holds and at `b + 0xfffffffffffff604#64`
 (below the code, where no instruction can be fetched) when it does not. -/
 def FoldOkV (image : Image) (b : Word) : Prop :=
   ∀ (s : MachineState) (l : Nat) (ds : List Nat), s.pc = b → s.getReg .x3 = 0x1000#64 → l < 4 → s.getReg .x10 = BitVec.ofNat 64 (htL l) → s.getReg .x5 = s.getReg .x10 <<< 3 → WDigs s ds (htL l) → (∀ c < htL l, ds.getD c 0 < 2 ^ 64) →
-    ∃ t k, k ≤ 20 ∧ Steps image s k k t ∧ t.pc = b + (if FoldOK l ds then 0xfffffffffffffc20#64 else 0xfffffffffffff038#64) ∧
+    ∃ t k, k ≤ 20 ∧ Steps image s k k t ∧ t.pc = b + (if FoldOK l ds then 0x48#64 else 0xfffffffffffff604#64) ∧
       RegsPreserved [.x5, .x6, .x7, .x10, .x28, .x29, .x30] s t ∧ ∀ a, t.getMem a = s.getMem a
 
 end ShrincsGolfCandidate.S2769.Machine

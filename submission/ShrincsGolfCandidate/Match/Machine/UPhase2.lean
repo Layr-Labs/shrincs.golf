@@ -65,7 +65,7 @@ def u2Idx (i : Nat) : Nat :=
   else if i < 36 then i - 1
   else if i < 54 then i - 2
   else if i < 56 then i - 3
-  else i - 4
+  else i - 5
 abbrev u2P (i : Nat) : Word := SG_PC_u2_root + BitVec.ofNat 64 (4 * u2Idx i)
 abbrev u2K (i n : Nat) : List (BitVec 32) := (CODE_u2_root.drop (u2Idx i)).take n
 theorem u2_steps (i n : Nat) {r : Result} (h : symRun {} (u2K i n) (u2P i) 60 = some r) (hin : u2Idx i + n ≤ CODE_u2_root.length) (s : MachineState)
@@ -73,7 +73,6 @@ theorem u2_steps (i n : Nat) {r : Result} (h : symRun {} (u2K i n) (u2P i) 60 = 
 
 shrincs_block yA := symRun {} (u2K 47 6) (u2P 47) 60
 shrincs_block yB := symRun {} (u2K 54 1) (u2P 54) 60
-shrincs_block yC := symRun {} (u2K 55 1) (u2P 55) 60
 shrincs_block yE := symRun {} (u2K 57 1) (u2P 57) 60
 shrincs_block yF := symRun {} (u2K 58 1) (u2P 58) 60
 shrincs_block yG := symRun {} (u2K 59 1) (u2P 59) 60
@@ -106,7 +105,7 @@ theorem y_run (s : MachineState) (hpc : s.pc = u2P 47) (EB x y A B : Nat) (h9 : 
     (h2 : s.getReg .x18 = BitVec.ofNat 64 (x + 1)) (hA : s.getReg .x24 = BitVec.ofNat 64 A) (hB : s.getReg .x22 = BitVec.ofNat 64 B) (hx : x < 2 ^ 32) (hA' : A < 2 ^ 63) (hB' : B < 2 ^ 63)
     (h8 : EB % 8 = 0) (hE : EB + 24 * y + 24 ≤ 2 ^ 24) : ∃ t k c, k ≤ c ∧ Steps signImage s k c t ∧ t.getReg .x21 = BitVec.ofNat 64 (EB + 24 * y) ∧ t.getReg .x8 = BitVec.ofNat 64 (fld 48 s EB y) ∧
       RegsPreserved [.x1, .x7, .x8, .x21] s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
-      if x < A ∧ y < B then (if fld 48 s EB y = 0 then t.pc = u2P 60 ∧ c = 12 else t.pc = u2P 47 ∧ c = 12) else t.pc = SG_PC_u_offer ∧ t.getReg .x1 = u2P 58 ∧ c ≤ 11 := by
+      if x < A ∧ y < B then (if fld 48 s EB y = 0 then t.pc = u2P 60 ∧ c ≤ 12 else t.pc = u2P 47 ∧ c ≤ 12) else t.pc = SG_PC_u_offer ∧ t.getReg .x1 = u2P 58 ∧ c ≤ 11 := by
   have e : s.getReg .x8 * 24#64 + s.getReg .x25 = BitVec.ofNat 64 (EB + 24 * y) := by
     rw [h0, mul24_ofNat, show 24 * (y + 1) = 24 * y + 24 by omega, BitVec.ofNat_add, BitVec.add_assoc, BitVec.add_comm (BitVec.ofNat 64 24), show BitVec.ofNat 64 24 = 24#64 from rfl, h9, ← BitVec.ofNat_add, Nat.add_comm]
   have e16 : BitVec.ofNat 64 (EB + 24 * y) + 16#64 = BitVec.ofNat 64 (EB + 24 * y + 16) := (BitVec.ofNat_add ..).symm
@@ -145,9 +144,12 @@ theorem y_run (s : MachineState) (hpc : s.pc = u2P 47) (EB x y A B : Nat) (h9 : 
     exact new u 6 9 (by decide) (by decide) sA aP (fun _ => rfl) fun _ => rfl
   rw [if_neg c1] at aP
   have sB : Steps signImage u 1 1 _ := u2_steps 54 1 yB (by decide) u aP (by simp [Result.obligs, yB.res, Oblig.all])
-  have bP : (yB.res.toState u).pc = if B < y + 1 then u2P 57 else u2P 55 := by
-    have : (yB.res.toState u).pc = if ((u.getReg .x22).ult (u.getReg .x7)) = true then u2P 57 else u2P 55 := congrArg₂ (ite _) (by simp only [E.eval] <;> decide) (by simp only [E.eval] <;> decide)
-    rw [this, aR _ (by decide), hB, a7]; exact if_congr (ult_iff (by omega) (by omega)) rfl rfl
+  have bP : (yB.res.toState u).pc = if B < y + 1 then u2P 57 else u2P 59 := by
+    have : (yB.res.toState u).pc = if (!((u.getReg .x22).ult (u.getReg .x7))) = true then u2P 59 else u2P 57 := congrArg₂ (ite _) (by simp only [E.eval] <;> decide) (by simp only [E.eval] <;> decide)
+    rw [this, aR _ (by decide), hB, a7]
+    by_cases hc : B < y + 1
+    · rw [if_pos hc, if_neg (by rw [(ult_iff (by omega) (by omega)).2 hc]; decide)]
+    · rw [if_neg hc, if_pos (by rw [show (BitVec.ofNat 64 B).ult (BitVec.ofNat 64 (y + 1)) = false from Bool.eq_false_iff.2 fun h => hc ((ult_iff (by omega) (by omega)).1 h)]; rfl)]
   have bR : ∀ r, (yB.res.toState u).getReg r = u.getReg r := fun r => SymState.regsPreserved (clob := []) rfl u _ r (by simp)
   have bM : ∀ a, (yB.res.toState u).getMem a = u.getMem a := SymState.memEq_of_nil rfl u _
   generalize yB.res.toState u = v at *
@@ -157,13 +159,10 @@ theorem y_run (s : MachineState) (hpc : s.pc = u2P 47) (EB x y A B : Nat) (h9 : 
     exact new v 7 10 (by decide) le_rfl (sA.trans sB) bP bR bM
   rw [if_neg c2] at bP
   simp only [if_pos (show x < A ∧ y < B by omega)]
-  have sC : Steps signImage v 1 1 _ := u2_steps 55 1 yC (by decide) v bP (by simp [Result.obligs, yC.res, Oblig.all])
-  have cP : (yC.res.toState v).pc = u2P 59 := by simp only [Result.toState_pc, yC.res, E.eval] <;> decide
-  have cR : ∀ r, (yC.res.toState v).getReg r = v.getReg r := fun r => SymState.regsPreserved (clob := []) rfl v _ r (by simp)
-  have cM : ∀ a, (yC.res.toState v).getMem a = v.getMem a := SymState.memEq_of_nil rfl v _
-  generalize yC.res.toState v = w at *
-  have rw' : ∀ r, w.getReg r = u.getReg r := fun r => (cR r).trans (bR r)
-  have mw : ∀ a, w.getMem a = s.getMem a := fun a => by rw [cM, bM, aM]
+  have cP : v.pc = u2P 59 := bP
+  set w := v with hw
+  have rw' : ∀ r, w.getReg r = u.getReg r := fun r => bR r
+  have mw : ∀ a, w.getMem a = s.getMem a := fun a => by rw [bM, aM]
   have aR' := aR.mono (c₂ := [.x1, .x7, .x8, .x21]) (by decide)
   have sG : Steps signImage w 1 1 _ := u2_steps 59 1 yG (by decide) w cP (by simp [Result.obligs, yG.res, Oblig.all])
   have gR : ∀ r, (yG.res.toState w).getReg r = w.getReg r := fun r => SymState.regsPreserved (clob := []) rfl w _ r (by simp)
@@ -172,10 +171,10 @@ theorem y_run (s : MachineState) (hpc : s.pc = u2P 47) (EB x y A B : Nat) (h9 : 
     by_cases d : fld 48 s EB y = 0
     · rw [if_pos d, if_neg (by rw [d]; exact fun h => h rfl)] <;> decide
     · rw [if_neg d, if_pos (ofN_ne (by omega) (by decide) d)] <;> decide
-  refine ⟨_, 9, 12, by decide, ((sA.trans sB).trans sC).trans sG, by rw [gR, rw', a21], by rw [gR, rw', a8], fun r hr => by rw [gR, rw', aR' r hr], fun a => (SymState.memEq_of_nil rfl w _ a).trans (mw a), ?_⟩
+  refine ⟨_, 8, 11, by decide, (sA.trans sB).trans sG, by rw [gR, rw', a21], by rw [gR, rw', a8], fun r hr => by rw [gR, rw', aR' r hr], fun a => (SymState.memEq_of_nil rfl w _ a).trans (mw a), ?_⟩
   by_cases d : fld 48 s EB y = 0
-  · rw [if_pos d]; rw [if_pos d] at gP; exact ⟨gP, rfl⟩
-  · rw [if_neg d]; rw [if_neg d] at gP; exact ⟨gP, rfl⟩
+  · rw [if_pos d]; rw [if_pos d] at gP; exact ⟨gP, by decide⟩
+  · rw [if_neg d]; rw [if_neg d] at gP; exact ⟨gP, by decide⟩
 
 /-- The two tests after an offer. -/
 theorem yF_run (s : MachineState) (hpc : s.pc = u2P 58) (n q : Nat) (hn : n < 2 ^ 64) (hq : q < 2 ^ 64) (h26 : s.getReg .x26 = BitVec.ofNat 64 n) (h8 : s.getReg .x8 = BitVec.ofNat 64 q) :
@@ -297,14 +296,14 @@ theorem row_run (g : GP U F (UB + 32) EB N) {c : Ctx} {k st : Nat} {l r : PSt} (
       by_cases e : ys = []
       · subst e
         rw [if_pos (show hd1 [] = 0 from rfl)] at H0
-        obtain ⟨pu, rfl⟩ := H0
+        obtain ⟨pu, hcu⟩ := H0
         simp only [List.map_nil, List.filter_nil, offP]
-        refine (Amt.steps (k1 := 13) (K := 0) su (by omega) (by decide) (Amt.pure ?_)).mono (by omega) (fun _ _ _ _ _ h => h)
+        refine (Amt.steps (k1 := 13) (K := 0) su (by omega) (by omega) (Amt.pure ?_)).mono (by omega) (fun _ _ _ _ _ h => h)
         exact ⟨ru', mu', pu, ocu, u26, (mu _).trans h.j, by omega, rfl, le_rfl, by rw [List.map_cons, e1]; omega⟩
       · rw [if_neg (by rwa [h0])] at H0
-        obtain ⟨pu, rfl⟩ := H0
+        obtain ⟨pu, hcu⟩ := H0
         obtain ⟨Z, hZ⟩ : ∃ Z, Z = 12 * oldN st (ys.map fun y => (x, y)) + 62 * (n + 1) + 1 + 13800 * (j + 1) := ⟨_, rfl⟩
-        refine Amt.mono (Q := YPost U F EB P x st (y :: ys) (n + 1) j s) (Amt.steps (k1 := 12) (K := Z) su (by omega) (by decide) ?_) (by omega) (fun _ _ _ _ _ h => h)
+        refine Amt.mono (Q := YPost U F EB P x st (y :: ys) (n + 1) j s) (Amt.steps (k1 := 12) (K := Z) su (by omega) (by omega) ?_) (by omega) (fun _ _ _ _ _ h => h)
         rw [hZ]
         refine (row_run g hx hst hq ys (n + 1) j u e pu (h.next g hy ru' u8 mu' ocu u26 ((mu _).trans h.j)) (fun z hz => hy z (by simp [hz])) (by omega) hn hj).mono le_rfl fun t' r' κ' m' _ h' => ?_
         have := YPost.next (y := y) (m1 := 0) (e := 1) (n := n + 1) (κ1 := 12) ru' mu' (by rw [List.map_cons, e1, Nat.add_comm]) (Nat.add_zero (n + 1)) le_rfl (Nat.le_add_right _ _) h'

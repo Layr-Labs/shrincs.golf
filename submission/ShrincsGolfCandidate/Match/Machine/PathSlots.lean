@@ -18,7 +18,7 @@ set_option maxRecDepth 8000
 abbrev PS (k : Nat) : Word := VF_PC_path_slots + BitVec.ofNat 64 (4 * k)
 abbrev cut (i n : Nat) : List (BitVec 32) := (CODE_path_slots.drop i).take n
 
-theorem blk {cfg : Config} {k n fuel : Nat} {r : Result} (hrun : symRun cfg (cut k n) (PS k) fuel = some r) (h : k + n ≤ 52) (s : MachineState) (hpc : s.pc = PS k) (ho : r.obligs s) :
+theorem blk {cfg : Config} {k n fuel : Nat} {r : Result} (hrun : symRun cfg (cut k n) (PS k) fuel = some r) (h : k + n ≤ 51) (s : MachineState) (hpc : s.pc = PS k) (ho : r.obligs s) :
     Steps verifyImage s r.steps r.cycles (r.toState s) := symRun_sound hrun (CodeAt.sub codeAt_VF_path_slots k n h) s hpc ho
 
 shrincs_block a0 := symRun {} (cut 0 6) (PS 0) 60
@@ -27,7 +27,6 @@ shrincs_block a7 := symRun {} (cut 7 1) (PS 7) 60
 shrincs_block a8 := symRun {} (cut 8 1) (PS 8) 60
 shrincs_block a9 := symRun {} (cut 9 6) (PS 9) 60
 shrincs_block a16 := symRun { noAlias := true } (cut 16 35) (PS 16) 60
-shrincs_block a51 := symRun {} (cut 51 1) (PS 51) 60
 
 theorem merge_b7_eq (w : Word) (h : Nat) :
     replaceByte w 7 (((extractByte (BitVec.ofNat 64 h) 0).zeroExtend 64).truncate 8) = (w <<< 8) >>> 8 ||| BitVec.ofNat 64 h <<< 56 := by
@@ -260,7 +259,7 @@ theorem pathSlots_spec : PathSpec := by
   have rest : ∀ u : MachineState, u.pc = PS 7 → RegsPreserved leafClob s u → (∀ m, u.getMem m = s.getMem m) →
       u.getReg .x7 = (if (BitVec.ofNat 64 q.lf3.val).ult (BitVec.ofNat 64 312) then 1#64 else 0#64) →
       u.getReg .x28 = BitVec.ofNat 64 (RODATA_LO + 1280 + 36 * shallow 1 q.lf1.val) →
-      ∃ t k, k ≤ 1320 ∧ Steps verifyImage u k k t ∧ Ret s t leafClob [(0x30a0, 0x3520)] ∧ SlotsInMem t q p := by
+      ∃ t k, k ≤ 1320 ∧ Steps verifyImage u k k t ∧ Fallthrough (VF_PC_path_slots + BitVec.ofNat 64 (4 * 51)) s t leafClob [(0x30a0, 0x3520)] ∧ SlotsInMem t q p := by
     intro u upc ur um u7 u28
     have st1 := blk a7 (by decide) u upc (by simp [Result.obligs, a7.res, Oblig.all])
     have p1 : (a7.res.toState u).pc = if (u.getReg .x7 != 0#64) = true then PS 9 else PS 8 := rfl
@@ -282,13 +281,8 @@ theorem pathSlots_spec : PathSpec := by
     obtain ⟨t, st4, L, tpc⟩ := loop (a := shallow 1 q.lf1.val) (b := shallow 3 q.lf3.val) hro hraw (sh_lt _ _) (sh_lt _ _) hh 35 0 (a9.res.toState v) rfl
       ⟨rfl, rfl, rfl, rfl, v28, (ur.trans vr (c := leafClob) (fun _ h => h) (by decide)).trans wr (fun _ h => h) (fun _ h => h),
         fun m _ => (vm m).trans (um m), fun i hi => absurd hi (Nat.not_lt_zero i)⟩ rfl
-    have st5 := blk a51 (by decide) t tpc (by simp [Result.obligs, a51.res, Oblig.all])
-    have wm : ∀ m, (a51.res.toState t).getMem m = t.getMem m := fun _ => rfl
-    have wr5 : RegsPreserved leafClob s (a51.res.toState t) := L.regs.trans (SymState.regsPreserved (clob := [.x10]) (by decide) t _) (fun _ h => h) (by decide)
-    refine ⟨_, _, ?_, Steps.of_eq ((((st1.trans st2).trans st3).trans st4).trans st5) rfl rfl, ⟨?_, wr5, fun m hm => (wm m).trans (L.mem m hm)⟩, fun j hj => ?_⟩
-    · simp only [a7.res, a9.res, a51.res]; omega
-    · change t.getReg .x1 &&& ~~~1#64 = _
-      rw [L.regs .x1 (by decide)]
+    refine ⟨t, _, ?_, ((st1.trans st2).trans st3).trans st4, ⟨tpc, L.regs, L.mem⟩, fun j hj => ?_⟩
+    · simp only [a7.res, a9.res]; omega
     · have g := L.slot j hj
       rw [← slotBits_eq, ← slotOff_eq] at g
       have e : val sig.toNat (15960 + slotOff q j) ((slotBits q).getD j 0) (if h : j < N_MERKLE then p.hi ⟨j, h⟩ else 0) = slotBase q p j := by
@@ -302,7 +296,7 @@ theorem pathSlots_spec : PathSpec := by
           · rw [h, r2]
         exact cut_eq _ _ _ ho
       rw [e] at g
-      exact ⟨(wm _).trans g.lo, (wm _).trans g.hi, (wm _).trans g.mask⟩
+      exact ⟨g.lo, g.hi, g.mask⟩
   have st1 := blk a0 (by decide) s hpc (by
     simp only [Result.obligs, a0.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hgp]; decide)
   have ur : RegsPreserved leafClob s (a0.res.toState s) := SymState.regsPreserved (by decide) s _

@@ -215,7 +215,7 @@ theorem htVerify_spec (s : MachineState) (hpc : s.pc = VF_PC_ht_verify) (hgp : s
       (RegsPreserved (.x2 :: allClob) s t ∧ MemEqOutside [(0x1000, 0x1060), (0x1260, 0x1310), (0x1360, 0x1380), (0x1600, 0x1780), (0x3600, 0x38d0), ((s.getReg .x2).toNat, (s.getReg .x2).toNat + 144), stk s 208] s t) ∧ Cost c 105472 1733 ∧
       match r with
       | none => t.pc = 0xffc#64
-      | some pk => t.pc = VF_PC_vf_start + 200#64 ∧ ∃ raw, HoutAt t raw ∧ pk = pkRootOf raw) :=
+      | some pk => t.pc = VF_PC_vf_start + 2420#64 ∧ ∃ raw, HoutAt t raw ∧ pk = pkRootOf raw) :=
   HtVer.run_spec ⟨hp, hro, hsig, hgd, hsl, hat, htop, hdp, hsp.1, hsp.2.1, hhi⟩ hpc hgp htp hL hR hx22 hhi1 hhi2
 
 theorem root_words (raw : BitVec 256) : (pkRootOf raw).extractLsb' 0 64 = raw.extractLsb' 0 64 ∧ (pkRootOf raw).extractLsb' 64 64 = raw.extractLsb' 64 64 := by

@@ -38,7 +38,7 @@ theorem sbind {image : Image} {s : MachineState} {α β : Type} {p : OracleComp 
 
 /-! ### Blocks of the main program -/
 
-def sgMainIdx (i : Nat) : Nat := i - (if 28 < i then 1 else 0) - (if 32 < i then 1 else 0)
+def sgMainIdx (i : Nat) : Nat := i - (if 28 < i then 1 else 0) - (if 32 < i then 1 else 0) + (if 65 < i then 41 else 0) + (if 100 < i then 98 else 0) - 1 - (if 132 < i then 3 else 0) + (if 133 < i then 165 else 0)
 
 /-- Instruction index in R3 `CODE_sg_start` (159 words). -/
 def mIdx (i : Nat) : Nat :=
@@ -52,11 +52,11 @@ def mIdx (i : Nat) : Nat :=
   else i - 27)
 
 /-- Address of R2-indexed instruction `i`. -/
-abbrev mP (i : Nat) : Word := 0x1000#64 + BitVec.ofNat 64 (4 * mIdx i)
+abbrev mP (i : Nat) : Word := SG_PC_sg_start + BitVec.ofNat 64 (4 * mIdx i)
 abbrev mC (i n : Nat) : List (BitVec 32) := (CODE_sg_start.drop (mIdx i)).take n
 
 /-- Address of raw R3-indexed instruction `i`. -/
-abbrev rawMP (i : Nat) : Word := 0x1000#64 + BitVec.ofNat 64 (4 * sgMainIdx i)
+abbrev rawMP (i : Nat) : Word := SG_PC_sg_start + BitVec.ofNat 64 (4 * sgMainIdx i)
 abbrev rawMC (i n : Nat) : List (BitVec 32) := (CODE_sg_start.drop (sgMainIdx i)).take n
 
 theorem m_steps (i n : Nat) {r : Result} (h : symRun {} (mC i n) (mP i) 60 = some r) (hin : mIdx i + n ≤ CODE_sg_start.length) (s : MachineState)

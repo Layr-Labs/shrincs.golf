@@ -22,7 +22,6 @@ set_option linter.unusedSimpArgs false
 variable {s0 : MachineState} {gd : GoodDigest} {p : ParsedSig} {authTop : Nat}
 
 shrincs_block b0 := symRun { noAlias := true } (sl 0 2) (pcv 0) 60
-shrincs_block b241 := symRun { noAlias := true } (sl 145 1) (pcv 145) 60
 
 /-! ### One layer -/
 
@@ -196,7 +195,7 @@ theorem run_spec (V : Env s0 gd p authTop) {msg : Node × Node} (hpc : s0.pc = V
       (RegsPreserved (.x2 :: allClob) s0 t ∧ MemEqOutside (rng s0) s0 t) ∧ Cost c 105472 1733 ∧
       match r with
       | none => t.pc = 0xffc#64
-      | some pk => t.pc = VF_PC_vf_start + 200#64 ∧ ∃ raw, HoutAt t raw ∧ pk = pkRootOf raw) := by
+      | some pk => t.pc = VF_PC_vf_start + 2420#64 ∧ ∃ raw, HoutAt t raw ∧ pk = pkRootOf raw) := by
   have X : FoldV := ⟨runFoldLow_VF, runFoldHigh_VF, foldBuf_VF, foldOk_VF⟩
   have hsp := V.spn_spec
   obtain ⟨u, s1, u1, u2, u3, u4, uP, u6, u7⟩ := entry V hpc hL hR hx22 hhi1 hhi2
@@ -222,9 +221,7 @@ theorem run_spec (V : Env s0 gd p authTop) {msg : Node × Node} (hpc : s0.pc = V
   · obtain ⟨w1, w2⟩ := fin t (fun _ _ => rfl) (fun _ => rfl)
     exact ⟨_, _, t, by decide, Steps.refl t, ⟨w1, w2⟩, costMono (costAdd t3 (costSteps _ _)) (by decide) (by decide), t4⟩
   · obtain ⟨hp4, raw, hraw, hpk⟩ := t4
-    have sw := stp b241 (by decide) t hp4 (by simp [Result.obligs, b241.res, Oblig.all])
-    have wm : ∀ a, (b241.res.toState t).getMem a = t.getMem a := SymState.memEq_of_nil rfl t _
-    obtain ⟨w1, w2⟩ := fin (b241.res.toState t) (SymState.regsPreserved rfl t _) wm
-    exact ⟨_, _, _, by decide, sw, ⟨w1, w2⟩, costMono (costAdd t3 (costSteps _ _)) (by decide) (by decide), rfl, raw, fun i hi => (wm _).trans (hraw i hi), hpk⟩
+    obtain ⟨w1, w2⟩ := fin t (fun _ _ => rfl) (fun _ => rfl)
+    exact ⟨_, _, t, by decide, Steps.refl t, ⟨w1, w2⟩, costMono (costAdd t3 (costSteps _ _)) (by decide) (by decide), hp4, raw, hraw, hpk⟩
 
 end ShrincsGolfCandidate.S2769.Machine.HtVer

@@ -228,7 +228,7 @@ private theorem sub128_eq {X P R : Nat} (hPR : P + R = X) (hR : R < 2 ^ 128) :
   rw [hcancel, bv_ofNat_toNat_of_lt hRhi]
 
 theorem divmod144_spec {image : Image} {base : Word}
-    (hcode : CodeAt image base CODE_divmod_144_nhtx) (s : MachineState) (hpc : s.pc = base)
+    (hcode : CodeAt image base (CODE_divmod_144_nhtx.take 24)) (s : MachineState) (hpc : s.pc = base)
     (ly : Nat) (w0 w1 w2 : Word)
     (ha0 : s.getReg .x10 = w0) (ha1 : s.getReg .x11 = w1) (ha2 : s.getReg .x12 = w2)
     (ha3 : s.getReg .x13 = BitVec.ofNat 64 (N_HTX ly % 2 ^ 64))
@@ -239,7 +239,7 @@ theorem divmod144_spec {image : Image} {base : Word}
     ∃ t : MachineState, ∃ k cyc : Nat,
       k ≤ 25 ∧ cyc ≤ 37 ∧
       Steps image s k cyc t ∧
-      t.pc = s.getReg .x1 &&& ~~~1#64 ∧
+      t.pc = base + BitVec.ofNat 64 (4 * 24) ∧
       t.getReg .x10 = BitVec.ofNat 64 (X / N) ∧
       t.getReg .x11 = BitVec.ofNat 64 ((X % N) % 2 ^ 64) ∧
       t.getReg .x12 = BitVec.ofNat 64 ((X % N) / 2 ^ 64) ∧
@@ -335,7 +335,7 @@ theorem divmod144_spec {image : Image} {base : Word}
   rw [hXhi] at hR_hi
   -- Step Pre (0..13)
   have hsubPre : CodeAt image base dm144Pre := by
-    simpa [dm144Pre] using CodeAt.sub hcode 0 14 (by decide)
+    simpa [dm144Pre] using! CodeAt.sub hcode 0 14 (by decide)
   have hstPre := symRun_reloc dm144PreSym dm144IndepPre hsubPre s hpc
     (by simp [Result.obligs, dm144PreSym.res, Oblig.all])
   set u1 := dm144PreSym.res.st.toState s (dm144PreSym.res.pc.eval s + (base - 0x1000#64)) with hu1
@@ -370,8 +370,8 @@ theorem divmod144_spec {image : Image} {base : Word}
       u.getReg .x29 = BitVec.ofNat 64 (RF / 2 ^ 64) →
       RegsPreserved divmod144Clob s u → (∀ a, u.getMem a = s.getMem a) →
       ∃ t : MachineState,
-        Steps image u 4 4 t ∧
-        t.pc = s.getReg .x1 &&& ~~~1#64 ∧
+        Steps image u 3 3 t ∧
+        t.pc = base + BitVec.ofNat 64 (4 * 24) ∧
         t.getReg .x10 = BitVec.ofNat 64 (X / N) ∧
         t.getReg .x11 = BitVec.ofNat 64 ((X % N) % 2 ^ 64) ∧
         t.getReg .x12 = BitVec.ofNat 64 ((X % N) / 2 ^ 64) ∧
@@ -383,22 +383,21 @@ theorem divmod144_spec {image : Image} {base : Word}
       · rw [h1, Nat.mul_add_div hNpos, Nat.div_eq_of_lt hRF, Nat.add_zero]
       · rw [h1, Nat.mul_add_mod, Nat.mod_eq_of_lt hRF]
     have hsubD : CodeAt image (base + BitVec.ofNat 64 (4 * 21)) dm144Done := by
-      simpa [dm144Done] using CodeAt.sub hcode 21 3 (by decide)
+      simpa [dm144Done] using! CodeAt.sub hcode 21 3 (by decide)
     have hstD := symRun_reloc dm144DoneSym dm144IndepDone hsubD u hupc
       (by simp [Result.obligs, dm144DoneSym.res, Oblig.all])
     set uD := dm144DoneSym.res.st.toState u _ with huD
     have huDpc : uD.pc = base + BitVec.ofNat 64 (4 * 24) := by
       simp only [huD, SymState.toState_pc, dm144DoneSym.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
-    have hret := Steps.of_ret hcode 24 rfl uD huDpc
     have hregD : RegsPreserved divmod144Clob u uD := SymState.regsPreserved dm144PresDone u _
     have hregAll := hregU.trans hregD (fun _ h => h) (fun _ h => h)
-    refine ⟨_, Steps.of_eq (hstD.trans hret) rfl rfl, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · change uD.getReg .x1 &&& ~~~1#64 = _; rw [hregAll .x1 (by decide)]
-    · rw [MachineState.getReg_setPC, hdivmod.1]; simp [huD, dm144DoneSym.res, RegFile.get, E.eval, h7]
-    · rw [MachineState.getReg_setPC, hdivmod.2]; simp [huD, dm144DoneSym.res, RegFile.get, E.eval, h30]
-    · rw [MachineState.getReg_setPC, hdivmod.2]; simp [huD, dm144DoneSym.res, RegFile.get, E.eval, h29]
-    · intro r hr; rw [MachineState.getReg_setPC]; exact hregAll r hr
-    · intro a; rw [MachineState.getMem_setPC, SymState.memEq_of_nil dm144MemDone]; exact hmemU a
+    refine ⟨_, hstD, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · exact huDpc
+    · rw [hdivmod.1]; simp [huD, dm144DoneSym.res, RegFile.get, E.eval, h7]
+    · rw [hdivmod.2]; simp [huD, dm144DoneSym.res, RegFile.get, E.eval, h30]
+    · rw [hdivmod.2]; simp [huD, dm144DoneSym.res, RegFile.get, E.eval, h29]
+    · intro r hr; exact hregAll r hr
+    · intro a; rw [SymState.memEq_of_nil dm144MemDone]; exact hmemU a
   -- Helper for conditional subtraction from pc = base + 4*16 (dm144_sub) when N ≤ R
   have hdoSub : ∀ (u : MachineState), N ≤ R →
       u.pc = base + BitVec.ofNat 64 (4 * 16) →
@@ -409,15 +408,15 @@ theorem divmod144_spec {image : Image} {base : Word}
       u.getReg .x29 = BitVec.ofNat 64 (R / 2 ^ 64) →
       RegsPreserved divmod144Clob s u → (∀ a, u.getMem a = s.getMem a) →
       ∃ t : MachineState,
-        Steps image u 9 9 t ∧
-        t.pc = s.getReg .x1 &&& ~~~1#64 ∧
+        Steps image u 8 8 t ∧
+        t.pc = base + BitVec.ofNat 64 (4 * 24) ∧
         t.getReg .x10 = BitVec.ofNat 64 (X / N) ∧
         t.getReg .x11 = BitVec.ofNat 64 ((X % N) % 2 ^ 64) ∧
         t.getReg .x12 = BitVec.ofNat 64 ((X % N) / 2 ^ 64) ∧
         RegsPreserved divmod144Clob s t ∧ (∀ a, t.getMem a = s.getMem a) := by
     intro u hNR hupc h7 h13 h14 h30 h29 hregU hmemU
     have hsubS : CodeAt image (base + BitVec.ofNat 64 (4 * 16)) dm144Sub := by
-      simpa [dm144Sub] using CodeAt.sub hcode 16 5 (by decide)
+      simpa [dm144Sub] using! CodeAt.sub hcode 16 5 (by decide)
     have hstS := symRun_reloc dm144SubSym dm144IndepSub hsubS u hupc
       (by simp [Result.obligs, dm144SubSym.res, Oblig.all])
     set uS := dm144SubSym.res.st.toState u _ with huS
@@ -465,7 +464,7 @@ theorem divmod144_spec {image : Image} {base : Word}
         hq_bv, hP_lo', hP_hi', hR_hi, hcmp, ↓reduceIte]
       exact bv_reloc_eq base _ _ rfl
     obtain ⟨t, htSt, htRest⟩ := hfin u1 q R hRN hPR hu1pc hu1_t2 hu1_t5 hu1_t4 hreg1 hmem1
-    exact ⟨t, dm144PreSym.res.steps + 4, dm144PreSym.res.cycles + 4,
+    exact ⟨t, dm144PreSym.res.steps + 3, dm144PreSym.res.cycles + 3,
       by simp [dm144PreSym.res], by simp [dm144PreSym.res], hstPre.trans htSt, htRest⟩
   · have hu1pc : u1.pc = base + BitVec.ofNat 64 (4 * 14) := by
       have hcmp : (BitVec.ofNat 64 (R / 2 ^ 64)).ult (BitVec.ofNat 64 (N_HTX ly / 2 ^ 64)) = false := by
@@ -476,7 +475,7 @@ theorem divmod144_spec {image : Image} {base : Word}
         hq_bv, hP_lo', hP_hi', hR_hi, hcmp, Bool.false_eq_true, ↓reduceIte]
       exact bv_reloc_eq base _ _ rfl
     have hsubB1 : CodeAt image (base + BitVec.ofNat 64 (4 * 14)) dm144B1 := by
-      simpa [dm144B1] using CodeAt.sub hcode 14 1 (by decide)
+      simpa [dm144B1] using! CodeAt.sub hcode 14 1 (by decide)
     have hstB1 := symRun_reloc dm144B1Sym dm144IndepB1 hsubB1 u1 hu1pc
       (by simp [Result.obligs, dm144B1Sym.res, Oblig.all])
     set u2 := dm144B1Sym.res.st.toState u1 _ with hu2
@@ -503,7 +502,7 @@ theorem divmod144_spec {image : Image} {base : Word}
       obtain ⟨t, htSt, htRest⟩ := hdoSub u2 hNR hu2pc (by rw [hu2_regs, hu1_t2])
         (by rw [hu2_regs, hu1_13]) (by rw [hu2_regs, hu1_14]) (by rw [hu2_regs, hu1_t5])
         (by rw [hu2_regs, hu1_t4]) hreg2 hmem2
-      exact ⟨t, dm144PreSym.res.steps + 1 + 9, dm144PreSym.res.cycles + 1 + 9,
+      exact ⟨t, dm144PreSym.res.steps + 1 + 8, dm144PreSym.res.cycles + 1 + 8,
         by simp [dm144PreSym.res], by simp [dm144PreSym.res],
         Steps.of_eq (hstPre.trans (hstB1.trans htSt)) (by simp [dm144B1Sym.res])
           (by simp [dm144B1Sym.res]), htRest⟩
@@ -513,7 +512,7 @@ theorem divmod144_spec {image : Image} {base : Word}
           heqHi, bne_self_eq_false, Bool.false_eq_true, ↓reduceIte]
         exact bv_reloc_off base _ _ _ rfl
       have hsubB2 : CodeAt image (base + BitVec.ofNat 64 (4 * 15)) dm144B2 := by
-        simpa [dm144B2] using CodeAt.sub hcode 15 1 (by decide)
+        simpa [dm144B2] using! CodeAt.sub hcode 15 1 (by decide)
       have hstB2 := symRun_reloc dm144B2Sym dm144IndepB2 hsubB2 u2 hu2pc
         (by simp [Result.obligs, dm144B2Sym.res, Oblig.all])
       set u3 := dm144B2Sym.res.st.toState u2 _ with hu3
@@ -533,7 +532,7 @@ theorem divmod144_spec {image : Image} {base : Word}
           exact bv_reloc_off base _ _ _ rfl
         obtain ⟨t, htSt, htRest⟩ := hfin u3 q R hRN hPR hu3pc (by rw [hu3_regs, hu1_t2])
           (by rw [hu3_regs, hu1_t5]) (by rw [hu3_regs, hu1_t4]) hreg3 hmem3
-        exact ⟨t, dm144PreSym.res.steps + 2 + 4, dm144PreSym.res.cycles + 2 + 4,
+        exact ⟨t, dm144PreSym.res.steps + 2 + 3, dm144PreSym.res.cycles + 2 + 3,
           by simp [dm144PreSym.res], by simp [dm144PreSym.res],
           Steps.of_eq (hstPre.trans (hstB1.trans (hstB2.trans htSt)))
             (by simp [dm144B1Sym.res, dm144B2Sym.res])
@@ -550,7 +549,7 @@ theorem divmod144_spec {image : Image} {base : Word}
         obtain ⟨t, htSt, htRest⟩ := hdoSub u3 hNR hu3pc (by rw [hu3_regs, hu1_t2])
           (by rw [hu3_regs, hu1_13]) (by rw [hu3_regs, hu1_14]) (by rw [hu3_regs, hu1_t5])
           (by rw [hu3_regs, hu1_t4]) hreg3 hmem3
-        exact ⟨t, dm144PreSym.res.steps + 2 + 9, dm144PreSym.res.cycles + 2 + 9,
+        exact ⟨t, dm144PreSym.res.steps + 2 + 8, dm144PreSym.res.cycles + 2 + 8,
           by simp [dm144PreSym.res], by simp [dm144PreSym.res],
           Steps.of_eq (hstPre.trans (hstB1.trans (hstB2.trans htSt)))
             (by simp [dm144B1Sym.res, dm144B2Sym.res])

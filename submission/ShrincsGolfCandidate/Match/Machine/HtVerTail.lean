@@ -21,7 +21,7 @@ variable {s0 : MachineState} {gd : GoodDigest} {p : ParsedSig} {authTop : Nat}
 
 shrincs_block b154 := symRun { noAlias := true } (sl 99 10) (pcv 99) 60
 shrincs_block b164 := symRun { noAlias := true } (sl 109 1) (pcv 109) 60
-shrincs_block b165 := symRun { noAlias := true } (sl 110 3) (pcv 110) 60
+shrincs_block b165 := symRun { noAlias := true } (sl 110 2) (pcv 110) 60
 shrincs_block b168 := symRun { noAlias := true } (sl 113 5) (pcv 113) 60
 shrincs_block b211 := symRun { noAlias := true } (sl 137 2) (pcv 137) 60
 shrincs_block b213 := symRun { noAlias := true } (sl 139 4) (pcv 139) 60
@@ -108,15 +108,14 @@ theorem climb_init (V : Env s0 gd p authTop) {s : MachineState} (hF : Fr s0 s) {
     refine Eq.trans ?_ (hrow 13 (by decide))
     simp only [Result.toState, SymState.toState_getReg, b165.res, RegFile.get, E.eval, BinOp.eval, v9, mv]
   have p3 : (b165.res.toState v).pc = VF_PC_leaf_pos := rfl
-  have l3 : (b165.res.toState v).getReg .x1 = pcv 113 := rfl
   generalize b165.res.toState v = w at *
-  obtain ⟨y, s4, y10, y11, yp, yr, ym⟩ := leafPos_spec codeAt_VF_leaf_pos w p3 l _ hl (leafAt_lt _ _ hl) a3 b3
+  obtain ⟨y, s4, y10, y11, yp, yr, ym⟩ := leafPos_inline codeAt_VF_leaf_pos w p3 l _ hl (leafAt_lt _ _ hl) a3 b3
   have ry : RegsPreserved [.x1, .x5, .x10, .x11] v y := rw3.trans yr (by decide) (by decide)
   have r4 : RegsPreserved initClob s y := r2.trans ry hid (by decide)
   have m4 : ∀ a, y.getMem a = s.getMem a := fun a => (ym a (by simp)).trans (m3 a)
   have y2 := (r4 .x2 (by decide)).trans hR.x2
   have y3 := (r4 .x3 (by decide)).trans hR.x3
-  have s5 := stp b168 (by decide) y (by rw [yp, l3]; decide) (by
+  have s5 := stp b168 (by decide) y yp (by
     simp only [Result.obligs, b168.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, y2, and_true]
     exact (sp_off (s0 := s0) 136).symm ▸ sp_valid V 136 (by decide) (by decide))
   have r5 : RegsPreserved initClob s (b168.res.toState y) := r4.trans (SymState.regsPreserved (clob := initClob) rfl y _) hid hid

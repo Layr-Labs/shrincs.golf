@@ -18,7 +18,7 @@ set_option linter.unusedSimpArgs false
 shrincs_block t131 := symRun {} (mC 100 8) (mP 100) 60
 shrincs_block t144 := symRun {} (mC 108 3) (mP 108) 60
 shrincs_block t147 := symRun {} (mC 111 2) (mP 111) 60
-shrincs_block t149 := symRun {} (mC 113 5) (mP 113) 60
+shrincs_block t149 := symRun {} (mC 113 4) (mP 113) 60
 shrincs_block t156 := symRun {} (mC 118 1) (mP 118) 60
 shrincs_block t158 := symRun {} (mC 120 1) (mP 120) 60
 shrincs_block t159 := symRun {} (mC 121 1) (mP 121) 60
@@ -39,7 +39,7 @@ shrincs_block t192 := symRun {} (mC 154 1) (mP 154) 60
 theorem pre_run (s : MachineState) (hpc : s.pc = mP 100) {t3 : Scheme.Top} {r0 : MRVal} {trial rej : Nat} (h : Regs s t3 r0 trial rej)
     (h1008 : s.getMem 0x1008#64 = saltLo r0 trial) (h1010 : s.getMem 0x1010#64 = saltHi r0 trial)
     (hT : TopAt s t3) {a b : Nat} (ha : a < 412) (h12 : s.getReg .x12 = BitVec.ofNat 64 a) (h13 : s.getReg .x13 = BitVec.ofNat 64 b) :
-    ∃ t k, k ≤ 20 ∧ Steps signImage s k k t ∧ t.pc = SG_PC_decode_hmsg_fields ∧ t.getReg .x1 = mP 118 ∧ t.getReg .x12 = BitVec.ofNat 64 a ∧
+    ∃ t k, k ≤ 20 ∧ Steps signImage s k k t ∧ t.pc = SG_PC_decode_hmsg_fields ∧ t.getReg .x12 = BitVec.ofNat 64 a ∧
       t.getReg .x13 = BitVec.ofNat 64 b ∧ t.getReg .x24 = BitVec.ofNat 64 a ∧ t.getReg .x25 = BitVec.ofNat 64 b ∧ t.getMem ADDR_R97 = saltLo r0 trial ∧
       t.getMem (ADDR_R97 + 8#64) = saltHi r0 trial ∧ W2At t ADDR_CARRY (authTopStrip (topSib t3 a)).1 ∧ RegsPreserved bClob s t ∧
       MemEqOutside [(0x1060, 0x1070), (0x1090, 0x10a0)] s t := by
@@ -90,7 +90,7 @@ theorem pre_run (s : MachineState) (hpc : s.pc = mP 100) {t3 : Scheme.Top} {r0 :
       · change u.getMem (u.getReg .x21 + 24#64) = _
         rw [hx21]; exact hT'.2.2.1.2
   have hv3 : v.getReg .x3 = 0x1000#64 := (r2 _ (by decide)).trans ((r1 _ (by decide)).trans h.x3)
-  have s3 : Steps signImage v 5 5 (t149.res.toState v) := m_steps 113 5 t149 (by decide) v p2 (by simp [Result.obligs, t149.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hv3, accessValid, rangeValid, MEMORY_BYTES])
+  have s3 : Steps signImage v 4 4 (t149.res.toState v) := m_steps 113 4 t149 (by decide) v p2 (by simp [Result.obligs, t149.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hv3, accessValid, rangeValid, MEMORY_BYTES])
   have m3 : MemEqOutside [(0x1090, 0x10a0)] v (t149.res.toState v) := SymState.memEqOutside v _ fun kv hkv x hx => by
     have h0 := hx _ (List.mem_singleton.2 rfl)
     simp only [t149.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
@@ -98,7 +98,7 @@ theorem pre_run (s : MachineState) (hpc : s.pc = mP 100) {t3 : Scheme.Top} {r0 :
   have r3 : RegsPreserved bClob v (t149.res.toState v) := SymState.regsPreserved rfl v _
   have q3 : v.getReg .x24 = BitVec.ofNat 64 a := (r2 _ (by decide)).trans q1
   have q4 : v.getReg .x25 = BitVec.ofNat 64 b := (r2 _ (by decide)).trans q2
-  refine ⟨t149.res.toState v, _, ?_, (s1.trans s2).trans s3, rfl, rfl, q3, q4, q3, q4, ?_, ?_, ⟨?_, ?_⟩, ?_, fun x hx => ?_⟩
+  refine ⟨t149.res.toState v, _, ?_, (s1.trans s2).trans s3, rfl, q3, q4, q3, q4, ?_, ?_, ⟨?_, ?_⟩, ?_, fun x hx => ?_⟩
   · omega
   · rw [m3 _ (by decide), m2, w1]
   · rw [m3 _ (by decide), m2, w2]

@@ -20,7 +20,7 @@ set_option linter.unusedSimpArgs false
 shrincs_block tPrep := symRun { noAlias := true } (mC 63 4) (mP 63) 60
 shrincs_block tCopy := symRun { noAlias := true } (mC 164 9) (mP 164) 60
 shrincs_block t93 := symRun {} (mC 67 8) (mP 67) 60
-shrincs_block t106 := symRun {} (mC 75 1) (mP 75) 60
+shrincs_block t106 := symRun {} (mC 75 0) (mP 75) 60
 shrincs_block t107 := symRun {} (mC 76 1) (mP 76) 60
 shrincs_block t108 := symRun {} (mC 77 2) (mP 77) 60
 shrincs_block t110 := symRun {} (mC 79 1) (mP 79) 60
@@ -310,9 +310,8 @@ theorem try_run (s : MachineState) (hpc : s.pc = mP 67) {seed : BitVec 128} {msg
   rintro z ans c1 ⟨hzp, _, _, _, _, hw0, hw1, hw2, hw3, hzr, hwo, rfl⟩ _
   rw [ux1] at hzp
   replace hzp : z.pc = mP 75 := hzp.trans (by decide)
-  have s2 := m_steps 75 1 t106 (by decide) z hzp trivial
+  have s2 := m_steps 75 0 t106 (by decide) z hzp trivial
   have p2 : (t106.res.toState z).pc = SG_PC_check_hmsg := rfl
-  have q1 : (t106.res.toState z).getReg .x1 = mP 76 := rfl
   have r2 : RegsPreserved [.x1] z (t106.res.toState z) := SymState.regsPreserved rfl z _
   have m2 : ∀ a, (t106.res.toState z).getMem a = z.getMem a := fun a => rfl
   generalize t106.res.toState z = y at *
@@ -334,15 +333,14 @@ theorem try_run (s : MachineState) (hpc : s.pc = mP 67) {seed : BitVec 128} {msg
     rw [m2]; interval_cases i
     exacts [hw0, hw1, hw2, hw3]
   obtain ⟨x, k, cyc, hk, hcyc, s3, ⟨p3, r3, m3⟩, hd⟩ := checkHmsg_spec codeAt_SG_check_hmsg y p2 eY.rg.x3 eY.rg.x4 ans eY.fx.ro oY
-  rw [q1] at p3
   have m3' : ∀ a, x.getMem a = y.getMem a := fun a => m3 a (by simp)
   obtain ⟨t, k', hk', s4, hV, r4, m4⟩ := verdict_run x (p3.trans (by decide)) (eY.frame (r3.mono (by decide)) fun a _ => m3' a) ans (fun i hi => (m3' _).trans (oY i hi)) hd
   have r34 := r3.trans r4 (c := bClob) (by decide) (by decide)
   have m34 : ∀ a, t.getMem a = y.getMem a := fun a => (m4 a).trans (m3' a)
   refine ⟨_, _, t, ?_, (s2.trans s3).trans s4, hV, eY.frame r34 fun a _ => m34 a, bY.frame fun a _ => m34 a,
     (m34 _).trans wy1, (m34 _).trans wy2, ?_⟩
-  · change 1 + k + k' ≤ 82; omega
-  · change 8 + (5 + ORACLE_QUERY_RISCV_CYCLES + (1 + cyc + k')) ≤ 248
+  · change 0 + k + k' ≤ 82; omega
+  · change 8 + (5 + ORACLE_QUERY_RISCV_CYCLES + (0 + cyc + k')) ≤ 248
     unfold ORACLE_QUERY_RISCV_CYCLES; omega
 
 end ShrincsGolfCandidate.S2769.Machine.SgTop

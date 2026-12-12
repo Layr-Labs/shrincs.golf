@@ -219,7 +219,7 @@ private theorem signExtend_byte_eq_ofNat (b : Byte) (h : (b.toNat &&& 128) = 0) 
 
 theorem blob_addr_valid (k : Nat) (hk : k < vmSgData.length) :
     accessValid (BitVec.ofNat 64 (SG_VM_DATA_BASE + k)) 1 = true := by
-  have hlen : vmSgData.length = 4209 := vmSgData_len
+  have hlen : vmSgData.length = 4177 := vmSgData_len
   apply accessValid_of_nat _ 1 _ (by omega)
   simp only [SG_VM_DATA_BASE, MEMORY_BYTES, BitVec.toNat_ofNat]; omega
 
@@ -415,7 +415,7 @@ theorem uops_slot_ne_outside (idx : Nat) (hi : idx < SG_N_UOPS) {a : Word}
 theorem uops_slot_ne_blob (idx : Nat) (hi : idx < SG_N_UOPS) (k : Nat) (hk : k < vmSgData.length) :
     alignToDword (BitVec.ofNat 64 (SG_VM_DATA_BASE + k)) ≠ SG_VM_UOPS + BitVec.ofNat 64 (8 * idx) := by
   intro h
-  have hlen : vmSgData.length = 4209 := vmSgData_len
+  have hlen : vmSgData.length = 4177 := vmSgData_len
   have h1 := alignToDword_toNat (BitVec.ofNat 64 (SG_VM_DATA_BASE + k))
   have h2 := congrArg BitVec.toNat h
   simp only [SG_VM_DATA_BASE, SG_VM_UOPS, SG_N_UOPS, BitVec.toNat_add, BitVec.toNat_ofNat] at h1 h2 hi
@@ -2798,17 +2798,17 @@ private theorem sg_step_boot_loop {h0 : MachineState} :
               have hlt : 2 * tid + 1 < SG_OFF_BS - SG_OFF_TAG_INFO := by omega
               rw [← hfl]; unfold sgTagInfo; rw [List.getElem?_take_of_lt hlt, List.getElem?_drop]
             have h5_st : Steps emuSignImage h4 1 1 (h4.setReg .x25 (BitVec.ofNat 64 opB.toNat) |>.setPC (SG_PV 10)) := by
-              have haddr : h4.getReg .x5 + signExtend12 95#12 = BitVec.ofNat 64 (SG_VM_DATA_BASE + (SG_OFF_TAG_INFO + 2 * tid)) := by
-                rw [h4_t0, show signExtend12 95#12 = 95#64 from by decide]
+              have haddr : h4.getReg .x5 + signExtend12 100#12 = BitVec.ofNat 64 (SG_VM_DATA_BASE + (SG_OFF_TAG_INFO + 2 * tid)) := by
+                rw [h4_t0, show signExtend12 100#12 = 100#64 from by decide]
                 apply BitVec.eq_of_toNat_eq
                 simp only [BitVec.toNat_add, BitVec.toNat_ofNat, SG_VM_DATA_BASE, SG_OFF_TAG_INFO]
                 unfold SG_OFF_TAG_INFO SG_OFF_BS at hti_len; omega
-              have hval : h4.getByte (h4.getReg .x5 + signExtend12 95#12) = opB := by
+              have hval : h4.getByte (h4.getReg .x5 + signExtend12 100#12) = opB := by
                 rw [haddr, h4_blob (SG_OFF_TAG_INFO + 2 * tid) (by rw [vmSgData_len]; unfold SG_OFF_TAG_INFO SG_OFF_BS at hti_len; unfold SG_OFF_TAG_INFO; omega)]
                 exact Option.some.inj ((List.getElem?_eq_getElem (by rw [vmSgData_len]; unfold SG_OFF_TAG_INFO SG_OFF_BS at hti_len; unfold SG_OFF_TAG_INFO; omega)).symm.trans h_op_at)
-              have hv : accessValid (h4.getReg .x5 + signExtend12 95#12) 1 = true := by
+              have hv : accessValid (h4.getReg .x5 + signExtend12 100#12) 1 = true := by
                 rw [haddr]; exact blob_addr_valid (SG_OFF_TAG_INFO + 2 * tid) (by rw [vmSgData_len]; unfold SG_OFF_TAG_INFO SG_OFF_BS at hti_len; unfold SG_OFF_TAG_INFO; omega)
-              have hf : fetch emuSignImage h4 = some (.base (.LBU .x25 .x5 95#12)) := by rw [sgVm_fetch_word 9 0x05f2cc83#32 (by decide) h4 rfl]; rfl
+              have hf : fetch emuSignImage h4 = some (.base (.LBU .x25 .x5 100#12)) := by rw [sgVm_fetch_word 9 0x0642cc83#32 (by decide) h4 rfl]; rfl
               have st := sg_Steps_of_lbu hf hv
               rw [hval] at st
               have hz : opB.zeroExtend 64 = BitVec.ofNat 64 opB.toNat := by
@@ -2820,18 +2820,18 @@ private theorem sg_step_boot_loop {h0 : MachineState} :
             have h6_st : Steps emuSignImage h5 1 1 (h5.setReg .x24 (flB.signExtend 64) |>.setPC (SG_PV 11)) := by
               have h5_t0 : h5.getReg .x5 = BitVec.ofNat 64 (SG_VM_DATA_BASE + 2 * tid) := by
                 simp only [h5, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by decide : Reg.x25 ≠ .x5), h4_t0]
-              have haddr : h5.getReg .x5 + signExtend12 96#12 = BitVec.ofNat 64 (SG_VM_DATA_BASE + (SG_OFF_TAG_INFO + (2 * tid + 1))) := by
-                rw [h5_t0, show signExtend12 96#12 = 96#64 from by decide]
+              have haddr : h5.getReg .x5 + signExtend12 101#12 = BitVec.ofNat 64 (SG_VM_DATA_BASE + (SG_OFF_TAG_INFO + (2 * tid + 1))) := by
+                rw [h5_t0, show signExtend12 101#12 = 101#64 from by decide]
                 apply BitVec.eq_of_toNat_eq
                 simp only [BitVec.toNat_add, BitVec.toNat_ofNat, SG_VM_DATA_BASE, SG_OFF_TAG_INFO]
                 unfold SG_OFF_TAG_INFO SG_OFF_BS at hti_len; omega
-              have hval : h5.getByte (h5.getReg .x5 + signExtend12 96#12) = flB := by
-                change h4.getByte (h5.getReg .x5 + signExtend12 96#12) = flB
+              have hval : h5.getByte (h5.getReg .x5 + signExtend12 101#12) = flB := by
+                change h4.getByte (h5.getReg .x5 + signExtend12 101#12) = flB
                 rw [haddr, h4_blob (SG_OFF_TAG_INFO + (2 * tid + 1)) (by rw [vmSgData_len]; unfold SG_OFF_TAG_INFO SG_OFF_BS at hti_len; unfold SG_OFF_TAG_INFO; omega)]
                 exact Option.some.inj ((List.getElem?_eq_getElem (by rw [vmSgData_len]; unfold SG_OFF_TAG_INFO SG_OFF_BS at hti_len; unfold SG_OFF_TAG_INFO; omega)).symm.trans h_fl_at)
-              have hv : accessValid (h5.getReg .x5 + signExtend12 96#12) 1 = true := by
+              have hv : accessValid (h5.getReg .x5 + signExtend12 101#12) 1 = true := by
                 rw [haddr]; exact blob_addr_valid (SG_OFF_TAG_INFO + (2 * tid + 1)) (by rw [vmSgData_len]; unfold SG_OFF_TAG_INFO SG_OFF_BS at hti_len; unfold SG_OFF_TAG_INFO; omega)
-              have hf : fetch emuSignImage h5 = some (.base (.LB .x24 .x5 96#12)) := by rw [sgVm_fetch_word 10 0x06028c03#32 (by decide) h5 rfl]; rfl
+              have hf : fetch emuSignImage h5 = some (.base (.LB .x24 .x5 101#12)) := by rw [sgVm_fetch_word 10 0x06528c03#32 (by decide) h5 rfl]; rfl
               have st := Steps.of_lb hf hv
               rw [hval] at st
               have hpc11 : h5.pc + 4#64 = SG_PV 11 := by change SG_PV 10 + 4#64 = SG_PV 11; decide
@@ -3052,7 +3052,7 @@ theorem sg_step_zero_blob :
       cases r <;> first | exact absurd rfl hr | rfl
     by_cases hn0 : n = 0
     · rw [hn0] at hk ⊢
-      have hk_last : k = 443 := by unfold SG_BLOB_DWORDS at hk; omega
+      have hk_last : k = 439 := by unfold SG_BLOB_DWORDS at hk; omega
       have h1_pc : h1.pc = SG_PV 114 := by
         simp only [h1, Result.toState_pc, b_sg_zero_blob.res, E.eval, BinOp.eval, CmpOp.eval]
         simp only [show h.getReg .x2 + 8#64 = BitVec.ofNat 64 (SG_VM_DATA_BASE + 8 * (k + 1)) from h1_sp,
@@ -3195,7 +3195,7 @@ private theorem getMem_emuSgInit_vs_natSgInit (sk : SecretKey) (msg : Message) (
   rw [hsplit, writeBytesAsWords_append_mul8 SG_BLOB_DWORDS initialMachine (BitVec.ofNat 64 SG_VM_DATA_BASE)
       (vmSgData.take SG_BLOB_PAD) (vmSgData.drop SG_BLOB_PAD) (by simp [vmSgData_len, SG_BLOB_PAD, SG_BLOB_DWORDS])]
   have hbase_eq : BitVec.ofNat 64 SG_VM_DATA_BASE + BitVec.ofNat 64 (8 * SG_BLOB_DWORDS) = 0xfffd60#64 := by decide
-  rw [hbase_eq, show SG_BLOB_PAD = 3552 from rfl, vmSgData_tail]
+  rw [hbase_eq, show SG_BLOB_PAD = 3520 from rfl, vmSgData_tail]
   apply writeBytesAsWords_congr_mem
   apply writeBytesAsWords_mem_only SG_BLOB_DWORDS initialMachine (BitVec.ofNat 64 SG_VM_DATA_BASE)
     (vmSgData.take SG_BLOB_PAD) a (by simp [vmSgData_len, SG_BLOB_PAD, SG_BLOB_DWORDS])
@@ -3242,12 +3242,12 @@ private theorem getMem_emuSgInit_vm_zero (sk : SecretKey) (msg : Message) (a : W
   rw [hsplit, writeBytesAsWords_append_mul8 SG_BLOB_DWORDS initialMachine (BitVec.ofNat 64 SG_VM_DATA_BASE)
       (vmSgData.take SG_BLOB_PAD) (vmSgData.drop SG_BLOB_PAD) (by simp [vmSgData_len, SG_BLOB_PAD, SG_BLOB_DWORDS])]
   have hbase_eq : BitVec.ofNat 64 SG_VM_DATA_BASE + BitVec.ofNat 64 (8 * SG_BLOB_DWORDS) = 0xfffd60#64 := by decide
-  rw [hbase_eq, show SG_BLOB_PAD = 3552 from rfl, vmSgData_tail]
+  rw [hbase_eq, show SG_BLOB_PAD = 3520 from rfl, vmSgData_tail]
   rw [writeBytesAsWords_sgData_mem_only _ a (fun i hi => by
     intro heq; have hto := congrArg BitVec.toNat heq
     simp only [BitVec.toNat_add, BitVec.toNat_ofNat, VM_LO, VM_HI] at ha hto; omega)]
   rw [writeBytesAsWords_mem_only SG_BLOB_DWORDS initialMachine (BitVec.ofNat 64 SG_VM_DATA_BASE)
-      (vmSgData.take 3552) a (by simp [vmSgData_len, SG_BLOB_DWORDS]) (fun i hi => by
+      (vmSgData.take 3520) a (by simp [vmSgData_len, SG_BLOB_DWORDS]) (fun i hi => by
     intro heq; have hto := congrArg BitVec.toNat heq
     simp only [BitVec.toNat_add, BitVec.toNat_ofNat, SG_VM_DATA_BASE, VM_LO, VM_HI, SG_BLOB_DWORDS] at hi ha hto; omega)]
   rfl
@@ -3270,12 +3270,12 @@ private theorem getMem_emuSgInit_pre0 (sk : SecretKey) (msg : Message) :
   rw [hsplit, writeBytesAsWords_append_mul8 SG_BLOB_DWORDS initialMachine (BitVec.ofNat 64 SG_VM_DATA_BASE)
       (vmSgData.take SG_BLOB_PAD) (vmSgData.drop SG_BLOB_PAD) (by simp [vmSgData_len, SG_BLOB_PAD, SG_BLOB_DWORDS])]
   have hbase_eq : BitVec.ofNat 64 SG_VM_DATA_BASE + BitVec.ofNat 64 (8 * SG_BLOB_DWORDS) = 0xfffd60#64 := by decide
-  rw [hbase_eq, show SG_BLOB_PAD = 3552 from rfl, vmSgData_tail]
+  rw [hbase_eq, show SG_BLOB_PAD = 3520 from rfl, vmSgData_tail]
   rw [writeBytesAsWords_sgData_mem_only _ 0xdffff8#64 (fun i hi => by
     intro heq; have hto := congrArg BitVec.toNat heq
     simp only [BitVec.toNat_add, BitVec.toNat_ofNat] at hto; omega)]
   rw [writeBytesAsWords_mem_only SG_BLOB_DWORDS initialMachine (BitVec.ofNat 64 SG_VM_DATA_BASE)
-      (vmSgData.take 3552) 0xdffff8#64 (by simp [vmSgData_len, SG_BLOB_DWORDS]) (fun i hi => by
+      (vmSgData.take 3520) 0xdffff8#64 (by simp [vmSgData_len, SG_BLOB_DWORDS]) (fun i hi => by
     intro heq; have hto := congrArg BitVec.toNat heq
     simp only [BitVec.toNat_add, BitVec.toNat_ofNat, SG_VM_DATA_BASE, SG_BLOB_DWORDS] at hi hto; omega)]
   rfl

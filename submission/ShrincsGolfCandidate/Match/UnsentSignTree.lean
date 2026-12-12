@@ -1,3 +1,4 @@
+import ShrincsGolfCandidate.Match.SparsePlant
 import ShrincsGolfCandidate.Match.UnsentSignFts
 import ShrincsGolfCandidate.Match.Bind
 
@@ -60,7 +61,7 @@ theorem leaves_snd (v : CircuitVals) (l : Fin 4) (tree : TreeN l.val) (pre : Pre
   rw [if_neg hn]; unfold openedVal; rw [dif_pos lf.isLt]
 
 /-- What the signer keeps of the top tree. -/
-noncomputable def topOf (w : Plant) : Top := ⟨leafVals w.vals 3 ⟨0, by decide⟩, (pairOf (w.sr topTree) topTree).getD default⟩
+noncomputable def topOf (w : Plant) : Top := ⟨leafVals w.vals 3 ⟨0, by decide⟩, (pairOf (w.sr topTree) topTree).getD default, PkACD.topCache w.vals⟩
 
 section
 variable {w : Plant} {pa : PrfTab} (hpa : pa ∈ support (prfGiven w)) (pm : MsgTab) (raw : CtrTab) (base : Hash)
@@ -74,7 +75,7 @@ include hpa
 
 /-- The sibling leaf of layer `l`, as the signer keeps it. -/
 noncomputable def preOf (w : Plant) (h : Hash) (p : HTPos) (l : Fin 4) : Pre :=
-  ⟨p.leafAt l.val ^^^ 1, coefsAt h (skSeedOf w.key) l.val (htTree l.val p.nat) (p.leafAt l.val / 4), labelNode w.vals (.inr (auth0Site (wotsLeafAt l p)))⟩
+  ⟨p.leafAt l.val ^^^ 1, coefsAt h (skSeedOf w.key) l.val (htTree l.val p.nat) (p.leafAt l.val / 12), labelNode w.vals (.inr (auth0Site (wotsLeafAt l p)))⟩
 
 theorem eval_sib (p : HTPos) (l : Fin 4) (hl : l.val ≠ 3) (t3 : Top) : evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (sibM (skSeedOf w.key) t3 p l.val) =
     preOf w (planted w.key (w.tab pa pm raw) base) p l := by
@@ -84,10 +85,10 @@ theorem eval_sib (p : HTPos) (l : Fin 4) (hl : l.val ≠ 3) (t3 : Top) : evalWit
   generalize planted w.key (w.tab pa pm raw) base = h at S hst ⊢
   have hf : p.leafAt l.val < htN l.val := (wotsLeafAt l p).leaf.isLt
   have hf' : p.leafAt l.val ^^^ 1 < htN l.val := (sibLeaf l.isLt hf).1
-  have hq : (p.leafAt l.val ^^^ 1) / 4 = p.leafAt l.val / 4 := by rw [xor_one]; split_ifs <;> omega
-  have hsib := eval_htLeafM S l (wotsLeafAt l p).tree ⟨p.leafAt l.val ^^^ 1, hf'⟩ (coefsAt h (skSeedOf w.key) l.val (htTree l.val p.nat) (p.leafAt l.val / 4)) []
+  have hq : (p.leafAt l.val ^^^ 1) / 12 = p.leafAt l.val / 12 := by rw [xor_one]; split_ifs <;> omega
+  have hsib := eval_htLeafM S l (wotsLeafAt l p).tree ⟨p.leafAt l.val ^^^ 1, hf'⟩ (coefsAt h (skSeedOf w.key) l.val (htTree l.val p.nat) (p.leafAt l.val / 12)) []
     (fun c => by rw [hst, ← hq]; rfl) (fun _ _ => Nat.zero_le _)
-  have hsib' : evalWithAnswerFn h (htLeafM l.val (htTree l.val p.nat) (p.leafAt l.val ^^^ 1) (coefsAt h (skSeedOf w.key) l.val (htTree l.val p.nat) (p.leafAt l.val / 4)) []) = _ := hsib
+  have hsib' : evalWithAnswerFn h (htLeafM l.val (htTree l.val p.nat) (p.leafAt l.val ^^^ 1) (coefsAt h (skSeedOf w.key) l.val (htTree l.val p.nat) (p.leafAt l.val / 12)) []) = _ := hsib
   unfold sibM preOf
   rw [if_neg hl, evalWithAnswerFn_bind, eval_coefsM, evalWithAnswerFn_bind, hsib', evalWithAnswerFn_pure, hv, auth0Site_eq]
   rfl
@@ -121,7 +122,7 @@ theorem eval_signTree (p : HTPos) {l : Nat} (hl : l < 3) (ctr : Nat) (up : Pre) 
   generalize planted w.key (w.tab pa pm raw) base = h at S hst U V ⊢
   have hf : p.leafAt l < htN l := (wotsLeafAt ⟨l, by omega⟩ p).leaf.isLt
   have hf' : p.leafAt l ^^^ 1 < htN l := (sibLeaf (by omega) hf).1
-  have hq : (p.leafAt l ^^^ 1) / 4 = p.leafAt l / 4 := by rw [xor_one]; split_ifs <;> omega
+  have hq : (p.leafAt l ^^^ 1) / 12 = p.leafAt l / 12 := by rw [xor_one]; split_ifs <;> omega
   have hL := eval_htLeavesM S (skSeedOf w.key) ⟨l, by omega⟩ (wotsLeafAt ⟨l, by omega⟩ p).tree (some (preOf w h p ⟨l, by omega⟩)) ds hst (fun c _ => hd c) (fun q e => by
     obtain rfl := Option.some.inj e
     refine ⟨by unfold preOf; dsimp only; rw [hq]; rfl, ?_⟩

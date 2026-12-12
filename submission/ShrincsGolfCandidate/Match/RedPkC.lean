@@ -125,7 +125,7 @@ end
 /-- What `NodeCall.Ok` asks of node, index and nonce. -/
 def NodeOk (t : STree) (k i n : Nat) : Prop := t.HasNode k i ∧ n < t.nCap ∧ (t.inputs k i = none → n = 0)
 
-theorem mNonce_le (t : Nat) : mNonce t ≤ 256 := by unfold mNonce; split <;> decide
+theorem mNonce_le (t : Nat) : mNonce t ≤ 512 := by unfold mNonce; split <;> decide
 theorem mNonce_ht (l : Nat) (hl : l < 4) : mNonce l ≤ 128 := by interval_cases l <;> decide
 
 theorem fts_inputs {pos : PosN} {k i : Nat} (hk : k = 0) (hi : i < posU pos.val) : (STree.fts pos).inputs k i ≠ none := by
@@ -337,7 +337,7 @@ theorem frames_apart (q : Query) : ((frame q).isSome → nodeFrame q = none ∧ 
     rw [← e] at ht
     exact absurd ((queryTag_wotsQuery _ _ _ _).symm.trans ht) (by decide)
   refine ⟨fun h => ?_, fun h => ?_, fun h => ?_⟩ <;> obtain ⟨a, ha⟩ := Option.isSome_iff_exists.1 h <;> obtain ⟨h1, rfl⟩ := decodeBy_spec ha
-  · exact ⟨decodeBy_none fun c hc e => node_ne_site hc _ _ h1 e.symm, decodeBy_none fun b _ e => root_ne_site _ _ _ _ h1 e.symm, tag (queryTag_siteQuery _ _)⟩
+  · exact ⟨decodeBy_none fun c hc e => node_ne_site hc _ _ h1.1 e.symm, decodeBy_none fun b _ e => root_ne_site _ _ _ _ h1.1 e.symm, tag (queryTag_siteQuery _ _)⟩
   · exact ⟨decodeBy_none fun b _ e => root_ne_node _ _ h1 e.symm, tag (queryTag_node _)⟩
   · exact tag (queryTag_root _ _)
 

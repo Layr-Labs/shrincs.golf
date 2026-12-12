@@ -1,3 +1,4 @@
+import ShrincsGolfCandidate.Match.ProgramSearchDefs
 import ShrincsGolfCandidate.Match.SkelTop
 import ShrincsGolfCandidate.Match.UnsentAgain
 import ShrincsGolfCandidate.Match.SignerCaps
@@ -177,25 +178,17 @@ theorem dom_loop (seed : BitVec 128) (msg : Message) (t3 : Scheme.Top) (r0 : MRV
 theorem dom_sign (sk : SecretKey) (msg : Message) : Dom h (signIdealS S U sk msg) (signIdeal sk msg) := by
   rw [← signIdealS_self]
   unfold signIdealS signWithFuelS
-  refine Dom.bind (dom_tree R h _ (by decide) (by decide) none []) fun t => ?_
-  cases t.top with
+  have d : Dom h (Sparse.treeM S (skSeedOf sk)) (Sparse.treeM searchM (skSeedOf sk)) :=
+    Dom.bind Dom.rfl fun _ => Dom.bind (dom_search R h (.inl ⟨3, by decide, 0, by decide, _, rfl, rfl, rfl⟩)) fun _ => Dom.rfl
+  refine Dom.bind d fun t => ?_
+  dsimp only
+  cases t.1.top with
   | none => exact Dom.rfl
   | some p => exact Dom.bind Dom.rfl fun _ => dom_loop R J h _ _ _ _ _ _ _ _ _
 end
 
 /-! ### The programs -/
 
-/-- `idealProgram` with the searches `S` and `U`. -/
-def idealProgramS (S : SearchFn) (U : WordFn) : (p : Program) → Input Sizes69 p → OracleComp HashSpec (Option (Output Sizes69 p))
-  | .keygen, sk => some <$> keygenIdealS S sk
-  | .sign, (sk, msg) => signIdealS S U sk msg
-  | .verify, (msg, pk, sig) => (fun ok => if ok then some () else none) <$> verifyIdeal pk msg sig
-
-/-- Output, compressions, calls and termination of one program. -/
-def ProgOkS (S : SearchFn) (U : WordFn) (layout : Layout) (image : Program → Riscv.Image) (p : Program) : Prop := ∀ (h : Hash) (input : Input Sizes69 p),
-  let r := evalWithAnswerFn h ((sub69 layout image).run p input)
-  r.output = evalWithAnswerFn h (idealProgramS S U p input) ∧ r.compressions = compBlocks h (idealProgramS S U p input) ∧
-    calls h ((sub69 layout image).run p input) = calls h (idealProgramS S U p input) ∧ r.cycles < CYCLE_LIMIT
 def CompRefinesS (S : SearchFn) (U : WordFn) (layout : Layout) (image : Program → Riscv.Image) : Prop := ∀ (h : Hash) (p : Program) (input : Input Sizes69 p),
   (evalWithAnswerFn h ((sub69 layout image).run p input)).compressions = compBlocks h (idealProgramS S U p input)
 
@@ -260,8 +253,8 @@ private theorem evalWithAnswerFn_honest_sign_comp_aux (sub : Submission)
       generalize evalWithAnswerFn h (sub.run .verify (msg, pk, sig)) = vrRes
       simp only [evalWithAnswerFn_pure, Function.update_apply, reduceCtorEq, ↓reduceIte, hsg]
 
-private theorem compBlocks_idealProgram_verify_le (h : Hash) (msg : Message) (pk : PublicKey) (sig : Sig) :
-    compBlocks h (idealProgramS S U .verify (msg, pk, sig)) ≤ VERIFY_COMPS :=
+theorem compBlocks_idealProgram_verify_le (h : Hash) (msg : Message) (pk : PublicKey) (sig : Sig) :
+    compBlocks h (idealProgramS S U .verify (msg, pk, sig)) ≤ 2260 :=
   (compBlocks_map h (fun ok : Bool => if ok then some () else none) (verifyIdeal pk msg sig)).trans_le
     (compBlocks_verifyIdeal_le h pk msg sig)
 
@@ -338,11 +331,11 @@ theorem verifyLimitS {layout : Layout} {image : Program → Riscv.Image}
   rw [hcomp h .verify input]
   rcases input with ⟨msg, pk, sig⟩
   refine le_trans (Nat.mul_le_mul_left _ (compBlocks_idealProgram_verify_le h msg pk sig)) ?_
-  change 5024 * VERIFY_COMPS ≤ 4121 * S_BYTES
+  change 5024 * 2260 ≤ 4121 * S_BYTES
   decide
 
 /-- **The certificate** from the three programs, if they use the searches `S` and `U`. -/
-theorem certificate_of_programs (hW : KeyW.Security.WinBill94) {layout : Layout} {image : Program → Riscv.Image} {C : Nat} (R : SearchRef S) (J : JointRef U)
+theorem certificate_of_programs_of_secure (hsec : ShrincsGolfCandidate.S2795.Transfer.IdealSecure (sizes := Sizes69) idealProgram) {layout : Layout} {image : Program → Riscv.Image} {C : Nat} (R : SearchRef S) (J : JointRef U)
     (H : ∀ sk msg, V zSign (signIdealS S U sk msg) ∅ ≤ 2 ^ 16) (K : ∀ sk, V Match2769.zKey (keygenIdealS S sk) ∅ ≤ 2 ^ 16)
     (hadm : (sub69 layout image).Admission) (hok : ∀ p, ProgOkS S U layout image p) (hcyc : (sub69 layout image).VerificationCycles C)
     (hclim : C ≤ S_BYTES * VERIFICATION_CYCLES_PER_BYTE) : ShrincsGolf.Certificate (sub69 layout image) C :=
@@ -354,11 +347,22 @@ theorem certificate_of_programs (hW : KeyW.Security.WinBill94) {layout : Layout}
     verificationCycles := hcyc
     verificationCycleLimit := hclim
     verificationCompressionLimit := verifyLimitS hcomp
-    security := security_of_ideal (sub := sub69 layout image) (ideal := idealProgram) (ideal_secure66 hW) href fun h p i =>
+    security := security_of_ideal (sub := sub69 layout image) (ideal := idealProgram) hsec href fun h p i =>
       (dom_program R J h p i).2.trans (hok p h i).2.2.1.ge
     termination := fun h p i => (hok p h i).2.2.2 }
 
-/-- **What the program proofs must show**, for each of the three programs. -/
-abbrev ProgOkP := ProgOkS searchP (againU fullUP)
+/-- **The certificate** from the three programs, if they use the searches `S` and `U`. -/
+theorem certificate_of_programs (hsec : ShrincsGolfCandidate.S2795.Transfer.IdealSecure (sizes := Sizes69) idealProgram) {layout : Layout} {image : Program → Riscv.Image} {C : Nat} (R : SearchRef S) (J : JointRef U)
+    (H : ∀ sk msg, V zSign (signIdealS S U sk msg) ∅ ≤ 2 ^ 16) (K : ∀ sk, V Match2769.zKey (keygenIdealS S sk) ∅ ≤ 2 ^ 16)
+    (hadm : (sub69 layout image).Admission) (hok : ∀ p, ProgOkS S U layout image p) (hcyc : (sub69 layout image).VerificationCycles C)
+    (hclim : C ≤ S_BYTES * VERIFICATION_CYCLES_PER_BYTE) : ShrincsGolf.Certificate (sub69 layout image) C :=
+  certificate_of_programs_of_secure hsec R J H K hadm hok hcyc hclim
+
+/-- Compatibility corollary for the older window hypothesis. -/
+theorem certificate_of_programs94 (hW : KeyW.Security.WinBill94) {layout : Layout} {image : Program → Riscv.Image} {C : Nat} (R : SearchRef S) (J : JointRef U)
+    (H : ∀ sk msg, V zSign (signIdealS S U sk msg) ∅ ≤ 2 ^ 16) (K : ∀ sk, V Match2769.zKey (keygenIdealS S sk) ∅ ≤ 2 ^ 16)
+    (hadm : (sub69 layout image).Admission) (hok : ∀ p, ProgOkS S U layout image p) (hcyc : (sub69 layout image).VerificationCycles C)
+    (hclim : C ≤ S_BYTES * VERIFICATION_CYCLES_PER_BYTE) : ShrincsGolf.Certificate (sub69 layout image) C :=
+  certificate_of_programs_of_secure (ideal_secure66 hW) R J H K hadm hok hcyc hclim
 
 end ShrincsGolfCandidate.S2769.Top

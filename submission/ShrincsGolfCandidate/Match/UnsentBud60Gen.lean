@@ -77,14 +77,15 @@ theorem none_fts (p : HTPos) (tops : List (Node × Node)) {cr : Nat} {c0 : RCach
     rw [hw, SignU.sub_zero p]; change ftsShape (posULog p.nat) = _; rw [posULog_nat]
   obtain ⟨h4, h7⟩ := uLog_range p
   have hk : 0 < p.uLog := by omega
-  have nd := once_any w (fts_ask p tops) A
+  have nd := once_any w rfl (fts_ask p tops) A
   rw [es, eh, ← upF_eq p tops] at nd
   have hM : ∀ a b, isMsg w ((upF p tops).ask p.uLog 0 0 a b) = true := fun a b => by
     rw [upF_eq p tops, ← eh, ask_root _ 0]; exact decide_eq_true ⟨a, b, rfl⟩
   have hN : ∀ j < p.uLog, ∀ i n a b, isMsg w ((upF p tops).ask j i n a b) = false := fun j hj i n a b => by
-    refine decide_eq_false fun ⟨a', b', e⟩ => node_ne_msg ⟨w.sub, j, i, n, a, b⟩ w a' b' (Eq.trans ?_ e)
+    refine decide_eq_false fun ⟨a', b', e⟩ => node_ne_msg ⟨w.sub, j, i, n, a, b, 0⟩ w a' b' (Eq.trans ?_ e)
     change _ = if j = p.uLog then _ else (ftsCtx p.nat tops).ask j i n a b
-    rw [if_neg hj.ne, fts_ask p tops]; rfl
+    rw [if_neg hj.ne, fts_ask p tops]
+    simp only [NodeCall.q, hw, SignU.sub_zero p]
   have hi : AskInjAt (upF p tops) (ftsShape p.uLog) p.uLog 0 := by
     have h := Leak0.inj0 w rfl
     rw [eh, ← fts_eq_top0 _ h7 h4] at h
@@ -123,8 +124,8 @@ theorem many_fts {cr : Nat} (hc : cr < htCarryT 0) : many (accU (skipOK 0) 0 cr)
     refine (pow_le_pow_left₀ (by positivity) ((add_comm _ _).trans_le (Real.add_one_le_exp _)) _).trans ?_
     rw [← Real.exp_nat_mul, show ((80000 : ℕ) : ℝ) * (1 / 80000) = 1 by norm_num]
     exact Real.exp_one_lt_d9.le
-  have h3 : ((1 : ℝ) + 1 / 80000) ^ M0 ≤ 2.7182818286 ^ 8 :=
-    (pow_le_pow_right₀ (by norm_num) (show M0 ≤ 80000 * 8 by decide)).trans (by rw [pow_mul]; exact pow_le_pow_left₀ (by positivity) h2 8)
+  have h3 : ((1 : ℝ) + 1 / 80000) ^ M0 ≤ 2.7182818286 ^ 12 :=
+    (pow_le_pow_right₀ (by norm_num) (show M0 ≤ 80000 * 12 by decide)).trans (by rw [pow_mul]; exact pow_le_pow_left₀ (by positivity) h2 12)
   unfold many
   refine (ENNReal.div_le_div_right (pow_le_pow_left₀ bot_le h1 _) _).trans ?_
   rw [← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_ofNat 48, ← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_div_of_pos (by positivity)]
@@ -149,13 +150,13 @@ theorem failF_le {u cr : Nat} (h4 : 4 ≤ u) (h7 : u < 7) (hc : cr < htCarryT 0)
     · refine (pow_le_pow_left₀ bot_le hr0 100).trans ?_
       rw [← ENNReal.ofReal_pow (by norm_num)]
       exact ENNReal.ofReal_le_ofReal (by norm_num)
-  have er : Match.errG (1 / 2 ^ 126) (shp (ftsShape u)) ≤ 1 / 2 ^ 31 + 1 / 2 ^ 85 := by
+  have er : Match.errG (1 / 2 ^ 126) (shp (ftsShape u)) ≤ 1 / 2 ^ 42 + 1 / 2 ^ 85 := by
     rw [fts_eq_top0 _ h7 h4]; exact Leak0.errG0 h4 h7
   refine (add_le_add (ENNReal.ofReal_le_ofReal er) (add_le_add h1 (many_fts hc))).trans ?_
   rw [← ENNReal.ofReal_add (by positivity) (by positivity), ← ENNReal.ofReal_add (by positivity) (by positivity), qE]
   refine ENNReal.ofReal_le_ofReal ?_
-  have e : ((Next60.pL 0 : ℚ) : ℝ) = 1 / 2 ^ 19 + ((71219 : ℝ) / 10 ^ 7) ^ 14 := by
-    rw [show Next60.pL 0 = 1 / 2 ^ 19 + ((71219 : ℚ) / 10 ^ 7) ^ 14 by decide +kernel]; push_cast; rfl
+  have e : ((Next60.pL 0 : ℚ) : ℝ) = 1 / 2 ^ 30 + ((71219 : ℝ) / 10 ^ 7) ^ 14 := by
+    rw [show Next60.pL 0 = 1 / 2 ^ 30 + ((71219 : ℚ) / 10 ^ 7) ^ 14 by decide +kernel]; push_cast; rfl
   rw [e]
   norm_num [htB]
 
@@ -168,31 +169,31 @@ theorem sr_eq (l : Nat) : sr l = qE (Next60.Sr l) := by
 
 /-- **Moments of the searches of the signer**: the top tree (`Unsent60Cost.top60`), the few-time top and trees 0 to 2 with their offers (`Unsent60Cost.ask60`). -/
 structure Tables60 (S : SearchFn) (U : WordFn) : Prop where
-  top : ∀ nds, SearchCostS S zSign (htCtx 3 0 nds) (htShape 3) (htHeight 3) ((htN 3 - 2) + Next60.X 3)
+  top : ∀ tips, SearchCostS S zSign (htCtx 3 0 tips) (htShape 3) (htHeight 3) ((2 * htN 3 - 2) + Next60.X 3)
   fts : ∀ p tops, ∀ cr < htCarryT 0, ∀ ch : RCache, (∀ k i n a b, ch ((upF p tops).ask k i n a b) = none) →
     V zSign (U (upF p tops) (accU (skipOK 0) 0 cr) (ftsShape p.uLog) p.uLog) ch ≤ sr 0 * zSign ^ ((2 * 2 ^ p.uLog - 2) + Next60.X (4 + p.sh))
-  joint : ∀ l < 3, ∀ p nds, ∀ cr < htCarryT (l + 1), ∀ ch : RCache, (∀ k i n a b, ch ((upOf p l nds).ask k i n a b) = none) →
-    V zSign (U (upOf p l nds) (accU (skipOK (l + 1)) (l + 1) cr) (htShape l) (htHeight l)) ch ≤ sr (l + 1) * zSign ^ ((htN l - 2) + Next60.X l)
+  joint : ∀ l < 3, ∀ p tips, ∀ cr < htCarryT (l + 1), ∀ ch : RCache, (∀ k i n a b, ch ((upOf p l tips).ask k i n a b) = none) →
+    V zSign (U (upOf p l tips) (accU (skipOK (l + 1)) (l + 1) cr) (htShape l) (htHeight l)) ch ≤ sr (l + 1) * zSign ^ ((2 * htN l - 2) + Next60.X l)
 
 /-- **Everything that the signer needs of its searches**: moments, own calls only, hard caps (rows 8 to 11 without the leaves), failure. -/
 structure SearchCosts60 (S : SearchFn) (U : WordFn) : Prop extends Tables60 S U where
   only : ∀ {P : Query → Prop} {c : Ctx}, (∀ k i n a b, P (c.ask k i n a b)) → ∀ t k, OnlyQueries P (S c t k)
   onlyU : ∀ {P : Query → Prop} {c : Ctx}, (∀ k i n a b, P (c.ask k i n a b)) → ∀ A t k, OnlyQueries P (U c A t k)
   hardF : ∀ h p tops A, compBlocks h (U (upF p tops) A (ftsShape p.uLog) p.uLog) ≤ Next60.HB 3 + Next60.mF + 1
-  hardU : ∀ h, ∀ l < 3, ∀ p nds A, compBlocks h (U (upOf p l nds) A (htShape l) (htHeight l)) ≤ Next60.HB l + Next60.mT l + 1
+  hardU : ∀ h, ∀ l < 3, ∀ p tips A, compBlocks h (U (upOf p l tips) A (htShape l) (htHeight l)) ≤ Next60.HB l + Next60.mT l + 1
   failF : ∀ p tops, ∀ cr < htCarryT 0, ∀ ch : RCache, (∀ k i n a b, ch ((upF p tops).ask k i n a b) = none) →
     Pr[fun x => x.1 = none | roRun (U (upF p tops) (accU (skipOK 0) 0 cr) (ftsShape p.uLog) p.uLog) ch] ≤ qE (Next60.pL 0)
-  fail : ∀ l < 3, ∀ p nds, ∀ cr < htCarryT (l + 1), ∀ ch : RCache, (∀ k i n a b, ch ((upOf p l nds).ask k i n a b) = none) →
-    Pr[fun x => x.1 = none | roRun (U (upOf p l nds) (accU (skipOK (l + 1)) (l + 1) cr) (htShape l) (htHeight l)) ch] ≤ qE (Next60.pL (l + 1))
+  fail : ∀ l < 3, ∀ p tips, ∀ cr < htCarryT (l + 1), ∀ ch : RCache, (∀ k i n a b, ch ((upOf p l tips).ask k i n a b) = none) →
+    Pr[fun x => x.1 = none | roRun (U (upOf p l tips) (accU (skipOK (l + 1)) (l + 1) cr) (htShape l) (htHeight l)) ch] ≤ qE (Next60.pL (l + 1))
 
 /-- **What a joint search must satisfy** to replace `fullU` in the few-time top and in trees 0 to 2: the result of `fullU` with the answer of the accepted pair, only
 calls of its context, the hard caps of the sheet. -/
 structure LinkU60 (U : WordFn) : Prop where
   sameF : ∀ h p tops A, evalWithAnswerFn h (U (upF p tops) A (ftsShape p.uLog) p.uLog) = evalWithAnswerFn h (askU fullU (upF p tops) A (ftsShape p.uLog) p.uLog)
-  same : ∀ h, ∀ l < 3, ∀ p nds A, evalWithAnswerFn h (U (upOf p l nds) A (htShape l) (htHeight l)) = evalWithAnswerFn h (askU fullU (upOf p l nds) A (htShape l) (htHeight l))
+  same : ∀ h, ∀ l < 3, ∀ p tips A, evalWithAnswerFn h (U (upOf p l tips) A (htShape l) (htHeight l)) = evalWithAnswerFn h (askU fullU (upOf p l tips) A (htShape l) (htHeight l))
   only : ∀ {P : Query → Prop} {c : Ctx}, (∀ k i n a b, P (c.ask k i n a b)) → ∀ A t k, OnlyQueries P (U c A t k)
   hardF : ∀ h p tops A, compBlocks h (U (upF p tops) A (ftsShape p.uLog) p.uLog) ≤ Next60.HB 3 + Next60.mF + 1
-  hard : ∀ h, ∀ l < 3, ∀ p nds A, compBlocks h (U (upOf p l nds) A (htShape l) (htHeight l)) ≤ Next60.HB l + Next60.mT l + 1
+  hard : ∀ h, ∀ l < 3, ∀ p tips A, compBlocks h (U (upOf p l tips) A (htShape l) (htHeight l)) ≤ Next60.HB l + Next60.mT l + 1
 
 theorem one_upF (p : HTPos) (tops : List (Node × Node)) : Bud.One (upF p tops) := fun k i n a b => by
   change Query.blocks (if k = p.uLog then _ else _) = 1
@@ -217,9 +218,9 @@ theorem full_hardF (h : Hash) (p : HTPos) (tops : List (Node × Node)) (A : Judg
   rw [hj] at h2 ⊢
   exact (Signer.fullU_calls h _ A b M0 tl tr _).trans h2
 
-theorem full_hardU (h : Hash) {l : Nat} (hl : l < 3) (p : HTPos) (nds : List Node) (A : Judge) :
-    compBlocks h (fullU (upOf p l nds) A (htShape l) (htHeight l)) ≤ Next60.HB l + Next60.mT l :=
-  (full_hard h hl p nds A).trans (hard_nums.1 l hl)
+theorem full_hardU (h : Hash) {l : Nat} (hl : l < 3) (p : HTPos) (tips : List (List Node)) (A : Judge) :
+    compBlocks h (fullU (upOf p l tips) A (htShape l) (htHeight l)) ≤ Next60.HB l + Next60.mT l :=
+  (full_hard h hl p tips A).trans (hard_nums.1 l hl)
 
 theorem ask_hard {c : Ctx} (h1 : Bud.One c) (h : Hash) (A : Judge) (t : Tr) (k C : Nat) (hc : compBlocks h (fullU c A t k) ≤ C) :
     compBlocks h (askU fullU c A t k) ≤ C + 1 := by
@@ -245,7 +246,7 @@ theorem link60_askU : LinkU60 (askU fullU) where
   same _ _ _ _ _ _ := rfl
   only hc A t k := ask_only hc A t k
   hardF h p tops A := ask_hard (one_upF p tops) h A _ _ _ (full_hardF h p tops A)
-  hard h l hl p nds A := ask_hard (one_up p l nds) h A _ _ _ (full_hardU h hl p nds A)
+  hard h l hl p tips A := ask_hard (one_up p l tips) h A _ _ _ (full_hardU h hl p tips A)
 
 /-- The tree searches fail with chance at most `pL (l + 1)`. -/
 theorem phi60 {l cr : Nat} (hl : l < 3) (hc : cr < htCarryT (l + 1)) :
@@ -266,9 +267,9 @@ theorem costs60_of {S : SearchFn} {U : WordFn} (hS : LinkS S) (hU : LinkU60 U) (
     rw [none_congr (p' := fullU (upF p tops) (accU (skipOK 0) 0 cr) (ftsShape p.uLog) p.uLog) (fun h => by rw [hU.sameF h]; exact none_ask h _ _ _ _) ch]
     obtain ⟨h4, h7⟩ := uLog_range p
     exact (none_fts p tops h0 fun h => asked_only h _ (BudU.only_full h0 _ _ _)).trans (failF_le h4 h7 hcr)
-  fail l hl p nds cr hcr ch h0 := by
-    have := none_le p hl nds hcr h0 fun h => asked_only h _ (BudU.only_full h0 _ _ _)
-    rw [none_congr (p' := fullU (upOf p l nds) (accU (skipOK (l + 1)) (l + 1) cr) (htShape l) (htHeight l)) (fun h => by rw [hU.same h l hl]; exact none_ask h _ _ _ _) ch]
+  fail l hl p tips cr hcr ch h0 := by
+    have := none_le p hl tips hcr h0 fun h => asked_only h _ (BudU.only_full h0 _ _ _)
+    rw [none_congr (p' := fullU (upOf p l tips) (accU (skipOK (l + 1)) (l + 1) cr) (htShape l) (htHeight l)) (fun h => by rw [hU.same h l hl]; exact none_ask h _ _ _ _) ch]
     exact this.trans (phi60 hl hcr)
 
 end ShrincsGolfCandidate.S2769.BudU60

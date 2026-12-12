@@ -150,7 +150,7 @@ theorem tree_facts (t : STree) (lv : Nat → Nat → Node × Node) : AskInjAt �
   | ht l tree =>
     obtain ⟨a1, a2⟩ := ask_ht l.val tree.val l.isLt (tree.isLt.trans_le (Nat.pow_le_pow_right (by norm_num) ((bits_le l).trans (by norm_num)))) []
     obtain ⟨_, f2, f3, _⟩ := okb_sound (ok_ht l.val l.isLt).1
-    refine ⟨fun j j' i i' n n' a a' b b' => a1 j j' i i' n n' a a' b b', a2, f2, f3, (ok_ht l.val l.isLt).2, hard_le.1 l, ?_⟩
+    refine ⟨fun j j' i i' n n' a a' b b' => a1 j j' i i' n n' a a' b b', a2, f2, f3, (ok_ht l.val l.isLt).2.2, hard_le.1 l, ?_⟩
     fin_cases l
     exacts [err_ht0, err_ht1, err_ht2, err_ht3]
   | fts pos =>
@@ -161,7 +161,7 @@ theorem tree_facts (t : STree) (lv : Nat → Nat → Node × Node) : AskInjAt �
     change Match.errF (1 / 2 ^ 126) (shp (ftsShape (posULog pos.val))) ≤ 1 / 2 ^ 31
     generalize posULog pos.val = u at h4 h7
     interval_cases u
-    exacts [err_fts4, err_fts5, err_fts6]
+    exacts [err_fts4.trans (by norm_num), err_fts5.trans (by norm_num), err_fts6.trans (by norm_num)]
 
 /-- **Search failure of one tree**, on a uniform stream. -/
 theorem pair_fail (t : STree) : S2795.BudF.pr (fun f : TimeN → BitVec 256 => pairOf f t = none) ≤ ENNReal.ofReal (wT t) := by

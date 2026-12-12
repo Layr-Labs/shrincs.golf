@@ -5,11 +5,11 @@ set_option Elab.async false
 Imports `PairES2` only so that the two never build at once (memory, `check-cost.md` section 2). -/
 namespace P512G
 set_option maxRecDepth 1000000
-/- Code (5,6,8,8), leaves that part at level 1. -/
-clit B01 := gTB N0 [5,6,8,8] 1
-clit C01 := gTC N0 [5,6,8,8] 1
-theorem B01_eq : gTB N0 [5,6,8,8] 1 = B01 := e5_eq _ _ (by decide +kernel)
-theorem C01_eq : gTC N0 [5,6,8,8] 1 = C01 := e6_eq _ _ (by decide +kernel)
+/- Code (4,6,8,8), leaves that part at level 1. -/
+clit B01 := gTB N0 [4,6,8,8] 1
+clit C01 := gTC N0 [4,6,8,8] 1
+theorem B01_eq : gTB N0 [4,6,8,8] 1 = B01 := e5_eq _ _ (by decide +kernel)
+theorem C01_eq : gTC N0 [4,6,8,8] 1 = C01 := e6_eq _ _ (by decide +kernel)
 end P512G
 /-! Checked tables (made by gen.py) -/
 namespace P512G

@@ -28,15 +28,6 @@ theorem hdr_nonce (kind layer idx1 idx2 n : Nat) (hn : n < 128) :
   refine congrArg _ ?_
   omega
 
-/-- The nonce of the round-0 owner root in the `idx1` field of its header (`wireRootN`). -/
-theorem hdr_root (n : Nat) (hn : n < 4096) :
-    packHdr0 0 KIND_BGS_NODE 0 0 0 0 0 ||| (BitVec.ofNat 64 n <<< 16) = packHdr0 0 KIND_BGS_NODE 0 n 0 0 0 := by
-  have k5 : KIND_BGS_NODE = 5 := rfl
-  unfold packHdr0
-  rw [k5, bv_or_shift_eq_add (k := 16) (by norm_num) (by omega) (by omega)]
-  refine congrArg _ ?_
-  omega
-
 /-- The joined node. -/
 def joined (v b : Nat) (cur : Node) : Node := BitVec.ofNat 129 (v + cur.toNat % 2 ^ b)
 
@@ -73,7 +64,7 @@ theorem slotBits_le (p : HTPos) (j : Nat) : (slotBits p).getD j 0 ≤ 19 := by
   simp only [slotBits, List.mem_append, List.mem_map, List.mem_flatMap] at hx
   rcases hx with ⟨k, -, rfl⟩ | ⟨l, -, k, -, rfl⟩
   · unfold ftsBits; split_ifs <;> [decide; exact mBit_le _ _]
-  · unfold layBits; split_ifs <;> [exact Nat.zero_le _; exact mBit_le _ _]
+  · rw [layBits, if_neg (Nat.succ_ne_zero _)]; exact mBit_le _ _
 
 theorem slotBase_ok (p : HTPos) (sg : ParsedSig) (hh : ∀ j, sg.hi j < 144) (j : Nat) :
     slotBase p sg j % 2 ^ (slotBits p).getD j 0 = 0 ∧ slotBase p sg j + 2 ^ (slotBits p).getD j 0 ≤ 2 ^ 128 := by

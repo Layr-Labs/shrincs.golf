@@ -91,16 +91,10 @@ theorem muLo_eq : muLo' = Sheet.muLo := by
   change _ = Sheet.sh 1 k * (lo 1 Sheet.Mt k : ℚ) / 2 ^ 320
   ring
 
-theorem heavy_eq : heavy = Match2769.heavyM := by
-  unfold heavy Match2769.heavyM
-  congr 1; funext k
-  change _ = Sheet.sh 1 k * (lo 1 Sheet.Hc k : ℚ) / 2 ^ 260
-  ring
-
-theorem value_le : Sheet.c + (Sheet.acc ^ 2 * (varD + Sheet.muLo ^ 2 / 10 ^ 6) + Sheet.shift ^ 2) / (4 * (Sheet.c - Sheet.acc * (Sheet.muLo - heavy) + Sheet.shift)) +
-    Sheet.acc * heavy + Sheet.acc * (Sheet.muHi + Sheet.fire / Sheet.acc) ≤ Sheet.Bs + Sheet.fire := by
+theorem value_le : Sheet.c + (Sheet.acc ^ 2 * (varD + Sheet.muLo ^ 2 / 10 ^ 6) + Sheet.shift ^ 2) / (4 * (Sheet.c - Sheet.acc * Sheet.muLo + Sheet.shift)) +
+    Sheet.acc * (heavy + Sheet.muHi + Sheet.fire / Sheet.acc) ≤ Sheet.Bs + Sheet.fire := by
   obtain ⟨ha, -, -, -, hD, -⟩ := value_nums
-  have e1 : Sheet.c - Sheet.acc * (Sheet.muLo - heavy) + Sheet.shift = Sheet.D := by unfold Sheet.shift; rw [heavy_eq]; ring
+  have e1 : Sheet.c - Sheet.acc * Sheet.muLo + Sheet.shift = Sheet.D := by unfold Sheet.shift; ring
   have e2 : Sheet.off = Sheet.s3 fun k => Sheet.sh 1 k * (Sheet.slot k / Sheet.Y 1 / (Sheet.own k * 2 ^ 44 : Nat)) * lo 1 Sheet.Pu k / 2 ^ 440 := by
     unfold Sheet.off
     congr 1; funext k
@@ -135,7 +129,7 @@ theorem value_le : Sheet.c + (Sheet.acc ^ 2 * (varD + Sheet.muLo ^ 2 / 10 ^ 6) +
   rw [e1]
   have e5 : Sheet.acc * (Sheet.fire / Sheet.acc) = Sheet.fire := mul_div_cancel₀ _ ha.ne'
   unfold Sheet.Bs
-  rw [mul_add Sheet.acc Sheet.muHi, e5]
+  rw [mul_add Sheet.acc (heavy + Sheet.muHi), e5]
   generalize Sheet.off = o at *
   generalize Sheet.path = w at *
   generalize Sheet.muHi = hh at *
@@ -148,76 +142,6 @@ theorem value_le : Sheet.c + (Sheet.acc ^ 2 * (varD + Sheet.muLo ^ 2 / 10 ^ 6) +
   have x1 : (a ^ 2 * (vv + mm ^ 2 / 10 ^ 6) + ss ^ 2) / (4 * D) = a ^ 2 * vv / (4 * D) + (a ^ 2 * (mm ^ 2 / 10 ^ 6) + ss ^ 2) / (4 * D) := by ring
   have x2 : (a ^ 2 * (o + mm ^ 2 / 10 ^ 6) + ss ^ 2) / (4 * D) = a ^ 2 * o / (4 * D) + (a ^ 2 * (mm ^ 2 / 10 ^ 6) + ss ^ 2) / (4 * D) := by ring
   rw [x1, x2]; linarith
-
-
-private theorem evc_mul {α : Type} (mx : ProbComp α) (c : ℝ≥0∞) (g : α → ℝ≥0∞) :
-    expectedValue mx (fun x => c * g x) = c * expectedValue mx g := by
-  simp only [mul_comm c]; exact expectedValue_mul_const mx g c
-
-/-- `S2795.Cen.ev_max_le_centred_ofReal` with one JOINT mean hypothesis `E fLo + E fH ≤ muR` for the low part and the heavy part
-(`E fH ≤ hR`), instead of separate ones: the heavy mean is charged once. With `x = E fH` the low part has mean at most `muR - x`; the
-centred bound is taken with the shift `s + aR (hR - x)`, so its denominator is `cR - aR (muR - hR) + s` for every `x`, and the
-extra square term is at most `aR (hR - x)` when `2 s + aR hR ≤ 4 (cR - aR (muR - hR) + s)`. -/
-theorem ev_max_le_joint {α : Type} (mx : ProbComp α)
-    {cR aR muR hR vR muHiR s : ℝ} (ha : 0 ≤ aR) (hh : 0 ≤ hR) (hlo : hR ≤ muR) (hloc : aR * muR < cR)
-    (hv : 0 ≤ vR) (hhi : 0 ≤ muHiR) (hs : 0 ≤ s) (hq : 2 * s + aR * hR ≤ 4 * (cR - aR * (muR - hR) + s))
-    (f fLo fH fR : α → ℝ≥0∞)
-    (hsplit : ∀ x, f x ≤ fLo x + (fH x + fR x))
-    (hJ : expectedValue mx fLo + expectedValue mx fH ≤ ENNReal.ofReal muR)
-    (hLo2 : expectedValue mx (fun x => fLo x ^ 2) ≤ expectedValue mx fLo ^ 2 + ENNReal.ofReal vR)
-    (hH : expectedValue mx fH ≤ ENNReal.ofReal hR)
-    (hHi : expectedValue mx fR ≤ ENNReal.ofReal muHiR) :
-    expectedValue mx (fun x => max (ENNReal.ofReal cR) (ENNReal.ofReal aR * f x)) ≤
-      ENNReal.ofReal (cR + (aR ^ 2 * vR + s ^ 2) / (4 * (cR - aR * (muR - hR) + s)) + aR * hR + aR * muHiR) := by
-  obtain ⟨x, hx0, hxE⟩ : ∃ x : ℝ, 0 ≤ x ∧ expectedValue mx fH = ENNReal.ofReal x :=
-    ⟨_, ENNReal.toReal_nonneg, (ENNReal.ofReal_toReal (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hH)).symm⟩
-  rw [hxE] at hJ hH
-  have hxh : x ≤ hR := (ENNReal.ofReal_le_ofReal_iff hh).mp hH
-  have hm0 : 0 ≤ muR := hh.trans hlo
-  have hxm : x ≤ muR := (ENNReal.ofReal_le_ofReal_iff hm0).mp (le_add_self.trans hJ)
-  have hL1 : expectedValue mx fLo ≤ ENNReal.ofReal (muR - x) := by
-    rw [ENNReal.ofReal_sub _ hx0]
-    exact ENNReal.le_sub_of_add_le_right ENNReal.ofReal_ne_top hJ
-  have hax : 0 ≤ aR * x := mul_nonneg ha hx0
-  have hau : 0 ≤ aR * (hR - x) := mul_nonneg ha (by linarith)
-  have hamx : aR * (muR - x) ≤ aR * muR := mul_le_mul_of_nonneg_left (by linarith) ha
-  have hamh : aR * (muR - hR) ≤ aR * muR := mul_le_mul_of_nonneg_left (by linarith) ha
-  have hmu : 0 ≤ aR * (muR - x) := mul_nonneg ha (by linarith)
-  have hmuc : aR * (muR - x) < cR := lt_of_le_of_lt hamx hloc
-  have hs' : 0 ≤ s + aR * (hR - x) := by linarith
-  have hc : 0 ≤ cR := le_trans (mul_nonneg ha hm0) hloc.le
-  have ht : 0 < cR - aR * (muR - hR) + s := by linarith
-  have hden : cR - aR * (muR - x) + (s + aR * (hR - x)) = cR - aR * (muR - hR) + s := by ring
-  have hpt : ∀ y, max (ENNReal.ofReal cR) (ENNReal.ofReal aR * f y) ≤
-      max (ENNReal.ofReal cR) (ENNReal.ofReal aR * fLo y) + ENNReal.ofReal aR * (fH y + fR y) := fun y =>
-    max_le ((le_max_left _ _).trans le_self_add)
-      ((mul_le_mul' le_rfl (hsplit y)).trans
-        (by rw [mul_add]; exact add_le_add (le_max_right _ _) le_rfl))
-  have hmain := ShrincsGolfCandidate.S2795.Cen.ev_max_le_shift mx hmu hmuc (by positivity : 0 ≤ aR ^ 2 * vR) hs'
-    (fun y => ENNReal.ofReal aR * fLo y)
-    (by rw [evc_mul, ENNReal.ofReal_mul ha]; gcongr)
-    (by
-      simp only [mul_pow]
-      rw [evc_mul, evc_mul, mul_pow, ENNReal.ofReal_mul (by positivity),
-        ENNReal.ofReal_pow ha, ← mul_add]
-      gcongr)
-  rw [hden] at hmain
-  have hR' : ENNReal.ofReal aR * (expectedValue mx fH + expectedValue mx fR) ≤ ENNReal.ofReal (aR * (x + muHiR)) := by
-    rw [hxE, ENNReal.ofReal_mul ha, ENNReal.ofReal_add hx0 hhi]; gcongr
-  refine (expectedValue_mono mx hpt).trans ?_
-  rw [expectedValue_add, evc_mul, expectedValue_add]
-  have hA : 0 ≤ cR + (aR ^ 2 * vR + (s + aR * (hR - x)) ^ 2) / (4 * (cR - aR * (muR - hR) + s)) :=
-    add_nonneg hc (div_nonneg (by positivity) (by linarith))
-  refine (add_le_add hmain hR').trans ?_
-  rw [← ENNReal.ofReal_add hA (mul_nonneg ha (by linarith))]
-  apply ENNReal.ofReal_le_ofReal
-  have key : (aR ^ 2 * vR + (s + aR * (hR - x)) ^ 2) / (4 * (cR - aR * (muR - hR) + s)) ≤
-      (aR ^ 2 * vR + s ^ 2) / (4 * (cR - aR * (muR - hR) + s)) + aR * (hR - x) := by
-    have h4p : (0 : ℝ) < 4 * (cR - aR * (muR - hR) + s) := by linarith
-    rw [div_add' _ _ _ h4p.ne', div_le_div_iff_of_pos_right h4p]
-    have h4 : 0 ≤ 4 * (cR - aR * (muR - hR) + s) - 2 * s - aR * (hR - x) := by nlinarith
-    nlinarith [mul_nonneg hau h4]
-  nlinarith [key]
 
 variable {S : Finset HTPos} {P : Prm Salt GoodDigest} {y : Nat}
 
@@ -259,7 +183,7 @@ theorem Zw_le : Sheet.Zw ≤ Sheet.Zm := by decide +kernel
 
 /-- **`strong_value`.** -/
 theorem strong_value_proof (hT : TableFacts) (hF : FireFact) (S : Finset HTPos) (P : Prm Salt GoodDigest) (hP : IsKey S P) (hM : Sheet.Zm ≤ wgt S) :
-    MaxFormHyp P covL LIFETIME EARLY_CAPM cE (ofQ (Sheet.Bs + Sheet.fire)) := by
+    MaxFormHyp P covL LIFETIME EARLY_CAP cE (ofQ (Sheet.Bs + Sheet.fire)) := by
   have hy : 1 < 3 := by decide
   have hS : Sheet.Y 1 ≤ wgt S := hM
   have hW : 0 < wgt S := (Y_facts 1 hy).1.trans_le hS
@@ -306,29 +230,6 @@ theorem strong_value_proof (hT : TableFacts) (hF : FireFact) (S : Finset HTPos) 
     rw [e, ← lo_eq]
     exact ev_loads hP hy hS p _ (fun l => (h0 _ (sh_lt p) l).2) (hzero _ (sh_lt p)).2 (by decide) (fun l hl => (hz _ (sh_lt p) l hl).2)
       (fun i => Sheet.at2 Sheet.Hc p.sh i * (1 / 2 ^ 140)) fun i hi => ((hm _ (sh_lt p) (i + 1) (by omega)).1).trans (le_of_eq (by ring))
-  -- joint mean of the light and the heavy part: LT + HV = covDir at loads ≤ 28
-  have hle2 : ∀ k < 3, ∀ l, LT k l + HV k l ≤ covDir (Sheet.own k) (lst l) := fun k hk l => by
-    rcases Nat.lt_or_ge 28 l.length with h | h
-    · rw [(hz k hk l h).1, (hz k hk l h).2, add_zero]; exact covDir_nonneg _ _
-    · exact le_of_eq (hsp k hk l h).symm
-  have mJ0 : expectedValue (tape P) (fun t => ∑ p, rr S p * ofQ (LT p.sh (chs p t) + HV p.sh (chs p t))) ≤ ofQ Sheet.muLo := by
-    rw [← muLo_eq]
-    refine ev_all hy hS _ (fun k => lo 1 Sheet.Mt k / 2 ^ 120 * (1 / 2 ^ 200)) (fun k _ => by positivity) fun p => ?_
-    rw [← lo_eq]
-    refine ev_loads hP hy hS p (fun l => LT p.sh l + HV p.sh l) (fun l => add_nonneg (h0 _ (sh_lt p) l).1 (h0 _ (sh_lt p) l).2)
-      (by simp only [(hzero _ (sh_lt p)).1, (hzero _ (sh_lt p)).2, add_zero]) (by decide)
-      (fun l hl => by simp only [(hz _ (sh_lt p) l hl).1, (hz _ (sh_lt p) l hl).2, add_zero])
-      (fun i => Sheet.at2 Sheet.Mt p.sh i * (1 / 2 ^ 200)) fun i hi => ?_
-    refine (umean_mono fun H => hle2 _ (sh_lt p) _).trans ((mean_le hT (sh_lt p) (by omega)).trans (le_of_eq ?_))
-    unfold mB; rw [if_pos (by omega)]; ring
-  have mJ : expectedValue (tape P) (fun t => ∑ p, rr S p * ofQ (LT p.sh (chs p t))) +
-      expectedValue (tape P) (fun t => ∑ p, rr S p * ofQ (HV p.sh (chs p t))) ≤ ofQ Sheet.muLo := by
-    have e : ∀ t, (∑ p, rr S p * ofQ (LT p.sh (chs p t))) + (∑ p, rr S p * ofQ (HV p.sh (chs p t))) =
-        ∑ p, rr S p * ofQ (LT p.sh (chs p t) + HV p.sh (chs p t)) := fun t => by
-      rw [← Finset.sum_add_distrib]; refine Finset.sum_congr rfl fun p _ => ?_
-      rw [qadd (h0 _ (sh_lt p) _).1 (h0 _ (sh_lt p) _).2, mul_add]
-    have h := (expectedValue_mono (tape P) (fun t => (e t).le)).trans mJ0
-    rw [expectedValue_add] at h; exact h
   have hmu0 : 0 ≤ Sheet.muLo := by rw [← muLo_eq]; exact s3_nonneg 1 fun k => by positivity
   have hv0 : 0 ≤ varD := s3_nonneg 1 fun k => by positivity
   have hh0 : 0 ≤ heavy := s3_nonneg 1 fun k => by positivity
@@ -377,22 +278,13 @@ theorem strong_value_proof (hT : TableFacts) (hF : FireFact) (S : Finset HTPos) 
     · rw [hsp _ (sh_lt p) l h, qadd (h0 _ (sh_lt p) l).1 (h0 _ (sh_lt p) l).2]
       exact add_le_add le_rfl le_self_add
   have hfa : 0 ≤ Sheet.fire / Sheet.acc := div_nonneg hf ha.le
-  have hsplit' : ∀ t, cov P covL t ≤ (∑ p, rr S p * ofQ (LT p.sh (chs p t))) +
-      ((∑ p, rr S p * ofQ (HV p.sh (chs p t))) + (((∑ p, rr S p * ofQ (covR 28 p.sh (chs p t))) + top S t) + nd P t)) := fun t =>
-    (hsplit t).trans_eq (by rw [add_assoc])
-  obtain ⟨hhm, hq0⟩ := Match2769.joint_main
-  rw [← heavy_eq] at hhm hq0
-  have e1 : Sheet.c - Sheet.acc * (Sheet.muLo - heavy) + Sheet.shift = Sheet.D := by unfold Sheet.shift; rw [heavy_eq]; ring
-  have hq : 2 * Sheet.shift + Sheet.acc * heavy ≤ 4 * (Sheet.c - Sheet.acc * (Sheet.muLo - heavy) + Sheet.shift) := by
-    rw [e1]; exact hq0
-  have main := ev_max_le_joint (tape P) (cR := (Sheet.c : ℝ)) (aR := (Sheet.acc : ℝ)) (muR := (Sheet.muLo : ℝ)) (hR := (heavy : ℝ))
-    (vR := ((varD + Sheet.muLo ^ 2 / 10 ^ 6 : ℚ) : ℝ)) (muHiR := ((Sheet.muHi + Sheet.fire / Sheet.acc : ℚ) : ℝ)) (s := (Sheet.shift : ℝ))
-    (by exact_mod_cast ha.le) (by exact_mod_cast hh0) (by exact_mod_cast hhm) (by exact_mod_cast hac)
-    (by exact_mod_cast (by positivity : 0 ≤ varD + Sheet.muLo ^ 2 / 10 ^ 6))
-    (by exact_mod_cast add_nonneg hH.2 hfa) (by exact_mod_cast hs) (by exact_mod_cast hq) (cov P covL) _ _ _ hsplit' mJ m4 m3 (by
+  have main := ev_max_le_centred_ofReal (tape P) (cR := (Sheet.c : ℝ)) (aR := (Sheet.acc : ℝ)) (muLoR := (Sheet.muLo : ℝ))
+    (vLoR := ((varD + Sheet.muLo ^ 2 / 10 ^ 6 : ℚ) : ℝ)) (muHiR := ((heavy + Sheet.muHi + Sheet.fire / Sheet.acc : ℚ) : ℝ)) (s := (Sheet.shift : ℝ))
+    (by exact_mod_cast ha.le) (by exact_mod_cast hmu0) (by exact_mod_cast hac) (by exact_mod_cast (by positivity : 0 ≤ varD + Sheet.muLo ^ 2 / 10 ^ 6))
+    (by exact_mod_cast add_nonneg (add_nonneg hh0 hH.2) hfa) (by exact_mod_cast hs) (cov P covL) _ _ hsplit m1 m4 (by
       change _ ≤ ofQ _
-      rw [expectedValue_add, expectedValue_add, qadd hH.2 hfa]
-      exact add_le_add hH.1 (fire_div hF hP (Zw_le.trans hM)))
+      rw [expectedValue_add, expectedValue_add, expectedValue_add, qadd (add_nonneg hh0 hH.2) hfa, qadd hh0 hH.2]
+      exact add_le_add (add_le_add m3 hH.1) (fire_div hF hP (Zw_le.trans hM)))
   refine main.trans (ENNReal.ofReal_le_ofReal ?_)
   exact_mod_cast value_le
 

@@ -18,7 +18,7 @@ open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCan
 open ShrincsGolfCandidate.S2769.Security (FailLaw alive leafOf pLeaf ofQ)
 open ShrincsGolfCandidate.S2795.BudF (pr pr_mono pr_equiv pr_prod sum_div_card_le)
 open ShrincsGolfCandidate.S2795.Red (CtrN ctrN finite_bitVec256)
-open ShrincsGolfCandidate.S2769.Red.PkACD (finite_sTree SiteTab StartTab MidTab finite_siteTab finite_startTab finite_midTab)
+open ShrincsGolfCandidate.S2769.Red.PkACD (finite_sTree SiteTab StartTab finite_siteTab finite_startTab)
 open ShrincsGolfCandidate.S2769.CapU (key key_inj pF Low Free joinS joinS_self joinS_free joinS_low Hi Qm placesOf wordsH pr_part)
 open scoped BigOperators ENNReal
 
@@ -44,15 +44,15 @@ theorem mem_alive {W : CWords} {p : HTPos} : p ∈ alive (failsOf W) ↔ AliveAt
 /-! ### Independence -/
 
 /-- The secrets without the streams below the leaves of layers 1 to 3. -/
-abbrev RestP : Type := SecretKey × StartTab × SiteTab × (Free → TimeN → BitVec 256) × BitVec 256 × MidTab
+abbrev RestP : Type := SecretKey × StartTab × SiteTab × (Free → TimeN → BitVec 256) × BitVec 256
 
 /-- Secrets, counter table and unused digest answers: the rest, and the table that the leaves read. -/
 noncomputable def splitHi : (Plant × CtrTab) × (Qm → BitVec 256) ≃ RestP × (Hi Qm → BitVec 256) where
-  toFun x := ((x.1.1.key, (x.1.1.gs, x.1.1.co), x.1.1.av, fun y => x.1.1.sr y.1, x.1.1.rt, x.1.1.mid), Sum.elim (fun y => x.1.1.sr y.1.1 y.2) (Sum.elim (fun y => x.1.2 y.1 y.2) x.2))
-  invFun x := ((⟨x.1.1, x.1.2.1.1, x.1.2.1.2, x.1.2.2.1, joinS x.1.2.2.2.1 fun y i => x.2 (.inl (y, i)), x.1.2.2.2.2.1, x.1.2.2.2.2.2⟩, fun w c => x.2 (.inr (.inl (w, c)))), fun d => x.2 (.inr (.inr d)))
+  toFun x := ((x.1.1.key, (x.1.1.gs, x.1.1.co), x.1.1.av, fun y => x.1.1.sr y.1, x.1.1.rt), Sum.elim (fun y => x.1.1.sr y.1.1 y.2) (Sum.elim (fun y => x.1.2 y.1 y.2) x.2))
+  invFun x := ((⟨x.1.1, x.1.2.1.1, x.1.2.1.2, x.1.2.2.1, joinS x.1.2.2.2.1 fun y i => x.2 (.inl (y, i)), x.1.2.2.2.2⟩, fun w c => x.2 (.inr (.inl (w, c)))), fun d => x.2 (.inr (.inr d)))
   left_inv x := by
-    obtain ⟨⟨⟨k, gs, co, av, sr, rt, md⟩, raw⟩, g⟩ := x
-    exact congrArg (fun s => ((Plant.mk k gs co av s rt md, raw), g)) (joinS_self sr)
+    obtain ⟨⟨⟨k, gs, co, av, sr, rt⟩, raw⟩, g⟩ := x
+    exact congrArg (fun s => ((Plant.mk k gs co av s rt, raw), g)) (joinS_self sr)
   right_inv x := Prod.ext (Prod.ext rfl (Prod.ext rfl (Prod.ext rfl (Prod.ext (funext fun y => joinS_free x.1.2.2.2.1 (fun y i => x.2 (.inl (y, i))) y.2) rfl)))) (by
     funext k
     rcases k with ⟨y, i⟩ | k | k
@@ -64,7 +64,7 @@ theorem words_split (x : (Plant × CtrTab) × (Qm → BitVec 256)) : wordsH Qm (
   congrArg (fun s => wordsOf s x.1.2) (joinS_self x.1.1.sr)
 
 theorem words_fail [Fintype (Plant × CtrTab)] (F : Finset WotsLeaf) : pr (fun x : Plant × CtrTab => ∀ w ∈ F, wordsOf x.1.sr x.2 w = none) ≤ ∏ w ∈ F, pF w.l.val := by
-  have := finite_siteTab; have := finite_startTab; have := finite_sTree; have := finite_bitVec256; have := finite_wotsLeaf; have := finite_midTab
+  have := finite_siteTab; have := finite_startTab; have := finite_sTree; have := finite_bitVec256; have := finite_wotsLeaf
   have : Finite SecretKey := finite_bitVec256
   have : Nonempty CoefTab := ⟨fun _ _ => ⟨0, pF_pos⟩⟩
   let _ : Fintype WotsLeaf := Fintype.ofFinite _

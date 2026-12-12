@@ -1,4 +1,3 @@
-import ShrincsGolfCandidate.Match.SaltCore
 import ShrincsGolfCandidate.Match.RedBillDet7
 import ShrincsGolfCandidate.Match.RedPkJKey
 import ShrincsGolfCandidate.Match.RedPkJMain
@@ -12,14 +11,14 @@ import ShrincsGolfCandidate.Match.RedPkJMain
 namespace ShrincsGolfCandidate.S2769.Red.PkJ
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
-open ShrincsGolfCandidate.S2769.SaltCore
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Red ShrincsGolfCandidate.S2769.Red.PkG
-open ShrincsGolfCandidate.S2769.Security (cE covL IsKey keyCost halfCost FailLaw alive ofQ ofQ_add ofQ_mul ofQ_mono HalfBad RootBad histAt histAt_mono covL_mono tape)
+open ShrincsGolfCandidate.S2769.Security (Salt cE covL IsKey keyCost halfCost FailLaw alive ofQ ofQ_add ofQ_mul ofQ_mono HalfBad RootBad histAt histAt_mono covL_mono tape)
 open ShrincsGolfCandidate.Bgs4.Ext2899
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97 (Prm)
 open ShrincsGolfCandidate.S2795.Eager
-open ShrincsGolfCandidate.S2795.Security.Proj (evalSPMF_bind_congr_support sampleFnD sampleFnD_absorb tab tab_absorb mem_support_tab swap2 HashAbsorbs absorbs_unique absorbs_tableDraw unifFiber mem_support_unifFiber unif_fiber_split_bind probEvent_unifFiber finMsg cnt cnt_eq cnt_congr prob_unifFiber sum_fst Tape coinOf tapeList coinLaw TS TS_absorb coinOf_update fixed_hash exists_union ind_mono)
-open ShrincsGolfCandidate.S2795.Wire (wireHMsg wireHMsg_inj)
+open ShrincsGolfCandidate.S2795.Security.Proj (evalSPMF_bind_congr_support sampleFnD sampleFnD_absorb tab tab_absorb mem_support_tab swap2 HashAbsorbs absorbs_unique absorbs_tableDraw unifFiber
+  mem_support_unifFiber unif_fiber_split_bind probEvent_unifFiber finMsg cnt cnt_eq cnt_congr
+  prob_unifFiber sum_fst Tape coinOf tapeList coinLaw TS TS_absorb coinOf_update fixed_hash exists_union ind_mono)
 open ShrincsGolfCandidate.S2795.Red (finite_bitVec256)
 open ShrincsGolfCandidate.S2795.Transfer
 open ShrincsGolfCandidate.S2795.Budgets (extend tableDraw)
@@ -45,7 +44,7 @@ noncomputable def callT (H : Hash) (st : DetSt) (q : Query) : BitVec 256 × DetS
 
 /-- `detSign` on the hash `H`. -/
 noncomputable def signV (H : Hash) (st : DetSt) (m : Message) : Option Sig × DetSt :=
-  signDone w raw st m ((firstV (fun i => dK w raw (H (wireHMsg (widen (rAtM (rOfAnsM (pm m)) i)) m))) M_FTS 0).map fun y => (rAtM (rOfAnsM (pm m)) y.1, y.2))
+  signDone w raw st m ((firstV (fun i => dK w raw (H (wireHMsg96 (rAt (rOfAns (pm m)) i) m))) M_FTS 0).map fun y => (rAt (rOfAns (pm m)) y.1, y.2))
 
 /-- `detRun` on the hash `H` and the coins `tp`: the state at the end. -/
 noncomputable def runV (H : Hash) (tp : Tape) {α : Type} : OracleComp FSpec α → ℕ → ℕ → ℕ → DetSt → DetSt :=
@@ -64,7 +63,7 @@ noncomputable def player (g : Hash) (fib : FibTab) (tp : Tape) {α : Type} : Ora
   OracleComp.construct (fun _ _ _ => .done) fun q _ next i st =>
     match q, next with
     | .inl (.inl n), next => next (coinOf tp i n) (i + 1) st
-    | .inl (.inr q), next => match hMsgFrameM q with
+    | .inl (.inr q), next => match hMsgFrame96 q with
       | some (r, m) => .hq (ofR r) m fun o => next (fib ((r, m), o)) i (st.record (wordsOf w.sr raw) q (fib ((r, m), o)))
       | none => .other (next (callT w raw g st q).1 i (callT w raw g st q).2)
     | .inr m, next => .sign m fun o => next (signDone w raw st m (o.map fun y => (toR y.1, y.2))).1 i (signDone w raw st m (o.map fun y => (toR y.1, y.2))).2
@@ -72,17 +71,17 @@ end
 
 /-! ### States in step -/
 
-theorem record_hMsg (W : CWords) (st : DetSt) {q : Query} {r : MRVal} {m : Message} (h : hMsgFrameM q = some (r, m)) (y : BitVec 256) :
+theorem record_hMsg (W : CWords) (st : DetSt) {q : Query} {r : RVal} {m : Message} (h : hMsgFrame96 q = some (r, m)) (y : BitVec 256) :
     st.record W q y = { st with msgs := (r, m, y) :: st.msgs } := by unfold DetSt.record; rw [h]
 
-theorem record_other (W : CWords) (st : DetSt) {q : Query} (h : hMsgFrameM q = none) (y : BitVec 256) :
+theorem record_other (W : CWords) (st : DetSt) {q : Query} (h : hMsgFrame96 q = none) (y : BitVec 256) :
     (st.record W q y).sigs = st.sigs ∧ (st.record W q y).msgs = st.msgs ∧ (st.record W q y).checks.length ≤ st.checks.length + 1 := by
   unfold DetSt.record; rw [h]; dsimp only
   split_ifs
   · exact ⟨rfl, rfl, Nat.le_succ _⟩
   · exact ⟨rfl, rfl, le_rfl⟩
 
-theorem callT_other (w : Plant) (raw : CtrTab) (H : Hash) (st : DetSt) {q : Query} (h : hMsgFrameM q = none) :
+theorem callT_other (w : Plant) (raw : CtrTab) (H : Hash) (st : DetSt) {q : Query} (h : hMsgFrame96 q = none) :
     (callT w raw H st q).2.sigs = st.sigs ∧ (callT w raw H st q).2.msgs = st.msgs ∧ (callT w raw H st q).2.checks.length ≤ st.checks.length + 1 := by
   unfold callT
   cases openAns w raw st.sd (st.sw (wordsOf w.sr raw)) q with
@@ -121,7 +120,7 @@ theorem J.sd {st : DetSt} {c : Core Salt Message GoodDigest} (j : J w pm raw T s
   obtain ⟨s, hs, rfl⟩ := List.mem_map.1 hx; exact j.sigs s hs
 
 /-- One digest query. -/
-theorem J.hash {st : DetSt} {c : Core Salt Message GoodDigest} (j : J w pm raw T st c) (r : MRVal) (m : Message) (y : BitVec 256) (hy : dK w raw y = T (ofR r, m)) :
+theorem J.hash {st : DetSt} {c : Core Salt Message GoodDigest} (j : J w pm raw T st c) (r : RVal) (m : Message) (y : BitVec 256) (hy : dK w raw y = T (ofR r, m)) :
     (ehqLookup T (ofR r) m (etouch (decPrm (dK w raw)) m (r0Of pm) T c)).1 = T (ofR r, m) ∧
       J w pm raw T { st with msgs := (r, m, y) :: st.msgs } (ehqLookup T (ofR r) m (etouch (decPrm (dK w raw)) m (r0Of pm) T c)).2 := by
   obtain ⟨t1, t2, t3, t4⟩ := etouch_props (decPrm (dK w raw)) m (r0Of pm) T c j.tinv
@@ -134,7 +133,7 @@ theorem J.hash {st : DetSt} {c : Core Salt Message GoodDigest} (j : J w pm raw T
     exact ⟨a, fun g hg => (b g hg).imp (G.seen _) (G.signed _ _)⟩
 
 /-- One signature: both signers stop at the same salt and digest. -/
-theorem J.sign {H : Hash} (hH : ∀ r m, dK w raw (H (wireHMsg (widen r) m)) = T (ofR r, m)) {st : DetSt} {c : Core Salt Message GoodDigest}
+theorem J.sign {H : Hash} (hH : ∀ r m, dK w raw (H (wireHMsg96 r m)) = T (ofR r, m)) {st : DetSt} {c : Core Salt Message GoodDigest}
     (j : J w pm raw T st c) (m : Message) :
     signDone w raw st m ((esignLookup T m (etouch (decPrm (dK w raw)) m (r0Of pm) T c)).1.map fun y => (toR y.1, y.2)) = signV w pm raw H st m ∧
       J w pm raw T (signV w pm raw H st m).2 (esignLookup T m (etouch (decPrm (dK w raw)) m (r0Of pm) T c)).2 := by
@@ -145,9 +144,9 @@ theorem J.sign {H : Hash} (hH : ∀ r m, dK w raw (H (wireHMsg (widen r) m)) = T
   have hh := t1.hon m t2
   rw [show (decPrm (dK w raw)).T = M_FTS from rfl] at hh
   have e1 : (esignLookup T m c1).1.map (fun y => (toR y.1, y.2)) =
-      (firstV (fun i => dK w raw (H (wireHMsg (widen (rAtM (rOfAnsM (pm m)) i)) m))) M_FTS 0).map fun y => (rAtM (rOfAnsM (pm m)) y.1, y.2) := by
+      (firstV (fun i => dK w raw (H (wireHMsg96 (rAt (rOfAns (pm m)) i) m))) M_FTS 0).map fun y => (rAt (rOfAns (pm m)) y.1, y.2) := by
     rw [q1, hh, walk_first m (r0Of pm m) T M_FTS 0 _ fun p hp => absurd rfl hp, Option.map_map]
-    have eL : ∀ i, (decPrm (dK w raw)).line (r0Of pm m) i = ofR (rAtM (rOfAnsM (pm m)) i) := fun i => (ofR_rAt _ _).symm
+    have eL : ∀ i, (decPrm (dK w raw)).line (r0Of pm m) i = ofR (rAt (rOfAns (pm m)) i) := fun i => (ofR_rAt _ _).symm
     simp only [eL, ← hH]
     congr 1; funext y; simp only [Function.comp, toR_ofR]
   have e2 : signDone w raw st m ((esignLookup T m c1).1.map fun y => (toR y.1, y.2)) = signV w pm raw H st m := by rw [e1]; rfl
@@ -190,8 +189,8 @@ theorem signV_checks (w : Plant) (pm : MsgTab) (raw : CtrTab) (H : Hash) (st : D
   | some y => exact (addSig_rest _ _).2
 
 /-- **Lock step.** `H` has the digest answers `fib` and `T`, and the other answers of `g`. -/
-theorem lock {H g : Hash} {fib : FibTab} (tp : Tape) (hH : ∀ r m, dK w raw (H (wireHMsg (widen r) m)) = T (ofR r, m))
-    (h1 : ∀ r m, H (wireHMsg (widen r) m) = fib ((r, m), T (ofR r, m))) (h2 : ∀ q, hMsgFrameM q = none → H q = g q) {α : Type} (p : OracleComp FSpec α) :
+theorem lock {H g : Hash} {fib : FibTab} (tp : Tape) (hH : ∀ r m, dK w raw (H (wireHMsg96 r m)) = T (ofR r, m))
+    (h1 : ∀ r m, H (wireHMsg96 r m) = fib ((r, m), T (ofR r, m))) (h2 : ∀ q, hMsgFrame96 q = none → H q = g q) {α : Type} (p : OracleComp FSpec α) :
     ∀ (i rem srem : ℕ) (st : DetSt) (c : Core Salt Message GoodDigest), J w pm raw T st c →
       J w pm raw T (runV w pm raw H tp p i rem srem st) (erun (decPrm (dK w raw)) (r0Of pm) T (player w raw g fib tp p i st) rem srem c).1 ∧
         (runV w pm raw H tp p i rem srem st).checks.length ≤
@@ -203,20 +202,20 @@ theorem lock {H g : Hash} {fib : FibTab} (tp : Tape) (hH : ∀ r m, dK w raw (H 
     rcases q with (n | q) | m
     · exact ih (coinOf tp i n) (i + 1) rem srem st c j
     · have eP : player w raw g fib tp ((liftM (OracleSpec.query (spec := FSpec) (.inl (.inr q))) : OracleComp FSpec _) >>= k) i st =
-          match hMsgFrameM q with
+          match hMsgFrame96 q with
           | some (r, m) => .hq (ofR r) m fun o => player w raw g fib tp (k (fib ((r, m), o))) i (st.record (wordsOf w.sr raw) q (fib ((r, m), o)))
           | none => .other (player w raw g fib tp (k (callT w raw g st q).1) i (callT w raw g st q).2) := rfl
       rw [eP]
       cases rem with
-      | zero => cases hMsgFrameM q <;> exact ⟨j, Nat.le_refl _⟩
+      | zero => cases hMsgFrame96 q <;> exact ⟨j, Nat.le_refl _⟩
       | succ rem =>
         have eR : runV w pm raw H tp ((liftM (OracleSpec.query (spec := FSpec) (.inl (.inr q))) : OracleComp FSpec _) >>= k) i (rem + 1) srem st =
           runV w pm raw H tp (k (callT w raw H st q).1) i rem srem (callT w raw H st q).2 := rfl
         rw [eR]
-        cases hq : hMsgFrameM q with
+        cases hq : hMsgFrame96 q with
         | some a =>
           obtain ⟨r, m⟩ := a
-          have eH : H q = fib ((r, m), T (ofR r, m)) := by rw [wireHMsg_of_hMsgFrameM hq]; exact h1 r m
+          have eH : H q = fib ((r, m), T (ofR r, m)) := by rw [wireHMsg96_of_hMsgFrame96 hq]; exact h1 r m
           have eC : callT w raw H st q = (fib ((r, m), T (ofR r, m)), { st with msgs := (r, m, fib ((r, m), T (ofR r, m))) :: st.msgs }) := by
             unfold callT; rw [openAns_hMsg hq]; dsimp only; rw [record_hMsg _ st hq, eH]
           obtain ⟨a1, a2⟩ := j.hash r m (fib ((r, m), T (ofR r, m))) (by rw [← h1]; exact hH r m)
@@ -311,22 +310,22 @@ theorem fixed_detCall (st : DetSt) (q : Query) : simulateQ (fixed H) (detCall w 
   | some a => rfl
   | none => dsimp only; rw [fixed_hash, simulateQ_pure]
 
-theorem fixed_findM (t3 : Nat → Nat) (W : CWords) (r0 : MRVal) (m : Message) : ∀ n i, simulateQ (fixed H) (findM t3 W r0 m n i) =
-    pure ((firstV (fun i => decKey t3 W (H (wireHMsg (widen (rAtM r0 i)) m))) n i).map fun y => (rAtM r0 y.1, y.2))
+theorem fixed_findM (t3 : Nat → Nat) (W : CWords) (r0 : RVal) (m : Message) : ∀ n i, simulateQ (fixed H) (findM t3 W r0 m n i) =
+    pure ((firstV (fun i => decKey t3 W (H (wireHMsg96 (rAt r0 i) m))) n i).map fun y => (rAt r0 y.1, y.2))
   | 0, _ => rfl
   | n + 1, i => by
     classical
     rw [findM, fixed_hash, firstV]
     have ih := fixed_findM t3 W r0 m n (i + 1)
-    cases hd : decodeHMsgTarget t3 (H (wireHMsg (widen (rAtM r0 i)) m)) with
+    cases hd : decodeHMsgTarget t3 (H (wireHMsg96 (rAt r0 i) m)) with
     | none =>
-      have e : decKey t3 W (H (wireHMsg (widen (rAtM r0 i)) m)) = none := by unfold decKey; rw [hd]; rfl
+      have e : decKey t3 W (H (wireHMsg96 (rAt r0 i) m)) = none := by unfold decKey; rw [hd]; rfl
       rw [e]; exact ih
     | some g =>
       by_cases ha : AliveAt W g.pos
-      · have e : decKey t3 W (H (wireHMsg (widen (rAtM r0 i)) m)) = some g := decKey_iff.2 ⟨hd, ha⟩
+      · have e : decKey t3 W (H (wireHMsg96 (rAt r0 i) m)) = some g := decKey_iff.2 ⟨hd, ha⟩
         rw [e]; dsimp only; rw [if_pos ha]; rfl
-      · have e : decKey t3 W (H (wireHMsg (widen (rAtM r0 i)) m)) = none := by
+      · have e : decKey t3 W (H (wireHMsg96 (rAt r0 i) m)) = none := by
           rw [Option.eq_none_iff_forall_ne_some]; intro g' h'
           obtain ⟨h1, h2⟩ := decKey_iff.1 h'
           rw [hd] at h1; exact ha (Option.some.inj h1 ▸ h2)
@@ -413,7 +412,7 @@ theorem Kept.call {n : ℕ} {st : DetSt} (h : Kept n st) (w : Plant) (raw : CtrT
   | some a => exact ⟨h.1.trans (Nat.le_succ _), h.2⟩
   | none =>
     dsimp only; unfold DetSt.record
-    cases hMsgFrameM q with
+    cases hMsgFrame96 q with
     | some a => exact ⟨h.1.trans (Nat.le_succ _), h.2⟩
     | none =>
       dsimp only; split_ifs

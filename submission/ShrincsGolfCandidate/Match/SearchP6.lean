@@ -65,9 +65,9 @@ theorem searchP_sign (sk : SecretKey) (msg : Message) : V zSign (signIdealS sear
 theorem searchP_key (sk : SecretKey) : V Match2769.zKey (keygenIdealS searchP sk) ∅ ≤ 2 ^ 16 := V_keygenS searchP_like sk
 
 /-- **The certificate**, from the three programs. -/
-theorem certificateP (hW : KeyW.Security.WinBill94) {layout : Layout} {image : Program → Riscv.Image} {C : Nat} (hadm : (ShrincsGolfCandidate.S2769.Top.sub69 layout image).Admission) (hok : ∀ p, Top.ProgOkP layout image p)
+theorem certificateP {layout : Layout} {image : Program → Riscv.Image} {C : Nat} (hadm : (ShrincsGolfCandidate.S2769.Top.sub69 layout image).Admission) (hok : ∀ p, Top.ProgOkP layout image p)
     (hcyc : (ShrincsGolfCandidate.S2769.Top.sub69 layout image).VerificationCycles C) (hclim : C ≤ S_BYTES * VERIFICATION_CYCLES_PER_BYTE) : ShrincsGolf.Certificate (ShrincsGolfCandidate.S2769.Top.sub69 layout image) C :=
-  Top.certificate_of_programs hW searchP_ref Top.again_ref searchP_sign searchP_key hadm hok hcyc hclim
+  Top.certificate_of_programs searchP_ref Top.again_ref searchP_sign searchP_key hadm hok hcyc hclim
 
 /-- The bound of `V_search2_le`. -/
 theorem V_searchP_le (c : Ctx) {t : Tr} {k : Nat} (ht : 0 < t.hard) (hc : AskInjAt c t k 0) (hf : Fits t k) (hw : WFt t) (hb : Bits t) (h1 : One c) {c0 : RCache}

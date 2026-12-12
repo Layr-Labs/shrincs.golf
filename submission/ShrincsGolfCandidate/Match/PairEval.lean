@@ -408,4 +408,68 @@ theorem check_sound {N K B s Y u : ℕ} {ls : List (List ℕ)} (h : check N K B 
   rw [show 0 + j + 1 = j + 1 by omega] at this
   exact this
 
+/-- Sum of the lowest `k` base-`B` digits of `w`, added to `acc`. -/
+def sumDigs (B : ℕ) : ℕ → ℕ → ℕ → ℕ
+  | 0, _, acc => acc
+  | k + 1, w, acc => sumDigs B k (w / B) (acc + w % B)
+
+lemma sumDigs_eq (B : ℕ) : ∀ k w acc, sumDigs B k w acc = acc + ∑ i ∈ range k, w / B ^ i % B
+  | 0, _, acc => by simp [sumDigs]
+  | k + 1, w, acc => by
+    rw [sumDigs, sumDigs_eq B k, sum_range_succ']
+    simp only [Nat.div_div_eq_div_mul, ← pow_succ', pow_zero, Nat.div_one]
+    ring
+
+/-- Iterate `next` `b` times from `Z`. -/
+def iterNext (N K B s Y : ℕ) : ℕ → ℕ → ℕ
+  | 0, Z => Z
+  | b + 1, Z => iterNext N K B s Y b (next N K B s Y Z)
+
+lemma iterNext_holds {N K B s Y u : ℕ} (hs : Y = 2 ^ s) (hB : 0 < B) (hN : 0 < N) (hN7 : N ≤ 2 ^ 7)
+    (hu : u * (N - 1).factorial % B ^ K = 1) (hY : N ^ 4 * (B ^ K * B ^ K) < Y) :
+    ∀ b c Z, Holds N K B Y c Z → Holds N K B Y (c + b) (iterNext N K B s Y b Z)
+  | 0, _, _, h => h
+  | b + 1, c, Z, h => by
+    rw [iterNext, show c + (b + 1) = (c + 1) + b by omega]
+    exact iterNext_holds hs hB hN hN7 hu hY b (c + 1) _ (next_holds hs hB hN hN7 hu hY h)
+
+/-- Single-point exact `pT (Fin (2 ^ b)) m m T ≤ 1 / 2 ^ e` check for `b ≥ 1`, `m < N`, `T ≤ K`. -/
+def checkOne (N K B s Y u b m T e : ℕ) : Bool :=
+  Nat.beq Y (2 ^ s) && Nat.blt 0 B && Nat.blt 0 N && Nat.ble N 128 &&
+    Nat.beq (u * (N - 1).factorial % B ^ K) 1 && Nat.blt (N ^ 4 * (B ^ K * B ^ K)) Y &&
+    Nat.blt m N && Nat.ble T K && Nat.blt ((2 ^ b) ^ (2 * m)) B &&
+    let Z := iterNext N K B s Y b (start N K B Y u)
+    let w := ((digs (s * (2 * N)) (Y ^ (2 * N)) 7 N Z).getD m 0 / Y ^ m % Y) * m.factorial * m.factorial % B ^ K
+    Nat.ble (sumDigs B T w 0 * 2 ^ e) ((2 ^ b) ^ (2 * m))
+
+theorem checkOne_sound {N K B s Y u b m T e : ℕ} (h : checkOne N K B s Y u b m T e = true) :
+    pT (Fin (2 ^ b)) m m T ≤ 1 / (2 ^ e : ℝ) := by
+  simp only [checkOne, Bool.and_eq_true] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨h0, h1⟩, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩, h9⟩ := h
+  have hs := Nat.eq_of_beq_eq_true h0
+  have hB := Nat.le_of_ble_eq_true h1
+  have hN := Nat.le_of_ble_eq_true h2
+  have hN7 := Nat.le_of_ble_eq_true h3
+  have hu := Nat.eq_of_beq_eq_true h4
+  have hYlt := Nat.le_of_ble_eq_true h5
+  have hm := Nat.le_of_ble_eq_true h6
+  have hTK := Nat.le_of_ble_eq_true h7
+  have hB2m : (2 ^ b) ^ (2 * m) < B := Nat.le_of_ble_eq_true h8
+  have hsum := Nat.le_of_ble_eq_true h9
+  have hP : 0 < B ^ K := by positivity
+  have hY : B ^ K ≤ Y := by
+    have : 1 * (1 * B ^ K) ≤ N ^ 4 * (B ^ K * B ^ K) :=
+      Nat.mul_le_mul (Nat.pos_of_ne_zero (by positivity)) (Nat.mul_le_mul_right _ hP)
+    omega
+  have hh := iterNext_holds hs hB hN hN7 hu hYlt b 0 _ (start_holds hB hN hN7 hu)
+  rw [zero_add] at hh
+  have hr := hh.read hs hY hN hN7 hm hm
+  rw [sumDigs_eq, zero_add, hr] at hsum
+  have hd : ∑ i ∈ range T, zz B b m m % B ^ K / B ^ i % B = ∑ i ∈ range T, num (Fin (2 ^ b)) m m i :=
+    sum_congr rfl fun i hi => dig_num (by rw [show m + m = 2 * m by omega]; exact hB2m) (by rw [mem_range] at hi; omega)
+  rw [hd] at hsum
+  rw [pT_num, div_le_div_iff₀ (by simp) (by positivity)]
+  simp only [Fintype.card_fin, one_mul, show m + m = 2 * m by omega]
+  exact_mod_cast hsum
+
 end ShrincsGolfCandidate.Match.Pair

@@ -37,14 +37,14 @@ theorem markZ_mem {s t : MachineState} (h : MarkZ s) (hm : ∀ a, t.getMem a = s
 
 /-- **The walk.** -/
 theorem walk_spec (hc : SrAt image b) (hT : TabOK T) (hL : Lim T) (h1 : TipStmt image b) (h2 : JoinStmt image b) : ∀ (t : Tr) (i k x : Nat) (st : PSt) (s : MachineState),
-    Env T s → T.Nd i → Fits T c t i k x → s.pc = ad b 118 → AtN T s i → MarkZ s → LazyAt T s t i st.es.length st → Even t st → Pd t st →
+    Env T s → T.Nd i → Fits T c t i k x → s.pc = ad b 115 → AtN T s i → MarkZ s → LazyAt T s t i st.es.length st → Even t st → Pd t st →
     Amt image s (batchP c t k x st) (wW T t i - cr st) fun u y _ m => Post T b t i s st u y m
   | .tip r, i, k, x, .tip es, s, hE, hi, hF, hpc, hA, hm, hz, he, _ => by
-    obtain rfl : r = T.R := hF.2.2.1
-    have he' : es.length ≤ T.R := he
+    obtain rfl : r = T.R i := hF.2.2.1
+    have he' : es.length ≤ T.R i := he
     obtain ⟨t, mv⟩ := mv_tip hc hT hE hA hF.1 hF.2.1 hpc
     have key := h1 T c i k x es t hT hL mv.env hi hF mv.pc mv.at_ (markZ_mem hm mv.mem) (NodeL.frameZ hi (fun a _ => mv.mem _) hz.1) he'
-    have e : wW T (.tip T.R) i - cr (.tip es) = 1 + (cEnt * (T.R - es.length) + wTip T.R + 3 * zW T i) := by
+    have e : wW T (.tip (T.R i)) i - cr (.tip es) = 1 + (cEnt * (T.R i - es.length) + wTip (T.R i) + 3 * zW T i) := by
       simp only [wW, cr, tot, hs, cEnt, cHlf]; omega
     rw [e, batchP]
     refine Amt.steps mv.run le_rfl le_rfl (key.bind le_rfl fun u es' κ m hκ ⟨q1, q2, q3⟩ => Amt.pure ?_)
@@ -56,8 +56,8 @@ theorem walk_spec (hc : SrAt image b) (hT : TabOK T) (hL : Lim T) (h1 : TipStmt 
     · exact q2.le
     · refine (List.length_filter_le _ _).trans ?_
       rw [List.length_range]; exact q2.le
-    · change es'.length ≤ 2 * T.R; omega
-    · change m + 0 + es.length ≤ T.R; omega
+    · change es'.length ≤ 2 * T.R i; omega
+    · change m + 0 + es.length ≤ T.R i; omega
   | .join β n tl tr, i, k, x, .join es l r a q, s, hE, hi, hF, hpc, hA, hm, hz, he, hd => by
     obtain ⟨e1, e2, e3, e4, e5⟩ := he
     obtain ⟨g1, g2, g3, g4, g5, g6, g7⟩ := hF

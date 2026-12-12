@@ -1,12 +1,10 @@
 import ShrincsGolfCandidate.Match.RedBillDet3
 import ShrincsGolfCandidate.Match.RedPkELaw
-import ShrincsGolfCandidate.Match.RedPkERep
 
 /-!
 # The potential (`PkEPot.lean`)
 
-Package E, B6 of `BillLaw.lean`, from `S2795/RedBillPot.lean`: the bad checks, plus the repeat potential of the doubled leaves
-(`PkERep.lean`, `0` when no layer is doubled).
+Package E, B6 of `BillLaw.lean`, from `S2795/RedBillPot.lean` without doubled nodes.
 -/
 
 namespace ShrincsGolfCandidate.S2769.Red.PkE
@@ -19,31 +17,19 @@ open scoped ENNReal
 
 variable {sd : List GoodDigest} {sw : Words} {w0 : Plant}
 
-/-- A call adds its price to the bad checks, exactly. -/
-theorem bad_call (raw : CtrTab) (q : Query) :
-    expectedValue ($ᵗ BitVec 256) (fun y => Pr[fun w => Check.bad (wordsOf w.sr raw).words (sd, sw, q, y) w | rem sd sw w0]) = price raw sd sw w0 q :=
-  (Gen.call_eq (rem sd sw w0) fun x : BitVec 256 × Plant => queryBad (wordsOf x.2.sr raw).words sd sw q x.1 x.2).symm
-
-theorem ev_const_rem (c : ℝ≥0∞) : expectedValue (rem sd sw w0) (fun _ => c) = c := expectedValue_const (by simp) c
-
-/-- A call raises the mean of the repeat potential by at most its payment. -/
-theorem rep_call (checks : List Check) (q : Query) :
-    expectedValue ($ᵗ BitVec 256) (fun y => expectedValue (rem sd sw w0) fun w => repPot w ((sd, sw, q, y) :: checks)) ≤
-      expectedValue (rem sd sw w0) (fun w => repPot w checks) + repCost q := by
-  rw [S2795.Red.Gen.ev_swap]
-  calc _ ≤ expectedValue (rem sd sw w0) (fun w => repPot w checks + repCost q) :=
-        expectedValue_mono_of_support fun w _ => repPot_step_le w checks sd sw q
-    _ = _ := by rw [expectedValue_add, ev_const_rem]
+/-- A call adds its price, exactly. -/
+theorem pot_call (raw : CtrTab) (checks : List Check) (q : Query) :
+    expectedValue ($ᵗ BitVec 256) (fun y => pot raw sd sw w0 ((sd, sw, q, y) :: checks)) = pot raw sd sw w0 checks + price raw sd sw w0 q := by
+  have h1 : expectedValue ($ᵗ BitVec 256) (fun y => Pr[fun w => Check.bad (wordsOf w.sr raw).words (sd, sw, q, y) w | rem sd sw w0]) = price raw sd sw w0 q :=
+    (Gen.call_eq (rem sd sw w0) fun x : BitVec 256 × Plant => queryBad (wordsOf x.2.sr raw).words sd sw q x.1 x.2).symm
+  unfold pot
+  simp only [List.map_cons, List.sum_cons]
+  rw [expectedValue_add, h1, expectedValue_const (probFailure_uniformSample _), add_comm]
 
 /-- B6. A fresh call, from `query_price`. -/
 theorem pot_query (raw : CtrTab) (hk : SkipOk sw) (hc : SignedConsistent sd sw) (checks : List Check) (q : Query) :
-    expectedValue ($ᵗ BitVec 256) (fun y => pot raw sd sw w0 ((sd, sw, q, y) :: checks)) ≤ pot raw sd sw w0 checks + (cE + cE * surcharge sd) := by
-  unfold pot
-  simp only [List.map_cons, List.sum_cons]
-  rw [expectedValue_add, expectedValue_add, bad_call, expectedValue_const (probFailure_uniformSample _)]
-  refine (add_le_add le_rfl (rep_call checks q)).trans ?_
-  rw [show ∀ a b c d : ℝ≥0∞, a + b + (c + d) = b + c + (a + d) from fun a b c d => by ring]
-  exact add_le_add le_rfl (query_price raw hk hc w0 q)
+    expectedValue ($ᵗ BitVec 256) (fun y => pot raw sd sw w0 ((sd, sw, q, y) :: checks)) ≤ pot raw sd sw w0 checks + (cE + cE * surcharge sd) :=
+  (pot_call raw checks q).trans_le (add_le_add le_rfl (query_price raw hk hc w0 q))
 
 theorem prob_eq_ev (m : ProbComp Plant) (P : Plant → Prop) [DecidablePred P] : Pr[P | m] = expectedValue m fun w => if P w then 1 else 0 := by
   rw [probEvent_eq_tsum_ite, expectedValue_def]; exact tsum_congr fun w => by split_ifs <;> simp
@@ -55,20 +41,17 @@ theorem pot_reveal (raw : CtrTab) {sd' : List GoodDigest} {sw' : Words} (hm : �
   classical
   have key : ∀ f : Plant → ℝ≥0∞, expectedValue (rem sd sw w0) (fun w => expectedValue (rem sd' sw' w) f) = expectedValue (rem sd sw w0) f :=
     fun f => rem_reveal hm hp (fun _ => f) fun _ _ _ => rfl
-  have hS : expectedValue (rem sd sw w0) (fun w => (checks.map fun ch => Pr[fun w' => ch.bad (wordsOf w'.sr raw).words w' | rem sd' sw' w]).sum) =
-      (checks.map fun ch => Pr[fun w => ch.bad (wordsOf w.sr raw).words w | rem sd sw w0]).sum := by
-    induction checks with
-    | nil => simp [expectedValue_def]
-    | cons ch l ih =>
-      simp only [List.map_cons, List.sum_cons]
-      rw [expectedValue_add, ih, prob_eq_ev (rem sd sw w0)]
-      simp only [prob_eq_ev (rem sd' sw' _) (fun w : Plant => ch.bad (wordsOf w.sr raw).words w)]
-      rw [key]
   unfold pot
-  rw [expectedValue_add, hS, key]
+  induction checks with
+  | nil => simp [expectedValue_def]
+  | cons ch l ih =>
+    simp only [List.map_cons, List.sum_cons]
+    rw [expectedValue_add, ih, prob_eq_ev (rem sd sw w0)]
+    simp only [prob_eq_ev (rem sd' sw' _) (fun w : Plant => ch.bad (wordsOf w.sr raw).words w)]
+    rw [key]
 
-theorem bad_le_sum (raw : CtrTab) (checks : List Check) : Pr[fun w => ∃ ch ∈ checks, ch.bad (wordsOf w.sr raw).words w | rem sd sw w0] ≤
-    (checks.map fun ch => Pr[fun w => ch.bad (wordsOf w.sr raw).words w | rem sd sw w0]).sum := by
+/-- B6. **At the end.** -/
+theorem bad_le_pot (raw : CtrTab) (checks : List Check) : Pr[fun w => ∃ ch ∈ checks, ch.bad (wordsOf w.sr raw).words w | rem sd sw w0] ≤ pot raw sd sw w0 checks := by
   induction checks with
   | nil => rw [probEvent_eq_zero_iff.2 fun w _ h => by obtain ⟨_, h, _⟩ := h; cases h]; exact bot_le
   | cons ch l ih =>
@@ -76,13 +59,5 @@ theorem bad_le_sum (raw : CtrTab) (checks : List Check) : Pr[fun w => ∃ ch ∈
     obtain ⟨c, hc, h⟩ := h
     rcases List.mem_cons.1 hc with rfl | hc
     exacts [.inl h, .inr ⟨c, hc, h⟩]
-
-/-- B6. **At the end**, for records with distinct queries. -/
-theorem bad_le_pot (raw : CtrTab) (checks : List Check) (hn : (checks.map fun ch => ch.2.2.1).Nodup) :
-    Pr[fun w => (∃ ch ∈ checks, ch.bad (wordsOf w.sr raw).words w) ∨ RepHit w checks | rem sd sw w0] ≤ pot raw sd sw w0 checks := by
-  classical
-  refine (probEvent_or_le _ _ _).trans (add_le_add (bad_le_sum raw checks) ?_)
-  rw [prob_eq_ev]
-  exact expectedValue_mono_of_support fun w _ => by split_ifs with h; exacts [one_le_repPot hn h, bot_le]
 
 end ShrincsGolfCandidate.S2769.Red.PkE

@@ -1,4 +1,3 @@
-import ShrincsGolfCandidate.Match.SaltCore
 import ShrincsGolfCandidate.Match.RedBillDet9
 import ShrincsGolfCandidate.Match.RedPkJProj
 import ShrincsGolfCandidate.Match.RedPkJFail
@@ -15,14 +14,14 @@ set_option maxRecDepth 8192
 namespace ShrincsGolfCandidate.S2769.Red.PkJ
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
-open ShrincsGolfCandidate.S2769.SaltCore
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Red ShrincsGolfCandidate.S2769.Red.PkG
-open ShrincsGolfCandidate.S2769.Security (cE covL IsKey keyCost halfCost FailLaw alive ofQ ofQ_add ofQ_mul ofQ_mono HalfBad RootBad histAt histAt_mono covL_mono tape)
+open ShrincsGolfCandidate.S2769.Security (Salt cE covL IsKey keyCost halfCost FailLaw alive ofQ ofQ_add ofQ_mul ofQ_mono HalfBad RootBad histAt histAt_mono covL_mono tape)
 open ShrincsGolfCandidate.Bgs4.Ext2899
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97 (Prm)
 open ShrincsGolfCandidate.S2795.Eager
-open ShrincsGolfCandidate.S2795.Security.Proj (evalSPMF_bind_congr_support sampleFnD sampleFnD_absorb tab tab_absorb mem_support_tab swap2 HashAbsorbs absorbs_unique absorbs_tableDraw unifFiber mem_support_unifFiber unif_fiber_split_bind probEvent_unifFiber finMsg cnt cnt_eq cnt_congr prob_unifFiber sum_fst Tape coinOf tapeList coinLaw TS TS_absorb coinOf_update fixed_hash exists_union ind_mono)
-open ShrincsGolfCandidate.S2795.Wire (wireHMsg wireHMsg_inj)
+open ShrincsGolfCandidate.S2795.Security.Proj (evalSPMF_bind_congr_support sampleFnD sampleFnD_absorb tab tab_absorb mem_support_tab swap2 HashAbsorbs absorbs_unique absorbs_tableDraw unifFiber
+  mem_support_unifFiber unif_fiber_split_bind probEvent_unifFiber finMsg cnt cnt_eq cnt_congr
+  prob_unifFiber sum_fst Tape coinOf tapeList coinLaw TS TS_absorb coinOf_update fixed_hash exists_union ind_mono)
 open ShrincsGolfCandidate.S2795.Red (finite_bitVec256)
 open ShrincsGolfCandidate.S2795.Transfer
 open ShrincsGolfCandidate.S2795.Budgets (extend tableDraw)
@@ -65,23 +64,23 @@ theorem surcharge_eq (a : List GoodDigest) : surcharge a = 1 / 2 * ind (HalfBad 
 /-- **Signed digests against `tape`**, for any event that only grows with the signed digests. -/
 theorem signed_le_tape {P : Prm Salt GoodDigest} (B : List GoodDigest → Prop) (hB : ∀ a b, (∀ y ∈ a, y ∈ b) → B a → B b)
     (A : Adv Salt Message GoodDigest) (Q : Nat) :
-    Pr[fun c => B c.sd | R97.detGame P A Q LIFETIME] ≤ Pr[B | tape P] + Pr[fun c => EARLY_CAPM < c.early.length | R97.detGame P A Q LIFETIME] := by
-  have hJ := detGame_eq_blind P A Q LIFETIME EARLY_CAPM
+    Pr[fun c => B c.sd | R97.detGame P A Q LIFETIME] ≤ Pr[B | tape P] + Pr[fun c => EARLY_CAP < c.early.length | R97.detGame P A Q LIFETIME] := by
+  have hJ := detGame_eq_blind P A Q LIFETIME EARLY_CAP
   have hPr : ∀ q : Core Salt Message GoodDigest → Prop, Pr[q | R97.detGame P A Q LIFETIME] =
-      expectedValue (sampleList P.dist LIFETIME) fun b => expectedValue (sampleList P.dist EARLY_CAPM) fun e =>
+      expectedValue (sampleList P.dist LIFETIME) fun b => expectedValue (sampleList P.dist EARLY_CAP) fun e =>
         expectedValue (run P A Q LIFETIME (initSt b e)) fun s => ind (q s.core) := fun q => by
     rw [probEvent_eq_ev_ind, ev_congr_S hJ]
     simp only [expectedValue_bind, expectedValue_pure]
-  rw [hPr, hPr, probEvent_eq_ev_ind, tape, ← ev_cat P LIFETIME EARLY_CAPM, ← expectedValue_add]
+  rw [hPr, hPr, probEvent_eq_ev_ind, tape, ← ev_cat P LIFETIME EARLY_CAP, ← expectedValue_add]
   refine ev_le_support _ fun b hb => ?_
   rw [← expectedValue_add]
   refine ev_le_support _ fun e he => ?_
   have hbl : b.length = LIFETIME := sampleList_length_of_mem _ _ b hb
-  have hel : e.length = EARLY_CAPM := sampleList_length_of_mem _ _ e he
+  have hel : e.length = EARLY_CAP := sampleList_length_of_mem _ _ e he
   rw [← ev_const (run P A Q LIFETIME (initSt b e)) (ind (B (b ++ e))), ← expectedValue_add]
   refine ev_le_support _ fun s hs => ?_
   by_cases h1 : B s.core.sd
-  · by_cases hK : EARLY_CAPM < s.core.early.length
+  · by_cases hK : EARLY_CAP < s.core.early.length
     · rw [ind_of hK]; exact (ind_le_one _).trans le_add_self
     · obtain ⟨_, hI⟩ := run_inv P b e A Q LIFETIME (initSt b e) (inv_init b e LIFETIME hbl.ge) s hs
       refine le_trans (le_of_eq ?_) le_self_add
@@ -96,9 +95,9 @@ theorem signed_le_tape {P : Prm Salt GoodDigest} (B : List GoodDigest → Prop) 
 
 /-- Too many early digests. -/
 theorem early_tail {S : Finset HTPos} {P : Prm Salt GoodDigest} (hP : IsKey S P) (A : Adv Salt Message GoodDigest) {Q : Nat} (hQ : Q ≤ 2 ^ 127) :
-    Pr[fun c => EARLY_CAPM < c.early.length | R97.detGame P A Q LIFETIME] ≤ ofQ (1 / 2 ^ 367) := by
-  obtain ⟨hFM, hqt, -, hQq⟩ := ShrincsGolfCandidate.S2769.DetFMSalt.detFMHyp_salt P hP.line hP.r0 A Q LIFETIME hQ
-  refine (ShrincsGolfCandidate.S2769.DetFMSalt.tail_cap_le_salt hFM hqt hQq).trans ?_
+    Pr[fun c => EARLY_CAP < c.early.length | R97.detGame P A Q LIFETIME] ≤ ofQ (1 / 2 ^ 367) := by
+  obtain ⟨hFM, hqt, -, hQq⟩ := ShrincsGolfCandidate.KeyW.Security.detFMHyp_r96 P hP.line hP.r0 A Q LIFETIME hQ
+  refine (ShrincsGolfCandidate.KeyW.Security.tail_cap_le_r96 hFM hqt hQq).trans ?_
   unfold ofQ; apply ENNReal.ofReal_le_ofReal; push_cast; exact exp_neg255_le
 
 /-- **Expected surcharge at the end of the digest game.** -/
@@ -235,8 +234,8 @@ theorem checks_le {Q : ℕ} {adv : Adversary Sizes69} {D : Finset Query} (hD : �
 
 /-- G3. **Projection to the digest game**: covered digests, and the sum of the charges. -/
 theorem det_bill (adv : Adversary Sizes69) (Q : Nat) (hQ : Q ≤ 2 ^ 127) :
-    ∃ (Env : Type) (σ : ProbComp Env) (fails : Env → Set (Fin 4 × Nat)) (P : Env → Prm ShrincsGolfCandidate.S2769.Security.Salt GoodDigest)
-      (A : Env → Adv ShrincsGolfCandidate.S2769.Security.Salt Message GoodDigest), FailLaw σ fails ∧ (∀ e, IsKey (alive (fails e)) (P e)) ∧
+    ∃ (Env : Type) (σ : ProbComp Env) (fails : Env → Set (Fin 4 × Nat)) (P : Env → Prm Salt GoodDigest)
+      (A : Env → Adv Salt Message GoodDigest), FailLaw σ fails ∧ (∀ e, IsKey (alive (fails e)) (P e)) ∧
       Pr[fun x => HWin x.1 x.2.1 x.2.2 | detExp Q adv] +
           expectedValue (detExp Q adv) (fun x => (x.2.2.checks.map fun ch => cE + cE * surcharge ch.1).sum) ≤
         expectedValue σ (fun e => keyCost (P e) (A e) Q) + ofQ (1 / 2 ^ 366) := by

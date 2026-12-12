@@ -33,8 +33,6 @@ inductive Sent (sd : List GoodDigest) (sw : Words) : Label → Prop
       Sent sd sw (guardLabel pos ow x st hst)
   | chain (w : WotsLeaf) (ci : Fin (htL w.l.val)) (st : Nat) (hst : st ≤ htW w.l.val - 1)
       (h : ∃ ds, sw w = some ds ∧ htW w.l.val - 1 - ds.getD ci.val 0 = st) : Sent sd sw (chainLabel w.l w.tree w.leaf ci st hst)
-  /-- Sibling leaf of a signed leaf. -/
-  | sib (w : WotsLeaf) (h : (sw w).isSome) : Sent sd sw (.inr (auth0Site w))
 
 inductive Disclosed (sd : List GoodDigest) (sw : Words) : Label → Prop
   | sent {u : Label} (h : Sent sd sw u) : Disclosed sd sw u
@@ -68,22 +66,8 @@ structure Seen (sd : List GoodDigest) (sw : Words) (w0 w : Plant) : Prop where
   rt : w.rt = w0.rt
   /-- The forger may know which leaves of layers 0 to 3 fail: a skipped digest shows it. -/
   al : ∀ f : WotsLeaf, (pairA (w.sr f.sub) f.sub).isSome = (pairA (w0.sr f.sub) f.sub).isSome
-  /-- The fold answer of a doubled leaf whose inputs are all shown. -/
-  mid : ∀ m : MidN, InOpen sd sw m.site → w.mid m = w0.mid m
 
-theorem Seen.refl {sd : List GoodDigest} {sw : Words} (w : Plant) : Seen sd sw w w :=
-  ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, rfl, fun _ => rfl, fun _ _ => rfl⟩
-
-open ShrincsGolfCandidate.S2795.Red (decodeBy) in
-/-- The second call of a doubled leaf, and its input. -/
-noncomputable def leafFrame : Query → Option (MidN × BitVec 256) :=
-  decodeBy (fun _ => True) fun a => Scheme.Fold.wireLeaf2 a.1.1.1.val a.1.2.1.val a.1.2.2.val a.2
-
-/-- Answer of the first call at `s`: the fold answer on a doubled leaf, else the site answer. -/
-def Plant.firstAns (w : Plant) (s : Site) : BitVec 256 :=
-  match MidN.ofSite s with
-  | some m => w.mid m
-  | none => w.av s
+theorem Seen.refl {sd : List GoodDigest} {sw : Words} (w : Plant) : Seen sd sw w w := ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, rfl, fun _ => rfl⟩
 
 variable {sd : List GoodDigest} {sw : Words} {w0 : Plant}
 
@@ -105,7 +89,7 @@ def EarlyMsg (sw : Words) (f : WotsLeaf) (q : Query) (_p : Node × Node) (w : Pl
 /-- **Call `q` with the answer `y` strikes, or guesses a secret.** `tgt` holds the words that the signer uses. -/
 noncomputable def queryBad (tgt : Words) (sd : List GoodDigest) (sw : Words) (q : Query) (y : BitVec 256) (w : Plant) : Prop :=
   match frame q with
-  | some (s, xs) => HiddenMatch w.vals sd sw s xs ∨ s.dbl = false ∧ siteRed s y = labelNode w.vals (.inr s)
+  | some (s, xs) => HiddenMatch w.vals sd sw s xs ∨ siteRed s y = labelNode w.vals (.inr s)
   | none => match nodeFrame q with
     | some c => EarlyNode sd sw c w ∨ HitNode c y w
     | none => match rootFrame q with
@@ -116,10 +100,8 @@ noncomputable def queryBad (tgt : Words) (sd : List GoodDigest) (sw : Words) (q 
           | some (k, _) => skPrfOf w.key = k
           | none => match wotsFrame q with
             | some (f, _, lt, rt) => EarlyMsg sw f q (lt, rt) w ∨
-                ∃ ds, tgt f = some ds ∧ decodeHWotsTarget f.l.val (auth0CarryOf w.vals f) y = some ds
-            | none => match leafFrame q with
-              | some (m, x) => ¬ InOpen sd sw m.site ∧ x = w.mid m
-              | none => False
+                ∃ ds, tgt f = some ds ∧ decodeHWotsTarget f.l.val (auth0CarryOf w.sr f) y = some ds
+            | none => False
 
 open Classical in
 noncomputable def surcharge (sd : List GoodDigest) : ℝ≥0∞ := (if HalfBad sd then 1 / 2 else 0) + if RootBad sd then 1 else 0

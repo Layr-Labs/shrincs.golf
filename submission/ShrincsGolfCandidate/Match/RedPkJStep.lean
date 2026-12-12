@@ -1,4 +1,3 @@
-import ShrincsGolfCandidate.Match.SaltCore
 import ShrincsGolfCandidate.Match.RedBillDet7
 import ShrincsGolfCandidate.Match.RedPkJRun
 import ShrincsGolfCandidate.S2795.RedDetRun
@@ -12,10 +11,8 @@ import ShrincsGolfCandidate.S2795.RedDetRun
 namespace ShrincsGolfCandidate.S2769.Red.PkJ
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
-open ShrincsGolfCandidate.S2769.SaltCore
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Red ShrincsGolfCandidate.S2769.Red.PkG
-open ShrincsGolfCandidate.S2795.Wire (wireHMsg wireHMsg_inj)
-open ShrincsGolfCandidate.S2795.Red (sim_hash sim_coin asked)
+open ShrincsGolfCandidate.S2795.Red (sim_hash sim_coin asked decodeBy_spec)
 open ShrincsGolfCandidate.S2795.Transfer
 open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM)
 open scoped ENNReal
@@ -35,12 +32,12 @@ theorem sim_call (st : DetSt) (q : Query) : simulateQ (fixed base) (detCall w ra
   · exact (sim_hash base q _).trans (simulateQ_pure _ _)
   · exact simulateQ_pure _ _
 
-theorem sim_find (t3 : Nat → Nat) (W : CWords) (r0 : MRVal) (m : Message) : ∀ fuel i, ∃ o, simulateQ (fixed base) (findM t3 W r0 m fuel i) = pure o
+theorem sim_find (t3 : Nat → Nat) (W : CWords) (r0 : RVal) (m : Message) : ∀ fuel i, ∃ o, simulateQ (fixed base) (findM t3 W r0 m fuel i) = pure o
   | 0, _ => ⟨none, simulateQ_pure _ _⟩
   | fuel + 1, i => by
     unfold findM
     rw [sim_hash]
-    rcases decodeHMsgTarget t3 (base (wireHMsg (widen (rAtM r0 i)) m)) with _ | g
+    rcases decodeHMsgTarget t3 (base (wireHMsg96 (rAt r0 i) m)) with _ | g
     · exact sim_find t3 W r0 m fuel (i + 1)
     · dsimp only
       split_ifs
@@ -48,10 +45,10 @@ theorem sim_find (t3 : Nat → Nat) (W : CWords) (r0 : MRVal) (m : Message) : �
       · exact sim_find t3 W r0 m fuel (i + 1)
 
 /-- The search returns the first good trial. -/
-theorem sim_find_first {t3 : Nat → Nat} {W : CWords} {r0 : MRVal} {m : Message} {g : GoodDigest} {j : Nat}
-    (hg : decodeHMsgTarget t3 (base (wireHMsg (widen (rAtM r0 j)) m)) = some g) (ha : AliveAt W g.pos) : ∀ fuel i, i ≤ j → j < i + fuel →
-    (∀ k, i ≤ k → k < j → ∀ g, decodeHMsgTarget t3 (base (wireHMsg (widen (rAtM r0 k)) m)) = some g → ¬ AliveAt W g.pos) →
-    simulateQ (fixed base) (findM t3 W r0 m fuel i) = pure (some (rAtM r0 j, g))
+theorem sim_find_first {t3 : Nat → Nat} {W : CWords} {r0 : RVal} {m : Message} {g : GoodDigest} {j : Nat}
+    (hg : decodeHMsgTarget t3 (base (wireHMsg96 (rAt r0 j) m)) = some g) (ha : AliveAt W g.pos) : ∀ fuel i, i ≤ j → j < i + fuel →
+    (∀ k, i ≤ k → k < j → ∀ g, decodeHMsgTarget t3 (base (wireHMsg96 (rAt r0 k) m)) = some g → ¬ AliveAt W g.pos) →
+    simulateQ (fixed base) (findM t3 W r0 m fuel i) = pure (some (rAt r0 j, g))
   | 0, i, h1, h2, _ => by omega
   | fuel + 1, i, h1, h2, h3 => by
     unfold findM
@@ -59,12 +56,12 @@ theorem sim_find_first {t3 : Nat → Nat} {W : CWords} {r0 : MRVal} {m : Message
     rcases Nat.eq_or_lt_of_le h1 with rfl | h1
     · rw [hg]; dsimp only; rw [if_pos ha]; exact simulateQ_pure _ _
     · have ih := sim_find_first hg ha fuel (i + 1) h1 (by omega) fun k a b => h3 k (by omega) b
-      rcases hd : decodeHMsgTarget t3 (base (wireHMsg (widen (rAtM r0 i)) m)) with _ | g'
+      rcases hd : decodeHMsgTarget t3 (base (wireHMsg96 (rAt r0 i) m)) with _ | g'
       · exact ih
       · dsimp only; rw [if_neg (h3 i le_rfl h1 g' hd)]; exact ih
 
 theorem sim_sign (st : DetSt) (m : Message) : ∃ o, simulateQ (fixed base) (detSign w pm raw st m) = pure (signDone w raw st m o) := by
-  obtain ⟨o, e⟩ := sim_find base (l3CarryOf w.sr) (wordsOf w.sr raw) (rOfAnsM (pm m)) m M_FTS 0
+  obtain ⟨o, e⟩ := sim_find base (l3CarryOf w.sr) (wordsOf w.sr raw) (rOfAns (pm m)) m M_FTS 0
   refine ⟨o, ?_⟩
   unfold detSign
   rw [simulateQ_bind, e, pure_bind, simulateQ_pure]
@@ -74,7 +71,7 @@ theorem sim_sign (st : DetSt) (m : Message) : ∃ o, simulateQ (fixed base) (det
 theorem record_checks (W : CWords) (st : DetSt) (q : Query) (y : BitVec 256) : ∀ ch ∈ st.checks, ch ∈ (st.record W q y).checks := by
   intro ch hc
   unfold DetSt.record
-  rcases hMsgFrameM q with _ | ⟨r, m⟩
+  rcases hMsgFrame96 q with _ | ⟨r, m⟩
   · dsimp only; split_ifs
     exacts [hc, List.mem_cons_of_mem _ hc]
   · exact hc
@@ -85,7 +82,7 @@ theorem callV_checks (st : DetSt) (q : Query) : ∀ ch ∈ st.checks, ch ∈ (ca
   rcases openAns w raw st.sd (st.sw (wordsOf w.sr raw)) q with _ | a
   exacts [record_checks _ st q _ ch hc, hc]
 
-theorem signDone_checks (st : DetSt) (m : Message) (o : Option (MRVal × GoodDigest)) : (signDone w raw st m o).2.checks = st.checks := by
+theorem signDone_checks (st : DetSt) (m : Message) (o : Option (RVal × GoodDigest)) : (signDone w raw st m o).2.checks = st.checks := by
   rcases o with _ | ⟨r, g⟩
   exacts [rfl, addSig_checks st _]
 
@@ -217,13 +214,13 @@ attribute [local irreducible] signIdeal
 
 /-- Detached state `st` against the real hash `h`, the hash `base` outside the planted places, and the real log. -/
 structure DetInv (h base : Hash) (w : Plant) (raw : CtrTab) (log : Log) (st : DetSt) : Prop where
-  sigs : ∀ x ∈ st.sigs, (AliveAt (wordsOf w.sr raw) x.2.2.pos ∧ decodeHMsgTarget (l3CarryOf w.sr) (h (wireHMsg (widen x.2.1) x.1)) = some x.2.2) ∧
+  sigs : ∀ x ∈ st.sigs, (AliveAt (wordsOf w.sr raw) x.2.2.pos ∧ decodeHMsgTarget (l3CarryOf w.sr) (h (wireHMsg96 x.2.1 x.1)) = some x.2.2) ∧
     log.Contains x.1 (sigOf w (wordsOf w.sr raw) x.2.1 x.2.2)
   checks : ∀ ch ∈ st.checks, ch.2.2.2 = base ch.2.2.1 ∧ ch.2.2.2 = h ch.2.2.1 ∧ (∀ g ∈ ch.1, g ∈ st.sd) ∧ ch.2.1 = signedWords (wordsOf w.sr raw).words ch.1
 
 /-- What the detached game knows about a call that was made. -/
 def Known (h : Hash) (w : Plant) (raw : CtrTab) (st : DetSt) (q : Query) : Prop :=
-  (openAns w raw st.sd (st.sw (wordsOf w.sr raw)) q).isSome ∨ (∃ r m, q = wireHMsg (widen r) m ∧ (r, m, h q) ∈ st.msgs) ∨ hMsgFrameM q = none ∧ ∃ ch ∈ st.checks, ch.2.2.1 = q
+  (openAns w raw st.sd (st.sw (wordsOf w.sr raw)) q).isSome ∨ (∃ r m, q = wireHMsg96 r m ∧ (r, m, h q) ∈ st.msgs) ∨ hMsgFrame96 q = none ∧ ∃ ch ∈ st.checks, ch.2.2.1 = q
 
 theorem DetInv.consistent {h base : Hash} {w : Plant} {raw : CtrTab} {log : Log} {st : DetSt} (hi : DetInv h base w raw log st) :
     SignedConsistent st.sd (st.sw (wordsOf w.sr raw)) := consistent_signed fun g hg => by
@@ -240,7 +237,7 @@ theorem More.refl (st : DetSt) : More st st := ⟨rfl, fun _ h => h, fun _ h => 
 theorem More.trans {a b c : DetSt} (h : More a b) (h' : More b c) : More a c :=
   ⟨h'.sigs.trans h.sigs, fun e he => h'.msgs e (h.msgs e he), fun e he => h'.checks e (h.checks e he)⟩
 theorem _root_.ShrincsGolfCandidate.S2769.Red.Struck.more {w : Plant} {raw : CtrTab} {st st' : DetSt} (hc : ∀ ch ∈ st.checks, ch ∈ st'.checks) (h : Struck w raw st) : Struck w raw st' :=
-  h.imp (fun ⟨ch, a, b⟩ => ⟨ch, hc ch a, b⟩) (RepHit.mono hc)
+  h.imp fun ch a => ⟨hc ch a.1, a.2⟩
 theorem Known.more {h : Hash} {w : Plant} {raw : CtrTab} {st st' : DetSt} {q : Query} (hm : More st st') (a : Known h w raw st q) : Known h w raw st' q := by
   unfold Known DetSt.sw DetSt.sd at *
   rw [hm.sigs]
@@ -261,10 +258,10 @@ theorem call_step {log : Log} {st : DetSt} (hi : DetInv (planted w.key (w.tab pa
   swap
   · exact ⟨.refl st, .inr ⟨(PkG.open_ans hpa pm raw base ho).symm, hi, .inl (by change (openAns w raw st.sd (st.sw (wordsOf w.sr raw)) q).isSome; rw [ho]; rfl)⟩⟩
   dsimp only
-  rcases hm : hMsgFrameM q with _ | ⟨r, m⟩
+  rcases hm : hMsgFrame96 q with _ | ⟨r, m⟩
   swap
   · have e : st.record (wordsOf w.sr raw) q (base q) = { st with msgs := (r, m, base q) :: st.msgs } := by unfold DetSt.record; rw [hm]
-    obtain rfl := wireHMsg_of_hMsgFrameM hm
+    obtain rfl : q = wireHMsg96 r m := (decodeBy_spec hm).2.symm
     rw [e]
     exact ⟨⟨rfl, fun _ h => List.mem_cons_of_mem _ h, fun _ h => h⟩, .inr ⟨(planted_hMsg _ _ _ _ _).symm, ⟨hi.sigs, hi.checks⟩,
       .inr (.inl ⟨r, m, rfl, by rw [planted_hMsg]; exact List.mem_cons_self⟩)⟩⟩
@@ -281,7 +278,7 @@ theorem call_step {log : Log} {st : DetSt} (hi : DetInv (planted w.key (w.tab pa
   · refine .inr ⟨h1.symm, ⟨hi.sigs, fun ch hch => ?_⟩, .inr (.inr ⟨hm, _, List.mem_cons_self, rfl⟩)⟩
     rcases List.mem_cons.1 hch with rfl | hch
     exacts [⟨rfl, h1.symm, fun _ h => h, rfl⟩, hi.checks ch hch]
-  · exact .inl (.inl ⟨_, List.mem_cons_self, h1 _⟩)
+  · exact .inl ⟨_, List.mem_cons_self, h1 _⟩
 
 omit hpa in
 theorem DetInv.log_mono {h : Hash} {log log' : Log} {st : DetSt} (hi : DetInv h base w raw log st) (hl : ∀ e ∈ log, e ∈ log') :
@@ -296,7 +293,7 @@ theorem sign_step (hT : TreesOk w.sr) {log : Log} {st : DetSt} (hi : DetInv (pla
   obtain ⟨j, g, h2, hd, ha, hsg, hbad⟩ := eval_sign_planted hpa pm raw base hT hsig
   have hf := sim_find_first base hd ha M_FTS 0 (Nat.zero_le _) (by omega) fun k _ hk g' hg' => hbad k hk g' hg'
   rw [hsig]
-  refine ⟨st.addSig (m, rAtM (rOfAnsM (pm m)) j, g), ?_, ?_⟩
+  refine ⟨st.addSig (m, rAt (rOfAns (pm m)) j, g), ?_, ?_⟩
   · unfold detSign
     rw [simulateQ_bind, hf, pure_bind, simulateQ_pure, hsg]; rfl
   have hi' := hi.log_mono (log' := log ++ [⟨m, some sig⟩]) fun e he => List.mem_append_left _ he
@@ -382,7 +379,7 @@ theorem callV_more (st : DetSt) (q : Query) : More st (callV w raw base st q).2 
   rcases openAns w raw st.sd (st.sw (wordsOf w.sr raw)) q with _ | a
   swap
   · exact .refl st
-  refine ⟨?_, fun e he => ?_, record_checks _ st q _⟩ <;> dsimp only <;> unfold DetSt.record <;> rcases hMsgFrameM q with _ | ⟨r, m⟩ <;> dsimp only
+  refine ⟨?_, fun e he => ?_, record_checks _ st q _⟩ <;> dsimp only <;> unfold DetSt.record <;> rcases hMsgFrame96 q with _ | ⟨r, m⟩ <;> dsimp only
   · split_ifs <;> rfl
   · split_ifs <;> exact he
   · exact List.mem_cons_of_mem _ he

@@ -119,7 +119,8 @@ theorem pairU_good (v : CircuitVals) {h : Hash} {p : VT × VT} (e : pairU ok f w
   rw [ec] at hp
   rw [ep, List.nil_append, List.nil_append] at u
   obtain ⟨e1, e2, e3, -⟩ := u.ent p rfl
-  have key : ∀ z : Rec, (z.call w.sub).Ok → Rec.out (ctxU w (ctxOf v w.sub)) z ∈ N.map nv → z.v = merkleNodeOf (h ((ctxU w (ctxOf v w.sub)).ask z.k z.i z.n z.a z.b)) := fun z o hz => by
+  have key : ∀ z : Rec, (z.call v w.sub).Ok → (z.call v w.sub).q = (ctxOf v w.sub).ask z.k z.i z.n z.a z.b →
+      Rec.out (ctxU w (ctxOf v w.sub)) z ∈ N.map nv → z.v = merkleNodeOf (h ((ctxU w (ctxOf v w.sub)).ask z.k z.i z.n z.a z.b)) := fun z o hzq hz => by
     obtain ⟨x, hx, ex⟩ := List.mem_map.1 hz
     obtain ⟨x1, x2⟩ := Prod.mk.inj ex
     obtain ⟨j, hj⟩ := List.getElem?_of_mem (hp.mem_iff.2 (List.mem_append_left _ hx))
@@ -127,16 +128,17 @@ theorem pairU_good (v : CircuitVals) {h : Hash} {p : VT × VT} (e : pairU ok f w
     obtain ⟨q, hq, rfl⟩ := Option.map_eq_some_iff.1 hj
     dsimp only at x1 x2
     rw [Nat.zero_add] at x2
-    rw [← x1, hh j q _ hq o ((ask_rec o).symm.trans x1.symm)]
+    rw [← x1, hh j q _ hq o ((ask_rec o hzq).symm.trans x1.symm)]
     exact x2.symm
   have hk : 0 < w.sub.height := (Nat.zero_le _).trans_lt (hasNode_le (by
     cases tl with
     | tip => exact gl.1
     | join => exact gl.1)).1
   rw [hs]
+  have hlvr : (ctxU w (ctxOf v w.sub)).lv = (ctxOf v w.sub).lv := rfl
   have g : PairGood h (ctxU w (ctxOf v w.sub)) (.join b n tl tr) w.sub.height p := ⟨e3,
-    good_of u.wl e1 fun z hz => key z (recs_ok _ gl u.wl z hz).1 (u.node.mem_iff.1 (List.mem_append_left _ (List.mem_map_of_mem hz))),
-    good_of u.wr e2 fun z hz => key z (recs_ok _ gr u.wr z hz).1 (u.node.mem_iff.1 (List.mem_append_right _ (List.mem_map_of_mem hz)))⟩
+    good_of u.wl e1 fun z hz => let hz' := recs_lv hlvr _ _ _ _ ▸ hz; let o := recs_ok v gl u.wl z hz'; key z o.1 o.2.1 (u.node.mem_iff.1 (List.mem_append_left _ (List.mem_map_of_mem hz))),
+    good_of u.wr e2 fun z hz => let hz' := recs_lv hlvr _ _ _ _ ▸ hz; let o := recs_ok v gr u.wr z hz'; key z o.1 o.2.1 (u.node.mem_iff.1 (List.mem_append_right _ (List.mem_map_of_mem hz)))⟩
   refine Signer.pair_congr h (c := ctxU w (ctxOf v w.sub)) (c' := ctxOf v w.sub) rfl hk (fun j hj => ?_) g
   funext i n a b
   exact if_neg hj.ne

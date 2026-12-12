@@ -33,13 +33,6 @@ theorem sibLeaf {l lf : Nat} (hl : l < 4) (h : lf < htN l) : lf ^^^ 1 < htN l �
   rw [xor_one lf]
   split_ifs <;> first | omega | (exfalso; assumption) | (rw [xor_one]; split_ifs <;> omega)
 
-theorem auth0Site_eq (w : WotsLeaf) : auth0Site w = .htLeaf w.l w.tree ⟨w.leaf.val ^^^ 1, (sibLeaf w.l.isLt w.leaf.isLt).1⟩ := dif_pos _
-
-theorem leafVals_sib (v : CircuitVals) (w : WotsLeaf) :
-    (leafVals v w.l w.tree).getD (leafAtIdx w.l.val (shallow w.l.val w.leaf.val) (leafIdx w.l.val w.leaf.val ^^^ 1)) 0 = labelNode v (.inr (auth0Site w)) := by
-  obtain ⟨h1, h2⟩ := sibLeaf w.l.isLt w.leaf.isLt
-  rw [h2, auth0Site_eq, leafVals_getD v w.l w.tree h1]
-
 section
 variable {T : Words} {sd : List GoodDigest}
 theorem signedWords_at {g : GoodDigest} (hg : g ∈ sd) (l : Fin 4) : signedWords T sd (wotsLeafAt l g.pos) = T (wotsLeafAt l g.pos) := if_pos ⟨g, hg, rfl⟩
@@ -82,15 +75,12 @@ theorem ftsOut_seen {g : GoodDigest} (hg : g ∈ sd) : ftsOut b g = ftsOut a g :
   rw [es, e1, funext fun r => congrArg (fun f => (List.range (roundL r)).map f) (funext (e2 r))]
 
 theorem layerOut_seen {f : WotsLeaf} {x : Nat × List Nat} (hp : Pub sd sw (.ht f.l f.tree)) (hx : sw f = some x.2) : layerOut b f x = layerOut a f x := by
-  have e1 : ∀ p, authPath f.l.val f.leaf.val (leafVals b.vals f.l f.tree) p = authPath f.l.val f.leaf.val (leafVals a.vals f.l f.tree) p := fun p => by
-    unfold authPath
-    rw [leafVals_sib, leafVals_sib, h.labels _ (.sent (.sib f (by rw [hx]; rfl)))]
   have e2 : ∀ c : Fin (htL f.l.val), labelNode b.vals (chainLabel f.l f.tree f.leaf c (htW f.l.val - 1 - x.2.getD c.val 0) (Nat.sub_le _ _)) =
       labelNode a.vals (chainLabel f.l f.tree f.leaf c (htW f.l.val - 1 - x.2.getD c.val 0) (Nat.sub_le _ _)) := fun c =>
     h.labels _ (.sent (.chain f c _ _ ⟨x.2, hx, rfl⟩))
   unfold layerOut
   dsimp only
-  rw [h.sr _ hp, e1, funext e2]
+  rw [h.sr _ hp, funext e2]
 end
 
 theorem sub_succ (p : HTPos) {l : Nat} (hl : l < 3) : (wotsLeafAt ⟨l + 1, by omega⟩ p).sub = .ht ⟨l, by omega⟩ (wotsLeafAt ⟨l, by omega⟩ p).tree := by
@@ -119,7 +109,7 @@ theorem words_at {sd : List GoodDigest} (raw : CtrTab) {a b : Plant} (h : Seen s
 
 /-- E3. A signature depends on shown values only, once its digest is signed. -/
 theorem sigOf_seen {sd : List GoodDigest} (raw : CtrTab) {a b : Plant} (h : Seen sd (signedWords (wordsOf a.sr raw).words sd) a b) {g : GoodDigest} (hg : g ∈ sd)
-    (hW : AliveAt (wordsOf a.sr raw) g.pos) (r : MRVal) : sigOf b (wordsOf b.sr raw) r g = sigOf a (wordsOf a.sr raw) r g := by
+    (hW : AliveAt (wordsOf a.sr raw) g.pos) (r : RVal) : sigOf b (wordsOf b.sr raw) r g = sigOf a (wordsOf a.sr raw) r g := by
   have hs : ∀ l, signedWords (wordsOf a.sr raw).words sd (wotsLeafAt l g.pos) = some ((wordsOf a.sr raw (wotsLeafAt l g.pos)).getD (0, [])).2 := fun l => by
     obtain ⟨x, hx⟩ := Option.isSome_iff_exists.1 (hW l)
     rw [signedWords_at hg]; unfold CWords.words; rw [hx]; rfl

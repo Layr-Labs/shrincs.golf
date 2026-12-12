@@ -20,11 +20,11 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery)
 abbrev Facts : Type := Query × Node → Prop
 
 /-- `x` is the value of a call at node `(k, i)`. -/
-def LV (t : STree) (T : Facts) (k i : Nat) (x : Node) : Prop := ∃ n a b, NodeCall.Ok ⟨t, k, i, n, a, b⟩ ∧ T (t.ask k i n a b, x)
+def LV (t : STree) (T : Facts) (k i : Nat) (x : Node) : Prop := ∃ n a b c, NodeCall.Ok ⟨t, k, i, n, a, b, c⟩ ∧ T (NodeCall.q ⟨t, k, i, n, a, b, c⟩, x)
 /-- The inputs of `q` are the values below a nonce node, or values of calls at the two children. -/
 def Sup (t : STree) (v : CircuitVals) (T : Facts) (q : Query) : Prop :=
-  (∃ k i n u, NodeCall.Ok ⟨t, k, i, n, labelNode v u.1, labelNode v u.2⟩ ∧ t.inputs k i = some u ∧ q = t.ask k i n (labelNode v u.1) (labelNode v u.2)) ∨
-    ∃ k i a b, NodeCall.Ok ⟨t, k, i, 0, a, b⟩ ∧ t.inputs k i = none ∧ q = t.ask k i 0 a b ∧ LV t T (k - 1) (2 * i) a ∧ LV t T (k - 1) (2 * i + 1) b
+  (∃ k i n u c, NodeCall.Ok ⟨t, k, i, n, labelNode v u.1, labelNode v u.2, c⟩ ∧ t.inputs k i = some u ∧ q = NodeCall.q ⟨t, k, i, n, labelNode v u.1, labelNode v u.2, c⟩) ∨
+    ∃ k i a b, NodeCall.Ok ⟨t, k, i, 0, a, b, 0⟩ ∧ t.inputs k i = none ∧ q = NodeCall.q ⟨t, k, i, 0, a, b, 0⟩ ∧ LV t T (k - 1) (2 * i) a ∧ LV t T (k - 1) (2 * i + 1) b
 
 def Gd (t : STree) (T : Facts) : Tr → Nat → Nat → St → Prop
   | .tip _, k, i, .tip s => ∀ x ∈ s, LV t T k i x
@@ -95,16 +95,25 @@ theorem fill_sup {b : Nat} {tl tr : Tr} {k i j : Nat} {nl nr : St → OracleComp
 theorem tip_call {r k i : Nat} (g : Geo t (.tip r) k i) {n : Nat} (hn : n < r) (T : Facts) {x : Node}
     (hT : T ((ctxOf v t).ask k i n ((ctxOf v t).lv k i).1 ((ctxOf v t).lv k i).2, x)) :
     LV t T k i x ∧ Sup t v T ((ctxOf v t).ask k i n ((ctxOf v t).lv k i).1 ((ctxOf v t).lv k i).2) := by
-  obtain ⟨g1, g2, u, hu, hl⟩ := g
-  have hok : ∀ a b, NodeCall.Ok ⟨t, k, i, n, a, b⟩ := fun a b => ⟨g1, lt_of_lt_of_le hn g2, fun h => absurd (hu.symm.trans h) (by simp)⟩
-  rw [ctx_ask, hl v] at hT ⊢
-  exact ⟨⟨n, _, _, hok _ _, hT⟩, .inl ⟨k, i, n, u, hok _ _, hu, rfl⟩⟩
+  obtain ⟨g1, g2, u, hu, hf, ht⟩ := g
+  cases htip : t.isHtTip k i with
+  | false =>
+    have hok : NodeCall.Ok ⟨t, k, i, n, labelNode v u.1, labelNode v u.2, 0⟩ :=
+      ⟨g1, by change n < 128; omega, fun h => absurd (hu.symm.trans h) (by simp), fun _ => rfl⟩
+    rw [ctx_ask_nonTip v t htip, hf htip v] at hT ⊢
+    exact ⟨⟨n, _, _, 0, hok, hT⟩, .inl ⟨k, i, n, u, 0, hok, hu, rfl⟩⟩
+  | true =>
+    obtain ⟨u2, -, -, hask⟩ := ht htip
+    have hok : NodeCall.Ok ⟨t, k, i, n, labelNode v u.1, labelNode v u.2, labelNode v u2⟩ :=
+      ⟨g1, by change n < 128; omega, fun h => absurd (hu.symm.trans h) (by simp), fun h => by rw [htip] at h; cases h⟩
+    rw [hask v n _ _] at hT ⊢
+    exact ⟨⟨n, _, _, _, hok, hT⟩, .inl ⟨k, i, n, u, labelNode v u2, hok, hu, rfl⟩⟩
 /-- A call at another node. -/
 theorem join_call {b m : Nat} {tl tr : Tr} {k i : Nat} (g : Geo t (.join b m tl tr) k i) (T : Facts) {x y z : Node} (hT : T ((ctxOf v t).ask k i 0 y z, x))
     (hy : LV t T (k - 1) (2 * i) y) (hz : LV t T (k - 1) (2 * i + 1) z) : LV t T k i x ∧ Sup t v T ((ctxOf v t).ask k i 0 y z) := by
-  have hok : NodeCall.Ok ⟨t, k, i, 0, y, z⟩ := ⟨g.1, STree.nCap_pos t, fun _ => rfl⟩
-  rw [ctx_ask] at hT ⊢
-  exact ⟨⟨0, _, _, hok, hT⟩, .inr ⟨k, i, y, z, hok, g.2.1, rfl, hy, hz⟩⟩
+  have hok : NodeCall.Ok ⟨t, k, i, 0, y, z, 0⟩ := ⟨g.1, by change 0 < 128; decide, fun _ => rfl, fun _ => rfl⟩
+  rw [ctx_ask_nonTip v t g.2.2.1] at hT ⊢
+  exact ⟨⟨0, _, _, 0, hok, hT⟩, .inr ⟨k, i, y, z, hok, g.2.1, rfl, hy, hz⟩⟩
 
 theorem next_sup : ∀ tr k i, Geo t tr k i → ∀ s, Sp (nextM (ctxOf v t) tr k i s) (NS t v tr k i s)
   | .tip r, k, i, g, .tip seen => by
@@ -125,7 +134,7 @@ theorem next_sup : ∀ tr k i, Geo t tr k i → ∀ s, Sp (nextM (ctxOf v t) tr 
   | .join b n tl tr, k, i, g, .join seen l r xs ys q => by
     unfold nextM
     split_ifs with hn
-    · refine (fill_sup (next_sup tl (k - 1) (2 * i) g.2.2.2.1) (next_sup tr (k - 1) (2 * i + 1) g.2.2.2.2) _ ⟨l, r, xs, ys, q⟩).bind fun ⟨ok, h⟩ L f => ?_
+    · refine (fill_sup (next_sup tl (k - 1) (2 * i) g.2.2.2.2.1) (next_sup tr (k - 1) (2 * i + 1) g.2.2.2.2.2) _ ⟨l, r, xs, ys, q⟩).bind fun ⟨ok, h⟩ L f => ?_
       dsimp only at f ⊢
       split
       · rename_i p q' hq
@@ -212,7 +221,7 @@ theorem batch_sup : ∀ tr k i, Geo t tr k i → ∀ s, Sp (batchM (ctxOf v t) t
       exact List.count_pos_iff.1 (by rw [(mem_lone hx).2]; exact Nat.one_pos)
   | .join b n tl tr, k, i, g, .join seen l r xs ys q => by
     unfold batchM
-    refine (batch_sup tl _ _ g.2.2.2.1 l).bind fun L M1 hl => (batch_sup tr _ _ g.2.2.2.2 r).bind fun R' M2 hr => (add_sup g _ seen).bind fun m M3 h => Sp.pure fun T hT hs => ?_
+    refine (batch_sup tl _ _ g.2.2.2.2.1 l).bind fun L M1 hl => (batch_sup tr _ _ g.2.2.2.2.2 r).bind fun R' M2 hr => (add_sup g _ seen).bind fun m M3 h => Sp.pure fun T hT hs => ?_
     rw [List.append_nil, all_append, all_append] at hT ⊢
     obtain ⟨l1, l2, l3⟩ := hl T hT.1 hs.2.1
     obtain ⟨r1, r2, r3⟩ := hr T hT.2.1 hs.2.2.1
@@ -295,8 +304,8 @@ theorem search_log (v : CircuitVals) (f : TimeN → BitVec 256) (t : STree) :
 def TwoIn (f : TimeN → BitVec 256) (a b : Node) : Prop := ∃ i j, i ≠ j ∧ merkleNodeOf (f i) = a ∧ merkleNodeOf (f j) = b
 
 theorem two_of_LV {f : TimeN → BitVec 256} {k i i' : Nat} {a b : Node} (hi : i ≠ i') (ha : LV t (LogOf v f t) k i a) (hb : LV t (LogOf v f t) k i' b) : TwoIn f a b := by
-  obtain ⟨n, x, y, o, j, h1, h2⟩ := ha
-  obtain ⟨n', x', y', o', j', h1', h2'⟩ := hb
+  obtain ⟨n, x, y, z, o, j, h1, h2⟩ := ha
+  obtain ⟨n', x', y', z', o', j', h1', h2'⟩ := hb
   refine ⟨j, j', fun e => hi ?_, h2.symm, h2'.symm⟩
   rw [e] at h1
   exact (PkB.ask_inj o o' (Option.some.inj (h1.symm.trans h1'))).2.1
@@ -310,10 +319,10 @@ theorem top_inputs {f : TimeN → BitVec 256} {t : STree} {p : Node × Node} (h 
 /-- **The inputs of a call.** -/
 theorem call_inputs {f : TimeN → BitVec 256} {c : NodeCall} (hk : c.Ok) (h : c.q ∈ srchCalls v f c.t) :
     (∃ u, c.t.inputs c.k c.i = some u ∧ labelNode v u.1 = c.a ∧ labelNode v u.2 = c.b) ∨ c.t.inputs c.k c.i = none ∧ TwoIn f c.a c.b := by
-  rcases (search_log v f c.t).2 _ h with ⟨k, i, n, u, o, hu, e⟩ | ⟨k, i, a, b, o, hu, e, ha, hb⟩
-  · obtain ⟨rfl, rfl, -, e1, e2⟩ := PkB.ask_inj hk o e
+  rcases (search_log v f c.t).2 _ h with ⟨k, i, n, u, z, o, hu, e⟩ | ⟨k, i, a, b, o, hu, e, ha, hb⟩
+  · obtain ⟨rfl, rfl, -, e1, e2, -⟩ := PkB.ask_inj hk o e
     exact .inl ⟨u, hu, e1.symm, e2.symm⟩
-  · obtain ⟨rfl, rfl, -, rfl, rfl⟩ := PkB.ask_inj hk o e
+  · obtain ⟨rfl, rfl, -, rfl, rfl, -⟩ := PkB.ask_inj hk o e
     exact .inr ⟨hu, two_of_LV (by omega) ha hb⟩
 
 end ShrincsGolfCandidate.S2769.Red.PkF

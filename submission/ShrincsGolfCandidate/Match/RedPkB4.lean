@@ -8,12 +8,14 @@ namespace ShrincsGolfCandidate.S2769.Red.PkB
 
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
+open ShrincsGolfCandidate.S2769.Fold ShrincsGolfCandidate.S2769.Scheme.Fold
 open ShrincsGolfCandidate.S2795.Wire (wireCircuit_inj bgsWord1_inj bgsWord1_lt bgsWord1)
+open ShrincsGolfCandidate.S2795.Red (Addr wireCircuit_addr)
 
 /-! ### A call names its node -/
 
 theorem tree_nums : ∀ l : Fin 4, htDeep l.val % 4 = 0 ∧ htDeep l.val ≤ htN l.val ∧ htDeep l.val / 2 + (htN l.val - htDeep l.val) = 2 ^ (htHeight l.val - 1) ∧
-    9 ≤ htHeight l.val ∧ htHeight l.val ≤ 10 ∧ mNonce l.val ≤ 128 := by decide
+    9 ≤ htHeight l.val ∧ htHeight l.val ≤ 10 ∧ mNonce l.val ≤ 128 ∧ mNonceSh l.val ≤ 128 := by decide
 
 theorem treeBits_le : ∀ l : Fin 4, htTreeBits l.val ≤ 64 ∧ l.val < 16 := by decide
 theorem fts_inputs (pos : PosN) (k i : Nat) : STree.inputs (.fts pos) (k + 1) i = none := by simp [STree.inputs]
@@ -33,116 +35,212 @@ theorem wc_inj {k1 k2 l1 l2 t1 t2 i1 i2 j1 j2 s1 s2 : Nat} {a b a' b' : Node} (h
   simp only [List.cons.injEq, and_true] at e6
   exact ⟨e1, e2, e3, e4, e5, e6⟩
 
-theorem ask_inj {t : STree} {k i n k' i' n' : Nat} {a b a' b' : Node} (h1 : NodeCall.Ok ⟨t, k, i, n, a, b⟩) (h2 : NodeCall.Ok ⟨t, k', i', n', a', b'⟩)
-    (h : t.ask k i n a b = t.ask k' i' n' a' b') : k = k' ∧ i = i' ∧ n = n' ∧ a = a' ∧ b = b' := by
-  obtain ⟨x1, x2, x3⟩ := h1; obtain ⟨y1, y2, y3⟩ := h2
-  dsimp only at x1 x2 x3 y1 y2 y3
+/-- `wireCircuit_inj` for one block with three nodes. -/
+theorem wc3_inj {k1 k2 l1 l2 t1 t2 i1 i2 j1 j2 s1 s2 : Nat} {a b c a' b' c' : Node} (hk1 : k1 < 16) (hk2 : k2 < 16) (hl1 : l1 < 16) (hl2 : l2 < 16) (ht1 : t1 < 2 ^ 64)
+    (ht2 : t2 < 2 ^ 64) (hi1 : i1 < 4096) (hi2 : i2 < 4096) (hj1 : j1 < 32) (hj2 : j2 < 32) (hs1 : s1 < 128) (hs2 : s2 < 128)
+    (h : S2795.Wire.wireCircuit 1 le_rfl k1 l1 t1 i1 j1 s1 [a, b, c] = S2795.Wire.wireCircuit 1 le_rfl k2 l2 t2 i2 j2 s2 [a', b', c']) :
+    k1 = k2 ∧ t1 = t2 ∧ i1 = i2 ∧ j1 = j2 ∧ s1 = s2 ∧ a = a' ∧ b = b' ∧ c = c' := by
+  obtain ⟨-, e1, -, e2, e3, e4, e5, e6⟩ := wireCircuit_inj (b1 := 1) (b2 := 1) (ns1 := [a, b, c]) (ns2 := [a', b', c']) hk1 hk2 hl1 hl2 ht1 ht2 hi1 hi2 hj1 hj2 hs1 hs2
+    (by simp) (by simp) (by simp) h
+  simp only [List.cons.injEq, and_true] at e6
+  exact ⟨e1, e2, e3, e4, e5, e6⟩
+
+theorem leafAtIdx_lt {l : Fin 4} {k i : Nat} (hn : (STree.ht l ⟨0, by positivity⟩).HasNode k i) (ht : isLeafTip l.val k i = true) :
+    leafAtIdx l.val k i < htN l.val := by
+  obtain ⟨n1, n2, n3, n4, n5, _⟩ := tree_nums l
+  obtain ⟨g1, g2, g3⟩ := hn
+  simp only [isLeafTip, decide_eq_true_eq] at ht
+  unfold leafAtIdx
+  rcases ht with rfl | ⟨rfl, ht⟩
+  · simp only [if_true]
+    rcases g3 with h | h
+    · omega
+    · omega
+  · simp only [if_neg (by decide : (1 : Nat) ≠ 0)]
+    omega
+
+theorem leafAtIdx_inj {l : Fin 4} {k i k' i' : Nat} (h1 : isLeafTip l.val k i = true) (h2 : isLeafTip l.val k' i' = true)
+    (hn1 : k = 0 → i < htDeep l.val) (hn2 : k' = 0 → i' < htDeep l.val)
+    (he : leafAtIdx l.val k i = leafAtIdx l.val k' i') : k = k' ∧ i = i' := by
+  simp only [isLeafTip, decide_eq_true_eq] at h1 h2
+  unfold leafAtIdx at he
+  rcases h1 with rfl | ⟨rfl, h1⟩ <;> rcases h2 with rfl | ⟨rfl, h2⟩
+  · simp only [if_true] at he; exact ⟨rfl, he⟩
+  · simp only [if_true, if_neg (by decide : (1 : Nat) ≠ 0)] at he
+    have := hn1 rfl; omega
+  · simp only [if_true, if_neg (by decide : (1 : Nat) ≠ 0)] at he
+    have := hn2 rfl; omega
+  · simp only [if_neg (by decide : (1 : Nat) ≠ 0)] at he
+    exact ⟨rfl, by omega⟩
+
+theorem htN_lt_4096 (l : Fin 4) : htN l.val < 4096 := by revert l; decide
+
+theorem ask_inj {t : STree} {k i n k' i' n' : Nat} {a b c a' b' c' : Node} (h1 : NodeCall.Ok ⟨t, k, i, n, a, b, c⟩) (h2 : NodeCall.Ok ⟨t, k', i', n', a', b', c'⟩)
+    (h : NodeCall.q ⟨t, k, i, n, a, b, c⟩ = NodeCall.q ⟨t, k', i', n', a', b', c'⟩) : k = k' ∧ i = i' ∧ n = n' ∧ a = a' ∧ b = b' ∧ c = c' := by
+  obtain ⟨x1, x2, x3, x4⟩ := h1; obtain ⟨y1, y2, y3, y4⟩ := h2
+  dsimp only at x1 x2 x3 x4 y1 y2 y3 y4
   obtain ⟨u1, u2, u3⟩ := hasNode_le x1
   obtain ⟨v1, v2, -⟩ := hasNode_le y1
   have b1 : i < 4096 := u2.trans_le ((Nat.pow_le_pow_right (by decide) (by omega : t.height - k ≤ 12)).trans (by decide))
   have b2 : i' < 4096 := v2.trans_le ((Nat.pow_le_pow_right (by decide) (by omega : t.height - k' ≤ 12)).trans (by decide))
   cases t with
   | ht l tree =>
-    dsimp only [STree.nCap] at x2 y2
     have ht : tree.val < 2 ^ 64 := tree.isLt.trans_le (Nat.pow_le_pow_right (by decide) (treeBits_le l).1)
-    have h : wireHN l.val tree.val i (k - 1) n a b = wireHN l.val tree.val i' (k' - 1) n' a' b' := h
-    unfold wireHN at h
-    obtain ⟨-, -, e1, e2, e3, e4⟩ := wc_inj (by decide) (by decide) (treeBits_le l).2 (treeBits_le l).2 ht ht b1 b2 (by omega) (by omega) x2 y2 h
-    have : 1 ≤ k := by rcases x1.2.2 with h | h <;> omega
-    have : 1 ≤ k' := by rcases y1.2.2 with h | h <;> omega
-    exact ⟨by omega, e1, e3, e4⟩
+    dsimp only [NodeCall.q] at h
+    by_cases ht1 : isLeafTip l.val k i = true <;> by_cases ht2 : isLeafTip l.val k' i' = true
+    · rw [if_pos ht1, if_pos ht2] at h
+      have lf1 : leafAtIdx l.val k i < 4096 := (leafAtIdx_lt x1 ht1).trans (htN_lt_4096 l)
+      have lf2 : leafAtIdx l.val k' i' < 4096 := (leafAtIdx_lt y1 ht2).trans (htN_lt_4096 l)
+      unfold wireFoldLeafN at h
+      dsimp only [List.getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some] at h
+      obtain ⟨-, -, e1, -, e3, e4, e5, e6⟩ := wc3_inj (by decide) (by decide) (treeBits_le l).2 (treeBits_le l).2 ht ht lf1 lf2 (by decide) (by decide) x2 y2 h
+      obtain ⟨ek, ei⟩ := leafAtIdx_inj ht1 ht2 (fun hk => by rcases x1.2.2 with h0 | h0 <;> omega) (fun hk => by rcases y1.2.2 with h0 | h0 <;> omega) e1
+      exact ⟨ek, ei, e3, e4, e5, e6⟩
+    · rw [if_pos ht1, if_neg ht2] at h
+      have lf1 : leafAtIdx l.val k i < 4096 := (leafAtIdx_lt x1 ht1).trans (htN_lt_4096 l)
+      have o1 : (⟨S2795.KIND_WOTS_LEAF, l.val, tree.val, leafAtIdx l.val k i, 0, n⟩ : Addr).Ok :=
+        ⟨show S2795.KIND_WOTS_LEAF < 8 by decide, (treeBits_le l).2, ht, lf1, show 0 < 32 by decide, x2⟩
+      have o2 : (⟨S2795.KIND_H_HT, l.val, tree.val, i', k' - 1, 0⟩ : Addr).Ok :=
+        ⟨show S2795.KIND_H_HT < 8 by decide, (treeBits_le l).2, ht, b2, show k' - 1 < 32 by omega, show 0 < 128 by decide⟩
+      have ea := wireCircuit_addr o1 o2 h
+      simp only [Addr.mk.injEq] at ea
+      exact absurd ea.1 (by decide)
+    · rw [if_neg ht1, if_pos ht2] at h
+      have lf2 : leafAtIdx l.val k' i' < 4096 := (leafAtIdx_lt y1 ht2).trans (htN_lt_4096 l)
+      have o1 : (⟨S2795.KIND_H_HT, l.val, tree.val, i, k - 1, 0⟩ : Addr).Ok :=
+        ⟨show S2795.KIND_H_HT < 8 by decide, (treeBits_le l).2, ht, b1, show k - 1 < 32 by omega, show 0 < 128 by decide⟩
+      have o2 : (⟨S2795.KIND_WOTS_LEAF, l.val, tree.val, leafAtIdx l.val k' i', 0, n'⟩ : Addr).Ok :=
+        ⟨show S2795.KIND_WOTS_LEAF < 8 by decide, (treeBits_le l).2, ht, lf2, show 0 < 32 by decide, y2⟩
+      have ea := wireCircuit_addr o1 o2 h
+      simp only [Addr.mk.injEq] at ea
+      exact absurd ea.1 (by decide)
+    · rw [if_neg ht1, if_neg ht2] at h
+      unfold wireHN at h
+      obtain ⟨-, -, e1, e2, -, e4, e5⟩ := wc_inj (by decide) (by decide) (treeBits_le l).2 (treeBits_le l).2 ht ht b1 b2 (by omega) (by omega) (by decide) (by decide) h
+      have hk1 : 1 ≤ k := by
+        rcases x1.2.2 with h0 | h0
+        · exact h0
+        · by_cases hk : k = 0
+          · exact absurd (by simp [isLeafTip, hk]) ht1
+          · omega
+      have hk2 : 1 ≤ k' := by
+        rcases y1.2.2 with h0 | h0
+        · exact h0
+        · by_cases hk : k' = 0
+          · exact absurd (by simp [isLeafTip, hk]) ht2
+          · omega
+      have en1 : n = 0 := x3 (dif_neg fun h0 => ht1 h0.1)
+      have en2 : n' = 0 := y3 (dif_neg fun h0 => ht2 h0.1)
+      have ec1 : c = 0 := x4 (by simpa [STree.isHtTip] using ht1)
+      have ec2 : c' = 0 := y4 (by simpa [STree.isHtTip] using ht2)
+      exact ⟨by omega, e1, by omega, e4, e5, ec1.trans ec2.symm⟩
   | fts pos =>
-    dsimp only [STree.nCap] at x2 y2
     have hp : pos.val < 2 ^ 40 := pos.isLt.trans (by decide)
+    have ec1 : c = 0 := x4 rfl
+    have ec2 : c' = 0 := y4 rfl
     have q0 : ∀ i n a b, STree.ask (.fts pos) 0 i n a b = wireRootN pos.val i n a b := fun _ _ _ _ => rfl
     have q1 : ∀ k i n a b, STree.ask (.fts pos) (k + 1) i n a b = S2795.Wire.wireBgsMerkle pos.val k i a b := fun _ _ _ _ _ => rfl
+    dsimp only [NodeCall.q] at h
     rcases k with _ | k <;> rcases k' with _ | k'
     · rw [q0, q0] at h
       unfold wireRootN at h
-      obtain ⟨-, e0, e3, -, -, e4⟩ := wc_inj (by decide) (by decide) (by decide) (by decide) (bgsWord1_lt _ _ _) (bgsWord1_lt _ _ _) (by omega) (by omega)
-        (by decide) (by decide) (by decide) (by decide) h
-      exact ⟨rfl, (bgsWord1_inj hp hp (by decide) (by decide) (by omega) (by omega) e0).2.2, e3, e4⟩
+      obtain ⟨-, e0, -, -, e3, e4, e5⟩ := wc_inj (by decide) (by decide) (by decide) (by decide) (bgsWord1_lt _ _ _) (bgsWord1_lt _ _ _) (by decide) (by decide)
+        (by decide) (by decide) x2 y2 h
+      exact ⟨rfl, (bgsWord1_inj hp hp (by decide) (by decide) (by omega) (by omega) e0).2.2, e3, e4, e5, ec1.trans ec2.symm⟩
     · rw [q0, q1] at h
       unfold wireRootN S2795.Wire.wireBgsMerkle at h
-      exact absurd (wc_inj (by decide) (by decide) (by decide) (by decide) (bgsWord1_lt _ _ _) (bgsWord1_lt _ _ _) (by omega) b2
-        (by decide) (by omega) (by decide) (by decide) h).1 (by decide)
+      exact absurd (wc_inj (by decide) (by decide) (by decide) (by decide) (bgsWord1_lt _ _ _) (bgsWord1_lt _ _ _) (by decide) b2
+        (by decide) (by omega) x2 (by decide) h).1 (by decide)
     · rw [q0, q1] at h
       unfold wireRootN S2795.Wire.wireBgsMerkle at h
-      exact absurd (wc_inj (by decide) (by decide) (by decide) (by decide) (bgsWord1_lt _ _ _) (bgsWord1_lt _ _ _) b1 (by omega)
-        (by omega) (by decide) (by decide) (by decide) h).1 (by decide)
+      exact absurd (wc_inj (by decide) (by decide) (by decide) (by decide) (bgsWord1_lt _ _ _) (bgsWord1_lt _ _ _) b1 (by decide)
+        (by omega) (by decide) (by decide) y2 h).1 (by decide)
     · rw [q1, q1] at h
       unfold S2795.Wire.wireBgsMerkle at h
-      obtain ⟨-, -, e1, e2, -, e4⟩ := wc_inj (by decide) (by decide) (by decide) (by decide) (bgsWord1_lt _ _ _) (bgsWord1_lt _ _ _) b1 b2
+      obtain ⟨-, -, e1, e2, -, e4, e5⟩ := wc_inj (by decide) (by decide) (by decide) (by decide) (bgsWord1_lt _ _ _) (bgsWord1_lt _ _ _) b1 b2
         (by omega) (by omega) (by decide) (by decide) h
-      exact ⟨by rw [e2], e1, (x3 (fts_inputs pos k i)).trans (y3 (fts_inputs pos k' i')).symm, e4⟩
+      exact ⟨by rw [e2], e1, (x3 (fts_inputs pos k i)).trans (y3 (fts_inputs pos k' i')).symm, e4, e5, ec1.trans ec2.symm⟩
 
 /-! ### The shape fits the tree -/
 
 /-- The subtree `tr` hangs at node `(k, i)` of `t`. -/
 def Geo (t : STree) : Tr → Nat → Nat → Prop
-  | .tip r, k, i => t.HasNode k i ∧ r ≤ t.nCap ∧ ∃ u, t.inputs k i = some u ∧ ∀ v, (ctxOf v t).lv k i = (labelNode v u.1, labelNode v u.2)
-  | .join _ _ l r, k, i => t.HasNode k i ∧ t.inputs k i = none ∧ 0 < k ∧ Geo t l (k - 1) (2 * i) ∧ Geo t r (k - 1) (2 * i + 1)
+  | .tip r, k, i => t.HasNode k i ∧ r ≤ 128 ∧
+      ∃ u, t.inputs k i = some u ∧
+        (t.isHtTip k i = false → ∀ v, (ctxOf v t).lv k i = (labelNode v u.1, labelNode v u.2)) ∧
+        (t.isHtTip k i = true → ∃ u2, t.input3 k i = some u2 ∧
+          (∀ v, (ctxOf v t).lv k i = (0, 0)) ∧
+          ∀ v n a b, (ctxOf v t).ask k i n a b = NodeCall.q ⟨t, k, i, n, labelNode v u.1, labelNode v u.2, labelNode v u2⟩)
+  | .join _ _ l r, k, i => t.HasNode k i ∧ t.inputs k i = none ∧ t.isHtTip k i = false ∧ 0 < k ∧ Geo t l (k - 1) (2 * i) ∧ Geo t r (k - 1) (2 * i + 1)
 
-theorem leafVals_getD (v : CircuitVals) (l : Fin 4) (tree : TreeN l.val) {a : Nat} (h : a < htN l.val) :
-    (leafVals v l tree).getD a 0 = labelNode v (.inr (.htLeaf l tree ⟨a, h⟩)) := by
-  simp [leafVals, List.getD_eq_getElem?_getD, h]
+theorem tipsVals_getD (v : CircuitVals) (l : Fin 4) (tree : TreeN l.val) {lf : Nat} (h : lf < htN l.val) :
+    (tipsVals v l tree).getD lf [] =
+      [labelNode v (endLabel l tree ⟨lf, h⟩ ⟨foldA l.val, by have := (foldShape l).1; omega⟩),
+       labelNode v (endLabel l tree ⟨lf, h⟩ ⟨foldA l.val + 1, by have := (foldShape l).1; omega⟩),
+       labelNode v (endLabel l tree ⟨lf, h⟩ ⟨foldA l.val + 2, by have := (foldShape l).1; omega⟩)] := by
+  simp [tipsVals, List.getD_eq_getElem?_getD, h, List.finRange_succ]
+
 theorem ownerTops_getD (v : CircuitVals) (pos : PosN) {o : Nat} (h : o < posU pos.val) :
     (ownerTops v pos).getD o 0 = (labelNode v (topEdge pos 0 ⟨o, h⟩ 0), labelNode v (topEdge pos 0 ⟨o, h⟩ 1)) := by
   have h' : o < nOwners (posU pos.val) 0 := h
   simp [ownerTops, List.getD_eq_getElem?_getD, h']
 
-theorem low_ht (l : Fin 4) (tree : TreeN l.val) {k i : Nat} (h : (k = 1 ∧ 2 * i + 1 < htDeep l.val) ∨ (k = 2 ∧ htDeep l.val / 2 ≤ 2 * i))
-    (ha : leafAtIdx l.val (k - 1) (2 * i) < htN l.val) (hb : leafAtIdx l.val (k - 1) (2 * i + 1) < htN l.val) :
-    ∃ u, STree.inputs (.ht l tree) k i = some u ∧ ∀ v, (ctxOf v (.ht l tree)).lv k i = (labelNode v u.1, labelNode v u.2) :=
-  ⟨_, dif_pos ⟨h, ha, hb⟩, fun v => Prod.ext (leafVals_getD v l tree ha) (leafVals_getD v l tree hb)⟩
+theorem low_ht (l : Fin 4) (tree : TreeN l.val) {k i : Nat} (ht : isLeafTip l.val k i = true) (hlf : leafAtIdx l.val k i < htN l.val) :
+    ∃ u, STree.inputs (.ht l tree) k i = some u ∧
+      ((STree.ht l tree).isHtTip k i = false → ∀ v, (ctxOf v (.ht l tree)).lv k i = (labelNode v u.1, labelNode v u.2)) ∧
+      ((STree.ht l tree).isHtTip k i = true → ∃ u2, STree.input3 (.ht l tree) k i = some u2 ∧
+        (∀ v, (ctxOf v (.ht l tree)).lv k i = (0, 0)) ∧
+        ∀ v n a b, (ctxOf v (.ht l tree)).ask k i n a b = NodeCall.q ⟨.ht l tree, k, i, n, labelNode v u.1, labelNode v u.2, labelNode v u2⟩) := by
+  refine ⟨_, dif_pos ⟨ht, hlf⟩, fun hf => absurd ht (by simpa [STree.isHtTip] using hf), fun _ => ⟨_, dif_pos ⟨ht, hlf⟩, fun _ => rfl, fun v n a b => ?_⟩⟩
+  simp only [ctxOf, htCtx, NodeCall.q, ht, if_true, tipsVals_getD v l tree hlf]
 
-theorem geo_ht (l : Fin 4) (tree : TreeN l.val) : ∀ m d i, m + 1 + d = htHeight l.val → 1 ≤ d → i < 2 ^ d → (m = 0 → 2 * i + 1 < htDeep l.val) →
-    Geo (.ht l tree) (shape l.val (htDeep l.val / 2) m d i) (m + 1) i
+theorem geo_ht (l : Fin 4) (tree : TreeN l.val) : ∀ m d i, m + d = htHeight l.val → 1 ≤ d → i < 2 ^ d → (m = 0 → i < htDeep l.val) →
+    Geo (.ht l tree) (shape l.val (htDeep l.val) m d i) m i
   | 0, d, i, hd, _, hi, h0 => by
-    obtain ⟨n1, n2, n3, n4, n5, n6⟩ := tree_nums l
+    obtain ⟨n1, n2, n3, n4, n5, n6, _⟩ := tree_nums l
     have h0 := h0 rfl
-    refine ⟨⟨by omega, by rw [show htHeight l.val - (0 + 1) = d by omega]; exact hi, .inr ⟨rfl, h0⟩⟩, n6, low_ht l tree (.inl ⟨rfl, h0⟩) ?_ ?_⟩
-    · change 2 * i < _; omega
-    · change 2 * i + 1 < _; omega
+    refine ⟨⟨by omega, by rw [show htHeight l.val - 0 = d by omega]; exact hi, .inr h0⟩, n6, low_ht l tree (by simp [isLeafTip]) ?_⟩
+    change i < htN l.val; omega
   | m + 1, d, i, hd, h1, hi, _ => by
-    obtain ⟨n1, n2, n3, n4, n5, n6⟩ := tree_nums l
-    have hn : STree.HasNode (.ht l tree) (m + 1 + 1) i := ⟨by omega, by rw [show htHeight l.val - (m + 1 + 1) = d by omega]; exact hi, .inl (by omega)⟩
+    obtain ⟨n1, n2, n3, n4, n5, n6, n7⟩ := tree_nums l
+    have hn : STree.HasNode (.ht l tree) (m + 1) i := ⟨by omega, by rw [show htHeight l.val - (m + 1) = d by omega]; exact hi, .inl (by omega)⟩
     unfold shape
-    split_ifs with hs
-    · obtain ⟨rfl, hs⟩ := hs
-      have hp : 2 * 2 ^ d = 2 ^ (htHeight l.val - 1) := by rw [← pow_succ']; congr 1; omega
-      refine ⟨hn, n6, low_ht l tree (.inr ⟨rfl, hs⟩) ?_ ?_⟩
-      · change htDeep l.val + (2 * i - htDeep l.val / 2) < _; omega
-      · change htDeep l.val + (2 * i + 1 - htDeep l.val / 2) < _; omega
-    all_goals
-      refine ⟨hn, dif_neg ?_, Nat.succ_pos _, geo_ht l tree m (d + 1) (2 * i) (by omega) (by omega) (by rw [pow_succ']; omega) fun e => by omega,
+    by_cases hs : m = 0 ∧ htDeep l.val ≤ 2 * i
+    · rw [if_pos hs]
+      obtain ⟨rfl, hs⟩ := hs
+      have hp : 2 ^ d = 2 ^ (htHeight l.val - 1) := by congr 1; omega
+      refine ⟨hn, n7, low_ht l tree (by simp [isLeafTip]; omega) ?_⟩
+      change htDeep l.val + (i - htDeep l.val / 2) < htN l.val; omega
+    · rw [if_neg hs]
+      have hnt : isLeafTip l.val (m + 1) i = false := by simp [isLeafTip]; omega
+      refine ⟨hn, dif_neg (fun h => by rw [hnt] at h; cases h.1), hnt, Nat.succ_pos _,
+        geo_ht l tree m (d + 1) (2 * i) (by omega) (by omega) (by rw [pow_succ']; omega) fun e => by omega,
         geo_ht l tree m (d + 1) (2 * i + 1) (by omega) (by omega) (by rw [pow_succ']; omega) fun e => by omega⟩
-      rintro ⟨h | h, -⟩ <;> omega
 
 theorem geo_fts (pos : PosN) : ∀ m d i, m + d = posULog pos.val → 1 ≤ d → i < 2 ^ d → Geo (.fts pos) (shape 4 (2 ^ posULog pos.val) m d i) m i
   | 0, d, i, hd, _, hi => by
     have h : i < posU pos.val := by unfold posU; rw [← hd, Nat.zero_add]; exact hi
     have hd' := posULog_cases pos.val
-    exact ⟨⟨by omega, h⟩, show mNonce 4 ≤ 256 by decide, _, dif_pos ⟨rfl, h⟩, fun v => ownerTops_getD v pos h⟩
+    exact ⟨⟨by omega, h⟩, by decide, _, dif_pos ⟨rfl, h⟩, fun _ v => ownerTops_getD v pos h, fun hf => by cases hf⟩
   | m + 1, d, i, hd, h1, hi => by
     have hn : STree.HasNode (.fts pos) (m + 1) i := ⟨by omega, by rw [show posULog pos.val - (m + 1) = d by omega]; exact hi⟩
     unfold shape
-    split_ifs with hs
+    by_cases hs : m = 0 ∧ 2 ^ posULog pos.val ≤ 2 * i
     · obtain ⟨rfl, hs⟩ := hs
       rw [← hd, Nat.add_comm, pow_succ'] at hs; omega
-    all_goals
-      exact ⟨hn, fts_inputs pos m i, Nat.succ_pos _, geo_fts pos m (d + 1) (2 * i) (by omega) (by omega) (by rw [pow_succ']; omega),
+    · rw [if_neg hs]
+      exact ⟨hn, fts_inputs pos m i, rfl, Nat.succ_pos _, geo_fts pos m (d + 1) (2 * i) (by omega) (by omega) (by rw [pow_succ']; omega),
         geo_fts pos m (d + 1) (2 * i + 1) (by omega) (by omega) (by rw [pow_succ']; omega)⟩
 
 theorem geo_top (t : STree) : ∃ b n tl tr, t.shape = .join b n tl tr ∧ Geo t tl (t.height - 1) 0 ∧ Geo t tr (t.height - 1) 1 := by
   cases t with
   | ht l tree =>
-    obtain ⟨n1, n2, n3, n4, n5, n6⟩ := tree_nums l
-    obtain ⟨m, hm⟩ : ∃ m, htHeight l.val = m + 2 := ⟨htHeight l.val - 2, by omega⟩
+    obtain ⟨n1, n2, n3, n4, n5, n6, _⟩ := tree_nums l
+    obtain ⟨m, hm⟩ : ∃ m, htHeight l.val = m + 1 := ⟨htHeight l.val - 1, by omega⟩
     have a := geo_ht l tree m 1 0 (by omega) le_rfl (by decide) (by omega)
     have b := geo_ht l tree m 1 1 (by omega) le_rfl (by decide) (by omega)
-    change ∃ b n tl tr, shape l.val (htDeep l.val / 2) (htHeight l.val - 1) 0 0 = _ ∧ Geo _ tl (htHeight l.val - 1) 0 ∧ Geo _ tr (htHeight l.val - 1) 1
-    rw [hm, show m + 2 - 1 = m + 1 from rfl, shape, if_neg (by omega)]
+    change ∃ b n tl tr, shape l.val (htDeep l.val) (htHeight l.val) 0 0 = _ ∧ Geo _ tl (htHeight l.val - 1) 0 ∧ Geo _ tr (htHeight l.val - 1) 1
+    rw [hm, show m + 1 - 1 = m from rfl, shape, if_neg (by omega)]
     exact ⟨_, _, _, _, rfl, a, b⟩
   | fts pos =>
     have hu := posULog_cases pos.val
@@ -159,57 +257,87 @@ theorem geo_top (t : STree) : ∃ b n tl tr, t.shape = .join b n tl tr ∧ Geo t
 section
 variable {t : STree} {v : CircuitVals}
 
-def Rec.call (t : STree) (r : Rec) : NodeCall := ⟨t, r.k, r.i, r.n, r.a, r.b⟩
+def Rec.call (v : CircuitVals) (t : STree) (r : Rec) : NodeCall :=
+  if t.isHtTip r.k r.i then
+    match t.inputs r.k r.i, t.input3 r.k r.i with
+    | some (u0, u1), some u2 => ⟨t, r.k, r.i, r.n, labelNode v u0, labelNode v u1, labelNode v u2⟩
+    | _, _ => ⟨t, r.k, r.i, r.n, 0, 0, 0⟩
+  else ⟨t, r.k, r.i, r.n, r.a, r.b, 0⟩
 def Rec.addr (r : Rec) : Nat × Nat × Nat × Node × Node := (r.k, r.i, r.n, r.a, r.b)
 
-theorem ctx_ask (v : CircuitVals) (t : STree) : (ctxOf v t).ask = t.ask := by cases t <;> rfl
+theorem ctx_ask_nonTip (v : CircuitVals) (t : STree) {k i n : Nat} {a b : Node} (h : t.isHtTip k i = false) :
+    (ctxOf v t).ask k i n a b = NodeCall.q ⟨t, k, i, n, a, b, 0⟩ := by
+  cases t with
+  | ht l tree => simp only [STree.isHtTip] at h; simp [ctxOf, htCtx, NodeCall.q, h]
+  | fts pos => rfl
 
-theorem recs_ok (c : Ctx) : ∀ {tr : Tr} {k i : Nat} {s : St}, Geo t tr k i → W 3 tr s → ∀ r ∈ recs c tr k i s, (r.call t).Ok ∧ r.k ≤ k ∧ r.i / 2 ^ (k - r.k) = i
+theorem recs_ok (v : CircuitVals) : ∀ {tr : Tr} {k i : Nat} {s : St}, Geo t tr k i → W 3 tr s →
+    ∀ r ∈ recs (ctxOf v t) tr k i s,
+      (r.call v t).Ok ∧ (r.call v t).q = (ctxOf v t).ask r.k r.i r.n r.a r.b ∧ (t.isHtTip r.k r.i = true → r.a = 0 ∧ r.b = 0) ∧ r.k ≤ k ∧ r.i / 2 ^ (k - r.k) = i
   | .tip m, k, i, .tip s, g, w, r, hr => by
     obtain ⟨p, hp, rfl⟩ := List.mem_map.1 hr
-    obtain ⟨u, hu, -⟩ := g.2.2
+    obtain ⟨u, hu, hf, ht⟩ := g.2.2
     have h1 := (List.getElem?_eq_some_iff.1 (List.mem_zipIdx_iff_getElem?.1 hp)).1
     have w : s.length ≤ m := w
-    refine ⟨⟨g.1, ?_, fun h => ?_⟩, le_rfl, by simp⟩
-    · change p.2 < t.nCap; have := g.2.1; omega
-    · exact absurd (hu.symm.trans h) (by simp)
+    have hn : p.2 < 128 := by have := g.2.1; omega
+    have hne : t.inputs k i ≠ none := by rw [hu]; simp
+    cases htip : t.isHtTip k i with
+    | false =>
+      have hcall : Rec.call v t ⟨k, i, p.2, ((ctxOf v t).lv k i).1, ((ctxOf v t).lv k i).2, p.1⟩ =
+          ⟨t, k, i, p.2, ((ctxOf v t).lv k i).1, ((ctxOf v t).lv k i).2, 0⟩ := by simp [Rec.call, htip]
+      refine ⟨?_, ?_, ?_, le_rfl, by simp⟩
+      · rw [hcall]; exact ⟨g.1, hn, fun h => absurd h hne, fun _ => rfl⟩
+      · rw [hcall]; exact (ctx_ask_nonTip v t htip).symm
+      · intro h; cases h
+    | true =>
+      obtain ⟨u2, hu2, hlv, hask⟩ := ht htip
+      have hcall : Rec.call v t ⟨k, i, p.2, ((ctxOf v t).lv k i).1, ((ctxOf v t).lv k i).2, p.1⟩ =
+          ⟨t, k, i, p.2, labelNode v u.1, labelNode v u.2, labelNode v u2⟩ := by simp [Rec.call, htip, hu, hu2]
+      refine ⟨?_, ?_, ?_, le_rfl, by simp⟩
+      · rw [hcall]; exact ⟨g.1, hn, fun h => absurd h hne, fun hf' => by rw [htip] at hf'; cases hf'⟩
+      · rw [hcall]; exact (hask v p.2 _ _).symm
+      · intro _; have := hlv v; exact ⟨congrArg Prod.fst this, congrArg Prod.snd this⟩
   | .join b n tl tr, k, i, .join s l r' _ _ _, g, w, r, hr => by
-    obtain ⟨g1, g2, g3, g4, g5⟩ := g
+    obtain ⟨g1, g2, g3, g4, g5, g6⟩ := g
     rcases List.mem_append.1 hr with hr | hr
     · obtain ⟨p, hp, rfl⟩ := List.mem_map.1 hr
-      exact ⟨⟨g1, STree.nCap_pos t, fun _ => rfl⟩, le_rfl, by simp⟩
+      have hcall : Rec.call v t ⟨k, i, 0, p.1.1, p.1.2, p.2⟩ = ⟨t, k, i, 0, p.1.1, p.1.2, 0⟩ := by simp [Rec.call, g3]
+      refine ⟨?_, ?_, ?_, le_rfl, by simp⟩
+      · rw [hcall]; exact ⟨g1, show 0 < 128 by decide, fun _ => rfl, fun _ => rfl⟩
+      · rw [hcall]; exact (ctx_ask_nonTip v t g3).symm
+      · intro h; rw [g3] at h; cases h
     have key : ∀ j, r.k ≤ k - 1 → r.i / 2 ^ (k - 1 - r.k) = j → r.k ≤ k ∧ r.i / 2 ^ (k - r.k) = j / 2 := fun j h1 h2 =>
       ⟨by omega, by rw [← h2, Nat.div_div_eq_div_mul, ← pow_succ]; congr 2; omega⟩
     rcases List.mem_append.1 hr with hr | hr
-    · obtain ⟨a1, a2, a3⟩ := recs_ok c g4 w.2.2.1 r hr
-      have := key _ a2 a3; exact ⟨a1, this.1, by rw [this.2]; omega⟩
-    · obtain ⟨a1, a2, a3⟩ := recs_ok c g5 w.2.2.2 r hr
-      have := key _ a2 a3; exact ⟨a1, this.1, by rw [this.2]; omega⟩
+    · obtain ⟨a1, a2, a3, a4, a5⟩ := recs_ok v g5 w.2.2.1 r hr
+      have := key _ a4 a5; exact ⟨a1, a2, a3, this.1, by rw [this.2]; omega⟩
+    · obtain ⟨a1, a2, a3, a4, a5⟩ := recs_ok v g6 w.2.2.2 r hr
+      have := key _ a4 a5; exact ⟨a1, a2, a3, this.1, by rw [this.2]; omega⟩
   | .tip _, _, _, .join .., _, w, _, _ => w.elim
   | .join .., _, _, .tip _, _, w, _, _ => w.elim
 
-theorem two_apart {c : Ctx} {tl tr : Tr} {k i : Nat} {l r : St} (gl : Geo t tl k (2 * i)) (gr : Geo t tr k (2 * i + 1)) (wl : W 3 tl l) (wr : W 3 tr r)
-    (nl : ((recs c tl k (2 * i) l).map Rec.addr).Nodup) (nr : ((recs c tr k (2 * i + 1) r).map Rec.addr).Nodup) :
-    ((recs c tl k (2 * i) l ++ recs c tr k (2 * i + 1) r).map Rec.addr).Nodup := by
+theorem two_apart {v : CircuitVals} {tl tr : Tr} {k i : Nat} {l r : St} (gl : Geo t tl k (2 * i)) (gr : Geo t tr k (2 * i + 1)) (wl : W 3 tl l) (wr : W 3 tr r)
+    (nl : ((recs (ctxOf v t) tl k (2 * i) l).map Rec.addr).Nodup) (nr : ((recs (ctxOf v t) tr k (2 * i + 1) r).map Rec.addr).Nodup) :
+    ((recs (ctxOf v t) tl k (2 * i) l ++ recs (ctxOf v t) tr k (2 * i + 1) r).map Rec.addr).Nodup := by
   rw [List.map_append]
   refine List.nodup_append.2 ⟨nl, nr, ?_⟩
   rintro a ha _ hb rfl
   obtain ⟨x, hx, rfl⟩ := List.mem_map.1 ha
   obtain ⟨y, hy, e⟩ := List.mem_map.1 hb
-  obtain ⟨-, -, a3⟩ := recs_ok c gl wl x hx
-  obtain ⟨-, -, b3⟩ := recs_ok c gr wr y hy
+  obtain ⟨-, -, -, -, a3⟩ := recs_ok v gl wl x hx
+  obtain ⟨-, -, -, -, b3⟩ := recs_ok v gr wr y hy
   simp only [Rec.addr, Prod.mk.injEq] at e
   rw [e.1, e.2.1] at b3; omega
 
-theorem recs_nodup (c : Ctx) : ∀ {tr : Tr} {k i : Nat} {s : St}, Geo t tr k i → W 3 tr s → ((recs c tr k i s).map Rec.addr).Nodup
+theorem recs_nodup (v : CircuitVals) : ∀ {tr : Tr} {k i : Nat} {s : St}, Geo t tr k i → W 3 tr s → ((recs (ctxOf v t) tr k i s).map Rec.addr).Nodup
   | .tip m, k, i, .tip s, g, w => by
-    have : (recs c (.tip m) k i (.tip s)).map Rec.addr = (s.zipIdx.map Prod.snd).map fun n => (k, i, n, (c.lv k i).1, (c.lv k i).2) := by
+    have : (recs (ctxOf v t) (.tip m) k i (.tip s)).map Rec.addr = (s.zipIdx.map Prod.snd).map fun n => (k, i, n, ((ctxOf v t).lv k i).1, ((ctxOf v t).lv k i).2) := by
       rw [recs, List.map_map, List.map_map]; rfl
     rw [this, List.zipIdx_map_snd]
     exact (List.nodup_range' (step := 1) (by decide)).map fun a b h => by simpa using h
   | .join b n tl tr, k, i, .join s l r' _ _ _, g, w => by
-    obtain ⟨g1, g2, g3, g4, g5⟩ := g
-    have h2 := two_apart g4 g5 w.2.2.1 w.2.2.2 (recs_nodup c g4 w.2.2.1) (recs_nodup c g5 w.2.2.2)
+    obtain ⟨g1, g2, g3, g4, g5, g6⟩ := g
+    have h2 := two_apart g5 g6 w.2.2.1 w.2.2.2 (recs_nodup v g5 w.2.2.1) (recs_nodup v g6 w.2.2.2)
     rw [recs, List.map_append]
     refine List.nodup_append.2 ⟨?_, h2, ?_⟩
     · have : (s.map fun e => (⟨k, i, 0, e.1.1, e.1.2, e.2⟩ : Rec)).map Rec.addr = (s.map Prod.fst).map fun e => (k, i, 0, e.1, e.2) := by
@@ -222,8 +350,8 @@ theorem recs_nodup (c : Ctx) : ∀ {tr : Tr} {k i : Nat} {s : St}, Geo t tr k i 
       obtain ⟨y, hy, e'⟩ := List.mem_map.1 hb
       simp only [Function.comp, Rec.addr, Prod.mk.injEq] at e'
       rcases List.mem_append.1 hy with hy | hy
-      · have := (recs_ok c g4 w.2.2.1 y hy).2.1; omega
-      · have := (recs_ok c g5 w.2.2.2 y hy).2.1; omega
+      · have := (recs_ok v g5 w.2.2.1 y hy).2.2.2.1; omega
+      · have := (recs_ok v g6 w.2.2.2 y hy).2.2.2.1; omega
   | .tip _, _, _, .join .., _, w => w.elim
   | .join .., _, _, .tip _, _, w => w.elim
 
@@ -238,6 +366,17 @@ theorem search_recs (v : CircuitVals) (f : TimeN → BitVec 256) (t : STree) : �
   rw [← e, ← e'] at h
   exact ⟨b, n, tl, tr, l, r, hs, gl, gr, h⟩
 
+theorem Rec.call_t (v : CircuitVals) (t : STree) (r : Rec) : (r.call v t).t = t := by
+  unfold Rec.call
+  by_cases h : t.isHtTip r.k r.i = true
+  · rw [if_pos h]; split <;> rfl
+  · rw [if_neg h]
+theorem Rec.call_kin (v : CircuitVals) (t : STree) (r : Rec) : (r.call v t).k = r.k ∧ (r.call v t).i = r.i ∧ (r.call v t).n = r.n := by
+  unfold Rec.call
+  by_cases h : t.isHtTip r.k r.i = true
+  · rw [if_pos h]; split <;> exact ⟨rfl, rfl, rfl⟩
+  · rw [if_neg h]; exact ⟨rfl, rfl, rfl⟩
+
 /-- Every call of a search is a call at a node of its tree. -/
 theorem srchCalls_ok {f : TimeN → BitVec 256} {j : Nat} {q : Query} (h : (srchCalls v f t)[j]? = some q) :
     ∃ c : NodeCall, c.Ok ∧ c.t = t ∧ c.q = q := by
@@ -245,24 +384,51 @@ theorem srchCalls_ok {f : TimeN → BitVec 256} {j : Nat} {q : Query} (h : (srch
   have hm : (q, merkleNodeOf (stream f (0 + j))) ∈ lg (stream f) 0 (srchCalls v f t) := List.mem_of_getElem? (i := j) (by rw [lg_get, h]; rfl)
   rcases List.mem_append.1 (s.perm.mem_iff.2 hm) with hm | hm
   · obtain ⟨x, hx, e⟩ := List.mem_map.1 hm
-    exact ⟨x.call t, (recs_ok _ gl s.wl x hx).1, rfl, by have := congrArg Prod.fst e; rw [Rec.out, ctx_ask] at this; exact this⟩
+    obtain ⟨o1, o2, -⟩ := recs_ok v gl s.wl x hx
+    exact ⟨x.call v t, o1, Rec.call_t v t x, o2.trans (congrArg Prod.fst e)⟩
   · obtain ⟨x, hx, e⟩ := List.mem_map.1 hm
-    exact ⟨x.call t, (recs_ok _ gr s.wr x hx).1, rfl, by have := congrArg Prod.fst e; rw [Rec.out, ctx_ask] at this; exact this⟩
+    obtain ⟨o1, o2, -⟩ := recs_ok v gr s.wr x hx
+    exact ⟨x.call v t, o1, Rec.call_t v t x, o2.trans (congrArg Prod.fst e)⟩
 
 /-- T4. -/
 theorem search_once (v : CircuitVals) (f : TimeN → BitVec 256) (t : STree) : (srchCalls v f t).Nodup := by
   obtain ⟨b, n, tl, tr, l, r, -, gl, gr, s⟩ := search_recs v f t
-  have hn := two_apart (i := 0) gl gr s.wl s.wr (recs_nodup (ctxOf v t) gl s.wl) (recs_nodup (ctxOf v t) gr s.wr)
+  have hn := two_apart (i := 0) gl gr s.wl s.wr (recs_nodup v gl s.wl) (recs_nodup v gr s.wr)
   have hp := s.perm.map Prod.fst
   rw [lg_fst, outs, outs, ← List.map_append, List.map_map] at hp
   refine hp.nodup_iff.1 (List.Nodup.map_on (fun x hx y hy h => ?_) (List.Nodup.of_map _ hn))
-  have ok : ∀ z ∈ recs (ctxOf v t) tl (t.height - 1) 0 l ++ recs (ctxOf v t) tr (t.height - 1) 1 r, (z.call t).Ok := fun z hz => by
+  have ok : ∀ z ∈ recs (ctxOf v t) tl (t.height - 1) 0 l ++ recs (ctxOf v t) tr (t.height - 1) 1 r,
+      (z.call v t).Ok ∧ (z.call v t).q = (ctxOf v t).ask z.k z.i z.n z.a z.b ∧ (t.isHtTip z.k z.i = true → z.a = 0 ∧ z.b = 0) := fun z hz => by
     rcases List.mem_append.1 hz with hz | hz
-    exacts [(recs_ok _ gl s.wl z hz).1, (recs_ok _ gr s.wr z hz).1]
-  change (ctxOf v t).ask _ _ _ _ _ = (ctxOf v t).ask _ _ _ _ _ at h
-  rw [ctx_ask] at h
-  obtain ⟨a1, a2, a3, a4, a5⟩ := ask_inj (ok x hx) (ok y hy) h
-  exact List.inj_on_of_nodup_map hn hx hy (by simp only [Rec.addr, a1, a2, a3, a4, a5])
+    · obtain ⟨o1, o2, o3, -⟩ := recs_ok v gl s.wl z hz; exact ⟨o1, o2, o3⟩
+    · obtain ⟨o1, o2, o3, -⟩ := recs_ok v gr s.wr z hz; exact ⟨o1, o2, o3⟩
+  obtain ⟨ox1, ox2, ox3⟩ := ok x hx
+  obtain ⟨oy1, oy2, oy3⟩ := ok y hy
+  have hq : (x.call v t).q = (y.call v t).q := ox2.trans (h.trans oy2.symm)
+  have htx := Rec.call_t v t x; have hty := Rec.call_t v t y
+  have ⟨hxk, hxi, hxn⟩ := Rec.call_kin v t x
+  have ⟨hyk, hyi, hyn⟩ := Rec.call_kin v t y
+  rcases hx' : x.call v t with ⟨tx, kx, ix, nx, ax, bx, cx⟩
+  rcases hy' : y.call v t with ⟨ty, ky, iy, ny, ay, by_, cy⟩
+  rw [hx'] at ox1 hq htx hxk hxi hxn
+  rw [hy'] at oy1 hq hty hyk hyi hyn
+  dsimp only at htx hty hxk hxi hxn hyk hyi hyn
+  subst htx; subst hty; subst hxk; subst hxi; subst hxn; subst hyk; subst hyi; subst hyn
+  obtain ⟨a1, a2, a3, a4, a5, -⟩ := ask_inj ox1 oy1 hq
+  have hab : x.a = y.a ∧ x.b = y.b := by
+    cases htip : ty.isHtTip x.k x.i with
+    | true =>
+      obtain ⟨xa, xb⟩ := ox3 htip
+      obtain ⟨ya, yb⟩ := oy3 (by rwa [← a1, ← a2])
+      exact ⟨xa.trans ya.symm, xb.trans yb.symm⟩
+    | false =>
+      have ex : x.call v ty = ⟨ty, x.k, x.i, x.n, x.a, x.b, 0⟩ := by simp [Rec.call, htip]
+      have ey : y.call v ty = ⟨ty, y.k, y.i, y.n, y.a, y.b, 0⟩ := by simp [Rec.call, ← a1, ← a2, htip]
+      rw [hx'] at ex; rw [hy'] at ey
+      obtain ⟨-, -, -, -, eax, ebx, -⟩ := NodeCall.mk.inj ex
+      obtain ⟨-, -, -, -, eay, eby, -⟩ := NodeCall.mk.inj ey
+      exact ⟨eax.symm.trans (a4.trans eay), ebx.symm.trans (a5.trans eby)⟩
+  exact List.inj_on_of_nodup_map hn hx hy (by simp only [Rec.addr, a1, a2, a3, hab.1, hab.2])
 
 /-! ### T6 -/
 
@@ -316,41 +482,51 @@ theorem idx_route (i : Nat) : ∀ n a, idx a (route n i) = a * 2 ^ n + i % 2 ^ n
     rcases Nat.mod_two_eq_zero_or_one (i / 2 ^ n) with h | h <;> simp [h] <;> ring
 
 theorem sub_alone (v : CircuitVals) {x : VT} : ∀ (bs : List Bool) {tr : Tr} {k i : Nat} {s : St} {y : VT}, Geo t tr k i → W 3 tr s → EntA tr s y → VT.sub y bs = some x →
-    ∀ r ∈ recs (ctxOf v t) tr k i s, r.k + bs.length = k → r.i = idx i bs → r.v = x.val → madeOf v t r.k r.i x = some (r.n, r.a, r.b)
+    ∀ r ∈ recs (ctxOf v t) tr k i s, r.k + bs.length = k → r.i = idx i bs → r.v = x.val →
+      madeOf v t r.k r.i x = some ((r.call v t).n, (r.call v t).a, (r.call v t).b, (r.call v t).c)
   | [], .tip m, k, i, .tip s, .low z n, g, w, e, hx, r, hr, _, _, hv => by
     obtain rfl : VT.low z n = x := by simpa [VT.sub] using hx
     obtain ⟨p, hp, rfl⟩ := List.mem_map.1 hr
-    obtain ⟨u, hu, hl⟩ := g.2.2
+    obtain ⟨u, hu, hf, ht⟩ := g.2.2
     have hv : p.1 = z := hv
     have hn : p.2 = n := idx_eq e.2 (by rw [← hv]; exact List.mem_zipIdx_iff_getElem?.1 hp) e.1
-    simp only [madeOf, hu, hl v, Option.map_some, hn]
+    cases htip : t.isHtTip k i with
+    | false =>
+      have hin3 : t.input3 k i = none := by
+        cases t with
+        | ht l tree => simp only [STree.isHtTip] at htip; exact dif_neg fun h0 => by rw [htip] at h0; cases h0.1
+        | fts pos => rfl
+      simp only [Rec.call, htip, Bool.false_eq_true, ↓reduceIte, madeOf, hu, hin3, hf htip v, Option.map_some, Option.elim_none, hn]
+    | true =>
+      obtain ⟨u2, hu2, -, -⟩ := ht htip
+      simp only [Rec.call, htip, ↓reduceIte, hu, hu2, madeOf, Option.map_some, Option.elim_some, hn]
   | [], .join b n tl tr, k, i, .join s l r' _ _ _, .up z x1 x2, g, w, e, hx, r, hr, hk, _, hv => by
     obtain rfl : VT.up z x1 x2 = x := by simpa [VT.sub] using hx
-    obtain ⟨g1, g2, g3, g4, g5⟩ := g
+    obtain ⟨g1, g2, g3, g4, g5, g6⟩ := g
     rw [List.length_nil, Nat.add_zero] at hk
     rcases List.mem_append.1 hr with hr | hr
     · obtain ⟨p, hp, rfl⟩ := List.mem_map.1 hr
       have hv : p.2 = z := hv
       have := key_eq e.2.1 (a := p.1) (b := (x1.val, x2.val)) (by rw [← hv]; exact hp) e.1
-      simp only [madeOf, this]
+      simp only [Rec.call, g3, Bool.false_eq_true, ↓reduceIte, madeOf, this]
     · rcases List.mem_append.1 hr with hr | hr
-      · have := (recs_ok _ g4 w.2.2.1 r hr).2.1; omega
-      · have := (recs_ok _ g5 w.2.2.2 r hr).2.1; omega
+      · have := (recs_ok v g5 w.2.2.1 r hr).2.2.2.1; omega
+      · have := (recs_ok v g6 w.2.2.2 r hr).2.2.2.1; omega
   | b' :: bs, .join b n tl tr, k, i, .join s l r' _ _ _, .up z x1 x2, g, w, e, hx, r, hr, hk, hi, hv => by
-    obtain ⟨g1, g2, g3, g4, g5⟩ := g
+    obtain ⟨g1, g2, g3, g4, g5, g6⟩ := g
     rw [List.length_cons] at hk
     rcases List.mem_append.1 hr with hr | hr
     · obtain ⟨p, hp, rfl⟩ := List.mem_map.1 hr
       dsimp only at hk; omega
     have hd : r.i / 2 ^ (k - 1 - r.k) = 2 * i + b'.toNat := by rw [hi, idx, show k - 1 - r.k = bs.length by omega]; exact idx_div _ _
     rcases List.mem_append.1 hr with hr | hr
-    · have := (recs_ok _ g4 w.2.2.1 r hr).2.2
+    · have := (recs_ok v g5 w.2.2.1 r hr).2.2.2.2
       cases b' with
-      | false => exact sub_alone v bs g4 w.2.2.1 e.2.2.2.1 (by simpa [VT.sub] using hx) r hr (by omega) hi hv
+      | false => exact sub_alone v bs g5 w.2.2.1 e.2.2.2.1 (by simpa [VT.sub] using hx) r hr (by omega) hi hv
       | true => simp only [Bool.toNat_true] at hd; omega
-    · have := (recs_ok _ g5 w.2.2.2 r hr).2.2
+    · have := (recs_ok v g6 w.2.2.2 r hr).2.2.2.2
       cases b' with
-      | true => exact sub_alone v bs g5 w.2.2.2 e.2.2.2.2 (by simpa [VT.sub] using hx) r hr (by omega) hi hv
+      | true => exact sub_alone v bs g6 w.2.2.2 e.2.2.2.2 (by simpa [VT.sub] using hx) r hr (by omega) hi hv
       | false => simp only [Bool.toNat_false] at hd; omega
   | _ :: _, .tip _, _, _, .tip _, .low .., _, _, _, hx, _, _, _, _, _ => by simp [VT.sub] at hx
   | _, .tip _, _, _, .tip _, .up .., _, _, e, _, _, _, _, _, _ => e.elim
@@ -359,7 +535,7 @@ theorem sub_alone (v : CircuitVals) {x : VT} : ∀ (bs : List Bool) {tr : Tr} {k
   | _, .join .., _, _, .tip _, _, _, w, _, _, _, _, _, _, _ => w.elim
 
 theorem chosen_alone {v : CircuitVals} {f : TimeN → BitVec 256} {c : NodeCall} (hk : c.Ok) {j : Nat} {x : VT} (hx : chosen f c.t c.k c.i = some x)
-    (hc : (srchCalls v f c.t)[j]? = some c.q) (hv : merkleNodeOf (stream f j) = x.val) : madeOf v c.t c.k c.i x = some (c.n, c.a, c.b) := by
+    (hc : (srchCalls v f c.t)[j]? = some c.q) (hv : merkleNodeOf (stream f j) = x.val) : madeOf v c.t c.k c.i x = some (c.n, c.a, c.b, c.c) := by
   obtain ⟨b, n, tl, tr, l, r, -, gl, gr, s⟩ := search_recs v f c.t
   obtain ⟨p, hp, hs⟩ := Option.bind_eq_some_iff.1 hx
   obtain ⟨e1, e2, -⟩ := s.ent p hp
@@ -373,32 +549,42 @@ theorem chosen_alone {v : CircuitVals} {f : TimeN → BitVec 256} {c : NodeCall}
     rw [route_succ, idx, Nat.mod_eq_of_lt h2] at this
     rw [this, Nat.zero_mul, Nat.zero_add]
   have hmem : (c.q, x.val) ∈ lg (stream f) 0 (srchCalls v f c.t) := List.mem_of_getElem? (i := j) (by rw [lg_get, hc, Nat.zero_add, ← hv]; rfl)
-  have fin : ∀ z : Rec, (z.call c.t).Ok → Rec.out (ctxOf v c.t) z = (c.q, x.val) → z.k = c.k ∧ z.i = c.i ∧ z.n = c.n ∧ z.a = c.a ∧ z.b = c.b ∧ z.v = x.val := fun z hz e => by
+  have fin : ∀ z : Rec, (z.call v c.t).Ok → (z.call v c.t).q = (ctxOf v c.t).ask z.k z.i z.n z.a z.b → Rec.out (ctxOf v c.t) z = (c.q, x.val) →
+      z.k = c.k ∧ z.i = c.i ∧ z.call v c.t = c ∧ z.v = x.val := fun z hz hzq e => by
     obtain ⟨q1, q2⟩ := Prod.mk.inj e
-    rw [ctx_ask] at q1
-    obtain ⟨a1, a2, a3, a4, a5⟩ := ask_inj hz hk q1
-    exact ⟨a1, a2, a3, a4, a5, q2⟩
+    have hq : (z.call v c.t).q = c.q := hzq.trans q1
+    have htz := Rec.call_t v c.t z
+    have ⟨hzk, hzi, _⟩ := Rec.call_kin v c.t z
+    rcases hz' : z.call v c.t with ⟨tz, kz, iz, nz, az, bz, cz⟩
+    rw [hz'] at hz hq htz hzk hzi
+    dsimp only at htz hzk hzi
+    subst htz; subst hzk; subst hzi
+    rcases hc' : c with ⟨tc, kc, ic, nc, ac, bc, cc⟩
+    subst hc'
+    dsimp only at hz hq
+    obtain ⟨a1, a2, a3, a4, a5, a6⟩ := ask_inj hz hk hq
+    exact ⟨a1, a2, by simp only [a1, a2, a3, a4, a5, a6], q2⟩
   rcases List.mem_append.1 (s.perm.mem_iff.2 hmem) with hz | hz
   · obtain ⟨z, hz, e⟩ := List.mem_map.1 hz
-    obtain ⟨o1, o2, o3⟩ := recs_ok _ gl s.wl z hz
-    obtain ⟨a1, a2, a3, a4, a5, a6⟩ := fin z o1 e
+    obtain ⟨o1, o2, -, o4, o5⟩ := recs_ok v gl s.wl z hz
+    obtain ⟨a1, a2, a3, a4⟩ := fin z o1 o2 e
     have hd : c.i / 2 ^ m = 2 * 0 + (c.i.testBit m).toNat := by
       have := idx_div (route m c.i) (2 * 0 + (c.i.testBit m).toNat); rwa [← hi, route_length] at this
-    rw [a1, a2, show c.t.height - 1 - c.k = m by omega, hd] at o3
-    have hb : c.i.testBit m = false := by rcases h : c.i.testBit m with _ | _ <;> [rfl; (rw [h] at o3; simp at o3)]
+    rw [a1, a2, show c.t.height - 1 - c.k = m by omega, hd] at o5
+    have hb : c.i.testBit m = false := by rcases h : c.i.testBit m with _ | _ <;> [rfl; (rw [h] at o5; simp at o5)]
     rw [hb] at hs hi
-    have := sub_alone v (route m c.i) gl s.wl e1 hs z hz (by rw [route_length]; omega) (a2.trans hi) a6
-    rwa [a1, a2, a3, a4, a5] at this
+    have := sub_alone v (route m c.i) gl s.wl e1 hs z hz (by rw [route_length]; omega) (a2.trans hi) a4
+    rwa [a1, a2, a3] at this
   · obtain ⟨z, hz, e⟩ := List.mem_map.1 hz
-    obtain ⟨o1, o2, o3⟩ := recs_ok _ gr s.wr z hz
-    obtain ⟨a1, a2, a3, a4, a5, a6⟩ := fin z o1 e
+    obtain ⟨o1, o2, -, o4, o5⟩ := recs_ok v gr s.wr z hz
+    obtain ⟨a1, a2, a3, a4⟩ := fin z o1 o2 e
     have hd : c.i / 2 ^ m = 2 * 0 + (c.i.testBit m).toNat := by
       have := idx_div (route m c.i) (2 * 0 + (c.i.testBit m).toNat); rwa [← hi, route_length] at this
-    rw [a1, a2, show c.t.height - 1 - c.k = m by omega, hd] at o3
-    have hb : c.i.testBit m = true := by rcases h : c.i.testBit m with _ | _ <;> [(rw [h] at o3; simp at o3); rfl]
+    rw [a1, a2, show c.t.height - 1 - c.k = m by omega, hd] at o5
+    have hb : c.i.testBit m = true := by rcases h : c.i.testBit m with _ | _ <;> [(rw [h] at o5; simp at o5); rfl]
     rw [hb] at hs hi
-    have := sub_alone v (route m c.i) gr s.wr e2 hs z hz (by rw [route_length]; omega) (a2.trans hi) a6
-    rwa [a1, a2, a3, a4, a5] at this
+    have := sub_alone v (route m c.i) gr s.wr e2 hs z hz (by rw [route_length]; omega) (a2.trans hi) a4
+    rwa [a1, a2, a3] at this
 end
 
 end ShrincsGolfCandidate.S2769.Red.PkB

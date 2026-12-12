@@ -82,7 +82,7 @@ theorem hi_word {N P b h : Nat} (hb : b ≤ 19) :
 /-- `slotBits` of a route. -/
 def row (a b : Nat) : List Nat := (List.range (4 + (a + b))).map (ftsBits (4 + (a + b))) ++ (List.range 4).flatMap fun l =>
   (List.range (htHeight l - (if l = 1 then a else if l = 3 then b else 0) - 1 - if l = 3 then 1 else 0)).map fun j =>
-    if j + 1 ≤ 1 then 0 else mBit l (htHeight l - (if l = 1 then a else if l = 3 then b else 0) - (j + 1))
+    mBit l (htHeight l - (if l = 1 then a else if l = 3 then b else 0) - (j + 1))
 
 theorem sh_lt (l lf : Nat) : shallow l lf < 2 := by unfold shallow; split_ifs <;> decide
 
@@ -97,11 +97,11 @@ theorem slotBits_eq (p : HTPos) : slotBits p = row (shallow 1 p.lf1.val) (shallo
   refine congrArg₂ _ rfl ?_
   refine List.flatMap_congr fun l hl => ?_
   have hl4 := List.mem_range.mp hl
-  simp only [layLen, layBits, pathLen, e l hl4]
+  simp only [layLen, layBits, pathLen, e l hl4, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte]
 
 /-- First bits of the slots, the end of the stream, and the bytes of the data section. -/
 def offs (a b j : Nat) : Nat := (((row a b).take j).map fun x => 120 - x).sum
-theorem row_ok : ∀ a < 2, ∀ b < 2, (∀ j < 36, offs a b (j + 1) = offs a b j + (120 - (row a b).getD j 0) ∧ offs a b j ≤ 4024) ∧ offs a b 36 = 4118 := by decide +kernel
+theorem row_ok : ∀ a < 2, ∀ b < 2, (∀ j < 36, offs a b (j + 1) = offs a b j + (120 - (row a b).getD j 0) ∧ offs a b j ≤ 4024) ∧ offs a b 36 = 4116 - a - 3 * b := by decide +kernel
 theorem slotOff_eq (p : HTPos) (j : Nat) : slotOff p j = offs (shallow 1 p.lf1.val) (shallow 3 p.lf3.val) j := by rw [slotOff, slotBits_eq]; rfl
 
 end ShrincsGolfCandidate.S2769.Machine.PathP

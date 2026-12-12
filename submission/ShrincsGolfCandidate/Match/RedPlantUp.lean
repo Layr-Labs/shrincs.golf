@@ -32,11 +32,7 @@ def msgQ (w : WotsLeaf) (a b : Node) : Query := wotsQuery w 0 a b
 /-- The context `c` of the tree below `w`, with the message hash as its root call. -/
 def ctxU (w : WotsLeaf) (c : Ctx) : Ctx := ⟨fun k i n a b => if k = w.sub.height then msgQ w a b else c.ask k i n a b, c.lv⟩
 
-/-- The signer's search below `w`: an answer must have the carry of `w`. -/
-def realU (ok : List Nat → Bool) (v : CircuitVals) (w : WotsLeaf) : OracleComp HashSpec (Option (VT × VT)) :=
-  fullU (ctxU w (ctxOf v w.sub)) (accU ok w.l.val (auth0CarryOf v w)) w.sub.shape w.sub.height
-
-/-- The same search for carry 0, on a stream: its calls and its result. -/
+/-- The search below `w` for carry 0, on a stream: its calls and its result. -/
 noncomputable def callsU (ok : List Nat → Bool) (v : CircuitVals) (f : Nat → BitVec 256) (w : WotsLeaf) : List Query :=
   (runS f (fullU (ctxU w (ctxOf v w.sub)) (accU ok w.l.val 0) w.sub.shape w.sub.height) 0).2
 noncomputable def pairU (ok : List Nat → Bool) (f : Nat → BitVec 256) (w : WotsLeaf) : Option (VT × VT) :=
@@ -63,5 +59,17 @@ noncomputable def pairA (f : TimeN → BitVec 256) (t : STree) : Option (VT × V
   | none => pairOf f t
 noncomputable def chosenA (f : TimeN → BitVec 256) (t : STree) (k i : Nat) : Option VT := (pairA f t).bind fun p => subAt t.height p k i
 noncomputable def topA (f : TimeN → BitVec 256) (t : STree) : Option (Node × Node) := (pairA f t).map nodesOf
+
+/-- Sibling leaf node `auth0` of `w` in its own tree (depends only on `sr (.ht w.l w.tree)`). -/
+noncomputable def auth0Node (sr : SrchTab) (w : WotsLeaf) : Node :=
+  (authPath w.l.val w.leaf.val ((pairA (sr (.ht w.l w.tree)) (.ht w.l w.tree)).getD default)).1.getD 0 0
+
+/-- Carry extracted from `auth0` of `w`. -/
+noncomputable def auth0CarryOf (sr : SrchTab) (w : WotsLeaf) : Nat :=
+  (auth0Strip w.l.val (auth0Node sr w)).2
+
+/-- The signer's search below `w`: an answer must have the carry of `w`. -/
+noncomputable def realU (ok : List Nat → Bool) (v : CircuitVals) (sr : SrchTab) (w : WotsLeaf) : OracleComp HashSpec (Option (VT × VT)) :=
+  fullU (ctxU w (ctxOf v w.sub)) (accU ok w.l.val (auth0CarryOf sr w)) w.sub.shape w.sub.height
 
 end ShrincsGolfCandidate.S2769.Red

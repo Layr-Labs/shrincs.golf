@@ -7,6 +7,7 @@ namespace ShrincsGolfCandidate.S2769.Red
 open ShrincsGolf OracleComp OracleSpec
 
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
+open ShrincsGolfCandidate.S2769.Fold ShrincsGolfCandidate.S2769.Scheme.Fold
 
 /-- Result and calls of `p`, from call number `i` on, if call number `j` is answered by `f j`. -/
 noncomputable def runS (f : Nat → BitVec 256) {α : Type} : OracleComp HashSpec α → Nat → α × List Query :=
@@ -37,42 +38,57 @@ def height : STree → Nat
   | ht l _ => htHeight l.val
   | fts pos => posULog pos.val
 
+/-- Whether `(k, i)` is a hypertree leaf-tip node (using 3 absorbing ends and `wireFoldLeafN`). -/
+def isHtTip : STree → Nat → Nat → Bool
+  | ht l _, k, i => isLeafTip l.val k i
+  | fts _, _, _ => false
+
+/-- Top-down rank of a tree: layer 3 (top) has rank 0, layer 2 rank 1, layer 1 rank 2, layer 0 rank 3, FTS rank 4. -/
+def rk : STree → Nat
+  | ht l _ => 3 - l.val
+  | fts _ => 4
+
 /-- Query of node `(k, i)`. -/
 def ask : STree → Nat → Nat → Nat → Node → Node → Query
   | ht l tree => (htCtx l.val tree.val []).ask
   | fts pos => (ftsCtx pos.val []).ask
 
-/-- The two hidden inputs of a nonce node; `none` at other nodes. -/
+/-- The first two hidden inputs of a nonce node; `none` at other nodes. -/
 def inputs : STree → Nat → Nat → Option (Label × Label)
   | ht l tree, k, i =>
-    let a := leafAtIdx l.val (k - 1) (2 * i)
-    let b := leafAtIdx l.val (k - 1) (2 * i + 1)
-    if h : ((k = 1 ∧ 2 * i + 1 < htDeep l.val) ∨ (k = 2 ∧ htDeep l.val / 2 ≤ 2 * i)) ∧ a < htN l.val ∧ b < htN l.val then
-      some (.inr (.htLeaf l tree ⟨a, h.2.1⟩), .inr (.htLeaf l tree ⟨b, h.2.2⟩)) else none
+    let lf := leafAtIdx l.val k i
+    if h : isLeafTip l.val k i = true ∧ lf < htN l.val then
+      some (endLabel l tree ⟨lf, h.2⟩ ⟨foldA l.val, by have := (foldShape l).1; omega⟩,
+            endLabel l tree ⟨lf, h.2⟩ ⟨foldA l.val + 1, by have := (foldShape l).1; omega⟩)
+    else none
   | fts pos, k, i => if h : k = 0 ∧ i < posU pos.val then some (topEdge pos 0 ⟨i, h.2⟩ 0, topEdge pos 0 ⟨i, h.2⟩ 1) else none
+
+/-- The third hidden input of a hypertree leaf-tip node; `none` elsewhere. -/
+def input3 : STree → Nat → Nat → Option Label
+  | ht l tree, k, i =>
+    let lf := leafAtIdx l.val k i
+    if h : isLeafTip l.val k i = true ∧ lf < htN l.val then
+      some (endLabel l tree ⟨lf, h.2⟩ ⟨foldA l.val + 2, by have := (foldShape l).1; omega⟩)
+    else none
+  | fts _, _, _ => none
 
 /-- Node `(k, i)` lies below the root and not below a nonce node. -/
 def HasNode : STree → Nat → Nat → Prop
-  | ht l _, k, i => k < htHeight l.val ∧ i < 2 ^ (htHeight l.val - k) ∧ (2 ≤ k ∨ k = 1 ∧ 2 * i + 1 < htDeep l.val)
+  | ht l _, k, i => k < htHeight l.val ∧ i < 2 ^ (htHeight l.val - k) ∧ (1 ≤ k ∨ i < htDeep l.val)
   | fts pos, k, i => k < posULog pos.val ∧ i < 2 ^ (posULog pos.val - k)
-
-/-- Bound of a nonce: the `step` field (7 bits) at a hypertree, the `idx1` field (8 bits used) at a few-time top. -/
-def nCap : STree → Nat
-  | ht _ _ => 128
-  | fts _ => 256
-
-theorem nCap_pos (t : STree) : 0 < t.nCap := by cases t <;> simp [nCap]
 
 end STree
 
-def leafVals (v : CircuitVals) (l : Fin 4) (tree : TreeN l.val) : List Node := (List.finRange (htN l.val)).map fun lf => labelNode v (.inr (.htLeaf l tree lf))
+def tipsVals (v : CircuitVals) (l : Fin 4) (tree : TreeN l.val) : List (List Node) :=
+  (List.finRange (htN l.val)).map fun lf =>
+    (List.finRange 3).map fun j => labelNode v (endLabel l tree lf ⟨foldA l.val + j.val, by have := (foldShape l).1; omega⟩)
 
 def ownerTops (v : CircuitVals) (pos : PosN) : List (Node × Node) :=
   (List.finRange (nOwners (posU pos.val) 0)).map fun o => (labelNode v (topEdge pos 0 o 0), labelNode v (topEdge pos 0 o 1))
 
 /-- The hash of the tree on the honest circuit: the context that the signer gives to `searchM`. -/
 def ctxOf (v : CircuitVals) : STree → Ctx
-  | .ht l tree => htCtx l.val tree.val (leafVals v l tree)
+  | .ht l tree => htCtx l.val tree.val (tipsVals v l tree)
   | .fts pos => ftsCtx pos.val (ownerTops v pos)
 
 def srchM (c : Ctx) (t : STree) : OracleComp HashSpec (Option (VT × VT)) := searchM c t.shape t.height
@@ -83,7 +99,7 @@ noncomputable def srchCalls (v : CircuitVals) (f : TimeN → BitVec 256) (t : ST
 /-- The chosen top pair of `t`, with everything below it. -/
 noncomputable def pairOf (f : TimeN → BitVec 256) (t : STree) : Option (VT × VT) := (runS (stream f) (srchM ⟨t.ask, fun _ _ => 0⟩ t) 0).1
 
-/-- A call at a matched tree. Only a nonce node has a nonce. -/
+/-- A call at a matched tree. Only a nonce node has a nonce; only a hypertree leaf tip uses the 3rd node `c`. -/
 structure NodeCall where
   t : STree
   k : Nat
@@ -91,10 +107,17 @@ structure NodeCall where
   n : Nat
   a : Node
   b : Node
+  c : Node
 
-def NodeCall.q (c : NodeCall) : Query := c.t.ask c.k c.i c.n c.a c.b
+def NodeCall.q (x : NodeCall) : Query :=
+  match x.t with
+  | .ht l tree =>
+    if isLeafTip l.val x.k x.i then wireFoldLeafN l.val tree.val (leafAtIdx l.val x.k x.i) x.n [x.a, x.b, x.c]
+    else wireHN l.val tree.val x.i (x.k - 1) 0 x.a x.b
+  | .fts pos => (STree.fts pos).ask x.k x.i x.n x.a x.b
 
-def NodeCall.Ok (c : NodeCall) : Prop := c.t.HasNode c.k c.i ∧ c.n < c.t.nCap ∧ (c.t.inputs c.k c.i = none → c.n = 0)
+def NodeCall.Ok (x : NodeCall) : Prop :=
+  x.t.HasNode x.k x.i ∧ x.n < 128 ∧ (x.t.inputs x.k x.i = none → x.n = 0) ∧ (x.t.isHtTip x.k x.i = false → x.c = 0)
 
 /-- The chosen node below `x` on a route, top first. -/
 def VT.sub : VT → List Bool → Option VT
@@ -114,9 +137,9 @@ noncomputable def chosen (f : TimeN → BitVec 256) (t : STree) (k i : Nat) : Op
 noncomputable def topPair (f : TimeN → BitVec 256) (t : STree) : Option (Node × Node) := (pairOf f t).map nodesOf
 
 /-- Children and nonce of a chosen node. -/
-def madeOf (v : CircuitVals) (t : STree) (k i : Nat) : VT → Option (Nat × Node × Node)
-  | .low _ n => (t.inputs k i).map fun u => (n, labelNode v u.1, labelNode v u.2)
-  | .up _ l r => some (0, l.val, r.val)
+def madeOf (v : CircuitVals) (t : STree) (k i : Nat) : VT → Option (Nat × Node × Node × Node)
+  | .low _ n => (t.inputs k i).map fun u => (n, labelNode v u.1, labelNode v u.2, (t.input3 k i).elim 0 (labelNode v))
+  | .up _ l r => some (0, l.val, r.val, 0)
 
 open ShrincsGolfCandidate.S2795.Red (decodeBy)
 

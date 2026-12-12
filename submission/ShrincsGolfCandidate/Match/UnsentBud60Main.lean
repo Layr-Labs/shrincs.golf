@@ -26,9 +26,9 @@ theorem shp_fts : ∀ s < 3, Signer.shp (ftsShape (4 + s)) = Next60.tr (4 + s) :
   intro s hs; interval_cases s <;> rfl
 
 /-- Lane B's indices: trees `0, 1, 2` offer to layers `1, 2, 3`, the few-time tops `4, 5, 6` to layer 0. -/
-theorem lane_nums : (∀ l < 3, Next60.Cost.lay l = l + 1 ∧ Next60.Cost.nodes l = htN l - 2 ∧ Next60.Cost.hc60 l = Next60.HB l + Next60.mT l) ∧
+theorem lane_nums : (∀ l < 3, Next60.Cost.lay l = l + 1 ∧ Next60.Cost.nodes l = 2 * htN l - 2 ∧ Next60.Cost.hc60 l = Next60.HB l + Next60.mT l) ∧
     (∀ s < 3, Next60.Cost.lay (4 + s) = 0 ∧ Next60.Cost.nodes (4 + s) = 2 * 2 ^ (4 + s) - 2 ∧ Next60.Cost.hc60 (4 + s) = Next60.HB 3 + Next60.mF) ∧
-    Next60.Cost.nodes 3 = htN 3 - 2 ∧ (∀ j < 4, Next60.KH * Next60.NS j = K_HIT_144 * N_SKIP j) := by decide +kernel
+    Next60.Cost.nodes 3 = 2 * htN 3 - 2 ∧ (∀ j < 4, Next60.KH * Next60.NS j = K_HIT_144 * N_SKIP j) := by decide +kernel
 
 theorem mem_tree {l : Nat} (hl : l < 3) : l ∈ [0, 1, 2, 4, 5, 6] := by interval_cases l <;> decide
 theorem mem_fts {s : Nat} (hs : s < 3) : 4 + s ∈ [0, 1, 2, 4, 5, 6] := by interval_cases s <;> decide
@@ -45,14 +45,14 @@ theorem mean60 {j cr : Nat} (hj : j < 4) (hcr : cr < htCarryT j) :
 `fullU` on a good hash, and at most the hard caps of the sheet without the second hash. -/
 structure ProgU60 (U : WordFn) : Prop where
   sameF : ∀ h p tops A, evalWithAnswerFn h (U (upF p tops) A (ftsShape p.uLog) p.uLog) = evalWithAnswerFn h (askU fullU (upF p tops) A (ftsShape p.uLog) p.uLog)
-  same : ∀ h, ∀ l < 3, ∀ p nds A, evalWithAnswerFn h (U (upOf p l nds) A (htShape l) (htHeight l)) = evalWithAnswerFn h (askU fullU (upOf p l nds) A (htShape l) (htHeight l))
+  same : ∀ h, ∀ l < 3, ∀ p tips A, evalWithAnswerFn h (U (upOf p l tips) A (htShape l) (htHeight l)) = evalWithAnswerFn h (askU fullU (upOf p l tips) A (htShape l) (htHeight l))
   only : ∀ {P : Query → Prop} {c : Ctx}, (∀ k i n a b, P (c.ask k i n a b)) → ∀ A t k, OnlyQueries P (U c A t k)
   goodF : ∀ h p tops A, Gd h (upF p tops) (ftsShape p.uLog) p.uLog 0 →
     compBlocks h (U (upF p tops) A (ftsShape p.uLog) p.uLog) ≤ compBlocks h (fullU (upF p tops) A (ftsShape p.uLog) p.uLog)
-  good : ∀ h, ∀ l < 3, ∀ p nds A, Gd h (upOf p l nds) (htShape l) (htHeight l) 0 →
-    compBlocks h (U (upOf p l nds) A (htShape l) (htHeight l)) ≤ compBlocks h (fullU (upOf p l nds) A (htShape l) (htHeight l))
+  good : ∀ h, ∀ l < 3, ∀ p tips A, Gd h (upOf p l tips) (htShape l) (htHeight l) 0 →
+    compBlocks h (U (upOf p l tips) A (htShape l) (htHeight l)) ≤ compBlocks h (fullU (upOf p l tips) A (htShape l) (htHeight l))
   capF : ∀ h p tops A, compBlocks h (U (upF p tops) A (ftsShape p.uLog) p.uLog) ≤ Next60.HB 3 + Next60.mF
-  cap : ∀ h, ∀ l < 3, ∀ p nds A, compBlocks h (U (upOf p l nds) A (htShape l) (htHeight l)) ≤ Next60.HB l + Next60.mT l
+  cap : ∀ h, ∀ l < 3, ∀ p tips A, compBlocks h (U (upOf p l tips) A (htShape l) (htHeight l)) ≤ Next60.HB l + Next60.mT l
 
 theorem eval_again60 (h : Hash) (U : WordFn) (c : Ctx) (A : Judge) (t : Tr) (k : Nat) : evalWithAnswerFn h (againU U c A t k) = evalWithAnswerFn h (U c A t k) := by
   unfold againU
@@ -105,13 +105,13 @@ theorem fts_cost {β : Type} (p : HTPos) (tops : List (Node × Node)) {cr : Nat}
   congr 2
   unfold HTPos.uLog; omega
 
-theorem tree_cost {β : Type} {l : Nat} (hl : l < 3) (p : HTPos) (nds : List Node) {cr : Nat} (hcr : cr < htCarryT (l + 1)) (P : OracleComp HashSpec β)
-    (hP : ∀ h, Gd h (upOf p l nds) (htShape l) (htHeight l) 0 → compBlocks h P ≤ compBlocks h (fullU (upOf p l nds) (accU (skipOK (l + 1)) (l + 1) cr) (htShape l) (htHeight l)))
-    (hh : ∀ h, compBlocks h P ≤ Next60.HB l + Next60.mT l) (ch : RCache) (h0 : ∀ k i n a b, ch ((upOf p l nds).ask k i n a b) = none) :
-    V zSign P ch * zSign ≤ sr (l + 1) * zSign ^ ((htN l - 2) + Next60.X l) := by
+theorem tree_cost {β : Type} {l : Nat} (hl : l < 3) (p : HTPos) (tips : List (List Node)) {cr : Nat} (hcr : cr < htCarryT (l + 1)) (P : OracleComp HashSpec β)
+    (hP : ∀ h, Gd h (upOf p l tips) (htShape l) (htHeight l) 0 → compBlocks h P ≤ compBlocks h (fullU (upOf p l tips) (accU (skipOK (l + 1)) (l + 1) cr) (htShape l) (htHeight l)))
+    (hh : ∀ h, compBlocks h P ≤ Next60.HB l + Next60.mT l) (ch : RCache) (h0 : ∀ k i n a b, ch ((upOf p l tips).ask k i n a b) = none) :
+    V zSign P ch * zSign ≤ sr (l + 1) * zSign ^ ((2 * htN l - 2) + Next60.X l) := by
   obtain ⟨g0, g1, g2⟩ := lane_nums.1 l hl
   obtain ⟨f1, f2, f3, _⟩ := okb_sound (ok_ht l (by omega)).1
-  have j := Next60.Cost.joint60 (mem_tree hl) (shp_ht l (by omega)) (up_inj p hl nds) f1 f2 f3 (one_up p l nds) _ (by rw [g0]; exact mean60 (by omega) hcr) P hP
+  have j := Next60.Cost.joint60 (mem_tree hl) (shp_ht l (by omega)) (up_inj p hl tips) f1 f2 f3 (one_up p l tips) _ (by rw [g0]; exact mean60 (by omega) hcr) P hP
     (fun h => (hh h).trans g2.ge) ch h0
   have pos := (Next60.Cost.pays _ (mem_tree hl)).2.1
   rw [g0, g1] at j
@@ -143,9 +143,9 @@ theorem V_secondAsk {c : Ctx} (h1 : Bud.One c) (A : Judge) (t : Tr) (k : Nat) (c
     exact (h1 ..).le
 
 /-- **The top tree at the signing rate**, for every search `Like` `searchM`. -/
-theorem top_of {S : SearchFn} (hS : Like S) (nds : List Node) : SearchCostS S zSign (htCtx 3 0 nds) (htShape 3) (htHeight 3) ((htN 3 - 2) + Next60.X 3) := by
+theorem top_of {S : SearchFn} (hS : Like S) (tips : List (List Node)) : SearchCostS S zSign (htCtx 3 0 tips) (htShape 3) (htHeight 3) ((2 * htN 3 - 2) + Next60.X 3) := by
   obtain ⟨_, f2, f3, _⟩ := okb_sound (ok_ht 3 (by norm_num)).1
-  have g := ask_ht 3 0 (by norm_num) (by norm_num) nds
+  have g := ask_ht 3 0 (by norm_num) (by norm_num) tips
   have t := Next60.Cost.top60 hS (shp_ht 3 (by decide)) g.1 g.2 f2 f3 (one_ht' _ _ _)
   rw [lane_nums.2.2.1] at t
   intro ch h0

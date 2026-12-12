@@ -1,6 +1,4 @@
 import ShrincsGolfCandidate.Match.CodeWBase
-import ShrincsGolfCandidate.Match.CodeWPlain
-import ShrincsGolfCandidate.Match.SkelParams
 import ShrincsGolfCandidate.S2795.DigestProof
 
 /-!
@@ -408,15 +406,15 @@ theorem card_dec (h : p.OK) (g : Good p) {t : Nat} (ht : t < p.T) : (Finset.univ
 /-! ### From a rank to a word -/
 
 /-- Unweighted word lists for rounds 0, 1, 2..13, and 14. -/
-def plain0 : List (List Nat) := cwList [5, 6, 8, 8] 8
+def plain0 : List (List Nat) := cwList [4, 6, 8, 8] 9
 def plain1 : List (List Nat) := cwList [6, 7, 7, 4] 9
 def plain : List (List Nat) := cwList [8, 8, 6] 9
-def plain14 : List (List Nat) := plainWords 14
+def plain14 : List (List Nat) := cwList [9, 14, 19] 20
 /-- **The lookup tables of the program**: 255 bytes each for rounds 0, 1, 2..13, 14. -/
-def r0Tab : List Nat := (List.range 151).flatMap fun i => List.replicate (wt0.getD i 0) i
+def r0Tab : List Nat := (List.range 173).flatMap fun i => List.replicate (wt0.getD i 0) i
 def r1Tab : List Nat := (List.range 167).flatMap fun i => List.replicate (wt1.getD i 0) i
 def midTab : List Nat := (List.range 47).flatMap fun i => List.replicate (wtM.getD i 0) i
-def r14Tab : List Nat := (List.range (plainN 14)).flatMap fun i => List.replicate (wt14.getD i 0) i
+def r14Tab : List Nat := (List.range 143).flatMap fun i => List.replicate (wt14.getD i 0) i
 /-- Word number that `unrank_cw` gets. -/
 def plainNo (r k : Nat) : Nat :=
   if r = 0 then r0Tab.getD k 0
@@ -424,41 +422,41 @@ def plainNo (r k : Nat) : Nat :=
   else if r < 14 then midTab.getD k 0
   else r14Tab.getD k 0
 
-theorem r0Tab_spec : r0Tab.length = 255 ∧ plain0.length = 151 ∧ (∀ k < 255, r0Tab.getD k 0 < 151) ∧ plain0 = plainWords 0 := by decide +kernel
-theorem r1Tab_spec : r1Tab.length = 255 ∧ plain1.length = 167 ∧ (∀ k < 255, r1Tab.getD k 0 < 167) ∧ plain1 = plainWords 1 := by decide +kernel
-theorem midTab_spec : midTab.length = 255 ∧ plain.length = 47 ∧ (∀ k < 255, midTab.getD k 0 < 47) ∧ plain = plainWords 2 := by decide +kernel
-theorem r14Tab_spec : r14Tab.length = 255 ∧ plain14.length = plainN 14 ∧ (∀ k < 255, r14Tab.getD k 0 < plainN 14) ∧ plain14 = plainWords 14 := by decide +kernel
+theorem r0Tab_spec : r0Tab.length = 255 ∧ plain0.length = 173 ∧ (∀ k < 255, r0Tab.getD k 0 < 173) ∧ plain0 = S2795.words 0 := by decide +kernel
+theorem r1Tab_spec : r1Tab.length = 255 ∧ plain1.length = 167 ∧ (∀ k < 255, r1Tab.getD k 0 < 167) ∧ plain1 = S2795.words 1 := by decide +kernel
+theorem midTab_spec : midTab.length = 255 ∧ plain.length = 47 ∧ (∀ k < 255, midTab.getD k 0 < 47) ∧ plain = S2795.words 2 := by decide +kernel
+theorem r14Tab_spec : r14Tab.length = 255 ∧ plain14.length = 143 ∧ (∀ k < 255, r14Tab.getD k 0 < 143) ∧ plain14 = S2795.words 14 := by decide +kernel
 theorem plain0_digits : ∀ k < 255, plain0.getD (r0Tab.getD k 0) [] = digitsOf 0 k := by decide +kernel
 theorem plain1_digits : ∀ k < 255, plain1.getD (r1Tab.getD k 0) [] = digitsOf 1 k := by decide +kernel
 theorem plain_digits : ∀ k < 255, plain.getD (midTab.getD k 0) [] = digitsOf 2 k := by decide +kernel
 theorem plain14_digits : ∀ k < 255, plain14.getD (r14Tab.getD k 0) [] = digitsOf 14 k := by decide +kernel
-theorem mid_round {r : Nat} (h : 2 ≤ r ∧ r < 14) : words r = words 2 ∧ plainWords r = plainWords 2 ∧ roundN r = 255 ∧ plainN r = 47 := by
+theorem mid_round {r : Nat} (h : 2 ≤ r ∧ r < 14) : words r = words 2 ∧ S2795.words r = S2795.words 2 ∧ roundN r = 255 ∧ S2795.roundN r = 47 := by
   have : r = 2 ∨ r = 3 ∨ r = 4 ∨ r = 5 ∨ r = 6 ∨ r = 7 ∨ r = 8 ∨ r = 9 ∨ r = 10 ∨ r = 11 ∨ r = 12 ∨ r = 13 := by omega
   rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> exact ⟨rfl, rfl, rfl, rfl⟩
 /-- **Rank to word**: digits of rank `k` are those of the old word `plainNo r k`. -/
-theorem digits_plain {r k : Nat} (hr : r < 15) (hk : k < roundN r) : plainNo r k < plainN r ∧ digitsOf r k = plainDigitsOf r (plainNo r k) := by
+theorem digits_plain {r k : Nat} (hr : r < 15) (hk : k < roundN r) : plainNo r k < S2795.roundN r ∧ digitsOf r k = S2795.digitsOf r (plainNo r k) := by
   unfold plainNo
   by_cases h0 : r = 0
-  · subst h0; rw [if_pos rfl, digitsOf, plainDigitsOf, ← r0Tab_spec.2.2.2]
+  · subst h0; rw [if_pos rfl, digitsOf, S2795.digitsOf, ← r0Tab_spec.2.2.2]
     exact ⟨r0Tab_spec.2.2.1 k hk, (plain0_digits k hk).symm⟩
   · rw [if_neg h0]
     by_cases h1 : r = 1
-    · subst h1; rw [if_pos rfl, digitsOf, plainDigitsOf, ← r1Tab_spec.2.2.2]
+    · subst h1; rw [if_pos rfl, digitsOf, S2795.digitsOf, ← r1Tab_spec.2.2.2]
       exact ⟨r1Tab_spec.2.2.1 k hk, (plain1_digits k hk).symm⟩
     · rw [if_neg h1]
       by_cases hm : r < 14
       · obtain ⟨e1, e2, e3, e4⟩ := mid_round ⟨by omega, hm⟩
         rw [e3] at hk
-        rw [if_pos hm, digitsOf, plainDigitsOf, e1, e2, e4, ← midTab_spec.2.2.2]
+        rw [if_pos hm, digitsOf, S2795.digitsOf, e1, e2, e4, ← midTab_spec.2.2.2]
         exact ⟨midTab_spec.2.2.1 k hk, (plain_digits k hk).symm⟩
       · have h14 : r = 14 := by omega
-        subst h14; rw [if_neg (by omega), digitsOf, plainDigitsOf, ← r14Tab_spec.2.2.2]
+        subst h14; rw [if_neg (by omega), digitsOf, S2795.digitsOf, ← r14Tab_spec.2.2.2]
         exact ⟨r14Tab_spec.2.2.1 k hk, (plain14_digits k hk).symm⟩
 
 /-! ### The numbers -/
 
 /-- 2,759: 992 and 412 leaves, words of 50, 62 and 63 bits. `CodeWDig60` compares it with the sheet `Next60Num`. -/
-def p60 : Par := ⟨14, 2, 1, 992, 960, 412, 312, 7, 39, 4, 135, ShrincsGolfCandidate.S2769.HMSG_T⟩
+def p60 : Par := ⟨14, 2, 1, 992, 960, 412, 312, 7, 39, 4, 135, 104540⟩
 theorem ok60 : p60.OK := by decide +kernel
 /-- 2,761 (model, no sheet yet): 960 and 416 leaves, words of 47, 62 and 62 bits. -/
 def p61 : Par := ⟨17, 2, 2, 960, 896, 416, 320, 8, 19, 7, 17, 124129⟩

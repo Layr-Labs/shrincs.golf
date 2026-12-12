@@ -126,7 +126,7 @@ theorem callsOf_dep {n : Nat} (h : ∀ i < n, stream f i = stream f' i) : (calls
   · rw [callsOf_some hu, callsOf_some hu]; exact callsU_dep h
 /-- T7. **Twin rule**, with the message hash among the calls. -/
 theorem chosenA_alone {c : NodeCall} (hk : c.Ok) {j : Nat} {x : VT} (hx : chosenA f c.t c.k c.i = some x) (hc : (callsOf v f c.t)[j]? = some c.q)
-    (hv : merkleNodeOf (stream f j) = x.val) : madeOf v c.t c.k c.i x = some (c.n, c.a, c.b) := by
+    (hv : merkleNodeOf (stream f j) = x.val) : madeOf v c.t c.k c.i x = some (c.n, c.a, c.b, c.c) := by
   unfold chosenA at hx
   rcases hu : c.t.up with _ | w
   · rw [callsOf_none hu] at hc; rw [pairA_none hu] at hx

@@ -69,7 +69,7 @@ theorem zr_times : zr ^ 2097152 ≤ 2 ^ 9 := by
 theorem joint_tab {l : Nat} (hl : l < 3) {za zn : ℕ} (ha : za ≤ zr * S) (hzn : zr * S ≤ zn) {J : Jn} {A D : List ℕ} (h : rtU za zn J A D = true) (hB : J.B = K_HIT_144 * N_SKIP (l + 1))
     {n Y M : ℕ} {tl tr : Tr} (hj : htShape l = .join J.b n tl tr) (hc : (shp tl).cap = (shp tr).cap) (hC : (shp tl).cap ≤ J.C) (mA : Mon A) (mD : Mon D)
     (bA : Bd merkleNodeOf rsd zr (shp tl) A) (bD : Bd merkleNodeOf rsd zr (shp tr) D) (hS : 2 ^ 42 ≤ M) (hx : (htN l - 2) + Y < 2 ^ 17)
-    (hn : Nat.ble (J.R + M) (pwL za 17 ((htN l - 2) + Y)) = true) (p : HTPos) (nds : List Node) (cr : Nat) (hcr : cr < htCarryT (l + 1))
+    (hn : Nat.ble (J.R + M) (pwL za 17 ((htN l - 2) + Y)) = true) (p : HTPos) (nds : List (List Node)) (cr : Nat) (hcr : cr < htCarryT (l + 1))
     {β : Type} (P : OracleComp HashSpec β) (hP : ∀ h, Gd h (upOf p l nds) (htShape l) (htHeight l) 0 →
       S2795.Scheme.compBlocks h P ≤ S2795.Scheme.compBlocks h (fullU (upOf p l nds) (accU (skipOK (l + 1)) (l + 1) cr) (htShape l) (htHeight l)))
     (hh : ∀ h, S2795.Scheme.compBlocks h P ≤ capU l) (ch : S2795.Budgets.RCache) (h0 : ∀ k i n a b, ch ((upOf p l nds).ask k i n a b) = none) : V zSign P ch ≤ zSign ^ ((htN l - 2) + Y) := by

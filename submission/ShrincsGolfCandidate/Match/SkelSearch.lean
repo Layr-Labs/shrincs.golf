@@ -47,7 +47,7 @@ ones lie `m - 1` levels below and follow the deep ones. Two nonce nodes never ma
 def shape (t nd : Nat) : Nat → Nat → Nat → Tr
   | 0, _, _ => .tip (mNonce t)
   | m + 1, d, i =>
-    if m = 0 ∧ nd ≤ 2 * i then .tip (mNonce t)
+    if m = 0 ∧ nd ≤ 2 * i then .tip (mNonceSh t)
     else .join (if m = 0 ∨ m = 1 ∧ nd ≤ 4 * i then mBitTip t else mBit t (d + 1)) (if d = 0 then mTop t else mCap t d)
       (shape t nd m (d + 1) (2 * i)) (shape t nd m (d + 1) (2 * i + 1))
 

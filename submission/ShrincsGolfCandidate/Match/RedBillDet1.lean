@@ -1,6 +1,4 @@
-import ShrincsGolfCandidate.Match.SaltCore
 import ShrincsGolfCandidate.Match.RedBillLaw1
-import ShrincsGolfCandidate.Match.RedRepDef
 import ShrincsGolfCandidate.S2795.RedHtMain
 
 /-! # `BillDet.lean`, part 1 (`RedBillDet1.lean`) -/
@@ -8,7 +6,6 @@ import ShrincsGolfCandidate.S2795.RedHtMain
 namespace ShrincsGolfCandidate.S2769.Red
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
-open ShrincsGolfCandidate.S2769.SaltCore
 
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 
@@ -16,9 +13,9 @@ open ShrincsGolfCandidate.S2769.Security (cE covL keyCost FailLaw IsKey alive Q_
 
 open ShrincsGolfCandidate.S2795 (Choice.digit)
 
-open ShrincsGolfCandidate.S2795.Wire (wireHMsg)
+open ShrincsGolfCandidate.S2795.Wire (wireHMsg wireHMsg_inj)
 
-open ShrincsGolfCandidate.S2795.Red (ctrN BIAS finSampler)
+open ShrincsGolfCandidate.S2795.Red (decodeBy decodeBy_eq ctrN BIAS finSampler)
 
 open ShrincsGolfCandidate.S2795.Transfer
 
@@ -42,7 +39,7 @@ noncomputable def signedWords (T : Words) (sd : List GoodDigest) : Words := fun 
 def TreesOk (sr : SrchTab) : Prop := (pairOf (sr topTree) topTree).isSome
 
 /-- Part of the top sibling that the message digest carries. -/
-noncomputable def l3CarryOf (sr : SrchTab) (lf3 : Nat) : Nat := (authTopStrip (topSib ⟨[], (pairOf (sr topTree) topTree).getD default⟩ lf3)).2
+noncomputable def l3CarryOf (sr : SrchTab) (lf3 : Nat) : Nat := (authTopStrip (topSib ⟨(pairOf (sr topTree) topTree).getD default⟩ lf3)).2
 
 def guardVal (v : CircuitVals) (pos : PosN) (ow x st : Nat) : Node :=
   if h : ow < 512 ∧ x < 4 ∧ st ≤ 19 then labelNode v (guardLabel pos ⟨ow, h.1⟩ ⟨x, h.2.1⟩ st h.2.2) else 0
@@ -63,12 +60,12 @@ noncomputable def ftsOut (w : Plant) (g : GoodDigest) : FtsOut :=
 noncomputable def layerOut (w : Plant) (f : WotsLeaf) (x : Nat × List Nat) : LayerOut :=
   let t : STree := .ht f.l f.tree
   let p := (pairA (w.sr t) t).getD default
-  let path := authPath f.l.val f.leaf.val (leafVals w.vals f.l f.tree) p
+  let path := authPath f.l.val f.leaf.val p
   ⟨x.1, path.2, (List.finRange (htL f.l.val)).map fun c => labelNode w.vals (chainLabel f.l f.tree f.leaf c (htW f.l.val - 1 - x.2.getD c.val 0) (Nat.sub_le _ _)),
     path.1, if f.l.val = 3 then (0, 0) else nodesOf p⟩
 
 /-- **The signature for salt `r` and digest `g`.** -/
-noncomputable def sigOf (w : Plant) (W : CWords) (r : MRVal) (g : GoodDigest) : Sig :=
+noncomputable def sigOf (w : Plant) (W : CWords) (r : RVal) (g : GoodDigest) : Sig :=
   encodeSig (mkSig r g.pos (ftsOut w g) fun l => if h : l < 4 then layerOut w (wotsLeafAt ⟨l, h⟩ g.pos) ((W (wotsLeafAt ⟨l, h⟩ g.pos)).getD (0, []))
     else ⟨0, 0, [], [], 0⟩)
 
@@ -82,47 +79,62 @@ section
 
 end
 
-abbrev Signed : Type := Message × MRVal × GoodDigest
+abbrev Signed : Type := Message × RVal × GoodDigest
 
 abbrev digests (sigs : List Signed) : List GoodDigest := sigs.map fun x => x.2.2
 
 structure DetSt where
   sigs : List Signed
-  msgs : List (MRVal × Message × BitVec 256)
+  msgs : List (RVal × Message × BitVec 256)
   checks : List Check
 
 abbrev DetSt.sd (st : DetSt) : List GoodDigest := digests st.sigs
 
 noncomputable abbrev DetSt.sw (W : CWords) (st : DetSt) : Words := signedWords W.words st.sd
 
+theorem wireHMsg96_inj {r1 r2 : RVal} {m1 m2 : Message} (e : wireHMsg96 r1 m1 = wireHMsg96 r2 m2) : r1 = r2 ∧ m1 = m2 := by
+  obtain ⟨h1, h2⟩ := wireHMsg_inj e
+  refine ⟨BitVec.eq_of_toNat_eq ?_, h2⟩
+  have := congrArg BitVec.toNat h1
+  have hlt : 2 ^ R_BITS < 2 ^ 97 := Nat.pow_lt_pow_right (by decide) (by decide)
+  simp only [BitVec.toNat_setWidth, Nat.mod_eq_of_lt (r1.isLt.trans hlt), Nat.mod_eq_of_lt (r2.isLt.trans hlt)] at this
+  exact this
+
+noncomputable def hMsgFrame96 : Query → Option (RVal × Message) :=
+  decodeBy (fun _ => True) fun a : RVal × Message => wireHMsg96 a.1 a.2
+
+theorem hMsgFrame96_wireHMsg96 (r : RVal) (m : Message) : hMsgFrame96 (wireHMsg96 r m) = some (r, m) :=
+  decodeBy_eq (P := fun _ => True) (f := fun a : RVal × Message => wireHMsg96 a.1 a.2) (a := (r, m))
+    (fun _ _ _ _ h => let ⟨h1, h2⟩ := wireHMsg96_inj h; Prod.ext h1 h2) trivial
+
 section
 
 open Classical
 
 noncomputable def DetSt.record (W : CWords) (st : DetSt) (q : Query) (y : BitVec 256) : DetSt :=
-  match hMsgFrameM q with
+  match hMsgFrame96 q with
   | some (r, m) => { st with msgs := (r, m, y) :: st.msgs }
   | none => if ∃ ch ∈ st.checks, ch.2.2.1 = q then st else { st with checks := (st.sd, st.sw W, q, y) :: st.checks }
 
 noncomputable def DetSt.addSig (st : DetSt) (x : Signed) : DetSt := if x ∈ st.sigs then st else { st with sigs := x :: st.sigs }
 
 /-- Salt and digest of the first good trial. -/
-noncomputable def findM (t3 : Nat → Nat) (W : CWords) (r0 : MRVal) (m : Message) : Nat → Nat → OracleComp World (Option (MRVal × GoodDigest))
+noncomputable def findM (t3 : Nat → Nat) (W : CWords) (r0 : RVal) (m : Message) : Nat → Nat → OracleComp World (Option (RVal × GoodDigest))
   | 0, _ => pure none
   | fuel + 1, i => do
-    let a ← (liftM (World.query (.inr (wireHMsg (widen (rAtM r0 i)) m))) : OracleComp World (BitVec 256))
+    let a ← (liftM (World.query (.inr (wireHMsg96 (rAt r0 i) m))) : OracleComp World (BitVec 256))
     match decodeHMsgTarget t3 a with
     | none => findM t3 W r0 m fuel (i + 1)
-    | some g => if AliveAt W g.pos then pure (some (rAtM r0 i, g)) else findM t3 W r0 m fuel (i + 1)
+    | some g => if AliveAt W g.pos then pure (some (rAt r0 i, g)) else findM t3 W r0 m fuel (i + 1)
 
 end
 
-noncomputable def signDone (w : Plant) (raw : CtrTab) (st : DetSt) (m : Message) : Option (MRVal × GoodDigest) → Option Sig × DetSt
+noncomputable def signDone (w : Plant) (raw : CtrTab) (st : DetSt) (m : Message) : Option (RVal × GoodDigest) → Option Sig × DetSt
   | none => (none, st)
   | some (r, g) => (some (sigOf w (wordsOf w.sr raw) r g), st.addSig (m, r, g))
 
 noncomputable def detSign (w : Plant) (pm : MsgTab) (raw : CtrTab) (st : DetSt) (m : Message) : OracleComp World (Option Sig × DetSt) :=
-  findM (l3CarryOf w.sr) (wordsOf w.sr raw) (rOfAnsM (pm m)) m M_FTS 0 >>= fun o => pure (signDone w raw st m o)
+  findM (l3CarryOf w.sr) (wordsOf w.sr raw) (rOfAns (pm m)) m M_FTS 0 >>= fun o => pure (signDone w raw st m o)
 
 abbrev DetOut (α : Type) : Type := Option (α × Nat × Nat) × DetSt
 
@@ -135,7 +147,7 @@ noncomputable def withVerify (adv : Adversary Sizes69) (pk : PublicKey) : Oracle
   | some f => asForger (verifyIdeal pk f.message f.signature) >>= fun _ => pure ()
 
 /-- Some call was bad when it was made. -/
-def Struck (w : Plant) (raw : CtrTab) (st : DetSt) : Prop := (∃ ch ∈ st.checks, ch.bad (wordsOf w.sr raw).words w) ∨ RepHit w st.checks
+def Struck (w : Plant) (raw : CtrTab) (st : DetSt) : Prop := ∃ ch ∈ st.checks, ch.bad (wordsOf w.sr raw).words w
 
 /-- A covered digest from a salt and message that no signature used. -/
 def HWin (w : Plant) (raw : CtrTab) (st : DetSt) : Prop :=

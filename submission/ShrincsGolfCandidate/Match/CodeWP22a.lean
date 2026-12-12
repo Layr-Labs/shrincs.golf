@@ -15,6 +15,6 @@ theorem MA22a : At2w mA 22 MA22 := midW_lit (j := 6) (n := 6) (V := LA22) okA (b
 noncomputable def NA22 : List (List (List ℕ)) := ck3W% 22 14500 (run1 0 288 146 50 22 OP11 ON11 MA22 (pk3b 22 14500))
 theorem NA22c : run1 0 288 146 50 22 OP11 ON11 MA22 (fun R => bN (eq3 R NA22)) = 1 := by decide +kernel
 theorem NA22a : At1 mA 22 NA22 := r1_lit (V := MA22) okA (by decide) MA22a ot1.1 NA22c
-theorem cA22 : run0 0 288 146 50 22 OP01 ON01 NA22 (cmp mA 22 50 48 47 2901975225 302623403 62367586) = 1 := by decide +kernel
-theorem ldA22 : Ld mA 22 50 48 47 2901975225 302623403 62367586 := ld1 okA (by decide) (by decide) NA22a ot0.1 cA22
+theorem cA22 : run0 0 288 146 50 22 OP01 ON01 NA22 (cmp mA 22 50 48 47 3128045327 337665135 69501227) = 1 := by decide +kernel
+theorem ldA22 : Ld mA 22 50 48 47 3128045327 337665135 69501227 := ld1 okA (by decide) (by decide) NA22a ot0.1 cA22
 end PWE

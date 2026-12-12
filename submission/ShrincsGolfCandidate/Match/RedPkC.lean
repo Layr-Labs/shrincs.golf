@@ -13,6 +13,8 @@ namespace ShrincsGolfCandidate.S2769.Red.PkACD
 
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Red
+open ShrincsGolfCandidate.S2769.Scheme.Fold
+open ShrincsGolfCandidate.S2795 (KIND_WOTS_LEAF KIND_H_HT KIND_BGS_NODE KIND_BGS_MERKLE)
 open ShrincsGolfCandidate.S2795.Scheme (hQuery)
 open ShrincsGolfCandidate.S2795.Wire (wireCircuit bgsWord1 bgsWord1_lt wireCircuit_inj wireHWots_inj queryTag queryTag_wireCircuit queryTag_wireHWots)
 open ShrincsGolfCandidate.S2795.Red (Addr wireCircuit_addr decodeBy decodeBy_spec decodeBy_none decodeBy_eq)
@@ -123,23 +125,23 @@ end
 /-! ### Nodes of the two kinds of trees -/
 
 /-- What `NodeCall.Ok` asks of node, index and nonce. -/
-def NodeOk (t : STree) (k i n : Nat) : Prop := t.HasNode k i ∧ n < t.nCap ∧ (t.inputs k i = none → n = 0)
+def NodeOk (t : STree) (k i n : Nat) : Prop := t.HasNode k i ∧ n < 128 ∧ (t.inputs k i = none → n = 0)
 
-theorem mNonce_le (t : Nat) : mNonce t ≤ 256 := by unfold mNonce; split <;> decide
-theorem mNonce_ht (l : Nat) (hl : l < 4) : mNonce l ≤ 128 := by interval_cases l <;> decide
+theorem mNonce_le (t : Nat) : mNonce t ≤ 122 := by rcases t with _ | _ | _ | _ | _ <;> simp [mNonce]
+theorem mNonceSh_le (t : Nat) : mNonceSh t ≤ 122 := by rcases t with _ | _ | _ | _ | _ <;> simp [mNonceSh, mNonce]
 
 theorem fts_inputs {pos : PosN} {k i : Nat} (hk : k = 0) (hi : i < posU pos.val) : (STree.fts pos).inputs k i ≠ none := by
   unfold STree.inputs; dsimp only; rw [dif_pos ⟨hk, hi⟩]; exact Option.some_ne_none _
-theorem ht_inputs {l : Fin 4} {tree : TreeN l.val} {k i : Nat} (h : (k = 1 ∧ 2 * i + 1 < htDeep l.val) ∨ (k = 2 ∧ htDeep l.val / 2 ≤ 2 * i))
-    (ha : leafAtIdx l.val (k - 1) (2 * i) < htN l.val) (hb : leafAtIdx l.val (k - 1) (2 * i + 1) < htN l.val) : (STree.ht l tree).inputs k i ≠ none := by
-  unfold STree.inputs; dsimp only; rw [dif_pos ⟨h, ha, hb⟩]; exact Option.some_ne_none _
+theorem ht_inputs {l : Fin 4} {tree : TreeN l.val} {k i : Nat} (ht : isLeafTip l.val k i = true) (hlf : leafAtIdx l.val k i < htN l.val) :
+    (STree.ht l tree).inputs k i ≠ none := by
+  unfold STree.inputs; dsimp only; rw [dif_pos ⟨ht, hlf⟩]; exact Option.some_ne_none _
 
 theorem fits_fts (pos : PosN) : ∀ m d i, 0 < d → m + d = posULog pos.val → i < 2 ^ d →
     Fits (NodeOk (.fts pos)) (shape 4 (2 ^ posULog pos.val) m d i) m i
   | 0, d, i, h0, hm, hi => fun n hn => by
     have hd : d = posULog pos.val := by omega
     have hi' : i < 2 ^ posULog pos.val := hd ▸ hi
-    refine ⟨⟨by omega, by simpa using hi'⟩, lt_of_lt_of_le hn (mNonce_le 4), fun h => ?_⟩
+    refine ⟨⟨by omega, by simpa using hi'⟩, lt_of_lt_of_le hn ((mNonce_le 4).trans (by decide)), fun h => ?_⟩
     exact absurd h (fts_inputs rfl hi')
   | m + 1, d, i, h0, hm, hi => by
     have hp : 2 ^ (d + 1) = 2 * 2 ^ d := pow_succ' 2 d
@@ -147,36 +149,34 @@ theorem fits_fts (pos : PosN) : ∀ m d i, 0 < d → m + d = posULog pos.val →
       rintro ⟨rfl, h⟩
       rw [← hm, show 0 + 1 + d = d + 1 by omega] at h; omega
     rw [shape, if_neg hs]
-    refine ⟨⟨⟨by omega, ?_⟩, STree.nCap_pos _, fun _ => rfl⟩, fits_fts pos m (d + 1) _ (by omega) (by omega) (by omega), fits_fts pos m (d + 1) _ (by omega) (by omega) (by omega)⟩
+    refine ⟨⟨⟨by omega, ?_⟩, by decide, fun _ => rfl⟩, fits_fts pos m (d + 1) _ (by omega) (by omega) (by omega), fits_fts pos m (d + 1) _ (by omega) (by omega) (by omega)⟩
     rw [show posULog pos.val - (m + 1) = d by omega]; exact hi
 
 theorem deep_nums : ∀ l < 4, htDeep l % 4 = 0 ∧ htDeep l ≤ htN l ∧ htDeep l / 2 + (htN l - htDeep l) = 2 ^ (htHeight l - 1) ∧ 9 ≤ htHeight l ∧ htHeight l ≤ 10 := by decide
 
-theorem fits_ht (l : Fin 4) (tree : TreeN l.val) : ∀ m d i, 0 < d → m + 1 + d = htHeight l.val → i < 2 ^ d → (m = 0 → 2 * i + 1 < htDeep l.val) →
-    Fits (NodeOk (.ht l tree)) (shape l.val (htDeep l.val / 2) m d i) (m + 1) i
+theorem fits_ht (l : Fin 4) (tree : TreeN l.val) : ∀ m d i, 0 < d → m + d = htHeight l.val → i < 2 ^ d → (m = 0 → i < htDeep l.val) →
+    Fits (NodeOk (.ht l tree)) (shape l.val (htDeep l.val) m d i) m i
   | 0, d, i, h0, hm, hi, hx => fun n hn => by
     obtain ⟨n1, n2, n3, n4, n5⟩ := deep_nums l.val l.isLt
     have hx := hx rfl
-    refine ⟨⟨by omega, ?_, .inr ⟨rfl, hx⟩⟩, lt_of_lt_of_le hn (mNonce_ht _ l.isLt), fun h => ?_⟩
-    · rw [show htHeight l.val - (0 + 1) = d by omega]; exact hi
-    · exact absurd h (ht_inputs (.inl ⟨rfl, hx⟩) (by unfold leafAtIdx; split_ifs <;> omega) (by unfold leafAtIdx; split_ifs <;> omega))
+    refine ⟨⟨by omega, ?_, .inr hx⟩, lt_of_lt_of_le hn ((mNonce_le _).trans (by decide)), fun h => ?_⟩
+    · rw [show htHeight l.val - 0 = d by omega]; exact hi
+    · exact absurd h (ht_inputs (by simp [isLeafTip]) (by unfold leafAtIdx; simp; omega))
   | m + 1, d, i, h0, hm, hi, _ => by
     obtain ⟨n1, n2, n3, n4, n5⟩ := deep_nums l.val l.isLt
     have hp : 2 ^ (d + 1) = 2 * 2 ^ d := pow_succ' 2 d
-    have hn : (STree.ht l tree).HasNode (m + 1 + 1) i := ⟨by omega, by rw [show htHeight l.val - (m + 1 + 1) = d by omega]; exact hi, .inl (by omega)⟩
+    have hn : (STree.ht l tree).HasNode (m + 1) i := ⟨by omega, by rw [show htHeight l.val - (m + 1) = d by omega]; exact hi, .inl (by omega)⟩
     rw [shape]
-    by_cases hs : m = 0 ∧ htDeep l.val / 2 ≤ 2 * i
+    by_cases hs : m = 0 ∧ htDeep l.val ≤ 2 * i
     · rw [if_pos hs]
       intro n hn'
-      refine ⟨hn, lt_of_lt_of_le hn' (mNonce_ht _ l.isLt), fun h => ?_⟩
+      refine ⟨hn, lt_of_lt_of_le hn' ((mNonceSh_le _).trans (by decide)), fun h => ?_⟩
       obtain ⟨rfl, hs⟩ := hs
-      rw [show htHeight l.val - 1 = d + 1 by omega, hp] at n3
-      exact absurd h (ht_inputs (.inr ⟨rfl, hs⟩) (by unfold leafAtIdx; split_ifs <;> omega) (by unfold leafAtIdx; split_ifs <;> omega))
+      rw [show htHeight l.val - 1 = d by omega] at n3
+      exact absurd h (ht_inputs (by simp [isLeafTip]; omega) (by unfold leafAtIdx; simp; omega))
     · rw [if_neg hs]
-      exact ⟨⟨hn, STree.nCap_pos _, fun _ => rfl⟩, fits_ht l tree m (d + 1) _ (by omega) (by omega) (by omega) (by omega),
+      exact ⟨⟨hn, by decide, fun _ => rfl⟩, fits_ht l tree m (d + 1) _ (by omega) (by omega) (by omega) (by omega),
         fits_ht l tree m (d + 1) _ (by omega) (by omega) (by omega) (by omega)⟩
-
-theorem ctxOf_ask (v : CircuitVals) (t : STree) : (ctxOf v t).ask = t.ask := by cases t <;> rfl
 
 /-- **Every call of a search is the call of a node of its tree.** -/
 theorem srchCalls_node {v : CircuitVals} {f : TimeN → BitVec 256} {t : STree} {q : Query} (h : q ∈ srchCalls v f t) :
@@ -185,10 +185,10 @@ theorem srchCalls_node {v : CircuitVals} {f : TimeN → BitVec 256} {t : STree} 
     cases t with
     | ht l tree =>
       obtain ⟨n1, n2, n3, n4, n5⟩ := deep_nums l.val l.isLt
-      obtain ⟨m, hm⟩ : ∃ m, htHeight l.val = m + 1 + 1 := ⟨htHeight l.val - 2, by omega⟩
+      obtain ⟨m, hm⟩ : ∃ m, htHeight l.val = m + 1 := ⟨htHeight l.val - 1, by omega⟩
       unfold srchM STree.shape STree.height htShape
       dsimp only
-      rw [hm, Nat.add_sub_cancel, shape, if_neg (by omega)]
+      rw [hm, shape, if_neg (by omega)]
       exact asks_searchM (fits_ht l tree m 1 0 (by omega) (by omega) (by decide) (by omega)) (fits_ht l tree m 1 1 (by omega) (by omega) (by decide) (by omega))
     | fts pos =>
       obtain ⟨m, hm⟩ : ∃ m, posULog pos.val = m + 1 := ⟨posULog pos.val - 1, by unfold posULog; omega⟩
@@ -201,77 +201,178 @@ theorem srchCalls_node {v : CircuitVals} {f : TimeN → BitVec 256} {t : STree} 
       rw [hm, shape, if_neg h0]
       exact asks_searchM hl hr
   obtain ⟨k, i, n, a, b, ho, rfl⟩ := asks_runS key _ _ h
-  exact ⟨⟨t, k, i, n, a, b⟩, rfl, ho, by rw [ctxOf_ask]; rfl⟩
+  cases t with
+  | ht l tree =>
+    cases htip : isLeafTip l.val k i with
+    | true =>
+      let es := (tipsVals v l tree).getD (leafAtIdx l.val k i) []
+      refine ⟨⟨.ht l tree, k, i, n, es.getD 0 0, es.getD 1 0, es.getD 2 0⟩, rfl, ⟨ho.1, ho.2.1, ho.2.2, fun hf => by simp [STree.isHtTip, htip] at hf⟩, ?_⟩
+      simp only [NodeCall.q, ctxOf, htCtx, htip, ↓reduceIte, wireFoldLeafN, List.getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some]
+      rfl
+    | false =>
+      refine ⟨⟨.ht l tree, k, i, n, a, b, 0⟩, rfl, ⟨ho.1, ho.2.1, ho.2.2, fun _ => rfl⟩, ?_⟩
+      simp only [NodeCall.q, ctxOf, htCtx, htip, Bool.false_eq_true, ↓reduceIte]
+  | fts pos =>
+    exact ⟨⟨.fts pos, k, i, n, a, b, 0⟩, rfl, ⟨ho.1, ho.2.1, ho.2.2, fun _ => rfl⟩, rfl⟩
 
 /-! ### Frames -/
 
 def NodeCall.addr (c : NodeCall) : Addr :=
   match c.t with
-  | .ht l tree => ⟨KIND_H_HT, l.val, tree.val, c.i, c.k - 1, c.n⟩
-  | .fts pos => if c.k = 0 then ⟨KIND_BGS_NODE, 0, bgsWord1 pos.val 0 c.i, c.n, 0, 0⟩ else ⟨KIND_BGS_MERKLE, 0, bgsWord1 pos.val 0 0, c.i, c.k - 1, 0⟩
+  | .ht l tree =>
+    if isLeafTip l.val c.k c.i then ⟨KIND_WOTS_LEAF, l.val, tree.val, leafAtIdx l.val c.k c.i, 0, c.n⟩
+    else ⟨KIND_H_HT, l.val, tree.val, c.i, c.k - 1, 0⟩
+  | .fts pos => if c.k = 0 then ⟨KIND_BGS_NODE, 0, bgsWord1 pos.val 0 c.i, 0, 0, c.n⟩ else ⟨KIND_BGS_MERKLE, 0, bgsWord1 pos.val 0 0, c.i, c.k - 1, 0⟩
+
+def NodeCall.args (c : NodeCall) : List Node :=
+  if c.t.isHtTip c.k c.i then [c.a, c.b, c.c] else [c.a, c.b]
 
 theorem nodeCall_q (c : NodeCall) : c.q = wireCircuit 1 (by decide) (NodeCall.addr c).kind (NodeCall.addr c).layer (NodeCall.addr c).w1 (NodeCall.addr c).i1
-    (NodeCall.addr c).i2 (NodeCall.addr c).step [c.a, c.b] := by
-  obtain ⟨t, k, i, n, a, b⟩ := c
+    (NodeCall.addr c).i2 (NodeCall.addr c).step (NodeCall.args c) := by
+  obtain ⟨t, k, i, n, a, b, c'⟩ := c
   cases t with
-  | ht l tree => rfl
-  | fts pos => by_cases hk : k = 0 <;> simp only [NodeCall.q, STree.ask, ftsCtx, NodeCall.addr, hk, if_true, if_false] <;> rfl
+  | ht l tree =>
+    cases ht : isLeafTip l.val k i with
+    | true =>
+      simp only [NodeCall.q, NodeCall.addr, NodeCall.args, STree.isHtTip, ht, ↓reduceIte, wireFoldLeafN,
+        List.getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some]
+    | false =>
+      simp only [NodeCall.q, NodeCall.addr, NodeCall.args, STree.isHtTip, ht, Bool.false_eq_true, ↓reduceIte, wireHN]
+  | fts pos =>
+    by_cases hk : k = 0 <;> simp only [NodeCall.q, STree.ask, ftsCtx, NodeCall.addr, NodeCall.args, STree.isHtTip, hk, if_true, if_false] <;> rfl
+
+theorem leafAtIdx_lt_4096 {l : Fin 4} {tree : TreeN l.val} {k i : Nat} (h1 : (STree.ht l tree).HasNode k i) (ht : isLeafTip l.val k i = true) :
+    leafAtIdx l.val k i < 4096 := by
+  obtain ⟨n1, n2, n3, n4, n5⟩ := deep_nums l.val l.isLt
+  have hN := htN_le l.val
+  simp only [isLeafTip, decide_eq_true_eq] at ht
+  unfold leafAtIdx
+  rcases ht with rfl | ⟨rfl, ht⟩
+  · simp only [if_true]; rcases h1.2.2 with h | h <;> omega
+  · simp only [if_neg (by decide : (1 : Nat) ≠ 0)]; have := h1.2.1; omega
 
 theorem nodeCall_addr_ok {c : NodeCall} (h : c.Ok) : (NodeCall.addr c).Ok := by
-  obtain ⟨t, k, i, n, a, b⟩ := c
-  obtain ⟨h1, h2, h3⟩ := h
+  obtain ⟨t, k, i, n, a, b, c'⟩ := c
+  obtain ⟨h1, h2, h3, h4⟩ := h
   cases t with
   | ht l tree =>
     obtain ⟨n1, n2, n3, n4, n5⟩ := deep_nums l.val l.isLt
     obtain ⟨g1, g2, g3⟩ := h1
-    dsimp only [STree.nCap] at g1 g2 g3 h2
-    exact ⟨Nat.le_of_ble_eq_true rfl, l.isLt.trans (by decide), tree_lt _ tree, pow_lt_4096 g2 (by omega), (by omega : k - 1 < 32), h2⟩
+    dsimp only at g1 g2 g3 h2
+    cases ht : isLeafTip l.val k i with
+    | true =>
+      simp only [NodeCall.addr, ht, ↓reduceIte]
+      exact ⟨Nat.le_of_ble_eq_true rfl, l.isLt.trans (by decide), tree_lt _ tree, leafAtIdx_lt_4096 (tree := tree) ⟨g1, g2, g3⟩ ht, show 0 < 32 by decide, h2⟩
+    | false =>
+      simp only [NodeCall.addr, ht, Bool.false_eq_true, ↓reduceIte]
+      exact ⟨Nat.le_of_ble_eq_true rfl, l.isLt.trans (by decide), tree_lt _ tree, pow_lt_4096 g2 (by omega), (by omega : k - 1 < 32), show 0 < 128 by decide⟩
   | fts pos =>
     obtain ⟨g1, g2⟩ := h1
     have := posULog_le pos.val
-    dsimp only [STree.nCap] at g1 g2 h2
+    dsimp only at g1 g2 h2
     by_cases hk : k = 0 <;> simp only [NodeCall.addr, hk, if_true, if_false]
-    · exact ⟨Nat.le_of_ble_eq_true rfl, (by decide : 0 < 16), bgsWord1_lt _ _ _, (by omega : n < 4096), (by decide : 0 < 32), (by decide : 0 < 128)⟩
+    · exact ⟨Nat.le_of_ble_eq_true rfl, (by decide : 0 < 16), bgsWord1_lt _ _ _, (by decide : 0 < 4096), (by decide : 0 < 32), h2⟩
     · exact ⟨Nat.le_of_ble_eq_true rfl, (by decide : 0 < 16), bgsWord1_lt _ _ _, pow_lt_4096 g2 (by omega), (by omega : k - 1 < 32), (by decide : 0 < 128)⟩
 
 theorem nodeCall_inj {c d : NodeCall} (hc : c.Ok) (hd : d.Ok) (h : c.q = d.q) : c = d := by
   have oc := nodeCall_addr_ok hc; have od := nodeCall_addr_ok hd
   rw [nodeCall_q c, nodeCall_q d] at h
   have e := wireCircuit_addr oc od h
-  have hx := (wireCircuit_inj (ns1 := [c.a, c.b]) (ns2 := [d.a, d.b]) (oc.kind.trans (by decide)) (od.kind.trans (by decide)) oc.layer od.layer oc.w1 od.w1 oc.i1 od.i1 oc.i2 od.i2
-    oc.step od.step rfl (by simp) (by simp) h).2.2.2.2.2.2.2
-  obtain ⟨t, k, i, n, a, b⟩ := c; obtain ⟨t', k', i', n', a', b'⟩ := d
-  simp only [List.cons.injEq, and_true] at hx
-  obtain ⟨rfl, rfl⟩ := hx
-  obtain ⟨h1, h2, h3⟩ := hc; obtain ⟨h1', h2', h3'⟩ := hd
+  have htip : c.t.isHtTip c.k c.i = d.t.isHtTip d.k d.i := by
+    cases ct : c.t with
+    | ht l tree => cases dt : d.t with
+      | ht l' tree' =>
+        simp only [NodeCall.addr, ct, dt] at e
+        cases h1 : isLeafTip l.val c.k c.i <;> cases h2 : isLeafTip l'.val d.k d.i
+        · simp [STree.isHtTip, ct, dt, h1, h2]
+        · simp only [h1, h2, Bool.false_eq_true, ↓reduceIte, Addr.mk.injEq] at e; exact absurd e.1 (by decide)
+        · simp only [h1, h2, Bool.false_eq_true, ↓reduceIte, Addr.mk.injEq] at e; exact absurd e.1 (by decide)
+        · simp [STree.isHtTip, ct, dt, h1, h2]
+      | fts pos' =>
+        simp only [NodeCall.addr, ct, dt] at e
+        cases h1 : isLeafTip l.val c.k c.i <;> by_cases h2 : d.k = 0 <;>
+          simp only [h1, h2, Bool.false_eq_true, ↓reduceIte, Addr.mk.injEq] at e <;> exact absurd e.1 (by decide)
+    | fts pos => cases dt : d.t with
+      | ht l' tree' =>
+        simp only [NodeCall.addr, ct, dt] at e
+        by_cases h1 : c.k = 0 <;> cases h2 : isLeafTip l'.val d.k d.i <;>
+          simp only [h1, h2, Bool.false_eq_true, ↓reduceIte, Addr.mk.injEq] at e <;> exact absurd e.1 (by decide)
+      | fts pos' => simp [STree.isHtTip, ct, dt]
+  have hlen : (NodeCall.args c).length = (NodeCall.args d).length := by unfold NodeCall.args; rw [htip]; split_ifs <;> rfl
+  have hx := (wireCircuit_inj (ns1 := NodeCall.args c) (ns2 := NodeCall.args d) (oc.kind.trans (by decide)) (od.kind.trans (by decide)) oc.layer od.layer oc.w1 od.w1 oc.i1 od.i1 oc.i2 od.i2
+    oc.step od.step hlen (by unfold NodeCall.args; split_ifs <;> simp) (by unfold NodeCall.args; split_ifs <;> simp) h).2.2.2.2.2.2.2
+  obtain ⟨t, k, i, n, a, b, c'⟩ := c; obtain ⟨t', k', i', n', a', b', d'⟩ := d
+  obtain ⟨h1, h2, h3, h4⟩ := hc; obtain ⟨h1', h2', h3', h4'⟩ := hd
+  dsimp only at h1 h2 h3 h4 h1' h2' h3' h4'
   have small : ∀ {pos : PosN} {k i : Nat}, i < 2 ^ (posULog pos.val - k) → i < 2 ^ 16 := fun {pos k i} hi =>
     lt_of_lt_of_le hi (Nat.pow_le_pow_right (by decide) (by have := posULog_le pos.val; omega))
   cases t with
   | ht l tree => cases t' with
     | ht l' tree' =>
-      simp only [NodeCall.addr, Addr.mk.injEq] at e
-      obtain ⟨-, hl, ht, rfl, hk, rfl⟩ := e
-      obtain rfl := Fin.ext hl
-      obtain rfl := Fin.ext ht
-      have g := h1.2.2; have g' := h1'.2.2
-      dsimp only at g g'
-      obtain rfl : k = k' := by omega
-      rfl
-    | fts pos' => by_cases hk' : k' = 0 <;> simp only [NodeCall.addr, hk', if_true, if_false, Addr.mk.injEq] at e <;> exact absurd e.1 (by decide)
-  | fts pos => cases t' with
-    | ht l' tree' => by_cases hk : k = 0 <;> simp only [NodeCall.addr, hk, if_true, if_false, Addr.mk.injEq] at e <;> exact absurd e.1 (by decide)
+      by_cases ht1 : isLeafTip l.val k i = true
+      · have ht2 : isLeafTip l'.val k' i' = true := by simpa [STree.isHtTip, ht1] using htip.symm
+        simp only [NodeCall.args, STree.isHtTip, ht1, ht2, if_true, List.cons.injEq, and_true] at hx
+        obtain ⟨rfl, rfl, rfl⟩ := hx
+        simp only [NodeCall.addr, ht1, ht2, if_true, Addr.mk.injEq] at e
+        obtain ⟨-, hl, ht, hlf, -, rfl⟩ := e
+        obtain rfl := Fin.ext hl; obtain rfl := Fin.ext ht
+        simp only [isLeafTip, decide_eq_true_eq] at ht1 ht2
+        unfold leafAtIdx at hlf
+        rcases ht1 with rfl | ⟨rfl, ht1⟩ <;> rcases ht2 with rfl | ⟨rfl, ht2⟩
+        · simp only [if_true] at hlf; subst hlf; rfl
+        · simp only [if_true, if_neg (by decide : (1 : Nat) ≠ 0)] at hlf; rcases h1.2.2 with h0 | h0 <;> omega
+        · simp only [if_true, if_neg (by decide : (1 : Nat) ≠ 0)] at hlf; rcases h1'.2.2 with h0 | h0 <;> omega
+        · simp only [if_neg (by decide : (1 : Nat) ≠ 0)] at hlf
+          have hi : i = i' := by omega
+          subst hi; rfl
+      · have ht2 : isLeafTip l'.val k' i' = false := by simpa [STree.isHtTip, ht1] using htip.symm
+        have ht1f : isLeafTip l.val k i = false := by simpa using ht1
+        simp only [NodeCall.args, STree.isHtTip, ht1f, ht2, Bool.false_eq_true, if_false, List.cons.injEq, and_true] at hx
+        obtain ⟨rfl, rfl⟩ := hx
+        simp only [NodeCall.addr, ht1f, ht2, Bool.false_eq_true, if_false, Addr.mk.injEq] at e
+        obtain ⟨-, hl, ht, rfl, hk, -⟩ := e
+        obtain rfl := Fin.ext hl; obtain rfl := Fin.ext ht
+        have hk1 : 1 ≤ k := by
+          rcases h1.2.2 with h0 | h0
+          · exact h0
+          · by_cases h0' : k = 0
+            · simp [isLeafTip, h0'] at ht1f
+            · omega
+        have hk2 : 1 ≤ k' := by
+          rcases h1'.2.2 with h0 | h0
+          · exact h0
+          · by_cases h0' : k' = 0
+            · simp [isLeafTip, h0'] at ht2
+            · omega
+        obtain rfl : k = k' := by omega
+        have en1 : n = 0 := h3 (dif_neg fun h0 => ht1 h0.1)
+        have en2 : n' = 0 := h3' (dif_neg fun h0 => by rw [ht2] at h0; cases h0.1)
+        have ec1 : c' = 0 := h4 ht1f
+        have ec2 : d' = 0 := h4' ht2
+        rw [en1, en2, ec1, ec2]
     | fts pos' =>
+      cases ht1 : isLeafTip l.val k i <;> by_cases hk' : k' = 0 <;>
+        simp only [NodeCall.addr, ht1, hk', Bool.false_eq_true, ↓reduceIte, Addr.mk.injEq] at e <;> exact absurd e.1 (by decide)
+  | fts pos => cases t' with
+    | ht l' tree' =>
+      by_cases hk : k = 0 <;> cases ht2 : isLeafTip l'.val k' i' <;>
+        simp only [NodeCall.addr, hk, ht2, Bool.false_eq_true, ↓reduceIte, Addr.mk.injEq] at e <;> exact absurd e.1 (by decide)
+    | fts pos' =>
+      simp only [NodeCall.args, STree.isHtTip, Bool.false_eq_true, if_false, List.cons.injEq, and_true] at hx
+      obtain ⟨rfl, rfl⟩ := hx
+      have ec1 : c' = 0 := h4 rfl
+      have ec2 : d' = 0 := h4' rfl
       by_cases hk : k = 0 <;> by_cases hk' : k' = 0 <;> simp only [NodeCall.addr, hk, hk', if_true, if_false, Addr.mk.injEq] at e <;>
         first | exact absurd e.1 (by decide) | skip
-      · obtain ⟨-, -, hw, rfl, -, -⟩ := e
+      · obtain ⟨-, -, hw, -, -, rfl⟩ := e
         obtain ⟨rfl, rfl⟩ := w1_inj (small h1.2) (small h1'.2) hw
-        rw [hk, hk']
+        rw [hk, hk', ec1, ec2]
       · obtain ⟨-, -, hw, rfl, hkk, -⟩ := e
         obtain ⟨rfl, -⟩ := w1_inj (by decide) (by decide) hw
         have e1 : n = 0 := h3 (dif_neg fun h => hk h.1)
         have e2 : n' = 0 := h3' (dif_neg fun h => hk' h.1)
         obtain rfl : k = k' := by omega
-        rw [e1, e2]
+        rw [e1, e2, ec1, ec2]
 
 theorem srchCalls_tree {v v' : CircuitVals} {f f' : TimeN → BitVec 256} {t t' : STree} {q : Query} (h : q ∈ srchCalls v f t) (h' : q ∈ srchCalls v' f' t') :
     t = t' := by
@@ -283,13 +384,15 @@ theorem srchCalls_tree {v v' : CircuitVals} {f f' : TimeN → BitVec 256} {t t' 
 theorem node_ne_site {c : NodeCall} (hc : c.Ok) (s : Site) (xs : List Node) (hx : xs.length = (parents s).length) : siteQuery s xs ≠ c.q := fun h => by
   rw [siteQuery_eq s xs (hx.trans (parents_length s)), nodeCall_q c] at h
   have e := wireCircuit_addr (siteAddr_ok s) (nodeCall_addr_ok hc) h
-  obtain ⟨t, k, i, n, a, b⟩ := c
+  obtain ⟨t, k, i, n, a, b, c'⟩ := c
   cases t with
-  | ht l tree => cases s <;> simp only [siteAddr, NodeCall.addr, Addr.mk.injEq] at e <;> exact absurd e.1 (by decide)
+  | ht l tree =>
+    cases ht : isLeafTip l.val k i <;> simp only [NodeCall.addr, ht, Bool.false_eq_true, ↓reduceIte] at e <;>
+      cases s <;> simp only [siteAddr, Addr.mk.injEq] at e <;> exact absurd e.1 (by decide)
   | fts pos =>
     by_cases hk : k = 0 <;> simp only [NodeCall.addr, hk, if_true, if_false] at e <;>
       cases s <;> simp only [siteAddr, Addr.mk.injEq] at e <;> first | exact absurd e.1 (by decide) | skip
-    case pos.bgsNode hd => first | exact hd e.2.2.2.2.1 | exact hd e.2.2.2.2 | exact hd e.2.2.2.2.1.symm | exact hd e.2.2.2.2.symm
+    case pos.bgsNode hd => exact hd e.2.2.2.2.1
 
 theorem srchCalls_site {v : CircuitVals} {f : TimeN → BitVec 256} {t : STree} (s : Site) (xs : List Node) (hx : xs.length = (parents s).length) :
     siteQuery s xs ∉ srchCalls v f t := fun h => by
@@ -304,13 +407,18 @@ theorem root_ne_site (a b : Node) (s : Site) (xs : List Node) (hx : xs.length = 
 theorem root_ne_node (a b : Node) {c : NodeCall} (hc : c.Ok) : c.q ≠ rootQuery a b := fun h => by
   rw [nodeCall_q c] at h
   have e := wireCircuit_addr (hb' := by decide) (nodeCall_addr_ok hc) rootAddr_ok h
-  obtain ⟨t, k, i, n, a, b⟩ := c
+  obtain ⟨t, k, i, n, a, b, c'⟩ := c
   cases t with
   | ht l tree =>
-    simp only [NodeCall.addr, Addr.mk.injEq] at e
-    have g := hc.1.1
-    have : htHeight l.val = 9 := by rw [e.2.1]; rfl
-    dsimp only at g; omega
+    cases ht : isLeafTip l.val k i with
+    | true =>
+      simp only [NodeCall.addr, ht, ↓reduceIte, Addr.mk.injEq] at e
+      exact absurd e.1 (by decide)
+    | false =>
+      simp only [NodeCall.addr, ht, Bool.false_eq_true, ↓reduceIte, Addr.mk.injEq] at e
+      have g := hc.1.1
+      have : htHeight l.val = 9 := by rw [e.2.1]; rfl
+      dsimp only at g; omega
   | fts pos => by_cases hk : k = 0 <;> simp only [NodeCall.addr, hk, if_true, if_false, Addr.mk.injEq] at e <;> exact absurd e.1 (by decide)
 theorem rootQuery_inj {a b a' b' : Node} (h : rootQuery a b = rootQuery a' b') : a = a' ∧ b = b' := by
   have o := rootAddr_ok
@@ -325,11 +433,15 @@ theorem queryTag_wotsQuery (w : WotsLeaf) (c : Nat) (lt rt : Node) : queryTag (w
 
 theorem wotsQuery_inj {w w' : WotsLeaf} {c c' : Nat} {lt lt' rt rt' : Node} (hc : c < 2 ^ 24) (hc' : c' < 2 ^ 24)
     (h : wotsQuery w c lt rt = wotsQuery w' c' lt' rt') : w = w' ∧ c = c' ∧ lt = lt' ∧ rt = rt' := by
-  have o := siteAddr_ok (.htLeaf w.l w.tree w.leaf); have o' := siteAddr_ok (.htLeaf w'.l w'.tree w'.leaf)
-  obtain ⟨h1, h2, h3, h4⟩ := wireHWots_inj o.layer o'.layer o.w1 o'.w1 o.i1 o'.i1 hc hc' h
-  have e := siteAddr_inj (s := .htLeaf w.l w.tree w.leaf) (t := .htLeaf w'.l w'.tree w'.leaf) (Addr.mk.injEq .. ▸ ⟨rfl, h1, h2, h3, rfl, rfl⟩)
+  have h1 := w.leaf.isLt.trans_le ((htN_le _).trans (by decide : 992 ≤ 4096))
+  have h1' := w'.leaf.isLt.trans_le ((htN_le _).trans (by decide : 992 ≤ 4096))
+  obtain ⟨el, et, ex, er⟩ := wireHWots_inj (w.l.isLt.trans (by decide)) (w'.l.isLt.trans (by decide)) (tree_lt _ w.tree) (tree_lt _ w'.tree) h1 h1' hc hc' h
   obtain ⟨l, t, x⟩ := w; obtain ⟨l', t', x'⟩ := w'
-  cases e; exact ⟨rfl, h4⟩
+  dsimp only at el et ex
+  obtain rfl := Fin.ext el
+  obtain rfl := Fin.ext et
+  obtain rfl := Fin.ext ex
+  exact ⟨rfl, er⟩
 
 theorem frames_apart (q : Query) : ((frame q).isSome → nodeFrame q = none ∧ rootFrame q = none ∧ wotsFrame q = none) ∧
     ((nodeFrame q).isSome → rootFrame q = none ∧ wotsFrame q = none) ∧ ((rootFrame q).isSome → wotsFrame q = none) := by

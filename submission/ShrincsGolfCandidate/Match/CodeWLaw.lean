@@ -1,4 +1,3 @@
-import ShrincsGolfCandidate.Match.DetFMSalt
 import ShrincsGolfCandidate.Match.CodeWCen
 import ShrincsGolfCandidate.Match.CodeWSplitDef
 import ShrincsGolfCandidate.Match.CodeWFireNum
@@ -10,7 +9,7 @@ import ShrincsGolfCandidate.S2795.CenBound
 import ShrincsGolfCandidate.S2795.Cost
 /-! # Weighted middle code: the parts of the coverage bound that hold for every number of leaves. From `S2795/Security`, `Closing`, `CenGame`, `CenSplit`, `FireLoad`, `CenValue`, `CenStrong`, `CenSecond`, `CrossFact` (`CodeWLaw.lean`) -/
 namespace ShrincsGolfCandidate.CodeW.Sheet
-export ShrincsGolfCandidate.S2795.Sheet (slot s3 sm fr fire cdv expsum)
+export ShrincsGolfCandidate.S2795.Sheet (slot LD s3 sm fr fire cdv expsum)
 end ShrincsGolfCandidate.CodeW.Sheet
 namespace ShrincsGolfCandidate.CodeW.Cen
 export ShrincsGolfCandidate.S2795.Cen (peak expsum_le binom_le cdv_le mC mL mC_mono mC_add mC_mul mC_mul' mC_const mL_mono at1 at1_cons Law ev_const ev_mul ev_sum oth oth2 oth_eq oth2_comm max_le_centred_real ev_max_le_shift ev_max_le_centred_ofReal)
@@ -26,7 +25,7 @@ open scoped BigOperators ENNReal
 set_option exponentiation.threshold 1000
 
 /-- Salts. -/
-abbrev Salt : Type := ZMod (2 ^ ShrincsGolfCandidate.S2769.SALT_BITS)
+abbrev Salt : Type := ZMod (2 ^ 97)
 
 noncomputable def ofQ (x : ℚ) : ℝ≥0∞ := ENNReal.ofReal (x : ℝ)
 
@@ -54,7 +53,7 @@ set_option exponentiation.threshold 1000
 set_option maxRecDepth 65536
 
 /-- Constant in the second-moment step: `2^-46` up to `2^96` queries, then `2^-101`. -/
-def thE (Q : Nat) : Nat := if Q ≤ 2 ^ 96 then ShrincsGolfCandidate.S2769.TH_A else ShrincsGolfCandidate.S2769.TH_B
+def thE (Q : Nat) : Nat := if Q ≤ 2 ^ 96 then 46 else 101
 theorem ofQ_add {a b : ℚ} (ha : 0 ≤ a) (hb : 0 ≤ b) : ofQ (a + b) = ofQ a + ofQ b := by
   unfold ofQ; rw [Rat.cast_add, ENNReal.ofReal_add (by exact_mod_cast ha) (by exact_mod_cast hb)]
 theorem ofQ_mul {a : ℚ} (ha : 0 ≤ a) (b : ℚ) : ofQ (a * b) = ofQ a * ofQ b := by

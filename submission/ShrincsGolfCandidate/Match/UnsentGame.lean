@@ -15,9 +15,9 @@ open ShrincsGolfCandidate.S2769.Red.Unsent4 (ask_node node_ne_msg)
 open ShrincsGolfCandidate.S2795.Scheme (hQuery)
 
 section
-variable {ask : Nat → Nat → Nat → Node → Node → Query} {lv lv' : Nat → Nat → Node × Node} {T : Nat → Nat → Nat → Prop} {J : Nat → Nat → Prop}
+variable {c c' : Ctx} {T : Nat → Nat → Nat → Prop} {J : Nat → Nat → Prop}
 
-theorem last_like (A : Judge) {k : Nat} (hJ : J k 0) : ∀ ps j, Like (NodeRel ask lv lv' T J) (lastM ⟨ask, lv⟩ A k j ps) (lastM ⟨ask, lv'⟩ A k j ps)
+theorem last_like (A : Judge) {k : Nat} (hJ : J k 0) : ∀ ps j, Like (NodeRel c c' T J) (lastM c A k j ps) (lastM c' A k j ps)
   | [], _ => .pure _
   | p :: ps, j => by
     unfold lastM
@@ -26,8 +26,8 @@ theorem last_like (A : Judge) {k : Nat} (hJ : J k 0) : ∀ ps j, Like (NodeRel a
     exacts [.pure _, .pure _, last_like A hJ ps _]
 
 theorem try_like (A : Judge) {b : Nat} {tl tr : Tr} {k : Nat} (hJ : J k 0) (hl : Cover T J tl (k - 1) 0) (hr : Cover T J tr (k - 1) 1)
-    {rest rest' : Nat → Half → OracleComp HashSpec (Option (VT × VT))} (h : ∀ j H, Like (NodeRel ask lv lv' T J) (rest j H) (rest' j H)) :
-    ∀ n j H, Like (NodeRel ask lv lv' T J) (tryM ⟨ask, lv⟩ A rest b tl tr k n j H) (tryM ⟨ask, lv'⟩ A rest' b tl tr k n j H)
+    {rest rest' : Nat → Half → OracleComp HashSpec (Option (VT × VT))} (h : ∀ j H, Like (NodeRel c c' T J) (rest j H) (rest' j H)) :
+    ∀ n j H, Like (NodeRel c c' T J) (tryM c A rest b tl tr k n j H) (tryM c' A rest' b tl tr k n j H)
   | 0, _, _ => .pure _
   | n + 1, j, H => by
     unfold tryM
@@ -39,7 +39,7 @@ theorem try_like (A : Judge) {b : Nat} {tl tr : Tr} {k : Nat} (hJ : J k 0) (hl :
       exacts [.pure _, .pure _, try_like A hJ hl hr h n _ _]
 
 theorem full_like (A : Judge) (t : Tr) {k : Nat} (hJ : J k 0) (hc : CoverTop T J t k) :
-    Like (NodeRel ask lv lv' T J) (fullU ⟨ask, lv⟩ A t k) (fullU ⟨ask, lv'⟩ A t k) := by
+    Like (NodeRel c c' T J) (fullU c A t k) (fullU c' A t k) := by
   cases t with
   | tip r => exact .pure _
   | join b n tl tr =>
@@ -65,21 +65,19 @@ theorem hasNode_lt {t : STree} {k i : Nat} (h : t.HasNode k i) : k < t.height :=
 
 /-- The calls of a search below `w`, for two sets of values. -/
 theorem callsU_like (ok : List Nat → Bool) (v v' : CircuitVals) (f : Nat → BitVec 256) (w : WotsLeaf) :
-    List.Forall₂ (NodeRel (ctxU w (ctxOf v w.sub)).ask (ctxOf v w.sub).lv (ctxOf v' w.sub).lv (Tip w.sub) fun k i => w.sub.HasNode k i ∨ k = w.sub.height)
-      (callsU ok v f w) (callsU ok v' f w) := by
-  have e : ctxU w (ctxOf v' w.sub) = ⟨(ctxU w (ctxOf v w.sub)).ask, (ctxOf v' w.sub).lv⟩ := by
-    unfold ctxU; rw [ctxOf_ask v, ctxOf_ask v']
-  have := (full_like (ask := (ctxU w (ctxOf v w.sub)).ask) (lv := (ctxOf v w.sub).lv) (lv' := (ctxOf v' w.sub).lv) (T := Tip w.sub)
-    (J := fun k i => w.sub.HasNode k i ∨ k = w.sub.height) (accU ok w.l.val 0) w.sub.shape (k := w.sub.height) (.inr rfl)
+    List.Forall₂ (NodeRel (ctxU w (ctxOf v w.sub)) (ctxU w (ctxOf v' w.sub)) (Tip w.sub) fun k i => Inner w.sub k i ∨ k = w.sub.height)
+      (callsU ok v f w) (callsU ok v' f w) :=
+  (full_like (c := ctxU w (ctxOf v w.sub)) (c' := ctxU w (ctxOf v' w.sub)) (T := Tip w.sub)
+    (J := fun k i => Inner w.sub k i ∨ k = w.sub.height) (accU ok w.l.val 0) w.sub.shape (k := w.sub.height) (.inr rfl)
     (coverTop_mono (fun _ _ _ h => h) (fun _ _ h => .inl h) _ _ (tree_cover w.sub)) f 0).2
-  unfold callsU; rw [e]; exact this
 
 /-- **A call whose low values agree is made at the same time**, in any tree. -/
 theorem callsOf_same {v v' : CircuitVals} {f : TimeN → BitVec 256} {c : NodeCall} (hc : c.Ok)
-    (hl : ∀ u, c.t.inputs c.k c.i = some u → labelNode v u.1 = labelNode v' u.1 ∧ labelNode v u.2 = labelNode v' u.2) {j : Nat}
+    (hl : ∀ u, c.t.inputs c.k c.i = some u → labelNode v u.1 = labelNode v' u.1 ∧ labelNode v u.2 = labelNode v' u.2)
+    (hl3 : ∀ w, c.t.input3 c.k c.i = some w → labelNode v w = labelNode v' w) {j : Nat}
     (h : (callsOf v f c.t)[j]? = some c.q) : (callsOf v' f c.t)[j]? = some c.q := by
   rcases hu : c.t.up with _ | w
-  · rw [callsOf_none hu] at h ⊢; exact srchCalls_same hc hl h
+  · rw [callsOf_none hu] at h ⊢; exact srchCalls_same hc hl hl3 h
   rw [callsOf_some hu] at h ⊢
   have ht := up_some hu
   obtain ⟨hj, e⟩ := List.getElem?_eq_some_iff.1 h
@@ -89,15 +87,31 @@ theorem callsOf_same {v v' : CircuitVals} {f : TimeN → BitVec 256} {c : NodeCa
   simp only [List.get_eq_getElem] at hr
   rw [List.getElem?_eq_getElem hj']
   rw [e] at hr
-  rcases hr with ⟨k, i, n, ⟨h1, h2, u, h3, h4⟩, e, e'⟩ | ⟨k, i, x, y, h1, e, e'⟩
-  · rw [ask_node h1] at e e'
-    have := PkACD.nodeCall_inj (d := ⟨w.sub, k, i, n, ((ctxOf v w.sub).lv k i).1, ((ctxOf v w.sub).lv k i).2⟩) hc ⟨h1, h2, fun a => by
-      change w.sub.inputs k i = none at a; rw [h3] at a; cases a⟩ e
-    have ek : c.k = k := congrArg NodeCall.k this
-    have ei : c.i = i := congrArg NodeCall.i this
+  rcases hr with ⟨k, i, n, ⟨h1, h2, u, h3, h4⟩, eq, eq'⟩ | ⟨k, i, x, y, h1, eq, eq'⟩
+  · have hlv : (ctxU w (ctxOf v w.sub)).lv = (ctxOf v w.sub).lv := rfl
+    have hlv' : (ctxU w (ctxOf v' w.sub)).lv = (ctxOf v' w.sub).lv := rfl
+    rw [hlv, ask_node h1, h4 v] at eq
+    rw [hlv', ask_node h1, h4 v'] at eq'
+    have h5 : w.sub.isHtTip k i = false → (w.sub.input3 k i).elim 0 (labelNode v) = 0 := fun hf => by
+      cases hs : w.sub with
+      | ht l tree => rw [hs] at hf; simp only [STree.input3, STree.isHtTip] at hf ⊢; rw [dif_neg (by simp [hf])]; rfl
+      | fts _ => rfl
+    have hinj := PkACD.nodeCall_inj hc ⟨h1, h2, (fun a => by rw [h3] at a; cases a), h5⟩ eq
+    have ek : c.k = k := congrArg NodeCall.k hinj
+    have ei : c.i = i := congrArg NodeCall.i hinj
     obtain ⟨l1, l2⟩ := hl u (by rw [ek, ei, ← ht]; exact h3)
-    rw [e', e, h4, h4, l1, l2]
-  · rw [e', e]
+    have l3 : (w.sub.input3 k i).elim 0 (labelNode v) = (w.sub.input3 k i).elim 0 (labelNode v') := by
+      cases hw : w.sub.input3 k i with
+      | none => rfl
+      | some w3 => exact hl3 w3 (by rw [ek, ei, ← ht]; exact hw)
+    rw [eq', eq, l1, l2, l3]
+  · rcases h1 with h1 | hk
+    · rw [ask_node h1.1, (inner_ask v h1 x y).1] at eq
+      rw [ask_node h1.1, (inner_ask v' h1 x y).1] at eq'
+      rw [eq', eq]
+    · subst hk
+      rw [Unsent4.ask_root] at eq eq'
+      rw [eq', eq]
 
 /-- A message call is made at the same time for all values. -/
 theorem msg_same {v v' : CircuitVals} {f : TimeN → BitVec 256} {w : WotsLeaf} (h0 : w.l.val ≠ 0) {a b : Node} {j : Nat}
@@ -110,9 +124,15 @@ theorem msg_same {v v' : CircuitVals} {f : TimeN → BitVec 256} {w : WotsLeaf} 
   simp only [List.get_eq_getElem] at hr
   rw [List.getElem?_eq_getElem hj']
   rw [e] at hr
-  rcases hr with ⟨k, i, n, ⟨h1, h2, u, h3, h4⟩, e, e'⟩ | ⟨k, i, x, y, h1, e, e'⟩
-  · rw [ask_node h1] at e
-    exact absurd e.symm (node_ne_msg ⟨w.sub, k, i, n, _, _⟩ w a b)
-  · rw [e', e]
+  rcases hr with ⟨k, i, n, ⟨h1, h2, u, h3, h4⟩, eq, -⟩ | ⟨k, i, x, y, h1, eq, eq'⟩
+  · have hlv : (ctxU w (ctxOf v w.sub)).lv = (ctxOf v w.sub).lv := rfl
+    rw [hlv, ask_node h1, h4 v] at eq
+    exact absurd eq.symm (node_ne_msg ⟨w.sub, k, i, n, labelNode v u.1, labelNode v u.2, (w.sub.input3 k i).elim 0 (labelNode v)⟩ w a b)
+  · rcases h1 with h1 | hk
+    · rw [ask_node h1.1, (inner_ask v h1 x y).1] at eq
+      exact absurd eq.symm (node_ne_msg ⟨w.sub, k, i, 0, x, y, 0⟩ w a b)
+    · subst hk
+      rw [Unsent4.ask_root] at eq eq'
+      rw [eq', eq]
 
 end ShrincsGolfCandidate.S2769.Red.PkG

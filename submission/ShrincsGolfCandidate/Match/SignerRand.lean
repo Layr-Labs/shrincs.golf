@@ -78,7 +78,7 @@ theorem cq_at : ∀ (t : Tr) (k i : Nat), Fits t k → ∀ x : Cel (shp t), ∃ 
 
 theorem iq_inj : ∀ (t : Tr) (k i : Nat), AskInjAt c t k i → Function.Injective (iq c t k i)
   | .tip _, _, _, hi => fun x y e => Fin.ext (hi _ _ _ _ _ _ _ _ _ _ ⟨rfl, rfl, x.2⟩ ⟨rfl, rfl, y.2⟩ e).2.2.1
-  | .join .., _, _, hi => fun _ _ e => Prod.ext_iff.2 (hi _ _ _ _ _ _ _ _ _ _ (.inl ⟨rfl, rfl, rfl⟩) (.inl ⟨rfl, rfl, rfl⟩) e).2.2.2
+  | .join .., _, _, hi => fun _ _ e => Prod.ext_iff.2 ((hi _ _ _ _ _ _ _ _ _ _ (.inl ⟨rfl, rfl, rfl⟩) (.inl ⟨rfl, rfl, rfl⟩) e).2.2.2 (.inl ⟨rfl, rfl⟩))
 
 theorem cq_inj : ∀ (t : Tr) (k i : Nat), AskInjAt c t k i → Fits t k → Function.Injective (cq c t k i)
   | .tip _, _, _, _, _ => fun x => x.elim

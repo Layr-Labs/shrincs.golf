@@ -35,10 +35,7 @@ theorem nM_le : nM ≤ TIMES * mM := by
 theorem nC_le : nC ≤ nM := by
   unfold nC nM; rw [fr_add (by norm_num) (by norm_num), fr_add (by norm_num) (by norm_num)]
   exact fr_le_fr (by norm_num) (by norm_num) (by norm_num)
-theorem nM2_le : nM + nM ≤ TIMES * mM := by
-  rw [times_mM]; unfold nM; repeat rw [fr_add (by norm_num) (by norm_num)]
-  exact fr_le_fr (by norm_num) (by norm_num) (by norm_num)
-theorem mG_of {a b : ℝ≥0∞} (ha : a ≤ nM + nM) (hb : b ≤ nM + nM) : a * b ≤ mG := mul_le_mul' (ha.trans nM2_le) (hb.trans nM2_le)
+theorem mG_of {a b : ℝ≥0∞} (ha : a ≤ nM) (hb : b ≤ nM) : a * b ≤ mG := mul_le_mul' (ha.trans nM_le) (hb.trans nM_le)
 /-- A half-known owner root: one chain end and a Merkle node. -/
 theorem half_room : nC + mM ≤ cE + cE / 2 := by
   have e : cE / 2 = fr (2 ^ 59 + 135) (135 * 2 ^ 180) := by
@@ -128,11 +125,10 @@ theorem two_hidden {t : STree} (ht : ¬ Pub sd sw t) (a b : Node) : Pr[fun w => 
 theorem pair_hidden {t : STree} (ht : ¬ Pub sd sw t) (p : Node × Node) : Pr[fun w => topA (w.sr t) t = some p | rem sd sw w0] ≤ fac w0 t * mG :=
   (probEvent_mono fun _ _ h => topA_inputs h).trans (two_hidden ht p.1 p.2)
 
-theorem siteMass_le (s : Site) : siteMass s ≤ nM + nM := by
+theorem siteMass_le (s : Site) : siteMass s ≤ nM := by
   cases s with
-  | bgsGuard _ _ _ st => simp only [siteMass]; split_ifs; exacts [(n1_le.trans nC_le).trans le_self_add, nC_le.trans le_self_add]
-  | bgsMerge | bgsEdge | bgsNode | htF => exact nC_le.trans le_self_add
-  | htLeaf => simp only [siteMass]; split_ifs; exacts [nL_le, le_self_add]
+  | bgsGuard _ _ _ st => simp only [siteMass]; split_ifs; exacts [n1_le.trans nC_le, nC_le]
+  | bgsMerge | bgsEdge | bgsNode | htF => exact nC_le
 theorem sites_guess {s s' : Site} (hne : s ≠ s') (h1 : ¬ Disclosed sd sw (.inr s)) (h2 : ¬ Disclosed sd sw (.inr s')) (a b : Node) :
     Pr[fun w => labelNode w.vals (.inr s) = a ∧ labelNode w.vals (.inr s') = b | rem sd sw w0] ≤ mG :=
   (sites_hidden hne h1 h2 (A := fun x => siteRed s x = a) (B := fun x => siteRed s' x = b) (mass_site s a) (mass_site s' b)).trans (mG_of (siteMass_le s) (siteMass_le s'))
@@ -140,8 +136,11 @@ theorem sites_guess {s s' : Site} (hne : s ≠ s') (h1 : ¬ Disclosed sd sw (.in
 /-- The two values below a nonce node, if both are hidden. -/
 theorem low_guess {t : STree} {k i : Nat} {u : Label × Label} (hu : t.inputs k i = some u) (h1 : ¬ Disclosed sd sw u.1) (h2 : ¬ Disclosed sd sw u.2) (a b : Node) :
     Pr[fun w => labelNode w.vals u.1 = a ∧ labelNode w.vals u.2 = b | rem sd sw w0] ≤ mG := by
-  rcases inputs_cases hu with ⟨l, tree, -, x, y, -, hne, rfl⟩ | ⟨pos, -, o, rfl⟩
-  · exact sites_guess (fun e => hne (eq_of_heq (Site.htLeaf.inj e).2.2)) h1 h2 a b
+  rcases inputs_cases hu with ⟨l, tree, -, lf, rfl⟩ | ⟨pos, -, o, rfl⟩
+  · rw [endLabel_eq, endLabel_eq] at h1 h2 ⊢
+    exact sites_guess (fun e => by
+      have := congrArg (fun s : Site => match s with | .htF _ _ _ c _ => c.val | _ => 0) e
+      dsimp only at this; omega) h1 h2 a b
   · exact sites_guess (fun e => by have := (Site.bgsEdge.inj e).2.2.2.2; simp at this) h1 h2 a b
 
 /-- B2. -/
@@ -205,12 +204,11 @@ theorem hit_le (c : NodeCall) (w : Plant) : Pr[fun y => HitNode c y w | ($ᵗ Bi
 
 /-- B4. **Calls at matched trees.** -/
 theorem node_price (raw : CtrTab) (hk : SkipOk sw) (hc : SignedConsistent sd sw) {q : Query} (h : (nodeFrame q).isSome) :
-    price raw sd sw w0 q + repCost q ≤ cE + cE * surcharge sd := by
+    price raw sd sw w0 q ≤ cE + cE * surcharge sd := by
   have hf : frame q = none := by
     rcases hf : frame q with _ | a
     · rfl
     · have := ((PkACD.frames_apart q).1 (by rw [hf]; rfl)).1; rw [this] at h; cases h
-  rw [PkACD.repCost_zero hf (PkACD.leafFrame_of_node h), add_zero]
   obtain ⟨c, hn⟩ := Option.isSome_iff_exists.1 h
   have hok : c.Ok := (decodeBy_spec hn).1
   unfold price queryBad; rw [hf, hn]
@@ -243,9 +241,9 @@ theorem node_price (raw : CtrTab) (hk : SkipOk sw) (hc : SignedConsistent sd sw)
     refine add_le_add le_rfl ?_
     unfold surcharge; rw [if_pos hH, mul_add, mul_one_div]; exact le_self_add
   refine (key (a := nC) ?_).trans (half_room.trans hs)
-  rcases inputs_cases hu with ⟨l, tree, -, x, y, e, -, rfl⟩ | ⟨pos, -, o, rfl⟩
+  rcases inputs_cases hu with ⟨l, tree, -, lf, rfl⟩ | ⟨pos, -, o, rfl⟩
   · refine absurd ?_ h1
-    rw [disclosed_htLeaf, disclosed_htLeaf]; unfold LeafK; rw [e]
+    rw [disclosed_end, disclosed_end]
   · by_cases h2 : Disclosed sd sw (topEdge pos 0 o 0)
     · exact (probEvent_mono fun w _ h => (hin w h).2).trans (label_hidden hk (hl h2) c.b)
     · exact (probEvent_mono fun w _ h => (hin w h).1).trans (label_hidden hk h2 c.a)
@@ -254,18 +252,18 @@ theorem node_price (raw : CtrTab) (hk : SkipOk sw) (hc : SignedConsistent sd sw)
 
 theorem key_hidden {A : SecretKey → Prop} {a : ℝ≥0∞} (hA : Pr[A | ($ᵗ BitVec 256)] ≤ a) : Pr[fun w => A w.key | rem sd sw w0] ≤ a := by
   have F : Gen.Free (U := BitVec 256) (Seen sd sw w0) (fun w => w.key) fun w u => { w with key := u } :=
-    ⟨fun _ _ => rfl, fun _ _ _ => rfl, fun _ => rfl, fun _ _ h => ⟨h.gs, h.fe, h.av, h.sr, h.rt, h.al, h.mid⟩⟩
+    ⟨fun _ _ => rfl, fun _ _ _ => rfl, fun _ => rfl, fun _ _ h => ⟨h.gs, h.fe, h.av, h.sr, h.rt, h.al⟩⟩
   exact F.prob_le _ hA
 
 /-- **Message hash**: a pair that the search below an unsigned leaf offers is guessed, or the answer gives the signer's word and carry. -/
 theorem wots_price (raw : CtrTab) (hc : SignedConsistent sd sw) (f : WotsLeaf) {n : Nat} (hn : n < 2 ^ 24) (lt rt : Node) :
     Pr[fun x : BitVec 256 × Plant => EarlyMsg sw f (wotsQuery f n lt rt) (lt, rt) x.2 ∨
-      ∃ ds, (wordsOf x.2.sr raw).words f = some ds ∧ decodeHWotsTarget f.l.val (auth0CarryOf x.2.vals f) x.1 = some ds | Gen.call (BitVec 256) (rem sd sw w0)] ≤ cE := by
+      ∃ ds, (wordsOf x.2.sr raw).words f = some ds ∧ decodeHWotsTarget f.l.val (auth0CarryOf x.2.sr f) x.1 = some ds | Gen.call (BitVec 256) (rem sd sw w0)] ≤ cE := by
   refine guess_hit f.sub (G := EarlyMsg sw f (wotsQuery f n lt rt) (lt, rt))
-    (T := fun y w => ∃ ds, (wordsOf w.sr raw).words f = some ds ∧ decodeHWotsTarget f.l.val (auth0CarryOf w.vals f) y = some ds) wots_sq (msg_hidden hc f hn (lt, rt)) (fun w => ?_) ?_
+    (T := fun y w => ∃ ds, (wordsOf w.sr raw).words f = some ds ∧ decodeHWotsTarget f.l.val (auth0CarryOf w.sr f) y = some ds) wots_sq (msg_hidden hc f hn (lt, rt)) (fun w => ?_) ?_
   · rcases ht : (wordsOf w.sr raw).words f with _ | ds
     · rw [probEvent_eq_zero_iff.2 fun y _ h => by obtain ⟨_, h, _⟩ := h; cases h]; exact bot_le
-    · refine (probEvent_mono fun y _ h => ?_).trans (mass_mW f.l.isLt (auth0CarryOf w.vals f) ds)
+    · refine (probEvent_mono fun y _ h => ?_).trans (mass_mW f.l.isLt (auth0CarryOf w.sr f) ds)
       obtain ⟨ds', e, h⟩ := h; rwa [Option.some.inj e]
   · rintro y w - ⟨ds, h, -⟩
     rw [pairA_some (sub_up f), ← wordU_isSome]
@@ -276,16 +274,7 @@ theorem wots_price (raw : CtrTab) (hc : SignedConsistent sd sw) (f : WotsLeaf) {
 
 /-- B5. Counter hash, public root, keys, and calls that mean nothing. -/
 theorem other_price (raw : CtrTab) (_hk : SkipOk sw) (hc : SignedConsistent sd sw) {q : Query} (h : frame q = none) (h' : nodeFrame q = none) :
-    price raw sd sw w0 q + repCost q ≤ cE := by
-  rcases hl : leafFrame q with _ | ⟨m, x⟩
-  swap
-  · obtain ⟨-, -, n3, n4, n5, n6⟩ := PkACD.leafFrame_apart hl
-    unfold price queryBad repCost; rw [h, h', n3, n5, n6, n4, hl]; dsimp only
-    refine (add_le_add (Gen.call_snd_le (Y := BitVec 256) _ (Q := fun w : Plant => ¬ InOpen sd sw m.site ∧ x = w.mid m) ?_) le_rfl).trans rep_room2
-    by_cases ho : InOpen sd sw m.site
-    · rw [probEvent_eq_zero_iff.2 fun w _ h => h.1 ho]; exact bot_le
-    · exact (probEvent_mono fun w _ h => h.2.symm).trans (mid_hidden ho (A := fun z => z = x) (S2795.Red.probEvent_uniform_eq256_le x))
-  rw [PkACD.repCost_zero h hl, add_zero]
+    price raw sd sw w0 q ≤ cE := by
   unfold price queryBad; rw [h, h']
   dsimp only
   rcases rootFrame q with _ | p
@@ -295,13 +284,12 @@ theorem other_price (raw : CtrTab) (_hk : SkipOk sw) (hc : SignedConsistent sd s
   rcases S2795.Red.prfMsgFrame q with _ | ⟨k, _⟩
   swap; · exact Gen.call_snd_le (Y := BitVec 256) _ (Q := fun w : Plant => skPrfOf w.key = k) (key_hidden (A := fun z => skPrfOf z = k) ((probEvent_uniform_skPrf_le k).trans root_room))
   rcases hw : wotsFrame q with _ | ⟨f, n, lt, rt⟩
-  · rw [hl]; exact (probEvent_eq_zero_iff.2 fun _ _ h => h).trans_le bot_le
+  · exact (probEvent_eq_zero_iff.2 fun _ _ h => h).trans_le bot_le
   · obtain ⟨hn, rfl⟩ := decodeBy_spec hw
     exact wots_price raw hc f hn lt rt
 
 /-- **The price of one hash call**, from B3, B4 and B5. -/
-theorem query_price (raw : CtrTab) (hk : SkipOk sw) (hc : SignedConsistent sd sw) (w0 : Plant) (q : Query) :
-    price raw sd sw w0 q + repCost q ≤ cE + cE * surcharge sd := by
+theorem query_price (raw : CtrTab) (hk : SkipOk sw) (hc : SignedConsistent sd sw) (w0 : Plant) (q : Query) : price raw sd sw w0 q ≤ cE + cE * surcharge sd := by
   rcases hf : frame q with _ | a
   · rcases hn : nodeFrame q with _ | c
     · exact (other_price raw hk hc hf hn).trans le_self_add

@@ -47,17 +47,23 @@ def TopSlot (s : MachineState) (v : Nat) : Prop := SlotAt s (mnodeA 36) (v * 2 ^
 
 /-! ### Signature and digest -/
 
-/-- What `unpack_sig` writes: everything but the node stream, which stays in the signature. Digits `4, ..., 8` are the nonces, digits `149, ...` the top digits
-of the path nodes. -/
-structure SigInMem (s : MachineState) (p : ParsedSig) : Prop where
+/-- What `unpack_sig` (or `path_slots`) leaves in memory, parameterized by the 5 nonces `non`. -/
+structure SigAt (s : MachineState) (non : Nat → Nat) (p : ParsedSig) : Prop where
   r0 : s.getMem ADDR_R97 = p.r.extractLsb' 0 64
-  r1 : s.getMem (ADDR_R97 + 8#64) = (p.r.extractLsb' 64 SALT_HI).setWidth 64
+  r1 : s.getMem (ADDR_R97 + 8#64) = (p.r.extractLsb' 64 32).setWidth 64
   ctr : ∀ l : Fin 4, s.getMem (ADDR_CTRS + BitVec.ofNat 64 (8 * l.val)) = BitVec.ofNat 64 (p.ctr l)
   top : W2At s ADDR_CARRY p.authTopRem
   carried : ∀ l < 4, W2At s (ADDR_CARRY + BitVec.ofNat 64 (16 * (l + 1))) (p.carried l)
   chains : ∀ i < 133, NodeAt s (BitVec.ofNat 64 (slotA i)) (p.chainLike i)
-  nonce : ∀ t < 5, s.getMem (ADDR_SMALL_DIGS + BitVec.ofNat 64 (8 * (4 + t))) = BitVec.ofNat 64 (p.non t)
+  nonce : ∀ t < 5, s.getMem (ADDR_SMALL_DIGS + BitVec.ofNat 64 (8 * (4 + t))) = BitVec.ofNat 64 (non t)
   hi : ∀ j : Fin N_MERKLE, s.getMem (ADDR_SMALL_DIGS + BitVec.ofNat 64 (8 * (149 + j.val))) = BitVec.ofNat 64 (p.hi j)
+
+/-- What `unpack_sig` writes (low nonces before `path_slots`). -/
+abbrev SigInMem (s : MachineState) (p : ParsedSig) : Prop := SigAt s p.non p
+
+/-- What `path_slots` leaves in memory (full nonces for HT layers `0..3`, FTS nonce for `4`). -/
+abbrev SigFullInMem (s : MachineState) (q : HTPos) (p : ParsedSig) : Prop :=
+  SigAt s (fun t => if t < 4 then nonFull q p t else p.non 4) p
 
 /-- A decoded message digest. -/
 structure DigestInMem (s : MachineState) (gd : GoodDigest) : Prop where
@@ -85,7 +91,7 @@ def layersM (p : HTPos) (sg : ParsedSig) (authTop : Nat) : Nat → Nat → Node 
 
 /-- Verification after the signature is parsed. -/
 def verifyParsedM (pk : PublicKey) (msg : Message) (sg : ParsedSig) : OracleComp HashSpec Bool := do
-  let a ← hQuery (wireHMsg (widen sg.r) msg)
+  let a ← hQuery (wireHMsg96 sg.r msg)
   match decodeHMsg a with
   | none => pure false
   | some (gd, carry) => match authTopJoin sg.authTopRem carry with

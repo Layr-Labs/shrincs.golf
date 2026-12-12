@@ -49,7 +49,7 @@ end
 
 /-- Ranges that `m2_x` and `m2_y` write at node `i`. -/
 abbrev UR (T : Tab) (i : Nat) : List (Nat × Nat) :=
-  [(0x1000, 0x1060), (T.F + 112, T.F + 144), (Tab.sa i, Tab.sa i + 8), (aMK, aMK + 8 * 6144), (aES, aES + 8 * 11264), (T.eb i, T.eb i + 24 * T.room i)]
+  [(0x1000, 0x1060), (T.F + 112, T.F + 144), (Tab.sa i, Tab.sa i + 8), (aMK, aMK + 8 * 4608), (aES, aES + 8 * 8704), (T.eb i, T.eb i + 24 * T.room i)]
 
 /-- Smaller ranges. -/
 theorem outSub {rs rs' : List (Nat × Nat)} {s t : MachineState} (h : MemEqOutside rs s t) (hr : ∀ r ∈ rs, ∃ r' ∈ rs', r'.1 ≤ r.1 ∧ r.2 ≤ r'.2) : MemEqOutside rs' s t := fun a ha =>
@@ -71,31 +71,31 @@ theorem Env.ur (hT : TabOK T) {i : Nat} (hi : T.Nd i) {s t : MachineState} (h : 
   have e := hT.eb i hi
   have t0 := hT.tip0.2
   have i2 := hi.2
-  have q1 : aMK = 0x124000 := rfl
-  have q2 : aES = 0x130000 := rfl
+  have q1 : aMK = 0x129000 := rfl
+  have q2 : aES = 0x132000 := rfl
   refine Env.frameB hT h (fun r hr' => hr r (by revert r; decide)) fun a ha h1 h2 => outB hm ha ?_
   unfold Scr at h1
   simp only [List.forall_mem_cons, Tab.sa]
   exact ⟨by omega, by omega, by omega, by omega, by omega, by omega, fun _ h => absurd h List.not_mem_nil⟩
 
 /-- Scratch memory and `MS_MARK`. -/
-abbrev SR (T : Tab) : List (Nat × Nat) := [(0x1000, 0x1060), (T.F + 112, T.F + 144), (aMK, aMK + 8 * 6144)]
+abbrev SR (T : Tab) : List (Nat × Nat) := [(0x1000, 0x1060), (T.F + 112, T.F + 144), (aMK, aMK + 8 * 4608)]
 
 /-- A step that writes only scratch memory and `MS_MARK`. -/
-theorem UV.scr (hT : TabOK T) {i rd : Nat} (hi : T.Nd i) {s0 s t : MachineState} {es : List PEnt} {out : List Nat} (h : UV T i rd s0 s es out) (ho : out.length ≤ 11264)
+theorem UV.scr (hT : TabOK T) {i rd : Nat} (hi : T.Nd i) {s0 s t : MachineState} {es : List PEnt} {out : List Nat} (h : UV T i rd s0 s es out) (ho : out.length ≤ 8704)
     (hr : ∀ r ∈ Reg.x25 :: .x26 :: KR, t.getReg r = s.getReg r) (hm : MemEqOutside (SR T) s t) : UV T i rd s0 t es out := by
   have hM : MEMORY_BYTES = 2 ^ 24 := rfl
   have e := hT.eb i hi
   have F0 := hT.F
-  have q1 : aMK = 0x124000 := rfl
-  have q2 : aES = 0x130000 := rfl
+  have q1 : aMK = 0x129000 := rfl
+  have q2 : aES = 0x132000 := rfl
   have hu : MemEqOutside (UR T i) s t := outSub hm fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl
     · exact ⟨(0x1000, 0x1060), by simp, le_rfl, le_rfl⟩
     · exact ⟨(T.F + 112, T.F + 144), by simp, le_rfl, le_rfl⟩
-    · exact ⟨(aMK, aMK + 8 * 6144), by simp, le_rfl, le_rfl⟩
-  have far : ∀ a < srTabHi, (0x110000 ≤ a ∧ a < 0x124000 ∨ 0x130000 ≤ a) → t.getMem (BitVec.ofNat 64 a) = s.getMem (BitVec.ofNat 64 a) := fun a ha h1 =>
+    · exact ⟨(aMK, aMK + 8 * 4608), by simp, le_rfl, le_rfl⟩
+  have far : ∀ a < srTabHi, (0x110000 ≤ a ∧ a < 0x129000 ∨ 0x132000 ≤ a) → t.getMem (BitVec.ofNat 64 a) = s.getMem (BitVec.ofNat 64 a) := fun a ha h1 =>
     outB hm (by omega) (by simp only [List.forall_mem_cons]; exact ⟨by omega, by omega, by omega, fun _ h => absurd h List.not_mem_nil⟩)
   refine ⟨h.chg.trans hu, h.env.ur hT hi (fun r h => hr r (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ h))) hu, ⟨⟨(hr _ (by decide)).trans h.at_.1.1, (hr _ (by decide)).trans h.at_.1.2⟩, (hr _ (by decide)).trans h.at_.2.1,
     (hr _ (by decide)).trans h.at_.2.2⟩, h.node.frameB hi fun a ha => ?_, (hr _ (by decide)).trans h.s10, fun j hj => (far _ (by omega) (by omega)).trans (h.arr j hj),
@@ -120,9 +120,9 @@ theorem UV.kid (hT : TabOK T) {i rd j : Nat} (hi : T.Nd i) (hj : T.Nd j) (hij : 
   have no : ¬ Own T i a := fun h' => hij (hT.sep i j a (by have := hi.1; omega) hi.2 (by have := hj.1; omega) hj.2 h' ha)
   have n1 : ¬ (Tab.sa i ≤ a ∧ a < Tab.sa i + 32) := fun h => no (Or.inl h)
   have n2 : ¬ (T.eb i ≤ a ∧ a < T.eb i + 24 * T.room i) := fun h => no (Or.inr ⟨hi, Or.inl h⟩)
-  have q1 : aMK = 0x124000 := rfl
-  have q2 : aES = 0x130000 := rfl
-  have w : a < 0x118000 ∨ 0x190000 ≤ a := by
+  have q1 : aMK = 0x129000 := rfl
+  have q2 : aES = 0x132000 := rfl
+  have w : a < 0x120000 ∨ 0x1a0000 ≤ a := by
     have j2 := hj.2
     rcases ha with ha | ⟨_, ha | ha | ha⟩
     · unfold Tab.sa at ha; omega
@@ -139,10 +139,10 @@ structure KS (T : Tab) (i : Nat) (s0 : MachineState) (F X Y : List PEnt) : Prop 
   y : EntsAt s0 (T.eb (2 * i + 1)) Y
   rx : X.length ≤ T.room (2 * i)
   ry : Y.length ≤ T.room (2 * i + 1)
-  x4 : X.length ≤ 6144
-  y4 : Y.length ≤ 6144
+  x4 : X.length ≤ 4608
+  y4 : Y.length ≤ 4608
   cap : F.length ≤ T.cap i
-  cp : T.cap i ≤ 11264
+  cp : T.cap i ≤ 8704
   nodup : (F.map ixs).Nodup
   li : ∀ e ∈ F, e.li < X.length
   ri : ∀ e ∈ F, e.ri < Y.length
@@ -173,24 +173,24 @@ theorem weq {x y : Nat} (hx : x < 2 ^ 64) (hy : y < 2 ^ 64) : BitVec.ofNat 64 x 
 /-! ### One entry of `MS_ES` -/
 
 /-- `m2_known` (255): the index `j` goes to `MS_ES`. -/
-theorem putES (hc : SrAt image b) (hT : TabOK T) {i rd j : Nat} (hi : T.Nd i) {s0 s : MachineState} {es : List PEnt} {out : List Nat} (h : UV T i rd s0 s es out) (ho : out.length < 11264)
-    (hpc : s.pc = ad b 255) (h6 : s.getReg .x6 = BitVec.ofNat 64 j) :
-    ∃ t, Run image s t 6 ∧ t.pc = ad b 232 ∧ UV T i rd s0 t es (out ++ [j]) ∧ t.getReg .x27 = s.getReg .x27 ∧ t.getMem (BitVec.ofNat 64 (T.F + 112)) = s.getMem (BitVec.ofNat 64 (T.F + 112)) ∧
-      ∀ f, Wds s aMK 6144 f → Wds t aMK 6144 f := by
+theorem putES (hc : SrAt image b) (hT : TabOK T) {i rd j : Nat} (hi : T.Nd i) {s0 s : MachineState} {es : List PEnt} {out : List Nat} (h : UV T i rd s0 s es out) (ho : out.length < 8704)
+    (hpc : s.pc = ad b 238) (h6 : s.getReg .x6 = BitVec.ofNat 64 j) :
+    ∃ t, Run image s t 6 ∧ t.pc = ad b 216 ∧ UV T i rd s0 t es (out ++ [j]) ∧ t.getReg .x27 = s.getReg .x27 ∧ t.getMem (BitVec.ofNat 64 (T.F + 112)) = s.getMem (BitVec.ofNat 64 (T.F + 112)) ∧
+      ∀ f, Wds s aMK 4608 f → Wds t aMK 4608 f := by
   have hM : MEMORY_BYTES = 2 ^ 24 := rfl
-  have q1 : aMK = 0x124000 := rfl
-  have q2 : aES = 0x130000 := rfl
+  have q1 : aMK = 0x129000 := rfl
+  have q2 : aES = 0x132000 := rfl
   have e := hT.eb i hi
   have F0 := hT.F
-  have ea : s.getReg .x26 <<< 3 + 1245184#64 = BitVec.ofNat 64 (aES + 8 * out.length) := by
-    rw [h.s10, bv_shl_ofNat_eq _ 3 (by omega) (by omega), show (1245184#64 : Word) = BitVec.ofNat 64 1245184 from rfl, ad8]; congr 1; omega
+  have ea : s.getReg .x26 <<< 3 + 1253376#64 = BitVec.ofNat 64 (aES + 8 * out.length) := by
+    rw [h.s10, bv_shl_ofNat_eq _ 3 (by omega) (by omega), show (1253376#64 : Word) = BitVec.ofNat 64 1253376 from rfl, ad8]; congr 1; omega
   obtain ⟨t, r, -, -, t26, m⟩ := u255 hc.search s hpc (by rw [ea]; exact ok (by omega) (by omega))
   rw [ea, h6] at m
   have o1 : MemEqOutside [(aES + 8 * out.length, aES + 8 * out.length + 8)] s t := out1 m (by omega) le_rfl le_rfl
-  have far : ∀ a < MEMORY_BYTES, (a < aES ∨ aES + 8 * 11264 ≤ a) → t.getMem (BitVec.ofNat 64 a) = s.getMem (BitVec.ofNat 64 a) := fun a ha h1 =>
+  have far : ∀ a < MEMORY_BYTES, (a < aES ∨ aES + 8 * 8704 ≤ a) → t.getMem (BitVec.ofNat 64 a) = s.getMem (BitVec.ofNat 64 a) := fun a ha h1 =>
     outB o1 ha (by simp only [List.forall_mem_cons]; exact ⟨by omega, fun _ h => absurd h List.not_mem_nil⟩)
   have hu : MemEqOutside (UR T i) s t := outSub o1 fun r hr => by
-    rw [List.mem_singleton.mp hr]; exact ⟨(aES, aES + 8 * 11264), by simp, by dsimp only; omega, by dsimp only; omega⟩
+    rw [List.mem_singleton.mp hr]; exact ⟨(aES, aES + 8 * 8704), by simp, by dsimp only; omega, by dsimp only; omega⟩
   refine ⟨t, r.r, r.pc, ⟨h.chg.trans hu, h.env.ur hT hi (fun r' hr => r.regs r' (by revert r'; decide)) hu,
     ⟨⟨(r.keep _).trans h.at_.1.1, (r.keep _).trans h.at_.1.2⟩, (r.keep _).trans h.at_.2.1, (r.keep _).trans h.at_.2.2⟩, h.node.frameB hi fun a ha => ?_, ?_, ?_, fun r' h' => (r.regs r' (by revert r'; decide)).trans (h.reg r' h')⟩, r.keep _, far _ (by omega) (by omega),
     fun f hf k hk => (far _ (by omega) (by omega)).trans (hf k hk)⟩

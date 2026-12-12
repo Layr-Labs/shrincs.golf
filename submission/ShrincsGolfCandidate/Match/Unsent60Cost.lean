@@ -62,22 +62,22 @@ theorem rare {i : ℕ} (hi : i ∈ [0, 1, 2, 4, 5, 6]) : errG (1 / 2 ^ 126) (tr 
     norm_num [M, S]
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
   rcases hi with rfl | rfl | rfl | rfl | rfl | rfl
-  · exact big err0 le_rfl (by decide) (hc_le.1 0 (by decide))
+  · exact big err0 (by norm_num) (by decide) (hc_le.1 0 (by decide))
   · exact big err1 (by norm_num) (by decide) (hc_le.1 1 (by decide))
   · exact big err2 (by norm_num) (by decide) (hc_le.1 2 (by decide))
-  · exact small err4 (by decide) (hc_le.2 0 (by decide))
-  · exact small err5 (by decide) (hc_le.2 1 (by decide))
-  · exact small err6 (by decide) (hc_le.2 2 (by decide))
+  · exact small (err4.trans (by norm_num)) (by decide) (hc_le.2 0 (by decide))
+  · exact small (err5.trans (by norm_num)) (by decide) (hc_le.2 1 (by decide))
+  · exact small (err6.trans (by norm_num)) (by decide) (hc_le.2 2 (by decide))
 
 /-- The moment of lists and offers. -/
 theorem mou60 {i : ℕ} (hi : i ∈ [0, 1, 2, 4, 5, 6]) (hb : BalAt merkleNodeOf rsd (tr i)) (A : Judge) (hA : (𝔼 v : BitVec 256, if A v then (1 : ℝ) else 0) = ((KH * NS (lay i) : ℕ) : ℝ) / Tt) :
     MoU merkleNodeOf rsd A zr (tr i) ≤ (J i).R / S := by
   rw [← (pays i hi).1] at hA
-  have one : ∀ {a d : ℕ}, fits L (J i).b a d (J i).C (tr i) = true → rtU 18446798701602677371 18446798701602677395 (J i) (F a) (F d) = true → MoU merkleNodeOf rsd A zr (tr i) ≤ (J i).R / S := by
+  have one : ∀ {a d : ℕ}, fits Ls (J i).b a d (J i).C (tr i) = true → rtU 18446798701602677371 18446798701602677395 (J i) (F a) (F d) = true → MoU merkleNodeOf rsd A zr (tr i) ≤ (J i).R / S := by
     intro a d hf h
     obtain ⟨n, l, r, hj, h1, h2, h3, h4⟩ := fits_ok hf
     rw [hj] at hb ⊢
-    have k := fun s k => kind_ok (π := merkleNodeOf) (res := rsd) zr_one F rfl F_mon L (L_ok zr_one zr_hi) s k
+    have k := fun s k => kind_ok (π := merkleNodeOf) (res := rsd) zr_one F rfl F_mon Ls (Ls_ok zr_one zr_hi) s k
     exact MoU_rt h zr_one zr_lo zr_hi hA hb.1 h3 h4 (F_mon a) (F_mon d) (k _ _ hb.2.1 h1) (k _ _ hb.2.2 h2)
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
   rcases hi with rfl | rfl | rfl | rfl | rfl | rfl
@@ -175,25 +175,25 @@ include hS hc hf hw hb h1
 
 /-- **The top tree when signing.** -/
 theorem top60 : Pays S' (ENNReal.ofReal (zR 3744996)) c t k (nodes 3 + X 3) := by
-  obtain ⟨p1, -, p3, -, p5, p6⟩ := pays3
-  have hR : Mo merkleNodeOf rsd (zR 3744996) (shp t) 1 ≤ (19154602660110092821 : ℕ) / S := by
+  obtain ⟨p1, p2, -, -⟩ := pays3
+  have hR : Mo merkleNodeOf rsd (zR 3744996) (shp t) 1 ≤ (19216263881894133885 : ℕ) / S := by
     obtain ⟨n, l, r, hj, a1, a2, a3, a4⟩ := fits_ok fit3.1
     have hb := hb.bal
     rw [ht, hj] at hb ⊢
-    exact root_ok (zR_one _) zS_rate.1 F rfl (F_tb (zR_one _) zS_rate.1) L (L_ok (zR_one _) zS_rate.1) hb a1 a2 a3 a4 r3
-  exact cost_of hS (by rw [hard3 ht]; exact p6) hc hf hw hb h1 (zR_one _) (zR_pow (by norm_num)) (by rw [hard3 ht]; exact p5.trans (by norm_num)) (by rw [ht]; exact (sq60 3 (by decide)).2)
-    (by rw [ht]; exact weak err3 (by norm_num)) hR zS_rate.2 p1 p3
+    exact root_ok (zR_one _) zS_rate.1 F rfl (F_tb (zR_one _) zS_rate.1) Ls (Ls_ok (zR_one _) zS_rate.1) hb a1 a2 a3 a4 r3
+  exact cost_of hS (by rw [hard3 ht]; decide +kernel) hc hf hw hb h1 (zR_one _) (zR_pow (by norm_num)) (by rw [hard3 ht]; decide +kernel) (by rw [ht]; exact (sq60 3 (by decide)).2)
+    (by rw [ht]; exact weak err3 (by norm_num)) hR zS_rate.2 p1 (by simpa [Nat.ble_eq] using p2)
 
 /-- **The top tree in keygen.** -/
 theorem key60 : Pays S' (ENNReal.ofReal (zR 395263)) c t k (nodes 3 + XK) := by
-  obtain ⟨-, p2, -, p4, p5, p6⟩ := pays3
-  have hR : Mo merkleNodeOf rsd (zR 395263) (shp t) 1 ≤ (26378851621439601457 : ℕ) / S := by
+  obtain ⟨-, -, p3, p4⟩ := pays3
+  have hR : Mo merkleNodeOf rsd (zR 395263) (shp t) 1 ≤ (27194625523983738041 : ℕ) / S := by
     obtain ⟨n, l, r, hj, a1, a2, a3, a4⟩ := fits_ok fit3.2
     have hb := hb.bal
     rw [ht, hj] at hb ⊢
     exact root_ok (zR_one _) zK_rate.1 Fk rfl (Fk_tb (zR_one _) zK_rate.1) Lk (Lk_ok (zR_one _) zK_rate.1) hb a1 a2 a3 a4 rk
-  exact cost_of hS (by rw [hard3 ht]; exact p6) hc hf hw hb h1 (zR_one _) (zR_pow (by norm_num)) (by rw [hard3 ht]; exact p5) (by rw [ht]; exact (sq60 3 (by decide)).2)
-    (by rw [ht]; exact weak err3 (by norm_num)) hR zK_rate.2 p2 p4
+  exact cost_of hS (by rw [hard3 ht]; decide +kernel) hc hf hw hb h1 (zR_one _) (zR_pow (by norm_num)) (by rw [hard3 ht]; decide +kernel) (by rw [ht]; exact (sq60 3 (by decide)).2)
+    (by rw [ht]; exact weak err3 (by norm_num)) hR (le_trans (show ((18447261662779191439 : ℕ) : ℝ) ≤ (18447261662779191444 : ℕ) by norm_num) zK_rate.2) p3 (by simpa [Nat.ble_eq] using p4)
 end
 
 end Next60.Cost

@@ -32,11 +32,11 @@ theorem stream_val (f : TimeN → BitVec 256) {i : Nat} (h : i < TIMES) : stream
 section
 variable {t t' : HTab}
 
-theorem vals_dep (h : ∀ j, keyRk j < 5000 → t j = t' j) : t.vals = t'.vals := by
-  have h1 : (fun c => t (.prf c)) = fun c => t' (.prf c) := funext fun c => h _ (by show (0 : Nat) < 5000; decide)
+theorem vals_dep (h : ∀ j, keyRk j < 3000 → t j = t' j) : t.vals = t'.vals := by
+  have h1 : (fun c => t (.prf c)) = fun c => t' (.prf c) := funext fun c => h _ (Nat.zero_lt_succ _)
   have h2 : (fun s => t (.site s)) = fun s => t' (.site s) := funext fun s => h _ (by
     have := labelDepth_le s
-    change 2 * labelDepth (.inr s) + 2 < 5000; omega)
+    change labelDepth (.inr s) + 1 < 3000; omega)
   unfold HTab.vals; rw [h1, h2]
 
 theorem labelNode_congr (hp : ∀ c, t (.prf c) = t' (.prf c)) : ∀ u : Label, (∀ s, u = .inr s → t (.site s) = t' (.site s)) →
@@ -47,44 +47,50 @@ theorem labelNode_congr (hp : ∀ c, t (.prf c) = t' (.prf c)) : ∀ u : Label, 
   · change startNode (prfPlant fun c => t (.prf c)).2 c = startNode (prfPlant fun c => t' (.prf c)).2 c; rw [e]
   · exact congrArg (siteRed s) (h s rfl)
 
+theorem stree_rk_le (x : STree) : x.rk ≤ 4 := by
+  cases x with
+  | ht l _ => change 3 - l.val ≤ 4; omega
+  | fts _ => exact le_rfl
+
+theorem sub_rk_eq (w : WotsLeaf) : w.sub.rk = (STree.ht w.l w.tree).rk + 1 := by
+  unfold WotsLeaf.sub STree.rk
+  split_ifs with h0
+  · change 4 = 3 - w.l.val + 1; omega
+  · change 3 - (w.l.val - 1) = 3 - w.l.val + 1; have := w.l.isLt; omega
+
 variable {k : HKey} (h : ∀ j, keyRk j < keyRk k → t j = t' j)
 include h
 
-theorem sr_dep (hk : 5000 + TIMES ≤ keyRk k) : t.sr = t'.sr :=
-  funext fun x => funext fun i => h (.srch x i) (lt_of_lt_of_le (Nat.add_lt_add_left i.isLt 5000) hk)
+theorem sr_dep (hk : 3000 + 5 * TIMES ≤ keyRk k) : t.sr = t'.sr :=
+  funext fun x => funext fun i => h (.srch x i) (by
+    have hx := stree_rk_le x; have hi := i.isLt
+    change 3000 + x.rk * TIMES + i.val < keyRk k
+    have : x.rk * TIMES + i.val < 5 * TIMES := by nlinarith
+    omega)
 
-theorem carry_dep (w : WotsLeaf) (hk : 5000 ≤ keyRk k) : auth0CarryOf t.vals w = auth0CarryOf t'.vals w := by
-  rw [vals_dep fun j hj => h j (lt_of_lt_of_le hj hk)]
-
-theorem canon_dep (s : Site) (hk : 2 * labelDepth (.inr s) + 1 ≤ keyRk k) : canonicalQuery t.vals s = canonicalQuery t'.vals s := by
-  unfold canonicalQuery
-  refine congrArg (siteQuery s) (List.map_congr_left fun u hu => labelNode_congr (fun c => h _ ?_) u fun s' e => h _ ?_)
-  · show 0 < keyRk k; omega
-  · subst e; have := labelDepth_parent_lt s hu; show 2 * labelDepth (.inr s') + 2 < keyRk k; omega
+theorem carry_dep (w : WotsLeaf) (hk : 3000 + w.sub.rk * TIMES ≤ keyRk k) : auth0CarryOf t.sr w = auth0CarryOf t'.sr w := by
+  have he : t.sr (.ht w.l w.tree) = t'.sr (.ht w.l w.tree) := funext fun i => h (.srch (.ht w.l w.tree) i) (by
+    have hr := sub_rk_eq w; have hi := i.isLt
+    change 3000 + (STree.ht w.l w.tree).rk * TIMES + i.val < keyRk k
+    rw [hr, Nat.add_mul, Nat.one_mul] at hk; omega)
+  unfold auth0CarryOf auth0Node; rw [he]
 
 theorem keyLoc_dep (B : SearchFacts) (sk : SecretKey) : keyLoc sk t k = keyLoc sk t' k := by
   cases k with
   | prf c => rfl
   | msg m => rfl
-  | mid m => exact congrArg some (canon_dep h m.site le_rfl)
   | site s =>
-    have hc := canon_dep h s (by show _ ≤ 2 * labelDepth (.inr s) + 2; omega)
-    refine congrArg some ?_
-    cases s with
-    | htLeaf l tree lf =>
-      by_cases hd : DBL l.val = true
-      · simp only [HTab.siteQ, dif_pos hd]
-        rw [h (.mid ⟨⟨l, hd⟩, tree, lf⟩) (by show 2 * labelDepth (.inr (Site.htLeaf l tree lf)) + 1 < 2 * labelDepth (.inr (Site.htLeaf l tree lf)) + 2; omega)]
-      · simp only [HTab.siteQ, dif_neg hd]; exact hc
-    | _ => exact hc
+    refine congrArg (fun xs => some (siteQuery s xs)) (List.map_congr_left fun u hu => labelNode_congr (fun c => h _ (Nat.zero_lt_succ _)) u fun s' e => h _ ?_)
+    subst e
+    exact Nat.add_lt_add_right (labelDepth_parent_lt s hu) 1
   | srch x i =>
-    have e := vals_dep fun j hj => h j (lt_of_lt_of_le hj (Nat.le_add_right _ _))
+    have e := vals_dep fun j hj => h j (lt_of_lt_of_le hj (by change 3000 ≤ 3000 + x.rk * TIMES + i.val; omega))
     dsimp only [keyLoc]
     rw [e]
     refine callsOf_dep fun j hj => ?_
     have hj' : j < TIMES := hj.trans i.isLt
     rw [stream_val _ hj', stream_val _ hj']
-    exact h (.srch x ⟨j, hj'⟩) (Nat.add_lt_add_left hj 5000)
+    exact h (.srch x ⟨j, hj'⟩) (by change 3000 + x.rk * TIMES + j < 3000 + x.rk * TIMES + i.val; omega)
   | root => dsimp only [keyLoc]; rw [sr_dep h le_rfl]
   | wots w c => rfl
 end
@@ -120,60 +126,6 @@ theorem prfQuery_inj {sk sk' : BitVec 128} {a b : PrfCall} (h : prfQuery sk a = 
 theorem queryTag_prfQuery (sk : BitVec 128) (a : PrfCall) : queryTag (prfQuery sk a) = TAG_PRF := by
   cases a <;> exact queryTag_wirePrf _ _ _ _ _ _
 
-/-! #### The second call of a doubled leaf -/
-
-theorem leaf2_ne_site (s : Site) (xs : List Node) (hx : xs.length = (parents s).length) (l tree lf : Nat) (x : BitVec 256) :
-    siteQuery s xs ≠ Scheme.Fold.wireLeaf2 l tree lf x := by
-  rw [siteQuery_eq s xs (hx.trans (parents_length s))]; unfold Scheme.Fold.wireLeaf2
-  exact S2795.Wire.wireCircuit_ne_wireRep (siteAddr_ok s).kind (by decide)
-theorem leaf2_ne_node {c : NodeCall} (hc : c.Ok) (l tree lf : Nat) (x : BitVec 256) : c.q ≠ Scheme.Fold.wireLeaf2 l tree lf x := by
-  rw [nodeCall_q c]; unfold Scheme.Fold.wireLeaf2
-  exact S2795.Wire.wireCircuit_ne_wireRep (nodeCall_addr_ok hc).kind (by decide)
-theorem leaf2_ne_root (a b : Node) (l tree lf : Nat) (x : BitVec 256) : rootQuery a b ≠ Scheme.Fold.wireLeaf2 l tree lf x := by
-  unfold rootQuery wireHN Scheme.Fold.wireLeaf2
-  exact S2795.Wire.wireCircuit_ne_wireRep (by decide) (by decide)
-theorem queryTag_wireLeaf2 (l tree lf : Nat) (x : BitVec 256) : queryTag (Scheme.Fold.wireLeaf2 l tree lf x) = TAG_CIRCUIT :=
-  S2795.Wire.queryTag_wireRep _ _ _ _ _ _ _
-
-theorem midN_site_inj {m m' : MidN} (e : m.site = m'.site) : m = m' := by
-  obtain ⟨⟨l, hl⟩, tr, lf⟩ := m
-  obtain ⟨⟨l', hl'⟩, tr', lf'⟩ := m'
-  simp only [MidN.site, Site.htLeaf.injEq] at e
-  obtain ⟨rfl, e2, e3⟩ := e
-  cases e2; cases e3; rfl
-
-theorem leaf2_inj {m m' : MidN} {x x' : BitVec 256}
-    (h : Scheme.Fold.wireLeaf2 m.1.1.val m.2.1.val m.2.2.val x = Scheme.Fold.wireLeaf2 m'.1.1.val m'.2.1.val m'.2.2.val x') : m = m' ∧ x = x' := by
-  obtain ⟨⟨l, hl⟩, tr, lf⟩ := m
-  obtain ⟨⟨l', hl'⟩, tr', lf'⟩ := m'
-  unfold Scheme.Fold.wireLeaf2 at h
-  obtain ⟨-, e1, e2, e3, -, -, ex⟩ := S2795.Wire.wireRep_inj (by decide) (by decide) (l.isLt.trans (by decide)) (l'.isLt.trans (by decide))
-    (tree_lt _ tr) (tree_lt _ tr') (lf.isLt.trans_le ((htN_le _).trans (by decide))) (lf'.isLt.trans_le ((htN_le _).trans (by decide)))
-    (by decide) (by decide) (by decide) (by decide) h
-  obtain rfl := Fin.ext e1
-  obtain rfl := Fin.ext e2
-  obtain rfl := Fin.ext e3
-  exact ⟨rfl, ex⟩
-
-/-- Where a site answer is asked: its canonical query (not a doubled leaf), or the second call of a doubled leaf. -/
-theorem siteQ_cases (t : HTab) (s : Site) :
-    (t.siteQ s = canonicalQuery t.vals s ∧ ∀ m : MidN, m.site ≠ s) ∨
-      ∃ m : MidN, s = m.site ∧ t.siteQ s = Scheme.Fold.wireLeaf2 m.1.1.val m.2.1.val m.2.2.val (t (.mid m)) := by
-  cases s with
-  | htLeaf l tree lf =>
-    by_cases hd : DBL l.val = true
-    · exact .inr ⟨⟨⟨l, hd⟩, tree, lf⟩, rfl, by simp only [HTab.siteQ, dif_pos hd]⟩
-    · refine .inl ⟨by simp only [HTab.siteQ, dif_neg hd], fun ⟨⟨l', hl'⟩, tr', lf'⟩ e => ?_⟩
-      simp only [MidN.site, Site.htLeaf.injEq] at e
-      obtain ⟨rfl, -, -⟩ := e
-      exact hd hl'
-  | _ => exact .inl ⟨rfl, fun m e => by simp [MidN.site] at e⟩
-
-theorem queryTag_siteQ (t : HTab) (s : Site) : queryTag (t.siteQ s) = TAG_CIRCUIT := by
-  rcases siteQ_cases t s with ⟨hq, -⟩ | ⟨m, -, hq⟩
-  · rw [hq]; exact queryTag_siteQuery _ _
-  · rw [hq]; exact queryTag_wireLeaf2 _ _ _ _
-
 def keyTag : HKey → Nat
   | .prf _ => TAG_PRF
   | .msg _ => TAG_PRF_MSG
@@ -190,8 +142,7 @@ theorem queryTag_keyLoc {sk : SecretKey} {t : HTab} {k : HKey} {q : Query} (h : 
   cases k with
   | prf c => cases h; exact .inl (queryTag_prfQuery _ _)
   | msg m => cases h; exact .inl (queryTag_wirePrfMsg _ _)
-  | site s => cases h; exact .inl (queryTag_siteQ _ _)
-  | mid m => cases h; exact .inl (queryTag_siteQuery _ _)
+  | site s => cases h; exact .inl (queryTag_siteQuery _ _)
   | srch x i =>
     rcases callsOf_ok (List.mem_of_getElem? h) with ⟨c, -, -, rfl⟩ | ⟨w, a, b, -, rfl⟩
     · exact .inl (queryTag_node c)
@@ -210,31 +161,9 @@ theorem keyLoc_inj (B : SearchFacts) (sk : SecretKey) (t : HTab) (k k' : HKey) (
   have ht' := queryTag_keyLoc h'
   unfold keyTags at ht ht'
   have hsr : ∀ {s x i}, keyLoc sk t (.site s) = some q → keyLoc sk t (.srch x i) = some q → False := fun {s x i} h h' => by
-    have e : t.siteQ s = q := Option.some.inj h
-    have hm := List.mem_of_getElem? h'
-    rcases siteQ_cases t s with ⟨hq, -⟩ | ⟨m, -, hq⟩
-    · rw [← e, hq] at hm; exact callsOf_site s _ (List.length_map _) hm
-    · rw [← e, hq] at hm
-      rcases callsOf_ok hm with ⟨c, hc, -, e2⟩ | ⟨w, a, b, -, e2⟩
-      · exact leaf2_ne_node hc _ _ _ _ e2
-      · have e1 := queryTag_wireLeaf2 m.1.1.val m.2.1.val m.2.2.val (t (.mid m))
-        rw [e2, msgQ, queryTag_wotsQuery] at e1
-        exact absurd e1 (by decide)
-  have hso : ∀ {s}, keyLoc sk t (.site s) = some q → keyLoc sk t .root = some q → False := fun {s} h h' => by
-    have e : t.siteQ s = _ := (Option.some.inj h).trans (Option.some.inj h').symm
-    rcases siteQ_cases t s with ⟨hq, -⟩ | ⟨m, -, hq⟩
-    · rw [hq] at e; exact canonical_ne_root _ _ _ _ e
-    · rw [hq] at e; exact leaf2_ne_root _ _ _ _ _ _ e.symm
-  have hmr : ∀ {m x i}, keyLoc sk t (.mid m) = some q → keyLoc sk t (.srch x i) = some q → False := fun {m x i} h h' => by
-    cases h; exact callsOf_site m.site _ (List.length_map _) (List.mem_of_getElem? h')
-  have hmo : ∀ {m}, keyLoc sk t (.mid m) = some q → keyLoc sk t .root = some q → False := fun {m} h h' =>
+    cases h; exact callsOf_site s _ (List.length_map _) (List.mem_of_getElem? h')
+  have hso : ∀ {s}, keyLoc sk t (.site s) = some q → keyLoc sk t .root = some q → False := fun {s} h h' =>
     canonical_ne_root _ _ _ _ (Option.some.inj (h.trans h'.symm))
-  have hsm : ∀ {s m}, keyLoc sk t (.site s) = some q → keyLoc sk t (.mid m) = some q → False := fun {s m} h h' => by
-    have e : t.siteQ s = canonicalQuery t.vals m.site := (Option.some.inj h).trans (Option.some.inj h').symm
-    rcases siteQ_cases t s with ⟨hq, hn⟩ | ⟨m', -, hq⟩
-    · rw [hq] at e
-      exact hn m (siteQuery_inj (List.length_map _) (List.length_map _) e).1.symm
-    · rw [hq] at e; exact leaf2_ne_site m.site _ (List.length_map _) _ _ _ _ e.symm
   have hro : ∀ {x i}, keyLoc sk t (.srch x i) = some q → keyLoc sk t .root = some q → False := fun {x i} h h' => by
     rcases callsOf_ok (List.mem_of_getElem? h) with ⟨c, hc, -, rfl⟩ | ⟨w, a, b, -, rfl⟩
     · exact root_ne_node _ _ hc (Option.some.inj h').symm
@@ -252,21 +181,7 @@ theorem keyLoc_inj (B : SearchFacts) (sk : SecretKey) (t : HTab) (k k' : HKey) (
   case wots.srch => exact (srch_ne_wots h' h).elim
   case prf.prf c c' => cases h; rw [(prfQuery_inj (Option.some.inj h')).2]
   case msg.msg m m' => cases h; rw [(wirePrfMsg_inj (Option.some.inj h')).2]
-  case site.site s s' =>
-    have e : t.siteQ s = t.siteQ s' := (Option.some.inj h).trans (Option.some.inj h').symm
-    rcases siteQ_cases t s with ⟨hq, -⟩ | ⟨m, rfl, hq⟩ <;> rcases siteQ_cases t s' with ⟨hq', -⟩ | ⟨m', rfl, hq'⟩ <;> rw [hq, hq'] at e
-    · rw [(siteQuery_inj (List.length_map _) (List.length_map _) e).1]
-    · exact (leaf2_ne_site s _ (List.length_map _) _ _ _ _ e).elim
-    · exact (leaf2_ne_site s' _ (List.length_map _) _ _ _ _ e.symm).elim
-    · rw [(leaf2_inj e).1]
-  case mid.mid m m' =>
-    rw [midN_site_inj (siteQuery_inj (List.length_map _) (List.length_map _) (Option.some.inj (h.trans h'.symm))).1]
-  case site.mid => exact (hsm h h').elim
-  case mid.site => exact (hsm h' h).elim
-  case mid.srch => exact (hmr h h').elim
-  case srch.mid => exact (hmr h' h).elim
-  case mid.root => exact (hmo h h').elim
-  case root.mid => exact (hmo h' h).elim
+  case site.site s s' => rw [(siteQuery_inj (List.length_map _) (List.length_map _) (Option.some.inj (h.trans h'.symm))).1]
   case site.srch => exact (hsr h h').elim
   case srch.site => exact (hsr h' h).elim
   case site.root => exact (hso h h').elim
@@ -280,37 +195,5 @@ theorem keyLoc_inj (B : SearchFacts) (sk : SecretKey) (t : HTab) (k k' : HKey) (
     obtain ⟨hi', e'⟩ := List.getElem?_eq_some_iff.1 h'
     rw [Fin.ext ((callsOf_once _ _ _).getElem_inj_iff.1 (e.trans e'.symm))]
   case wots.wots => exact (wots_loc h).elim
-
-
-/-! #### The frame of the second call of a doubled leaf -/
-
-theorem leafFrame_wireLeaf2 (m : MidN) (x : BitVec 256) : leafFrame (Scheme.Fold.wireLeaf2 m.1.1.val m.2.1.val m.2.2.val x) = some (m, x) :=
-  S2795.Red.decodeBy_eq (f := fun a : MidN × BitVec 256 => Scheme.Fold.wireLeaf2 a.1.1.1.val a.1.2.1.val a.1.2.2.val a.2) (a := (m, x))
-    (fun _ _ _ _ e => Prod.ext_iff.2 (leaf2_inj e)) trivial
-
-theorem leafFrame_spec {q : Query} {m : MidN} {x : BitVec 256} (h : leafFrame q = some (m, x)) :
-    q = Scheme.Fold.wireLeaf2 m.1.1.val m.2.1.val m.2.2.val x :=
-  (S2795.Red.decodeBy_spec h).2.symm
-
-/-- The second call of a doubled leaf is no other kind of call. -/
-theorem leafFrame_apart {q : Query} {p : MidN × BitVec 256} (h : leafFrame q = some p) :
-    frame q = none ∧ nodeFrame q = none ∧ rootFrame q = none ∧ wotsFrame q = none ∧ prfAny q = none ∧ S2795.Red.prfMsgFrame q = none := by
-  obtain ⟨-, rfl⟩ := S2795.Red.decodeBy_spec h
-  have tag := queryTag_wireLeaf2 p.1.1.1.val p.1.2.1.val p.1.2.2.val p.2
-  refine ⟨S2795.Red.decodeBy_none fun a ha e => leaf2_ne_site _ _ ha _ _ _ _ e, S2795.Red.decodeBy_none fun c hc e => leaf2_ne_node hc _ _ _ _ e,
-    S2795.Red.decodeBy_none fun a _ e => leaf2_ne_root _ _ _ _ _ _ e, S2795.Red.decodeBy_none fun a _ e => ?_,
-    Option.eq_none_iff_forall_ne_some.2 fun a ha => ?_, Option.eq_none_iff_forall_ne_some.2 fun a ha => ?_⟩
-  · rw [← e, queryTag_wotsQuery] at tag; exact absurd tag (by decide)
-  · rw [← (S2795.Red.decodeBy_spec ha).2, queryTag_prfQuery] at tag; exact absurd tag (by decide)
-  · rw [S2795.Red.queryTag_of_prfMsgFrame ha] at tag; exact absurd tag (by decide)
-
-theorem leafFrame_of_frame {q : Query} (h : (frame q).isSome) : leafFrame q = none :=
-  Option.eq_none_iff_forall_ne_some.2 fun p hp => by rw [(leafFrame_apart hp).1] at h; cases h
-
-theorem repCost_zero {q : Query} (hf : frame q = none) (hl : leafFrame q = none) : repCost q = 0 := by
-  unfold repCost; rw [hf]; dsimp only; rw [hl]
-
-theorem leafFrame_of_node {q : Query} (h : (nodeFrame q).isSome) : leafFrame q = none :=
-  Option.eq_none_iff_forall_ne_some.2 fun p hp => by rw [(leafFrame_apart hp).2.1] at h; cases h
 
 end ShrincsGolfCandidate.S2769.Red.PkACD

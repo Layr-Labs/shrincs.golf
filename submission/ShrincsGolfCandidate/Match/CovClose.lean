@@ -2,7 +2,6 @@ import ShrincsGolfCandidate.Match.CovFire
 import ShrincsGolfCandidate.Match.CovHalf
 import ShrincsGolfCandidate.Match.CovTail
 import ShrincsGolfCandidate.Match.CodeWBill
-import ShrincsGolfCandidate.Match.WinClose
 
 /-! # The bill at 2,760 (`CovClose.lean`)
 
@@ -31,11 +30,11 @@ theorem weak_key {S : Finset HTPos} {P : Prm Salt GoodDigest} (hP : IsKey S P) (
     (A : Adv Salt Message GoodDigest) {Q : Nat} (hQ : Q ≤ 2 ^ 127) : keyCost P A Q ≤ 5 * ofQ (betaQ Q) :=
   KeyW.Security.weak_key tableFacts hP hS A hQ
 
-/-- **The bill**, with the weighted tables `CodeW.tableFacts`, from the window bill `WinBill94` (`Win/WinBill94.lean`). -/
-theorem bill_le (hW : KeyW.Security.WinBill94) {Env : Type} (σ : ProbComp Env) (fails : Env → Set (Fin 4 × Nat)) (P : Env → Prm Salt GoodDigest)
+/-- **The bill**, with the weighted tables `CodeW.tableFacts`. -/
+theorem bill_le {Env : Type} (σ : ProbComp Env) (fails : Env → Set (Fin 4 × Nat)) (P : Env → Prm Salt GoodDigest)
     (A : Env → Adv Salt Message GoodDigest) (hF : FailLaw σ fails) (hP : ∀ e, IsKey (alive (fails e)) (P e))
     {Q : Nat} (h1 : Q_MIN ≤ Q) (h2 : Q ≤ 2 ^ 127) :
     (1 + ofQ (1 / 2 ^ 80)) * expectedValue σ (fun e => keyCost (P e) (A e) Q) + ofQ (1 / 2 ^ 145) ≤ (Q : ℝ≥0∞) / 2 ^ 127 :=
-  KeyW.Security.bill_le_of_winBill94 hW tableFacts σ fails P A hF hP h1 h2
+  KeyW.Security.bill_le tableFacts σ fails P A hF hP h1 h2
 
 end ShrincsGolfCandidate.S2769.Security

@@ -1,13 +1,13 @@
 import ShrincsGolfCandidate.Match.SignerRand
 import ShrincsGolfCandidate.Match.SearchCaps
 import ShrincsGolfCandidate.Match.SkelScheme
+import ShrincsGolfCandidate.Match.Next60Num
 
 /-!
 # The trees of the entry (`SignerCaps.lean`)
 
-`htShape l` and `ftsShape uLog` with the caps and nonce ranges of `SkelParams.lean`; the certificates are those of `Next60Num.lean`. `fail_ht`, `fail_fts`:
-failure per tree, with the random oracle. Trees 0 to 2 fail with `2 ^ -33, -38, -44`, the few-time tops with `2 ^ -31`: 100 spare offers of `mTop` pay for
-that, since a failed search there is a failed leaf of the layer above. `fail_sum`: only the top tree stops the signer.
+`htShape l` and `ftsShape uLog` with the caps and nonce ranges of `SkelParams.lean`; the certificates are those of `Next60Num.lean`.
+`fail_ht`, `fail_fts`: failure per tree, with the random oracle.
 -/
 
 namespace ShrincsGolfCandidate.S2769.Signer
@@ -20,150 +20,16 @@ open ShrincsGolfCandidate.Match (Shp errF pT pE pr_nonneg pr_le_one Num.check_so
 open ShrincsGolfCandidate.Match.Caps
 open scoped ENNReal
 
-/-! ### Certificates -/
-
-/-- `jt_le` for lists up to 16,000. -/
-theorem jt_big (b m n e : ℕ) (hm : m ≤ 16000) (he : e ≤ 176) (h1 : pT (Fin (2 ^ b)) m m n ≤ 1023 / 2 ^ (e + 10))
-    (h2 : pT (Fin (2 ^ b)) (m - 2) (m - 2) n ≤ 1023 / 2 ^ (100 + 10)) : jt (1 / 2 ^ 126) b m n ≤ 1 / 2 ^ e := by
-  have hm' : ((4 * m : ℕ) : ℝ) ≤ 2 ^ 16 := by
-    have : 4 * m ≤ 2 ^ 16 := by omega
-    exact_mod_cast this
-  have e0 : 0 ≤ pE b m n := (pr_nonneg _).trans (le_max_left _ _)
-  have a1 : (1 : ℝ) / 2 ^ 126 * pE b m n ≤ 1 / 2 ^ 126 * (1023 / 2 ^ (100 + 10)) := mul_le_mul_of_nonneg_left ((pE_le b m n).trans h2) (by positivity)
-  have a2 : ((4 * m : ℕ) : ℝ) ^ 2 * (1 / 2 ^ 126 * pE b m n) ≤ (2 ^ 16) ^ 2 * (1 / 2 ^ 126 * (1023 / 2 ^ (100 + 10))) :=
-    (mul_le_mul_of_nonneg_left a1 (by positivity)).trans (by gcongr)
-  have a3 : ((4 * m : ℕ) : ℝ) ^ 4 * (1 / 2 ^ 126) ^ 2 ≤ (2 ^ 16) ^ 4 * (1 / 2 ^ 126) ^ 2 := by gcongr
-  have a4 : (2 ^ 16 : ℝ) ^ 2 * (1 / 2 ^ 126 * (1023 / 2 ^ (100 + 10))) + (2 ^ 16) ^ 4 * (1 / 2 ^ 126) ^ 2 ≤ 1 / 2 ^ (176 + 10) := by norm_num
-  have a5 : (1 : ℝ) / 2 ^ (176 + 10) ≤ 1 / 2 ^ (e + 10) := one_div_le_one_div_of_le (by positivity) (pow_le_pow_right₀ (by norm_num) (by omega))
-  have a6 : (1 : ℝ) / 2 ^ e = 1023 / 2 ^ (e + 10) + 1 / 2 ^ (e + 10) := by rw [pow_add]; field_simp; norm_num
-  unfold jt
-  linarith
-
-/-- `jt_big` for a search that may fail more often: no second certificate. -/
-theorem jt_small (b m n e : ℕ) (hm : m ≤ 16000) (he : e ≤ 80) (h1 : pT (Fin (2 ^ b)) m m n ≤ 1023 / 2 ^ (e + 10)) : jt (1 / 2 ^ 126) b m n ≤ 1 / 2 ^ e := by
-  have hm' : ((4 * m : ℕ) : ℝ) ≤ 2 ^ 16 := by
-    have : 4 * m ≤ 2 ^ 16 := by omega
-    exact_mod_cast this
-  have p1 : pE b m n ≤ 1 := (pE_le b m n).trans (by unfold pT; exact pr_le_one _)
-  have e0 : 0 ≤ pE b m n := (pr_nonneg _).trans (le_max_left _ _)
-  have a2 : ((4 * m : ℕ) : ℝ) ^ 2 * (1 / 2 ^ 126 * pE b m n) ≤ (2 ^ 16) ^ 2 * (1 / 2 ^ 126 * 1) := by gcongr
-  have a3 : ((4 * m : ℕ) : ℝ) ^ 4 * (1 / 2 ^ 126) ^ 2 ≤ (2 ^ 16) ^ 4 * (1 / 2 ^ 126) ^ 2 := by gcongr
-  have a4 : (2 ^ 16 : ℝ) ^ 2 * (1 / 2 ^ 126 * 1) + (2 ^ 16) ^ 4 * (1 / 2 ^ 126) ^ 2 ≤ 1 / 2 ^ (80 + 10) := by norm_num
-  have a5 : (1 : ℝ) / 2 ^ (80 + 10) ≤ 1 / 2 ^ (e + 10) := one_div_le_one_div_of_le (by positivity) (pow_le_pow_right₀ (by norm_num) (by omega))
-  have a6 : (1 : ℝ) / 2 ^ e = 1023 / 2 ^ (e + 10) + 1 / 2 ^ (e + 10) := by rw [pow_add]; field_simp; norm_num
-  unfold jt
-  linarith
-
-section certs
-set_option maxRecDepth 100000
-
-theorem s0_0 : jt (1 / 2 ^ 126) 6 7526 875050 ≤ 1 / 2 ^ 40 :=
-  jt_small 6 7526 875050 40 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 7526 875049 955862 4072 467 40 (by decide +kernel))
-theorem s0_1 : jt (1 / 2 ^ 126) 8 1460 7526 ≤ 1 / 2 ^ 40 :=
-  jt_small 8 1460 7526 40 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 8 1460 7525 36069 3780 84 40 (by decide +kernel))
-theorem s0_2 : jt (1 / 2 ^ 126) 9 962 1460 ≤ 1 / 2 ^ 40 :=
-  jt_small 9 962 1460 40 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 9 962 1459 10557 3392 61 40 (by decide +kernel))
-theorem s0_3 : jt (1 / 2 ^ 126) 7 404 962 ≤ 1 / 2 ^ 40 :=
-  jt_small 7 404 962 40 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 7 404 961 22166 3361 73 40 (by decide +kernel))
-theorem s0_4 : jt (1 / 2 ^ 126) 6 201 404 ≤ 1 / 2 ^ 40 :=
-  jt_small 6 201 404 40 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 201 403 24521 3164 75 40 (by decide +kernel))
-theorem s0_5 : jt (1 / 2 ^ 126) 5 112 201 ≤ 1 / 2 ^ 40 :=
-  jt_small 5 112 201 40 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 5 112 200 29901 3051 44 40 (by decide +kernel))
-theorem s0_6 : jt (1 / 2 ^ 126) 5 92 112 ≤ 1 / 2 ^ 40 :=
-  jt_small 5 92 112 40 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 5 92 111 24322 2777 41 40 (by decide +kernel))
-theorem s0_z92 : jt (1 / 2 ^ 126) 0 10 92 ≤ 30223145490365729367654401 / 2 ^ 200 :=
-  (jt_zero_tw _ (by positivity) le_rfl 10 92 (by norm_num) (by norm_num)).trans (by norm_num)
-theorem s1_0 : jt (1 / 2 ^ 126) 6 7603 892151 ≤ 1 / 2 ^ 46 :=
-  jt_small 6 7603 892151 46 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 7603 892150 988727 4071 483 46 (by decide +kernel))
-theorem s1_1 : jt (1 / 2 ^ 126) 8 1471 7603 ≤ 1 / 2 ^ 46 :=
-  jt_small 8 1471 7603 46 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 8 1471 7602 36917 3771 48 46 (by decide +kernel))
-theorem s1_2 : jt (1 / 2 ^ 126) 9 972 1471 ≤ 1 / 2 ^ 46 :=
-  jt_small 9 972 1471 46 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 9 972 1470 10862 3359 40 46 (by decide +kernel))
-theorem s1_3 : jt (1 / 2 ^ 126) 7 409 972 ≤ 1 / 2 ^ 46 :=
-  jt_small 7 409 972 46 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 7 409 971 22831 3344 40 46 (by decide +kernel))
-theorem s1_4 : jt (1 / 2 ^ 126) 6 205 409 ≤ 1 / 2 ^ 46 :=
-  jt_small 6 205 409 46 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 205 408 25459 3148 41 46 (by decide +kernel))
-theorem s1_5 : jt (1 / 2 ^ 126) 5 116 205 ≤ 1 / 2 ^ 46 :=
-  jt_small 5 116 205 46 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 5 116 204 31467 3042 45 46 (by decide +kernel))
-theorem s1_6 : jt (1 / 2 ^ 126) 4 72 116 ≤ 1 / 2 ^ 46 :=
-  jt_small 4 72 116 46 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 72 115 41015 3047 50 46 (by decide +kernel))
-theorem s1_7 : jt (1 / 2 ^ 126) 4 63 72 ≤ 1 / 2 ^ 46 :=
-  jt_small 4 63 72 46 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 63 71 35400 2838 47 46 (by decide +kernel))
-theorem s1_z63 : jt (1 / 2 ^ 126) 0 9 63 ≤ 24480747847196240787800065 / 2 ^ 200 :=
-  (jt_zero_tw _ (by positivity) le_rfl 9 63 (by norm_num) (by norm_num)).trans (by norm_num)
-theorem s1_z72 : jt (1 / 2 ^ 126) 0 9 72 ≤ 24480747847196240787800065 / 2 ^ 200 :=
-  (jt_zero_tw _ (by positivity) le_rfl 9 72 (by norm_num) (by norm_num)).trans (by norm_num)
-theorem s2_0 : jt (1 / 2 ^ 126) 6 9147 1293503 ≤ 1 / 2 ^ 51 :=
-  jt_small 6 9147 1293503 51 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 9147 1293502 1199924 4075 586 51 (by decide +kernel))
-theorem s2_1 : jt (1 / 2 ^ 126) 9 2274 9147 ≤ 1 / 2 ^ 51 :=
-  jt_small 9 2274 9147 51 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 9 2274 9146 26023 3763 76 51 (by decide +kernel))
-theorem s2_2 : jt (1 / 2 ^ 126) 9 1188 2274 ≤ 1 / 2 ^ 51 :=
-  jt_small 9 1188 2274 51 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 9 1188 2273 13479 3467 65 51 (by decide +kernel))
-theorem s2_3 : jt (1 / 2 ^ 126) 7 450 1188 ≤ 1 / 2 ^ 51 :=
-  jt_small 7 450 1188 51 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 7 450 1187 25637 3387 76 51 (by decide +kernel))
-theorem s2_4 : jt (1 / 2 ^ 126) 6 216 450 ≤ 1 / 2 ^ 51 :=
-  jt_small 6 216 450 51 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 216 449 27292 3167 77 51 (by decide +kernel))
-theorem s2_5 : jt (1 / 2 ^ 126) 5 120 216 ≤ 1 / 2 ^ 51 :=
-  jt_small 5 120 216 51 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 5 120 215 32834 3057 81 51 (by decide +kernel))
-theorem s2_6 : jt (1 / 2 ^ 126) 4 75 120 ≤ 1 / 2 ^ 51 :=
-  jt_small 4 75 120 51 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 75 119 42945 3059 89 51 (by decide +kernel))
-theorem s2_z75 : jt (1 / 2 ^ 126) 0 9 75 ≤ 24480747847196240787800065 / 2 ^ 200 :=
-  (jt_zero_tw _ (by positivity) le_rfl 9 75 (by norm_num) (by norm_num)).trans (by norm_num)
-theorem s3_0 : jt (1 / 2 ^ 126) 19 7183 1 ≤ 1 / 2 ^ 140 :=
-  jt_big 19 7183 1 140 (by norm_num) (by norm_num) (ckRoot_sound 19 7183 18195737869231482528 140 (by decide +kernel))
-    (ckRoot_sound 19 7181 18195807280661565945 100 (by decide +kernel))
-theorem s3_1 : jt (1 / 2 ^ 126) 8 1492 7183 ≤ 1 / 2 ^ 140 :=
-  jt_big 8 1492 7183 140 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 8 1492 7182 44451 3642 52 140 (by decide +kernel))
-    (ShrincsGolfCandidate.Match.Num.check_sound 8 1490 7182 44220 3645 52 100 (by decide +kernel))
-theorem s3_2 : jt (1 / 2 ^ 126) 7 543 1492 ≤ 1 / 2 ^ 140 :=
-  jt_big 7 543 1492 140 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 7 543 1491 35657 3319 47 140 (by decide +kernel))
-    (ShrincsGolfCandidate.Match.Num.check_sound 7 541 1491 35387 3323 47 100 (by decide +kernel))
-theorem s3_3 : jt (1 / 2 ^ 126) 6 274 543 ≤ 1 / 2 ^ 140 :=
-  jt_big 6 274 543 140 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 274 542 38640 3129 49 140 (by decide +kernel))
-    (ShrincsGolfCandidate.Match.Num.check_sound 6 272 542 38261 3131 49 100 (by decide +kernel))
-theorem s3_4 : jt (1 / 2 ^ 126) 4 134 274 ≤ 1 / 2 ^ 140 :=
-  jt_big 4 134 274 140 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 134 273 78615 3381 71 140 (by decide +kernel))
-    (ShrincsGolfCandidate.Match.Num.check_sound 4 132 273 77554 3378 70 100 (by decide +kernel))
-theorem s3_5 : jt (1 / 2 ^ 126) 4 115 134 ≤ 1 / 2 ^ 140 :=
-  jt_big 4 115 134 140 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 115 133 65591 3172 64 140 (by decide +kernel))
-    (ShrincsGolfCandidate.Match.Num.check_sound 4 113 133 64557 3166 63 100 (by decide +kernel))
-theorem s3_6 : jt (1 / 2 ^ 126) 4 112 115 ≤ 1 / 2 ^ 140 :=
-  jt_big 4 112 115 140 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 112 114 63478 3123 62 140 (by decide +kernel))
-    (ShrincsGolfCandidate.Match.Num.check_sound 4 110 114 62446 3117 62 100 (by decide +kernel))
-theorem s3_z112 : jt (1 / 2 ^ 126) 0 12 112 ≤ 1 / 2 ^ 200 := jt_zero _ (by positivity) le_rfl 12 112 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-theorem s3_z115 : jt (1 / 2 ^ 126) 0 12 115 ≤ 1 / 2 ^ 200 := jt_zero _ (by positivity) le_rfl 12 115 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-theorem s4_0 : jt (1 / 2 ^ 126) 6 6308 605421 ≤ 1 / 2 ^ 36 :=
-  jt_small 6 6308 605421 36 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 6308 605420 920221 4061 450 36 (by decide +kernel))
-theorem s4_1 : jt (1 / 2 ^ 126) 9 1891 6308 ≤ 1 / 2 ^ 36 :=
-  jt_small 9 1891 6308 36 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 9 1891 6307 20689 3745 40 36 (by decide +kernel))
-theorem s4_2 : jt (1 / 2 ^ 126) 9 1077 1891 ≤ 1 / 2 ^ 36 :=
-  jt_small 9 1077 1891 36 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 9 1077 1890 11694 3490 40 36 (by decide +kernel))
-theorem s4_3 : jt (1 / 2 ^ 126) 4 156 1077 ≤ 1 / 2 ^ 36 :=
-  jt_small 4 156 1077 36 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 156 1076 91344 3702 78 36 (by decide +kernel))
-theorem s4_4 : jt (1 / 2 ^ 126) 4 75 156 ≤ 1 / 2 ^ 36 :=
-  jt_small 4 75 156 36 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 75 155 42568 3171 51 36 (by decide +kernel))
-theorem s4_t75 : jt (1 / 2 ^ 126) 4 156 75 ≤ 1 / 2 ^ 80 :=
-  jt_small 4 156 75 80 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 156 74 83985 3171 114 80 (by decide +kernel))
-theorem s4_t156 : jt (1 / 2 ^ 126) 4 156 156 ≤ 1 / 2 ^ 80 :=
-  jt_small 4 156 156 80 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 156 155 86927 3310 116 80 (by decide +kernel))
-theorem s4_t1077 : jt (1 / 2 ^ 126) 4 156 1077 ≤ 1 / 2 ^ 36 :=
-  jt_small 4 156 1077 36 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 4 156 1076 91336 3701 118 36 (by decide +kernel))
-
-end certs
-
 /-! ### Shapes -/
-
-/-- Bound of a nonce at height `lo`: at height 0 (owner roots of a few-time top) it lies in `idx1`, above in the 7-bit `step` field. -/
-def nCapLo (lo : Nat) : Nat := if lo = 0 then 256 else 128
 
 /-- Everything that a shape must satisfy; nonce nodes have heights from `lo` to `hi`. -/
 def okb (lo hi : Nat) : Tr → Nat → Bool
-  | .tip r, k => decide (r ≤ nCapLo lo) && decide (lo ≤ k) && decide (k ≤ hi)
+  | .tip r, k => decide (r ≤ 128) && decide (lo ≤ k) && decide (k ≤ hi)
   | .join b n l r, k => decide (0 < k) && decide (lo ≤ k) && decide (b ≤ 120) && decide (0 < n) && decide (0 < l.cap) && decide (l.cap = r.cap) &&
       okb lo hi l (k - 1) && okb lo hi r (k - 1)
 
 theorem okb_sound {lo hi : Nat} : ∀ {t : Tr} {k : Nat}, okb lo hi t k = true → Fits t k ∧ WFt t ∧ Bits t ∧
-    ∀ i j i' n, At t k i j i' n → lo ≤ j ∧ n < nCapLo lo ∧ (hi < j → n = 0)
+    ∀ i j i' n, At t k i j i' n → lo ≤ j ∧ n < 128 ∧ (hi < j → n = 0)
   | .tip r, k, e => by
     simp only [okb, Bool.and_eq_true, decide_eq_true_eq] at e
     refine ⟨trivial, trivial, trivial, fun i j i' n g => ?_⟩
@@ -176,9 +42,57 @@ theorem okb_sound {lo hi : Nat} : ∀ {t : Tr} {k : Nat}, okb lo hi t k = true �
     obtain ⟨r1, r2, r3, r4⟩ := okb_sound e8
     refine ⟨⟨e1, l1, r1⟩, ⟨e4, e5, e6, l2, r2⟩, ⟨e3, l3, r3⟩, fun i j i' n g => ?_⟩
     rcases g with ⟨rfl, rfl, rfl⟩ | g | g
-    exacts [⟨e2, by unfold nCapLo; split <;> norm_num, fun _ => rfl⟩, l4 _ _ _ _ g, r4 _ _ _ _ g]
+    exacts [⟨e2, by norm_num, fun _ => rfl⟩, l4 _ _ _ _ g, r4 _ _ _ _ g]
 
-theorem ok_ht : ∀ l < 4, okb 1 2 (htShape l) (htHeight l) = true ∧ 0 < (htShape l).hard := by decide +kernel
+/-- For H0-LN hypertrees: tips sit exactly where `isLeafTip l k i = true` and `leafAtIdx l k i < htN l`; joins sit where `isLeafTip = false` and `0 < k`. -/
+def htTipOk (l : Nat) : Tr → Nat → Nat → Bool
+  | .tip _, k, i => isLeafTip l k i && decide (leafAtIdx l k i < htN l) && decide (k = 0 → i < htDeep l) && decide (k = 1 → htDeep l / 2 ≤ i)
+  | .join _ _ tl tr, k, i => !isLeafTip l k i && decide (0 < k) && htTipOk l tl (k - 1) (2 * i) && htTipOk l tr (k - 1) (2 * i + 1)
+
+theorem htTipOk_sound {l : Nat} : ∀ {t : Tr} {k i : Nat}, htTipOk l t k i = true →
+    (∀ j i' n, At t k i j i' n →
+      (isLeafTip l j i' = true → leafAtIdx l j i' < htN l ∧ (j = 0 → i' < htDeep l) ∧ (j = 1 → htDeep l / 2 ≤ i') ∧ (j = 0 ∨ j = 1)) ∧
+      (isLeafTip l j i' = false → 0 < j ∧ n = 0))
+  | .tip _, k, i, e => by
+    simp only [htTipOk, Bool.and_eq_true, decide_eq_true_eq] at e
+    obtain ⟨⟨⟨e1, e2⟩, e3⟩, e4⟩ := e
+    intro j i' n g
+    obtain ⟨rfl, rfl, _⟩ := g
+    have hk : j = 0 ∨ j = 1 := by unfold isLeafTip at e1; simp only [decide_eq_true_eq] at e1; rcases e1 with h | ⟨h, _⟩ <;> omega
+    exact ⟨fun _ => ⟨e2, e3, e4, hk⟩, fun h => by rw [e1] at h; cases h⟩
+  | .join _ _ tl tr, k, i, e => by
+    simp only [htTipOk, Bool.and_eq_true, Bool.not_eq_true', decide_eq_true_eq] at e
+    obtain ⟨⟨⟨e1, e2⟩, e3⟩, e4⟩ := e
+    intro j i' n' g
+    rcases g with ⟨rfl, rfl, rfl⟩ | g | g
+    · exact ⟨fun h => (by rw [e1] at h; cases h), fun _ => ⟨e2, rfl⟩⟩
+    · exact htTipOk_sound e3 j i' n' g
+    · exact htTipOk_sound e4 j i' n' g
+
+theorem hiMask_lt2 (a b : Node) : hiMaskOf [a, b] < 2 ^ 24 := by
+  have ha : nodeHiBit a ≤ 1 := by unfold nodeHiBit; cases a.getLsbD 128 <;> decide
+  have hb : nodeHiBit b ≤ 1 := by unfold nodeHiBit; cases b.getLsbD 128 <;> decide
+  simp only [hiMaskOf, List.zipIdx, List.foldl]; omega
+
+theorem hiMask_lt3 (a b c : Node) : hiMaskOf [a, b, c] < 2 ^ 24 := by
+  have ha : nodeHiBit a ≤ 1 := by unfold nodeHiBit; cases a.getLsbD 128 <;> decide
+  have hb : nodeHiBit b ≤ 1 := by unfold nodeHiBit; cases b.getLsbD 128 <;> decide
+  have hc : nodeHiBit c ≤ 1 := by unfold nodeHiBit; cases c.getLsbD 128 <;> decide
+  simp only [hiMaskOf, List.zipIdx, List.foldl]; omega
+
+theorem wireCircuit_kind_ne {k1 k2 l1 l2 t1 t2 i1 i2 j1 j2 s1 s2 : Nat} {ns1 ns2 : List Node}
+    (hk1 : k1 < 16) (hk2 : k2 < 16) (hl1 : l1 < 16) (hl2 : l2 < 16)
+    (hi1 : i1 < 4096) (hi2 : i2 < 4096) (hj1 : j1 < 32) (hj2 : j2 < 32)
+    (hs1 : s1 < 128) (hs2 : s2 < 128) (hhm1 : hiMaskOf ns1 < 2 ^ 24) (hhm2 : hiMaskOf ns2 < 2 ^ 24)
+    (hne : k1 ≠ k2) :
+    wireCircuit 1 (by decide) k1 l1 t1 i1 j1 s1 ns1 ≠ wireCircuit 1 (by decide) k2 l2 t2 i2 j2 s2 ns2 := by
+  intro h
+  have hw0 := congrArg (fun q : Query => unpackWord q.2 0) h
+  simp only [wireCircuit, query_word 1 (by decide) _ (by decide : 0 < 8 * 1), ite_true] at hw0
+  exact hne (packHdr0_fields (by decide) hk1 hl1 hi1 hj1 hs1 hhm1 (by decide) hk2 hl2 hi2 hj2 hs2 hhm2 hw0).2.1
+
+theorem ok_ht : ∀ l < 4, okb 0 1 (htShape l) (htHeight l) = true ∧ htTipOk l (htShape l) (htHeight l) 0 = true ∧ 0 < (htShape l).hard := by
+  decide +kernel
 theorem ok_fts : ∀ u < 7, 4 ≤ u → okb 0 0 (ftsShape u) u = true ∧ 0 < (ftsShape u).hard := by decide +kernel
 
 theorem idx_lt {t : Tr} {k j i n : Nat} (hf : Fits t k) (hk : k ≤ 10) (g : At t k 0 j i n) : j ≤ 10 ∧ i < 4096 := by
@@ -186,23 +100,83 @@ theorem idx_lt {t : Tr} {k j i n : Nat} (hf : Fits t k) (hk : k ≤ 10) (g : At 
   refine ⟨by omega, ((Nat.div_eq_zero_iff_lt (by positivity)).1 g2).trans_le ?_⟩
   exact (Nat.pow_le_pow_right (by norm_num) (by omega : k - j ≤ 10)).trans (by norm_num)
 
-/-- Calls of a hypertree tree do not collide. -/
-theorem ask_ht (l tree : Nat) (hl : l < 4) (ht : tree < 2 ^ 64) (nds : List Node) :
-    AskInjAt (htCtx l tree nds) (htShape l) (htHeight l) 0 ∧ Fits (htShape l) (htHeight l) := by
+theorem atJoin_anc : ∀ {t : Tr} {k i j i' : Nat}, Fits t k → AtJoin t k i j i' → j ≤ k ∧ i' / 2 ^ (k - j) = i
+  | .tip _, _, _, _, _, _, h => h.elim
+  | .join _ _ l r, k, i, j, i', hf, h => by
+    have hk0 := hf.1
+    rcases h with ⟨rfl, rfl⟩ | h | h
+    · exact ⟨le_rfl, by simp⟩
+    · obtain ⟨a1, a2⟩ := atJoin_anc hf.2.1 h
+      refine ⟨by omega, ?_⟩
+      rw [show k - j = (k - 1 - j) + 1 by omega, pow_succ, ← Nat.div_div_eq_div_mul, a2]; omega
+    · obtain ⟨a1, a2⟩ := atJoin_anc hf.2.2 h
+      refine ⟨by omega, ?_⟩
+      rw [show k - j = (k - 1 - j) + 1 by omega, pow_succ, ← Nat.div_div_eq_div_mul, a2]; omega
+
+theorem atJoin_not_tip {l : Nat} : ∀ {t : Tr} {k i j i' : Nat}, Fits t k → htTipOk l t k i = true → AtJoin t k i j i' → isLeafTip l j i' = false
+  | .tip _, _, _, _, _, _, _, h => h.elim
+  | .join _ _ tl tr, k, i, j, i', hf, e, h => by
+    simp only [htTipOk, Bool.and_eq_true, Bool.not_eq_true', decide_eq_true_eq] at e
+    obtain ⟨⟨⟨e1, _⟩, e3⟩, e4⟩ := e
+    rcases h with ⟨rfl, rfl⟩ | h | h
+    · exact e1
+    · exact atJoin_not_tip hf.2.1 e3 h
+    · exact atJoin_not_tip hf.2.2 e4 h
+
+/-- Calls of a hypertree tree do not collide (H0-LN: `KIND_WOTS_LEAF` at tips, `KIND_MERKLE_HT` at joins). -/
+theorem ask_ht (l tree : Nat) (hl : l < 4) (ht : tree < 2 ^ 64) (tips : List (List Node)) :
+    AskInjAt (htCtx l tree tips) (htShape l) (htHeight l) 0 ∧ Fits (htShape l) (htHeight l) := by
   obtain ⟨f1, _, _, f4⟩ := okb_sound (ok_ht l hl).1
+  have htip := (ok_ht l hl).2.1
   have hk : htHeight l ≤ 10 := by unfold htHeight; split <;> norm_num
+  have hN : htN l < 4096 := by interval_cases l <;> decide
   refine ⟨fun j j' i i' n n' a a' b b' g g' e => ?_, f1⟩
   obtain ⟨u1, u2, _⟩ := f4 _ _ _ _ g
   obtain ⟨v1, v2, _⟩ := f4 _ _ _ _ g'
-  replace u2 := lt_of_lt_of_eq u2 (show nCapLo 1 = 128 by decide)
-  replace v2 := lt_of_lt_of_eq v2 (show nCapLo 1 = 128 by decide)
   obtain ⟨w1, w2⟩ := idx_lt f1 hk g
   obtain ⟨x1, x2⟩ := idx_lt f1 hk g'
-  simp only [htCtx, wireHN] at e
-  obtain ⟨_, _, _, _, rfl, e1, rfl, e2⟩ := wireCircuit_inj (by decide) (by decide) (by omega) (by omega) ht ht w2 x2 (by omega) (by omega) u2 v2 (by rfl)
-    (by simp) (by simp) e
-  simp only [List.cons.injEq, and_true] at e2
-  exact ⟨by omega, rfl, rfl, e2.1, e2.2⟩
+  obtain ⟨gt1, gt2⟩ := htTipOk_sound htip j i n g
+  obtain ⟨gt1', gt2'⟩ := htTipOk_sound htip j' i' n' g'
+  simp only [htCtx, Fold.wireFoldLeafN, wireHN] at e
+  by_cases h1 : isLeafTip l j i = true <;> by_cases h2 : isLeafTip l j' i' = true
+  · rw [if_pos h1, if_pos h2] at e
+    obtain ⟨hlf1, hd1, hs1, hk1⟩ := gt1 h1
+    obtain ⟨hlf2, hd2, hs2, hk2⟩ := gt1' h2
+    obtain ⟨_, _, _, _, elf, _, rfl, _⟩ := wireCircuit_inj (by decide) (by decide) (by omega) (by omega) ht ht
+      (hlf1.trans hN) (hlf2.trans hN) (by decide) (by decide) u2 v2 (by rfl) (by simp) (by simp) e
+    have hji : j = j' ∧ i = i' := by
+      unfold leafAtIdx at elf
+      rcases hk1 with rfl | rfl <;> rcases hk2 with rfl | rfl
+      · simp only [ite_true] at elf; exact ⟨rfl, elf⟩
+      · simp only [ite_true, Nat.one_ne_zero, ite_false] at elf
+        have := hd1 rfl; omega
+      · simp only [ite_true, Nat.one_ne_zero, ite_false] at elf
+        have := hd2 rfl; omega
+      · simp only [Nat.one_ne_zero, ite_false] at elf
+        have := hs1 rfl; have := hs2 rfl; omega
+    refine ⟨hji.1, hji.2, rfl, fun hJ => ?_⟩
+    exact absurd (atJoin_not_tip f1 htip hJ) (by rw [h1]; decide)
+  · rw [if_pos h1, if_neg h2] at e
+    obtain ⟨hlf1, _, _, _⟩ := gt1 h1
+    have h2f : isLeafTip l j' i' = false := Bool.eq_false_iff.2 h2
+    obtain ⟨hj'0, rfl⟩ := gt2' h2f
+    exact absurd e (wireCircuit_kind_ne (by decide) (by decide) (by omega) (by omega)
+      (hlf1.trans hN) x2 (by decide) (by omega) u2 (by decide) (hiMask_lt3 ..) (hiMask_lt2 ..) (by decide))
+  · rw [if_neg h1, if_pos h2] at e
+    obtain ⟨hlf2, _, _, _⟩ := gt1' h2
+    have h1f : isLeafTip l j i = false := Bool.eq_false_iff.2 h1
+    obtain ⟨hj0, rfl⟩ := gt2 h1f
+    exact absurd e (wireCircuit_kind_ne (by decide) (by decide) (by omega) (by omega)
+      w2 (hlf2.trans hN) (by omega) (by decide) (by decide) v2 (hiMask_lt2 ..) (hiMask_lt3 ..) (by decide))
+  · rw [if_neg h1, if_neg h2] at e
+    have h1f : isLeafTip l j i = false := Bool.eq_false_iff.2 h1
+    have h2f : isLeafTip l j' i' = false := Bool.eq_false_iff.2 h2
+    obtain ⟨hj0, rfl⟩ := gt2 h1f
+    obtain ⟨hj'0, rfl⟩ := gt2' h2f
+    obtain ⟨_, _, _, _, rfl, e1, _, e2⟩ := wireCircuit_inj (by decide) (by decide) (by omega) (by omega) ht ht w2 x2 (by omega) (by omega) (by decide) (by decide) (by rfl)
+      (by simp) (by simp) e
+    simp only [List.cons.injEq, and_true] at e2
+    exact ⟨by omega, rfl, rfl, fun _ => ⟨e2.1, e2.2⟩⟩
 
 /-- Calls of a few-time top do not collide. -/
 theorem ask_fts (pos u : Nat) (h4 : 4 ≤ u) (h7 : u < 7) (tops : List (Node × Node)) : AskInjAt (ftsCtx pos tops) (ftsShape u) u 0 ∧ Fits (ftsShape u) u := by
@@ -210,8 +184,6 @@ theorem ask_fts (pos u : Nat) (h4 : 4 ≤ u) (h7 : u < 7) (tops : List (Node × 
   refine ⟨fun j j' i i' n n' a a' b b' g g' e => ?_, f1⟩
   obtain ⟨_, u2, u3⟩ := f4 _ _ _ _ g
   obtain ⟨_, v2, v3⟩ := f4 _ _ _ _ g'
-  replace u2 := lt_of_lt_of_eq u2 (show nCapLo 0 = 256 by decide)
-  replace v2 := lt_of_lt_of_eq v2 (show nCapLo 0 = 256 by decide)
   obtain ⟨w1, w2⟩ := idx_lt f1 (by omega) g
   obtain ⟨x1, x2⟩ := idx_lt f1 (by omega) g'
   have bl : ∀ x y z, bgsWord1 x y z < 2 ^ 64 := fun x y z => by
@@ -219,73 +191,66 @@ theorem ask_fts (pos u : Nat) (h4 : 4 ≤ u) (h7 : u < 7) (tops : List (Node × 
     unfold bgsWord1; omega
   simp only [ftsCtx, wireRootN, wireBgsMerkle] at e
   split_ifs at e with h1 h2 h2
-  · obtain ⟨_, _, _, e0, rfl, _, _, e2⟩ := wireCircuit_inj (by decide) (by decide) (by decide) (by decide) (bl ..) (bl ..) (by omega) (by omega) (by decide) (by decide) (by decide) (by decide) (by rfl)
+  · obtain ⟨_, _, _, e0, _, _, rfl, e2⟩ := wireCircuit_inj (by decide) (by decide) (by decide) (by decide) (bl ..) (bl ..) (by decide) (by decide) (by decide) (by decide) u2 v2 (by rfl)
       (by simp) (by simp) e
     simp only [List.cons.injEq, and_true] at e2
     unfold bgsWord1 at e0
-    exact ⟨by omega, by omega, rfl, e2.1, e2.2⟩
-  · have := (wireCircuit_inj (by decide) (by decide) (by decide) (by decide) (bl ..) (bl ..) (by omega) x2 (by decide) (by omega) (by decide) (by decide) (by rfl) (by simp) (by simp) e).2.1
+    exact ⟨by omega, by omega, rfl, fun _ => ⟨e2.1, e2.2⟩⟩
+  · have := (wireCircuit_inj (by decide) (by decide) (by decide) (by decide) (bl ..) (bl ..) (by decide) x2 (by decide) (by omega) u2 (by decide) (by rfl) (by simp) (by simp) e).2.1
     exact absurd this (by decide)
-  · have := (wireCircuit_inj (by decide) (by decide) (by decide) (by decide) (bl ..) (bl ..) w2 (by omega) (by omega) (by decide) (by decide) (by decide) (by rfl) (by simp) (by simp) e).2.1
+  · have := (wireCircuit_inj (by decide) (by decide) (by decide) (by decide) (bl ..) (bl ..) w2 (by decide) (by omega) (by decide) (by decide) v2 (by rfl) (by simp) (by simp) e).2.1
     exact absurd this (by decide)
   · obtain ⟨_, _, _, _, rfl, e1, _, e2⟩ := wireCircuit_inj (by decide) (by decide) (by decide) (by decide) (bl ..) (bl ..) w2 x2 (by omega) (by omega) (by decide) (by decide) (by rfl)
       (by simp) (by simp) e
     simp only [List.cons.injEq, and_true] at e2
-    exact ⟨by omega, rfl, by rw [u3 (by omega), v3 (by omega)], e2.1, e2.2⟩
+    exact ⟨by omega, rfl, by rw [u3 (by omega), v3 (by omega)], fun _ => ⟨e2.1, e2.2⟩⟩
 
-/-! ### Failure per tree -/
+/-! ### Failure per tree (from `Next60Num.lean`) -/
 
+def shpEq : Shp → Shp → Bool
+  | .tip r1, .tip r2 => r1 == r2
+  | .join b1 n1 l1 r1, .join b2 n2 l2 r2 => b1 == b2 && n1 == n2 && shpEq l1 l2 && shpEq r1 r2
+  | _, _ => false
 
-theorem err_ht0 : errF (1 / 2 ^ 126) (shp (htShape 0)) ≤ 1 / 2 ^ 33 := by
-  refine (errF_le (1 / 2 ^ 126) [(6, 7526, 875050, 1461501637330902918203684832716283019655932542976), (8, 1460, 7526, 1461501637330902918203684832716283019655932542976), (9, 962, 1460, 1461501637330902918203684832716283019655932542976), (7, 404, 962, 1461501637330902918203684832716283019655932542976), (6, 201, 404, 1461501637330902918203684832716283019655932542976), (5, 112, 201, 1461501637330902918203684832716283019655932542976), (5, 92, 112, 1461501637330902918203684832716283019655932542976), (0, 10, 92, 30223145490365729367654401)] (by
-    simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
-    exact ⟨s0_0.trans (by norm_num), s0_1.trans (by norm_num), s0_2.trans (by norm_num), s0_3.trans (by norm_num), s0_4.trans (by norm_num), s0_5.trans (by norm_num), s0_6.trans (by norm_num), s0_z92.trans (by norm_num)⟩) _ 185610707941024670611871842317590710309662492721280 (by decide +kernel)).trans ?_
-  norm_num
-theorem err_ht1 : errF (1 / 2 ^ 126) (shp (htShape 1)) ≤ 1 / 2 ^ 38 := by
-  refine (errF_le (1 / 2 ^ 126) [(6, 7603, 892151, 22835963083295358096932575511191922182123945984), (8, 1471, 7603, 22835963083295358096932575511191922182123945984), (9, 972, 1471, 22835963083295358096932575511191922182123945984), (7, 409, 972, 22835963083295358096932575511191922182123945984), (6, 205, 409, 22835963083295358096932575511191922182123945984), (5, 116, 205, 22835963083295358096932575511191922182123945984), (4, 72, 116, 22835963083295358096932575511191922182123945984), (4, 63, 72, 22835963083295358096932575511191922182123945984), (0, 9, 63, 24480747847196240787800065), (0, 9, 72, 24480747847196240787800065)] (by
-    simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
-    exact ⟨s1_0.trans (by norm_num), s1_1.trans (by norm_num), s1_2.trans (by norm_num), s1_3.trans (by norm_num), s1_4.trans (by norm_num), s1_5.trans (by norm_num), s1_6.trans (by norm_num), s1_7.trans (by norm_num), s1_z63.trans (by norm_num), s1_z72.trans (by norm_num)⟩) _ 5640482881573953449948417376730509446699989074168 (by decide +kernel)).trans ?_
-  norm_num
-theorem err_ht2 : errF (1 / 2 ^ 126) (shp (htShape 2)) ≤ 1 / 2 ^ 44 := by
-  refine (errF_le (1 / 2 ^ 126) [(6, 9147, 1293503, 713623846352979940529142984724747568191373312), (9, 2274, 9147, 713623846352979940529142984724747568191373312), (9, 1188, 2274, 713623846352979940529142984724747568191373312), (7, 450, 1188, 713623846352979940529142984724747568191373312), (6, 216, 450, 713623846352979940529142984724747568191373312), (5, 120, 216, 713623846352979940529142984724747568191373312), (4, 75, 120, 713623846352979940529142984724747568191373312), (0, 9, 75, 24480747847196240787800065)] (by
-    simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
-    exact ⟨s2_0.trans (by norm_num), s2_1.trans (by norm_num), s2_2.trans (by norm_num), s2_3.trans (by norm_num), s2_4.trans (by norm_num), s2_5.trans (by norm_num), s2_6.trans (by norm_num), s2_z75.trans (by norm_num)⟩) _ 90630228486828452450334694784484059981142818944 (by decide +kernel)).trans ?_
-  norm_num
-theorem err_ht3 : errF (1 / 2 ^ 126) (shp (htShape 3)) ≤ 1 / 2 ^ 132 := by
-  refine (errF_le (1 / 2 ^ 126) [(19, 7183, 1, 1152921504606846976), (8, 1492, 7183, 1152921504606846976), (7, 543, 1492, 1152921504606846976), (6, 274, 543, 1152921504606846976), (4, 134, 274, 1152921504606846976), (4, 115, 134, 1152921504606846976), (4, 112, 115, 1152921504606846976), (0, 12, 112, 1), (0, 12, 115, 1)] (by
-    simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
-    exact ⟨s3_0.trans (by norm_num), s3_1.trans (by norm_num), s3_2.trans (by norm_num), s3_3.trans (by norm_num), s3_4.trans (by norm_num), s3_5.trans (by norm_num), s3_6.trans (by norm_num), s3_z112.trans (by norm_num), s3_z115.trans (by norm_num)⟩) _ 117597993469898391655 (by decide +kernel)).trans ?_
-  norm_num
-theorem err_fts4 : errF (1 / 2 ^ 126) (shp (ftsShape 4)) ≤ 1 / 2 ^ 31 := by
-  refine (errF_le (1 / 2 ^ 126) [(6, 6308, 605421, 23384026197294446691258957323460528314494920687616), (9, 1891, 6308, 23384026197294446691258957323460528314494920687616), (9, 1077, 1891, 23384026197294446691258957323460528314494920687616), (4, 156, 1077, 23384026197294446691258957323460528314494920687616), (4, 75, 156, 23384026197294446691258957323460528314494920687616), (4, 156, 75, 1329227995784915872903807060280344576), (4, 156, 156, 1329227995784915872903807060280344576), (4, 156, 1077, 23384026197294446691258957323460528314494920687616)] (by
-    simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
-    exact ⟨s4_0.trans (by norm_num), s4_1.trans (by norm_num), s4_2.trans (by norm_num), s4_3.trans (by norm_num), s4_4.trans (by norm_num), s4_t75.trans (by norm_num), s4_t156.trans (by norm_num), s4_t1077.trans (by norm_num)⟩) _ 350760392959416700368884359851907924717423810314240 (by decide +kernel)).trans ?_
-  norm_num
-theorem err_fts5 : errF (1 / 2 ^ 126) (shp (ftsShape 5)) ≤ 1 / 2 ^ 31 := by
-  refine (errF_le (1 / 2 ^ 126) [(6, 6308, 605421, 23384026197294446691258957323460528314494920687616), (9, 1891, 6308, 23384026197294446691258957323460528314494920687616), (9, 1077, 1891, 23384026197294446691258957323460528314494920687616), (4, 156, 1077, 23384026197294446691258957323460528314494920687616), (4, 75, 156, 23384026197294446691258957323460528314494920687616), (4, 156, 75, 1329227995784915872903807060280344576), (4, 156, 156, 1329227995784915872903807060280344576), (4, 156, 1077, 23384026197294446691258957323460528314494920687616)] (by
-    simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
-    exact ⟨s4_0.trans (by norm_num), s4_1.trans (by norm_num), s4_2.trans (by norm_num), s4_3.trans (by norm_num), s4_4.trans (by norm_num), s4_t75.trans (by norm_num), s4_t156.trans (by norm_num), s4_t1077.trans (by norm_num)⟩) _ 350760392959437968016816918505874385630388295827456 (by decide +kernel)).trans ?_
-  norm_num
-theorem err_fts6 : errF (1 / 2 ^ 126) (shp (ftsShape 6)) ≤ 1 / 2 ^ 31 := by
-  refine (errF_le (1 / 2 ^ 126) [(6, 6308, 605421, 23384026197294446691258957323460528314494920687616), (9, 1891, 6308, 23384026197294446691258957323460528314494920687616), (9, 1077, 1891, 23384026197294446691258957323460528314494920687616), (4, 156, 1077, 23384026197294446691258957323460528314494920687616), (4, 75, 156, 23384026197294446691258957323460528314494920687616), (4, 156, 75, 1329227995784915872903807060280344576), (4, 156, 156, 1329227995784915872903807060280344576), (4, 156, 1077, 23384026197294446691258957323460528314494920687616)] (by
-    simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
-    exact ⟨s4_0.trans (by norm_num), s4_1.trans (by norm_num), s4_2.trans (by norm_num), s4_3.trans (by norm_num), s4_4.trans (by norm_num), s4_t75.trans (by norm_num), s4_t156.trans (by norm_num), s4_t1077.trans (by norm_num)⟩) _ 724904812116170382724892794335209299575271512342528 (by decide +kernel)).trans ?_
-  norm_num
+theorem shpEq_sound : ∀ {a b : Shp}, shpEq a b = true → a = b
+  | .tip _, .tip _, h => by simp only [shpEq, beq_iff_eq] at h; rw [h]
+  | .join _ _ _ _, .join _ _ _ _, h => by
+    simp only [shpEq, Bool.and_eq_true, beq_iff_eq] at h
+    obtain ⟨⟨⟨rfl, rfl⟩, hl⟩, hr⟩ := h
+    rw [shpEq_sound hl, shpEq_sound hr]
+  | .tip _, .join .., h => by simp [shpEq] at h
+  | .join .., .tip _, h => by simp [shpEq] at h
+
+theorem shp_ht0 : shp (htShape 0) = Next60.tr 0 := shpEq_sound (by decide +kernel)
+theorem shp_ht1 : shp (htShape 1) = Next60.tr 1 := shpEq_sound (by decide +kernel)
+theorem shp_ht2 : shp (htShape 2) = Next60.tr 2 := shpEq_sound (by decide +kernel)
+theorem shp_ht3 : shp (htShape 3) = Next60.tr 3 := shpEq_sound (by decide +kernel)
+theorem shp_fts4 : shp (ftsShape 4) = Next60.tr 4 := shpEq_sound (by decide +kernel)
+theorem shp_fts5 : shp (ftsShape 5) = Next60.tr 5 := shpEq_sound (by decide +kernel)
+theorem shp_fts6 : shp (ftsShape 6) = Next60.tr 6 := shpEq_sound (by decide +kernel)
+
+theorem err_ht0 : errF (1 / 2 ^ 126) (shp (htShape 0)) ≤ 1 / 2 ^ 36 := shp_ht0 ▸ Next60.err0
+theorem err_ht1 : errF (1 / 2 ^ 126) (shp (htShape 1)) ≤ 1 / 2 ^ 38 := shp_ht1 ▸ Next60.err1
+theorem err_ht2 : errF (1 / 2 ^ 126) (shp (htShape 2)) ≤ 1 / 2 ^ 44 := shp_ht2 ▸ Next60.err2
+theorem err_ht3 : errF (1 / 2 ^ 126) (shp (htShape 3)) ≤ 1 / 2 ^ 132 := shp_ht3 ▸ Next60.err3
+theorem err_fts4 : errF (1 / 2 ^ 126) (shp (ftsShape 4)) ≤ 1 / 2 ^ 42 := shp_fts4 ▸ Next60.err4
+theorem err_fts5 : errF (1 / 2 ^ 126) (shp (ftsShape 5)) ≤ 1 / 2 ^ 42 := shp_fts5 ▸ Next60.err5
+theorem err_fts6 : errF (1 / 2 ^ 126) (shp (ftsShape 6)) ≤ 1 / 2 ^ 42 := shp_fts6 ▸ Next60.err6
 
 /-- Failure per tree of layer `l`. -/
-noncomputable def wHt : Nat → ℝ | 0 => 1 / 2 ^ 33 | 1 => 1 / 2 ^ 38 | 2 => 1 / 2 ^ 44 | _ => 1 / 2 ^ 132
+noncomputable def wHt : Nat → ℝ | 0 => 1 / 2 ^ 36 | 1 => 1 / 2 ^ 38 | 2 => 1 / 2 ^ 44 | _ => 1 / 2 ^ 132
 
-theorem fail_ht (l tree : Nat) (hl : l < 4) (ht : tree < 2 ^ 64) (nds : List Node) {c0 : RCache} (h0 : Fresh (htCtx l tree nds) (htShape l) (htHeight l) c0) :
-    Pr[fun x => x.1 = none | roRun (searchM (htCtx l tree nds) (htShape l) (htHeight l)) c0] ≤ ENNReal.ofReal (wHt l) := by
-  obtain ⟨a1, a2⟩ := ask_ht l tree hl ht nds
+theorem fail_ht (l tree : Nat) (hl : l < 4) (ht : tree < 2 ^ 64) (tips : List (List Node)) {c0 : RCache} (h0 : Fresh (htCtx l tree tips) (htShape l) (htHeight l) c0) :
+    Pr[fun x => x.1 = none | roRun (searchM (htCtx l tree tips) (htShape l) (htHeight l)) c0] ≤ ENNReal.ofReal (wHt l) := by
+  obtain ⟨a1, a2⟩ := ask_ht l tree hl ht tips
   obtain ⟨_, f2, f3, _⟩ := okb_sound (ok_ht l hl).1
-  refine (search2_fail _ (ok_ht l hl).2 a1 a2 f2 f3 h0).trans (ENNReal.ofReal_le_ofReal ?_)
+  refine (search2_fail _ (ok_ht l hl).2.2 a1 a2 f2 f3 h0).trans (ENNReal.ofReal_le_ofReal ?_)
   interval_cases l
   exacts [err_ht0, err_ht1, err_ht2, err_ht3]
 
 /-- **A few-time top**, searched alone (the signer offers its pairs to layer 0: `ftsOfferM`). -/
 theorem fail_fts (pos u : Nat) (h4 : 4 ≤ u) (h7 : u < 7) (tops : List (Node × Node)) {c0 : RCache} (h0 : Fresh (ftsCtx pos tops) (ftsShape u) u c0) :
-    Pr[fun x => x.1 = none | roRun (searchM (ftsCtx pos tops) (ftsShape u) u) c0] ≤ ENNReal.ofReal (1 / 2 ^ 31) := by
+    Pr[fun x => x.1 = none | roRun (searchM (ftsCtx pos tops) (ftsShape u) u) c0] ≤ ENNReal.ofReal (1 / 2 ^ 42) := by
   obtain ⟨a1, a2⟩ := ask_fts pos u h4 h7 tops
   obtain ⟨_, f2, f3, _⟩ := okb_sound (ok_fts u h7 h4).1
   refine (search2_fail _ (ok_fts u h7 h4).2 a1 a2 f2 f3 h0).trans (ENNReal.ofReal_le_ofReal ?_)

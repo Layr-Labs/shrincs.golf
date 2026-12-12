@@ -5,8 +5,7 @@ import ShrincsGolfCandidate.Match.RedPkC2
 /-!
 # Package D: the real programs on a hash that has the planted answers (`PkD.lean`)
 
-P2 of `PlantOver.lean`, for any hash `h` with `Planted sk t h`; `planted sk t base` is one (`PkLink.lean`). `eval_htLeavesM` covers the signer's calls too:
-a leaf that was computed before, and opened chain values.
+P2 of `PlantOver.lean`, for any hash `h` with `Planted sk t h`; `planted sk t base` is one (`PkLink.lean`).
 -/
 
 namespace ShrincsGolfCandidate.S2769.Red.PkACD
@@ -21,7 +20,7 @@ open ShrincsGolfCandidate.S2795.Red (eval_seqM_range getD_map_range map_finRange
 /-! ### Leaves -/
 
 /-- Hash `h` gives the circuit values `v` on the honest inputs. -/
-def SiteAgrees (h : Hash) (v : CircuitVals) : Prop := ∀ s, siteAns h v s = v.av s
+def SiteAgrees (h : Hash) (v : CircuitVals) : Prop := ∀ s, h (canonicalQuery v s) = v.av s
 
 /-- Coefficients of group `g`. -/
 def coefsAt (h : Hash) (sk : BitVec 128) (l tree g : Nat) : List Nat :=
@@ -36,20 +35,39 @@ def TreeStarts (h : Hash) (sk : BitVec 128) (v : CircuitVals) (l : Fin 4) (tree 
 /-- Chain values that the word `ds` opens. -/
 def openedAt (v : CircuitVals) (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (ds : List Nat) : List Node :=
   (List.finRange (htL l.val)).map fun c => labelNode v (chainLabel l tree lf c (htW l.val - 1 - ds.getD c.val 0) (Nat.sub_le _ _))
-def leafVal (v : CircuitVals) (l : Fin 4) (tree : TreeN l.val) (lf : Nat) : Node :=
-  if hf : lf < htN l.val then labelNode v (.inr (.htLeaf l tree ⟨lf, hf⟩)) else 0
-def openedVal (v : CircuitVals) (l : Fin 4) (tree : TreeN l.val) (ds : List Nat) (lf : Nat) : List Node :=
-  if hf : lf < htN l.val then openedAt v l tree ⟨lf, hf⟩ ds else []
-/-- What `htLeavesM` returns for leaf `lf`; nothing is opened at the leaf that was computed before. -/
-def leafOut (v : CircuitVals) (l : Fin 4) (tree : TreeN l.val) (pre : Option Pre) (ds : List Nat) (lf : Nat) : Node × List Node :=
-  (leafVal v l tree lf, if pre.map Pre.lf = some lf then [] else openedVal v l tree ds lf)
-/-- A leaf that was computed before is right. -/
-def PreOk (h : Hash) (sk : BitVec 128) (v : CircuitVals) (l : Fin 4) (tree : TreeN l.val) (pre : Option Pre) : Prop :=
-  ∀ p, pre = some p → p.coefs = coefsAt h sk l.val tree.val (p.lf / 4) ∧ p.nd = leafVal v l tree p.lf
 
-theorem leafVals_eq (v : CircuitVals) (l : Fin 4) (tree : TreeN l.val) : leafVals v l tree = (List.range (htN l.val)).map (leafVal v l tree) := by
+/-- The 3 absorbing chain tips of leaf `lf`. -/
+def tipsAt (v : CircuitVals) (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) : List Node :=
+  (List.finRange 3).map fun j => labelNode v (endLabel l tree lf ⟨Fold.foldA l.val + j.val, by have := (foldShape l).1; omega⟩)
+
+def tipVal (v : CircuitVals) (l : Fin 4) (tree : TreeN l.val) (lf : Nat) : List Node :=
+  if hf : lf < htN l.val then tipsAt v l tree ⟨lf, hf⟩ else []
+
+/-- All intermediate chain values of chain `c` of leaf `lf`, from step `0` to `htW l - 1`. -/
+def chainAllAt (v : CircuitVals) (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (c : Fin (htL l.val)) : List Node :=
+  (List.range' 0 (htW l.val)).map fun st =>
+    if hst : st ≤ htW l.val - 1 then labelNode v (chainLabel l tree lf c st hst) else 0
+
+/-- All intermediate chain values of leaf `lf`. -/
+def savedAt (v : CircuitVals) (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) : List (List Node) :=
+  (List.finRange (htL l.val)).map (chainAllAt v l tree lf)
+
+theorem extractMids_savedAt (v : CircuitVals) (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (ds : List Nat) :
+    extractMids l.val (savedAt v l tree lf) ds = openedAt v l tree lf ds := by
+  unfold extractMids openedAt
   rw [← map_finRange]
-  exact List.map_congr_left fun lf _ => by unfold leafVal; rw [dif_pos lf.isLt]
+  refine List.map_congr_left fun c _ => ?_
+  have hc : c.val < htL l.val := c.isLt
+  have hst : htW l.val - 1 - ds.getD c.val 0 < htW l.val := by have := (foldShape l).2.2.2.1; omega
+  have h1 : (savedAt v l tree lf).getD c.val [] = chainAllAt v l tree lf c := by
+    simp [savedAt, List.getD_eq_getElem?_getD, hc]
+  rw [h1]
+  unfold chainAllAt
+  rw [← List.range_eq_range', getD_map_range _ _ hst, dif_pos (Nat.sub_le _ _)]
+
+theorem tipsVals_eq (v : CircuitVals) (l : Fin 4) (tree : TreeN l.val) : tipsVals v l tree = (List.range (htN l.val)).map (tipVal v l tree) := by
+  rw [← map_finRange]
+  exact List.map_congr_left fun lf _ => by unfold tipVal; rw [dif_pos lf.isLt]; rfl
 
 /-- The groups of a tree hold its leaves in order. -/
 theorem groups_flatten : ∀ l < 4, ((List.range (nGrps l)).map fun g => (List.range (grpLeaves l g)).map fun j => 4 * g + j).flatten = List.range (htN l) := by
@@ -80,12 +98,33 @@ theorem eval_htChainM (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (c
     rw [htChainM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery]
     have q : canonicalQuery v (.htF l tree lf ci ⟨st, by omega⟩) = wireF l.val tree.val lf.val ci.val st (labelNode v (chainLabel l tree lf ci st (by omega))) := by
       unfold canonicalQuery parents; dsimp only; rw [if_pos hc]; rfl
-    have e : h (canonicalQuery v (.htF l tree lf ci ⟨st, by omega⟩)) = _ := ha (.htF l tree lf ci ⟨st, by omega⟩)
+    have e := ha (.htF l tree lf ci ⟨st, by omega⟩)
     rw [q] at e
     rw [e]
     have ih := eval_htChainM l tree lf ci hc n (st + 1) (by omega)
     simp only [show st + (n + 1) = st + 1 + n by omega]
     exact ih
+
+theorem eval_htChainAllM (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (ci : Fin (htL l.val)) (hc : ci.val < Fold.foldA l.val) :
+    ∀ n st (hn : st + n ≤ htW l.val - 1),
+      evalWithAnswerFn h (htChainAllM l.val tree.val lf.val ci.val st n (labelNode v (chainLabel l tree lf ci st (by omega)))) =
+        (labelNode v (chainLabel l tree lf ci (st + n) hn),
+         (List.range' st (n + 1)).map fun s => if hs : s ≤ htW l.val - 1 then labelNode v (chainLabel l tree lf ci s hs) else 0)
+  | 0, st, hn => by
+    simp [htChainAllM, List.range'_succ]; omega
+  | n + 1, st, hn => by
+    rw [htChainAllM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery]
+    have q : canonicalQuery v (.htF l tree lf ci ⟨st, by omega⟩) = wireF l.val tree.val lf.val ci.val st (labelNode v (chainLabel l tree lf ci st (by omega))) := by
+      unfold canonicalQuery parents; dsimp only; rw [if_pos hc]; rfl
+    have e := ha (.htF l tree lf ci ⟨st, by omega⟩)
+    rw [q] at e
+    rw [e, evalWithAnswerFn_bind]
+    have hstep : chainNodeOf (v.av (.htF l tree lf ci ⟨st, by omega⟩)) = labelNode v (chainLabel l tree lf ci (st + 1) (by omega)) := rfl
+    have ih := eval_htChainAllM l tree lf ci hc n (st + 1) (by omega)
+    rw [hstep, ih, evalWithAnswerFn_pure]
+    refine Prod.ext ?_ ?_
+    · simp only [show st + (n + 1) = st + 1 + n by omega]
+    · conv_rhs => rw [List.range'_succ, List.map_cons, dif_pos (by omega)]
 
 /-- An absorbing chain, with the honest ends of the ordinary ones. -/
 theorem eval_foldChainM (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (ci : Fin (htL l.val)) (hc : Fold.foldA l.val ≤ ci.val) (es : List Node)
@@ -103,18 +142,117 @@ theorem eval_foldChainM (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) 
       by_cases h1 : 2 * Scheme.Fold.foldIx l.val ci.val st + 1 < Fold.foldA l.val
       · rw [dif_pos h1, he _ h1]; rfl
       · rw [dif_neg h1, List.getD_eq_default _ _ (by omega), wireFold_zero]; rfl
-    have e : h (canonicalQuery v (.htF l tree lf ci ⟨st, by omega⟩)) = _ := ha (.htF l tree lf ci ⟨st, by omega⟩)
+    have e := ha (.htF l tree lf ci ⟨st, by omega⟩)
     rw [q] at e
     rw [e]
     have ih := eval_foldChainM l tree lf ci hc es hl he n (st + 1) (by omega)
     simp only [show st + (n + 1) = st + 1 + n by omega]
     exact ih
 
-theorem eval_htLeafM (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (coefs ds : List Nat)
-    (hs : ∀ c : Fin (htL l.val), startOf coefs lf.val c.val = v.st ⟨l, tree, lf, c⟩) (hd : ∀ c < htL l.val, ds.getD c 0 ≤ htW l.val - 1) :
-    evalWithAnswerFn h (htLeafM l.val tree.val lf.val coefs ds) = (labelNode v (.inr (.htLeaf l tree lf)), openedAt v l tree lf ds) := by
+theorem eval_foldChainAllM (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (ci : Fin (htL l.val)) (hc : Fold.foldA l.val ≤ ci.val) (es : List Node)
+    (hl : es.length = Fold.foldA l.val) (he : ∀ c (hc : c < Fold.foldA l.val), es.getD c 0 = labelNode v (endLabel l tree lf ⟨c, hc.trans_le (Nat.sub_le _ _)⟩)) :
+    ∀ n st (hn : st + n ≤ htW l.val - 1),
+      evalWithAnswerFn h (Scheme.Fold.foldChainAllM l.val tree.val lf.val ci.val es st n (labelNode v (chainLabel l tree lf ci st (by omega)))) =
+        (labelNode v (chainLabel l tree lf ci (st + n) hn),
+         (List.range' st (n + 1)).map fun s => if hs : s ≤ htW l.val - 1 then labelNode v (chainLabel l tree lf ci s hs) else 0)
+  | 0, st, hn => by
+    simp [Scheme.Fold.foldChainAllM, List.range'_succ]; omega
+  | n + 1, st, hn => by
+    rw [Scheme.Fold.foldChainAllM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery]
+    have q : canonicalQuery v (.htF l tree lf ci ⟨st, by omega⟩) = Scheme.Fold.wireFold l.val tree.val lf.val ci.val st
+        (labelNode v (chainLabel l tree lf ci st (by omega))) (Scheme.Fold.pairOf es (Scheme.Fold.foldIx l.val ci.val st)) := by
+      unfold canonicalQuery parents foldEnds Scheme.Fold.pairOf; dsimp only
+      rw [if_neg (Nat.not_lt.2 hc), he _ (foldIx_lt l ci.val st)]
+      by_cases h1 : 2 * Scheme.Fold.foldIx l.val ci.val st + 1 < Fold.foldA l.val
+      · rw [dif_pos h1, he _ h1]; rfl
+      · rw [dif_neg h1, List.getD_eq_default _ _ (by omega), wireFold_zero]; rfl
+    have e := ha (.htF l tree lf ci ⟨st, by omega⟩)
+    rw [q] at e
+    rw [e, evalWithAnswerFn_bind]
+    have hstep : chainNodeOf (v.av (.htF l tree lf ci ⟨st, by omega⟩)) = labelNode v (chainLabel l tree lf ci (st + 1) (by omega)) := rfl
+    have ih := eval_foldChainAllM l tree lf ci hc es hl he n (st + 1) (by omega)
+    rw [hstep, ih, evalWithAnswerFn_pure]
+    refine Prod.ext ?_ ?_
+    · simp only [show st + (n + 1) = st + 1 + n by omega]
+    · conv_rhs => rw [List.range'_succ, List.map_cons, dif_pos (by omega)]
+
+theorem eval_htLeafTipsM (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (coefs : List Nat)
+    (hs : ∀ c : Fin (htL l.val), startOf coefs lf.val c.val = v.st ⟨l, tree, lf, c⟩) :
+    evalWithAnswerFn h (htLeafTipsM l.val tree.val lf.val coefs) = tipsAt v l tree lf := by
   have hA := (foldShape l).1
-  -- end and opened value of chain `c`
+  let g : Nat → Node := fun c => if hc : c < htL l.val then labelNode v (endLabel l tree lf ⟨c, hc⟩) else 0
+  have h1 : evalWithAnswerFn h (seqM (fun c => htChainM l.val tree.val lf.val c 0 (htW l.val - 1) (startOf coefs lf.val c)) (Fold.foldA l.val) 0) =
+      (List.range' 0 (Fold.foldA l.val)).map g := by
+    rw [eval_seqM]
+    refine List.map_congr_left fun c hm => ?_
+    have hc : c < Fold.foldA l.val := by have := List.mem_range'_1.1 hm; omega
+    have hL : c < htL l.val := by omega
+    have e0 : startOf coefs lf.val c = labelNode v (chainLabel l tree lf ⟨c, hL⟩ 0 (Nat.zero_le _)) := hs ⟨c, hL⟩
+    have e1 := eval_htChainM ha l tree lf ⟨c, hL⟩ hc (htW l.val - 1) 0 (by omega)
+    simp only [Nat.zero_add] at e1
+    rw [e0, e1]; dsimp only [g]; rw [dif_pos hL]; rfl
+  generalize hes : (List.range' 0 (Fold.foldA l.val)).map g = es
+  have hl : es.length = Fold.foldA l.val := by rw [← hes, List.length_map, List.length_range']
+  have he : ∀ c (hc : c < Fold.foldA l.val), es.getD c 0 = labelNode v (endLabel l tree lf ⟨c, hc.trans_le (Nat.sub_le _ _)⟩) := fun c hc => by
+    rw [← hes, ← List.range_eq_range', getD_map_range _ _ hc]; exact dif_pos (by omega)
+  rw [htLeafTipsM, evalWithAnswerFn_bind, h1, hes, eval_seqM]
+  unfold tipsAt
+  rw [List.range'_eq_map_range, ← map_finRange, List.map_map]
+  refine List.map_congr_left fun j _ => ?_
+  have hL : Fold.foldA l.val + j.val < htL l.val := by omega
+  have e0 : startOf coefs lf.val (Fold.foldA l.val + j.val) = labelNode v (chainLabel l tree lf ⟨Fold.foldA l.val + j.val, hL⟩ 0 (Nat.zero_le _)) := hs ⟨_, hL⟩
+  have e1 := eval_foldChainM ha l tree lf ⟨Fold.foldA l.val + j.val, hL⟩ (Nat.le_add_right _ _) es hl he (htW l.val - 1) 0 (by omega)
+  simp only [Nat.zero_add] at e1
+  change evalWithAnswerFn h (Scheme.Fold.foldChainM l.val tree.val lf.val (Fold.foldA l.val + j.val) es 0 (htW l.val - 1) (startOf coefs lf.val (Fold.foldA l.val + j.val))) = _
+  rw [e0]; exact e1
+
+theorem eval_htLeafSaveAllM (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (coefs : List Nat)
+    (hs : ∀ c : Fin (htL l.val), startOf coefs lf.val c.val = v.st ⟨l, tree, lf, c⟩) :
+    evalWithAnswerFn h (htLeafSaveAllM l.val tree.val lf.val coefs) = (tipsAt v l tree lf, savedAt v l tree lf) := by
+  have hA := (foldShape l).1
+  have hW : htW l.val - 1 + 1 = htW l.val := by have := (foldShape l).2.2.2.1; omega
+  let g : Nat → Node × List Node := fun c => if hc : c < htL l.val then (labelNode v (endLabel l tree lf ⟨c, hc⟩), chainAllAt v l tree lf ⟨c, hc⟩) else (0, [])
+  have hg : ∀ c (hc : c < htL l.val), g c = (labelNode v (endLabel l tree lf ⟨c, hc⟩), chainAllAt v l tree lf ⟨c, hc⟩) := fun c hc => dif_pos hc
+  have h1 : evalWithAnswerFn h (seqM (fun c => htChainAllM l.val tree.val lf.val c 0 (htW l.val - 1) (startOf coefs lf.val c)) (Fold.foldA l.val) 0) =
+      (List.range' 0 (Fold.foldA l.val)).map g := by
+    rw [eval_seqM]
+    refine List.map_congr_left fun c hm => ?_
+    have hc : c < Fold.foldA l.val := by have := List.mem_range'_1.1 hm; omega
+    have hL : c < htL l.val := by omega
+    have e0 : startOf coefs lf.val c = labelNode v (chainLabel l tree lf ⟨c, hL⟩ 0 (Nat.zero_le _)) := hs ⟨c, hL⟩
+    have e1 := eval_htChainAllM ha l tree lf ⟨c, hL⟩ hc (htW l.val - 1) 0 (by omega)
+    simp only [Nat.zero_add, hW] at e1
+    rw [e0, e1, hg c hL]; rfl
+  generalize hes : ((List.range' 0 (Fold.foldA l.val)).map g).map Prod.fst = es
+  have hl : es.length = Fold.foldA l.val := by rw [← hes, List.length_map, List.length_map, List.length_range']
+  have he : ∀ c (hc : c < Fold.foldA l.val), es.getD c 0 = labelNode v (endLabel l tree lf ⟨c, hc.trans_le (Nat.sub_le _ _)⟩) := fun c hc => by
+    rw [← hes, ← List.range_eq_range', List.map_map, getD_map_range _ _ hc]
+    exact congrArg Prod.fst (hg c (by omega))
+  have h2 : evalWithAnswerFn h (seqM (fun c => Scheme.Fold.foldChainAllM l.val tree.val lf.val c es 0 (htW l.val - 1) (startOf coefs lf.val c)) 3 (Fold.foldA l.val)) =
+      (List.range' (Fold.foldA l.val) 3).map g := by
+    rw [eval_seqM]
+    refine List.map_congr_left fun c hm => ?_
+    have hm := List.mem_range'_1.1 hm
+    have hL : c < htL l.val := by omega
+    have e0 : startOf coefs lf.val c = labelNode v (chainLabel l tree lf ⟨c, hL⟩ 0 (Nat.zero_le _)) := hs ⟨c, hL⟩
+    have e1 := eval_foldChainAllM ha l tree lf ⟨c, hL⟩ hm.1 es hl he (htW l.val - 1) 0 (by omega)
+    simp only [Nat.zero_add, hW] at e1
+    rw [e0, e1, hg c hL]; rfl
+  have ht : ((List.range' (Fold.foldA l.val) 3).map g).map Prod.fst = tipsAt v l tree lf := by
+    unfold tipsAt
+    rw [List.range'_eq_map_range, ← map_finRange, List.map_map, List.map_map]
+    exact List.map_congr_left fun j _ => congrArg Prod.fst (hg (Fold.foldA l.val + j.val) (by omega))
+  have hsav : ((List.range' 0 (Fold.foldA l.val)).map g ++ (List.range' (Fold.foldA l.val) 3).map g).map Prod.snd = savedAt v l tree lf := by
+    have e := List.range'_append_1 (s := 0) (m := Fold.foldA l.val) (n := 3)
+    rw [Nat.zero_add] at e
+    rw [← List.map_append, e, hA, ← List.range_eq_range', ← map_finRange, List.map_map]
+    exact List.map_congr_left fun c _ => congrArg Prod.snd (hg c.val c.isLt)
+  rw [htLeafSaveAllM, evalWithAnswerFn_bind, h1, hes, evalWithAnswerFn_bind, h2, evalWithAnswerFn_pure, ht, hsav]
+
+theorem eval_htLeafOpenM (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (coefs ds : List Nat)
+    (hs : ∀ c : Fin (htL l.val), startOf coefs lf.val c.val = v.st ⟨l, tree, lf, c⟩) (hd : ∀ c < htL l.val, ds.getD c 0 ≤ htW l.val - 1) :
+    evalWithAnswerFn h (htLeafOpenM l.val tree.val lf.val coefs ds) = openedAt v l tree lf ds := by
+  have hA := (foldShape l).1
   let g : Nat → Node × Node := fun c => if hc : c < htL l.val then
     (labelNode v (endLabel l tree lf ⟨c, hc⟩), labelNode v (chainLabel l tree lf ⟨c, hc⟩ (htW l.val - 1 - ds.getD c 0) (Nat.sub_le _ _))) else (0, 0)
   have hg : ∀ c (hc : c < htL l.val), g c =
@@ -154,64 +292,58 @@ theorem eval_htLeafM (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (co
     simp only [Nat.sub_add_cancel hdc] at e2
     have e0 : startOf coefs lf.val c = labelNode v (chainLabel l tree lf ⟨c, hL⟩ 0 (Nat.zero_le _)) := hs ⟨c, hL⟩
     rw [evalWithAnswerFn_bind, evalWithAnswerFn_bind, e0, e1, e2, hg c hL]; rfl
-  have q : canonicalQuery v (.htLeaf l tree lf) = Scheme.Fold.wireFoldLeaf l.val tree.val lf.val (((List.range' (Fold.foldA l.val) 3).map g).map Prod.fst) := by
-    unfold canonicalQuery parents
-    refine congrArg (Scheme.Fold.wireFoldLeaf l.val tree.val lf.val) ?_
-    rw [List.range'_eq_map_range, ← map_finRange, List.map_map, List.map_map, List.map_map]
-    exact List.map_congr_left fun j _ => (congrArg Prod.fst (hg (Fold.foldA l.val + j.val) (by omega))).symm
   have o : ((List.range' 0 (Fold.foldA l.val)).map g ++ (List.range' (Fold.foldA l.val) 3).map g).map Prod.snd = openedAt v l tree lf ds := by
     have e := List.range'_append_1 (s := 0) (m := Fold.foldA l.val) (n := 3)
     rw [Nat.zero_add] at e
     rw [← List.map_append, e, hA, ← List.range_eq_range', ← map_finRange, List.map_map]
     exact List.map_congr_left fun c _ => congrArg Prod.snd (hg c.val c.isLt)
-  have e : Scheme.Fold.leafAns h l.val tree.val lf.val (h (canonicalQuery v (.htLeaf l tree lf))) = _ := ha (.htLeaf l tree lf)
-  rw [q] at e
-  rw [htLeafM, evalWithAnswerFn_bind, h1, hes, evalWithAnswerFn_bind, h2, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_bind,
-    Scheme.Fold.eval_leafFinM, Scheme.Fold.leafVal_eq, e, evalWithAnswerFn_pure, o]
-  rfl
+  rw [htLeafOpenM, evalWithAnswerFn_bind, h1, hes, evalWithAnswerFn_bind, h2, evalWithAnswerFn_pure, o]
 
-theorem eval_htLeavesM (sk : BitVec 128) (l : Fin 4) (tree : TreeN l.val) (pre : Option Pre) (ds : List Nat) (hst : TreeStarts h sk v l tree)
-    (hd : ∀ c < htL l.val, ds.getD c 0 ≤ htW l.val - 1) (hp : PreOk h sk v l tree pre) :
-    evalWithAnswerFn h (htLeavesM sk l.val tree.val pre ds) = (List.range (htN l.val)).map (leafOut v l tree pre ds) := by
-  have hleaf : ∀ lf (hf : lf < htN l.val), evalWithAnswerFn h (htLeafM l.val tree.val lf (coefsAt h sk l.val tree.val (lf / 4)) ds) =
-      (leafVal v l tree lf, openedVal v l tree ds lf) := by
-    intro lf hf
-    have e := eval_htLeafM ha l tree ⟨lf, hf⟩ (coefsAt h sk l.val tree.val (lf / 4)) ds (fun c => (hst ⟨lf, hf⟩ c).symm) hd
-    unfold leafVal openedVal; rw [dif_pos hf, dif_pos hf]; exact e
-  rw [htLeavesM, evalWithAnswerFn_bind, eval_seqM_range, evalWithAnswerFn_pure, ← groups_flatten l.val l.isLt, List.map_flatten, List.map_map]
-  congr 1
-  refine List.map_congr_left fun g _ => ?_
-  have hmap : (List.map (leafOut v l tree pre ds) ∘ fun g => (List.range (grpLeaves l.val g)).map fun j => 4 * g + j) g =
-      (List.range (grpLeaves l.val g)).map fun j => leafOut v l tree pre ds (4 * g + j) := List.map_map
-  rw [hmap]
-  rcases pre with _ | p
-  · change evalWithAnswerFn h (coefsM sk l.val tree.val g >>= fun co => seqM (fun j => htLeafM l.val tree.val (4 * g + j) co ds) (grpLeaves l.val g) 0) = _
+def leafRow (v : CircuitVals) (l : Fin 4) (tree : TreeN l.val) (saveLf : Option Nat) (lf : Nat) : List Node × List (List Node) :=
+  (tipVal v l tree lf, if saveLf == some lf then if hf : lf < htN l.val then savedAt v l tree ⟨lf, hf⟩ else [] else [])
+
+theorem eval_htLeavesM (sk : BitVec 128) (l : Fin 4) (tree : TreeN l.val) (saveLf : Option Nat) (hst : TreeStarts h sk v l tree) :
+    evalWithAnswerFn h (htLeavesM sk l.val tree.val saveLf) =
+      (tipsVals v l tree, match saveLf with | some lf => if hf : lf < htN l.val then savedAt v l tree ⟨lf, hf⟩ else [] | none => []) := by
+  have hflat : evalWithAnswerFn h (seqM (fun g => do
+      let co ← coefsM sk l.val tree.val g
+      seqM (fun j =>
+        let lf := 4 * g + j
+        if saveLf == some lf then htLeafSaveAllM l.val tree.val lf co
+        else do let ts ← htLeafTipsM l.val tree.val lf co; pure (ts, [])) (grpLeaves l.val g) 0) (nGrps l.val) 0) =
+      (List.range (nGrps l.val)).map fun g => (List.range (grpLeaves l.val g)).map fun j => leafRow v l tree saveLf (4 * g + j) := by
+    rw [eval_seqM_range]
+    refine List.map_congr_left fun g _ => ?_
     rw [evalWithAnswerFn_bind, eval_coefsM, eval_seqM_range]
     refine List.map_congr_left fun j hj => ?_
     have hj := List.mem_range.1 hj
     unfold grpLeaves at hj
-    have e := hleaf (4 * g + j) (by omega)
-    rw [show (4 * g + j) / 4 = g by omega] at e
-    rw [e]; rfl
-  · obtain ⟨h1, h2⟩ := hp p rfl
-    have hco : evalWithAnswerFn h (if p.lf / 4 = g then pure p.coefs else coefsM sk l.val tree.val g) = coefsAt h sk l.val tree.val g := by
-      split_ifs with hg
-      · rw [evalWithAnswerFn_pure, h1, hg]
-      · exact eval_coefsM h sk _ _ _
-    trans evalWithAnswerFn h ((if p.lf / 4 = g then pure p.coefs else coefsM sk l.val tree.val g) >>= fun co =>
-      seqM (fun j => if p.lf = 4 * g + j then pure (p.nd, []) else htLeafM l.val tree.val (4 * g + j) co ds) (grpLeaves l.val g) 0)
-    · dsimp only; split_ifs <;> rfl
-    rw [evalWithAnswerFn_bind, hco, eval_seqM_range]
-    refine List.map_congr_left fun j hj => ?_
-    have hj := List.mem_range.1 hj
-    unfold grpLeaves at hj
-    have e := hleaf (4 * g + j) (by omega)
-    rw [show (4 * g + j) / 4 = g by omega] at e
-    unfold leafOut
-    simp only [Option.map_some, Option.some.injEq]
-    split_ifs with hlf
-    · rw [evalWithAnswerFn_pure, h2, hlf]
-    · exact e
+    have hlf : 4 * g + j < htN l.val := by omega
+    have hdiv : (4 * g + j) / 4 = g := by omega
+    have hst' : ∀ c : Fin (htL l.val), startOf (coefsAt h sk l.val tree.val g) (4 * g + j) c.val = v.st ⟨l, tree, ⟨4 * g + j, hlf⟩, c⟩ := fun c => by
+      simpa only [hdiv] using (hst ⟨4 * g + j, hlf⟩ c).symm
+    dsimp only
+    unfold leafRow tipVal
+    rw [dif_pos hlf]
+    split_ifs with hs
+    · rw [eval_htLeafSaveAllM ha l tree ⟨4 * g + j, hlf⟩ _ hst']
+    · rw [evalWithAnswerFn_bind, eval_htLeafTipsM ha l tree ⟨4 * g + j, hlf⟩ _ hst', evalWithAnswerFn_pure]
+  rw [htLeavesM, evalWithAnswerFn_bind, hflat, evalWithAnswerFn_pure]
+  have hfl : ((List.range (nGrps l.val)).map fun g => (List.range (grpLeaves l.val g)).map fun j => leafRow v l tree saveLf (4 * g + j)).flatten =
+      (List.range (htN l.val)).map (leafRow v l tree saveLf) := by
+    rw [← groups_flatten l.val l.isLt, List.map_flatten, List.map_map]
+    congr 1; refine List.map_congr_left fun g _ => ?_; rw [Function.comp_apply, List.map_map]; rfl
+  rw [hfl]
+  refine Prod.ext ?_ ?_
+  · rw [tipsVals_eq, List.map_map]; rfl
+  · cases saveLf with
+    | none => rfl
+    | some lf =>
+      dsimp only
+      by_cases hf : lf < htN l.val
+      · rw [getD_map_range _ _ hf, dif_pos hf]
+        simp [leafRow, hf]
+      · rw [List.getD_eq_default _ _ (by rw [List.length_map, List.length_range]; omega), dif_neg hf]
 end
 
 /-! ### A hash with the planted answers -/
@@ -219,7 +351,7 @@ end
 /-- `h` has the answers of `t` at the honest calls, except counter calls. -/
 structure Planted (sk : SecretKey) (t : HTab) (h : Hash) : Prop where
   prf : ∀ c, h (prfQuery (skSeedOf sk) c) = t (.prf c)
-  site : ∀ s, siteAns h t.vals s = t (.site s)
+  site : ∀ s, h (canonicalQuery t.vals s) = t (.site s)
   srch : ∀ (x : STree) (i : TimeN) (q : Query), (srchCalls t.vals (t.sr x) x)[i.val]? = some q → h q = t (.srch x i)
   root : h (rootQuery (rootPair t.sr).1 (rootPair t.sr).2) = t .root
 
@@ -253,21 +385,16 @@ theorem Planted.search (B : SearchFacts) (x : STree) : evalWithAnswerFn h (srchM
   rw [stream_val _ hi]
   exact P.srch x ⟨i, hi⟩ q hq
 
-/-- A whole tree, as keygen and the signer build it. -/
-theorem Planted.tree (B : SearchFacts) (l : Fin 4) (tree : TreeN l.val) (pre : Option Pre) (ds : List Nat) (hd : ∀ c < htL l.val, ds.getD c 0 ≤ htW l.val - 1)
-    (hp : PreOk h (skSeedOf sk) t.vals l tree pre) : evalWithAnswerFn h (htTreeM (skSeedOf sk) l.val tree.val pre ds) =
-      ⟨leafVals t.vals l tree, (List.range (htN l.val)).map fun lf => (leafOut t.vals l tree pre ds lf).2, pairOf (t.sr (.ht l tree)) (.ht l tree)⟩ := by
-  have h1 : ((List.range (htN l.val)).map (leafOut t.vals l tree pre ds)).map Prod.fst = leafVals t.vals l tree := by rw [leafVals_eq, List.map_map]; rfl
-  have h2 : evalWithAnswerFn h (searchM (htCtx l.val tree.val (leafVals t.vals l tree)) (htShape l.val) (htHeight l.val)) = _ := P.search B (.ht l tree)
-  rw [htTreeM, evalWithAnswerFn_bind, eval_htLeavesM P.site (skSeedOf sk) l tree pre ds (P.starts l tree) hd hp, evalWithAnswerFn_bind, h1, h2,
-    evalWithAnswerFn_pure, List.map_map]
-  rfl
+/-- A whole tree, as keygen builds it. -/
+theorem Planted.tree (B : SearchFacts) (l : Fin 4) (tree : TreeN l.val) :
+    evalWithAnswerFn h (htTreeM (skSeedOf sk) l.val tree.val) = ⟨tipsVals t.vals l tree, pairOf (t.sr (.ht l tree)) (.ht l tree)⟩ := by
+  have h2 : evalWithAnswerFn h (searchM (htCtx l.val tree.val (tipsVals t.vals l tree)) (htShape l.val) (htHeight l.val)) = _ := P.search B (.ht l tree)
+  rw [htTreeM, evalWithAnswerFn_bind, eval_htLeavesM P.site (skSeedOf sk) l tree none (P.starts l tree), evalWithAnswerFn_bind, h2, evalWithAnswerFn_pure]
 
 theorem Planted.keygen (B : SearchFacts) : evalWithAnswerFn h (keygenIdeal sk) = pkRootOf (t .root) := by
-  have hk : keygenIdeal sk = htTreeM (skSeedOf sk) (3 : Fin 4).val (⟨0, by decide⟩ : TreeN (3 : Fin 4).val).val none [] >>= fun o =>
+  have hk : keygenIdeal sk = htTreeM (skSeedOf sk) (3 : Fin 4).val (⟨0, by decide⟩ : TreeN (3 : Fin 4).val).val >>= fun o =>
     hQuery (rootQuery ((o.top.map nodesOf).getD (0, 0)).1 ((o.top.map nodesOf).getD (0, 0)).2) >>= fun a => pure (pkRootOf a) := rfl
-  rw [hk, evalWithAnswerFn_bind, P.tree B 3 ⟨0, by decide⟩ none [] (fun _ _ => Nat.zero_le _) (fun _ hp => by cases hp), evalWithAnswerFn_bind,
-    evalWithAnswerFn_hQuery, evalWithAnswerFn_pure]
+  rw [hk, evalWithAnswerFn_bind, P.tree B 3 ⟨0, by decide⟩, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_pure]
   have e := P.root
   unfold rootPair topPair topTree at e
   dsimp only at e ⊢

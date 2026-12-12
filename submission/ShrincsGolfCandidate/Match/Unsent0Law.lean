@@ -34,11 +34,11 @@ theorem geo0 (pos : PosN) : ∀ m d i, m + d = posULog pos.val → 1 ≤ d → i
   | 0, d, i, hd, _, hi => by
     have h : i < posU pos.val := by unfold posU; rw [← hd, Nat.zero_add]; exact hi
     have hd' := posULog_cases pos.val
-    exact ⟨⟨by omega, h⟩, (show R0 ≤ 256 by decide), _, dif_pos ⟨rfl, h⟩, fun v => ownerTops_getD v pos h⟩
+    exact ⟨⟨by omega, h⟩, by decide, _, dif_pos ⟨rfl, h⟩, fun _ v => ownerTops_getD v pos h, fun hf => by cases hf⟩
   | m + 1, d, i, hd, h1, hi => by
     have hn : STree.HasNode (.fts pos) (m + 1) i := ⟨by omega, by rw [show posULog pos.val - (m + 1) = d by omega]; exact hi⟩
     unfold shape0
-    exact ⟨hn, fts_inputs pos m i, Nat.succ_pos _, geo0 pos m (d + 1) (2 * i) (by omega) (by omega) (by rw [pow_succ']; omega),
+    exact ⟨hn, fts_inputs pos m i, rfl, Nat.succ_pos _, geo0 pos m (d + 1) (2 * i) (by omega) (by omega) (by rw [pow_succ']; omega),
       geo0 pos m (d + 1) (2 * i + 1) (by omega) (by omega) (by rw [pow_succ']; omega)⟩
 
 /-- The shape as a join, with the places of both halves. -/
@@ -70,17 +70,25 @@ theorem once0 (v : CircuitVals) (f : Nat → BitVec 256) (w : WotsLeaf) (h0 : w.
   have hp := hp.map Prod.fst
   rw [lr_fst, List.map_append] at hp
   refine hp.nodup_iff.2 (List.nodup_append.2 ⟨?_, ?_, ?_⟩)
-  · have hn := two_apart (i := 0) gl gr u.wl u.wr (recs_nodup (ctxOf v w.sub) gl u.wl) (recs_nodup (ctxOf v w.sub) gr u.wr)
+  · have hn := two_apart (i := 0) gl gr u.wl u.wr (recs_nodup v gl u.wl) (recs_nodup v gr u.wr)
     have hq := u.node.map Prod.fst
     simp only [outs, recs_lv (show (ctxU w (ctxOf v w.sub)).lv = (ctxOf v w.sub).lv from rfl)] at hq
     rw [← List.map_append, List.map_map, List.map_map] at hq
     refine hq.nodup_iff.1 (List.Nodup.map_on (fun x hx y hy h => ?_) (List.Nodup.of_map _ hn))
-    have ok : ∀ z ∈ recs (ctxOf v w.sub) tl (w.sub.height - 1) 0 l ++ recs (ctxOf v w.sub) tr (w.sub.height - 1) 1 r, (z.call w.sub).Ok := fun z hz => by
+    obtain ⟨pos, hs⟩ := sub0 w h0
+    have ok' : ∀ z ∈ recs (ctxOf v w.sub) tl (w.sub.height - 1) 0 l ++ recs (ctxOf v w.sub) tr (w.sub.height - 1) 1 r,
+        (z.call v w.sub).Ok ∧ (z.call v w.sub).q = (ctxOf v w.sub).ask z.k z.i z.n z.a z.b := fun z hz => by
       rcases List.mem_append.1 hz with hz | hz
-      exacts [(recs_ok _ gl u.wl z hz).1, (recs_ok _ gr u.wr z hz).1]
+      · obtain ⟨o1, o2, -⟩ := recs_ok v gl u.wl z hz; exact ⟨o1, o2⟩
+      · obtain ⟨o1, o2, -⟩ := recs_ok v gr u.wr z hz; exact ⟨o1, o2⟩
+    obtain ⟨ox1, ox2⟩ := ok' x hx
+    obtain ⟨oy1, oy2⟩ := ok' y hy
     change (ctxU w (ctxOf v w.sub)).ask _ _ _ _ _ = (ctxU w (ctxOf v w.sub)).ask _ _ _ _ _ at h
-    rw [ask_rec (ok x hx), ask_rec (ok y hy)] at h
-    obtain ⟨a1, a2, a3, a4, a5⟩ := ask_inj (ok x hx) (ok y hy) h
+    rw [ask_rec ox1 ox2, ask_rec oy1 oy2] at h
+    have hcx : x.call v w.sub = ⟨w.sub, x.k, x.i, x.n, x.a, x.b, 0⟩ := by simp [Rec.call, hs, STree.isHtTip]
+    have hcy : y.call v w.sub = ⟨w.sub, y.k, y.i, y.n, y.a, y.b, 0⟩ := by simp [Rec.call, hs, STree.isHtTip]
+    rw [hcx] at ox1 h; rw [hcy] at oy1 h
+    obtain ⟨a1, a2, a3, a4, a5, -⟩ := ask_inj ox1 oy1 h
     exact List.inj_on_of_nodup_map hn hx hy (by simp only [Rec.addr, a1, a2, a3, a4, a5])
   · have : (G.map (mOut (ctxU w (ctxOf v w.sub)) w.sub.height)).map Prod.fst = (G.map Prod.fst).map fun p => msgQ w p.1 p.2 := by
       rw [List.map_map, List.map_map]; exact List.map_congr_left fun g _ => ask_root _ _ _ _ _
@@ -99,8 +107,6 @@ theorem ask_gen (pos u : Nat) {t : Tr} (hu : u < 7) (ht : okb 0 0 t u = true) (t
   refine ⟨fun j j' i i' n n' a a' b b' g g' e => ?_, f1⟩
   obtain ⟨_, u2, u3⟩ := f4 _ _ _ _ g
   obtain ⟨_, v2, v3⟩ := f4 _ _ _ _ g'
-  replace u2 := lt_of_lt_of_eq u2 (show nCapLo 0 = 256 by decide)
-  replace v2 := lt_of_lt_of_eq v2 (show nCapLo 0 = 256 by decide)
   obtain ⟨w1, w2⟩ := idx_lt f1 (by omega) g
   obtain ⟨x1, x2⟩ := idx_lt f1 (by omega) g'
   have bl : ∀ x y z, bgsWord1 x y z < 2 ^ 64 := fun x y z => by
@@ -108,30 +114,30 @@ theorem ask_gen (pos u : Nat) {t : Tr} (hu : u < 7) (ht : okb 0 0 t u = true) (t
     unfold bgsWord1; omega
   simp only [ftsCtx, wireRootN, wireBgsMerkle] at e
   split_ifs at e with h1 h2 h2
-  · obtain ⟨_, _, _, e0, rfl, _, _, e2⟩ := wireCircuit_inj (by decide) (by decide) (by decide) (by decide) (bl ..) (bl ..) (by omega) (by omega) (by decide) (by decide) (by decide) (by decide) (by rfl)
+  · obtain ⟨_, _, _, e0, _, _, rfl, e2⟩ := wireCircuit_inj (by decide) (by decide) (by decide) (by decide) (bl ..) (bl ..) (by decide) (by decide) (by decide) (by decide) u2 v2 (by rfl)
       (by simp) (by simp) e
     simp only [List.cons.injEq, and_true] at e2
     unfold bgsWord1 at e0
-    exact ⟨by omega, by omega, rfl, e2.1, e2.2⟩
-  · have := (wireCircuit_inj (by decide) (by decide) (by decide) (by decide) (bl ..) (bl ..) (by omega) x2 (by decide) (by omega) (by decide) (by decide) (by rfl) (by simp) (by simp) e).2.1
+    exact ⟨by omega, by omega, rfl, fun _ => ⟨e2.1, e2.2⟩⟩
+  · have := (wireCircuit_inj (by decide) (by decide) (by decide) (by decide) (bl ..) (bl ..) (by decide) x2 (by decide) (by omega) u2 (by decide) (by rfl) (by simp) (by simp) e).2.1
     exact absurd this (by decide)
-  · have := (wireCircuit_inj (by decide) (by decide) (by decide) (by decide) (bl ..) (bl ..) w2 (by omega) (by omega) (by decide) (by decide) (by decide) (by rfl) (by simp) (by simp) e).2.1
+  · have := (wireCircuit_inj (by decide) (by decide) (by decide) (by decide) (bl ..) (bl ..) w2 (by decide) (by omega) (by decide) (by decide) v2 (by rfl) (by simp) (by simp) e).2.1
     exact absurd this (by decide)
   · obtain ⟨_, _, _, _, rfl, e1, _, e2⟩ := wireCircuit_inj (by decide) (by decide) (by decide) (by decide) (bl ..) (bl ..) w2 x2 (by omega) (by omega) (by decide) (by decide) (by rfl)
       (by simp) (by simp) e
     simp only [List.cons.injEq, and_true] at e2
-    exact ⟨by omega, rfl, by rw [u3 (by omega), v3 (by omega)], e2.1, e2.2⟩
+    exact ⟨by omega, rfl, by rw [u3 (by omega), v3 (by omega)], fun _ => ⟨e2.1, e2.2⟩⟩
 
 theorem inj0 (w : WotsLeaf) (h0 : w.l.val = 0) : AskInjAt (ctxU w (ctxOf v0 w.sub)) (top0 w.sub.height) w.sub.height 0 := by
   obtain ⟨h4, h7, b, tl, tr, hj, -, -⟩ := top_join w h0
   obtain ⟨pos, hs⟩ := sub0 w h0
-  obtain ⟨a1, a2⟩ := ask_gen pos.val _ h7 (ok0 _ h7 h4) []
+  obtain ⟨a1, a2⟩ := ask_gen pos.val _ h7 (ok0 _ h7 h4) (ownerTops v0 pos)
   obtain ⟨u, hu⟩ : ∃ u, u = w.sub.height := ⟨_, rfl⟩
-  have node : ∀ {j i n : Nat} (a b : Node), j ≠ u → (ctxU w (ctxOf v0 w.sub)).ask j i n a b = (ftsCtx pos.val []).ask j i n a b := fun {j i n} a b hj => by
+  have node : ∀ {j i n : Nat} (a b : Node), j ≠ u → (ctxU w (ctxOf v0 w.sub)).ask j i n a b = (ftsCtx pos.val (ownerTops v0 pos)).ask j i n a b := fun {j i n} a b hj => by
     change (if j = w.sub.height then _ else _) = _
-    rw [if_neg (by rw [← hu]; exact hj), PkB.ctx_ask, hs]; rfl
+    rw [if_neg (by rw [← hu]; exact hj), hs]; rfl
   have root : ∀ {i n : Nat} (a b : Node), (ctxU w (ctxOf v0 w.sub)).ask u i n a b = msgQ w a b := fun a b => if_pos hu
-  have call : ∀ j i n a b, (ftsCtx pos.val []).ask j i n a b = NodeCall.q ⟨.fts pos, j, i, n, a, b⟩ := fun _ _ _ _ _ => rfl
+  have call : ∀ j i n a b, (ftsCtx pos.val (ownerTops v0 pos)).ask j i n a b = NodeCall.q ⟨.fts pos, j, i, n, a, b, 0⟩ := fun _ _ _ _ _ => rfl
   rw [← hu] at a1 a2 hj ⊢
   rw [hj] at a1 a2 ⊢
   have top : ∀ {i n : Nat}, At (.join b M0 tl tr) u 0 u i n → i = 0 ∧ n = 0 := fun {i n} g => by
@@ -147,7 +153,7 @@ theorem inj0 (w : WotsLeaf) (h0 : w.l.val = 0) : AskInjAt (ctxU w (ctxOf v0 w.su
     obtain ⟨-, e1, e2⟩ := msgQ_inj e
     obtain ⟨t1, t2⟩ := top g
     obtain ⟨s1, s2⟩ := top g'
-    exact ⟨hj.trans hj'.symm, t1.trans s1.symm, t2.trans s2.symm, e1, e2⟩
+    exact ⟨hj.trans hj'.symm, t1.trans s1.symm, t2.trans s2.symm, fun _ => ⟨e1, e2⟩⟩
   · rw [hj, root, node _ _ hj', call] at e; exact absurd e.symm (node_ne_msg _ _ _ _)
   · rw [hj', root, node _ _ hj, call] at e; exact absurd e (node_ne_msg _ _ _ _)
   · rw [node _ _ hj, node _ _ hj'] at e; exact a1 _ _ _ _ _ _ _ _ _ _ g g' e
@@ -155,9 +161,9 @@ theorem inj0 (w : WotsLeaf) (h0 : w.l.val = 0) : AskInjAt (ctxU w (ctxOf v0 w.su
 /-! ### Failure -/
 
 /-- Short lists, twins, 14 refused words. -/
-noncomputable def e0 : ℝ := 1 / 2 ^ 30
+noncomputable def e0 : ℝ := 1 / 2 ^ 41
 
-theorem errG0 {u : Nat} (h4 : 4 ≤ u) (h7 : u < 7) : Match.errG (1 / 2 ^ 126) (shp (top0 u)) ≤ 1 / 2 ^ 31 + 1 / 2 ^ 85 := by
+theorem errG0 {u : Nat} (h4 : 4 ≤ u) (h7 : u < 7) : Match.errG (1 / 2 ^ 126) (shp (top0 u)) ≤ 1 / 2 ^ 42 + 1 / 2 ^ 85 := by
   have hs : ∀ u < 7, 4 ≤ u → sqU (shp (top0 u)) ≤ 2 ^ 40 := by decide +kernel
   have h1 : (sqU (shp (top0 u)) : ℝ) ≤ 2 ^ 40 := by exact_mod_cast hs u h7 h4
   have h2 : (sqU (shp (top0 u)) : ℝ) * (1 / 2 ^ 126) ≤ 2 ^ 40 * (1 / 2 ^ 126) := mul_le_mul_of_nonneg_right h1 (by positivity)
@@ -173,8 +179,8 @@ theorem many0 : many (accU (skipOK 0) 0 0) M0 ≤ ENNReal.ofReal (1 / 2 ^ 55) :=
     refine (pow_le_pow_left₀ (by positivity) ((add_comm _ _).trans_le (Real.add_one_le_exp _)) _).trans ?_
     rw [← Real.exp_nat_mul, show ((80000 : ℕ) : ℝ) * (1 / 80000) = 1 by norm_num]
     exact Real.exp_one_lt_d9.le
-  have h3 : ((1 : ℝ) + 1 / 80000) ^ M0 ≤ 2.7182818286 ^ 8 :=
-    (pow_le_pow_right₀ (by norm_num) (show M0 ≤ 80000 * 8 by decide)).trans (by rw [pow_mul]; exact pow_le_pow_left₀ (by positivity) h2 8)
+  have h3 : ((1 : ℝ) + 1 / 80000) ^ M0 ≤ 2.7182818286 ^ 12 :=
+    (pow_le_pow_right₀ (by norm_num) (show M0 ≤ 80000 * 12 by decide)).trans (by rw [pow_mul]; exact pow_le_pow_left₀ (by positivity) h2 12)
   unfold many
   refine (ENNReal.div_le_div_right (pow_le_pow_left₀ bot_le h1 _) _).trans ?_
   rw [← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_ofNat 48, ← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_div_of_pos (by positivity)]
@@ -200,10 +206,11 @@ theorem law0 (w : WotsLeaf) (h0 : w.l.val = 0) :
     unfold pair0; rw [hj, h0]; exact (sim_full _ _ _ _ _ _ 0).1
   have hM : ∀ a b, isMsg w ((ctxU w (ctxOf v0 w.sub)).ask w.sub.height 0 0 a b) = true := fun a b => by
     rw [ask_root _ 0]; exact decide_eq_true ⟨a, b, rfl⟩
+  obtain ⟨pos, hs⟩ := sub0 w h0
   have hN : ∀ j < w.sub.height, ∀ i n a b, isMsg w ((ctxU w (ctxOf v0 w.sub)).ask j i n a b) = false := fun j hj i n a b => by
-    refine decide_eq_false fun ⟨a', b', e⟩ => node_ne_msg ⟨w.sub, j, i, n, a, b⟩ w a' b' (Eq.trans ?_ e)
+    refine decide_eq_false fun ⟨a', b', e⟩ => node_ne_msg ⟨w.sub, j, i, n, a, b, 0⟩ w a' b' (Eq.trans ?_ e)
     change _ = if j = w.sub.height then _ else _
-    rw [if_neg (by omega), PkB.ctx_ask]; rfl
+    rw [if_neg (by omega), hs]; rfl
   rw [hj] at nd hi f1 f2 f3 hT er
   simp only [e3]
   refine ⟨fail_ge hk hM hN nd hT, (fail_le hk hM hN nd hT hi f1 f2 f3).trans ?_⟩
@@ -213,16 +220,16 @@ theorem law0 (w : WotsLeaf) (h0 : w.l.val = 0) :
 
 /-! ### Numbers -/
 
-theorem count0 : K_HIT_144 * N_SKIP 0 * 2 ^ 112 * 44900 ≤ 2 ^ 256 ∧ 2 ^ 256 ≤ K_HIT_144 * N_SKIP 0 * 2 ^ 112 * 57000 := by decide +kernel
+theorem count0 : K_HIT_144 * N_SKIP 0 * 2 ^ 112 * 45000 ≤ 2 ^ 256 ∧ 2 ^ 256 ≤ K_HIT_144 * N_SKIP 0 * 2 ^ 112 * 57000 := by decide +kernel
 
-theorem rho0 : ENNReal.ofReal (44899 / 44900) ≤ rho (accU (skipOK 0) 0 0) ∧ rho (accU (skipOK 0) 0 0) ≤ ENNReal.ofReal (56999 / 57000) := by
+theorem rho0 : ENNReal.ofReal (44999 / 45000) ≤ rho (accU (skipOK 0) 0 0) ∧ rho (accU (skipOK 0) 0 0) ≤ ENNReal.ofReal (56999 / 57000) := by
   obtain ⟨h1, h2⟩ := count0
   rw [rho_eq (by decide)]
   obtain ⟨y, hy⟩ : ∃ y, y = K_HIT_144 * N_SKIP 0 * 2 ^ 112 := ⟨_, rfl⟩
   rw [← hy] at h1 h2 ⊢
-  have h1 : (y : ℝ) * 44900 ≤ 2 ^ 256 := by exact_mod_cast h1
+  have h1 : (y : ℝ) * 45000 ≤ 2 ^ 256 := by exact_mod_cast h1
   have h2 : (2 : ℝ) ^ 256 ≤ y * 57000 := by exact_mod_cast h2
-  have a1 : (y : ℝ) / 2 ^ 256 ≤ 1 / 44900 := by rw [div_le_div_iff₀ (by positivity) (by positivity)]; linarith
+  have a1 : (y : ℝ) / 2 ^ 256 ≤ 1 / 45000 := by rw [div_le_div_iff₀ (by positivity) (by positivity)]; linarith
   have a2 : (1 : ℝ) / 57000 ≤ y / 2 ^ 256 := by rw [div_le_div_iff₀ (by positivity) (by positivity)]; linarith
   exact ⟨ENNReal.ofReal_le_ofReal (by linarith), ENNReal.ofReal_le_ofReal (by linarith)⟩
 
@@ -251,14 +258,14 @@ theorem fail0 (w : WotsLeaf) (h0 : w.l.val = 0) : Pr[fun f : TimeN → Rs => pai
   linarith
 
 /-- `dead` for layer 0. -/
-theorem dead0 (w : WotsLeaf) (h0 : w.l.val = 0) : 1 / 2 ^ 28 ≤ Pr[fun f : TimeN → Rs => pair0 (stream f) w = none | $ᵗ (TimeN → Rs)] := by
+theorem dead0 (w : WotsLeaf) (h0 : w.l.val = 0) : 1 / 2 ^ 44 ≤ Pr[fun f : TimeN → Rs => pair0 (stream f) w = none | $ᵗ (TimeN → Rs)] := by
   refine le_trans ?_ (law0 w h0).1
   refine le_trans ?_ (pow_le_pow_left₀ bot_le rho0.1 _)
   rw [← ENNReal.ofReal_pow (by norm_num)]
-  have h1 : ((1 : ℝ) / 4) ^ 14 ≤ (44899 / 44900) ^ M0 :=
-    (pow_le_pow_left₀ (by norm_num) real_lo 14).trans (by rw [← pow_mul]; exact pow_le_pow_of_le_one (by norm_num) (by norm_num) (by decide))
+  have h1 : ((1 : ℝ) / 4) ^ 22 ≤ (44999 / 45000) ^ M0 :=
+    (pow_le_pow_left₀ (by norm_num) real_lo 22).trans (by rw [← pow_mul]; exact pow_le_pow_of_le_one (by norm_num) (by norm_num) (by decide))
   refine le_trans (le_of_eq ?_) (ENNReal.ofReal_le_ofReal h1)
-  rw [show ((1 : ℝ) / 4) ^ 14 = 1 / 2 ^ 28 by norm_num, ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_one, ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]
+  rw [show ((1 : ℝ) / 4) ^ 22 = 1 / 2 ^ 44 by norm_num, ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_one, ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]
 
 theorem small0 (w : WotsLeaf) (h0 : w.l.val = 0) : Pr[fun f : TimeN → Rs => pair0 (stream f) w = none | $ᵗ (TimeN → Rs)] ≤ 1 / 2 := by
   refine (law0 w h0).2.trans ((add_le_add le_rfl (pow_le_pow_left₀ bot_le rho0.2 _)).trans ?_)
@@ -280,6 +287,6 @@ theorem alive0 (w : WotsLeaf) (h0 : w.l.val = 0) : 1 / 2 ≤ Pr[fun f : TimeN �
   exact lt_irrefl _ this
 
 /-- `dead_sq` for layer 0. -/
-theorem dead_sq0 : 2 ^ 28 * mG ≤ cE := (mul_le_mul_left (pow_le_pow_right₀ one_le_two (by norm_num)) _).trans dead_sq
+theorem dead_sq0 : 2 ^ 44 * mG ≤ cE := (mul_le_mul_left (pow_le_pow_right₀ one_le_two (by norm_num)) _).trans dead_sq
 
 end ShrincsGolfCandidate.S2769.Red.Leak0

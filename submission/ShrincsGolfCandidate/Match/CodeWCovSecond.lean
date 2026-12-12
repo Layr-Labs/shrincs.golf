@@ -69,7 +69,7 @@ noncomputable def crossSum (S : Finset HTPos) (P : Prm Salt GoodDigest) : ℝ≥
 
 /-- **Second moment**, given a bound `x` for the part that is not direct. -/
 theorem second_core (hT : TableFacts) (hF : FireFact) (hP : IsKey S P) (hy : y < 3) (hS : Sheet.Y y ≤ wgt S) (hw : Sheet.Zw ≤ wgt S) {x : ℚ}
-    (hx0 : 0 ≤ x) (hx : crossSum S P ≤ ofQ x) : Cov2Hyp P covL LIFETIME EARLY_CAPM (ofQ (m2X y x)) := by
+    (hx0 : 0 ≤ x) (hx : crossSum S P ≤ ofQ x) : Cov2Hyp P covL LIFETIME EARLY_CAP (ofQ (m2X y x)) := by
   have hW := (Y_facts y hy).1.trans_le hS
   have L := law hP hW
   obtain ⟨ha, -, -, -, -, hf, -, hg, -⟩ := value_nums
@@ -147,7 +147,7 @@ theorem second_core (hT : TableFacts) (hF : FireFact) (hP : IsKey S P) (hy : y <
   congr 1; unfold m2X; ring
 
 /-- **Value in the weak tier.** -/
-theorem weak_value (hT : TableFacts) (hF : FireFact) (hP : IsKey S P) (hM : Sheet.Zw ≤ wgt S) : MaxFormHyp P covL LIFETIME EARLY_CAPM cE (ofQ (3 * Sheet.c)) := by
+theorem weak_value (hT : TableFacts) (hF : FireFact) (hP : IsKey S P) (hM : Sheet.Zw ≤ wgt S) : MaxFormHyp P covL LIFETIME EARLY_CAP cE (ofQ (3 * Sheet.c)) := by
   have hy : 2 < 3 := by decide
   have hS : Sheet.Y 2 ≤ wgt S := hM
   have hW := (Y_facts 2 hy).1.trans_le hS

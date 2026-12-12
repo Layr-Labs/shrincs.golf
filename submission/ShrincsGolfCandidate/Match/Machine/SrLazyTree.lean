@@ -89,9 +89,9 @@ structure Inv (T : Tab) (i : Nat) (s u : MachineState) : Prop where
 
 def NextPost (b : Word) (T : Tab) (t : Tr) (i : Nat) (st : PSt) (s u : MachineState) (y : Bool × PSt) (κ m : Nat) : Prop :=
   Inv T i s u ∧ Even t y.2 ∧ m + have' st = have' y.2 ∧
-  if y.1 = true then κ + cP ≤ cJ * m ∧ ∃ st0 e, y.2 = push e st0 ∧ st0.es.length = st.es.length ∧ st.es.length < t.cap ∧ u.pc = ad b 63 ∧ AtS T u i st.es.length ∧ ERegs u e ∧
+  if y.1 = true then κ + cP ≤ cJ * m ∧ ∃ st0 e, y.2 = push e st0 ∧ st0.es.length = st.es.length ∧ st.es.length < t.cap ∧ u.pc = ad b 64 ∧ AtS T u i st.es.length ∧ ERegs u e ∧
     EOk e st0 ∧ LazyAt T u t i st.es.length st0
-  else κ ≤ cJ * m + fz t ∧ u.pc = ad b 116 ∧ y.2.es.length = st.es.length ∧ LazyAt T u t i st.es.length y.2
+  else κ ≤ cJ * m + fz t ∧ u.pc = ad b 113 ∧ y.2.es.length = st.es.length ∧ LazyAt T u t i st.es.length y.2
 
 def NextOK (image : Image) (b : Word) (T : Tab) (c : Ctx) (t : Tr) (i k x : Nat) : Prop :=
   ∀ (s : MachineState) (st : PSt), s.pc = ad b 42 → Env T s → AtN T s i → LazyAt T s t i st.es.length st → Even t st →
@@ -111,7 +111,7 @@ structure HalfOK (T : Tab) (β n : Nat) (tl tr : Tr) (i rd : Nat) (es : List PEn
 def FillPost (b : Word) (T : Tab) (β n : Nat) (tl tr : Tr) (i rd : Nat) (es : List PEnt) (h : HalfP) (s u : MachineState) (y : Bool × HalfP) (κ m : Nat) : Prop :=
   Inv T i s u ∧ HalfOK T β n tl tr i rd es y.2 u ∧ m + have' h.l + have' h.r = have' y.2.l + have' y.2.r ∧
   if y.1 = true then κ ≤ cJ * m + 2 ∧ u.pc = ad b 56 ∧ y.2.q ≠ [] ∧ AtJ T u i es.length
-  else κ ≤ cJ * m + 8 + max (fz tl) (fz tr) ∧ u.pc = ad b 116 ∧ y.2.q = []
+  else κ ≤ cJ * m + 8 + max (fz tl) (fz tr) ∧ u.pc = ad b 113 ∧ y.2.q = []
 
 def FillOK (image : Image) (b : Word) (T : Tab) (c : Ctx) (β n : Nat) (tl tr : Tr) (i k x rd : Nat) (es : List PEnt) (fuel : Nat) (h : HalfP) : Prop :=
   ∀ s : MachineState, s.pc = ad b 48 → Env T s → AtJ T s i es.length → HalfOK T β n tl tr i rd es h s →
@@ -408,10 +408,12 @@ theorem fill_ok (hb : SrAt image b) (hT : TabOK T) (hPut : PutS image b T) {β n
 /-! ### A nonce node -/
 
 theorem env_same (hT : TabOK T) {A : Nat → Prop} {s t : MachineState} (hm : Same T A s t) (hA : ∀ a, A a → 0x110000 ≤ a ∧ a < srTabHi) (h : Env T s)
-    (hr : ∀ r ∈ [Reg.x2, .x18, .x19, .x20, .x21, .x22, .x23], t.getReg r = s.getReg r) : Env T t := by
+    (hr : ∀ r ∈ [Reg.x2, .x3, .x18, .x19, .x20, .x21, .x22, .x23], t.getReg r = s.getReg r) : Env T t := by
   have hM : MEMORY_BYTES = 2 ^ 24 := rfl
-  refine ⟨(hr _ (by decide)).trans h.sp, (hr _ (by decide)).trans h.s2, (hr _ (by decide)).trans h.s3, (hr _ (by decide)).trans h.s4, (hr _ (by decide)).trans h.s5,
-    (hr _ (by decide)).trans h.s6, (hr _ (by decide)).trans h.s7, fun d hd k hk => ?_, fun i h1 h2 => ?_⟩
+  refine ⟨(hr _ (by decide)).trans h.sp, (hr _ (by decide)).trans h.gp, (hr _ (by decide)).trans h.s2, (hr _ (by decide)).trans h.s3, (hr _ (by decide)).trans h.s4, (hr _ (by decide)).trans h.s5,
+    (hr _ (by decide)).trans h.s6, (hr _ (by decide)).trans h.s7, ?_, fun d hd k hk => ?_, fun i h1 h2 => ?_⟩
+  · have g3 := hT.F
+    exact (hm (T.F + 104) (by omega) (by unfold Scr; omega) (fun h => by have := hA _ h; omega)).trans h.tbSaved
   · have h0 := hT.tb
     have h3 := hT.tbo (T.tb + 64 * d + 8 * k) (by omega) (by omega)
     exact (hm _ (by omega) h3.1 (fun h => by have := hA _ h; omega)).trans (h.tab d hd k hk)
@@ -420,15 +422,18 @@ theorem env_same (hT : TabOK T) {A : Nat → Prop} {s t : MachineState} (hm : Sa
     have g3 := hT.F
     have key : ∀ x < 64, t.getMem (BitVec.ofNat 64 (T.hp + 64 * i + x)) = s.getMem (BitVec.ofNat 64 (T.hp + 64 * i + x)) := fun x hx =>
       hm _ (by omega) (by unfold Scr; omega) (fun h => by have := hA _ h; omega)
-    obtain ⟨⟨a0, a1, a2⟩, b0, b1, b2⟩ := h.inp i h1 h2
-    have e8 : ∀ x, BitVec.ofNat 64 x + 8#64 = BitVec.ofNat 64 (x + 8) := fun x => ad8 x 8
-    have e16 : ∀ x, BitVec.ofNat 64 x + 16#64 = BitVec.ofNat 64 (x + 16) := fun x => ad8 x 16
-    rw [e8] at a1 b1; rw [e16] at a2 b2
-    refine ⟨⟨(key 0 (by omega)).trans a0, ?_, ?_⟩, (key 32 (by omega)).trans b0, ?_, ?_⟩
-    · rw [e8]; exact (key 8 (by omega)).trans a1
-    · rw [e16]; exact (key 16 (by omega)).trans a2
-    · rw [e8]; exact (key 40 (by omega)).trans b1
-    · rw [e16]; exact (key 48 (by omega)).trans b2
+    have hi := h.inp i h1 h2
+    split_ifs at hi ⊢
+    · obtain ⟨⟨a0, a1, a2⟩, b0, b1, b2⟩ := hi
+      have e8 : ∀ x, BitVec.ofNat 64 x + 8#64 = BitVec.ofNat 64 (x + 8) := fun x => ad8 x 8
+      have e16 : ∀ x, BitVec.ofNat 64 x + 16#64 = BitVec.ofNat 64 (x + 16) := fun x => ad8 x 16
+      rw [e8] at a1 b1; rw [e16] at a2 b2
+      refine ⟨⟨(key 0 (by omega)).trans a0, ?_, ?_⟩, (key 32 (by omega)).trans b0, ?_, ?_⟩
+      · rw [e8]; exact (key 8 (by omega)).trans a1
+      · rw [e16]; exact (key 16 (by omega)).trans a2
+      · rw [e8]; exact (key 40 (by omega)).trans b1
+      · rw [e16]; exact (key 48 (by omega)).trans b2
+    · exact fun j hj => (key (8 * j) (by omega)).trans (hi j hj)
 
 theorem next_tip (hb : SrAt image b) (hT : TabOK T) {r i k x : Nat} (hF : Fits T c (.tip r) i k x) : NextOK image b T c (.tip r) i k x := by
   intro s st hpc hE hA hZ hV
@@ -438,23 +443,25 @@ theorem next_tip (hb : SrAt image b) (hT : TabOK T) {r i k x : Nat} (hF : Fits T
   obtain ⟨f1, f2, rfl, f4, f5⟩ := hF
   have g0 := hT.tip0
   have hN := hZ.1
-  have hl : es.length ≤ T.R := hV
+  have hl : es.length ≤ T.R i := hV
   obtain ⟨t1, a1, p1, E1, A1, K1, M1⟩ := ask_blk hb hT hpc hE f2 hA hN.cnt
   rw [if_pos f1] at p1
-  obtain ⟨t2, a2, p2, E2, A2, K2, M2⟩ := tip_blk hb hT p1 E1 A1 hl
+  obtain ⟨t2, m2, hm2, a2, p2, E2, A2, K2, M2⟩ := tip_blk hb hT p1 E1 f2 A1 hl
   have I2 : Inv T i s t2 := ⟨E2, (Keep.of_eq K1 M1).trans (Keep.of_eq K2 M2), Same.of_eq fun a => (M2 a).trans (M1 a)⟩
-  have Z2 : LazyAt T t2 (.tip T.R) i es.length (.tip es) := LazyAt.frameZ hT (c := c) (k := k) (x := x) ⟨f1, f2, rfl, f4, f5⟩ (by omega) (fun _ _ _ _ _ => (M2 _).trans (M1 _)) hZ
+  have Z2 : LazyAt T t2 (.tip (T.R i)) i es.length (.tip es) := LazyAt.frameZ hT (c := c) (k := k) (x := x) ⟨f1, f2, rfl, f4, f5⟩ (by omega) (fun _ _ _ _ _ => (M2 _).trans (M1 _)) hZ
   rw [nextP]
-  by_cases hlt : es.length < T.R
+  by_cases hlt : es.length < T.R i
   · rw [if_pos hlt]
     rw [if_neg (by omega)] at p2
-    simp only [tipP, bind_assoc, pure_bind, f4]
-    have hs0 : CodeAt image (ad b 0) CODE_ms_search := by simpa [ad] using hb.search
-    obtain ⟨t3, a3, p3, r3, K3, M3⟩ := call_step (callAt (i := 0) hs0 62 396 0x538000ef#32 _ rfl rfl (by decide) (by decide)) t2 (by rw [p2])
+    simp only [tipP, bind_assoc, pure_bind]
+    have hs0 := hb.search.body
+    obtain ⟨t3, a3, p3, r3, K3, M3⟩ := call_step (callAt (i := 39) hs0 24 376 _ _ rfl rfl (by decide) (by decide)) t2 (by rw [p2])
     have k3 : ∀ r, r ≠ .x1 → t3.getReg r = t2.getReg r := fun r hr => K3 r (by simpa using hr)
     have E3 : Env T t3 := Env.keepZ E2 (K3.mono (by decide)) M3
-    have H := htip_spec hb hT t3 p3 E3 f1 f2 ((Nat.log2_lt (by omega)).mpr (by omega)) ⟨(k3 _ (by decide)).trans A2.1.1, (k3 _ (by decide)).trans A2.1.2⟩ ((k3 _ (by decide)).trans A2.2.2) (f5 _ hlt)
-    refine (Amt.steps (k1 := 6) (K := 56) ((a1.trans a2).trans a3) (by omega) (by omega) (Amt.bind H le_rfl ?_)).mono (by simp only [most, have', cJ]; omega) (fun _ _ _ _ _ h => h)
+    have H := htip_spec hb hT t3 p3 E3 f1 f2 (log2_lt hT ⟨by omega, f2⟩) ⟨(k3 _ (by decide)).trans A2.1.1, (k3 _ (by decide)).trans A2.1.2⟩ ((k3 _ (by decide)).trans A2.2.2)
+      (a0 := (c.lv k x).1) (b0 := (c.lv k x).2)
+      ⟨fun hf => ⟨congrArg Prod.fst (f4 hf).1, congrArg Prod.snd (f4 hf).1, (f4 hf).2 _ hlt⟩, fun hf => f5 hf _ hlt⟩
+    refine (Amt.steps (k1 := 13) (K := 56) ((a1.trans a2).trans a3) (by omega) (by omega) (Amt.bind H le_rfl ?_)).mono (by simp only [most, have', cJ]; omega) (fun _ _ _ _ _ h => h)
     rintro u a κ m hκ ⟨rfl, h1, h2, h3, h4, h5, h6⟩
     have kr : ∀ r, r ∉ hCl → r ≠ .x1 → u.getReg r = t2.getReg r := fun r hr h1 => (h5 r hr).trans (k3 r h1)
     have hF' := hT.F
@@ -464,8 +471,8 @@ theorem next_tip (hb : SrAt image b) (hT : TabOK T) {r i k x : Nat} (hF : Fits T
         rw [tn (by omega)]; unfold Scr at hs
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
         rcases hr with rfl | rfl <;> dsimp only <;> omega), M3]
-    have Eu : Env T u := env_same hT S (fun _ h => h.elim) E2 (fun r hr => kr r ((by decide : ∀ r ∈ [Reg.x2, .x18, .x19, .x20, .x21, .x22, .x23], r ∉ hCl) r hr)
-      ((by decide : ∀ r ∈ [Reg.x2, .x18, .x19, .x20, .x21, .x22, .x23], r ≠ .x1) r hr))
+    have Eu : Env T u := env_same hT S (fun _ h => h.elim) E2 (fun r hr => kr r ((by decide : ∀ r ∈ [Reg.x2, .x3, .x18, .x19, .x20, .x21, .x22, .x23], r ∉ hCl) r hr)
+      ((by decide : ∀ r ∈ [Reg.x2, .x3, .x18, .x19, .x20, .x21, .x22, .x23], r ≠ .x1) r hr))
     have Ku : Keep T t2 u := ⟨K3.trans h5 (by decide) (by decide), fun a ha => by
       rw [h6 a (fun r hr => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -475,13 +482,13 @@ theorem next_tip (hb : SrAt image b) (hT : TabOK T) {r i k x : Nat} (hF : Fits T
     refine Amt.pure ⟨⟨Eu, I2.keep.trans Ku, I2.same.trans (S.mono fun _ h => h.elim)⟩, by simpa [Even] using hlt, by simp [have']; omega, ?_⟩
     simp only [if_true]
     refine ⟨by dsimp only [cP, cJ]; omega, .tip es, ⟨merkleNodeOf a, 0, 0⟩, rfl, rfl, hlt, ?_, ?_, ?_, ⟨rfl, rfl⟩, ?_⟩
-    · rw [h1, r3]; exact adad b 62 1
+    · rw [h1, r3]; exact adad b 63 1
     · exact ⟨⟨(kr _ (by decide) (by decide)).trans A2.1.1, (kr _ (by decide) (by decide)).trans A2.1.2⟩, (kr _ (by decide) (by decide)).trans A2.2.1, (kr _ (by decide) (by decide)).trans A2.2.2⟩
     · exact ⟨h2, h3, merkle_hiBit_zero (inMerkle_merkleNodeOf a), h4, Nat.two_pow_pos 16, Nat.two_pow_pos 16⟩
     · exact LazyAt.frameZ hT (c := c) (k := k) (x := x) ⟨f1, f2, rfl, f4, f5⟩ (by omega) (fun j _ h2 a ho => S.own hT h2 ho id) Z2
   · rw [if_neg hlt]
     rw [if_pos (by omega)] at p2
-    refine (Amt.steps (k1 := 5) (K := 0) (a1.trans a2) (by omega) (by omega) (Amt.pure ?_)).mono (by simp only [fz]; omega) (fun _ _ _ _ _ h => h)
+    refine (Amt.steps (k1 := 12) (K := 0) (a1.trans a2) (by omega) (by omega) (Amt.pure ?_)).mono (by simp only [fz]; omega) (fun _ _ _ _ _ h => h)
     refine ⟨I2, hV, by simp, ?_⟩
     simp only [Bool.false_eq_true, if_false]
     exact ⟨by simp only [fz]; omega, p2, trivial, Z2⟩

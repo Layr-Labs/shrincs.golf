@@ -27,48 +27,6 @@ open ShrincsGolfCandidate.S2795.Sheet (FS slot ZR)
 open Match2769 (tree npos Z Z1 Z3 acc)
 open scoped BigOperators ENNReal
 
-/-! ### The programs -/
-
-/-- `Bud.signAttemptS`, written out: the sibling leaf of layer 0, the few-time top with its offers, then trees 0 to 2 and layer 3. -/
-theorem signAttemptS_flat (S : SearchFn) (U : WordFn) (seed : BitVec 128) (t3 : Top) (r : MRVal) (gd : GoodDigest) : signAttemptS S U seed t3 r gd = (do
-    let s0 ← sibM seed t3 gd.pos 0
-    match ← ftsOfferU U seed gd s0.nd with
-    | none => pure (.inl 0)
-    | some (f, d0) => do
-      let s1 ← sibM seed t3 gd.pos 1
-      match ← signTreeS U seed gd.pos 0 0 s0 s1 d0 with
-      | .inl c => pure (.inl c)
-      | .inr (o0, d1) => do
-        let s2 ← sibM seed t3 gd.pos 2
-        match ← signTreeS U seed gd.pos 1 0 s1 s2 d1 with
-        | .inl c => pure (.inl c)
-        | .inr (o1, d2) => do
-          let s3 ← sibM seed t3 gd.pos 3
-          match ← signTreeS U seed gd.pos 2 0 s2 s3 d2 with
-          | .inl c => pure (.inl c)
-          | .inr (o2, d3) => do
-            let o3 ← signTopM seed t3 gd.pos d3
-            pure (.inr (encodeSig (mkSig r gd.pos f fun l => [o0, o1, o2, o3].getD l o3)))) := by
-  simp only [signAttemptS, signRestS, bind_assoc, pure_bind]
-  refine bind_congr fun s0 => bind_congr fun f => ?_
-  rcases f with _ | ⟨f, d0⟩
-  · rfl
-  simp only [bind_assoc]
-  refine bind_congr fun s1 => bind_congr fun x => ?_
-  rcases x with c | ⟨o0, d1⟩
-  · simp only [pure_bind]
-  simp only [bind_assoc]
-  refine bind_congr fun s2 => bind_congr fun x => ?_
-  rcases x with c | ⟨o1, d2⟩
-  · simp only [pure_bind]
-  simp only [bind_assoc]
-  refine bind_congr fun s3 => bind_congr fun x => ?_
-  rcases x with c | ⟨o2, d3⟩
-  · simp only [pure_bind]
-  simp only [bind_assoc, pure_bind]
-  refine bind_congr fun o3 => ?_
-  congr 5
-
 /-! ### Answers -/
 
 /-- Share of message answers that the signer takes. -/
@@ -119,19 +77,19 @@ def SearchCostS {β : Type} (S : Ctx → Tr → Nat → OracleComp HashSpec β) 
 
 /-- Moments of the searches of the signer. -/
 structure Tables (S : SearchFn) (U : WordFn) (N : Nums) : Prop where
-  top : ∀ nds, SearchCostS S zSign (htCtx 3 0 nds) (htShape 3) (htHeight 3) ((htN 3 - 2) + N.X)
+  top : ∀ tips, SearchCostS S zSign (htCtx 3 0 tips) (htShape 3) (htHeight 3) ((2 * htN 3 - 2) + N.X)
   fts : ∀ s < 3, ∀ pos < 2 ^ 40, ∀ tops, SearchCostS S zSign (ftsCtx pos tops) (ftsShape (4 + s)) (4 + s) ((2 * 2 ^ (4 + s) - 2) + N.F s)
-  joint : ∀ l < 3, ∀ p nds, ∀ cr < htCarryT (l + 1),
-    SearchCostS (fun c => U c (accU (skipOK (l + 1)) (l + 1) cr)) zSign (upOf p l nds) (htShape l) (htHeight l) ((htN l - 2) + N.Y l + 1)
+  joint : ∀ l < 3, ∀ p tips, ∀ cr < htCarryT (l + 1),
+    SearchCostS (fun c => U c (accU (skipOK (l + 1)) (l + 1) cr)) zSign (upOf p l tips) (htShape l) (htHeight l) ((2 * htN l - 2) + N.Y l + 1)
 
 /-- Everything that the signer needs of its searches: moments, own calls only, hard caps, failure. -/
 structure SearchCosts (S : SearchFn) (U : WordFn) (N : Nums) : Prop extends Tables S U N where
   only : ∀ {P : Query → Prop} {c : Ctx}, (∀ k i n a b, P (c.ask k i n a b)) → ∀ t k, OnlyQueries P (S c t k)
   onlyU : ∀ {P : Query → Prop} {c : Ctx}, (∀ k i n a b, P (c.ask k i n a b)) → ∀ A t k, OnlyQueries P (U c A t k)
   hard : ∀ h, ∀ s < 3, ∀ pos tops, compBlocks h (S (ftsCtx pos tops) (ftsShape (4 + s)) (4 + s)) ≤ (ftsShape (4 + s)).hard
-  hardU : ∀ h, ∀ l < 3, ∀ p nds A, compBlocks h (U (upOf p l nds) A (htShape l) (htHeight l)) ≤ capU l + 1
-  fail : ∀ l < 3, ∀ p nds, ∀ cr < htCarryT (l + 1), ∀ ch : RCache, (∀ k i n a b, ch ((upOf p l nds).ask k i n a b) = none) →
-    Pr[fun x => x.1 = none | roRun (U (upOf p l nds) (accU (skipOK (l + 1)) (l + 1) cr) (htShape l) (htHeight l)) ch] ≤ qE (N.φ l)
+  hardU : ∀ h, ∀ l < 3, ∀ p tips A, compBlocks h (U (upOf p l tips) A (htShape l) (htHeight l)) ≤ capU l + 1
+  fail : ∀ l < 3, ∀ p tips, ∀ cr < htCarryT (l + 1), ∀ ch : RCache, (∀ k i n a b, ch ((upOf p l tips).ask k i n a b) = none) →
+    Pr[fun x => x.1 = none | roRun (U (upOf p l tips) (accU (skipOK (l + 1)) (l + 1) cr) (htShape l) (htHeight l)) ch] ≤ qE (N.φ l)
 
 /-- Own calls only, read on one hash. -/
 theorem asked_only {α : Type} {P : Query → Prop} (h : Hash) (p : OracleComp HashSpec α) : OnlyQueries P p → ∀ q ∈ asked h p, P q := by
@@ -143,16 +101,16 @@ theorem asked_only {α : Type} {P : Query → Prop} (h : Hash) (p : OracleComp H
     rcases List.mem_cons.1 (show r ∈ q :: asked h (k (h q)) from hr) with rfl | hr
     exacts [h1, ih (h q) (h2 _) r hr]
 
-theorem one_up (p : HTPos) (l : Nat) (nds : List Node) : One (upOf p l nds) := fun k i n a b => by
+theorem one_up (p : HTPos) (l : Nat) (tips : List (List Node)) : One (upOf p l tips) := fun k i n a b => by
   change Query.blocks (if k = htHeight l then _ else _) = 1
   split_ifs
   · exact blocks_wireHWots _ _ _ _ _ _
-  · exact one_ht l _ nds k i n a b
+  · exact one_ht l _ tips k i n a b
 
 /-- The joint search of the signer has the hard cap. -/
-theorem full_hard (h : Hash) {l : Nat} (hl : l < 3) (p : HTPos) (nds : List Node) (A : Judge) : compBlocks h (fullU (upOf p l nds) A (htShape l) (htHeight l)) ≤ capU l := by
-  have e : compBlocks h (fullU (upOf p l nds) A (htShape l) (htHeight l)) = (asked h (fullU (upOf p l nds) A (htShape l) (htHeight l))).length := by
-    rw [Signer.compBlocks_asked, List.map_congr_left (g := fun _ => 1) (asked_only h _ (only_full (P := fun q => q.blocks = 1) (one_up p l nds) A _ _))]
+theorem full_hard (h : Hash) {l : Nat} (hl : l < 3) (p : HTPos) (tips : List (List Node)) (A : Judge) : compBlocks h (fullU (upOf p l tips) A (htShape l) (htHeight l)) ≤ capU l := by
+  have e : compBlocks h (fullU (upOf p l tips) A (htShape l) (htHeight l)) = (asked h (fullU (upOf p l tips) A (htShape l) (htHeight l))).length := by
+    rw [Signer.compBlocks_asked, List.map_congr_left (g := fun _ => 1) (asked_only h _ (only_full (P := fun q => q.blocks = 1) (one_up p l tips) A _ _))]
     simp
   rw [e, capU]
   obtain ⟨b, tl, tr, hj⟩ := Red.Leak.shape_eq l hl
@@ -161,9 +119,9 @@ theorem full_hard (h : Hash) {l : Nat} (hl : l < 3) (p : HTPos) (nds : List Node
 
 /-- **What a joint search must satisfy** to replace `fullU`, in the trees of the signer: the result of `fullU` with the answer of the accepted pair, only calls of its context, the hard cap. -/
 structure LinkU (U : WordFn) : Prop where
-  same : ∀ h, ∀ l < 3, ∀ p nds A, evalWithAnswerFn h (U (upOf p l nds) A (htShape l) (htHeight l)) = evalWithAnswerFn h (askU fullU (upOf p l nds) A (htShape l) (htHeight l))
+  same : ∀ h, ∀ l < 3, ∀ p tips A, evalWithAnswerFn h (U (upOf p l tips) A (htShape l) (htHeight l)) = evalWithAnswerFn h (askU fullU (upOf p l tips) A (htShape l) (htHeight l))
   only : ∀ {P : Query → Prop} {c : Ctx}, (∀ k i n a b, P (c.ask k i n a b)) → ∀ A t k, OnlyQueries P (U c A t k)
-  hard : ∀ h, ∀ l < 3, ∀ p nds A, compBlocks h (U (upOf p l nds) A (htShape l) (htHeight l)) ≤ capU l + 1
+  hard : ∀ h, ∀ l < 3, ∀ p tips A, compBlocks h (U (upOf p l tips) A (htShape l) (htHeight l)) ≤ capU l + 1
 
 /-- What a search must satisfy to replace `searchM`: only calls of its context, the hard cap. -/
 structure LinkS (S : SearchFn) : Prop where
@@ -177,7 +135,7 @@ theorem none_ask (h : Hash) (c : Ctx) (A : Judge) (t : Tr) (k : Nat) : evalWithA
   rw [evalWithAnswerFn_bind]
   cases evalWithAnswerFn h (fullU c A t k) with
   | none => simp
-  | some q => simp [evalWithAnswerFn_bind]
+  | some q => simp
 
 theorem link_askU : LinkU (askU fullU) where
   same _ _ _ _ _ _ := rfl
@@ -185,16 +143,16 @@ theorem link_askU : LinkU (askU fullU) where
     cases o with
     | none => exact onlyQueries_pure _ _
     | some q => exact onlyQueries_bind ((onlyQueries_hQuery _ _).mpr (hc ..)) fun _ => onlyQueries_pure _ _
-  hard h l hl p nds A := by
+  hard h l hl p tips A := by
     unfold askU
     rw [compBlocks_bind]
-    refine Nat.add_le_add (full_hard h hl p nds A) ?_
-    cases evalWithAnswerFn h (fullU (upOf p l nds) A (htShape l) (htHeight l)) with
+    refine Nat.add_le_add (full_hard h hl p tips A) ?_
+    cases evalWithAnswerFn h (fullU (upOf p l tips) A (htShape l) (htHeight l)) with
     | none => exact Nat.zero_le _
     | some q =>
       dsimp only
       rw [compBlocks_bind, compBlocks_hQuery, compBlocks_pure]
-      exact (one_up p l nds ..).le
+      exact (one_up p l tips ..).le
 
 /-- Programs that fail on the same hashes fail with the same chance, from any cache. -/
 theorem none_congr {β β' : Type} {p : OracleComp HashSpec (Option β)} {p' : OracleComp HashSpec (Option β')} (e : ∀ h, evalWithAnswerFn h p = none ↔ evalWithAnswerFn h p' = none) (c : RCache) :
@@ -216,41 +174,10 @@ theorem costs_of {N : Nums} {S : SearchFn} {U : WordFn} (hS : LinkS S) (hU : Lin
   onlyU := hU.only
   hard := hS.hard
   hardU := hU.hard
-  fail l hl p nds cr hcr ch h0 := by
-    have := none_le p hl nds hcr h0 fun h => asked_only h _ (only_full h0 _ _ _)
+  fail l hl p tips cr hcr ch h0 := by
+    have := none_le p hl tips hcr h0 fun h => asked_only h _ (only_full h0 _ _ _)
     rw [rho_hit (by omega) hcr] at this
-    rw [none_congr (p' := fullU (upOf p l nds) (accU (skipOK (l + 1)) (l + 1) cr) (htShape l) (htHeight l)) (fun h => by rw [hU.same h l hl]; exact none_ask h _ _ _ _) ch]
+    rw [none_congr (p' := fullU (upOf p l tips) (accU (skipOK (l + 1)) (l + 1) cr) (htShape l) (htHeight l)) (fun h => by rw [hU.same h l hl]; exact none_ask h _ _ _ _) ch]
     exact this.trans (hφ l hl)
-
-/-- **Arithmetic of the signing moment.** Powers of `zSign`, rounded up: `top` the top tree, `fs s` and `fo` the few-time part (`fo`: searched again, hard cap `HF`), `sb` the sibling leaf
-of layer 0, `ct` all its counters, `op` the opening of layer 3. `tr l`: sibling leaf of layer `l + 1`, other leaves of tree `l`, joint search, extra call; `hd l`: the same with the hard
-cap. `sr`: counter search of layer 0, `sk`: its skipped words. `k 0 + k 1 * X` bounds one attempt with `X` after a failure, `k 2 + k 3 * X` one below an old leaf of layer 1, `k 4` the mean
-few-time part. `u j`: potential after `j` rejected positions. -/
-structure Sheet (N : Nums) where
-  (HF sk : Nat) (top fo sb ct op sr : ℚ) (fs tr hd k u : Nat → ℚ)
-  HF_ok : ∀ s < 3, (ftsShape (4 + s)).hard ≤ HF
-  top_le : zSign ^ (tree 3 + N.X) ≤ qE top
-  fs_le : ∀ s < 3, zSign ^ (FS (2 ^ (4 + s)) + 1 + N.F s) ≤ qE (fs s)
-  fo_le : zSign ^ (FS 64 + 1 + HF) ≤ qE fo
-  sb_le : zSign ^ sibC 0 ≤ qE sb
-  ct_le : zSign ^ htMaxCtr 0 ≤ qE ct
-  op_le : zSign ^ opC ≤ qE op
-  tr_le : ∀ l < 3, zSign ^ (sibC (l + 1) + (lvsC l + ((htN l - 2) + N.Y l + 1))) ≤ qE (tr l)
-  hd_le : ∀ l < 3, zSign ^ (sibC (l + 1) + (lvsC l + (capU l + 1))) ≤ qE (hd l)
-  sr_ok : ZR * (hit 0 + (1 - hit 0) * sr) ≤ sr
-  sk_ok : (N_HTX 0 - N_SKIP 0) * 10 ^ 7 ≤ sk * N_HTX 0
-  miss : 2 * htB 0 * 6931471808 * (2 ^ 144) ^ 2 ≤ (2 * (K_HIT_144 * N_SKIP 0) * 2 ^ 144 + (K_HIT_144 * N_SKIP 0) ^ 2) * htMaxCtr 0 * 10000000000
-  one : 1 ≤ sb ∧ 1 ≤ ct ∧ 1 ≤ op ∧ 1 ≤ sr ∧ 0 ≤ top ∧ 0 ≤ fo
-  one' : ∀ l < 3, 1 ≤ tr l ∧ 1 ≤ hd l ∧ 0 ≤ N.φ l ∧ 0 ≤ fs l
-  k_nn : ∀ i < 5, 0 ≤ k i
-  k0 : sb * (sr * (tr 0 * (tr 1 * (tr 2 * op)))) ≤ k 0
-  k1 : sb * (sr * (tr 0 * (tr 1 * (hd 2 * N.φ 2) + hd 1 * N.φ 1) + hd 0 * N.φ 0) + ct * (1 / 2 ^ htB 0 + (sk / 10 ^ 7) ^ (SKIP_K + 1))) ≤ k 1
-  k2 : sb * (ct * (hd 0 * (tr 1 * (tr 2 * op)))) ≤ k 2
-  k3 : sb * (ct * (hd 0 * (tr 1 * (hd 2 * N.φ 2) + hd 1 * N.φ 1 + 1) + 1)) ≤ k 3
-  k4 : (npos 0 * slot 0 : Nat) / (Z : ℚ) * fs 0 + (npos 1 * slot 1 : Nat) / (Z : ℚ) * fs 1 + (npos 2 * slot 2 : Nat) / (Z : ℚ) * fs 2 ≤ k 4
-  u_one : ∀ j ≤ REJ_CAP + 1, 1 ≤ u j
-  level : ∀ j ≤ REJ_CAP, ZR * ((1 - acc) * u j + acc * ((j * (6 / Z3) : ℚ) * u j + k 4 * (k 0 + k 1 * u (j + 1)) +
-    (j * (6 / Z3) * (6 / Z1) / 512 : ℚ) * (fo * (k 2 + k 3 * u (j + 1))))) ≤ u j
-  moment : top * ZR * u 0 ≤ 2 ^ 16
 
 end ShrincsGolfCandidate.S2769.BudU

@@ -77,30 +77,6 @@ theorem nC_sq : nC * nC ≤ fr 1 (2 ^ 252) := by
   unfold fr
   rw [← ENNReal.mul_div_mul_comm (.inl (by positivity)) (.inl (by finiteness))]
   norm_num
-/-- A doubled leaf: `HI_A * 2^119` values. -/
-noncomputable def nL : ℝ≥0∞ := fr 1 (HI_A * 2 ^ 119) + fr 1 (2 ^ (119 + 64))
-
-theorem mass_leaf (l : Nat) (g : Node) : Pr[fun x : BitVec 256 => leafNodeOf l x = g | ($ᵗ BitVec 256)] ≤
-    fr 1 (HI_A * 2 ^ leafLo l) + fr 1 (2 ^ (leafLo l + 64)) := by
-  apply frac_mass_le HI_A (by decide) (by decide) (leafLo l) (128 - leafLo l) (by have := leafLo_le l; omega) (g.toNat % 2 ^ leafLo l) (g.toNat / 2 ^ leafLo l)
-  intro x hx; subst hx; exact frac_red_fields HI_A (leafLo l) x _ (leafNodeOf_toNat l x)
-
-theorem nL_le : nL ≤ nM + nM := by
-  unfold nL nM
-  repeat rw [fr_add (by norm_num) (by norm_num)]
-  exact fr_le_fr (by norm_num) (by norm_num) (by norm_num)
-
-theorem nRep_eq : nRep = nM := rfl
-
-/-- A first or a second call at a doubled leaf: two guessed chain ends, or the input guessed, and the payment. -/
-theorem rep_room : nC * nC + mRep ≤ cE := by
-  refine (add_le_add nC_sq le_rfl).trans ?_
-  rw [cE_eq]; unfold mRep nRep; repeat rw [fr_add (by norm_num) (by norm_num)]
-  exact fr_le_fr (by norm_num) (by norm_num) (by norm_num)
-theorem rep_room2 : fr 1 (2 ^ 256) + mRep ≤ cE := by
-  rw [cE_eq]; unfold mRep nRep; repeat rw [fr_add (by norm_num) (by norm_num)]
-  exact fr_le_fr (by norm_num) (by norm_num) (by norm_num)
-
 theorem merkle_room : nM + nC * nC ≤ cE := by
   refine (add_le_add le_rfl nC_sq).trans ?_
   rw [cE_eq]; unfold nM; rw [fr_add (by norm_num) (by norm_num), fr_add (by norm_num) (by norm_num)]
@@ -111,12 +87,7 @@ theorem merkle_room : nM + nC * nC ≤ cE := by
 /-- Largest point mass of the node of a site, and of any label. -/
 noncomputable def siteMass : Site → ℝ≥0∞
   | .bgsGuard _ _ _ st => if st.val = 0 then n1 else nC
-  | .htLeaf l .. => if DBL l.val then nL else nM
   | _ => nC
-/-- Point mass of the output of a call at a site that strikes in one call: a doubled leaf strikes through the repeat potential. -/
-noncomputable def siteOut : Site → ℝ≥0∞
-  | .htLeaf l .. => if DBL l.val then 0 else nM
-  | s => siteMass s
 noncomputable def labMass : Label → ℝ≥0∞
   | .inl (.inl _) => nS
   | .inl (.inr _) => nP
@@ -126,23 +97,10 @@ theorem mass_site (s : Site) (g : Node) : Pr[fun x : BitVec 256 => siteRed s x =
   cases s with
   | bgsGuard _ _ _ st => simp only [siteRed, siteMass]; split_ifs; exacts [mass_step1 g, mass_chain g]
   | bgsMerge | bgsEdge | bgsNode | htF => exact mass_chain g
-  | htLeaf l _ _ =>
-    simp only [siteRed, siteMass]
-    by_cases hd : DBL l.val = true
-    · rw [if_pos hd]; have := mass_leaf l.val g; rwa [show leafLo l.val = 119 by simp [leafLo, hd]] at this
-    · rw [if_neg hd, leafNodeOf_single (by simpa using hd)]; exact mass_merkle g
-theorem siteOut_le (s : Site) : siteOut s ≤ siteMass s := by
+theorem siteMass_room (s : Site) : siteMass s ≤ cE := by
   cases s with
-  | htLeaf l _ _ => simp only [siteOut, siteMass]; split_ifs; exacts [bot_le, le_rfl]
-  | _ => exact le_rfl
-theorem siteOut_room (s : Site) : siteOut s + siteRep s ≤ cE := by
-  cases s with
-  | bgsGuard _ _ _ st => simp only [siteOut, siteMass, siteRep, add_zero]; split_ifs; exacts [n1_le.trans (le_self_add.trans chain_chain), le_self_add.trans chain_chain]
-  | bgsMerge | bgsEdge | bgsNode | htF => simp only [siteOut, siteMass, siteRep, add_zero]; exact le_self_add.trans chain_chain
-  | htLeaf l _ _ =>
-    simp only [siteOut, siteRep]; split_ifs
-    · rw [zero_add]; exact le_add_self.trans rep_room
-    · rw [add_zero]; exact le_self_add.trans merkle_room
+  | bgsGuard _ _ _ st => simp only [siteMass]; split_ifs; exacts [n1_le.trans (le_self_add.trans chain_chain), le_self_add.trans chain_chain]
+  | bgsMerge | bgsEdge | bgsNode | htF => exact le_self_add.trans chain_chain
 
 variable {sd : List GoodDigest} {sw : Words} {w0 : Plant}
 
@@ -158,24 +116,12 @@ theorem label_hidden (hk : SkipOk sw) {u : Label} (hu : ¬ Disclosed sd sw u) (x
 
 /-- Price of the call `xs` at `s`, for the secrets given everything shown. -/
 noncomputable def sitePrice (sd : List GoodDigest) (sw : Words) (w0 : Plant) (s : Site) (xs : List Node) : ℝ≥0∞ :=
-  Pr[fun x : BitVec 256 × Plant => HiddenMatch x.2.vals sd sw s xs ∨ s.dbl = false ∧ siteRed s x.1 = labelNode x.2.vals (.inr s) | Gen.call (BitVec 256) (rem sd sw w0)]
-
-theorem mass_out (s : Site) (g : Node) : Pr[fun x : BitVec 256 => s.dbl = false ∧ siteRed s x = g | ($ᵗ BitVec 256)] ≤ siteOut s := by
-  cases s with
-  | htLeaf l t lf =>
-    simp only [siteOut, Site.dbl]
-    by_cases hd : DBL l.val = true
-    · rw [if_pos hd, probEvent_eq_zero_iff.2 fun x _ h => by rw [hd] at h; exact absurd h.1 (by decide)]
-    · rw [if_neg hd]
-      refine (probEvent_mono fun x _ h => h.2).trans ?_
-      have := mass_site (.htLeaf l t lf) g; simp only [siteMass, if_neg hd] at this; exact this
-  | _ => exact (probEvent_mono fun x _ h => h.2).trans (mass_site _ g)
+  Pr[fun x : BitVec 256 × Plant => HiddenMatch x.2.vals sd sw s xs ∨ siteRed s x.1 = labelNode x.2.vals (.inr s) | Gen.call (BitVec 256) (rem sd sw w0)]
 
 /-- **General price**: the guess of the hidden inputs plus the output. -/
 theorem sitePrice_le (s : Site) (xs : List Node) {a : ℝ≥0∞} (ha : Pr[fun w => HiddenMatch w.vals sd sw s xs | rem sd sw w0] ≤ a) :
-    sitePrice sd sw w0 s xs ≤ a + siteOut s :=
-  Gen.price_hidden (rem sd sw w0) (G := fun w => HiddenMatch w.vals sd sw s xs) (T := fun y w => s.dbl = false ∧ siteRed s y = labelNode w.vals (.inr s)) ha
-    fun _ => mass_out s _
+    sitePrice sd sw w0 s xs ≤ a + siteMass s :=
+  Gen.price_hidden (rem sd sw w0) (G := fun w => HiddenMatch w.vals sd sw s xs) (T := fun y w => siteRed s y = labelNode w.vals (.inr s)) ha fun _ => mass_site s _
 
 /-- One hidden input is guessed. -/
 theorem match_one (hk : SkipOk sw) {s : Site} (xs : List Node) {u : Label} (hu : u ∈ parents s) (hd : ¬ Disclosed sd sw u) :
@@ -201,20 +147,18 @@ theorem match_two {s : Site} (xs : List Node) {i j : Nat} {a b : Site} (hi : (pa
   exact ⟨(Option.some.inj h1).symm, (Option.some.inj h2).symm⟩
 
 /-- **Second preimage**: all inputs are disclosed. -/
-theorem price_second {s : Site} (xs : List Node) (hd : ∀ u ∈ parents s, Disclosed sd sw u) : sitePrice sd sw w0 s xs + siteRep s ≤ cE := by
-  refine (add_le_add (sitePrice_le s xs (a := 0) (le_of_eq (probEvent_eq_zero_iff.2 fun w _ h => ?_))) le_rfl).trans ?_
+theorem price_second {s : Site} (xs : List Node) (hd : ∀ u ∈ parents s, Disclosed sd sw u) : sitePrice sd sw w0 s xs ≤ cE := by
+  refine (sitePrice_le s xs (a := 0) (le_of_eq (probEvent_eq_zero_iff.2 fun w _ h => ?_))).trans ?_
   · obtain ⟨u, hu, hn⟩ := h.1; exact hn (hd u hu)
-  · rw [zero_add]; exact siteOut_room s
+  · rw [zero_add]; exact siteMass_room s
 
 /-- **One hidden input is enough** if it and the output together cost at most `cE`. -/
-theorem price_one (hk : SkipOk sw) {s : Site} (hs : siteRep s = 0) (xs : List Node) (h : ∀ u ∈ parents s, labMass u + siteMass s ≤ cE) :
-    sitePrice sd sw w0 s xs + siteRep s ≤ cE := by
+theorem price_one (hk : SkipOk sw) {s : Site} (xs : List Node) (h : ∀ u ∈ parents s, labMass u + siteMass s ≤ cE) : sitePrice sd sw w0 s xs ≤ cE := by
   by_cases hd : ∀ u ∈ parents s, Disclosed sd sw u
   · exact price_second xs hd
   · push Not at hd
     obtain ⟨u, hu, hn⟩ := hd
-    rw [hs, add_zero]
-    exact (sitePrice_le s xs (match_one hk xs hu hn)).trans ((add_le_add le_rfl (siteOut_le s)).trans (h u hu))
+    exact (sitePrice_le s xs (match_one hk xs hu hn)).trans (h u hu)
 
 theorem labMass_edge (pos r ow d i) : ∀ st hst, labMass (edgeLabel pos r ow d i st hst) = nC
   | 0, _ => by
@@ -224,11 +168,10 @@ theorem labMass_edge (pos r ow d i) : ∀ st hst, labMass (edgeLabel pos r ow d 
 
 /-- **An absorbing step costs what an ordinary step costs**: one hidden input is guessed, or the answer hits. -/
 theorem price_step (hk : SkipOk sw) (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (ci : Fin (htL l.val)) (st : Fin (htW l.val - 1)) (xs : List Node) :
-    sitePrice sd sw w0 (.htF l tree lf ci st) xs + siteRep (.htF l tree lf ci st) ≤ cE := by
+    sitePrice sd sw w0 (.htF l tree lf ci st) xs ≤ cE := by
   by_cases hd : Disclosed sd sw (chainLabel l tree lf ci st.val st.isLt.le)
   · exact price_second xs fun u hu => (disclosed_iff u).2 (fold_known ((discK_chain ..).1 ((disclosed_iff _).1 hd)) u hu)
-  · rw [show siteRep (.htF l tree lf ci st) = 0 from rfl, add_zero]
-    refine (sitePrice_le _ xs (a := labMass (chainLabel l tree lf ci st.val st.isLt.le)) ?_).trans ?_
+  · refine (sitePrice_le _ xs (a := labMass (chainLabel l tree lf ci st.val st.isLt.le)) ?_).trans ?_
     · rcases hx : xs[0]? with _ | g
       · rw [probEvent_eq_zero_iff.2 fun w _ h => by have := h.2 0 _ rfl hd; rw [hx] at this; cases this]; exact bot_le
       · refine (probEvent_mono fun w _ h => ?_).trans (label_hidden hk hd g)
@@ -243,42 +186,11 @@ theorem endLabel_eq (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (c :
     rintro _ _ k rfl; rfl
   exact key _ _ _ (by have := foldShape l; omega)
 
-theorem price_leaf (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (xs : List Node) :
-    sitePrice sd sw w0 (.htLeaf l tree lf) xs + siteRep (.htLeaf l tree lf) ≤ cE := by
-  by_cases hs : (sw ⟨l, tree, lf⟩).isSome
-  · refine price_second xs fun u hu => (disclosed_iff u).2 ?_
-    obtain ⟨j, _, rfl⟩ := List.mem_map.1 hu
-    exact (discK_end ..).2 hs
-  have hA := (foldShape l).1
-  have hn : ∀ c, ¬ Disclosed sd sw (endLabel l tree lf c) := fun c h => hs ((discK_end ..).1 ((disclosed_iff _).1 h))
-  have k0 : (parents (.htLeaf l tree lf))[0]? = some (endLabel l tree lf ⟨foldA l.val + 0, by omega⟩) := rfl
-  have k1 : (parents (.htLeaf l tree lf))[1]? = some (endLabel l tree lf ⟨foldA l.val + 1, by omega⟩) := rfl
-  refine (add_le_add (sitePrice_le _ xs (a := nC * nC) ?_) le_rfl).trans ?_
-  swap
-  · simp only [siteOut, siteRep]
-    split_ifs
-    · rw [add_zero]; exact rep_room
-    · rw [add_zero, add_comm]; exact merkle_room
-  rcases hx : xs[0]? with _ | g
-  · rw [probEvent_eq_zero_iff.2 fun w _ h => by have := h.2 0 _ k0 (hn _); rw [hx] at this; cases this]; exact bot_le
-  rcases hy : xs[1]? with _ | g'
-  · rw [probEvent_eq_zero_iff.2 fun w _ h => by have := h.2 1 _ k1 (hn _); rw [hy] at this; cases this]; exact bot_le
-  have a := hn ⟨foldA l.val + 0, by omega⟩
-  have b := hn ⟨foldA l.val + 1, by omega⟩
-  rw [endLabel_eq] at a b k0 k1
-  refine (probEvent_mono fun w _ h => ?_).trans (sites_hidden (fun e => ?_) a b (A := fun z => chainNodeOf z = g) (B := fun z => chainNodeOf z = g')
-    (mass_chain g) (mass_chain g'))
-  · have h1 := h.2 0 _ k0 a; have h2 := h.2 1 _ k1 b
-    rw [hx] at h1; rw [hy] at h2
-    exact ⟨(Option.some.inj h1).symm, (Option.some.inj h2).symm⟩
-  · have := congrArg (fun s : Site => match s with | .htF _ _ _ c _ => c.val | _ => 0) e
-    dsimp only at this; omega
-
 /-- **Price of a call at any site**, without surcharge. -/
-theorem site_le (hk : SkipOk sw) (s : Site) (xs : List Node) : sitePrice sd sw w0 s xs + siteRep s ≤ cE := by
+theorem site_le (hk : SkipOk sw) (s : Site) (xs : List Node) : sitePrice sd sw w0 s xs ≤ cE := by
   cases s with
   | bgsGuard pos ow x st =>
-    refine price_one hk rfl xs fun u hu => ?_
+    refine price_one hk xs fun u hu => ?_
     obtain rfl := List.mem_singleton.1 hu
     obtain ⟨_ | k, hst⟩ := st
     · exact seed_guard
@@ -286,27 +198,26 @@ theorem site_le (hk : SkipOk sw) (s : Site) (xs : List Node) : sitePrice sd sw w
       change (if k = 0 then n1 else nC) ≤ nC
       split_ifs; exacts [n1_le, le_rfl]
   | bgsMerge pos r ow x =>
-    refine price_one hk rfl xs fun u hu => ?_
+    refine price_one hk xs fun u hu => ?_
     simp only [parents, List.mem_cons, List.not_mem_nil, or_false] at hu
     rcases hu with rfl | rfl <;> exact chain_chain
   | bgsEdge pos r ow d i st =>
-    refine price_one hk rfl xs fun u hu => ?_
+    refine price_one hk xs fun u hu => ?_
     obtain rfl := List.mem_singleton.1 hu
     rw [labMass_edge]; exact chain_chain
   | bgsNode pos r ow d i hd =>
-    refine price_one hk rfl xs fun u hu => ?_
+    refine price_one hk xs fun u hu => ?_
     simp only [parents, List.mem_cons, List.not_mem_nil, or_false] at hu
     rcases hu with rfl | rfl <;> exact chain_chain
   | htF l tree lf ci st => exact price_step hk l tree lf ci st xs
-  | htLeaf l tree lf => exact price_leaf l tree lf xs
 
 /-- B3. Site calls cost at most `cE`. -/
-theorem site_price_le (raw : CtrTab) (hk : SkipOk sw) {q : Query} (h : (frame q).isSome) : price raw sd sw w0 q + repCost q ≤ cE := by
+theorem site_price_le (raw : CtrTab) (hk : SkipOk sw) {q : Query} (h : (frame q).isSome) : price raw sd sw w0 q ≤ cE := by
   obtain ⟨⟨s, xs⟩, hf⟩ := Option.isSome_iff_exists.1 h
-  unfold price queryBad repCost; rw [hf]
+  unfold price queryBad; rw [hf]
   exact site_le hk s xs
-/-- B3. Site calls, with the payment of a doubled leaf. -/
+/-- B3. Site calls: as at 2,790, without doubled nodes. -/
 theorem site_price (raw : CtrTab) (hk : SkipOk sw) (_hc : SignedConsistent sd sw) {q : Query} (h : (frame q).isSome) :
-    price raw sd sw w0 q + repCost q ≤ cE + cE * surcharge sd := (site_price_le raw hk h).trans le_self_add
+    price raw sd sw w0 q ≤ cE + cE * surcharge sd := (site_price_le raw hk h).trans le_self_add
 
 end ShrincsGolfCandidate.S2769.Red.PkE

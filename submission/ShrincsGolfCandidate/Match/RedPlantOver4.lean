@@ -29,24 +29,21 @@ theorem eval_search_planted (sk : SecretKey) (t : HTab) (base : Hash) (x : STree
 
 /-- P2. **The real search below a leaf**, with the real carry. From `evalU`. -/
 theorem eval_unsent_planted (sk : SecretKey) (t : HTab) (base : Hash) (w : WotsLeaf) :
-    evalWithAnswerFn (planted sk t base) (realU (skipOK w.l.val) t.vals w) = pairU (skipOK w.l.val) (stream (t.sr w.sub)) w :=
-  Unsent4.evalU fun j q hq => (PlantU.planted_srch sk t base (x := w.sub) (i := j) (q := q) (by rw [callsOf_some (sub_up w)]; exact hq)).2 w (sub_up w)
+    evalWithAnswerFn (planted sk t base) (realU (skipOK w.l.val) t.vals t.sr w) = pairU (skipOK w.l.val) (stream (t.sr w.sub)) w :=
+  PlantU.unsentA sk t base w
 
 /-- P2. The accepted message call, asked once more, gives the word. -/
 theorem eval_word_planted (sk : SecretKey) (t : HTab) (base : Hash) (w : WotsLeaf) {p : VT × VT}
     (hp : pairU (skipOK w.l.val) (stream (t.sr w.sub)) w = some p) :
-    decodeHWotsTarget w.l.val (auth0CarryOf t.vals w) (planted sk t base (msgQ w p.1.val p.2.val)) = wordU (skipOK w.l.val) (stream (t.sr w.sub)) w := by
-  have e : Unsent4.encU t.vals w (msgQ w p.1.val p.2.val) = shiftAns w.l (auth0CarryOf t.vals w) := if_pos ⟨_, _, rfl⟩
-  have hq := (Unsent4.last_call t.vals hp).1
-  rw [(PlantU.planted_srch sk t base (x := w.sub) (by rw [callsOf_some (sub_up w)]; exact hq)).2 w (sub_up w), e,
-    Red.decode_shiftAns w.l (Unsent4.carry_lt t.vals w), Unsent4.wordU_eq t.vals hp]
+    decodeHWotsTarget w.l.val (auth0CarryOf t.sr w) (planted sk t base (msgQ w p.1.val p.2.val)) = wordU (skipOK w.l.val) (stream (t.sr w.sub)) w :=
+  PlantU.wordA sk t base w hp
 
-/-- P2. The whole top tree: its leaves, and the chosen nodes. -/
+/-- P2. The whole top tree: its leaf tips, and the chosen nodes. -/
 theorem eval_htTreeM_planted (sk : SecretKey) (t : HTab) (base : Hash) (l : Fin 4) (tree : TreeN l.val) (hx : (STree.ht l tree).up = none) :
-    let o := evalWithAnswerFn (planted sk t base) (htTreeM (skSeedOf sk) l.val tree.val none [])
-    o.nds = leafVals t.vals l tree ∧ o.top = pairOf (t.sr (.ht l tree)) (.ht l tree) := by
+    let o := evalWithAnswerFn (planted sk t base) (htTreeM (skSeedOf sk) l.val tree.val)
+    o.tips = tipsVals t.vals l tree ∧ o.top = pairOf (t.sr (.ht l tree)) (.ht l tree) := by
   intro o
-  have e : o = _ := PlantU.tree sk t base l tree hx none [] (fun _ _ => Nat.zero_le _) (fun _ hp => by cases hp)
+  have e : o = _ := PlantU.tree sk t base l tree hx
   rw [e]; exact ⟨rfl, rfl⟩
 
 /-- P2. The public key. -/

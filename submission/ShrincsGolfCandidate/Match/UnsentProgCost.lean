@@ -139,8 +139,8 @@ theorem eval_askU (h : Hash) (c : Ctx) (A : Judge) (t : Tr) (k : Nat) :
   | some q => dsimp only; rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery]; rfl
 
 /-- **Hard cap of the program's joint search**: that of `fullU`. -/
-theorem hard_fullUP (h : Hash) {l : Nat} (hl : l < 3) (p : HTPos) (nds : List Node) (A : Judge) : compBlocks h (fullUP (upOf p l nds) A (htShape l) (htHeight l)) ≤ capU l := by
-  rw [blocks_len h _ (only_fullUP (P := fun q => q.blocks = 1) (one_up p l nds) A _ _), capU]
+theorem hard_fullUP (h : Hash) {l : Nat} (hl : l < 3) (p : HTPos) (tips : List (List Node)) (A : Judge) : compBlocks h (fullUP (upOf p l tips) A (htShape l) (htHeight l)) ≤ capU l := by
+  rw [blocks_len h _ (only_fullUP (P := fun q => q.blocks = 1) (one_up p l tips) A _ _), capU]
   have hm := cap_pos l hl
   obtain ⟨b, tl, tr, hj⟩ := Red.Leak.shape_eq l hl
   rw [hj] at hm ⊢
@@ -166,18 +166,18 @@ theorem prog_fullUP : ProgU fullUP where
   sameF h p tops A := by
     obtain ⟨h4, h7⟩ := BudU60.uLog_range p
     rw [eval_askU]; exact fullUP_eq h _ A _ _ (fts_cap_pos _ h7 h4)
-  same h l hl p nds A := by rw [eval_askU]; exact fullUP_eq h _ A _ _ (cap_pos l hl)
+  same h l hl p tips A := by rw [eval_askU]; exact fullUP_eq h _ A _ _ (cap_pos l hl)
   only hc A t k := only_fullUP hc A t k
   goodF h p tops A g := by
     obtain ⟨h4, h7⟩ := BudU60.uLog_range p
     obtain ⟨_, f2, _⟩ := okb_sound (ok_fts _ h7 h4).1
     rw [blocks_len h _ (only_fullUP (P := fun q => q.blocks = 1) (BudU60.one_upF p tops) A _ _),
       blocks_len h _ (only_full (P := fun q => q.blocks = 1) (BudU60.one_upF p tops) A _ _), fullUP_good h _ A _ _ f2 g]
-  good h l hl p nds A g := by
+  good h l hl p tips A g := by
     obtain ⟨_, f2, _⟩ := okb_sound (ok_ht l (by omega)).1
-    rw [blocks_len h _ (only_fullUP (P := fun q => q.blocks = 1) (one_up p l nds) A _ _), blocks_len h _ (only_full (P := fun q => q.blocks = 1) (one_up p l nds) A _ _), fullUP_good h _ A _ _ f2 g]
+    rw [blocks_len h _ (only_fullUP (P := fun q => q.blocks = 1) (one_up p l tips) A _ _), blocks_len h _ (only_full (P := fun q => q.blocks = 1) (one_up p l tips) A _ _), fullUP_good h _ A _ _ f2 g]
   capF h p tops A := hard_fullUPF h p tops A
-  cap h l hl p nds A := (hard_fullUP h hl p nds A).trans (by rw [capU]; exact BudU60.hard_nums.1 l hl)
+  cap h l hl p tips A := (hard_fullUP h hl p tips A).trans (by rw [capU]; exact BudU60.hard_nums.1 l hl)
 
 /-- Signing budget with `fullUP`, for every first search that `V_signS` takes. -/
 theorem V_sign_fullUP {S : SearchFn} (hL : LinkS S) (hS : Like S) (sk : SecretKey) (msg : Message) : V zSign (signIdealS S fullUP sk msg) ∅ ≤ 2 ^ 16 := V_signS hL hS prog_fullUP sk msg

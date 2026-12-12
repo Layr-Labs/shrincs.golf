@@ -131,11 +131,6 @@ theorem labelDepth_parent_lt (s : Site) {u : Label} (hu : u ∈ parents s) : lab
         refine this.trans_lt ?_
         change 55 < (if ci.val < Fold.foldA l.val then 1 else 100) + st.val
         rw [if_neg h1]; omega
-  | htLeaf l tr lf =>
-    obtain ⟨j, _, rfl⟩ := List.mem_map.1 hu
-    have := labelDepth_end l tr lf ⟨Fold.foldA l.val + j.val, by have := (foldShape l).1; omega⟩
-    rw [if_neg (by dsimp only; omega)] at this
-    change _ < 200; omega
 
 theorem labelDepth_le (s : Site) : labelDepth (.inr s) ≤ 2000 := by
   cases s with
@@ -144,7 +139,6 @@ theorem labelDepth_le (s : Site) : labelDepth (.inr s) ≤ 2000 := by
   | bgsEdge _ r _ d _ st => have := st.isLt; have := cap_le r.isLt d.isLt; simp only [labelDepth]; omega
   | bgsNode => simp only [labelDepth]; omega
   | htF l _ _ _ st => have := st.isLt; have := htW_le l.val; simp only [labelDepth]; split_ifs <;> omega
-  | htLeaf => simp only [labelDepth]; omega
 
 /-! ### Addresses -/
 
@@ -153,11 +147,9 @@ def arity : Site → Nat
   | .bgsGuard .. | .bgsEdge .. => 1
   | .htF l _ _ ci st => if ci.val < Fold.foldA l.val then 1 else if 2 * Scheme.Fold.foldIx l.val ci.val st.val + 1 < Fold.foldA l.val then 3 else 2
   | .bgsMerge .. | .bgsNode .. => 2
-  | .htLeaf .. => 3
 theorem parents_length (s : Site) : (parents s).length = arity s := by
   cases s with
   | htF l _ _ ci st => simp only [parents, foldEnds, arity]; split_ifs <;> rfl
-  | htLeaf => simp [parents, arity]
   | _ => rfl
 
 def siteAddr : Site → Addr
@@ -166,7 +158,6 @@ def siteAddr : Site → Addr
   | .bgsEdge pos r owner d idx step => ⟨KIND_BGS_GUARD, r.val, bgsWord1 pos.val 0 owner.val, idx.val, d.val, step.val⟩
   | .bgsNode pos r owner d idx _ => ⟨KIND_BGS_NODE, r.val, bgsWord1 pos.val 0 owner.val, idx.val, d.val, 0⟩
   | .htF l tree leaf ci step => ⟨KIND_F_HT, l.val, tree.val, leaf.val, ci.val, step.val⟩
-  | .htLeaf l tree leaf => ⟨KIND_WOTS_LEAF, l.val, tree.val, leaf.val, 0, 0⟩
 def siteBlocks : Site → Nat
   | _ => 1
 
@@ -180,7 +171,7 @@ theorem siteQuery_eq (s : Site) (xs : List Node) (hx : xs.length = arity s) : si
     wireCircuit (siteBlocks s) (siteBlocks_pos s) (siteAddr s).kind (siteAddr s).layer (siteAddr s).w1 (siteAddr s).i1 (siteAddr s).i2
       (siteAddr s).step xs := by
   cases s
-  case htLeaf | htF => rfl
+  case htF => rfl
   case bgsGuard | bgsEdge => obtain ⟨x, rfl⟩ := List.length_eq_one_iff.1 hx; rfl
   all_goals obtain ⟨x, y, rfl⟩ := List.length_eq_two.1 hx; rfl
 
@@ -198,9 +189,6 @@ theorem siteAddr_ok (s : Site) : (siteAddr s).Ok := by
   | htF l tr lf ci st =>
     have h1 := htN_le l.val; have h2 := lf.isLt; have h3 := htL_le l.val; have h4 := ci.isLt; have h5 := htW_le l.val; have h6 := st.isLt
     exact ⟨Nat.le_of_ble_eq_true rfl, l.isLt.trans (by decide), tree_lt _ tr, (by omega : lf.val < 4096), (by omega : ci.val < 32), (by omega : st.val < 128)⟩
-  | htLeaf l tr lf =>
-    have h1 := htN_le l.val; have h2 := lf.isLt
-    exact ⟨Nat.le_of_ble_eq_true rfl, l.isLt.trans (by decide), tree_lt _ tr, (by omega : lf.val < 4096), (by decide : 0 < 32), (by decide : 0 < 128)⟩
 
 /-- Different sites have different addresses. -/
 theorem siteAddr_inj {s t : Site} (h : siteAddr s = siteAddr t) : s = t := by
@@ -236,10 +224,6 @@ theorem siteAddr_inj {s t : Site} (h : siteAddr s = siteAddr t) : s = t := by
     obtain ⟨_, hl, ht, hx, hc, hs⟩ := h
     obtain rfl := Fin.ext hl
     obtain rfl := Fin.ext ht; obtain rfl := Fin.ext hx; obtain rfl := Fin.ext hc; obtain rfl := Fin.ext hs; rfl
-  case htLeaf.htLeaf l t x l' t' x' =>
-    obtain ⟨_, hl, ht, hx, _⟩ := h
-    obtain rfl := Fin.ext hl
-    obtain rfl := Fin.ext ht; obtain rfl := Fin.ext hx; rfl
 
 theorem siteQuery_inj {s t : Site} {xs ys : List Node} (hx : xs.length = (parents s).length) (hy : ys.length = (parents t).length)
     (h : siteQuery s xs = siteQuery t ys) : s = t ∧ xs = ys := by

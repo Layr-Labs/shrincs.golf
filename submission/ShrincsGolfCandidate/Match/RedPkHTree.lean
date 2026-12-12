@@ -152,14 +152,14 @@ theorem open_path {H : Nat} {p : VT × VT} : ∀ {m k i : Nat}, k + (m + 1) = H 
 /-! ### Every node of a tree is there -/
 
 /-- Height of the deep nonce nodes, their number, and the kind of the tree. -/
-def base : STree → Nat | .ht .. => 1 | .fts _ => 0
-def deepN : STree → Nat | .ht l _ => htDeep l.val / 2 | .fts pos => 2 ^ posULog pos.val
+def base : STree → Nat | .ht .. => 0 | .fts _ => 0
+def deepN : STree → Nat | .ht l _ => htDeep l.val | .fts pos => 2 ^ posULog pos.val
 def kind : STree → Nat | .ht l _ => l.val | .fts _ => 4
 def nodeShape (t : STree) (k i : Nat) : Tr := shape (kind t) (deepN t) (k - base t) (t.height - k) i
 
 theorem height_big (t : STree) : base t + 2 < t.height := by
   cases t with
-  | ht l _ => obtain ⟨l, hl⟩ := l; change 1 + 2 < htHeight l; interval_cases l <;> decide
+  | ht l _ => obtain ⟨l, hl⟩ := l; change 0 + 2 < htHeight l; interval_cases l <;> decide
   | fts pos => change 0 + 2 < posULog pos.val; unfold posULog; omega
 theorem shape_eq (t : STree) : t.shape = shape (kind t) (deepN t) (t.height - base t) 0 0 := by cases t <;> rfl
 
@@ -169,27 +169,24 @@ theorem tree_nums : ∀ l < 4, htDeep l % 8 = 0 ∧ htDeep l ≤ htN l ∧ htDee
 theorem deep_lt {t : STree} {k i : Nat} (h : t.HasNode k i) (hk : k = base t) : i < deepN t := by
   cases t with
   | ht l _ => obtain ⟨_, _, h⟩ := h
-              change k = 1 at hk
-              change i < htDeep l.val / 2
+              change k = 0 at hk
+              change i < htDeep l.val
               omega
   | fts pos => obtain ⟨_, h⟩ := h
                change k = 0 at hk
                subst hk; exact h
-theorem base_le {t : STree} {k i : Nat} (h : t.HasNode k i) : base t ≤ k := by
-  cases t with
-  | ht l _ => obtain ⟨_, _, h⟩ := h; change 1 ≤ k; omega
-  | fts pos => exact Nat.zero_le _
+theorem base_le {t : STree} {k i : Nat} (_h : t.HasNode k i) : base t ≤ k := by
+  cases t <;> exact Nat.zero_le _
 theorem hasNode_lt {t : STree} {k i : Nat} (h : t.HasNode k i) : k < t.height ∧ i < 2 ^ (t.height - k) := by
   cases t with
   | ht l _ => exact ⟨h.1, h.2.1⟩
   | fts pos => exact h
 theorem hasNode_up {t : STree} {k i : Nat} (h : t.HasNode k i) (hk : k + 1 < t.height) : t.HasNode (k + 1) (i / 2) := by
-  have h1 := base_le h
   have h2 : i / 2 < 2 ^ (t.height - (k + 1)) := by
     have := (hasNode_lt h).2
     rw [show t.height - k = t.height - (k + 1) + 1 by omega, pow_succ] at this; omega
   cases t with
-  | ht l _ => exact ⟨hk, h2, .inl (by change 1 ≤ k at h1; omega)⟩
+  | ht l _ => exact ⟨hk, h2, .inl (by omega)⟩
   | fts pos => exact ⟨hk, h2⟩
 
 theorem node_shape {t : STree} {p : VT × VT} (hp : FitsPair t.shape p) : ∀ (n k i : Nat), k + n + 1 = t.height → t.HasNode k i →
@@ -234,23 +231,21 @@ theorem node_fit {t : STree} {p : VT × VT} (hp : FitsPair t.shape p) {k i : Nat
     | ht l tree =>
       obtain ⟨h1, h2, h3⟩ := hn
       obtain ⟨n1, n0, n2, n3, n4⟩ := tree_nums l.val l.isLt
-      have hb : base (.ht l tree) = 1 := rfl
-      have hd : deepN (.ht l tree) = htDeep l.val / 2 := rfl
+      have hb : base (.ht l tree) = 0 := rfl
+      have hd : deepN (.ht l tree) = htDeep l.val := rfl
       rw [hb, hd]
       unfold STree.inputs
       dsimp only
-      by_cases hk : (k = 1 ∧ 2 * i + 1 < htDeep l.val) ∨ (k = 2 ∧ htDeep l.val / 2 ≤ 2 * i)
+      by_cases hk : k = 0 ∨ (k = 1 ∧ htDeep l.val / 2 ≤ i)
       · refine iff_of_true ?_ (by omega)
-        have hab : leafAtIdx l.val (k - 1) (2 * i) < htN l.val ∧ leafAtIdx l.val (k - 1) (2 * i + 1) < htN l.val := by
+        have ht : isLeafTip l.val k i = true := by simp [isLeafTip, hk]
+        have hlf : leafAtIdx l.val k i < htN l.val := by
           unfold leafAtIdx
-          rcases hk with ⟨rfl, hk⟩ | ⟨rfl, hk⟩
-          · simp only [Nat.sub_self, if_true]; omega
-          · rw [if_neg (by omega), if_neg (by omega)]
-            have h2' : 2 * i + 1 < 2 ^ (htHeight l.val - 1) := by
-              rw [show htHeight l.val - 1 = htHeight l.val - 2 + 1 by omega, pow_succ]; omega
-            omega
-        rw [dif_pos ⟨hk, hab⟩]; rfl
-      · rw [dif_neg (fun a => hk a.1)]
+          rcases hk with rfl | ⟨rfl, hk⟩
+          · simp only [if_true]; omega
+          · rw [if_neg (by omega)]; omega
+        rw [dif_pos ⟨ht, hlf⟩]; rfl
+      · rw [dif_neg (fun a => hk (by simpa [isLeafTip] using a.1))]
         refine iff_of_false (by simp) (by omega)
     | fts pos =>
       obtain ⟨h1, h2⟩ := hn

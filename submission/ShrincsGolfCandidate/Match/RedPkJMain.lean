@@ -1,4 +1,3 @@
-import ShrincsGolfCandidate.Match.SaltCore
 import ShrincsGolfCandidate.Match.RedBillDet7
 import ShrincsGolfCandidate.Match.RedPkJStep
 import ShrincsGolfCandidate.S2795.RedDetMain
@@ -13,11 +12,10 @@ here also asks whether every message gets a signature, so `experiment_le_planted
 namespace ShrincsGolfCandidate.S2769.Red.PkJ
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
-open ShrincsGolfCandidate.S2769.SaltCore
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Red ShrincsGolfCandidate.S2769.Red.PkG
 open ShrincsGolfCandidate.S2769.Security (ofQ)
-open ShrincsGolfCandidate.S2795.Wire (wireHMsg wireHMsg_inj)
-open ShrincsGolfCandidate.S2795.Red (asked BIAS gameSk count_lift simulateQ_fixed_lift footprint_lift_subset finite_bitVec256 within within_prob exists_cover sim_liftM)
+open ShrincsGolfCandidate.S2795.Red (asked BIAS gameSk count_lift simulateQ_fixed_lift footprint_lift_subset finite_bitVec256 decodeBy_spec
+  within within_prob exists_cover sim_liftM)
 open ShrincsGolfCandidate.S2795.Transfer
 open ShrincsGolfCandidate.S2795.Budgets (extend tableDraw)
 open scoped ENNReal
@@ -75,9 +73,9 @@ theorem end_eq (h : Hash) (pk : PublicKey) (Q : Nat) (f : Forgery Sizes69) (log 
   rfl
 
 /-- Calls of the message hash are never open. -/
-theorem openAns_hMsg {w : Plant} {raw : CtrTab} {sd : List GoodDigest} {sw : Words} {q : Query} {a : MRVal × Message} (h : hMsgFrameM q = some a) :
+theorem openAns_hMsg {w : Plant} {raw : CtrTab} {sd : List GoodDigest} {sw : Words} {q : Query} {a : RVal × Message} (h : hMsgFrame96 q = some a) :
     openAns w raw sd sw q = none := by
-  have ht := queryTag_of_hMsgFrameM h
+  have ht : S2795.Wire.queryTag q = TAG_H_MSG := by rw [← (decodeBy_spec h).2]; exact S2795.Wire.queryTag_wireHMsg (a.1.setWidth 97) a.2
   have n1 : frame q = none := Option.eq_none_iff_forall_ne_some.2 fun a ha => by
     rw [← (S2795.Red.decodeBy_spec ha).2, tag_site] at ht; exact absurd ht (by decide)
   have n2 : nodeFrame q = none := Option.eq_none_iff_forall_ne_some.2 fun a ha => by
@@ -86,9 +84,7 @@ theorem openAns_hMsg {w : Plant} {raw : CtrTab} {sd : List GoodDigest} {sw : Wor
     rw [← (S2795.Red.decodeBy_spec ha).2, tag_root] at ht; exact absurd ht (by decide)
   have n4 : wotsFrame q = none := Option.eq_none_iff_forall_ne_some.2 fun a ha => by
     rw [← (S2795.Red.decodeBy_spec ha).2, tag_wots] at ht; exact absurd ht (by decide)
-  have n5 : leafFrame q = none := Option.eq_none_iff_forall_ne_some.2 fun a ha => by
-    rw [PkACD.leafFrame_spec ha, PkACD.queryTag_wireLeaf2] at ht; exact absurd ht (by decide)
-  unfold openAns; rw [n1]; dsimp only; rw [n2]; dsimp only; rw [n3]; dsimp only; rw [n4]; dsimp only; rw [n5]
+  unfold openAns; rw [n1]; dsimp only; rw [n2]; dsimp only; rw [n3]; dsimp only; rw [n4]
 
 section
 variable {w : Plant} {pa : PrfTab} {pm : MsgTab} {raw : CtrTab} (hpa : pa ∈ support (prfGiven w)) {base : Hash}
@@ -147,13 +143,13 @@ theorem end_le (hT : TreesOk w.sr) (Q : Nat) (a : Option (Forgery Sizes69)) (log
     · exact .inl hb
     rcases extract hpa pm base hT st'.sigs st'.checks f.message f.signature (fun x hx => (hi'.sigs x hx).1) (fun ch hch => (hi'.checks ch hch).2) hver
       (fun x hx e => hnew (by rw [← (Prod.mk.inj e).1, ← (Prod.mk.inj e).2]; exact (hi'.sigs x hx).2))
-      (fun q hq => (hk q hq).imp id fun a => a.imp (fun ⟨r, m, e, _⟩ => by rw [e, hMsgFrameM_wireHMsg]; rfl) fun a => a.2) with h1 | ⟨r, g, hq, hd, hcov, hal, hn⟩
+      (fun q hq => (hk q hq).imp id fun a => a.imp (fun ⟨r, m, e, _⟩ => by rw [e, hMsgFrame96_wireHMsg96]; rfl) fun a => a.2) with h1 | ⟨r, g, hq, hd, hcov, hal, hn⟩
     · exact .inl h1
-    · refine .inr ⟨(r, f.message, planted w.key (w.tab pa pm raw) base (wireHMsg (widen r) f.message)), ?_, g, hd, hal, hcov, hn⟩
+    · refine .inr ⟨(r, f.message, planted w.key (w.tab pa pm raw) base (wireHMsg96 r f.message)), ?_, g, hd, hal, hcov, hn⟩
       rcases hk _ hq with a | ⟨r', m', e, a⟩ | ⟨a, -⟩
-      · rw [openAns_hMsg (hMsgFrameM_wireHMsg _ _)] at a; cases a
-      · obtain ⟨e1, rfl⟩ := wireHMsg_inj e; obtain rfl := widen_inj e1; exact a
-      · rw [hMsgFrameM_wireHMsg] at a; cases a
+      · rw [openAns_hMsg (hMsgFrame96_wireHMsg96 _ _)] at a; cases a
+      · obtain ⟨rfl, rfl⟩ := wireHMsg96_inj e; exact a
+      · rw [hMsgFrame96_wireHMsg96] at a; cases a
   rw [e2]; simp [hwin]
 
 /-- **Fixed secrets, fixed hash.** -/

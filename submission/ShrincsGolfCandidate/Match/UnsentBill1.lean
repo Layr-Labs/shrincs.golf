@@ -170,8 +170,8 @@ section
 variable {t : STree} {v : CircuitVals} {f : TimeN → BitVec 256}
 
 theorem two_of_LA {k i i' : Nat} {a b : Node} (hi : i ≠ i') (ha : LV t (LogA v f t) k i a) (hb : LV t (LogA v f t) k i' b) : TwoIn f a b := by
-  obtain ⟨n, x, y, o, j, h1, h2⟩ := ha
-  obtain ⟨n', x', y', o', j', h1', h2'⟩ := hb
+  obtain ⟨n, x, y, z, o, j, h1, h2⟩ := ha
+  obtain ⟨n', x', y', z', o', j', h1', h2'⟩ := hb
   refine ⟨j, j', fun e => hi ?_, h2.symm, h2'.symm⟩
   rw [e] at h1
   exact (PkB.ask_inj o o' (Option.some.inj (h1.symm.trans h1'))).2.1
@@ -189,10 +189,10 @@ theorem callA_inputs {c : NodeCall} (hk : c.Ok) (h : c.q ∈ callsOf v f c.t) :
     (∃ u, c.t.inputs c.k c.i = some u ∧ labelNode v u.1 = c.a ∧ labelNode v u.2 = c.b) ∨ c.t.inputs c.k c.i = none ∧ TwoIn f c.a c.b := by
   rcases hu : c.t.up with _ | w
   · rw [callsOf_none hu] at h; exact call_inputs hk h
-  rcases (logA_up v f hu).2 _ h with (⟨k, i, n, u, o, hi, e⟩ | ⟨k, i, a, b, o, hi, e, ha, hb⟩) | ⟨a, b, e, -⟩
-  · obtain ⟨rfl, rfl, -, e1, e2⟩ := PkB.ask_inj hk o e
+  rcases (logA_up v f hu).2 _ h with (⟨k, i, n, u, z, o, hi, e⟩ | ⟨k, i, a, b, o, hi, e, ha, hb⟩) | ⟨a, b, e, -⟩
+  · obtain ⟨rfl, rfl, -, e1, e2, -⟩ := PkB.ask_inj hk o e
     exact .inl ⟨u, hi, e1.symm, e2.symm⟩
-  · obtain ⟨rfl, rfl, -, rfl, rfl⟩ := PkB.ask_inj hk o e
+  · obtain ⟨rfl, rfl, -, rfl, rfl, -⟩ := PkB.ask_inj hk o e
     exact .inr ⟨hi, two_of_LA (by omega) ha hb⟩
   · exact absurd e (node_ne_msg _ _ _ _)
 
@@ -208,9 +208,9 @@ theorem msgA_inputs {w : WotsLeaf} {n : Nat} (hn : n < 2 ^ 24) {a b : Node} (h :
     have e1 := PkACD.queryTag_node c
     rw [e, PkACD.queryTag_wotsQuery] at e1
     exact absurd e1 (by decide)
-  rcases (logA_up v f hu).2 _ h with (⟨k, i, n, u, o, hi, e⟩ | ⟨k, i, a, b, o, hi, e, -⟩) | ⟨a', b', e, ha, hb⟩
-  · exact absurd e.symm (key ⟨t, _, _, _, _, _⟩)
-  · exact absurd e.symm (key ⟨t, _, _, _, _, _⟩)
+  rcases (logA_up v f hu).2 _ h with (⟨k, i, n, u, z, o, hi, e⟩ | ⟨k, i, a, b, o, hi, e, -⟩) | ⟨a', b', e, ha, hb⟩
+  · exact absurd e.symm (key ⟨t, _, _, _, _, _, _⟩)
+  · exact absurd e.symm (key ⟨t, _, _, _, _, _, _⟩)
   · obtain ⟨-, -, rfl, rfl⟩ := PkACD.wotsQuery_inj hn (by decide) e
     exact two_of_LA (by decide) ha hb
 end

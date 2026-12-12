@@ -25,20 +25,20 @@ theorem covL_mono (a b : List GoodDigest) (g : GoodDigest) (h : ∀ y ∈ a, y �
 /-- `P` is the digest game of a key with usable positions `S`. -/
 structure IsKey (S : Finset HTPos) (P : Prm Salt GoodDigest) : Prop where
   line : ∀ r i, P.line r i = r + (i : Salt)
-  r0 : ∀ r, Pr[= r | P.r0Dist] = ((2 : ℝ≥0∞) ^ ShrincsGolfCandidate.S2769.SALT_BITS)⁻¹
+  r0 : ∀ r, Pr[= r | P.r0Dist] = ((2 : ℝ≥0∞) ^ 96)⁻¹
   acc : P.accProb = ((wgt S * Fintype.card Choice * HMSG_MULT : Nat) : ℝ≥0∞) / 2 ^ 256
   dist : 0 < wgt S → ∀ g : GoodDigest, Pr[= g | P.dist] =
     if g.pos ∈ S then (g.pos.slot : ℝ≥0∞) / ((wgt S * Fintype.card Choice : Nat) : ℝ≥0∞) else 0
 
 /-- Signed digests, with the allowance for early ones. -/
-noncomputable def tape (P : Prm Salt GoodDigest) : ProbComp (List GoodDigest) := sampleList P.dist (LIFETIME + EARLY_CAPM)
+noncomputable def tape (P : Prm Salt GoodDigest) : ProbComp (List GoodDigest) := sampleList P.dist (LIFETIME + EARLY_CAP)
 
 /-- Charge per query outside the digest hash, value per query, second moment. -/
 noncomputable def cE : ℝ≥0∞ := ofQ Sheet.c
 /-- What the digest game needs at weight `M`: value `B` per query and second moment `m₂` of the coverage. -/
 def WFacts (M : Nat) (B m₂ : ℝ≥0∞) : Prop :=
   ∀ (S : Finset HTPos) (P : Prm Salt GoodDigest), IsKey S P → M ≤ wgt S →
-    MaxFormHyp P covL LIFETIME EARLY_CAPM cE B ∧ Cov2Hyp P covL LIFETIME EARLY_CAPM m₂
+    MaxFormHyp P covL LIFETIME EARLY_CAP cE B ∧ Cov2Hyp P covL LIFETIME EARLY_CAP m₂
 
 /-- **Firewall**: coverage that is not direct, down to the weight of the weak tier. -/
 def FireFact : Prop := ∀ (S : Finset HTPos) (P : Prm Salt GoodDigest), IsKey S P → Sheet.Zw ≤ wgt S →

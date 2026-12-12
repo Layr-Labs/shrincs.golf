@@ -3,11 +3,11 @@ set_option Elab.async false
 /-! # Round 0, two leaves (`PairEL1.lean`) -/
 namespace P512G
 set_option maxRecDepth 1000000
-/- Code (5,6,8,8), leaves that part at level 0. -/
-clit B00 := gTB N0 [5,6,8,8] 0
-clit C00 := gTC N0 [5,6,8,8] 0
-theorem B00_eq : gTB N0 [5,6,8,8] 0 = B00 := e5_eq _ _ (by decide +kernel)
-theorem C00_eq : gTC N0 [5,6,8,8] 0 = C00 := e6_eq _ _ (by decide +kernel)
+/- Code (4,6,8,8), leaves that part at level 0. -/
+clit B00 := gTB N0 [4,6,8,8] 0
+clit C00 := gTC N0 [4,6,8,8] 0
+theorem B00_eq : gTB N0 [4,6,8,8] 0 = B00 := e5_eq _ _ (by decide +kernel)
+theorem C00_eq : gTC N0 [4,6,8,8] 0 = C00 := e6_eq _ _ (by decide +kernel)
 end P512G
 /-! Checked tables (made by gen.py) -/
 namespace P512G

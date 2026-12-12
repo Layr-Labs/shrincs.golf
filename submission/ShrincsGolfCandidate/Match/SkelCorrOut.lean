@@ -52,8 +52,9 @@ theorem fts_lt (p : HTPos) {j : Nat} (hj : j < p.uLog) : j < N_MERKLE := by
 /-- Sent nodes of layer `l`. -/
 def blk (o : Nat → LayerOut) (l : Nat) : List Node := if l = 3 then ((o 3).path.drop 1).dropLast else (o l).path.drop 1
 theorem sent_eq (f : FtsOut) (o : Nat → LayerOut) : sentNodes f o = f.path ++ blk o 0 ++ blk o 1 ++ blk o 2 ++ blk o 3 := rfl
-theorem out_hi (r : MRVal) (p : HTPos) (f : FtsOut) (o : Nat → LayerOut) : (mkSig r p f o).hi = fun j => ((sentNodes f o).getD j.val 0).toNat / 2 ^ 120 := by rw [mkSig]
-theorem out_stream (r : MRVal) (p : HTPos) (f : FtsOut) (o : Nat → LayerOut) : (mkSig r p f o).stream = streamOf p (sentNodes f o) := by rw [mkSig]
+theorem out_hi (r : RVal) (p : HTPos) (f : FtsOut) (o : Nat → LayerOut) : (mkSig r p f o).hi = fun j => ((sentNodes f o).getD j.val 0).toNat / 2 ^ 120 := by rw [mkSig]
+theorem out_stream (r : RVal) (p : HTPos) (f : FtsOut) (o : Nat → LayerOut) :
+    (mkSig r p f o).stream = streamOf p (sentNodes f o) (o 1).nonce (o 3).nonce := by rw [mkSig]
 
 theorem cval_in (h : Hash) (seed : BitVec 128) (l tree lf c : Nat) : ∀ n, InChain (cval h seed l tree lf c n)
   | 0 => by rw [cval]; split_ifs <;> exact start_in _ _ _
@@ -64,21 +65,17 @@ theorem cval_in (h : Hash) (seed : BitVec 128) (l tree lf c : Nat) : ∀ n, InCh
     · rw [foldchain_add, Scheme.Fold.foldChainM, evalWithAnswerFn_bind]; exact inChain_chainNodeOf _
 
 section
-variable {h : Hash} {seed : BitVec 128} {gd : GoodDigest} (r : MRVal) {f : FtsOut} {q : VT × VT} (hf : FMade h seed gd f q) {o : Nat → LayerOut} {msg : Nat → Node × Node}
+variable {h : Hash} {seed : BitVec 128} {gd : GoodDigest} (r : RVal) {f : FtsOut} {q : VT × VT} (hf : FMade h seed gd f q) {o : Nat → LayerOut} {msg : Nat → Node × Node}
   {ds : Nat → List Nat} {w : Nat → VT × VT} (hm : ∀ l < 4, Made h seed gd.pos l (msg l) (o l) (ds l) (w l))
 include hm
 
 theorem path_len {l : Nat} (hl : l < 4) : (o l).path.length = lvls l (gd.pos.leafAt l) + 2 := by
-  rw [(hm l hl).path, List.length_cons, (path_fwd h hl (leafAt_lt _ l hl) (hm l hl).pair).1]
+  rw [(hm l hl).path]; exact (path_fwd h hl (leafAt_lt _ l hl) (hm l hl).pair).1
 theorem path_in {l : Nat} (hl : l < 4) : ∀ x ∈ (o l).path, InMerkle x := by
-  intro x hx
-  rw [(hm l hl).path] at hx
-  rcases List.mem_cons.1 hx with rfl | hx
-  · exact (Scheme.Fold.inLeaf_leafVal _ _ _ _ _).inMerkle
-  · exact (path_fwd h hl (leafAt_lt _ l hl) (hm l hl).pair).2.2.1 x hx
-/-- The sibling leaf at the head of the path is in the leaf range of its layer. -/
-theorem path_head_in {l : Nat} (hl : l < 4) : InLeaf l ((o l).path.getD 0 0) := by
-  rw [(hm l hl).path, List.getD_cons_zero]; exact Scheme.Fold.inLeaf_leafVal _ _ _ _ _
+  rw [(hm l hl).path]; exact (path_fwd h hl (leafAt_lt _ l hl) (hm l hl).pair).2.2.1
+theorem non_lt_lim {l : Nat} (hl : l < 4) : (o l).nonce < nonLim gd.pos l := by
+  rw [(hm l hl).nonce]; unfold nonLim; simp only [hl, true_and]
+  exact (path_fwd h hl (leafAt_lt _ l hl) (hm l hl).pair).2.1
 
 theorem blk_len {l : Nat} (hl : l < 4) : (blk o l).length = layLen gd.pos l := by
   have e := path_len hm hl
@@ -130,13 +127,19 @@ theorem sib_lay {l : Nat} (hl : l < 4) {j : Nat} (hj : j < layLen gd.pos l) (cur
     sibAt gd.pos (mkSig r gd.pos f o) (laySlot gd.pos l + j) cur = (o l).path.getD (j + 1) 0 := by
   rw [← slot_lay gd.pos hl hj, ← sent_lay hf hm hl hj] at ha
   rw [← sent_lay hf hm hl hj]
-  exact sibAt_fwd (out_hi r gd.pos f o) (out_stream r gd.pos f o) (slot_lt _ hl hj) cur ha
+  exact sibAt_fwd (out_hi r gd.pos f o) (out_stream r gd.pos f o) (non_lt_lim hm (by decide)) (non_lt_lim hm (by decide)) (slot_lt _ hl hj) cur ha
+
+theorem out_non_lo {l : Nat} (hl : l < 4) : (mkSig r gd.pos f o).non l = (o l).nonce % mNonce l := by
+  unfold ParsedSig.non; rw [dif_pos (by omega)]; exact if_pos hl
+
+theorem out_pad : padOK gd.pos (mkSig r gd.pos f o) = true :=
+  pad_fwd (out_stream r gd.pos f o) (non_lt_lim hm (by decide)) (non_lt_lim hm (by decide))
+    (out_non_lo r hf hm (by decide)) (out_non_lo r hf hm (by decide))
 
 theorem out_sent {l : Nat} (hl : l < 4) : Sent gd.pos (mkSig r gd.pos f o) (((o 3).path.getLastD 0).toNat / 2 ^ mBit 3 1) l (o l) where
   ctr := by rw [dif_pos hl]; rfl
-  non := by
-    unfold ParsedSig.non; rw [dif_pos (by omega)]
-    exact if_pos hl
+  non := nonFull_fwd hl (out_stream r gd.pos f o) (non_lt_lim hm (by decide)) (non_lt_lim hm (by decide))
+    (non_lt_lim hm hl) (out_non_lo r hf hm hl) (fun h => h ▸ rfl) (fun h => h ▸ rfl)
   rem := by unfold ParsedSig.carried; rw [dif_pos hl]; rfl
   chain := fun c hc => chain_lay r hf hm hl hc
   sib := fun j hj cur ha => by
@@ -146,7 +149,6 @@ theorem out_sent {l : Nat} (hl : l < 4) : Sent gd.pos (mkSig r gd.pos f o) (((o 
       have hb : layBits 3 (gd.pos.leafAt 3) (lvls 3 (gd.pos.leafAt 3) + 1) = mBit 3 1 := by
         have e1 := lvls_len 3 (gd.pos.leafAt 3)
         have e2 : pathLen 3 (gd.pos.leafAt 3) = lvls 3 (gd.pos.leafAt 3) + 2 := by omega
-        have e3 : 8 ≤ pathLen 3 (gd.pos.leafAt 3) := by have := Bind2.shallow_lt 3 (gd.pos.leafAt 3); unfold pathLen; rw [show htHeight 3 = 9 from rfl]; omega
         unfold layBits; rw [if_neg (by omega)]; congr 1; omega
       rw [hb] at ha
       rw [top_last hf hm]; exact topJoin_fwd ha
@@ -167,16 +169,16 @@ theorem out_fts : evalWithAnswerFn h (ftsVerifyM gd (mkSig r gd.pos f o)) = f.to
     exact List.getD_append _ _ _ _ (by rw [edges_len hf hm]; exact hi)
   · rw [← slot_fts _ hj, ← sent_fts (o := o) hf hj] at ha
     rw [← sent_fts (o := o) hf hj]
-    exact sibAt_fwd (out_hi r gd.pos f o) (out_stream r gd.pos f o) (fts_lt _ hj) cur ha
+    exact sibAt_fwd (out_hi r gd.pos f o) (out_stream r gd.pos f o) (non_lt_lim hm (by decide)) (non_lt_lim hm (by decide)) (fts_lt _ hj) cur ha
 
 theorem out_encodable : Encodable (mkSig r gd.pos f o) := by
   have hR := rounds_in h seed gd 15 le_rfl []
   refine ⟨fun l => (hm l.val l.isLt).ctr, fun t => ?_, authTop_rem (top_in hf hm), fun l => ?_, ?_, fun i => ?_, fun j => ?_⟩
-  · change (if t.val < 4 then (o t.val).nonce else f.nonce) < _
+  · change (if t.val < 4 then (o t.val).nonce % mNonce t.val else f.nonce) < _
     split_ifs with ht
-    · rw [(hm _ ht).nonce]; exact (path_fwd h ht (leafAt_lt _ _ ht) (hm _ ht).pair).2.1
+    · exact Nat.mod_lt _ (by have h := t.isLt; interval_cases t.val <;> decide)
     · rw [show t.val = 4 by omega]; exact (fpath h hf).2.1
-  · exact auth0_rem l.isLt (path_head_in hm l.isLt)
+  · exact auth0_rem l.isLt (getD_in (by decide) (path_in hm l.isLt) _)
   · change InStep1 f.guard; rw [hf.guard]; exact hR.1
   · refine getD_in zero_chain (fun x hx => ?_) _
     have hc : ∀ l < 4, ∀ x ∈ (o l).chains, InChain x := fun l hl x hx => by

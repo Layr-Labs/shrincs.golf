@@ -34,16 +34,13 @@ theorem calls_foldChainM (h : Hash) (l tree lf ch : Nat) (es : List Node) : ∀ 
   | 0, _, _ => rfl
   | n + 1, st, nd => by rw [Fold.foldChainM, calls_bind, calls_hQuery, calls_foldChainM h l tree lf ch es n]; omega
 
-theorem calls_htLeafM_ge (h : Hash) (l tree lf : Nat) (co : List Nat) : htL l * (htW l - 1) ≤ calls h (htLeafM l tree lf co []) := by
+theorem calls_htLeafTipsM_ge (h : Hash) (l tree lf : Nat) (co : List Nat) : htL l * (htW l - 1) ≤ calls h (htLeafTipsM l tree lf co) := by
   have e : S2769.Fold.foldA l + 3 = htL l := by unfold S2769.Fold.foldA htL; split <;> omega
-  rw [htLeafM, calls_bind, calls_bind, ← e, Nat.add_mul, ← Nat.add_assoc]
-  refine le_trans (Nat.add_le_add (calls_seqM_ge h _ _ fun c _ => ?_) (calls_seqM_ge h _ _ fun c _ => ?_)) (Nat.le_add_right _ _)
-  · rw [calls_bind, calls_bind, calls_htChainM, calls_htChainM]
-    exact le_trans (by simp) (Nat.le_add_right _ _)
-  · rw [calls_bind, calls_bind, calls_foldChainM, calls_foldChainM]
-    exact le_trans (by simp) (Nat.le_add_right _ _)
+  rw [htLeafTipsM, calls_bind, ← e, Nat.add_mul]
+  exact Nat.add_le_add (calls_seqM_ge h _ _ fun c _ => by rw [calls_htChainM])
+    (calls_seqM_ge h _ _ fun c _ => by rw [calls_foldChainM])
 
-theorem calls_htLeavesM_ge (h : Hash) (seed : BitVec 128) (tree : Nat) : 103 * (4 * (htL 3 * (htW 3 - 1))) ≤ calls h (htLeavesM seed 3 tree none []) := by
+theorem calls_htLeavesM_ge (h : Hash) (seed : BitVec 128) (tree : Nat) : 103 * (4 * (htL 3 * (htW 3 - 1))) ≤ calls h (htLeavesM seed 3 tree none) := by
   rw [htLeavesM, calls_bind]
   refine le_trans (calls_seqM_ge h (nGrps 3) 0 fun g hg => ?_) (Nat.le_add_right _ _)
   have hg : g < 103 := by simpa [nGrps, htN] using hg
@@ -51,7 +48,10 @@ theorem calls_htLeavesM_ge (h : Hash) (seed : BitVec 128) (tree : Nat) : 103 * (
   have e : grpLeaves 3 g = 4 := by unfold grpLeaves; simp only [htN]; omega
   refine le_trans ?_ (Nat.le_add_left _ _)
   conv_lhs => rw [← e]
-  exact calls_seqM_ge h _ _ fun j _ => calls_htLeafM_ge h 3 tree _ _
+  exact calls_seqM_ge h _ _ fun j _ => by
+    change htL 3 * (htW 3 - 1) ≤ calls h (htLeafTipsM 3 tree (4 * g + j) _ >>= fun ts => pure (ts, []))
+    rw [calls_bind]
+    exact le_trans (calls_htLeafTipsM_ge h 3 tree _ _) (Nat.le_add_right _ _)
 
 theorem floor_num : Q_MIN ≤ 103 * (4 * (htL 3 * (htW 3 - 1))) := by decide +kernel
 

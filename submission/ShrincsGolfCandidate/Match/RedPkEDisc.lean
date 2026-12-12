@@ -106,18 +106,11 @@ theorem depth_parent_lt (s : Site) {u : Label} (hu : u ∈ parents s) : labelDep
         refine this.trans_lt ?_
         change 55 < (if ci.val < Fold.foldA l.val then 1 else 100) + st.val
         rw [if_neg h1]; omega
-  | htLeaf l tr lf =>
-    obtain ⟨j, _, rfl⟩ := List.mem_map.1 hu
-    have := labelDepth_end l tr lf ⟨Fold.foldA l.val + j.val, by have := (foldShape l).1; omega⟩
-    rw [if_neg (by dsimp only; omega)] at this
-    change _ < 200; omega
 
 /-! ### Description -/
 
 /-- Value after `st` steps of chain `ci` of leaf `w`. -/
 def ChainK (sw : Words) (w : WotsLeaf) (ci st : Nat) : Prop := ∃ ds, sw w = some ds ∧ htW w.l.val - 1 - ds.getD ci 0 ≤ st
-/-- The leaf or its sibling has signed. -/
-def LeafK (sw : Words) (l : Fin 4) (tree : TreeN l.val) (lf : Nat) : Prop := ∃ lf' : Fin (htN l.val), (sw ⟨l, tree, lf'⟩).isSome ∧ lf'.val / 2 = lf / 2
 
 /-- Closed form of `Disclosed`. -/
 def DiscK (sd : List GoodDigest) (sw : Words) : Label → Prop
@@ -128,7 +121,6 @@ def DiscK (sd : List GoodDigest) (sw : Words) : Label → Prop
   | .inr (.bgsEdge pos r ow d i st) => EdgeK (posU pos.val) (hist sd pos.val) r.val ow.val d.val i.val (st.val + 1)
   | .inr (.bgsNode pos r ow d i _) => EdgeK (posU pos.val) (hist sd pos.val) r.val ow.val (d.val - 1) i.val 0
   | .inr (.htF l tree lf ci st) => ChainK sw ⟨l, tree, lf⟩ ci.val (st.val + 1)
-  | .inr (.htLeaf l tree lf) => LeafK sw l tree lf.val
 
 variable {sd : List GoodDigest} {sw : Words}
 
@@ -168,13 +160,6 @@ theorem discK_chain (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (ci 
   | 0, _ => Iff.rfl
   | _ + 1, _ => Iff.rfl
 
-theorem auth0Site_eq (w : WotsLeaf) : ∃ lf : Fin (htN w.l.val), auth0Site w = .htLeaf w.l w.tree lf ∧ lf.val = w.leaf.val ^^^ 1 := by
-  have h : w.leaf.val ^^^ 1 < htN w.l.val := by
-    have h2 := (leaf_pairs w.l.val w.l.isLt).2
-    have := xor_one_lt (n := htN w.l.val / 2) (lt_of_lt_of_eq w.leaf.isLt (by omega))
-    omega
-  exact ⟨⟨_, h⟩, dif_pos h, rfl⟩
-
 /-- Every sent value is in the description. -/
 theorem discK_of_sent {u : Label} (h : Sent sd sw u) : DiscK sd sw u := by
   cases h with
@@ -187,9 +172,6 @@ theorem discK_of_sent {u : Label} (h : Sent sd sw u) : DiscK sd sw u := by
   | chain w ci st hst h =>
     obtain ⟨ds, e, hs⟩ := h
     exact (discK_chain ..).2 ⟨ds, e, hs.le⟩
-  | sib w h =>
-    obtain ⟨lf, e, hl⟩ := auth0Site_eq w
-    rw [e]; exact ⟨w.leaf, h, by rw [hl, xor_one_div]⟩
 
 /-- The description is closed under hashing. -/
 theorem discK_end (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (c : Fin (htL l.val)) :
@@ -214,7 +196,6 @@ theorem discK_step (s : Site) (h : ∀ u ∈ parents s, DiscK sd sw u) : DiscK s
   | htF l tree lf ci st =>
     obtain ⟨ds, e, hs⟩ := (discK_chain ..).1 (h _ List.mem_cons_self)
     exact ⟨ds, e, hs.trans (Nat.le_succ _)⟩
-  | htLeaf l tree lf => exact ⟨lf, (discK_end ..).1 (h _ (List.mem_map_of_mem (List.mem_finRange 0))), rfl⟩
 
 theorem forall_pair {p : Label → Prop} {a b : Label} (ha : p a) (hb : p b) : ∀ u ∈ [a, b], p u := by
   intro u hu
@@ -226,13 +207,6 @@ theorem forall_pair {p : Label → Prop} {a b : Label} (ha : p a) (hb : p b) : �
 theorem edgeK_tops {pos : PosN} {r : Fin 15} {ow : OwnerN pos.val r.val} (k : known (posU pos.val) (hist sd pos.val) r.val ow.val) :
     ∀ u ∈ [topEdge pos r ow 0, topEdge pos r ow 1], DiscK sd sw u :=
   forall_pair ((discK_edgeEnd ..).2 (edgeK_of_known r.isLt Nat.two_pos k)) ((discK_edgeEnd ..).2 (edgeK_of_known r.isLt Nat.one_lt_two k))
-
-theorem chainK_ends {l : Fin 4} {tree : TreeN l.val} {lf : Fin (htN l.val)} (h : (sw ⟨l, tree, lf⟩).isSome) :
-    ∀ u ∈ parents (.htLeaf l tree lf), DiscK sd sw u := by
-  obtain ⟨ds, e⟩ := Option.isSome_iff_exists.1 h
-  intro u hu
-  obtain ⟨c, _, rfl⟩ := List.mem_map.1 hu
-  exact (discK_chain ..).2 ⟨ds, e, Nat.sub_le _ _⟩
 
 /-- If a step has a known chain value, all its inputs are known. -/
 theorem fold_known {l : Fin 4} {tree : TreeN l.val} {lf : Fin (htN l.val)} {ci : Fin (htL l.val)} {st : Fin (htW l.val - 1)} (h : ChainK sw ⟨l, tree, lf⟩ ci.val st.val) :
@@ -293,14 +267,6 @@ theorem sent_or_step : ∀ u, DiscK sd sw u → Sent sd sw u ∨ ∃ s, u = .inr
     rcases Nat.eq_or_lt_of_le hs with hs | hs
     · exact .inl (.chain ⟨l, tree, lf⟩ ci (st.val + 1) st.isLt ⟨ds, e, hs⟩)
     · exact .inr ⟨_, rfl, fold_known ⟨ds, e, Nat.lt_succ_iff.1 hs⟩⟩
-  | .inr (.htLeaf l tree lf), h => by
-    obtain ⟨lf', hs, e⟩ := h
-    by_cases e' : lf' = lf
-    · subst e'; exact .inr ⟨_, rfl, chainK_ends hs⟩
-    · refine .inl ?_
-      obtain ⟨x, hx, hx'⟩ := auth0Site_eq ⟨l, tree, lf'⟩
-      have : x = lf := Fin.ext (hx'.trans ((sib_iff _ _).2 ⟨e, fun a => e' (Fin.ext a)⟩))
-      rw [← this, ← hx]; exact .sib _ hs
 
 theorem disclosed_of_discK (u : Label) (h : DiscK sd sw u) : Disclosed sd sw u := by
   induction hn : labelDepth u using Nat.strong_induction_on generalizing u with
@@ -327,8 +293,9 @@ theorem disclosed_guard (pos ow x st hst) : Disclosed sd sw (guardLabel pos ow x
 /-- Chain values of a hypertree leaf: those at or after the one that its word opened. -/
 theorem disclosed_chain (l tree lf ci st hst) : Disclosed sd sw (chainLabel l tree lf ci st hst) ↔
     ∃ ds, sw ⟨l, tree, lf⟩ = some ds ∧ htW l.val - 1 - ds.getD ci.val 0 ≤ st := (disclosed_iff _).trans (discK_chain ..)
-/-- **A leaf is disclosed exactly when it or its sibling has signed.** -/
-theorem disclosed_htLeaf (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) : Disclosed sd sw (.inr (.htLeaf l tree lf)) ↔ LeafK sw l tree lf.val := disclosed_iff _
+/-- An absorbing chain end is disclosed exactly when its leaf has signed. -/
+theorem disclosed_end (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (c : Fin (htL l.val)) :
+    Disclosed sd sw (endLabel l tree lf c) ↔ (sw ⟨l, tree, lf⟩).isSome := (disclosed_iff _).trans (discK_end l tree lf c)
 
 theorem hist_pos {pos : Nat} (h : (hist sd pos).Nonempty) : ∃ p : HTPos, p.nat = pos ∧ hist sd pos = histAt sd p ∧ posU pos = p.U := by
   obtain ⟨_, p, rfl, _⟩ := h
@@ -381,9 +348,11 @@ theorem pub_sub (hc : SignedConsistent sd sw) (w : WotsLeaf) : Pub sd sw w.sub �
         rw [show t = ⟨htTree (w.l.val - 1) g.pos.nat, htTree_lt (by omega) (HTPos.nat_lt g.pos)⟩ from Fin.ext ht]; exact hs
       exact key _ e1
 
-/-- The two values below a nonce node: two sibling leaves, or the two chain ends on top of a round-0 owner. -/
+/-- The first two values below a nonce node: two absorbing chain ends of a leaf, or the two chain ends on top of a round-0 owner. -/
 theorem inputs_cases {t : STree} {k i : Nat} {u : Label × Label} (hu : t.inputs k i = some u) :
-    (∃ l tree, t = .ht l tree ∧ ∃ a b : Fin (htN l.val), a.val / 2 = b.val / 2 ∧ a ≠ b ∧ u = (.inr (.htLeaf l tree a), .inr (.htLeaf l tree b))) ∨
+    (∃ l tree, t = .ht l tree ∧ ∃ lf : Fin (htN l.val),
+        u = (endLabel l tree lf ⟨Fold.foldA l.val, by have := (foldShape l).1; omega⟩,
+             endLabel l tree lf ⟨Fold.foldA l.val + 1, by have := (foldShape l).1; omega⟩)) ∨
       ∃ pos, t = .fts pos ∧ ∃ o : OwnerN pos.val 0, u = (topEdge pos 0 o 0, topEdge pos 0 o 1) := by
   cases t with
   | ht l tree =>
@@ -391,12 +360,7 @@ theorem inputs_cases {t : STree} {k i : Nat} {u : Label × Label} (hu : t.inputs
     unfold STree.inputs at hu
     dsimp only at hu
     split_ifs at hu with h
-    obtain ⟨h1, h2, h3⟩ := h
-    have h4 := (leaf_pairs l.val l.isLt).1
-    refine ⟨⟨_, h2⟩, ⟨_, h3⟩, ?_, fun e => ?_, (Option.some.inj hu).symm⟩
-    · dsimp only; unfold leafAtIdx; rcases h1 with ⟨rfl, h1⟩ | ⟨rfl, h1⟩ <;> simp <;> omega
-    · have e := congrArg Fin.val e
-      dsimp only at e; unfold leafAtIdx at e; rcases h1 with ⟨rfl, h1⟩ | ⟨rfl, h1⟩ <;> simp at e <;> omega
+    exact ⟨⟨leafAtIdx l.val k i, h.2⟩, (Option.some.inj hu).symm⟩
   | fts pos =>
     refine .inr ⟨pos, rfl, ?_⟩
     unfold STree.inputs at hu
@@ -407,19 +371,17 @@ theorem inputs_cases {t : STree} {k i : Nat} {u : Label × Label} (hu : t.inputs
 /-- D2. In an unpublished tree every value below a nonce node is hidden. -/
 theorem low_hidden (_hc : SignedConsistent sd sw) {t : STree} (ht : ¬ Pub sd sw t) {k i : Nat} {u : Label × Label} (hu : t.inputs k i = some u) :
     ¬ Disclosed sd sw u.1 ∧ ¬ Disclosed sd sw u.2 := by
-  rcases inputs_cases hu with ⟨l, tree, rfl, a, b, -, -, rfl⟩ | ⟨pos, rfl, o, rfl⟩
-  · have key : ∀ x, ¬ Disclosed sd sw (.inr (.htLeaf l tree x)) := fun x h => by
-      obtain ⟨lf, hs, _⟩ := (disclosed_htLeaf ..).1 h
-      exact ht (.inr ⟨lf, hs⟩)
-    exact ⟨key a, key b⟩
+  rcases inputs_cases hu with ⟨l, tree, rfl, lf, rfl⟩ | ⟨pos, rfl, o, rfl⟩
+  · have key : ∀ c, ¬ Disclosed sd sw (endLabel l tree lf c) := fun c h => ht (.inr ⟨lf, (disclosed_end ..).1 h⟩)
+    exact ⟨key _, key _⟩
   · exact ⟨fun h => ht (edgeK_nonempty ((disclosed_edgeEnd ..).1 h) Nat.two_pos), fun h => ht (edgeK_nonempty ((disclosed_edgeEnd ..).1 h) Nat.one_lt_two)⟩
 
 /-- D2. One of the two is disclosed without the other only at a round-0 owner, after `HalfBad`. -/
 theorem low_half (_hc : SignedConsistent sd sw) {t : STree} {k i : Nat} {u : Label × Label} (hu : t.inputs k i = some u)
     (h : ¬ (Disclosed sd sw u.1 ↔ Disclosed sd sw u.2)) : HalfBad sd := by
-  rcases inputs_cases hu with ⟨l, tree, rfl, a, b, e, -, rfl⟩ | ⟨pos, rfl, o, rfl⟩
+  rcases inputs_cases hu with ⟨l, tree, rfl, lf, rfl⟩ | ⟨pos, rfl, o, rfl⟩
   · refine absurd ?_ h
-    rw [disclosed_htLeaf, disclosed_htLeaf]; unfold LeafK; rw [e]
+    rw [disclosed_end, disclosed_end]
   · by_contra hH
     refine h ((disclosed_edgeEnd ..).trans (Iff.trans ?_ (disclosed_edgeEnd ..).symm))
     exact ⟨fun h => (edgeK_top_pair o.isLt Nat.two_pos Nat.one_lt_two h).resolve_right fun a => hH (halfBad_of_some a),

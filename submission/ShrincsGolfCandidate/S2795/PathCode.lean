@@ -21,7 +21,7 @@ instance : Nonempty Om0 := ⟨0⟩
 instance : Nonempty Om1 := ⟨0⟩
 
 theorem f4 (p : Fin 4 → Prop) : (∀ j, p j) ↔ p 0 ∧ p 1 ∧ p 2 ∧ p 3 := by rw [Fin.forall_fin_succ, Fin.forall_fin_succ, Fin.forall_fin_succ, Fin.forall_fin_succ]; simp
-private theorem cap0_ok : ∀ w : Om0, ∀ j : Fin 4, dg0 w j ≤ (![5, 6, 8, 8] : Fin 4 → ℕ) j := by decide +kernel
+private theorem cap0_ok : ∀ w : Om0, ∀ j : Fin 4, dg0 w j ≤ (![4, 6, 8, 8] : Fin 4 → ℕ) j := by decide +kernel
 private theorem cap1_ok : ∀ w : Om1, ∀ j : Fin 4, dg1 w j ≤ (![6, 7, 7, 4] : Fin 4 → ℕ) j := by decide +kernel
 private theorem nth_eq_get {α : Type} (d : α) : ∀ (l : List α) (n : ℕ), nth d l n = P512G.get d l n
   | [], _ => rfl
@@ -30,12 +30,12 @@ private theorem nth_eq_get {α : Type} (d : α) : ∀ (l : List α) (n : ℕ), n
 private theorem g4_eq (A : P512G.T4) (a b c d : ℕ) : g4 A a b c d = P512G.g4 A a b c d := by
   unfold g4 P512G.g4; simp only [nth_eq_get]
 
-theorem code0 : CodeOK dg0 (g4 P512G.N0) 255 5 6 8 8 where
+theorem code0 : CodeOK dg0 (g4 P512G.N0) 255 4 6 8 8 where
   cap := cap0_ok
   card := card0
   wb a ha b hb c hc d hd := by
     let t : ℕ → ℕ := fun k => if k = 0 then a else if k = 1 then b else if k = 2 then c else d
-    have ht : ∀ k < 4, t k ≤ P512G.get 0 [5, 6, 8, 8] k + 1 := fun k hk => by
+    have ht : ∀ k < 4, t k ≤ P512G.get 0 [4, 6, 8, 8] k + 1 := fun k hk => by
       have : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
       rcases this with rfl | rfl | rfl | rfl <;> simp [t, P512G.get_eq] <;> omega
     have hN := P512G.cd0.N t ht
@@ -92,14 +92,14 @@ theorem lev8 : (∀ d : Fin 4, eL 8 d = ![1, 0, 0, 0] d ∧ rL 8 d = ![7, 4, 2, 
 theorem lev4 : (∀ d : Fin 4, eL 4 d = ![2, 1, 0, 0] d ∧ rL 4 d = ![6, 3, 2, 1] d) ∧ tE 4 = 3 ∧ tR 4 = 12 := by decide +kernel
 theorem ow1_eq (m W neg : ℕ) (k : List (List (List ℕ)) → ℕ) : ow1 m W neg k = k (OWT (g4 P512G.N1) 255 m W neg 6 7 7 4 ((2 ^ W) ^ 16 + 7) 4 2 1) := by
   unfold ow1 OWT; simp only [force_eq, force4_eq, force3_eq]; rfl
-theorem ow0_eq (m W neg : ℕ) (k : List (List (List ℕ)) → ℕ) : ow0 m W neg k = k (OWT (g4 P512G.N0) 255 m W neg 5 6 8 8 (2 * (2 ^ W) ^ 16 + 6) ((2 ^ W) ^ 16 + 3) 2 1) := by
+theorem ow0_eq (m W neg : ℕ) (k : List (List (List ℕ)) → ℕ) : ow0 m W neg k = k (OWT (g4 P512G.N0) 255 m W neg 4 6 8 8 (2 * (2 ^ W) ^ 16 + 6) ((2 ^ W) ^ 16 + 3) 2 1) := by
   unfold ow0 OWT; simp only [force_eq, force4_eq, force3_eq]; rfl
 /-- Grid value of the program. -/
 noncomputable def gV (N m W : ℕ) (T : ℤ) : ℤ := (gZ m (sN N) (2 ^ W) T.toNat : ℤ)
 theorem own1 (m W : ℕ) {v w S : ℕ} (hv : v + w < 8) (hS : S < 16) : (at3 (OWT (g4 P512G.N1) 255 m W 0 6 7 7 4 ((2 ^ W) ^ 16 + 7) 4 2 1) v w S : ℤ) - at3 (OWT (g4 P512G.N1) 255 m W 1 6 7 7 4 ((2 ^ W) ^ 16 + 7) 4 2 1) v w S =
     OZ dg1 ![6, 7, 7, 4] 8 (gV 255 m W) (((2 ^ W) ^ 16 : ℕ) : ℤ) v w S := own_ok code1 (fun d => by rw [(lev8.1 d).1, (lev8.1 d).2]; fin_cases d <;> simp) m W hv hS
-theorem own0 (m W : ℕ) {v w S : ℕ} (hv : v + w < 8) (hS : S < 16) : (at3 (OWT (g4 P512G.N0) 255 m W 0 5 6 8 8 (2 * (2 ^ W) ^ 16 + 6) ((2 ^ W) ^ 16 + 3) 2 1) v w S : ℤ) - at3 (OWT (g4 P512G.N0) 255 m W 1 5 6 8 8 (2 * (2 ^ W) ^ 16 + 6) ((2 ^ W) ^ 16 + 3) 2 1) v w S =
-    OZ dg0 ![5, 6, 8, 8] 4 (gV 255 m W) (((2 ^ W) ^ 16 : ℕ) : ℤ) v w S := own_ok code0 (fun d => by rw [(lev4.1 d).1, (lev4.1 d).2]; fin_cases d <;> simp) m W hv hS
+theorem own0 (m W : ℕ) {v w S : ℕ} (hv : v + w < 8) (hS : S < 16) : (at3 (OWT (g4 P512G.N0) 255 m W 0 4 6 8 8 (2 * (2 ^ W) ^ 16 + 6) ((2 ^ W) ^ 16 + 3) 2 1) v w S : ℤ) - at3 (OWT (g4 P512G.N0) 255 m W 1 4 6 8 8 (2 * (2 ^ W) ^ 16 + 6) ((2 ^ W) ^ 16 + 3) 2 1) v w S =
+    OZ dg0 ![4, 6, 8, 8] 4 (gV 255 m W) (((2 ^ W) ^ 16 : ℕ) : ℤ) v w S := own_ok code0 (fun d => by rw [(lev4.1 d).1, (lev4.1 d).2]; fin_cases d <;> simp) m W hv hS
 
 /-! ### Other signatures -/
 /-- Coefficient of `((tE - i) V + (tR - j)) ^ b` for the levels `S`. -/

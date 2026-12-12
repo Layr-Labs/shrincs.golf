@@ -21,81 +21,74 @@ open Match2769 (tree)
 open ShrincsGolfCandidate.S2795.Sheet (FS)
 open ShrincsGolfCandidate.CodeW (words_spec)
 
-/-- The opening of layer 3 is the whole leaf: its absorbing chains need every ordinary end. -/
-def opC : Nat := htL 3 * (htW 3 - 1) + 1 + dblN 3 + 5
-/-- The sibling leaf, with the coefficients of its group. -/
-def sibC (l : Nat) : Nat := if l = 3 then 0 else htL l * (htW l - 1) + 1 + dblN l + 5
-/-- Leaves of a tree without the sibling leaf. -/
-def lvsC (l : Nat) : Nat := tree l - (htN l - 2) - sibC l
+/-- The opening of layer 3 is the whole leaf (chains only in H0-LN; leaf hash is in search tips). -/
+def opC : Nat := htL 3 * (htW 3 - 1) + 1 + 5
+/-- Leaves of a tree (`htLeavesM`): all WOTS chains and PRF calls (`tree l - (2 * htN l - 2)`). -/
+def lvsC (l : Nat) : Nat := tree l - (2 * htN l - 2)
 
 /-! ### Compressions -/
 
-/-- One leaf. -/
-def leafC (l : Nat) : Nat := htL l * (htW l - 1) + 1 + dblN l
+/-- One leaf's WOTS chains (no leaf hash in H0-LN). -/
+def leafC (l : Nat) : Nat := htL l * (htW l - 1)
 
-theorem cost_leaf (h : Hash) (l tree lf : Nat) (co ds : List Nat) (hd : ∀ c, ds.getD c 0 ≤ htW l - 1) :
-    compBlocks h (htLeafM l tree lf co ds) = leafC l := cost_htLeafD h l tree lf co ds hd
+theorem cost_htChainAll (h : Hash) (l tree lf ch : Nat) : ∀ n st nd, compBlocks h (htChainAllM l tree lf ch st n nd) = n
+  | 0, _, _ => rfl
+  | n + 1, st, nd => by rw [htChainAllM, compBlocks_bind, compBlocks_hQuery, blocks_wireF, compBlocks_bind, cost_htChainAll h l tree lf ch n, compBlocks_pure]; omega
 
-theorem grp_sum {l lf g C : Nat} (hlf : lf < htN l) :
-    (∑ j ∈ Finset.range (grpLeaves l g), if lf = 4 * g + j then 0 else C) + (if lf / 4 = g then C else 0) = grpLeaves l g * C := by
-  have e : (if lf / 4 = g then C else 0) = ∑ j ∈ Finset.range (grpLeaves l g), if lf = 4 * g + j then C else 0 := by
-    by_cases hg : lf / 4 = g
-    · rw [if_pos hg, Finset.sum_eq_single (lf % 4), if_pos (by omega)]
-      · intro b _ hb; rw [if_neg (by omega)]
-      · intro h; rw [Finset.mem_range, grpLeaves] at h; omega
-    · rw [if_neg hg, Finset.sum_eq_zero]
-      intro j hj; rw [Finset.mem_range, grpLeaves] at hj; rw [if_neg (by omega)]
-  rw [e, ← Finset.sum_add_distrib, Finset.sum_congr rfl (g := fun _ => C) fun j _ => by split_ifs <;> omega, Finset.sum_const, Finset.card_range,
-    smul_eq_mul]
+theorem cost_foldChainAll (h : Hash) (l tree lf ch : Nat) (es : List Node) : ∀ n st nd, compBlocks h (Scheme.Fold.foldChainAllM l tree lf ch es st n nd) = n
+  | 0, _, _ => rfl
+  | n + 1, st, nd => by rw [Scheme.Fold.foldChainAllM, compBlocks_bind, compBlocks_hQuery, blocks_wireFold, compBlocks_bind, cost_foldChainAll h l tree lf ch es n, compBlocks_pure]; omega
 
-theorem cost_leaves (h : Hash) (seed : BitVec 128) (l tree : Nat) (p : Pre) (ds : List Nat) (hp : p.lf < htN l)
-    (hd : ∀ c, ds.getD c 0 ≤ htW l - 1) :
-    compBlocks h (htLeavesM seed l tree (some p) ds) + (grpCalls l (p.lf / 4) + leafC l) =
-      ∑ g ∈ Finset.range (nGrps l), (grpCalls l g + grpLeaves l g * leafC l) := by
-  have e : grpCalls l (p.lf / 4) + leafC l = ∑ g ∈ Finset.range (nGrps l), if p.lf / 4 = g then grpCalls l g + leafC l else 0 := by
-    rw [Finset.sum_ite_eq, if_pos (Finset.mem_range.mpr (by unfold nGrps; omega))]
-  rw [htLeavesM, compBlocks_bind, compBlocks_pure, compBlocks_seqM, Nat.add_zero, e, ← Finset.sum_add_distrib]
+theorem cost_leafTips (h : Hash) (l tree lf : Nat) (co : List Nat) :
+    compBlocks h (htLeafTipsM l tree lf co) = leafC l := by
+  have hA : S2769.Fold.foldA l + 3 = htL l := by unfold S2769.Fold.foldA htL; split <;> omega
+  rw [htLeafTipsM, compBlocks_bind, compBlocks_seqM, compBlocks_seqM]
+  simp only [cost_htChain, cost_foldChain, Finset.sum_const, Finset.card_range, smul_eq_mul]
+  rw [leafC, ← hA, Nat.add_mul]
+
+theorem cost_leafSaveAll (h : Hash) (l tree lf : Nat) (co : List Nat) :
+    compBlocks h (htLeafSaveAllM l tree lf co) = leafC l := by
+  have hA : S2769.Fold.foldA l + 3 = htL l := by unfold S2769.Fold.foldA htL; split <;> omega
+  rw [htLeafSaveAllM, compBlocks_bind, compBlocks_bind, compBlocks_pure, compBlocks_seqM, compBlocks_seqM]
+  simp only [cost_htChainAll, cost_foldChainAll, Finset.sum_const, Finset.card_range, smul_eq_mul, Nat.add_zero]
+  rw [leafC, ← hA, Nat.add_mul]
+
+theorem cost_leafOpen (h : Hash) (l tree lf : Nat) (co ds : List Nat) (hd : ∀ c, ds.getD c 0 ≤ htW l - 1) :
+    compBlocks h (htLeafOpenM l tree lf co ds) = leafC l := by
+  have hA : S2769.Fold.foldA l + 3 = htL l := by unfold S2769.Fold.foldA htL; split <;> omega
+  rw [htLeafOpenM, compBlocks_bind, compBlocks_bind, compBlocks_pure, compBlocks_seqM, compBlocks_seqM, Nat.add_zero]
+  have e1 : ∀ c, compBlocks h ((htChainM l tree lf c 0 (htW l - 1 - ds.getD c 0) (startOf co lf c)) >>= fun mid =>
+      (htChainM l tree lf c (htW l - 1 - ds.getD c 0) (ds.getD c 0) mid) >>= fun fin => pure (fin, mid)) = htW l - 1 := fun c => by
+    have := hd c; rw [compBlocks_bind, compBlocks_bind, compBlocks_pure, cost_htChain, cost_htChain]; omega
+  have e2 : ∀ es c, compBlocks h ((Scheme.Fold.foldChainM l tree lf c es 0 (htW l - 1 - ds.getD c 0) (startOf co lf c)) >>= fun mid =>
+      (Scheme.Fold.foldChainM l tree lf c es (htW l - 1 - ds.getD c 0) (ds.getD c 0) mid) >>= fun fin => pure (fin, mid)) = htW l - 1 := fun es c => by
+    have := hd c; rw [compBlocks_bind, compBlocks_bind, compBlocks_pure, cost_foldChain, cost_foldChain]; omega
+  rw [Finset.sum_congr rfl (g := fun _ => htW l - 1) fun j _ => e1 (0 + j),
+    Finset.sum_congr rfl (g := fun _ => htW l - 1) fun j _ => e2 _ (S2769.Fold.foldA l + j)]
+  simp only [Finset.sum_const, Finset.card_range, smul_eq_mul]
+  rw [leafC, ← hA, Nat.add_mul]
+
+theorem tree_nums : ∀ l < 4, (∑ g ∈ Finset.range (nGrps l), (grpCalls l g + grpLeaves l g * leafC l)) = lvsC l := by decide +kernel
+
+/-- All leaves of a tree (`htLeavesM`), saving the active leaf's chains or not. -/
+theorem cost_leaves (h : Hash) (seed : BitVec 128) {l : Nat} (hl : l < 4) (tree : Nat) (saveLf : Option Nat) :
+    compBlocks h (htLeavesM seed l tree saveLf) = lvsC l := by
+  rw [htLeavesM, compBlocks_bind, compBlocks_pure, compBlocks_seqM, Nat.add_zero, ← tree_nums l hl]
   refine Finset.sum_congr rfl fun g _ => ?_
-  rw [Nat.zero_add, ← grp_sum (g := g) (C := leafC l) hp]
-  have e2 : ∀ co, compBlocks h (seqM (fun j => if p.lf = 4 * g + j then pure (p.nd, []) else htLeafM l tree (4 * g + j) co ds) (grpLeaves l g) 0) =
-      ∑ j ∈ Finset.range (grpLeaves l g), if p.lf = 4 * g + j then 0 else leafC l := by
-    intro co
-    rw [compBlocks_seqM]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [Nat.zero_add]
-    split_ifs
-    · rfl
-    · exact cost_leaf h l tree _ co ds hd
+  rw [Nat.zero_add, compBlocks_bind, cost_coefs, compBlocks_seqM]
+  congr 1
+  refine (Finset.sum_congr rfl (g := fun _ => leafC l) fun j _ => ?_).trans (by simp only [Finset.sum_const, Finset.card_range, smul_eq_mul])
   dsimp only
-  by_cases hg : p.lf / 4 = g
-  · rw [if_pos hg, if_pos hg, if_pos hg, compBlocks_bind, compBlocks_pure, e2]; omega
-  · rw [if_neg hg, if_neg hg, if_neg hg, compBlocks_bind, cost_coefs, e2]; omega
+  split_ifs
+  · exact cost_leafSaveAll h l tree _ _
+  · rw [compBlocks_bind, cost_leafTips, compBlocks_pure, Nat.add_zero]
 
-theorem tree_nums : ∀ l < 3, (∑ g ∈ Finset.range (nGrps l), (grpCalls l g + grpLeaves l g * leafC l)) = sibC l + lvsC l ∧ sibC l = 5 + leafC l := by decide +kernel
-
-theorem grp_five {l lf : Nat} (hl : l < 3) (h : lf < htN l) : grpCalls l (lf / 4) = 5 := by
-  unfold grpCalls grpLeaves
-  interval_cases l <;> simp only [htN] at h ⊢ <;> omega
-
-/-- The other leaves of a tree, after the sibling leaf. -/
-theorem cost_rest (h : Hash) (seed : BitVec 128) {l : Nat} (hl : l < 3) (tree : Nat) (p : Pre) (ds : List Nat) (hp : p.lf < htN l)
-    (hd : ∀ c, ds.getD c 0 ≤ htW l - 1) : compBlocks h (htLeavesM seed l tree (some p) ds) = lvsC l := by
-  obtain ⟨n1, n2⟩ := tree_nums l hl
-  have h1 := cost_leaves h seed l tree p ds hp hd
-  rw [grp_five hl hp] at h1
-  omega
-
-/-- Sibling leaf with the coefficients of its group. -/
-theorem cost_sib (h : Hash) (seed : BitVec 128) {l : Nat} (hl : l < 3) (tree : Nat) {lf : Nat} (hlf : lf < htN l) (lf' : Nat) :
-    compBlocks h (do let co ← coefsM seed l tree (lf / 4); let x ← htLeafM l tree lf' co []; pure (co, x.1)) = sibC l := by
-  rw [compBlocks_bind, compBlocks_bind, compBlocks_pure, cost_coefs, cost_leaf _ _ _ _ _ _ (by simp), grp_five hl hlf, (tree_nums l hl).2, Nat.add_zero]
-
-/-- Opening of layer 3: the whole leaf. -/
+/-- Opening of layer 3: the whole leaf (chains only). -/
 theorem cost_open (h : Hash) (seed : BitVec 128) (lf : Nat) (ds : List Nat) (hd : WotsOK 3 ds) :
-    compBlocks h (do let co ← coefsM seed 3 0 (lf / 4); let x ← htLeafM 3 0 lf co ds; pure x.2) ≤ opC := by
+    compBlocks h (do let co ← coefsM seed 3 0 (lf / 4); htLeafOpenM 3 0 lf co ds) ≤ opC := by
   obtain ⟨h1, h2, -⟩ := hd
   have g5 : grpCalls 3 (lf / 4) ≤ 5 := by unfold grpCalls grpLeaves; omega
-  rw [compBlocks_bind, compBlocks_bind, compBlocks_pure, cost_coefs, cost_leaf _ _ _ _ _ _ fun c => ?_]
+  rw [compBlocks_bind, cost_coefs, cost_leafOpen _ _ _ _ _ _ fun c => ?_]
   · simp only [leafC, htL, htW, opC]; omega
   · by_cases hc : c < ds.length
     · have := h2 _ (List.getElem_mem hc)
@@ -193,34 +186,44 @@ theorem tag_hd (q : Query) : queryTag q = tkl q % 256 := by
   simp only [BitVec.extractLsb'_toNat, Nat.mul_zero, Nat.shiftRight_zero]
   omega
 
-/-- Calls of the searches: in the tree `tr` of layer `l`, and in the few-time top of position `pos`. -/
-def TQ (l tr : Nat) (q : Query) : Prop := tkl q = 2 * 2 ^ 8 + l * 2 ^ 12 ∧ wd1 q = tr
+/-- Calls of the searches: in the tree `tr` of layer `l` (both leaf tips `KIND_WOTS_LEAF` and internal `KIND_H_HT`), and in the few-time top of position `pos`. -/
+def TQ (l tr : Nat) (q : Query) : Prop := (tkl q = 1 * 2 ^ 8 + l * 2 ^ 12 ∨ tkl q = 2 * 2 ^ 8 + l * 2 ^ 12) ∧ wd1 q = tr
 def FQ (pos : Nat) (q : Query) : Prop := (tkl q = 5 * 2 ^ 8 ∧ dep q = 0 ∨ tkl q = 6 * 2 ^ 8) ∧ wd1 q % 2 ^ 40 = pos
 /-- All other circuit and key-derivation calls. -/
-def Plain (q : Query) : Prop := queryTag q < 2 ∧ tkl q % 2 ^ 12 ≠ 2 * 2 ^ 8 ∧ tkl q % 2 ^ 12 ≠ 6 * 2 ^ 8 ∧ ¬ (tkl q = 5 * 2 ^ 8 ∧ dep q = 0)
+def Plain (q : Query) : Prop := queryTag q < 2 ∧ tkl q % 2 ^ 12 ≠ 1 * 2 ^ 8 ∧ tkl q % 2 ^ 12 ≠ 2 * 2 ^ 8 ∧ tkl q % 2 ^ 12 ≠ 6 * 2 ^ 8 ∧ ¬ (tkl q = 5 * 2 ^ 8 ∧ dep q = 0)
 
 theorem tq_HN {l tree : Nat} (hl : l < 4) (ht : tree < 2 ^ 64) (i k n : Nat) (a b : Node) : TQ l tree (wireHN l tree i k n a b) := by
   obtain ⟨h1, -, h3⟩ := adr_circ 1 (by decide) KIND_H_HT l tree i k n [a, b]
-  refine ⟨h1.trans ?_, h3.trans (Nat.mod_eq_of_lt ht)⟩
+  refine ⟨.inr (h1.trans ?_), h3.trans (Nat.mod_eq_of_lt ht)⟩
   rw [Nat.mod_eq_of_lt (by omega : l < 16)]; rfl
-theorem tq_ask {l tree : Nat} (hl : l < 4) (ht : tree < 2 ^ 64) (nds : List Node) (k i n : Nat) (a b : Node) : TQ l tree ((htCtx l tree nds).ask k i n a b) :=
-  tq_HN hl ht _ _ _ _ _
+theorem tq_leafN {l tree : Nat} (hl : l < 4) (ht : tree < 2 ^ 64) (lf n : Nat) (es : List Node) : TQ l tree (Scheme.Fold.wireFoldLeafN l tree lf n es) := by
+  unfold Scheme.Fold.wireFoldLeafN
+  obtain ⟨h1, -, h3⟩ := adr_circ 1 (by decide) 1 l tree lf 0 n [es.getD 0 0, es.getD 1 0, es.getD 2 0]
+  refine ⟨.inl (h1.trans ?_), h3.trans (Nat.mod_eq_of_lt ht)⟩
+  rw [Nat.mod_eq_of_lt (by omega : l < 16)]
+theorem tq_ask {l tree : Nat} (hl : l < 4) (ht : tree < 2 ^ 64) (tips : List (List Node)) (k i n : Nat) (a b : Node) : TQ l tree ((htCtx l tree tips).ask k i n a b) := by
+  unfold htCtx; dsimp only; split_ifs
+  · exact tq_leafN hl ht _ _ _
+  · exact tq_HN hl ht _ _ _ _ _
 theorem fq_ask {pos : Nat} (hp : pos < 2 ^ 40) (tops : List (Node × Node)) (k i n : Nat) (a b : Node) : FQ pos ((ftsCtx pos tops).ask k i n a b) := by
   have hw : ∀ o, bgsWord1 pos 0 o % 2 ^ 64 % 2 ^ 40 = pos := fun o => by unfold bgsWord1; omega
   unfold ftsCtx; dsimp only; split_ifs
-  · obtain ⟨h1, h2, h3⟩ := adr_circ 1 (by decide) KIND_BGS_NODE 0 (bgsWord1 pos 0 i) n 0 0 [a, b]
+  · obtain ⟨h1, h2, h3⟩ := adr_circ 1 (by decide) KIND_BGS_NODE 0 (bgsWord1 pos 0 i) 0 0 n [a, b]
     exact ⟨.inl ⟨h1, h2⟩, (congrArg (· % 2 ^ 40) h3).trans (hw i)⟩
   · obtain ⟨h1, -, h3⟩ := adr_circ 1 (by decide) KIND_BGS_MERKLE 0 (bgsWord1 pos 0 0) i (k - 1) 0 [a, b]
     exact ⟨.inr h1, (congrArg (· % 2 ^ 40) h3).trans (hw 0)⟩
 
-theorem not_plain_TQ {l tr : Nat} {q : Query} (_hl : l < 4) (h : TQ l tr q) : ¬ Plain q := fun hp => hp.2.1 (by rw [h.1]; omega)
+theorem not_plain_TQ {l tr : Nat} {q : Query} (_hl : l < 4) (h : TQ l tr q) : ¬ Plain q := fun hp => by
+  rcases h.1 with h1 | h1
+  · exact hp.2.1 (by rw [h1]; omega)
+  · exact hp.2.2.1 (by rw [h1]; omega)
 theorem not_plain_FQ {pos : Nat} {q : Query} (h : FQ pos q) : ¬ Plain q := fun hp => by
   rcases h.1 with h | h
-  · exact hp.2.2.2 h
-  · exact hp.2.2.1 (by omega)
+  · exact hp.2.2.2.2 h
+  · exact hp.2.2.2.1 (by omega)
 theorem not_TQ_FQ {l tr pos : Nat} {q : Query} (_hl : l < 4) (h : TQ l tr q) (h' : FQ pos q) : False := by
-  have := h.1; rcases h'.1 with ⟨e, -⟩ | e <;> omega
-theorem tag_TQ {l tr : Nat} {q : Query} (_hl : l < 4) (h : TQ l tr q) : queryTag q = 0 := by rw [tag_hd, h.1]; omega
+  rcases h.1 with h1 | h1 <;> rcases h'.1 with ⟨e, -⟩ | e <;> omega
+theorem tag_TQ {l tr : Nat} {q : Query} (_hl : l < 4) (h : TQ l tr q) : queryTag q = 0 := by rw [tag_hd]; rcases h.1 with h1 | h1 <;> omega
 theorem tag_FQ {pos : Nat} {q : Query} (h : FQ pos q) : queryTag q = 0 := by rw [tag_hd]; rcases h.1 with ⟨e, -⟩ | e <;> omega
 
 /-! ### Calls of the parts -/
@@ -229,59 +232,53 @@ theorem pl_seq {α : Type} {P : Query → Prop} {f : Nat → OracleComp HashSpec
   | 0, _ => trivial
   | n + 1, i => onlyQueries_bind (hf i) fun _ => onlyQueries_bind (pl_seq hf n (i + 1)) fun _ => onlyQueries_pure _ _
 
-theorem pl_circ {b : Nat} {hb : 1 ≤ b} {k l w i j s : Nat} {ns : List Node} (h : k = 0 ∨ k = 1 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∧ 0 < j ∧ j < 32) :
+theorem pl_circ {b : Nat} {hb : 1 ≤ b} {k l w i j s : Nat} {ns : List Node} (h : k = 0 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∧ 0 < j ∧ j < 32) :
     OnlyQueries Plain (hQuery (wireCircuit b hb k l w i j s ns)) := by
   obtain ⟨h1, h2, -⟩ := adr_circ b hb k l w i j s ns
-  refine (onlyQueries_hQuery _ _).mpr ⟨by rw [queryTag_wireCircuit]; decide, ?_, ?_, ?_⟩ <;> rw [h1]
+  refine (onlyQueries_hQuery _ _).mpr ⟨by rw [queryTag_wireCircuit]; decide, ?_, ?_, ?_, ?_⟩ <;> rw [h1]
+  · omega
   · omega
   · omega
   · rw [h2]; omega
 theorem pl_prf {b : Bool} {l w i j : Nat} {s : BitVec 128} : OnlyQueries Plain (hQuery (wirePrf b l w i j s)) := by
   have h : tkl (wirePrf b l w i j s) % 256 = 1 := (tag_hd _).symm.trans (queryTag_wirePrf _ _ _ _ _ _)
-  refine (onlyQueries_hQuery _ _).mpr ⟨by rw [queryTag_wirePrf]; decide, ?_, ?_, ?_⟩ <;> omega
+  refine (onlyQueries_hQuery _ _).mpr ⟨by rw [queryTag_wirePrf]; decide, ?_, ?_, ?_, ?_⟩ <;> omega
 
 theorem pl_coefs (seed : BitVec 128) (l tree g : Nat) : OnlyQueries Plain (coefsM seed l tree g) :=
   onlyQueries_bind (pl_seq (fun _ => pl_prf) _ _) fun _ => onlyQueries_pure _ _
 theorem pl_htChain (l tree lf ch : Nat) : ∀ n st nd, OnlyQueries Plain (htChainM l tree lf ch st n nd)
   | 0, _, _ => trivial
   | n + 1, _, _ => onlyQueries_bind (pl_circ (.inl rfl)) fun _ => pl_htChain l tree lf ch n _ _
+theorem pl_htChainAll (l tree lf ch : Nat) : ∀ n st nd, OnlyQueries Plain (htChainAllM l tree lf ch st n nd)
+  | 0, _, _ => trivial
+  | n + 1, _, _ => onlyQueries_bind (pl_circ (.inl rfl)) fun _ => onlyQueries_bind (pl_htChainAll l tree lf ch n _ _) fun _ => onlyQueries_pure _ _
 theorem pl_foldChain (l tree lf ch : Nat) (es : List Node) : ∀ n st nd, OnlyQueries Plain (Scheme.Fold.foldChainM l tree lf ch es st n nd)
   | 0, _, _ => trivial
   | n + 1, _, _ => onlyQueries_bind (pl_circ (.inl rfl)) fun _ => pl_foldChain l tree lf ch es n _ _
-/-- The second call of a doubled leaf: kind `KIND_WOTS_LEAF + KIND_REP`. -/
-theorem pl_leaf2 (l tree lf : Nat) (x : BitVec 256) : OnlyQueries Plain (hQuery (Scheme.Fold.wireLeaf2 l tree lf x)) := by
-  have h1 : tkl (Scheme.Fold.wireLeaf2 l tree lf x) = 9 * 2 ^ 8 + l % 16 * 2 ^ 12 := by
-    unfold tkl hd Scheme.Fold.wireLeaf2 S2795.Wire.wireRep
-    rw [query_word 1 (by decide) _ (by decide : 0 < 8 * 1), if_pos rfl, hdr_toNat]
-    have : TAG_CIRCUIT = 0 := rfl
-    have hk : S2795.KIND_WOTS_LEAF + S2795.KIND_REP = 9 := rfl
-    rw [this]; try simp only [hk]
-    omega
-  refine (onlyQueries_hQuery _ _).mpr ⟨by unfold Scheme.Fold.wireLeaf2; rw [S2795.Wire.queryTag_wireRep]; decide, ?_, ?_, ?_⟩ <;> rw [h1] <;> omega
-theorem pl_leafFin (l tree lf : Nat) (a : BitVec 256) : OnlyQueries Plain (Scheme.Fold.leafFinM l tree lf a) := by
-  unfold Scheme.Fold.leafFinM; cases DBL l
-  · exact onlyQueries_pure _ _
-  · exact onlyQueries_bind (pl_leaf2 _ _ _ _) fun _ => onlyQueries_pure _ _
-theorem pl_leaf (l tree lf : Nat) (co ds : List Nat) : OnlyQueries Plain (htLeafM l tree lf co ds) :=
+theorem pl_foldChainAll (l tree lf ch : Nat) (es : List Node) : ∀ n st nd, OnlyQueries Plain (Scheme.Fold.foldChainAllM l tree lf ch es st n nd)
+  | 0, _, _ => trivial
+  | n + 1, _, _ => onlyQueries_bind (pl_circ (.inl rfl)) fun _ => onlyQueries_bind (pl_foldChainAll l tree lf ch es n _ _) fun _ => onlyQueries_pure _ _
+theorem pl_leafTips (l tree lf : Nat) (co : List Nat) : OnlyQueries Plain (htLeafTipsM l tree lf co) :=
+  onlyQueries_bind (pl_seq (fun _ => pl_htChain _ _ _ _ _ _ _) _ _) fun _ => pl_seq (fun _ => pl_foldChain _ _ _ _ _ _ _ _) _ _
+theorem pl_leafSaveAll (l tree lf : Nat) (co : List Nat) : OnlyQueries Plain (htLeafSaveAllM l tree lf co) :=
+  onlyQueries_bind (pl_seq (fun _ => pl_htChainAll _ _ _ _ _ _ _) _ _) fun _ =>
+    onlyQueries_bind (pl_seq (fun _ => pl_foldChainAll _ _ _ _ _ _ _ _) _ _) fun _ => onlyQueries_pure _ _
+theorem pl_leafOpen (l tree lf : Nat) (co ds : List Nat) : OnlyQueries Plain (htLeafOpenM l tree lf co ds) :=
   onlyQueries_bind (pl_seq (fun _ => onlyQueries_bind (pl_htChain _ _ _ _ _ _ _) fun _ => onlyQueries_bind (pl_htChain _ _ _ _ _ _ _) fun _ => onlyQueries_pure _ _) _ _) fun _ =>
     onlyQueries_bind (pl_seq (fun _ => onlyQueries_bind (pl_foldChain _ _ _ _ _ _ _ _) fun _ => onlyQueries_bind (pl_foldChain _ _ _ _ _ _ _ _) fun _ => onlyQueries_pure _ _) _ _)
-      fun _ => onlyQueries_bind (pl_circ (.inr (.inl rfl))) fun _ => onlyQueries_bind (pl_leafFin _ _ _ _) fun _ => onlyQueries_pure _ _
+      fun _ => onlyQueries_pure _ _
 
-theorem pl_leaves (seed : BitVec 128) (l tree : Nat) (pre : Option Pre) (ds : List Nat) : OnlyQueries Plain (htLeavesM seed l tree pre ds) := by
+theorem pl_leaves (seed : BitVec 128) (l tree : Nat) (saveLf : Option Nat) : OnlyQueries Plain (htLeavesM seed l tree saveLf) := by
   refine onlyQueries_bind (pl_seq (fun g => ?_) _ _) fun _ => onlyQueries_pure _ _
-  cases pre with
-  | none => exact onlyQueries_bind (pl_coefs _ _ _ _) fun _ => pl_seq (fun _ => pl_leaf _ _ _ _ _) _ _
-  | some p =>
-    have e : ∀ co, OnlyQueries Plain (seqM (fun j => if p.lf = 4 * g + j then pure (p.nd, []) else htLeafM l tree (4 * g + j) co ds) (grpLeaves l g) 0) :=
-      fun co => pl_seq (fun j => by split_ifs; exacts [onlyQueries_pure _ _, pl_leaf _ _ _ _ _]) _ _
-    dsimp only
-    split_ifs
-    · exact onlyQueries_bind (onlyQueries_pure _ _) e
-    · exact onlyQueries_bind (pl_coefs _ _ _ _) e
+  refine onlyQueries_bind (pl_coefs _ _ _ _) fun co => pl_seq (fun j => ?_) _ _
+  dsimp only
+  split_ifs
+  · exact pl_leafSaveAll _ _ _ _
+  · exact onlyQueries_bind (pl_leafTips _ _ _ _) fun _ => onlyQueries_pure _ _
 
 theorem pl_ftsChain (pos r ow d idx : Nat) : ∀ n st nd, OnlyQueries Plain (ftsChainM pos r ow d idx st n nd)
   | 0, _, _ => trivial
-  | n + 1, _, _ => onlyQueries_bind (pl_circ (.inr (.inr (.inl rfl)))) fun _ => pl_ftsChain pos r ow d idx n _ _
+  | n + 1, _, _ => onlyQueries_bind (pl_circ (.inr (.inl rfl))) fun _ => pl_ftsChain pos r ow d idx n _ _
 theorem pl_save (pos r ow d idx e : Nat) (nd : Node) : OnlyQueries Plain (ftsChainSaveM pos r ow d idx e nd) :=
   onlyQueries_bind (pl_ftsChain _ _ _ _ _ _ _ _) fun _ => onlyQueries_bind (pl_ftsChain _ _ _ _ _ _ _ _) fun _ => onlyQueries_pure _ _
 theorem pl_climb (pos r ow lf : Nat) (ds : List Nat) : ∀ n ≤ 32, ∀ cur, OnlyQueries Plain (ftsClimbM pos r ow lf ds n cur)
@@ -291,7 +288,7 @@ theorem pl_climb (pos r ow lf : Nat) (ds : List Nat) : ∀ n ≤ 32, ∀ cur, On
     dsimp only
     split_ifs with h0
     · exact onlyQueries_bind (onlyQueries_pure _ _) fun _ => onlyQueries_bind (pl_climb pos r ow lf ds d (by omega) _) fun _ => onlyQueries_pure _ _
-    · exact onlyQueries_bind (pl_seq (fun _ => onlyQueries_bind (pl_circ (.inr (.inr (.inr (.inr ⟨rfl, by omega, by omega⟩))))) fun _ => onlyQueries_pure _ _) _ _) fun _ =>
+    · exact onlyQueries_bind (pl_seq (fun _ => onlyQueries_bind (pl_circ (.inr (.inr (.inr ⟨rfl, by omega, by omega⟩)))) fun _ => onlyQueries_pure _ _) _ _) fun _ =>
         onlyQueries_bind (pl_climb pos r ow lf ds d (by omega) _) fun _ => onlyQueries_pure _ _
 theorem roundL_le (r : Nat) : roundL r ≤ 32 := by unfold roundL; split_ifs <;> omega
 theorem pl_owner (seed : BitVec 128) (pos r : Nat) (tops : List (Node × Node)) (lf : Nat) (ds : List Nat) (ow : Nat) :
@@ -300,7 +297,7 @@ theorem pl_owner (seed : BitVec 128) (pos r : Nat) (tops : List (Node × Node)) 
   unfold ftsLeavesM
   split_ifs
   · exact onlyQueries_bind pl_prf fun _ => onlyQueries_bind pl_prf fun _ => pl_seq (fun _ => pl_save _ _ _ _ _ _ _) _ _
-  · exact pl_seq (fun _ => onlyQueries_bind (pl_circ (.inr (.inr (.inr (.inl rfl))))) fun _ => onlyQueries_pure _ _) _ _
+  · exact pl_seq (fun _ => onlyQueries_bind (pl_circ (.inr (.inr (.inl rfl)))) fun _ => onlyQueries_pure _ _) _ _
 theorem pl_rounds (seed : BitVec 128) (gd : GoodDigest) : ∀ n tops, OnlyQueries Plain (ftsRoundsM seed gd n tops)
   | 0, _ => trivial
   | n + 1, _ => onlyQueries_bind (pl_seq (fun _ => pl_owner _ _ _ _ _ _ _) _ _) fun _ => onlyQueries_bind (pl_rounds seed gd n _) fun _ => onlyQueries_pure _ _

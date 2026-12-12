@@ -198,7 +198,7 @@ theorem fts_back (hn : ¬ Strike h v sd sw sc Q) (g : GoodDigest) {sg : ParsedSi
   rw [t1] at t2
   obtain ⟨hnon, htop⟩ : _ ∧ _ := by
     by_contra hb
-    exact hn (.owner g.pos (g.owner 0) _ _ ho (non_lt4 henc) w2 c1 hb)
+    exact hn (.owner g.pos (g.owner 0) _ _ ho (non_lt henc 4) w2 c1 hb)
   obtain ⟨_, hg, he⟩ := rounds_back hn g sg 15 le_rfl 0 w1 htop
   refine ⟨covered_of_ok g (hg rfl) he, (hg rfl).1, fun r hr d hd => (he r hr d hd).1, hnon, fun j hj => ?_⟩
   rcases Nat.lt_or_ge j L with hlt | hge

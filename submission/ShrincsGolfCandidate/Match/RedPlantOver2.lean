@@ -25,9 +25,9 @@ open scoped ENNReal
 /-- Counter answers, and the message answers inside a search, are planted for the carry of their leaf. -/
 noncomputable def keyEnc (t : HTab) : HKey → BitVec 256 ≃ BitVec 256
   | .srch x i => match x.up, (callsOf t.vals (t.sr x) x)[i.val]? with
-    | some w, some q => Unsent4.encU t.vals w q
+    | some w, some q => Unsent4.encU t.sr w q
     | _, _ => Equiv.refl _
-  | .wots w _ => shiftAns w.l (auth0CarryOf t.vals w)
+  | .wots w _ => shiftAns w.l (auth0CarryOf t.sr w)
   | _ => Equiv.refl _
 
 /-- P3. Everything is finite. -/

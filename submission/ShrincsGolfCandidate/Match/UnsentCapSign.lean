@@ -204,7 +204,7 @@ end
 /-! ### The signer -/
 
 /-- The secrets behind a table of honest answers. -/
-def plantOf (sk : SecretKey) (t : HTab) : Plant := ⟨sk, (prfPlant fun c => t (.prf c)).1, (prfPlant fun c => t (.prf c)).2, fun s => t (.site s), t.sr, t .root, fun m => t (.mid m)⟩
+def plantOf (sk : SecretKey) (t : HTab) : Plant := ⟨sk, (prfPlant fun c => t (.prf c)).1, (prfPlant fun c => t (.prf c)).2, fun s => t (.site s), t.sr, t .root⟩
 theorem plantOf_tab (sk : SecretKey) (t : HTab) : (plantOf sk t).tab (fun c => t (.prf c)) (fun m => t (.msg m)) (fun w c => t (.wots w c)) = t := by funext k; cases k <;> rfl
 theorem plantOf_prf (sk : SecretKey) (t : HTab) : (fun c => t (.prf c)) ∈ support (prfGiven (plantOf sk t)) := by
   have := finite_prfTab
@@ -221,47 +221,70 @@ variable {w : Plant} {pa : PrfTab} (hpa : pa ∈ support (prfGiven w)) (pm : Msg
   (hZ : SignU.Zero0 w pa pm raw base)
 include hpa hT hZ
 
-theorem run_loop (msg : Message) (r0 : MRVal) : ∀ fuel trial rej bad3 bad2,
-    (evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (signLoopM (skSeedOf w.key) msg (topOf w) r0 fuel trial rej bad3 bad2)).isSome =
-      signRun (fun i => decodeHMsgTarget (l3CarryOf w.sr) (base (wireHMsg (widen (rAtM r0 i)) msg))) (wordsOf w.sr raw) fuel trial rej bad3 bad2
-  | 0, _, _, _, _ => rfl
-  | fuel + 1, trial, rej, bad3, bad2 => by
+attribute [local irreducible] decodeHMsg decodeHMsgTarget encodeSig signAttemptM planted wordsOf sigOf in
+theorem run_loop (msg : Message) (r0 : RVal) : ∀ fuel trial rej bad3 bad2 c2 c1,
+    (∀ k tc, c2.lookup k = some tc → SignU.PlantC2 w raw k tc) →
+    (∀ k tc, c1.lookup k = some tc → SignU.PlantC1 w raw k tc) →
+    (evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (signLoopM (skSeedOf w.key) msg (topOf w) r0 fuel trial rej bad3 bad2 c2 c1)).isSome =
+      signRun (fun i => decodeHMsgTarget (l3CarryOf w.sr) (base (wireHMsg96 (rAt r0 i) msg))) (wordsOf w.sr raw) fuel trial rej bad3 bad2
+  | 0, _, _, _, _, _, _, _, _ => by rw [signLoopM, evalWithAnswerFn_pure, signRun]; rfl
+  | fuel + 1, trial, rej, bad3, bad2, c2, c1, hc2, hc1 => by
     have ih := run_loop msg r0 fuel (trial + 1)
     rw [signLoopM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, planted_hMsg, signRun, carry_top]
-    rcases decodeHMsgTarget (l3CarryOf w.sr) (base (wireHMsg (widen (rAtM r0 trial)) msg)) with _ | gd
-    · exact ih _ _ _
+    rcases decodeHMsgTarget (l3CarryOf w.sr) (base (wireHMsg96 (rAt r0 trial) msg)) with _ | gd
+    · exact ih _ _ _ _ _ hc2 hc1
     dsimp only
     by_cases hb : (bad3.contains gd.pos.lf3.val || bad2.contains (gd.pos.lf3.val, gd.pos.lf2.val)) = true
-    · rw [if_pos hb, if_pos hb]; exact ih _ _ _
-    rw [if_neg hb, if_neg hb, evalWithAnswerFn_bind, SignU.eval_attempt hpa pm raw base hZ (rAtM r0 trial) gd]
-    rcases failAt (wordsOf w.sr raw) gd.pos with _ | l
-    · rfl
-    · dsimp only
+    · rw [if_pos hb, if_pos hb]; exact ih _ _ _ _ _ hc2 hc1
+    rw [if_neg hb, if_neg hb, evalWithAnswerFn_bind]
+    have ha := SignU.eval_attempt_spec hpa pm raw base hZ (c2.lookup gd.pos.lf3.val) (c1.lookup (gd.pos.lf3.val, gd.pos.lf2.val)) (rAt r0 trial) gd
+      (fun tc htc => hc2 _ tc htc) (fun tc htc => hc1 _ tc htc)
+    rcases hf : failAt (wordsOf w.sr raw) gd.pos with _ | l
+    · rw [hf] at ha; rw [ha, evalWithAnswerFn_pure]; rfl
+    · rw [hf] at ha
+      obtain ⟨tc2?, tc1?, hae, htc2, htc1⟩ := ha
+      rw [hae]
+      dsimp only
       rw [if_neg (by have := l.isLt; omega)]
       by_cases hcap : rej + 1 > REJ_CAP
-      · rw [if_pos hcap, if_pos hcap]; rfl
-      · rw [if_neg hcap, if_neg hcap]; exact ih _ _ _
+      · rw [if_pos hcap, if_pos hcap, evalWithAnswerFn_pure]; rfl
+      · rw [if_neg hcap, if_neg hcap]
+        refine ih _ _ _ _ _ (fun k tc htc => ?_) (fun k tc htc => ?_)
+        · cases h2e : tc2? with
+          | none => rw [h2e] at htc; exact hc2 k tc htc
+          | some tc2 =>
+            rw [h2e] at htc; simp only [List.lookup_cons] at htc
+            by_cases hk : (k == gd.pos.lf3.val) = true
+            · rw [hk] at htc; obtain rfl := Option.some.inj htc; rw [beq_iff_eq.1 hk]; exact htc2 tc2 h2e
+            · rw [Bool.eq_false_iff.2 hk] at htc; exact hc2 k tc htc
+        · cases h1e : tc1? with
+          | none => rw [h1e] at htc; exact hc1 k tc htc
+          | some tc1 =>
+            rw [h1e] at htc; simp only [List.lookup_cons] at htc
+            by_cases hk : (k == (gd.pos.lf3.val, gd.pos.lf2.val)) = true
+            · rw [hk] at htc; obtain rfl := Option.some.inj htc; rw [beq_iff_eq.1 hk]; exact htc1 tc1 h1e
+            · rw [Bool.eq_false_iff.2 hk] at htc; exact hc1 k tc htc
 
-attribute [local irreducible] leafVals pairOf in
+attribute [local irreducible] pairOf in
 theorem run_sign (msg : Message) : (evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (signIdeal w.key msg)).isSome =
-    signRun (fun i => decodeHMsgTarget (l3CarryOf w.sr) (base (wireHMsg (widen (rAtM (rOfAnsM (pm msg)) i)) msg))) (wordsOf w.sr raw) M_FTS 0 0 [] [] := by
-  have ht := PlantU.tree w.key (w.tab pa pm raw) base 3 ⟨0, by decide⟩ up_top none [] (fun _ _ => Nat.zero_le _) (fun _ hp => by cases hp)
+    signRun (fun i => decodeHMsgTarget (l3CarryOf w.sr) (base (wireHMsg96 (rAt (rOfAns (pm msg)) i) msg))) (wordsOf w.sr raw) M_FTS 0 0 [] [] := by
+  have ht := PlantU.tree w.key (w.tab pa pm raw) base 3 ⟨0, by decide⟩ up_top
   obtain ⟨q, hq⟩ := Option.isSome_iff_exists.1 hT
   have hq' : pairOf ((w.tab pa pm raw).sr (.ht 3 ⟨0, by decide⟩)) (.ht 3 ⟨0, by decide⟩) = some q := hq
   rw [hq', PlantU.tab_vals hpa pm raw] at ht
-  have e3 : (⟨leafVals w.vals 3 ⟨0, by decide⟩, q⟩ : Scheme.Top) = topOf w := by unfold topOf; rw [hq]; rfl
+  have e3 : (⟨q⟩ : Scheme.Top) = topOf w := by unfold topOf; rw [hq]; rfl
   rw [signIdeal, signWithFuel, evalWithAnswerFn_bind,
-    show evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (htTreeM (skSeedOf w.key) 3 0 none []) = _ from ht]
+    show evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (htTreeM (skSeedOf w.key) 3 0) = _ from ht]
   dsimp only
   rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, planted_msg, e3]
-  exact run_loop hpa pm raw base hT hZ msg _ _ _ _ _ _
+  exact run_loop hpa pm raw base hT hZ msg _ _ _ _ _ _ _ _ (fun _ _ h => by cases h) (fun _ _ h => by cases h)
 end
 
 /-- **The signer on the planted hash**, if the top tree succeeds (`TreesOk`) and layer 0 is as `Zero0` says (lane U: `RedBillDet7.zero0`). -/
 theorem eval_sign (sk : SecretKey) (t : HTab) (base : Hash) (hT : TreesOk t.sr)
     (hZ : SignU.Zero0 (plantOf sk t) (fun c => t (.prf c)) (fun m => t (.msg m)) (fun w c => t (.wots w c)) base) (msg : Message) :
     (evalWithAnswerFn (planted sk t base) (signIdeal sk msg)).isSome =
-    signRun (fun i => decodeHMsgTarget (l3CarryOf t.sr) (base (wireHMsg (widen (rAtM (rOfAnsM (t (.msg msg))) i)) msg))) (wordsT t) M_FTS 0 0 [] [] := by
+    signRun (fun i => decodeHMsgTarget (l3CarryOf t.sr) (base (wireHMsg96 (rAt (rOfAns (t (.msg msg))) i) msg))) (wordsT t) M_FTS 0 0 [] [] := by
   have h := run_sign (plantOf_prf sk t) (fun m => t (.msg m)) (fun w c => t (.wots w c)) base hT hZ msg
   rw [plantOf_tab] at h
   exact h

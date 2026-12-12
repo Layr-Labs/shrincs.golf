@@ -47,12 +47,23 @@ theorem cost_htChain (h : Hash) (l tree lf ch : Nat) : ∀ n st nd, compBlocks h
 theorem foldA_add (l : Nat) : Fold.foldA l + 3 = htL l := by unfold Fold.foldA htL; split <;> omega
 
 theorem blocks_wireFold (l tree lf c st : Nat) (x : Node) (t : Node × Node) : (Scheme.Fold.wireFold l tree lf c st x t).blocks = 1 := mkQuery_blocks 1 (by decide) _
-theorem blocks_wireFoldLeaf (l tree lf : Nat) (es : List Node) : (Scheme.Fold.wireFoldLeaf l tree lf es).blocks = 1 := mkQuery_blocks 1 (by decide) _
+theorem blocks_wireFoldLeafN (l tree lf n : Nat) (es : List Node) : (Scheme.Fold.wireFoldLeafN l tree lf n es).blocks = 1 := mkQuery_blocks 1 (by decide) _
+theorem blocks_wireHMsg96 (r : RVal) (msg : Message) : (wireHMsg96 r msg).blocks = 1 := blocks_wireHMsg _ _
 
 theorem cost_foldChain (h : Hash) (l tree lf ch : Nat) (es : List Node) : ∀ n st nd, compBlocks h (Scheme.Fold.foldChainM l tree lf ch es st n nd) = n
   | 0, _, _ => rfl
   | n + 1, st, nd => by
     rw [Scheme.Fold.foldChainM, compBlocks_bind, compBlocks_hQuery, blocks_wireFold, cost_foldChain h l tree lf ch es n]; omega
+
+theorem cost_htChainAll (h : Hash) (l tree lf ch : Nat) : ∀ n st nd, compBlocks h (htChainAllM l tree lf ch st n nd) = n
+  | 0, _, _ => rfl
+  | n + 1, st, nd => by
+    rw [htChainAllM, compBlocks_bind, compBlocks_hQuery, blocks_wireF, compBlocks_bind, cost_htChainAll h l tree lf ch n, compBlocks_pure]; omega
+
+theorem cost_foldChainAll (h : Hash) (l tree lf ch : Nat) (es : List Node) : ∀ n st nd, compBlocks h (Scheme.Fold.foldChainAllM l tree lf ch es st n nd) = n
+  | 0, _, _ => rfl
+  | n + 1, st, nd => by
+    rw [Scheme.Fold.foldChainAllM, compBlocks_bind, compBlocks_hQuery, blocks_wireFold, compBlocks_bind, cost_foldChainAll h l tree lf ch es n, compBlocks_pure]; omega
 
 theorem cost_ftsChain (h : Hash) (pos r ow d idx : Nat) : ∀ n st nd, compBlocks h (ftsChainM pos r ow d idx st n nd) = n
   | 0, _, _ => rfl
@@ -64,25 +75,39 @@ theorem cost_coefs (h : Hash) (seed : BitVec 128) (l tree g : Nat) : compBlocks 
     rw [compBlocks_hQuery, blocks_wirePrfHt], Finset.sum_const, Finset.card_range, smul_eq_mul]
   omega
 
-/-- A leaf, for digits of the right size. -/
-theorem cost_htLeafD (h : Hash) (l tree lf : Nat) (coefs ds : List Nat) (hd : ∀ c, ds.getD c 0 ≤ htW l - 1) :
-    compBlocks h (htLeafM l tree lf coefs ds) = htL l * (htW l - 1) + 1 + dblN l := by
+/-- Leaf tips (no leaf hash): `htL l * (htW l - 1)` compressions. -/
+theorem cost_htLeafTips (h : Hash) (l tree lf : Nat) (coefs : List Nat) :
+    compBlocks h (htLeafTipsM l tree lf coefs) = htL l * (htW l - 1) := by
+  simp only [htLeafTipsM, compBlocks_bind, compBlocks_seqM, cost_htChain, cost_foldChain, Finset.sum_const, Finset.card_range, smul_eq_mul]
+  rw [← foldA_add l, Nat.add_mul]
+
+/-- Leaf tips + saved chain history (zero extra oracle calls). -/
+theorem cost_htLeafSaveAll (h : Hash) (l tree lf : Nat) (coefs : List Nat) :
+    compBlocks h (htLeafSaveAllM l tree lf coefs) = htL l * (htW l - 1) := by
+  simp only [htLeafSaveAllM, compBlocks_bind, compBlocks_pure, compBlocks_seqM, cost_htChainAll, cost_foldChainAll, Nat.add_zero, Finset.sum_const, Finset.card_range, smul_eq_mul]
+  rw [← foldA_add l, Nat.add_mul]
+
+/-- Opening a leaf for word `ds` (used by `signTopM`, no leaf hash). -/
+theorem cost_htLeafOpen (h : Hash) (l tree lf : Nat) (coefs ds : List Nat) (hd : ∀ c, ds.getD c 0 ≤ htW l - 1) :
+    compBlocks h (htLeafOpenM l tree lf coefs ds) = htL l * (htW l - 1) := by
   have e : ∀ c, htW l - 1 - ds.getD c 0 + ds.getD c 0 = htW l - 1 := fun c => Nat.sub_add_cancel (hd c)
-  simp only [htLeafM, compBlocks_bind, compBlocks_pure, compBlocks_hQuery, blocks_wireFoldLeaf, Scheme.Fold.cost_leafFinM, compBlocks_seqM, cost_htChain, cost_foldChain, Nat.add_zero, e, Finset.sum_const,
-    Finset.card_range, smul_eq_mul]
-  rw [← foldA_add l, Nat.add_mul]; omega
+  simp only [htLeafOpenM, compBlocks_bind, compBlocks_pure, compBlocks_seqM, cost_htChain, cost_foldChain, Nat.add_zero, e, Finset.sum_const, Finset.card_range, smul_eq_mul]
+  rw [← foldA_add l, Nat.add_mul]
 
-theorem cost_htLeaf (h : Hash) (l tree lf : Nat) (coefs : List Nat) :
-    compBlocks h (htLeafM l tree lf coefs []) = htL l * (htW l - 1) + 1 + dblN l := cost_htLeafD h l tree lf coefs [] (by simp)
-
-theorem cost_htLeaves (h : Hash) (seed : BitVec 128) (l tree : Nat) : compBlocks h (htLeavesM seed l tree none []) =
-    ∑ g ∈ Finset.range (nGrps l), (grpCalls l g + grpLeaves l g * (htL l * (htW l - 1) + 1 + dblN l)) := by
+theorem cost_htLeaves (h : Hash) (seed : BitVec 128) (l tree : Nat) (saveLf : Option Nat) : compBlocks h (htLeavesM seed l tree saveLf) =
+    ∑ g ∈ Finset.range (nGrps l), (grpCalls l g + grpLeaves l g * (htL l * (htW l - 1))) := by
   rw [htLeavesM, compBlocks_bind, compBlocks_pure, compBlocks_seqM, Nat.add_zero]
   refine Finset.sum_congr rfl fun g _ => ?_
-  rw [Nat.zero_add, compBlocks_bind, cost_coefs, compBlocks_seqM, Finset.sum_congr rfl fun j _ => cost_htLeaf h l tree _ _,
-    Finset.sum_const, Finset.card_range, smul_eq_mul]
+  rw [Nat.zero_add, compBlocks_bind, cost_coefs, compBlocks_seqM]
+  have hleaf : ∀ j ∈ Finset.range (grpLeaves l g),
+      compBlocks h (if saveLf == some (4 * g + (0 + j)) then htLeafSaveAllM l tree (4 * g + (0 + j)) (evalWithAnswerFn h (coefsM seed l tree g))
+        else do let ts ← htLeafTipsM l tree (4 * g + (0 + j)) (evalWithAnswerFn h (coefsM seed l tree g)); pure (ts, [])) = htL l * (htW l - 1) := fun j _ => by
+    split_ifs
+    · exact cost_htLeafSaveAll h l tree _ _
+    · rw [compBlocks_bind, cost_htLeafTips, compBlocks_pure, Nat.add_zero]
+  rw [Finset.sum_congr rfl hleaf, Finset.sum_const, Finset.card_range, smul_eq_mul]
 
-theorem keygen_leaves : ∑ g ∈ Finset.range (nGrps 3), (grpCalls 3 g + grpLeaves 3 g * (htL 3 * (htW 3 - 1) + 1 + dblN 3)) = KEYGEN_LEAVES := by
+theorem keygen_leaves : ∑ g ∈ Finset.range (nGrps 3), (grpCalls 3 g + grpLeaves 3 g * (htL 3 * (htW 3 - 1))) = KEYGEN_LEAVES := by
   decide +kernel
 
 theorem cost_ftsNode (h : Hash) (pos r ow d idx : Nat) (a b : Node) : compBlocks h (ftsNodeM pos r ow d idx a b) = 1 := by
@@ -134,7 +159,7 @@ theorem cost_ftsRounds (h : Hash) (gd : GoodDigest) (p : ParsedSig) : ∀ n t, n
       rw [cost_ftsRounds h gd p r _ (by omega), Finset.sum_add_distrib, hs]
       omega
 
-theorem rounds_total : ∑ r ∈ Finset.range 15, rdCost r = 525 := by decide +kernel
+theorem rounds_total : ∑ r ∈ Finset.range 15, rdCost r = 528 := by decide +kernel
 
 theorem decodeHWots_sum {l : Nat} (hl : l < 4) {a : BitVec 256} {ds : List Nat} {c : Nat} (e : decodeHWots l a = some (ds, c)) :
     ds.length = htL l ∧ ds.sum = htV l := by
@@ -155,14 +180,14 @@ theorem climb_cost (h : Hash) {ask : Nat → Nat → Node → Node → Query} (h
 theorem blocks_HN (l tree i k n : Nat) (a b : Node) : (wireHN l tree i k n a b).blocks = 1 := mkQuery_blocks 1 (by decide) _
 theorem blocks_rootN (pos ow n : Nat) (a b : Node) : (wireRootN pos ow n a b).blocks = 1 := mkQuery_blocks 1 (by decide) _
 
-theorem cost_ftsVerify (h : Hash) (gd : GoodDigest) (p : ParsedSig) : compBlocks h (ftsVerifyM gd p) = 529 + gd.pos.sh := by
+theorem cost_ftsVerify (h : Hash) (gd : GoodDigest) (p : ParsedSig) : compBlocks h (ftsVerifyM gd p) = 532 + gd.pos.sh := by
   rw [ftsVerifyM]
   simp only [compBlocks_bind, compBlocks_pure, compBlocks_hQuery, blocks_rootN, climb_cost h (fun k i a b => blocks_wireBgsMerkle _ k i a b)]
   rw [cost_ftsRounds h gd p 15 _ le_rfl, rounds_total, HTPos.uLog]
   omega
 
 /-- Cost of layer `l`, plus 1 for a shallow leaf. -/
-def lyCost (l : Nat) : Nat := htV l + htHeight l + 1 + dblN l + if l = 3 then 1 else 0
+def lyCost (l : Nat) : Nat := htV l + htHeight l + 1 + if l = 3 then 1 else 0
 
 theorem cost_layer (h : Hash) (p : HTPos) (sg : ParsedSig) (authTop : Nat) {l : Nat} (hl : l < 4) (msg : Node × Node) :
     compBlocks h (verifyLayerM p sg authTop l msg) + shallow l (p.leafAt l) ≤ lyCost l := by
@@ -183,15 +208,15 @@ theorem cost_layer (h : Hash) (p : HTPos) (sg : ParsedSig) (authTop : Nat) {l : 
   rw [if_neg (not_not.2 ok)]
   rcases auth0Join l (sg.carried l) carry with _ | auth0
   · simp only [compBlocks_pure, lyCost]; omega
-  simp only [Scheme.Fold.foldLeafM, Scheme.Fold.lowM, Scheme.Fold.highM, compBlocks_bind, compBlocks_seqM, cost_htChain, cost_foldChain, Nat.zero_add, compBlocks_hQuery, blocks_wireFoldLeaf,
-    Scheme.Fold.cost_leafFinM, compBlocks_pure, lyCost, blocks_HN, climb_cost h (fun k i a b => blocks_HN l _ i k 0 a b), pathLen]
+  simp only [Scheme.Fold.foldLeafNM, Scheme.Fold.lowM, Scheme.Fold.highM, compBlocks_bind, compBlocks_seqM, cost_htChain, cost_foldChain, Nat.zero_add, compBlocks_hQuery, blocks_wireFoldLeafN,
+    compBlocks_pure, lyCost, blocks_HN, climb_cost h (fun k i a b => blocks_HN l _ i k 0 a b), pathLen]
   by_cases c : l = 3
   · simp only [if_pos c, compBlocks_bind, compBlocks_pure, compBlocks_hQuery, blocks_HN]
     omega
   · simp only [if_neg c, compBlocks_pure]
     omega
 
-theorem layers_total : lyCost 0 + lyCost 1 + lyCost 2 + lyCost 3 = 1728 + (dblN 0 + dblN 1 + dblN 2 + dblN 3) := by decide
+theorem layers_total : lyCost 0 + lyCost 1 + lyCost 2 + lyCost 3 = 1728 := by decide
 
 /-- On every route; a rejected signature may cost less. -/
 theorem compBlocks_verifyIdeal_le (h : Hash) (pk : PublicKey) (msg : Message) (sig : Sig) :
@@ -202,7 +227,7 @@ theorem compBlocks_verifyIdeal_le (h : Hash) (pk : PublicKey) (msg : Message) (s
   clear sig
   rcases o with _ | sg
   · simp only [compBlocks_pure]; omega
-  simp only [compBlocks_bind, compBlocks_hQuery, blocks_wireHMsg, VERIFY_COMPS]
+  simp only [compBlocks_bind, compBlocks_hQuery, blocks_wireHMsg96, VERIFY_COMPS]
   generalize evalWithAnswerFn h (hQuery _) = a
   rcases decodeHMsg a with _ | ⟨gd, carry⟩
   · simp only [compBlocks_pure]; omega

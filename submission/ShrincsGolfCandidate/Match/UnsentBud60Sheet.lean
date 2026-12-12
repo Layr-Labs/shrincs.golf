@@ -39,7 +39,7 @@ theorem n_op : (ws.getD 7 (0, 0, 0, 0)).1 = opC := by decide +kernel
 theorem n_zC0 : (ws.getD 8 (0, 0, 0, 0)).1 = HB 3 + mF + 1 := by decide +kernel
 theorem n_zC : ∀ l < 3, (ws.getD (9 + l) (0, 0, 0, 0)).1 = tree l + HB l + mT l + 1 := by decide +kernel
 theorem n_sib : ∀ l < 3, (ws.getD (12 + l) (0, 0, 0, 0)).1 = sibC l := by decide +kernel
-theorem n_fo : (ws.getD 15 (0, 0, 0, 0)).1 = FS 64 + 1 + HB 3 := by decide +kernel
+theorem n_fo : (ws.getD 15 (0, 0, 0, 0)).1 = FS 64 + 1 + HB 3 + mF + 1 := by decide +kernel
 
 /-- The top tree: row 0. -/
 theorem top_le : zSign ^ (tree 3 + X 3) ≤ qE (z 0) := z_le 0 (by decide) n_top
@@ -60,7 +60,7 @@ theorem sib_le (l : Nat) (hl : l < 3) : zSign ^ sibC l ≤ qE (sib l) := by
   have e : sib l = z (12 + l) := by interval_cases l <;> rfl
   rw [e]; exact z_le (12 + l) (by omega) (n_sib l hl)
 /-- A few-time top searched again, with its hard cap: row 15. -/
-theorem fo_le : zSign ^ (FS 64 + 1 + HB 3) ≤ qE (z 15) := z_le 15 (by decide) n_fo
+theorem fo_le : zSign ^ (FS 64 + 1 + HB 3 + mF + 1) ≤ qE (z 15) := z_le 15 (by decide) n_fo
 
 /-- `zSign ≤ ZR`: the rate of every power above. -/
 theorem zSign_ZR : zSign ≤ qE ShrincsGolfCandidate.S2795.Sheet.ZR := zSign_le

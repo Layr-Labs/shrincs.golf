@@ -58,7 +58,7 @@ theorem pair_good (v : CircuitVals) {h : Hash} {f : TimeN → BitVec 256} {t : S
 
 /-- T7. **Twin rule**: of all examined inputs of a node, only the chosen one has the chosen value. -/
 theorem chosen_alone {v : CircuitVals} {f : TimeN → BitVec 256} {c : NodeCall} (hk : c.Ok) {j : Nat} {x : VT} (hx : chosen f c.t c.k c.i = some x)
-    (hc : (srchCalls v f c.t)[j]? = some c.q) (hv : merkleNodeOf (stream f j) = x.val) : madeOf v c.t c.k c.i x = some (c.n, c.a, c.b) :=
+    (hc : (srchCalls v f c.t)[j]? = some c.q) (hv : merkleNodeOf (stream f j) = x.val) : madeOf v c.t c.k c.i x = some (c.n, c.a, c.b, c.c) :=
   @ShrincsGolfCandidate.S2769.Red.PkB.chosen_alone v f c hk j x hx hc hv
 
 open ShrincsGolfCandidate.S2795.Red (decodeBy)

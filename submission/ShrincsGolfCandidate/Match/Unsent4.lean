@@ -23,8 +23,8 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery evalWithAnswerFn_hQuery)
 
 open Classical in
 /-- What is planted at `q` for the stream answer `a`. -/
-noncomputable def encU (v : CircuitVals) (w : WotsLeaf) (q : Query) : BitVec 256 ≃ BitVec 256 :=
-  if ∃ a b, q = msgQ w a b then shiftAns w.l (auth0CarryOf v w) else Equiv.refl _
+noncomputable def encU (sr : SrchTab) (w : WotsLeaf) (q : Query) : BitVec 256 ≃ BitVec 256 :=
+  if ∃ a b, q = msgQ w a b then shiftAns w.l (auth0CarryOf sr w) else Equiv.refl _
 
 /-! ### The result depends on the stream only -/
 
@@ -291,12 +291,18 @@ section
 variable {ok : List Nat → Bool} {v : CircuitVals} {f : Nat → BitVec 256} {w : WotsLeaf}
 
 theorem ask_root (c : Ctx) (n i : Nat) (a b : Node) : (ctxU w c).ask w.sub.height i n a b = msgQ w a b := if_pos rfl
-theorem ask_node {k i n : Nat} (h : w.sub.HasNode k i) (a b : Node) : (ctxU w (ctxOf v w.sub)).ask k i n a b = w.sub.ask k i n a b := by
+theorem ask_node {k i n : Nat} (h : w.sub.HasNode k i) (a b : Node) : (ctxU w (ctxOf v w.sub)).ask k i n a b = (ctxOf v w.sub).ask k i n a b := by
   have := (hasNode_le h).1
   change (if k = w.sub.height then _ else _) = _
-  rw [if_neg (by omega), ctx_ask]
+  rw [if_neg (by omega)]
 
-theorem ask_rec {z : Rec} (o : (z.call w.sub).Ok) : (ctxU w (ctxOf v w.sub)).ask z.k z.i z.n z.a z.b = (z.call w.sub).q := ask_node o.1 _ _
+theorem ask_rec {z : Rec} (o : (z.call v w.sub).Ok) (hzq : (z.call v w.sub).q = (ctxOf v w.sub).ask z.k z.i z.n z.a z.b) :
+    (ctxU w (ctxOf v w.sub)).ask z.k z.i z.n z.a z.b = (z.call v w.sub).q := by
+  have h1 : w.sub.HasNode z.k z.i := by
+    have := o.1
+    rw [Rec.call_t, (Rec.call_kin v w.sub z).1, (Rec.call_kin v w.sub z).2.1] at this
+    exact this
+  exact (ask_node h1 _ _).trans hzq.symm
 
 /-- Everything about one search: node calls `N` with their records, message calls `G`. -/
 theorem recsU (ok : List Nat → Bool) (v : CircuitVals) (f : Nat → BitVec 256) (w : WotsLeaf) : ∃ b tl tr l r N G, Geo w.sub tl (w.sub.height - 1) 0 ∧ Geo w.sub tr (w.sub.height - 1) 1 ∧
@@ -312,20 +318,20 @@ theorem recsU (ok : List Nat → Bool) (v : CircuitVals) (f : Nat → BitVec 256
 /-- The record of a node call. -/
 theorem rec_of {b : Nat} {tl tr : Tr} {l r : St} {N : List (Query × BitVec 256)} {G : List ((Node × Node) × BitVec 256)} {A : Judge} {o : Option (VT × VT)}
     (gl : Geo w.sub tl (w.sub.height - 1) 0) (gr : Geo w.sub tr (w.sub.height - 1) 1) (u : UP (ctxU w (ctxOf v w.sub)) A b tl tr w.sub.height o l r N G) {x : Query × BitVec 256} (hx : x ∈ N) :
-    ∃ z, (z ∈ recs (ctxOf v w.sub) tl (w.sub.height - 1) 0 l ∨ z ∈ recs (ctxOf v w.sub) tr (w.sub.height - 1) 1 r) ∧ (z.call w.sub).Ok ∧ (z.call w.sub).q = x.1 ∧ z.v = merkleNodeOf x.2 := by
+    ∃ z, (z ∈ recs (ctxOf v w.sub) tl (w.sub.height - 1) 0 l ∨ z ∈ recs (ctxOf v w.sub) tr (w.sub.height - 1) 1 r) ∧ (z.call v w.sub).Ok ∧ (z.call v w.sub).q = x.1 ∧ z.v = merkleNodeOf x.2 := by
   have hm := u.node.mem_iff.2 (List.mem_map_of_mem (f := nv) hx)
   simp only [outs, recs_lv (show (ctxU w (ctxOf v w.sub)).lv = (ctxOf v w.sub).lv from rfl)] at hm
   rcases List.mem_append.1 hm with hm | hm
   · obtain ⟨z, hz, e⟩ := List.mem_map.1 hm
-    have o := (recs_ok _ gl u.wl z hz).1
+    obtain ⟨o1, o2, -⟩ := recs_ok v gl u.wl z hz
     obtain ⟨q1, q2⟩ := Prod.mk.inj e
-    rw [ask_rec o] at q1
-    exact ⟨z, .inl hz, o, q1, q2⟩
+    rw [ask_rec o1 o2] at q1
+    exact ⟨z, .inl hz, o1, q1, q2⟩
   · obtain ⟨z, hz, e⟩ := List.mem_map.1 hm
-    have o := (recs_ok _ gr u.wr z hz).1
+    obtain ⟨o1, o2, -⟩ := recs_ok v gr u.wr z hz
     obtain ⟨q1, q2⟩ := Prod.mk.inj e
-    rw [ask_rec o] at q1
-    exact ⟨z, .inr hz, o, q1, q2⟩
+    rw [ask_rec o1 o2] at q1
+    exact ⟨z, .inr hz, o1, q1, q2⟩
 
 /-- Every call is a node call of the tree or the message hash above it. -/
 theorem callsU_ok {q : Query} (h : q ∈ callsU ok v f w) : (∃ c : NodeCall, c.Ok ∧ c.t = w.sub ∧ c.q = q) ∨ ∃ a b, q = msgQ w a b := by
@@ -334,7 +340,7 @@ theorem callsU_ok {q : Query} (h : q ∈ callsU ok v f w) : (∃ c : NodeCall, c
   obtain ⟨x, hx, rfl⟩ := List.mem_map.1 h
   rcases List.mem_append.1 (hp.mem_iff.1 hx) with hx | hx
   · obtain ⟨z, -, o, e, -⟩ := rec_of gl gr u hx
-    exact .inl ⟨_, o, rfl, e⟩
+    exact .inl ⟨_, o, Rec.call_t v w.sub z, e⟩
   · obtain ⟨g, -, rfl⟩ := List.mem_map.1 hx
     exact .inr ⟨_, _, ask_root _ _ _ _ _⟩
 
@@ -352,18 +358,44 @@ theorem once_U (ok : List Nat → Bool) (v : CircuitVals) (f : Nat → BitVec 25
   have hp := hp.map Prod.fst
   rw [lr_fst, List.map_append] at hp
   refine hp.nodup_iff.2 (List.nodup_append.2 ⟨?_, ?_, ?_⟩)
-  · have hn := two_apart (i := 0) gl gr u.wl u.wr (recs_nodup (ctxOf v w.sub) gl u.wl) (recs_nodup (ctxOf v w.sub) gr u.wr)
+  · have hn := two_apart (i := 0) gl gr u.wl u.wr (recs_nodup v gl u.wl) (recs_nodup v gr u.wr)
     have hq := u.node.map Prod.fst
     simp only [outs, recs_lv (show (ctxU w (ctxOf v w.sub)).lv = (ctxOf v w.sub).lv from rfl)] at hq
     rw [← List.map_append, List.map_map, List.map_map] at hq
     refine hq.nodup_iff.1 (List.Nodup.map_on (fun x hx y hy h => ?_) (List.Nodup.of_map _ hn))
-    have ok : ∀ z ∈ recs (ctxOf v w.sub) tl (w.sub.height - 1) 0 l ++ recs (ctxOf v w.sub) tr (w.sub.height - 1) 1 r, (z.call w.sub).Ok := fun z hz => by
+    have ok' : ∀ z ∈ recs (ctxOf v w.sub) tl (w.sub.height - 1) 0 l ++ recs (ctxOf v w.sub) tr (w.sub.height - 1) 1 r,
+        (z.call v w.sub).Ok ∧ (z.call v w.sub).q = (ctxOf v w.sub).ask z.k z.i z.n z.a z.b ∧ (w.sub.isHtTip z.k z.i = true → z.a = 0 ∧ z.b = 0) := fun z hz => by
       rcases List.mem_append.1 hz with hz | hz
-      exacts [(recs_ok _ gl u.wl z hz).1, (recs_ok _ gr u.wr z hz).1]
+      · obtain ⟨o1, o2, o3, -⟩ := recs_ok v gl u.wl z hz; exact ⟨o1, o2, o3⟩
+      · obtain ⟨o1, o2, o3, -⟩ := recs_ok v gr u.wr z hz; exact ⟨o1, o2, o3⟩
+    obtain ⟨ox1, ox2, ox3⟩ := ok' x hx
+    obtain ⟨oy1, oy2, oy3⟩ := ok' y hy
     change (ctxU w (ctxOf v w.sub)).ask _ _ _ _ _ = (ctxU w (ctxOf v w.sub)).ask _ _ _ _ _ at h
-    rw [ask_rec (ok x hx), ask_rec (ok y hy)] at h
-    obtain ⟨a1, a2, a3, a4, a5⟩ := ask_inj (ok x hx) (ok y hy) h
-    exact List.inj_on_of_nodup_map hn hx hy (by simp only [Rec.addr, a1, a2, a3, a4, a5])
+    rw [ask_rec ox1 ox2, ask_rec oy1 oy2] at h
+    have htx := Rec.call_t v w.sub x; have hty := Rec.call_t v w.sub y
+    have ⟨hxk, hxi, hxn⟩ := Rec.call_kin v w.sub x
+    have ⟨hyk, hyi, hyn⟩ := Rec.call_kin v w.sub y
+    rcases hx' : x.call v w.sub with ⟨tx, kx, ix, nx, ax, bx, cx⟩
+    rcases hy' : y.call v w.sub with ⟨ty, ky, iy, ny, ay, by_, cy⟩
+    rw [hx'] at ox1 h htx hxk hxi hxn
+    rw [hy'] at oy1 h hty hyk hyi hyn
+    dsimp only at htx hty hxk hxi hxn hyk hyi hyn
+    subst htx; subst hty; subst hxk; subst hxi; subst hxn; subst hyk; subst hyi; subst hyn
+    obtain ⟨a1, a2, a3, a4, a5, -⟩ := ask_inj ox1 oy1 h
+    have hab : x.a = y.a ∧ x.b = y.b := by
+      cases htip : w.sub.isHtTip x.k x.i with
+      | true =>
+        obtain ⟨xa, xb⟩ := ox3 htip
+        obtain ⟨ya, yb⟩ := oy3 (by rwa [← a1, ← a2])
+        exact ⟨xa.trans ya.symm, xb.trans yb.symm⟩
+      | false =>
+        have ex : x.call v w.sub = ⟨w.sub, x.k, x.i, x.n, x.a, x.b, 0⟩ := by simp [Rec.call, htip]
+        have ey : y.call v w.sub = ⟨w.sub, y.k, y.i, y.n, y.a, y.b, 0⟩ := by simp [Rec.call, ← a1, ← a2, htip]
+        rw [hx'] at ex; rw [hy'] at ey
+        obtain ⟨-, -, -, -, eax, ebx, -⟩ := NodeCall.mk.inj ex
+        obtain ⟨-, -, -, -, eay, eby, -⟩ := NodeCall.mk.inj ey
+        exact ⟨eax.symm.trans (a4.trans eay), ebx.symm.trans (a5.trans eby)⟩
+    exact List.inj_on_of_nodup_map hn hx hy (by simp only [Rec.addr, a1, a2, a3, hab.1, hab.2])
   · have : (G.map (mOut (ctxU w (ctxOf v w.sub)) w.sub.height)).map Prod.fst = (G.map Prod.fst).map fun p => msgQ w p.1 p.2 := by
       rw [List.map_map, List.map_map]; exact List.map_congr_left fun g _ => ask_root _ _ _ _ _
     rw [this]
@@ -401,8 +433,8 @@ theorem chosen_accepted {p : VT × VT} (h : pairU ok f w = some p) : ∃ j : Nat
 
 /-- T7 with message calls: **the chosen input is alone**, though the choice depends on the message answers. -/
 theorem chosen_aloneU {c : NodeCall} (hk : c.Ok) (ht : c.t = w.sub) {j : Nat} {x : VT} (hx : chosenU ok f w c.k c.i = some x) (hc : (callsU ok v f w)[j]? = some c.q)
-    (hv : merkleNodeOf (f j) = x.val) : madeOf v c.t c.k c.i x = some (c.n, c.a, c.b) := by
-  obtain ⟨t, ck, ci, cn, ca, cb⟩ := c
+    (hv : merkleNodeOf (f j) = x.val) : madeOf v c.t c.k c.i x = some (c.n, c.a, c.b, c.c) := by
+  obtain ⟨t, ck, ci, cn, ca, cb, cc⟩ := c
   dsimp only at ht hx ⊢
   subst ht
   obtain ⟨b, tl, tr, l, r, N, G, gl, gr, hp, u⟩ := recsU ok v f w
@@ -420,37 +452,46 @@ theorem chosen_aloneU {c : NodeCall} (hk : c.Ok) (ht : c.t = w.sub) {j : Nat} {x
     rw [this, Nat.zero_mul, Nat.zero_add]
   have hd : ci / 2 ^ m = 2 * 0 + (ci.testBit m).toNat := by
     have := idx_div (route m ci) (2 * 0 + (ci.testBit m).toNat); rwa [← hi, route_length] at this
-  have hmem : (NodeCall.q ⟨w.sub, ck, ci, cn, ca, cb⟩, f j) ∈ lr f 0 (callsU ok v f w) := List.mem_of_getElem? (i := j) (by rw [lr_get, hc, Nat.zero_add]; rfl)
+  have hmem : (NodeCall.q ⟨w.sub, ck, ci, cn, ca, cb, cc⟩, f j) ∈ lr f 0 (callsU ok v f w) := List.mem_of_getElem? (i := j) (by rw [lr_get, hc, Nat.zero_add]; rfl)
   rcases List.mem_append.1 (hp.mem_iff.1 hmem) with hN | hG
   swap
   · obtain ⟨g, -, e⟩ := List.mem_map.1 hG
     exact absurd ((congrArg Prod.fst e).symm.trans (ask_root _ _ _ _ _)) (node_ne_msg _ _ _ _)
   obtain ⟨z, hz, oz, e, a6⟩ := rec_of gl gr u hN
-  obtain ⟨a1, a2, a3, a4, a5⟩ := ask_inj oz hk e
+  have htz := Rec.call_t v w.sub z
+  have ⟨hzk, hzi, _⟩ := Rec.call_kin v w.sub z
+  have heq : z.k = ck ∧ z.i = ci ∧ z.call v w.sub = ⟨w.sub, ck, ci, cn, ca, cb, cc⟩ := by
+    rcases hz' : z.call v w.sub with ⟨tz, kz, iz, nz, az, bz, cz⟩
+    rw [hz'] at oz e htz hzk hzi
+    dsimp only at htz hzk hzi
+    subst htz; subst hzk; subst hzi
+    obtain ⟨a1, a2, a3, a4, a5, a6'⟩ := ask_inj oz hk e
+    exact ⟨a1, a2, by simp only [a1, a2, a3, a4, a5, a6']⟩
+  obtain ⟨a1, a2, hzc⟩ := heq
   have a6 : z.v = x.val := a6.trans hv
   rcases hz with hz | hz
-  · obtain ⟨-, -, o3⟩ := recs_ok _ gl u.wl z hz
+  · obtain ⟨-, -, -, -, o3⟩ := recs_ok v gl u.wl z hz
     rw [a1, a2, show w.sub.height - 1 - ck = m by omega, hd] at o3
     have hb : ci.testBit m = false := by rcases h : ci.testBit m with _ | _ <;> [rfl; (rw [h] at o3; simp at o3)]
     rw [hb] at hs hi
     have := sub_alone v (route m ci) gl u.wl e1 hs z hz (by rw [route_length]; omega) (a2.trans hi) a6
-    rwa [a1, a2, a3, a4, a5] at this
-  · obtain ⟨-, -, o3⟩ := recs_ok _ gr u.wr z hz
+    rwa [a1, a2, hzc] at this
+  · obtain ⟨-, -, -, -, o3⟩ := recs_ok v gr u.wr z hz
     rw [a1, a2, show w.sub.height - 1 - ck = m by omega, hd] at o3
     have hb : ci.testBit m = true := by rcases h : ci.testBit m with _ | _ <;> [(rw [h] at o3; simp at o3); rfl]
     rw [hb] at hs hi
     have := sub_alone v (route m ci) gr u.wr e2 hs z hz (by rw [route_length]; omega) (a2.trans hi) a6
-    rwa [a1, a2, a3, a4, a5] at this
+    rwa [a1, a2, hzc] at this
 
 /-! ### Planting -/
 
 theorem callsU_dep {g : Nat → BitVec 256} {n : Nat} (h : ∀ i < n, f i = g i) : (callsU ok v f w)[n]? = (callsU ok v g w)[n]? := runS_dep _ h
 
 /-- The planted answers fit together. -/
-theorem exists_plantedU (ok : List Nat → Bool) (v : CircuitVals) (f : Nat → BitVec 256) (w : WotsLeaf) :
-    ∃ h : Hash, ∀ (j : Nat) (q : Query), (callsU ok v f w)[j]? = some q → h q = encU v w q (f j) := by
+theorem exists_plantedU (ok : List Nat → Bool) (v : CircuitVals) (sr : SrchTab) (f : Nat → BitVec 256) (w : WotsLeaf) :
+    ∃ h : Hash, ∀ (j : Nat) (q : Query), (callsU ok v f w)[j]? = some q → h q = encU sr w q (f j) := by
   classical
-  refine ⟨fun q => encU v w q (f ((callsU ok v f w).idxOf q)), fun j q hj => ?_⟩
+  refine ⟨fun q => encU sr w q (f ((callsU ok v f w).idxOf q)), fun j q hj => ?_⟩
   obtain ⟨hl, rfl⟩ := List.getElem?_eq_some_iff.1 hj
   dsimp only
   rw [(once_U ok v f w).idxOf_getElem]
@@ -466,7 +507,7 @@ theorem fits_geo {t : STree} : ∀ {tr : Tr} {k i : Nat}, Geo t tr k i → PkACD
   | .tip r, k, i, g => fun n hn => by
     obtain ⟨u, hu, -⟩ := g.2.2
     exact ⟨g.1, lt_of_lt_of_le hn g.2.1, fun h => absurd (hu.symm.trans h) (by simp)⟩
-  | .join _ _ _ _, _, _, ⟨g1, _, _, g4, g5⟩ => ⟨⟨g1, STree.nCap_pos t, fun _ => rfl⟩, fits_geo g4, fits_geo g5⟩
+  | .join _ _ _ _, _, _, ⟨g1, _, _, _, g4, g5⟩ => ⟨⟨g1, by decide, fun _ => rfl⟩, fits_geo g4, fits_geo g5⟩
 
 section
 variable {c : Ctx} {A A' : Judge} {h h' : Hash} {k : Nat} (hm : ∀ a b, A (h (c.ask k 0 0 a b)) = A' (h' (c.ask k 0 0 a b)))
@@ -512,37 +553,53 @@ theorem eval_full {P : Nat → Nat → Nat → Prop} (hh : ∀ q, PkACD.At P c q
   exact main n _ _
 end
 
-theorem carry_lt (v : CircuitVals) (w : WotsLeaf) : auth0CarryOf v w < htCarryT w.l.val := Nat.mod_lt _ (PkACD.nums w.l).2.1
+theorem carry_lt (sr : SrchTab) (w : WotsLeaf) : auth0CarryOf sr w < htCarryT w.l.val := Nat.mod_lt _ (PkACD.nums w.l).2.1
 
-theorem accU_shift (ok : List Nat → Bool) (v : CircuitVals) (w : WotsLeaf) (y : BitVec 256) :
-    accU ok w.l.val (auth0CarryOf v w) (shiftAns w.l (auth0CarryOf v w) y) = accU ok w.l.val 0 y := by
-  change Option.any _ _ = Option.any _ _; rw [decode_shiftAns w.l (carry_lt v w)]
-theorem accU_bad (ok : List Nat → Bool) (v : CircuitVals) (w : WotsLeaf) (y : BitVec 256) :
-    (accU ok w.l.val (auth0CarryOf v w)).bad (shiftAns w.l (auth0CarryOf v w) y) = (accU ok w.l.val 0).bad y := by
-  change Option.any _ _ = Option.any _ _; rw [decode_shiftAns w.l (carry_lt v w)]
+theorem accU_shift (ok : List Nat → Bool) (sr : SrchTab) (w : WotsLeaf) (y : BitVec 256) :
+    accU ok w.l.val (auth0CarryOf sr w) (shiftAns w.l (auth0CarryOf sr w) y) = accU ok w.l.val 0 y := by
+  change Option.any _ _ = Option.any _ _; rw [decode_shiftAns w.l (carry_lt sr w)]
+theorem accU_bad (ok : List Nat → Bool) (sr : SrchTab) (w : WotsLeaf) (y : BitVec 256) :
+    (accU ok w.l.val (auth0CarryOf sr w)).bad (shiftAns w.l (auth0CarryOf sr w) y) = (accU ok w.l.val 0).bad y := by
+  change Option.any _ _ = Option.any _ _; rw [decode_shiftAns w.l (carry_lt sr w)]
 
-/-- **The real search on planted answers.** The signer compares with the carry of `w`, which depends on `v`; the result depends on the stream only. -/
-theorem evalU {h : Hash} (hh : ∀ (j : Nat) (q : Query), (callsU ok v f w)[j]? = some q → h q = encU v w q (f j)) : evalWithAnswerFn h (realU ok v w) = pairU ok f w := by
+/-- **The real search on planted answers.** The signer compares with the carry of `w`, which depends on `sr`; the result depends on the stream only. -/
+theorem evalU {sr : SrchTab} {h : Hash} (hh : ∀ (j : Nat) (q : Query), (callsU ok v f w)[j]? = some q → h q = encU sr w q (f j)) :
+    evalWithAnswerFn h (realU ok v sr w) = pairU ok f w := by
   obtain ⟨b, n, tl, tr, hs, gl, gr⟩ := geo_top w.sub
-  let h' : Hash := fun q => (encU v w q).symm (h q)
+  let h' : Hash := fun q => (encU sr w q).symm (h q)
   have e1 : evalWithAnswerFn h' (fullU (ctxU w (ctxOf v w.sub)) (accU ok w.l.val 0) w.sub.shape w.sub.height) = pairU ok f w :=
-    (eval_runS _ fun j q hj => by change (encU v w q).symm (h q) = f j; rw [hh j q hj, Equiv.symm_apply_apply]).trans (sim_full _ _ _ _ _ f 0).1
+    (eval_runS _ fun j q hj => by change (encU sr w q).symm (h q) = f j; rw [hh j q hj, Equiv.symm_apply_apply]).trans (sim_full _ _ _ _ _ f 0).1
   rw [← e1]
   unfold realU
   rw [hs]
   refine eval_full (P := PkACD.NodeOk w.sub) (fun x y => ?_) (fun x y => ?_) (fun q hq => ?_) (fits_geo gl) (fits_geo gr)
   · rw [ask_root]
-    have e : encU v w (msgQ w x y) = shiftAns w.l (auth0CarryOf v w) := if_pos ⟨x, y, rfl⟩
-    change _ = accU ok w.l.val 0 ((encU v w (msgQ w x y)).symm (h (msgQ w x y)))
-    rw [e, ← accU_shift ok v w, Equiv.apply_symm_apply]
+    have e : encU sr w (msgQ w x y) = shiftAns w.l (auth0CarryOf sr w) := if_pos ⟨x, y, rfl⟩
+    change _ = accU ok w.l.val 0 ((encU sr w (msgQ w x y)).symm (h (msgQ w x y)))
+    rw [e, ← accU_shift ok sr w, Equiv.apply_symm_apply]
   · rw [ask_root]
-    have e : encU v w (msgQ w x y) = shiftAns w.l (auth0CarryOf v w) := if_pos ⟨x, y, rfl⟩
-    change _ = (accU ok w.l.val 0).bad ((encU v w (msgQ w x y)).symm (h (msgQ w x y)))
-    rw [e, ← accU_bad ok v w, Equiv.apply_symm_apply]
+    have e : encU sr w (msgQ w x y) = shiftAns w.l (auth0CarryOf sr w) := if_pos ⟨x, y, rfl⟩
+    change _ = (accU ok w.l.val 0).bad ((encU sr w (msgQ w x y)).symm (h (msgQ w x y)))
+    rw [e, ← accU_bad ok sr w, Equiv.apply_symm_apply]
   · obtain ⟨k, i, m, x, y, o, rfl⟩ := hq
     rw [ask_node o.1]
-    have e : encU v w (w.sub.ask k i m x y) = Equiv.refl _ := if_neg fun ⟨x', y', e⟩ => node_ne_msg ⟨w.sub, k, i, m, x, y⟩ w x' y' e
-    change _ = (encU v w (w.sub.ask k i m x y)).symm (h (w.sub.ask k i m x y))
+    have hne : ∀ x' y', (ctxOf v w.sub).ask k i m x y ≠ msgQ w x' y' := fun x' y' => by
+      cases hw : w.sub with
+      | ht l tree =>
+        cases htip : isLeafTip l.val k i with
+        | true =>
+          let es := (tipsVals v l tree).getD (leafAtIdx l.val k i) []
+          have eq : (ctxOf v (.ht l tree)).ask k i m x y = NodeCall.q ⟨.ht l tree, k, i, m, es.getD 0 0, es.getD 1 0, es.getD 2 0⟩ := by
+            simp only [ctxOf, htCtx, NodeCall.q, htip, ↓reduceIte, Scheme.Fold.wireFoldLeafN,
+              List.getD, List.getElem?_cons_zero, List.getElem?_cons_succ, Option.getD_some]; rfl
+          rw [eq]; exact node_ne_msg _ w x' y'
+        | false =>
+          have eq : (ctxOf v (.ht l tree)).ask k i m x y = NodeCall.q ⟨.ht l tree, k, i, m, x, y, 0⟩ := by
+            simp only [ctxOf, htCtx, NodeCall.q, htip, Bool.false_eq_true, ↓reduceIte]
+          rw [eq]; exact node_ne_msg _ w x' y'
+      | fts pos => exact node_ne_msg ⟨.fts pos, k, i, m, x, y, 0⟩ w x' y'
+    have e : encU sr w ((ctxOf v w.sub).ask k i m x y) = Equiv.refl _ := if_neg fun ⟨x', y', e⟩ => hne x' y' e
+    change _ = (encU sr w ((ctxOf v w.sub).ask k i m x y)).symm (h ((ctxOf v w.sub).ask k i m x y))
     rw [e]; rfl
 end
 

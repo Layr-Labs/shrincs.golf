@@ -87,7 +87,7 @@ theorem auth0Strip_join {l rem c : Nat} {x : Node} (hc : c < htCarryT l) (h : au
   unfold auth0Join at h
   dsimp only at h
   split_ifs at h with hv
-  rw [← Option.some.inj h, auth0Strip, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (lt_of_lt_of_le hv ((leafRadix_le l).trans (by decide))), Nat.mul_comm, Nat.mul_add_div (by omega),
+  rw [← Option.some.inj h, auth0Strip, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (hv.trans (by decide)), Nat.mul_comm, Nat.mul_add_div (by omega),
     Nat.mul_add_mod, Nat.mod_eq_of_lt hc, Nat.div_eq_of_lt hc, Nat.add_zero]
 
 theorem wotsOK_getD {l : Nat} {ds : List Nat} (h : WotsOK l ds) (c : Nat) : ds.getD c 0 ≤ htW l - 1 := by
@@ -117,8 +117,8 @@ def topM (p : HTPos) (sg : ParsedSig) (authTop l : Nat) (nd : Node) : OracleComp
 
 /-- Second half of `verifyLayerM`, from the word `ds` and the sibling leaf `a0`. -/
 def restM (p : HTPos) (sg : ParsedSig) (authTop l : Nat) (ds : List Nat) (a0 : Node) : OracleComp HashSpec (Option ((Node × Node) × PublicKey)) :=
-  Fold.foldLeafM l (htTree l p.nat) (p.leafAt l) ds (fun c => sg.chainLike (1 + htChainOff l + c)) >>= fun la =>
-  hQuery (wireHN l (htTree l p.nat) (leafIdx l (p.leafAt l) / 2) (shallow l (p.leafAt l)) (sg.non l) (order (leafIdx l (p.leafAt l)) la a0).1
+  Fold.foldLeafNM l (htTree l p.nat) (p.leafAt l) (nonFull p sg l) ds (fun c => sg.chainLike (1 + htChainOff l + c)) >>= fun la =>
+  hQuery (wireHN l (htTree l p.nat) (leafIdx l (p.leafAt l) / 2) (shallow l (p.leafAt l)) 0 (order (leafIdx l (p.leafAt l)) la a0).1
     (order (leafIdx l (p.leafAt l)) la a0).2) >>= fun ans =>
   climbM (fun k i => wireHN l (htTree l p.nat) i k 0) (fun k => sibAt p sg (laySlot p l + (k - shallow l (p.leafAt l) - 1))) (lvls l (p.leafAt l))
     (shallow l (p.leafAt l) + 1) (leafIdx l (p.leafAt l) / 2) (merkleNodeOf ans) >>= topM p sg authTop l

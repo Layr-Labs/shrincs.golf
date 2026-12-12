@@ -30,7 +30,7 @@ def Vals.sib (v : Vals) (p : HTPos) (l j : Nat) : Node :=
 /-- Layer `l` as the signer sends it on the route of `p`. -/
 def honestLayer (v : Vals) (sw : SWords) (sc : SCtrs) (p : HTPos) (l : Nat) : LayerOut where
   ctr := sc l (htTree l p.nat) (p.leafAt l)
-  nonce := v.nc l (htTree l p.nat) (shallow l (p.leafAt l)) (leafIdx l (p.leafAt l) / 2)
+  nonce := v.nc l (htTree l p.nat) (shallow l (p.leafAt l)) (leafIdx l (p.leafAt l))
   chains := (List.range (htL l)).map fun c =>
     v.cv l (htTree l p.nat) (p.leafAt l) c (htW l - 1 - ((sw l (htTree l p.nat) (p.leafAt l)).getD []).getD c 0)
   path := v.auth0 p l :: (List.range (lvls l (p.leafAt l) + 1)).map (v.sib p l)
@@ -46,7 +46,7 @@ def honestFts (v : Vals) (g : GoodDigest) : FtsOut where
   nonce := v.rn g.pos.nat (g.owner 0)
 
 /-- **The signature of digest `g` with salt `r`.** -/
-def honestSig (v : Vals) (sw : SWords) (sc : SCtrs) (r : MRVal) (g : GoodDigest) : ParsedSig :=
+def honestSig (v : Vals) (sw : SWords) (sc : SCtrs) (r : RVal) (g : GoodDigest) : ParsedSig :=
   mkSig r g.pos (honestFts v g) fun l => [honestLayer v sw sc g.pos 0, honestLayer v sw sc g.pos 1, honestLayer v sw sc g.pos 2,
     honestLayer v sw sc g.pos 3].getD l (honestLayer v sw sc g.pos 3)
 
@@ -144,7 +144,9 @@ theorem sig_eq {g : GoodDigest} {sg : ParsedSig} {authTop c : Nat} {m : Nat → 
     rw [sibOf, if_pos ⟨rfl, rfl⟩] at this
     exact this.trans (sib_top v g.pos))
   refine ⟨?_, congrArg Prod.snd hst⟩
-  obtain ⟨hhi, hstream⟩ := wire_back he.2.2.2.2.2.2 hp fun j hj => by have := (sent_at hf ho).2 j hj; rwa [Nat.zero_add] at this
+  obtain ⟨hhi, hstream⟩ := wire_back he.2.2.2.2.2.2 he.2.1 hp
+    (fun j hj => by have := (sent_at hf ho).2 j hj; rwa [Nat.zero_add] at this)
+    (ho 1 (by decide)).nonce (ho 3 (by decide)).nonce
   have hch : ∀ l < 4, (honestLayer v sw sc g.pos l).chains = (List.range (htL l)).map fun c => sg.chainLike (1 + (htChainOff l + c)) := fun l hl => by
     obtain ⟨ds, e, hc⟩ := (ho l hl).word
     refine List.map_congr_left fun c hc' => ?_
@@ -168,11 +170,16 @@ theorem sig_eq {g : GoodDigest} {sg : ParsedSig} {authTop c : Nat} {m : Nat → 
     rw [dif_pos l.isLt] at this
     rw [this]; fin_cases l <;> rfl
   have hnon : sg.nonce = (honestSig v sw sc sg.r g).nonce := by
+    have mod_of : ∀ l (hl : l < 4), sg.non l = v.nc l (htTree l g.pos.nat) (shallow l (g.pos.leafAt l)) (leafIdx l (g.pos.leafAt l)) % mNonce l := by
+      intro l hl
+      have hlt : sg.non l < mNonce l := by unfold ParsedSig.non; rw [dif_pos (by omega)]; exact he.2.1 ⟨l, by omega⟩
+      have hpos : 0 < mNonce l := by interval_cases l <;> decide
+      rw [← (ho l hl).nonce, nonFull, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hlt]
     funext t
     have e : sg.nonce t = sg.non t.val := by unfold ParsedSig.non; rw [dif_pos t.isLt]
     rw [e]
     fin_cases t
-    exacts [(ho 0 (by decide)).nonce, (ho 1 (by decide)).nonce, (ho 2 (by decide)).nonce, (ho 3 (by decide)).nonce, hf.nonce]
+    exacts [mod_of 0 (by decide), mod_of 1 (by decide), mod_of 2 (by decide), mod_of 3 (by decide), hf.nonce]
   have hrem : sg.auth0Rem = (honestSig v sw sc sg.r g).auth0Rem := by
     funext l
     have e : sg.auth0Rem l = sg.carried l.val := by unfold ParsedSig.carried; rw [dif_pos l.isLt]
@@ -196,11 +203,19 @@ theorem sig_eq {g : GoodDigest} {sg : ParsedSig} {authTop c : Nat} {m : Nat → 
 
 /-! ### The whole verifier -/
 
+theorem wireHMsg96_inj {r1 r2 : RVal} {m1 m2 : Message} (e : wireHMsg96 r1 m1 = wireHMsg96 r2 m2) : r1 = r2 ∧ m1 = m2 := by
+  obtain ⟨hr, hm⟩ := wireHMsg_inj e
+  refine ⟨BitVec.eq_of_toNat_eq ?_, hm⟩
+  have h1 := congrArg BitVec.toNat hr
+  simp only [BitVec.toNat_setWidth, Nat.mod_eq_of_lt (r1.isLt.trans (show 2 ^ R_BITS < 2 ^ 97 by decide)),
+    Nat.mod_eq_of_lt (r2.isLt.trans (show 2 ^ R_BITS < 2 ^ 97 by decide))] at h1
+  exact h1
+
 /-- **Extraction.** `sw` and `sc` are the words and counters of the signed leaves, `sd` the signed digests; `covered ..` is `covL sd g`. -/
 theorem verify_extract (hv : ∀ l tree lf ds, sw l tree lf = some ds → WotsOK l ds) {msg : Message} {sig : Sig}
     (hver : evalWithAnswerFn h (verifyIdeal v.pk msg sig) = true) :
     Strike h v sd sw sc (· ∈ asked h (verifyIdeal v.pk msg sig)) ∨
-    ∃ r : MRVal, ∃ g, wireHMsg (widen r) msg ∈ asked h (verifyIdeal v.pk msg sig) ∧ decodeHMsgTarget (carryOf v) (h (wireHMsg (widen r) msg)) = some g ∧
+    ∃ r g, wireHMsg96 r msg ∈ asked h (verifyIdeal v.pk msg sig) ∧ decodeHMsgTarget (carryOf v) (h (wireHMsg96 r msg)) = some g ∧
       covered g.pos.U (signedAt sd g.pos) g.ch ∧ (∀ l < 4, (sw l (htTree l g.pos.nat) (g.pos.leafAt l)).isSome) ∧
       decodeSig sig = some (honestSig v sw sc r g) ∧ sig = encodeSig (honestSig v sw sc r g) := by
   refine or_iff_not_imp_left.2 fun hn => ?_
@@ -218,7 +233,7 @@ theorem verify_extract (hv : ∀ l tree lf ds, sw l tree lf = some ds → WotsOK
   rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery] at hver
   rw [within_bind, within_hQuery, evalWithAnswerFn_hQuery] at hw
   obtain ⟨hq, hw⟩ := hw
-  rcases hm : decodeHMsg (h (wireHMsg (widen sg.r) msg)) with _ | ⟨g, c⟩
+  rcases hm : decodeHMsg (h (wireHMsg96 sg.r msg)) with _ | ⟨g, c⟩
   · rw [hm] at hver; cases hver
   rw [hm] at hver hw
   dsimp only at hver hw
@@ -281,15 +296,14 @@ theorem verify_extract (hv : ∀ l tree lf ds, sw l tree lf = some ds → WotsOK
 
 /-- **Strong form.** `log` lists what was signed: message, salt, digest. A verifying pair that the signer did not send gives a strike, or a covered
 digest from a call of the message hash that no signature used. A second signature of a signed message needs another salt. -/
-theorem forge_extract (hv : ∀ l tree lf ds, sw l tree lf = some ds → WotsOK l ds) {log : List (Message × MRVal × GoodDigest)}
-    (hlog : ∀ x ∈ log, decodeHMsgTarget (carryOf v) (h (wireHMsg (widen x.2.1) x.1)) = some x.2.2) {msg : Message} {sig : Sig}
+theorem forge_extract (hv : ∀ l tree lf ds, sw l tree lf = some ds → WotsOK l ds) {log : List (Message × RVal × GoodDigest)}
+    (hlog : ∀ x ∈ log, decodeHMsgTarget (carryOf v) (h (wireHMsg96 x.2.1 x.1)) = some x.2.2) {msg : Message} {sig : Sig}
     (hver : evalWithAnswerFn h (verifyIdeal v.pk msg sig) = true) (hnew : ∀ x ∈ log, (x.1, encodeSig (honestSig v sw sc x.2.1 x.2.2)) ≠ (msg, sig)) :
     Strike h v sd sw sc (· ∈ asked h (verifyIdeal v.pk msg sig)) ∨
-    ∃ r : MRVal, ∃ g, wireHMsg (widen r) msg ∈ asked h (verifyIdeal v.pk msg sig) ∧ decodeHMsgTarget (carryOf v) (h (wireHMsg (widen r) msg)) = some g ∧
-      covered g.pos.U (signedAt sd g.pos) g.ch ∧ ∀ x ∈ log, wireHMsg (widen x.2.1) x.1 ≠ wireHMsg (widen r) msg := by
+    ∃ r g, wireHMsg96 r msg ∈ asked h (verifyIdeal v.pk msg sig) ∧ decodeHMsgTarget (carryOf v) (h (wireHMsg96 r msg)) = some g ∧
+      covered g.pos.U (signedAt sd g.pos) g.ch ∧ ∀ x ∈ log, wireHMsg96 x.2.1 x.1 ≠ wireHMsg96 r msg := by
   refine (verify_extract hv hver).imp id fun ⟨r, g, hq, hd, hcov, _, _, e⟩ => ⟨r, g, hq, hd, hcov, fun x hx he => hnew x hx ?_⟩
-  obtain ⟨e1, e2⟩ := wireHMsg_inj he
-  replace e1 := widen_inj e1
+  obtain ⟨e1, e2⟩ := wireHMsg96_inj he
   have e3 := hlog x hx
   rw [e1, e2, hd] at e3
   rw [e, e1, e2, Option.some.inj e3]

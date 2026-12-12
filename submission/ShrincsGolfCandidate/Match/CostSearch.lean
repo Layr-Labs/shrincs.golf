@@ -145,7 +145,8 @@ theorem zK_rate : zR 395263 * S ≤ (18447261662779191468 : ℕ) ∧ ((184472616
 theorem weak {x : ℝ} {n : Nat} (h : x ≤ 1 / 2 ^ n) (hn : 100 ≤ n) : x ≤ 1 / 2 ^ 100 :=
   h.trans (one_div_le_one_div_of_le (by positivity) (pow_le_pow_right₀ (by norm_num) hn))
 
-theorem one_ht' (l tree : Nat) (nds : List Node) : One (htCtx l tree nds) := fun _ _ _ _ _ => rfl
+theorem one_ht' (l tree : Nat) (nds : List (List Node)) : One (htCtx l tree nds) := fun _ _ _ _ _ => by
+  unfold htCtx; dsimp only; split_ifs <;> rfl
 theorem one_fts' (pos : Nat) (tops : List (Node × Node)) : One (ftsCtx pos tops) := fun k i n a b => by
   unfold ftsCtx; dsimp only; split_ifs <;> rfl
 

@@ -298,7 +298,8 @@ theorem search_len (c : Ctx) (tr : Tr) (k : Nat) (f : Nat → BitVec 256) : (run
   obtain ⟨c', hc⟩ := ctx_inj
   obtain ⟨K, hK⟩ := fits_big tr
   obtain ⟨h, -, e⟩ := hash_of_stream (f := f) (searchM c' tr K) 0 (fun _ => none) fun h _ =>
-    ⟨Signer.search2_nodup h c' tr K (fun _ _ _ _ _ _ _ _ _ _ _ _ e => hc _ _ _ _ _ _ _ _ _ _ e) (hK K le_rfl), fun _ _ => rfl⟩
+    ⟨Signer.search2_nodup h c' tr K (fun _ _ _ _ _ _ _ _ _ _ _ _ e =>
+      let ⟨e1, e2, e3, e4, e5⟩ := hc _ _ _ _ _ _ _ _ _ _ e; ⟨e1, e2, e3, fun _ => ⟨e4, e5⟩⟩) (hK K le_rfl), fun _ _ => rfl⟩
   rw [(search_sim c c' tr k K f 0).2, e]
   exact Signer.search2_calls h c' tr K
 

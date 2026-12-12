@@ -1,14 +1,14 @@
 import ShrincsGolfCandidate.S2795.PairED
 set_option Elab.async false
 /-! # Grids and final forms (`PairEF.lean`) -/
-/-! Grids for one target leaf: code (5,6,8,8) and (6,7,7,4), one word and two words. -/
+/-! Grids for one target leaf: code (4,6,8,8) and (6,7,7,4), one word and two words. -/
 namespace P512G
 set_option maxRecDepth 1000000
 clit B560 := 2 ^ 560 + 1
-clit R01 := grT N0 [5,6,8,8] 1
-theorem R01_eq : grT N0 [5, 6, 8, 8] 1 = R01 := e3_eq _ _ (by decide +kernel)
-clit R02 := grT N0 [5,6,8,8] 2
-theorem R02_eq : grT N0 [5, 6, 8, 8] 2 = R02 := e3_eq _ _ (by decide +kernel)
+clit R01 := grT N0 [4, 6, 8, 8] 1
+theorem R01_eq : grT N0 [4, 6, 8, 8] 1 = R01 := e3_eq _ _ (by decide +kernel)
+clit R02 := grT N0 [4, 6, 8, 8] 2
+theorem R02_eq : grT N0 [4, 6, 8, 8] 2 = R02 := e3_eq _ _ (by decide +kernel)
 clit R11 := grT N1 [6, 7, 7, 4] 1
 theorem R11_eq : grT N1 [6, 7, 7, 4] 1 = R11 := e3_eq _ _ (by decide +kernel)
 clit R12 := grT N1 [6, 7, 7, 4] 2
@@ -75,7 +75,7 @@ theorem t2_of (e : Lf) (k0 : 0 ≤ ke) (t0 : 0 ≤ τ) (v0 : 0 ≤ ν) (hk : ke 
     (wt_sZ hk ht hv) (fun r => pz02 M l l r) fun r => by rw [sZ_0, ← cn2_mx]; exact pz02_le M l l r
   rw [sZ_0] at this; exact this
 /-- `TLOK`. -/
-theorem tl_of {G : List T4} {C : List (List T4)} (e : Lf) (he : rZ e ≠ 0) (hd : lv 0 (rZ e) = d) (hG : gTB N0 [5, 6, 8, 8] d = G) (hC : gTC N0 [5, 6, 8, 8] d = C) (t0 : 0 ≤ τ) (v0 : 0 ≤ ν) (ht : τ ≤ t / 1024) (hv : ν ≤ v / 1024)
+theorem tl_of {G : List T4} {C : List (List T4)} (e : Lf) (he : rZ e ≠ 0) (hd : lv 0 (rZ e) = d) (hG : gTB N0 [4, 6, 8, 8] d = G) (hC : gTC N0 [4, 6, 8, 8] d = C) (t0 : 0 ≤ τ) (v0 : 0 ≤ ν) (ht : τ ≤ t / 1024) (hv : ν ≤ v / 1024)
     (ck : chT 10 1 28 255 B P64 Q40 (wL (rZ e).val 1024 t v) (rZ e).val d G C T = true) : TLOK 28 e (P512S.wt e 1 τ ν) (fun N x z => t4 10 T N 0 x z) := fun Z _ _ l x z hq hx => by
   rw [← card0] at ck
   have := fin2 cd0 he hd hG hC (by norm_num) (by norm_num) (by norm_num) Q40_pos ck (univ : Finset Z) hq (fun _ => by rw [card_univ]; omega) hx (sZ_aut e l) (fun x => P512S.wt e 1 τ ν (dx l x)) (fun x => wt_nonneg e zero_le_one t0 v0 _)

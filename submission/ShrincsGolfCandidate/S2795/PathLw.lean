@@ -27,7 +27,7 @@ theorem nm1_ok (m W q : ℕ) : NmOK dg1 ![6, 7, 7, 4] 255 m 8 W q (nm1 m W q) wh
   zero s := by unfold nm1 nmE; rw [if_pos (by norm_num), if_pos rfl]
   cnt M l _ _ _ hs hq hM ha hx h0 := nm_cnt code1 mo8 lev8.2.1 lev8.2.2 (fun Q => (nER Q).1) cf1 (fun v w S h h' => own1 m W h h') M l hs hq hM ha hx h0
   cn8 l _ _ hs hx := nm_cn8 mo8 lev8.2.1 lev8.2.2 W _ _ _ l hs hx
-theorem nm0_ok (m W q : ℕ) : NmOK dg0 ![5, 6, 8, 8] 255 m 4 W q (nm0 m W q) where
+theorem nm0_ok (m W q : ℕ) : NmOK dg0 ![4, 6, 8, 8] 255 m 4 W q (nm0 m W q) where
   cap := code0.cap
   card := card0
   zero s := by unfold nm0 nmE; rw [if_pos (by norm_num), if_pos rfl]

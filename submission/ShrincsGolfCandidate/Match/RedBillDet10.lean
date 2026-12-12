@@ -46,8 +46,8 @@ end
 
 /-- G3. **Projection to the digest game**: covered digests, and the sum of the charges. -/
 theorem det_bill (adv : Adversary Sizes69) (Q : Nat) (hQ : Q ≤ 2 ^ 127) :
-    ∃ (Env : Type) (σ : ProbComp Env) (fails : Env → Set (Fin 4 × Nat)) (P : Env → Prm ShrincsGolfCandidate.S2769.Security.Salt GoodDigest)
-      (A : Env → Adv ShrincsGolfCandidate.S2769.Security.Salt Message GoodDigest), FailLaw σ fails ∧ (∀ e, IsKey (alive (fails e)) (P e)) ∧
+    ∃ (Env : Type) (σ : ProbComp Env) (fails : Env → Set (Fin 4 × Nat)) (P : Env → Prm Security.Salt GoodDigest)
+      (A : Env → Adv Security.Salt Message GoodDigest), FailLaw σ fails ∧ (∀ e, IsKey (alive (fails e)) (P e)) ∧
       Pr[fun x => HWin x.1 x.2.1 x.2.2 | detExp Q adv] +
           expectedValue (detExp Q adv) (fun x => (x.2.2.checks.map fun ch => cE + cE * surcharge ch.1).sum) ≤
         expectedValue σ (fun e => keyCost (P e) (A e) Q) + ofQ (1 / 2 ^ 366) :=
@@ -55,8 +55,8 @@ theorem det_bill (adv : Adversary Sizes69) (Q : Nat) (hQ : Q ≤ 2 ^ 127) :
 
 /-- **The security reduction**, in the form of `S2795.Security.reduction`, with the loss `LOSS`. -/
 theorem reduction69 (adv : Adversary Sizes69) (Q : Nat) (hQ : Q ≤ 2 ^ 127) :
-    ∃ (Env : Type) (σ : ProbComp Env) (fails : Env → Set (Fin 4 × Nat)) (P : Env → Prm ShrincsGolfCandidate.S2769.Security.Salt GoodDigest)
-      (A : Env → Adv ShrincsGolfCandidate.S2769.Security.Salt Message GoodDigest), FailLaw σ fails ∧ (∀ e, IsKey (alive (fails e)) (P e)) ∧
+    ∃ (Env : Type) (σ : ProbComp Env) (fails : Env → Set (Fin 4 × Nat)) (P : Env → Prm Security.Salt GoodDigest)
+      (A : Env → Adv Security.Salt Message GoodDigest), FailLaw σ fails ∧ (∀ e, IsKey (alive (fails e)) (P e)) ∧
       Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] ≤
         (1 + ofQ (1 / 2 ^ 80)) * expectedValue σ (fun e => keyCost (P e) (A e) Q) + ofQ LOSS := by
   obtain ⟨Env, σ, fails, P, A, hF, hP, h⟩ := det_bill adv Q hQ
@@ -71,13 +71,13 @@ theorem reduction69 (adv : Adversary Sizes69) (Q : Nat) (hQ : Q ≤ 2 ^ 127) :
   exact add_le_add le_rfl loss_le
 
 /-- **Security of the ideal scheme.** -/
-theorem ideal_secure66 (hW : KeyW.Security.WinBill94) : IdealSecure (sizes := Sizes69) idealProgram := by
+theorem ideal_secure66 : IdealSecure (sizes := Sizes69) idealProgram := by
   intro adv Q _
   by_cases h1 : Q < Q_MIN
   · rw [security_below_keygen adv Q h1]; exact bot_le
   by_cases h2 : Q ≤ 2 ^ 127
   · obtain ⟨Env, σ, fails, P, A, hF, hP, hle⟩ := reduction69 adv Q h2
-    exact hle.trans (bill_wide hW σ fails P A hF hP (Nat.le_of_not_lt h1) h2)
+    exact hle.trans (bill_wide σ fails P A hF hP (Nat.le_of_not_lt h1) h2)
   · refine probEvent_le_one.trans ?_
     rw [show SECURITY_BITS = 127 from rfl, ENNReal.le_div_iff_mul_le (Or.inl (by positivity)) (Or.inl (by simp)), one_mul]
     exact_mod_cast (Nat.lt_of_not_le h2).le

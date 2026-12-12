@@ -25,14 +25,27 @@ theorem keyLoc_dep (sk : SecretKey) (t t' : HTab) (k : HKey) (h : ∀ j, keyRk j
 theorem keyEnc_dep (t t' : HTab) (k : HKey) (h : ∀ j, keyRk j < keyRk k → t j = t' j) : keyEnc t k = keyEnc t' k := by
   cases k with
   | srch x i =>
-    have e : t.vals = t'.vals := PkACD.vals_dep fun j hj => h j (lt_of_lt_of_le hj (Nat.le_add_right _ _))
+    have e : t.vals = t'.vals := PkACD.vals_dep fun j hj => h j (lt_of_lt_of_le hj (by change 3000 ≤ 3000 + x.rk * TIMES + i.val; omega))
     have e2 : (callsOf t'.vals (t.sr x) x)[i.val]? = (callsOf t'.vals (t'.sr x) x)[i.val]? := callsOf_dep fun j hj => by
       have hj' : j < TIMES := hj.trans i.isLt
       rw [PkACD.stream_val _ hj', PkACD.stream_val _ hj']
-      exact h (.srch x ⟨j, hj'⟩) (Nat.add_lt_add_left hj 5000)
+      exact h (.srch x ⟨j, hj'⟩) (by change 3000 + x.rk * TIMES + j < 3000 + x.rk * TIMES + i.val; omega)
     dsimp only [keyEnc]
     rw [e, e2]
-  | wots w c => exact congrArg (shiftAns w.l) (PkACD.carry_dep h w (by change 5000 ≤ 5001 + TIMES + c.val; omega))
+    rcases hu : x.up with _ | w
+    · rfl
+    · cases (callsOf t'.vals (t'.sr x) x)[i.val]? with
+      | none => rfl
+      | some q =>
+        have hc : auth0CarryOf t.sr w = auth0CarryOf t'.sr w :=
+          PkACD.carry_dep h w (by rw [up_some hu]; change 3000 + x.rk * TIMES ≤ 3000 + x.rk * TIMES + i.val; omega)
+        unfold Unsent4.encU; dsimp only; rw [hc]
+  | wots w c =>
+    have hr := PkACD.stree_rk_le w.sub
+    exact congrArg (shiftAns w.l) (PkACD.carry_dep h w (by
+      change 3000 + w.sub.rk * TIMES ≤ 3001 + 5 * TIMES + c.val
+      have : w.sub.rk * TIMES ≤ 5 * TIMES := Nat.mul_le_mul_right TIMES (by omega)
+      omega))
   | _ => rfl
 theorem keyLoc_inj (sk : SecretKey) (t : HTab) (k k' : HKey) (q : Query) (h : keyLoc sk t k = some q) (h' : keyLoc sk t k' = some q) : k = k' :=
   PkACD.keyLoc_inj facts sk t k k' q h h'

@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.Match.SkelCodec
 
 `S2795/Scheme.lean` with the new numbers and matched trees. What changes:
 
-* the node above two leaves hashes a nonce too (`wireHN`, 7-bit `step` field), and so does a round-0 owner root (`wireRootN`, nonce in the 12-bit `idx1` field);
+* the node above two leaves hashes a nonce too (`wireHN`, 7-bit `step` field), and so does a round-0 owner root;
 * a tree is its leaves and a search (`searchM`); the search of the few-time top runs over the round-0 owners;
 * the verifier takes the matched bits of a sibling from the node it has computed (`sibAt`, `topJoin`), and rejects unused stream bits (`padOK`);
 * the leaf is folded (`Fold`): the opening of layer 3 therefore computes the whole leaf. The verifier checks the rule `FoldOK`;
@@ -26,12 +26,14 @@ open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769
 open ShrincsGolfCandidate.S2795 (joinAns KIND_F_HT KIND_WOTS_LEAF)
 open ShrincsGolfCandidate.S2795.Wire (wireCircuit bgsWord1 wireF wireBgsGuard wireBgsMerge wireBgsMerkle wireBgsNode wirePrfHt wireBgsPrf
-  wirePrfMsg wireHMsg wireHWots wireRep)
+  wirePrfMsg wireHMsg wireHWots)
 open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff searchSkipM)
 
 /-- Tree node with a nonce. With nonce 0 this is `wireH`, and `wireBgsNode`. -/
 def wireHN (layer tree idx height nonce : Nat) (l r : Node) : Query := wireCircuit 1 (by decide) KIND_H_HT layer tree idx height nonce [l, r]
-def wireRootN (pos owner nonce : Nat) (l r : Node) : Query := wireCircuit 1 (by decide) KIND_BGS_NODE 0 (bgsWord1 pos 0 owner) nonce 0 0 [l, r]
+def wireRootN (pos owner nonce : Nat) (l r : Node) : Query := wireCircuit 1 (by decide) KIND_BGS_NODE 0 (bgsWord1 pos 0 owner) 0 0 nonce [l, r]
+/-- 96-bit salt message hash: zero-extends the 96-bit salt to 97 bits and reuses `S2795.Wire.wireHMsg`. -/
+def wireHMsg96 (r : RVal) (msg : Message) : Query := wireHMsg (r.setWidth 97) msg
 
 /-- Bits of `i`, `n` of them, highest first. -/
 def route (n i : Nat) : List Bool := (List.range n).reverse.map i.testBit
@@ -178,30 +180,9 @@ def pairOf (es : List Node) (p : Nat) : Node × Node := (es.getD (2 * p) 0, es.g
 
 /-- Step of an absorbing chain: `wireF` with two more nodes in the same block. -/
 def wireFold (l tree lf c st : Nat) (x : Node) (t : Node × Node) : Query := wireCircuit 1 (by decide) KIND_F_HT l tree lf c st [x, t.1, t.2]
-/-- Leaf hash over the 3 absorbing ends: 1 SHA-256 block. -/
-def wireFoldLeaf (l tree lf : Nat) (es : List Node) : Query := wireCircuit 1 (by decide) KIND_WOTS_LEAF l tree lf 0 0 es
-/-- Second call of a doubled leaf: one block with the address of the leaf and the first answer (kind `KIND_WOTS_LEAF + 8`). -/
-def wireLeaf2 (l tree lf : Nat) (x : BitVec 256) : Query := wireRep KIND_WOTS_LEAF l tree lf 0 0 x
-/-- The leaf node from the answer of the leaf hash: on a doubled layer (`DBL l`) the answer is hashed once more. -/
-def leafFinM (l tree lf : Nat) (ans : BitVec 256) : OracleComp HashSpec Node :=
-  bif DBL l then hQuery (wireLeaf2 l tree lf ans) >>= fun a => pure (leafNodeOf l a) else pure (leafNodeOf l ans)
-/-- Answer that the leaf node is read from: the second call on a doubled layer, else the fold answer. -/
-def leafAns (h : Hash) (l tree lf : Nat) (ans : BitVec 256) : BitVec 256 := bif DBL l then h (wireLeaf2 l tree lf ans) else ans
-/-- Its value on the hash `h`. -/
-def leafVal (h : Hash) (l tree lf : Nat) (ans : BitVec 256) : Node := leafNodeOf l (bif DBL l then h (wireLeaf2 l tree lf ans) else ans)
-theorem leafVal_eq (h : Hash) (l tree lf : Nat) (ans : BitVec 256) : leafVal h l tree lf ans = leafNodeOf l (leafAns h l tree lf ans) := rfl
-theorem eval_leafFinM (h : Hash) (l tree lf : Nat) (ans : BitVec 256) :
-    evalWithAnswerFn h (leafFinM l tree lf ans) = leafVal h l tree lf ans := by
-  unfold leafFinM leafVal; cases DBL l <;> rfl
-theorem cost_leafFinM (h : Hash) (l tree lf : Nat) (ans : BitVec 256) : S2795.Scheme.compBlocks h (leafFinM l tree lf ans) = dblN l := by
-  unfold leafFinM dblN; cases DBL l
-  · rfl
-  · show (wireLeaf2 l tree lf ans).blocks + 0 = 1; simp [wireLeaf2]
-theorem leafFinM_single {l : Nat} (hl : DBL l = false) (tree lf : Nat) (ans : BitVec 256) : leafFinM l tree lf ans = pure (merkleNodeOf ans) := by
-  simp [leafFinM, hl, leafNodeOf]
-theorem inLeaf_leafVal (h : Hash) (l tree lf : Nat) (ans : BitVec 256) : InLeaf l (leafVal h l tree lf ans) := inLeaf_leafNodeOf _ _
-theorem leafVal_single (h : Hash) {l : Nat} (hl : DBL l = false) (tree lf : Nat) (ans : BitVec 256) : leafVal h l tree lf ans = merkleNodeOf ans := by
-  simp [leafVal, hl, leafNodeOf]
+/-- Leaf hash with a 7-bit nonce over the 3 absorbing ends: 1 SHA-256 block (H0-LN). -/
+def wireFoldLeafN (l tree lf nonce : Nat) (es : List Node) : Query :=
+  wireCircuit 1 (by decide) KIND_WOTS_LEAF l tree lf 0 nonce [es.getD 0 0, es.getD 1 0, es.getD 2 0]
 
 def foldChainM (l tree lf c : Nat) (es : List Node) : Nat → Nat → Node → OracleComp HashSpec Node
   | _, 0, x => pure x
@@ -209,24 +190,54 @@ def foldChainM (l tree lf c : Nat) (es : List Node) : Nat → Nat → Node → O
       let ans ← hQuery (wireFold l tree lf c st x (pairOf es (foldIx l c st)))
       foldChainM l tree lf c es (st + 1) n (chainNodeOf ans)
 
+def foldChainAllM (l tree lf c : Nat) (es : List Node) : Nat → Nat → Node → OracleComp HashSpec (Node × List Node)
+  | _, 0, x => pure (x, [x])
+  | st, n + 1, x => do
+      let ans ← hQuery (wireFold l tree lf c st x (pairOf es (foldIx l c st)))
+      let (fin, rest) ← foldChainAllM l tree lf c es (st + 1) n (chainNodeOf ans)
+      pure (fin, x :: rest)
+
 /-- The verifier's ordinary chains for the word `ds`, from the sent values `x`. -/
 def lowM (l tree lf : Nat) (ds : List Nat) (x : Nat → Node) : OracleComp HashSpec (List Node) :=
   seqM (fun c => htChainM l tree lf c (htW l - 1 - ds.getD c 0) (ds.getD c 0) (x c)) (foldA l) 0
 /-- Its absorbing chains, with the ends `es` of the ordinary ones. -/
 def highM (l tree lf : Nat) (ds : List Nat) (x : Nat → Node) (es : List Node) : OracleComp HashSpec (List Node) :=
   seqM (fun c => foldChainM l tree lf c es (htW l - 1 - ds.getD c 0) (ds.getD c 0) (x c)) 3 (foldA l)
-/-- **The folded leaf**: the leaf node for the word `ds` and the sent values `x`. -/
-def foldLeafM (l tree lf : Nat) (ds : List Nat) (x : Nat → Node) : OracleComp HashSpec Node := do
+/-- **The folded leaf with nonce**: the leaf node for nonce `nonce`, word `ds`, and sent values `x`. -/
+def foldLeafNM (l tree lf nonce : Nat) (ds : List Nat) (x : Nat → Node) : OracleComp HashSpec Node := do
   let es ← lowM l tree lf ds x
   let ts ← highM l tree lf ds x es
-  let ans ← hQuery (wireFoldLeaf l tree lf ts)
-  leafFinM l tree lf ans
+  let ans ← hQuery (wireFoldLeafN l tree lf nonce ts)
+  pure (merkleNodeOf ans)
 
 end Fold
 open ShrincsGolfCandidate.S2769.Fold (foldA foldM FoldOK)
 
-/-- The signer's leaf, and its chain values for the word `ds`: ordinary chains first, then the absorbing ones. -/
-def htLeafM (l tree lf : Nat) (coefs ds : List Nat) : OracleComp HashSpec (Node × List Node) := do
+def htChainAllM (l tree lf ch : Nat) : Nat → Nat → Node → OracleComp HashSpec (Node × List Node)
+  | _, 0, nd => pure (nd, [nd])
+  | st, steps + 1, nd => do
+      let ans ← hQuery (wireF l tree lf ch st nd)
+      let (fin, rest) ← htChainAllM l tree lf ch (st + 1) steps (chainNodeOf ans)
+      pure (fin, nd :: rest)
+
+/-- The 3 absorbing chain tips of a leaf (no leaf hash yet: the search tips hash them with nonces). -/
+def htLeafTipsM (l tree lf : Nat) (coefs : List Nat) : OracleComp HashSpec (List Node) := do
+  let es ← seqM (fun c => htChainM l tree lf c 0 (htW l - 1) (startOf coefs lf c)) (foldA l) 0
+  seqM (fun c => Fold.foldChainM l tree lf c es 0 (htW l - 1) (startOf coefs lf c)) 3 (foldA l)
+
+/-- The 3 absorbing chain tips AND all intermediate chain values of the active leaf (zero extra oracle queries). -/
+def htLeafSaveAllM (l tree lf : Nat) (coefs : List Nat) : OracleComp HashSpec (List Node × List (List Node)) := do
+  let cs ← seqM (fun c => htChainAllM l tree lf c 0 (htW l - 1) (startOf coefs lf c)) (foldA l) 0
+  let es := cs.map Prod.fst
+  let ts ← seqM (fun c => Fold.foldChainAllM l tree lf c es 0 (htW l - 1) (startOf coefs lf c)) 3 (foldA l)
+  pure (ts.map Prod.fst, (cs ++ ts).map Prod.snd)
+
+/-- Extract the opened chain values for word `ds` from the saved chain history `allVals`. -/
+def extractMids (l : Nat) (allVals : List (List Node)) (ds : List Nat) : List Node :=
+  (List.range (htL l)).map fun c => (allVals.getD c []).getD (htW l - 1 - ds.getD c 0) 0
+
+/-- Open a single leaf for word `ds` (chain openings only, no leaf hash; used by `signTopM`). -/
+def htLeafOpenM (l tree lf : Nat) (coefs ds : List Nat) : OracleComp HashSpec (List Node) := do
   let cs ← seqM (fun c => do
     let mid ← htChainM l tree lf c 0 (htW l - 1 - ds.getD c 0) (startOf coefs lf c)
     let fin ← htChainM l tree lf c (htW l - 1 - ds.getD c 0) (ds.getD c 0) mid
@@ -235,57 +246,52 @@ def htLeafM (l tree lf : Nat) (coefs ds : List Nat) : OracleComp HashSpec (Node 
     let mid ← Fold.foldChainM l tree lf c (cs.map Prod.fst) 0 (htW l - 1 - ds.getD c 0) (startOf coefs lf c)
     let fin ← Fold.foldChainM l tree lf c (cs.map Prod.fst) (htW l - 1 - ds.getD c 0) (ds.getD c 0) mid
     pure (fin, mid)) 3 (foldA l)
-  let ans ← hQuery (Fold.wireFoldLeaf l tree lf (ts.map Prod.fst))
-  let nd ← Fold.leafFinM l tree lf ans
-  pure (nd, (cs ++ ts).map Prod.snd)
+  pure ((cs ++ ts).map Prod.snd)
 
-structure Pre where
-  lf : Nat
-  coefs : List Nat
-  nd : Node
-
-def htLeavesM (seed : BitVec 128) (l tree : Nat) (pre : Option Pre) (ds : List Nat) : OracleComp HashSpec (List (Node × List Node)) := do
+/-- Compute the 3 absorbing chain tips of every leaf in tree `(l, tree)`, saving all intermediate chain values for `saveLf`. -/
+def htLeavesM (seed : BitVec 128) (l tree : Nat) (saveLf : Option Nat) : OracleComp HashSpec (List (List Node) × List (List Node)) := do
   let gs ← seqM (fun g => do
-    let co ← match pre with
-      | some p => if p.lf / 4 = g then pure p.coefs else coefsM seed l tree g
-      | none => coefsM seed l tree g
-    seqM (fun j => match pre with
-      | some p => if p.lf = 4 * g + j then pure (p.nd, []) else htLeafM l tree (4 * g + j) co ds
-      | none => htLeafM l tree (4 * g + j) co ds) (grpLeaves l g) 0) (nGrps l) 0
-  pure gs.flatten
+    let co ← coefsM seed l tree g
+    seqM (fun j =>
+      let lf := 4 * g + j
+      if saveLf == some lf then htLeafSaveAllM l tree lf co
+      else do let ts ← htLeafTipsM l tree lf co; pure (ts, [])) (grpLeaves l g) 0) (nGrps l) 0
+  let flat := gs.flatten
+  pure (flat.map Prod.fst, match saveLf with | some lf => (flat.getD lf ([], [])).2 | none => [])
 
-/-- Node `i` at height `k` below the nonce nodes: a deep leaf at height 0, a shallow one at height 1. -/
+/-- Leaf index at tip `(k, i)`: deep leaves sit at height 0 (`i < htDeep l`), shallow leaves at height 1 (`htDeep l / 2 ≤ i`). -/
 def leafAtIdx (l k i : Nat) : Nat := if k = 0 then i else htDeep l + (i - htDeep l / 2)
-def htCtx (l tree : Nat) (nds : List Node) : Ctx where
-  ask k i n a b := wireHN l tree i (k - 1) n a b
-  lv k i := (nds.getD (leafAtIdx l (k - 1) (2 * i)) 0, nds.getD (leafAtIdx l (k - 1) (2 * i + 1)) 0)
-def htShape (l : Nat) : Tr := shape l (htDeep l / 2) (htHeight l - 1) 0 0
+def isLeafTip (l k i : Nat) : Bool := decide (k = 0 ∨ (k = 1 ∧ htDeep l / 2 ≤ i))
+def htCtx (l tree : Nat) (tips : List (List Node)) : Ctx where
+  ask k i n a b :=
+    if isLeafTip l k i then Fold.wireFoldLeafN l tree (leafAtIdx l k i) n (tips.getD (leafAtIdx l k i) [])
+    else wireHN l tree i (k - 1) 0 a b
+  lv _ _ := (0, 0)
+def htShape (l : Nat) : Tr := shape l (htDeep l) (htHeight l) 0 0
 
-/-- A whole tree: its leaves, the opened chain values of every leaf, and the two matched children of its root. -/
+/-- A whole tree: its leaf tips and the two matched children of its root. -/
 structure TreeOut where
-  nds : List Node
-  mids : List (List Node)
+  tips : List (List Node)
   top : Option (VT × VT)
 
-def htTreeM (seed : BitVec 128) (l tree : Nat) (pre : Option Pre) (ds : List Nat) : OracleComp HashSpec TreeOut := do
-  let lv ← htLeavesM seed l tree pre ds
-  let t ← searchM (htCtx l tree (lv.map Prod.fst)) (htShape l) (htHeight l)
-  pure ⟨lv.map Prod.fst, lv.map Prod.snd, t⟩
+def htTreeM (seed : BitVec 128) (l tree : Nat) : OracleComp HashSpec TreeOut := do
+  let (tips, _) ← htLeavesM seed l tree none
+  let t ← searchM (htCtx l tree tips) (htShape l) (htHeight l)
+  pure ⟨tips, t⟩
 
-/-- Way from the root to the nonce node above leaf `lf`. -/
-def leafRoute (l lf : Nat) : List Bool := route (pathLen l lf - 1) (leafIdx l lf / 2)
-/-- Path of leaf `lf`, sibling leaf first, and the nonce. -/
-def authPath (l lf : Nat) (nds : List Node) (p : VT × VT) : List Node × Nat :=
-  let o := openPair p (leafRoute l lf)
-  (nds.getD (leafAtIdx l (shallow l lf) (leafIdx l lf ^^^ 1)) 0 :: o.1, o.2)
+/-- Way from the root down to the leaf tip `lf`. -/
+def leafRoute (l lf : Nat) : List Bool := route (pathLen l lf) (leafIdx l lf)
+/-- Path of leaf `lf` (sibling leaf `auth0` first) and its leaf nonce. -/
+def authPath (l lf : Nat) (p : VT × VT) : List Node × Nat :=
+  openPair p (leafRoute l lf)
 
 def keygenIdeal (sk : SecretKey) : OracleComp HashSpec PublicKey := do
-  let t ← htTreeM (skSeedOf sk) 3 0 none []
+  let t ← htTreeM (skSeedOf sk) 3 0
   let p := (t.top.map nodesOf).getD (0, 0)
   let ans ← hQuery (wireHN 3 0 0 8 0 p.1 p.2)
   pure (pkRootOf ans)
 
-/-! ### Signing -/
+/-! ### Signing (Top-Down: T2 -> T1 -> T0 -> FTS -> signTopM) -/
 
 structure LayerOut where
   ctr : Nat
@@ -294,23 +300,25 @@ structure LayerOut where
   path : List Node
   top : Node × Node
 
+/-- Cached result of a succeeded tree `l` (layers 2 or 1), reusable for any leaf below it. -/
+structure TreeCache where
+  pair : VT × VT
+  dsUp : List Nat
+
+/-- Output of signing tree `l` (layers 2, 1, 0) before its own WOTS word `ds` is known. -/
+structure TreeSignOut where
+  pair : VT × VT
+  saved : Option (List (List Node))
+  dsUp : List Nat
+
 /-- The top tree, built once per signature. -/
 structure Top where
-  nds : List Node
   pair : VT × VT
 
 /-- The tree context `c` with the message hash of leaf `lf` of layer `l` as its root call, at height `K`. -/
 def upCtx (c : Ctx) (K l tree lf : Nat) : Ctx := ⟨fun k i n a b => if k = K then wireHWots l tree lf 0 a b else c.ask k i n a b, c.lv⟩
 /-- Accepted: the answer has the carry `cr` and a word that `ok` takes. Refused: the carry, and a word that `ok` does not take. -/
 def accU (ok : List Nat → Bool) (l cr : Nat) : Judge := ⟨fun a => (decodeHWotsTarget l cr a).any ok, fun a => (decodeHWotsTarget l cr a).any fun ds => !ok ds⟩
-
-/-- Sibling of the signed leaf of layer `l`, and the coefficients of its group (layer 3: from the top tree, no coefficients). -/
-def sibM (seed : BitVec 128) (t3 : Top) (p : HTPos) (l : Nat) : OracleComp HashSpec Pre :=
-  if l = 3 then pure ⟨p.leafAt 3 ^^^ 1, [], (authPath 3 (p.leafAt 3) t3.nds t3.pair).1.getD 0 0⟩
-  else do
-    let co ← coefsM seed l (htTree l p.nat) (p.leafAt l / 4)
-    let x ← htLeafM l (htTree l p.nat) (p.leafAt l ^^^ 1) co []
-    pure ⟨p.leafAt l ^^^ 1, co, x.1⟩
 
 /-- **The few-time top**, opened on the route of `gd`. It offers its top pairs to the message hash of leaf `lf0` of layer 0, with counter 0 (`fullU`, at most
 `mTop 4` offers), until an answer has the carry of the sibling leaf `sib` and a word that `skipOK 0` takes; then it hashes the accepted pair once more for
@@ -326,98 +334,119 @@ def ftsOfferM (seed : BitVec 128) (gd : GoodDigest) (sib : Node) : OracleComp Ha
       let o := openPair q (route gd.pos.uLog (gd.owner 0))
       pure (some (⟨nodesOf q, g, eds, o.1, o.2⟩, (decodeHWotsTarget 0 cr a).getD []))
 
-/-- The counter search of layer 0 of 2,762. **The signer does not use it**; `UnsentBudLayer` and `UnsentSign` still name it. -/
-def ctrM (p : HTPos) (sib : Node) (msg : Node × Node) : OracleComp HashSpec (Option (Nat × List Nat)) :=
-  searchSkipM (fun ctr => wireHWots 0 (htTree 0 p.nat) (p.leafAt 0) ctr msg.1 msg.2) (decodeHWotsTarget 0 (auth0Strip 0 sib).2) (skipOK 0) (htMaxCtr 0) 0 SKIP_K
-
-/-- **Tree `l`, 0 to 2**, opened for the word `ds`; `up` is the sibling leaf of layer `l + 1`. Returns the layer and the word of the leaf above,
-or the code `l + 1`. -/
-def signTreeM (seed : BitVec 128) (p : HTPos) (l ctr : Nat) (pre up : Pre) (ds : List Nat) : OracleComp HashSpec (Nat ⊕ (LayerOut × List Nat)) := do
-  let lv ← htLeavesM seed l (htTree l p.nat) (some pre) ds
-  let cr := (auth0Strip (l + 1) up.nd).2
-  let t ← fullU (upCtx (htCtx l (htTree l p.nat) (lv.map Prod.fst)) (htHeight l) (l + 1) (htTree (l + 1) p.nat) (p.leafAt (l + 1)))
+/-- **Tree `l`, 2 down to 0**, saving the active leaf's chains and offering top pairs to leaf `l + 1` using its already-known `auth0Up`.
+Returns the tree output (`pair`, `some saved`, `dsUp`), or the failure code `l + 1`. -/
+def signTreeM (seed : BitVec 128) (p : HTPos) (l : Nat) (auth0Up : Node) : OracleComp HashSpec (Nat ⊕ TreeSignOut) := do
+  let (tips, saved) ← htLeavesM seed l (htTree l p.nat) (some (p.leafAt l))
+  let cr := (auth0Strip (l + 1) auth0Up).2
+  let t ← fullU (upCtx (htCtx l (htTree l p.nat) tips) (htHeight l) (l + 1) (htTree (l + 1) p.nat) (p.leafAt (l + 1)))
     (accU (skipOK (l + 1)) (l + 1) cr) (htShape l) (htHeight l)
   match t with
   | none => pure (.inl (l + 1))
   | some q => do
       let a ← hQuery (wireHWots (l + 1) (htTree (l + 1) p.nat) (p.leafAt (l + 1)) 0 q.1.val q.2.val)
-      let path := authPath l (p.leafAt l) (lv.map Prod.fst) q
-      pure (.inr (⟨ctr, path.2, (lv.map Prod.snd).getD (p.leafAt l) [], path.1, nodesOf q⟩, (decodeHWotsTarget (l + 1) cr a).getD []))
+      pure (.inr ⟨q, some saved, (decodeHWotsTarget (l + 1) cr a).getD []⟩)
+
+/-- Open layer `l` (`l < 3`) for word `ds`: zero oracle queries if `saved` is present, else `coefsM + htLeafOpenM`. -/
+def openLayerM (seed : BitVec 128) (p : HTPos) (l : Nat) (t : TreeSignOut) (ds : List Nat) : OracleComp HashSpec LayerOut :=
+  match t.saved with
+  | some sv =>
+    let path := authPath l (p.leafAt l) t.pair
+    pure ⟨0, path.2, extractMids l sv ds, path.1, nodesOf t.pair⟩
+  | none => do
+    let co ← coefsM seed l (htTree l p.nat) (p.leafAt l / 4)
+    let chains ← htLeafOpenM l (htTree l p.nat) (p.leafAt l) co ds
+    let path := authPath l (p.leafAt l) t.pair
+    pure ⟨0, path.2, chains, path.1, nodesOf t.pair⟩
+
+/-- Reuse a cached tree result if present, otherwise run `signTreeM`. -/
+def getTreeM (seed : BitVec 128) (p : HTPos) (l : Nat) (auth0Up : Node) (cache : Option TreeCache) : OracleComp HashSpec (Nat ⊕ TreeSignOut) :=
+  match cache with
+  | some tc => pure (.inr ⟨tc.pair, none, tc.dsUp⟩)
+  | none => signTreeM seed p l auth0Up
 
 /-- Layer 3, opened for the word `ds`. -/
 def signTopM (seed : BitVec 128) (t3 : Top) (p : HTPos) (ds : List Nat) : OracleComp HashSpec LayerOut := do
   let co ← coefsM seed 3 0 (p.leafAt 3 / 4)
-  let x ← htLeafM 3 0 (p.leafAt 3) co ds
-  let path := authPath 3 (p.leafAt 3) t3.nds t3.pair
-  pure ⟨0, path.2, x.2, path.1, (0, 0)⟩
+  let chains ← htLeafOpenM 3 0 (p.leafAt 3) co ds
+  let path := authPath 3 (p.leafAt 3) t3.pair
+  pure ⟨0, path.2, chains, path.1, (0, 0)⟩
 
 /-- Path nodes in slot order: few-time top, then each layer without its sibling leaf; layer 3 also without its top node. -/
 def sentNodes (f : FtsOut) (o : Nat → LayerOut) : List Node :=
   f.path ++ (o 0).path.drop 1 ++ (o 1).path.drop 1 ++ (o 2).path.drop 1 ++ ((o 3).path.drop 1).dropLast
 
-def mkSig (r : MRVal) (p : HTPos) (f : FtsOut) (o : Nat → LayerOut) : ParsedSig where
+def mkSig (r : RVal) (p : HTPos) (f : FtsOut) (o : Nat → LayerOut) : ParsedSig where
   r := r
   ctr l := (o l.val).ctr
-  nonce t := if t.val < 4 then (o t.val).nonce else f.nonce
+  nonce t := if t.val < 4 then (o t.val).nonce % mNonce t.val else f.nonce
   authTopRem := (authTopStrip ((o 3).path.getLastD 0)).1
   auth0Rem l := (auth0Strip l.val ((o l.val).path.getD 0 0)).1
   guard := f.guard
   chains i := (f.edges ++ (o 0).chains ++ (o 1).chains ++ (o 2).chains ++ (o 3).chains).getD i.val 0
   hi j := ((sentNodes f o).getD j.val 0).toNat / 2 ^ 120
-  stream := streamOf p (sentNodes f o)
+  stream := streamOf p (sentNodes f o) (o 1).nonce (o 3).nonce
 
 /-- Top sibling of leaf `lf3` in the top tree. -/
-def topSib (t3 : Top) (lf3 : Nat) : Node := (authPath 3 lf3 t3.nds t3.pair).1.getLastD 0
+def topSib (t3 : Top) (lf3 : Nat) : Node := (authPath 3 lf3 t3.pair).1.getLastD 0
 
-/-- One attempt for an accepted digest: the signature, or the code of the failure: 0 few-time top, `l + 1` search in tree `l`.
-Each sibling leaf is made before the search below it. -/
-def signAttemptM (seed : BitVec 128) (t3 : Top) (r : MRVal) (gd : GoodDigest) : OracleComp HashSpec (Nat ⊕ Sig) := do
-  let s0 ← sibM seed t3 gd.pos 0
-  match ← ftsOfferM seed gd s0.nd with
-  | none => pure (.inl 0)
-  | some (f, d0) => do
-      let s1 ← sibM seed t3 gd.pos 1
-      match ← signTreeM seed gd.pos 0 0 s0 s1 d0 with
-      | .inl c => pure (.inl c)
-      | .inr (o0, d1) => do
-        let s2 ← sibM seed t3 gd.pos 2
-        match ← signTreeM seed gd.pos 1 0 s1 s2 d1 with
-        | .inl c => pure (.inl c)
-        | .inr (o1, d2) => do
-          let s3 ← sibM seed t3 gd.pos 3
-          match ← signTreeM seed gd.pos 2 0 s2 s3 d2 with
-          | .inl c => pure (.inl c)
-          | .inr (o2, d3) => do
-            let o3 ← signTopM seed t3 gd.pos d3
-            pure (.inr (encodeSig (mkSig r gd.pos f fun l => [o0, o1, o2, o3].getD l o3)))
+/-- One attempt for an accepted digest, **top-down** (`T2 -> T1 -> T0 -> FTS -> openLayerM/signTopM`), reusing cached `c2`/`c1` trees if present.
+Returns the signature, or `(failLayer, newT2?, newT1?)`. -/
+def signAttemptM (seed : BitVec 128) (t3 : Top) (c2 c1 : Option TreeCache) (r : RVal) (gd : GoodDigest) :
+    OracleComp HashSpec ((Nat × Option TreeCache × Option TreeCache) ⊕ Sig) := do
+  let a3 := (authPath 3 (gd.pos.leafAt 3) t3.pair).1.getD 0 0
+  match ← getTreeM seed gd.pos 2 a3 c2 with
+  | .inl c => pure (.inl (c, none, none))
+  | .inr t2 => do
+    let tc2 : TreeCache := ⟨t2.pair, t2.dsUp⟩
+    let a2 := (authPath 2 (gd.pos.leafAt 2) t2.pair).1.getD 0 0
+    match ← getTreeM seed gd.pos 1 a2 c1 with
+    | .inl c => pure (.inl (c, some tc2, none))
+    | .inr t1 => do
+      let tc1 : TreeCache := ⟨t1.pair, t1.dsUp⟩
+      let a1 := (authPath 1 (gd.pos.leafAt 1) t1.pair).1.getD 0 0
+      match ← signTreeM seed gd.pos 0 a1 with
+      | .inl c => pure (.inl (c, some tc2, some tc1))
+      | .inr t0 => do
+        let a0 := (authPath 0 (gd.pos.leafAt 0) t0.pair).1.getD 0 0
+        match ← ftsOfferM seed gd a0 with
+        | none => pure (.inl (0, some tc2, some tc1))
+        | some (f, d0) => do
+          let o3 ← signTopM seed t3 gd.pos t2.dsUp
+          let o2 ← openLayerM seed gd.pos 2 t2 t1.dsUp
+          let o1 ← openLayerM seed gd.pos 1 t1 t0.dsUp
+          let o0 ← openLayerM seed gd.pos 0 t0 d0
+          pure (.inr (encodeSig (mkSig r gd.pos f fun l => [o0, o1, o2, o3].getD l o3)))
 
-def signLoopM (seed : BitVec 128) (msg : Message) (t3 : Top) (r0 : MRVal) :
-    Nat → Nat → Nat → List Nat → List (Nat × Nat) → OracleComp HashSpec (Option Sig)
-  | 0, _, _, _, _ => pure none
-  | fuel + 1, trial, rej, bad3, bad2 => do
-      let ans ← hQuery (wireHMsg (widen (rAtM r0 trial)) msg)
+def signLoopM (seed : BitVec 128) (msg : Message) (t3 : Top) (r0 : RVal) :
+    Nat → Nat → Nat → List Nat → List (Nat × Nat) → List (Nat × TreeCache) → List ((Nat × Nat) × TreeCache) → OracleComp HashSpec (Option Sig)
+  | 0, _, _, _, _, _, _ => pure none
+  | fuel + 1, trial, rej, bad3, bad2, c2, c1 => do
+      let ans ← hQuery (wireHMsg96 (rAt r0 trial) msg)
       match decodeHMsgTarget (fun lf3 => (authTopStrip (topSib t3 lf3)).2) ans with
-      | none => signLoopM seed msg t3 r0 fuel (trial + 1) rej bad3 bad2
+      | none => signLoopM seed msg t3 r0 fuel (trial + 1) rej bad3 bad2 c2 c1
       | some gd =>
           let lf3 := gd.pos.lf3.val
           let lf2 := gd.pos.lf2.val
-          if bad3.contains lf3 || bad2.contains (lf3, lf2) then signLoopM seed msg t3 r0 fuel (trial + 1) rej bad3 bad2
-          else match ← signAttemptM seed t3 (rAtM r0 trial) gd with
+          if bad3.contains lf3 || bad2.contains (lf3, lf2) then signLoopM seed msg t3 r0 fuel (trial + 1) rej bad3 bad2 c2 c1
+          else match ← signAttemptM seed t3 (c2.lookup lf3) (c1.lookup (lf3, lf2)) (rAt r0 trial) gd with
             | .inr sig => pure (some sig)
-            | .inl l =>
+            | .inl (l, tc2?, tc1?) =>
                 let b3 := if l = 3 then lf3 :: bad3 else bad3
                 let b2 := if l = 2 then (lf3, lf2) :: bad2 else bad2
+                let c2' := match tc2? with | some tc => (lf3, tc) :: c2 | none => c2
+                let c1' := match tc1? with | some tc => ((lf3, lf2), tc) :: c1 | none => c1
                 if 3 < l then pure none
                 else if rej + 1 > REJ_CAP then pure none
-                else signLoopM seed msg t3 r0 fuel (trial + 1) (rej + 1) b3 b2
+                else signLoopM seed msg t3 r0 fuel (trial + 1) (rej + 1) b3 b2 c2' c1'
 
 def signWithFuel (fuel : Nat) (sk : SecretKey) (msg : Message) : OracleComp HashSpec (Option Sig) := do
-  let t ← htTreeM (skSeedOf sk) 3 0 none []
+  let t ← htTreeM (skSeedOf sk) 3 0
   match t.top with
   | none => pure none
   | some p => do
       let a ← hQuery (wirePrfMsg (skPrfOf sk) msg)
-      signLoopM (skSeedOf sk) msg ⟨t.nds, p⟩ (rOfAnsM a) fuel 0 0 [] []
+      signLoopM (skSeedOf sk) msg ⟨p⟩ (rOfAns a) fuel 0 0 [] [] [] []
 
 def signIdeal (sk : SecretKey) (msg : Message) : OracleComp HashSpec (Option Sig) := signWithFuel M_FTS sk msg
 
@@ -438,11 +467,11 @@ def verifyLayerM (p : HTPos) (sg : ParsedSig) (authTop l : Nat) (msg : Node × N
     match auth0Join l (sg.carried l) carry with
     | none => pure none
     | some auth0 => do
-      let la ← Fold.foldLeafM l tree lf ds (fun c => sg.chainLike (1 + htChainOff l + c))
+      let la ← Fold.foldLeafNM l tree lf (nonFull p sg l) ds (fun c => sg.chainLike (1 + htChainOff l + c))
       let s := shallow l lf
       let i := leafIdx l lf
       let q := order i la auth0
-      let ans ← hQuery (wireHN l tree (i / 2) s (sg.non l) q.1 q.2)
+      let ans ← hQuery (wireHN l tree (i / 2) s 0 q.1 q.2)
       let n := pathLen l lf - 2
       let nd ← climbM (fun k i => wireHN l tree i k 0) (fun k => sibAt p sg (laySlot p l + (k - s - 1))) n (s + 1) (i / 2) (merkleNodeOf ans)
       let t := order (i / 2 ^ (n + 1)) nd (if l = 3 then topJoin authTop nd else sibAt p sg (laySlot p l + n) nd)
@@ -455,7 +484,7 @@ def verifyIdeal (pk : PublicKey) (msg : Message) (sig : Sig) : OracleComp HashSp
   match decodeSig sig with
   | none => pure false
   | some sg => do
-    let a ← hQuery (wireHMsg (widen sg.r) msg)
+    let a ← hQuery (wireHMsg96 sg.r msg)
     match decodeHMsg a with
     | none => pure false
     | some (gd, carry) => match authTopJoin sg.authTopRem carry with

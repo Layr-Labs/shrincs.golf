@@ -18,8 +18,8 @@ namespace ShrincsGolfCandidate.S2769.Top
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2769.Red (Sizes69 idealProgram ideal_secure66)
-open ShrincsGolfCandidate.S2769.Bud (SearchFn WordFn askU againU ftsSignS htTreeS htTreeU signTreeS keygenIdealS signAttemptS ftsOfferU signLoopS signWithFuelS signIdealS signIdealS_self compBlocks_verifyIdeal_le)
-open ShrincsGolfCandidate.S2769.BudU (upOf sh_lt signAttemptS_flat)
+open ShrincsGolfCandidate.S2769.Bud (SearchFn WordFn askU againU ftsSignS htTreeS htTreeU signTreeS getTreeS keygenIdealS signAttemptS ftsOfferU signLoopS signWithFuelS signIdealS signIdealS_self compBlocks_verifyIdeal_le)
+open ShrincsGolfCandidate.S2769.BudU (upOf sh_lt)
 open ShrincsGolfCandidate.S2769.BudU60 (nat_lt)
 open ShrincsGolfCandidate.S2795.Scheme (hQuery compBlocks)
 open ShrincsGolfCandidate.S2795.Red (asked asked_pure asked_bind)
@@ -31,7 +31,7 @@ open scoped BigOperators ENNReal
 
 /-- The searches that the programs make: trees of the four layers and few-time tops. -/
 def Srch (c : Ctx) (t : Tr) (k : Nat) : Prop :=
-  (∃ l < 4, ∃ tree < 2 ^ 64, ∃ nds, c = htCtx l tree nds ∧ t = htShape l ∧ k = htHeight l) ∨
+  (∃ l < 4, ∃ tree < 2 ^ 64, ∃ tips, c = htCtx l tree tips ∧ t = htShape l ∧ k = htHeight l) ∨
   ∃ s < 3, ∃ pos < 2 ^ 40, ∃ tops, c = ftsCtx pos tops ∧ t = ftsShape (4 + s) ∧ k = 4 + s
 
 /-- For every hash, `S` finds what `searchM` finds, and asks every input of `searchM`. -/
@@ -72,28 +72,28 @@ include R
 
 theorem dom_search {c : Ctx} {t : Tr} {k : Nat} (hs : Srch c t k) : Dom h (S c t k) (searchM c t k) :=
   ⟨R.same h hs, by rw [calls_asked, calls_asked]; exact ((srch_nodup h hs).subperm (R.asks h hs)).length_le⟩
-theorem dom_tree (seed : BitVec 128) {l tree : Nat} (hl : l < 4) (ht : tree < 2 ^ 64) (pre : Option Pre) (ds : List Nat) :
-    Dom h (htTreeS S seed l tree pre ds) (htTreeM seed l tree pre ds) :=
+theorem dom_tree (seed : BitVec 128) {l tree : Nat} (hl : l < 4) (ht : tree < 2 ^ 64) :
+    Dom h (htTreeS S seed l tree) (htTreeM seed l tree) :=
   Dom.bind Dom.rfl fun _ => Dom.bind (dom_search R h (.inl ⟨l, hl, tree, ht, _, rfl, rfl, rfl⟩)) fun _ => Dom.rfl
 theorem dom_fts (seed : BitVec 128) (gd : GoodDigest) : Dom h (ftsSignS S seed gd) (ftsSignS searchM seed gd) :=
   Dom.bind Dom.rfl fun _ => Dom.bind (dom_search R h (.inr ⟨gd.pos.sh, sh_lt _, _, nat_lt _, _, rfl, rfl, rfl⟩)) fun _ => Dom.rfl
 /-- **Keygen.** -/
 theorem dom_keygen (sk : SecretKey) : Dom h (keygenIdealS S sk) (keygenIdeal sk) :=
-  Dom.bind (dom_tree R h _ (by decide) (by decide) _ _) fun _ => Dom.rfl
+  Dom.bind (dom_tree R h _ (by decide) (by decide)) fun _ => Dom.rfl
 end
 
 /-! ### The signer -/
 
 /-- For every hash, `U` returns what `askU fullU` returns, and makes at least as many calls: in trees 0 to 2, and in the few-time top (`BudU60.upF`). -/
 def JointRef (U : WordFn) : Prop :=
-  (∀ (h : Hash), ∀ l < 3, ∀ p nds A, Dom h (U (upOf p l nds) A (htShape l) (htHeight l)) (askU fullU (upOf p l nds) A (htShape l) (htHeight l))) ∧
+  (∀ (h : Hash), ∀ l < 3, ∀ p tips A, Dom h (U (upOf p l tips) A (htShape l) (htHeight l)) (askU fullU (upOf p l tips) A (htShape l) (htHeight l))) ∧
   ∀ (h : Hash) (p : HTPos) tops A, Dom h (U (BudU60.upF p tops) A (ftsShape p.uLog) p.uLog) (askU fullU (BudU60.upF p tops) A (ftsShape p.uLog) p.uLog)
 
 theorem cap_fts : ∀ u < 7, 4 ≤ u → 0 < (ftsShape u).cap := by decide +kernel
 
 /-- The joint search of the few-time top asks nothing twice (as `BudU.once_up`). -/
 theorem once_upF (h : Hash) (p : HTPos) (tops : List (Node × Node)) (A : Judge) : (asked h (fullU (BudU60.upF p tops) A (ftsShape p.uLog) p.uLog)).Nodup := by
-  have nd := BudU.once_any (Red.wotsLeafAt 0 p) (BudU60.fts_ask p tops) A h
+  have nd := BudU.once_any (Red.wotsLeafAt 0 p) rfl (BudU60.fts_ask p tops) A h
   have eh : (Red.wotsLeafAt 0 p).sub.height = p.uLog := by rw [Red.SignU.sub_zero p]; exact BudU60.posULog_nat p
   have es : (Red.wotsLeafAt 0 p).sub.shape = ftsShape p.uLog := by
     rw [Red.SignU.sub_zero p]; change ftsShape (Red.posULog p.nat) = _; rw [BudU60.posULog_nat]
@@ -116,17 +116,23 @@ theorem again_lenF (h : Hash) (p : HTPos) (tops : List (Node × Node)) (A : Judg
 
 /-- **The search of the sign program.** -/
 theorem again_ref : JointRef (againU fullUP) :=
-  ⟨fun h l hl p nds A =>
-    ⟨(BudU.link_again BudU.Prog.prog_fullUP).same h l hl p nds A, by rw [calls_asked, calls_asked]; exact BudU.again_len h hl p nds A⟩,
+  ⟨fun h l hl p tips A =>
+    ⟨(BudU.link_again BudU.Prog.prog_fullUP).same h l hl p tips A, by rw [calls_asked, calls_asked]; exact BudU.again_len h hl p tips A⟩,
    fun h p tops A =>
     ⟨(BudU.link_again BudU.Prog.prog_fullUP).sameF h p tops A, by rw [calls_asked, calls_asked]; exact again_lenF h p tops A⟩⟩
 
 section
 variable (R : SearchRef S) (J : JointRef U) (h : Hash)
 include J in
-theorem dom_treeU (seed : BitVec 128) (p : HTPos) {l : Nat} (hl : l < 3) (ctr : Nat) (pre up : Pre) (ds : List Nat) :
-    Dom h (signTreeS U seed p l ctr pre up ds) (signTreeS (askU fullU) seed p l ctr pre up ds) :=
+theorem dom_treeU (seed : BitVec 128) (p : HTPos) {l : Nat} (hl : l < 3) (auth0Up : Node) :
+    Dom h (signTreeS U seed p l auth0Up) (signTreeS (askU fullU) seed p l auth0Up) :=
   Dom.bind (Dom.bind Dom.rfl fun _ => Dom.bind (J.1 h l hl p _ _) fun _ => Dom.rfl) fun _ => Dom.rfl
+include J in
+theorem dom_getTree (seed : BitVec 128) (p : HTPos) {l : Nat} (hl : l < 3) (auth0Up : Node) (cache : Option TreeCache) :
+    Dom h (getTreeS U seed p l auth0Up cache) (getTreeS (askU fullU) seed p l auth0Up cache) := by
+  cases cache with
+  | some _ => exact Dom.rfl
+  | none => exact dom_treeU J h seed p hl auth0Up
 include J in
 /-- The few-time top with its offers. -/
 theorem dom_offer (seed : BitVec 128) (gd : GoodDigest) (sib : Node) : Dom h (ftsOfferU U seed gd sib) (ftsOfferU (askU fullU) seed gd sib) := by
@@ -135,52 +141,54 @@ theorem dom_offer (seed : BitVec 128) (gd : GoodDigest) (sib : Node) : Dom h (ft
   rcases x with ⟨tops, g, eds⟩
   exact Dom.bind (J.2 h gd.pos tops _) fun _ => Dom.rfl
 include R J
-theorem dom_attempt (seed : BitVec 128) (t3 : Scheme.Top) (r : MRVal) (gd : GoodDigest) : Dom h (signAttemptS S U seed t3 r gd) (signAttemptS searchM (askU fullU) seed t3 r gd) := by
-  rw [signAttemptS_flat, signAttemptS_flat]
-  refine Dom.bind Dom.rfl fun s0 => Dom.bind (dom_offer J h seed gd s0.nd) fun f => ?_
-  rcases f with _ | ⟨f, d0⟩
+theorem dom_attempt (seed : BitVec 128) (t3 : Scheme.Top) (c2 c1 : Option TreeCache) (r : RVal) (gd : GoodDigest) :
+    Dom h (signAttemptS S U seed t3 c2 c1 r gd) (signAttemptS searchM (askU fullU) seed t3 c2 c1 r gd) := by
+  unfold signAttemptS
+  refine Dom.bind (dom_getTree J h seed gd.pos (by decide) _ c2) fun x2 => ?_
+  rcases x2 with c | t2
   · exact Dom.rfl
-  refine Dom.bind Dom.rfl fun s1 => Dom.bind (dom_treeU J h seed _ (by decide) _ _ _ _) fun x => ?_
-  rcases x with c | ⟨o0, d1⟩
+  refine Dom.bind (dom_getTree J h seed gd.pos (by decide) _ c1) fun x1 => ?_
+  rcases x1 with c | t1
   · exact Dom.rfl
-  refine Dom.bind Dom.rfl fun s2 => Dom.bind (dom_treeU J h seed _ (by decide) _ _ _ _) fun x => ?_
-  rcases x with c | ⟨o1, d2⟩
+  refine Dom.bind (dom_treeU J h seed gd.pos (by decide) _) fun x0 => ?_
+  rcases x0 with c | t0
   · exact Dom.rfl
-  refine Dom.bind Dom.rfl fun s3 => Dom.bind (dom_treeU J h seed _ (by decide) _ _ _ _) fun x => ?_
-  rcases x with c | ⟨o2, d3⟩ <;> exact Dom.rfl
-theorem dom_loop (seed : BitVec 128) (msg : Message) (t3 : Scheme.Top) (r0 : MRVal) : ∀ fuel trial rej b3 b2,
-    Dom h (signLoopS S U seed msg t3 r0 fuel trial rej b3 b2) (signLoopS searchM (askU fullU) seed msg t3 r0 fuel trial rej b3 b2)
-  | 0, _, _, _, _ => Dom.rfl
-  | fuel + 1, trial, rej, b3, b2 => by
+  refine Dom.bind (dom_offer J h seed gd _) fun f => ?_
+  rcases f with _ | ⟨f, d0⟩ <;> exact Dom.rfl
+theorem dom_loop (seed : BitVec 128) (msg : Message) (t3 : Scheme.Top) (r0 : RVal) : ∀ fuel trial rej b3 b2 c2 c1,
+    Dom h (signLoopS S U seed msg t3 r0 fuel trial rej b3 b2 c2 c1) (signLoopS searchM (askU fullU) seed msg t3 r0 fuel trial rej b3 b2 c2 c1)
+  | 0, _, _, _, _, _, _ => Dom.rfl
+  | fuel + 1, trial, rej, b3, b2, c2, c1 => by
     have ih := dom_loop seed msg t3 r0 fuel (trial + 1)
     rw [signLoopS, signLoopS]
     refine Dom.bind Dom.rfl fun a => ?_
     cases decodeHMsgTarget (fun lf3 => (authTopStrip (topSib t3 lf3)).2) a with
-    | none => exact ih _ _ _
+    | none => exact ih _ _ _ _ _
     | some gd =>
       dsimp only
       by_cases hb : (b3.contains gd.pos.lf3.val || b2.contains (gd.pos.lf3.val, gd.pos.lf2.val)) = true
-      · rw [if_pos hb, if_pos hb]; exact ih _ _ _
+      · rw [if_pos hb, if_pos hb]; exact ih _ _ _ _ _
       · rw [if_neg hb, if_neg hb]
-        refine Dom.bind (dom_attempt R J h seed t3 _ gd) fun r => ?_
+        refine Dom.bind (dom_attempt R J h seed t3 _ _ _ gd) fun r => ?_
         cases r with
         | inr sig => exact Dom.rfl
-        | inl l =>
+        | inl x =>
+          obtain ⟨l, tc2?, tc1?⟩ := x
           dsimp only
           by_cases h1 : 3 < l
           · rw [if_pos h1, if_pos h1]; exact Dom.rfl
           · rw [if_neg h1, if_neg h1]
             by_cases h2 : rej + 1 > REJ_CAP
             · rw [if_pos h2, if_pos h2]; exact Dom.rfl
-            · rw [if_neg h2, if_neg h2]; exact ih _ _ _
+            · rw [if_neg h2, if_neg h2]; exact ih _ _ _ _ _
 /-- **Signing.** -/
 theorem dom_sign (sk : SecretKey) (msg : Message) : Dom h (signIdealS S U sk msg) (signIdeal sk msg) := by
   rw [← signIdealS_self]
   unfold signIdealS signWithFuelS
-  refine Dom.bind (dom_tree R h _ (by decide) (by decide) none []) fun t => ?_
+  refine Dom.bind (dom_tree R h _ (by decide) (by decide)) fun t => ?_
   cases t.top with
   | none => exact Dom.rfl
-  | some p => exact Dom.bind Dom.rfl fun _ => dom_loop R J h _ _ _ _ _ _ _ _ _
+  | some p => exact Dom.bind Dom.rfl fun _ => dom_loop R J h _ _ _ _ _ _ _ _ _ _ _
 end
 
 /-! ### The programs -/
@@ -342,7 +350,7 @@ theorem verifyLimitS {layout : Layout} {image : Program → Riscv.Image}
   decide
 
 /-- **The certificate** from the three programs, if they use the searches `S` and `U`. -/
-theorem certificate_of_programs (hW : KeyW.Security.WinBill94) {layout : Layout} {image : Program → Riscv.Image} {C : Nat} (R : SearchRef S) (J : JointRef U)
+theorem certificate_of_programs {layout : Layout} {image : Program → Riscv.Image} {C : Nat} (R : SearchRef S) (J : JointRef U)
     (H : ∀ sk msg, V zSign (signIdealS S U sk msg) ∅ ≤ 2 ^ 16) (K : ∀ sk, V Match2769.zKey (keygenIdealS S sk) ∅ ≤ 2 ^ 16)
     (hadm : (sub69 layout image).Admission) (hok : ∀ p, ProgOkS S U layout image p) (hcyc : (sub69 layout image).VerificationCycles C)
     (hclim : C ≤ S_BYTES * VERIFICATION_CYCLES_PER_BYTE) : ShrincsGolf.Certificate (sub69 layout image) C :=
@@ -354,7 +362,7 @@ theorem certificate_of_programs (hW : KeyW.Security.WinBill94) {layout : Layout}
     verificationCycles := hcyc
     verificationCycleLimit := hclim
     verificationCompressionLimit := verifyLimitS hcomp
-    security := security_of_ideal (sub := sub69 layout image) (ideal := idealProgram) (ideal_secure66 hW) href fun h p i =>
+    security := security_of_ideal (sub := sub69 layout image) (ideal := idealProgram) ideal_secure66 href fun h p i =>
       (dom_program R J h p i).2.trans (hok p h i).2.2.1.ge
     termination := fun h p i => (hok p h i).2.2.2 }
 

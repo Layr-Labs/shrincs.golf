@@ -17,24 +17,21 @@ open ShrincsGolfCandidate.S2795.CodecBits (getLsbD_ofBits testBit_extract testBi
 
 /-! ### Digits -/
 
-/-- Digit 14 is bit 120 of chain-like values 130 to 132 (those of 128 and 129 are the two bits after the stream). -/
-theorem toNat_testBit_three {x : Nat} (h : x < 2 ^ 3) :
-    (x.testBit 0).toNat + 2 * (x.testBit 1).toNat + 4 * (x.testBit 2).toNat = x := by
-  have : ∀ x < 8, (x.testBit 0).toNat + 2 * (x.testBit 1).toNat + 4 * (x.testBit 2).toNat = x := by decide
+/-- Digit 14 is bit 120 of chain-like value 132. -/
+theorem toNat_testBit_one {x : Nat} (h : x < 2) : (x.testBit 0).toNat = x := by
+  have : ∀ x < 2, (x.testBit 0).toNat = x := by decide
   exact this x h
 
-theorem off_bit : OFF_BIT = 20078 := by decide
-
-theorem offs : OFF_STREAM = 15960 ∧ STREAM_BITS = 4118 ∧ OFF_CARRY = 20080 ∧ OFF_TOP = 20496 ∧ OFF_SALT = 20576 ∧ OFF_MID = 20664 ∧ OFF_SMALL = 20792 ∧
-    8 * S_BYTES = 22056 ∧ 8 * SMALL_BYTES = 1264 := by decide
+theorem offs : OFF_STREAM = 15960 ∧ STREAM_BITS = 4116 ∧ OFF_MID2 = 20076 ∧ OFF_CARRY = 20080 ∧ OFF_TOP = 20496 ∧ OFF_SALT = 20576 ∧ OFF_MID = 20656 ∧ OFF_SMALL = 20784 ∧
+    8 * S_BYTES = 22056 ∧ 8 * SMALL_BYTES = 1272 := by decide
 
 def headDig (p : ParsedSig) : List Nat :=
   [p.ctr 0, p.ctr 1, p.ctr 2, p.ctr 3, p.nonce 0, p.nonce 1, p.nonce 2, p.nonce 3, p.nonce 4, p.authTopRem / 2 ^ 80,
    p.auth0Rem 0 / 2 ^ 104, p.auth0Rem 1 / 2 ^ 104, p.auth0Rem 2 / 2 ^ 104, p.auth0Rem 3 / 2 ^ 104,
-   ((p.chainLike 130).getLsbD 120).toNat + 2 * ((p.chainLike 131).getLsbD 120).toNat + 4 * ((p.chainLike 132).getLsbD 120).toNat, p.r.toNat / 2 ^ SALT_LO, p.guard.toNat / 2 ^ 121]
+   ((p.chainLike 132).getLsbD 120).toNat, p.r.toNat / 2 ^ SALT_LO, p.guard.toNat / 2 ^ 121]
 def headRad : List Nat :=
   [htMaxCtr 0, htMaxCtr 1, htMaxCtr 2, htMaxCtr 3, mNonce 0, mNonce 1, mNonce 2, mNonce 3, mNonce 4, AUTH_TOP_HI,
-   htAuth0HiRadix 0, htAuth0HiRadix 1, htAuth0HiRadix 2, htAuth0HiRadix 3, 2 ^ 3, 2 ^ (SALT_BITS - SALT_LO), HI_1]
+   htAuth0HiRadix 0, htAuth0HiRadix 1, htAuth0HiRadix 2, htAuth0HiRadix 3, 2, 2 ^ (R_BITS - SALT_LO), HI_1]
 
 theorem mapFin {α : Type} (n : Nat) (f : Nat → α) : (List.finRange n).map (fun c => f c.val) = (List.range n).map f := by
   rw [← List.map_coe_finRange_eq_range, List.map_map]; rfl
@@ -76,10 +73,12 @@ theorem chainLike_succ (p : ParsedSig) (i : Fin N_CHAINS) : p.chainLike (1 + i.v
 def carryN (raw : Sig) (ds : List Nat) (c : Nat) : Nat := (raw.extractLsb' (OFF_CARRY + 104 * c) 104).toNat + ds.getD (10 + c) 0 * 2 ^ 104
 def topN (raw : Sig) (ds : List Nat) : Nat := (raw.extractLsb' OFF_TOP 80).toNat + ds.getD 9 0 * 2 ^ 80
 def bitN (raw : Sig) (ds : List Nat) (i : Nat) : Bool :=
-  if i < 128 then raw.getLsbD (OFF_MID + i) else if i < 130 then raw.getLsbD (OFF_BIT + (i - 128)) else (ds.getD 14 0).testBit (i - 130)
+  if i < 128 then raw.getLsbD (OFF_MID + i)
+  else if i < 132 then raw.getLsbD (OFF_MID2 + (i - 128))
+  else (ds.getD 14 0).testBit 0
 def chainN (raw : Sig) (ds : List Nat) (i : Nat) : Node :=
   BitVec.ofNat 129 ((raw.extractLsb' (120 * i) 120).toNat + (if bitN raw ds i then 2 ^ 120 else 0) + ds.getD (16 + i) 0 * 2 ^ 121)
-def saltN (raw : Sig) (ds : List Nat) : MRVal := BitVec.ofNat SALT_BITS ((raw.extractLsb' OFF_SALT SALT_LO).toNat + ds.getD 15 0 * 2 ^ SALT_LO)
+def saltN (raw : Sig) (ds : List Nat) : RVal := BitVec.ofNat R_BITS ((raw.extractLsb' OFF_SALT SALT_LO).toNat + ds.getD 15 0 * 2 ^ SALT_LO)
 
 def asm (raw : Sig) (ds : List Nat) : ParsedSig where
   r := saltN raw ds
@@ -99,14 +98,14 @@ theorem decodeSig_eq (raw : Sig) :
 
 theorem bits_encode (p : ParsedSig) {k : Nat} (h : k < 22056) : (encodeSig p).getLsbD k =
     if k < OFF_STREAM then (p.chainLike (k / 120)).getLsbD (k % 120)
-    else if k < OFF_BIT then p.stream.getLsbD (k - OFF_STREAM)
-    else if k < OFF_CARRY then (p.chainLike (128 + (k - OFF_BIT))).getLsbD 120
+    else if k < OFF_MID2 then p.stream.getLsbD (k - OFF_STREAM)
+    else if k < OFF_CARRY then (p.chainLike (128 + (k - OFF_MID2))).getLsbD 120
     else if k < OFF_TOP then (p.carried ((k - OFF_CARRY) / 104)).testBit ((k - OFF_CARRY) % 104)
     else if k < OFF_SALT then p.authTopRem.testBit (k - OFF_TOP)
     else if k < OFF_MID then p.r.getLsbD (k - OFF_SALT)
     else if k < OFF_SMALL then (p.chainLike (k - OFF_MID)).getLsbD 120
     else (FracCodec.encode smallRad (smallDigits p)).testBit (k - OFF_SMALL) := by
-  rw [encodeSig, getLsbD_ofBits, decide_eq_true (by rw [offs.2.2.2.2.2.2.2.1]; exact h), Bool.true_and]
+  rw [encodeSig, getLsbD_ofBits, decide_eq_true (by rw [offs.2.2.2.2.2.2.2.2.1]; exact h), Bool.true_and]
 
 /-! ### Encoding a decoded signature -/
 
@@ -147,7 +146,7 @@ theorem topN_spec : topN raw ds < AUTH_TOP_HI * 2 ^ 80 ∧ topN raw ds % 2 ^ 80 
   exact ⟨h1, h3, h4⟩
 
 theorem saltN_spec : (saltN raw ds).toNat % 2 ^ SALT_LO = (raw.extractLsb' OFF_SALT SALT_LO).toNat ∧ (saltN raw ds).toNat / 2 ^ SALT_LO = ds.getD 15 0 := by
-  obtain ⟨-, h2, h3, h4⟩ := join_low (n := SALT_BITS) (raw.extractLsb' OFF_SALT SALT_LO).isLt (ds_head hv (i := 15) (by decide)) (by decide +kernel)
+  obtain ⟨-, h2, h3, h4⟩ := join_low (n := 96) (raw.extractLsb' OFF_SALT SALT_LO).isLt (ds_head hv (i := 15) (by decide)) (by decide +kernel)
   have e : (saltN raw ds).toNat = _ := h2
   rw [e]
   exact ⟨h3, h4⟩
@@ -186,14 +185,10 @@ theorem smallDigits_asm : smallDigits (asm raw ds) = ds := by
     · exact (carryN_spec hv (c := 1) (by decide)).2.2
     · exact (carryN_spec hv (c := 2) (by decide)).2.2
     · exact (carryN_spec hv (c := 3) (by decide)).2.2
-    · have h9 : ds.getD 14 0 < 2 ^ 3 := ds_head hv (i := 14) (by decide)
-      rw [asm_chainLike (by decide : 130 ≤ N_CHAINS), asm_chainLike (by decide : 131 ≤ N_CHAINS),
-        asm_chainLike (by decide : 132 ≤ N_CHAINS),
-        (chainN_spec hv (by decide)).2.2, (chainN_spec hv (by decide)).2.2, (chainN_spec hv (by decide)).2.2]
-      simp only [bitN, show ¬ (130 < 128) by decide, show ¬ (131 < 128) by decide,
-        show ¬ (132 < 128) by decide, show ¬ (130 < 130) by decide,
-        show ¬ (131 < 130) by decide, show ¬ (132 < 130) by decide, ite_false]
-      exact toNat_testBit_three h9
+    · have h9 : ds.getD 14 0 < 2 := ds_head hv (i := 14) (by decide)
+      rw [asm_chainLike (by decide : 132 ≤ N_CHAINS), (chainN_spec hv (by decide)).2.2]
+      simp only [bitN, show ¬ (132 < 128) by decide, show ¬ (132 < 132) by decide, ite_false]
+      exact toNat_testBit_one h9
     · exact (saltN_spec hv).2
     · exact (chainN_spec hv (i := 0) (by decide)).2.1
   · rw [dig_chain _ hk, asm_chainLike (by omega), (chainN_spec hv (by omega)).2.1, show 16 + (1 + k) = 17 + k by omega]
@@ -202,8 +197,7 @@ theorem smallDigits_asm : smallDigits (asm raw ds) = ds := by
 theorem encode_asm (he : FracCodec.encode smallRad ds = (raw.extractLsb' OFF_SMALL (8 * SMALL_BYTES)).toNat) : encodeSig (asm raw ds) = raw := by
   apply BitVec.eq_of_getLsbD_eq
   intro k hk
-  obtain ⟨o1, o2, o3, o4, o5, o6, o7, o8, o9⟩ := offs
-  have o10 := off_bit
+  obtain ⟨o1, o2, om2, o3, o4, o5, o6, o7, o8, o9⟩ := offs
   have hk' : k < 22056 := lt_of_lt_of_eq hk o8
   have hN : N_CHAINS = 132 := rfl
   rw [bits_encode _ hk', smallDigits_asm hv, he]
@@ -212,14 +206,13 @@ theorem encode_asm (he : FracCodec.encode smallRad ds = (raw.extractLsb' OFF_SMA
     rw [if_pos h1, asm_chainLike hc, ← BitVec.testBit_toNat, testBit_low (Nat.mod_lt k (by decide)) (chainN_spec hv hc).1,
       testBit_extract _ _ (Nat.mod_lt k (by decide)), Nat.div_add_mod]
   rw [if_neg h1]
-  by_cases h2 : k < OFF_BIT
+  by_cases h2 : k < OFF_MID2
   · rw [if_pos h2, ← BitVec.testBit_toNat]
     refine (testBit_extract raw OFF_STREAM (by omega)).trans (congrArg raw.getLsbD (by omega))
   rw [if_neg h2]
   by_cases h3 : k < OFF_CARRY
-  · have hk3 : k - OFF_BIT < 2 := by omega
-    rw [if_pos h3, asm_chainLike (by omega : 128 + (k - OFF_BIT) ≤ N_CHAINS), (chainN_spec hv (by omega)).2.2, bitN,
-      if_neg (by omega), if_pos (by omega)]
+  · have hm : 128 + (k - OFF_MID2) ≤ N_CHAINS := by omega
+    rw [if_pos h3, asm_chainLike hm, (chainN_spec hv hm).2.2, bitN, if_neg (by omega), if_pos (by omega)]
     exact congrArg raw.getLsbD (by omega)
   rw [if_neg h3]
   by_cases h4 : k < OFF_TOP
@@ -233,7 +226,7 @@ theorem encode_asm (he : FracCodec.encode smallRad ds = (raw.extractLsb' OFF_SMA
     exact congrArg raw.getLsbD (by omega)
   rw [if_neg h5]
   by_cases h6 : k < OFF_MID
-  · have hs : k - OFF_SALT < SALT_LO := by show _ < 88; omega
+  · have hs : k - OFF_SALT < SALT_LO := by show _ < 80; omega
     rw [if_pos h6, ← BitVec.testBit_toNat, testBit_low hs (show (asm raw ds).r.toNat % 2 ^ SALT_LO = _ from (saltN_spec hv).1), testBit_extract _ _ hs]
     exact congrArg raw.getLsbD (by omega)
   rw [if_neg h6]

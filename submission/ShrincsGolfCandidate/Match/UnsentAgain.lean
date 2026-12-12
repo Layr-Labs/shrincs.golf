@@ -28,20 +28,18 @@ theorem V_sign_again {S : SearchFn} (hL : LinkS S) (hS : Like S) (sk : SecretKey
   BudU60.V_sign_again60 hL hS Prog.prog_fullUP sk msg
 
 /-- The scheme's joint search asks nothing twice, for every hash. -/
-theorem once_up (h : Hash) {l : Nat} (hl : l < 3) (p : HTPos) (nds : List Node) (A : Judge) : (asked h (fullU (upOf p l nds) A (htShape l) (htHeight l))).Nodup := by
-  have := once_any (Red.wotsLeafAt ⟨l + 1, by omega⟩ p) (sub_ask p hl nds) A h
-  rw [← up_eq p hl nds, Red.SignU.sub_succ p hl] at this
-  exact this
+theorem once_up (h : Hash) {l : Nat} (hl : l < 3) (p : HTPos) (tips : List (List Node)) (A : Judge) : (asked h (fullU (upOf p l tips) A (htShape l) (htHeight l))).Nodup :=
+  once_up_ht p hl tips A h
 
 /-- **At least the calls of the scheme**, for every hash, twins included. -/
-theorem again_len (h : Hash) {l : Nat} (hl : l < 3) (p : HTPos) (nds : List Node) (A : Judge) :
-    (asked h (askU fullU (upOf p l nds) A (htShape l) (htHeight l))).length ≤ (asked h (againU fullUP (upOf p l nds) A (htShape l) (htHeight l))).length := by
-  have e := fullUP_eq h (upOf p l nds) A (htShape l) (htHeight l) (Prog.cap_pos l hl)
-  have n := ((once_up h hl p nds A).subperm (fullUP_mem h (upOf p l nds) A (htShape l) (htHeight l) (Prog.cap_pos l hl))).length_le
+theorem again_len (h : Hash) {l : Nat} (hl : l < 3) (p : HTPos) (tips : List (List Node)) (A : Judge) :
+    (asked h (askU fullU (upOf p l tips) A (htShape l) (htHeight l))).length ≤ (asked h (againU fullUP (upOf p l tips) A (htShape l) (htHeight l))).length := by
+  have e := fullUP_eq h (upOf p l tips) A (htShape l) (htHeight l) (Prog.cap_pos l hl)
+  have n := ((once_up h hl p tips A).subperm (fullUP_mem h (upOf p l tips) A (htShape l) (htHeight l) (Prog.cap_pos l hl))).length_le
   unfold askU againU
   rw [asked_bind, asked_bind, e, List.length_append, List.length_append]
   refine Nat.add_le_add n ?_
-  cases evalWithAnswerFn h (fullU (upOf p l nds) A (htShape l) (htHeight l)) with
+  cases evalWithAnswerFn h (fullU (upOf p l tips) A (htShape l) (htHeight l)) with
   | none => exact le_rfl
   | some q => exact le_rfl
 

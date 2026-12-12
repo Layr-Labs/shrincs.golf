@@ -27,8 +27,11 @@ theorem decodeTarget {l t : Nat} {a : BitVec 256} {ds : List Nat} (e : decodeHWo
     rw [Option.some.injEq] at e
     rw [hc, e]
 
-/-- Places of a leaf and of its sibling. -/
-theorem leafAtIdx_self : ∀ l < 4, ∀ lf < htN l, leafAtIdx l (shallow l lf) (leafIdx l lf) = lf ∧ leafAtIdx l (shallow l lf) (leafIdx l lf ^^^ 1) = lf ^^^ 1 ∧ lf ^^^ 1 < htN l ∧
+/-- Places of a leaf and its path properties (H0-LN). -/
+theorem leafAtIdx_self : ∀ l < 4, ∀ lf < htN l,
+    leafAtIdx l (shallow l lf) (leafIdx l lf) = lf ∧
+    isLeafTip l (shallow l lf) (leafIdx l lf) = true ∧
+    (∀ j < pathLen l lf, isLeafTip l (shallow l lf + j + 1) (leafIdx l lf / 2 ^ (j + 1)) = false) ∧
     2 ≤ pathLen l lf := by
   decide +kernel
 
@@ -36,19 +39,12 @@ theorem leafAtIdx_self : ∀ l < 4, ∀ lf < htN l, leafAtIdx l (shallow l lf) (
 structure Made (seed : BitVec 128) (p : HTPos) (l : Nat) (msg : Node × Node) (o : LayerOut) (ds : List Nat) (q : VT × VT) : Prop where
   ctr : o.ctr < htMaxCtr l
   rule : FoldOK l ds
-  dec : decodeHWots l (h (wireHWots l (htTree l p.nat) (p.leafAt l) o.ctr msg.1 msg.2)) = some (ds, (auth0Strip l (leafN h seed l (htTree l p.nat) (p.leafAt l ^^^ 1))).2)
+  dec : decodeHWots l (h (wireHWots l (htTree l p.nat) (p.leafAt l) o.ctr msg.1 msg.2)) = some (ds, (auth0Strip l (o.path.getD 0 0)).2)
   chains : o.chains = opened h seed l (htTree l p.nat) ds (p.leafAt l)
-  pair : PairGood h (htCtx l (htTree l p.nat) (nodesL h seed l (htTree l p.nat))) (htShape l) (htHeight l) q
-  path : o.path = leafN h seed l (htTree l p.nat) (p.leafAt l ^^^ 1) :: (openPair q (leafRoute l (p.leafAt l))).1
+  pair : PairGood h (htCtx l (htTree l p.nat) (tipsL h seed l (htTree l p.nat))) (htShape l) (htHeight l) q
+  path : o.path = (openPair q (leafRoute l (p.leafAt l))).1
   nonce : o.nonce = (openPair q (leafRoute l (p.leafAt l))).2
   top : l ≠ 3 → o.top = nodesOf q
-
-theorem authPath_eq (seed : BitVec 128) (p : HTPos) {l : Nat} (hl : l < 4) (tree : Nat) (q : VT × VT) : authPath l (p.leafAt l) (nodesL h seed l tree) q =
-    (leafN h seed l tree (p.leafAt l ^^^ 1) :: (openPair q (leafRoute l (p.leafAt l))).1, (openPair q (leafRoute l (p.leafAt l))).2) := by
-  obtain ⟨-, e, hx, -⟩ := leafAtIdx_self l hl _ (leafAt_lt p l hl)
-  unfold authPath
-  dsimp only
-  rw [e, nodesL, getD_map_range _ _ hx]
 
 /-- The search returns only words that pass `ok`. -/
 theorem searchSkipM_ok {β : Type} (inp : Nat → Query) (dec : BitVec 256 → Option β) (ok : β → Bool) : ∀ fuel ctr k c x,
@@ -72,26 +68,11 @@ theorem searchSkipM_ok {β : Type} (inp : Nat → Query) (dec : BitVec 256 → O
 
 theorem skipOK_rule {l : Nat} {ds : List Nat} (e : skipOK l ds = true) : FoldOK l ds := (of_decide_eq_true e).2
 
-/-- The leaf of layer `l` signs `msg` with the counter `ctr` and the word `ds`. -/
-structure WordAt (seed : BitVec 128) (p : HTPos) (l : Nat) (msg : Node × Node) (ctr : Nat) (ds : List Nat) : Prop where
+/-- The leaf of layer `l` signs `msg` with carry from `auth0`, counter `ctr`, and word `ds`. -/
+structure WordAt (p : HTPos) (l : Nat) (auth0 : Node) (msg : Node × Node) (ctr : Nat) (ds : List Nat) : Prop where
   lim : ctr < htMaxCtr l
   rule : FoldOK l ds
-  dec : decodeHWots l (h (wireHWots l (htTree l p.nat) (p.leafAt l) ctr msg.1 msg.2)) = some (ds, (auth0Strip l (leafN h seed l (htTree l p.nat) (p.leafAt l ^^^ 1))).2)
-
-theorem eval_sib (seed : BitVec 128) (p : HTPos) (q3 : VT × VT) {l : Nat} (hl : l < 4) : ∃ co, (l ≠ 3 → co = coef h seed l (htTree l p.nat) ((p.leafAt l ^^^ 1) / 4)) ∧
-    evalWithAnswerFn h (sibM seed ⟨nodesL h seed 3 0, q3⟩ p l) = ⟨p.leafAt l ^^^ 1, co, leafN h seed l (htTree l p.nat) (p.leafAt l ^^^ 1)⟩ := by
-  by_cases hl3 : l = 3
-  · subst hl3
-    refine ⟨[], fun h => absurd rfl h, ?_⟩
-    rw [sibM, if_pos rfl, evalWithAnswerFn_pure]
-    dsimp only
-    rw [authPath_eq h seed p hl, Bind2.tree_three p, List.getD_cons_zero]
-  · have hg : (p.leafAt l ^^^ 1) / 4 = p.leafAt l / 4 := by rw [xor_one_eq]; split_ifs <;> omega
-    have hsib := eval_leaf h seed l (htTree l p.nat) (p.leafAt l ^^^ 1) (ds := []) (fun c => by simp)
-    rw [hg] at hsib
-    refine ⟨_, fun _ => rfl, ?_⟩
-    rw [sibM, if_neg hl3, evalWithAnswerFn_bind, evalWithAnswerFn_bind, hg,
-      show evalWithAnswerFn h (coefsM seed l (htTree l p.nat) (p.leafAt l / 4)) = coef h seed l (htTree l p.nat) (p.leafAt l / 4) from rfl, hsib, evalWithAnswerFn_pure]
+  dec : decodeHWots l (h (wireHWots l (htTree l p.nat) (p.leafAt l) ctr msg.1 msg.2)) = some (ds, (auth0Strip l auth0).2)
 
 theorem accU_some {l cr : Nat} {a : BitVec 256} (e : accU (skipOK l) l cr a = true) : ∃ ds, decodeHWotsTarget l cr a = some ds ∧ skipOK l ds = true := by
   change (decodeHWotsTarget l cr a).any (skipOK l) = true at e
@@ -100,59 +81,66 @@ theorem accU_some {l cr : Nat} {a : BitVec 256} (e : accU (skipOK l) l cr a = tr
   · rw [hd] at e; exact ⟨ds, rfl, e⟩
 
 attribute [local irreducible] decodeHWotsTarget wireHWots wireHN merkleNodeOf in
-/-- **One signed layer below the top**: it signs `msg`, and its top pair gives the leaf above its word, with counter 0. -/
-theorem signTreeM_made (seed : BitVec 128) (p : HTPos) {l : Nat} (hl : l < 3) {msg : Node × Node} {ctr : Nat} {ds : List Nat} (hw : WordAt h seed p l msg ctr ds)
-    {pre up : Pre} (h1 : pre.lf = p.leafAt l ^^^ 1) (h2 : pre.coefs = coef h seed l (htTree l p.nat) (pre.lf / 4)) (h3 : pre.nd = leafN h seed l (htTree l p.nat) pre.lf)
-    (h4 : up.nd = leafN h seed (l + 1) (htTree (l + 1) p.nat) (p.leafAt (l + 1) ^^^ 1)) {o : LayerOut} {ds' : List Nat}
-    (e : evalWithAnswerFn h (signTreeM seed p l ctr pre up ds) = .inr (o, ds')) : (∃ q, Made h seed p l msg o ds q) ∧ WordAt h seed p (l + 1) o.top 0 ds' := by
+/-- **One signed layer below the top (top-down)**: builds tree `l`, saves active leaf chains, and offers top pairs to leaf `l + 1` with `auth0Up`. -/
+theorem signTreeM_made (seed : BitVec 128) (p : HTPos) {l : Nat} (hl : l < 3) (auth0Up : Node) {t : TreeSignOut}
+    (e : evalWithAnswerFn h (signTreeM seed p l auth0Up) = .inr t) :
+    PairGood h (htCtx l (htTree l p.nat) (tipsL h seed l (htTree l p.nat))) (htShape l) (htHeight l) t.pair ∧
+      t.saved = some (allVals h seed l (htTree l p.nat) (p.leafAt l)) ∧
+      WordAt h p (l + 1) auth0Up (nodesOf t.pair) 0 t.dsUp := by
   have hl4 : l < 4 := by omega
   have hf := leafAt_lt p l hl4
-  have hds := wotsOK_getD (decode_spec hl4 hw.dec).1
   have hK : 0 < htHeight l := by interval_cases l <;> decide
-  have e1 : ((List.range (htN l)).map (leafOut h seed l (htTree l p.nat) (some pre) ds)).map Prod.fst = nodesL h seed l (htTree l p.nat) := List.map_map
-  have e2 : ((List.range (htN l)).map (leafOut h seed l (htTree l p.nat) (some pre) ds)).map Prod.snd =
-      (List.range (htN l)).map fun lf => (leafOut h seed l (htTree l p.nat) (some pre) ds lf).2 := List.map_map
-  rw [signTreeM, evalWithAnswerFn_bind, eval_leaves h seed hl4 _ _ hds (by rintro q ⟨⟩; exact ⟨h2, h3⟩)] at e
+  rw [signTreeM, evalWithAnswerFn_bind, eval_leaves h seed hl4 _ (some (p.leafAt l)) (fun _ hlf => by injection hlf with hlf; subst hlf; exact hf)] at e
   dsimp only at e
-  rw [e1, e2, evalWithAnswerFn_bind] at e
+  rw [evalWithAnswerFn_bind] at e
   generalize hq : evalWithAnswerFn h (fullU _ _ _ _) = s at e
   rcases s with _ | q
   · cases e
   obtain ⟨g1, g2⟩ := Signer.fullU_good h _ _ _ _ _ hq
-  have g1 := Signer.pair_congr h (c := upCtx (htCtx l (htTree l p.nat) (nodesL h seed l (htTree l p.nat))) (htHeight l) (l + 1) (htTree (l + 1) p.nat) (p.leafAt (l + 1)))
-    (c' := htCtx l (htTree l p.nat) (nodesL h seed l (htTree l p.nat))) rfl hK (fun j hj => by
+  have g1 := Signer.pair_congr h (c := upCtx (htCtx l (htTree l p.nat) (tipsL h seed l (htTree l p.nat))) (htHeight l) (l + 1) (htTree (l + 1) p.nat) (p.leafAt (l + 1)))
+    (c' := htCtx l (htTree l p.nat) (tipsL h seed l (htTree l p.nat))) rfl hK (fun j hj => by
     funext i n a b; exact if_neg hj.ne) g1
-  rw [show (upCtx (htCtx l (htTree l p.nat) (nodesL h seed l (htTree l p.nat))) (htHeight l) (l + 1) (htTree (l + 1) p.nat) (p.leafAt (l + 1))).ask (htHeight l) 0 0 q.1.val q.2.val =
-    wireHWots (l + 1) (htTree (l + 1) p.nat) (p.leafAt (l + 1)) 0 q.1.val q.2.val from if_pos rfl] at g2
+  rw [show (upCtx (htCtx l (htTree l p.nat) (tipsL h seed l (htTree l p.nat))) (htHeight l) (l + 1) (htTree (l + 1) p.nat) (p.leafAt (l + 1))).ask
+    (htHeight l) 0 0 q.1.val q.2.val = wireHWots (l + 1) (htTree (l + 1) p.nat) (p.leafAt (l + 1)) 0 q.1.val q.2.val from if_pos rfl] at g2
   obtain ⟨d, d1, d2⟩ := accU_some g2
   dsimp only at e
-  rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_pure, d1, authPath_eq h seed p hl4] at e
-  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Sum.inr.inj e)
-  refine ⟨⟨q, hw.lim, hw.rule, hw.dec, ?_, g1, rfl, rfl, fun _ => rfl⟩, ?_, skipOK_rule d2, ?_⟩
-  · dsimp only
-    rw [getD_map_range _ _ hf, leafOut]
+  rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_pure, d1] at e
+  obtain ⟨rfl⟩ := Sum.inr.inj e
+  refine ⟨g1, rfl, ?_, skipOK_rule d2, decodeTarget d1⟩
+  show 0 < htMaxCtr (l + 1)
+  interval_cases l <;> decide
+
+/-- **Opening layer `l` (`l < 3`)**: matches `Made` whether `t.saved` is `some` (fresh) or `none` (cached). -/
+theorem openLayerM_made (seed : BitVec 128) (p : HTPos) {l : Nat} (hl : l < 3) (t : TreeSignOut)
+    (hg : PairGood h (htCtx l (htTree l p.nat) (tipsL h seed l (htTree l p.nat))) (htShape l) (htHeight l) t.pair)
+    (hsv : ∀ sv, t.saved = some sv → sv = allVals h seed l (htTree l p.nat) (p.leafAt l))
+    {msg : Node × Node} {ds : List Nat} (hw : WordAt h p l ((authPath l (p.leafAt l) t.pair).1.getD 0 0) msg 0 ds) :
+    Made h seed p l msg (evalWithAnswerFn h (openLayerM seed p l t ds)) ds t.pair := by
+  have hl4 : l < 4 := by omega
+  unfold openLayerM
+  cases hs : t.saved with
+  | some sv =>
     dsimp only
-    rw [if_neg]
-    simp only [Option.map_some, Option.some.injEq, h1]
-    rw [xor_one_eq]; split_ifs <;> omega
-  · show 0 < htMaxCtr (l + 1)
-    interval_cases l <;> decide
-  · rw [← h4]; exact decodeTarget d1
+    rw [evalWithAnswerFn_pure, hsv sv hs]
+    exact ⟨hw.lim, hw.rule, hw.dec, extractMids_eq h seed l (htTree l p.nat) (p.leafAt l), hg, rfl, rfl, fun _ => rfl⟩
+  | none =>
+    dsimp only
+    rw [evalWithAnswerFn_bind, evalWithAnswerFn_bind, evalWithAnswerFn_pure]
+    exact ⟨hw.lim, hw.rule, hw.dec, eval_leafOpen h seed l (htTree l p.nat) (p.leafAt l) (wotsOK_getD (decode_spec hl4 hw.dec).1), hg, rfl, rfl, fun _ => rfl⟩
 
 /-- **The signed top layer.** -/
-theorem signTopM_made (seed : BitVec 128) (p : HTPos) (q3 : VT × VT) (h3 : PairGood h (htCtx 3 0 (nodesL h seed 3 0)) (htShape 3) (htHeight 3) q3) {msg : Node × Node} {ds : List Nat}
-    (hw : WordAt h seed p 3 msg 0 ds) : Made h seed p 3 msg (evalWithAnswerFn h (signTopM seed ⟨nodesL h seed 3 0, q3⟩ p ds)) ds q3 := by
+theorem signTopM_made (seed : BitVec 128) (p : HTPos) (q3 : VT × VT) (h3 : PairGood h (htCtx 3 0 (tipsL h seed 3 0)) (htShape 3) (htHeight 3) q3)
+    {msg : Node × Node} {ds : List Nat} (hw : WordAt h p 3 ((authPath 3 (p.leafAt 3) q3).1.getD 0 0) msg 0 ds) :
+    Made h seed p 3 msg (evalWithAnswerFn h (signTopM seed ⟨q3⟩ p ds)) ds q3 := by
   have ht := Bind2.tree_three p
-  have hlf := eval_leaf h seed 3 0 (p.leafAt 3) (wotsOK_getD (decode_spec (by decide) hw.dec).1)
+  have hlf := eval_leafOpen h seed 3 0 (p.leafAt 3) (wotsOK_getD (decode_spec (by decide) hw.dec).1)
   rw [coef] at hlf
   rw [signTopM]
   dsimp only
-  rw [authPath_eq h seed p (by decide)]
   simp only [evalWithAnswerFn_bind, evalWithAnswerFn_pure, hlf]
-  refine ⟨hw.lim, hw.rule, hw.dec, ?_, ?_, ?_, rfl, fun h => absurd rfl h⟩
+  refine ⟨hw.lim, hw.rule, hw.dec, ?_, ?_, rfl, rfl, fun h => absurd rfl h⟩
   · rw [ht]
   · rw [ht]; exact h3
-  · rw [ht]
 
 /-! ### The verifier -/
 
@@ -165,10 +153,24 @@ theorem climb_congr (ask : Nat → Nat → Node → Node → Query) {s1 s2 : Nat
     congr 1; funext a
     exact climb_congr ask n (k + 1) _ _ fun j hj => by rw [show k + 1 + j = k + (j + 1) by omega]; exact e _ (by omega)
 
+theorem climb_ask_congr {a1 a2 : Nat → Nat → Node → Node → Query} (sib : Nat → Node → Node) :
+    ∀ n k idx cur, (∀ j < n, a1 (k + j) (idx / 2 ^ (j + 1)) = a2 (k + j) (idx / 2 ^ (j + 1))) →
+      climbM a1 sib n k idx cur = climbM a2 sib n k idx cur
+  | 0, _, _, _, _ => rfl
+  | n + 1, k, idx, cur, e => by
+    have e0 : a1 k (idx / 2) = a2 k (idx / 2) := by simpa using e 0 (Nat.succ_pos _)
+    rw [climbM, climbM, e0]
+    congr 1; funext a
+    refine climb_ask_congr sib n (k + 1) (idx / 2) _ fun j hj => ?_
+    have ej := e (j + 1) (by omega)
+    rw [show k + (j + 1) = k + 1 + j by omega] at ej
+    rw [Nat.div_div_eq_div_mul, ← pow_succ']
+    exact ej
+
 /-- What the signature must hold at layer `l`. -/
 structure Sent (p : HTPos) (sg : ParsedSig) (authTop l : Nat) (o : LayerOut) : Prop where
   ctr : (if h : l < 4 then sg.ctr ⟨l, h⟩ else 0) = o.ctr
-  non : sg.non l = o.nonce
+  non : nonFull p sg l = o.nonce
   rem : sg.carried l = (auth0Strip l (o.path.getD 0 0)).1
   chain : ∀ c < htL l, sg.chainLike (1 + htChainOff l + c) = o.chains.getD c 0
   sib : ∀ j ≤ lvls l (p.leafAt l), ∀ cur, agree (layBits l (p.leafAt l) (j + 1)) cur (o.path.getD (j + 1) 0) = true → sibOf p sg authTop l j cur = o.path.getD (j + 1) 0
@@ -187,49 +189,79 @@ theorem topM_fwd {p : HTPos} {sg : ParsedSig} {authTop l : Nat} {nd : Node} {t :
     rw [if_pos rfl, if_pos rfl, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_pure]
   · rw [if_neg h3, if_neg h3, evalWithAnswerFn_pure]
 
-/-- The climb, from the two leaves below the nonce node to the top pair. -/
+/-- The climb, from the H0-LN leaf node and its sibling `auth0 = path.getD 0 0` to the top pair. -/
 theorem path_fwd {seed : BitVec 128} {l tree lf : Nat} (hl : l < 4) (hf : lf < htN l) {q : VT × VT}
-    (hp : PairGood h (htCtx l tree (nodesL h seed l tree)) (htShape l) (htHeight l) q) :
-    (openPair q (leafRoute l lf)).1.length = lvls l lf + 1 ∧ (openPair q (leafRoute l lf)).2 < mNonce l ∧ (∀ x ∈ (openPair q (leafRoute l lf)).1, InMerkle x) ∧
-    ∀ sib : Nat → Node → Node, (∀ j ≤ lvls l lf, ∀ cur, agree (layBits l lf (j + 1)) cur ((openPair q (leafRoute l lf)).1.getD j 0) = true →
-        sib j cur = (openPair q (leafRoute l lf)).1.getD j 0) →
+    (hp : PairGood h (htCtx l tree (tipsL h seed l tree)) (htShape l) (htHeight l) q) :
+    (openPair q (leafRoute l lf)).1.length = lvls l lf + 2 ∧
+    (openPair q (leafRoute l lf)).2 < (if shallow l lf = 1 then mNonceSh l else mNonce l) ∧
+    (∀ x ∈ (openPair q (leafRoute l lf)).1, InMerkle x) ∧
+    ∀ sib : Nat → Node → Node, (∀ j ≤ lvls l lf, ∀ cur, agree (layBits l lf (j + 1)) cur ((openPair q (leafRoute l lf)).1.getD (j + 1) 0) = true →
+        sib j cur = (openPair q (leafRoute l lf)).1.getD (j + 1) 0) →
       ∃ nd, evalWithAnswerFn h (climbM (fun k i => wireHN l tree i k 0) (fun k => sib (k - shallow l lf - 1)) (lvls l lf) (shallow l lf + 1) (leafIdx l lf / 2)
-        (merkleNodeOf (h (wireHN l tree (leafIdx l lf / 2) (shallow l lf) (openPair q (leafRoute l lf)).2
-          (order (leafIdx l lf) (leafN h seed l tree lf) (leafN h seed l tree (lf ^^^ 1))).1
-          (order (leafIdx l lf) (leafN h seed l tree lf) (leafN h seed l tree (lf ^^^ 1))).2)))) = nd ∧
+        (merkleNodeOf (h (wireHN l tree (leafIdx l lf / 2) (shallow l lf) 0
+          (order (leafIdx l lf) (leafN h seed l tree lf (openPair q (leafRoute l lf)).2) ((openPair q (leafRoute l lf)).1.getD 0 0)).1
+          (order (leafIdx l lf) (leafN h seed l tree lf (openPair q (leafRoute l lf)).2) ((openPair q (leafRoute l lf)).1.getD 0 0)).2)))) = nd ∧
         order (leafIdx l lf / 2 ^ (lvls l lf + 1)) nd (sib (lvls l lf) nd) = nodesOf q := by
-  obtain ⟨i1, i2, hx, hlen⟩ := leafAtIdx_self l hl _ hf
+  obtain ⟨ilf, itip, inot, hlen⟩ := leafAtIdx_self l hl _ hf
   obtain ⟨hi, hk⟩ := leafIdx_top l hl _ hf
   have hB := bits_ht l hl _ hf
-  have hord := order_fam (fun j => (nodesL h seed l tree).getD (leafAtIdx l (shallow l lf) j) 0) (leafIdx l lf)
-  rw [i1, i2, nodesL, getD_map_range _ _ hf, getD_map_range _ _ hx, ← nodesL] at hord
-  have hL : pathLen l lf - 1 = lvls l lf + 1 := by unfold lvls; omega
-  have hH : htHeight l = shallow l lf + 1 + lvls l lf + 1 := by
+  have hL : pathLen l lf = lvls l lf + 2 := by unfold lvls; omega
+  have hH : htHeight l = shallow l lf + (lvls l lf + 1) + 1 := by
     have : 0 < htHeight l := by interval_cases l <;> decide
     omega
+  have hidx : leafIdx l lf < 2 ^ (lvls l lf + 2) := by
+    rw [pow_succ', ← Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _)]; exact hi
+  have hht : PairGood h (htCtx l tree (tipsL h seed l tree)) (htShape l) (shallow l lf + (lvls l lf + 1) + 1) q := hH ▸ hp
   rw [leafRoute, hL] at hB ⊢
-  rw [hH] at hp
-  clear i1 i2 hx hlen hL hH hk
-  generalize lvls l lf = m at *
-  generalize shallow l lf = s at *
-  generalize leafIdx l lf = i at *
-  have hdiv : i / 2 / 2 ^ m = i / 2 ^ (m + 1) := by rw [Nat.div_div_eq_div_mul, ← pow_succ']
-  have hidx : i / 2 < 2 ^ (m + 1) := by
-    rw [pow_succ', ← Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _), hdiv]; exact hi
-  obtain ⟨t1, t2, t3, t4⟩ := tree_fwd h _ hp hB hidx
+  obtain ⟨t1, t2, t3, t4⟩ := tree_fwd h (htCtx l tree (tipsL h seed l tree)) hht hB hidx
   refine ⟨t1, t2, t3, fun sib hs => ?_⟩
-  obtain ⟨nd, n1, n2⟩ := t4 (fun k => sib (k - s - 1)) (fun j hj cur ha => by
+  let sib' : Nat → Node → Node := fun k cur =>
+    if k = shallow l lf then (openPair q (route (lvls l lf + 2) (leafIdx l lf))).1.getD 0 0
+    else sib (k - shallow l lf - 1) cur
+  obtain ⟨nd, n1, n2⟩ := t4 sib' (fun j hj cur ha => by
     rw [getD_map_range _ _ hj] at ha
-    dsimp only
-    rw [show s + 1 + j - s - 1 = j by omega]
-    exact hs j (by omega) cur ha)
-  rw [hord]
+    dsimp only [sib']
+    rcases j with _ | j
+    · rw [Nat.add_zero, if_pos rfl]
+    · rw [if_neg (by omega), show shallow l lf + (j + 1) - shallow l lf - 1 = j by omega]
+      exact hs j (by omega) cur ha)
+  have h0 : (htCtx l tree (tipsL h seed l tree)).ask (shallow l lf) (leafIdx l lf) (openPair q (route (lvls l lf + 2) (leafIdx l lf))).2 0 0 =
+      Scheme.Fold.wireFoldLeafN l tree lf (openPair q (route (lvls l lf + 2) (leafIdx l lf))).2 (tipsV h seed l tree lf) := by
+    unfold htCtx; dsimp only; rw [if_pos itip, ilf, tipsL, getD_map_range _ _ hf]
+  have hc0 : evalWithAnswerFn h (climbM (fun k i => (htCtx l tree (tipsL h seed l tree)).ask (k + 1) i 0) sib' (lvls l lf + 1) (shallow l lf) (leafIdx l lf)
+      (merkleNodeOf (h ((htCtx l tree (tipsL h seed l tree)).ask (shallow l lf) (leafIdx l lf)
+        (openPair q (route (lvls l lf + 2) (leafIdx l lf))).2 ((htCtx l tree (tipsL h seed l tree)).lv (shallow l lf) (leafIdx l lf)).1
+        ((htCtx l tree (tipsL h seed l tree)).lv (shallow l lf) (leafIdx l lf)).2)))) =
+      evalWithAnswerFn h (climbM (fun k i => wireHN l tree i k 0) (fun k => sib (k - shallow l lf - 1)) (lvls l lf) (shallow l lf + 1) (leafIdx l lf / 2)
+        (merkleNodeOf (h (wireHN l tree (leafIdx l lf / 2) (shallow l lf) 0
+          (order (leafIdx l lf) (leafN h seed l tree lf (openPair q (route (lvls l lf + 2) (leafIdx l lf))).2) ((openPair q (route (lvls l lf + 2) (leafIdx l lf))).1.getD 0 0)).1
+          (order (leafIdx l lf) (leafN h seed l tree lf (openPair q (route (lvls l lf + 2) (leafIdx l lf))).2) ((openPair q (route (lvls l lf + 2) (leafIdx l lf))).1.getD 0 0)).2)))) := by
+    rw [climb_ask_congr (a2 := fun k i => wireHN l tree i k 0) sib' (lvls l lf + 1) (shallow l lf) (leafIdx l lf) _ (fun j hj => by
+      funext a b
+      unfold htCtx; dsimp only
+      have hnt := inot j (by omega)
+      rw [if_neg (by rw [hnt]; decide), Nat.add_sub_cancel])]
+    have hlv : (htCtx l tree (tipsL h seed l tree)).lv (shallow l lf) (leafIdx l lf) = (0, 0) := rfl
+    rw [hlv, h0, climbM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery]
+    have hs0 : sib' (shallow l lf) (leafN h seed l tree lf (openPair q (route (lvls l lf + 2) (leafIdx l lf))).2) =
+        (openPair q (route (lvls l lf + 2) (leafIdx l lf))).1.getD 0 0 := if_pos rfl
+    change evalWithAnswerFn h (climbM (fun k i => wireHN l tree i k 0) sib' (lvls l lf) (shallow l lf + 1) (leafIdx l lf / 2)
+      (merkleNodeOf (h (wireHN l tree (leafIdx l lf / 2) (shallow l lf) 0
+        (order (leafIdx l lf) (leafN h seed l tree lf (openPair q (route (lvls l lf + 2) (leafIdx l lf))).2)
+          (sib' (shallow l lf) (leafN h seed l tree lf (openPair q (route (lvls l lf + 2) (leafIdx l lf))).2))).1
+        (order (leafIdx l lf) (leafN h seed l tree lf (openPair q (route (lvls l lf + 2) (leafIdx l lf))).2)
+          (sib' (shallow l lf) (leafN h seed l tree lf (openPair q (route (lvls l lf + 2) (leafIdx l lf))).2))).2)))) = _
+    rw [hs0, climb_congr _ (s2 := fun k => sib (k - shallow l lf - 1)) _ _ _ _ (fun j _ => by
+      funext cur; simp only [sib', if_neg (by omega : ¬ (shallow l lf + 1 + j = shallow l lf))])]
+  rw [hc0] at n1
   refine ⟨nd, n1, ?_⟩
-  rw [← hdiv, ← n2]
-  rw [show s + 1 + m - s - 1 = m by omega]
+  rw [← n2]
+  simp only [sib', if_neg (by omega : ¬ (shallow l lf + (lvls l lf + 1) = shallow l lf)),
+    show shallow l lf + (lvls l lf + 1) - shallow l lf - 1 = lvls l lf by omega]
 
-theorem ends_fwd (seed : BitVec 128) (l tree lf : Nat) (hl : l < 4) {ds : List Nat} (hds : ∀ c, ds.getD c 0 ≤ htW l - 1) {x : Nat → Node}
-    (hx : ∀ c < htL l, x c = (opened h seed l tree ds lf).getD c 0) : evalWithAnswerFn h (Scheme.Fold.foldLeafM l tree lf ds x) = leafN h seed l tree lf := by
+theorem ends_fwd (seed : BitVec 128) (l tree lf n : Nat) (hl : l < 4) {ds : List Nat} (hds : ∀ c, ds.getD c 0 ≤ htW l - 1) {x : Nat → Node}
+    (hx : ∀ c < htL l, x c = (opened h seed l tree ds lf).getD c 0) :
+    evalWithAnswerFn h (Scheme.Fold.foldLeafNM l tree lf n ds x) = leafN h seed l tree lf n := by
   have hA := foldA_seven l
   have hx' {c : Nat} (hc : c < htL l) : x c = cval h seed l tree lf c (htW l - 1 - ds.getD c 0) := by rw [hx c hc, opened, getD_map_range _ _ hc]
   have e1 : evalWithAnswerFn h (Scheme.Fold.lowM l tree lf ds x) = lowEs h seed l tree lf := by
@@ -238,13 +270,13 @@ theorem ends_fwd (seed : BitVec 128) (l tree lf : Nat) (hl : l < 4) {ds : List N
     have hc := List.mem_range.1 hc
     rw [hx' (by omega)]
     exact low_end h seed _ _ _ _ hc (hds c)
-  have e2 : evalWithAnswerFn h (Scheme.Fold.highM l tree lf ds x (lowEs h seed l tree lf)) = (List.range 3).map fun j => cval h seed l tree lf (foldA l + j) (htW l - 1) := by
+  have e2 : evalWithAnswerFn h (Scheme.Fold.highM l tree lf ds x (lowEs h seed l tree lf)) = tipsV h seed l tree lf := by
     rw [Scheme.Fold.highM, eval_seq7]
     refine List.map_congr_left fun j hj => ?_
     have hj := List.mem_range.1 hj
     rw [hx' (by omega)]
     exact high_end h seed _ _ _ _ (Nat.le_add_right _ _) (hds _)
-  rw [Scheme.Fold.foldLeafM, evalWithAnswerFn_bind, e1, evalWithAnswerFn_bind, e2, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, Scheme.Fold.eval_leafFinM, leafN]
+  rw [Scheme.Fold.foldLeafNM, evalWithAnswerFn_bind, e1, evalWithAnswerFn_bind, e2, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_pure, leafN]
 
 attribute [local irreducible] decodeHWots auth0Join wireHWots restM in
 /-- The verifier's two checks pass. -/
@@ -267,17 +299,21 @@ theorem layer_fwd {seed : BitVec 128} {p : HTPos} {l : Nat} (hl : l < 4) {msg : 
     {sg : ParsedSig} {authTop : Nat} (hs : Sent p sg authTop l o) : evalWithAnswerFn h (verifyLayerM p sg authTop l msg) =
       some (if l = 3 then ((0, 0), pkRootOf (h (wireHN 3 (htTree 3 p.nat) 0 8 0 (nodesOf q).1 (nodesOf q).2))) else (nodesOf q, 0)) := by
   have hds := wotsOK_getD (decode_spec hl hm.dec).1
-  have hjoin : auth0Join l (sg.carried l) (auth0Strip l (leafN h seed l (htTree l p.nat) (p.leafAt l ^^^ 1))).2 = some (leafN h seed l (htTree l p.nat) (p.leafAt l ^^^ 1)) := by
-    rw [hs.rem, hm.path, List.getD_cons_zero]; exact auth0_join l (Scheme.Fold.inLeaf_leafVal _ _ _ _ _)
-  have hends := ends_fwd h seed l (htTree l p.nat) (p.leafAt l) hl hds (x := fun c => sg.chainLike (1 + htChainOff l + c)) fun c hc => by rw [← hm.chains]; exact hs.chain c hc
-  obtain ⟨nd, n1, n2⟩ := (path_fwd h hl (leafAt_lt p l hl) hm.pair).2.2.2 (sibOf p sg authTop l) (fun j hj cur ha => by
+  have hpf := path_fwd h hl (leafAt_lt p l hl) hm.pair
+  have ha0_in : InMerkle (o.path.getD 0 0) := by
+    rw [hm.path, List.getD_eq_getElem _ _ (by omega : 0 < (openPair q (leafRoute l (p.leafAt l))).1.length)]
+    exact hpf.2.2.1 _ (List.getElem_mem _)
+  have hjoin : auth0Join l (sg.carried l) (auth0Strip l (o.path.getD 0 0)).2 = some (o.path.getD 0 0) := by
+    rw [hs.rem]; exact auth0_join l ha0_in
+  have hends := ends_fwd h seed l (htTree l p.nat) (p.leafAt l) (nonFull p sg l) hl hds (x := fun c => sg.chainLike (1 + htChainOff l + c)) fun c hc => by rw [← hm.chains]; exact hs.chain c hc
+  obtain ⟨nd, n1, n2⟩ := hpf.2.2.2 (sibOf p sg authTop l) (fun j hj cur ha => by
     have e := hs.sib j hj cur
-    rw [hm.path, List.getD_cons_succ] at e
+    rw [hm.path] at e
     exact e ha)
   rw [climb_congr _ (s2 := fun k => sibAt p sg (laySlot p l + (k - shallow l (p.leafAt l) - 1))) _ _ _ _ (fun j hj => by
     funext cur
     rw [sibOf, if_neg (by omega)])] at n1
-  rw [layer_run h hs.ctr hm.dec hm.rule hjoin, restM, evalWithAnswerFn_bind, hends, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_bind, hs.non, hm.nonce, n1]
+  rw [layer_run h hs.ctr hm.dec hm.rule hjoin, restM, evalWithAnswerFn_bind, hends, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_bind, hs.non, hm.nonce, hm.path, n1]
   exact topM_fwd h n2
 
 end ShrincsGolfCandidate.S2769.Corr

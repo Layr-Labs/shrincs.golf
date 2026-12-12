@@ -55,7 +55,7 @@ lemma pE_le (b m n : ℕ) : pE b m n ≤ pT (Fin (2 ^ b)) (m - 2) (m - 2) n := b
   have : Nonempty (Fin (2 ^ b)) := ⟨⟨0, by positivity⟩⟩
   exact max_le (pT_anti le_rfl (by omega) n) (max_le (pT_anti (by omega) (by omega) n) (pT_anti (by omega) le_rfl n))
 
-lemma jt_le (κ : ℝ) (κ0 : 0 ≤ κ) (hv : κ ≤ 1 / 2 ^ 126) (b m n e : ℕ) (hm : m ≤ 8000) (he : e ≤ 180)
+lemma jt_le (κ : ℝ) (κ0 : 0 ≤ κ) (hv : κ ≤ 1 / 2 ^ 126) (b m n e : ℕ) (hm : m ≤ 8192) (he : e ≤ 180)
     (h1 : pT (Fin (2 ^ b)) m m n ≤ 1023 / 2 ^ (e + 10))
     (h2 : pT (Fin (2 ^ b)) (m - 2) (m - 2) n ≤ 1023 / 2 ^ (100 + 10)) : jt κ b m n ≤ 1 / 2 ^ e := by
   have hm' : ((4 * m : ℕ) : ℝ) ≤ 2 ^ 15 := by
@@ -96,10 +96,45 @@ lemma jt_zero (κ : ℝ) (κ0 : 0 ≤ κ) (hv : κ ≤ 1 / 2 ^ 126) (m n : ℕ) 
   norm_num at a3 ⊢
   linarith
 
-/-- Lowest level, `b = 0`, twins allowed: every pair matches and `n ≤ m * m`, but a coincidence (twin answers) may still lose entries.
-Only the coincidence term stays: `(4m)^2 κ + (4m)^4 κ^2`, about `2 ^ -115` per join for `m ≤ 10`. -/
-lemma jt_zero_tw (κ : ℝ) (κ0 : 0 ≤ κ) (hv : κ ≤ 1 / 2 ^ 126) (m n : ℕ) (hm : m ≤ 64) (h'' : n ≤ m * m) :
-    jt κ 0 m n ≤ (((4 * m : ℕ) : ℝ) ^ 2 * 2 ^ 74 + 1) / 2 ^ 200 := by
+/-- For `e ≤ 84` and `m ≤ 8192`, `pE ≤ 1` suffices without a separate `m - 2` check. -/
+lemma jt_le_s (κ : ℝ) (κ0 : 0 ≤ κ) (hv : κ ≤ 1 / 2 ^ 126) (b m n e : ℕ) (hm : m ≤ 8192) (he : e ≤ 84)
+    (h1 : pT (Fin (2 ^ b)) m m n ≤ 1023 / 2 ^ (e + 10)) : jt κ b m n ≤ 1 / 2 ^ e := by
+  have hm' : ((4 * m : ℕ) : ℝ) ≤ 2 ^ 15 := by
+    have : 4 * m ≤ 2 ^ 15 := by omega
+    exact_mod_cast this
+  have e0 : 0 ≤ pE b m n := (pr_nonneg _).trans (le_max_left _ _)
+  have e1 : pE b m n ≤ 1 := max_le (pr_le_one _) (max_le (pr_le_one _) (pr_le_one _))
+  have a1 : κ * pE b m n ≤ 1 / 2 ^ 126 * 1 := mul_le_mul hv e1 e0 (by positivity)
+  have a2 : ((4 * m : ℕ) : ℝ) ^ 2 * (κ * pE b m n) ≤ (2 ^ 15) ^ 2 * (1 / 2 ^ 126 * 1) :=
+    (mul_le_mul_of_nonneg_left a1 (by positivity)).trans (by gcongr)
+  have a3 : ((4 * m : ℕ) : ℝ) ^ 4 * κ ^ 2 ≤ (2 ^ 15) ^ 4 * (1 / 2 ^ 126) ^ 2 := by gcongr
+  have a4 : (2 ^ 15 : ℝ) ^ 2 * (1 / 2 ^ 126 * 1) + (2 ^ 15) ^ 4 * (1 / 2 ^ 126) ^ 2 ≤ 1 / 2 ^ (84 + 10) := by norm_num
+  have a5 : (1 : ℝ) / 2 ^ (84 + 10) ≤ 1 / 2 ^ (e + 10) :=
+    one_div_le_one_div_of_le (by positivity) (pow_le_pow_right₀ (by norm_num) (by omega))
+  have a6 : (1 : ℝ) / 2 ^ e = 1023 / 2 ^ (e + 10) + 1 / 2 ^ (e + 10) := by rw [pow_add]; field_simp; norm_num
+  unfold jt; linarith
+
+/-- Variant of `jt_le_s` taking an exact `pT ≤ 1 / 2 ^ (e + 1)` bound directly. -/
+lemma jt_le_exact (κ : ℝ) (κ0 : 0 ≤ κ) (hv : κ ≤ 1 / 2 ^ 126) (b m n e : ℕ) (hm : m ≤ 64) (he : e ≤ 84)
+    (h1 : pT (Fin (2 ^ b)) m m n ≤ 1 / 2 ^ (e + 1)) : jt κ b m n ≤ 1 / 2 ^ e := by
+  have hm' : ((4 * m : ℕ) : ℝ) ≤ 2 ^ 8 := by
+    have : 4 * m ≤ 2 ^ 8 := by omega
+    exact_mod_cast this
+  have e0 : 0 ≤ pE b m n := (pr_nonneg _).trans (le_max_left _ _)
+  have e1 : pE b m n ≤ 1 := max_le (pr_le_one _) (max_le (pr_le_one _) (pr_le_one _))
+  have a1 : κ * pE b m n ≤ 1 / 2 ^ 126 * 1 := mul_le_mul hv e1 e0 (by positivity)
+  have a2 : ((4 * m : ℕ) : ℝ) ^ 2 * (κ * pE b m n) ≤ (2 ^ 8) ^ 2 * (1 / 2 ^ 126 * 1) :=
+    (mul_le_mul_of_nonneg_left a1 (by positivity)).trans (by gcongr)
+  have a3 : ((4 * m : ℕ) : ℝ) ^ 4 * κ ^ 2 ≤ (2 ^ 8) ^ 4 * (1 / 2 ^ 126) ^ 2 := by gcongr
+  have a4 : (2 ^ 8 : ℝ) ^ 2 * (1 / 2 ^ 126 * 1) + (2 ^ 8) ^ 4 * (1 / 2 ^ 126) ^ 2 ≤ 1 / 2 ^ (84 + 1) := by norm_num
+  have a5 : (1 : ℝ) / 2 ^ (84 + 1) ≤ 1 / 2 ^ (e + 1) :=
+    one_div_le_one_div_of_le (by positivity) (pow_le_pow_right₀ (by norm_num) (by omega))
+  have a6 : (1 : ℝ) / 2 ^ e = 1 / 2 ^ (e + 1) + 1 / 2 ^ (e + 1) := by rw [pow_succ]; field_simp; ring
+  unfold jt; linarith
+
+/-- Lowest H0-LN level (`b = 0`, `n ≤ m * m`): no `m - 2` margin needed when `e ≤ 108`. -/
+lemma jt_zero_lo (κ : ℝ) (κ0 : 0 ≤ κ) (hv : κ ≤ 1 / 2 ^ 126) (m n : ℕ) (hm : m ≤ 64)
+    (h'' : n ≤ m * m) : jt κ 0 m n ≤ 1 / 2 ^ 108 := by
   have z : pT (Fin (2 ^ 0)) m m n = 0 := by
     have : ∀ p : (Fin m → Fin (2 ^ 0)) × (Fin m → Fin (2 ^ 0)), cnt p.1 p.2 = m * m := by
       intro p
@@ -107,20 +142,17 @@ lemma jt_zero_tw (κ : ℝ) (κ0 : 0 ≤ κ) (hv : κ ≤ 1 / 2 ^ 126) (m n : �
       simp [cnt, e]
     rw [pT, pr_congr (Q := fun _ => False) fun p => by rw [this]; simpa using h'']
     simp [pr]
-  have p1 : pE 0 m n ≤ 1 := (pE_le 0 m n).trans (by unfold pT; exact pr_le_one _)
   have e0 : 0 ≤ pE 0 m n := (pr_nonneg _).trans (le_max_left _ _)
+  have e1 : pE 0 m n ≤ 1 := max_le (pr_le_one _) (max_le (pr_le_one _) (pr_le_one _))
   have hm' : ((4 * m : ℕ) : ℝ) ≤ 2 ^ 8 := by
     have : 4 * m ≤ 2 ^ 8 := by omega
     exact_mod_cast this
-  have a1 : κ * pE 0 m n ≤ 1 / 2 ^ 126 := by
-    have := mul_le_mul hv p1 e0 (by positivity); rwa [mul_one] at this
-  have a2 : ((4 * m : ℕ) : ℝ) ^ 2 * (κ * pE 0 m n) ≤ ((4 * m : ℕ) : ℝ) ^ 2 * (1 / 2 ^ 126) := mul_le_mul_of_nonneg_left a1 (by positivity)
+  have a1 : κ * pE 0 m n ≤ 1 / 2 ^ 126 * 1 := mul_le_mul hv e1 e0 (by positivity)
+  have a2 : ((4 * m : ℕ) : ℝ) ^ 2 * (κ * pE 0 m n) ≤ (2 ^ 8) ^ 2 * (1 / 2 ^ 126 * 1) :=
+    (mul_le_mul_of_nonneg_left a1 (by positivity)).trans (by gcongr)
   have a3 : ((4 * m : ℕ) : ℝ) ^ 4 * κ ^ 2 ≤ (2 ^ 8) ^ 4 * (1 / 2 ^ 126) ^ 2 := by gcongr
-  have a4 : ((4 * m : ℕ) : ℝ) ^ 2 * (1 / 2 ^ 126) + (2 ^ 8) ^ 4 * (1 / 2 ^ 126) ^ 2 = (((4 * m : ℕ) : ℝ) ^ 2 * 2 ^ 74 + 1 / 2 ^ 20) / 2 ^ 200 := by
-    ring
-  have a5 : (((4 * m : ℕ) : ℝ) ^ 2 * 2 ^ 74 + 1 / 2 ^ 20) / 2 ^ 200 ≤ (((4 * m : ℕ) : ℝ) ^ 2 * 2 ^ 74 + 1) / 2 ^ 200 := by
-    gcongr; norm_num
   rw [jt, z]
+  norm_num at a2 a3 ⊢
   linarith
 
 /-- Sum over the joins of a shape, from a table, in units of `2 ^ -200`. -/

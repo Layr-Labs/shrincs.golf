@@ -33,20 +33,20 @@ theorem tailC_mono {m m' u u' : Nat} (h : m ≤ m') (h' : u ≤ u') : tailC m u 
 
 /-- The sum for one node. -/
 theorem join_cyc {n a e h z nx nu f m u : Nat} (h1 : e ≤ n) (h2 : nx ≤ 2 * a) (h3 : nu ≤ a) (h4 : f ≤ n) (h5 : m ≤ 2 * n) (h6 : u ≤ n) :
-    cEnt * (n - e) + cHlf * h + 20 + (3 * nx + 113 * nu + 48 * f + cEnt * n + 39 + (tailC m u + 3 * z)) ≤ cEnt * (2 * n - e) + cHlf * h + wJoin n a + 3 * z := by
+    cEnt * (n - e) + cHlf * h + 20 + (3 * nx + 118 * nu + 48 * f + cEnt * n + 41 + (tailC m u + 3 * z)) ≤ cEnt * (2 * n - e) + cHlf * h + wJoin n a + 3 * z := by
   have := tailC_mono h5 h6
   unfold wJoin cEnt cHlf; omega
 
 /-! ### Frames -/
 
 /-- What the parts before `m2_lists` write: scratch, work arrays, the state of `i`, entries and lazy buckets. -/
-abbrev JR (T : Tab) (i : Nat) : List (Nat × Nat) := (0x118000, 0x190000) :: MR T i
+abbrev JR (T : Tab) (i : Nat) : List (Nat × Nat) := (0x120000, 0x1a0000) :: MR T i
 
 theorem mr_jr {i : Nat} {s t : MachineState} (h : MemEqOutside (MR T i) s t) : MemEqOutside (JR T i) s t := fun a ha => h a fun r hr => ha r (List.mem_cons_of_mem _ hr)
 theorem xr_jr {i : Nat} {s t : MachineState} (h : MemEqOutside (XR T i) s t) : MemEqOutside (JR T i) s t := outSub h (by
   simp only [List.forall_mem_cons]
   exact ⟨⟨(0x1000, 0x1060), by simp, le_rfl, le_rfl⟩, ⟨(T.F + 112, T.F + 144), by simp, le_rfl, le_rfl⟩, ⟨(Tab.sa i, Tab.sa i + 32), by simp, by dsimp only; omega, by dsimp only; omega⟩,
-    ⟨(0x118000, 0x190000), by simp, le_rfl, le_rfl⟩, ⟨(T.eb i, T.eb i + 24 * T.room i), by simp, le_rfl, le_rfl⟩, fun _ h => absurd h List.not_mem_nil⟩)
+    ⟨(0x120000, 0x1a0000), by simp, le_rfl, le_rfl⟩, ⟨(T.eb i, T.eb i + 24 * T.room i), by simp, le_rfl, le_rfl⟩, fun _ h => absurd h List.not_mem_nil⟩)
 
 /-- All of it is allowed at a join. -/
 theorem jr_post (hT : TabOK T) {i : Nat} (hi : T.Nd i) (hj : i < T.tip0) {s t : MachineState} (h : MemEqOutside (JR T i) s t) :
@@ -60,7 +60,7 @@ theorem jr_post (hT : TabOK T) {i : Nat} (hi : T.Nd i) (hj : i < T.tip0) {s t : 
   have e1 := hT.eb _ n1
   have l0 := hT.lb _ n0
   have l1 := hT.lb _ n1
-  have hsa : 0x110000 ≤ Tab.sa i ∧ Tab.sa i + 32 ≤ 0x118000 := by unfold Tab.sa; omega
+  have hsa : 0x110000 ≤ Tab.sa i ∧ Tab.sa i + 32 ≤ 0x120000 := by unfold Tab.sa; omega
   refine ⟨fun a ha => h a ?_, fun a ha h1 h2 h3 => outB h ha ?_⟩
   · have a0 := ha (0x1000, 0x1060) (by simp)
     have a1 := ha (0x110000, srTabHi) (by simp)
@@ -95,7 +95,7 @@ theorem ub_mr (hT : TabOK T) {i e : Nat} (hi : T.Nd i) (hj : i < T.tip0) (he : e
   have e0 := hT.eb _ n0
   have e1 := hT.eb _ n1
   have u := hT.ub _ ne
-  have hsa : 0x110000 ≤ Tab.sa i ∧ Tab.sa i + 32 ≤ 0x118000 := by unfold Tab.sa; omega
+  have hsa : 0x110000 ≤ Tab.sa i ∧ Tab.sa i + 32 ≤ 0x120000 := by unfold Tab.sa; omega
   have own : Own T (2 * i + e) (T.ub (2 * i + e) + 8 * x) := Or.inr ⟨ne, Or.inr (Or.inr ⟨by omega, by omega⟩)⟩
   have key : ∀ d < 2, ¬ (T.lb (2 * i + d) ≤ T.ub (2 * i + e) + 8 * x ∧ T.ub (2 * i + e) + 8 * x < T.lb (2 * i + d) + 8 * 2 ^ T.bt (2 * i + d)) := fun d hd hx' => by
     by_cases c : d = e
@@ -115,7 +115,7 @@ theorem ub_mr (hT : TabOK T) {i e : Nat} (hi : T.Nd i) (hj : i < T.tip0) (he : e
 theorem join_stmt (hMo : MoreStmtB image b) (hUs : UseStmt image b) (hTa : TailStmt image b) : JoinStmt image b := by
   intro T c i k x a l r nl nr ul ur es st q s hT hLim hE hi hj hq hpc hA hmk hN hst hW hI hDl hDr h1 h2 h3 h4 h5
   have hM : MEMORY_BYTES = 2 ^ 24 := rfl
-  have q1 : aMK = 0x124000 := rfl
+  have q1 : aMK = 0x129000 := rfl
   have i2 := hi.1
   have tp := hT.tip0.2
   have F0 := hT.F
@@ -135,8 +135,8 @@ theorem join_stmt (hMo : MoreStmtB image b) (hUs : UseStmt image b) (hTa : TailS
   have m1 := hLim.kid _ n1 (by omega)
   have hcap := hLim.cap i hi hj
   have hroom : T.room i = 2 * T.cap i := if_pos hj
-  have hsa : 0x110000 ≤ Tab.sa i ∧ Tab.sa i + 32 ≤ 0x118000 := by unfold Tab.sa; omega
-  have hsa0 : 0x110000 ≤ Tab.sa (2 * i) ∧ Tab.sa (2 * i) + 32 ≤ 0x118000 ∧ Tab.sa i + 32 ≤ Tab.sa (2 * i) := by unfold Tab.sa; omega
+  have hsa : 0x110000 ≤ Tab.sa i ∧ Tab.sa i + 32 ≤ 0x120000 := by unfold Tab.sa; omega
+  have hsa0 : 0x110000 ≤ Tab.sa (2 * i) ∧ Tab.sa (2 * i) + 32 ≤ 0x120000 ∧ Tab.sa i + 32 ≤ Tab.sa (2 * i) := by unfold Tab.sa; omega
   have hp0 : 0 < 2 ^ T.bt (2 * i) := by positivity
   have hul := hDl.use
   have hur := hDr.use
@@ -145,7 +145,7 @@ theorem join_stmt (hMo : MoreStmtB image b) (hUs : UseStmt image b) (hTa : TailS
   rw [if_neg (by omega)] at hur
   have hle := hI.len
   unfold nodeP
-  refine AmtP.mono (K := cEnt * (T.cap i - es.length) + cHlf * (nl + nr - st) + 20 + (3 * l.es.length + 113 * ul.length + 48 * T.cap i + cEnt * T.cap i + 39 +
+  refine AmtP.mono (K := cEnt * (T.cap i - es.length) + cHlf * (nl + nr - st) + 20 + (3 * l.es.length + 118 * ul.length + 48 * T.cap i + cEnt * T.cap i + 41 +
     (tailC (2 * T.cap i) (T.cap i) + 3 * zW T i))) ?_ (join_cyc hle h3 h4 le_rfl le_rfl le_rfl) fun _ _ _ h => h
   -- m2_more
   refine AmtP.bind (hMo T c i k x es.length l r nl nr es st q s hT hE hi hj hq hpc hA hN hst hW hI hDl.full hDr.full hDl.le hDr.le (hDl.k (by omega)) (hDr.k (by omega)) h5) ?_
@@ -183,7 +183,7 @@ theorem join_stmt (hMo : MoreStmtB image b) (hUs : UseStmt image b) (hTa : TailS
     have nt : ¬ (T.eb i ≤ y ∧ y < T.eb i + 24 * T.room i) := fun hy => by
       have := hT.sep i (2 * i + e) y (by omega) hi.2 (by omega) ne.2 (Or.inr ⟨hi, Or.inl hy⟩) ow
       omega
-    rw [outB Oz (by omega) (by simp only [List.forall_mem_cons]; exact ⟨by omega, by omega, by omega, by omega, by omega, fun _ h => absurd h List.not_mem_nil⟩),
+    rw [outB Oz (by omega) (by simp only [List.forall_mem_cons]; exact ⟨by omega, by omega, by omega, by omega, fun _ h => absurd h List.not_mem_nil⟩),
       outB Ow (by omega) (by simp only [List.forall_mem_cons]; exact ⟨by omega, by omega, by omega, by omega, by omega, fun _ h => absurd h List.not_mem_nil⟩)]
   have hlo : (loneP es' out).length ≤ out.length := List.length_filter_le _ _
   refine ⟨⟨Pz.env, (Gu.trans Gw (fun _ h => h) (fun _ h => h)).trans Pz.regs (fun _ h => h) (fun _ h => h), fun a ha => (Pz.mem a ha).trans (j1 a ha), fun a a1 a2 a3 a4 => ?_, Pz.pc, Pz.at_, Pz.mark, Pz.node⟩,

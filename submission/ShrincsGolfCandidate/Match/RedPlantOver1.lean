@@ -62,22 +62,12 @@ inductive HKey where
   | root
   /-- Unused: no layer sends a counter. -/
   | wots (w : WotsLeaf) (c : CtrN)
-  /-- The fold answer of a doubled leaf (none when no layer is doubled). -/
-  | mid (m : MidN)
 
 abbrev HTab : Type := HKey → BitVec 256
 
 def HTab.vals (t : HTab) : CircuitVals := valsOf (prfPlant fun c => t (.prf c)) fun s => t (.site s)
 
 def HTab.sr (t : HTab) : SrchTab := fun x i => t (.srch x i)
-
-def HTab.mid (t : HTab) : MidN → BitVec 256 := fun m => t (.mid m)
-
-/-- Where the answer of site `s` is asked: the second call on a doubled leaf, else its canonical query. -/
-def HTab.siteQ (t : HTab) : Site → Query
-  | .htLeaf l tree lf => if h : DBL l.val = true then Scheme.Fold.wireLeaf2 l.val tree.val lf.val (t (.mid ⟨⟨l, h⟩, tree, lf⟩))
-      else canonicalQuery t.vals (.htLeaf l tree lf)
-  | s => canonicalQuery t.vals s
 
 /-- Counter answers of leaf `w`, for carry 0. Kept for files outside `Red*`; the plant no longer asks them. -/
 def HTab.raw (t : HTab) (w : WotsLeaf) (c : Nat) : BitVec 256 := t (.wots w (ctrN c))
@@ -99,19 +89,17 @@ open Classical in
 noncomputable def keyLoc (sk : SecretKey) (t : HTab) : HKey → Option Query
   | .prf c => some (prfQuery (skSeedOf sk) c)
   | .msg m => some (wirePrfMsg (skPrfOf sk) m)
-  | .site s => some (t.siteQ s)
+  | .site s => some (canonicalQuery t.vals s)
   | .srch x i => (callsOf t.vals (t.sr x) x)[i.val]?
   | .root => some (rootQuery (rootPair t.sr).1 (rootPair t.sr).2)
   | .wots _ _ => none
-  | .mid m => some (canonicalQuery t.vals m.site)
 
 def keyRk : HKey → Nat
   | .prf _ | .msg _ => 0
-  | .site s => 2 * labelDepth (.inr s) + 2
-  | .srch _ i => 5000 + i.val
-  | .root => 5000 + TIMES
-  | .wots _ c => 5001 + TIMES + c.val
-  | .mid m => 2 * labelDepth (.inr m.site) + 1
+  | .site s => labelDepth (.inr s) + 1
+  | .srch x i => 3000 + x.rk * TIMES + i.val
+  | .root => 3000 + 5 * TIMES
+  | .wots _ c => 3001 + 5 * TIMES + c.val
 
 structure Plant where
   key : SecretKey
@@ -120,8 +108,6 @@ structure Plant where
   av : Site → BitVec 256
   sr : SrchTab
   rt : BitVec 256
-  /-- Fold answers of the doubled leaves. -/
-  mid : MidN → BitVec 256
 
 def Plant.vals (w : Plant) : CircuitVals := valsOf (w.gs, w.co) w.av
 
@@ -142,7 +128,7 @@ def rawOf (raw : CtrTab) (f : WotsLeaf) (c : Nat) : BitVec 256 := raw f (ctrN c)
 noncomputable def wordsOf (sr : SrchTab) (_raw : CtrTab) : CWords := fun f =>
   (wordU (skipOK f.l.val) (stream (sr f.sub)) f).map fun ds => (0, ds)
 
-instance : Nonempty Plant := ⟨⟨0, fun _ => 0, fun _ _ => ⟨0, pF_pos⟩, fun _ => 0, fun _ _ => 0, 0, fun _ => 0⟩⟩
+instance : Nonempty Plant := ⟨⟨0, fun _ => 0, fun _ _ => ⟨0, pF_pos⟩, fun _ => 0, fun _ _ => 0, 0⟩⟩
 
 noncomputable instance : SampleableType MsgTab := have : Finite Message := finite_bitVec256; have := finite_bitVec256; finSampler _
 
@@ -153,6 +139,5 @@ def Plant.tab (w : Plant) (pa : PrfTab) (pm : MsgTab) (raw : CtrTab) : HTab
   | .srch x i => w.sr x i
   | .root => w.rt
   | .wots f c => raw f c
-  | .mid m => w.mid m
 
 end ShrincsGolfCandidate.S2769.Red

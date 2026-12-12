@@ -9,8 +9,8 @@ set_option exponentiation.threshold 100000000
 set_option maxRecDepth 100000
 
 namespace ShrincsGolfCandidate.KeyW
-export ShrincsGolfCandidate.S2795 (LIFETIME EARLY_CAP)
-export ShrincsGolfCandidate.S2769 (SALT_BITS EARLY_CAPM SALT_Q TH_A TH_B)
+export ShrincsGolfCandidate.S2795 (LIFETIME)
+export ShrincsGolfCandidate.S2769 (EARLY_CAP)
 export ShrincsGolfCandidate.CodeW (Choice roundL roundN owner)
 export ShrincsGolfCandidate.S2769 (htN htDeep htHeight htBitOffset HMSG_MULT shallow leafIdx HTPos htPosEquiv htTree lw lwTot pickLeaf
   pickLeaf_lt wgt Z_POS GoodDigest GoodDigest.pos GoodDigest.ch GoodDigest.owner HTPos.leafAt HTPos.nat HTPos.sh HTPos.uLog HTPos.U HTPos.slot
@@ -32,7 +32,7 @@ open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist ShrincsGolfCandidate.
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97 ShrincsGolfCandidate.Bgs4.Ext2899.EarlyTail
 open scoped BigOperators ENNReal
 
-export Match2769 (Z1 Z3 Z npos acc c q B Zm Zw Y ex1 ex2 ex_ok pe wy sh far last muLo muHi off D kap path shift Bs price half LD)
+export Match2769 (LD Z1 Z3 Z npos acc c q B Zm Zw Y ex1 ex2 ex_ok pe wy sh far last muLo muHi off D kap path shift Bs price half)
 export ShrincsGolfCandidate.CodeW.Sheet (own slot s3 sm at2 Mt Mf fr fire cdv expsum)
 -- Path and pair tables of the joint split (`CodeWSheetSplit.lean`, `PWK.table_split_all`).
 export ShrincsGolfCandidate.CodeW.SheetSplit (Pu Hc Lc)
@@ -41,7 +41,7 @@ export ShrincsGolfCandidate.CodeW.SheetSplit (Pu Hc Lc)
 theorem tab_eq : ShrincsGolfCandidate.S2795.Sheet.at2 = at2 ∧ ShrincsGolfCandidate.S2795.Sheet.own = own ∧ Match2769.Mt = Mt ∧ Match2769.Mf = Mf ∧
     Match2769.Pu = Pu ∧ Match2769.Hc = Hc ∧ Match2769.Lc = Lc := ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 /-- Sheet and scheme agree. -/
-theorem sheet_params : Z = Z_POS ∧ LD = LIFETIME + EARLY_CAPM := by decide +kernel
+theorem sheet_params : Z = Z_POS ∧ LD = LIFETIME + EARLY_CAP := by decide +kernel
 theorem sheet_acc : acc = (Z_POS * (2 ^ 52 * 255 ^ 15) * HMSG_MULT : Nat) / 2 ^ 256 := by decide +kernel
 
 end ShrincsGolfCandidate.KeyW.Sheet
@@ -52,7 +52,9 @@ open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist ShrincsGolfCandidate.
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97 ShrincsGolfCandidate.Bgs4.Ext2899.EarlyTail
 open scoped BigOperators ENNReal
 
-export ShrincsGolfCandidate.CodeW.Security (ofQ Salt TableFacts ofQ_nat ofQ_mono ofQ_pow ofQ_mul ofQ_add twoTier_avg ofQ_pow_inv thE)
+export ShrincsGolfCandidate.CodeW.Security (ofQ TableFacts ofQ_nat ofQ_mono ofQ_pow ofQ_mul ofQ_add twoTier_avg ofQ_pow_inv)
+abbrev Salt := ZMod (2 ^ 96)
+def thE (Q : Nat) : Nat := if Q ≤ 2 ^ 95 then 46 else 101
 
 end ShrincsGolfCandidate.KeyW.Security
 

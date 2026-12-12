@@ -75,13 +75,13 @@ def digestRange : List (Nat × Nat) := [(0x10e0, 0x1120), (0x1400, 0x1578)]
 /-! ### Ideal pieces that single routines compute -/
 
 /-- Verify layers `l, ..., l + n`; the result is the public key that the last one gives. -/
-def layersM (p : HTPos) (sg : ParsedSig) (authTop : Nat) : Nat → Nat → Node × Node → OracleComp HashSpec (Option PublicKey)
+def layersM (p : HTPos) (sg : ParsedSig) (pkSum authTop : Nat) : Nat → Nat → Node × Node → OracleComp HashSpec (Option PublicKey)
   | n, l, msg => do
-    match ← verifyLayerM p sg authTop l msg with
+    match ← verifyLayerM p sg pkSum authTop l msg with
     | none => pure none
     | some (m, pk) => match n with
       | 0 => pure (some pk)
-      | n' + 1 => layersM p sg authTop n' (l + 1) m
+      | n' + 1 => layersM p sg pkSum authTop n' (l + 1) m
 
 /-- Verification after the signature is parsed. -/
 def verifyParsedM (pk : PublicKey) (msg : Message) (sg : ParsedSig) : OracleComp HashSpec Bool := do
@@ -94,7 +94,7 @@ def verifyParsedM (pk : PublicKey) (msg : Message) (sg : ParsedSig) : OracleComp
       if !padOK gd.pos sg then pure false
       else do
         let m0 ← ftsVerifyM gd sg
-        let o ← layersM gd.pos sg authTop 3 0 m0
+        let o ← layersM gd.pos sg (pkUnpackSum pk) authTop 3 0 m0
         pure (match o with | none => false | some k => k == pk)
 
 theorem verifyIdeal_eq (pk : PublicKey) (msg : Message) (sig : Sig) :

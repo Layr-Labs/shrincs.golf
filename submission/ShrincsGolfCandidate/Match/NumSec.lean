@@ -13,7 +13,7 @@ set_option exponentiation.threshold 100000000
 set_option linter.all false
 namespace Match2769
 open ShrincsGolfCandidate.S2795
-open ShrincsGolfCandidate.S2795.Sheet (slot expsum cdv sm s3 fr at2 own fire)
+open ShrincsGolfCandidate.S2795.Sheet (slot expsum cdv sm s3 fr at2 own)
 open ShrincsGolfCandidate.S2769 (SALT_Q TH_A TH_B)
 
 /-! ### Tables of the weighted code (`CodeW.tableFacts`) -/
@@ -86,11 +86,12 @@ theorem joint_main : heavyM ≤ muLo ∧ 2*shift + acc*heavyM ≤ 4*D := by deci
 /-! ### Half-known roots (`HalfBound`) -/
 def hb : ℚ := (npos 2 * 128 : Nat) * ((LD*36 : Nat)/(Zm*1024 : ℚ))^8 + 1/2^19
 def half : ℚ := c*(hb/2 + 1/2^40)
-theorem half_nums : Half.indB (N 0 * (N 1 * (N 2 * N 3))) (npos 2) LD Zm ≤ 1/2^60 ∧ (npos 2 : ℚ) * ((64 : Nat) * Half.pr LD Zm 1024^16) ≤ 1/2^62 := by decide +kernel
 
 /-! ### Firewall (`FireLoad`) and second moment (`CenSecond`, `CrossFact`) -/
 def wE (y k j : Nat) : ℚ := (((LD*slot k)^j * ex2 k y : Nat) : ℚ) / ((Nat.factorial j * Y y^j * 2^160 : Nat) : ℚ)
 def wF (k j : Nat) : ℚ := 501/500 * max (wE 0 k j) (wE 2 k j)
+/-- Firewall allowance of the full salt-92 window. -/
+def fire : ℚ := 346 / 10^6 / 2^127
 def fireK (k : Nat) : ℚ := (List.range 128).foldl (fun s i => s + wF k (i+1) * gB k (i+1)) 0
 /-- `FireLoad.fire_num` -/
 theorem fire_num : acc * ((s3 fun k => sh 2 k * fireK k) + last 2) ≤ fire := by decide +kernel

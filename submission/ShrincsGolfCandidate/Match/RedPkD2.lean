@@ -6,8 +6,8 @@ import ShrincsGolfCandidate.Match.NumPrime
 /-!
 # Package D: finiteness, bias of the starts, and the overlay law (`PkD2.lean`)
 
-P3 and P4 of `PlantOver.lean`. The laws are stated for any samplers and any plan, so that this file has no `sorry`; `PkLink.lean` gives the statements of the
-outline. Every leaf group has 5 calls and 9 coefficients, so one group costs a factor of at most `1 + 2^-126`; a key has about `2^35` groups.
+P3 and P4 of `PlantOver.lean`. The laws are stated for any samplers and any plan, independently of the search implementation; `PkLink.lean` gives the statements of the
+outline. Each group has at most 13 calls and 25 coefficients. Its bias factor is at most `1 + 2^-126`. A key has fewer than `2^34` groups.
 -/
 
 namespace ShrincsGolfCandidate.S2769.Red.PkACD
@@ -49,12 +49,13 @@ theorem finite_hKey : Finite HKey := by
   have := finite_prfCall; have := finite_site; have := finite_wotsLeaf; have := finite_sTree
   have : Finite Message := finite_bitVec256
   have : Finite MidN := inferInstance
-  exact Finite.of_injective (β := PrfCall ⊕ Message ⊕ Site ⊕ (STree × TimeN) ⊕ Unit ⊕ (WotsLeaf × CtrN) ⊕ MidN) (fun
+  exact Finite.of_injective (β := PrfCall ⊕ Message ⊕ Site ⊕ (STree × TimeN) ⊕ Option (Fin 2) ⊕ (WotsLeaf × CtrN) ⊕ MidN) (fun
     | .prf c => .inl c
     | .msg m => .inr (.inl m)
     | .site s => .inr (.inr (.inl s))
     | .srch x i => .inr (.inr (.inr (.inl (x, i))))
-    | .root => .inr (.inr (.inr (.inr (.inl ()))))
+    | .root => .inr (.inr (.inr (.inr (.inl none))))
+    | .rootRep j => .inr (.inr (.inr (.inr (.inl (some j)))))
     | .wots w c => .inr (.inr (.inr (.inr (.inr (.inl (w, c))))))
     | .mid m => .inr (.inr (.inr (.inr (.inr (.inr m)))))) fun a b h => by cases a <;> cases b <;> cases h <;> rfl
 
@@ -65,8 +66,13 @@ theorem finite_hTab : Finite HTab := by have := finite_hKey; have := finite_bitV
 theorem finite_prfTab : Finite PrfTab := by have := finite_prfCall; have := finite_bitVec256; unfold PrfTab; infer_instance
 theorem finite_ctrTab : Finite CtrTab := by have := finite_wotsLeaf; have := finite_bitVec256; unfold CtrTab; infer_instance
 theorem finite_midTab : Finite (MidN → BitVec 256) := by have := finite_bitVec256; have : Finite MidN := inferInstance; infer_instance
+theorem finite_rootTab : Finite RootTab := by
+  have := finite_bitVec256
+  exact Finite.of_injective (fun t : RootTab => (t.first, t.rep)) fun a b h => by
+    cases a; cases b; cases h; rfl
+
 theorem finite_plant : Finite Plant := by
-  have := finite_siteTab; have := finite_srchTab; have := finite_startTab; have := finite_bitVec256; have := finite_midTab
+  have := finite_siteTab; have := finite_srchTab; have := finite_startTab; have := finite_bitVec256; have := finite_midTab; have := finite_rootTab
   have : Finite SecretKey := finite_bitVec256
   exact Finite.of_injective (fun w : Plant => (w.key, (w.gs, w.co), w.av, w.sr, w.rt, w.mid)) fun a b h => by
     cases a; cases b; simp only [Prod.mk.injEq] at h; obtain ⟨rfl, ⟨rfl, rfl⟩, rfl, rfl, rfl, rfl⟩ := h; rfl
@@ -75,33 +81,23 @@ theorem finite_plant : Finite Plant := by
 
 instance fact_prime : Fact (Nat.Prime P_F) := ⟨Match2769.prime_PF⟩
 
-/-- Every group has 5 calls and 9 coefficients. -/
-theorem grp_sizes (g : Grp) : grpCalls g.1.val g.2.2.val = 5 ∧ grpCoefs g.1.val g.2.2.val = 9 := by
-  obtain ⟨l, t, i, hi⟩ := g
-  have h := (tree_full l.val l.isLt).2.1
-  dsimp only
-  unfold nGrps at hi
-  unfold grpCalls grpCoefs grpLeaves; omega
-theorem grp_sum : (∑ l : Fin 4, 2 ^ htTreeBits l.val * nGrps l.val) = 34424815719 := by decide +kernel
-/-- Groups of a key: `2^28 * 128 + 2^18 * 248 + 2^9 * 128 + 103`. -/
-theorem card_grp : Fintype.card Grp = 34424815719 := by
+theorem grp_sum : (∑ l : Fin 4, 2 ^ htTreeBits l.val * nGrps l.val) = 11564504611 := by decide +kernel
+/-- Groups of a key: `2^28 * 43 + 2^18 * 83 + 2^9 * 43 + 35`. -/
+theorem card_grp : Fintype.card Grp = 11564504611 := by
   rw [Fintype.card_sigma, ← grp_sum]
   exact Finset.sum_congr rfl fun l _ => by rw [Fintype.card_prod, Fintype.card_fin, Fintype.card_fin]
 
 /-- Coefficients of a group from its PRF answers. -/
 def coefsFrom {m : Nat} (n : Nat) (a : Fin m → BitVec 256) : Fin n → Fe := Gen.digits P_F n (joinAns (List.ofFn a))
 
-theorem pow_nine_le : P_F ^ 9 * 2 ^ 126 ≤ 2 ^ (256 * 5) := by decide +kernel
-
 /-- One group: factor `1 + 2^-126`. -/
 theorem near_grp (g : Grp) : Gen.Near (coefsFrom (m := grpCalls g.1.val g.2.2.val) (grpCoefs g.1.val g.2.2.val)) (1 + ((2 ^ 126 : ℕ) : ℝ≥0∞)⁻¹) := by
   have := finite_bitVec256
-  obtain ⟨h1, h2⟩ := grp_sizes g
   refine S2795.Red.Gen.near_digits P_F _ (2 ^ 126) (fun a : Fin (grpCalls g.1.val g.2.2.val) → BitVec 256 => joinAns (List.ofFn a)) (fun a b h => ?_) (fun a => ?_)
     (by positivity) ?_
   · exact List.ofFn_injective (joinAns_inj (by simp) h)
   · rw [card_answers]; simpa using joinAns_lt (List.ofFn a)
-  · rw [card_answers, h1, h2]; exact pow_nine_le
+  · rw [card_answers]; exact grp_bias _ _
 
 /-- PRF answers of all groups. -/
 abbrev HtAnswers : Type := (g : Grp) → Fin (grpCalls g.1.val g.2.2.val) → BitVec 256
@@ -169,9 +165,8 @@ theorem near_prfPlant : Gen.Near prfPlant BIAS := by
 theorem prfPlant_surj : Function.Surjective prfPlant := fun x => by
   have hs : ∀ g : Grp, ∃ a : Fin (grpCalls g.1.val g.2.2.val) → BitVec 256, coefsFrom _ a = x.2 g := fun g => by
     obtain ⟨X, hX, hd⟩ := digits_surj P_F _ (x.2 g)
-    obtain ⟨h1, h2⟩ := grp_sizes g
     have h : P_F ^ grpCoefs g.1.val g.2.2.val ≤ 2 ^ (256 * grpCalls g.1.val g.2.2.val) := by
-      rw [h1, h2]; exact (Nat.le_mul_of_pos_right _ (by positivity)).trans pow_nine_le
+      exact (Nat.le_mul_of_pos_right _ (by positivity)).trans (grp_bias _ _)
     obtain ⟨a, ha⟩ := joinAns_surj _ X (lt_of_lt_of_le hX h)
     exact ⟨a, by unfold coefsFrom; rw [ha, hd]⟩
   choose a ha using hs
@@ -211,22 +206,23 @@ theorem shared_planted [SampleableType HTab] (pl : SecretKey → Gen.Plan HKey Q
 abbrev StartTab : Type := (GuardSeed → BitVec 128) × CoefTab
 abbrev SiteTab : Type := Site → BitVec 256
 abbrev MidTab : Type := MidN → BitVec 256
-def tabOf (pa : PrfTab) (av : SiteTab) (sr : SrchTab) (rt : BitVec 256) (md : MidTab) (pm : MsgTab) (raw : CtrTab) : HTab
+def tabOf (pa : PrfTab) (av : SiteTab) (sr : SrchTab) (rt : RootTab) (md : MidTab) (pm : MsgTab) (raw : CtrTab) : HTab
   | .prf c => pa c
   | .msg m => pm m
   | .site s => av s
   | .srch x i => sr x i
-  | .root => rt
+  | .root => rt.first
+  | .rootRep j => rt.rep j
   | .wots w c => raw w c
   | .mid m => md m
 theorem tab_eq (w : Plant) (pa : PrfTab) (pm : MsgTab) (raw : CtrTab) : w.tab pa pm raw = tabOf pa w.av w.sr w.rt w.mid pm raw := by funext k; cases k <;> rfl
 
-def splitTab : HTab ≃ PrfTab × SiteTab × SrchTab × BitVec 256 × MidTab × MsgTab × CtrTab where
-  toFun t := (fun c => t (.prf c), fun s => t (.site s), fun x i => t (.srch x i), t .root, fun m => t (.mid m), fun m => t (.msg m), fun w c => t (.wots w c))
+def splitTab : HTab ≃ PrfTab × SiteTab × SrchTab × RootTab × MidTab × MsgTab × CtrTab where
+  toFun t := (fun c => t (.prf c), fun s => t (.site s), fun x i => t (.srch x i), t.rt, fun m => t (.mid m), fun m => t (.msg m), fun w c => t (.wots w c))
   invFun x := tabOf x.1 x.2.1 x.2.2.1 x.2.2.2.1 x.2.2.2.2.1 x.2.2.2.2.2.1 x.2.2.2.2.2.2
   left_inv t := by funext k; cases k <;> rfl
   right_inv _ := rfl
-def splitPlant : Plant ≃ SecretKey × StartTab × SiteTab × SrchTab × BitVec 256 × MidTab where
+def splitPlant : Plant ≃ SecretKey × StartTab × SiteTab × SrchTab × RootTab × MidTab where
   toFun w := (w.key, (w.gs, w.co), w.av, w.sr, w.rt, w.mid)
   invFun x := ⟨x.1, x.2.1.1, x.2.1.2, x.2.2.1, x.2.2.2.1, x.2.2.2.2.1, x.2.2.2.2.2⟩
   left_inv _ := rfl
@@ -238,27 +234,28 @@ theorem tab_le_plant [SampleableType HTab] [SampleableType Plant] [SampleableTyp
     expectedValue ($ᵗ SecretKey) (fun sk => expectedValue ($ᵗ HTab) (f sk)) ≤
       BIAS * expectedValue ($ᵗ Plant) fun w => expectedValue (Gen.fib hs (w.gs, w.co)) fun pa => expectedValue ($ᵗ MsgTab) fun pm =>
         expectedValue ($ᵗ CtrTab) fun raw => f w.key (w.tab pa pm raw) := by
-  have := finite_siteTab; have := finite_srchTab; have := finite_startTab; have := finite_bitVec256; have := finite_midTab
+  have := finite_siteTab; have := finite_srchTab; have := finite_startTab; have := finite_bitVec256; have := finite_midTab; have := finite_rootTab
   have : Nonempty CoefTab := ⟨fun _ _ => ⟨0, pF_pos⟩⟩
   let _ : SampleableType PrfTab := finSampler _
   let _ : SampleableType SiteTab := finSampler _
   let _ : SampleableType SrchTab := finSampler _
   let _ : SampleableType StartTab := finSampler _
+  let _ : SampleableType RootTab := finSampler _
   let _ : SampleableType MidTab := finSampler _
   have hc : ∀ g : SecretKey → ℝ≥0∞, BIAS * expectedValue ($ᵗ SecretKey) g = expectedValue ($ᵗ SecretKey) fun x => BIAS * g x := fun g => by
     simp only [expectedValue_def, ← ENNReal.tsum_mul_left]; exact tsum_congr fun x => mul_left_comm _ _ _
   have e1 : ∀ f : HTab → ℝ≥0∞, expectedValue ($ᵗ HTab) f = expectedValue ($ᵗ PrfTab) fun pa => expectedValue ($ᵗ SiteTab) fun av =>
-      expectedValue ($ᵗ SrchTab) fun sr => expectedValue ($ᵗ (BitVec 256)) fun rt => expectedValue ($ᵗ MidTab) fun md => expectedValue ($ᵗ MsgTab) fun pm =>
+      expectedValue ($ᵗ SrchTab) fun sr => expectedValue ($ᵗ RootTab) fun rt => expectedValue ($ᵗ MidTab) fun md => expectedValue ($ᵗ MsgTab) fun pm =>
         expectedValue ($ᵗ CtrTab) fun raw => f (tabOf pa av sr rt md pm raw) := fun f => by
     rw [← S2795.Red.Gen.ev_equiv splitTab.symm, S2795.Red.Gen.ev_prod]
     simp only [S2795.Red.Gen.ev_prod]
     rfl
   have e2 : ∀ f : Plant → ℝ≥0∞, expectedValue ($ᵗ Plant) f = expectedValue ($ᵗ SecretKey) fun sk => expectedValue ($ᵗ StartTab) fun x =>
-      expectedValue ($ᵗ SiteTab) fun av => expectedValue ($ᵗ SrchTab) fun sr => expectedValue ($ᵗ (BitVec 256)) fun rt =>
+      expectedValue ($ᵗ SiteTab) fun av => expectedValue ($ᵗ SrchTab) fun sr => expectedValue ($ᵗ RootTab) fun rt =>
         expectedValue ($ᵗ MidTab) fun md => f ⟨sk, x.1, x.2, av, sr, rt, md⟩ := fun f => by
     rw [← S2795.Red.Gen.ev_equiv splitPlant.symm, S2795.Red.Gen.ev_prod]
     simp only [S2795.Red.Gen.ev_prod (A := StartTab), S2795.Red.Gen.ev_prod (A := SiteTab), S2795.Red.Gen.ev_prod (A := SrchTab),
-      S2795.Red.Gen.ev_prod (A := BitVec 256)]
+      S2795.Red.Gen.ev_prod (A := RootTab)]
     rfl
   rw [e2, hc]
   refine expectedValue_mono _ fun sk => ?_

@@ -39,7 +39,7 @@ abbrev Grp : Type := (l : Fin 4) × TreeN l.val × Fin (nGrps l.val)
 
 abbrev CoefTab : Type := (g : Grp) → Fin (grpCoefs g.1.val g.2.2.val) → Fe
 
-def ChainSeed.grp (c : ChainSeed) : Grp := ⟨c.l, c.tree, ⟨c.leaf.val / 4, by have := c.leaf.isLt; unfold nGrps; omega⟩⟩
+def ChainSeed.grp (c : ChainSeed) : Grp := ⟨c.l, c.tree, ⟨c.leaf.val / 12, by have := c.leaf.isLt; unfold nGrps; omega⟩⟩
 
 def startNode (co : CoefTab) (c : ChainSeed) : Node := startOf (List.ofFn fun j => (co c.grp j).val) c.leaf.val c.ci.val
 
@@ -60,6 +60,7 @@ inductive HKey where
   | srch (t : STree) (i : TimeN)
   /-- The public root. -/
   | root
+  | rootRep (j : Fin 2)
   /-- Unused: no layer sends a counter. -/
   | wots (w : WotsLeaf) (c : CtrN)
   /-- The fold answer of a doubled leaf (none when no layer is doubled). -/
@@ -99,9 +100,10 @@ open Classical in
 noncomputable def keyLoc (sk : SecretKey) (t : HTab) : HKey → Option Query
   | .prf c => some (prfQuery (skSeedOf sk) c)
   | .msg m => some (wirePrfMsg (skPrfOf sk) m)
-  | .site s => some (t.siteQ s)
+  | .site s => if s.virtual then none else some (t.siteQ s)
   | .srch x i => (callsOf t.vals (t.sr x) x)[i.val]?
   | .root => some (rootQuery (rootPair t.sr).1 (rootPair t.sr).2)
+  | .rootRep j => some (rootRepQuery j (if j = 0 then t .root else t (.rootRep 0)))
   | .wots _ _ => none
   | .mid m => some (canonicalQuery t.vals m.site)
 
@@ -110,8 +112,19 @@ def keyRk : HKey → Nat
   | .site s => 2 * labelDepth (.inr s) + 2
   | .srch _ i => 5000 + i.val
   | .root => 5000 + TIMES
-  | .wots _ c => 5001 + TIMES + c.val
+  | .rootRep j => 5001 + TIMES + j.val
+  | .wots _ c => 5003 + TIMES + c.val
   | .mid m => 2 * labelDepth (.inr m.site) + 1
+
+/-- A separate answer for each of the three planted keys. -/
+structure RootTab where
+  first : BitVec 256
+  rep : Fin 2 → BitVec 256
+  deriving Inhabited
+
+def RootTab.input (t : RootTab) (j : Fin 2) : BitVec 256 := if j = 0 then t.first else t.rep 0
+
+def HTab.rt (t : HTab) : RootTab := ⟨t .root, fun j => t (.rootRep j)⟩
 
 structure Plant where
   key : SecretKey
@@ -119,9 +132,11 @@ structure Plant where
   co : CoefTab
   av : Site → BitVec 256
   sr : SrchTab
-  rt : BitVec 256
+  rt : RootTab
   /-- Fold answers of the doubled leaves. -/
   mid : MidN → BitVec 256
+
+noncomputable def Plant.pk (w : Plant) : PublicKey := pkRootOf (rootPair w.sr) (w.rt.rep 1)
 
 def Plant.vals (w : Plant) : CircuitVals := valsOf (w.gs, w.co) w.av
 
@@ -142,7 +157,7 @@ def rawOf (raw : CtrTab) (f : WotsLeaf) (c : Nat) : BitVec 256 := raw f (ctrN c)
 noncomputable def wordsOf (sr : SrchTab) (_raw : CtrTab) : CWords := fun f =>
   (wordU (skipOK f.l.val) (stream (sr f.sub)) f).map fun ds => (0, ds)
 
-instance : Nonempty Plant := ⟨⟨0, fun _ => 0, fun _ _ => ⟨0, pF_pos⟩, fun _ => 0, fun _ _ => 0, 0, fun _ => 0⟩⟩
+instance : Nonempty Plant := ⟨⟨0, fun _ => 0, fun _ _ => ⟨0, pF_pos⟩, fun _ => 0, fun _ _ => 0, default, fun _ => 0⟩⟩
 
 noncomputable instance : SampleableType MsgTab := have : Finite Message := finite_bitVec256; have := finite_bitVec256; finSampler _
 
@@ -151,7 +166,8 @@ def Plant.tab (w : Plant) (pa : PrfTab) (pm : MsgTab) (raw : CtrTab) : HTab
   | .msg m => pm m
   | .site s => w.av s
   | .srch x i => w.sr x i
-  | .root => w.rt
+  | .root => w.rt.first
+  | .rootRep j => w.rt.rep j
   | .wots f c => raw f c
   | .mid m => w.mid m
 

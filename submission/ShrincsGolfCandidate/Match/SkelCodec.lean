@@ -211,7 +211,7 @@ def Encodable (p : ParsedSig) : Prop :=
 def pathLen (l lf : Nat) : Nat := htHeight l - shallow l lf
 /-- Matched bits of path node `j` (from the bottom): none for the sibling of a nonce node (`j = 1`). -/
 def layBits (l lf j : Nat) : Nat := if j ≤ 1 then 0 else mBit l (pathLen l lf - j)
-/-- The same at height `k` of the few-time top (`k = 0` matches `mBitTip 4 = 4` bits). -/
+/-- The same at height `k` of the few-time top (`k = 0` matches `mBitTip 4 = 7` bits). -/
 def ftsBits (uLog k : Nat) : Nat := if k = 0 then mBitTip 4 else mBit 4 (uLog - k)
 /-- Path nodes in the stream: the few-time top, then the layers without the sibling leaf; layer 3 also without its top node. -/
 def layLen (p : HTPos) (l : Nat) : Nat := pathLen l (p.leafAt l) - 1 - (if l = 3 then 1 else 0)
@@ -223,8 +223,8 @@ def slotBits (p : HTPos) : List Nat :=
 /-- First bit of slot `j`. -/
 def slotOff (p : HTPos) (j : Nat) : Nat := (((slotBits p).take j).map fun b => 120 - b).sum
 
-/-- Few-time paths send 452, 568 or 684 bits. -/
-theorem fts_sent : ∀ u ∈ [(4, 452), (5, 568), (6, 684)], ((List.range u.1).map fun k => 120 - ftsBits u.1 k).sum = u.2 := by decide
+/-- Few-time paths send 449, 565 or 681 bits. -/
+theorem fts_sent : ∀ u ∈ [(4, 449), (5, 565), (6, 681)], ((List.range u.1).map fun k => 120 - ftsBits u.1 k).sum = u.2 := by decide
 
 /-- The path node in slot `j`, whose sibling on the path is `cur`. -/
 def sibAt (p : HTPos) (sg : ParsedSig) (j : Nat) (cur : Node) : Node :=
@@ -235,13 +235,139 @@ def padOK (p : HTPos) (sg : ParsedSig) : Bool := decide (sg.stream.toNat < 2 ^ s
 def streamOf (p : HTPos) (nodes : List Node) : BitVec STREAM_BITS :=
   BitVec.ofNat _ ((List.range N_MERKLE).map fun j => (nodes.getD j 0).toNat % 2 ^ 120 / 2 ^ (slotBits p).getD j 0 * 2 ^ slotOff p j).sum
 
-/-- Top sibling of layer 3 without its matched bits: remainder, and the part that the digest carries. -/
-def authTopStrip (nd : Node) : Nat × Nat := (nd.toNat / 2 ^ mBit 3 1 / HMSG_T, nd.toNat / 2 ^ mBit 3 1 % HMSG_T)
-/-- The sent bits; `topJoin` adds the matched ones. -/
+/-- Strip the top sibling of layer 3: discard `mBit 3 1 = 19` matched bits and the mod-5 residue
+recovered from `pk`, then split by `HMSG_T` into `(wire remainder, digest carry)`. -/
+def authTopStrip (nd : Node) : Nat × Nat :=
+  let u := nd.toNat / 2 ^ mBit 3 1 / PK_R
+  (u / HMSG_T, u % HMSG_T)
+
+/-- Reassemble the quotient `u = nd / 2^19 / 5` from wire remainder and digest carry,
+range-checking `u < MERKLE_RADIX / (5 * 2^19) = 27 * 2^101`. -/
 def authTopJoin (rem carry : Nat) : Option Nat :=
-  let v := rem * HMSG_T + carry
-  if v * 2 ^ mBit 3 1 < MERKLE_RADIX then some v else none
-def topJoin (v : Nat) (cur : Node) : Node := BitVec.ofNat 129 (v * 2 ^ mBit 3 1 + cur.toNat % 2 ^ mBit 3 1)
+  let u := rem * HMSG_T + carry
+  if u * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX then some u else none
+
+/-- Reconstruct the top sibling from `pk_sum`, `u`, and the computed sibling `cur`. -/
+def topJoin (pkSum u : Nat) (cur : Node) : Node :=
+  let r5 := (pkSum % PK_R + PK_R - cur.toNat / 2 ^ mBit 3 1 % PK_R) % PK_R
+  BitVec.ofNat 129 ((u * PK_R + r5) * 2 ^ mBit 3 1 + cur.toNat % 2 ^ mBit 3 1)
+
+theorem carried_fit_r5 :
+    MERKLE_RADIX / (PK_R * 2 ^ mBit 3 1) ≤ HMSG_T * (AUTH_TOP_HI * 2 ^ 80) := by
+  decide +kernel
+
+theorem carried_fit_r5_tight :
+    ¬ (MERKLE_RADIX / (PK_R * 2 ^ mBit 3 1) ≤ HMSG_T * ((AUTH_TOP_HI - 1) * 2 ^ 80)) := by
+  decide +kernel
+
+theorem authTopJoinR5_fwd {x : Node} (hx : InMerkle x) :
+    authTopJoin (authTopStrip x).1 (authTopStrip x).2 =
+      some (x.toNat / 2 ^ mBit 3 1 / PK_R) := by
+  unfold authTopJoin authTopStrip
+  dsimp only
+  rw [Nat.div_add_mod']
+  have h1 : x.toNat / 2 ^ mBit 3 1 / PK_R * PK_R ≤ x.toNat / 2 ^ mBit 3 1 :=
+    Nat.div_mul_le_self _ _
+  have h2 : x.toNat / 2 ^ mBit 3 1 * 2 ^ mBit 3 1 ≤ x.toNat :=
+    Nat.div_mul_le_self _ _
+  have hlt : x.toNat / 2 ^ mBit 3 1 / PK_R * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX := by
+    calc x.toNat / 2 ^ mBit 3 1 / PK_R * (PK_R * 2 ^ mBit 3 1)
+        = (x.toNat / 2 ^ mBit 3 1 / PK_R * PK_R) * 2 ^ mBit 3 1 := by rw [Nat.mul_assoc]
+      _ ≤ x.toNat / 2 ^ mBit 3 1 * 2 ^ mBit 3 1 := Nat.mul_le_mul_right _ h1
+      _ ≤ x.toNat := h2
+      _ < MERKLE_RADIX := hx
+  rw [if_pos hlt]
+
+theorem topJoinR5_fwd {x cur : Node} (ha : cur.toNat % 2 ^ mBit 3 1 = x.toNat % 2 ^ mBit 3 1)
+    {pkSum : Nat} (hsum : pkSum % PK_R = pkSumOf cur x) :
+    topJoin pkSum (x.toNat / 2 ^ mBit 3 1 / PK_R) cur = x := by
+  unfold topJoin
+  dsimp only
+  have hr5 : (pkSum % PK_R + PK_R - cur.toNat / 2 ^ mBit 3 1 % PK_R) % PK_R =
+      x.toNat / 2 ^ mBit 3 1 % PK_R := by
+    rw [hsum]; unfold pkSumOf; simp only [PK_R]; omega
+  rw [hr5, ha, Nat.div_add_mod', Nat.div_add_mod', BitVec.ofNat_toNat, BitVec.setWidth_eq]
+
+theorem authTopStripR5_rem {x : Node} (hx : InMerkle x) :
+    (authTopStrip x).1 < AUTH_TOP_HI * 2 ^ 80 := by
+  have h : MERKLE_RADIX ≤ 2 ^ mBit 3 1 * (PK_R * (HMSG_T * (AUTH_TOP_HI * 2 ^ 80))) := by
+    decide +kernel
+  unfold authTopStrip
+  dsimp only
+  exact Nat.div_lt_of_lt_mul (Nat.div_lt_of_lt_mul (Nat.div_lt_of_lt_mul (lt_of_lt_of_le hx h)))
+
+theorem topJoinR5_toNat {pkSum u : Nat} {cur : Node}
+    (hu : u * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX) :
+    (topJoin pkSum u cur).toNat =
+      (u * PK_R + (pkSum % PK_R + PK_R - cur.toNat / 2 ^ mBit 3 1 % PK_R) % PK_R) *
+        2 ^ mBit 3 1 + cur.toNat % 2 ^ mBit 3 1 ∧
+    InMerkle (topJoin pkSum u cur) := by
+  have hdiv : MERKLE_RADIX = 27 * 2 ^ 101 * (PK_R * 2 ^ mBit 3 1) := by decide +kernel
+  have hu_lt : u < 27 * 2 ^ 101 := by
+    rw [hdiv] at hu
+    exact Nat.lt_of_mul_lt_mul_right hu
+  set r5 := (pkSum % PK_R + PK_R - cur.toNat / 2 ^ mBit 3 1 % PK_R) % PK_R
+  have hr5 : r5 < PK_R := Nat.mod_lt _ (by decide)
+  have hm : cur.toNat % 2 ^ mBit 3 1 < 2 ^ mBit 3 1 := Nat.mod_lt _ (Nat.two_pow_pos _)
+  have hv_lt : u * PK_R + r5 < 135 * 2 ^ 101 := by
+    have h1 : (u + 1) * PK_R ≤ 27 * 2 ^ 101 * PK_R := Nat.mul_le_mul_right PK_R hu_lt
+    have h2 : 27 * 2 ^ 101 * PK_R = 135 * 2 ^ 101 := by decide +kernel
+    rw [Nat.add_mul, Nat.one_mul] at h1
+    omega
+  have hlt_merkle : (u * PK_R + r5) * 2 ^ mBit 3 1 + cur.toNat % 2 ^ mBit 3 1 < MERKLE_RADIX := by
+    have h1 : (u * PK_R + r5 + 1) * 2 ^ mBit 3 1 ≤ 135 * 2 ^ 101 * 2 ^ mBit 3 1 :=
+      Nat.mul_le_mul_right _ hv_lt
+    have h2 : 135 * 2 ^ 101 * 2 ^ mBit 3 1 = MERKLE_RADIX := by decide +kernel
+    rw [Nat.add_mul, Nat.one_mul] at h1
+    omega
+  have hlt129 : (u * PK_R + r5) * 2 ^ mBit 3 1 + cur.toNat % 2 ^ mBit 3 1 < 2 ^ 129 :=
+    lt_of_lt_of_le hlt_merkle (by decide +kernel)
+  have htoNat : (topJoin pkSum u cur).toNat =
+      (u * PK_R + r5) * 2 ^ mBit 3 1 + cur.toNat % 2 ^ mBit 3 1 := by
+    unfold topJoin
+    rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt129]
+  exact ⟨htoNat, by unfold InMerkle; rw [htoNat]; exact hlt_merkle⟩
+
+/-- Exact analogue of `Bind2.top_strip`: `topJoin` uniquely determines `(rem, carry)` for
+every `pkSum`. -/
+theorem top_strip_r5 {pkSum rem c u : Nat} {cur y : Node} (hc : c < HMSG_T)
+    (hj : authTopJoin rem c = some u) (e : topJoin pkSum u cur = y) :
+    authTopStrip y = (rem, c) := by
+  unfold authTopJoin at hj
+  dsimp only at hj
+  split_ifs at hj with hu
+  obtain rfl := Option.some.inj hj
+  have hto := (topJoinR5_toNat (pkSum := pkSum) (cur := cur) hu).1
+  rw [e] at hto
+  set r5 := (pkSum % PK_R + PK_R - cur.toNat / 2 ^ mBit 3 1 % PK_R) % PK_R
+  have hr5 : r5 < PK_R := Nat.mod_lt _ (by decide)
+  have hm : cur.toNat % 2 ^ mBit 3 1 < 2 ^ mBit 3 1 := Nat.mod_lt _ (Nat.two_pow_pos _)
+  have e1 : y.toNat / 2 ^ mBit 3 1 = (rem * HMSG_T + c) * PK_R + r5 := by
+    rw [hto, Nat.mul_comm _ (2 ^ mBit 3 1), Nat.mul_add_div (Nat.two_pow_pos _),
+      Nat.div_eq_of_lt hm, Nat.add_zero]
+  have e2 : y.toNat / 2 ^ mBit 3 1 / PK_R = rem * HMSG_T + c := by
+    rw [e1, Nat.mul_comm _ PK_R, Nat.mul_add_div (by decide), Nat.div_eq_of_lt hr5, Nat.add_zero]
+  unfold authTopStrip
+  dsimp only
+  rw [e2, Nat.mul_comm rem HMSG_T, Nat.mul_add_div (by decide), Nat.mul_add_mod,
+    Nat.mod_eq_of_lt hc, Nat.div_eq_of_lt hc, Nat.add_zero]
+
+/-- Reconstructing the top sibling with `topJoin pkSum` always produces a pair whose
+`pkSumOf` equals `pkSum % 5`. -/
+theorem pkSumOf_topJoinR5 {pkSum u : Nat} {cur : Node}
+    (hu : u * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX) :
+    pkSumOf cur (topJoin pkSum u cur) = pkSum % PK_R := by
+  have hto := (topJoinR5_toNat (pkSum := pkSum) (cur := cur) hu).1
+  have hm : cur.toNat % 2 ^ mBit 3 1 < 2 ^ mBit 3 1 := Nat.mod_lt _ (Nat.two_pow_pos _)
+  have e1 : (topJoin pkSum u cur).toNat / 2 ^ mBit 3 1 =
+      u * PK_R + (pkSum % PK_R + PK_R - cur.toNat / 2 ^ mBit 3 1 % PK_R) % PK_R := by
+    rw [hto, Nat.mul_comm _ (2 ^ mBit 3 1), Nat.mul_add_div (Nat.two_pow_pos _),
+      Nat.div_eq_of_lt hm, Nat.add_zero]
+  unfold pkSumOf
+  rw [e1]
+  simp only [PK_R]
+  omega
+
 def auth0Strip (l : Nat) (nd : Node) : Nat × Nat := (nd.toNat / htCarryT l, nd.toNat % htCarryT l)
 def auth0Join (l rem carry : Nat) : Option Node :=
   let v := rem * htCarryT l + carry
@@ -253,7 +379,7 @@ def smallDigits (p : ParsedSig) : List Nat :=
   [p.ctr 0, p.ctr 1, p.ctr 2, p.ctr 3, p.nonce 0, p.nonce 1, p.nonce 2, p.nonce 3, p.nonce 4, p.authTopRem / 2 ^ 80,
    p.auth0Rem 0 / 2 ^ 104, p.auth0Rem 1 / 2 ^ 104, p.auth0Rem 2 / 2 ^ 104, p.auth0Rem 3 / 2 ^ 104,
    ((p.chainLike 130).getLsbD 120).toNat + 2 * ((p.chainLike 131).getLsbD 120).toNat + 4 * ((p.chainLike 132).getLsbD 120).toNat,
-   p.r.toNat / 2 ^ SALT_LO, p.guard.toNat / 2 ^ 121]
+   0, p.guard.toNat / 2 ^ 121]
   ++ (List.range N_CHAINS).map (fun i => (p.chainLike (1 + i)).toNat / 2 ^ 121)
   ++ (List.finRange N_MERKLE).map p.hi
 
@@ -261,7 +387,7 @@ def encodeSig (p : ParsedSig) : Sig :=
   let small := FracCodec.encode smallRad (smallDigits p)
   ofBits (8 * S_BYTES) fun k =>
     if k < OFF_STREAM then (p.chainLike (k / 120)).getLsbD (k % 120)
-    else if k < OFF_BIT then p.stream.getLsbD (k - OFF_STREAM)
+    else if k < OFF_BIT then (if k < 20074 then p.stream.getLsbD (k - OFF_STREAM) else p.r.getLsbD (88 + (k - 20074)))
     else if k < OFF_CARRY then (p.chainLike (128 + (k - OFF_BIT))).getLsbD 120
     else if k < OFF_TOP then (p.carried ((k - OFF_CARRY) / 104)).testBit ((k - OFF_CARRY) % 104)
     else if k < OFF_SALT then p.authTopRem.testBit (k - OFF_TOP)
@@ -277,7 +403,7 @@ def decodeSig (raw : Sig) : Option ParsedSig :=
     let bit (i : Nat) : Bool := if i < 128 then raw.getLsbD (OFF_MID + i) else if i < 130 then raw.getLsbD (OFF_BIT + (i - 128)) else (d 14).testBit (i - 130)
     let chain (i : Nat) : Node := BitVec.ofNat 129 ((raw.extractLsb' (120 * i) 120).toNat + (if bit i then 2 ^ 120 else 0) + d (16 + i) * 2 ^ 121)
     some {
-      r := BitVec.ofNat SALT_BITS ((raw.extractLsb' OFF_SALT SALT_LO).toNat + d 15 * 2 ^ SALT_LO)
+      r := BitVec.ofNat SALT_BITS ((raw.extractLsb' OFF_SALT SALT_LO).toNat + (raw.extractLsb' 20074 4).toNat * 2 ^ SALT_LO)
       ctr := fun l => d l.val
       nonce := fun t => d (4 + t.val)
       authTopRem := (raw.extractLsb' OFF_TOP 80).toNat + d 9 * 2 ^ 80

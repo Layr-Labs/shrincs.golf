@@ -37,7 +37,7 @@ theorem Amt.go {image : Image} {α : Type} {s t : MachineState} {n cyc k1 : Nat}
 variable {T : Tab} {U : Up} {c : Ctx} {β N k : Nat} {tl tr : Tr}
 
 /-- The exit of `ms_search` in sign. -/
-theorem leaveU : Leave signImage SG_B_ms_search 17 := leave_sg
+theorem leaveU : Leave hybridSignImage SG_B_ms_search 17 := leave_sg
 
 /-- One call of the search. -/
 structure GJ (T : Tab) (U : Up) (c : Ctx) (β N k : Nat) (tl tr : Tr) : Prop where
@@ -111,14 +111,14 @@ theorem FinU.of {s t u : MachineState} {y : Option ((VT × VT) × BitVec 256)} (
 theorem sp_keep {s t : MachineState} (h : RegsPreserved allClob s t) : t.getReg .x2 = s.getReg .x2 := h _ (by decide)
 
 /-- `u_fail` to the end. -/
-theorem failS {s : MachineState} (hpc : s.pc = ufP) (sp : s.getReg .x2 = BitVec.ofNat 64 T.F) : ∃ u, Steps signImage s 2 2 u ∧ FinU T U tl tr s u none := by
+theorem failS {s : MachineState} (hpc : s.pc = ufP) (sp : s.getReg .x2 = BitVec.ofNat 64 T.F) : ∃ u, Steps hybridSignImage s 2 2 u ∧ FinU T U tl tr s u none := by
   obtain ⟨t, p, e, q, r, m⟩ := fail_run s hpc
   exact ⟨t, q, p, (r _ (by decide)).trans sp, r.mono (by decide), fun a _ => m a, e⟩
 
 /-- The chosen tree, from word 82 with state 1. -/
 theorem pickU (J : GJ T U c β N k tl tr) {l r : PSt} {x1 x2 : Nat} {a : BitVec 256} {ds : List Nat} {s : MachineState} (hpc : s.pc = ad bS 82) (f : Flg T s) (w : ub s 144 = 1#64) (P : PSrc T c tl tr (k - 1) l r x1 x2 s)
     (w1 : gm s (T.hp + 88) = BitVec.ofNat 64 x1) (w2 : gm s (T.hp + 120) = BitVec.ofNat 64 x2) (hd : decodeHWotsTarget U.y U.cr a = some ds) (hw : WDigs s ds (htL U.y)) :
-    ∃ u n' k', n' ≤ k' ∧ k' ≤ 74 * T.tip0 ∧ Steps signImage s n' k' u ∧ FinU T U tl tr s u (some ((l.pick x1, r.pick x2), a)) := by
+    ∃ u n' k', n' ≤ k' ∧ k' ≤ 74 * T.tip0 ∧ Steps hybridSignImage s n' k' u ∧ FinU T U tl tr s u (some ((l.pick x1, r.pick x2), a)) := by
   have h1 := J.g.nums; have h2 := J.g.hp; have h4 := J.h4
   have hB : UB = 0x4900 := rfl
   obtain ⟨t, m, e9⟩ := (mvClean J.g.ok f hpc).1 w
@@ -134,7 +134,7 @@ theorem pickU (J : GJ T U c β N k tl tr) {l r : PSt} {x1 x2 : Nat} {a : BitVec 
 
 theorem chkS (J : GJ T U c β N k tl tr) {l r : PSt} {st : Nat} {q : List (Nat × Nat)} {s : MachineState} (hpc : s.pc = ad bS 69) (E : Env T s) (e9 : s.getReg .x9 = BitVec.ofNat 64 T.tb)
     (la : LazyAt T s (.join β N tl tr) 1 0 (.join [] l r st q)) (el : Even tl l) (er : Even tr r) :
-    ∃ u n' k', n' ≤ k' ∧ k' ≤ 2 + twC T (2 * T.tip0 - 2) 2 ∧ Steps signImage s n' k' u ∧ Env T u ∧ LazyAt T u (.join β N tl tr) 1 0 (.join [] l r st q) ∧ RegsPreserved allClob s u ∧ MemEqOutside (Wr T) s u ∧ Top.KM s u ∧
+    ∃ u n' k', n' ≤ k' ∧ k' ≤ 2 + twC T (2 * T.tip0 - 2) 2 ∧ Steps hybridSignImage s n' k' u ∧ Env T u ∧ LazyAt T u (.join β N tl tr) 1 0 (.join [] l r st q) ∧ RegsPreserved allClob s u ∧ MemEqOutside (Wr T) s u ∧ Top.KM s u ∧
       (u.pc = ad bS 82 ∧ (l.twins || r.twins) = false ∨ u.pc = ad bS 112 ∧ (l.twins || r.twins) = true) := by
   have h4 := J.h4
   have f := J.f
@@ -169,7 +169,7 @@ theorem chkS (J : GJ T U c β N k tl tr) {l r : PSt} {st : Nat} {q : List (Nat �
 theorem accS (J : GJ T U c β N k tl tr) {l r : PSt} {st : Nat} {q : List (Nat × Nat)} {p : Nat × Nat} {a : BitVec 256} {ds : List Nat} {s : MachineState} (hpc : s.pc = ad bS 69) (f : Flg T s)
     (e9 : s.getReg .x9 = BitVec.ofNat 64 T.tb) (la : LazyAt T s (.join β N tl tr) 1 0 (.join [] l r st q)) (el : Even tl l) (er : Even tr r) (wl : Wf tl l) (wr : Wf tr r) (hp : p ∈ q) (w : ub s 144 = 1#64)
     (w1 : gm s (T.hp + 88) = BitVec.ofNat 64 p.1) (w2 : gm s (T.hp + 120) = BitVec.ofNat 64 p.2) (hd : decodeHWotsTarget U.y U.cr a = some ds) (hw : WDigs s ds (htL U.y)) :
-    ∃ u n' k', n' ≤ k' ∧ k' ≤ 2 + twC T (2 * T.tip0 - 2) 2 + 74 * T.tip0 ∧ Steps signImage s n' k' u ∧ FinU T U tl tr s u (if l.twins || r.twins then none else some ((l.pick p.1, r.pick p.2), a)) := by
+    ∃ u n' k', n' ≤ k' ∧ k' ≤ 2 + twC T (2 * T.tip0 - 2) 2 + 74 * T.tip0 ∧ Steps hybridSignImage s n' k' u ∧ FinU T U tl tr s u (if l.twins || r.twins then none else some ((l.pick p.1, r.pick p.2), a)) := by
   have h1 := J.g.nums; have h2 := J.g.hp; have h3 := J.g.F; have h4 := J.h4
   have hB : UB = 0x4900 := rfl
   obtain ⟨t, n1, k1, b1, b2, b3, E, la2, g, o, -, res⟩ := chkS J hpc f.env e9 la el er
@@ -210,9 +210,9 @@ theorem restUP_eq (A : Judge) {n j : Nat} {h : HalfP} (tw : (h.l.twins || h.r.tw
   refine bind_congr fun x => bind_congr fun z => bind_congr fun y => ?_
   rcases y with (_ | ⟨p, a⟩) | y <;> rfl
 
-theorem restS (J : GJ T U c β N k tl tr) (h2 : U2Spec signImage bS SG_PC_u2_root ufP) {h : HalfP} {n j : Nat} {s : MachineState} (hpc : s.pc = ad bS 112) (E : Env T s) (H : HalfOK T β N tl tr 1 0 [] h s)
+theorem restS (J : GJ T U c β N k tl tr) (h2 : U2Spec hybridSignImage bS SG_PC_u2_root ufP) {h : HalfP} {n j : Nat} {s : MachineState} (hpc : s.pc = ad bS 112) (E : Env T s) (H : HalfOK T β N tl tr 1 0 [] h s)
     (u : UAt T U n j s) (mz : MarkZ s) (wl : Wf tl h.l) (wr : Wf tr h.r) (pl : Pd tl h.l) (pr : Pd tr h.r) (n1 : 1 ≤ n) (n2 : n < 2 ^ 32) (j2 : j < 2 ^ 32) :
-    Amt signImage s (restUP c (accU (skipOK U.y) U.y U.cr) β tl tr k n j h) (restC T tl tr h.l h.r n j (mH β h)) fun v y _ m =>
+    Amt hybridSignImage s (restUP c (accU (skipOK U.y) U.y U.cr) β tl tr k n j h) (restC T tl tr h.l h.r n j (mH β h)) fun v y _ m =>
       FinU T U tl tr s v y ∧ m + tot h.l + tot h.r ≤ tl.hardAt + tr.hardAt + n := by
   have g1 := J.g.nums; have g2 := J.g.hp; have g3 := J.g.F; have g4 := J.h4; have g5 := J.g.tb
   have hB : UB = 0x4900 := rfl
@@ -318,7 +318,7 @@ theorem restS (J : GJ T U c β N k tl tr) (h2 : U2Spec signImage bS SG_PC_u2_roo
   rintro s7 y κ7 n7 hκ7 ⟨r7, o7, sp7, m7, c7, res⟩
   have R7 := R6.trans r7 (c := allClob) (fun _ h => h) (fun _ h => h)
   have O7 := O6.trans (u2_RU J o7)
-  have fin0 : s7.pc = ufP → Amt signImage s7 (pure none : OracleComp HashSpec (Option ((VT × VT) × BitVec 256))) (2 + 0) fun v y _ m' => FinU T U tl tr s v y ∧ n4 + (n7 + m') + tot h.l + tot h.r ≤ tl.hardAt + tr.hardAt + n := fun hp => by
+  have fin0 : s7.pc = ufP → Amt hybridSignImage s7 (pure none : OracleComp HashSpec (Option ((VT × VT) × BitVec 256))) (2 + 0) fun v y _ m' => FinU T U tl tr s v y ∧ n4 + (n7 + m') + tot h.l + tot h.r ≤ tl.hardAt + tr.hardAt + n := fun hp => by
     obtain ⟨v, q, F⟩ := failS (U := U) (tl := tl) (tr := tr) hp sp7
     exact Amt.steps (k1 := 2) q le_rfl le_rfl (Amt.pure ⟨F.of R7 O7, by omega⟩)
   rcases y with (_ | ⟨p, a⟩) | y
@@ -350,7 +350,7 @@ theorem restS (J : GJ T U c β N k tl tr) (h2 : U2Spec signImage bS SG_PC_u2_roo
 /-- `m1_pair` at the root, then `ms_far`, to `u1_offers` (`found_blk` with the registers that the offers need). -/
 theorem foundU (J : GJ T U c β N k tl tr) {s : MachineState} (hpc : s.pc = ad bS 56) (hE : Env T s) {st : Nat} {p : Nat × Nat} {q : List (Nat × Nat)}
     (hA : AtJ T s 1 0) (hw : s.getMem (BitVec.ofNat 64 (Tab.sa 1 + 8)) = BitVec.ofNat 64 st) (hq : WaitAt T s 1 st (p :: q)) :
-    ∃ t m k', m ≤ 17 ∧ k' ≤ 17 ∧ Steps signImage s m k' t ∧ t.pc = SG_PC_u1_offers ∧ Env T t ∧ AtJ T t 1 0 ∧ RegsPreserved allClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
+    ∃ t m k', m ≤ 17 ∧ k' ≤ 17 ∧ Steps hybridSignImage s m k' t ∧ t.pc = SG_PC_u1_offers ∧ Env T t ∧ AtJ T t 1 0 ∧ RegsPreserved allClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have hT := J.g.ok
   have h0 := hT.tip0
   have g1 := J.g.nums
@@ -399,9 +399,9 @@ theorem wait_len {s : MachineState} {st n : Nat} {q : List (Nat × Nat)} (h : Wa
 def tryC (T : Tab) (tl tr : Tr) (l r : PSt) (f n j m : Nat) : Nat :=
   (Wk.wT 212 T tl 2 - 212 * tot l) + (Wk.wT 212 T tr 3 - 212 * tot r) + 88 * f + 70 * n + 12 * m + cWd * (j + 1) + (twC T (2 * T.tip0 - 2) 2 + 74 * T.tip0 + 89 * tl.cap + 400)
 
-theorem tryS (J : GJ T U c β N k tl tr) (h2 : U2Spec signImage bS SG_PC_u2_root ufP) : ∀ (f n j : Nat) (h : HalfP) (s : MachineState), s.pc = ad bS 48 → Env T s → AtJ T s 1 0 → HalfOK T β N tl tr 1 0 [] h s → h.q = [] →
+theorem tryS (J : GJ T U c β N k tl tr) (h2 : U2Spec hybridSignImage bS SG_PC_u2_root ufP) : ∀ (f n j : Nat) (h : HalfP) (s : MachineState), s.pc = ad bS 48 → Env T s → AtJ T s 1 0 → HalfOK T β N tl tr 1 0 [] h s → h.q = [] →
     UAt T U n j s → MarkZ s → Wf tl h.l → Wf tr h.r → Pd tl h.l → Pd tr h.r → 1 ≤ n → n < 2 ^ 32 → j < 2 ^ 32 → tl.cap + tr.cap < f + h.s →
-    Amt signImage s (tryP c (accU (skipOK U.y) U.y U.cr) β tl tr k f n j h) (tryC T tl tr h.l h.r f n j (mH β h)) fun v y _ m => FinU T U tl tr s v y ∧ m + tot h.l + tot h.r ≤ tl.hardAt + tr.hardAt + n
+    Amt hybridSignImage s (tryP c (accU (skipOK U.y) U.y U.cr) β tl tr k f n j h) (tryC T tl tr h.l h.r f n j (mH β h)) fun v y _ m => FinU T U tl tr s v y ∧ m + tot h.l + tot h.r ≤ tl.hardAt + tr.hardAt + n
   | 0, n, j, h, s, _, _, _, H, _, _, _, _, _, _, _, _, _, _, hf => by
     have := H.ll; have := H.lr; have := Even.capZ H.el; have := Even.capZ H.er; omega
   | f + 1, n, j, h, s, hpc, E, A, H, hq, u, mz, wl, wr, pl, pr, n1, n2, j2, hf => by
@@ -409,8 +409,8 @@ theorem tryS (J : GJ T U c β N k tl tr) (h2 : U2Spec signImage bS SG_PC_u2_root
     have hT := J.g.ok
     have hB : UB = 0x4900 := rfl
     have hs : Tab.sa 1 = 0x110020 := rfl
-    have hP : PutS signImage bS T := putS_all srAtU hT (read_spec srAtU hT)
-    have hPr : PairS signImage bS T c := pairS_all srAtU hT
+    have hP : PutS hybridSignImage bS T := putS_all srAtU hT (read_spec srAtU hT)
+    have hPr : PairS hybridSignImage bS T c := pairS_all srAtU hT
     have fc : tl.cap = tr.cap := J.f.2.2.2.2.1
     have fl := J.f.2.2.2.2.2.1
     have fr := J.f.2.2.2.2.2.2
@@ -507,7 +507,7 @@ theorem root_ok : ∀ l < 3, (rootN (htShape l)).1 = mTop l ∧ (rootN (htShape 
 theorem lay_ok : ∀ y < 4, htN y ≤ 4096 ∧ htCarryT y < 2 ^ 64 := by decide +kernel
 
 /-- **`ms_search` for trees 0 to 2**, from the second phase of the offers. -/
-theorem msU_of (h2 : U2Spec signImage SG_B_ms_search SG_PC_u2_root ufP) : MsUSpec := by
+theorem msU_of (h2 : U2Spec hybridSignImage SG_B_ms_search SG_PC_u2_root ufP) : MsUSpec := by
   intro s l tree tn lf cr nds m tab heap hpc hgp hl htr _ hlf hcr hub hup htab t8 sp1 t1 h32 h5 h6 hin hst a0 a1 a2
   obtain ⟨st8, st0, st1⟩ := hst
   have hcase : MsCase (htCtx l tree nds) (htShape l) (htHeight l) l tree := .ht l tree nds (by omega) htr
@@ -578,7 +578,7 @@ theorem msU_of (h2 : U2Spec signImage SG_B_ms_search SG_PC_u2_root ufP) : MsUSpe
   have m0 : mH β ⟨PSt.init tl, PSt.init tr, 0, []⟩ = 0 := by simp [mH, mN]
   simp only [i0, m0, tryC, Nat.mul_zero, Nat.sub_zero, Nat.add_zero] at S
   have kS : cWd * (SKIP_K + 1) ≤ 200000 := by decide
-  have top : Amt signImage s (fullUP (upCtx (htCtx l tree nds) (htHeight l) (l + 1) tn lf) (accU (skipOK (l + 1)) (l + 1) cr) (.join β (mTop l) tl tr) (htHeight l)) (msCyc l + PC * mTop l) fun u y _ m' =>
+  have top : Amt hybridSignImage s (fullUP (upCtx (htCtx l tree nds) (htHeight l) (l + 1) tn lf) (accU (skipOK (l + 1)) (l + 1) cr) (.join β (mTop l) tl tr) (htHeight l)) (msCyc l + PC * mTop l) fun u y _ m' =>
       m' ≤ mTop l + (tl.hardAt + tr.hardAt) ∧ Ret s u callerClob (uMem ++ [(heap.toNat + 64, heap.toNat + 64 * tip0 l), (MS_STATE, MS_TAB_END), stk s 192]) ∧
       match y with
       | none => u.getReg .x10 = 0#64

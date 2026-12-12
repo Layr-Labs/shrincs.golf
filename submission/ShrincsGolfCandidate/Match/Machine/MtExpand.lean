@@ -7,7 +7,7 @@ namespace ShrincsGolfCandidate.S2769.Machine.MtExpand
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.MemPreds
 open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2769.Machine
 open ShrincsGolfCandidate.S2769.Machine.NibbleTail ShrincsGolfCandidate.S2769.Machine.R14Event
 
@@ -74,14 +74,14 @@ private theorem keepTable {s t : MachineState} {base fresh : Nat} {bs : List Byt
 
 private theorem runOne {img : Image} {R : Word} (hcode : CodeAt img R bodyWords)
     (s : MachineState) (hpc : s.pc = R + 8#64) (src base off k : Nat) (bs : List Byte)
-    (hs : src + 142 ≤ MEMORY_BYTES) (hoff : off + 32 ≤ 142) (hbase : base + 256 ≤ src)
+    (hblo : VM_HI ≤ base) (hs : src + 142 ≤ MEMORY_BYTES) (hoff : off + 32 ≤ 142) (hbase : base + 256 ≤ src)
     (hal : base % 8 = 0) (hsent : eventAddr 7 < base ∨ base + 256 ≤ eventAddr 7)
     (hk : 1 ≤ k ∧ k ≤ 4) (hnext : cursor (base + 256) = cursor (nextBase base k))
     (hconstants : MatchesTable base off bs) (hmt : k = 1 → base = 0xfff970)
     (h2 : s.getReg .x2 = BitVec.ofNat 64 (src + off)) (h6 : s.getReg .x6 = BitVec.ofNat 64 (if k = 1 then 0xffe7f0 else base))
     (h17 : s.getReg .x17 = 1#64) (h31 : s.getReg .x31 = BitVec.ofNat 64 k) (h4 : s.getReg .x4 = 0x1000000#64)
     (he : EventState (src + 128) base s) (hd : PackedAt s src) :
-    ∃ t, Steps img s (oneCycles base k) (oneCycles base k) t ∧
+    ∃ t, SafeSteps img s (oneCycles base k) (oneCycles base k) t ∧
       t.pc = (if k = 1 then R + 96#64 else R + 8#64) ∧
       t.getReg .x2 = BitVec.ofNat 64 (src + (off + 32)) ∧
       t.getReg .x6 = BitVec.ofNat 64 (base + 256) ∧
@@ -108,7 +108,7 @@ private theorem runOne {img : Image} {R : Word} (hcode : CodeAt img R bodyWords)
   have uEnd : u.getReg .x30 = BitVec.ofNat 64 (base + 256) := by
     rw [u30, pBase, ← BitVec.ofNat_add]
   obtain ⟨v, stV, vp, v2, v6, ve, vr, vCells, vm⟩ :=
-    tableLoop loop (src + 128) (src + off) base masks (by omega) (by omega) (by omega) (by omega)
+    tableLoop loop (src + 128) (src + off) base masks hblo (by omega) (by omega) (by omega) (by omega)
       hal hsent 32 0 u (by decide) (by decide) uPC
       (by simpa using (ur _ (by decide)).trans h2) (by simpa using (rU _ (by decide)).trans pBase)
       ((ur _ (by decide)).trans h17) u28 uEnd (by simpa using uE)
@@ -120,7 +120,7 @@ private theorem runOne {img : Image} {R : Word} (hcode : CodeAt img R bodyWords)
   obtain ⟨t, stT, tp, t31, tr, tm⟩ := finishTable tail v vPC k hk
     ((vr _ (by decide)).trans ((ur _ (by decide)).trans h31))
   have hcycle : entryCycles k + 2 + tableCycles base 0 32 + 2 = oneCycles base k := rfl
-  refine ⟨t, Steps.of_eq (((stP.trans stU).trans stV).trans stT) hcycle hcycle, ?_, ?_, ?_, t31, ?_, ?_, ?_,
+  refine ⟨t, SafeSteps.of_eq (((stP.trans stU).trans stV).trans stT) hcycle hcycle, ?_, ?_, ?_, t31, ?_, ?_, ?_,
     bR.trans tr (fun _ h => h) (by decide)⟩
   · rw [tp]
     split_ifs
@@ -139,7 +139,7 @@ private theorem runOne {img : Image} {R : Word} (hcode : CodeAt img R bodyWords)
   · intro a ha
     exact (tm a).trans ((vm a ha).trans (um a))
 
-theorem run_body {img : Image} {R : Word} (hcode : CodeAt img R bodyWords)
+theorem run_body_safe {img : Image} {R : Word} (hcode : CodeAt img R bodyWords)
     (srcBase : Nat) (hsb_lo : 0xfffa70 ≤ srcBase) (hsb_hi : srcBase + 142 ≤ 0x1000000)
     (s : MachineState) (hpc : s.pc = R)
     (hx2 : s.getReg .x2 = BitVec.ofNat 64 srcBase)
@@ -148,7 +148,7 @@ theorem run_body {img : Image} {R : Word} (hcode : CodeAt img R bodyWords)
     (hx17 : s.getReg .x17 = 1#64)
     (hx31 : s.getReg .x31 = 4#64)
     (hsrc : PackedAt s srcBase) :
-    ∃ t, Steps img s 7738 7738 t ∧ t.pc = R + 96#64 ∧
+    ∃ t, SafeSteps img s 7738 7738 t ∧ t.pc = R + 96#64 ∧
       t.getReg .x10 = BitVec.ofNat 64 (srcBase + 142) ∧ t.getReg .x6 = 0xfffa70#64 ∧
       t.getReg .x4 = 0x1000000#64 ∧ t.getReg .x29 = 0xffe7f0#64 ∧
       TableAt t 0xffe4f0 r0Bytes ∧ TableAt t 0xffe5f0 r1Bytes ∧
@@ -158,7 +158,7 @@ theorem run_body {img : Image} {R : Word} (hcode : CodeAt img R bodyWords)
   have ic : CodeAt img R eventInitCode := by
     have hc : CodeAt img (R + 0#64) eventInitCode := CodeAt.sub hcode 0 2 (by decide)
     simpa only [BitVec.add_zero] using hc
-  have st := symRun_reloc initEvents (by decide) ic s hpc trivial
+  have st := symRun_safe_reloc initEvents (by decide) ic s hpc trivial
   let u := initEvents.res.st.toState s (initEvents.res.pc.eval s + (R - 0x1000#64))
   have up : u.pc = R + 8#64 := by
     change 4104#64 + (R - 0x1000#64) = _
@@ -175,26 +175,26 @@ theorem run_body {img : Image} {R : Word} (hcode : CodeAt img R bodyWords)
       rw [hx6]
       decide
   obtain ⟨q0, st0, p0, q02, q06, q031, e0, h0, m0, r0⟩ :=
-    runOne hcode u up srcBase 0xffe4f0 0 4 r0Bytes hsb_hi (by decide) (by omega)
+    runOne hcode u up srcBase 0xffe4f0 0 4 r0Bytes (by decide) hsb_hi (by decide) (by omega)
       (by decide) (by decide) (by decide) (by decide) tableConstants.1 (by decide)
       u2 ((ur _ (by decide)).trans hx6) ((ur _ (by decide)).trans hx17) ((ur _ (by decide)).trans hx31)
       ((ur _ (by decide)).trans hx4) ue (fun i hi => (getByte_of_memEq um _).trans (hsrc i hi))
   have rq0 : RegsPreserved clobAll s q0 := ur.trans r0 (by decide) (fun _ h => h)
   have dq0 := keepPacked hsb_hi (by omega) (by decide) m0 (fun i hi => (getByte_of_memEq um _).trans (hsrc i hi))
   obtain ⟨q1, st1, p1, q12, q16, q131, e1, h1, m1, r1⟩ :=
-    runOne hcode q0 p0 srcBase 0xffe5f0 32 3 r1Bytes hsb_hi (by decide) (by omega)
+    runOne hcode q0 p0 srcBase 0xffe5f0 32 3 r1Bytes (by decide) hsb_hi (by decide) (by omega)
       (by decide) (by decide) (by decide) (by decide) tableConstants.2.1 (by decide)
       q02 q06 ((rq0 _ (by decide)).trans hx17) q031 ((rq0 _ (by decide)).trans hx4) e0 dq0
   have rq1 := rq0.trans r1 (c := clobAll) (fun _ h => h) (fun _ h => h)
   have dq1 := keepPacked hsb_hi (by omega) (by decide) m1 dq0
   obtain ⟨q14, st14, p14, q142, q146, q1431, e14, h14, m14, r14⟩ :=
-    runOne hcode q1 p1 srcBase 0xffe6f0 64 2 r14Bytes hsb_hi (by decide) (by omega)
+    runOne hcode q1 p1 srcBase 0xffe6f0 64 2 r14Bytes (by decide) hsb_hi (by decide) (by omega)
       (by decide) (by decide) (by decide) (by decide) tableConstants.2.2.1 (by decide)
       q12 q16 ((rq1 _ (by decide)).trans hx17) q131 ((rq1 _ (by decide)).trans hx4) e1 dq1
   have rq14 := rq1.trans r14 (c := clobAll) (fun _ h => h) (fun _ h => h)
   have dq14 := keepPacked hsb_hi (by omega) (by decide) m14 dq1
   obtain ⟨t, stMt, pMt, _, t6, _, eMt, hMt, mMt, rMt⟩ :=
-    runOne hcode q14 p14 srcBase 0xfff970 96 1 mtBytes hsb_hi (by decide) (by omega)
+    runOne hcode q14 p14 srcBase 0xfff970 96 1 mtBytes (by decide) hsb_hi (by decide) (by omega)
       (by decide) (by decide) (by decide) (by decide) tableConstants.2.2.2 (by decide)
       q142 q146 ((rq14 _ (by decide)).trans hx17) q1431 ((rq14 _ (by decide)).trans hx4) e14 dq14
   have tr := rq14.trans rMt (c := clobAll) (fun _ h => h) (fun _ h => h)
@@ -205,13 +205,33 @@ theorem run_body {img : Image} {R : Word} (hcode : CodeAt img R bodyWords)
     change t.getReg .x10 = BitVec.ofNat 64 (srcBase + 128 + 2 * cursor (nextBase 0xfff970 1)) at he
     rw [Nat.add_assoc, hcursor] at he
     exact he
-  refine ⟨t, Steps.of_eq ((((st.trans st0).trans st1).trans st14).trans stMt) cost cost, pMt, tSrc, t6,
+  refine ⟨t, SafeSteps.of_eq ((((st.trans st0).trans st1).trans st14).trans stMt) cost cost, pMt, tSrc, t6,
     (tr _ (by decide)).trans hx4, eMt.2, ?_, ?_, ?_, hMt, ?_, tr⟩
   · exact keepTable (by decide) (by decide) mMt (keepTable (by decide) (by decide) m14 (keepTable (by decide) (by decide) m1 h0))
   · exact keepTable (by decide) (by decide) mMt (keepTable (by decide) (by decide) m14 h1)
   · exact keepTable (by decide) (by decide) mMt h14
   · intro a ha
     exact (mMt a (by omega)).trans ((m14 a (by omega)).trans ((m1 a (by omega)).trans ((m0 a (by omega)).trans (um a))))
+
+theorem run_body {img : Image} {R : Word} (hcode : CodeAt img R bodyWords)
+    (srcBase : Nat) (hsb_lo : 0xfffa70 ≤ srcBase) (hsb_hi : srcBase + 142 ≤ 0x1000000)
+    (s : MachineState) (hpc : s.pc = R)
+    (hx2 : s.getReg .x2 = BitVec.ofNat 64 srcBase)
+    (hx6 : s.getReg .x6 = 0xffe4f0#64)
+    (hx4 : s.getReg .x4 = 0x1000000#64)
+    (hx17 : s.getReg .x17 = 1#64)
+    (hx31 : s.getReg .x31 = 4#64)
+    (hsrc : PackedAt s srcBase) :
+    ∃ t, Steps img s 7738 7738 t ∧ t.pc = R + 96#64 ∧
+      t.getReg .x10 = BitVec.ofNat 64 (srcBase + 142) ∧ t.getReg .x6 = 0xfffa70#64 ∧
+      t.getReg .x4 = 0x1000000#64 ∧ t.getReg .x29 = 0xffe7f0#64 ∧
+      TableAt t 0xffe4f0 r0Bytes ∧ TableAt t 0xffe5f0 r1Bytes ∧
+      TableAt t 0xffe6f0 r14Bytes ∧ TableAt t 0xfff970 mtBytes ∧
+      (∀ a : Word, (a.toNat < 0xffe4f0 ∨ (0xffe7f0 ≤ a.toNat ∧ a.toNat < 0xfff970) ∨ 0xfffa70 ≤ a.toNat) →
+        t.getMem a = s.getMem a) ∧ RegsPreserved clobAll s t :=
+  let ⟨t, st, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ :=
+    run_body_safe hcode srcBase hsb_lo hsb_hi s hpc hx2 hx6 hx4 hx17 hx31 hsrc
+  ⟨t, st.toSteps, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩
 
 /-- Verifier boot adds five initialization instructions before the shared table expander. -/
 theorem run {img : Image} {R : Word} (hcode : CodeAt img R words)

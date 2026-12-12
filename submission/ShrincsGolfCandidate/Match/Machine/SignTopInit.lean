@@ -20,7 +20,7 @@ set_option linter.unusedSimpArgs false
 shrincs_block t0 := symRun {} (mC 1 9) (mP 1) 60
 shrincs_block t10 := symRun {} (mC 10 1) (mP 10) 60
 shrincs_block t11 := symRun {} (mC 11 5) (mP 11) 60
-shrincs_block tSh19 := symRun {} (rawMC 285 6) (rawMP 285) 60
+shrincs_block tSh19 := symRun {} (rawMC 146 6) (rawMP 146) 60
 shrincs_block t25 := symRun {} (mC 21 3) (mP 21) 60
 shrincs_block t28 := symRun {} (mC 24 3) (mP 24) 60
 shrincs_block t36 := symRun {} (mC 32 7) (mP 32) 60
@@ -42,12 +42,22 @@ theorem shr19 {nd : Node} (h : InMerkle nd) : nodeLo0 nd >>> 19 ||| nodeLo1 nd <
     omega
   · rw [BitVec.toNat_ushiftRight, e1, Nat.shiftRight_eq_div_pow, BitVec.toNat_ofNat]; omega
 
+/-- Native-callable stub spec for `build_dp0_only` (`SG_STUB_build_dp0_only`, cold VM). -/
+def BuildDpSpec : Prop :=
+  ∀ (s : MachineState) (l : Nat) (hl : l < 4) (D : Nat) (hD : WDp.rowsCost (htW l) 11 0 + 8 ≤ D),
+    s.pc = SG_STUB_build_dp0_only → SgUopsAt s →
+    (∀ a : Word, dpA l ≤ a.toNat → a.toNat < dpA l + 0x18000 → s.getMem a = 0) →
+    s.getReg .x10 = BitVec.ofNat 64 (dpA l) → s.getReg .x11 = 11#64 → s.getReg .x12 = BitVec.ofNat 64 (htW l) →
+    ∃ t k cyc, k ≤ 30 * D + 51 ∧ cyc ≤ 30 * D + 51 ∧ Steps hybridSignImage s k cyc t ∧
+      Ret s t callerClob [(dpA l, dpA l + 0x18000), VM_SCRATCH] ∧ DpInMem t (dpA l) (htW l) (htV l) ∧
+      t.getReg .x11 = 11#64
+
 /-- Division by `HMSG_T`. -/
 theorem div_run (s : MachineState) (hpc : s.pc = SG_PC_divmod_128_64) {x : Nat} (hx : x < 2 ^ 128) (h0 : s.getReg .x10 = BitVec.ofNat 64 x)
     (h1 : s.getReg .x11 = BitVec.ofNat 64 (x / 2 ^ 64)) (h2 : s.getReg .x12 = BitVec.ofNat 64 HMSG_T) :
-    ∃ t k cyc, k ≤ 648 ∧ cyc ≤ 654 ∧ Steps signImage s k cyc t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = BitVec.ofNat 64 (x / HMSG_T) ∧
+    ∃ t k cyc, k ≤ 648 ∧ cyc ≤ 654 ∧ Steps hybridSignImage s k cyc t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = BitVec.ofNat 64 (x / HMSG_T) ∧
       t.getReg .x11 = BitVec.ofNat 64 (x / HMSG_T / 2 ^ 64) ∧ t.getReg .x12 = BitVec.ofNat 64 (x % HMSG_T) ∧ RegsPreserved leafClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  obtain ⟨t, k, cyc, hk, hc, st, p, q0, q1, q2, r, m⟩ := S2769.Machine.divmod128_64_spec codeAt_SG_divmod_128_64 s hpc _ _ HMSG_T (by decide) (by decide) h0 h1 h2
+  obtain ⟨t, k, cyc, hk, hc, st, p, q0, q1, q2, r, m⟩ := S2769.Machine.divmod128_64_spec codeAt_HYB_divmod_128_64 s hpc _ _ HMSG_T (by decide) (by decide) h0 h1 h2
   rw [show (BitVec.ofNat 64 x).toNat + (BitVec.ofNat 64 (x / 2 ^ 64)).toNat * 2 ^ 64 = x by simp only [BitVec.toNat_ofNat]; omega] at q0 q1 q2
   exact ⟨t, k, cyc, hk.trans (by decide), hc.trans (by decide), st, p, q0.trans (BitVec.eq_of_toNat_eq (by simp)), q1, q2, r.mono (by decide), m⟩
 
@@ -81,9 +91,9 @@ theorem mkQuery_prfMsgW (prf : BitVec 128) (msg : Message) : mkQuery 1 le_rfl (p
   | _ + 7 => rfl
 
 /-- Everything between the top tree and the salt. -/
-theorem mid_run (s : MachineState) (hpc : s.pc = mP 11) (hgp : s.getReg .x3 = 0x1000#64) (htp : s.getReg .x4 = 0x1000000#64) {seed prf : BitVec 128} {msg : Message} {t3 : Scheme.Top} (hsd : SkSeedInMem s seed) (hpr : SkPrfInMem s prf)
-    (hms : MsgInMem s msg) (hro : RodataAt s) (htb : MsTabs s) (hlv : TopTreeAt s t3) (hmt : CodeW.Dig.M.MidTabAt s) (hz : ∀ a : Word, 0x10000 ≤ a.toNat → a.toNat < 0x40000 → s.getMem a = 0) :
-    ∃ t k cyc, k ≤ 58320 ∧ cyc ≤ 58320 ∧ Steps signImage s k cyc t ∧ t.pc = SG_PC_hash_merge_m + BitVec.ofNat 64 (4 * 12) ∧ t.getReg .x1 = mP 53 ∧
+theorem mid_run (DP : BuildDpSpec) (s : MachineState) (hpc : s.pc = mP 11) (hgp : s.getReg .x3 = 0x1000#64) (htp : s.getReg .x4 = 0x1000000#64) {seed prf : BitVec 128} {msg : Message} {t3 : Scheme.Top} (hsd : SkSeedInMem s seed) (hpr : SkPrfInMem s prf)
+    (hms : MsgInMem s msg) (hro : RodataAt s) (htb : MsTabs s) (hlv : TopTreeAt s t3) (hmt : CodeW.Dig.M.MidTabAt s) (huops : SgUopsAt s) (hz : ∀ a : Word, 0x10000 ≤ a.toNat → a.toNat < 0x40000 → s.getMem a = 0) :
+    ∃ t k cyc, k ≤ 1730000 ∧ cyc ≤ 1730000 ∧ Steps hybridSignImage s k cyc t ∧ t.pc = SG_PC_hash_merge_m + BitVec.ofNat 64 (4 * 12) ∧ t.getReg .x1 = mP 53 ∧
       t.getReg .x2 = s.getReg .x2 ∧ t.getReg .x3 = 0x1000#64 ∧ t.getReg .x4 = 0x1000000#64 ∧
       (∀ j < 8, t.getMem (ADDR_HBUF + BitVec.ofNat 64 (8 * j)) = prfMsgW prf msg j) ∧ Fixed t seed msg t3 ∧
       ∀ a : Word, 0x60000 ≤ a.toNat → a.toNat < 0x70000 → t.getMem a = s.getMem a := by
@@ -93,11 +103,11 @@ theorem mid_run (s : MachineState) (hpc : s.pc = mP 11) (hgp : s.getReg .x3 = 0x
   have n1 : NodeAt s 0x50060#64 t3.pair.2.val := VTAt.val hlv.pair.right
   obtain ⟨b0, b1⟩ := pair_val hlv.pair.fit
   -- first division
-  have s1a : Steps signImage s 5 5 (t11.res.toState s) := m_steps 11 5 t11 (by decide) s hpc (by
+  have s1a : Steps hybridSignImage s 5 5 (t11.res.toState s) := m_steps 11 5 t11 (by decide) s hpc (by
     simp only [Result.obligs, t11.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, htp]; decide)
-  have s1b : Steps signImage (t11.res.toState s) 6 6 (tSh19.res.toState (t11.res.toState s)) :=
-    raw_m_steps 285 6 tSh19 (by decide) _ (by simp [Result.toState_pc, t11.res, E.eval]; decide) trivial
-  have s1 : Steps signImage s 11 11 (tSh19.res.toState (t11.res.toState s)) := s1a.trans s1b
+  have s1b : Steps hybridSignImage (t11.res.toState s) 6 6 (tSh19.res.toState (t11.res.toState s)) :=
+    raw_m_steps 146 6 tSh19 (by decide) _ (by simp [Result.toState_pc, t11.res, E.eval]; decide) trivial
+  have s1 : Steps hybridSignImage s 11 11 (tSh19.res.toState (t11.res.toState s)) := s1a.trans s1b
   have hH : s.getMem (s.getReg .x4 + 0xfffffffffffffca0#64) = BitVec.ofNat 64 HMSG_T := by
     rw [htp]; exact (hro 70 (by decide)).trans (by decide)
   have g0 : (tSh19.res.toState (t11.res.toState s)).getReg .x10 = BitVec.ofNat 64 (TA t3 0) := by
@@ -117,7 +127,7 @@ theorem mid_run (s : MachineState) (hpc : s.pc = mP 11) (hgp : s.getReg .x3 = 0x
   replace p1 : u1.pc = mP 21 := p1.trans (by simp [Result.toState_getReg, tSh19.res, t11.res, RegFile.get, E.eval]; decide)
   generalize tSh19.res.toState (t11.res.toState s) = v1 at *
   -- its results
-  have s2 : Steps signImage u1 3 3 (t25.res.toState u1) := m_steps 21 3 t25 (by decide) u1 p1 (by
+  have s2 : Steps hybridSignImage u1 3 3 (t25.res.toState u1) := m_steps 21 3 t25 (by decide) u1 p1 (by
     simp only [Result.obligs, t25.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, x3_1]; decide)
   have m2 : ∀ a, (t25.res.toState u1).getMem a = if a = u1.getReg .x3 + 920#64 then u1.getReg .x11 else if a = u1.getReg .x3 + 912#64 then u1.getReg .x10 else
       if a = u1.getReg .x3 + 896#64 then u1.getReg .x12 else u1.getMem a := fun a => rfl
@@ -128,11 +138,11 @@ theorem mid_run (s : MachineState) (hpc : s.pc = mP 11) (hgp : s.getReg .x3 = 0x
   have o2 : ∀ a : Word, a.toNat < 0x1380 ∨ 0x13b0 ≤ a.toNat → u2.getMem a = s.getMem a := fun a ha => by
     rw [m2, if_neg (by rintro rfl; revert ha; decide), if_neg (by rintro rfl; revert ha; decide), if_neg (by rintro rfl; revert ha; decide), m1]
   -- second division
-  have s3a : Steps signImage u2 3 3 (t28.res.toState u2) := m_steps 24 3 t28 (by decide) u2 p2 (by
+  have s3a : Steps hybridSignImage u2 3 3 (t28.res.toState u2) := m_steps 24 3 t28 (by decide) u2 p2 (by
     simp only [Result.obligs, t28.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, r2 .x8 (by decide), x8]; decide)
-  have s3b : Steps signImage (t28.res.toState u2) 6 6 (tSh19.res.toState (t28.res.toState u2)) :=
-    raw_m_steps 285 6 tSh19 (by decide) _ (by simp [Result.toState_pc, t28.res, E.eval]; decide) trivial
-  have s3 : Steps signImage u2 9 9 (tSh19.res.toState (t28.res.toState u2)) := s3a.trans s3b
+  have s3b : Steps hybridSignImage (t28.res.toState u2) 6 6 (tSh19.res.toState (t28.res.toState u2)) :=
+    raw_m_steps 146 6 tSh19 (by decide) _ (by simp [Result.toState_pc, t28.res, E.eval]; decide) trivial
+  have s3 : Steps hybridSignImage u2 9 9 (tSh19.res.toState (t28.res.toState u2)) := s3a.trans s3b
   have c0 : (tSh19.res.toState (t28.res.toState u2)).getReg .x10 = BitVec.ofNat 64 (TA t3 1) := by
     change u2.getMem (u2.getReg .x8 + 96#64) >>> 19 ||| u2.getMem (u2.getReg .x8 + 104#64) <<< 45 = _
     rw [r2 _ (by decide), x8, o2 _ (by decide), o2 _ (by decide), show s.getMem (0x50000#64 + 96#64) = _ from n1.1, show s.getMem (0x50000#64 + 104#64) = _ from n1.2.1]
@@ -152,7 +162,7 @@ theorem mid_run (s : MachineState) (hpc : s.pc = mP 11) (hgp : s.getReg .x3 = 0x
   replace p3 : u3.pc = mP 32 := p3.trans (by simp [Result.toState_getReg, tSh19.res, t28.res, RegFile.get, E.eval]; decide)
   generalize tSh19.res.toState (t28.res.toState u2) = v3 at *
   -- its results, first table
-  have s4 : Steps signImage u3 7 7 (t36.res.toState u3) := m_steps 32 7 t36 (by decide) u3 p3 (by
+  have s4 : Steps hybridSignImage u3 7 7 (t36.res.toState u3) := m_steps 32 7 t36 (by decide) u3 p3 (by
     simp only [Result.obligs, t36.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, z3]; decide)
   have m4 : ∀ a, (t36.res.toState u3).getMem a = if a = u3.getReg .x3 + 936#64 then u3.getReg .x11 else if a = u3.getReg .x3 + 928#64 then u3.getReg .x10 else
       if a = u3.getReg .x3 + 904#64 then u3.getReg .x12 else u3.getMem a := fun a => rfl
@@ -170,26 +180,34 @@ theorem mid_run (s : MachineState) (hpc : s.pc = mP 11) (hgp : s.getReg .x3 = 0x
     · exact (m3 _).trans ((m2 _).trans a2)
     · exact d1
     · exact d2
-  obtain ⟨u5, k5, y5, hk5, hy5, g5, ⟨p5, r5, m5⟩, dp1, a5⟩ := WDp.build_run codeAt_SG_build_dp0_only (t36.res.toState u3) rfl 1 (by decide)
-    (fun a h1 h2 => by rw [show dpA 1 = 0x10000 from rfl] at h1 h2; rw [o4 a (by omega), hz a (by omega) (by omega)]) rfl rfl rfl 25143 (by decide)
+  have huops4 : SgUopsAt (t36.res.toState u3) :=
+    ⟨(o4 _ (by decide)).trans huops.1, fun i hi => by
+      have hlen : VmSg.sgUops64.length = 903 := VmSg.sgUops_len
+      exact (o4 _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (huops.2 i hi)⟩
+  obtain ⟨u5, k5, y5, hk5, hy5, g5, ⟨p5, r5, m5⟩, dp1, a5⟩ := DP (t36.res.toState u3) 1 (by decide) 25143 (by decide) rfl huops4
+    (fun a h1 h2 => by rw [show dpA 1 = 0x10000 from rfl] at h1 h2; rw [o4 a (by omega), hz a (by omega) (by omega)]) rfl rfl rfl
   replace p5 : u5.pc = mP 40 := p5.trans (by simp [Result.toState_getReg, t36.res, RegFile.get, E.eval]; decide)
   generalize t36.res.toState u3 = v4 at *
-  simp only [MemEqOutside, show dpA 1 = 0x10000 from rfl, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at m5
+  simp only [MemEqOutside, show dpA 1 = 0x10000 from rfl, VM_SCRATCH, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at m5
   -- second table
-  have s6 : Steps signImage u5 3 3 (t44.res.toState u5) := m_steps 40 3 t44 (by decide) u5 p5 trivial
+  have s6 : Steps hybridSignImage u5 3 3 (t44.res.toState u5) := m_steps 40 3 t44 (by decide) u5 p5 trivial
   have m6 : ∀ a, (t44.res.toState u5).getMem a = u5.getMem a := fun a => rfl
   have e6 : (t44.res.toState u5).getReg .x2 = s.getReg .x2 := (r5 .x2 (by decide)).trans e4
   have e63 : (t44.res.toState u5).getReg .x3 = 0x1000#64 := (r5 .x3 (by decide)).trans e43
   have e64 : (t44.res.toState u5).getReg .x4 = 0x1000000#64 := (r5 .x4 (by decide)).trans e44
-  obtain ⟨u7, k7, y7, hk7, hy7, g7, ⟨p7, r7, m7⟩, dp0⟩ := buildDp_specD codeAt_SG_build_dp0_only (t44.res.toState u5) rfl 0 (by decide) 31677 (by decide)
+  have huops6 : SgUopsAt (t44.res.toState u5) :=
+    ⟨(m6 _).trans ((m5 _ (by decide)).trans huops4.1), fun i hi => by
+      have hlen : VmSg.sgUops64.length = 903 := VmSg.sgUops_len
+      exact (m6 _).trans ((m5 _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (huops4.2 i hi))⟩
+  obtain ⟨u7, k7, y7, hk7, hy7, g7, ⟨p7, r7, m7⟩, dp0, _⟩ := DP (t44.res.toState u5) 0 (by decide) 31677 (by decide) rfl huops6
     (fun a h1 h2 => by rw [show dpA 0 = 0x28000 from rfl] at h1 h2; rw [m6, m5 a (by omega), o4 a (by omega), hz a (by omega) (by omega)]) rfl a5 rfl
   replace p7 : u7.pc = mP 44 := p7.trans (by simp [Result.toState_getReg, t44.res, RegFile.get, E.eval]; decide)
   have e7 : u7.getReg .x2 = s.getReg .x2 := (r7 .x2 (by decide)).trans e6
   have e73 : u7.getReg .x3 = 0x1000#64 := (r7 .x3 (by decide)).trans e63
   have e74 : u7.getReg .x4 = 0x1000000#64 := (r7 .x4 (by decide)).trans e64
   generalize t44.res.toState u5 = v6 at *
-  simp only [MemEqOutside, show dpA 0 = 0x28000 from rfl, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at m7
-  have o7 : ∀ a : Word, a.toNat < 0x1380 ∨ 0x13b0 ≤ a.toNat ∧ a.toNat < 0x10000 ∨ 0x40000 ≤ a.toNat → u7.getMem a = s.getMem a := fun a ha => by
+  simp only [MemEqOutside, show dpA 0 = 0x28000 from rfl, VM_SCRATCH, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at m7
+  have o7 : ∀ a : Word, a.toNat < 0x1380 ∨ 0x13b0 ≤ a.toNat ∧ a.toNat < 0x10000 ∨ 0x40000 ≤ a.toNat ∧ (a.toNat < 0xe08008 ∨ 0xe08130 ≤ a.toNat) → u7.getMem a = s.getMem a := fun a ha => by
     rw [m7 a (by omega), m6, m5 a (by omega), o4 a (by omega)]
   have q7 : ∀ a : Word, a.toNat < 0x10000 → u7.getMem a = v4.getMem a := fun a ha => by rw [m7 a (by omega), m6, m5 a (by omega)]
   have hMS : RO_MS = 0xffe7f0 := rfl
@@ -199,7 +217,10 @@ theorem mid_run (s : MachineState) (hpc : s.pc = mP 11) (hgp : s.getReg .x3 = 0x
       ⟨fun i hi => (o7 _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (hmt.r0 i hi),
        fun i hi => (o7 _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (hmt.r1 i hi),
        fun i hi => (o7 _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (hmt.r14 i hi),
-       fun i hi => (o7 _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (hmt.mid i hi)⟩⟩
+       fun i hi => (o7 _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (hmt.mid i hi)⟩,
+      ⟨(o7 _ (by decide)).trans huops.1, fun i hi => by
+        have hlen : VmSg.sgUops64.length = 903 := VmSg.sgUops_len
+        exact (o7 _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (huops.2 i hi)⟩⟩
     · have := htb k hk i hi
       rw [bv_ofNat_add] at this ⊢
       exact (o7 _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans this
@@ -212,7 +233,7 @@ theorem mid_run (s : MachineState) (hpc : s.pc = mP 11) (hgp : s.getReg .x3 = 0x
         ⟨(q7 _ (by decide)).trans top4.2.2.2.1, (q7 _ (by decide)).trans top4.2.2.2.2⟩⟩
   have pr7 : SkPrfInMem u7 prf := ⟨(o7 _ (by decide)).trans hpr.1, (o7 _ (by decide)).trans hpr.2⟩
   -- the salt query setup (`44..51` + `copy_msg` + `52`)
-  have s8 : Steps signImage u7 8 8 (t49.res.toState u7) := m_steps_na 44 8 t49 (by decide) u7 p7 (by
+  have s8 : Steps hybridSignImage u7 8 8 (t49.res.toState u7) := m_steps_na 44 8 t49 (by decide) u7 p7 (by
     simp [Result.obligs, t49.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, e73, accessValid, rangeValid, MEMORY_BYTES])
   set u8 := t49.res.toState u7 with hu8
   have p8 : u8.pc = mP 164 := rfl
@@ -231,7 +252,7 @@ theorem mid_run (s : MachineState) (hpc : s.pc = mP 11) (hgp : s.getReg .x3 = 0x
     rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (fx7.ms i hi)
   obtain ⟨u9, s9, p9, hm9, r9, m9⟩ := copy_msg_run u8 p8 ((r8 .x3 (by decide)).trans e73) msg ms8
   have p9' : u9.pc = mP 52 := p9.trans (by rw [x1_8]; decide)
-  have s10 : Steps signImage u9 1 1 (t52.res.toState u9) := m_steps 52 1 t52 (by decide) u9 p9' trivial
+  have s10 : Steps hybridSignImage u9 1 1 (t52.res.toState u9) := m_steps 52 1 t52 (by decide) u9 p9' trivial
   set u10 := t52.res.toState u9 with hu10
   have r10 : RegsPreserved [.x1] u9 u10 := SymState.regsPreserved rfl u9 _
   have m10 : ∀ a, u10.getMem a = u9.getMem a := fun _ => rfl
@@ -263,10 +284,10 @@ theorem salt0_run (s : MachineState) (hpc : s.pc = SG_PC_hash_merge_m + BitVec.o
     (h2 : s.getReg .x2 = BitVec.ofNat 64 RO_R0) (h3 : s.getReg .x3 = 0x1000#64) (h4 : s.getReg .x4 = 0x1000000#64)
     (hw : ∀ j < 8, s.getMem (ADDR_HBUF + BitVec.ofNat 64 (8 * j)) = prfMsgW prf msg j)
     (hf : Fixed s seed msg t3) (hz : ∀ a : Word, 0x60000 ≤ a.toNat → a.toNat < 0x70000 → s.getMem a = 0) :
-    SimRun signImage s (hQuery (wirePrfMsg prf msg)) 29 (fun t a c => c.cycles ≤ 158 ∧ Head t seed msg t3 (rOfAnsM a) M_FTS 0 0 [] []) := by
+    SimRun hybridSignImage s (hQuery (wirePrfMsg prf msg)) 29 (fun t a c => c.cycles ≤ 158 ∧ Head t seed msg t3 (rOfAnsM a) M_FTS 0 0 [] []) := by
   have hR : RODATA_LO = 0xfffa70 := rfl
   have hM : RO_R0 = 0xffe4f0 := rfl
-  have hgo := hash64Go_spec codeAt_SG_hash_merge_m s hpc h3 (prfMsgW prf msg) hw
+  have hgo := hash64Go_spec codeAt_HYB_hash_merge_m s hpc h3 (prfMsgW prf msg) hw
   rw [mkQuery_prfMsgW] at hgo
   refine hgo.then_steps_var (M := 23) ?_
   rintro z ans c1 ⟨hzp, _, _, _, z12, hw0, hw1, _, _, hzr, hwo, rfl⟩ _
@@ -277,7 +298,7 @@ theorem salt0_run (s : MachineState) (hpc : s.pc = SG_PC_hash_merge_m + BitVec.o
   have z4 : z.getReg .x4 = 0x1000000#64 := (hzr .x4 (by decide)).trans h4
   simp only [MemEqOutside, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at hwo
   have fz := hf.frame (t := z) fun a ha => hwo a (by unfold Prot at ha; omega)
-  have s1 : Steps signImage z 10 10 (t70.res.toState z) := m_steps 53 10 t70 (by decide) z hzp (by
+  have s1 : Steps hybridSignImage z 10 10 (t70.res.toState z) := m_steps 53 10 t70 (by decide) z hzp (by
     simp only [Result.obligs, t70.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, z12]; decide)
   have e0 : (rOfAnsM ans).toNat = ans.toNat % 2 ^ 94 := by simp [rOfAnsM, SALT_BITS, BitVec.extractLsb'_toNat]
   have g8 : (t70.res.toState z).getReg .x8 = BitVec.ofNat 64 ((rOfAnsM ans).toNat % 2 ^ 64) := by

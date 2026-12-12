@@ -15,6 +15,7 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+open ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2769.Machine.VmHybrid
 
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
@@ -101,9 +102,9 @@ shrincs_block t5 := symRun {} (hsC 106 3) (hsP 106) 60
 theorem t1_run {s : MachineState} {l tr lf cr : Nat} (hpc : s.pc = hsP 70) (hl : l < 3) (hlf : lf < 1024) (h20 : s.getReg .x20 = BitVec.ofNat 64 (l + 1)) (h21 : s.getReg .x21 = BitVec.ofNat 64 tr)
     (h22 : s.getReg .x22 = BitVec.ofNat 64 lf) (h8 : s.getReg .x8 = BitVec.ofNat 64 cr) (h27 : s.getReg .x27 = BitVec.ofNat 64 (RODATA_LO + 128 * (l + 1)))
     (hm : s.getMem (BitVec.ofNat 64 (RODATA_LO + 128 * (l + 1) + 56)) = BitVec.ofNat 64 (mTop l)) :
-    ∃ t, Steps signImage s 19 19 t ∧ t.pc = hsP 86 ∧ UBAt t l tr lf cr (BitVec.ofNat 64 (RODATA_LO + 128 * (l + 1))) ∧ RegsPreserved [.x1, .x5, .x6, .x7, .x12] s t ∧
+    ∃ t, SafeSteps coldSignImage s 19 19 t ∧ t.pc = hsP 86 ∧ UBAt t l tr lf cr (BitVec.ofNat 64 (RODATA_LO + 128 * (l + 1))) ∧ RegsPreserved [.x1, .x5, .x6, .x7, .x12] s t ∧
       MemEqOutside [(0x4900, 0x49b8)] s t := by
-  have s1 : Steps signImage s 2 2 (t1.res.toState s) := hs_steps 70 2 t1 (by decide) s hpc (by simp [Result.obligs, t1.res, Oblig.all])
+  have s1 : SafeSteps coldSignImage s 2 2 (t1.res.toState s) := hs_steps 70 2 t1 (by decide) s hpc (by simp [Result.obligsSafe, t1.res, Oblig.allSafe])
   have p1 : (t1.res.toState s).pc = SG_PC_hs_ub := by simp only [Result.toState_pc, t1.res, E.eval]
   have v1 : (t1.res.toState s).getReg .x1 = hsP 86 := by simp only [Result.toState_getReg, RegFile.get, t1.res, E.eval]; decide
   have v12 : (t1.res.toState s).getReg .x12 = BitVec.ofNat 64 cr := by ev [t1.res, h8]
@@ -121,7 +122,7 @@ theorem t1_run {s : MachineState} {l tr lf cr : Nat} (hpc : s.pc = hsP 70) (hl :
 theorem t2_run {s : MachineState} {F l tree lf : Nat} {m : Word} (hpc : s.pc = hsP 86) (hl : l < 3) (hlf : lf < 1024) (hF : Fr F) (h2 : s.getReg .x2 = BitVec.ofNat 64 F)
     (h20 : s.getReg .x20 = BitVec.ofNat 64 (l + 1)) (g1 : s.getMem (BitVec.ofNat 64 (F + 192)) = BitVec.ofNat 64 tree) (g2 : s.getMem (BitVec.ofNat 64 (F + 200)) = BitVec.ofNat 64 lf)
     (g3 : s.getMem (BitVec.ofNat 64 (F + 216)) = m) :
-    ∃ t, Steps signImage s 13 13 t ∧ t.pc = SG_PC_ht_tree ∧ t.getReg .x1 = hsP 99 ∧ t.getReg .x10 = BitVec.ofNat 64 l ∧ t.getReg .x11 = BitVec.ofNat 64 tree ∧ t.getReg .x12 = ADDR_HT_HEAP ∧
+    ∃ t, SafeSteps coldSignImage s 13 13 t ∧ t.pc = SG_PC_ht_tree ∧ t.getReg .x1 = hsP 99 ∧ t.getReg .x10 = BitVec.ofNat 64 l ∧ t.getReg .x11 = BitVec.ofNat 64 tree ∧ t.getReg .x12 = ADDR_HT_HEAP ∧
       t.getReg .x13 = BitVec.ofNat 64 (lf ^^^ 1) ∧ t.getReg .x14 = BitVec.ofNat 64 lf ∧ t.getReg .x15 = m ∧ t.getReg .x16 = BitVec.ofNat 64 (RO_MS + 640 * l) ∧
       RegsPreserved [.x1, .x5, .x6, .x10, .x11, .x12, .x13, .x14, .x15, .x16] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   obtain ⟨n1, n2, n3⟩ := hF.num
@@ -140,15 +141,15 @@ theorem t2_run {s : MachineState} {F l tree lf : Nat} {m : Word} (hpc : s.pc = h
 
 /-- Did the search fail? -/
 theorem t3_run {s : MachineState} {v l : Nat} (hpc : s.pc = hsP 99) (hv : v < 2) (h10 : s.getReg .x10 = BitVec.ofNat 64 v) (h20 : s.getReg .x20 = BitVec.ofNat 64 (l + 1)) :
-    ∃ t, Steps signImage s 3 3 t ∧ t.pc = (if v = 0 then hsP 174 else hsP 102) ∧ t.getReg .x10 = BitVec.ofNat 64 (l + 1) ∧ RegsPreserved [.x5, .x10] s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  refine ⟨_, hs_steps 99 3 t3 (by decide) s hpc (by simp [Result.obligs, t3.res, Oblig.all]), ?_, by ev [t3.res, h20], SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
+    ∃ t, SafeSteps coldSignImage s 3 3 t ∧ t.pc = (if v = 0 then hsP 174 else hsP 102) ∧ t.getReg .x10 = BitVec.ofNat 64 (l + 1) ∧ RegsPreserved [.x5, .x10] s t ∧ ∀ a, t.getMem a = s.getMem a := by
+  refine ⟨_, hs_steps 99 3 t3 (by decide) s hpc (by simp [Result.obligsSafe, t3.res, Oblig.allSafe]), ?_, by ev [t3.res, h20], SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
   simp only [Result.toState_pc, t3.res, E.eval, BinOp.eval, CmpOp.eval, h10]
   interval_cases v <;> decide
 
 /-- The arguments of `hs_path`. -/
 theorem t4_run {s : MachineState} {F l n : Nat} (hpc : s.pc = hsP 102) (hl : l < 3) (hF : Fr F) (h2 : s.getReg .x2 = BitVec.ofNat 64 F) (h20 : s.getReg .x20 = BitVec.ofNat 64 (l + 1))
     (g : s.getMem (BitVec.ofNat 64 (F + 208)) = BitVec.ofNat 64 n) :
-    ∃ t, Steps signImage s 4 4 t ∧ t.pc = SG_PC_hs_path ∧ t.getReg .x1 = hsP 106 ∧ t.getReg .x10 = BitVec.ofNat 64 l ∧ t.getReg .x11 = BitVec.ofNat 64 0x100000 ∧ t.getReg .x12 = BitVec.ofNat 64 n ∧
+    ∃ t, SafeSteps coldSignImage s 4 4 t ∧ t.pc = SG_PC_hs_path ∧ t.getReg .x1 = hsP 106 ∧ t.getReg .x10 = BitVec.ofNat 64 l ∧ t.getReg .x11 = BitVec.ofNat 64 0x100000 ∧ t.getReg .x12 = BitVec.ofNat 64 n ∧
       RegsPreserved [.x1, .x10, .x11, .x12] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   obtain ⟨n1, n2, n3⟩ := hF.num
   have n4 := hF.f8
@@ -161,7 +162,7 @@ theorem t4_run {s : MachineState} {F l n : Nat} (hpc : s.pc = hsP 102) (hl : l <
 
 /-- Counter 0. -/
 theorem t5_run {s : MachineState} {l : Nat} (hpc : s.pc = hsP 106) (hgp : s.getReg .x3 = 0x1000#64) (hl : l < 3) (h20 : s.getReg .x20 = BitVec.ofNat 64 (l + 1)) :
-    ∃ t, Steps signImage s 3 3 t ∧ t.pc = hsP 109 ∧ t.getMem (BitVec.ofNat 64 (0x1070 + 8 * (l + 1))) = 0#64 ∧ RegsPreserved [.x5, .x6] s t ∧
+    ∃ t, SafeSteps coldSignImage s 3 3 t ∧ t.pc = hsP 109 ∧ t.getMem (BitVec.ofNat 64 (0x1070 + 8 * (l + 1))) = 0#64 ∧ RegsPreserved [.x5, .x6] s t ∧
       MemEqOutside [(0x1070 + 8 * (l + 1), 0x1070 + 8 * (l + 1) + 8)] s t := by
   have e3 := shlN (a := l + 1) (k := 3) (by decide) (by omega)
   have a0 : (l + 1) * 2 ^ 3 + 4096 + 112 = 0x1070 + 8 * (l + 1) := by omega
@@ -197,8 +198,8 @@ end
 /-- Words 88 to 128 in round `l + 1`. The two nodes of the accepted pair are still in the heap. -/
 def MidSpec : Prop := ∀ (s : MachineState) (seed : BitVec 128) (t3 : Scheme.Top) (gd : GoodDigest) (F l ctr : Nat) (pre up : Pre) (ds : List Nat), Fr F → l < 3 → s.pc = hsP 70 →
   s.getReg .x3 = 0x1000#64 → Env s seed t3 gd → Wait s gd.pos F l ctr pre ds → Sib s gd.pos F (l + 1) up → s.getReg .x8 = BitVec.ofNat 64 (auth0Strip (l + 1) up.nd).2 →
-  SimRun signImage s (signTreeS fullUP seed gd.pos l ctr pre up ds) (trCyc l + msCyc l + PC * mTop l + 200 + (trBl l + mTop l)) (fun t r c =>
-    RegsPreserved allClob s t ∧ MemEqOutside (treeR gd.pos l F) s t ∧ Cost c (trCyc l + msCyc l + PC * mTop l + 200) (trBl l + mTop l) ∧
+  HybridSimRun s (signTreeS fullUP seed gd.pos l ctr pre up ds) (trCyc l + msCyc l + PC * mTop l + 5500 + (trBl l + mTop l)) (fun t r c =>
+    RegsPreserved allClob s t ∧ MemEqOutside (treeR gd.pos l F) s t ∧ Cost c (trCyc l + msCyc l + PC * mTop l + 5500) (trBl l + mTop l) ∧
     match r with
     | .inl k => k = l + 1 ∧ t.pc = hsP 174 ∧ t.getReg .x10 = BitVec.ofNat 64 k
     | .inr (o, d) => t.pc = hsP 109 ∧ LR t F (l + 1) (l + 1) (topH (l + 1)) gd.pos ∧ Got t (l + 1) 0 d ∧ LayerInMem t gd.pos l o ∧ PT t F (laySlot gd.pos (l + 1)) ∧
@@ -283,7 +284,10 @@ theorem mid_run (hT : HtTreeUSpec) : MidSpec := by
     v10 v11 v12 (by rw [v13, wt.lf]) v14 v15 v16
   have hrun := (hrun.inv (treeU_inv seed hl4 _ pre ds (by rw [wt.lf]; exact hxN) _ _ cr)).map (treeRes gd.pos l ctr cr)
   generalize trCyc l + msCyc l + PC * mTop l = T at *
-  refine srun (s1.trans s2) (SimRun.then_steps_var (M := 150) hrun ?_) (by omega)
+  generalize trBl l + mTop l = BL at *
+  have hbd_tr : 30 * (19 + 13) + (T + BL + 30 * 150) ≤ T + 5500 + BL := by
+    clear * - T BL; omega
+  refine srun (s1.trans s2) (HybridSimRun.then_steps_var (M := 150) hrun ?_) hbd_tr
   rintro t3' res c ⟨r, ⟨⟨⟨p3, r3, m3⟩, hc, _, hch, htop⟩, hpre, hacc⟩, rfl⟩ _
   rw [v1, ret_hsP (by decide)] at p3
   simp only [uMem, List.cons_append, List.nil_append, ADDR_UB, stk, x2, show ADDR_HT_HEAP.toNat = 0x100000 from rfl] at m3

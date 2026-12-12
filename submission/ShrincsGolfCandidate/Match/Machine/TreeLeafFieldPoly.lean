@@ -266,8 +266,8 @@ theorem polyAt_run {image : Image} {b : Word} (hF : FieldAt image b)
   have hlen := hcs.len
   obtain ⟨F, hFn⟩ : ∃ F, (s.getReg .x2).toNat = F + 32 := ⟨(s.getReg .x2).toNat - 32, by omega⟩
   have hspF : s.getReg .x2 = BitVec.ofNat 64 (F + 32) := by rw [← hFn, BitVec.ofNat_toNat, BitVec.setWidth_eq]
-  obtain ⟨t1, s1, p1, e2, r1, sl1, ou1⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_poly_at 0 2 (by decide +kernel)) 10 (by decide)
-    0xfe0#12 0x1488#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
+  obtain ⟨t1, s1, p1, e2, r1, sl1, ou1⟩ := SgSave.pro_spec (CodeAt.sub codeAt_HYB_poly_at 0 2 (by decide +kernel)) 10 (by decide)
+    0xfe0#12 0x1fe848#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
     (SgSave.sp_sub 32 _ hspF (by decide) (by decide) (by omega)) (by omega) (by omega)
   have m1 : MemEqOutside [stk s 32] s t1 := by
     have h := SgSave.save_out (F := F) (j := 10) (by omega) ou1 32 (by decide)
@@ -282,15 +282,15 @@ theorem polyAt_run {image : Image} {b : Word} (hF : FieldAt image b)
     · rw [BitVec.add_assoc, bv_ofNat_add, hk _ (by omega), h1]
     · rw [BitVec.add_assoc, bv_ofNat_add, hk _ (by omega), h2],
     (hk 288 (by omega)).trans hcs.last⟩
-  have hBody := pa_body_gen codeAt_SG_mulmod
-    (CodeAt.sub codeAt_SG_poly_at 2 6 (by decide +kernel))
-    (by have h := CodeAt.sub codeAt_SG_poly_at 8 3 (by decide +kernel); exact h)
-    ⟨0xe25ff0ef#32, _, CodeAt.sub codeAt_SG_poly_at 11 1 (by decide +kernel), rfl, by decide⟩
-    (by have h := CodeAt.sub codeAt_SG_poly_at 12 2 (by decide +kernel); exact h)
+  have hBody := pa_body_gen codeAt_HYB_mulmod
+    (CodeAt.sub codeAt_HYB_poly_at 2 6 (by decide +kernel))
+    (by have h := CodeAt.sub codeAt_HYB_poly_at 8 3 (by decide +kernel); exact h)
+    ⟨0xe25ff0ef#32, _, CodeAt.sub codeAt_HYB_poly_at 11 1 (by decide +kernel), rfl, by decide⟩
+    (by have h := CodeAt.sub codeAt_HYB_poly_at 12 2 (by decide +kernel); exact h)
     (by decide) t1 p1 x a cs hx ha hcs1 ((r1 .x10 (by decide) (by decide)).trans ha0) ((r1 .x11 (by decide) (by decide)).trans ha1)
   obtain ⟨t2, s2, p2, r2, m2, v2⟩ := hBody
   have t2sp : t2.getReg .x2 = BitVec.ofNat 64 F := (r2 .x2 (by decide)).trans e2
-  have s3 := symRun_reloc paSymE rfl (CodeAt.sub codeAt_SG_poly_at 14 2 (by decide +kernel)) t2 (p2.trans (by decide)) (by trivial)
+  have s3 := symRun_reloc paSymE rfl (CodeAt.sub codeAt_HYB_poly_at 14 2 (by decide +kernel)) t2 (p2.trans (by decide)) (by trivial)
   set u := paSymE.res.st.toState t2 _ with hu
   have ur : RegsPreserved [.x5] t2 u := SymState.regsPreserved rfl t2 _
   have um : ∀ m, u.getMem m = t2.getMem m := SymState.memEq_of_nil rfl t2 _
@@ -298,14 +298,14 @@ theorem polyAt_run {image : Image} {b : Word} (hF : FieldAt image b)
   have u5 : u.getReg .x5 = BitVec.ofNat 64 (F + 32) := by
     rw [hu, SymState.toState_getReg]; dsimp only [paSymE.res, RegFile.get, E.eval, BinOp.eval]; rw [t2sp]; exact bv_ofNat_add F 32
   have up : u.pc = SG_PC_restore + BitVec.ofNat 64 (4 * 10) := by rw [hu, SymState.toState_pc]; dsimp only [paSymE.res, E.eval]; rfl
-  have s4 := symRun_reloc paSymR paIndR (CodeAt.sub codeAt_SG_restore 10 4 (by decide)) u up (by
+  have s4 := symRun_reloc paSymR paIndR (CodeAt.sub codeAt_HYB_restore 10 4 (by decide)) u up (by
     simp only [Result.obligs, paSymR.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, u2]
     refine ⟨?_, ?_, ?_⟩ <;> lane_acc)
   set v := paSymR.res.st.toState u _ with hv
   have vr : RegsPreserved [.x1, .x2, .x8, .x9] u v := SymState.regsPreserved rfl u _
   have vm : ∀ m, v.getMem m = u.getMem m := SymState.memEq_of_nil rfl u _
   have vp : v.pc = SG_PC_restore + BitVec.ofNat 64 (4 * 14) := by rw [hv, SymState.toState_pc]; exact bv_reloc_off _ _ _ _ (by simp [paSymR.res, E.eval])
-  have s5 := Steps.of_ret codeAt_SG_restore 14 rfl v vp
+  have s5 := Steps.of_ret codeAt_HYB_restore 14 rfl v vp
   have w1 : t2.getMem (BitVec.ofNat 64 F) = s.getReg .x1 := (m2 _).trans (by have h := SgSave.slot_at sl1 12 0 (by decide) (by decide) rfl; rw [Nat.add_zero] at h; exact h)
   have w8 : t2.getMem (BitVec.ofNat 64 (F + 8)) = s.getReg .x8 := (m2 _).trans (SgSave.slot_at sl1 11 8 (by decide) (by decide) rfl)
   have w9 : t2.getMem (BitVec.ofNat 64 (F + 16)) = s.getReg .x9 := (m2 _).trans (SgSave.slot_at sl1 10 16 (by decide) (by decide) rfl)

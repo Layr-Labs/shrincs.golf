@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.Match.Machine.NibbleTail
 
 namespace ShrincsGolfCandidate.S2769.Machine.R14Event
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
-open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Base
+open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe
 
 open ShrincsGolfCandidate.S2769.Machine.NibbleTail
 
@@ -34,22 +34,23 @@ def eventWrite (s : MachineState) : MachineState :=
 
 theorem skipEvent {img : Image} {pc : Word} (hcode : CodeAt img pc eventCode)
     (s : MachineState) (hpc : s.pc = pc) (hskip : s.getReg .x6 ≠ s.getReg .x29) :
-    Steps img s 1 1 (s.setPC (pc + 24#64)) := by
+    SafeSteps img s 1 1 (s.setPC (pc + 24#64)) := by
   have hf : fetch img s = some (.base (.BNE .x6 .x29 24#13)) := by
     rw [CodeAt.fetch_at hcode 0 _ rfl s (by simpa using hpc)]; rfl
-  refine Steps.step hf ?_ (Steps.refl _)
+  refine SafeSteps.step hf ?_ trivial (SafeSteps.refl _)
   simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, hskip, hpc, signExtend13]
 
 theorem applyEvent {img : Image} {pc : Word} (hcode : CodeAt img pc eventCode)
     (s : MachineState) (hpc : s.pc = pc) (hevent : s.getReg .x6 = s.getReg .x29)
     (hdelta : accessValid (s.getReg .x10) 1 = true)
-    (hgap : accessValid (s.getReg .x10 + 1#64) 1 = true) :
-    Steps img s 6 6 (eventWrite s) := by
+    (hgap : accessValid (s.getReg .x10 + 1#64) 1 = true)
+    (hsfd : SafeWord (s.getReg .x10)) (hsfg : SafeWord (s.getReg .x10 + 1#64)) :
+    SafeSteps img s 6 6 (eventWrite s) := by
   let s1 := s.setPC (pc + 4#64)
   have f0 : fetch img s = some (.base (.BNE .x6 .x29 24#13)) := by
     rw [CodeAt.fetch_at hcode 0 _ rfl s (by simpa using hpc)]; rfl
-  have st0 : Steps img s 1 1 s1 := by
-    refine Steps.step f0 ?_ (Steps.refl _)
+  have st0 : SafeSteps img s 1 1 s1 := by
+    refine SafeSteps.step f0 ?_ trivial (SafeSteps.refl _)
     simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, hevent, hpc, s1]
   let event := s.getReg .x10
   let delta := (s.getByte event).zeroExtend 64
@@ -57,33 +58,37 @@ theorem applyEvent {img : Image} {pc : Word} (hcode : CodeAt img pc eventCode)
   let s2 := (s.setReg .x7 delta).setPC (pc + 8#64)
   have f1 : fetch img s1 = some (.base (.LBU .x7 .x10 0#12)) := by
     rw [CodeAt.fetch_at hcode 1 _ rfl s1 (by rfl)]; rfl
-  have st1 : Steps img s1 1 1 s2 := by
+  have st1 : SafeSteps img s1 1 1 s2 := by
     have hvalid : accessValid (s1.getReg .x10 + signExtend12 0#12) 1 = true := by
       simpa [s1, signExtend12] using hdelta
-    simpa [s1, s2, delta, event, signExtend12, BitVec.add_assoc, show (4#64 : Word) + 4#64 = 8#64 from rfl] using Steps.of_lbu f1 hvalid
+    have hsf : SafeWord (s1.getReg .x10 + signExtend12 0#12) := by
+      simpa [s1, signExtend12] using hsfd
+    simpa [s1, s2, delta, event, signExtend12, BitVec.add_assoc, show (4#64 : Word) + 4#64 = 8#64 from rfl] using SafeSteps.of_lbu f1 hvalid hsf
   let s3 := ((s.setReg .x7 delta).setReg .x28 (s.getReg .x28 + delta)).setPC (pc + 12#64)
   have f2 : fetch img s2 = some (.base (.ADD .x28 .x28 .x7)) := by
     rw [CodeAt.fetch_at hcode 2 _ rfl s2 (by rfl)]; rfl
-  have st2 : Steps img s2 1 1 s3 := by
-    refine Steps.step f2 ?_ (Steps.refl _)
+  have st2 : SafeSteps img s2 1 1 s3 := by
+    refine SafeSteps.step f2 ?_ trivial (SafeSteps.refl _)
     simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, s2, s3, pc_add_const pc 8#64 4#64 12#64 rfl]
   let s4 := (s3.setReg .x29 gap).setPC (pc + 16#64)
   have f3 : fetch img s3 = some (.base (.LBU .x29 .x10 1#12)) := by
     rw [CodeAt.fetch_at hcode 3 _ rfl s3 (by rfl)]; rfl
-  have st3 : Steps img s3 1 1 s4 := by
+  have st3 : SafeSteps img s3 1 1 s4 := by
     have hvalid : accessValid (s3.getReg .x10 + signExtend12 1#12) 1 = true := by
       simpa [s3, signExtend12] using hgap
-    simpa [s4, s3, gap, event, signExtend12, pc_add_const pc 12#64 4#64 16#64 rfl] using Steps.of_lbu f3 hvalid
+    have hsf : SafeWord (s3.getReg .x10 + signExtend12 1#12) := by
+      simpa [s3, signExtend12] using hsfg
+    simpa [s4, s3, gap, event, signExtend12, pc_add_const pc 12#64 4#64 16#64 rfl] using SafeSteps.of_lbu f3 hvalid hsf
   let s5 := (s3.setReg .x29 (s.getReg .x6 + gap)).setPC (pc + 20#64)
   have f4 : fetch img s4 = some (.base (.ADD .x29 .x6 .x29)) := by
     rw [CodeAt.fetch_at hcode 4 _ rfl s4 (by rfl)]; rfl
-  have st4 : Steps img s4 1 1 s5 := by
-    refine Steps.step f4 ?_ (Steps.refl _)
+  have st4 : SafeSteps img s4 1 1 s5 := by
+    refine SafeSteps.step f4 ?_ trivial (SafeSteps.refl _)
     simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, s4, s5, s3, pc_add_const pc 16#64 4#64 20#64 rfl]
   have f5 : fetch img s5 = some (.base (.ADDI .x10 .x10 2#12)) := by
     rw [CodeAt.fetch_at hcode 5 _ rfl s5 (by rfl)]; rfl
-  have st5 : Steps img s5 1 1 (eventWrite s) := by
-    refine Steps.step f5 ?_ (Steps.refl _)
+  have st5 : SafeSteps img s5 1 1 (eventWrite s) := by
+    refine SafeSteps.step f5 ?_ trivial (SafeSteps.refl _)
     simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, s5, s3, eventWrite,
       signExtend12, event, delta, gap, hpc, pc_add_const pc 20#64 4#64 24#64 rfl]
   exact (((((st0.trans st1).trans st2).trans st3).trans st4).trans st5)
@@ -92,7 +97,7 @@ end ShrincsGolfCandidate.S2769.Machine.R14Event
 
 namespace ShrincsGolfCandidate.S2769.Machine.R14Event
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
-open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Base
+open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe
 open ShrincsGolfCandidate.S2769.Machine.NibbleTail
 
 def eventAddr : Nat → Nat
@@ -166,10 +171,10 @@ theorem eventCycles_eq (addr : Nat) :
 
 theorem eventTransition {img : Image} {pc : Word} (hcode : CodeAt img pc eventCode)
     (s : MachineState) (hpc : s.pc = pc) (src addr : Nat)
-    (hs : src + 14 ≤ MEMORY_BYTES) (ha : addr < MEMORY_BYTES) (hSent : addr ≠ eventAddr 7)
+    (hslo : VM_HI ≤ src) (hs : src + 14 ≤ MEMORY_BYTES) (ha : addr < MEMORY_BYTES) (hSent : addr ≠ eventAddr 7)
     (h6 : s.getReg .x6 = BitVec.ofNat 64 addr) (he : EventState src addr s)
     (hsData : ∀ i < 14, s.getByte (BitVec.ofNat 64 (src + i)) = eventData.getD i 0#8) :
-    ∃ t, Steps img s (eventCycles addr) (eventCycles addr) t ∧ t.pc = pc + 24#64 ∧
+    ∃ t, SafeSteps img s (eventCycles addr) (eventCycles addr) t ∧ t.pc = pc + 24#64 ∧
       EventState src (addr + 1) t ∧ t.getReg .x28 = s.getReg .x28 + deltaAt addr ∧
       RegsPreserved [.x7, .x10, .x28, .x29] s t ∧ ∀ w, t.getMem w = s.getMem w := by
   obtain ⟨h10, h29⟩ := he
@@ -193,7 +198,11 @@ theorem eventTransition {img : Image} {pc : Word} (hcode : CodeAt img pc eventCo
     have hd := hsData (2 * cursor addr) (by omega)
     have hg := hsData (2 * cursor addr + 1) (by omega)
     have nxt : cursor (addr + 1) = cursor addr + 1 := by rw [cursor_step, if_pos hh]
-    refine ⟨eventWrite s, by rw [eventCycles, if_pos hh]; exact applyEvent hcode s hpc dst vd vg,
+    refine ⟨eventWrite s, by
+        rw [eventCycles, if_pos hh]
+        exact applyEvent hcode s hpc dst vd vg
+          (Or.inr (by rw [h10, bv_ofNat_toNat_of_lt (by unfold MEMORY_BYTES at hs; omega)]; omega))
+          (Or.inr (by rw [ptr, bv_ofNat_toNat_of_lt (by unfold MEMORY_BYTES at hs; omega)]; omega)),
       by simp [eventWrite, hpc], ⟨?_, ?_⟩, ?_, ?_, ?_⟩
     · simp [eventWrite, h10, nxt]
       rw [← BitVec.ofNat_add]
@@ -234,7 +243,7 @@ end ShrincsGolfCandidate.S2769.Machine.R14Event
 
 namespace ShrincsGolfCandidate.S2769.Machine.R14Event
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
-open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Base
+open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe
 open ShrincsGolfCandidate.S2769.Machine.NibbleTail
 
 def bitCode : List (BitVec 32) :=
@@ -252,10 +261,10 @@ private theorem indepTail : allPcIndep tailCode = true := rfl
 
 theorem bitStep {img : Image} {pc : Word} (hcode : CodeAt img pc bitCode)
     (s : MachineState) (hpc : s.pc = pc) (src addr : Nat)
-    (hs : src + 14 ≤ MEMORY_BYTES) (ha : addr < MEMORY_BYTES) (hSent : addr ≠ eventAddr 7)
+    (hslo : VM_HI ≤ src) (hs : src + 14 ≤ MEMORY_BYTES) (halo : VM_HI ≤ addr) (ha : addr < MEMORY_BYTES) (hSent : addr ≠ eventAddr 7)
     (h6 : s.getReg .x6 = BitVec.ofNat 64 addr) (he : EventState src addr s)
     (hsData : ∀ i < 14, s.getByte (BitVec.ofNat 64 (src + i)) = eventData.getD i 0#8) :
-    ∃ t, Steps img s (6 + eventCycles addr) (6 + eventCycles addr) t ∧
+    ∃ t, SafeSteps img s (6 + eventCycles addr) (6 + eventCycles addr) t ∧
       t.pc = (if s.getReg .x5 >>> 1 = s.getReg .x17 then pc + 48#64 else pc) ∧
       t.getReg .x6 = BitVec.ofNat 64 (addr + 1) ∧
       t.getReg .x5 = s.getReg .x5 >>> 1 ∧
@@ -264,7 +273,7 @@ theorem bitStep {img : Image} {pc : Word} (hcode : CodeAt img pc bitCode)
       ∀ a, t.getMem a =
         (s.setByte (BitVec.ofNat 64 addr) ((t.getReg .x28).truncate 8)).getMem a := by
   have pcode : CodeAt img pc prepCode := by simpa [prepCode] using CodeAt.sub hcode 0 2 (by decide)
-  have stP := symRun_reloc bitPrep indepPrep pcode s hpc trivial
+  have stP := symRun_safe_reloc bitPrep indepPrep pcode s hpc trivial
   let u := bitPrep.res.st.toState s (bitPrep.res.pc.eval s + (pc - 0x1000#64))
   have pU : u.pc = pc + 8#64 := by
     change 4104#64 + (pc - 0x1000#64) = _
@@ -274,7 +283,7 @@ theorem bitStep {img : Image} {pc : Word} (hcode : CodeAt img pc bitCode)
   have u28 : u.getReg .x28 = s.getReg .x28 + (s.getReg .x5 &&& 1#64) := rfl
   have ecode : CodeAt img (pc + 8#64) eventCode := CodeAt.sub hcode 2 6 (by decide)
   have heU : EventState src addr u := ⟨(rU _ (by decide)).trans he.1, (rU _ (by decide)).trans he.2⟩
-  obtain ⟨v, stE, pV, heV, v28, rV, mV⟩ := eventTransition ecode u pU src addr hs ha hSent
+  obtain ⟨v, stE, pV, heV, v28, rV, mV⟩ := eventTransition ecode u pU src addr hslo hs ha hSent
     ((rU _ (by decide)).trans h6) heU (fun i hi => (getByte_of_memEq mU _).trans (hsData _ hi))
   have hpcV : v.pc = pc + 32#64 := pV.trans (pc_add_const pc 8#64 24#64 32#64 rfl)
   have h6V : v.getReg .x6 = BitVec.ofNat 64 addr := (rV _ (by decide)).trans ((rU _ (by decide)).trans h6)
@@ -285,14 +294,15 @@ theorem bitStep {img : Image} {pc : Word} (hcode : CodeAt img pc bitCode)
     exact ha
   have fS : fetch img v = some (.base (.SB .x6 .x28 0#12)) := by
     rw [CodeAt.fetch_at hcode 8 _ rfl v hpcV]; rfl
-  have stS := Steps.of_sb fS hv
+  have stS := SafeSteps.of_sb fS hv
+    (Or.inr (by rw [h6V, show signExtend12 0#12 = 0#64 from rfl, BitVec.add_zero, bv_ofNat_toNat_of_lt (by unfold MEMORY_BYTES at ha; omega)]; exact halo))
   let w := (v.setByte (v.getReg .x6 + signExtend12 0#12) ((v.getReg .x28).truncate 8)).setPC (v.pc + 4#64)
   have pW : w.pc = pc + 36#64 := by
     change v.pc + 4#64 = _
     rw [hpcV, pc_add_const pc 32#64 4#64 36#64 rfl]
   have rW : RegsPreserved [] v w := fun _ _ => rfl
   have tcode : CodeAt img (pc + 36#64) tailCode := CodeAt.sub hcode 9 3 (by decide)
-  have stT := symRun_reloc bitTail indepTail tcode w pW trivial
+  have stT := symRun_safe_reloc bitTail indepTail tcode w pW trivial
   let t := bitTail.res.st.toState w (bitTail.res.pc.eval w + (pc + 36#64 - 0x1000#64))
   have rT : RegsPreserved [.x5, .x6] w t := SymState.regsPreserved (by decide) w _
   have mT : ∀ a, t.getMem a = w.getMem a := fun _ => rfl
@@ -301,7 +311,7 @@ theorem bitStep {img : Image} {pc : Word} (hcode : CodeAt img pc bitCode)
   have t28 : t.getReg .x28 = v.getReg .x28 := (rT _ (by decide)).trans (rW _ (by decide))
   have joined := (((stP.trans stE).trans stS).trans stT)
   have H : 2 + eventCycles addr + 1 + 3 = 6 + eventCycles addr := by omega
-  refine ⟨t, Steps.of_eq joined H H, ?_, ?_, ?_, (t28.trans v28).trans (by rw [u28]), ?_, ?_, ?_⟩
+  refine ⟨t, SafeSteps.of_eq joined H H, ?_, ?_, ?_, (t28.trans v28).trans (by rw [u28]), ?_, ?_, ?_⟩
   · have raw : t.pc =
         (if ((w.getReg .x5 >>> 1) != w.getReg .x17) = true then 4060#64 else 4108#64) +
           (pc + 36#64 - 0x1000#64) := by
@@ -335,7 +345,7 @@ end ShrincsGolfCandidate.S2769.Machine.R14Event
 
 namespace ShrincsGolfCandidate.S2769.Machine.R14Event
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
-open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Base
+open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe
 open ShrincsGolfCandidate.S2769.Machine.NibbleTail
 
 private abbrev clobBit : List Reg := [.x5, .x6, .x7, .x10, .x28, .x29]
@@ -360,7 +370,7 @@ def byteCycles (base i n : Nat) : Nat :=
   7 * n + 5 * (cursor (base + i + n) - cursor (base + i))
 
 theorem byteLoop {img : Image} {pc : Word} (hcode : CodeAt img pc bitCode)
-    (src base : Nat) (mask : Byte) (start : Word) (hs : src + 14 ≤ MEMORY_BYTES)
+    (src base : Nat) (mask : Byte) (start : Word) (hblo : VM_HI ≤ base) (hs : src + 14 ≤ MEMORY_BYTES)
     (hb : base + 8 ≤ src) (hal : base % 8 = 0)
     (hSent : eventAddr 7 < base ∨ base + 8 ≤ eventAddr 7) :
     ∀ (n i : Nat) (s : MachineState), 0 < n → i + n = 8 → s.pc = pc →
@@ -369,7 +379,7 @@ theorem byteLoop {img : Image} {pc : Word} (hcode : CodeAt img pc bitCode)
     EventState src (base + i) s →
     (∀ j < 14, s.getByte (BitVec.ofNat 64 (src + j)) = eventData.getD j 0#8) →
     (∀ j < i, s.getByte (BitVec.ofNat 64 (base + j)) = (byteAccum mask base start (j + 1)).truncate 8) →
-    ∃ t, Steps img s (byteCycles base i n) (byteCycles base i n) t ∧ t.pc = pc + 48#64 ∧
+    ∃ t, SafeSteps img s (byteCycles base i n) (byteCycles base i n) t ∧ t.pc = pc + 48#64 ∧
       t.getReg .x6 = BitVec.ofNat 64 (base + 8) ∧ t.getReg .x28 = byteAccum mask base start 8 ∧
       EventState src (base + 8) t ∧ RegsPreserved clobBit s t ∧
       (∀ j < 8, t.getByte (BitVec.ofNat 64 (base + j)) = (byteAccum mask base start (j + 1)).truncate 8) ∧
@@ -381,7 +391,7 @@ theorem byteLoop {img : Image} {pc : Word} (hcode : CodeAt img pc bitCode)
     intro i s hn hi hp h6 h5 h17 h28 he hd hout
     have ha : base + i < MEMORY_BYTES := by omega
     have sent : base + i ≠ eventAddr 7 := by rcases hSent with h | h <;> omega
-    obtain ⟨u, st, up, u6, u5, u28, eu, ru, mu⟩ := bitStep hcode s hp src (base + i) hs ha sent h6 he hd
+    obtain ⟨u, st, up, u6, u5, u28, eu, ru, mu⟩ := bitStep hcode s hp src (base + i) (by omega) hs (by omega) ha sent h6 he hd
     have a1 : base + i + 1 = base + (i + 1) := by omega
     rw [a1] at u6 eu
     have shift : maskShift mask i >>> 1 = maskShift mask (i + 1) := by
@@ -427,7 +437,7 @@ theorem byteLoop {img : Image} {pc : Word} (hcode : CodeAt img pc bitCode)
       have hh := (maskShift_marker mask (i + 1) (by omega)).2 hi8
       rw [if_pos hh] at up
       rw [hi8] at u6 eu u28 uOut
-      refine ⟨u, Steps.of_eq st ?_ ?_, up, u6, u28, eu, ru, uOut, uMem⟩ <;>
+      refine ⟨u, SafeSteps.of_eq st ?_ ?_, up, u6, u28, eu, ru, uOut, uMem⟩ <;>
         simpa [byteCycles] using costSplit
     | succ n =>
       have hh : maskShift mask (i + 1) ≠ 1#64 := fun h =>
@@ -435,14 +445,14 @@ theorem byteLoop {img : Image} {pc : Word} (hcode : CodeAt img pc bitCode)
       rw [if_neg hh] at up
       obtain ⟨t, stT, tp, t6, t28, te, tr, tout, tm⟩ := ih (i + 1) u (by omega) (by omega)
         up u6 u5 ((ru _ (by decide)).trans h17) u28 eu uData uOut
-      exact ⟨t, Steps.of_eq (st.trans stT) costSplit costSplit, tp, t6, t28, te,
+      exact ⟨t, SafeSteps.of_eq (st.trans stT) costSplit costSplit, tp, t6, t28, te,
         ru.trans tr (fun _ h => h) (fun _ h => h), tout, fun a ha => (tm a ha).trans (uMem a ha)⟩
 
 end ShrincsGolfCandidate.S2769.Machine.R14Event
 
 namespace ShrincsGolfCandidate.S2769.Machine.R14Event
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
-open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Base
+open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe
 open ShrincsGolfCandidate.S2769.Machine.NibbleTail
 
 private abbrev clobTable : List Reg := [.x2, .x5, .x6, .x7, .x10, .x28, .x29]
@@ -480,7 +490,7 @@ private theorem shift0 (b : Byte) : b.zeroExtend 64 ||| 256#64 = maskShift b 0 :
 
 theorem tableLoop {img : Image} {pc : Word} (hcode : CodeAt img pc tableCode)
     (src masksBase base : Nat) (masks : Nat → Byte)
-    (hs : src + 14 ≤ MEMORY_BYTES) (hm : masksBase + 32 ≤ MEMORY_BYTES)
+    (hblo : VM_HI ≤ base) (hs : src + 14 ≤ MEMORY_BYTES) (hm : masksBase + 32 ≤ MEMORY_BYTES)
     (hSrc : base + 256 ≤ src) (hMasks : base + 256 ≤ masksBase)
     (hal : base % 8 = 0) (hSent : eventAddr 7 < base ∨ base + 256 ≤ eventAddr 7) :
     ∀ n j (s : MachineState), 0 < n → j + n = 32 →
@@ -491,7 +501,7 @@ theorem tableLoop {img : Image} {pc : Word} (hcode : CodeAt img pc tableCode)
     (∀ i < 14, s.getByte (BitVec.ofNat 64 (src + i)) = eventData.getD i 0#8) →
     (∀ i < 32, s.getByte (BitVec.ofNat 64 (masksBase + i)) = masks i) →
     (∀ k < j, ∀ i < 8, s.getByte (BitVec.ofNat 64 (base + 8 * k + i)) = tableCell masks base k i) →
-    ∃ t, Steps img s (tableCycles base j n) (tableCycles base j n) t ∧ t.pc = pc + 64#64 ∧
+    ∃ t, SafeSteps img s (tableCycles base j n) (tableCycles base j n) t ∧ t.pc = pc + 64#64 ∧
       t.getReg .x2 = BitVec.ofNat 64 (masksBase + 32) ∧ t.getReg .x6 = BitVec.ofNat 64 (base + 256) ∧
       EventState src (base + 256) t ∧ RegsPreserved clobTable s t ∧
       (∀ k < 32, ∀ i < 8, t.getByte (BitVec.ofNat 64 (base + 8 * k + i)) = tableCell masks base k i) ∧
@@ -511,7 +521,8 @@ theorem tableLoop {img : Image} {pc : Word} (hcode : CodeAt img pc tableCode)
       rw [bv_ofNat_toNat_of_lt (by unfold MEMORY_BYTES at hm; omega)]
       omega
     let a := (s.setReg .x5 ((s.getByte (s.getReg .x2 + signExtend12 0#12)).zeroExtend 64)).setPC (s.pc + 4#64)
-    have stL : Steps img s 1 1 a := Steps.of_lbu fL vL
+    have stL : SafeSteps img s 1 1 a := SafeSteps.of_lbu fL vL
+      (Or.inr (by rw [hs2, bv_ofNat_toNat_of_lt (by unfold MEMORY_BYTES at hm; omega)]; omega))
     have ap : a.pc = pc + 4#64 := by simp [a, hpc]
     have a5 : a.getReg .x5 = (masks j).zeroExtend 64 := by simp [a, hs2, hdata j (by omega)]
     have ar : RegsPreserved [.x5] s a := fun r hr => by
@@ -519,7 +530,7 @@ theorem tableLoop {img : Image} {pc : Word} (hcode : CodeAt img pc tableCode)
       simp [hr]
     have am : ∀ w, a.getMem w = s.getMem w := fun _ => rfl
     have pcode : CodeAt img (pc + 4#64) readMaskTail := CodeAt.sub hcode 1 2 (by decide)
-    have stP := symRun_reloc readMask (by decide) pcode a ap trivial
+    have stP := symRun_safe_reloc readMask (by decide) pcode a ap trivial
     let b := readMask.res.st.toState a (readMask.res.pc.eval a + (pc + 4#64 - 0x1000#64))
     have bp : b.pc = pc + 12#64 := by
       exact pc_reloc pc 4104#64 4#64 12#64 (by decide)
@@ -540,7 +551,7 @@ theorem tableLoop {img : Image} {pc : Word} (hcode : CodeAt img pc tableCode)
       rcases hSent with h | h <;> omega
     have bE : EventState src off b := ⟨(br _ (by decide)).trans he.1, (br _ (by decide)).trans he.2⟩
     obtain ⟨v, stB, vp, v6, v28, ve, vr, vout, vm⟩ := byteLoop bcode src off (masks j)
-      (tableAccum masks base j) hs (by dsimp [off]; omega) (by dsimp [off]; omega) hbSent 8 0 b
+      (tableAccum masks base j) (by dsimp [off]; omega) hs (by dsimp [off]; omega) (by dsimp [off]; omega) hbSent 8 0 b
       (by decide) (by decide) bp (by simpa using (br _ (by decide)).trans h6) b5
       ((br _ (by decide)).trans h17) ((br _ (by decide)).trans h28)
       (by simpa using bE) (fun i hi => (getByte_of_memEq bm _).trans (hd i hi)) (by simp)
@@ -548,7 +559,7 @@ theorem tableLoop {img : Image} {pc : Word} (hcode : CodeAt img pc tableCode)
     rw [vNext] at v6 ve
     have vp' : v.pc = pc + 60#64 := vp.trans (pc_add_const pc 12#64 48#64 60#64 rfl)
     have tcode : CodeAt img (pc + 60#64) tableBranch := CodeAt.sub hcode 15 1 (by decide)
-    have stT := symRun_reloc repeatTable (by decide) tcode v vp' trivial
+    have stT := symRun_safe_reloc repeatTable (by decide) tcode v vp' trivial
     let t := repeatTable.res.st.toState v (repeatTable.res.pc.eval v + (pc + 60#64 - 0x1000#64))
     have tr0 : RegsPreserved [] v t := SymState.regsPreserved (by decide) v _
     have trB : RegsPreserved clobTable s v := br.trans vr (by decide) (by decide)
@@ -588,7 +599,7 @@ theorem tableLoop {img : Image} {pc : Word} (hcode : CodeAt img pc tableCode)
       omega
     have subFrame (w : Word) (hw : w.toNat < base ∨ base + 256 ≤ w.toNat) :
         t.getMem w = s.getMem w := tm w (by dsimp [off]; omega)
-    have stAll : Steps img s (1 + 2 + byteCycles off 0 8 + 1) (1 + 2 + byteCycles off 0 8 + 1) t :=
+    have stAll : SafeSteps img s (1 + 2 + byteCycles off 0 8 + 1) (1 + 2 + byteCycles off 0 8 + 1) t :=
       ((stL.trans stP).trans stB).trans stT
     have costSplit : 1 + 2 + byteCycles off 0 8 + 1 + tableCycles base (j + 1) n =
         tableCycles base j (n + 1) := by
@@ -606,7 +617,7 @@ theorem tableLoop {img : Image} {pc : Word} (hcode : CodeAt img pc tableCode)
         simpa [pc_reloc pc 4100#64 60#64 64#64 (by decide)] using tp_raw
       have cost0 : tableCycles base (j + 1) 0 = 0 := by rw [heq]; simp [tableCycles]
       rw [cost0, Nat.add_zero] at costSplit
-      exact ⟨t, Steps.of_eq stAll costSplit costSplit, tp, t2, t6, tE, tr, tOut, subFrame⟩
+      exact ⟨t, SafeSteps.of_eq stAll costSplit costSplit, tp, t2, t6, tE, tr, tOut, subFrame⟩
     | succ n =>
       have hne : BitVec.ofNat 64 (base + 8 * (j + 1)) ≠ BitVec.ofNat 64 (base + 256) :=
         ofNat_ne (by omega) (by unfold MEMORY_BYTES at hm; omega) (by unfold MEMORY_BYTES at hm; omega)
@@ -616,14 +627,14 @@ theorem tableLoop {img : Image} {pc : Word} (hcode : CodeAt img pc tableCode)
         tp t2 t6 ((tr _ (by decide)).trans h17) t28 ((tr _ (by decide)).trans h30) tE
         (fun i hi => (srcUnder src i hSrc (by omega)).trans (hd i hi))
         (fun i hi => (srcUnder masksBase i hMasks (by omega)).trans (hdata i hi)) tOut
-      exact ⟨u, Steps.of_eq (stAll.trans stU) costSplit costSplit, up, u2, u6, ue,
+      exact ⟨u, SafeSteps.of_eq (stAll.trans stU) costSplit costSplit, up, u2, u6, ue,
         tr.trans ur (fun _ h => h) (fun _ h => h), uout, fun a ha => (um a ha).trans (subFrame a ha)⟩
 
 end ShrincsGolfCandidate.S2769.Machine.R14Event
 
 namespace ShrincsGolfCandidate.S2769.Machine.R14Event
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
-open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Base
+open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe
 open ShrincsGolfCandidate.S2769.Machine.NibbleTail
 
 def tableEntryCode : List (BitVec 32) := [0x011f9463#32, 0x97020313#32]
@@ -643,12 +654,12 @@ theorem enterTable {img : Image} {pc : Word} (hcode : CodeAt img pc tableEntryCo
     (s : MachineState) (hpc : s.pc = pc) (k : Nat) (hk : 1 ≤ k ∧ k ≤ 4)
     (h31 : s.getReg .x31 = BitVec.ofNat 64 k) (h17 : s.getReg .x17 = 1#64)
     (h4 : s.getReg .x4 = 0x1000000#64) :
-    ∃ t, Steps img s (entryCycles k) (entryCycles k) t ∧ t.pc = pc + 8#64 ∧
+    ∃ t, SafeSteps img s (entryCycles k) (entryCycles k) t ∧ t.pc = pc + 8#64 ∧
       t.getReg .x6 = (if k = 1 then 0xfff970#64 else s.getReg .x6) ∧
       RegsPreserved [.x6] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have selectCode : CodeAt img pc tableSelect := by
     simpa [tableSelect] using CodeAt.sub hcode 0 1 (by decide)
-  have st := symRun_reloc selectTable (by decide) selectCode s hpc trivial
+  have st := symRun_safe_reloc selectTable (by decide) selectCode s hpc trivial
   let u := selectTable.res.st.toState s (selectTable.res.pc.eval s + (pc - 0x1000#64))
   have ur : RegsPreserved [] s u := SymState.regsPreserved (by decide) s _
   have um : ∀ a, u.getMem a = s.getMem a := fun _ => rfl
@@ -666,11 +677,11 @@ theorem enterTable {img : Image} {pc : Word} (hcode : CodeAt img pc tableEntryCo
   by_cases h : k = 1
   · rw [if_pos h] at up
     have loadCode : CodeAt img (pc + 4#64) setMtBase := CodeAt.sub hcode 1 1 (by decide)
-    have stM := symRun_reloc loadMtBase (by decide) loadCode u up trivial
+    have stM := symRun_safe_reloc loadMtBase (by decide) loadCode u up trivial
     let t := loadMtBase.res.st.toState u (loadMtBase.res.pc.eval u + (pc + 4#64 - 0x1000#64))
     have tr : RegsPreserved [.x6] u t := SymState.regsPreserved (by decide) u _
     have tc : entryCycles k = 2 := if_pos h
-    refine ⟨t, Steps.of_eq (st.trans stM) tc.symm tc.symm, ?_, ?_,
+    refine ⟨t, SafeSteps.of_eq (st.trans stM) tc.symm tc.symm, ?_, ?_,
       ur.trans tr (by decide) (by decide), fun a => um a⟩
     · change 4100#64 + (pc + 4#64 - 0x1000#64) = _
       bv_omega
@@ -680,13 +691,13 @@ theorem enterTable {img : Image} {pc : Word} (hcode : CodeAt img pc tableEntryCo
       decide
   · rw [if_neg h] at up ⊢
     have tc : entryCycles k = 1 := if_neg h
-    exact ⟨u, Steps.of_eq st tc.symm tc.symm, up, ur _ (by decide), ur.mono (by decide), um⟩
+    exact ⟨u, SafeSteps.of_eq st tc.symm tc.symm, up, ur _ (by decide), ur.mono (by decide), um⟩
 
 theorem setupTable {img : Image} {pc : Word} (hcode : CodeAt img pc tableSetupCode)
     (s : MachineState) (hpc : s.pc = pc) :
-    ∃ t, Steps img s 2 2 t ∧ t.pc = pc + 8#64 ∧ t.getReg .x28 = 0#64 ∧
+    ∃ t, SafeSteps img s 2 2 t ∧ t.pc = pc + 8#64 ∧ t.getReg .x28 = 0#64 ∧
       t.getReg .x30 = s.getReg .x6 + 256#64 ∧ RegsPreserved [.x28, .x30] s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  have st := symRun_reloc tableSetup (by decide) hcode s hpc trivial
+  have st := symRun_safe_reloc tableSetup (by decide) hcode s hpc trivial
   let t := tableSetup.res.st.toState s (tableSetup.res.pc.eval s + (pc - 0x1000#64))
   refine ⟨t, st, ?_, rfl, rfl, SymState.regsPreserved (by decide) s _, fun _ => rfl⟩
   change 4104#64 + (pc - 0x1000#64) = _
@@ -695,10 +706,10 @@ theorem setupTable {img : Image} {pc : Word} (hcode : CodeAt img pc tableSetupCo
 theorem finishTable {img : Image} {pc : Word} (hcode : CodeAt img pc tableEndCode)
     (s : MachineState) (hpc : s.pc = pc) (k : Nat) (hk : 1 ≤ k ∧ k ≤ 4)
     (h31 : s.getReg .x31 = BitVec.ofNat 64 k) :
-    ∃ t, Steps img s 2 2 t ∧ t.pc = (if k = 1 then pc + 8#64 else pc - 80#64) ∧
+    ∃ t, SafeSteps img s 2 2 t ∧ t.pc = (if k = 1 then pc + 8#64 else pc - 80#64) ∧
       t.getReg .x31 = BitVec.ofNat 64 (k - 1) ∧ RegsPreserved [.x31] s t ∧
       ∀ a, t.getMem a = s.getMem a := by
-  have st := symRun_reloc countTable (by decide) hcode s hpc trivial
+  have st := symRun_safe_reloc countTable (by decide) hcode s hpc trivial
   let t := countTable.res.st.toState s (countTable.res.pc.eval s + (pc - 0x1000#64))
   have kin : k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 := by omega
   have u31 : s.getReg .x31 + 0xffffffffffffffff#64 = BitVec.ofNat 64 (k - 1) := by

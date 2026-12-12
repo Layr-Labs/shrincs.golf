@@ -1,5 +1,7 @@
 import ShrincsGolfCandidate.Match.Machine.ImgSign
 import ShrincsGolfCandidate.Match.Machine.TreeLeafLay
+import ShrincsGolfCandidate.Match.Machine.VmSignSpec
+import ShrincsGolfCandidate.Match.Machine.VmHybrid
 import ShrincsGolfCandidate.Match.Machine.Rod
 import ShrincsGolfCandidate.Match.BudGen
 import ShrincsGolfCandidate.Match.SearchUP
@@ -37,6 +39,15 @@ open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2769.Machine.VmHybrid ShrincsGolfCandidate.S2769.Machine.Vm VmSg
+
+/-- The unpacked predecoded cold bytecode uops table is in `[0xe00000, 0xe00000 + 8 * 903)` and guest `x0` slot `0xe08000` is zero. -/
+def SgUopsAt (s : MachineState) : Prop :=
+  s.getMem 0xe08000#64 = 0#64 ∧
+  ∀ i < sgUops64.length, s.getMem (BitVec.ofNat 64 (0xe00000 + 8 * i)) = vmPredecode vmSgJtab (sgUops64.getD i 0#64)
+
+/-- VM private register-file (non-zero regs) + callee-save area touched by cold calls (disjoint from uops table and `x0`). -/
+abbrev VM_SCRATCH : Nat × Nat := (0xe08008, 0xe08130)
 
 set_option maxRecDepth 8000
 
@@ -156,7 +167,7 @@ def MsUSpec : Prop :=
     (∀ i, tip0 l ≤ i → i < 2 * tip0 l → NodeAt s (heap + BitVec.ofNat 64 (64 * i)) (msLv (htCtx l tree nds) (htHeight l) i).1 ∧
       NodeAt s (heap + BitVec.ofNat 64 (64 * i + 32)) (msLv (htCtx l tree nds) (htHeight l) i).2) →
     StackMS s 192 → s.getReg .x10 = tab → s.getReg .x11 = heap → s.getReg .x12 = BitVec.ofNat 64 tree →
-    SimRun signImage s (fullUP (upCtx (htCtx l tree nds) (htHeight l) (l + 1) tr lf) (accU (skipOK (l + 1)) (l + 1) cr) (htShape l) (htHeight l))
+    SimRun hybridSignImage s (fullUP (upCtx (htCtx l tree nds) (htHeight l) (l + 1) tr lf) (accU (skipOK (l + 1)) (l + 1) cr) (htShape l) (htHeight l))
       (msCyc l + PC * mTop l + (mTop l + (htShape l).hard)) (fun u r cst =>
       Ret s u callerClob (uMem ++ [(heap.toNat + 64, heap.toNat + 64 * tip0 l), (MS_STATE, MS_TAB_END), stk s 192]) ∧
       Cost cst (msCyc l + PC * mTop l) (mTop l + (htShape l).hard) ∧
@@ -195,7 +206,7 @@ def MsUFSpec : Prop :=
     (∀ i, tip0 u ≤ i → i < 2 * tip0 u → NodeAt s (heap + BitVec.ofNat 64 (64 * i)) (msLv (ftsCtx pos tops) u i).1 ∧
       NodeAt s (heap + BitVec.ofNat 64 (64 * i + 32)) (msLv (ftsCtx pos tops) u i).2) →
     StackMS s 192 → s.getReg .x10 = tab → s.getReg .x11 = heap → s.getReg .x12 = BitVec.ofNat 64 pos →
-    SimRun signImage s (fullUP (upCtx (ftsCtx pos tops) u 0 tr lf) (accU (skipOK 0) 0 cr) (ftsShape u) u)
+    SimRun hybridSignImage s (fullUP (upCtx (ftsCtx pos tops) u 0 tr lf) (accU (skipOK 0) 0 cr) (ftsShape u) u)
       (msCyc 4 + PC * mTop 4 + (mTop 4 + (ftsShape u).hard)) (fun t r cst =>
       Ret s t callerClob (uMem ++ [(heap.toNat + 64, heap.toNat + 64 * tip0 u), (MS_STATE, MS_TAB_END), stk s 192]) ∧
       Cost cst (msCyc 4 + PC * mTop 4) (mTop 4 + (ftsShape u).hard) ∧
@@ -205,17 +216,18 @@ def MsUFSpec : Prop :=
 
 /-! ### One tree -/
 
-/-- Own cycles of the leaves of a tree, and all its blocks. -/
-def trCyc (l : Nat) : Nat := nGrps l * 226173 + 1000
+/-- Own cycles of the leaves of a tree, and all its blocks (hybrid VM). -/
+def trCyc (l : Nat) : Nat := nGrps l * 231460 + 1600
 def trBl (l : Nat) : Nat := nGrps l * (4 * (htL l * (htW l - 1) + 2) + 5) + (htShape l).hard
 
 /-- A leaf number or -1. The same as `optReg` (`S2795/Machine/TreeAll.lean`). -/
 def optR (o : Option Nat) : Word := match o with | none => -1 | some x => BitVec.ofNat 64 x
 
 /-- `ht_tree`: a0 = layer, a1 = tree, a2 = heap, a3 = known leaf (node at `ADDR_AUTH0`, coefficients at `ADDR_COEF_B`) or -1, a4 = leaf to open or -1,
-a5 = metadata row, a6 = table of the search. For the top tree; for trees 0 to 2 see `HtTreeUSpec`. -/
+a5 = metadata row, a6 = table of the search. Native-callable stub spec for the top tree. -/
 def HtTreeSpec3 (image : Image) (pc : Word) : Prop :=
   ∀ (s : MachineState) (seed : BitVec 128) (l tree : Nat) (pre : Option Pre) (opn : Option Nat) (ds : List Nat) (heap m tab : Word), s.pc = pc → s.getReg .x3 = 0x1000#64 → l = 3 → tree < 2 ^ 64 →
+    SgUopsAt s →
     (heap = ADDR_L3_HEAP ∨ heap = ADDR_HT_HEAP) → MetaAt s m l → m.toNat % 8 = 0 → (s.getReg .x2).toNat ≤ m.toNat → m.toNat + 128 ≤ MEMORY_BYTES →
     MsTabAt s tab l → tab.toNat % 8 = 0 → (s.getReg .x2).toNat ≤ tab.toNat → tab.toNat + 640 ≤ MEMORY_BYTES → SkSeedInMem s seed →
     (∀ p, pre = some p → p.lf < htN l ∧ InLeaf l p.nd ∧ NodeAt s ADDR_AUTH0 p.nd ∧ CoefAt s ADDR_COEF_B p.coefs) →
@@ -226,15 +238,15 @@ def HtTreeSpec3 (image : Image) (pc : Word) : Prop :=
     SimRun image s (htTreeS searchP seed l tree pre ds) (trCyc l + msCyc l + trBl l) (fun t r c =>
       Ret s t callerClob [(0x1000, 0x1060), (0x1600, 0x1780), (0x3600, 0x38d0), (0x4000, 0x40a0), (0x4100, 0x4228),
         if opn = none then (0, 0) else (slotA (1 + htChainOff l), slotA (1 + htChainOff (l + 1))),
-        (heap.toNat + 64, heap.toNat + 64 * 2 ^ htHeight l), (MS_STATE, MS_TAB_END), stk s 272] ∧
+        (heap.toNat + 64, heap.toNat + 64 * 2 ^ htHeight l), (MS_STATE, MS_TAB_END), stk s 272, VM_SCRATCH] ∧
       Cost c (trCyc l + msCyc l) (trBl l) ∧ LeavesAt t heap l r.nds ∧
       (∀ lf, opn = some lf → ∀ c < htL l, NodeAt t (BitVec.ofNat 64 (slotA (1 + htChainOff l + c))) ((r.mids.getD lf []).getD c 0)) ∧
       match r.top with
       | none => t.getReg .x10 = 0#64
       | some p => t.getReg .x10 = 1#64 ∧ PairAt t heap (htShape l) p)
 
-/-- `HtTreeSpec3` for the keygen routine: it restores `ra` only, so `sp` and the registers `x8, x9, x18 … x25` are not kept. -/
-def HtTreeSpecK (image : Image) (pc : Word) : Prop :=
+/-- Cold VM spec for `ht_tree` on the top tree (leaves 100 cycles headroom for `VM_ENTER`/`VM_EXIT`). -/
+def HtTreeSpec3Cold (pc : Word) : Prop :=
   ∀ (s : MachineState) (seed : BitVec 128) (l tree : Nat) (pre : Option Pre) (opn : Option Nat) (ds : List Nat) (heap m tab : Word), s.pc = pc → s.getReg .x3 = 0x1000#64 → l = 3 → tree < 2 ^ 64 →
     (heap = ADDR_L3_HEAP ∨ heap = ADDR_HT_HEAP) → MetaAt s m l → m.toNat % 8 = 0 → (s.getReg .x2).toNat ≤ m.toNat → m.toNat + 128 ≤ MEMORY_BYTES →
     MsTabAt s tab l → tab.toNat % 8 = 0 → (s.getReg .x2).toNat ≤ tab.toNat → tab.toNat + 640 ≤ MEMORY_BYTES → SkSeedInMem s seed →
@@ -243,17 +255,17 @@ def HtTreeSpecK (image : Image) (pc : Word) : Prop :=
     (∀ c, ds.getD c 0 < htW l) → StackMS s 272 →
     s.getReg .x10 = BitVec.ofNat 64 l → s.getReg .x11 = BitVec.ofNat 64 tree → s.getReg .x12 = heap → s.getReg .x13 = optR (pre.map Pre.lf) →
     s.getReg .x14 = optR opn → s.getReg .x15 = m → s.getReg .x16 = tab →
-    SimRun image s (htTreeS searchP seed l tree pre ds) (trCyc l + msCyc l + trBl l) (fun t r c =>
-      Ret s t (callerClob ++ [Reg.x2, Reg.x8, Reg.x9, Reg.x18, Reg.x19, Reg.x20, Reg.x21, Reg.x22, Reg.x23, Reg.x24, Reg.x25, Reg.x26, Reg.x27]) [(0x1000, 0x1060), (0x1600, 0x1780), (0x3600, 0x38d0), (0x4000, 0x40a0), (0x4100, 0x4228),
+    HybridSimRun s (htTreeS searchP seed l tree pre ds) (trCyc l + msCyc l + trBl l - 100) (fun t r c =>
+      Ret s t callerClob [(0x1000, 0x1060), (0x1600, 0x1780), (0x3600, 0x38d0), (0x4000, 0x40a0), (0x4100, 0x4228),
         if opn = none then (0, 0) else (slotA (1 + htChainOff l), slotA (1 + htChainOff (l + 1))),
         (heap.toNat + 64, heap.toNat + 64 * 2 ^ htHeight l), (MS_STATE, MS_TAB_END), stk s 272] ∧
-      Cost c (trCyc l + msCyc l) (trBl l) ∧ LeavesAt t heap l r.nds ∧
+      Cost c (trCyc l + msCyc l - 100) (trBl l) ∧ LeavesAt t heap l r.nds ∧
       (∀ lf, opn = some lf → ∀ c < htL l, NodeAt t (BitVec.ofNat 64 (slotA (1 + htChainOff l + c))) ((r.mids.getD lf []).getD c 0)) ∧
       match r.top with
       | none => t.getReg .x10 = 0#64
       | some p => t.getReg .x10 = 1#64 ∧ PairAt t heap (htShape l) p)
 
-/-- `ht_tree` for trees 0 to 2, with the registers of `HtTreeSpec3`: the sibling leaf `pre` is known, leaf `opn` is opened for the digits `ds`. 112 bytes of stack above `MsUSpec`. -/
+/-- `ht_tree` for trees 0 to 2 (cold VM, called directly by cold `ht_sign`). -/
 def HtTreeUSpec : Prop :=
   ∀ (s : MachineState) (seed : BitVec 128) (l tree tr lf cr : Nat) (pre : Pre) (opn : Nat) (ds : List Nat) (m mu tab : Word), s.pc = SG_PC_ht_tree → s.getReg .x3 = 0x1000#64 → l < 3 → tree < 2 ^ 64 →
     tr < 2 ^ 64 → lf < htN (l + 1) → cr < htCarryT (l + 1) → UBAt s l tr lf cr mu → UpAt s l mu →
@@ -263,7 +275,7 @@ def HtTreeUSpec : Prop :=
     opn < htN l → pre.lf ≠ opn → WDigs s ds (htL l) → (∀ c, ds.getD c 0 < htW l) → StackMS s 304 →
     s.getReg .x10 = BitVec.ofNat 64 l → s.getReg .x11 = BitVec.ofNat 64 tree → s.getReg .x12 = ADDR_HT_HEAP → s.getReg .x13 = BitVec.ofNat 64 pre.lf →
     s.getReg .x14 = BitVec.ofNat 64 opn → s.getReg .x15 = m → s.getReg .x16 = tab →
-    SimRun signImage s (htTreeU fullUP seed l tree (some pre) ds tr lf cr) (trCyc l + msCyc l + PC * mTop l + (trBl l + mTop l)) (fun t r c =>
+    HybridSimRun s (htTreeU fullUP seed l tree (some pre) ds tr lf cr) (trCyc l + msCyc l + PC * mTop l + (trBl l + mTop l)) (fun t r c =>
       Ret s t callerClob (uMem ++ [(0x1600, 0x1780), (0x3600, 0x38d0), (0x4000, 0x40a0), (0x4100, 0x4228), (slotA (1 + htChainOff l), slotA (1 + htChainOff (l + 1))),
         (ADDR_HT_HEAP.toNat + 64, ADDR_HT_HEAP.toNat + 64 * 2 ^ htHeight l), (MS_STATE, MS_TAB_END), stk s 304]) ∧
       Cost c (trCyc l + msCyc l + PC * mTop l) (trBl l + mTop l) ∧ LeavesAt t ADDR_HT_HEAP l r.nds ∧
@@ -287,11 +299,11 @@ structure FtsInMem (s : MachineState) (gd : GoodDigest) (f : FtsOut) : Prop wher
 def BG_BL : Nat := 1600000
 theorem bg_bl : 896540 + 77368 + mTop 4 ≤ BG_BL := by decide
 
-/-- `bgs_sign`, with the block `UB` of layer 0 in place. The result code is in a6; the word of the accepted pair is at `0x1260`. -/
+/-- `bgs_sign` (cold VM, called directly by cold `hs_pre0`), with the block `UB` of layer 0 in place. -/
 def BgsSpec : Prop :=
   ∀ (s : MachineState) (seed : BitVec 128) (gd : GoodDigest) (sib : Node) (m : Word), s.pc = SG_PC_bgs_sign → s.getReg .x3 = 0x1000#64 → s.getReg .x4 = 0x1000000#64 → RodataAt s → MsTabs s → DigestInMem s gd → SkSeedInMem s seed →
     UBFAt s (htTree 0 gd.pos.nat) (gd.pos.leafAt 0) (auth0Strip 0 sib).2 m → Up0At s m → StackMS s 272 → (s.getReg .x2).toNat ≤ RO_R0 →
-    SimRun signImage s (ftsOfferU fullUP seed gd sib) (90000000 + msCyc 4 + PC * mTop 4 + BG_BL) (fun t r c =>
+    HybridSimRun s (ftsOfferU fullUP seed gd sib) (90000000 + msCyc 4 + PC * mTop 4 + BG_BL) (fun t r c =>
       Ret s t callerClob [(0x1000, 0x1060), (0x1240, 0x1310), (0x1a40, 0x1a48), (slotA 0, slotA 47), (mnodeA 0, mnodeA gd.pos.uLog), (0x4500, 0x4540),
         (ADDR_UB, ADDR_UB + 0xb8), (0x5c200, 0x5c600), (0xa0000, 0xb0000), (MS_STATE, MS_TAB_END), stk s 272] ∧
       Cost c (90000000 + msCyc 4 + PC * mTop 4) BG_BL ∧
@@ -306,16 +318,30 @@ def BgsSpec : Prop :=
 def PRE_CYC : Nat := 300000
 def PRE_BL : Nat := htL 0 * (htW 0 - 1) + 7
 
-/-- `hs_pre0`, called by the main program instead of `bgs_sign`: the sibling leaf of layer 0 (to `ADDR_AUTH0`, its coefficients to `0x4700`), the block `UB`,
-then `bgs_sign`. -/
+/-- `hs_pre0`, native-callable stub spec. -/
 def Pre0Spec : Prop :=
-  ∀ (s : MachineState) (seed : BitVec 128) (t3 : Scheme.Top) (gd : GoodDigest), s.pc = SG_PC_hs_pre0 → s.getReg .x3 = 0x1000#64 → s.getReg .x4 = 0x1000000#64 → RodataAt s → MsTabs s → DigestInMem s gd → SkSeedInMem s seed →
+  ∀ (s : MachineState) (seed : BitVec 128) (t3 : Scheme.Top) (gd : GoodDigest), s.pc = SG_STUB_hs_pre0 → s.getReg .x3 = 0x1000#64 → s.getReg .x4 = 0x1000000#64 → SgUopsAt s → RodataAt s → MsTabs s → DigestInMem s gd → SkSeedInMem s seed →
     (∀ l < 4, DpInMem s (dpA l) (htW l) (htV l)) → StackMS s 384 → (s.getReg .x2).toNat ≤ RO_R0 →
-    SimRun signImage s (do let s0 ← sibM seed t3 gd.pos 0; let f ← ftsOfferU fullUP seed gd s0.nd; pure (s0, f))
+    SimRun hybridSignImage s (do let s0 ← sibM seed t3 gd.pos 0; let f ← ftsOfferU fullUP seed gd s0.nd; pure (s0, f))
       (PRE_CYC + 90000000 + msCyc 4 + PC * mTop 4 + (PRE_BL + BG_BL)) (fun t r c =>
       Ret s t callerClob [(0x1000, 0x1060), (0x1240, 0x1310), (0x1360, 0x1378), (0x1600, 0x1780), (0x3600, 0x38d0), (0x1a40, 0x1a48), (slotA 0, slotA 47), (mnodeA 0, mnodeA gd.pos.uLog),
-        (0x4000, 0x40a0), (0x4500, 0x4540), (0x4700, 0x4828), (ADDR_UB, ADDR_UB + 0xb8), (0x5c200, 0x5c600), (0xa0000, 0xb0000), (MS_STATE, MS_TAB_END), stk s 384] ∧
+        (0x4000, 0x40a0), (0x4500, 0x4540), (0x4700, 0x4828), (ADDR_UB, ADDR_UB + 0xb8), (0x5c200, 0x5c600), (0xa0000, 0xb0000), (MS_STATE, MS_TAB_END), stk s 384, VM_SCRATCH] ∧
       Cost c (PRE_CYC + 90000000 + msCyc 4 + PC * mTop 4) (PRE_BL + BG_BL) ∧
+      r.1.lf = gd.pos.leafAt 0 ^^^ 1 ∧ InLeaf 0 r.1.nd ∧ NodeAt t ADDR_AUTH0 r.1.nd ∧ CoefAt t 0x4700#64 r.1.coefs ∧
+      match r.2 with
+      | none => t.getReg .x16 = 0#64
+      | some (f, d0) => t.getReg .x16 = 1#64 ∧ NodeRegs t .x10 .x11 .x12 f.top.1 ∧ NodeRegs t .x13 .x14 .x15 f.top.2 ∧ FtsInMem t gd f ∧ WDigs t d0 (htL 0) ∧
+          InMerkle f.top.1 ∧ InMerkle f.top.2)
+
+/-- Cold VM spec for `hs_pre0` (leaves 100 cycles headroom for `VM_ENTER`/`VM_EXIT`). -/
+def Pre0SpecCold : Prop :=
+  ∀ (s : MachineState) (seed : BitVec 128) (t3 : Scheme.Top) (gd : GoodDigest), s.pc = SG_PC_hs_pre0 → s.getReg .x3 = 0x1000#64 → s.getReg .x4 = 0x1000000#64 → RodataAt s → MsTabs s → DigestInMem s gd → SkSeedInMem s seed →
+    (∀ l < 4, DpInMem s (dpA l) (htW l) (htV l)) → StackMS s 384 → (s.getReg .x2).toNat ≤ RO_R0 →
+    HybridSimRun s (do let s0 ← sibM seed t3 gd.pos 0; let f ← ftsOfferU fullUP seed gd s0.nd; pure (s0, f))
+      (PRE_CYC + 90000000 + msCyc 4 + PC * mTop 4 + (PRE_BL + BG_BL) - 100) (fun t r c =>
+      Ret s t callerClob [(0x1000, 0x1060), (0x1240, 0x1310), (0x1360, 0x1378), (0x1600, 0x1780), (0x3600, 0x38d0), (0x1a40, 0x1a48), (slotA 0, slotA 47), (mnodeA 0, mnodeA gd.pos.uLog),
+        (0x4000, 0x40a0), (0x4500, 0x4540), (0x4700, 0x4828), (ADDR_UB, ADDR_UB + 0xb8), (0x5c200, 0x5c600), (0xa0000, 0xb0000), (MS_STATE, MS_TAB_END), stk s 384] ∧
+      Cost c (PRE_CYC + 90000000 + msCyc 4 + PC * mTop 4 - 100) (PRE_BL + BG_BL) ∧
       r.1.lf = gd.pos.leafAt 0 ^^^ 1 ∧ InLeaf 0 r.1.nd ∧ NodeAt t ADDR_AUTH0 r.1.nd ∧ CoefAt t 0x4700#64 r.1.coefs ∧
       match r.2 with
       | none => t.getReg .x16 = 0#64
@@ -347,17 +373,30 @@ def signLayers60S (U : WordFn) (seed : BitVec 128) (t3 : Scheme.Top) (p : HTPos)
   againS0 p msg
   signRestS U seed t3 p 3 0 0 s0 d0
 
-/-- `ht_sign` after `hs_pre0` and a successful `bgs_sign`: sibling leaf of layer 0 at `ADDR_AUTH0` with its coefficients at `0x4700`, word `d0` at `0x1260`.
-The pair `msg` is a pair of nodes of a tree (`InMerkle`): round 0 hashes it without the high bits. -/
+/-- `ht_sign`, native-callable stub spec. -/
 def HtSignSpec : Prop :=
+  ∀ (s : MachineState) (seed : BitVec 128) (t3 : Scheme.Top) (gd : GoodDigest) (s0 : Pre) (d0 : List Nat) (msg : Node × Node), s.pc = SG_STUB_ht_sign → s.getReg .x3 = 0x1000#64 → s.getReg .x4 = 0x1000000#64 → SgUopsAt s → RodataAt s → MsTabs s →
+    DigestInMem s gd → SkSeedInMem s seed → TopTreeAt s t3 → (∀ l < 4, DpInMem s (dpA l) (htW l) (htV l)) → StackMS s 528 → (s.getReg .x2).toNat ≤ RO_R0 →
+    s0.lf = gd.pos.leafAt 0 ^^^ 1 → InLeaf 0 s0.nd → NodeAt s ADDR_AUTH0 s0.nd → CoefAt s 0x4700#64 s0.coefs → WDigs s d0 (htL 0) → (∀ c, d0.getD c 0 < htW 0) →
+    NodeRegs s .x10 .x11 .x12 msg.1 → NodeRegs s .x13 .x14 .x15 msg.2 → InMerkle msg.1 → InMerkle msg.2 →
+    SimRun hybridSignImage s (signLayers60S (againU fullUP) seed t3 gd.pos s0 d0 msg) (HS_CYC + HS_BL) (fun t r c =>
+      Ret s t callerClob [(0x1000, 0x1060), (0x1070, 0x1090), (0x10a0, 0x10e0), (0x1260, 0x1310), (0x1360, 0x1378), (0x1600, 0x1780), (0x3600, 0x38d0), (0x1a20, 0x1a40),
+        (slotA 47, slotA 133), (mnodeA gd.pos.uLog, mnodeA 37), (0x4000, 0x40a0), (0x4100, 0x4428), (0x4700, 0x4828), (ADDR_UB, ADDR_UB + 0xb8), (0x100000, 0x110000), (MS_STATE, MS_TAB_END), stk s 528, VM_SCRATCH] ∧
+      Cost c HS_CYC HS_BL ∧
+      match r with
+      | .inl k => k < 4 ∧ t.getReg .x10 = BitVec.ofNat 64 k
+      | .inr os => t.getReg .x10 = -1 ∧ os.length = 4 ∧ ∀ l < 4, LayerInMem t gd.pos l (os.getD l ⟨0, 0, [], [], (0, 0)⟩))
+
+/-- Cold VM spec for `ht_sign` (leaves 100 cycles headroom for `VM_ENTER`/`VM_EXIT`). -/
+def HtSignSpecCold : Prop :=
   ∀ (s : MachineState) (seed : BitVec 128) (t3 : Scheme.Top) (gd : GoodDigest) (s0 : Pre) (d0 : List Nat) (msg : Node × Node), s.pc = SG_PC_ht_sign → s.getReg .x3 = 0x1000#64 → s.getReg .x4 = 0x1000000#64 → RodataAt s → MsTabs s →
     DigestInMem s gd → SkSeedInMem s seed → TopTreeAt s t3 → (∀ l < 4, DpInMem s (dpA l) (htW l) (htV l)) → StackMS s 528 → (s.getReg .x2).toNat ≤ RO_R0 →
     s0.lf = gd.pos.leafAt 0 ^^^ 1 → InLeaf 0 s0.nd → NodeAt s ADDR_AUTH0 s0.nd → CoefAt s 0x4700#64 s0.coefs → WDigs s d0 (htL 0) → (∀ c, d0.getD c 0 < htW 0) →
     NodeRegs s .x10 .x11 .x12 msg.1 → NodeRegs s .x13 .x14 .x15 msg.2 → InMerkle msg.1 → InMerkle msg.2 →
-    SimRun signImage s (signLayers60S (againU fullUP) seed t3 gd.pos s0 d0 msg) (HS_CYC + HS_BL) (fun t r c =>
+    HybridSimRun s (signLayers60S (againU fullUP) seed t3 gd.pos s0 d0 msg) (HS_CYC + HS_BL - 100) (fun t r c =>
       Ret s t callerClob [(0x1000, 0x1060), (0x1070, 0x1090), (0x10a0, 0x10e0), (0x1260, 0x1310), (0x1360, 0x1378), (0x1600, 0x1780), (0x3600, 0x38d0), (0x1a20, 0x1a40),
         (slotA 47, slotA 133), (mnodeA gd.pos.uLog, mnodeA 37), (0x4000, 0x40a0), (0x4100, 0x4428), (0x4700, 0x4828), (ADDR_UB, ADDR_UB + 0xb8), (0x100000, 0x110000), (MS_STATE, MS_TAB_END), stk s 528] ∧
-      Cost c HS_CYC HS_BL ∧
+      Cost c (HS_CYC - 100) HS_BL ∧
       match r with
       | .inl k => k < 4 ∧ t.getReg .x10 = BitVec.ofNat 64 k
       | .inr os => t.getReg .x10 = -1 ∧ os.length = 4 ∧ ∀ l < 4, LayerInMem t gd.pos l (os.getD l ⟨0, 0, [], [], (0, 0)⟩))
@@ -375,23 +414,23 @@ structure PackMem (s : MachineState) (p : ParsedSig) (nds : List Node) : Prop wh
   nonce : ∀ t < 5, NonceAt s t (p.non t)
   nodes : ∀ j < 36, NodeAt s (BitVec.ofNat 64 (mnodeA j)) (nds.getD j 0)
 
-/-- `pack_sig`. `nds` are the 36 sent path nodes. -/
+/-- `pack_sig`, native-callable stub spec. `nds` are the 36 sent path nodes. -/
 def PackSpec : Prop :=
-  ∀ (s : MachineState) (p : ParsedSig) (nds : List Node) (gd : GoodDigest), s.pc = SG_PC_pack_sig → s.getReg .x3 = 0x1000#64 → s.getReg .x4 = 0x1000000#64 → Encodable p → (∀ x ∈ nds, InMerkle x) →
+  ∀ (s : MachineState) (p : ParsedSig) (nds : List Node) (gd : GoodDigest), s.pc = SG_STUB_pack_sig → s.getReg .x3 = 0x1000#64 → s.getReg .x4 = 0x1000000#64 → SgUopsAt s → Encodable p → (∀ x ∈ nds, InMerkle x) →
     (∀ j : Fin N_MERKLE, p.hi j = (nds.getD j.val 0).toNat / 2 ^ 120) → p.stream = streamOf gd.pos nds → RodataAt s → PackMem s p nds → DigestInMem s gd →
     StackMS s 80 → (s.getReg .x2).toNat ≤ RO_R0 →
-    ∃ t k cyc, k ≤ 80000 ∧ cyc ≤ 80000 ∧ Steps signImage s k cyc t ∧ Ret s t callerClob [(80, 2856), (0x1800, 0x1fd0), (0x3600, 0x3810), stk s 80] ∧
+    ∃ t k cyc, k ≤ 2500000 ∧ cyc ≤ 2500000 ∧ Steps hybridSignImage s k cyc t ∧ Ret s t callerClob [(80, 2856), (0x1800, 0x1fd0), (0x3600, 0x3810), stk s 80, VM_SCRATCH] ∧
       readBuffer t 80 S_BYTES = encodeSig p
 
 /-! ### The cycle sum -/
 
 /-- Need of `ht_sign` besides its searches: the repeated call of round 0 (`htMaxCtr 0 = 1`), offers, sibling leaves and glue, leaves of three trees; and its blocks. -/
-theorem hs_need : 62 * htMaxCtr 0 + PC * (mTop 0 + mTop 1 + mTop 2) + 4 * 300000 + (trCyc 0 + trCyc 1 + trCyc 2) + 46 ≤ HS_OWN ∧
+theorem hs_need : 2000 * htMaxCtr 0 + PC * (mTop 0 + mTop 1 + mTop 2) + 4 * 300000 + (trCyc 0 + trCyc 1 + trCyc 2) + 4000 ≤ HS_OWN - 100 ∧
     htMaxCtr 0 + (mTop 0 + mTop 1 + mTop 2) + (trBl 0 + trBl 1 + trBl 2) + (htL 0 * (htW 0 - 1) + 7 + dblN 0) + (htL 1 * (htW 1 - 1) + 7 + dblN 1) + (htL 2 * (htW 2 - 1) + 7 + dblN 2) + 5 + 926 ≤ HS_BL := by decide +kernel
 /-- One attempt with its hash calls: `hs_pre0` with `bgs_sign` and its offers, `ht_sign`. -/
-def SG_TRY : Nat := 130 * (PRE_BL + BG_BL) + (PRE_CYC + 90000000 + msCyc 4 + PC * mTop 4) + 130 * HS_BL + HS_CYC + 2000
-/-- Top tree, two counting tables, `pack_sig`, the rest of the main program. -/
-def SG_ONCE : Nat := 130 * trBl 3 + trCyc 3 + msCyc 3 + 46200 + 80000 + 5000
+def SG_TRY : Nat := 130 * (PRE_BL + BG_BL) + (PRE_CYC + 90000000 + msCyc 4 + PC * mTop 4) + 130 * HS_BL + HS_CYC + 100000
+/-- Top tree, two counting tables, `pack_sig`, VM boot, and the rest of the main program. -/
+def SG_ONCE : Nat := 130 * trBl 3 + trCyc 3 + msCyc 3 + 1500000 + 2500000 + 3000000
 theorem sg_sum : 2 ^ 26 * 260 + 26 * SG_TRY + SG_ONCE < CYCLE_LIMIT := by decide +kernel
 
 end ShrincsGolfCandidate.S2769.Machine

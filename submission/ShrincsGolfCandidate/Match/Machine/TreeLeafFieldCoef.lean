@@ -44,11 +44,11 @@ def Saved (F : Nat) (s t : MachineState) : Prop :=
 theorem cf_save (s : MachineState) (hpc : s.pc = SG_PC_coefs) (F g H : Nat) (hg : 4 * g < H) (hH : H ≤ 1024)
     (hF8 : F % 8 = 0) (hFlo : 0x200000 ≤ F) (hFhi : F + 64 ≤ MEMORY_BYTES) (hsp : s.getReg .x2 = BitVec.ofNat 64 (F + 64))
     (h12 : s.getReg .x12 = BitVec.ofNat 64 g) (h13 : s.getReg .x13 = BitVec.ofNat 64 H) :
-    ∃ t k, k ≤ 15 ∧ Steps signImage s k k t ∧ t.pc = SG_PC_coefs + BitVec.ofNat 64 (4 * 7) ∧ RegsPreserved [.x2, .x5, .x13, .x29] s t ∧
+    ∃ t k, k ≤ 15 ∧ Steps hybridSignImage s k k t ∧ t.pc = SG_PC_coefs + BitVec.ofNat 64 (4 * 7) ∧ RegsPreserved [.x2, .x5, .x13, .x29] s t ∧
       t.getReg .x2 = BitVec.ofNat 64 F ∧ t.getReg .x13 = BitVec.ofNat 64 (min 4 (H - 4 * g)) ∧ Saved F s t ∧ MemEqOutside [(F, F + 64)] s t := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  obtain ⟨t0, s0, p0, e2, r0, sl0, ou0⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_coefs 0 2 (by decide +kernel)) 6 (by decide)
-    0xfc0#12 0x1560#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
+  obtain ⟨t0, s0, p0, e2, r0, sl0, ou0⟩ := SgSave.pro_spec (CodeAt.sub codeAt_HYB_coefs 0 2 (by decide +kernel)) 6 (by decide)
+    0xfc0#12 0x1fe920#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
     (SgSave.sp_sub 64 _ hsp (by decide) (by decide) (by omega)) hF8 (by omega)
   have m0 : MemEqOutside [(F, F + 64)] s t0 := SgSave.save_out (F := F) (j := 6) (by omega) ou0 64 (by decide)
   have w0 : Saved F s t0 :=
@@ -61,7 +61,7 @@ theorem cf_save (s : MachineState) (hpc : s.pc = SG_PC_coefs) (F g H : Nat) (hg 
      SgSave.slot_at sl0 6 48 (by decide) (by decide) rfl⟩
   have t0_12 : t0.getReg .x12 = BitVec.ofNat 64 g := (r0 .x12 (by decide) (by decide)).trans h12
   have t0_13 : t0.getReg .x13 = BitVec.ofNat 64 H := (r0 .x13 (by decide) (by decide)).trans h13
-  have s1 := symRun_reloc cfSymA1 cfIndA1 (CodeAt.sub codeAt_SG_coefs 2 4 (by decide +kernel)) t0 (p0.trans (by decide))
+  have s1 := symRun_reloc cfSymA1 cfIndA1 (CodeAt.sub codeAt_HYB_coefs 2 4 (by decide +kernel)) t0 (p0.trans (by decide))
     (by simp [Result.obligs, cfSymA1.res, Oblig.all])
   have hd : BitVec.ofNat 64 H - BitVec.ofNat 64 g <<< 2 = BitVec.ofNat 64 (H - 4 * g) := by
     rw [bv_shl_ofNat_eq g 2 (by decide) (by omega), bv_ofNat_sub (by omega) (by omega)]; congr 1; omega
@@ -87,7 +87,7 @@ theorem cf_save (s : MachineState) (hpc : s.pc = SG_PC_coefs) (F g H : Nat) (hg 
   · rw [if_pos h4] at p1
     exact ⟨t1, 10 + 4, by omega, s0.trans s1, p1, r01, (r1 .x2 (by decide)).trans e2, by rw [min_eq_right (by omega)]; exact v1.1, w1, fun a ha => (m1 a).trans (m0 a ha)⟩
   · rw [if_neg h4] at p1
-    have s2 := symRun_reloc cfSymA2 cfIndA2 (CodeAt.sub codeAt_SG_coefs 6 1 (by decide +kernel)) t1 p1 (by simp [Result.obligs, cfSymA2.res, Oblig.all])
+    have s2 := symRun_reloc cfSymA2 cfIndA2 (CodeAt.sub codeAt_HYB_coefs 6 1 (by decide +kernel)) t1 p1 (by simp [Result.obligs, cfSymA2.res, Oblig.all])
     generalize hq2 : cfSymA2.res.pc.eval t1 + (SG_PC_coefs + BitVec.ofNat 64 (4 * 6) - 0x1000#64) = q2 at *
     have r2 : RegsPreserved [.x13] t1 (cfSymA2.res.st.toState t1 q2) := SymState.regsPreserved rfl t1 _
     have m2 := SymState.memEq_of_nil (st := cfSymA2.res.st) rfl t1 q2
@@ -103,14 +103,14 @@ theorem cf_init (s : MachineState) (hpc : s.pc = SG_PC_coefs + BitVec.ofNat 64 (
     (l tree g m : Nat) (dst : Word) (hl : l < 4) (hg : g < 4096) (hm : m ≤ 4) (hd8 : dst.toNat % 8 = 0) (hd1 : 0x40a0 ≤ dst.toNat) (hd2 : dst.toNat + 296 ≤ 0x200000)
     (hgp : s.getReg .x3 = 0x1000#64) (hseed : SkSeedInMem s seed) (h10 : s.getReg .x10 = BitVec.ofNat 64 l) (h11 : s.getReg .x11 = BitVec.ofNat 64 tree) (h12 : s.getReg .x12 = BitVec.ofNat 64 g)
     (h13 : s.getReg .x13 = BitVec.ofNat 64 m) (h14 : s.getReg .x14 = dst) :
-    ∃ t, Steps signImage s 24 24 t ∧ t.pc = SG_PC_coefs + BitVec.ofNat 64 (4 * 31) ∧ RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x12, .x18, .x19, .x20] s t ∧
+    ∃ t, Steps hybridSignImage s 24 24 t ∧ t.pc = SG_PC_coefs + BitVec.ofNat 64 (4 * 31) ∧ RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x12, .x18, .x19, .x20] s t ∧
       t.getReg .x6 = packHdr0 TAG_PRF 0 l g 0 0 0 ∧ PrfRegs t ∧ t.getReg .x12 = 0x4000#64 ∧ t.getReg .x18 = 0x4000#64 ∧ t.getReg .x19 = dst ∧
       t.getReg .x20 = BitVec.ofNat 64 (dst.toNat + 32 * (2 * m + 1)) ∧ PrfBuf t seed tree ∧ t.getMem (dst + 288#64) = dst + BitVec.ofNat 64 (32 * (2 * m)) ∧
       MemEqOutside [(0x1000, 0x1040), (dst.toNat + 288, dst.toNat + 296)] s t := by
   have hMB : 0x200000 ≤ MEMORY_BYTES := by decide
   have hA : ∀ k : Nat, k < 0x40a0 → BitVec.ofNat 64 k ≠ dst + 288#64 := fun k hk h => by
     replace h := congrArg BitVec.toNat h; simp only [wadd, wof] at h; omega
-  have s1 := symRun_reloc cfSymA3 cfIndA3 (CodeAt.sub codeAt_SG_coefs 7 24 (by decide +kernel)) s hpc (by
+  have s1 := symRun_reloc cfSymA3 cfIndA3 (CodeAt.sub codeAt_HYB_coefs 7 24 (by decide +kernel)) s hpc (by
     simp only [Result.obligs, cfSymA3.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hgp, h14]
     repeat (first | refine ⟨?_, ?_⟩ | decide | exact hA _ (by decide) | lane_acc))
   have e6 : BitVec.ofNat 64 m <<< 6 = BitVec.ofNat 64 (32 * (2 * m)) := by
@@ -147,11 +147,11 @@ theorem cf_init (s : MachineState) (hpc : s.pc = SG_PC_coefs + BitVec.ofNat 64 (
 theorem cf_exit (F : Nat) (s0 s : MachineState) (hpc : s.pc = SG_PC_coefs + BitVec.ofNat 64 (4 * 56))
     (hF8 : F % 8 = 0) (hFhi : F + 64 ≤ MEMORY_BYTES) (hsp0 : s0.getReg .x2 = BitVec.ofNat 64 (F + 64))
     (h2 : s.getReg .x2 = BitVec.ofNat 64 F) (hS : Saved F s0 s) :
-    ∃ t, Steps signImage s 11 11 t ∧ t.pc = s0.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved [.x1, .x2, .x5, .x8, .x9, .x18, .x19, .x20, .x21] s t ∧
+    ∃ t, Steps hybridSignImage s 11 11 t ∧ t.pc = s0.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved [.x1, .x2, .x5, .x8, .x9, .x18, .x19, .x20, .x21] s t ∧
       (∀ r ∈ [Reg.x1, .x2, .x8, .x9, .x18, .x19, .x20, .x21], t.getReg r = s0.getReg r) ∧ ∀ m, t.getMem m = s.getMem m := by
   have hMB : MEMORY_BYTES < 2 ^ 63 := by decide
   obtain ⟨w1, w8, w9, w18, w19, w20, w21⟩ := hS
-  have s1 := symRun_reloc cfSymE rfl (CodeAt.sub codeAt_SG_coefs 56 2 (by decide +kernel)) s hpc (by trivial)
+  have s1 := symRun_reloc cfSymE rfl (CodeAt.sub codeAt_HYB_coefs 56 2 (by decide +kernel)) s hpc (by trivial)
   set u := cfSymE.res.st.toState s _ with hu
   have ur : RegsPreserved [.x5] s u := SymState.regsPreserved rfl s _
   have um : ∀ m, u.getMem m = s.getMem m := SymState.memEq_of_nil rfl s _
@@ -159,14 +159,14 @@ theorem cf_exit (F : Nat) (s0 s : MachineState) (hpc : s.pc = SG_PC_coefs + BitV
   have u5 : u.getReg .x5 = BitVec.ofNat 64 (F + 64) := by
     rw [hu, SymState.toState_getReg]; dsimp only [cfSymE.res, RegFile.get, E.eval, BinOp.eval]; rw [h2]; exact bv_ofNat_add F 64
   have up : u.pc = SG_PC_restore + BitVec.ofNat 64 (4 * 6) := by rw [hu, SymState.toState_pc]; dsimp only [cfSymE.res, E.eval]; rfl
-  have s2 := symRun_reloc cfSymR cfIndR (CodeAt.sub codeAt_SG_restore 6 8 (by decide)) u up (by
+  have s2 := symRun_reloc cfSymR cfIndR (CodeAt.sub codeAt_HYB_restore 6 8 (by decide)) u up (by
     simp only [Result.obligs, cfSymR.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, u2]
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> lane_acc)
   set v := cfSymR.res.st.toState u _ with hv
   have vr : RegsPreserved [.x1, .x2, .x8, .x9, .x18, .x19, .x20, .x21] u v := SymState.regsPreserved rfl u _
   have vm : ∀ m, v.getMem m = u.getMem m := SymState.memEq_of_nil rfl u _
   have vp : v.pc = SG_PC_restore + BitVec.ofNat 64 (4 * 14) := by rw [hv, SymState.toState_pc]; exact bv_reloc_off _ _ _ _ (by simp [cfSymR.res, E.eval])
-  have s3 := Steps.of_ret codeAt_SG_restore 14 rfl v vp
+  have s3 := Steps.of_ret codeAt_HYB_restore 14 rfl v vp
   have v1 : ∀ r ∈ [Reg.x1, .x2, .x8, .x9, .x18, .x19, .x20, .x21], v.getReg r = s0.getReg r := by
     intro r hr
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
@@ -193,13 +193,13 @@ theorem coefsOf_lt : ∀ n X, ∀ x ∈ coefsOf n X, x < P_F
     · exact Nat.mod_lt _ (by norm_num [P_F])
     · exact coefsOf_lt n _ x h
 
-theorem divAt_SG : DivAt signImage SG_PC_mulmod (SG_PC_coefs + BitVec.ofNat 64 (4 * 38)) :=
+theorem divAt_SG : DivAt hybridSignImage SG_PC_mulmod (SG_PC_coefs + BitVec.ofNat 64 (4 * 38)) :=
   ⟨by decide,
-   CodeAt.sub codeAt_SG_coefs 38 8 (by decide +kernel),
-   by have h := CodeAt.sub codeAt_SG_coefs 46 1 (by decide +kernel); exact h,
-   ⟨0xe7dff0ef#32, _, by have h := CodeAt.sub codeAt_SG_coefs 47 1 (by decide +kernel); exact h, rfl, by decide⟩,
-   by have h := CodeAt.sub codeAt_SG_coefs 48 3 (by decide +kernel); exact h,
-   by have h := CodeAt.sub codeAt_SG_coefs 51 5 (by decide +kernel); exact h⟩
+   CodeAt.sub codeAt_HYB_coefs 38 8 (by decide +kernel),
+   by have h := CodeAt.sub codeAt_HYB_coefs 46 1 (by decide +kernel); exact h,
+   ⟨0xe7dff0ef#32, _, by have h := CodeAt.sub codeAt_HYB_coefs 47 1 (by decide +kernel); exact h, rfl, by decide⟩,
+   by have h := CodeAt.sub codeAt_HYB_coefs 48 3 (by decide +kernel); exact h,
+   by have h := CodeAt.sub codeAt_HYB_coefs 51 5 (by decide +kernel); exact h⟩
 
 theorem coefs_run {image : Image} {b : Word} (hF : FieldAt image b)
     (s : MachineState) (hpc : s.pc = b + FIELD_coefs) (seed : BitVec 128) (l tree g : Nat) (dst : Word) (hl : l < 4) (hg : g < nGrps l)
@@ -229,7 +229,7 @@ theorem coefs_run {image : Image} {b : Word} (hF : FieldAt image b)
   obtain ⟨t2, s2, p2, r2, f6, fR, f12, f18, f19, f20, fB, fL, m2⟩ := cf_init t1 p1 seed l tree g m dst hl (by omega) hm4 hA.1 hA.2.1 hA.2.2
     ((r1 .x3 (by decide)).trans hgp) hseed1 ((r1 _ (by decide)).trans ha0) ((r1 _ (by decide)).trans ha1) ((r1 _ (by decide)).trans ha2) e13 ((r1 _ (by decide)).trans ha4)
   have w2 : Saved F s t2 := w1.frame (by omega) (by omega) m2 (by simp only [List.mem_cons, List.not_mem_nil, or_false]; rintro r (rfl | rfl) <;> simp only <;> omega)
-  have hR := ((cf_prf (CodeAt.sub codeAt_SG_coefs 31 7 (by decide +kernel)) seed l tree g m 0 (by omega) t2 p2 f6 fR f12 ((r2 _ (by decide)).trans e13) fB).map (fun as => coefsOf (2 * m + 1) (joinAns as))).then_steps_var
+  have hR := ((cf_prf (CodeAt.sub codeAt_HYB_coefs 31 7 (by decide +kernel)) seed l tree g m 0 (by omega) t2 p2 f6 fR f12 ((r2 _ (by decide)).trans e13) fB).map (fun as => coefsOf (2 * m + 1) (joinAns as))).then_steps_var
     (M := 30000) (Q := fun t cs c => Ret s t callerClob [(0x1000, 0x1040), (0x4000, 0x40a0), (dst.toNat, dst.toNat + 296), stk s 80] ∧
       CoefAt t dst cs ∧ cs.length = 2 * m + 1 ∧ c.cycles ≤ ORACLE_QUERY_RISCV_CYCLES * c.blocks + 31000 ∧ c.blocks ≤ 5) (by
     rintro t3 cs c ⟨as, ⟨p3, r3, g9, hlen, hw, m3, rfl⟩, rfl⟩ -
@@ -244,7 +244,7 @@ theorem coefs_run {image : Image} {b : Word} (hF : FieldAt image b)
       have h2 := ha _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl <;> simp only at h1 h2 ⊢ <;> omega
-    obtain ⟨t4, s4, p4, r4, n4, m4⟩ := cf_digs codeAt_SG_mulmod divAt_SG (4 * (m + 1)) dst.toNat (2 * m + 1) (by omega) (by omega) hA.1 hA.2.1 hA.2.2 (by omega) (2 * m) 0 (joinAns as) (by omega)
+    obtain ⟨t4, s4, p4, r4, n4, m4⟩ := cf_digs codeAt_HYB_mulmod divAt_SG (4 * (m + 1)) dst.toNat (2 * m + 1) (by omega) (by omega) hA.1 hA.2.1 hA.2.2 (by omega) (2 * m) 0 (joinAns as) (by omega)
       t3 (p3.trans (by decide)) (by rw [g9]; congr 1; omega) ((r3 _ (by decide)).trans f18) (by rw [r3 _ (by decide), f19]; exact hA'.symm) ((r3 _ (by decide)).trans f20) hX hL
     have w4 : Saved F s t4 := (w2.frame (by omega) (by omega) m3' (by simp)).frame (by omega) (by omega) m4 (by
       simp only [List.mem_cons, List.not_mem_nil, or_false]; rintro r (rfl | rfl) <;> simp only <;> omega)

@@ -11,6 +11,7 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff searchSkipM
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+open ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2769.Machine.VmHybrid
 
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
@@ -22,7 +23,7 @@ shrincs_block k3 := symRun {} (hsC 156 4) (hsP 156) 60
 shrincs_block k4 := symRun {} (hsC 160 3) (hsP 160) 60
 
 theorem k0_run {s : MachineState} {F : Nat} {nd : Node} (hpc : s.pc = hsP 140) (hgp : s.getReg .x3 = 0x1000#64) (hF : Fr F) (h2 : s.getReg .x2 = BitVec.ofNat 64 F) (hn : NodeAt s (BitVec.ofNat 64 (F + 168)) nd) :
-    ∃ t, Steps signImage s 9 9 t ∧ t.pc = hsP 149 ∧ NodeAt t ADDR_AUTH0 nd ∧ t.getReg .x5 = BitVec.ofNat 64 (0x4300 + 8 * 0) ∧ t.getReg .x6 = BitVec.ofNat 64 0x4420 ∧
+    ∃ t, SafeSteps coldSignImage s 9 9 t ∧ t.pc = hsP 149 ∧ NodeAt t ADDR_AUTH0 nd ∧ t.getReg .x5 = BitVec.ofNat 64 (0x4300 + 8 * 0) ∧ t.getReg .x6 = BitVec.ofNat 64 0x4420 ∧
       RegsPreserved [.x5, .x6] s t ∧ MemEqOutside [(0x1360, 0x1378)] s t := by
   obtain ⟨hlo, hhi, hh16⟩ := hF.num
   have hf8 := hF.f8
@@ -40,7 +41,7 @@ theorem k0_run {s : MachineState} {F : Nat} {nd : Node} (hpc : s.pc = hsP 140) (
     exact ((if_neg (ha 4976 (by decide) (by decide))).trans ((if_neg (ha 4968 (by decide) (by decide))).trans (if_neg (ha 4960 (by decide) (by decide)))))
 
 theorem k1_run {s : MachineState} {i : Nat} (hpc : s.pc = hsP 149) (hi : i < 36) (h5 : s.getReg .x5 = BitVec.ofNat 64 (0x4300 + 8 * i)) (h6 : s.getReg .x6 = BitVec.ofNat 64 0x4420) :
-    ∃ t, Steps signImage s 4 4 t ∧ t.pc = (if i + 1 < 36 then hsP 149 else hsP 153) ∧ t.getReg .x5 = BitVec.ofNat 64 (0x4300 + 8 * (i + 1)) ∧
+    ∃ t, SafeSteps coldSignImage s 4 4 t ∧ t.pc = (if i + 1 < 36 then hsP 149 else hsP 153) ∧ t.getReg .x5 = BitVec.ofNat 64 (0x4300 + 8 * (i + 1)) ∧
       t.getMem (BitVec.ofNat 64 (0x4300 + 8 * i)) = s.getMem (BitVec.ofNat 64 (0x4700 + 8 * i)) ∧ RegsPreserved [.x5, .x7] s t ∧ MemEqOutside [(0x4300 + 8 * i, 0x4300 + 8 * i + 8)] s t := by
   have a1 : 0x4300 + 8 * i + 1024 = 0x4700 + 8 * i := by omega
   refine ⟨_, hs_steps 149 4 k1 (by decide) s hpc ?_, ?_, ?_, ?_, SymState.regsPreserved rfl s _, memOne (by omega) fun a ha => ?_⟩
@@ -56,7 +57,7 @@ theorem k1_run {s : MachineState} {i : Nat} (hpc : s.pc = hsP 149) (hi : i < 36)
   · rw [if_neg (ha _ (by omega) (by omega))]
 
 theorem copyC_run : ∀ (r i : Nat) (s : MachineState), i + (r + 1) = 36 → s.pc = hsP 149 → s.getReg .x5 = BitVec.ofNat 64 (0x4300 + 8 * i) → s.getReg .x6 = BitVec.ofNat 64 0x4420 →
-    ∃ t, Steps signImage s (4 * (r + 1)) (4 * (r + 1)) t ∧ t.pc = hsP 153 ∧ t.getReg .x5 = BitVec.ofNat 64 0x4420 ∧
+    ∃ t, SafeSteps coldSignImage s (4 * (r + 1)) (4 * (r + 1)) t ∧ t.pc = hsP 153 ∧ t.getReg .x5 = BitVec.ofNat 64 0x4420 ∧
       (∀ j, i ≤ j → j < 36 → t.getMem (BitVec.ofNat 64 (0x4300 + 8 * j)) = s.getMem (BitVec.ofNat 64 (0x4700 + 8 * j))) ∧ RegsPreserved [.x5, .x7] s t ∧
       MemEqOutside [(0x4300 + 8 * i, 0x4420)] s t := by
   intro r
@@ -81,7 +82,7 @@ theorem copyC_run : ∀ (r i : Nat) (s : MachineState), i + (r + 1) = 36 → s.p
 
 /-- The pointer to the last coefficient moves with them. -/
 theorem k2_run {s : MachineState} (hpc : s.pc = hsP 153) (h5 : s.getReg .x5 = BitVec.ofNat 64 0x4420) :
-    ∃ t, Steps signImage s 3 3 t ∧ t.pc = hsP 156 ∧ t.getMem (BitVec.ofNat 64 0x4420) = s.getMem (BitVec.ofNat 64 0x4820) + 18446744073709550592#64 ∧
+    ∃ t, SafeSteps coldSignImage s 3 3 t ∧ t.pc = hsP 156 ∧ t.getMem (BitVec.ofNat 64 0x4420) = s.getMem (BitVec.ofNat 64 0x4820) + 18446744073709550592#64 ∧
       RegsPreserved [.x7] s t ∧ MemEqOutside [(0x4420, 0x4428)] s t := by
   refine ⟨_, hs_steps 153 3 k2 (by decide) s hpc ?_, by simp only [Result.toState_pc, k2.res, E.eval]; decide, ?_, SymState.regsPreserved rfl s _, memOne (by decide) fun a ha => ?_⟩
   all_goals ev [k2.res, h5, Nat.reduceAdd]
@@ -90,7 +91,7 @@ theorem k2_run {s : MachineState} (hpc : s.pc = hsP 153) (h5 : s.getReg .x5 = Bi
   · rw [if_neg (ha _ (by omega) (by omega))]
 
 theorem k3_run {s : MachineState} {F : Nat} (hpc : s.pc = hsP 156) (hF : Fr F) (h2 : s.getReg .x2 = BitVec.ofNat 64 F) :
-    ∃ t, Steps signImage s 4 4 t ∧ t.pc = hsP 160 ∧ t.getMem (BitVec.ofNat 64 (F + 192)) = s.getReg .x21 ∧ t.getMem (BitVec.ofNat 64 (F + 200)) = s.getReg .x22 ∧
+    ∃ t, SafeSteps coldSignImage s 4 4 t ∧ t.pc = hsP 160 ∧ t.getMem (BitVec.ofNat 64 (F + 192)) = s.getReg .x21 ∧ t.getMem (BitVec.ofNat 64 (F + 200)) = s.getReg .x22 ∧
       t.getMem (BitVec.ofNat 64 (F + 208)) = s.getReg .x23 ∧ t.getMem (BitVec.ofNat 64 (F + 216)) = s.getReg .x27 ∧ RegsPreserved [] s t ∧ MemEqOutside [(F + 192, F + 224)] s t := by
   obtain ⟨hlo, hhi, hh16⟩ := hF.num
   have hf8 := hF.f8
@@ -105,8 +106,8 @@ theorem k3_run {s : MachineState} {F : Nat} (hpc : s.pc = hsP 156) (hF : Fr F) (
   · rw [if_neg (ha _ (by omega) (by omega)), if_neg (ha _ (by omega) (by omega)), if_neg (ha _ (by omega) (by omega)), if_neg (ha _ (by omega) (by omega))]
 
 theorem k4_run {s : MachineState} {l : Nat} (hpc : s.pc = hsP 160) (hl : l < 4) (h20 : s.getReg .x20 = BitVec.ofNat 64 l) :
-    ∃ t, Steps signImage s 3 3 t ∧ t.pc = (if l < 3 then hsP 15 else hsP 163) ∧ t.getReg .x20 = BitVec.ofNat 64 (l + 1) ∧ RegsPreserved [.x5, .x20] s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  refine ⟨_, hs_steps 160 3 k4 (by decide) s hpc (by simp [Result.obligs, k4.res, Oblig.all]), ?_, ?_, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
+    ∃ t, SafeSteps coldSignImage s 3 3 t ∧ t.pc = (if l < 3 then hsP 15 else hsP 163) ∧ t.getReg .x20 = BitVec.ofNat 64 (l + 1) ∧ RegsPreserved [.x5, .x20] s t ∧ ∀ a, t.getMem a = s.getMem a := by
+  refine ⟨_, hs_steps 160 3 k4 (by decide) s hpc (by simp [Result.obligsSafe, k4.res, Oblig.allSafe]), ?_, ?_, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
   all_goals ev [k4.res, h20]
   interval_cases l <;> decide
 

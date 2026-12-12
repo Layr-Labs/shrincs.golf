@@ -89,7 +89,7 @@ structure OwEnv (s : MachineState) (seed : BitVec 128) (gd : GoodDigest) (r src 
   sd : SkSeedInMem s seed
   ds : FDigs s r (gd.ch.digits r)
   tp : r = 14 ∨ tops.length = nOwners gd.pos.U (r + 1) ∧ TopsAt s src tops
-  sp : StackOK s 144
+  sp : StackMS s 144
   hi : (s.getReg .x2).toNat ≤ RODATA_LO
   h3 : s.getReg .x3 = 0x1000#64
   h4 : s.getReg .x4 = 0x1000000#64

@@ -11,7 +11,7 @@ open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandi
 open ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.MemPreds
 
 set_option maxRecDepth 8000
 
@@ -30,6 +30,14 @@ theorem buildDp_specD {image : Image} {b : Word} (hc : CodeAt image b CODE_build
     (ha1 : s.getReg .x11 = 11#64) (ha2 : s.getReg .x12 = BitVec.ofNat 64 (htW l)) :
     ∃ t k cyc, k ≤ D ∧ cyc ≤ D ∧ Steps image s k cyc t ∧ Ret s t leafClob [(dpA l, dpA l + 0x18000)] ∧ DpInMem t (dpA l) (htW l) (htV l) :=
   let ⟨t, k, cyc, hk, hcyc, st, rt, dp, _⟩ := WDp.build_run hc s hpc l hl hz ha0 ha1 ha2 D hD
+  ⟨t, k, cyc, hk, hcyc, st, rt, dp⟩
+
+theorem buildDp_specD_safe {image : Image} {b : Word} (hc : CodeAt image b CODE_build_dp0_only) (s : MachineState) (hpc : s.pc = b) (l : Nat) (hl : l < 4)
+    (D : Nat) (hD : WDp.rowsCost (htW l) 11 0 + 8 ≤ D)
+    (hz : ∀ a : Word, dpA l ≤ a.toNat → a.toNat < dpA l + 0x18000 → s.getMem a = 0) (ha0 : s.getReg .x10 = BitVec.ofNat 64 (dpA l))
+    (ha1 : s.getReg .x11 = 11#64) (ha2 : s.getReg .x12 = BitVec.ofNat 64 (htW l)) :
+    ∃ t k cyc, k ≤ D ∧ cyc ≤ D ∧ SafeSteps image s k cyc t ∧ Ret s t leafClob [(dpA l, dpA l + 0x18000)] ∧ DpInMem t (dpA l) (htW l) (htV l) :=
+  let ⟨t, k, cyc, hk, hcyc, st, rt, dp, _⟩ := WDp.build_run_safe hc s hpc l hl hz ha0 ha1 ha2 D hD
   ⟨t, k, cyc, hk, hcyc, st, rt, dp⟩
 
 /-- `build_dp0_only` never writes `a1`: the row count is still in it on return. -/

@@ -41,7 +41,7 @@ theorem sbind {image : Image} {s : MachineState} {α β : Type} {p : OracleComp 
 def sgMainIdx (i : Nat) : Nat := i - (if 28 < i then 1 else 0) - (if 32 < i then 1 else 0)
 
 /-- Instruction index in R3 `CODE_sg_start` (159 words). -/
-def mIdx0 (i : Nat) : Nat :=
+def mIdx (i : Nat) : Nat :=
   sgMainIdx (if i < 21 then i
   else if i < 32 then i - 5
   else if i < 90 then i - 10
@@ -51,42 +51,25 @@ def mIdx0 (i : Nat) : Nat :=
   else if i < 160 then i - 28
   else i - 27)
 
-set_option maxRecDepth 20000 in
-/-- `check_hmsg` is inline in `sg_start` (words 63..104). -/
-theorem codeAt_SG_check_hmsg : CodeAt signImage SG_PC_check_hmsg CODE_check_hmsg := by
-  have h := ShrincsGolfCandidate.S2795.Machine.Base.CodeAt.sub codeAt_SG_sg_start 63 42 (by decide)
-  rw [show (CODE_sg_start.drop 63).take 42 = CODE_check_hmsg by decide +kernel] at h
-  exact h
-
-set_option maxRecDepth 20000 in
-/-- `decode_hmsg_fields` is inline in `sg_start` (words 139..237). -/
-theorem codeAt_SG_decode_hmsg_fields : CodeAt signImage SG_PC_decode_hmsg_fields CODE_decode_hmsg_fields := by
-  have h := ShrincsGolfCandidate.S2795.Machine.Base.CodeAt.sub codeAt_SG_sg_start 139 99 (by decide)
-  rw [show (CODE_sg_start.drop 139).take 99 = CODE_decode_hmsg_fields by decide +kernel] at h
-  exact h
-
-/-- `check_hmsg` (42 words) sits inline at word 63, `decode_hmsg_fields` (99 words) at raw word 98: later words move by 41 / 139. -/
-def mIdx (i : Nat) : Nat := if mIdx0 i ≤ 63 then mIdx0 i else if mIdx0 i ≤ 98 then mIdx0 i + 41 else mIdx0 i + 139
-
 /-- Address of R2-indexed instruction `i`. -/
-abbrev mP (i : Nat) : Word := 0x1000#64 + BitVec.ofNat 64 (4 * mIdx i)
+abbrev mP (i : Nat) : Word := SG_PC_sg_start + BitVec.ofNat 64 (4 * mIdx i)
 abbrev mC (i n : Nat) : List (BitVec 32) := (CODE_sg_start.drop (mIdx i)).take n
 
 /-- Address of raw R3-indexed instruction `i`. -/
-abbrev rawMP (i : Nat) : Word := 0x1000#64 + BitVec.ofNat 64 (4 * sgMainIdx i)
+abbrev rawMP (i : Nat) : Word := SG_PC_sg_start + BitVec.ofNat 64 (4 * sgMainIdx i)
 abbrev rawMC (i n : Nat) : List (BitVec 32) := (CODE_sg_start.drop (sgMainIdx i)).take n
 
 theorem m_steps (i n : Nat) {r : Result} (h : symRun {} (mC i n) (mP i) 60 = some r) (hin : mIdx i + n ≤ CODE_sg_start.length) (s : MachineState)
-    (hpc : s.pc = mP i) (ho : r.obligs s) : Steps signImage s r.steps r.cycles (r.toState s) :=
-  symRun_sound h (CodeAt.sub codeAt_SG_sg_start (mIdx i) n hin) s hpc ho
+    (hpc : s.pc = mP i) (ho : r.obligs s) : Steps hybridSignImage s r.steps r.cycles (r.toState s) :=
+  symRun_sound h (CodeAt.sub codeAt_HYB_sg_start (mIdx i) n hin) s hpc ho
 
 theorem m_steps_na (i n : Nat) {r : Result} (h : symRun { noAlias := true } (mC i n) (mP i) 60 = some r) (hin : mIdx i + n ≤ CODE_sg_start.length) (s : MachineState)
-    (hpc : s.pc = mP i) (ho : r.obligs s) : Steps signImage s r.steps r.cycles (r.toState s) :=
-  symRun_sound h (CodeAt.sub codeAt_SG_sg_start (mIdx i) n hin) s hpc ho
+    (hpc : s.pc = mP i) (ho : r.obligs s) : Steps hybridSignImage s r.steps r.cycles (r.toState s) :=
+  symRun_sound h (CodeAt.sub codeAt_HYB_sg_start (mIdx i) n hin) s hpc ho
 
 theorem raw_m_steps (i n : Nat) {r : Result} (h : symRun {} (rawMC i n) (rawMP i) 60 = some r) (hin : sgMainIdx i + n ≤ CODE_sg_start.length) (s : MachineState)
-    (hpc : s.pc = rawMP i) (ho : r.obligs s) : Steps signImage s r.steps r.cycles (r.toState s) :=
-  symRun_sound h (CodeAt.sub codeAt_SG_sg_start (sgMainIdx i) n hin) s hpc ho
+    (hpc : s.pc = rawMP i) (ho : r.obligs s) : Steps hybridSignImage s r.steps r.cycles (r.toState s) :=
+  symRun_sound h (CodeAt.sub codeAt_HYB_sg_start (sgMainIdx i) n hin) s hpc ho
 
 /-! ### Memory that the loop keeps -/
 
@@ -108,9 +91,11 @@ structure Fixed (s : MachineState) (seed : BitVec 128) (msg : Message) (t3 : Sch
   top : TopAt s t3
   /-- The table of the digest decoder (2,760), between the counting tables and the data section. -/
   mt : CodeW.Dig.M.MidTabAt s
+  /-- Unpacked cold bytecode uops table + zeroed guest `x0` slot. -/
+  uops : SgUopsAt s
 
 /-- Addresses behind `Fixed`. -/
-def Prot (n : Nat) : Prop := n < 80 ∨ 0x1380 ≤ n ∧ n < 0x13b0 ∨ 0x10000 ≤ n ∧ n < 0x40000 ∨ 0x50000 ≤ n ∧ n < 0x58000 ∨ RO_R0 ≤ n
+def Prot (n : Nat) : Prop := n < 80 ∨ 0x1380 ≤ n ∧ n < 0x13b0 ∨ 0x10000 ≤ n ∧ n < 0x40000 ∨ 0x50000 ≤ n ∧ n < 0x58000 ∨ 0xe00000 ≤ n ∧ n < 0xe01c38 ∨ n = 0xe08000 ∨ RO_R0 ≤ n
 instance (n : Nat) : Decidable (Prot n) := by unfold Prot; infer_instance
 
 /-! ### Frames of trees -/
@@ -189,7 +174,10 @@ theorem Fixed.frame {s t : MachineState} {seed : BitVec 128} {msg : Message} {t3
     fun i hi => (e _ (by omega) (by unfold Prot; omega)).trans (h.ro i hi), fun k hk i hi => ?_, h.lv.frame fun a ha => hm a (Or.inr (Or.inr (Or.inr (Or.inl ha)))), fun l hl k hk x hx => ?_, ?_, ⟨fun i hi => (e _ (by omega) (by unfold Prot; omega)).trans (h.mt.r0 i hi),
      fun i hi => (e _ (by omega) (by unfold Prot; omega)).trans (h.mt.r1 i hi),
      fun i hi => (e _ (by omega) (by unfold Prot; omega)).trans (h.mt.r14 i hi),
-     fun i hi => (e _ (by omega) (by unfold Prot; omega)).trans (h.mt.mid i hi)⟩⟩
+     fun i hi => (e _ (by omega) (by unfold Prot; omega)).trans (h.mt.mid i hi)⟩,
+    ⟨(hm _ (by unfold Prot; decide)).trans h.uops.1, fun i hi => by
+      have hlen : VmSg.sgUops64.length = 903 := VmSg.sgUops_len
+      exact (e _ (by omega) (by unfold Prot; omega)).trans (h.uops.2 i hi)⟩⟩
   · have := h.tb k hk i hi
     rw [bv_ofNat_add] at this ⊢
     exact (e _ (by omega) (by unfold Prot; omega)).trans this

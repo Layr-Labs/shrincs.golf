@@ -24,7 +24,10 @@ open scoped ENNReal
 
 attribute [local irreducible] signIdeal keygenIdeal verifyIdeal
 
-def Won (w : Plant) (raw : CtrTab) (st : DetSt) : Prop := Struck w raw st ∨ HWin w raw st
+def Won (w : Plant) (raw : CtrTab) (st : DetSt) : Prop := (Struck w raw st ∨ J8.RootHit w st.checks) ∨ HWin w raw st
+
+def WonWithSyn (w : Plant) (raw : CtrTab) (st : DetSt) : Prop :=
+  Won w raw st ∨ SynHit w st.checks
 
 noncomputable def verifyAfter (pk : PublicKey) : Option (Forgery Sizes69) → OracleComp (World + SigningSpec Sizes69) Unit
   | none => pure ()
@@ -88,7 +91,11 @@ theorem openAns_hMsg {w : Plant} {raw : CtrTab} {sd : List GoodDigest} {sw : Wor
     rw [← (S2795.Red.decodeBy_spec ha).2, tag_wots] at ht; exact absurd ht (by decide)
   have n5 : leafFrame q = none := Option.eq_none_iff_forall_ne_some.2 fun a ha => by
     rw [PkACD.leafFrame_spec ha, PkACD.queryTag_wireLeaf2] at ht; exact absurd ht (by decide)
-  unfold openAns; rw [n1]; dsimp only; rw [n2]; dsimp only; rw [n3]; dsimp only; rw [n4]; dsimp only; rw [n5]
+  have n6 : rootRepFrame q = none := Option.eq_none_iff_forall_ne_some.2 fun a ha => by
+    obtain ⟨-, rfl⟩ := S2795.Red.decodeBy_spec ha
+    rw [rootRepQuery, S2795.Wire.queryTag_wireHRep] at ht
+    exact absurd ht (by decide)
+  simp only [openAns, n1, n2, n3, n4, n5, n6]
 
 section
 variable {w : Plant} {pa : PrfTab} {pm : MsgTab} {raw : CtrTab} (hpa : pa ∈ support (prfGiven w)) {base : Hash}
@@ -101,7 +108,7 @@ noncomputable def detEnd (w : Plant) (pm : MsgTab) (raw : CtrTab) (base : Hash) 
 
 omit hpa in
 theorem detGame_eq (Q : Nat) (adv : Adversary Sizes69) : simulateQ (fixed base) (detGame w pm raw Q adv) =
-    simulateQ (fixed base) (detRun w pm raw (adv (pkRootOf (w.rt))) Q LIFETIME ⟨[], [], []⟩) >>= detEnd w pm raw base (pkRootOf (w.rt)) := by
+    simulateQ (fixed base) (detRun w pm raw (adv w.pk) Q LIFETIME ⟨[], [], []⟩) >>= detEnd w pm raw base w.pk := by
   unfold detGame withVerify
   rw [detRun_bind, simulateQ_map, simulateQ_bind, map_bind]
   refine bind_congr fun o => ?_
@@ -112,9 +119,9 @@ theorem detGame_eq (Q : Nat) (adv : Adversary Sizes69) : simulateQ (fixed base) 
 
 omit hpa in
 theorem detEnd_bad (pk : PublicKey) (o : Option (Option (Forgery Sizes69) × Nat × Nat)) (st : DetSt) (hb : Struck w raw st) :
-    Pr[Won w raw | detEnd w pm raw base pk (o, st)] = 1 := by
+    Pr[WonWithSyn w raw | detEnd w pm raw base pk (o, st)] = 1 := by
   rw [probEvent_eq_one_iff]
-  refine ⟨by simp, fun y hy => .inl ?_⟩
+  refine ⟨by simp, fun y hy => .inl (.inl (.inl ?_))⟩
   rcases o with _ | ⟨f, rem, srem⟩
   · change y ∈ support (pure st) at hy
     rw [support_pure, Set.mem_singleton_iff] at hy; rw [hy]; exact hb
@@ -126,30 +133,30 @@ theorem detEnd_bad (pk : PublicKey) (o : Option (Option (Forgery Sizes69) × Nat
 /-- **The verifier accepts something new**: then the detached game is won. -/
 theorem end_le (hT : TreesOk w.sr) (Q : Nat) (a : Option (Forgery Sizes69)) (log : Log) (u rem srem : Nat) (st : DetSt)
     (hi : DetInv (planted w.key (w.tab pa pm raw) base) base w raw log st) (hu : Q ≤ u + rem) :
-    Pr[= true | runFixed (planted w.key (w.tab pa pm raw) base) (gameEnd (pkRootOf (w.rt)) (a, log)) u >>= within Q] ≤
-      Pr[Won w raw | detEnd w pm raw base (pkRootOf (w.rt)) (some (a, rem, srem), st)] := by
+    Pr[= true | runFixed (planted w.key (w.tab pa pm raw) base) (gameEnd w.pk (a, log)) u >>= within Q] ≤
+      Pr[WonWithSyn w raw | detEnd w pm raw base w.pk (some (a, rem, srem), st)] := by
   rcases a with _ | f
   · change Pr[= true | pure (false, u) >>= within Q] ≤ _
     simp [within]
   rw [end_eq]
-  by_cases hw : (log.length ≤ LIFETIME ∧ evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (verifyIdeal (pkRootOf (w.rt)) f.message f.signature) = true ∧
-      ¬ log.Contains f.message f.signature) ∧ u + calls (planted w.key (w.tab pa pm raw) base) (verifyIdeal (pkRootOf (w.rt)) f.message f.signature) ≤ Q
+  by_cases hw : (log.length ≤ LIFETIME ∧ evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (verifyIdeal w.pk f.message f.signature) = true ∧
+      ¬ log.Contains f.message f.signature) ∧ u + calls (planted w.key (w.tab pa pm raw) base) (verifyIdeal w.pk f.message f.signature) ≤ Q
   swap
   · rw [decide_eq_false hw]; simp
   obtain ⟨⟨-, hver, hnew⟩, hc⟩ := hw
   refine probOutput_le_one.trans (le_of_eq (Eq.symm ?_))
-  obtain ⟨o, st', e, hm, hr⟩ := verify_step (α := Bool) hpa (verifyIdeal (pkRootOf (w.rt)) f.message f.signature) srem hi (rem := rem) (by omega)
-  have e2 : detEnd w pm raw base (pkRootOf (w.rt)) (some (some f, rem, srem), st) = pure st' := by
+  obtain ⟨o, st', e, hm, hr⟩ := verify_step (α := Bool) hpa (verifyIdeal w.pk f.message f.signature) srem hi (rem := rem) (by omega)
+  have e2 : detEnd w pm raw base w.pk (some (some f, rem, srem), st) = pure st' := by
     change Prod.snd <$> simulateQ (fixed base) (detRun w pm raw (asForger _ >>= fun _ => pure ()) rem srem st) = _
     rw [e, map_pure]
-  have hwin : Won w raw st' := by
+  have hwin : WonWithSyn w raw st' := by
     rcases hr with hb | ⟨hi', hk⟩
-    · exact .inl hb
+    · exact .inl (.inl (.inl hb))
     rcases extract hpa pm base hT st'.sigs st'.checks f.message f.signature (fun x hx => (hi'.sigs x hx).1) (fun ch hch => (hi'.checks ch hch).2) hver
       (fun x hx e => hnew (by rw [← (Prod.mk.inj e).1, ← (Prod.mk.inj e).2]; exact (hi'.sigs x hx).2))
       (fun q hq => (hk q hq).imp id fun a => a.imp (fun ⟨r, m, e, _⟩ => by rw [e, hMsgFrameM_wireHMsg]; rfl) fun a => a.2) with h1 | ⟨r, g, hq, hd, hcov, hal, hn⟩
-    · exact .inl h1
-    · refine .inr ⟨(r, f.message, planted w.key (w.tab pa pm raw) base (wireHMsg (widen r) f.message)), ?_, g, hd, hal, hcov, hn⟩
+    · exact h1.imp_left Or.inl
+    · refine .inl (.inr ⟨(r, f.message, planted w.key (w.tab pa pm raw) base (wireHMsg (widen r) f.message)), ?_, g, hd, hal, hcov, hn⟩)
       rcases hk _ hq with a | ⟨r', m', e, a⟩ | ⟨a, -⟩
       · rw [openAns_hMsg (hMsgFrameM_wireHMsg _ _)] at a; cases a
       · obtain ⟨e1, rfl⟩ := wireHMsg_inj e; obtain rfl := widen_inj e1; exact a
@@ -159,13 +166,13 @@ theorem end_le (hT : TreesOk w.sr) (Q : Nat) (a : Option (Forgery Sizes69)) (log
 /-- **Fixed secrets, fixed hash.** -/
 theorem game_le (hT : TreesOk w.sr) (Q : Nat) (adv : Adversary Sizes69) (hall : ∀ m, (evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (signIdeal w.key m)).isSome) :
     Pr[fun r => r.1 = true ∧ r.2 ≤ Q | simulateQ (fixed (planted w.key (w.tab pa pm raw) base)) (count (gameSk (sizes := Sizes69) Red.idealProgram adv w.key) 0)] ≤
-      Pr[Won w raw | simulateQ (fixed base) (detGame w pm raw Q adv)] := by
-  have hpk : evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (Red.idealProgram .keygen w.key) = some (pkRootOf (w.rt)) := by
+      Pr[WonWithSyn w raw | simulateQ (fixed base) (detGame w pm raw Q adv)] := by
+  have hpk : evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (Red.idealProgram .keygen w.key) = some w.pk := by
     change evalWithAnswerFn _ (some <$> keygenIdeal w.key) = _
     rw [evalWithAnswerFn_map, Red.eval_keygen_planted]; rfl
   have e : runFixed (planted w.key (w.tab pa pm raw) base) (gameSk (sizes := Sizes69) Red.idealProgram adv w.key) 0 >>= within Q =
-      realK (planted w.key (w.tab pa pm raw) base) w.key (fun x => runFixed (planted w.key (w.tab pa pm raw) base) (gameEnd (pkRootOf (w.rt)) x.1) x.2 >>= within Q)
-        (adv (pkRootOf (w.rt))) [] (0 + calls (planted w.key (w.tab pa pm raw) base) (Red.idealProgram .keygen w.key)) := by
+      realK (planted w.key (w.tab pa pm raw) base) w.key (fun x => runFixed (planted w.key (w.tab pa pm raw) base) (gameEnd w.pk x.1) x.2 >>= within Q)
+        (adv w.pk) [] (0 + calls (planted w.key (w.tab pa pm raw) base) (Red.idealProgram .keygen w.key)) := by
     unfold gameSk realK
     rw [runFixed_bind, runFixed_liftM, hpk, pure_bind]
     dsimp only
@@ -232,7 +239,7 @@ def RealLePlanted : Prop := ∀ {α : Type} (p : SecretKey → OracleComp World 
 
 /-- G1. **The real game against the detached game.** -/
 theorem real_le_det_of (hP : RealLePlanted) (adv : Adversary Sizes69) (Q : Nat) : Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment Red.idealProgram adv] ≤
-    BIAS * (Pr[fun x => Struck x.1 x.2.1 x.2.2 ∨ HWin x.1 x.2.1 x.2.2 | detExp Q adv] + ofQ (33 / 10 / 2 ^ 130)) + ofQ (1 / 2 ^ 128) := by
+    BIAS * (Pr[fun x => ((Struck x.1 x.2.1 x.2.2 ∨ J8.RootHit x.1 x.2.2.checks) ∨ SynHit x.1 x.2.2.checks) ∨ HWin x.1 x.2.1 x.2.2 | detExp Q adv] + ofQ (33 / 10 / 2 ^ 130)) + ofQ (1 / 2 ^ 128) := by
   classical
   have : Finite SecretKey := finite_bitVec256
   obtain ⟨D1, h1⟩ := exists_cover fun sk => footprint (gameAll adv sk)
@@ -253,18 +260,22 @@ theorem real_le_det_of (hP : RealLePlanted) (adv : Adversary Sizes69) (Q : Nat) 
     (probEvent_or_le ((simulateQ shared (liftM ($ᵗ SecretKey : ProbComp SecretKey) >>= gameAll adv)).run' ∅) (fun x => (x.1.1 = true ∧ x.1.2 ≤ Q) ∧ x.2 = true) fun x => x.2 = false)
   refine (s1.trans s2).trans (add_le_add ?_ (cap_in_game adv))
   refine (hP (gameAll adv) (D1 ∪ D2) (fun sk => (h1 sk).trans Finset.subset_union_left) _).trans (mul_le_mul' le_rfl ?_)
-  have hd : ∀ w pm raw, Pr[Won w raw | (simulateQ shared (detGame w pm raw Q adv)).run' ∅] =
-      expectedValue (tableDraw (D1 ∪ D2)) fun g => Pr[Won w raw | simulateQ (fixed (extend (D1 ∪ D2) ∅ g)) (detGame w pm raw Q adv)] := fun w pm raw => by
+  have hd : ∀ w pm raw, Pr[WonWithSyn w raw | (simulateQ shared (detGame w pm raw Q adv)).run' ∅] =
+      expectedValue (tableDraw (D1 ∪ D2)) fun g => Pr[WonWithSyn w raw | simulateQ (fixed (extend (D1 ∪ D2) ∅ g)) (detGame w pm raw Q adv)] := fun w pm raw => by
     rw [← probEvent_evalSPMF, shared_eager _ (D1 ∪ D2) ((h2 (w, pm, raw)).trans Finset.subset_union_right), probEvent_evalSPMF, probEvent_bind_eq_expectedValue]
-  have hx : Pr[fun x => Struck x.1 x.2.1 x.2.2 ∨ HWin x.1 x.2.1 x.2.2 | detExp Q adv] = expectedValue ($ᵗ Plant) fun w => expectedValue ($ᵗ MsgTab) fun pm =>
-      expectedValue ($ᵗ CtrTab) fun raw => Pr[Won w raw | (simulateQ shared (detGame w pm raw Q adv)).run' ∅] := by
+  have hx : Pr[fun x => ((Struck x.1 x.2.1 x.2.2 ∨ J8.RootHit x.1 x.2.2.checks) ∨ SynHit x.1 x.2.2.checks) ∨ HWin x.1 x.2.1 x.2.2 | detExp Q adv] = expectedValue ($ᵗ Plant) fun w => expectedValue ($ᵗ MsgTab) fun pm =>
+      expectedValue ($ᵗ CtrTab) fun raw => Pr[WonWithSyn w raw | (simulateQ shared (detGame w pm raw Q adv)).run' ∅] := by
     unfold detExp
     simp only [probEvent_bind_eq_expectedValue]
     congr 1; funext w; congr 1; funext pm; congr 1; funext raw
     rw [probEvent_eq_tsum_ite, expectedValue_def]
     refine tsum_congr fun st => ?_
-    have e : (Struck w raw st ∨ HWin w raw st) = Won w raw st := rfl
-    by_cases hs : Won w raw st <;> simp [e, hs]
+    have e : (((Struck w raw st ∨ J8.RootHit w st.checks) ∨ SynHit w st.checks) ∨ HWin w raw st) =
+        WonWithSyn w raw st := by
+      unfold WonWithSyn Won
+      apply propext
+      tauto
+    by_cases hs : WonWithSyn w raw st <;> simp [e, hs]
   have hf : expectedValue ($ᵗ Plant) (fun w => if TreesOk w.sr then 0 else 1) ≤ ofQ (33 / 10 / 2 ^ 130) := by
     refine le_trans (le_of_eq ?_) trees_fail
     rw [prob_eq_ev]; congr 1; funext w; split_ifs <;> rfl

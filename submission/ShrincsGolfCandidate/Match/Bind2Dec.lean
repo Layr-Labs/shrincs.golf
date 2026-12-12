@@ -18,7 +18,6 @@ theorem valid_smallDigits {p : ParsedSig} (h : Encodable p) : FracCodec.valid sm
   refine ⟨rfl, fun i hi => ?_⟩
   rcases idx_cases hi with hi | ⟨k, hk, rfl⟩ | ⟨j, hj, rfl⟩
   · rw [dig_head p hi, rad_head hi]
-    have hr := p.r.isLt
     interval_cases i
     · exact h1 0
     · exact h1 1
@@ -36,7 +35,7 @@ theorem valid_smallDigits {p : ParsedSig} (h : Encodable p) : FracCodec.valid sm
     · exact (Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _)).2 (h4 3)
     · have h5b : ∀ b0 b1 b2 : Bool, b0.toNat + 2 * b1.toNat + 4 * b2.toNat < 2 ^ 3 := by decide
       exact h5b _ _ _
-    · exact (Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _)).2 (show p.r.toNat < 2 ^ (SALT_BITS - SALT_LO) * 2 ^ SALT_LO by rw [← Nat.pow_add]; exact hr)
+    · exact Nat.zero_lt_one
     · exact (Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _)).2 h5
   · rw [dig_chain p hk, rad_chain hk, chainLike_succ p ⟨k, hk⟩]
     exact (Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _)).2 (h6 _)
@@ -55,7 +54,16 @@ theorem enc_stream : (encodeSig p).extractLsb' OFF_STREAM STREAM_BITS = p.stream
   obtain ⟨o1, o2, o3, o4, o5, o6, o7, -, -⟩ := offs
   have o10 := off_bit
   refine BitVec.eq_of_toNat_eq ((extract_eq _ _ _ p.stream.toNat fun k hk => ?_).trans (Nat.mod_eq_of_lt p.stream.isLt))
-  rw [bits_encode p (by omega), if_neg (by omega), if_pos (by omega), Nat.add_sub_cancel_left, BitVec.testBit_toNat]
+  rw [bits_encode p (by omega), if_neg (by omega), if_pos (by omega), if_pos (by omega), Nat.add_sub_cancel_left, BitVec.testBit_toNat]
+theorem enc_salt_high : ((encodeSig p).extractLsb' 20074 4).toNat = p.r.toNat / 2 ^ SALT_LO := by
+  have ht : p.r.toNat / 2 ^ SALT_LO < 2 ^ 4 := by
+    rw [Nat.div_lt_iff_lt_mul (by positivity), ← pow_add]
+    exact p.r.isLt
+  refine (extract_eq _ _ _ _ fun k hk => ?_).trans (Nat.mod_eq_of_lt ht)
+  have := offs.1
+  have := off_bit
+  rw [bits_encode p (by omega), if_neg (by omega), if_pos (by omega), if_neg (by omega),
+    Nat.add_sub_cancel_left, Nat.testBit_div_two_pow, BitVec.testBit_toNat, Nat.add_comm k SALT_LO]
 theorem enc_carry {c : Nat} (h : c < 4) : ((encodeSig p).extractLsb' (OFF_CARRY + 104 * c) 104).toNat = p.carried c % 2 ^ 104 := by
   refine extract_eq _ _ _ _ fun k hk => ?_
   obtain ⟨o1, o2, o3, o4, o5, o6, o7, -, -⟩ := offs
@@ -122,7 +130,7 @@ theorem dec_carry {c : Nat} (h : c < 4) : carryN (encodeSig p) (smallDigits p) c
 
 theorem asm_encode : asm (encodeSig p) (smallDigits p) = p := by
   have e1 : saltN (encodeSig p) (smallDigits p) = p.r := by
-    rw [saltN, enc_salt, dig_head p (by decide), show (headDig p).getD 15 0 = p.r.toNat / 2 ^ SALT_LO from rfl, Nat.mod_add_div']
+    rw [saltN, enc_salt, enc_salt_high, Nat.mod_add_div']
     exact BitVec.ofNat_toNat _ _
   have e2 : (fun l : Fin 4 => (smallDigits p).getD l.val 0) = p.ctr := by
     funext l; rw [dig_head p (by omega)]; fin_cases l <;> rfl

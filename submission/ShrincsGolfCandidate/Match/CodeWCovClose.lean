@@ -1,3 +1,4 @@
+import ShrincsGolfCandidate.Match.QueryFloor
 import ShrincsGolfCandidate.Match.CodeWCovFire
 import ShrincsGolfCandidate.Match.CodeWCovHalf
 import ShrincsGolfCandidate.Match.CodeWCovTail
@@ -17,11 +18,8 @@ export Match2769 (Btot rateA rateB)
 theorem charges_c : 0 ≤ Sheet.c ∧ Sheet.c * 2 ^ 127 ≤ 1 := by decide +kernel
 theorem fireFact (H : TableFacts) : FireFact := Fire.fireFact_of H.mean H.far
 
-/-- Fewest hash calls of keygen, and so of an attack (`RedPkKFloor`: `103 * 4 * 22 * 42 = 380,688`). -/
-abbrev Q_MIN : Nat := 380688
-
-theorem qMin_le : 0 < Match2769.qMin ∧ Match2769.qMin ≤ Q_MIN := by decide +kernel
-theorem rateA_ge : Btot + 1 / 2 ^ TH_A * (1 / 2 ^ SALT_Q + 1 / 2 ^ SALT_Q * (1 / 2 ^ SALT_Q) * 2 ^ 96) + (2 ^ TH_A * Cross.m2C + 1 / 2 ^ 367) / (Q_MIN : Nat) ≤ rateA := by
+theorem qMin_le : 0 < Match2769.qMin ∧ Match2769.qMin ≤ Q_KEYGEN := by decide +kernel
+theorem rateA_ge : Btot + 1 / 2 ^ TH_A * (1 / 2 ^ SALT_Q + 1 / 2 ^ SALT_Q * (1 / 2 ^ SALT_Q) * 2 ^ 96) + (2 ^ TH_A * Cross.m2C + 1 / 2 ^ 367) / (Q_KEYGEN : Nat) ≤ rateA := by
   decide +kernel
 
 theorem numbers : 0 ≤ Sheet.Bs + Sheet.fire ∧ 0 ≤ Sheet.half ∧ 0 ≤ Cross.m2C ∧ 0 ≤ hb ∧ 0 ≤ Sheet.c ∧ Sheet.c * 2 ^ 127 ≤ 1 ∧
@@ -33,11 +31,11 @@ theorem numbers : 0 ≤ Sheet.Bs + Sheet.fire ∧ 0 ≤ Sheet.half ∧ 0 ≤ Cro
 def betaQ (Q : Nat) : ℚ :=
   Q * Btot + 1 / 2 ^ 367 + (1 / 2 ^ thE Q * (Q * (1 / 2 ^ SALT_Q) + Q * (1 / 2 ^ SALT_Q) * (Q * (1 / 2 ^ SALT_Q))) + 2 ^ thE Q * Cross.m2C)
 
-theorem betaQ_le {Q : Nat} (h1 : Q_MIN ≤ Q) (h2 : Q ≤ 2 ^ 127) : ∃ r ∈ [rateA, rateB], betaQ Q ≤ Q * r := by
+theorem betaQ_le {Q : Nat} (h1 : Q_KEYGEN ≤ Q) (h2 : Q ≤ 2 ^ 127) : ∃ r ∈ [rateA, rateB], betaQ Q ≤ Q * r := by
   have hm := numbers.2.2.1
-  have h1' : ((Q_MIN : Nat) : ℚ) ≤ Q := by exact_mod_cast h1
+  have h1' : ((Q_KEYGEN : Nat) : ℚ) ≤ Q := by exact_mod_cast h1
   have h2' : (Q : ℚ) ≤ 2 ^ 127 := by exact_mod_cast h2
-  have hq0 : (0 : ℚ) < (Q_MIN : Nat) := by exact Nat.cast_pos.mpr (by decide +kernel)
+  have hq0 : (0 : ℚ) < (Q_KEYGEN : Nat) := by exact Nat.cast_pos.mpr (by decide +kernel)
   have key : ∀ {x K : ℚ}, 0 ≤ x → 0 < K → K ≤ Q → x ≤ Q * (x / K) := fun {x K} hx hK hKQ => by
     rw [mul_div_assoc', le_div_iff₀ hK, mul_comm]; exact mul_le_mul_of_nonneg_right hKQ hx
   have sq : ∀ {M : ℚ}, (Q : ℚ) ≤ M → (Q : ℚ) * Q ≤ Q * M := fun h => mul_le_mul_of_nonneg_left h (by positivity)
@@ -47,9 +45,9 @@ theorem betaQ_le {Q : Nat} (h1 : Q_MIN ≤ Q) (h2 : Q ≤ 2 ^ 127) : ∃ r ∈ [
     have b := mul_le_mul_of_nonneg_left (sq (show (Q : ℚ) ≤ 2 ^ 96 by exact_mod_cast h))
       (show (0 : ℚ) ≤ 1 / 2 ^ TH_A * (1 / 2 ^ SALT_Q * (1 / 2 ^ SALT_Q)) by positivity)
     have hstep : betaQ Q ≤ (Q : ℚ) * (Btot + 1 / 2 ^ TH_A * (1 / 2 ^ SALT_Q + 1 / 2 ^ SALT_Q * (1 / 2 ^ SALT_Q) * 2 ^ 96) +
-        (2 ^ TH_A * Cross.m2C + 1 / 2 ^ 367) / ((Q_MIN : Nat) : ℚ)) := by
+        (2 ^ TH_A * Cross.m2C + 1 / 2 ^ 367) / ((Q_KEYGEN : Nat) : ℚ)) := by
       unfold betaQ thE; rw [if_pos h]
-      generalize (2 ^ TH_A * Cross.m2C + 1 / 2 ^ 367) / ((Q_MIN : Nat) : ℚ) = y at *
+      generalize (2 ^ TH_A * Cross.m2C + 1 / 2 ^ 367) / ((Q_KEYGEN : Nat) : ℚ) = y at *
       generalize Cross.m2C = m at *; generalize Btot = B at *
       generalize (1 : ℚ) / 2 ^ TH_A = c at *; generalize (1 : ℚ) / 2 ^ SALT_Q = s at *
       linarith

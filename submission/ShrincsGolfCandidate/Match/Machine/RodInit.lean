@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.Machine.IfaceSign
 import ShrincsGolfCandidate.Match.Machine.VmSafe
+import ShrincsGolfCandidate.S2795.Machine.Rod
 
 section -- KgDec
 /-!
@@ -466,9 +467,9 @@ theorem rd_run {image : Image} {R : Word} (hcode : CodeAt image R rodecCode)
 /-! ### Decoder entry and return jump -/
 
 shrincs_block kgEntry := symRun {} ((CODE_kg_start.drop 0).take 1) 0x1000#64 2
-shrincs_block kgExit := symRun {} ((CODE_kg_rodec.drop 16).take 2) 0x15e4#64 3
+shrincs_block kgExit := symRun {} ((CODE_kg_rodec.drop 16).take 2) 0x1cc0#64 3
 
-theorem codeAt_rodec : CodeAt keygenImage 0x15a4#64 rodecCode :=
+theorem codeAt_rodec : CodeAt keygenImage 0x1c80#64 rodecCode :=
   CodeAt.sub codeAt_KG_kg_rodec 0 16 (by decide)
 
 theorem kg_rodec (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0xffff30#64) (hleb : LebAt s) :

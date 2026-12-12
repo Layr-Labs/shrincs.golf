@@ -44,7 +44,7 @@ theorem mem_alive {W : CWords} {p : HTPos} : p ∈ alive (failsOf W) ↔ AliveAt
 /-! ### Independence -/
 
 /-- The secrets without the streams below the leaves of layers 1 to 3. -/
-abbrev RestP : Type := SecretKey × StartTab × SiteTab × (Free → TimeN → BitVec 256) × BitVec 256 × MidTab
+abbrev RestP : Type := SecretKey × StartTab × SiteTab × (Free → TimeN → BitVec 256) × RootTab × MidTab
 
 /-- Secrets, counter table and unused digest answers: the rest, and the table that the leaves read. -/
 noncomputable def splitHi : (Plant × CtrTab) × (Qm → BitVec 256) ≃ RestP × (Hi Qm → BitVec 256) where
@@ -65,6 +65,7 @@ theorem words_split (x : (Plant × CtrTab) × (Qm → BitVec 256)) : wordsH Qm (
 
 theorem words_fail [Fintype (Plant × CtrTab)] (F : Finset WotsLeaf) : pr (fun x : Plant × CtrTab => ∀ w ∈ F, wordsOf x.1.sr x.2 w = none) ≤ ∏ w ∈ F, pF w.l.val := by
   have := finite_siteTab; have := finite_startTab; have := finite_sTree; have := finite_bitVec256; have := finite_wotsLeaf; have := finite_midTab
+  have := PkACD.finite_rootTab
   have : Finite SecretKey := finite_bitVec256
   have : Nonempty CoefTab := ⟨fun _ _ => ⟨0, pF_pos⟩⟩
   let _ : Fintype WotsLeaf := Fintype.ofFinite _

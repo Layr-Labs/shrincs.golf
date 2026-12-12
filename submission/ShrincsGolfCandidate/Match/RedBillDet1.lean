@@ -1,3 +1,4 @@
+import ShrincsGolfCandidate.Match.ProgramDefs
 import ShrincsGolfCandidate.Match.SaltCore
 import ShrincsGolfCandidate.Match.RedBillLaw1
 import ShrincsGolfCandidate.Match.RedRepDef
@@ -26,13 +27,6 @@ open ShrincsGolfCandidate.Bgs4.Ext2899.R97 (Prm Adv)
 
 open scoped ENNReal
 
-abbrev Sizes69 : Sizes := { signature := S_BYTES }
-
-def idealProgram : (p : Program) → Input Sizes69 p → OracleComp HashSpec (Option (Output Sizes69 p))
-  | .keygen, sk => some <$> keygenIdeal sk
-  | .sign, (sk, msg) => signIdeal sk msg
-  | .verify, (msg, pk, sig) => (fun ok => if ok then some () else none) <$> verifyIdeal pk msg sig
-
 def AliveAt (W : CWords) (p : HTPos) : Prop := ∀ l, (W (wotsLeafAt l p)).isSome
 
 open Classical in
@@ -42,7 +36,7 @@ noncomputable def signedWords (T : Words) (sd : List GoodDigest) : Words := fun 
 def TreesOk (sr : SrchTab) : Prop := (pairOf (sr topTree) topTree).isSome
 
 /-- Part of the top sibling that the message digest carries. -/
-noncomputable def l3CarryOf (sr : SrchTab) (lf3 : Nat) : Nat := (authTopStrip (topSib ⟨[], (pairOf (sr topTree) topTree).getD default⟩ lf3)).2
+noncomputable def l3CarryOf (sr : SrchTab) (lf3 : Nat) : Nat := (authTopStrip (topSib ⟨[], (pairOf (sr topTree) topTree).getD default, []⟩ lf3)).2
 
 def guardVal (v : CircuitVals) (pos : PosN) (ow x st : Nat) : Node :=
   if h : ow < 512 ∧ x < 4 ∧ st ≤ 19 then labelNode v (guardLabel pos ⟨ow, h.1⟩ ⟨x, h.2.1⟩ st h.2.2) else 0

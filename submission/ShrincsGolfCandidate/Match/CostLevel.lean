@@ -422,7 +422,7 @@ lemma cheb_ok (b T s : ℕ) (hT : 1 ≤ T) :
     exact pr2_le b T s
 
 /-- The rows of the pair table. -/
-lemma prow_ok (b T : ℕ) (hT : T < 80) : Rw (pr2 b (T + 1)) T 2 (prow b) := by
+lemma prow_ok (b T : ℕ) (hT : T < thresholds (2 ^ b)) : Rw (pr2 b (T + 1)) T 2 (prow b) := by
   have key : ∀ (rs : List ℕ) (t : ℕ), (∀ i, ∀ h : i < rs.length, ∃ h' : t + i < (tab b).length, rs[i] = (tab b)[t + i]) →
       Rw (pr2 b (T + 1)) T t rs := by
     intro rs
@@ -492,12 +492,12 @@ lemma cells_ok {E b gE M D : ℕ} {G : ℕ → ℝ} {Gl : Pl} (hG : ∀ t < E, G
       · rw [if_pos h, show Nat.blt T D = true from Nat.ble_eq_true_of_le h]; rfl
       · rw [if_neg h, show Nat.blt T D = false from Bool.eq_false_iff.2 fun h' => h (Nat.le_of_ble_eq_true h')]; rfl
     have h' : cond (Nat.ble pv v) (cond (Nat.ble
-          (cond (Nat.ble T 80) (run0 (cheb X (2 ^ b - 1)) gE (headP (dropP thr cs)) (T - 1) (dropP thr cs) (prow b) Gl W 0)
+          (cond (Nat.ble T (thresholds (2 ^ b))) (run0 (cheb X (2 ^ b - 1)) gE (headP (dropP thr cs)) (T - 1) (dropP thr cs) (prow b) Gl W 0)
             (run1 (cheb X (2 ^ b - 1)) gE (headP (dropP thr cs)) (dropP thr cs) (dropP X l) W 0))
           (v * W)) (cells (2 ^ b) gE D M (prow b) Gl vs (T + cond (Nat.blt T D) 1 (T / D)) v (dropP X l) (dropP thr cs)) false) false = true := h
     rw [hstep] at h'
     obtain ⟨h1, h2, h3⟩ : Nat.ble pv v = true ∧ Nat.ble
-          (cond (Nat.ble T 80) (run0 (cheb X (2 ^ b - 1)) gE (headP (dropP thr cs)) (T - 1) (dropP thr cs) (prow b) Gl W 0)
+          (cond (Nat.ble T (thresholds (2 ^ b))) (run0 (cheb X (2 ^ b - 1)) gE (headP (dropP thr cs)) (T - 1) (dropP thr cs) (prow b) Gl W 0)
             (run1 (cheb X (2 ^ b - 1)) gE (headP (dropP thr cs)) (dropP thr cs) (dropP X l) W 0)) (v * W) = true ∧
           cells (2 ^ b) gE D M (prow b) Gl vs (T + stp2 D T) v (dropP X l) (dropP thr cs) = true := by
       revert h'
@@ -512,9 +512,9 @@ lemma cells_ok {E b gE M D : ℕ} {G : ℕ → ℝ} {Gl : Pl} (hG : ∀ t < E, G
     have q0 : pr2 b T 0 ≤ (W : ℕ) / W := by rw [div_self w.ne']; exact pr2_le _ _ _
     have hv : rhs E b G T ≤ v / S := by
       refine rhs_of_inv (R := _) ?_ h2
-      cases h80 : Nat.ble T 80
+      cases hlim : Nat.ble T (thresholds (2 ^ b))
       · exact run1_ok hG (pr2_anti b T) (fun s _ => cheb_ok b T s hT) hE Kmul_le _ _ 0 0 W 0 hl' hc' (by simp [Ky]) (Nat.zero_le _) q0
-      · have h80 := Nat.le_of_ble_eq_true h80
+      · have hlim := Nat.le_of_ble_eq_true hlim
         refine run0_ok hG (pr2_anti b T) (fun s _ => cheb_ok b T s hT) hE Kmul_le Kmul_lt (T - 1) _ _ _ 2 0 0 W 0 ?_ le_rfl hGl
           (by decide) hc' (by simp [Ky]) (Nat.zero_le _) q0
         have := prow_ok b (T - 1) (by omega)

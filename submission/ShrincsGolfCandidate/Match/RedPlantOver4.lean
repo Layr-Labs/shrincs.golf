@@ -1,4 +1,4 @@
-import ShrincsGolfCandidate.Match.RedBillDet3
+import ShrincsGolfCandidate.Match.RedPlantMerge
 import ShrincsGolfCandidate.Match.UnsentPlantEval
 import ShrincsGolfCandidate.S2795.RedOverLaw
 
@@ -21,6 +21,24 @@ open ShrincsGolfCandidate.S2795.Transfer
 open ShrincsGolfCandidate.S2795.Budgets (extend tableDraw)
 
 open scoped ENNReal
+
+/-- The signer lookup and the verifier on the same pair both return the
+planted label. Only rounds 2 through 13 use the signer's table. -/
+theorem eval_merge_planted (sk : SecretKey) (t : HTab) (base : Hash)
+    (p : PosN) (r : Fin 14) (o : OwnerN p.val r.val) (x : Fin (2 ^ roundL r.val))
+    (tops : List (Node × Node)) (tp : Node × Node)
+    (hp : (parents (.bgsMerge p r o x)).map (labelNode t.vals) = [tp.1, tp.2]) :
+    let h := planted sk t base
+    let value := labelNode t.vals (.inr (.bgsMerge p r o x))
+    evalWithAnswerFn h (ftsVerifyMergeM p.val r.val o.val x.val tp) = value ∧
+      (2 ≤ r.val → tops.getD (child r.val o.val x.val) 0 = tp →
+        ((evalWithAnswerFn h (ftsMergeRowM p.val r.val tops)).getD
+          (child r.val o.val x.val) []).getD (smLane o.val) 0 = value) := by
+  intro h value
+  have ha := PlantU.sites sk t base
+  refine ⟨(eval_verify_merge h p r o x tp).trans
+    (eval_merge_canonical h t.vals ha p r o x tp hp), fun hr ht => ?_⟩
+  exact eval_merge_row h t.vals ha p r hr o x tops (by rw [ht]; exact hp)
 
 /-- P2. The real search of a tree that takes its first pair, on the planted hash. -/
 theorem eval_search_planted (sk : SecretKey) (t : HTab) (base : Hash) (x : STree) (hx : x.up = none) :
@@ -50,7 +68,7 @@ theorem eval_htTreeM_planted (sk : SecretKey) (t : HTab) (base : Hash) (l : Fin 
   rw [e]; exact ⟨rfl, rfl⟩
 
 /-- P2. The public key. -/
-theorem eval_keygen_planted (sk : SecretKey) (t : HTab) (base : Hash) : evalWithAnswerFn (planted sk t base) (keygenIdeal sk) = pkRootOf (t .root) :=
+theorem eval_keygen_planted (sk : SecretKey) (t : HTab) (base : Hash) : evalWithAnswerFn (planted sk t base) (keygenIdeal sk) = pkRootOf (rootPair t.sr) (t (.rootRep 1)) :=
   PlantU.keygen sk t base
 
 theorem Plant.tab_vals {w : Plant} {pa : PrfTab} (h : pa ∈ support (prfGiven w)) (pm : MsgTab) (raw : CtrTab) : (w.tab pa pm raw).vals = w.vals :=

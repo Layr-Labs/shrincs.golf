@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.Match.Bind2Codec
 `wire_back`: if every path node that the verifier makes (`sibAt`) is the node `S j`, the top digits are in range and the unused stream bits are 0
 (`padOK`), then the sent top digits and the whole stream are those that the signer writes for the nodes `S j` (`streamOf`). It holds for any numbers
 of matched bits and any offsets, so for all routes. `slotOff_end`: every route
-uses the whole stream.
+leaves four zero bits.
 -/
 
 namespace ShrincsGolfCandidate.S2769.Bind2
@@ -114,7 +114,7 @@ theorem wire_back {p : HTPos} {sg : ParsedSig} {L : List Node} (hh : ∀ j, sg.h
     rw [← slotOff_eq p j hj.le, ← (key j hj).2, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow]
   rw [streamOf, ← h1, BitVec.toNat_ofNat, Nat.mod_eq_of_lt sg.stream.isLt]
 
-/-- **No spare bit**: on every route the sent bits fill the stream. -/
+/-- Every route leaves four checked zero bits. -/
 theorem slotOff_end (p : HTPos) : slotOff p N_MERKLE = STREAM_BITS := by
   have h : ∀ s1 < 2, ∀ s3 < 2, (((flagBits s1 s3).take N_MERKLE).map fun b => 120 - b).sum = STREAM_BITS := by decide +kernel
   unfold slotOff

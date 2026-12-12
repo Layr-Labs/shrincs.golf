@@ -23,12 +23,7 @@ theorem foldBuf_KG_safe : FoldBufSafe keygenImage KG_PC_fold_buf := foldBuf_of_s
 theorem foldAt_SG : FoldAt signImage SG_PC_run_fold SG_PC_run_chain := ⟨codeAt_SG_run_fold, by decide, codeAt_SG_run_chain⟩
 theorem runFoldLow_SG : RunFoldLow signImage SG_PC_run_fold := SharedFold.runFoldLow_of foldAt_SG
 theorem runFoldHigh_SG : RunFoldHigh signImage SG_PC_run_fold := SharedFold.runFoldHigh_of foldAt_SG
-theorem foldBuf_SG : FoldBuf signImage SG_PC_fold_buf := foldBuf_of codeAt_SG_fold_buf
-/-- `fold_ok` inside `u_word`, words 7..27 (`SG_PC_fold_ok` = `SG_PC_u_word` + 28). -/
-theorem codeAt_SG_fold_ok : CodeAt signImage SG_PC_fold_ok CODE_fold_ok := by
-  have h := CodeAt.sub codeAt_SG_u_word 7 21 (by decide)
-  rw [show (CODE_u_word.drop 7).take 21 = CODE_fold_ok by decide] at h
-  exact h
+theorem foldBuf_SG : FoldBufInline signImage SG_PC_fold_buf := foldBuf_inline codeAt_SG_fold_buf
 theorem foldOk_SG : FoldOk signImage SG_PC_fold_ok := foldOk_of codeAt_SG_fold_ok
 
 /-! ### verify -/
@@ -36,12 +31,7 @@ theorem foldOk_SG : FoldOk signImage SG_PC_fold_ok := foldOk_of codeAt_SG_fold_o
 theorem foldAt_VF : FoldAt verifyImage VF_PC_run_fold VF_PC_run_chain := ⟨codeAt_VF_run_fold, by decide, codeAt_VF_run_chain⟩
 theorem runFoldLow_VF : RunFoldLow verifyImage VF_PC_run_fold := SharedFold.runFoldLow_of foldAt_VF
 theorem runFoldHigh_VF : RunFoldHigh verifyImage VF_PC_run_fold := SharedFold.runFoldHigh_of foldAt_VF
-set_option maxRecDepth 20000 in
-theorem codeAt_VF_fold_buf : CodeAt verifyImage VF_PC_fold_buf (CODE_fold_buf.take 5) := by
-  have h := CodeAt.sub codeAt_VF_ht_verify 114 5 (by decide)
-  rw [show (CODE_ht_verify.drop 114).take 5 = CODE_fold_buf.take 5 by decide +kernel] at h
-  exact h
-theorem foldBuf_VF : FoldBufI verifyImage VF_PC_fold_buf := foldBufI_of codeAt_VF_fold_buf
+theorem foldBuf_VF : FoldBufInline verifyImage VF_PC_fold_buf := foldBuf_inline codeAt_VF_fold_buf
 theorem foldOk_VF : FoldOkV verifyImage VF_PC_fold_ok := foldOkV_of codeAt_VF_fold_ok
 
 end ShrincsGolfCandidate.S2769.Machine

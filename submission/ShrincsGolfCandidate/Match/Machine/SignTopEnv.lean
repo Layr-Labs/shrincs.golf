@@ -38,10 +38,10 @@ theorem sbind {image : Image} {s : MachineState} {α β : Type} {p : OracleComp 
 
 /-! ### Blocks of the main program -/
 
-def sgMainIdx (i : Nat) : Nat := i - (if 28 < i then 1 else 0) - (if 32 < i then 1 else 0)
+def sgMainIdx (i : Nat) : Nat := i - (if 28 < i then 1 else 0) - (if 32 < i then 1 else 0) + (if 65 < i then 41 else 0) + (if 100 < i then 98 else 0) - 1 - (if 132 < i then 3 else 0) + (if 133 < i then 165 else 0)
 
 /-- Instruction index in R3 `CODE_sg_start` (159 words). -/
-def mIdx0 (i : Nat) : Nat :=
+def mIdx (i : Nat) : Nat :=
   sgMainIdx (if i < 21 then i
   else if i < 32 then i - 5
   else if i < 90 then i - 10
@@ -51,29 +51,12 @@ def mIdx0 (i : Nat) : Nat :=
   else if i < 160 then i - 28
   else i - 27)
 
-set_option maxRecDepth 20000 in
-/-- `check_hmsg` is inline in `sg_start` (words 63..104). -/
-theorem codeAt_SG_check_hmsg : CodeAt signImage SG_PC_check_hmsg CODE_check_hmsg := by
-  have h := ShrincsGolfCandidate.S2795.Machine.Base.CodeAt.sub codeAt_SG_sg_start 63 42 (by decide)
-  rw [show (CODE_sg_start.drop 63).take 42 = CODE_check_hmsg by decide +kernel] at h
-  exact h
-
-set_option maxRecDepth 20000 in
-/-- `decode_hmsg_fields` is inline in `sg_start` (words 139..237). -/
-theorem codeAt_SG_decode_hmsg_fields : CodeAt signImage SG_PC_decode_hmsg_fields CODE_decode_hmsg_fields := by
-  have h := ShrincsGolfCandidate.S2795.Machine.Base.CodeAt.sub codeAt_SG_sg_start 139 99 (by decide)
-  rw [show (CODE_sg_start.drop 139).take 99 = CODE_decode_hmsg_fields by decide +kernel] at h
-  exact h
-
-/-- `check_hmsg` (42 words) sits inline at word 63, `decode_hmsg_fields` (99 words) at raw word 98: later words move by 41 / 139. -/
-def mIdx (i : Nat) : Nat := if mIdx0 i ≤ 63 then mIdx0 i else if mIdx0 i ≤ 98 then mIdx0 i + 41 else mIdx0 i + 139
-
 /-- Address of R2-indexed instruction `i`. -/
-abbrev mP (i : Nat) : Word := 0x1000#64 + BitVec.ofNat 64 (4 * mIdx i)
+abbrev mP (i : Nat) : Word := SG_PC_sg_start + BitVec.ofNat 64 (4 * mIdx i)
 abbrev mC (i n : Nat) : List (BitVec 32) := (CODE_sg_start.drop (mIdx i)).take n
 
 /-- Address of raw R3-indexed instruction `i`. -/
-abbrev rawMP (i : Nat) : Word := 0x1000#64 + BitVec.ofNat 64 (4 * sgMainIdx i)
+abbrev rawMP (i : Nat) : Word := SG_PC_sg_start + BitVec.ofNat 64 (4 * sgMainIdx i)
 abbrev rawMC (i n : Nat) : List (BitVec 32) := (CODE_sg_start.drop (sgMainIdx i)).take n
 
 theorem m_steps (i n : Nat) {r : Result} (h : symRun {} (mC i n) (mP i) 60 = some r) (hin : mIdx i + n ≤ CODE_sg_start.length) (s : MachineState)

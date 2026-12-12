@@ -267,7 +267,7 @@ theorem polyAt_run {image : Image} {b : Word} (hF : FieldAt image b)
   obtain ⟨F, hFn⟩ : ∃ F, (s.getReg .x2).toNat = F + 32 := ⟨(s.getReg .x2).toNat - 32, by omega⟩
   have hspF : s.getReg .x2 = BitVec.ofNat 64 (F + 32) := by rw [← hFn, BitVec.ofNat_toNat, BitVec.setWidth_eq]
   obtain ⟨t1, s1, p1, e2, r1, sl1, ou1⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_poly_at 0 2 (by decide +kernel)) 10 (by decide)
-    0xfe0#12 0x1488#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
+    0xfe0#12 0x11b8#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
     (SgSave.sp_sub 32 _ hspF (by decide) (by decide) (by omega)) (by omega) (by omega)
   have m1 : MemEqOutside [stk s 32] s t1 := by
     have h := SgSave.save_out (F := F) (j := 10) (by omega) ou1 32 (by decide)
@@ -285,7 +285,7 @@ theorem polyAt_run {image : Image} {b : Word} (hF : FieldAt image b)
   have hBody := pa_body_gen codeAt_SG_mulmod
     (CodeAt.sub codeAt_SG_poly_at 2 6 (by decide +kernel))
     (by have h := CodeAt.sub codeAt_SG_poly_at 8 3 (by decide +kernel); exact h)
-    ⟨0xe25ff0ef#32, _, CodeAt.sub codeAt_SG_poly_at 11 1 (by decide +kernel), rfl, by decide⟩
+    ⟨0xe15ff0ef#32, _, CodeAt.sub codeAt_SG_poly_at 11 1 (by decide +kernel), rfl, by decide⟩
     (by have h := CodeAt.sub codeAt_SG_poly_at 12 2 (by decide +kernel); exact h)
     (by decide) t1 p1 x a cs hx ha hcs1 ((r1 .x10 (by decide) (by decide)).trans ha0) ((r1 .x11 (by decide) (by decide)).trans ha1)
   obtain ⟨t2, s2, p2, r2, m2, v2⟩ := hBody
@@ -332,6 +332,6 @@ theorem polyAt_run {image : Image} {b : Word} (hF : FieldAt image b)
       exacts [g1, g2, g8, g9]
     · rw [vr r h, ur r (by revert hr h; cases r <;> decide), r2 r (by revert hr h; cases r <;> decide), r1 r (by revert hr h; cases r <;> decide) (by revert hr h; cases r <;> decide)]
   · intro m hm
-    exact (vm m).trans ((um m).trans ((m2 m).trans (m1 m hm)))
+    rw [MachineState.getMem_setPC, vm, um, m2, m1 _ hm]
 
 end ShrincsGolfCandidate.S2769.Machine.FieldRun

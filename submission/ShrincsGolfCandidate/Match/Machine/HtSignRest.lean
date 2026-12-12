@@ -251,7 +251,7 @@ theorem sign_of (hN : EntrySpec) (hX : ExitSpec) (hS : SibSpec) (hS0 : Sib0Spec)
   have fre := wL_free gd.pos (l := 0) (by decide) hF
   have e47 : slotA (1 + htChainOff 0) = slotA 47 ∧ slotA 47 = 0x25e0 ∧ lay4 gd.pos 0 = gd.pos.uLog := ⟨rfl, rfl, rfl⟩
   -- the end, from any state at `hs_ret`
-  have fin : ∀ t2 : MachineState, t2.pc = hsP 174 → RegsPreserved allClob t1 t2 → MemEqOutside (wL gd.pos 0 F) t1 t2 → ∃ u, Steps signImage t2 17 17 u ∧
+  have fin : ∀ t2 : MachineState, t2.pc = hsP 174 → RegsPreserved allClob t1 t2 → MemEqOutside (wL gd.pos 0 F) t1 t2 → ∃ u, Steps signImage t2 16 16 u ∧
       Ret s u callerClob [(0x1000, 0x1060), (0x1070, 0x1090), (0x10a0, 0x10e0), (0x1260, 0x1310), (0x1360, 0x1378), (0x1600, 0x1780), (0x3600, 0x38d0), (0x1a20, 0x1a40),
         (slotA 47, slotA 133), (mnodeA gd.pos.uLog, mnodeA 37), (0x4000, 0x40a0), (0x4100, 0x4428), (0x4700, 0x4828), (ADDR_UB, ADDR_UB + 0xb8), (0x100000, 0x110000), (MS_STATE, MS_TAB_END), stk s 528] ∧
       u.getReg .x10 = t2.getReg .x10 ∧ ∀ a, u.getMem a = t2.getMem a := by
@@ -293,7 +293,7 @@ theorem sign_of (hN : EntrySpec) (hX : ExitSpec) (hS : SibSpec) (hS0 : Sib0Spec)
   rintro t6 r c6 ⟨p6, r6, m6, k6, hr6⟩ _
   rw [← hC3, ← hB3] at k6
   obtain ⟨u, su, hret, w10, mu⟩ := fin t6 p6 ((R4.trans r5 (c := allClob) (fun _ h => h) (fun _ h => h)).trans r6 (fun _ h => h) (fun _ h => h)) (M5.trans m6)
-  refine ⟨17, 17, u, le_rfl, su, hret, cost_mono (cost_add (cost_st (29 + k2) (29 + c2)) (cost_add k4 (cost_add (cost_st k k) (cost_add k6 (cost_st 17 17)))))
+  refine ⟨16, 16, u, by decide, su, hret, cost_mono (cost_add (cost_st (29 + k2) (29 + c2)) (cost_add k4 (cost_add (cost_st k k) (cost_add k6 (cost_st 16 16)))))
     (by clear * - B hcc hk; omega) (by clear * - B; omega), ?_⟩
   cases r with
   | inl j => exact ⟨hr6.1, w10.trans hr6.2⟩

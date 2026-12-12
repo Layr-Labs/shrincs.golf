@@ -48,7 +48,7 @@ theorem cf_save (s : MachineState) (hpc : s.pc = SG_PC_coefs) (F g H : Nat) (hg 
       t.getReg .x2 = BitVec.ofNat 64 F ∧ t.getReg .x13 = BitVec.ofNat 64 (min 4 (H - 4 * g)) ∧ Saved F s t ∧ MemEqOutside [(F, F + 64)] s t := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
   obtain ⟨t0, s0, p0, e2, r0, sl0, ou0⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_coefs 0 2 (by decide +kernel)) 6 (by decide)
-    0xfc0#12 0x1560#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
+    0xfc0#12 0x1290#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
     (SgSave.sp_sub 64 _ hsp (by decide) (by decide) (by omega)) hF8 (by omega)
   have m0 : MemEqOutside [(F, F + 64)] s t0 := SgSave.save_out (F := F) (j := 6) (by omega) ou0 64 (by decide)
   have w0 : Saved F s t0 :=
@@ -172,7 +172,7 @@ theorem cf_exit (F : Nat) (s0 s : MachineState) (hpc : s.pc = SG_PC_coefs + BitV
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
     rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       simp only [hv, SymState.toState_getReg, cfSymR.res, RegFile.get, E.eval, BinOp.eval, u2, u5, um, bv_ofNat_add, hsp0, w1, w8, w9, w18, w19, w20, w21]
-  refine ⟨_, ((s1.trans s2).trans s3).of_eq rfl rfl, ?_, fun r hr => ?_, fun r hr => MachineState.getReg_setPC.trans (v1 r hr), fun m => (vm m).trans (um m)⟩
+  refine ⟨_, ((s1.trans s2).trans s3).of_eq rfl rfl, ?_, fun r hr => ?_, fun r hr => MachineState.getReg_setPC.trans (v1 r hr), fun m => MachineState.getMem_setPC.trans ((vm m).trans (um m))⟩
   · change v.getReg .x1 &&& ~~~1#64 = _; rw [v1 _ (by simp)]
   · rw [MachineState.getReg_setPC, vr r (by revert hr; cases r <;> decide), ur r (by revert hr; cases r <;> decide)]
 
@@ -197,7 +197,7 @@ theorem divAt_SG : DivAt signImage SG_PC_mulmod (SG_PC_coefs + BitVec.ofNat 64 (
   ⟨by decide,
    CodeAt.sub codeAt_SG_coefs 38 8 (by decide +kernel),
    by have h := CodeAt.sub codeAt_SG_coefs 46 1 (by decide +kernel); exact h,
-   ⟨0xe7dff0ef#32, _, by have h := CodeAt.sub codeAt_SG_coefs 47 1 (by decide +kernel); exact h, rfl, by decide⟩,
+   ⟨0xe6dff0ef#32, _, by have h := CodeAt.sub codeAt_SG_coefs 47 1 (by decide +kernel); exact h, rfl, by decide⟩,
    by have h := CodeAt.sub codeAt_SG_coefs 48 3 (by decide +kernel); exact h,
    by have h := CodeAt.sub codeAt_SG_coefs 51 5 (by decide +kernel); exact h⟩
 

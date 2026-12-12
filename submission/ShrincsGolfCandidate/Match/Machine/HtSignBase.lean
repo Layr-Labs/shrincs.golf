@@ -22,7 +22,8 @@ def hsIdx (i : Nat) : Nat :=
   if i < 59 then i
   else if i < 86 then i - 12
   else if i < 125 then i - 26
-  else i - 36
+  else if i < 133 then i - 36
+  else i - 37
 
 /-- Address of instruction `i` of `ht_sign`. -/
 abbrev hsP (i : Nat) : Word := SG_PC_ht_sign + BitVec.ofNat 64 (4 * hsIdx i)

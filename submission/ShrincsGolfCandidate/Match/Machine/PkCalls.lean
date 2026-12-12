@@ -1,0 +1,425 @@
+import ShrincsGolfCandidate.Match.Machine.PkWords
+import ShrincsGolfCandidate.Match.Machine.HtVerDbl
+
+section E1PkFold
+
+/-! Arithmetic of instructions 47 through 81 in the shared public-key routine. -/
+namespace ShrincsGolfCandidate.S2769.Machine.Pk
+open ShrincsGolf RiscvZkvm.Rv64
+open ShrincsGolfCandidate.S2795
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+
+set_option maxHeartbeats 1500000
+set_option maxRecDepth 8000
+
+theorem carry_eq (a b : Word) :
+    (a+b).toNat + 2^64 * (carry a b).toNat = a.toNat + b.toNat ∧ (carry a b).toNat ≤ 1 := by
+  simp only [carry, bv_ult_eq, decide_eq_true_eq, BitVec.toNat_add]
+  have := a.isLt
+  have := b.isLt
+  split_ifs <;> simp only [BitVec.reduceToNat] <;> omega
+
+theorem sum_halves (z : BitVec 256) :
+    let a := z.extractLsb' 0 64
+    let b := z.extractLsb' 64 64
+    let c := z.extractLsb' 128 64
+    let d := z.extractLsb' 192 64
+    let l := a + c
+    let h := b + d + carry a c
+    let k := carry b d + carry (b+d) (carry a c)
+    l.toNat + 2^64 * h.toNat + 2^128 * k.toNat = z.toNat % 2^128 + z.toNat / 2^128 := by
+  intro a b c d l h k
+  have splitZ : a.toNat + 2^64*b.toNat + (c.toNat + 2^64*d.toNat) =
+      z.toNat % 2^128 + z.toNat / 2^128 := by
+    have := z.isLt
+    simp only [a,b,c,d,BitVec.extractLsb'_toNat,Nat.shiftRight_eq_div_pow]
+    omega
+  have A := carry_eq a c
+  have B := carry_eq b d
+  have C := carry_eq (b+d) (carry a c)
+  dsimp only [l,h,k]
+  rw [BitVec.toNat_add (carry b d), Nat.mod_eq_of_lt (by omega)]
+  omega
+
+theorem mul5_eq (a : Word) :
+    (a*5#64).toNat + 2^64*(rv64_mulhu a 5#64).toNat = a.toNat * 5 ∧
+    (rv64_mulhu a 5#64).toNat ≤ 4 := by
+  rw [BitVec.toNat_mul, rv64_mulhu_toNat]
+  have := a.isLt
+  simp only [BitVec.reduceToNat]
+  omega
+
+theorem mul_halves (a b k : Word) (n : Nat)
+    (hs : a.toNat + 2^64*b.toNat + 2^128*k.toNat = n) (hn : n < 2 * 2^128) :
+    let l := a * 5#64
+    let h := b * 5#64 + rv64_mulhu a 5#64
+    let t := k * 5#64 + rv64_mulhu b 5#64 + carry (b*5#64) (rv64_mulhu a 5#64)
+    l.toNat + 2^64*h.toNat + 2^128*t.toNat = 5*n := by
+  intro l h t
+  have A := mul5_eq a
+  have B := mul5_eq b
+  have C := carry_eq (b*5#64) (rv64_mulhu a 5#64)
+  dsimp only [l,h,t]
+  have K : (k*5#64).toNat = k.toNat * 5 := by
+    rw [BitVec.toNat_mul, show (5#64).toNat = 5 by rfl, Nat.mod_eq_of_lt (by omega)]
+  rw [BitVec.toNat_add (_ + rv64_mulhu b 5#64), BitVec.toNat_add (k*5#64), K,
+    Nat.mod_eq_of_lt (a := k.toNat * 5 + _) (by omega), Nat.mod_eq_of_lt (by omega)]
+  omega
+
+theorem end_carry (a b k : Word) (n : Nat)
+    (hs : a.toNat + 2^64*b.toNat + 2^128*k.toNat = n) (hn : n < 10 * 2^128) :
+    let l := a + k + carry b (carry a k)
+    let h := b + carry a k
+    let t := n % 2^128 + n / 2^128
+    l.toNat + 2^64*h.toNat = t % 2^128 + t / 2^128 := by
+  intro l h t
+  have A := carry_eq a k
+  have B := carry_eq b (carry a k)
+  have := a.isLt
+  have := b.isLt
+  have hL := (a+k).isLt
+  have hH := (b+carry a k).isLt
+  have h1 : t = a.toNat + 2^64*b.toNat + k.toNat := by
+    dsimp [t]
+    have eq : n / 2^128 = k.toNat := by omega
+    omega
+  have h2 : t / 2^128 = (carry b (carry a k)).toNat := by omega
+  dsimp only [l,h]
+  rw [BitVec.toNat_add (a+k), Nat.mod_eq_of_lt (by omega)]
+  omega
+
+theorem test_max (a b : Word) :
+    ((a &&& b) + 1#64 = 0#64) ↔ a.toNat + 2^64*b.toNat = 2^128-1 := by
+  have e (x : Word) : x + 1#64 = 0#64 ↔ x = BitVec.allOnes 64 := by
+    rw [← BitVec.toNat_inj, BitVec.toNat_add, ← BitVec.toNat_inj (x := x)]
+    have := x.isLt
+    simp only [BitVec.toNat_allOnes, BitVec.reduceToNat]
+    omega
+  rw [e, BitVec.and_eq_allOnes_iff]
+  have := a.isLt
+  have := b.isLt
+  simp only [← BitVec.toNat_inj, BitVec.toNat_allOnes]
+  omega
+
+theorem canonical (a b : Word) (z : BitVec 256)
+    (hs : let n := 5 * (z.toNat % 2^128 + z.toNat / 2^128)
+          let t := n % 2^128 + n / 2^128
+          a.toNat + 2^64*b.toNat = t % 2^128 + t / 2^128) :
+    if (a &&& b) + 1#64 = 0#64 then rootFold z.toNat = 0
+    else a.toNat + 2^64*b.toNat = rootFold z.toNat := by
+  simp only [test_max, rootFold] at *
+  have := z.isLt
+  split_ifs <;> omega
+
+theorem pack_last (p : Node × Node) (z : BitVec 256) (a b : Word)
+    (hab : a.toNat + 2^64*b.toNat = rootFold z.toNat) :
+    let c := BitVec.ofNat 64 (pkSumOf p.1 p.2)
+    a + c = (pkRootOf p z).extractLsb' 0 64 ∧
+    b + carry a c = (pkRootOf p z).extractLsb' 64 64 := by
+  intro c
+  have hc : c.toNat = pkSumOf p.1 p.2 :=
+    bv_ofNat_toNat_of_lt ((pkSumOf_lt ..).trans (by decide))
+  have hp : (pkRootOf p z).toNat = c.toNat + rootFold z.toNat := by
+    rw [hc, rootFold_eq _ z.isLt, pkRootOf, pkPack_toNat,
+      Nat.mod_eq_of_lt (pkSumOf_lt ..), Nat.mod_eq_of_lt (pkHashOf_lt _)]
+    rfl
+  have C := carry_eq a c
+  have := (a+c).isLt
+  have := (pkRootOf p z).isLt
+  constructor <;> apply BitVec.eq_of_toNat_eq <;>
+    simp only [BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow]
+  · omega
+  · rw [BitVec.toNat_add]; omega
+
+end ShrincsGolfCandidate.S2769.Machine.Pk
+
+end E1PkFold
+
+section E1PkPack
+
+namespace ShrincsGolfCandidate.S2769.Machine.Pk
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
+open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
+open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+open ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs
+
+set_option maxHeartbeats 2500000
+set_option maxRecDepth 12000
+set_option linter.unusedSimpArgs false
+
+abbrev pc (base : Word) (i : Nat) := base + BitVec.ofNat 64 (4*i)
+def part (i n : Nat) := (CODE_pk_chain.drop i).take n
+
+variable {im : Image} {base : Word}
+
+theorem straight {r : Result} {i n : Nat}
+    (hc : CodeAt im base CODE_pk_chain)
+    (hr : symRun ⟨true⟩ (part i n) 0x1000#64 60 = some r)
+    (hi : allPcIndep (part i n) = true) (hle : i+n ≤ 82)
+    (s : MachineState) (hp : s.pc = pc base i) (ho : r.obligs s)
+    (he : r.pc.eval s = 0x1000#64 + BitVec.ofNat 64 (4*n)) :
+    Steps im s r.steps r.cycles (r.st.toState s (pc base (i+n))) := by
+  have h := symRun_reloc hr hi (CodeAt.sub hc i n hle) s hp ho
+  rw [he, bv_reloc_pc0] at h
+  unfold pc at *
+  rw [BitVec.add_assoc, bv_ofNat_add, ← Nat.mul_add] at h
+  exact h
+
+theorem outside {st : SymState} (s : MachineState) (p : Word)
+    (h : ∀ kv ∈ st.mem, 4096 ≤ (kv.1.eval s).toNat ∧ (kv.1.eval s).toNat < 4192) :
+    MemEqOutside hashBufRange s (st.toState s p) := by
+  refine SymState.memEqOutside s p fun kv hm a ha e => ?_
+  have h1 := ha (4096,4192) (by simp [hashBufRange])
+  have h2 := h kv hm
+  rw [e] at h1
+  omega
+
+shrincs_block p47 := symRun ⟨true⟩ (part 47 11) 0x1000#64 60
+shrincs_block p58 := symRun ⟨true⟩ (part 58 9) 0x1000#64 60
+shrincs_block p67 := symRun ⟨true⟩ (part 67 5) 0x1000#64 60
+shrincs_block p72 := symRun ⟨true⟩ (part 72 3) 0x1000#64 60
+shrincs_block p75 := symRun ⟨true⟩ (part 75 2) 0x1000#64 60
+shrincs_block p77 := symRun ⟨true⟩ (part 77 5) 0x1000#64 60
+
+abbrev regs : List Reg := [.x6,.x7,.x13,.x14,.x15,.x16,.x17]
+abbrev triple (s : MachineState) : Nat :=
+  (s.getReg .x13).toNat + 2^64*(s.getReg .x14).toNat + 2^128*(s.getReg .x15).toNat
+abbrev pair (s : MachineState) : Nat := (s.getReg .x13).toNat + 2^64*(s.getReg .x14).toNat
+
+theorem fold_run (hc : CodeAt im base CODE_pk_chain) (s : MachineState) (z : BitVec 256)
+    (hp : s.pc = pc base 47) (h12 : s.getReg .x12 = ADDR_HOUT)
+    (h21 : s.getReg .x21 = 5#64) (ho : HoutAt s z) :
+    ∃ t n, n ≤ 30 ∧ Steps im s n (n+15) t ∧ t.pc = pc base 77 ∧ pair t = rootFold z.toNat ∧
+      RegsPreserved regs s t ∧ ∀ a, t.getMem a = s.getMem a := by
+  have idr : ∀ r ∈ regs, r ∈ regs := fun _ h => h
+  have st := straight hc p47 rfl (by decide) s hp (by
+    simp only [Result.obligs, p47.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h12]; decide) rfl
+  let u := p47.res.st.toState s (pc base 58)
+  have ru : RegsPreserved regs s u := SymState.regsPreserved rfl s _
+  have mu : ∀ a, u.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
+  have su : Steps im s 11 11 u := st
+  have pu : u.pc = pc base 58 := rfl
+  have hu : triple u = z.toNat % 2^128 + z.toNat / 2^128 := by
+    have e0 : s.getMem ADDR_HOUT = z.extractLsb' 0 64 := ho 0 (by decide)
+    have e1 : s.getMem (ADDR_HOUT + 8#64) = z.extractLsb' 64 64 := ho 1 (by decide)
+    have e2 : s.getMem (ADDR_HOUT + 16#64) = z.extractLsb' 128 64 := ho 2 (by decide)
+    have e3 : s.getMem (ADDR_HOUT + 24#64) = z.extractLsb' 192 64 := ho 3 (by decide)
+    simp only [triple, u, SymState.toState_getReg, p47.res, RegFile.get, E.eval, BinOp.eval,
+      h12, BitVec.add_zero, e0,e1,e2,e3]
+    exact sum_halves z
+  clear_value u
+  have uv := straight hc p58 rfl (by decide) u pu trivial rfl
+  let v := p58.res.st.toState u (pc base 67)
+  have rv : RegsPreserved regs s v := ru.trans (SymState.regsPreserved (clob := regs) rfl u _) idr idr
+  have mv : ∀ a, v.getMem a = s.getMem a := fun a => (SymState.memEq_of_nil rfl u _ a).trans (mu a)
+  have sv : Steps im s 20 35 v := su.trans uv
+  have pv : v.pc = pc base 67 := rfl
+  have hn := z.isLt
+  have hv : triple v = 5 * (z.toNat % 2^128 + z.toNat / 2^128) := by
+    have u21 := (ru .x21 (by decide)).trans h21
+    simp only [triple, v, SymState.toState_getReg, p58.res, RegFile.get, E.eval, BinOp.eval, u21]
+    exact mul_halves _ _ _ _ hu (by omega)
+  clear_value v
+  have vw := straight hc p67 rfl (by decide) v pv trivial rfl
+  let w := p67.res.st.toState v (pc base 72)
+  have rw' : RegsPreserved regs s w := rv.trans (SymState.regsPreserved (clob := regs) rfl v _) idr idr
+  have mw : ∀ a, w.getMem a = s.getMem a := fun a => (SymState.memEq_of_nil rfl v _ a).trans (mv a)
+  have sw : Steps im s 25 40 w := sv.trans vw
+  have pw : w.pc = pc base 72 := rfl
+  have hw := canonical (w.getReg .x13) (w.getReg .x14) z (by
+    simp only [w, SymState.toState_getReg, p67.res, RegFile.get, E.eval, BinOp.eval]
+    exact end_carry _ _ _ _ hv (by omega))
+  clear_value w
+  have wx := symRun_reloc p72 (by rfl) (CodeAt.sub hc 72 3 (by decide)) w pw trivial
+  generalize hx : p72.res.st.toState w _ = x at wx
+  have rx : RegsPreserved regs s x := by rw [← hx]; exact rw'.trans (SymState.regsPreserved (clob := regs) rfl w _) idr idr
+  have mx : ∀ a, x.getMem a = s.getMem a := by rw [← hx]; exact fun a => (SymState.memEq_of_nil rfl w _ a).trans (mw a)
+  have px : x.pc = if (w.getReg .x13 &&& w.getReg .x14) + 1#64 = 0#64 then pc base 75 else pc base 77 := by
+    rw [← hx]
+    simp only [SymState.toState_pc, p72.res, E.eval, BinOp.eval, CmpOp.eval, bne_iff_ne]
+    split_ifs <;> first | exact bv_reloc_off base _ _ _ rfl | contradiction
+  split_ifs at px hw with he
+  · have xy := straight hc p75 rfl (by decide) x px trivial rfl
+    exact ⟨_,30,le_rfl,(sw.trans wx).trans xy,rfl,hw.symm,
+      rx.trans (SymState.regsPreserved (clob := regs) rfl x _) idr idr,
+      fun a => (SymState.memEq_of_nil rfl x _ a).trans (mx a)⟩
+  · exact ⟨x,28,by decide,sw.trans wx,px, by rw [← hx]; exact hw,rx,mx⟩
+
+theorem pack_run (hc : CodeAt im base CODE_pk_chain) (s : MachineState) (p : Node × Node)
+    (z : BitVec 256) (hp : s.pc = pc base 47) (h12 : s.getReg .x12 = ADDR_HOUT)
+    (h20 : s.getReg .x20 = BitVec.ofNat 64 (pkSumOf p.1 p.2))
+    (h21 : s.getReg .x21 = 5#64) (ho : HoutAt s z) :
+    ∃ t n, n ≤ 35 ∧ Steps im s n (n+15) t ∧ t.pc = pc base 82 ∧ t.getReg .x12 = ADDR_HOUT ∧
+      PackedAt t (pkRootOf p z) ∧ RegsPreserved allClob s t ∧ MemEqOutside hashBufRange s t := by
+  obtain ⟨u,n,hn,su,pu,hu,ru,mu⟩ := fold_run hc s z hp h12 h21 ho
+  have u12 := (ru .x12 (by decide)).trans h12
+  have u20 := (ru .x20 (by decide)).trans h20
+  have uv := straight hc p77 rfl (by decide) u pu (by
+    simp only [Result.obligs, p77.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, u12]; decide) rfl
+  have h := pack_last p z _ _ hu
+  refine ⟨_,n+5,by omega, Steps.of_eq (su.trans uv) rfl (by simp only [p77.res]),rfl,u12,?_,
+    ru.trans (SymState.regsPreserved (clob := regs) rfl u _) (by decide) (by decide), ?_⟩
+  · unfold PackedAt
+    simp only [SymState.toState_getMem, p77.res, memEval, Addr.eval, E.eval, BinOp.eval,
+      u12, u20, ADDR_HOUT, BitVec.reduceAdd, BitVec.reduceEq, if_true, if_false]
+    exact h
+  · intro a ha
+    have hv := outside (st := p77.res.st) u (pc base 82) (by
+      simp only [p77.res, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, Addr.eval, E.eval, u12]; decide)
+    exact (hv a ha).trans (mu a)
+
+end ShrincsGolfCandidate.S2769.Machine.Pk
+
+end E1PkPack
+
+section E1PkCalls
+
+namespace ShrincsGolfCandidate.S2769.Machine.Pk
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
+open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
+open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+open ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs
+
+set_option maxHeartbeats 2500000
+set_option maxRecDepth 12000
+set_option linter.unusedSimpArgs false
+
+
+variable {im : Image} {base : Word}
+
+open ShrincsGolfCandidate.S2795.Scheme (hQuery)
+open HtVer (simPre costMono costAdd costSteps)
+
+def header (j : Nat) := packHdr0 TAG_CIRCUIT (KIND_H_HT + KIND_REP) 3 0 8 j 0
+
+structure Context (s : MachineState) (p : Node × Node) (j : Nat) : Prop where
+  x5 : s.getReg .x5 = 0#64
+  x6 : s.getReg .x6 = header j
+  x10 : s.getReg .x10 = ADDR_HBUF
+  x11 : s.getReg .x11 = 64#64
+  x12 : s.getReg .x12 = ADDR_HOUT
+  x20 : s.getReg .x20 = BitVec.ofNat 64 (pkSumOf p.1 p.2)
+  x21 : s.getReg .x21 = 5#64
+  m8 : s.getMem 0x1008#64 = 0#64
+  m48 : s.getMem 0x1030#64 = 0#64
+  m56 : s.getMem 0x1038#64 = 0#64
+
+structure Payload (s : MachineState) (j : Nat) (z : BitVec 256) : Prop where
+  m0 : s.getMem 0x1000#64 = header j
+  m16 : s.getMem 0x1010#64 = z.extractLsb' 0 64
+  m24 : s.getMem 0x1018#64 = z.extractLsb' 64 64
+  m32 : s.getMem 0x1020#64 = z.extractLsb' 128 64
+  m40 : s.getMem 0x1028#64 = z.extractLsb' 192 64
+
+def Frame (s t : MachineState) := RegsPreserved allClob s t ∧ MemEqOutside hashBufRange s t
+theorem Frame.trans {s t u : MachineState} (h : Frame s t) (k : Frame t u) : Frame s u :=
+  ⟨h.1.trans k.1 (fun _ x => x) (fun _ x => x), h.2.trans k.2⟩
+
+theorem call (s : MachineState) (p : Node × Node) (j : Nat) (z : BitVec 256)
+    (hf : fetch im s = some (.base .ECALL)) (h : Context s p j) (v : Payload s j z) :
+    SimRun im s (hQuery (wireHRep 3 0 0 8 j z)) 1 (fun t ans c =>
+      t.pc = s.pc + 4#64 ∧ Context t p j ∧ HoutAt t ans ∧ Frame s t ∧ Cost c 0 1) := by
+  have hv := hashArgumentsValid_of s ADDR_HBUF ADDR_HOUT 1 h.x10 h.x11 h.x12 le_rfl
+    (by decide) (by decide) (by decide) (by decide)
+  have he : hashInput s = wireHRep 3 0 0 8 j z := by
+    unfold wireHRep wireRep
+    apply hashInput_eq_mkQuery s ADDR_HBUF 1 le_rfl _ h.x10 h.x11 (by decide) (by decide)
+    intro k hk
+    interval_cases k
+    exacts [v.m0,h.m8,v.m16,v.m24,v.m32,v.m40,h.m48,h.m56]
+  refine (SimRun.of_hash hf h.x5 hv he).conseq le_rfl ?_
+  rintro t ans c ⟨rfl,rfl⟩ _
+  have mem (a : Word) (ha : a.toNat < 4160 ∨ 4192 ≤ a.toNat) :
+      (writeHash s ans).getMem a = s.getMem a := by
+    apply writeHash_getMem_ne <;> rw [h.x12] <;> intro e <;> rw [e] at ha <;>
+      simp [ADDR_HOUT] at ha
+  have hm := writeHash_getMem_words s ans
+  rw [h.x12] at hm
+  refine ⟨rfl,⟨h.x5,h.x6,h.x10,h.x11,h.x12,h.x20,h.x21,(mem _ (by decide)).trans h.m8,
+    (mem _ (by decide)).trans h.m48,(mem _ (by decide)).trans h.m56⟩,?_,
+    ⟨writeHash_regsPreserved _ _ _,fun a ha => mem a (by
+      have := ha (4096,4192) (by simp [hashBufRange]); omega)⟩,?_,le_rfl⟩
+  · intro i hi
+    interval_cases i
+    exacts [hm.1,hm.2.1,hm.2.2.1,hm.2.2.2]
+  · exact le_rfl
+
+shrincs_block p0 := symRun ⟨true⟩ (part 0 33) 0x1000#64 60
+shrincs_block p34 := symRun ⟨true⟩ (part 34 12) 0x1000#64 60
+
+theorem first (hc : CodeAt im base CODE_pk_chain) (s : MachineState) (p : Node × Node)
+    (z : BitVec 256) (hp : s.pc = pc base 0) (hi : RootInput s p)
+    (ha : nodeHiBit p.1 = 0) (hb : nodeHiBit p.2 = 0) (ho : HoutAt s z) :
+    SimRun im s (hQuery (wireHRep 3 0 0 8 0 z)) 34 (fun t ans c =>
+      t.pc = pc base 34 ∧ Context t p 0 ∧ HoutAt t ans ∧ Frame s t ∧ Cost c 42 1) := by
+  have su := straight hc p0 rfl (by decide) s hp (by simp [Result.obligs,p0.res,Oblig.all]) rfl
+  let u := p0.res.st.toState s (pc base 33)
+  have f : Frame s u := ⟨SymState.regsPreserved rfl s _, outside s _ (by
+    simp [p0.res,Addr.eval,E.eval])⟩
+  have hu : Context u p 0 := by
+    refine ⟨rfl,rfl,rfl,rfl,rfl,?_,rfl,rfl,rfl,rfl⟩
+    simp only [u,SymState.toState_getReg,p0.res,RegFile.get,E.eval,BinOp.eval,
+      BitVec.reduceToNat,Nat.reduceMod,hi.1,hi.2.1,hi.2.2.1,hi.2.2.2]
+    exact residue_sum _ _ ha hb
+  have v : Payload u 0 z := ⟨rfl,ho 0 (by decide),ho 1 (by decide),ho 2 (by decide),ho 3 (by decide)⟩
+  have hf : fetch im u = some (.base .ECALL) :=
+    (CodeAt.fetch_at hc 33 0x00000073#32 rfl u rfl).trans decode_ecall
+  refine simPre su (call u p 0 z hf hu v) ?_
+  rintro t a c ⟨ht,htc,hto,ft,ct⟩
+  exact ⟨ht.trans (by change pc base 33 + _ = _; unfold pc; rw [BitVec.add_assoc]; rfl),
+    htc,hto,f.trans ft,costAdd (costSteps _ _) ct⟩
+
+theorem second (hc : CodeAt im base CODE_pk_chain) (s : MachineState) (p : Node × Node)
+    (z : BitVec 256) (hp : s.pc = pc base 34) (h : Context s p 0) (ho : HoutAt s z) :
+    SimRun im s (hQuery (wireHRep 3 0 0 8 1 z)) 13 (fun t ans c =>
+      t.pc = pc base 47 ∧ Context t p 1 ∧ HoutAt t ans ∧ Frame s t ∧ Cost c 12 1) := by
+  have su := straight hc p34 rfl (by decide) s hp (by
+    simp [Result.obligs,p34.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,h.x10,h.x12,ADDR_HBUF,ADDR_HOUT]
+    <;> decide) rfl
+  let u := p34.res.st.toState s (pc base 46)
+  have f : Frame s u := ⟨SymState.regsPreserved rfl s _, outside s _ (by
+    simp [p34.res,Addr.eval,E.eval,h.x10,ADDR_HBUF])⟩
+  have hu : Context u p 1 := by
+    refine ⟨h.x5,?_,h.x10,h.x11,h.x12,h.x20,h.x21,?_,?_,?_⟩
+    · simp only [u,SymState.toState_getReg,p34.res,RegFile.get,E.eval,BinOp.eval,h.x6]; rfl
+    all_goals simp [u,SymState.toState_getMem,p34.res,memEval,Addr.eval,E.eval,h.x10,ADDR_HBUF,h.m8,h.m48,h.m56]
+  have v : Payload u 1 z := by
+    have a : s.getMem 4160#64 = z.extractLsb' 0 64 := ho 0 (by decide)
+    have b : s.getMem 4168#64 = z.extractLsb' 64 64 := ho 1 (by decide)
+    have c : s.getMem 4176#64 = z.extractLsb' 128 64 := ho 2 (by decide)
+    have d : s.getMem 4184#64 = z.extractLsb' 192 64 := ho 3 (by decide)
+    constructor <;> simp [u,SymState.toState_getMem,p34.res,memEval,Addr.eval,E.eval,BinOp.eval,
+      h.x10,h.x12,h.x6,ADDR_HBUF,ADDR_HOUT,a,b,c,d] <;> rfl
+  have hf : fetch im u = some (.base .ECALL) :=
+    (CodeAt.fetch_at hc 46 0x00000073#32 rfl u rfl).trans decode_ecall
+  refine simPre su (call u p 1 z hf hu v) ?_
+  rintro t a c ⟨ht,htc,hto,ft,ct⟩
+  exact ⟨ht.trans (by change pc base 46 + _ = _; unfold pc; rw [BitVec.add_assoc]; rfl),
+    htc,hto,f.trans ft,costAdd (costSteps _ _) ct⟩
+
+def repeats (p : Node × Node) (a : BitVec 256) : OracleComp HashSpec PublicKey := do
+  let b ← hQuery (wireHRep 3 0 0 8 0 a)
+  let c ← hQuery (wireHRep 3 0 0 8 1 b)
+  pure (pkRootOf p c)
+
+theorem run (hc : CodeAt im base CODE_pk_chain) (s : MachineState) (p : Node × Node)
+    (a : BitVec 256) (hp : s.pc = base) (hi : RootInput s p)
+    (ha : nodeHiBit p.1 = 0) (hb : nodeHiBit p.2 = 0) (ho : HoutAt s a) :
+    SimRun im s (repeats p a) 82 (fun t pk c =>
+      t.pc = pc base 82 ∧ t.getReg .x12 = ADDR_HOUT ∧ PackedAt t pk ∧ Frame s t ∧ Cost c 104 2) := by
+  unfold repeats
+  refine SimRun.bind_flat (first hc s p a (hp.trans (BitVec.add_zero _).symm) hi ha hb ho) (m₂ := 48) ?_
+  rintro u b c1 ⟨pu,hu,ou,fu,cu⟩ _
+  refine SimRun.bind_flat (second hc u p b pu hu ou) (m₂ := 35) ?_
+  rintro v z c2 ⟨pv,hv,ov,fv,cv⟩ _
+  obtain ⟨t,n,hn,st,pt,h12,key,rt,mt⟩ := pack_run hc v p z pv hv.x12 hv.x20 hv.x21 ov
+  refine (HtVer.simPure _ st ⟨pt,h12,key,fu.trans (fv.trans ⟨rt,mt⟩),
+    costMono (costAdd cu (costAdd cv (costSteps _ _))) (by omega) (by decide)⟩).conseq hn (fun _ _ _ h _ => h)
+
+end ShrincsGolfCandidate.S2769.Machine.Pk
+
+end E1PkCalls

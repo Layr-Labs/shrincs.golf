@@ -204,7 +204,7 @@ end
 /-! ### The signer -/
 
 /-- The secrets behind a table of honest answers. -/
-def plantOf (sk : SecretKey) (t : HTab) : Plant := ⟨sk, (prfPlant fun c => t (.prf c)).1, (prfPlant fun c => t (.prf c)).2, fun s => t (.site s), t.sr, t .root, fun m => t (.mid m)⟩
+def plantOf (sk : SecretKey) (t : HTab) : Plant := ⟨sk, (prfPlant fun c => t (.prf c)).1, (prfPlant fun c => t (.prf c)).2, fun s => t (.site s), t.sr, t.rt, fun m => t (.mid m)⟩
 theorem plantOf_tab (sk : SecretKey) (t : HTab) : (plantOf sk t).tab (fun c => t (.prf c)) (fun m => t (.msg m)) (fun w c => t (.wots w c)) = t := by funext k; cases k <;> rfl
 theorem plantOf_prf (sk : SecretKey) (t : HTab) : (fun c => t (.prf c)) ∈ support (prfGiven (plantOf sk t)) := by
   have := finite_prfTab
@@ -249,8 +249,11 @@ theorem run_sign (msg : Message) : (evalWithAnswerFn (planted w.key (w.tab pa pm
   obtain ⟨q, hq⟩ := Option.isSome_iff_exists.1 hT
   have hq' : pairOf ((w.tab pa pm raw).sr (.ht 3 ⟨0, by decide⟩)) (.ht 3 ⟨0, by decide⟩) = some q := hq
   rw [hq', PlantU.tab_vals hpa pm raw] at ht
-  have e3 : (⟨leafVals w.vals 3 ⟨0, by decide⟩, q⟩ : Scheme.Top) = topOf w := by unfold topOf; rw [hq]; rfl
-  rw [signIdeal, signWithFuel, evalWithAnswerFn_bind,
+  have sites := PlantU.sites w.key (w.tab pa pm raw) base
+  have starts := PlantU.starts w.key (w.tab pa pm raw) base 3 ⟨0, by decide⟩
+  rw [PlantU.tab_vals hpa pm raw] at sites starts
+  have e3 : (⟨leafVals w.vals 3 ⟨0, by decide⟩, q, PkACD.topCache w.vals⟩ : Scheme.Top) = topOf w := by unfold topOf; rw [hq]; rfl
+  rw [signIdeal, signWithFuel, evalWithAnswerFn_bind, Corr.eval_sparse_tree, PkACD.cache_eq sites starts,
     show evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (htTreeM (skSeedOf w.key) 3 0 none []) = _ from ht]
   dsimp only
   rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, planted_msg, e3]

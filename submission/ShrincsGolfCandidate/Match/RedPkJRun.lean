@@ -97,9 +97,7 @@ theorem sent_mono {u : Label} (h : Sent sd sw u) : Sent sd' sw' u := by
   | chain w ci st hst h => obtain ⟨ds, e, h⟩ := h; exact .chain w ci st hst ⟨ds, hw w ds e, h⟩
   | sib w h => exact .sib w (isSome_mono hd hw h)
 theorem disclosed_mono (u : Label) (h : Disclosed sd sw u) : Disclosed sd' sw' u := by
-  induction h with
-  | sent h => exact .sent (sent_mono hd hw h)
-  | step s _ ih => exact .step s ih
+  exact Red.disclosed_mono hd hw h
 theorem pub_mono (t : STree) (h : Pub sd sw t) : Pub sd' sw' t := by
   cases t with
   | ht l tree => exact h.imp id fun ⟨lf, h⟩ => ⟨lf, isSome_mono hd hw h⟩
@@ -472,23 +470,23 @@ theorem struck_le (adv : Adversary Sizes69) (Q : Nat) : Pr[fun x => Struck x.1 x
   rw [S2795.Red.Gen.ev_swap, S2795.Red.Gen.ev_swap ($ᵗ Plant)]
   refine expectedValue_mono _ fun raw => ?_
   have e : ∀ (w : Plant) (F : DetSt → ℝ≥0∞), expectedValue ((simulateQ shared (detGame w pm raw Q adv)).run' ∅) F =
-      sh (detRun w pm raw (withVerify adv (pkRootOf (w.rt))) Q LIFETIME ⟨[], [], []⟩) ∅ fun x => F x.1.2 := fun w F => by
+      sh (detRun w pm raw (withVerify adv w.pk) Q LIFETIME ⟨[], [], []⟩) ∅ fun x => F x.1.2 := fun w F => by
     unfold detGame sh
     rw [simulateQ_map, StateT.run'_eq, StateT.run_map, expectedValue_map, expectedValue_map]
   simp only [e]
   let st0 : DetSt := ⟨[], [], []⟩
   have e0 : ∀ w0, hid raw st0 w0 = Red.rem [] (fun _ => none) w0 := fun w0 => by unfold hid swOf; rw [show st0.sd = [] from rfl, signedWords_nil]
   have key : ∀ F : Plant → DetSt → ℝ≥0∞, expectedValue ($ᵗ Plant) (fun w =>
-      sh (detRun w pm raw (withVerify adv (pkRootOf (w.rt))) Q LIFETIME st0) ∅ fun x => F w x.1.2) =
+      sh (detRun w pm raw (withVerify adv w.pk) Q LIFETIME st0) ∅ fun x => F w x.1.2) =
       expectedValue ($ᵗ Plant) fun w0 => expectedValue (hid raw st0 w0) fun w =>
-        sh (detRun w pm raw (withVerify adv (pkRootOf (w0.rt))) Q LIFETIME st0) ∅ fun x => F w x.1.2 := fun F => by
+        sh (detRun w pm raw (withVerify adv w0.pk) Q LIFETIME st0) ∅ fun x => F w x.1.2 := fun F => by
     simp only [e0]
-    exact (plant_rem (sd := []) (sw := fun _ => none) (fun w0 w => sh (detRun w pm raw (withVerify adv (pkRootOf (w0.rt))) Q LIFETIME st0) ∅ fun x => F w x.1.2)
-      fun a b hab => by rw [hab.rt]).symm
+    exact (plant_rem (sd := []) (sw := fun _ => none) (fun w0 w => sh (detRun w pm raw (withVerify adv w0.pk) Q LIFETIME st0) ∅ fun x => F w x.1.2)
+      fun a b hab => by rw [hab.pk_eq]).symm
   have k1 := key fun w st => hit w raw st
   have k2 := key fun _ st => bill st.checks
   refine (k1.le.trans (expectedValue_mono _ fun w0 => ?_)).trans k2.ge
-  have h := run_le pm raw (withVerify adv (pkRootOf (w0.rt))) Q LIFETIME st0 ∅ w0 ⟨fun _ h => (List.not_mem_nil h).elim, fun _ h => by simp at h, List.nodup_nil⟩
+  have h := run_le pm raw (withVerify adv w0.pk) Q LIFETIME st0 ∅ w0 ⟨fun _ h => (List.not_mem_nil h).elim, fun _ h => by simp at h, List.nodup_nil⟩
   unfold Paid potS at h
   rw [show pot raw st0.sd (swOf raw st0.sd w0) w0 st0.checks = 0 by
     show (0 : ℝ≥0∞) + expectedValue _ (fun w => repPot w []) = 0

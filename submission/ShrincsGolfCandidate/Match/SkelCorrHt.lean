@@ -49,7 +49,7 @@ def cval (seed : BitVec 128) (l tree lf c st : Nat) : Node :=
   if c < foldA l then lowV h seed l tree lf c st
   else evalWithAnswerFn h (Scheme.Fold.foldChainM l tree lf c (lowEs h seed l tree lf) 0 st (startOf (coef h seed l tree (lf / 4)) lf c))
 def leafN (seed : BitVec 128) (l tree lf : Nat) : Node :=
-  merkleNodeOf (h (Scheme.Fold.wireFoldLeaf l tree lf ((List.range 3).map fun j => cval h seed l tree lf (foldA l + j) (htW l - 1))))
+  Scheme.Fold.leafVal h l tree lf (h (Scheme.Fold.wireFoldLeaf l tree lf ((List.range 3).map fun j => cval h seed l tree lf (foldA l + j) (htW l - 1))))
 def opened (seed : BitVec 128) (l tree : Nat) (ds : List Nat) (lf : Nat) : List Node := (List.range (htL l)).map fun c => cval h seed l tree lf c (htW l - 1 - ds.getD c 0)
 
 theorem low_end (seed : BitVec 128) (l tree lf c : Nat) {d : Nat} (hc : c < foldA l) (hd : d ≤ htW l - 1) :
@@ -94,7 +94,7 @@ theorem eval_leaf (seed : BitVec 128) (l tree lf : Nat) {ds : List Nat} (hd : �
     rw [List.map_map]; exact lowEs_eq h seed l tree lf
   rw [htLeafM, evalWithAnswerFn_bind, eval_seqM_range, e1]
   rw [e3, evalWithAnswerFn_bind, eval_seq7, e2]
-  simp only [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_pure, List.map_map, List.map_append]
+  simp only [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_pure, Scheme.Fold.eval_leafFinM, List.map_map, List.map_append]
   rw [leafN, opened, ← foldA_seven l, List.range_add, List.map_append, List.map_map]; rfl
 
 theorem groups_flatten : ∀ l < 4, ((List.range (nGrps l)).map fun g => (List.range (grpLeaves l g)).map fun j => 4 * g + j).flatten = List.range (htN l) := by

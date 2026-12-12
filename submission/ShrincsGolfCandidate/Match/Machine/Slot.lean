@@ -28,6 +28,15 @@ theorem hdr_nonce (kind layer idx1 idx2 n : Nat) (hn : n < 128) :
   refine congrArg _ ?_
   omega
 
+/-- The nonce of the round-0 owner root in the `idx1` field of its header (`wireRootN`). -/
+theorem hdr_root (n : Nat) (hn : n < 4096) :
+    packHdr0 0 KIND_BGS_NODE 0 0 0 0 0 ||| (BitVec.ofNat 64 n <<< 16) = packHdr0 0 KIND_BGS_NODE 0 n 0 0 0 := by
+  have k5 : KIND_BGS_NODE = 5 := rfl
+  unfold packHdr0
+  rw [k5, bv_or_shift_eq_add (k := 16) (by norm_num) (by omega) (by omega)]
+  refine congrArg _ ?_
+  omega
+
 /-- The joined node. -/
 def joined (v b : Nat) (cur : Node) : Node := BitVec.ofNat 129 (v + cur.toNat % 2 ^ b)
 

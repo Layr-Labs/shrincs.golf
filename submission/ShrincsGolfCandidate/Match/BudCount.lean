@@ -66,23 +66,23 @@ theorem cost_coefs (h : Hash) (seed : BitVec 128) (l tree g : Nat) : compBlocks 
 
 /-- A leaf, for digits of the right size. -/
 theorem cost_htLeafD (h : Hash) (l tree lf : Nat) (coefs ds : List Nat) (hd : ∀ c, ds.getD c 0 ≤ htW l - 1) :
-    compBlocks h (htLeafM l tree lf coefs ds) = htL l * (htW l - 1) + 1 := by
+    compBlocks h (htLeafM l tree lf coefs ds) = htL l * (htW l - 1) + 1 + dblN l := by
   have e : ∀ c, htW l - 1 - ds.getD c 0 + ds.getD c 0 = htW l - 1 := fun c => Nat.sub_add_cancel (hd c)
-  simp only [htLeafM, compBlocks_bind, compBlocks_pure, compBlocks_hQuery, blocks_wireFoldLeaf, compBlocks_seqM, cost_htChain, cost_foldChain, Nat.add_zero, e, Finset.sum_const,
+  simp only [htLeafM, compBlocks_bind, compBlocks_pure, compBlocks_hQuery, blocks_wireFoldLeaf, Scheme.Fold.cost_leafFinM, compBlocks_seqM, cost_htChain, cost_foldChain, Nat.add_zero, e, Finset.sum_const,
     Finset.card_range, smul_eq_mul]
   rw [← foldA_add l, Nat.add_mul]; omega
 
 theorem cost_htLeaf (h : Hash) (l tree lf : Nat) (coefs : List Nat) :
-    compBlocks h (htLeafM l tree lf coefs []) = htL l * (htW l - 1) + 1 := cost_htLeafD h l tree lf coefs [] (by simp)
+    compBlocks h (htLeafM l tree lf coefs []) = htL l * (htW l - 1) + 1 + dblN l := cost_htLeafD h l tree lf coefs [] (by simp)
 
 theorem cost_htLeaves (h : Hash) (seed : BitVec 128) (l tree : Nat) : compBlocks h (htLeavesM seed l tree none []) =
-    ∑ g ∈ Finset.range (nGrps l), (grpCalls l g + grpLeaves l g * (htL l * (htW l - 1) + 1)) := by
+    ∑ g ∈ Finset.range (nGrps l), (grpCalls l g + grpLeaves l g * (htL l * (htW l - 1) + 1 + dblN l)) := by
   rw [htLeavesM, compBlocks_bind, compBlocks_pure, compBlocks_seqM, Nat.add_zero]
   refine Finset.sum_congr rfl fun g _ => ?_
   rw [Nat.zero_add, compBlocks_bind, cost_coefs, compBlocks_seqM, Finset.sum_congr rfl fun j _ => cost_htLeaf h l tree _ _,
     Finset.sum_const, Finset.card_range, smul_eq_mul]
 
-theorem keygen_leaves : ∑ g ∈ Finset.range (nGrps 3), (grpCalls 3 g + grpLeaves 3 g * (htL 3 * (htW 3 - 1) + 1)) = KEYGEN_LEAVES := by
+theorem keygen_leaves : ∑ g ∈ Finset.range (nGrps 3), (grpCalls 3 g + grpLeaves 3 g * (htL 3 * (htW 3 - 1) + 1 + dblN 3)) = KEYGEN_LEAVES := by
   decide +kernel
 
 theorem cost_ftsNode (h : Hash) (pos r ow d idx : Nat) (a b : Node) : compBlocks h (ftsNodeM pos r ow d idx a b) = 1 := by
@@ -134,7 +134,7 @@ theorem cost_ftsRounds (h : Hash) (gd : GoodDigest) (p : ParsedSig) : ∀ n t, n
       rw [cost_ftsRounds h gd p r _ (by omega), Finset.sum_add_distrib, hs]
       omega
 
-theorem rounds_total : ∑ r ∈ Finset.range 15, rdCost r = 528 := by decide +kernel
+theorem rounds_total : ∑ r ∈ Finset.range 15, rdCost r = 525 := by decide +kernel
 
 theorem decodeHWots_sum {l : Nat} (hl : l < 4) {a : BitVec 256} {ds : List Nat} {c : Nat} (e : decodeHWots l a = some (ds, c)) :
     ds.length = htL l ∧ ds.sum = htV l := by
@@ -155,14 +155,14 @@ theorem climb_cost (h : Hash) {ask : Nat → Nat → Node → Node → Query} (h
 theorem blocks_HN (l tree i k n : Nat) (a b : Node) : (wireHN l tree i k n a b).blocks = 1 := mkQuery_blocks 1 (by decide) _
 theorem blocks_rootN (pos ow n : Nat) (a b : Node) : (wireRootN pos ow n a b).blocks = 1 := mkQuery_blocks 1 (by decide) _
 
-theorem cost_ftsVerify (h : Hash) (gd : GoodDigest) (p : ParsedSig) : compBlocks h (ftsVerifyM gd p) = 532 + gd.pos.sh := by
+theorem cost_ftsVerify (h : Hash) (gd : GoodDigest) (p : ParsedSig) : compBlocks h (ftsVerifyM gd p) = 529 + gd.pos.sh := by
   rw [ftsVerifyM]
   simp only [compBlocks_bind, compBlocks_pure, compBlocks_hQuery, blocks_rootN, climb_cost h (fun k i a b => blocks_wireBgsMerkle _ k i a b)]
   rw [cost_ftsRounds h gd p 15 _ le_rfl, rounds_total, HTPos.uLog]
   omega
 
 /-- Cost of layer `l`, plus 1 for a shallow leaf. -/
-def lyCost (l : Nat) : Nat := htV l + htHeight l + 1 + if l = 3 then 1 else 0
+def lyCost (l : Nat) : Nat := htV l + htHeight l + 1 + dblN l + if l = 3 then 1 else 0
 
 theorem cost_layer (h : Hash) (p : HTPos) (sg : ParsedSig) (authTop : Nat) {l : Nat} (hl : l < 4) (msg : Node × Node) :
     compBlocks h (verifyLayerM p sg authTop l msg) + shallow l (p.leafAt l) ≤ lyCost l := by
@@ -184,14 +184,14 @@ theorem cost_layer (h : Hash) (p : HTPos) (sg : ParsedSig) (authTop : Nat) {l : 
   rcases auth0Join l (sg.carried l) carry with _ | auth0
   · simp only [compBlocks_pure, lyCost]; omega
   simp only [Scheme.Fold.foldLeafM, Scheme.Fold.lowM, Scheme.Fold.highM, compBlocks_bind, compBlocks_seqM, cost_htChain, cost_foldChain, Nat.zero_add, compBlocks_hQuery, blocks_wireFoldLeaf,
-    compBlocks_pure, lyCost, blocks_HN, climb_cost h (fun k i a b => blocks_HN l _ i k 0 a b), pathLen]
+    Scheme.Fold.cost_leafFinM, compBlocks_pure, lyCost, blocks_HN, climb_cost h (fun k i a b => blocks_HN l _ i k 0 a b), pathLen]
   by_cases c : l = 3
   · simp only [if_pos c, compBlocks_bind, compBlocks_pure, compBlocks_hQuery, blocks_HN]
     omega
   · simp only [if_neg c, compBlocks_pure]
     omega
 
-theorem layers_total : lyCost 0 + lyCost 1 + lyCost 2 + lyCost 3 = 1729 := by decide
+theorem layers_total : lyCost 0 + lyCost 1 + lyCost 2 + lyCost 3 = 1728 + (dblN 0 + dblN 1 + dblN 2 + dblN 3) := by decide
 
 /-- On every route; a rejected signature may cost less. -/
 theorem compBlocks_verifyIdeal_le (h : Hash) (pk : PublicKey) (msg : Message) (sig : Sig) :

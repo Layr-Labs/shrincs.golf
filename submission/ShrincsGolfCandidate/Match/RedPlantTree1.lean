@@ -56,6 +56,13 @@ def HasNode : STree → Nat → Nat → Prop
   | ht l _, k, i => k < htHeight l.val ∧ i < 2 ^ (htHeight l.val - k) ∧ (2 ≤ k ∨ k = 1 ∧ 2 * i + 1 < htDeep l.val)
   | fts pos, k, i => k < posULog pos.val ∧ i < 2 ^ (posULog pos.val - k)
 
+/-- Bound of a nonce: the `step` field (7 bits) at a hypertree, the `idx1` field (8 bits used) at a few-time top. -/
+def nCap : STree → Nat
+  | ht _ _ => 128
+  | fts _ => 256
+
+theorem nCap_pos (t : STree) : 0 < t.nCap := by cases t <;> simp [nCap]
+
 end STree
 
 def leafVals (v : CircuitVals) (l : Fin 4) (tree : TreeN l.val) : List Node := (List.finRange (htN l.val)).map fun lf => labelNode v (.inr (.htLeaf l tree lf))
@@ -87,7 +94,7 @@ structure NodeCall where
 
 def NodeCall.q (c : NodeCall) : Query := c.t.ask c.k c.i c.n c.a c.b
 
-def NodeCall.Ok (c : NodeCall) : Prop := c.t.HasNode c.k c.i ∧ c.n < 128 ∧ (c.t.inputs c.k c.i = none → c.n = 0)
+def NodeCall.Ok (c : NodeCall) : Prop := c.t.HasNode c.k c.i ∧ c.n < c.t.nCap ∧ (c.t.inputs c.k c.i = none → c.n = 0)
 
 /-- The chosen node below `x` on a route, top first. -/
 def VT.sub : VT → List Bool → Option VT

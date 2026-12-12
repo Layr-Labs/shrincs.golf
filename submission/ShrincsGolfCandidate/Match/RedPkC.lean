@@ -123,9 +123,10 @@ end
 /-! ### Nodes of the two kinds of trees -/
 
 /-- What `NodeCall.Ok` asks of node, index and nonce. -/
-def NodeOk (t : STree) (k i n : Nat) : Prop := t.HasNode k i ∧ n < 128 ∧ (t.inputs k i = none → n = 0)
+def NodeOk (t : STree) (k i n : Nat) : Prop := t.HasNode k i ∧ n < t.nCap ∧ (t.inputs k i = none → n = 0)
 
-theorem mNonce_le (t : Nat) : mNonce t ≤ 117 := by unfold mNonce; split <;> decide
+theorem mNonce_le (t : Nat) : mNonce t ≤ 256 := by unfold mNonce; split <;> decide
+theorem mNonce_ht (l : Nat) (hl : l < 4) : mNonce l ≤ 128 := by interval_cases l <;> decide
 
 theorem fts_inputs {pos : PosN} {k i : Nat} (hk : k = 0) (hi : i < posU pos.val) : (STree.fts pos).inputs k i ≠ none := by
   unfold STree.inputs; dsimp only; rw [dif_pos ⟨hk, hi⟩]; exact Option.some_ne_none _
@@ -138,7 +139,7 @@ theorem fits_fts (pos : PosN) : ∀ m d i, 0 < d → m + d = posULog pos.val →
   | 0, d, i, h0, hm, hi => fun n hn => by
     have hd : d = posULog pos.val := by omega
     have hi' : i < 2 ^ posULog pos.val := hd ▸ hi
-    refine ⟨⟨by omega, by simpa using hi'⟩, lt_of_lt_of_le hn ((mNonce_le 4).trans (by decide)), fun h => ?_⟩
+    refine ⟨⟨by omega, by simpa using hi'⟩, lt_of_lt_of_le hn (mNonce_le 4), fun h => ?_⟩
     exact absurd h (fts_inputs rfl hi')
   | m + 1, d, i, h0, hm, hi => by
     have hp : 2 ^ (d + 1) = 2 * 2 ^ d := pow_succ' 2 d
@@ -146,7 +147,7 @@ theorem fits_fts (pos : PosN) : ∀ m d i, 0 < d → m + d = posULog pos.val →
       rintro ⟨rfl, h⟩
       rw [← hm, show 0 + 1 + d = d + 1 by omega] at h; omega
     rw [shape, if_neg hs]
-    refine ⟨⟨⟨by omega, ?_⟩, by decide, fun _ => rfl⟩, fits_fts pos m (d + 1) _ (by omega) (by omega) (by omega), fits_fts pos m (d + 1) _ (by omega) (by omega) (by omega)⟩
+    refine ⟨⟨⟨by omega, ?_⟩, STree.nCap_pos _, fun _ => rfl⟩, fits_fts pos m (d + 1) _ (by omega) (by omega) (by omega), fits_fts pos m (d + 1) _ (by omega) (by omega) (by omega)⟩
     rw [show posULog pos.val - (m + 1) = d by omega]; exact hi
 
 theorem deep_nums : ∀ l < 4, htDeep l % 4 = 0 ∧ htDeep l ≤ htN l ∧ htDeep l / 2 + (htN l - htDeep l) = 2 ^ (htHeight l - 1) ∧ 9 ≤ htHeight l ∧ htHeight l ≤ 10 := by decide
@@ -156,7 +157,7 @@ theorem fits_ht (l : Fin 4) (tree : TreeN l.val) : ∀ m d i, 0 < d → m + 1 + 
   | 0, d, i, h0, hm, hi, hx => fun n hn => by
     obtain ⟨n1, n2, n3, n4, n5⟩ := deep_nums l.val l.isLt
     have hx := hx rfl
-    refine ⟨⟨by omega, ?_, .inr ⟨rfl, hx⟩⟩, lt_of_lt_of_le hn ((mNonce_le _).trans (by decide)), fun h => ?_⟩
+    refine ⟨⟨by omega, ?_, .inr ⟨rfl, hx⟩⟩, lt_of_lt_of_le hn (mNonce_ht _ l.isLt), fun h => ?_⟩
     · rw [show htHeight l.val - (0 + 1) = d by omega]; exact hi
     · exact absurd h (ht_inputs (.inl ⟨rfl, hx⟩) (by unfold leafAtIdx; split_ifs <;> omega) (by unfold leafAtIdx; split_ifs <;> omega))
   | m + 1, d, i, h0, hm, hi, _ => by
@@ -167,12 +168,12 @@ theorem fits_ht (l : Fin 4) (tree : TreeN l.val) : ∀ m d i, 0 < d → m + 1 + 
     by_cases hs : m = 0 ∧ htDeep l.val / 2 ≤ 2 * i
     · rw [if_pos hs]
       intro n hn'
-      refine ⟨hn, lt_of_lt_of_le hn' ((mNonce_le _).trans (by decide)), fun h => ?_⟩
+      refine ⟨hn, lt_of_lt_of_le hn' (mNonce_ht _ l.isLt), fun h => ?_⟩
       obtain ⟨rfl, hs⟩ := hs
       rw [show htHeight l.val - 1 = d + 1 by omega, hp] at n3
       exact absurd h (ht_inputs (.inr ⟨rfl, hs⟩) (by unfold leafAtIdx; split_ifs <;> omega) (by unfold leafAtIdx; split_ifs <;> omega))
     · rw [if_neg hs]
-      exact ⟨⟨hn, by decide, fun _ => rfl⟩, fits_ht l tree m (d + 1) _ (by omega) (by omega) (by omega) (by omega),
+      exact ⟨⟨hn, STree.nCap_pos _, fun _ => rfl⟩, fits_ht l tree m (d + 1) _ (by omega) (by omega) (by omega) (by omega),
         fits_ht l tree m (d + 1) _ (by omega) (by omega) (by omega) (by omega)⟩
 
 theorem ctxOf_ask (v : CircuitVals) (t : STree) : (ctxOf v t).ask = t.ask := by cases t <;> rfl
@@ -207,7 +208,7 @@ theorem srchCalls_node {v : CircuitVals} {f : TimeN → BitVec 256} {t : STree} 
 def NodeCall.addr (c : NodeCall) : Addr :=
   match c.t with
   | .ht l tree => ⟨KIND_H_HT, l.val, tree.val, c.i, c.k - 1, c.n⟩
-  | .fts pos => if c.k = 0 then ⟨KIND_BGS_NODE, 0, bgsWord1 pos.val 0 c.i, 0, 0, c.n⟩ else ⟨KIND_BGS_MERKLE, 0, bgsWord1 pos.val 0 0, c.i, c.k - 1, 0⟩
+  | .fts pos => if c.k = 0 then ⟨KIND_BGS_NODE, 0, bgsWord1 pos.val 0 c.i, c.n, 0, 0⟩ else ⟨KIND_BGS_MERKLE, 0, bgsWord1 pos.val 0 0, c.i, c.k - 1, 0⟩
 
 theorem nodeCall_q (c : NodeCall) : c.q = wireCircuit 1 (by decide) (NodeCall.addr c).kind (NodeCall.addr c).layer (NodeCall.addr c).w1 (NodeCall.addr c).i1
     (NodeCall.addr c).i2 (NodeCall.addr c).step [c.a, c.b] := by
@@ -223,14 +224,14 @@ theorem nodeCall_addr_ok {c : NodeCall} (h : c.Ok) : (NodeCall.addr c).Ok := by
   | ht l tree =>
     obtain ⟨n1, n2, n3, n4, n5⟩ := deep_nums l.val l.isLt
     obtain ⟨g1, g2, g3⟩ := h1
-    dsimp only at g1 g2 g3 h2
+    dsimp only [STree.nCap] at g1 g2 g3 h2
     exact ⟨Nat.le_of_ble_eq_true rfl, l.isLt.trans (by decide), tree_lt _ tree, pow_lt_4096 g2 (by omega), (by omega : k - 1 < 32), h2⟩
   | fts pos =>
     obtain ⟨g1, g2⟩ := h1
     have := posULog_le pos.val
-    dsimp only at g1 g2 h2
+    dsimp only [STree.nCap] at g1 g2 h2
     by_cases hk : k = 0 <;> simp only [NodeCall.addr, hk, if_true, if_false]
-    · exact ⟨Nat.le_of_ble_eq_true rfl, (by decide : 0 < 16), bgsWord1_lt _ _ _, (by decide : 0 < 4096), (by decide : 0 < 32), h2⟩
+    · exact ⟨Nat.le_of_ble_eq_true rfl, (by decide : 0 < 16), bgsWord1_lt _ _ _, (by omega : n < 4096), (by decide : 0 < 32), (by decide : 0 < 128)⟩
     · exact ⟨Nat.le_of_ble_eq_true rfl, (by decide : 0 < 16), bgsWord1_lt _ _ _, pow_lt_4096 g2 (by omega), (by omega : k - 1 < 32), (by decide : 0 < 128)⟩
 
 theorem nodeCall_inj {c d : NodeCall} (hc : c.Ok) (hd : d.Ok) (h : c.q = d.q) : c = d := by
@@ -262,7 +263,7 @@ theorem nodeCall_inj {c d : NodeCall} (hc : c.Ok) (hd : d.Ok) (h : c.q = d.q) : 
     | fts pos' =>
       by_cases hk : k = 0 <;> by_cases hk' : k' = 0 <;> simp only [NodeCall.addr, hk, hk', if_true, if_false, Addr.mk.injEq] at e <;>
         first | exact absurd e.1 (by decide) | skip
-      · obtain ⟨-, -, hw, -, -, rfl⟩ := e
+      · obtain ⟨-, -, hw, rfl, -, -⟩ := e
         obtain ⟨rfl, rfl⟩ := w1_inj (small h1.2) (small h1'.2) hw
         rw [hk, hk']
       · obtain ⟨-, -, hw, rfl, hkk, -⟩ := e
@@ -288,7 +289,7 @@ theorem node_ne_site {c : NodeCall} (hc : c.Ok) (s : Site) (xs : List Node) (hx 
   | fts pos =>
     by_cases hk : k = 0 <;> simp only [NodeCall.addr, hk, if_true, if_false] at e <;>
       cases s <;> simp only [siteAddr, Addr.mk.injEq] at e <;> first | exact absurd e.1 (by decide) | skip
-    case pos.bgsNode hd => exact hd e.2.2.2.2.1
+    case pos.bgsNode hd => first | exact hd e.2.2.2.2.1 | exact hd e.2.2.2.2 | exact hd e.2.2.2.2.1.symm | exact hd e.2.2.2.2.symm
 
 theorem srchCalls_site {v : CircuitVals} {f : TimeN → BitVec 256} {t : STree} (s : Site) (xs : List Node) (hx : xs.length = (parents s).length) :
     siteQuery s xs ∉ srchCalls v f t := fun h => by

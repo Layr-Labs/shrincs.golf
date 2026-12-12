@@ -34,7 +34,7 @@ theorem geo0 (pos : PosN) : ∀ m d i, m + d = posULog pos.val → 1 ≤ d → i
   | 0, d, i, hd, _, hi => by
     have h : i < posU pos.val := by unfold posU; rw [← hd, Nat.zero_add]; exact hi
     have hd' := posULog_cases pos.val
-    exact ⟨⟨by omega, h⟩, by decide, _, dif_pos ⟨rfl, h⟩, fun v => ownerTops_getD v pos h⟩
+    exact ⟨⟨by omega, h⟩, (show R0 ≤ 256 by decide), _, dif_pos ⟨rfl, h⟩, fun v => ownerTops_getD v pos h⟩
   | m + 1, d, i, hd, h1, hi => by
     have hn : STree.HasNode (.fts pos) (m + 1) i := ⟨by omega, by rw [show posULog pos.val - (m + 1) = d by omega]; exact hi⟩
     unfold shape0
@@ -99,6 +99,8 @@ theorem ask_gen (pos u : Nat) {t : Tr} (hu : u < 7) (ht : okb 0 0 t u = true) (t
   refine ⟨fun j j' i i' n n' a a' b b' g g' e => ?_, f1⟩
   obtain ⟨_, u2, u3⟩ := f4 _ _ _ _ g
   obtain ⟨_, v2, v3⟩ := f4 _ _ _ _ g'
+  replace u2 := lt_of_lt_of_eq u2 (show nCapLo 0 = 256 by decide)
+  replace v2 := lt_of_lt_of_eq v2 (show nCapLo 0 = 256 by decide)
   obtain ⟨w1, w2⟩ := idx_lt f1 (by omega) g
   obtain ⟨x1, x2⟩ := idx_lt f1 (by omega) g'
   have bl : ∀ x y z, bgsWord1 x y z < 2 ^ 64 := fun x y z => by
@@ -106,14 +108,14 @@ theorem ask_gen (pos u : Nat) {t : Tr} (hu : u < 7) (ht : okb 0 0 t u = true) (t
     unfold bgsWord1; omega
   simp only [ftsCtx, wireRootN, wireBgsMerkle] at e
   split_ifs at e with h1 h2 h2
-  · obtain ⟨_, _, _, e0, _, _, rfl, e2⟩ := wireCircuit_inj (by decide) (by decide) (by decide) (by decide) (bl ..) (bl ..) (by decide) (by decide) (by decide) (by decide) u2 v2 (by rfl)
+  · obtain ⟨_, _, _, e0, rfl, _, _, e2⟩ := wireCircuit_inj (by decide) (by decide) (by decide) (by decide) (bl ..) (bl ..) (by omega) (by omega) (by decide) (by decide) (by decide) (by decide) (by rfl)
       (by simp) (by simp) e
     simp only [List.cons.injEq, and_true] at e2
     unfold bgsWord1 at e0
     exact ⟨by omega, by omega, rfl, e2.1, e2.2⟩
-  · have := (wireCircuit_inj (by decide) (by decide) (by decide) (by decide) (bl ..) (bl ..) (by decide) x2 (by decide) (by omega) u2 (by decide) (by rfl) (by simp) (by simp) e).2.1
+  · have := (wireCircuit_inj (by decide) (by decide) (by decide) (by decide) (bl ..) (bl ..) (by omega) x2 (by decide) (by omega) (by decide) (by decide) (by rfl) (by simp) (by simp) e).2.1
     exact absurd this (by decide)
-  · have := (wireCircuit_inj (by decide) (by decide) (by decide) (by decide) (bl ..) (bl ..) w2 (by decide) (by omega) (by decide) (by decide) v2 (by rfl) (by simp) (by simp) e).2.1
+  · have := (wireCircuit_inj (by decide) (by decide) (by decide) (by decide) (bl ..) (bl ..) w2 (by omega) (by omega) (by decide) (by decide) (by decide) (by rfl) (by simp) (by simp) e).2.1
     exact absurd this (by decide)
   · obtain ⟨_, _, _, _, rfl, e1, _, e2⟩ := wireCircuit_inj (by decide) (by decide) (by decide) (by decide) (bl ..) (bl ..) w2 x2 (by omega) (by omega) (by decide) (by decide) (by rfl)
       (by simp) (by simp) e
@@ -211,16 +213,16 @@ theorem law0 (w : WotsLeaf) (h0 : w.l.val = 0) :
 
 /-! ### Numbers -/
 
-theorem count0 : K_HIT_144 * N_SKIP 0 * 2 ^ 112 * 45000 ≤ 2 ^ 256 ∧ 2 ^ 256 ≤ K_HIT_144 * N_SKIP 0 * 2 ^ 112 * 57000 := by decide +kernel
+theorem count0 : K_HIT_144 * N_SKIP 0 * 2 ^ 112 * 44900 ≤ 2 ^ 256 ∧ 2 ^ 256 ≤ K_HIT_144 * N_SKIP 0 * 2 ^ 112 * 57000 := by decide +kernel
 
-theorem rho0 : ENNReal.ofReal (44999 / 45000) ≤ rho (accU (skipOK 0) 0 0) ∧ rho (accU (skipOK 0) 0 0) ≤ ENNReal.ofReal (56999 / 57000) := by
+theorem rho0 : ENNReal.ofReal (44899 / 44900) ≤ rho (accU (skipOK 0) 0 0) ∧ rho (accU (skipOK 0) 0 0) ≤ ENNReal.ofReal (56999 / 57000) := by
   obtain ⟨h1, h2⟩ := count0
   rw [rho_eq (by decide)]
   obtain ⟨y, hy⟩ : ∃ y, y = K_HIT_144 * N_SKIP 0 * 2 ^ 112 := ⟨_, rfl⟩
   rw [← hy] at h1 h2 ⊢
-  have h1 : (y : ℝ) * 45000 ≤ 2 ^ 256 := by exact_mod_cast h1
+  have h1 : (y : ℝ) * 44900 ≤ 2 ^ 256 := by exact_mod_cast h1
   have h2 : (2 : ℝ) ^ 256 ≤ y * 57000 := by exact_mod_cast h2
-  have a1 : (y : ℝ) / 2 ^ 256 ≤ 1 / 45000 := by rw [div_le_div_iff₀ (by positivity) (by positivity)]; linarith
+  have a1 : (y : ℝ) / 2 ^ 256 ≤ 1 / 44900 := by rw [div_le_div_iff₀ (by positivity) (by positivity)]; linarith
   have a2 : (1 : ℝ) / 57000 ≤ y / 2 ^ 256 := by rw [div_le_div_iff₀ (by positivity) (by positivity)]; linarith
   exact ⟨ENNReal.ofReal_le_ofReal (by linarith), ENNReal.ofReal_le_ofReal (by linarith)⟩
 
@@ -253,7 +255,7 @@ theorem dead0 (w : WotsLeaf) (h0 : w.l.val = 0) : 1 / 2 ^ 28 ≤ Pr[fun f : Time
   refine le_trans ?_ (law0 w h0).1
   refine le_trans ?_ (pow_le_pow_left₀ bot_le rho0.1 _)
   rw [← ENNReal.ofReal_pow (by norm_num)]
-  have h1 : ((1 : ℝ) / 4) ^ 14 ≤ (44999 / 45000) ^ M0 :=
+  have h1 : ((1 : ℝ) / 4) ^ 14 ≤ (44899 / 44900) ^ M0 :=
     (pow_le_pow_left₀ (by norm_num) real_lo 14).trans (by rw [← pow_mul]; exact pow_le_pow_of_le_one (by norm_num) (by norm_num) (by decide))
   refine le_trans (le_of_eq ?_) (ENNReal.ofReal_le_ofReal h1)
   rw [show ((1 : ℝ) / 4) ^ 14 = 1 / 2 ^ 28 by norm_num, ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_one, ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]

@@ -96,13 +96,13 @@ theorem tip_call {r k i : Nat} (g : Geo t (.tip r) k i) {n : Nat} (hn : n < r) (
     (hT : T ((ctxOf v t).ask k i n ((ctxOf v t).lv k i).1 ((ctxOf v t).lv k i).2, x)) :
     LV t T k i x ∧ Sup t v T ((ctxOf v t).ask k i n ((ctxOf v t).lv k i).1 ((ctxOf v t).lv k i).2) := by
   obtain ⟨g1, g2, u, hu, hl⟩ := g
-  have hok : ∀ a b, NodeCall.Ok ⟨t, k, i, n, a, b⟩ := fun a b => ⟨g1, by change n < 128; omega, fun h => absurd (hu.symm.trans h) (by simp)⟩
+  have hok : ∀ a b, NodeCall.Ok ⟨t, k, i, n, a, b⟩ := fun a b => ⟨g1, lt_of_lt_of_le hn g2, fun h => absurd (hu.symm.trans h) (by simp)⟩
   rw [ctx_ask, hl v] at hT ⊢
   exact ⟨⟨n, _, _, hok _ _, hT⟩, .inl ⟨k, i, n, u, hok _ _, hu, rfl⟩⟩
 /-- A call at another node. -/
 theorem join_call {b m : Nat} {tl tr : Tr} {k i : Nat} (g : Geo t (.join b m tl tr) k i) (T : Facts) {x y z : Node} (hT : T ((ctxOf v t).ask k i 0 y z, x))
     (hy : LV t T (k - 1) (2 * i) y) (hz : LV t T (k - 1) (2 * i + 1) z) : LV t T k i x ∧ Sup t v T ((ctxOf v t).ask k i 0 y z) := by
-  have hok : NodeCall.Ok ⟨t, k, i, 0, y, z⟩ := ⟨g.1, by change 0 < 128; decide, fun _ => rfl⟩
+  have hok : NodeCall.Ok ⟨t, k, i, 0, y, z⟩ := ⟨g.1, STree.nCap_pos t, fun _ => rfl⟩
   rw [ctx_ask] at hT ⊢
   exact ⟨⟨0, _, _, hok, hT⟩, .inr ⟨k, i, y, z, hok, g.2.1, rfl, hy, hz⟩⟩
 

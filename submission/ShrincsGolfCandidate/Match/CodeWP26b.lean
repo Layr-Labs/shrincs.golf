@@ -7,6 +7,6 @@ set_option maxHeartbeats 0
 set_option exponentiation.threshold 10000000
 namespace PWE
 open P512E
-theorem cB26 : rk0 1 313 50 26 JB26 NB26 (cmp mB 26 50 48 47 17965375744 5252562741 1877831765) = 1 := by decide +kernel
-theorem ldB26 : Ld mB 26 50 48 47 17965375744 5252562741 1877831765 := ld1 okB (by decide) (by decide) NB26a ot0.2 (run0_cut JB26c cB26)
+theorem cB26 : rk0 1 313 50 26 JB26 NB26 (cmp mB 26 50 48 47 18937588995 5394834330 1952488545) = 1 := by decide +kernel
+theorem ldB26 : Ld mB 26 50 48 47 18937588995 5394834330 1952488545 := ld1 okB (by decide) (by decide) NB26a ot0.2 (run0_cut JB26c cB26)
 end PWE

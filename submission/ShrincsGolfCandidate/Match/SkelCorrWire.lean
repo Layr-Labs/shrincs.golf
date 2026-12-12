@@ -63,10 +63,10 @@ theorem pad_fwd {p : HTPos} {sg : ParsedSig} {L : List Node} (h2 : sg.stream = s
 
 /-! ### Carried nodes -/
 
-theorem auth0_join (l : Nat) {x : Node} (hx : InMerkle x) : auth0Join l (auth0Strip l x).1 (auth0Strip l x).2 = some x := by
+theorem auth0_join (l : Nat) {x : Node} (hx : InLeaf l x) : auth0Join l (auth0Strip l x).1 (auth0Strip l x).2 = some x := by
   unfold auth0Join auth0Strip
   dsimp only
-  rw [Nat.div_add_mod', if_pos (show x.toNat < MERKLE_RADIX from hx), BitVec.ofNat_toNat, BitVec.setWidth_eq]
+  rw [Nat.div_add_mod', if_pos (show x.toNat < LEAF_RADIX l from hx), BitVec.ofNat_toNat, BitVec.setWidth_eq]
 theorem authTop_join {x : Node} (hx : InMerkle x) : authTopJoin (authTopStrip x).1 (authTopStrip x).2 = some (x.toNat / 2 ^ mBit 3 1) := by
   unfold authTopJoin authTopStrip
   dsimp only
@@ -74,8 +74,8 @@ theorem authTop_join {x : Node} (hx : InMerkle x) : authTopJoin (authTopStrip x)
 theorem topJoin_fwd {x cur : Node} (ha : agree (mBit 3 1) cur x = true) : topJoin (x.toNat / 2 ^ mBit 3 1) cur = x := by
   have e : cur.toNat % 2 ^ mBit 3 1 = x.toNat % 2 ^ mBit 3 1 := beq_iff_eq.1 ha
   unfold topJoin; rw [e, Nat.div_add_mod', BitVec.ofNat_toNat, BitVec.setWidth_eq]
-theorem auth0_rem {l : Nat} (hl : l < 4) {x : Node} (hx : InMerkle x) : (auth0Strip l x).1 < htAuth0HiRadix l * 2 ^ 104 := by
-  have h : ∀ l < 4, MERKLE_RADIX ≤ htCarryT l * (htAuth0HiRadix l * 2 ^ 104) := by decide +kernel
+theorem auth0_rem {l : Nat} (hl : l < 4) {x : Node} (hx : InLeaf l x) : (auth0Strip l x).1 < htAuth0HiRadix l * 2 ^ 104 := by
+  have h : ∀ l < 4, LEAF_RADIX l ≤ htCarryT l * (htAuth0HiRadix l * 2 ^ 104) := carried_fit.2
   exact Nat.div_lt_of_lt_mul (lt_of_lt_of_le hx (h l hl))
 theorem authTop_rem {x : Node} (hx : InMerkle x) : (authTopStrip x).1 < AUTH_TOP_HI * 2 ^ 80 := by
   have h : MERKLE_RADIX ≤ 2 ^ mBit 3 1 * (HMSG_T * (AUTH_TOP_HI * 2 ^ 80)) := by decide +kernel

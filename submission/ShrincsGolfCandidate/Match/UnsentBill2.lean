@@ -43,7 +43,7 @@ theorem wide_free (t : STree) : Gen.Free (Wide sd sw w0 t) (fun w => w.sr t) (pu
 theorem seen_iff {t : STree} (ht : ¬ Pub sd sw t) (w : Plant) : Seen sd sw w0 w ↔ Wide sd sw w0 t w ∧ Fix w0 t (w.sr t) := by
   refine ⟨fun h => ⟨⟨w.sr t, by rw [put_self]; exact h⟩, fix_seen h⟩, fun ⟨⟨f, h⟩, hb⟩ => ?_⟩
   have e : ∀ x, x ≠ t → (putS t w f).sr x = w.sr x := fun x hx => Function.update_of_ne hx _ _
-  refine ⟨h.gs, h.fe, h.av, fun x hx => (e x fun a => ht (a ▸ hx)).symm.trans (h.sr x hx), h.rt, fun g => ?_⟩
+  refine ⟨h.gs, h.fe, h.av, fun x hx => (e x fun a => ht (a ▸ hx)).symm.trans (h.sr x hx), h.rt, fun g => ?_, h.mid⟩
   by_cases hg : g.sub = t
   · rw [hg]; exact hb (by rw [← hg, sub_up g]; rfl)
   · rw [← e _ hg]; exact h.al g

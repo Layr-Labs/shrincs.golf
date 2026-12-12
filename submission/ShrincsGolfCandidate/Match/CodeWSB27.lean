@@ -17,8 +17,8 @@ theorem NB27Loa : At1Lo 27 39 NB27Lo := by
   rw [ot1.2.1, ot1.2.2] at b
   rw [b] at h1
   rwa [eq3_ok (bN_ok h1)] at a
-theorem cLo27 : rk0 1 313 50 27 JB27 NB27Lo (cmpFracLo 27 16 1 7 8 64 42 1006456934 [1, 1, 2, 4, 7, 11, 17, 25]) = 1 := by decide +kernel
+theorem cLo27 : rk0 1 313 50 27 JB27 NB27Lo (cmpFracLo 27 16 1 7 8 64 42 1061664220 [1, 1, 2, 4, 7, 11, 17, 25]) = 1 := by decide +kernel
 theorem lo16_27 : ∀ {I : Type} [Fintype I] [DecidableEq I], Fintype.card I = 27 →
-    MBFLo I 39 16 1 64 42 [1, 1, 2, 4, 7, 11, 17, 25] ((1006456934 : ℚ) / 2 ^ 165) :=
+    MBFLo I 39 16 1 64 42 [1, 1, 2, 4, 7, 11, 17, 25] ((1061664220 : ℚ) / 2 ^ 165) :=
   ld1FracLo (by decide) (by decide) (by decide) (by constructor <;> decide) (Or.inl rfl) NB27Loa ot0.2 (run0_cut JB27c cLo27)
 end PWE

@@ -17,7 +17,7 @@ export ShrincsGolfCandidate.KeyW.Sheet (Z1 Z3 Z npos acc c q B Zm Zw Y ex1 ex2 e
 
 open ShrincsGolf in
 /-- Sheet and scheme agree. Layer 0 has no counter search: its offers are those of the few-time tops (`mTop 4`, `mF`). -/
-theorem sheet_params : Z = Z_POS ∧ LD = LIFETIME + EARLY_CAP ∧ Match2769.K_MSG = HMSG_K ∧ Match2769.Q2 = HMSG_Q2 ∧ Match2769.T_MSG = HMSG_T ∧ Match2769.KH = K_HIT_144 ∧
+theorem sheet_params : Z = Z_POS ∧ LD = LIFETIME + EARLY_CAPM ∧ Match2769.K_MSG = HMSG_K ∧ Match2769.Q2 = HMSG_Q2 ∧ Match2769.T_MSG = HMSG_T ∧ Match2769.KH = K_HIT_144 ∧
     ∀ l < 4, Match2769.N l = htN l ∧ Match2769.deep l = htDeep l ∧ Match2769.L l = htL l ∧ Match2769.w l = htW l ∧ Match2769.V l = htV l ∧ B l = htB l ∧
       Match2769.NX l = N_HTX l ∧ Match2769.NS l = N_SKIP l ∧ Match2769.CT l = htCarryT l ∧ htMaxCtr l = 1 ∧ (if l = 0 then Match2769.CR l + 100 = mTop 4 else Match2769.CR l + 100 = mTop (l - 1)) ∧
       Match2769.fs l = failStrong l ∧ Match2769.fw l = failWeak l := by decide +kernel

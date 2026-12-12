@@ -1,5 +1,273 @@
+import ShrincsGolfCandidate.Match.SearchAll
 import ShrincsGolfCandidate.Match.CostSound
 
+section
+-- (merged from ShrincsGolfCandidate/Match/SearchQuart.lean)
+/-! Third and fourth central moments of the pair count, and the fourth-moment tail bound
+(Markov on `(a - cnt) ^ 4`), a sharper cell than `cantelli` away from the mean. -/
+
+open Finset BigOperators
+
+namespace ShrincsGolfCandidate.Match
+
+section
+variable {R : Type*} [Fintype R] [Nonempty R]
+
+/-- Split off the first entry of a list. -/
+lemma ex_cons (n : ℕ) (F : (Fin (n + 1) → R) → ℝ) :
+    𝔼 f : Fin (n + 1) → R, F f = 𝔼 x : R, 𝔼 f : Fin n → R, F (Fin.cons x f) := by
+  rw [← ex_equiv (Fin.consEquiv fun _ : Fin (n + 1) => R), ex_prod]
+  refine expect_congr rfl fun x _ => expect_congr rfl fun f _ => ?_
+  simp [Fin.consEquiv]
+
+/-- Third and fourth moments of a sum of independent centred terms. -/
+lemma iid_34 (h : R → ℝ) (h0 : 𝔼 r, h r = 0) : ∀ n : ℕ,
+    𝔼 f : Fin n → R, (∑ i, h (f i)) ^ 3 = n * 𝔼 r, h r ^ 3 ∧
+    𝔼 f : Fin n → R, (∑ i, h (f i)) ^ 4 = n * 𝔼 r, h r ^ 4 + 3 * n * ((n : ℝ) - 1) * (𝔼 r, h r ^ 2) ^ 2
+  | 0 => by simp
+  | n + 1 => by
+    obtain ⟨a1, a2⟩ := iid_sq h h0 n
+    obtain ⟨a3, a4⟩ := iid_34 h h0 n
+    have sp : ∀ F : ℝ → ℝ, 𝔼 f : Fin (n + 1) → R, F (∑ i, h (f i))
+        = 𝔼 x : R, 𝔼 f : Fin n → R, F (h x + ∑ i, h (f i)) := by
+      intro F
+      rw [ex_cons n]
+      refine expect_congr rfl fun x _ => expect_congr rfl fun f _ => ?_
+      rw [Fin.sum_univ_succ]; simp
+    constructor
+    · rw [sp fun x => x ^ 3]
+      have e : ∀ x : R, 𝔼 f : Fin n → R, (h x + ∑ i, h (f i)) ^ 3
+          = h x ^ 3 + (3 * (n * 𝔼 r, h r ^ 2)) * h x + n * 𝔼 r, h r ^ 3 := by
+        intro x
+        have : ∀ f : Fin n → R, (h x + ∑ i, h (f i)) ^ 3
+            = h x ^ 3 + (3 * h x ^ 2) * ∑ i, h (f i) + (3 * h x) * (∑ i, h (f i)) ^ 2 + (∑ i, h (f i)) ^ 3 :=
+          fun f => by ring
+        simp only [this]
+        rw [expect_add_distrib, expect_add_distrib, expect_add_distrib, Fintype.expect_const, ← mul_expect,
+          ← mul_expect, a1, a2, a3]
+        ring
+      simp only [e]
+      rw [expect_add_distrib, expect_add_distrib, ← mul_expect, h0, Fintype.expect_const]
+      push_cast; ring
+    · rw [sp fun x => x ^ 4]
+      have e : ∀ x : R, 𝔼 f : Fin n → R, (h x + ∑ i, h (f i)) ^ 4
+          = h x ^ 4 + (6 * (n * 𝔼 r, h r ^ 2)) * h x ^ 2 + (4 * (n * 𝔼 r, h r ^ 3)) * h x +
+            (n * 𝔼 r, h r ^ 4 + 3 * n * ((n : ℝ) - 1) * (𝔼 r, h r ^ 2) ^ 2) := by
+        intro x
+        have : ∀ f : Fin n → R, (h x + ∑ i, h (f i)) ^ 4
+            = h x ^ 4 + (4 * h x ^ 3) * ∑ i, h (f i) + (6 * h x ^ 2) * (∑ i, h (f i)) ^ 2 +
+              (4 * h x) * (∑ i, h (f i)) ^ 3 + (∑ i, h (f i)) ^ 4 :=
+          fun f => by ring
+        simp only [this]
+        rw [expect_add_distrib, expect_add_distrib, expect_add_distrib, expect_add_distrib, Fintype.expect_const,
+          ← mul_expect, ← mul_expect, ← mul_expect, a1, a2, a3, a4]
+        ring
+      simp only [e]
+      rw [expect_add_distrib, expect_add_distrib, expect_add_distrib, ← mul_expect, ← mul_expect, h0,
+        Fintype.expect_const]
+      push_cast; ring
+end
+
+section
+variable {R : Type*} [Fintype R] [DecidableEq R] [Nonempty R]
+
+/-- Centred indicator of `x = r`. -/
+noncomputable def kk (r x : R) : ℝ := (if x = r then (1 : ℝ) else 0) - 1 / Fintype.card R
+
+lemma card_ne : (Fintype.card R : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
+
+lemma kk_ex (r : R) : 𝔼 x, kk r x = 0 := by
+  simp only [kk]; rw [expect_sub_distrib, ex_hit, Fintype.expect_const, sub_self]
+
+lemma kk_pow (r : R) (j : ℕ) : 𝔼 x, kk r x ^ j =
+    1 / Fintype.card R * (1 - 1 / Fintype.card R) ^ j + (1 - 1 / Fintype.card R) * (-(1 / Fintype.card R)) ^ j := by
+  have hc := card_ne (R := R)
+  have : ∀ x, kk r x ^ j = ((1 - 1 / Fintype.card R) ^ j - (-(1 / (Fintype.card R : ℝ))) ^ j) *
+      (if x = r then (1 : ℝ) else 0) + (-(1 / (Fintype.card R : ℝ))) ^ j := by
+    intro x; simp only [kk]; split_ifs <;> ring
+  simp only [this]
+  rw [expect_add_distrib, ← mul_expect, ex_hit, Fintype.expect_const]
+  ring
+
+lemma kk_sum (x : R) : ∑ r, kk r x = 0 := by
+  have hc := card_ne (R := R)
+  simp only [kk, sum_sub_distrib, sum_ite_eq, mem_univ, if_true, sum_const, card_univ, nsmul_eq_mul]
+  field_simp; ring
+
+lemma kk_sq_sum (x : R) : ∑ r, kk r x ^ 2 = 1 - 1 / Fintype.card R := by
+  have hc := card_ne (R := R)
+  have : ∀ r, kk r x ^ 2 = (1 - 2 / Fintype.card R) * (if x = r then (1 : ℝ) else 0) + 1 / (Fintype.card R : ℝ) ^ 2 := by
+    intro r; simp only [kk]; split_ifs <;> ring
+  simp only [this]
+  rw [sum_add_distrib, ← mul_sum]
+  simp only [sum_ite_eq, mem_univ, if_true, sum_const, card_univ, nsmul_eq_mul]
+  field_simp; ring
+
+/-- Centred count of `r` in a list. -/
+noncomputable def Sg {m : ℕ} (r : R) (g : Fin m → R) : ℝ := ∑ j, kk r (g j)
+/-- Sum of the squared centred counts. -/
+noncomputable def Qg {m : ℕ} (g : Fin m → R) : ℝ := ∑ r, Sg r g ^ 2
+
+lemma Sg_sum {m : ℕ} (g : Fin m → R) : ∑ r, Sg r g = 0 := by
+  unfold Sg; rw [sum_comm]; simp [kk_sum]
+
+lemma Sg_cons {m : ℕ} (x : R) (g : Fin m → R) (r : R) : Sg r (Fin.cons x g : Fin (m + 1) → R) = kk r x + Sg r g := by
+  unfold Sg; rw [Fin.sum_univ_succ]; simp
+
+lemma Qg_cons {m : ℕ} (x : R) (g : Fin m → R) :
+    Qg (Fin.cons x g : Fin (m + 1) → R) = (1 - 1 / Fintype.card R) + 2 * Sg x g + Qg g := by
+  have h1 : ∑ r, kk r x * Sg r g = Sg x g := by
+    have : ∀ r, kk r x * Sg r g = (if x = r then Sg r g else 0) - 1 / Fintype.card R * Sg r g := by
+      intro r; simp only [kk]; split_ifs <;> ring
+    simp only [this]
+    rw [sum_sub_distrib, ← mul_sum, Sg_sum, mul_zero, sub_zero]
+    simp
+  unfold Qg
+  simp only [Sg_cons]
+  have : ∀ r, (kk r x + Sg r g) ^ 2 = kk r x ^ 2 + 2 * (kk r x * Sg r g) + Sg r g ^ 2 := fun r => by ring
+  simp only [this]
+  rw [sum_add_distrib, sum_add_distrib, ← mul_sum, kk_sq_sum, h1]
+
+lemma Sg_ex {m : ℕ} (g : Fin m → R) : 𝔼 x, Sg x g = 0 := by
+  rw [Fintype.expect_eq_sum_div_card, Sg_sum, zero_div]
+
+lemma Sg_ex2 {m : ℕ} (g : Fin m → R) : 𝔼 x, Sg x g ^ 2 = Qg g / Fintype.card R := by
+  rw [Fintype.expect_eq_sum_div_card]; rfl
+
+/-- First two moments of `Qg`. -/
+lemma Qg_mom : ∀ m : ℕ, 𝔼 g : Fin m → R, Qg g = m * (1 - 1 / Fintype.card R) ∧
+    𝔼 g : Fin m → R, Qg g ^ 2 = (m : ℝ) ^ 2 * (1 - 1 / Fintype.card R) ^ 2 +
+      2 * m * ((m : ℝ) - 1) * (1 / Fintype.card R) * (1 - 1 / Fintype.card R)
+  | 0 => by simp [Qg, Sg]
+  | m + 1 => by
+    obtain ⟨a1, a2⟩ := Qg_mom m
+    have hc := card_ne (R := R)
+    set q : ℝ := 1 - 1 / Fintype.card R with hq
+    constructor
+    · rw [ex_cons m, expect_comm]
+      have e : ∀ g : Fin m → R, 𝔼 x, Qg (Fin.cons x g : Fin (m + 1) → R) = q + Qg g := by
+        intro g
+        simp only [Qg_cons]
+        rw [expect_add_distrib, expect_add_distrib, Fintype.expect_const, Fintype.expect_const, ← mul_expect, Sg_ex]
+        ring
+      simp only [e]
+      rw [expect_add_distrib, Fintype.expect_const, a1]
+      push_cast; ring
+    · rw [ex_cons m, expect_comm]
+      have e : ∀ g : Fin m → R, 𝔼 x, Qg (Fin.cons x g : Fin (m + 1) → R) ^ 2
+          = q ^ 2 + (2 * q + 4 / Fintype.card R) * Qg g + Qg g ^ 2 := by
+        intro g
+        simp only [Qg_cons, ← hq]
+        have : ∀ x, (q + 2 * Sg x g + Qg g) ^ 2 = 4 * Sg x g ^ 2 + (4 * q + 4 * Qg g) * Sg x g + (q + Qg g) ^ 2 :=
+          fun x => by ring
+        simp only [this]
+        rw [expect_add_distrib, expect_add_distrib, ← mul_expect, ← mul_expect, Sg_ex, Sg_ex2, Fintype.expect_const]
+        field_simp; ring
+      simp only [e]
+      rw [expect_add_distrib, expect_add_distrib, Fintype.expect_const, ← mul_expect, a1, a2]
+      push_cast; ring
+
+/-- The pair count, centred: a sum over the first list of the centred counts in the second. -/
+lemma cnt_center (n m : ℕ) (p : (Fin n → R) × (Fin m → R)) :
+    (cnt p.1 p.2 : ℝ) - n * m / Fintype.card R = ∑ i, Sg (p.1 i) p.2 := by
+  have : (cnt p.1 p.2 : ℝ) = ∑ i, ∑ j, if p.2 j = p.1 i then (1 : ℝ) else 0 := by
+    rw [← Fintype.sum_prod_type' (f := fun i j => if p.2 j = p.1 i then (1 : ℝ) else 0), sum_boole]
+    simp only [cnt, eq_comm]
+  simp only [Sg, kk, sum_sub_distrib, this, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
+  ring
+
+/-- **Third and fourth central moments of the pair count.** -/
+theorem cnt_m34 (n m : ℕ) :
+    𝔼 p : (Fin n → R) × (Fin m → R), ((cnt p.1 p.2 : ℝ) - n * m / Fintype.card R) ^ 3 =
+      n * (m * 𝔼 x, kk (Classical.arbitrary R) x ^ 3) ∧
+    𝔼 p : (Fin n → R) × (Fin m → R), ((cnt p.1 p.2 : ℝ) - n * m / Fintype.card R) ^ 4 =
+      n * (m * 𝔼 x, kk (Classical.arbitrary R) x ^ 4 + 3 * m * ((m : ℝ) - 1) * (𝔼 x, kk (Classical.arbitrary R) x ^ 2) ^ 2) +
+      3 * n * ((n : ℝ) - 1) * (𝔼 g : Fin m → R, Qg g ^ 2) / (Fintype.card R : ℝ) ^ 2 := by
+  have hc := card_ne (R := R)
+  have sw : ∀ F : (Fin n → R) × (Fin m → R) → ℝ, 𝔼 p, F p = 𝔼 g, 𝔼 f, F (f, g) := fun F => by
+    rw [ex_prod, expect_comm]
+  have h0 : ∀ g : Fin m → R, 𝔼 r, Sg r g = 0 := Sg_ex
+  have kc : ∀ (j : ℕ) (r : R), 𝔼 x, kk r x ^ j = 𝔼 x, kk (Classical.arbitrary R) x ^ j := fun j r => by
+    rw [kk_pow, kk_pow]
+  have inner : ∀ (j : ℕ) (r : R), 𝔼 g : Fin m → R, (∑ i, kk r (g i)) ^ 3 = m * 𝔼 x, kk r x ^ 3 ∧
+      𝔼 g : Fin m → R, (∑ i, kk r (g i)) ^ 4 = m * 𝔼 x, kk r x ^ 4 + 3 * m * ((m : ℝ) - 1) * (𝔼 x, kk r x ^ 2) ^ 2 :=
+    fun _ r => iid_34 (kk r) (kk_ex r) m
+  simp only [cnt_center]
+  constructor
+  · rw [sw]
+    have : ∀ g : Fin m → R, 𝔼 f : Fin n → R, (∑ i, Sg (f i) g) ^ 3 = n * 𝔼 r, Sg r g ^ 3 :=
+      fun g => (iid_34 (fun r => Sg r g) (h0 g) n).1
+    simp only [this]
+    rw [← mul_expect, expect_comm]
+    have e : ∀ r : R, 𝔼 g : Fin m → R, Sg r g ^ 3 = m * 𝔼 x, kk (Classical.arbitrary R) x ^ 3 := fun r => by
+      rw [← kc 3 r]; exact (inner 0 r).1
+    simp only [e, Fintype.expect_const]
+  · rw [sw]
+    have : ∀ g : Fin m → R, 𝔼 f : Fin n → R, (∑ i, Sg (f i) g) ^ 4 =
+        n * 𝔼 r, Sg r g ^ 4 + 3 * n * ((n : ℝ) - 1) * (Qg g / Fintype.card R) ^ 2 := fun g => by
+      rw [(iid_34 (fun r => Sg r g) (h0 g) n).2, Sg_ex2]
+    simp only [this]
+    rw [expect_add_distrib, ← mul_expect, ← mul_expect, expect_comm]
+    have e : ∀ r : R, 𝔼 g : Fin m → R, Sg r g ^ 4 = m * 𝔼 x, kk (Classical.arbitrary R) x ^ 4 +
+        3 * m * ((m : ℝ) - 1) * (𝔼 x, kk (Classical.arbitrary R) x ^ 2) ^ 2 := fun r => by
+      rw [← kc 4 r, ← kc 2 r]; exact (inner 0 r).2
+    simp only [e, Fintype.expect_const]
+    have : ∀ g : Fin m → R, (Qg g / Fintype.card R) ^ 2 = Qg g ^ 2 / (Fintype.card R : ℝ) ^ 2 := fun g => by ring
+    simp only [this]
+    rw [← expect_div]
+    ring
+
+/-- The moments in closed form. -/
+theorem cnt_m34_closed (n m : ℕ) :
+    𝔼 p : (Fin n → R) × (Fin m → R), ((cnt p.1 p.2 : ℝ) - n * m / Fintype.card R) ^ 3 =
+      n * m * (Fintype.card R - 1) * (Fintype.card R - 2) / (Fintype.card R : ℝ) ^ 3 ∧
+    𝔼 p : (Fin n → R) × (Fin m → R), ((cnt p.1 p.2 : ℝ) - n * m / Fintype.card R) ^ 4 =
+      n * m * (Fintype.card R - 1) * ((Fintype.card R : ℝ) ^ 2 - 6 * Fintype.card R + 12 +
+        3 * (Fintype.card R + 1) * (n * m) - 6 * (n + m)) / (Fintype.card R : ℝ) ^ 4 := by
+  have hc := card_ne (R := R)
+  obtain ⟨e3, e4⟩ := cnt_m34 (R := R) n m
+  obtain ⟨-, q2⟩ := Qg_mom (R := R) m
+  rw [e3, e4, q2, kk_pow, kk_pow, kk_pow]
+  constructor
+  · field_simp; ring
+  · field_simp; ring
+
+/-- **Fourth-moment tail bound** for fewer than `T` pairs, any shift `a > T - 1`. -/
+theorem quart_tail (n m T : ℕ) (a : ℝ) (ha : (T : ℝ) - 1 < a) :
+    pT R n m T * (a - T + 1) ^ 4 ≤ 𝔼 p : (Fin n → R) × (Fin m → R), (a - cnt p.1 p.2) ^ 4 ∧
+    𝔼 p : (Fin n → R) × (Fin m → R), (a - cnt p.1 p.2) ^ 4 =
+      (a - n * m / Fintype.card R) ^ 4 +
+      6 * (a - n * m / Fintype.card R) ^ 2 * (n * m / Fintype.card R * (1 - 1 / Fintype.card R)) -
+      4 * (a - n * m / Fintype.card R) * (n * m * (Fintype.card R - 1) * (Fintype.card R - 2) / (Fintype.card R : ℝ) ^ 3) +
+      n * m * (Fintype.card R - 1) * ((Fintype.card R : ℝ) ^ 2 - 6 * Fintype.card R + 12 +
+        3 * (Fintype.card R + 1) * (n * m) - 6 * (n + m)) / (Fintype.card R : ℝ) ^ 4 := by
+  classical
+  obtain ⟨h1, h2⟩ := cnt_var (R := R) n m
+  obtain ⟨h3, h4⟩ := cnt_m34_closed (R := R) n m
+  set μ : ℝ := n * m / Fintype.card R
+  have hd : 0 < a - T + 1 := by linarith
+  constructor
+  · rw [pT, pr, expect_mul]
+    refine ex_le_ex fun p => ?_
+    split_ifs with h
+    · rw [one_mul]
+      have : (cnt p.1 p.2 : ℝ) + 1 ≤ T := by exact_mod_cast h
+      exact pow_le_pow_left₀ hd.le (by linarith) 4
+    · rw [zero_mul]; positivity
+  · have e : ∀ p : (Fin n → R) × (Fin m → R), (a - cnt p.1 p.2) ^ 4 =
+        (a - μ) ^ 4 - (4 * (a - μ) ^ 3) * ((cnt p.1 p.2 : ℝ) - μ) + (6 * (a - μ) ^ 2) * ((cnt p.1 p.2 : ℝ) - μ) ^ 2 -
+          (4 * (a - μ)) * ((cnt p.1 p.2 : ℝ) - μ) ^ 3 + ((cnt p.1 p.2 : ℝ) - μ) ^ 4 := fun p => by ring
+    simp only [e]
+    rw [expect_add_distrib, expect_sub_distrib, expect_add_distrib, expect_sub_distrib, Fintype.expect_const,
+      ← mul_expect, ← mul_expect, ← mul_expect, h1, h2, h3, h4]
+    ring
+end
+
+end ShrincsGolfCandidate.Match
+end
+
+section
+-- (merged from ShrincsGolfCandidate/Match/CostLevel.lean)
 /-! One level of the cost recursion: a passed check `lev` gives the table of a node from the tables of its children. -/
 
 open Finset BigOperators
@@ -28,13 +296,77 @@ lemma Kmul_le (s t : ℕ) (h : Ky Nat.mul s < Ky Nat.mul t) : s ≤ t := by
   by_contra hc
   exact absurd (Nat.mul_le_mul (show (t + 1) / 2 ≤ (s + 1) / 2 by omega) (show t / 2 ≤ s / 2 by omega)) (not_le.2 h)
 
+lemma sub_cast_le (A B : ℕ) : (A : ℝ) - B ≤ ((A - B : ℕ) : ℝ) := by
+  rcases le_total B A with h | h
+  · rw [Nat.cast_sub h]
+  · rw [Nat.sub_eq_zero_of_le h, Nat.cast_zero, sub_nonpos]; exact_mod_cast h
+
+/-- The fourth-moment cell, any shift `σ`. -/
+lemma quart_ok (b T s σ : ℕ) (hT : 1 ≤ T) (hlt : (T - 1) * 2 ^ b < Ky Nat.mul s) :
+    pr2 b T s * ((Ky Nat.mul s - (T - 1) * 2 ^ b + σ : ℕ) : ℝ) ^ 4
+      ≤ (qn (2 ^ b - 1) (Ky Nat.mul s) (Ky Nat.mul s * (2 ^ b - 1)) σ : ℕ) := by
+  set p := Ky Nat.mul s with hp
+  set X := (T - 1) * 2 ^ b with hX
+  set n := (s + 1) / 2
+  set m := s / 2
+  set c : ℝ := (2 : ℝ) ^ b with hc
+  have c0 : (0 : ℝ) < c := by positivity
+  have c1 : (1 : ℝ) ≤ c := one_le_pow₀ (by norm_num)
+  have pc : (p : ℝ) = n * m := by rw [hp, Ky]; exact Nat.cast_mul _ _
+  have Xc : (X : ℝ) = (T - 1) * c := by rw [hX, hc]; push_cast [Nat.cast_sub hT]; ring
+  have hlt' : (X : ℝ) < p := by exact_mod_cast hlt
+  have ha : (T : ℝ) - 1 < (p + σ) / c := by
+    rw [lt_div_iff₀ c0, ← Xc]; have : (0 : ℝ) ≤ σ := Nat.cast_nonneg _; linarith
+  obtain ⟨h1, h2⟩ := quart_tail (R := Fin (2 ^ b)) n m T ((p + σ) / c) ha
+  simp only [Fintype.card_fin, Nat.cast_pow, Nat.cast_ofNat] at h1 h2
+  rw [← hc] at h2
+  have e1 : ((p - X + σ : ℕ) : ℝ) = (p : ℝ) - X + σ := by push_cast [Nat.cast_sub hlt.le]; ring
+  have cm : ((2 ^ b - 1 : ℕ) : ℝ) = c - 1 := by
+    rw [Nat.cast_sub Nat.one_le_two_pow, hc]; push_cast; ring
+  have key : pr2 b T s * ((p : ℝ) - X + σ) ^ 4 = c ^ 4 * (pT (Fin (2 ^ b)) n m T * ((p + σ) / c - T + 1) ^ 4) := by
+    rw [Xc]; unfold pr2; field_simp; ring
+  have hF : c ^ 4 * ((((p : ℝ) + σ) / c - n * m / c) ^ 4 +
+      6 * (((p : ℝ) + σ) / c - n * m / c) ^ 2 * (n * m / c * (1 - 1 / c)) -
+      4 * (((p : ℝ) + σ) / c - n * m / c) * (n * m * (c - 1) * (c - 2) / c ^ 3) +
+      n * m * (c - 1) * (c ^ 2 - 6 * c + 12 + 3 * (c + 1) * (n * m) - 6 * (n + m)) / c ^ 4) =
+      (σ : ℝ) ^ 4 + 6 * σ ^ 2 * (p * (c - 1)) - 4 * σ * (p * (c - 1)) * (c - 2) +
+        p * (c - 1) * (c ^ 2 - 6 * c + 12 + 3 * (c + 1) * p) - 6 * (p * (c - 1)) * (n + m) := by
+    rw [pc]; field_simp; ring
+  have hnm : (0 : ℝ) ≤ 6 * (p * (c - 1)) * (n + m) := by
+    have : (0 : ℝ) ≤ c - 1 := by linarith
+    positivity
+  have hq : (σ : ℝ) ^ 4 + 6 * σ ^ 2 * (p * (c - 1)) - 4 * σ * (p * (c - 1)) * (c - 2) +
+      p * (c - 1) * (c ^ 2 - 6 * c + 12 + 3 * (c + 1) * p) ≤ (qn (2 ^ b - 1) p (p * (2 ^ b - 1)) σ : ℕ) := by
+    generalize hk : 2 ^ b - 1 = k at cm ⊢
+    unfold qn
+    refine le_trans (le_of_eq ?_) (sub_cast_le _ _)
+    simp only [Nat.add_eq, Nat.mul_eq, Nat.succ_eq_add_one]
+    push_cast
+    rw [cm]; ring
+  rw [e1, key]
+  calc c ^ 4 * (pT (Fin (2 ^ b)) n m T * ((p + σ) / c - T + 1) ^ 4) ≤ c ^ 4 * _ :=
+        mul_le_mul_of_nonneg_left h1 (by positivity)
+    _ = _ := by rw [h2]
+    _ ≤ _ := by rw [hF]; linarith
+
+lemma cheb_eq (X c1 p : ℕ) : cheb X c1 p = cond (Nat.ble p X) W
+      (mn (p * c1 * W / (p * c1 + (p - X) * (p - X)) + 1)
+        (qn c1 p (p * c1) (p * c1 / (p - X)) * W /
+            ((p - X + p * c1 / (p - X)) * (p - X + p * c1 / (p - X)) *
+              ((p - X + p * c1 / (p - X)) * (p - X + p * c1 / (p - X)))) + 1)) := rfl
+
+lemma cell_pick (P : ℝ) (x y : ℕ) (hx : P ≤ (x : ℝ) / W) (hy : P ≤ (y : ℝ) / W) :
+    P ≤ ((cond false W (mn x y) : ℕ) : ℝ) / W := by
+  unfold mn; cases Nat.ble x y
+  · exact hy
+  · exact hx
+
 lemma cheb_ok (b T s : ℕ) (hT : 1 ≤ T) :
     pr2 b T s ≤ (cheb ((T - 1) * 2 ^ b) (2 ^ b - 1) (Ky Nat.mul s) : ℕ) / W := by
   set p := Ky Nat.mul s with hp
   set X := (T - 1) * 2 ^ b with hX
-  have e : cheb X (2 ^ b - 1) p = cond (Nat.ble p X) W (p * (2 ^ b - 1) * W / (p * (2 ^ b - 1) + (p - X) * (p - X)) + 1) := rfl
   have w := W_pos
-  rw [e]
+  rw [cheb_eq]
   cases hb : Nat.ble p X
   · have hlt : X < p := by
       by_contra h
@@ -43,27 +375,48 @@ lemma cheb_ok (b T s : ℕ) (hT : 1 ≤ T) :
     have pc : (p : ℝ) = ((s + 1) / 2 : ℕ) * (s / 2 : ℕ) := by rw [hp, Ky]; exact Nat.cast_mul _ _
     have Xc : (X : ℝ) = (T - 1) * 2 ^ b := by rw [hX]; push_cast [Nat.cast_sub hT]; ring
     have hlt' : (X : ℝ) < p := by exact_mod_cast hlt
-    have hc := cantelli (R := Fin (2 ^ b)) ((s + 1) / 2) (s / 2) T (p / 2 ^ b) (p / 2 ^ b * (1 - 1 / 2 ^ b))
-      (by rw [pc]; simp) (by simp) (by rw [lt_div_iff₀ c0, ← Xc]; exact hlt')
     set v : ℕ := p * (2 ^ b - 1) with hv
     set d : ℕ := p - X with hd
-    have vc : (v : ℝ) = p * (2 ^ b - 1) := by
-      rw [hv]; push_cast [Nat.cast_sub (Nat.one_le_two_pow (n := b))]; ring
-    have dc : (d : ℝ) = p - X := by rw [hd, Nat.cast_sub hlt.le]
-    have d0 : 0 < d * d := Nat.mul_pos (by omega) (by omega)
-    have d0' : (0 : ℝ) < v + d * d := by exact_mod_cast Nat.add_pos_right v d0
-    have e1 : (p : ℝ) / 2 ^ b * (1 - 1 / 2 ^ b) / (p / 2 ^ b * (1 - 1 / 2 ^ b) + (p / 2 ^ b - T + 1) ^ 2) = v / (v + d * d) := by
-      have : (p : ℝ) / 2 ^ b - T + 1 = d / 2 ^ b := by rw [dc, Xc]; field_simp; ring
-      have h2 : (p : ℝ) / 2 ^ b * (1 - 1 / 2 ^ b) = v / (2 ^ b) ^ 2 := by rw [vc]; field_simp
-      rw [this, h2, div_pow, ← add_div, div_div_div_cancel_right₀ (by positivity), pow_two (d : ℝ)]
-    rw [e1] at hc
-    refine hc.trans ?_
-    have h3 : v * W < (v + d * d) * (v * W / (v + d * d) + 1) := Nat.lt_mul_div_succ _ (Nat.add_pos_right v d0)
-    rw [div_le_div_iff₀ d0' w]
-    simp only [cond_false]
-    have : ((v * W : ℕ) : ℝ) ≤ ((v + d * d) * (v * W / (v + d * d) + 1) : ℕ) := by exact_mod_cast h3.le
-    push_cast at this ⊢
-    linarith
+    have hA : pr2 b T s ≤ ((v * W / (v + d * d) + 1 : ℕ) : ℝ) / W := by
+      have hc := cantelli (R := Fin (2 ^ b)) ((s + 1) / 2) (s / 2) T (p / 2 ^ b) (p / 2 ^ b * (1 - 1 / 2 ^ b))
+        (by rw [pc]; simp) (by simp) (by rw [lt_div_iff₀ c0, ← Xc]; exact hlt')
+      have vc : (v : ℝ) = p * (2 ^ b - 1) := by
+        rw [hv]; push_cast [Nat.cast_sub (Nat.one_le_two_pow (n := b))]; ring
+      have dc : (d : ℝ) = p - X := by rw [hd, Nat.cast_sub hlt.le]
+      have d0 : 0 < d * d := Nat.mul_pos (by omega) (by omega)
+      have d0' : (0 : ℝ) < v + d * d := by exact_mod_cast Nat.add_pos_right v d0
+      have e1 : (p : ℝ) / 2 ^ b * (1 - 1 / 2 ^ b) / (p / 2 ^ b * (1 - 1 / 2 ^ b) + (p / 2 ^ b - T + 1) ^ 2) = v / (v + d * d) := by
+        have : (p : ℝ) / 2 ^ b - T + 1 = d / 2 ^ b := by rw [dc, Xc]; field_simp; ring
+        have h2 : (p : ℝ) / 2 ^ b * (1 - 1 / 2 ^ b) = v / (2 ^ b) ^ 2 := by rw [vc]; field_simp
+        rw [this, h2, div_pow, ← add_div, div_div_div_cancel_right₀ (by positivity), pow_two (d : ℝ)]
+      rw [e1] at hc
+      refine hc.trans ?_
+      have h3 : v * W < (v + d * d) * (v * W / (v + d * d) + 1) := Nat.lt_mul_div_succ _ (Nat.add_pos_right v d0)
+      rw [div_le_div_iff₀ d0' w]
+      have : ((v * W : ℕ) : ℝ) ≤ ((v + d * d) * (v * W / (v + d * d) + 1) : ℕ) := by exact_mod_cast h3.le
+      push_cast at this ⊢
+      linarith
+    have hQ : pr2 b T s ≤ ((qn (2 ^ b - 1) p v (v / d) * W / ((d + v / d) * (d + v / d) * ((d + v / d) * (d + v / d))) + 1 : ℕ) : ℝ) / W := by
+      have hq := quart_ok b T s (v / d) hT hlt
+      set ee : ℕ := d + v / d
+      have e0 : 0 < ee := Nat.add_pos_left (by omega) _
+      have e4 : (0 : ℝ) < (ee : ℝ) ^ 4 := by positivity
+      set Q := qn (2 ^ b - 1) p v (v / d)
+      have h3 : Q * W < (ee * ee * (ee * ee)) * (Q * W / (ee * ee * (ee * ee)) + 1) := Nat.lt_mul_div_succ _ (by positivity)
+      set D := Q * W / (ee * ee * (ee * ee))
+      have h3' : (Q : ℝ) * W ≤ (ee : ℝ) ^ 4 * ((D : ℝ) + 1) := by
+        have h := (Nat.cast_le (α := ℝ)).2 h3.le
+        push_cast at h
+        linarith [show (ee : ℝ) ^ 4 * ((D : ℝ) + 1) = (ee : ℝ) * ee * (ee * ee) * ((D : ℝ) + 1) by ring]
+      have hq' : pr2 b T s * (ee : ℝ) ^ 4 ≤ Q := hq
+      rw [le_div_iff₀ w]
+      push_cast
+      refine le_of_mul_le_mul_right ?_ e4
+      calc pr2 b T s * W * (ee : ℝ) ^ 4 = (pr2 b T s * (ee : ℝ) ^ 4) * W := by ring
+        _ ≤ (Q : ℝ) * W := mul_le_mul_of_nonneg_right hq' w.le
+        _ ≤ (ee : ℝ) ^ 4 * ((D : ℝ) + 1) := h3'
+        _ = ((D : ℝ) + 1) * (ee : ℝ) ^ 4 := by ring
+    exact cell_pick _ _ _ hA hQ
   · simp only [cond_true]
     rw [div_self w.ne']
     exact pr2_le b T s
@@ -264,3 +617,4 @@ lemma full_ok {zn b C : ℕ} {A B vs : List ℕ} (hz : 1 ≤ z) (hzn : z * S ≤
 end
 
 end ShrincsGolfCandidate.Match.Cost
+end

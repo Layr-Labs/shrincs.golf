@@ -20,7 +20,7 @@ open ShrincsGolfCandidate.S2795.Wire (wireHMsg wirePrfMsg wireHWots)
 open ShrincsGolfCandidate.S2795.Scheme (hQuery evalWithAnswerFn_hQuery)
 open ShrincsGolfCandidate.S2795.Red (eval_searchSkipM)
 
-theorem mkSig_congr (r : RVal) (p : HTPos) (f : FtsOut) {o o' : Nat → LayerOut} (h : ∀ l < 4, o l = o' l) : mkSig r p f o = mkSig r p f o' := by
+theorem mkSig_congr (r : MRVal) (p : HTPos) (f : FtsOut) {o o' : Nat → LayerOut} (h : ∀ l < 4, o l = o' l) : mkSig r p f o = mkSig r p f o' := by
   have hs : sentNodes f o = sentNodes f o' := by
     unfold sentNodes; rw [h 0 (by decide), h 1 (by decide), h 2 (by decide), h 3 (by decide)]
   have hc : (fun l : Fin 4 => (o l.val).ctr) = fun l => (o' l.val).ctr := funext fun l => by rw [h _ l.isLt]
@@ -73,7 +73,7 @@ noncomputable def lay (w : Plant) (p : HTPos) (l : Nat) (x : Nat × List Nat) : 
 theorem lay_eq (w : Plant) (p : HTPos) (l : Fin 4) (x : Nat × List Nat) : lay w p l.val x = layerOut w (wotsLeafAt l p) x := dif_pos l.isLt
 
 /-- The branches of an attempt. `X0` is the word of leaf 0, and `F` the few-time part of the signature. -/
-theorem attempt_run (h : Hash) (seed : BitVec 128) (t3 : Top) (r : RVal) (g : GoodDigest) (F : FtsOut) (s0 s1 s2 s3 : Pre) (X0 X1 X2 X3 : Option (Nat × List Nat))
+theorem attempt_run (h : Hash) (seed : BitVec 128) (t3 : Top) (r : MRVal) (g : GoodDigest) (F : FtsOut) (s0 s1 s2 s3 : Pre) (X0 X1 X2 X3 : Option (Nat × List Nat))
     (L : Nat → Nat × List Nat → LayerOut) (e0 : evalWithAnswerFn h (sibM seed t3 g.pos 0) = s0)
     (e1 : evalWithAnswerFn h (sibM seed t3 g.pos 1) = s1) (e2 : evalWithAnswerFn h (sibM seed t3 g.pos 2) = s2) (e3 : evalWithAnswerFn h (sibM seed t3 g.pos 3) = s3)
     (hf : evalWithAnswerFn h (ftsOfferM seed g s0.nd) = X0.map fun x => (F, x.2))
@@ -231,7 +231,7 @@ theorem eval_tree_ctr (p : HTPos) (l l' : Fin 4) (hl : l'.val = l.val + 1) (up :
   · rw [h] at E; exact E
 
 /-- **One attempt**: the signature of the plant, or the first layer without a word. -/
-theorem eval_attempt (hZ : Zero0 w pa pm raw base) (r : RVal) (g : GoodDigest) :
+theorem eval_attempt (hZ : Zero0 w pa pm raw base) (r : MRVal) (g : GoodDigest) :
     evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (signAttemptM (skSeedOf w.key) (topOf w) r g) =
       match failAt (wordsOf w.sr raw) g.pos with
       | none => .inr (sigOf w (wordsOf w.sr raw) r g)
@@ -266,22 +266,22 @@ theorem eval_attempt (hZ : Zero0 w pa pm raw base) (r : RVal) (g : GoodDigest) :
 attribute [local irreducible] decodeHMsg decodeHMsgTarget encodeSig in
 set_option maxRecDepth 4000 in
 /-- **The loop** returns the signature of the first usable digest. -/
-theorem eval_loop (hZ : Zero0 w pa pm raw base) (m : Message) (r0 : RVal) (s : Sig) : ∀ fuel trial rej b3 b2,
+theorem eval_loop (hZ : Zero0 w pa pm raw base) (m : Message) (r0 : MRVal) (s : Sig) : ∀ fuel trial rej b3 b2,
     (∀ p : HTPos, p.lf3.val ∈ b3 → wordsOf w.sr raw (wotsLeafAt 3 p) = none) → (∀ p : HTPos, (p.lf3.val, p.lf2.val) ∈ b2 → wordsOf w.sr raw (wotsLeafAt 2 p) = none) →
     evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (signLoopM (skSeedOf w.key) m (topOf w) r0 fuel trial rej b3 b2) = some s →
-    ∃ i g, trial ≤ i ∧ i < trial + fuel ∧ decodeHMsgTarget (l3CarryOf w.sr) (base (wireHMsg (rAt r0 i) m)) = some g ∧ AliveAt (wordsOf w.sr raw) g.pos ∧
-      s = sigOf w (wordsOf w.sr raw) (rAt r0 i) g ∧
-      ∀ j, trial ≤ j → j < i → ∀ g', decodeHMsgTarget (l3CarryOf w.sr) (base (wireHMsg (rAt r0 j) m)) = some g' → ¬ AliveAt (wordsOf w.sr raw) g'.pos
+    ∃ i g, trial ≤ i ∧ i < trial + fuel ∧ decodeHMsgTarget (l3CarryOf w.sr) (base (wireHMsg (widen (rAtM r0 i)) m)) = some g ∧ AliveAt (wordsOf w.sr raw) g.pos ∧
+      s = sigOf w (wordsOf w.sr raw) (rAtM r0 i) g ∧
+      ∀ j, trial ≤ j → j < i → ∀ g', decodeHMsgTarget (l3CarryOf w.sr) (base (wireHMsg (widen (rAtM r0 j)) m)) = some g' → ¬ AliveAt (wordsOf w.sr raw) g'.pos
   | 0, _, _, _, _, _, _, h => by rw [signLoopM, evalWithAnswerFn_pure] at h; cases h
   | fuel + 1, trial, rej, b3, b2, h3, h2, h => by
     rw [signLoopM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, planted_hMsg, carry_top] at h
     have next : ∀ rej' b3' b2', (∀ p : HTPos, p.lf3.val ∈ b3' → wordsOf w.sr raw (wotsLeafAt 3 p) = none) →
         (∀ p : HTPos, (p.lf3.val, p.lf2.val) ∈ b2' → wordsOf w.sr raw (wotsLeafAt 2 p) = none) →
-        (∀ g', decodeHMsgTarget (l3CarryOf w.sr) (base (wireHMsg (rAt r0 trial) m)) = some g' → ¬ AliveAt (wordsOf w.sr raw) g'.pos) →
+        (∀ g', decodeHMsgTarget (l3CarryOf w.sr) (base (wireHMsg (widen (rAtM r0 trial)) m)) = some g' → ¬ AliveAt (wordsOf w.sr raw) g'.pos) →
         evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (signLoopM (skSeedOf w.key) m (topOf w) r0 fuel (trial + 1) rej' b3' b2') = some s →
-        ∃ i g, trial ≤ i ∧ i < trial + (fuel + 1) ∧ decodeHMsgTarget (l3CarryOf w.sr) (base (wireHMsg (rAt r0 i) m)) = some g ∧ AliveAt (wordsOf w.sr raw) g.pos ∧
-          s = sigOf w (wordsOf w.sr raw) (rAt r0 i) g ∧
-          ∀ j, trial ≤ j → j < i → ∀ g', decodeHMsgTarget (l3CarryOf w.sr) (base (wireHMsg (rAt r0 j) m)) = some g' → ¬ AliveAt (wordsOf w.sr raw) g'.pos := by
+        ∃ i g, trial ≤ i ∧ i < trial + (fuel + 1) ∧ decodeHMsgTarget (l3CarryOf w.sr) (base (wireHMsg (widen (rAtM r0 i)) m)) = some g ∧ AliveAt (wordsOf w.sr raw) g.pos ∧
+          s = sigOf w (wordsOf w.sr raw) (rAtM r0 i) g ∧
+          ∀ j, trial ≤ j → j < i → ∀ g', decodeHMsgTarget (l3CarryOf w.sr) (base (wireHMsg (widen (rAtM r0 j)) m)) = some g' → ¬ AliveAt (wordsOf w.sr raw) g'.pos := by
       intro rej' b3' b2' h3' h2' hn h'
       obtain ⟨i, g, a1, a2, a3, a4, a5, a6⟩ := eval_loop hZ m r0 s fuel (trial + 1) rej' b3' b2' h3' h2' h'
       refine ⟨i, g, by omega, by omega, a3, a4, a5, fun j j1 j2 => ?_⟩
@@ -289,12 +289,12 @@ theorem eval_loop (hZ : Zero0 w pa pm raw base) (m : Message) (r0 : RVal) (s : S
       exacts [hn, a6 j j1 j2]
     have dead : ∀ {g : GoodDigest} {l : Fin 4}, wordsOf w.sr raw (wotsLeafAt l g.pos) = none → ¬ AliveAt (wordsOf w.sr raw) g.pos := fun {_ l} e a => by
       have := a l; rw [e] at this; cases this
-    rcases hd : decodeHMsgTarget (l3CarryOf w.sr) (base (wireHMsg (rAt r0 trial) m)) with _ | g
+    rcases hd : decodeHMsgTarget (l3CarryOf w.sr) (base (wireHMsg (widen (rAtM r0 trial)) m)) with _ | g
     · rw [hd] at h
       exact next rej b3 b2 h3 h2 (fun g' e => by rw [hd] at e; cases e) h
     rw [hd] at h
     have only : ¬ AliveAt (wordsOf w.sr raw) g.pos →
-        ∀ g', decodeHMsgTarget (l3CarryOf w.sr) (base (wireHMsg (rAt r0 trial) m)) = some g' → ¬ AliveAt (wordsOf w.sr raw) g'.pos := fun a g' e => by
+        ∀ g', decodeHMsgTarget (l3CarryOf w.sr) (base (wireHMsg (widen (rAtM r0 trial)) m)) = some g' → ¬ AliveAt (wordsOf w.sr raw) g'.pos := fun a g' e => by
       rw [hd] at e; exact Option.some.inj e ▸ a
     dsimp only at h
     by_cases hb : (b3.contains g.pos.lf3.val || b2.contains (g.pos.lf3.val, g.pos.lf2.val)) = true
@@ -302,7 +302,7 @@ theorem eval_loop (hZ : Zero0 w pa pm raw base) (m : Message) (r0 : RVal) (s : S
       refine next rej b3 b2 h3 h2 (only ?_) h
       simp only [Bool.or_eq_true, List.contains_iff_mem] at hb
       exact hb.elim (fun a => dead (h3 _ a)) fun a => dead (h2 _ a)
-    · have ha := eval_attempt hpa pm raw base hZ (rAt r0 trial) g
+    · have ha := eval_attempt hpa pm raw base hZ (rAtM r0 trial) g
       rw [if_neg hb, evalWithAnswerFn_bind] at h
       rw [ha] at h
       rcases hz : failAt (wordsOf w.sr raw) g.pos with _ | l
@@ -334,9 +334,9 @@ theorem eval_loop (hZ : Zero0 w pa pm raw base) (m : Message) (r0 : RVal) (s : S
 attribute [local irreducible] leafVals pairOf in
 /-- E2. **The real signer** sends `sigOf` of the first usable digest, if every search succeeds. -/
 theorem eval_sign_planted (hT : TreesOk w.sr) (hZ : Zero0 w pa pm raw base) {m : Message} {s : Sig} (h : evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (signIdeal w.key m) = some s) :
-    ∃ i g, i < M_FTS ∧ decodeHMsgTarget (l3CarryOf w.sr) (base (wireHMsg (rAt (rOfAns (pm m)) i) m)) = some g ∧ AliveAt (wordsOf w.sr raw) g.pos ∧
-      s = sigOf w (wordsOf w.sr raw) (rAt (rOfAns (pm m)) i) g ∧
-      ∀ j < i, ∀ g', decodeHMsgTarget (l3CarryOf w.sr) (base (wireHMsg (rAt (rOfAns (pm m)) j) m)) = some g' → ¬ AliveAt (wordsOf w.sr raw) g'.pos := by
+    ∃ i g, i < M_FTS ∧ decodeHMsgTarget (l3CarryOf w.sr) (base (wireHMsg (widen (rAtM (rOfAnsM (pm m)) i)) m)) = some g ∧ AliveAt (wordsOf w.sr raw) g.pos ∧
+      s = sigOf w (wordsOf w.sr raw) (rAtM (rOfAnsM (pm m)) i) g ∧
+      ∀ j < i, ∀ g', decodeHMsgTarget (l3CarryOf w.sr) (base (wireHMsg (widen (rAtM (rOfAnsM (pm m)) j)) m)) = some g' → ¬ AliveAt (wordsOf w.sr raw) g'.pos := by
   have ht := PlantU.tree w.key (w.tab pa pm raw) base 3 ⟨0, by decide⟩ up_top none [] (fun _ _ => Nat.zero_le _) (fun _ hp => by cases hp)
   obtain ⟨q, hq⟩ := Option.isSome_iff_exists.1 hT
   have hq' : pairOf ((w.tab pa pm raw).sr (.ht 3 ⟨0, by decide⟩)) (.ht 3 ⟨0, by decide⟩) = some q := hq
@@ -346,7 +346,7 @@ theorem eval_sign_planted (hT : TreesOk w.sr) (hZ : Zero0 w pa pm raw base) {m :
     show evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (htTreeM (skSeedOf w.key) 3 0 none []) = _ from ht] at h
   dsimp only at h
   rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, planted_msg, e3] at h
-  obtain ⟨i, g, -, a2, a3, a4, a5, a6⟩ := eval_loop hpa pm raw base hZ m (rOfAns (pm m)) s M_FTS 0 0 [] [] (fun _ h => by cases h) (fun _ h => by cases h) h
+  obtain ⟨i, g, -, a2, a3, a4, a5, a6⟩ := eval_loop hpa pm raw base hZ m (rOfAnsM (pm m)) s M_FTS 0 0 [] [] (fun _ h => by cases h) (fun _ h => by cases h) h
   exact ⟨i, g, by omega, a3, a4, a5, fun j hj => a6 j (Nat.zero_le _) hj⟩
 
 end

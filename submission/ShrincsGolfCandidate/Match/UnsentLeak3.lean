@@ -168,7 +168,7 @@ theorem unsent_law (w : WotsLeaf) (h0 : w.l.val ≠ 0) :
 
 /-! ### Numbers -/
 
-theorem acc_count : ∀ l < 4, l ≠ 0 → K_HIT_144 * N_SKIP l * 2 ^ 112 * 45000 ≤ 2 ^ 256 ∧ 2 ^ 256 ≤ K_HIT_144 * N_SKIP l * 2 ^ 112 * 57000 := by decide +kernel
+theorem acc_count : ∀ l < 4, l ≠ 0 → K_HIT_144 * N_SKIP l * 2 ^ 112 * 44900 ≤ 2 ^ 256 ∧ 2 ^ 256 ≤ K_HIT_144 * N_SKIP l * 2 ^ 112 * 57000 := by decide +kernel
 
 theorem rho_eq {l : Nat} (hl : l < 4) : rho (accU (skipOK l) l 0) = ENNReal.ofReal (1 - (K_HIT_144 * N_SKIP l * 2 ^ 112 : Nat) / 2 ^ 256) := by
   classical
@@ -190,22 +190,22 @@ theorem rho_eq {l : Nat} (hl : l < 4) : rho (accU (skipOK l) l 0) = ENNReal.ofRe
     rw [Nat.cast_pow, Nat.cast_ofNat, eq_div_iff (by positivity), sub_mul, div_mul_cancel₀ _ (by positivity)]; linarith
   rw [h3, ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_natCast, ENNReal.ofReal_natCast]
 
-theorem rho_bounds {l : Nat} (hl : l < 4) (h0 : l ≠ 0) : ENNReal.ofReal (44999 / 45000) ≤ rho (accU (skipOK l) l 0) ∧ rho (accU (skipOK l) l 0) ≤ ENNReal.ofReal (56999 / 57000) := by
+theorem rho_bounds {l : Nat} (hl : l < 4) (h0 : l ≠ 0) : ENNReal.ofReal (44899 / 44900) ≤ rho (accU (skipOK l) l 0) ∧ rho (accU (skipOK l) l 0) ≤ ENNReal.ofReal (56999 / 57000) := by
   obtain ⟨h1, h2⟩ := acc_count l hl h0
   rw [rho_eq hl]
   obtain ⟨y, hy⟩ : ∃ y, y = K_HIT_144 * N_SKIP l * 2 ^ 112 := ⟨_, rfl⟩
   rw [← hy] at h1 h2 ⊢
-  have h1 : (y : ℝ) * 45000 ≤ 2 ^ 256 := by exact_mod_cast h1
+  have h1 : (y : ℝ) * 44900 ≤ 2 ^ 256 := by exact_mod_cast h1
   have h2 : (2 : ℝ) ^ 256 ≤ y * 57000 := by exact_mod_cast h2
-  have a1 : (y : ℝ) / 2 ^ 256 ≤ 1 / 45000 := by rw [div_le_div_iff₀ (by positivity) (by positivity)]; linarith
+  have a1 : (y : ℝ) / 2 ^ 256 ≤ 1 / 44900 := by rw [div_le_div_iff₀ (by positivity) (by positivity)]; linarith
   have a2 : (1 : ℝ) / 57000 ≤ y / 2 ^ 256 := by rw [div_le_div_iff₀ (by positivity) (by positivity)]; linarith
   exact ⟨ENNReal.ofReal_le_ofReal (by linarith), ENNReal.ofReal_le_ofReal (by linarith)⟩
 
-theorem pow_lo : 45000 ^ 45000 ≤ 4 * 44999 ^ 45000 := by decide +kernel
+theorem pow_lo : 44900 ^ 44900 ≤ 4 * 44899 ^ 44900 := by decide +kernel
 theorem pow_hi : 2 * 56999 ^ 57000 ≤ 57000 ^ 57000 := by decide +kernel
-theorem tops : ∀ l < 4, l ≠ 0 → mTop (l - 1) ≤ 45000 * 30 ∧ 57000 * 15 ≤ mTop (l - 1) := by decide
+theorem tops : ∀ l < 4, l ≠ 0 → mTop (l - 1) ≤ 44900 * 30 ∧ 57000 * 15 ≤ mTop (l - 1) := by decide
 
-theorem real_lo : (1 : ℝ) / 4 ≤ (44999 / 45000) ^ 45000 := by
+theorem real_lo : (1 : ℝ) / 4 ≤ (44899 / 44900) ^ 44900 := by
   rw [div_pow, div_le_div_iff₀ (by norm_num) (by positivity), one_mul, mul_comm]
   exact_mod_cast pow_lo
 theorem real_hi : ((56999 : ℝ) / 57000) ^ 57000 ≤ 1 / 2 := by
@@ -217,7 +217,7 @@ theorem dead (w : WotsLeaf) (h0 : w.l.val ≠ 0) : 1 / 2 ^ 60 ≤ Pr[fun f : Tim
   refine le_trans ?_ (unsent_law w h0).1
   refine le_trans ?_ (pow_le_pow_left₀ bot_le (rho_bounds w.l.isLt h0).1 _)
   rw [← ENNReal.ofReal_pow (by norm_num)]
-  have h1 : ((1 : ℝ) / 4) ^ 30 ≤ (44999 / 45000) ^ mTop (w.l.val - 1) :=
+  have h1 : ((1 : ℝ) / 4) ^ 30 ≤ (44899 / 44900) ^ mTop (w.l.val - 1) :=
     (pow_le_pow_left₀ (by norm_num) real_lo 30).trans (by rw [← pow_mul]; exact pow_le_pow_of_le_one (by norm_num) (by norm_num) (tops _ w.l.isLt h0).1)
   refine le_trans (le_of_eq ?_) (ENNReal.ofReal_le_ofReal h1)
   rw [show ((1 : ℝ) / 4) ^ 30 = 1 / 2 ^ 60 by norm_num, ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_one, ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]

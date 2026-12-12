@@ -51,7 +51,7 @@ def TopSlot (s : MachineState) (v : Nat) : Prop := SlotAt s (mnodeA 36) (v * 2 ^
 of the path nodes. -/
 structure SigInMem (s : MachineState) (p : ParsedSig) : Prop where
   r0 : s.getMem ADDR_R97 = p.r.extractLsb' 0 64
-  r1 : s.getMem (ADDR_R97 + 8#64) = (p.r.extractLsb' 64 33).setWidth 64
+  r1 : s.getMem (ADDR_R97 + 8#64) = (p.r.extractLsb' 64 SALT_HI).setWidth 64
   ctr : ∀ l : Fin 4, s.getMem (ADDR_CTRS + BitVec.ofNat 64 (8 * l.val)) = BitVec.ofNat 64 (p.ctr l)
   top : W2At s ADDR_CARRY p.authTopRem
   carried : ∀ l < 4, W2At s (ADDR_CARRY + BitVec.ofNat 64 (16 * (l + 1))) (p.carried l)
@@ -85,7 +85,7 @@ def layersM (p : HTPos) (sg : ParsedSig) (authTop : Nat) : Nat → Nat → Node 
 
 /-- Verification after the signature is parsed. -/
 def verifyParsedM (pk : PublicKey) (msg : Message) (sg : ParsedSig) : OracleComp HashSpec Bool := do
-  let a ← hQuery (wireHMsg sg.r msg)
+  let a ← hQuery (wireHMsg (widen sg.r) msg)
   match decodeHMsg a with
   | none => pure false
   | some (gd, carry) => match authTopJoin sg.authTopRem carry with

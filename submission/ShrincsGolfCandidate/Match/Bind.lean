@@ -87,7 +87,7 @@ theorem auth0Strip_join {l rem c : Nat} {x : Node} (hc : c < htCarryT l) (h : au
   unfold auth0Join at h
   dsimp only at h
   split_ifs at h with hv
-  rw [← Option.some.inj h, auth0Strip, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (hv.trans (by decide)), Nat.mul_comm, Nat.mul_add_div (by omega),
+  rw [← Option.some.inj h, auth0Strip, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (lt_of_lt_of_le hv ((leafRadix_le l).trans (by decide))), Nat.mul_comm, Nat.mul_add_div (by omega),
     Nat.mul_add_mod, Nat.mod_eq_of_lt hc, Nat.div_eq_of_lt hc, Nat.add_zero]
 
 theorem wotsOK_getD {l : Nat} {ds : List Nat} (h : WotsOK l ds) (c : Nat) : ds.getD c 0 ≤ htW l - 1 := by

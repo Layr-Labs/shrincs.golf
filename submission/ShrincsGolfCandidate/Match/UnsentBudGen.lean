@@ -30,7 +30,7 @@ open scoped BigOperators ENNReal
 /-! ### The programs -/
 
 /-- `Bud.signAttemptS`, written out: the sibling leaf of layer 0, the few-time top with its offers, then trees 0 to 2 and layer 3. -/
-theorem signAttemptS_flat (S : SearchFn) (U : WordFn) (seed : BitVec 128) (t3 : Top) (r : RVal) (gd : GoodDigest) : signAttemptS S U seed t3 r gd = (do
+theorem signAttemptS_flat (S : SearchFn) (U : WordFn) (seed : BitVec 128) (t3 : Top) (r : MRVal) (gd : GoodDigest) : signAttemptS S U seed t3 r gd = (do
     let s0 ← sibM seed t3 gd.pos 0
     match ← ftsOfferU U seed gd s0.nd with
     | none => pure (.inl 0)

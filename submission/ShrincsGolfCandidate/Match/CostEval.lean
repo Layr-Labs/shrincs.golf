@@ -70,9 +70,20 @@ noncomputable def run0 (u : ℕ → ℕ) (gE pc T : ℕ) (cs : Pl) (rs : List �
       (fun p g t _ q acc => cond (Nat.blt p pc)
         (one (u p) g q acc fun q acc => one (Nat.mul (ent r T) 4096) g q acc (ih t)) (run u gE cs q acc)) l) rs
 
-/-- One-sided Chebyshev bound, `X = (T - 1) c`, `c1 = c - 1`. -/
+/-- The smaller of two bounds. -/
+def mn (a q : ℕ) : ℕ := cond (Nat.ble a q) a q
+
+/-- Fourth-moment numerator: `c ^ 4 E (a - N) ^ 4` for `a = mu + s / c`, `v = p (c - 1)`, the `- 6 v (n + m)` term dropped. -/
+def qn (c1 p v s : ℕ) : ℕ :=
+  Nat.sub (Nat.add (Nat.mul (Nat.mul s s) (Nat.add (Nat.mul s s) (Nat.mul 6 v)))
+      (Nat.mul v (Nat.add (Nat.mul (Nat.succ c1) (Nat.succ c1)) (Nat.add 12 (Nat.add (Nat.mul (Nat.mul 3 (Nat.add c1 2)) p) (Nat.mul 4 s))))))
+    (Nat.mul v (Nat.add (Nat.mul 6 (Nat.succ c1)) (Nat.mul (Nat.mul 4 s) c1)))
+
+/-- Fewer than `T` pairs, `X = (T - 1) c`, `c1 = c - 1`: the smaller of the one-sided Chebyshev bound and the
+fourth-moment bound at shift `s = v / d`. -/
 noncomputable def cheb (X c1 p : ℕ) : ℕ := cond (Nat.ble p X) W
-  (fn (Nat.mul p c1) fun v => fn (Nat.sub p X) fun d => Nat.succ (Nat.div (Nat.mul v W) (Nat.add v (Nat.mul d d))))
+  (fn (Nat.mul p c1) fun v => fn (Nat.sub p X) fun d => fn (Nat.div v d) fun s => fn (Nat.mul (Nat.add d s) (Nat.add d s)) fun e =>
+    mn (Nat.succ (Nat.div (Nat.mul v W) (Nat.add v (Nat.mul d d)))) (Nat.succ (Nat.div (Nat.mul (qn c1 p v s) W) (Nat.mul e e))))
 
 /-- Check the bounds `vs` for `T, ...`; each holds back to the one before. -/
 noncomputable def cells (c gE D M : ℕ) (rs : List ℕ) (G : Pl) (vs : List ℕ) : ℕ → ℕ → Pl → Pl → Bool :=

@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.RedPlantOver2
+import ShrincsGolfCandidate.Match.RedRepDef
 import ShrincsGolfCandidate.Match.RedPkEDisc
 import ShrincsGolfCandidate.Match.CovClose
 import ShrincsGolfCandidate.S2795.RedBillGen
@@ -42,7 +43,8 @@ theorem low_half (hc : SignedConsistent sd sw) {t : STree} {k i : Nat} {u : Labe
 noncomputable def price (raw : CtrTab) (sd : List GoodDigest) (sw : Words) (w0 : Plant) (q : Query) : ℝ≥0∞ :=
   Pr[fun x : BitVec 256 × Plant => queryBad (wordsOf x.2.sr raw).words sd sw q x.1 x.2 | S2795.Red.Gen.call (BitVec 256) (rem sd sw w0)]
 
+/-- Bad checks, plus the potential of the doubled leaves (`0` when no layer is doubled). -/
 noncomputable def pot (raw : CtrTab) (sd : List GoodDigest) (sw : Words) (w0 : Plant) (checks : List Check) : ℝ≥0∞ :=
-  (checks.map fun ch => Pr[fun w => ch.bad (wordsOf w.sr raw).words w | rem sd sw w0]).sum
+  (checks.map fun ch => Pr[fun w => ch.bad (wordsOf w.sr raw).words w | rem sd sw w0]).sum + expectedValue (rem sd sw w0) fun w => repPot w checks
 
 end ShrincsGolfCandidate.S2769.Red

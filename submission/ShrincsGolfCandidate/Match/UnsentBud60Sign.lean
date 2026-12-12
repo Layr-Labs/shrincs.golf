@@ -261,8 +261,8 @@ abbrev Skip (b3 : List Nat) (b2 : List (Nat × Nat)) (p : HTPos) : Prop := p.lf3
 abbrev Old (dl : List (Nat × Nat × Nat)) (p : HTPos) : Prop := (p.lf3.val, p.lf2.val, p.lf1.val) ∈ dl
 
 /-- `up2`: the tree of layer `l` was searched only in attempts that failed above it, and the leaf above it is then banned. -/
-structure Inv (r0 : RVal) (msg : Message) (trial rej : Nat) (b3 : List Nat) (b2 : List (Nat × Nat)) (dl : List (Nat × Nat × Nat)) (c : RCache) : Prop where
-  msg : ∀ s, trial ≤ s → s < M_FTS → c (wireHMsg (rAt r0 s) msg) = none
+structure Inv (r0 : MRVal) (msg : Message) (trial rej : Nat) (b3 : List Nat) (b2 : List (Nat × Nat)) (dl : List (Nat × Nat × Nat)) (c : RCache) : Prop where
+  msg : ∀ s, trial ≤ s → s < M_FTS → c (wireHMsg (widen (rAtM r0 s)) msg) = none
   up : ∀ p, ¬ Skip b3 b2 p → ∀ l, 2 ≤ l → l < 4 → ∀ q, cov l p q → c q = none
   low : ∀ p, ¬ Skip b3 b2 p → ¬ Old dl p → ∀ l, l < 2 → ∀ q, cov l p q → c q = none
   up2 : ∀ p, ¬ Skip b3 b2 p → ∀ l, 1 ≤ l → l < 3 → ∀ q, TQ l (htTree l p.nat) q → c q = none
@@ -270,15 +270,15 @@ structure Inv (r0 : RVal) (msg : Message) (trial rej : Nat) (b3 : List Nat) (b2 
   len : b3.length + b2.length ≤ rej
   old : dl.length ≤ rej
 
-theorem rAt_inj {r0 : RVal} {s s' : Nat} (hs : s < M_FTS) (hs' : s' < M_FTS) (e : rAt r0 s = rAt r0 s') : s = s' := by
-  unfold rAt at e
+theorem rAt_inj {r0 : MRVal} {s s' : Nat} (hs : s < M_FTS) (hs' : s' < M_FTS) (e : rAtM r0 s = rAtM r0 s') : s = s' := by
+  unfold rAtM at e
   have h := congrArg BitVec.toNat (add_left_cancel e)
-  have b : M_FTS < 2 ^ R_BITS := by decide
+  have b : M_FTS < 2 ^ SALT_BITS := by decide
   rwa [BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (hs.trans b), Nat.mod_eq_of_lt (hs'.trans b)] at h
 
-variable {r0 : RVal} {msg : Message} {trial rej : Nat} {b3 : List Nat} {b2 : List (Nat × Nat)} {dl : List (Nat × Nat × Nat)} {c : RCache}
+variable {r0 : MRVal} {msg : Message} {trial rej : Nat} {b3 : List Nat} {b2 : List (Nat × Nat)} {dl : List (Nat × Nat × Nat)} {c : RCache}
 
-theorem tag_ne {q : Query} (h : queryTag q ≠ 3) (r : RVal) (m : Message) : q ≠ wireHMsg r m := by
+theorem tag_ne {q : Query} (h : queryTag q ≠ 3) (r : MRVal) (m : Message) : q ≠ wireHMsg (widen r) m := by
   rintro rfl; exact h (queryTag_wireHMsg _ _)
 theorem cov_ne {l : Nat} {p : HTPos} {q : Query} (h : cov l p q) : queryTag q ≠ 3 := by rw [tag_cov h]; decide
 theorem tq_ne {l tr : Nat} (hl : l < 4) {q : Query} (h : TQ l tr q) : queryTag q ≠ 3 := by rw [tag_TQ hl h]; decide
@@ -289,11 +289,11 @@ theorem low2_ne {tr pos : Nat} {q : Query} (h : TQ 0 tr q ∨ FQ pos q) : queryT
 
 /-- After the digest call. -/
 theorem Inv.digest (h : Inv r0 msg trial rej b3 b2 dl c) (ht : trial < M_FTS) (u : BitVec 256) :
-    Inv r0 msg (trial + 1) rej b3 b2 dl (c.cacheQuery (wireHMsg (rAt r0 trial) msg) u) := by
+    Inv r0 msg (trial + 1) rej b3 b2 dl (c.cacheQuery (wireHMsg (widen (rAtM r0 trial)) msg) u) := by
   refine ⟨fun s hs hb => ?_, fun p hp l h2 h4 q hq => ?_, fun p hp hd l hl q hq => ?_, fun p hp l h1 h3 q hq => ?_, fun p hp hd q hq => ?_, h.len, h.old⟩
   · rw [QueryCache.cacheQuery_of_ne]
     · exact h.msg s (by omega) hb
-    · intro e; have := rAt_inj hb ht (wireHMsg_inj e).1; omega
+    · intro e; have := rAt_inj hb ht (widen_inj (wireHMsg_inj e).1); omega
   · rw [QueryCache.cacheQuery_of_ne _ _ (tag_ne (cov_ne hq) _ _)]; exact h.up p hp l h2 h4 q hq
   · rw [QueryCache.cacheQuery_of_ne _ _ (tag_ne (cov_ne hq) _ _)]; exact h.low p hp hd l hl q hq
   · rw [QueryCache.cacheQuery_of_ne _ _ (tag_ne (tq_ne (by omega) hq) _ _)]; exact h.up2 p hp l h1 h3 q hq
@@ -335,7 +335,7 @@ theorem Inv.reject {c0 : RCache} (h : Inv r0 msg trial rej b3 b2 dl c0) (g : HTP
   refine ⟨if l0 < 2 then (g.lf3.val, g.lf2.val, g.lf1.val) :: dl else dl, fun s h1 h2 => ?_, fun p hp l h2 h4 q hq => ?_, fun p hp hd l hl q hq => ?_,
     fun p hp l h1 h3 q hq => ?_, fun p hp hd q hq => ?_, ?_, ?_⟩
   · refine hs _ (h.msg s h1 h2) ?_
-    have ht := queryTag_wireHMsg (rAt r0 s) msg
+    have ht := queryTag_wireHMsg (widen (rAtM r0 s)) msg
     rintro (h' | h' | ⟨l, hl, h'⟩ | ⟨l, -, hl, h'⟩)
     · exact absurd (ht ▸ h'.1) (by decide)
     · exact absurd ht (by rw [tag_FQ h']; decide)
@@ -488,7 +488,7 @@ theorem level60_le {j : Nat} (hj : j ≤ REJ_CAP) (b3 : List Nat) (b2 : List (Na
 
 attribute [local irreducible] signAttemptS
 
-theorem V_loop60 (C : SearchCosts60 S U) (seed : BitVec 128) (msg : Message) (t3 : Top) (r0 : RVal) : ∀ fuel trial rej b3 b2 dl c, trial + fuel ≤ M_FTS →
+theorem V_loop60 (C : SearchCosts60 S U) (seed : BitVec 128) (msg : Message) (t3 : Top) (r0 : MRVal) : ∀ fuel trial rej b3 b2 dl c, trial + fuel ≤ M_FTS →
     rej ≤ REJ_CAP → Inv r0 msg trial rej b3 b2 dl c → V zSign (signLoopS S U seed msg t3 r0 fuel trial rej b3 b2) c ≤ qE (Next60.Uq rej) := by
   intro fuel
   induction fuel with
@@ -517,7 +517,7 @@ theorem V_loop60 (C : SearchCosts60 S U) (seed : BitVec 128) (msg : Message) (t3
         exact ih (trial + 1) rej b3 b2 dl _ (by omega) hr hinv'
       · rw [if_neg fun h => hS (hsk.mp h), if_neg hS]
         have hX := u_nn (j := rej + 1) (by omega)
-        have att := fun L0 hfr hL hft hf => V_attempt60 C seed t3 (rAt r0 trial) gd (c.cacheQuery (wireHMsg (rAt r0 trial) msg) u) L0 hfr hL hft hf
+        have att := fun L0 hfr hL hft hf => V_attempt60 C seed t3 (rAtM r0 trial) gd (c.cacheQuery (wireHMsg (widen (rAtM r0 trial)) msg) u) L0 hfr hL hft hf
           (fun res => match res with
             | .inr sig => pure (some sig)
             | .inl l =>

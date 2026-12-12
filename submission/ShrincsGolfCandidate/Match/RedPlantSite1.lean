@@ -126,8 +126,11 @@ def edgeLabel (pos : PosN) (r : Fin 15) (owner : OwnerN pos.val r.val) (d : Fin 
     else .inr (.bgsNode pos r owner ⟨d.val + 1, by omega⟩ idx (Nat.succ_ne_zero _))
   | k + 1, h => .inr (.bgsEdge pos r owner d idx ⟨k, h⟩)
 
+/-- Caps of this layer are positive (its round 14 has caps `[9, 12, 19]`, not those of `S2795.cap`). -/
+private theorem cap_pos' : ∀ r < 15, ∀ d < roundL r, 0 < cap r d := by decide
+
 def edgeEnd (pos : PosN) (r : Fin 15) (owner : OwnerN pos.val r.val) (d : Fin (roundL r.val)) (idx : Fin (2 ^ (d.val + 1))) : Label :=
-  .inr (.bgsEdge pos r owner d idx ⟨cap r.val d.val - 1, Nat.sub_lt (cap_pos r.isLt d.isLt) (by decide)⟩)
+  .inr (.bgsEdge pos r owner d idx ⟨cap r.val d.val - 1, Nat.sub_lt (cap_pos' _ r.isLt _ d.isLt) (by decide)⟩)
 
 /-- The two chain ends on top of an owner. They feed the search in round 0, and the merged parent leaves in rounds 1 to 14. -/
 def topEdge (pos : PosN) (r : Fin 15) (owner : OwnerN pos.val r.val) (b : Fin 2) : Label := edgeEnd pos r owner ⟨0, roundL_pos r.val⟩ b
@@ -198,7 +201,7 @@ theorem labelDepth_end (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (
 
 def siteRed : Site → BitVec 256 → Node
   | .bgsGuard _ _ _ step => if step.val = 0 then step1NodeOf else chainNodeOf
-  | .htLeaf .. => merkleNodeOf
+  | .htLeaf l .. => leafNodeOf l.val
   | _ => chainNodeOf
 
 def siteQuery : Site → List Node → Query
@@ -222,6 +225,58 @@ def labelNode (v : CircuitVals) : Label → Node
   | .inr s => siteRed s (v.av s)
 
 def canonicalQuery (v : CircuitVals) (s : Site) : Query := siteQuery s ((parents s).map (labelNode v))
+
+/-- Answer of site `s` under hash `h`: on a doubled leaf, the second call on the fold answer. -/
+def siteAns (h : Hash) (v : CircuitVals) : Site → BitVec 256
+  | .htLeaf l tree lf => Fold.leafAns h l.val tree.val lf.val (h (canonicalQuery v (.htLeaf l tree lf)))
+  | s => h (canonicalQuery v s)
+
+theorem siteAns_of_single (h : Hash) (v : CircuitVals) (s : Site) (hs : ∀ l tree lf, s = .htLeaf l tree lf → DBL l.val = false) :
+    siteAns h v s = h (canonicalQuery v s) := by
+  cases s with
+  | htLeaf l tree lf => simp [siteAns, Fold.leafAns, hs l tree lf rfl]
+  | _ => rfl
+
+/-- Leaves of a doubled layer: their fold answer is planted apart. Empty when no layer is doubled. -/
+abbrev MidN : Type := (l : {l : Fin 4 // DBL l.val = true}) × TreeN l.1.val × Fin (htN l.1.val)
+
+def MidN.site (m : MidN) : Site := .htLeaf m.1.1 m.2.1 m.2.2
+
+/-- A site hashed twice: a leaf of a doubled layer. -/
+def Site.dbl : Site → Bool
+  | .htLeaf l _ _ => DBL l.val
+  | _ => false
+
+/-- The doubled leaf at site `s`, if `s` is one. -/
+def MidN.ofSite : Site → Option MidN
+  | .htLeaf l tree lf => if h : DBL l.val = true then some ⟨⟨l, h⟩, tree, lf⟩ else none
+  | _ => none
+
+theorem MidN.ofSite_site (m : MidN) : MidN.ofSite m.site = some m := by
+  obtain ⟨⟨l, h⟩, tree, lf⟩ := m
+  simp only [MidN.site, MidN.ofSite, dif_pos h]
+
+theorem MidN.site_of {s : Site} {m : MidN} (h : MidN.ofSite s = some m) : m.site = s := by
+  cases s with
+  | htLeaf l tree lf =>
+    by_cases hd : DBL l.val = true
+    · simp only [MidN.ofSite, dif_pos hd, Option.some.injEq] at h
+      cases h; rfl
+    · simp only [MidN.ofSite, dif_neg hd, reduceCtorEq] at h
+  | _ => cases h
+
+theorem MidN.dbl_site (m : MidN) : m.site.dbl = true := m.1.2
+
+theorem MidN.ofSite_none {s : Site} (h : s.dbl = false) : MidN.ofSite s = none := by
+  cases s with
+  | htLeaf l tree lf => simp only [MidN.ofSite, Site.dbl] at h ⊢; rw [dif_neg (by rw [h]; decide)]
+  | _ => rfl
+
+theorem MidN.ofSite_some {s : Site} (h : s.dbl = true) : ∃ m, MidN.ofSite s = some m := by
+  cases s with
+  | htLeaf l tree lf => exact ⟨⟨⟨l, h⟩, tree, lf⟩, by simp only [MidN.ofSite, dif_pos (show DBL l.val = true from h)]⟩
+  | _ => cases h
+
 
 /-- Sibling leaf of `w`, partly carried by the counter hash. It is always a leaf: four divides the deep and the shallow leaves. -/
 def auth0Site (w : WotsLeaf) : Site := if h : w.leaf.val ^^^ 1 < htN w.l.val then .htLeaf w.l w.tree ⟨w.leaf.val ^^^ 1, h⟩ else .htLeaf w.l w.tree w.leaf

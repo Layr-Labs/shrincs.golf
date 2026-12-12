@@ -1,3 +1,4 @@
+import ShrincsGolfCandidate.Match.SaltCore
 import ShrincsGolfCandidate.Match.RedPkHTree
 import ShrincsGolfCandidate.Match.RedPlantOver3
 import ShrincsGolfCandidate.Match.RedPkEDisc
@@ -17,6 +18,7 @@ its honest values are `BitVec.allOnes 129` where it has none (`tr`, as `ndOf`).
 namespace ShrincsGolfCandidate.S2769.Red.UBind
 
 open ShrincsGolf OracleComp OracleSpec
+open ShrincsGolfCandidate.S2769.SaltCore
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Red ShrincsGolfCandidate.S2769.PkH
 open ShrincsGolfCandidate.S2769.Red.Unsent4 ShrincsGolfCandidate.S2769.Red.PkB
 open ShrincsGolfCandidate.S2769.Bind (SWords SCtrs lvls leafIdx_top)
@@ -27,8 +29,7 @@ open ShrincsGolfCandidate.S2769.Red.PkE (posU_nat hist_nat nat_inj disclosed_edg
 open ShrincsGolfCandidate.S2769.Security (covL)
 open ShrincsGolfCandidate.S2795 (TAG_H_MSG TAG_CIRCUIT TAG_H_WOTS TAG_PRF)
 open ShrincsGolfCandidate.S2795.Wire (wireHMsg queryTag queryTag_wireCircuit queryTag_wireHWots queryTag_wirePrf wireCircuit_inj)
-open ShrincsGolfCandidate.S2795.Red (EdgeK GuardK cap_pos roundL_pos hMsgFrame prfMsgFrame queryTag_of_hMsgFrame queryTag_of_prfMsgFrame decodeBy decodeBy_spec decodeBy_eq ReadsFrom searchV
-  searchV_some)
+open ShrincsGolfCandidate.S2795.Red (EdgeK GuardK cap_pos roundL_pos prfMsgFrame queryTag_of_prfMsgFrame decodeBy decodeBy_spec decodeBy_eq ReadsFrom searchV searchV_some)
 
 /-! ### An accepted message call -/
 
@@ -162,7 +163,12 @@ theorem leafVals_getD (v : CircuitVals) (l : Fin 4) (tree : TreeN l.val) {i : Na
 /-- A call of `Q` that hits an honest value is the honest call and open, or `B` holds. -/
 structure Hits (h : Hash) (w : Plant) (W : WotsLeaf → Option (Nat × List Nat)) (sd : List GoodDigest) (sw : Words) (B : Prop) (Q : Query → Prop) : Prop where
   site : ∀ s xs, xs.length = (parents s).length → Q (siteQuery s xs) → siteRed s (h (siteQuery s xs)) = labelNode w.vals (.inr s) →
-    B ∨ (xs = (parents s).map (labelNode w.vals) ∧ InOpen sd sw s)
+    s.dbl = false → B ∨ (xs = (parents s).map (labelNode w.vals) ∧ InOpen sd sw s)
+  /-- A doubled leaf: the first call and the second call on its answer. -/
+  dleaf : ∀ (m : MidN) xs, xs.length = (parents m.site).length → Q (siteQuery m.site xs) →
+    Q (Scheme.Fold.wireLeaf2 m.1.1.val m.2.1.val m.2.2.val (h (siteQuery m.site xs))) →
+    siteRed m.site (h (Scheme.Fold.wireLeaf2 m.1.1.val m.2.1.val m.2.2.val (h (siteQuery m.site xs)))) = labelNode w.vals (.inr m.site) →
+    B ∨ (xs = (parents m.site).map (labelNode w.vals) ∧ InOpen sd sw m.site)
   node : ∀ (c : NodeCall) x, c.Ok → Q c.q → chosenA (w.sr c.t) c.t c.k c.i = some x → merkleNodeOf (h c.q) = x.val →
     B ∨ (LowOpen sd sw c.t c.k c.i ∧ madeOf w.vals c.t c.k c.i x = some (c.n, c.a, c.b))
   root : ∀ a b, Q (rootQuery a b) → pkRootOf (h (rootQuery a b)) = pkRootOf w.rt → B ∨ (a, b) = rootPair w.sr
@@ -349,7 +355,7 @@ theorem no_strike (hA : AllFound w) (hF : ∀ t, (pairA (w.sr t) t).isSome → F
   | chain l p c st x hl hc hst hq hit bad =>
     have hc' : c < htL l := hc.trans_le (Nat.sub_le _ _)
     have hit := hit.trans (cv_at w p hl hc' (st := st + 1) hst)
-    rcases H.site (.htF ⟨l, hl⟩ ⟨htTree l p.nat, htTree_lt hl (HTPos.nat_lt p)⟩ ⟨p.leafAt l, Red.leafAt_lt p hl⟩ ⟨c, hc'⟩ ⟨st, hst⟩) [x] (by simp [parents, hc]) hq hit with hb | ⟨e, o⟩
+    rcases H.site (.htF ⟨l, hl⟩ ⟨htTree l p.nat, htTree_lt hl (HTPos.nat_lt p)⟩ ⟨p.leafAt l, Red.leafAt_lt p hl⟩ ⟨c, hc'⟩ ⟨st, hst⟩) [x] (by simp [parents, hc]) hq hit rfl with hb | ⟨e, o⟩
     · exact hb
     · refine absurd ⟨?_, ?_⟩ bad
       · exact (List.cons.inj e).1.trans (cv_at w p hl hc' (st := st) hst.le).symm
@@ -366,7 +372,7 @@ theorem no_strike (hA : AllFound w) (hF : ∀ t, (pairA (w.sr t) t).isSome → F
       rw [lowEnds, List.getD_eq_getElem _ _ (by simpa using hj), List.getElem_map, List.getElem_range]; exact cv_at w p hl (hj.trans_le hA') le_rfl
     by_cases h1 : 2 * foldIx l c st + 1 < foldA l
     · rcases H.site (.htF ⟨l, hl⟩ ⟨htTree l p.nat, htTree_lt hl (HTPos.nat_lt p)⟩ ⟨p.leafAt l, Red.leafAt_lt p hl⟩ ⟨c, hc⟩ ⟨st, hst⟩) [x, a, b]
-        (by simp [parents, foldEnds, hn, h1]) hq hit with hb | ⟨e, o⟩
+        (by simp [parents, foldEnds, hn, h1]) hq hit rfl with hb | ⟨e, o⟩
       · exact hb
       · simp only [parents, foldEnds, hn, h1, if_false, dite_true, List.map_cons, List.map_nil, List.cons.injEq, and_true] at e
         obtain ⟨ds, e1, e2⟩ := (disclosed_chain ..).1 (o _ List.mem_cons_self)
@@ -374,21 +380,21 @@ theorem no_strike (hA : AllFound w) (hF : ∀ t, (pairA (w.sr t) t).isSome → F
     · obtain rfl : b = 0 := hz (by omega)
       rw [fold_pad] at hq hit
       rcases H.site (.htF ⟨l, hl⟩ ⟨htTree l p.nat, htTree_lt hl (HTPos.nat_lt p)⟩ ⟨p.leafAt l, Red.leafAt_lt p hl⟩ ⟨c, hc⟩ ⟨st, hst⟩) [x, a]
-        (by simp [parents, foldEnds, hn, h1]) hq hit with hb | ⟨e, o⟩
+        (by simp [parents, foldEnds, hn, h1]) hq hit rfl with hb | ⟨e, o⟩
       · exact hb
       · simp only [parents, foldEnds, hn, h1, if_false, dite_false, List.map_cons, List.map_nil, List.cons.injEq, and_true] at e
         obtain ⟨ds, e1, e2⟩ := (disclosed_chain ..).1 (o _ List.mem_cons_self)
         refine absurd ⟨e.1.trans (cv_at w p hl hc (st := st) hst.le).symm, Prod.ext (e.2.trans (low h0).symm) ?_, ds, (swOf_at p hl sw).trans e1, e2⟩ bad
         exact (List.getD_eq_default _ _ (by simp only [lowEnds, List.length_map, List.length_range]; omega)).symm
-  | leaf l p xs hl hn hq hit bad =>
+  | leaf l p xs hl hn hq rep hit bad =>
     obtain ⟨h1, _, _, _, h5⟩ := leaf_nums l hl _ (Red.leafAt_lt p hl)
     have e := nd_leaf (w := w) p hl (leaf_not p hl (i := leafIdx l (p.leafAt l)) (by omega)) (by rw [h1]; exact Red.leafAt_lt p hl)
     simp only [h1] at e
     rw [e] at hit
     have h7 : foldA l + 3 = htL l := (foldShape ⟨l, hl⟩).1
-    rcases H.site (.htLeaf ⟨l, hl⟩ ⟨htTree l p.nat, htTree_lt hl (HTPos.nat_lt p)⟩ ⟨p.leafAt l, Red.leafAt_lt p hl⟩) xs (by simp [parents, hn]) hq hit with hb | ⟨e, o⟩
-    · exact hb
-    · refine absurd ⟨?_, ?_⟩ bad
+    have fin : xs = (parents (.htLeaf ⟨l, hl⟩ ⟨htTree l p.nat, htTree_lt hl (HTPos.nat_lt p)⟩ ⟨p.leafAt l, Red.leafAt_lt p hl⟩)).map (labelNode w.vals) ∧
+        InOpen sd sw (.htLeaf ⟨l, hl⟩ ⟨htTree l p.nat, htTree_lt hl (HTPos.nat_lt p)⟩ ⟨p.leafAt l, Red.leafAt_lt p hl⟩) → B := fun ⟨e, o⟩ => by
+      refine absurd ⟨?_, ?_⟩ bad
       · rw [e]
         refine List.ext_getElem (by simp [parents, highEnds]) fun i g1 g2 => ?_
         have hi : i < 3 := by simpa [highEnds] using g2
@@ -396,6 +402,17 @@ theorem no_strike (hA : AllFound w) (hF : ∀ t, (pairA (w.sr t) t).isSome → F
         exact (cv_at w p hl (c := foldA l + i) (by omega) le_rfl).symm
       · rw [swOf_at p hl sw]
         exact (discK_end ..).1 ((disclosed_iff _).1 (o _ (List.mem_map_of_mem (List.mem_finRange 0))))
+    cases hd : DBL l
+    · simp only [Scheme.Fold.leafVal, hd, cond_false] at hit
+      rcases H.site (.htLeaf ⟨l, hl⟩ ⟨htTree l p.nat, htTree_lt hl (HTPos.nat_lt p)⟩ ⟨p.leafAt l, Red.leafAt_lt p hl⟩) xs (by simp [parents, hn]) hq hit hd
+        with hb | ho
+      · exact hb
+      · exact fin ho
+    · simp only [Scheme.Fold.leafVal, hd, cond_true] at hit
+      let m : MidN := ⟨⟨⟨l, hl⟩, hd⟩, ⟨htTree l p.nat, htTree_lt hl (HTPos.nat_lt p)⟩, ⟨p.leafAt l, Red.leafAt_lt p hl⟩⟩
+      rcases H.dleaf m xs (by simp [m, MidN.site, parents, hn]) hq (rep hd) hit with hb | ho
+      · exact hb
+      · exact fin ho
   | low l p n a b hl hn hq hit bad =>
     obtain ⟨hp, u, hu, e1, e2⟩ := low_place (w := w) p hl
     obtain ⟨x, ex, hx, _⟩ := (hit_found p hl hp hF hit).node hp
@@ -463,7 +480,7 @@ theorem no_strike (hA : AllFound w) (hF : ∀ t, (pairA (w.sr t) t).isSome → F
       refine Eq.trans ?_ hit
       simp only [siteRed, ftsRed, true_and]
       split_ifs <;> rfl
-    rcases H.site (.bgsGuard (posFin p) ⟨o, ho⟩ ⟨i, hi⟩ ⟨st, hst⟩) [x] rfl hq hit' with hb | ⟨e, k⟩
+    rcases H.site (.bgsGuard (posFin p) ⟨o, ho⟩ ⟨i, hi⟩ ⟨st, hst⟩) [x] rfl hq hit' rfl with hb | ⟨e, k⟩
     · exact hb
     · refine absurd ⟨?_, ?_⟩ bad
       · rw [gv_at w p ho hi hst.le]; exact (List.cons.inj e).1
@@ -473,13 +490,13 @@ theorem no_strike (hA : AllFound w) (hF : ∀ t, (pairA (w.sr t) t).isSome → F
   | edge p r o d i st x hr ho hd hi hst hq hit bad =>
     rw [← posU_nat] at ho
     rw [ed_at w p hr ho hd hi (st := st + 1) hst] at hit
-    rcases H.site (.bgsEdge (posFin p) ⟨r, hr⟩ ⟨o, ho⟩ ⟨d, hd⟩ ⟨i, hi⟩ ⟨st, hst⟩) [x] rfl hq hit with hb | ⟨e, k⟩
+    rcases H.site (.bgsEdge (posFin p) ⟨r, hr⟩ ⟨o, ho⟩ ⟨d, hd⟩ ⟨i, hi⟩ ⟨st, hst⟩) [x] rfl hq hit rfl with hb | ⟨e, k⟩
     · exact hb
     · exact absurd (eok_of p hr ho hd hi hst.le (List.cons.inj e).1 (k _ (List.mem_singleton.2 rfl))) bad
   | merge p r o x t hr ho hx hq hit bad =>
     rw [← posU_nat] at ho
     rw [ed_merge p hr ho hx] at hit
-    rcases H.site (.bgsMerge (posFin p) ⟨r, hr⟩ ⟨o, ho⟩ ⟨x, hx⟩) [t.1, t.2] rfl hq hit with hb | ⟨e, k⟩
+    rcases H.site (.bgsMerge (posFin p) ⟨r, hr⟩ ⟨o, ho⟩ ⟨x, hx⟩) [t.1, t.2] rfl hq hit rfl with hb | ⟨e, k⟩
     · exact hb
     · obtain ⟨e1, e2⟩ := List.cons.inj e
       obtain ⟨k1, k2⟩ := mem_two k
@@ -488,7 +505,7 @@ theorem no_strike (hA : AllFound w) (hF : ∀ t, (pairA (w.sr t) t).isSome → F
   | inner p r o d i a b hr ho hd hi hq hit bad =>
     rw [← posU_nat] at ho
     rw [ed_inner p hr ho hd hi] at hit
-    rcases H.site (.bgsNode (posFin p) ⟨r, hr⟩ ⟨o, ho⟩ ⟨d + 1, hd⟩ ⟨i, hi⟩ (Nat.succ_ne_zero _)) [a, b] rfl hq hit with hb | ⟨e, k⟩
+    rcases H.site (.bgsNode (posFin p) ⟨r, hr⟩ ⟨o, ho⟩ ⟨d + 1, hd⟩ ⟨i, hi⟩ (Nat.succ_ne_zero _)) [a, b] rfl hq hit rfl with hb | ⟨e, k⟩
     · exact hb
     · obtain ⟨e1, e2⟩ := List.cons.inj e
       obtain ⟨k1, k2⟩ := mem_two k
@@ -505,7 +522,7 @@ theorem no_strike (hA : AllFound w) (hF : ∀ t, (pairA (w.sr t) t).isSome → F
     obtain ⟨x, ex, hx, _⟩ := hf.node hp
     obtain ⟨v, n', rfl⟩ := hx (by rw [hu]; rfl)
     rw [tr_at, ex] at hit
-    rcases H.node ⟨.fts (posFin p), 0, o, n, t.1, t.2⟩ _ ⟨hp, hn, fun a => by rw [hu] at a; cases a⟩ (ask_owner .. ▸ hq) ex (ask_owner .. ▸ hit) with hb | ⟨k, e⟩
+    rcases H.node ⟨.fts (posFin p), 0, o, n, t.1, t.2⟩ _ ⟨hp, (show n < 256 by omega), fun a => by rw [hu] at a; cases a⟩ (ask_owner .. ▸ hq) ex (ask_owner .. ▸ hit) with hb | ⟨k, e⟩
     · exact hb
     · rw [madeOf, hu, Option.map_some, Option.some.injEq, Prod.mk.injEq, Prod.mk.injEq] at e
       obtain ⟨k1, k2⟩ := k _ hu
@@ -526,7 +543,7 @@ theorem no_strike (hA : AllFound w) (hF : ∀ t, (pairA (w.sr t) t).isSome → F
     obtain ⟨v, x1, x2, rfl⟩ := hx hn
     obtain ⟨c1, c2⟩ := hf.kids hp.1 ex
     rw [tr_at, ex] at hit
-    rcases H.node ⟨.fts (posFin p), k + 1, i, 0, a, b⟩ _ ⟨hp, Nat.succ_pos 127, fun _ => rfl⟩ (ask_top .. ▸ hq) ex (ask_top .. ▸ hit) with hb | ⟨_, e⟩
+    rcases H.node ⟨.fts (posFin p), k + 1, i, 0, a, b⟩ _ ⟨hp, (show 0 < 256 by decide), fun _ => rfl⟩ (ask_top .. ▸ hq) ex (ask_top .. ▸ hit) with hb | ⟨_, e⟩
     · exact hb
     · simp only [madeOf, Option.some.injEq, Prod.mk.injEq] at e
       refine absurd ⟨?_, ?_⟩ bad
@@ -630,7 +647,7 @@ theorem fts_sib (pos : PosN) {o j : Nat} (ho' : o < nOwners (posU pos.val) 0) (h
 
 /-! ### Parts of a signature -/
 
-theorem mkSig_congr (r : RVal) (p : HTPos) (f : FtsOut) {o o' : Nat → LayerOut} (h : ∀ l < 4, o l = o' l) : mkSig r p f o = mkSig r p f o' := by
+theorem mkSig_congr (r : MRVal) (p : HTPos) (f : FtsOut) {o o' : Nat → LayerOut} (h : ∀ l < 4, o l = o' l) : mkSig r p f o = mkSig r p f o' := by
   have hs : sentNodes f o = sentNodes f o' := by
     unfold sentNodes; rw [h 0 (by decide), h 1 (by decide), h 2 (by decide), h 3 (by decide)]
   unfold mkSig
@@ -713,7 +730,7 @@ theorem fts_plant (hA : AllFound w) (g : GoodDigest) (hf : Found w (.fts (posFin
   · rw [hp]; exact (rn_at w g.pos _).symm
 
 /-- **The signature of the plant is the honest one.** -/
-theorem sig_plant {W : CWords} {sw : Words} (hA : AllFound w) (hW : ∀ l p, (W (wotsLeafAt l p)).isSome → Found w (wotsLeafAt l p).sub) (r : RVal) (g : GoodDigest)
+theorem sig_plant {W : CWords} {sw : Words} (hA : AllFound w) (hW : ∀ l p, (W (wotsLeafAt l p)).isSome → Found w (wotsLeafAt l p).sub) (r : MRVal) (g : GoodDigest)
     (hs : ∀ l, sw (wotsLeafAt l g.pos) = (W (wotsLeafAt l g.pos)).map Prod.snd) (ha : AliveAt W g.pos) :
     sigOf w W r g = encodeSig (honestSig (hval w) (swOf sw) (scOf W) r g) := by
   unfold sigOf honestSig
@@ -817,9 +834,9 @@ theorem signed_at {T : Words} {sd : List GoodDigest} {g : GoodDigest} (hg : g �
 
 /-! ### Single calls -/
 
-theorem not_hMsg {q : Query} (h : queryTag q ≠ TAG_H_MSG) : ¬ (hMsgFrame q).isSome := fun a => by
+theorem not_hMsg {q : Query} (h : queryTag q ≠ TAG_H_MSG) : ¬ (hMsgFrameM q).isSome := fun a => by
   obtain ⟨x, e⟩ := Option.isSome_iff_exists.1 a
-  exact h (queryTag_of_hMsgFrame e)
+  exact h (queryTag_of_hMsgFrameM e)
 theorem wots_frames (f : WotsLeaf) {c : Nat} (hc : c < 2 ^ 24) (a b : Node) : frame (wotsQuery f c a b) = none ∧ nodeFrame (wotsQuery f c a b) = none ∧
     rootFrame (wotsQuery f c a b) = none ∧ prfAny (wotsQuery f c a b) = none ∧ prfMsgFrame (wotsQuery f c a b) = none := by
   have e := wotsFrame_wotsQuery f hc a b
@@ -839,9 +856,10 @@ variable {w : Plant} {raw : CtrTab} {pa : PrfTab} (pm : MsgTab) (base : Hash) {s
 /-- **A call that hits an honest value is the honest open call, or a bad check.** -/
 theorem hits_plant (hO : ∀ sd sw q a, openAns w raw sd sw q = some a → planted w.key (w.tab pa pm raw) base q = a)
     (hc : ∀ ch ∈ checks, ch.2.2.2 = planted w.key (w.tab pa pm raw) base ch.2.2.1)
-    (hQ : ∀ q, Q q → (openAns w raw sd (signedWords (wordsOf w.sr raw).words sd) q).isSome ∨ (hMsgFrame q).isSome ∨ ∃ ch ∈ checks, ch.2.2.1 = q) :
-    Hits (planted w.key (w.tab pa pm raw) base) w (wordsOf w.sr raw) sd (signedWords (wordsOf w.sr raw).words sd) (∃ ch ∈ checks, ch.bad (wordsOf w.sr raw).words w) Q where
-  site s xs hx hq hit := by
+    (hQ : ∀ q, Q q → (openAns w raw sd (signedWords (wordsOf w.sr raw).words sd) q).isSome ∨ (hMsgFrameM q).isSome ∨ ∃ ch ∈ checks, ch.2.2.1 = q) :
+    Hits (planted w.key (w.tab pa pm raw) base) w (wordsOf w.sr raw) sd (signedWords (wordsOf w.sr raw).words sd)
+      ((∃ ch ∈ checks, ch.bad (wordsOf w.sr raw).words w) ∨ RepHit w checks) Q where
+  site s xs hx hq hit hd := by
     have hf := frame_siteQuery s xs hx
     rcases hQ _ hq with ho | hm | ⟨ch, hch, e⟩
     · refine .inr ?_
@@ -852,9 +870,37 @@ theorem hits_plant (hO : ∀ sd sw q a, openAns w raw sd sw q = some a → plant
       · exact h
       · cases ho
     · exact absurd hm (not_hMsg (by rw [tag_site]; decide))
-    · refine .inl ⟨ch, hch, ?_⟩
+    · refine .inl (.inl ⟨ch, hch, ?_⟩)
       unfold Check.bad queryBad
-      rw [hc ch hch, e, hf]; exact .inr hit
+      rw [hc ch hch, e, hf]; exact .inr ⟨hd, hit⟩
+  dleaf m xs hx hq hq2 hit := by
+    have hf := frame_siteQuery m.site xs hx
+    rcases hQ _ hq with ho | hm | ⟨ch, hch, e⟩
+    · refine .inr ?_
+      unfold openAns at ho
+      rw [hf] at ho
+      dsimp only at ho
+      split_ifs at ho with h
+      · exact h
+      · cases ho
+    · exact absurd hm (not_hMsg (by rw [tag_site]; decide))
+    · have ey : ch.2.2.2 = planted w.key (w.tab pa pm raw) base (siteQuery m.site xs) := by rw [hc ch hch, e]
+      refine .inl (.inr ⟨m, ch, hch, ?_, ?_⟩)
+      · unfold repFirstStep; rw [e, hf]; dsimp only; rw [MidN.ofSite_site]; rfl
+      rcases hQ _ hq2 with ho2 | hm2 | ⟨ch', hch', e'⟩
+      · left
+        have hl := PkACD.leafFrame_wireLeaf2 m (planted w.key (w.tab pa pm raw) base (siteQuery m.site xs))
+        obtain ⟨n1, n2, n3, n4, -, -⟩ := PkACD.leafFrame_apart hl
+        unfold openAns at ho2
+        rw [n1, n2, n3, n4, hl] at ho2
+        dsimp only at ho2
+        split_ifs at ho2 with h2
+        · rw [ey]; exact h2.1
+        · cases ho2
+      · exact absurd hm2 (not_hMsg (by rw [PkACD.queryTag_wireLeaf2]; decide))
+      · right
+        refine ⟨ch', hch', by rw [e', ← ey]; exact PkACD.leafFrame_wireLeaf2 m _, ?_⟩
+        rw [hc ch' hch', e']; exact hit
   node c x hk hq hx hit := by
     have hn := nodeFrame_q hk
     have hf : frame c.q = none := Option.eq_none_iff_forall_ne_some.2 fun y hy => by
@@ -870,7 +916,7 @@ theorem hits_plant (hO : ∀ sd sw q a, openAns w raw sd sw q = some a → plant
       refine ⟨h.1.2, chosenA_alone hk hx h.2.choose_spec ?_⟩
       rw [Option.some.inj ha, ← he]; exact hit
     · exact absurd hm (not_hMsg (by rw [tag_node]; decide))
-    · refine .inl ⟨ch, hch, ?_⟩
+    · refine .inl (.inl ⟨ch, hch, ?_⟩)
       unfold Check.bad queryBad
       rw [hc ch hch, e, hf, hn]; exact .inr ⟨x, hx, hit⟩
   root a b hq hit := by
@@ -888,7 +934,7 @@ theorem hits_plant (hO : ∀ sd sw q a, openAns w raw sd sw q = some a → plant
       · exact h
       · cases ho
     · exact absurd hm (not_hMsg (by rw [tag_root]; decide))
-    · refine .inl ⟨ch, hch, ?_⟩
+    · refine .inl (.inl ⟨ch, hch, ?_⟩)
       unfold Check.bad queryBad
       rw [hc ch hch, e, hf, hn, hr]; exact hit
   ctr f c m ds hc24 hq hs hit := by
@@ -920,7 +966,7 @@ theorem hits_plant (hO : ∀ sd sw q a, openAns w raw sd sw q = some a → plant
         rw [msgPair, topA, pairA_some (sub_up f)]
         exact accepted w.vals hj (by change Option.any _ _ = true; rw [hit]; exact (wordU_spec w.vals e2).1)
     · exact absurd hm (not_hMsg (by rw [tag_wots]; decide))
-    · refine .inl ⟨ch, hch, ?_⟩
+    · refine .inl (.inl ⟨ch, hch, ?_⟩)
       unfold Check.bad queryBad
       rw [hc ch hch, e, h1, h2, h3, h4, h5, h6]; exact .inr ⟨ds, hT, hit⟩
 
@@ -954,12 +1000,12 @@ theorem extract {w : Plant} {raw : CtrTab} {pa : PrfTab} (pm : MsgTab) (base : H
     let sd := digests sigs
     let sw := signedWords (wordsOf w.sr raw).words sd
     let V := verifyIdeal (pkRootOf w.rt) msg sig
-    (∀ x ∈ sigs, AliveAt (wordsOf w.sr raw) x.2.2.pos ∧ decodeHMsgTarget (l3CarryOf w.sr) (h (wireHMsg x.2.1 x.1)) = some x.2.2) →
+    (∀ x ∈ sigs, AliveAt (wordsOf w.sr raw) x.2.2.pos ∧ decodeHMsgTarget (l3CarryOf w.sr) (h (wireHMsg (widen x.2.1) x.1)) = some x.2.2) →
     (∀ ch ∈ checks, ch.2.2.2 = h ch.2.2.1 ∧ (∀ g ∈ ch.1, g ∈ sd) ∧ ch.2.1 = signedWords (wordsOf w.sr raw).words ch.1) →
     evalWithAnswerFn h V = true → (∀ x ∈ sigs, (x.1, sigOf w (wordsOf w.sr raw) x.2.1 x.2.2) ≠ (msg, sig)) →
-    (∀ q ∈ S2795.Red.asked h V, (openAns w raw sd sw q).isSome ∨ (hMsgFrame q).isSome ∨ ∃ ch ∈ checks, ch.2.2.1 = q) →
-    (∃ ch ∈ checks, ch.bad (wordsOf w.sr raw).words w) ∨ ∃ r g, wireHMsg r msg ∈ S2795.Red.asked h V ∧
-      decodeHMsgTarget (l3CarryOf w.sr) (h (wireHMsg r msg)) = some g ∧ covL sd g ∧ AliveAt (wordsOf w.sr raw) g.pos ∧ ∀ x ∈ sigs, ¬ (x.1 = msg ∧ x.2.1 = r) := by
+    (∀ q ∈ S2795.Red.asked h V, (openAns w raw sd sw q).isSome ∨ (hMsgFrameM q).isSome ∨ ∃ ch ∈ checks, ch.2.2.1 = q) →
+    ((∃ ch ∈ checks, ch.bad (wordsOf w.sr raw).words w) ∨ RepHit w checks) ∨ ∃ r g, wireHMsg (widen r) msg ∈ S2795.Red.asked h V ∧
+      decodeHMsgTarget (l3CarryOf w.sr) (h (wireHMsg (widen r) msg)) = some g ∧ covL sd g ∧ AliveAt (wordsOf w.sr raw) g.pos ∧ ∀ x ∈ sigs, ¬ (x.1 = msg ∧ x.2.1 = r) := by
   intro h sd sw V hsig hch hver hne hq
   have hA := allFound hT
   have hcar : ∀ a, decodeHMsgTarget (carryOf (hval w)) a = decodeHMsgTarget (l3CarryOf w.sr) a := digest_congr fun i hi => carry_plant hA hi

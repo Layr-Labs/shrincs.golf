@@ -96,6 +96,33 @@ lemma jt_zero (κ : ℝ) (κ0 : 0 ≤ κ) (hv : κ ≤ 1 / 2 ^ 126) (m n : ℕ) 
   norm_num at a3 ⊢
   linarith
 
+/-- Lowest level, `b = 0`, twins allowed: every pair matches and `n ≤ m * m`, but a coincidence (twin answers) may still lose entries.
+Only the coincidence term stays: `(4m)^2 κ + (4m)^4 κ^2`, about `2 ^ -115` per join for `m ≤ 10`. -/
+lemma jt_zero_tw (κ : ℝ) (κ0 : 0 ≤ κ) (hv : κ ≤ 1 / 2 ^ 126) (m n : ℕ) (hm : m ≤ 64) (h'' : n ≤ m * m) :
+    jt κ 0 m n ≤ (((4 * m : ℕ) : ℝ) ^ 2 * 2 ^ 74 + 1) / 2 ^ 200 := by
+  have z : pT (Fin (2 ^ 0)) m m n = 0 := by
+    have : ∀ p : (Fin m → Fin (2 ^ 0)) × (Fin m → Fin (2 ^ 0)), cnt p.1 p.2 = m * m := by
+      intro p
+      have e : ∀ q : Fin m × Fin m, p.1 q.1 = p.2 q.2 := fun q => Subsingleton.elim (α := Fin 1) _ _
+      simp [cnt, e]
+    rw [pT, pr_congr (Q := fun _ => False) fun p => by rw [this]; simpa using h'']
+    simp [pr]
+  have p1 : pE 0 m n ≤ 1 := (pE_le 0 m n).trans (by unfold pT; exact pr_le_one _)
+  have e0 : 0 ≤ pE 0 m n := (pr_nonneg _).trans (le_max_left _ _)
+  have hm' : ((4 * m : ℕ) : ℝ) ≤ 2 ^ 8 := by
+    have : 4 * m ≤ 2 ^ 8 := by omega
+    exact_mod_cast this
+  have a1 : κ * pE 0 m n ≤ 1 / 2 ^ 126 := by
+    have := mul_le_mul hv p1 e0 (by positivity); rwa [mul_one] at this
+  have a2 : ((4 * m : ℕ) : ℝ) ^ 2 * (κ * pE 0 m n) ≤ ((4 * m : ℕ) : ℝ) ^ 2 * (1 / 2 ^ 126) := mul_le_mul_of_nonneg_left a1 (by positivity)
+  have a3 : ((4 * m : ℕ) : ℝ) ^ 4 * κ ^ 2 ≤ (2 ^ 8) ^ 4 * (1 / 2 ^ 126) ^ 2 := by gcongr
+  have a4 : ((4 * m : ℕ) : ℝ) ^ 2 * (1 / 2 ^ 126) + (2 ^ 8) ^ 4 * (1 / 2 ^ 126) ^ 2 = (((4 * m : ℕ) : ℝ) ^ 2 * 2 ^ 74 + 1 / 2 ^ 20) / 2 ^ 200 := by
+    ring
+  have a5 : (((4 * m : ℕ) : ℝ) ^ 2 * 2 ^ 74 + 1 / 2 ^ 20) / 2 ^ 200 ≤ (((4 * m : ℕ) : ℝ) ^ 2 * 2 ^ 74 + 1) / 2 ^ 200 := by
+    gcongr; norm_num
+  rw [jt, z]
+  linarith
+
 /-- Sum over the joins of a shape, from a table, in units of `2 ^ -200`. -/
 def tot (L : List (ℕ × ℕ × ℕ × ℕ)) : Shp → Option ℕ
   | tip _ => some 0

@@ -74,13 +74,13 @@ theorem start_iff (a b : Plant) (c : ChainSeed) : a.vals.st c = b.vals.st c ↔ 
 variable {sd : List GoodDigest} {sw : Words} {w0 : Plant}
 
 theorem seen_symm {a b : Plant} (h : Seen sd sw a b) : Seen sd sw b a :=
-  ⟨fun g k => (h.gs g k).symm, fun g k => (h.fe g k).symm, fun g k => (h.av g k).symm, fun g k => (h.sr g k).symm, h.rt.symm, fun f => (h.al f).symm⟩
+  ⟨fun g k => (h.gs g k).symm, fun g k => (h.fe g k).symm, fun g k => (h.av g k).symm, fun g k => (h.sr g k).symm, h.rt.symm, fun f => (h.al f).symm, fun m k => (h.mid m k).symm⟩
 theorem seen_trans {a b c : Plant} (h : Seen sd sw a b) (h' : Seen sd sw b c) : Seen sd sw a c :=
   ⟨fun g k => (h'.gs g k).trans (h.gs g k), fun g k => (h'.fe g k).trans (h.fe g k), fun g k => (h'.av g k).trans (h.av g k),
-    fun g k => (h'.sr g k).trans (h.sr g k), h'.rt.trans h.rt, fun f => (h'.al f).trans (h.al f)⟩
+    fun g k => (h'.sr g k).trans (h.sr g k), h'.rt.trans h.rt, fun f => (h'.al f).trans (h.al f), fun m k => (h'.mid m k).trans (h.mid m k)⟩
 theorem seen_mono {sd' : List GoodDigest} {sw' : Words} (hm : ∀ u, Disclosed sd sw u → Disclosed sd' sw' u) (hp : ∀ t, Pub sd sw t → Pub sd' sw' t)
     {a b : Plant} (h : Seen sd' sw' a b) : Seen sd sw a b :=
-  ⟨fun g k => h.gs g (hm _ k), fun g k => h.fe g (hm _ k), fun g k => h.av g (hm _ k), fun t k => h.sr t (hp t k), h.rt, h.al⟩
+  ⟨fun g k => h.gs g (hm _ k), fun g k => h.fe g (hm _ k), fun g k => h.av g (hm _ k), fun t k => h.sr t (hp t k), h.rt, h.al, fun m k => h.mid m fun u hu => hm _ (k u hu)⟩
 
 /-- D3. **Signing shows more.** -/
 theorem rem_reveal {sd' : List GoodDigest} {sw' : Words} (hm : ∀ u, Disclosed sd sw u → Disclosed sd' sw' u) (hp : ∀ t, Pub sd sw t → Pub sd' sw' t)
@@ -172,7 +172,7 @@ theorem start_resets (hk : SkipOk sw) {c : ChainSeed} (hc : ¬ Disclosed sd sw (
     rw [Function.update_self, h2, Function.update_idem]
   · change { w with co := Function.update w.co c.grp (put (w.co c.grp) (Gen.eval ptNat (w.co c.grp) (ptOf c))) } = w
     rw [h3, Function.update_eq_self]
-  · refine ⟨h.gs, fun d hd => ((start_iff _ w d).2 ?_).trans (h.fe d hd), h.av, h.sr, h.rt, h.al⟩
+  · refine ⟨h.gs, fun d hd => ((start_iff _ w d).2 ?_).trans (h.fe d hd), h.av, h.sr, h.rt, h.al, h.mid⟩
     change startF (Function.update w.co c.grp _ d.grp) (ptOf d) = startF (w.co d.grp) (ptOf d)
     by_cases e : d.grp = c.grp
     · have hdK : ptOf d ∈ knownPts sd sw c.grp := Finset.mem_filter.2 ⟨Finset.mem_univ _, d, e, rfl, hd⟩
@@ -197,7 +197,7 @@ theorem guard_hidden {g : GuardSeed} (hg : ¬ Disclosed sd sw (.inl (.inl g))) (
   classical
   have F : Gen.Free (Seen sd sw w0) (fun w => w.gs g) fun w u => { w with gs := Function.update w.gs g u } :=
     ⟨fun w u => Function.update_self .., fun w u u' => by simp only [Function.update_idem], fun w => by simp only [Function.update_eq_self],
-      fun w u h => ⟨fun d hd => (Function.update_of_ne (fun e : d = g => hg (e ▸ hd)) _ _).trans (h.gs d hd), h.fe, h.av, h.sr, h.rt, h.al⟩⟩
+      fun w u h => ⟨fun d hd => (Function.update_of_ne (fun e : d = g => hg (e ▸ hd)) _ _).trans (h.gs d hd), h.fe, h.av, h.sr, h.rt, h.al, h.mid⟩⟩
   exact F.prob_le _ (A := fun u => seedNode u = x) (mass_seed x)
 
 theorem site_hidden {s : Site} (hs : ¬ Disclosed sd sw (.inr s)) {A : BitVec 256 → Prop} {a : ℝ≥0∞} (hA : Pr[A | $ᵗ BitVec 256] ≤ a) :
@@ -205,7 +205,7 @@ theorem site_hidden {s : Site} (hs : ¬ Disclosed sd sw (.inr s)) {A : BitVec 25
   classical
   have F : Gen.Free (Seen sd sw w0) (fun w => w.av s) fun w u => { w with av := Function.update w.av s u } :=
     ⟨fun w u => Function.update_self .., fun w u u' => by simp only [Function.update_idem], fun w => by simp only [Function.update_eq_self],
-      fun w u h => ⟨h.gs, h.fe, fun d hd => (Function.update_of_ne (fun e : d = s => hs (e ▸ hd)) _ _).trans (h.av d hd), h.sr, h.rt, h.al⟩⟩
+      fun w u h => ⟨h.gs, h.fe, fun d hd => (Function.update_of_ne (fun e : d = s => hs (e ▸ hd)) _ _).trans (h.av d hd), h.sr, h.rt, h.al, h.mid⟩⟩
   exact F.prob_le _ hA
 
 /-- Two hidden sites are independent. -/
@@ -214,12 +214,22 @@ theorem sites_hidden {s t : Site} (hne : s ≠ t) (hs : ¬ Disclosed sd sw (.inr
     Pr[fun w => A (w.av s) ∧ B (w.av t) | rem sd sw w0] ≤ a * b := by
   classical
   have F : Gen.Free (Seen sd sw w0) (fun w => (w.av s, w.av t)) fun w u => { w with av := Function.update (Function.update w.av s u.1) t u.2 } := by
-    refine ⟨fun w u => ?_, fun w u u' => ?_, fun w => ?_, fun w u h => ⟨h.gs, h.fe, fun d hd => ?_, h.sr, h.rt, h.al⟩⟩
+    refine ⟨fun w u => ?_, fun w u u' => ?_, fun w => ?_, fun w u h => ⟨h.gs, h.fe, fun d hd => ?_, h.sr, h.rt, h.al, h.mid⟩⟩
     · dsimp only; rw [Function.update_of_ne hne, Function.update_self, Function.update_self]
     · dsimp only; rw [Function.update_comm hne, Function.update_idem, Function.update_comm hne.symm, Function.update_idem]
     · dsimp only; rw [Function.update_eq_self, Function.update_eq_self]
     · dsimp only
       rw [Function.update_of_ne (fun e : d = t => ht (e ▸ hd)), Function.update_of_ne (fun e : d = s => hs (e ▸ hd))]; exact h.av d hd
   exact F.pair_le _ hA hB
+
+
+/-- The fold answer of a doubled leaf whose inputs are not all shown. -/
+theorem mid_hidden {m : MidN} (hs : ¬ InOpen sd sw m.site) {A : BitVec 256 → Prop} {a : ℝ≥0∞} (hA : Pr[A | $ᵗ BitVec 256] ≤ a) :
+    Pr[fun w => A (w.mid m) | rem sd sw w0] ≤ a := by
+  classical
+  have F : Gen.Free (Seen sd sw w0) (fun w => w.mid m) fun w u => { w with mid := Function.update w.mid m u } :=
+    ⟨fun w u => Function.update_self .., fun w u u' => by simp only [Function.update_idem], fun w => by simp only [Function.update_eq_self],
+      fun w u h => ⟨h.gs, h.fe, h.av, h.sr, h.rt, h.al, fun d hd => (Function.update_of_ne (fun e : d = m => hs (e ▸ hd)) _ _).trans (h.mid d hd)⟩⟩
+  exact F.prob_le _ hA
 
 end ShrincsGolfCandidate.S2769.Red.PkE

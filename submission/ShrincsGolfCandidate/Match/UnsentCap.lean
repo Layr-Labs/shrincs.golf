@@ -21,7 +21,7 @@ open ShrincsGolfCandidate.S2795.Budgets (OnlyQueries onlyQueries_pure onlyQuerie
 open scoped BigOperators ENNReal
 
 open ShrincsGolfCandidate.S2769.Red
-open ShrincsGolfCandidate.S2769.Red.PkACD (finite_sTree splitTab splitPlant SiteTab StartTab finite_siteTab finite_startTab finite_srchTab)
+open ShrincsGolfCandidate.S2769.Red.PkACD (finite_sTree splitTab splitPlant SiteTab StartTab finite_siteTab finite_startTab finite_srchTab MidTab finite_midTab)
 open ShrincsGolfCandidate.S2769.Security (ofQ)
 open ShrincsGolfCandidate.S2795.Red (CtrN ctrN finite_bitVec256)
 open ShrincsGolfCandidate.S2795.BudF (pr pr_mono pr_or_le pr_equiv pr_prod sum_div_card_le rAt_inj pr_tableDraw)
@@ -55,11 +55,12 @@ theorem trees_tab (hI : Pr[fun w : Plant => ¬ TreesOk w.sr | $ᵗ Plant] ≤ of
   have : Finite SecretKey := finite_bitVec256
   have : Finite Message := finite_bitVec256
   have : Nonempty CoefTab := ⟨fun _ _ => ⟨0, pF_pos⟩⟩
-  let _ : Fintype (PrfTab × SiteTab × BitVec 256 × MsgTab × CtrTab) := Fintype.ofFinite _
-  let _ : Fintype (SecretKey × StartTab × SiteTab × BitVec 256) := Fintype.ofFinite _
-  let e1 : HTab ≃ SrchTab × (PrfTab × SiteTab × BitVec 256 × MsgTab × CtrTab) := splitTab.trans
+  have := finite_midTab
+  let _ : Fintype (PrfTab × SiteTab × BitVec 256 × MidTab × MsgTab × CtrTab) := Fintype.ofFinite _
+  let _ : Fintype (SecretKey × StartTab × SiteTab × BitVec 256 × MidTab) := Fintype.ofFinite _
+  let e1 : HTab ≃ SrchTab × (PrfTab × SiteTab × BitVec 256 × MidTab × MsgTab × CtrTab) := splitTab.trans
     ⟨fun x => (x.2.2.1, x.1, x.2.1, x.2.2.2), fun x => (x.2.1, x.2.2.1, x.1, x.2.2.2), fun _ => rfl, fun _ => rfl⟩
-  let e2 : Plant ≃ SrchTab × (SecretKey × StartTab × SiteTab × BitVec 256) := splitPlant.trans
+  let e2 : Plant ≃ SrchTab × (SecretKey × StartTab × SiteTab × BitVec 256 × MidTab) := splitPlant.trans
     ⟨fun x => (x.2.2.2.1, x.1, x.2.1, x.2.2.1, x.2.2.2.2), fun x => (x.2.1, x.2.2.1, x.2.2.2.1, x.1, x.2.2.2.2), fun _ => rfl, fun _ => rfl⟩
   have h1 := pr_part e1 fun sr => ¬ TreesOk sr
   have h2 := pr_part e2 fun sr => ¬ TreesOk sr
@@ -73,6 +74,12 @@ theorem finite_range {ι : Type} [Finite ι] (f : ι → Query) : (Set.range f).
 theorem finite_pair : Finite (RVal × Message) := by
   have : Finite Message := finite_bitVec256
   infer_instance
+/-- Salts `r + i` of the signer differ for different `i < 2^26` (salt of `SALT_BITS` bits). -/
+theorem rAtM_inj26 {r : MRVal} {i j : Nat} (hi : i < 2 ^ 26) (hj : j < 2 ^ 26) (h : rAtM r i = rAtM r j) : i = j := by
+  unfold rAtM at h
+  have h := congrArg BitVec.toNat (add_left_cancel h)
+  have b : (2 : Nat) ^ 26 < 2 ^ SALT_BITS := by decide
+  rwa [BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (hi.trans b), Nat.mod_eq_of_lt (hj.trans b)] at h
 /-- All digest calls. -/
 noncomputable def Qm : Finset Query := (@Set.finite_range _ _ (fun x : RVal × Message => wireHMsg x.1 x.2) finite_pair).toFinset
 theorem mem_hmsg (r : RVal) (m : Message) : wireHMsg r m ∈ Qm := (Set.Finite.mem_toFinset _).2 ⟨(r, m), rfl⟩
@@ -145,7 +152,7 @@ variable (D : Finset Query) (hD : Qm ⊆ D) (a : Free → TimeN → BitVec 256) 
 noncomputable def placesOf [Fintype Low] [Fintype WotsLeaf] : Places (Hi D) where
   own := ownH D
   Fail g w := wordsH D a g w = none
-  pm m i := .inr (.inr ⟨wireHMsg (rAt (rOfAns (pm m)) i) m, hD (mem_hmsg _ _)⟩)
+  pm m i := .inr (.inr ⟨wireHMsg (widen (rAtM (rOfAnsM (pm m)) i)) m, hD (mem_hmsg _ _)⟩)
   t3 := l3CarryOf (joinS a fun _ _ => 0)
   own_inj {w w' x} h h' := by
     rcases x with x | x | x
@@ -154,7 +161,7 @@ noncomputable def placesOf [Fintype Low] [Fintype WotsLeaf] : Places (Hi D) wher
     · exact absurd h id
   reads h := by rw [reads_H D a h]
   fail_le := fail_H D a
-  pm_inj hi hj e := rAt_inj hi hj (wireHMsg_inj (congrArg Subtype.val (Sum.inr.inj (Sum.inr.inj e)))).1
+  pm_inj hi hj e := rAtM_inj26 hi hj (ShrincsGolfCandidate.S2769.widen_inj (wireHMsg_inj (congrArg Subtype.val (Sum.inr.inj (Sum.inr.inj e)))).1)
   ne _ _ _ h := h
   t3_lt := l3_lt _
 
@@ -171,7 +178,7 @@ theorem bad_of [Fintype Low] [Fintype WotsLeaf] (sk : SecretKey) (hZ : ∀ (t : 
     rw [← words_hi D t g]; rfl
   have h3 : l3CarryOf t.sr = (placesOf D hD (fun x => t.sr x.1) fun m => t (.msg m)).t3 :=
     (congrArg l3CarryOf (joinS_self t.sr)).symm.trans (l3_join _ _ _)
-  have hA : (List.range' 0 M_FTS).map (fun i => extend D ∅ g (wireHMsg (rAt (rOfAns (t (.msg m))) i) m)) =
+  have hA : (List.range' 0 M_FTS).map (fun i => extend D ∅ g (wireHMsg (widen (rAtM (rOfAnsM (t (.msg m))) i)) m)) =
       ((placesOf D hD (fun x => t.sr x.1) fun m => t (.msg m)).mq m).map (hiOf D t g) := by
     rw [Places.mq, List.map_map]
     refine List.map_congr_left fun i _ => ?_
@@ -180,7 +187,7 @@ theorem bad_of [Fintype Low] [Fintype WotsLeaf] (sk : SecretKey) (hZ : ∀ (t : 
     rw [h3]; exact funext fun u => propext (exists_congr fun gd => and_congr Iff.rfl (forall_congr' fun l => not_congr (hW _)))
   have hs := eval_sign sk t (extend D ∅ g) hT (hZ t _) m
   rw [hb] at hs
-  have link := run_link (W := wordsT t) (decodeHMsgTarget (l3CarryOf t.sr)) (fun i => extend D ∅ g (wireHMsg (rAt (rOfAns (t (.msg m))) i) m)) M_FTS 0 0 [] [] ∅ (Nat.zero_le _)
+  have link := run_link (W := wordsT t) (decodeHMsgTarget (l3CarryOf t.sr)) (fun i => extend D ∅ g (wireHMsg (widen (rAtM (rOfAnsM (t (.msg m))) i)) m)) M_FTS 0 0 [] [] ∅ (Nat.zero_le _)
     ⟨fun _ hp => absurd hp List.not_mem_nil, fun _ hp => absurd hp List.not_mem_nil, fun _ hp => absurd hp (Finset.notMem_empty _),
       fun _ hp => absurd hp (Finset.notMem_empty _)⟩ hs.symm
   rw [hA, hG] at link
@@ -197,10 +204,11 @@ theorem caps_le [Fintype HTab] (sk : SecretKey) (hZ : ∀ (t : HTab) (base : Has
   have : Finite Message := finite_bitVec256
   let _ : Fintype WotsLeaf := Fintype.ofFinite _
   let _ : Fintype Low := Fintype.ofFinite _
-  let _ : Fintype (PrfTab × SiteTab × (Free → TimeN → BitVec 256) × BitVec 256 × MsgTab) := Fintype.ofFinite _
-  let e : HTab × (D → BitVec 256) ≃ (PrfTab × SiteTab × (Free → TimeN → BitVec 256) × BitVec 256 × MsgTab) × (Hi D → BitVec 256) :=
-    ⟨fun x => ((fun c => x.1 (.prf c), fun s => x.1 (.site s), fun y => x.1.sr y.1, x.1 .root, fun m => x.1 (.msg m)), hiOf D x.1 x.2),
-      fun x => (PkACD.tabOf x.1.1 x.1.2.1 (joinS x.1.2.2.1 fun y i => x.2 (.inl (y, i))) x.1.2.2.2.1 x.1.2.2.2.2 fun w c => x.2 (.inr (.inl (w, c))), fun d => x.2 (.inr (.inr d))),
+  have := finite_midTab
+  let _ : Fintype (PrfTab × SiteTab × (Free → TimeN → BitVec 256) × (BitVec 256 × MidTab) × MsgTab) := Fintype.ofFinite _
+  let e : HTab × (D → BitVec 256) ≃ (PrfTab × SiteTab × (Free → TimeN → BitVec 256) × (BitVec 256 × MidTab) × MsgTab) × (Hi D → BitVec 256) :=
+    ⟨fun x => ((fun c => x.1 (.prf c), fun s => x.1 (.site s), fun y => x.1.sr y.1, (x.1 .root, fun m => x.1 (.mid m)), fun m => x.1 (.msg m)), hiOf D x.1 x.2),
+      fun x => (PkACD.tabOf x.1.1 x.1.2.1 (joinS x.1.2.2.1 fun y i => x.2 (.inl (y, i))) x.1.2.2.2.1.1 x.1.2.2.2.1.2 x.1.2.2.2.2 fun w c => x.2 (.inr (.inl (w, c))), fun d => x.2 (.inr (.inr d))),
       fun x => Prod.ext (by
         funext k
         cases k with
@@ -212,7 +220,7 @@ theorem caps_le [Fintype HTab] (sk : SecretKey) (hZ : ∀ (t : HTab) (base : Has
         · exact congrFun (joinS_low x.1.2.2.1 (fun y i => x.2 (.inl (y, i))) y.2) i
         · rfl
         · rfl)⟩
-  let Q : (PrfTab × SiteTab × (Free → TimeN → BitVec 256) × BitVec 256 × MsgTab) × (Hi D → BitVec 256) → Prop := fun y =>
+  let Q : (PrfTab × SiteTab × (Free → TimeN → BitVec 256) × (BitVec 256 × MidTab) × MsgTab) × (Hi D → BitVec 256) → Prop := fun y =>
     ∃ m, (placesOf D hD y.1.2.2.1 y.1.2.2.2.2).Cap m y.2 ∨ (placesOf D hD y.1.2.2.1 y.1.2.2.2.2).NoGood m y.2
   refine (pr_mono (Q := fun x => Q (e x)) fun x ⟨hT, m, hm⟩ => ⟨m, bad_of D hD sk hZ x.1 x.2 hT m hm⟩).trans ((pr_equiv e Q).le.trans ?_)
   rw [pr_prod]

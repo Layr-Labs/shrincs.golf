@@ -176,7 +176,7 @@ include hS hc hf hw hb h1
 /-- **The top tree when signing.** -/
 theorem top60 : Pays S' (ENNReal.ofReal (zR 3744996)) c t k (nodes 3 + X 3) := by
   obtain ⟨p1, -, p3, -, p5, p6⟩ := pays3
-  have hR : Mo merkleNodeOf rsd (zR 3744996) (shp t) 1 ≤ (19164376260842254433 : ℕ) / S := by
+  have hR : Mo merkleNodeOf rsd (zR 3744996) (shp t) 1 ≤ (19154602660110092821 : ℕ) / S := by
     obtain ⟨n, l, r, hj, a1, a2, a3, a4⟩ := fits_ok fit3.1
     have hb := hb.bal
     rw [ht, hj] at hb ⊢
@@ -187,7 +187,7 @@ theorem top60 : Pays S' (ENNReal.ofReal (zR 3744996)) c t k (nodes 3 + X 3) := b
 /-- **The top tree in keygen.** -/
 theorem key60 : Pays S' (ENNReal.ofReal (zR 395263)) c t k (nodes 3 + XK) := by
   obtain ⟨-, p2, -, p4, p5, p6⟩ := pays3
-  have hR : Mo merkleNodeOf rsd (zR 395263) (shp t) 1 ≤ (26506828250875212235 : ℕ) / S := by
+  have hR : Mo merkleNodeOf rsd (zR 395263) (shp t) 1 ≤ (26378851621439601457 : ℕ) / S := by
     obtain ⟨n, l, r, hj, a1, a2, a3, a4⟩ := fits_ok fit3.2
     have hb := hb.bal
     rw [ht, hj] at hb ⊢

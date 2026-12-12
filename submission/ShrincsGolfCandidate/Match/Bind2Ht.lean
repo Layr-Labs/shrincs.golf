@@ -87,7 +87,9 @@ inductive Strike (h : Hash) (v : Vals) (sd : List GoodDigest) (sw : SWords) (sc 
       (bad : ¬ (x = v.cv l (htTree l p.nat) (p.leafAt l) c st ∧ t = pairOf (lowEnds v l (htTree l p.nat) (p.leafAt l)) (foldIx l c st) ∧
         Kn sw l (htTree l p.nat) (p.leafAt l) c st))
   | leaf (l : Nat) (p : HTPos) (xs : List Node) (hl : l < 4) (hn : xs.length = 3) (hq : Q (wireFoldLeaf l (htTree l p.nat) (p.leafAt l) xs))
-      (hit : merkleNodeOf (h (wireFoldLeaf l (htTree l p.nat) (p.leafAt l) xs)) = v.nd l (htTree l p.nat) (shallow l (p.leafAt l)) (leafIdx l (p.leafAt l)))
+      (rep : DBL l = true → Q (wireLeaf2 l (htTree l p.nat) (p.leafAt l) (h (wireFoldLeaf l (htTree l p.nat) (p.leafAt l) xs))))
+      (hit : leafVal h l (htTree l p.nat) (p.leafAt l) (h (wireFoldLeaf l (htTree l p.nat) (p.leafAt l) xs)) =
+        v.nd l (htTree l p.nat) (shallow l (p.leafAt l)) (leafIdx l (p.leafAt l)))
       (bad : ¬ (xs = highEnds v l (htTree l p.nat) (p.leafAt l) ∧ (sw l (htTree l p.nat) (p.leafAt l)).isSome))
   /-- The node above two leaves, with its nonce. -/
   | low (l : Nat) (p : HTPos) (n : Nat) (a b : Node) (hl : l < 4) (hn : n < 128)
@@ -122,7 +124,7 @@ inductive Strike (h : Hash) (v : Vals) (sd : List GoodDigest) (sw : SWords) (sc 
       (hq : Q (wireBgsNode p.nat r o (d + 1) i a b)) (hit : chainNodeOf (h (wireBgsNode p.nat r o (d + 1) i a b)) = v.ed p.nat r o d i 0)
       (bad : ¬ (EOk v sd p r o (d + 1) (2 * i) (cap r (d + 1)) a ∧ EOk v sd p r o (d + 1) (2 * i + 1) (cap r (d + 1)) b))
   /-- Root of round-0 owner `o`, with its nonce. -/
-  | owner (p : HTPos) (o n : Nat) (t : Node × Node) (ho : o < p.U) (hn : n < 128) (hq : Q (wireRootN p.nat o n t.1 t.2))
+  | owner (p : HTPos) (o n : Nat) (t : Node × Node) (ho : o < p.U) (hn : n < 256) (hq : Q (wireRootN p.nat o n t.1 t.2))
       (hit : merkleNodeOf (h (wireRootN p.nat o n t.1 t.2)) = v.tr p.nat 0 o) (bad : ¬ (n = v.rn p.nat o ∧ TopOk v sd p 0 o t))
   /-- Node `i` at height `k + 1` of the tree over the round-0 owners. -/
   | top (p : HTPos) (k i : Nat) (a b : Node) (hk : k + 1 < p.uLog) (hi : i < 2 ^ (p.uLog - 1 - k)) (hq : Q (wireBgsMerkle p.nat k i a b))
@@ -228,6 +230,10 @@ theorem fold_back (hn : ¬ Strike h v sd sw sc Q) {l : Nat} (hl : l < 4) (p : HT
 theorem fold_shape {l : Nat} (hl : l < 4) : foldA l + 3 = htL l ∧ 9 ≤ foldM l ∧ foldA l ≤ 2 * foldM l ∧ foldM l ≤ htW l - 1 := by
   interval_cases l <;> decide
 
+theorem within_leafFinM {Q : Query → Prop} {l tree lf : Nat} {a : BitVec 256} (hw : Within h Q (leafFinM l tree lf a)) :
+    DBL l = true → Q (wireLeaf2 l tree lf a) := fun hd => by
+  unfold leafFinM at hw; rw [hd, cond_true, within_bind, within_hQuery] at hw; exact hw.1
+
 /-- **The folded leaf read backwards.** The leaf hash gives the honest node, no call strikes, and the word keeps the rule: every sent value is the honest
 one, and the signed word makes it known. -/
 theorem leaf_back (hn : ¬ Strike h v sd sw sc Q) {l : Nat} (hl : l < 4) (p : HTPos) {ds : List Nat} (hds : ∀ c, ds.getD c 0 ≤ htW l - 1) (hr : FoldOK l ds)
@@ -237,8 +243,8 @@ theorem leaf_back (hn : ¬ Strike h v sd sw sc Q) {l : Nat} (hl : l < 4) (p : HT
     x c = v.cv l (htTree l p.nat) (p.leafAt l) c (htW l - 1 - ds.getD c 0) ∧ Kn sw l (htTree l p.nat) (p.leafAt l) c (htW l - 1 - ds.getD c 0) := by
   obtain ⟨hA, hM, hAM, -⟩ := fold_shape hl
   rw [foldLeafM, within_bind, within_bind, within_bind, within_hQuery] at hw
-  rw [foldLeafM, evalWithAnswerFn_bind, evalWithAnswerFn_bind, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_pure] at hit
-  obtain ⟨w1, w2, w3, -⟩ := hw
+  rw [foldLeafM, evalWithAnswerFn_bind, evalWithAnswerFn_bind, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, eval_leafFinM] at hit
+  obtain ⟨w1, w2, w3, w4⟩ := hw
   have e1 : evalWithAnswerFn h (lowM l (htTree l p.nat) (p.leafAt l) ds x) = (List.range (foldA l)).map fun c =>
       evalWithAnswerFn h (htChainM l (htTree l p.nat) (p.leafAt l) c (htW l - 1 - ds.getD c 0) (ds.getD c 0) (x c)) := by rw [lowM, eval_seqM_range]
   generalize hes : evalWithAnswerFn h (lowM l (htTree l p.nat) (p.leafAt l) ds x) = es at *
@@ -248,7 +254,7 @@ theorem leaf_back (hn : ¬ Strike h v sd sw sc Q) {l : Nat} (hl : l < 4) (p : HT
   -- the leaf hash binds the 3 absorbing ends
   obtain ⟨t1, hs⟩ : _ ∧ _ := by
     by_contra hb
-    exact hn (.leaf l p _ hl (by rw [e2]; simp) w3 hit hb)
+    exact hn (.leaf l p _ hl (by rw [e2]; simp) w3 (within_leafFinM w4) hit hb)
   rw [e2, highEnds, List.map_inj_left] at t1
   have high := fun j (hj : j < 3) => fold_back hn hl p (c := foldA l + j) (by omega) (by omega) (by rw [e1]; simp) _ _ _ (Nat.sub_add_cancel (hds _)) (within_seqM w2 j hj)
     (t1 j (List.mem_range.2 hj)) hs
@@ -344,9 +350,14 @@ theorem top_back (hn : ¬ Strike h v sd sw sc Q) (p : HTPos) (sg : ParsedSig) (a
   have e0 : idx / 2 = 0 := Nat.div_eq_of_lt htop
   exact order_back (f := fun i x => x = v.nd l (htTree l p.nat) (htHeight l - 1) i) (by rw [e0]; exact key.1) (by rw [e0]; exact key.2)
 
-theorem non_lt {sg : ParsedSig} (he : Encodable sg) (t : Nat) : sg.non t < 128 := by
+theorem non_lt {sg : ParsedSig} (he : Encodable sg) {t : Nat} (ht4 : t < 4) : sg.non t < 128 := by
   unfold ParsedSig.non; split_ifs with ht
-  · exact (he.2.1 ⟨t, ht⟩).trans (mNonce_lt t ht)
+  · exact (he.2.1 ⟨t, ht⟩).trans (mNonce_lt t ht4)
+  · decide
+/-- The few-time top's nonce sits in `idx1` (`wireRootN`). -/
+theorem non_lt4 {sg : ParsedSig} (he : Encodable sg) : sg.non 4 < 256 := by
+  unfold ParsedSig.non; split_ifs with ht
+  · exact (he.2.1 ⟨4, ht⟩).trans mNonce_lt4
   · decide
 
 /-- **One layer read backwards.** -/
@@ -386,7 +397,7 @@ theorem layer_back2 (hn : ¬ Strike h v sd sw sc Q) (hv : ∀ l tree lf ds, sw l
   -- the node with the nonce
   obtain ⟨hnon, n1, n2⟩ : _ ∧ _ ∧ _ := by
     by_contra hb
-    exact hn (.low l p _ _ _ hl (non_lt he l) w3 c1 hb)
+    exact hn (.low l p _ _ _ hl (non_lt he hl) w3 c1 hb)
   obtain ⟨hleaf, e0⟩ := order_back (f := fun i x => x = v.nd l (htTree l p.nat) (shallow l (p.leafAt l)) i) n1 n2
   -- the chains
   have hch := fun c (hc : c < htL l) => leaf_back hn hl p (wotsOK_getD hds) hr w1 hleaf hc

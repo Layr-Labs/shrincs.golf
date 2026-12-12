@@ -135,7 +135,7 @@ theorem dom_offer (seed : BitVec 128) (gd : GoodDigest) (sib : Node) : Dom h (ft
   rcases x with ⟨tops, g, eds⟩
   exact Dom.bind (J.2 h gd.pos tops _) fun _ => Dom.rfl
 include R J
-theorem dom_attempt (seed : BitVec 128) (t3 : Scheme.Top) (r : RVal) (gd : GoodDigest) : Dom h (signAttemptS S U seed t3 r gd) (signAttemptS searchM (askU fullU) seed t3 r gd) := by
+theorem dom_attempt (seed : BitVec 128) (t3 : Scheme.Top) (r : MRVal) (gd : GoodDigest) : Dom h (signAttemptS S U seed t3 r gd) (signAttemptS searchM (askU fullU) seed t3 r gd) := by
   rw [signAttemptS_flat, signAttemptS_flat]
   refine Dom.bind Dom.rfl fun s0 => Dom.bind (dom_offer J h seed gd s0.nd) fun f => ?_
   rcases f with _ | ⟨f, d0⟩
@@ -148,7 +148,7 @@ theorem dom_attempt (seed : BitVec 128) (t3 : Scheme.Top) (r : RVal) (gd : GoodD
   · exact Dom.rfl
   refine Dom.bind Dom.rfl fun s3 => Dom.bind (dom_treeU J h seed _ (by decide) _ _ _ _) fun x => ?_
   rcases x with c | ⟨o2, d3⟩ <;> exact Dom.rfl
-theorem dom_loop (seed : BitVec 128) (msg : Message) (t3 : Scheme.Top) (r0 : RVal) : ∀ fuel trial rej b3 b2,
+theorem dom_loop (seed : BitVec 128) (msg : Message) (t3 : Scheme.Top) (r0 : MRVal) : ∀ fuel trial rej b3 b2,
     Dom h (signLoopS S U seed msg t3 r0 fuel trial rej b3 b2) (signLoopS searchM (askU fullU) seed msg t3 r0 fuel trial rej b3 b2)
   | 0, _, _, _, _ => Dom.rfl
   | fuel + 1, trial, rej, b3, b2 => by
@@ -342,7 +342,7 @@ theorem verifyLimitS {layout : Layout} {image : Program → Riscv.Image}
   decide
 
 /-- **The certificate** from the three programs, if they use the searches `S` and `U`. -/
-theorem certificate_of_programs {layout : Layout} {image : Program → Riscv.Image} {C : Nat} (R : SearchRef S) (J : JointRef U)
+theorem certificate_of_programs (hW : KeyW.Security.WinBill94) {layout : Layout} {image : Program → Riscv.Image} {C : Nat} (R : SearchRef S) (J : JointRef U)
     (H : ∀ sk msg, V zSign (signIdealS S U sk msg) ∅ ≤ 2 ^ 16) (K : ∀ sk, V Match2769.zKey (keygenIdealS S sk) ∅ ≤ 2 ^ 16)
     (hadm : (sub69 layout image).Admission) (hok : ∀ p, ProgOkS S U layout image p) (hcyc : (sub69 layout image).VerificationCycles C)
     (hclim : C ≤ S_BYTES * VERIFICATION_CYCLES_PER_BYTE) : ShrincsGolf.Certificate (sub69 layout image) C :=
@@ -354,7 +354,7 @@ theorem certificate_of_programs {layout : Layout} {image : Program → Riscv.Ima
     verificationCycles := hcyc
     verificationCycleLimit := hclim
     verificationCompressionLimit := verifyLimitS hcomp
-    security := security_of_ideal (sub := sub69 layout image) (ideal := idealProgram) ideal_secure66 href fun h p i =>
+    security := security_of_ideal (sub := sub69 layout image) (ideal := idealProgram) (ideal_secure66 hW) href fun h p i =>
       (dom_program R J h p i).2.trans (hok p h i).2.2.1.ge
     termination := fun h p i => (hok p h i).2.2.2 }
 

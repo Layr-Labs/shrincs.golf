@@ -1,6 +1,7 @@
 import ShrincsGolf
 import ShrincsGolfCandidate.Match.NumParam
 import ShrincsGolfCandidate.S2795.Sheet
+import ShrincsGolfCandidate.Match.SkelParams
 /-! Size, verify calls, keygen, codes, carries, digest, charges, failure tails and completeness of the parameters in `NumParam`.
 Same statements as in `S2795/Sheet.lean` and the files named at each theorem, which hold them for the old parameters. From the old sheet
 only functions and tables without a design parameter are used. -/
@@ -9,7 +10,9 @@ set_option exponentiation.threshold 100000000
 set_option linter.all false
 namespace Match2769
 open ShrincsGolf
-open ShrincsGolfCandidate.S2795.Sheet (coef FS prf slot LD)
+open ShrincsGolfCandidate.S2795.Sheet (coef FS prf slot)
+/-- Tape length of the digest game: lifetime and early cap of the salt of `SkelParams`. -/
+def LD : Nat := ShrincsGolfCandidate.S2795.LIFETIME + ShrincsGolfCandidate.S2769.EARLY_CAPM
 
 /-! ### Trees and codes -/
 /-- `Pos.tree_full`; matched siblings also need whole pairs of leaves below every nonce node. -/
@@ -60,27 +63,28 @@ theorem acc_nat : 2^RAW * base * 255^12 * (Q2 * K_MSG) = Z * (2^52 * 255^15) * (
 
 /-! ### Size -/
 /-- Remainders of the carried nodes: `CorrectWire:128,131`. The top sibling has lost its matched bits. -/
-theorem carried : A * 2^(120 - (mb.getD 3 []).getD 0 0) ≤ T_MSG * (THI * 2^TLO) ∧ ∀ l < 4, A * 2^120 ≤ CT l * (CHI l * 2^CLO l) := by decide +kernel
+theorem carried : A * 2^(120 - (mb.getD 3 []).getD 0 0) ≤ T_MSG * (THI * 2^TLO) ∧ ∀ l < 4, ShrincsGolfCandidate.S2769.LEAF_RADIX l ≤ CT l * (CHI l * 2^CLO l) := by decide +kernel
 /-- Bits that the path of tree `i` leaves out. -/
 def out (i : Nat) : Nat := (mb.getD i []).sum
 /-- Raw bits: salt, 133 chain values, the path nodes sent in full width less the matched bits (8, 9, 8, and 7 of layer 3), the few-time top, carried remainders. -/
-def rawBits : Nat := 97 + 121*133 + (120*8 - out 0) + (120*9 - out 1) + (120*8 - out 2) + (120*7 - (out 3 - (mb.getD 3 []).getD 0 0)) + (120*4 - out 4) +
+def rawBits : Nat := 94 + 121*133 + (120*8 - out 0) + (120*9 - out 1) + (120*8 - out 2) + (120*7 - (out 3 - (mb.getD 3 []).getD 0 0)) + (120*4 - out 4) +
   TLO + (CLO 0 + CLO 1 + CLO 2 + CLO 3)
 /-- Radices of the small part: guard, 132 chain values, 36 nodes, nonces, top digits. No counter is sent. -/
 def small : Nat := H1 * A^132 * A^(8+9+8+7+4) * (R 0 * R 1 * R 2 * R 3 * R 4) * (THI * CHI 0 * CHI 1 * CHI 2 * CHI 3)
-/-- **Size**: 0.03 bit to spare, and one byte less does not fit. -/
-theorem wire : 2^rawBits * small * 101 ≤ 2^(8*SZ) * 100 ∧ ¬ 2^rawBits * small ≤ 2^(8*(SZ-1)) := by decide +kernel
+/- [w58] `wire` of this older sheet (stale nonce ranges R 11/10/10/12/114 and few-time top layout) is removed: it is
+   referenced by no declaration and false at SZ 2,757; the size claim of the tree is `Next60.wire` (holds at 2,757) and
+   `SkelParams.smallRad_prod` / `wire_bits` (used). -/
 /-- A route with more owners has more top levels and less hypertree path, so no route sends more bits; every route sends the same number of bits; matched bits and nonce ranges agree. -/
 theorem routes : (mb.getD 5 []).sum ≥ out 4 ∧ (mb.getD 6 []).sum ≥ out 4 ∧ mb.length = 7 ∧ ls.length = 7 ∧
   (∀ i < 7, (mb.getD i []).length = (ls.getD i []).length ∧ (mb.getD i []).getLastD 1 = if i < 4 then 0 else 3) ∧ (∀ i < 4, (ls.getD i []).getLastD 0 ≤ R i ∧ (mb.getD i []).length + 1 = ht i) ∧
   (∀ i < 3, (ls.getD (4+i) []).getLastD 0 ≤ R 4) ∧ (∀ i < 5, R i < 2^7) := by decide +kernel
 
 /-! ### Calls of verify and keygen -/
-def verifyCalls : Nat := 2 + (40 + 37 + 12*34 + 47) + (9+10+9+9) + 4*1 + (V 0+V 1+V 2+V 3)
+def verifyCalls : Nat := 2 + (40 + 37 + 12*34 + 44) + (9+10+9+9) + 4*1 + (V 0+V 1+V 2+V 3)
 /-- **Verify calls** -/
-theorem verify : verifyCalls = 2262 ∧ verifyCalls * 5024 ≤ 4121 * SZ := by decide +kernel
+theorem verify : verifyCalls = 2258 ∧ verifyCalls * 5024 ≤ 4121 * SZ := by decide +kernel
 /-- Calls of a tree without the search. -/
-def tree (l : Nat) : Nat := N l * (L l * (w l - 1) + 1) + prf (N l) + (N l - 2)
+def tree (l : Nat) : Nat := N l * (L l * (w l - 1) + 1 + ShrincsGolfCandidate.S2769.dblN l) + prf (N l) + (N l - 2)
 def keygen : Nat := tree 3 + 1
 
 /-! ### Charges per hash call -/

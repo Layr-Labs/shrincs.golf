@@ -1,5 +1,5 @@
 import ShrincsGolfCandidate.Match.SkelCorrect
-import ShrincsGolfCandidate.Match.RedBillDet10
+import ShrincsGolfCandidate.Match.RedMain
 import ShrincsGolfCandidate.S2795.Budgets
 
 /-!

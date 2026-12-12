@@ -162,7 +162,7 @@ theorem crossSum_le (hT : TableFacts) {S : Finset HTPos} {P : Prm Salt GoodDiges
       fun i hi => cross_mean hT (sh_lt p) (by omega)
 
 theorem strong_second_cross (hT : TableFacts) (hF : FireFact) (S : Finset HTPos) (P : Prm Salt GoodDigest) (hP : IsKey S P) (hM : Sheet.Zm ≤ wgt S) :
-    Cov2Hyp P covL LIFETIME EARLY_CAP (ofQ m2C) :=
+    Cov2Hyp P covL LIFETIME EARLY_CAPM (ofQ m2C) :=
   qle Match2769.m2C_nums.1 (second_core hT hF hP (y := 1) (by decide) hM (Zw_le.trans hM) xM_nonneg (crossSum_le hT hP (Zw_le.trans hM)))
 
 theorem weak_facts_cross (hT : TableFacts) (hF : FireFact) : WFacts Sheet.Zw (ofQ (3 * Sheet.c)) (ofQ (5 * m2C)) := fun S P hP hM =>

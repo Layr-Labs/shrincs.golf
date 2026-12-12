@@ -9,15 +9,15 @@ import ShrincsGolfCandidate.Match.Machine.IfaceSign
 * Cycles: `cL` own cycles per entry that the lazy phase makes, and `c0` once. The second phase gets `W T t i` for a subtree `t` at node `i`, less `cL` for every entry that is already
   there, so no entry is paid twice. Both functions are free: the last file only checks the sum against `msCyc`.
 * `UseAt`: usable buckets. **A left child has one bucket** (`m2_mask`), a right child has buckets by its match bits.
-* The first clearing loop runs to 0x128000, so `MarkZ` holds after the entry. `Pd` comes from `top_pd`.
+* The first clearing loop runs to 0x130000, so `MarkZ` holds after the entry. `Pd` comes from `top_pd`.
 * **Changed 01:15:** `LazyTop` also ends with `Chg T (Sub 1) s u` (`Same` of SrLazy gives it), so that `MarkZ` survives the lazy phase.
 * `fit_search`: the result of `searchP` fits the shape, on every path.
 
 **Total that the top theorem needs (for `SrSum`)**, with `T` the table, `t` the tree, `cL = 206`, `c0 = 126`:
 
-`1364893 + c0 + wAll cL t + Top.twC T (2 * T.tip0 - 2) 2 + 74 * T.tip0 + frC t ≤ msCyc k`
+`1377181 + c0 + wAll cL t + Top.twC T (2 * T.tip0 - 2) 2 + 74 * T.tip0 + frC t ≤ msCyc k`
 
-`1364893`: entry. `frC t = 43 * (cap of the left child) + 72`: **`m2_root` makes up to one round of 43 cycles for every usable entry of node 2**, so a constant is not enough; 72 is for the moves at
+`1377181`: entry. `frC t = 43 * (cap of the left child) + 72`: **`m2_root` makes up to one round of 43 cycles for every usable entry of node 2**, so a constant is not enough; 72 is for the moves at
 the root and the return.
 -/
 
@@ -26,7 +26,7 @@ namespace ShrincsGolfCandidate.S2769.Machine.Sr
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795.Scheme (hQuery)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 
 /-! ### The two statements -/
 
@@ -38,7 +38,7 @@ def tot : PSt → Nat
 /-- Own cycles of `m2_root`, the moves at the root and the return. -/
 def frC : Tr → Nat
   | .tip _ => 0
-  | .join _ _ l _ => 48 * l.cap + 72
+  | .join _ _ l _ => 43 * l.cap + 72
 
 /-- All that a phase may write. -/
 abbrev Wr (T : Tab) : List (Nat × Nat) := WrB T
@@ -52,7 +52,7 @@ def EntT (T : Tab) (s : MachineState) : Nat → PSt → Prop
 abbrev UseAt := UseB
 abbrev ChgW := ChgB
 /-- Work arrays of the second phase and of the sort. -/
-def Wrk (a : Nat) : Prop := 0x118000 ≤ a ∧ a < 0x190000
+def Wrk (a : Nat) : Prop := 0x118000 ≤ a ∧ a < 0x190000 ∨ 0x58c000 ≤ a ∧ a < 0x5b8000
 
 /-- **Lazy phase.** -/
 def LazyTop (image : Image) (b : Word) (cL c0 : Nat) : Prop :=
@@ -66,15 +66,15 @@ def LazyTop (image : Image) (b : Word) (cL c0 : Nat) : Prop :=
         y.2.l.es.length = (y.2.s + 1) / 2 ∧ y.2.r.es.length = y.2.s / 2 ∧ Even tl y.2.l ∧ Even tr y.2.r ∧
         m = tot y.2.l + tot y.2.r ∧ κ ≤ cL * m + c0 ∧
         match y.2.q with
-        | [] => u.pc = ad b 112
+        | [] => u.pc = ad b 116
         | p :: _ => u.pc = ad b 67 ∧ u.getReg .x9 = BitVec.ofNat 64 T.tb ∧ u.getReg .x10 = BitVec.ofNat 64 p.1 ∧ u.getReg .x11 = BitVec.ofNat 64 p.2
 
 /-- **Second phase**, for every node below the root. `W T t i`: own cycles for the subtree `t` at node `i`, with the clearing of its buckets (`3 * zW`). -/
 def BatchTop (image : Image) (b : Word) (cL : Nat) (W : Tab → Tr → Nat → Nat) : Prop :=
-  ∀ (T : Tab) (c : Ctx) (t : Tr) (i k x : Nat) (st : PSt) (s : MachineState), TabOK T → Lim T → Env T s → T.Nd i → Fits T c t i k x → s.pc = ad b 114 → AtN T s i → MarkZ s →
+  ∀ (T : Tab) (c : Ctx) (t : Tr) (i k x : Nat) (st : PSt) (s : MachineState), TabOK T → Lim T → Env T s → T.Nd i → Fits T c t i k x → s.pc = ad b 118 → AtN T s i → MarkZ s →
     LazyAt T s t i st.es.length st → Even t st → Pd t st →
     Amt image s (batchP c t k x st) (W T t i - cL * tot st) fun u y κ m =>
-      Env T u ∧ RegsPreserved allClob s u ∧ MemEqOutside (Wr T) s u ∧ ChgW T (Sub i) s u ∧ u.pc = ad b 282 ∧ AtN T u i ∧ MarkZ u ∧
+      Env T u ∧ RegsPreserved allClob s u ∧ MemEqOutside (Wr T) s u ∧ ChgW T (Sub i) s u ∧ u.pc = ad b 304 ∧ AtN T u i ∧ MarkZ u ∧
       EntT T u i y.1 ∧ UseAt T u i y.1.es y.2.2 ∧ m + tot st ≤ t.hardAt ∧ κ + cL * tot st ≤ W T t i
 
 /-! ### The result fits, on every path -/

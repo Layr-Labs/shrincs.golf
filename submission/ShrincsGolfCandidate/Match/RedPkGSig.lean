@@ -119,7 +119,7 @@ theorem words_at {sd : List GoodDigest} (raw : CtrTab) {a b : Plant} (h : Seen s
 
 /-- E3. A signature depends on shown values only, once its digest is signed. -/
 theorem sigOf_seen {sd : List GoodDigest} (raw : CtrTab) {a b : Plant} (h : Seen sd (signedWords (wordsOf a.sr raw).words sd) a b) {g : GoodDigest} (hg : g ∈ sd)
-    (hW : AliveAt (wordsOf a.sr raw) g.pos) (r : RVal) : sigOf b (wordsOf b.sr raw) r g = sigOf a (wordsOf a.sr raw) r g := by
+    (hW : AliveAt (wordsOf a.sr raw) g.pos) (r : MRVal) : sigOf b (wordsOf b.sr raw) r g = sigOf a (wordsOf a.sr raw) r g := by
   have hs : ∀ l, signedWords (wordsOf a.sr raw).words sd (wotsLeafAt l g.pos) = some ((wordsOf a.sr raw (wotsLeafAt l g.pos)).getD (0, [])).2 := fun l => by
     obtain ⟨x, hx⟩ := Option.isSome_iff_exists.1 (hW l)
     rw [signedWords_at hg]; unfold CWords.words; rw [hx]; rfl

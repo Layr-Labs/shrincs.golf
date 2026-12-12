@@ -244,7 +244,7 @@ theorem ends_fwd (seed : BitVec 128) (l tree lf : Nat) (hl : l < 4) {ds : List N
     have hj := List.mem_range.1 hj
     rw [hx' (by omega)]
     exact high_end h seed _ _ _ _ (Nat.le_add_right _ _) (hds _)
-  rw [Scheme.Fold.foldLeafM, evalWithAnswerFn_bind, e1, evalWithAnswerFn_bind, e2, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_pure, leafN]
+  rw [Scheme.Fold.foldLeafM, evalWithAnswerFn_bind, e1, evalWithAnswerFn_bind, e2, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, Scheme.Fold.eval_leafFinM, leafN]
 
 attribute [local irreducible] decodeHWots auth0Join wireHWots restM in
 /-- The verifier's two checks pass. -/
@@ -268,7 +268,7 @@ theorem layer_fwd {seed : BitVec 128} {p : HTPos} {l : Nat} (hl : l < 4) {msg : 
       some (if l = 3 then ((0, 0), pkRootOf (h (wireHN 3 (htTree 3 p.nat) 0 8 0 (nodesOf q).1 (nodesOf q).2))) else (nodesOf q, 0)) := by
   have hds := wotsOK_getD (decode_spec hl hm.dec).1
   have hjoin : auth0Join l (sg.carried l) (auth0Strip l (leafN h seed l (htTree l p.nat) (p.leafAt l ^^^ 1))).2 = some (leafN h seed l (htTree l p.nat) (p.leafAt l ^^^ 1)) := by
-    rw [hs.rem, hm.path, List.getD_cons_zero]; exact auth0_join l (inMerkle_merkleNodeOf _)
+    rw [hs.rem, hm.path, List.getD_cons_zero]; exact auth0_join l (Scheme.Fold.inLeaf_leafVal _ _ _ _ _)
   have hends := ends_fwd h seed l (htTree l p.nat) (p.leafAt l) hl hds (x := fun c => sg.chainLike (1 + htChainOff l + c)) fun c hc => by rw [← hm.chains]; exact hs.chain c hc
   obtain ⟨nd, n1, n2⟩ := (path_fwd h hl (leafAt_lt p l hl) hm.pair).2.2.2 (sibOf p sg authTop l) (fun j hj cur ha => by
     have e := hs.sib j hj cur

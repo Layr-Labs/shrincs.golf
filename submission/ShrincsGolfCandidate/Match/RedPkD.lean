@@ -21,7 +21,7 @@ open ShrincsGolfCandidate.S2795.Red (eval_seqM_range getD_map_range map_finRange
 /-! ### Leaves -/
 
 /-- Hash `h` gives the circuit values `v` on the honest inputs. -/
-def SiteAgrees (h : Hash) (v : CircuitVals) : Prop := ∀ s, h (canonicalQuery v s) = v.av s
+def SiteAgrees (h : Hash) (v : CircuitVals) : Prop := ∀ s, siteAns h v s = v.av s
 
 /-- Coefficients of group `g`. -/
 def coefsAt (h : Hash) (sk : BitVec 128) (l tree g : Nat) : List Nat :=
@@ -80,7 +80,7 @@ theorem eval_htChainM (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (c
     rw [htChainM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery]
     have q : canonicalQuery v (.htF l tree lf ci ⟨st, by omega⟩) = wireF l.val tree.val lf.val ci.val st (labelNode v (chainLabel l tree lf ci st (by omega))) := by
       unfold canonicalQuery parents; dsimp only; rw [if_pos hc]; rfl
-    have e := ha (.htF l tree lf ci ⟨st, by omega⟩)
+    have e : h (canonicalQuery v (.htF l tree lf ci ⟨st, by omega⟩)) = _ := ha (.htF l tree lf ci ⟨st, by omega⟩)
     rw [q] at e
     rw [e]
     have ih := eval_htChainM l tree lf ci hc n (st + 1) (by omega)
@@ -103,7 +103,7 @@ theorem eval_foldChainM (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) 
       by_cases h1 : 2 * Scheme.Fold.foldIx l.val ci.val st + 1 < Fold.foldA l.val
       · rw [dif_pos h1, he _ h1]; rfl
       · rw [dif_neg h1, List.getD_eq_default _ _ (by omega), wireFold_zero]; rfl
-    have e := ha (.htF l tree lf ci ⟨st, by omega⟩)
+    have e : h (canonicalQuery v (.htF l tree lf ci ⟨st, by omega⟩)) = _ := ha (.htF l tree lf ci ⟨st, by omega⟩)
     rw [q] at e
     rw [e]
     have ih := eval_foldChainM l tree lf ci hc es hl he n (st + 1) (by omega)
@@ -164,9 +164,10 @@ theorem eval_htLeafM (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (co
     rw [Nat.zero_add] at e
     rw [← List.map_append, e, hA, ← List.range_eq_range', ← map_finRange, List.map_map]
     exact List.map_congr_left fun c _ => congrArg Prod.snd (hg c.val c.isLt)
-  have e := ha (.htLeaf l tree lf)
+  have e : Scheme.Fold.leafAns h l.val tree.val lf.val (h (canonicalQuery v (.htLeaf l tree lf))) = _ := ha (.htLeaf l tree lf)
   rw [q] at e
-  rw [htLeafM, evalWithAnswerFn_bind, h1, hes, evalWithAnswerFn_bind, h2, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, e, evalWithAnswerFn_pure, o]
+  rw [htLeafM, evalWithAnswerFn_bind, h1, hes, evalWithAnswerFn_bind, h2, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_bind,
+    Scheme.Fold.eval_leafFinM, Scheme.Fold.leafVal_eq, e, evalWithAnswerFn_pure, o]
   rfl
 
 theorem eval_htLeavesM (sk : BitVec 128) (l : Fin 4) (tree : TreeN l.val) (pre : Option Pre) (ds : List Nat) (hst : TreeStarts h sk v l tree)
@@ -218,7 +219,7 @@ end
 /-- `h` has the answers of `t` at the honest calls, except counter calls. -/
 structure Planted (sk : SecretKey) (t : HTab) (h : Hash) : Prop where
   prf : ∀ c, h (prfQuery (skSeedOf sk) c) = t (.prf c)
-  site : ∀ s, h (canonicalQuery t.vals s) = t (.site s)
+  site : ∀ s, siteAns h t.vals s = t (.site s)
   srch : ∀ (x : STree) (i : TimeN) (q : Query), (srchCalls t.vals (t.sr x) x)[i.val]? = some q → h q = t (.srch x i)
   root : h (rootQuery (rootPair t.sr).1 (rootPair t.sr).2) = t .root
 

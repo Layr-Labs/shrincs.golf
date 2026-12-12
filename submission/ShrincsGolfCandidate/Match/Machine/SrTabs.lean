@@ -1,4 +1,3 @@
-import Mathlib.Data.Nat.Bitwise
 import ShrincsGolfCandidate.Match.Machine.SrChain
 import ShrincsGolfCandidate.Match.Machine.SrBatchNode
 import ShrincsGolfCandidate.Match.Machine.IfaceSign
@@ -15,7 +14,7 @@ namespace ShrincsGolfCandidate.S2769.Machine.Sr
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
 set_option maxRecDepth 8000
 
@@ -37,8 +36,8 @@ structure RowP (k d : Nat) : Prop where
   bits : tN k d 3 = 2 ^ tB k d - 1
   b20 : tB k d ≤ 20
   cap1 : 1 ≤ tN k d 2
-  cap2 : tN k d 2 ≤ 8704
-  cap4 : 2 ≤ d → 2 * tN k d 2 ≤ 4096
+  cap2 : tN k d 2 ≤ 11264
+  cap4 : 2 ≤ d → 2 * tN k d 2 ≤ 6144
   room : 2 ^ d < tip0 k → 48 * tN k d 2 ≤ tN k d 1
   roomT : 24 * tN k 0 1 ≤ tN k d 1
   bk : 8 * 2 ^ tB k d ≤ 2 ^ tN k d 5
@@ -48,16 +47,21 @@ structure RowP (k d : Nat) : Prop where
   al4 : tL k d % 8 = 0
   al5 : tU k d % 8 = 0
   e0 : 0x190000 ≤ tE k d
-  e1 : tE k d + (tH k d - 2 ^ d) * tN k d 1 ≤ srTabLo
+  e1 : tE k d + (tH k d - 2 ^ d) * tN k d 1 ≤ srEntHi
   l0 : srTabLo ≤ tL k d
   lu : tL k d ≤ tU k d
   u1 : tU k d + (tH k d - 2 ^ d) * 2 ^ tN k d 5 ≤ srTabHi
   one : d = 1 → tU k d = tL k d
   two : 2 ≤ d → tL k d + (tH k d - 2 ^ d) * 2 ^ tN k d 5 ≤ tU k d
 
-theorem rowP_iff (k d : Nat) : RowP k d ↔ (tN k d 5 < 64 ∧ tN k d 3 = 2 ^ tB k d - 1 ∧ tB k d ≤ 20 ∧ 1 ≤ tN k d 2 ∧ tN k d 2 ≤ 8704 ∧ (2 ≤ d → 2 * tN k d 2 ≤ 4096) ∧
+/-- **Task 64, test values** (not the tree's row): lane E's matched bits on dc167b73 need a depth-1 cap of up to 10,745
+(bit (1,0)) and a deeper cap of up to 2,728 (bit (2,1), doubled list 5,456); task 39's target row needs 10,947 and 2,472.
+All pass the size rules `cap2` and `cap4` with the new arrays, and none passed the old ones. -/
+example : (10947 : Nat) ≤ 11264 ∧ 2 * (2728 : Nat) ≤ 6144 ∧ 2 * (2472 : Nat) ≤ 6144 ∧ ¬ ((10745 : Nat) ≤ 8704) ∧ ¬ (2 * (2728 : Nat) ≤ 4096) := by decide
+
+theorem rowP_iff (k d : Nat) : RowP k d ↔ (tN k d 5 < 64 ∧ tN k d 3 = 2 ^ tB k d - 1 ∧ tB k d ≤ 20 ∧ 1 ≤ tN k d 2 ∧ tN k d 2 ≤ 11264 ∧ (2 ≤ d → 2 * tN k d 2 ≤ 6144) ∧
     (2 ^ d < tip0 k → 48 * tN k d 2 ≤ tN k d 1) ∧ 24 * tN k 0 1 ≤ tN k d 1 ∧ 8 * 2 ^ tB k d ≤ 2 ^ tN k d 5 ∧ tN k d 1 % 8 = 0 ∧ tE k d % 8 = 0 ∧ 2 ^ tN k d 5 % 8 = 0 ∧ tL k d % 8 = 0 ∧
-    tU k d % 8 = 0 ∧ 0x190000 ≤ tE k d ∧ tE k d + (tH k d - 2 ^ d) * tN k d 1 ≤ srTabLo ∧ srTabLo ≤ tL k d ∧ tL k d ≤ tU k d ∧ tU k d + (tH k d - 2 ^ d) * 2 ^ tN k d 5 ≤ srTabHi ∧
+    tU k d % 8 = 0 ∧ 0x190000 ≤ tE k d ∧ tE k d + (tH k d - 2 ^ d) * tN k d 1 ≤ srEntHi ∧ srTabLo ≤ tL k d ∧ tL k d ≤ tU k d ∧ tU k d + (tH k d - 2 ^ d) * 2 ^ tN k d 5 ≤ srTabHi ∧
     (d = 1 → tU k d = tL k d) ∧ (2 ≤ d → tL k d + (tH k d - 2 ^ d) * 2 ^ tN k d 5 ≤ tU k d)) :=
   ⟨fun ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, b1, b2, b3, b4, b5, b6, b7, b8, b9, c1, c2, c3⟩ => ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, b1, b2, b3, b4, b5, b6, b7, b8, b9, c1, c2, c3⟩,
     fun ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, b1, b2, b3, b4, b5, b6, b7, b8, b9, c1, c2, c3⟩ => ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, b1, b2, b3, b4, b5, b6, b7, b8, b9, c1, c2, c3⟩⟩
@@ -72,20 +76,22 @@ instance (k d' d : Nat) : Decidable (RowQ k d' d) := by unfold RowQ; infer_insta
 def RowsQ (k : Nat) : Prop := ∀ d' < 10, ∀ d < 10, RowQ k d' d
 instance (k : Nat) : Decidable (RowsQ k) := by unfold RowsQ; infer_instance
 theorem rows_apart : ∀ k < 7, RowsQ k := by decide +kernel
-theorem heads_ok : ∀ k < 7, 2 ≤ tip0 k ∧ tip0 k ≤ 512 ∧ tip0 k % 2 = 0 ∧ 1 ≤ tN k 0 1 ∧ tN k 0 1 < 2 ^ 7 ∧ (tN k 0 2 = 0 ∨ tN k 0 2 = 7) := by decide +kernel
-theorem fts_tip_bt : ∀ k < 7, tN k 0 2 = 7 → ∀ d < 10, 2 ^ d < 2 * tip0 k → tip0 k ≤ 2 ^ (d + 1) - 1 → tB k d = 3 := by decide +kernel
+theorem heads_ok : ∀ k < 7, 2 ≤ tip0 k ∧ tip0 k ≤ 512 ∧ tip0 k % 2 = 0 ∧ 1 ≤ tN k 0 1 ∧ tN k 0 1 < 2 ^ 8 ∧ (tN k 0 2 = 0 ∨ tN k 0 2 = 15) := by decide +kernel
+/-- Nonce ranges of the hypertree tables fit the 7-bit `step` field. -/
+theorem heads_ht : ∀ k < 4, tN k 0 1 < 2 ^ 7 := by decide +kernel
+theorem fts_tip_bt : ∀ k < 7, tN k 0 2 = 15 → ∀ d < 10, 2 ^ d < 2 * tip0 k → tip0 k ≤ 2 ^ (d + 1) - 1 → tB k d = 4 := by decide +kernel
 
 /-! ### The table as a `Tab` -/
 
 def msT (k F tb hp : Nat) (x2 : Word) (inp : Nat → Node × Node) : Tab where
   tip0 := tip0 k
   R := tN k 0 1
-  few := tN k 0 2 == 7
+  few := tN k 0 2 == 15
   w d j := msWords.getD (80 * k + (8 * d + j)) 0
   eb i := tE k i.log2 + (i - 2 ^ i.log2) * tN k i.log2 1
   lb i := tL k i.log2 + (i - 2 ^ i.log2) * 2 ^ tN k i.log2 5
   ub i := tU k i.log2 + (i - 2 ^ i.log2) * 2 ^ tN k i.log2 5
-  bt i := if i < tip0 k then tB k i.log2 else if tN k 0 2 == 7 then 3 else 0
+  bt i := if i < tip0 k then tB k i.log2 else if tN k 0 2 == 15 then 4 else 0
   cap i := tN k i.log2 2
   F := F
   tb := tb
@@ -99,7 +105,7 @@ theorem wordN (k d j : Nat) : msWords.getD (80 * k + (8 * d + j)) 0 = BitVec.ofN
 
 /-- The head of the table, as the frame needs it. -/
 theorem msT_head (hk : k < 7) : (msT k F tb hp x2 inp).w 0 0 = BitVec.ofNat 64 (tip0 k) ∧ (msT k F tb hp x2 inp).w 0 1 = BitVec.ofNat 64 (tN k 0 1) ∧
-    (msT k F tb hp x2 inp).w 0 2 = if (msT k F tb hp x2 inp).few then 7#64 else 0#64 := by
+    (msT k F tb hp x2 inp).w 0 2 = if (msT k F tb hp x2 inp).few then 15#64 else 0#64 := by
   refine ⟨tip0_tab k hk, wordN k 0 1, (wordN k 0 2).trans ?_⟩
   obtain ⟨-, -, -, -, -, h | h⟩ := heads_ok k hk <;> simp [msT, h]
 
@@ -135,7 +141,7 @@ theorem shiftW {i p sh v : Nat} (h : sh < 64) (hp : p ≤ i) : BitVec.ofNat 64 i
 
 /-- Numbers of one node. -/
 theorem msT_room (hk : k < 7) {i : Nat} (hi : (msT k F tb hp x2 inp).Nd i) :
-    (msT k F tb hp x2 inp).room i ≤ 17408 ∧ 1 ≤ (msT k F tb hp x2 inp).room i ∧ (4 ≤ i → (msT k F tb hp x2 inp).room i ≤ 4096) ∧ 24 * (msT k F tb hp x2 inp).room i ≤ tN k i.log2 1 := by
+    (msT k F tb hp x2 inp).room i ≤ 22528 ∧ 1 ≤ (msT k F tb hp x2 inp).room i ∧ (4 ≤ i → (msT k F tb hp x2 inp).room i ≤ 6144) ∧ 24 * (msT k F tb hp x2 inp).room i ≤ tN k i.log2 1 := by
   obtain ⟨r, h1, h2, h3, h4⟩ := nodeRow hk hi
   have h := heads_ok k hk
   have c1 := r.cap1
@@ -151,7 +157,7 @@ theorem msT_room (hk : k < 7) {i : Nat} (hi : (msT k F tb hp x2 inp).Nd i) :
 theorem msT_bt (hk : k < 7) {i : Nat} (hi : (msT k F tb hp x2 inp).Nd i) : 8 * 2 ^ (msT k F tb hp x2 inp).bt i ≤ 2 ^ tN k i.log2 5 := by
   obtain ⟨r, _, h4, h3, _⟩ := nodeRow hk hi
   have b1 := r.bk
-  have e : (msT k F tb hp x2 inp).bt i = if i < tip0 k then tB k i.log2 else if tN k 0 2 == 7 then 3 else 0 := rfl
+  have e : (msT k F tb hp x2 inp).bt i = if i < tip0 k then tB k i.log2 else if tN k 0 2 == 15 then 4 else 0 := rfl
   rw [e]
   split
   · exact b1
@@ -239,7 +245,7 @@ theorem msT_sep (hk : k < 7) {i j a : Nat} (hi : 1 ≤ i) (hi2 : i < 2 * tip0 k)
     · have := two d1; omega
 
 /-- **The real tables are good**, wherever `MsSpec3` allows the table, the heap and the stack. `F + 144` is the stack pointer of the caller. -/
-theorem msT_ok (hk : k < 7) (hF : F % 8 = 0) (hF0 : 0xe10000 ≤ F) (hF1 : F + 144 ≤ MEMORY_BYTES) (ht : tb % 8 = 0) (ht0 : F + 144 ≤ tb) (ht1 : tb + 640 ≤ MEMORY_BYTES)
+theorem msT_ok (hk : k < 7) (hF : F % 8 = 0) (hF0 : MS_TAB_END ≤ F) (hF1 : F + 144 ≤ MEMORY_BYTES) (ht : tb % 8 = 0) (ht0 : F + 144 ≤ tb) (ht1 : tb + 640 ≤ MEMORY_BYTES)
     (hh : hp % 8 = 0) (hh0 : 0x1060 ≤ hp) (hh1 : hp + 128 * tip0 k ≤ MS_STATE) : TabOK (msT k F tb hp x2 inp) := by
   have q1 : MS_TAB_END = srTabHi := rfl
   have q2 : MS_STATE = 0x110000 := rfl
@@ -247,14 +253,14 @@ theorem msT_ok (hk : k < 7) (hF : F % 8 = 0) (hF0 : 0xe10000 ≤ F) (hF1 : F + 1
   have eE : ∀ i, (msT k F tb hp x2 inp).eb i = tE k i.log2 + (i - 2 ^ i.log2) * tN k i.log2 1 := fun _ => rfl
   have eL : ∀ i, (msT k F tb hp x2 inp).lb i = tL k i.log2 + (i - 2 ^ i.log2) * 2 ^ tN k i.log2 5 := fun _ => rfl
   have eU : ∀ i, (msT k F tb hp x2 inp).ub i = tU k i.log2 + (i - 2 ^ i.log2) * 2 ^ tN k i.log2 5 := fun _ => rfl
-  have eB : ∀ i, (msT k F tb hp x2 inp).bt i = if i < tip0 k then tB k i.log2 else if tN k 0 2 == 7 then 3 else 0 := fun _ => rfl
+  have eB : ∀ i, (msT k F tb hp x2 inp).bt i = if i < tip0 k then tB k i.log2 else if tN k 0 2 == 15 then 4 else 0 := fun _ => rfl
   have eW : ∀ d j, (msT k F tb hp x2 inp).w d j = BitVec.ofNat 64 (tN k d j) := wordN k
   have sh' : ∀ i, (msT k F tb hp x2 inp).Nd i → ((msT k F tb hp x2 inp).w i.log2 5).toNat = tN k i.log2 5 := fun i hi => rfl
   have tbo : ∀ a, (msT k F tb hp x2 inp).tb ≤ a → a < (msT k F tb hp x2 inp).tb + 640 → ¬ Scr (msT k F tb hp x2 inp) a ∧ (a < 0x110000 ∨ srTabHi ≤ a) := fun a h1 _ => by
     have h1' : tb ≤ a := h1
     show ¬ ((0x1000 ≤ a ∧ a < 0x1060) ∨ F + 112 ≤ a ∧ a < F + 144) ∧ _
     omega
-  refine ⟨⟨t1, t2⟩, ⟨t4, t5⟩, ⟨hF, hF0, hF1⟩, ⟨ht, ht1, Or.inr (by change 0xe10000 ≤ tb; omega)⟩, ⟨hh, hh1⟩, fun i hi => ?_, fun i hi => ?_, fun i hi => ?_, fun i hi => ?_, fun i hi => ?_, fun i hi => ?_,
+  refine ⟨⟨t1, t2⟩, ⟨t4, t5⟩, ⟨hF, hF0, hF1⟩, ⟨ht, ht1⟩, ⟨hh, hh1⟩, fun i hi => ?_, fun i hi => ?_, fun i hi => ?_, fun i hi => ?_, fun i hi => ?_, fun i hi => ?_,
     fun i j a h1 h2 h3 h4 h5 h6 => msT_sep hk h1 h2 h3 h4 h5 h6, fun i hi h4 => ?_, tbo, hh0⟩
   all_goals obtain ⟨r, a1, a2, a3, a4⟩ := nodeRow hk hi
   all_goals have s1 := slot (w := tN k i.log2 1) (show i - 2 ^ i.log2 < tH k i.log2 - 2 ^ i.log2 by omega)

@@ -183,7 +183,7 @@ theorem shape_top {T : Nat → Nat → Nat → Prop} {J : Nat → Nat → Prop} 
   · exact shape_cover t nd s H h2 hJ h0 h1 m 1 _ (by omega) (by omega) (by omega) (by omega)
 
 /-- A nonce call of `t` at `(k, i)`. -/
-def Tip (t : STree) (k i n : Nat) : Prop := t.HasNode k i ∧ n < 128 ∧
+def Tip (t : STree) (k i n : Nat) : Prop := t.HasNode k i ∧ n < t.nCap ∧
   ∃ u, t.inputs k i = some u ∧ ∀ v, (ctxOf v t).lv k i = (labelNode v u.1, labelNode v u.2)
 
 theorem leafVals_getD (v : CircuitVals) (l : Fin 4) (tree : TreeN l.val) {i : Nat} (h : i < htN l.val) :
@@ -208,13 +208,13 @@ theorem tree_cover (t : STree) : CoverTop (Tip t) t.HasNode t.shape t.height := 
     have hn := mNonce_lt l.val (by omega)
     refine shape_top l.val (htDeep l.val / 2) 1 (htHeight l.val) a1 a2 a5 (fun k i h1 h2 h3 => ⟨h2, h3, .inl h1⟩) (fun i n h1 h2 h3 h4 => ?_)
       fun i n h1 h2 h3 h4 => ?_
-    · refine ⟨⟨h1, h2, .inr ⟨rfl, by omega⟩⟩, by omega, ?_⟩
+    · refine ⟨⟨h1, h2, .inr ⟨rfl, by omega⟩⟩, show n < 128 by omega, ?_⟩
       have b1 : leafAtIdx l.val (1 - 1) (2 * i) < htN l.val := by unfold leafAtIdx; simp only [Nat.sub_self, if_true]; omega
       have b2 : leafAtIdx l.val (1 - 1) (2 * i + 1) < htN l.val := by unfold leafAtIdx; simp only [Nat.sub_self, if_true]; omega
       refine ⟨_, dif_pos ⟨.inl ⟨rfl, by omega⟩, b1, b2⟩, fun v => ?_⟩
       exact Prod.ext (leafVals_getD v l tree b1) (leafVals_getD v l tree b2)
     · have h2 : i < 2 ^ (htHeight l.val - 2) := h2
-      refine ⟨⟨h1, h2, .inl le_rfl⟩, by omega, ?_⟩
+      refine ⟨⟨h1, h2, .inl le_rfl⟩, show n < 128 by omega, ?_⟩
       have b1 : leafAtIdx l.val (1 + 1 - 1) (2 * i) < htN l.val := by unfold leafAtIdx; rw [if_neg (by omega)]; omega
       have b2 : leafAtIdx l.val (1 + 1 - 1) (2 * i + 1) < htN l.val := by unfold leafAtIdx; rw [if_neg (by omega)]; omega
       refine ⟨_, dif_pos ⟨.inr ⟨rfl, by omega⟩, b1, b2⟩, fun v => ?_⟩
@@ -226,7 +226,7 @@ theorem tree_cover (t : STree) : CoverTop (Tip t) t.HasNode t.shape t.height := 
     have hpos := Nat.two_pow_pos (posULog pos.val - 1)
     refine shape_top 4 (2 ^ posULog pos.val) 0 (posULog pos.val) (by omega) (by omega) (by omega) (fun k i h1 h2 h3 => ⟨h2, h3⟩)
       (fun i n h1 h2 h3 h4 => ?_) fun i n h1 h2 h3 h4 => ?_
-    · refine ⟨⟨h1, h2⟩, lt_trans h4 (by decide), _, dif_pos ⟨rfl, h3⟩, fun v => ownerTops_getD v pos h3⟩
+    · refine ⟨⟨h1, h2⟩, lt_trans h4 (show mNonce 4 < 256 by decide), _, dif_pos ⟨rfl, h3⟩, fun v => ownerTops_getD v pos h3⟩
     · have h2 : i < 2 ^ (posULog pos.val - 1) := h2
       omega
 
@@ -245,7 +245,7 @@ theorem mem_srchCalls {v : CircuitVals} {f : TimeN → BitVec 256} {t : STree} {
   rw [e] at hr
   rcases hr with ⟨k, i, n, ⟨h1, h2, u, h3, -⟩, e, -⟩ | ⟨k, i, x, y, h1, e, -⟩
   · exact ⟨⟨t, k, i, n, _, _⟩, ⟨h1, h2, fun a => by rw [h3] at a; cases a⟩, rfl, e.symm⟩
-  · exact ⟨⟨t, k, i, 0, x, y⟩, ⟨h1, Nat.zero_lt_of_lt (by decide : 0 < 128), fun _ => rfl⟩, rfl, e.symm⟩
+  · exact ⟨⟨t, k, i, 0, x, y⟩, ⟨h1, STree.nCap_pos t, fun _ => rfl⟩, rfl, e.symm⟩
 
 /-- **A call whose low values agree is made at the same time.** -/
 theorem srchCalls_same {v v' : CircuitVals} {f : TimeN → BitVec 256} {c : NodeCall} (hc : c.Ok)

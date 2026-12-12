@@ -58,21 +58,22 @@ theorem msg_hidden (hc : SignedConsistent sd sw) (f : WotsLeaf) (q : Query) (p :
   hq ▸ (PkF.msg_hidden hc f (by decide) p).trans (mul_le_mul_left (PkF.fac_le w0 f.sub) _)
 
 /-- B3. Site calls: as at 2,790, without doubled nodes. -/
-theorem site_price (raw : CtrTab) (hk : SkipOk sw) (hc : SignedConsistent sd sw) {q : Query} (h : (frame q).isSome) : price raw sd sw w0 q ≤ cE + cE * surcharge sd :=
+theorem site_price (raw : CtrTab) (hk : SkipOk sw) (hc : SignedConsistent sd sw) {q : Query} (h : (frame q).isSome) : price raw sd sw w0 q + repCost q ≤ cE + cE * surcharge sd :=
   PkE.site_price raw hk hc h
 
 /-- B4. **Calls at matched trees.** -/
 theorem node_price (raw : CtrTab) (hk : SkipOk sw) (hc : SignedConsistent sd sw) {q : Query} (h : (nodeFrame q).isSome) :
-    price raw sd sw w0 q ≤ cE + cE * surcharge sd :=
+    price raw sd sw w0 q + repCost q ≤ cE + cE * surcharge sd :=
   PkF.node_price raw hk hc h
 
 /-- B5. Counter hash, public root, keys, and calls that mean nothing. -/
 theorem other_price (raw : CtrTab) (hk : SkipOk sw) (hc : SignedConsistent sd sw) {q : Query} (h : frame q = none) (h' : nodeFrame q = none) :
-    price raw sd sw w0 q ≤ cE :=
+    price raw sd sw w0 q + repCost q ≤ cE :=
   PkF.other_price raw hk hc h h'
 
 /-- **The price of one hash call.** -/
-theorem query_price (raw : CtrTab) (hk : SkipOk sw) (hc : SignedConsistent sd sw) (w0 : Plant) (q : Query) : price raw sd sw w0 q ≤ cE + cE * surcharge sd := by
+theorem query_price (raw : CtrTab) (hk : SkipOk sw) (hc : SignedConsistent sd sw) (w0 : Plant) (q : Query) :
+    price raw sd sw w0 q + repCost q ≤ cE + cE * surcharge sd := by
   rcases hf : frame q with _ | a
   · rcases hn : nodeFrame q with _ | c
     · exact (other_price raw hk hc hf hn).trans le_self_add

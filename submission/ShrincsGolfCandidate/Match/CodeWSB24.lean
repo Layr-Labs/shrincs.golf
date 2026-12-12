@@ -17,8 +17,8 @@ theorem NB24Loa : At1Lo 24 38 NB24Lo := by
   rw [ot1.2.1, ot1.2.2] at b
   rw [b] at h1
   rwa [eq3_ok (bN_ok h1)] at a
-theorem cLo24 : rk0 1 313 50 24 JB24 NB24Lo (cmpFracLo 24 16 1 7 8 64 42 163011199 [1, 1, 2, 4, 7, 11, 17, 25]) = 1 := by decide +kernel
+theorem cLo24 : rk0 1 313 50 24 JB24 NB24Lo (cmpFracLo 24 16 1 7 8 64 42 170559295 [1, 1, 2, 4, 7, 11, 17, 25]) = 1 := by decide +kernel
 theorem lo16_24 : ∀ {I : Type} [Fintype I] [DecidableEq I], Fintype.card I = 24 →
-    MBFLo I 38 16 1 64 42 [1, 1, 2, 4, 7, 11, 17, 25] ((163011199 : ℚ) / 2 ^ 165) :=
+    MBFLo I 38 16 1 64 42 [1, 1, 2, 4, 7, 11, 17, 25] ((170559295 : ℚ) / 2 ^ 165) :=
   ld1FracLo (by decide) (by decide) (by decide) (by constructor <;> decide) (Or.inl rfl) NB24Loa ot0.2 (run0_cut JB24c cLo24)
 end PWE

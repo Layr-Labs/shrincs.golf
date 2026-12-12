@@ -398,7 +398,7 @@ attribute [local irreducible] signTreeS ftsOfferU sibM signTopM
 
 /-- **One attempt.** `hfr`, `hft`, `hf`: what is still unknown in the cache `c0` (all on a new position, `L0 = 0`; layers 2, 3 and trees 1, 2 below an old leaf of
 layer 1, `L0 = 2`). `X`: the bound after a failure. -/
-theorem V_attempt60 (C : SearchCosts60 S U) (seed : BitVec 128) (t3 : Top) (r : RVal) (gd : GoodDigest) (c0 : RCache) (L0 : Nat)
+theorem V_attempt60 (C : SearchCosts60 S U) (seed : BitVec 128) (t3 : Top) (r : MRVal) (gd : GoodDigest) (c0 : RCache) (L0 : Nat)
     (hfr : ∀ l, L0 ≤ l → l < 4 → ∀ q, cov l gd.pos q → c0 q = none) (hL : L0 ≤ 2) (hft : ∀ l, l < 3 → L0 = 0 ∨ 1 ≤ l → ∀ q, TQ l (htTree l gd.pos.nat) q → c0 q = none)
     (hf : L0 = 0 → ∀ q, FQ gd.pos.nat q → c0 q = none) (k : Nat ⊕ Sig → OracleComp HashSpec γ) (X : ℚ) (hX : 0 ≤ X)
     (hkf : ∀ l c, l < 4 → Sub c0 gd.pos (l + 1) l c → V zSign (k (.inl l)) c ≤ qE X) (hks : ∀ s c, V zSign (k (.inr s)) c ≤ 1) :

@@ -27,7 +27,20 @@ theorem planted_srch {x : STree} {i : Nat} {q : Query} (hq : (callsOf t.vals (t.
   rw [hs, planted_key sk t base hk]
   refine ⟨fun hu => ?_, fun w hu => ?_⟩ <;> simp only [keyEnc, hu, hq, Equiv.refl_apply]
 
-theorem sites : SiteAgrees (planted sk t base) t.vals := fun s => planted_key sk t base (k := .site s) rfl
+theorem sites : SiteAgrees (planted sk t base) t.vals := fun s => by
+  rcases siteQ_cases t s with ⟨hq, hn⟩ | ⟨m, rfl, hq⟩
+  · rw [siteAns_of_single _ _ _ fun l tree lf e => by
+      subst e
+      cases hd : DBL l.val
+      · rfl
+      · exact (hn ⟨⟨l, hd⟩, tree, lf⟩ rfl).elim]
+    exact planted_key sk t base (k := .site s) (congrArg some hq)
+  · obtain ⟨⟨l, hd⟩, tree, lf⟩ := m
+    have e1 : planted sk t base (canonicalQuery t.vals (.htLeaf l tree lf)) = t (.mid ⟨⟨l, hd⟩, tree, lf⟩) := planted_key sk t base (k := .mid _) rfl
+    show Scheme.Fold.leafAns (planted sk t base) l.val tree.val lf.val (planted sk t base (canonicalQuery t.vals (.htLeaf l tree lf))) = t (.site (.htLeaf l tree lf))
+    rw [e1]
+    simp only [Scheme.Fold.leafAns, hd, cond_true]
+    exact planted_key sk t base (k := .site _) (congrArg some hq)
 
 theorem search (x : STree) (hx : x.up = none) : evalWithAnswerFn (planted sk t base) (srchM (ctxOf t.vals x) x) = pairOf (t.sr x) x := by
   refine (PkB.eval_runS _ fun i q hq => ?_).trans (PkB.search_ctx _ _ _ _ (stream (t.sr x)))

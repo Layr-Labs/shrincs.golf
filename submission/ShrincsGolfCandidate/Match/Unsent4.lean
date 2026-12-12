@@ -466,7 +466,7 @@ theorem fits_geo {t : STree} : ∀ {tr : Tr} {k i : Nat}, Geo t tr k i → PkACD
   | .tip r, k, i, g => fun n hn => by
     obtain ⟨u, hu, -⟩ := g.2.2
     exact ⟨g.1, lt_of_lt_of_le hn g.2.1, fun h => absurd (hu.symm.trans h) (by simp)⟩
-  | .join _ _ _ _, _, _, ⟨g1, _, _, g4, g5⟩ => ⟨⟨g1, by decide, fun _ => rfl⟩, fits_geo g4, fits_geo g5⟩
+  | .join _ _ _ _, _, _, ⟨g1, _, _, g4, g5⟩ => ⟨⟨g1, STree.nCap_pos t, fun _ => rfl⟩, fits_geo g4, fits_geo g5⟩
 
 section
 variable {c : Ctx} {A A' : Judge} {h h' : Hash} {k : Nat} (hm : ∀ a b, A (h (c.ask k 0 0 a b)) = A' (h' (c.ask k 0 0 a b)))

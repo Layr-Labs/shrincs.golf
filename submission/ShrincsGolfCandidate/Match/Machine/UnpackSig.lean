@@ -7,7 +7,7 @@ namespace ShrincsGolfCandidate.S2769.Machine.UnpackU
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2769
 open ShrincsGolfCandidate.S2795 (FracCodec.decode FracCodec.decode_cons FracCodec.decodeChecked)
-open ShrincsGolfCandidate.S2769.Bind2 (offs chainN bitN carryN topN saltN asm chainLike_succ asm_carried)
+open ShrincsGolfCandidate.S2769.Bind2 (offs off_bit chainN bitN carryN topN saltN asm chainLike_succ asm_carried)
 open ShrincsGolfCandidate.S2795.Machine.Img (ADDR_CARRY)
 open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.LeafByteSpecs
@@ -41,6 +41,17 @@ theorem bit_ext (sig : Sig) (N i : Nat) (hi : i < 133) : bitN sig (FracCodec.dec
   · rw [if_pos h2, if_neg h1, if_pos h2, ← Nat.testBit_eq_decide_div_mod_eq, byt_bit _ _ _ _ (by omega), o]
     congr 1; omega
   rw [if_neg h2, if_neg h1, if_neg h2, ← Nat.testBit_eq_decide_div_mod_eq, bitT, dig_eq N (by decide)]
+  have hx : byt sig 2509 1 / 2 ^ 6 < 4 := by have := byt_lt sig 2509 1; omega
+  by_cases h3 : i < 130
+  · have hm : ∀ j < 2, (dig N 14 * 4 + byt sig 2509 1 / 2 ^ 6).testBit j = (byt sig 2509 1 / 2 ^ 6).testBit j := by
+      intro j hj
+      rw [Nat.testBit_eq_decide_div_mod_eq, Nat.testBit_eq_decide_div_mod_eq]
+      interval_cases j <;> exact decide_eq_decide.2 ⟨fun _ => by omega, fun _ => by omega⟩
+    rw [if_pos h3, hm _ (by omega), Nat.testBit_div_two_pow, byt_bit _ _ _ _ (by omega)]
+    have := off_bit
+    congr 1; omega
+  · rw [if_neg h3, show i - 128 = (i - 130) + 2 by omega, ← Nat.testBit_div_two_pow,
+      show (dig N 14 * 4 + byt sig 2509 1 / 2 ^ 6) / 2 ^ 2 = dig N 14 by omega]
 
 /-! ### Nodes -/
 
@@ -100,17 +111,18 @@ theorem sig_in_mem {t : MachineState} {sig : Sig} {N : Nat} (hd : Digs t N 185) 
   have b88 := byt_lt sig 2572 11
   have d10 := dig_lt N (i := 15) (by decide)
   have d10' := (smallRad_le 15 (by decide)).2.1 (by decide)
+  have d15 : smallRad.getD 15 0 = 2 ^ (SALT_BITS - SALT_LO) := rfl
   have er : (asm sig (FracCodec.decode smallRad N)).r.toNat = byt sig 2572 11 + dig N 15 * 2 ^ 88 := by
     show (saltN sig (FracCodec.decode smallRad N)).toNat = _
     rw [saltN, salt_ext, dig_eq N (by decide), BitVec.toNat_ofNat, Nat.mod_eq_of_lt]
-    show _ < 2 ^ 97; rw [show SALT_LO = 88 from rfl]; omega
+    show _ < 2 ^ SALT_BITS; simp only [SALT_BITS, SALT_LO] at *; omega
   have s0 := byt_sub sig 2572 11 0 8 (by decide)
   have s1 := byt_sub sig 2572 11 8 3 (by decide)
   refine ⟨?_, ?_, fun l => ?_, ?_, fun c hc4 => ?_, fun i hi => ?_, fun i hi => ?_, fun j => ?_⟩
   · refine hh.r0.trans (BitVec.eq_of_toNat_eq ?_)
     rw [BitVec.extractLsb'_toNat, er, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow, s0]; omega
   · refine hh.r1.trans (BitVec.eq_of_toNat_eq ?_)
-    rw [BitVec.toNat_setWidth, BitVec.extractLsb'_toNat, er, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow, s1]; omega
+    rw [BitVec.toNat_setWidth, BitVec.extractLsb'_toNat, er, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow, s1]; simp only [SALT_BITS, SALT_HI, SALT_SH] at *; omega
   · have e : (asm sig (FracCodec.decode smallRad N)).ctr l = dig N l.val := dig_eq N (by omega)
     rw [e, ← hh.ctr l.val l.isLt]; congr 1; exact bv_ofNat_add _ _
   · have b := byt_lt sig 2562 10

@@ -46,7 +46,7 @@ def honestFts (v : Vals) (g : GoodDigest) : FtsOut where
   nonce := v.rn g.pos.nat (g.owner 0)
 
 /-- **The signature of digest `g` with salt `r`.** -/
-def honestSig (v : Vals) (sw : SWords) (sc : SCtrs) (r : RVal) (g : GoodDigest) : ParsedSig :=
+def honestSig (v : Vals) (sw : SWords) (sc : SCtrs) (r : MRVal) (g : GoodDigest) : ParsedSig :=
   mkSig r g.pos (honestFts v g) fun l => [honestLayer v sw sc g.pos 0, honestLayer v sw sc g.pos 1, honestLayer v sw sc g.pos 2,
     honestLayer v sw sc g.pos 3].getD l (honestLayer v sw sc g.pos 3)
 
@@ -200,7 +200,7 @@ theorem sig_eq {g : GoodDigest} {sg : ParsedSig} {authTop c : Nat} {m : Nat → 
 theorem verify_extract (hv : ∀ l tree lf ds, sw l tree lf = some ds → WotsOK l ds) {msg : Message} {sig : Sig}
     (hver : evalWithAnswerFn h (verifyIdeal v.pk msg sig) = true) :
     Strike h v sd sw sc (· ∈ asked h (verifyIdeal v.pk msg sig)) ∨
-    ∃ r g, wireHMsg r msg ∈ asked h (verifyIdeal v.pk msg sig) ∧ decodeHMsgTarget (carryOf v) (h (wireHMsg r msg)) = some g ∧
+    ∃ r : MRVal, ∃ g, wireHMsg (widen r) msg ∈ asked h (verifyIdeal v.pk msg sig) ∧ decodeHMsgTarget (carryOf v) (h (wireHMsg (widen r) msg)) = some g ∧
       covered g.pos.U (signedAt sd g.pos) g.ch ∧ (∀ l < 4, (sw l (htTree l g.pos.nat) (g.pos.leafAt l)).isSome) ∧
       decodeSig sig = some (honestSig v sw sc r g) ∧ sig = encodeSig (honestSig v sw sc r g) := by
   refine or_iff_not_imp_left.2 fun hn => ?_
@@ -218,7 +218,7 @@ theorem verify_extract (hv : ∀ l tree lf ds, sw l tree lf = some ds → WotsOK
   rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery] at hver
   rw [within_bind, within_hQuery, evalWithAnswerFn_hQuery] at hw
   obtain ⟨hq, hw⟩ := hw
-  rcases hm : decodeHMsg (h (wireHMsg sg.r msg)) with _ | ⟨g, c⟩
+  rcases hm : decodeHMsg (h (wireHMsg (widen sg.r) msg)) with _ | ⟨g, c⟩
   · rw [hm] at hver; cases hver
   rw [hm] at hver hw
   dsimp only at hver hw
@@ -281,14 +281,15 @@ theorem verify_extract (hv : ∀ l tree lf ds, sw l tree lf = some ds → WotsOK
 
 /-- **Strong form.** `log` lists what was signed: message, salt, digest. A verifying pair that the signer did not send gives a strike, or a covered
 digest from a call of the message hash that no signature used. A second signature of a signed message needs another salt. -/
-theorem forge_extract (hv : ∀ l tree lf ds, sw l tree lf = some ds → WotsOK l ds) {log : List (Message × RVal × GoodDigest)}
-    (hlog : ∀ x ∈ log, decodeHMsgTarget (carryOf v) (h (wireHMsg x.2.1 x.1)) = some x.2.2) {msg : Message} {sig : Sig}
+theorem forge_extract (hv : ∀ l tree lf ds, sw l tree lf = some ds → WotsOK l ds) {log : List (Message × MRVal × GoodDigest)}
+    (hlog : ∀ x ∈ log, decodeHMsgTarget (carryOf v) (h (wireHMsg (widen x.2.1) x.1)) = some x.2.2) {msg : Message} {sig : Sig}
     (hver : evalWithAnswerFn h (verifyIdeal v.pk msg sig) = true) (hnew : ∀ x ∈ log, (x.1, encodeSig (honestSig v sw sc x.2.1 x.2.2)) ≠ (msg, sig)) :
     Strike h v sd sw sc (· ∈ asked h (verifyIdeal v.pk msg sig)) ∨
-    ∃ r g, wireHMsg r msg ∈ asked h (verifyIdeal v.pk msg sig) ∧ decodeHMsgTarget (carryOf v) (h (wireHMsg r msg)) = some g ∧
-      covered g.pos.U (signedAt sd g.pos) g.ch ∧ ∀ x ∈ log, wireHMsg x.2.1 x.1 ≠ wireHMsg r msg := by
+    ∃ r : MRVal, ∃ g, wireHMsg (widen r) msg ∈ asked h (verifyIdeal v.pk msg sig) ∧ decodeHMsgTarget (carryOf v) (h (wireHMsg (widen r) msg)) = some g ∧
+      covered g.pos.U (signedAt sd g.pos) g.ch ∧ ∀ x ∈ log, wireHMsg (widen x.2.1) x.1 ≠ wireHMsg (widen r) msg := by
   refine (verify_extract hv hver).imp id fun ⟨r, g, hq, hd, hcov, _, _, e⟩ => ⟨r, g, hq, hd, hcov, fun x hx he => hnew x hx ?_⟩
   obtain ⟨e1, e2⟩ := wireHMsg_inj he
+  replace e1 := widen_inj e1
   have e3 := hlog x hx
   rw [e1, e2, hd] at e3
   rw [e, e1, e2, Option.some.inj e3]

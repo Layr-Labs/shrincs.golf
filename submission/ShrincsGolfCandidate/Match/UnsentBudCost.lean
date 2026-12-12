@@ -22,16 +22,16 @@ open ShrincsGolfCandidate.S2795.Sheet (FS)
 open ShrincsGolfCandidate.CodeW (words_spec)
 
 /-- The opening of layer 3 is the whole leaf: its absorbing chains need every ordinary end. -/
-def opC : Nat := htL 3 * (htW 3 - 1) + 1 + 5
+def opC : Nat := htL 3 * (htW 3 - 1) + 1 + dblN 3 + 5
 /-- The sibling leaf, with the coefficients of its group. -/
-def sibC (l : Nat) : Nat := if l = 3 then 0 else htL l * (htW l - 1) + 1 + 5
+def sibC (l : Nat) : Nat := if l = 3 then 0 else htL l * (htW l - 1) + 1 + dblN l + 5
 /-- Leaves of a tree without the sibling leaf. -/
 def lvsC (l : Nat) : Nat := tree l - (htN l - 2) - sibC l
 
 /-! ### Compressions -/
 
 /-- One leaf. -/
-def leafC (l : Nat) : Nat := htL l * (htW l - 1) + 1
+def leafC (l : Nat) : Nat := htL l * (htW l - 1) + 1 + dblN l
 
 theorem cost_leaf (h : Hash) (l tree lf : Nat) (co ds : List Nat) (hd : ∀ c, ds.getD c 0 ≤ htW l - 1) :
     compBlocks h (htLeafM l tree lf co ds) = leafC l := cost_htLeafD h l tree lf co ds hd
@@ -208,7 +208,7 @@ theorem tq_ask {l tree : Nat} (hl : l < 4) (ht : tree < 2 ^ 64) (nds : List Node
 theorem fq_ask {pos : Nat} (hp : pos < 2 ^ 40) (tops : List (Node × Node)) (k i n : Nat) (a b : Node) : FQ pos ((ftsCtx pos tops).ask k i n a b) := by
   have hw : ∀ o, bgsWord1 pos 0 o % 2 ^ 64 % 2 ^ 40 = pos := fun o => by unfold bgsWord1; omega
   unfold ftsCtx; dsimp only; split_ifs
-  · obtain ⟨h1, h2, h3⟩ := adr_circ 1 (by decide) KIND_BGS_NODE 0 (bgsWord1 pos 0 i) 0 0 n [a, b]
+  · obtain ⟨h1, h2, h3⟩ := adr_circ 1 (by decide) KIND_BGS_NODE 0 (bgsWord1 pos 0 i) n 0 0 [a, b]
     exact ⟨.inl ⟨h1, h2⟩, (congrArg (· % 2 ^ 40) h3).trans (hw i)⟩
   · obtain ⟨h1, -, h3⟩ := adr_circ 1 (by decide) KIND_BGS_MERKLE 0 (bgsWord1 pos 0 0) i (k - 1) 0 [a, b]
     exact ⟨.inr h1, (congrArg (· % 2 ^ 40) h3).trans (hw 0)⟩
@@ -248,10 +248,24 @@ theorem pl_htChain (l tree lf ch : Nat) : ∀ n st nd, OnlyQueries Plain (htChai
 theorem pl_foldChain (l tree lf ch : Nat) (es : List Node) : ∀ n st nd, OnlyQueries Plain (Scheme.Fold.foldChainM l tree lf ch es st n nd)
   | 0, _, _ => trivial
   | n + 1, _, _ => onlyQueries_bind (pl_circ (.inl rfl)) fun _ => pl_foldChain l tree lf ch es n _ _
+/-- The second call of a doubled leaf: kind `KIND_WOTS_LEAF + KIND_REP`. -/
+theorem pl_leaf2 (l tree lf : Nat) (x : BitVec 256) : OnlyQueries Plain (hQuery (Scheme.Fold.wireLeaf2 l tree lf x)) := by
+  have h1 : tkl (Scheme.Fold.wireLeaf2 l tree lf x) = 9 * 2 ^ 8 + l % 16 * 2 ^ 12 := by
+    unfold tkl hd Scheme.Fold.wireLeaf2 S2795.Wire.wireRep
+    rw [query_word 1 (by decide) _ (by decide : 0 < 8 * 1), if_pos rfl, hdr_toNat]
+    have : TAG_CIRCUIT = 0 := rfl
+    have hk : S2795.KIND_WOTS_LEAF + S2795.KIND_REP = 9 := rfl
+    rw [this]; try simp only [hk]
+    omega
+  refine (onlyQueries_hQuery _ _).mpr ⟨by unfold Scheme.Fold.wireLeaf2; rw [S2795.Wire.queryTag_wireRep]; decide, ?_, ?_, ?_⟩ <;> rw [h1] <;> omega
+theorem pl_leafFin (l tree lf : Nat) (a : BitVec 256) : OnlyQueries Plain (Scheme.Fold.leafFinM l tree lf a) := by
+  unfold Scheme.Fold.leafFinM; cases DBL l
+  · exact onlyQueries_pure _ _
+  · exact onlyQueries_bind (pl_leaf2 _ _ _ _) fun _ => onlyQueries_pure _ _
 theorem pl_leaf (l tree lf : Nat) (co ds : List Nat) : OnlyQueries Plain (htLeafM l tree lf co ds) :=
   onlyQueries_bind (pl_seq (fun _ => onlyQueries_bind (pl_htChain _ _ _ _ _ _ _) fun _ => onlyQueries_bind (pl_htChain _ _ _ _ _ _ _) fun _ => onlyQueries_pure _ _) _ _) fun _ =>
     onlyQueries_bind (pl_seq (fun _ => onlyQueries_bind (pl_foldChain _ _ _ _ _ _ _ _) fun _ => onlyQueries_bind (pl_foldChain _ _ _ _ _ _ _ _) fun _ => onlyQueries_pure _ _) _ _)
-      fun _ => onlyQueries_bind (pl_circ (.inr (.inl rfl))) fun _ => onlyQueries_pure _ _
+      fun _ => onlyQueries_bind (pl_circ (.inr (.inl rfl))) fun _ => onlyQueries_bind (pl_leafFin _ _ _ _) fun _ => onlyQueries_pure _ _
 
 theorem pl_leaves (seed : BitVec 128) (l tree : Nat) (pre : Option Pre) (ds : List Nat) : OnlyQueries Plain (htLeavesM seed l tree pre ds) := by
   refine onlyQueries_bind (pl_seq (fun g => ?_) _ _) fun _ => onlyQueries_pure _ _

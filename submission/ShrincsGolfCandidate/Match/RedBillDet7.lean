@@ -44,9 +44,9 @@ theorem zero0 : SignU.Zero0 w pa pm raw base := SignU.zero0_planted hpa pm raw b
 
 /-- E2. **The real signer** sends `sigOf` of the first usable digest, if every search succeeds. -/
 theorem eval_sign_planted (hT : TreesOk w.sr) {m : Message} {s : Sig} (h : evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (signIdeal w.key m) = some s) :
-    ∃ i g, i < M_FTS ∧ decodeHMsgTarget (l3CarryOf w.sr) (base (wireHMsg (rAt (rOfAns (pm m)) i) m)) = some g ∧ AliveAt (wordsOf w.sr raw) g.pos ∧
-      s = sigOf w (wordsOf w.sr raw) (rAt (rOfAns (pm m)) i) g ∧
-      ∀ j < i, ∀ g', decodeHMsgTarget (l3CarryOf w.sr) (base (wireHMsg (rAt (rOfAns (pm m)) j) m)) = some g' → ¬ AliveAt (wordsOf w.sr raw) g'.pos := by
+    ∃ i g, i < M_FTS ∧ decodeHMsgTarget (l3CarryOf w.sr) (base (wireHMsg (widen (rAtM (rOfAnsM (pm m)) i)) m)) = some g ∧ AliveAt (wordsOf w.sr raw) g.pos ∧
+      s = sigOf w (wordsOf w.sr raw) (rAtM (rOfAnsM (pm m)) i) g ∧
+      ∀ j < i, ∀ g', decodeHMsgTarget (l3CarryOf w.sr) (base (wireHMsg (widen (rAtM (rOfAnsM (pm m)) j)) m)) = some g' → ¬ AliveAt (wordsOf w.sr raw) g'.pos := by
   exact SignU.eval_sign_planted hpa pm raw base hT (zero0 hpa pm raw base) h
 
 end

@@ -1,3 +1,4 @@
+import ShrincsGolfCandidate.Match.SaltCore
 import ShrincsGolfCandidate.Match.RedBillDet5
 import ShrincsGolfCandidate.Match.RedPkELaw
 import ShrincsGolfCandidate.Match.RedPkGSig
@@ -13,10 +14,11 @@ which leaves are alive (`signed_seen`, `alive_seen`), so a run up to the next si
 namespace ShrincsGolfCandidate.S2769.Red.PkJ
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open ShrincsGolfCandidate.S2769.SaltCore
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Red ShrincsGolfCandidate.S2769.Red.PkG
 open ShrincsGolfCandidate.S2769.Security (cE covL)
 open ShrincsGolfCandidate.S2795.Wire (wireHMsg)
-open ShrincsGolfCandidate.S2795.Red (hMsgFrame hMsgFrame_wireHMsg searchV_some)
+open ShrincsGolfCandidate.S2795.Red (searchV_some)
 open ShrincsGolfCandidate.S2795.Transfer (shared)
 open scoped ENNReal
 
@@ -163,14 +165,20 @@ theorem reveal (raw : CtrTab) {sd sd' : List GoodDigest} (hd : ∀ g ∈ sd, g �
 theorem reveal_pot (raw : CtrTab) {sd sd' : List GoodDigest} (hd : ∀ g ∈ sd, g ∈ sd') {w0 : Plant} (h0 : ∀ g ∈ sd', AliveAt (wordsOf w0.sr raw) g.pos) (checks : List Check) :
     expectedValue (Red.rem sd (swOf raw sd w0) w0) (fun w => pot raw sd' (swOf raw sd' w) w checks) = pot raw sd (swOf raw sd w0) w0 checks := by
   classical
+  have key : ∀ f : Plant → ℝ≥0∞, expectedValue (Red.rem sd (swOf raw sd w0) w0) (fun w => expectedValue (Red.rem sd' (swOf raw sd' w) w) f) =
+      expectedValue (Red.rem sd (swOf raw sd w0) w0) f := fun f => reveal raw hd h0 (fun _ w => f w) fun _ _ _ _ => rfl
+  have hS : expectedValue (Red.rem sd (swOf raw sd w0) w0) (fun w =>
+      (checks.map fun ch => Pr[fun w' => ch.bad (wordsOf w'.sr raw).words w' | Red.rem sd' (swOf raw sd' w) w]).sum) =
+      (checks.map fun ch => Pr[fun w => ch.bad (wordsOf w.sr raw).words w | Red.rem sd (swOf raw sd w0) w0]).sum := by
+    induction checks with
+    | nil => simp [expectedValue_def]
+    | cons ch l ih =>
+      simp only [List.map_cons, List.sum_cons]
+      rw [expectedValue_add, ih, prob_eq_ev (Red.rem sd _ w0)]
+      simp only [prob_eq_ev (Red.rem sd' _ _) fun w => ch.bad (wordsOf w.sr raw).words w]
+      rw [reveal raw hd h0 (fun _ w => if ch.bad (wordsOf w.sr raw).words w then 1 else 0) fun _ _ _ _ => rfl]
   unfold pot
-  induction checks with
-  | nil => simp [expectedValue_def]
-  | cons ch l ih =>
-    simp only [List.map_cons, List.sum_cons]
-    rw [expectedValue_add, ih, prob_eq_ev (Red.rem sd _ w0)]
-    simp only [prob_eq_ev (Red.rem sd' _ _) fun w => ch.bad (wordsOf w.sr raw).words w]
-    rw [reveal raw hd h0 (fun _ w => if ch.bad (wordsOf w.sr raw).words w then 1 else 0) fun _ _ _ _ => rfl]
+  rw [expectedValue_add, hS, key]
 
 namespace RunBill
 
@@ -217,7 +225,9 @@ theorem sh_coin (n : unifSpec.Domain) (c : QueryCache HashSpec) (F : unifSpec.Ra
 
 structure Inv (W : CWords) (st : DetSt) (c : QueryCache HashSpec) : Prop where
   alive : ∀ x ∈ st.sigs, AliveAt W x.2.2.pos
-  seen : ∀ q, (c q).isSome → (hMsgFrame q).isSome ∨ ∃ ch ∈ st.checks, ch.2.2.1 = q
+  seen : ∀ q, (c q).isSome → (hMsgFrameM q).isSome ∨ ∃ ch ∈ st.checks, ch.2.2.1 = q
+  /-- A query is recorded once. -/
+  nodup : (st.checks.map fun ch => ch.2.2.1).Nodup
 
 variable {raw : CtrTab} {W : CWords} {st : DetSt} {c : QueryCache HashSpec}
 
@@ -227,9 +237,9 @@ theorem Inv.sd (h : Inv W st c) : ∀ g ∈ st.sd, AliveAt W g.pos := fun g hg =
 theorem Inv.consistent {w0 : Plant} (h : Inv (wordsOf w0.sr raw) st c) : SignedConsistent st.sd (swOf raw st.sd w0) := consistent_signed h.sd
 
 /-- A call that needs no new record. -/
-theorem Inv.ro (h : Inv W st c) {q : Query} (hq : (hMsgFrame q).isSome ∨ ∃ ch ∈ st.checks, ch.2.2.1 = q) {y : BitVec 256 × QueryCache HashSpec}
+theorem Inv.ro (h : Inv W st c) {q : Query} (hq : (hMsgFrameM q).isSome ∨ ∃ ch ∈ st.checks, ch.2.2.1 = q) {y : BitVec 256 × QueryCache HashSpec}
     (hy : y ∈ support ((HashSpec.randomOracle q).run c)) : Inv W st y.2 := by
-  refine ⟨h.alive, fun q' hq' => ?_⟩
+  refine ⟨h.alive, fun q' hq' => ?_, h.nodup⟩
   rcases S2795.Budgets.mem_support_ro q c y hy with ⟨-, e⟩ | ⟨-, e⟩
   · rw [e] at hq'; exact h.seen q' hq'
   · by_cases hqq : q' = q
@@ -237,7 +247,7 @@ theorem Inv.ro (h : Inv W st c) {q : Query} (hq : (hMsgFrame q).isSome ∨ ∃ c
     · rw [e, QueryCache.cacheQuery_of_ne _ _ hqq] at hq'; exact h.seen q' hq'
 
 /-- The search of the signer asks only the message hash, and finds digests on living routes. -/
-theorem find_inv (t3 : Nat → Nat) (r0 : RVal) (m : Message) : ∀ (fuel i : Nat) (c : QueryCache HashSpec), Inv W st c →
+theorem find_inv (t3 : Nat → Nat) (r0 : MRVal) (m : Message) : ∀ (fuel i : Nat) (c : QueryCache HashSpec), Inv W st c →
     ∀ x ∈ support ((simulateQ shared (findM t3 W r0 m fuel i)).run c), Inv W st x.2 ∧ ∀ y, x.1 = some y → AliveAt W y.2.pos
   | 0, i, c, h, x, hx => by
     unfold findM at hx
@@ -247,7 +257,7 @@ theorem find_inv (t3 : Nat → Nat) (r0 : RVal) (m : Message) : ∀ (fuel i : Na
     unfold findM at hx
     rw [simulateQ_bind, StateT.run_bind, run_hash, mem_support_bind_iff] at hx
     obtain ⟨y, hy, hx⟩ := hx
-    have h' := h.ro (.inl (by rw [hMsgFrame_wireHMsg]; rfl)) hy
+    have h' := h.ro (.inl (by rw [hMsgFrameM_wireHMsg]; rfl)) hy
     split at hx
     · exact find_inv t3 r0 m fuel (i + 1) y.2 h' x hx
     · split_ifs at hx with ha
@@ -256,7 +266,7 @@ theorem find_inv (t3 : Nat → Nat) (r0 : RVal) (m : Message) : ∀ (fuel i : Na
       · exact find_inv t3 r0 m fuel (i + 1) y.2 h' x hx
 
 /-- The search of the signer uses the words only to ask which leaves are alive. -/
-theorem find_congr (t3 : Nat → Nat) {W W' : CWords} (h : ∀ p, AliveAt W' p ↔ AliveAt W p) (r0 : RVal) (m : Message) : ∀ fuel i, findM t3 W' r0 m fuel i = findM t3 W r0 m fuel i
+theorem find_congr (t3 : Nat → Nat) {W W' : CWords} (h : ∀ p, AliveAt W' p ↔ AliveAt W p) (r0 : MRVal) (m : Message) : ∀ fuel i, findM t3 W' r0 m fuel i = findM t3 W r0 m fuel i
   | 0, _ => rfl
   | fuel + 1, i => by
     unfold findM
@@ -290,12 +300,12 @@ noncomputable abbrev potS (raw : CtrTab) (st : DetSt) (w0 : Plant) : ℝ≥0∞ 
 
 theorem seen_of_hid {w0 w : Plant} (h : w ∈ support (hid raw st w0)) : Seen st.sd (swOf raw st.sd w0) w0 w := mem_rem h
 
-theorem stop_le (w0 : Plant) : expectedValue (hid raw st w0) (fun w => hit w raw st) + bill st.checks ≤
+theorem stop_le (w0 : Plant) (hn : (st.checks.map fun ch => ch.2.2.1).Nodup) : expectedValue (hid raw st w0) (fun w => hit w raw st) + bill st.checks ≤
     potS raw st w0 + expectedValue (hid raw st w0) fun _ => bill st.checks := by
   classical
   rw [ev_fix]
   refine add_le_add ?_ le_rfl
-  have := bad_le_pot (sd := st.sd) (sw := swOf raw st.sd w0) (w0 := w0) raw st.checks
+  have := bad_le_pot (sd := st.sd) (sw := swOf raw st.sd w0) (w0 := w0) raw st.checks hn
   rw [prob_eq_ev] at this
   refine le_trans (le_of_eq ?_) this
   congr 1; funext w; unfold hit; congr 1
@@ -312,8 +322,9 @@ theorem Paid.congr {α : Type} {w0 : Plant} {D D' : Plant → OracleComp World (
     ev_same (f := fun w => sh (D' w) c fun x => bill x.1.2.checks) _ fun w hw => by rw [e w (seen_of_hid hw)]]
   exact h
 
-theorem paid_stop {α : Type} (w0 : Plant) (o : Option (α × Nat × Nat)) : Paid raw st c w0 fun _ => pure (o, st) := by
-  unfold Paid; simp only [sh_pure]; exact stop_le w0
+theorem paid_stop {α : Type} (w0 : Plant) (hn : (st.checks.map fun ch => ch.2.2.1).Nodup) (o : Option (α × Nat × Nat)) :
+    Paid raw st c w0 fun _ => pure (o, st) := by
+  unfold Paid; simp only [sh_pure]; exact stop_le w0 hn
 
 theorem paid_coin {α : Type} {w0 : Plant} (i : unifSpec.Domain) {D : unifSpec.Range i → Plant → OracleComp World (DetOut α)}
     (h : ∀ x, Paid raw st c w0 (D x)) :
@@ -348,14 +359,14 @@ theorem paid_fresh {α : Type} {w0 : Plant} (hi : Inv (wordsOf w0.sr raw) st c) 
 theorem run_le (pm : MsgTab) (raw : CtrTab) {α : Type} (p : OracleComp (World + SigningSpec Sizes69) α) :
     ∀ (n s : Nat) (st : DetSt) (c : QueryCache HashSpec) (w0 : Plant), Inv (wordsOf w0.sr raw) st c → Paid raw st c w0 fun w => detRun w pm raw p n s st := by
   induction p using OracleComp.inductionOn with
-  | pure a => intro n s st c w0 _; exact paid_stop w0 _
+  | pure a => intro n s st c w0 hi; exact paid_stop w0 hi.nodup _
   | query_bind q k ih =>
     intro n s st c w0 hi
     have sws : ∀ w, Seen st.sd (swOf raw st.sd w0) w0 w → st.sw (wordsOf w.sr raw) = swOf raw st.sd w0 := fun w hw => signed_seen raw hi.sd hw
     rcases q with (i | q) | m
     · exact paid_coin i fun x => ih x n s st c w0 hi
     · cases n with
-      | zero => simp only [detRun_hash_zero]; exact paid_stop w0 _
+      | zero => simp only [detRun_hash_zero]; exact paid_stop w0 hi.nodup _
       | succ n =>
         simp only [detRun_hash]
         rcases ho : openAns w0 raw st.sd (swOf raw st.sd w0) q with _ | a
@@ -367,10 +378,10 @@ theorem run_le (pm : MsgTab) (raw : CtrTab) {α : Type} (p : OracleComp (World +
             have er : ∀ y, st.record (wordsOf w.sr raw) q y = st.record (wordsOf w0.sr raw) q y := fun y => by
               unfold DetSt.record; rw [sws w hw]
             unfold detCall; rw [sws w hw, openAns_seen hi.consistent hw, ho]; simp only [bind_assoc, pure_bind, er]
-        by_cases hq : (hMsgFrame q).isSome ∨ ∃ ch ∈ st.checks, ch.2.2.1 = q
+        by_cases hq : (hMsgFrameM q).isSome ∨ ∃ ch ∈ st.checks, ch.2.2.1 = q
         · have hs : ∀ y, (st.record (wordsOf w0.sr raw) q y).sigs = st.sigs ∧ (st.record (wordsOf w0.sr raw) q y).checks = st.checks := fun y => by
             unfold DetSt.record
-            rcases hm : hMsgFrame q with _ | ⟨r, m⟩
+            rcases hm : hMsgFrameM q with _ | ⟨r, m⟩
             · dsimp only; rw [if_pos (hq.resolve_left (by rw [hm]; simp))]; exact ⟨rfl, rfl⟩
             · exact ⟨rfl, rfl⟩
           unfold Paid
@@ -379,12 +390,12 @@ theorem run_le (pm : MsgTab) (raw : CtrTab) {α : Type} (p : OracleComp (World +
           refine (ev_avg (p := fun _ => potS raw st w0) _ fun y hy => ?_).trans (add_le_add (ev_fix _ _).le le_rfl)
           have hi' := hi.ro hq hy
           obtain ⟨e1, e2⟩ := hs y.1
-          have := ih y.1 n s (st.record (wordsOf w0.sr raw) q y.1) y.2 w0 ⟨by rw [e1]; exact hi'.alive, by rw [e2]; exact hi'.seen⟩
+          have := ih y.1 n s (st.record (wordsOf w0.sr raw) q y.1) y.2 w0 ⟨by rw [e1]; exact hi'.alive, by rw [e2]; exact hi'.seen, by rw [e2]; exact hi'.nodup⟩
           unfold Paid hid potS DetSt.sd at this
           rw [e1, e2] at this; exact this
         · push Not at hq
           obtain ⟨hm, hn⟩ := hq
-          have hm : hMsgFrame q = none := by simpa using hm
+          have hm : hMsgFrameM q = none := by simpa using hm
           refine paid_fresh hi hn ?_ fun y => ?_
           · by_contra hc
             rcases hi.seen q (Option.isSome_iff_ne_none.2 hc) with h | ⟨ch, h, e⟩
@@ -393,17 +404,21 @@ theorem run_le (pm : MsgTab) (raw : CtrTab) {α : Type} (p : OracleComp (World +
           · have e : st.record (wordsOf w0.sr raw) q y = { st with checks := (st.sd, swOf raw st.sd w0, q, y) :: st.checks } := by
               unfold DetSt.record; rw [hm]; dsimp only; rw [if_neg]; rintro ⟨ch, h, e⟩; exact hn ch h e
             rw [e]
-            refine ih y n s _ _ w0 ⟨hi.alive, fun q' hq' => ?_⟩
+            refine ih y n s _ _ w0 ⟨hi.alive, fun q' hq' => ?_, ?_⟩
+            swap
+            · refine List.nodup_cons.2 ⟨fun hm => ?_, hi.nodup⟩
+              obtain ⟨ch, h, e⟩ := List.mem_map.1 hm
+              exact hn ch h e
             by_cases hqq : q' = q
             · exact .inr ⟨_, List.mem_cons_self, hqq.symm⟩
             · rw [QueryCache.cacheQuery_of_ne _ _ hqq] at hq'
               exact (hi.seen q' hq').imp_right fun ⟨ch, h, e⟩ => ⟨ch, List.mem_cons_of_mem _ h, e⟩
     · by_cases h0 : n = 0 ∨ s = 0
-      · simp only [detRun_sign_stop _ _ _ _ _ _ _ _ h0]; exact paid_stop w0 _
+      · simp only [detRun_sign_stop _ _ _ _ _ _ _ _ h0]; exact paid_stop w0 hi.nodup _
       push Not at h0
       obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero h0.1
       obtain ⟨s, rfl⟩ := Nat.exists_eq_succ_of_ne_zero h0.2
-      refine Paid.congr (D := fun w => findM (l3CarryOf w0.sr) (wordsOf w0.sr raw) (rOfAns (pm m)) m M_FTS 0 >>= fun o =>
+      refine Paid.congr (D := fun w => findM (l3CarryOf w0.sr) (wordsOf w0.sr raw) (rOfAnsM (pm m)) m M_FTS 0 >>= fun o =>
           detRun w pm raw (k (signDone w raw st m o).1) n s (signDone w raw st m o).2) ?_ fun w hw => by
             rw [detRun_sign]; unfold detSign
             rw [l3CarryOf_seen hw, find_congr _ (alive_seen raw hw)]; simp only [bind_assoc, pure_bind]
@@ -412,7 +427,7 @@ theorem run_le (pm : MsgTab) (raw : CtrTab) {α : Type} (p : OracleComp (World +
       unfold sh
       rw [S2795.Red.Gen.ev_swap, S2795.Red.Gen.ev_swap (hid raw st w0)]
       refine (ev_avg (p := fun _ => potS raw st w0) _ fun x hx => ?_).trans (add_le_add (ev_fix _ _).le le_rfl)
-      obtain ⟨hi', ha⟩ := find_inv (l3CarryOf w0.sr) (rOfAns (pm m)) m M_FTS 0 c hi x hx
+      obtain ⟨hi', ha⟩ := find_inv (l3CarryOf w0.sr) (rOfAnsM (pm m)) m M_FTS 0 c hi x hx
       obtain ⟨o, c'⟩ := x
       rcases o with _ | ⟨r, g⟩
       · exact ih none n s st c' w0 hi'
@@ -426,7 +441,7 @@ theorem run_le (pm : MsgTab) (raw : CtrTab) {α : Type} (p : OracleComp (World +
       have hg : g ∈ st'.sd := List.mem_map.2 ⟨_, (hmem _).2 (.inl rfl), rfl⟩
       have hi2 : Inv (wordsOf w0.sr raw) st' c' := ⟨fun x hx => by
         rcases (hmem x).1 hx with rfl | hx
-        exacts [ha, hi'.alive x hx], by rw [hck]; exact hi'.seen⟩
+        exacts [ha, hi'.alive x hx], by rw [hck]; exact hi'.seen, by rw [hck]; exact hi'.nodup⟩
       have key : ∀ F : Plant → DetSt → ℝ≥0∞, expectedValue (hid raw st w0) (fun w =>
           expectedValue ((simulateQ shared (detRun w pm raw (k (some (sigOf w (wordsOf w.sr raw) r g))) n s st')).run c') fun x => F w x.1.2) =
           expectedValue (hid raw st w0) fun w => expectedValue (hid raw st' w) fun w2 =>
@@ -436,7 +451,7 @@ theorem run_le (pm : MsgTab) (raw : CtrTab) {α : Type} (p : OracleComp (World +
       have k1 := key fun w st => hit w raw st
       have k2 := key fun _ st => bill st.checks
       have h3 := ev_avg (hid raw st w0) fun w hw => ih (some (sigOf w (wordsOf w.sr raw) r g)) n s st' c' w
-        ⟨fun x hx => (alive_seen raw (seen_of_hid hw) _).2 (hi2.alive x hx), hi2.seen⟩
+        ⟨fun x hx => (alive_seen raw (seen_of_hid hw) _).2 (hi2.alive x hx), hi2.seen, hi2.nodup⟩
       rw [← k1, ← k2, hck] at h3
       refine h3.trans (add_le_add (le_of_eq ?_) le_rfl)
       unfold potS; rw [hck]
@@ -473,9 +488,11 @@ theorem struck_le (adv : Adversary Sizes69) (Q : Nat) : Pr[fun x => Struck x.1 x
   have k1 := key fun w st => hit w raw st
   have k2 := key fun _ st => bill st.checks
   refine (k1.le.trans (expectedValue_mono _ fun w0 => ?_)).trans k2.ge
-  have h := run_le pm raw (withVerify adv (pkRootOf (w0.rt))) Q LIFETIME st0 ∅ w0 ⟨fun _ h => (List.not_mem_nil h).elim, fun _ h => by simp at h⟩
+  have h := run_le pm raw (withVerify adv (pkRootOf (w0.rt))) Q LIFETIME st0 ∅ w0 ⟨fun _ h => (List.not_mem_nil h).elim, fun _ h => by simp at h, List.nodup_nil⟩
   unfold Paid potS at h
-  rw [show pot raw st0.sd (swOf raw st0.sd w0) w0 st0.checks = 0 from rfl, zero_add] at h
+  rw [show pot raw st0.sd (swOf raw st0.sd w0) w0 st0.checks = 0 by
+    show (0 : ℝ≥0∞) + expectedValue _ (fun w => repPot w []) = 0
+    simp only [PkE.repPot_nil, PkE.ev_const_rem, add_zero], zero_add] at h
   exact le_self_add.trans h
 
 end ShrincsGolfCandidate.S2769.Red.PkJ

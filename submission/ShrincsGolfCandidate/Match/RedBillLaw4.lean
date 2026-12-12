@@ -31,7 +31,8 @@ theorem pot_reveal (raw : CtrTab) {sd' : List GoodDigest} {sw' : Words} (hm : �
     expectedValue (rem sd sw w0) (fun w => pot raw sd' sw' w checks) = pot raw sd sw w0 checks :=
   PkE.pot_reveal raw hm hp checks
 
-theorem bad_le_pot (raw : CtrTab) (checks : List Check) : Pr[fun w => ∃ ch ∈ checks, ch.bad (wordsOf w.sr raw).words w | rem sd sw w0] ≤ pot raw sd sw w0 checks :=
-  PkE.bad_le_pot raw checks
+theorem bad_le_pot (raw : CtrTab) (checks : List Check) (hn : (checks.map fun ch => ch.2.2.1).Nodup) :
+    Pr[fun w => (∃ ch ∈ checks, ch.bad (wordsOf w.sr raw).words w) ∨ RepHit w checks | rem sd sw w0] ≤ pot raw sd sw w0 checks :=
+  PkE.bad_le_pot raw checks hn
 
 end ShrincsGolfCandidate.S2769.Red

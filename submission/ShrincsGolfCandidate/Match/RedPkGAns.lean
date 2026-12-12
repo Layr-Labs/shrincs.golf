@@ -64,7 +64,8 @@ theorem queryTag_keyLoc {sk : SecretKey} {t : HTab} {k : HKey} {q : Query} (h : 
   cases k with
   | prf c => cases h; exact .inl (tag_prf _ _)
   | msg m => cases h; exact .inl (queryTag_wirePrfMsg _ _)
-  | site s => cases h; exact .inl (tag_site _ _)
+  | site s => cases h; exact .inl (PkACD.queryTag_siteQ _ _)
+  | mid m => cases h; exact .inl (tag_site _ _)
   | srch x i =>
     rcases callsOf_ok (mem_of_srch h) with ⟨c, -, -, rfl⟩ | ⟨w, a, b, -, rfl⟩
     exacts [.inl (tag_node c), .inr ⟨⟨x, i, rfl⟩, tag_wots _ _ _ _⟩]
@@ -99,7 +100,8 @@ theorem planted_key {k : HKey} {q : Query} (h : keyLoc sk t k = some q) : plante
 theorem planted_other {q : Query} (h : ∀ k, keyLoc sk t k ≠ some q) : planted sk t base q = base q := (plan sk).plant_none h base
 theorem planted_prf (c : PrfCall) : planted sk t base (prfQuery (skSeedOf sk) c) = t (.prf c) := planted_key sk t base (k := .prf c) rfl
 theorem planted_msg (m : Message) : planted sk t base (wirePrfMsg (skPrfOf sk) m) = t (.msg m) := planted_key sk t base (k := .msg m) rfl
-theorem planted_site (s : Site) : planted sk t base (canonicalQuery t.vals s) = t (.site s) := planted_key sk t base (k := .site s) rfl
+theorem planted_site (s : Site) : planted sk t base (t.siteQ s) = t (.site s) := planted_key sk t base (k := .site s) rfl
+theorem planted_mid (m : MidN) : planted sk t base (canonicalQuery t.vals m.site) = t (.mid m) := planted_key sk t base (k := .mid m) rfl
 /-- A node call of a search. -/
 theorem planted_srch {c : NodeCall} {j : Nat} (h : (callsOf t.vals (t.sr c.t) c.t)[j]? = some c.q) : planted sk t base c.q = stream (t.sr c.t) j := by
   obtain ⟨h1, h2⟩ := PlantU.planted_srch sk t base h
@@ -146,10 +148,20 @@ theorem open_ans {a : BitVec 256} (h : openAns w raw sd sw q = some a) : planted
   swap
   · rw [h1] at h; dsimp only at h
     split_ifs at h with hc
-    have := planted_site w.key (w.tab pa pm raw) base s
-    rw [hv] at this
     rw [← (decodeBy_spec h1).2]; dsimp only; rw [hc.1]
-    exact this.trans (Option.some.inj h)
+    unfold Plant.firstAns at h
+    rcases ho : MidN.ofSite s with _ | m
+    · rw [ho] at h
+      have := planted_site w.key (w.tab pa pm raw) base s
+      rcases PkACD.siteQ_cases (w.tab pa pm raw) s with ⟨hq, -⟩ | ⟨m, e, -⟩
+      swap
+      · rw [e, MidN.ofSite_site] at ho; cases ho
+      rw [hq, hv] at this
+      exact this.trans (Option.some.inj h)
+    · rw [ho] at h
+      have := planted_mid w.key (w.tab pa pm raw) base m
+      rw [hv, MidN.site_of ho] at this
+      exact this.trans (Option.some.inj h)
   rw [h1] at h; dsimp only at h
   rcases h2 : nodeFrame q with _ | c
   swap
@@ -168,7 +180,18 @@ theorem open_ans {a : BitVec 256} (h : openAns w raw sd sw q = some a) : planted
     rw [← (decodeBy_spec h3).2, hc]; rfl
   rw [h3] at h; dsimp only at h
   rcases h4 : wotsFrame q with _ | ⟨f, c, lt, rt⟩
-  · rw [h4] at h; cases h
+  · rw [h4] at h; dsimp only at h
+    rcases h5 : leafFrame q with _ | ⟨m, x⟩
+    · rw [h5] at h; cases h
+    rw [h5] at h; dsimp only at h
+    split_ifs at h with hc
+    have := planted_site w.key (w.tab pa pm raw) base m.site
+    rcases PkACD.siteQ_cases (w.tab pa pm raw) m.site with ⟨-, hn⟩ | ⟨m', e, hq⟩
+    · exact absurd rfl (hn m)
+    obtain rfl := PkACD.midN_site_inj e
+    rw [hq] at this
+    rw [PkACD.leafFrame_spec h5, hc.1]
+    exact this.trans (Option.some.inj h)
   rw [h4] at h; dsimp only at h
   split_ifs at h with hc
   have hj := hc.2.choose_spec
@@ -214,8 +237,26 @@ theorem closed_ans (_hc : SignedConsistent sd sw) (h : openAns w raw sd sw q = n
       rw [← (decodeBy_spec ha).2, tag_prf] at tag; exact absurd tag (by decide)
     rw [n1]; dsimp only; rw [n2]; dsimp only; rw [n3]; dsimp only; rw [n4]; dsimp only
     rw [← show wirePrfMsg (skPrfOf w.key) m = q from Option.some.inj hk, prfMsgFrame_wirePrfMsg]
+  | mid m =>
+    have e : siteQuery m.site ((parents m.site).map (labelNode w.vals)) = q := by rw [← hv]; exact Option.some.inj hk
+    have f1 : frame q = some (m.site, (parents m.site).map (labelNode w.vals)) := by rw [← e]; exact frame_siteQuery _ _ (by simp)
+    rw [f1] at h ⊢; dsimp only at h ⊢
+    refine .inl ⟨?_, fun i u hi _ => by rw [List.getElem?_map, hi]; rfl⟩
+    by_contra hd; push Not at hd
+    rw [if_pos ⟨rfl, hd⟩] at h; cases h
   | site s =>
-    have e : siteQuery s ((parents s).map (labelNode w.vals)) = q := by rw [← hv]; exact Option.some.inj hk
+    rcases PkACD.siteQ_cases (w.tab pa pm raw) s with ⟨hq, -⟩ | ⟨m, -, hq⟩
+    swap
+    · have e : Scheme.Fold.wireLeaf2 m.1.1.val m.2.1.val m.2.2.val (w.mid m) = q := hq.symm.trans (Option.some.inj hk)
+      have f5 : leafFrame q = some (m, w.mid m) := by rw [← e]; exact PkACD.leafFrame_wireLeaf2 m _
+      obtain ⟨n1, n2, n3, n4, n5, n6⟩ := PkACD.leafFrame_apart f5
+      rw [n1] at h; dsimp only at h; rw [n2] at h; dsimp only at h; rw [n3] at h; dsimp only at h; rw [n4] at h; dsimp only at h
+      rw [f5] at h; dsimp only at h
+      rw [n1]; dsimp only; rw [n2]; dsimp only; rw [n3]; dsimp only; rw [n5]; dsimp only; rw [n6]; dsimp only; rw [n4]; dsimp only
+      rw [f5]; dsimp only
+      refine ⟨fun ho => ?_, rfl⟩
+      rw [if_pos ⟨rfl, ho⟩] at h; cases h
+    have e : siteQuery s ((parents s).map (labelNode w.vals)) = q := by rw [← hv]; exact hq.symm.trans (Option.some.inj hk)
     have f1 : frame q = some (s, (parents s).map (labelNode w.vals)) := by rw [← e]; exact frame_siteQuery _ _ (by simp)
     rw [f1] at h ⊢; dsimp only at h ⊢
     refine .inl ⟨?_, fun i u hi _ => by rw [List.getElem?_map, hi]; rfl⟩
@@ -271,7 +312,7 @@ theorem _root_.ShrincsGolfCandidate.S2769.Red.Seen.labels (h : Seen sd sw a b) (
   · exact congrArg (siteRed s) (h.av s hu)
 
 theorem _root_.ShrincsGolfCandidate.S2769.Red.Seen.symm (h : Seen sd sw a b) : Seen sd sw b a :=
-  ⟨fun g x => (h.gs g x).symm, fun g x => (h.fe g x).symm, fun g x => (h.av g x).symm, fun g x => (h.sr g x).symm, h.rt.symm, fun f => (h.al f).symm⟩
+  ⟨fun g x => (h.gs g x).symm, fun g x => (h.fe g x).symm, fun g x => (h.av g x).symm, fun g x => (h.sr g x).symm, h.rt.symm, fun f => (h.al f).symm, fun m x => (h.mid m x).symm⟩
 
 theorem pick_congr {A : Prop} {P P' : Nat → Prop} [Decidable (A ∧ ∃ j, P j)] [Decidable (A ∧ ∃ j, P' j)] {f f' : TimeN → BitVec 256} (e : P = P') (ef : f = f') :
     (if h : A ∧ ∃ j, P j then some (stream f h.2.choose) else none) = if h : A ∧ ∃ j, P' j then some (stream f' h.2.choose) else none := by
@@ -312,7 +353,12 @@ theorem openAns_seen (hc : SignedConsistent sd sw) (h : Seen sd sw a b) (raw : C
   swap
   · dsimp only
     by_cases hd : InOpen sd sw s
-    · rw [h.av s (.step s hd), List.map_congr_left fun u hu => h.labels u (hd u hu)]
+    · have ef : b.firstAns s = a.firstAns s := by
+        unfold Plant.firstAns
+        rcases ho : MidN.ofSite s with _ | m
+        · exact h.av s (.step s hd)
+        · exact h.mid m (by rw [MidN.site_of ho]; exact hd)
+      rw [ef, List.map_congr_left fun u hu => h.labels u (hd u hu)]
     · rw [if_neg fun x => hd x.2, if_neg fun x => hd x.2]
   dsimp only
   rcases h2 : nodeFrame q with _ | c
@@ -334,7 +380,13 @@ theorem openAns_seen (hc : SignedConsistent sd sw) (h : Seen sd sw a b) (raw : C
     rw [e, h.rt]
   dsimp only
   rcases h4 : wotsFrame q with _ | ⟨f, c, lt, rt⟩
-  · rfl
+  · dsimp only
+    rcases h5 : leafFrame q with _ | ⟨m, x⟩
+    · rfl
+    dsimp only
+    by_cases hd : InOpen sd sw m.site
+    · rw [h.mid m hd, h.av _ (.step _ hd)]
+    · rw [if_neg fun x => hd x.2, if_neg fun x => hd x.2]
   dsimp only
   by_cases hf : (sw f).isSome
   · have es := h.sr _ ((pub_sub hc f).2 hf)

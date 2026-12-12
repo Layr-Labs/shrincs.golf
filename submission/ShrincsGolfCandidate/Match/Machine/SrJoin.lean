@@ -18,7 +18,7 @@ namespace ShrincsGolfCandidate.S2769.Machine.Sr
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.Specs
 
 set_option maxRecDepth 8000
 
@@ -33,7 +33,7 @@ theorem tailC_mono {m m' u u' : Nat} (h : m ≤ m') (h' : u ≤ u') : tailC m u 
 
 /-- The sum for one node. -/
 theorem join_cyc {n a e h z nx nu f m u : Nat} (h1 : e ≤ n) (h2 : nx ≤ 2 * a) (h3 : nu ≤ a) (h4 : f ≤ n) (h5 : m ≤ 2 * n) (h6 : u ≤ n) :
-    cEnt * (n - e) + cHlf * h + 20 + (3 * nx + 118 * nu + 48 * f + cEnt * n + 41 + (tailC m u + 3 * z)) ≤ cEnt * (2 * n - e) + cHlf * h + wJoin n a + 3 * z := by
+    cEnt * (n - e) + cHlf * h + 20 + (3 * nx + 113 * nu + 48 * f + cEnt * n + 39 + (tailC m u + 3 * z)) ≤ cEnt * (2 * n - e) + cHlf * h + wJoin n a + 3 * z := by
   have := tailC_mono h5 h6
   unfold wJoin cEnt cHlf; omega
 
@@ -115,7 +115,7 @@ theorem ub_mr (hT : TabOK T) {i e : Nat} (hi : T.Nd i) (hj : i < T.tip0) (he : e
 theorem join_stmt (hMo : MoreStmtB image b) (hUs : UseStmt image b) (hTa : TailStmt image b) : JoinStmt image b := by
   intro T c i k x a l r nl nr ul ur es st q s hT hLim hE hi hj hq hpc hA hmk hN hst hW hI hDl hDr h1 h2 h3 h4 h5
   have hM : MEMORY_BYTES = 2 ^ 24 := rfl
-  have q1 : aMK = 0x120000 := rfl
+  have q1 : aMK = 0x124000 := rfl
   have i2 := hi.1
   have tp := hT.tip0.2
   have F0 := hT.F
@@ -145,7 +145,7 @@ theorem join_stmt (hMo : MoreStmtB image b) (hUs : UseStmt image b) (hTa : TailS
   rw [if_neg (by omega)] at hur
   have hle := hI.len
   unfold nodeP
-  refine AmtP.mono (K := cEnt * (T.cap i - es.length) + cHlf * (nl + nr - st) + 20 + (3 * l.es.length + 118 * ul.length + 48 * T.cap i + cEnt * T.cap i + 41 +
+  refine AmtP.mono (K := cEnt * (T.cap i - es.length) + cHlf * (nl + nr - st) + 20 + (3 * l.es.length + 113 * ul.length + 48 * T.cap i + cEnt * T.cap i + 39 +
     (tailC (2 * T.cap i) (T.cap i) + 3 * zW T i))) ?_ (join_cyc hle h3 h4 le_rfl le_rfl le_rfl) fun _ _ _ h => h
   -- m2_more
   refine AmtP.bind (hMo T c i k x es.length l r nl nr es st q s hT hE hi hj hq hpc hA hN hst hW hI hDl.full hDr.full hDl.le hDr.le (hDl.k (by omega)) (hDr.k (by omega)) h5) ?_
@@ -183,7 +183,7 @@ theorem join_stmt (hMo : MoreStmtB image b) (hUs : UseStmt image b) (hTa : TailS
     have nt : ¬ (T.eb i ≤ y ∧ y < T.eb i + 24 * T.room i) := fun hy => by
       have := hT.sep i (2 * i + e) y (by omega) hi.2 (by omega) ne.2 (Or.inr ⟨hi, Or.inl hy⟩) ow
       omega
-    rw [outB Oz (by omega) (by simp only [List.forall_mem_cons]; exact ⟨by omega, by omega, by omega, by omega, fun _ h => absurd h List.not_mem_nil⟩),
+    rw [outB Oz (by omega) (by simp only [List.forall_mem_cons]; exact ⟨by omega, by omega, by omega, by omega, by omega, fun _ h => absurd h List.not_mem_nil⟩),
       outB Ow (by omega) (by simp only [List.forall_mem_cons]; exact ⟨by omega, by omega, by omega, by omega, by omega, fun _ h => absurd h List.not_mem_nil⟩)]
   have hlo : (loneP es' out).length ≤ out.length := List.length_filter_le _ _
   refine ⟨⟨Pz.env, (Gu.trans Gw (fun _ h => h) (fun _ h => h)).trans Pz.regs (fun _ h => h) (fun _ h => h), fun a ha => (Pz.mem a ha).trans (j1 a ha), fun a a1 a2 a3 a4 => ?_, Pz.pc, Pz.at_, Pz.mark, Pz.node⟩,

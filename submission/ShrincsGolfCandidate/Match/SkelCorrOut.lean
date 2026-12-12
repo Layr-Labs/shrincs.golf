@@ -52,8 +52,8 @@ theorem fts_lt (p : HTPos) {j : Nat} (hj : j < p.uLog) : j < N_MERKLE := by
 /-- Sent nodes of layer `l`. -/
 def blk (o : Nat → LayerOut) (l : Nat) : List Node := if l = 3 then ((o 3).path.drop 1).dropLast else (o l).path.drop 1
 theorem sent_eq (f : FtsOut) (o : Nat → LayerOut) : sentNodes f o = f.path ++ blk o 0 ++ blk o 1 ++ blk o 2 ++ blk o 3 := rfl
-theorem out_hi (r : RVal) (p : HTPos) (f : FtsOut) (o : Nat → LayerOut) : (mkSig r p f o).hi = fun j => ((sentNodes f o).getD j.val 0).toNat / 2 ^ 120 := by rw [mkSig]
-theorem out_stream (r : RVal) (p : HTPos) (f : FtsOut) (o : Nat → LayerOut) : (mkSig r p f o).stream = streamOf p (sentNodes f o) := by rw [mkSig]
+theorem out_hi (r : MRVal) (p : HTPos) (f : FtsOut) (o : Nat → LayerOut) : (mkSig r p f o).hi = fun j => ((sentNodes f o).getD j.val 0).toNat / 2 ^ 120 := by rw [mkSig]
+theorem out_stream (r : MRVal) (p : HTPos) (f : FtsOut) (o : Nat → LayerOut) : (mkSig r p f o).stream = streamOf p (sentNodes f o) := by rw [mkSig]
 
 theorem cval_in (h : Hash) (seed : BitVec 128) (l tree lf c : Nat) : ∀ n, InChain (cval h seed l tree lf c n)
   | 0 => by rw [cval]; split_ifs <;> exact start_in _ _ _
@@ -64,7 +64,7 @@ theorem cval_in (h : Hash) (seed : BitVec 128) (l tree lf c : Nat) : ∀ n, InCh
     · rw [foldchain_add, Scheme.Fold.foldChainM, evalWithAnswerFn_bind]; exact inChain_chainNodeOf _
 
 section
-variable {h : Hash} {seed : BitVec 128} {gd : GoodDigest} (r : RVal) {f : FtsOut} {q : VT × VT} (hf : FMade h seed gd f q) {o : Nat → LayerOut} {msg : Nat → Node × Node}
+variable {h : Hash} {seed : BitVec 128} {gd : GoodDigest} (r : MRVal) {f : FtsOut} {q : VT × VT} (hf : FMade h seed gd f q) {o : Nat → LayerOut} {msg : Nat → Node × Node}
   {ds : Nat → List Nat} {w : Nat → VT × VT} (hm : ∀ l < 4, Made h seed gd.pos l (msg l) (o l) (ds l) (w l))
 include hm
 
@@ -74,8 +74,11 @@ theorem path_in {l : Nat} (hl : l < 4) : ∀ x ∈ (o l).path, InMerkle x := by
   intro x hx
   rw [(hm l hl).path] at hx
   rcases List.mem_cons.1 hx with rfl | hx
-  · exact inMerkle_merkleNodeOf _
+  · exact (Scheme.Fold.inLeaf_leafVal _ _ _ _ _).inMerkle
   · exact (path_fwd h hl (leafAt_lt _ l hl) (hm l hl).pair).2.2.1 x hx
+/-- The sibling leaf at the head of the path is in the leaf range of its layer. -/
+theorem path_head_in {l : Nat} (hl : l < 4) : InLeaf l ((o l).path.getD 0 0) := by
+  rw [(hm l hl).path, List.getD_cons_zero]; exact Scheme.Fold.inLeaf_leafVal _ _ _ _ _
 
 theorem blk_len {l : Nat} (hl : l < 4) : (blk o l).length = layLen gd.pos l := by
   have e := path_len hm hl
@@ -173,7 +176,7 @@ theorem out_encodable : Encodable (mkSig r gd.pos f o) := by
     split_ifs with ht
     · rw [(hm _ ht).nonce]; exact (path_fwd h ht (leafAt_lt _ _ ht) (hm _ ht).pair).2.1
     · rw [show t.val = 4 by omega]; exact (fpath h hf).2.1
-  · exact auth0_rem l.isLt (getD_in (by decide) (path_in hm l.isLt) _)
+  · exact auth0_rem l.isLt (path_head_in hm l.isLt)
   · change InStep1 f.guard; rw [hf.guard]; exact hR.1
   · refine getD_in zero_chain (fun x hx => ?_) _
     have hc : ∀ l < 4, ∀ x ∈ (o l).chains, InChain x := fun l hl x hx => by

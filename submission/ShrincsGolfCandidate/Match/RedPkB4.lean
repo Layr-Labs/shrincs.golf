@@ -43,6 +43,7 @@ theorem ask_inj {t : STree} {k i n k' i' n' : Nat} {a b a' b' : Node} (h1 : Node
   have b2 : i' < 4096 := v2.trans_le ((Nat.pow_le_pow_right (by decide) (by omega : t.height - k' ≤ 12)).trans (by decide))
   cases t with
   | ht l tree =>
+    dsimp only [STree.nCap] at x2 y2
     have ht : tree.val < 2 ^ 64 := tree.isLt.trans_le (Nat.pow_le_pow_right (by decide) (treeBits_le l).1)
     have h : wireHN l.val tree.val i (k - 1) n a b = wireHN l.val tree.val i' (k' - 1) n' a' b' := h
     unfold wireHN at h
@@ -51,23 +52,24 @@ theorem ask_inj {t : STree} {k i n k' i' n' : Nat} {a b a' b' : Node} (h1 : Node
     have : 1 ≤ k' := by rcases y1.2.2 with h | h <;> omega
     exact ⟨by omega, e1, e3, e4⟩
   | fts pos =>
+    dsimp only [STree.nCap] at x2 y2
     have hp : pos.val < 2 ^ 40 := pos.isLt.trans (by decide)
     have q0 : ∀ i n a b, STree.ask (.fts pos) 0 i n a b = wireRootN pos.val i n a b := fun _ _ _ _ => rfl
     have q1 : ∀ k i n a b, STree.ask (.fts pos) (k + 1) i n a b = S2795.Wire.wireBgsMerkle pos.val k i a b := fun _ _ _ _ _ => rfl
     rcases k with _ | k <;> rcases k' with _ | k'
     · rw [q0, q0] at h
       unfold wireRootN at h
-      obtain ⟨-, e0, -, -, e3, e4⟩ := wc_inj (by decide) (by decide) (by decide) (by decide) (bgsWord1_lt _ _ _) (bgsWord1_lt _ _ _) (by decide) (by decide)
-        (by decide) (by decide) x2 y2 h
+      obtain ⟨-, e0, e3, -, -, e4⟩ := wc_inj (by decide) (by decide) (by decide) (by decide) (bgsWord1_lt _ _ _) (bgsWord1_lt _ _ _) (by omega) (by omega)
+        (by decide) (by decide) (by decide) (by decide) h
       exact ⟨rfl, (bgsWord1_inj hp hp (by decide) (by decide) (by omega) (by omega) e0).2.2, e3, e4⟩
     · rw [q0, q1] at h
       unfold wireRootN S2795.Wire.wireBgsMerkle at h
-      exact absurd (wc_inj (by decide) (by decide) (by decide) (by decide) (bgsWord1_lt _ _ _) (bgsWord1_lt _ _ _) (by decide) b2
-        (by decide) (by omega) x2 (by decide) h).1 (by decide)
+      exact absurd (wc_inj (by decide) (by decide) (by decide) (by decide) (bgsWord1_lt _ _ _) (bgsWord1_lt _ _ _) (by omega) b2
+        (by decide) (by omega) (by decide) (by decide) h).1 (by decide)
     · rw [q0, q1] at h
       unfold wireRootN S2795.Wire.wireBgsMerkle at h
-      exact absurd (wc_inj (by decide) (by decide) (by decide) (by decide) (bgsWord1_lt _ _ _) (bgsWord1_lt _ _ _) b1 (by decide)
-        (by omega) (by decide) (by decide) y2 h).1 (by decide)
+      exact absurd (wc_inj (by decide) (by decide) (by decide) (by decide) (bgsWord1_lt _ _ _) (bgsWord1_lt _ _ _) b1 (by omega)
+        (by omega) (by decide) (by decide) (by decide) h).1 (by decide)
     · rw [q1, q1] at h
       unfold S2795.Wire.wireBgsMerkle at h
       obtain ⟨-, -, e1, e2, -, e4⟩ := wc_inj (by decide) (by decide) (by decide) (by decide) (bgsWord1_lt _ _ _) (bgsWord1_lt _ _ _) b1 b2
@@ -78,7 +80,7 @@ theorem ask_inj {t : STree} {k i n k' i' n' : Nat} {a b a' b' : Node} (h1 : Node
 
 /-- The subtree `tr` hangs at node `(k, i)` of `t`. -/
 def Geo (t : STree) : Tr → Nat → Nat → Prop
-  | .tip r, k, i => t.HasNode k i ∧ r ≤ 128 ∧ ∃ u, t.inputs k i = some u ∧ ∀ v, (ctxOf v t).lv k i = (labelNode v u.1, labelNode v u.2)
+  | .tip r, k, i => t.HasNode k i ∧ r ≤ t.nCap ∧ ∃ u, t.inputs k i = some u ∧ ∀ v, (ctxOf v t).lv k i = (labelNode v u.1, labelNode v u.2)
   | .join _ _ l r, k, i => t.HasNode k i ∧ t.inputs k i = none ∧ 0 < k ∧ Geo t l (k - 1) (2 * i) ∧ Geo t r (k - 1) (2 * i + 1)
 
 theorem leafVals_getD (v : CircuitVals) (l : Fin 4) (tree : TreeN l.val) {a : Nat} (h : a < htN l.val) :
@@ -121,7 +123,7 @@ theorem geo_fts (pos : PosN) : ∀ m d i, m + d = posULog pos.val → 1 ≤ d �
   | 0, d, i, hd, _, hi => by
     have h : i < posU pos.val := by unfold posU; rw [← hd, Nat.zero_add]; exact hi
     have hd' := posULog_cases pos.val
-    exact ⟨⟨by omega, h⟩, by decide, _, dif_pos ⟨rfl, h⟩, fun v => ownerTops_getD v pos h⟩
+    exact ⟨⟨by omega, h⟩, show mNonce 4 ≤ 256 by decide, _, dif_pos ⟨rfl, h⟩, fun v => ownerTops_getD v pos h⟩
   | m + 1, d, i, hd, h1, hi => by
     have hn : STree.HasNode (.fts pos) (m + 1) i := ⟨by omega, by rw [show posULog pos.val - (m + 1) = d by omega]; exact hi⟩
     unfold shape
@@ -169,13 +171,13 @@ theorem recs_ok (c : Ctx) : ∀ {tr : Tr} {k i : Nat} {s : St}, Geo t tr k i →
     have h1 := (List.getElem?_eq_some_iff.1 (List.mem_zipIdx_iff_getElem?.1 hp)).1
     have w : s.length ≤ m := w
     refine ⟨⟨g.1, ?_, fun h => ?_⟩, le_rfl, by simp⟩
-    · change p.2 < 128; have := g.2.1; omega
+    · change p.2 < t.nCap; have := g.2.1; omega
     · exact absurd (hu.symm.trans h) (by simp)
   | .join b n tl tr, k, i, .join s l r' _ _ _, g, w, r, hr => by
     obtain ⟨g1, g2, g3, g4, g5⟩ := g
     rcases List.mem_append.1 hr with hr | hr
     · obtain ⟨p, hp, rfl⟩ := List.mem_map.1 hr
-      exact ⟨⟨g1, by change 0 < 128; decide, fun _ => rfl⟩, le_rfl, by simp⟩
+      exact ⟨⟨g1, STree.nCap_pos t, fun _ => rfl⟩, le_rfl, by simp⟩
     have key : ∀ j, r.k ≤ k - 1 → r.i / 2 ^ (k - 1 - r.k) = j → r.k ≤ k ∧ r.i / 2 ^ (k - r.k) = j / 2 := fun j h1 h2 =>
       ⟨by omega, by rw [← h2, Nat.div_div_eq_div_mul, ← pow_succ]; congr 2; omega⟩
     rcases List.mem_append.1 hr with hr | hr

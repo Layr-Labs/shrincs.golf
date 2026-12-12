@@ -34,9 +34,9 @@ theorem fits_ok {L : List Rl} {b i j C : ℕ} {s : Shp} (h : fits L b i j C s = 
     obtain ⟨⟨⟨⟨rfl, h1⟩, h2⟩, h3⟩, h4⟩ := h
     exact ⟨n, l, r, rfl, h1, h2, h3, Nat.le_of_ble_eq_true h4⟩
 
-theorem fit0 : fits L 6 7 7 7476 (tr 0) = true := by decide +kernel
+theorem fit0 : fits L 6 7 7 7526 (tr 0) = true := by decide +kernel
 theorem fit1 : fits L 6 15 21 7603 (tr 1) = true := by decide +kernel
-theorem fit2 : fits L 5 27 27 6485 (tr 2) = true := by decide +kernel
+theorem fit2 : fits L 6 27 27 9147 (tr 2) = true := by decide +kernel
 theorem fit3 : fits L 19 34 43 7183 (tr 3) = true ∧ fits Lk 19 7 16 7183 (tr 3) = true := by decide +kernel
 theorem fit4 : fits L 6 46 46 6308 (tr 4) = true := by decide +kernel
 theorem fit5 : fits L 6 49 49 6308 (tr 5) = true := by decide +kernel
@@ -48,8 +48,8 @@ def M : ℕ := 2 ^ 40 + 1
 theorem pays : ∀ i ∈ [0, 1, 2, 4, 5, 6], (J i).B = KH * NS (lay i) ∧ 0 < nodes i + X i ∧ nodes i + X i - 1 < 2 ^ 16 ∧
     ((J i).R + M) * 10 ^ 10 ≤ SrN (lay i) * pwL 18446798701602677371 16 (nodes i + X i - 1) := by decide +kernel
 
-/-- `nodes` and `X` are those of `rows`; a tree has `N - 2` nodes besides its leaves, a few-time top with `u` owners `2 u - 2`. -/
-theorem row60 : (∀ i < 4, tree i + X i = N i * (Next60.L i * (w i - 1) + 1) + ShrincsGolfCandidate.S2795.Sheet.prf (N i) + (nodes i + X i)) ∧ ∀ i < 3, nodes (4 + i) = (2 ^ (4 + i) - 2) + 2 ^ (4 + i) := by decide +kernel
+/-- `nodes` and `X` are those of `rows`; a tree has `N - 2` nodes besides its leaves (a doubled leaf one more call), a few-time top with `u` owners `2 u - 2`. -/
+theorem row60 : (∀ i < 4, tree i + X i = N i * (Next60.L i * (w i - 1) + 1 + ShrincsGolfCandidate.S2769.dblN i) + ShrincsGolfCandidate.S2795.Sheet.prf (N i) + (nodes i + X i)) ∧ ∀ i < 3, nodes (4 + i) = (2 ^ (4 + i) - 2) + 2 ^ (4 + i) := by decide +kernel
 
 theorem pos60 : ∀ i < 7, 0 < hard2 (tr i) := by decide +kernel
 /-- Most calls of a search with offers. -/
@@ -61,8 +61,8 @@ theorem roots : (∀ i < 3, ∃ b l r, tr i = .join b (mT i) l r) ∧ ∀ i < 3,
 /-- The hard caps are those of `rows`: `HB 3 + mF + 1` for the few-time tops (row 8), `HB l + mT l + 1` for tree `l` (rows 9 to 11, with the leaves). -/
 theorem hc_rows : (∀ s < 3, hc60 (4 + s) + 1 = HB 3 + mF + 1) ∧ ∀ l < 3, hc60 l + 1 = HB l + mT l + 1 := by decide +kernel
 
-theorem pays3 : nodes 3 + X 3 < 2 ^ 15 ∧ nodes 3 + XK < 2 ^ 15 ∧ Nat.ble (19164376260842254433 + 1) (pwL 18446798701602677371 15 (nodes 3 + X 3)) = true ∧
-    Nat.ble (26506828250875212235 + 1) (pwL 18447261662779191444 15 (nodes 3 + XK)) = true ∧ hard2 (tr 3) ≤ 395263 ∧ 0 < hard2 (tr 3) := by decide +kernel
+theorem pays3 : nodes 3 + X 3 < 2 ^ 15 ∧ nodes 3 + XK < 2 ^ 15 ∧ Nat.ble (19154602660110092821 + 1) (pwL 18446798701602677371 15 (nodes 3 + X 3)) = true ∧
+    Nat.ble (26378851621439601457 + 1) (pwL 18447261662779191444 15 (nodes 3 + XK)) = true ∧ hard2 (tr 3) ≤ 395263 ∧ 0 < hard2 (tr 3) := by decide +kernel
 
 
 end Next60.Cost

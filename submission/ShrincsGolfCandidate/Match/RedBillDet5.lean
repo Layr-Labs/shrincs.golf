@@ -1,3 +1,4 @@
+import ShrincsGolfCandidate.Match.SaltCore
 import ShrincsGolfCandidate.Match.RedBillLaw4
 import ShrincsGolfCandidate.Match.UnsentBind
 import ShrincsGolfCandidate.Match.RedPkGSig
@@ -8,6 +9,7 @@ import ShrincsGolfCandidate.S2795.RedHtMain
 namespace ShrincsGolfCandidate.S2769.Red
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open ShrincsGolfCandidate.S2769.SaltCore
 
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 
@@ -17,7 +19,7 @@ open ShrincsGolfCandidate.S2795 (Choice.digit)
 
 open ShrincsGolfCandidate.S2795.Wire (wireHMsg)
 
-open ShrincsGolfCandidate.S2795.Red (hMsgFrame ctrN BIAS finSampler)
+open ShrincsGolfCandidate.S2795.Red (ctrN BIAS finSampler)
 
 open ShrincsGolfCandidate.S2795.Transfer
 
@@ -54,7 +56,7 @@ theorem openAns_seen {sd : List GoodDigest} {sw : Words} {a b : Plant} (hc : Sig
   PkG.openAns_seen hc h raw q
 
 theorem sigOf_seen {sd : List GoodDigest} (raw : CtrTab) {a b : Plant} (h : Seen sd (signedWords (wordsOf a.sr raw).words sd) a b) {g : GoodDigest} (hg : g ∈ sd)
-    (hW : AliveAt (wordsOf a.sr raw) g.pos) (r : RVal) : sigOf b (wordsOf b.sr raw) r g = sigOf a (wordsOf a.sr raw) r g :=
+    (hW : AliveAt (wordsOf a.sr raw) g.pos) (r : MRVal) : sigOf b (wordsOf b.sr raw) r g = sigOf a (wordsOf a.sr raw) r g :=
   PkG.sigOf_seen raw h hg hW r
 
 section
@@ -76,12 +78,12 @@ theorem extract {w : Plant} {raw : CtrTab} {pa : PrfTab} (hpa : pa ∈ support (
     let sd := digests sigs
     let sw := signedWords (wordsOf w.sr raw).words sd
     let V := verifyIdeal (pkRootOf w.rt) msg sig
-    (∀ x ∈ sigs, AliveAt (wordsOf w.sr raw) x.2.2.pos ∧ decodeHMsgTarget (l3CarryOf w.sr) (h (wireHMsg x.2.1 x.1)) = some x.2.2) →
+    (∀ x ∈ sigs, AliveAt (wordsOf w.sr raw) x.2.2.pos ∧ decodeHMsgTarget (l3CarryOf w.sr) (h (wireHMsg (widen x.2.1) x.1)) = some x.2.2) →
     (∀ ch ∈ checks, ch.2.2.2 = h ch.2.2.1 ∧ (∀ g ∈ ch.1, g ∈ sd) ∧ ch.2.1 = signedWords (wordsOf w.sr raw).words ch.1) →
     evalWithAnswerFn h V = true → (∀ x ∈ sigs, (x.1, sigOf w (wordsOf w.sr raw) x.2.1 x.2.2) ≠ (msg, sig)) →
-    (∀ q ∈ S2795.Red.asked h V, (openAns w raw sd sw q).isSome ∨ (hMsgFrame q).isSome ∨ ∃ ch ∈ checks, ch.2.2.1 = q) →
-    (∃ ch ∈ checks, ch.bad (wordsOf w.sr raw).words w) ∨ ∃ r g, wireHMsg r msg ∈ S2795.Red.asked h V ∧
-      decodeHMsgTarget (l3CarryOf w.sr) (h (wireHMsg r msg)) = some g ∧ covL sd g ∧ AliveAt (wordsOf w.sr raw) g.pos ∧ ∀ x ∈ sigs, ¬ (x.1 = msg ∧ x.2.1 = r) := by
+    (∀ q ∈ S2795.Red.asked h V, (openAns w raw sd sw q).isSome ∨ (hMsgFrameM q).isSome ∨ ∃ ch ∈ checks, ch.2.2.1 = q) →
+    ((∃ ch ∈ checks, ch.bad (wordsOf w.sr raw).words w) ∨ RepHit w checks) ∨ ∃ r g, wireHMsg (widen r) msg ∈ S2795.Red.asked h V ∧
+      decodeHMsgTarget (l3CarryOf w.sr) (h (wireHMsg (widen r) msg)) = some g ∧ covL sd g ∧ AliveAt (wordsOf w.sr raw) g.pos ∧ ∀ x ∈ sigs, ¬ (x.1 = msg ∧ x.2.1 = r) := by
   exact UBind.extract pm base (fun _ _ _ _ => open_ans hpa pm raw base) hT sigs checks msg sig
 
 end ShrincsGolfCandidate.S2769.Red

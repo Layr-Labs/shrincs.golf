@@ -18,7 +18,7 @@ open ShrincsGolfCandidate.S2769.Bind (leafAt_lt)
 attribute [local irreducible] decodeHMsg decodeHMsgTarget authTopJoin decodeSig encodeSig wireHMsg wireHN merkleNodeOf
 
 /-- A signature made of signed layers. -/
-def Signed (h : Hash) (seed : BitVec 128) (q3 : VT × VT) (gd : GoodDigest) (r : RVal) (sig : Sig) : Prop :=
+def Signed (h : Hash) (seed : BitVec 128) (q3 : VT × VT) (gd : GoodDigest) (r : MRVal) (sig : Sig) : Prop :=
   ∃ (f : FtsOut) (q : VT × VT) (o : Nat → LayerOut) (msg : Nat → Node × Node) (ds : Nat → List Nat) (w : Nat → VT × VT), FMade h seed gd f q ∧
     (∀ l < 4, Made h seed gd.pos l (msg l) (o l) (ds l) (w l)) ∧ w 3 = q3 ∧ msg 0 = f.top ∧ msg 1 = (o 0).top ∧ msg 2 = (o 1).top ∧ msg 3 = (o 2).top ∧
     sig = encodeSig (mkSig r gd.pos f o)
@@ -52,7 +52,7 @@ section
 variable {h : Hash} {seed : BitVec 128} {q3 : VT × VT} (h3 : PairGood h (htCtx 3 0 (nodesL h seed 3 0)) (htShape 3) (htHeight 3) q3)
 include h3
 
-theorem attempt_signed (r : RVal) (gd : GoodDigest) (sig : Sig) (e : evalWithAnswerFn h (signAttemptM seed ⟨nodesL h seed 3 0, q3⟩ r gd) = .inr sig) :
+theorem attempt_signed (r : MRVal) (gd : GoodDigest) (sig : Sig) (e : evalWithAnswerFn h (signAttemptM seed ⟨nodesL h seed 3 0, q3⟩ r gd) = .inr sig) :
     Signed h seed q3 gd r sig := by
   obtain ⟨c0, k0, s0⟩ := eval_sib h seed gd.pos q3 (l := 0) (by decide)
   obtain ⟨c1, k1, s1⟩ := eval_sib h seed gd.pos q3 (l := 1) (by decide)
@@ -100,23 +100,23 @@ theorem digestTarget {t : Nat → Nat} {a : BitVec 256} {gd : GoodDigest} (e : d
     rw [Option.some.injEq] at e
     subst e; rw [hc]
 
-theorem loop_signed (msg : Message) (r0 : RVal) (sig : Sig) : ∀ fuel trial rej bad3 bad2,
+theorem loop_signed (msg : Message) (r0 : MRVal) (sig : Sig) : ∀ fuel trial rej bad3 bad2,
     evalWithAnswerFn h (signLoopM seed msg ⟨nodesL h seed 3 0, q3⟩ r0 fuel trial rej bad3 bad2) = some sig →
-    ∃ r gd, decodeHMsg (h (wireHMsg r msg)) = some (gd, (authTopStrip (topSib ⟨nodesL h seed 3 0, q3⟩ gd.pos.lf3.val)).2) ∧ Signed h seed q3 gd r sig := by
+    ∃ r : MRVal, ∃ gd, decodeHMsg (h (wireHMsg (widen r) msg)) = some (gd, (authTopStrip (topSib ⟨nodesL h seed 3 0, q3⟩ gd.pos.lf3.val)).2) ∧ Signed h seed q3 gd r sig := by
   intro fuel
   induction fuel with
   | zero => intro trial rej bad3 bad2 e; rw [signLoopM, evalWithAnswerFn_pure] at e; cases e
   | succ fuel ih =>
     intro trial rej bad3 bad2 e
     rw [signLoopM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery] at e
-    rcases hd : decodeHMsgTarget (fun lf3 => (authTopStrip (topSib ⟨nodesL h seed 3 0, q3⟩ lf3)).2) (h (wireHMsg (rAt r0 trial) msg)) with _ | gd
+    rcases hd : decodeHMsgTarget (fun lf3 => (authTopStrip (topSib ⟨nodesL h seed 3 0, q3⟩ lf3)).2) (h (wireHMsg (widen (rAtM r0 trial)) msg)) with _ | gd
     · rw [hd] at e; exact ih _ _ _ _ e
     · rw [hd] at e
       dsimp only at e
       by_cases hb : (bad3.contains gd.pos.lf3.val || bad2.contains (gd.pos.lf3.val, gd.pos.lf2.val)) = true
       · rw [if_pos hb] at e; exact ih _ _ _ _ e
       · rw [if_neg hb, evalWithAnswerFn_bind] at e
-        rcases hs : evalWithAnswerFn h (signAttemptM seed ⟨nodesL h seed 3 0, q3⟩ (rAt r0 trial) gd) with l | s
+        rcases hs : evalWithAnswerFn h (signAttemptM seed ⟨nodesL h seed 3 0, q3⟩ (rAtM r0 trial) gd) with l | s
         · rw [hs] at e
           dsimp only at e
           by_cases h4 : 3 < l
@@ -135,8 +135,8 @@ end
 
 /-! ### The verifier -/
 
-theorem verify_run {h : Hash} {pk pk' : PublicKey} {msg : Message} {sig : Sig} {sg : ParsedSig} {r : RVal} {gd : GoodDigest} {c t : Nat}
-    {m0 m1 m2 m3 m4 : Node × Node} {a0 a1 a2 : PublicKey} (h1 : decodeSig sig = some sg) (h2 : sg.r = r) (h3 : decodeHMsg (h (wireHMsg r msg)) = some (gd, c))
+theorem verify_run {h : Hash} {pk pk' : PublicKey} {msg : Message} {sig : Sig} {sg : ParsedSig} {r : MRVal} {gd : GoodDigest} {c t : Nat}
+    {m0 m1 m2 m3 m4 : Node × Node} {a0 a1 a2 : PublicKey} (h1 : decodeSig sig = some sg) (h2 : sg.r = r) (h3 : decodeHMsg (h (wireHMsg (widen r) msg)) = some (gd, c))
     (h4 : authTopJoin sg.authTopRem c = some t) (hp : padOK gd.pos sg = true) (h5 : evalWithAnswerFn h (ftsVerifyM gd sg) = m0)
     (l0 : evalWithAnswerFn h (verifyLayerM gd.pos sg t 0 m0) = some (m1, a0)) (l1 : evalWithAnswerFn h (verifyLayerM gd.pos sg t 1 m1) = some (m2, a1))
     (l2 : evalWithAnswerFn h (verifyLayerM gd.pos sg t 2 m2) = some (m3, a2)) (l3 : evalWithAnswerFn h (verifyLayerM gd.pos sg t 3 m3) = some (m4, pk')) :
@@ -152,10 +152,10 @@ theorem verify_run {h : Hash} {pk pk' : PublicKey} {msg : Message} {sig : Sig} {
   rw [evalWithAnswerFn_bind, l3]; dsimp only
   rw [evalWithAnswerFn_pure]
 
-theorem out_top (r : RVal) (p : HTPos) (f : FtsOut) (o : Nat → LayerOut) : (mkSig r p f o).authTopRem = (authTopStrip ((o 3).path.getLastD 0)).1 := by rw [mkSig]
+theorem out_top (r : MRVal) (p : HTPos) (f : FtsOut) (o : Nat → LayerOut) : (mkSig r p f o).authTopRem = (authTopStrip ((o 3).path.getLastD 0)).1 := by rw [mkSig]
 
-theorem verify_signed (hde : ∀ p : ParsedSig, Encodable p → decodeSig (encodeSig p) = some p) {h : Hash} {seed : BitVec 128} {q3 : VT × VT} (msg : Message) (r : RVal)
-    (gd : GoodDigest) (sig : Sig) (hd : decodeHMsg (h (wireHMsg r msg)) = some (gd, (authTopStrip (topSib ⟨nodesL h seed 3 0, q3⟩ gd.pos.lf3.val)).2))
+theorem verify_signed (hde : ∀ p : ParsedSig, Encodable p → decodeSig (encodeSig p) = some p) {h : Hash} {seed : BitVec 128} {q3 : VT × VT} (msg : Message) (r : MRVal)
+    (gd : GoodDigest) (sig : Sig) (hd : decodeHMsg (h (wireHMsg (widen r) msg)) = some (gd, (authTopStrip (topSib ⟨nodesL h seed 3 0, q3⟩ gd.pos.lf3.val)).2))
     (hs : Signed h seed q3 gd r sig) : evalWithAnswerFn h (verifyIdeal (pkRootOf (h (wireHN 3 0 0 8 0 (nodesOf q3).1 (nodesOf q3).2))) msg sig) = true := by
   obtain ⟨f, q, o, m, ds, w, hf, hm, hw, e0, e1, e2, e3, rfl⟩ := hs
   have hl := fun l hl => layer_fwd h hl (hm l hl) (out_sent r hf hm hl)

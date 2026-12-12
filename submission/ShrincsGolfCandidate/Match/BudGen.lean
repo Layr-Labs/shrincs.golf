@@ -110,7 +110,7 @@ def ftsOfferU (U : WordFn) (seed : BitVec 128) (gd : GoodDigest) (sib : Node) : 
 
 /-- **One attempt**: the sibling leaf of layer 0, the few-time top with its offers (code 0), then trees 0 to 2 (code `l + 1`) and layer 3. `S` is not used here; it
 searches the top tree (`signWithFuelS`). -/
-def signAttemptS (_S : SearchFn) (U : WordFn) (seed : BitVec 128) (t3 : Top) (r : RVal) (gd : GoodDigest) : OracleComp HashSpec (Nat ⊕ Sig) := do
+def signAttemptS (_S : SearchFn) (U : WordFn) (seed : BitVec 128) (t3 : Top) (r : MRVal) (gd : GoodDigest) : OracleComp HashSpec (Nat ⊕ Sig) := do
   let s0 ← sibM seed t3 gd.pos 0
   match ← ftsOfferU U seed gd s0.nd with
   | none => pure (.inl 0)
@@ -119,18 +119,18 @@ def signAttemptS (_S : SearchFn) (U : WordFn) (seed : BitVec 128) (t3 : Top) (r 
     | .inl c => pure (.inl c)
     | .inr os => pure (.inr (encodeSig (mkSig r gd.pos f fun l => os.getD l (os.getD 3 ⟨0, 0, [], [], (0, 0)⟩))))
 
-def signLoopS (S : SearchFn) (U : WordFn) (seed : BitVec 128) (msg : Message) (t3 : Top) (r0 : RVal) :
+def signLoopS (S : SearchFn) (U : WordFn) (seed : BitVec 128) (msg : Message) (t3 : Top) (r0 : MRVal) :
     Nat → Nat → Nat → List Nat → List (Nat × Nat) → OracleComp HashSpec (Option Sig)
   | 0, _, _, _, _ => pure none
   | fuel + 1, trial, rej, bad3, bad2 => do
-      let ans ← hQuery (wireHMsg (rAt r0 trial) msg)
+      let ans ← hQuery (wireHMsg (widen (rAtM r0 trial)) msg)
       match decodeHMsgTarget (fun lf3 => (authTopStrip (topSib t3 lf3)).2) ans with
       | none => signLoopS S U seed msg t3 r0 fuel (trial + 1) rej bad3 bad2
       | some gd =>
           let lf3 := gd.pos.lf3.val
           let lf2 := gd.pos.lf2.val
           if bad3.contains lf3 || bad2.contains (lf3, lf2) then signLoopS S U seed msg t3 r0 fuel (trial + 1) rej bad3 bad2
-          else match ← signAttemptS S U seed t3 (rAt r0 trial) gd with
+          else match ← signAttemptS S U seed t3 (rAtM r0 trial) gd with
             | .inr sig => pure (some sig)
             | .inl l =>
                 let b3 := if l = 3 then lf3 :: bad3 else bad3
@@ -145,7 +145,7 @@ def signWithFuelS (S : SearchFn) (U : WordFn) (fuel : Nat) (sk : SecretKey) (msg
   | none => pure none
   | some p => do
       let a ← hQuery (wirePrfMsg (skPrfOf sk) msg)
-      signLoopS S U (skSeedOf sk) msg ⟨t.nds, p⟩ (rOfAns a) fuel 0 0 [] []
+      signLoopS S U (skSeedOf sk) msg ⟨t.nds, p⟩ (rOfAnsM a) fuel 0 0 [] []
 
 def signIdealS (S : SearchFn) (U : WordFn) (sk : SecretKey) (msg : Message) : OracleComp HashSpec (Option Sig) := signWithFuelS S U M_FTS sk msg
 
@@ -170,7 +170,7 @@ theorem ftsOfferU_self (seed : BitVec 128) (gd : GoodDigest) (sib : Node) : ftsO
   · simp only [pure_bind, Option.map_none]
   · simp only [bind_assoc, pure_bind, Option.map_some, upCtx, if_true]
 
-theorem signAttemptS_self (seed : BitVec 128) (t3 : Top) (r : RVal) (gd : GoodDigest) :
+theorem signAttemptS_self (seed : BitVec 128) (t3 : Top) (r : MRVal) (gd : GoodDigest) :
     signAttemptS searchM (askU fullU) seed t3 r gd = signAttemptM seed t3 r gd := by
   simp only [signAttemptS, signAttemptM, signRestS, signTreeS_self, ftsOfferU_self, bind_assoc, pure_bind]
   refine bind_congr fun s0 => bind_congr fun f => ?_
@@ -192,7 +192,7 @@ theorem signAttemptS_self (seed : BitVec 128) (t3 : Top) (r : RVal) (gd : GoodDi
   refine bind_congr fun o3 => ?_
   congr 5
 
-theorem signLoopS_self (seed : BitVec 128) (msg : Message) (t3 : Top) (r0 : RVal) : ∀ fuel trial rej b3 b2,
+theorem signLoopS_self (seed : BitVec 128) (msg : Message) (t3 : Top) (r0 : MRVal) : ∀ fuel trial rej b3 b2,
     signLoopS searchM (askU fullU) seed msg t3 r0 fuel trial rej b3 b2 = signLoopM seed msg t3 r0 fuel trial rej b3 b2
   | 0, _, _, _, _ => rfl
   | fuel + 1, trial, rej, b3, b2 => by

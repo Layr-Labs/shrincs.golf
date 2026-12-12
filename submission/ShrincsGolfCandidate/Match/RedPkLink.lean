@@ -29,10 +29,10 @@ theorem keyEnc_dep (t t' : HTab) (k : HKey) (h : ∀ j, keyRk j < keyRk k → t 
     have e2 : (callsOf t'.vals (t.sr x) x)[i.val]? = (callsOf t'.vals (t'.sr x) x)[i.val]? := callsOf_dep fun j hj => by
       have hj' : j < TIMES := hj.trans i.isLt
       rw [PkACD.stream_val _ hj', PkACD.stream_val _ hj']
-      exact h (.srch x ⟨j, hj'⟩) (Nat.add_lt_add_left hj 3000)
+      exact h (.srch x ⟨j, hj'⟩) (Nat.add_lt_add_left hj 5000)
     dsimp only [keyEnc]
     rw [e, e2]
-  | wots w c => exact congrArg (shiftAns w.l) (PkACD.carry_dep h w (by change 3000 ≤ 3001 + TIMES + c.val; omega))
+  | wots w c => exact congrArg (shiftAns w.l) (PkACD.carry_dep h w (by change 5000 ≤ 5001 + TIMES + c.val; omega))
   | _ => rfl
 theorem keyLoc_inj (sk : SecretKey) (t : HTab) (k k' : HKey) (q : Query) (h : keyLoc sk t k = some q) (h' : keyLoc sk t k' = some q) : k = k' :=
   PkACD.keyLoc_inj facts sk t k k' q h h'

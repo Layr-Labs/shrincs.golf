@@ -125,7 +125,7 @@ theorem dig0_eq (v : Wd0) (j : Fin 4) : dig0 v j = D0 v j.val := by fin_cases j 
 theorem dig1_eq (v : Wd1) (j : Fin 4) : dig1 v j = D1 v j.val := by fin_cases j <;> rfl
 theorem card0 : Fintype.card Wd0 = 255 := Fintype.card_fin 255
 theorem card1 : Fintype.card Wd1 = 255 := Fintype.card_fin 255
-private theorem cd0_le : ∀ v : Wd0, ∀ k : Fin 4, D0 v k.val ≤ get 0 [4, 6, 8, 8] k.val := by decide +kernel
+private theorem cd0_le : ∀ v : Wd0, ∀ k : Fin 4, D0 v k.val ≤ get 0 [5, 6, 8, 8] k.val := by decide +kernel
 private theorem cd1_le : ∀ v : Wd1, ∀ k : Fin 4, D1 v k.val ≤ get 0 [6, 7, 7, 4] k.val := by decide +kernel
 private def delta4 (NT : T4) (a b c d : ℕ) : ℤ :=
   (g4 NT (a+1) (b+1) (c+1) (d+1) : ℤ) - g4 NT (a+1) (b+1) (c+1) d
@@ -311,14 +311,14 @@ private theorem card_filter_eq_cntBox {L : List (ℕ × ℕ × ℕ × ℕ)} (hL 
   rw [hL] at hn; subst hn
   exact h2
 
-private theorem cd0_zero : zeroFaces N0 5 7 9 9 = true := by decide +kernel
-private theorem cd0_chk : checkA N0 7 9 9 P512S.WL0 5 = true := by decide +kernel
+private theorem cd0_zero : zeroFaces N0 6 7 9 9 = true := by decide +kernel
+private theorem cd0_chk : checkA N0 7 9 9 P512S.WL0 6 = true := by decide +kernel
 private theorem cd1_zero : zeroFaces N1 7 8 8 5 = true := by decide +kernel
 private theorem cd1_chk : checkA N1 8 8 5 P512S.WL1 7 = true := by decide +kernel
 private theorem wl0_len : P512S.WL0.length = 255 := by decide
 private theorem wl1_len : P512S.WL1.length = 255 := by decide
 
-private theorem cd0_N : ∀ a : Fin 6, ∀ b : Fin 8, ∀ c : Fin 10, ∀ d : Fin 10,
+private theorem cd0_N : ∀ a : Fin 7, ∀ b : Fin 8, ∀ c : Fin 10, ∀ d : Fin 10,
     g4 N0 a.val b.val c.val d.val = (Finset.univ.filter fun w : Wd0 => D0 w 0 < a.val ∧ D0 w 1 < b.val ∧ D0 w 2 < c.val ∧ D0 w 3 < d.val).card := fun a b c d => by
   rw [g4_eq_cntBox cd0_zero cd0_chk a.val (by omega) b.val (by omega) c.val (by omega) d.val (by omega)]
   exact (card_filter_eq_cntBox wl0_len a.val b.val c.val d.val).symm
@@ -339,10 +339,10 @@ private theorem nn_card {V : Type} [Fintype V] (dg : V → ℕ → ℕ) (t : ℕ
   by_cases h : dg w 0 < t 0 ∧ dg w 1 < t 1 ∧ dg w 2 < t 2 ∧ dg w 3 < t 3
   · rw [if_pos h, ind_t (hiff.mp h)]
   · rw [if_neg h, ind_f (fun h' => h (hiff.mpr h'))]
-theorem cd0 : CdOk D0 [4, 6, 8, 8] N0 where
+theorem cd0 : CdOk D0 [5, 6, 8, 8] N0 where
   le v k hk := cd0_le v ⟨k, hk⟩
   N t ht := by
-    have h0 : t 0 < 6 := Nat.lt_succ_of_le (ht 0 (by norm_num))
+    have h0 : t 0 < 7 := Nat.lt_succ_of_le (ht 0 (by norm_num))
     have h1 : t 1 < 8 := Nat.lt_succ_of_le (ht 1 (by norm_num))
     have h2 : t 2 < 10 := Nat.lt_succ_of_le (ht 2 (by norm_num))
     have h3 : t 3 < 10 := Nat.lt_succ_of_le (ht 3 (by norm_num))

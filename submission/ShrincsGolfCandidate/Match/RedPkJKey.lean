@@ -1,3 +1,4 @@
+import ShrincsGolfCandidate.Match.SaltCore
 import ShrincsGolfCandidate.Match.RedBillDet6
 import ShrincsGolfCandidate.Match.RedPkJRun
 import ShrincsGolfCandidate.Match.BudDig
@@ -14,17 +15,15 @@ set_option exponentiation.threshold 1000
 namespace ShrincsGolfCandidate.S2769.Red.PkJ
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open ShrincsGolfCandidate.S2769.SaltCore
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Red ShrincsGolfCandidate.S2769.Red.PkG
 open ShrincsGolfCandidate.S2769.Security (cE covL IsKey keyCost halfCost FailLaw alive ofQ ofQ_add ofQ_mul ofQ_mono HalfBad RootBad histAt histAt_mono covL_mono tape)
 open ShrincsGolfCandidate.Bgs4.Ext2899
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97 (Prm)
 open ShrincsGolfCandidate.S2795.Eager
-open ShrincsGolfCandidate.S2795.Security (Salt)
-open ShrincsGolfCandidate.S2795.Security.Proj (evalSPMF_bind_congr_support sampleFnD sampleFnD_absorb tab tab_absorb mem_support_tab swap2 HashAbsorbs absorbs_unique absorbs_tableDraw unifFiber
-  mem_support_unifFiber unif_fiber_split_bind probEvent_unifFiber toR ofR toR_ofR ofR_toR ofR_injective lineG ofR_rAt r0Dist probOutput_r0Dist finMsg finR cnt cnt_eq cnt_congr
-  prob_unifFiber sum_fst Tape coinOf tapeList coinLaw TS TS_absorb coinOf_update fixed_hash exists_union ind_mono)
+open ShrincsGolfCandidate.S2795.Security.Proj (evalSPMF_bind_congr_support sampleFnD sampleFnD_absorb tab tab_absorb mem_support_tab swap2 HashAbsorbs absorbs_unique absorbs_tableDraw unifFiber mem_support_unifFiber unif_fiber_split_bind probEvent_unifFiber finMsg cnt cnt_eq cnt_congr prob_unifFiber sum_fst Tape coinOf tapeList coinLaw TS TS_absorb coinOf_update fixed_hash exists_union ind_mono)
 open ShrincsGolfCandidate.S2795.Wire (wireHMsg wireHMsg_inj)
-open ShrincsGolfCandidate.S2795.Red (hMsgFrame hMsgFrame_wireHMsg wireHMsg_of_hMsgFrame finite_bitVec256)
+open ShrincsGolfCandidate.S2795.Red (finite_bitVec256)
 open ShrincsGolfCandidate.S2795.Transfer
 open ShrincsGolfCandidate.S2795.Budgets (extend tableDraw)
 open scoped BigOperators ENNReal
@@ -64,43 +63,43 @@ theorem accDist_decPrm : 𝒮[accDist (decPrm dec)] = 𝒮[dec <$> ($ᵗ BitVec 
 /-- What `dec` returns at every salt and message. -/
 abbrev DigTab : Type := Salt × Message → Option GoodDigest
 /-- An answer for every salt, message and result. -/
-abbrev FibTab : Type := (RVal × Message) × Option GoodDigest → BitVec 256
+abbrev FibTab : Type := (MRVal × Message) × Option GoodDigest → BitVec 256
 
 noncomputable def ST : ProbComp DigTab := tab fun _ => accDist (decPrm dec)
 noncomputable def SF : ProbComp FibTab := tab fun k => unifFiber dec k.2
 
 /-- The hash with the digest answers given by `fib` and `T`. -/
 noncomputable def mergeH (g : Hash) (fib : FibTab) (T : DigTab) : Hash := fun q =>
-  match hMsgFrame q with
+  match hMsgFrameM q with
   | some (r, m) => fib ((r, m), T (ofR r, m))
   | none => g q
 
-theorem mergeH_hMsg (g : Hash) (fib : FibTab) (T : DigTab) (r : RVal) (m : Message) : mergeH g fib T (wireHMsg r m) = fib ((r, m), T (ofR r, m)) := by
-  unfold mergeH; rw [hMsgFrame_wireHMsg]
-theorem mergeH_other (g : Hash) (fib : FibTab) (T : DigTab) {q : Query} (h : hMsgFrame q = none) : mergeH g fib T q = g q := by
+theorem mergeH_hMsg (g : Hash) (fib : FibTab) (T : DigTab) (r : MRVal) (m : Message) : mergeH g fib T (wireHMsg (widen r) m) = fib ((r, m), T (ofR r, m)) := by
+  unfold mergeH; rw [hMsgFrameM_wireHMsg]
+theorem mergeH_other (g : Hash) (fib : FibTab) (T : DigTab) {q : Query} (h : hMsgFrameM q = none) : mergeH g fib T q = g q := by
   unfold mergeH; rw [h]
 
-theorem mergeH_update_N (g : Hash) (fib : FibTab) (T : DigTab) {q : Query} (hq : hMsgFrame q = none) (u : BitVec 256) :
+theorem mergeH_update_N (g : Hash) (fib : FibTab) (T : DigTab) {q : Query} (hq : hMsgFrameM q = none) (u : BitVec 256) :
     Function.update (mergeH g fib T) q u = mergeH (Function.update g q u) fib T := by
   funext x
   by_cases e : x = q
   · subst e; rw [Function.update_self, mergeH_other _ _ _ hq, Function.update_self]
   · rw [Function.update_of_ne e]; unfold mergeH
-    cases hMsgFrame x with
+    cases hMsgFrameM x with
     | none => dsimp only; rw [Function.update_of_ne e]
     | some a => rfl
 
-theorem mergeH_update_H (g : Hash) (fib : FibTab) (T : DigTab) (r : RVal) (m : Message) (o : Option GoodDigest) (v : BitVec 256) :
-    Function.update (mergeH g fib T) (wireHMsg r m) v = mergeH g (Function.update fib ((r, m), o) v) (Function.update T (ofR r, m) o) := by
+theorem mergeH_update_H (g : Hash) (fib : FibTab) (T : DigTab) (r : MRVal) (m : Message) (o : Option GoodDigest) (v : BitVec 256) :
+    Function.update (mergeH g fib T) (wireHMsg (widen r) m) v = mergeH g (Function.update fib ((r, m), o) v) (Function.update T (ofR r, m) o) := by
   funext x
-  by_cases e : x = wireHMsg r m
+  by_cases e : x = wireHMsg (widen r) m
   · subst e; rw [Function.update_self, mergeH_hMsg, Function.update_self, Function.update_self]
   · rw [Function.update_of_ne e]
-    cases hx : hMsgFrame x with
+    cases hx : hMsgFrameM x with
     | none => rw [mergeH_other _ _ _ hx, mergeH_other _ _ _ hx]
     | some a =>
       obtain ⟨r', m'⟩ := a
-      obtain rfl := wireHMsg_of_hMsgFrame hx
+      obtain rfl := wireHMsg_of_hMsgFrameM hx
       have hne : (r', m') ≠ (r, m) := fun h => e (by cases h; rfl)
       have hne2 : (ofR r', m') ≠ (ofR r, m) := fun h => hne (by obtain ⟨a, b⟩ := Prod.mk.inj h; rw [ofR_injective a, b])
       rw [mergeH_hMsg, mergeH_hMsg, Function.update_of_ne hne2, Function.update_of_ne fun h => hne (congrArg Prod.fst h)]
@@ -112,14 +111,14 @@ theorem absorbs_SH (D : Finset Query) : HashAbsorbs D (SH dec D) := by
   intro q hqD γ k
   unfold SH
   simp only [bind_assoc, pure_bind]
-  cases hmq : hMsgFrame q with
+  cases hmq : hMsgFrameM q with
   | none =>
     simp only [mergeH_update_N _ _ _ hmq]
     have h := absorbs_tableDraw D q hqD γ fun h => SF dec >>= fun fib => ST dec >>= fun T => k (mergeH h fib T)
     simpa only [bind_assoc, pure_bind] using h
   | some rm =>
     obtain ⟨r, m⟩ := rm
-    obtain rfl := wireHMsg_of_hMsgFrame hmq
+    obtain rfl := wireHMsg_of_hMsgFrameM hmq
     rw [unif_fiber_split_bind dec, R97ProbBase.evalSPMF_bind_left (accDist_decPrm dec).symm]
     trans 𝒮[accDist (decPrm dec) >>= fun o => tableDraw D >>= fun g => unifFiber dec o >>= fun v => SF dec >>= fun fib => ST dec >>= fun T =>
       k (mergeH (extend D ∅ g) (Function.update fib ((r, m), o) v) (Function.update T (ofR r, m) o))]
@@ -134,7 +133,7 @@ theorem absorbs_SH (D : Finset Query) : HashAbsorbs D (SH dec D) := by
       k (mergeH (extend D ∅ g) fib (Function.update T (ofR r, m) o))]
     · apply evalSPMF_bind_congr'; intro o
       apply evalSPMF_bind_congr'; intro g
-      exact tab_absorb (fun k : (RVal × Message) × Option GoodDigest => unifFiber dec k.2) ((r, m), o)
+      exact tab_absorb (fun k : (MRVal × Message) × Option GoodDigest => unifFiber dec k.2) ((r, m), o)
         fun fib => ST dec >>= fun T => k (mergeH (extend D ∅ g) fib (Function.update T (ofR r, m) o))
     rw [swap2]
     apply evalSPMF_bind_congr'; intro g
@@ -151,7 +150,7 @@ theorem hash_split (D : Finset Query) {γ : Type} (k : Hash → ProbComp γ) (hk
   simpa only [bind_assoc, pure_bind] using h
 
 /-- On the support the answers decode to the digest table. -/
-theorem dec_fib {fib : FibTab} {T : DigTab} (hf : fib ∈ support (SF dec)) (hT : T ∈ support (ST dec)) (r : RVal) (m : Message) :
+theorem dec_fib {fib : FibTab} {T : DigTab} (hf : fib ∈ support (SF dec)) (hT : T ∈ support (ST dec)) (r : MRVal) (m : Message) :
     dec (fib ((r, m), T (ofR r, m))) = T (ofR r, m) := by
   refine mem_support_unifFiber dec ?_ (mem_support_tab hf ((r, m), T (ofR r, m)))
   have h := mem_support_tab hT (ofR r, m)
@@ -164,7 +163,7 @@ theorem dec_fib {fib : FibTab} {T : DigTab} (hf : fib ∈ support (SF dec)) (hT 
 /-! ### The tables of the digest game -/
 
 /-- First salts from the answers of the salt hash. -/
-def r0Of (pm : MsgTab) : Message → Salt := fun m => ofR (rOfAns (pm m))
+def r0Of (pm : MsgTab) : Message → Salt := fun m => ofR (rOfAnsM (pm m))
 
 noncomputable def SR : ProbComp (Tabs Salt Message GoodDigest) :=
   ($ᵗ MsgTab) >>= fun pm => ST dec >>= fun T => tab (fun _ : Salt × Message => decDist dec) >>= fun Gd => pure ⟨r0Of pm, T, Gd⟩
@@ -178,7 +177,7 @@ theorem absorbs_SR : Absorbs (decPrm dec) (SR dec) where
     unfold r0Dist
     rw [map_eq_bind_pure_comp, bind_assoc]
     simp only [Function.comp, pure_bind]
-    have hupd : ∀ (pm : MsgTab) (u : BitVec 256), Function.update (r0Of pm) m (ofR (rOfAns u)) = r0Of (Function.update pm m u) := by
+    have hupd : ∀ (pm : MsgTab) (u : BitVec 256), Function.update (r0Of pm) m (ofR (rOfAnsM u)) = r0Of (Function.update pm m u) := by
       intro pm u; funext m'
       by_cases e : m' = m
       · subst e; simp [r0Of]

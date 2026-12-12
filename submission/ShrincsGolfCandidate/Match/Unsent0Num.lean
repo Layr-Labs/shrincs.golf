@@ -17,7 +17,7 @@ open ShrincsGolfCandidate.Match.Caps
 
 /-- Offers; nonce range. -/
 def M0 : Nat := 605421
-def R0 : Nat := 114
+def R0 : Nat := 156
 
 /-- Matched bits and list caps at depth 1, 2, ... -/
 def bits0 : List Nat := [6, 9, 9, 4, 4]
@@ -28,7 +28,7 @@ theorem M0_eq : M0 = mTop 4 ∧ R0 = mNonce 4 ∧ bits0 = mBits 4 ∧ caps0 = mC
 /-- Shape with `m` levels below a node of depth `d`; as `shape 4`. -/
 def shape0 : Nat → Nat → Tr
   | 0, _ => .tip R0
-  | m + 1, d => .join (if m = 0 then 3 else bits0.getD d 0) (if d = 0 then M0 else caps0.getD (d - 1) 1) (shape0 m (d + 1)) (shape0 m (d + 1))
+  | m + 1, d => .join (if m = 0 then 4 else bits0.getD d 0) (if d = 0 then M0 else caps0.getD (d - 1) 1) (shape0 m (d + 1)) (shape0 m (d + 1))
 /-- The top with `2 ^ u` owners. -/
 def top0 (u : Nat) : Tr := shape0 u 0
 /-- It is the signer's few-time top `ftsShape` (`SkelScheme`). -/
@@ -43,13 +43,13 @@ theorem c1 : jt (1 / 2 ^ 126) 9 1891 6308 ≤ 1 / 2 ^ 36 := s4_1
 theorem c2 : jt (1 / 2 ^ 126) 9 1077 1891 ≤ 1 / 2 ^ 36 := s4_2
 theorem c3 : jt (1 / 2 ^ 126) 4 156 1077 ≤ 1 / 2 ^ 36 := s4_3
 theorem c4 : jt (1 / 2 ^ 126) 4 75 156 ≤ 1 / 2 ^ 36 := s4_4
-theorem t75 : jt (1 / 2 ^ 126) 3 114 75 ≤ 1 / 2 ^ 80 := s4_t75
-theorem t156 : jt (1 / 2 ^ 126) 3 114 156 ≤ 1 / 2 ^ 80 := s4_t156
-theorem t1077 : jt (1 / 2 ^ 126) 3 114 1077 ≤ 1 / 2 ^ 36 := s4_t1077
+theorem t75 : jt (1 / 2 ^ 126) 4 156 75 ≤ 1 / 2 ^ 80 := s4_t75
+theorem t156 : jt (1 / 2 ^ 126) 4 156 156 ≤ 1 / 2 ^ 80 := s4_t156
+theorem t1077 : jt (1 / 2 ^ 126) 4 156 1077 ≤ 1 / 2 ^ 36 := s4_t1077
 
 /-- **Short lists and twins**: at most `2 ^ -31`, for 16, 32 and 64 owners. -/
 theorem err0 {u : Nat} (h4 : 4 ≤ u) (h7 : u < 7) : errF (1 / 2 ^ 126) (shp (top0 u)) ≤ 1 / 2 ^ 31 := by
-  have key : ∀ x ∈ [(6, 6308, 605421, 2 ^ 164), (9, 1891, 6308, 2 ^ 164), (9, 1077, 1891, 2 ^ 164), (4, 156, 1077, 2 ^ 164), (4, 75, 156, 2 ^ 164), (3, 114, 75, 2 ^ 120), (3, 114, 156, 2 ^ 120), (3, 114, 1077, 2 ^ 164)],
+  have key : ∀ x ∈ [(6, 6308, 605421, 2 ^ 164), (9, 1891, 6308, 2 ^ 164), (9, 1077, 1891, 2 ^ 164), (4, 156, 1077, 2 ^ 164), (4, 75, 156, 2 ^ 164), (4, 156, 75, 2 ^ 120), (4, 156, 156, 2 ^ 120), (4, 156, 1077, 2 ^ 164)],
       jt (1 / 2 ^ 126) x.1 x.2.1 x.2.2.1 ≤ ((x.2.2.2 : Nat) : ℝ) / 2 ^ 200 := by
     simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
     exact ⟨c0.trans (by norm_num), c1.trans (by norm_num), c2.trans (by norm_num), c3.trans (by norm_num), c4.trans (by norm_num), t75.trans (by norm_num), t156.trans (by norm_num), t1077.trans (by norm_num)⟩

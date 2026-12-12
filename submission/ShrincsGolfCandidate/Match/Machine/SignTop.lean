@@ -120,7 +120,7 @@ theorem end_run (PK : PackSpec) (s : MachineState) (o : Option Sig) (h : match o
     refine ⟨_, _, _, ?_, (s1.trans s2).trans s3, ?_, ?_, rfl, rfl, hb⟩
     · omega
     · omega
-    · rw [CodeAt.fetch_at codeAt_SG_sg_start (sgMainIdx 136) 0x00000073#32 rfl _ (by simp [Result.toState_pc, t199.res, E.eval]; decide), decode_ecall]
+    · rw [CodeAt.fetch_at codeAt_SG_sg_start (sgMainIdx 136 + 139) 0x00000073#32 rfl _ (by simp [Result.toState_pc, t199.res, E.eval]; decide), decode_ecall]
 
 /-! ### The whole run -/
 

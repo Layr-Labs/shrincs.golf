@@ -13,27 +13,27 @@ set_option maxRecDepth 8000
 private def entryCode := CODE_sg_start.take 1
 private def mtPrepCode := (CODE_SG_mt_boot.drop 86).take 3
 private def endCode := (CODE_SG_mt_boot.drop 146).take 1
-private def endTailCode := (CODE_sg_start.drop 128).take 3
+private def endTailCode := (CODE_sg_start.drop 267).take 3
 
 shrincs_block sgEntry := symRun {} entryCode 0x1000#64 2
-shrincs_block sgMtPrep := symRun {} mtPrepCode 0x36d4#64 6
-shrincs_block sgEnd := symRun {} endCode 0x37c4#64 2
-shrincs_block sgEndTail := symRun {} endTailCode 0x1200#64 5
+shrincs_block sgMtPrep := symRun {} mtPrepCode 0x36b4#64 6
+shrincs_block sgEnd := symRun {} endCode 0x37a4#64 2
+shrincs_block sgEndTail := symRun {} endTailCode 0x142c#64 5
 
-private theorem codeAt_mtPrep : CodeAt signImage 0x36d4#64 mtPrepCode :=
+private theorem codeAt_mtPrep : CodeAt signImage 0x36b4#64 mtPrepCode :=
   CodeAt.sub codeAt_SG_sg_mt_boot 86 3 (by decide)
 
-private theorem codeAt_mt : CodeAt signImage 0x36e0#64 MtExpand.bodyWords := by
+private theorem codeAt_mt : CodeAt signImage 0x36c0#64 MtExpand.bodyWords := by
   have h := CodeAt.sub codeAt_SG_sg_mt_boot 89 24 (by decide)
   have e : (CODE_SG_mt_boot.drop 89).take 24 = MtExpand.bodyWords := by decide +kernel
   rwa [e] at h
 
-private theorem codeAt_ro : CodeAt signImage 0x3740#64 Rodec.rodecCode := by
+private theorem codeAt_ro : CodeAt signImage 0x3720#64 Rodec.rodecCode := by
   have h := CodeAt.sub codeAt_SG_sg_mt_boot 113 19 (by decide)
   have e : (CODE_SG_mt_boot.drop 113).take 19 = Rodec.rodecCode := by decide +kernel
   rwa [e] at h
 
-private theorem codeAt_lz : CodeAt signImage 0x378c#64 NibbleTail.vfWords := by
+private theorem codeAt_lz : CodeAt signImage 0x376c#64 NibbleTail.vfWords := by
   have h := CodeAt.sub codeAt_SG_sg_mt_boot 132 14 (by decide)
   have e : (CODE_SG_mt_boot.drop 132).take 14 = NibbleTail.vfWords := by decide +kernel
   rwa [e] at h
@@ -127,7 +127,7 @@ theorem run (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0x
   obtain ⟨w, stW, pw, wRegs, wRo, wMem⟩ :=
     NibbleTail.run_vf codeAt_lz 0xffff46 (by decide) (by decide) r (pr.trans (by decide)) r2 r6 r4 rSrc rPre
   have stFinal1 := symRun_sound sgEnd (CodeAt.sub codeAt_SG_sg_mt_boot 146 1 (by decide)) w (pw.trans (by decide)) trivial
-  have stFinal2 := symRun_sound sgEndTail (CodeAt.sub codeAt_SG_sg_start 128 3 (by decide)) (sgEnd.res.toState w) (by simp [Result.toState_pc, sgEnd.res, E.eval]) trivial
+  have stFinal2 := symRun_sound sgEndTail (CodeAt.sub codeAt_SG_sg_start 267 3 (by decide)) (sgEnd.res.toState w) (by simp [Result.toState_pc, sgEnd.res, E.eval]) trivial
   let t := sgEndTail.res.toState (sgEnd.res.toState w)
   have w27 : w.getReg .x27 = 0xffe7f0#64 :=
     (wRegs .x27 (by decide)).trans ((rRegs .x27 (by decide)).trans ((gRegs .x27 (by decide)).trans p27))

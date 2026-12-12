@@ -28,11 +28,11 @@ theorem treeAt_SG : TreeAt signImage entSG := ⟨codeAt_SG_run_chain, ⟨runFold
   (by
     have h := codeAt_SG_ht_leaf.piece 26 12 (by decide +kernel)
     exact h),
-  ⟨0x38010ef#32, _, codeAt_SG_ht_leaf.piece 38 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0x5f5000ef#32, _, codeAt_SG_ht_leaf.piece 38 1 (by decide +kernel), rfl, by decide⟩,
   (by
     have h := codeAt_SG_ht_leaf.piece 39 11 (by decide +kernel)
     exact h),
-  ⟨0x8010ef#32, _, codeAt_SG_ht_leaf.piece 50 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0x5c5000ef#32, _, codeAt_SG_ht_leaf.piece 50 1 (by decide +kernel), rfl, by decide⟩,
   (by
     have h := codeAt_SG_ht_leaf.piece 51 9 (by decide +kernel)
     exact h),
@@ -40,7 +40,7 @@ theorem treeAt_SG : TreeAt signImage entSG := ⟨codeAt_SG_run_chain, ⟨runFold
   (by
     have h := codeAt_SG_ht_leaf.piece 61 9 (by decide +kernel)
     exact h),
-  ⟨0x590010ef#32, _, codeAt_SG_ht_leaf.piece 70 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0x344010ef#32, _, codeAt_SG_ht_leaf.piece 70 1 (by decide +kernel), rfl, by decide⟩,
   (by
     have h := codeAt_SG_ht_tree.piece 2 20 (by decide +kernel)
     exact h),
@@ -61,9 +61,9 @@ theorem treeAt_SG : TreeAt signImage entSG := ⟨codeAt_SG_run_chain, ⟨runFold
   TreeT.leafEpi_SG (by decide) rfl,
   rfl,
   codeAt_SG_SG_dbl.piece 0 4 (by decide),
-  ⟨0xf1cfe06f#32, _, codeAt_SG_SG_dbl.piece 4 1 (by decide), rfl, by decide⟩,
+  ⟨0x969fe06f#32, _, codeAt_SG_SG_dbl.piece 4 1 (by decide), rfl, by decide⟩,
   codeAt_SG_SG_dbl.piece 5 24 (by decide),
-  ⟨0xeb8fe0ef#32, _, codeAt_SG_SG_dbl.piece 29 1 (by decide), rfl, by decide⟩,
+  ⟨0x905fe0ef#32, _, codeAt_SG_SG_dbl.piece 29 1 (by decide), rfl, by decide⟩,
   codeAt_SG_SG_dbl.piece 30 6 (by decide)⟩
 
 /-- Entry and exit of `ht_tree`: the shared save block in sign. -/

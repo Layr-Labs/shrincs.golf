@@ -21,7 +21,7 @@ open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCan
 open ShrincsGolfCandidate.S2769.Security (cE HalfBad RootBad)
 open ShrincsGolfCandidate.Bgs4.Security.WaveD.Kernel ShrincsGolfCandidate.Bgs4.Security.WaveD
 open ShrincsGolfCandidate.S2795.Red (Gen.call Gen.price_hidden Gen.price_second Gen.call_snd_le Gen.Free Gen.prob_uniform card_range_mul_filter card_low_eq_le card_true
-  card_filter_eq_le probEvent_uniform_toNat_le probEvent_uniform_pkRootOf_le probEvent_uniform_skSeed_le probEvent_uniform_skPrf_le frac_red_fields decodeBy_spec)
+  card_filter_eq_le probEvent_uniform_toNat_le probEvent_uniform_skSeed_le probEvent_uniform_skPrf_le frac_red_fields decodeBy_spec)
 open scoped ENNReal
 
 /-! ### B1. Numbers -/
@@ -133,16 +133,18 @@ theorem siteMass_le (s : Site) : siteMass s ≤ nM + nM := by
   | bgsGuard _ _ _ st => simp only [siteMass]; split_ifs; exacts [(n1_le.trans nC_le).trans le_self_add, nC_le.trans le_self_add]
   | bgsMerge | bgsEdge | bgsNode | htF => exact nC_le.trans le_self_add
   | htLeaf => simp only [siteMass]; split_ifs; exacts [nL_le, le_self_add]
-theorem sites_guess {s s' : Site} (hne : s ≠ s') (h1 : ¬ Disclosed sd sw (.inr s)) (h2 : ¬ Disclosed sd sw (.inr s')) (a b : Node) :
-    Pr[fun w => labelNode w.vals (.inr s) = a ∧ labelNode w.vals (.inr s') = b | rem sd sw w0] ≤ mG :=
-  (sites_hidden hne h1 h2 (A := fun x => siteRed s x = a) (B := fun x => siteRed s' x = b) (mass_site s a) (mass_site s' b)).trans (mG_of (siteMass_le s) (siteMass_le s'))
+theorem sites_guess {s s' : Site} (ps : s.shared = false) (ps' : s'.shared = false)
+    (hne : s ≠ s') (h1 : ¬ Disclosed sd sw (.inr s)) (h2 : ¬ Disclosed sd sw (.inr s')) (a b : Node) :
+    Pr[fun w => labelNode w.vals (.inr s) = a ∧ labelNode w.vals (.inr s') = b | rem sd sw w0] ≤ mG := by
+  simp only [label_plain _ ps, label_plain _ ps']
+  exact (sites_hidden_plain sd sw w0 ps ps' hne h1 h2 (A := fun x => siteRed s x = a) (B := fun x => siteRed s' x = b) (mass_site s a) (mass_site s' b)).trans (mG_of (siteMass_le s) (siteMass_le s'))
 
 /-- The two values below a nonce node, if both are hidden. -/
 theorem low_guess {t : STree} {k i : Nat} {u : Label × Label} (hu : t.inputs k i = some u) (h1 : ¬ Disclosed sd sw u.1) (h2 : ¬ Disclosed sd sw u.2) (a b : Node) :
     Pr[fun w => labelNode w.vals u.1 = a ∧ labelNode w.vals u.2 = b | rem sd sw w0] ≤ mG := by
   rcases inputs_cases hu with ⟨l, tree, -, x, y, -, hne, rfl⟩ | ⟨pos, -, o, rfl⟩
-  · exact sites_guess (fun e => hne (eq_of_heq (Site.htLeaf.inj e).2.2)) h1 h2 a b
-  · exact sites_guess (fun e => by have := (Site.bgsEdge.inj e).2.2.2.2; simp at this) h1 h2 a b
+  · exact sites_guess rfl rfl (fun e => hne (eq_of_heq (Site.htLeaf.inj e).2.2)) h1 h2 a b
+  · exact sites_guess rfl rfl (fun e => by have := (Site.bgsEdge.inj e).2.2.2.2; simp at this) h1 h2 a b
 
 /-- B2. -/
 theorem early_hidden (hc : SignedConsistent sd sw) {c : NodeCall} (hk : c.Ok) (ht : ¬ Pub sd sw c.t) : Pr[EarlyNode sd sw c | rem sd sw w0] ≤ fac w0 c.t * mG := by
@@ -254,7 +256,7 @@ theorem node_price (raw : CtrTab) (hk : SkipOk sw) (hc : SignedConsistent sd sw)
 
 theorem key_hidden {A : SecretKey → Prop} {a : ℝ≥0∞} (hA : Pr[A | ($ᵗ BitVec 256)] ≤ a) : Pr[fun w => A w.key | rem sd sw w0] ≤ a := by
   have F : Gen.Free (U := BitVec 256) (Seen sd sw w0) (fun w => w.key) fun w u => { w with key := u } :=
-    ⟨fun _ _ => rfl, fun _ _ _ => rfl, fun _ => rfl, fun _ _ h => ⟨h.gs, h.fe, h.av, h.sr, h.rt, h.al, h.mid⟩⟩
+    ⟨fun _ _ => rfl, fun _ _ _ => rfl, fun _ => rfl, fun _ _ h => ⟨h.gs, h.fe, h.av, h.merge, h.sr, h.rt, h.al, h.mid⟩⟩
   exact F.prob_le _ hA
 
 /-- **Message hash**: a pair that the search below an unsigned leaf offers is guessed, or the answer gives the signer's word and carry. -/
@@ -289,7 +291,7 @@ theorem other_price (raw : CtrTab) (_hk : SkipOk sw) (hc : SignedConsistent sd s
   unfold price queryBad; rw [h, h']
   dsimp only
   rcases rootFrame q with _ | p
-  swap; · exact Gen.price_second (rem sd sw w0) (T := fun y w => pkRootOf y = pkRootOf w.rt) fun w => (probEvent_uniform_pkRootOf_le _).trans root_room
+  swap; · exact (probEvent_eq_zero_iff.2 fun _ _ h => h).trans_le bot_le
   rcases prfAny q with _ | ⟨k, _⟩
   swap; · exact Gen.call_snd_le (Y := BitVec 256) _ (Q := fun w : Plant => skSeedOf w.key = k) (key_hidden (A := fun z => skSeedOf z = k) ((probEvent_uniform_skSeed_le k).trans root_room))
   rcases S2795.Red.prfMsgFrame q with _ | ⟨k, _⟩
@@ -309,3 +311,34 @@ theorem query_price (raw : CtrTab) (hk : SkipOk sw) (hc : SignedConsistent sd sw
   · exact PkE.site_price raw hk hc (by rw [hf]; rfl)
 
 end ShrincsGolfCandidate.S2769.Red.PkF
+
+namespace ShrincsGolfCandidate.S2769.Red
+
+open OracleComp OracleSpec OracleComp.EvalDist
+open scoped ENNReal
+
+export PkE (mergeNodeOf_mass)
+
+theorem raw_site_spec (g : MergeGroup) (j : Fin 8) (hj : 3 ≤ j.val) :
+    (g.site j).virtual = false ∧ siteRed (g.site j) = mergeNodeOf :=
+  ⟨by rw [g.virtual_site, decide_eq_false (Nat.not_lt.mpr hj)], if_pos (g.shared_site j)⟩
+
+/-- A fresh physical lane has the modular reduction, even if its answer is also
+used to synthesize another label. -/
+theorem raw_site_mass (g : MergeGroup) (j : Fin 8) (hj : 3 ≤ j.val) (x : Node) :
+    Pr[fun y : BitVec 256 => siteRed (g.site j) y = x | $ᵗ BitVec 256] ≤ PkE.nC := by
+  rw [(raw_site_spec g j hj).2]
+  exact PkE.mergeNodeOf_mass x
+
+/-- The guess price is separate from the mass of a fresh raw output. -/
+theorem raw_site_price {sd : List GoodDigest} {sw : Words} {w0 : Plant}
+    (g : MergeGroup) (j : Fin 8) (hj : 3 ≤ j.val) (xs : List Node) {a : ℝ≥0∞}
+    (ha : Pr[fun w => HiddenMatch w.vals sd sw (g.site j) xs | rem sd sw w0] ≤ a) :
+    PkE.sitePrice sd sw w0 (g.site j) xs ≤ a + PkE.nC := by
+  refine S2795.Red.Gen.price_hidden (rem sd sw w0)
+    (G := fun w => HiddenMatch w.vals sd sw (g.site j) xs)
+    (T := fun y w => (g.site j).dbl = false ∧ siteRed (g.site j) y = labelNode w.vals (.inr (g.site j))) ha ?_
+  intro w
+  exact (probEvent_mono fun _ _ h => h.2).trans (raw_site_mass g j hj _)
+
+end ShrincsGolfCandidate.S2769.Red

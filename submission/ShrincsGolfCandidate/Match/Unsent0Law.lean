@@ -34,7 +34,7 @@ theorem geo0 (pos : PosN) : ∀ m d i, m + d = posULog pos.val → 1 ≤ d → i
   | 0, d, i, hd, _, hi => by
     have h : i < posU pos.val := by unfold posU; rw [← hd, Nat.zero_add]; exact hi
     have hd' := posULog_cases pos.val
-    exact ⟨⟨by omega, h⟩, (show R0 ≤ 256 by decide), _, dif_pos ⟨rfl, h⟩, fun v => ownerTops_getD v pos h⟩
+    exact ⟨⟨by omega, h⟩, (show R0 ≤ 512 by decide), _, dif_pos ⟨rfl, h⟩, fun v => ownerTops_getD v pos h⟩
   | m + 1, d, i, hd, h1, hi => by
     have hn : STree.HasNode (.fts pos) (m + 1) i := ⟨by omega, by rw [show posULog pos.val - (m + 1) = d by omega]; exact hi⟩
     unfold shape0
@@ -99,8 +99,8 @@ theorem ask_gen (pos u : Nat) {t : Tr} (hu : u < 7) (ht : okb 0 0 t u = true) (t
   refine ⟨fun j j' i i' n n' a a' b b' g g' e => ?_, f1⟩
   obtain ⟨_, u2, u3⟩ := f4 _ _ _ _ g
   obtain ⟨_, v2, v3⟩ := f4 _ _ _ _ g'
-  replace u2 := lt_of_lt_of_eq u2 (show nCapLo 0 = 256 by decide)
-  replace v2 := lt_of_lt_of_eq v2 (show nCapLo 0 = 256 by decide)
+  replace u2 := lt_of_lt_of_eq u2 (show nCapLo 0 = 512 by decide)
+  replace v2 := lt_of_lt_of_eq v2 (show nCapLo 0 = 512 by decide)
   obtain ⟨w1, w2⟩ := idx_lt f1 (by omega) g
   obtain ⟨x1, x2⟩ := idx_lt f1 (by omega) g'
   have bl : ∀ x y z, bgsWord1 x y z < 2 ^ 64 := fun x y z => by
@@ -164,21 +164,23 @@ theorem errG0 {u : Nat} (h4 : 4 ≤ u) (h7 : u < 7) : Match.errG (1 / 2 ^ 126) (
   have e : (2 : ℝ) ^ 40 * (1 / 2 ^ 126) ≤ 1 / 2 ^ 85 := by norm_num
   linarith [errG_sq (κ := 1 / 2 ^ 126) (by positivity) (shp (top0 u)), err0 h4 h7]
 
+/-- Nine blocks cover all the offers below layer zero. -/
+theorem offer_exp : ((1 : ℝ) + 1 / 80000) ^ M0 ≤ 2.7182818286 ^ 9 := by
+  have h2 : ((1 : ℝ) + 1 / 80000) ^ 80000 ≤ 2.7182818286 := by
+    refine (pow_le_pow_left₀ (by positivity) ((add_comm _ _).trans_le (Real.add_one_le_exp _)) _).trans ?_
+    rw [← Real.exp_nat_mul, show ((80000 : ℕ) : ℝ) * (1 / 80000) = 1 by norm_num]
+    exact Real.exp_one_lt_d9.le
+  exact (pow_le_pow_right₀ (by norm_num) (show M0 ≤ 80000 * 9 by decide)).trans (by rw [pow_mul]; exact pow_le_pow_left₀ (by positivity) h2 9)
+
 theorem many0 : many (accU (skipOK 0) 0 0) M0 ≤ ENNReal.ofReal (1 / 2 ^ 55) := by
   have h1 : 1 + sig (accU (skipOK 0) 0 0).bad * 48 ≤ ENNReal.ofReal (1 + 1 / 80000) := by
     refine (add_le_add_right (mul_le_mul_left (sig_le (by omega) (by decide)) 48) 1).trans (le_of_eq ?_)
     rw [ENNReal.ofReal_add (by norm_num) (by positivity), ENNReal.ofReal_one, ← ENNReal.ofReal_ofNat 48, ← ENNReal.ofReal_mul (by positivity)]
     norm_num
-  have h2 : ((1 : ℝ) + 1 / 80000) ^ 80000 ≤ 2.7182818286 := by
-    refine (pow_le_pow_left₀ (by positivity) ((add_comm _ _).trans_le (Real.add_one_le_exp _)) _).trans ?_
-    rw [← Real.exp_nat_mul, show ((80000 : ℕ) : ℝ) * (1 / 80000) = 1 by norm_num]
-    exact Real.exp_one_lt_d9.le
-  have h3 : ((1 : ℝ) + 1 / 80000) ^ M0 ≤ 2.7182818286 ^ 8 :=
-    (pow_le_pow_right₀ (by norm_num) (show M0 ≤ 80000 * 8 by decide)).trans (by rw [pow_mul]; exact pow_le_pow_left₀ (by positivity) h2 8)
   unfold many
   refine (ENNReal.div_le_div_right (pow_le_pow_left₀ bot_le h1 _) _).trans ?_
   rw [← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_ofNat 48, ← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_div_of_pos (by positivity)]
-  refine ENNReal.ofReal_le_ofReal ((div_le_div_of_nonneg_right h3 (by positivity)).trans ?_)
+  refine ENNReal.ofReal_le_ofReal ((div_le_div_of_nonneg_right offer_exp (by positivity)).trans ?_)
   norm_num [SKIP_K]
 
 /-- Both bounds for the failure of one search. -/
@@ -255,8 +257,12 @@ theorem dead0 (w : WotsLeaf) (h0 : w.l.val = 0) : 1 / 2 ^ 28 ≤ Pr[fun f : Time
   refine le_trans ?_ (law0 w h0).1
   refine le_trans ?_ (pow_le_pow_left₀ bot_le rho0.1 _)
   rw [← ENNReal.ofReal_pow (by norm_num)]
+  -- Each of the fourteen factors now covers up to 47,000 offers.
+  have lo : (1 : ℝ) / 4 ≤ (44899 / 44900) ^ 47000 := by
+    rw [div_pow, div_le_div_iff₀ (by norm_num) (by positivity), one_mul, mul_comm]
+    exact_mod_cast (show 44900 ^ 47000 ≤ 4 * 44899 ^ 47000 by decide +kernel)
   have h1 : ((1 : ℝ) / 4) ^ 14 ≤ (44899 / 44900) ^ M0 :=
-    (pow_le_pow_left₀ (by norm_num) real_lo 14).trans (by rw [← pow_mul]; exact pow_le_pow_of_le_one (by norm_num) (by norm_num) (by decide))
+    (pow_le_pow_left₀ (by norm_num) lo 14).trans (by rw [← pow_mul]; exact pow_le_pow_of_le_one (by norm_num) (by norm_num) (by decide))
   refine le_trans (le_of_eq ?_) (ENNReal.ofReal_le_ofReal h1)
   rw [show ((1 : ℝ) / 4) ^ 14 = 1 / 2 ^ 28 by norm_num, ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_one, ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]
 

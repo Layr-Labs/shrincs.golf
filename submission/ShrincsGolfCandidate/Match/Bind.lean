@@ -99,8 +99,8 @@ theorem wotsOK_getD {l : Nat} {ds : List Nat} (h : WotsOK l ds) (c : Nat) : ds.g
 /-- Hashed levels above the nonce node, not counting the root of layer 3. -/
 def lvls (l lf : Nat) : Nat := pathLen l lf - 2
 /-- Sibling `j` above the nonce node (`j = lvls l lf` is the top one), from the node next to it. -/
-def sibOf (p : HTPos) (sg : ParsedSig) (authTop l j : Nat) (cur : Node) : Node :=
-  if l = 3 ∧ j = lvls l (p.leafAt l) then topJoin authTop cur else sibAt p sg (laySlot p l + j) cur
+def sibOf (p : HTPos) (sg : ParsedSig) (pkSum authTop l j : Nat) (cur : Node) : Node :=
+  if l = 3 ∧ j = lvls l (p.leafAt l) then topJoin pkSum authTop cur else sibAt p sg (laySlot p l + j) cur
 
 theorem leafIdx_top : ∀ l < 4, ∀ lf < htN l, leafIdx l lf / 2 ^ (lvls l lf + 1) < 2 ∧ shallow l lf + 1 + lvls l lf = htHeight l - 1 := by
   decide +kernel
@@ -111,24 +111,24 @@ theorem leafAt_lt (p : HTPos) : ∀ l < 4, p.leafAt l < htN l
   | 3, _ => p.lf3.isLt
 
 /-- End of the verifier's layer, from the last hashed node `nd`. -/
-def topM (p : HTPos) (sg : ParsedSig) (authTop l : Nat) (nd : Node) : OracleComp HashSpec (Option ((Node × Node) × PublicKey)) :=
-  let t := order (leafIdx l (p.leafAt l) / 2 ^ (lvls l (p.leafAt l) + 1)) nd (if l = 3 then topJoin authTop nd else sibAt p sg (laySlot p l + lvls l (p.leafAt l)) nd)
-  if l = 3 then hQuery (wireHN 3 (htTree l p.nat) 0 8 0 t.1 t.2) >>= fun raw => pure (some ((0, 0), pkRootOf raw)) else pure (some (t, 0))
+def topM (p : HTPos) (sg : ParsedSig) (pkSum authTop l : Nat) (nd : Node) : OracleComp HashSpec (Option ((Node × Node) × PublicKey)) :=
+  let t := order (leafIdx l (p.leafAt l) / 2 ^ (lvls l (p.leafAt l) + 1)) nd (if l = 3 then topJoin pkSum authTop nd else sibAt p sg (laySlot p l + lvls l (p.leafAt l)) nd)
+  if l = 3 then pkChainM t >>= fun root => pure (some ((0, 0), root)) else pure (some (t, 0))
 
 /-- Second half of `verifyLayerM`, from the word `ds` and the sibling leaf `a0`. -/
-def restM (p : HTPos) (sg : ParsedSig) (authTop l : Nat) (ds : List Nat) (a0 : Node) : OracleComp HashSpec (Option ((Node × Node) × PublicKey)) :=
+def restM (p : HTPos) (sg : ParsedSig) (pkSum authTop l : Nat) (ds : List Nat) (a0 : Node) : OracleComp HashSpec (Option ((Node × Node) × PublicKey)) :=
   Fold.foldLeafM l (htTree l p.nat) (p.leafAt l) ds (fun c => sg.chainLike (1 + htChainOff l + c)) >>= fun la =>
   hQuery (wireHN l (htTree l p.nat) (leafIdx l (p.leafAt l) / 2) (shallow l (p.leafAt l)) (sg.non l) (order (leafIdx l (p.leafAt l)) la a0).1
     (order (leafIdx l (p.leafAt l)) la a0).2) >>= fun ans =>
   climbM (fun k i => wireHN l (htTree l p.nat) i k 0) (fun k => sibAt p sg (laySlot p l + (k - shallow l (p.leafAt l) - 1))) (lvls l (p.leafAt l))
-    (shallow l (p.leafAt l) + 1) (leafIdx l (p.leafAt l) / 2) (merkleNodeOf ans) >>= topM p sg authTop l
+    (shallow l (p.leafAt l) + 1) (leafIdx l (p.leafAt l) / 2) (merkleNodeOf ans) >>= topM p sg pkSum authTop l
 
-theorem verifyLayerM_eq (p : HTPos) (sg : ParsedSig) (authTop l : Nat) (msg : Node × Node) : verifyLayerM p sg authTop l msg =
+theorem verifyLayerM_eq (p : HTPos) (sg : ParsedSig) (pkSum authTop l : Nat) (msg : Node × Node) : verifyLayerM p sg pkSum authTop l msg =
     (hQuery (wireHWots l (htTree l p.nat) (p.leafAt l) (if h : l < 4 then sg.ctr ⟨l, h⟩ else 0) msg.1 msg.2) >>= fun a => match decodeHWots l a with
       | none => pure none
       | some (ds, c) => if ¬ FoldOK l ds then pure none else match auth0Join l (sg.carried l) c with
         | none => pure none
-        | some a0 => restM p sg authTop l ds a0) := rfl
+        | some a0 => restM p sg pkSum authTop l ds a0) := rfl
 
 theorem totRow_all : ∀ l < 4, N_HTX l = S2795.Scheme.Counts.totRow (htW l) (htV l) (htLeft l) (htRight l) := by decide +kernel
 

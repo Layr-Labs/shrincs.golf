@@ -55,11 +55,6 @@ structure RowP (k d : Nat) : Prop where
   one : d = 1 → tU k d = tL k d
   two : 2 ≤ d → tL k d + (tH k d - 2 ^ d) * 2 ^ tN k d 5 ≤ tU k d
 
-/-- **Task 64, test values** (not the tree's row): lane E's matched bits on dc167b73 need a depth-1 cap of up to 10,745
-(bit (1,0)) and a deeper cap of up to 2,728 (bit (2,1), doubled list 5,456); task 39's target row needs 10,947 and 2,472.
-All pass the size rules `cap2` and `cap4` with the new arrays, and none passed the old ones. -/
-example : (10947 : Nat) ≤ 11264 ∧ 2 * (2728 : Nat) ≤ 6144 ∧ 2 * (2472 : Nat) ≤ 6144 ∧ ¬ ((10745 : Nat) ≤ 8704) ∧ ¬ (2 * (2728 : Nat) ≤ 4096) := by decide
-
 theorem rowP_iff (k d : Nat) : RowP k d ↔ (tN k d 5 < 64 ∧ tN k d 3 = 2 ^ tB k d - 1 ∧ tB k d ≤ 20 ∧ 1 ≤ tN k d 2 ∧ tN k d 2 ≤ 11264 ∧ (2 ≤ d → 2 * tN k d 2 ≤ 6144) ∧
     (2 ^ d < tip0 k → 48 * tN k d 2 ≤ tN k d 1) ∧ 24 * tN k 0 1 ≤ tN k d 1 ∧ 8 * 2 ^ tB k d ≤ 2 ^ tN k d 5 ∧ tN k d 1 % 8 = 0 ∧ tE k d % 8 = 0 ∧ 2 ^ tN k d 5 % 8 = 0 ∧ tL k d % 8 = 0 ∧
     tU k d % 8 = 0 ∧ 0x190000 ≤ tE k d ∧ tE k d + (tH k d - 2 ^ d) * tN k d 1 ≤ srEntHi ∧ srTabLo ≤ tL k d ∧ tL k d ≤ tU k d ∧ tU k d + (tH k d - 2 ^ d) * 2 ^ tN k d 5 ≤ srTabHi ∧
@@ -78,7 +73,6 @@ def RowsQ (k : Nat) : Prop := ∀ d' < 10, ∀ d < 10, RowQ k d' d
 instance (k : Nat) : Decidable (RowsQ k) := by unfold RowsQ; infer_instance
 theorem rows_apart : ∀ k < 7, RowsQ k := by decide +kernel
 theorem heads_ok : ∀ k < 7, 2 ≤ tip0 k ∧ tip0 k ≤ 512 ∧ tip0 k % 2 = 0 ∧ 1 ≤ tN k 0 1 ∧ tN k 0 1 < 2 ^ 8 ∧ (tN k 0 2 = 0 ∨ tN k 0 2 = 15) := by decide +kernel
-/-- Nonce ranges of the hypertree tables fit the 7-bit `step` field. -/
 theorem heads_ht : ∀ k < 4, tN k 0 1 < 2 ^ 7 := by decide +kernel
 theorem fts_tip_bt : ∀ k < 7, tN k 0 2 = 15 → ∀ d < 10, 2 ^ d < 2 * tip0 k → tip0 k ≤ 2 ^ (d + 1) - 1 → tB k d = 4 := by decide +kernel
 

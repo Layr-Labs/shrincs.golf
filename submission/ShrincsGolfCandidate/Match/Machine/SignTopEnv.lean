@@ -7,7 +7,7 @@ import ShrincsGolfCandidate.Match.Machine.CodeWDigB
 namespace ShrincsGolfCandidate.S2769.Machine.SgTop
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
-open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
+open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
 open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
@@ -41,32 +41,15 @@ theorem sbind {image : Image} {s : MachineState} {α β : Type} {p : OracleComp 
 def sgMainIdx (i : Nat) : Nat := i - (if 28 < i then 1 else 0) - (if 32 < i then 1 else 0)
 
 /-- Instruction index in R3 `CODE_sg_start` (159 words). -/
-def mIdx0 (i : Nat) : Nat :=
+def mIdx (i : Nat) : Nat :=
   sgMainIdx (if i < 21 then i
   else if i < 32 then i - 5
   else if i < 90 then i - 10
   else if i < 100 then i - 13
   else if i < 135 then i - 17
-  else if i < 149 then i - 23
-  else if i < 160 then i - 28
+  else if i < 149 then i - 21
+  else if i < 160 then i - 26
   else i - 27)
-
-set_option maxRecDepth 20000 in
-/-- `check_hmsg` is inline in `sg_start` (words 63..104). -/
-theorem codeAt_SG_check_hmsg : CodeAt signImage SG_PC_check_hmsg CODE_check_hmsg := by
-  have h := ShrincsGolfCandidate.S2795.Machine.Base.CodeAt.sub codeAt_SG_sg_start 63 42 (by decide)
-  rw [show (CODE_sg_start.drop 63).take 42 = CODE_check_hmsg by decide +kernel] at h
-  exact h
-
-set_option maxRecDepth 20000 in
-/-- `decode_hmsg_fields` is inline in `sg_start` (words 139..237). -/
-theorem codeAt_SG_decode_hmsg_fields : CodeAt signImage SG_PC_decode_hmsg_fields CODE_decode_hmsg_fields := by
-  have h := ShrincsGolfCandidate.S2795.Machine.Base.CodeAt.sub codeAt_SG_sg_start 139 99 (by decide)
-  rw [show (CODE_sg_start.drop 139).take 99 = CODE_decode_hmsg_fields by decide +kernel] at h
-  exact h
-
-/-- `check_hmsg` (42 words) sits inline at word 63, `decode_hmsg_fields` (99 words) at raw word 98: later words move by 41 / 139. -/
-def mIdx (i : Nat) : Nat := if mIdx0 i ≤ 63 then mIdx0 i else if mIdx0 i ≤ 98 then mIdx0 i + 41 else mIdx0 i + 139
 
 /-- Address of R2-indexed instruction `i`. -/
 abbrev mP (i : Nat) : Word := 0x1000#64 + BitVec.ofNat 64 (4 * mIdx i)
@@ -194,7 +177,7 @@ theorem Fixed.frame {s t : MachineState} {seed : BitVec 128} {msg : Message} {t3
     rw [bv_ofNat_add] at this ⊢
     exact (e _ (by omega) (by unfold Prot; omega)).trans this
   · have h1 : dpA l = 0x28000 ∨ dpA l = 0x10000 := by unfold dpA; split <;> simp
-    have h2 : htV l ≤ 445 := by interval_cases l <;> decide
+    have h2 : htV l ≤ 444 := by interval_cases l <;> decide
     exact (e _ (by omega) (by unfold Prot; omega)).trans (h.dp l hl k hk x hx)
   · obtain ⟨a, b, c, d⟩ := h.top
     exact ⟨(hm _ (by decide)).trans a, (hm _ (by decide)).trans b, ⟨(hm _ (by decide)).trans c.1, (hm _ (by decide)).trans c.2⟩,
@@ -253,7 +236,7 @@ theorem BufAt.frame {s t : MachineState} {msg : Message} (h : BufAt s msg) (hm :
 
 /-! ### Numbers -/
 
-/-- Salt number `i`. -/
+/-- MRVal number `i`. -/
 theorem rAt_words (r0 : MRVal) (i : Nat) (hi : i < 2 ^ 64) :
     let lo : Word := BitVec.ofNat 64 (r0.toNat % 2 ^ 64) + BitVec.ofNat 64 i
     lo = (rAtM r0 i).extractLsb' 0 64 ∧ ((BitVec.ofNat 64 (r0.toNat / 2 ^ 64) + (if lo.ult (BitVec.ofNat 64 (r0.toNat % 2 ^ 64)) then 1#64 else 0#64)) <<< SALT_SH) >>> SALT_SH =

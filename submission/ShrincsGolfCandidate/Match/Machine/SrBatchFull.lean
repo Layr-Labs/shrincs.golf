@@ -22,7 +22,7 @@ abbrev fuR (i n : Nat) : List (Nat × Nat) := [(Tab.sa i + 8, Tab.sa i + 16), (a
 
 /-- **`m2_full` to `m2_go`.** -/
 theorem full_spec (hc : SrAt image b) {T : Tab} (h : TabOK T) {s : MachineState} {i nx : Nat} {F : List PEnt} (e : Env T s) (hi : T.Nd i) (hj : i < T.tip0) (hA : AtS T s i F.length)
-    (hpc : s.pc = ad b 164) (hx : s.getMem (BitVec.ofNat 64 (Tab.sa (2 * i))) = BitVec.ofNat 64 nx) (hnx : nx ≤ 6144) (hF : F.length ≤ 11776) (hR : F.length ≤ T.room i)
+    (hpc : s.pc = ad b 164) (hx : s.getMem (BitVec.ofNat 64 (Tab.sa (2 * i))) = BitVec.ofNat 64 nx) (hnx : nx ≤ 6144) (hF : F.length ≤ 15360) (hR : F.length ≤ T.room i)
     (hli : ∀ e ∈ F, e.li < nx) (hL : Lws s (T.eb i) F) :
     ∃ t n k, n ≤ k ∧ k ≤ 3 * nx + 12 * F.length + 31 ∧ SafeSteps image s n k t ∧ t.pc = ad b 194 ∧ HlI t F nx 0 ∧
       t.getMem (BitVec.ofNat 64 (Tab.sa i + 8)) = BitVec.ofNat 64 F.length ∧ RegsPreserved (.x1 :: leafClob) s t ∧ MemEqOutside (fuR i F.length) s t := by
@@ -94,8 +94,7 @@ theorem full_spec (hc : SrAt image b) {T : Tab} (h : TabOK T) {s : MachineState}
     have : (fu1.res.st.toState s3 (ad b 183)).getReg .x6 = s3.getReg .x13 + s3.getReg .x25 * 24#64 := rfl
     rw [this, x13, n25, show (24#64 : Word) = BitVec.ofNat 64 24 from rfl, ← BitVec.ofNat_mul, ad8]; congr 1; ring
   have y30 : (fu1.res.st.toState s3 (ad b 183)).getReg .x30 = BitVec.ofNat 64 (aHN + 8 * F.length) := by
-    have : (fu1.res.st.toState s3 (ad b 183)).getReg .x30 = s3.getReg .x25 <<< 3 + 0x172000#64 := by
-      simp only [SymState.toState_getReg, fu1.res, RegFile.get, E.eval, BinOp.eval]; rfl
+    have : (fu1.res.st.toState s3 (ad b 183)).getReg .x30 = s3.getReg .x25 <<< 3 + 0x172000#64 := rfl
     rw [this, n25, bv_shl_ofNat_eq _ 3 (by omega) (by omega), show (0x172000#64 : Word) = BitVec.ofNat 64 0x172000 from rfl, ad8]; congr 1; omega
   have y31 : (fu1.res.st.toState s3 (ad b 183)).getReg .x31 = BitVec.ofNat 64 aHL := rfl
   have q4 : (fu1.res.st.toState s3 (ad b 183)).pc = ad b 183 := rfl

@@ -47,9 +47,9 @@ theorem Sim.bind {s : MachineState} {α β : Type} {i : OracleComp HashSpec α} 
 /-! ### Blocks of the routine -/
 
 set_option maxRecDepth 20000 in
-theorem codeAt_VF_unrank_cw : CodeAt verifyImage VF_PC_unrank_cw CODE_unrank_cw := by
+theorem codeAt_VF_unrank_cw : CodeAt verifyImage VF_PC_unrank_cw Dig.CODE_unrank_cwI := by
   have h := CodeAt.sub codeAt_VF_bgs_verify 14 24 (by decide)
-  rw [show (CODE_bgs_verify.drop 14).take 24 = CODE_unrank_cw by decide +kernel] at h
+  rw [show (CODE_bgs_verify.drop 14).take 24 = Dig.CODE_unrank_cwI by decide +kernel] at h
   exact h
 
 theorem blk (off n : Nat) {pc : Word} {cfg : Config} {fuel : Nat} {r : Result}
@@ -269,7 +269,7 @@ theorem mergeCall (s : MachineState) (hpc : s.pc = VF_PC_hash_merge_m) (hgp : s.
     Sim s (hQuery (wireCircuit 1 le_rfl kind layer word1 idx1 idx2 step [l, r])) 20 1 (fun t ans =>
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧ (t.getMem ADDR_HOUT = ans.extractLsb' 0 64 ∧ t.getMem (ADDR_HOUT + 8#64) = ans.extractLsb' 64 64 ∧
         t.getMem (ADDR_HOUT + 16#64) = ans.extractLsb' 128 64) ∧ RegsPreserved hashMergeMClob s t ∧ MemEqOutside hashBufRange s t) := by
-  refine (hashMergeN_spec codeAt_VF_hash_merge_m s hpc hgp kind layer word1 idx1 idx2 step l r h0 h1 hl.1 hl.2.1 hl.2.2 hr.1 hr.2.1 hr.2.2).conseq (by decide) ?_
+  refine (hashMergeN_specV codeAt_VF_hash_merge_m s hpc hgp kind layer word1 idx1 idx2 step l r h0 h1 hl.1 hl.2.1 hl.2.2 hr.1 hr.2.1 hr.2.2).conseq (by decide) ?_
   rintro t a c ⟨h1, h2, h3, h4, _, h6, h7, rfl⟩ _
   exact ⟨⟨h1, ⟨h2, h3, h4⟩, h6, h7⟩, by simp only [Cost]; constructor <;> omega⟩
 
@@ -414,7 +414,7 @@ theorem vf_sib_ht_spec (s : MachineState) (hpc : s.pc = VF_PC_vf_sib_ord) (idx :
   refine ⟨t, 4 + n, by omega, st1.trans st2, by rw [tpc, ru .x29 (by decide)], t12, t15,
     ru.trans rt (by decide) (by decide), fun x => (mt x).trans (mu x)⟩
 
-private def hmmBlkVF : List (BitVec 32) := CODE_hash_merge_m.take 16
+private def hmmBlkVF : List (BitVec 32) := CODE_hash_merge_mV.take 16
 shrincs_block hmmSymVF := symRun {} hmmBlkVF VF_PC_hash_merge_m 24
 
 /-- `hashMergeN_spec` for `verifyImage`, additionally recording `t.getMem 0x1038#64 = 0#64`. -/

@@ -167,7 +167,7 @@ theorem sub8 {x k : Nat} (c : Word) (hc : c = -BitVec.ofNat 64 k) : BitVec.ofNat
 
 /-- **`m2_hl`.** From the last entry to the first. -/
 theorem hlS (hc : SearchAt image b) {F : List PEnt} {eb nx : Nat} (e8 : eb % 8 = 0) (e0 : 0x190000 ≤ eb) (eB : eb + 24 * F.length ≤ 0xe00000) (hnx : nx ≤ 6144)
-    (hF : F.length ≤ 11776) (hli : ∀ e ∈ F, e.li < nx) : ∀ (m : Nat) {s : MachineState}, m ≤ F.length → s.pc = ad b 183 → s.getReg .x5 = BitVec.ofNat 64 m →
+    (hF : F.length ≤ 15360) (hli : ∀ e ∈ F, e.li < nx) : ∀ (m : Nat) {s : MachineState}, m ≤ F.length → s.pc = ad b 183 → s.getReg .x5 = BitVec.ofNat 64 m →
     s.getReg .x6 = BitVec.ofNat 64 (eb + 24 * m) → s.getReg .x30 = BitVec.ofNat 64 (aHN + 8 * m) → s.getReg .x31 = BitVec.ofNat 64 aHL → Lws s eb F → HlI s F nx m →
     ∃ t, Stp image b (11 * m + 1) 194 [.x5, .x6, .x7, .x28, .x29, .x30] s t ∧ HlI t F nx 0 ∧ MemEqOutside [(aHL, aHL + 8 * nx), (aHN, aHN + 8 * F.length)] s t := by
   have hM : MEMORY_BYTES = 2 ^ 24 := rfl
@@ -228,7 +228,7 @@ theorem hlS (hc : SearchAt image b) {F : List PEnt} {eb nx : Nat} (e8 : eb % 8 =
 
 /-- **`mm_loop`.** `v = -1` writes the numbers (+ 1) of the entries in `l` at their right indices, `v = 0` clears these places. -/
 theorem markS (hc : CodeAt image b CODE_ms_mark) {F : List PEnt} {eb ny : Nat} (e8 : eb % 8 = 0) (e0 : 0x190000 ≤ eb) (eB : eb + 24 * F.length ≤ 0xe00000) (hny : ny ≤ 6144)
-    (hF : F.length ≤ 11776) (hri : ∀ e ∈ F, e.ri < ny) {on : Bool} : ∀ (l : List Nat) {s : MachineState} {h : Nat} {f : Nat → Nat}, (∀ j ∈ l, j < F.length) → s.pc = ad b 10 →
+    (hF : F.length ≤ 15360) (hri : ∀ e ∈ F, e.ri < ny) {on : Bool} : ∀ (l : List Nat) {s : MachineState} {h : Nat} {f : Nat → Nat}, (∀ j ∈ l, j < F.length) → s.pc = ad b 10 →
     s.getReg .x5 = BitVec.ofNat 64 h → h < 2 ^ 64 → s.getReg .x13 = BitVec.ofNat 64 eb → s.getReg .x14 = (if on then -1#64 else 0#64) → s.getReg .x30 = 24#64 → s.getReg .x31 = BitVec.ofNat 64 aMK → Lws s eb F → Lk s h l →
     Wds s aMK ny f →
     ∃ t, SafeSteps image s (14 * l.length + 1) (17 * l.length + 1) t ∧ t.pc = ad b 24 ∧ RegsPreserved [.x5, .x6, .x7, .x28, .x29] s t ∧

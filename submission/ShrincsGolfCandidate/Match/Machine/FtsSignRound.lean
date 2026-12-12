@@ -89,7 +89,7 @@ structure OwEnv (s : MachineState) (seed : BitVec 128) (gd : GoodDigest) (r src 
   sd : SkSeedInMem s seed
   ds : FDigs s r (gd.ch.digits r)
   tp : r = 14 ∨ tops.length = nOwners gd.pos.U (r + 1) ∧ TopsAt s src tops
-  sp : StackOK s 144
+  sp : StackMS s 144
   hi : (s.getReg .x2).toNat ≤ RODATA_LO
   h3 : s.getReg .x3 = 0x1000#64
   h4 : s.getReg .x4 = 0x1000000#64
@@ -133,7 +133,7 @@ theorem OwEnv.next {s t : MachineState} {seed : BitVec 128} {gd : GoodDigest} {r
     (hg : RegsPreserved (.x20 :: callerClob) s t) (hm : MemEqOutside (owR a r lo hi (s.getReg .x2).toNat) s t) : OwEnv t seed gd r src dst tops := by
   obtain ⟨_, e2, e3⟩ := h.sp
   have g2 := hg .x2 (by decide)
-  have far : ∀ n w, n + w < 0x1000 ∨ 0x1060 ≤ n → n + w < 0x2000 ∨ 0x5c600 ≤ n → n + w < lo ∨ hi ≤ n → n + w < 0x200000 →
+  have far : ∀ n w, n + w < 0x1000 ∨ 0x1060 ≤ n → n + w < 0x2000 ∨ 0x5c600 ≤ n → n + w < lo ∨ hi ≤ n → n + w < 0xe10000 →
       ∀ x ∈ owR a r lo hi (s.getReg .x2).toNat, n + w < x.1 ∨ x.2 ≤ n := fun n w a b c d => owR_far hr a b c (by omega)
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · refine ro_frame hm (fun n hn => ?_) h.ro

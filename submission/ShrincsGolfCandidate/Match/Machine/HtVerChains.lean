@@ -49,7 +49,19 @@ theorem hash_step {s : MachineState} (i src b : Nat) (q : Query) (hi : i < 178) 
       intro he; subst i
       have hc : CODE_ht_verify[slIdx 67]? ≠ some 0x00000073#32 := by decide +kernel
       exact hc hw
-    exact (bv_ofNat_add _ 4).trans (congrArg _ (by unfold slIdx; split <;> split <;> omega))
+    have hm77 : i ≠ 77 := by
+      intro he; subst i
+      have hc : CODE_ht_verify[slIdx 77]? ≠ some 0x00000073#32 := by decide +kernel
+      exact hc hw
+    have hm121 : i ≠ 121 := by
+      intro he; subst i
+      have hc : CODE_ht_verify[slIdx 121]? ≠ some 0x00000073#32 := by decide +kernel
+      exact hc hw
+    have hm125 : i ≠ 125 := by
+      intro he; subst i
+      have hc : CODE_ht_verify[slIdx 125]? ≠ some 0x00000073#32 := by decide +kernel
+      exact hc hw
+    exact (bv_ofNat_add _ 4).trans (congrArg _ (by unfold slIdx; split_ifs <;> omega))
   · interval_cases j
     · simpa using hw4.1
     · exact hw4.2.1

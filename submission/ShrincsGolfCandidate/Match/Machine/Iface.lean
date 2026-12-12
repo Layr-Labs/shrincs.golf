@@ -56,6 +56,6 @@ def HtSpec : Prop :=
       (RegsPreserved (.x2 :: allClob) s t ∧ MemEqOutside [(0x1000, 0x1060), (0x1260, 0x1310), (0x1360, 0x1380), (0x1600, 0x1780), (0x3600, 0x38d0), (s.getReg .x2 |>.toNat, (s.getReg .x2 |>.toNat) + 144), stk s 208] s t) ∧ Cost c 105472 1740 ∧
       match r with
       | none => t.pc = 0xffc#64
-      | some k => t.pc = (VF_PC_vf_start + 956#64) ∧ t.getMem 0x1040#64 = k.extractLsb' 0 64 ∧ t.getMem 0x1048#64 = k.extractLsb' 64 64)
+      | some k => t.pc = VF_PC_vf_end ∧ t.getMem 0x1040#64 = k.extractLsb' 0 64 ∧ t.getMem 0x1048#64 = k.extractLsb' 64 64)
 
 end ShrincsGolfCandidate.S2769.Machine

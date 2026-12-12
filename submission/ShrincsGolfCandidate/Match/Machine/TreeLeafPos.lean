@@ -61,6 +61,7 @@ theorem leafPos_spec {image : Image} {b : Word} (hc : CodeAt image b CODE_leaf_p
   obtain ⟨t, hs, h⟩ := leafPos_spec_safe hc s hpc l lf hl hlf ha0 ha1
   exact ⟨t, hs.toSteps, h⟩
 
+
 /-- `leaf_pos` inline (verify's `ht_verify`): no `ret`, it falls through to its word 6. -/
 theorem leafPos_specI {image : Image} {b : Word} (hc : CodeAt image b (CODE_leaf_pos.take 6)) (s : MachineState) (hpc : s.pc = b) (l lf : Nat)
     (hl : l < 4) (hlf : lf < htN l) (ha0 : s.getReg .x10 = BitVec.ofNat 64 lf) (ha1 : s.getReg .x11 = BitVec.ofNat 64 (htDeep l)) :

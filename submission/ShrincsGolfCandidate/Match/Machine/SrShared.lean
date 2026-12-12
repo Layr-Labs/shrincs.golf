@@ -31,7 +31,6 @@ set_option maxRecDepth 8000
 /-- First and last address of the bucket tables. These are numerals, so `omega` sees them. -/
 scoped notation "srTabLo" => (0x5b8000 : Nat)
 scoped notation "srTabHi" => (0xdd3000 : Nat)
-/-- End of the entries: the second sort array `MS_SB` lies from here to `srTabLo` (task 45). -/
 scoped notation "srEntHi" => (0x58c000 : Nat)
 example : MS_TAB = srTabLo ∧ MS_TAB_END = srTabHi := ⟨rfl, rfl⟩
 example : MS_ENT_END = srEntHi ∧ MS_SB = srEntHi := ⟨rfl, rfl⟩
@@ -54,21 +53,27 @@ theorem SearchAt.sub {image : Image} {b : Word} (h : SearchAt image b) (i n : Na
 
 theorem SearchAt.of_full {image : Image} {b : Word} (h : CodeAt image b CODE_ms_search) : SearchAt image b := ⟨CodeAt.sub h 39 282 (by decide)⟩
 
+/-- Native `ms_go` variant with direct branches to `u1_offers`/`u_stop`/`u_clean`/`u2_root` (no `ms_far`). -/
+def CODE_ms_go_nat : List (BitVec 32) := [
+  0x0184b283#32, 0x44029ee3#32, 0x04a9bc23#32, 0x1300006f#32, 0x06813483#32, 0x0184b283#32, 0x4e0298e3#32, 0x1d40006f#32, 0x06813483#32, 0x0184b283#32,
+  0x500290e3#32, 0x14c0006f#32, 0x0184b283#32, 0x62029ae3#32, 0x0684b303#32, 0x47c0006f#32
+]
+
 /-- `go`: the four detours of `ms_search`, 11 words before `b`. -/
 structure SrAt (image : Image) (b : Word) : Prop where
-  go : CodeAt image (b - 44#64) CODE_ms_go
+  go : CodeAt image (b - 44#64) CODE_ms_go ∨ CodeAt image (b - 44#64) CODE_ms_go_nat
   search : SearchAt image b
   base : CodeAt image (ad b 342) CODE_ms_base
   kids : CodeAt image (ad b 347) CODE_ms_kids
   hjoin : CodeAt image (ad b 359) CODE_ms_hjoin
   htip : CodeAt image (ad b 374) CODE_ms_htip
-  append : CodeAt image (ad b 396) CODE_ms_append
-  link : CodeAt image (ad b 409) CODE_ms_link
-  mark : CodeAt image (ad b 434) CODE_ms_mark
-  twins : CodeAt image (ad b 459) CODE_ms_twins
-  pair : CodeAt image (ad b 531) CODE_ms_pair
-  next : CodeAt image (ad b 541) CODE_ms_next_pair
-  read : CodeAt image (ad b 557) CODE_ms_read
+  append : CodeAt image (ad b 395) CODE_ms_append
+  link : CodeAt image (ad b 408) CODE_ms_link
+  mark : CodeAt image (ad b 433) CODE_ms_mark
+  twins : CodeAt image (ad b 458) CODE_ms_twins
+  pair : CodeAt image (ad b 530) CODE_ms_pair
+  next : CodeAt image (ad b 540) CODE_ms_next_pair
+  read : CodeAt image (ad b 556) CODE_ms_read
   merge : CodeAt image (ad b 584) CODE_hash_merge_m
   hout : CodeAt image (ad b 602) CODE_hout_nodem ∨ CodeAt image (ad b 602) CODE_KG_hout_nodem
 
@@ -169,7 +174,6 @@ def row (i : Nat) : Nat := T.tb + 64 * i.log2
 def sa (i : Nat) : Nat := 0x110000 + 32 * i
 /-- Header and second word of the calls of a node. -/
 def hdJ (i : Nat) : Word := (BitVec.ofNat 64 i <<< 16) + T.w i.log2 6
-/-- Header of a nonce call: the nonce in `step` (layer trees, `i` in `idx1`), or in `idx1` (few-time tops, `wireRootN`). -/
 def hdT (i n : Nat) : Word := T.w i.log2 6 + (if T.few then BitVec.ofNat 64 n <<< 16 else BitVec.ofNat 64 n <<< 33 + BitVec.ofNat 64 i <<< 16)
 def w1T (i : Nat) : Word := if T.few then T.x2 ||| ((BitVec.ofNat 64 i - BitVec.ofNat 64 T.tip0) <<< 48) else T.x2
 end Tab

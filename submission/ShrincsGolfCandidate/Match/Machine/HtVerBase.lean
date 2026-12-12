@@ -25,7 +25,7 @@ set_option maxRecDepth 8000
 /-! ### Code -/
 
 /-- Indices from tree w's verifier, with the three inserted radix instructions. -/
-def slIdx (i : Nat) : Nat := if i ≤ 67 then i else i + 3
+def slIdx (i : Nat) : Nat := if i ≤ 67 then i else if i ≤ 77 then i + 3 else if i ≤ 121 then i + 20 else if i ≤ 125 then i + 17 else i + 37
 def sl (i n : Nat) : List (BitVec 32) := (CODE_ht_verify.drop (slIdx i)).take n
 /-- Address of instruction `i`. -/
 abbrev pcv (i : Nat) : Word := BitVec.ofNat 64 (VF_PC_ht_verify.toNat + 4 * slIdx i)
@@ -33,9 +33,9 @@ abbrev pcv (i : Nat) : Word := BitVec.ofNat 64 (VF_PC_ht_verify.toNat + 4 * slId
 theorem pcv_eq (i : Nat) : pcv i = VF_PC_ht_verify + BitVec.ofNat 64 (4 * slIdx i) := by
   simpa only [pcv, BitVec.ofNat_toNat, BitVec.setWidth_eq] using (bv_ofNat_add VF_PC_ht_verify.toNat (4 * slIdx i)).symm
 
-theorem code_sl (i n : Nat) (h : i + n ≤ 178) : CodeAt verifyImage (pcv i) (sl i n) := by
-  have hlen : CODE_ht_verify.length = 181 := by decide +kernel
-  have h1 := CodeAt.sub codeAt_VF_ht_verify (slIdx i) n (by unfold slIdx; split <;> omega)
+theorem code_sl (i n : Nat) (h : i + n ≤ 177) : CodeAt verifyImage (pcv i) (sl i n) := by
+  have hlen : CODE_ht_verify.length = 214 := by decide +kernel
+  have h1 := CodeAt.sub codeAt_VF_ht_verify (slIdx i) n (by unfold slIdx; repeat (first | split | omega))
   simpa only [sl, pcv_eq] using h1
 
 set_option maxRecDepth 20000 in
@@ -46,12 +46,12 @@ theorem codeAt_VF_divmod_144_nhtx : CodeAt verifyImage VF_PC_divmod_144_nhtx (CO
 
 set_option maxRecDepth 20000 in
 theorem codeAt_VF_leaf_pos : CodeAt verifyImage VF_PC_leaf_pos (CODE_leaf_pos.take 6) := by
-  have h := CodeAt.sub codeAt_VF_ht_verify 142 6 (by decide)
-  rw [show (CODE_ht_verify.drop 142).take 6 = CODE_leaf_pos.take 6 by decide +kernel] at h
+  have h := CodeAt.sub codeAt_VF_ht_verify 176 6 (by decide)
+  rw [show (CODE_ht_verify.drop 176).take 6 = CODE_leaf_pos.take 6 by decide +kernel] at h
   exact h
 
 /-- One straight piece of `ht_verify`. -/
-theorem stp {r : Result} {i n : Nat} (hr : symRun { noAlias := true } (sl i n) (pcv i) 60 = some r) (h : i + n ≤ 178) (s : MachineState)
+theorem stp {r : Result} {i n : Nat} (hr : symRun { noAlias := true } (sl i n) (pcv i) 60 = some r) (h : i + n ≤ 177) (s : MachineState)
     (hpc : s.pc = pcv i) (ho : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s) := symRun_sound hr (code_sl i n h) s hpc ho
 
 /-! ### Simulation -/

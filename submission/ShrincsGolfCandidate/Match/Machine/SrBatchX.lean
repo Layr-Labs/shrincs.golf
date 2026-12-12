@@ -150,7 +150,7 @@ theorem xS (hc : SrAt image b) (hT : TabOK T) {i rd k x : Nat} {s0 : MachineStat
     obtain ⟨s2, r2, g14, m2⟩ := u210 hc.search s1 r1.pc
     have U2 := U1.nop hT hi ho (fun r hr => r2.regs r (by revert r; decide)) m2
     -- ms_mark
-    obtain ⟨s3, r3, p3, ra3, k3, m3⟩ := callB hc 203 434 _ _ rfl rfl (by decide) s2 r2.pc
+    obtain ⟨s3, r3, p3, ra3, k3, m3⟩ := callB hc 203 433 _ _ rfl rfl (by decide) s2 r2.pc
     have U3 := U2.nop hT hi ho (fun r hr => k3 r (by revert r; decide)) m3
     have v3 : s3.getReg .x27 = BitVec.ofNat 64 (x0 + 1) := by rw [k3 _ (by decide), r2.keep _, r1.keep _, r27]; rfl
     obtain ⟨s4, n4, c4, l4, l4', R4, W4, p4, k4, o4⟩ := mark_on hc hT (F := F) U3.env hi U3.at_.1 p3 hx x4 v3 (by rw [k3 _ (by decide), g14]) (ny := 6144) le_rfl (by omega) rmF
@@ -240,7 +240,7 @@ theorem xS (hc : SrAt image b) (hT : TabOK T) {i rd k x : Nat} {s0 : MachineStat
     -- clear the marks
     obtain ⟨sD, rD, gD, mD⟩ := u261 hc.search sC pC
     have UD := UC.nop hT hi ho' (fun r hr => rD.regs r (by revert r; decide)) mD
-    obtain ⟨sE, rE, pE, raE, kE, mE⟩ := callB hc 243 434 _ _ rfl rfl (by decide) sD rD.pc
+    obtain ⟨sE, rE, pE, raE, kE, mE⟩ := callB hc 243 433 _ _ rfl rfl (by decide) sD rD.pc
     have UE := UD.nop hT hi ho' (fun r hr => kE r (by revert r; decide)) mE
     have vE : sE.getReg .x27 = BitVec.ofNat 64 (x0 + 1) := by rw [kE _ (by decide), rD.keep _, vC]
     obtain ⟨sG, nG, cG, lG, lG', RG, WG, pG, kG, oG⟩ := mark_off hc hT (F := F) UE.env hi UE.at_.1 pE hx x4 vE (by rw [kE _ (by decide), gD]) (ny := 6144) le_rfl (by omega) rmF

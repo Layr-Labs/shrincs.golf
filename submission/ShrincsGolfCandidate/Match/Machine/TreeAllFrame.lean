@@ -183,4 +183,83 @@ theorem fakeSaved (s t : MachineState) (F : Nat) (h0 : t.getMem (BitVec.ofNat 64
     · exact h0
     all_goals rfl
 
+
+section ColdTreeFrame
+
+open ShrincsGolfCandidate.S2769.Machine.VmSafe
+open ShrincsGolfCandidate.S2769.Machine.HybridSafe
+open ShrincsGolfCandidate.S2769.Machine.SgNat
+open ShrincsGolfCandidate.S2769.Machine.SgVm
+open ShrincsGolfCandidate.S2769.Machine.SgNatWrap
+
+theorem trP_cold {F l tree H M : Nat} {pr op : Word}
+    (s : MachineState) (hpc : s.pc = SG_PC_ht_tree) (hgp : s.getReg .x3 = 0x1000#64) (hsp : s.getReg .x2 = BitVec.ofNat 64 (F + 112))
+    (hF8 : F % 8 = 0) (hFlo : 0xe10000 ≤ F) (hFhi : F + 112 ≤ MEMORY_BYTES)
+    (ha0 : s.getReg .x10 = BitVec.ofNat 64 l) (ha1 : s.getReg .x11 = BitVec.ofNat 64 tree) (ha2 : s.getReg .x12 = BitVec.ofNat 64 H)
+    (ha3 : s.getReg .x13 = pr) (ha4 : s.getReg .x14 = op) (ha5 : s.getReg .x15 = BitVec.ofNat 64 M) :
+    ∃ t k, k ≤ 22 ∧ ColdSteps s k k t ∧ t.pc = entSG.ht_tree + 0x50#64 ∧ RegsPreserved treeAll s t ∧ MemEqOutside [(F, F + 112)] s t ∧
+      TreeRegs t F l tree H M pr op 0 ∧ Saved treeSave F s t ∧ t.getMem (BitVec.ofNat 64 (F + 96)) = s.getReg .x16 := by
+  have hMB : MEMORY_BYTES = 0x1000000 := rfl
+  have hVH : VM_HI = 0xe10000 := rfl
+  obtain ⟨t0, k0, hk0, st0, pc0, sp0, rg0, mu0, sv0⟩ := treePro_SG_cold (En := entSG) rfl (by decide) s F hpc hsp hF8 hFlo hFhi
+  have k0' : ∀ r, r ≠ .x2 → r ≠ .x29 → t0.getReg r = s.getReg r := rg0
+  have e96 : (BitVec.ofNat 64 F + 96#64 : Word) = BitVec.ofNat 64 (F + 96) := bv_ofNat_add F 96
+  have st1 := symRun_cold_reloc trP2Sym rfl (piece (off' := 0x30#64) treeAt_SG.ht_tree_s0 0 8 (by decide) rfl) t0 pc0 (by
+    simp only [Result.obligsSafe, trP2Sym.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, sp0, e96]
+    exact safeAccessValid_of_nat _ 8 (by simp only [BitVec.toNat_ofNat]; omega)
+      (by simp only [BitVec.toNat_ofNat]; omega) (Or.inr (by simp only [BitVec.toNat_ofNat]; omega)))
+  refine ⟨_, k0 + 8, by omega, PSteps.of_eq (st0.trans st1) (by simp [trP2Sym.res]) (by simp [trP2Sym.res]),
+    bv_reloc_off _ _ _ _ (by simp [trP2Sym.res, E.eval]), fun r hr => ?_, fun a ha => ?_,
+    ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, rfl⟩, fun p hp => ?_, ?_⟩
+  · rw [SymState.regsPreserved (clob := [.x8, .x9, .x18, .x19, .x20, .x21, .x22]) rfl t0 _ r (by revert hr; cases r <;> decide)]
+    exact k0' r (by rintro rfl; exact hr (by decide)) (by rintro rfl; exact hr (by decide))
+  · have ha0 := ha _ List.mem_cons_self
+    simp only at ha0
+    have h1 : MemEqOutside [(F + 96, F + 104)] t0 (trP2Sym.res.st.toState t0 (trP2Sym.res.pc.eval t0 + (entSG.ht_tree + 0x30#64 - 0x1000#64))) :=
+      SymState.memEqOutside t0 _ (by
+        intro kv hkv b hb
+        simp only [trP2Sym.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
+        have hb' := hb _ List.mem_cons_self
+        subst hkv; simp only [Addr.eval, E.eval, sp0, e96]; rintro rfl; natw at hb'; omega)
+    rw [h1 a (by simp only [List.forall_mem_singleton]; omega), mu0 a (by simp only [List.forall_mem_singleton]; omega)]
+  · simp only [SymState.toState_getReg, trP2Sym.res, RegFile.get, E.eval, BinOp.eval]; exact sp0
+  · simp only [SymState.toState_getReg, trP2Sym.res, RegFile.get, E.eval, BinOp.eval]; rw [k0' .x3 (by decide) (by decide)]; exact hgp
+  · simp only [SymState.toState_getReg, trP2Sym.res, RegFile.get, E.eval, BinOp.eval]; rw [k0' .x10 (by decide) (by decide)]; exact ha0
+  · simp only [SymState.toState_getReg, trP2Sym.res, RegFile.get, E.eval, BinOp.eval]; rw [k0' .x11 (by decide) (by decide)]; exact ha1
+  · simp only [SymState.toState_getReg, trP2Sym.res, RegFile.get, E.eval, BinOp.eval]; rw [k0' .x12 (by decide) (by decide)]; exact ha2
+  · simp only [SymState.toState_getReg, trP2Sym.res, RegFile.get, E.eval, BinOp.eval]; rw [k0' .x13 (by decide) (by decide)]; exact ha3
+  · simp only [SymState.toState_getReg, trP2Sym.res, RegFile.get, E.eval, BinOp.eval]; rw [k0' .x14 (by decide) (by decide)]; exact ha4
+  · simp only [SymState.toState_getReg, trP2Sym.res, RegFile.get, E.eval, BinOp.eval]; rw [k0' .x15 (by decide) (by decide)]; exact ha5
+  · have h96 : p.2 ≤ 80 := by revert p; decide
+    rw [← sv0 p hp]
+    simp only [SymState.toState_getMem, trP2Sym.res, memEval, Addr.eval, E.eval, sp0, e96]
+    memw
+  · simp only [SymState.toState_getMem, trP2Sym.res, memEval, Addr.eval, E.eval, sp0, e96]
+    memw
+    exact k0' .x16 (by decide) (by decide)
+
+theorem trX_cold {F : Nat} (s : MachineState) (hpc : s.pc = entSG.ht_tree + 0x120#64) (hsp : s.getReg .x2 = BitVec.ofNat 64 F)
+    (hF8 : F % 8 = 0) (hFlo : 0xe10000 ≤ F) (hFhi : F + 112 ≤ MEMORY_BYTES) :
+    ∃ t k, k ≤ 15 ∧ ColdSteps s k k t ∧ t.pc = t.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved (.x2 :: .x5 :: treeSave.map Prod.fst) s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
+      t.getReg .x2 = BitVec.ofNat 64 (F + 112) ∧ ∀ p ∈ treeSave, t.getReg p.1 = s.getMem (BitVec.ofNat 64 (F + p.2)) :=
+  treeEpi_SG_cold (En := entSG) (by decide) s F hpc hsp hF8 hFlo hFhi
+
+theorem trT_cold {F l tree H M : Nat} {pr op : Word} {i : Nat}
+    (s : MachineState) (hpc : s.pc = entSG.ht_tree + 0x110#64) (h : TreeRegs s F l tree H M pr op i)
+    (hF8 : F % 8 = 0) (hFlo : 0xe10000 ≤ F) (hFhi : F + 112 ≤ MEMORY_BYTES) :
+    ∃ t, ColdSteps s 3 3 t ∧ t.pc = entSG.ht_tree + 0x11c#64 ∧ RegsPreserved [.x10, .x11, .x12] s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
+      t.getReg .x10 = s.getMem (BitVec.ofNat 64 (F + 96)) ∧ t.getReg .x11 = BitVec.ofNat 64 H ∧ t.getReg .x12 = BitVec.ofNat 64 tree := by
+  have hMB : MEMORY_BYTES = 0x1000000 := rfl
+  have hVH : VM_HI = 0xe10000 := rfl
+  refine ⟨_, symRun_cold_reloc trTSym rfl (piece (off' := 0x110#64) treeAt_SG.ht_tree_s3 13 3 (by decide) rfl) s hpc ?_,
+    bv_reloc_off _ _ _ _ (by simp [trTSym.res, E.eval]), SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _, ?_, ?_, ?_⟩
+  · simp only [Result.obligsSafe, trTSym.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, h.r2]
+    exact safeAccessValid_of_nat _ 8 (by simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega)
+      (by simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega) (Or.inr (by simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega))
+  · simp only [SymState.toState_getReg, trTSym.res, RegFile.get, E.eval, BinOp.eval, h.r2, BitVec.ofNat_add]
+  · exact h.r18
+  · exact h.r9
+
+end ColdTreeFrame
+
 end ShrincsGolfCandidate.S2769.Machine.TreeT

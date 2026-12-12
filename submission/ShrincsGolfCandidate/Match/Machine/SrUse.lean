@@ -243,7 +243,7 @@ theorem use_step (hc : SrAt image b) (hT : TabOK T) (hL : LinkSpecB image b T) {
     · rw [lone_snoc d hj, if_pos c]; exact bk2
   · -- ms_link
     rw [if_pos c] at t2_pc
-    obtain ⟨s3, r3, q3, ra3, g3, m3⟩ := Z.callM hc 280 409 _ _ rfl rfl (by decide) s2 t2_pc
+    obtain ⟨s3, r3, q3, ra3, g3, m3⟩ := Z.callM hc 280 408 _ _ rfl rfl (by decide) s2 t2_pc
     have M3 : ∀ a, s3.getMem a = s.getMem a := fun a => (m3 a).trans (M2 a)
     have k3 : ∀ r ∉ [Reg.x1, .x5, .x6, .x7, .x10, .x11, .x28, .x29, .x30], s3.getReg r = s0.getReg r :=
       (regs2.trans g3 (fun _ h => h) (by decide) : RegsPreserved [.x1, .x5, .x6, .x7, .x10, .x11, .x28, .x29, .x30] s0 s3)
@@ -335,7 +335,7 @@ theorem tail_spec (hc : SrAt image b) (hL : ∀ T, TabOK T → LinkSpecB image b
   have hp0 : 0 < 2 ^ T.bt i := by positivity
   have hsa : 0x110000 ≤ Tab.sa i ∧ Tab.sa i + 32 ≤ 0x118000 := by unfold Tab.sa; omega
   -- ms_twins
-  obtain ⟨s1, r1, q1, ra1, g1, m1⟩ := Z.callM hc 251 459 _ _ rfl rfl (by decide) s hpc
+  obtain ⟨s1, r1, q1, ra1, g1, m1⟩ := Z.callM hc 251 458 _ _ rfl rfl (by decide) s hpc
   have E1 : Env T s1 := Z.Env.frameP hT hE (fun r hr => g1 r (by revert r; decide)) fun a _ _ _ => m1 _
   obtain ⟨s2, n2, k2, l2, l2', r2, -, w2, q2, g2, o2⟩ := twins_spec hc hT E1 hi ⟨(g1 _ (by decide)).trans hA.1, (g1 _ (by decide)).trans hA.2⟩ q1 ((g1 _ (by decide)).trans r25) hr h17
   rw [ra1, hc.search.even] at q2
@@ -345,7 +345,7 @@ theorem tail_spec (hc : SrAt image b) (hL : ∀ T, TabOK T → LinkSpecB image b
     have a2 := ha (0x146000, 0x172000) (by simp)
     have a5 := ha (0x58c000, 0x5b8000) (by simp)
     have a3 := ha (T.eb i, T.eb i + 24 * es.length) (by simp)
-    dsimp only at a1 a2 a3 a5
+    dsimp only at a1 a2 a5 a3
     rw [o2 a (by simp only [List.forall_mem_cons, MS_SA, MS_HN, MS_SB]; exact ⟨by omega, by omega, by omega, by omega, fun _ h => absurd h List.not_mem_nil⟩), m1]
   have far2 : ∀ x, x < MEMORY_BYTES → (x < 0x146000 ∨ srTabLo ≤ x ∧ x < srTabHi) → s2.getMem (BitVec.ofNat 64 x) = s.getMem (BitVec.ofNat 64 x) := fun x hx h => Z.outN O2 hx (by
     simp only [List.forall_mem_cons]
@@ -442,7 +442,7 @@ theorem tail_spec (hc : SrAt image b) (hL : ∀ T, TabOK T → LinkSpecB image b
     have a5 := ha (0x58c000, 0x5b8000) (by simp)
     have a3 := ha (T.eb i, T.eb i + 24 * T.room i) (by simp)
     have a4 := ha (T.ub i, T.ub i + 8 * 2 ^ T.bt i) (by simp)
-    dsimp only at a1 a2 a3 a4 a5
+    dsimp only at a1 a2 a5 a3 a4
     rw [m10, I9.fr a (by simp only [List.forall_mem_cons]; exact ⟨a4, a3, fun _ h => absurd h List.not_mem_nil⟩),
       O8 a (by simp only [List.forall_mem_cons]; exact ⟨a4, fun _ h => absurd h List.not_mem_nil⟩),
       O2 a (by simp only [List.forall_mem_cons]; exact ⟨a1, a2, a5, by omega, fun _ h => absurd h List.not_mem_nil⟩)]
@@ -522,7 +522,7 @@ theorem nonce_loop (hc : SrAt image b) (hT : TabOK T) {i k x rd : Nat} (hi : T.N
     rw [ra2, hc.search.even] at q3
     have far3 : ∀ y, y < MEMORY_BYTES → (0x1060 ≤ y ∧ y < T.F + 112) → s3.getMem (BitVec.ofNat 64 y) = s.getMem (BitVec.ofNat 64 y) := fun y hy h => (Z.outN o3 hy (by
       simp only [List.forall_mem_cons]; exact ⟨by omega, by omega, fun _ h => absurd h List.not_mem_nil⟩)).trans (M2 _)
-    obtain ⟨s4, r4, q4, ra4, g4, m4⟩ := Z.callM hc 123 396 _ _ rfl rfl (by decide) s3 q3
+    obtain ⟨s4, r4, q4, ra4, g4, m4⟩ := Z.callM hc 123 395 _ _ rfl rfl (by decide) s3 q3
     have G4 : RegsPreserved (.x1 :: Z.hCl) s s4 := (G2.trans g3 (by decide) (by decide) : RegsPreserved (.x1 :: Z.hCl) s s3).trans g4 (fun _ h => h) (by decide)
     have E4 : Env T s4 := Z.Env.frameP hT E2 (fun r hr => by rw [G4 r (by revert r; decide), G2 r (by revert r; decide)]) fun y hy h _ => (m4 _).trans (Z.outN o3 hy (by
       unfold Scr at h; simp only [List.forall_mem_cons]; exact ⟨by omega, by omega, fun _ h => absurd h List.not_mem_nil⟩))

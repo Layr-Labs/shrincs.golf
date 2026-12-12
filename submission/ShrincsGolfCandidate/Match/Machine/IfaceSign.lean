@@ -88,9 +88,9 @@ structure TopTreeAt (s : MachineState) (t3 : Scheme.Top) : Prop where
 def tip0 (k : Nat) : Nat := if k < 4 then 2 ^ (htHeight k - 2) + htDeep k / 4 else 2 ^ k
 theorem tip0_tab : ∀ k < 7, msWords.getD (80 * k) 0 = BitVec.ofNat 64 (tip0 k) := by decide
 /-- Own cycles of one search without its offers: `Next60Num.msCyc`. -/
-def msCyc : Nat → Nat | 0 => 79000000 | 1 => 94000000 | 2 => 90783383 | 3 => 67000000 | _ => 57000000
+def msCyc : Nat → Nat | 0 => 89630000 | 1 => 104530000 | 2 => 101430000 | 3 => 67000000 | _ => 65680000
 /-- Own cycles per offered pair, trees 0 to 2 and the few-time top. The program needs 68 on its longest path (`u_offer` and the skip of an old pair), 56 on average
-with the reads of the root (emulator, 6 keys); the rest pays for reads, rows of the second phase and refused words. With these budgets `sg_sum` has room (`sg_room`). -/
+with the reads of the root (emulator, 6 keys); the rest pays for reads, rows of the second phase and refused words. With these budgets `sg_sum` has room for 131 (`sg_room`). -/
 def PC : Nat := 100
 
 /-- The trees that are searched: hash context, shape, height, number of the table, second word of the hash blocks. -/
@@ -207,7 +207,7 @@ def MsUFSpec : Prop :=
 
 /-- Own cycles of the leaves of a tree, and all its blocks. -/
 def trCyc (l : Nat) : Nat := nGrps l * 226173 + 1000
-def trBl (l : Nat) : Nat := nGrps l * (4 * (htL l * (htW l - 1) + 2) + 5) + (htShape l).hard
+def trBl (l : Nat) : Nat := nGrps l * (4 * (htL l * (htW l - 1) + 2 + dblN l) + 5) + (htShape l).hard
 
 /-- A leaf number or -1. The same as `optReg` (`S2795/Machine/TreeAll.lean`). -/
 def optR (o : Option Nat) : Word := match o with | none => -1 | some x => BitVec.ofNat 64 x
@@ -284,8 +284,8 @@ structure FtsInMem (s : MachineState) (gd : GoodDigest) (f : FtsOut) : Prop wher
   nonce : NonceAt s 4 f.nonce
 
 /-- Blocks of `bgs_sign`: chains of the few-time layer (at most 896,540, `FtsSign.sums`), the lists of the top with 64 owners (70,828) and the offers. -/
-def BG_BL : Nat := 1600000
-theorem bg_bl : 896540 + 77368 + mTop 4 ≤ BG_BL := by decide
+def BG_BL : Nat := 1576641
+theorem bg_bl : 896540 + 74680 + mTop 4 ≤ BG_BL := by decide
 
 /-- `bgs_sign`, with the block `UB` of layer 0 in place. The result code is in a6; the word of the accepted pair is at `0x1260`. -/
 def BgsSpec : Prop :=
@@ -377,9 +377,10 @@ structure PackMem (s : MachineState) (p : ParsedSig) (nds : List Node) : Prop wh
 
 /-- `pack_sig`. `nds` are the 36 sent path nodes. -/
 def PackSpec : Prop :=
-  ∀ (s : MachineState) (p : ParsedSig) (nds : List Node) (gd : GoodDigest), s.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 2) → s.getReg .x3 = 0x1000#64 → s.getReg .x4 = 0x1000000#64 → Encodable p → (∀ x ∈ nds, InMerkle x) →
+  ∀ (s : MachineState) (p : ParsedSig) (nds : List Node) (gd : GoodDigest), s.pc = SG_PC_pack_sig → s.getReg .x3 = 0x1000#64 → s.getReg .x4 = 0x1000000#64 → Encodable p → (∀ x ∈ nds, InMerkle x) →
     (∀ j : Fin N_MERKLE, p.hi j = (nds.getD j.val 0).toNat / 2 ^ 120) → p.stream = streamOf gd.pos nds → RodataAt s → PackMem s p nds → DigestInMem s gd →
-    ∃ t k cyc, k ≤ 80000 ∧ cyc ≤ 80000 ∧ Steps signImage s k cyc t ∧ t.pc = SG_PC_pack_sig + BitVec.ofNat 64 (4 * 168) ∧
+    StackMS s 80 → (s.getReg .x2).toNat ≤ RO_R0 →
+    ∃ t k cyc, k ≤ 80000 ∧ cyc ≤ 80000 ∧ Steps signImage s k cyc t ∧ Ret s t callerClob [(80, 2856), (0x1800, 0x1fd0), (0x3600, 0x3810), stk s 80] ∧
       readBuffer t 80 S_BYTES = encodeSig p
 
 /-! ### The cycle sum -/

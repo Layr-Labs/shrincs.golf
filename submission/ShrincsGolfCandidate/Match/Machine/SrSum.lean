@@ -20,7 +20,7 @@ open ShrincsGolfCandidate.S2769.Scheme
 
 set_option maxRecDepth 8000
 
-/-- Entry budget: SG un-unrolled clearing loops (`16384 + 1062400` words x 3 cycles + setup). -/
+/-- Entry budget: SG un-unrolled clearing loops (`12288 + 1062400` words x 3 cycles + setup). -/
 abbrev cIn : Nat := 3236381
 
 /-- The twin check does not depend on addresses. -/

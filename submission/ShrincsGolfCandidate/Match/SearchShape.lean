@@ -76,7 +76,6 @@ open Shp
 section disc
 variable {V : Type}
 
-
 /-- Half-steps until `T` pairs are found. -/
 def tauH (r : V → V → Bool) (xs ys : List V) (T : ℕ) : ℕ :=
   #{s ∈ range (xs.length + ys.length) | (disc r xs ys s).length < T}

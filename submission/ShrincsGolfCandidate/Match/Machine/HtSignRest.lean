@@ -10,6 +10,8 @@ open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+open ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2769.Machine.HybridSafe
+open ShrincsGolfCandidate.S2769.Machine.SgNat ShrincsGolfCandidate.S2769.Machine.SgVm ShrincsGolfCandidate.S2769.Machine.SgNatWrap
 
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
@@ -140,12 +142,32 @@ theorem Sib.frame {rs : List (Nat × Nat)} {s t : MachineState} {up : Pre} (hF :
 
 /-! ### The layers from a waiting one on -/
 
+/-- Own cycles of `ht_sign` under hybrid VM, and tight block bound. -/
+def HS_OWN_HYB : Nat := 407659000
+def HS_CYC_HYB : Nat := HS_OWN_HYB + msCyc 0 + msCyc 1 + msCyc 2
+def HS_BL_HYB : Nat := 5542000
+
+/-- Hybrid `ht_sign` spec (`HybRun`). -/
+def HtSignSpecHyb : Prop :=
+  ∀ (s : MachineState) (seed : BitVec 128) (t3 : Scheme.Top) (gd : GoodDigest) (s0 : Pre) (d0 : List Nat) (msg : Node × Node),
+    s.pc = SG_PC_ht_sign → s.getReg .x3 = 0x1000#64 → s.getReg .x4 = 0x1000000#64 → RodataAt s → MsTabs s →
+    DigestInMem s gd → SkSeedInMem s seed → TopTreeAt s t3 → (∀ l < 4, DpInMem s (dpA l) (htW l) (htV l)) → StackMS s 528 → (s.getReg .x2).toNat ≤ RO_R0 →
+    s0.lf = gd.pos.leafAt 0 ^^^ 1 → InLeaf 0 s0.nd → NodeAt s ADDR_AUTH0 s0.nd → CoefAt s 0x4700#64 s0.coefs → WDigs s d0 (htL 0) → (∀ c, d0.getD c 0 < htW 0) →
+    NodeRegs s .x10 .x11 .x12 msg.1 → NodeRegs s .x13 .x14 .x15 msg.2 → InMerkle msg.1 → InMerkle msg.2 →
+    HybRun s (signLayers60S (againU fullUP) seed t3 gd.pos s0 d0 msg) (HS_CYC_HYB + HS_BL_HYB) (fun t r c =>
+      Ret s t callerClob [(0x1000, 0x1060), (0x1070, 0x1090), (0x10a0, 0x10e0), (0x1260, 0x1310), (0x1360, 0x1378), (0x1600, 0x1780), (0x3600, 0x38d0), (0x1a20, 0x1a40),
+        (slotA 47, slotA 133), (mnodeA gd.pos.uLog, mnodeA 37), (0x4000, 0x40a0), (0x4100, 0x4428), (0x4700, 0x4828), (ADDR_UB, ADDR_UB + 0xb8), (0x100000, 0x110000), (MS_STATE, MS_TAB_END), stk s 528] ∧
+      Cost c HS_CYC_HYB HS_BL_HYB ∧
+      match r with
+      | .inl k => k < 4 ∧ t.getReg .x10 = BitVec.ofNat 64 k
+      | .inr os => t.getReg .x10 = -1 ∧ os.length = 4 ∧ ∀ l < 4, LayerInMem t gd.pos l (os.getD l ⟨0, 0, [], [], (0, 0)⟩))
+
 /-- Steps, own cycles and blocks while `n` trees are left. -/
-def cyR : Nat → Nat | 0 => 90000 | n + 1 => (trCyc (2 - n) + msCyc (2 - n) + PC * mTop (2 - n)) + 90600 + cyR n
+def cyR : Nat → Nat | 0 => 210000 | n + 1 => (TreeT.trCycHyb (2 - n) + msCyc (2 - n) + PC_NAT * mTop (2 - n)) + 230000 + cyR n
 def blR : Nat → Nat | 0 => 931 | n + 1 => sibBl (3 - n) + (trBl (2 - n) + mTop (2 - n) + 1) + blR n
 
-/-- The limits of `HtSignSpec`: entry, sibling leaf (read), repeated call and `hs_keep` of round 0, the rest, exit. -/
-theorem limits : 30 + 800 + 30 + 300 + cyR 3 + 17 ≤ HS_CYC ∧ 1 + blR 3 ≤ HS_BL := by decide +kernel
+/-- The limits of `HtSignSpecHyb`: entry, sibling leaf (read), repeated call and `hs_keep` of round 0, the rest, exit. -/
+theorem limits : 900 + 20000 + 2000 + 9000 + cyR 3 + 600 ≤ HS_CYC_HYB ∧ 1 + blR 3 ≤ HS_BL_HYB := by decide +kernel
 
 abbrev oD : LayerOut := ⟨0, 0, [], [], (0, 0)⟩
 
@@ -160,7 +182,7 @@ theorem rest_run (hS : SibSpec) (hT : TreeRSpec) (hK : KeepSpec) (hO : TopSpec) 
     ∀ (n l ctr : Nat) (pre : Pre) (ds : List Nat) (s : MachineState), l + n = 3 → (l = 3 → ctr = 0) → s.pc = (if l < 3 then hsP 15 else hsP 163) → s.getReg .x3 = 0x1000#64 → s.getReg .x4 = 0x1000000#64 → Env s seed t3 gd →
       LR s F l (l + 1) (topH l) gd.pos → Wait s gd.pos F l ctr pre ds → (l = 3 → pre.nd = (authPath 3 (gd.pos.leafAt 3) t3.nds t3.pair).1.getD 0 0) →
       (l = 3 → s.getReg .x6 = BitVec.ofNat 64 0x4420) →
-      SimRun signImage s (signRestS (againU fullUP) seed t3 gd.pos n l ctr pre ds) (cyR n + blR n) (AllPost s gd.pos l F n) := by
+      HybRun s (signRestS (againU fullUP) seed t3 gd.pos n l ctr pre ds) (cyR n + blR n) (AllPost s gd.pos l F n) := by
   intro n
   induction n with
   | zero =>
@@ -168,9 +190,9 @@ theorem rest_run (hS : SibSpec) (hT : TreeRSpec) (hK : KeepSpec) (hO : TopSpec) 
     obtain rfl : l = 3 := by omega
     obtain rfl := hc rfl
     rw [signRestS]
-    refine sbind (m₂ := 0) (hO s seed t3 gd F pre ds hF hpc hgp (h6 rfl) henv hr hw (ht rfl)) ?_ (by decide)
+    refine hsbind (m₂ := 0) (hO s seed t3 gd F pre ds hF hpc hgp (h6 rfl) henv hr hw (ht rfl)) ?_ (by decide)
     rintro t o c ⟨p1, v10, lm, r1, m1, k1⟩
-    refine sdone (Steps.refl _) ⟨p1, r1, m1.mono in_top, cost_mono (cost_add k1 (cost_st 0 0)) le_rfl le_rfl, v10, rfl, fun j hj => ?_⟩ le_rfl
+    refine hsdone (PSteps.refl _) (fun c0 _ hc0c hc0b _ => ⟨p1, r1, m1.mono in_top, cost_mono (cost_add k1 (⟨by omega, by omega⟩ : Cost c0 0 0)) (by simp [cyR]) (by simp [blR]), v10, rfl, fun j hj => ?_⟩) (by decide)
     obtain rfl : j = 0 := by omega
     exact lm
   | succ n ih =>
@@ -185,22 +207,23 @@ theorem rest_run (hS : SibSpec) (hT : TreeRSpec) (hK : KeepSpec) (hO : TopSpec) 
     rw [signRestS, cyR, blR, e2, e3]
     unfold AllPost
     rw [cyR, blR, e2, e3]
-    generalize hA : trCyc l + msCyc l + PC * mTop l = A
+    generalize hA : TreeT.trCycHyb l + msCyc l + PC_NAT * mTop l = A
     generalize hB : trBl l + mTop l + 1 = B
-    refine sbind (m₂ := A + 600 + B + (cyR n + blR n)) (hS s seed t3 gd F (l + 1) hF (by omega) (by omega) hpc hgp htp hr.x2 hr.x20 henv) ?_ (by omega)
+    refine hsbind (m₂ := A + 20000 + B + (cyR n + blR n)) (hS s seed t3 gd F (l + 1) hF (by omega) (by omega) hpc hgp htp hr.x2 hr.x20 henv) ?_ (by omega)
     rintro t1 up c1 ⟨p1, sb1, v8, tp1, r1, m1, k1⟩
     rw [if_neg (by omega)] at p1
     have M1 := m1.mono (in_sib (p := gd.pos) hl)
     have E1 := henv.frame M1 (wL_free gd.pos (by omega) hF)
     have hT1 := hT t1 seed t3 gd F l ctr pre up ds hF hl p1 ((r1 .x3 (by decide)).trans hgp) E1 (hw.sib hF hl m1) sb1 v8
     rw [hA, hB] at hT1
-    refine sbind (m₂ := 300 + (cyR n + blR n)) hT1 ?_ (by omega)
+    refine hsbind (m₂ := 9000 + (cyR n + blR n)) hT1 ?_ (by omega)
     rintro t2 res c2 ⟨r2, m2, k2, hres⟩
     have M2 := m2.mono (in_tree (p := gd.pos) hl)
     cases res with
     | inl k =>
       obtain ⟨rfl, p2, v10⟩ := hres
-      exact sdone (Steps.refl _) ⟨p2, r1.trans r2 (fun _ h => h) (fun _ h => h), M1.trans M2, cost_mono (cost_add k1 (cost_add k2 (cost_st 0 0))) (by omega) (by omega), by omega, v10⟩ (by omega)
+      exact hsdone (PSteps.refl _) (fun c0 _ hc0c hc0b _ => ⟨p2, r1.trans r2 (fun _ h => h) (fun _ h => h), M1.trans M2,
+        cost_mono (cost_add k1 (cost_add k2 (⟨by omega, by omega⟩ : Cost c0 0 0))) (by clear * -; omega) (by clear * -; omega), by omega, v10⟩) (by clear * -; omega)
     | inr x =>
       obtain ⟨o, d⟩ := x
       obtain ⟨p2, lr2, got2, lm2, pt2⟩ := hres
@@ -211,37 +234,52 @@ theorem rest_run (hS : SibSpec) (hT : TreeRSpec) (hK : KeepSpec) (hO : TopSpec) 
       obtain ⟨t4, k, hk, s3, p3, lr3, w3, r3, m3, x3⟩ := hK t2 gd.pos F (l + 1) 0 up d hF (by omega) p2 ((r2 .x3 (by decide)).trans ((r1 .x3 (by decide)).trans hgp)) sb2 got2 pt2
       have M3 := m3.mono (in_keep (p := gd.pos) (l := l + 1) (by omega))
       have hi := ih (l + 1) 0 up d t4 (by omega) (fun _ => rfl) p3 ((r3 .x3 (by decide)).trans ((r2 .x3 (by decide)).trans ((r1 .x3 (by decide)).trans hgp))) ((r3 .x4 (by decide)).trans ((r2 .x4 (by decide)).trans ((r1 .x4 (by decide)).trans htp))) (E2.frame M3 (wL_free gd.pos (by omega) hF)) lr3 w3 tp1 (fun _ => x3)
-      refine srun s3 (m := cyR n + blR n) (sbind (m₂ := 0) hi ?_ le_rfl) (by omega)
-      rintro u r c4 ⟨p4, r4, m4, k4, hr4⟩
-      have R : RegsPreserved allClob s u := ((r1.trans r2 (c := allClob) (fun _ h => h) (fun _ h => h)).trans r3 (c := allClob) (fun _ h => h) (fun _ h => h)).trans r4 (fun _ h => h) (fun _ h => h)
-      have M34 : MemEqOutside (wL gd.pos (l + 1) F) t2 u := M3.trans m4
-      have M : MemEqOutside (wL gd.pos l F) s u := (M1.trans M2).trans (M34.mono (in_next (by omega)))
-      have K := cost_add k1 (cost_add k2 (cost_add (cost_st k k) (cost_add k4 (cost_st 0 0))))
-      cases r with
-      | inl k' => exact sdone (Steps.refl _) ⟨p4, R, M, cost_mono K (by omega) (by omega), hr4⟩ le_rfl
-      | inr os =>
-        obtain ⟨v10, hlen, hlm⟩ := hr4
-        refine sdone (Steps.refl _) ⟨p4, R, M, cost_mono K (by omega) (by omega), v10, by rw [List.length_cons, hlen], fun j hj => ?_⟩ le_rfl
-        rcases j with _ | j
-        · exact lim_frame hF (by omega) lm2 M34
-        · have := hlm j (by omega)
-          rw [show l + (j + 1) = l + 1 + j by omega]; exact this
+      have hPost : HybRun t4 (signRestS (againU fullUP) seed t3 gd.pos n (l + 1) 0 up d >>= fun r => match r with | .inl c => pure (.inl c) | .inr os => pure (.inr (o :: os))) (cyR n + blR n)
+          (fun u r c4 => ∀ c3 : ExecCost, c3.steps ≤ 29 * k → c3.cycles ≤ 30 * k → c3.blocks = 0 → c3.calls = 0 →
+            AllPost s gd.pos l F (n + 1) u r (c1.add (c2.add (c3.add c4)))) := by
+        refine hsbind (m₂ := 0) hi ?_ le_rfl
+        rintro u r c4 ⟨p4, r4, m4, k4, hr4⟩
+        have R : RegsPreserved allClob s u := ((r1.trans r2 (c := allClob) (fun _ h => h) (fun _ h => h)).trans r3 (c := allClob) (fun _ h => h) (fun _ h => h)).trans r4 (fun _ h => h) (fun _ h => h)
+        have M34 : MemEqOutside (wL gd.pos (l + 1) F) t2 u := M3.trans m4
+        have M : MemEqOutside (wL gd.pos l F) s u := (M1.trans M2).trans (M34.mono (in_next (by omega)))
+        cases r with
+        | inl k' =>
+          refine hsdone (m := 0) (PSteps.refl _) (fun c0 _ hc0c hc0b _ c3 _ hc3c hc3b _ => ?_) (by decide)
+          have K0 : Cost c0 0 0 := ⟨by omega, by omega⟩
+          have K3 : Cost c3 (30 * k) 0 := ⟨by omega, by omega⟩
+          have K := cost_add k1 (cost_add k2 (cost_add K3 (cost_add k4 K0)))
+          unfold AllPost; rw [cyR, blR, e2, e3, hA, hB]
+          exact ⟨p4, R, M, cost_mono K (by omega) (by omega), hr4⟩
+        | inr os =>
+          obtain ⟨v10, hlen, hlm⟩ := hr4
+          refine hsdone (m := 0) (PSteps.refl _) (fun c0 _ hc0c hc0b _ c3 _ hc3c hc3b _ => ?_) (by decide)
+          have K0 : Cost c0 0 0 := ⟨by omega, by omega⟩
+          have K3 : Cost c3 (30 * k) 0 := ⟨by omega, by omega⟩
+          have K := cost_add k1 (cost_add k2 (cost_add K3 (cost_add k4 K0)))
+          unfold AllPost; rw [cyR, blR, e2, e3, hA, hB]
+          refine ⟨p4, R, M, cost_mono K (by omega) (by omega), v10, by rw [List.length_cons, hlen], fun j hj => ?_⟩
+          rcases j with _ | j
+          · exact lim_frame hF (by omega) lm2 M34
+          · have := hlm j (by omega)
+            rw [show l + (j + 1) = l + 1 + j by omega]; exact this
+      unfold AllPost at hPost
+      rw [cyR, blR, e2, e3, hA, hB] at hPost
+      exact hsrun s3 (m := cyR n + blR n) (hPost.conseq le_rfl fun u r c4 h _ => h) (by omega)
 
-/-- **`ht_sign` from its parts.** -/
-theorem sign_of (hN : EntrySpec) (hX : ExitSpec) (hS : SibSpec) (hS0 : Sib0Spec) (hC : Ag0Spec) (hT : TreeRSpec) (hK : KeepSpec) (hO : TopSpec) : HtSignSpec := by
-  intro s seed t3 gd s0 d0 msg hpc hgp htp hro hms hgd hseed htop hdp hsp hhi hlf hmer hnd hco hwd hdl hL hR hk1 hk2
-  have hM : MS_STATE = 0x110000 := rfl
-  have hE : MS_TAB_END = 0xdd3000 := rfl
-  obtain ⟨sp8, splo, _⟩ := hsp
+/-- **`ht_sign` from its parts (hybrid VM).** -/
+theorem sign_of (hE : EntrySpec) (hX : ExitSpec) (hS : SibSpec) (hS0 : Sib0Spec) (hC : Ag0Spec) (hT : TreeRSpec) (hK : KeepSpec) (hO : TopSpec) : HtSignSpecHyb := by
+  intro s seed t3 gd s0 d0 msg hpc hgp htp hro hms hgd hseed htop hdp hsp hR hlf hmer hnd hco hwd hdl hL hR' hk1 hk2
+  obtain ⟨hs8, hslo, hshi⟩ := hsp
+  have hmb : MEMORY_BYTES = 0x1000000 := rfl
   obtain ⟨F, hFe⟩ : ∃ F, (s.getReg .x2).toNat = F + 224 := ⟨(s.getReg .x2).toNat - 224, by omega⟩
-  have h2 : s.getReg .x2 = BitVec.ofNat 64 (F + 224) := by rw [← hFe, BitVec.ofNat_toNat, BitVec.setWidth_eq]
   have hF : Fr F := ⟨by omega, by omega, by omega⟩
-  obtain ⟨hlo, hhi', hh⟩ := hF.num
-  have hu6 : gd.pos.uLog ≤ 6 := by
+  obtain ⟨hlo, hhi, _⟩ := hF.num
+  have h2 : s.getReg .x2 = BitVec.ofNat 64 (F + 224) := by rw [← hFe, BitVec.ofNat_toNat, BitVec.setWidth_eq]
+  have hu : gd.pos.uLog ≤ 6 := by
     have h1 := (pos_nums gd.pos (l := 1) (by decide)).2.1; have h3 := (pos_nums gd.pos (l := 3) (by decide)).2.1
     change shallow 1 gd.pos.lf1.val ≤ 1 at h1; change shallow 3 gd.pos.lf3.val ≤ 1 at h3
     unfold HTPos.uLog HTPos.sh; omega
-  obtain ⟨t1, s1, p1, v2, v20, sv1, fm1, pt1, r1, m1⟩ := hN s F gd.pos.uLog msg hF hpc hgp h2 hu6 hgd.uLog hL hR
+  obtain ⟨t1, s1, p1, v2, v20, sv1, fm1, pt1, r1, m1⟩ := hE s F gd.pos.uLog msg hF hpc hgp h2 hu hgd.uLog hL hR'
   have env1 : Env t1 seed t3 gd := Env.frame ⟨hro, hms, hgd, hseed, htop, hdp⟩ m1 (by rng; unfold Free; dsimp only; omega)
   have nd1 : NodeAt t1 ADDR_AUTH0 s0.nd := node_frame (a := 0x1360) m1 hnd (by decide) (by rng; omega)
   have co1 : CoefAt t1 0x4700#64 s0.coefs := coef_frame (a := 0x4700) m1 hco (by decide) (by rng; omega)
@@ -250,8 +288,7 @@ theorem sign_of (hN : EntrySpec) (hX : ExitSpec) (hS : SibSpec) (hS0 : Sib0Spec)
   obtain ⟨q1, q2, q3, q4, q5, q6, q7, q8, q9, q10⟩ := rgn gd.pos (show 0 < 4 by decide)
   have fre := wL_free gd.pos (l := 0) (by decide) hF
   have e47 : slotA (1 + htChainOff 0) = slotA 47 ∧ slotA 47 = 0x25e0 ∧ lay4 gd.pos 0 = gd.pos.uLog := ⟨rfl, rfl, rfl⟩
-  -- the end, from any state at `hs_ret`
-  have fin : ∀ t2 : MachineState, t2.pc = hsP 174 → RegsPreserved allClob t1 t2 → MemEqOutside (wL gd.pos 0 F) t1 t2 → ∃ u, Steps signImage t2 16 16 u ∧
+  have fin : ∀ t2 : MachineState, t2.pc = hsP 174 → RegsPreserved allClob t1 t2 → MemEqOutside (wL gd.pos 0 F) t1 t2 → ∃ u, ColdSteps t2 17 17 u ∧
       Ret s u callerClob [(0x1000, 0x1060), (0x1070, 0x1090), (0x10a0, 0x10e0), (0x1260, 0x1310), (0x1360, 0x1378), (0x1600, 0x1780), (0x3600, 0x38d0), (0x1a20, 0x1a40),
         (slotA 47, slotA 133), (mnodeA gd.pos.uLog, mnodeA 37), (0x4000, 0x40a0), (0x4100, 0x4428), (0x4700, 0x4828), (ADDR_UB, ADDR_UB + 0xb8), (0x100000, 0x110000), (MS_STATE, MS_TAB_END), stk s 528] ∧
       u.getReg .x10 = t2.getReg .x10 ∧ ∀ a, u.getMem a = t2.getMem a := by
@@ -264,21 +301,23 @@ theorem sign_of (hN : EntrySpec) (hX : ExitSpec) (hS : SibSpec) (hS0 : Sib0Spec)
     simp only [stk, hFe, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at ha
     rw [mu, m2 a (by rng; omega), m1 a (by rng; omega)]
   rw [signLayers60S]
-  obtain ⟨Z, hZ⟩ : ∃ Z, Z = HS_CYC := ⟨_, rfl⟩
-  obtain ⟨W, hW⟩ : ∃ W, W = HS_BL := ⟨_, rfl⟩
+  obtain ⟨Z, hZ⟩ : ∃ Z, Z = HS_CYC_HYB := ⟨_, rfl⟩
+  obtain ⟨W, hW⟩ : ∃ W, W = HS_BL_HYB := ⟨_, rfl⟩
   obtain ⟨C, hC3⟩ : ∃ C, C = cyR 3 := ⟨_, rfl⟩
   obtain ⟨D, hB3⟩ : ∃ D, D = blR 3 := ⟨_, rfl⟩
   rw [← hZ, ← hW, ← hC3, ← hB3] at B
   rw [← hZ, ← hW]
-  -- the sibling leaf of layer 0, read
-  obtain ⟨t2, k2, c2, hkk, hcc, s2, p2, sb2, v8, r2, m2⟩ := hS0 t1 seed t3 gd F s0 hF p1 ((r1 .x3 (by decide)).trans hgp) ((r1 .x4 (by decide)).trans htp) v2 v20 env1 hlf hmer nd1 co1
+  have hP0 : (pure () >>= fun _ => againS0 gd.pos msg >>= fun _ => signRestS (againU fullUP) seed t3 gd.pos 3 0 0 s0 d0) =
+      (againS0 gd.pos msg >>= fun _ => signRestS (againU fullUP) seed t3 gd.pos 3 0 0 s0 d0) := pure_bind _ _
+  rw [← hP0]
+  have hSib0 := hS0 t1 seed t3 gd F s0 hF p1 ((r1 .x3 (by decide)).trans hgp) ((r1 .x4 (by decide)).trans htp) v2 v20 env1 hlf hmer nd1 co1
+  refine hsrun s1 (m := 20000 + (2000 + (9000 + (C + D + 600)))) (hsbind (m₂ := 2000 + (9000 + (C + D + 600))) hSib0 ?_ (by omega)) (by clear * - B; omega)
+  rintro t2 _ c2 ⟨p2, sb2, v8, r2, m2, kc2⟩
   have M2 := m2.mono (in_sib0r (p := gd.pos))
   unfold sib0R at m2
   have wd2 : WDigs t2 d0 (htL 0) := wdigs_frame m2 wd1 (by decide) (by rng; omega)
-  refine srun (s1.trans s2) (m := 30 + 300 + (C + D) + 17) ?_ (by clear * - B hkk; omega)
-  -- the repeated call
   have hC1 := hC t2 gd msg F s0 d0 hF p2 ((r2 .x3 (by decide)).trans ((r1 .x3 (by decide)).trans hgp)) (fm1.frame m2 (by omega) (by rng; omega)) hk1 hk2 sb2 wd2 hdl
-  refine sbind (m₂ := 300 + (C + D) + 17) hC1 ?_ (by omega)
+  refine hsbind (m₂ := 9000 + (C + D + 600)) hC1 ?_ (by omega)
   rintro t4 _ c4 ⟨p4, lr4, got4, r4, m4, k4⟩
   have M4 := m4.mono (in_ag0 (p := gd.pos) (F := F))
   have R4 := r2.trans r4 (c := allClob) (fun _ h => h) (fun _ h => h)
@@ -289,16 +328,28 @@ theorem sign_of (hN : EntrySpec) (hX : ExitSpec) (hS : SibSpec) (hS0 : Sib0Spec)
   have M5 := (M2.trans M4).trans (m5.mono (in_keep (p := gd.pos) (l := 0) (by decide)))
   have hrun := rest_run hS hT hK hO (seed := seed) (t3 := t3) (gd := gd) hF 3 0 0 s0 d0 t5 rfl (fun h => absurd h (by decide)) p5 ((r5 .x3 (by decide)).trans ((R4 .x3 (by decide)).trans ((r1 .x3 (by decide)).trans hgp))) ((r5 .x4 (by decide)).trans ((R4 .x4 (by decide)).trans ((r1 .x4 (by decide)).trans htp))) (env1.frame M5 fre) lr5 w5 (fun h => absurd h (by decide)) (fun h => absurd h (by decide))
   rw [← hC3, ← hB3] at hrun
-  refine srun s5 (m := C + D + 17) (SimRun.then_steps_var (M := 17) hrun ?_) (by omega)
-  rintro t6 r c6 ⟨p6, r6, m6, k6, hr6⟩ _
-  rw [← hC3, ← hB3] at k6
-  obtain ⟨u, su, hret, w10, mu⟩ := fin t6 p6 ((R4.trans r5 (c := allClob) (fun _ h => h) (fun _ h => h)).trans r6 (fun _ h => h) (fun _ h => h)) (M5.trans m6)
-  refine ⟨16, 16, u, by decide, su, hret, cost_mono (cost_add (cost_st (29 + k2) (29 + c2)) (cost_add k4 (cost_add (cost_st k k) (cost_add k6 (cost_st 16 16)))))
-    (by clear * - B hcc hk; omega) (by clear * - B; omega), ?_⟩
-  cases r with
-  | inl j => exact ⟨hr6.1, w10.trans hr6.2⟩
-  | inr os =>
-    obtain ⟨v10, hlen, hlm⟩ := hr6
-    exact ⟨w10.trans v10, hlen, fun l hl => lim_frame hF hl (by have := hlm l hl; rwa [Nat.zero_add] at this) (fun a _ => mu a)⟩
+  have hEnd : HybRun t5 (signRestS (againU fullUP) seed t3 gd.pos 3 0 0 s0 d0 >>= pure) (C + D + 600) (fun u r c56 =>
+      ∀ c0 c5 : ExecCost, c0.cycles ≤ 30 * 29 → c0.blocks = 0 → c5.cycles ≤ 30 * k → c5.blocks = 0 →
+      Ret s u callerClob [(0x1000, 0x1060), (0x1070, 0x1090), (0x10a0, 0x10e0), (0x1260, 0x1310), (0x1360, 0x1378), (0x1600, 0x1780), (0x3600, 0x38d0), (0x1a20, 0x1a40),
+        (slotA 47, slotA 133), (mnodeA gd.pos.uLog, mnodeA 37), (0x4000, 0x40a0), (0x4100, 0x4428), (0x4700, 0x4828), (ADDR_UB, ADDR_UB + 0xb8), (0x100000, 0x110000), (MS_STATE, MS_TAB_END), stk s 528] ∧
+      Cost (c0.add (c2.add (c4.add (c5.add c56)))) Z W ∧
+      match r with
+      | .inl k => k < 4 ∧ u.getReg .x10 = BitVec.ofNat 64 k
+      | .inr os => u.getReg .x10 = -1 ∧ os.length = 4 ∧ ∀ l < 4, LayerInMem u gd.pos l (os.getD l ⟨0, 0, [], [], (0, 0)⟩)) := by
+    refine hsbind (m₂ := 600) hrun ?_ (by omega)
+    rintro t6 r c6 ⟨p6, r6, m6, k6, hr6⟩
+    rw [← hC3, ← hB3] at k6
+    obtain ⟨u, su, hret, w10, mu⟩ := fin t6 p6 ((R4.trans r5 (c := allClob) (fun _ h => h) (fun _ h => h)).trans r6 (fun _ h => h) (fun _ h => h)) (M5.trans m6)
+    refine hsdone su (fun c7 _ hc7c hc7b _ c0 c5 hc0c hc0b hc5c hc5b => ?_) (by decide)
+    have K := cost_add (⟨by omega, by omega⟩ : Cost c0 (30 * 29) 0)
+      (cost_add kc2 (cost_add k4 (cost_add (⟨by omega, by omega⟩ : Cost c5 (30 * k) 0) (cost_add k6 (⟨by omega, by omega⟩ : Cost c7 (30 * 17) 0)))))
+    refine ⟨hret, cost_mono K (by clear * - B hk; omega) (by clear * - B; omega), ?_⟩
+    cases r with
+    | inl j => exact ⟨hr6.1, w10.trans hr6.2⟩
+    | inr os =>
+      obtain ⟨v10, hlen, hlm⟩ := hr6
+      exact ⟨w10.trans v10, hlen, fun l hl => lim_frame hF hl (by have := hlm l hl; rwa [Nat.zero_add] at this) (fun a _ => mu a)⟩
+  rw [bind_pure] at hEnd
+  refine hsrun s5 (m := C + D + 600) (hEnd.conseq le_rfl fun u r c56 h _ c5 _ hc5c hc5b _ c0 _ hc0c hc0b _ => h c0 c5 hc0c hc0b hc5c hc5b) (by omega)
 
 end ShrincsGolfCandidate.S2769.Machine.HtS

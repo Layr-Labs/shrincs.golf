@@ -31,4 +31,26 @@ theorem polyAt_spec {image : Image} {b : Word} (hF : FieldAt image b) (s : Machi
       Ret s t callerClob [stk s 32] := by
   exact FieldRun.polyAt_run hF s hpc x a cs hx ha hcs hsp ha0 ha1
 
+
+/-- `coefs` under the Hybrid VM (`HybRun`). -/
+theorem coefs_spec_hyb (s : MachineState) (hpc : s.pc = SG_PC_coefs)
+    (seed : BitVec 128) (l tree g : Nat) (dst : Word) (hl : l < 4) (hg : g < nGrps l) (hdst : CBuf dst)
+    (hsp : S2769.Machine.StackMS s 80) (hgp : s.getReg .x3 = 0x1000#64) (hseed : SkSeedInMem s seed)
+    (ha0 : s.getReg .x10 = BitVec.ofNat 64 l) (ha1 : s.getReg .x11 = BitVec.ofNat 64 tree) (ha2 : s.getReg .x12 = BitVec.ofNat 64 g)
+    (ha3 : s.getReg .x13 = BitVec.ofNat 64 (htN l)) (ha4 : s.getReg .x14 = dst) :
+    S2769.Machine.HybridSafe.HybRun s (coefsM seed l tree g) 108500 (fun t cs c =>
+      Ret s t callerClob [(0x1000, 0x1040), (0x4000, 0x40a0), (dst.toNat, dst.toNat + 296), stk s 80] ∧
+      CoefAt t dst cs ∧ cs.length = grpCoefs l g ∧ Cost c 108500 5) :=
+  FieldRun.coefs_run_hyb s hpc seed l tree g dst hl hg hdst hsp hgp hseed ha0 ha1 ha2 ha3 ha4
+
+/-- `poly_at` under the Hybrid VM (`HybRun`, native stub `idx 899`). -/
+theorem polyAt_spec_hyb (s : MachineState) (hpc : s.pc = SG_PC_poly_at)
+    (x : Nat) (a : Word) (cs : List Nat) (hx : x < 2 ^ 32) (ha : CBuf a) (hcs : CoefAt s a cs)
+    (hsp : S2769.Machine.StackMS s 32) (ha0 : s.getReg .x10 = BitVec.ofNat 64 x) (ha1 : s.getReg .x11 = a) :
+    S2769.Machine.HybridSafe.HybRun s (pure ()) 600 (fun u _ c =>
+      c.cycles ≤ 820 ∧ c.blocks = 0 ∧ c.calls = 0 ∧
+      NodeRegs u .x10 .x11 .x12 (BitVec.ofNat 129 (polyAt x cs)) ∧
+      Ret s u callerClob [stk s 32]) :=
+  S2769.Machine.SgNatWrap.hyb_poly_at s hpc x a cs hx ha hcs hsp.ok (Or.inr (by have := hsp.2.1; unfold S2769.Machine.VmSafe.VM_HI; omega)) ha0 ha1
+
 end ShrincsGolfCandidate.S2769.Machine

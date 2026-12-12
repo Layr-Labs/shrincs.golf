@@ -1,4 +1,6 @@
 import ShrincsGolfCandidate.Match.Machine.FoldSpec
+import ShrincsGolfCandidate.Match.SkelScheme
+import ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 import ShrincsGolfCandidate.Match.Machine.SgSave
 import ShrincsGolfCandidate.S2795.Machine.TreeLeafFrame
 
@@ -23,8 +25,8 @@ def mulmodC : List (BitVec 32) := [
   0x007fff93#32, 0x039e1f13#32, 0x01e36333#32, 0x007e5613#32, 0x01f2bf33#32, 0x41f28533#32, 0x01e33fb3#32, 0x41e305b3#32, 0x41f60633#32, 0x00008067#32]
 abbrev coefsC : List (BitVec 32) := CODE_coefs
 abbrev polyAtC : List (BitVec 32) := CODE_poly_at
-abbrev FIELD_coefs : BitVec 64 := 0xd8#64
-abbrev FIELD_poly_at : BitVec 64 := 0x1c0#64
+abbrev FIELD_coefs : BitVec 64 := 0xc8#64
+abbrev FIELD_poly_at : BitVec 64 := 0x1b0#64
 /-- Shared body pieces of `poly_at` and `coefs` (identical in KG and SG). -/
 abbrev paInitC : List (BitVec 32) := (polyAtC.drop 2).take 6
 abbrev paLoadC : List (BitVec 32) := (polyAtC.drop 8).take 3
@@ -69,16 +71,6 @@ def treeC4 : List (BitVec 32) := [
 def treeK0 : List (BitVec 32) := [0xf9010113#32, 0x00113023#32]
 def treeK4 : List (BitVec 32) := [0x00013083#32, 0x00008067#32]
 
-/-- The leaf stub (`dbl`): test of bit `l` of `dblMask` (words 0 to 3), the second call (5 to 28), the fix of the node (30 to 35). -/
-def dblC0 : List (BitVec 32) := [
-  0x00d00293#32, 0x0082d2b3#32, 0x0012f293#32, 0x00029463#32]
-def dblC1 : List (BitVec 32) := [
-  0x00441313#32, 0x00936313#32, 0x00831313#32, 0x01091393#32, 0x00736333#32, 0x00653023#32, 0x00953423#32, 0x000012b7#32, 0x0402b303#32, 0x00653823#32,
-  0x0482b303#32, 0x00653c23#32, 0x0502b303#32, 0x02653023#32, 0x0582b303#32, 0x02653423#32, 0x02053823#32, 0x02053c23#32, 0x00000293#32, 0x04000593#32,
-  0x00001637#32, 0x04060613#32, 0x00000073#32, 0x00008e13#32]
-def dblC2 : List (BitVec 32) := [
-  0x0385d313#32, 0x03731313#32, 0x00959593#32, 0x0095d593#32, 0x0065e5b3#32, 0x000e0067#32]
-
 /-- Field routines (`field.s`, sign image using `SgSave` + `restore`). -/
 structure FieldAt (image : Image) (b : BitVec 64) : Prop where
   isSG : image = signImage ∧ b = SG_PC_mulmod
@@ -92,6 +84,7 @@ structure TreeEnt where
   run_fold : BitVec 64
   fold_buf : BitVec 64
   hout_nodem : BitVec 64
+  leaf_dbl : BitVec 64
   field : BitVec 64
   leaf_pos : BitVec 64
   ht_leaf : BitVec 64
@@ -103,7 +96,6 @@ structure TreeEnt where
   tree_in : BitVec 64
   /-- [yG] `ht_leaf` saves the slots of `s7`, `s9`, `s10` too (shared save block). -/
   lx : Bool
-  dbl : BitVec 64
 
 section Frames
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.TreeT
@@ -127,9 +119,9 @@ def LeafPro (image : Image) (E : TreeEnt) : Prop :=
       (∀ r, r ≠ .x2 → r ≠ .x29 → t.getReg r = s.getReg r) ∧ MemEqOutside [(F, F + 104)] s t ∧
       Saved leafSave F s t ∧ Saved (lxL E.lx) F s t
 
-/-- [yG] Frame exit of `ht_leaf` (from body word 84 = `+0x150`). -/
+/-- [yG] Frame exit of `ht_leaf` (from body word 80 = `+0x140`). -/
 def LeafEpi (image : Image) (E : TreeEnt) : Prop :=
-  ∀ (s : MachineState) (F : Nat), s.pc = E.ht_leaf + 0x150#64 → s.getReg .x2 = BitVec.ofNat 64 F → F % 8 = 0 → F + 128 ≤ MEMORY_BYTES →
+  ∀ (s : MachineState) (F : Nat), s.pc = E.ht_leaf + 0x140#64 → s.getReg .x2 = BitVec.ofNat 64 F → F % 8 = 0 → F + 128 ≤ MEMORY_BYTES →
     ∃ t k, k ≤ 17 ∧ Steps image s k k t ∧ t.pc = t.getReg .x1 &&& ~~~1#64 ∧
       RegsPreserved (.x2 :: .x5 :: (leafSave ++ lxL E.lx).map Prod.fst) s t ∧
       (∀ a, t.getMem a = s.getMem a) ∧ t.getReg .x2 = BitVec.ofNat 64 (F + 128) ∧
@@ -170,11 +162,26 @@ end Frames
 structure FoldRuns (image : Image) (E : TreeEnt) : Prop where
   low : RunFoldLow image E.run_fold
   high : RunFoldHigh image E.run_fold
-  buf : FoldBufInline image E.fold_buf
+  buf : FoldBuf image E.fold_buf
 
-/-- A `jal zero` at `pc` that goes to `target`. -/
-def LeafJmpAt (image : Image) (pc target : BitVec 64) : Prop :=
-  ∃ w off, CodeAt image pc [w] ∧ decodeInstruction w = some (.base (.JAL .x0 off)) ∧ pc + RiscvZkvm.Rv64.signExtend21 off = target
+/-- Spec of the leaf-finalization stub (`SG_dbl`): on single layers (`l = 1`) it tail-calls `hout_nodem`;
+on doubled layers (`l ∈ {0, 2, 3}`) it hashes `wireLeaf2 l tree lf ans` and extracts `leafNodeOf l`. -/
+def LeafDblSpec (image : Image) (pc : Word) : Prop :=
+  ∀ (s : MachineState) (l tree lf : Nat) (ans : BitVec 256),
+    l < 4 → lf < ShrincsGolfCandidate.S2769.htN l →
+    s.pc = pc → s.getReg .x3 = 0x1000#64 →
+    s.getReg .x8 = BitVec.ofNat 64 l → s.getReg .x9 = BitVec.ofNat 64 tree →
+    s.getReg .x10 = BitVec.ofNat 64 (0x15d0 + 16 * ShrincsGolfCandidate.S2769.htL l) →
+    s.getReg .x23 = (BitVec.ofNat 64 l <<< 12) ||| (BitVec.ofNat 64 lf <<< 16) →
+    s.getMem 0x1040#64 = ans.extractLsb' 0 64 → s.getMem 0x1048#64 = ans.extractLsb' 64 64 →
+    s.getMem 0x1050#64 = ans.extractLsb' 128 64 → s.getMem 0x1058#64 = ans.extractLsb' 192 64 →
+    ShrincsGolfCandidate.S2795.Machine.Base.SimRun image s (ShrincsGolfCandidate.S2769.Scheme.Fold.leafFinM l tree lf ans) (50 * ShrincsGolfCandidate.S2769.dblN l + 25) (fun t nd c =>
+      t.pc = s.getReg .x1 &&& ~~~1#64 ∧
+      ShrincsGolfCandidate.S2795.Machine.Specs.NodeRegs t .x10 .x11 .x12 nd ∧
+      ShrincsGolfCandidate.S2769.InLeaf l nd ∧
+      ShrincsGolfCandidate.S2795.Machine.Base.RegsPreserved [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x28] s t ∧
+      ShrincsGolfCandidate.S2795.Machine.Base.MemEqOutside [(0x1040, 0x1060), (0x15d0 + 16 * ShrincsGolfCandidate.S2769.htL l, 0x1610 + 16 * ShrincsGolfCandidate.S2769.htL l)] s t ∧
+      ShrincsGolfCandidate.S2795.Machine.Specs.Cost c (50 * ShrincsGolfCandidate.S2769.dblN l + 25) (ShrincsGolfCandidate.S2769.dblN l))
 
 /-- Code of `ht_leaf` and `ht_tree` (`tree.s`) with everything they call but `ms_search`: segments `_s` and calls `_c`. -/
 structure TreeAt (image : Image) (E : TreeEnt) : Prop where
@@ -190,9 +197,10 @@ structure TreeAt (image : Image) (E : TreeEnt) : Prop where
   ht_leaf_s2 : CodeAt image (E.ht_leaf + 0xc0#64) leafS2
   ht_leaf_c2 : CallAt image (E.ht_leaf + 0xec#64) E.run_fold
   ht_leaf_s4 : CodeAt image (E.ht_leaf + 0xf0#64) leafC4
-  ht_leaf_c5 : E.ht_leaf + 0x114#64 = E.fold_buf
-  ht_leaf_s6 : CodeAt image (E.ht_leaf + 0x128#64) leafC5
-  ht_leaf_c4 : CallAt image (E.ht_leaf + 0x14c#64) E.dbl
+  ht_leaf_c5 : CallAt image (E.ht_leaf + 0x114#64) E.fold_buf
+  ht_leaf_s6 : CodeAt image (E.ht_leaf + 0x118#64) leafC5
+  ht_leaf_c4 : CallAt image (E.ht_leaf + 0x13c#64) E.leaf_dbl  -- SG_dbl
+  leaf_dbl_spec : LeafDblSpec image E.leaf_dbl
   ht_tree_s0 : CodeAt image (E.ht_tree + 0x30#64) (treeC0.drop 12)
   ht_tree_c0 : CallAt image (E.ht_tree + 0x80#64) (E.field + FIELD_coefs)
   ht_tree_s1 : CodeAt image (E.ht_tree + 0x84#64) treeC1
@@ -204,11 +212,6 @@ structure TreeAt (image : Image) (E : TreeEnt) : Prop where
   lpro : LeafPro image E
   lepi : LeafEpi image E
   lx_true : E.lx = true
-  dbl_s0 : CodeAt image E.dbl dblC0
-  dbl_j0 : LeafJmpAt image (E.dbl + 0x10#64) E.hout_nodem
-  dbl_s1 : CodeAt image (E.dbl + 0x14#64) dblC1
-  dbl_c1 : CallAt image (E.dbl + 0x74#64) E.hout_nodem
-  dbl_s2 : CodeAt image (E.dbl + 0x78#64) dblC2
 
 /-- The three places for coefficients. The third is for the sibling leaf of the layer above, which `ht_sign` computes first. -/
 abbrev CBuf (b : Word) : Prop := b = ADDR_COEF_A ∨ b = ADDR_COEF_B ∨ b = 0x4700#64

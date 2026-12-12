@@ -22,10 +22,6 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 
-/-- An inlined block ends at its successor with the specified register and memory frame. -/
-def Fallthrough (next : Word) (s t : MachineState) (clob : List Reg) (rs : List (Nat × Nat)) : Prop :=
-  t.pc = next ∧ RegsPreserved clob s t ∧ MemEqOutside rs s t
-
 /-- The data section. -/
 def RodataAt (s : MachineState) : Prop := ∀ i < 178, s.getMem (BitVec.ofNat 64 (RODATA_LO + 8 * i)) = roWords.getD i 0
 /-- The metadata row of layer `l` at `m`. -/

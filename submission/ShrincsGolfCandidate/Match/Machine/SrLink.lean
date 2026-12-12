@@ -207,7 +207,7 @@ theorem highHalf {x y : Nat} (hx : x < 2 ^ 32) (hy : y < 2 ^ 32) : BitVec.ofNat 
   rw [BitVec.toNat_ushiftRight, bv_ofNat_toNat_of_lt (by omega), bv_ofNat_toNat_of_lt (by omega), Nat.shiftRight_eq_div_pow]; omega
 
 /-- `ms_link`, from the one table word that it reads. `B`: buckets, with `β` bits. -/
-theorem link_core (hc : SrAt image b) (h : TabOK T) {s : MachineState} {i j f B β : Nat} {es : List PEnt} {L : List Nat} (hpc : s.pc = ad b 409) (hi : T.Nd i) (hA : AtN T s i) (hβ : β ≤ 20)
+theorem link_core (hc : SrAt image b) (h : TabOK T) {s : MachineState} {i j f B β : Nat} {es : List PEnt} {L : List Nat} (hpc : s.pc = ad b 408) (hi : T.Nd i) (hA : AtN T s i) (hβ : β ≤ 20)
     (w5 : s.getMem (BitVec.ofNat 64 (T.row i + 8 * 5)) = T.w i.log2 5) (hB : BitVec.ofNat 64 i <<< (T.w i.log2 5).toNat + s.getReg .x15 = BitVec.ofNat 64 B) (B8 : B % 8 = 0)
     (B0 : srTabLo ≤ B) (B1 : B + 8 * 2 ^ β ≤ srTabHi) (hf : f = 32 ∨ f = 48) (r14 : s.getReg .x14 = BitVec.ofNat 64 f)
     (r13 : s.getReg .x13 = BitVec.ofNat 64 (T.eb i)) (r31 : s.getReg .x31 = BitVec.ofNat 64 (2 ^ β - 1)) (r10 : s.getReg .x10 = BitVec.ofNat 64 j)
@@ -236,7 +236,7 @@ theorem link_core (hc : SrAt image b) (h : TabOK T) {s : MachineState} {i j f B 
   have a3 : s.getReg .x8 <<< ((s.getMem (s.getReg .x9 + 40#64)).toNat % 64) + s.getReg .x15 + (s.getMem (s.getReg .x13 + s.getReg .x10 * 24#64) &&& s.getReg .x31) <<< 3 =
       BitVec.ofNat 64 (B + 8 * x) := by
     rw [a2, show s.getMem (s.getReg .x9 + 40#64) = _ from w5, Nat.mod_eq_of_lt sh, hA.1, hB, ad8]
-  obtain ⟨u, hu_st, hu_pc, hu_rg, u10, u30, u6, u29, u7, mu⟩ : ∃ u, SafeSteps image s 14 17 u ∧ u.pc = ad (ad b 409) (if hd1 l + 2 ^ 32 * hd1 l.reverse = 0 then 14 else 16) ∧
+  obtain ⟨u, hu_st, hu_pc, hu_rg, u10, u30, u6, u29, u7, mu⟩ : ∃ u, SafeSteps image s 14 17 u ∧ u.pc = ad (ad b 408) (if hd1 l + 2 ^ 32 * hd1 l.reverse = 0 then 14 else 16) ∧
       RegsPreserved [.x5, .x6, .x7, .x10, .x29, .x30] s u ∧
       u.getReg .x10 = BitVec.ofNat 64 (j + 1) ∧ u.getReg .x30 = BitVec.ofNat 64 (8 * x) ∧ u.getReg .x6 = BitVec.ofNat 64 (B + 8 * x) ∧ u.getReg .x29 = 24#64 ∧
       u.getReg .x7 = BitVec.ofNat 64 (hd1 l + 2 ^ 32 * hd1 l.reverse) ∧
@@ -263,7 +263,7 @@ theorem link_core (hc : SrAt image b) (h : TabOK T) {s : MachineState} {i j f B 
       rw [h3, a3, W, r10, ad8, replaceWord32_hi d1 d2 (by omega)]
   have vB : Ok (u.getReg .x6) := by rw [u6]; exact ok (by omega) (by omega)
   -- both ways end in a state with the memory of `Lnk`
-  have fin : ∀ w n k p, SafeSteps image s n k w → n ≤ k → k ≤ 29 → w.pc = ad (ad b 409) p → RegsPreserved [.x5, .x6, .x7, .x10, .x28, .x29, .x30] s w →
+  have fin : ∀ w n k p, SafeSteps image s n k w → n ≤ k → k ≤ 29 → w.pc = ad (ad b 408) p → RegsPreserved [.x5, .x6, .x7, .x10, .x28, .x29, .x30] s w →
       CODE_ms_link[p]? = some 0x00008067#32 → w.getReg .x30 = BitVec.ofNat 64 (8 * x) →
       Lnk f B (T.eb i) β es.length j x l s w → MemEqOutside [(B, B + 8 * 2 ^ β), (T.eb i, T.eb i + 24 * es.length)] s w → _ := fun w n k p hst hnk hk hpcw hrg hp w30 hk' hO =>
     have S := LS w hk'
@@ -278,7 +278,7 @@ theorem link_core (hc : SrAt image b) (h : TabOK T) {s : MachineState} {i j f B 
   rcases List.eq_nil_or_concat l with rfl | ⟨l', z, rfl⟩
   · -- an empty bucket
     rw [if_pos (by rfl)] at hu_pc
-    obtain ⟨w, hw, mw⟩ : ∃ w, Stp image (ad b 409) 1 15 [] u w ∧ ∀ a, w.getMem a = if a = BitVec.ofNat 64 (B + 8 * x) then BitVec.ofNat 64 (j + 1 + 2 ^ 32 * (j + 1)) else s.getMem a := by
+    obtain ⟨w, hw, mw⟩ : ∃ w, Stp image (ad b 408) 1 15 [] u w ∧ ∀ a, w.getMem a = if a = BitVec.ofNat 64 (B + 8 * x) then BitVec.ofNat 64 (j + 1 + 2 ^ 32 * (j + 1)) else s.getMem a := by
       refine ⟨_, ⟨symRun_safe_reloc lk2 rfl (CodeAt.sub hc.link 14 1 (by decide)) u hu_pc (by
           simp only [Result.obligsSafe, lk2.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, BitVec.add_zero]
           exact ⟨ok_align8 vB, ok_to_av4 vB⟩),
@@ -318,7 +318,7 @@ theorem link_core (hc : SrAt image b) (h : TabOK T) {s : MachineState} {i j f B 
     have wz : u.getMem (BitVec.ofNat 64 (T.eb i + 24 * z) + 16#64) = s.getMem (BitVec.ofNat 64 (T.eb i + 24 * z + 16)) := by
       rw [ad8, mu, if_neg (ne' (by omega) (by omega) (by omega))]
     have f64 : (BitVec.ofNat 64 f : Word).toNat % 64 = f := by rw [bv_ofNat_toNat_of_lt (by omega)]; omega
-    obtain ⟨w, hw_st, hw_pc, hw_rg, mw⟩ : ∃ w, SafeSteps image u 8 11 w ∧ w.pc = ad (ad b 409) 24 ∧ RegsPreserved [.x5, .x10, .x28] u w ∧
+    obtain ⟨w, hw_st, hw_pc, hw_rg, mw⟩ : ∃ w, SafeSteps image u 8 11 w ∧ w.pc = ad (ad b 408) 24 ∧ RegsPreserved [.x5, .x10, .x28] u w ∧
         ∀ a, w.getMem a = if a = BitVec.ofNat 64 (T.eb i + 24 * z + 16) then s.getMem (BitVec.ofNat 64 (T.eb i + 24 * z + 16)) ||| BitVec.ofNat 64 (j + 1) <<< f
                           else if a = BitVec.ofNat 64 (B + 8 * x) then BitVec.ofNat 64 (hd1 (l' ++ [z]) + 2 ^ 32 * (j + 1)) else s.getMem a := by
       have vZ := (congrArg (fun a => safeAccessValid (a + 16#64) 8) z2).trans ((congrArg (fun a => safeAccessValid a 8) (ad8 _ 16)).trans (ok (x := T.eb i + 24 * z + 16) (by omega) (by omega)))

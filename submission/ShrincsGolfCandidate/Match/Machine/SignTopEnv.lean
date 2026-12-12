@@ -7,7 +7,7 @@ import ShrincsGolfCandidate.Match.Machine.CodeWDigB
 namespace ShrincsGolfCandidate.S2769.Machine.SgTop
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
-open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
+open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
 open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
@@ -38,7 +38,7 @@ theorem sbind {image : Image} {s : MachineState} {α β : Type} {p : OracleComp 
 
 /-! ### Blocks of the main program -/
 
-def sgMainIdx (i : Nat) : Nat := i - (if 28 < i then 1 else 0) - (if 32 < i then 1 else 0) + (if 65 < i then 41 else 0) + (if 100 < i then 98 else 0) - 1 - (if 132 < i then 3 else 0) + (if 133 < i then 165 else 0)
+def sgMainIdx (i : Nat) : Nat := i - (if 28 < i then 1 else 0) - (if 32 < i then 1 else 0)
 
 /-- Instruction index in R3 `CODE_sg_start` (159 words). -/
 def mIdx (i : Nat) : Nat :=
@@ -47,16 +47,16 @@ def mIdx (i : Nat) : Nat :=
   else if i < 90 then i - 10
   else if i < 100 then i - 13
   else if i < 135 then i - 17
-  else if i < 149 then i - 23
-  else if i < 160 then i - 28
+  else if i < 149 then i - 21
+  else if i < 160 then i - 26
   else i - 27)
 
 /-- Address of R2-indexed instruction `i`. -/
-abbrev mP (i : Nat) : Word := SG_PC_sg_start + BitVec.ofNat 64 (4 * mIdx i)
+abbrev mP (i : Nat) : Word := 0x1000#64 + BitVec.ofNat 64 (4 * mIdx i)
 abbrev mC (i n : Nat) : List (BitVec 32) := (CODE_sg_start.drop (mIdx i)).take n
 
 /-- Address of raw R3-indexed instruction `i`. -/
-abbrev rawMP (i : Nat) : Word := SG_PC_sg_start + BitVec.ofNat 64 (4 * sgMainIdx i)
+abbrev rawMP (i : Nat) : Word := 0x1000#64 + BitVec.ofNat 64 (4 * sgMainIdx i)
 abbrev rawMC (i n : Nat) : List (BitVec 32) := (CODE_sg_start.drop (sgMainIdx i)).take n
 
 theorem m_steps (i n : Nat) {r : Result} (h : symRun {} (mC i n) (mP i) 60 = some r) (hin : mIdx i + n ≤ CODE_sg_start.length) (s : MachineState)
@@ -177,7 +177,7 @@ theorem Fixed.frame {s t : MachineState} {seed : BitVec 128} {msg : Message} {t3
     rw [bv_ofNat_add] at this ⊢
     exact (e _ (by omega) (by unfold Prot; omega)).trans this
   · have h1 : dpA l = 0x28000 ∨ dpA l = 0x10000 := by unfold dpA; split <;> simp
-    have h2 : htV l ≤ 445 := by interval_cases l <;> decide
+    have h2 : htV l ≤ 444 := by interval_cases l <;> decide
     exact (e _ (by omega) (by unfold Prot; omega)).trans (h.dp l hl k hk x hx)
   · obtain ⟨a, b, c, d⟩ := h.top
     exact ⟨(hm _ (by decide)).trans a, (hm _ (by decide)).trans b, ⟨(hm _ (by decide)).trans c.1, (hm _ (by decide)).trans c.2⟩,
@@ -236,7 +236,7 @@ theorem BufAt.frame {s t : MachineState} {msg : Message} (h : BufAt s msg) (hm :
 
 /-! ### Numbers -/
 
-/-- Salt number `i`. -/
+/-- MRVal number `i`. -/
 theorem rAt_words (r0 : MRVal) (i : Nat) (hi : i < 2 ^ 64) :
     let lo : Word := BitVec.ofNat 64 (r0.toNat % 2 ^ 64) + BitVec.ofNat 64 i
     lo = (rAtM r0 i).extractLsb' 0 64 ∧ ((BitVec.ofNat 64 (r0.toNat / 2 ^ 64) + (if lo.ult (BitVec.ofNat 64 (r0.toNat % 2 ^ 64)) then 1#64 else 0#64)) <<< SALT_SH) >>> SALT_SH =

@@ -123,6 +123,38 @@ theorem unrankCw_spec12_psteps {image : Image} {P : Word → Prop} {b : Word} (h
       t.getReg .x12 = ADDR_BGS_DIGS :=
   Dig.unrankCw_run_psteps hc hP s hpc htp r k hr hk hro ha0 ha1 ha2
 
+/-- `check_hmsgV` decides `dgOK`; a failing test goes on at `b + 0xfffffffffffffd6c#64`. -/
+theorem checkHmsgV_spec {image : Image} {b : Word} (hc : CodeAt image b CodeW.Dig.M.CODE_check_hmsgV) (s : MachineState) (hpc : s.pc = b)
+    (hgp : s.getReg .x3 = 0x1000#64) (htp : s.getReg .x4 = 0x1000000#64)
+    (ans : BitVec 256) (hro : RodataAt s) (hout : HoutAt s ans) :
+    ∃ t k cyc, k ≤ 50 ∧ cyc ≤ 63 ∧ Steps image s k cyc t ∧ RegsPreserved leafClob s t ∧ MemEqOutside [] s t ∧
+      match decodeHMsg ans with
+      | none => t.pc = b + 0xfffffffffffffd6c#64
+      | some (gd, carry) => t.pc = b + BitVec.ofNat 64 (4 * 40) ∧ t.getReg .x11 = BitVec.ofNat 64 carry ∧ t.getReg .x12 = BitVec.ofNat 64 gd.pos.lf3.val ∧
+          t.getReg .x13 = BitVec.ofNat 64 gd.pos.lf2.val := by
+  obtain ⟨t, k, cyc, h1, h2, h3, h4, h5, h6⟩ := CodeW.Dig.M.checkHmsgV_run hc s hpc hgp htp ans (constAt_of hro) hout
+  refine ⟨t, k, cyc, h1, h2, h3, h4, h5, ?_⟩
+  rw [decodeHMsg_eq]
+  rcases hd : CodeW.Dig.dec CodeW.Dig.ok60 ans with _ | ⟨g, c⟩ <;> rw [hd] at h6
+  · exact h6
+  · exact h6
+
+/-- `check_hmsgS` decides `dgOK`; a failing test goes on at `b + 0xe8#64`. -/
+theorem checkHmsgS_spec {image : Image} {b : Word} (hc : CodeAt image b CodeW.Dig.M.CODE_check_hmsgS) (s : MachineState) (hpc : s.pc = b)
+    (hgp : s.getReg .x3 = 0x1000#64) (htp : s.getReg .x4 = 0x1000000#64)
+    (ans : BitVec 256) (hro : RodataAt s) (hout : HoutAt s ans) :
+    ∃ t k cyc, k ≤ 50 ∧ cyc ≤ 63 ∧ Steps image s k cyc t ∧ RegsPreserved leafClob s t ∧ MemEqOutside [] s t ∧
+      match decodeHMsg ans with
+      | none => t.pc = b + 0xe8#64
+      | some (gd, carry) => t.pc = b + BitVec.ofNat 64 (4 * 41) ∧ t.getReg .x10 = 1#64 ∧ t.getReg .x11 = BitVec.ofNat 64 carry ∧ t.getReg .x12 = BitVec.ofNat 64 gd.pos.lf3.val ∧
+          t.getReg .x13 = BitVec.ofNat 64 gd.pos.lf2.val := by
+  obtain ⟨t, k, cyc, h1, h2, h3, h4, h5, h6⟩ := CodeW.Dig.M.checkHmsgS_run hc s hpc hgp htp ans (constAt_of hro) hout
+  refine ⟨t, k, cyc, h1, h2, h3, h4, h5, ?_⟩
+  rw [decodeHMsg_eq]
+  rcases hd : CodeW.Dig.dec CodeW.Dig.ok60 ans with _ | ⟨g, c⟩ <;> rw [hd] at h6
+  · exact h6
+  · exact h6
+
 theorem checkHmsg_specI {image : Image} {b : Word} (hc : CodeAt image b CodeW.Dig.M.CODE_check_hmsgI) (s : MachineState) (hpc : s.pc = b)
     (hgp : s.getReg .x3 = 0x1000#64) (htp : s.getReg .x4 = 0x1000000#64) (ans : BitVec 256) (hro : RodataAt s) (hout : HoutAt s ans) :
     ∃ t k cyc, k ≤ 50 ∧ cyc ≤ 63 ∧ Steps image s k cyc t ∧ (t.pc = b + BitVec.ofNat 64 (4 * 42) ∧ RegsPreserved leafClob s t ∧ MemEqOutside [] s t) ∧

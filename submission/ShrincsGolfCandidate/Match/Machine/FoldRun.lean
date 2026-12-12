@@ -397,7 +397,7 @@ private theorem fv_c1 {image : Image} {b : Word} (hc : CodeAt image b CODE_fold_
     (h28 : s.getReg .x28 = BitVec.ofNat 64 d1) (h10 : s.getReg .x10 = BitVec.ofNat 64 d2)
     (h29 : s.getReg .x29 = 3#64) (h30 : s.getReg .x30 = BitVec.ofNat 64 (m - 3)) :
     ∃ u k, k ≤ 3 ∧ Steps image s k k u ∧ RegsPreserved [] s u ∧ (∀ a, u.getMem a = s.getMem a) ∧
-      u.pc = b + (if 3 ≤ d0 ∨ m - 3 ≤ d2 ∨ m ≤ d1 then BitVec.ofNat 64 (4 * 10) else 0xfffffffffffff604#64) := by
+      u.pc = b + (if 3 ≤ d0 ∨ m - 3 ≤ d2 ∨ m ≤ d1 then BitVec.ofNat 64 (4 * 10) else 0xfffffffffffff610#64) := by
   have hst1 := symRun_reloc fvC1aS (by rfl) (show CodeAt image _ fvC1a by simpa [fvC1a] using CodeAt.sub hc 7 1 (by decide)) s hpc (by simp [Result.obligs, fvC1aS.res, Oblig.all])
   set u1 := fvC1aS.res.st.toState s (fvC1aS.res.pc.eval s + ((b + BitVec.ofNat 64 (4 * 7)) - 0x1000#64)) with hu1
   have hr1 : RegsPreserved [] s u1 := SymState.regsPreserved rfl s _
@@ -440,7 +440,7 @@ private theorem fv_c2 {image : Image} {b : Word} (hc : CodeAt image b CODE_fold_
     (h28 : s.getReg .x28 = BitVec.ofNat 64 d1) (h10 : s.getReg .x10 = BitVec.ofNat 64 d2)
     (h29 : s.getReg .x29 = 3#64) :
     ∃ u k, k ≤ 4 ∧ Steps image s k k u ∧ RegsPreserved [.x5] s u ∧ (∀ a, u.getMem a = s.getMem a) ∧
-      u.pc = b + (if 3 ≤ d1 ∨ 6 ≤ d0 ∨ m ≤ d2 then BitVec.ofNat 64 (4 * 14) else 0xfffffffffffff604#64) := by
+      u.pc = b + (if 3 ≤ d1 ∨ 6 ≤ d0 ∨ m ≤ d2 then BitVec.ofNat 64 (4 * 14) else 0xfffffffffffff610#64) := by
   have hst1 := symRun_reloc fvC2aS (by rfl) (show CodeAt image _ fvC2a by simpa [fvC2a] using CodeAt.sub hc 10 1 (by decide)) s hpc (by simp [Result.obligs, fvC2aS.res, Oblig.all])
   set u1 := fvC2aS.res.st.toState s (fvC2aS.res.pc.eval s + ((b + BitVec.ofNat 64 (4 * 10)) - 0x1000#64)) with hu1
   have hr1 : RegsPreserved [.x5] s u1 := SymState.regsPreserved rfl s _
@@ -483,7 +483,7 @@ private theorem fv_c3 {image : Image} {b : Word} (hc : CodeAt image b CODE_fold_
     (h28 : s.getReg .x28 = BitVec.ofNat 64 d1) (h10 : s.getReg .x10 = BitVec.ofNat 64 d2)
     (h30 : s.getReg .x30 = BitVec.ofNat 64 (m - 3)) :
     ∃ u k, k ≤ 4 ∧ Steps image s k k u ∧ RegsPreserved [.x5] s u ∧ (∀ a, u.getMem a = s.getMem a) ∧
-      u.pc = b + (if m - 6 ≤ d2 ∨ m - 3 ≤ d1 ∨ m ≤ d0 then 72#64 else 0xfffffffffffff604#64) := by
+      u.pc = b + (if m - 6 ≤ d2 ∨ m - 3 ≤ d1 ∨ m ≤ d0 then 72#64 else 0xfffffffffffff610#64) := by
   have hm6 : (BitVec.ofNat 64 m + 0xfffffffffffffffa#64 : Word) = BitVec.ofNat 64 (m - 6) := by rcases hm with rfl | rfl <;> decide
   have hst1 := symRun_reloc fvC3aS (by rfl) (show CodeAt image _ fvC3a by simpa [fvC3a] using CodeAt.sub hc 14 2 (by decide)) s hpc (by simp [Result.obligs, fvC3aS.res, Oblig.all])
   set u1 := fvC3aS.res.st.toState s (fvC3aS.res.pc.eval s + ((b + BitVec.ofNat 64 (4 * 14)) - 0x1000#64)) with hu1

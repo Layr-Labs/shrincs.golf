@@ -46,8 +46,8 @@ abbrev cut (i n : Nat) : List (BitVec 32) := (CODE_path_slotsI.drop i).take n
 set_option maxRecDepth 20000 in
 /-- `path_slots` is inline in `vf_start` (words 179..229). -/
 theorem codeAt_VF_path_slots : CodeAt verifyImage VF_PC_path_slots CODE_path_slotsI := by
-  have h := ShrincsGolfCandidate.S2795.Machine.Base.CodeAt.sub codeAt_VF_vf_start 179 51 (by decide)
-  rw [show ((CODE_vf_start.drop 1).drop 179).take 51 = CODE_path_slotsI by decide +kernel] at h
+  have h := ShrincsGolfCandidate.S2795.Machine.Base.CodeAt.sub codeAt_VF_vf_start 176 51 (by decide)
+  rw [show ((CODE_vf_start.drop 1).drop 176).take 51 = CODE_path_slotsI by decide +kernel] at h
   exact h
 
 theorem blk {cfg : Config} {k n fuel : Nat} {r : Result} (hrun : symRun cfg (cut k n) (PS k) fuel = some r) (h : k + n ≤ 51) (s : MachineState) (hpc : s.pc = PS k) (ho : r.obligs s) :

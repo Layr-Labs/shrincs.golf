@@ -116,7 +116,7 @@ on at `b + 0xfffffffffffffce4#64` (back in `ht_verify`) when the rule holds and 
 (below the code, where no instruction can be fetched) when it does not. -/
 def FoldOkV (image : Image) (b : Word) : Prop :=
   ∀ (s : MachineState) (l : Nat) (ds : List Nat), s.pc = b → s.getReg .x3 = 0x1000#64 → l < 4 → s.getReg .x10 = BitVec.ofNat 64 (htL l) → s.getReg .x5 = s.getReg .x10 <<< 3 → WDigs s ds (htL l) → (∀ c < htL l, ds.getD c 0 < 2 ^ 64) →
-    ∃ t k, k ≤ 18 ∧ Steps image s k k t ∧ t.pc = b + (if FoldOK l ds then 72#64 else 0xfffffffffffff604#64) ∧
+    ∃ t k, k ≤ 18 ∧ Steps image s k k t ∧ t.pc = b + (if FoldOK l ds then 72#64 else 0xfffffffffffff610#64) ∧
       RegsPreserved [.x5, .x6, .x7, .x10, .x28, .x29, .x30] s t ∧ ∀ a, t.getMem a = s.getMem a
 
 end ShrincsGolfCandidate.S2769.Machine

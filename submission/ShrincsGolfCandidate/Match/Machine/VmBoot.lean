@@ -18,7 +18,7 @@ set_option maxRecDepth 8000
 set_option maxHeartbeats 1200000
 set_option linter.unusedSimpArgs false
 
-private theorem vmKgData_len : vmKgData.length = 2198 := emuKeygen_dataLen
+private theorem vmKgData_len : vmKgData.length = 2195 := emuKeygen_dataLen
 
 /-! ### Initial states -/
 
@@ -386,7 +386,7 @@ theorem uops_slot_ne_outside (idx : Nat) (hi : idx < N_UOPS) {a : Word}
 theorem uops_slot_ne_blob (idx : Nat) (hi : idx < N_UOPS) (k : Nat) (hk : k < vmKgData.length) :
     alignToDword (BitVec.ofNat 64 (VM_DATA_BASE + k)) ≠ VM_UOPS + BitVec.ofNat 64 (8 * idx) := by
   intro h
-  have hlen : vmKgData.length = 2198 := vmKgData_len
+  have hlen : vmKgData.length = 2195 := vmKgData_len
   have h1 := alignToDword_toNat (BitVec.ofNat 64 (VM_DATA_BASE + k))
   have h2 := congrArg BitVec.toNat h
   simp only [VM_DATA_BASE, VM_UOPS, N_UOPS, BitVec.toNat_add, BitVec.toNat_ofNat] at h1 h2 hi
@@ -2329,14 +2329,9 @@ private theorem writeBytesAsWords_mem_only :
 private theorem writeBytesAsWords_kgData_mem_only (s : MachineState) (a : Word)
     (hne : ∀ j < 25, a ≠ 0xffff30#64 + BitVec.ofNat 64 (8 * j)) :
     (s.writeBytesAsWords 0xffff30#64 kgData).getMem a = s.getMem a := by
-  have hlen : kgData.length = 198 := by decide +kernel
+  have hlen : kgData.length = 195 := by decide +kernel
   have hsplit : kgData = kgData.take 192 ++ kgData.drop 192 := (List.take_append_drop 192 kgData).symm
-  have hdrop_len : (kgData.drop 192).length = 6 := by simp [hlen]
-  obtain ⟨b0, b1, b2, b3, b4, b5, hdrop⟩ : ∃ b0 b1 b2 b3 b4 b5, kgData.drop 192 = [b0, b1, b2, b3, b4, b5] := by
-    match hd : kgData.drop 192 with
-    | [b0, b1, b2, b3, b4, b5] => exact ⟨b0, b1, b2, b3, b4, b5, rfl⟩
-    | [] | [_] | [_, _] | [_, _, _] | [_, _, _, _] | [_, _, _, _, _] | _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ =>
-      simp [hd] at hdrop_len
+  have hdrop : kgData.drop 192 = [0x80#8, 0x80#8, 0x80#8] := by decide +kernel
   rw [hsplit, writeBytesAsWords_append_mul8 24 s 0xffff30#64 (kgData.take 192) (kgData.drop 192) (by simp [hlen]),
       hdrop, MachineState.writeBytesAsWords]
   simp only [List.take, List.drop, writeBytesAsWords_nil]

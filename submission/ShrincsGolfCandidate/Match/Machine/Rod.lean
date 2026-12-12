@@ -113,15 +113,15 @@ theorem vf_data_tabs : VfTabsAt (RodInit.dataSt RO_R0 vfRawData) := by
       show 8 * (688 + i) - 256 - 256 - 256 - 4480 - 256 = 8 * i by omega]
     exact ro_words i hi
 
-theorem boot_len : bootData.length = 538 := by decide +kernel
+theorem boot_len : bootData.length = 536 := by decide +kernel
 
-/-- The `vfData` stream at `0xfffe6e` (396 bytes: 220 bytes of `Rodec` + 176 bytes of `NibbleTail`). -/
+/-- The `vfData` stream at `0xfffe6e` (394 bytes: 218 bytes of `Rodec` + 176 bytes of `NibbleTail`). -/
 def LebAt (s : MachineState) : Prop :=
-  ∀ i < 396, s.getByte (BitVec.ofNat 64 (0xfffe6e + i)) = vfData.getD i 0#8
+  ∀ i < 394, s.getByte (BitVec.ofNat 64 (0xfffe6e + i)) = vfData.getD i 0#8
 
-/-- The compressed verifier boot stream at `0xfffde0`: 142 bytes of packed FTS tables then 396 bytes of `vfData`. -/
+/-- The compressed verifier boot stream at `0xfffde0`: 142 bytes of packed FTS tables then 394 bytes of `vfData`. -/
 def BootAt (s : MachineState) : Prop :=
-  ∀ i < 538, s.getByte (BitVec.ofNat 64 (0xfffde0 + i)) = bootData.getD i 0#8
+  ∀ i < 536, s.getByte (BitVec.ofNat 64 (0xfffde0 + i)) = bootData.getD i 0#8
 
 theorem BootAt.of_getMem_eq {s t : MachineState} (h : BootAt s) (heq : ∀ a : Word, 0xfffde0 ≤ a.toNat → t.getMem a = s.getMem a) : BootAt t := by
   intro i hi
@@ -168,7 +168,7 @@ theorem verify_init (msg : Message) (pk : PublicKey) (sig : Sig) : let s := init
   · rw [m, m3 _ (.inr (by omega)), m2 _ (by omega), m1 _ (by omega)]
   · unfold RO_R0 at h'
     rw [m, m3 _ (.inr (by omega)), m2 _ (by omega), m1 _ (by omega)]
-    exact RodInit.data_zero 0xfffde0 538 _ _ boot_len (by decide) (by omega)
+    exact RodInit.data_zero 0xfffde0 536 _ _ boot_len (by decide) (by omega)
 
 /-- The word before the match tables is zero before the verifier boots. -/
 theorem verify_boot_copy_zero (msg : Message) (pk : PublicKey) (sig : Sig) :
@@ -177,6 +177,6 @@ theorem verify_boot_copy_zero (msg : Message) (pk : PublicKey) (sig : Sig) :
     RodInit.load_ne _ 80 2757 _ _ (RodInit.len_bytes sig) (by decide) (.inr (by decide)),
     RodInit.load_ne _ 32 16 _ _ (RodInit.len_bytes pk) (by decide) (.inr (by decide)),
     RodInit.load_ne _ 48 32 _ _ (RodInit.len_bytes msg) (by decide) (.inr (by decide))]
-  exact RodInit.data_zero 0xfffde0 538 _ _ boot_len (by decide) (by decide)
+  exact RodInit.data_zero 0xfffde0 536 _ _ boot_len (by decide) (by decide)
 
 end ShrincsGolfCandidate.S2769.Machine

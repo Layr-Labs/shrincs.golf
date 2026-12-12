@@ -163,14 +163,14 @@ theorem car_start {s0 : MachineState} {sp : Nat} (hsp : 0x200000 ≤ sp ∧ sp <
   · simp only [Result.toState_getReg, rA.res, RegFile.get, E.eval, BinOp.eval, h.s3]; rfl
 
 /-- One complete carried-row iteration, including the loop back edge. -/
-theorem rowRecipeCarry_run (s : MachineState) (pc : s.pc = 0x123c#64)
+theorem rowRecipeCarry_run (s : MachineState) (pc : s.pc = 0x121c#64)
     (sig : Sig) (raw : readBuffer s 80 S_BYTES = sig) (p : Nat)
     (fit : 80 ≤ p ∧ p + 13 ≤ 2837) (cursor : s.getReg .x8 = BitVec.ofNat 64 p)
     (shift : s.getReg .x26 = 40#64) (readOk : accessValid (s.getReg .x23) 8 = true)
     (lowOk : accessValid (s.getReg .x20) 8 = true) (highOk : accessValid (s.getReg .x20 + 8#64) 8 = true)
     (disjoint : 2856 ≤ (s.getReg .x20).toNat) (separate : s.getReg .x23 ≠ s.getReg .x20) :
     ∃ t, Go 100 s t ∧
-      t.pc = (if (s.getReg .x20 + 16#64).ult (s.getReg .x18) then 0x123c#64 else 0x124c#64) ∧
+      t.pc = (if (s.getReg .x20 + 16#64).ult (s.getReg .x18) then 0x121c#64 else 0x122c#64) ∧
       t.getReg .x8 = BitVec.ofNat 64 (p + 13) ∧ t.getReg .x20 = s.getReg .x20 + 16#64 ∧
       t.getReg .x23 = s.getReg .x23 + 8#64 ∧ t.getReg .x26 = 40#64 ∧
       RegsPreserved ([.x20, .x23, .x25] ++ recipeClob) s t ∧
@@ -188,7 +188,7 @@ theorem rowRecipeCarry_run (s : MachineState) (pc : s.pc = 0x123c#64)
       (by rw [x23]; exact readOk) (by rw [x20]; exact lowOk)
       (by rw [x20]; exact highOk) (by rw [x20]; exact disjoint)
       (by rw [x23, x20]; exact separate)
-  have nextPC : u.pc = 0x1240#64 := by
+  have nextPC : u.pc = 0x1220#64 := by
     rw [upc]
     simp [j, Result.toState_getReg, carryRowCall.res, RegFile.get, E.eval]
   let t := carryRowNext.res.toState u
@@ -202,7 +202,7 @@ theorem rowRecipeCarry_run (s : MachineState) (pc : s.pc = 0x123c#64)
   have keep := firstKeep.trans tkeep (c := [.x20, .x23, .x25] ++ recipeClob) (by decide) (by decide)
   refine ⟨t, ((call.trans (show Go 96 j u from ⟨k, c, hk, hc, row⟩)).trans back).mono (by decide),
     ?_, (tkeep _ (by decide)).trans ucur, ?_, ?_, (tkeep _ (by decide)).trans ((kept _ (by decide)).trans shift), keep, ?_⟩
-  · change (if (u.getReg .x20 + 16#64).ult (u.getReg .x18) then 0x123c#64 else 0x124c#64) = _
+  · change (if (u.getReg .x20 + 16#64).ult (u.getReg .x18) then 0x121c#64 else 0x122c#64) = _
     rw [keep20, keep18]
   · change u.getReg .x20 + 16#64 = _
     rw [keep20]
@@ -293,7 +293,7 @@ shrincs_block zA := symRun {} (ucut 36 2) (PU 36) 29
 
 /-- The test reads limb 0, which is 0 exactly when the number is below the product of the radices. -/
 theorem test_run {s0 : MachineState} {sp : Nat} (hsp : 0x200000 ≤ sp ∧ sp < 2 ^ 64) {sig : Sig} (s : MachineState) (h : TriI s0 sp sig (smallN sig) 56 s) :
-    ∃ t, Go 2 s t ∧ t.pc = (if smallN sig < smallRad.prod then PU 38 else 0xffc#64) ∧ MidI s0 sp sig (smallN sig) t := by
+    ∃ t, Go 2 s t ∧ t.pc = (if smallN sig < smallRad.prod then PU 38 else 0xfdc#64) ∧ MidI s0 sp sig (smallN sig) t := by
   have g := go_sym zA 2 (by decide) (by decide) s h.pc (by
     simp only [Result.obligs, zA.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h.s3, and_true]; decide)
   have k1 : RegsPreserved [.x6] s (zA.res.toState s) := SymState.regsPreserved (by decide) s _

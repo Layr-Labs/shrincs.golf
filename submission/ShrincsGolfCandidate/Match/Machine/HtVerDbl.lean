@@ -307,7 +307,7 @@ theorem rad_stub {s : MachineState} {l V : Nat} (hl : l < 4) (hV : V < 2 ^ 128)
     (hpc : s.pc = pcv 67) (h9 : s.getReg .x9 = BitVec.ofNat 64 (0xfffa70 + 128 * l))
     (hrow : s.getMem (BitVec.ofNat 64 (0xfffa70 + 128 * l + 8 * 15)) = BitVec.ofNat 64 (dblN l))
     (h31 : s.getReg .x31 = BitVec.ofNat 64 (V / 2 ^ 64)) :
-    ∃ t, Steps verifyImage s 6 6 t ∧ t.pc = (if V < LEAF_RADIX l then pcv 70 else 0xffc#64) ∧
+    ∃ t, Steps verifyImage s 6 6 t ∧ t.pc = (if V < LEAF_RADIX l then pcv 70 else 0xfdc#64) ∧
       RegsPreserved [.x28, .x29] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have hv : accessValid (BitVec.ofNat 64 (0xfffa70 + 128 * l) + 120#64) 8 = true := by
     rw [bv_ofNat_add]; exact ofNat_valid (by omega) (by omega)
@@ -327,7 +327,7 @@ theorem rad_stub {s : MachineState} {l V : Nat} (hl : l < 4) (hV : V < 2 ^ 128)
       exact ⟨55, rfl, by rw [leafRadix_eq, show leafLo l = 119 by simp [leafLo, hd]]⟩
   obtain ⟨k, hword, hrad⟩ := hshift
   change (if (!BitVec.ult (s.getReg .x31 >>> ((56#64 - s.getMem (s.getReg .x9 + 120#64)).toNat % 64)) 135#64) = true
-    then 0xffc#64 else pcv 70) = _
+    then 0xfdc#64 else pcv 70) = _
   rw [hword, hi_ltk k hV, hrad]
   by_cases h : V < LEAF_RADIX l <;> simp [h]
 

@@ -15,7 +15,7 @@ private theorem rowRecipeAt : CodeAt verifyImage 0x1000#64 verifyCode :=
   ⟨by decide, by decide, by decide +kernel, List.prefix_rfl⟩
 
 private def rowRecipeBootExitWords : List (BitVec 32) := [0x4f018113#32, 0x000011b7#32]
-shrincs_block rowRecipeBootExit := symRun {} rowRecipeBootExitWords 0x10f8#64 2
+shrincs_block rowRecipeBootExit := symRun {} rowRecipeBootExitWords 0x10d8#64 2
 
 private theorem rowRecipeMtAt : CodeAt verifyImage 0x1000#64 MtExpand.words := by
   have cut := CodeAt.sub rowRecipeAt 0 29 (by decide +kernel)
@@ -23,23 +23,23 @@ private theorem rowRecipeMtAt : CodeAt verifyImage 0x1000#64 MtExpand.words := b
   rwa [words] at cut
 
 private theorem rowRecipeRodAt : CodeAt verifyImage 0x1074#64 Rodec.rodecCode := by
-  have cut := CodeAt.sub rowRecipeAt 29 19 (by decide +kernel)
-  have words : (verifyCode.drop 29).take 19 = Rodec.rodecCode := by decide +kernel
+  have cut := CodeAt.sub rowRecipeAt 29 13 (by decide +kernel)
+  have words : (verifyCode.drop 29).take 13 = Rodec.rodecCode := by decide +kernel
   rwa [words] at cut
 
-private theorem rowRecipeLzAt : CodeAt verifyImage 0x10c0#64 NibbleTail.vfWords := by
-  have cut := CodeAt.sub rowRecipeAt 48 14 (by decide +kernel)
-  have words : (verifyCode.drop 48).take 14 = NibbleTail.vfWords := by decide +kernel
+private theorem rowRecipeLzAt : CodeAt verifyImage 0x10a8#64 NibbleTail.vfWords := by
+  have cut := CodeAt.sub rowRecipeAt 42 12 (by decide +kernel)
+  have words : (verifyCode.drop 42).take 12 = NibbleTail.vfWords := by decide +kernel
   rwa [words] at cut
 
-private theorem rowRecipeBootExitAt : CodeAt verifyImage 0x10f8#64 rowRecipeBootExitWords := by
-  have cut := CodeAt.sub rowRecipeAt 62 2 (by decide +kernel)
-  have words : (verifyCode.drop 62).take 2 = rowRecipeBootExitWords := by decide +kernel
+private theorem rowRecipeBootExitAt : CodeAt verifyImage 0x10d8#64 rowRecipeBootExitWords := by
+  have cut := CodeAt.sub rowRecipeAt 54 2 (by decide +kernel)
+  have words : (verifyCode.drop 54).take 2 = rowRecipeBootExitWords := by decide +kernel
   rwa [words] at cut
 
 /-- The relocated boot starts directly at 0x1000 and falls through to unpacking. -/
 theorem vf_rodec (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0xfffde0#64) (hin : BootAt s) (hzero : s.getMem 0xfff968#64 = 0#64) :
-    ∃ t, Steps verifyImage s 13737 13737 t ∧ t.pc = VF_PC_unpack_sig ∧
+    ∃ t, Steps verifyImage s 13515 13515 t ∧ t.pc = VF_PC_unpack_sig ∧
       t.getReg .x1 = s.getReg .x1 ∧ t.getReg .x2 = BitVec.ofNat 64 RO_R0 ∧
       t.getReg .x3 = 0x1000#64 ∧ t.getReg .x4 = 0x1000000#64 ∧ VfTabsAt t ∧
       (∀ a : Word, a.toNat < RO_R0 → t.getMem a = s.getMem a) ∧
@@ -47,15 +47,15 @@ theorem vf_rodec (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2
   obtain ⟨z, hz, zpc, zsp, z6, z4, z3, z29, hleb, zr0, zr1, zr14, zmt, zm, zr⟩ :=
     MtExpand.run rowRecipeMtAt s hpc hsp hin
   obtain ⟨s2, h2, s2pc, s2sp, s2dst, mainWords, mainMem, mainRegs⟩ :=
-    rd_run rowRecipeRodAt 0xfffe6e (by decide) (by decide) z (zpc.trans (by decide)) zsp z6 z4 z29
+    Rodec.rd_run rowRecipeRodAt 0xfffe6e (by decide) (by decide) z (zpc.trans (by decide)) zsp z6 z4
       ( (zm _ (.inr (.inl (by decide)))).trans hzero)
       (fun i hi => hleb i (by omega))
-  have htail_src : ∀ j < 176, s2.getByte (BitVec.ofNat 64 (0xffff4a + j)) = NibbleTail.lzData j := by
+  have htail_src : ∀ j < 176, s2.getByte (BitVec.ofNat 64 (0xffff48 + j)) = NibbleTail.lzData j := by
     intro j hj
-    have hkeep : s2.getByte (BitVec.ofNat 64 (0xffff4a + j)) = z.getByte (BitVec.ofNat 64 (0xffff4a + j)) := by
+    have hkeep : s2.getByte (BitVec.ofNat 64 (0xffff48 + j)) = z.getByte (BitVec.ofNat 64 (0xffff48 + j)) := by
       unfold MachineState.getByte
       rw [mainMem _ (.inr (by rw [alignToDword_toNat, bv_ofNat_toNat_of_lt (by omega)]; omega))]
-    rw [hkeep, show 0xffff4a + j = 0xfffe6e + (220 + j) by omega, hleb (220 + j) (by omega)]; rfl
+    rw [hkeep, show 0xffff48 + j = 0xfffe6e + (218 + j) by omega, hleb (218 + j) (by omega)]; rfl
   have hpre : ∀ m < 712, s2.getByte (BitVec.ofNat 64 (0xfffa70 + m)) = NibbleTail.roByte m := by
     intro m hm
     have hdw := mainWords (m / 8) (by omega)
@@ -66,7 +66,7 @@ theorem vf_rodec (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2
       unfold byteOffset; rw [BitVec.toNat_and, bv_ofNat_toNat_of_lt (by omega), show (7#64 : Word).toNat = 2 ^ 3 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]; omega
     rw [hal, hbo, hdw]
   have hs2x4 : s2.getReg .x4 = 0x1000000#64 := (mainRegs .x4 (by decide)).trans z4
-  obtain ⟨u, hrun, up, ur, uRo, um⟩ := NibbleTail.run_vf rowRecipeLzAt 0xffff4a (by decide) (by decide) s2
+  obtain ⟨u, hrun, up, ur, uRo, um⟩ := NibbleTail.run_vf rowRecipeLzAt 0xffff48 (by decide) (by decide) s2
     (s2pc.trans (by decide)) s2sp s2dst hs2x4 htail_src hpre
   have hx := symRun_sound rowRecipeBootExit rowRecipeBootExitAt u (up.trans (by decide)) trivial
   set t := rowRecipeBootExit.res.toState u

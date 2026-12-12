@@ -57,8 +57,8 @@ theorem finish {s : MachineState} {α : Type} {ideal : OracleComp HashSpec α} {
     apply ExecSim.pure
     simpa [Execution.charge] using hr
 
-/-- Every failed check branches to `0xffc`, below the first instruction. -/
-theorem fail_run (s : MachineState) (hpc : s.pc = 0xffc#64) : Sim s (pure false) 0 0 Done :=
+/-- Every failed check branches to `0xfdc`, below the first instruction. -/
+theorem fail_run (s : MachineState) (hpc : s.pc = 0xfdc#64) : Sim s (pure false) 0 0 Done :=
   Sim.pure (.inr ⟨by unfold fetch; rw [hpc]; exact if_neg (by decide), rfl⟩)
 
 theorem beq_two {k pk : PublicKey} : (k == pk) =
@@ -82,7 +82,7 @@ theorem cmp_run (s : MachineState) (hpc : s.pc = PV 241) (hgp : s.getReg .x3 = 0
     Sim s (pure (raw == pk)) 11 11 Done := by
   have e0 : s.getMem 4160#64 = raw.extractLsb' 0 64 := hh.1
   have e1 : s.getMem 4168#64 = raw.extractLsb' 64 64 := hh.2
-  have p1 : (v86.res.toState s).pc = if (s.getMem 4160#64 != s.getMem 32#64) then 0xffc#64 else PV 244 := by
+  have p1 : (v86.res.toState s).pc = if (s.getMem 4160#64 != s.getMem 32#64) then 0xfdc#64 else PV 244 := by
     simp only [Result.toState_pc, v86.res, E.eval, CmpOp.eval, Addr.eval, hgp]; rfl
   rw [e0, hk.1] at p1
   rw [beq_two]
@@ -151,7 +151,7 @@ theorem ht_run (HT : HtSpec) (s : MachineState) (hpc : s.pc = VF_PC_ht_verify) (
   have h := HT s gd p top m hpc hx3 hx4 hp hb hro hsig hgd hsl hat hdp hsp hhi hL hR hx22 hhi1 hhi2
   refine Sim.mono (n := 108621) (K := 105483) ?_ (by decide) (by decide)
   refine Sim.bind (n := 108610) (K := 105472) (n' := 11) (K' := 11)
-    (P := fun t r => match r with | none => t.pc = 0xffc#64 | some raw => t.pc = PV 241 ∧ t.getReg .x3 = 0x1000#64 ∧ PkInMem t pk ∧ KeyAt t raw)
+    (P := fun t r => match r with | none => t.pc = 0xfdc#64 | some raw => t.pc = PV 241 ∧ t.getReg .x3 = 0x1000#64 ∧ PkInMem t pk ∧ KeyAt t raw)
     (SimRun.conseq h le_rfl ?_) ?_
   · rintro t r c ⟨⟨hr, h3⟩, h4, h5⟩ _
     rw [hstk, hspn] at h3

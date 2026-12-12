@@ -232,7 +232,7 @@ theorem run {img : Image} {R : Word} (hcode : CodeAt img R words)
   have hmt_len : mtPacked.length = 142 := by decide +kernel
   have hmt_boot : ∀ i < 142, bootData.getD i 0#8 = mtPacked.getD i 0#8 := fun i hi => by
     unfold bootData; simp only [List.getD_eq_getElem?_getD, List.getElem?_append_left (by omega : i < mtPacked.length)]
-  have hvf_boot : ∀ i < 396, bootData.getD (142 + i) 0#8 = vfData.getD i 0#8 := fun i hi => by
+  have hvf_boot : ∀ i < 394, bootData.getD (142 + i) 0#8 = vfData.getD i 0#8 := fun i hi => by
     unfold bootData; simp only [List.getD_eq_getElem?_getD, List.getElem?_append_right (by omega : mtPacked.length ≤ 142 + i), hmt_len, show 142 + i - 142 = i by omega]
   have hinitC : CodeAt img R initWords := by
     have h := CodeAt.sub hcode 0 5 (by decide)

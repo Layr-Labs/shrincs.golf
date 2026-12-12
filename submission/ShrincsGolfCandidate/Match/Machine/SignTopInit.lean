@@ -20,7 +20,7 @@ set_option linter.unusedSimpArgs false
 shrincs_block t0 := symRun {} (mC 1 9) (mP 1) 60
 shrincs_block t10 := symRun {} (mC 10 1) (mP 10) 60
 shrincs_block t11 := symRun {} (mC 11 5) (mP 11) 60
-shrincs_block tSh19 := symRun {} (rawMC 285 6) (rawMP 285) 60
+shrincs_block tSh19 := symRun {} (rawMC 146 6) (rawMP 146) 60
 shrincs_block t25 := symRun {} (mC 21 3) (mP 21) 60
 shrincs_block t28 := symRun {} (mC 24 3) (mP 24) 60
 shrincs_block t36 := symRun {} (mC 32 7) (mP 32) 60
@@ -96,7 +96,7 @@ theorem mid_run (s : MachineState) (hpc : s.pc = mP 11) (hgp : s.getReg .x3 = 0x
   have s1a : Steps signImage s 5 5 (t11.res.toState s) := m_steps 11 5 t11 (by decide) s hpc (by
     simp only [Result.obligs, t11.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, htp]; decide)
   have s1b : Steps signImage (t11.res.toState s) 6 6 (tSh19.res.toState (t11.res.toState s)) :=
-    raw_m_steps 285 6 tSh19 (by decide) _ (by simp [Result.toState_pc, t11.res, E.eval]; decide) trivial
+    raw_m_steps 146 6 tSh19 (by decide) _ (by simp [Result.toState_pc, t11.res, E.eval]; decide) trivial
   have s1 : Steps signImage s 11 11 (tSh19.res.toState (t11.res.toState s)) := s1a.trans s1b
   have hH : s.getMem (s.getReg .x4 + 0xfffffffffffffca0#64) = BitVec.ofNat 64 HMSG_T := by
     rw [htp]; exact (hro 70 (by decide)).trans (by decide)
@@ -131,7 +131,7 @@ theorem mid_run (s : MachineState) (hpc : s.pc = mP 11) (hgp : s.getReg .x3 = 0x
   have s3a : Steps signImage u2 3 3 (t28.res.toState u2) := m_steps 24 3 t28 (by decide) u2 p2 (by
     simp only [Result.obligs, t28.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, r2 .x8 (by decide), x8]; decide)
   have s3b : Steps signImage (t28.res.toState u2) 6 6 (tSh19.res.toState (t28.res.toState u2)) :=
-    raw_m_steps 285 6 tSh19 (by decide) _ (by simp [Result.toState_pc, t28.res, E.eval]; decide) trivial
+    raw_m_steps 146 6 tSh19 (by decide) _ (by simp [Result.toState_pc, t28.res, E.eval]; decide) trivial
   have s3 : Steps signImage u2 9 9 (tSh19.res.toState (t28.res.toState u2)) := s3a.trans s3b
   have c0 : (tSh19.res.toState (t28.res.toState u2)).getReg .x10 = BitVec.ofNat 64 (TA t3 1) := by
     change u2.getMem (u2.getReg .x8 + 96#64) >>> 19 ||| u2.getMem (u2.getReg .x8 + 104#64) <<< 45 = _

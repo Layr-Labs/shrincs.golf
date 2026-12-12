@@ -318,8 +318,8 @@ theorem cwRun_spec (r k : Nat) (hr : r < 15) (hk : k < CodeW.plainN r) : rob (71
 theorem unrankCw_run {image : Image} {p : Word} (hc : CodeAt image p CODE_unrank_cw) (s : MachineState) (hpc : s.pc = p) (htp : s.getReg .x4 = 0x1000000#64) (r k : Nat)
     (hr : r < 15) (hk : k < CodeW.plainN r) (hro : RodataAt s) (ha0 : s.getReg .x10 = BitVec.ofNat 64 r) (ha1 : s.getReg .x11 = BitVec.ofNat 64 k)
     (ha2 : s.getReg .x12 = ADDR_BGS_DIGS) :
-    ∃ t n cyc, n ≤ 300 ∧ cyc ≤ 300 ∧ Steps image s n cyc t ∧ (t.pc = p + BitVec.ofNat 64 (4 * 24) ∧ RegsPreserved leafClob s t ∧ MemEqOutside [(0x1240, 0x1260)] s t) ∧
-      FDigs t r (CodeW.plainDigitsOf r k) ∧ t.getReg .x12 = ADDR_BGS_DIGS := by
+    ∃ t n cyc, n ≤ 300 ∧ cyc ≤ 300 ∧ Steps image s n cyc t ∧ Fallthrough (p + BitVec.ofNat 64 (4 * 24)) s t leafClob [(0x1240, 0x1260)] ∧ FDigs t r (CodeW.plainDigitsOf r k) ∧
+      t.getReg .x12 = ADDR_BGS_DIGS := by
   have hK : RODATA_LO = 0xfffa70 := rfl
   obtain ⟨hn, st, hst, hrun⟩ := cwRun_spec r k hr hk
   obtain ⟨t1, s1, v1, p1, r1, m1⟩ := plain_block hc 0 4 rfl (by decide) cwSymA cwIndA rfl rfl s (hpc.trans (BitVec.add_zero p).symm)
@@ -360,8 +360,8 @@ theorem unrankCw_run {image : Image} {p : Word} (hc : CodeAt image p CODE_unrank
   have hpos : 0 < (S2795.caps r).length := by unfold S2795.caps; split_ifs <;> simp
   obtain ⟨t6, N, hN, s6, p6, r6, hn4, w6, m6⟩ := cw_out hc r _ _ (rob_lt _) (rob_lt _) 4 0 _ k _ st hrun (by omega) t5 p5 (fun i hi => (m5 _).trans ((g4 _).trans (hro i hi))) hS
   have r07 : RegsPreserved leafClob s t6 := r04.trans r6 (by decide) (by decide)
-  refine ⟨_, _, _, ?_, ?_, ((((s1.trans s2).trans s3).trans s4).trans s5).trans s6, ⟨p6, fun r hr => r07 r hr, fun m hm => ?_⟩, fun d hd => ?_,
-    ((r6 .x12 (by decide)).trans (r04 .x12 (by decide))).trans ha2⟩
+  refine ⟨_, _, _, ?_, ?_, (((((s1.trans s2).trans s3).trans s4).trans s5).trans s6), ⟨p6, r07, fun m hm => ?_⟩, fun d hd => ?_,
+    (((r6 .x12 (by decide)).trans (r04 .x12 (by decide))).trans ha2)⟩
   · simp only [cwSymA.res, cwSymB.res]; omega
   · simp only [cwSymA.res, cwSymB.res]; omega
   · exact (m6 m hm).trans ((m5 m).trans (g4 m))

@@ -23,8 +23,8 @@ def mulmodC : List (BitVec 32) := [
   0x007fff93#32, 0x039e1f13#32, 0x01e36333#32, 0x007e5613#32, 0x01f2bf33#32, 0x41f28533#32, 0x01e33fb3#32, 0x41e305b3#32, 0x41f60633#32, 0x00008067#32]
 abbrev coefsC : List (BitVec 32) := CODE_coefs
 abbrev polyAtC : List (BitVec 32) := CODE_poly_at
-abbrev FIELD_coefs : BitVec 64 := 0xc8#64
-abbrev FIELD_poly_at : BitVec 64 := 0x1b0#64
+abbrev FIELD_coefs : BitVec 64 := 0xd8#64
+abbrev FIELD_poly_at : BitVec 64 := 0x1c0#64
 /-- Shared body pieces of `poly_at` and `coefs` (identical in KG and SG). -/
 abbrev paInitC : List (BitVec 32) := (polyAtC.drop 2).take 6
 abbrev paLoadC : List (BitVec 32) := (polyAtC.drop 8).take 3
@@ -127,9 +127,9 @@ def LeafPro (image : Image) (E : TreeEnt) : Prop :=
       (∀ r, r ≠ .x2 → r ≠ .x29 → t.getReg r = s.getReg r) ∧ MemEqOutside [(F, F + 104)] s t ∧
       Saved leafSave F s t ∧ Saved (lxL E.lx) F s t
 
-/-- [yG] Frame exit of `ht_leaf` (from body word 80 = `+0x140`). -/
+/-- [yG] Frame exit of `ht_leaf` (from body word 84 = `+0x150`). -/
 def LeafEpi (image : Image) (E : TreeEnt) : Prop :=
-  ∀ (s : MachineState) (F : Nat), s.pc = E.ht_leaf + 0x140#64 → s.getReg .x2 = BitVec.ofNat 64 F → F % 8 = 0 → F + 128 ≤ MEMORY_BYTES →
+  ∀ (s : MachineState) (F : Nat), s.pc = E.ht_leaf + 0x150#64 → s.getReg .x2 = BitVec.ofNat 64 F → F % 8 = 0 → F + 128 ≤ MEMORY_BYTES →
     ∃ t k, k ≤ 17 ∧ Steps image s k k t ∧ t.pc = t.getReg .x1 &&& ~~~1#64 ∧
       RegsPreserved (.x2 :: .x5 :: (leafSave ++ lxL E.lx).map Prod.fst) s t ∧
       (∀ a, t.getMem a = s.getMem a) ∧ t.getReg .x2 = BitVec.ofNat 64 (F + 128) ∧
@@ -170,7 +170,7 @@ end Frames
 structure FoldRuns (image : Image) (E : TreeEnt) : Prop where
   low : RunFoldLow image E.run_fold
   high : RunFoldHigh image E.run_fold
-  buf : FoldBuf image E.fold_buf
+  buf : FoldBufInline image E.fold_buf
 
 /-- A `jal zero` at `pc` that goes to `target`. -/
 def LeafJmpAt (image : Image) (pc target : BitVec 64) : Prop :=
@@ -190,9 +190,9 @@ structure TreeAt (image : Image) (E : TreeEnt) : Prop where
   ht_leaf_s2 : CodeAt image (E.ht_leaf + 0xc0#64) leafS2
   ht_leaf_c2 : CallAt image (E.ht_leaf + 0xec#64) E.run_fold
   ht_leaf_s4 : CodeAt image (E.ht_leaf + 0xf0#64) leafC4
-  ht_leaf_c5 : CallAt image (E.ht_leaf + 0x114#64) E.fold_buf
-  ht_leaf_s6 : CodeAt image (E.ht_leaf + 0x118#64) leafC5
-  ht_leaf_c4 : CallAt image (E.ht_leaf + 0x13c#64) E.dbl
+  ht_leaf_c5 : E.ht_leaf + 0x114#64 = E.fold_buf
+  ht_leaf_s6 : CodeAt image (E.ht_leaf + 0x128#64) leafC5
+  ht_leaf_c4 : CallAt image (E.ht_leaf + 0x14c#64) E.dbl
   ht_tree_s0 : CodeAt image (E.ht_tree + 0x30#64) (treeC0.drop 12)
   ht_tree_c0 : CallAt image (E.ht_tree + 0x80#64) (E.field + FIELD_coefs)
   ht_tree_s1 : CodeAt image (E.ht_tree + 0x84#64) treeC1

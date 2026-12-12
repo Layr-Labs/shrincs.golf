@@ -41,8 +41,7 @@ def PathSpec : Prop :=
   ∀ (s : MachineState) (sig : Sig) (p : ParsedSig) (gd : GoodDigest), s.pc = VF_PC_path_slots → s.getReg .x3 = 0x1000#64 → s.getReg .x4 = 0x1000000#64 →
     RodataAt s → readBuffer s 80 S_BYTES = sig → decodeSig sig = some p →
     SigInMem s p → DigMem s gd →
-    ∃ t k cyc, k ≤ 1340 ∧ cyc ≤ 1340 ∧ Steps verifyImage s k cyc t ∧ (t.pc = VF_PC_path_slots + BitVec.ofNat 64 (4 * 51) ∧ RegsPreserved leafClob s t ∧ MemEqOutside [(0x30a0, 0x3520)] s t) ∧
-      padOK gd.pos p = true ∧ SlotsInMem t gd.pos p
+    ∃ t k cyc, k ≤ 1340 ∧ cyc ≤ 1340 ∧ Steps verifyImage s k cyc t ∧ Fallthrough (VF_PC_path_slots + BitVec.ofNat 64 (4 * 51)) s t leafClob [(0x30a0, 0x3520)] ∧ padOK gd.pos p = true ∧ SlotsInMem t gd.pos p
 
 /-- `ht_verify`: the four layers. It ends at the comparison of the first two words of the last hash with the public key, or, when a
 layer fails, at the failing exit of `vf_start`. The stack pointer is not restored: nothing reads it afterwards. -/
@@ -56,6 +55,6 @@ def HtSpec : Prop :=
       (RegsPreserved (.x2 :: allClob) s t ∧ MemEqOutside [(0x1000, 0x1060), (0x1260, 0x1310), (0x1360, 0x1380), (0x1600, 0x1780), (0x3600, 0x38d0), (s.getReg .x2 |>.toNat, (s.getReg .x2 |>.toNat) + 144), stk s 208] s t) ∧ Cost c 105472 1740 ∧
       match r with
       | none => t.pc = 0xffc#64
-      | some k => t.pc = (VF_PC_vf_start + 956#64) ∧ t.getMem 0x1040#64 = k.extractLsb' 0 64 ∧ t.getMem 0x1048#64 = k.extractLsb' 64 64)
+      | some k => t.pc = (VF_PC_vf_start + 2420#64) ∧ t.getMem 0x1040#64 = k.extractLsb' 0 64 ∧ t.getMem 0x1048#64 = k.extractLsb' 64 64)
 
 end ShrincsGolfCandidate.S2769.Machine

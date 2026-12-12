@@ -28,19 +28,25 @@ theorem planted_srch {x : STree} {i : Nat} {q : Query} (hq : (callsOf t.vals (t.
   refine ⟨fun hu => ?_, fun w hu => ?_⟩ <;> simp only [keyEnc, hu, hq, Equiv.refl_apply]
 
 theorem sites : SiteAgrees (planted sk t base) t.vals := fun s => by
+  by_cases hv : s.virtual = true
+  · cases s with
+    | bgsMerge p r o x => simp only [siteAns, if_pos hv]
+    | _ => cases hv
+  have loc : keyLoc sk t (.site s) = some (t.siteQ s) := by
+    rw [keyLoc_site, if_neg hv]
   rcases siteQ_cases t s with ⟨hq, hn⟩ | ⟨m, rfl, hq⟩
-  · rw [siteAns_of_single _ _ _ fun l tree lf e => by
+  · rw [siteAns_of_single _ _ _ (Bool.eq_false_iff.mpr hv) fun l tree lf e => by
       subst e
       cases hd : DBL l.val
       · rfl
       · exact (hn ⟨⟨l, hd⟩, tree, lf⟩ rfl).elim]
-    exact planted_key sk t base (k := .site s) (congrArg some hq)
+    exact planted_key sk t base (k := .site s) (loc.trans (congrArg some hq))
   · obtain ⟨⟨l, hd⟩, tree, lf⟩ := m
     have e1 : planted sk t base (canonicalQuery t.vals (.htLeaf l tree lf)) = t (.mid ⟨⟨l, hd⟩, tree, lf⟩) := planted_key sk t base (k := .mid _) rfl
     show Scheme.Fold.leafAns (planted sk t base) l.val tree.val lf.val (planted sk t base (canonicalQuery t.vals (.htLeaf l tree lf))) = t (.site (.htLeaf l tree lf))
     rw [e1]
     simp only [Scheme.Fold.leafAns, hd, cond_true]
-    exact planted_key sk t base (k := .site _) (congrArg some hq)
+    exact planted_key sk t base (k := .site _) (loc.trans (congrArg some hq))
 
 theorem search (x : STree) (hx : x.up = none) : evalWithAnswerFn (planted sk t base) (srchM (ctxOf t.vals x) x) = pairOf (t.sr x) x := by
   refine (PkB.eval_runS _ fun i q hq => ?_).trans (PkB.search_ctx _ _ _ _ (stream (t.sr x)))
@@ -60,12 +66,12 @@ theorem word (w : WotsLeaf) (h0 : w.l.val ≠ 0) {p : VT × VT} (hp : pairU (ski
   rw [planted_U sk t base h0 _ _ (Unsent4.last_call t.vals hp).1, e, Red.decode_shiftAns w.l (Unsent4.carry_lt t.vals w), Unsent4.wordU_eq t.vals hp]
 
 theorem starts (l : Fin 4) (tree : TreeN l.val) : TreeStarts (planted sk t base) (skSeedOf sk) t.vals l tree := fun lf ci => by
-  have hg : lf.val / 4 < nGrps l.val := by have := lf.isLt; unfold nGrps; omega
-  change startOf (List.ofFn fun j : Fin (grpCoefs l.val (lf.val / 4)) => (coefsOf (grpCoefs l.val (lf.val / 4))
-    (joinAns (List.ofFn fun c : Fin (grpCalls l.val (lf.val / 4)) => t (.prf (.ht l tree ⟨lf.val / 4, hg⟩ c))))).getD j.val 0 % P_F) lf.val ci.val = _
+  have hg : lf.val / 12 < nGrps l.val := by have := lf.isLt; unfold nGrps; omega
+  change startOf (List.ofFn fun j : Fin (grpCoefs l.val (lf.val / 12)) => (coefsOf (grpCoefs l.val (lf.val / 12))
+    (joinAns (List.ofFn fun c : Fin (grpCalls l.val (lf.val / 12)) => t (.prf (.ht l tree ⟨lf.val / 12, hg⟩ c))))).getD j.val 0 % P_F) lf.val ci.val = _
   rw [ofFn_coefsOf, coefsAt, ← map_finRange, List.ofFn_eq_map]
   congr 3
-  exact List.map_congr_left fun c _ => (planted_key sk t base (k := .prf (.ht l tree ⟨lf.val / 4, hg⟩ c)) rfl).symm
+  exact List.map_congr_left fun c _ => (planted_key sk t base (k := .prf (.ht l tree ⟨lf.val / 12, hg⟩ c)) rfl).symm
 
 /-- A whole tree that takes its first pair. -/
 theorem tree (l : Fin 4) (tree : TreeN l.val) (hx : (STree.ht l tree).up = none) (pre : Option Pre) (ds : List Nat) (hd : ∀ c < htL l.val, ds.getD c 0 ≤ htW l.val - 1)
@@ -77,15 +83,17 @@ theorem tree (l : Fin 4) (tree : TreeN l.val) (hx : (STree.ht l tree).up = none)
     evalWithAnswerFn_pure, List.map_map]
   rfl
 
-theorem keygen : evalWithAnswerFn (planted sk t base) (keygenIdeal sk) = pkRootOf (t .root) := by
+theorem keygen : evalWithAnswerFn (planted sk t base) (keygenIdeal sk) =
+    pkRootOf (rootPair t.sr) (t (.rootRep 1)) := by
   have hk : keygenIdeal sk = htTreeM (skSeedOf sk) (3 : Fin 4).val (⟨0, by decide⟩ : TreeN (3 : Fin 4).val).val none [] >>= fun o =>
-    hQuery (rootQuery ((o.top.map nodesOf).getD (0, 0)).1 ((o.top.map nodesOf).getD (0, 0)).2) >>= fun a => pure (pkRootOf a) := rfl
-  rw [hk, evalWithAnswerFn_bind, tree sk t base 3 ⟨0, by decide⟩ up_top none [] (fun _ _ => Nat.zero_le _) (fun _ hp => by cases hp), evalWithAnswerFn_bind,
-    evalWithAnswerFn_hQuery, evalWithAnswerFn_pure]
+    pkChainM ((o.top.map nodesOf).getD (0, 0)) := rfl
+  rw [hk, evalWithAnswerFn_bind, tree sk t base 3 ⟨0, by decide⟩ up_top none [] (fun _ _ => Nat.zero_le _) (fun _ hp => by cases hp), PkACD.pkChainM_eval]
   have e : planted sk t base (rootQuery (rootPair t.sr).1 (rootPair t.sr).2) = t .root := planted_key sk t base (k := .root) rfl
-  unfold rootPair topPair topTree at e
+  have e1 : planted sk t base (rootRepQuery 0 (t .root)) = t (.rootRep 0) := planted_key sk t base (k := .rootRep 0) rfl
+  have e2 : planted sk t base (rootRepQuery 1 (t (.rootRep 0))) = t (.rootRep 1) := planted_key sk t base (k := .rootRep 1) rfl
+  unfold rootPair topPair topTree at e ⊢
   dsimp only at e ⊢
-  rw [e]
+  rw [e, e1, e2]
 end
 
 theorem tab_vals {w : Plant} {pa : PrfTab} (h : pa ∈ support (prfGiven w)) (pm : MsgTab) (raw : CtrTab) : (w.tab pa pm raw).vals = w.vals := by
@@ -95,3 +103,12 @@ theorem tab_vals {w : Plant} {pa : PrfTab} (h : pa ∈ support (prfGiven w)) (pm
   rw [e]
 
 end ShrincsGolfCandidate.S2769.Red.PlantU
+
+namespace ShrincsGolfCandidate.S2769.Red
+open ShrincsGolf
+
+theorem siteAns_planted (sk : SecretKey) (t : HTab) (base : Hash) (s : Site) :
+    siteAns (planted sk t base) t.vals s = t (.site s) :=
+  PlantU.sites sk t base s
+
+end ShrincsGolfCandidate.S2769.Red

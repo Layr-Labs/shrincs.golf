@@ -1268,20 +1268,20 @@ theorem call_dml_r3 (s : MachineState) (hpc : s.pc = VF_PC_divmod_limbs32 + 4#64
   · intro a ha
     rw [hvM a ha, hmI]
 
-theorem verifyImage_size : verifyImage.byteSize = 4799 := by decide +kernel
+theorem verifyImage_size : verifyImage.byteSize = 4787 := by decide +kernel
 
 private theorem rowRecipeAt : CodeAt verifyImage 0x1000#64 verifyCode :=
   ⟨by decide, by decide, by decide +kernel, List.prefix_rfl⟩
 
-theorem rowRecipeReaderAt : CodeAt verifyImage 0x1e18#64 CODE_load_le_bytes := codeAt_VF_load_le_bytes
+theorem rowRecipeReaderAt : CodeAt verifyImage 0x1e0c#64 CODE_load_le_bytes := codeAt_VF_load_le_bytes
 
 private def rowRecipeTailWords : List (BitVec 32) :=
   [0x000bbe03#32, 0x01ae1eb3#32, 0x01d56533#32, 0x00aa3423#32, 0x000c8067#32]
-shrincs_block rowRecipeTail := symRun {} rowRecipeTailWords 0x20a4#64 5
+shrincs_block rowRecipeTail := symRun {} rowRecipeTailWords 0x2098#64 5
 
 /-- The suffix joins the second little-endian value to the shifted spill
 word and writes the result in the upper half of the destination row. -/
-theorem rowRecipeTail_run (s : MachineState) (pc : s.pc = 0x20a4#64)
+theorem rowRecipeTail_run (s : MachineState) (pc : s.pc = 0x2098#64)
     (readOk : accessValid (s.getReg .x23) 8 = true)
     (storeOk : accessValid (s.getReg .x20 + 8#64) 8 = true) :
     ∃ t, Steps verifyImage s 5 5 t ∧ t.pc = s.getReg .x25 &&& ~~~1#64 ∧
@@ -1289,9 +1289,9 @@ theorem rowRecipeTail_run (s : MachineState) (pc : s.pc = 0x20a4#64)
       t.getReg .x10 = s.getReg .x10 ||| (s.getMem (s.getReg .x23) <<< ((s.getReg .x26).toNat % 64)) ∧
       RegsPreserved [.x10, .x28, .x29] s t ∧ ∀ a, t.getMem a =
         if a = s.getReg .x20 + 8#64 then t.getReg .x10 else s.getMem a := by
-  have atTail : CodeAt verifyImage 0x20a4#64 rowRecipeTailWords := by
-    have cut := CodeAt.sub rowRecipeAt 1065 5 (by decide +kernel)
-    have words : (verifyCode.drop 1065).take 5 = rowRecipeTailWords := by decide +kernel
+  have atTail : CodeAt verifyImage 0x2098#64 rowRecipeTailWords := by
+    have cut := CodeAt.sub rowRecipeAt 1062 5 (by decide +kernel)
+    have words : (verifyCode.drop 1062).take 5 = rowRecipeTailWords := by decide +kernel
     rwa [words] at cut
   have valid : rowRecipeTail.res.obligs s := by
     simp only [Result.obligs, rowRecipeTail.res, Oblig.all, Oblig.holds, Addr.eval, E.eval,
@@ -1309,14 +1309,14 @@ theorem rowRecipeTail_run (s : MachineState) (pc : s.pc = 0x20a4#64)
 
 private def rowRecipeJumpWords : List (BitVec 32) := [0xd85ff0ef#32]
 private def rowRecipeMiddleWords : List (BitVec 32) := [0x00aa3023#32, 0x003d5593#32, 0xd7dff0ef#32]
-shrincs_block rowRecipeJump := symRun {} rowRecipeJumpWords 0x2094#64 1
-shrincs_block rowRecipeMiddle := symRun {} rowRecipeMiddleWords 0x2098#64 3
+shrincs_block rowRecipeJump := symRun {} rowRecipeJumpWords 0x2088#64 1
+shrincs_block rowRecipeMiddle := symRun {} rowRecipeMiddleWords 0x208c#64 3
 
 def recipeClob : List Reg := [.x1, .x6, .x7, .x8, .x10, .x11, .x28, .x29]
 
 /-- Read a low word and a narrower high field, then splice in the spill.
 A shift of 57 leaves bit 56 for the long row's ownership bit. -/
-theorem rowRecipe_run (s : MachineState) (pc : s.pc = 0x2094#64)
+theorem rowRecipe_run (s : MachineState) (pc : s.pc = 0x2088#64)
     (sig : Sig) (raw : readBuffer s 80 S_BYTES = sig) (p sh : Nat)
     (fit : 80 ≤ p ∧ p + 8 + sh / 8 ≤ 2837) (width : 1 ≤ sh / 8 ∧ sh < 64)
     (cursor : s.getReg .x8 = BitVec.ofNat 64 p) (shift : s.getReg .x26 = BitVec.ofNat 64 sh)
@@ -1333,13 +1333,13 @@ theorem rowRecipe_run (s : MachineState) (pc : s.pc = 0x2094#64)
           BitVec.ofNat 64 (byt sig (p + 8 - 80) (sh / 8)) ||| (s.getMem (s.getReg .x23) <<< sh)
         else if a = s.getReg .x20 then BitVec.ofNat 64 (byt sig (p - 80) 8)
         else s.getMem a := by
-  have atJump : CodeAt verifyImage 0x2094#64 rowRecipeJumpWords := by
-    have cut := CodeAt.sub rowRecipeAt 1061 1 (by decide +kernel)
-    have words : (verifyCode.drop 1061).take 1 = rowRecipeJumpWords := by decide +kernel
+  have atJump : CodeAt verifyImage 0x2088#64 rowRecipeJumpWords := by
+    have cut := CodeAt.sub rowRecipeAt 1058 1 (by decide +kernel)
+    have words : (verifyCode.drop 1058).take 1 = rowRecipeJumpWords := by decide +kernel
     rwa [words] at cut
-  have atMiddle : CodeAt verifyImage 0x2098#64 rowRecipeMiddleWords := by
-    have cut := CodeAt.sub rowRecipeAt 1062 3 (by decide +kernel)
-    have words : (verifyCode.drop 1062).take 3 = rowRecipeMiddleWords := by decide +kernel
+  have atMiddle : CodeAt verifyImage 0x208c#64 rowRecipeMiddleWords := by
+    have cut := CodeAt.sub rowRecipeAt 1059 3 (by decide +kernel)
+    have words : (verifyCode.drop 1059).take 3 = rowRecipeMiddleWords := by decide +kernel
     rwa [words] at cut
   let j := rowRecipeJump.res.toState s
   have jump := symRun_sound rowRecipeJump atJump s pc trivial
@@ -1349,7 +1349,7 @@ theorem rowRecipe_run (s : MachineState) (pc : s.pc = 0x2094#64)
     call_load8_at rowRecipeReaderAt j rfl sig jraw p (by omega) (by exact cursor)
   have memLow : ∀ a, u.getMem a = s.getMem a := umem
   have keepLow : RegsPreserved recipeClob s u := jr.trans keptLow (by decide) (by decide)
-  have jumpBack : u.pc = 0x2098#64 := by
+  have jumpBack : u.pc = 0x208c#64 := by
     rw [upc]
     simp [j, Result.toState_getReg, rowRecipeJump.res, RegFile.get, E.eval]
   have validMiddle : rowRecipeMiddle.res.obligs u := by
@@ -1382,7 +1382,7 @@ theorem rowRecipe_run (s : MachineState) (pc : s.pc = 0x2094#64)
   obtain ⟨w, ⟨k2, c2, hk2, hc2, readHigh⟩, wpc, hi, wcur, keptHigh, wmem⟩ :=
     call_llb_at rowRecipeReaderAt v rfl sig vraw (p + 8) (sh / 8) width.1 (by omega) (by omega) vcur vwidth
   have keepHigh : RegsPreserved recipeClob s w := vkeep.trans keptHigh (by decide) (by decide)
-  have doneRead : w.pc = 0x20a4#64 := by
+  have doneRead : w.pc = 0x2098#64 := by
     rw [wpc]
     simp [v, Result.toState_getReg, rowRecipeMiddle.res, RegFile.get, E.eval]
   have x20 := keepHigh .x20 (by decide)

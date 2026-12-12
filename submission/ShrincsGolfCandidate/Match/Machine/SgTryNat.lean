@@ -78,13 +78,15 @@ theorem signLoopS_eq_scanLoopS (seed : BitVec 128) (msg : Message) (t3 : Scheme.
 
 /-! ### Symbolic blocks of `NAT_CODE_NAT_try_loop` (54 words at `0x2620`) -/
 
-abbrev nP (i : Nat) : Word := NAT_PC_NAT_try_loop + BitVec.ofNat 64 (4 * i)
-abbrev nC (i n : Nat) : List (BitVec 32) := (NAT_CODE_NAT_try_loop.drop i).take n
+/-- Old word `i` of the loop: `check_hmsg`'s `addi x10,x0,0` (16) and the `beq x10` after it (58) are gone. -/
+def nI (i : Nat) : Nat := i - (if 16 < i then 1 else 0) - (if 58 < i then 1 else 0)
+abbrev nP (i : Nat) : Word := NAT_PC_NAT_try_loop + BitVec.ofNat 64 (4 * nI i)
+abbrev nC (i n : Nat) : List (BitVec 32) := (NAT_CODE_NAT_try_loop.drop (nI i)).take n
 
 theorem n_steps (i n : Nat) {r : Result} (h : symRun {} (nC i n) (nP i) 60 = some r)
-    (hin : i + n ≤ NAT_CODE_NAT_try_loop.length) (s : MachineState)
+    (hin : nI i + n ≤ NAT_CODE_NAT_try_loop.length) (s : MachineState)
     (hpc : s.pc = nP i) (ho : r.obligs s) : Steps emuSignImage s r.steps r.cycles (r.toState s) :=
-  symRun_sound h (CodeAt.sub codeAt_NAT_NAT_try_loop i n hin) s hpc ho
+  symRun_sound h (CodeAt.sub codeAt_NAT_NAT_try_loop (nI i) n hin) s hpc ho
 
 shrincs_block ntPro  := symRun {} (nC 0 8)  (nP 0)  60
 shrincs_block ntSalt := symRun {} (nC 8 8)  (nP 8)  60
@@ -257,31 +259,27 @@ private def NatVerdict (t : MachineState) (t3 : Scheme.Top) (b3 : List Nat) (b2 
       else t.pc = nP 75 ∧ t.getReg .x10 = 1#64 ∧ HoutAt t ans ∧ (∃ c, decodeHMsg ans = some (gd, c)) ∧
            t.getReg .x12 = BitVec.ofNat 64 gd.pos.lf3.val ∧ t.getReg .x13 = BitVec.ofNat 64 gd.pos.lf2.val
 
-private theorem nat_verdict_run (s : MachineState) (hpc : s.pc = nP 58) {msg : Message} {t3 : Scheme.Top} {r0 : MRVal}
+private theorem nat_verdict_run (s : MachineState) {msg : Message} {t3 : Scheme.Top} {r0 : MRVal}
     {trial : Nat} {b3 : List Nat} {b2 : List (Nat × Nat)} (h : LoopEnv s msg t3 r0 trial b3 b2)
     (ans : BitVec 256) (ho : HoutAt s ans)
     (hd : match decodeHMsg ans with
-      | none => s.getReg .x10 = 0#64
-      | some (gd, c) => s.getReg .x10 = 1#64 ∧ s.getReg .x11 = BitVec.ofNat 64 c ∧
+      | none => s.pc = nP 76
+      | some (gd, c) => s.pc = nP 59 ∧ s.getReg .x10 = 1#64 ∧ s.getReg .x11 = BitVec.ofNat 64 c ∧
           s.getReg .x12 = BitVec.ofNat 64 gd.pos.lf3.val ∧ s.getReg .x13 = BitVec.ofNat 64 gd.pos.lf2.val) :
     ∃ t k, k ≤ 30 ∧ Steps emuSignImage s k k t ∧ NatVerdict t t3 b3 b2 ans ∧
       RegsPreserved bClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  have s1 := n_steps 58 1 ntBr0 (by decide) s hpc trivial
-  have r1 : RegsPreserved [] s (ntBr0.res.toState s) := SymState.regsPreserved rfl s _
-  have m1 : ∀ a, (ntBr0.res.toState s).getMem a = s.getMem a := fun _ => rfl
+  have s1 : Steps emuSignImage s 0 0 s := Steps.refl s
+  have r1 : RegsPreserved [] s s := fun _ _ => rfl
+  have m1 : ∀ a, s.getMem a = s.getMem a := fun _ => rfl
   unfold NatVerdict decodeHMsgTarget
   cases hdec : decodeHMsg ans with
   | none =>
     rw [hdec] at hd
-    have p1 : (ntBr0.res.toState s).pc = nP 76 := by
-      change (if s.getReg .x10 == 0#64 then nP 76 else nP 59) = _; rw [hd]; rfl
-    exact ⟨_, 1, by decide, s1, p1, r1.mono (by decide), m1⟩
+    exact ⟨_, 0, by decide, s1, hd, r1.mono (by decide), m1⟩
   | some p =>
     obtain ⟨gd, carry⟩ := p
     rw [hdec] at hd
-    obtain ⟨h10, h11, h12, h13⟩ := hd
-    have p1 : (ntBr0.res.toState s).pc = nP 59 := by
-      change (if s.getReg .x10 == 0#64 then nP 76 else nP 59) = _; rw [h10]; rfl
+    obtain ⟨p1, h10, h11, h12, h13⟩ := hd
     have hc : carry < 2 ^ 64 := by
       unfold decodeHMsg at hdec
       split at hdec
@@ -289,7 +287,7 @@ private theorem nat_verdict_run (s : MachineState) (hpc : s.pc = nP 58) {msg : M
       · cases hdec
     have hlf3 : gd.pos.lf3.val < 412 := gd.pos.lf3.isLt
     have hlf2 : gd.pos.lf2.val < 512 := gd.pos.lf2.isLt
-    obtain ⟨u, k2, hk2, s2, pu, r2, m2⟩ := nat_gate_run (ntBr0.res.toState s) p1 (h.rg.frame (r1.mono (by decide))) hlf3 hc
+    obtain ⟨u, k2, hk2, s2, pu, r2, m2⟩ := nat_gate_run s p1 (h.rg.frame (r1.mono (by decide))) hlf3 hc
       ((r1 _ (by decide)).trans h11) ((r1 _ (by decide)).trans h12)
     have r12 : RegsPreserved [.x5] s u := r1.trans r2 (by decide) (by decide)
     have m12 : ∀ a, u.getMem a = s.getMem a := fun a => (m2 a).trans (m1 a)
@@ -304,7 +302,7 @@ private theorem nat_verdict_run (s : MachineState) (hpc : s.pc = nP 58) {msg : M
       by_cases hb3 : b3.contains gd.pos.lf3.val = true
       · simp only [hb3, Bool.true_or, ↓reduceIte]
         rw [if_pos hb3] at pv
-        exact ⟨v, 1 + k2 + 12, by omega, (s1.trans s2).trans s3, pv, r123.mono (by decide), m123⟩
+        exact ⟨v, 0 + k2 + 12, by omega, (s1.trans s2).trans s3, pv, r123.mono (by decide), m123⟩
       · simp only [Bool.not_eq_true] at hb3
         simp only [hb3, Bool.false_or]
         rw [hb3, if_neg (by decide)] at pv
@@ -318,13 +316,13 @@ private theorem nat_verdict_run (s : MachineState) (hpc : s.pc = nP 58) {msg : M
         rw [hidx.1, hidx.2] at pw
         by_cases hb2 : b2.contains (gd.pos.lf3.val, gd.pos.lf2.val) = true
         · simp only [hb2, ↓reduceIte]; rw [if_pos hb2] at pw
-          exact ⟨w, 1 + k2 + 12 + 13, by omega, ((s1.trans s2).trans s3).trans s4, pw, r1234, m1234⟩
+          exact ⟨w, 0 + k2 + 12 + 13, by omega, ((s1.trans s2).trans s3).trans s4, pw, r1234, m1234⟩
         · simp only [hb2, ↓reduceIte]; rw [if_neg hb2] at pw
-          refine ⟨w, 1 + k2 + 12 + 13, by omega, ((s1.trans s2).trans s3).trans s4,
+          refine ⟨w, 0 + k2 + 12 + 13, by omega, ((s1.trans s2).trans s3).trans s4,
             ⟨pw, (r1234' .x10 (by decide)).trans h10, fun i hi => (m1234 _).trans (ho i hi), ⟨carry, rfl⟩,
               (r1234' .x12 (by decide)).trans h12, (r1234' .x13 (by decide)).trans h13⟩, r1234, m1234⟩
     · rw [if_neg htg]; rw [if_neg htg] at pu
-      exact ⟨u, 1 + k2, by omega, s1.trans s2, pu, r12.mono (by decide), m12⟩
+      exact ⟨u, 0 + k2, by omega, s1.trans s2, pu, r12.mono (by decide), m12⟩
 
 private theorem nat_one_try (s : MachineState) (hpc : s.pc = nP 8) {msg : Message} {t3 : Scheme.Top} {r0 : MRVal}
     {trial : Nat} {b3 : List Nat} {b2 : List (Nat × Nat)}
@@ -386,9 +384,9 @@ private theorem nat_one_try (s : MachineState) (hpc : s.pc = nP 8) {msg : Messag
   rintro z ans c1 ⟨hzp, _, _, _, _, hw0, hw1, hw2, hw3, hzr, hwo, rfl⟩ _
   rw [ux1] at hzp
   replace hzp : z.pc = nP 16 := hzp.trans (by decide)
-  have hch_at : CodeAt emuSignImage (nP 16) CodeW.Dig.M.CODE_check_hmsgI := by
-    have h1 := CodeAt.sub codeAt_NAT_NAT_try_loop 16 42 (by decide)
-    rw [show (NAT_CODE_NAT_try_loop.drop 16).take 42 = CodeW.Dig.M.CODE_check_hmsgI by decide +kernel] at h1
+  have hch_at : CodeAt emuSignImage (nP 16) CodeW.Dig.M.CODE_check_hmsgS := by
+    have h1 := CodeAt.sub codeAt_NAT_NAT_try_loop 16 41 (by decide)
+    rw [show (NAT_CODE_NAT_try_loop.drop 16).take 41 = CodeW.Dig.M.CODE_check_hmsgS by decide +kernel] at h1
     exact h1
   have rY : RegsPreserved bClob s z := fun r hr => by
     rw [hzr.mono (c₂ := bClob) (by decide) r hr, r1.mono (c₂ := bClob) (by decide) r hr]
@@ -399,10 +397,17 @@ private theorem nat_one_try (s : MachineState) (hpc : s.pc = nP 8) {msg : Messag
   have wy2 : z.getMem 0x1010#64 = saltHi r0 trial := by rw [hwo _ (by decide), w2]
   have eY : LoopEnv z msg t3 r0 trial b3 b2 := h.frame rY mY
   have oY : HoutAt z ans := fun i hi => by interval_cases i; exacts [hw0, hw1, hw2, hw3]
-  obtain ⟨x, k, cyc, hk, hcyc, s3, ⟨p3, r3, m3⟩, hd⟩ := checkHmsg_specI hch_at z hzp eY.rg.x3 eY.rg.x4 ans eY.ro oY
+  obtain ⟨x, k, cyc, hk, hcyc, s3, r3, m3, hd0⟩ := checkHmsgS_spec hch_at z hzp eY.rg.x3 eY.rg.x4 ans eY.ro oY
+  have hd : match decodeHMsg ans with
+      | none => x.pc = nP 76
+      | some (gd, c) => x.pc = nP 59 ∧ x.getReg .x10 = 1#64 ∧ x.getReg .x11 = BitVec.ofNat 64 c ∧
+          x.getReg .x12 = BitVec.ofNat 64 gd.pos.lf3.val ∧ x.getReg .x13 = BitVec.ofNat 64 gd.pos.lf2.val := by
+    rcases hq : decodeHMsg ans with _ | ⟨gd, cr⟩ <;> rw [hq] at hd0
+    · exact hd0.trans (by decide)
+    · exact ⟨hd0.1.trans (by decide), hd0.2⟩
   have m3' : ∀ a, x.getMem a = z.getMem a := fun a => m3 a (by simp)
   have eX : LoopEnv x msg t3 r0 trial b3 b2 := eY.frame (r3.mono (by decide)) (fun a _ => m3' a)
-  obtain ⟨t, k', hk', s4, hV, r4, m4⟩ := nat_verdict_run x (p3.trans (by decide)) eX ans (fun i hi => (m3' _).trans (oY i hi)) hd
+  obtain ⟨t, k', hk', s4, hV, r4, m4⟩ := nat_verdict_run x eX ans (fun i hi => (m3' _).trans (oY i hi)) hd
   have r34 : RegsPreserved bClob z t := r3.trans r4 (c := bClob) (by decide) (by decide)
   have m34 : ∀ a, t.getMem a = z.getMem a := fun a => (m4 a).trans (m3' a)
   have rAll : RegsPreserved bClob s t := rY.trans r34 (fun _ h => h) (fun _ h => h)

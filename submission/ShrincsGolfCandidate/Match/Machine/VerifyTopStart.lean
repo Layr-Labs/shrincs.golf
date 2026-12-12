@@ -274,13 +274,15 @@ theorem zero_keep {s t : MachineState} {b n : Nat} (h : ∀ a : Word, b ≤ a.to
 
 /-! ### Blocks of the program -/
 
-def pvIdx (k : Nat) : Nat := k - (if 234 < k then 1 else 0) - (if 238 < k then 1 else 0)
+def pvIdx0 (k : Nat) : Nat := k - (if 234 < k then 1 else 0) - (if 238 < k then 1 else 0)
+/-- `check_hmsg` lost its first word (raw 14) and its last two (55, 56). -/
+def pvIdx (k : Nat) : Nat := pvIdx0 k - (if 14 < pvIdx0 k then 1 else 0) - (if 56 < pvIdx0 k then 2 else 0)
 abbrev PV (k : Nat) : Word := VF_PC_vf_start + BitVec.ofNat 64 (4 * pvIdx k)
 
-theorem mainCut (k len : Nat) (first : 1 ≤ pvIdx k) (inside : pvIdx k + len ≤ 238) :
+theorem mainCut (k len : Nat) (first : 1 ≤ pvIdx k) (inside : pvIdx k + len ≤ 235) :
     CodeAt verifyImage (PV k) ((CODE_vf_start.drop (pvIdx k)).take len) := by
   have cut := CodeAt.sub codeAt_VF_vf_start (pvIdx k - 1) len (by
-    rw [show (CODE_vf_start.drop 1).length = 237 by decide]; omega)
+    rw [show (CODE_vf_start.drop 1).length = 234 by decide]; omega)
   have words : (((CODE_vf_start.drop 1).drop (pvIdx k - 1)).take len) = (CODE_vf_start.drop (pvIdx k)).take len := by
     rw [List.drop_drop, show 1 + (pvIdx k - 1) = pvIdx k by omega]
   have pc : VF_PC_vf_start + 4#64 + BitVec.ofNat 64 (4 * (pvIdx k - 1)) = PV k := by
@@ -291,7 +293,7 @@ theorem mainCut (k len : Nat) (first : 1 ≤ pvIdx k) (inside : pvIdx k + len �
   rwa [words, pc] at cut
 
 theorem blk {cfg : Config} {k len fuel : Nat} {r : Result} (hrun : symRun cfg ((CODE_vf_start.drop (pvIdx k)).take len) (PV k) fuel = some r)
-    (h : pvIdx k + len ≤ 238) (s : MachineState) (hpc : s.pc = PV k) (ho : r.obligs s)
+    (h : pvIdx k + len ≤ 235) (s : MachineState) (hpc : s.pc = PV k) (ho : r.obligs s)
     (first : 1 ≤ pvIdx k := by decide) : Steps verifyImage s r.steps r.cycles (r.toState s) :=
   symRun_sound hrun (mainCut k len first h) s hpc ho
 
@@ -608,16 +610,16 @@ theorem Raw.keep {s t : MachineState} {p : ParsedSig} (h : Raw s p) (e : EqOn ra
 
 set_option maxRecDepth 20000 in
 /-- `check_hmsg` is inline in `vf_start` (words 14..55). -/
-theorem codeAt_VF_check_hmsg : CodeAt verifyImage VF_PC_check_hmsg CodeW.Dig.M.CODE_check_hmsgI := by
-  have h := ShrincsGolfCandidate.S2795.Machine.Base.CodeAt.sub codeAt_VF_vf_start 13 42 (by decide)
-  rw [show ((CODE_vf_start.drop 1).drop 13).take 42 = CodeW.Dig.M.CODE_check_hmsgI by decide +kernel] at h
+theorem codeAt_VF_check_hmsg : CodeAt verifyImage VF_PC_check_hmsg CodeW.Dig.M.CODE_check_hmsgV := by
+  have h := ShrincsGolfCandidate.S2795.Machine.Base.CodeAt.sub codeAt_VF_vf_start 13 40 (by decide)
+  rw [show ((CODE_vf_start.drop 1).drop 13).take 40 = CodeW.Dig.M.CODE_check_hmsgV by decide +kernel] at h
   exact h
 
 set_option maxRecDepth 20000 in
 /-- `decode_hmsg_fields` is inline in `vf_start` (words 17..115). -/
 theorem codeAt_VF_decode_hmsg_fields : CodeAt verifyImage VF_PC_decode_hmsg_fields CodeW.Dig.M.CODE_decode_hmsg_fieldsI := by
-  have h := ShrincsGolfCandidate.S2795.Machine.Base.CodeAt.sub codeAt_VF_vf_start 57 99 (by decide)
-  rw [show ((CODE_vf_start.drop 1).drop 57).take 99 = CodeW.Dig.M.CODE_decode_hmsg_fieldsI by decide +kernel] at h
+  have h := ShrincsGolfCandidate.S2795.Machine.Base.CodeAt.sub codeAt_VF_vf_start 54 99 (by decide)
+  rw [show ((CODE_vf_start.drop 1).drop 54).take 99 = CodeW.Dig.M.CODE_decode_hmsg_fieldsI by decide +kernel] at h
   exact h
 
 /-- Storing the top sibling, then `path_slots`, whose `padOK` always holds. -/
@@ -740,25 +742,21 @@ theorem carry_lt {a : BitVec 256} {gd : GoodDigest} {carry : Nat} (h : decodeHMs
 /-- `check_hmsg` and `decode_hmsg_fields`. -/
 theorem dig_run (HT : HtSpec) (PS : PathSpec) (s : MachineState) (hpc : s.pc = PV 14) (p : ParsedSig) (a : BitVec 256) (hf : Fr pk s) (hh : HoutAt s a)
     (hraw : Raw s p) (hp : Encodable p) (hsig : SigInMem s p) (z1 : Zero s 0x10000) (z2 : Zero s 0x28000) : Sim s (afterHash pk p a) 195924 192786 Done := by
-  obtain ⟨t, k, c, hk, hc, hst, ⟨h1, h2, h3⟩, h4⟩ := checkHmsg_specI codeAt_VF_check_hmsg s (hpc.trans (by decide)) hf.x3 hf.x4 a hf.ro hh
+  obtain ⟨t, k, c, hk, hc, hst, h2, h3, h4⟩ := checkHmsgV_spec codeAt_VF_check_hmsg s (hpc.trans (by decide)) hf.x3 hf.x4 a hf.ro hh
   refine (Sim.steps hst 73 (by omega) (by omega) (n := 195850) (K := 192712) ?_).mono (by decide) (by decide)
   replace h3 : ∀ b, t.getMem b = s.getMem b := fun b => h3 b (by simp)
-  have pt : t.pc = PV 56 := h1.trans (by decide)
-  have p1 : (v26.res.toState t).pc = if (t.getReg .x10 == 0#64) then 0xffc#64 else PV 57 := rfl
-  refine Sim.steps (blk v26 (by decide) t pt trivial) 1 (by decide) (by decide) (n := 195849) (K := 192711) ?_
   unfold afterHash
   cases hd : decodeHMsg a with
   | none =>
     rw [hd] at h4
-    rw [h4, if_pos (by decide)] at p1
-    exact (fail_run _ p1).mono (by decide) (by decide)
+    exact (fail_run _ (h4.trans (by decide))).mono (by decide) (by decide)
   | some q =>
     obtain ⟨gd, carry⟩ := q
     rw [hd] at h4
-    obtain ⟨r0, r1, r2, r3⟩ := h4
-    rw [r0, if_neg (by decide)] at p1
-    refine Sim.steps (blk v27 (by decide) _ p1 trivial) 2 (by decide) (by decide) (n := 195847) (K := 192709) ?_
-    set u := v27.res.toState (v26.res.toState t)
+    obtain ⟨p1, r1, r2, r3⟩ := h4
+    replace p1 : t.pc = PV 57 := p1.trans (by decide)
+    refine Sim.steps (blk v27 (by decide) _ p1 trivial) 3 (by decide) (by decide) (n := 195847) (K := 192709) ?_
+    set u := v27.res.toState t
     have hu : ∀ b, u.getMem b = s.getMem b := h3
     have fu : Fr pk u := hf.same (h2 .x2 (by decide)) (h2 .x3 (by decide)) (h2 .x4 (by decide)) hu
     obtain ⟨w, k', c', hk', hc', hst', ⟨g1, g2, g3⟩, g4⟩ := decodeHmsgFields_specI codeAt_VF_decode_hmsg_fields u rfl fu.x3 fu.x4 a gd carry

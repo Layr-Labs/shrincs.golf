@@ -1,3 +1,4 @@
+import ShrincsGolfCandidate.Match.RedPkEDisc
 import ShrincsGolfCandidate.Match.Bind
 
 /-!
@@ -72,6 +73,14 @@ def lowEnds (v : Vals) (l tree lf : Nat) : List Node := (List.range (foldA l)).m
 /-- Honest ends of the absorbing chains. -/
 def highEnds (v : Vals) (l tree lf : Nat) : List Node := (List.range 3).map fun j => v.cv l tree lf (foldA l + j) (htW l - 1)
 
+/-- The circuit coordinate of a verifier merge on the route of a position. -/
+def mergeSite (p : HTPos) {r o x : Nat} (hr : r < 14) (ho : o < nOwners p.U r)
+    (hx : x < 2 ^ roundL r) : Red.Site :=
+  .bgsMerge (Red.posFin p) ⟨r, hr⟩ ⟨o, by
+    change o < nOwners (Red.posU p.nat) r
+    rw [Red.PkE.posU_nat]
+    exact ho⟩ ⟨x, hx⟩
+
 /-- **A strike**: a call of `Q` gives an honest value, but its input is not the honest one, or not known from the signatures. -/
 inductive Strike (h : Hash) (v : Vals) (sd : List GoodDigest) (sw : SWords) (sc : SCtrs) (Q : Query → Prop) : Prop
   | chain (l : Nat) (p : HTPos) (c st : Nat) (x : Node) (hl : l < 4) (hc : c < foldA l) (hst : st < htW l - 1)
@@ -104,7 +113,8 @@ inductive Strike (h : Hash) (v : Vals) (sd : List GoodDigest) (sw : SWords) (sc 
       (hi : i = leafIdx l (p.leafAt l) / 2 ^ (j + 2)) (hq : Q (wireHN l (htTree l p.nat) i k 0 a b))
       (hit : merkleNodeOf (h (wireHN l (htTree l p.nat) i k 0 a b)) = v.nd l (htTree l p.nat) (k + 1) i)
       (bad : ¬ (a = v.nd l (htTree l p.nat) k (2 * i) ∧ b = v.nd l (htTree l p.nat) k (2 * i + 1)))
-  | root (a b : Node) (hq : Q (wireHN 3 0 0 8 0 a b)) (hit : pkRootOf (h (wireHN 3 0 0 8 0 a b)) = v.pk) (bad : ¬ (a = v.nd 3 0 8 0 ∧ b = v.nd 3 0 8 1))
+  | root (p : Node × Node) (hq : Within h Q (pkChainM p))
+      (hit : evalWithAnswerFn h (pkChainM p) = v.pk) (bad : ¬ (p.1 = v.nd 3 0 8 0 ∧ p.2 = v.nd 3 0 8 1))
   /-- Another pair or another counter gives the signed word and the carry of the sibling leaf. -/
   | ctr (l : Nat) (p : HTPos) (c : Nat) (m : Node × Node) (hl : l < 4) (hc : c < htMaxCtr l)
       (hq : Q (wireHWots l (htTree l p.nat) (p.leafAt l) c m.1 m.2)) (other : ¬ (c = sc l (htTree l p.nat) (p.leafAt l) ∧ m = v.msg p l))
@@ -116,15 +126,17 @@ inductive Strike (h : Hash) (v : Vals) (sd : List GoodDigest) (sw : SWords) (sc 
   | edge (p : HTPos) (r o d i st : Nat) (x : Node) (hr : r < 15) (ho : o < nOwners p.U r) (hd : d < roundL r) (hi : i < 2 ^ (d + 1)) (hst : st < cap r d)
       (hq : Q (wireBgsGuard p.nat r o d i st x)) (hit : chainNodeOf (h (wireBgsGuard p.nat r o d i st x)) = v.ed p.nat r o d i (st + 1))
       (bad : ¬ EOk v sd p r o d i st x)
-  /-- Leaf `x` of rounds 0 to 13: the two chain ends on top of the child owner. -/
-  | merge (p : HTPos) (r o x : Nat) (t : Node × Node) (hr : r < 14) (ho : o < nOwners p.U r) (hx : x < 2 ^ roundL r) (hq : Q (wireBgsMerge p.nat r o x t.1 t.2))
-      (hit : chainNodeOf (h (wireBgsMerge p.nat r o x t.1 t.2)) = v.ed p.nat r o (roundL r - 1) x 0) (bad : ¬ TopOk v sd p (r + 1) (child r o x) t)
+  /-- A virtual leaf requires both physical calls on this same candidate pair. -/
+  | merge (p : HTPos) (r o x : Nat) (t : Node × Node) (hr : r < 14) (ho : o < nOwners p.U r) (hx : x < 2 ^ roundL r)
+      (hq : ∀ q ∈ Red.mergeQueries (mergeSite p hr ho hx) t, Q q)
+      (hit : Red.mergeEval h (mergeSite p hr ho hx) t = v.ed p.nat r o (roundL r - 1) x 0)
+      (bad : ¬ TopOk v sd p (r + 1) (child r o x) t)
   /-- Node `i` of level `d` inside an owner, from two chain ends of level `d + 1`. -/
   | inner (p : HTPos) (r o d i : Nat) (a b : Node) (hr : r < 15) (ho : o < nOwners p.U r) (hd : d + 1 < roundL r) (hi : i < 2 ^ (d + 1))
       (hq : Q (wireBgsNode p.nat r o (d + 1) i a b)) (hit : chainNodeOf (h (wireBgsNode p.nat r o (d + 1) i a b)) = v.ed p.nat r o d i 0)
       (bad : ¬ (EOk v sd p r o (d + 1) (2 * i) (cap r (d + 1)) a ∧ EOk v sd p r o (d + 1) (2 * i + 1) (cap r (d + 1)) b))
   /-- Root of round-0 owner `o`, with its nonce. -/
-  | owner (p : HTPos) (o n : Nat) (t : Node × Node) (ho : o < p.U) (hn : n < 256) (hq : Q (wireRootN p.nat o n t.1 t.2))
+  | owner (p : HTPos) (o n : Nat) (t : Node × Node) (ho : o < p.U) (hn : n < 512) (hq : Q (wireRootN p.nat o n t.1 t.2))
       (hit : merkleNodeOf (h (wireRootN p.nat o n t.1 t.2)) = v.tr p.nat 0 o) (bad : ¬ (n = v.rn p.nat o ∧ TopOk v sd p 0 o t))
   /-- Node `i` at height `k + 1` of the tree over the round-0 owners. -/
   | top (p : HTPos) (k i : Nat) (a b : Node) (hk : k + 1 < p.uLog) (hi : i < 2 ^ (p.uLog - 1 - k)) (hq : Q (wireBgsMerkle p.nat k i a b))
@@ -305,7 +317,7 @@ structure LayerOk (v : Vals) (sw : SWords) (sc : SCtrs) (p : HTPos) (sg : Parsed
   rem : sg.carried l = (auth0Strip l (v.auth0 p l)).1
   nonce : sg.non l = v.nc l (htTree l p.nat) (shallow l (p.leafAt l)) (leafIdx l (p.leafAt l) / 2)
   /-- Every sibling above the nonce node, made from the honest node next to it, is the honest one. -/
-  path : ∀ j ≤ lvls l (p.leafAt l), sibOf p sg authTop l j (v.nd l (htTree l p.nat) (shallow l (p.leafAt l) + 1 + j) (leafIdx l (p.leafAt l) / 2 ^ (j + 1))) =
+  path : ∀ j ≤ lvls l (p.leafAt l), sibOf p sg (pkUnpackSum v.pk) authTop l j (v.nd l (htTree l p.nat) (shallow l (p.leafAt l) + 1 + j) (leafIdx l (p.leafAt l) / 2 ^ (j + 1))) =
     v.nd l (htTree l p.nat) (shallow l (p.leafAt l) + 1 + j) (leafIdx l (p.leafAt l) / 2 ^ (j + 1) ^^^ 1)
 
 /-- What the end of layer `l` must be: the pair that the next layer signs, or the public key. -/
@@ -321,28 +333,29 @@ theorem tree_three (p : HTPos) : htTree 3 p.nat = 0 := by
   omega
 
 theorem top_back (hn : ¬ Strike h v sd sw sc Q) (p : HTPos) (sg : ParsedSig) (authTop : Nat) {l : Nat} (hl : l < 4) {nd : Node}
-    {out : (Node × Node) × PublicKey} (hw : Within h Q (topM p sg authTop l nd)) (ho : evalWithAnswerFn h (topM p sg authTop l nd) = some out)
+    {out : (Node × Node) × PublicKey} (hw : Within h Q (topM p sg (pkUnpackSum v.pk) authTop l nd)) (ho : evalWithAnswerFn h (topM p sg (pkUnpackSum v.pk) authTop l nd) = some out)
     (hg : EndGood v p l out) : nd = v.nd l (htTree l p.nat) (htHeight l - 1) (leafIdx l (p.leafAt l) / 2 ^ (lvls l (p.leafAt l) + 1)) ∧
-      sibOf p sg authTop l (lvls l (p.leafAt l)) nd = v.nd l (htTree l p.nat) (htHeight l - 1) (leafIdx l (p.leafAt l) / 2 ^ (lvls l (p.leafAt l) + 1) ^^^ 1) := by
+      sibOf p sg (pkUnpackSum v.pk) authTop l (lvls l (p.leafAt l)) nd = v.nd l (htTree l p.nat) (htHeight l - 1) (leafIdx l (p.leafAt l) / 2 ^ (lvls l (p.leafAt l) + 1) ^^^ 1) := by
   obtain ⟨htop, -⟩ := leafIdx_top l hl _ (leafAt_lt p l hl)
   unfold topM at hw ho
   unfold EndGood at hg
-  have hs : sibOf p sg authTop l (lvls l (p.leafAt l)) nd = if l = 3 then topJoin authTop nd else sibAt p sg (laySlot p l + lvls l (p.leafAt l)) nd := by
+  have hs : sibOf p sg (pkUnpackSum v.pk) authTop l (lvls l (p.leafAt l)) nd = if l = 3 then topJoin (pkUnpackSum v.pk) authTop nd else sibAt p sg (laySlot p l + lvls l (p.leafAt l)) nd := by
     simp [sibOf]
   rw [hs]
-  generalize (if l = 3 then topJoin authTop nd else sibAt p sg (laySlot p l + lvls l (p.leafAt l)) nd) = sb at *
+  generalize (if l = 3 then topJoin (pkUnpackSum v.pk) authTop nd else sibAt p sg (laySlot p l + lvls l (p.leafAt l)) nd) = sb at *
   generalize leafIdx l (p.leafAt l) / 2 ^ (lvls l (p.leafAt l) + 1) = idx at *
   dsimp only at hw ho
   have key : (order idx nd sb).1 = v.nd l (htTree l p.nat) (htHeight l - 1) 0 ∧ (order idx nd sb).2 = v.nd l (htTree l p.nat) (htHeight l - 1) 1 := by
     by_cases h3 : l = 3
     · subst h3
       rw [if_pos rfl] at hw ho hg
-      rw [within_bind, within_hQuery] at hw
-      rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_pure] at ho
-      rw [← Option.some.inj ho] at hg
-      rw [tree_three] at hw hg ⊢
+      rw [within_bind] at hw
+      rw [evalWithAnswerFn_bind, evalWithAnswerFn_pure] at ho
+      have hit := (congrArg Prod.snd (Option.some.inj ho)).trans hg
+      dsimp only at hit
+      rw [tree_three]
       by_contra hb
-      exact hn (.root _ _ hw.1 hg hb)
+      exact hn (.root (order idx nd sb) hw.1 hit hb)
     · rw [if_neg h3] at ho hg
       rw [evalWithAnswerFn_pure] at ho
       rw [← Option.some.inj ho] at hg
@@ -355,7 +368,7 @@ theorem non_lt {sg : ParsedSig} (he : Encodable sg) {t : Nat} (ht4 : t < 4) : sg
   · exact (he.2.1 ⟨t, ht⟩).trans (mNonce_lt t ht4)
   · decide
 /-- The few-time top's nonce sits in `idx1` (`wireRootN`). -/
-theorem non_lt4 {sg : ParsedSig} (he : Encodable sg) : sg.non 4 < 256 := by
+theorem non_lt4 {sg : ParsedSig} (he : Encodable sg) : sg.non 4 < 512 := by
   unfold ParsedSig.non; split_ifs with ht
   · exact (he.2.1 ⟨4, ht⟩).trans mNonce_lt4
   · decide
@@ -363,7 +376,7 @@ theorem non_lt4 {sg : ParsedSig} (he : Encodable sg) : sg.non 4 < 256 := by
 /-- **One layer read backwards.** -/
 theorem layer_back2 (hn : ¬ Strike h v sd sw sc Q) (hv : ∀ l tree lf ds, sw l tree lf = some ds → WotsOK l ds) (p : HTPos) {sg : ParsedSig}
     (he : Encodable sg) (authTop : Nat) {l : Nat} (hl : l < 4) (msg : Node × Node) {out : (Node × Node) × PublicKey}
-    (hw : Within h Q (verifyLayerM p sg authTop l msg)) (ho : evalWithAnswerFn h (verifyLayerM p sg authTop l msg) = some out)
+    (hw : Within h Q (verifyLayerM p sg (pkUnpackSum v.pk) authTop l msg)) (ho : evalWithAnswerFn h (verifyLayerM p sg (pkUnpackSum v.pk) authTop l msg) = some out)
     (hg : EndGood v p l out) : LayerOk v sw sc p sg authTop l msg := by
   have hL : 0 < htL l ∧ 0 < N_HTX l ∧ 0 < htCarryT l := by interval_cases l <;> decide
   obtain ⟨htop, hH⟩ := leafIdx_top l hl _ (leafAt_lt p l hl)

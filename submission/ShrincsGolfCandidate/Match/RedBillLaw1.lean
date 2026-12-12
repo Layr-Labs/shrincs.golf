@@ -59,11 +59,16 @@ structure SignedConsistent (sd : List GoodDigest) (sw : Words) : Prop where
   toDigest : ∀ w, (sw w).isSome → ∃ g ∈ sd, w = wotsLeafAt w.l g.pos
   valid : ∀ w ds, sw w = some ds → WotsOK w.l.val ds
 
+def RawVisible (sd : List GoodDigest) (sw : Words) (s : Site) : Prop :=
+  Disclosed sd sw (.inr s) ∧ s.virtual = false ∧ (s.shared = false ∨ InOpen sd sw s)
+
 /-- `w` agrees with `w0` on everything shown. -/
 structure Seen (sd : List GoodDigest) (sw : Words) (w0 w : Plant) : Prop where
   gs : ∀ g, Disclosed sd sw (.inl (.inl g)) → w.gs g = w0.gs g
   fe : ∀ c, Disclosed sd sw (.inl (.inr c)) → w.vals.st c = w0.vals.st c
-  av : ∀ s, Disclosed sd sw (.inr s) → w.av s = w0.av s
+  av : ∀ s, RawVisible sd sw s → w.av s = w0.av s
+  merge : ∀ s, s.shared = true → Disclosed sd sw (.inr s) →
+    labelNode w.vals (.inr s) = labelNode w0.vals (.inr s)
   sr : ∀ t, Pub sd sw t → w.sr t = w0.sr t
   rt : w.rt = w0.rt
   /-- The forger may know which leaves of layers 0 to 3 fail: a skipped digest shows it. -/
@@ -72,7 +77,17 @@ structure Seen (sd : List GoodDigest) (sw : Words) (w0 w : Plant) : Prop where
   mid : ∀ m : MidN, InOpen sd sw m.site → w.mid m = w0.mid m
 
 theorem Seen.refl {sd : List GoodDigest} {sw : Words} (w : Plant) : Seen sd sw w w :=
-  ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, rfl, fun _ => rfl, fun _ _ => rfl⟩
+  ⟨fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, fun _ _ _ => rfl, fun _ _ => rfl, rfl, fun _ => rfl, fun _ _ => rfl⟩
+
+/-- The search stream of the top tree fixes both children before any signatures. -/
+theorem Seen.rootPair_eq {sd : List GoodDigest} {sw : Words} {w0 w : Plant} (hs : Seen sd sw w0 w) :
+    rootPair w.sr = rootPair w0.sr := by
+  unfold rootPair
+  rw [hs.sr topTree (.inl rfl)]
+
+theorem Seen.pk_eq {sd : List GoodDigest} {sw : Words} {w0 w : Plant} (hs : Seen sd sw w0 w) :
+    w.pk = w0.pk := by
+  rw [Plant.pk, Plant.pk, hs.rootPair_eq, hs.rt]
 
 open ShrincsGolfCandidate.S2795.Red (decodeBy) in
 /-- The second call of a doubled leaf, and its input. -/
@@ -109,7 +124,7 @@ noncomputable def queryBad (tgt : Words) (sd : List GoodDigest) (sw : Words) (q 
   | none => match nodeFrame q with
     | some c => EarlyNode sd sw c w ∨ HitNode c y w
     | none => match rootFrame q with
-      | some _ => pkRootOf y = pkRootOf w.rt
+      | some _ => False -- The root is charged on completed chains.
       | none => match prfAny q with
         | some (k, _) => skSeedOf w.key = k
         | none => match prfMsgFrame q with
@@ -135,5 +150,11 @@ noncomputable def mW : ℝ≥0∞ := ((K_HIT_144 * 2 ^ 112 : Nat) : ℝ≥0∞) 
 abbrev Check : Type := List GoodDigest × Words × Query × BitVec 256
 
 def Check.bad (tgt : Words) (ch : Check) (w : Plant) : Prop := queryBad tgt ch.1 ch.2.1 ch.2.2.1 ch.2.2.2 w
+
+def SynHit (w : Plant) (checks : List Check) : Prop :=
+  ∃ (s a b : Site) (tp : Node × Node), s.sources = some (a, b) ∧
+    ∃ ca ∈ checks, ∃ cb ∈ checks,
+      ca.2.2.1 = siteQuery a [tp.1, tp.2] ∧ cb.2.2.1 = siteQuery b [tp.1, tp.2] ∧
+      smSyn (smA s.lane) ca.2.2.2 cb.2.2.2 = labelNode w.vals (.inr s)
 
 end ShrincsGolfCandidate.S2769.Red

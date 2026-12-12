@@ -16,19 +16,19 @@ open ShrincsGolfCandidate.Match (Shp errF errG)
 open ShrincsGolfCandidate.Match.Caps
 
 /-- Offers; nonce range. -/
-def M0 : Nat := 605421
-def R0 : Nat := 156
+def M0 : Nat := 647341
+def R0 : Nat := 422
 
 /-- Matched bits and list caps at depth 1, 2, ... -/
 def bits0 : List Nat := [6, 9, 9, 4, 4]
-def caps0 : List Nat := [6308, 1891, 1077, 156, 75]
+def caps0 : List Nat := [6477, 1915, 1083, 156, 75]
 /-- The numbers of the few-time top in `SkelParams` (kind 4). -/
 theorem M0_eq : M0 = mTop 4 ∧ R0 = mNonce 4 ∧ bits0 = mBits 4 ∧ caps0 = mCaps 4 := by decide
 
 /-- Shape with `m` levels below a node of depth `d`; as `shape 4`. -/
 def shape0 : Nat → Nat → Tr
   | 0, _ => .tip R0
-  | m + 1, d => .join (if m = 0 then 4 else bits0.getD d 0) (if d = 0 then M0 else caps0.getD (d - 1) 1) (shape0 m (d + 1)) (shape0 m (d + 1))
+  | m + 1, d => .join (if m = 0 then 7 else bits0.getD d 0) (if d = 0 then M0 else caps0.getD (d - 1) 1) (shape0 m (d + 1)) (shape0 m (d + 1))
 /-- The top with `2 ^ u` owners. -/
 def top0 (u : Nat) : Tr := shape0 u 0
 /-- It is the signer's few-time top `ftsShape` (`SkelScheme`). -/
@@ -38,21 +38,21 @@ theorem ok0 : ∀ u < 7, 4 ≤ u → okb 0 0 (top0 u) u = true := by decide +ker
 /-- The whole search fits in a stream of `2 ^ 21` answers. -/
 theorem times0 : ∀ u < 7, 4 ≤ u → M0 + (top0 u).hard ≤ 2 ^ 21 := by decide +kernel
 
-theorem c0 : jt (1 / 2 ^ 126) 6 6308 605421 ≤ 1 / 2 ^ 36 := s4_0
-theorem c1 : jt (1 / 2 ^ 126) 9 1891 6308 ≤ 1 / 2 ^ 36 := s4_1
-theorem c2 : jt (1 / 2 ^ 126) 9 1077 1891 ≤ 1 / 2 ^ 36 := s4_2
-theorem c3 : jt (1 / 2 ^ 126) 4 156 1077 ≤ 1 / 2 ^ 36 := s4_3
+theorem c0 : jt (1 / 2 ^ 126) 6 6477 647341 ≤ 1 / 2 ^ 36 := s4_0
+theorem c1 : jt (1 / 2 ^ 126) 9 1915 6477 ≤ 1 / 2 ^ 36 := s4_1
+theorem c2 : jt (1 / 2 ^ 126) 9 1083 1915 ≤ 1 / 2 ^ 36 := s4_2
+theorem c3 : jt (1 / 2 ^ 126) 4 156 1083 ≤ 1 / 2 ^ 36 := s4_3
 theorem c4 : jt (1 / 2 ^ 126) 4 75 156 ≤ 1 / 2 ^ 36 := s4_4
-theorem t75 : jt (1 / 2 ^ 126) 4 156 75 ≤ 1 / 2 ^ 80 := s4_t75
-theorem t156 : jt (1 / 2 ^ 126) 4 156 156 ≤ 1 / 2 ^ 80 := s4_t156
-theorem t1077 : jt (1 / 2 ^ 126) 4 156 1077 ≤ 1 / 2 ^ 36 := s4_t1077
+theorem t75 : jt (1 / 2 ^ 126) 7 422 75 ≤ 1 / 2 ^ 80 := s4_t75
+theorem t156 : jt (1 / 2 ^ 126) 7 422 156 ≤ 1 / 2 ^ 80 := s4_t156
+theorem t1083 : jt (1 / 2 ^ 126) 7 422 1083 ≤ 1 / 2 ^ 36 := s4_t1083
 
 /-- **Short lists and twins**: at most `2 ^ -31`, for 16, 32 and 64 owners. -/
 theorem err0 {u : Nat} (h4 : 4 ≤ u) (h7 : u < 7) : errF (1 / 2 ^ 126) (shp (top0 u)) ≤ 1 / 2 ^ 31 := by
-  have key : ∀ x ∈ [(6, 6308, 605421, 2 ^ 164), (9, 1891, 6308, 2 ^ 164), (9, 1077, 1891, 2 ^ 164), (4, 156, 1077, 2 ^ 164), (4, 75, 156, 2 ^ 164), (4, 156, 75, 2 ^ 120), (4, 156, 156, 2 ^ 120), (4, 156, 1077, 2 ^ 164)],
+  have key : ∀ x ∈ [(6, 6477, 647341, 2 ^ 164), (9, 1915, 6477, 2 ^ 164), (9, 1083, 1915, 2 ^ 164), (4, 156, 1083, 2 ^ 164), (4, 75, 156, 2 ^ 164), (7, 422, 75, 2 ^ 120), (7, 422, 156, 2 ^ 120), (7, 422, 1083, 2 ^ 164)],
       jt (1 / 2 ^ 126) x.1 x.2.1 x.2.2.1 ≤ ((x.2.2.2 : Nat) : ℝ) / 2 ^ 200 := by
     simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
-    exact ⟨c0.trans (by norm_num), c1.trans (by norm_num), c2.trans (by norm_num), c3.trans (by norm_num), c4.trans (by norm_num), t75.trans (by norm_num), t156.trans (by norm_num), t1077.trans (by norm_num)⟩
+    exact ⟨c0.trans (by norm_num), c1.trans (by norm_num), c2.trans (by norm_num), c3.trans (by norm_num), c4.trans (by norm_num), t75.trans (by norm_num), t156.trans (by norm_num), t1083.trans (by norm_num)⟩
   interval_cases u
   · exact (errF_le (1 / 2 ^ 126) _ key _ (15 * 2 ^ 164) (by decide +kernel)).trans (by norm_num)
   · exact (errF_le (1 / 2 ^ 126) _ key _ (15 * 2 ^ 164 + 16 * 2 ^ 120) (by decide +kernel)).trans (by norm_num)

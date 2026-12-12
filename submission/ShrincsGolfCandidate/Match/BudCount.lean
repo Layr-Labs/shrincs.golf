@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.Match.NumSheet
 /-!
 # Compressions of verify (`BudCount.lean`)
 
-From `S2795/Counts.lean`. `compBlocks_verifyIdeal_le`: at most 2,271 for every oracle and every input.
+From `S2795/Counts.lean`. `compBlocks_verifyIdeal_le`: at most `VERIFY_COMPS + 2` for every oracle and every input.
 -/
 
 namespace ShrincsGolfCandidate.S2769.Bud
@@ -113,28 +113,139 @@ def rdCost (r : Nat) : Nat :=
 
 theorem caps_length : ∀ r < 15, (caps r).length = roundL r + if r = 14 then 1 else 0 := by decide
 
+/-! ### Extra merge calls on a verification path -/
+
+open ShrincsGolfCandidate.CodeW.Mean (owner_succ leaf_lt)
+
+private theorem lane_lt (U : Nat) (c : Choice) {r : Nat} (hr : 0 < r) :
+    smLane (owner U c r) < 8 := by
+  obtain _ | r := r
+  · omega
+  unfold smLane
+  rw [CodeW.owner]
+  unfold child
+  split <;> omega
+
+/-- Each middle round shifts the two low octal digits up one place. -/
+private theorem lane_shift (U : Nat) (c : Choice) {r : Nat} (lo : 2 ≤ r) (hi : r < 14) :
+    smLane (owner U c (r + 1)) = owner U c r / 8 % 8 ∧
+    owner U c (r + 1) / 8 % 8 = owner U c r % 8 := by
+  have hl := leaf_lt c r
+  have e : roundL r = 3 := by unfold roundL; rw [if_neg (by omega), if_pos hi]
+  rw [e] at hl
+  have shift : owner U c (r + 1) / 8 = owner U c r % 64 := by
+    rw [owner_succ U c (by omega), e, Nat.mod_mul_right_div_self _ 8 64]
+    congr 1
+    omega
+  unfold smLane
+  rw [← Nat.div_div_eq_div_mul _ 8 8, shift, Nat.mod_mul_right_div_self _ 8 8,
+    Nat.mod_mod_of_dvd _ (by decide : 8 ∣ 64)]
+  exact ⟨rfl, rfl⟩
+
+private theorem lane_digit (U : Nat) (c : Choice) {r i : Nat}
+    (lo : 2 ≤ r) (hi : r + i < 14) (hi' : i < 3) :
+    owner U c r / 8 ^ (2 - i) % 8 = smLane (owner U c (r + i)) := by
+  interval_cases i
+  · exact Nat.mod_eq_of_lt (lane_lt U c (r := r) (by omega))
+  · exact (lane_shift U c lo (by omega)).1.symm
+  · rw [(lane_shift U c (r := r + 1) (by omega) (by omega)).1,
+      (lane_shift U c lo (by omega)).2]
+    exact congrArg (· % 8) (Nat.div_one _)
+
+/-- The mask counts low lanes strictly later in the same four-round block. -/
+private theorem ahead_path (U : Nat) (c : Choice) {r n : Nat}
+    (lo : 2 ≤ r) (hi : r + n ≤ 14) (hn : n ≤ 3) :
+    smAhead (owner U c r) n =
+      (((List.range n).map fun i => smLane (owner U c (r + i))).filter (· < 3)).length := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [smAhead, lane_digit U c lo (by omega) (by omega), ih (by omega) (by omega),
+      List.range_succ, List.map_append, List.map_singleton]
+    simp only [← List.countP_eq_length_filter, List.countP_append, List.countP_singleton,
+      decide_eq_true_eq]
+
+private theorem extra_block (U : Nat) (c : Choice) (r : Nat)
+    (lo : 2 ≤ r) (hi : r + 4 ≤ 14) (start : (r - 2) % 4 = 0) :
+    (((List.range 4).map (r + ·)).filter fun k =>
+      smExtra k (owner U c k) (c.leaf k)).length ≤ 2 := by
+  rw [List.filter_map, List.length_map]
+  have lanes := smExtra_lanes _ (lane_lt U c (r := r) (by omega))
+    _ (lane_lt U c (r := r + 1) (by omega)) _ (lane_lt U c (r := r + 2) (by omega))
+    _ (lane_lt U c (r := r + 3) (by omega))
+  refine le_of_eq_of_le (congrArg List.length (List.filter_congr ?_)) lanes
+  intro i hi'
+  rw [List.mem_range] at hi'
+  have rest : smRest (r + i) = 3 - i := by unfold smRest; omega
+  have step : child (r + i) (owner U c (r + i)) (c.leaf (r + i)) =
+      owner U c (r + i + 1) := (owner_succ U c (by omega)).symm
+  simp only [Function.comp_apply, smExtra, smMasked, step, rest, show 2 ≤ r + i by omega,
+    show r + i < 14 by omega, true_and]
+  rw [ahead_path U c (by omega) (by omega) (by omega), Bool.and_comm]
+  interval_cases i <;> rfl
+
+private theorem extra_off {r : Nat} (hr : r < 2 ∨ 14 ≤ r) (ow lf : Nat) :
+    smExtra r ow lf = false := by
+  have h : smMasked r (child r ow lf) = false := by
+    apply Bool.eq_false_iff.mpr
+    intro h
+    have := smMasked_round h
+    omega
+  simp only [smExtra, h, Bool.false_and]
+
+theorem smExtra_path (U : Nat) (c : Choice) :
+    ((List.range 15).filter fun r => smExtra r (owner U c r) (c.leaf r)).length ≤ 6 := by
+  rw [show List.range 15 = [0, 1] ++ (List.range 4).map (2 + ·) ++
+      (List.range 4).map (6 + ·) ++ (List.range 4).map (10 + ·) ++ [14] from rfl]
+  simp only [List.filter_append, List.length_append, List.filter_cons, List.filter_nil,
+    extra_off (r := 0) (by decide), extra_off (r := 1) (by decide),
+    extra_off (r := 14) (by decide), Bool.false_eq_true, if_false, List.length_nil]
+  have b0 := extra_block U c 2 (by decide) (by decide) (by decide)
+  have b1 := extra_block U c 6 (by decide) (by decide) (by decide)
+  have b2 := extra_block U c 10 (by decide) (by decide) (by decide)
+  omega
+
+theorem cost_ftsVerifyMerge (h : Hash) (pos r ow lf : Nat) (t : Node × Node) :
+    compBlocks h (ftsVerifyMergeM pos r ow lf t) = 1 + if smExtra r ow lf then 1 else 0 := by
+  by_cases e : smExtra r ow lf <;>
+    simp only [ftsVerifyMergeM, e, Bool.false_eq_true, ↓reduceIte, compBlocks_bind, compBlocks_hQuery,
+      blocks_wireBgsMerge, compBlocks_pure, Nat.add_zero]
+
+private theorem filter_step (f : Nat → Bool) (n : Nat) :
+    ((List.range (n + 1)).filter f).length =
+      ((List.range n).filter f).length + if f n then 1 else 0 := by
+  rw [List.range_succ, ← List.countP_eq_length_filter, List.countP_append,
+    List.countP_singleton, List.countP_eq_length_filter]
+
 theorem cost_ftsRounds (h : Hash) (gd : GoodDigest) (p : ParsedSig) : ∀ n t, n ≤ 15 →
-    compBlocks h (ftsVerifyRoundsM gd p n t) = ∑ r ∈ Finset.range n, rdCost r
+    compBlocks h (ftsVerifyRoundsM gd p n t) = (∑ r ∈ Finset.range n, rdCost r) +
+      ((List.range n).filter fun r => smExtra r (gd.owner r) (gd.ch.leaf r)).length
   | 0, _, _ => rfl
   | r + 1, t, hn => by
     have hw := words_spec r (by omega) _ (digits_mem gd.ch (r := r) (by omega))
     have hs := sum_getD _ _ (hw.1.trans (caps_length r (by omega)))
     rw [hw.2.1] at hs
-    rw [ftsVerifyRoundsM, Finset.sum_range_succ]
+    rw [ftsVerifyRoundsM, Finset.sum_range_succ, filter_step]
     rw [rdCost]
     by_cases c : r = 14
     · subst c
       rw [if_pos rfl, Finset.sum_range_succ] at hs
-      simp only [if_true, compBlocks_bind, cost_ftsChain, cost_ftsClimb]
+      simp only [if_true, compBlocks_bind, cost_ftsChain, cost_ftsClimb,
+        extra_off (r := 14) (by decide), Bool.false_eq_true, if_false]
       rw [cost_ftsRounds h gd p 14 _ (by omega), Finset.sum_add_distrib]
       change _ + (gd.ch.digits 14).getD 2 0 = _ at hs
       omega
     · rw [if_neg c, Nat.add_zero] at hs
-      simp only [if_neg c, compBlocks_bind, compBlocks_pure, compBlocks_hQuery, blocks_wireBgsMerge, cost_ftsClimb]
+      simp only [if_neg c, compBlocks_bind, cost_ftsVerifyMerge, cost_ftsClimb]
       rw [cost_ftsRounds h gd p r _ (by omega), Finset.sum_add_distrib, hs]
       omega
 
 theorem rounds_total : ∑ r ∈ Finset.range 15, rdCost r = 525 := by decide +kernel
+
+theorem cost_ftsRounds_full (h : Hash) (gd : GoodDigest) (p : ParsedSig) (t : Node × Node) :
+    compBlocks h (ftsVerifyRoundsM gd p ROUNDS t) = 525 +
+      ((List.range 15).filter fun r => smExtra r (gd.owner r) (gd.ch.leaf r)).length := by
+  rw [cost_ftsRounds h gd p 15 t le_rfl, rounds_total]
 
 theorem decodeHWots_sum {l : Nat} (hl : l < 4) {a : BitVec 256} {ds : List Nat} {c : Nat} (e : decodeHWots l a = some (ds, c)) :
     ds.length = htL l ∧ ds.sum = htV l := by
@@ -155,17 +266,21 @@ theorem climb_cost (h : Hash) {ask : Nat → Nat → Node → Node → Query} (h
 theorem blocks_HN (l tree i k n : Nat) (a b : Node) : (wireHN l tree i k n a b).blocks = 1 := mkQuery_blocks 1 (by decide) _
 theorem blocks_rootN (pos ow n : Nat) (a b : Node) : (wireRootN pos ow n a b).blocks = 1 := mkQuery_blocks 1 (by decide) _
 
-theorem cost_ftsVerify (h : Hash) (gd : GoodDigest) (p : ParsedSig) : compBlocks h (ftsVerifyM gd p) = 529 + gd.pos.sh := by
+theorem cost_ftsVerify (h : Hash) (gd : GoodDigest) (p : ParsedSig) : compBlocks h (ftsVerifyM gd p) = 529 + gd.pos.sh +
+    ((List.range 15).filter fun r => smExtra r (gd.owner r) (gd.ch.leaf r)).length := by
   rw [ftsVerifyM]
   simp only [compBlocks_bind, compBlocks_pure, compBlocks_hQuery, blocks_rootN, climb_cost h (fun k i a b => blocks_wireBgsMerkle _ k i a b)]
-  rw [cost_ftsRounds h gd p 15 _ le_rfl, rounds_total, HTPos.uLog]
+  rw [cost_ftsRounds_full, HTPos.uLog]
   omega
 
-/-- Cost of layer `l`, plus 1 for a shallow leaf. -/
-def lyCost (l : Nat) : Nat := htV l + htHeight l + 1 + dblN l + if l = 3 then 1 else 0
+theorem cost_pkChainM (h : Hash) (p : Node × Node) : compBlocks h (pkChainM p) = 3 := by
+  simp only [pkChainM, compBlocks_bind, compBlocks_hQuery, blocks_HN, blocks_wireHRep, compBlocks_pure]
 
-theorem cost_layer (h : Hash) (p : HTPos) (sg : ParsedSig) (authTop : Nat) {l : Nat} (hl : l < 4) (msg : Node × Node) :
-    compBlocks h (verifyLayerM p sg authTop l msg) + shallow l (p.leafAt l) ≤ lyCost l := by
+/-- Cost of layer `l`, plus 1 for a shallow leaf. -/
+def lyCost (l : Nat) : Nat := htV l + htHeight l + 1 + dblN l + if l = 3 then 3 else 0
+
+theorem cost_layer (h : Hash) (p : HTPos) (sg : ParsedSig) (pkSum authTop : Nat) {l : Nat} (hl : l < 4) (msg : Node × Node) :
+    compBlocks h (verifyLayerM p sg pkSum authTop l msg) + shallow l (p.leafAt l) ≤ lyCost l := by
   have hs : shallow l (p.leafAt l) < 2 := by unfold shallow; split_ifs <;> omega
   have hH : 9 ≤ htHeight l := by interval_cases l <;> decide
   rw [verifyLayerM]
@@ -186,16 +301,16 @@ theorem cost_layer (h : Hash) (p : HTPos) (sg : ParsedSig) (authTop : Nat) {l : 
   simp only [Scheme.Fold.foldLeafM, Scheme.Fold.lowM, Scheme.Fold.highM, compBlocks_bind, compBlocks_seqM, cost_htChain, cost_foldChain, Nat.zero_add, compBlocks_hQuery, blocks_wireFoldLeaf,
     Scheme.Fold.cost_leafFinM, compBlocks_pure, lyCost, blocks_HN, climb_cost h (fun k i a b => blocks_HN l _ i k 0 a b), pathLen]
   by_cases c : l = 3
-  · simp only [if_pos c, compBlocks_bind, compBlocks_pure, compBlocks_hQuery, blocks_HN]
+  · simp only [if_pos c, compBlocks_bind, compBlocks_pure, cost_pkChainM]
     omega
   · simp only [if_neg c, compBlocks_pure]
     omega
 
-theorem layers_total : lyCost 0 + lyCost 1 + lyCost 2 + lyCost 3 = 1728 + (dblN 0 + dblN 1 + dblN 2 + dblN 3) := by decide
+theorem layers_total : lyCost 0 + lyCost 1 + lyCost 2 + lyCost 3 = 1720 + (dblN 0 + dblN 1 + dblN 2 + dblN 3) := by decide
 
 /-- On every route; a rejected signature may cost less. -/
 theorem compBlocks_verifyIdeal_le (h : Hash) (pk : PublicKey) (msg : Message) (sig : Sig) :
-    compBlocks h (verifyIdeal pk msg sig) ≤ VERIFY_COMPS := by
+    compBlocks h (verifyIdeal pk msg sig) ≤ VERIFY_COMPS + 2 := by
   have T := layers_total
   unfold verifyIdeal
   generalize decodeSig sig = o
@@ -214,28 +329,30 @@ theorem compBlocks_verifyIdeal_le (h : Hash) (pk : PublicKey) (msg : Message) (s
   · rw [if_pos hpad]; simp only [compBlocks_pure]; omega
   rw [if_neg hpad]
   simp only [compBlocks_bind, cost_ftsVerify]
-  have c0 := fun m => cost_layer h gd.pos sg authTop (l := 0) (by decide) m
-  have c1 := fun m => cost_layer h gd.pos sg authTop (l := 1) (by decide) m
-  have c2 := fun m => cost_layer h gd.pos sg authTop (l := 2) (by decide) m
-  have c3 := fun m => cost_layer h gd.pos sg authTop (l := 3) (by decide) m
+  have hextra := smExtra_path gd.pos.U gd.ch
+  unfold GoodDigest.owner
+  have c0 := fun m => cost_layer h gd.pos sg (pkUnpackSum pk) authTop (l := 0) (by decide) m
+  have c1 := fun m => cost_layer h gd.pos sg (pkUnpackSum pk) authTop (l := 1) (by decide) m
+  have c2 := fun m => cost_layer h gd.pos sg (pkUnpackSum pk) authTop (l := 2) (by decide) m
+  have c3 := fun m => cost_layer h gd.pos sg (pkUnpackSum pk) authTop (l := 3) (by decide) m
   have d1 := c1 0
   have d3 := c3 0
   have hsh : gd.pos.sh = shallow 1 (gd.pos.leafAt 1) + shallow 3 (gd.pos.leafAt 3) := rfl
   generalize evalWithAnswerFn h (ftsVerifyM gd sg) = m0
   replace c0 := c0 m0
-  rcases evalWithAnswerFn h (verifyLayerM gd.pos sg authTop 0 m0) with _ | ⟨m1, _⟩
+  rcases evalWithAnswerFn h (verifyLayerM gd.pos sg (pkUnpackSum pk) authTop 0 m0) with _ | ⟨m1, _⟩
   · simp only [compBlocks_pure]; omega
   simp only [compBlocks_bind]
   replace c1 := c1 m1
-  rcases evalWithAnswerFn h (verifyLayerM gd.pos sg authTop 1 m1) with _ | ⟨m2, _⟩
+  rcases evalWithAnswerFn h (verifyLayerM gd.pos sg (pkUnpackSum pk) authTop 1 m1) with _ | ⟨m2, _⟩
   · simp only [compBlocks_pure]; omega
   simp only [compBlocks_bind]
   replace c2 := c2 m2
-  rcases evalWithAnswerFn h (verifyLayerM gd.pos sg authTop 2 m2) with _ | ⟨m3, _⟩
+  rcases evalWithAnswerFn h (verifyLayerM gd.pos sg (pkUnpackSum pk) authTop 2 m2) with _ | ⟨m3, _⟩
   · simp only [compBlocks_pure]; omega
   simp only [compBlocks_bind]
   replace c3 := c3 m3
-  rcases evalWithAnswerFn h (verifyLayerM gd.pos sg authTop 3 m3) with _ | ⟨_, raw⟩
+  rcases evalWithAnswerFn h (verifyLayerM gd.pos sg (pkUnpackSum pk) authTop 3 m3) with _ | ⟨_, raw⟩
   · simp only [compBlocks_pure]; omega
   simp only [compBlocks_pure]; omega
 

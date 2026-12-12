@@ -37,4 +37,236 @@ theorem siteQuery_inj {s t : Site} {xs ys : List Node} (hx : xs.length = (parent
     (h : siteQuery s xs = siteQuery t ys) : s = t ∧ xs = ys :=
   @ShrincsGolfCandidate.S2769.Red.PkACD.siteQuery_inj s t xs ys hx hy h
 
+/-! ### The eight addresses above a masked child -/
+
+theorem MergeGroup.child_eq (g : MergeGroup) (j : Fin 8) :
+    child g.r.val (smOwner g.t.val j.val) (g.t.val % 8) = g.t.val := by
+  have := g.t.isLt
+  unfold child smOwner
+  rw [g.width]
+  omega
+
+theorem MergeGroup.lane_site (g : MergeGroup) (j : Fin 8) : (g.site j).lane = j.val := by
+  have := g.t.isLt
+  change smLane (smOwner g.t.val j.val) = _
+  unfold smLane smOwner
+  omega
+
+theorem MergeGroup.shared_site (g : MergeGroup) (j : Fin 8) : (g.site j).shared = true := by
+  change smMasked g.r.val (child g.r.val (smOwner g.t.val j.val) (g.t.val % 8)) = true
+  rw [g.child_eq]
+  exact g.masked
+
+theorem MergeGroup.group_site (g : MergeGroup) (j : Fin 8) (h : (g.site j).shared = true) :
+    (g.site j).group h = g := by
+  have e := g.child_eq j
+  cases g with
+  | mk p r t hm =>
+    apply MergeGroup.mk.injEq _ _ _ _ _ _ _ _ |>.mpr
+    exact ⟨rfl, rfl, Fin.ext e⟩
+
+theorem MergeGroup.parents_eq (g : MergeGroup) (i j : Fin 8) :
+    parents (g.site i) = parents (g.site j) := by
+  refine congrArg (fun c : OwnerN g.pos.val (g.r.val + 1) =>
+    [topEdge g.pos ⟨g.r.val + 1, by omega⟩ c 0,
+     topEdge g.pos ⟨g.r.val + 1, by omega⟩ c 1])
+      (a₁ := ⟨_, child_lt (g.owner_lt i) g.leaf_lt⟩)
+      (a₂ := ⟨_, child_lt (g.owner_lt j) g.leaf_lt⟩) ?_
+  exact Fin.ext ((g.child_eq i).trans (g.child_eq j).symm)
+
+theorem MergeGroup.virtual_site (g : MergeGroup) (j : Fin 8) :
+    (g.site j).virtual = decide (j.val < 3) := by
+  simp only [Site.virtual, g.shared_site, g.lane_site, Bool.true_and]
+
+theorem MergeGroup.sources_site (g : MergeGroup) (j : Fin 8) :
+    (g.site j).sources = if j.val < 3 then
+      some (g.site (firstLane j.val), g.site (secondLane j.val)) else none := by
+  unfold Site.sources
+  split_ifs with h hj
+  · rw [g.group_site, g.lane_site]
+  · simp [g.virtual_site, hj] at h
+  · simp only [g.virtual_site, decide_eq_true_eq] at h; contradiction
+  · rfl
+
+theorem MergeGroup.value_site (g : MergeGroup) (v : CircuitVals) (j : Fin 8) :
+    labelNode v (.inr (g.site j)) =
+      smValue (fun k => v.av (g.site ⟨k % 8, Nat.mod_lt _ (by decide)⟩)) j.val := by
+  have red : siteRed (g.site j) = mergeNodeOf := by
+    change (if (g.site j).shared then mergeNodeOf else chainNodeOf) = _
+    rw [if_pos (g.shared_site j)]
+  simp only [labelNode, siteValue, g.sources_site, smValue, g.lane_site, red]
+  split_ifs with hj
+  · have hf : (⟨smFst j.val % 8, Nat.mod_lt _ (by decide)⟩ : Fin 8) = firstLane j.val :=
+      Fin.ext (Nat.mod_eq_of_lt (firstLane j.val).isLt)
+    have hs : (⟨smSnd j.val % 8, Nat.mod_lt _ (by decide)⟩ : Fin 8) = secondLane j.val :=
+      Fin.ext (Nat.mod_eq_of_lt (secondLane j.val).isLt)
+    rw [hf, hs]
+  · rw [show (⟨j.val % 8, Nat.mod_lt _ (by decide)⟩ : Fin 8) = j from
+        Fin.ext (Nat.mod_eq_of_lt j.isLt)]
+
+theorem Site.shared_index (s : Site) (h : s.shared = true) :
+    ∃ j : Fin 8, (s.group h).site j = s := by
+  cases s with
+  | bgsMerge p r o x =>
+    have hr : roundL r.val = 3 := ((Site.bgsMerge p r o x).group h).width
+    have ho := o.isLt.trans_le (nOwners_posU_le _ _)
+    have hx : x.val < 8 := lt_of_lt_of_eq x.isLt (by rw [hr]; rfl)
+    refine ⟨⟨o.val / 64, by omega⟩, ?_⟩
+    apply congrArg₂ (Site.bgsMerge p r)
+    · apply Fin.ext
+      change smOwner (child r.val o.val x.val) (o.val / 64) = o.val
+      unfold smOwner child
+      simp only [hr]
+      omega
+    · apply Fin.ext
+      change child r.val o.val x.val % 8 = x.val
+      unfold child
+      simp only [hr]
+      omega
+  | _ => cases h
+
+theorem Site.sources_ok {s a b : Site} (h : s.sources = some (a, b)) :
+    a.virtual = false ∧ b.virtual = false ∧ a ≠ b ∧
+    parents a = parents s ∧ parents b = parents s ∧
+    labelDepth (.inr a) < labelDepth (.inr s) ∧ labelDepth (.inr b) < labelDepth (.inr s) := by
+  have hv : s.virtual = true := by
+    unfold Site.sources at h
+    split at h
+    · assumption
+    · cases h
+  obtain ⟨hs, _⟩ := Bool.and_eq_true_iff.mp hv
+  obtain ⟨j, hj⟩ := s.shared_index hs
+  generalize s.group hs = g at hj
+  subst s
+  rw [g.sources_site] at h
+  split at h
+  case isFalse => cases h
+  rename_i hj
+  cases h
+  have ends : ∀ i : Fin 8, i.val < 3 →
+      ¬ (firstLane i.val).val < 3 ∧ ¬ (secondLane i.val).val < 3 ∧
+        (firstLane i.val).val ≠ (secondLane i.val).val := by decide
+  obtain ⟨hf, hs, hne⟩ := ends j hj
+  have ha : (g.site (firstLane j.val)).virtual = false := by simp [g.virtual_site, hf]
+  have hb : (g.site (secondLane j.val)).virtual = false := by simp [g.virtual_site, hs]
+  refine ⟨ha, hb, fun e => hne ?_, g.parents_eq _ _, g.parents_eq _ _, ?_, ?_⟩
+  · simpa only [g.lane_site] using congrArg Site.lane e
+  · change (14 - g.r.val) * 100 + (if (g.site (firstLane j.val)).virtual then 1 else 0) <
+      (14 - g.r.val) * 100 + (if (g.site j).virtual then 1 else 0)
+    simp [ha, hv]
+  · change (14 - g.r.val) * 100 + (if (g.site (secondLane j.val)).virtual then 1 else 0) <
+      (14 - g.r.val) * 100 + (if (g.site j).virtual then 1 else 0)
+    simp [hb, hv]
+
+/-! ### Evaluation and programming in increasing order of depth -/
+
+theorem labelDepth_wf : WellFounded (fun a b : Label => labelDepth a < labelDepth b) := by
+  exact (measure labelDepth).wf
+
+theorem readSites_depth {s a : Site} (h : a ∈ s.readSites) :
+    a.virtual = false ∧ labelDepth (.inr a) ≤ labelDepth (.inr s) := by
+  unfold Site.readSites at h
+  rcases he : s.sources with _ | ⟨b, c⟩
+  · rw [he] at h
+    obtain rfl : a = s := List.mem_singleton.mp h
+    refine ⟨?_, le_rfl⟩
+    cases hv : a.virtual with
+    | false => rfl
+    | true => simp [Site.sources, hv] at he
+  · rw [he] at h
+    obtain ⟨hb, hc, _, _, _, db, dc⟩ := Site.sources_ok he
+    rcases List.mem_cons.mp h with rfl | hh
+    · exact ⟨hb, db.le⟩
+    · obtain rfl := List.mem_singleton.mp hh
+      exact ⟨hc, dc.le⟩
+
+theorem siteValue_congr {f f' : Site → BitVec 256} (s : Site)
+    (h : ∀ a ∈ s.readSites, f a = f' a) : siteValue f s = siteValue f' s := by
+  unfold Site.readSites at h
+  unfold siteValue
+  rcases he : s.sources with _ | ⟨a, b⟩
+  · rw [he] at h
+    exact congrArg (siteRed s) (h s (by simp))
+  · rw [he] at h
+    exact congrArg₂ (smSyn (smA s.lane)) (h a (by simp)) (h b (by simp))
+
+open ShrincsGolfCandidate.S2795.Red (decodeBy_eq decodeBy_none)
+
+theorem frame_site (s : Site) (xs : List Node) (hx : xs.length = (parents s).length) :
+    frame (siteQuery s xs) = if s.virtual then none else some (s, xs) := by
+  split_ifs with hv
+  · refine decodeBy_none fun ⟨a, ys⟩ ha e => ?_
+    have he : a = s := (siteQuery_inj ha.1 hx e).1
+    have hh : a.virtual = false := ha.2
+    simp [he, hv] at hh
+  · exact decodeBy_eq (f := fun a : Site × List Node => siteQuery a.1 a.2) (a := (s, xs))
+      (fun _ _ ha hb e => Prod.ext_iff.2 (siteQuery_inj ha.1 hb.1 e))
+      ⟨hx, Bool.eq_false_iff.mpr hv⟩
+
+theorem keyLoc_site (sk : SecretKey) (t : HTab) (s : Site) :
+    keyLoc sk t (.site s) = if s.virtual then none else some (t.siteQ s) := by
+  rfl
+
+theorem canonicalQuery_dep {t t' : HTab} (s : Site)
+    (h : ∀ k, keyRk k < 2 * labelDepth (.inr s) + 1 → t k = t' k) :
+    canonicalQuery t.vals s = canonicalQuery t'.vals s := by
+  have hp : (fun c => t (.prf c)) = fun c => t' (.prf c) :=
+    funext fun _ => h _ (by change 0 < _; omega)
+  refine congrArg (siteQuery s) (List.map_congr_left ?_)
+  intro u hu
+  have du := labelDepth_parent_lt s hu
+  rcases u with (g | c) | a
+  · change seedNode ((prfPlant fun c => t (.prf c)).1 g) =
+      seedNode ((prfPlant fun c => t' (.prf c)).1 g)
+    rw [hp]
+  · change startNode (prfPlant fun c => t (.prf c)).2 c =
+      startNode (prfPlant fun c => t' (.prf c)).2 c
+    rw [hp]
+  · refine siteValue_congr (f := t.vals.av) (f' := t'.vals.av) a fun b hb => h (.site b) ?_
+    have := (readSites_depth hb).2
+    change 2 * labelDepth (.inr b) + 2 < _
+    omega
+
+/-! ### Monotone disclosure, common guesses and two-answer hits -/
+
+theorem disclosed_mono {sd sd' : List GoodDigest} {sw sw' : Words}
+    (hd : ∀ g ∈ sd, g ∈ sd') (hw : ∀ w ds, sw w = some ds → sw' w = some ds)
+    {u : Label} (h : Disclosed sd sw u) : Disclosed sd' sw' u := by
+  have hh : ∀ p, ∀ c ∈ hist sd p, c ∈ hist sd' p :=
+    fun _ _ ⟨q, e, hq⟩ => ⟨q, e, hd _ hq⟩
+  induction h with
+  | step s _ ih => exact .step s ih
+  | sent hs =>
+    apply Disclosed.sent
+    cases hs with
+    | edge pos r ow d i st hst he =>
+      obtain ⟨c, hc, e⟩ := he
+      exact .edge pos r ow d i st hst ⟨c, hh _ c hc, e⟩
+    | guard pos ow x st hst hg =>
+      obtain ⟨c, hc, e⟩ := hg
+      exact .guard pos ow x st hst ⟨c, hh _ c hc, e⟩
+    | chain w ci st hst hc =>
+      obtain ⟨ds, e, hdigit⟩ := hc
+      exact .chain w ci st hst ⟨ds, hw w ds e, hdigit⟩
+    | sib w hs =>
+      obtain ⟨ds, e⟩ := Option.isSome_iff_exists.mp hs
+      exact .sib w (Option.isSome_iff_exists.mpr ⟨ds, hw w ds e⟩)
+
+theorem rawVisible_mono {sd sd' : List GoodDigest} {sw sw' : Words}
+    (hd : ∀ g ∈ sd, g ∈ sd') (hw : ∀ w ds, sw w = some ds → sw' w = some ds)
+    {s : Site} (h : RawVisible sd sw s) : RawVisible sd' sw' s := by
+  exact ⟨disclosed_mono hd hw h.1, h.2.1,
+    h.2.2.imp_right fun ho u hu => disclosed_mono hd hw (ho u hu)⟩
+
+theorem MergeGroup.hiddenMatch_eq (g : MergeGroup) (i j : Fin 8)
+    (v : CircuitVals) (sd : List GoodDigest) (sw : Words) (xs : List Node) :
+    HiddenMatch v sd sw (g.site i) xs ↔ HiddenMatch v sd sw (g.site j) xs := by
+  unfold HiddenMatch
+  rw [g.parents_eq i j]
+
+theorem SynHit.mono {w : Plant} {l l' : List Check}
+    (hc : ∀ ch ∈ l, ch ∈ l') (h : SynHit w l) : SynHit w l' := by
+  obtain ⟨s, a, b, tp, hs, ca, ha, cb, hb, hit⟩ := h
+  exact ⟨s, a, b, tp, hs, ca, hc ca ha, cb, hc cb hb, hit⟩
+
 end ShrincsGolfCandidate.S2769.Red

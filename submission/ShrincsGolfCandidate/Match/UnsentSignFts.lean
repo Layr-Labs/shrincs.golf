@@ -1,3 +1,5 @@
+import ShrincsGolfCandidate.Match.SkelCorrFts
+import ShrincsGolfCandidate.Match.RedPlantMerge
 import ShrincsGolfCandidate.Match.UnsentSignBase
 import ShrincsGolfCandidate.Match.RedPkD
 
@@ -6,6 +8,39 @@ import ShrincsGolfCandidate.Match.RedPkD
 
 The proofs of `RedPkGFts.lean`, which needs package G.
 -/
+
+namespace ShrincsGolfCandidate.S2769.Red
+
+open ShrincsGolf OracleComp OracleSpec
+open ShrincsGolfCandidate.S2769.Scheme
+open ShrincsGolfCandidate.S2795.Red (asked asked_bind asked_pure asked_hQuery Within)
+open ShrincsGolfCandidate.S2795.Scheme (evalWithAnswerFn_hQuery)
+open ShrincsGolfCandidate.S2795.Wire (wireBgsMerge)
+
+/-- A shared child consumes exactly the ordered five raw calls. -/
+theorem asked_group_shared (h : Hash) (g : MergeGroup) (tp : Node × Node) :
+    asked h (ftsGroupM g.pos.val g.r.val g.t.val tp) =
+      ([3, 4, 5, 6, 7] : List (Fin 8)).map fun j => siteQuery (g.site j) [tp.1, tp.2] := by
+  rw [ftsGroupM, if_pos g.masked, asked_bind, asked_pure, List.append_nil]
+  rfl
+
+/-- The signer and a verifier reading one lane share a lazy oracle, including any earlier calls. -/
+theorem lazy_group_lane (cache : HashSpec.QueryCache) (g : MergeGroup) (j : Fin 8) (tp : Node × Node) :
+    let run : OracleComp HashSpec (Node × Node) := do
+      let row ← ftsGroupM g.pos.val g.r.val g.t.val tp
+      let x ← ftsVerifyMergeM g.pos.val g.r.val (smOwner g.t.val j.val) (g.t.val % 8) tp
+      pure (row.getD j.val 0, x)
+    Pr[fun v => v.1.1 = v.1.2 | (simulateQ HashSpec.randomOracle run).run cache] = 1 := by
+  intro run
+  refine (probEvent_eq_one_simulateQ_randomOracle_run_iff run cache
+    (fun z => z.1 = z.2)).2 fun h _ => ?_
+  simp only [run, evalWithAnswerFn_bind, evalWithAnswerFn_pure]
+  have e := Corr.group_lane h (pos := g.pos.val) tp g.round g.r.isLt
+    (lt_of_lt_of_le (g.owner_lt j) (nOwners_posU_le _ _)) g.leaf_lt
+  rw [g.child_eq, show smLane (smOwner g.t.val j.val) = j.val from g.lane_site j] at e
+  exact e
+
+end ShrincsGolfCandidate.S2769.Red
 
 namespace ShrincsGolfCandidate.S2769.Red.SignU
 
@@ -181,7 +216,7 @@ theorem eval_ftsClimbM (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (lf
 theorem eval_ftsLeavesM (sk : BitVec 128) (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (tops : List (Node × Node)) (e : Nat)
     (hg : GuardStarts h sk v pos) (he : r.val = 14 → e ≤ 19)
     (ht : r.val < 14 → tops = (List.range (nOwners (posU pos.val) (r.val + 1))).map (topAt v pos (r.val + 1))) :
-    evalWithAnswerFn h (ftsLeavesM sk pos.val r.val ow.val tops e) = (List.range (2 ^ roundL r.val)).map fun x =>
+    evalWithAnswerFn h (ftsLeavesM sk pos.val r.val ow.val tops (evalWithAnswerFn h (ftsMergeRowM pos.val r.val tops)) e) = (List.range (2 ^ roundL r.val)).map fun x =>
       (edgeVal v pos r ow ⟨roundL r.val - 1, Nat.sub_lt (roundL_pos _) Nat.one_pos⟩ x 0, if r.val = 14 then guardVal v pos ow.val x (19 - e) else 0) := by
   have hL := roundL_pos r.val
   unfold ftsLeavesM
@@ -210,24 +245,44 @@ theorem eval_ftsLeavesM (sk : BitVec 128) (pos : PosN) (r : Fin 15) (ow : OwnerN
     rw [e0, ftsChainSaveM, cap_guard, evalWithAnswerFn_bind, c1, evalWithAnswerFn_bind, c2, evalWithAnswerFn_pure]
     exact Prod.ext e3.symm rfl
   · have hr := r.isLt
-    rw [if_neg h14, eval_seqM_range]
-    refine List.map_congr_left fun x hx => ?_
-    have hx := List.mem_range.1 hx
-    have hc := child_lt ow.isLt hx
-    have e1 : h (wireBgsMerge pos.val r.val ow.val x (topAt v pos (r.val + 1) (child r.val ow.val x)).1 (topAt v pos (r.val + 1) (child r.val ow.val x)).2) =
-        v.av (.bgsMerge pos ⟨r.val, by omega⟩ ow ⟨x, hx⟩) := by
-      unfold topAt; rw [dif_pos ⟨by omega, hc⟩]; exact ha (.bgsMerge pos ⟨r.val, by omega⟩ ow ⟨x, hx⟩)
-    have e2 : edgeVal v pos r ow ⟨roundL r.val - 1, Nat.sub_lt hL Nat.one_pos⟩ x 0 = chainNodeOf (v.av (.bgsMerge pos ⟨r.val, by omega⟩ ow ⟨x, hx⟩)) := by
-      unfold edgeVal; rw [dif_pos ⟨by change x < 2 ^ (roundL r.val - 1 + 1); rwa [Nat.sub_add_cancel hL], Nat.zero_le _⟩]
-      unfold edgeLabel; rw [dif_pos (Nat.sub_add_cancel hL), dif_neg h14]; rfl
-    dsimp only
-    rw [ht (by omega), getD_map_range _ _ hc, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, e1, evalWithAnswerFn_pure, e2, if_neg h14]
+    let u : Fin 14 := ⟨r.val, by omega⟩
+    have pair : ∀ x : Fin (2 ^ roundL r.val),
+        (parents (.bgsMerge pos u ow x)).map (labelNode v) =
+          [(tops.getD (child r.val ow.val x.val) 0).1, (tops.getD (child r.val ow.val x.val) 0).2] := by
+      intro x
+      have hc := child_lt ow.isLt x.isLt
+      rw [ht u.isLt, getD_map_range _ _ hc]
+      unfold topAt
+      rw [dif_pos ⟨by omega, hc⟩]
+      rfl
+    have leaf : ∀ x : Fin (2 ^ roundL r.val),
+        edgeVal v pos r ow ⟨roundL r.val - 1, Nat.sub_lt hL Nat.one_pos⟩ x.val 0 =
+          labelNode v (.inr (.bgsMerge pos u ow x)) := by
+      intro x
+      unfold edgeVal
+      rw [dif_pos ⟨by change x.val < 2 ^ (roundL r.val - 1 + 1); rw [Nat.sub_add_cancel hL]; exact x.isLt, Nat.zero_le _⟩]
+      unfold edgeLabel
+      rw [dif_pos (Nat.sub_add_cancel hL), dif_neg h14]
+    rw [if_neg h14]
+    by_cases h2 : 2 ≤ r.val
+    · rw [if_pos h2, evalWithAnswerFn_pure]
+      refine List.map_congr_left fun x hx => ?_
+      let i : Fin (2 ^ roundL r.val) := ⟨x, List.mem_range.mp hx⟩
+      exact Prod.ext ((eval_merge_row h v ha pos u h2 ow i tops (pair i)).trans (leaf i).symm)
+        (if_neg h14).symm
+    · rw [if_neg h2, eval_seqM_range]
+      refine List.map_congr_left fun x hx => ?_
+      let i : Fin (2 ^ roundL r.val) := ⟨x, List.mem_range.mp hx⟩
+      have hm : smMasked r.val (child r.val ow.val x) = false := by simp [smMasked, h2]
+      rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_pure]
+      exact Prod.ext ((unshared_value h v ha pos u ow i _ (pair i) hm).trans (leaf i).symm)
+        (if_neg h14).symm
 
 /-- One owner: its top, the opened guard value (last round) and the opened edges. -/
 theorem eval_ftsOwnerM (sk : BitVec 128) (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (tops : List (Node × Node)) (lf : Nat) (ds : List Nat)
     (hg : GuardStarts h sk v pos) (hlf : lf < 2 ^ roundL r.val) (hds : ∀ d, ds.getD d 0 ≤ cap r.val d)
     (ht : r.val < 14 → tops = (List.range (nOwners (posU pos.val) (r.val + 1))).map (topAt v pos (r.val + 1))) :
-    evalWithAnswerFn h (ftsOwnerM sk pos.val r.val tops lf ds ow.val) =
+    evalWithAnswerFn h (ftsOwnerM sk pos.val r.val tops (evalWithAnswerFn h (ftsMergeRowM pos.val r.val tops)) lf ds ow.val) =
       (topAt v pos r.val ow.val, if r.val = 14 then guardVal v pos ow.val lf (19 - ds.getD 2 0) else 0,
         (List.range (roundL r.val)).map (edgeAt v pos r.val ow.val lf ds)) := by
   have hL := roundL_pos r.val
@@ -257,7 +312,7 @@ theorem eval_ftsRoundsM (sk : BitVec 128) (gd : GoodDigest) (hg : GuardStarts h 
     intro hn tops ht _
     have hr : r < 15 := hn
     have how : gd.owner r < nOwners gd.pos.U r := owner_lt_nOwners (Nat.two_pow_pos _) gd.ch r hr
-    have hos : evalWithAnswerFn h (seqM (ftsOwnerM sk gd.pos.nat r tops (gd.ch.leaf r) (gd.ch.digits r)) (nOwners gd.pos.U r) 0) =
+    have hos : evalWithAnswerFn h (seqM (ftsOwnerM sk gd.pos.nat r tops (evalWithAnswerFn h (ftsMergeRowM gd.pos.nat r tops)) (gd.ch.leaf r) (gd.ch.digits r)) (nOwners gd.pos.U r) 0) =
         (List.range (nOwners gd.pos.U r)).map fun o => (topAt v (posFin gd.pos) r o,
           if r = 14 then guardVal v (posFin gd.pos) o (gd.ch.leaf r) (19 - (gd.ch.digits r).getD 2 0) else 0,
           (List.range (roundL r)).map (edgeAt v (posFin gd.pos) r o (gd.ch.leaf r) (gd.ch.digits r))) := by
@@ -270,7 +325,7 @@ theorem eval_ftsRoundsM (sk : BitVec 128) (gd : GoodDigest) (hg : GuardStarts h 
           if r = 14 then guardVal v (posFin gd.pos) o (gd.ch.leaf r) (19 - (gd.ch.digits r).getD 2 0) else (0 : Node),
           (List.range (roundL r)).map (edgeAt v (posFin gd.pos) r o (gd.ch.leaf r) (gd.ch.digits r)))).map Prod.fst =
         (List.range (nOwners gd.pos.U r)).map (topAt v (posFin gd.pos) r) := List.map_map
-    rw [ftsRoundsM, evalWithAnswerFn_bind, hos]
+    rw [ftsRoundsM, evalWithAnswerFn_bind, evalWithAnswerFn_bind, hos]
     dsimp only
     rw [getD_map_range _ _ how, hfst, evalWithAnswerFn_bind, List.range_succ, List.flatMap_append, List.flatMap_singleton]
     rcases Nat.eq_zero_or_pos r with rfl | h0

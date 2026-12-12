@@ -222,11 +222,13 @@ def boIdx (i : Nat) : Nat :=
   else if i < 211 then i - 39
   else i - 16
 
-/-- Address of R2-indexed instruction `i`. -/
-abbrev pcO (i : Nat) : BitVec 64 := SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * boIdx i)
+/-- Address of raw R3-indexed instruction `i` (split around inline `CODE_SG_bbo_c1` at index 192). -/
+abbrev rawPcO (i : Nat) : BitVec 64 :=
+  if i ≤ 192 then SG_PC_bgs_build_owner_0 + BitVec.ofNat 64 (4 * i)
+  else SG_PC_bgs_build_owner_1 + BitVec.ofNat 64 (4 * (i - 193))
 
-/-- Address of raw R3-indexed instruction `i`. -/
-abbrev rawPcO (i : Nat) : BitVec 64 := SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * i)
+/-- Address of R2-indexed instruction `i`. -/
+abbrev pcO (i : Nat) : BitVec 64 := rawPcO (boIdx i)
 
 macro "bbo_block " n:ident i:num k:num : command =>
   `(shrincs_block $n := symRun { noAlias := true } ((CODE_bgs_build_owner.drop (boIdx $i)).take $k) (pcO $i) 40)
@@ -234,13 +236,31 @@ macro "bbo_block " n:ident i:num k:num : command =>
 macro "raw_bbo " n:ident i:num k:num : command =>
   `(shrincs_block $n := symRun { noAlias := true } ((CODE_bgs_build_owner.drop $i).take $k) (rawPcO $i) 40)
 
-theorem blk {cfg : Config} {f i k : Nat} {r : Result} (hr : symRun cfg ((CODE_bgs_build_owner.drop (boIdx i)).take k) (pcO i) f = some r) (hk : boIdx i + k ≤ 202)
-    (hpc : s.pc = pcO i) (ho : r.obligs s) : Steps signImage s r.steps r.cycles (r.toState s) :=
-  symRun_sound hr (CodeAt.sub codeAt_SG_bgs_build_owner (boIdx i) k hk) s hpc ho
+theorem bboSub (i k : Nat) (hk : i + k ≤ 192 ∨ (193 ≤ i ∧ i + k ≤ 202)) :
+    CodeAt signImage (rawPcO i) ((CODE_bgs_build_owner.drop i).take k) := by
+  rcases hk with h0 | ⟨h1, h2⟩
+  · have hle : i ≤ 192 := by omega
+    rw [show rawPcO i = SG_PC_bgs_build_owner_0 + BitVec.ofNat 64 (4 * i) by simp [rawPcO, hle]]
+    have hsub := CodeAt.sub codeAt_SG_bgs_build_owner_0 i k (by simp only [List.length_take]; have : CODE_bgs_build_owner.length = 202 := rfl; omega)
+    have hlist : ((CODE_bgs_build_owner.take 192).drop i).take k = (CODE_bgs_build_owner.drop i).take k := by
+      rw [List.drop_take, List.take_take, Nat.min_eq_left (by omega)]
+    rwa [hlist] at hsub
+  · have hgt : ¬ (i ≤ 192) := by omega
+    rw [show rawPcO i = SG_PC_bgs_build_owner_1 + BitVec.ofNat 64 (4 * (i - 193)) by simp [rawPcO, hgt]]
+    have hsub := CodeAt.sub codeAt_SG_bgs_build_owner_1 (i - 193) k (by simp only [List.length_drop]; have : CODE_bgs_build_owner.length = 202 := rfl; omega)
+    have hlist : ((CODE_bgs_build_owner.drop 193).drop (i - 193)).take k = (CODE_bgs_build_owner.drop i).take k := by
+      rw [List.drop_drop, show 193 + (i - 193) = i by omega]
+    rwa [hlist] at hsub
 
-theorem rawBlk {cfg : Config} {f i k : Nat} {r : Result} (hr : symRun cfg ((CODE_bgs_build_owner.drop i).take k) (rawPcO i) f = some r) (hk : i + k ≤ 202)
+theorem blk {cfg : Config} {f i k : Nat} {r : Result} (hr : symRun cfg ((CODE_bgs_build_owner.drop (boIdx i)).take k) (pcO i) f = some r)
+    (hk : boIdx i + k ≤ 192 ∨ (193 ≤ boIdx i ∧ boIdx i + k ≤ 202))
+    (hpc : s.pc = pcO i) (ho : r.obligs s) : Steps signImage s r.steps r.cycles (r.toState s) :=
+  symRun_sound hr (bboSub (boIdx i) k hk) s hpc ho
+
+theorem rawBlk {cfg : Config} {f i k : Nat} {r : Result} (hr : symRun cfg ((CODE_bgs_build_owner.drop i).take k) (rawPcO i) f = some r)
+    (hk : i + k ≤ 192 ∨ (193 ≤ i ∧ i + k ≤ 202))
     (hpc : s.pc = rawPcO i) (ho : r.obligs s) : Steps signImage s r.steps r.cycles (r.toState s) :=
-  symRun_sound hr (CodeAt.sub codeAt_SG_bgs_build_owner i k hk) s hpc ho
+  symRun_sound hr (bboSub i k hk) s hpc ho
 
 theorem frR {r : Result} {cl : List Reg} (h : regFilePreserved cl r.st.regs = true) (hm : r.st.mem = []) (rs : List (Nat × Nat)) : Fr cl rs s (r.toState s) :=
   ⟨SymState.regsPreserved h s _, fun a _ => SymState.memEq_of_nil hm s _ a⟩
@@ -305,24 +325,22 @@ theorem mergeCall (hpc : s.pc = SG_PC_hash_merge_m) (hgp : s.getReg .x3 = 0x1000
   rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl
   exacts [h2, h3, h4, h5]
 
-private def sgHnc1Blk : List (BitVec 32) := CODE_SG_hout_node_c1
-shrincs_block sgHnc1Sym := symRun {} sgHnc1Blk 0x1000#64 6
-private theorem sgHnc1Indep : allPcIndep sgHnc1Blk = true := rfl
-private theorem sgHnc1Pres : regFilePreserved houtNodeC1Clob sgHnc1Sym.res.st.regs = true := rfl
-private theorem sgHnc1MemNil : sgHnc1Sym.res.st.mem = [] := rfl
+shrincs_block bboC1Sym := symRun {} CODE_SG_bbo_c1 SG_PC_bbo_c1 6
 
-theorem c1Call (hpc : s.pc = SG_PC_hout_node_c1) (hgp : s.getReg .x3 = 0x1000#64) {R : BitVec 64} (hR : s.getReg .x1 &&& ~~~1#64 = R) {x : BitVec 256}
-    (h : HoutAt s x) : ∃ t, Steps signImage s 14 17 t ∧ t.pc = R ∧ NodeRegs t .x10 .x11 .x12 (chainNodeOf x) ∧ Fr callerClob [] s t := by
-  have hst1 := symRun_reloc sgHnc1Sym sgHnc1Indep codeAt_SG_hout_node_c1 s hpc (by simp [Result.obligs, sgHnc1Sym.res, Oblig.all])
-  set u := sgHnc1Sym.res.st.toState s (sgHnc1Sym.res.pc.eval s + (SG_PC_hout_node_c1 - 0x1000#64)) with hu
-  have hupc : u.pc = SG_PC_hout_nodem + 4#64 := by simp [hu, sgHnc1Sym.res, E.eval]; decide
-  have hregs1 : RegsPreserved houtNodeC1Clob s u := SymState.regsPreserved sgHnc1Pres s _
-  have hmem1 : ∀ a, u.getMem a = s.getMem a := SymState.memEq_of_nil sgHnc1MemNil s _
-  have hu5 : u.getReg .x5 = 7#64 := by simp [hu, sgHnc1Sym.res, RegFile.get, E.eval]
+theorem c1Inline (hpc : s.pc = rawPcO 192) (hgp : s.getReg .x3 = 0x1000#64) {x : BitVec 256}
+    (h : HoutAt s x) : ∃ t, Steps signImage s 14 17 t ∧ t.pc = rawPcO 193 ∧ NodeRegs t .x10 .x11 .x12 (chainNodeOf x) ∧ Fr callerClob [] s t := by
+  have hst1 : Steps signImage s 2 2 (bboC1Sym.res.toState s) :=
+    symRun_sound bboC1Sym codeAt_SG_bbo_c1 s (hpc.trans (by decide)) (by simp [Result.obligs, bboC1Sym.res, Oblig.all])
+  set u := bboC1Sym.res.toState s with hu
+  have hupc : u.pc = SG_PC_hout_nodem + 4#64 := by simp [hu, Result.toState_pc, bboC1Sym.res, E.eval]; decide
+  have hu1 : u.getReg .x1 &&& ~~~1#64 = rawPcO 193 := by simp [hu, Result.toState_getReg, RegFile.get, bboC1Sym.res, E.eval]; decide
+  have hregs1 : RegsPreserved [.x1, .x5] s u := SymState.regsPreserved rfl s _
+  have hmem1 : ∀ a, u.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
+  have hu5 : u.getReg .x5 = 7#64 := by simp [hu, Result.toState_getReg, RegFile.get, bboC1Sym.res, E.eval]
   obtain ⟨t, st2, tp, v0, v1, v2, hregs2, hmem2⟩ := houtCore_chain_spec codeAt_SG_hout_nodem u hupc
     ((hregs1 .x3 (by decide)).trans hgp) hu5 x ((hmem1 _).trans (h 0 (by decide))) ((hmem1 _).trans (h 1 (by decide))) ((hmem1 _).trans (h 2 (by decide)))
-  exact ⟨t, Steps.of_eq (hst1.trans st2) rfl rfl, (tp.trans (by rw [hregs1 .x1 (by decide)])).trans hR,
-    ⟨v0, v1, v2⟩, (hregs1.trans hregs2 (fun _ h => h) (fun _ h => h)).mono (by decide), fun a _ => (hmem2 a).trans (hmem1 a)⟩
+  exact ⟨t, Steps.of_eq (hst1.trans st2) rfl rfl, tp.trans hu1,
+    ⟨v0, v1, v2⟩, hregs1.trans hregs2 (by decide) (by decide), fun a _ => (hmem2 a).trans (hmem1 a)⟩
 
 /-! ### Header words -/
 
@@ -452,7 +470,6 @@ raw_bbo bRc1 172 3
 raw_bbo bRcGo 176 2
 raw_bbo bRc0 175 3
 raw_bbo bM6a 178 14
-raw_bbo bM6b 192 1
 raw_bbo bM6c 193 2
 
 theorem rc1_run (hpc : s.pc = rawPcO 172) :
@@ -526,19 +543,16 @@ theorem m6_run {F r w kind idx d base : Nat} {a b : Node} {R : BitVec 64}
   have m128 : (bM6a.res.toState s).getMem (BitVec.ofNat 64 (F + 128)) = BitVec.ofNat 64 idx := by
     rw [hm1, if_pos rfl]
   refine (Run.steps s1 le_rfl (Run.bind (mergeCall p1 ((f1.1 _ (by decide)).trans h3) ra1 kind r w idx d a b a10 a11 na nb)
-    (K' := 1 + (17 + (2 + (7 + 0)))) (B' := 0) fun t2 ans h2' => ?_)).mono (by simp only [bM6a.res]; omega) le_rfl fun _ _ h => h
+    (K' := 17 + (2 + (7 + 0))) (B' := 0) fun t2 ans h2' => ?_)).mono (by simp only [bM6a.res]; omega) le_rfl fun _ _ h => h
   obtain ⟨p2, o2, f2⟩ := h2'
-  have s3 : Steps signImage t2 1 1 (bM6b.res.toState t2) := (rawBlk bM6b (by decide) p2 trivial).of_eq rfl rfl
-  have f3 : Fr callerClob [] t2 (bM6b.res.toState t2) := frR rfl rfl _
-  obtain ⟨t4, s4, p4, n4, f4⟩ := c1Call (s := bM6b.res.toState t2) (R := rawPcO 193) rfl
-    ((f3.1 _ (by decide)).trans ((f2.1 _ (by decide)).trans ((f1.1 _ (by decide)).trans h3)))
-    (by ev [bM6b.res]; decide) (fun i hi => (f3.2 _ (by simp)).trans (o2 i hi))
+  obtain ⟨t4, s4, p4, n4, f4⟩ := c1Inline (s := t2) p2
+    ((f2.1 _ (by decide)).trans ((f1.1 _ (by decide)).trans h3)) o2
   have f14 : Fr callerClob [hbR, (F + 120, F + 136)] s t4 :=
-    (((f1.weaken (fun _ h => h) (by simp [Sub])).trans (f2.weaken (fun _ h => h) (by simp [Sub]))).trans
-      (f3.weaken (fun _ h => h) (by simp [Sub]))).trans (f4.weaken (fun _ h => h) (by simp [Sub]))
+    ((f1.weaken (fun _ h => h) (by simp [Sub])).trans (f2.weaken (fun _ h => h) (by simp [Sub]))).trans
+      (f4.weaken (fun _ h => h) (by simp [Sub]))
   have t4_2 : t4.getReg .x2 = BitVec.ofNat 64 F := (f14.1 _ (by decide)).trans h2
   have kF : ∀ k, 120 ≤ k → k < 136 → t4.getMem (BitVec.ofNat 64 (F + k)) = (bM6a.res.toState s).getMem (BitVec.ofNat 64 (F + k)) := fun k _ _ => by
-    rw [f4.2 _ (by simp), f3.2 _ (by simp)]; exact mem_nat f2.2 (by omega) (by simp; omega)
+    rw [f4.2 _ (by simp)]; exact mem_nat f2.2 (by omega) (by simp; omega)
   have s5 : Steps signImage t4 2 2 (bM6c.res.toState t4) := (rawBlk bM6c (by decide) p4
     (by ev [bM6c.res, t4_2, bv_ofNat_add]; exact ⟨av8 (by omega) (by omega), av8 (by omega) (by omega)⟩)).of_eq rfl rfl
   have f5 : Fr [.x6, .x29] [] t4 (bM6c.res.toState t4) := frR rfl rfl _
@@ -549,7 +563,7 @@ theorem m6_run {F r w kind idx d base : Nat} {a b : Node} {R : BitVec 64}
     ev [bM6c.res, t4_2, bv_ofNat_add]; rw [kF 120 (by omega) (by omega), m120]; exact h1
   obtain ⟨t6, s6, p6, N6, f6⟩ := st5c_run (s := bM6c.res.toState t4) (idx := idx) p5 (by omega) c6 c29
     ⟨(f5.1 _ (by decide)).trans n4.1, (f5.1 _ (by decide)).trans n4.2.1, (f5.1 _ (by decide)).trans n4.2.2⟩
-  refine Run.steps s3 le_rfl (Run.steps s4 (by decide) (Run.steps s5 le_rfl (Run.steps s6 le_rfl (Run.ret ⟨p6, N6, ?_⟩))))
+  refine Run.steps s4 (by decide) (Run.steps s5 le_rfl (Run.steps s6 le_rfl (Run.ret ⟨p6, N6, ?_⟩)))
   exact ((f14.weaken (fun _ h => h) (by simp [Sub])).trans (f5.weaken (by decide) (by simp [Sub]))).trans
     (f6.weaken (by decide) (by simp [Sub]))
 

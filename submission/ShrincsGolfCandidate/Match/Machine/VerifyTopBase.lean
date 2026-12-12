@@ -201,39 +201,73 @@ theorem zero_keep {s t : MachineState} {b n : Nat} (h : ∀ a : Word, b ≤ a.to
 
 /-! ### Blocks of the program -/
 
-def pvIdx (k : Nat) : Nat := k - (if 234 < k then 1 else 0) - (if 238 < k then 1 else 0)
-abbrev PV (k : Nat) : Word := VF_PC_vf_start + BitVec.ofNat 64 (4 * pvIdx k)
+def pvIdx (k : Nat) : Nat := k - (if 45 < k then 1 else 0) - (if 49 < k then 1 else 0)
+abbrev PV (k : Nat) : Word :=
+  let j := pvIdx k
+  if j ≤ 14 then VF_PC_vf_start_0 + BitVec.ofNat 64 (4 * (j - 1))
+  else if j ≤ 17 then VF_PC_vf_start_1 + BitVec.ofNat 64 (4 * (j - 15))
+  else if j ≤ 41 then VF_PC_vf_start_2 + BitVec.ofNat 64 (4 * (j - 18))
+  else if j ≤ 49 then VF_PC_vf_start_3 + BitVec.ofNat 64 (4 * (j - 42))
+  else VF_PC_vf_start_4 + BitVec.ofNat 64 (4 * (j - 50))
 
-theorem mainCut (k len : Nat) (first : 1 ≤ pvIdx k) (inside : pvIdx k + len ≤ 247) :
+abbrev pvPiece (k len : Nat) : Prop :=
+  let j := pvIdx k
+  (1 ≤ j ∧ j + len ≤ 14) ∨ (15 ≤ j ∧ j + len ≤ 17) ∨ (18 ≤ j ∧ j + len ≤ 41) ∨ (42 ≤ j ∧ j + len ≤ 49) ∨ (50 ≤ j ∧ j + len ≤ 58)
+
+theorem mainCut (k len : Nat) (h : pvPiece k len) :
     CodeAt verifyImage (PV k) ((CODE_vf_start.drop (pvIdx k)).take len) := by
-  have cut := CodeAt.sub codeAt_VF_vf_start (pvIdx k - 1) len (by
-    rw [show (CODE_vf_start.drop 1).length = 246 by decide]; omega)
-  have words : (((CODE_vf_start.drop 1).drop (pvIdx k - 1)).take len) = (CODE_vf_start.drop (pvIdx k)).take len := by
-    rw [List.drop_drop, show 1 + (pvIdx k - 1) = pvIdx k by omega]
-  have pc : VF_PC_vf_start + 4#64 + BitVec.ofNat 64 (4 * (pvIdx k - 1)) = PV k := by
-    unfold PV
-    rw [BitVec.add_assoc, show (4#64 : Word) = BitVec.ofNat 64 4 by rfl, bv_ofNat_add]
-    congr 2
-    omega
-  rwa [words, pc] at cut
+  have hlen : CODE_vf_start.length = 58 := rfl
+  rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
+  · have hpc : PV k = VF_PC_vf_start_0 + BitVec.ofNat 64 (4 * (pvIdx k - 1)) := by
+      simp only [PV, if_pos (show pvIdx k ≤ 14 by omega)]
+    rw [hpc]
+    have cut := CodeAt.sub codeAt_VF_vf_start_0 (pvIdx k - 1) len (by rw [List.length_take, List.length_drop]; omega)
+    have words : (((CODE_vf_start.drop 1).take 13).drop (pvIdx k - 1)).take len = (CODE_vf_start.drop (pvIdx k)).take len := by
+      rw [List.drop_take, List.drop_drop, show 1 + (pvIdx k - 1) = pvIdx k by omega, List.take_take, Nat.min_eq_left (by omega)]
+    rwa [words] at cut
+  · have hpc : PV k = VF_PC_vf_start_1 + BitVec.ofNat 64 (4 * (pvIdx k - 15)) := by
+      simp only [PV, if_neg (show ¬ pvIdx k ≤ 14 by omega), if_pos (show pvIdx k ≤ 17 by omega)]
+    rw [hpc]
+    have cut := CodeAt.sub codeAt_VF_vf_start_1 (pvIdx k - 15) len (by rw [List.length_take, List.length_drop]; omega)
+    have words : (((CODE_vf_start.drop 15).take 2).drop (pvIdx k - 15)).take len = (CODE_vf_start.drop (pvIdx k)).take len := by
+      rw [List.drop_take, List.drop_drop, show 15 + (pvIdx k - 15) = pvIdx k by omega, List.take_take, Nat.min_eq_left (by omega)]
+    rwa [words] at cut
+  · have hpc : PV k = VF_PC_vf_start_2 + BitVec.ofNat 64 (4 * (pvIdx k - 18)) := by
+      simp only [PV, if_neg (show ¬ pvIdx k ≤ 14 by omega), if_neg (show ¬ pvIdx k ≤ 17 by omega), if_pos (show pvIdx k ≤ 41 by omega)]
+    rw [hpc]
+    have cut := CodeAt.sub codeAt_VF_vf_start_2 (pvIdx k - 18) len (by rw [List.length_take, List.length_drop]; omega)
+    have words : (((CODE_vf_start.drop 18).take 23).drop (pvIdx k - 18)).take len = (CODE_vf_start.drop (pvIdx k)).take len := by
+      rw [List.drop_take, List.drop_drop, show 18 + (pvIdx k - 18) = pvIdx k by omega, List.take_take, Nat.min_eq_left (by omega)]
+    rwa [words] at cut
+  · have hpc : PV k = VF_PC_vf_start_3 + BitVec.ofNat 64 (4 * (pvIdx k - 42)) := by
+      simp only [PV, if_neg (show ¬ pvIdx k ≤ 14 by omega), if_neg (show ¬ pvIdx k ≤ 17 by omega), if_neg (show ¬ pvIdx k ≤ 41 by omega), if_pos (show pvIdx k ≤ 49 by omega)]
+    rw [hpc]
+    have cut := CodeAt.sub codeAt_VF_vf_start_3 (pvIdx k - 42) len (by rw [List.length_take, List.length_drop]; omega)
+    have words : (((CODE_vf_start.drop 42).take 7).drop (pvIdx k - 42)).take len = (CODE_vf_start.drop (pvIdx k)).take len := by
+      rw [List.drop_take, List.drop_drop, show 42 + (pvIdx k - 42) = pvIdx k by omega, List.take_take, Nat.min_eq_left (by omega)]
+    rwa [words] at cut
+  · have hpc : PV k = VF_PC_vf_start_4 + BitVec.ofNat 64 (4 * (pvIdx k - 50)) := by
+      simp only [PV, if_neg (show ¬ pvIdx k ≤ 14 by omega), if_neg (show ¬ pvIdx k ≤ 17 by omega), if_neg (show ¬ pvIdx k ≤ 41 by omega), if_neg (show ¬ pvIdx k ≤ 49 by omega)]
+    rw [hpc]
+    have cut := CodeAt.sub codeAt_VF_vf_start_4 (pvIdx k - 50) len (by rw [List.length_drop]; omega)
+    have words : ((CODE_vf_start.drop 50).drop (pvIdx k - 50)).take len = (CODE_vf_start.drop (pvIdx k)).take len := by
+      rw [List.drop_drop, show 50 + (pvIdx k - 50) = pvIdx k by omega]
+    rwa [words] at cut
 
 theorem blk {cfg : Config} {k len fuel : Nat} {r : Result} (hrun : symRun cfg ((CODE_vf_start.drop (pvIdx k)).take len) (PV k) fuel = some r)
-    (h : pvIdx k + len ≤ 247) (s : MachineState) (hpc : s.pc = PV k) (ho : r.obligs s)
-    (first : 1 ≤ pvIdx k := by decide) : Steps verifyImage s r.steps r.cycles (r.toState s) :=
-  symRun_sound hrun (mainCut k len first h) s hpc ho
+    (h : pvPiece k len) (s : MachineState) (hpc : s.pc = PV k) (ho : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s) :=
+  symRun_sound hrun (mainCut k len h) s hpc ho
 
 shrincs_block v1 := symRun { noAlias := true } ((CODE_vf_start.drop (pvIdx 1)).take 7) (PV 1) 40
 shrincs_block vLoop := symRun { noAlias := true } ((CODE_vf_start.drop (pvIdx 8)).take 5) (PV 8) 40
 shrincs_block v13 := symRun {} ((CODE_vf_start.drop (pvIdx 13)).take 1) (PV 13) 40
-shrincs_block v25 := symRun {} ((CODE_vf_start.drop (pvIdx 14)).take 1) (PV 14) 40
-shrincs_block v26 := symRun {} ((CODE_vf_start.drop (pvIdx 56)).take 1) (PV 56) 40
-shrincs_block v27 := symRun {} ((CODE_vf_start.drop (pvIdx 57)).take 1) (PV 57) 40
-shrincs_block v29 := symRun {} ((CODE_vf_start.drop (pvIdx 157)).take 17) (PV 157) 40
-shrincs_block v50 := symRun {} ((CODE_vf_start.drop (pvIdx 174)).take 6) (PV 174) 40
-shrincs_block v62 := symRun {} ((CODE_vf_start.drop (pvIdx 231)).take 4) (PV 231) 40
-shrincs_block v73 := symRun {} ((CODE_vf_start.drop (pvIdx 236)).take 3) (PV 236) 40
-shrincs_block v61 := symRun {} ((CODE_vf_start.drop (pvIdx 240)).take 1) (PV 240) 40
-shrincs_block v86 := symRun {} ((CODE_vf_start.drop (pvIdx 241)).take 3) (PV 241) 40
-shrincs_block v91 := symRun {} ((CODE_vf_start.drop (pvIdx 244)).take 4) (PV 244) 40
+shrincs_block v26 := symRun {} ((CODE_vf_start.drop (pvIdx 15)).take 1) (PV 15) 40
+shrincs_block v27 := symRun {} ((CODE_vf_start.drop (pvIdx 16)).take 1) (PV 16) 40
+shrincs_block v29 := symRun {} ((CODE_vf_start.drop (pvIdx 18)).take 17) (PV 18) 40
+shrincs_block v50 := symRun {} ((CODE_vf_start.drop (pvIdx 35)).take 6) (PV 35) 40
+shrincs_block v62 := symRun {} ((CODE_vf_start.drop (pvIdx 42)).take 4) (PV 42) 40
+shrincs_block v73 := symRun {} ((CODE_vf_start.drop (pvIdx 47)).take 3) (PV 47) 40
+shrincs_block v86 := symRun {} ((CODE_vf_start.drop (pvIdx 52)).take 3) (PV 52) 40
+shrincs_block v91 := symRun {} ((CODE_vf_start.drop (pvIdx 55)).take 4) (PV 55) 40
 
 end ShrincsGolfCandidate.S2769.Machine.VerifyTopP

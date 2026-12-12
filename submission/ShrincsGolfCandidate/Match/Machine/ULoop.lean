@@ -850,7 +850,7 @@ theorem u1Spec_SG (hb : SrAt signImage SG_B_ms_search) : U1Spec signImage SG_B_m
     exact Amt.pure ⟨a1, a2, a3, a4, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10.trans (Nat.add_le_add_left (Nat.mul_le_mul_right _ (by decide)) _)⟩
 
 theorem srAtU : SrAt signImage SG_B_ms_search :=
-  ⟨(by decide : SG_PC_ms_go = SG_B_ms_search - 44#64) ▸ codeAt_SG_ms_go, searchAt_sg, codeAt_SG_ms_base, codeAt_SG_ms_kids, codeAt_SG_ms_hjoin, codeAt_SG_ms_htip, codeAt_SG_ms_append, codeAt_SG_ms_link,
+  ⟨Or.inr ((by decide : SG_PC_ms_go = SG_B_ms_search - 44#64) ▸ codeAt_SG_ms_go), searchAt_sg, codeAt_SG_ms_base, codeAt_SG_ms_kids, codeAt_SG_ms_hjoin, codeAt_SG_ms_htip, codeAt_SG_ms_append, codeAt_SG_ms_link,
     codeAt_SG_ms_mark, codeAt_SG_ms_twins, codeAt_SG_ms_pair, codeAt_SG_ms_next_pair, codeAt_SG_ms_read, codeAt_SG_hash_merge_m, Or.inl codeAt_SG_hout_nodem⟩
 
 /-- `U1Spec` without hypotheses. -/

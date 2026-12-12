@@ -22,48 +22,48 @@ def entSG : TreeEnt := ⟨SG_PC_run_chain, SG_PC_run_fold, SG_PC_fold_buf, SG_PC
   SG_PC_ht_leaf, SG_PC_ht_tree, true, SG_PC_SG_dbl⟩
 theorem treeAt_SG : TreeAt signImage entSG := ⟨codeAt_SG_run_chain, ⟨runFoldLow_SG, runFoldHigh_SG, foldBuf_SG⟩, codeAt_SG_hout_nodem, ⟨⟨rfl, rfl⟩, codeAt_SG_mulmod, codeAt_SG_coefs, codeAt_SG_poly_at⟩, codeAt_SG_leaf_pos,
   (by
-    have h := codeAt_SG_ht_leaf.piece 2 23 (by decide +kernel)
+    have h := codeAt_SG_ht_leaf_0.piece 2 23 (by decide +kernel)
     exact h),
-  ⟨0xf5dff0ef#32, _, codeAt_SG_ht_leaf.piece 25 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0xf1dff0ef#32, _, codeAt_SG_ht_leaf_0.piece 25 1 (by decide +kernel), rfl, by decide⟩,
   (by
-    have h := codeAt_SG_ht_leaf.piece 26 12 (by decide +kernel)
+    have h := codeAt_SG_ht_leaf_0.piece 26 12 (by decide +kernel)
     exact h),
-  ⟨0x5f5000ef#32, _, codeAt_SG_ht_leaf.piece 38 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0x335000ef#32, _, codeAt_SG_ht_leaf_0.piece 38 1 (by decide +kernel), rfl, by decide⟩,
   (by
-    have h := codeAt_SG_ht_leaf.piece 39 11 (by decide +kernel)
+    have h := codeAt_SG_ht_leaf_0.piece 39 11 (by decide +kernel)
     exact h),
-  ⟨0x5c5000ef#32, _, codeAt_SG_ht_leaf.piece 50 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0x305000ef#32, _, codeAt_SG_ht_leaf_0.piece 50 1 (by decide +kernel), rfl, by decide⟩,
   (by
-    have h := codeAt_SG_ht_leaf.piece 51 9 (by decide +kernel)
+    have h := codeAt_SG_ht_leaf_0.piece 51 9 (by decide +kernel)
     exact h),
-  ⟨0x8bdff0ef#32, _, codeAt_SG_ht_leaf.piece 60 1 (by decide +kernel), rfl, by decide⟩,
+  (by decide),
   (by
-    have h := codeAt_SG_ht_leaf.piece 61 9 (by decide +kernel)
+    have h := codeAt_SG_ht_leaf_1.piece 0 9 (by decide +kernel)
     exact h),
-  ⟨0x344010ef#32, _, codeAt_SG_ht_leaf.piece 70 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0x4b1000ef#32, _, codeAt_SG_ht_leaf_1.piece 9 1 (by decide +kernel), rfl, by decide⟩,
   (by
     have h := codeAt_SG_ht_tree.piece 2 20 (by decide +kernel)
     exact h),
-  ⟨0xd5dff0ef#32, _, codeAt_SG_ht_tree.piece 22 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0xd0dff0ef#32, _, codeAt_SG_ht_tree.piece 22 1 (by decide +kernel), rfl, by decide⟩,
   (by
     have h := codeAt_SG_ht_tree.piece 23 15 (by decide +kernel)
     exact h),
-  ⟨0xe45ff0ef#32, _, codeAt_SG_ht_tree.piece 38 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0xe35ff0ef#32, _, codeAt_SG_ht_tree.piece 38 1 (by decide +kernel), rfl, by decide⟩,
   (by
     have h := codeAt_SG_ht_tree.piece 39 5 (by decide +kernel)
     exact h),
-  ⟨0xaacff0ef#32, _, codeAt_SG_ht_tree.piece 44 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0xed9fe0ef#32, _, codeAt_SG_ht_tree.piece 44 1 (by decide +kernel), rfl, by decide⟩,
   (by
     have h := codeAt_SG_ht_tree.piece 45 16 (by decide +kernel)
     exact h),
-  ⟨0xaa0ff0ef#32, _, codeAt_SG_ht_tree.piece 61 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0xecdfe0ef#32, _, codeAt_SG_ht_tree.piece 61 1 (by decide +kernel), rfl, by decide⟩,
   TreeT.leafPro_SG rfl (by decide) rfl,
   TreeT.leafEpi_SG (by decide) rfl,
   rfl,
   codeAt_SG_SG_dbl.piece 0 4 (by decide),
-  ⟨0x969fe06f#32, _, codeAt_SG_SG_dbl.piece 4 1 (by decide), rfl, by decide⟩,
+  ⟨0xc29fe06f#32, _, codeAt_SG_SG_dbl.piece 4 1 (by decide), rfl, by decide⟩,
   codeAt_SG_SG_dbl.piece 5 24 (by decide),
-  ⟨0x905fe0ef#32, _, codeAt_SG_SG_dbl.piece 29 1 (by decide), rfl, by decide⟩,
+  ⟨0xbc5fe0ef#32, _, codeAt_SG_SG_dbl.piece 29 1 (by decide), rfl, by decide⟩,
   codeAt_SG_SG_dbl.piece 30 6 (by decide)⟩
 
 /-- Entry and exit of `ht_tree`: the shared save block in sign. -/

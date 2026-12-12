@@ -235,35 +235,15 @@ theorem old_le {β st : Nat} {l r : PSt} {ul ur : List Nat} {X Y : List PEnt} (h
 
 /-! ### The far jumps and `u_stop` -/
 
-abbrev fP (i : Nat) : Word := SG_PC_ms_far + BitVec.ofNat 64 (4 * i)
 abbrev usP (i : Nat) : Word := SG_PC_u_stop + BitVec.ofNat 64 (4 * i)
 abbrev usC (i n : Nat) : List (BitVec 32) := (CODE_u_stop.drop i).take n
 
-shrincs_block f0 := symRun {} ((CODE_SG_ms_far.drop 0).take 1) (fP 0) 60
-shrincs_block f1 := symRun {} ((CODE_SG_ms_far.drop 1).take 1) (fP 1) 60
-shrincs_block f2 := symRun {} ((CODE_SG_ms_far.drop 2).take 1) (fP 2) 60
-shrincs_block f3 := symRun {} ((CODE_SG_ms_far.drop 3).take 1) (fP 3) 60
 shrincs_block sA := symRun {} (usC 0 3) (usP 0) 60
 shrincs_block sB := symRun {} (usC 3 3) (usP 3) 60
 shrincs_block sC := symRun {} (usC 6 2) (usP 6) 60
 shrincs_block sD := symRun {} (usC 8 4) (usP 8) 60
 shrincs_block sE := symRun {} (usC 12 1) (usP 12) 60
 shrincs_block sF := symRun {} (usC 13 3) (usP 13) 60
-
-/-- Jump `i` of `ms_far`. -/
-theorem far_run (i : Nat) (hi : i < 4) (s : MachineState) (hpc : s.pc = ad (SG_B_ms_search - 60#64) i) :
-    ∃ t, Steps signImage s 1 1 t ∧ t.pc = [SG_PC_u1_offers, SG_PC_u_stop, usP 8, SG_PC_u2_root].getD i 0 ∧ (∀ r, t.getReg r = s.getReg r) ∧ ∀ a, t.getMem a = s.getMem a := by
-  have e : ∀ i < 4, ad (SG_B_ms_search - 60#64) i = fP i := by decide
-  rw [e i hi] at hpc
-  interval_cases i
-  · exact ⟨_, symRun_sound f0 (CodeAt.sub codeAt_SG_ms_far 0 1 (by decide)) s hpc (by simp [Result.obligs, f0.res, Oblig.all]), by simp only [Result.toState_pc, f0.res, E.eval] <;> decide,
-      fun r => SymState.regsPreserved (clob := []) rfl s _ r (by simp), SymState.memEq_of_nil rfl s _⟩
-  · exact ⟨_, symRun_sound f1 (CodeAt.sub codeAt_SG_ms_far 1 1 (by decide)) s hpc (by simp [Result.obligs, f1.res, Oblig.all]), by simp only [Result.toState_pc, f1.res, E.eval] <;> decide,
-      fun r => SymState.regsPreserved (clob := []) rfl s _ r (by simp), SymState.memEq_of_nil rfl s _⟩
-  · exact ⟨_, symRun_sound f2 (CodeAt.sub codeAt_SG_ms_far 2 1 (by decide)) s hpc (by simp [Result.obligs, f2.res, Oblig.all]), by simp only [Result.toState_pc, f2.res, E.eval] <;> decide,
-      fun r => SymState.regsPreserved (clob := []) rfl s _ r (by simp), SymState.memEq_of_nil rfl s _⟩
-  · exact ⟨_, symRun_sound f3 (CodeAt.sub codeAt_SG_ms_far 3 1 (by decide)) s hpc (by simp [Result.obligs, f3.res, Oblig.all]), by simp only [Result.toState_pc, f3.res, E.eval] <;> decide,
-      fun r => SymState.regsPreserved (clob := []) rfl s _ r (by simp), SymState.memEq_of_nil rfl s _⟩
 
 /-- `u_stop`. -/
 theorem stop_run (s : MachineState) (hpc : s.pc = SG_PC_u_stop) : ∃ t, t.pc = (if ub s 144 = 0#64 then ad SG_B_ms_search 69 else ufP) ∧ (∃ k ≤ 7, Steps signImage s k k t) ∧ RegsPreserved [.x5, .x27] s t ∧
@@ -357,42 +337,40 @@ theorem Flg.four {s : MachineState} (f : Flg T s) (hT : TabOK T) : Ok (s.getReg 
 theorem mvStop (hT : TabOK T) {s : MachineState} (f : Flg T s) (hpc : s.pc = ad SG_B_ms_search 112) :
     (ub s 144 = 0#64 → ∃ t, Mv 69 s t ∧ t.getReg .x9 = BitVec.ofNat 64 T.tb ∧ ub t 144 = 2#64) ∧ (ub s 144 ≠ 0#64 → ∃ t, Mv 321 s t ∧ t.getReg .x10 = 0#64) := by
   obtain ⟨o1, o2, o3, o4⟩ := f.four hT
-  obtain ⟨s1, q1, e9, m1⟩ := goS srAtU s hpc o1 (by rw [o2]; exact o3)
+  obtain ⟨s1, q1, e9, m1⟩ := goS srAtU ((by decide : SG_PC_ms_go = SG_B_ms_search - 44#64) ▸ codeAt_SG_ms_go) s hpc o1 (by rw [o2]; exact o3)
   rw [o2, if_neg o4] at q1
   rw [o2] at e9
-  obtain ⟨s2, q2, p2, r2, m2⟩ := far_run 1 (by decide) s1 q1.pc
-  obtain ⟨s3, p3, ⟨k, hk, q3⟩, r3, m3⟩ := stop_run s2 p2
-  have e : ub s2 144 = ub s 144 := (m2 _).trans (m1 _)
-  simp only [e, m2, m1] at p3 m3
-  have R : RegsPreserved mvCl s s3 := fun r hr => (r3 r fun h => hr (by revert h; cases r <;> decide)).trans ((r2 r).trans (q1.regs r fun h => hr (by revert h; cases r <;> decide)))
+  obtain ⟨s3, p3, ⟨k, hk, q3⟩, r3, m3⟩ := stop_run s1 (q1.pc.trans (by decide))
+  have e : ub s1 144 = ub s 144 := m1 _
+  simp only [e, m1] at p3 m3
+  have R : RegsPreserved mvCl s s3 := fun r hr => (r3 r fun h => hr (by revert h; cases r <;> decide)).trans (q1.regs r fun h => hr (by revert h; cases r <;> decide))
   constructor
   · intro c
     rw [if_pos c] at p3
-    exact ⟨s3, ⟨⟨_, by omega, (q1.run.toSteps.trans q2).trans q3⟩, p3, R, stOut m3⟩, (r3 _ (by decide)).trans ((r2 _).trans e9), by rw [ub, m3, if_pos ⟨c, rfl⟩]⟩
+    exact ⟨s3, ⟨⟨_, by omega, q1.run.toSteps.trans q3⟩, p3, R, stOut m3⟩, (r3 _ (by decide)).trans e9, by rw [ub, m3, if_pos ⟨c, rfl⟩]⟩
   · intro c
     rw [if_neg c] at p3
     obtain ⟨s4, p4, e4, q4, r4, m4⟩ := fail_run s3 p3
-    exact ⟨s4, ⟨⟨_, by omega, ((q1.run.toSteps.trans q2).trans q3).trans q4⟩, p4, fun r hr => (r4 r fun h => hr (by revert h; cases r <;> decide)).trans (R r hr), fun a ha => (m4 a).trans (stOut m3 a ha)⟩, e4⟩
+    exact ⟨s4, ⟨⟨_, by omega, (q1.run.toSteps.trans q3).trans q4⟩, p4, fun r hr => (r4 r fun h => hr (by revert h; cases r <;> decide)).trans (R r hr), fun a ha => (m4 a).trans (stOut m3 a ha)⟩, e4⟩
 
 /-- Word 82: no twin. -/
 theorem mvClean (hT : TabOK T) {s : MachineState} (f : Flg T s) (hpc : s.pc = ad SG_B_ms_search 82) :
     (ub s 144 = 1#64 → ∃ t, Mv 83 s t ∧ t.getReg .x9 = BitVec.ofNat 64 T.tb) ∧ (ub s 144 = 2#64 → ∃ t, Mv 113 s t ∧ t.getReg .x9 = BitVec.ofNat 64 T.tb ∧ ub t 144 = 3#64) := by
   obtain ⟨o1, o2, o3, o4⟩ := f.four hT
-  obtain ⟨s1, q1, e9, m1⟩ := goP srAtU s hpc o1 (by rw [o2]; exact o3)
+  obtain ⟨s1, q1, e9, m1⟩ := goP srAtU ((by decide : SG_PC_ms_go = SG_B_ms_search - 44#64) ▸ codeAt_SG_ms_go) s hpc o1 (by rw [o2]; exact o3)
   rw [o2, if_neg o4] at q1
   rw [o2] at e9
-  obtain ⟨s2, q2, p2, r2, m2⟩ := far_run 2 (by decide) s1 q1.pc
-  obtain ⟨s3, p3, ⟨k, hk, q3⟩, r3, m3⟩ := clean_run s2 p2
-  have e : ub s2 144 = ub s 144 := (m2 _).trans (m1 _)
-  simp only [e, m2, m1] at p3 m3
-  have R : RegsPreserved mvCl s s3 := fun r hr => (r3 r fun h => hr (by revert h; cases r <;> decide)).trans ((r2 r).trans (q1.regs r fun h => hr (by revert h; cases r <;> decide)))
-  have e9' := (r3 _ (by decide)).trans ((r2 _).trans e9)
+  obtain ⟨s3, p3, ⟨k, hk, q3⟩, r3, m3⟩ := clean_run s1 (q1.pc.trans (by decide))
+  have e : ub s1 144 = ub s 144 := m1 _
+  simp only [e, m1] at p3 m3
+  have R : RegsPreserved mvCl s s3 := fun r hr => (r3 r fun h => hr (by revert h; cases r <;> decide)).trans (q1.regs r fun h => hr (by revert h; cases r <;> decide))
+  have e9' := (r3 _ (by decide)).trans e9
   constructor
   · intro c
     rw [if_neg (by rw [c]; decide)] at p3
-    exact ⟨s3, ⟨⟨_, by omega, (q1.run.toSteps.trans q2).trans q3⟩, p3, R, stOut m3⟩, e9'⟩
+    exact ⟨s3, ⟨⟨_, by omega, q1.run.toSteps.trans q3⟩, p3, R, stOut m3⟩, e9'⟩
   · intro c
     rw [if_pos c] at p3
-    exact ⟨s3, ⟨⟨_, by omega, (q1.run.toSteps.trans q2).trans q3⟩, p3, R, stOut m3⟩, e9', by rw [ub, m3, if_pos ⟨c, rfl⟩]⟩
+    exact ⟨s3, ⟨⟨_, by omega, q1.run.toSteps.trans q3⟩, p3, R, stOut m3⟩, e9', by rw [ub, m3, if_pos ⟨c, rfl⟩]⟩
 
 end ShrincsGolfCandidate.S2769.Machine.Sr.UO

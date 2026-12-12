@@ -27,9 +27,10 @@ macro "evr" "[" ts:Lean.Parser.Tactic.simpLemma,* "]" : tactic =>
 theorem memOne {s t : MachineState} {lo hi : Nat} (hhi : hi < 2 ^ 64) (h : ∀ a : Word, (∀ n : Nat, lo ≤ n → n < hi → a ≠ BitVec.ofNat 64 n) → t.getMem a = s.getMem a) :
     MemEqOutside [(lo, hi)] s t := fun a ha => h a (by rintro n h1 h2 rfl; have := ha _ List.mem_cons_self; rw [bv_ofNat_toNat_of_lt (by omega)] at this; simp only at this; omega)
 
-theorem hs_stepsA (i n : Nat) {r : Result} (h : symRun { noAlias := true } (hsC i n) (hsP i) 60 = some r) (hin : hsIdx i + n ≤ CODE_ht_sign.length) (s : MachineState)
+theorem hs_stepsA (i n : Nat) {r : Result} (h : symRun { noAlias := true } (hsC i n) (hsP i) 60 = some r)
+    (hin : (hsIdx i < 132 ∧ hsIdx i + n ≤ 132) ∨ (133 ≤ hsIdx i ∧ hsIdx i + n ≤ CODE_ht_sign.length)) (s : MachineState)
     (hpc : s.pc = hsP i) (ho : r.obligs s) : Steps signImage s r.steps r.cycles (r.toState s) :=
-  symRun_sound h (CodeAt.sub codeAt_SG_ht_sign (hsIdx i) n hin) s hpc ho
+  symRun_sound h (hsSub i n hin) s hpc ho
 
 /-! ### Entry and exit -/
 
@@ -48,8 +49,8 @@ theorem entry_run {s : MachineState} {F : Nat} {msg : Node × Node} (hpc : s.pc 
       RegsPreserved [.x2, .x5, .x6, .x20, .x29] s t ∧ MemEqOutside [(F, F + 168)] s t := by
   -- words 0, 1: `addi sp, sp, -224; jal t4, save`: the shared save block stores `s11 .. s0, ra` (`SgSave`).
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  obtain ⟨u, su, pu, u2, ur, us, um⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_ht_sign 0 2 (by decide +kernel)) 0 (by decide)
-    0xf20#12 0xad0#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
+  obtain ⟨u, su, pu, u2, ur, us, um⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_ht_sign_0 0 2 (by decide +kernel)) 0 (by decide)
+    0xf20#12 0x484#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
     (SgSave.sp_sub 224 _ h2 (by decide) (by decide) (by omega)) hF8 (by rw [hms]; omega)
   have uR : ∀ r, r ≠ .x2 → r ≠ .x29 → u.getReg r = s.getReg r := ur
   have g0 : u.getMem (BitVec.ofNat 64 F) = s.getReg .x1 := by

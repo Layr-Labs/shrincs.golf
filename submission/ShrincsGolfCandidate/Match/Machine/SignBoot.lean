@@ -10,32 +10,29 @@ open ShrincsGolfCandidate.S2795.Machine.Base
 
 set_option maxRecDepth 8000
 
-private def entryCode := CODE_sg_start.take 1
 private def mtPrepCode := (CODE_SG_mt_boot.drop 86).take 3
-private def endCode := (CODE_SG_mt_boot.drop 146).take 1
-private def endTailCode := (CODE_sg_start.drop 267).take 3
+private def endTailCode := (CODE_sg_start.drop 128).take 2
 
-shrincs_block sgEntry := symRun {} entryCode 0x1000#64 2
-shrincs_block sgMtPrep := symRun {} mtPrepCode 0x36b4#64 6
-shrincs_block sgEnd := symRun {} endCode 0x37a4#64 2
-shrincs_block sgEndTail := symRun {} endTailCode 0x142c#64 5
+shrincs_block sgMtPrep := symRun {} mtPrepCode 0x1158#64 6
+shrincs_block sgEndTail := symRun {} endTailCode SG_PC_sg_boot_end 5
 
-private theorem codeAt_mtPrep : CodeAt signImage 0x36b4#64 mtPrepCode :=
-  CodeAt.sub codeAt_SG_sg_mt_boot 86 3 (by decide)
+private theorem codeAt_mtPrep : CodeAt signImage 0x1158#64 mtPrepCode := by
+  have h := CodeAt.sub codeAt_SG_sg_mt_boot 86 3 (by decide)
+  rwa [List.drop_take, List.take_take] at h
 
-private theorem codeAt_mt : CodeAt signImage 0x36c0#64 MtExpand.bodyWords := by
+private theorem codeAt_mt : CodeAt signImage 0x1164#64 MtExpand.bodyWords := by
   have h := CodeAt.sub codeAt_SG_sg_mt_boot 89 24 (by decide)
-  have e : (CODE_SG_mt_boot.drop 89).take 24 = MtExpand.bodyWords := by decide +kernel
+  have e : ((CODE_SG_mt_boot.take 146).drop 89).take 24 = MtExpand.bodyWords := by decide +kernel
   rwa [e] at h
 
-private theorem codeAt_ro : CodeAt signImage 0x3720#64 Rodec.rodecCode := by
+private theorem codeAt_ro : CodeAt signImage 0x11c4#64 Rodec.rodecCode := by
   have h := CodeAt.sub codeAt_SG_sg_mt_boot 113 19 (by decide)
-  have e : (CODE_SG_mt_boot.drop 113).take 19 = Rodec.rodecCode := by decide +kernel
+  have e : ((CODE_SG_mt_boot.take 146).drop 113).take 19 = Rodec.rodecCode := by decide +kernel
   rwa [e] at h
 
-private theorem codeAt_lz : CodeAt signImage 0x376c#64 NibbleTail.vfWords := by
+private theorem codeAt_lz : CodeAt signImage 0x1210#64 NibbleTail.vfWords := by
   have h := CodeAt.sub codeAt_SG_sg_mt_boot 132 14 (by decide)
-  have e : (CODE_SG_mt_boot.drop 132).take 14 = NibbleTail.vfWords := by decide +kernel
+  have e : ((CODE_SG_mt_boot.take 146).drop 132).take 14 = NibbleTail.vfWords := by decide +kernel
   rwa [e] at h
 
 private theorem sg_mt_slice : ∀ i < 142, sgData.getD (124 + i) 0#8 = mtPacked.getD i 0#8 := by
@@ -59,7 +56,7 @@ theorem run (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0x
     (hs0 : s.getReg .x8 = 0#64) (hleb : SgGen.LebAt s)
     (hzero : ∀ a : Word, 0xffe7f0 ≤ a.toNat → a.toNat < 0xfff970 → s.getMem a = 0#64) :
     ∃ t k cyc, k ≤ 20000 ∧ cyc ≤ 20000 ∧ Steps signImage s k cyc t ∧
-      t.pc = 0x1004#64 ∧ t.getReg .x2 = BitVec.ofNat 64 RO_R0 ∧
+      t.pc = SG_PC_sg_start_0 ∧ t.getReg .x2 = BitVec.ofNat 64 RO_R0 ∧
       t.getReg .x3 = 0x1000#64 ∧ t.getReg .x4 = 0x1000000#64 ∧
       (∀ k < 560, t.getMem (BitVec.ofNat 64 (0xffe7f0 + 8 * k)) = msWords.getD k 0) ∧
       (∀ k < 32, t.getMem (BitVec.ofNat 64 (0xffe4f0 + 8 * k)) = bytesToWordLE ((r0Bytes.drop (8 * k)).take 8)) ∧
@@ -67,10 +64,8 @@ theorem run (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0x
       (∀ k < 32, t.getMem (BitVec.ofNat 64 (0xffe6f0 + 8 * k)) = bytesToWordLE ((r14Bytes.drop (8 * k)).take 8)) ∧
       (∀ k < 32, t.getMem (BitVec.ofNat 64 (0xfff970 + 8 * k)) = bytesToWordLE ((mtBytes.drop (8 * k)).take 8)) ∧
       RodataAt t ∧ (∀ a : Word, a.toNat < RO_R0 → t.getMem a = s.getMem a) := by
-  have stE := symRun_sound sgEntry (CodeAt.sub codeAt_SG_sg_start 0 1 (by decide)) s hpc trivial
-  let u := sgEntry.res.toState s
   obtain ⟨a, k, cyc, hk, hc, stA, pa, a2, a6, a17, a27, aMs, aMem⟩ :=
-    SgGen.generate u rfl hsp hs0 (hleb.of_getMem_eq fun _ _ => rfl) hzero
+    SgGen.generate s hpc hsp hs0 hleb hzero
   have stMP := symRun_sound sgMtPrep codeAt_mtPrep a pa trivial
   let p := sgMtPrep.res.toState a
   have p2 : p.getReg .x2 = BitVec.ofNat 64 0xfffddc := by
@@ -87,7 +82,6 @@ theorem run (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0x
       change a.getByte (BitVec.ofNat 64 (0xfffddc + i)) = s.getByte (BitVec.ofNat 64 (0xfffddc + i))
       unfold MachineState.getByte
       rw [aMem _ (.inr (by rw [alignToDword_toNat, bv_ofNat_toNat_of_lt (n := 0xfffddc + i) (by omega)]; omega))]
-      rfl
     rw [hkeep, show 0xfffddc + i = 0xfffd60 + (124 + i) by omega, hleb (124 + i) (by omega), sg_mt_slice i hi]
   obtain ⟨g, stG, pg, g2, g6, g4, g29, gR0, gR1, gR14, gMt, gMem, gRegs⟩ :=
     MtExpand.run_body codeAt_mt 0xfffddc (by decide) (by decide) p rfl p2 p6 rfl p17 rfl pSrc
@@ -98,8 +92,7 @@ theorem run (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0x
       have hhi : 0xfffa70 ≤ (alignToDword (BitVec.ofNat 64 (0xfffe6a + i))).toNat := by
         rw [alignToDword_toNat, bv_ofNat_toNat_of_lt (n := 0xfffe6a + i) (by omega)]; omega
       have hpa : ∀ w, p.getMem w = a.getMem w := fun _ => rfl
-      have hus : ∀ w, u.getMem w = s.getMem w := fun _ => rfl
-      rw [gMem _ (.inr (.inr hhi)), hpa, aMem _ (.inr (by omega)), hus]
+      rw [gMem _ (.inr (.inr hhi)), hpa, aMem _ (.inr (by omega))]
     rw [hkeep, show 0xfffe6a + i = 0xfffd60 + (266 + i) by omega, hleb (266 + i) (by omega), sg_vf_slice i hi]
   obtain ⟨r, stR, pr, r2, r6, rRo, rMem, rRegs⟩ :=
     Rodec.rd_run codeAt_ro 0xfffe6a (by decide) (by decide) g (pg.trans (by decide)) g2 g6 g4 g29
@@ -126,9 +119,8 @@ theorem run (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0x
   have r4 : r.getReg .x4 = 0x1000000#64 := (rRegs .x4 (by decide)).trans g4
   obtain ⟨w, stW, pw, wRegs, wRo, wMem⟩ :=
     NibbleTail.run_vf codeAt_lz 0xffff46 (by decide) (by decide) r (pr.trans (by decide)) r2 r6 r4 rSrc rPre
-  have stFinal1 := symRun_sound sgEnd (CodeAt.sub codeAt_SG_sg_mt_boot 146 1 (by decide)) w (pw.trans (by decide)) trivial
-  have stFinal2 := symRun_sound sgEndTail (CodeAt.sub codeAt_SG_sg_start 267 3 (by decide)) (sgEnd.res.toState w) (by simp [Result.toState_pc, sgEnd.res, E.eval]) trivial
-  let t := sgEndTail.res.toState (sgEnd.res.toState w)
+  have stFinal2 := symRun_sound sgEndTail codeAt_SG_sg_boot_end w (pw.trans (by decide)) trivial
+  let t := sgEndTail.res.toState w
   have w27 : w.getReg .x27 = 0xffe7f0#64 :=
     (wRegs .x27 (by decide)).trans ((rRegs .x27 (by decide)).trans ((gRegs .x27 (by decide)).trans p27))
   have t2 : t.getReg .x2 = BitVec.ofNat 64 RO_R0 := by
@@ -138,10 +130,10 @@ theorem run (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0x
   have memFinal (x : Word) (hx : x.toNat < 0xfffd38) : t.getMem x = r.getMem x := wMem x hx
   have memMid (x : Word) (hx : x.toNat < 0xfffa70) : t.getMem x = g.getMem x :=
     (memFinal x (by omega)).trans (rMem x (.inl hx))
-  refine ⟨t, _, _, by simp [sgEntry.res, sgMtPrep.res, sgEnd.res, sgEndTail.res]; omega,
-    by simp [sgEntry.res, sgMtPrep.res, sgEnd.res, sgEndTail.res]; omega,
-    ((((((stE.trans stA).trans stMP).trans stG).trans stR).trans stW).trans stFinal1).trans stFinal2,
-    rfl, t2, rfl, t4, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨t, _, _, by simp [sgMtPrep.res, sgEndTail.res]; omega,
+    by simp [sgMtPrep.res, sgEndTail.res]; omega,
+    (((((stA.trans stMP).trans stG).trans stR).trans stW).trans stFinal2),
+    by simp [t, Result.toState_pc, sgEndTail.res, E.eval], t2, rfl, t4, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i hi
     have hlt : (BitVec.ofNat 64 (0xffe7f0 + 8 * i)).toNat = 0xffe7f0 + 8 * i := bv_ofNat_toNat_of_lt (by omega)
     rw [memMid _ (by omega), gMem _ (.inr (.inl (by omega)))]

@@ -17,7 +17,7 @@ set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
 shrincs_block d0 := symRun {} (hsC 163 3) (hsP 163) 60
-shrincs_block d1 := symRun {} (hsC 166 3) (hsP 166) 60
+shrincs_block d1 := symRun {} (hsC 166 2) (hsP 166) 60
 shrincs_block d2 := symRun {} (hsC 169 4) (hsP 169) 60
 shrincs_block d3 := symRun {} (hsC 173 1) (hsP 173) 60
 
@@ -28,12 +28,12 @@ theorem d0_run {s : MachineState} (hpc : s.pc = hsP 163) (h6 : s.getReg .x6 = Bi
     SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
 
 theorem d1_run {s : MachineState} (hpc : s.pc = hsP 166) (h27 : s.getReg .x27 = BitVec.ofNat 64 (RODATA_LO + 128 * 3)) (mv : MetaV s (BitVec.ofNat 64 (RODATA_LO + 128 * 3)) 3) :
-    ∃ t, Steps signImage s 3 3 t ∧ t.pc = SG_PC_ht_open3 ∧ t.getReg .x1 = hsP 169 ∧ t.getReg .x10 = s.getReg .x22 ∧ t.getReg .x11 = BitVec.ofNat 64 (slotA (1 + htChainOff 3)) ∧
-      RegsPreserved [.x1, .x10, .x11] s t ∧ ∀ a, t.getMem a = s.getMem a := by
+    ∃ t, Steps signImage s 2 2 t ∧ t.pc = SG_PC_ht_open3 ∧ t.getReg .x10 = s.getReg .x22 ∧ t.getReg .x11 = BitVec.ofNat 64 (slotA (1 + htChainOff 3)) ∧
+      RegsPreserved [.x10, .x11] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have hR : RODATA_LO = 16775792 := rfl
   have m3 := mv.chn
   simp only [bv_ofNat_add] at m3
-  refine ⟨_, hs_steps 166 3 d1 (by decide) s hpc ?_, by simp only [Result.toState_pc, d1.res, E.eval], rfl, rfl, ?_, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
+  refine ⟨_, hs_steps 166 2 d1 (by decide) s hpc ?_, by simp only [Result.toState_pc, d1.res, E.eval], rfl, ?_, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
   · ev [d1.res, h27]; exact accN0 (by omega) (by omega)
   · ev [d1.res, h27, m3]
 
@@ -77,7 +77,7 @@ theorem top_spec : TopSpec := by
   rw [show ADDR_COEF_B.toNat = 0x4300 from rfl, coR] at m2
   have E2 := E1.frame m2 (by rng; unfold Free; simp only; omega)
   have lr2 := lr1.keep (r2.mono (by decide))
-  obtain ⟨t4, s4, p4, v1', v10, v11, r4, m4⟩ := d1_run p2 lr2.x27 (E2.mt hl4)
+  obtain ⟨t4, s4, p4, v10, v11, r4, m4⟩ := d1_run p2 lr2.x27 (E2.mt hl4)
   have M4 : MemEqOutside [] t2 t4 := fun a _ => m4 a
   have lr4 := lr2.keep (r4.mono (by decide))
   have x2 : (t4.getReg .x2).toNat = F := by rw [lr4.x2, eF]
@@ -85,8 +85,7 @@ theorem top_spec : TopSpec := by
     (wdigs_frame M4 (wdigs_frame m2 (wdigs_frame M1 hw.got.wd (by decide) (by simp)) (by decide) (by rng; omega)) (by decide) (by simp))
     (by unfold StackOK MEMORY_BYTES; rw [x2]; omega) (v10.trans lr2.x22) v11
   refine srun s4 (m := 41300) (sbind (m₂ := 140) hop ?_ (by decide)) (by decide)
-  rintro t5 ⟨_, ch⟩ c5 ⟨⟨p5, r5, m5⟩, hch, k5⟩
-  rw [v1', ret_hsP (by decide)] at p5
+  rintro t5 ⟨_, ch⟩ c5 ⟨p5, r5, m5, hch, k5⟩
   simp only [stk, x2] at m5
   have E5 := (E2.same m4).frame m5 (by rng; unfold Free; simp only; omega)
   have lr5 := lr4.keep (r5.mono (by decide))

@@ -124,7 +124,7 @@ theorem bv_ult_nat {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) : (BitVec.ofN
   rw [bv_ult_eq, bv_ofNat_toNat_of_lt ha, bv_ofNat_toNat_of_lt hb]
 
 /-- The inner loop (words 12..17). -/
-theorem cw_in {image : Image} {p : Word} (hc : CodeAt image p CODE_unrank_cw) (q e : Nat) (he : e < 256) :
+theorem cw_in {image : Image} {p : Word} (hc : CodeAt image p (CODE_unrank_cw.take 24)) (q e : Nat) (he : e < 256) :
     ∀ f k d k' d' st, k < 256 → cwIn q e f k d = some (k', d', st) → ∀ s : MachineState, s.pc = p + BitVec.ofNat 64 (4 * 12) → RodataAt s →
       s.getReg .x30 = BitVec.ofNat 64 (RODATA_LO + (832 + 32 * q + (e - d))) → s.getReg .x29 = BitVec.ofNat 64 d →
       s.getReg .x11 = BitVec.ofNat 64 k →
@@ -197,7 +197,7 @@ structure CwSt (t : MachineState) (n q i e k : Nat) : Prop where
 def cwClob : List Reg := [.x11, .x13, .x14, .x16, .x17, .x29, .x30, .x31]
 
 /-- One turn of the outer loop. -/
-theorem cw_turn {image : Image} {p : Word} (hc : CodeAt image p CODE_unrank_cw) (n q i e k k' d st f : Nat) (hn : n < 256) (hq : q < 256) (hi : i < 4) (hin_lt : i < n) (he : e < 256)
+theorem cw_turn {image : Image} {p : Word} (hc : CodeAt image p (CODE_unrank_cw.take 24)) (n q i e k k' d st f : Nat) (hn : n < 256) (hq : q < 256) (hi : i < 4) (hin_lt : i < n) (he : e < 256)
     (hk : k < 256) (hin : cwIn (q + i) e f k 0 = some (k', d, st)) (hd : d ≤ e) (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 10))
     (hro : RodataAt s) (hS : CwSt s n q i e k) :
     ∃ t N, N ≤ st + 8 ∧ Steps image s N N t ∧ t.pc = p + BitVec.ofNat 64 (4 * if i + 1 < n then 10 else 24) ∧ RegsPreserved cwClob s t ∧ CwSt t n q (i + 1) (e - d) k' ∧
@@ -244,7 +244,7 @@ theorem cw_turn {image : Image} {p : Word} (hc : CodeAt image p CODE_unrank_cw) 
   · rw [m7, if_neg hm, m6, m1]
 
 /-- The outer loop. -/
-theorem cw_out {image : Image} {p : Word} (hc : CodeAt image p CODE_unrank_cw) (r n q : Nat) (hn : n < 256) (hq : q < 256) :
+theorem cw_out {image : Image} {p : Word} (hc : CodeAt image p (CODE_unrank_cw.take 24)) (r n q : Nat) (hn : n < 256) (hq : q < 256) :
     ∀ f i e k ds st, cwOut r n q f i e k = some (ds, st) → i < n → ∀ s : MachineState, s.pc = p + BitVec.ofNat 64 (4 * 10) → RodataAt s → CwSt s n q i e k →
       ∃ t N, N ≤ st ∧ Steps image s N N t ∧ t.pc = p + BitVec.ofNat 64 (4 * 24) ∧ RegsPreserved cwClob s t ∧ n ≤ 4 ∧
         (∀ j, i ≤ j → j < n → t.getMem (BitVec.ofNat 64 (0x1240 + 8 * j)) = BitVec.ofNat 64 (ds.getD (j - i) 0)) ∧ MemEqOutside [(0x1240 + 8 * i, 0x1260)] s t := by
@@ -315,11 +315,11 @@ theorem cwRun_spec (r k : Nat) (hr : r < 15) (hk : k < CodeW.plainN r) : rob (71
     · intro h5; exact ⟨st, h4, by rw [Option.some.inj h5]⟩
     · simp
 
-theorem unrankCw_run {image : Image} {p : Word} (hc : CodeAt image p CODE_unrank_cw) (s : MachineState) (hpc : s.pc = p) (htp : s.getReg .x4 = 0x1000000#64) (r k : Nat)
+theorem unrankCw_nr_run {image : Image} {p : Word} (hc : CodeAt image p (CODE_unrank_cw.take 24)) (s : MachineState) (hpc : s.pc = p) (htp : s.getReg .x4 = 0x1000000#64) (r k : Nat)
     (hr : r < 15) (hk : k < CodeW.plainN r) (hro : RodataAt s) (ha0 : s.getReg .x10 = BitVec.ofNat 64 r) (ha1 : s.getReg .x11 = BitVec.ofNat 64 k)
     (ha2 : s.getReg .x12 = ADDR_BGS_DIGS) :
-    ∃ t n cyc, n ≤ 300 ∧ cyc ≤ 300 ∧ Steps image s n cyc t ∧ (t.pc = p + BitVec.ofNat 64 (4 * 24) ∧ RegsPreserved leafClob s t ∧ MemEqOutside [(0x1240, 0x1260)] s t) ∧
-      FDigs t r (CodeW.plainDigitsOf r k) ∧ t.getReg .x12 = ADDR_BGS_DIGS := by
+    ∃ t n cyc, n ≤ 299 ∧ cyc ≤ 299 ∧ Steps image s n cyc t ∧ t.pc = p + BitVec.ofNat 64 (4 * 24) ∧ RegsPreserved leafClob s t ∧ MemEqOutside [(0x1240, 0x1260)] s t ∧ FDigs t r (CodeW.plainDigitsOf r k) ∧
+      t.getReg .x12 = ADDR_BGS_DIGS := by
   have hK : RODATA_LO = 0xfffa70 := rfl
   obtain ⟨hn, st, hst, hrun⟩ := cwRun_spec r k hr hk
   obtain ⟨t1, s1, v1, p1, r1, m1⟩ := plain_block hc 0 4 rfl (by decide) cwSymA cwIndA rfl rfl s (hpc.trans (BitVec.add_zero p).symm)
@@ -360,7 +360,7 @@ theorem unrankCw_run {image : Image} {p : Word} (hc : CodeAt image p CODE_unrank
   have hpos : 0 < (S2795.caps r).length := by unfold S2795.caps; split_ifs <;> simp
   obtain ⟨t6, N, hN, s6, p6, r6, hn4, w6, m6⟩ := cw_out hc r _ _ (rob_lt _) (rob_lt _) 4 0 _ k _ st hrun (by omega) t5 p5 (fun i hi => (m5 _).trans ((g4 _).trans (hro i hi))) hS
   have r07 : RegsPreserved leafClob s t6 := r04.trans r6 (by decide) (by decide)
-  refine ⟨_, _, _, ?_, ?_, ((((s1.trans s2).trans s3).trans s4).trans s5).trans s6, ⟨p6, fun r hr => r07 r hr, fun m hm => ?_⟩, fun d hd => ?_,
+  refine ⟨t6, _, _, ?_, ?_, ((((s1.trans s2).trans s3).trans s4).trans s5).trans s6, p6, r07, fun m hm => ?_, fun d hd => ?_,
     ((r6 .x12 (by decide)).trans (r04 .x12 (by decide))).trans ha2⟩
   · simp only [cwSymA.res, cwSymB.res]; omega
   · simp only [cwSymA.res, cwSymB.res]; omega
@@ -368,5 +368,17 @@ theorem unrankCw_run {image : Image} {p : Word} (hc : CodeAt image p CODE_unrank
   · have h := w6 d (by omega) (by omega)
     rw [← bv_ofNat_add, Nat.sub_zero] at h
     exact h
+
+theorem unrankCw_run {image : Image} {p : Word} (hc : CodeAt image p CODE_unrank_cw) (s : MachineState) (hpc : s.pc = p) (htp : s.getReg .x4 = 0x1000000#64) (r k : Nat)
+    (hr : r < 15) (hk : k < CodeW.plainN r) (hro : RodataAt s) (ha0 : s.getReg .x10 = BitVec.ofNat 64 r) (ha1 : s.getReg .x11 = BitVec.ofNat 64 k)
+    (ha2 : s.getReg .x12 = ADDR_BGS_DIGS) :
+    ∃ t n cyc, n ≤ 300 ∧ cyc ≤ 300 ∧ Steps image s n cyc t ∧ Ret s t leafClob [(0x1240, 0x1260)] ∧ FDigs t r (CodeW.plainDigitsOf r k) ∧
+      t.getReg .x12 = ADDR_BGS_DIGS := by
+  have hc24 : CodeAt image p (CODE_unrank_cw.take 24) := by
+    have h := CodeAt.sub hc 0 24 (by decide); rwa [show p + BitVec.ofNat 64 (4 * 0) = p from BitVec.add_zero p] at h
+  obtain ⟨u, n, cyc, hn, hcyc, st, upc, ur, um, fd, u12⟩ := unrankCw_nr_run hc24 s hpc htp r k hr hk hro ha0 ha1 ha2
+  refine ⟨_, n + 1, cyc + 1, by omega, by omega, st.trans (Steps.of_ret hc 24 rfl u upc),
+    ⟨by change u.getReg .x1 &&& ~~~1#64 = _; rw [ur .x1 (by decide)], fun r hr => MachineState.getReg_setPC.trans (ur r hr), fun m hm => MachineState.getMem_setPC.trans (um m hm)⟩,
+    fun d hd => MachineState.getMem_setPC.trans (fd d hd), MachineState.getReg_setPC.trans u12⟩
 
 end ShrincsGolfCandidate.S2769.Machine.Dig

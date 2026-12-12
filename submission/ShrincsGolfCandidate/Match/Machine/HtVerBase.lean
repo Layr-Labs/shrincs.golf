@@ -25,33 +25,61 @@ set_option maxRecDepth 8000
 /-! ### Code -/
 
 /-- Indices from tree w's verifier, with the three inserted radix instructions. -/
-def slIdx (i : Nat) : Nat := if i ≤ 67 then i else i + 3
+def slIdx (i : Nat) : Nat := if i ≤ 44 then i else i + 3
 def sl (i n : Nat) : List (BitVec 32) := (CODE_ht_verify.drop (slIdx i)).take n
-/-- Address of instruction `i`. -/
-abbrev pcv (i : Nat) : Word := BitVec.ofNat 64 (VF_PC_ht_verify.toNat + 4 * slIdx i)
+/-- Address of instruction `i` (with inlined callees between the five pieces of `ht_verify`). -/
+abbrev pcv (i : Nat) : Word :=
+  let j := slIdx i
+  if j ≤ 28 then VF_PC_ht_verify_0 + BitVec.ofNat 64 (4 * j)
+  else if j ≤ 57 then VF_PC_ht_verify_1 + BitVec.ofNat 64 (4 * (j - 29))
+  else if j ≤ 91 then VF_PC_ht_verify_2 + BitVec.ofNat 64 (4 * (j - 58))
+  else if j ≤ 115 then VF_PC_ht_verify_3 + BitVec.ofNat 64 (4 * (j - 92))
+  else VF_PC_ht_verify_4 + BitVec.ofNat 64 (4 * (j - 116))
 
-theorem pcv_eq (i : Nat) : pcv i = VF_PC_ht_verify + BitVec.ofNat 64 (4 * slIdx i) := by
-  simpa only [pcv, BitVec.ofNat_toNat, BitVec.setWidth_eq] using (bv_ofNat_add VF_PC_ht_verify.toNat (4 * slIdx i)).symm
+abbrev slPiece (i n : Nat) : Prop :=
+  let j := slIdx i
+  j + n ≤ 28 ∨ (29 ≤ j ∧ j + n ≤ 57) ∨ (58 ≤ j ∧ j + n ≤ 91) ∨ (92 ≤ j ∧ j + n ≤ 115) ∨ (116 ≤ j ∧ j + n ≤ 148)
 
-theorem code_sl (i n : Nat) (h : i + n ≤ 178) : CodeAt verifyImage (pcv i) (sl i n) := by
-  have hlen : CODE_ht_verify.length = 181 := by decide +kernel
-  have h1 := CodeAt.sub codeAt_VF_ht_verify (slIdx i) n (by unfold slIdx; split <;> omega)
-  simpa only [sl, pcv_eq] using h1
-
-set_option maxRecDepth 20000 in
-theorem codeAt_VF_divmod_144_nhtx : CodeAt verifyImage VF_PC_divmod_144_nhtx (CODE_divmod_144_nhtx.take 24) := by
-  have h := CodeAt.sub codeAt_VF_ht_verify 28 24 (by decide)
-  rw [show (CODE_ht_verify.drop 28).take 24 = CODE_divmod_144_nhtx.take 24 by decide +kernel] at h
-  exact h
-
-set_option maxRecDepth 20000 in
-theorem codeAt_VF_leaf_pos : CodeAt verifyImage VF_PC_leaf_pos (CODE_leaf_pos.take 6) := by
-  have h := CodeAt.sub codeAt_VF_ht_verify 142 6 (by decide)
-  rw [show (CODE_ht_verify.drop 142).take 6 = CODE_leaf_pos.take 6 by decide +kernel] at h
-  exact h
+theorem code_sl (i n : Nat) (h : slPiece i n) : CodeAt verifyImage (pcv i) (sl i n) := by
+  have hlen : CODE_ht_verify.length = 149 := rfl
+  rcases h with h0 | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
+  · have hpc : pcv i = VF_PC_ht_verify_0 + BitVec.ofNat 64 (4 * slIdx i) := by simp only [pcv, if_pos (show slIdx i ≤ 28 by omega)]
+    rw [hpc]
+    have hs := CodeAt.sub codeAt_VF_ht_verify_0 (slIdx i) n (by rw [List.length_take]; omega)
+    have hc : ((CODE_ht_verify.take 28).drop (slIdx i)).take n = sl i n := by
+      rw [sl, List.drop_take, List.take_take, Nat.min_eq_left (by omega)]
+    rwa [hc] at hs
+  · have hpc : pcv i = VF_PC_ht_verify_1 + BitVec.ofNat 64 (4 * (slIdx i - 29)) := by
+      simp only [pcv, if_neg (show ¬ slIdx i ≤ 28 by omega), if_pos (show slIdx i ≤ 57 by omega)]
+    rw [hpc]
+    have hs := CodeAt.sub codeAt_VF_ht_verify_1 (slIdx i - 29) n (by rw [List.length_take, List.length_drop]; omega)
+    have hc : (((CODE_ht_verify.drop 29).take 28).drop (slIdx i - 29)).take n = sl i n := by
+      rw [sl, List.drop_take, List.drop_drop, show 29 + (slIdx i - 29) = slIdx i by omega, List.take_take, Nat.min_eq_left (by omega)]
+    rwa [hc] at hs
+  · have hpc : pcv i = VF_PC_ht_verify_2 + BitVec.ofNat 64 (4 * (slIdx i - 58)) := by
+      simp only [pcv, if_neg (show ¬ slIdx i ≤ 28 by omega), if_neg (show ¬ slIdx i ≤ 57 by omega), if_pos (show slIdx i ≤ 91 by omega)]
+    rw [hpc]
+    have hs := CodeAt.sub codeAt_VF_ht_verify_2 (slIdx i - 58) n (by rw [List.length_take, List.length_drop]; omega)
+    have hc : (((CODE_ht_verify.drop 58).take 33).drop (slIdx i - 58)).take n = sl i n := by
+      rw [sl, List.drop_take, List.drop_drop, show 58 + (slIdx i - 58) = slIdx i by omega, List.take_take, Nat.min_eq_left (by omega)]
+    rwa [hc] at hs
+  · have hpc : pcv i = VF_PC_ht_verify_3 + BitVec.ofNat 64 (4 * (slIdx i - 92)) := by
+      simp only [pcv, if_neg (show ¬ slIdx i ≤ 28 by omega), if_neg (show ¬ slIdx i ≤ 57 by omega), if_neg (show ¬ slIdx i ≤ 91 by omega), if_pos (show slIdx i ≤ 115 by omega)]
+    rw [hpc]
+    have hs := CodeAt.sub codeAt_VF_ht_verify_3 (slIdx i - 92) n (by rw [List.length_take, List.length_drop]; omega)
+    have hc : (((CODE_ht_verify.drop 92).take 23).drop (slIdx i - 92)).take n = sl i n := by
+      rw [sl, List.drop_take, List.drop_drop, show 92 + (slIdx i - 92) = slIdx i by omega, List.take_take, Nat.min_eq_left (by omega)]
+    rwa [hc] at hs
+  · have hpc : pcv i = VF_PC_ht_verify_4 + BitVec.ofNat 64 (4 * (slIdx i - 116)) := by
+      simp only [pcv, if_neg (show ¬ slIdx i ≤ 28 by omega), if_neg (show ¬ slIdx i ≤ 57 by omega), if_neg (show ¬ slIdx i ≤ 91 by omega), if_neg (show ¬ slIdx i ≤ 115 by omega)]
+    rw [hpc]
+    have hs := CodeAt.sub codeAt_VF_ht_verify_4 (slIdx i - 116) n (by rw [List.length_take, List.length_drop]; omega)
+    have hc : (((CODE_ht_verify.drop 116).take 32).drop (slIdx i - 116)).take n = sl i n := by
+      rw [sl, List.drop_take, List.drop_drop, show 116 + (slIdx i - 116) = slIdx i by omega, List.take_take, Nat.min_eq_left (by omega)]
+    rwa [hc] at hs
 
 /-- One straight piece of `ht_verify`. -/
-theorem stp {r : Result} {i n : Nat} (hr : symRun { noAlias := true } (sl i n) (pcv i) 60 = some r) (h : i + n ≤ 178) (s : MachineState)
+theorem stp {r : Result} {i n : Nat} (hr : symRun { noAlias := true } (sl i n) (pcv i) 60 = some r) (h : slPiece i n) (s : MachineState)
     (hpc : s.pc = pcv i) (ho : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s) := symRun_sound hr (code_sl i n h) s hpc ho
 
 /-! ### Simulation -/

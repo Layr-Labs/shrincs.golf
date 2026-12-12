@@ -20,14 +20,14 @@ shrincs_block b2 := symRun {} (hsC 29 9) (hsP 29) 60
 shrincs_block b3 := symRun {} (hsC 38 8) (hsP 38) 60
 shrincs_block b4 := symRun {} (hsC 46 1) (hsP 46) 60
 shrincs_block hl1 := symRun {} (CODE_hs_leaf.take 5) SG_PC_hs_leaf 60
-shrincs_block hl2 := symRun {} ((CODE_hs_leaf.drop 5).take 12) (SG_PC_hs_leaf + 20#64) 60
+shrincs_block hl2 := symRun {} ((CODE_hs_leaf.drop 5).take 11) (SG_PC_hs_leaf + 20#64) 60
 shrincs_block hub := symRun { noAlias := true } CODE_hs_ub SG_PC_hs_ub 60
 shrincs_block hdrGo := symRun {} ((CODE_hs_again.drop 11).take 7) (SG_PC_hs_again + 44#64) 60
 shrincs_block hdrPad := symRun {} ((CODE_hash_merge_m.drop 10).take 2) (SG_PC_hash_merge_m + 40#64) 60
 shrincs_block b6 := symRun {} (hsC 59 3) (hsP 59) 60
 shrincs_block b6a := symRun {} (hsC 62 2) (hsP 62) 60
 shrincs_block b7 := symRun {} (hsC 64 6) (hsP 64) 60
-shrincs_block b8 := symRun {} (CODE_hs_coefs.take 5) SG_PC_hs_coefs 60
+shrincs_block b8 := symRun {} (CODE_hs_coefs.take 4) SG_PC_hs_coefs 60
 shrincs_block bL := symRun {} (hsC 131 1) (hsP 131) 60
 shrincs_block bJ := symRun {} (hsC 132 1) (hsP 132) 60
 shrincs_block bA := symRun {} (hsC 133 4) (hsP 133) 60
@@ -59,9 +59,10 @@ theorem memOne {s t : MachineState} {lo hi : Nat} (hhi : hi < 2 ^ 64) (h : ∀ a
 
 theorem ne0 {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) (h : a ≠ b) : (BitVec.ofNat 64 a = BitVec.ofNat 64 b) = False := eq_false (ofNat_ne ha hb h)
 
-theorem hs_steps' (i n : Nat) {r : Result} (h : symRun { noAlias := true } (hsC i n) (hsP i) 60 = some r) (hin : hsIdx i + n ≤ CODE_ht_sign.length) (s : MachineState)
+theorem hs_steps' (i n : Nat) {r : Result} (h : symRun { noAlias := true } (hsC i n) (hsP i) 60 = some r)
+    (hin : (hsIdx i < 132 ∧ hsIdx i + n ≤ 132) ∨ (133 ≤ hsIdx i ∧ hsIdx i + n ≤ CODE_ht_sign.length)) (s : MachineState)
     (hpc : s.pc = hsP i) (ho : r.obligs s) : Steps signImage s r.steps r.cycles (r.toState s) :=
-  symRun_sound h (CodeAt.sub codeAt_SG_ht_sign (hsIdx i) n hin) s hpc ho
+  symRun_sound h (hsSub i n hin) s hpc ho
 
 theorem posNat_lt (p : HTPos) : p.nat < 2 ^ 37 := by
   have h0 := p.lf0.isLt; have h1 := p.lf1.isLt; have h2 := p.lf2.isLt; have h3 := p.lf3.isLt
@@ -159,14 +160,14 @@ theorem b3_run {s : MachineState} {n : Nat} {nd : Node} (hpc : s.pc = hsP 38) (h
   generalize n ^^^ 1 = y at *
   exact ⟨accN0 (by omega) (by omega), accN0 (by omega) (by omega), accN0 (by omega) (by omega)⟩
 
-/-- `jal hs_coefs` from either place, then the jump to `coefs`. -/
+/-- `jal hs_coefs` from either place, falling straight into `coefs`. -/
 theorem b8_run {s : MachineState} {l tree lf : Nat} (hpc : s.pc = SG_PC_hs_coefs) (hl : l < 4) (hlf : lf < 1024) (h20 : s.getReg .x20 = BitVec.ofNat 64 l) (h21 : s.getReg .x21 = BitVec.ofNat 64 tree)
     (h22 : s.getReg .x22 = BitVec.ofNat 64 lf) (h27 : s.getReg .x27 = BitVec.ofNat 64 (RODATA_LO + 128 * l)) (mv : MetaV s (BitVec.ofNat 64 (RODATA_LO + 128 * l)) l) :
-    ∃ t, Steps signImage s 5 5 t ∧ t.pc = SG_PC_mulmod + FIELD_coefs ∧ t.getReg .x10 = BitVec.ofNat 64 l ∧ t.getReg .x11 = BitVec.ofNat 64 tree ∧
+    ∃ t, Steps signImage s 4 4 t ∧ t.pc = SG_PC_mulmod + FIELD_coefs ∧ t.getReg .x10 = BitVec.ofNat 64 l ∧ t.getReg .x11 = BitVec.ofNat 64 tree ∧
       t.getReg .x12 = BitVec.ofNat 64 (lf / 4) ∧ t.getReg .x13 = BitVec.ofNat 64 (htN l) ∧
       RegsPreserved [.x10, .x11, .x12, .x13] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have hR : RODATA_LO = 16775792 := rfl
-  have hc : CodeAt signImage SG_PC_hs_coefs (CODE_hs_coefs.take 5) := by have := CodeAt.sub codeAt_SG_hs_coefs 0 5 (by decide); simpa using this
+  have hc : CodeAt signImage SG_PC_hs_coefs (CODE_hs_coefs.take 4) := codeAt_SG_hs_coefs
   have m1 := mv.n
   simp only [bv_ofNat_add] at m1
   refine ⟨_, symRun_sound b8 hc s hpc ?_, by simp only [Result.toState_pc, b8.res, E.eval]; decide, rfl |>.trans h20, rfl |>.trans h21, ?_, ?_, SymState.regsPreserved rfl s _,
@@ -191,7 +192,9 @@ theorem hl1_run {s : MachineState} {F : Nat} (hpc : s.pc = SG_PC_hs_leaf) (hF8 :
     ∃ t, Steps signImage s 5 5 t ∧ t.pc = SG_PC_hs_coefs ∧ t.getReg .x1 = SG_PC_hs_leaf + 20#64 ∧ t.getReg .x2 = BitVec.ofNat 64 (F - 16) ∧
       t.getReg .x14 = 0x4700#64 ∧ t.getMem (BitVec.ofNat 64 (F - 16)) = s.getReg .x1 ∧
       RegsPreserved [.x1, .x2, .x14] s t ∧ MemEqOutside [(F - 16, F - 8)] s t := by
-  have hc : CodeAt signImage SG_PC_hs_leaf (CODE_hs_leaf.take 5) := by have := CodeAt.sub codeAt_SG_hs_leaf 0 5 (by decide); simpa using this
+  have hc : CodeAt signImage SG_PC_hs_leaf (CODE_hs_leaf.take 5) := by
+    have := CodeAt.sub codeAt_SG_hs_leaf 0 5 (by decide)
+    simpa [List.take_take] using this
   have hsub := ofNat_sub16 (by omega : 16 ≤ F) (by omega)
   refine ⟨_, symRun_sound hl1 hc s hpc ?_, by simp only [Result.toState_pc, hl1.res, E.eval],
     by simp only [Result.toState_getReg, RegFile.get, hl1.res, E.eval]; decide, ?_, rfl, ?_,
@@ -206,12 +209,14 @@ theorem hl2_run {s : MachineState} {l tree lf F : Nat} {ret : Word} (hpc : s.pc 
     (h2 : s.getReg .x2 = BitVec.ofNat 64 (F - 16)) (h20 : s.getReg .x20 = BitVec.ofNat 64 l) (h21 : s.getReg .x21 = BitVec.ofNat 64 tree)
     (h22 : s.getReg .x22 = BitVec.ofNat 64 lf) (h27 : s.getReg .x27 = BitVec.ofNat 64 (RODATA_LO + 128 * l))
     (mv : MetaV s (BitVec.ofNat 64 (RODATA_LO + 128 * l)) l) (hra : s.getMem (BitVec.ofNat 64 (F - 16)) = ret) :
-    ∃ t, Steps signImage s 12 12 t ∧ t.pc = SG_PC_ht_leaf ∧ t.getReg .x1 = ret ∧ t.getReg .x2 = BitVec.ofNat 64 F ∧
+    ∃ t, Steps signImage s 11 11 t ∧ t.pc = SG_PC_ht_leaf ∧ t.getReg .x1 = ret ∧ t.getReg .x2 = BitVec.ofNat 64 F ∧
       t.getReg .x10 = BitVec.ofNat 64 l ∧ t.getReg .x11 = BitVec.ofNat 64 tree ∧ t.getReg .x12 = BitVec.ofNat 64 (lf ^^^ 1) ∧
       t.getReg .x13 = 0#64 ∧ t.getReg .x14 = BitVec.ofNat 64 (htL l) ∧ t.getReg .x15 = BitVec.ofNat 64 (htW l - 1) ∧
       t.getReg .x16 = 0x4700#64 ∧ RegsPreserved [.x1, .x2, .x10, .x11, .x12, .x13, .x14, .x15, .x16] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have hR : RODATA_LO = 16775792 := rfl
-  have hc : CodeAt signImage (SG_PC_hs_leaf + 20#64) ((CODE_hs_leaf.drop 5).take 12) := CodeAt.sub codeAt_SG_hs_leaf 5 12 (by decide)
+  have hc : CodeAt signImage (SG_PC_hs_leaf + 20#64) ((CODE_hs_leaf.drop 5).take 11) := by
+    have := CodeAt.sub codeAt_SG_hs_leaf 5 11 (by decide)
+    rwa [List.drop_take, List.take_take] at this
   have m3 := mv.L; have m4 := mv.w
   simp only [bv_ofNat_add] at m3 m4
   obtain ⟨W, hW⟩ : ∃ W, htW l = W + 1 := ⟨htW l - 1, by have := nums hl; omega⟩

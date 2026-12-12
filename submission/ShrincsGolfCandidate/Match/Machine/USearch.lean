@@ -278,11 +278,11 @@ theorem restS (J : GJ T U c β N k tl tr) (h2 : U2Spec signImage bS SG_PC_u2_roo
   -- to `u2_root`
   have hM : MEMORY_BYTES = 2 ^ 24 := rfl
   have eo : BitVec.ofNat 64 T.tb + 24#64 = BitVec.ofNat 64 (T.tb + 24) := ad8 _ _
-  obtain ⟨s5, q5, m5⟩ := goR srAtU s4 w8.pc (by rw [r9, eo]; exact ok (by omega) (by omega) (by have := hT.tb.2.2; rcases this with h | h <;> omega))
+  obtain ⟨s6, q5, m5⟩ := goR srAtU ((by decide : SG_PC_ms_go = SG_B_ms_search - 44#64) ▸ codeAt_SG_ms_go) s4 w8.pc (by rw [r9, eo]; exact ok (by omega) (by omega) (by have := hT.tb.2.2; rcases this with h | h <;> omega))
   rw [if_neg (by rw [r9, eo, flagM w8.env, J.fl]; decide)] at q5
-  obtain ⟨s6, q6, p6, r6, m6⟩ := far_run 3 (by decide) s5 q5.pc
-  have M6 : ∀ a, s6.getMem a = s4.getMem a := fun a => (m6 a).trans (m5 a)
-  have g6 : RegsPreserved [.x5] s4 s6 := fun r hr => (r6 r).trans (q5.regs r hr)
+  have p6 : s6.pc = SG_PC_u2_root := q5.pc.trans (by decide)
+  have M6 : ∀ a, s6.getMem a = s4.getMem a := m5
+  have g6 : RegsPreserved [.x5] s4 s6 := q5.regs
   have E6 : Env T s6 := Env.out (rs := []) w8.env hT (fun q hq => g6 q (by revert q; decide)) (fun a _ => M6 a) (by simp) (by simp)
   have key6 : ∀ x, (UB ≤ x ∧ x < UB + 144 ∨ 0x10000 ≤ x ∧ x < 0x110000 ∨ T.F ≤ x ∧ x < T.F + 112 ∨ T.F + 144 ≤ x ∧ x < 2 ^ 24) → gm s6 x = gm s x := fun x hx =>
     (M6 _).trans ((wr_keep J w8.mem _ (by omega)).trans (key3 x hx))
@@ -314,7 +314,7 @@ theorem restS (J : GJ T U c β N k tl tr) (h2 : U2Spec signImage bS SG_PC_u2_roo
   unfold u2C at S
   rw [hX] at S
   rw [mul_add] at c2
-  refine Amt.go (Q := fun v y m' => FinU T U tl tr s v y ∧ n4 + m' + tot h.l + tot h.r ≤ tl.hardAt + tr.hardAt + n) (k1 := 4) (q5.run.toSteps.trans q6) le_rfl le_rfl (by omega) (Amt.bind S (by omega) ?_)
+  refine Amt.go (Q := fun v y m' => FinU T U tl tr s v y ∧ n4 + m' + tot h.l + tot h.r ≤ tl.hardAt + tr.hardAt + n) (k1 := 4) q5.run.toSteps (by decide) (by decide) (by omega) (Amt.bind S (by omega) ?_)
   rintro s7 y κ7 n7 hκ7 ⟨r7, o7, sp7, m7, c7, res⟩
   have R7 := R6.trans r7 (c := allClob) (fun _ h => h) (fun _ h => h)
   have O7 := O6.trans (u2_RU J o7)
@@ -378,12 +378,12 @@ theorem foundU (J : GJ T U c β N k tl tr) {s : MachineState} (hpc : s.pc = ad b
   have eo : BitVec.ofNat 64 T.tb + 24#64 = BitVec.ofNat 64 (T.tb + 24) := ad8 _ _
   have fl : s.getMem (BitVec.ofNat 64 (T.tb + 24)) = 1#64 := (flagM hE).trans J.fl
   have hM : MEMORY_BYTES = 2 ^ 24 := rfl
-  obtain ⟨v1, q1, m1⟩ := goF srAtU v pc (by rw [e9, eo]; exact ok (by omega) (by omega) (by have := hT.tb.2.2; rcases this with h | h <;> omega))
+  obtain ⟨v2, q1, m1⟩ := goF srAtU ((by decide : SG_PC_ms_go = SG_B_ms_search - 44#64) ▸ codeAt_SG_ms_go) v pc (by rw [e9, eo]; exact ok (by omega) (by omega) (by have := hT.tb.2.2; rcases this with h | h <;> omega))
   rw [if_neg (by rw [e9, eo, M, fl]; decide)] at q1
-  obtain ⟨v2, q2, p2', r2, m2⟩ := far_run 0 (by decide) v1 q1.pc
-  have K' : RegsPreserved [.x1, .x5, .x6, .x10, .x11] s v2 := fun r hr => (r2 r).trans ((q1.regs r fun h => hr (by revert h; cases r <;> decide)).trans (K r hr))
-  have M' : ∀ a, v2.getMem a = s.getMem a := fun a => (m2 a).trans ((m1 a).trans (M a))
-  exact ⟨v2, 1 + m + 2 + 3 + 1, 1 + k' + 2 + 3 + 1, by omega, by omega, (((a1.trans a2.toSteps).trans a3).trans q1.run.toSteps).trans q2, p2', Env.out (rs := []) hE hT (fun q hq => K' q (by revert q; decide)) (fun a _ => M' a) (by simp) (by simp),
+  have p2' : v2.pc = SG_PC_u1_offers := q1.pc.trans (by decide)
+  have K' : RegsPreserved [.x1, .x5, .x6, .x10, .x11] s v2 := fun r hr => (q1.regs r fun h => hr (by revert h; cases r <;> decide)).trans (K r hr)
+  have M' : ∀ a, v2.getMem a = s.getMem a := fun a => (m1 a).trans (M a)
+  exact ⟨v2, 1 + m + 2 + 3, 1 + k' + 2 + 3, by omega, by omega, (((a1.trans a2.toSteps).trans a3).trans q1.run.toSteps), p2', Env.out (rs := []) hE hT (fun q hq => K' q (by revert q; decide)) (fun a _ => M' a) (by simp) (by simp),
     ⟨n, ⟨⟨(K' _ (by decide)).trans hA.1.1, (K' _ (by decide)).trans hA.1.2⟩, (K' _ (by decide)).trans hA.2.1, (K' _ (by decide)).trans hA.2.2⟩, fun h => absurd rfl h⟩, K'.mono (by decide), M'⟩
 
 /-- A round has no more pairs than a list has entries. -/

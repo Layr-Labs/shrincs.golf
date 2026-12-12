@@ -29,10 +29,9 @@ shrincs_block q3 := symRun {} (pC 8 1) (pP 8) 60
 shrincs_block q4 := symRun {} (pC 9 3) (pP 9) 60
 shrincs_block q5 := symRun {} (pC 12 2) (pP 12) 60
 shrincs_block q6 := symRun {} (pC 14 1) (pP 14) 60
-shrincs_block q8 := symRun {} (pC 15 1) (pP 15) 60
-shrincs_block q9 := symRun {} (pC 16 2) (pP 16) 60
+shrincs_block q9 := symRun {} (pC 16 1) SG_PC_hs_pre0_tail 60
 shrincs_block q10 := symRun {} CODE_restore SG_PC_restore 60
-shrincs_block hc5 := symRun {} (CODE_hs_coefs.take 5) SG_PC_hs_coefs 60
+shrincs_block hc5 := symRun {} (CODE_hs_coefs.take 4) SG_PC_hs_coefs 60
 
 macro "pev" "[" ts:Lean.Parser.Tactic.simpLemma,* "]" : tactic =>
   `(tactic| simp only [Result.toState_getReg, Result.toState_getMem, Result.toState_pc, RegFile.get, E.eval, BinOp.eval, CmpOp.eval, memEval, Addr.eval, Result.obligs, Oblig.all,
@@ -45,9 +44,13 @@ theorem ofNat_ne {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) (h : a ≠ b) :
 theorem memOne {s t : MachineState} {lo hi : Nat} (hhi : hi < 2 ^ 64) (h : ∀ a : Word, (∀ n : Nat, lo ≤ n → n < hi → a ≠ BitVec.ofNat 64 n) → t.getMem a = s.getMem a) :
     MemEqOutside [(lo, hi)] s t := fun a ha => h a (by rintro n h1 h2 rfl; have := ha _ List.mem_cons_self; rw [bv_ofNat_toNat_of_lt (by omega)] at this; simp only at this; omega)
 
-theorem p_steps (i n : Nat) {r : Result} (h : symRun {} (pC i n) (pP i) 60 = some r) (hin : i + n ≤ CODE_hs_pre0.length) (s : MachineState)
-    (hpc : s.pc = pP i) (ho : r.obligs s) : Steps signImage s r.steps r.cycles (r.toState s) :=
-  symRun_sound h (CodeAt.sub codeAt_SG_hs_pre0 i n hin) s hpc ho
+theorem p_steps (i n : Nat) {r : Result} (h : symRun {} (pC i n) (pP i) 60 = some r) (hin : i + n ≤ 15) (s : MachineState)
+    (hpc : s.pc = pP i) (ho : r.obligs s) : Steps signImage s r.steps r.cycles (r.toState s) := by
+  have hsub := CodeAt.sub codeAt_SG_hs_pre0 i n (by simp only [List.length_take]; have : CODE_hs_pre0.length = 18 := rfl; omega)
+  have hlist : ((CODE_hs_pre0.take 15).drop i).take n = pC i n := by
+    rw [List.drop_take, List.take_take, Nat.min_eq_left (by omega)]
+  rw [hlist] at hsub
+  exact symRun_sound h hsub s hpc ho
 
 theorem ret_pP {i : Nat} (hi : i < 55) : pP i &&& ~~~1#64 = pP i := by
   apply bv_and_not_one_of_even; rw [pP, BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega)]; simp only [SG_PC_hs_pre0, BitVec.toNat_ofNat]; omega
@@ -83,7 +86,7 @@ theorem pro_run {s : MachineState} {F : Nat} (hpc : s.pc = pP 0) (hF8 : F % 8 = 
     ∃ t, Steps signImage s 16 16 t ∧ t.pc = pP 2 ∧ t.getReg .x2 = BitVec.ofNat 64 F ∧ PreSv s t F ∧ RegsPreserved [.x2, .x29] s t ∧ MemEqOutside [(F, F + 112)] s t := by
   have hms : MEMORY_BYTES = 0x1000000 := rfl
   obtain ⟨u, su, pu, u2, ur, us, um⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_hs_pre0 0 2 (by decide +kernel)) 0 (by decide)
-    0xf90#12 0x44#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
+    0xf90#12 0x6ac#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
     (SgSave.sp_sub 112 _ h2 (by decide) (by decide) (by omega)) hF8 (by rw [hms]; omega)
   refine ⟨u, su, pu.trans (by decide), u2, fun i hi => ?_, fun r hr => ur r (by rintro rfl; exact hr (by decide)) (by rintro rfl; exact hr (by decide)),
     SgSave.save_out (by omega) um 112 (by decide)⟩
@@ -150,21 +153,16 @@ theorem q5_run {s : MachineState} (hpc : s.pc = pP 12) (h27 : s.getReg .x27 = Bi
   · pev [q5.res, h27, m]
 
 theorem q6_run {s : MachineState} (hpc : s.pc = pP 14) :
-    ∃ t, Steps signImage s 1 1 t ∧ t.pc = SG_PC_hs_ub ∧ t.getReg .x1 = pP 15 ∧
+    ∃ t, Steps signImage s 1 1 t ∧ t.pc = SG_PC_hs_ub ∧ t.getReg .x1 = SG_PC_bgs_sign_0 ∧
       RegsPreserved [.x1] s t ∧ ∀ a, t.getMem a = s.getMem a :=
   ⟨_, p_steps 14 1 q6 (by decide) s hpc (by simp [Result.obligs, q6.res, Oblig.all]), by simp only [Result.toState_pc, q6.res, E.eval], rfl,
     SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
 
-theorem q8_run {s : MachineState} (hpc : s.pc = pP 15) :
-    ∃ t, Steps signImage s 1 1 t ∧ t.pc = SG_PC_bgs_sign ∧ t.getReg .x1 = pP 16 ∧ RegsPreserved [.x1] s t ∧ ∀ a, t.getMem a = s.getMem a :=
-  ⟨_, p_steps 15 1 q8 (by decide) s hpc (by simp [Result.obligs, q8.res, Oblig.all]), by simp only [Result.toState_pc, q8.res, E.eval], rfl,
-    SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
-
-theorem epi_run {s0 s : MachineState} {F : Nat} (hpc : s.pc = pP 16) (hF8 : F % 8 = 0) (hFM : F + 112 ≤ 2 ^ 24) (h0 : s0.getReg .x2 = BitVec.ofNat 64 (F + 112))
-    (h2 : s.getReg .x2 = BitVec.ofNat 64 F) (hs : PreSv s0 s F) (hr : RegsPreserved (callerClob ++ [.x2, .x20, .x21, .x22, .x27]) s0 s) :
-    ∃ t, Steps signImage s 17 17 t ∧ t.pc = s0.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved callerClob s0 t ∧
+theorem epi_run {s0 s : MachineState} {F : Nat} (hpc : s.pc = SG_PC_hs_pre0_tail) (hF8 : F % 8 = 0) (hFM : F + 112 ≤ 2 ^ 24) (h0 : s0.getReg .x2 = BitVec.ofNat 64 (F + 112))
+    (h2 : s.getReg .x2 = BitVec.ofNat 64 F) (hs : PreSv s0 s F) (hr : RegsPreserved (callerClob ++ .x2 :: preSavR) s0 s) :
+    ∃ t, Steps signImage s 16 16 t ∧ t.pc = s0.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved callerClob s0 t ∧
       RegsPreserved (.x2 :: .x5 :: preSavR) s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  have st : Steps signImage s 2 2 (q9.res.toState s) := p_steps 16 2 q9 (by decide) s hpc (by simp [Result.obligs, q9.res, Oblig.all])
+  have st : Steps signImage s 1 1 (q9.res.toState s) := symRun_sound q9 codeAt_SG_hs_pre0_tail s hpc (by simp [Result.obligs, q9.res, Oblig.all])
   have pt : (q9.res.toState s).pc = SG_PC_restore := by simp only [Result.toState_pc, q9.res, E.eval]
   have v5 : (q9.res.toState s).getReg .x5 = BitVec.ofNat 64 (F + 112) := by pev [q9.res, h2]
   have r1 : RegsPreserved [.x5] s (q9.res.toState s) := SymState.regsPreserved rfl s _
@@ -196,14 +194,14 @@ theorem epi_run {s0 s : MachineState} {F : Nat} (hpc : s.pc = pP 16) (hF8 : F % 
       revert hrc hm; cases r <;> decide
 
 
-/-- The first five words of `hs_coefs`, before the field routine (as `HtS.b8_run`). -/
+/-- The first four words of `hs_coefs`, falling straight into `coefs` (as `HtS.b8_run`). -/
 theorem b8_run {s : MachineState} {l tree lf : Nat} (hpc : s.pc = SG_PC_hs_coefs) (hl : l < 4) (hlf : lf < 1024) (h20 : s.getReg .x20 = BitVec.ofNat 64 l) (h21 : s.getReg .x21 = BitVec.ofNat 64 tree)
     (h22 : s.getReg .x22 = BitVec.ofNat 64 lf) (h27 : s.getReg .x27 = BitVec.ofNat 64 (RODATA_LO + 128 * l)) (mv : HtS.MetaV s (BitVec.ofNat 64 (RODATA_LO + 128 * l)) l) :
-    ∃ t, Steps signImage s 5 5 t ∧ t.pc = SG_PC_mulmod + FIELD_coefs ∧ t.getReg .x10 = BitVec.ofNat 64 l ∧ t.getReg .x11 = BitVec.ofNat 64 tree ∧
+    ∃ t, Steps signImage s 4 4 t ∧ t.pc = SG_PC_mulmod + FIELD_coefs ∧ t.getReg .x10 = BitVec.ofNat 64 l ∧ t.getReg .x11 = BitVec.ofNat 64 tree ∧
       t.getReg .x12 = BitVec.ofNat 64 (lf / 4) ∧ t.getReg .x13 = BitVec.ofNat 64 (htN l) ∧
       RegsPreserved [.x10, .x11, .x12, .x13] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have hR : RODATA_LO = 16775792 := rfl
-  have hc : CodeAt signImage SG_PC_hs_coefs (CODE_hs_coefs.take 5) := by have := CodeAt.sub codeAt_SG_hs_coefs 0 5 (by decide); simpa using this
+  have hc : CodeAt signImage SG_PC_hs_coefs (CODE_hs_coefs.take 4) := codeAt_SG_hs_coefs
   have m1 := mv.n
   simp only [bv_ofNat_add] at m1
   refine ⟨_, symRun_sound hc5 hc s hpc ?_, by simp only [Result.toState_pc, hc5.res, E.eval] <;> decide, rfl |>.trans h20, rfl |>.trans h21, ?_, ?_,
@@ -376,55 +374,53 @@ theorem pre0_spec (BG : BgsSpec) : Pre0Spec := by
     HtS.hsUb_run (l := 0) (tr := htTree 0 gd.pos.nat) (lf := gd.pos.leafAt 0) (cr := (auth0Strip 0 nd).2) (cap := BitVec.ofNat 64 (mTop 4))
       p8 (by decide) (by omega) ((r8 _ (by decide)).trans q20) ((r8 _ (by decide)).trans q21) ((r8 _ (by decide)).trans q22)
       ((r8 _ (by decide)).trans e12) ((r8 _ (by decide)).trans q27) hcap0
-  rw [y1_8, ret_pP (by decide)] at p9
-  obtain ⟨v9, s10, p10, y1, r10, m10⟩ := q8_run p9
-  have x2v9 : v9.getReg .x2 = BitVec.ofNat 64 F := (r10 _ (by decide)).trans ((r9 _ (by decide)).trans ((r8 _ (by decide)).trans q2))
-  have x2v9N : (v9.getReg .x2).toNat = F := by rw [x2v9, bv_ofNat_toNat_of_lt (by omega)]
+  rw [y1_8, show SG_PC_bgs_sign_0 &&& ~~~1#64 = SG_PC_bgs_sign_0 by decide] at p9
+  have x2v8 : v8.getReg .x2 = BitVec.ofNat 64 F := (r9 _ (by decide)).trans ((r8 _ (by decide)).trans q2)
+  have x2v8N : (v8.getReg .x2).toNat = F := by rw [x2v8, bv_ofNat_toNat_of_lt (by omega)]
   -- memory
   have MW : MemEqOutside [(0x1000, 0x1060), (0x1360, 0x1378), (0x1600, 0x1780), (0x3600, 0x38d0), (0x4000, 0x40a0), (0x4700, 0x4828), (ADDR_UB, ADDR_UB + 0xb8), (F - 160, F)] u1 v8 :=
     fun a ha => by
       simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at ha
       rw [m9 a (by rng; omega), m8, m7, m6, m5 a (by rng; omega), mv3 a (by rng; omega), m4, mv1 a (by rng; omega), m3, m2 a (by rng; omega)]
-  have MS : MemEqOutside [(0x1000, 0x1060), (0x1360, 0x1378), (0x1600, 0x1780), (0x3600, 0x38d0), (0x4000, 0x40a0), (0x4700, 0x4828), (ADDR_UB, ADDR_UB + 0xb8), (F - 160, F + 112)] s v9 :=
+  have MS : MemEqOutside [(0x1000, 0x1060), (0x1360, 0x1378), (0x1600, 0x1780), (0x3600, 0x38d0), (0x4000, 0x40a0), (0x4700, 0x4828), (ADDR_UB, ADDR_UB + 0xb8), (F - 160, F + 112)] s v8 :=
     fun a ha => by
       simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at ha
-      rw [m10, MW a (by rng; omega), m1 a (by rng; omega)]
-  have I9 : Inp v9 seed gd := I0.frame MS (by rng; unfold Free; simp only; omega)
-  have UB : UBFAt v9 (htTree 0 gd.pos.nat) (gd.pos.leafAt 0) (auth0Strip 0 nd).2 (BitVec.ofNat 64 (RODATA_LO + 128 * 0)) :=
-    ⟨(m10 _).trans (by simpa only [Nat.zero_mul, Nat.add_zero] using o0), (m10 _).trans o8, (m10 _).trans o48, (m10 _).trans o56,
-      (m10 _).trans o96, (m10 _).trans o104, (m10 _).trans o112, (m10 _).trans o120, (m10 _).trans o144⟩
-  have UP : Up0At v9 (BitVec.ofNat 64 (RODATA_LO + 128 * 0)) :=
-    ⟨I9.ro.meta (by decide), by rw [bv_ofNat_toNat_of_lt (by omega)]; omega, by rw [x2v9N, bv_ofNat_toNat_of_lt (by omega)]; omega,
-      by rw [bv_ofNat_toNat_of_lt (by omega)]; omega, I9.dp 0 (by decide)⟩
-  have B := BG v9 seed gd nd (BitVec.ofNat 64 (RODATA_LO + 128 * 0)) p10
-    ((r10 .x3 (by decide)).trans ((r9 .x3 (by decide)).trans ((r8 .x3 (by decide)).trans ((r7 .x3 (by decide)).trans ((r6 .x3 (by decide)).trans ((r5 .x3 (by decide)).trans ((rv3 .x3 (by decide)).trans gpv2)))))))
-    ((r10 .x4 (by decide)).trans ((r9 .x4 (by decide)).trans ((r8 .x4 (by decide)).trans ((r7 .x4 (by decide)).trans ((r6 .x4 (by decide)).trans ((r5 .x4 (by decide)).trans ((rv3 .x4 (by decide)).trans ((r4 .x4 (by decide)).trans ((rv1 .x4 (by decide)).trans ((r3 .x4 (by decide)).trans ((r2 .x4 (by decide)).trans tp1)))))))))))
-    I9.ro I9.ms I9.gd I9.seed UB UP
-    ⟨by rw [x2v9N]; omega, by rw [x2v9N]; omega, by rw [x2v9N]; omega⟩ (by rw [x2v9N]; omega)
-  refine HtS.srun (((((s5.trans s6).trans s7).trans s8).trans s9).trans s10) (m := 90000000 + msCyc 4 + PC * mTop 4 + BG_BL + 17)
-    ((SimRun.then_steps_var (M := 17) (B.map (fun f => ((⟨gd.pos.leafAt 0 ^^^ 1, co, nd⟩ : Pre), f))) ?_).conseq le_rfl (fun _ _ _ h _ => h))
-    (by generalize 90000000 + msCyc 4 + PC * mTop 4 + BG_BL + 17 = X; omega)
-  rintro t r c ⟨f, ⟨⟨pt, rt, mt⟩, kt, hv⟩, rfl⟩ _
+      rw [MW a (by rng; omega), m1 a (by rng; omega)]
+  have I8 : Inp v8 seed gd := I0.frame MS (by rng; unfold Free; simp only; omega)
+  have UB : UBFAt v8 (htTree 0 gd.pos.nat) (gd.pos.leafAt 0) (auth0Strip 0 nd).2 (BitVec.ofNat 64 (RODATA_LO + 128 * 0)) :=
+    ⟨by simpa only [Nat.zero_mul, Nat.add_zero] using o0, o8, o48, o56,
+      o96, o104, o112, o120, o144⟩
+  have UP : Up0At v8 (BitVec.ofNat 64 (RODATA_LO + 128 * 0)) :=
+    ⟨I8.ro.meta (by decide), by rw [bv_ofNat_toNat_of_lt (by omega)]; omega, by rw [x2v8N, bv_ofNat_toNat_of_lt (by omega)]; omega,
+      by rw [bv_ofNat_toNat_of_lt (by omega)]; omega, I8.dp 0 (by decide)⟩
+  have B := BG v8 seed gd nd (BitVec.ofNat 64 (RODATA_LO + 128 * 0)) p9
+    ((r9 .x3 (by decide)).trans ((r8 .x3 (by decide)).trans ((r7 .x3 (by decide)).trans ((r6 .x3 (by decide)).trans ((r5 .x3 (by decide)).trans ((rv3 .x3 (by decide)).trans gpv2))))))
+    ((r9 .x4 (by decide)).trans ((r8 .x4 (by decide)).trans ((r7 .x4 (by decide)).trans ((r6 .x4 (by decide)).trans ((r5 .x4 (by decide)).trans ((rv3 .x4 (by decide)).trans ((r4 .x4 (by decide)).trans ((rv1 .x4 (by decide)).trans ((r3 .x4 (by decide)).trans ((r2 .x4 (by decide)).trans tp1))))))))))
+    I8.ro I8.ms I8.gd I8.seed UB UP
+    ⟨by rw [x2v8N]; omega, by rw [x2v8N]; omega, by rw [x2v8N]; omega⟩ (by rw [x2v8N]; omega)
+  refine HtS.srun ((((s5.trans s6).trans s7).trans s8).trans s9) (m := 90000000 + msCyc 4 + PC * mTop 4 + BG_BL + 16)
+    ((SimRun.then_steps_var (M := 16) (B.map (fun f => ((⟨gd.pos.leafAt 0 ^^^ 1, co, nd⟩ : Pre), f))) ?_).conseq le_rfl (fun _ _ _ h _ => h))
+    (by omega)
+  rintro t r c ⟨f, ⟨pt, rt, mt, kt, hv⟩, rfl⟩ _
   -- registers up to `t`
-  have RL : RegsPreserved Lc s v9 := by
+  have RL : RegsPreserved Lc s v8 := by
     have e : ∀ {c : List Reg} {a b : MachineState}, RegsPreserved c a b → (∀ r ∈ c, r ∈ Lc) → RegsPreserved Lc a b := fun h hc => h.mono hc
     refine (e r1 (by decide)).trans ((e r2 (by decide)).trans ((e r3 (by decide)).trans ((e rv1 (by decide)).trans ((e r4 (by decide)).trans
-      ((e rv3 (by decide)).trans ((e r5 (by decide)).trans ((e r6 (by decide)).trans ((e r7 (by decide)).trans ((e r8 (by decide)).trans ((e r9 (by decide)).trans (e r10 (by decide))
-      (fun _ h => h) (fun _ h => h)) (fun _ h => h) (fun _ h => h)) (fun _ h => h) (fun _ h => h)) (fun _ h => h) (fun _ h => h)) (fun _ h => h) (fun _ h => h))
+      ((e rv3 (by decide)).trans ((e r5 (by decide)).trans ((e r6 (by decide)).trans ((e r7 (by decide)).trans ((e r8 (by decide)).trans (e r9 (by decide))
+      (fun _ h => h) (fun _ h => h)) (fun _ h => h) (fun _ h => h)) (fun _ h => h) (fun _ h => h)) (fun _ h => h) (fun _ h => h))
       (fun _ h => h) (fun _ h => h)) (fun _ h => h) (fun _ h => h)) (fun _ h => h) (fun _ h => h)) (fun _ h => h) (fun _ h => h)) (fun _ h => h) (fun _ h => h))
       (fun _ h => h) (fun _ h => h)
-  have RLt : RegsPreserved (callerClob ++ [.x2, .x20, .x21, .x22, .x27]) s t := RL.trans rt (fun _ h => h) (by decide)
+  have RLt : RegsPreserved (callerClob ++ .x2 :: preSavR) s t := RL.trans rt (by decide) (by decide)
   have tF : ∀ a : Word, (∀ rng ∈ [(0x1000, 0x1060), (0x1240, 0x1310), (0x1a40, 0x1a48), (slotA 0, slotA 47), (mnodeA 0, mnodeA gd.pos.uLog), (0x4500, 0x4540),
       (ADDR_UB, ADDR_UB + 0xb8), (0x5c200, 0x5c600), (0xa0000, 0xb0000), (MS_STATE, MS_TAB_END), (F - 272, F)], a.toNat < rng.1 ∨ rng.2 ≤ a.toNat) →
-      t.getMem a = v9.getMem a := fun a ha => mt a (by simp only [stk, x2v9N]; exact ha)
+      t.getMem a = v8.getMem a := fun a ha => mt a (by simp only [stk, x2v8N]; exact ha)
   have hs : slotA 0 = 0x2000 ∧ slotA 47 = 0x2000 + 32 * 47 := ⟨rfl, rfl⟩
   have hu : mnodeA 0 = 0x30a0 ∧ mnodeA gd.pos.uLog = 0x30a0 + 32 * gd.pos.uLog := ⟨rfl, rfl⟩
   have hU : gd.pos.uLog ≤ 6 := by unfold HTPos.uLog HTPos.sh shallow; split_ifs <;> omega
   have hMS : MS_STATE = 0x110000 := rfl
   have svt : PreSv s t F := fun i hi => by
-    rw [tF _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; rng; omega), m10, fr MW (by omega) (by rng; omega)]; exact sv1 i hi
-  rw [y1, ret_pP (by decide)] at pt
-  obtain ⟨z, sz, pz, rz, rz', mz⟩ := epi_run pt hF8 (by omega) h2 ((rt _ (by decide)).trans x2v9) svt RLt
+    rw [tF _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; rng; omega), fr MW (by omega) (by rng; omega)]; exact sv1 i hi
+  obtain ⟨z, sz, pz, rz, rz', mz⟩ := epi_run pt hF8 (by omega) h2 ((rt _ (by decide)).trans x2v8) svt RLt
   have MC : MemEqOutside [(4096, 4192), (0x1600, 0x1780), (0x3600, 0x38d0), (F - 160, F), (4960, 4984), (ADDR_UB, ADDR_UB + 0xb8)] v1 v8 := fun a ha => by
     simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at ha
     rw [m9 a (by rng; omega), m8, m7, m6, m5 a (by rng; omega), mv3 a (by rng; omega), m4]
@@ -432,16 +428,16 @@ theorem pre0_spec (BG : BgsSpec) : Pre0Spec := by
     simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at ha
     rw [m9 a (by rng; omega), m8, m7, m6]
   have k10 : ∀ r ∈ [Reg.x10, .x11, .x12, .x13, .x14, .x15, .x16], z.getReg r = t.getReg r := fun r hr => rz' r (by revert hr; cases r <;> decide)
-  refine ⟨17, 17, z, le_rfl, sz, ⟨pz, rz, fun a ha => ?_⟩, ?_, rfl, hn, ?_, ?_, ?_⟩
+  refine ⟨16, 16, z, le_rfl, sz, ⟨pz, rz, fun a ha => ?_⟩, ?_, rfl, hn, ?_, ?_, ?_⟩
   · simp only [stk, ← hF, Nat.add_sub_cancel, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at ha
     rw [mz, tF a (by rng; omega), MS a (by rng; omega)]
-  · exact HtS.cost_mono (HtS.cost_pre (HtS.cost_add k1 (HtS.cost_pre (HtS.cost_add k2 (HtS.cost_pre (HtS.cost_add kt (⟨by simp, le_rfl⟩ : Cost ⟨17, 17, 0, 0⟩ 17 0)))))))
+  · exact HtS.cost_mono (HtS.cost_pre (HtS.cost_add k1 (HtS.cost_pre (HtS.cost_add k2 (HtS.cost_pre (HtS.cost_add kt (⟨by simp, le_rfl⟩ : Cost ⟨16, 16, 0, 0⟩ 16 0)))))))
       (by generalize msCyc 4 = X1; generalize PC * mTop 4 = X2; unfold PRE_CYC; omega)
       (by generalize BG_BL = X3; unfold PRE_BL; omega)
   · have n8 : NodeAt v8 (BitVec.ofNat 64 0x1360) nd := HtS.node_frame M4 n5 (by omega) (by rng; omega)
-    exact HtS.node_frame (rs := []) (fun a _ => mz a) (HtS.node_frame (fun a ha => tF a ha) (HtS.node_frame (rs := []) (fun a _ => m10 a) n8 (by omega) (by simp)) (by omega) (by rng; omega)) (by omega) (by simp)
-  · exact coef_frame (a := 0x4700) (rs := []) (fun a _ => mz a) (coef_frame (a := 0x4700) (fun a ha => tF a ha) (coef_frame (a := 0x4700) (rs := []) (fun a _ => m10 a) (coef_frame (a := 0x4700) MC hco (by decide) (by rng; omega))
-      (by decide) (by simp)) (by decide) (by rng; omega)) (by decide) (by simp)
+    exact HtS.node_frame (rs := []) (fun a _ => mz a) (HtS.node_frame (fun a ha => tF a ha) n8 (by omega) (by rng; omega)) (by omega) (by simp)
+  · exact coef_frame (a := 0x4700) (rs := []) (fun a _ => mz a) (coef_frame (a := 0x4700) (fun a ha => tF a ha) (coef_frame (a := 0x4700) MC hco (by decide) (by rng; omega))
+      (by decide) (by rng; omega)) (by decide) (by simp)
   · cases f with
     | none => exact (k10 .x16 (by decide)).trans hv
     | some fd =>

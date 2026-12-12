@@ -41,7 +41,7 @@ theorem sbind {image : Image} {s : MachineState} {α β : Type} {p : OracleComp 
 def sgMainIdx (i : Nat) : Nat := i - (if 28 < i then 1 else 0) - (if 32 < i then 1 else 0)
 
 /-- Instruction index in R3 `CODE_sg_start` (159 words). -/
-def mIdx0 (i : Nat) : Nat :=
+def mIdx (i : Nat) : Nat :=
   sgMainIdx (if i < 21 then i
   else if i < 32 then i - 5
   else if i < 90 then i - 10
@@ -51,42 +51,106 @@ def mIdx0 (i : Nat) : Nat :=
   else if i < 160 then i - 28
   else i - 27)
 
-set_option maxRecDepth 20000 in
-/-- `check_hmsg` is inline in `sg_start` (words 63..104). -/
-theorem codeAt_SG_check_hmsg : CodeAt signImage SG_PC_check_hmsg CODE_check_hmsg := by
-  have h := ShrincsGolfCandidate.S2795.Machine.Base.CodeAt.sub codeAt_SG_sg_start 63 42 (by decide)
-  rw [show (CODE_sg_start.drop 63).take 42 = CODE_check_hmsg by decide +kernel] at h
-  exact h
-
-set_option maxRecDepth 20000 in
-/-- `decode_hmsg_fields` is inline in `sg_start` (words 139..237). -/
-theorem codeAt_SG_decode_hmsg_fields : CodeAt signImage SG_PC_decode_hmsg_fields CODE_decode_hmsg_fields := by
-  have h := ShrincsGolfCandidate.S2795.Machine.Base.CodeAt.sub codeAt_SG_sg_start 139 99 (by decide)
-  rw [show (CODE_sg_start.drop 139).take 99 = CODE_decode_hmsg_fields by decide +kernel] at h
-  exact h
-
-/-- `check_hmsg` (42 words) sits inline at word 63, `decode_hmsg_fields` (99 words) at raw word 98: later words move by 41 / 139. -/
-def mIdx (i : Nat) : Nat := if mIdx0 i ≤ 63 then mIdx0 i else if mIdx0 i ≤ 98 then mIdx0 i + 41 else mIdx0 i + 139
+/-- Address of raw `CODE_sg_start` instruction index `k` across the split pieces. -/
+abbrev sgPiecePC (k : Nat) : Word :=
+  if k < 63 then SG_PC_sg_start_0 + BitVec.ofNat 64 (4 * (k - 1))
+  else if k = 63 then SG_PC_check_hmsg
+  else if k < 98 then SG_PC_sg_start_1 + BitVec.ofNat 64 (4 * (k - 64))
+  else if k = 98 then SG_PC_decode_hmsg_fields
+  else if k < 128 then SG_PC_sg_start_2 + BitVec.ofNat 64 (4 * (k - 99))
+  else if k = 131 then SG_PC_pack_sig_body
+  else if k < 135 then SG_PC_sg_halt + BitVec.ofNat 64 (4 * (k - 132))
+  else if k = 135 then SG_PC_copy_msg
+  else if k < 150 then SG_PC_sg_div19 + BitVec.ofNat 64 (4 * (k - 144))
+  else SG_PC_sg_bit_test + BitVec.ofNat 64 (4 * (k - 150))
 
 /-- Address of R2-indexed instruction `i`. -/
-abbrev mP (i : Nat) : Word := 0x1000#64 + BitVec.ofNat 64 (4 * mIdx i)
+abbrev mP (i : Nat) : Word := sgPiecePC (mIdx i)
 abbrev mC (i n : Nat) : List (BitVec 32) := (CODE_sg_start.drop (mIdx i)).take n
 
 /-- Address of raw R3-indexed instruction `i`. -/
-abbrev rawMP (i : Nat) : Word := 0x1000#64 + BitVec.ofNat 64 (4 * sgMainIdx i)
+abbrev rawMP (i : Nat) : Word := sgPiecePC (sgMainIdx i)
 abbrev rawMC (i n : Nat) : List (BitVec 32) := (CODE_sg_start.drop (sgMainIdx i)).take n
 
-theorem m_steps (i n : Nat) {r : Result} (h : symRun {} (mC i n) (mP i) 60 = some r) (hin : mIdx i + n ≤ CODE_sg_start.length) (s : MachineState)
-    (hpc : s.pc = mP i) (ho : r.obligs s) : Steps signImage s r.steps r.cycles (r.toState s) :=
-  symRun_sound h (CodeAt.sub codeAt_SG_sg_start (mIdx i) n hin) s hpc ho
+abbrev SgValid (k n : Nat) : Prop :=
+  (1 ≤ k ∧ k < 63 ∧ k + n ≤ 63) ∨ (64 ≤ k ∧ k < 98 ∧ k + n ≤ 98) ∨ (99 ≤ k ∧ k < 128 ∧ k + n ≤ 128) ∨
+  (132 ≤ k ∧ k < 135 ∧ k + n ≤ 135) ∨ (144 ≤ k ∧ k < 150 ∧ k + n ≤ 150) ∨ (150 ≤ k ∧ k + n ≤ 157)
 
-theorem m_steps_na (i n : Nat) {r : Result} (h : symRun { noAlias := true } (mC i n) (mP i) 60 = some r) (hin : mIdx i + n ≤ CODE_sg_start.length) (s : MachineState)
-    (hpc : s.pc = mP i) (ho : r.obligs s) : Steps signImage s r.steps r.cycles (r.toState s) :=
-  symRun_sound h (CodeAt.sub codeAt_SG_sg_start (mIdx i) n hin) s hpc ho
+theorem sgSub (k n : Nat) (h : SgValid k n) :
+    CodeAt signImage (sgPiecePC k) ((CODE_sg_start.drop k).take n) := by
+  have hlen : CODE_sg_start.length = 157 := rfl
+  rcases h with ⟨h1, hlt, h2⟩ | ⟨h1, hlt, h2⟩ | ⟨h1, hlt, h2⟩ | ⟨h1, hlt, h2⟩ | ⟨h1, hlt, h2⟩ | ⟨h1, h2⟩
+  · rw [show sgPiecePC k = SG_PC_sg_start_0 + BitVec.ofNat 64 (4 * (k - 1)) by simp only [sgPiecePC, if_pos hlt]]
+    have hsub := CodeAt.sub codeAt_SG_sg_start_0 (k - 1) n (by simp only [List.length_take, List.length_drop]; omega)
+    have hlist : (((CODE_sg_start.drop 1).take 62).drop (k - 1)).take n = (CODE_sg_start.drop k).take n := by
+      rw [List.drop_take, List.drop_drop, List.take_take, show 1 + (k - 1) = k by omega, Nat.min_eq_left (by omega)]
+    rwa [hlist] at hsub
+  · have h1' : ¬ (k < 63) := by omega
+    have h2' : k ≠ 63 := by omega
+    rw [show sgPiecePC k = SG_PC_sg_start_1 + BitVec.ofNat 64 (4 * (k - 64)) by simp only [sgPiecePC, if_neg h1', if_neg h2', if_pos hlt]]
+    have hsub := CodeAt.sub codeAt_SG_sg_start_1 (k - 64) n (by simp only [List.length_take, List.length_drop]; omega)
+    have hlist : (((CODE_sg_start.drop 64).take 34).drop (k - 64)).take n = (CODE_sg_start.drop k).take n := by
+      rw [List.drop_take, List.drop_drop, List.take_take, show 64 + (k - 64) = k by omega, Nat.min_eq_left (by omega)]
+    rwa [hlist] at hsub
+  · have ha : ¬ (k < 63) := by omega
+    have hb : k ≠ 63 := by omega
+    have hc : ¬ (k < 98) := by omega
+    have hd : k ≠ 98 := by omega
+    rw [show sgPiecePC k = SG_PC_sg_start_2 + BitVec.ofNat 64 (4 * (k - 99)) by simp only [sgPiecePC, if_neg ha, if_neg hb, if_neg hc, if_neg hd, if_pos hlt]]
+    have hsub := CodeAt.sub codeAt_SG_sg_start_2 (k - 99) n (by simp only [List.length_take, List.length_drop]; omega)
+    have hlist : (((CODE_sg_start.drop 99).take 29).drop (k - 99)).take n = (CODE_sg_start.drop k).take n := by
+      rw [List.drop_take, List.drop_drop, List.take_take, show 99 + (k - 99) = k by omega, Nat.min_eq_left (by omega)]
+    rwa [hlist] at hsub
+  · have ha : ¬ (k < 63) := by omega
+    have hb : k ≠ 63 := by omega
+    have hc : ¬ (k < 98) := by omega
+    have hd : k ≠ 98 := by omega
+    have he : ¬ (k < 128) := by omega
+    have hf : k ≠ 131 := by omega
+    rw [show sgPiecePC k = SG_PC_sg_halt + BitVec.ofNat 64 (4 * (k - 132)) by simp only [sgPiecePC, if_neg ha, if_neg hb, if_neg hc, if_neg hd, if_neg he, if_neg hf, if_pos hlt]]
+    have hsub := CodeAt.sub codeAt_SG_sg_halt (k - 132) n (by simp only [List.length_take, List.length_drop]; omega)
+    have hlist : (((CODE_sg_start.drop 132).take 3).drop (k - 132)).take n = (CODE_sg_start.drop k).take n := by
+      rw [List.drop_take, List.drop_drop, List.take_take, show 132 + (k - 132) = k by omega, Nat.min_eq_left (by omega)]
+    rwa [hlist] at hsub
+  · have ha : ¬ (k < 63) := by omega
+    have hb : k ≠ 63 := by omega
+    have hc : ¬ (k < 98) := by omega
+    have hd : k ≠ 98 := by omega
+    have he : ¬ (k < 128) := by omega
+    have hf : k ≠ 131 := by omega
+    have hg : ¬ (k < 135) := by omega
+    have hh : k ≠ 135 := by omega
+    rw [show sgPiecePC k = SG_PC_sg_div19 + BitVec.ofNat 64 (4 * (k - 144)) by simp only [sgPiecePC, if_neg ha, if_neg hb, if_neg hc, if_neg hd, if_neg he, if_neg hf, if_neg hg, if_neg hh, if_pos hlt]]
+    have hsub := CodeAt.sub codeAt_SG_sg_div19 (k - 144) n (by simp only [List.length_take, List.length_drop]; omega)
+    have hlist : (((CODE_sg_start.drop 144).take 6).drop (k - 144)).take n = (CODE_sg_start.drop k).take n := by
+      rw [List.drop_take, List.drop_drop, List.take_take, show 144 + (k - 144) = k by omega, Nat.min_eq_left (by omega)]
+    rwa [hlist] at hsub
+  · have ha : ¬ (k < 63) := by omega
+    have hb : k ≠ 63 := by omega
+    have hc : ¬ (k < 98) := by omega
+    have hd : k ≠ 98 := by omega
+    have he : ¬ (k < 128) := by omega
+    have hf : k ≠ 131 := by omega
+    have hg : ¬ (k < 135) := by omega
+    have hh : k ≠ 135 := by omega
+    have hi : ¬ (k < 150) := by omega
+    rw [show sgPiecePC k = SG_PC_sg_bit_test + BitVec.ofNat 64 (4 * (k - 150)) by simp only [sgPiecePC, if_neg ha, if_neg hb, if_neg hc, if_neg hd, if_neg he, if_neg hf, if_neg hg, if_neg hh, if_neg hi]]
+    have hsub := CodeAt.sub codeAt_SG_sg_bit_test (k - 150) n (by simp only [List.length_drop]; omega)
+    have hlist : ((CODE_sg_start.drop 150).drop (k - 150)).take n = (CODE_sg_start.drop k).take n := by
+      rw [List.drop_drop, show 150 + (k - 150) = k by omega]
+    rwa [hlist] at hsub
 
-theorem raw_m_steps (i n : Nat) {r : Result} (h : symRun {} (rawMC i n) (rawMP i) 60 = some r) (hin : sgMainIdx i + n ≤ CODE_sg_start.length) (s : MachineState)
+theorem m_steps (i n : Nat) {r : Result} (h : symRun {} (mC i n) (mP i) 60 = some r) (hin : SgValid (mIdx i) n) (s : MachineState)
+    (hpc : s.pc = mP i) (ho : r.obligs s) : Steps signImage s r.steps r.cycles (r.toState s) :=
+  symRun_sound h (sgSub (mIdx i) n hin) s hpc ho
+
+theorem m_steps_na (i n : Nat) {r : Result} (h : symRun { noAlias := true } (mC i n) (mP i) 60 = some r) (hin : SgValid (mIdx i) n) (s : MachineState)
+    (hpc : s.pc = mP i) (ho : r.obligs s) : Steps signImage s r.steps r.cycles (r.toState s) :=
+  symRun_sound h (sgSub (mIdx i) n hin) s hpc ho
+
+theorem raw_m_steps (i n : Nat) {r : Result} (h : symRun {} (rawMC i n) (rawMP i) 60 = some r) (hin : SgValid (sgMainIdx i) n) (s : MachineState)
     (hpc : s.pc = rawMP i) (ho : r.obligs s) : Steps signImage s r.steps r.cycles (r.toState s) :=
-  symRun_sound h (CodeAt.sub codeAt_SG_sg_start (sgMainIdx i) n hin) s hpc ho
+  symRun_sound h (sgSub (sgMainIdx i) n hin) s hpc ho
 
 /-! ### Memory that the loop keeps -/
 

@@ -149,7 +149,7 @@ theorem frameIn_sg : FrameIn id Pre signImage SG_B_ms_search SG_PC_ms_search := 
   have k88 : s.getReg .x2 + 18446744073709551560#64 = BitVec.ofNat 64 (T.F + 88) := spk P.sp (by omega) rfl (by decide)
   have k96 : s.getReg .x2 + 18446744073709551568#64 = BitVec.ofNat 64 (T.F + 96) := spk P.sp (by omega) rfl (by decide)
   have k104 : s.getReg .x2 + 18446744073709551576#64 = BitVec.ofNat 64 (T.F + 104) := spk P.sp (by omega) rfl (by decide)
-  obtain ⟨t1, st1, p1, x2, r1, sl, ou⟩ := SgSave.pro_spec_safe (CodeAt.sub codeAt_SG_ms_search 0 2 (by decide +kernel)) 0 (by decide) 0xf70#12 0x1f68#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide)
+  obtain ⟨t1, st1, p1, x2, r1, sl, ou⟩ := SgSave.pro_spec_safe (CodeAt.sub codeAt_SG_ms_search 0 2 (by decide +kernel)) 0 (by decide) 0xf70#12 0x1ca8#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide)
     s (hpc.trans (by decide)) T.F (by rw [show signExtend12 0xf70#12 = 18446744073709551472#64 from by decide, k0, Nat.add_zero]) F8 (by omega)
     (fun i _ hi => Or.inr (by rw [bv_ofNat_toNat_of_lt (by omega)]; unfold VM_HI; omega))
   have q104 : t1.getReg .x2 + 104#64 = BitVec.ofNat 64 (T.F + 104) := by rw [x2, bv_ofNat_add]

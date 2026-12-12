@@ -46,17 +46,32 @@ theorem Sim.bind {s : MachineState} {α β : Type} {i : OracleComp HashSpec α} 
 
 /-! ### Blocks of the routine -/
 
-set_option maxRecDepth 20000 in
-theorem codeAt_VF_unrank_cw : CodeAt verifyImage VF_PC_unrank_cw CODE_unrank_cw := by
-  have h := CodeAt.sub codeAt_VF_bgs_verify 14 24 (by decide)
-  rw [show (CODE_bgs_verify.drop 14).take 24 = CODE_unrank_cw by decide +kernel] at h
-  exact h
+abbrev bgsPC (off : Nat) : Word :=
+  if off < 14 then VF_PC_bgs_verify_0 + BitVec.ofNat 64 (4 * off)
+  else VF_PC_bgs_verify_1 + BitVec.ofNat 64 (4 * (off - 15))
 
 theorem blk (off n : Nat) {pc : Word} {cfg : Config} {fuel : Nat} {r : Result}
-    (h : symRun cfg ((CODE_bgs_verify.drop off).take n) pc fuel = some r) (hp : pc = VF_PC_bgs_verify + BitVec.ofNat 64 (4 * off))
-    (hl : off + n ≤ CODE_bgs_verify.length)
-    (s : MachineState) (hpc : s.pc = pc) (ho : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s) :=
-  symRun_sound h (by rw [hp]; exact CodeAt.sub codeAt_VF_bgs_verify off n hl) s hpc ho
+    (h : symRun cfg ((CODE_bgs_verify.drop off).take n) pc fuel = some r) (hp : pc = bgsPC off)
+    (hl : (off < 14 ∧ off + n ≤ 14) ∨ (15 ≤ off ∧ off + n ≤ CODE_bgs_verify.length))
+    (s : MachineState) (hpc : s.pc = pc) (ho : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s) := by
+  have hcode : CodeAt verifyImage pc ((CODE_bgs_verify.drop off).take n) := by
+    rcases hl with ⟨hlt, h0⟩ | ⟨h1, h2⟩
+    · have hpc' : pc = VF_PC_bgs_verify_0 + BitVec.ofNat 64 (4 * off) := by
+        rw [hp, bgsPC, if_pos hlt]
+      rw [hpc']
+      have hlen : (CODE_bgs_verify.take 14).length = 14 := rfl
+      have hsub := CodeAt.sub codeAt_VF_bgs_verify_0 off n (by omega)
+      have hcut : ((CODE_bgs_verify.take 14).drop off).take n = (CODE_bgs_verify.drop off).take n := by
+        rw [List.drop_take, List.take_take, Nat.min_eq_left (by omega)]
+      rwa [hcut] at hsub
+    · have hpc' : pc = VF_PC_bgs_verify_1 + BitVec.ofNat 64 (4 * (off - 15)) := by
+        rw [hp, bgsPC, if_neg (by omega)]
+      rw [hpc']
+      have hsub := CodeAt.sub codeAt_VF_bgs_verify_1 (off - 15) n (by rw [List.length_drop]; omega)
+      have hcut : ((CODE_bgs_verify.drop 15).drop (off - 15)).take n = (CODE_bgs_verify.drop off).take n := by
+        rw [List.drop_drop, show 15 + (off - 15) = off by omega]
+      rwa [hcut] at hsub
+  exact symRun_sound h hcode s hpc ho
 
 theorem resRegs {clob : List Reg} {r : Result} (h : regFilePreserved clob r.st.regs = true) (s : MachineState) : RegsPreserved clob s (r.toState s) :=
   SymState.regsPreserved h s _

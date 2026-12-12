@@ -33,11 +33,14 @@ structure PrfBuf (s : MachineState) (w k : Nat) (seed : BitVec 128) : Prop where
   w3 : s.getMem 0x1018#64 = seed.extractLsb' 64 64
   z : s.getMem 0x1020#64 = 0#64 ∧ s.getMem 0x1028#64 = 0#64 ∧ s.getMem 0x1030#64 = 0#64 ∧ s.getMem 0x1038#64 = 0#64
 
-theorem prf_hash {i k pos ow : Nat} {seed : BitVec 128} {D : BitVec 64} (hpc : s.pc = pcO i) (hi : CODE_bgs_build_owner[boIdx i]? = some 0x00000073#32)
+theorem prf_hash {i k pos ow : Nat} {seed : BitVec 128} {D : BitVec 64} (hpc : s.pc = pcO i) (hlo : boIdx i < 192)
+    (hi : (CODE_bgs_build_owner.take 192)[boIdx i]? = some 0x00000073#32)
     (hb : PrfBuf s (bgsWord1 pos 0 ow) k seed) (h5 : s.getReg .x5 = 0#64) (h10 : s.getReg .x10 = 0x1000#64) (h11 : s.getReg .x11 = 64#64)
     (h12 : s.getReg .x12 = D) (hD : D.toNat % 8 = 0 ∧ D.toNat + 32 ≤ MEMORY_BYTES) :
     Run s (hQuery (wireBgsPrf pos 14 ow k seed)) 1 1 fun t a => t = writeHash s a := by
-  have hf : fetch signImage s = some (.base .ECALL) := by rw [CodeAt.fetch_at codeAt_SG_bgs_build_owner (boIdx i) _ hi s hpc, decode_ecall]
+  have hpc' : s.pc = SG_PC_bgs_build_owner_0 + BitVec.ofNat 64 (4 * boIdx i) := by
+    rw [hpc]; simp [pcO, rawPcO, Nat.le_of_lt hlo]
+  have hf : fetch signImage s = some (.base .ECALL) := by rw [CodeAt.fetch_at codeAt_SG_bgs_build_owner_0 (boIdx i) _ hi s hpc', decode_ecall]
   have hq : hashInput s = wireBgsPrf pos 14 ow k seed := by
     apply hashInput_eq_mkQuery s 0x1000#64 1 le_rfl _ h10 h11 (by decide) (by decide)
     intro j hj
@@ -87,7 +90,7 @@ theorem prf_run {o : Own} {seed : BitVec 128} {β : Type} {k : List (BitVec 128)
   have r12 : (gA.res.toState s).getReg .x12 = 0x4500#64 := rfl
   refine (Run.steps s1 (by decide) (K := 1 + (4 + (1 + (1 + K)))) ?_).mono (by simp only [gA.res]; omega) le_rfl fun _ _ h => h
   generalize gA.res.toState s = t1 at *
-  refine (Run.bind (prf_hash p1 rfl b1 r5 r10 r11 r12 (by decide)) (K' := 4 + (1 + (1 + K))) (B' := 1 + B) fun t2 a0 h2 => ?_).mono le_rfl (by omega) fun _ _ h => h
+  refine (Run.bind (prf_hash p1 (by decide) rfl b1 r5 r10 r11 r12 (by decide)) (K' := 4 + (1 + (1 + K))) (B' := 1 + B) fun t2 a0 h2 => ?_).mono le_rfl (by omega) fun _ _ h => h
   have f2 : Fr [] [(0x4500, 0x4500 + 32)] t1 t2 := h2 ▸ hash_frame a0 r12 (by decide)
   have w2 := writeHash_getMem_words t1 a0
   rw [← h2, r12] at w2
@@ -117,7 +120,7 @@ theorem prf_run {o : Own} {seed : BitVec 128} {β : Type} {k : List (BitVec 128)
     rw [m3, if_neg]; rintro rfl; revert hx; decide
   refine Run.steps s3 (by decide) ?_
   generalize gB.res.toState t2 = t3 at *
-  refine Run.bind (prf_hash p3 rfl b3 u5 u10 u11 u12 (by decide)) fun t4 a1 h4 => ?_
+  refine Run.bind (prf_hash p3 (by decide) rfl b3 u5 u10 u11 u12 (by decide)) fun t4 a1 h4 => ?_
   have f4 : Fr [] [(0x4520, 0x4520 + 32)] t3 t4 := h4 ▸ hash_frame a1 u12 (by decide)
   have w4 := writeHash_getMem_words t3 a1
   rw [← h4, u12] at w4
@@ -357,7 +360,7 @@ theorem level_start {o : Own} (ok : o.Ok) {d : Nat} (hpc : s.pc = pcO 110) (c : 
   -- the cap
   have ha5 : t1.getReg .x5 + signExtend12 0#12 = BitVec.ofNat 64 (0xfffd38 + 8 * o.r + d) := by rw [a5]; exact BitVec.add_zero _
   have s2 := Steps.of_lbu (image := signImage) (s := t1) (rd := .x25) (rs1 := .x5) (off := 0#12)
-    (by rw [CodeAt.fetch_at codeAt_SG_bgs_build_owner (boIdx 114) 0x0002cc83#32 rfl t1 p1]; rfl) (by rw [ha5]; exact av1 (by omega))
+    (by rw [CodeAt.fetch_at codeAt_SG_bgs_build_owner_0 (boIdx 114) 0x0002cc83#32 rfl t1 (p1.trans (by decide))]; rfl) (by rw [ha5]; exact av1 (by omega))
   have hcap : (t1.getByte (t1.getReg .x5 + signExtend12 0#12)).zeroExtend 64 = BitVec.ofNat 64 (cap o.r d) := by
     rw [ha5, getByte_nat (by omega) (by omega) (by omega), f1.2 _ (by simp), c.row]; exact (row_facts o.r ok.r).1 d hd
   rw [hcap] at s2
@@ -614,8 +617,8 @@ theorem eA_run {F dst : Nat} (hpc : s.pc = pcO 0) (hF8 : F % 8 = 0) (hF1 : F + 1
       t.getMem (BitVec.ofNat 64 (F + 104)) = BitVec.ofNat 64 dst ∧ MemEqOutside [(F, F + 112)] s t := by
   have hF : F + 144 ≤ 2 ^ 63 := by omega
   have hms : MEMORY_BYTES = 0x1000000 := rfl
-  obtain ⟨u, su, pu, u2, ur, us, um⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_bgs_build_owner 0 2 (by decide +kernel)) 0 (by decide)
-    0xf70#12 0x106c#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
+  obtain ⟨u, su, pu, u2, ur, us, um⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_bgs_build_owner_0 0 2 (by decide +kernel)) 0 (by decide)
+    0xf70#12 0x9d8#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (by decide)) F
     (SgSave.sp_sub 144 _ h2 (by decide) (by decide) (by omega)) hF8 (by rw [hms]; omega)
   have sl : ∀ i < 13, u.getMem (BitVec.ofNat 64 (F + (96 - 8 * i))) = s.getReg (SgSave.saveReg i) := fun i hi => us i (Nat.zero_le _) hi
   have mo : MemEqOutside [(F, F + 112)] s u := SgSave.save_out (by omega) um 112 (by decide)

@@ -76,15 +76,15 @@ theorem leafPro_old (h0 : CodeAt image (En.ht_leaf + 0#64) foLF) (hin : En.leaf_
       simp only [SymState.toState_getMem, foLFSym.res, memEval, Addr.eval, E.eval, hsp, f0, f1, f2, f3, f4, f5, f6, f7, f8, f9] <;> memw
   · rw [hx]; intro p hp; simp [lxL] at hp
 
-theorem leafEpi_old (h5 : CodeAt image (En.ht_leaf + 0x140#64) CODE_ht_leaf_s5) (hx : En.lx = false) : LeafEpi image En := by
+theorem leafEpi_old (h5 : CodeAt image (En.ht_leaf + 0x150#64) CODE_ht_leaf_s5) (hx : En.lx = false) : LeafEpi image En := by
   intro s F hpc hsp hF8 hFhi
   rw [hx]
   unfold MEMORY_BYTES at hFhi
-  have st1 := symRun_reloc foLXSym rfl (piece (off' := 0x140#64) h5 0 11 (by decide) rfl) s hpc (by
+  have st1 := symRun_reloc foLXSym rfl (piece (off' := 0x150#64) h5 0 11 (by decide) rfl) s hpc (by
     simp only [Result.obligs, foLXSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, hsp]
     oblw)
-  have pc1 := bv_reloc_off En.ht_leaf 0x140#64 (foLXSym.res.pc.eval s) 0x16c#64 (by simp [foLXSym.res, E.eval])
-  have st2 := Steps.of_ret h5 11 rfl (foLXSym.res.st.toState s (foLXSym.res.pc.eval s + (En.ht_leaf + 0x140#64 - 0x1000#64)))
+  have pc1 := bv_reloc_off En.ht_leaf 0x150#64 (foLXSym.res.pc.eval s) 0x17c#64 (by simp [foLXSym.res, E.eval])
+  have st2 := Steps.of_ret h5 11 rfl (foLXSym.res.st.toState s (foLXSym.res.pc.eval s + (En.ht_leaf + 0x150#64 - 0x1000#64)))
     (by rw [SymState.toState_pc, pc1, BitVec.add_assoc]; rfl)
   refine ⟨_, 12, by decide, st1.trans st2, rfl, fun r hr => ?_, fun a => ?_, ?_, ?_⟩
   · rw [MachineState.getReg_setPC]

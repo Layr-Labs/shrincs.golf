@@ -54,9 +54,13 @@ theorem SearchAt.sub {image : Image} {b : Word} (h : SearchAt image b) (i n : Na
 
 theorem SearchAt.of_full {image : Image} {b : Word} (h : CodeAt image b CODE_ms_search) : SearchAt image b := ⟨CodeAt.sub h 39 282 (by decide)⟩
 
+def CODE_ms_go_direct : List (BitVec 32) := [
+  0x184b283#32, 0x1c0292e3#32, 0x4a9bc23#32, 0x1300006f#32, 0x6813483#32, 0x184b283#32, 0x24029ce3#32, 0x1d40006f#32, 0x6813483#32, 0x184b283#32,
+  0x260294e3#32, 0x14c0006f#32, 0x184b283#32, 0x40029ce3#32, 0x684b303#32, 0x47c0006f#32]
+
 /-- `go`: the four detours of `ms_search`, 11 words before `b`. -/
 structure SrAt (image : Image) (b : Word) : Prop where
-  go : CodeAt image (b - 44#64) CODE_ms_go
+  go : CodeAt image (b - 44#64) CODE_ms_go ∨ CodeAt image (b - 44#64) CODE_ms_go_direct
   search : SearchAt image b
   base : CodeAt image (ad b 342) CODE_ms_base
   kids : CodeAt image (ad b 347) CODE_ms_kids

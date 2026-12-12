@@ -63,7 +63,7 @@ theorem unrank_run {image : Image} {b : Word} (hW : WotsAt image b) (s : Machine
     (fun k hk x hx => by rw [m1]; exact hdp k hk x hx) ms mr (by omega) (b10.trans ha1) (b11.trans ha2) b8 b9
   generalize find (sc (htW l) (htRight l) (htV l)) (htV l + 1) 0 rk = x at *
   generalize hRd : cntW (htW l) (htRight l) (htV l - x.1) = R at *
-  obtain ⟨t4, s4, p4, g1, r4, m4⟩ := call_run hc 28 (w := 0xef5ff0ef#32) rfl rfl t2 p2
+  obtain ⟨t4, s4, p4, g1, r4, m4⟩ := call_run hc 28 (w := 0xf59ff0ef#32) rfl rfl t2 p2
   obtain ⟨t5, k5, c5, hk5, hc5, s5, p5, i10, -, i12, r5, m5⟩ := S2769.Machine.divmod128_64_spec hW.divmod_128_64 t4
     (p4.trans ((addr_eq _ _ _ _ 0#64 (by decide)).trans (BitVec.add_zero b))) (BitVec.ofNat 64 x.2) (BitVec.ofNat 64 (x.2 / 2 ^ 64)) R mR hRlt
     ((r4 _ (by decide)).trans c11) ((r4 _ (by decide)).trans c12) ((r4 _ (by decide)).trans c15)

@@ -20,7 +20,7 @@ def CODE_check_hmsg : List (BitVec 32) := [
   0x00185813#32, 0xca823383#32, 0x06787c63#32, 0xc8023383#32, 0x02775e33#32, 0xc9023383#32, 0x027e0e33#32, 0xc8823383#32, 0x02785eb3#32, 0x01de0e33#32,
   0xc9823383#32, 0x047e7a63#32, 0xca023383#32, 0x027e75b3#32, 0x0401bf03#32, 0x009f5693#32, 0x1ff6f693#32, 0x02700393#32, 0x02775e33#32, 0x08700393#32,
   0x027e7e33#32, 0x004e1e13#32, 0x019f5e93#32, 0x00fefe93#32, 0x01de0e33#32, 0x61800e93#32, 0x00500393#32, 0x01de6663#32, 0x138e0e13#32, 0x00600393#32,
-  0x027e5633#32, 0x00100513#32]
+  0x027e5633#32, 0x00100513#32, 0x00008067#32]
 def CODE_decode_hmsg_fields : List (BitVec 32) := [
   0x0401b703#32, 0x0481b783#32, 0x00e7d513#32, 0x02700393#32, 0x02757e33#32, 0x007e1e13#32, 0x01275e93#32, 0x07fefe93#32, 0x01de0e33#32, 0x2c018e93#32,
   0x00500393#32, 0x01de6663#32, 0x3c0e0e13#32, 0x00600393#32, 0x027e5833#32, 0x1ff77e13#32, 0x0fc1b423#32, 0x0f01b823#32, 0x0ed1bc23#32, 0x10c1b023#32,
@@ -31,7 +31,7 @@ def CODE_decode_hmsg_fields : List (BitVec 32) := [
   0x00880813#32, 0x01e81663#32, 0xfff38393#32, 0x001fdf93#32, 0xfd186ae3#32, 0x00683023#32, 0x09c83023#32, 0x49118393#32, 0x02755333#32, 0x0ff00393#32,
   0x00ffeeb7#32, 0x02737e33#32, 0x02735333#32, 0x01de0e33#32, 0x4f0e4e03#32, 0x09c83823#32, 0x02737e33#32, 0x02735333#32, 0x01de0e33#32, 0x5f0e4e03#32,
   0x09c83c23#32, 0x02737e33#32, 0x01de0e33#32, 0x6f0e4e03#32, 0x11c83023#32, 0x0a080813#32, 0x00275313#32, 0x03080f13#32, 0x06080f93#32, 0x02737e33#32,
-  0x02735333#32, 0x004e0e33#32, 0x970e4e03#32, 0x01c83023#32, 0x00880813#32, 0xffe864e3#32, 0x0017d313#32, 0x030f0f13#32, 0xfdf86ee3#32]
+  0x02735333#32, 0x004e0e33#32, 0x970e4e03#32, 0x01c83023#32, 0x00880813#32, 0xffe864e3#32, 0x0017d313#32, 0x030f0f13#32, 0xfdf86ee3#32, 0x00008067#32]
 
 /-! ### The decoder with literals -/
 
@@ -122,16 +122,11 @@ private theorem ckIndE : allPcIndep ckE = true := rfl
 private theorem ckIndF : allPcIndep ckF = true := rfl
 private theorem ckIndG : allPcIndep ckG = true := rfl
 
-/-- Rejection. -/
-theorem ck_fail {image : Image} {p : Word} (hc : CodeAt image p CODE_check_hmsg) (s t : MachineState) (hpc : t.pc = p + BitVec.ofNat 64 (4 * 42)) (hr : RegsPreserved leafClob s t)
-    (hm : ∀ m, t.getMem m = s.getMem m) (h10 : t.getReg .x10 = 0#64) : ∃ u, Steps image t 0 0 u ∧ (u.pc = p + BitVec.ofNat 64 (4 * 42) ∧ RegsPreserved leafClob s u ∧ MemEqOutside [] s u) ∧ u.getReg .x10 = 0#64 :=
-  ⟨t, Steps.refl t, ⟨hpc, hr, fun m _ => hm m⟩, h10⟩
-
-/-- Acceptance: entered at the last check, which holds. -/
-theorem ck_good {image : Image} {p : Word} (hc : CodeAt image p CODE_check_hmsg) (s t : MachineState) (hpc : t.pc = p + BitVec.ofNat 64 (4 * 22)) (hr : RegsPreserved leafClob s t)
+/-- Acceptance (without `ret`): entered at the last check, which holds. Exits at `p + 4 * 42`. -/
+theorem ck_good_nr {image : Image} {p : Word} (hc : CodeAt image p (CODE_check_hmsg.take 42)) (s t : MachineState) (hpc : t.pc = p + BitVec.ofNat 64 (4 * 22)) (hr : RegsPreserved leafClob s t)
     (hm : ∀ m, t.getMem m = s.getMem m) (a : BitVec 256) (G : Nat) (hG : G < 2 ^ 64) (hro : ConstAt s) (hout : HoutAt s a) (hgp : t.getReg .x3 = 0x1000#64) (htp : t.getReg .x4 = 0x1000000#64)
     (h14 : t.getReg .x14 = BitVec.ofNat 64 (dgF1 a)) (h28 : t.getReg .x28 = BitVec.ofNat 64 G) :
-    ∃ u k cyc, k ≤ 22 ∧ cyc ≤ 34 ∧ Steps image t k cyc u ∧ (u.pc = p + BitVec.ofNat 64 (4 * 42) ∧ RegsPreserved leafClob s u ∧ MemEqOutside [] s u) ∧ u.getReg .x10 = 1#64 ∧ u.getReg .x11 = BitVec.ofNat 64 (G % HMSG_T) ∧
+    ∃ u k cyc, k ≤ 21 ∧ cyc ≤ 33 ∧ Steps image t k cyc u ∧ u.pc = p + BitVec.ofNat 64 (4 * 42) ∧ RegsPreserved leafClob s u ∧ (∀ m, u.getMem m = s.getMem m) ∧ u.getReg .x10 = 1#64 ∧ u.getReg .x11 = BitVec.ofNat 64 (G % HMSG_T) ∧
       u.getReg .x12 = BitVec.ofNat 64 (pick 312 (dgV3 a)) ∧ u.getReg .x13 = BitVec.ofNat 64 (dgRaw a / 2 ^ 9 % 512) := by
   obtain ⟨c0, c1, c2, c3, c4, c5, c6, c7⟩ := id hro
   obtain ⟨f1, f2, f3, fr⟩ := dg_fields a
@@ -182,20 +177,18 @@ theorem ck_good {image : Image} {p : Word} (hc : CodeAt image p CODE_check_hmsg)
   replace r3 : RegsPreserved [.x10, .x12] t2 t3 := r3 _ rfl
   replace p3 : t3.pc = p + BitVec.ofNat 64 (4 * 42) := p3.trans (bv_reloc_off p _ _ _ (by simp [ckSymG.res, E.eval]))
   have r03 : RegsPreserved leafClob s t3 := (r01.trans r2 (fun _ h => h) (by decide)).trans r3 (fun _ h => h) (by decide)
-  refine ⟨_, _, _, ?_, ?_, (s1.trans s2).trans s3, ⟨p3, fun r h => r03 r h, fun m _ => ?_⟩, ?_, ?_, ?_, ?_⟩
+  refine ⟨t3, _, _, ?_, ?_, (s1.trans s2).trans s3, p3, r03, fun m => (m3 m).trans ((m2 m).trans (hm1 m)), v3 _, ?_, ?_, ?_⟩
   · simp only [ckSymE.res, ckSymG.res]; omega
   · simp only [ckSymE.res, ckSymG.res]; omega
-  · exact (m3 m).trans ((m2 m).trans (hm1 m))
-  · exact v3 _
   · rw [r3 _ (by decide), r2 _ (by decide), e11]
   · rw [v3, hval]; simp only [ckSymG.res, RegFile.get, E.eval, BinOp.eval]
     rw [e7, e28', rv64_divu_ofNat _ _ (by split_ifs <;> omega) hB0 (by omega)]
   · rw [r3 _ (by decide), r2 _ (by decide), e13]
 
-theorem checkHmsg_run {image : Image} {p : Word} (hc : CodeAt image p CODE_check_hmsg) (s : MachineState) (hpc : s.pc = p)
+theorem checkHmsg_nr_run {image : Image} {p : Word} (hc : CodeAt image p (CODE_check_hmsg.take 42)) (s : MachineState) (hpc : s.pc = p)
     (hgp : s.getReg .x3 = 0x1000#64) (htp : s.getReg .x4 = 0x1000000#64)
     (a : BitVec 256) (hro : ConstAt s) (hout : HoutAt s a) :
-    ∃ t k cyc, k ≤ 51 ∧ cyc ≤ 73 ∧ Steps image s k cyc t ∧ (t.pc = p + BitVec.ofNat 64 (4 * 42) ∧ RegsPreserved leafClob s t ∧ MemEqOutside [] s t) ∧
+    ∃ t k cyc, k ≤ 50 ∧ cyc ≤ 72 ∧ Steps image s k cyc t ∧ t.pc = p + BitVec.ofNat 64 (4 * 42) ∧ RegsPreserved leafClob s t ∧ (∀ m, t.getMem m = s.getMem m) ∧
       match dec ok60 a with
       | none => t.getReg .x10 = 0#64
       | some (gd, carry) => t.getReg .x10 = 1#64 ∧ t.getReg .x11 = BitVec.ofNat 64 carry ∧ t.getReg .x12 = BitVec.ofNat 64 gd.pos.lf3.val ∧
@@ -206,15 +199,14 @@ theorem checkHmsg_run {image : Image} {p : Word} (hc : CodeAt image p CODE_check
   have l2 := dw_lt a 2
   have l3 := dw_lt a 3
   have hbad : ∀ t k cyc, k ≤ 26 → cyc ≤ 35 → Steps image s k cyc t → t.pc = p + BitVec.ofNat 64 (4 * 42) → RegsPreserved leafClob s t → (∀ m, t.getMem m = s.getMem m) → t.getReg .x10 = 0#64 → ¬ dgOK a →
-      ∃ t k cyc, k ≤ 51 ∧ cyc ≤ 73 ∧ Steps image s k cyc t ∧ (t.pc = p + BitVec.ofNat 64 (4 * 42) ∧ RegsPreserved leafClob s t ∧ MemEqOutside [] s t) ∧
+      ∃ t k cyc, k ≤ 50 ∧ cyc ≤ 72 ∧ Steps image s k cyc t ∧ t.pc = p + BitVec.ofNat 64 (4 * 42) ∧ RegsPreserved leafClob s t ∧ (∀ m, t.getMem m = s.getMem m) ∧
         match dec ok60 a with
         | none => t.getReg .x10 = 0#64
         | some (gd, carry) => t.getReg .x10 = 1#64 ∧ t.getReg .x11 = BitVec.ofNat 64 carry ∧ t.getReg .x12 = BitVec.ofNat 64 gd.pos.lf3.val ∧
           t.getReg .x13 = BitVec.ofNat 64 gd.pos.lf2.val := by
     intro t k cyc hk hcyc st pt rt mt h10 hno
-    obtain ⟨u, su, ru, vu⟩ := ck_fail hc s t pt rt mt h10
-    refine ⟨u, _, _, by omega, by omega, st.trans su, ru, ?_⟩
-    rw [dec, if_neg fun h => hno ((ok_iff a).1 h)]; exact vu
+    refine ⟨t, k, cyc, by omega, by omega, st, pt, rt, mt, ?_⟩
+    rw [dec, if_neg fun h => hno ((ok_iff a).1 h)]; exact h10
   -- first field
   obtain ⟨t1, s1, v1, p1, r1, m1⟩ := read_block hc 0 5 rfl (by decide) ckSymA ckIndA rfl s (hpc.trans (BitVec.add_zero p).symm) (by
     simp only [Result.obligs, ckSymA.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hgp, htp]; decide)
@@ -321,11 +313,28 @@ theorem checkHmsg_run {image : Image} {p : Word} (hc : CodeAt image p CODE_check
   · rw [if_neg h4] at p4'
     exact hbad t4 _ _ (by decide) (by decide) s04 p4' r04 m04 e10 fun h => h4 h.2.2.2
   rw [if_pos h4] at p4'
-  obtain ⟨u, k, cyc, hk, hcyc, su, ru, e10, e11, e12, e13⟩ := ck_good hc s t4 p4' r04 m04 a (dgGate a) hG hro hout ((r4 _ (by decide)).trans g3) ((r4 _ (by decide)).trans g4)
+  obtain ⟨u, k, cyc, hk, hcyc, su, pu, ru, mu, e10, e11, e12, e13⟩ := ck_good_nr hc s t4 p4' r04 m04 a (dgGate a) hG hro hout ((r4 _ (by decide)).trans g3) ((r4 _ (by decide)).trans g4)
     ((r4 _ (by decide)).trans e14) e28
-  refine ⟨u, _, _, ?_, ?_, s04.trans su, ru, ?_⟩
+  refine ⟨u, _, _, ?_, ?_, s04.trans su, pu, ru, mu, ?_⟩
   · simp only [ckSymA.res, ckSymB.res, ckSymC.res, ckSymD.res]; omega
   · simp only [ckSymA.res, ckSymB.res, ckSymC.res, ckSymD.res]; omega
   · rw [dec, if_pos ((ok_iff a).2 ⟨h1, h2, h3, h4⟩), gate_eq]; exact ⟨e10, e11, e12, e13⟩
+
+theorem checkHmsg_run {image : Image} {p : Word} (hc : CodeAt image p CODE_check_hmsg) (s : MachineState) (hpc : s.pc = p)
+    (hgp : s.getReg .x3 = 0x1000#64) (htp : s.getReg .x4 = 0x1000000#64)
+    (a : BitVec 256) (hro : ConstAt s) (hout : HoutAt s a) :
+    ∃ t k cyc, k ≤ 51 ∧ cyc ≤ 73 ∧ Steps image s k cyc t ∧ Ret s t leafClob [] ∧
+      match dec ok60 a with
+      | none => t.getReg .x10 = 0#64
+      | some (gd, carry) => t.getReg .x10 = 1#64 ∧ t.getReg .x11 = BitVec.ofNat 64 carry ∧ t.getReg .x12 = BitVec.ofNat 64 gd.pos.lf3.val ∧
+          t.getReg .x13 = BitVec.ofNat 64 gd.pos.lf2.val := by
+  have hc42 : CodeAt image p (CODE_check_hmsg.take 42) := by
+    have h := CodeAt.sub hc 0 42 (by decide); rwa [show p + BitVec.ofNat 64 (4 * 0) = p from BitVec.add_zero p] at h
+  obtain ⟨u, k, cyc, hk, hcyc, st, upc, ur, um, hm⟩ := checkHmsg_nr_run hc42 s hpc hgp htp a hro hout
+  refine ⟨_, k + 1, cyc + 1, by omega, by omega, st.trans (Steps.of_ret hc 42 rfl u upc),
+    ⟨by change u.getReg .x1 &&& ~~~1#64 = _; rw [ur .x1 (by decide)], fun r hr => MachineState.getReg_setPC.trans (ur r hr), fun m _ => MachineState.getMem_setPC.trans (um m)⟩, ?_⟩
+  rcases hd : dec ok60 a with _ | ⟨gd, carry⟩ <;> rw [hd] at hm
+  · exact MachineState.getReg_setPC.trans hm
+  · exact ⟨MachineState.getReg_setPC.trans hm.1, MachineState.getReg_setPC.trans hm.2.1, MachineState.getReg_setPC.trans hm.2.2.1, MachineState.getReg_setPC.trans hm.2.2.2⟩
 
 end ShrincsGolfCandidate.CodeW.Dig.M

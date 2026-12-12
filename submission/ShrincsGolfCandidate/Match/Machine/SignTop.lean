@@ -87,7 +87,6 @@ theorem sign_init (sk : SecretKey) (msg : Message) : let s := initialState submi
 /-! ### The end -/
 
 shrincs_block t195 := symRun {} (mC 157 1) (mP 157) 60
-shrincs_block t198 := symRun {} (mC 160 1) (mP 160) 60
 shrincs_block t199 := symRun {} (mC 161 2) (mP 161) 60
 
 /-- The program stands at its final `ecall` (success) or at fetch fault `0xffc` (failure). -/
@@ -108,30 +107,28 @@ theorem end_run (PK : PackSpec) (s : MachineState) (o : Option Sig) (h : match o
     unfold Done fetch; rw [hpc]; exact if_neg (by decide)
   | some sig =>
     obtain ⟨p, h2, h3, h4, hro, ps, nds, gd, he, hn, hh, hs, hm, hg, rfl⟩ := h
-    have s1 : Steps signImage s 1 1 (t198.res.toState s) := m_steps 160 1 t198 (by decide) s p trivial
-    have q2 : ((t198.res.toState s).getReg .x2).toNat = 0xffe4f0 := by change (s.getReg .x2).toNat = _; rw [h2]; rfl
+    have q2 : (s.getReg .x2).toNat = 0xffe4f0 := by rw [h2]; rfl
     have hM : RO_R0 = 0xffe4f0 := rfl
     have hMS : RO_MS = 0xffe7f0 := rfl
     have hB : MS_TAB_END = 0xdd3000 := rfl
-    obtain ⟨u, k, cyc, hk, hc, s2, ⟨p2, r2, m2⟩, hb⟩ := PK (t198.res.toState s) ps nds gd rfl h3 h4 he hn hh hs (fun i hi => hro i hi)
+    obtain ⟨u, k, cyc, hk, hc, s2, p2, hb⟩ := PK s ps nds gd (p.trans (by decide)) h3 h4 he hn hh hs (fun i hi => hro i hi)
       ⟨hm.r0, hm.r1, hm.ctr, hm.top, hm.carried, hm.chains, hm.nonce, hm.nodes⟩ (hg.frame fun _ _ => rfl) (by unfold StackMS MEMORY_BYTES; omega) (by omega)
-    have p2' : u.pc = mP 161 := p2.trans (by simp [Result.toState_getReg, t198.res, RegFile.get, E.eval]; decide)
-    have s3 : Steps signImage u 2 2 (t199.res.toState u) := m_steps 161 2 t199 (by decide) u p2' trivial
-    refine ⟨_, _, _, ?_, (s1.trans s2).trans s3, ?_, ?_, rfl, rfl, hb⟩
+    have s3 : Steps signImage u 2 2 (t199.res.toState u) := m_steps 161 2 t199 (by decide) u (p2.trans (by decide)) trivial
+    refine ⟨_, _, _, ?_, s2.trans s3, ?_, ?_, rfl, rfl, hb⟩
     · omega
     · omega
-    · rw [CodeAt.fetch_at codeAt_SG_sg_start (sgMainIdx 136 + 139) 0x00000073#32 rfl _ (by simp [Result.toState_pc, t199.res, E.eval]; decide), decode_ecall]
+    · rw [CodeAt.fetch_at codeAt_SG_sg_halt 2 0x00000073#32 rfl _ (by simp [Result.toState_pc, t199.res, E.eval]; decide), decode_ecall]
 
 /-! ### The whole run -/
 
-abbrev MAIN_STEPS (T L : Nat) : Nat := 11 + T + 58320 + 29 + L + 80003
-abbrev MAIN_CYC (T L : Nat) : Nat := 11 + T + 58320 + 158 + L + 80003
+abbrev MAIN_STEPS (T L : Nat) : Nat := 11 + T + 58320 + 42 + L + 80003
+abbrev MAIN_CYC (T L : Nat) : Nat := 11 + T + 58320 + 171 + L + 80003
 
 /-- The run from a state like the first one, with the loop as a hypothesis. -/
 theorem body_run (HT : HtTreeSpec3 signImage SG_PC_ht_tree) (PK : PackSpec) (seed prf : BitVec 128) (msg : Message) (s : MachineState) (L K : Nat)
     (f : Scheme.Top → MRVal → OracleComp HashSpec (Option Sig))
     (hloop : ∀ t3 r0 x, Head x seed msg t3 r0 M_FTS 0 0 [] [] → SimRun signImage x (f t3 r0) L (LoopPost K))
-    (hpc : s.pc = 0x1004#64) (h2 : s.getReg .x2 = BitVec.ofNat 64 RO_R0) (h3 : s.getReg .x3 = 0x1000#64) (h4 : s.getReg .x4 = 0x1000000#64) (hsd : SkSeedInMem s seed) (hpr : SkPrfInMem s prf) (hms : MsgInMem s msg) (hro : RodataAt s)
+    (hpc : s.pc = SG_PC_sg_start_0) (h2 : s.getReg .x2 = BitVec.ofNat 64 RO_R0) (h3 : s.getReg .x3 = 0x1000#64) (h4 : s.getReg .x4 = 0x1000000#64) (hsd : SkSeedInMem s seed) (hpr : SkPrfInMem s prf) (hms : MsgInMem s msg) (hro : RodataAt s)
     (htb : MsTabs s) (hmt : CodeW.Dig.M.MidTabAt s) (hz : ∀ a : Word, 80 ≤ a.toNat → a.toNat < RO_R0 → s.getMem a = 0) :
     SimRun signImage s (htTreeS searchP seed 3 0 none [] >>= fun t => match t.top with
         | none => pure none
@@ -142,7 +139,7 @@ theorem body_run (HT : HtTreeSpec3 signImage SG_PC_ht_tree) (PK : PackSpec) (see
   have hMS : RO_MS = 0xffe7f0 := rfl
   have hB : MS_TAB_END = 0xdd3000 := rfl
   have hA : MS_STATE = 0x110000 := rfl
-  have s1 : Steps signImage s 9 9 (t0.res.toState s) := m_steps 1 9 t0 (by decide) s hpc trivial
+  have s1 : Steps signImage s 9 9 (t0.res.toState s) := m_steps 1 9 t0 (by decide) s (hpc.trans (by decide)) trivial
   have q2 : (t0.res.toState s).getReg .x2 = BitVec.ofNat 64 RO_R0 := h2
   have q3 : (t0.res.toState s).getReg .x3 = 0x1000#64 := h3
   have q4 : (t0.res.toState s).getReg .x4 = 0x1000000#64 := h4
@@ -155,8 +152,8 @@ theorem body_run (HT : HtTreeSpec3 signImage SG_PC_ht_tree) (PK : PackSpec) (see
   generalize t0.res.toState s = v at *
   generalize trBl 3 = B at *
   generalize trCyc 3 + msCyc 3 = C at *
-  refine srun (m := C + B + (1 + 58320 + 29 + L + 80003)) s1 ?_ (by unfold MAIN_STEPS; omega)
-  refine sbind hT (m₂ := 1 + 58320 + 29 + L + 80003) ?_ (by omega)
+  refine srun (m := C + B + (1 + 58320 + 42 + L + 80003)) s1 ?_ (by unfold MAIN_STEPS; omega)
+  refine sbind hT (m₂ := 1 + 58320 + 42 + L + 80003) ?_ (by omega)
   rintro u ⟨nds, mids, top⟩ c1 ⟨⟨p1, r1, M1⟩, hc1, hlv, -, htop⟩
   dsimp only at hlv htop ⊢
   have sp : (v.getReg .x2).toNat = 0xffe4f0 := by rw [q2]; rfl
@@ -199,7 +196,7 @@ theorem body_run (HT : HtTreeSpec3 signImage SG_PC_ht_tree) (PK : PackSpec) (see
      fun i hi => (k2 _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (hmt.r14 i hi),
      fun i hi => (k2 _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (hmt.mid i hi)⟩
     (fun a h1 h2 => (k2 a (by omega)).trans (hz a (by omega) (by omega)))
-  refine srun (m := 29 + (L + 80003)) (s0.trans s2) ?_ (by omega)
+  refine srun (m := 42 + (L + 80003)) (s0.trans s2) ?_ (by omega)
   refine sbind (salt0_run w p2 wx1 (w2.trans (x2.trans ((r1 _ (by decide)).trans q2))) w3 w4 hq fx
     (fun a h1 h2 => (mz a h1 h2).trans ((k2 a (by omega)).trans (hz a (by omega) (by omega))))) (m₂ := L + 80003) ?_ (by omega)
   rintro x ans c2 ⟨hc2, hH⟩

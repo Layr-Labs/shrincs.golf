@@ -46,12 +46,6 @@ theorem Sim.bind {s : MachineState} {α β : Type} {i : OracleComp HashSpec α} 
 
 /-! ### Blocks of the routine -/
 
-set_option maxRecDepth 20000 in
-theorem codeAt_VF_unrank_cw : CodeAt verifyImage VF_PC_unrank_cw CODE_unrank_cw := by
-  have h := CodeAt.sub codeAt_VF_bgs_verify 14 24 (by decide)
-  rw [show (CODE_bgs_verify.drop 14).take 24 = CODE_unrank_cw by decide +kernel] at h
-  exact h
-
 theorem blk (off n : Nat) {pc : Word} {cfg : Config} {fuel : Nat} {r : Result}
     (h : symRun cfg ((CODE_bgs_verify.drop off).take n) pc fuel = some r) (hp : pc = VF_PC_bgs_verify + BitVec.ofNat 64 (4 * off))
     (hl : off + n ≤ CODE_bgs_verify.length)

@@ -173,15 +173,14 @@ theorem sib_spec : SibSpec := by
     have eH : topH l = 0x100000 := if_neg h3
     obtain ⟨ta, sa, pa, rA, ma⟩ := bL_run p1 hl lr1.x20
     rw [if_neg (by omega)] at pa
-    obtain ⟨tb, sb, pb, rJ, mb⟩ := bJ_run pa
-    obtain ⟨t2a, s2a, p2a, v1a, r2a, m2a⟩ := b4_run pb
+    obtain ⟨t2a, s2a, p2a, v1a, r2a, m2a⟩ := b4_run pa
     obtain ⟨t2, s2b, p2, v1, v2, v14, hra2, r2b, m2b⟩ := hl1_run p2a hF.f8 (by omega) (by omega)
-      ((r2a _ (by decide)).trans ((rJ _ (by simp)).trans ((rA _ (by simp)).trans lr1.x2)))
+      ((r2a _ (by decide)).trans ((rA _ (by simp)).trans lr1.x2))
     rw [v1a] at hra2
     have r2 : RegsPreserved [.x1, .x2, .x14] t1 t2 := fun r hr =>
-      (r2b r hr).trans ((r2a r (by revert hr; cases r <;> decide)).trans ((rJ r (by simp)).trans (rA r (by simp))))
+      (r2b r hr).trans ((r2a r (by revert hr; cases r <;> decide)).trans (rA r (by simp)))
     have m2 : MemEqOutside [(F - 16, F - 8)] t1 t2 := fun a ha => by
-      rw [m2b a ha, m2a, mb, ma]
+      rw [m2b a ha, m2a, ma]
     have E2 := E1.frame m2 (by rng; unfold Free; simp only; omega)
     have gp2 : t2.getReg .x3 = 0x1000#64 := (r2 .x3 (by decide)).trans ((r1 .x3 (by decide)).trans hgp)
     have t2_20 : t2.getReg .x20 = BitVec.ofNat 64 l := (r2 _ (by decide)).trans lr1.x20
@@ -193,7 +192,7 @@ theorem sib_spec : SibSpec := by
     have x2t3 : (t3.getReg .x2).toNat = F - 16 := by rw [r3 _ (by decide), v2, bv_ofNat_toNat_of_lt (by omega)]
     have C := coefs_spec fieldSG t3 p3 seed l _ _ 0x4700#64 hl (by unfold nGrps; omega) (Or.inr (Or.inr rfl))
       (by unfold StackOK MEMORY_BYTES; rw [x2t3]; omega) ((r3 .x3 (by decide)).trans gp2) (E2.same m3).seed c10 c11 c12 c13 ((r3 _ (by decide)).trans v14)
-    refine srun ((((s1.trans sa).trans sb).trans (s2a.trans s2b)).trans s3) (m := 82000) (sbind (m₂ := 49000) C ?_ (by decide)) (by decide)
+    refine srun (((s1.trans sa).trans (s2a.trans s2b)).trans s3) (m := 82000) (sbind (m₂ := 49000) C ?_ (by decide)) (by decide)
     rintro t4 co c4 ⟨⟨p4, r4, m4⟩, hco, -, k4⟩
     rw [r3 _ (by decide), v1, show (SG_PC_hs_leaf + 20#64) &&& ~~~1#64 = SG_PC_hs_leaf + 20#64 by decide] at p4
     rw [stk, x2t3, show (0x4700#64 : Word).toNat = 0x4700 from rfl] at m4

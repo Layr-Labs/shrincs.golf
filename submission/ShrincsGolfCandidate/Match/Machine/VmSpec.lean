@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.Match.Machine.VmSafe
 /-!
 # Compressed-code RV64IM VM image & functional decode spec for keygen (`VmSpec.lean`)
 
-Total keygen image size: `2990` B (`744` B code + `2246` B data).
+Total keygen image size: `2950` B (`704` B code + `2246` B data).
 -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Vm
@@ -13,25 +13,24 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 ShrincsGolfCandidate.M167_2832
 open ShrincsGolfCandidate.S2769.Machine.VmSafe
 
 def vmKgCode : List (BitVec 32) := [
-  0x00e00437#32, 0x00e024b7#32, 0xe3848493#32, 0x0c910913#32, 0x16947863#32, 0x00010513#32, 0x130000ef#32, 0x00169293#32, 0x005102b3#32, 0x0532cc83#32,
-  0x0542cc03#32, 0x080c7293#32, 0x04028663#32, 0x003cf513#32, 0x0f4000ef#32, 0x00150d13#32, 0x00fc7513#32, 0x0e8000ef#32, 0x00150513#32, 0x00351513#32,
-  0x40a402b3#32, 0x0002b303#32, 0xffccf393#32, 0x02139393#32, 0x00730333#32, 0x00643023#32, 0x00828293#32, 0x00840413#32, 0xfffd0d13#32, 0xfe0d10e3#32,
-  0xf99ff06f#32, 0x01943023#32, 0x001c7293#32, 0x00028663#32, 0x0bc000ef#32, 0x00a400a3#32, 0x004c7293#32, 0x00029863#32, 0x002c7293#32, 0x00028663#32,
-  0x0a4000ef#32, 0x00a40123#32, 0x008c7293#32, 0x00028663#32, 0x094000ef#32, 0x00a401a3#32, 0x010c7293#32, 0x04028063#32, 0x03010513#32, 0x084000ef#32,
-  0x00055c63#32, 0x08050513#32, 0x40a00833#32, 0x058000ef#32, 0x01051533#32, 0x41055533#32, 0x004c5293#32, 0x0062f293#32, 0x0042f313#32, 0x00131313#32,
-  0x0062e2b3#32, 0x00551533#32, 0x00a42223#32, 0x00840413#32, 0xf11ff06f#32, 0x000a1863#32, 0x00094983#32, 0x00190913#32, 0x00800a13#32, 0x0019f293#32,
-  0x0019d993#32, 0xfffa0a13#32, 0x00159593#32, 0x0055e5b3#32, 0x000e0067#32, 0x00000593#32, 0xfd5ffe6f#32, 0xfff50513#32, 0xfe051ce3#32, 0x00058513#32,
-  0x00008067#32, 0x00910513#32, 0x00000593#32, 0x00000693#32, 0x00050713#32, 0xfb1ffe6f#32, 0x00074303#32, 0x0065ea63#32, 0x006686b3#32, 0x406585b3#32,
-  0x00170713#32, 0xfe9ff06f#32, 0x00b686b3#32, 0x00d50533#32, 0x00950503#32, 0x00008067#32, 0x00dfe437#32, 0x00e084b7#32, 0x7ff10293#32, 0x00013023#32,
-  0x00810113#32, 0xfe516ce3#32, 0x0024b823#32, 0x00001937#32, 0x1ec90a13#32, 0x00191293#32, 0x005402b3#32, 0x0002c303#32, 0x0012ce03#32, 0x0022ce83#32,
-  0x0032cf03#32, 0x0042af83#32, 0x01d48eb3#32, 0x000eb503#32, 0x00137293#32, 0x000f8593#32, 0x00029663#32, 0x01e48f33#32, 0x000f3583#32, 0x00490913#32,
-  0x01f50633#32, 0x006a02b3#32, 0x00028067#32, 0x00090513#32, 0x01f90933#32, 0xfa0e08e3#32, 0x01c48e33#32, 0x00ae3023#32, 0xfa5ff06f#32, 0x00b50533#32,
-  0xfedff06f#32, 0x40b50533#32, 0xfe5ff06f#32, 0x00b51533#32, 0xfddff06f#32, 0x00b55533#32, 0xfd5ff06f#32, 0x00b56533#32, 0xfcdff06f#32, 0x00b57533#32,
-  0xfc5ff06f#32, 0x00b54533#32, 0xfbdff06f#32, 0x00b53533#32, 0xfb5ff06f#32, 0x02b50533#32, 0xfadff06f#32, 0x02b53533#32, 0xfa5ff06f#32, 0x02b55533#32,
-  0xf9dff06f#32, 0x02b57533#32, 0xf95ff06f#32, 0x00063503#32, 0xf8dff06f#32, 0x00066503#32, 0xf85ff06f#32, 0x00065503#32, 0xf7dff06f#32, 0x00060503#32,
-  0xf75ff06f#32, 0x00b63023#32, 0xf1dff06f#32, 0x00b60023#32, 0xf15ff06f#32, 0x00b62023#32, 0xf0dff06f#32, 0xf4b50ae3#32, 0xf05ff06f#32, 0xf4b516e3#32,
-  0xefdff06f#32, 0xf4b562e3#32, 0xef5ff06f#32, 0xf2b57ee3#32, 0xeedff06f#32, 0xf2b55ae3#32, 0xee5ff06f#32, 0x00090513#32, 0xffe67913#32, 0xf29ff06f#32,
-  0x0284b283#32, 0x0504b503#32, 0x0584b583#32, 0x0604b603#32, 0x00000073#32, 0xec1ff06f#32
+  0x00e00437#32, 0x00e024b7#32, 0xe3848493#32, 0x0c910913#32, 0x14947863#32, 0x00010513#32, 0x118000ef#32, 0x00169293#32, 0x402282b3#32, 0x0532cc83#32,
+  0x05428c03#32, 0x040c5663#32, 0x003cf513#32, 0x0e4000ef#32, 0x00158d13#32, 0x00fc7513#32, 0x0d8000ef#32, 0x00158513#32, 0x00351513#32, 0x40a402b3#32,
+  0x0002b303#32, 0xffccf393#32, 0x02139393#32, 0x00730333#32, 0x00643023#32, 0x00828293#32, 0x00840413#32, 0xfffd0d13#32, 0xfe0d10e3#32, 0xf9dff06f#32,
+  0x01943023#32, 0x001c7293#32, 0x00028663#32, 0x0a8000ef#32, 0x00a400a3#32, 0x020c7293#32, 0x00029863#32, 0x010c7293#32, 0x00028663#32, 0x090000ef#32,
+  0x00a40123#32, 0x040c7293#32, 0x00028663#32, 0x080000ef#32, 0x00a401a3#32, 0x00ec7c13#32, 0x020c0863#32, 0x03010513#32, 0x070000ef#32, 0x00055c63#32,
+  0x08050513#32, 0x40a00833#32, 0x048000ef#32, 0x01059533#32, 0x41055533#32, 0xffec0293#32, 0x00551533#32, 0x00a42223#32, 0x00840413#32, 0xf25ff06f#32,
+  0x000a1863#32, 0x00094983#32, 0x00190913#32, 0x00800a13#32, 0x0019f293#32, 0x0019d993#32, 0xfffa0a13#32, 0x00159593#32, 0x0055e5b3#32, 0x000e0067#32,
+  0x00000593#32, 0xfd5ffe6f#32, 0xfff50513#32, 0xfe051ce3#32, 0x00008067#32, 0x00910513#32, 0x00000593#32, 0x00050693#32, 0xfb9ffe6f#32, 0x00054303#32,
+  0x0065ea63#32, 0x006686b3#32, 0x406585b3#32, 0x00150513#32, 0xfe9ff06f#32, 0x00b686b3#32, 0x00968503#32, 0x00008067#32, 0x00dfe437#32, 0x00e084b7#32,
+  0x7ff10293#32, 0x00013023#32, 0x00810113#32, 0xfe516ce3#32, 0x0024b823#32, 0x00001937#32, 0x1cc90a13#32, 0x00191293#32, 0x005402b3#32, 0x0002c303#32,
+  0x0012ce03#32, 0x0022ce83#32, 0x0032cf03#32, 0x0042af83#32, 0x01d48eb3#32, 0x000eb503#32, 0x00137293#32, 0x000f8593#32, 0x00029663#32, 0x01e48f33#32,
+  0x000f3583#32, 0x00490913#32, 0x01f50633#32, 0x006a02b3#32, 0x00028067#32, 0x00090513#32, 0x01f90933#32, 0xfa0e08e3#32, 0x01c48e33#32, 0x00ae3023#32,
+  0xfa5ff06f#32, 0x00b50533#32, 0xfedff06f#32, 0x40b50533#32, 0xfe5ff06f#32, 0x00b51533#32, 0xfddff06f#32, 0x00b55533#32, 0xfd5ff06f#32, 0x00b56533#32,
+  0xfcdff06f#32, 0x00b57533#32, 0xfc5ff06f#32, 0x00b54533#32, 0xfbdff06f#32, 0x00b53533#32, 0xfb5ff06f#32, 0x02b50533#32, 0xfadff06f#32, 0x02b53533#32,
+  0xfa5ff06f#32, 0x02b55533#32, 0xf9dff06f#32, 0x02b57533#32, 0xf95ff06f#32, 0x00063503#32, 0xf8dff06f#32, 0x00066503#32, 0xf85ff06f#32, 0x00065503#32,
+  0xf7dff06f#32, 0x00060503#32, 0xf75ff06f#32, 0x00b63023#32, 0xf1dff06f#32, 0x00b60023#32, 0xf15ff06f#32, 0x00b62023#32, 0xf0dff06f#32, 0xf4b57ae3#32,
+  0xf4b508e3#32, 0xf01ff06f#32, 0xf4b514e3#32, 0xf4b562e3#32, 0xef5ff06f#32, 0xf2b55ee3#32, 0xeedff06f#32, 0x00090513#32, 0xffe67913#32, 0xf31ff06f#32,
+  0x0284b283#32, 0x0504b503#32, 0x0584b583#32, 0x0604b603#32, 0x00000073#32, 0xec9ff06f#32
 ]
 
 def vmKgData : List Byte := [
@@ -40,14 +39,14 @@ def vmKgData : List Byte := [
   240#8, 16#8, 24#8, 72#8, 120#8, 128#8, 168#8, 192#8, 200#8, 216#8, 144#8, 152#8, 160#8, 176#8, 184#8, 208#8,
   0#8, 1#8, 2#8, 3#8, 5#8, 6#8, 7#8, 2#8, 0#8, 138#8, 1#8, 134#8, 3#8, 8#8, 16#8, 7#8,
   24#8, 32#8, 129#8, 140#8, 2#8, 4#8, 22#8, 40#8, 48#8, 64#8, 56#8, 57#8, 72#8, 88#8, 104#8, 112#8,
-  120#8, 80#8, 148#8, 24#8, 13#8, 25#8, 21#8, 1#8, 135#8, 120#8, 19#8, 0#8, 49#8, 25#8, 1#8, 25#8,
-  3#8, 25#8, 17#8, 25#8, 19#8, 25#8, 81#8, 41#8, 19#8, 41#8, 21#8, 120#8, 3#8, 152#8, 26#8, 192#8,
-  58#8, 200#8, 58#8, 0#8, 48#8, 24#8, 11#8, 1#8, 137#8, 3#8, 135#8, 7#8, 130#8, 49#8, 19#8, 56#8,
-  13#8, 88#8, 13#8, 152#8, 10#8, 176#8, 50#8, 184#8, 50#8, 216#8, 2#8, 2#8, 138#8, 32#8, 11#8, 9#8,
-  135#8, 40#8, 11#8, 49#8, 21#8, 65#8, 19#8, 80#8, 11#8, 88#8, 11#8, 112#8, 13#8, 136#8, 19#8, 152#8,
-  18#8, 184#8, 58#8, 57#8, 19#8, 64#8, 11#8, 128#8, 3#8, 176#8, 58#8, 228#8, 0#8, 32#8, 9#8, 48#8,
-  13#8, 56#8, 11#8, 73#8, 19#8, 96#8, 11#8, 104#8, 11#8, 120#8, 17#8, 144#8, 3#8, 152#8, 2#8, 152#8,
-  24#8, 160#8, 26#8, 168#8, 10#8, 168#8, 26#8, 208#8, 50#8, 21#8, 45#8, 68#8, 22#8, 221#8, 168#8, 162#8,
+  120#8, 80#8, 148#8, 24#8, 97#8, 25#8, 35#8, 1#8, 135#8, 120#8, 19#8, 0#8, 5#8, 25#8, 1#8, 25#8,
+  17#8, 25#8, 3#8, 25#8, 19#8, 25#8, 15#8, 41#8, 19#8, 41#8, 35#8, 120#8, 17#8, 152#8, 82#8, 192#8,
+  84#8, 176#8, 84#8, 0#8, 4#8, 24#8, 81#8, 1#8, 137#8, 3#8, 135#8, 7#8, 130#8, 49#8, 19#8, 56#8,
+  97#8, 88#8, 97#8, 152#8, 80#8, 180#8, 20#8, 188#8, 20#8, 208#8, 16#8, 2#8, 138#8, 32#8, 81#8, 9#8,
+  135#8, 40#8, 81#8, 49#8, 35#8, 65#8, 19#8, 80#8, 81#8, 88#8, 81#8, 112#8, 97#8, 136#8, 19#8, 152#8,
+  18#8, 188#8, 84#8, 57#8, 19#8, 64#8, 81#8, 128#8, 17#8, 180#8, 84#8, 220#8, 0#8, 32#8, 65#8, 48#8,
+  97#8, 56#8, 81#8, 73#8, 19#8, 96#8, 81#8, 104#8, 81#8, 120#8, 3#8, 144#8, 17#8, 152#8, 16#8, 152#8,
+  66#8, 160#8, 82#8, 168#8, 80#8, 168#8, 82#8, 200#8, 20#8, 21#8, 45#8, 68#8, 22#8, 221#8, 168#8, 162#8,
   170#8, 106#8, 106#8, 87#8, 135#8, 234#8, 139#8, 25#8, 117#8, 248#8, 227#8, 130#8, 155#8, 43#8, 94#8, 188#8,
   3#8, 12#8, 248#8, 192#8, 199#8, 217#8, 191#8, 0#8, 0#8, 161#8, 173#8, 4#8, 8#8, 38#8, 149#8, 69#8,
   22#8, 105#8, 49#8, 214#8, 251#8, 55#8, 70#8, 79#8, 13#8, 164#8, 236#8, 131#8, 177#8, 245#8, 21#8, 190#8,
@@ -181,9 +180,12 @@ def vmKgData : List Byte := [
 def emuKeygenImage : Image := ⟨vmKgCode, vmKgData⟩
 
 /-- Word offsets by logical opcode. Used only in the refinement proof. -/
-def vmKgJtab : List Byte := [6#8, 8#8, 10#8, 12#8, 14#8, 16#8, 18#8, 20#8, 22#8, 24#8, 26#8, 28#8, 0#8, 30#8, 32#8, 34#8, 36#8, 0#8, 38#8, 40#8, 44#8, 46#8, 48#8, 50#8, 52#8, 0#8, 0#8, 54#8, 57#8, 42#8, 0#8, 0#8]
+def vmKgJtab : List Byte := [
+  6#8, 8#8, 10#8, 12#8, 14#8, 16#8, 18#8, 20#8, 22#8, 24#8, 26#8, 28#8, 0#8, 30#8, 32#8, 34#8,
+  36#8, 0#8, 38#8, 40#8, 45#8, 47#8, 48#8, 44#8, 50#8, 0#8, 0#8, 52#8, 55#8, 42#8, 0#8, 0#8
+]
 
-theorem emuKeygen_byteSize : emuKeygenImage.byteSize = 2990 := by decide +kernel
+theorem emuKeygen_byteSize : emuKeygenImage.byteSize = 2950 := by decide +kernel
 abbrev VM_BLOB_PAD_LEN : Nat := 2048
 abbrev VM_DATA_BASE : Nat := 0xfff730
 
@@ -192,55 +194,55 @@ theorem vmKgData_tail : vmKgData.drop VM_BLOB_PAD_LEN = kgData := by decide +ker
 
 /-! ### Exact VM code label PCs -/
 abbrev PC_BOOT_LOOP : Word := 0x1010#64
-abbrev PC_LZ_CP : Word := 0x1054#64
-abbrev PC_BOOT_LIT : Word := 0x107c#64
-abbrev PC_L_RS1 : Word := 0x1090#64
-abbrev PC_L_RS1_ST : Word := 0x10a4#64
-abbrev PC_L_RS2_ST : Word := 0x10b4#64
-abbrev PC_L_IMM_FIX : Word := 0x10e0#64
-abbrev PC_L_IMM_ST : Word := 0x10f8#64
-abbrev PC_READ_BIT : Word := 0x1104#64
-abbrev PC_RBIT_OK : Word := 0x1114#64
-abbrev PC_READ_BITS : Word := 0x112c#64
-abbrev PC_RB_LP : Word := 0x1130#64
-abbrev PC_HUFF_REG : Word := 0x1144#64
-abbrev PC_HUFF_DEC : Word := 0x1148#64
-abbrev PC_HD_LP : Word := 0x1154#64
-abbrev PC_HD_HIT : Word := 0x1170#64
-abbrev PC_BOOT_DONE : Word := 0x1180#64
-abbrev PC_ZERO_BLOB : Word := 0x1190#64
-abbrev PC_VM_FETCH : Word := 0x11a4#64
-abbrev PC_VM_DISP : Word := 0x11dc#64
-abbrev PC_VM_WB : Word := 0x11f4#64
-abbrev PC_VM_BR_TAKEN : Word := 0x11f0#64
-abbrev PC_HANDLERS_BASE : Word := 0x11ec#64
-abbrev PC_H_ADD : Word := 0x1204#64
-abbrev PC_H_SUB : Word := 0x120c#64
-abbrev PC_H_SLL : Word := 0x1214#64
-abbrev PC_H_SRL : Word := 0x121c#64
-abbrev PC_H_OR : Word := 0x1224#64
-abbrev PC_H_AND : Word := 0x122c#64
-abbrev PC_H_XOR : Word := 0x1234#64
-abbrev PC_H_SLTU : Word := 0x123c#64
-abbrev PC_H_MUL : Word := 0x1244#64
-abbrev PC_H_MULHU : Word := 0x124c#64
-abbrev PC_H_DIVU : Word := 0x1254#64
-abbrev PC_H_REMU : Word := 0x125c#64
-abbrev PC_H_LD : Word := 0x1264#64
-abbrev PC_H_LWU : Word := 0x126c#64
-abbrev PC_H_LHU : Word := 0x1274#64
-abbrev PC_H_LB : Word := 0x127c#64
-abbrev PC_H_SD : Word := 0x1284#64
-abbrev PC_H_SB : Word := 0x128c#64
-abbrev PC_H_SW : Word := 0x1294#64
-abbrev PC_H_BEQ : Word := 0x129c#64
-abbrev PC_H_BNE : Word := 0x12a4#64
-abbrev PC_H_BLTU : Word := 0x12ac#64
-abbrev PC_H_BGEU : Word := 0x12b4#64
-abbrev PC_H_BGE : Word := 0x12bc#64
-abbrev PC_H_JAL : Word := 0x11ec#64
-abbrev PC_H_JALR : Word := 0x12c4#64
-abbrev PC_H_ECALL : Word := 0x12d0#64
+abbrev PC_LZ_CP : Word := 0x1050#64
+abbrev PC_BOOT_LIT : Word := 0x1078#64
+abbrev PC_L_RS1 : Word := 0x108c#64
+abbrev PC_L_RS1_ST : Word := 0x10a0#64
+abbrev PC_L_RS2_ST : Word := 0x10b0#64
+abbrev PC_L_IMM_FIX : Word := 0x10dc#64
+abbrev PC_L_IMM_ST : Word := 0x10e4#64
+abbrev PC_READ_BIT : Word := 0x10f0#64
+abbrev PC_RBIT_OK : Word := 0x1100#64
+abbrev PC_READ_BITS : Word := 0x1118#64
+abbrev PC_RB_LP : Word := 0x111c#64
+abbrev PC_HUFF_REG : Word := 0x112c#64
+abbrev PC_HUFF_DEC : Word := 0x1130#64
+abbrev PC_HD_LP : Word := 0x1138#64
+abbrev PC_HD_HIT : Word := 0x1154#64
+abbrev PC_BOOT_DONE : Word := 0x1160#64
+abbrev PC_ZERO_BLOB : Word := 0x1170#64
+abbrev PC_VM_FETCH : Word := 0x1184#64
+abbrev PC_VM_DISP : Word := 0x11bc#64
+abbrev PC_VM_WB : Word := 0x11d4#64
+abbrev PC_VM_BR_TAKEN : Word := 0x11d0#64
+abbrev PC_HANDLERS_BASE : Word := 0x11cc#64
+abbrev PC_H_ADD : Word := 0x11e4#64
+abbrev PC_H_SUB : Word := 0x11ec#64
+abbrev PC_H_SLL : Word := 0x11f4#64
+abbrev PC_H_SRL : Word := 0x11fc#64
+abbrev PC_H_OR : Word := 0x1204#64
+abbrev PC_H_AND : Word := 0x120c#64
+abbrev PC_H_XOR : Word := 0x1214#64
+abbrev PC_H_SLTU : Word := 0x121c#64
+abbrev PC_H_MUL : Word := 0x1224#64
+abbrev PC_H_MULHU : Word := 0x122c#64
+abbrev PC_H_DIVU : Word := 0x1234#64
+abbrev PC_H_REMU : Word := 0x123c#64
+abbrev PC_H_LD : Word := 0x1244#64
+abbrev PC_H_LWU : Word := 0x124c#64
+abbrev PC_H_LHU : Word := 0x1254#64
+abbrev PC_H_LB : Word := 0x125c#64
+abbrev PC_H_SD : Word := 0x1264#64
+abbrev PC_H_SB : Word := 0x126c#64
+abbrev PC_H_SW : Word := 0x1274#64
+abbrev PC_H_BEQ : Word := 0x1280#64
+abbrev PC_H_BNE : Word := 0x1288#64
+abbrev PC_H_BLTU : Word := 0x128c#64
+abbrev PC_H_BGEU : Word := 0x127c#64
+abbrev PC_H_BGE : Word := 0x1294#64
+abbrev PC_H_JAL : Word := 0x11cc#64
+abbrev PC_H_JALR : Word := 0x129c#64
+abbrev PC_H_ECALL : Word := 0x12a8#64
 
 def kgUops64 : List (BitVec 64) := [
   0x000005a00000001a#64, 0x00000bb00000081a#64, 0x0000000000006080#64, 0x0000000000006880#64, 0x0000000000007080#64,
@@ -625,6 +627,10 @@ def vmImmediate (tImm : List Byte) (st : BitSt) : Option (Word × BitSt) := do
   else
     some ((BitVec.ofNat 8 symbol).signExtend 64, st)
 
+/-- Literal codes 1, 2 and 7 select shifts 0, 2 and 12. The zero code omits the immediate. -/
+def literalScaleShift (flags : Word) : Nat :=
+  ((flags &&& 14#64) + 0xfffffffffffffffe#64).toNat % 64
+
 def vmDecodeAux (tTag tReg tImm tagInfo : List Byte) :
     Nat → Nat → BitSt → List Word → Option (List Word)
   | _, 0, _, acc => some acc.reverse
@@ -646,16 +652,13 @@ def vmDecodeAux (tTag tReg tImm tagInfo : List Byte) :
     else
       let (rd8, st) ← if (flags &&& 1) ≠ 0 then huffDec tReg st else some (0, st)
       let (rs1_8, st) ←
-        if (flags &&& 4) ≠ 0 then some (rd8, st)
-        else if (flags &&& 2) ≠ 0 then huffDec tReg st
+        if (flags &&& 32) ≠ 0 then some (rd8, st)
+        else if (flags &&& 16) ≠ 0 then huffDec tReg st
         else some (0, st)
-      let (rs2_8, st) ← if (flags &&& 8) ≠ 0 then huffDec tReg st else some (0, st)
+      let (rs2_8, st) ← if (flags &&& 64) ≠ 0 then huffDec tReg st else some (0, st)
       let (imm0, st) ←
-        if (flags &&& 16) ≠ 0 then vmImmediate tImm st else some (0#64, st)
-      let imm : Word :=
-        if (flags &&& 32) ≠ 0 then imm0 <<< 2
-        else if (flags &&& 64) ≠ 0 then imm0 <<< 12
-        else imm0
+        if (flags &&& 14) ≠ 0 then vmImmediate tImm st else some (0#64, st)
+      let imm : Word := imm0 <<< literalScaleShift (BitVec.ofNat 64 flags)
       let uop := packUop op rd8 rs1_8 rs2_8 imm
       vmDecodeAux tTag tReg tImm tagInfo fuel rem st (uop :: acc)
 
@@ -684,7 +687,7 @@ namespace ShrincsGolfCandidate.S2769.Machine.Vm
 theorem literalTagTiedSourceHasDestination :
     ∀ tag : Fin 59,
       let flags := (vmTagInfo.getD (2 * tag.val + 1) 0#8).toNat
-      flags &&& 128 = 0 → flags &&& 4 ≠ 0 → flags &&& 1 ≠ 0 := by
+      flags &&& 128 = 0 → flags &&& 32 ≠ 0 → flags &&& 1 ≠ 0 := by
   decide +kernel
 
 theorem literalTagInfoRows : vmTagInfo.length = 118 := by decide +kernel

@@ -53,8 +53,8 @@ theorem leafJmp_step {image : Image} {pc target : Word} (h : LeafJmpAt image pc 
   rwa [hpc, ht] at e
 
 def dbA : List (BitVec 32) := dblC0
-def dbB : List (BitVec 32) := (dblC1.drop 0).take 22
-def dbC : List (BitVec 32) := (dblC1.drop 23).take 1
+def dbB : List (BitVec 32) := (dblC1.drop 0).take 20
+def dbC : List (BitVec 32) := (dblC1.drop 21).take 1
 def dbD : List (BitVec 32) := (dblC2.drop 0).take 5
 shrincs_block dbAS := symRun {} dbA 0x1000#64 30
 shrincs_block dbBS := symRun { noAlias := true } dbB 0x1000#64 60
@@ -139,19 +139,21 @@ theorem dbl_spec (s : MachineState) (hpc : s.pc = T.dbl) {l tree lf A : Nat} {a 
     have w1 : u.getMem 4168#64 = a.extractLsb' 64 64 := by rw [show (4168#64 : Word) = ADDR_HOUT + BitVec.ofNat 64 (8 * 1) from by decide]; exact hAu 1 (by decide)
     have w2 : u.getMem 4176#64 = a.extractLsb' 128 64 := by rw [show (4176#64 : Word) = ADDR_HOUT + BitVec.ofNat 64 (8 * 2) from by decide]; exact hAu 2 (by decide)
     have w3 : u.getMem 4184#64 = a.extractLsb' 192 64 := by rw [show (4184#64 : Word) = ADDR_HOUT + BitVec.ofNat 64 (8 * 3) from by decide]; exact hAu 3 (by decide)
-    have s3 := symRun_reloc dbBS rfl (piece (off' := 0x14#64) hT.dbl_s1 0 22 (by decide) rfl) u pu (by
-      simp only [Result.obligs, dbBS.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, q10, and_true]
+    have u3 : u.getReg .x3 = 0x1000#64 := (r1 .x3 (by decide)).trans hgp
+    have s3 := symRun_reloc dbBS rfl (piece (off' := 0x14#64) hT.dbl_s1 0 20 (by decide) rfl) u pu (by
+      simp only [Result.obligs, dbBS.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, q10, u3, and_true]
       simp only [bv_ofNat_add]
       repeat' apply And.intro
       all_goals first | exact HtVer.ofNat_valid (by omega) (by omega) | exact HtVer.ofNat_ne (by omega) (by omega) (by omega))
-    have c3 : dbBS.res.steps = 22 ∧ dbBS.res.cycles = 22 := ⟨rfl, rfl⟩
+    have c3 : dbBS.res.steps = 20 ∧ dbBS.res.cycles = 20 := ⟨rfl, rfl⟩
     rw [c3.1, c3.2] at s3
-    have p3 := bv_reloc_off T.dbl 0x14#64 (dbBS.res.pc.eval u) 0x6c#64 (by simp [dbBS.res, E.eval])
+    have p3 := bv_reloc_off T.dbl 0x14#64 (dbBS.res.pc.eval u) 0x64#64 (by simp [dbBS.res, E.eval])
     generalize hv : dbBS.res.st.toState u (dbBS.res.pc.eval u + (T.dbl + 0x14#64 - 0x1000#64)) = v at *
     have v5 : v.getReg .x5 = 0#64 := by rw [← hv]; rfl
     have v10 : v.getReg .x10 = BitVec.ofNat 64 A := by rw [← hv]; exact (show _ = u.getReg .x10 from rfl).trans q10
     have v11 : v.getReg .x11 = BitVec.ofNat 64 (64 * 1) := by rw [← hv]; rfl
-    have v12 : v.getReg .x12 = ADDR_HOUT := by rw [← hv]; rfl
+    have v12 : v.getReg .x12 = ADDR_HOUT := by
+      rw [← hv]; simp only [SymState.toState_getReg, dbBS.res, RegFile.get, E.eval, BinOp.eval, u3]; rfl
     have v1 : v.getReg .x1 = s.getReg .x1 := by rw [← hv]; exact (show _ = u.getReg .x1 from rfl).trans u1
     have r3 : RegsPreserved dblClob u v := by rw [← hv]; exact SymState.regsPreserved rfl u _
     have m3 : MemEqOutside [(A, A + 64)] u v := fun x hx => by
@@ -165,12 +167,12 @@ theorem dbl_spec (s : MachineState) (hpc : s.pc = T.dbl) {l tree lf A : Nat} {a 
       apply hashInput_eq_mkQuery _ (BitVec.ofNat 64 A) 1 (by decide) _ v10 v11 (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega) (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)
       intro j hj
       rw [← hv]
-      interval_cases j <;> simp only [SymState.toState_getMem, dbBS.res, memEval, Addr.eval, E.eval, BinOp.eval, u8, u9, q10, u18, w0, w1, w2, w3,
+      interval_cases j <;> simp only [SymState.toState_getMem, dbBS.res, memEval, Addr.eval, E.eval, BinOp.eval, u3, BitVec.reduceAdd, u8, u9, q10, u18, w0, w1, w2, w3,
         Nat.reduceMul, hAc] <;> simp (config := { decide := true }) only [hAneW, ↓reduceIte]
       exact HtVer.hdr_rep l lf (by omega) (by omega)
-    have pv : v.pc = (T.dbl + 0x14#64) + BitVec.ofNat 64 (4 * 22) := by rw [← hv, SymState.toState_pc, p3, BitVec.add_assoc]; rfl
+    have pv : v.pc = (T.dbl + 0x14#64) + BitVec.ofNat 64 (4 * 20) := by rw [← hv, SymState.toState_pc, p3, BitVec.add_assoc]; rfl
     have hf : fetch image v = some (.base .ECALL) := by
-      rw [CodeAt.fetch_at hT.dbl_s1 22 0x00000073#32 rfl v pv, decode_ecall]
+      rw [CodeAt.fetch_at hT.dbl_s1 20 0x00000073#32 rfl v pv, decode_ecall]
     have hav := hashArgumentsValid_of v (BitVec.ofNat 64 A) ADDR_HOUT 1 v10 v11 v12 le_rfl (by rw [bv_ofNat_toNat_of_lt (by omega)]; exact hA3)
       (by rw [bv_ofNat_toNat_of_lt (by omega)]; unfold MEMORY_BYTES; omega) (by decide) (by decide)
     rw [show leafFinM l tree lf a = hQuery (wireLeaf2 l tree lf a) >>= fun a2 => pure (leafNodeOf l a2) by simp [leafFinM, hd]]
@@ -180,10 +182,10 @@ theorem dbl_spec (s : MachineState) (hpc : s.pc = T.dbl) {l tree lf A : Nat} {a 
     · obtain ⟨rfl, rfl⟩ := hw
       have hwo := writeHash_getMem_words v a2
       rw [v12] at hwo
-      have s4 := symRun_reloc dbCS rfl (piece (off' := 0x70#64) hT.dbl_s1 23 1 (by decide) rfl) (writeHash v a2) (by rw [writeHash_pc, pv, BitVec.add_assoc, BitVec.add_assoc]; rfl)
+      have s4 := symRun_reloc dbCS rfl (piece (off' := 0x68#64) hT.dbl_s1 21 1 (by decide) rfl) (writeHash v a2) (by rw [writeHash_pc, pv, BitVec.add_assoc, BitVec.add_assoc]; rfl)
         (by simp [Result.obligs, dbCS.res, Oblig.all])
-      have p4 := bv_reloc_off T.dbl 0x70#64 (dbCS.res.pc.eval (writeHash v a2)) 0x74#64 (by simp [dbCS.res, E.eval])
-      generalize hw4 : dbCS.res.st.toState (writeHash v a2) (dbCS.res.pc.eval (writeHash v a2) + (T.dbl + 0x70#64 - 0x1000#64)) = w4 at *
+      have p4 := bv_reloc_off T.dbl 0x68#64 (dbCS.res.pc.eval (writeHash v a2)) 0x6c#64 (by simp [dbCS.res, E.eval])
+      generalize hw4 : dbCS.res.st.toState (writeHash v a2) (dbCS.res.pc.eval (writeHash v a2) + (T.dbl + 0x68#64 - 0x1000#64)) = w4 at *
       have t28 : w4.getReg .x28 = s.getReg .x1 := by
         rw [← hw4]; exact (show _ = (writeHash v a2).getReg .x1 from rfl).trans ((writeHash_getReg _ _ _).trans v1)
       have r4 : RegsPreserved dblClob (writeHash v a2) w4 := by rw [← hw4]; exact SymState.regsPreserved rfl _ _
@@ -196,10 +198,10 @@ theorem dbl_spec (s : MachineState) (hpc : s.pc = T.dbl) {l tree lf A : Nat} {a 
         ((m5 _).trans ((m4 _).trans hwo.2.1)) ((m5 _).trans ((m4 _).trans hwo.2.2.1))
       rw [ra5] at yp
       have y28 : y.getReg .x28 = s.getReg .x1 := (yr .x28 (by decide)).trans ((r5 .x28 (by decide)).trans t28)
-      have s7 := symRun_reloc dbDS rfl (piece (off' := 0x78#64) hT.dbl_s2 0 5 (by decide) rfl) y (by rw [yp, BitVec.add_assoc]; rfl)
+      have s7 := symRun_reloc dbDS rfl (piece (off' := 0x70#64) hT.dbl_s2 0 5 (by decide) rfl) y (by rw [yp, BitVec.add_assoc]; rfl)
         (by simp [Result.obligs, dbDS.res, Oblig.all])
-      have p7 := bv_reloc_off T.dbl 0x78#64 (dbDS.res.pc.eval y) 0x8c#64 (by simp [dbDS.res, E.eval])
-      generalize hw7 : dbDS.res.st.toState y (dbDS.res.pc.eval y + (T.dbl + 0x78#64 - 0x1000#64)) = w7 at *
+      have p7 := bv_reloc_off T.dbl 0x70#64 (dbDS.res.pc.eval y) 0x84#64 (by simp [dbDS.res, E.eval])
+      generalize hw7 : dbDS.res.st.toState y (dbDS.res.pc.eval y + (T.dbl + 0x70#64 - 0x1000#64)) = w7 at *
       have c7 : dbDS.res.steps = 5 ∧ dbDS.res.cycles = 5 := ⟨rfl, rfl⟩
       rw [c7.1, c7.2] at s7
       have s8 := steps_jr_t3 hT.dbl_s2 5 rfl w7 (by rw [← hw7, SymState.toState_pc, p7, BitVec.add_assoc]; rfl)

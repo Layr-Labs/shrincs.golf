@@ -15,7 +15,7 @@ private theorem rowRecipeAt : CodeAt verifyImage 0x1000#64 verifyCode :=
   ⟨by decide, by decide, by decide +kernel, List.prefix_rfl⟩
 
 private def rowRecipeBootExitWords : List (BitVec 32) := [0x4f018113#32, 0x000011b7#32]
-shrincs_block rowRecipeBootExit := symRun {} rowRecipeBootExitWords 0x10f8#64 2
+shrincs_block rowRecipeBootExit := symRun {} rowRecipeBootExitWords 0x10e8#64 2
 
 private theorem rowRecipeMtAt : CodeAt verifyImage 0x1000#64 MtExpand.words := by
   have cut := CodeAt.sub rowRecipeAt 0 29 (by decide +kernel)
@@ -23,23 +23,23 @@ private theorem rowRecipeMtAt : CodeAt verifyImage 0x1000#64 MtExpand.words := b
   rwa [words] at cut
 
 private theorem rowRecipeRodAt : CodeAt verifyImage 0x1074#64 Rodec.rodecCode := by
-  have cut := CodeAt.sub rowRecipeAt 29 19 (by decide +kernel)
-  have words : (verifyCode.drop 29).take 19 = Rodec.rodecCode := by decide +kernel
+  have cut := CodeAt.sub rowRecipeAt 29 15 (by decide +kernel)
+  have words : (verifyCode.drop 29).take 15 = Rodec.rodecCode := by decide +kernel
   rwa [words] at cut
 
-private theorem rowRecipeLzAt : CodeAt verifyImage 0x10c0#64 NibbleTail.vfWords := by
-  have cut := CodeAt.sub rowRecipeAt 48 14 (by decide +kernel)
-  have words : (verifyCode.drop 48).take 14 = NibbleTail.vfWords := by decide +kernel
+private theorem rowRecipeLzAt : CodeAt verifyImage 0x10b0#64 NibbleTail.vfWords := by
+  have cut := CodeAt.sub rowRecipeAt 44 14 (by decide +kernel)
+  have words : (verifyCode.drop 44).take 14 = NibbleTail.vfWords := by decide +kernel
   rwa [words] at cut
 
-private theorem rowRecipeBootExitAt : CodeAt verifyImage 0x10f8#64 rowRecipeBootExitWords := by
-  have cut := CodeAt.sub rowRecipeAt 62 2 (by decide +kernel)
-  have words : (verifyCode.drop 62).take 2 = rowRecipeBootExitWords := by decide +kernel
+private theorem rowRecipeBootExitAt : CodeAt verifyImage 0x10e8#64 rowRecipeBootExitWords := by
+  have cut := CodeAt.sub rowRecipeAt 58 2 (by decide +kernel)
+  have words : (verifyCode.drop 58).take 2 = rowRecipeBootExitWords := by decide +kernel
   rwa [words] at cut
 
 /-- The relocated boot starts directly at 0x1000 and falls through to unpacking. -/
 theorem vf_rodec (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0xfffde0#64) (hin : BootAt s) (hzero : s.getMem 0xfff968#64 = 0#64) :
-    ∃ t, Steps verifyImage s 13737 13737 t ∧ t.pc = VF_PC_unpack_sig ∧
+    ∃ t, Steps verifyImage s 13699 13699 t ∧ t.pc = VF_PC_unpack_sig ∧
       t.getReg .x1 = s.getReg .x1 ∧ t.getReg .x2 = BitVec.ofNat 64 RO_R0 ∧
       t.getReg .x3 = 0x1000#64 ∧ t.getReg .x4 = 0x1000000#64 ∧ VfTabsAt t ∧
       (∀ a : Word, a.toNat < RO_R0 → t.getMem a = s.getMem a) ∧

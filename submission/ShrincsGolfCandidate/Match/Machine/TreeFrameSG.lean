@@ -25,7 +25,7 @@ theorem saved_of_slots {L : List (Reg × Nat)} {F j : Nat} {s t : MachineState}
   obtain ⟨i, hi, hji, h1, h2⟩ := hL p hp
   rw [h1, h2]; exact h i hji hi
 
-def sgEL : List (BitVec 32) := (CODE_SG_ht_leaf.drop 71).take 2
+def sgEL : List (BitVec 32) := (CODE_SG_ht_leaf.drop 75).take 2
 def sgET : List (BitVec 32) := (CODE_SG_ht_tree.drop 62).take 2
 def sgRA : List (BitVec 32) := (CODE_restore.drop 0).take 14
 def sgRB : List (BitVec 32) := (CODE_restore.drop 2).take 12
@@ -42,7 +42,7 @@ theorem leafPro_SG (hin : En.leaf_in = SG_PC_ht_leaf) (hb : En.ht_leaf + 0x2c#64
   intro s F hpc hsp hF8 hFhi
   have hms : MEMORY_BYTES = 0x1000000 := rfl
   obtain ⟨t, st, tp, t2, tr, ts, tm⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_ht_leaf 0 2 (by decide +kernel)) 0 (by decide)
-    0xf80#12 0x1420#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (hin.trans (by decide))) F
+    0xf80#12 0x1130#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (hin.trans (by decide))) F
     (SgSave.sp_sub 128 _ hsp (by decide) (by decide) (by omega)) hF8 (by omega)
   refine ⟨t, 16 - 0, by decide, st, tp.trans hb.symm, t2, tr, SgSave.save_out (by omega) tm 104 (by decide), saved_of_slots ts (by decide), ?_⟩
   rw [hx]; exact saved_of_slots ts (by decide)
@@ -52,16 +52,16 @@ theorem treePro_SG (hin : En.tree_in = SG_PC_ht_tree) (hb : En.ht_tree + 0x30#64
   intro s F hpc hsp hF8 hFhi
   have hms : MEMORY_BYTES = 0x1000000 := rfl
   obtain ⟨t, st, tp, t2, tr, ts, tm⟩ := SgSave.pro_spec (CodeAt.sub codeAt_SG_ht_tree 0 2 (by decide +kernel)) 2 (by decide)
-    0xf90#12 0x1304#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (hin.trans (by decide))) F
+    0xf90#12 0x1004#21 ⟨_, rfl, rfl⟩ ⟨_, rfl, rfl⟩ (by decide) s (hpc.trans (hin.trans (by decide))) F
     (SgSave.sp_sub 112 _ hsp (by decide) (by decide) (by omega)) hF8 (by omega)
   exact ⟨t, 16 - 2, by decide, st, tp.trans hb.symm, t2, tr, SgSave.save_out (by omega) tm 88 (by decide), saved_of_slots ts (by decide)⟩
 
-theorem leafEpi_SG (hb : En.ht_leaf + 0x140#64 = SG_PC_ht_leaf + BitVec.ofNat 64 (4 * 71)) (hx : En.lx = true) : LeafEpi signImage En := by
+theorem leafEpi_SG (hb : En.ht_leaf + 0x150#64 = SG_PC_ht_leaf + BitVec.ofNat 64 (4 * 75)) (hx : En.lx = true) : LeafEpi signImage En := by
   intro s F hpc hsp hF8 hFhi
   rw [hx]
   have hFhi' := hFhi
   unfold MEMORY_BYTES at hFhi'
-  have r1 := symRun_reloc sgELSym rfl (CodeAt.sub codeAt_SG_ht_leaf 71 2 (by decide)) s (hpc.trans hb) (by trivial)
+  have r1 := symRun_reloc sgELSym rfl (CodeAt.sub codeAt_SG_ht_leaf 75 2 (by decide)) s (hpc.trans hb) (by trivial)
   set u := sgELSym.res.st.toState s _ with hu
   have ur : RegsPreserved [.x5] s u := SymState.regsPreserved rfl s _
   have um : ∀ a, u.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _

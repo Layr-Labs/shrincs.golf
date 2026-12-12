@@ -27,9 +27,8 @@ shrincs_block hdrPad := symRun {} ((CODE_hash_merge_m.drop 10).take 2) (SG_PC_ha
 shrincs_block b6 := symRun {} (hsC 59 3) (hsP 59) 60
 shrincs_block b6a := symRun {} (hsC 62 2) (hsP 62) 60
 shrincs_block b7 := symRun {} (hsC 64 6) (hsP 64) 60
-shrincs_block b8 := symRun {} (CODE_hs_coefs.take 5) SG_PC_hs_coefs 60
+shrincs_block b8 := symRun {} (CODE_hs_coefs.take 4) SG_PC_hs_coefs 60
 shrincs_block bL := symRun {} (hsC 131 1) (hsP 131) 60
-shrincs_block bJ := symRun {} (hsC 132 1) (hsP 132) 60
 shrincs_block bA := symRun {} (hsC 133 4) (hsP 133) 60
 
 /-! ### Tools -/
@@ -120,18 +119,14 @@ theorem b2_run {s : MachineState} {sh ix : Nat} (hpc : s.pc = hsP 29) (h20 : s.g
       rw [Nat.one_mul]; exact Nat.pow_lt_pow_right (by decide) (by omega)), bv_ofNat_add, Nat.one_mul]
 end
 
-/-- Word 152: layer 0 reads its sibling leaf, layers 1 and 2 make it. -/
+/-- Word 152: layer 0 reads its sibling leaf, layers 1 and 2 make it (`bne` straight to word 46). -/
 theorem bL_run {s : MachineState} {l : Nat} (hpc : s.pc = hsP 131) (hl : l < 4) (h20 : s.getReg .x20 = BitVec.ofNat 64 l) :
-    ∃ t, Steps signImage s 1 1 t ∧ t.pc = (if l = 0 then hsP 133 else hsP 132) ∧ RegsPreserved [] s t ∧ ∀ a, t.getMem a = s.getMem a := by
+    ∃ t, Steps signImage s 1 1 t ∧ t.pc = (if l = 0 then hsP 133 else hsP 46) ∧ RegsPreserved [] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   refine ⟨_, hs_steps 131 1 bL (by decide) s hpc (by simp [Result.obligs, bL.res, Oblig.all]), ?_, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
-  ev [bL.res, h20, beq_iff_eq]
+  ev [bL.res, h20, bne_iff_ne]
   by_cases h : l = 0
-  · subst h; rw [if_pos rfl]; decide
-  · rw [if_neg h, if_neg (ofNat_ne (by omega) (by decide) h)]; decide
-
-theorem bJ_run {s : MachineState} (hpc : s.pc = hsP 132) : ∃ t, Steps signImage s 1 1 t ∧ t.pc = hsP 46 ∧ RegsPreserved [] s t ∧ ∀ a, t.getMem a = s.getMem a :=
-  ⟨_, hs_steps 132 1 bJ (by decide) s hpc (by simp [Result.obligs, bJ.res, Oblig.all]), by simp only [Result.toState_pc, bJ.res, E.eval]; decide,
-    SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
+  · rw [if_pos h, if_neg (by rw [h]; exact fun h => h rfl)]; decide
+  · rw [if_neg h, if_pos (ofNat_ne (by omega) (by decide) h)]; decide
 
 /-- Words 154 to 158: the sibling leaf of layer 0, from `ADDR_AUTH0`. -/
 theorem bA_run {s : MachineState} {nd : Node} (hpc : s.pc = hsP 133) (hgp : s.getReg .x3 = 0x1000#64) (hm : NodeAt s (BitVec.ofNat 64 0x1360) nd) :
@@ -159,14 +154,14 @@ theorem b3_run {s : MachineState} {n : Nat} {nd : Node} (hpc : s.pc = hsP 38) (h
   generalize n ^^^ 1 = y at *
   exact ⟨accN0 (by omega) (by omega), accN0 (by omega) (by omega), accN0 (by omega) (by omega)⟩
 
-/-- `jal hs_coefs` from either place, then the jump to `coefs`. -/
+/-- `jal hs_coefs` from either place, then fall through to `coefs`. -/
 theorem b8_run {s : MachineState} {l tree lf : Nat} (hpc : s.pc = SG_PC_hs_coefs) (hl : l < 4) (hlf : lf < 1024) (h20 : s.getReg .x20 = BitVec.ofNat 64 l) (h21 : s.getReg .x21 = BitVec.ofNat 64 tree)
     (h22 : s.getReg .x22 = BitVec.ofNat 64 lf) (h27 : s.getReg .x27 = BitVec.ofNat 64 (RODATA_LO + 128 * l)) (mv : MetaV s (BitVec.ofNat 64 (RODATA_LO + 128 * l)) l) :
-    ∃ t, Steps signImage s 5 5 t ∧ t.pc = SG_PC_mulmod + FIELD_coefs ∧ t.getReg .x10 = BitVec.ofNat 64 l ∧ t.getReg .x11 = BitVec.ofNat 64 tree ∧
+    ∃ t, Steps signImage s 4 4 t ∧ t.pc = SG_PC_mulmod + FIELD_coefs ∧ t.getReg .x10 = BitVec.ofNat 64 l ∧ t.getReg .x11 = BitVec.ofNat 64 tree ∧
       t.getReg .x12 = BitVec.ofNat 64 (lf / 4) ∧ t.getReg .x13 = BitVec.ofNat 64 (htN l) ∧
       RegsPreserved [.x10, .x11, .x12, .x13] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have hR : RODATA_LO = 16775792 := rfl
-  have hc : CodeAt signImage SG_PC_hs_coefs (CODE_hs_coefs.take 5) := by have := CodeAt.sub codeAt_SG_hs_coefs 0 5 (by decide); simpa using this
+  have hc : CodeAt signImage SG_PC_hs_coefs (CODE_hs_coefs.take 4) := by have := CodeAt.sub codeAt_SG_hs_coefs 0 4 (by decide); simpa using this
   have m1 := mv.n
   simp only [bv_ofNat_add] at m1
   refine ⟨_, symRun_sound b8 hc s hpc ?_, by simp only [Result.toState_pc, b8.res, E.eval]; decide, rfl |>.trans h20, rfl |>.trans h21, ?_, ?_, SymState.regsPreserved rfl s _,

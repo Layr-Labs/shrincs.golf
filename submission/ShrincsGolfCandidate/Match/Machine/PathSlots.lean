@@ -18,13 +18,6 @@ set_option maxRecDepth 8000
 abbrev PS (k : Nat) : Word := VF_PC_path_slots + BitVec.ofNat 64 (4 * k)
 abbrev cut (i n : Nat) : List (BitVec 32) := (CODE_path_slots.drop i).take n
 
-set_option maxRecDepth 20000 in
-/-- `path_slots` is inline in `vf_start` (words 139..189). -/
-theorem codeAt_VF_path_slots : CodeAt verifyImage VF_PC_path_slots CODE_path_slots := by
-  have h := ShrincsGolfCandidate.S2795.Machine.Base.CodeAt.sub codeAt_VF_vf_start 179 51 (by decide)
-  rw [show ((CODE_vf_start.drop 1).drop 179).take 51 = CODE_path_slots by decide +kernel] at h
-  exact h
-
 theorem blk {cfg : Config} {k n fuel : Nat} {r : Result} (hrun : symRun cfg (cut k n) (PS k) fuel = some r) (h : k + n ≤ 51) (s : MachineState) (hpc : s.pc = PS k) (ho : r.obligs s) :
     Steps verifyImage s r.steps r.cycles (r.toState s) := symRun_sound hrun (CodeAt.sub codeAt_VF_path_slots k n h) s hpc ho
 
@@ -266,7 +259,7 @@ theorem pathSlots_spec : PathSpec := by
   have rest : ∀ u : MachineState, u.pc = PS 7 → RegsPreserved leafClob s u → (∀ m, u.getMem m = s.getMem m) →
       u.getReg .x7 = (if (BitVec.ofNat 64 q.lf3.val).ult (BitVec.ofNat 64 312) then 1#64 else 0#64) →
       u.getReg .x28 = BitVec.ofNat 64 (RODATA_LO + 1280 + 36 * shallow 1 q.lf1.val) →
-      ∃ t k, k ≤ 1320 ∧ Steps verifyImage u k k t ∧ (t.pc = PS 51 ∧ RegsPreserved leafClob s t ∧ MemEqOutside [(0x30a0, 0x3520)] s t) ∧ SlotsInMem t q p := by
+      ∃ t k, k ≤ 1320 ∧ Steps verifyImage u k k t ∧ Fallthrough (VF_PC_path_slots + BitVec.ofNat 64 (4 * 51)) s t leafClob [(0x30a0, 0x3520)] ∧ SlotsInMem t q p := by
     intro u upc ur um u7 u28
     have st1 := blk a7 (by decide) u upc (by simp [Result.obligs, a7.res, Oblig.all])
     have p1 : (a7.res.toState u).pc = if (u.getReg .x7 != 0#64) = true then PS 9 else PS 8 := rfl
@@ -288,7 +281,7 @@ theorem pathSlots_spec : PathSpec := by
     obtain ⟨t, st4, L, tpc⟩ := loop (a := shallow 1 q.lf1.val) (b := shallow 3 q.lf3.val) hro hraw (sh_lt _ _) (sh_lt _ _) hh 35 0 (a9.res.toState v) rfl
       ⟨rfl, rfl, rfl, rfl, v28, (ur.trans vr (c := leafClob) (fun _ h => h) (by decide)).trans wr (fun _ h => h) (fun _ h => h),
         fun m _ => (vm m).trans (um m), fun i hi => absurd hi (Nat.not_lt_zero i)⟩ rfl
-    refine ⟨_, _, ?_, Steps.of_eq (((st1.trans st2).trans st3).trans st4) rfl rfl, ⟨tpc, L.regs, fun m hm => L.mem m hm⟩, fun j hj => ?_⟩
+    refine ⟨t, _, ?_, ((st1.trans st2).trans st3).trans st4, ⟨tpc, L.regs, L.mem⟩, fun j hj => ?_⟩
     · simp only [a7.res, a9.res]; omega
     · have g := L.slot j hj
       rw [← slotBits_eq, ← slotOff_eq] at g

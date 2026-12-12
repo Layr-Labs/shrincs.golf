@@ -104,12 +104,12 @@ def CODE_unpack_sig : List (BitVec 32) := [
   0x0005b503#32, 0x710000ef#32, 0x00aab023#32, 0x00858593#32, 0x008a8a93#32, 0xfe9ae6e3#32, 0x540a8493#32, 0x08700a13#32,
   0x00259537#32, 0xad750513#32, 0x6e8000ef#32, 0x03457333#32, 0x03455533#32, 0x006ab023#32, 0x03457333#32, 0x03455533#32,
   0x006ab423#32, 0x00aab823#32, 0x018a8a93#32, 0xfc9aeae3#32, 0xe009b303#32, 0xe60314e3#32, 0x0709ba83#32, 0x002a9a93#32,
-  0xa1d1c303#32, 0x00635313#32, 0x006aeab3#32, 0xa5c18413#32, 0x06018a13#32, 0x07898b93#32, 0x01800d13#32, 0x73500cef#32,
-  0x00040b13#32, 0x05000413#32, 0x00000493#32, 0x08500913#32, 0x00002a37#32, 0x08098b93#32, 0x03900d13#32, 0x71500cef#32,
+  0xa1d1c303#32, 0x00635313#32, 0x006aeab3#32, 0xa5c18413#32, 0x06018a13#32, 0x07898b93#32, 0x01800d13#32, 0x72d00cef#32,
+  0x00040b13#32, 0x05000413#32, 0x00000493#32, 0x08500913#32, 0x00002a37#32, 0x08098b93#32, 0x03900d13#32, 0x70d00cef#32,
   0x08000293#32, 0x000a8313#32, 0x0054f863#32, 0x0034d293#32, 0x005b02b3#32, 0x0002c303#32, 0x0074f393#32, 0x00735333#32,
   0x00137313#32, 0x03831313#32, 0x00656533#32, 0x00aa3423#32, 0x007e5e93#32, 0x01da3823#32, 0x008b8b93#32, 0x020a0a13#32,
-  0x00148493#32, 0xfb24ece3#32, 0xa1e18413#32, 0x0a018a13#32, 0x040a0913#32, 0x05098b93#32, 0x02800d13#32, 0x6b500cef#32,
-  0x008b8b93#32, 0x010a0a13#32, 0xff2a6ae3#32, 0xfb0a0a13#32, 0x04898b93#32, 0x01000d13#32, 0x69900cef#32]
+  0x00148493#32, 0xfb24ece3#32, 0xa1e18413#32, 0x0a018a13#32, 0x040a0913#32, 0x05098b93#32, 0x02800d13#32, 0x6ad00cef#32,
+  0x008b8b93#32, 0x010a0a13#32, 0xff2a6ae3#32, 0xfb0a0a13#32, 0x04898b93#32, 0x01000d13#32, 0x69100cef#32]
 def CODE_bgs_verify : List (BitVec 32) := [
   0xf7010113#32, 0x0e01b403#32, 0x00e00493#32, 0x00048513#32, 0xd3820293#32, 0x00349313#32, 0x006282b3#32, 0x06513423#32,
   0x0042ca83#32, 0x006182b3#32, 0x4002bb83#32, 0x4802bb03#32, 0x5002b583#32, 0x24018613#32, 0xdb020813#32, 0xd3820293#32,
@@ -227,13 +227,13 @@ def CODE_VF_boot : List (BitVec 32) := [
 /-- Doubled-leaf hash of matejbester's dc2f4a29, linked into the golfed image. -/
 def CODE_dbl_stub : List (BitVec 32) := [
   0x0784b283#32, 0x00029463#32, 0xdccff06f#32, 0x00441313#32, 0x00936313#32, 0x00831313#32, 0x01099393#32, 0x00736333#32,
-  0x00653023#32, 0x01253423#32, 0x000012b7#32, 0x0402b303#32, 0x00653823#32, 0x0482b303#32, 0x00653c23#32, 0x0502b303#32,
-  0x02653023#32, 0x0582b303#32, 0x02653423#32, 0x02053823#32, 0x02053c23#32, 0x00000293#32, 0x04000593#32, 0x00001637#32,
-  0x04060613#32, 0x00000073#32, 0x00008e13#32, 0xd68ff0ef#32, 0x0385d313#32, 0x03731313#32, 0x00959593#32, 0x0095d593#32,
+  0x00653023#32, 0x01253423#32, 0x0401b303#32, 0x00653823#32, 0x0481b303#32, 0x00653c23#32, 0x0501b303#32,
+  0x02653023#32, 0x0581b303#32, 0x02653423#32, 0x02053823#32, 0x02053c23#32, 0x00000293#32, 0x04000593#32,
+  0x04018613#32, 0x00000073#32, 0x00008e13#32, 0xd70ff0ef#32, 0x0385d313#32, 0x03731313#32, 0x00959593#32, 0x0095d593#32,
   0x0065e5b3#32, 0x000e0067#32]
 
 def CODE_vf_read_pair : List (BitVec 32) := [
-  0xf34ff0ef#32, 0x00aa3023#32, 0x003d5593#32, 0xf2cff0ef#32, 0x000bbe03#32, 0x01ae1eb3#32, 0x01d56533#32, 0x00aa3423#32,
+  0xf3cff0ef#32, 0x00aa3023#32, 0x003d5593#32, 0xf34ff0ef#32, 0x000bbe03#32, 0x01ae1eb3#32, 0x01d56533#32, 0x00aa3423#32,
   0x000c8067#32]
 
 def verifyCode : List (BitVec 32) :=
@@ -414,7 +414,7 @@ def verifyImage : Image := ⟨verifyCode, bootData⟩
 def layout69 : Layout := { secretKey := 0, publicKey := 32, message := 48, signature := 80 }
 /-- Any submission with this layout and this verify image has the same verify runs. -/
 def vfSub : Submission := { sizes := { signature := S_BYTES }, layout := layout69, image := fun _ => verifyImage }
-theorem verify_byteSize : verifyImage.byteSize = 4910 := by decide +kernel
+theorem verify_byteSize : verifyImage.byteSize = 4902 := by decide +kernel
 theorem dataBase_verify : dataBase verifyImage = 0xfffde0 := by decide +kernel
 
 abbrev RODATA_LO : Nat := 0xfffa70
@@ -620,11 +620,11 @@ theorem codeAt_VF_dbl_stub : CodeAt verifyImage VF_PC_dbl_stub CODE_dbl_stub := 
   rw [vf_drop_21]
   exact List.prefix_append _ _
 
-abbrev VF_PC_vf_read_pair : BitVec 64 := 0x20f0#64
-private theorem vf_drop_22 : verifyImage.code.drop 1084 = CODE_vf_read_pair := vf_drop_next (n := 34) vf_drop_21 (by decide +kernel)
+abbrev VF_PC_vf_read_pair : BitVec 64 := 0x20e8#64
+private theorem vf_drop_22 : verifyImage.code.drop 1082 = CODE_vf_read_pair := vf_drop_next (n := 32) vf_drop_21 (by decide +kernel)
 theorem codeAt_VF_vf_read_pair : CodeAt verifyImage VF_PC_vf_read_pair CODE_vf_read_pair := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_vf_read_pair <+: verifyImage.code.drop 1084
+  change CODE_vf_read_pair <+: verifyImage.code.drop 1082
   rw [vf_drop_22]
 
 abbrev WOTS_unrank_wots : BitVec 64 := 0x9c#64

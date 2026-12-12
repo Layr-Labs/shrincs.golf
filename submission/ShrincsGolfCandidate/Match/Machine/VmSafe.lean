@@ -126,6 +126,14 @@ theorem SafeSteps.of_jal_ra {image : Image} {s : MachineState} {off : BitVec 21}
     simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr]
   exact SafeSteps.step hf hs trivial (SafeSteps.refl _)
 
+theorem SafeSteps.of_jal {image : Image} {s : MachineState} {rd : Reg} {off : BitVec 21}
+    (hf : fetch image s = some (.base (.JAL rd off))) :
+    SafeSteps image s 1 1 ((s.setReg rd (s.pc + 4#64)).setPC (s.pc + signExtend21 off)) := by
+  have hs : ordinaryStep s (.base (.JAL rd off)) =
+      some ((s.setReg rd (s.pc + 4#64)).setPC (s.pc + signExtend21 off)) := by
+    simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr]
+  exact SafeSteps.step hf hs trivial (SafeSteps.refl _)
+
 /-! ### Safe symbolic execution (`Oblig.holdsSafe`, `symRun_safe_sound`, `symRun_safe_reloc`) -/
 
 end ShrincsGolfCandidate.S2769.Machine.VmSafe

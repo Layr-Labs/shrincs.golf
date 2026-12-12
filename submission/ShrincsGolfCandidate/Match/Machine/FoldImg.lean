@@ -12,10 +12,10 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machin
 
 /-! ### keygen -/
 
-theorem foldAt_KG : KgFoldAt keygenImage KG_PC_run_fold KG_PC_run_chain := ⟨codeAt_KG_run_fold, by decide, codeAt_KG_run_chain⟩
+theorem foldAt_KG : FoldAt keygenImage KG_PC_run_fold KG_PC_run_chain := ⟨codeAt_KG_run_fold, by decide, codeAt_KG_run_chain⟩
 theorem foldBuf_KG : FoldBuf keygenImage KG_PC_fold_buf := foldBuf_of codeAt_KG_fold_buf
-theorem runFoldLow_KG_safe : RunFoldLowSafe keygenImage KG_PC_run_fold := runFoldLow_of_safe foldAt_KG
-theorem runFoldHigh_KG_safe : RunFoldHighSafe keygenImage KG_PC_run_fold := runFoldHigh_of_safe foldAt_KG.fold
+theorem runFoldLow_KG_safe : RunFoldLowSafe keygenImage KG_PC_run_fold := SharedFold.runFoldLow_of_safe foldAt_KG
+theorem runFoldHigh_KG_safe : RunFoldHighSafeF keygenImage KG_PC_run_fold := SharedFold.runFoldHigh_of_safe foldAt_KG
 theorem foldBuf_KG_safe : FoldBufSafe keygenImage KG_PC_fold_buf := foldBuf_of_safe codeAt_KG_fold_buf
 
 /-! ### sign -/

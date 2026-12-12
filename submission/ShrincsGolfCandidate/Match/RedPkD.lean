@@ -31,7 +31,7 @@ theorem eval_coefsM (h : Hash) (sk : BitVec 128) (l tree g : Nat) : evalWithAnsw
 
 /-- Chain starts of one tree are the ones that the scheme derives from the PRF. -/
 def TreeStarts (h : Hash) (sk : BitVec 128) (v : CircuitVals) (l : Fin 4) (tree : TreeN l.val) : Prop :=
-  ∀ lf ci, v.st ⟨l, tree, lf, ci⟩ = startOf (coefsAt h sk l.val tree.val (lf.val / 4)) lf.val ci.val
+  ∀ lf ci, v.st ⟨l, tree, lf, ci⟩ = startOf (coefsAt h sk l.val tree.val (lf.val / 12)) lf.val ci.val
 
 /-- Chain values that the word `ds` opens. -/
 def openedAt (v : CircuitVals) (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (ds : List Nat) : List Node :=
@@ -45,14 +45,14 @@ def leafOut (v : CircuitVals) (l : Fin 4) (tree : TreeN l.val) (pre : Option Pre
   (leafVal v l tree lf, if pre.map Pre.lf = some lf then [] else openedVal v l tree ds lf)
 /-- A leaf that was computed before is right. -/
 def PreOk (h : Hash) (sk : BitVec 128) (v : CircuitVals) (l : Fin 4) (tree : TreeN l.val) (pre : Option Pre) : Prop :=
-  ∀ p, pre = some p → p.coefs = coefsAt h sk l.val tree.val (p.lf / 4) ∧ p.nd = leafVal v l tree p.lf
+  ∀ p, pre = some p → p.coefs = coefsAt h sk l.val tree.val (p.lf / 12) ∧ p.nd = leafVal v l tree p.lf
 
 theorem leafVals_eq (v : CircuitVals) (l : Fin 4) (tree : TreeN l.val) : leafVals v l tree = (List.range (htN l.val)).map (leafVal v l tree) := by
   rw [← map_finRange]
   exact List.map_congr_left fun lf _ => by unfold leafVal; rw [dif_pos lf.isLt]
 
 /-- The groups of a tree hold its leaves in order. -/
-theorem groups_flatten : ∀ l < 4, ((List.range (nGrps l)).map fun g => (List.range (grpLeaves l g)).map fun j => 4 * g + j).flatten = List.range (htN l) := by
+theorem groups_flatten : ∀ l < 4, ((List.range (nGrps l)).map fun g => (List.range (grpLeaves l g)).map fun j => 12 * g + j).flatten = List.range (htN l) := by
   decide +kernel
 
 open ShrincsGolfCandidate.S2795 (KIND_F_HT nodeHiBit nodeLo0 nodeLo1) in
@@ -173,40 +173,40 @@ theorem eval_htLeafM (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (co
 theorem eval_htLeavesM (sk : BitVec 128) (l : Fin 4) (tree : TreeN l.val) (pre : Option Pre) (ds : List Nat) (hst : TreeStarts h sk v l tree)
     (hd : ∀ c < htL l.val, ds.getD c 0 ≤ htW l.val - 1) (hp : PreOk h sk v l tree pre) :
     evalWithAnswerFn h (htLeavesM sk l.val tree.val pre ds) = (List.range (htN l.val)).map (leafOut v l tree pre ds) := by
-  have hleaf : ∀ lf (hf : lf < htN l.val), evalWithAnswerFn h (htLeafM l.val tree.val lf (coefsAt h sk l.val tree.val (lf / 4)) ds) =
+  have hleaf : ∀ lf (hf : lf < htN l.val), evalWithAnswerFn h (htLeafM l.val tree.val lf (coefsAt h sk l.val tree.val (lf / 12)) ds) =
       (leafVal v l tree lf, openedVal v l tree ds lf) := by
     intro lf hf
-    have e := eval_htLeafM ha l tree ⟨lf, hf⟩ (coefsAt h sk l.val tree.val (lf / 4)) ds (fun c => (hst ⟨lf, hf⟩ c).symm) hd
+    have e := eval_htLeafM ha l tree ⟨lf, hf⟩ (coefsAt h sk l.val tree.val (lf / 12)) ds (fun c => (hst ⟨lf, hf⟩ c).symm) hd
     unfold leafVal openedVal; rw [dif_pos hf, dif_pos hf]; exact e
   rw [htLeavesM, evalWithAnswerFn_bind, eval_seqM_range, evalWithAnswerFn_pure, ← groups_flatten l.val l.isLt, List.map_flatten, List.map_map]
   congr 1
   refine List.map_congr_left fun g _ => ?_
-  have hmap : (List.map (leafOut v l tree pre ds) ∘ fun g => (List.range (grpLeaves l.val g)).map fun j => 4 * g + j) g =
-      (List.range (grpLeaves l.val g)).map fun j => leafOut v l tree pre ds (4 * g + j) := List.map_map
+  have hmap : (List.map (leafOut v l tree pre ds) ∘ fun g => (List.range (grpLeaves l.val g)).map fun j => 12 * g + j) g =
+      (List.range (grpLeaves l.val g)).map fun j => leafOut v l tree pre ds (12 * g + j) := List.map_map
   rw [hmap]
   rcases pre with _ | p
-  · change evalWithAnswerFn h (coefsM sk l.val tree.val g >>= fun co => seqM (fun j => htLeafM l.val tree.val (4 * g + j) co ds) (grpLeaves l.val g) 0) = _
+  · change evalWithAnswerFn h (coefsM sk l.val tree.val g >>= fun co => seqM (fun j => htLeafM l.val tree.val (12 * g + j) co ds) (grpLeaves l.val g) 0) = _
     rw [evalWithAnswerFn_bind, eval_coefsM, eval_seqM_range]
     refine List.map_congr_left fun j hj => ?_
     have hj := List.mem_range.1 hj
     unfold grpLeaves at hj
-    have e := hleaf (4 * g + j) (by omega)
-    rw [show (4 * g + j) / 4 = g by omega] at e
+    have e := hleaf (12 * g + j) (by omega)
+    rw [show (12 * g + j) / 12 = g by omega] at e
     rw [e]; rfl
   · obtain ⟨h1, h2⟩ := hp p rfl
-    have hco : evalWithAnswerFn h (if p.lf / 4 = g then pure p.coefs else coefsM sk l.val tree.val g) = coefsAt h sk l.val tree.val g := by
+    have hco : evalWithAnswerFn h (if p.lf / 12 = g then pure p.coefs else coefsM sk l.val tree.val g) = coefsAt h sk l.val tree.val g := by
       split_ifs with hg
       · rw [evalWithAnswerFn_pure, h1, hg]
       · exact eval_coefsM h sk _ _ _
-    trans evalWithAnswerFn h ((if p.lf / 4 = g then pure p.coefs else coefsM sk l.val tree.val g) >>= fun co =>
-      seqM (fun j => if p.lf = 4 * g + j then pure (p.nd, []) else htLeafM l.val tree.val (4 * g + j) co ds) (grpLeaves l.val g) 0)
+    trans evalWithAnswerFn h ((if p.lf / 12 = g then pure p.coefs else coefsM sk l.val tree.val g) >>= fun co =>
+      seqM (fun j => if p.lf = 12 * g + j then pure (p.nd, []) else htLeafM l.val tree.val (12 * g + j) co ds) (grpLeaves l.val g) 0)
     · dsimp only; split_ifs <;> rfl
     rw [evalWithAnswerFn_bind, hco, eval_seqM_range]
     refine List.map_congr_left fun j hj => ?_
     have hj := List.mem_range.1 hj
     unfold grpLeaves at hj
-    have e := hleaf (4 * g + j) (by omega)
-    rw [show (4 * g + j) / 4 = g by omega] at e
+    have e := hleaf (12 * g + j) (by omega)
+    rw [show (12 * g + j) / 12 = g by omega] at e
     unfold leafOut
     simp only [Option.map_some, Option.some.injEq]
     split_ifs with hlf
@@ -222,6 +222,7 @@ structure Planted (sk : SecretKey) (t : HTab) (h : Hash) : Prop where
   site : ∀ s, siteAns h t.vals s = t (.site s)
   srch : ∀ (x : STree) (i : TimeN) (q : Query), (srchCalls t.vals (t.sr x) x)[i.val]? = some q → h q = t (.srch x i)
   root : h (rootQuery (rootPair t.sr).1 (rootPair t.sr).2) = t .root
+  rootRep : ∀ j, h (rootRepQuery j (t.rt.input j)) = t (.rootRep j)
 
 theorem coefsOf_length : ∀ n X, (coefsOf n X).length = n
   | 0, _ => rfl
@@ -240,12 +241,12 @@ variable {sk : SecretKey} {t : HTab} {h : Hash} (P : Planted sk t h)
 include P
 
 theorem Planted.starts (l : Fin 4) (tree : TreeN l.val) : TreeStarts h (skSeedOf sk) t.vals l tree := fun lf ci => by
-  have hg : lf.val / 4 < nGrps l.val := by have := lf.isLt; unfold nGrps; omega
-  change startOf (List.ofFn fun j : Fin (grpCoefs l.val (lf.val / 4)) => (coefsOf (grpCoefs l.val (lf.val / 4))
-    (joinAns (List.ofFn fun c : Fin (grpCalls l.val (lf.val / 4)) => t (.prf (.ht l tree ⟨lf.val / 4, hg⟩ c))))).getD j.val 0 % P_F) lf.val ci.val = _
+  have hg : lf.val / 12 < nGrps l.val := by have := lf.isLt; unfold nGrps; omega
+  change startOf (List.ofFn fun j : Fin (grpCoefs l.val (lf.val / 12)) => (coefsOf (grpCoefs l.val (lf.val / 12))
+    (joinAns (List.ofFn fun c : Fin (grpCalls l.val (lf.val / 12)) => t (.prf (.ht l tree ⟨lf.val / 12, hg⟩ c))))).getD j.val 0 % P_F) lf.val ci.val = _
   rw [ofFn_coefsOf, coefsAt, ← map_finRange, List.ofFn_eq_map]
   congr 3
-  exact List.map_congr_left fun c _ => (P.prf (.ht l tree ⟨lf.val / 4, hg⟩ c)).symm
+  exact List.map_congr_left fun c _ => (P.prf (.ht l tree ⟨lf.val / 12, hg⟩ c)).symm
 
 theorem Planted.search (B : SearchFacts) (x : STree) : evalWithAnswerFn h (srchM (ctxOf t.vals x) x) = pairOf (t.sr x) x := by
   refine (B.eval _ fun i q hq => ?_).trans (B.ctx _ _ _ _ (stream (t.sr x)))
@@ -263,15 +264,24 @@ theorem Planted.tree (B : SearchFacts) (l : Fin 4) (tree : TreeN l.val) (pre : O
     evalWithAnswerFn_pure, List.map_map]
   rfl
 
-theorem Planted.keygen (B : SearchFacts) : evalWithAnswerFn h (keygenIdeal sk) = pkRootOf (t .root) := by
+omit P in
+theorem pkChainM_eval (H : Hash) (p : Node × Node) :
+    evalWithAnswerFn H (pkChainM p) =
+      pkRootOf p (H (rootRepQuery 1 (H (rootRepQuery 0 (H (rootQuery p.1 p.2)))))) := by
+  simp only [pkChainM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_pure]
+  rfl
+
+theorem Planted.keygen (B : SearchFacts) :
+    evalWithAnswerFn h (keygenIdeal sk) = pkRootOf (rootPair t.sr) (t (.rootRep 1)) := by
   have hk : keygenIdeal sk = htTreeM (skSeedOf sk) (3 : Fin 4).val (⟨0, by decide⟩ : TreeN (3 : Fin 4).val).val none [] >>= fun o =>
-    hQuery (rootQuery ((o.top.map nodesOf).getD (0, 0)).1 ((o.top.map nodesOf).getD (0, 0)).2) >>= fun a => pure (pkRootOf a) := rfl
-  rw [hk, evalWithAnswerFn_bind, P.tree B 3 ⟨0, by decide⟩ none [] (fun _ _ => Nat.zero_le _) (fun _ hp => by cases hp), evalWithAnswerFn_bind,
-    evalWithAnswerFn_hQuery, evalWithAnswerFn_pure]
+    pkChainM ((o.top.map nodesOf).getD (0, 0)) := rfl
+  rw [hk, evalWithAnswerFn_bind, P.tree B 3 ⟨0, by decide⟩ none [] (fun _ _ => Nat.zero_le _) (fun _ hp => by cases hp)]
+  rw [pkChainM_eval]
   have e := P.root
-  unfold rootPair topPair topTree at e
+  unfold rootPair topPair topTree at e ⊢
   dsimp only at e ⊢
-  rw [e]
+  rw [e, show h (rootRepQuery 0 (t .root)) = t (.rootRep 0) from P.rootRep 0,
+    show h (rootRepQuery 1 (t (.rootRep 0))) = t (.rootRep 1) from P.rootRep 1]
 end
 
 end ShrincsGolfCandidate.S2769.Red.PkACD

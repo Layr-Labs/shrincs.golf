@@ -1,5 +1,5 @@
 import ShrincsGolfCandidate.Match.Machine.IfaceSign
-import ShrincsGolfCandidate.Match.SkelCorrOut
+import ShrincsGolfCandidate.Match.SignFacts
 import ShrincsGolfCandidate.S2795.RedCircuitFts
 
 /-! # Ranges and lengths of what the signer computes, for all hash answers
@@ -59,9 +59,9 @@ theorem lv_seq' {α : Type} {f : Nat → OracleComp HashSpec α} {P : α → Pro
   lv_mono (lv_seq (P := fun _ => P) d n i fun j _ _ => h j) fun r hr => ⟨hr.1, fun x hx => by
     obtain ⟨j, hj, rfl⟩ := mem_getD (d := d) hx; exact hr.2 j (hr.1 ▸ hj)⟩
 
-/-- Blocks of four; only the last one may be shorter. -/
-theorem flat4 {α : Type} {P : Nat → α → Prop} (d : α) : ∀ (gs : List (List α)) (a : Nat), (∀ g < gs.length, ∀ j < (gs.getD g []).length, P (4 * (a + g) + j) ((gs.getD g []).getD j d)) →
-    (∀ g, g + 1 < gs.length → (gs.getD g []).length = 4) → ∀ i < gs.flatten.length, P (4 * a + i) (gs.flatten.getD i d)
+/-- Blocks of twelve; only the last one may be shorter. -/
+theorem flat12 {α : Type} {P : Nat → α → Prop} (d : α) : ∀ (gs : List (List α)) (a : Nat), (∀ g < gs.length, ∀ j < (gs.getD g []).length, P (12 * (a + g) + j) ((gs.getD g []).getD j d)) →
+    (∀ g, g + 1 < gs.length → (gs.getD g []).length = 12) → ∀ i < gs.flatten.length, P (12 * a + i) (gs.flatten.getD i d)
   | [], _, _, _ => fun i hi => by simp at hi
   | g :: gs, a, h, h4 => fun i hi => by
     rw [List.flatten_cons] at hi ⊢
@@ -71,12 +71,12 @@ theorem flat4 {α : Type} {P : Nat → α → Prop} (d : α) : ∀ (gs : List (L
       simpa using this
     · rw [List.length_append] at hi
       have hne : gs ≠ [] := by rintro rfl; simp at hi; omega
-      have h0 : g.length = 4 := by simpa using h4 0 (by simpa using List.length_pos_iff.2 hne)
-      have := flat4 d gs (a + 1) (fun k hk j hj => by
+      have h0 : g.length = 12 := by simpa using h4 0 (by simpa using List.length_pos_iff.2 hne)
+      have := flat12 d gs (a + 1) (fun k hk j hj => by
         have := h (k + 1) (by simpa using hk) j (by simpa using hj)
-        simpa [Nat.add_assoc, Nat.add_comm 1 k] using this) (fun k hk => by simpa using h4 (k + 1) (by simpa using hk)) (i - 4) (by omega)
+        simpa [Nat.add_assoc, Nat.add_comm 1 k] using this) (fun k hk => by simpa using h4 (k + 1) (by simpa using hk)) (i - 12) (by omega)
       rw [List.getD_eq_getElem?_getD, List.getElem?_append_right (by omega), ← List.getD_eq_getElem?_getD, h0]
-      rwa [show 4 * a + i = 4 * (a + 1) + (i - 4) by omega]
+      rwa [show 12 * a + i = 12 * (a + 1) + (i - 12) by omega]
 
 theorem flat_len {α : Type} (f : Nat → Nat) : ∀ (gs : List (List α)) (a : Nat), (∀ g < gs.length, (gs.getD g []).length = f (a + g)) →
     gs.flatten.length = ((List.range' a gs.length).map f).sum
@@ -405,11 +405,37 @@ theorem ftsGuard_in (pos ow idx e : Nat) (nd : Node) (h : InStep1 nd) : Leaves (
   · exact lv_bind (ftsChain_step1 _ _ _ _ _ _ _ _ h) fun _ hm =>
       lv_bind (ftsChain_in _ _ _ _ _ _ _ _ (fun h => absurd h he) fun _ => by omega) fun _ hf => lv_pure ⟨hf, hm⟩
 
-theorem ftsLeaves_in (seed : BitVec 128) (pos r ow : Nat) (tops : List (Node × Node)) (e : Nat) :
-    Leaves (fun L => ∀ x ∈ L, InChain x.1 ∧ InStep1 x.2) (ftsLeavesM seed pos r ow tops e) := by
+def GroupIn (g : List Node) : Prop := ∀ n ∈ g, InChain n
+def RowIn (mg : List (List Node)) : Prop := ∀ g ∈ mg, GroupIn g
+
+theorem group_in (pos r t : Nat) (tp : Node × Node) : Leaves GroupIn (ftsGroupM pos r t tp) := by
+  unfold ftsGroupM
+  split
+  · refine lv_bind (lv_true _) fun hs _ => lv_pure fun x hx => ?_
+    obtain ⟨j, _, rfl⟩ := List.mem_map.mp hx
+    exact inChain_smValue _ j
+  · exact lv_mono (lv_seq' (P := InChain) 0 _ _ fun _ =>
+      lv_bind (lv_true _) fun a _ => lv_pure (Corr.inChain_chainNodeOf a)) fun _ h => h.2
+
+theorem row_in (pos r : Nat) (tops : List (Node × Node)) : Leaves RowIn (ftsMergeRowM pos r tops) := by
+  unfold ftsMergeRowM
+  split
+  · exact lv_mono (lv_seq' [] _ _ fun t => group_in pos r t _) fun _ h => h.2
+  · exact lv_pure fun _ h => by cases h
+
+theorem ftsLeaves_in (seed : BitVec 128) (pos r ow : Nat) (tops : List (Node × Node)) (mg : List (List Node)) (hm : RowIn mg) (e : Nat) :
+    Leaves (fun L => ∀ x ∈ L, InChain x.1 ∧ InStep1 x.2) (ftsLeavesM seed pos r ow tops mg e) := by
   unfold ftsLeavesM
   split
   · exact lv_bind (lv_true _) fun a _ => lv_bind (lv_true _) fun b _ => lv_mono (lv_seq' 0 _ _ fun j => ftsGuard_in _ _ _ _ _ (seed_in _)) fun _ h => h.2
+  split
+  · refine lv_pure fun x hx => ?_
+    obtain ⟨j, _, rfl⟩ := List.mem_map.mp hx
+    have hg : GroupIn (mg.getD (child r ow j) []) := by
+      by_cases hj : child r ow j < mg.length
+      · rw [List.getD_eq_getElem _ _ hj]; exact hm _ (List.getElem_mem hj)
+      · rw [List.getD_eq_default _ _ (by omega)]; exact fun _ h => by cases h
+    exact ⟨getD_in zero_chain hg _, chain_step1 zero_chain⟩
   · exact lv_mono (lv_seq' 0 _ _ fun j => lv_bind (lv_true _) fun a _ => lv_pure ⟨Corr.inChain_chainNodeOf a, chain_step1 zero_chain⟩) fun _ h => h.2
 
 theorem ftsClimbM_succ (pos r ow lf : Nat) (ds : List Nat) (d : Nat) (cur : List Node) : ftsClimbM pos r ow lf ds (d + 1) cur =
@@ -442,9 +468,9 @@ theorem ftsClimb_in (pos r ow lf : Nat) (ds : List Nat) : ∀ d cur, (∀ x ∈ 
         · rw [← List.getElem_eq_getD (h := hi)]; exact (hch.2 _ (List.getElem_mem hi)).2
         · rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega)]; exact zero_chain
 
-theorem ftsOwner_in (seed : BitVec 128) (pos r : Nat) (tops : List (Node × Node)) (lf : Nat) (ds : List Nat) (ow : Nat) :
-    Leaves (fun o => InStep1 o.2.1 ∧ o.2.2.length = roundL r ∧ ∀ x ∈ o.2.2, InChain x) (ftsOwnerM seed pos r tops lf ds ow) := by
-  refine lv_bind (ftsLeaves_in _ _ _ _ _ _) fun L hL => lv_bind (ftsClimb_in _ _ _ _ _ _ _ ?_ ?_) fun o ho => lv_pure ⟨?_, ho⟩
+theorem ftsOwner_in (seed : BitVec 128) (pos r : Nat) (tops : List (Node × Node)) (mg : List (List Node)) (hm : RowIn mg) (lf : Nat) (ds : List Nat) (ow : Nat) :
+    Leaves (fun o => InStep1 o.2.1 ∧ o.2.2.length = roundL r ∧ ∀ x ∈ o.2.2, InChain x) (ftsOwnerM seed pos r tops mg lf ds ow) := by
+  refine lv_bind (ftsLeaves_in _ _ _ _ _ mg hm _) fun L hL => lv_bind (ftsClimb_in _ _ _ _ _ _ _ ?_ ?_) fun o ho => lv_pure ⟨?_, ho⟩
   · intro x hx; obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hx; exact (hL y hy).1
   · rintro rfl; decide
   · change InStep1 (L.getD lf 0).2
@@ -474,7 +500,8 @@ theorem ftsRounds_in (seed : BitVec 128) (gd : GoodDigest) : ∀ n tops, n ≤ 1
     Leaves (fun o => InStep1 o.2.1 ∧ o.2.2.length = eLen n ∧ ∀ x ∈ o.2.2, InChain x) (ftsRoundsM seed gd n tops)
   | 0, _, _ => lv_pure ⟨chain_step1 zero_chain, rfl, fun _ h => by cases h⟩
   | r + 1, tops, hn => by
-    refine lv_bind (lv_seq' ((0, 0), 0, []) _ _ fun ow => ftsOwner_in seed gd.pos.nat r tops (gd.ch.leaf r) (gd.ch.digits r) ow) fun os hos => ?_
+    refine lv_bind (row_in gd.pos.nat r tops) fun mg hm => ?_
+    refine lv_bind (lv_seq' ((0, 0), 0, []) _ _ fun ow => ftsOwner_in seed gd.pos.nat r tops mg hm (gd.ch.leaf r) (gd.ch.digits r) ow) fun os hos => ?_
     have ho : gd.owner r < os.length := hos.1 ▸ gd_owner_lt gd (r := r) (by omega)
     have hq := hos.2 _ (List.getElem_mem ho)
     rw [List.getElem_eq_getD ((0, 0), 0, [])] at hq
@@ -588,7 +615,7 @@ theorem htLeaf_in (l tree lf : Nat) (co ds : List Nat) : Leaves (fun r => InLeaf
   · exact (hcs.2 y hy).2
   · exact (hts.2 y hy).2
 
-theorem grps (l : Nat) (hl : l < 4) : ((List.range' 0 (nGrps l)).map (grpLeaves l)).sum = htN l ∧ ∀ g, g + 1 < nGrps l → grpLeaves l g = 4 := by
+theorem grps (l : Nat) (hl : l < 4) : ((List.range' 0 (nGrps l)).map (grpLeaves l)).sum = htN l ∧ ∀ g, g + 1 < nGrps l → grpLeaves l g = 12 := by
   refine ⟨by interval_cases l <;> decide +kernel, fun g hg => ?_⟩
   unfold nGrps at hg; unfold grpLeaves; omega
 
@@ -596,11 +623,11 @@ theorem htLeaves_in (seed : BitVec 128) (l tree : Nat) (hl : l < 4) (pre : Optio
     Leaves (fun r => r.length = htN l ∧ ∀ i < htN l, InLeaf l (r.getD i (0, [])).1 ∧ ((∀ p, pre = some p → p.lf ≠ i) → ChOk l (r.getD i (0, [])).2))
       (htLeavesM seed l tree pre ds) := by
   have key : ∀ g co, Leaves (fun r : List (Node × List Node) => r.length = grpLeaves l g ∧ ∀ j < grpLeaves l g,
-      InLeaf l (r.getD j (0, [])).1 ∧ ((∀ p, pre = some p → p.lf ≠ 4 * g + j) → ChOk l (r.getD j (0, [])).2))
+      InLeaf l (r.getD j (0, [])).1 ∧ ((∀ p, pre = some p → p.lf ≠ 12 * g + j) → ChOk l (r.getD j (0, [])).2))
       (seqM (fun j => match pre with
-        | some p => if p.lf = 4 * g + j then pure (p.nd, []) else htLeafM l tree (4 * g + j) co ds
-        | none => htLeafM l tree (4 * g + j) co ds) (grpLeaves l g) 0) := fun g co => by
-    refine lv_mono (lv_seq (P := fun j r => InLeaf l r.1 ∧ ((∀ p, pre = some p → p.lf ≠ 4 * g + j) → ChOk l r.2)) (0, []) _ _ fun j _ _ => ?_)
+        | some p => if p.lf = 12 * g + j then pure (p.nd, []) else htLeafM l tree (12 * g + j) co ds
+        | none => htLeafM l tree (12 * g + j) co ds) (grpLeaves l g) 0) := fun g co => by
+    refine lv_mono (lv_seq (P := fun j r => InLeaf l r.1 ∧ ((∀ p, pre = some p → p.lf ≠ 12 * g + j) → ChOk l r.2)) (0, []) _ _ fun j _ _ => ?_)
       fun r hr => ⟨hr.1, fun j hj => by simpa using hr.2 j hj⟩
     cases pre with
     | none => exact lv_mono (htLeaf_in _ _ _ _ _) fun _ h => ⟨h.1, fun _ => h.2⟩
@@ -611,7 +638,7 @@ theorem htLeaves_in (seed : BitVec 128) (l tree : Nat) (hl : l < 4) (pre : Optio
       · exact lv_mono (htLeaf_in _ _ _ _ _) fun _ h => ⟨h.1, fun _ => h.2⟩
   unfold htLeavesM
   refine lv_bind (lv_seq (P := fun g (r : List (Node × List Node)) => r.length = grpLeaves l g ∧ ∀ j < grpLeaves l g,
-    InLeaf l (r.getD j (0, [])).1 ∧ ((∀ p, pre = some p → p.lf ≠ 4 * g + j) → ChOk l (r.getD j (0, [])).2)) [] _ _ fun g _ _ => ?_) fun gs hgs => lv_pure ?_
+    InLeaf l (r.getD j (0, [])).1 ∧ ((∀ p, pre = some p → p.lf ≠ 12 * g + j) → ChOk l (r.getD j (0, [])).2)) [] _ _ fun g _ _ => ?_) fun gs hgs => lv_pure ?_
   · cases pre with
     | none => exact lv_bind (lv_true _) fun co _ => key g co
     | some p =>
@@ -623,7 +650,7 @@ theorem htLeaves_in (seed : BitVec 128) (l tree : Nat) (hl : l < 4) (pre : Optio
     have h1 : gs.flatten.length = htN l := by
       rw [flat_len (grpLeaves l) gs 0 fun g h => by rw [hgs.1] at h; exact (hgs.2 g h).1, hgs.1, hg.1]
     refine ⟨h1, fun i hi => ?_⟩
-    have := flat4 (P := fun i r => InLeaf l r.1 ∧ ((∀ p, pre = some p → p.lf ≠ i) → ChOk l r.2)) (0, []) gs 0
+    have := flat12 (P := fun i r => InLeaf l r.1 ∧ ((∀ p, pre = some p → p.lf ≠ i) → ChOk l r.2)) (0, []) gs 0
       (fun g h j hj => by rw [hgs.1] at h; have := hgs.2 g h; rw [this.1] at hj; simpa using this.2 j hj)
       (fun g h => by rw [hgs.1] at h; rw [(hgs.2 g (by omega)).1, Nat.zero_add]; exact hg.2 g h) i (h1 ▸ hi)
     simpa using this
@@ -712,19 +739,39 @@ theorem tree_in {U : WordFn} (hU : JointFit U) (seed : BitVec 128) (t3 : Scheme.
   rw [← List.getElem_eq_getD (h := by simpa using hi'), List.getElem_map]
   exact hm
 
-theorem top_in (seed : BitVec 128) (t3 : Scheme.Top) (h3 : ∀ x ∈ t3.nds, InLeaf 3 x) (h3' : FitPair (htShape 3) t3.pair) (p : HTPos) (ds : List Nat) : Leaves (Fine t3 p 3) (signTopM seed t3 p ds) := by
+/-- A resumed chain may take zero steps, so every checkpoint used as a start must fit. -/
+def CacheRange (t3 : Scheme.Top) := ∀ lf < htN 3, ∀ c < htL 3, ∀ k < 7,
+  InChain (Sparse.read (t3.cache.getD lf []) c k)
+
+theorem sparseOpen_in (t3 : Scheme.Top) (cache : CacheRange t3) (lf : Nat) (hl : lf < htN 3) (ds : List Nat) :
+    Leaves (ChOk 3) (Sparse.openM lf (t3.cache.getD lf []) ds) := by
+  unfold Sparse.openM
+  refine lv_mono (lv_seq (P := fun _ => InChain) 0 _ _ ?_) ?_
+  · intro j _ hj
+    rw [Nat.zero_add] at hj
+    have h := cache lf hl j hj ((htW 3 - 1 - ds.getD j 0) / 8) (by change (43 - 1 - _)/8 < 7; omega)
+    simp only [Sparse.resumeM]
+    split
+    · exact htChain_in _ _ _ _ _ _ _ h
+    · exact foldChain_in _ _ _ _ _ _ _ _ h
+  · intro xs hx
+    refine ⟨hx.1,fun x he => ?_⟩
+    obtain ⟨i,hi,rfl⟩ := mem_getD (d := 0) he
+    exact hx.2 i (by rw [← hx.1]; exact hi)
+
+theorem top_in (seed : BitVec 128) (t3 : Scheme.Top) (h3 : ∀ x ∈ t3.nds, InLeaf 3 x) (h3' : FitPair (htShape 3) t3.pair) (cache : CacheRange t3) (p : HTPos) (ds : List Nat) : Leaves (Fine t3 p 3) (signTopM seed t3 p ds) := by
   have ha := auth_fit (by decide) (leaf_lt p 3 (by decide)) (fun x hx => (h3 x hx).inMerkle) h3'
-  exact lv_bind (lv_true _) fun co _ => lv_bind (htLeaf_in _ _ _ _ _) fun cs hcs => lv_pure ⟨Nat.one_pos, ha.2.2, hcs.2, ha.1, ha.2.1, fun _ => rfl, auth_head h3 _⟩
+  exact lv_bind (sparseOpen_in t3 cache _ (leaf_lt p 3 (by decide)) ds) fun cs hcs => lv_pure ⟨Nat.one_pos, ha.2.2, hcs, ha.1, ha.2.1, fun _ => rfl, auth_head h3 _⟩
 
 abbrev oZ : LayerOut := ⟨0, 0, [], [], (0, 0)⟩
 
-theorem rest_in {U : WordFn} (hU : JointFit U) (seed : BitVec 128) (t3 : Scheme.Top) (h3 : ∀ x ∈ t3.nds, InLeaf 3 x) (h3' : FitPair (htShape 3) t3.pair) (p : HTPos) : ∀ n l ctr pre ds, l + n = 3 →
+theorem rest_in {U : WordFn} (hU : JointFit U) (seed : BitVec 128) (t3 : Scheme.Top) (h3 : ∀ x ∈ t3.nds, InLeaf 3 x) (h3' : FitPair (htShape 3) t3.pair) (cache : CacheRange t3) (p : HTPos) : ∀ n l ctr pre ds, l + n = 3 →
     ctr < htMaxCtr l → InLeaf l pre.nd ∧ pre.lf = p.leafAt l ^^^ 1 →
     Leaves (fun r => ∀ os, r = .inr os → ∀ j < n + 1, Fine t3 p (l + j) (os.getD j oZ)) (signRestS U seed t3 p n l ctr pre ds)
   | 0, l, _, _, ds, hn, _, _ => by
     obtain rfl : l = 3 := by omega
     rw [signRestS]
-    refine lv_bind (top_in seed t3 h3 h3' p ds) fun o ho => lv_pure ?_
+    refine lv_bind (top_in seed t3 h3 h3' cache p ds) fun o ho => lv_pure ?_
     rintro _ ⟨⟩ j hj
     obtain rfl : j = 0 := by omega
     exact ho
@@ -733,7 +780,7 @@ theorem rest_in {U : WordFn} (hU : JointFit U) (seed : BitVec 128) (t3 : Scheme.
     refine lv_bind (sib_in seed t3 h3 p (l + 1)) fun up hup => lv_bind (tree_in hU seed t3 p (by omega) hp ds hc) fun r hr => ?_
     rcases r with c | ⟨o, d⟩
     · exact lv_pure fun _ h => by cases h
-    refine lv_bind (rest_in hU seed t3 h3 h3' p n (l + 1) 0 up d (by omega) (Nat.one_pos) hup) fun r' hr' => ?_
+    refine lv_bind (rest_in hU seed t3 h3 h3' cache p n (l + 1) 0 up d (by omega) (Nat.one_pos) hup) fun r' hr' => ?_
     rcases r' with k | os
     · exact lv_pure fun _ h => by cases h
     refine lv_pure ?_
@@ -742,23 +789,23 @@ theorem rest_in {U : WordFn} (hU : JointFit U) (seed : BitVec 128) (t3 : Scheme.
     | zero => exact hr o d rfl
     | succ j => have := hr' os rfl j (by omega); rwa [show l + 1 + j = l + (j + 1) by omega] at this
 
-theorem layers_in {U : WordFn} (hU : JointFit U) (seed : BitVec 128) (t3 : Scheme.Top) (h3 : ∀ x ∈ t3.nds, InLeaf 3 x) (h3' : FitPair (htShape 3) t3.pair) (p : HTPos) (msg : Node × Node) :
+theorem layers_in {U : WordFn} (hU : JointFit U) (seed : BitVec 128) (t3 : Scheme.Top) (h3 : ∀ x ∈ t3.nds, InLeaf 3 x) (h3' : FitPair (htShape 3) t3.pair) (cache : CacheRange t3) (p : HTPos) (msg : Node × Node) :
     Leaves (fun r => ∀ os, r = .inr os → ∀ j < 4, Fine t3 p j (os.getD j oZ)) (signLayersS U seed t3 p msg) := by
   rw [signLayersS]
   refine lv_bind (sib_in seed t3 h3 p 0) fun s0 hs => lv_bind (ctr_in p _ _) fun r hr => ?_
   rcases r with _ | ⟨ctr, d0⟩
   · exact lv_pure fun _ h => by cases h
-  · refine lv_mono (rest_in hU seed t3 h3 h3' p 3 0 ctr s0 d0 rfl (hr _ rfl) hs) fun r h os e j hj => ?_
+  · refine lv_mono (rest_in hU seed t3 h3 h3' cache p 3 0 ctr s0 d0 rfl (hr _ rfl) hs) fun r h os e j hj => ?_
     have := h os e j hj
     rwa [Nat.zero_add] at this
 
 /-- The layers of 2,760: the message call of the accepted pair once more, then trees 0 to 2 and layer 3. -/
-theorem layers60_in {U : WordFn} (hU : JointFit U) (seed : BitVec 128) (t3 : Scheme.Top) (h3 : ∀ x ∈ t3.nds, InLeaf 3 x) (h3' : FitPair (htShape 3) t3.pair) (p : HTPos)
+theorem layers60_in {U : WordFn} (hU : JointFit U) (seed : BitVec 128) (t3 : Scheme.Top) (h3 : ∀ x ∈ t3.nds, InLeaf 3 x) (h3' : FitPair (htShape 3) t3.pair) (cache : CacheRange t3) (p : HTPos)
     (s0 : Pre) (d0 : List Nat) (msg : Node × Node) (hs : InLeaf 0 s0.nd ∧ s0.lf = p.leafAt 0 ^^^ 1) :
     Leaves (fun r => ∀ os, r = .inr os → ∀ j < 4, Fine t3 p j (os.getD j oZ)) (signLayers60S U seed t3 p s0 d0 msg) := by
   unfold signLayers60S againS0
   refine lv_bind (lv_bind (lv_true _) fun _ _ => lv_pure (Q := fun _ => True) trivial) fun _ _ => ?_
-  refine lv_mono (rest_in hU seed t3 h3 h3' p 3 0 0 s0 d0 rfl (by decide) hs) fun r h os e j hj => ?_
+  refine lv_mono (rest_in hU seed t3 h3 h3' cache p 3 0 0 s0 d0 rfl (by decide) hs) fun r h os e j hj => ?_
   have := h os e j hj
   rwa [Nat.zero_add] at this
 

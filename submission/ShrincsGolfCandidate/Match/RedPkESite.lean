@@ -1,10 +1,11 @@
+import ShrincsGolfCandidate.Match.PkChain
 import ShrincsGolfCandidate.Match.RedBillDet2
 import ShrincsGolfCandidate.Match.RedPkELaw
 
 /-!
 # Price of a call at a site (`PkESite.lean`)
 
-Package E, B3 of `BillLaw.lean`. `S2795/RedBillMass.lean` and `RedBillSite.lean` at 2,769: radix 144, guard step 1 radix 165, no doubled nodes. The sites
+Package E, B3 of `BillLaw.lean`. `S2795/RedBillMass.lean` and `RedBillSite.lean` at 2,769: with shared merge groups and doubled leaves. The sites
 left are chain steps, merged leaves, inner nodes of an owner and hypertree leaves. None of them needs the surcharge (`site_le`).
 -/
 
@@ -41,19 +42,52 @@ theorem mass_merkle (g : Node) : Pr[fun x : BitVec 256 => merkleNodeOf x = g | (
 
 /-! ### Numbers -/
 
-/-- Guard start; chain start; first guard step; chain value; Merkle node. -/
-noncomputable def nS : ℝ≥0∞ := fr 1 (2 ^ 128)
-noncomputable def nP : ℝ≥0∞ := fr 1 P_F
-noncomputable def n1 : ℝ≥0∞ := fr 1 STEP1_RADIX + fr 1 (2 ^ 185)
-noncomputable def nC : ℝ≥0∞ := fr 1 CHAIN_RADIX + fr 1 (2 ^ 185)
-noncomputable def nM : ℝ≥0∞ := fr 1 MERKLE_RADIX + fr 1 (2 ^ 184)
+/-- Lift the exact conditional grid inequality to the probability scale. -/
+private theorem grid_bound {a b : Nat} (hb : 0 < b) (h : (a : ℚ) / b ≤ SmGrid.nC) :
+    fr a b ≤ nC := by
+  rw [nC, fr_add (by decide) (by decide)]
+  apply fr_le_fr hb.ne' (by decide)
+  have he : SmGrid.nC = ((1 * 2 ^ 185 + CHAIN_RADIX * 1 : Nat) : ℚ) /
+      ((CHAIN_RADIX * 2 ^ 185 : Nat) : ℚ) := by decide +kernel
+  rw [he, div_le_div_iff₀ (Nat.cast_pos.mpr hb) (Nat.cast_pos.mpr (by decide))] at h
+  exact_mod_cast h
 
-theorem cE_eq : cE = fr (2 ^ 59 + 135) (135 * 2 ^ 179) := by
-  have e : Match2769.c = ((2 ^ 59 + 135 : Nat) : ℚ) / ((135 * 2 ^ 179 : Nat) : ℚ) := rfl
-  unfold cE ofQ fr
-  change ENNReal.ofReal ((Match2769.c : ℚ) : ℝ) = _
-  rw [e, Rat.cast_div, ENNReal.ofReal_div_of_pos (by norm_num)]
-  congr 1 <;> · rw [← ENNReal.ofReal_natCast]; congr 1
+/-- A fresh physical answer is reduced modulo M in a shared group. -/
+theorem mergeNodeOf_mass (x : Node) :
+    Pr[fun y : BitVec 256 => mergeNodeOf y = x | $ᵗ BitVec 256] ≤ nC := by
+  refine (S2795.Red.probEvent_uniform_toNat_le 256 (fun a => SmGrid.X a = x.toNat) _
+    (fun y hy => by rw [← hy, mergeNodeOf_toNat]; rfl)).trans ?_
+  apply grid_bound (by decide)
+  exact (SmGrid.fresh_mass (SmGrid.modM_mass x.toNat)).trans (by decide +kernel)
+
+attribute [local irreducible] SmGrid.given
+
+open Classical in
+/-- Joint posterior for an arbitrary test of all five raw answers and all eight labels. -/
+theorem group_joint (sd : List GoodDigest) (sw : Words) (w0 : Plant) (g : MergeGroup)
+    (closed : ∀ j, ¬ RawVisible sd sw (g.site j)) (A : SmGrid.Raw → (Fin 8 → Node) → Prop) :
+    Pr[fun w => A (groupRaw g w) (fun j => labelNode w.vals (.inr (g.site j))) | rem sd sw w0] =
+      fr ((groupGiven sd sw w0 g).filter fun r =>
+        A r (fun j => BitVec.ofNat 129 (SmGrid.output r j).val)).card (groupGiven sd sw w0 g).card := by
+  simp_rw [group_value]
+  exact group_law sd sw w0 g closed (fun r => A r (fun j => BitVec.ofNat 129 (SmGrid.output r j).val))
+
+/-- Applies equally to a physical label and to a label synthesized from two answers. -/
+theorem group_hidden (sd : List GoodDigest) (sw : Words) (w0 : Plant)
+    (g : MergeGroup) (i : Fin 8) (hi : ¬ Disclosed sd sw (.inr (g.site i))) (x : Node) :
+    Pr[fun w => labelNode w.vals (.inr (g.site i)) = x | rem sd sw w0] ≤ nC := by
+  by_cases hx : ∃ v : SmGrid.Node, BitVec.ofNat 129 v.val = x
+  · obtain ⟨v, rfl⟩ := hx
+    have hc := group_closed sd sw g i hi
+    have hn : i ∉ groupShown sd sw g := fun h => hi ((mem_groupShown g i).mp h)
+    refine (probEvent_mono fun w _ hw => ?_).trans
+      ((group_law sd sw w0 g hc (fun r => SmGrid.output r i = v)).trans_le ?_)
+    · rw [group_value] at hw
+      exact grid_node_inj hw
+    · exact grid_bound (SmGrid.given_pos (groupShown sd sw g) (SmGrid.output (groupRaw g w0)))
+        (SmGrid.group_hidden_le_nC _ _ i hn v)
+  · rw [probEvent_eq_zero_iff.mpr fun w _ hw => hx ⟨_, (group_value g w i).symm.trans hw⟩]
+    exact bot_le
 
 theorem chain_chain : nC + nC ≤ cE := by
   rw [cE_eq]; unfold nC
@@ -125,7 +159,12 @@ noncomputable def labMass : Label → ℝ≥0∞
 theorem mass_site (s : Site) (g : Node) : Pr[fun x : BitVec 256 => siteRed s x = g | ($ᵗ BitVec 256)] ≤ siteMass s := by
   cases s with
   | bgsGuard _ _ _ st => simp only [siteRed, siteMass]; split_ifs; exacts [mass_step1 g, mass_chain g]
-  | bgsMerge | bgsEdge | bgsNode | htF => exact mass_chain g
+  | bgsMerge =>
+    simp only [siteRed, siteMass]
+    split_ifs
+    · exact mergeNodeOf_mass g
+    · exact mass_chain g
+  | bgsEdge | bgsNode | htF => exact mass_chain g
   | htLeaf l _ _ =>
     simp only [siteRed, siteMass]
     by_cases hd : DBL l.val = true
@@ -152,7 +191,15 @@ theorem label_hidden (hk : SkipOk sw) {u : Label} (hu : ¬ Disclosed sd sw u) (x
   rcases u with (g | c) | s
   · exact guard_hidden hu x
   · exact start_hidden hk hu x
-  · exact site_hidden hu (A := fun z => siteRed s z = x) (mass_site s x)
+  · cases hp : s.shared with
+    | false =>
+      simp only [label_plain _ hp]
+      exact site_hidden_plain sd sw w0 hp hu (A := fun z => siteRed s z = x) (mass_site s x)
+    | true =>
+      obtain ⟨i, hi⟩ := s.shared_index hp
+      generalize s.group hp = g at hi
+      subst s
+      exact group_hidden sd sw w0 g i hu x
 
 /-! ### A call at a site -/
 
@@ -186,6 +233,37 @@ theorem match_one (hk : SkipOk sw) {s : Site} (xs : List Node) {u : Label} (hu :
   · refine (probEvent_mono fun w _ h => ?_).trans (label_hidden hk hd g)
     have := h.2 i u hi hd; rw [hx] at this; exact (Option.some.inj this).symm
 
+/-- Shared merge labels occur only as the sole input of an edge step. -/
+private theorem parent_plain {s a b : Site} (ha : (.inr a : Label) ∈ parents s)
+    (hb : (.inr b : Label) ∈ parents s) (hne : a ≠ b) : a.shared = false := by
+  have chain (l t f c k hk) (he : (.inr a : Label) = chainLabel l t f c k hk) :
+      a.shared = false := by
+    cases k <;> cases he
+    rfl
+  cases s with
+  | bgsGuard | bgsEdge =>
+    exact (hne (Sum.inr.inj ((List.mem_singleton.mp ha).trans
+      (List.mem_singleton.mp hb).symm))).elim
+  | bgsMerge | bgsNode =>
+    simp only [parents, topEdge, edgeEnd, List.mem_cons, List.not_mem_nil, or_false,
+      Sum.inr.injEq] at ha
+    rcases ha with rfl | rfl <;> rfl
+  | htLeaf =>
+    obtain ⟨_, _, he⟩ := List.mem_map.mp ha
+    exact chain _ _ _ _ _ _ he.symm
+  | htF =>
+    rw [parents, List.mem_cons] at ha
+    rcases ha with ha | ha
+    · exact chain _ _ _ _ _ _ ha
+    split at ha
+    · contradiction
+    rw [foldEnds, List.mem_cons] at ha
+    rcases ha with ha | ha
+    · exact chain _ _ _ _ _ _ ha
+    split at ha
+    · exact chain _ _ _ _ _ _ (List.mem_singleton.mp ha)
+    · contradiction
+
 /-- Two hidden inputs are guessed. -/
 theorem match_two {s : Site} (xs : List Node) {i j : Nat} {a b : Site} (hi : (parents s)[i]? = some (.inr a)) (hj : (parents s)[j]? = some (.inr b))
     (hne : a ≠ b) (ha : ¬ Disclosed sd sw (.inr a)) (hb : ¬ Disclosed sd sw (.inr b)) :
@@ -194,10 +272,12 @@ theorem match_two {s : Site} (xs : List Node) {i j : Nat} {a b : Site} (hi : (pa
   · rw [probEvent_eq_zero_iff.2 fun w _ h => by have := h.2 i _ hi ha; rw [hx] at this; cases this]; exact bot_le
   rcases hy : xs[j]? with _ | g'
   · rw [probEvent_eq_zero_iff.2 fun w _ h => by have := h.2 j _ hj hb; rw [hy] at this; cases this]; exact bot_le
-  refine (probEvent_mono fun w _ h => ?_).trans (sites_hidden hne ha hb (A := fun z => siteRed a z = g) (B := fun z => siteRed b z = g')
+  have pa := parent_plain (List.mem_of_getElem? hi) (List.mem_of_getElem? hj) hne
+  have pb := parent_plain (List.mem_of_getElem? hj) (List.mem_of_getElem? hi) hne.symm
+  refine (probEvent_mono fun w _ h => ?_).trans (sites_hidden_plain sd sw w0 pa pb hne ha hb (A := fun z => siteRed a z = g) (B := fun z => siteRed b z = g')
     (mass_site a g) (mass_site b g'))
   have h1 := h.2 i _ hi ha; have h2 := h.2 j _ hj hb
-  rw [hx] at h1; rw [hy] at h2
+  rw [hx, label_plain _ pa] at h1; rw [hy, label_plain _ pb] at h2
   exact ⟨(Option.some.inj h1).symm, (Option.some.inj h2).symm⟩
 
 /-- **Second preimage**: all inputs are disclosed. -/
@@ -266,7 +346,9 @@ theorem price_leaf (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (xs :
   have a := hn ⟨foldA l.val + 0, by omega⟩
   have b := hn ⟨foldA l.val + 1, by omega⟩
   rw [endLabel_eq] at a b k0 k1
-  refine (probEvent_mono fun w _ h => ?_).trans (sites_hidden (fun e => ?_) a b (A := fun z => chainNodeOf z = g) (B := fun z => chainNodeOf z = g')
+  refine (probEvent_mono fun w _ h => ?_).trans (sites_hidden_plain sd sw w0
+    (s := .htF l tree lf _ _) (t := .htF l tree lf _ _) rfl rfl (fun e => ?_) a b
+    (A := fun z => chainNodeOf z = g) (B := fun z => chainNodeOf z = g')
     (mass_chain g) (mass_chain g'))
   · have h1 := h.2 0 _ k0 a; have h2 := h.2 1 _ k1 b
     rw [hx] at h1; rw [hy] at h2
@@ -310,3 +392,18 @@ theorem site_price (raw : CtrTab) (hk : SkipOk sw) (_hc : SignedConsistent sd sw
     price raw sd sw w0 q + repCost q ≤ cE + cE * surcharge sd := (site_price_le raw hk h).trans le_self_add
 
 end ShrincsGolfCandidate.S2769.Red.PkE
+
+namespace ShrincsGolfCandidate.S2769.Red
+
+open OracleComp OracleSpec OracleComp.EvalDist
+open scoped ENNReal
+
+export PkE (site_hidden_plain sites_hidden_plain group_joint group_hidden)
+
+/-- Explicit parameters for the disclosure interface. Package E keeps its implicit arguments. -/
+protected theorem label_hidden (sd : List GoodDigest) (sw : Words) (w0 : Plant)
+    (hk : SkipOk sw) {u : Label} (hu : ¬ Disclosed sd sw u) (x : Node) :
+    Pr[fun w => labelNode w.vals u = x | rem sd sw w0] ≤ PkE.labMass u :=
+  PkE.label_hidden hk hu x
+
+end ShrincsGolfCandidate.S2769.Red

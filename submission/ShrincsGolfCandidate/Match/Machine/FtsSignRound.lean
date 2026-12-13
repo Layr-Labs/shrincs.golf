@@ -11,6 +11,7 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+open ShrincsGolfCandidate.S2769.Machine.SgVm ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2769.Machine.HybridSafe
 
 set_option maxRecDepth 8000
 
@@ -91,6 +92,7 @@ structure OwEnv (s : MachineState) (seed : BitVec 128) (gd : GoodDigest) (r src 
   ds : FDigs s r (gd.ch.digits r)
   tp : r = 14 ∨ tops.length = nOwners gd.pos.U (r + 1) ∧ TopsAt s src tops
   sp : StackOK s 144
+  hvm : VM_HI + 144 ≤ (s.getReg .x2).toNat
   hi : (s.getReg .x2).toNat ≤ RODATA_LO
   h8 : s.getReg .x8 = BitVec.ofNat 64 src
   h9 : s.getReg .x9 = BitVec.ofNat 64 dst
@@ -134,7 +136,7 @@ theorem OwEnv.next {s t : MachineState} {seed : BitVec 128} {gd : GoodDigest} {r
   have g2 := hg .x2 (by decide)
   have far : ∀ n w, n + w < 0x1000 ∨ 0x1060 ≤ n → n + w < 0x2000 ∨ 0x5c600 ≤ n → n + w < lo ∨ hi ≤ n → n + w < 0x200000 →
       ∀ x ∈ owR a r lo hi (s.getReg .x2).toNat, n + w < x.1 ∨ x.2 ≤ n := fun n w a b c d => owR_far hr a b c (by omega)
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro l u i hi j hj
     exact node_frame hm (by omega) (far _ 16 (by omega) (by omega) (by omega) (by omega)) (h.row l u i hi j hj)
   · refine ro_frame hm (fun n hn => ?_) h.ro
@@ -149,6 +151,7 @@ theorem OwEnv.next {s t : MachineState} {seed : BitVec 128} {gd : GoodDigest} {r
   · refine h.tp.imp id fun ⟨a, b⟩ => ⟨a, tops_frame hm (by omega) ?_ (fun n hn hn' => far n 16 (by omega) (by omega) (by omega) (by omega)) b⟩
     rw [a]; exact (nOwners_cap gd.pos (r + 1)).1
   · exact ⟨by rw [g2]; exact h.sp.1, by rw [g2]; exact e2, by rw [g2]; exact e3⟩
+  · rw [g2]; exact h.hvm
   · rw [g2]; exact h.hi
   all_goals rw [hg _ (by decide)]
   exacts [h.h8, h.h9, h.h18, h.h19, h.h21, h.h22, h.h23]

@@ -34,7 +34,7 @@ set_option maxHeartbeats 800000
 def coldSlot (i : Nat) : Bool :=
   decide (i < 93) || decide (131 ≤ i ∧ i < 193) || decide (195 ≤ i ∧ i < 202) ||
   decide (956 ≤ i ∧ i < 962) || decide (1343 ≤ i ∧ i < 1361) ||
-  decide (1444 ≤ i ∧ i < 1546) || decide (1563 ≤ i ∧ i < 1588) || decide (1610 ≤ i ∧ i < 1699) || decide (2065 ≤ i ∧ i < 2149) ||
+  decide (1444 ≤ i ∧ i < 1546) || decide (1563 ≤ i ∧ i < 1588) || decide (1610 ≤ i ∧ i < 1699) || decide (1964 ≤ i ∧ i < 2065) || decide (2065 ≤ i ∧ i < 2149) ||
   decide (2185 ≤ i ∧ i < 2344) || decide (2387 ≤ i ∧ i < 2453) || decide (2458 ≤ i ∧ i < 2704) ||
   decide (2791 ≤ i ∧ i < 2804) || decide (2899 ≤ i ∧ i < 2950) ||
   decide (3017 ≤ i ∧ i < 3122) || decide (3401 ≤ i ∧ i < 3567)
@@ -66,7 +66,7 @@ def coldPCBool (pc : Word) : Bool :=
   let n := pc.toNat
   let idx := (n - 0x1000) / 4
   decide (0x1000 ≤ n) && decide (n % 4 = 0) && decide (idx < 3567) &&
-  decide (idx ≠ 93) && decide (idx ≠ 94) && decide (idx ≠ 95) &&
+  decide (idx ≠ 93) && decide (idx ≠ 94) && decide (idx ≠ 95) && decide (idx ≠ 2002) &&
   (sgHotTarget idx).isNone &&
   coldSlot idx
 
@@ -82,13 +82,14 @@ theorem coldRangeBool_spec {pc : Word} {n : Nat} (h : coldRangeBool pc n = true)
 
 theorem ColdPC.unpack {pc : Word} (h : ColdPC pc) :
     0x1000 ≤ pc.toNat ∧ pc.toNat % 4 = 0 ∧ (pc.toNat - 0x1000) / 4 < 3567 ∧
-    ((pc.toNat - 0x1000) / 4 ≠ 93 ∧ (pc.toNat - 0x1000) / 4 ≠ 94 ∧ (pc.toNat - 0x1000) / 4 ≠ 95) ∧
+    ((pc.toNat - 0x1000) / 4 ≠ 93 ∧ (pc.toNat - 0x1000) / 4 ≠ 94 ∧
+      (pc.toNat - 0x1000) / 4 ≠ 95 ∧ (pc.toNat - 0x1000) / 4 ≠ 2002) ∧
     (∃ u, sgUopsOpt[(pc.toNat - 0x1000) / 4]? = some (some u) ∧
       sgHotTarget ((pc.toNat - 0x1000) / 4) = none) := by
   unfold ColdPC coldPCBool at h
   simp only [Bool.and_eq_true, decide_eq_true_eq, Option.isNone_iff_eq_none] at h
-  obtain ⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h55⟩, h56⟩, h57⟩, hhot⟩, hu⟩ := h
-  refine ⟨h1, h2, h3, ⟨h55, h56, h57⟩, ?_⟩
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h55⟩, h56⟩, h57⟩, h2002⟩, hhot⟩, hu⟩ := h
+  refine ⟨h1, h2, h3, ⟨h55, h56, h57, h2002⟩, ?_⟩
   obtain ⟨u, hu'⟩ := slotsOk_lookup sgUopsOpt 0 ((pc.toNat - 0x1000) / 4)
     slots_ok.1 (by rw [slots_ok.2]; exact h3) (by rw [Nat.zero_add]; exact hu)
   exact ⟨u, hu', hhot⟩
@@ -230,6 +231,27 @@ theorem emu_sg_stub_95 {h g : MachineState} (hm : SgHostMatches h g) (hpc : g.pc
     sg_step_vm_wb (Or.inl rfl) (h := h1) hm rfl hd_s0 hd_s1 h1_s2 hd_s4 hd_s2 hd_t3 hd_mem
   have hx0 : g.setReg .x0 (g.pc + 4#64) = g := by cases g; simp [MachineState.setReg]
   rw [hx0] at hm'
+  exact ⟨h', kd + 2 + kwb, by omega, (std.trans st_jal).trans stwb, hm'⟩
+
+/-- Stub slot 2002 (`0x2f48`): `jal x1, 0x436c` -> sets `x1 := 0x2f4c`, `pc := 0x436c`. -/
+theorem emu_sg_stub_2002 {h g : MachineState} (hm : SgHostMatches h g) (hpc : g.pc = 0x2f48#64) :
+    ∃ h' k, k ≤ 27 ∧ Steps emuSignImage h k k h' ∧
+      SgHostMatches h' ((g.setReg .x1 0x2f4c#64).setPC 0x436c#64) := by
+  have hu : sgUopsOpt[2002]? = some (some 0x000031900000f800#64) := by decide +kernel
+  obtain ⟨hd, kd, hkd, std, hd_pc, hd_s0, hd_s1, hd_s2, hd_s4,
+          _, _, _, hd_t3, hd_t6, _, hd_mem⟩ :=
+    sg_step_fetch_disp (Or.inl rfl) (rd := .x1) (rs1 := .x0) (rs2 := .x0) hm
+      (by rw [hpc]; decide) (by decide) hu (by decide) (by decide) (by decide)
+  have hd_pc' : hd.pc = SG_PV 119 := hd_pc.trans (by decide)
+  have st_jal := sgVmBlk b_sg_h_jal (by decide) hd hd_pc' trivial
+  set h1 := b_sg_h_jal.res.toState hd
+  have h1_s2 : h1.getReg .x18 = 0x436c#64 := by
+    change hd.getReg .x20 + hd.getReg .x31 = 0x436c#64
+    rw [hd_s4, hd_t6]; decide
+  have h1_a0 : h1.getReg .x10 = 0x2f4c#64 := by
+    change hd.getReg .x18 = 0x2f4c#64; rw [hd_s2, hpc]; decide
+  obtain ⟨h', kwb, hkwb, stwb, hm', _, _⟩ :=
+    sg_step_vm_wb (Or.inl rfl) (h := h1) hm rfl hd_s0 hd_s1 h1_s2 hd_s4 h1_a0 hd_t3 hd_mem
   exact ⟨h', kd + 2 + kwb, by omega, (std.trans st_jal).trans stwb, hm'⟩
 
 /-! ### Direct Hybrid Simulation (`HybRun`) on `emuSignImage` -/
@@ -557,6 +579,15 @@ theorem HybRun.of_stub_95 {g : MachineState} (hpc : g.pc = 0x117c#64) :
         c.steps ≤ 27 ∧ c.cycles ≤ 27 ∧ c.blocks = 0 ∧ c.calls = 0) :=
   fun h hm => by
     obtain ⟨h', k, hk, st, hm'⟩ := emu_sg_stub_95 hm hpc
+    exact (SimRun.of_steps st).conseq hk fun h'' _ c ⟨h1, h2⟩ _ => by
+      subst h1 h2; exact ⟨_, hm', rfl, hk, hk, rfl, rfl⟩
+
+theorem HybRun.of_stub_2002 {g : MachineState} (hpc : g.pc = 0x2f48#64) :
+    HybRun g (pure ()) 27
+      (fun u _ c => u = (g.setReg .x1 0x2f4c#64).setPC 0x436c#64 ∧
+        c.steps ≤ 27 ∧ c.cycles ≤ 27 ∧ c.blocks = 0 ∧ c.calls = 0) :=
+  fun h hm => by
+    obtain ⟨h', k, hk, st, hm'⟩ := emu_sg_stub_2002 hm hpc
     exact (SimRun.of_steps st).conseq hk fun h'' _ c ⟨h1, h2⟩ _ => by
       subst h1 h2; exact ⟨_, hm', rfl, hk, hk, rfl, rfl⟩
 

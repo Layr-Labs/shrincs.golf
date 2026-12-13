@@ -326,10 +326,10 @@ def Pre0SpecHyb : Prop :=
   ∀ (s : MachineState) (seed : BitVec 128) (t3 : Scheme.Top) (gd : GoodDigest), s.pc = SG_PC_hs_pre0 → RodataAt s → MsTabs s → DigestInMem s gd → SkSeedInMem s seed →
     (∀ l < 4, DpInMem s (dpA l) (htW l) (htV l)) → StackMS s 320 → VM_HI + 320 ≤ (s.getReg .x2).toNat → (s.getReg .x2).toNat ≤ RO_MS →
     HybRun s (do let s0 ← sibM seed t3 gd.pos 0; let f ← ftsOfferU fullUP seed gd s0.nd; pure (s0, f))
-      (PRE_CYC_HYB + 90000000 + msCyc 4 + MS_CB_EXTRA + PC_NAT * mTop 4 + (PRE_BL + BG_BL)) (fun t r c =>
+      (PRE_CYC_HYB + 95000000 + msCyc 4 + MS_CB_EXTRA + PC_NAT * mTop 4 + (PRE_BL + BG_BL)) (fun t r c =>
       Ret s t callerClob [(0x1000, 0x1060), (0x1240, 0x1310), (0x1360, 0x1378), (0x1600, 0x1780), (0x3600, 0x38d0), (0x1a40, 0x1a48), (slotA 0, slotA 47), (mnodeA 0, mnodeA gd.pos.uLog),
         (0x4000, 0x41a0), (0x4500, 0x4540), (0x6400, 0x6728), (ADDR_UB, ADDR_UB + 0xb8), (0x5c200, 0x5c600), (0xa0000, 0xd0100), (MS_STATE, MS_TAB_END), stk s 320] ∧
-      Cost c (PRE_CYC_HYB + 90000000 + msCyc 4 + MS_CB_EXTRA + PC_NAT * mTop 4) (PRE_BL + BG_BL) ∧
+      Cost c (PRE_CYC_HYB + 95000000 + msCyc 4 + MS_CB_EXTRA + PC_NAT * mTop 4) (PRE_BL + BG_BL) ∧
       r.1.lf = gd.pos.leafAt 0 ^^^ 1 ∧ InLeaf 0 r.1.nd ∧ NodeAt t ADDR_AUTH0 r.1.nd ∧ CoefAt t 0x6400#64 r.1.coefs ∧
       match r.2 with
       | none => t.getReg .x16 = 0#64
@@ -368,7 +368,7 @@ theorem pre0_spec_hyb : Pre0SpecHyb := by
     I3.seed b10 b11 b12 b13 ((r3 _ (by decide)).trans a14)
   rw [sib0_eq]
   have hPre1 : ColdSteps s 23 26 u3 := ((s0.trans s1).trans s2).trans s3
-  refine hsrun hPre1 (m := (42 + 210000 + 18) + (29 * 10 + ((42 + 58000 + 18) + (29 * 676 + (42 + (1 + (90000000 + msCyc 4 + (MS_CB_EXTRA + PC_NAT * mTop 4) + BG_BL) + 4) + 18)))))
+  refine hsrun hPre1 (m := (42 + 210000 + 18) + (29 * 10 + ((42 + 58000 + 18) + (29 * 676 + (95000000 + msCyc 4 + (MS_CB_EXTRA + PC_NAT * mTop 4) + BG_BL)))))
     (hsbind C (fun v1 co c1 ⟨⟨pv1, rv1, mv1⟩, hco, _, k1⟩ => ?_) le_rfl)
     (by clear * -; generalize msCyc 4 = X1; generalize PC_NAT * mTop 4 = X2; generalize BG_BL = X3; unfold PRE_CYC_HYB PRE_BL MS_CB_EXTRA; omega)
   rw [r3 _ (by decide), a1, ret_pP (by decide)] at pv1
@@ -384,7 +384,7 @@ theorem pre0_spec_hyb : Pre0SpecHyb := by
     (coef_frame (a := 0x6400) (rs := []) (fun a _ => m4 a) hco (by decide) (by simp))
     (fun c => by simp only [List.getD_eq_getElem?_getD, List.getElem?_nil, Option.getD_none]; decide)
     (Or.inl rfl) (by unfold StackOK; rw [x2v2]; omega) (by rw [x2v2]; omega) c10 c11 c12 c13 c14 c15 c16
-  refine hsrun s4 (m := (42 + 58000 + 18) + (29 * 676 + (42 + (1 + (90000000 + msCyc 4 + (MS_CB_EXTRA + PC_NAT * mTop 4) + BG_BL) + 4) + 18)))
+  refine hsrun s4 (m := (42 + 58000 + 18) + (29 * 676 + (95000000 + msCyc 4 + (MS_CB_EXTRA + PC_NAT * mTop 4) + BG_BL)))
     (hsbind L (fun v3 x c2 ⟨⟨pv3, rv3, mv3⟩, hn3, hm3, _, k2⟩ => ?_) le_rfl) le_rfl
   obtain ⟨nd, mid⟩ := x
   rw [c1x, ret_pP (by decide)] at pv3
@@ -433,7 +433,7 @@ theorem pre0_spec_hyb : Pre0SpecHyb := by
     ⟨by rw [x2v9N]; omega, by rw [x2v9N]; omega, by rw [x2v9N]; omega⟩ (by rw [x2v9N]; omega) (by rw [x2v9N]; omega)
   have hPre3 : ColdSteps v3 (4 + 2 + k + 10 + 5 + 7) (4 + 2 + cy + 10 + 5 + 7) v9 :=
     ((((s5.trans s6).trans s7).trans s8).trans s9).trans s10
-  refine hsrun hPre3 (m := 42 + (1 + (90000000 + msCyc 4 + (MS_CB_EXTRA + PC_NAT * mTop 4) + BG_BL) + 4) + 18)
+  refine hsrun hPre3 (m := 95000000 + msCyc 4 + (MS_CB_EXTRA + PC_NAT * mTop 4) + BG_BL)
     ((B.map (fun f => ((⟨gd.pos.leafAt 0 ^^^ 1, co, nd⟩ : Pre), f))).conseq le_rfl ?_)
     (Nat.add_le_add_right (Nat.mul_le_mul_left 29 (by omega)) _)
   rintro t r c ⟨f, ⟨⟨pt, rt, mt⟩, kt, hv⟩, rfl⟩ _ c3 _ hc3c hc3b _ c2a _ hc2ac hc2ab _ c1a _ hc1ac hc1ab _
@@ -462,7 +462,7 @@ theorem pre0_spec_hyb : Pre0SpecHyb := by
       rw [r10 r hx', RL r (by simp only [Lc, List.mem_append]; exact fun h => h.elim hr hx)]
   have tF : ∀ a : Word, (∀ rng ∈ [(0x1000, 0x1060), (0x1240, 0x1310), (0x1a40, 0x1a48), (slotA 0, slotA 47), (mnodeA 0, mnodeA gd.pos.uLog), (0x4500, 0x4540),
       (ADDR_UB, ADDR_UB + 0xb8), (0x5c200, 0x5c600), (0xa0000, 0xd0100), (MS_STATE, MS_TAB_END), (F + 48 - 272, F + 48)], a.toNat < rng.1 ∨ rng.2 ≤ a.toNat) →
-      t.getMem a = v9.getMem a := fun a ha => mt a (by simp only [stk, x2v9N]; exact ha)
+      t.getMem a = v9.getMem a := fun a ha => mt a (by simp only [FtsSignP.outR, stk, x2v9N]; exact ha)
   have MC : MemEqOutside [(4096, 4192), (0x1600, 0x1780), (0x3600, 0x38d0), (F - 160, F), (4960, 4984), (ADDR_UB, ADDR_UB + 152)] v1 v8 := fun a ha => by
     simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at ha
     rw [m9 a (by rng; omega), m8 a (by rng; omega), m7, m6, m5 a (by rng; omega), mv3 a (by rng; omega), m4]

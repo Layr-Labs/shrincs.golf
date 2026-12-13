@@ -108,10 +108,11 @@ theorem foldBuf_nat : FoldBuf emuSignImage NAT_PC_fold_buf :=
   foldBuf_of codeAt_NAT_fold_buf
 
 private theorem mulmodC_eq_CODE : mulmodC = CODE_mulmod := by decide +kernel
+private theorem coefsC_eq_CODE : nativeCoefs = NAT_CODE_coefs := by decide +kernel
 
 theorem fieldAt_nat : FieldAt emuSignImage NAT_PC_mulmod :=
   ⟨mulmodC_eq_CODE ▸ codeAt_NAT_mulmod,
-   codeAt_NAT_coefs,
+   coefsC_eq_CODE ▸ (show NAT_PC_mulmod + FIELD_coefs = NAT_PC_coefs from by decide) ▸ codeAt_NAT_coefs,
    rfl, codeAt_NAT_saveTen, codeAt_NAT_ht_leaf.piece 3 10 (by decide), codeAt_NAT_bbo.piece 39 12 (by decide),
    by simpa only [show NAT_PC_mulmod + FIELD_poly_at = NAT_PC_poly_at from by decide] using codeAt_NAT_poly_at⟩
 

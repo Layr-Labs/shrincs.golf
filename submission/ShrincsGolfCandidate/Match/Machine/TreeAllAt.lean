@@ -20,11 +20,11 @@ theorem treeAt_SG : TreeLayout SgVm.emuSignImage entSG SgVm.NAT_PC_open_pad := �
   (by
     have h := SgVm.codeAt_NAT_ht_leaf.piece 34 18 (by decide +kernel)
     exact h),
-  ⟨0x7cd000ef#32, _, SgVm.codeAt_NAT_ht_leaf.piece 52 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0x7c9000ef#32, _, SgVm.codeAt_NAT_ht_leaf.piece 52 1 (by decide +kernel), rfl, by decide⟩,
   (by
     have h := SgVm.codeAt_NAT_ht_leaf.piece 53 10 (by decide +kernel)
     exact h),
-  ⟨0x7a1000ef#32, _, SgVm.codeAt_NAT_ht_leaf.piece 63 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0x79d000ef#32, _, SgVm.codeAt_NAT_ht_leaf.piece 63 1 (by decide +kernel), rfl, by decide⟩,
   (by
     have h := SgVm.codeAt_NAT_ht_leaf.piece 64 5 (by decide +kernel)
     exact h),

@@ -697,13 +697,13 @@ theorem nodes_run {o : Own} (ok : o.Ok) {d : Nat} {ends : List Node} (hpc : s.pc
     exact ⟨hl, by simpa using h1, h3, h4⟩
 
 bbo_block glJump 115 1
-shrincs_block glTest := symRun {} ((NAT_CODE_sg_sm.drop 229).take 3) 0x36f8#64 40
-shrincs_block glRead := symRun {} ((NAT_CODE_sg_sm.drop 232).take 10) 0x3704#64 40
+shrincs_block glTest := symRun {} ((NAT_CODE_sg_sm.drop 229).take 3) 0x36f4#64 40
+shrincs_block glRead := symRun {} ((NAT_CODE_sg_sm.drop 232).take 10) 0x3700#64 40
 
 theorem gl_dispatch {r bc x : Nat} (hpc : s.pc = pcO 115) (hr : r < 14)
     (h8 : s.getReg .x8 = BitVec.ofNat 64 r) (h23 : s.getReg .x23 = BitVec.ofNat 64 bc)
     (h24 : s.getReg .x24 = BitVec.ofNat 64 x) :
-    ∃ t, Steps emuSignImage s 4 4 t ∧ t.pc = (if 2 ≤ r then 0x3704#64 else pcO 116) ∧
+    ∃ t, Steps emuSignImage s 4 4 t ∧ t.pc = (if 2 ≤ r then 0x3700#64 else pcO 116) ∧
       t.getReg .x5 = BitVec.ofNat 64 (bc + x) ∧ Fr callerClob [] s t := by
   have st := blk glJump (by decide) hpc trivial
   have st' := symRun_sound glTest (CodeAt.sub codeAt_NAT_sg_sm 229 3 (by decide)) _ (show (glJump.res.toState s).pc = _ from rfl) trivial

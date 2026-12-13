@@ -364,7 +364,7 @@ theorem foundU (J : GJ T U c β N k tl tr) {s : MachineState} (hpc : s.pc = ad b
   have h0 := hT.tip0
   have g1 := J.g.nums
   obtain ⟨n, hA, -⟩ := hA
-  have hs0 : CodeAt emuSignImage (ad bS 0) CODE_ms_search := by simpa [ad] using SgVm.codeAt_NAT_ms_search
+  have hs0 : CodeAt emuSignImage (ad bS 0) SgVm.NAT_CODE_ms_search := by simpa [ad] using SgVm.codeAt_NAT_ms_search
   obtain ⟨t1, a1, p1, r1, K1, M1⟩ := S2795.Machine.TreeT.call_step (callAt (i := 0) hs0 56 573 0x015000ef#32 _ rfl rfl (by decide) (by decide)) s (by rw [hpc])
   have k1 : ∀ r, r ≠ .x1 → t1.getReg r = s.getReg r := fun r hr => K1 r (by simpa using hr)
   obtain ⟨t2, R2, x10, x11, p2, K2, M2⟩ := pair_spec srAtU hT t1 1 st p q p1 le_rfl (by omega) ((k1 _ (by decide)).trans hA.2.1) ((M1 _).trans hw) (by
@@ -576,7 +576,7 @@ theorem msU_of (h2 : U2Spec emuSignImage NAT_PC_ms_search NAT_PC_u2_root ufP) : 
     ⟨⟨hT, ⟨P.w0.2.1, P.w0.2.2⟩, ⟨⟨by dsimp only; omega, by dsimp only; omega⟩, by dsimp only; omega, by dsimp only; omega, by dsimp only; omega⟩, by omega, by dsimp only; omega, by omega, by omega⟩,
       hLim, by omega, f, fun v w => by simp only [upCtx, if_true], hfl⟩
   have e := Wk.wAll_eq hT 206 f
-  obtain ⟨s1, b1, E1, a8, a9, a24, S1, z1, z2, o1⟩ := entryS SgVm.codeAt_NAT_ms_search hT (hpc.trans (BitVec.add_zero _).symm) P
+  obtain ⟨s1, b1, E1, a8, a9, a24, S1, z1, z2, o1⟩ := SavedEntry.entryS SgVm.codeAt_NAT_ms_search hT (hpc.trans (BitVec.add_zero _).symm) P
   have kp : ∀ x, (x < 0x110000 ∨ 0xfd0000 ≤ x ∧ x < 0xfd8208 ∨ T.F + 112 ≤ x ∧ x < 2 ^ 24) → gm s1 x = gm s x := fun x hx => out_at o1 (by omega) (by have hTE : srTabHi = 0xdd3000 := rfl; simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]; omega)
   have fx : UFix ⟨l + 1, tn, lf, cr, m.toNat⟩ s := ⟨hub.hdr, hub.tree, hub.z0, hub.z1, hub.carry, hub.row.trans em.symm, by dsimp only; rw [em]; exact hup.row, hup.dp, huops, hcb0⟩
   have u0 : UAt T ⟨l + 1, tn, lf, cr, m.toNat⟩ (mTop l) SKIP_K s1 := ⟨fixK J (fun x hx => kp x (by omega)) fx, (kp _ (by omega)).trans hub.offers, (kp _ (by omega)).trans hub.refused, (kp _ (by omega)).trans hub.state, S1.1⟩
@@ -597,13 +597,13 @@ theorem msU_of (h2 : U2Spec emuSignImage NAT_PC_ms_search NAT_PC_u2_root ufP) : 
     rw [fullUP, ← bind_pure (tryP ..)]
     simp only [frC] at sm
     unfold PC_NAT MS_CB_EXTRA
-    refine Amt.go (k1 := 1377181) b1.run.toSteps le_rfl le_rfl (by omega) (Amt.bind S (by omega) ?_)
+    refine Amt.go (k1 := 1360800) b1.run.toSteps le_rfl le_rfl (by omega) (Amt.bind S (by omega) ?_)
     rintro v y κ m1 hκ ⟨fin, c1⟩
     have S3 : Sav T s v := S1.out hT fin.mem (by
       have hTE : srTabHi = 0xdd3000 := rfl
       simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]; omega)
-    obtain ⟨w, r1, r2, r3, r4, r5⟩ := retS SgVm.codeAt_NAT_ms_search hT P.sp S3 fin.sp (b1.regs.trans fin.regs (fun _ h => h) (fun r hr => List.mem_cons_of_mem _ hr)) fin.pc
-    refine (Amt.steps (k1 := 15) (K := 0) r1.toSteps le_rfl le_rfl (Amt.pure ?_)).mono (by omega) (fun _ _ _ _ _ h => h)
+    obtain ⟨w, r1, r2, r3, r4, r5⟩ := SavedEntry.retS SgVm.codeAt_NAT_ms_search hT P.sp S3 fin.sp (b1.regs.trans fin.regs (fun _ h => h) (fun r hr => List.mem_cons_of_mem _ hr)) fin.pc
+    refine (Amt.steps (k1 := 17) (K := 0) r1.toSteps le_rfl le_rfl (Amt.pure ?_)).mono (by omega) (fun _ _ _ _ _ h => h)
     refine ⟨by omega, ⟨r2, r3, fun a ha => ?_⟩, ?_⟩
     · simp only [uMem, stk, List.cons_append, List.nil_append, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at ha
       have hA : ADDR_UB = 0x4900 := rfl

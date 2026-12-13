@@ -50,6 +50,8 @@ theorem seed_eq (s : MachineState) (hpc : s.pc = 0x1000#64)
       · rfl
   · exact hpc.symm
 
+set_option shrincs.compileBlock true
+
 shrincs_block enter := symRunAux {} ((CODE_kg_start.drop 0).take 1) KG_PC_kg_start 40 seed
 shrincs_block initRows := symRunAux {} ((CODE_kg_rodec.drop 0).take 18) KG_PC_kg_rodec 40 enter.res.st
 shrincs_block row1 := symRunAux {} ((CODE_kg_rows.drop 0).take 34) KG_PC_kg_rows 40 initRows.res.st

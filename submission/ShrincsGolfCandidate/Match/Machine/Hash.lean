@@ -1173,42 +1173,6 @@ theorem houtCore_chain_spec {image : Image} {base : Word}
   · rw [v1, h7, h57]; exact hp1.symm
   · rw [v2, h7]; exact hp2.symm
 
-private def hnc1Blk : List (BitVec 32) := CODE_hout_node_c1V
-shrincs_block hnc1Sym := symRun {} hnc1Blk 0x1000#64 6
-private theorem hnc1Indep : allPcIndep hnc1Blk = true := rfl
-private theorem hnc1Pres : regFilePreserved houtNodeC1Clob hnc1Sym.res.st.regs = true := rfl
-private theorem hnc1MemNil : hnc1Sym.res.st.mem = [] := rfl
-
-theorem houtNodeChain_spec {image : Image} {base : Word}
-    (hcode1 : CodeAt image base CODE_hout_node_c1V)
-    (hcode2 : CodeAt image (base + 8#64) CODE_hout_nodemV) (s : MachineState) (hpc : s.pc = base)
-    (hgp : s.getReg .x3 = 0x1000#64)
-    (ans : BitVec 256)
-    (hm0 : s.getMem ADDR_HOUT = ans.extractLsb' 0 64)
-    (hm8 : s.getMem (ADDR_HOUT + 8#64) = ans.extractLsb' 64 64)
-    (hm16 : s.getMem (ADDR_HOUT + 16#64) = ans.extractLsb' 128 64) :
-    ∃ t : MachineState,
-      Steps image s 14 17 t ∧
-      t.pc = s.getReg .x1 &&& ~~~1#64 ∧
-      t.getReg .x10 = nodeLo0 (chainNodeOf ans) ∧
-      t.getReg .x11 = nodeLo1 (chainNodeOf ans) ∧
-      t.getReg .x12 = BitVec.ofNat 64 (nodeHiBit (chainNodeOf ans)) ∧
-      RegsPreserved houtNodeChainClob s t ∧
-      (∀ a, t.getMem a = s.getMem a) := by
-  have hst1 := symRun_reloc hnc1Sym hnc1Indep hcode1 s hpc (by simp [Result.obligs, hnc1Sym.res, Oblig.all])
-  set u := hnc1Sym.res.st.toState s (hnc1Sym.res.pc.eval s + (base - 0x1000#64)) with hu
-  have hupc : u.pc = (base + 8#64) + 4#64 := by
-    simp only [hu, SymState.toState_pc, hnc1Sym.res, E.eval]
-    rw [BitVec.add_assoc]; exact bv_reloc_eq base _ _ rfl
-  have hregs1 : RegsPreserved houtNodeC1Clob s u := SymState.regsPreserved hnc1Pres s _
-  have hmem1 : ∀ a, u.getMem a = s.getMem a := SymState.memEq_of_nil hnc1MemNil s _
-  have hu5 : u.getReg .x5 = 7#64 := by simp [hu, hnc1Sym.res, RegFile.get, E.eval]
-  obtain ⟨t, st2, tp, v0, v1, v2, hregs2, hmem2⟩ := houtCore_chain_spec hcode2 u hupc
-    ((hregs1 .x3 (by decide)).trans hgp) hu5 ans ((hmem1 _).trans hm0) ((hmem1 _).trans hm8) ((hmem1 _).trans hm16)
-  refine ⟨t, Steps.of_eq (hst1.trans st2) rfl rfl, ?_, v0, v1, v2, ?_, fun a => (hmem2 a).trans (hmem1 a)⟩
-  · rw [tp, hregs1 .x1 (by decide)]
-  · exact (hregs1.trans hregs2 (fun _ h => h) (fun _ h => h)).mono (by decide)
-
 /-! ### 2. `hout_nodem` (13 insns: `li t0, 8` + 11 shared body + `ret`) -/
 
 private def hnm0Blk : List (BitVec 32) := CODE_hout_nodemV.take 1
@@ -3233,7 +3197,6 @@ end VerifyV
 abbrev houtCore_chain_specV := @VerifyV.houtCore_chain_spec
 abbrev houtCore_merkle_specV := @VerifyV.houtCore_merkle_spec
 abbrev houtNodeRem_specV := @VerifyV.houtNodeRem_specV
-abbrev houtNodeChain_specV := @VerifyV.houtNodeChain_spec
 abbrev houtNodeM_specV := @VerifyV.houtNodeM_spec
 abbrev hashMergeN_specV := @VerifyV.hashMergeN_specV
 abbrev hashMergeN_specV_full := @VerifyV.hashMergeN_specV_full

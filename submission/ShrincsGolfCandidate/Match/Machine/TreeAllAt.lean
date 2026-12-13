@@ -13,6 +13,7 @@ set_option maxRecDepth 8000
 
 def entSG : TreeEnt := ⟨SgVm.NAT_PC_run_chain, SgVm.NAT_PC_run_fold, SgVm.NAT_PC_fold_buf, SgVm.NAT_PC_hout_nodem, SgVm.NAT_PC_mulmod, SgVm.NAT_PC_leaf_pos, SgVm.NAT_PC_ht_leaf, SgVm.NAT_PC_ht_tree, SgVm.NAT_PC_ms_search, SgVm.NAT_PC_dbl⟩
 theorem treeAt_SG : TreeLayout SgVm.emuSignImage entSG SgVm.NAT_PC_open_pad := ⟨SgVm.codeAt_NAT_run_chain, ⟨SgNat.runFoldLow_nat, SgNat.runFoldHigh_nat, SgNat.foldBuf_nat⟩, SgVm.codeAt_NAT_hout_nodem, SgNat.fieldAt_nat, SgVm.codeAt_NAT_leaf_pos,
+  rfl,
   (by
     have h := SgVm.codeAt_NAT_ht_leaf.piece 0 33 (by decide +kernel)
     exact h),
@@ -20,11 +21,11 @@ theorem treeAt_SG : TreeLayout SgVm.emuSignImage entSG SgVm.NAT_PC_open_pad := �
   (by
     have h := SgVm.codeAt_NAT_ht_leaf.piece 34 18 (by decide +kernel)
     exact h),
-  ⟨0x7cd000ef#32, _, SgVm.codeAt_NAT_ht_leaf.piece 52 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0x611000ef#32, _, SgVm.codeAt_NAT_ht_leaf.piece 52 1 (by decide +kernel), rfl, by decide⟩,
   (by
     have h := SgVm.codeAt_NAT_ht_leaf.piece 53 10 (by decide +kernel)
     exact h),
-  ⟨0x7a1000ef#32, _, SgVm.codeAt_NAT_ht_leaf.piece 63 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0x5e5000ef#32, _, SgVm.codeAt_NAT_ht_leaf.piece 63 1 (by decide +kernel), rfl, by decide⟩,
   (by
     have h := SgVm.codeAt_NAT_ht_leaf.piece 64 5 (by decide +kernel)
     exact h),
@@ -36,10 +37,11 @@ theorem treeAt_SG : TreeLayout SgVm.emuSignImage entSG SgVm.NAT_PC_open_pad := �
   (by
     have h := SgVm.codeAt_NAT_ht_leaf.piece 82 14 (by decide +kernel)
     exact h),
-  ⟨0x6dc000ef#32, _, SgVm.codeAt_NAT_ht_leaf.piece 96 1 (by decide +kernel) , rfl, by decide⟩,
+  ⟨0x720000ef#32, _, SgVm.codeAt_NAT_ht_leaf.piece 96 1 (by decide +kernel) , rfl, by decide⟩,
   (by
     have h := SgVm.codeAt_NAT_ht_leaf.piece 97 12 (by decide +kernel)
     exact h),
+  rfl, SgVm.codeAt_NAT_saveTen,
   (by
     have h := SgVm.codeAt_NAT_ht_tree.piece 0 32 (by decide +kernel)
     exact h),
@@ -60,15 +62,10 @@ theorem treeAt_SG : TreeLayout SgVm.emuSignImage entSG SgVm.NAT_PC_open_pad := �
     have h := SgVm.codeAt_NAT_ht_tree.piece 74 13 (by decide +kernel)
     exact h),
   (by
-    have h := SgVm.codeAt_NAT_dbl.piece 0 4 (by decide +kernel)
+    have h := SgVm.codeAt_NAT_dbl.piece 0 18 (by decide +kernel)
     exact h),
-  ⟨0xb90ff06f#32, _, SgVm.codeAt_NAT_dbl.piece 4 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := SgVm.codeAt_NAT_dbl.piece 5 24 (by decide +kernel)
-    exact h),
-  ⟨0xb2cff0ef#32, _, SgVm.codeAt_NAT_dbl.piece 29 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := SgVm.codeAt_NAT_dbl.piece 30 6 (by decide +kernel)
-    exact h)⟩
+  ⟨0xb0cff06f#32, _, SgVm.codeAt_NAT_dbl.piece 18 1 (by decide +kernel), rfl, by decide⟩,
+  SgVm.codeAt_NAT_dblExit.piece 0 1 (by decide +kernel),
+  ⟨0x0080006f#32, _, SgVm.codeAt_NAT_dblExit.piece 1 1 (by decide +kernel), rfl, by decide⟩⟩
 
 end ShrincsGolfCandidate.S2769.Machine

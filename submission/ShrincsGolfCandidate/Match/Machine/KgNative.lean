@@ -31,6 +31,9 @@ open ShrincsGolfCandidate.S2769.Machine (CoefAt)
 
 set_option maxRecDepth 65536
 
+-- Keygen uses the original fold loop, with no call to the shared signing worker.
+private def kgRate (l c r a b : Nat) : Prop := (c < foldA l ∧ r = 33 ∧ a = 19 ∧ b = 21) ∨ (c = foldA l ∧ r = 221 ∧ a = 23 ∧ b = 25) ∨ (foldA l < c ∧ r = 45 ∧ a = 23 ∧ b = 25)
+
 abbrev KG_COEF_A : BitVec 64 := 0x4200#64
 
 private theorem getD_snoc {α : Type} (xs : List α) (a d : α) (j : Nat) (hj : j ≤ xs.length) :
@@ -727,7 +730,7 @@ set_option maxHeartbeats 400000 in
 private theorem kg_leaf_step (F lf : Nat) (cs : List Nat) (s : MachineState) (hlf : lf < 412)
     (hF8 : F % 8 = 0) (hFlo : 0xfe0010 ≤ F) (hFhi : F + 16 ≤ MEMORY_BYTES) (hcs : CoefAt s KG_COEF_A cs)
     (c : Nat) (xs : List (Node × Node)) (t : MachineState) (hc : c < 22) (I : KgLeafInv F lf s c xs t)
-    (es : List Node) (hes : 19 ≤ c → es = (xs.take 19).map Prod.fst) {r a b : Nat} (hR : S2769.Machine.TreeT.Rt 3 c r a b) :
+    (es : List Node) (hes : 19 ≤ c → es = (xs.take 19).map Prod.fst) {r a b : Nat} (hR : kgRate 3 c r a b) :
     SafeSimRun keygenImage t (S2769.Machine.TreeT.oneChainM 3 0 lf cs [] es c) (1440 + r + 42 * a) (fun u y k =>
       KgLeafInv F lf s (c + 1) (xs ++ [y]) u ∧ Cost k (2050 + r + 42 * b) 42) := by
   have hmb : MEMORY_BYTES = 16777216 := rfl
@@ -840,7 +843,7 @@ private theorem kg_leaf_step (F lf : Nat) (cs : List Nat) (s : MachineState) (hl
           rw [← hes'] at hP
           exact S2769.Machine.TreeT.pairKeep (by decide) hP m5 (by simp only [List.forall_mem_singleton]; omega)
       have hC : r = 1 + foldC 3 c ∧ a = 23 ∧ b = 25 := by
-        unfold S2769.Machine.TreeT.Rt at hR
+        unfold kgRate at hR
         unfold foldC
         rw [hFA] at hR ⊢
         rcases hR with ⟨z, -⟩ | ⟨z, rfl, rfl, rfl⟩ | ⟨z, rfl, rfl, rfl⟩
@@ -1115,7 +1118,7 @@ private theorem kg_htLeaf_inlined (s : MachineState) (F lf : Nat) (cs : List Nat
   rintro t5 ws c1 ⟨I1, hc1⟩ _
   rw [List.nil_append] at I1
   have hes : (ws.map Prod.fst).take 19 = ws.map Prod.fst := List.take_of_length_le (by rw [List.length_map, I1.len])
-  have step2 : ∀ {r a b : Nat} i xs t, i < 22 → KgLeafInv F lf s i xs t ∧ 19 ≤ i ∧ (xs.map Prod.fst).take 19 = ws.map Prod.fst → S2769.Machine.TreeT.Rt 3 i r a b →
+  have step2 : ∀ {r a b : Nat} i xs t, i < 22 → KgLeafInv F lf s i xs t ∧ 19 ≤ i ∧ (xs.map Prod.fst).take 19 = ws.map Prod.fst → kgRate 3 i r a b →
       SafeSimRun keygenImage t (f2 (ws.map Prod.fst) i) (1440 + r + 42 * a) (fun u y c =>
         (KgLeafInv F lf s (i + 1) (xs ++ [y]) u ∧ 19 ≤ i + 1 ∧ ((xs ++ [y]).map Prod.fst).take 19 = ws.map Prod.fst) ∧ Cost c (2050 + r + 42 * b) 42) := fun i xs t hi ⟨I, h1, h2⟩ hR => by
     rw [e2 _ i h1]

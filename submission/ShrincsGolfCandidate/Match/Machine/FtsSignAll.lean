@@ -12,10 +12,11 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+open ShrincsGolfCandidate.S2769.Machine.SgVm
 
 set_option maxRecDepth 8000
 
-shrincs_block bO5 := symRun {} ((CODE_bgs_sign.drop 50).take 5) 0x2f78#64 40
+shrincs_block bO5 := symRun {} ((NAT_CODE_bgs_sign.drop 50).take 5) 0x2f78#64 40
 
 def rdClob : List Reg := callerClob ++ [.x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23]
 
@@ -60,16 +61,16 @@ def buildRound (seed : BitVec 128) (gd : GoodDigest) (r : Nat) (tops : List (Nod
 
 theorem passBind {s : MachineState} {α β : Type} {p : OracleComp HashSpec α} {f : α → OracleComp HashSpec β}
     {m₁ m₂ m : Nat} {P : MachineState → α → ExecCost → Prop} {Q : MachineState → β → ExecCost → Prop}
-    (h : SimRun signImage s p m₁ P)
-    (hf : ∀ t a c, P t a c → SimRun signImage t (f a) m₂ (fun u b c' => Q u b (c.add c')))
-    (hm : m₁ + m₂ ≤ m) : SimRun signImage s (p >>= f) m Q :=
+    (h : SimRun emuSignImage s p m₁ P)
+    (hf : ∀ t a c, P t a c → SimRun emuSignImage t (f a) m₂ (fun u b c' => Q u b (c.add c')))
+    (hm : m₁ + m₂ ≤ m) : SimRun emuSignImage s (p >>= f) m Q :=
   (h.bind fun t a c hp _ => hf t a c hp).conseq hm (by rintro _ _ _ ⟨_, _, _, _, _, _, h, _, rfl⟩ _; exact h)
 
 attribute [local irreducible] seqM ftsMergeRowM
 
 theorem oneRound {F : Nat} {B : Nat → Nat} (hO : OwnerSpec F B) {s : MachineState} {seed : BitVec 128} {gd : GoodDigest} {r src dst : Nat}
     {tops : List (Node × Node)} (h : RdEnv s seed gd r src dst tops) (hr : r < 15) (hbuf : Bufs src dst) :
-    SimRun signImage s (buildRound seed gd r tops) (nCap r * (F + 11) + 335 + SgRow.passK r)
+    SimRun emuSignImage s (buildRound seed gd r tops) (nCap r * (F + 11) + 335 + SgRow.passK r)
       (fun t os c => t.pc = (if r = 0 then 0x2f8c#64 else 0x2ee8#64) ∧ (r ≠ 0 → t.getReg .x22 = BitVec.ofNat 64 (r - 1)) ∧
         t.getReg .x8 = BitVec.ofNat 64 dst ∧ t.getReg .x9 = BitVec.ofNat 64 src ∧ t.getReg .x18 = BitVec.ofNat 64 (gd.owner r) ∧
         t.getReg .x21 = BitVec.ofNat 64 (nOwners gd.pos.U r) ∧ RegsPreserved rdClob s t ∧
@@ -181,7 +182,7 @@ def RdOut (s t : MachineState) (gd : GoodDigest) (fb n : Nat) (o : List (Node ×
 
 theorem allRounds {F : Nat} {B : Nat → Nat} (hO : OwnerSpec F B) {seed : BitVec 128} {gd : GoodDigest} :
     ∀ (r : Nat), r < 15 → ∀ (s : MachineState) (src dst : Nat) (tops : List (Node × Node)), RdEnv s seed gd r src dst tops → Bufs src dst →
-    SimRun signImage s (ftsRoundsM seed gd (r + 1) tops) (rF F (r + 1)) (fun t o c => RdOut s t gd (if r % 2 = 0 then dst else src) (r + 1) o ∧ Cost c (rK (r + 1)) (rB B (r + 1))) := by
+    SimRun emuSignImage s (ftsRoundsM seed gd (r + 1) tops) (rF F (r + 1)) (fun t o c => RdOut s t gd (if r % 2 = 0 then dst else src) (r + 1) o ∧ Cost c (rK (r + 1)) (rB B (r + 1))) := by
   intro r
   induction r with
   | zero =>

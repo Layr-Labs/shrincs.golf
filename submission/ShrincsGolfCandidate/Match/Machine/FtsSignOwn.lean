@@ -11,13 +11,14 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+open ShrincsGolfCandidate.S2769.Machine.SgVm
 
 set_option maxRecDepth 8000
 
-shrincs_block bO1 := symRun {} ((CODE_bgs_sign.drop 39).take 5) 0x2f4c#64 40
-shrincs_block bO2 := symRun {} ((CODE_bgs_sign.drop 44).take 4) 0x2f60#64 40
-shrincs_block bO3 := symRun {} ((CODE_bgs_sign.drop 45).take 3) 0x2f64#64 40
-shrincs_block bO4 := symRun {} ((CODE_bgs_sign.drop 48).take 2) 0x2f70#64 40
+shrincs_block bO1 := symRun {} ((NAT_CODE_bgs_sign.drop 39).take 5) 0x2f4c#64 40
+shrincs_block bO2 := symRun {} ((NAT_CODE_bgs_sign.drop 44).take 4) 0x2f60#64 40
+shrincs_block bO3 := symRun {} ((NAT_CODE_bgs_sign.drop 45).take 3) 0x2f64#64 40
+shrincs_block bO4 := symRun {} ((NAT_CODE_bgs_sign.drop 48).take 2) 0x2f70#64 40
 
 theorem dst_arith (i dst : Nat) (hi : i < 512) : BitVec.ofNat 64 dst + BitVec.ofNat 64 i <<< ((BitVec.ofNat 64 6).toNat % 64) = BitVec.ofNat 64 (dst + 64 * i) := by
   have e : BitVec.ofNat 64 i <<< ((BitVec.ofNat 64 6).toNat % 64) = BitVec.ofNat 64 (64 * i) :=
@@ -27,7 +28,7 @@ theorem dst_arith (i dst : Nat) (hi : i < 512) : BitVec.ofNat 64 dst + BitVec.of
 /-- Arguments of `bgs_build_owner` for owner `i`. -/
 theorem callOw {s : MachineState} {seed : BitVec 128} {gd : GoodDigest} {r src dst i : Nat} {tops : List (Node × Node)} {mg : List (List Node)}
     (h : OwEnv s seed gd r src dst tops mg) (hr : r < 15) (hpc : s.pc = 0x2f4c#64) (h20 : s.getReg .x20 = BitVec.ofNat 64 i)
-    (hi : i < 512) : ∃ t k, k ≤ 9 ∧ Steps signImage s k k t ∧ t.pc = SG_PC_bgs_build_owner ∧ t.getReg .x1 = 0x2f70#64 ∧
+    (hi : i < 512) : ∃ t k, k ≤ 9 ∧ Steps emuSignImage s k k t ∧ t.pc = NAT_PC_bbo ∧ t.getReg .x1 = 0x2f70#64 ∧
       t.getReg .x10 = BitVec.ofNat 64 r ∧ t.getReg .x11 = BitVec.ofNat 64 i ∧ t.getReg .x12 = BitVec.ofNat 64 src ∧
       t.getReg .x13 = (if decide (i = gd.owner r) then BitVec.ofNat 64 (gd.ch.leaf r) else -1) ∧
       t.getReg .x14 = BitVec.ofNat 64 (dst + 64 * i) ∧
@@ -76,7 +77,7 @@ theorem ownStep {F : Nat} {B : Nat → Nat} (hO : OwnerSpec F B) {s : MachineSta
     {tops : List (Node × Node)} {mg : List (List Node)} (h : OwEnv s seed gd r src dst tops mg) (hr : r < 15)
     (hbuf : src = 0xa0000 ∧ dst = 0xa8000 ∨ src = 0xa8000 ∧ dst = 0xa0000) (hpc : s.pc = 0x2f4c#64)
     (h20 : s.getReg .x20 = BitVec.ofNat 64 i) (hi : i < nOwners gd.pos.U r) :
-    SimRun signImage s (ftsOwnerM seed gd.pos.nat r tops mg (gd.ch.leaf r) (gd.ch.digits r) i) (F + 11) (fun t o c =>
+    SimRun emuSignImage s (ftsOwnerM seed gd.pos.nat r tops mg (gd.ch.leaf r) (gd.ch.digits r) i) (F + 11) (fun t o c =>
       t.pc = (if i + 1 < nOwners gd.pos.U r then 0x2f4c#64 else 0x2f78#64) ∧ t.getReg .x20 = BitVec.ofNat 64 (i + 1) ∧
       RegsPreserved (.x20 :: callerClob) s t ∧ MemEqOutside (owR (decide (i = gd.owner r)) r (dst + 64 * i) (dst + 64 * (i + 1)) (s.getReg .x2).toNat) s t ∧
       OwnOut t gd r dst i o ∧ Cost c 11011 (B r)) := by
@@ -139,7 +140,7 @@ theorem ownLoop {F : Nat} {B : Nat → Nat} (hO : OwnerSpec F B) {seed : BitVec 
     {tops : List (Node × Node)} {mg : List (List Node)} (hr : r < 15) (hbuf : src = 0xa0000 ∧ dst = 0xa8000 ∨ src = 0xa8000 ∧ dst = 0xa0000) :
     ∀ (m i : Nat) (s : MachineState), i + (m + 1) = nOwners gd.pos.U r → OwEnv s seed gd r src dst tops mg → s.pc = 0x2f4c#64 →
     s.getReg .x20 = BitVec.ofNat 64 i →
-    SimRun signImage s (seqM (ftsOwnerM seed gd.pos.nat r tops mg (gd.ch.leaf r) (gd.ch.digits r)) (m + 1) i) ((m + 1) * (F + 11)) (fun t os c =>
+    SimRun emuSignImage s (seqM (ftsOwnerM seed gd.pos.nat r tops mg (gd.ch.leaf r) (gd.ch.digits r)) (m + 1) i) ((m + 1) * (F + 11)) (fun t os c =>
       t.pc = 0x2f78#64 ∧ RegsPreserved (.x20 :: callerClob) s t ∧
       MemEqOutside (owR (decide (i ≤ gd.owner r)) r (dst + 64 * i) (dst + 64 * (i + (m + 1))) (s.getReg .x2).toNat) s t ∧ os.length = m + 1 ∧
       (∀ j < m + 1, OwnOut t gd r dst (i + j) (os.getD j ((0, 0), 0, []))) ∧ Cost c ((m + 1) * 11011) ((m + 1) * B r)) := by

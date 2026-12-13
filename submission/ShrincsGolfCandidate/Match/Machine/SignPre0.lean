@@ -3,6 +3,8 @@ import ShrincsGolfCandidate.Match.Machine.HtSignTools
 import ShrincsGolfCandidate.Match.Machine.SgNatWrap
 import ShrincsGolfCandidate.Match.Machine.UOne
 
+set_option Elab.async false
+
 /-! # `hs_pre0`: the sibling leaf of layer 0 and the block `UB`, then `bgs_sign` (Hybrid VM `Pre0SpecHyb`)
 
 The routine keeps `ra`, `s4`, `s5`, `s6`, `s11` in a frame of 48 bytes, makes the coefficients of the group of the sibling leaf of layer 0 (`hs_coefs`, to
@@ -87,7 +89,10 @@ theorem coef_frame {rs : List (Nat × Nat)} {s t : MachineState} {a : Nat} {cs :
   · have := hr r hrm
     rw [show (800#64 : Word) = BitVec.ofNat 64 800 from rfl, HtS.ofN (by omega)]; omega
 
-theorem hdr0 : ∀ lf < 1024, BitVec.ofNat 64 lf <<< 12 ||| 4#64 = BitVec.ofNat 64 (4 + lf * 2 ^ 12) := by decide +kernel
+theorem hdr0 : ∀ lf < 1024, BitVec.ofNat 64 lf <<< 12 ||| 4#64 = BitVec.ofNat 64 (4 + lf * 2 ^ 12) := by
+  intro lf h
+  rw [BitVec.or_comm]
+  exact bv_or_shift_eq_add (a := 4) (k := 12) (b := lf) (by decide) (by decide) (by omega)
 
 /-! ### Hybrid run combinators -/
 

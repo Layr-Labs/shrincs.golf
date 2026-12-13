@@ -67,7 +67,7 @@ theorem FoldPre.keep {s t : MachineState} {l tree c : Nat} {es : List Node} {rs 
   · exact pairKeep hl h2 hm fun r hx => (ho r hx).2
 
 /-- Costs of a call: `r + a n` steps, `r + b n` cycles. -/
-def Rt (l c r a b : Nat) : Prop := (c < foldA l ∧ r = 33 ∧ a = 19 ∧ b = 21) ∨ (c = foldA l ∧ r = 221 ∧ a = 23 ∧ b = 25) ∨ (foldA l < c ∧ r = 45 ∧ a = 23 ∧ b = 25)
+def Rt (l c r a b : Nat) : Prop := (c < foldA l ∧ r = 35 ∧ a = 21 ∧ b = 23) ∨ (c = foldA l ∧ r = 222 ∧ a = 26 ∧ b = 28) ∨ (foldA l < c ∧ r = 47 ∧ a = 26 ∧ b = 28)
 
 /-- The signer can execute three dispatch instructions before entering the fold. -/
 def FoldEntry (image : Image) (pc target : Word) (s : MachineState) (extra : Nat) : Prop :=
@@ -109,8 +109,8 @@ theorem chainCall {image : Image} {T : TreeEnt} {pad : Word} (hT : TreeLayout im
     obtain ⟨p1, p2⟩ := P (by omega)
     have h := hT.fold.high u l tree lf c start steps nd es upc hl (by omega) hc hb p1 A p2
     rw [runM, if_neg h0]
-    have hC : r = 1 + foldC l c ∧ a = 23 ∧ b = 25 := by
-      unfold foldC
+    have hC : r = 1 + SharedSign.foldCycles l c ∧ a = 26 ∧ b = 28 := by
+      unfold SharedSign.foldCycles
       rcases hR with ⟨z, -⟩ | ⟨z, rfl, rfl, rfl⟩ | ⟨z, rfl, rfl, rfl⟩
       · omega
       · rw [if_pos z]; exact ⟨rfl, rfl, rfl⟩
@@ -373,10 +373,10 @@ theorem leafTail_spec {image : Image} {T : TreeEnt} {pad : Word} (hT : TreeLayou
     (hl : l < 4) (hlf : lf < 4096) (hF8 : F % 8 = 0) (hFlo : 0x200020 ≤ F) (hFhi : F + 128 ≤ MEMORY_BYTES) (hsv : sv + 704 ≤ 0x3600)
     (hw : sv ≠ 0 → 0x2000 ≤ sv) (hsp : s.getReg .x2 = BitVec.ofNat 64 (F + 128)) (xs : List (Node × Node)) (t : MachineState)
     (I : LeafInv T F l tree lf sv cb s (htL l) xs t) :
-    SimRun image t (hQuery (wireFoldLeaf l tree lf ((xs.drop (foldA l)).map Prod.fst)) >>= Scheme.Fold.leafFinM l tree lf) 84 (fun u nd c =>
+    SimRun image t (hQuery (wireFoldLeaf l tree lf ((xs.drop (foldA l)).map Prod.fst)) >>= Scheme.Fold.leafFinM l tree lf) 86 (fun u nd c =>
       u.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved callerClob s u ∧
       MemEqOutside [(0x1000, 0x1060), (0x1600, 0x1780), (0x3600, 0x38d0), saveR sv (htL l), (F - 32, F + 128)] s u ∧ NodeRegs u .x10 .x11 .x12 nd ∧
-      InLeaf l nd ∧ (sv ≠ 0 → ∀ j < htL l, NodeAt u (BitVec.ofNat 64 (sv + 32 * j)) (xs.getD j 0).2) ∧ Cost c 100 (1 + dblN l)) := by
+      InLeaf l nd ∧ (sv ≠ 0 → ∀ j < htL l, NodeAt u (BitVec.ofNat 64 (sv + 32 * j)) (xs.getD j 0).2) ∧ Cost c 102 (1 + dblN l)) := by
   obtain ⟨hL1, hL2, hW1, hW2, hA, _⟩ := htL_bd hl
   have hFhi' := hFhi
   unfold MEMORY_BYTES at hFhi'
@@ -421,7 +421,7 @@ theorem leafTail_spec {image : Image} {T : TreeEnt} {pad : Word} (hT : TreeLayou
     split_ifs with hp
     · rw [show 0x15d0 + 16 * htL l + 8 * j = 0x1610 + 16 * (foldA l + (j - 2) / 2) by omega]; exact e.1
     · rw [show 0x15d0 + 16 * htL l + 8 * j = 0x1618 + 16 * (foldA l + (j - 2) / 2) by omega]; exact e.2
-  refine (HtVer.simPre a1 (VfCommonHelpers.SimRun.bind_flat (SimRun.of_hash hf x5 hv hq) (m₂ := 61) (fun w ans c hw' _ => ?_)) (fun _ _ _ h => h)).conseq
+  refine (HtVer.simPre a1 (VfCommonHelpers.SimRun.bind_flat (SimRun.of_hash hf x5 hv hq) (m₂ := 63) (fun w ans c hw' _ => ?_)) (fun _ _ _ h => h)).conseq
     (by omega) (fun _ _ _ h _ => h)
   obtain ⟨rfl, rfl⟩ := hw'
   have hwo := writeHash_getMem_words t1 ans
@@ -441,8 +441,11 @@ theorem leafTail_spec {image : Image} {T : TreeEnt} {pad : Word} (hT : TreeLayou
     · exact hwo.2.2.2
   have q10 : t3.getReg .x10 = BitVec.ofNat 64 (0x15d0 + 16 * htL l) := (r3 .x10 (by decide)).trans ((writeHash_getReg _ _ _).trans x10)
   have D := dbl_spec hT t3 p3 hl hlf ((R3 _ (by decide)).trans I.regs.r8) ((R3 _ (by decide)).trans I.regs.r9) ((R3 _ (by decide)).trans I.regs.r18) q10
+    ((r3 .x5 (by decide)).trans ((writeHash_getReg _ _ _).trans x5))
+    ((r3 .x11 (by decide)).trans ((writeHash_getReg _ _ _).trans x11))
+    ((r3 .x12 (by decide)).trans ((writeHash_getReg _ _ _).trans x12))
     (by omega) (by omega) (by omega) hAt
-  refine (HtVer.simPre a3 (D.then_steps_var (M := 12) ?_) (fun _ _ _ h => h)).conseq (by omega) (fun _ _ _ h _ => h)
+  refine (HtVer.simPre a3 (D.then_steps_var (M := 14) ?_) (fun _ _ _ h => h)).conseq (by omega) (fun _ _ _ h _ => h)
   rintro t4 nd c4 ⟨p4, v4, i4, r4, m4, k4⟩ _
   have R4 : RegsPreserved (.x24 :: callerClob) t t4 := R3.trans r4 (fun _ h => h) (by decide)
   have M4 : MemEqOutside [(0x1000, 0x1060), (0x15d0 + 16 * htL l, 0x15d0 + 16 * htL l + 64)] t t4 := fun a ha => by
@@ -454,10 +457,10 @@ theorem leafTail_spec {image : Image} {T : TreeEnt} {pad : Word} (hT : TreeLayou
     (by simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]; omega) (by decide)
   obtain ⟨t5, a5, p5, r5, m5, v5, s5⟩ := lfX_spec hT t4 (by rw [p4, ra3, BitVec.add_assoc]; rfl) ((R4 _ (by decide)).trans I.regs.r2) hF8 hFhi
   have S5 : ∀ p ∈ leafSave, t5.getReg p.1 = s.getReg p.1 := fun p hp => (s5 p hp).trans (sv4 p hp)
-  refine ⟨12, 12, t5, le_rfl, a5, ?_⟩
+  refine ⟨14, 14, t5, le_rfl, a5, ?_⟩
   refine ⟨?_, ?_, fun a ha => ?_, ⟨?_, ?_, ?_⟩, i4, fun h0 j hj => ?_, ?_⟩
   · rw [p5, S5 (.x1, 0) (by decide)]
-  · have sub1 : ∀ r ∈ Reg.x2 :: leafSave.map Prod.fst, r ∈ leafAll := by decide
+  · have sub1 : ∀ r ∈ Reg.x5 :: Reg.x2 :: leafSave.map Prod.fst, r ∈ leafAll := by decide
     have sub2 : ∀ r ∈ leafAll, r ∈ callerClob ∨ r = .x2 ∨ r ∈ leafSave.map Prod.fst := by decide
     have R5 : ∀ r, r ∉ leafAll → t5.getReg r = s.getReg r := fun r hr =>
       ((r5 r (fun h => hr (sub1 r h))).trans (R4 r (fun h => hr ((by decide : ∀ r ∈ Reg.x24 :: callerClob, r ∈ leafAll) r h)))).trans (I.keep r hr)
@@ -552,18 +555,18 @@ theorem htLeaf_layout {image : Image} {E : TreeEnt} {pad : Word} (hT : TreeLayou
     pure (fin, mid)
   have e1 : ∀ c < foldA l, f1 c = TreeT.oneChainM l tree lf cs ds [] c := fun c hc => by simp only [f1, TreeT.oneChainM, TreeT.runM, if_pos hc]
   have e2 : ∀ es c, foldA l ≤ c → f2 es c = TreeT.oneChainM l tree lf cs ds es c := fun es c hc => by simp only [f2, TreeT.oneChainM, TreeT.runM, if_neg (Nat.not_lt.2 hc)]
-  have loop1 := TreeT.seqM_run (image := image) (f := f1) (I := TreeT.LeafInv E F l tree lf sv cb s) (n := foldA l) (m := 1480 + 2 * 33 + 19 * (htW l - 1))
-    (K := 2080 + 2 * 33 + 21 * (htW l - 1)) (B := htW l - 1)
+  have loop1 := TreeT.seqM_run (image := image) (f := f1) (I := TreeT.LeafInv E F l tree lf sv cb s) (n := foldA l) (m := 1480 + 2 * 35 + 21 * (htW l - 1))
+    (K := 2080 + 2 * 35 + 23 * (htW l - 1)) (B := htW l - 1)
     (fun i xs t hi I => by rw [e1 i hi]; exact step i xs t (by omega) I [] (fun h => absurd h (by omega)) (Or.inl ⟨hi, rfl, rfl, rfl⟩)) (foldA l) 0 [] t (by omega) I0
   -- the absorbing chains
   have e : htLeafM l tree lf cs ds = seqM f1 (foldA l) 0 >>= fun xs => seqM (f2 (xs.map Prod.fst)) 3 (foldA l) >>= fun ys =>
       hQuery (wireFoldLeaf l tree lf (ys.map Prod.fst)) >>= fun ans => Scheme.Fold.leafFinM l tree lf ans >>= fun nd => pure (nd, (xs ++ ys).map Prod.snd) := rfl
-  have num : foldA l * (1480 + 2 * 33 + 19 * (htW l - 1)) + (1480 + 2 * 221 + 23 * (htW l - 1) + 2 * (1480 + 2 * 45 + 23 * (htW l - 1))) ≤ 57700 ∧
-      foldA l * (2080 + 2 * 33 + 21 * (htW l - 1)) + (2080 + 2 * 221 + 25 * (htW l - 1) + 2 * (2080 + 2 * 45 + 25 * (htW l - 1))) ≤ 73700 ∧
+  have num : foldA l * (1480 + 2 * 35 + 21 * (htW l - 1)) + (1480 + 2 * 222 + 26 * (htW l - 1) + 2 * (1480 + 2 * 47 + 26 * (htW l - 1))) ≤ 57700 ∧
+      foldA l * (2080 + 2 * 35 + 23 * (htW l - 1)) + (2080 + 2 * 222 + 28 * (htW l - 1) + 2 * (2080 + 2 * 47 + 28 * (htW l - 1))) ≤ 73700 ∧
       foldA l * (htW l - 1) + (2 + 1) * (htW l - 1) = htL l * (htW l - 1) := by rcases TreeT.layer_cases hl with rfl | rfl | rfl | rfl <;> decide
   obtain ⟨num1, num2, num3⟩ := num
   rw [e]
-  refine TreeT.steps_run (m := foldA l * (1480 + 2 * 33 + 19 * (htW l - 1)) + ((1480 + 2 * 221 + 23 * (htW l - 1) + 2 * (1480 + 2 * 45 + 23 * (htW l - 1))) + 84)) a1 ?_ (by omega)
+  refine TreeT.steps_run (m := foldA l * (1480 + 2 * 35 + 21 * (htW l - 1)) + ((1480 + 2 * 222 + 26 * (htW l - 1) + 2 * (1480 + 2 * 47 + 26 * (htW l - 1))) + 86)) a1 ?_ (by omega)
   refine VfCommonHelpers.SimRun.bind_flat loop1 ?_
   rintro t1 ws c1 ⟨I1, hc1⟩ _
   rw [List.nil_append] at I1
@@ -578,7 +581,7 @@ theorem htLeaf_layout {image : Image} {E : TreeEnt} {pad : Word} (hT : TreeLayou
     exact ⟨⟨J, by omega, by rw [List.map_append, List.take_append_of_le_length (by rw [List.length_map, I.len]; exact h1), h2]⟩, hc⟩
   have loop2 := TreeT.seqM_run_first (image := image) (f := f2 (ws.map Prod.fst)) (n := htL l)
     (I := fun i xs t => foldA l < i ∧ TreeT.LeafInv E F l tree lf sv cb s i xs t ∧ foldA l ≤ i ∧ (xs.map Prod.fst).take (foldA l) = ws.map Prod.fst)
-    (m := 1480 + 2 * 45 + 23 * (htW l - 1)) (K := 2080 + 2 * 45 + 25 * (htW l - 1)) (B := htW l - 1) (m0 := 1480 + 2 * 221 + 23 * (htW l - 1)) (K0 := 2080 + 2 * 221 + 25 * (htW l - 1))
+    (m := 1480 + 2 * 47 + 26 * (htW l - 1)) (K := 2080 + 2 * 47 + 28 * (htW l - 1)) (B := htW l - 1) (m0 := 1480 + 2 * 222 + 26 * (htW l - 1)) (K0 := 2080 + 2 * 222 + 28 * (htW l - 1))
     (fun i xs t hi ⟨h0, I⟩ => (step2 i xs t hi I (Or.inr (Or.inr ⟨h0, rfl, rfl, rfl⟩))).conseq le_rfl (by rintro u y c ⟨J, hc⟩ _; exact ⟨⟨by omega, J⟩, hc⟩)) 2 (foldA l) ws t1 (by omega)
     ((step2 (foldA l) ws t1 (by omega) ⟨I1, le_rfl, hes⟩ (Or.inr (Or.inl ⟨rfl, rfl, rfl, rfl⟩))).conseq le_rfl (by rintro u y c ⟨J, hc⟩ _; exact ⟨⟨by omega, J⟩, hc⟩))
   refine VfCommonHelpers.SimRun.bind_flat loop2 ?_

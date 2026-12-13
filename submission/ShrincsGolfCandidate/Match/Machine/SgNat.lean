@@ -1,3 +1,5 @@
+import ShrincsGolfCandidate.Match.Machine.SignFold
+import ShrincsGolfCandidate.Match.Machine.SgSearchFrame
 import ShrincsGolfCandidate.Match.Machine.HybridSafe
 import ShrincsGolfCandidate.Match.Machine.SrAll
 import ShrincsGolfCandidate.Match.Machine.FoldRun
@@ -7,7 +9,7 @@ import ShrincsGolfCandidate.Match.Machine.TreeLeafFieldPoly
 # Native Hot Routine Specifications on `emuSignImage` (`SgNat.lean`)
 
 Instantiates core hot native routines in `emuSignImage.code` (C4-Aligned):
-- `srAt_nat`, `ms_spec_nat : MsSpec3 emuSignImage NAT_PC_ms_search` (verbatim at identical PCs!);
+- `srAt_nat`, `ms_spec_nat : MsSpec3 emuSignImage NAT_PC_ms_search` (same search body);
 - `PC_NAT := 70`, `MS_CB_EXTRA := 4500000`, `MsUSpecNat`, `MsUFSpecNat`;
 - `foldAt_nat`, `runFoldLow_nat`, `runFoldHigh_nat`, `foldBuf_nat`;
 - `fieldAt_nat : FieldAt emuSignImage NAT_PC_mulmod`, `polyAt_nat`.
@@ -36,17 +38,17 @@ set_option maxRecDepth 8000
 set_option maxHeartbeats 800000
 set_option linter.unusedSimpArgs false
 
-/-! ### `ms_search` on `emuSignImage` (100% verbatim at identical PCs!) -/
+/-! ### `ms_search` on `emuSignImage` (shared entry stores and two-word state clearing) -/
 
 theorem srAt_nat : SrAt emuSignImage NAT_PC_ms_search :=
-  ⟨codeAt_NAT_ms_go, SearchAt.of_full codeAt_NAT_ms_search, codeAt_NAT_ms_base, codeAt_NAT_ms_kids,
-   codeAt_NAT_ms_hjoin, codeAt_NAT_ms_htip, codeAt_NAT_ms_append, codeAt_NAT_ms_link,
-   codeAt_NAT_ms_mark, codeAt_NAT_ms_twins, codeAt_NAT_ms_pair, codeAt_NAT_ms_next_pair,
-   codeAt_NAT_ms_read, codeAt_NAT_hout_nodem, codeAt_NAT_hash_merge_m⟩
+  ⟨codeAt_NAT_ms_go, SavedEntry.coreAt codeAt_NAT_ms_search, codeAt_NAT_ms_base, codeAt_NAT_ms_kids,
+   codeAt_NAT_ms_hjoin, codeAt_NAT_ms_htip, codeAt_NAT_ms_append, .inr codeAt_NAT_ms_link,
+   codeAt_NAT_ms_mark, .inr codeAt_NAT_ms_twins, codeAt_NAT_ms_pair, codeAt_NAT_ms_next_pair,
+   codeAt_NAT_ms_read, .inr codeAt_NAT_hout_nodem, codeAt_NAT_hash_merge_m⟩
 
 /-- Top-tree (`k = 3`) native `ms_search` on `emuSignImage`. -/
 theorem ms_spec_nat : MsSpec3 emuSignImage NAT_PC_ms_search :=
-  ms_core srAt_nat codeAt_NAT_ms_search (batch_all srAt_nat (by decide)) pos40
+  ms_core srAt_nat (SavedEntry.frameIn_sg codeAt_NAT_ms_search) (SavedEntry.frameOut_sg codeAt_NAT_ms_search) (batch_all srAt_nat (by decide)) pos40
 
 /-! ### Offer-search interfaces on `emuSignImage` (`PC_NAT := 70`, `MS_CB_EXTRA := 4500000`) -/
 
@@ -93,16 +95,14 @@ def MsUFSpecNat : Prop :=
 
 /-! ### `FoldAt`, `runFoldLow`, `runFoldHigh`, `foldBuf`, `fieldAt` on `emuSignImage` -/
 
-theorem foldAt_nat : FoldAt emuSignImage NAT_PC_run_fold NAT_PC_run_chain :=
-  ⟨codeAt_NAT_run_fold, ⟨0xaa9fe06f#32, _, by
-    rw [show NAT_PC_run_fold + 0x13c#64 = NAT_PC_fold_go from by decide]
-    simpa only [NAT_CODE_fold_go] using codeAt_NAT_fold_go, rfl, by decide⟩, codeAt_NAT_run_chain⟩
+theorem foldAt_nat : SharedSign.Layout emuSignImage NAT_PC_run_fold NAT_PC_run_chain :=
+  ⟨codeAt_NAT_run_fold, by decide, codeAt_NAT_run_chain, codeAt_NAT_worker⟩
 
-theorem runFoldLow_nat : RunFoldLow emuSignImage NAT_PC_run_fold :=
-  runFoldLow_of foldAt_nat
+theorem runFoldLow_nat : SharedSign.Low emuSignImage NAT_PC_run_fold :=
+  SharedSign.runFoldLow_of foldAt_nat
 
-theorem runFoldHigh_nat : RunFoldHigh emuSignImage NAT_PC_run_fold :=
-  runFoldHigh_of codeAt_NAT_run_fold
+theorem runFoldHigh_nat : SharedSign.High emuSignImage NAT_PC_run_fold :=
+  SharedSign.runFoldHigh_of foldAt_nat
 
 theorem foldBuf_nat : FoldBuf emuSignImage NAT_PC_fold_buf :=
   foldBuf_of codeAt_NAT_fold_buf
@@ -111,7 +111,8 @@ private theorem mulmodC_eq_CODE : mulmodC = CODE_mulmod := by decide +kernel
 
 theorem fieldAt_nat : FieldAt emuSignImage NAT_PC_mulmod :=
   ⟨mulmodC_eq_CODE ▸ codeAt_NAT_mulmod,
-   by simpa only [show NAT_PC_mulmod + FIELD_coefs = NAT_PC_coefs from by decide] using codeAt_NAT_coefs,
+   codeAt_NAT_coefs,
+   rfl, codeAt_NAT_saveTen, codeAt_NAT_ht_leaf.piece 3 10 (by decide), codeAt_NAT_bbo.piece 39 12 (by decide),
    by simpa only [show NAT_PC_mulmod + FIELD_poly_at = NAT_PC_poly_at from by decide] using codeAt_NAT_poly_at⟩
 
 end ShrincsGolfCandidate.S2769.Machine.SgNat

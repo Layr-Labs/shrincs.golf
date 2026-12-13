@@ -1,5 +1,7 @@
 import ShrincsGolfCandidate.Match.Machine.HtSignPath
 
+set_option Elab.async false
+
 section E1HtSignTreeR
 
 /-!
@@ -85,7 +87,11 @@ theorem acc_word {l cr : Nat} {a : BitVec 256} (hl : l < 4) (h : accU (skipOK l)
 theorem rsh8 : (8#64 : Word).toNat % 64 = 8 := rfl
 theorem rsh12 : (12#64 : Word).toNat % 64 = 12 := rfl
 theorem hdr_or : ∀ l < 3, ∀ lf < 1024, BitVec.ofNat 64 ((l + 1) * 2 ^ 8) ||| 4#64 ||| BitVec.ofNat 64 (lf * 2 ^ 12) = BitVec.ofNat 64 (4 + (l + 1) * 2 ^ 8 + lf * 2 ^ 12) := by
-  decide +kernel
+  intro l hl lf hf
+  rw [BitVec.or_comm (BitVec.ofNat 64 ((l + 1) * 2 ^ 8)), ← shlN (a := l + 1) (k := 8) (by decide) (by omega)]
+  rw [bv_or_shift_eq_add (a := 4) (k := 8) (b := l + 1) (by decide) (by decide) (by omega),
+    ← shlN (a := lf) (k := 12) (by decide) (by omega)]
+  exact bv_or_shift_eq_add (by omega) (by decide) (by omega)
 theorem tree_lt (p : HTPos) (l : Nat) : htTree l p.nat < 2 ^ 64 := lt_of_le_of_lt (Nat.div_le_self _ _) (lt_trans (posNat_lt p) (by decide))
 theorem digs_lt {l : Nat} {ds : List Nat} (hl : l < 4) (h : WotsOK l ds) (c : Nat) : ds.getD c 0 < htW l := by
   rw [List.getD_eq_getElem?_getD]

@@ -6,6 +6,8 @@ import ShrincsGolfCandidate.Match.Machine.FoldImg
 import ShrincsGolfCandidate.Match.Machine.SgNat
 import ShrincsGolfCandidate.Match.Machine.WotsDp
 
+set_option Elab.async false
+
 /-! # 2,762: one offer (`u_offer`, `u_word`, `u_const`, `u_hit`) on `emuSignImage` + cold VM: `oneSpec_SG` -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.UO
@@ -267,7 +269,6 @@ shrincs_block wH := symRun {} (uwC 20 1) (uwP 20) 60
 shrincs_block wI := symRun {} (uwC 21 2) (uwP 21) 60
 shrincs_block wJ := symRun {} (uwC 23 2) (uwP 23) 60
 shrincs_block wK := symRun {} (uwC 25 2) (uwP 25) 60
-shrincs_block kA := symRun {} (CODE_u_const.take 12) SG_PC_u_const 60
 shrincs_block kANat := symRun {} CODE_u_const NAT_PC_u_const 60
 
 abbrev uhP_cold (i : Nat) : Word := SG_PC_u_hit + BitVec.ofNat 64 (4 * i)
@@ -1235,7 +1236,7 @@ theorem unrankWots_cold (s : MachineState) (hpc : s.pc = SG_PC_unrank_wots) (l r
         m10, m9, dg8 c h11]
     · obtain ⟨j, rfl⟩ : ∃ j, c = 11 + j := ⟨c - 11, by omega⟩
       rw [List.getD_append_right _ _ _ _ (by omega), hlen, Nat.add_sub_cancel_left, ← dg11 j (by omega)]
-      congr 2; omega
+      exact congrArg t11.getMem (congrArg (BitVec.ofNat 64) (by omega))
 
 /-! ### The offer (`NAT_PC_u_offer`, native on `emuSignImage`) -/
 
@@ -1543,28 +1544,6 @@ def ucClobCold : List Reg := [.x5, .x6, .x9, .x10, .x11, .x12, .x13, .x14, .x15,
 def ucClob : List Reg :=
   [.x1, .x5, .x6, .x7, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x23, .x28, .x29, .x30, .x31]
 
-/-- Cold `u_const` on `signImage` (12 instructions, stopping at sentinel `0x1eec`). -/
-theorem const_run_cold (s : MachineState) (hpc : s.pc = SG_PC_u_const) (U : Up) (pt : Nat)
-    (hU : UpOK U) (hUm : 0xfe0000 ≤ U.m) (h27 : s.getReg .x27 = BitVec.ofNat 64 UB) (fx : UFix U s) (hp : ub s 136 = BitVec.ofNat 64 pt) :
-    ∃ t, ColdSteps s 12 12 t ∧ t.pc = 0x1eec#64 ∧ OC U pt t ∧ RegsPreserved ucClobCold s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  have hR := roLo; have hmm := hU.m; have hy := hU.y
-  have mv := metaU hy.2 fx.mt
-  have a1 : s.getMem (BitVec.ofNat 64 UB + 104#64) = BitVec.ofNat 64 U.m := by rw [ubA]; exact fx.m
-  have a2 : s.getMem (BitVec.ofNat 64 UB + 136#64) = BitVec.ofNat 64 pt := by rw [ubA]; exact hp
-  have a3 : s.getMem (BitVec.ofNat 64 UB + 96#64) = BitVec.ofNat 64 U.cr := by rw [ubA]; exact fx.cr
-  have eA : ∀ k, BitVec.ofNat 64 U.m + BitVec.ofNat 64 k = BitVec.ofNat 64 (U.m + k) := fun k => (BitVec.ofNat_add ..).symm
-  have b : ∀ k, k % 8 = 0 → k ≤ 120 → safeAccessValid (BitVec.ofNat 64 (U.m + k)) 8 = true := fun k h h' =>
-    safeAv (by omega) (by omega) (Or.inr (by unfold VM_HI; omega))
-  have sK := symRun_cold_sound kA (CodeAt.sub codeAt_SG_u_const 0 12 (by decide)) s hpc (by
-    simp only [Result.obligsSafe, kA.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, BinOp.eval, h27, a1, eA,
-      b 72 (by decide) (by decide), b 80 (by decide) (by decide), b 88 (by decide) (by decide),
-      b 64 (by decide) (by decide), b 48 (by decide) (by decide), true_and, and_true]
-    decide) (by decide) (by decide)
-  have pK : (kA.res.toState s).pc = 0x1eec#64 := by simp only [Result.toState_pc, kA.res, E.eval]
-  have rK : RegsPreserved ucClobCold s (kA.res.toState s) := SymState.regsPreserved rfl s _
-  refine ⟨_, sK, pK, ?_, rK, SymState.memEq_of_nil rfl s _⟩
-  constructor <;> simp only [Result.toState_getReg, kA.res, RegFile.get, E.eval, BinOp.eval, h27, a1, a2, a3, eA, mv.T, mv.lim, mv.N0, mv.N1, mv.ba, BitVec.add_zero]; rfl
-
 /-- Standalone native `u_const` on `emuSignImage` at `NAT_PC_u_const` (13 cycles!). -/
 theorem const_run (s : MachineState) (hpc : s.pc = NAT_PC_u_const) (U : Up) (pt : Nat)
     (hU : UpOK U) (_hUm : 0xfe0000 ≤ U.m) (h27 : s.getReg .x27 = BitVec.ofNat 64 UB)
@@ -1829,7 +1808,7 @@ private theorem word_run_cold (s : MachineState) (hpc : s.pc = uwP 0) (U : Up) (
     exact ⟨pn, n1', by rw [ub, mn, ml, if_pos rfl, Nat.add_sub_cancel],
       by rw [ub, mn, ml, if_neg (ofN_ne (by omega) (by omega) (by omega)), mi, k1 _ (by omega) (by omega) (by omega) (by omega)]; exact h136⟩⟩
 
-/-- `u_word` on `emuSignImage` via `NAT_PC_vm_cb_word`, continuing in cold VM through `u_hit` or `u_const`. -/
+/-- `u_word` on `emuSignImage` via `NAT_PC_vm_cb_word`, continuing to guest `u_hit` or native `u_const`. -/
 theorem word_run (s : MachineState) (hpc : s.pc = NAT_PC_vm_cb_word)
     (U : Up) (H F tb EB y x pt rk j : Nat) (w144 : Word) (hU : UpOK U) (fx : UFix U s) (hp : pt = UB + 16 ∨ pt = UB + 32)
     (h2 : s.getReg .x2 = BitVec.ofNat 64 F) (h8 : F % 8 = 0) (hF : 0xfe0000 + 48 ≤ F) (hF2 : F + 144 ≤ U.m) (h27 : s.getReg .x27 = BitVec.ofNat 64 UB) (hrk : rk < N_HTX U.y)
@@ -1990,45 +1969,32 @@ theorem word_run (s : MachineState) (hpc : s.pc = NAT_PC_vm_cb_word)
           exact h3_unsafe a hsf hout
     · rw [if_neg j0] at Hcold
       obtain ⟨g1_pc, g1_x1, g1_120, g1_136⟩ := Hcold
-      obtain ⟨g2, hcs2, g2_pc, g2_oc, g2_reg, g2_mem⟩ :=
-        const_run_cold g1 g1_pc U pt hU (by omega)
-          ((hrg .x27 (by decide)).trans ((cbGuestInitAt_getReg_arg s SG_PC_u_word (by decide)).trans h27))
-          (hfx0.frame hU hp hF hF2 hmg) g1_136
-      obtain ⟨h4, k4, c4, hk4, hc4, st4, h4_pc, h4_x5, h4_gregs, h4_hregs, h4_safe, h4_unsafe⟩ :=
-        cb_const_exit_bridge (Or.inl ⟨hpc, rfl⟩) fx.uops fx.cb0 (hcs.trans hcs2) g2_pc
-      have h4_pc' : h4.pc = s.getReg .x1 &&& ~~~1#64 :=
-        h4_pc.trans (congrArg (· &&& ~~~1#64) ((g2_reg .x1 (by decide)).trans (g1_x1.trans (cbGuestInitAt_getReg_arg s SG_PC_u_word (by decide)))))
-      have h4_oc : OC U pt h4 :=
-        ⟨h4_x5,
-         (h4_gregs .x10 (by decide)).trans g2_oc.a0,
-         (h4_gregs .x11 (by decide)).trans g2_oc.a1,
-         (h4_gregs .x12 (by decide)).trans g2_oc.a2,
-         (h4_gregs .x13 (by decide)).trans g2_oc.a3,
-         (h4_gregs .x14 (by decide)).trans g2_oc.a4,
-         (h4_gregs .x15 (by decide)).trans g2_oc.a5,
-         (h4_gregs .x16 (by decide)).trans g2_oc.a6,
-         (h4_gregs .x17 (by decide)).trans g2_oc.a7,
-         (h4_gregs .x9 (by decide)).trans g2_oc.s1,
-         (h4_gregs .x23 (by decide)).trans g2_oc.s7,
-         (h4_hregs .x27 (by decide)).trans h27⟩
-      have h4_pres : RegsPreserved callerClob s h4 := fun r hr => by
+      obtain ⟨v, kv, cv, hkv, hcv, stv, pv, v1, vg, vh, vsafe, vunsafe⟩ :=
+        cb_const_exit_bridge hpc fx.uops fx.cb0 hcs g1_pc
+      have vm : MemEqOutside (offR F pt) s v := by
+        intro a ha
+        by_cases hsf : SafeWord a
+        · exact (vsafe a hsf).trans (hmg a ha)
+        · have hout : a.toNat < 0xfd8208 ∨ 0xfd8320 ≤ a.toNat := by
+            simp only [offR, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at ha; omega
+          exact vunsafe a hsf hout
+      have v136 : ub v 136 = BitVec.ofNat 64 pt :=
+        (vsafe _ (hsafe_lt _ (by omega))).trans g1_136
+      obtain ⟨w, sw, pw, oc, rw', mw⟩ := const_run v pv U pt hU (by omega) ((vh _ (by decide)).trans h27)
+        (fx.frame hU hp hF hF2 vm) v136
+      refine ⟨w,kv+13,cv+13,by omega,by omega,stv.trans sw,?_⟩
+      rw [if_neg ok, if_neg j0]
+      refine ⟨?_,fun a ha => (mw a).trans (vm a ha), ?_,oc,(mw _).trans ((vsafe _ (hsafe_lt _ (by omega))).trans g1_120)⟩
+      · intro r hr
         cases r <;> first
           | (simp [callerClob] at hr; done)
           | rfl
-          | exact ((h4_gregs .x9 (by decide)).trans g2_oc.s1).trans h9.symm
-          | exact ((h4_gregs .x23 (by decide)).trans g2_oc.s7).trans h23.symm
-          | exact h4_hregs _ (by decide)
-          | exact (h4_gregs _ (by decide)).trans ((g2_reg _ (by decide)).trans ((hrg _ (by decide)).trans (cbGuestInitAt_getReg_arg s SG_PC_u_word (by decide))))
-      have h4_mem : MemEqOutside (offR F pt) s h4 := fun a ha => by
-        by_cases hsf : SafeWord a
-        · exact (h4_safe a hsf).trans ((g2_mem a).trans (hmg a ha))
-        · have hout : a.toNat < 0xfd8208 ∨ 0xfd8320 ≤ a.toNat := by
-            simp only [offR, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at ha; omega
-          exact h4_unsafe a hsf hout
-      refine ⟨h4, k4, c4, by omega, by omega, st4, ?_⟩
-      rw [if_neg ok, if_neg j0]
-      exact ⟨h4_pres, h4_mem, h4_pc', h4_oc,
-        (h4_safe _ (hsafe_lt _ (by omega))).trans ((g2_mem _).trans g1_120)⟩
+          | exact oc.s1.trans h9.symm
+          | exact oc.s7.trans h23.symm
+          | exact (rw' _ (by decide)).trans (vh _ (by decide))
+          | exact (rw' _ (by decide)).trans ((vg _ (by decide)).trans ((hrg _ (by decide)).trans (cbGuestInitAt_getReg_arg s SG_PC_u_word (by decide))))
+      · rw [pw, v1, g1_x1]
+        exact congrArg (· &&& ~~~1#64) (cbGuestInitAt_getReg_arg s SG_PC_u_word (r := .x1) (by decide))
 
 /-! ### All together -/
 

@@ -996,7 +996,7 @@ theorem runV (s : MachineState) (p : Node × Node) (a : BitVec 256)
   · rintro t pk c ⟨pt, t13, t14, ft, ct⟩
     exact ⟨pt, t13, t14, f0.trans ft, costMono (costAdd (costSteps 20 29) ct) (by omega) (by decide)⟩
 
-/-! ### Top-slot join in `verifyImage` (`CODE_vf_join_top`, 22 words at `0x2064`) -/
+/-! ### Top-slot join in `verifyImage` (`CODE_vf_join_top`, 22 words at `0x205c`) -/
 
 /-- Layer-3 top sibling slot in `verifyImage`: `mask = -1` triggers `blt x7, x0, vf_join_top`. -/
 structure TopSlotV (s : MachineState) (u : Nat) : Prop where

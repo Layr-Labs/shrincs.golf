@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.Machine.Img
 
+set_option compiler.extract_closed false
 /-! Keygen guest image (K2-A+ v3, 1,171 words + 16-byte compressed search table) and shared sign tables. -/
 
 namespace ShrincsGolfCandidate.S2769.Machine

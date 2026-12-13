@@ -3,6 +3,8 @@ import ShrincsGolfCandidate.Match.Machine.SgCache
 import ShrincsGolfCandidate.Match.Machine.IfaceSign
 import ShrincsGolfCandidate.Match.Machine.HtSignSearch
 
+set_option Elab.async false
+
 section E1HtSignOpen
 
 /-! # `ht_open3` -/
@@ -187,7 +189,22 @@ theorem vt_frame {rs : List (Nat × Nat)} {s t : MachineState} {H N : Nat} (hH :
       have h2 : (2 * i + 1 + 1) * 2 ^ m ≤ 2 * N := by rw [show (2 * i + 1 + 1) * 2 ^ m = (i + 1) * (2 ^ m * 2) by ring]; exact hi
       exact ⟨nf i v (le i (m + 1) (by rw [Nat.pow_succ]; exact hi)) h.1, ihx a _ m (by omega) hf.2.1 ((Nat.mul_le_mul_right _ (by omega)).trans h2) h.2.1, ihy c _ m (by omega) hf.2.2 h2 h.2.2⟩
 
-theorem dep_ht : ∀ l < 4, dep (htShape l) = htHeight l - 1 := by decide +kernel
+private theorem dep_shape (l nd n d i : Nat) (hnd : 0 < nd) :
+    dep (shape l nd n d i) ≤ n ∧ (i = 0 → dep (shape l nd n d i) = n) := by
+  induction n generalizing d i with
+  | zero => simp [shape, dep]
+  | succ n ih =>
+    rw [shape]
+    split
+    · simp only [dep]; omega
+    · rw [dep]
+      obtain ⟨hl, he⟩ := ih (d+1) (2*i)
+      have hr := (ih (d+1) (2*i+1)).1
+      exact ⟨by omega, fun hi => by have := he (by omega); omega⟩
+
+theorem dep_ht : ∀ l < 4, dep (htShape l) = htHeight l - 1 := by
+  intro l hl
+  exact (dep_shape l (htDeep l / 2) (htHeight l - 1) 0 0 (by interval_cases l <;> decide)).2 rfl
 
 theorem pair_frame {rs : List (Nat × Nat)} {s t : MachineState} {l H : Nat} {p : VT × VT} (hl : l < 4) (hH : H + 64 * 2 ^ htHeight l < 2 ^ 63) (h : PairAt s (BitVec.ofNat 64 H) (htShape l) p)
     (hm : MemEqOutside rs s t) (hr : ∀ rng ∈ rs, rng.2 ≤ H ∨ H + 64 * 2 ^ htHeight l ≤ rng.1) : PairAt t (BitVec.ofNat 64 H) (htShape l) p := by
@@ -213,7 +230,12 @@ theorem pair_frame {rs : List (Nat × Nat)} {s t : MachineState} {l H : Nat} {p 
 
 /-- Heap index of leaf `lf`. -/
 abbrev lfN (l lf : Nat) : Nat := 2 ^ (htHeight l - shallow l lf) + leafIdx l lf
-theorem lfN_lt : ∀ l < 4, ∀ lf < htN l, lfN l lf < 2 * 2 ^ htHeight l ∧ 4 ≤ lfN l lf := by decide +kernel
+theorem lfN_lt : ∀ l < 4, ∀ lf < htN l, lfN l lf < 2 * 2 ^ htHeight l ∧ 4 ≤ lfN l lf := by
+  intro l hl lf h
+  unfold lfN shallow leafIdx
+  interval_cases l <;> simp only [htHeight, htN, htDeep] at * <;>
+    split_ifs <;> norm_num <;> omega
+
 
 theorem leaves_frame {rs : List (Nat × Nat)} {s t : MachineState} {l H : Nat} {nds : List Node} (hl : l < 4) (hH : H + 64 * 2 ^ htHeight l < 2 ^ 63) (h : LeavesAt s (BitVec.ofNat 64 H) l nds)
     (hm : MemEqOutside rs s t) (hr : ∀ rng ∈ rs, rng.2 ≤ H ∨ H + 64 * 2 ^ htHeight l ≤ rng.1) : LeavesAt t (BitVec.ofNat 64 H) l nds :=
@@ -348,10 +370,68 @@ theorem open_at {s : MachineState} {heap : Word} {tr : Tr} {p : VT × VT} {bs : 
     | false :: bs, _, he => exact PathAt.snoc (i := 1) (b := false) (path_at p.1 a 2 bs hf.1 he h1) (vt_val h2) (fit_val hf.2)
     | true :: bs, _, he => exact PathAt.snoc (i := 1) (b := true) (path_at p.2 c 3 bs hf.2 he h2) (vt_val h1) (fit_val hf.1)
 
+private theorem ends_bitsOn (t : Tr) (bs : List Bool) :
+    Ends t bs = (ShrincsGolfCandidate.S2769.Corr.bitsOn t bs).isSome := by
+  induction bs generalizing t with
+  | nil => cases t <;> rfl
+  | cons b bs ih =>
+    cases t with
+    | tip => rfl
+    | join k n a c => rw [Ends, ShrincsGolfCandidate.S2769.Corr.bitsOn, ih]; simp
+
+private theorem walk_route (idx m k : Nat) :
+    walk (k + idx / 2 ^ m) (route m idx) = k * 2 ^ m + idx := by
+  induction m generalizing k with
+  | zero => simp [route, walk]
+  | succ m ih =>
+    rw [ShrincsGolfCandidate.S2769.Corr.route_succ, walk,
+        show 2 * (k + idx / 2 ^ (m + 1)) + (idx.testBit m).toNat =
+          2 * k + idx / 2 ^ m by rw [ShrincsGolfCandidate.S2769.Corr.bit_div idx m]; omega,
+        ih, pow_succ]
+    ring
+
 /-- The route of a leaf, and its sibling leaf. -/
 theorem route_ok : ∀ l < 4, ∀ lf < htN l, Ends (htShape l) (leafRoute l lf) = true ∧ walk 1 (leafRoute l lf) = lfN l lf / 2 ∧ (leafRoute l lf).length = pathLen l lf - 1 := by
-  decide +kernel
-theorem sib_ok : ∀ l < 4, ∀ lf < htN l, leafAtIdx l (shallow l lf) (leafIdx l lf ^^^ 1) = lf ^^^ 1 ∧ lf ^^^ 1 < htN l ∧ lfN l (lf ^^^ 1) = lfN l lf ^^^ 1 := by decide +kernel
+  intro l hl lf hf
+  refine ⟨by rw [ends_bitsOn, ShrincsGolfCandidate.S2769.Corr.bits_ht l hl lf hf]; rfl, ?_, by simp [leafRoute, route]⟩
+  have hi : leafIdx l lf / 2 < 2 ^ (pathLen l lf - 1) := by
+    unfold pathLen shallow leafIdx
+    interval_cases l <;> simp only [htN, htHeight, htDeep] at * <;>
+      split_ifs <;> norm_num <;> omega
+  have he := walk_route (leafIdx l lf / 2) (pathLen l lf - 1) 1
+  rw [Nat.div_eq_of_lt hi, Nat.add_zero, Nat.one_mul] at he
+  have hlen : 1 ≤ pathLen l lf := by
+    unfold pathLen shallow
+    interval_cases l <;> simp only [htHeight] <;> split <;> decide
+  rw [leafRoute, he]
+  change _ = (2 ^ pathLen l lf + leafIdx l lf) / 2
+  have hh : 2 ^ pathLen l lf = 2 ^ (pathLen l lf - 1) * 2 := by
+    rw [← pow_succ, Nat.sub_add_cancel hlen]
+  rw [hh]; omega
+
+theorem sib_ok : ∀ l < 4, ∀ lf < htN l, leafAtIdx l (shallow l lf) (leafIdx l lf ^^^ 1) = lf ^^^ 1 ∧ lf ^^^ 1 < htN l ∧ lfN l (lf ^^^ 1) = lfN l lf ^^^ 1 := by
+  intro l hl lf h
+  have toggle (n : Nat) : n ^^^ 1 = if n % 2 = 0 then n + 1 else n - 1 := by
+    rcases Nat.mod_two_eq_zero_or_one n with h | h
+    · rw [if_pos h]; exact Nat.xor_one_of_even (Nat.even_iff.2 h)
+    · rw [if_neg (by omega)]; exact Nat.xor_one_of_odd (Nat.odd_iff.2 h)
+  have plus (a b : Nat) (he : a % 2 = 0) : (a + b) ^^^ 1 = a + (b ^^^ 1) := by
+    rw [toggle, toggle, Nat.add_mod a b 2, he, Nat.zero_add, Nat.mod_mod]
+    split <;> omega
+  have geom : htDeep l % 2 = 0 ∧ htDeep l / 2 % 2 = 0 ∧ htN l % 2 = 0 ∧
+      (2 ^ htHeight l) % 2 = 0 ∧ (2 ^ (htHeight l - 1)) % 2 = 0 := by interval_cases l <;> decide
+  obtain ⟨h0,h1,h2,h3,h4⟩ := geom
+  have bn (n : Nat) (he : n % 2 = 0) : lf ^^^ 1 < n ↔ lf < n := by rw [toggle]; split <;> omega
+  have hb := (bn _ h2).mpr h
+  unfold lfN leafAtIdx shallow leafIdx
+  by_cases e : htDeep l ≤ lf
+  · have f : htDeep l ≤ lf ^^^ 1 := by have := bn _ h0; omega
+    have g : lf ^^^ 1 = htDeep l + ((lf - htDeep l) ^^^ 1) := by rw [← plus _ _ h0, Nat.add_sub_of_le e]
+    simp only [if_pos e, if_pos f, one_ne_zero, if_false, plus _ _ h1, plus _ _ h4]
+    exact ⟨by omega, hb, by congr 1; omega⟩
+  · have f : ¬htDeep l ≤ lf ^^^ 1 := by have := bn _ h0; omega
+    simp only [if_neg e, if_neg f, if_true, Nat.sub_zero, plus _ _ h3, hb, and_self]
+
 
 end ShrincsGolfCandidate.S2769.Machine.HtS
 

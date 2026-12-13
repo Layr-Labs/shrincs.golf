@@ -1,3 +1,4 @@
+import ShrincsGolfCandidate.Match.Machine.SrLookup
 import ShrincsGolfCandidate.Match.Machine.SrBatchNeed
 import ShrincsGolfCandidate.Match.Machine.SrChain
 import ShrincsGolfCandidate.Match.Machine.SrLazyTree
@@ -31,8 +32,12 @@ theorem u200 (hc : SearchAt image b) (s : MachineState) (hpc : s.pc = ad b 200) 
       t.getReg .x26 = 0#64 ∧
       t.getReg .x27 = ((s.getMem ((((s.getReg .x8) <<< 1) <<< ((s.getMem (s.getReg .x9 + 104#64)).toNat % 64)) + s.getMem (s.getReg .x9 + 120#64))) <<< 32) >>> 32 ∧
       ∀ a, t.getMem a = s.getMem a := by
-  refine ⟨_, ⟨symRun_safe_reloc cu200 rfl (hc.sub 200 9 (by decide)) s hpc (by sr_ev2 cu200.res; exact ⟨h0, h1, h2⟩), ?_, SymState.regsPreserved rfl s _⟩, (rfl), (rfl), (rfl), (rfl), SymState.memEq_of_nil rfl s _⟩
-  rw [SymState.toState_pc]; dsimp only [cu200.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
+  obtain ⟨compact,hc⟩ := hc.variant
+  cases compact
+  · change DirectLookups image b at hc
+    refine ⟨_, ⟨symRun_safe_reloc cu200 rfl hc.at200 s hpc (by sr_ev2 cu200.res; exact ⟨h0, h1, h2⟩), ?_, SymState.regsPreserved rfl s _⟩, (rfl), (rfl), (rfl), (rfl), SymState.memEq_of_nil rfl s _⟩
+    rw [SymState.toState_pc]; dsimp only [cu200.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
+  · exact shared_u200 hc s hpc h0 h1 h2
 
 shrincs_block cu209 := symRun { noAlias := true } (bs 209 1) 0x1000#64 9
 theorem u209 (hc : SearchAt image b) (s : MachineState) (hpc : s.pc = ad b 209) :
@@ -76,22 +81,28 @@ theorem u218 (hc : SearchAt image b) (s : MachineState) (hpc : s.pc = ad b 218) 
   rw [SymState.toState_pc]; dsimp only [cu218.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
 
 shrincs_block cu219 := symRun { noAlias := true } (bs 219 10) 0x1000#64 10
-theorem u219 (hc : SearchAt image b) (s : MachineState) (hpc : s.pc = ad b 219) (h0 : Ok (((s.getReg .x5 ||| 1#64) <<< ((s.getMem (s.getReg .x9 + 104#64)).toNat % 64)) + s.getMem (s.getReg .x9 + 120#64) + ((s.getMem (s.getReg .x10) &&& s.getReg .x31) <<< 3))) (h1 : Ok (s.getReg .x9 + 120#64)) (h2 : Ok (s.getReg .x9 + 104#64)) (h3 : Ok (s.getReg .x10)) :
+theorem u219 {compact : Bool} (hc : LookupAt image b compact) (s : MachineState) (hpc : s.pc = ad b 219) (h0 : Ok (((s.getReg .x5 ||| 1#64) <<< ((s.getMem (s.getReg .x9 + 104#64)).toNat % 64)) + s.getMem (s.getReg .x9 + 120#64) + ((s.getMem (s.getReg .x10) &&& s.getReg .x31) <<< 3))) (h1 : Ok (s.getReg .x9 + 120#64)) (h2 : Ok (s.getReg .x9 + 104#64)) (h3 : Ok (s.getReg .x10)) :
     ∃ t, Stp image b 10 229 [.x5, .x6, .x30] s t ∧
-      t.getReg .x5 = s.getMem (((s.getReg .x5 ||| 1#64) <<< ((s.getMem (s.getReg .x9 + 104#64)).toNat % 64)) + s.getMem (s.getReg .x9 + 120#64) + ((s.getMem (s.getReg .x10) &&& s.getReg .x31) <<< 3)) ∧
+      t.getReg .x5 = loadedBucket compact (s.getMem (((s.getReg .x5 ||| 1#64) <<< ((s.getMem (s.getReg .x9 + 104#64)).toNat % 64)) + s.getMem (s.getReg .x9 + 120#64) + ((s.getMem (s.getReg .x10) &&& s.getReg .x31) <<< 3))) ∧
       t.getReg .x6 = s.getMem (s.getReg .x9 + 120#64) ∧
       t.getReg .x30 = (s.getMem (s.getReg .x10) &&& s.getReg .x31) <<< 3 ∧
       ∀ a, t.getMem a = s.getMem a := by
-  refine ⟨_, ⟨symRun_safe_reloc cu219 rfl (hc.sub 219 10 (by decide)) s hpc (by sr_ev2 cu219.res; exact ⟨h0, h1, h2, h3⟩), ?_, SymState.regsPreserved rfl s _⟩, (rfl), (rfl), (rfl), SymState.memEq_of_nil rfl s _⟩
-  rw [SymState.toState_pc]; dsimp only [cu219.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
+  cases compact
+  · change DirectLookups image b at hc
+    refine ⟨_, ⟨symRun_safe_reloc cu219 rfl hc.at219 s hpc (by sr_ev2 cu219.res; exact ⟨h0, h1, h2, h3⟩), ?_, SymState.regsPreserved rfl s _⟩, (rfl), (rfl), (rfl), SymState.memEq_of_nil rfl s _⟩
+    rw [SymState.toState_pc]; dsimp only [cu219.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
+  · exact shared_u219 hc s hpc h0 h1 h2 h3
 
 shrincs_block cu229 := symRun { noAlias := true } (bs 229 3) 0x1000#64 3
-theorem u229 (hc : SearchAt image b) (s : MachineState) (hpc : s.pc = ad b 229) (h0 : Ok (s.getReg .x2 + 112#64)) :
+theorem u229 {compact : Bool} (hc : LookupAt image b compact) (s : MachineState) (mark : (s.getReg .x22).toNat ≤ (s.getReg .x11).toNat) (hpc : s.pc = ad b 229) (h0 : Ok (s.getReg .x2 + 112#64)) :
     ∃ t, Stp image b 3 232 [.x5] s t ∧
-      t.getReg .x5 = ((s.getReg .x5) <<< 32) >>> 32 ∧
-      ∀ a, t.getMem a = if a = s.getReg .x2 + 112#64 then ((s.getReg .x5) <<< 32) >>> 32 else s.getMem a := by
-  refine ⟨_, ⟨symRun_safe_reloc cu229 rfl (hc.sub 229 3 (by decide)) s hpc (by sr_ev2 cu229.res; exact h0), ?_, SymState.regsPreserved rfl s _⟩, (rfl), fun a => by sr_ev2 cu229.res <;> rfl⟩
-  rw [SymState.toState_pc]; dsimp only [cu229.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
+      t.getReg .x5 = bucketLow compact (s.getReg .x5) ∧
+      ∀ a, t.getMem a = if a = s.getReg .x2 + 112#64 then bucketLow compact (s.getReg .x5) else s.getMem a := by
+  cases compact
+  · change DirectLookups image b at hc
+    refine ⟨_, ⟨symRun_safe_reloc cu229 rfl hc.at229 s hpc (by sr_ev2 cu229.res; exact h0), ?_, SymState.regsPreserved rfl s _⟩, (rfl), fun a => by sr_ev2 cu229.res <;> rfl⟩
+    rw [SymState.toState_pc]; dsimp only [cu229.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
+  · exact shared_u229 hc s mark hpc h0
 
 shrincs_block cu232 := symRun { noAlias := true } (bs 232 2) 0x1000#64 2
 theorem u232 (hc : SearchAt image b) (s : MachineState) (hpc : s.pc = ad b 232) (h0 : Ok (s.getReg .x2 + 112#64)) :
@@ -436,9 +447,9 @@ theorem Env.frameB (hT : TabOK T) {s t : MachineState} (h : Env T s) (hr : ∀ r
     · rw [e16]; exact (key 48 (by omega)).trans b2
 
 theorem callB (hb : SrAt image b) (i k : Nat) (w : BitVec 32) (off : BitVec 21) (hw : CODE_ms_search[i]? = some w) (hd : decodeInstruction w = some (.base (.JAL .x1 off)))
-    (ho : BitVec.ofNat 64 (4 * i) + signExtend21 off = BitVec.ofNat 64 (4 * k)) (s : MachineState) (hpc : s.pc = ad b i) (hi : 39 ≤ i ∧ i + 1 ≤ 346 := by decide) :
+    (ho : BitVec.ofNat 64 (4 * i) + signExtend21 off = BitVec.ofNat 64 (4 * k)) (s : MachineState) (hpc : s.pc = ad b i) (hi : 39 ≤ i ∧ i + 1 ≤ 346 := by decide) (hr : ordinarySlice i 1 := by decide) :
     ∃ t, SafeSteps image s 1 1 t ∧ t.pc = ad b k ∧ t.getReg .x1 = ad b (i + 1) ∧ RegsPreserved [.x1] s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  obtain ⟨t, h1, h2, h3⟩ := SearchAt.callS hb.search hw hd s hpc hi
+  obtain ⟨t, h1, h2, h3⟩ := SearchAt.callS hb.search hw hd s hpc hi hr
   exact ⟨t, h1, by rw [h2, ad, BitVec.add_assoc, ho], h3⟩
 
 theorem Own.rangeB (hT : TabOK T) {j a : Nat} (hj : j < 2 * T.tip0) (h : Own T j a) : 0x110000 ≤ a ∧ a < srTabHi := by
@@ -1073,7 +1084,7 @@ theorem xS (hc : SrAt image b) (hT : TabOK T) {i rd k x : Nat} {s0 : MachineStat
     have U5 := U4.nop hT hi ho (fun r hr => r5.regs r (by revert r; decide)) m5
     obtain ⟨s6, r6, p6, ra6, k6, m6⟩ := callB hc 214 366 _ _ rfl rfl (by decide) s5 r5.pc
     have U6 := U5.nop hT hi ho (fun r hr => k6 r (by revert r; decide)) m6
-    obtain ⟨s7, r7, f10, -, p7, k7, m7⟩ := kids_spec hc hT s6 i x0 0 p6 U6.env i1 jn U6.at_.1 ((k6 _ (by decide)).trans g10) ((k6 _ (by decide)).trans g11)
+    obtain ⟨s7, r7, f10, f11, p7, k7, m7⟩ := kids_spec hc hT s6 i x0 0 p6 U6.env i1 jn U6.at_.1 ((k6 _ (by decide)).trans g10) ((k6 _ (by decide)).trans g11)
     rw [ra6, hc.search.even] at p7
     have U7 := U6.nop hT hi ho (fun r hr => k7 r (by revert r; decide)) m7
     -- the mask
@@ -1106,7 +1117,8 @@ theorem xS (hc : SrAt image b) (hT : TabOK T) {i rd k x : Nat} {s0 : MachineStat
     have bA : (s9.getReg .x5 ||| 1#64) <<< ((s9.getMem (s9.getReg .x9 + 104#64)).toNat % 64) + s9.getMem (s9.getReg .x9 + 120#64) + (s9.getMem (s9.getReg .x10) &&& s9.getReg .x31) <<< 3 =
         BitVec.ofNat 64 (T.ub (2 * i + 1) + 8 * (v.toNat % 2 ^ T.bt (2 * i + 1))) := by
       rw [g5, or_one i (by omega), show s9.getMem (s9.getReg .x9 + 104#64) = _ from w5, show s9.getMem (s9.getReg .x9 + 120#64) = _ from w7, ubA hT G.ndy, v9, g31, bucket_no _ b20.1, ad8, beq]
-    obtain ⟨sA, rA, gA, -, -, mA⟩ := u219 hc.search s9 p9 (by rw [bA]; exact ok (by omega) (by omega)) a7 a5 (by rw [z9]; exact ok (by omega) (by omega))
+    obtain ⟨compact, code⟩ := hc.search.variant
+    obtain ⟨sA, rA, gA, -, -, mA⟩ := u219 code s9 p9 (by rw [bA]; exact ok (by omega) (by omega)) a7 a5 (by rw [z9]; exact ok (by omega) (by omega))
     have B0 := hR _ mlt
     rw [← hys] at B0
     have ysL : ∀ y ∈ ys, y < r.es.length := fun y hy => hur y (List.mem_filter.1 hy).1
@@ -1115,8 +1127,13 @@ theorem xS (hc : SrAt image b) (hT : TabOK T) {i rd k x : Nat} {s0 : MachineStat
     rw [bA, U9.kid hT hi G.ndy (by omega) (Or.inr ⟨G.ndy, Or.inr (Or.inr ⟨by omega, by omega⟩)⟩), B0.1] at gA
     have UA := U9.nop hT hi ho (fun r hr => rA.regs r (by revert r; decide)) mA
     have aF : sA.getReg .x2 + 112#64 = BitVec.ofNat 64 (T.F + 112) := by rw [UA.env.sp]; exact ad8 _ 112
-    obtain ⟨sB, rB, -, mB⟩ := u229 hc.search sA rA.pc (by rw [aF]; exact ok (by omega) (by omega))
-    rw [aF, gA, lowHalf (by omega) (by omega)] at mB
+    have markBound : (sA.getReg .x22).toNat ≤ (sA.getReg .x11).toNat := by
+      rw [UA.env.s6, rA.keep _, k9 _ (by decide), f11]
+      have h := (hT.eb _ G.ndy).2.2
+      rw [bv_ofNat_toNat_of_lt (by omega), bv_ofNat_toNat_of_lt (by omega)]
+      omega
+    obtain ⟨sB, rB, -, mB⟩ := u229 code sA markBound rA.pc (by rw [aF]; exact ok (by omega) (by omega))
+    rw [aF, gA, bucket_eq, lowHalf (by omega) (by omega)] at mB
     have oB := frOut hT (by omega) (by omega) mB
     have UB := UA.scr hT hi ho (fun r hr => rB.regs r (by revert r; decide)) (frSR oB)
     have vB : sB.getReg .x27 = BitVec.ofNat 64 (x0 + 1) := by rw [rB.keep _, rA.keep _, k9 _ (by decide), k7 _ (by decide), k6 _ (by decide), r5.keep _, v4]

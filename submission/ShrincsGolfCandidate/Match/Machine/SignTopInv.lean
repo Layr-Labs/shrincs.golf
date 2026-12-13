@@ -2,6 +2,8 @@ import ShrincsGolfCandidate.Match.Machine.IfaceSign
 import ShrincsGolfCandidate.Match.SignFacts
 import ShrincsGolfCandidate.S2795.RedCircuitFts
 
+set_option Elab.async false
+
 /-! # Ranges and lengths of what the signer computes, for all hash answers
 
 First the search (`searchP_fit`): a result has the shape of its tree, nonces in range, and Merkle nodes as values (`searchP_fit`), then the few-time layer, the hypertree, and `sig_encodable`. -/
@@ -159,8 +161,8 @@ theorem newP_ok (b : Nat) (X Y : List PEnt) (s : Nat) : QOk X.length Y.length (n
       exact ⟨by dsimp only; omega, (List.getElem?_eq_some_iff.1 hx).1⟩
 
 theorem ask_ok (c : Ctx) (k i : Nat) (l r : PSt) (p : Nat × Nat) : Leaves (fun e => InMerkle e.v ∧ e.li = p.1 ∧ e.ri = p.2) (askP c k i l r p) :=
-  lv_bind (lv_true _) fun a _ => lv_pure ⟨Corr.inMerkle_merkleNodeOf a, rfl, rfl⟩
-theorem tip_ok (c : Ctx) (k i n : Nat) : Leaves (fun e => InMerkle e.v) (tipP c k i n) := lv_bind (lv_true _) fun a _ => lv_pure (Corr.inMerkle_merkleNodeOf a)
+  lv_bind (lv_true _) fun a _ => lv_pure ⟨ShrincsGolfCandidate.S2769.Corr.inMerkle_merkleNodeOf a, rfl, rfl⟩
+theorem tip_ok (c : Ctx) (k i n : Nat) : Leaves (fun e => InMerkle e.v) (tipP c k i n) := lv_bind (lv_true _) fun a _ => lv_pure (ShrincsGolfCandidate.S2769.Corr.inMerkle_merkleNodeOf a)
 
 /-- A step of a node keeps `POk` and drops no entry. -/
 abbrev Grow (t : Tr) (st : PSt) (st' : PSt) : Prop := POk t st' ∧ st.es.length ≤ st'.es.length
@@ -376,8 +378,8 @@ theorem again_fit : JointFit (againU fullUP) := fun c A t k => by
 
 theorem ftsRed_step1 (r d st : Nat) (a : BitVec 256) : InStep1 (ftsRed r d st a) := by
   unfold ftsRed; split
-  · exact Corr.inStep1_step1NodeOf a
-  · exact chain_step1 (Corr.inChain_chainNodeOf a)
+  · exact ShrincsGolfCandidate.S2769.Corr.inStep1_step1NodeOf a
+  · exact chain_step1 (ShrincsGolfCandidate.S2769.Corr.inChain_chainNodeOf a)
 
 theorem ftsChain_step1 (pos r ow d idx : Nat) : ∀ n st nd, InStep1 nd → Leaves InStep1 (ftsChainM pos r ow d idx st n nd)
   | 0, _, _, h => lv_pure h
@@ -387,7 +389,7 @@ theorem ftsChain_in (pos r ow d idx : Nat) : ∀ n st nd, (n = 0 → InChain nd)
   | 0, _, _, h, _ => lv_pure (h rfl)
   | n + 1, st, _, _, h2 => lv_bind (lv_query _ fun _ => trivial) fun a _ =>
       ftsChain_in pos r ow d idx n (st + 1) _ (fun hn => by
-        unfold ftsRed; rw [if_neg fun h => by have := h2 ⟨h.1, h.2.1⟩; omega]; exact Corr.inChain_chainNodeOf a) fun h => by have := h2 h; omega
+        unfold ftsRed; rw [if_neg fun h => by have := h2 ⟨h.1, h.2.1⟩; omega]; exact ShrincsGolfCandidate.S2769.Corr.inChain_chainNodeOf a) fun h => by have := h2 h; omega
 
 /-- A level without the guard. -/
 theorem ftsSave_in (pos r ow d idx e : Nat) (nd : Node) (h : InChain nd) (hd : ¬(r = 14 ∧ d = 2)) :
@@ -415,7 +417,7 @@ theorem group_in (pos r t : Nat) (tp : Node × Node) : Leaves GroupIn (ftsGroupM
     obtain ⟨j, _, rfl⟩ := List.mem_map.mp hx
     exact inChain_smValue _ j
   · exact lv_mono (lv_seq' (P := InChain) 0 _ _ fun _ =>
-      lv_bind (lv_true _) fun a _ => lv_pure (Corr.inChain_chainNodeOf a)) fun _ h => h.2
+      lv_bind (lv_true _) fun a _ => lv_pure (ShrincsGolfCandidate.S2769.Corr.inChain_chainNodeOf a)) fun _ h => h.2
 
 theorem row_in (pos r : Nat) (tops : List (Node × Node)) : Leaves RowIn (ftsMergeRowM pos r tops) := by
   unfold ftsMergeRowM
@@ -436,7 +438,7 @@ theorem ftsLeaves_in (seed : BitVec 128) (pos r ow : Nat) (tops : List (Node × 
       · rw [List.getD_eq_getElem _ _ hj]; exact hm _ (List.getElem_mem hj)
       · rw [List.getD_eq_default _ _ (by omega)]; exact fun _ h => by cases h
     exact ⟨getD_in zero_chain hg _, chain_step1 zero_chain⟩
-  · exact lv_mono (lv_seq' 0 _ _ fun j => lv_bind (lv_true _) fun a _ => lv_pure ⟨Corr.inChain_chainNodeOf a, chain_step1 zero_chain⟩) fun _ h => h.2
+  · exact lv_mono (lv_seq' 0 _ _ fun j => lv_bind (lv_true _) fun a _ => lv_pure ⟨ShrincsGolfCandidate.S2769.Corr.inChain_chainNodeOf a, chain_step1 zero_chain⟩) fun _ h => h.2
 
 theorem ftsClimbM_succ (pos r ow lf : Nat) (ds : List Nat) (d : Nat) (cur : List Node) : ftsClimbM pos r ow lf ds (d + 1) cur =
     (seqM (fun j => ftsChainSaveM pos r ow d j (ds.getD d 0) (cur.getD j 0)) (2 ^ (d + 1)) 0 >>= fun ch =>
@@ -445,7 +447,7 @@ theorem ftsClimbM_succ (pos r ow lf : Nat) (ds : List Nat) (d : Nat) (cur : List
       ftsClimbM pos r ow lf ds d nxt >>= fun t => pure (t.1, t.2 ++ [(ch.getD (lf / 2 ^ (roundL r - 1 - d) ^^^ 1) 0).2])) := by
   rw [ftsClimbM]; congr 1; funext ch; dsimp only; split_ifs <;> rfl
 
-theorem ftsNode_in (pos r ow d idx : Nat) (a b : Node) : Leaves InChain (ftsNodeM pos r ow d idx a b) := lv_bind (lv_true _) fun v _ => lv_pure (Corr.inChain_chainNodeOf v)
+theorem ftsNode_in (pos r ow d idx : Nat) (a b : Node) : Leaves InChain (ftsNodeM pos r ow d idx a b) := lv_bind (lv_true _) fun v _ => lv_pure (ShrincsGolfCandidate.S2769.Corr.inChain_chainNodeOf v)
 
 theorem ftsClimb_in (pos r ow lf : Nat) (ds : List Nat) : ∀ d cur, (∀ x ∈ cur, InChain x) → (r = 14 → d ≤ 2) →
     Leaves (fun o => o.2.length = d ∧ ∀ x ∈ o.2, InChain x) (ftsClimbM pos r ow lf ds d cur)
@@ -552,8 +554,27 @@ theorem open_fit {t : Tr} {p : VT × VT} {bs : List Bool} {R : Nat} (h : FitPair
     | nil => cases hw
     | cons x xs => exact path_fit (x :: xs) (.join b n t1 t2) (.up 0 p.1 p.2) R ⟨by decide, h.1, h.2⟩ hw
 
-theorem way_ht : ∀ l < 4, ∀ lf < htN l, wayR (htShape l) (leafRoute l lf) = some (mNonce l) := by decide +kernel
-theorem way_fts : ∀ u < 7, 4 ≤ u → ∀ i < 2 ^ u, wayR (ftsShape u) (route u i) = some (mNonce 4) := by decide +kernel
+private theorem way_bitsOn (t : Tr) (bs : List Bool) :
+    wayR t bs = (ShrincsGolfCandidate.S2769.Corr.bitsOn t bs).map Prod.fst := by
+  induction bs generalizing t with
+  | nil => cases t <;> rfl
+  | cons b bs ih =>
+    cases t with
+    | tip => rfl
+    | join k n a c =>
+      rw [wayR, ShrincsGolfCandidate.S2769.Corr.bitsOn, ih]
+      cases ShrincsGolfCandidate.S2769.Corr.bitsOn (if b then c else a) bs <;> rfl
+
+theorem way_ht : ∀ l < 4, ∀ lf < htN l, wayR (htShape l) (leafRoute l lf) = some (mNonce l) := by
+  intro l hl lf hf
+  rw [way_bitsOn, ShrincsGolfCandidate.S2769.Corr.bits_ht l hl lf hf]
+  rfl
+
+theorem way_fts : ∀ u < 7, 4 ≤ u → ∀ i < 2 ^ u, wayR (ftsShape u) (route u i) = some (mNonce 4) := by
+  intro u hu h4 i hi
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h4
+  rw [way_bitsOn, ShrincsGolfCandidate.S2769.Corr.bits_fts k (by omega) i hi]
+  rfl
 theorem route_len (n i : Nat) : (route n i).length = n := by simp [route]
 
 /-- What a successful few-time layer returns. -/
@@ -588,14 +609,14 @@ theorem ftsOffer_in (seed : BitVec 128) (gd : GoodDigest) (sib : Node) :
 
 theorem htChain_in (l tree lf ch : Nat) : ∀ n st nd, InChain nd → Leaves InChain (htChainM l tree lf ch st n nd)
   | 0, _, _, h => lv_pure h
-  | n + 1, st, _, _ => lv_bind (lv_query _ fun _ => trivial) fun a _ => htChain_in l tree lf ch n (st + 1) _ (Corr.inChain_chainNodeOf a)
+  | n + 1, st, _, _ => lv_bind (lv_query _ fun _ => trivial) fun a _ => htChain_in l tree lf ch n (st + 1) _ (ShrincsGolfCandidate.S2769.Corr.inChain_chainNodeOf a)
 
 /-- Opened chain values of one leaf. -/
 def ChOk (l : Nat) (cs : List Node) : Prop := cs.length = htL l ∧ ∀ x ∈ cs, InChain x
 
 theorem foldChain_in (l tree lf ch : Nat) (es : List Node) : ∀ n st nd, InChain nd → Leaves InChain (Scheme.Fold.foldChainM l tree lf ch es st n nd)
   | 0, _, _, h => lv_pure h
-  | n + 1, st, _, _ => lv_bind (lv_query _ fun _ => trivial) fun a _ => foldChain_in l tree lf ch es n (st + 1) _ (Corr.inChain_chainNodeOf a)
+  | n + 1, st, _, _ => lv_bind (lv_query _ fun _ => trivial) fun a _ => foldChain_in l tree lf ch es n (st + 1) _ (ShrincsGolfCandidate.S2769.Corr.inChain_chainNodeOf a)
 theorem foldA_add (l : Nat) : Fold.foldA l + 3 = htL l := by
   unfold Fold.foldA; unfold htL; split <;> rfl
 

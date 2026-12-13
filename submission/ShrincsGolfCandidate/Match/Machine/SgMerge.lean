@@ -46,12 +46,12 @@ theorem keepOut {s t : MachineState} {b : BitVec 256} {ptr : Word} (hm : MemEqOu
   exact h.w2
   exact h.w3
 
-shrincs_block save1 := symRun {} (scut 31 4) 0x2f7c#64 40
-shrincs_block save2 := symRun {} (scut 35 7) 0x2f8c#64 40
+shrincs_block save1 := symRun {} (scut 31 4) 0x2c74#64 40
+shrincs_block save2 := symRun {} (scut 35 7) 0x2c84#64 40
 
 theorem synRun {pa pb : Word} (lowA : pa.toNat < 0x100000) (lowB : pb.toNat < 0x100000)
     (okA : Readable pa) (okB : Readable pb) {s : MachineState} {a b : BitVec 256} {j : Nat} (hj : j < 3)
-    (pc : s.pc = 0x2f7c#64) (sp : s.getReg .x2 = e.sp)
+    (pc : s.pc = 0x2c74#64) (sp : s.getReg .x2 = e.sp)
     (h10 : s.getReg .x10 = pa) (h11 : s.getReg .x11 = pb)
     (h12 : s.getReg .x12 = BitVec.ofNat 64 j) (ma : Raw s pa a) (mb : Raw s pb b) :
     ∃ t, Steps emuSignImage s (87 + (28 + (if j = 1 then 15 else 14) + 26)) (123 + (28 + (if j = 1 then 21 else 20) + 29)) t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
@@ -76,8 +76,8 @@ theorem synRun {pa pb : Word} (lowA : pa.toNat < 0x100000) (lowB : pb.toNat < 0x
   have us : u.getMem (e.sp + 8#64) = s.getReg .x1 ∧ u.getMem (e.sp + 16#64) = pb ∧
       u.getMem (e.sp + 24#64) = BitVec.ofNat 64 j := by
     simp [hu, Result.toState_getMem, save1.res, memEval, Addr.eval, E.eval, sp, h11, h12, BitVec.add_right_inj]
-  have up : u.pc = 0x2f00#64 := rfl
-  have u1 : u.getReg .x1 = 0x2f8c#64 := rfl
+  have up : u.pc = 0x2bf8#64 := rfl
+  have u1 : u.getReg .x1 = 0x2c84#64 := rfl
   have u10 : u.getReg .x10 = pa := h10
   clear_value u
   obtain ⟨v, st1, vp, vr, vm, vx, vy⟩ := redRun up u10 okA ua
@@ -102,8 +102,8 @@ theorem synRun {pa pb : Word} (lowA : pa.toNat < 0x100000) (lowB : pb.toNat < 0x
     exact stackNe hz 48 (by decide) (by decide)
     exact stackNe hz 40 (by decide) (by decide)
     exact stackNe hz 32 (by decide) (by decide)
-  have wp : w.pc = 0x2f00#64 := rfl
-  have w1 : w.getReg .x1 = 0x2fa8#64 := rfl
+  have wp : w.pc = 0x2bf8#64 := rfl
+  have w1 : w.getReg .x1 = 0x2ca0#64 := rfl
   have w10 : w.getReg .x10 = pb := by
     simp only [hw, Result.toState_getReg, save2.res, RegFile.get, E.eval, BinOp.eval, v2, v16]
   have ws : w.getMem (e.sp + 8#64) = s.getReg .x1 ∧ Saved e w a j := by
@@ -172,15 +172,15 @@ structure InputAt (s : MachineState) (pos r src t : Nat) (p : Node × Node) : Pr
   l : Nd s (src + 64*t) p.1
   h : Nd s (src + 64*t + 32) p.2
 
-shrincs_block queryGo := symRun {} (gcut 2 3) 0x2480#64 40
+shrincs_block queryGo := symRun {} (gcut 2 3) 0x21e0#64 40
 searchHelper sharedPair 331 7
-shrincs_block queryHi := symRun {} (gcut 5 3) 0x248c#64 40
+shrincs_block queryHi := symRun {} (gcut 5 3) 0x21ec#64 40
 shrincs_block queryMid := symRun {} (ccut28 68 6) 0x20e8#64 40
-shrincs_block queryB := symRun {} (tcut 0 6) 0x2edc#64 40
+shrincs_block queryB := symRun {} (tcut 0 6) 0x2bd4#64 40
 
 theorem queryArgs {p : Node × Node} (i : InputAt s pos r src t p)
-    (pc : s.pc = 0x2480#64) (hj : j < 8) (x24 : s.getReg .x24 = W j) :
-    ∃ u, Steps emuSignImage s 25 25 u ∧ u.pc = NAT_PC_hash_merge_m ∧ u.getReg .x1 = 0x2ef4#64 ∧
+    (pc : s.pc = 0x21e0#64) (hj : j < 8) (x24 : s.getReg .x24 = W j) :
+    ∃ u, Steps emuSignImage s 25 25 u ∧ u.pc = NAT_PC_hash_merge_m ∧ u.getReg .x1 = 0x2bec#64 ∧
       u.getReg .x10 = packHdr0 0 KIND_BGS_LEAF r (t%8) 0 0 0 ∧
       u.getReg .x11 = W (bgsWord1 pos 0 (smOwner t j)) ∧ NodeRegs u .x12 .x13 .x14 p.1 ∧
       NodeRegs u .x15 .x16 .x17 p.2 ∧ Fr callerClob [] s u := by
@@ -194,7 +194,7 @@ theorem queryArgs {p : Node × Node} (i : InputAt s pos r src t p)
     repeat' apply And.intro
     all_goals exact av8 (by omega) (by omega))
   let l := sharedPair.res.toState g
-  have pl : l.pc = 0x248c#64 := by ev [l,g,sharedPair.res,queryGo.res]; decide
+  have pl : l.pc = 0x21ec#64 := by ev [l,g,sharedPair.res,queryGo.res]; decide
   have shi := gblk 5 3 queryHi rfl (by decide) l pl trivial
   let z := queryHi.res.toState l
   have smid := cblk28 68 6 queryMid rfl (by decide) z rfl trivial
@@ -231,8 +231,8 @@ theorem queryArgs {p : Node × Node} (i : InputAt s pos r src t p)
   exact i.h.w2 (by omega)
 
 theorem queryRun {p : Node × Node} (i : InputAt s pos r src t p)
-    (pc : s.pc = 0x2480#64) (hj : j < 8) (x24 : s.getReg .x24 = W j) :
-    Run s (ask pos r t p j) 45 1 fun u a => u.pc = 0x2ef4#64 ∧ Raw u ADDR_HOUT a ∧
+    (pc : s.pc = 0x21e0#64) (hj : j < 8) (x24 : s.getReg .x24 = W j) :
+    Run s (ask pos r t p j) 45 1 fun u a => u.pc = 0x2bec#64 ∧ Raw u ADDR_HOUT a ∧
       u.getReg .x12 = ADDR_HOUT ∧ Fr callerClob [hbR] s u := by
   obtain ⟨u,st,up,u1,h10,h11,l,h,f⟩ := queryArgs i pc hj x24
   refine Run.steps st le_rfl (K := 20) ?_
@@ -242,8 +242,8 @@ theorem queryRun {p : Node × Node} (i : InputAt s pos r src t p)
   exact ⟨⟨by rw [vp,u1]; rfl, ⟨w0,w1,w2,w3⟩, x12, (f.weaken (fun _ h => h) (by simp [FtsOwn.Sub])).trans
     ⟨vr.mono (by decide),vm⟩⟩, by decide, le_rfl⟩
 
-shrincs_block copyExit := symRun {} ((NAT_CODE_maskCopy.drop 11).take 1) 0x2ff8#64 40
-shrincs_block copyB := symRun { noAlias := true } (NAT_CODE_maskCopy.take 11) 0x2fcc#64 40
+shrincs_block copyExit := symRun {} ((NAT_CODE_maskCopy.drop 11).take 1) 0x2cf0#64 40
+shrincs_block copyB := symRun { noAlias := true } (NAT_CODE_maskCopy.take 11) 0x2cc4#64 40
 
 theorem rawFrame {a : BitVec 256} {rs : List (Nat × Nat)} {z : Nat}
     (h : Raw s (W z) a) (hm : MemEqOutside rs s u) (hz : z + 32 ≤ 2^64)
@@ -252,7 +252,7 @@ theorem rawFrame {a : BitVec 256} {rs : List (Nat × Nat)} {z : Nat}
   constructor <;> simp only [W, bv_ofNat_add] at * <;>
     rw [mem_nat hm (by omega) (fun q hq => by have := hf q hq; omega)] <;> assumption
 
-theorem copyRun {a : BitVec 256} (pc : s.pc = 0x2fcc#64) (hj : j < 8)
+theorem copyRun {a : BitVec 256} (pc : s.pc = 0x2cc4#64) (hj : j < 8)
     (x24 : s.getReg .x24 = W j) (x27 : s.getReg .x27 = W 0xd0000)
     (x12 : s.getReg .x12 = ADDR_HOUT) (h : Raw s ADDR_HOUT a) :
     ∃ u, Steps emuSignImage s 46 64 u ∧ u.pc = 0x2044#64 ∧ NodeRegs u .x10 .x11 .x12 (mergeNodeOf a) ∧
@@ -279,8 +279,8 @@ theorem copyRun {a : BitVec 256} (pc : s.pc = 0x2fcc#64) (hj : j < 8)
   have saved : Raw u (W (temp j)) a := by
     constructor <;> simp [hu,Result.toState_getMem,copyB.res,memEval,Addr.eval,E.eval,BinOp.eval,
       x12,ad,h.w0,h.w1,h.w2,h.w3,BitVec.add_right_inj]
-  have up : u.pc = 0x2f10#64 := rfl
-  have u1 : u.getReg .x1 = 0x2ff8#64 := rfl
+  have up : u.pc = 0x2c08#64 := rfl
+  have u1 : u.getReg .x1 = 0x2cf0#64 := rfl
   have u10 : u.getReg .x10 = wordAt a 0 := by ev [hu,copyB.res,x12,BitVec.add_zero,h.w0]
   have u11 : u.getReg .x11 = wordAt a 64 := by ev [hu,copyB.res,x12,h.w1]
   have u6 : u.getReg .x6 = wordAt a 128 := by ev [hu,copyB.res,x12,h.w2]
@@ -315,14 +315,14 @@ open FtsOwn
 open FtsVerP (Raw Readable abc work toNode resRegs resMem memAll flag)
 variable {s u v : MachineState} {r pos src t j : Nat} {e : Frame}
 
-shrincs_block chooseB := symRun {} (tcut 6 1) 0x2ef4#64 40
-shrincs_block chainB := symRun {} (tcut 7 2) 0x2ef8#64 40
+shrincs_block chooseB := symRun {} (tcut 6 1) 0x2bec#64 40
+shrincs_block chainB := symRun {} (tcut 7 2) 0x2bf0#64 40
 shrincs_block chainJump := symRun {} (ccut28 26 1) 0x2040#64 40
 shrincs_block storeB := symRun {} (ccut28 27 8) 0x2044#64 40
 
 def laneNode (b : Bool) (a : BitVec 256) := if b then mergeNodeOf a else chainNodeOf a
 
-theorem reduceRun {b : Bool} {a : BitVec 256} (pc : s.pc = 0x2ef4#64) (hj : j < 8)
+theorem reduceRun {b : Bool} {a : BitVec 256} (pc : s.pc = 0x2bec#64) (hj : j < 8)
     (x24 : s.getReg .x24 = W j) (x26 : s.getReg .x26 = flag b) (x27 : s.getReg .x27 = W 0xd0000)
     (x12 : s.getReg .x12 = ADDR_HOUT) (h : Raw s ADDR_HOUT a) :
     ∃ u k c, k ≤ c ∧ c ≤ 65 ∧ Steps emuSignImage s k c u ∧ u.pc = 0x2044#64 ∧
@@ -330,7 +330,7 @@ theorem reduceRun {b : Bool} {a : BitVec 256} (pc : s.pc = 0x2ef4#64) (hj : j < 
       Fr callerClob [(temp j,temp j + 32)] s u := by
   have st := tblk 6 1 chooseB rfl (by decide) s pc trivial
   have f : Fr callerClob [(temp j,temp j + 32)] s (chooseB.res.toState s) := frR rfl rfl _
-  have p : (chooseB.res.toState s).pc = if b then 0x2fcc#64 else 0x2ef8#64 := by
+  have p : (chooseB.res.toState s).pc = if b then 0x2cc4#64 else 0x2bf0#64 := by
     ev [chooseB.res,x26]; cases b <;> rfl
   cases b
   · have st' := tblk 7 2 chainB rfl (by decide) _ p trivial
@@ -356,7 +356,7 @@ def laneR (t j : Nat) := [hbR,(temp j,temp j+32),(slot t j,slot t j+24)]
 theorem storeRun {nd : Node} (ht : t < 512) (hj : j < 8)
     (pc : s.pc = 0x2044#64) (x24 : s.getReg .x24 = W j) (x25 : s.getReg .x25 = W (base t))
     (h : NodeRegs s .x10 .x11 .x12 nd) :
-    ∃ u, Steps emuSignImage s 8 8 u ∧ u.pc = (if j+1 < 8 then 0x2480#64 else 0x2064#64) ∧
+    ∃ u, Steps emuSignImage s 8 8 u ∧ u.pc = (if j+1 < 8 then 0x21e0#64 else 0x2064#64) ∧
       u.getReg .x24 = W (j+1) ∧ Nd u (slot t j) nd ∧ Fr rc [(slot t j,slot t j+24)] s u := by
   have hb : base t ≤ 0xd0000 ∧ base t % 8 = 0 := by unfold base; omega
   have hm := store3 (s := s) (t := storeB.res.toState s) (a := slot t j) (nd := nd)
@@ -372,9 +372,9 @@ theorem storeRun {nd : Node} (ht : t < 512) (hj : j < 8)
   · ev [storeB.res,x24,W,bv_ofNat_add]
 
 theorem laneRun {b : Bool} {p : Node × Node} (i : InputAt s pos r src t p)
-    (pc : s.pc = 0x2480#64) (hj : j < 8) (x24 : s.getReg .x24 = W j) (x26 : s.getReg .x26 = flag b) :
+    (pc : s.pc = 0x21e0#64) (hj : j < 8) (x24 : s.getReg .x24 = W j) (x26 : s.getReg .x26 = flag b) :
     Run s (ask pos r t p j) 118 1 fun v a =>
-      v.pc = (if j+1 < 8 then 0x2480#64 else 0x2064#64) ∧ v.getReg .x24 = W (j+1) ∧
+      v.pc = (if j+1 < 8 then 0x21e0#64 else 0x2064#64) ∧ v.getReg .x24 = W (j+1) ∧
       Nd v (slot t j) (laneNode b a) ∧ (b → Raw v (W (temp j)) a) ∧ Fr rc (laneR t j) s v := by
   rw [← bind_pure (ask pos r t p j)]
   refine Run.bind (queryRun i pc hj x24) (K' := 73) (B' := 0) ?_
@@ -385,7 +385,7 @@ theorem laneRun {b : Bool} {p : Node × Node} (i : InputAt s pos r src t p)
     ((fv.1 _ (by decide)).trans ((fu.1 _ (by decide)).trans x24))
     ((fv.1 _ (by decide)).trans ((fu.1 _ (by decide)).trans i.h25)) nv
   refine (Run.steps (sv.trans sw) (by omega) (Run.ret (P := fun w a =>
-    w.pc = (if j+1 < 8 then 0x2480#64 else 0x2064#64) ∧ w.getReg .x24 = W (j+1) ∧
+    w.pc = (if j+1 < 8 then 0x21e0#64 else 0x2064#64) ∧ w.getReg .x24 = W (j+1) ∧
     Nd w (slot t j) (laneNode b a) ∧ (b → Raw w (W (temp j)) a) ∧ Fr rc (laneR t j) s w)
     (a := a) ⟨pw,w24,nw,fun hb => ?_,?_⟩)).mono (by omega) le_rfl fun _ _ h => h
   · have := i.ht
@@ -418,7 +418,7 @@ open FtsVerP (Raw Readable abc work toNode resRegs resMem memAll flag)
 variable {s u v : MachineState} {r pos src t j : Nat} {e : Frame}
 
 def batchR (t j : Nat) := [hbR,(temp j,temp 8),(slot t j,slot t 8)]
-def rawPC (j : Nat) : Word := if j < 8 then 0x2480#64 else 0x2064#64
+def rawPC (j : Nat) : Word := if j < 8 then 0x21e0#64 else 0x2064#64
 
 theorem inputNext {p : Node × Node} (i : InputAt s pos r src t p) (hj : j < 8)
     (f : Fr rc (laneR t j) s u) : InputAt u pos r src t p := by
@@ -494,20 +494,20 @@ open FtsOwn
 open FtsVerP (Raw Readable abc work toNode resRegs resMem memAll flag)
 variable {s u v : MachineState} {r pos src t j : Nat} {e : Frame}
 
-shrincs_block prep0 := symRun {} (ycut 0 4) 0x2348#64 40
-shrincs_block put0 := symRun {} (ycut 4 3) 0x2358#64 40
-shrincs_block prep1 := symRun {} (ycut 7 4) 0x2364#64 40
-shrincs_block put1a := symRun {} (ycut 11 3) 0x2374#64 40
+shrincs_block prep0 := symRun {} (ycut 0 4) 0x21a0#64 40
+shrincs_block put0 := symRun {} (ycut 4 3) 0x21b0#64 40
+shrincs_block prep1 := symRun {} (ycut 7 4) 0x21bc#64 40
+shrincs_block put1a := symRun {} (ycut 11 3) 0x21cc#64 40
 shrincs_block put1b := symRun {} (rcut 0 1) 0x1d54#64 40
-shrincs_block put1 := symRun {} (ycut 11 2 ++ rcut 0 1) 0x2374#64 40
+shrincs_block put1 := symRun {} (ycut 11 2 ++ rcut 0 1) 0x21cc#64 40
 shrincs_block prep2 := symRun {} (rcut 1 4) 0x1d58#64 40
 shrincs_block put2 := symRun {} (rcut 5 3) 0x1d68#64 40
 
-abbrev fillPC (j : Nat) := W (if j = 0 then 0x2348 else if j = 1 then 0x2364 else 0x1d58 + 28*(j-2))
-abbrev retPC (j : Nat) := W (if j = 0 then 0x2358 else if j = 1 then 0x2374 else 0x1d68 + 28*(j-2))
+abbrev fillPC (j : Nat) := W (if j = 0 then 0x21a0 else if j = 1 then 0x21bc else 0x1d58 + 28*(j-2))
+abbrev retPC (j : Nat) := W (if j = 0 then 0x21b0 else if j = 1 then 0x21cc else 0x1d68 + 28*(j-2))
 
 theorem prepRun (hj : j < 3) (pc : s.pc = fillPC j) (x27 : s.getReg .x27 = W 0xd0000) :
-    ∃ u, Steps emuSignImage s 4 4 u ∧ u.pc = 0x2f7c#64 ∧ u.getReg .x1 = retPC j ∧
+    ∃ u, Steps emuSignImage s 4 4 u ∧ u.pc = 0x2c74#64 ∧ u.getReg .x1 = retPC j ∧
       u.getReg .x10 = W (temp (smFst j)) ∧ u.getReg .x11 = W (temp (smSnd j)) ∧
       u.getReg .x12 = W j ∧ Fr callerClob [] s u := by
   rcases (show j = 0 ∨ j = 1 ∨ j = 2 by omega) with rfl | rfl | rfl
@@ -630,7 +630,7 @@ open FtsVerP (Raw Readable abc work toNode resRegs resMem memAll flag)
 variable {s u v : MachineState} {r pos src t j : Nat} {e : Frame}
 
 shrincs_block maskB := symRun {} (ccut28 3 1) 0x1fe4#64 40
-shrincs_block flagB := symRun {} (gcut 0 2) 0x2478#64 40
+shrincs_block flagB := symRun {} (gcut 0 2) 0x21d8#64 40
 shrincs_block toFill := symRun {} (ccut28 36 1) 0x2068#64 40
 shrincs_block skipB := symRun {} (ccut28 35 1) 0x2064#64 40
 
@@ -638,7 +638,7 @@ abbrev gc := Reg.x26 :: rc
 def groupR (e : Frame) (t : Nat) := hbR :: (temp 0,temp 8) :: (base t,base (t+1)) :: scratch e
 
 theorem startGroup {p : Node × Node} (hlo : 2 ≤ r) (i : InputAt s pos r src t p) (pc : s.pc = 0x1fe4#64) :
-    ∃ u k, k ≤ 19 ∧ Steps emuSignImage s k k u ∧ u.pc = 0x2480#64 ∧
+    ∃ u k, k ≤ 19 ∧ Steps emuSignImage s k k u ∧ u.pc = 0x21e0#64 ∧
       u.getReg .x24 = W (if smMasked r t then 3 else 0) ∧ u.getReg .x26 = flag (smMasked r t) ∧
       InputAt u pos r src t p ∧ Fr gc [] s u := by
   have st := cblk28 3 1 maskB rfl (by decide) s pc trivial
@@ -781,12 +781,12 @@ open FtsOwn
 open FtsVerP (Raw Readable abc work toNode resRegs resMem memAll flag)
 variable {s u v : MachineState} {r pos src t j : Nat} {e : Frame}
 
-shrincs_block nextC := symRun {} ((NAT_CODE_groupEnd.drop 0).take 2) 0x2d6c#64 40
+shrincs_block nextC := symRun {} ((NAT_CODE_groupEnd.drop 0).take 2) 0x2a64#64 40
 shrincs_block nextB := symRun {} (rcut 8 2) 0x1d74#64 40
 
 abbrev loopC := Reg.x20 :: Reg.x25 :: gc
 def loopR (e : Frame) := hbR :: (0xd0000,0xd0100) :: (0xb0000,0xd0000) :: scratch e
-def loopPC (i : Nat) : Word := if i < 512 then 0x1fe4#64 else 0x2d74#64
+def loopPC (i : Nat) : Word := if i < 512 then 0x1fe4#64 else 0x2a6c#64
 
 theorem nextRun (ht : t < 512) (pc : s.pc = 0x1d74#64)
     (x20 : s.getReg .x20 = W t) (x21 : s.getReg .x21 = W 512) (x25 : s.getReg .x25 = W (base t)) :
@@ -874,7 +874,7 @@ variable {s u v : MachineState} {r pos src t j : Nat} {e : Frame}
 shrincs_block testB := symRun {} (ccut28 74 4) 0x2100#64 40
 shrincs_block downB := symRun {} (ccut28 78 2) 0x2110#64 40
 shrincs_block saveB := symRun {} ((NAT_CODE_ms_search.drop 3).take 7) 0x1384#64 40
-shrincs_block exitB := symRun {} ((NAT_CODE_groupEnd.drop 2).take 7) 0x2d74#64 40
+shrincs_block exitB := symRun {} ((NAT_CODE_groupEnd.drop 2).take 7) 0x2a6c#64 40
 
 def passR (s : MachineState) := [hbR,(0xb0000,0xd0100),stk s 144]
 abbrev passC := Reg.x20 :: callerClob
@@ -923,7 +923,7 @@ theorem enterRun (pc : s.pc = 0x2110#64) (sp : StackOK s 144) (hi : (s.getReg .x
 theorem exitRun {mg : List (List Node)} (h : Loop e u 512 mg v) (sp : u.getReg .x2 = e.sp)
     (he : e.sp.toNat + 96 = (s.getReg .x2).toNat) (save : SavedRegs e s u)
     (f : Fr enterC [stk s 144] s u) :
-    ∃ w, Steps emuSignImage v 7 7 w ∧ w.pc = 0x2df4#64 ∧ w.getReg .x20 = 0#64 ∧
+    ∃ w, Steps emuSignImage v 7 7 w ∧ w.pc = 0x2aec#64 ∧ w.getReg .x20 = 0#64 ∧
       Fr passC (passR s) s w ∧ RowAt w r mg := by
   have v2 := (h.fr.1 _ (by decide)).trans sp
   have lo := e.lo
@@ -993,7 +993,7 @@ variable {s u v : MachineState} {r pos src t j : Nat} {e : Frame}
 def passK (r : Nat) := if 2 ≤ r ∧ r < 14 then 633916 else 5
 def passB (r : Nat) := if 2 ≤ r ∧ r < 14 then 4096 else 0
 def PassOut (s : MachineState) (r : Nat) (u : MachineState) (mg : List (List Node)) :=
-  u.pc = 0x2df4#64 ∧ u.getReg .x20 = 0#64 ∧ Fr passC (passR s) s u ∧ RowAt u r mg
+  u.pc = 0x2aec#64 ∧ u.getReg .x20 = 0#64 ∧ Fr passC (passR s) s u ∧ RowAt u r mg
 
 attribute [local irreducible] seqM FtsOwn.Run
 
@@ -1008,7 +1008,7 @@ theorem mergePass {tops : List (Node × Node)} {gd : GoodDigest} (hr : r < 15)
   have st := cblk28 74 4 testB rfl (by decide) s pc trivial
   let v := testB.res.toState s
   have fv : Fr passC (passR s) s v := frR rfl rfl _
-  have pv : v.pc = if 2 ≤ r ∧ r < 14 then 0x2110#64 else 0x2df4#64 := by
+  have pv : v.pc = if 2 ≤ r ∧ r < 14 then 0x2110#64 else 0x2aec#64 := by
     ev [v,testB.res,x22]
     clear * - hr; revert r; decide +kernel
   unfold ftsMergeRowM passK passB

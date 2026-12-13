@@ -1,6 +1,5 @@
 import ShrincsGolfCandidate.Match.Machine.UFts
-import ShrincsGolfCandidate.Match.Machine.HtTreeU
-import ShrincsGolfCandidate.Match.Machine.SparseTree
+import ShrincsGolfCandidate.Match.Machine.TreeColdTree
 import ShrincsGolfCandidate.Match.Machine.HtOpenProof
 import ShrincsGolfCandidate.Match.Machine.FtsSign
 import ShrincsGolfCandidate.Match.Machine.FtsOwner2
@@ -177,29 +176,19 @@ theorem msTabAt_safe_lift {s t : MachineState} {tab : Word} {k : Nat}
     rw [BitVec.toNat_add, BitVec.toNat_ofNat]; simp only [Nat.reducePow]
     have : MEMORY_BYTES = 2 ^ 24 := rfl; unfold VM_HI at hlo ⊢; omega))).trans (ht i hi)
 
-/-! ### 1. `hyb_leaf_pos` (`idx 1115 -> NAT_PC_leaf_pos`) -/
+/-! ### 1. `hyb_leaf_pos` (cold guest `CODE_leaf_pos`) -/
 
 theorem hyb_leaf_pos (g : MachineState) (hpc : g.pc = SG_PC_leaf_pos) (l lf : Nat)
     (hl : l < 4) (hlf : lf < htN l) (ha0 : g.getReg .x10 = BitVec.ofNat 64 lf)
     (ha1 : g.getReg .x11 = BitVec.ofNat 64 (htDeep l)) :
-    HybRun g (pure ()) 67 (fun u _ c =>
-      c.cycles ≤ 67 ∧ c.blocks = 0 ∧ c.calls = 0 ∧
+    HybRun g (pure ()) 210 (fun u _ c =>
+      c.cycles ≤ 210 ∧ c.blocks = 0 ∧ c.calls = 0 ∧
       u.getReg .x10 = BitVec.ofNat 64 (leafIdx l lf) ∧
       u.getReg .x11 = BitVec.ofNat 64 (shallow l lf) ∧
-      Ret g u [.x5, .x10, .x11] []) :=
-  HybRun.of_nat_steps (idx := 1115) (npc := NAT_PC_leaf_pos) (k := 7) (cyc := 7)
-    (by rw [hpc]; decide) (by decide) rfl (by decide) fun h0 h_nat hm0 hnpc hx1 hs0 hs1 _ hs4 hregs hmem => by
-      obtain ⟨h_ret, st, r10, r11, hret⟩ :=
-        leafPos_spec codeAt_NAT_leaf_pos h_nat hnpc l lf hl hlf
-          ((hregs .x10 (by decide)).trans ha0) ((hregs .x11 (by decide)).trans ha1)
-      have hpc_ret : h_ret.pc = SG_PC_NAT_RET := hret.1.trans (by rw [hx1]; decide)
-      obtain ⟨r8, r9, r20⟩ := vm_regs_of_ret hret.2.1 (by decide) hs0 hs1 hs4
-      have hvm := memEqOutside_vm_safe hret.2.2 (by simp)
-      refine ⟨h_ret, 7, 7, le_rfl, le_rfl, st, hpc_ret, r8, r9, r20, hvm, fun ke hke =>
-        ⟨by simp; omega, rfl, rfl,
-          (natPostGuest_getReg_clob (by decide)).trans r10,
-          (natPostGuest_getReg_clob (by decide)).trans r11,
-          natPostGuest_ret hm0 hregs hmem hret.2.1 hret.2.2⟩⟩
+      Ret g u [.x5, .x10, .x11] []) := by
+  obtain ⟨u, hst, r10, r11, hret⟩ := TreeCold.cold_leaf_pos g hpc l lf hl hlf ha0 ha1
+  exact (HybRun.of_cold_steps_val hst ()).conseq (by decide) fun _ _ _ ⟨rfl, _, _, hc, hb, hcl⟩ _ =>
+    ⟨by omega, hb, hcl, r10, r11, hret⟩
 
 /-! ### 2. `hyb_coefs` (`idx 1014 -> NAT_PC_coefs`) -/
 
@@ -243,7 +232,7 @@ theorem hyb_coefs (g : MachineState) (hpc : g.pc = SG_PC_mulmod + FIELD_coefs)
         ⟨hret_g, coefAt_safe_lift (fun w hw => natPostGuest_getMem_safe hw) hdst hco, hlen,
           ⟨by simp [ExecCost.add]; have := hcost.1; omega, by simp [ExecCost.add]; exact hcost.2⟩⟩⟩
 
-/-! ### 3. `hyb_ht_leaf` (`idx 1122 -> NAT_PC_ht_leaf`) -/
+/-! ### 3. `hyb_ht_leaf` (cold guest `CODE_SG_ht_leaf`) -/
 
 theorem hyb_ht_leaf (g : MachineState) (hpc : g.pc = SG_PC_ht_leaf)
     (l tree lf : Nat) (cs ds : List Nat) (cb : Word) (sv : Nat) (hl3 : l < 3)
@@ -254,56 +243,16 @@ theorem hyb_ht_leaf (g : MachineState) (hpc : g.pc = SG_PC_ht_leaf)
     (ha2 : g.getReg .x12 = BitVec.ofNat 64 lf) (ha3 : g.getReg .x13 = BitVec.ofNat 64 sv)
     (ha4 : g.getReg .x14 = BitVec.ofNat 64 (htL l)) (ha5 : g.getReg .x15 = BitVec.ofNat 64 (htW l - 1))
     (ha6 : g.getReg .x16 = cb) :
-    HybRun g (htLeafM l tree lf cs ds) (42 + 58000 + 18) (fun u r c =>
+    HybRun g (htLeafM l tree lf cs ds) 116000 (fun u r c =>
       Ret g u callerClob [(0x1000, 0x1060), (0x1600, 0x1780), (0x3600, 0x38d0),
         if sv = 0 then (0, 0) else (sv, sv + 32 * htL l), stk g 160] ∧
       NodeRegs u .x10 .x11 .x12 r.1 ∧ InLeaf l r.1 ∧
       (sv ≠ 0 → ∀ c < htL l, NodeAt u (BitVec.ofNat 64 (sv + 32 * c)) (r.2.getD c 0)) ∧
-      Cost c 74060 (htL l * (htW l - 1) + 1 + dblN l)) :=
-  HybRun.of_nat_sim (idx := 1122) (npc := NAT_PC_ht_leaf) (m := 58000)
-    (by rw [hpc]; decide) (by decide) rfl (by decide) fun h0 h_nat hm0 hnpc hx1 hs0 hs1 _ hs4 hregs hmem => by
-      have hl : l < 4 := by omega
-      have hLle : htL l ≤ 22 := by interval_cases l <;> decide
-      have hsp_eq : h_nat.getReg .x2 = g.getReg .x2 := hregs .x2 (by decide)
-      have hsv_n : sv = 0 ∨ sv = slotA (1 + htChainOff l) ∧ WDigs h_nat ds (htL l) :=
-        hsv.imp_right fun ⟨heq, hwd⟩ => ⟨heq, wdigs_safe_lift (fun w hw => h_nat_mem_safe hm0 hmem hw) hLle hwd⟩
-      have hrun := htLeaf_layout treeAt_SG h_nat hnpc l tree lf cs ds cb sv hl (HtS.lowRoute hl3)
-        hlf hcb (coefAt_safe_lift (fun w hw => h_nat_mem_safe hm0 hmem hw) hcb hcs) hds hsv_n
-        (by rwa [StackOK, hsp_eq])
-        ((hregs .x10 (by decide)).trans ha0) ((hregs .x11 (by decide)).trans ha1)
-        ((hregs .x12 (by decide)).trans ha2) ((hregs .x13 (by decide)).trans ha3)
-        ((hregs .x14 (by decide)).trans ha4) ((hregs .x15 (by decide)).trans ha5)
-        ((hregs .x16 (by decide)).trans ha6)
-      refine hrun.conseq le_rfl fun h_ret r c ⟨hret, hnr, hleaf, hsave, hcost⟩ _ => ?_
-      have hpc_ret : h_ret.pc = SG_PC_NAT_RET := hret.1.trans (by rw [hx1]; decide)
-      obtain ⟨r8, r9, r20⟩ := vm_regs_of_ret hret.2.1 (by decide) hs0 hs1 hs4
-      have hsv_lo : sv + 32 * htL l ≤ 0x3600 := by
-        rcases hsv with rfl | ⟨rfl, _⟩
-        · omega
-        · have : htChainOff l + htL l ≤ 132 := by interval_cases l <;> decide
-          unfold slotA; omega
-      have hvm := memEqOutside_vm_safe hret.2.2 (fun rng hr => by
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl | rfl | rfl | rfl
-        · left; unfold VM_LO; decide
-        · left; unfold VM_LO; decide
-        · left; unfold VM_LO; decide
-        · left; split_ifs <;> (unfold VM_LO; omega)
-        · right; simp only [stk, hsp_eq]; omega)
-      have hret_g : Ret g (natPostGuest g h_ret) callerClob [(0x1000, 0x1060), (0x1600, 0x1780), (0x3600, 0x38d0),
-          if sv = 0 then (0, 0) else (sv, sv + 32 * htL l), stk g 160] := by
-        simpa only [stk, hsp_eq] using natPostGuest_ret hm0 hregs hmem hret.2.1 hret.2.2
-      refine ⟨hpc_ret, r8, r9, r20, hvm, fun ke hke =>
-        ⟨hret_g,
-          ⟨(natPostGuest_getReg_clob (by decide)).trans hnr.1,
-           (natPostGuest_getReg_clob (by decide)).trans hnr.2.1,
-           (natPostGuest_getReg_clob (by decide)).trans hnr.2.2⟩,
-          hleaf,
-          fun hne cc hcc => nodeAt_safe_lift (fun w hw => natPostGuest_getMem_safe hw)
-            (by rw [bv_ofNat_toNat_of_lt (by omega)]; unfold VM_LO; omega) (hsave hne cc hcc),
-          ⟨by simp [ExecCost.add]; have := hcost.1; omega, by simp [ExecCost.add]; exact hcost.2⟩⟩⟩
+      Cost c 116000 (htL l * (htW l - 1) + 1 + dblN l)) :=
+  (TreeCold.guest_ht_leaf_low g hpc l tree lf cs ds cb sv hl3 hlf hcb hcs hds hsv hsp hvm_sp ha0 ha1 ha2 ha3 ha4 ha5 ha6).conseq
+    le_rfl fun _ _ _ ⟨⟨h1, h2, h3, h4⟩, hc, hb⟩ _ => ⟨h1, h2, h3, h4, hc, hb⟩
 
-/-! ### 4. `hyb_ht_tree_3` (`idx 1231 -> NAT_PC_ht_tree`, layer 3 top tree + sparse cache) -/
+/-! ### 4. `hyb_ht_tree_3` (cold guest `CODE_ht_tree`, layer 3 top tree + sparse cache) -/
 
 theorem hyb_ht_tree_3 (g : MachineState) (seed : BitVec 128) (m tab : Word)
     (hpc : g.pc = SG_PC_ht_tree)
@@ -312,58 +261,17 @@ theorem hyb_ht_tree_3 (g : MachineState) (seed : BitVec 128) (m tab : Word)
     (hseed : SkSeedInMem g seed) (hsp : g.getReg .x2 = BitVec.ofNat 64 RO_R0)
     (ha0 : g.getReg .x10 = 3#64) (ha1 : g.getReg .x11 = 0#64) (ha2 : g.getReg .x12 = ADDR_L3_HEAP)
     (ha3 : g.getReg .x13 = optR none) (ha4 : g.getReg .x14 = optR none) (ha5 : g.getReg .x15 = m) (ha6 : g.getReg .x16 = tab) :
-    HybRun g (Sparse.treeM searchP seed) (42 + (trCyc 3 + 500000 + msCyc 3 + trBl 3) + 18) (fun u r c =>
+    HybRun g (Sparse.treeM searchP seed) (TreeCold.trCycCold3 + msCyc 3 + (htShape 3).hard) (fun u r c =>
       Ret g u callerClob [(0x1000, 0x1060), (0x1600, 0x1780), (0x3600, 0x38d0), (0x4000, 0x41a0), (0x5c00, 0x5f28),
         (0x50040, 0x58000), (MS_STATE, MS_TAB_END), (0xde0000, 0xfcfb00), stk g 272] ∧
-      Cost c (trCyc 3 + 500000 + msCyc 3 + 60) (trBl 3) ∧ LeavesAt u ADDR_L3_HEAP 3 r.1.nds ∧
+      Cost c (TreeCold.trCycCold3 + msCyc 3 + (htShape 3).hard) (trBl 3) ∧ LeavesAt u ADDR_L3_HEAP 3 r.1.nds ∧
       match r.1.top with
       | none => u.getReg .x10 = 0#64
       | some p => u.getReg .x10 = 1#64 ∧ PairAt u ADDR_L3_HEAP (htShape 3) p ∧ SparseCacheAt u ⟨r.1.nds, p, r.2⟩) :=
-  HybRun.of_nat_sim (idx := 1231) (npc := NAT_PC_ht_tree) (m := trCyc 3 + 500000 + msCyc 3 + trBl 3)
-    (by rw [hpc]; decide) (by decide) rfl (by decide) fun h0 h_nat hm0 hnpc hx1 hs0 hs1 _ hs4 hregs hmem => by
-      have hsp_eq : h_nat.getReg .x2 = g.getReg .x2 := hregs .x2 (by decide)
-      have hsp_val : (g.getReg .x2).toNat = RO_R0 := by rw [hsp]; rfl
-      have hro_vm : VM_HI + 272 ≤ RO_R0 := by unfold VM_HI RO_R0; decide
-      have hm_n := metaAt_safe_lift (fun w hw => h_nat_mem_safe hm0 hmem hw) (by omega) hmhi hm
-      have htab_n := msTabAt_safe_lift (fun w hw => h_nat_mem_safe hm0 hmem hw) (by omega) hthi htab
-      have hseed_n : SkSeedInMem h_nat seed :=
-        ⟨(h_nat_mem_safe hm0 hmem (Or.inl (by unfold VM_LO; decide))).trans hseed.1,
-         (h_nat_mem_safe hm0 hmem (Or.inl (by unfold VM_LO; decide))).trans hseed.2⟩
-      have hrun := sparseTree_spec h_nat seed m tab hnpc hm_n hm8 (by rwa [hsp_eq]) hmhi
-        htab_n ht8 (by rwa [hsp_eq]) hthi hseed_n (hsp_eq.trans hsp)
-        ((hregs .x10 (by decide)).trans ha0) ((hregs .x11 (by decide)).trans ha1)
-        ((hregs .x12 (by decide)).trans ha2) ((hregs .x13 (by decide)).trans ha3)
-        ((hregs .x14 (by decide)).trans ha4) ((hregs .x15 (by decide)).trans ha5)
-        ((hregs .x16 (by decide)).trans ha6)
-      refine hrun.conseq le_rfl fun h_ret r c ⟨hret, hcost, hlv, htop⟩ _ => ?_
-      have hpc_ret : h_ret.pc = SG_PC_NAT_RET := hret.1.trans (by rw [hx1]; decide)
-      obtain ⟨r8, r9, r20⟩ := vm_regs_of_ret hret.2.1 (by decide) hs0 hs1 hs4
-      have hvm := memEqOutside_vm_safe hret.2.2 (fun rng hr => by
-        have hte : MS_TAB_END = 0xdd3000 := rfl
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-        · left; unfold VM_LO; decide
-        · left; unfold VM_LO; decide
-        · left; unfold VM_LO; decide
-        · left; unfold VM_LO; decide
-        · left; unfold VM_LO; decide
-        · left; unfold VM_LO; decide
-        · left; unfold VM_LO; omega
-        · left; unfold VM_LO; decide
-        · right; simp only [stk, hsp_eq]; omega)
-      have hret_g : Ret g (natPostGuest g h_ret) callerClob [(0x1000, 0x1060), (0x1600, 0x1780), (0x3600, 0x38d0), (0x4000, 0x41a0), (0x5c00, 0x5f28),
-          (0x50040, 0x58000), (MS_STATE, MS_TAB_END), (0xde0000, 0xfcfb00), stk g 272] := by
-        simpa only [stk, hsp_eq] using natPostGuest_ret hm0 hregs hmem hret.2.1 hret.2.2
-      refine ⟨hpc_ret, r8, r9, r20, hvm, fun ke hke =>
-        ⟨hret_g, ⟨by simp [ExecCost.add]; have := hcost.1; omega, by simp [ExecCost.add]; exact hcost.2⟩,
-          leavesAt_safe_lift (fun w hw => natPostGuest_getMem_safe hw) (by decide) (by unfold VM_LO ADDR_L3_HEAP; decide) hlv, ?_⟩⟩
-      rcases htop_eq : r.1.top with _ | p <;> rw [htop_eq] at htop
-      · exact (natPostGuest_getReg_clob (by decide)).trans htop
-      · exact ⟨(natPostGuest_getReg_clob (by decide)).trans htop.1,
-          pairAt_safe_lift (fun w hw => natPostGuest_getMem_safe hw) (by unfold VM_LO ADDR_L3_HEAP tip0; decide) (maxH_ht 3 (by decide)) htop.2.1,
-          sparseCacheAt_safe_lift (fun w hw => natPostGuest_getMem_safe hw) htop.2.2⟩
+  (TreeCold.guest_ht_tree_3 g seed m tab hpc hm hm8 hmlo hmhi htab ht8 htlo hthi hseed hsp ha0 ha1 ha2 ha3 ha4 ha5 ha6).conseq
+    le_rfl fun _ _ _ ⟨⟨h1, h2, h3⟩, hc, hb⟩ _ => ⟨h1, ⟨hc, hb⟩, h2, h3⟩
 
-/-! ### 5. `hyb_ht_tree_u` (`idx 1231 -> NAT_PC_ht_tree`, layers 0..2 with 1-level VM callbacks) -/
+/-! ### 5. `hyb_ht_tree_u` (cold guest `CODE_ht_tree`, layers 0..2 with 1-level VM callbacks) -/
 
 theorem hyb_ht_tree_u (g : MachineState) (seed : BitVec 128) (l tree tr lf cr : Nat)
     (pre : Pre) (opn : Nat) (ds : List Nat) (m mu tab : Word)
@@ -380,129 +288,20 @@ theorem hyb_ht_tree_u (g : MachineState) (seed : BitVec 128) (l tree tr lf cr : 
     (ha2 : g.getReg .x12 = ADDR_HT_HEAP) (ha3 : g.getReg .x13 = BitVec.ofNat 64 pre.lf)
     (ha4 : g.getReg .x14 = BitVec.ofNat 64 opn) (ha5 : g.getReg .x15 = m) (ha6 : g.getReg .x16 = tab) :
     HybRun g (htTreeU fullUP seed l tree (some pre) ds tr lf cr)
-      (42 + (trCyc l + msCyc l + MS_CB_EXTRA + PC_NAT * mTop l + (trBl l + mTop l)) + 18) (fun u r c =>
+      (TreeCold.trCycCold l + msCyc l + MS_CB_EXTRA + PC_NAT * mTop l + (mTop l + (htShape l).hard)) (fun u r c =>
       Ret g u callerClob (uMem ++ [(0x1600, 0x1780), (0x3600, 0x38d0), (0x4000, 0x41a0), (0x5c00, 0x5f28),
         (slotA (1 + htChainOff l), slotA (1 + htChainOff (l + 1))),
         (ADDR_HT_HEAP.toNat + 64, ADDR_HT_HEAP.toNat + 64 * 2 ^ htHeight l), (MS_STATE, MS_TAB_END), stk g 304]) ∧
-      Cost c (trCyc l + msCyc l + MS_CB_EXTRA + PC_NAT * mTop l + 60) (trBl l + mTop l) ∧
+      Cost c (TreeCold.trCycCold l + msCyc l + MS_CB_EXTRA + PC_NAT * mTop l + (mTop l + (htShape l).hard)) (trBl l + mTop l) ∧
       LeavesAt u ADDR_HT_HEAP l r.nds ∧
       (∀ c < htL l, NodeAt u (BitVec.ofNat 64 (slotA (1 + htChainOff l + c))) ((r.mids.getD opn []).getD c 0)) ∧
       match r.top with
       | none => u.getReg .x10 = 0#64
       | some (p, a) => u.getReg .x10 = 1#64 ∧ PairAt u ADDR_HT_HEAP (htShape l) p ∧
           WDigs u ((decodeHWotsTarget (l + 1) cr a).getD []) (htL (l + 1))) :=
-  HybRun.of_nat_sim_raw (idx := 1231) (npc := NAT_PC_ht_tree)
-    (m := trCyc l + msCyc l + MS_CB_EXTRA + PC_NAT * mTop l + (trBl l + mTop l))
-    (by rw [hpc]; decide) (by decide) rfl (by decide) fun h0 h_nat hm0 hnpc hx1 hs0 hs1 _ hs4 hregs hmem => by
-      have hl : l < 4 := by omega
-      have hLle : htL l ≤ 22 := by interval_cases l <;> decide
-      have hLu : htL (l + 1) ≤ 22 := by interval_cases l <;> decide
-      have hsp_eq : h_nat.getReg .x2 = g.getReg .x2 := hregs .x2 (by decide)
-      have hsf_ub : ∀ o < 0xc0, SafeWord (ubA o) := fun o ho => Or.inl (by
-        unfold ubA ADDR_UB VM_LO; rw [bv_ofNat_toNat_of_lt (by omega)]; omega)
-      have hub_n : UBAt h_nat l tr lf cr mu :=
-        ⟨(h_nat_mem_safe hm0 hmem (hsf_ub 0 (by decide))).trans hub.hdr,
-         (h_nat_mem_safe hm0 hmem (hsf_ub 8 (by decide))).trans hub.tree,
-         (h_nat_mem_safe hm0 hmem (hsf_ub 48 (by decide))).trans hub.z0,
-         (h_nat_mem_safe hm0 hmem (hsf_ub 56 (by decide))).trans hub.z1,
-         (h_nat_mem_safe hm0 hmem (hsf_ub 96 (by decide))).trans hub.carry,
-         (h_nat_mem_safe hm0 hmem (hsf_ub 104 (by decide))).trans hub.row,
-         (h_nat_mem_safe hm0 hmem (hsf_ub 112 (by decide))).trans hub.offers,
-         (h_nat_mem_safe hm0 hmem (hsf_ub 120 (by decide))).trans hub.refused,
-         (h_nat_mem_safe hm0 hmem (hsf_ub 144 (by decide))).trans hub.state⟩
-      have hup_n : UpAt h_nat l mu :=
-        ⟨metaAt_safe_lift (fun w hw => h_nat_mem_safe hm0 hmem hw) (by have := hup.lo; omega) hup.hi hup.row,
-         hup.al, by rw [hsp_eq]; exact hup.lo, hup.hi,
-         fun k hk x hx => (h_nat_mem_safe hm0 hmem (Or.inl (by
-           have hdp_hi : dpA (l + 1) ≤ 0x28000 := by interval_cases l <;> decide
-           have hv_hi : htV (l + 1) ≤ 445 := by interval_cases l <;> decide
-           rw [bv_ofNat_toNat_of_lt (by omega)]; unfold VM_LO; omega))).trans (hup.dp k hk x hx)⟩
-      have hm_n := metaAt_safe_lift (fun w hw => h_nat_mem_safe hm0 hmem hw) (by omega) hmhi hm
-      have htab_n := msTabAt_safe_lift (fun w hw => h_nat_mem_safe hm0 hmem hw) (by omega) hthi htab
-      have hseed_n : SkSeedInMem h_nat seed :=
-        ⟨(h_nat_mem_safe hm0 hmem (Or.inl (by unfold VM_LO; decide))).trans hseed.1,
-         (h_nat_mem_safe hm0 hmem (Or.inl (by unfold VM_LO; decide))).trans hseed.2⟩
-      have hp3_n := nodeAt_safe_lift (fun w hw => h_nat_mem_safe hm0 hmem hw) (by unfold VM_LO ADDR_AUTH0; decide) hp3
-      have hp4_n := coefAt_safe_lift (fun w hw => h_nat_mem_safe hm0 hmem hw) (Or.inr (Or.inl rfl)) hp4
-      have hwd_n := wdigs_safe_lift (fun w hw => h_nat_mem_safe hm0 hmem hw) hLle hwd
-      have huops_n : UopsAt h_nat := fun i u hi hu => (hmem _).trans (hm0.uopsH i u hi hu)
-      have hcb0_n : h_nat.getMem SG_CB_REGS = 0#64 := (hmem _).trans hm0.cbZeroH
-      have hrun := htTreeU_spec Sr.UO.msU h_nat seed l tree tr lf cr pre opn ds m mu tab
-        hnpc hl3 htr hrt hlf hcr hub_n hup_n hm_n hm8 (by rwa [hsp_eq]) hmhi
-        htab_n ht8 (by rwa [hsp_eq]) hthi hseed_n hp1 hp2 hp3_n hp4_n ho1 ho2 hwd_n hds
-        (by rwa [StackMS, hsp_eq]) (by rwa [hsp_eq]) huops_n hcb0_n
-        ((hregs .x10 (by decide)).trans ha0) ((hregs .x11 (by decide)).trans ha1)
-        ((hregs .x12 (by decide)).trans ha2) ((hregs .x13 (by decide)).trans ha3)
-        ((hregs .x14 (by decide)).trans ha4) ((hregs .x15 (by decide)).trans ha5)
-        ((hregs .x16 (by decide)).trans ha6)
-      refine hrun.conseq le_rfl fun h_ret r c ⟨hret, hcost, hlv, hmids, htop⟩ _ => ?_
-      have hpc_ret : h_ret.pc = SG_PC_NAT_RET := hret.1.trans (by rw [hx1]; decide)
-      obtain ⟨r8, r9, r20⟩ := vm_regs_of_ret hret.2.1 (by decide) hs0 hs1 hs4
-      have hvm_lt : ∀ a : Word, VM_LO ≤ a.toNat → a.toNat < 0xfd8208 → h_ret.getMem a = h_nat.getMem a := fun a hlo hhi => by
-        apply hret.2.2 a
-        intro rng hr
-        have hte : MS_TAB_END = 0xdd3000 := rfl
-        have hms : MS_STATE = 0x110000 := rfl
-        have hhp : ADDR_HT_HEAP.toNat = 0x100000 := rfl
-        have hH2 : 2 ^ htHeight l ≤ 1024 := by interval_cases l <;> decide
-        have hso : htChainOff (l + 1) ≤ 132 := by interval_cases l <;> decide
-        simp only [uMem, ADDR_UB, slotA, stk, hsp_eq,
-          List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-        · left; omega
-        · right; unfold VM_LO at hlo; omega
-        · right; unfold VM_LO at hlo; omega
-        · right; unfold VM_LO at hlo; omega
-        · right; unfold VM_LO at hlo; omega
-        · right; unfold VM_LO at hlo; omega
-        · right; unfold VM_LO at hlo; omega
-        · right; unfold VM_LO at hlo; omega
-        · right; unfold VM_LO at hlo; omega
-        · right; unfold VM_LO at hlo; omega
-        · right; unfold VM_LO at hlo; omega
-        · left; unfold VM_HI at hvm_sp; omega
-      have hret_g : Ret g (natPostGuest g h_ret) callerClob
-          (uMem ++ [(0x1600, 0x1780), (0x3600, 0x38d0), (0x4000, 0x41a0), (0x5c00, 0x5f28),
-            (slotA (1 + htChainOff l), slotA (1 + htChainOff (l + 1))),
-            (ADDR_HT_HEAP.toNat + 64, ADDR_HT_HEAP.toNat + 64 * 2 ^ htHeight l), (MS_STATE, MS_TAB_END), stk g 304]) := by
-        refine ⟨natPostGuest_pc g h_ret, fun r' hr' => ?_, fun a ha => ?_⟩
-        · by_cases hcl : r' ∈ natExitClob
-          · rw [natPostGuest_getReg_clob hcl, hret.2.1 r' hr', hregs r' (natExitClob_sub_entry r' hcl)]
-          · exact natPostGuest_getReg_keep hcl
-        · by_cases hsa : SafeWord a
-          · rw [natPostGuest_getMem_safe hsa, hret.2.2 a (fun rng hr => ?_), hmem a, hm0.memH a hsa]
-            rcases List.mem_cons.mp hr with rfl | hr'
-            · rcases hsa with h1 | h2
-              · left; unfold VM_LO at h1; omega
-              · right; unfold VM_HI at h2; omega
-            · exact ha rng (by change rng ∈ uMem ++ _ at hr'; simpa only [stk, hsp_eq] using hr')
-          · exact natPostGuest_getMem_unsafe hsa
-      refine ⟨natPostGuest g h_ret, hpc_ret, r8, r9, r20, ?_, ?_, ?_, ?_, ?_, ?_, fun ke hke => ?_⟩
-      · intro i u hi hu
-        rw [hvm_lt _ (by simp only [SG_VM_UOPS, BitVec.toNat_add, BitVec.toNat_ofNat]; unfold VM_LO; omega)
-                     (by simp only [SG_VM_UOPS, BitVec.toNat_add, BitVec.toNat_ofNat]; omega),
-            hmem, hm0.uopsH i u hi hu]
-      · intro r' hr'
-        have hlt32 : sgSlot r' < 32 := by cases r' <;> decide
-        rw [hvm_lt _ (by simp only [SG_VM_REGS, BitVec.toNat_add, BitVec.toNat_ofNat]; unfold VM_LO; omega)
-                     (by simp only [SG_VM_REGS, BitVec.toNat_add, BitVec.toNat_ofNat]; omega),
-            hmem, natPostGuest_getReg_keep hr', hm0.regsH r']
-      · intro r' hr'; exact (natPostGuest_getReg_clob hr').symm
-      · rw [natPostGuest_pc, natPostGuest_getReg_keep (by decide)]
-      · intro a ha; exact (natPostGuest_getMem_safe ha).symm
-      · rw [hvm_lt _ (by unfold VM_LO SG_CB_REGS; decide) (by unfold SG_CB_REGS; decide), hmem, hm0.cbZeroH]
-      · refine ⟨hret_g, ⟨by simp [ExecCost.add]; have := hcost.1; omega, by simp [ExecCost.add]; exact hcost.2⟩,
-          leavesAt_safe_lift (fun w hw => natPostGuest_getMem_safe hw) hl (by unfold VM_LO ADDR_HT_HEAP; decide) hlv,
-          fun cc hcc => nodeAt_safe_lift (fun w hw => natPostGuest_getMem_safe hw) (by
-            have hso : htChainOff l + htL l ≤ 132 := by interval_cases l <;> decide
-            unfold slotA VM_LO; rw [bv_ofNat_toNat_of_lt (by omega)]; omega) (hmids cc hcc), ?_⟩
-        rcases htop_eq : r.top with _ | ⟨p, a⟩ <;> rw [htop_eq] at htop
-        · exact (natPostGuest_getReg_clob (by decide)).trans htop
-        · have htip : tip0 l ≤ 512 := by interval_cases l <;> decide
-          have hhp : ADDR_HT_HEAP.toNat = 0x100000 := rfl
-          exact ⟨(natPostGuest_getReg_clob (by decide)).trans htop.1,
-            pairAt_safe_lift (fun w hw => natPostGuest_getMem_safe hw) (by unfold VM_LO; omega) (maxH_ht l hl) htop.2.1,
-            wdigs_safe_lift (fun w hw => natPostGuest_getMem_safe hw) hLu htop.2.2⟩
+  (TreeCold.guest_ht_tree_u g seed l tree tr lf cr pre opn ds m mu tab hpc hl3 htr hrt hlf hcr hub hup hm hm8 hmlo hmhi
+    htab ht8 htlo hthi hseed hp1 hp2 hp3 hp4 ho1 ho2 hwd hds hsp hvm_sp ha0 ha1 ha2 ha3 ha4 ha5 ha6).conseq
+    le_rfl fun _ _ _ ⟨⟨h1, h2, h3, h4⟩, hc, hb⟩ _ => ⟨h1, ⟨hc, hb⟩, h2, h3, h4⟩
 
 /-! ### 6. `hyb_ht_open3` (`guest opening with native fold`, layer 3 sparse opening) -/
 

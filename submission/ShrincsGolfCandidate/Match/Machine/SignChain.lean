@@ -81,7 +81,7 @@ private theorem rcMemNilCorePost : rcSymCorePost.res.st.mem = [] := rfl
 private theorem decode_jr_x6 : decodeInstruction 0x00030067#32 = some (.base (.JALR .x0 .x6 0#12)) := rfl
 private theorem decode_jr_x31 : decodeInstruction 0x000f8067#32 = some (.base (.JALR .x0 .x31 0#12)) := rfl
 private theorem decode_jal_x31_52 : decodeInstruction 0x03400fef#32 = some (.base (.JAL .x31 52#21)) := rfl
-private theorem decode_jal_x6_2980 : decodeInstruction 0x3a50036f#32 = some (.base (.JAL .x6 2980#21)) := rfl
+private theorem decode_jal_x6_2280 : decodeInstruction 0x0e90036f#32 = some (.base (.JAL .x6 2280#21)) := rfl
 
 /-- Shared 12-word setup helper (`CODE_chain.drop 20`, 12 steps), returning via `jr x31`. -/
 private theorem rcSetup_header {image : Image} {base : Word}
@@ -352,7 +352,7 @@ private theorem base_add_al {image : Image} {base : Word} {c : List (BitVec 32)}
 
 private theorem runChain_step_safe {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_chain)
-    (hworker : CodeAt image (base + 3036#64) CODE_core)
+    (hworker : CodeAt image (base + 2336#64) CODE_core)
     (kind layer idx1 idx2 word1 : Nat) (useStep1 : Bool) (start k : Nat) (_hbound : start + (k + 1) < 128)
     (nd : Node) (s : MachineState)
     (hpc : s.pc = base + BitVec.ofNat 64 (4 * 12))
@@ -386,12 +386,12 @@ private theorem runChain_step_safe {image : Image} {base : Word}
   set u1 := rcSymPre.res.st.toState s (rcSymPre.res.pc.eval s + ((base + BitVec.ofNat 64 (4 * 12)) - 0x1000#64)) with hu1
   have hu1pc : u1.pc = base + BitVec.ofNat 64 (4 * 14) := by
     simp only [hu1, SymState.toState_pc, rcSymPre.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
-  have hf_jal : fetch image u1 = some (.base (.JAL .x6 2980#21)) := by
-    rw [CodeAt.fetch_at hcode 14 0x3a50036f#32 rfl u1 hu1pc, decode_jal_x6_2980]
+  have hf_jal : fetch image u1 = some (.base (.JAL .x6 2280#21)) := by
+    rw [CodeAt.fetch_at hcode 14 0x0e90036f#32 rfl u1 hu1pc, decode_jal_x6_2280]
   have hstJal := SafeSteps.of_jal hf_jal
-  set u2 := (u1.setReg .x6 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 2980#21) with hu2
-  have hu2pc : u2.pc = base + BitVec.ofNat 64 (4 * 759) := by
-    change u1.pc + signExtend21 2980#21 = _; rw [hu1pc, BitVec.add_assoc]; rfl
+  set u2 := (u1.setReg .x6 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 2280#21) with hu2
+  have hu2pc : u2.pc = base + 2336#64 := by
+    change u1.pc + signExtend21 2280#21 = _; rw [hu1pc, BitVec.add_assoc]; rfl
   have hreg1 : RegsPreserved [.x31] s u1 := SymState.regsPreserved rcPresPre s _
   have hu2_r : ∀ r : Reg, r ≠ .x6 → r ≠ .x31 → u2.getReg r = s.getReg r := by
     intro r hr6 hr31
@@ -509,7 +509,7 @@ private theorem runChain_step_safe {image : Image} {base : Word}
 
 private theorem runChain_loop_safe {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_chain)
-    (hworker : CodeAt image (base + 3036#64) CODE_core)
+    (hworker : CodeAt image (base + 2336#64) CODE_core)
     (kind layer idx1 idx2 word1 : Nat) (useStep1 : Bool) :
     ∀ (steps : Nat) (start : Nat) (_hbound : start + (steps + 1) < 128)
       (nd : Node) (s : MachineState),
@@ -576,7 +576,7 @@ private theorem runChain_loop_safe {image : Image} {base : Word}
 /-- A partial chain leaves its next step in the header, which suffices to resume an ordinary chain with zero register offset. -/
 theorem runChainHeader {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_chain)
-    (hworker : CodeAt image (base + 3036#64) CODE_core) (s : MachineState) (hpc : s.pc = base)
+    (hworker : CodeAt image (base + 2336#64) CODE_core) (s : MachineState) (hpc : s.pc = base)
     (kind layer idx1 idx2 word1 start steps : Nat) (useStep1 : Bool) (nd : Node)
     (off : Nat) (ho : off < 128) (heq : useStep1 = true → off = start)
     (hbound : start + steps < 128)
@@ -804,7 +804,7 @@ theorem runChainHeader {image : Image} {base : Word}
 
 theorem runChain_spec_safe {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_chain)
-    (hworker : CodeAt image (base + 3036#64) CODE_core) (s : MachineState) (hpc : s.pc = base)
+    (hworker : CodeAt image (base + 2336#64) CODE_core) (s : MachineState) (hpc : s.pc = base)
     (kind layer idx1 idx2 word1 start steps : Nat) (useStep1 : Bool) (nd : Node)
     (hbound : start + steps < 128)
     (ha0 : s.getReg .x10 = nodeLo0 nd)
@@ -835,7 +835,7 @@ theorem runChain_spec_safe {image : Image} {base : Word}
 
 theorem runChain_spec {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_chain)
-    (hworker : CodeAt image (base + 3036#64) CODE_core) (s : MachineState) (hpc : s.pc = base)
+    (hworker : CodeAt image (base + 2336#64) CODE_core) (s : MachineState) (hpc : s.pc = base)
     (kind layer idx1 idx2 word1 start steps : Nat) (useStep1 : Bool) (nd : Node)
     (hbound : start + steps < 128)
     (ha0 : s.getReg .x10 = nodeLo0 nd)

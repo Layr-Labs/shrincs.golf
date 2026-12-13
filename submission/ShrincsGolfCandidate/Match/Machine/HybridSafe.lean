@@ -33,11 +33,11 @@ set_option maxHeartbeats 800000
     The proof checks all of these intervals against the decoded stream once. -/
 def coldSlot (i : Nat) : Bool :=
   decide (i < 93) || decide (131 ≤ i ∧ i < 193) || decide (195 ≤ i ∧ i < 202) ||
-  decide (956 ≤ i ∧ i < 962) || decide (1343 ≤ i ∧ i < 1361) ||
-  decide (1444 ≤ i ∧ i < 1546) || decide (1563 ≤ i ∧ i < 1588) || decide (1610 ≤ i ∧ i < 1699) || decide (2065 ≤ i ∧ i < 2149) ||
-  decide (2185 ≤ i ∧ i < 2344) || decide (2387 ≤ i ∧ i < 2453) || decide (2458 ≤ i ∧ i < 2704) ||
+  decide (956 ≤ i ∧ i < 962) || decide (1115 ≤ i ∧ i < 1318) || decide (1343 ≤ i ∧ i < 1361) ||
+  decide (1444 ≤ i ∧ i < 1546) || decide (1563 ≤ i ∧ i < 1588) || decide (1610 ≤ i ∧ i < 1699) || decide (2065 ≤ i ∧ i < 2344) ||
+  decide (2387 ≤ i ∧ i < 2453) || decide (2458 ≤ i ∧ i < 2711) ||
   decide (2791 ≤ i ∧ i < 2804) || decide (2899 ≤ i ∧ i < 2950) ||
-  decide (3017 ≤ i ∧ i < 3122) || decide (3401 ≤ i ∧ i < 3567)
+  decide (3017 ≤ i ∧ i < 3141) || decide (3401 ≤ i ∧ i < 3567)
 
 private def slotsOk : Nat → List (Option Word) → Bool
   | _, [] => true

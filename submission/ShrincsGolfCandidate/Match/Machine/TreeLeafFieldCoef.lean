@@ -14,16 +14,16 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 set_option maxRecDepth 8000
 
 shrincs_block cfPush := symRun {} (nativeCoefs.take 2) 0x1fd8#64 40
-shrincs_block cfStores := symRun {} treeSaveCode 0x2a84#64 40
+shrincs_block cfStores := symRun {} treeSaveCode 0x277c#64 40
 shrincs_block cfJump := symRun {} ((nativeCoefs.drop 2).take 1) 0x1fe0#64 40
 shrincs_block cfTest := symRun {} ((nativeCoefs.drop 9).take 4) 0x1ffc#64 40
 shrincs_block cfPop := symRun {} ((nativeCoefs.drop 64).take 1) 0x20d8#64 40
-shrincs_block cfLoads := symRun {} ((leafStartCode.drop 3).take 10) 0x2194#64 40
+shrincs_block cfLoads := symRun {} ((leafStartCode.drop 3).take 10) 0x216c#64 40
 shrincs_block cfReturn := symRun {} ((nativeCoefs.drop 65).take 3) 0x20dc#64 40
 private def cfA2 : List (BitVec 32) := (nativeCoefs.drop 13).take 1
 shrincs_block cfSymA2 := symRun {} cfA2 0x1000#64 30
 shrincs_block cfStart := symRun {} ((nativeCoefs.drop 14).take 12) 0x2010#64 40
-shrincs_block cfSeed := symRun { noAlias := true } treeSeedCode 0x2b28#64 40
+shrincs_block cfSeed := symRun { noAlias := true } treeSeedCode 0x2820#64 40
 shrincs_block cfOut := symRun {} ((nativeCoefs.drop 37).take 2) 0x206c#64 40
 private theorem cfIndA2 : allPcIndep cfA2 = true := rfl
 
@@ -42,7 +42,7 @@ def Saved (s t : MachineState) : Prop :=
 
 /-- Saves the registers and computes the number of leaves of the group. -/
 theorem cf_save {image : Image} {p : Word} (hc : CodeAt image p nativeCoefs)
-    (addr : p = 0x1fd8#64) (spill : CodeAt image 0x2a84#64 treeSaveCode)
+    (addr : p = 0x1fd8#64) (spill : CodeAt image 0x277c#64 treeSaveCode)
     (s : MachineState) (hpc : s.pc = p) (g H : Nat) (hg : 12 * g < H) (hH : H ≤ 1024)
     (hsp : StackOK s 80) (h12 : s.getReg .x12 = BitVec.ofNat 64 g) (h13 : s.getReg .x13 = BitVec.ofNat 64 H) :
     ∃ t k, k ≤ 19 ∧ Steps image s k (k + 3) t ∧ t.pc = p + BitVec.ofNat 64 (4 * 14) ∧ RegsPreserved [.x2, .x5, .x6, .x13] s t ∧
@@ -139,7 +139,7 @@ theorem cf_save {image : Image} {p : Word} (hc : CodeAt image p nativeCoefs)
 set_option maxHeartbeats 500000 in
 /-- Writes the hash input block and the address of the last coefficient. -/
 theorem cf_init {image : Image} {p : Word} (hc : CodeAt image p nativeCoefs)
-    (addr : p = 0x1fd8#64) (shared : CodeAt image 0x2b28#64 treeSeedCode) (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 14)) (seed : BitVec 128)
+    (addr : p = 0x1fd8#64) (shared : CodeAt image 0x2820#64 treeSeedCode) (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 14)) (seed : BitVec 128)
     (l tree g m : Nat) (dst : Word) (hl : l < 4) (hg : g < 4096) (hm : m ≤ 12) (hd8 : dst.toNat % 8 = 0) (hd1 : 0x41a0 ≤ dst.toNat) (hd2 : dst.toNat + 808 ≤ 0x200000)
     (hseed : SkSeedInMem s seed) (h10 : s.getReg .x10 = BitVec.ofNat 64 l) (h11 : s.getReg .x11 = BitVec.ofNat 64 tree) (h12 : s.getReg .x12 = BitVec.ofNat 64 g)
     (h13 : s.getReg .x13 = BitVec.ofNat 64 m) (h14 : s.getReg .x14 = dst) :
@@ -211,7 +211,7 @@ theorem cf_init {image : Image} {p : Word} (hc : CodeAt image p nativeCoefs)
 
 /-- Restores the registers and returns. -/
 theorem cf_exit {image : Image} {p : Word} (hc : CodeAt image p nativeCoefs)
-    (addr : p = 0x1fd8#64) (reload : CodeAt image 0x2194#64 ((leafStartCode.drop 3).take 10))
+    (addr : p = 0x1fd8#64) (reload : CodeAt image 0x216c#64 ((leafStartCode.drop 3).take 10))
     (s0 s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 64)) (hsp : StackOK s0 80)
     (h2 : s.getReg .x2 = s0.getReg .x2 + 18446744073709551536#64) (hS : Saved s0 s) :
     ∃ t, Steps image s 14 14 t ∧ t.pc = s0.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved [.x5, .x8, .x24, .x1, .x2, .x9, .x18, .x19, .x20, .x21, .x22, .x23] s t ∧
@@ -264,8 +264,8 @@ theorem coefsOf_lt : ∀ n X, ∀ x ∈ coefsOf n X, x < P_F
     · exact coefsOf_lt n _ x h
 
 theorem coefs_run {image : Image} {b p : Word} (hM : CodeAt image b mulmodC) (hc : CodeAt image p nativeCoefs) (hp : p = b + FIELD_coefs)
-    (addr : p = 0x1fd8#64) (spill : CodeAt image 0x2a84#64 treeSaveCode) (reload : CodeAt image 0x2194#64 ((leafStartCode.drop 3).take 10))
-    (shared : CodeAt image 0x2b28#64 treeSeedCode)
+    (addr : p = 0x1fd8#64) (spill : CodeAt image 0x277c#64 treeSaveCode) (reload : CodeAt image 0x216c#64 ((leafStartCode.drop 3).take 10))
+    (shared : CodeAt image 0x2820#64 treeSeedCode)
     (s : MachineState) (hpc : s.pc = p) (seed : BitVec 128) (l tree g : Nat) (dst : Word) (hl : l < 4) (hg : g < nGrps l)
     (hdst : CBuf dst) (hsp : StackOK s 80) (hseed : SkSeedInMem s seed)
     (ha0 : s.getReg .x10 = BitVec.ofNat 64 l) (ha1 : s.getReg .x11 = BitVec.ofNat 64 tree) (ha2 : s.getReg .x12 = BitVec.ofNat 64 g)

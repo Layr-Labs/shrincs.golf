@@ -660,12 +660,12 @@ theorem off_inj {F a b : Nat} (hF : F + 144 ≤ 2 ^ 63) (ha : a < 144) (hb : b <
   rw [ofNat_inj (by omega) (by omega)]; omega
 
 bbo_block eSP 9 2
-shrincs_block ePush := symRun {} NAT_CODE_saveTen 0x2a84#64 40
+shrincs_block ePush := symRun {} NAT_CODE_saveTen 0x277c#64 40
 bbo_block eA 11 8
 bbo_block eB 19 12
 bbo_block eC 179 5
 shrincs_block eCall := symRun {} (NAT_CODE_ownerPop.take 1) 0x18e0#64 40
-shrincs_block eNine := symRun {} ((NAT_CODE_ht_leaf.drop 3).take 10) 0x2194#64 40
+shrincs_block eNine := symRun {} NAT_CODE_eNine 0x216c#64 40
 shrincs_block eD := symRun {} (NAT_CODE_ownerPop.drop 1) 0x18e4#64 40
 
 theorem eA_run {F dst : Nat} (hpc : s.pc = pcO 9) (hF8 : F % 8 = 0) (hF1 : F + 144 ≤ 0x1000000) (h2 : s.getReg .x2 = BitVec.ofNat 64 (F + 144))
@@ -770,7 +770,7 @@ theorem end_run {u : MachineState} {F dst : Nat} {nd : Node} (hpc : u.pc = pcO 1
   generalize eC.res.toState u = t1 at *
   have sc := symRun_sound eCall (codeAt_NAT_ownerPop.piece 0 1 (by decide)) t1 p1 trivial
   let z := eCall.res.toState t1
-  have sz := symRun_sound eNine (codeAt_NAT_ht_leaf.piece 3 10 (by decide)) z rfl (by
+  have sz := symRun_sound eNine (codeAt_NAT_eNine) z rfl (by
     ev [z,eCall.res,eNine.res,a2,bv_ofNat_add,BitVec.add_zero]
     repeat' apply And.intro
     all_goals exact av8 (by omega) (by omega))

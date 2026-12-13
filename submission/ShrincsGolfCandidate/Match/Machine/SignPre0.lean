@@ -319,7 +319,7 @@ theorem sib0_eq (seed : BitVec 128) (t3 : Scheme.Top) (gd : GoodDigest) :
         (fun f => ((⟨gd.pos.leafAt 0 ^^^ 1, co, x.1⟩ : Pre), f)) <$> ftsOfferU fullUP seed gd x.1) := by
   simp only [sibM, if_neg (show (0 : Nat) ≠ 3 by decide), bind_assoc, pure_bind, map_eq_bind_pure_comp, Function.comp_def]
 
-def PRE_CYC_HYB : Nat := 320000
+def PRE_CYC_HYB : Nat := 370000
 
 /-- `hs_pre0` under the Hybrid VM. -/
 def Pre0SpecHyb : Prop :=
@@ -368,7 +368,7 @@ theorem pre0_spec_hyb : Pre0SpecHyb := by
     I3.seed b10 b11 b12 b13 ((r3 _ (by decide)).trans a14)
   rw [sib0_eq]
   have hPre1 : ColdSteps s 23 26 u3 := ((s0.trans s1).trans s2).trans s3
-  refine hsrun hPre1 (m := (42 + 210000 + 18) + (29 * 10 + ((42 + 58000 + 18) + (29 * 676 + (42 + (1 + (90000000 + msCyc 4 + (MS_CB_EXTRA + PC_NAT * mTop 4) + BG_BL) + 4) + 18)))))
+  refine hsrun hPre1 (m := (42 + 210000 + 18) + (29 * 10 + (116000 + (29 * 676 + (42 + (1 + (90000000 + msCyc 4 + (MS_CB_EXTRA + PC_NAT * mTop 4) + BG_BL) + 4) + 18)))))
     (hsbind C (fun v1 co c1 ⟨⟨pv1, rv1, mv1⟩, hco, _, k1⟩ => ?_) le_rfl)
     (by clear * -; generalize msCyc 4 = X1; generalize PC_NAT * mTop 4 = X2; generalize BG_BL = X3; unfold PRE_CYC_HYB PRE_BL MS_CB_EXTRA; omega)
   rw [r3 _ (by decide), a1, ret_pP (by decide)] at pv1
@@ -384,7 +384,7 @@ theorem pre0_spec_hyb : Pre0SpecHyb := by
     (coef_frame (a := 0x6400) (rs := []) (fun a _ => m4 a) hco (by decide) (by simp))
     (fun c => by simp only [List.getD_eq_getElem?_getD, List.getElem?_nil, Option.getD_none]; decide)
     (Or.inl rfl) (by unfold StackOK; rw [x2v2]; omega) (by rw [x2v2]; omega) c10 c11 c12 c13 c14 c15 c16
-  refine hsrun s4 (m := (42 + 58000 + 18) + (29 * 676 + (42 + (1 + (90000000 + msCyc 4 + (MS_CB_EXTRA + PC_NAT * mTop 4) + BG_BL) + 4) + 18)))
+  refine hsrun s4 (m := 116000 + (29 * 676 + (42 + (1 + (90000000 + msCyc 4 + (MS_CB_EXTRA + PC_NAT * mTop 4) + BG_BL) + 4) + 18)))
     (hsbind L (fun v3 x c2 ⟨⟨pv3, rv3, mv3⟩, hn3, hm3, _, k2⟩ => ?_) le_rfl) le_rfl
   obtain ⟨nd, mid⟩ := x
   rw [c1x, ret_pP (by decide)] at pv3

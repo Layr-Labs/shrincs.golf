@@ -119,7 +119,7 @@ def CODE_fold_okVI : List (BitVec 32) := (CODE_ht_verify.drop 66).take 18
 
 structure FoldAtV (image : Image) (b rc : Word) : Prop where
   fold : CodeAt image b CODE_run_foldV
-  adj : rc = b + 0xcc#64
+  adj : rc = b + 0xd0#64
   chain : CodeAt image rc CODE_run_chainV
 
 def RunFoldLowV (image : Image) (b : Word) : Prop :=
@@ -142,7 +142,7 @@ def FoldBufI (image : Image) (b : Word) : Prop :=
 
 def FoldOkV (image : Image) (b : Word) : Prop :=
   ∀ (s : MachineState) (l : Nat) (ds : List Nat), s.pc = b → s.getReg .x3 = 0x1000#64 → l < 4 → s.getReg .x10 = BitVec.ofNat 64 (htL l) → s.getReg .x5 = s.getReg .x10 <<< 3 → WDigs s ds (htL l) → (∀ c < htL l, ds.getD c 0 < 2 ^ 64) →
-    ∃ t k, k ≤ 18 ∧ Steps image s k k t ∧ t.pc = b + (if FoldOK l ds then 72#64 else 0xfffffffffffff680#64) ∧
+    ∃ t k, k ≤ 18 ∧ Steps image s k k t ∧ t.pc = b + (if FoldOK l ds then 72#64 else 0xfffffffffffff6e0#64) ∧
       RegsPreserved [.x5, .x6, .x7, .x10, .x28, .x29, .x30] s t ∧ ∀ a, t.getMem a = s.getMem a
 
 end ShrincsGolfCandidate.S2769.Machine

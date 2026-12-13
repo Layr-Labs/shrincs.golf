@@ -449,8 +449,8 @@ theorem dim_of {s : MachineState} {gd : GoodDigest} (h : DigMem s gd) : DigestIn
 def Won (t : MachineState) (sig : Sig) : Prop := t.pc = mP 198 ∧ t.getReg .x2 = BitVec.ofNat 64 RO_R0 ∧ RodataAt t ∧ ∃ p nds gd, Encodable p ∧ (∀ x ∈ nds, InMerkle x) ∧
   (∀ j : Fin N_MERKLE, p.hi j = (nds.getD j.val 0).toNat / 2 ^ 120) ∧ p.stream = streamOf gd.pos nds ∧ PackMem t p nds ∧ DigestInMem t gd ∧ sig = encodeSig p
 
-def ATT_STEPS : Nat := (PRE_CYC_HYB + 90000000 + msCyc 4 + MS_CB_EXTRA + PC_NAT * mTop 4) + (PRE_BL + BG_BL) + (HS_CYC + HS_BL) + 20000
-def ATT_CYC : Nat := 130 * (PRE_BL + BG_BL) + (PRE_CYC_HYB + 90000000 + msCyc 4 + MS_CB_EXTRA + PC_NAT * mTop 4) + 130 * HS_BL + HS_CYC + 20000
+def ATT_STEPS : Nat := (PRE_CYC_HYB + 90000000 + msCyc 4 + MS_CB_EXTRA + PC_NAT * mTop 4) + (PRE_BL + BG_BL) + (HS_CYC_HYB + HS_BL) + 20000
+def ATT_CYC : Nat := 130 * (PRE_BL + BG_BL) + (PRE_CYC_HYB + 90000000 + msCyc 4 + MS_CB_EXTRA + PC_NAT * mTop 4) + 130 * HS_BL + HS_CYC_HYB + 20000
 
 shrincs_block t157 := symRun {} (mC 157 1) (mP 157) 60
 
@@ -514,7 +514,7 @@ theorem att_run (P0 : Pre0SpecHyb) (HS : SparseHtSignSpecHyb) (s : MachineState)
   generalize PRE_CYC_HYB = X5 at *
   generalize PRE_BL = X6 at *
   generalize BG_BL = X7 at *
-  generalize HS_CYC = B at *
+  generalize HS_CYC_HYB = B at *
   generalize HS_BL = B2 at *
   have hR : RODATA_LO = 0xfffa70 := rfl
   have hM : RO_MS = 0xffe7f0 := rfl
@@ -653,8 +653,8 @@ theorem att_run (P0 : Pre0SpecHyb) (HS : SparseHtSignSpecHyb) (s : MachineState)
 
 /-! ### The loop (Hybrid VM via `SgNatWrap.hyb_try_loop`) -/
 
-abbrev ATT_S : Nat := 992505998
-abbrev ATT_C : Nat := 1940930510
+abbrev ATT_S : Nat := 1004555998
+abbrev ATT_C : Nat := 1952980510
 theorem att_num : ATT_STEPS = ATT_S ∧ ATT_CYC = ATT_C := by decide +kernel
 
 abbrev LOOP_STEPS (fuel rej : Nat) : Nat := fuel * 100 + (26 - rej) * (ATT_S + 250) + 250

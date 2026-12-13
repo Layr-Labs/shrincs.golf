@@ -386,7 +386,7 @@ theorem body_run_hyb (seed prf : BitVec 128) (msg : Message) (s : MachineState) 
     HybRun s (Sparse.treeM searchP seed >>= fun t => match t.1.top with
         | none => pure none
         | some p => hQuery (wirePrfMsg prf msg) >>= fun a => f ⟨t.1.nds, p, t.2⟩ (rOfAnsM a))
-      (MAIN_STEPS (trCyc 3 + 500000 + msCyc 3 + trBl 3) L) (fun t o c => DoneHyb t o ∧ c.cycles ≤ MAIN_CYC (130 * trBl 3 + (trCyc 3 + 500000 + msCyc 3)) K) := by
+      (MAIN_STEPS (TreeCold.trCycCold3 + msCyc 3 + (htShape 3).hard) L) (fun t o c => DoneHyb t o ∧ c.cycles ≤ MAIN_CYC (130 * trBl 3 + (TreeCold.trCycCold3 + msCyc 3 + (htShape 3).hard)) K) := by
   have hR : RODATA_LO = 0xfffa70 := rfl
   have hM : RO_MS = 0xffe7f0 := rfl
   have h0 : RO_R0 = 0xffe4f0 := rfl
@@ -402,9 +402,8 @@ theorem body_run_hyb (seed prf : BitVec 128) (msg : Message) (s : MachineState) 
   have q1 : (t0.res.toState s).getReg .x1 = mP 10 := rfl
   generalize t0.res.toState s = v at *
   generalize trBl 3 = B at *
-  generalize 500000 = E at hT ⊢
-  generalize trCyc 3 + E + msCyc 3 = C at hT ⊢
-  refine hsrun (m := (42 + (C + B) + 18) + (1800000 + 1000 + L + 2000000)) s1 ?_ (by unfold MAIN_STEPS; omega)
+  generalize TreeCold.trCycCold3 + msCyc 3 + (htShape 3).hard = C at hT ⊢
+  refine hsrun (m := C + (1800000 + 1000 + L + 2000000)) s1 ?_ (by unfold MAIN_STEPS; omega)
   refine hsbind hT (m₂ := 1800000 + 1000 + L + 2000000) ?_ le_rfl
   rintro u ⟨⟨nds, mids, top⟩, cache⟩ c1 ⟨⟨p1, r1, M1⟩, hc1, hlv, htop⟩
   dsimp only at hlv htop ⊢

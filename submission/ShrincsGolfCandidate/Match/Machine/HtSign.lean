@@ -1,6 +1,5 @@
 import ShrincsGolfCandidate.Match.Machine.HtSignStep
 import ShrincsGolfCandidate.Match.Machine.HtSignPath
-import ShrincsGolfCandidate.Match.Machine.TreeAllAt
 import ShrincsGolfCandidate.Match.Machine.TreeLeaf
 
 set_option Elab.async false
@@ -176,7 +175,7 @@ theorem start_run_hyb {s : MachineState} (hl : l < 4) (hpc : s.pc = hsP 28) (h2 
       t.pc = (if l = 3 then hsP 54 else hsP 152) ∧ LR t F l l 0x100000 gd.pos ∧ RegsPreserved allClob s t ∧ ∀ a, t.getMem a = s.getMem a) := by
   obtain ⟨hlf, hsh, _⟩ := pos_nums gd.pos hl
   obtain ⟨t1, s1, p1, v1, v10, v11, v21, v22, v27, r1, m1⟩ := b1_run hl hpc h20 (henv.mt hl) henv.gd
-  refine hsrun s1 (m := 67 + 29 * 9) ?_ (by decide)
+  refine hsrun s1 (m := 210 + 29 * 9) ?_ (by decide)
   refine (hyb_leaf_pos t1 p1 l _ hl hlf v10 v11).then_steps_var (M := 9) ?_
   rintro t2 _ c2 ⟨hc2, hb2, _, v10', v11', ⟨p2, r2, m2⟩⟩ _
   rw [v1, ret_hsP (by decide)] at p2
@@ -212,11 +211,11 @@ theorem coef_run_hyb {t : MachineState} {i : Nat} {dst : Word} (hi : i < 1000) (
   exact ⟨pu, r1.trans ru (by decide) (fun _ h => h), fun a ha => (mu a ha).trans (m1 a), hcs,
     cost_mono (cost_add (⟨by omega, by omega⟩ : Cost c0 180 0) hc) (by omega) le_rfl⟩
 
-/-- Words 65 to 74, with native `ht_leaf` (`hyb_ht_leaf`). -/
+/-- Words 65 to 74, with cold guest `ht_leaf` (`hyb_ht_leaf`). -/
 theorem leaf_run_hyb {t : MachineState} {co : List Nat} (hF : Fr F) (hFvm : VM_HI + 304 ≤ F) (hl3 : l < 3) (h : LR t F l l H gd.pos) (henv : Env t seed t3 gd) (hpc : t.pc = hsP 65) (hcs : CoefAt t 0x6400#64 co) :
-    HybRun t (htLeafM l (htTree l gd.pos.nat) (gd.pos.leafAt l ^^^ 1) co []) 59000 (fun u r c =>
+    HybRun t (htLeafM l (htTree l gd.pos.nat) (gd.pos.leafAt l ^^^ 1) co []) 117000 (fun u r c =>
       u.pc = hsP 75 ∧ RegsPreserved callerClob t u ∧ MemEqOutside [(0x1000, 0x1060), (0x1600, 0x1780), (0x3600, 0x38d0), (F - 160, F)] t u ∧ NodeRegs u .x10 .x11 .x12 r.1 ∧ InLeaf l r.1 ∧
-        Cost c 75000 (htL l * (htW l - 1) + 2 + dblN l)) := by
+        Cost c 117000 (htL l * (htW l - 1) + 2 + dblN l)) := by
   have hl : l < 4 := by omega
   obtain ⟨hlo, hhi, hh16⟩ := hF.num
   have hf8 := hF.f8
@@ -315,7 +314,7 @@ theorem sib_spec_hyb : SibSpecHyb := by
     have eH : topH l = 0x100000 := if_neg h3
     rw [show (coefsM seed l (htTree l gd.pos.nat) (gd.pos.leafAt l / 12) >>= fun co => htLeafM l (htTree l gd.pos.nat) (gd.pos.leafAt l ^^^ 1) co [] >>= fun x => (pure ⟨gd.pos.leafAt l ^^^ 1, co, x.1⟩ : OracleComp HashSpec Pre)) =
         (pure () >>= fun _ => coefsM seed l (htTree l gd.pos.nat) (gd.pos.leafAt l / 12) >>= fun co => htLeafM l (htTree l gd.pos.nat) (gd.pos.leafAt l ^^^ 1) co [] >>= fun x => (pure ⟨gd.pos.leafAt l ^^^ 1, co, x.1⟩ : OracleComp HashSpec Pre)) from by simp]
-    refine hsbind (m₂ := 29 * 5 + (210500 + (59000 + 29 * 665))) (start_run_hyb hl hpc h2 h20 henv) ?_ (by decide)
+    refine hsbind (m₂ := 29 * 5 + (210500 + (117000 + 29 * 665))) (start_run_hyb hl hpc h2 h20 henv) ?_ (by decide)
     rintro t1 _ c1 ⟨hc1, hb1, p1, lr1, r1, m1⟩
     rw [if_neg h3] at p1
     have E1 := henv.same m1
@@ -326,8 +325,8 @@ theorem sib_spec_hyb : SibSpecHyb := by
     have r2 : RegsPreserved [.x1, .x14] t1 t2 := fun r hr => (r2' r hr).trans ((rJ r (by simp)).trans (rA r (by simp)))
     have m2 : ∀ a, t2.getMem a = t1.getMem a := fun a => (m2' a).trans ((mb a).trans (ma a))
     have lr2 := lr1.keep (r2.mono (by decide))
-    refine hsrun ((sa.trans sb).trans s2) (m := 210500 + (59000 + 29 * 665))
-      (hsbind (m₂ := 59000 + 29 * 665) (coef_run_hyb (by decide) hF hFvm hl (Or.inr (Or.inr rfl)) lr2 (E1.same m2) p2 v1 v14)
+    refine hsrun ((sa.trans sb).trans s2) (m := 210500 + (117000 + 29 * 665))
+      (hsbind (m₂ := 117000 + 29 * 665) (coef_run_hyb (by decide) hF hFvm hl (Or.inr (Or.inr rfl)) lr2 (E1.same m2) p2 v1 v14)
         (fun t4 co c4 ⟨p4, r4, m4, hco, k4⟩ => ?_) le_rfl) le_rfl
     rw [show (0x6400#64 : Word).toNat = 0x6400 from rfl, coR] at m4
     have E4 := (E1.same m2).frame m4 (by rng; unfold Free; simp only; omega)

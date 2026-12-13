@@ -104,15 +104,19 @@ theorem runFoldLow_nat : SharedSign.Low emuSignImage NAT_PC_run_fold :=
 theorem runFoldHigh_nat : SharedSign.High emuSignImage NAT_PC_run_fold :=
   SharedSign.runFoldHigh_of foldAt_nat
 
-theorem foldBuf_nat : FoldBuf emuSignImage NAT_PC_fold_buf :=
-  foldBuf_of codeAt_NAT_fold_buf
-
 private theorem mulmodC_eq_CODE : mulmodC = CODE_mulmod := by decide +kernel
+private theorem coefsC_eq_CODE : nativeCoefs = NAT_CODE_coefs := by decide +kernel
+private theorem saveTen_eq_CODE : treeSaveCode = NAT_CODE_saveTen := by decide +kernel
+private theorem eNine_eq_CODE : (leafStartCode.drop 3).take 10 = NAT_CODE_eNine := by decide +kernel
+private theorem seedInit_eq_CODE : treeSeedCode = (NAT_CODE_bbo.drop 39).take 12 := by decide +kernel
 
 theorem fieldAt_nat : FieldAt emuSignImage NAT_PC_mulmod :=
   ⟨mulmodC_eq_CODE ▸ codeAt_NAT_mulmod,
-   codeAt_NAT_coefs,
-   rfl, codeAt_NAT_saveTen, codeAt_NAT_ht_leaf.piece 3 10 (by decide), codeAt_NAT_bbo.piece 39 12 (by decide),
+   coefsC_eq_CODE ▸ (by simpa only [show NAT_PC_mulmod + FIELD_coefs = NAT_PC_coefs from by decide] using codeAt_NAT_coefs),
+   rfl,
+   saveTen_eq_CODE ▸ codeAt_NAT_saveTen,
+   eNine_eq_CODE ▸ (by simpa only [show NAT_PC_eNine = 0x216c#64 from rfl] using codeAt_NAT_eNine),
+   seedInit_eq_CODE ▸ (by simpa only [show (0x2784#64 : Word) + BitVec.ofNat 64 (4 * 39) = 0x2820#64 from by decide] using codeAt_NAT_bbo.piece 39 12 (by decide)),
    by simpa only [show NAT_PC_mulmod + FIELD_poly_at = NAT_PC_poly_at from by decide] using codeAt_NAT_poly_at⟩
 
 end ShrincsGolfCandidate.S2769.Machine.SgNat

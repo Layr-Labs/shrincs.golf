@@ -338,26 +338,38 @@ theorem callRun (hi : i < 22) (hd : d < 43) (hp : s.pc = pc 43)
     intro z hz
     exact h_nat_mem_safe hm mem (hz _ List.mem_cons_self)
   have pre' := pre.keep (t := hn) (by decide) (reg .x24 (by decide)) me (by decide)
-  let off := SG_PC_NAT_RET - 4#64 - entSG.ht_leaf
-  have entry : TreeT.FoldEntry emuSignImage (entSG.ht_leaf + off) entSG.run_fold hn 0 :=
-    ⟨hn,0,by decide,Steps.refl hn,hpc,by rw [hx1]; unfold off; decide,fun _ _ => rfl,fun _ => rfl⟩
-  have nd : NodeRegs hn .x10 .x11 .x12 (val t3 lf i (d/8)) :=
-    ⟨(reg _ (by decide)).trans args.node.1,(reg _ (by decide)).trans args.node.2.1,
-      (reg _ (by decide)).trans args.node.2.2⟩
-  have run := TreeT.chainCall (off := off) treeAt_SG hn entry 3 0 lf i (8*(d/8)) (d%8)
-    (val t3 lf i (d/8)) (ends t3 lf) rt (by decide) hi (by change _ ≤ 42; omega) pre' nd
-    ((reg _ (by decide)).trans args.hdr) ((reg _ (by decide)).trans args.tree)
-    ((reg _ (by decide)).trans args.st) ((reg _ (by decide)).trans args.n)
-    ((reg _ (by decide)).trans args.z)
-  have h1 := Nat.mul_le_mul ha (show d%8 ≤ 7 by omega)
-  have h2 := Nat.mul_le_mul hb (show d%8 ≤ 7 by omega)
-  refine SimRun.conseq run (by omega) ?_
+  have A : ChainArgs hn 3 0 lf i (8*(d/8)) (d%8) (val t3 lf i (d/8)) :=
+    ⟨⟨(reg _ (by decide)).trans args.node.1,(reg _ (by decide)).trans args.node.2.1,
+      (reg _ (by decide)).trans args.node.2.2⟩,
+      (reg _ (by decide)).trans args.hdr,(reg _ (by decide)).trans args.tree,
+      (reg _ (by decide)).trans args.st,(reg _ (by decide)).trans args.n,
+      (reg _ (by decide)).trans args.z⟩
+  have run : SimRun emuSignImage hn (chain t3 lf i d) 410 (fun t x k =>
+      t.pc = SG_PC_NAT_RET ∧ NodeRegs t .x10 .x11 .x12 x ∧ RegsPreserved callerClob hn t ∧
+      MemEqOutside [(0x1000,0x1060),(0x3600,0x38d0)] hn t ∧
+      (19 ≤ i → PairBlk t 3 0 (ends t3 lf)) ∧ Cost k 418 7) := by
+    unfold chain TreeT.runM
+    by_cases h0 : i < foldA 3
+    · rw [if_pos h0]
+      refine (SgNat.runFoldLow_nat hn 3 0 lf i (8*(d/8)) (d%8) (val t3 lf i (d/8)) hpc (by decide) h0 (by omega) A).conseq (by omega) ?_
+      rintro t x k ⟨nd,⟨p,pr,m⟩,c⟩ _
+      exact ⟨p.trans (by rw [hx1]; decide),nd,pr.mono (by decide),
+        fun a ha => m a fun r hr => ha r (by simp_all),
+        fun h => absurd h (by change ¬19 ≤ i; change i < 19 at h0; omega),
+        ⟨by have := c.1; omega, by have := c.2; omega⟩⟩
+    · rw [if_neg h0]
+      obtain ⟨p1,p2⟩ := pre' (by omega)
+      refine (SgNat.runFoldHigh_nat hn 3 0 lf i (8*(d/8)) (d%8) (val t3 lf i (d/8)) (ends t3 lf) hpc (by decide) (by omega) hi (by change _ ≤ 42; omega) p1 A p2).conseq (by unfold SharedSign.foldCycles; split_ifs <;> omega) ?_
+      rintro t x k ⟨nd,pb,⟨p,pr,m⟩,c⟩ _
+      exact ⟨p.trans (by rw [hx1]; decide),nd,pr.mono (by decide),m,fun _ => pb,
+        ⟨by have := c.1; unfold SharedSign.foldCycles at this; split_ifs at this <;> omega, by have := c.2; omega⟩⟩
+  refine SimRun.conseq run le_rfl ?_
   rintro t x k ⟨p,n,pr,m,q,c⟩ _
   obtain ⟨r8,r9,r20⟩ := vm_regs_of_ret pr (by decide) hs0 hs1 hs4
   have ret := natPostGuest_ret hm reg mem pr m
   have out : MemEqOutside [(VM_LO,VM_HI)] t (natPostGuest g t) :=
     fun z hz => natPostGuest_getMem_safe (hz _ List.mem_cons_self)
-  refine ⟨p.trans (by unfold off; decide),r8,r9,r20,memEqOutside_vm_safe m (by decide),?_⟩
+  refine ⟨p,r8,r9,r20,memEqOutside_vm_safe m (by decide),?_⟩
   intro ke hke
   refine ⟨⟨?_,⟨(natPostGuest_getReg_clob (by decide)).trans n.1,
     (natPostGuest_getReg_clob (by decide)).trans n.2.1,

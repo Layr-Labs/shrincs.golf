@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.Match.Machine.HtSignSearch
 import ShrincsGolfCandidate.Match.Machine.TreeLeafFrame
 import ShrincsGolfCandidate.Match.Machine.TreeLeafFieldRun
-import ShrincsGolfCandidate.Match.Machine.TreeAllAt
+import ShrincsGolfCandidate.Match.Machine.SgNat
 import ShrincsGolfCandidate.Match.Machine.TreeLeaf
 
 /-! # `ht_open3` -/
@@ -58,19 +58,5 @@ theorem coefB_frame {rs : List (Nat × Nat)} {s t : MachineState} {cs : List Nat
 
 theorem ret_hsP {i : Nat} (hi : i < 1000) : hsP i &&& ~~~1#64 = hsP i := by
   apply bv_and_not_one_of_even; rw [hsP, BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega)]; simp only [SG_PC_ht_sign, BitVec.toNat_ofNat]; omega
-
-shrincs_block lowCheck := symRun {} (SgVm.NAT_CODE_open_pad.take 2) SgVm.NAT_PC_open_pad 60
-
-theorem lowRoute {l : Nat} (hl : l < 3) : TreeT.FullRoute SgVm.emuSignImage entSG l := by
-  intro s hp h8
-  obtain ⟨t, st, pt, rt, r, m⟩ := ShrincsGolfCandidate.S2795.Machine.TreeT.call_step treeAt_SG.ht_leaf_c3 s hp
-  have t8 := (r .x8 (by decide)).trans h8
-  have a : Steps SgVm.emuSignImage t 2 2 (lowCheck.res.toState t) :=
-    symRun_sound lowCheck (CodeAt.sub SgVm.codeAt_NAT_open_pad 0 2 (by decide)) t pt trivial
-  have p : (lowCheck.res.toState t).pc = SgVm.NAT_PC_run_fold := by
-    interval_cases l <;> simp only [Result.toState_pc, lowCheck.res, E.eval, CmpOp.eval, t8] <;> decide
-  have r1 : RegsPreserved [.x5] t (lowCheck.res.toState t) := SymState.regsPreserved rfl t _
-  refine ⟨_, 3, by decide, st.trans a, p, ?_, r.trans r1 (by decide) (by decide), m⟩
-  rw [r1 .x1 (by decide), rt]
 
 end ShrincsGolfCandidate.S2769.Machine.HtS

@@ -234,7 +234,7 @@ theorem fr {rs : List (Nat × Nat)} {s t : MachineState} (hm : MemEqOutside rs s
 theorem Inp.frame {s t : MachineState} {seed : BitVec 128} {gd : GoodDigest} {rs : List (Nat × Nat)} (h : Inp s seed gd)
     (hm : MemEqOutside rs s t) (hr : ∀ rng ∈ rs, Free rng) : Inp t seed gd := by
   have hR : RODATA_LO = 0xfffa70 := rfl
-  have hS : RO_MS = 0xffe7f0 := rfl
+  have hS : RO_MS = 0xffe470 := rfl
   have k1 : ∀ n : Nat, 0x10e0 ≤ n → n < 0x1120 → t.getMem (BitVec.ofNat 64 n) = s.getMem (BitVec.ofNat 64 n) := fun n h1 h2 =>
     fr hm (by omega) fun r hrm => by have := (hr r hrm).2.2.1; omega
   have k2 : ∀ n : Nat, 0x1400 ≤ n → n < 0x1578 → t.getMem (BitVec.ofNat 64 n) = s.getMem (BitVec.ofNat 64 n) := fun n h1 h2 =>
@@ -287,7 +287,7 @@ theorem pre0_spec (BG : BgsSpec) : Pre0Spec := by
   intro s seed t3 gd hpc hro hms hgd hseed hdp hsp hspR
   obtain ⟨sp8, splo, sphi⟩ := hsp
   have hB : MS_TAB_END = 14495744 := rfl
-  have hS : RO_MS = 0xffe7f0 := rfl
+  have hS : RO_MS = 0xffe470 := rfl
   have hR : RODATA_LO = 0xfffa70 := rfl
   have hA : ADDR_UB = 0x4900 := rfl
   have hMB : MEMORY_BYTES = 2 ^ 24 := rfl

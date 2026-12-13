@@ -53,8 +53,8 @@ def CODE_decode_hmsg_fields : List (BitVec 32) := [
   0x0102be83#32, 0x003efe93#32, 0x02be9e93#32, 0x01d36333#32, 0x0182be83#32, 0x001efe93#32, 0x02de9e93#32, 0x01d36333#32, 0x3c028813#32, 0x07080893#32,
   0x01080f13#32, 0x00f37e93#32, 0x00435313#32, 0x01d83023#32, 0x09c83023#32, 0x004e1e13#32, 0x01de6e33#32, 0x1ffe7e13#32, 0x00880813#32, 0xffe860e3#32,
   0x00737e93#32, 0x00335313#32, 0x01d83023#32, 0x09c83023#32, 0x003e1e13#32, 0x01de6e33#32, 0x1ffe7e13#32, 0x00880813#32, 0xff1860e3#32, 0x00683023#32,
-  0x09c83023#32, 0x00e7d313#32, 0x000013b7#32, 0x49138393#32, 0x02735333#32, 0x0ff00393#32, 0x00ffeeb7#32, 0x02737e33#32, 0x02735333#32, 0x01de0e33#32,
-  0x4f0e4e03#32, 0x09c83823#32, 0x02737e33#32, 0x02735333#32, 0x01de0e33#32, 0x5f0e4e03#32, 0x09c83c23#32, 0x02737e33#32, 0x01de0e33#32, 0x6f0e4e03#32,
+  0x09c83023#32, 0x00e7d313#32, 0x000013b7#32, 0x49138393#32, 0x02735333#32, 0x0ff00393#32, 0x00fffeb7#32, 0x02737e33#32, 0x02735333#32, 0x01de0e33#32,
+  0x5f0e4e03#32, 0x09c83823#32, 0x02737e33#32, 0x02735333#32, 0x01de0e33#32, 0x6f0e4e03#32, 0x09c83c23#32, 0x02737e33#32, 0x01de0e33#32, 0x7f0e4e03#32,
   0x11c83023#32, 0x0a080813#32, 0x0102b303#32, 0x00235313#32, 0x03080f13#32, 0x06080f93#32, 0x01000eb7#32, 0x02737e33#32, 0x02735333#32, 0x01de0e33#32,
   0x970e4e03#32, 0x01c83023#32, 0x00880813#32, 0xffe864e3#32, 0x0182b303#32, 0x00135313#32, 0x030f0f13#32, 0xfdf86ce3#32, 0x00008067#32]
 abbrev CODE_build_dp0_only : List (BitVec 32) := S2795.Machine.Img.CODE_build_dp0_only
@@ -347,18 +347,18 @@ def roWords : List (BitVec 64) := [
   0x907060505000608#64, 0x807060404000609#64]
 abbrev RO_WORDS : Nat := 178
 
-def vfRawData : List Byte := r0Bytes ++ r1Bytes ++ r14Bytes ++ List.replicate 4480 0#8 ++ mtBytes ++ roBytes
+def vfRawData : List Byte := r0Bytes ++ r1Bytes ++ r14Bytes ++ List.replicate 128 0#8 ++ mtBytes ++ roBytes
 def verifyImage : Image := ⟨verifyCode, vfRawData⟩
 def layout69 : Layout := { secretKey := 0, publicKey := 32, message := 48, signature := 80 }
 /-- Any submission with this layout and this verify image has the same verify runs. -/
 def vfSub : Submission := { sizes := { signature := S_BYTES }, layout := layout69, image := fun _ => verifyImage }
 set_option maxRecDepth 16000 in
-theorem verify_byteSize : verifyImage.byteSize = 14156 := by decide +kernel
+theorem verify_byteSize : verifyImage.byteSize = 9804 := by decide +kernel
 set_option maxRecDepth 16000 in
-theorem dataBase_verify : dataBase verifyImage = 0xffe4f0 := by decide +kernel
+theorem dataBase_verify : dataBase verifyImage = 0xfff5f0 := by decide +kernel
 
 abbrev RODATA_LO : Nat := 0xfffa70
-abbrev RO_R0 : Nat := 0xffe4f0
+abbrev RO_R0 : Nat := 0xfff5f0
 abbrev RO_MT : Nat := 0xfff970
 abbrev RO_HMSG : Nat := 0xfffc70
 abbrev RO_HEAD : Nat := 0xfffcb0

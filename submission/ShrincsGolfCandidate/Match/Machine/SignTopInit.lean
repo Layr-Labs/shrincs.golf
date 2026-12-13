@@ -75,8 +75,8 @@ theorem mid_run (s : MachineState) (hpc : s.pc = mP 11) {seed prf : BitVec 128} 
       t.getReg .x12 = 0x1040#64 ∧ t.getReg .x2 = s.getReg .x2 ∧ hashInput t = wirePrfMsg prf msg ∧ Fixed t seed msg t3 ∧
       ∀ a : Word, 0x60000 ≤ a.toNat → a.toNat < 0x70000 → t.getMem a = s.getMem a := by
   have hR : RODATA_LO = 0xfffa70 := rfl
-  have hM : RO_MS = 0xffe7f0 := rfl
-  have h0 : RO_R0 = 0xffe4f0 := rfl
+  have hM : RO_MS = 0xffe470 := rfl
+  have h0 : SG_SP = 0xffe470 := rfl
   have n0 : NodeAt s 0x50040#64 t3.pair.1.val := VTAt.val hlv.pair.left
   have n1 : NodeAt s 0x50060#64 t3.pair.2.val := VTAt.val hlv.pair.right
   obtain ⟨b0, b1⟩ := pair_val hlv.pair.fit
@@ -201,12 +201,12 @@ theorem mid_run (s : MachineState) (hpc : s.pc = mP 11) {seed prf : BitVec 128} 
 
 /-- **Salt**: from the hash call to the first digest. -/
 theorem salt0_run (s : MachineState) (hpc : s.pc = mP 69) {seed prf : BitVec 128} {msg : Message} {t3 : Scheme.Top} (h5 : s.getReg .x5 = 0#64) (h10 : s.getReg .x10 = 0x1000#64)
-    (h11 : s.getReg .x11 = 64#64) (h12 : s.getReg .x12 = 0x1040#64) (h2 : s.getReg .x2 = BitVec.ofNat 64 RO_R0) (hq : hashInput s = wirePrfMsg prf msg)
+    (h11 : s.getReg .x11 = 64#64) (h12 : s.getReg .x12 = 0x1040#64) (h2 : s.getReg .x2 = BitVec.ofNat 64 SG_SP) (hq : hashInput s = wirePrfMsg prf msg)
     (hf : Fixed s seed msg t3) (hz : ∀ a : Word, 0x60000 ≤ a.toNat → a.toNat < 0x70000 → s.getMem a = 0) :
     SimRun signImage s (hQuery (wirePrfMsg prf msg)) 24 (fun t a c => c.cycles ≤ 153 ∧ Head t seed msg t3 (rOfAnsM a) M_FTS 0 0 [] []) := by
   have hR : RODATA_LO = 0xfffa70 := rfl
-  have hM : RO_MS = 0xffe7f0 := rfl
-  have h0 : RO_R0 = 0xffe4f0 := rfl
+  have hM : RO_MS = 0xffe470 := rfl
+  have h0 : SG_SP = 0xffe470 := rfl
   have he : fetch signImage s = some (.base .ECALL) := by rw [CodeAt.fetch_at codeAt_SG_sg_start 69 0x00000073#32 rfl s hpc, decode_ecall]
   refine (SimRun.of_hash he h5 (hashArgumentsValid_of s _ _ 1 h10 h11 h12 le_rfl (by decide) (by decide) (by decide) (by decide)) hq).then_steps_var (M := 23) ?_
   rintro _ ans _ ⟨rfl, rfl⟩ _
@@ -217,7 +217,7 @@ theorem salt0_run (s : MachineState) (hpc : s.pc = mP 69) {seed prf : BitVec 128
     apply writeHash_getMem_ne <;> rw [h12] <;> rintro rfl <;> revert hx <;> decide
   have hzp : (writeHash s ans).pc = mP 70 := by rw [writeHash_pc, hpc]; decide
   have z12 : (writeHash s ans).getReg .x12 = 0x1040#64 := (writeHash_getReg s ans _).trans h12
-  have z2 : (writeHash s ans).getReg .x2 = BitVec.ofNat 64 RO_R0 := (writeHash_getReg s ans _).trans h2
+  have z2 : (writeHash s ans).getReg .x2 = BitVec.ofNat 64 SG_SP := (writeHash_getReg s ans _).trans h2
   generalize writeHash s ans = z at *
   simp only [MemEqOutside, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at hwo
   have fz := hf.frame (t := z) fun a ha => hwo a (by unfold Prot at ha; omega)

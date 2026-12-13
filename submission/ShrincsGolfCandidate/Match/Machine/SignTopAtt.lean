@@ -72,7 +72,7 @@ structure Fixed (s : MachineState) (seed : BitVec 128) (msg : Message) (t3 : Sch
   mt : CodeW.Dig.M.MidTabAt s
 
 /-- Addresses behind `Fixed`. -/
-def Prot (n : Nat) : Prop := n < 80 ∨ 0x1380 ≤ n ∧ n < 0x13b0 ∨ 0x10000 ≤ n ∧ n < 0x40000 ∨ 0x50000 ≤ n ∧ n < 0x58000 ∨ 0xde0000 ≤ n ∧ n < 0xfcfb00 ∨ RO_R0 ≤ n
+def Prot (n : Nat) : Prop := n < 80 ∨ 0x1380 ≤ n ∧ n < 0x13b0 ∨ 0x10000 ≤ n ∧ n < 0x40000 ∨ 0x50000 ≤ n ∧ n < 0x58000 ∨ 0xde0000 ≤ n ∧ n < 0xfcfb00 ∨ SG_SP ≤ n
 instance (n : Nat) : Decidable (Prot n) := by unfold Prot; infer_instance
 
 /-! ### Frames of trees -/
@@ -144,8 +144,8 @@ theorem _root_.ShrincsGolfCandidate.S2769.Machine.TopTreeAt.frame {s t : Machine
 theorem Fixed.frame {s t : MachineState} {seed : BitVec 128} {msg : Message} {t3 : Scheme.Top} (h : Fixed s seed msg t3)
     (hm : ∀ a : Word, Prot a.toNat → t.getMem a = s.getMem a) : Fixed t seed msg t3 := by
   have hR : RODATA_LO = 0xfffa70 := rfl
-  have hM : RO_MS = 0xffe7f0 := rfl
-  have h0 : RO_R0 = 0xffe4f0 := rfl
+  have hM : RO_MS = 0xffe470 := rfl
+  have h0 : SG_SP = 0xffe470 := rfl
   have e : ∀ n, n < 2 ^ 64 → Prot n → t.getMem (BitVec.ofNat 64 n) = s.getMem (BitVec.ofNat 64 n) := fun n h1 h2 => hm _ (by rwa [bv_ofNat_toNat_of_lt h1])
   refine ⟨⟨(hm _ (by decide)).trans h.sd.1, (hm _ (by decide)).trans h.sd.2⟩, fun i hi => (e _ (by omega) (Or.inl (by omega))).trans (h.ms i hi),
     fun i hi => (e _ (by omega) (by unfold Prot; omega)).trans (h.ro i hi), fun k hk i hi => ?_, h.lv.frame fun a ha => hm a (Or.inr (Or.inr (Or.inr (Or.inl ha)))), h.cache.frame fun a ha => hm a (by unfold Prot; omega), fun l hl k hk x hx => ?_, ?_,
@@ -170,7 +170,7 @@ def f3 (b3 : List Nat) (i : Nat) : Bool := b3.contains i
 def f2 (b2 : List (Nat × Nat)) (i : Nat) : Bool := b2.contains (i / 512, i % 512)
 
 structure Regs (s : MachineState) (t3 : Scheme.Top) (r0 : MRVal) (trial rej : Nat) : Prop where
-  x2 : s.getReg .x2 = BitVec.ofNat 64 RO_R0
+  x2 : s.getReg .x2 = BitVec.ofNat 64 SG_SP
   x8 : s.getReg .x8 = BitVec.ofNat 64 (r0.toNat % 2 ^ 64)
   x9 : s.getReg .x9 = BitVec.ofNat 64 (r0.toNat / 2 ^ 64)
   x18 : s.getReg .x18 = BitVec.ofNat 64 trial
@@ -539,8 +539,8 @@ theorem try_run (s : MachineState) (hpc : s.pc = mP 93) {seed : BitVec 128} {msg
     rw [m2, hwo a (by simpa using ha.2), m1 a (by simpa using ha.1)]
   have eY : Env y seed msg t3 r0 trial rej b3 b2 := h.frame rY fun a ha => mY a (by
     have hR : RODATA_LO = 0xfffa70 := rfl
-    have hM : RO_MS = 0xffe7f0 := rfl
-    have h0 : RO_R0 = 0xffe4f0 := rfl
+    have hM : RO_MS = 0xffe470 := rfl
+    have h0 : SG_SP = 0xffe470 := rfl
     unfold Prot at ha
     simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]; omega)
   have bY : BufAt y msg := hb.frame fun a ha => mY a (by
@@ -682,8 +682,8 @@ theorem env_bits {s t : MachineState} {seed : BitVec 128} {msg : Message} {t3 : 
 theorem not_prot {n : Nat} (h1 : 0x60000 ≤ n) (h2 : n < 0x70000) {a : Word} (ha : Prot a.toNat) : a ≠ BitVec.ofNat 64 n := by
   rintro rfl; rw [bv_ofNat_toNat_of_lt (by omega)] at ha
   have hR : RODATA_LO = 0xfffa70 := rfl
-  have hM : RO_MS = 0xffe7f0 := rfl
-  have h0 : RO_R0 = 0xffe4f0 := rfl
+  have hM : RO_MS = 0xffe470 := rfl
+  have h0 : SG_SP = 0xffe470 := rfl
   unfold Prot at ha; omega
 
 theorem set3_run (s : MachineState) (hpc : s.pc = mP 164) {seed : BitVec 128} {msg : Message} {t3 : Scheme.Top} {r0 : MRVal} {trial rej : Nat} {b3 : List Nat}
@@ -773,8 +773,8 @@ theorem inc_run (s : MachineState) (hpc : s.pc = mP 187) {seed : BitVec 128} {ms
   have fv := h.fx.frame fun a _ => m12 a
   obtain ⟨w, s3, p3, b3', r3, m3⟩ := prep_run v p2 msg fv.ms
   have hR : RODATA_LO = 0xfffa70 := rfl
-  have hM : RO_MS = 0xffe7f0 := rfl
-  have h0 : RO_R0 = 0xffe4f0 := rfl
+  have hM : RO_MS = 0xffe470 := rfl
+  have h0 : SG_SP = 0xffe470 := rfl
   have keep : ∀ a : Word, Prot a.toNat ∨ 0x60000 ≤ a.toNat ∧ a.toNat < 0x70000 → w.getMem a = s.getMem a := fun a ha => by
     rw [m3 a (by unfold Prot at ha; simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]; omega), m12]
   have reg : ∀ r, r ∉ [Reg.x5, Reg.x6, Reg.x10, Reg.x18, Reg.x20] → w.getReg r = s.getReg r := fun r hr => by

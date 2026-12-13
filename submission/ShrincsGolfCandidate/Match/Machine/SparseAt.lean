@@ -11,10 +11,10 @@ def addr (lf c k : Nat) := 0xde0000 + 224 * (22 * lf + c) + 32 * k
 
 theorem bounds {lf c k : Nat} (hl : lf < htN 3) (hc : c < htL 3) (hk : k < 7) :
     addr lf c k % 32 = 0 ∧ MS_TAB_END ≤ addr lf c k ∧
-    addr lf c k + 32 ≤ 0xfcfb00 ∧ 0xfcfb00 + 528 ≤ RO_R0 := by
+    addr lf c k + 32 ≤ 0xfcfb00 ∧ 0xfcfb00 + 528 ≤ SG_SP := by
   change lf < 412 at hl
   change c < 22 at hc
-  unfold addr MS_TAB_END RO_R0
+  unfold addr MS_TAB_END SG_SP
   omega
 
 theorem disjoint {lf c k lf' c' k' : Nat}

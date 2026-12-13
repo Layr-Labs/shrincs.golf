@@ -237,7 +237,7 @@ theorem mid_run (hT : HtTreeUSpec) : MidSpec := by
   have hl4 : l < 4 := by omega
   have hl5 : l + 1 < 4 := by omega
   have hR : RODATA_LO = 0xfffa70 := rfl
-  have hS : RO_MS = 0xffe7f0 := rfl
+  have hS : RO_MS = 0xffe470 := rfl
   have hM : MS_STATE = 0x110000 := rfl
   have hE : MS_TAB_END = 0xdd3000 := rfl
   have hB : MEMORY_BYTES = 0x1000000 := rfl

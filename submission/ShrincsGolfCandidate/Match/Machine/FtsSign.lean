@@ -111,7 +111,7 @@ theorem bgsSign_spec (hM : MsUFSpec) (hO : OwnerSpec 11000 ownB) : BgsSpec := by
   have hB : MS_TAB_END = 14495744 := rfl
   obtain ⟨e1, e2, e3⟩ : StackOK s 224 := ⟨hsp.1, by have := hsp.2.1; omega, hsp.2.2⟩
   have e4 : 14495744 + 272 ≤ (s.getReg .x2).toNat := by have := hsp.2.1; omega
-  have e5 : (s.getReg .x2).toNat ≤ 0xffe7f0 := hhi
+  have e5 : (s.getReg .x2).toNat ≤ 0xffe470 := hhi
   have hM64 : MEMORY_BYTES < 2 ^ 64 := by decide
   have hMB : 0xfffa70 ≤ MEMORY_BYTES := by decide
   have hmlo := hup.lo
@@ -123,7 +123,7 @@ theorem bgsSign_spec (hM : MsUFSpec) (hO : OwnerSpec 11000 ownB) : BgsSpec := by
   rw [← hq] at m1
   have a2n : (t1.getReg .x2).toNat = q := by rw [a2]; exact bv_ofNat_toNat_of_lt (by omega)
   have near : ∀ n w, n + w < q ∨ q + 80 ≤ n → ∀ x ∈ [(q, q + 80)], n + w < x.1 ∨ x.2 ≤ n := fun n w h => by simpa using h
-  have hlo : (0xffe7f0 : Nat) ≤ RODATA_LO := by decide
+  have hlo : (0xffe470 : Nat) ≤ RODATA_LO := by decide
   have h2 := SimRun.steps_then s1 (allRounds hO (seed := seed) (gd := gd) 14 (by decide) t1 0xa0000 0xa8000 [] ⟨p1,
     ro_frame m1 (fun n hn => near n 0 (by omega)) hro, dig_frame m1 (fun n a b c => near n 0 (by omega)) hgd, seed_frame m1 (near 0x10 8 (by omega)) hseed, Or.inl rfl,
     ⟨by rw [a2n]; omega, by rw [a2n]; omega, by rw [a2n]; omega⟩, by rw [a2n]; omega, a8, a9, a22⟩ (Or.inl ⟨rfl, rfl⟩))
@@ -179,7 +179,7 @@ theorem bgsSign_spec (hM : MsUFSpec) (hO : OwnerSpec 11000 ownB) : BgsSpec := by
     have w2 : w.getReg .x2 = BitVec.ofNat 64 q := by rw [r2 _ (by decide), ru _ (by decide)]; exact a2
     have w2n : (w.getReg .x2).toNat = q := by rw [w2]; exact bv_ofNat_toNat_of_lt (by omega)
     have hpn : (BitVec.ofNat 64 hp).toNat = hp := bv_ofNat_toNat_of_lt (by omega)
-    have tbn : (BitVec.ofNat 64 (RO_MS + 640 * L)).toNat = 0xffe7f0 + 640 * L := bv_ofNat_toNat_of_lt (by simp only [RO_MS]; omega)
+    have tbn : (BitVec.ofNat 64 (RO_MS + 640 * L)).toNat = 0xffe470 + 640 * L := bv_ofNat_toNat_of_lt (by simp only [RO_MS]; omega)
     have hMS : MS_STATE = 0x110000 := rfl
     have ubW : UBFAt w (htTree 0 gd.pos.nat) (gd.pos.leafAt 0) cr m := ubf_frame (rs := []) ubU (fun a _ => m2 a) fun _ _ _ => by simp
     have upW : Up0At w m := up0_frame (rs := []) upU (fun a _ => m2 a) (by rw [w2n]; omega) fun _ _ => by simp

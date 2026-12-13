@@ -32,7 +32,7 @@ def SparseTreeSpec : Prop :=
   ∀ (s : MachineState) (seed : BitVec 128) (m tab : Word), s.pc = SG_PC_ht_tree →
     MetaAt s m 3 → m.toNat % 8 = 0 → (s.getReg .x2).toNat ≤ m.toNat → m.toNat + 128 ≤ MEMORY_BYTES →
     MsTabAt s tab 3 → tab.toNat % 8 = 0 → (s.getReg .x2).toNat ≤ tab.toNat → tab.toNat + 640 ≤ MEMORY_BYTES →
-    SkSeedInMem s seed → s.getReg .x2 = BitVec.ofNat 64 RO_R0 →
+    SkSeedInMem s seed → s.getReg .x2 = BitVec.ofNat 64 SG_SP →
     s.getReg .x10 = 3#64 → s.getReg .x11 = 0#64 → s.getReg .x12 = ADDR_L3_HEAP →
     s.getReg .x13 = optR none → s.getReg .x14 = optR none → s.getReg .x15 = m → s.getReg .x16 = tab →
     SimRun signImage s (Sparse.treeM searchP seed) (trCyc 3 + msCyc 3 + trBl 3) (fun t r c =>

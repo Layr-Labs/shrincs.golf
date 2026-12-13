@@ -57,20 +57,20 @@ theorem drop_take_right {a b : List Byte} {k : Nat} (h : a.length ≤ k) :
   conv_lhs => rw [hk]
   rw [List.drop_length_add_append]
 
-theorem vfRaw_len : vfRawData.length = 6928 := by
+theorem vfRaw_len : vfRawData.length = 2576 := by
   unfold vfRawData; simp only [List.length_append, List.length_replicate, r0_len, r1_len, r14_len, mt_len, ro_len]
 
 /-- All four weighted FTS lookup tables and `roWords` in memory at their runtime addresses. -/
 def VfTabsAt (s : MachineState) : Prop :=
-  (∀ i < 32, s.getMem (BitVec.ofNat 64 (0xffe4f0 + 8 * i)) = bytesToWordLE ((r0Bytes.drop (8 * i)).take 8)) ∧
-  (∀ i < 32, s.getMem (BitVec.ofNat 64 (0xffe5f0 + 8 * i)) = bytesToWordLE ((r1Bytes.drop (8 * i)).take 8)) ∧
-  (∀ i < 32, s.getMem (BitVec.ofNat 64 (0xffe6f0 + 8 * i)) = bytesToWordLE ((r14Bytes.drop (8 * i)).take 8)) ∧
+  (∀ i < 32, s.getMem (BitVec.ofNat 64 (0xfff5f0 + 8 * i)) = bytesToWordLE ((r0Bytes.drop (8 * i)).take 8)) ∧
+  (∀ i < 32, s.getMem (BitVec.ofNat 64 (0xfff6f0 + 8 * i)) = bytesToWordLE ((r1Bytes.drop (8 * i)).take 8)) ∧
+  (∀ i < 32, s.getMem (BitVec.ofNat 64 (0xfff7f0 + 8 * i)) = bytesToWordLE ((r14Bytes.drop (8 * i)).take 8)) ∧
   (∀ i < 32, s.getMem (BitVec.ofNat 64 (0xfff970 + 8 * i)) = bytesToWordLE ((mtBytes.drop (8 * i)).take 8)) ∧
   RodataAt s
 
 theorem VfTabsAt.of_getMem_eq {s t : MachineState} (h : VfTabsAt s) (heq : ∀ a : Word, RO_R0 ≤ a.toNat → t.getMem a = s.getMem a) : VfTabsAt t := by
   have hR : RODATA_LO = 0xfffa70 := rfl
-  have h0 : RO_R0 = 0xffe4f0 := rfl
+  have h0 : RO_R0 = 0xfff5f0 := rfl
   refine ⟨fun i hi => (heq _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (h.1 i hi),
     fun i hi => (heq _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (h.2.1 i hi),
     fun i hi => (heq _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (h.2.2.1 i hi),
@@ -78,39 +78,39 @@ theorem VfTabsAt.of_getMem_eq {s t : MachineState} (h : VfTabsAt s) (heq : ∀ a
     fun i hi => (heq _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (h.2.2.2.2 i hi)⟩
 
 theorem vf_data_tabs : VfTabsAt (RodInit.dataSt RO_R0 vfRawData) := by
-  have h0 : RO_R0 = 0xffe4f0 := rfl
+  have h0 : RO_R0 = 0xfff5f0 := rfl
   have hR : RODATA_LO = 0xfffa70 := rfl
   have hlen := vfRaw_len
-  have hraw : vfRawData = r0Bytes ++ (r1Bytes ++ (r14Bytes ++ (List.replicate 4480 0#8 ++ (mtBytes ++ roBytes)))) := by
+  have hraw : vfRawData = r0Bytes ++ (r1Bytes ++ (r14Bytes ++ (List.replicate 128 0#8 ++ (mtBytes ++ roBytes)))) := by
     unfold vfRawData; simp only [List.append_assoc]
   refine ⟨fun i hi => ?_, fun i hi => ?_, fun i hi => ?_, fun i hi => ?_, fun i hi => ?_⟩
   · have hw := RodInit.load_word vfRawData i RO_R0 initialMachine (by rw [hlen]; decide) (by rw [hlen]; omega)
     rw [h0] at hw
     rw [hw, hraw, drop_take_left (by rw [r0_len]; omega)]
   · have hw := RodInit.load_word vfRawData (32 + i) RO_R0 initialMachine (by rw [hlen]; decide) (by rw [hlen]; omega)
-    rw [show RO_R0 + 8 * (32 + i) = 0xffe5f0 + 8 * i by omega] at hw
+    rw [show RO_R0 + 8 * (32 + i) = 0xfff6f0 + 8 * i by omega] at hw
     rw [hw, hraw, drop_take_right (by rw [r0_len]; omega), r0_len,
       show 8 * (32 + i) - 256 = 8 * i by omega, drop_take_left (by rw [r1_len]; omega)]
   · have hw := RodInit.load_word vfRawData (64 + i) RO_R0 initialMachine (by rw [hlen]; decide) (by rw [hlen]; omega)
-    rw [show RO_R0 + 8 * (64 + i) = 0xffe6f0 + 8 * i by omega] at hw
+    rw [show RO_R0 + 8 * (64 + i) = 0xfff7f0 + 8 * i by omega] at hw
     rw [hw, hraw, drop_take_right (by rw [r0_len]; omega), r0_len,
       drop_take_right (by rw [r1_len]; omega), r1_len,
       show 8 * (64 + i) - 256 - 256 = 8 * i by omega, drop_take_left (by rw [r14_len]; omega)]
-  · have hw := RodInit.load_word vfRawData (656 + i) RO_R0 initialMachine (by rw [hlen]; decide) (by rw [hlen]; omega)
-    rw [show RO_R0 + 8 * (656 + i) = 0xfff970 + 8 * i by omega] at hw
+  · have hw := RodInit.load_word vfRawData (112 + i) RO_R0 initialMachine (by rw [hlen]; decide) (by rw [hlen]; omega)
+    rw [show RO_R0 + 8 * (112 + i) = 0xfff970 + 8 * i by omega] at hw
     rw [hw, hraw, drop_take_right (by rw [r0_len]; omega), r0_len,
       drop_take_right (by rw [r1_len]; omega), r1_len,
       drop_take_right (by rw [r14_len]; omega), r14_len,
       drop_take_right (by simp only [List.length_replicate]; omega), List.length_replicate,
-      show 8 * (656 + i) - 256 - 256 - 256 - 4480 = 8 * i by omega, drop_take_left (by rw [mt_len]; omega)]
-  · have hw := RodInit.load_word vfRawData (688 + i) RO_R0 initialMachine (by rw [hlen]; decide) (by rw [hlen]; omega)
-    rw [show RO_R0 + 8 * (688 + i) = RODATA_LO + 8 * i by omega] at hw
+      show 8 * (112 + i) - 256 - 256 - 256 - 128 = 8 * i by omega, drop_take_left (by rw [mt_len]; omega)]
+  · have hw := RodInit.load_word vfRawData (144 + i) RO_R0 initialMachine (by rw [hlen]; decide) (by rw [hlen]; omega)
+    rw [show RO_R0 + 8 * (144 + i) = RODATA_LO + 8 * i by omega] at hw
     rw [hw, hraw, drop_take_right (by rw [r0_len]; omega), r0_len,
       drop_take_right (by rw [r1_len]; omega), r1_len,
       drop_take_right (by rw [r14_len]; omega), r14_len,
       drop_take_right (by simp only [List.length_replicate]; omega), List.length_replicate,
       drop_take_right (by rw [mt_len]; omega), mt_len,
-      show 8 * (688 + i) - 256 - 256 - 256 - 4480 - 256 = 8 * i by omega]
+      show 8 * (144 + i) - 256 - 256 - 256 - 128 - 256 = 8 * i by omega]
     exact ro_words i hi
 
 theorem verify_fold (msg : Message) (pk : PublicKey) (sig : Sig) : initialState vfSub .verify (msg, pk, sig) =
@@ -147,6 +147,6 @@ theorem verify_init (msg : Message) (pk : PublicKey) (sig : Sig) : let s := init
     rw [m, m3 _ (.inr (by omega)), m2 _ (by omega), m1 _ (by omega)]
   · unfold RO_R0 at h'
     rw [m, m3 _ (.inr (by omega)), m2 _ (by omega), m1 _ (by omega)]
-    exact RodInit.data_zero RO_R0 6928 _ _ vfRaw_len (by decide) (by omega)
+    exact RodInit.data_zero RO_R0 2576 _ _ vfRaw_len (by decide) (by omega)
 
 end ShrincsGolfCandidate.S2769.Machine

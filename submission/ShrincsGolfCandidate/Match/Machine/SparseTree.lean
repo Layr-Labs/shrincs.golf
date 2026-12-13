@@ -998,7 +998,7 @@ end TreeT
 theorem sparseTree_spec : SparseTreeSpec := by
   intro s seed m tab hpc hm hm8 hmlo hmhi htab ht8 htlo hthi hseed hsp ha0 ha1 ha2 ha3 ha4 ha5 ha6
   have hl : 3 < 4 := by decide
-  have hs : (s.getReg .x2).toNat = RO_R0 := by rw [hsp]; rfl
+  have hs : (s.getReg .x2).toNat = SG_SP := by rw [hsp]; rfl
   have hs8 : (s.getReg .x2).toNat % 8 = 0 := by rw [hs]; decide
   have hslo : 0xfcfb00 + 272 ≤ (s.getReg .x2).toNat := by rw [hs]; decide
   have hmb : MEMORY_BYTES = 16777216 := rfl

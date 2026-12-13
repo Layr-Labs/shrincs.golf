@@ -786,7 +786,7 @@ theorem packSig : PackSpec := by
     have ht : t < 5 := by omega
     interval_cases t <;> rfl
   obtain ⟨h8, hlo, -⟩ := hsp
-  have hhi' : (s.getReg .x2).toNat ≤ 0xffe7f0 := hhs
+  have hhi' : (s.getReg .x2).toNat ≤ 0xffe470 := hhs
   have hlo' : 0x118000 + 80 ≤ (s.getReg .x2).toNat := le_trans (by decide) hlo
   obtain ⟨N, hN⟩ : ∃ N, (s.getReg .x2).toNat = N + 80 := ⟨(s.getReg .x2).toNat - 80, by omega⟩
   have hx : s.getReg .x2 = BitVec.ofNat 64 (N + 80) := by rw [← hN, BitVec.ofNat_toNat, BitVec.setWidth_eq]

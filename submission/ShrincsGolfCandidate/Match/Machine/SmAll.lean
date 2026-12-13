@@ -322,10 +322,10 @@ theorem vblk (off n : Nat) {pc : Word} {cfg : Config} {fuel : Nat} {r : Result}
     (s : MachineState) (hpc : s.pc = pc) (ho : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s) :=
   symRun_sound h (by rw [hp]; exact CodeAt.sub codeAt_VF_smV off n hl) s hpc ho
 
-shrincs_block vsr       := symRun {} (vcut 0 31)   0x2164#64 40
-shrincs_block vsrTail   := symRun {} (vcut 28 3)   0x21d4#64 8
-shrincs_block vsAdd3    := symRun {} (vcut 31 10)  0x21e0#64 16
-shrincs_block vsAdd2    := symRun {} (vcut 32 9)   0x21e4#64 16
+shrincs_block vsr       := symRun {} (vcut 0 30)   0x2164#64 40
+shrincs_block vsrTail   := symRun {} (vcut 28 2)   0x21d4#64 8
+shrincs_block vsAdd3    := symRun {} (vcut 30 10)  0x21dc#64 16
+shrincs_block vsAdd2    := symRun {} (vcut 31 9)   0x21e0#64 16
 shrincs_block vm0       := symRun {} (((CODE_bgs_verify.drop 56).take 3))   0x16bc#64 8
 shrincs_block vm1       := symRun {} (((CODE_bgs_verify.drop 59).take 3))   0x16c8#64 8
 shrincs_block vm2       := symRun {} (((CODE_bgs_verify.drop 62).take 7))   0x16d4#64 16
@@ -337,18 +337,18 @@ shrincs_block vRawRed   := symRun {} (((CODE_bgs_verify.drop 77).take 1))   0x17
 shrincs_block vRawRet   := symRun {} (((CODE_bgs_verify.drop 78).take 1))   0x1714#64 4
 shrincs_block vOldCall  := symRun {} (((CODE_bgs_verify.drop 79).take 1))   0x1718#64 4
 shrincs_block vOldNode  := symRun {} ((CODE_bgs_verify.drop 80).take 2) 0x171c#64 8
-shrincs_block vSynPair  := symRun {} (vcut 41 12)  0x2208#64 16
-shrincs_block vSynRed1  := symRun {} (vcut 53 1)   0x2238#64 4
-shrincs_block vSynMv18  := symRun {} (vcut 54 1)   0x223c#64 4
-shrincs_block vSynSel0  := symRun {} (vcut 55 5)   0x2240#64 8
-shrincs_block vSynSel1  := symRun {} (vcut 60 3)   0x2254#64 8
-shrincs_block vSynH2    := symRun {} (vcut 63 4)   0x2260#64 8
-shrincs_block vSynRed2  := symRun {} (vcut 67 1)   0x2270#64 4
-shrincs_block vSynAcc1  := symRun {} (vcut 68 1)   0x2274#64 4
-shrincs_block vSynAcc2  := symRun {} (vcut 69 4)   0x2278#64 8
-shrincs_block vSynScale := symRun {} (vcut 73 9)   0x2288#64 16
-shrincs_block vSynFin   := symRun {} (vcut 82 4)  0x22ac#64 8
-shrincs_block vSynRet   := symRun {} (vcut 86 1)  0x22bc#64 4
+shrincs_block vSynPair  := symRun {} (vcut 40 12)  0x2204#64 16
+shrincs_block vSynRed1  := symRun {} (vcut 52 1)   0x2234#64 4
+shrincs_block vSynMv18  := symRun {} (vcut 53 1)   0x2238#64 4
+shrincs_block vSynSel0  := symRun {} (vcut 54 5)   0x223c#64 8
+shrincs_block vSynSel1  := symRun {} (vcut 59 3)   0x2250#64 8
+shrincs_block vSynH2    := symRun {} (vcut 62 4)   0x225c#64 8
+shrincs_block vSynRed2  := symRun {} (vcut 66 1)   0x226c#64 4
+shrincs_block vSynAcc1  := symRun {} (vcut 67 1)   0x2270#64 4
+shrincs_block vSynAcc2  := symRun {} (vcut 68 4)   0x2274#64 8
+shrincs_block vSynScale := symRun {} (vcut 72 9)   0x2284#64 16
+shrincs_block vSynFin   := symRun {} (vcut 81 4)  0x22a8#64 8
+shrincs_block vSynRet   := symRun {} (vcut 85 1)  0x22b8#64 4
 
 private abbrev subWorkV : List Reg := [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x28]
 private theorem joinSubV {i k l : MachineState} (a : RegsPreserved subWorkV i k) (b : RegsPreserved subWorkV k l) :
@@ -358,10 +358,10 @@ private theorem joinV {i k l : MachineState} (a : RegsPreserved workV i k) (b : 
 
 theorem redRunV {s : MachineState} {a : BitVec 256} (pc : s.pc = 0x2164#64)
     (hgp : s.getReg .x3 = 0x1000#64) (mem : Raw s ADDR_HOUT a) :
-    ∃ t, Steps verifyImage s 40 58 t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
+    ∃ t, Steps verifyImage s 39 57 t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       RegsPreserved subWorkV s t ∧ (∀ b, t.getMem b = s.getMem b) ∧
       abc t = rx a ∧ t.getReg .x13 = (rq a).l ∧ t.getReg .x14 = (rq a).m := by
-  have st1 := vblk 0 31 vsr rfl (by decide) s pc (by
+  have st1 := vblk 0 30 vsr rfl (by decide) s pc (by
     simp only [Result.obligs, vsr.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hgp]; decide)
   set u := vsr.res.toState s with hu
   have ru : RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14] s u := resRegs rfl s
@@ -393,34 +393,34 @@ theorem redRunV {s : MachineState} {a : BitVec 256} (pc : s.pc = 0x2164#64)
   simp only [abc, rx, redX, finish, rem, t10, t11, t12, h10, h11, h6]
 
 theorem redTailRunV {s : MachineState} (pc : s.pc = 0x21d4#64) :
-    ∃ t, Steps verifyImage s 12 15 t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
+    ∃ t, Steps verifyImage s 11 14 t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       RegsPreserved workV s t ∧ (∀ b, t.getMem b = s.getMem b) ∧
-      abc t = finish (s.getReg .x10) (s.getReg .x11) (rem (s.getReg .x12)) := by
-  have st1 := vblk 28 3 vsrTail rfl (by decide) s pc (by simp [Result.obligs, vsrTail.res, Oblig.all])
+      abc t = finish (s.getReg .x10) (s.getReg .x11) (rem (s.getReg .x6)) := by
+  have st1 := vblk 28 2 vsrTail rfl (by decide) s pc (by simp [Result.obligs, vsrTail.res, Oblig.all])
   set u := vsrTail.res.toState s with hu
   have ru : RegsPreserved [.x5, .x6] s u := resRegs rfl s
   have mu : ∀ b, u.getMem b = s.getMem b := resMem rfl s
-  have u6 : u.getReg .x6 = s.getReg .x12 := by simp only [hu, Result.toState_getReg, vsrTail.res, RegFile.get, E.eval, BinOp.eval, BitVec.add_zero]
+  have u6 : u.getReg .x6 = s.getReg .x6 := rfl
   obtain ⟨t, st2, tpc, t10, t11, t12, rt, mt⟩ :=
     houtNodeRem_specV codeAt_VF_hout_nodem u rfl rfl
   refine ⟨t, Steps.of_eq (st1.trans st2) rfl rfl, by rw [tpc, ru .x1 (by decide)],
     ru.trans rt (by decide) (by decide), fun b => (mt b).trans (mu b), ?_⟩
   simp only [abc, finish, rem, t10, t11, t12, u6, ru .x10 (by decide), ru .x11 (by decide)]
 
-theorem add3RunV {s : MachineState} (pc : s.pc = 0x21e0#64) :
+theorem add3RunV {s : MachineState} (pc : s.pc = 0x21dc#64) :
     ∃ t, Steps verifyImage s 10 10 t ∧ t.pc = s.getReg .x28 &&& ~~~1#64 ∧
       RegsPreserved subWorkV s t ∧ (∀ b, t.getMem b = s.getMem b) ∧
       abc t = plus (abc s) (xyz s) := by
-  have st := vblk 31 10 vsAdd3 rfl (by decide) s pc (by simp [Result.obligs, vsAdd3.res, Oblig.all])
+  have st := vblk 30 10 vsAdd3 rfl (by decide) s pc (by simp [Result.obligs, vsAdd3.res, Oblig.all])
   refine ⟨_, st, ?_, resRegs rfl s, resMem rfl s, ?_⟩
   · simp only [Result.toState_pc, vsAdd3.res, E.eval, BinOp.eval, BitVec.add_zero]; rfl
   · simp only [abc, xyz, plus, carry, Result.toState_getReg, vsAdd3.res, RegFile.get, E.eval, BinOp.eval]; rfl
 
-theorem add2RunV {s : MachineState} (pc : s.pc = 0x21e4#64) :
+theorem add2RunV {s : MachineState} (pc : s.pc = 0x21e0#64) :
     ∃ t, Steps verifyImage s 9 9 t ∧ t.pc = s.getReg .x28 &&& ~~~1#64 ∧
       RegsPreserved subWorkV s t ∧ (∀ b, t.getMem b = s.getMem b) ∧
       abc t = plus (abc s) ⟨s.getReg .x13, s.getReg .x14, 0#64⟩ := by
-  have st := vblk 32 9 vsAdd2 rfl (by decide) s pc (by simp [Result.obligs, vsAdd2.res, Oblig.all])
+  have st := vblk 31 9 vsAdd2 rfl (by decide) s pc (by simp [Result.obligs, vsAdd2.res, Oblig.all])
   refine ⟨_, st, ?_, resRegs rfl s, resMem rfl s, ?_⟩
   · simp only [Result.toState_pc, vsAdd2.res, E.eval, BinOp.eval, BitVec.add_zero]; rfl
   · simp only [abc, plus, carry, Result.toState_getReg, vsAdd2.res, RegFile.get, E.eval, BinOp.eval, BitVec.add_zero]; rfl
@@ -486,26 +486,26 @@ private theorem secondCallGo (pc : s.pc = VF_PC_hash_merge_m + BitVec.ofNat 64 (
     have := ha (0x1000, 0x1060) (by simp [hashBufRange]); omega
   exact ⟨⟨h.step hr hm', p, ⟨m0, m1, m2, m3⟩, hr⟩, by simp only [Cost]; constructor <;> omega⟩
 
-theorem synthTailV (h : Live e r s) (pc : s.pc = 0x2270#64) {a b : BitVec 256} {j : Nat}
+theorem synthTailV (h : Live e r s) (pc : s.pc = 0x226c#64) {a b : BitVec 256} {j : Nat}
     (hb : Raw s ADDR_HOUT b)
     (h18 : s.getReg .x18 = (rx a).l) (h19 : s.getReg .x19 = (rx a).m) (h20 : s.getReg .x20 = (rx a).h)
     (h27 : s.getReg .x27 = if j = 1 then (rq a).m else (rq a).l)
     (h29 : s.getReg .x29 = if j = 1 then 18225#64 else 135#64)
     (h30 : s.getReg .x30 = if j = 1 then 14#64 else 7#64) :
-    ∃ t, Steps verifyImage s 101 128 t ∧ Done e r t (smSyn (smA j) a b) := by
+    ∃ t, Steps verifyImage s 99 126 t ∧ Done e r t (smSyn (smA j) a b) := by
   have s3 : s.getReg .x3 = 0x1000#64 := (h.gp .x3 (by decide)).trans e.hgp
-  have st0 := vblk 67 1 vSynRed2 rfl (by decide) s pc (by simp [Result.obligs, vSynRed2.res, Oblig.all])
+  have st0 := vblk 66 1 vSynRed2 rfl (by decide) s pc (by simp [Result.obligs, vSynRed2.res, Oblig.all])
   set s1 := vSynRed2.res.toState s with hs1
   have r1 : RegsPreserved [.x1] s s1 := resRegs rfl s
   have m1 : ∀ z, s1.getMem z = s.getMem z := resMem rfl s
-  have s1_1 : s1.getReg .x1 = 0x2274#64 := rfl
+  have s1_1 : s1.getReg .x1 = 0x2270#64 := rfl
   obtain ⟨s2, st1, p2, r2, m2, x2, q2l, q2m⟩ :=
     redRunV (s := s1) rfl ((r1 .x3 (by decide)).trans s3) ⟨(m1 _).trans hb.w0, (m1 _).trans hb.w1, (m1 _).trans hb.w2, (m1 _).trans hb.w3⟩
   rw [s1_1] at p2
-  have st2 := vblk 68 1 vSynAcc1 rfl (by decide) s2 (p2.trans rfl) (by simp [Result.obligs, vSynAcc1.res, Oblig.all])
+  have st2 := vblk 67 1 vSynAcc1 rfl (by decide) s2 (p2.trans rfl) (by simp [Result.obligs, vSynAcc1.res, Oblig.all])
   set s3' := vSynAcc1.res.toState s2 with hs3'
   have r3 : RegsPreserved [.x28] s2 s3' := resRegs rfl s2
-  have s3_28 : s3'.getReg .x28 = 0x2278#64 := rfl
+  have s3_28 : s3'.getReg .x28 = 0x2274#64 := rfl
   have s3_abc : abc s3' = rx b := by simp only [hs3', abc, Result.toState_getReg, vSynAcc1.res, RegFile.get, E.eval]; exact x2
   have s3_13 : s3'.getReg .x13 = (rq b).l := (r3 .x13 (by decide)).trans q2l
   have s3_14 : s3'.getReg .x14 = (rq b).m := (r3 .x14 (by decide)).trans q2m
@@ -514,10 +514,10 @@ theorem synthTailV (h : Live e r s) (pc : s.pc = 0x2270#64) {a b : BitVec 256} {
   have x4' : abc s4 = plus (rx b) (rq b) := by rw [x4, s3_abc, s3_13, s3_14]; rfl
   have r14 : RegsPreserved subWorkV s s4 := joinSubV (joinSubV (r1.mono (by decide)) r2) (joinSubV (r3.mono (by decide)) r4)
   have m14 : ∀ z, s4.getMem z = s.getMem z := fun z => (m4 z).trans ((resMem rfl s2 z).trans ((m2 z).trans (m1 z)))
-  have st4 := vblk 69 4 vSynAcc2 rfl (by decide) s4 (p4.trans rfl) (by simp [Result.obligs, vSynAcc2.res, Oblig.all])
+  have st4 := vblk 68 4 vSynAcc2 rfl (by decide) s4 (p4.trans rfl) (by simp [Result.obligs, vSynAcc2.res, Oblig.all])
   set s5 := vSynAcc2.res.toState s4 with hs5
   have r5 : RegsPreserved [.x13, .x14, .x15, .x28] s4 s5 := resRegs rfl s4
-  have s5_28 : s5.getReg .x28 = 0x2288#64 := rfl
+  have s5_28 : s5.getReg .x28 = 0x2284#64 := rfl
   have s5_abc : abc s5 = plus (rx b) (rq b) := by simp only [hs5, abc, Result.toState_getReg, vSynAcc2.res, RegFile.get, E.eval]; exact x4'
   have s5_xyz : xyz s5 = rx a := by
     simp only [hs5, xyz, Result.toState_getReg, vSynAcc2.res, RegFile.get, E.eval, BinOp.eval, BitVec.add_zero,
@@ -527,10 +527,10 @@ theorem synthTailV (h : Live e r s) (pc : s.pc = 0x2270#64) {a b : BitVec 256} {
   have x6' : abc s6 = accum a b := by rw [x6, s5_abc, s5_xyz]; rfl
   have r16 : RegsPreserved subWorkV s s6 := joinSubV r14 (joinSubV (r5.mono (by decide)) r6)
   have m16 : ∀ z, s6.getMem z = s.getMem z := fun z => (m6 z).trans ((resMem rfl s4 z).trans (m14 z))
-  have st6 := vblk 73 9 vSynScale rfl (by decide) s6 (p6.trans rfl) (by simp [Result.obligs, vSynScale.res, Oblig.all])
+  have st6 := vblk 72 9 vSynScale rfl (by decide) s6 (p6.trans rfl) (by simp [Result.obligs, vSynScale.res, Oblig.all])
   set s7 := vSynScale.res.toState s6 with hs7
   have r7 : RegsPreserved workV s6 s7 := resRegs rfl s6
-  have s7_28 : s7.getReg .x28 = 0x22ac#64 := rfl
+  have s7_28 : s7.getReg .x28 = 0x22a8#64 := rfl
   have s7_abc : abc s7 = accum a b := by simp only [hs7, abc, Result.toState_getReg, vSynScale.res, RegFile.get, E.eval]; exact x6'
   have s7_xyz : xyz s7 = offset j (rq a) := by
     have g27 := (r16 .x27 (by decide)).trans h27
@@ -543,17 +543,17 @@ theorem synthTailV (h : Live e r s) (pc : s.pc = 0x2270#64) {a b : BitVec 256} {
   obtain ⟨s8, st7, p8, r8, m8, x8⟩ := add3RunV (s := s7) rfl
   rw [s7_28] at p8
   have x8' : abc s8 = plus (accum a b) (offset j (rq a)) := by rw [x8, s7_abc, s7_xyz]
-  have st8 := vblk 82 4 vSynFin rfl (by decide) s8 (p8.trans rfl) (by simp [Result.obligs, vSynFin.res, Oblig.all])
+  have st8 := vblk 81 4 vSynFin rfl (by decide) s8 (p8.trans rfl) (by simp [Result.obligs, vSynFin.res, Oblig.all])
   set s9 := vSynFin.res.toState s8 with hs9
   have r9 : RegsPreserved workV s8 s9 := resRegs rfl s8
-  have s9_1 : s9.getReg .x1 = 0x22bc#64 := rfl
+  have s9_1 : s9.getReg .x1 = 0x22b8#64 := rfl
   have s9_10 : s9.getReg .x10 = (plus (accum a b) (offset j (rq a))).l := by rw [← x8']; rfl
   have s9_11 : s9.getReg .x11 = (plus (accum a b) (offset j (rq a))).m := by rw [← x8']; rfl
-  have s9_12 : s9.getReg .x12 = ((plus (accum a b) (offset j (rq a))).h <<< 7) ||| ((plus (accum a b) (offset j (rq a))).m >>> 57) := by
+  have s9_6 : s9.getReg .x6 = ((plus (accum a b) (offset j (rq a))).h <<< 7) ||| ((plus (accum a b) (offset j (rq a))).m >>> 57) := by
     rw [← x8']; simp only [hs9, abc, Result.toState_getReg, vSynFin.res, RegFile.get, E.eval, BinOp.eval, BitVec.reduceToNat, Nat.reduceMod]
   obtain ⟨s10, st9, p10, r10, m10, x10⟩ := redTailRunV (s := s9) rfl
   rw [s9_1] at p10
-  have st10 := vblk 86 1 vSynRet rfl (by decide) s10 (p10.trans rfl) (by simp [Result.obligs, vSynRet.res, Oblig.all])
+  have st10 := vblk 85 1 vSynRet rfl (by decide) s10 (p10.trans rfl) (by simp [Result.obligs, vSynRet.res, Oblig.all])
   set t := vSynRet.res.toState s10 with ht
   have rAll : RegsPreserved workV s t :=
     joinV (joinV (joinV (joinV (r16.mono (by decide)) (joinV r7 (r8.mono (by decide)))) r9) r10) (resRegs rfl s10)
@@ -563,9 +563,9 @@ theorem synthTailV (h : Live e r s) (pc : s.pc = 0x2270#64) {a b : BitVec 256} {
     h.step rAll (memAll mAll), rfl, toNode ?_⟩
   rw [← sm_syn]
   have hret : abc t = abc s10 := rfl
-  rw [hret, x10, s9_10, s9_11, s9_12]; rfl
+  rw [hret, x10, s9_10, s9_11, s9_6]; rfl
 
-theorem synthRunV (pc : s.pc = 0x2208#64) {j u : Nat} (hj : j < 3) (_hu : u < 512)
+theorem synthRunV (pc : s.pc = 0x2204#64) {j u : Nat} (hj : j < 3) (_hu : u < 512)
     (h : Live e r s) (arg : Args gd r q s)
     (x22 : s.getReg .x22 = BitVec.ofNat 64 (gd.owner r)) (x31 : s.getReg .x31 = BitVec.ofNat 64 j)
     (hc : u / 8 = gd.owner r % 64) :
@@ -576,12 +576,12 @@ theorem synthRunV (pc : s.pc = 0x2208#64) {j u : Nat} (hj : j < 3) (_hu : u < 51
   have hb := smFst_snd j
   have hf : smOwner u (smFst j) < 2^16 := by unfold smOwner; omega
   have hs : smOwner u (smSnd j) < 2^16 := by unfold smOwner; omega
-  have st0 := vblk 41 12 vSynPair rfl (by decide) s pc (by simp [Result.obligs, vSynPair.res, Oblig.all])
+  have st0 := vblk 40 12 vSynPair rfl (by decide) s pc (by simp [Result.obligs, vSynPair.res, Oblig.all])
   set w := vSynPair.res.toState s with hw
   have wr : RegsPreserved [.x1, .x5, .x6, .x7, .x11, .x26] s w := resRegs rfl s
   have wm : ∀ z, w.getMem z = s.getMem z := resMem rfl s
   have wl := h.step wr (memAll wm)
-  have w1 : w.getReg .x1 = 0x2238#64 := rfl
+  have w1 : w.getReg .x1 = 0x2234#64 := rfl
   have w31 : w.getReg .x31 = BitVec.ofNat 64 j := (wr .x31 (by decide)).trans x31
   have h5 : (BitVec.ofNat 64 (gd.owner r) &&& 63#64) = BitVec.ofNat 64 (u / 8) := by
     rw [show (63#64 : Word) = BitVec.ofNat 64 (2^6 - 1) from rfl, bv_and_mask_eq _ 6 (by decide),
@@ -624,22 +624,22 @@ theorem synthRunV (pc : s.pc = 0x2208#64) {j u : Nat} (hj : j < 3) (_hu : u < 51
   rw [w1] at x1p
   have x1_26 : x1.getReg .x26 = BitVec.ofNat 64 (smOwner u (smSnd j)) := (x1r .x26 (by decide)).trans w26
   have x1_31 : x1.getReg .x31 = BitVec.ofNat 64 j := (x1r .x31 (by decide)).trans w31
-  have stR1 := vblk 53 1 vSynRed1 rfl (by decide) x1 (x1p.trans rfl) (by simp [Result.obligs, vSynRed1.res, Oblig.all])
+  have stR1 := vblk 52 1 vSynRed1 rfl (by decide) x1 (x1p.trans rfl) (by simp [Result.obligs, vSynRed1.res, Oblig.all])
   set x2 := vSynRed1.res.toState x1 with hx2
   have r_x2 : RegsPreserved [.x1] x1 x2 := resRegs rfl x1
   have m_x2 : ∀ z, x2.getMem z = x1.getMem z := resMem rfl x1
   have x2l := x1l.step r_x2 (memAll m_x2)
-  have x2_1 : x2.getReg .x1 = 0x223c#64 := rfl
+  have x2_1 : x2.getReg .x1 = 0x2238#64 := rfl
   obtain ⟨x3, stRed1, x3p, r_x3, m_x3, x3abc, x3_13, x3_14⟩ :=
     redRunV (s := x2) rfl ((x2l.gp .x3 (by decide)).trans e.hgp)
       ⟨(m_x2 _).trans x1a.w0, (m_x2 _).trans x1a.w1, (m_x2 _).trans x1a.w2, (m_x2 _).trans x1a.w3⟩
   rw [x2_1] at x3p
   have x3l := x2l.step r_x3 (memAll m_x3)
-  have stM1 := vblk 54 1 vSynMv18 rfl (by decide) x3 (x3p.trans rfl) (by simp [Result.obligs, vSynMv18.res, Oblig.all])
+  have stM1 := vblk 53 1 vSynMv18 rfl (by decide) x3 (x3p.trans rfl) (by simp [Result.obligs, vSynMv18.res, Oblig.all])
   set x4 := vSynMv18.res.toState x3 with hx4
   have r_x4 : RegsPreserved [.x29] x3 x4 := resRegs rfl x3
   have m_x4 : ∀ z, x4.getMem z = x3.getMem z := resMem rfl x3
-  have x4_29 : x4.getReg .x29 = 0x2240#64 := rfl
+  have x4_29 : x4.getReg .x29 = 0x223c#64 := rfl
   obtain ⟨x5, stMv, x5p, x5n, r_x5, m_x5⟩ := vf_mv18_spec x4 rfl (mergeNodeOf a)
     ⟨by rw [r_x4 .x10 (by decide)]; exact (congrArg Trio.l (x3abc.trans (sm_red a).1)),
      by rw [r_x4 .x11 (by decide)]; exact (congrArg Trio.m (x3abc.trans (sm_red a).1)),
@@ -656,18 +656,18 @@ theorem synthRunV (pc : s.pc = 0x2208#64) {j u : Nat} (hj : j < 3) (_hu : u < 51
   have x5_31 : x5.getReg .x31 = BitVec.ofNat 64 j :=
     (r_x5 .x31 (by decide)).trans ((r_x4 .x31 (by decide)).trans ((r_x3 .x31 (by decide)).trans ((r_x2 .x31 (by decide)).trans x1_31)))
   have m_x5' : ∀ z, x5.getMem z = x1.getMem z := fun z => (m_x5 z).trans ((m_x4 z).trans ((m_x3 z).trans (m_x2 z)))
-  have hSel : ∃ x6 k c, k ≤ 11 ∧ c ≤ 11 ∧ Steps verifyImage x5 k c x6 ∧ x6.pc = 0x2260#64 ∧
+  have hSel : ∃ x6 k c, k ≤ 11 ∧ c ≤ 11 ∧ Steps verifyImage x5 k c x6 ∧ x6.pc = 0x225c#64 ∧
       Live e r x6 ∧ (∀ z, x6.getMem z = x5.getMem z) ∧
       x6.getReg .x18 = (rx a).l ∧ x6.getReg .x19 = (rx a).m ∧ x6.getReg .x20 = (rx a).h ∧
       x6.getReg .x26 = BitVec.ofNat 64 (smOwner u (smSnd j)) ∧
       x6.getReg .x27 = (if j = 1 then (rq a).m else (rq a).l) ∧
       x6.getReg .x29 = (if j = 1 then 18225#64 else 135#64) ∧
       x6.getReg .x30 = (if j = 1 then 14#64 else 7#64) := by
-    have stS0 := vblk 55 5 vSynSel0 rfl (by decide) x5 (x5p.trans rfl) (by simp [Result.obligs, vSynSel0.res, Oblig.all])
+    have stS0 := vblk 54 5 vSynSel0 rfl (by decide) x5 (x5p.trans rfl) (by simp [Result.obligs, vSynSel0.res, Oblig.all])
     set u0 := vSynSel0.res.toState x5 with hu0
     have ru0 : RegsPreserved [.x5, .x27, .x29, .x30] x5 u0 := resRegs rfl x5
     have mu0 : ∀ z, u0.getMem z = x5.getMem z := resMem rfl x5
-    have u0p : u0.pc = if j = 1 then 0x2254#64 else 0x2260#64 := by
+    have u0p : u0.pc = if j = 1 then 0x2250#64 else 0x225c#64 := by
       simp only [hu0, Result.toState_pc, vSynSel0.res, E.eval, BinOp.eval, CmpOp.eval, x5_31]
       clear * - hj; revert j; decide
     have u0_27 : u0.getReg .x27 = (rq a).l := by
@@ -676,7 +676,7 @@ theorem synthRunV (pc : s.pc = 0x2208#64) {j u : Nat} (hj : j < 3) (_hu : u < 51
     have u0_30 : u0.getReg .x30 = 7#64 := rfl
     by_cases hj1 : j = 1
     · rw [if_pos hj1] at u0p
-      have stS1 := vblk 60 3 vSynSel1 rfl (by decide) u0 u0p (by simp [Result.obligs, vSynSel1.res, Oblig.all])
+      have stS1 := vblk 59 3 vSynSel1 rfl (by decide) u0 u0p (by simp [Result.obligs, vSynSel1.res, Oblig.all])
       set u1 := vSynSel1.res.toState u0 with hu1
       have ru1 : RegsPreserved [.x27, .x29, .x30] u0 u1 := resRegs rfl u0
       have mu1 : ∀ z, u1.getMem z = u0.getMem z := resMem rfl u0
@@ -694,7 +694,7 @@ theorem synthRunV (pc : s.pc = 0x2208#64) {j u : Nat} (hj : j < 3) (_hu : u < 51
         (ru0 .x26 (by decide)).trans x5_26, by rw [if_neg hj1]; exact u0_27, by rw [if_neg hj1]; exact u0_29, by rw [if_neg hj1]; exact u0_30⟩
   obtain ⟨x6, ks, cs, hks, hcs, stSel, x6p, x6l, m_x6, x6_18, x6_19, x6_20, x6_26, x6_27, x6_29, x6_30⟩ := hSel
   have x6_3 : x6.getReg .x3 = 0x1000#64 := (x6l.gp .x3 (by decide)).trans e.hgp
-  have stH2 := vblk 63 4 vSynH2 rfl (by decide) x6 x6p (by
+  have stH2 := vblk 62 4 vSynH2 rfl (by decide) x6 x6p (by
     simp only [Result.obligs, vSynH2.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, x6_3]; decide)
   set x7 := vSynH2.res.toState x6 with hx7
   have r_x7 : RegsPreserved [.x1, .x26] x6 x7 := resRegs rfl x6
@@ -706,7 +706,7 @@ theorem synthRunV (pc : s.pc = 0x2208#64) {j u : Nat} (hj : j < 3) (_hu : u < 51
     simp only [vSynH2.res, List.mem_singleton] at hkv; subst hkv
     simp only [Addr.eval, E.eval, x6_3]; intro heq; have := congrArg BitVec.toNat heq; simp at this; omega
   have x7l := x6l.step r_x7 m_x7
-  have x7_1 : x7.getReg .x1 = 0x2270#64 := rfl
+  have x7_1 : x7.getReg .x1 = 0x226c#64 := rfl
   have x7p : x7.pc = VF_PC_hash_merge_m + BitVec.ofNat 64 (4 * 12) := rfl
   have buf2 : PacketAt gd r (smOwner u (smSnd j)) q x7 := by
     constructor; intro i hi
@@ -717,7 +717,7 @@ theorem synthRunV (pc : s.pc = 0x2208#64) {j u : Nat} (hj : j < 3) (_hu : u < 51
     have hi1 : BitVec.ofNat 64 (8 * i) = 8#64 ↔ i = 1 := by clear * - hi; revert i; decide
     simp only [hi1, m_x6, m_x5', buf1.buf i hi, packet]
     split_ifs <;> first | rfl | omega
-  refine Sim.steps stR1 1 le_rfl le_rfl (Sim.steps stRed1 58 (by decide) le_rfl
+  refine Sim.steps stR1 1 le_rfl le_rfl (Sim.steps stRed1 58 (by decide) (by decide)
     (Sim.steps stM1 1 le_rfl le_rfl (Sim.steps stMv 4 le_rfl le_rfl
       (Sim.steps stSel 11 hks hcs (Sim.steps stH2 4 le_rfl le_rfl (Sim.bind (secondCallGo x7p x7l buf2) ?_))))))
   rintro x8 b ⟨x8l, x8p, x8b, x8r⟩
@@ -729,7 +729,7 @@ theorem synthRunV (pc : s.pc = 0x2208#64) {j u : Nat} (hj : j < 3) (_hu : u < 51
     ((x8r .x27 (by decide)).trans ((r_x7 .x27 (by decide)).trans x6_27))
     ((x8r .x29 (by decide)).trans ((r_x7 .x29 (by decide)).trans x6_29))
     ((x8r .x30 (by decide)).trans ((r_x7 .x30 (by decide)).trans x6_30))
-  exact Sim.steps stT 128 (by decide) le_rfl (Sim.pure done)
+  exact Sim.steps stT 128 (by decide) (by decide) (Sim.pure done)
 
 structure Ready (e : Env gd p) (r : Nat) (q : Node × Node) (s : MachineState) : Prop where
   live : Live e r s
@@ -795,7 +795,7 @@ theorem rawRunV (pc : s.pc = 0x170c#64) (h : Ready e r q s) :
   have st3 := blk 78 1 vRawRet rfl (by decide) y (yp.trans rfl) (by simp [Result.obligs, vRawRet.res, Oblig.all])
   have tr : RegsPreserved [] y (vRawRet.res.toState y) := resRegs rfl y
   have tl := (xl.step yr (memAll ym)).step tr (memAll (resMem rfl y))
-  exact Sim.steps st1 1 le_rfl le_rfl (Sim.steps st2 58 (by decide) le_rfl (Sim.steps st3 1 le_rfl le_rfl
+  exact Sim.steps st1 1 le_rfl le_rfl (Sim.steps st2 58 (by decide) (by decide) (Sim.steps st3 1 le_rfl le_rfl
     (Sim.pure ⟨tl, rfl, toNode (yx.trans (sm_red a).1)⟩)))
 
 theorem childBits (gd : GoodDigest) (r : Nat) (hl : 2 ≤ r) (hh : r < 14) :
@@ -948,12 +948,12 @@ theorem mergeRunV (hr : r < 15) (pc : s.pc = 0x16bc#64) (h : Ready e r q s) :
     have w31 : w.getReg .x31 = BitVec.ofNat 64 (smLane (gd.owner r)) := by
       simp only [hw, Result.toState_getReg, vBranchLane.res, RegFile.get, E.eval, BinOp.eval, vh.ow, BitVec.reduceToNat, Nat.reduceMod]
       exact bv_shr_ofNat_eq _ 6 (by omega)
-    have wp : w.pc = if smLane (gd.owner r) < 3 then 0x2208#64 else 0x170c#64 := by
+    have wp : w.pc = if smLane (gd.owner r) < 3 then 0x2204#64 else 0x170c#64 := by
       simp only [hw, Result.toState_pc, vBranchLane.res, E.eval, CmpOp.eval, BinOp.eval, vh.ow,
         BitVec.reduceToNat, Nat.reduceMod, bv_shr_ofNat_eq _ 6 (by omega : gd.owner r < 2^64)]
       have bound : smLane (gd.owner r) < 8 := by unfold smLane; omega
       change (if ((if (BitVec.ofNat 64 (smLane (gd.owner r))).ult 3#64 then 1#64 else 0#64) != 0#64)
-        then 0x2208#64 else 0x170c#64) = _
+        then 0x2204#64 else 0x170c#64) = _
       generalize smLane (gd.owner r) = j at bound ⊢
       clear * - bound; revert j; decide
     clear_value w

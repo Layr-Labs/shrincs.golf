@@ -37,14 +37,8 @@ set_option maxRecDepth 8000
 
 theorem calls :
     CallAt emuSignImage (NAT_PC_ht_leaf + 0x114#64) NAT_PC_open_pad ∧
-    LeafJmpAt emuSignImage (NAT_PC_open_pad + 8#64) NAT_PC_run_fold ∧
-    CallAt emuSignImage (NAT_PC_open_pad + 0x74#64) NAT_PC_run_fold ∧
-    LeafJmpAt emuSignImage (NAT_PC_ht_open3 + 0x20#64) NAT_PC_sg_pad ∧
-    CallAt emuSignImage (NAT_PC_sg_pad + 0xac#64) NAT_PC_run_fold :=
-  ⟨⟨0x6f9000ef#32, _, codeAt_NAT_ht_leaf.piece 69 1 (by decide +kernel), rfl, by decide⟩,
-   ⟨0x0840006f#32, _, codeAt_NAT_open_pad.piece 2 1 (by decide +kernel), rfl, by decide⟩,
-   ⟨0x018000ef#32, _, codeAt_NAT_open_pad.piece 29 1 (by decide +kernel), rfl, by decide⟩,
-   ⟨0xeb5ff06f#32, _, codeAt_NAT_ht_open3.piece 8 1 (by decide +kernel), rfl, by decide⟩,
-   ⟨0x130000ef#32, _, codeAt_NAT_sg_pad.piece 43 1 (by decide +kernel), rfl, by decide⟩⟩
+    CallAt emuSignImage (NAT_PC_open_pad + 0x60#64) NAT_PC_run_fold :=
+  ⟨⟨0x561000ef#32, _, codeAt_NAT_ht_leaf.piece 69 1 (by decide +kernel), rfl, by decide⟩,
+   ⟨0x00c000ef#32, _, codeAt_NAT_open_pad.piece 24 1 (by decide +kernel), rfl, by decide⟩⟩
 
 end ShrincsGolfCandidate.S2769.Machine.SparseAt

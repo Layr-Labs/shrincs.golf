@@ -287,7 +287,7 @@ structure TwoAt (T : Tab) (β st : Nat) (l r : PSt) (ul ur : List Nat) (s : Mach
 
 /-- Memory of the second phase of the offers. -/
 def u2R (T : Tab) : List (Nat × Nat) :=
-  [(UB + 16, UB + 48), (UB + 64, UB + 96), (UB + 120, UB + 184), (0x1260, 0x1310), (T.hp + 88, T.hp + 96), (T.hp + 120, T.hp + 128), (T.F - 48, T.F), (T.F + 136, T.F + 144), (0xfd8208, 0xfd8320)]
+  [(UB + 16, UB + 48), (UB + 64, UB + 96), (UB + 112, UB + 184), (0x1260, 0x1310), (T.hp + 88, T.hp + 96), (T.hp + 120, T.hp + 128), (T.F - 48, T.F), (T.F + 136, T.F + 144), (0xfd8208, 0xfd8320)]
 
 /-- Own cycles: start, `u_hit`, 30 for each usable left entry, 10 for each pair that the first phase has offered; then 60 for each offer, and the answers that decode. -/
 def u2C (β st : Nat) (l r : PSt) (ul ur : List Nat) (j : Nat) : Nat := 560 + 30 * ul.length + 10 * ((pairsP β l r ul ur).filter fun p => !newI st p).length + cW1 * (j + 1)

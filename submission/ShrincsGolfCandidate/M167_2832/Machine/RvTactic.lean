@@ -71,6 +71,13 @@ elab "shrincs_kernel_rfl" : tactic => do
   goal.assign (mkConst name)
   replaceMainGoal []
 
+/-- The symbolic value is normally consumed only by proofs. Request executable
+code for a chain whose next symbolic run reads this value during elaboration. -/
+register_option shrincs.compileBlock : Bool := {
+  defValue := false
+  descr := "compile symbolic results used as input to later runs"
+}
+
 /-- Compute the witness with Lean's standard command elaborator. The caller then
 checks the entire result against the original expression by kernel reflexivity. -/
 def materializeBlock (resName : Name) (v : Option Result) : TermElabM Unit := do
@@ -79,7 +86,7 @@ def materializeBlock (resName : Name) (v : Option Result) : TermElabM Unit := do
     name := resName, levelParams := [], type := mkConst ``Result, value := resultToExprShared r,
     hints := .abbrev, safety := .safe }
   enableRealizationsForConst resName
-  compileDecls #[resName]
+  if shrincs.compileBlock.get (← getOptions) then compileDecls #[resName]
 
 elab "shrincs_block " id:ident " := " t:term : command => do
   let base := (← getCurrNamespace) ++ id.getId

@@ -3,6 +3,8 @@ import ShrincsGolfCandidate.Match.Machine.HtSignPath
 import ShrincsGolfCandidate.Match.Machine.TreeAllAt
 import ShrincsGolfCandidate.Match.Machine.TreeLeaf
 
+set_option Elab.async false
+
 section E1HtSignGate
 
 /-!
@@ -436,7 +438,7 @@ theorem ag0_spec_hyb : Ag0SpecHyb := by
   have hf : fetch signImage u = some (.base .ECALL) := by rw [CodeAt.fetch_at codeAt_SG_ht_sign 149 0x00000073#32 rfl u p1, decode_ecall]
   have hva : hashArgumentsValid u = true := hashArgumentsValid_of u _ _ 1 v10 v11 v12 le_rfl (by decide) (by decide) (by decide) (by decide)
   have hsh : SafeHash u := by unfold SafeHash VM_LO VM_HI; rw [v10, v11, v12]; decide
-  have hcold : ColdPC u.pc := by rw [p1]; exact hs_cold_all 149 (by decide)
+  have hcold : ColdPC u.pc := by rw [p1]; exact hs_cold_all 149 (by decide) (by decide)
   have hq : hashInput u = wireHWots 0 (htTree 0 gd.pos.nat) (gd.pos.leafAt 0) 0 msg.1 msg.2 := by
     unfold wireHWots
     exact hashInput_eq_mkQuery u _ 1 le_rfl _ v10 v11 (by decide) (by decide) hw

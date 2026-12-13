@@ -1,3 +1,4 @@
+import ShrincsGolfCandidate.Match.SparseBudget
 import ShrincsGolfCandidate.Match.UnsentBud60Gen
 
 /-!
@@ -5,7 +6,7 @@ import ShrincsGolfCandidate.Match.UnsentBud60Gen
 
 As `UnsentBudLayer.lean` (2,762), for the signer without a counter search. `V_fts60`: the few-time top with its offers to layer 0, `V_tree60`: one tree with its
 offers to the leaf above, `V_attempt60`: all together. A sibling leaf is paid in the tree that holds it (`tree l` of the sheet), so each step carries the sibling leaf
-of the layer below as a factor `z ^ sibC l` in front. `L0 = 2` stands for a position below an old leaf of layer 1: the few-time top and tree 0 may then meet old
+of the layer below as a factor `z ^ sibCostAt l (p.leafAt l)` in front. `L0 = 2` stands for a position below an old leaf of layer 1: the few-time top and tree 0 may then meet old
 answers and pay their hard caps. The rows, `Sr`, `pL`, `f` and `k` are those of `Next60Num.lean`; `att60_le` is its `affine`.
 -/
 
@@ -19,7 +20,7 @@ open ShrincsGolfCandidate.S2795.Budgets (OnlyQueries onlyQueries_pure onlyQuerie
   roRun_preserves_fresh zSign one_le_zSign)
 open ShrincsGolfCandidate.S2795.Budgets.SignV (qE qE_mono qE_mul qE_add qE_pow qE_one qE_nat qE_div)
 open ShrincsGolfCandidate.S2769.BudU (Plain TQ FQ tag_TQ tag_FQ not_plain_TQ not_plain_FQ not_TQ_FQ tq_ask fq_ask pl_coefs pl_leaf pl_leaves pl_rounds only_full
-  cost_rest cost_sib cost_leaf leafC cost_allRounds rdC sibC lvsC opC sh_lt upOf one_up V_two)
+  cost_rest cost_sib cost_leaf leafC cost_allRounds rdC sibC lvsC sibCostAt lvsCostAt split_cost opC sh_lt upOf one_up V_two)
 open scoped BigOperators ENNReal
 
 /-! ### Calls of a position (as `UnsentBudLayer.lean`) -/
@@ -97,8 +98,7 @@ theorem xor_lt {n k : Nat} (hn : n % 2 = 0) (hk : k < n) : k ^^^ 1 < n := by
   have e : (k ^^^ 1) / 2 = k / 2 := by rw [Nat.xor_div_two]; simp
   omega
 
-/-- Digits of a word, or of no word. -/
-def Dig (l : Nat) (ds : List Nat) : Prop := ∀ c, ds.getD c 0 ≤ htW l - 1
+
 theorem dig_of {l : Nat} (hl : l < 4) {t : Nat} {u : BitVec 256} : Dig l ((decodeHWotsTarget l t u).getD []) := fun c => by
   cases h : decodeHWotsTarget l t u with
   | none => exact Nat.zero_le _
@@ -124,13 +124,13 @@ theorem pl_sib (seed : BitVec 128) (t3 : Top) (p : HTPos) (l : Nat) : OnlyQuerie
   unfold sibM; split_ifs
   · exact onlyQueries_pure _ _
   · exact onlyQueries_bind (pl_coefs _ _ _ _) fun _ => onlyQueries_bind (pl_leaf _ _ _ _ _) fun _ => onlyQueries_pure _ _
-theorem cost_sibM (h : Hash) (seed : BitVec 128) (t3 : Top) (p : HTPos) {l : Nat} (hl : l < 4) : compBlocks h (sibM seed t3 p l) ≤ sibC l := by
+theorem cost_sibM (h : Hash) (seed : BitVec 128) (t3 : Top) (p : HTPos) {l : Nat} (hl : l < 4) : compBlocks h (sibM seed t3 p l) ≤ sibCostAt l (p.leafAt l) := by
   unfold sibM; split_ifs with h3
   · exact Nat.zero_le _
   · have := cost_sib h seed (by omega : l < 3) (htTree l p.nat) (leafAt_lt p hl) (p.leafAt l ^^^ 1)
     simp only [compBlocks_bind, compBlocks_pure] at this ⊢
     exact this.le
-theorem sib_lf (seed : BitVec 128) (t3 : Top) (p : HTPos) {l : Nat} (hl : l < 4) (c : RCache) {a : Pre} (ha : a ∈ Prod.fst '' support (roRun (sibM seed t3 p l) c)) : a.lf < htN l := by
+theorem sib_lf (seed : BitVec 128) (t3 : Top) (p : HTPos) {l : Nat} (hl : l < 4) (c : RCache) {a : Pre} (ha : a ∈ Prod.fst '' support (roRun (sibM seed t3 p l) c)) : a.lf < htN l ∧ a.lf / 12 = p.leafAt l / 12 := by
   obtain ⟨x, hx, rfl⟩ := ha
   obtain ⟨h, -, e⟩ := (exists_agreesWithFn_evalWithAnswerFn_eq_iff_mem_support (sibM seed t3 p l) c x.1).mpr ⟨x.2, hx⟩
   have hev : htN l % 2 = 0 := by interval_cases l <;> decide
@@ -138,7 +138,9 @@ theorem sib_lf (seed : BitVec 128) (t3 : Top) (p : HTPos) {l : Nat} (hl : l < 4)
     rw [← e]; unfold sibM; split_ifs with h3
     · subst h3; rfl
     · simp only [evalWithAnswerFn_bind, evalWithAnswerFn_pure]
-  rw [this]; exact xor_lt hev (leafAt_lt p hl)
+  rw [this]
+  have hdiv : (p.leafAt l ^^^ 1) / 2 = p.leafAt l / 2 := by rw [Nat.xor_div_two]; simp
+  exact ⟨xor_lt hev (leafAt_lt p hl), by omega⟩
 
 /-- A call of the joint search of tree `l`: a message call of the leaf above, or a call of the tree. -/
 theorem up_ask {l : Nat} (hl : l < 3) (p : HTPos) (nds : List Node) (k i n : Nat) (a b : Node) :
@@ -180,7 +182,8 @@ theorem div_bd {n : Nat} {v B : ℝ≥0∞} (h : zSign ^ n * v ≤ B) : v ≤ B 
 theorem mul_div_bd (n : Nat) (B : ℝ≥0∞) : zSign ^ n * (B / zSign ^ n) ≤ B := ENNReal.mul_div_le
 
 /-- The sibling leaf of layer `l` (none in layer 3). -/
-theorem sib_le' {l : Nat} (hl : l < 4) : zSign ^ sibC l ≤ qE (Next60.sib l) := by
+theorem sib_le' {l : Nat} (hl : l < 4) (lf : Nat) : zSign ^ sibCostAt l lf ≤ qE (Next60.sib l) := by
+  refine (pow_le_pow_right₀ one_le_zSign (show sibCostAt l lf ≤ sibC l from Nat.sub_le _ _)).trans ?_
   by_cases h3 : l = 3
   · subst h3; rw [nums60.2.1, pow_zero]; exact le_of_eq qE_one.symm
   · rw [(nums60.1 l (by omega)).1]; exact Next60.Bud.sib_le l (by omega)
@@ -190,23 +193,23 @@ theorem sib_le' {l : Nat} (hl : l < 4) : zSign ^ sibC l ≤ qE (Next60.sib l) :=
 /-- **One tree** `l`, with the sibling leaf of layer `l` in front (made earlier, paid here): the sibling leaf of layer `l + 1`, the other leaves of tree `l`, the
 search with its offers. `Bs` bounds what follows a success, with the sibling leaf of layer `l + 1` in front; `Bf` what follows a failure. -/
 theorem V_tree60 (C : SearchCosts60 S U) (seed : BitVec 128) (t3 : Top) (p : HTPos) {l : Nat} (hl : l < 3) {c0 : RCache} {fresh : Prop} [Decidable fresh]
-    (hfr : fresh → ∀ q, cov (l + 1) p q ∨ TQ l (htTree l p.nat) q → c0 q = none) (ctr : Nat) (pre : Pre) (ds : List Nat) (hp : pre.lf < htN l) (hd : Dig l ds)
+    (hfr : fresh → ∀ q, cov (l + 1) p q ∨ TQ l (htTree l p.nat) q → c0 q = none) (ctr : Nat) (pre : Pre) (ds : List Nat) (hp : pre.lf < htN l ∧ pre.lf / 12 = p.leafAt l / 12) (hd : Dig l ds)
     (k : Pre → Nat ⊕ (LayerOut × List Nat) → OracleComp HashSpec γ) (Bs Bf : ℝ≥0∞)
-    (hs : ∀ up o ds c, up.lf < htN (l + 1) → Dig (l + 1) ds → Sub c0 p (l + 2) (l + 1) c → zSign ^ sibC (l + 1) * V zSign (k up (.inr (o, ds))) c ≤ Bs)
+    (hs : ∀ up o ds c, up.lf < htN (l + 1) ∧ up.lf / 12 = p.leafAt (l + 1) / 12 → Dig (l + 1) ds → Sub c0 p (l + 2) (l + 1) c → zSign ^ sibCostAt (l + 1) (p.leafAt (l + 1)) * V zSign (k up (.inr (o, ds))) c ≤ Bs)
     (hf : ∀ up c, Sub c0 p (l + 2) (l + 1) c → V zSign (k up (.inl (l + 1))) c ≤ Bf) (c : RCache) (hsub : Sub c0 p (l + 1) l c) :
-    zSign ^ sibC l * V zSign (sibM seed t3 p (l + 1) >>= fun up => signTreeS U seed p l ctr pre up ds >>= k up) c ≤
+    zSign ^ sibCostAt l (p.leafAt l) * V zSign (sibM seed t3 p (l + 1) >>= fun up => signTreeS U seed p l ctr pre up ds >>= k up) c ≤
       if fresh then qE (Next60.Sr (l + 1)) * qE (Next60.zT l) * Bs + qE (Next60.f (l + 1)) * Bf
       else qE (Next60.zC (l + 1)) * (Bs + qE (Next60.sib (l + 1)) * Bf) := by
   obtain ⟨gS, -, gC, gB, -⟩ := Next60.signs.1 (l + 1) (by omega)
-  set s := sibC (l + 1)
+  set s := sibCostAt (l + 1) (p.leafAt (l + 1))
   set hc := Next60.HB l + Next60.mT l + 1 with hhc
-  have eT : sibC l + lvsC l + ((htN l - 2) + Next60.X l) = Next60.tree l + Next60.X l := by rw [← (nums60.1 l hl).2]; omega
-  have eC : sibC l + lvsC l + hc ≤ Next60.tree l + Next60.HB l + Next60.mT l + 1 := by rw [hhc, ← (nums60.1 l hl).2]; omega
+  have eT : sibCostAt l (p.leafAt l) + lvsCostAt l (p.leafAt l) + ((htN l - 2) + Next60.X l) = Next60.tree l + Next60.X l := by rw [← (nums60.1 l hl).2, split_cost hl]; omega
+  have eC : sibCostAt l (p.leafAt l) + lvsCostAt l (p.leafAt l) + hc ≤ Next60.tree l + Next60.HB l + Next60.mT l + 1 := by rw [hhc, ← (nums60.1 l hl).2, split_cost hl]; omega
   have zT := Next60.Bud.zT_le l hl
   have zC := Next60.Bud.zC_le l hl
-  have sbl := sib_le' (l := l + 1) (by omega)
+  have sbl := sib_le' (l := l + 1) (by omega) (p.leafAt (l + 1))
   -- the search and what follows it
-  obtain ⟨B, hB, hU⟩ : ∃ B : ℝ≥0∞, zSign ^ sibC l * (zSign ^ s * (zSign ^ lvsC l * B)) ≤ (if fresh then qE (Next60.Sr (l + 1)) * qE (Next60.zT l) * Bs + qE (Next60.f (l + 1)) * Bf
+  obtain ⟨B, hB, hU⟩ : ∃ B : ℝ≥0∞, zSign ^ sibCostAt l (p.leafAt l) * (zSign ^ s * (zSign ^ lvsCostAt l (p.leafAt l) * B)) ≤ (if fresh then qE (Next60.Sr (l + 1)) * qE (Next60.zT l) * Bs + qE (Next60.f (l + 1)) * Bf
         else qE (Next60.zC (l + 1)) * (Bs + qE (Next60.sib (l + 1)) * Bf)) ∧
       ∀ nds cr c (K : Option ((VT × VT) × BitVec 256) → OracleComp HashSpec γ), cr < htCarryT (l + 1) → Sub c0 p (l + 1) l c →
         (∀ q c, Sub c0 p (l + 2) (l + 1) c → V zSign (K (some q)) c ≤ Bs / zSign ^ s) → (∀ c, Sub c0 p (l + 2) (l + 1) c → V zSign (K none) c ≤ Bf) →
@@ -216,8 +219,8 @@ theorem V_tree60 (C : SearchCosts60 S U) (seed : BitVec 128) (t3 : Top) (p : HTP
     by_cases h : fresh
     · refine ⟨sr (l + 1) * zSign ^ ((htN l - 2) + Next60.X l) * (Bs / zSign ^ s) + zSign ^ hc * qE (Next60.pL (l + 1)) * Bf, ?_, fun nds cr c K hcr hc' ks kf => ?_⟩
       · rw [if_pos h, sr_eq]
-        calc _ = qE (Next60.Sr (l + 1)) * zSign ^ (sibC l + lvsC l + ((htN l - 2) + Next60.X l)) * (zSign ^ s * (Bs / zSign ^ s)) +
-              zSign ^ (sibC l + lvsC l + hc) * zSign ^ s * qE (Next60.pL (l + 1)) * Bf := by simp only [pow_add]; ring
+        calc _ = qE (Next60.Sr (l + 1)) * zSign ^ (sibCostAt l (p.leafAt l) + lvsCostAt l (p.leafAt l) + ((htN l - 2) + Next60.X l)) * (zSign ^ s * (Bs / zSign ^ s)) +
+              zSign ^ (sibCostAt l (p.leafAt l) + lvsCostAt l (p.leafAt l) + hc) * zSign ^ s * qE (Next60.pL (l + 1)) * Bf := by simp only [pow_add]; ring
           _ ≤ qE (Next60.Sr (l + 1)) * qE (Next60.zT l) * Bs + qE (Next60.zC (l + 1)) * qE (Next60.sib (l + 1)) * qE (Next60.pL (l + 1)) * Bf := by
               refine add_le_add (mul_le_mul' (mul_le_mul' le_rfl (by rw [eT]; exact zT)) (mul_div_bd s Bs)) ?_
               exact mul_le_mul' (mul_le_mul' (mul_le_mul' ((pow_le_pow_right₀ one_le_zSign eC).trans zC) sbl) le_rfl) le_rfl
@@ -233,7 +236,7 @@ theorem V_tree60 (C : SearchCosts60 S U) (seed : BitVec 128) (t3 : Top) (p : HTP
         exact add_le_add (mul_le_mul' (C.joint l hl p nds cr hcr c h0) le_rfl) le_rfl
     · refine ⟨zSign ^ hc * (Bs / zSign ^ s + Bf), ?_, fun nds cr c K _ hc' ks kf => ?_⟩
       · rw [if_neg h]
-        calc _ = zSign ^ (sibC l + lvsC l + hc) * (zSign ^ s * (Bs / zSign ^ s) + zSign ^ s * Bf) := by simp only [pow_add]; ring
+        calc _ = zSign ^ (sibCostAt l (p.leafAt l) + lvsCostAt l (p.leafAt l) + hc) * (zSign ^ s * (Bs / zSign ^ s) + zSign ^ s * Bf) := by simp only [pow_add]; ring
           _ ≤ _ := mul_le_mul' ((pow_le_pow_right₀ one_le_zSign eC).trans zC) (add_le_add (mul_div_bd s Bs) (mul_le_mul' sbl le_rfl))
       · refine (V_bind_le zSign _ K c (Bs / zSign ^ s + Bf) fun x hx => ?_).trans ?_
         · obtain ⟨o, c1⟩ := x
@@ -246,7 +249,7 @@ theorem V_tree60 (C : SearchCosts60 S U) (seed : BitVec 128) (t3 : Top) (p : HTP
   have hlf := sib_lf seed t3 p (by omega) c hup
   unfold signTreeS htTreeU
   simp only [bind_assoc, pure_bind]
-  refine V_pre (pl_leaves _ _ _ _ _) (fun h => (cost_rest h seed hl _ pre ds hp hd).le) s1 _ _ fun lv _ c2 s2 => ?_
+  refine V_pre (pl_leaves _ _ _ _ _) (fun h => by rw [cost_rest h seed hl _ pre ds hp.1 hd, lvsCostAt, lvsCostAt, hp.2]) s1 _ _ fun lv _ c2 s2 => ?_
   refine hU (lv.map Prod.fst) _ c2 _ (strip_lt (by omega) _) s2 (fun q c3 s3 => ?_) fun c3 s3 => ?_
   · dsimp only; rw [pure_bind]; exact div_bd (hs _ _ _ _ hlf (dig_of (by omega)) s3)
   · dsimp only; rw [pure_bind]; exact hf _ _ s3
@@ -260,17 +263,17 @@ def zP (L0 s : Nat) : ℚ := if L0 = 0 then Next60.z (1 + s) else Next60.z 15
 the sibling leaf of layer 0 in front; `Bf`: what follows a failure. `hF`: on a new position no call of the top is known. -/
 theorem V_fts60 (C : SearchCosts60 S U) (seed : BitVec 128) (gd : GoodDigest) (sib : Node) (c0 : RCache) (L0 : Nat) (hc : L0 = 0 → ∀ q, cov 0 gd.pos q → c0 q = none)
     (K : Option (FtsOut × List Nat) → OracleComp HashSpec γ) (Bs Bf : ℝ≥0∞)
-    (hs : ∀ f d c, Dig 0 d → Sub c0 gd.pos 1 0 c → zSign ^ sibC 0 * V zSign (K (some (f, d))) c ≤ Bs)
+    (hs : ∀ f d c, Dig 0 d → Sub c0 gd.pos 1 0 c → zSign ^ sibCostAt 0 (gd.pos.leafAt 0) * V zSign (K (some (f, d))) c ≤ Bs)
     (hn : ∀ c, Sub c0 gd.pos 1 0 c → V zSign (K none) c ≤ Bf) (c : RCache) (hsub : Sub c0 gd.pos 0 0 c)
     (hF : L0 = 0 → ∀ q, FQ gd.pos.nat q → c q = none) :
-    zSign ^ sibC 0 * V zSign (ftsOfferU U seed gd sib >>= K) c ≤
+    zSign ^ sibCostAt 0 (gd.pos.leafAt 0) * V zSign (ftsOfferU U seed gd sib >>= K) c ≤
       qE (zP L0 gd.pos.sh) * (if L0 = 0 then qE (Next60.Sr 0) * Bs + qE (Next60.f 0) * Bf else qE (Next60.zC 0) * (Bs + qE (Next60.sib 0) * Bf)) := by
   obtain ⟨-, -, gC, gB, -⟩ := Next60.signs.1 0 (by decide)
   have hs3 := sh_lt gd.pos
   have hn6 := (nums60.2.2.2 gd.pos.sh hs3)
-  set s := sibC 0
+  set s := sibCostAt 0 (gd.pos.leafAt 0)
   set hcF := Next60.HB 3 + Next60.mF + 1
-  have sb0 := sib_le' (l := 0) (by decide)
+  have sb0 := sib_le' (l := 0) (by decide) (gd.pos.leafAt 0)
   have zC0 := Next60.Bud.zC0_le
   have zF := Next60.Bud.fs_le gd.pos.sh hs3
   have zfo := Next60.Bud.fo_le
@@ -332,14 +335,6 @@ theorem V_fts60 (C : SearchCosts60 S U) (seed : BitVec 128) (gd : GoodDigest) (s
   · exact hn _ s3
 
 /-! ### One attempt -/
-
-theorem pl_top (seed : BitVec 128) (t3 : Top) (p : HTPos) (ds : List Nat) : OnlyQueries Plain (signTopM seed t3 p ds) :=
-  onlyQueries_bind (pl_coefs _ _ _ _) fun _ => onlyQueries_bind (pl_leaf _ _ _ _ _) fun _ => onlyQueries_pure _ _
-theorem cost_top (h : Hash) (seed : BitVec 128) (t3 : Top) (p : HTPos) {ds : List Nat} (hd : Dig 3 ds) : compBlocks h (signTopM seed t3 p ds) ≤ opC := by
-  have g5 : grpCalls 3 (p.leafAt 3 / 4) ≤ 5 := by unfold grpCalls grpLeaves; omega
-  unfold signTopM
-  rw [compBlocks_bind, compBlocks_bind, cost_coefs, cost_leaf _ _ _ _ _ _ hd]
-  simp only [compBlocks_pure, leafC, htL, htW, opC]; omega
 
 /-- Bound for one attempt after the few-time part, with `X` after a failure: `k 0 + k 1 X` on a new position, `k 2 + k 3 X` below an old leaf of layer 1. -/
 def att (L0 : Nat) (X : ℚ) : ℚ := if L0 = 0 then Next60.k 0 + Next60.k 1 * X else Next60.k 2 + Next60.k 3 * X
@@ -412,7 +407,7 @@ theorem V_attempt60 (C : SearchCosts60 S U) (seed : BitVec 128) (t3 : Top) (r : 
       else qE (Next60.zC 0) * (qE (Next60.zC 1) * (qE (up1 X) + qE (Next60.sib 1) * qE X) + qE (Next60.sib 0) * qE X)) with hBt
   have hfin : Bt ≤ qE (zP L0 gd.pos.sh) * qE (att L0 X) := mul_le_mul' le_rfl hA
   refine le_trans ?_ hfin
-  refine (V_bind_le zSign _ _ c0 (Bt / zSign ^ sibC 0) fun x hx => ?_).trans ((mul_le_mul' (V_of_compBlocks_le zSign one_le_zSign _ _
+  refine (V_bind_le zSign _ _ c0 (Bt / zSign ^ sibCostAt 0 (gd.pos.leafAt 0)) fun x hx => ?_).trans ((mul_le_mul' (V_of_compBlocks_le zSign one_le_zSign _ _
     (fun h => cost_sibM h seed t3 gd.pos (by decide)) c0) le_rfl).trans (mul_div_bd _ _))
   have s0 : Sub c0 gd.pos 0 0 x.2 := Sub_run (onlyQueries_mono (fun _ h => .inl h) (pl_sib _ _ _ _)) (fun _ h _ => h) x hx
   have hF0 : L0 = 0 → ∀ q, FQ gd.pos.nat q → x.2 q = none := fun h q hq => roRun_preserves_fresh (pl_sib _ _ _ _) (not_plain_FQ hq) c0 (hf h q hq) x hx
@@ -457,7 +452,7 @@ theorem V_attempt60 (C : SearchCosts60 S U) (seed : BitVec 128) (t3 : Top) (r : 
   intro p3 o2 d3 c6 l3 hd3 s5
   dsimp only
   simp only [bind_assoc]
-  rw [nums60.2.1, pow_zero, one_mul]
+  rw [show sibCostAt 3 (gd.pos.leafAt 3) = 0 by simp [sibCostAt, nums60.2.1], pow_zero, one_mul]
   refine (V_pre (pl_top _ _ _ _) (fun h => cost_top h seed t3 gd.pos hd3) s5 _ 1 fun o _ c7 _ => ?_).trans (by rw [mul_one]; exact opz)
   rw [pure_bind]; exact hks _ _
 

@@ -32,8 +32,8 @@ open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist ShrincsGolfCandidate.
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97 ShrincsGolfCandidate.Bgs4.Ext2899.EarlyTail
 open scoped BigOperators ENNReal
 
-export Match2769 (Z1 Z3 Z npos acc c q B Zm Zw Y ex1 ex2 ex_ok pe wy sh far last muLo muHi off D kap path shift Bs price half LD)
-export ShrincsGolfCandidate.CodeW.Sheet (own slot s3 sm at2 Mt Mf fr fire cdv expsum)
+export Match2769 (Z1 Z3 Z npos acc c q B Zm Zw Y ex1 ex2 ex_ok pe wy sh far last muLo muHi off D kap path shift Bs price half LD fire)
+export ShrincsGolfCandidate.CodeW.Sheet (own slot s3 sm at2 Mt Mf fr cdv expsum)
 -- Path and pair tables of the joint split (`CodeWSheetSplit.lean`, `PWK.table_split_all`).
 export ShrincsGolfCandidate.CodeW.SheetSplit (Pu Hc Lc)
 

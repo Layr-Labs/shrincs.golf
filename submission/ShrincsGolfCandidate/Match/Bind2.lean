@@ -1,3 +1,4 @@
+import ShrincsGolfCandidate.Match.SignFacts
 import ShrincsGolfCandidate.Match.Bind2Wire
 import ShrincsGolfCandidate.Match.Bind2Fts
 
@@ -82,28 +83,10 @@ theorem At.range {P : Nat → Node → Prop} {a n : Nat} {f : Nat → Node} (h :
 /-! ### The parts fix the signature -/
 
 /-- The top sibling from its matched bits: nothing else joins to it. -/
-theorem top_strip {rem c t : Nat} {cur y : Node} (hc : c < HMSG_T) (hj : authTopJoin rem c = some t) (e : topJoin t cur = y) : authTopStrip y = (rem, c) := by
-  unfold authTopJoin at hj
-  dsimp only at hj
-  split_ifs at hj with hv
-  obtain rfl := Option.some.inj hj
-  have hm : cur.toNat % 2 ^ mBit 3 1 < 2 ^ mBit 3 1 := Nat.mod_lt _ (Nat.two_pow_pos _)
-  have hlt : (rem * HMSG_T + c) * 2 ^ mBit 3 1 + cur.toNat % 2 ^ mBit 3 1 < 2 ^ 129 :=
-    lt_of_lt_of_le (Nat.add_lt_add hv hm) (by decide +kernel)
-  have e2 : y.toNat / 2 ^ mBit 3 1 = rem * HMSG_T + c := by
-    rw [← e, topJoin, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt, Nat.mul_comm, Nat.mul_add_div (Nat.two_pow_pos _), Nat.div_eq_of_lt hm, Nat.add_zero]
-  unfold authTopStrip
-  rw [e2, Nat.mul_comm, Nat.mul_add_div (by decide), Nat.mul_add_mod, Nat.mod_eq_of_lt hc, Nat.div_eq_of_lt hc, Nat.add_zero]
+theorem top_strip {pkSum rem c t : Nat} {cur y : Node} (hc : c < HMSG_T)
+    (hj : authTopJoin rem c = some t) (e : topJoin pkSum t cur = y) : authTopStrip y = (rem, c) :=
+  top_strip_r5 hc hj e
 
-theorem lvls_len (l lf : Nat) : pathLen l lf - 1 = lvls l lf + 1 := by
-  have h1 := shallow_lt l lf
-  have h2 : 9 ≤ htHeight l := by unfold htHeight; split <;> decide
-  unfold lvls pathLen; omega
-theorem laySlot_four (p : HTPos) : laySlot p 4 = N_MERKLE := by
-  rw [← slotBits_length p]
-  simp only [slotBits, List.length_append, List.length_map, List.length_range, List.length_flatMap, laySlot,
-    show List.range 4 = [0, 1, 2, 3] from rfl, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
-  omega
 
 section
 variable {h : Hash} {v : Vals} {sd : List GoodDigest} {sw : SWords} {sc : SCtrs} {Q : Query → Prop}
@@ -139,7 +122,7 @@ theorem sent_at {g : GoodDigest} {sg : ParsedSig} {authTop : Nat} {m : Nat → N
 theorem sig_eq {g : GoodDigest} {sg : ParsedSig} {authTop c : Nat} {m : Nat → Node × Node} (he : Encodable sg) (hp : padOK g.pos sg = true)
     (hc : c < HMSG_T) (hj : authTopJoin sg.authTopRem c = some authTop) (hf : FtsOk v sd g sg) (ho : ∀ l < 4, LayerOk v sw sc g.pos sg authTop l (m l)) :
     sg = honestSig v sw sc sg.r g ∧ carryOf v g.pos.lf3.val = c := by
-  have hst := top_strip hc hj (show topJoin authTop _ = v.topSib g.pos.lf3.val by
+  have hst := top_strip hc hj (show topJoin (pkUnpackSum v.pk) authTop _ = v.topSib g.pos.lf3.val by
     have := (ho 3 (by decide)).path _ le_rfl
     rw [sibOf, if_pos ⟨rfl, rfl⟩] at this
     exact this.trans (sib_top v g.pos))
@@ -196,6 +179,114 @@ theorem sig_eq {g : GoodDigest} {sg : ParsedSig} {authTop c : Nat} {m : Nat → 
 
 /-! ### The whole verifier -/
 
+/-- Keep the programs abstract while splitting the results of their runs. -/
+def verifyBody (decoded : Option ParsedSig) (query : RVal → Message → Query) (msg : Message)
+    (digest : BitVec 256 → Option (GoodDigest × Nat)) (join : Nat → Nat → Option Nat)
+    (pad : HTPos → ParsedSig → Bool)
+    (fts : GoodDigest → ParsedSig → OracleComp HashSpec (Node × Node))
+    (ps : Nat) (lay : HTPos → ParsedSig → Nat → Nat → Nat → Node × Node →
+      OracleComp HashSpec (Option ((Node × Node) × PublicKey))) (pk : PublicKey) : OracleComp HashSpec Bool := do
+  match decoded with
+  | none => pure false
+  | some sg => do
+    let a ← hQuery (query (widen sg.r) msg)
+    match digest a with
+    | none => pure false
+    | some (gd, carry) => match join sg.authTopRem carry with
+      | none => pure false
+      | some authTop =>
+        if !pad gd.pos sg then pure false
+        else do
+          let m0 ← fts gd sg
+          match ← lay gd.pos sg ps authTop 0 m0 with
+          | none => pure false
+          | some (m1, _) => match ← lay gd.pos sg ps authTop 1 m1 with
+            | none => pure false
+            | some (m2, _) => match ← lay gd.pos sg ps authTop 2 m2 with
+              | none => pure false
+              | some (m3, _) => match ← lay gd.pos sg ps authTop 3 m3 with
+                | none => pure false
+                | some (_, pk') => pure (pk' == pk)
+
+theorem verifyBody_extract (decoded : Option ParsedSig) (query : RVal → Message → Query) (msg : Message)
+    (digest : BitVec 256 → Option (GoodDigest × Nat)) (join : Nat → Nat → Option Nat)
+    (pad : HTPos → ParsedSig → Bool)
+    (fts : GoodDigest → ParsedSig → OracleComp HashSpec (Node × Node))
+    (ps : Nat) (lay : HTPos → ParsedSig → Nat → Nat → Nat → Node × Node →
+      OracleComp HashSpec (Option ((Node × Node) × PublicKey))) (pk : PublicKey)
+    (hver : evalWithAnswerFn h (verifyBody decoded query msg digest join pad fts ps lay pk) = true)
+    (hw : Within h Q (verifyBody decoded query msg digest join pad fts ps lay pk)) :
+    ∃ sg g c t m0 m1 m2 m3 m4 r1 r2 r3 pk',
+      decoded = some sg ∧ Q (query (widen sg.r) msg) ∧ digest (h (query (widen sg.r) msg)) = some (g, c) ∧
+      join sg.authTopRem c = some t ∧ pad g.pos sg = true ∧
+      evalWithAnswerFn h (fts g sg) = m0 ∧
+      evalWithAnswerFn h (lay g.pos sg ps t 0 m0) = some (m1, r1) ∧
+      evalWithAnswerFn h (lay g.pos sg ps t 1 m1) = some (m2, r2) ∧
+      evalWithAnswerFn h (lay g.pos sg ps t 2 m2) = some (m3, r3) ∧
+      evalWithAnswerFn h (lay g.pos sg ps t 3 m3) = some (m4, pk') ∧ pk' = pk ∧
+      Within h Q (fts g sg) ∧ Within h Q (lay g.pos sg ps t 0 m0) ∧
+      Within h Q (lay g.pos sg ps t 1 m1) ∧ Within h Q (lay g.pos sg ps t 2 m2) ∧ Within h Q (lay g.pos sg ps t 3 m3) := by
+  unfold verifyBody at hver hw
+  rcases hdec : decoded with _ | sg
+  · rw [hdec] at hver; cases hver
+  rw [hdec] at hver hw
+  dsimp only at hver hw
+  rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery] at hver
+  rw [within_bind, within_hQuery, evalWithAnswerFn_hQuery] at hw
+  obtain ⟨hq, hw⟩ := hw
+  rcases hm : digest (h (query (widen sg.r) msg)) with _ | ⟨g, c⟩
+  · rw [hm] at hver; cases hver
+  rw [hm] at hver hw
+  dsimp only at hver hw
+  rcases hj : join sg.authTopRem c with _ | authTop
+  · rw [hj] at hver; cases hver
+  rw [hj] at hver hw
+  dsimp only at hver hw
+  rcases hpad : pad g.pos sg with _ | _
+  · rw [hpad] at hver; cases hver
+  rw [hpad, Bool.not_true, if_neg (by decide)] at hver hw
+  rw [evalWithAnswerFn_bind, evalWithAnswerFn_bind] at hver
+  rw [within_bind, within_bind] at hw
+  obtain ⟨hwf, hw0, hw⟩ := hw
+  generalize hm0 : evalWithAnswerFn h (fts g sg) = m0 at hver hw hw0
+  rcases h0 : evalWithAnswerFn h (lay g.pos sg ps authTop 0 m0) with _ | ⟨m1, r1⟩
+  · rw [h0] at hver; cases hver
+  rw [h0] at hver hw
+  dsimp only at hver hw
+  rw [evalWithAnswerFn_bind] at hver
+  rw [within_bind] at hw
+  obtain ⟨hw1, hw⟩ := hw
+  rcases h1 : evalWithAnswerFn h (lay g.pos sg ps authTop 1 m1) with _ | ⟨m2, r2⟩
+  · rw [h1] at hver; cases hver
+  rw [h1] at hver hw
+  dsimp only at hver hw
+  rw [evalWithAnswerFn_bind] at hver
+  rw [within_bind] at hw
+  obtain ⟨hw2, hw⟩ := hw
+  rcases h2 : evalWithAnswerFn h (lay g.pos sg ps authTop 2 m2) with _ | ⟨m3, r3⟩
+  · rw [h2] at hver; cases hver
+  rw [h2] at hver hw
+  dsimp only at hver hw
+  rw [evalWithAnswerFn_bind] at hver
+  rw [within_bind] at hw
+  obtain ⟨hw3, _⟩ := hw
+  rcases h3 : evalWithAnswerFn h (lay g.pos sg ps authTop 3 m3) with _ | ⟨m4, pk'⟩
+  · rw [h3] at hver; cases hver
+  rw [h3] at hver
+  have hpk : pk' = pk := beq_iff_eq.1 hver
+  exact ⟨sg, g, c, authTop, m0, m1, m2, m3, m4, r1, r2, r3, pk',
+    rfl, hq, hm, hj, hpad, hm0, h0, h1, h2, h3, hpk, hwf, hw0, hw1, hw2, hw3⟩
+
+/-- Compare the two sets of generated matchers with their inputs abstract.
+Keep the reflexivity proof separate so the kernel checks it before specialization. -/
+theorem verifyBody_eq (pk : PublicKey) (msg : Message) (sig : Sig) :
+    verifyIdeal pk msg sig =
+    verifyBody (decodeSig sig) wireHMsg msg decodeHMsg authTopJoin padOK ftsVerifyM
+      (pkUnpackSum pk) verifyLayerM pk := by
+  unfold verifyIdeal verifyBody
+  generalize decodeSig sig = decoded, decodeHMsg = digest, authTopJoin = join
+  as_aux_lemma => rfl
+
 /-- **Extraction.** `sw` and `sc` are the words and counters of the signed leaves, `sd` the signed digests; `covered ..` is `covL sd g`. -/
 theorem verify_extract (hv : ∀ l tree lf ds, sw l tree lf = some ds → WotsOK l ds) {msg : Message} {sig : Sig}
     (hver : evalWithAnswerFn h (verifyIdeal v.pk msg sig) = true) :
@@ -204,60 +295,14 @@ theorem verify_extract (hv : ∀ l tree lf ds, sw l tree lf = some ds → WotsOK
       covered g.pos.U (signedAt sd g.pos) g.ch ∧ (∀ l < 4, (sw l (htTree l g.pos.nat) (g.pos.leafAt l)).isSome) ∧
       decodeSig sig = some (honestSig v sw sc r g) ∧ sig = encodeSig (honestSig v sw sc r g) := by
   refine or_iff_not_imp_left.2 fun hn => ?_
-  have hw : Within h (· ∈ asked h (verifyIdeal v.pk msg sig)) (verifyIdeal v.pk msg sig) := fun _ hq => hq
-  generalize hQ : (· ∈ asked h (verifyIdeal v.pk msg sig)) = Q at hn hw
-  have hQ' : ∀ q, Q q → q ∈ asked h (verifyIdeal v.pk msg sig) := fun q hq => by rw [← hQ] at hq; exact hq
-  clear hQ
-  generalize asked h (verifyIdeal v.pk msg sig) = L at hQ' ⊢
-  unfold verifyIdeal at hver hw
-  rcases hdec : decodeSig sig with _ | sg
-  · rw [hdec] at hver; cases hver
-  rw [hdec] at hver hw
+  let queries : Query → Prop := (· ∈ asked h (verifyIdeal v.pk msg sig))
+  have hw : Within h queries (verifyIdeal v.pk msg sig) := fun _ hq => hq
+  rw [verifyBody_eq] at hver hw
+  obtain ⟨sg, g, c, authTop, m0, m1, m2, m3, m4, r1, r2, r3, pk',
+    hdec, hq, hm, hj, hpad, hm0, h0, h1, h2, h3, hpk, hwf, hw0, hw1, hw2, hw3⟩ :=
+    verifyBody_extract (decodeSig sig) wireHMsg msg decodeHMsg authTopJoin padOK ftsVerifyM
+      (pkUnpackSum v.pk) verifyLayerM v.pk hver hw
   obtain ⟨henc, hsig⟩ := encode_decode hdec
-  dsimp only at hver hw
-  rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery] at hver
-  rw [within_bind, within_hQuery, evalWithAnswerFn_hQuery] at hw
-  obtain ⟨hq, hw⟩ := hw
-  rcases hm : decodeHMsg (h (wireHMsg (widen sg.r) msg)) with _ | ⟨g, c⟩
-  · rw [hm] at hver; cases hver
-  rw [hm] at hver hw
-  dsimp only at hver hw
-  rcases hj : authTopJoin sg.authTopRem c with _ | authTop
-  · rw [hj] at hver; cases hver
-  rw [hj] at hver hw
-  dsimp only at hver hw
-  rcases hpad : padOK g.pos sg with _ | _
-  · rw [hpad] at hver; cases hver
-  rw [hpad, Bool.not_true, if_neg (by decide)] at hver hw
-  rw [evalWithAnswerFn_bind, evalWithAnswerFn_bind] at hver
-  rw [within_bind, within_bind] at hw
-  obtain ⟨hwf, hw0, hw⟩ := hw
-  generalize hm0 : evalWithAnswerFn h (ftsVerifyM g sg) = m0 at hver hw hw0
-  rcases h0 : evalWithAnswerFn h (verifyLayerM g.pos sg authTop 0 m0) with _ | ⟨m1, r1⟩
-  · rw [h0] at hver; cases hver
-  rw [h0] at hver hw
-  dsimp only at hver hw
-  rw [evalWithAnswerFn_bind] at hver
-  rw [within_bind] at hw
-  obtain ⟨hw1, hw⟩ := hw
-  rcases h1 : evalWithAnswerFn h (verifyLayerM g.pos sg authTop 1 m1) with _ | ⟨m2, r2⟩
-  · rw [h1] at hver; cases hver
-  rw [h1] at hver hw
-  dsimp only at hver hw
-  rw [evalWithAnswerFn_bind] at hver
-  rw [within_bind] at hw
-  obtain ⟨hw2, hw⟩ := hw
-  rcases h2 : evalWithAnswerFn h (verifyLayerM g.pos sg authTop 2 m2) with _ | ⟨m3, r3⟩
-  · rw [h2] at hver; cases hver
-  rw [h2] at hver hw
-  dsimp only at hver hw
-  rw [evalWithAnswerFn_bind] at hver
-  rw [within_bind] at hw
-  obtain ⟨hw3, _⟩ := hw
-  rcases h3 : evalWithAnswerFn h (verifyLayerM g.pos sg authTop 3 m3) with _ | ⟨m4, pk'⟩
-  · rw [h3] at hver; cases hver
-  rw [h3] at hver
-  have hpk : pk' = v.pk := beq_iff_eq.1 hver
   -- from the root down
   have o3 := layer_back2 hn hv g.pos henc authTop (l := 3) (by decide) m3 hw3 h3 hpk
   have o2 := layer_back2 hn hv g.pos henc authTop (l := 2) (by decide) m2 hw2 h2 o3.pair
@@ -272,7 +317,7 @@ theorem verify_extract (hv : ∀ l tree lf ds, sw l tree lf = some ds → WotsOK
     split_ifs at hm
     rw [← (Prod.mk.inj (Option.some.inj hm)).2]; exact Nat.mod_lt _ (by decide)
   obtain ⟨e, hcar⟩ := sig_eq henc hpad hct hj hf ho
-  refine ⟨sg.r, g, hQ' _ hq, ?_, hf.cov, fun l hl => ?_, congrArg some e, hsig.symm.trans (congrArg encodeSig e)⟩
+  refine ⟨sg.r, g, hq, ?_, hf.cov, fun l hl => ?_, hdec.trans (congrArg some e), hsig.symm.trans (congrArg encodeSig e)⟩
   · unfold decodeHMsgTarget
     rw [hm]
     exact if_pos hcar.symm

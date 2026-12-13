@@ -75,13 +75,13 @@ def digestRange : List (Nat × Nat) := [(0x10e0, 0x1120), (0x1400, 0x1578)]
 /-! ### Ideal pieces that single routines compute -/
 
 /-- Verify layers `l, ..., l + n`; the result is the public key that the last one gives. -/
-def layersM (p : HTPos) (sg : ParsedSig) (authTop : Nat) : Nat → Nat → Node × Node → OracleComp HashSpec (Option PublicKey)
+def layersM (p : HTPos) (sg : ParsedSig) (pkSum authTop : Nat) : Nat → Nat → Node × Node → OracleComp HashSpec (Option PublicKey)
   | n, l, msg => do
-    match ← verifyLayerM p sg authTop l msg with
+    match ← verifyLayerM p sg pkSum authTop l msg with
     | none => pure none
     | some (m, pk) => match n with
       | 0 => pure (some pk)
-      | n' + 1 => layersM p sg authTop n' (l + 1) m
+      | n' + 1 => layersM p sg pkSum authTop n' (l + 1) m
 
 /-- Verification after the signature is parsed. -/
 def verifyParsedM (pk : PublicKey) (msg : Message) (sg : ParsedSig) : OracleComp HashSpec Bool := do
@@ -94,35 +94,38 @@ def verifyParsedM (pk : PublicKey) (msg : Message) (sg : ParsedSig) : OracleComp
       if !padOK gd.pos sg then pure false
       else do
         let m0 ← ftsVerifyM gd sg
-        let o ← layersM gd.pos sg authTop 3 0 m0
+        let o ← layersM gd.pos sg (pkUnpackSum pk) authTop 3 0 m0
         pure (match o with | none => false | some k => k == pk)
 
 theorem verifyIdeal_eq (pk : PublicKey) (msg : Message) (sig : Sig) :
     verifyIdeal pk msg sig = match decodeSig sig with | none => pure false | some sg => verifyParsedM pk msg sg := by
-  unfold verifyIdeal
-  cases decodeSig sig with
-  | none => rfl
-  | some sg =>
-    simp only [verifyParsedM]
-    refine bind_congr fun a => ?_
-    rcases decodeHMsg a with _ | ⟨gd, carry⟩
-    · rfl
-    simp only
-    cases authTopJoin sg.authTopRem carry with
+  -- Keep the concrete decoders out of the motives of the case splits.
+  unfold verifyIdeal verifyParsedM
+  generalize decodeSig sig = decoded, decodeHMsg = digest, authTopJoin = join, pkUnpackSum pk = ps
+  as_aux_lemma =>
+    cases decoded with
     | none => rfl
-    | some authTop =>
-      simp only
-      split_ifs
+    | some sg =>
+      dsimp only
+      refine bind_congr fun a => ?_
+      rcases digest a with _ | ⟨gd, carry⟩
       · rfl
-      refine bind_congr fun m0 => ?_
-      simp only [layersM, bind_assoc]
-      refine bind_congr fun x0 => ?_
-      rcases x0 with _ | ⟨m1, r1⟩ <;> simp only [pure_bind, bind_assoc]
-      refine bind_congr fun x1 => ?_
-      rcases x1 with _ | ⟨m2, r2⟩ <;> simp only [pure_bind, bind_assoc]
-      refine bind_congr fun x2 => ?_
-      rcases x2 with _ | ⟨m3, r3⟩ <;> simp only [pure_bind, bind_assoc]
-      refine bind_congr fun x3 => ?_
-      rcases x3 with _ | ⟨m4, r4⟩ <;> simp only [pure_bind]
+      simp only
+      cases join sg.authTopRem carry with
+      | none => rfl
+      | some authTop =>
+        simp only
+        split_ifs
+        · rfl
+        refine bind_congr fun m0 => ?_
+        simp only [layersM, bind_assoc]
+        refine bind_congr fun x0 => ?_
+        rcases x0 with _ | ⟨m1, r1⟩ <;> simp only [pure_bind, bind_assoc]
+        refine bind_congr fun x1 => ?_
+        rcases x1 with _ | ⟨m2, r2⟩ <;> simp only [pure_bind, bind_assoc]
+        refine bind_congr fun x2 => ?_
+        rcases x2 with _ | ⟨m3, r3⟩ <;> simp only [pure_bind, bind_assoc]
+        refine bind_congr fun x3 => ?_
+        rcases x3 with _ | ⟨m4, r4⟩ <;> simp only [pure_bind]
 
 end ShrincsGolfCandidate.S2769.Machine

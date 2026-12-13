@@ -113,7 +113,7 @@ theorem labelDepth_parent_lt (s : Site) {u : Label} (hu : u ∈ parents s) : lab
     rcases st with ⟨_ | k, hk⟩
     · have hd := d.isLt; have hl := roundL_le r.val
       simp only [edgeLabel]
-      split_ifs with hb h14 <;> simp only [labelDepth] <;> omega
+      split_ifs with hb h14 <;> simp only [labelDepth] <;> (try split_ifs) <;> omega
     · simp only [edgeLabel, labelDepth]; omega
   | bgsNode pos r ow d idx hr =>
     simp only [parents, List.mem_cons, List.not_mem_nil, or_false] at hu
@@ -140,7 +140,7 @@ theorem labelDepth_parent_lt (s : Site) {u : Label} (hu : u ∈ parents s) : lab
 theorem labelDepth_le (s : Site) : labelDepth (.inr s) ≤ 2000 := by
   cases s with
   | bgsGuard _ _ _ st => have := st.isLt; simp only [labelDepth]; omega
-  | bgsMerge _ r _ _ => simp only [labelDepth]; omega
+  | bgsMerge _ r _ _ => simp only [labelDepth]; split_ifs <;> omega
   | bgsEdge _ r _ d _ st => have := st.isLt; have := cap_le r.isLt d.isLt; simp only [labelDepth]; omega
   | bgsNode => simp only [labelDepth]; omega
   | htF l _ _ _ st => have := st.isLt; have := htW_le l.val; simp only [labelDepth]; split_ifs <;> omega

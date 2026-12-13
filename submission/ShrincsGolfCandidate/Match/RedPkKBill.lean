@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.Match.CovClose
 /-!
 # The bill with the larger loss (`PkKBill.lean`)
 
-H1. `CovClose.bill_le` with a loss of `2^-127` instead of `2^-145`: `Q >= Q_MIN` pays `1 / Q_MIN < 1.6e-5` of the `2.9e-3` that the security sum leaves.
+H1. `CovClose.bill_le` with a loss of `2^-127` instead of `2^-145`: `Q >= Q_KEYGEN` pays `1 / Q_KEYGEN < 1.6e-5` of the `2.9e-3` that the security sum leaves.
 From the window bill `KeyW.Security.WinBill94` (`Win/WinBill94.lean`).
 -/
 
@@ -25,7 +25,7 @@ theorem wide_room : (Match2769.SN / 100000 : ℚ) + 1 / (Match2769.qMin : Nat) �
 /-- H1. **The bill with the loss `2^-127`.** -/
 theorem bill_wide (hW : KeyW.Security.WinBill94) {Env : Type} (σ : ProbComp Env) (fails : Env → Set (Fin 4 × Nat)) (P : Env → Prm Salt GoodDigest)
     (A : Env → Adv Salt Message GoodDigest) (hF : FailLaw σ fails) (hP : ∀ e, IsKey (alive (fails e)) (P e))
-    {Q : Nat} (h1 : Q_MIN ≤ Q) (h2 : Q ≤ 2 ^ 127) :
+    {Q : Nat} (h1 : Q_KEYGEN ≤ Q) (h2 : Q ≤ 2 ^ 127) :
     (1 + ofQ (1 / 2 ^ 80)) * expectedValue σ (fun e => keyCost (P e) (A e) Q) + ofQ (1 / 2 ^ 127) ≤ (Q : ℝ≥0∞) / 2 ^ 127 :=
   hW tableFacts σ fails P A hF hP h1 h2
 

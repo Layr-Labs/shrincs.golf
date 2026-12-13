@@ -1,5 +1,4 @@
 import ShrincsGolfCandidate.Match.SearchRaw
-import ShrincsGolfCandidate.Match.SearchDisc
 
 /-! Nested search in a tree of any shape. `tip r`: a node with `r` nonces. `join b n l r`: a node that hashes
 pairs of child values agreeing in `b` bits, at most `n` of them. The whole tree is `join b 1 l r`: one pair.
@@ -75,6 +74,16 @@ open Shp
 
 section disc
 variable {V : Type}
+
+/-- Pairs found at half-step `s`: even steps read a new left entry, odd ones a new right entry. -/
+def newp (r : V → V → Bool) (xs ys : List V) (s : ℕ) : List (V × V) :=
+  if s % 2 = 0 then xs[s / 2]?.toList.flatMap fun x => ((ys.take (s / 2)).filter fun y => r x y).map fun y => (x, y)
+  else ys[s / 2]?.toList.flatMap fun y => ((xs.take (s / 2 + 1)).filter fun x => r x y).map fun x => (x, y)
+
+/-- Pairs found in the first `s` half-steps. -/
+def disc (r : V → V → Bool) (xs ys : List V) : ℕ → List (V × V)
+  | 0 => []
+  | s + 1 => disc r xs ys s ++ newp r xs ys s
 
 /-- Half-steps until `T` pairs are found. -/
 def tauH (r : V → V → Bool) (xs ys : List V) (T : ℕ) : ℕ :=

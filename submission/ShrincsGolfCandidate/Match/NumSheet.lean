@@ -10,7 +10,7 @@ set_option exponentiation.threshold 100000000
 set_option linter.all false
 namespace Match2769
 open ShrincsGolf
-open ShrincsGolfCandidate.S2795.Sheet (coef FS prf slot)
+open ShrincsGolfCandidate.S2795.Sheet (coef FS slot)
 /-- Tape length of the digest game: lifetime and early cap of the salt of `SkelParams`. -/
 def LD : Nat := ShrincsGolfCandidate.S2795.LIFETIME + ShrincsGolfCandidate.S2769.EARLY_CAPM
 
@@ -35,8 +35,6 @@ theorem rule_counts : ∀ l < 4, fM l < w l - 1 ∧ ((List.range 3).map fun j =>
 def KH : Nat := 2^24 / A
 /-- `Sheet.carries`, `BudVSkip.carry_room`, `RedBillMass.wots_numbers` -/
 theorem carries : ∀ l < 4, 0 < CT l * NX l ∧ CT l * NX l ≤ A * 2^120 ∧ A * 2^120 < (CT l + 1) * NX l ∧ KH * CT l * NX l < 2^144 - 1 := by decide +kernel
-/-- `Sheet.caps` and `htMaxCtr_lt` -/
-theorem caps : ∀ l < 4, 2 * B l * 6931471808 * (2^144)^2 ≤ (2 * (KH * NS l) * 2^144 + (KH * NS l)^2) * CR l * 10000000000 ∧ CR l < 2^24 := by decide +kernel
 /-- `Sheet.skips`, `BudFLeaf:79` -/
 theorem skips : ∀ l < 4, (NX l - NS l) * 10^7 ≤ q l * NX l ∧ NS l ≤ NX l := by decide +kernel
 
@@ -63,7 +61,7 @@ theorem acc_nat : 2^RAW * base * 255^12 * (Q2 * K_MSG) = Z * (2^52 * 255^15) * (
 
 /-! ### Size -/
 /-- Remainders of the carried nodes: `CorrectWire:128,131`. The top sibling has lost its matched bits. -/
-theorem carried : A * 2^(120 - (mb.getD 3 []).getD 0 0) ≤ T_MSG * (THI * 2^TLO) ∧ ∀ l < 4, ShrincsGolfCandidate.S2769.LEAF_RADIX l ≤ CT l * (CHI l * 2^CLO l) := by decide +kernel
+theorem carried : (A / 5) * 2^(120 - (mb.getD 3 []).getD 0 0) ≤ T_MSG * (THI * 2^TLO) ∧ ∀ l < 4, ShrincsGolfCandidate.S2769.LEAF_RADIX l ≤ CT l * (CHI l * 2^CLO l) := by decide +kernel
 /-- Bits that the path of tree `i` leaves out. -/
 def out (i : Nat) : Nat := (mb.getD i []).sum
 /-- Raw bits: salt, 133 chain values, the path nodes sent in full width less the matched bits (8, 9, 8, and 7 of layer 3), the few-time top, carried remainders. -/
@@ -80,12 +78,12 @@ theorem routes : (mb.getD 5 []).sum ≥ out 4 ∧ (mb.getD 6 []).sum ≥ out 4 �
   (∀ i < 3, (ls.getD (4+i) []).getLastD 0 ≤ R 4) ∧ (∀ i < 5, R i < 2^7) := by decide +kernel
 
 /-! ### Calls of verify and keygen -/
-def verifyCalls : Nat := 2 + (40 + 37 + 12*34 + 44) + (9+10+9+9) + 4*1 + (V 0+V 1+V 2+V 3)
+def verifyCalls : Nat := 2 + (40 + 37 + 12*34 + 44) + (9+10+9+9) + 4*1 + (V 0+V 1+V 2+V 3) + 4 + 6 + 2
 /-- **Verify calls** -/
-theorem verify : verifyCalls = 2258 ∧ verifyCalls * 5024 ≤ 4121 * SZ := by decide +kernel
+theorem verify : verifyCalls = 2260 ∧ verifyCalls * 5024 ≤ 4121 * SZ := by decide +kernel
 /-- Calls of a tree without the search. -/
-def tree (l : Nat) : Nat := N l * (L l * (w l - 1) + 1 + ShrincsGolfCandidate.S2769.dblN l) + prf (N l) + (N l - 2)
-def keygen : Nat := tree 3 + 1
+def tree (l : Nat) : Nat := N l * (L l * (w l - 1) + 1 + ShrincsGolfCandidate.S2769.dblN l) + ShrincsGolfCandidate.S2769.prf (N l) + (N l - 2)
+def keygen : Nat := tree 3 + 3
 
 /-! ### Charges per hash call -/
 def c : ℚ := (2^59 + A : Nat) / (A * 2^179 : Nat)
@@ -101,9 +99,9 @@ theorem matched_charge : (∀ i < 7, ∀ d < 9, (ls.getD i []).getD d 0 ≤ LMAX
   (1:ℚ)/(A*2^120) * (1 + LMAX^2/(A*2^120)) + 1/2^184 + (1/(A*2^120) + 1/2^184)^2 ≤ c := by decide +kernel
 
 /-! ### Chain starts (`RedBias`) -/
-def groups : Nat := 2^28 * (N 0 / 4) + 2^18 * (N 1 / 4) + 2^9 * (N 2 / 4) + N 3 / 4
-/-- All groups have 4 leaves, 5 calls and 9 coefficients. -/
-theorem bias : PF < A * 2^121 ∧ 88 < PF ∧ PF^9 * 2^126 ≤ 2^(256*5) ∧ groups * 2^89 * 2 ≤ 2^126 := by decide +kernel
+def groups : Nat := 2^28 * ((N 0 + 11) / 12) + 2^18 * ((N 1 + 11) / 12) + 2^9 * ((N 2 + 11) / 12) + (N 3 + 11) / 12
+/-- A full group has 12 leaves, 13 calls and 25 coefficients. -/
+theorem bias : PF < A * 2^121 ∧ 264 < PF ∧ PF^25 * 2^126 ≤ 2^(256*13) ∧ groups * 2^89 * 2 ≤ 2^126 := by decide +kernel
 
 /-! ### Failed leaves (`TailNum`, `Tail`) -/
 def nLeaf : Nat → Nat | 0 => N 3 * N 2 * N 1 * N 0 | 1 => N 3 * N 2 * N 1 | 2 => N 3 * N 2 | _ => N 3

@@ -56,10 +56,10 @@ def HasNode : STree → Nat → Nat → Prop
   | ht l _, k, i => k < htHeight l.val ∧ i < 2 ^ (htHeight l.val - k) ∧ (2 ≤ k ∨ k = 1 ∧ 2 * i + 1 < htDeep l.val)
   | fts pos, k, i => k < posULog pos.val ∧ i < 2 ^ (posULog pos.val - k)
 
-/-- Bound of a nonce: the `step` field (7 bits) at a hypertree, the `idx1` field (8 bits used) at a few-time top. -/
+/-- Bound of a nonce: the `step` field (7 bits) at a hypertree, the `idx1` field (9 bits used) at a few-time top. -/
 def nCap : STree → Nat
   | ht _ _ => 128
-  | fts _ => 256
+  | fts _ => 512
 
 theorem nCap_pos (t : STree) : 0 < t.nCap := by cases t <;> simp [nCap]
 
@@ -120,8 +120,10 @@ def madeOf (v : CircuitVals) (t : STree) (k i : Nat) : VT → Option (Nat × Nod
 
 open ShrincsGolfCandidate.S2795.Red (decodeBy)
 
-/-- Site and inputs of a site call. -/
-noncomputable def frame : Query → Option (Site × List Node) := decodeBy (fun a => a.2.length = (parents a.1).length) fun a => siteQuery a.1 a.2
+/-- Only physical addresses decode. A virtual lane has no query of its own. -/
+noncomputable def frame : Query → Option (Site × List Node) :=
+  decodeBy (fun a => a.2.length = (parents a.1).length ∧ a.1.virtual = false)
+    fun a => siteQuery a.1 a.2
 
 /-- Tree, node, nonce and children of a call at a matched tree. -/
 noncomputable def nodeFrame : Query → Option NodeCall := decodeBy NodeCall.Ok NodeCall.q
@@ -130,6 +132,19 @@ noncomputable def nodeFrame : Query → Option NodeCall := decodeBy NodeCall.Ok 
 def rootQuery (a b : Node) : Query := wireHN 3 0 0 8 0 a b
 
 noncomputable def rootFrame : Query → Option (Node × Node) := decodeBy (fun _ => True) fun a => rootQuery a.1 a.2
+
+/-- The two repetitions use distinct steps of the height-eight root domain. -/
+def rootRepQuery (j : Fin 2) (x : BitVec 256) : Query := S2795.Wire.wireHRep 3 0 0 8 j.val x
+
+noncomputable def rootRepFrame : Query → Option (Fin 2 × BitVec 256) :=
+  decodeBy (fun _ => True) fun a => rootRepQuery a.1 a.2
+
+theorem rootRepQuery_inj {i j : Fin 2} {x y : BitVec 256}
+    (h : rootRepQuery i x = rootRepQuery j y) : i = j ∧ x = y := by
+  unfold rootRepQuery at h
+  obtain ⟨_, _, _, _, e, ex⟩ := S2795.Wire.wireHRep_inj (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by omega) (by omega) h
+  exact ⟨Fin.ext e, ex⟩
 
 def wotsQuery (w : WotsLeaf) (ctr : Nat) (lt rt : Node) : Query := S2795.Wire.wireHWots w.l.val w.tree.val w.leaf.val ctr lt rt
 

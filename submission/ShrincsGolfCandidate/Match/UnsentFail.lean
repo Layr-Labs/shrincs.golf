@@ -1,6 +1,7 @@
+import ShrincsGolfCandidate.Match.OfferCaps
 import ShrincsGolfCandidate.Match.UnsentLeak3
 import ShrincsGolfCandidate.Match.UnsentSignTree
-import ShrincsGolfCandidate.Match.CovTail
+import ShrincsGolfCandidate.Match.CovClose
 import ShrincsGolfCandidate.S2795.BudFTab
 
 /-!

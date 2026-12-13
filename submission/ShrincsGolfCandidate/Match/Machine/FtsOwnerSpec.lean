@@ -36,6 +36,9 @@ def edgeRange (r : Nat) : List (Nat × Nat) :=
 /-- Compressions of an owner of round `r`, at most. -/
 def ownB (r : Nat) : Nat := if r = 0 then 256 else if r = 1 then 191 else if r < 14 then 103 else 155
 
+/-- Registers that `bgs_build_owner` may change: it reloads `s9`–`s11` without saving them. -/
+def ownClob : List Reg := callerClob ++ [.x25, .x26, .x27]
+
 /-- `bgs_build_owner`: owner `ow` of round `r`, in `F` steps and at most `B r` compressions; with `act` it also saves what the target opens. -/
 def OwnerSpec (F : Nat) (B : Nat → Nat) : Prop :=
   ∀ (s : MachineState) (_ : s.pc = NAT_PC_bbo) (seed : BitVec 128) (gd : GoodDigest) (r ow src dst : Nat)
@@ -45,7 +48,7 @@ def OwnerSpec (F : Nat) (B : Nat → Nat) : Prop :=
     (_ : s.getReg .x10 = BitVec.ofNat 64 r) (_ : s.getReg .x11 = BitVec.ofNat 64 ow) (_ : s.getReg .x12 = BitVec.ofNat 64 src)
     (_ : s.getReg .x13 = if act then BitVec.ofNat 64 (gd.ch.leaf r) else -1) (_ : s.getReg .x14 = BitVec.ofNat 64 (dst + 64 * ow)),
     SimRun emuSignImage s (ftsOwnerM seed gd.pos.nat r tops mg (gd.ch.leaf r) (gd.ch.digits r) ow) F (fun t o c =>
-      Ret s t callerClob ([(0x1000, 0x1060), (0x4500, 0x4540), (0x5c200, 0x5c600), (dst + 64 * ow, dst + 64 * (ow + 1)), stk s 144] ++
+      Ret s t ownClob ([(0x1000, 0x1060), (0x4500, 0x4540), (0x5c200, 0x5c600), (dst + 64 * ow, dst + 64 * (ow + 1)), stk s 144] ++
         if act then edgeRange r else []) ∧
       NodeAt t (BitVec.ofNat 64 (dst + 64 * ow)) o.1.1 ∧ NodeAt t (BitVec.ofNat 64 (dst + 64 * ow + 32)) o.1.2 ∧
       (act → (r = 14 → NodeAt t (BitVec.ofNat 64 (slotA 0)) o.2.1) ∧

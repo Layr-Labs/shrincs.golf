@@ -473,16 +473,14 @@ theorem Fr.num {F : Nat} (h : Fr F) : 0xfe0130 ≤ F ∧ F + 224 ≤ RO_MS ∧ R
 structure FM (s : MachineState) (F : Nat) (msg : Node × Node) : Prop where
   a0 : s.getMem (BitVec.ofNat 64 (F + 104)) = nodeLo0 msg.1
   a1 : s.getMem (BitVec.ofNat 64 (F + 112)) = nodeLo1 msg.1
-  a2 : s.getMem (BitVec.ofNat 64 (F + 120)) = BitVec.ofNat 64 (nodeHiBit msg.1)
   b0 : s.getMem (BitVec.ofNat 64 (F + 128)) = nodeLo0 msg.2
   b1 : s.getMem (BitVec.ofNat 64 (F + 136)) = nodeLo1 msg.2
-  b2 : s.getMem (BitVec.ofNat 64 (F + 144)) = BitVec.ofNat 64 (nodeHiBit msg.2)
 
 theorem FM.frame {rs : List (Nat × Nat)} {s t : MachineState} {F : Nat} {msg : Node × Node} (h : FM s F msg) (hm : MemEqOutside rs s t) (hF : F + 160 < 2 ^ 64)
     (hr : ∀ rng ∈ rs, rng.2 ≤ F + 104 ∨ F + 152 ≤ rng.1) : FM t F msg := by
   have k : ∀ n : Nat, 104 ≤ n → n < 152 → t.getMem (BitVec.ofNat 64 (F + n)) = s.getMem (BitVec.ofNat 64 (F + n)) := fun n h1 h2 => fr hm (by omega) fun r hrm => by have := hr r hrm; omega
-  exact ⟨(k _ (by decide) (by decide)).trans h.a0, (k _ (by decide) (by decide)).trans h.a1, (k _ (by decide) (by decide)).trans h.a2,
-    (k _ (by decide) (by decide)).trans h.b0, (k _ (by decide) (by decide)).trans h.b1, (k _ (by decide) (by decide)).trans h.b2⟩
+  exact ⟨(k _ (by decide) (by decide)).trans h.a0, (k _ (by decide) (by decide)).trans h.a1,
+    (k _ (by decide) (by decide)).trans h.b0, (k _ (by decide) (by decide)).trans h.b1⟩
 
 /-- The place of the next path node, in the frame. -/
 def PT (s : MachineState) (F d : Nat) : Prop := s.getMem (BitVec.ofNat 64 (F + 160)) = BitVec.ofNat 64 (mnodeA d)

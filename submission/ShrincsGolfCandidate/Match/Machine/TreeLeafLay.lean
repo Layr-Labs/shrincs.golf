@@ -25,10 +25,10 @@ def mulmodC : List (BitVec 32) := [
 /-- `ht_leaf` after the chain call: words 70 to 80, and 82 to 95 (behind the call of `fold_buf`). -/
 def leafC4 : List (BitVec 32) := (CODE_ht_leaf.drop 70).take 11
 def leafC5 : List (BitVec 32) := [
-  0x10000313#32, 0x00c41393#32, 0x00736333#32, 0x01091393#32, 0x00736333#32, 0x028c1393#32, 0x00736333#32, 0x00653023#32, 0x00953423#32, 0x00000293#32,
+  0x10000313#32, 0x00c41393#32, 0x00736333#32, 0x01091393#32, 0x00736333#32, 0x028c1393#32, 0x00736e33#32, 0x01c53023#32, 0x00953423#32, 0x00000293#32,
   0x04000593#32, 0x00001637#32, 0x04060613#32, 0x00000073#32]
 def leafExitCode : List (BitVec 32) := [
-  0xe89ff2ef#32, 0x06013d83#32, 0x08010113#32, 0x00008067#32, 0x768002ef#32, 0x00050413#32, 0x00058493#32, 0x00060913#32, 0x00068993#32, 0x00070a13#32,
+  0xe89ff2ef#32, 0x06013d83#32, 0x08010113#32, 0x00008067#32, 0x744002ef#32, 0x00050413#32, 0x00058493#32, 0x00060913#32, 0x00068993#32, 0x00070a13#32,
   0x00078a93#32, 0x00030067#32
 ]
 
@@ -39,8 +39,8 @@ def leafStartCode : List (BitVec 32) := [
   0x01b50533#32, 0x00150513#32, 0x000b0593#32
 ]
 def treeC0 : List (BitVec 32) := [
-  0xf9010113#32, 0xfddff36f#32, 0x03c0006f#32, 0x060d8513#32, 0x080d8593#32, 0x00000613#32, 0x429000ef#32, 0x00acb023#32, 0x00bcb423#32, 0x00ccb823#32,
-  0x060d8513#32, 0x0a0d8593#32, 0x00100613#32, 0x40d000ef#32, 0x02acb023#32, 0x02bcb423#32, 0x9d9ff06f#32, 0x05913823#32, 0x07013023#32, 0x00000b13#32,
+  0xf9010113#32, 0xfddff36f#32, 0x03c0006f#32, 0x060d8513#32, 0x080d8593#32, 0x00000613#32, 0x3d5000ef#32, 0x00acb023#32, 0x00bcb423#32, 0x00ccb823#32,
+  0x060d8513#32, 0x0a0d8593#32, 0x00100613#32, 0x3b9000ef#32, 0x02acb023#32, 0x02bcb423#32, 0x9e9ff06f#32, 0x05913823#32, 0x07013023#32, 0x00000b13#32,
   0x00c00313#32, 0x026b72b3#32, 0x02029663#32, 0x026b5633#32, 0x0269d2b3#32, 0x00006bb7#32, 0x00560e63#32, 0xc00b8b93#32, 0x00040513#32, 0x00048593#32,
   0x008ab683#32, 0x000b8713#32
 ]
@@ -57,42 +57,42 @@ def treeC3 : List (BitVec 32) := [
   0x000ab283#32, 0x40b282b3#32, 0x00100313#32, 0x00531333#32, 0x00a302b3#32, 0x00529293#32, 0x005902b3#32, 0x00d2b023#32, 0x00e2b423#32, 0x00f2b823#32,
   0x001b0b13#32, 0x008ab283#32, 0xf25b6ee3#32, 0x06013503#32, 0x00090593#32, 0x00048613#32]
 def treeC4 : List (BitVec 32) := [
-  0xd31ff2ef#32, 0x04013b83#32, 0x05013c83#32, 0x07010113#32, 0x00008067#32, 0x01ad0c33#32, 0x01ac0c33#32, 0x006a1293#32, 0x005402b3#32, 0xc1cff0ef#32,
+  0xd31ff2ef#32, 0x04013b83#32, 0x05013c83#32, 0x07010113#32, 0x00008067#32, 0x01ad0c33#32, 0x01ac0c33#32, 0x006a1293#32, 0x005402b3#32, 0xc2cff0ef#32,
   0x00cb1513#32, 0x40050513#32, 0xc55ff06f#32
 ]
 
 /-- Every layer hashes the first answer again. The previous call left the hash
     length and output address in x11 and x12. -/
 def dblC1 : List (BitVec 32) := [
-  0x00441313#32, 0x00936313#32, 0x00831313#32, 0x01091393#32, 0x00736333#32, 0x00653023#32, 0x00953423#32, 0x00063303#32, 0x00653823#32, 0x00863303#32,
+  0x40030313#32, 0x40030313#32, 0x00653023#32, 0x00063303#32, 0x00653823#32, 0x00863303#32,
   0x00653c23#32, 0x01063303#32, 0x02653023#32, 0x01863303#32, 0x02653423#32, 0x02053823#32, 0x02053c23#32, 0x00000073#32
 ]
 def dblC2 : List (BitVec 32) := [0x00900393#32]
 
 def nativeCoefs : List (BitVec 32) := [
-  0xfb010113#32, 0x2a9002ef#32, 0x01c0006f#32, 0xffeb0313#32, 0x00337313#32, 0x00135d13#32, 0x90dff06f#32, 0x0023bd13#32, 0x4800006f#32, 0x00c00293#32,
+  0xfb010113#32, 0x285002ef#32, 0x01c0006f#32, 0xffeb0313#32, 0x00337313#32, 0x00135d13#32, 0x91dff06f#32, 0x0023bd13#32, 0x4800006f#32, 0x00c00293#32,
   0x02560333#32, 0x406686b3#32, 0x0056e463#32, 0x00028693#32, 0x00070993#32, 0x00669293#32, 0x005702b3#32, 0x32573023#32, 0x02028a13#32, 0x00c51313#32,
-  0x00001537#32, 0x01061393#32, 0x00736333#32, 0x00136313#32, 0x00b53423#32, 0x2ed0006f#32, 0xd49ff0ef#32, 0x005c1293#32, 0x005c82b3#32, 0x00a2b023#32,
-  0x00b2b423#32, 0x00c2b823#32, 0x001c0c13#32, 0x008c3293#32, 0x42029063#32, 0xd00d08e3#32, 0x2e00006f#32, 0x00004937#32, 0x00090613#32, 0x00653023#32,
+  0x00001537#32, 0x01061393#32, 0x00736333#32, 0x00136313#32, 0x00b53423#32, 0x2bd0006f#32, 0xd59ff0ef#32, 0x005c1293#32, 0x005c82b3#32, 0x00a2b023#32,
+  0x00b2b423#32, 0x00c2b823#32, 0x001c0c13#32, 0x008c3293#32, 0x42029063#32, 0xd20d00e3#32, 0x2e00006f#32, 0x00004937#32, 0x00090613#32, 0x00653023#32,
   0x00000073#32, 0x00730333#32, 0x02060613#32, 0xff860493#32, 0xfff68693#32, 0xfe06d4e3#32, 0x00000513#32, 0x00000593#32, 0x00000613#32, 0x00100693#32,
   0x02069693#32, 0x00000793#32, 0x00000813#32, 0x00448a93#32, 0x000ae703#32, 0xe5dff0ef#32, 0x011aa023#32, 0xffca8a93#32, 0xff2af8e3#32, 0x00a9b023#32,
   0x00b9b423#32, 0x00c9b823#32, 0x02098993#32, 0xfb49eee3#32, 0x0bc002ef#32, 0x04013b83#32, 0x05010113#32, 0x00008067#32, 0x007a7293#32, 0x01029293#32,
-  0x00556533#32, 0x003a5293#32, 0x006c1313#32, 0x5e10006f#32, 0x00000a13#32, 0xffeb0293#32, 0x00c2b293#32, 0x4e0284e3#32, 0xfa010113#32, 0xa70ff06f#32
+  0x00556533#32, 0x003a5293#32, 0x006c1313#32, 0x58d0006f#32, 0x00000a13#32, 0xffeb0293#32, 0x00c2b293#32, 0x4a0282e3#32, 0xfa010113#32, 0xa90ff06f#32
 ]
 
 /-- Field routines (`field.s`). -/
 def treeSeedCode : List (BitVec 32) := [
   0x01003383#32, 0x00753823#32, 0x01803383#32, 0x00753c23#32, 0x02053023#32, 0x02053423#32, 0x02053823#32, 0x02053c23#32, 0x04000593#32, 0x00000293#32,
-  0x100003b7#32, 0xd0a66c63#32
+  0x100003b7#32, 0xd4a66463#32
 ]
 
 structure FieldAt (image : Image) (b : BitVec 64) : Prop where
   mulmod : CodeAt image b mulmodC
   coefs : CodeAt image (b + FIELD_coefs) nativeCoefs
-  addr : b + FIELD_coefs = 0x1fd8#64
-  spill : CodeAt image 0x2a84#64 treeSaveCode
-  reload : CodeAt image 0x2194#64 ((leafStartCode.drop 3).take 10)
-  seedInit : CodeAt image 0x2b28#64 treeSeedCode
+  addr : b + FIELD_coefs = 0x1fc8#64
+  spill : CodeAt image 0x2a50#64 treeSaveCode
+  reload : CodeAt image 0x2184#64 ((leafStartCode.drop 3).take 10)
+  seedInit : CodeAt image 0x2ae8#64 treeSeedCode
   poly_at : CodeAt image (b + FIELD_poly_at) CODE_poly_at
 
 /-- Entry points used by the tree routines. -/
@@ -125,7 +125,7 @@ structure TreeLayout (image : Image) (E : TreeEnt) (fullChain : BitVec 64) : Pro
   hout_nodem : CodeAt image E.hout_nodem SignOut.reduceCode
   field : FieldAt image E.field
   leaf_pos : CodeAt image E.leaf_pos CODE_leaf_pos
-  leaf_addr : E.ht_leaf = 0x2188#64
+  leaf_addr : E.ht_leaf = 0x2178#64
   ht_leaf_s0 : CodeAt image (E.ht_leaf + 0x0#64) leafStartCode
   ht_leaf_c0 : CallAt image (E.ht_leaf + 0x84#64) (E.field + FIELD_poly_at)  -- poly_at
   ht_leaf_s1 : CodeAt image (E.ht_leaf + 0x88#64) CODE_ht_leaf_s1
@@ -139,8 +139,8 @@ structure TreeLayout (image : Image) (E : TreeEnt) (fullChain : BitVec 64) : Pro
   ht_leaf_s6 : CodeAt image (E.ht_leaf + 0x148#64) leafC5
   ht_leaf_c4 : CallAt image (E.ht_leaf + 0x180#64) E.dbl  -- the leaf stub
   ht_leaf_s5 : CodeAt image (E.ht_leaf + 0x184#64) leafExitCode
-  ht_addr : E.ht_tree = 0x233c#64
-  ht_save : CodeAt image 0x2a84#64 treeSaveCode
+  ht_addr : E.ht_tree = 0x232c#64
+  ht_save : CodeAt image 0x2a50#64 treeSaveCode
   ht_tree_s0 : CodeAt image (E.ht_tree + 0x0#64) treeC0
   ht_tree_c0 : CallAt image (E.ht_tree + 0x80#64) (E.field + FIELD_coefs)
   ht_tree_s1 : CodeAt image (E.ht_tree + 0x84#64) treeC1
@@ -151,7 +151,7 @@ structure TreeLayout (image : Image) (E : TreeEnt) (fullChain : BitVec 64) : Pro
   ht_tree_c3 : CallAt image (E.ht_tree + 0x124#64) E.ms_search
   ht_tree_s4 : CodeAt image (E.ht_tree + 0x128#64) treeC4
   dbl_s1 : CodeAt image (E.dbl + 0x0#64) dblC1
-  dbl_c1 : LeafJmpAt image (E.dbl + 0x48#64) 0x1d7c#64
+  dbl_c1 : LeafJmpAt image (E.dbl + 0x38#64) 0x1d7c#64
   dbl_s2 : CodeAt image 0x1d7c#64 dblC2
   dbl_out : LeafJmpAt image 0x1d80#64 (E.hout_nodem + 4#64)
 

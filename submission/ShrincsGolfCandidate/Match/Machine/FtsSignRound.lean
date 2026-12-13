@@ -93,7 +93,7 @@ structure OwEnv (s : MachineState) (seed : BitVec 128) (gd : GoodDigest) (r src 
   sp : StackOK s 144
   hi : (s.getReg .x2).toNat ≤ RODATA_LO
   h8 : s.getReg .x8 = BitVec.ofNat 64 src
-  h9 : s.getReg .x9 = BitVec.ofNat 64 dst
+  h9 : s.getReg .x9 = BitVec.ofNat 64 0x148000
   h18 : s.getReg .x18 = BitVec.ofNat 64 (gd.owner r)
   h19 : s.getReg .x19 = BitVec.ofNat 64 (gd.ch.leaf r)
   h21 : s.getReg .x21 = BitVec.ofNat 64 (nOwners gd.pos.U r)
@@ -129,7 +129,7 @@ theorem tops_frame {rs : List (Nat × Nat)} {s t : MachineState} {a : Nat} {tops
 theorem OwEnv.next {s t : MachineState} {seed : BitVec 128} {gd : GoodDigest} {r src dst lo hi : Nat} {tops : List (Node × Node)} {mg : List (List Node)} {a : Bool}
     (h : OwEnv s seed gd r src dst tops mg) (hr : r < 15) (hbuf : src = 0xa0000 ∧ dst = 0xa8000 ∨ src = 0xa8000 ∧ dst = 0xa0000)
     (hlo : dst ≤ lo) (hhi : hi ≤ dst + 0x8000)
-    (hg : RegsPreserved (.x20 :: callerClob) s t) (hm : MemEqOutside (owR a r lo hi (s.getReg .x2).toNat) s t) : OwEnv t seed gd r src dst tops mg := by
+    (hg : RegsPreserved (.x20 :: ownClob) s t) (hm : MemEqOutside (owR a r lo hi (s.getReg .x2).toNat) s t) : OwEnv t seed gd r src dst tops mg := by
   obtain ⟨_, e2, e3⟩ := h.sp
   have g2 := hg .x2 (by decide)
   have far : ∀ n w, n + w < 0x1000 ∨ 0x1060 ≤ n → n + w < 0x2000 ∨ 0x5c600 ≤ n → n + w < lo ∨ hi ≤ n → n + w < 0x200000 →

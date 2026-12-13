@@ -348,7 +348,7 @@ theorem callRun (hi : i < 22) (hd : d < 43) (hp : s.pc = pc 43)
     (val t3 lf i (d/8)) (ends t3 lf) rt (by decide) hi (by change _ ≤ 42; omega) pre' nd
     ((reg _ (by decide)).trans args.hdr) ((reg _ (by decide)).trans args.tree)
     ((reg _ (by decide)).trans args.st) ((reg _ (by decide)).trans args.n)
-    ((reg _ (by decide)).trans args.z)
+    (fun _ => (reg _ (by decide)).trans args.z)
   have h1 := Nat.mul_le_mul ha (show d%8 ≤ 7 by omega)
   have h2 := Nat.mul_le_mul hb (show d%8 ≤ 7 by omega)
   refine SimRun.conseq run (by omega) ?_

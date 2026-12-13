@@ -87,15 +87,15 @@ theorem chainCall {image : Image} {T : TreeEnt} {pad : Word} (hT : TreeLayout im
     (s : MachineState) (entry : FoldEntry image (T.ht_leaf + off) T.run_fold s extra) (l tree lf c start steps : Nat) (nd : Node) (es : List Node) {r a b : Nat} (hR : Rt l c r a b) (hl : l < 4) (hc : c < htL l)
     (hb : start + steps ≤ htW l - 1) (hP : FoldPre s l tree c es)
     (hn : NodeRegs s .x10 .x11 .x12 nd) (h13 : s.getReg .x13 = packHdr0 0 KIND_F_HT l lf c 0 0) (h14 : s.getReg .x14 = BitVec.ofNat 64 tree)
-    (h15 : s.getReg .x15 = BitVec.ofNat 64 start) (h16 : s.getReg .x16 = BitVec.ofNat 64 steps) (h17 : s.getReg .x17 = 0#64) :
+    (h15 : s.getReg .x15 = BitVec.ofNat 64 start) (h16 : s.getReg .x16 = BitVec.ofNat 64 steps) (h17 : start = 0 → s.getReg .x17 = 0#64) :
     SimRun image s (runM l tree lf c es start steps nd) (r + extra + a * steps) (fun t res k =>
       t.pc = T.ht_leaf + off + 4#64 ∧ NodeRegs t .x10 .x11 .x12 res ∧ RegsPreserved callerClob s t ∧ MemEqOutside [(0x1000, 0x1060), (0x3600, 0x38d0)] s t ∧
       (foldA l ≤ c → PairBlk t l tree es) ∧ Cost k (r + extra + b * steps) steps) := by
   obtain ⟨-, -, hW1, hW2, -⟩ := htL_bd hl
   obtain ⟨u, n, hnStep, hu, upc, ura, ur, um⟩ := entry
   have k : ∀ r, r ∉ [Reg.x1, Reg.x5] → u.getReg r = s.getReg r := ur
-  have A : ChainArgs u l tree lf c start steps nd := ⟨⟨(k _ (by decide)).trans hn.1, (k _ (by decide)).trans hn.2.1, (k _ (by decide)).trans hn.2.2⟩, (k _ (by decide)).trans h13,
-    (k _ (by decide)).trans h14, (k _ (by decide)).trans h15, (k _ (by decide)).trans h16, (k _ (by decide)).trans h17⟩
+  have A : SharedSign.ChainArgsW u l tree lf c start steps nd := ⟨⟨(k _ (by decide)).trans hn.1, (k _ (by decide)).trans hn.2.1, (k _ (by decide)).trans hn.2.2⟩, (k _ (by decide)).trans h13,
+    (k _ (by decide)).trans h14, (k _ (by decide)).trans h15, (k _ (by decide)).trans h16, fun h0 => (k _ (by decide)).trans (h17 h0)⟩
   by_cases h0 : c < foldA l
   · have h := hT.fold.low u l tree lf c start steps nd upc hl h0 (by omega) A
     rw [runM, if_pos h0]
@@ -176,7 +176,7 @@ theorem oneChain_spec {image : Image} {T : TreeEnt} {pad : Word} (hT : TreeLayou
     rw [if_pos h0] at p4
     obtain ⟨s5, a5, p5, r5, m5, x14, x15, x16, x17⟩ := lfG_spec hT s4 p4 (h.keep R4)
     have run := chainCall (off := 0x114#64) hT s5 (route s5 p5 ((r5 _ (by decide)).trans (h.keep R4).r8)) l tree lf c 0 (htW l - 1) (startOf cs lf c) es hR hl hc (by omega) (P4.keep (rs := []) hl (r5 _ (by decide)) (fun a _ => m5 a) (by simp))
-      ⟨(r5 _ (by decide)).trans V4.1, (r5 _ (by decide)).trans V4.2.1, (r5 _ (by decide)).trans V4.2.2⟩ ((r5 _ (by decide)).trans v4) x14 x15 x16 x17
+      ⟨(r5 _ (by decide)).trans V4.1, (r5 _ (by decide)).trans V4.2.1, (r5 _ (by decide)).trans V4.2.2⟩ ((r5 _ (by decide)).trans v4) x14 x15 x16 (fun _ => x17)
     rw [← oneChainM_fst l tree lf cs ds es c (by omega)] at run
     refine (SimRun.steps_then (A4.trans a5) (simRun_ghost 0 run)).conseq (by omega) ?_
     rintro t y k ⟨k1, ⟨q1, q2, q3, q4, qP, q5⟩, _, rfl⟩ _
@@ -191,7 +191,7 @@ theorem oneChain_spec {image : Image} {T : TreeEnt} {pad : Word} (hT : TreeLayou
     have R5 : RegsPreserved callerClob s s5 := R4.trans r5 (fun _ h => h) (by decide)
     have run := chainCall (off := 0xd0#64) hT s5 (directEntry hT.ht_leaf_c1 s5 p5 0) l tree lf c 0 (htW l - 1 - ds.getD c 0) (startOf cs lf c) es hR hl hc (by omega)
       (P4.keep hl (r5 _ (by decide)) m5 (by simp only [List.forall_mem_singleton]; omega))
-      ⟨(r5 _ (by decide)).trans V4.1, (r5 _ (by decide)).trans V4.2.1, (r5 _ (by decide)).trans V4.2.2⟩ ((r5 _ (by decide)).trans v4) x14 x15 x16 x17
+      ⟨(r5 _ (by decide)).trans V4.1, (r5 _ (by decide)).trans V4.2.1, (r5 _ (by decide)).trans V4.2.2⟩ ((r5 _ (by decide)).trans v4) x14 x15 x16 (fun _ => x17)
     refine steps_run (m := (r + a * (htW l - 1 - ds.getD c 0)) + (11 + r + a * ds.getD c 0)) (A4.trans a5) ?_ (by have := split a _ (by omega : ds.getD c 0 ≤ htW l - 1); omega)
     refine VfCommonHelpers.SimRun.bind_flat run ?_
     rintro s6 mid k1 ⟨q1, q2, q3, q4, qP, q5⟩ _
@@ -210,7 +210,7 @@ theorem oneChain_spec {image : Image} {T : TreeEnt} {pad : Word} (hT : TreeLayou
     have P7 : FoldPre s7 l tree c es := P6.keep hl (r7 _ (by decide)) m7 (by simp only [List.forall_mem_singleton]; omega)
     have run2 := chainCall (off := 0xfc#64) hT s7 (directEntry hT.ht_leaf_c2 s7 p7 0) l tree lf c (htW l - 1 - ds.getD c 0) (ds.getD c 0) mid es hR hl hc (by omega) P7
       ⟨(r7 _ (by decide)).trans q2.1, (r7 _ (by decide)).trans q2.2.1, (r7 _ (by decide)).trans q2.2.2⟩ (z13.trans (y13.trans v4)) z14
-      (z15.trans yr) (z16.trans yd) z17
+      (z15.trans yr) (z16.trans yd) (fun _ => z17)
     refine steps_run (m := r + a * ds.getD c 0 + 1) a7 ?_ (by omega)
     refine VfCommonHelpers.SimRun.bind_flat (m₂ := 1) run2 ?_
     rintro s8 fin k2 ⟨e1, e2, e3, e4, eP, e5⟩ _
@@ -395,7 +395,7 @@ theorem leafTail_spec {image : Image} {T : TreeEnt} {pad : Word} (hT : TreeLayou
     apply BitVec.eq_of_toNat_eq
     rw [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt h64, Nat.mod_eq_of_lt (hhm.trans (by decide)), Nat.shiftRight_eq_div_pow, e,
       Nat.add_mul_div_left _ _ (Nat.two_pow_pos _), Nat.div_eq_of_lt hlt, Nat.zero_add]
-  obtain ⟨t1, a1, p1, r1, m1, x5, x10, x11, x12, g0, g8⟩ := lfQ_spec hT t (by rw [I.pc, if_neg (by omega)]) I.regs hl hlf _ hhm h24
+  obtain ⟨t1, a1, p1, r1, m1, x5, x10, x11, x12, g0, g8, x6⟩ := lfQ_spec hT t (by rw [I.pc, if_neg (by omega)]) I.regs hl hlf _ hhm h24
   have hf : fetch image t1 = some (.base .ECALL) := by
     rw [CodeAt.fetch_at hT.ht_leaf_s6 13 0x00000073#32 rfl t1 (by rw [p1, BitVec.add_assoc]; rfl), decode_ecall]
   have hv : hashArgumentsValid t1 = true := by
@@ -442,6 +442,11 @@ theorem leafTail_spec {image : Image} {T : TreeEnt} {pad : Word} (hT : TreeLayou
   have q10 : t3.getReg .x10 = BitVec.ofNat 64 (0x15d0 + 16 * htL l) := (r3 .x10 (by decide)).trans ((writeHash_getReg _ _ _).trans x10)
   have D := dbl_spec hT t3 p3 hl hlf ((R3 _ (by decide)).trans I.regs.r8) ((R3 _ (by decide)).trans I.regs.r9) ((R3 _ (by decide)).trans I.regs.r18) q10
     ((r3 .x5 (by decide)).trans ((writeHash_getReg _ _ _).trans x5))
+    ((r3 .x6 (by decide)).trans ((writeHash_getReg _ _ _).trans x6))
+    (by
+      rw [show (BitVec.ofNat 64 (0x15d0 + 16 * htL l) + 8#64 : Word) = BitVec.ofNat 64 (0x15d8 + 16 * htL l) from by rw [← BitVec.ofNat_add]; exact congrArg _ (by omega),
+        m3, m2 _ (by simp only [List.forall_mem_singleton]; natw; omega)]
+      exact g8)
     ((r3 .x11 (by decide)).trans ((writeHash_getReg _ _ _).trans x11))
     ((r3 .x12 (by decide)).trans ((writeHash_getReg _ _ _).trans x12))
     (by omega) (by omega) (by omega) hAt

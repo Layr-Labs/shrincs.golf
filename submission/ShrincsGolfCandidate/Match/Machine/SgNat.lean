@@ -96,7 +96,7 @@ def MsUFSpecNat : Prop :=
 /-! ### `FoldAt`, `runFoldLow`, `runFoldHigh`, `foldBuf`, `fieldAt` on `emuSignImage` -/
 
 theorem foldAt_nat : SharedSign.Layout emuSignImage NAT_PC_run_fold NAT_PC_run_chain :=
-  ⟨codeAt_NAT_run_fold, by decide, codeAt_NAT_run_chain, codeAt_NAT_worker⟩
+  ⟨codeAt_NAT_run_fold, by decide, codeAt_NAT_run_chain, codeAt_NAT_worker, codeAt_NAT_fold_ret, codeAt_NAT_fold_go⟩
 
 theorem runFoldLow_nat : SharedSign.Low emuSignImage NAT_PC_run_fold :=
   SharedSign.runFoldLow_of foldAt_nat
@@ -112,7 +112,7 @@ private theorem mulmodC_eq_CODE : mulmodC = CODE_mulmod := by decide +kernel
 theorem fieldAt_nat : FieldAt emuSignImage NAT_PC_mulmod :=
   ⟨mulmodC_eq_CODE ▸ codeAt_NAT_mulmod,
    codeAt_NAT_coefs,
-   rfl, codeAt_NAT_saveTen, codeAt_NAT_ht_leaf.piece 3 10 (by decide), codeAt_NAT_bbo.piece 39 12 (by decide),
+   rfl, codeAt_NAT_saveTen, codeAt_NAT_ht_leaf.piece 3 10 (by decide), codeAt_NAT_bbo.piece 36 12 (by decide),
    by simpa only [show NAT_PC_mulmod + FIELD_poly_at = NAT_PC_poly_at from by decide] using codeAt_NAT_poly_at⟩
 
 end ShrincsGolfCandidate.S2769.Machine.SgNat

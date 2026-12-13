@@ -280,15 +280,15 @@ open ShrincsGolfCandidate.S2795.Machine.TreeT
 
 set_option maxRecDepth 8000
 
-shrincs_block lfCall := symRun {} ((leafExitCode.drop 4).take 1) 0x231c#64 40
-shrincs_block lfArgs := symRun {} ((leafExitCode.drop 5).take 7) 0x2320#64 40
-shrincs_block lfPop := symRun {} (leafExitCode.take 1) 0x230c#64 40
-shrincs_block lfRestore := symRun {} ((leafStartCode.drop 3).take 10) 0x2194#64 40
-shrincs_block lfLeave := symRun {} ((leafExitCode.drop 1).take 3) 0x2310#64 40
-shrincs_block lfPush := symRun {} (leafStartCode.take 2) 0x2188#64 40
-shrincs_block lfSaveTen := symRun {} treeSaveCode 0x2a84#64 40
-shrincs_block lfBack := symRun {} ((leafStartCode.drop 2).take 1) 0x2190#64 40
-shrincs_block lfSetup := symRun {} ((leafStartCode.drop 16).take 6) 0x21c8#64 40
+shrincs_block lfCall := symRun {} ((leafExitCode.drop 4).take 1) 0x230c#64 40
+shrincs_block lfArgs := symRun {} ((leafExitCode.drop 5).take 7) 0x2310#64 40
+shrincs_block lfPop := symRun {} (leafExitCode.take 1) 0x22fc#64 40
+shrincs_block lfRestore := symRun {} ((leafStartCode.drop 3).take 10) 0x2184#64 40
+shrincs_block lfLeave := symRun {} ((leafExitCode.drop 1).take 3) 0x2300#64 40
+shrincs_block lfPush := symRun {} (leafStartCode.take 2) 0x2178#64 40
+shrincs_block lfSaveTen := symRun {} treeSaveCode 0x2a50#64 40
+shrincs_block lfBack := symRun {} ((leafStartCode.drop 2).take 1) 0x2180#64 40
+shrincs_block lfSetup := symRun {} ((leafStartCode.drop 16).take 6) 0x21b8#64 40
 def lfN : List (BitVec 32) := (leafC4.drop 10).take 1
 def lfR : List (BitVec 32) := (leafC5.drop 0).take 13
 shrincs_block lfNSym := symRun {} lfN 0x1000#64 30
@@ -303,7 +303,7 @@ def tenSaved : List (Reg × Nat) :=
 
 def tenChanges : List Reg := [.x5, .x8, .x9, .x18, .x19, .x20, .x21]
 
-theorem tenEnter (u : MachineState) (hpc : u.pc = 0x231c#64) (usp : u.getReg .x2 = BitVec.ofNat 64 F)
+theorem tenEnter (u : MachineState) (hpc : u.pc = 0x230c#64) (usp : u.getReg .x2 = BitVec.ofNat 64 F)
     (hF8 : F % 8 = 0) (hFlo : 0x200000 ≤ F) (hFhi : F + 80 ≤ MEMORY_BYTES) :
     ∃ q, Steps image u 19 19 q ∧ q.pc = u.getReg .x6 &&& ~~~1#64 ∧
       RegsPreserved tenChanges u q ∧ MemEqOutside [(F, F + 80)] u q ∧
@@ -311,7 +311,7 @@ theorem tenEnter (u : MachineState) (hpc : u.pc = 0x231c#64) (usp : u.getReg .x2
       q.getReg .x18 = u.getReg .x12 ∧ q.getReg .x19 = u.getReg .x13 ∧
       q.getReg .x20 = u.getReg .x14 ∧ q.getReg .x21 = u.getReg .x15 := by
   unfold MEMORY_BYTES at hFhi
-  have exitCode : CodeAt image 0x230c#64 leafExitCode := by
+  have exitCode : CodeAt image 0x22fc#64 leafExitCode := by
     have hx := hT.ht_leaf_s5; rw [hT.leaf_addr] at hx; exact hx
   have stCall := symRun_sound lfCall (exitCode.piece 4 1 (by decide)) u hpc trivial
   let z := lfCall.res.toState u
@@ -320,7 +320,7 @@ theorem tenEnter (u : MachineState) (hpc : u.pc = 0x231c#64) (usp : u.getReg .x2
     simp only [Result.obligs, lfSaveTen.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, zsp, bv_ofNat_add]
     oblw)
   let v := lfSaveTen.res.toState z
-  have pz : v.pc = 0x2320#64 := by change (0x2320#64 &&& ~~~1#64 : Word) = _; decide
+  have pz : v.pc = 0x2310#64 := by change (0x2310#64 &&& ~~~1#64 : Word) = _; decide
   have stA := symRun_sound lfArgs (exitCode.piece 5 7 (by decide)) v pz trivial
   let q := lfArgs.res.toState v
   have storeV : MemEqOutside [(F, F + 80)] z v := by
@@ -349,7 +349,7 @@ theorem lfEnter (s : MachineState) (hpc : s.pc = T.ht_leaf) (hsp : s.getReg .x2 
       t1.getReg .x5 = BitVec.ofNat 64 0x1600 ∧ t1.getReg .x6 = BitVec.ofNat 64 0x1780 := by
   have hFhi' := hFhi
   unfold MEMORY_BYTES at hFhi'
-  have h0 : CodeAt image 0x2188#64 leafStartCode := by
+  have h0 : CodeAt image 0x2178#64 leafStartCode := by
     simpa only [hT.leaf_addr, BitVec.add_zero] using hT.ht_leaf_s0
   have st1 := symRun_sound lfPush (h0.piece 0 2 (by decide)) s (hpc.trans hT.leaf_addr) trivial
   let u := lfPush.res.toState s
@@ -359,7 +359,7 @@ theorem lfEnter (s : MachineState) (hpc : s.pc = T.ht_leaf) (hsp : s.getReg .x2 
   obtain ⟨q, stQ, qpc, qr, qm, qs, q8, q9, q18, q19, q20, q21⟩ :=
     tenEnter hT u rfl usp hF8 hFlo (by unfold MEMORY_BYTES; omega)
   have qsp : q.getReg .x2 = BitVec.ofNat 64 F := (qr _ (by decide)).trans usp
-  have st3 := symRun_sound lfBack (h0.piece 2 1 (by decide)) q (qpc.trans (by change (0x2190#64 &&& ~~~1#64 : Word) = _; decide)) trivial
+  have st3 := symRun_sound lfBack (h0.piece 2 1 (by decide)) q (qpc.trans (by change (0x2180#64 &&& ~~~1#64 : Word) = _; decide)) trivial
   let w := lfBack.res.toState q
   have wsp : w.getReg .x2 = BitVec.ofNat 64 F := qsp
   have st4 := symRun_sound lfSetup (h0.piece 16 6 (by decide)) w rfl (by
@@ -444,9 +444,9 @@ theorem lfX_spec (s : MachineState) (hpc : s.pc = T.ht_leaf + 0x184#64) (hsp : s
     ∃ t, Steps image s 14 14 t ∧ t.pc = t.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved (.x5 :: .x2 :: leafSave.map Prod.fst) s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
       t.getReg .x2 = BitVec.ofNat 64 (F + 128) ∧ ∀ p ∈ leafSave, t.getReg p.1 = s.getMem (BitVec.ofNat 64 (F + p.2)) := by
   unfold MEMORY_BYTES at hFhi
-  have hx : CodeAt image 0x230c#64 leafExitCode := by
+  have hx : CodeAt image 0x22fc#64 leafExitCode := by
     have hh := hT.ht_leaf_s5; rw [hT.leaf_addr] at hh; exact hh
-  have hl : CodeAt image 0x2188#64 leafStartCode := by
+  have hl : CodeAt image 0x2178#64 leafStartCode := by
     simpa only [hT.leaf_addr, BitVec.add_zero] using hT.ht_leaf_s0
   have st1 := symRun_sound lfPop (hx.piece 0 1 (by decide)) s (by rw [hpc,hT.leaf_addr]; rfl) trivial
   let u := lfPop.res.toState s
@@ -471,7 +471,8 @@ theorem lfQ_spec (s : MachineState) (hpc : s.pc = T.ht_leaf + 0x140#64) (h : Lea
     (hm : Nat) (hhm : hm < 2 ^ 24) (h24 : s.getReg .x24 >>> (htL l - 3) = BitVec.ofNat 64 hm) :
     ∃ t, Steps image s 22 22 t ∧ t.pc = T.ht_leaf + 0x17c#64 ∧ RegsPreserved (.x24 :: callerClob) s t ∧ MemEqOutside [(0x15d0 + 16 * htL l, 0x15e0 + 16 * htL l)] s t ∧
       t.getReg .x5 = 0#64 ∧ t.getReg .x10 = BitVec.ofNat 64 (0x15d0 + 16 * htL l) ∧ t.getReg .x11 = BitVec.ofNat 64 (64 * 1) ∧ t.getReg .x12 = ADDR_HOUT ∧
-      t.getMem (BitVec.ofNat 64 (0x15d0 + 16 * htL l)) = packHdr0 0 KIND_WOTS_LEAF l lf 0 0 hm ∧ t.getMem (BitVec.ofNat 64 (0x15d8 + 16 * htL l)) = BitVec.ofNat 64 tree := by
+      t.getMem (BitVec.ofNat 64 (0x15d0 + 16 * htL l)) = packHdr0 0 KIND_WOTS_LEAF l lf 0 0 hm ∧ t.getMem (BitVec.ofNat 64 (0x15d8 + 16 * htL l)) = BitVec.ofNat 64 tree ∧
+      t.getReg .x6 = (256#64 ||| (BitVec.ofNat 64 l <<< 12)) ||| (BitVec.ofNat 64 lf <<< 16) := by
   obtain ⟨hL1, hL2, -⟩ := htL_bd hl
   have a1 := symRun_reloc lfNSym rfl (piece (off' := 0x140#64) hT.ht_leaf_s4 10 1 (by decide) rfl) s hpc (by simp [Result.obligs, lfNSym.res, Oblig.all])
   have p1 : lfNSym.res.pc.eval s + (T.ht_leaf + 0x140#64 - 0x1000#64) = T.ht_leaf + 0x144#64 := bv_reloc_off _ _ _ _ (by simp [lfNSym.res, E.eval])
@@ -496,7 +497,7 @@ theorem lfQ_spec (s : MachineState) (hpc : s.pc = T.ht_leaf + 0x140#64) (h : Lea
     simp only [Result.obligs, lfRSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, x10, e8, BitVec.add_zero]
     oblw)
   refine ⟨_, ((a1.trans a2).trans a3).trans a4, bv_reloc_off _ _ _ _ (by simp [lfRSym.res, E.eval]), R3.trans (SymState.regsPreserved (clob := callerClob) rfl s3 _) (fun _ h => h) (by decide), fun a ha => ?_,
-    rfl, ?_, rfl, rfl, ?_, ?_⟩
+    rfl, ?_, rfl, rfl, ?_, ?_, ?_⟩
   · rw [← M3]
     refine SymState.memEqOutside (ranges := [(0x15d0 + 16 * htL l, 0x15e0 + 16 * htL l)]) s3 _ ?_ a ha
     intro kv hkv a ha
@@ -509,6 +510,7 @@ theorem lfQ_spec (s : MachineState) (hpc : s.pc = T.ht_leaf + 0x140#64) (h : Lea
     memw
   · simp only [SymState.toState_getMem, lfRSym.res, memEval, Addr.eval, E.eval, BinOp.eval, y9, x10, e8, BitVec.add_zero]
     memw
+  · rw [← y8, ← y18]; rfl
 
 end
 

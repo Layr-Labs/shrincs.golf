@@ -343,10 +343,10 @@ theorem cf_limbs_kg_safe {image : Image} {b p : Word} (hm : CodeAt image b mulmo
       · intro r hr; rw [List.mem_singleton.1 hr]; simp only at h0 ⊢; omega
 
 theorem signerDivBody {image : Image} {p b : Word} (hc : CodeAt image p nativeCoefs)
-    (hp : p = b + FIELD_coefs) (addr : p = 0x1fd8#64) : DivBodyKg image b (p + BitVec.ofNat 64 (4 * 46)) := by
+    (hp : p = b + FIELD_coefs) (addr : p = 0x1fc8#64) : DivBodyKg image b (p + BitVec.ofNat 64 (4 * 46)) := by
   subst p
-  have hb : b = 0x1f10#64 := by
-    have eq : b + FIELD_coefs = 0x1f10#64 + FIELD_coefs := addr
+  have hb : b = 0x1f00#64 := by
+    have eq : b + FIELD_coefs = 0x1f00#64 + FIELD_coefs := addr
     exact add_right_cancel eq
   subst b
   exact ⟨by decide,CodeAt.sub hc 54 1 (by decide),

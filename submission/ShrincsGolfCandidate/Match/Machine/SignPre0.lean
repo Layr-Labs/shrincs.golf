@@ -333,7 +333,7 @@ def Pre0SpecHyb : Prop :=
       r.1.lf = gd.pos.leafAt 0 ^^^ 1 ∧ InLeaf 0 r.1.nd ∧ NodeAt t ADDR_AUTH0 r.1.nd ∧ CoefAt t 0x6400#64 r.1.coefs ∧
       match r.2 with
       | none => t.getReg .x16 = 0#64
-      | some (f, d0) => t.getReg .x16 = 1#64 ∧ NodeRegs t .x10 .x11 .x12 f.top.1 ∧ NodeRegs t .x13 .x14 .x15 f.top.2 ∧
+      | some (f, d0) => t.getReg .x16 = 1#64 ∧ NR2 t .x10 .x11 f.top.1 ∧ NR2 t .x13 .x14 f.top.2 ∧
           FtsInMem t gd f ∧ WDigs t d0 (htL 0) ∧ InMerkle f.top.1 ∧ InMerkle f.top.2)
 
 set_option maxHeartbeats 2400000 in

@@ -34,7 +34,7 @@ theorem coreAt (hc : CodeAt image NAT_PC_ms_search NAT_CODE_ms_search) : SearchA
 
 abbrev sc (i n : Nat) := (NAT_CODE_ms_search.drop i).take n
 shrincs_block enter := symRun {} (sc 0 2) 0x1378#64 4
-shrincs_block pushed := symRun {} NAT_CODE_saveTen 0x2a84#64 18
+shrincs_block pushed := symRun {} NAT_CODE_saveTen 0x2a50#64 18
 shrincs_block resumeAt := symRun {} (sc 2 1) 0x1380#64 4
 shrincs_block lastFour := symRun {} (sc 10 7) 0x13a0#64 9
 shrincs_block kZ1 := symRun {} (sc 23 4) 0x1000#64 9
@@ -104,7 +104,7 @@ theorem tZ3 (hc : CodeAt image b NAT_CODE_ms_search) (s : MachineState) (hpc : s
   rw [SymState.toState_pc]; dsimp only [kZ3.res, E.eval]; exact pcT (by sr_c) rfl rfl
 
 shrincs_block xCall := symRun {} (sc 346 1) 0x18e0#64 30
-shrincs_block xNine := symRun {} ((NAT_CODE_ht_leaf.drop 3).take 10) 0x2194#64 30
+shrincs_block xNine := symRun {} ((NAT_CODE_ht_leaf.drop 3).take 10) 0x2184#64 30
 shrincs_block xRest := symRun {} (sc 347 5) 0x18e4#64 30
 
 theorem tX (hc : CodeAt emuSignImage NAT_PC_ms_search NAT_CODE_ms_search) (s : MachineState) (hpc : s.pc = ad NAT_PC_ms_search 346) (h0 : Ok (s.getReg .x2)) (h1 : Ok (s.getReg .x2 + 8#64)) (h2 : Ok (s.getReg .x2 + 16#64)) (h3 : Ok (s.getReg .x2 + 24#64)) (h4 : Ok (s.getReg .x2 + 32#64)) (h5 : Ok (s.getReg .x2 + 40#64)) (h6 : Ok (s.getReg .x2 + 48#64)) (h7 : Ok (s.getReg .x2 + 56#64)) (h8 : Ok (s.getReg .x2 + 64#64)) (h9 : Ok (s.getReg .x2 + 72#64)) (h10 : Ok (s.getReg .x2 + 80#64)) (h11 : Ok (s.getReg .x2 + 88#64)) (h12 : Ok (s.getReg .x2 + 96#64)) :

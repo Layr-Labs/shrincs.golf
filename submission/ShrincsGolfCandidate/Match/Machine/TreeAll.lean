@@ -244,15 +244,15 @@ open ShrincsGolfCandidate.S2795.Machine.TreeT
 set_option maxRecDepth 8000
 
 def trT : List (BitVec 32) := (treeC3.drop 13).take 3
-shrincs_block trCall := symRun {} ((leafExitCode.drop 4).take 1) 0x231c#64 40
-shrincs_block trArgs := symRun {} ((leafExitCode.drop 5).take 7) 0x2320#64 40
-shrincs_block trPop := symRun {} (treeC4.take 1) 0x2464#64 40
-shrincs_block trRestore := symRun {} ((leafStartCode.drop 3).take 10) 0x2194#64 40
-shrincs_block trLeave := symRun {} ((treeC4.drop 1).take 4) 0x2468#64 40
-shrincs_block trPush := symRun {} (treeC0.take 2) 0x233c#64 40
-shrincs_block trSaveTen := symRun {} treeSaveCode 0x2a84#64 40
-shrincs_block trBack := symRun {} ((treeC0.drop 2).take 1) 0x2344#64 40
-shrincs_block trSetup := symRun {} ((treeC0.drop 17).take 3) 0x2380#64 40
+shrincs_block trCall := symRun {} ((leafExitCode.drop 4).take 1) 0x230c#64 40
+shrincs_block trArgs := symRun {} ((leafExitCode.drop 5).take 7) 0x2310#64 40
+shrincs_block trPop := symRun {} (treeC4.take 1) 0x2454#64 40
+shrincs_block trRestore := symRun {} ((leafStartCode.drop 3).take 10) 0x2184#64 40
+shrincs_block trLeave := symRun {} ((treeC4.drop 1).take 4) 0x2458#64 40
+shrincs_block trPush := symRun {} (treeC0.take 2) 0x232c#64 40
+shrincs_block trSaveTen := symRun {} treeSaveCode 0x2a50#64 40
+shrincs_block trBack := symRun {} ((treeC0.drop 2).take 1) 0x2334#64 40
+shrincs_block trSetup := symRun {} ((treeC0.drop 17).take 3) 0x2370#64 40
 shrincs_block trTSym := symRun {} trT 0x1000#64 40
 
 def treeSave : List (Reg × Nat) :=
@@ -296,7 +296,7 @@ theorem trP_spec (s : MachineState) (hpc : s.pc = T.ht_tree) (hsp : s.getReg .x2
     ∃ t, Steps image s 25 25 t ∧ t.pc = T.ht_tree + 0x50#64 ∧ RegsPreserved treeAll s t ∧ MemEqOutside [(F, F + 112)] s t ∧
       TreeRegs t F l tree H M pr op 0 ∧ Saved treeSave F s t ∧ t.getMem (BitVec.ofNat 64 (F + 96)) = s.getReg .x16 := by
   unfold MEMORY_BYTES at hFhi
-  have h0 : CodeAt image 0x233c#64 treeC0 := by
+  have h0 : CodeAt image 0x232c#64 treeC0 := by
     simpa only [hT.ht_addr, BitVec.add_zero] using hT.ht_tree_s0
   have st1 := symRun_sound trPush (h0.piece 0 2 (by decide)) s (hpc.trans hT.ht_addr) trivial
   let u := trPush.res.toState s
@@ -306,7 +306,7 @@ theorem trP_spec (s : MachineState) (hpc : s.pc = T.ht_tree) (hsp : s.getReg .x2
   obtain ⟨q, stQ, qpc, qr, qm, qs, q8, q9, q18, q19, q20, q21⟩ :=
     tenEnter hT u rfl usp hF8 hFlo (by unfold MEMORY_BYTES; omega)
   have qsp : q.getReg .x2 = BitVec.ofNat 64 F := (qr _ (by decide)).trans usp
-  have st3 := symRun_sound trBack (h0.piece 2 1 (by decide)) q (qpc.trans (by change (0x2344#64 &&& ~~~1#64 : Word) = _; decide)) trivial
+  have st3 := symRun_sound trBack (h0.piece 2 1 (by decide)) q (qpc.trans (by change (0x2334#64 &&& ~~~1#64 : Word) = _; decide)) trivial
   let w := trBack.res.toState q
   have wsp : w.getReg .x2 = BitVec.ofNat 64 F := qsp
   have st4 := symRun_sound trSetup (h0.piece 17 3 (by decide)) w rfl (by
@@ -351,9 +351,9 @@ theorem trX_spec (s : MachineState) (hpc : s.pc = T.ht_tree + 0x128#64) (hsp : s
     ∃ t, Steps image s 15 15 t ∧ t.pc = t.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved (.x5 :: .x2 :: treeSave.map Prod.fst) s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
       t.getReg .x2 = BitVec.ofNat 64 (F + 112) ∧ ∀ p ∈ treeSave, t.getReg p.1 = s.getMem (BitVec.ofNat 64 (F + p.2)) := by
   unfold MEMORY_BYTES at hFhi
-  have hx : CodeAt image 0x2464#64 treeC4 := by
+  have hx : CodeAt image 0x2454#64 treeC4 := by
     have hh := hT.ht_tree_s4; rw [hT.ht_addr] at hh; exact hh
-  have hl : CodeAt image 0x2188#64 leafStartCode := by
+  have hl : CodeAt image 0x2178#64 leafStartCode := by
     simpa only [hT.leaf_addr, BitVec.add_zero] using hT.ht_leaf_s0
   have st1 := symRun_sound trPop (hx.piece 0 1 (by decide)) s (by rw [hpc,hT.ht_addr]; rfl) trivial
   let u := trPop.res.toState s

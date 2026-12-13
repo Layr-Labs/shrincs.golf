@@ -13,18 +13,18 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
 set_option maxRecDepth 8000
 
-shrincs_block cfPush := symRun {} (nativeCoefs.take 2) 0x1fd8#64 40
-shrincs_block cfStores := symRun {} treeSaveCode 0x2a84#64 40
-shrincs_block cfJump := symRun {} ((nativeCoefs.drop 2).take 1) 0x1fe0#64 40
-shrincs_block cfTest := symRun {} ((nativeCoefs.drop 9).take 4) 0x1ffc#64 40
-shrincs_block cfPop := symRun {} ((nativeCoefs.drop 64).take 1) 0x20d8#64 40
-shrincs_block cfLoads := symRun {} ((leafStartCode.drop 3).take 10) 0x2194#64 40
-shrincs_block cfReturn := symRun {} ((nativeCoefs.drop 65).take 3) 0x20dc#64 40
+shrincs_block cfPush := symRun {} (nativeCoefs.take 2) 0x1fc8#64 40
+shrincs_block cfStores := symRun {} treeSaveCode 0x2a50#64 40
+shrincs_block cfJump := symRun {} ((nativeCoefs.drop 2).take 1) 0x1fd0#64 40
+shrincs_block cfTest := symRun {} ((nativeCoefs.drop 9).take 4) 0x1fec#64 40
+shrincs_block cfPop := symRun {} ((nativeCoefs.drop 64).take 1) 0x20c8#64 40
+shrincs_block cfLoads := symRun {} ((leafStartCode.drop 3).take 10) 0x2184#64 40
+shrincs_block cfReturn := symRun {} ((nativeCoefs.drop 65).take 3) 0x20cc#64 40
 private def cfA2 : List (BitVec 32) := (nativeCoefs.drop 13).take 1
 shrincs_block cfSymA2 := symRun {} cfA2 0x1000#64 30
-shrincs_block cfStart := symRun {} ((nativeCoefs.drop 14).take 12) 0x2010#64 40
-shrincs_block cfSeed := symRun { noAlias := true } treeSeedCode 0x2b28#64 40
-shrincs_block cfOut := symRun {} ((nativeCoefs.drop 37).take 2) 0x206c#64 40
+shrincs_block cfStart := symRun {} ((nativeCoefs.drop 14).take 12) 0x2000#64 40
+shrincs_block cfSeed := symRun { noAlias := true } treeSeedCode 0x2ae8#64 40
+shrincs_block cfOut := symRun {} ((nativeCoefs.drop 37).take 2) 0x205c#64 40
 private theorem cfIndA2 : allPcIndep cfA2 = true := rfl
 
 /-- A word that a block stored at a fixed address. -/
@@ -42,7 +42,7 @@ def Saved (s t : MachineState) : Prop :=
 
 /-- Saves the registers and computes the number of leaves of the group. -/
 theorem cf_save {image : Image} {p : Word} (hc : CodeAt image p nativeCoefs)
-    (addr : p = 0x1fd8#64) (spill : CodeAt image 0x2a84#64 treeSaveCode)
+    (addr : p = 0x1fc8#64) (spill : CodeAt image 0x2a50#64 treeSaveCode)
     (s : MachineState) (hpc : s.pc = p) (g H : Nat) (hg : 12 * g < H) (hH : H ≤ 1024)
     (hsp : StackOK s 80) (h12 : s.getReg .x12 = BitVec.ofNat 64 g) (h13 : s.getReg .x13 = BitVec.ofNat 64 H) :
     ∃ t k, k ≤ 19 ∧ Steps image s k (k + 3) t ∧ t.pc = p + BitVec.ofNat 64 (4 * 14) ∧ RegsPreserved [.x2, .x5, .x6, .x13] s t ∧
@@ -57,7 +57,7 @@ theorem cf_save {image : Image} {p : Word} (hc : CodeAt image p nativeCoefs)
     simp only [Result.obligs, cfStores.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, up, BitVec.add_assoc, BitVec.reduceAdd, BitVec.add_zero]
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> lane_acc)
   let v := cfStores.res.toState u
-  have stJ := symRun_sound cfJump (CodeAt.sub hc 2 1 (by decide)) v (by change (0x1fe0#64 &&& ~~~1#64 : Word) = _; decide) trivial
+  have stJ := symRun_sound cfJump (CodeAt.sub hc 2 1 (by decide)) v (by change (0x1fd0#64 &&& ~~~1#64 : Word) = _; decide) trivial
   let w := cfJump.res.toState v
   have stT := symRun_sound cfTest (CodeAt.sub hc 9 4 (by decide)) w rfl trivial
   let t1 := cfTest.res.toState w
@@ -114,7 +114,7 @@ theorem cf_save {image : Image} {p : Word} (hc : CodeAt image p nativeCoefs)
     simp only [cfStores.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
     rcases hkv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       simp only [Addr.eval, E.eval, up, BitVec.add_assoc, BitVec.reduceAdd, BitVec.add_zero] <;> lane_ne
-  have p1 : t1.pc = 0x1fd8#64 + BitVec.ofNat 64 (4 * if H - 12 * g < 12 then 14 else 13) := by
+  have p1 : t1.pc = 0x1fc8#64 + BitVec.ofNat 64 (4 * if H - 12 * g < 12 then 14 else 13) := by
     have e : (BitVec.ofNat 64 (H - 12 * g)).ult 12#64 = decide (H - 12 * g < 12) := by
       rw [bv_ult_eq, bv_ofNat_toNat_of_lt (by omega)]; rfl
     have h12' : w.getReg .x12 = BitVec.ofNat 64 g := h12
@@ -126,11 +126,11 @@ theorem cf_save {image : Image} {p : Word} (hc : CodeAt image p nativeCoefs)
     exact ⟨t1, 18, by omega, s1, p1, r1, v1.1, by rw [min_eq_right (by omega)]; exact v1.2.1, w1, m1⟩
   · rw [if_neg h4] at p1
     have s2 := symRun_reloc cfSymA2 cfIndA2 (CodeAt.sub hc 13 1 (by decide)) t1 p1 (by simp [Result.obligs, cfSymA2.res, Oblig.all])
-    generalize hq2 : cfSymA2.res.pc.eval t1 + (0x1fd8#64 + BitVec.ofNat 64 (4 * 13) - 0x1000#64) = q2 at *
+    generalize hq2 : cfSymA2.res.pc.eval t1 + (0x1fc8#64 + BitVec.ofNat 64 (4 * 13) - 0x1000#64) = q2 at *
     have r2 : RegsPreserved [.x13] t1 (cfSymA2.res.st.toState t1 q2) := SymState.regsPreserved rfl t1 _
     have m2 := SymState.memEq_of_nil (st := cfSymA2.res.st) rfl t1 q2
     have e2 : (cfSymA2.res.st.toState t1 q2).getReg .x13 = t1.getReg .x5 := rfl
-    have p2 : (cfSymA2.res.st.toState t1 q2).pc = 0x1fd8#64 + BitVec.ofNat 64 (4 * 14) := hq2.symm.trans (bv_reloc_off 0x1fd8#64 _ _ _ (by simp [cfSymA2.res, E.eval]))
+    have p2 : (cfSymA2.res.st.toState t1 q2).pc = 0x1fc8#64 + BitVec.ofNat 64 (4 * 14) := hq2.symm.trans (bv_reloc_off 0x1fc8#64 _ _ _ (by simp [cfSymA2.res, E.eval]))
     generalize cfSymA2.res.st.toState t1 q2 = t2 at *
     refine ⟨t2, 19, le_rfl, s1.trans s2, p2, r1.trans r2 (fun _ h => h) (by decide), (r2 _ (by decide)).trans v1.1, ?_, ?_, fun m hm => (m2 m).trans (m1 m hm)⟩
     · rw [min_eq_left (by omega), e2, v1.2.2]
@@ -139,7 +139,7 @@ theorem cf_save {image : Image} {p : Word} (hc : CodeAt image p nativeCoefs)
 set_option maxHeartbeats 500000 in
 /-- Writes the hash input block and the address of the last coefficient. -/
 theorem cf_init {image : Image} {p : Word} (hc : CodeAt image p nativeCoefs)
-    (addr : p = 0x1fd8#64) (shared : CodeAt image 0x2b28#64 treeSeedCode) (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 14)) (seed : BitVec 128)
+    (addr : p = 0x1fc8#64) (shared : CodeAt image 0x2ae8#64 treeSeedCode) (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 14)) (seed : BitVec 128)
     (l tree g m : Nat) (dst : Word) (hl : l < 4) (hg : g < 4096) (hm : m ≤ 12) (hd8 : dst.toNat % 8 = 0) (hd1 : 0x41a0 ≤ dst.toNat) (hd2 : dst.toNat + 808 ≤ 0x200000)
     (hseed : SkSeedInMem s seed) (h10 : s.getReg .x10 = BitVec.ofNat 64 l) (h11 : s.getReg .x11 = BitVec.ofNat 64 tree) (h12 : s.getReg .x12 = BitVec.ofNat 64 g)
     (h13 : s.getReg .x13 = BitVec.ofNat 64 m) (h14 : s.getReg .x14 = dst) :
@@ -160,7 +160,7 @@ theorem cf_init {image : Image} {p : Word} (hc : CodeAt image p nativeCoefs)
     simp only [Result.obligs, cfSeed.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, r10]
     decide)
   let v := cfSeed.res.toState u
-  have vp : v.pc = 0x206c#64 := by
+  have vp : v.pc = 0x205c#64 := by
     have hb : (u.getReg .x12).ult 4096#64 = true := by
       change (s.getReg .x12).ult _ = _
       rw [h12, bv_ult_eq, bv_ofNat_toNat_of_lt (by omega)]
@@ -211,7 +211,7 @@ theorem cf_init {image : Image} {p : Word} (hc : CodeAt image p nativeCoefs)
 
 /-- Restores the registers and returns. -/
 theorem cf_exit {image : Image} {p : Word} (hc : CodeAt image p nativeCoefs)
-    (addr : p = 0x1fd8#64) (reload : CodeAt image 0x2194#64 ((leafStartCode.drop 3).take 10))
+    (addr : p = 0x1fc8#64) (reload : CodeAt image 0x2184#64 ((leafStartCode.drop 3).take 10))
     (s0 s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 64)) (hsp : StackOK s0 80)
     (h2 : s.getReg .x2 = s0.getReg .x2 + 18446744073709551536#64) (hS : Saved s0 s) :
     ∃ t, Steps image s 14 14 t ∧ t.pc = s0.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved [.x5, .x8, .x24, .x1, .x2, .x9, .x18, .x19, .x20, .x21, .x22, .x23] s t ∧
@@ -228,7 +228,7 @@ theorem cf_exit {image : Image} {p : Word} (hc : CodeAt image p nativeCoefs)
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> lane_acc)
   let v := cfLoads.res.toState u
   have vp : v.getReg .x2 = s0.getReg .x2 + 18446744073709551536#64 := h2
-  have stR := symRun_sound cfReturn (CodeAt.sub hc 65 3 (by decide)) v (by change (0x20dc#64 &&& ~~~1#64 : Word) = _; decide) (by
+  have stR := symRun_sound cfReturn (CodeAt.sub hc 65 3 (by decide)) v (by change (0x20cc#64 &&& ~~~1#64 : Word) = _; decide) (by
     simp only [Result.obligs, cfReturn.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, vp, BitVec.add_assoc, BitVec.reduceAdd]
     lane_acc)
   let t := cfReturn.res.toState v
@@ -264,8 +264,8 @@ theorem coefsOf_lt : ∀ n X, ∀ x ∈ coefsOf n X, x < P_F
     · exact coefsOf_lt n _ x h
 
 theorem coefs_run {image : Image} {b p : Word} (hM : CodeAt image b mulmodC) (hc : CodeAt image p nativeCoefs) (hp : p = b + FIELD_coefs)
-    (addr : p = 0x1fd8#64) (spill : CodeAt image 0x2a84#64 treeSaveCode) (reload : CodeAt image 0x2194#64 ((leafStartCode.drop 3).take 10))
-    (shared : CodeAt image 0x2b28#64 treeSeedCode)
+    (addr : p = 0x1fc8#64) (spill : CodeAt image 0x2a50#64 treeSaveCode) (reload : CodeAt image 0x2184#64 ((leafStartCode.drop 3).take 10))
+    (shared : CodeAt image 0x2ae8#64 treeSeedCode)
     (s : MachineState) (hpc : s.pc = p) (seed : BitVec 128) (l tree g : Nat) (dst : Word) (hl : l < 4) (hg : g < nGrps l)
     (hdst : CBuf dst) (hsp : StackOK s 80) (hseed : SkSeedInMem s seed)
     (ha0 : s.getReg .x10 = BitVec.ofNat 64 l) (ha1 : s.getReg .x11 = BitVec.ofNat 64 tree) (ha2 : s.getReg .x12 = BitVec.ofNat 64 g)

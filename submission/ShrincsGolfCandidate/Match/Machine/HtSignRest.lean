@@ -24,7 +24,7 @@ def SparseHtSignSpecHyb : Prop :=
     s.pc = SG_PC_ht_sign → RodataAt s → MsTabs s → DigestInMem s gd → SkSeedInMem s seed → TopTreeAt s t3 → SparseCacheAt s t3 →
     (∀ l < 4, DpInMem s (dpA l) (htW l) (htV l)) → StackMS s 528 → VM_HI + 528 ≤ (s.getReg .x2).toNat → (s.getReg .x2).toNat ≤ RO_MS →
     s0.lf = gd.pos.leafAt 0 ^^^ 1 → InLeaf 0 s0.nd → NodeAt s ADDR_AUTH0 s0.nd → CoefAt s 0x6400#64 s0.coefs → WDigs s d0 (htL 0) →
-    (∀ c, d0.getD c 0 < htW 0) → NodeRegs s .x10 .x11 .x12 msg.1 → NodeRegs s .x13 .x14 .x15 msg.2 → InMerkle msg.1 → InMerkle msg.2 →
+    (∀ c, d0.getD c 0 < htW 0) → NR2 s .x10 .x11 msg.1 → NR2 s .x13 .x14 msg.2 → InMerkle msg.1 → InMerkle msg.2 →
     HybRun s (signLayers60S (againU fullUP) seed t3 gd.pos s0 d0 msg) (HS_CYC + HS_BL) (fun t r c =>
       Ret s t callerClob [(0x1000, 0x1060), (0x1070, 0x1090), (0x10a0, 0x10e0), (0x1260, 0x1310), (0x1360, 0x1378), (0x1600, 0x1780), (0x3600, 0x38d0), (0x1a20, 0x1a40),
         (slotA 47, slotA 133), (mnodeA gd.pos.uLog, mnodeA 37), (0x4000, 0x41a0), (0x5c00, 0x6328), (0x6400, 0x6728), (ADDR_UB, ADDR_UB + 0xb8), (0x100000, 0x110000), (MS_STATE, MS_TAB_END), stk s 528] ∧
@@ -268,7 +268,7 @@ theorem Sib.frame {rs : List (Nat × Nat)} {s t : MachineState} {up : Pre} (hF :
 /-! ### Hybrid specs for the parts of `ht_sign` -/
 
 def EntrySpecHyb : Prop := ∀ (s : MachineState) (F d : Nat) (msg : Node × Node), Fr F → VM_HI + 304 ≤ F → s.pc = SG_PC_ht_sign → s.getReg .x2 = BitVec.ofNat 64 (F + 224) → d ≤ 6 →
-  s.getMem (BitVec.ofNat 64 0x1118) = BitVec.ofNat 64 d → NodeRegs s .x10 .x11 .x12 msg.1 → NodeRegs s .x13 .x14 .x15 msg.2 →
+  s.getMem (BitVec.ofNat 64 0x1118) = BitVec.ofNat 64 d → NR2 s .x10 .x11 msg.1 → NR2 s .x13 .x14 msg.2 →
   ∃ t, ColdSteps s 28 28 t ∧ t.pc = hsP 28 ∧ t.getReg .x2 = BitVec.ofNat 64 F ∧ t.getReg .x20 = BitVec.ofNat 64 0 ∧ Sv s t F ∧ FM t F msg ∧ PT t F d ∧
     RegsPreserved [.x2, .x5, .x6, .x20] s t ∧ MemEqOutside [(F, F + 168)] s t
 

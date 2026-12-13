@@ -37,12 +37,12 @@ theorem block {i n : Nat} {r : Result} (b : symRun {} (cut i n) (pc i) 60 = some
 
 shrincs_block saveB := symRun {} (cut 11 3) (pc 11) 60
 shrincs_block checkB := symRun {} (cut 14 1) (pc 14) 60
-shrincs_block loadB := symRun {} (cut 15 6) (pc 15) 60
-shrincs_block clipB := symRun {} (cut 21 1) (pc 21) 60
-shrincs_block nextB := symRun {} (cut 22 2) (pc 22) 60
-shrincs_block jumpB := symRun {} (cut 25 1) (pc 25) 60
-shrincs_block popJump := symRun {} (cut 26 1) (pc 26) 60
-shrincs_block popB := symRun {} NAT_CODE_pad_pop 0x1eac#64 60
+shrincs_block loadB := symRun {} (cut 15 5) (pc 15) 60
+shrincs_block clipB := symRun {} (cut 20 1) (pc 20) 60
+shrincs_block nextB := symRun {} (cut 21 2) (pc 21) 60
+shrincs_block jumpB := symRun {} (cut 24 1) (pc 24) 60
+shrincs_block popJump := symRun {} (cut 25 1) (pc 25) 60
+shrincs_block popB := symRun {} NAT_CODE_pad_pop 0x1384#64 60
 shrincs_block startB := symRun {} (cut 4 7) (pc 4) 60
 shrincs_block pushB := symRun {} (cut 2 2) (pc 2) 60
 shrincs_block entryB := symRun {} (cut 0 2) (pc 0) 60
@@ -58,7 +58,7 @@ theorem saveRun {a : Nat} {x : Node} (hi : a + 24 ≤ 2^24) (al : a % 8 = 0)
   refine ⟨?_,?_,?_⟩ <;> exact av8 (by omega) (by omega)
 
 theorem checkRun {j : Nat} (h21 : s.getReg .x21 = 42#64) (hj : j ≤ 42) (hp : s.pc = pc 14) (hjReg : s.getReg .x20 = W j) :
-    ∃ t, Steps emuSignImage s 1 1 t ∧ t.pc = (if j = 42 then pc 26 else pc 15) ∧
+    ∃ t, Steps emuSignImage s 1 1 t ∧ t.pc = (if j = 42 then pc 25 else pc 15) ∧
       t.getReg .x21 = 42#64 ∧ Fr [.x5] [] s t := by
   refine ⟨_,block checkB (by decide) hp trivial,?_,h21,frR rfl rfl _⟩
   ev [checkB.res,hjReg,h21,W]
@@ -67,11 +67,11 @@ theorem checkRun {j : Nat} (h21 : s.getReg .x21 = 42#64) (hj : j ≤ 42) (hp : s
 theorem loadRun {j : Nat} (hj : j < 42) (hj8 : j % 8 = 0) (h8 : s.getReg .x8 = 3#64) (hm : F + 128 ≤ 2^24) (ha : F % 8 = 0)
     (hp : s.pc = pc 15) (sp : s.getReg .x2 = W F) (h5 : s.getReg .x21 = 42#64)
     (hjReg : s.getReg .x20 = W j) :
-    ∃ t, Steps emuSignImage s 6 6 t ∧ t.pc = (if 42-j < 8 then pc 22 else pc 21) ∧
+    ∃ t, Steps emuSignImage s 5 5 t ∧ t.pc = (if 42-j < 8 then pc 21 else pc 20) ∧
       t.getReg .x13 = s.getMem (W (F+112)) ∧ t.getReg .x14 = 0#64 ∧
-      t.getReg .x15 = W j ∧ t.getReg .x16 = W (42-j) ∧ t.getReg .x17 = 0#64 ∧
-      Fr [.x6,.x13,.x14,.x15,.x16,.x17] [] s t := by
-  refine ⟨_,block loadB (by decide) hp ?_,?_,?_,rfl,?_,?_,rfl,frR rfl rfl _⟩
+      t.getReg .x15 = W j ∧ t.getReg .x16 = W (42-j) ∧
+      Fr [.x6,.x13,.x14,.x15,.x16] [] s t := by
+  refine ⟨_,block loadB (by decide) hp ?_,?_,?_,rfl,?_,?_,frR rfl rfl _⟩
   · ev [loadB.res,sp,W,bv_ofNat_add]; exact av8 (by omega) (by omega)
   · ev [loadB.res,h5,hjReg,h8,W]
     rcases (show j = 0 ∨ j = 8 ∨ j = 16 ∨ j = 24 ∨ j = 32 ∨ j = 40 by omega) with rfl|rfl|rfl|rfl|rfl|rfl <;> decide
@@ -79,25 +79,25 @@ theorem loadRun {j : Nat} (hj : j < 42) (hj8 : j % 8 = 0) (h8 : s.getReg .x8 = 3
   · ev [loadB.res,hjReg,BitVec.add_zero]
   · ev [loadB.res,h5,hjReg,W]; apply BitVec.eq_of_toNat_eq; simp; omega
 
-theorem clipRun {j : Nat} (hp : s.pc = (if j < 8 then pc 22 else pc 21))
+theorem clipRun {j : Nat} (hp : s.pc = (if j < 8 then pc 21 else pc 20))
     (h16 : s.getReg .x16 = W j) :
-    ∃ t n, n ≤ 1 ∧ Steps emuSignImage s n n t ∧ t.pc = pc 22 ∧ t.getReg .x16 = W (min 8 j) ∧ Fr [.x16] [] s t := by
+    ∃ t n, n ≤ 1 ∧ Steps emuSignImage s n n t ∧ t.pc = pc 21 ∧ t.getReg .x16 = W (min 8 j) ∧ Fr [.x16] [] s t := by
   split_ifs at hp with h
   · exact ⟨s,0,by decide,Steps.refl _,hp,by rwa [Nat.min_eq_right (by omega)],Fr.refl ..⟩
   · exact ⟨_,1,le_rfl,block clipB (by decide) hp trivial,rfl,by rw [Nat.min_eq_left (by omega)]; rfl,frR rfl rfl _⟩
 
-theorem nextRun {a j n : Nat} (hp : s.pc = pc 22) (h19 : s.getReg .x19 = W a)
+theorem nextRun {a j n : Nat} (hp : s.pc = pc 21) (h19 : s.getReg .x19 = W a)
     (hjReg : s.getReg .x20 = W j) (h16 : s.getReg .x16 = W n) :
-    ∃ t, Steps emuSignImage s 2 2 t ∧ t.pc = pc 24 ∧ t.getReg .x19 = W (a + 32) ∧
+    ∃ t, Steps emuSignImage s 2 2 t ∧ t.pc = pc 23 ∧ t.getReg .x19 = W (a + 32) ∧
       t.getReg .x20 = W (j+n) ∧ Fr [.x19,.x20] [] s t := by
   refine ⟨_,block nextB (by decide) hp trivial,rfl,?_,?_,frR rfl rfl _⟩ <;>
     ev [nextB.res,h19,hjReg,h16,W,bv_ofNat_add]
 
-theorem jumpRun (hp : s.pc = pc 25) :
+theorem jumpRun (hp : s.pc = pc 24) :
     ∃ t, Steps emuSignImage s 1 1 t ∧ t.pc = pc 11 ∧ Fr [] [] s t :=
   ⟨_,block jumpB (by decide) hp trivial,rfl,frR rfl rfl _⟩
 
-theorem popCore (hp : s.pc = 0x1eac#64) (hm : F + 128 ≤ 2^24) (ha : F % 8 = 0) (sp : s.getReg .x2 = W F) :
+theorem popCore (hp : s.pc = 0x1384#64) (hm : F + 128 ≤ 2^24) (ha : F % 8 = 0) (sp : s.getReg .x2 = W F) :
     ∃ t, Steps emuSignImage s 4 4 t ∧ t.pc = s.getMem (W (F+104)) &&& ~~~1#64 ∧
       t.getReg .x19 = 0#64 ∧ t.getReg .x20 = 22#64 ∧ Fr [.x1,.x19,.x20] [] s t := by
   refine ⟨_,symRun_sound popB codeAt_NAT_pad_pop s hp ?_,?_,rfl,rfl,frR rfl rfl _⟩
@@ -105,7 +105,7 @@ theorem popCore (hp : s.pc = 0x1eac#64) (hm : F + 128 ≤ 2^24) (ha : F % 8 = 0)
     exact av8 (by omega) (by omega)
   all_goals ev [popB.res,sp,W,bv_ofNat_add,BitVec.add_zero] <;> rfl
 
-theorem popRun (hp : s.pc = pc 26) (hm : F + 128 ≤ 2^24) (ha : F % 8 = 0) (sp : s.getReg .x2 = W F) :
+theorem popRun (hp : s.pc = pc 25) (hm : F + 128 ≤ 2^24) (ha : F % 8 = 0) (sp : s.getReg .x2 = W F) :
     ∃ t, Steps emuSignImage s 5 5 t ∧ t.pc = s.getMem (W (F+104)) &&& ~~~1#64 ∧
       t.getReg .x19 = 0#64 ∧ t.getReg .x20 = 22#64 ∧ Fr [.x1,.x19,.x20] [] s t := by
   let v := popJump.res.toState s
@@ -215,11 +215,12 @@ structure Ready (F lf i : Nat) (s : MachineState) (es : List Node) (k j : Nat)
   fr : Fr cl (changes F lf i) s t
   len : xs.length = k
   slots : ∀ n < k, Nd t (addr lf i n) (xs.getD n 0)
+  a7 : j = 0 → t.getReg .x17 = 0#64
 
 variable {j n : Nat} {xs es : List Node} {x : Node}
 theorem writeSlot (h : Context F lf i) (hk : k < 7) (hj : j ≤ 42)
     (I : Ready F lf i s es k j xs u x) :
-    ∃ t, Steps emuSignImage u 4 4 t ∧ t.pc = (if j = 42 then pc 26 else pc 15) ∧
+    ∃ t, Steps emuSignImage u 4 4 t ∧ t.pc = (if j = 42 then pc 25 else pc 15) ∧
       t.getReg .x21 = 42#64 ∧ Fr [.x5] [(addr lf i k,addr lf i k + 24)] u t ∧
       ∀ m < k+1, Nd t (addr lf i m) ((xs ++ [x]).getD m 0) := by
   obtain ⟨hi,al,_,_⟩ := h.atSlot hk
@@ -238,24 +239,25 @@ theorem writeSlot (h : Context F lf i) (hk : k < 7) (hj : j ≤ 42)
 theorem prepare {a : Nat} (h : Context F lf i) (hj : j < 42) (hj8 : j % 8 = 0) (h8 : u.getReg .x8 = 3#64) (hn : n = min 8 (42-j))
     (p : u.pc = pc 15) (sp : u.getReg .x2 = W F) (z : u.getReg .x21 = 42#64)
     (pos : u.getReg .x19 = W a) (ht : u.getReg .x20 = W j)
-    (hdr : u.getMem (W (F+112)) = headWord lf i) (nd : NodeRegs u .x10 .x11 .x12 x) :
-    ∃ t d, d ≤ 10 ∧ Steps emuSignImage u d d t ∧ t.pc = pc 24 ∧ t.getReg .x19 = W (a+32) ∧
-      t.getReg .x20 = W (j+n) ∧ ChainArgs t 3 0 lf i j n x ∧ Fr cl [] u t := by
+    (hdr : u.getMem (W (F+112)) = headWord lf i) (nd : NodeRegs u .x10 .x11 .x12 x)
+    (a7 : j = 0 → u.getReg .x17 = 0#64) :
+    ∃ t d, d ≤ 10 ∧ Steps emuSignImage u d d t ∧ t.pc = pc 23 ∧ t.getReg .x19 = W (a+32) ∧
+      t.getReg .x20 = W (j+n) ∧ SharedSign.ChainArgsW t 3 0 lf i j n x ∧ Fr cl [] u t := by
   subst n
-  obtain ⟨v,b,q,v13,v14,v15,v16,v17,f⟩ := loadRun hj hj8 h8 h.hi h.align p sp z ht
+  obtain ⟨v,b,q,v13,v14,v15,v16,f⟩ := loadRun hj hj8 h8 h.hi h.align p sp z ht
   obtain ⟨w,d,hd,c,r,w16,g⟩ := clipRun q v16
-  have fg : Fr [.x6,.x13,.x14,.x15,.x16,.x17] [] u w :=
+  have fg : Fr [.x6,.x13,.x14,.x15,.x16] [] u w :=
     f.trans (g.weaken (by decide) (FtsOwn.Sub.refl _))
   obtain ⟨t,e,y,t19,endReg,l⟩ := nextRun r ((fg.1 _ (by decide)).trans pos) ((fg.1 _ (by decide)).trans ht) w16
   have gl : RegsPreserved [.x16,.x19,.x20] v t := g.1.trans l.1 (by decide) (by decide)
-  have all : Fr [.x6,.x13,.x14,.x15,.x16,.x17,.x19,.x20] [] u t :=
+  have all : Fr [.x6,.x13,.x14,.x15,.x16,.x19,.x20] [] u t :=
     (fg.weaken (by decide) (FtsOwn.Sub.refl _)).trans (l.weaken (by decide) (FtsOwn.Sub.refl _))
   refine ⟨_,_,?_,(b.trans c).trans e,y,t19,endReg,?_,all.weaken (by decide) (FtsOwn.Sub.refl _)⟩
   · omega
   · exact ⟨⟨(all.1 _ (by decide)).trans nd.1,(all.1 _ (by decide)).trans nd.2.1,
       (all.1 _ (by decide)).trans nd.2.2⟩,(gl _ (by decide)).trans (v13.trans hdr),
       (gl _ (by decide)).trans v14,(gl _ (by decide)).trans v15,(l.1 _ (by decide)).trans w16,
-      (gl _ (by decide)).trans v17⟩
+      fun h0 => (all.1 _ (by decide)).trans (a7 h0)⟩
 
 theorem slotFrame (_h : Context F lf i) (hk : k < 7)
     (f : Fr [.x5] [(addr lf i k,addr lf i k + 24)] u v) : Fr cl (changes F lf i) u v := by
@@ -277,14 +279,15 @@ theorem cycle {r a b : Nat} (h : Context F lf i) (hk : k < 6) (hj : j < 42) (hn 
     ((f.1 _ (by decide)).trans I.cursor) ((f.1 _ (by decide)).trans I.height)
     ((vf _ (by decide)).trans I.hdr) ⟨(f.1 _ (by decide)).trans I.nd.1,
       (f.1 _ (by decide)).trans I.nd.2.1,(f.1 _ (by decide)).trans I.nd.2.2⟩
+    (fun h0 => (f.1 _ (by decide)).trans (I.a7 h0))
   have P := (I.pre.keep (by decide) (f.1 _ (by decide)) f.2 (by simp; omega)).keep
     (by decide) (g.1 _ (by decide)) g.2 (by simp)
   have entry := TreeT.directEntry SparseAt.calls.2 w pw 0
-  have run := TreeT.chainCall (off := 0xed4#64) treeAt_SG w entry 3 0 lf i j n x es rt
+  have run := TreeT.chainCall (off := 0xe7c#64) treeAt_SG w entry 3 0 lf i j n x es rt
     (by decide) h.ch (by change _ ≤ 42; omega) P args.node args.hdr args.tree args.st args.n args.z
   have hab : a ≤ b := by rcases rt with q|q|q <;> omega
   have step : Run w (TreeT.runM 3 0 lf i es j n x) (r+b*n) n (fun t res =>
-      t.pc = pc 25 ∧ NodeRegs t .x10 .x11 .x12 res ∧ Fr callerClob scratch w t ∧
+      t.pc = pc 24 ∧ NodeRegs t .x10 .x11 .x12 res ∧ Fr callerClob scratch w t ∧
       (foldA 3 ≤ i → PairBlk t 3 0 es)) := by
     refine SimRun.conseq run (by have := Nat.mul_le_mul_right n hab; omega) ?_
     rintro t res c ⟨pt,nd,fr,mem,pair,cost⟩ _
@@ -306,7 +309,7 @@ theorem cycle {r a b : Nat} (h : Context F lf i) (hk : k < 6) (hj : j < 42) (hn 
     by rw [uf 104 (by decide), I.ra],(uf _ (by decide)).trans I.hdr,(m.1 _ (by decide)).trans ((l.1 _ (by decide)).trans ((g.1 _ (by decide)).trans ((f.1 _ (by decide)).trans I.width))),
     ?_,(m.1 _ (by decide)).trans ((l.1 _ (by decide)).trans nextReg),
     ⟨(m.1 _ (by decide)).trans nd.1,(m.1 _ (by decide)).trans nd.2.1,(m.1 _ (by decide)).trans nd.2.2⟩,
-    ?_,fun _ => ends,?_,by simp [I.len],fun o' ho => ?_⟩
+    ?_,fun _ => ends,?_,by simp [I.len],fun o' ho => ?_,fun h0 => absurd h0 (by omega)⟩
   · rw [m.1 _ (by decide),l.1 _ (by decide),w19,show addr lf i k + 32 = addr lf i (k+1) by unfold addr; omega]
   · intro hi
     obtain ⟨len,val⟩ := P hi
@@ -347,7 +350,7 @@ variable {es : List Node} {x : Node}
 
 theorem enter (h : Context F lf i) (hp : s.pc = NAT_PC_ht_leaf + 0x114#64)
     (sp : s.getReg .x2 = W F) (h8 : s.getReg .x8 = 3#64) (h18 : s.getReg .x18 = W lf) (h20 : s.getReg .x20 = W 22) (h21 : s.getReg .x21 = 42#64)
-    (h27 : s.getReg .x27 = W i) (h13 : s.getReg .x13 = headWord lf i)
+    (h27 : s.getReg .x27 = W i) (h13 : s.getReg .x13 = headWord lf i) (h17 : s.getReg .x17 = 0#64)
     (nd : NodeRegs s .x10 .x11 .x12 x) (pre : TreeT.FoldPre s 3 0 i es) :
     ∃ t, Steps emuSignImage s 12 18 t ∧ Ready F lf i s es 0 0 [] t x := by
   obtain ⟨v,a,p,ra,f⟩ := entryRun hp h8
@@ -360,7 +363,8 @@ theorem enter (h : Context F lf i) (hp : s.pc = NAT_PC_ht_leaf + 0x114#64)
   refine ⟨t,(a.trans b).trans c,r,(st.1 _ (by decide)).trans sp,?_,?_,?_,pos,j,
     ⟨(st.1 _ (by decide)).trans nd.1,(st.1 _ (by decide)).trans nd.2.1,(st.1 _ (by decide)).trans nd.2.2⟩,
     pre.keep (by decide) (st.1 _ (by decide)) st.2 (by have := h.lo; simp; omega),
-    fun k => absurd rfl k,st.weaken (by decide) ?_,rfl,fun _ hn => absurd hn (by omega)⟩
+    fun k => absurd rfl k,st.weaken (by decide) ?_,rfl,fun _ hn => absurd hn (by omega),
+    fun _ => (st.1 _ (by decide)).trans h17⟩
   · rw [l.2 _ (by simp),b1,ra]
   · rw [l.2 _ (by simp),b2,f.1 _ (by decide),h13]
   · exact (st.1 _ (by decide)).trans h21
@@ -405,9 +409,10 @@ theorem finish {xs : List Node} (h20 : s.getReg .x20 = W 22) (h : Context F lf i
 theorem saveM_run {r a b : Nat} (h : Context F lf i) (hp : s.pc = NAT_PC_ht_leaf + 0x114#64)
     (sp : s.getReg .x2 = W F) (h8 : s.getReg .x8 = 3#64) (h18 : s.getReg .x18 = W lf) (h20 : s.getReg .x20 = W 22) (h21 : s.getReg .x21 = 42#64)
     (h19 : s.getReg .x19 = 0#64) (h27 : s.getReg .x27 = W i) (h13 : s.getReg .x13 = headWord lf i)
+    (h17 : s.getReg .x17 = 0#64)
     (nd : NodeRegs s .x10 .x11 .x12 x) (pre : TreeT.FoldPre s 3 0 i es) (rt : TreeT.Rt 3 i r a b) :
     Run s (Sparse.saveM (TreeT.runM 3 0 lf i es) x) (117 + 6*r + b*42) 42 (Done F lf i s es) := by
-  obtain ⟨t,z,I⟩ := enter h hp sp h8 h18 h20 h21 h27 h13 nd pre
+  obtain ⟨t,z,I⟩ := enter h hp sp h8 h18 h20 h21 h27 h13 h17 nd pre
   let c := r + b*8 + 15
   let d := r + b*2 + 15
   have eq : 117 + 6*r + b*42 = 18 + (c + (c + (c + (c + (c + (d + 9)))))) := by unfold c d; omega
@@ -499,10 +504,10 @@ theorem sparseChain {F lf : Nat} {cb : Word} {c : Nat} (cs : List Nat) (es : Lis
   have P4 : FoldPre s4 3 0 c es := hP.keep hl (R4 _ (by decide)) M4 (by simp only [List.forall_mem_singleton]; omega)
 
   rw [if_pos rfl] at p4
-  obtain ⟨s5,a5,p5,r5,m5,_,_,_,_⟩ := lfG_spec hT s4 p4 (h.keep R4)
+  obtain ⟨s5,a5,p5,r5,m5,_,_,_,x17⟩ := lfG_spec hT s4 p4 (h.keep R4)
   have R5 : RegsPreserved callerClob s s5 := R4.trans r5 (fun _ h => h) (by decide)
   have H := h.keep R5
-  have run := SparsePad.saveM_run C p5 H.r2 H.r8 H.r18 H.r20 H.r21 H.r19 H.r27 ((r5 _ (by decide)).trans v4)
+  have run := SparsePad.saveM_run C p5 H.r2 H.r8 H.r18 H.r20 H.r21 H.r19 H.r27 ((r5 _ (by decide)).trans v4) x17
     ⟨(r5 _ (by decide)).trans V4.1,(r5 _ (by decide)).trans V4.2.1,(r5 _ (by decide)).trans V4.2.2⟩
     (P4.keep (rs := []) hl (r5 _ (by decide)) (fun a _ => m5 a) (by simp)) hR
   refine (SimRun.steps_then (A4.trans a5) run).conseq (by omega) ?_

@@ -584,8 +584,8 @@ theorem att_run (P0 : Pre0SpecHyb) (HS : SparseHtSignSpecHyb) (s : MachineState)
   have r5 : RegsPreserved [.x1] u4 (t158.res.toState (t157.res.toState u4)) :=
     (SymState.regsPreserved rfl u4 _ : RegsPreserved [.x1] u4 (t157.res.toState u4)).trans (SymState.regsPreserved rfl _ _ : RegsPreserved [.x1] _ (t158.res.toState (t157.res.toState u4))) (fun _ h => h) (fun _ h => h)
   have m5 : ∀ a, (t158.res.toState (t157.res.toState u4)).getMem a = u4.getMem a := fun a => rfl
-  have nL5 : NodeRegs (t158.res.toState (t157.res.toState u4)) .x10 .x11 .x12 f.top.1 := nL
-  have nR5 : NodeRegs (t158.res.toState (t157.res.toState u4)) .x13 .x14 .x15 f.top.2 := nR
+  have nL5 : NR2 (t158.res.toState (t157.res.toState u4)) .x10 .x11 f.top.1 := nL
+  have nR5 : NR2 (t158.res.toState (t157.res.toState u4)) .x13 .x14 f.top.2 := nR
   have hN5 : NodeAt (t158.res.toState (t157.res.toState u4)) ADDR_AUTH0 s0.nd := hN
   have wd5 : WDigs (t158.res.toState (t157.res.toState u4)) d0 (htL 0) := wd
   replace p5 : (t158.res.toState (t157.res.toState u4)).pc = SG_PC_ht_sign := rfl

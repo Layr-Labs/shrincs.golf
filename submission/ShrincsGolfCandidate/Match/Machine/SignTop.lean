@@ -13,7 +13,7 @@ import ShrincsGolfCandidate.Match.Machine.HtSignPath
 import ShrincsGolfCandidate.Match.Machine.Pack
 import ShrincsGolfCandidate.Match.Machine.UOne
 
-/-! # The whole run of sign under the Hybrid VM v2.5d (`emuSignImage`, `13,553 B`) -/
+/-! # The whole run of sign under the Hybrid VM v2.5d (`emuSignImage`, `13,549 B`) -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.SgTop
 
@@ -1195,7 +1195,7 @@ private theorem emu_sign_cyc_lim :
     5_000_000 + (600000 + SgTop.MAIN_CYC (130 * trBl 3 + (trCyc 3 + msCyc 3)) (SgTop.LOOP_CYC M_FTS 0)) + 24 + 1 < CYCLE_LIMIT := by
   decide +kernel
 
-/-- Submission images with Hybrid VM v2.5d `emuSignImage` (`13,553 B`). -/
+/-- Submission images with Hybrid VM v2.5d `emuSignImage` (`13,549 B`). -/
 def emuImages69 : Program → Image
   | .keygen => images69 .keygen
   | .sign   => SgVm.emuSignImage

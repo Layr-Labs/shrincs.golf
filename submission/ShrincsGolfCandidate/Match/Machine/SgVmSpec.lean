@@ -4,10 +4,10 @@ import ShrincsGolfCandidate.Match.Machine.ImgSign
 # Hybrid RV64IM VM v2.5d for `sign` (`SgVmSpec.lean`)
 
 C4-Aligned Hybrid VM v2.5d (`vmSgCode`, 202 words = 808 B) + native hot routines
-(`natSgCode`, 2306 words = 9224 B, with `0x1328..0x2498`, `0x2544..0x25c4`,
+(`natSgCode`, 2305 words = 9220 B, with `0x1328..0x2498`, `0x2544..0x25c4`,
 and `0x2a8c..0x3224` at identical PCs to `signImage`!) + biased-LZ/SKIP/canonical-Huffman
-bitstream (`2816 B` padded) + `sgData` (`657 B`) = `13505 B` total
-(relocated to `VM_LO = 0xfd0000`, `VM_HI = 0xfe0000`, saving -7007 B off PR #841).
+bitstream (`2816 B` padded) + `sgData` (`657 B`) = `13501 B` total
+(relocated to `VM_LO = 0xfd0000`, `VM_HI = 0xfe0000`, saving -7011 B off PR #841).
 -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.SgVm
@@ -330,9 +330,9 @@ def natSgCode : List (BitVec 32) := [
   0xdc5ff0ef#32, 0x00acb023#32, 0x00bcb423#32, 0x00ccb823#32, 0x060d8513#32, 0x0a0d8593#32, 0x00100613#32, 0xda9ff0ef#32,
   0x02acb023#32, 0x02bcb423#32, 0x02ccb823#32, 0x0c0d8513#32, 0x0e0d8593#32, 0x00200613#32, 0xd8dff0ef#32, 0x04acb023#32,
   0x04bcb423#32, 0x04ccb823#32, 0x100c8c93#32, 0x001a0a13#32, 0xed5a68e3#32, 0x00013c03#32, 0x04813c83#32, 0x05013d03#32,
-  0x05813d83#32, 0x06010113#32, 0x00000a13#32, 0x859ff06f#32, 0x018b82b3#32, 0x00243313#32, 0x00030463#32, 0xd58ff06f#32,
-  0x00829293#32, 0x0064d313#32, 0x00531313#32, 0x006282b3#32, 0x000b0337#32, 0x006282b3#32, 0x0002b503#32, 0x0082b583#32,
-  0x0102b603#32, 0xd74ff06f#32
+  0x05813d83#32, 0x06010113#32, 0x00000a13#32, 0x859ff06f#32, 0x018b82b3#32, 0x00243313#32, 0xd4031e63#32, 0x00829293#32,
+  0x0064d313#32, 0x00531313#32, 0x006282b3#32, 0x000b0337#32, 0x006282b3#32, 0x0002b503#32, 0x0082b583#32, 0x0102b603#32,
+  0xd78ff06f#32
 ]
 
 def emuSgCode : List (BitVec 32) := vmSgCode ++ natSgCode
@@ -487,7 +487,7 @@ def vmSgData : List Byte := [
 
 def emuSignImage : Image := ⟨emuSgCode, vmSgData⟩
 
-theorem emuSign_byteSize : emuSignImage.byteSize = 13505 := by decide +kernel
+theorem emuSign_byteSize : emuSignImage.byteSize = 13501 := by decide +kernel
 theorem emuSign_dataBase : dataBase emuSignImage = 0xfff260 := by decide +kernel
 theorem vmSgData_tail : vmSgData.drop 2816 = sgData := by decide +kernel
 theorem vmSgData_len : vmSgData.length = 3473 := by decide +kernel
@@ -783,9 +783,9 @@ def NAT_CODE_sg_sm : List (BitVec 32) := [
   0x00000613#32, 0xdc5ff0ef#32, 0x00acb023#32, 0x00bcb423#32, 0x00ccb823#32, 0x060d8513#32, 0x0a0d8593#32, 0x00100613#32,
   0xda9ff0ef#32, 0x02acb023#32, 0x02bcb423#32, 0x02ccb823#32, 0x0c0d8513#32, 0x0e0d8593#32, 0x00200613#32, 0xd8dff0ef#32,
   0x04acb023#32, 0x04bcb423#32, 0x04ccb823#32, 0x100c8c93#32, 0x001a0a13#32, 0xed5a68e3#32, 0x00013c03#32, 0x04813c83#32,
-  0x05013d03#32, 0x05813d83#32, 0x06010113#32, 0x00000a13#32, 0x859ff06f#32, 0x018b82b3#32, 0x00243313#32, 0x00030463#32,
-  0xd58ff06f#32, 0x00829293#32, 0x0064d313#32, 0x00531313#32, 0x006282b3#32, 0x000b0337#32, 0x006282b3#32, 0x0002b503#32,
-  0x0082b583#32, 0x0102b603#32, 0xd74ff06f#32
+  0x05013d03#32, 0x05813d83#32, 0x06010113#32, 0x00000a13#32, 0x859ff06f#32, 0x018b82b3#32, 0x00243313#32, 0xd4031e63#32,
+  0x00829293#32, 0x0064d313#32, 0x00531313#32, 0x006282b3#32, 0x000b0337#32, 0x006282b3#32, 0x0002b503#32, 0x0082b583#32,
+  0x0102b603#32, 0xd78ff06f#32
 ]
 
 def sgUopsOpt : List (Option (BitVec 64)) := [
@@ -2167,7 +2167,7 @@ theorem codeAt_NAT_fold_go : CodeAt emuSignImage NAT_PC_fold_go NAT_CODE_fold_go
 
 theorem codeAt_NAT_sg_sm : CodeAt emuSignImage NAT_PC_sg_sm NAT_CODE_sg_sm := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (emuSignImage.code.drop 2265).take 243 = NAT_CODE_sg_sm := by decide +kernel
-  exact h ▸ List.take_prefix 243 (emuSignImage.code.drop 2265)
+  have h : (emuSignImage.code.drop 2265).take 242 = NAT_CODE_sg_sm := by decide +kernel
+  exact h ▸ List.take_prefix 242 (emuSignImage.code.drop 2265)
 
 end ShrincsGolfCandidate.S2769.Machine.SgVm

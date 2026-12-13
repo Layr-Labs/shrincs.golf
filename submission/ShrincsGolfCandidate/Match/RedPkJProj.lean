@@ -385,7 +385,7 @@ end
 /-! ### The detached game -/
 
 /-- The forger with the verifier after it, for the key `w`. -/
-noncomputable abbrev prog (adv : Adversary Sizes69) (w : Plant) : OracleComp FSpec Unit := withVerify adv (pkRootOf (w.rt))
+noncomputable abbrev prog (adv : Adversary Sizes69) (w : Plant) : OracleComp FSpec Unit := withVerify adv w.pk
 
 /-- **The detached game on tables.** -/
 theorem det_law (w : Plant) (pm : MsgTab) (raw : CtrTab) (Q : ℕ) (adv : Adversary Sizes69) (D : Finset Query) (hD : footprint (detGame w pm raw Q adv) ⊆ D)

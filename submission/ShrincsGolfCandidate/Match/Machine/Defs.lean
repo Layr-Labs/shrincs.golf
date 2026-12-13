@@ -75,13 +75,13 @@ def digestRange : List (Nat × Nat) := [(0x10e0, 0x1120), (0x1400, 0x1578)]
 /-! ### Ideal pieces that single routines compute -/
 
 /-- Verify layers `l, ..., l + n`; the result is the public key that the last one gives. -/
-def layersM (p : HTPos) (sg : ParsedSig) (authTop : Nat) : Nat → Nat → Node × Node → OracleComp HashSpec (Option PublicKey)
+def layersM (p : HTPos) (sg : ParsedSig) (pkSum authTop : Nat) : Nat → Nat → Node × Node → OracleComp HashSpec (Option PublicKey)
   | n, l, msg => do
-    match ← verifyLayerM p sg authTop l msg with
+    match ← verifyLayerM p sg pkSum authTop l msg with
     | none => pure none
     | some (m, pk) => match n with
       | 0 => pure (some pk)
-      | n' + 1 => layersM p sg authTop n' (l + 1) m
+      | n' + 1 => layersM p sg pkSum authTop n' (l + 1) m
 
 /-- Verification after the signature is parsed. -/
 def verifyParsedM (pk : PublicKey) (msg : Message) (sg : ParsedSig) : OracleComp HashSpec Bool := do
@@ -94,27 +94,67 @@ def verifyParsedM (pk : PublicKey) (msg : Message) (sg : ParsedSig) : OracleComp
       if !padOK gd.pos sg then pure false
       else do
         let m0 ← ftsVerifyM gd sg
-        let o ← layersM gd.pos sg authTop 3 0 m0
+        let o ← layersM gd.pos sg (pkUnpackSum pk) authTop 3 0 m0
         pure (match o with | none => false | some k => k == pk)
 
-theorem verifyIdeal_eq (pk : PublicKey) (msg : Message) (sig : Sig) :
-    verifyIdeal pk msg sig = match decodeSig sig with | none => pure false | some sg => verifyParsedM pk msg sg := by
-  unfold verifyIdeal
-  cases decodeSig sig with
+private theorem verifyBody_eq_parsed
+    (dec : Option ParsedSig) (qMsg : ParsedSig → Query)
+    (decH : BitVec 256 → Option (GoodDigest × Nat)) (join : ParsedSig → Nat → Option Nat)
+    (pad : GoodDigest → ParsedSig → Bool)
+    (fts : GoodDigest → ParsedSig → OracleComp HashSpec (Node × Node))
+    (lay : GoodDigest → ParsedSig → Nat → Nat → Node × Node → OracleComp HashSpec (Option ((Node × Node) × PublicKey)))
+    (pk : PublicKey)
+    (lays : GoodDigest → ParsedSig → Nat → Node × Node → OracleComp HashSpec (Option PublicKey))
+    (hl : ∀ gd sg authTop m0,
+      (do
+        match ← lay gd sg authTop 0 m0 with
+        | none => pure false
+        | some (m1, _) => match ← lay gd sg authTop 1 m1 with
+          | none => pure false
+          | some (m2, _) => match ← lay gd sg authTop 2 m2 with
+            | none => pure false
+            | some (m3, _) => match ← lay gd sg authTop 3 m3 with
+              | none => pure false
+              | some (_, pk') => pure (pk' == pk)) =
+      (do let o ← lays gd sg authTop m0; pure (match o with | none => false | some k => k == pk))) :
+    verifyBody dec qMsg decH join pad fts lay pk =
+      (match dec with
+      | none => pure false
+      | some sg => do
+        let a ← hQuery (qMsg sg)
+        match decH a with
+        | none => pure false
+        | some (gd, carry) => match join sg carry with
+          | none => pure false
+          | some authTop =>
+            if !pad gd sg then pure false
+            else do
+              let m0 ← fts gd sg
+              let o ← lays gd sg authTop m0
+              pure (match o with | none => false | some k => k == pk)) := by
+  unfold verifyBody
+  cases dec with
   | none => rfl
   | some sg =>
-    simp only [verifyParsedM]
     refine bind_congr fun a => ?_
-    rcases decodeHMsg a with _ | ⟨gd, carry⟩
+    rcases decH a with _ | ⟨gd, carry⟩
     · rfl
     simp only
-    cases authTopJoin sg.authTopRem carry with
+    cases join sg carry with
     | none => rfl
     | some authTop =>
       simp only
       split_ifs
       · rfl
-      refine bind_congr fun m0 => ?_
+      exact bind_congr fun m0 => hl gd sg authTop m0
+
+theorem verifyIdeal_eq (pk : PublicKey) (msg : Message) (sig : Sig) :
+    verifyIdeal pk msg sig = match decodeSig sig with | none => pure false | some sg => verifyParsedM pk msg sg := by
+  exact verifyBody_eq_parsed (decodeSig sig) (fun sg => wireHMsg (widen sg.r) msg) decodeHMsg
+    (fun sg c => authTopJoin sg.authTopRem c) (fun gd sg => padOK gd.pos sg)
+    ftsVerifyM (fun gd sg authTop l m => verifyLayerM gd.pos sg (pkUnpackSum pk) authTop l m) pk
+    (fun gd sg authTop m0 => layersM gd.pos sg (pkUnpackSum pk) authTop 3 0 m0)
+    fun gd sg authTop m0 => by
       simp only [layersM, bind_assoc]
       refine bind_congr fun x0 => ?_
       rcases x0 with _ | ⟨m1, r1⟩ <;> simp only [pure_bind, bind_assoc]

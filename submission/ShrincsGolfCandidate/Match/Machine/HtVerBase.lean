@@ -7,6 +7,7 @@ import ShrincsGolfCandidate.Match.Machine.TreeLeafPos
 import ShrincsGolfCandidate.Match.Machine.LeafMathSpecs
 import ShrincsGolfCandidate.Match.Machine.Hash
 import ShrincsGolfCandidate.Match.BudCode
+import ShrincsGolfCandidate.Match.Machine.FoldSpec
 
 /-! # `ht_verify`: frame, layer registers, small steps -/
 
@@ -24,8 +25,8 @@ set_option maxRecDepth 8000
 
 /-! ### Code -/
 
-/-- Indices from tree w's verifier, with the three inserted radix instructions. -/
-def slIdx (i : Nat) : Nat := if i ≤ 67 then i else if i ≤ 77 then i + 3 else if i ≤ 121 then i + 20 else if i ≤ 125 then i + 17 else i + 37
+/-- Indices into compact 208-word `CODE_ht_verify` (all 4 layers doubled: 3w `radCheck` at `[67..69]`, 18w doubled tail at `[139..156]`). -/
+def slIdx (i : Nat) : Nat := if i ≤ 77 then i else if i ≤ 121 then i + 17 else if i ≤ 125 then i + 14 else i + 31
 def sl (i n : Nat) : List (BitVec 32) := (CODE_ht_verify.drop (slIdx i)).take n
 /-- Address of instruction `i`. -/
 abbrev pcv (i : Nat) : Word := BitVec.ofNat 64 (VF_PC_ht_verify.toNat + 4 * slIdx i)
@@ -34,20 +35,22 @@ theorem pcv_eq (i : Nat) : pcv i = VF_PC_ht_verify + BitVec.ofNat 64 (4 * slIdx 
   simpa only [pcv, BitVec.ofNat_toNat, BitVec.setWidth_eq] using (bv_ofNat_add VF_PC_ht_verify.toNat (4 * slIdx i)).symm
 
 theorem code_sl (i n : Nat) (h : i + n ≤ 177) : CodeAt verifyImage (pcv i) (sl i n) := by
-  have hlen : CODE_ht_verify.length = 214 := by decide +kernel
+  have hlen : CODE_ht_verify.length = 208 := by decide +kernel
   have h1 := CodeAt.sub codeAt_VF_ht_verify (slIdx i) n (by unfold slIdx; repeat (first | split | omega))
   simpa only [sl, pcv_eq] using h1
 
 set_option maxRecDepth 20000 in
 theorem codeAt_VF_divmod_144_nhtx : CodeAt verifyImage VF_PC_divmod_144_nhtx (CODE_divmod_144_nhtx.take 24) := by
   have h := CodeAt.sub codeAt_VF_ht_verify 28 24 (by decide)
-  rw [show (CODE_ht_verify.drop 28).take 24 = CODE_divmod_144_nhtx.take 24 by decide +kernel] at h
+  rw [show VF_PC_ht_verify + BitVec.ofNat 64 (4 * 28) = VF_PC_divmod_144_nhtx by decide,
+    show (CODE_ht_verify.drop 28).take 24 = CODE_divmod_144_nhtx.take 24 by decide +kernel] at h
   exact h
 
 set_option maxRecDepth 20000 in
 theorem codeAt_VF_leaf_pos : CodeAt verifyImage VF_PC_leaf_pos (CODE_leaf_pos.take 6) := by
-  have h := CodeAt.sub codeAt_VF_ht_verify 176 6 (by decide)
-  rw [show (CODE_ht_verify.drop 176).take 6 = CODE_leaf_pos.take 6 by decide +kernel] at h
+  have h := CodeAt.sub codeAt_VF_ht_verify 170 6 (by decide)
+  rw [show VF_PC_ht_verify + BitVec.ofNat 64 (4 * 170) = VF_PC_leaf_pos by decide,
+    show (CODE_ht_verify.drop 170).take 6 = CODE_leaf_pos.take 6 by decide +kernel] at h
   exact h
 
 /-- One straight piece of `ht_verify`. -/
@@ -102,7 +105,7 @@ structure Env (s0 : MachineState) (gd : GoodDigest) (p : ParsedSig) (authTop : N
   dig : DigMem s0 gd
   slots : SlotsInMem s0 gd.pos p
   top : TopSlot s0 authTop
-  topOk : authTop * 2 ^ mBit 3 1 < MERKLE_RADIX
+  topOk : authTop * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX
   dp : ∀ l < 4, DpInMem s0 (dpA l) (htW l) (htV l)
   sp8 : (s0.getReg .x2).toNat % 8 = 0
   spLo : 0x200000 + 208 ≤ (s0.getReg .x2).toNat
@@ -112,8 +115,8 @@ abbrev rng (s0 : MachineState) : List (Nat × Nat) :=
   [(0x1000, 0x1060), (0x1260, 0x1310), (0x1360, 0x1380), (0x1600, 0x1780), (0x3600, 0x38d0), ((s0.getReg .x2).toNat, (s0.getReg .x2).toNat + 144), stk s0 208]
 abbrev Fr (s0 s : MachineState) : Prop := MemEqOutside (rng s0) s0 s
 
-/-- Addresses that the whole run leaves alone. -/
-def Saf (n : Nat) : Prop := (0x1060 ≤ n ∧ n < 0x1260) ∨ (0x1310 ≤ n ∧ n < 0x1360) ∨ (0x1380 ≤ n ∧ n < 0x1600) ∨ (0x1780 ≤ n ∧ n < 0x3600) ∨ (0x38d0 ≤ n ∧ n < 0x200000) ∨
+/-- Addresses that the whole run leaves alone (includes `0..48` for `pkSumIn`). -/
+def Saf (n : Nat) : Prop := n < 48 ∨ (0x1060 ≤ n ∧ n < 0x1260) ∨ (0x1310 ≤ n ∧ n < 0x1360) ∨ (0x1380 ≤ n ∧ n < 0x1600) ∨ (0x1780 ≤ n ∧ n < 0x3600) ∨ (0x38d0 ≤ n ∧ n < 0x200000) ∨
   (0xfffa70 ≤ n ∧ n < 0x1000000)
 
 /-- Stack pointer inside the routine (reused from `bgs_verify`). -/

@@ -11,7 +11,7 @@ open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 
-open ShrincsGolfCandidate.S2769.Security (cE covL keyCost FailLaw IsKey alive Q_MIN ofQ)
+open ShrincsGolfCandidate.S2769.Security (cE covL keyCost FailLaw IsKey alive Q_KEYGEN ofQ)
 
 open ShrincsGolfCandidate.S2795 (Choice.digit)
 
@@ -50,7 +50,7 @@ theorem trees_fail : Pr[fun w : Plant => ¬ TreesOk w.sr | $ᵗ Plant] ≤ ofQ (
   PkI.trees_fail
 
 /-- H2. No forgery is cheaper than keygen. -/
-theorem security_below_keygen (adv : Adversary Sizes69) (Q : Nat) (hQ : Q < Q_MIN) : Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] = 0 :=
+theorem security_below_keygen (adv : Adversary Sizes69) (Q : Nat) (hQ : Q < Q_KEYGEN) : Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] = 0 :=
   PkK.security_below_keygen adv Q hQ
 
 end ShrincsGolfCandidate.S2769.Red

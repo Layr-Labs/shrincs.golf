@@ -1,3 +1,4 @@
+import ShrincsGolfCandidate.Match.SignFacts
 import ShrincsGolfCandidate.Match.Bind2Wire
 import ShrincsGolfCandidate.Match.Bind2Fts
 
@@ -82,28 +83,10 @@ theorem At.range {P : Nat → Node → Prop} {a n : Nat} {f : Nat → Node} (h :
 /-! ### The parts fix the signature -/
 
 /-- The top sibling from its matched bits: nothing else joins to it. -/
-theorem top_strip {rem c t : Nat} {cur y : Node} (hc : c < HMSG_T) (hj : authTopJoin rem c = some t) (e : topJoin t cur = y) : authTopStrip y = (rem, c) := by
-  unfold authTopJoin at hj
-  dsimp only at hj
-  split_ifs at hj with hv
-  obtain rfl := Option.some.inj hj
-  have hm : cur.toNat % 2 ^ mBit 3 1 < 2 ^ mBit 3 1 := Nat.mod_lt _ (Nat.two_pow_pos _)
-  have hlt : (rem * HMSG_T + c) * 2 ^ mBit 3 1 + cur.toNat % 2 ^ mBit 3 1 < 2 ^ 129 :=
-    lt_of_lt_of_le (Nat.add_lt_add hv hm) (by decide +kernel)
-  have e2 : y.toNat / 2 ^ mBit 3 1 = rem * HMSG_T + c := by
-    rw [← e, topJoin, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hlt, Nat.mul_comm, Nat.mul_add_div (Nat.two_pow_pos _), Nat.div_eq_of_lt hm, Nat.add_zero]
-  unfold authTopStrip
-  rw [e2, Nat.mul_comm, Nat.mul_add_div (by decide), Nat.mul_add_mod, Nat.mod_eq_of_lt hc, Nat.div_eq_of_lt hc, Nat.add_zero]
+theorem top_strip {pkSum rem c t : Nat} {cur y : Node} (hc : c < HMSG_T)
+    (hj : authTopJoin rem c = some t) (e : topJoin pkSum t cur = y) : authTopStrip y = (rem, c) :=
+  top_strip_r5 hc hj e
 
-theorem lvls_len (l lf : Nat) : pathLen l lf - 1 = lvls l lf + 1 := by
-  have h1 := shallow_lt l lf
-  have h2 : 9 ≤ htHeight l := by unfold htHeight; split <;> decide
-  unfold lvls pathLen; omega
-theorem laySlot_four (p : HTPos) : laySlot p 4 = N_MERKLE := by
-  rw [← slotBits_length p]
-  simp only [slotBits, List.length_append, List.length_map, List.length_range, List.length_flatMap, laySlot,
-    show List.range 4 = [0, 1, 2, 3] from rfl, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
-  omega
 
 section
 variable {h : Hash} {v : Vals} {sd : List GoodDigest} {sw : SWords} {sc : SCtrs} {Q : Query → Prop}
@@ -139,7 +122,7 @@ theorem sent_at {g : GoodDigest} {sg : ParsedSig} {authTop : Nat} {m : Nat → N
 theorem sig_eq {g : GoodDigest} {sg : ParsedSig} {authTop c : Nat} {m : Nat → Node × Node} (he : Encodable sg) (hp : padOK g.pos sg = true)
     (hc : c < HMSG_T) (hj : authTopJoin sg.authTopRem c = some authTop) (hf : FtsOk v sd g sg) (ho : ∀ l < 4, LayerOk v sw sc g.pos sg authTop l (m l)) :
     sg = honestSig v sw sc sg.r g ∧ carryOf v g.pos.lf3.val = c := by
-  have hst := top_strip hc hj (show topJoin authTop _ = v.topSib g.pos.lf3.val by
+  have hst := top_strip hc hj (show topJoin (pkUnpackSum v.pk) authTop _ = v.topSib g.pos.lf3.val by
     have := (ho 3 (by decide)).path _ le_rfl
     rw [sibOf, if_pos ⟨rfl, rfl⟩] at this
     exact this.trans (sib_top v g.pos))
@@ -194,7 +177,89 @@ theorem sig_eq {g : GoodDigest} {sg : ParsedSig} {authTop c : Nat} {m : Nat → 
     subst h1 h2 h3 h4 h5 h6 h7 h8 h9; rfl
   exact key _ _ rfl hctr hnon htop hrem hf.guard hchains hhi hstream
 
+end
+
 /-! ### The whole verifier -/
+
+theorem verifyBody_extract
+    {h : Hash} {Q : Query → Prop}
+    {dec : Option ParsedSig} {qMsg : ParsedSig → Query} {decH : BitVec 256 → Option (GoodDigest × Nat)}
+    {join : ParsedSig → Nat → Option Nat} {pad : GoodDigest → ParsedSig → Bool}
+    {fts : GoodDigest → ParsedSig → OracleComp HashSpec (Node × Node)}
+    {lay : GoodDigest → ParsedSig → Nat → Nat → Node × Node → OracleComp HashSpec (Option ((Node × Node) × PublicKey))}
+    {pk : PublicKey}
+    (hver : evalWithAnswerFn h (verifyBody dec qMsg decH join pad fts lay pk) = true)
+    (hw : Within h Q (verifyBody dec qMsg decH join pad fts lay pk)) :
+    ∃ sg gd carry authTop m0 m1 m2 m3 r1 r2 r3 m4,
+      dec = some sg ∧
+      Q (qMsg sg) ∧
+      decH (h (qMsg sg)) = some (gd, carry) ∧
+      join sg carry = some authTop ∧
+      pad gd sg = true ∧
+      Within h Q (fts gd sg) ∧
+      evalWithAnswerFn h (fts gd sg) = m0 ∧
+      Within h Q (lay gd sg authTop 0 m0) ∧
+      evalWithAnswerFn h (lay gd sg authTop 0 m0) = some (m1, r1) ∧
+      Within h Q (lay gd sg authTop 1 m1) ∧
+      evalWithAnswerFn h (lay gd sg authTop 1 m1) = some (m2, r2) ∧
+      Within h Q (lay gd sg authTop 2 m2) ∧
+      evalWithAnswerFn h (lay gd sg authTop 2 m2) = some (m3, r3) ∧
+      Within h Q (lay gd sg authTop 3 m3) ∧
+      evalWithAnswerFn h (lay gd sg authTop 3 m3) = some (m4, pk) := by
+  unfold verifyBody at hver hw
+  rcases hdec : dec with _ | sg
+  · rw [hdec] at hver; cases hver
+  rw [hdec] at hver hw
+  dsimp only at hver hw
+  rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery] at hver
+  rw [within_bind, within_hQuery, evalWithAnswerFn_hQuery] at hw
+  obtain ⟨hq, hw⟩ := hw
+  rcases hm : decH (h (qMsg sg)) with _ | ⟨g, c⟩
+  · rw [hm] at hver; cases hver
+  rw [hm] at hver hw
+  dsimp only at hver hw
+  rcases hj : join sg c with _ | authTop
+  · rw [hj] at hver; cases hver
+  rw [hj] at hver hw
+  dsimp only at hver hw
+  rcases hpad : pad g sg with _ | _
+  · rw [hpad] at hver; cases hver
+  rw [hpad, Bool.not_true, if_neg (by decide)] at hver hw
+  rw [evalWithAnswerFn_bind, evalWithAnswerFn_bind] at hver
+  rw [within_bind, within_bind] at hw
+  obtain ⟨hwf, hw0, hw⟩ := hw
+  generalize hm0 : evalWithAnswerFn h (fts g sg) = m0 at hver hw hw0
+  rcases h0 : evalWithAnswerFn h (lay g sg authTop 0 m0) with _ | ⟨m1, r1⟩
+  · rw [h0] at hver; cases hver
+  rw [h0] at hver hw
+  dsimp only at hver hw
+  rw [evalWithAnswerFn_bind] at hver
+  rw [within_bind] at hw
+  obtain ⟨hw1, hw⟩ := hw
+  rcases h1 : evalWithAnswerFn h (lay g sg authTop 1 m1) with _ | ⟨m2, r2⟩
+  · rw [h1] at hver; cases hver
+  rw [h1] at hver hw
+  dsimp only at hver hw
+  rw [evalWithAnswerFn_bind] at hver
+  rw [within_bind] at hw
+  obtain ⟨hw2, hw⟩ := hw
+  rcases h2 : evalWithAnswerFn h (lay g sg authTop 2 m2) with _ | ⟨m3, r3⟩
+  · rw [h2] at hver; cases hver
+  rw [h2] at hver hw
+  dsimp only at hver hw
+  rw [evalWithAnswerFn_bind] at hver
+  rw [within_bind] at hw
+  obtain ⟨hw3, _⟩ := hw
+  rcases h3 : evalWithAnswerFn h (lay g sg authTop 3 m3) with _ | ⟨m4, pk'⟩
+  · rw [h3] at hver; cases hver
+  rw [h3] at hver
+  have hpk : pk' = pk := beq_iff_eq.1 hver
+  subst hpk
+  exact ⟨sg, g, c, authTop, m0, m1, m2, m3, r1, r2, r3, m4,
+    rfl, hq, hm, hj, hpad, hwf, hm0, hw0, h0, hw1, h1, hw2, h2, hw3, h3⟩
+
+section
+variable {h : Hash} {v : Vals} {sd : List GoodDigest} {sw : SWords} {sc : SCtrs} {Q : Query → Prop}
 
 /-- **Extraction.** `sw` and `sc` are the words and counters of the signed leaves, `sd` the signed digests; `covered ..` is `covL sd g`. -/
 theorem verify_extract (hv : ∀ l tree lf ds, sw l tree lf = some ds → WotsOK l ds) {msg : Message} {sig : Sig}
@@ -210,56 +275,12 @@ theorem verify_extract (hv : ∀ l tree lf ds, sw l tree lf = some ds → WotsOK
   clear hQ
   generalize asked h (verifyIdeal v.pk msg sig) = L at hQ' ⊢
   unfold verifyIdeal at hver hw
-  rcases hdec : decodeSig sig with _ | sg
-  · rw [hdec] at hver; cases hver
-  rw [hdec] at hver hw
+  obtain ⟨sg, g, c, authTop, m0, m1, m2, m3, r1, r2, r3, m4,
+    hdec, hq, hm, hj, hpad, hwf, hm0, hw0, h0, hw1, h1, hw2, h2, hw3, h3⟩ :=
+    verifyBody_extract hver hw
   obtain ⟨henc, hsig⟩ := encode_decode hdec
-  dsimp only at hver hw
-  rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery] at hver
-  rw [within_bind, within_hQuery, evalWithAnswerFn_hQuery] at hw
-  obtain ⟨hq, hw⟩ := hw
-  rcases hm : decodeHMsg (h (wireHMsg (widen sg.r) msg)) with _ | ⟨g, c⟩
-  · rw [hm] at hver; cases hver
-  rw [hm] at hver hw
-  dsimp only at hver hw
-  rcases hj : authTopJoin sg.authTopRem c with _ | authTop
-  · rw [hj] at hver; cases hver
-  rw [hj] at hver hw
-  dsimp only at hver hw
-  rcases hpad : padOK g.pos sg with _ | _
-  · rw [hpad] at hver; cases hver
-  rw [hpad, Bool.not_true, if_neg (by decide)] at hver hw
-  rw [evalWithAnswerFn_bind, evalWithAnswerFn_bind] at hver
-  rw [within_bind, within_bind] at hw
-  obtain ⟨hwf, hw0, hw⟩ := hw
-  generalize hm0 : evalWithAnswerFn h (ftsVerifyM g sg) = m0 at hver hw hw0
-  rcases h0 : evalWithAnswerFn h (verifyLayerM g.pos sg authTop 0 m0) with _ | ⟨m1, r1⟩
-  · rw [h0] at hver; cases hver
-  rw [h0] at hver hw
-  dsimp only at hver hw
-  rw [evalWithAnswerFn_bind] at hver
-  rw [within_bind] at hw
-  obtain ⟨hw1, hw⟩ := hw
-  rcases h1 : evalWithAnswerFn h (verifyLayerM g.pos sg authTop 1 m1) with _ | ⟨m2, r2⟩
-  · rw [h1] at hver; cases hver
-  rw [h1] at hver hw
-  dsimp only at hver hw
-  rw [evalWithAnswerFn_bind] at hver
-  rw [within_bind] at hw
-  obtain ⟨hw2, hw⟩ := hw
-  rcases h2 : evalWithAnswerFn h (verifyLayerM g.pos sg authTop 2 m2) with _ | ⟨m3, r3⟩
-  · rw [h2] at hver; cases hver
-  rw [h2] at hver hw
-  dsimp only at hver hw
-  rw [evalWithAnswerFn_bind] at hver
-  rw [within_bind] at hw
-  obtain ⟨hw3, _⟩ := hw
-  rcases h3 : evalWithAnswerFn h (verifyLayerM g.pos sg authTop 3 m3) with _ | ⟨m4, pk'⟩
-  · rw [h3] at hver; cases hver
-  rw [h3] at hver
-  have hpk : pk' = v.pk := beq_iff_eq.1 hver
   -- from the root down
-  have o3 := layer_back2 hn hv g.pos henc authTop (l := 3) (by decide) m3 hw3 h3 hpk
+  have o3 := layer_back2 hn hv g.pos henc authTop (l := 3) (by decide) m3 hw3 h3 rfl
   have o2 := layer_back2 hn hv g.pos henc authTop (l := 2) (by decide) m2 hw2 h2 o3.pair
   have o1 := layer_back2 hn hv g.pos henc authTop (l := 1) (by decide) m1 hw1 h1 o2.pair
   have o0 := layer_back2 hn hv g.pos henc authTop (l := 0) (by decide) m0 hw0 h0 o1.pair
@@ -272,12 +293,12 @@ theorem verify_extract (hv : ∀ l tree lf ds, sw l tree lf = some ds → WotsOK
     split_ifs at hm
     rw [← (Prod.mk.inj (Option.some.inj hm)).2]; exact Nat.mod_lt _ (by decide)
   obtain ⟨e, hcar⟩ := sig_eq henc hpad hct hj hf ho
-  refine ⟨sg.r, g, hQ' _ hq, ?_, hf.cov, fun l hl => ?_, congrArg some e, hsig.symm.trans (congrArg encodeSig e)⟩
+  refine ⟨sg.r, g, hQ' _ hq, ?_, hf.cov, fun l hl => ?_, hdec.trans (congrArg some e), hsig.symm.trans (congrArg encodeSig e)⟩
   · unfold decodeHMsgTarget
     rw [hm]
     exact if_pos hcar.symm
-  · obtain ⟨ds, e, _⟩ := (ho l hl).word
-    rw [e]; rfl
+  · obtain ⟨ds, e', _⟩ := (ho l hl).word
+    rw [e']; rfl
 
 /-- **Strong form.** `log` lists what was signed: message, salt, digest. A verifying pair that the signer did not send gives a strike, or a covered
 digest from a call of the message hash that no signature used. A second signature of a signed message needs another salt. -/

@@ -52,7 +52,7 @@ section
 variable {h : Hash} {seed : BitVec 128} {q3 : VT × VT} (h3 : PairGood h (htCtx 3 0 (nodesL h seed 3 0)) (htShape 3) (htHeight 3) q3)
 include h3
 
-theorem attempt_signed (r : MRVal) (gd : GoodDigest) (sig : Sig) (e : evalWithAnswerFn h (signAttemptM seed ⟨nodesL h seed 3 0, q3⟩ r gd) = .inr sig) :
+theorem attempt_signed (r : MRVal) (gd : GoodDigest) (sig : Sig) (e : evalWithAnswerFn h (signAttemptM seed ⟨nodesL h seed 3 0, q3, cache3 h seed⟩ r gd) = .inr sig) :
     Signed h seed q3 gd r sig := by
   obtain ⟨c0, k0, s0⟩ := eval_sib h seed gd.pos q3 (l := 0) (by decide)
   obtain ⟨c1, k1, s1⟩ := eval_sib h seed gd.pos q3 (l := 1) (by decide)
@@ -79,7 +79,7 @@ theorem attempt_signed (r : MRVal) (gd : GoodDigest) (sig : Sig) (e : evalWithAn
   rw [e3] at e; dsimp only at e; rw [evalWithAnswerFn_bind, evalWithAnswerFn_pure, Sum.inr.injEq] at e
   obtain ⟨⟨v2, m2⟩, w3⟩ := signTreeM_made h seed gd.pos (by decide) w2 rfl (k2 (by decide)) rfl rfl e3
   have m3 := signTopM_made h seed gd.pos q3 h3 w3
-  generalize evalWithAnswerFn h (signTopM seed ⟨nodesL h seed 3 0, q3⟩ gd.pos d3) = o3 at e m3
+  generalize evalWithAnswerFn h (signTopM seed ⟨nodesL h seed 3 0, q3, cache3 h seed⟩ gd.pos d3) = o3 at e m3
   refine ⟨f, q, fun l => [o0, o1, o2, o3].getD l o3, fun l => [f.top, o0.top, o1.top, o2.top].getD l 0, fun l => [d0, d1, d2, d3].getD l [],
     fun l => [v0, v1, v2, q3].getD l q3, hq, fun l hl => ?_, rfl, rfl, rfl, rfl, rfl, e.symm⟩
   interval_cases l
@@ -101,22 +101,22 @@ theorem digestTarget {t : Nat → Nat} {a : BitVec 256} {gd : GoodDigest} (e : d
     subst e; rw [hc]
 
 theorem loop_signed (msg : Message) (r0 : MRVal) (sig : Sig) : ∀ fuel trial rej bad3 bad2,
-    evalWithAnswerFn h (signLoopM seed msg ⟨nodesL h seed 3 0, q3⟩ r0 fuel trial rej bad3 bad2) = some sig →
-    ∃ r : MRVal, ∃ gd, decodeHMsg (h (wireHMsg (widen r) msg)) = some (gd, (authTopStrip (topSib ⟨nodesL h seed 3 0, q3⟩ gd.pos.lf3.val)).2) ∧ Signed h seed q3 gd r sig := by
+    evalWithAnswerFn h (signLoopM seed msg ⟨nodesL h seed 3 0, q3, cache3 h seed⟩ r0 fuel trial rej bad3 bad2) = some sig →
+    ∃ r : MRVal, ∃ gd, decodeHMsg (h (wireHMsg (widen r) msg)) = some (gd, (authTopStrip (topSib ⟨nodesL h seed 3 0, q3, cache3 h seed⟩ gd.pos.lf3.val)).2) ∧ Signed h seed q3 gd r sig := by
   intro fuel
   induction fuel with
   | zero => intro trial rej bad3 bad2 e; rw [signLoopM, evalWithAnswerFn_pure] at e; cases e
   | succ fuel ih =>
     intro trial rej bad3 bad2 e
     rw [signLoopM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery] at e
-    rcases hd : decodeHMsgTarget (fun lf3 => (authTopStrip (topSib ⟨nodesL h seed 3 0, q3⟩ lf3)).2) (h (wireHMsg (widen (rAtM r0 trial)) msg)) with _ | gd
+    rcases hd : decodeHMsgTarget (fun lf3 => (authTopStrip (topSib ⟨nodesL h seed 3 0, q3, cache3 h seed⟩ lf3)).2) (h (wireHMsg (widen (rAtM r0 trial)) msg)) with _ | gd
     · rw [hd] at e; exact ih _ _ _ _ e
     · rw [hd] at e
       dsimp only at e
       by_cases hb : (bad3.contains gd.pos.lf3.val || bad2.contains (gd.pos.lf3.val, gd.pos.lf2.val)) = true
       · rw [if_pos hb] at e; exact ih _ _ _ _ e
       · rw [if_neg hb, evalWithAnswerFn_bind] at e
-        rcases hs : evalWithAnswerFn h (signAttemptM seed ⟨nodesL h seed 3 0, q3⟩ (rAtM r0 trial) gd) with l | s
+        rcases hs : evalWithAnswerFn h (signAttemptM seed ⟨nodesL h seed 3 0, q3, cache3 h seed⟩ (rAtM r0 trial) gd) with l | s
         · rw [hs] at e
           dsimp only at e
           by_cases h4 : 3 < l
@@ -135,14 +135,22 @@ end
 
 /-! ### The verifier -/
 
-theorem verify_run {h : Hash} {pk pk' : PublicKey} {msg : Message} {sig : Sig} {sg : ParsedSig} {r : MRVal} {gd : GoodDigest} {c t : Nat}
-    {m0 m1 m2 m3 m4 : Node × Node} {a0 a1 a2 : PublicKey} (h1 : decodeSig sig = some sg) (h2 : sg.r = r) (h3 : decodeHMsg (h (wireHMsg (widen r) msg)) = some (gd, c))
-    (h4 : authTopJoin sg.authTopRem c = some t) (hp : padOK gd.pos sg = true) (h5 : evalWithAnswerFn h (ftsVerifyM gd sg) = m0)
-    (l0 : evalWithAnswerFn h (verifyLayerM gd.pos sg t 0 m0) = some (m1, a0)) (l1 : evalWithAnswerFn h (verifyLayerM gd.pos sg t 1 m1) = some (m2, a1))
-    (l2 : evalWithAnswerFn h (verifyLayerM gd.pos sg t 2 m2) = some (m3, a2)) (l3 : evalWithAnswerFn h (verifyLayerM gd.pos sg t 3 m3) = some (m4, pk')) :
-    evalWithAnswerFn h (verifyIdeal pk msg sig) = (pk' == pk) := by
-  subst h2
-  unfold verifyIdeal
+private theorem verifyBody_eval
+    {h : Hash} {dec : Option ParsedSig} {qMsg : ParsedSig → Query}
+    {decH : BitVec 256 → Option (GoodDigest × Nat)} {join : ParsedSig → Nat → Option Nat}
+    {pad : GoodDigest → ParsedSig → Bool}
+    {fts : GoodDigest → ParsedSig → OracleComp HashSpec (Node × Node)}
+    {lay : GoodDigest → ParsedSig → Nat → Nat → Node × Node → OracleComp HashSpec (Option ((Node × Node) × PublicKey))}
+    {pk pk' : PublicKey} {sg : ParsedSig} {gd : GoodDigest} {c t : Nat}
+    {m0 m1 m2 m3 m4 : Node × Node} {a0 a1 a2 : PublicKey}
+    (h1 : dec = some sg) (h3 : decH (h (qMsg sg)) = some (gd, c))
+    (h4 : join sg c = some t) (hp : pad gd sg = true) (h5 : evalWithAnswerFn h (fts gd sg) = m0)
+    (l0 : evalWithAnswerFn h (lay gd sg t 0 m0) = some (m1, a0))
+    (l1 : evalWithAnswerFn h (lay gd sg t 1 m1) = some (m2, a1))
+    (l2 : evalWithAnswerFn h (lay gd sg t 2 m2) = some (m3, a2))
+    (l3 : evalWithAnswerFn h (lay gd sg t 3 m3) = some (m4, pk')) :
+    evalWithAnswerFn h (verifyBody dec qMsg decH join pad fts lay pk) = (pk' == pk) := by
+  unfold verifyBody
   rw [h1]; dsimp only
   rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, h3]; dsimp only
   rw [h4]; dsimp only
@@ -152,19 +160,32 @@ theorem verify_run {h : Hash} {pk pk' : PublicKey} {msg : Message} {sig : Sig} {
   rw [evalWithAnswerFn_bind, l3]; dsimp only
   rw [evalWithAnswerFn_pure]
 
+theorem verify_run {h : Hash} {pk pk' : PublicKey} {msg : Message} {sig : Sig} {sg : ParsedSig} {r : MRVal} {gd : GoodDigest} {c t : Nat}
+    {m0 m1 m2 m3 m4 : Node × Node} {a0 a1 a2 : PublicKey} (h1 : decodeSig sig = some sg) (h2 : sg.r = r) (h3 : decodeHMsg (h (wireHMsg (widen r) msg)) = some (gd, c))
+    (h4 : authTopJoin sg.authTopRem c = some t) (hp : padOK gd.pos sg = true) (h5 : evalWithAnswerFn h (ftsVerifyM gd sg) = m0)
+    (l0 : evalWithAnswerFn h (verifyLayerM gd.pos sg (pkUnpackSum pk) t 0 m0) = some (m1, a0)) (l1 : evalWithAnswerFn h (verifyLayerM gd.pos sg (pkUnpackSum pk) t 1 m1) = some (m2, a1))
+    (l2 : evalWithAnswerFn h (verifyLayerM gd.pos sg (pkUnpackSum pk) t 2 m2) = some (m3, a2)) (l3 : evalWithAnswerFn h (verifyLayerM gd.pos sg (pkUnpackSum pk) t 3 m3) = some (m4, pk')) :
+    evalWithAnswerFn h (verifyIdeal pk msg sig) = (pk' == pk) := by
+  subst h2
+  exact verifyBody_eval h1 h3 h4 hp h5 l0 l1 l2 l3
+
 theorem out_top (r : MRVal) (p : HTPos) (f : FtsOut) (o : Nat → LayerOut) : (mkSig r p f o).authTopRem = (authTopStrip ((o 3).path.getLastD 0)).1 := by rw [mkSig]
 
 theorem verify_signed (hde : ∀ p : ParsedSig, Encodable p → decodeSig (encodeSig p) = some p) {h : Hash} {seed : BitVec 128} {q3 : VT × VT} (msg : Message) (r : MRVal)
-    (gd : GoodDigest) (sig : Sig) (hd : decodeHMsg (h (wireHMsg (widen r) msg)) = some (gd, (authTopStrip (topSib ⟨nodesL h seed 3 0, q3⟩ gd.pos.lf3.val)).2))
-    (hs : Signed h seed q3 gd r sig) : evalWithAnswerFn h (verifyIdeal (pkRootOf (h (wireHN 3 0 0 8 0 (nodesOf q3).1 (nodesOf q3).2))) msg sig) = true := by
+    (gd : GoodDigest) (sig : Sig) (hd : decodeHMsg (h (wireHMsg (widen r) msg)) = some (gd, (authTopStrip (topSib ⟨nodesL h seed 3 0, q3, cache3 h seed⟩ gd.pos.lf3.val)).2))
+    (hs : Signed h seed q3 gd r sig) : evalWithAnswerFn h (verifyIdeal (evalWithAnswerFn h (pkChainM (nodesOf q3))) msg sig) = true := by
   obtain ⟨f, q, o, m, ds, w, hf, hm, hw, e0, e1, e2, e3, rfl⟩ := hs
-  have hl := fun l hl => layer_fwd h hl (hm l hl) (out_sent r hf hm hl)
+  let pk := evalWithAnswerFn h (pkChainM (nodesOf q3))
+  have hl := fun l hl => layer_fwd h hl (hm l hl) (out_sent r hf hm (pkUnpackSum pk) hl) (by
+    rintro rfl
+    rw [hw, show pkUnpackSum pk = _ from pkChainM_sum h (nodesOf q3), Nat.mod_eq_of_lt (pkSumOf_lt _ _)]
+    rfl)
   have l0 := hl 0 (by decide); have l1 := hl 1 (by decide); have l2 := hl 2 (by decide); have l3 := hl 3 (by decide)
   rw [if_neg (by decide), ← (hm 0 (by decide)).top (by decide), e0] at l0
   rw [if_neg (by decide), ← (hm 1 (by decide)).top (by decide), e1] at l1
   rw [if_neg (by decide), ← (hm 2 (by decide)).top (by decide), e2] at l2
-  rw [if_pos rfl, hw, Bind2.tree_three, e3] at l3
-  have ht : topSib ⟨nodesL h seed 3 0, q3⟩ gd.pos.lf3.val = (o 3).path.getLastD 0 := by
+  rw [if_pos rfl, hw, e3] at l3
+  have ht : topSib ⟨nodesL h seed 3 0, q3, cache3 h seed⟩ gd.pos.lf3.val = (o 3).path.getLastD 0 := by
     have e := authPath_eq h seed gd.pos (l := 3) (by decide) 0 q3
     have e' := (hm 3 (by decide)).path
     rw [hw, Bind2.tree_three] at e'
@@ -178,15 +199,15 @@ section
 attribute [local irreducible] htShape searchM signLoopM htTreeM nodesL pkRootOf
 
 theorem keygen_eq {h : Hash} {sk : SecretKey} {t : TreeOut} {q3 : VT × VT} (ht : evalWithAnswerFn h (htTreeM (skSeedOf sk) 3 0 none []) = t) (hq : t.top = some q3) :
-    evalWithAnswerFn h (keygenIdeal sk) = pkRootOf (h (wireHN 3 0 0 8 0 (nodesOf q3).1 (nodesOf q3).2)) := by
+    evalWithAnswerFn h (keygenIdeal sk) = evalWithAnswerFn h (pkChainM (nodesOf q3)) := by
   unfold keygenIdeal
   simp only [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_pure, ht, hq, Option.map_some, Option.getD_some]
 
 theorem sign_inv {h : Hash} {sk : SecretKey} {t : TreeOut} {msg : Message} {sig : Sig} {fuel : Nat} (ht : evalWithAnswerFn h (htTreeM (skSeedOf sk) 3 0 none []) = t)
     (hs : evalWithAnswerFn h (signWithFuel fuel sk msg) = some sig) :
-    ∃ q3 r0, t.top = some q3 ∧ evalWithAnswerFn h (signLoopM (skSeedOf sk) msg ⟨t.nds, q3⟩ r0 fuel 0 0 [] []) = some sig := by
+    ∃ q3 r0, t.top = some q3 ∧ evalWithAnswerFn h (signLoopM (skSeedOf sk) msg ⟨t.nds, q3, cache3 h (skSeedOf sk)⟩ r0 fuel 0 0 [] []) = some sig := by
   unfold signWithFuel at hs
-  rw [evalWithAnswerFn_bind, ht] at hs
+  rw [evalWithAnswerFn_bind, eval_sparse_tree, ht] at hs
   obtain ⟨nds, mids, _ | q3⟩ := t
   · dsimp only at hs; rw [evalWithAnswerFn_pure] at hs; cases hs
   · dsimp only at hs; rw [evalWithAnswerFn_bind] at hs; exact ⟨q3, _, rfl, hs⟩

@@ -52,7 +52,7 @@ theorem top_tree (p : HTPos) : STree.ht 3 (wotsLeafAt 3 p).tree = topTree := by
   exact congrArg (STree.ht 3) (Fin.ext (Nat.lt_one_iff.1 h))
 
 /-- The top sibling does not depend on the leaves. -/
-theorem topSib_nds (n n' : List Node) (p : VT × VT) (lf : Nat) : topSib ⟨n, p⟩ lf = topSib ⟨n', p⟩ lf := by
+theorem topSib_nds (n n' : List Node) (p : VT × VT) (lf : Nat) : topSib ⟨n, p, []⟩ lf = topSib ⟨n', p, []⟩ lf := by
   have hr : ∃ b bs, leafRoute 3 lf = b :: bs := by
     have hl : (leafRoute 3 lf).length ≠ 0 := by
       unfold leafRoute route; rw [List.length_map, List.length_reverse, List.length_range]

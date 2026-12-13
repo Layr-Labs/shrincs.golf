@@ -227,7 +227,7 @@ theorem strong_win {S : Finset HTPos} {P : Prm Salt GoodDigest} (hP : IsKey S P)
 
 /-- **A weak key** in any window: the full-cap bound of today. -/
 theorem weak_win (H : TableFacts) {S : Finset HTPos} {P : Prm Salt GoodDigest} (hP : IsKey S P) (hS : Sheet.Zw ≤ wgt S)
-    (A : Adv Salt Message GoodDigest) {Q : Nat} (h1 : Q_MIN ≤ Q) (h2 : Q ≤ 2 ^ 127) {R : ℚ}
+    (A : Adv Salt Message GoodDigest) {Q : Nat} (h1 : Q_KEYGEN ≤ Q) (h2 : Q ≤ 2 ^ 127) {R : ℚ}
     (hR : ∀ r ∈ [rateA, rateB], 9 / 2 * Sheet.c + 5 * (r - Btot) ≤ 5 * R) :
     keyCost P A Q ≤ 5 * ofQ (Q * R) := by
   obtain ⟨n1, n2, n3, n4, n5, -, n7, -⟩ := numbers
@@ -253,10 +253,10 @@ theorem weak_win (H : TableFacts) {S : Finset HTPos} {P : Prm Salt GoodDigest} (
 /-- **The bill from a rate**: strong keys at most `Q r`, weak keys at most `5 Q r` (as `bill_le`). -/
 theorem bill_le_of_rate {Env : Type} (σ : ProbComp Env) (fails : Env → Set (Fin 4 × Nat)) (P : Env → Prm Salt GoodDigest)
     (A : Env → Adv Salt Message GoodDigest) (hF : FailLaw σ fails) (hP : ∀ e, IsKey (alive (fails e)) (P e))
-    {Q : Nat} (h1 : Q_MIN ≤ Q) (h2 : Q ≤ 2 ^ 127) {r ε : ℚ} (hr0 : 0 ≤ r) (hε : 0 ≤ ε)
+    {Q : Nat} (h1 : Q_KEYGEN ≤ Q) (h2 : Q ≤ 2 ^ 127) {r ε : ℚ} (hr0 : 0 ≤ r) (hε : 0 ≤ ε)
     (hs : ∀ e, Sheet.Zm ≤ wgt (alive (fails e)) → keyCost (P e) (A e) Q ≤ ofQ (Q * r))
     (hw : ∀ e, Sheet.Zw ≤ wgt (alive (fails e)) → keyCost (P e) (A e) Q ≤ 5 * ofQ (Q * r))
-    (hnum : (1 + 1 / 2 ^ 80) * ((1 + 5 * (1 / 2 ^ 24)) * r + 4 * (1 / 2 ^ 160) / Q_MIN) + ε / Q_MIN ≤ 1 / 2 ^ 127) :
+    (hnum : (1 + 1 / 2 ^ 80) * ((1 + 5 * (1 / 2 ^ 24)) * r + 4 * (1 / 2 ^ 160) / Q_KEYGEN) + ε / Q_KEYGEN ≤ 1 / 2 ^ 127) :
     (1 + ofQ (1 / 2 ^ 80)) * expectedValue σ (fun e => keyCost (P e) (A e) Q) + ofQ ε ≤ (Q : ℝ≥0∞) / 2 ^ 127 := by
   obtain ⟨hts, htw⟩ := alive_tail σ fails hF
   have havg := twoTier_avg σ (fun e => keyCost (P e) (A e) Q) (fun e => wgt (alive (fails e)))
@@ -271,30 +271,30 @@ theorem bill_le_of_rate {Env : Type} (σ : ProbComp Env) (fails : Env → Set (F
     ← ofQ_mul (by positivity), ← ofQ_mul (by norm_num), ← ofQ_add (by positivity) (by positivity), ← ofQ_mul (by positivity),
     ← ofQ_add (by positivity) hε]
   apply ofQ_mono
-  have hq0 : (0 : ℚ) < (Q_MIN : Nat) := by exact Nat.cast_pos.mpr (by decide +kernel)
-  have h1' : ((Q_MIN : Nat) : ℚ) ≤ Q := by exact_mod_cast h1
-  have key : ∀ {x : ℚ}, 0 ≤ x → x ≤ Q * (x / (Q_MIN : Nat)) := fun {x} hx => by
+  have hq0 : (0 : ℚ) < (Q_KEYGEN : Nat) := by exact Nat.cast_pos.mpr (by decide +kernel)
+  have h1' : ((Q_KEYGEN : Nat) : ℚ) ≤ Q := by exact_mod_cast h1
+  have key : ∀ {x : ℚ}, 0 ≤ x → x ≤ Q * (x / (Q_KEYGEN : Nat)) := fun {x} hx => by
     rw [mul_div_assoc', le_div_iff₀ hq0, mul_comm]; exact mul_le_mul_of_nonneg_right h1' hx
   have a := key (x := 4 * (1 / 2 ^ 160)) (by positivity)
   have b := key (x := ε) hε
   calc (1 + 1 / 2 ^ 80) * ((1 + 5 * (1 / 2 ^ 24)) * (Q * r) + 4 * (1 / 2 ^ 160)) + ε
-      ≤ (1 + 1 / 2 ^ 80) * ((1 + 5 * (1 / 2 ^ 24)) * (Q * r) + Q * (4 * (1 / 2 ^ 160) / (Q_MIN : Nat))) + Q * (ε / (Q_MIN : Nat)) := by
+      ≤ (1 + 1 / 2 ^ 80) * ((1 + 5 * (1 / 2 ^ 24)) * (Q * r) + Q * (4 * (1 / 2 ^ 160) / (Q_KEYGEN : Nat))) + Q * (ε / (Q_KEYGEN : Nat)) := by
         gcongr
-    _ = Q * ((1 + 1 / 2 ^ 80) * ((1 + 5 * (1 / 2 ^ 24)) * r + 4 * (1 / 2 ^ 160) / (Q_MIN : Nat)) + ε / (Q_MIN : Nat)) := by ring
+    _ = Q * ((1 + 1 / 2 ^ 80) * ((1 + 5 * (1 / 2 ^ 24)) * r + 4 * (1 / 2 ^ 160) / (Q_KEYGEN : Nat)) + ε / (Q_KEYGEN : Nat)) := by ring
     _ ≤ Q * (1 / 2 ^ 127) := mul_le_mul_of_nonneg_left hnum (by positivity)
 
-/-- **Regression**: today's `bill_le` (one window `[Q_MIN, 2^127]` at the full cap, union bound, rates `rateA`/`rateB`) through
+/-- **Regression**: today's `bill_le` (one window `[Q_KEYGEN, 2^127]` at the full cap, union bound, rates `rateA`/`rateB`) through
 `bill_le_of_rate`, given today's closing numerals for `rateA` and `rateB`. -/
 theorem bill_le_regress (H : TableFacts) {Env : Type} (σ : ProbComp Env) (fails : Env → Set (Fin 4 × Nat)) (P : Env → Prm Salt GoodDigest)
     (A : Env → Adv Salt Message GoodDigest) (hF : FailLaw σ fails) (hP : ∀ e, IsKey (alive (fails e)) (P e))
-    (hnum : ∀ r ∈ [rateA, rateB], (1 + 1 / 2 ^ 80) * ((1 + 5 * (1 / 2 ^ 24)) * r + 4 * (1 / 2 ^ 160) / Q_MIN) + 1 / 2 ^ 145 / Q_MIN ≤ 1 / 2 ^ 127)
-    {Q : Nat} (h1 : Q_MIN ≤ Q) (h2 : Q ≤ 2 ^ 127) :
+    (hnum : ∀ r ∈ [rateA, rateB], (1 + 1 / 2 ^ 80) * ((1 + 5 * (1 / 2 ^ 24)) * r + 4 * (1 / 2 ^ 160) / Q_KEYGEN) + 1 / 2 ^ 145 / Q_KEYGEN ≤ 1 / 2 ^ 127)
+    {Q : Nat} (h1 : Q_KEYGEN ≤ Q) (h2 : Q ≤ 2 ^ 127) :
     (1 + ofQ (1 / 2 ^ 80)) * expectedValue σ (fun e => keyCost (P e) (A e) Q) + ofQ (1 / 2 ^ 145) ≤ (Q : ℝ≥0∞) / 2 ^ 127 := by
   obtain ⟨r, hr, hle⟩ := betaQ_le h1 h2
   have hβ : 0 ≤ betaQ Q := by
     obtain ⟨n1, n2, n3, -⟩ := numbers
     unfold betaQ Btot; positivity
-  have hQ : (0 : ℚ) < Q := lt_of_lt_of_le (show (0 : ℚ) < (Q_MIN : Nat) by exact Nat.cast_pos.mpr (by decide +kernel)) (by exact_mod_cast h1)
+  have hQ : (0 : ℚ) < Q := lt_of_lt_of_le (show (0 : ℚ) < (Q_KEYGEN : Nat) by exact Nat.cast_pos.mpr (by decide +kernel)) (by exact_mod_cast h1)
   have hr0 : 0 ≤ r := by
     by_contra hn; push Not at hn
     have : (Q : ℚ) * r < 0 := mul_neg_of_pos_of_neg hQ hn
@@ -496,13 +496,13 @@ open scoped BigOperators ENNReal
 def WinBill94 : Prop :=
   ∀ (_H : TableFacts) {Env : Type} (σ : ProbComp Env) (fails : Env → Set (Fin 4 × Nat)) (P : Env → Prm Salt GoodDigest)
     (A : Env → Adv Salt Message GoodDigest) (_hF : FailLaw σ fails) (_hP : ∀ e, IsKey (alive (fails e)) (P e))
-    {Q : Nat} (_h1 : Q_MIN ≤ Q) (_h2 : Q ≤ 2 ^ 127),
+    {Q : Nat} (_h1 : Q_KEYGEN ≤ Q) (_h2 : Q ≤ 2 ^ 127),
     (1 + ofQ (1 / 2 ^ 80)) * expectedValue σ (fun e => keyCost (P e) (A e) Q) + ofQ (1 / 2 ^ 127) ≤ (Q : ℝ≥0∞) / 2 ^ 127
 
 /-- The statement of `bill_le_win` from `WinBill94`. -/
 theorem bill_le_of_winBill94 (hW : WinBill94) (H : TableFacts) {Env : Type} (σ : ProbComp Env) (fails : Env → Set (Fin 4 × Nat))
     (P : Env → Prm Salt GoodDigest) (A : Env → Adv Salt Message GoodDigest) (hF : FailLaw σ fails) (hP : ∀ e, IsKey (alive (fails e)) (P e))
-    {Q : Nat} (h1 : Q_MIN ≤ Q) (h2 : Q ≤ 2 ^ 127) :
+    {Q : Nat} (h1 : Q_KEYGEN ≤ Q) (h2 : Q ≤ 2 ^ 127) :
     (1 + ofQ (1 / 2 ^ 80)) * expectedValue σ (fun e => keyCost (P e) (A e) Q) + ofQ (1 / 2 ^ 145) ≤ (Q : ℝ≥0∞) / 2 ^ 127 :=
   le_trans (add_le_add le_rfl (ofQ_mono (by norm_num))) (hW H σ fails P A hF hP h1 h2)
 

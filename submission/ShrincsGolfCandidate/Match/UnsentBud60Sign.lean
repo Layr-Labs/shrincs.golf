@@ -10,6 +10,14 @@ As `UnsentBudSign.lean` (2,762), with the attempt of `UnsentBud60Layer.lean` and
 its `moment`. **`V_signIdealS60_le`: the signing budget from `SearchCosts60` alone.** Weights of the positions: 992 leaves in layer 1, 412 in layer 3.
 -/
 
+namespace Next60
+open ShrincsGolfCandidate.S2795.Sheet (ZR)
+
+/-- Signing moment for the single-tier fold with twelve-leaf PRF groups. -/
+theorem moment : z 0 * ZR * Uq 0 ≤ 2^16 := moment_lt.le
+
+end Next60
+
 namespace ShrincsGolfCandidate.S2769.BudU60
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -559,8 +567,11 @@ theorem tree_only (O : Own S) (seed : BitVec 128) {l tr : Nat} (hl : l < 4) (ht 
   rw [htTreeS]
   refine onlyQueries_bind (onlyQueries_mono (fun _ h => .inl h) (pl_leaves _ _ _ _ _)) fun x => ?_
   exact onlyQueries_bind (onlyQueries_mono (fun _ h => .inr h) (O (tq_ask hl ht _) _ _)) fun _ => onlyQueries_pure _ _
-theorem top_only (O : Own S) (seed : BitVec 128) : OnlyQueries TopQ (htTreeS S seed 3 0 none []) := tree_only O seed (by decide) (by decide) none []
-theorem top_low (O : Own S) (seed : BitVec 128) : OnlyQueries (fun q => queryTag q < 2) (htTreeS S seed 3 0 none []) :=
+theorem top_only (O : Own S) (seed : BitVec 128) : OnlyQueries TopQ (Sparse.treeM S seed) := by
+  apply only_fst
+  rw [erase_sparse]
+  exact tree_only O seed (by decide) (by decide) none []
+theorem top_low (O : Own S) (seed : BitVec 128) : OnlyQueries (fun q => queryTag q < 2) (Sparse.treeM S seed) :=
   onlyQueries_mono (fun q h => h.elim (fun h => h.1) fun h => by rw [tag_TQ (by decide) h]; decide) (top_only O seed)
 theorem not_topQ {q : Query} (h : TSearch q) : ¬ TopQ q ∧ queryTag q = 0 := by
   rcases h with ⟨l, tr, hl, h⟩ | ⟨pos, h⟩
@@ -568,7 +579,7 @@ theorem not_topQ {q : Query} (h : TSearch q) : ¬ TopQ q ∧ queryTag q = 0 := b
     have a := h.1; have b := h'.1; omega
   · exact ⟨fun h' => h'.elim (not_plain_FQ h) fun h' => not_TQ_FQ (by decide) h' h, tag_FQ h⟩
 /-- After the top tree and the salt call, no other search call is known. -/
-theorem top_fresh (O : Own S) (sk : SecretKey) {msg : Message} {x : TreeOut × RCache} (hx : x ∈ support (roRun (htTreeS S (skSeedOf sk) 3 0 none []) ∅))
+theorem top_fresh (O : Own S) (sk : SecretKey) {msg : Message} {x : (TreeOut × Sparse.Cache) × RCache} (hx : x ∈ support (roRun (Sparse.treeM S (skSeedOf sk)) ∅))
     {y : BitVec 256 × RCache} (hy : y ∈ support (roRun (hQuery (wirePrfMsg (skPrfOf sk) msg)) x.2)) {q : Query} (h : TSearch q) : y.2 q = none :=
   roRun_preserves_fresh ((onlyQueries_hQuery (fun q => queryTag q = 2) _).mpr (queryTag_wirePrfMsg _ _)) (by rw [(not_topQ h).2]; decide) x.2
     (roRun_preserves_fresh (top_only O _) (not_topQ h).1 ∅ rfl x hx) y hy
@@ -586,7 +597,7 @@ theorem V_topTree {z : ℝ≥0∞} (hz : 1 ≤ z) {x : Nat} (hs : ∀ nds, Searc
     exact hs _ _ fun k i n a b => roRun_preserves_fresh (pl_leaves _ _ _ _ _) (not_plain_TQ (by decide) (tq_ask (by decide) (by decide) _ _ _ _ _ _)) ∅ rfl y hy
   · rw [← pow_add, ← Nat.add_assoc, key_leaves]
 
-attribute [local irreducible] htTreeS signLoopS
+attribute [local irreducible] Sparse.treeM htTreeS signLoopS
 
 /-- **Signing moment of 2,760**: `E[2^(16 N / BUDGET_SIGN)] ≤ 2^16` for the compressions `N` of one signature, from the search costs alone. -/
 theorem V_signIdealS60_le (C : SearchCosts60 S U) (sk : SecretKey) (msg : Message) : V zSign (signIdealS S U sk msg) ∅ ≤ 2 ^ 16 := by
@@ -596,13 +607,15 @@ theorem V_signIdealS60_le (C : SearchCosts60 S U) (sk : SecretKey) (msg : Messag
   have e0 : Next60.tree 3 = tree 3 := by decide +kernel
   have top := Next60.Bud.top_le
   rw [e0] at top
+  have start := V_topTree one_le_zSign C.top (skSeedOf sk)
+  rw [← V_sparse] at start
   rw [signIdealS, signWithFuelS]
-  refine (V_bind_le zSign _ _ ∅ (qE ZR * qE (Next60.Uq 0)) fun x hx => ?_).trans ((mul_le_mul' (V_topTree one_le_zSign (C.top) _) le_rfl).trans ?_)
-  · have hT : OnlyQueries (fun q => queryTag q < 2) (htTreeS S (skSeedOf sk) 3 0 none []) := top_low C.only _
-    cases x.1.top with
-    | none => dsimp only; rw [V_pure]; exact one_le_mul hz hU
+  refine (V_bind_le zSign _ _ ∅ (qE ZR * qE (Next60.Uq 0)) fun x hx => ?_).trans ((mul_le_mul' start le_rfl).trans ?_)
+  · have hT : OnlyQueries (fun q => queryTag q < 2) (Sparse.treeM S (skSeedOf sk)) := top_low C.only _
+    dsimp only
+    cases x.1.1.top with
+    | none => rw [V_pure]; exact one_le_mul hz hU
     | some p =>
-      dsimp only
       refine (V_bind_le zSign _ _ x.2 (qE (Next60.Uq 0)) fun y hy => ?_).trans (mul_le_mul' ((V_of_compBlocks_le zSign one_le_zSign _ 1
         (fun h => by rw [compBlocks_hQuery, blocks_wirePrfMsg]) _).trans ((pow_one zSign).le.trans zSign_le)) le_rfl)
       have hf : ∀ q, 3 ≤ queryTag q → y.2 q = none := fun q h =>
@@ -630,15 +643,15 @@ theorem one_le_zKey : 1 ≤ Match2769.zKey := by
   unfold Match2769.zKey
   exact ENNReal.one_le_rpow one_le_two (by unfold COMPRESSION_TAIL_PARAMETER BUDGET_KEYGEN; norm_num)
 
-/-- **Keygen moment of 2,760**, with 308 calls to spare (`Next60.keygen_ok`). -/
+/-- **Keygen moment**, with 553 calls to spare (`Next60.keygen_ok`). -/
 theorem V_keygenIdealS60_le (hs : KeyTable60 S) (sk : SecretKey) : V Match2769.zKey (keygenIdealS S sk) ∅ ≤ 2 ^ 16 := by
-  have hk : tree 3 + Next60.XK + 1 ≤ BUDGET_KEYGEN := by
+  have hk : tree 3 + Next60.XK + 3 ≤ BUDGET_KEYGEN := by
     have := Next60.keygen_ok
     have e : Next60.tree 3 = tree 3 := by decide +kernel
     unfold Next60.keygen at this; rw [e] at this; omega
   rw [keygenIdealS]
-  refine (V_bind_le _ _ _ ∅ (Match2769.zKey ^ 1) fun y _ => ?_).trans ((mul_le_mul' (V_topTree one_le_zKey hs _) le_rfl).trans ?_)
-  · exact V_of_compBlocks_le _ one_le_zKey _ _ (fun h => by rw [compBlocks_bind, compBlocks_pure, compBlocks_hQuery, blocks_HN]) _
+  refine (V_bind_le _ _ _ ∅ (Match2769.zKey ^ 3) fun y _ => ?_).trans ((mul_le_mul' (V_topTree one_le_zKey hs _) le_rfl).trans ?_)
+  · exact V_of_compBlocks_le _ one_le_zKey _ _ (fun h => (cost_pkChainM h _).le) _
   · rw [← pow_add]
     refine (pow_le_pow_right₀ one_le_zKey hk).trans (le_of_eq ?_)
     rw [Match2769.zKey, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul, div_mul_cancel₀ _ (by norm_num [BUDGET_KEYGEN])]

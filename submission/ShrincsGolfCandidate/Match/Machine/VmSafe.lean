@@ -18,10 +18,10 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
-abbrev VM_LO : Nat := 0xe00000
-abbrev VM_HI : Nat := 0xe10000
+abbrev VM_LO : Nat := 0xfd0000
+abbrev VM_HI : Nat := 0xfe0000
 
-/-- A memory address outside the VM's private `[0xe00000, 0xe10000)` window. -/
+/-- A memory address outside the VM's private `[0xfd0000, 0xfe0000)` window. -/
 def SafeWord (a : Word) : Prop := a.toNat < VM_LO ∨ VM_HI ≤ a.toNat
 
 def safeWordBool (a : Word) : Bool := decide (a.toNat < VM_LO) || decide (VM_HI ≤ a.toNat)
@@ -55,7 +55,7 @@ theorem safeAccessValid_of_align8 {a : Nat} (h8 : a % 8 = 0) (hhi : a + 8 ≤ ME
   have hn : (BitVec.ofNat 64 a).toNat = a := bv_ofNat_toNat_of_lt (by omega)
   exact safeAccessValid_of_nat _ 8 (by omega) (by omega) (by unfold SafeWord; omega)
 
-/-- A guest instruction whose data memory access (if any) stays outside `[0xe00000, 0xe10000)`. -/
+/-- A guest instruction whose data memory access (if any) stays outside `[0xfd0000, 0xfe0000)`. -/
 def SafeInstr (s : MachineState) : Instruction → Prop
   | .base i =>
     match memAccess s i with
@@ -64,7 +64,7 @@ def SafeInstr (s : MachineState) : Instruction → Prop
   | .word _ _ _ _ => True
   | .sraiw _ _ _ => True
 
-/-- A guest `HASH` ecall whose input and output buffers stay outside `[0xe00000, 0xe10000)`. -/
+/-- A guest `HASH` ecall whose input and output buffers stay outside `[0xfd0000, 0xfe0000)`. -/
 def SafeHash (s : MachineState) : Prop :=
   ((s.getReg .x10).toNat + (s.getReg .x11).toNat ≤ VM_LO ∨ VM_HI ≤ (s.getReg .x10).toNat) ∧
   ((s.getReg .x12).toNat + 32 ≤ VM_LO ∨ VM_HI ≤ (s.getReg .x12).toNat)
@@ -730,5 +730,232 @@ theorem SafeSimRun.steps_run {image : Image} {s t : MachineState} {k cyc m M : N
     (hr : SafeSimRun image t ideal m (fun u a c => P u a ((ExecCost.mk k cyc 0 0).add c)))
     (hM : k + m ≤ M) : SafeSimRun image s ideal M P :=
   (hr.steps_then hs).conseq hM fun _ _ _ ⟨_, hp, _, hc⟩ _ => hc ▸ hp
+
+
+/-! ### PC-guarded safe multi-step execution (`PSteps`) -/
+
+inductive PSteps (image : Image) (P : Word → Prop) : MachineState → Nat → Nat → MachineState → Prop where
+  | refl (s : MachineState) : PSteps image P s 0 0 s
+  | step {s t u : MachineState} {i : Instruction} {k c : Nat}
+      (hf : fetch image s = some i) (hs : ordinaryStep s i = some t)
+      (hsafe : SafeInstr s i) (hp : P s.pc) (tail : PSteps image P t k c u) :
+      PSteps image P s (k + 1) (instructionCycles i + c) u
+
+theorem PSteps.of_eq {image : Image} {P : Word → Prop} {s t : MachineState} {k c k' c' : Nat}
+    (h : PSteps image P s k c t) (hk : k = k') (hc : c = c') : PSteps image P s k' c' t := by
+  subst hk hc; exact h
+
+theorem PSteps.trans {image : Image} {P : Word → Prop} {s t u : MachineState} {k₁ c₁ k₂ c₂ : Nat}
+    (h₁ : PSteps image P s k₁ c₁ t) (h₂ : PSteps image P t k₂ c₂ u) :
+    PSteps image P s (k₁ + k₂) (c₁ + c₂) u := by
+  induction h₁ with
+  | refl => simpa using h₂
+  | @step s t u i k c hf hs hsafe hp _ ih =>
+    exact PSteps.of_eq (PSteps.step hf hs hsafe hp (ih h₂)) (by omega) (by omega)
+
+theorem PSteps.mono {image : Image} {P Q : Word → Prop} (hPQ : ∀ pc, P pc → Q pc)
+    {s t : MachineState} {k c : Nat} (h : PSteps image P s k c t) : PSteps image Q s k c t := by
+  induction h with
+  | refl s => exact .refl s
+  | step hf hs hsafe hp _ ih => exact .step hf hs hsafe (hPQ _ hp) ih
+
+theorem PSteps.toSafe {image : Image} {P : Word → Prop} {s t : MachineState} {k c : Nat}
+    (h : PSteps image P s k c t) : SafeSteps image s k c t := by
+  induction h with
+  | refl s => exact .refl s
+  | step hf hs hsafe _ _ ih => exact .step hf hs hsafe ih
+
+theorem PSteps.toSteps {image : Image} {P : Word → Prop} {s t : MachineState} {k c : Nat}
+    (h : PSteps image P s k c t) : Steps image s k c t :=
+  h.toSafe.toSteps
+
+theorem PSteps.of_ret {image : Image} {P : Word → Prop} {base : Word} {code : List (BitVec 32)}
+    (hcode : CodeAt image base code) (idx : Nat) (hw : code[idx]? = some 0x00008067#32)
+    (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * idx)) (hp : P s.pc) :
+    PSteps image P s 1 1 (s.setPC (s.getReg .x1 &&& ~~~1#64)) := by
+  have hf : fetch image s = some (.base (.JALR .x0 .x1 0#12)) := by
+    rw [CodeAt.fetch_at hcode idx _ hw s hpc, decode_ret]
+  have hs : ordinaryStep s (.base (.JALR .x0 .x1 0#12)) =
+      some (s.setPC (s.getReg .x1 &&& ~~~1#64)) := by
+    simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, MachineState.setReg, signExtend12]
+  exact PSteps.step hf hs trivial hp (PSteps.refl _)
+
+theorem PSteps.of_jal {image : Image} {P : Word → Prop} {s : MachineState} {rd : Reg} {off : BitVec 21}
+    (hf : fetch image s = some (.base (.JAL rd off))) (hp : P s.pc) :
+    PSteps image P s 1 1 ((s.setReg rd (s.pc + 4#64)).setPC (s.pc + signExtend21 off)) := by
+  have hs : ordinaryStep s (.base (.JAL rd off)) =
+      some ((s.setReg rd (s.pc + 4#64)).setPC (s.pc + signExtend21 off)) := by
+    simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr]
+  exact PSteps.step hf hs trivial hp (PSteps.refl _)
+
+theorem PSteps.of_jr {image : Image} {P : Word → Prop} {s : MachineState} {rs1 : Reg}
+    (hf : fetch image s = some (.base (.JALR .x0 rs1 0#12))) (hp : P s.pc) :
+    PSteps image P s 1 1 (s.setPC (s.getReg rs1 &&& ~~~1#64)) := by
+  have hs : ordinaryStep s (.base (.JALR .x0 rs1 0#12)) =
+      some (s.setPC (s.getReg rs1 &&& ~~~1#64)) := by
+    simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, MachineState.setReg, signExtend12]
+  exact PSteps.step hf hs trivial hp (PSteps.refl _)
+
+/-! ### Symbolic execution soundness into `PSteps` -/
+
+theorem symRunAux_psteps_sound (cfg : Config) (image : Image) (P : Word → Prop) (s : MachineState) :
+    ∀ (code : List (BitVec 32)) (pc : Word) (fuel : Nat) (σ : SymState) (r : Result),
+      symRunAux cfg code pc fuel σ = some r →
+      symRunConstSafe cfg code pc fuel σ = true →
+      CodeAt image pc code →
+      (∀ j < code.length, P (pc + BitVec.ofNat 64 (4 * j))) →
+      (∀ o ∈ r.st.obl, o.holdsSafe s) →
+      PSteps image P (σ.toState s pc) r.steps r.cycles (r.toState s) ∧ σ.obl ⊆ r.st.obl ∧
+        (r.stop = .ecall → fetch image (r.toState s) = some (.base .ECALL)) := by
+  intro code
+  induction code with
+  | nil =>
+    intro pc fuel σ r h _ _ _ _
+    cases fuel <;> simp only [symRunAux, Option.some.injEq] at h <;> subst h <;>
+      exact ⟨PSteps.refl _, List.Subset.refl _, by simp⟩
+  | cons w ws ih =>
+    intro pc fuel σ r h hcs hcode hP hobl
+    cases fuel with
+    | zero =>
+      simp only [symRunAux, Option.some.injEq] at h; subst h
+      exact ⟨PSteps.refl _, List.Subset.refl _, by simp⟩
+    | succ f =>
+      simp only [symRunAux] at h
+      simp only [symRunConstSafe] at hcs
+      have hP0 : P pc := by
+        have := hP 0 (by simp)
+        simpa using this
+      have hPtail : ∀ j < ws.length, P ((pc + 4#64) + BitVec.ofNat 64 (4 * j)) := by
+        intro j hj
+        have := hP (j + 1) (by simp; omega)
+        have heq : (pc + 4#64) + BitVec.ofNat 64 (4 * j) = pc + BitVec.ofNat 64 (4 * (j + 1)) := by
+          rw [BitVec.add_assoc]; congr 1
+          apply BitVec.eq_of_toNat_eq
+          simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
+        rw [heq]; exact this
+      split at h
+      · cases h
+      · rename_i i hdec
+        simp only [hdec] at hcs
+        split at h
+        · rename_i he
+          simp only [Option.some.injEq] at h; subst h
+          refine ⟨PSteps.refl _, List.Subset.refl _, fun _ => ?_⟩
+          rw [hcode.fetch _ rfl, hdec, isEcall_eq he]
+        · rename_i hne
+          simp only [hne] at hcs
+          split at h
+          · cases h
+          · rename_i m hcl
+            simp only [hcl] at hcs
+            have ⟨hcs_m, hcs_rest⟩ : symMicroConstSafe σ m = true ∧
+                (match symMicro cfg pc σ m with | none => false | some (σ', none) => symRunConstSafe cfg ws (pc + 4) f σ' | some (_, some _) => true) = true := by
+              cases hmcs : symMicroConstSafe σ m
+              · simp [hmcs] at hcs
+              · simp only [hmcs, Bool.true_and] at hcs; exact ⟨rfl, hcs⟩
+            split at h
+            · cases h
+            · rename_i σ' hm
+              simp only [hm] at hcs_rest
+              split at h
+              · cases h
+              · rename_i r' hr'
+                simp only [Option.some.injEq] at h; subst h
+                obtain ⟨hsteps, hsub, hec⟩ := ih (pc + 4) f σ' r' hr' hcs_rest hcode.tail hPtail hobl
+                obtain ⟨hsub', hexec⟩ := symMicro_sound hm s (fun o ho => Oblig.holdsSafe_toHolds (hobl o (hsub ho)))
+                have hsafe := symMicro_safe hm hcs_m s (fun o ho => hobl o (hsub ho))
+                refine ⟨?_, List.Subset.trans hsub' hsub, hec⟩
+                refine PSteps.step ((hcode.fetch (σ.toState s pc) rfl).trans hdec) ?_ (classify_safe hcl hsafe) (by simpa [SymState.toState] using hP0) hsteps
+                rw [classify_sound hcl, hexec]; rfl
+            · rename_i σ' t hm
+              simp only [Option.some.injEq] at h; subst h
+              obtain ⟨hsub', hexec⟩ := symMicro_sound hm s (fun o ho => Oblig.holdsSafe_toHolds (hobl o ho))
+              have hsafe := symMicro_safe hm hcs_m s hobl
+              refine ⟨?_, hsub', ?_⟩
+              · refine PSteps.step (i := i) ((hcode.fetch (σ.toState s pc) rfl).trans hdec) ?_ (classify_safe hcl hsafe) (by simpa [SymState.toState] using hP0) (PSteps.refl _)
+                rw [classify_sound hcl, hexec]; rfl
+              · intro hst; cases m <;> cases hst
+
+theorem symRun_psteps_sound {cfg : Config} {image : Image} {P : Word → Prop}
+    {code : List (BitVec 32)} {pc : Word} {fuel : Nat} {r : Result}
+    (hrun : symRun cfg code pc fuel = some r)
+    (hcode : CodeAt image pc code) (hP : ∀ j < code.length, P (pc + BitVec.ofNat 64 (4 * j)))
+    (s : MachineState) (hpc : s.pc = pc) (hobl : r.obligsSafe s)
+    (hcs : symRunConstSafe cfg code pc fuel SymState.init = true := by decide) :
+    PSteps image P s r.steps r.cycles (r.toState s) := by
+  have := (symRunAux_psteps_sound cfg image P s code pc fuel _ r hrun hcs hcode hP
+    ((Oblig.allSafe_iff s _).mp hobl)).1
+  rwa [← hpc, SymState.init_toState] at this
+
+theorem PSteps.relocate {image : Image} {P : Word → Prop} {sub : List (BitVec 32)} {pc : Word}
+    (hcode : CodeAt image pc sub) (hindep : allPcIndep sub = true)
+    (hP : ∀ j < sub.length, P (pc + BitVec.ofNat 64 (4 * j)))
+    {s t : MachineState} {k cyc : Nat}
+    (h : SafeSteps ⟨sub, []⟩ s k cyc t) :
+    PSteps image P (s.setPC (s.pc + (pc - 0x1000#64))) k cyc (t.setPC (t.pc + (pc - 0x1000#64))) := by
+  induction h with
+  | refl u => exact PSteps.refl _
+  | @step u v w i k c hf hs hsafe _ ih =>
+    unfold Riscv.fetch at hf
+    split_ifs at hf with hpc
+    cases hget : sub[(u.pc.toNat - 0x1000) / 4]? with
+    | none => rw [hget] at hf; cases hf
+    | some word =>
+      rw [hget] at hf; dsimp only at hf
+      have hmem : word ∈ sub := List.mem_of_getElem? hget
+      have hind : pcIndep i = true := by
+        have hall := List.all_eq_true.mp hindep word hmem
+        simpa [hf] using hall
+      set idx := (u.pc.toNat - 0x1000) / 4
+      have hupc : u.pc.toNat = 0x1000 + 4 * idx := by omega
+      have hidx_lt : idx < sub.length := by
+        by_contra hge
+        rw [List.getElem?_eq_none (Nat.not_lt.mp hge)] at hget; cases hget
+      have hpc_eq : u.pc + (pc - 0x1000#64) = pc + BitVec.ofNat 64 (4 * idx) := by
+        have hb1 := hcode.1; have hb3 := hcode.2.2.1
+        have hsub_toNat : (pc - 0x1000#64).toNat = pc.toNat - 0x1000 := by
+          rw [BitVec.toNat_sub]
+          have h1000 : (0x1000#64).toNat = 0x1000 := rfl
+          have hblt := pc.isLt; rw [h1000]; omega
+        have h4i : 4 * idx < 2 ^ 64 := by omega
+        apply BitVec.eq_of_toNat_eq
+        rw [BitVec.toNat_add, hsub_toNat, hupc, BitVec.toNat_add, BitVec.toNat_ofNat,
+          Nat.mod_eq_of_lt h4i]
+        have heq : 0x1000 + 4 * idx + (pc.toNat - 0x1000) = pc.toNat + 4 * idx := by omega
+        rw [heq]
+      have hf' : fetch image (u.setPC (u.pc + (pc - 0x1000#64))) = some i := by
+        rw [CodeAt.fetch_at hcode idx word hget _ hpc_eq, hf]
+      have hp' : P (u.setPC (u.pc + (pc - 0x1000#64))).pc := by
+        change P (u.pc + (pc - 0x1000#64))
+        rw [hpc_eq]; exact hP idx hidx_lt
+      exact PSteps.step hf' (ordinaryStep_reloc (pc - 0x1000#64) hind hs) (SafeInstr_setPC hsafe) hp' ih
+
+theorem symRun_psteps_reloc {cfg : Config} {image : Image} {P : Word → Prop}
+    {sub : List (BitVec 32)} {pc : Word} {fuel : Nat} {r : Result}
+    (hrun : symRun cfg sub 0x1000#64 fuel = some r)
+    (hindep : allPcIndep sub = true)
+    (hcode : CodeAt image pc sub)
+    (hP : ∀ j < sub.length, P (pc + BitVec.ofNat 64 (4 * j)))
+    (s : MachineState) (hpc : s.pc = pc) (hobl : r.obligsSafe s)
+    (hcs : symRunConstSafe cfg sub 0x1000#64 fuel SymState.init = true := by decide) :
+    PSteps image P s r.steps r.cycles (r.st.toState s (r.pc.eval s + (pc - 0x1000#64))) := by
+  have hcode0 : CodeAt ⟨sub, []⟩ 0x1000#64 sub := by
+    refine ⟨by decide, by decide, ?_, by simp⟩
+    have h1 := hcode.1; have h3 := hcode.2.2.1; have h4 : (0x1000#64 : Word).toNat = 0x1000 := rfl; omega
+  have hsteps := symRun_safe_sound hrun hcode0 (s.setPC 0x1000#64) rfl
+    ((Oblig.allSafe_setPC s 0x1000#64 r.st.obl).mpr hobl) hcs
+  have hrel := PSteps.relocate hcode hindep hP hsteps
+  have hstart : (s.setPC 0x1000#64).setPC ((s.setPC 0x1000#64).pc + (pc - 0x1000#64)) = s := by
+    change s.setPC (0x1000#64 + (pc - 0x1000#64)) = s
+    rw [show (0x1000#64 + (pc - 0x1000#64)) = pc by rw [BitVec.add_comm, BitVec.sub_add_cancel], ← hpc]
+    cases s; rfl
+  have hend : (r.toState (s.setPC 0x1000#64)).setPC
+      ((r.toState (s.setPC 0x1000#64)).pc + (pc - 0x1000#64)) =
+      r.st.toState s (r.pc.eval s + (pc - 0x1000#64)) := by
+    simp only [Result.toState, SymState.toState_setPC, SymState.toState_pc, E.eval_setPC,
+      SymState.toState_setPC_base]
+  rw [hstart, hend] at hrel
+  exact hrel
+
 
 end ShrincsGolfCandidate.S2769.Machine.VmSafe

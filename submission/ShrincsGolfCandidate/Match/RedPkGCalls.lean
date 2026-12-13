@@ -226,7 +226,7 @@ theorem tree_cover (t : STree) : CoverTop (Tip t) t.HasNode t.shape t.height := 
     have hpos := Nat.two_pow_pos (posULog pos.val - 1)
     refine shape_top 4 (2 ^ posULog pos.val) 0 (posULog pos.val) (by omega) (by omega) (by omega) (fun k i h1 h2 h3 => ⟨h2, h3⟩)
       (fun i n h1 h2 h3 h4 => ?_) fun i n h1 h2 h3 h4 => ?_
-    · refine ⟨⟨h1, h2⟩, lt_trans h4 (show mNonce 4 < 256 by decide), _, dif_pos ⟨rfl, h3⟩, fun v => ownerTops_getD v pos h3⟩
+    · refine ⟨⟨h1, h2⟩, lt_trans h4 (show mNonce 4 < 512 by decide), _, dif_pos ⟨rfl, h3⟩, fun v => ownerTops_getD v pos h3⟩
     · have h2 : i < 2 ^ (posULog pos.val - 1) := h2
       omega
 

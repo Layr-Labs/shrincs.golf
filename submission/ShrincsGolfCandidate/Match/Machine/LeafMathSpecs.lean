@@ -556,7 +556,6 @@ theorem divmod144_spec {image : Image} {base : Word}
             (by simp [dm144B1Sym.res, dm144B2Sym.res])
             (by simp [dm144B1Sym.res, dm144B2Sym.res]), htRest⟩
 
-
 /-- `divmod_144_nhtx` inline (verify's `ht_verify`): no `ret`, it falls through to its word 24. -/
 theorem divmod144_specI {image : Image} {base : Word}
     (hcode : CodeAt image base (CODE_divmod_144_nhtx.take 24)) (s : MachineState) (hpc : s.pc = base)

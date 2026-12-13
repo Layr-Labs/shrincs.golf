@@ -45,8 +45,8 @@ theorem climb_norm (pos r ow lf : Nat) (ds : List Nat) : ∀ d cur,
 
 def normO (r : Nat) (o : (Node × Node) × Node × List Node) : (Node × Node) × Node × List Node := (o.1, o.2.1, normL (roundL r) o.2.2)
 
-theorem owner_norm (seed : BitVec 128) (pos r : Nat) (tops : List (Node × Node)) (lf : Nat) (ds : List Nat) (ow : Nat) :
-    normO r <$> ftsOwnerM seed pos r tops lf ds ow = ftsOwnerM seed pos r tops lf ds ow := by
+theorem owner_norm (seed : BitVec 128) (pos r : Nat) (tops : List (Node × Node)) (mg : List (List Node)) (lf : Nat) (ds : List Nat) (ow : Nat) :
+    normO r <$> ftsOwnerM seed pos r tops mg lf ds ow = ftsOwnerM seed pos r tops mg lf ds ow := by
   rw [ftsOwnerM, map_bind]
   refine bind_congr fun lv => ?_
   rw [← climb_norm pos r ow lf ds (roundL r)]
@@ -83,16 +83,15 @@ theorem owR_far {a : Bool} {r lo hi sp n w : Nat} (hr : r < 15) (h1 : n + w < 0x
   refine owR_out h1 ?_ ?_ h4 h5 ?_ ?_ <;> (try unfold slotA) <;> omega
 
 /-- Everything the owners of round `r` read; it survives an owner. -/
-structure OwEnv (s : MachineState) (seed : BitVec 128) (gd : GoodDigest) (r src dst : Nat) (tops : List (Node × Node)) : Prop where
+structure OwEnv (s : MachineState) (seed : BitVec 128) (gd : GoodDigest) (r src dst : Nat) (tops : List (Node × Node)) (mg : List (List Node)) : Prop where
+  row : RowAt s r mg
   ro : RodataAt s
   dig : DigestInMem s gd
   sd : SkSeedInMem s seed
   ds : FDigs s r (gd.ch.digits r)
   tp : r = 14 ∨ tops.length = nOwners gd.pos.U (r + 1) ∧ TopsAt s src tops
-  sp : StackMS s 144
+  sp : StackOK s 144
   hi : (s.getReg .x2).toNat ≤ RODATA_LO
-  h3 : s.getReg .x3 = 0x1000#64
-  h4 : s.getReg .x4 = 0x1000000#64
   h8 : s.getReg .x8 = BitVec.ofNat 64 src
   h9 : s.getReg .x9 = BitVec.ofNat 64 dst
   h18 : s.getReg .x18 = BitVec.ofNat 64 (gd.owner r)
@@ -127,15 +126,17 @@ theorem tops_frame {rs : List (Nat × Nat)} {s t : MachineState} {a : Nat} {tops
     (g : TopsAt s a tops) : TopsAt t a tops := fun i hi =>
   ⟨node_frame h (by omega) (hd _ (by omega) (by omega)) (g i hi).1, node_frame h (by omega) (hd _ (by omega) (by omega)) (g i hi).2⟩
 
-theorem OwEnv.next {s t : MachineState} {seed : BitVec 128} {gd : GoodDigest} {r src dst lo hi : Nat} {tops : List (Node × Node)} {a : Bool}
-    (h : OwEnv s seed gd r src dst tops) (hr : r < 15) (hbuf : src = 0xa0000 ∧ dst = 0xa8000 ∨ src = 0xa8000 ∧ dst = 0xa0000)
+theorem OwEnv.next {s t : MachineState} {seed : BitVec 128} {gd : GoodDigest} {r src dst lo hi : Nat} {tops : List (Node × Node)} {mg : List (List Node)} {a : Bool}
+    (h : OwEnv s seed gd r src dst tops mg) (hr : r < 15) (hbuf : src = 0xa0000 ∧ dst = 0xa8000 ∨ src = 0xa8000 ∧ dst = 0xa0000)
     (hlo : dst ≤ lo) (hhi : hi ≤ dst + 0x8000)
-    (hg : RegsPreserved (.x20 :: callerClob) s t) (hm : MemEqOutside (owR a r lo hi (s.getReg .x2).toNat) s t) : OwEnv t seed gd r src dst tops := by
+    (hg : RegsPreserved (.x20 :: callerClob) s t) (hm : MemEqOutside (owR a r lo hi (s.getReg .x2).toNat) s t) : OwEnv t seed gd r src dst tops mg := by
   obtain ⟨_, e2, e3⟩ := h.sp
   have g2 := hg .x2 (by decide)
-  have far : ∀ n w, n + w < 0x1000 ∨ 0x1060 ≤ n → n + w < 0x2000 ∨ 0x5c600 ≤ n → n + w < lo ∨ hi ≤ n → n + w < 0xe10000 →
+  have far : ∀ n w, n + w < 0x1000 ∨ 0x1060 ≤ n → n + w < 0x2000 ∨ 0x5c600 ≤ n → n + w < lo ∨ hi ≤ n → n + w < 0x200000 →
       ∀ x ∈ owR a r lo hi (s.getReg .x2).toNat, n + w < x.1 ∨ x.2 ≤ n := fun n w a b c d => owR_far hr a b c (by omega)
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro l u i hi j hj
+    exact node_frame hm (by omega) (far _ 16 (by omega) (by omega) (by omega) (by omega)) (h.row l u i hi j hj)
   · refine ro_frame hm (fun n hn => ?_) h.ro
     have := h.hi
     exact owR_far (w := 0) hr (by unfold RODATA_LO at *; omega) (by unfold RODATA_LO at *; omega) (by unfold RODATA_LO at *; omega) (by omega)
@@ -150,6 +151,6 @@ theorem OwEnv.next {s t : MachineState} {seed : BitVec 128} {gd : GoodDigest} {r
   · exact ⟨by rw [g2]; exact h.sp.1, by rw [g2]; exact e2, by rw [g2]; exact e3⟩
   · rw [g2]; exact h.hi
   all_goals rw [hg _ (by decide)]
-  exacts [h.h3, h.h4, h.h8, h.h9, h.h18, h.h19, h.h21, h.h22, h.h23]
+  exacts [h.h8, h.h9, h.h18, h.h19, h.h21, h.h22, h.h23]
 
 end ShrincsGolfCandidate.S2769.Machine.FtsSignP

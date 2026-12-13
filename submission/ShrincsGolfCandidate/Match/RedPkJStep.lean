@@ -225,6 +225,21 @@ structure DetInv (h base : Hash) (w : Plant) (raw : CtrTab) (log : Log) (st : De
 def Known (h : Hash) (w : Plant) (raw : CtrTab) (st : DetSt) (q : Query) : Prop :=
   (openAns w raw st.sd (st.sw (wordsOf w.sr raw)) q).isSome ∨ (∃ r m, q = wireHMsg (widen r) m ∧ (r, m, h q) ∈ st.msgs) ∨ hMsgFrameM q = none ∧ ∃ ch ∈ st.checks, ch.2.2.1 = q
 
+/-- On the wrong pair both known calls are checks, with answers fixed by the invariant. -/
+theorem DetInv.synHit {h base : Hash} {w : Plant} {raw : CtrTab} {log : Log} {st : DetSt}
+    (hi : DetInv h base w raw log st) (s a b : Site) (hs : s.sources = some (a, b))
+    (tp : Node × Node) (hne : [tp.1, tp.2] ≠ (parents s).map (labelNode w.vals))
+    (hk : ∀ q ∈ mergeQueries s tp, Known h w raw st q)
+    (he : mergeEval h s tp = labelNode w.vals (.inr s)) : SynHit w st.checks := by
+  refine struck_syn w st.checks h s a b hs tp (syn_checked w raw st h s a b hs tp hne ?_) he
+  intro q hq
+  rcases hk q hq with ho | ⟨r, m, eq, _⟩ | ⟨_, ch, hm, eq⟩
+  · exact .inl ho
+  · obtain ⟨u, _, rfl⟩ := List.mem_map.mp hq
+    exact (UBind.not_hMsg (q := siteQuery u [tp.1, tp.2]) (by rw [UBind.tag_site]; decide)
+      (by rw [eq, hMsgFrameM_wireHMsg]; rfl)).elim
+  · exact .inr ⟨ch, hm, eq, by rw [(hi.checks ch hm).2.1, eq]⟩
+
 theorem DetInv.consistent {h base : Hash} {w : Plant} {raw : CtrTab} {log : Log} {st : DetSt} (hi : DetInv h base w raw log st) :
     SignedConsistent st.sd (st.sw (wordsOf w.sr raw)) := consistent_signed fun g hg => by
   obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hg
@@ -315,12 +330,12 @@ theorem sign_step (hT : TreesOk w.sr) {log : Log} {st : DetSt} (hi : DetInv (pla
 omit hpa in
 /-- Signing starts with the PRF calls of the top tree. -/
 theorem calls_sign_pos (h : Hash) (sk : SecretKey) (m : Message) : 1 ≤ calls h (signIdeal sk m) := by
-  have hg : nGrps 3 = 102 + 1 := by decide
+  have hg : nGrps 3 = 34 + 1 := by decide
   have hs : ∃ q, ∃ k : BitVec 256 → OracleComp HashSpec (Option Sig), signIdeal sk m = hQuery q >>= k := by
-    unfold signIdeal signWithFuel htTreeM htLeavesM
+    unfold signIdeal signWithFuel Sparse.treeM Sparse.leavesM
     rw [hg]
     unfold seqM coefsM
-    rw [show grpCalls 3 0 = 4 + 1 from by decide]
+    rw [show grpCalls 3 0 = 12 + 1 from by decide]
     unfold seqM
     simp only [bind_assoc]
     exact ⟨_, _, rfl⟩

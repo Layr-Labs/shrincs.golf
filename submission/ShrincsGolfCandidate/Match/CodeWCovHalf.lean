@@ -209,7 +209,11 @@ theorem mem_P64 (p : HTPos) : p ∈ P64 ↔ p.sh = 2 := by
 theorem sheet_M : 0 < Sheet.Zm := by decide +kernel
 theorem sheet_n : LIFETIME + EARLY_CAPM = Sheet.LD := by decide +kernel
 theorem sheet_ind : indB (512 * (n1 * (512 * n3))) (Sheet.npos 2) Sheet.LD Sheet.Zm ≤ 1 / 2 ^ 60 := by decide +kernel
-theorem sheet_root : (Sheet.npos 2 : ℚ) * ((64 : Nat) * pr Sheet.LD Sheet.Zm 1024 ^ 16) ≤ 1 / 2 ^ 62 := by decide +kernel
+/-- Bound the sum in the root probability directly at the full salt-92 cap. -/
+theorem sheet_root_sum :
+    (Sheet.npos 2 : ℚ) * ((64 : Nat) * pr Sheet.LD Sheet.Zm 1024 ^ 16) +
+      indB (512 * (n1 * (512 * n3))) (Sheet.npos 2) Sheet.LD Sheet.Zm ≤ 1 / 2 ^ 62 + 1 / 2 ^ 60 := by
+  decide +kernel
 
 /-- **`halfBad_le`**, with the definitions of `Security.lean` written out. -/
 theorem halfBad_le_proof (S : Finset HTPos) (D : ProbComp GoodDigest) (hD : 0 < wgt S → Draw S D) (hM : Sheet.Zm ≤ wgt S) :
@@ -226,7 +230,7 @@ theorem rootBad_le_proof (S : Finset HTPos) (D : ProbComp GoodDigest) (hD : 0 < 
       ENNReal.ofReal ((1 / 2 ^ 40 : ℚ) : ℝ) := by
   rw [sheet_n]
   refine (root_gen (hD (sheet_M.trans_le hM)) sheet_M hM Sheet.LD Finset.mem_univ card_pos_all.le mem_P64 card_P64).trans (oq_mono ?_)
-  exact (add_le_add sheet_root sheet_ind).trans (by norm_num)
+  exact sheet_root_sum.trans (by norm_num)
 
 end ShrincsGolfCandidate.KeyW.Half
 

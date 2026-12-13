@@ -123,7 +123,7 @@ theorem geo_fts (pos : PosN) : ∀ m d i, m + d = posULog pos.val → 1 ≤ d �
   | 0, d, i, hd, _, hi => by
     have h : i < posU pos.val := by unfold posU; rw [← hd, Nat.zero_add]; exact hi
     have hd' := posULog_cases pos.val
-    exact ⟨⟨by omega, h⟩, show mNonce 4 ≤ 256 by decide, _, dif_pos ⟨rfl, h⟩, fun v => ownerTops_getD v pos h⟩
+    exact ⟨⟨by omega, h⟩, show mNonce 4 ≤ 512 by decide, _, dif_pos ⟨rfl, h⟩, fun v => ownerTops_getD v pos h⟩
   | m + 1, d, i, hd, h1, hi => by
     have hn : STree.HasNode (.fts pos) (m + 1) i := ⟨by omega, by rw [show posULog pos.val - (m + 1) = d by omega]; exact hi⟩
     unfold shape

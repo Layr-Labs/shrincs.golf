@@ -378,7 +378,7 @@ def opR (l : Nat) (opn : Option Nat) : Nat × Nat := if opn = none then (0, 0) e
 structure TreeCtx (s : MachineState) (F l tree H M : Nat) (pr op : Word) (seed : BitVec 128) (pre : Option Pre) (opn : Option Nat) (ds : List Nat) : Prop where
   hl : l < 4
   F8 : F % 8 = 0
-  Flo : 0xdd30a0 ≤ F
+  Flo : 0xfe00a0 ≤ F
   Fhi : F + 112 ≤ MEMORY_BYTES
   M8 : M % 8 = 0
   Mlo : F + 112 ≤ M
@@ -949,7 +949,7 @@ theorem tree_run {image : Image} {T : TreeEnt} (hT : TreeAt image T) (hMs : MsSp
       rw [b2, show 32 * (2 * i) = 64 * i by omega, BitVec.ofNat_add] at g1
       rw [b4, show 32 * (2 * i + 1) = 64 * i + 32 by omega, BitVec.ofNat_add] at g2
       exact ⟨g1, g2⟩)
-    ⟨by rw [sp4n]; exact hF8, by rw [sp4n]; simp only [MS_TAB_END]; omega, by rw [sp4n]; omega⟩
+    ⟨by rw [sp4n]; exact hF8, by rw [sp4n]; omega, by rw [sp4n]; omega⟩
     ((k4 _ (by decide)).trans (x10.trans (I2.tab.trans ha6))) ((k4 _ (by decide)).trans x11) ((k4 _ (by decide)).trans x12)
   simp only [hnds]
   refine steps_run (m := msCyc l + (htShape l).hard + 13) (a3.trans a4) ?_ (by omega)
@@ -1024,7 +1024,6 @@ theorem htTree_spec {image : Image} {E : TreeEnt} (hT : TreeAt image E) (hMs : M
   intro s seed l tree pre opn ds heap m tab hpc hl3 htr hheap hm hm8 hmlo hmhi htab ht8 htlo hthi hseed hpre hopn hds hsp ha0 ha1 ha2 ha3 ha4 ha5 ha6
   have hl : l < 4 := by omega
   obtain ⟨hs8, hslo, hshi⟩ := hsp
-  simp only [MS_TAB_END] at hslo
   have hpre : ∀ p, pre = some p → p.lf < htN l ∧ InLeaf l p.nd ∧ NodeAt s ADDR_AUTH0 p.nd ∧ CoefAt s coefBufB p.coefs := fun p hp =>
     let ⟨a, b, c, d⟩ := hpre p hp
     ⟨a, b, c, d.pos, d.len, fun x hx => lt_of_lt_of_le (d.lt x hx) (by norm_num [P_F, S2795.P_F]), d.mem, d.last⟩

@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.Machine.ImgSign
+import ShrincsGolfCandidate.Match.Machine.VmSafe
 import ShrincsGolfCandidate.Match.Machine.TreeLeafLay
 import ShrincsGolfCandidate.Match.Machine.Rod
 import ShrincsGolfCandidate.Match.BudSearch
@@ -36,16 +37,16 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 
 set_option maxRecDepth 8000
 
 /-! ### Stack and tables -/
 
-/-- `n` free bytes of stack above the memory of the search. -/
+/-- `n` free bytes of stack above the VM scratch window (`VM_HI = 0xfe0000`). -/
 def StackMS (s : MachineState) (n : Nat) : Prop :=
-  (s.getReg .x2).toNat % 8 = 0 ∧ MS_TAB_END + n ≤ (s.getReg .x2).toNat ∧ (s.getReg .x2).toNat ≤ MEMORY_BYTES
-theorem StackMS.ok {s : MachineState} {n : Nat} (h : StackMS s n) : StackOK s n := ⟨h.1, by have := h.2.1; simp only [MS_TAB_END] at this; omega, h.2.2⟩
+  (s.getReg .x2).toNat % 8 = 0 ∧ 0xfe0000 + n ≤ (s.getReg .x2).toNat ∧ (s.getReg .x2).toNat ≤ MEMORY_BYTES
+theorem StackMS.ok {s : MachineState} {n : Nat} (h : StackMS s n) : StackOK s n := ⟨h.1, by have := h.2.1; omega, h.2.2⟩
 
 /-- Search table `k` at `a`: layers 0 to 3, then the few-time top with `2 ^ k` owners (`k` = 4, 5, 6). -/
 def MsTabAt (s : MachineState) (a : Word) (k : Nat) : Prop := ∀ i < 80, s.getMem (a + BitVec.ofNat 64 (8 * i)) = msWords.getD (80 * k + i) 0
@@ -376,5 +377,22 @@ theorem sg_sum : 2 ^ 26 * 260 + 26 * SG_TRY + SG_ONCE < CYCLE_LIMIT := by decide
 /-- Room: 2 more own cycles per offer would still fit with these budgets. -/
 theorem sg_room : 2 ^ 26 * 260 + 26 * (SG_TRY + 2 * (mTop 0 + mTop 1 + mTop 2 + mTop 4)) + SG_ONCE < CYCLE_LIMIT ∧
     CYCLE_LIMIT ≤ 2 ^ 26 * 260 + 26 * (SG_TRY + 3 * (mTop 0 + mTop 1 + mTop 2 + mTop 4)) + SG_ONCE := by decide +kernel
+
+/-- Keygen `KG_ms_search` spec (VM-safe): `tab = sp`, `heap = s6`, `w = 0`, scratch/table memory already zeroed. -/
+abbrev msKG : List Reg := allClob
+
+def MsSpecKGSafe (image : Image) (pc : Word) : Prop :=
+  ∀ (s : MachineState) (c : Ctx) (t : Tr) (H k : Nat) (tab heap : Word), s.pc = pc → MsCase c t H k 0 → k = 3 →
+    MsTabAt s tab k → tab.toNat % 8 = 0 → s.getReg .x2 = tab → tab.toNat + 640 ≤ MEMORY_BYTES →
+    heap.toNat % 32 = 0 → 0x5000 ≤ heap.toNat → heap.toNat + 128 * tip0 k ≤ MS_STATE →
+    (∀ i, tip0 k ≤ i → i < 2 * tip0 k → NodeAt s (heap + BitVec.ofNat 64 (64 * i)) (msLv c H i).1 ∧ NodeAt s (heap + BitVec.ofNat 64 (64 * i + 32)) (msLv c H i).2) →
+    StackMS s 144 → s.getReg .x22 = heap →
+    (∀ a, MS_STATE ≤ a → a < MS_STATE_END → a % 8 = 0 → s.getMem (BitVec.ofNat 64 a) = 0#64) →
+    (∀ a, MS_TAB ≤ a → a < MS_TAB_END → a % 8 = 0 → s.getMem (BitVec.ofNat 64 a) = 0#64) →
+    SafeSimRun image s (searchP c t H) (msCyc k + t.hard) (fun u r cst =>
+      Ret s u msKG [(0x1000, 0x1060), (heap.toNat + 64, heap.toNat + 64 * tip0 k), (MS_STATE, MS_TAB_END), stk s 144] ∧ Cost cst (msCyc k) t.hard ∧
+      match r with
+      | none => u.getReg .x10 = 0#64
+      | some p => u.getReg .x10 = 1#64 ∧ PairAt u heap t p)
 
 end ShrincsGolfCandidate.S2769.Machine

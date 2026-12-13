@@ -15,6 +15,7 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+open ShrincsGolfCandidate.S2769.Machine.SgVm
 
 set_option maxRecDepth 8000
 
@@ -75,21 +76,21 @@ theorem owner_lt (gd : GoodDigest) {r : Nat} (_hr : r < 15) : gd.owner r < nOwne
 
 /-! ### Blocks -/
 
-theorem bsAt (i n : Nat) (h : i + n ≤ CODE_bgs_sign.length) :
-    CodeAt signImage (SG_PC_bgs_sign + BitVec.ofNat 64 (4 * i)) ((CODE_bgs_sign.drop i).take n) := CodeAt.sub codeAt_SG_bgs_sign i n h
+theorem bsAt (i n : Nat) (h : i + n ≤ NAT_CODE_bgs_sign.length) :
+    CodeAt emuSignImage (NAT_PC_bgs_sign + BitVec.ofNat 64 (4 * i)) ((NAT_CODE_bgs_sign.drop i).take n) := CodeAt.sub codeAt_NAT_bgs_sign i n h
 
-shrincs_block bR := symRun {} ((CODE_bgs_sign.drop 14).take 11) 0x2ee8#64 40
-shrincs_block bN1 := symRun {} ((CODE_bgs_sign.drop 25).take 4) 0x2f14#64 40
-shrincs_block bN2 := symRun {} ((CODE_bgs_sign.drop 29).take 5) 0x2f24#64 40
-shrincs_block bN3 := symRun {} ((CODE_bgs_sign.drop 34).take 3) 0x2f38#64 40
-shrincs_block bN4 := symRun {} ((CODE_bgs_sign.drop 37).take 1) 0x2f44#64 40
-shrincs_block bN6 := symRun {} ((CODE_bgs_sign.drop 38).take 1) 0x2f48#64 40
+shrincs_block bR := symRun {} ((NAT_CODE_bgs_sign.drop 14).take 11) 0x2ee8#64 40
+shrincs_block bN1 := symRun {} ((NAT_CODE_bgs_sign.drop 25).take 4) 0x2f14#64 40
+shrincs_block bN2 := symRun {} ((NAT_CODE_bgs_sign.drop 29).take 5) 0x2f24#64 40
+shrincs_block bN3 := symRun {} ((NAT_CODE_bgs_sign.drop 34).take 3) 0x2f38#64 40
+shrincs_block bN4 := symRun {} ((NAT_CODE_bgs_sign.drop 37).take 1) 0x2f44#64 40
+shrincs_block bN6 := symRun {} ((NAT_CODE_bgs_sign.drop 38).take 1) 0x2f48#64 40
 
 theorem valid8 {n : Nat} (h8 : n % 8 = 0) (h : n + 8 ≤ MEMORY_BYTES) : accessValid (BitVec.ofNat 64 n) 8 = true :=
   accessValid_of_align8 h8 h
 
 theorem runR (s : MachineState) (hpc : s.pc = 0x2ee8#64) (r : Nat) (hr : r < 15) (h22 : s.getReg .x22 = BitVec.ofNat 64 r) :
-    ∃ t, Steps signImage s 11 11 t ∧ t.pc = SG_PC_unrank_cw ∧ t.getReg .x1 = 0x2f14#64 ∧ t.getReg .x10 = BitVec.ofNat 64 r ∧
+    ∃ t, Steps emuSignImage s 11 11 t ∧ t.pc = NAT_PC_unrank_cw ∧ t.getReg .x1 = 0x2f14#64 ∧ t.getReg .x10 = BitVec.ofNat 64 r ∧
       t.getReg .x11 = s.getMem (ADDR_BGS_RK + BitVec.ofNat 64 (8 * r)) ∧ t.getReg .x12 = ADDR_BGS_DIGS ∧
       t.getReg .x18 = s.getMem (ADDR_OWNERS + BitVec.ofNat 64 (8 * r)) ∧ t.getReg .x19 = s.getMem (ADDR_LEAVES + BitVec.ofNat 64 (8 * r)) ∧
       RegsPreserved [.x1, .x5, .x6, .x10, .x11, .x12, .x18, .x19] s t ∧ ∀ a, t.getMem a = s.getMem a := by
@@ -107,14 +108,14 @@ theorem runR (s : MachineState) (hpc : s.pc = 0x2ee8#64) (r : Nat) (hr : r < 15)
 /-- The number of owners: `s5 = nOwners U r`, `s7 = log2` of the bytes per owner, `s4 = 0`. -/
 theorem runN (s : MachineState) (hpc : s.pc = 0x2f14#64) (p : HTPos) (r : Nat) (hr : r < 15) (h22 : s.getReg .x22 = BitVec.ofNat 64 r)
     (hu : s.getMem (ADDR_UINIT + 8#64) = BitVec.ofNat 64 p.uLog) :
-    ∃ t k, k ≤ 15 ∧ Steps signImage s k k t ∧ t.pc = 0x436c#64 ∧ t.getReg .x21 = BitVec.ofNat 64 (nOwners p.U r) ∧
+    ∃ t k, k ≤ 15 ∧ Steps emuSignImage s k k t ∧ t.pc = 0x3574#64 ∧ t.getReg .x21 = BitVec.ofNat 64 (nOwners p.U r) ∧
       t.getReg .x23 = BitVec.ofNat 64 6 ∧ RegsPreserved [.x5, .x20, .x21, .x23] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have tr : ∀ {a b c : MachineState}, RegsPreserved [.x5, .x20, .x21, .x23] a b → RegsPreserved [.x5, .x20, .x21, .x23] b c →
     RegsPreserved [.x5, .x20, .x21, .x23] a c := fun h1 h2 => h1.trans h2 (fun _ h => h) (fun _ h => h)
   -- the last instruction, from 0x2f48
-  have fin : ∀ (u : MachineState) (k : Nat), k ≤ 14 → Steps signImage s k k u → u.pc = 0x2f48#64 → u.getReg .x21 = BitVec.ofNat 64 (nOwners p.U r) →
+  have fin : ∀ (u : MachineState) (k : Nat), k ≤ 14 → Steps emuSignImage s k k u → u.pc = 0x2f48#64 → u.getReg .x21 = BitVec.ofNat 64 (nOwners p.U r) →
       u.getReg .x23 = BitVec.ofNat 64 6 → RegsPreserved [.x5, .x20, .x21, .x23] s u → (∀ a, u.getMem a = s.getMem a) →
-      ∃ t k, k ≤ 15 ∧ Steps signImage s k k t ∧ t.pc = 0x436c#64 ∧ t.getReg .x21 = BitVec.ofNat 64 (nOwners p.U r) ∧
+      ∃ t k, k ≤ 15 ∧ Steps emuSignImage s k k t ∧ t.pc = 0x3574#64 ∧ t.getReg .x21 = BitVec.ofNat 64 (nOwners p.U r) ∧
       t.getReg .x23 = BitVec.ofNat 64 6 ∧ RegsPreserved [.x5, .x20, .x21, .x23] s t ∧ ∀ a, t.getMem a = s.getMem a :=
     fun u k hk hs hp h1 h2 hr hm => ⟨_, k + 1, by omega, hs.trans (symRun_sound bN6 (bsAt 38 1 (by decide)) u hp trivial), rfl, h1, h2,
       tr hr (SymState.regsPreserved rfl u _), hm⟩
@@ -170,14 +171,14 @@ theorem runN (s : MachineState) (hpc : s.pc = 0x2f14#64) (p : HTPos) (r : Nat) (
 /-- From the head of a round to the row pass. -/
 theorem roundPre (s : MachineState) (hpc : s.pc = 0x2ee8#64) (gd : GoodDigest) (r : Nat) (hr : r < 15) (h22 : s.getReg .x22 = BitVec.ofNat 64 r)
     (hro : RodataAt s) (hgd : DigestInMem s gd) :
-    ∃ t k y, k ≤ 330 ∧ y ≤ 330 ∧ Steps signImage s k y t ∧ t.pc = 0x436c#64 ∧ t.getReg .x18 = BitVec.ofNat 64 (gd.owner r) ∧
+    ∃ t k y, k ≤ 330 ∧ y ≤ 330 ∧ Steps emuSignImage s k y t ∧ t.pc = 0x3574#64 ∧ t.getReg .x18 = BitVec.ofNat 64 (gd.owner r) ∧
       t.getReg .x19 = BitVec.ofNat 64 (gd.ch.leaf r) ∧ t.getReg .x21 = BitVec.ofNat 64 (nOwners gd.pos.U r) ∧
       t.getReg .x23 = BitVec.ofNat 64 6 ∧ FDigs t r (gd.ch.digits r) ∧
       RegsPreserved (callerClob ++ [.x18, .x19, .x20, .x21, .x23]) s t ∧ MemEqOutside [(0x1240, 0x1260)] s t := by
   obtain ⟨t1, s1, p1, a1, a10, a11, a12, a18, a19, r1, m1⟩ := runR s hpc r hr h22
   have hro1 : RodataAt t1 := fun i hi => (m1 _).trans (hro i hi)
   have hpl := CodeW.Dig.digits_plain hr (gd.ch.wd ⟨r, hr⟩).isLt
-  obtain ⟨t2, k, y, hk, hy, s2, ⟨p2, r2, m2⟩, hf⟩ := unrankCw_spec codeAt_SG_unrank_cw t1 p1 r (CodeW.Dig.plainNo r (gd.ch.wd ⟨r, hr⟩).val) hr hpl.1 hro1 a10
+  obtain ⟨t2, k, y, hk, hy, s2, ⟨p2, r2, m2⟩, hf⟩ := unrankCw_spec codeAt_NAT_unrank_cw t1 p1 r (CodeW.Dig.plainNo r (gd.ch.wd ⟨r, hr⟩).val) hr hpl.1 hro1 a10
     (a11.trans (hgd.words ⟨r, hr⟩)) a12
   have e2 : t2.getMem (ADDR_UINIT + 8#64) = BitVec.ofNat 64 gd.pos.uLog :=
     (getMem_frame m2 (n := 0x1118) (by decide) (by decide)).trans ((m1 _).trans hgd.uLog)

@@ -1,11 +1,12 @@
-import ShrincsGolfCandidate.Match.Machine.ImgSign
+import ShrincsGolfCandidate.Match.Machine.SgNat
 import ShrincsGolfCandidate.Match.Machine.TreeLeafLay
 
-/-! # Signer checkpoint addresses and calls in the sign image -/
+/-! # Signer checkpoint addresses and calls in the hybrid sign image -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.SparseAt
 
 open ShrincsGolfCandidate.S2795.Machine.Img
+open ShrincsGolfCandidate.S2769.Machine.SgVm
 
 def addr (lf c k : Nat) := 0xde0000 + 224 * (22 * lf + c) + 32 * k
 
@@ -35,17 +36,15 @@ theorem resume_offset (lf c t : Nat) (ht : t ≤ 42) :
 set_option maxRecDepth 8000
 
 theorem calls :
-    CallAt signImage (SG_PC_ht_leaf + 0x114#64) SG_PC_open_pad ∧
-    LeafJmpAt signImage (SG_PC_open_pad + 8#64) SG_PC_run_fold ∧
-    CallAt signImage (SG_PC_open_pad + 0x74#64) SG_PC_run_fold ∧
-    LeafJmpAt signImage (SG_PC_ht_sign + 0x3a0#64) (SG_PC_ht_sign + 0x3ac#64) ∧
-    LeafJmpAt signImage (SG_PC_ht_open3 + 0x20#64) SG_PC_sg_pad ∧
-    CallAt signImage (SG_PC_sg_pad + 0xac#64) SG_PC_run_fold :=
-  ⟨⟨0x6f9000ef#32, _, codeAt_SG_ht_leaf.piece 69 1 (by decide +kernel), rfl, by decide⟩,
-   ⟨0x0c10006f#32, _, codeAt_SG_open_pad.piece 2 1 (by decide +kernel), rfl, by decide⟩,
-   ⟨0x055000ef#32, _, codeAt_SG_open_pad.piece 29 1 (by decide +kernel), rfl, by decide⟩,
-   ⟨0x00c0006f#32, _, codeAt_SG_ht_sign.piece 232 1 (by decide +kernel), rfl, by decide⟩,
-   ⟨0xeb5ff06f#32, _, codeAt_SG_ht_open3.piece 8 1 (by decide +kernel), rfl, by decide⟩,
-   ⟨0x16d000ef#32, _, codeAt_SG_sg_pad.piece 43 1 (by decide +kernel), rfl, by decide⟩⟩
+    CallAt emuSignImage (NAT_PC_ht_leaf + 0x114#64) NAT_PC_open_pad ∧
+    LeafJmpAt emuSignImage (NAT_PC_open_pad + 8#64) NAT_PC_run_fold ∧
+    CallAt emuSignImage (NAT_PC_open_pad + 0x74#64) NAT_PC_run_fold ∧
+    LeafJmpAt emuSignImage (NAT_PC_ht_open3 + 0x20#64) NAT_PC_sg_pad ∧
+    CallAt emuSignImage (NAT_PC_sg_pad + 0xac#64) NAT_PC_run_fold :=
+  ⟨⟨0x6f9000ef#32, _, codeAt_NAT_ht_leaf.piece 69 1 (by decide +kernel), rfl, by decide⟩,
+   ⟨0x0840006f#32, _, codeAt_NAT_open_pad.piece 2 1 (by decide +kernel), rfl, by decide⟩,
+   ⟨0x018000ef#32, _, codeAt_NAT_open_pad.piece 29 1 (by decide +kernel), rfl, by decide⟩,
+   ⟨0xeb5ff06f#32, _, codeAt_NAT_ht_open3.piece 8 1 (by decide +kernel), rfl, by decide⟩,
+   ⟨0x130000ef#32, _, codeAt_NAT_sg_pad.piece 43 1 (by decide +kernel), rfl, by decide⟩⟩
 
 end ShrincsGolfCandidate.S2769.Machine.SparseAt

@@ -97,6 +97,57 @@ def verifyParsedM (pk : PublicKey) (msg : Message) (sg : ParsedSig) : OracleComp
         let o ← layersM gd.pos sg (pkUnpackSum pk) authTop 3 0 m0
         pure (match o with | none => false | some k => k == pk)
 
+private theorem verifyBody_eq_parsed
+    (dec : Option ParsedSig) (qMsg : ParsedSig → Query)
+    (decH : BitVec 256 → Option (GoodDigest × Nat)) (join : ParsedSig → Nat → Option Nat)
+    (pad : GoodDigest → ParsedSig → Bool)
+    (fts : GoodDigest → ParsedSig → OracleComp HashSpec (Node × Node))
+    (lay : GoodDigest → ParsedSig → Nat → Nat → Node × Node → OracleComp HashSpec (Option ((Node × Node) × PublicKey)))
+    (pk : PublicKey)
+    (lays : GoodDigest → ParsedSig → Nat → Node × Node → OracleComp HashSpec (Option PublicKey))
+    (hl : ∀ gd sg authTop m0,
+      (do
+        match ← lay gd sg authTop 0 m0 with
+        | none => pure false
+        | some (m1, _) => match ← lay gd sg authTop 1 m1 with
+          | none => pure false
+          | some (m2, _) => match ← lay gd sg authTop 2 m2 with
+            | none => pure false
+            | some (m3, _) => match ← lay gd sg authTop 3 m3 with
+              | none => pure false
+              | some (_, pk') => pure (pk' == pk)) =
+      (do let o ← lays gd sg authTop m0; pure (match o with | none => false | some k => k == pk))) :
+    verifyBody dec qMsg decH join pad fts lay pk =
+      (match dec with
+      | none => pure false
+      | some sg => do
+        let a ← hQuery (qMsg sg)
+        match decH a with
+        | none => pure false
+        | some (gd, carry) => match join sg carry with
+          | none => pure false
+          | some authTop =>
+            if !pad gd sg then pure false
+            else do
+              let m0 ← fts gd sg
+              let o ← lays gd sg authTop m0
+              pure (match o with | none => false | some k => k == pk)) := by
+  unfold verifyBody
+  cases dec with
+  | none => rfl
+  | some sg =>
+    refine bind_congr fun a => ?_
+    rcases decH a with _ | ⟨gd, carry⟩
+    · rfl
+    simp only
+    cases join sg carry with
+    | none => rfl
+    | some authTop =>
+      simp only
+      split_ifs
+      · rfl
+      exact bind_congr fun m0 => hl gd sg authTop m0
+
 theorem verifyIdeal_eq (pk : PublicKey) (msg : Message) (sig : Sig) :
     verifyIdeal pk msg sig = match decodeSig sig with | none => pure false | some sg => verifyParsedM pk msg sg := by
   -- Keep the concrete decoders out of the motives of the case splits.

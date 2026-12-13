@@ -5,6 +5,169 @@ import ShrincsGolfCandidate.Match.Machine.SrBatchAll
 import ShrincsGolfCandidate.Match.Machine.ImgSign
 import ShrincsGolfCandidate.Match.Machine.ImgKeygen
 
+section SrFrameKG
+/-! # Tree search: keygen short frame (`CODE_KG_ms_search`), skipping zeroing loops on already-zero memory -/
+
+namespace ShrincsGolfCandidate.S2769.Machine.Sr
+
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open ShrincsGolfCandidate.M167_2832.Machine.Rv
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe
+
+theorem searchAt_kg : SearchAt keygenImage KG_B_ms_search := by
+  have h := CodeAt.sub codeAt_KG_ms_search 11 307 (by decide +kernel)
+  rw [show (CODE_KG_ms_search.drop 11).take 307 = (CODE_ms_search.drop 39).take 307 from by decide +kernel] at h
+  refine ⟨?_⟩
+  rw [show ad KG_B_ms_search 39 = KG_PC_ms_search + BitVec.ofNat 64 (4 * 11) from by decide]
+  exact h
+
+end ShrincsGolfCandidate.S2769.Machine.Sr
+
+namespace ShrincsGolfCandidate.S2769.Machine.Sr.Top
+
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.M167_2832.Machine.Rv
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
+
+set_option maxRecDepth 8000
+set_option linter.unusedSimpArgs false
+
+shrincs_block kEk := symRun { noAlias := true } ((CODE_KG_ms_search.drop 0).take 11) 0x1000#64 20
+shrincs_block kXk := symRun {} ((CODE_KG_ms_search.drop 318).take 2) 0x1000#64 2
+
+/-- The caller as the frame of keygen holds it: only `ra` is saved. -/
+def fkK (s : MachineState) : MachineState := { s with regs := fun r => match r with
+    | .x8 => s.getMem (s.getReg .x2 + 18446744073709551480#64)
+    | .x9 => s.getMem (s.getReg .x2 + 18446744073709551488#64)
+    | .x18 => s.getMem (s.getReg .x2 + 18446744073709551496#64)
+    | .x19 => s.getMem (s.getReg .x2 + 18446744073709551504#64)
+    | .x20 => s.getMem (s.getReg .x2 + 18446744073709551512#64)
+    | .x21 => s.getMem (s.getReg .x2 + 18446744073709551520#64)
+    | .x22 => s.getMem (s.getReg .x2 + 18446744073709551528#64)
+    | .x23 => s.getMem (s.getReg .x2 + 18446744073709551536#64)
+    | .x24 => s.getMem (s.getReg .x2 + 18446744073709551544#64)
+    | .x25 => s.getMem (s.getReg .x2 + 18446744073709551552#64)
+    | .x26 => s.getMem (s.getReg .x2 + 18446744073709551560#64)
+    | .x27 => s.getMem (s.getReg .x2 + 18446744073709551568#64)
+    | r => s.regs r }
+
+theorem tXk (s : MachineState) (hpc : s.pc = ad KG_B_ms_search 346) (h0 : Ok (s.getReg .x2)) :
+    ∃ t, Stp keygenImage KG_B_ms_search 2 348 [.x2, .x1] s t ∧
+      t.getReg .x1 = s.getMem (s.getReg .x2) ∧ t.getReg .x2 = s.getReg .x2 + 144#64 ∧ ∀ a, t.getMem a = s.getMem a := by
+  refine ⟨_, ⟨symRun_safe_reloc kXk rfl (CodeAt.sub codeAt_KG_ms_search 318 2 (by decide +kernel)) s (hpc.trans (by decide)) (by simp only [Result.obligsSafe, kXk.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, BitVec.add_zero]; exact h0), ?_, SymState.regsPreserved rfl s _⟩,
+    (rfl), (rfl), SymState.memEq_of_nil rfl s _⟩
+  rw [SymState.toState_pc]; dsimp only [kXk.res, E.eval]; first | rfl | decide
+
+/-- **The entry in keygen**: 11 prologue steps + 3 `tL` steps = 14 steps straight to `m1_look` (word 48). -/
+theorem frameIn_kg : FrameIn fkK PreKG keygenImage KG_B_ms_search KG_PC_ms_search := fun T s hT hpc P => by
+  obtain ⟨F8, F0, F1⟩ := hT.F
+  obtain ⟨b8, b1⟩ := hT.tb
+  have htbLo := hT.tbLo
+  have hM : MEMORY_BYTES = 2 ^ 24 := rfl
+  have hp := hT.hp
+  have hpo := hT.hpo
+  have ht := hT.tip0
+  have k0 : s.getReg .x2 + 18446744073709551472#64 = BitVec.ofNat 64 (T.F + 0) := spk P.sp (by omega) rfl (by decide)
+  have k8 : s.getReg .x2 + 18446744073709551480#64 = BitVec.ofNat 64 (T.F + 8) := spk P.sp (by omega) rfl (by decide)
+  have k16 : s.getReg .x2 + 18446744073709551488#64 = BitVec.ofNat 64 (T.F + 16) := spk P.sp (by omega) rfl (by decide)
+  have k24 : s.getReg .x2 + 18446744073709551496#64 = BitVec.ofNat 64 (T.F + 24) := spk P.sp (by omega) rfl (by decide)
+  have k32 : s.getReg .x2 + 18446744073709551504#64 = BitVec.ofNat 64 (T.F + 32) := spk P.sp (by omega) rfl (by decide)
+  have k40 : s.getReg .x2 + 18446744073709551512#64 = BitVec.ofNat 64 (T.F + 40) := spk P.sp (by omega) rfl (by decide)
+  have k48 : s.getReg .x2 + 18446744073709551520#64 = BitVec.ofNat 64 (T.F + 48) := spk P.sp (by omega) rfl (by decide)
+  have k56 : s.getReg .x2 + 18446744073709551528#64 = BitVec.ofNat 64 (T.F + 56) := spk P.sp (by omega) rfl (by decide)
+  have k64 : s.getReg .x2 + 18446744073709551536#64 = BitVec.ofNat 64 (T.F + 64) := spk P.sp (by omega) rfl (by decide)
+  have k72 : s.getReg .x2 + 18446744073709551544#64 = BitVec.ofNat 64 (T.F + 72) := spk P.sp (by omega) rfl (by decide)
+  have k80 : s.getReg .x2 + 18446744073709551552#64 = BitVec.ofNat 64 (T.F + 80) := spk P.sp (by omega) rfl (by decide)
+  have k88 : s.getReg .x2 + 18446744073709551560#64 = BitVec.ofNat 64 (T.F + 88) := spk P.sp (by omega) rfl (by decide)
+  have k96 : s.getReg .x2 + 18446744073709551568#64 = BitVec.ofNat 64 (T.F + 96) := spk P.sp (by omega) rfl (by decide)
+  have k104 : s.getReg .x2 + 18446744073709551576#64 = BitVec.ofNat 64 (T.F + 104) := spk P.sp (by omega) rfl (by decide)
+  have hspTb : s.getReg .x2 = BitVec.ofNat 64 T.tb := by rw [P.sp, P.tbEq]
+  have htb : T.tb = T.F + 144 := P.tbEq
+  have hne : ∀ x y, x ≤ 144 → y ≤ 144 → x ≠ y → BitVec.ofNat 64 (T.F + x) ≠ BitVec.ofNat 64 (T.F + y) :=
+    fun x y _ _ h => ne' (by omega) (by omega) (by omega)
+  have hst1 := symRun_safe_reloc kEk rfl (CodeAt.sub codeAt_KG_ms_search 0 11 (by decide +kernel)) s (hpc.trans (by decide)) (by
+    simp only [Result.obligsSafe, kEk.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, BinOp.eval, BitVec.add_zero, k0, k104]
+    simp only [P.sp, ad8]
+    repeat' apply And.intro
+    all_goals first
+      | exact ok (by omega) (by omega)
+      | exact hne _ _ (by decide) (by decide) (by decide)
+      | exact ne' (by omega) (by omega) (by omega))
+  set u := kEk.res.st.toState s (kEk.res.pc.eval s + (KG_PC_ms_search + BitVec.ofNat 64 (4 * 0) - 0x1000#64)) with hu
+  have upc : u.pc = ad KG_B_ms_search 39 := by rw [hu, SymState.toState_pc]; dsimp only [kEk.res, E.eval]; decide
+  have h1 : Stp keygenImage KG_B_ms_search 11 39 [.x2, .x9, .x10, .x18, .x19, .x20, .x21, .x22, .x23] s u :=
+    ⟨hst1, upc, SymState.regsPreserved rfl s _⟩
+  have mu : ∀ a, u.getMem a = if a = BitVec.ofNat 64 (T.F + 104) then BitVec.ofNat 64 T.tb else if a = BitVec.ofNat 64 (T.F + 0) then s.getReg .x1 else s.getMem a := fun a => by
+    rw [hu, SymState.toState_getMem]; simp only [kEk.res, memEval, Addr.eval, E.eval, BinOp.eval, BitVec.add_zero, k0, k104]; rw [hspTb]
+  have ou1 : MemEqOutside [(T.F, T.F + 112)] s u := out_of (ws := [T.F + 0, T.F + 104]) (fun x hx => by
+      simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq] at hx
+      rw [mu, if_neg hx.2, if_neg hx.1]) (by simp; omega)
+  obtain ⟨t, h2, g8, g24, m2⟩ := tL searchAt_kg u upc
+  have run := h1.trans h2 (.x2 :: allClob)
+  have ou' : MemEqOutside [(T.F, T.F + 112)] s t := fun a ha => (m2 a).trans (ou1 a ha)
+  have oo : MemEqOutside [(T.F, T.F + 112), (0x110000, srTabHi)] s t := fun a ha => ou' a (fun r hr => ha r (by simp_all))
+  have u2 : u.getReg .x2 = BitVec.ofNat 64 T.F := by rw [hu, SymState.toState_getReg]; simp only [kEk.res, RegFile.get, E.eval, BinOp.eval, k0, Nat.add_zero]
+  have u9 : u.getReg .x9 = BitVec.ofNat 64 T.tb := by rw [hu, SymState.toState_getReg]; simp only [kEk.res, RegFile.get, E.eval, hspTb]
+  have u18 : u.getReg .x18 = T.x2 := by rw [hu, SymState.toState_getReg]; simp only [kEk.res, RegFile.get, E.eval, P.x2_0]
+  have u19 : u.getReg .x19 = BitVec.ofNat 64 T.hp := by rw [hu, SymState.toState_getReg]; simp only [kEk.res, RegFile.get, E.eval, P.s6]
+  have u22 : u.getReg .x22 = 0x110000#64 := by rw [hu, SymState.toState_getReg]; rfl
+  have u20 : u.getReg .x20 = BitVec.ofNat 64 T.tip0 := by
+    rw [hu, SymState.toState_getReg]; simp only [kEk.res, RegFile.get, E.eval, BinOp.eval, BitVec.add_zero, hspTb, ← P.w0.1]; exact P.tab 0 (by decide) 0 (by decide)
+  have u21 : u.getReg .x21 = BitVec.ofNat 64 T.R := by
+    rw [hu, SymState.toState_getReg]; simp only [kEk.res, RegFile.get, E.eval, BinOp.eval, hspTb, ad8, ← P.w0.2.1]; exact P.tab 0 (by decide) 1 (by decide)
+  have u23 : u.getReg .x23 = if T.few then 127#64 else 0#64 := by
+    rw [hu, SymState.toState_getReg]; simp only [kEk.res, RegFile.get, E.eval, BinOp.eval, hspTb, ad8, ← P.w0.2.2]; exact P.tab 0 (by decide) 2 (by decide)
+  have sv : Sav T (fkK s) t := by
+    refine ⟨?_, ?_⟩
+    · show t.getMem _ = _; rw [m2, mu, if_pos rfl]
+    · simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      · show t.getMem _ = s.getReg .x1; rw [m2, mu, if_neg (hne 0 104 (by decide) (by decide) (by decide)), if_pos rfl]
+      · show t.getMem _ = s.getMem (s.getReg .x2 + 18446744073709551480#64); rw [m2, mu, if_neg (hne 8 104 (by decide) (by decide) (by decide)), if_neg (hne 8 0 (by decide) (by decide) (by decide)), k8]
+      · show t.getMem _ = s.getMem (s.getReg .x2 + 18446744073709551488#64); rw [m2, mu, if_neg (hne 16 104 (by decide) (by decide) (by decide)), if_neg (hne 16 0 (by decide) (by decide) (by decide)), k16]
+      · show t.getMem _ = s.getMem (s.getReg .x2 + 18446744073709551496#64); rw [m2, mu, if_neg (hne 24 104 (by decide) (by decide) (by decide)), if_neg (hne 24 0 (by decide) (by decide) (by decide)), k24]
+      · show t.getMem _ = s.getMem (s.getReg .x2 + 18446744073709551504#64); rw [m2, mu, if_neg (hne 32 104 (by decide) (by decide) (by decide)), if_neg (hne 32 0 (by decide) (by decide) (by decide)), k32]
+      · show t.getMem _ = s.getMem (s.getReg .x2 + 18446744073709551512#64); rw [m2, mu, if_neg (hne 40 104 (by decide) (by decide) (by decide)), if_neg (hne 40 0 (by decide) (by decide) (by decide)), k40]
+      · show t.getMem _ = s.getMem (s.getReg .x2 + 18446744073709551520#64); rw [m2, mu, if_neg (hne 48 104 (by decide) (by decide) (by decide)), if_neg (hne 48 0 (by decide) (by decide) (by decide)), k48]
+      · show t.getMem _ = s.getMem (s.getReg .x2 + 18446744073709551528#64); rw [m2, mu, if_neg (hne 56 104 (by decide) (by decide) (by decide)), if_neg (hne 56 0 (by decide) (by decide) (by decide)), k56]
+      · show t.getMem _ = s.getMem (s.getReg .x2 + 18446744073709551536#64); rw [m2, mu, if_neg (hne 64 104 (by decide) (by decide) (by decide)), if_neg (hne 64 0 (by decide) (by decide) (by decide)), k64]
+      · show t.getMem _ = s.getMem (s.getReg .x2 + 18446744073709551544#64); rw [m2, mu, if_neg (hne 72 104 (by decide) (by decide) (by decide)), if_neg (hne 72 0 (by decide) (by decide) (by decide)), k72]
+      · show t.getMem _ = s.getMem (s.getReg .x2 + 18446744073709551552#64); rw [m2, mu, if_neg (hne 80 104 (by decide) (by decide) (by decide)), if_neg (hne 80 0 (by decide) (by decide) (by decide)), k80]
+      · show t.getMem _ = s.getMem (s.getReg .x2 + 18446744073709551560#64); rw [m2, mu, if_neg (hne 88 104 (by decide) (by decide) (by decide)), if_neg (hne 88 0 (by decide) (by decide) (by decide)), k88]
+      · show t.getMem _ = s.getMem (s.getReg .x2 + 18446744073709551568#64); rw [m2, mu, if_neg (hne 96 104 (by decide) (by decide) (by decide)), if_neg (hne 96 0 (by decide) (by decide) (by decide)), k96]
+  refine ⟨t, 14, by decide, run, ?_, g8, (h2.keep .x9).trans u9, by rw [g24, u22]; rfl, sv,
+    P.z1.out ou' (by omega) (by simp; omega), P.z2.out ou' (by omega) (by simp; omega), oo⟩
+  refine ⟨(h2.keep .x2).trans u2, (h2.keep .x18).trans u18, (h2.keep .x19).trans u19,
+    (h2.keep .x20).trans u20, (h2.keep .x21).trans u21, (h2.keep .x22).trans u22, (h2.keep .x23).trans u23,
+    fun d hd k hk => (out_at ou' (by omega) (by simp; omega)).trans (P.tab d hd k hk),
+    fun i hi hi' => ⟨nodeAt_out ou' (P.inp i hi hi').1 (by omega) (by simp; omega), nodeAt_out ou' (P.inp i hi hi').2 (by omega) (by simp; omega)⟩⟩
+
+theorem clob_splitK : ∀ r ∈ Reg.x2 :: allClob, r ∈ msKG ∨ r ∈ [Reg.x2, .x1] := by decide
+
+/-- **The exit in keygen**: 3 steps. The caller gets back `sp` and `ra` only. -/
+theorem frameOut_kg : FrameOut fkK msKG keygenImage KG_B_ms_search 3 := fun T s u hT hs S hu g hpc => by
+  have hF := hT.F
+  have hM : MEMORY_BYTES = 2 ^ 24 := rfl
+  have s0 : u.getMem (u.getReg .x2) = s.getReg .x1 := by
+    have h := S.2 (0, Reg.x1) (by simp)
+    rw [hu]; exact h
+  obtain ⟨v, st, e1, e2, m⟩ := tXk u hpc (by rw [hu]; exact ok (by omega) (by omega))
+  refine ⟨_, st.run.trans (SafeSteps.of_ret codeAt_KG_ms_search 320 rfl v (st.pc.trans (by decide))), ?_, fun r hr => ?_, ?_, fun a => ?_⟩
+  · exact congrArg (· &&& ~~~1#64) (e1.trans s0)
+  · rw [MachineState.getReg_setPC]
+    by_cases hk : r ∈ [Reg.x2, .x1]
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
+      rcases hk with rfl | rfl
+      · rw [e2, hu, hs]; exact ad8 _ _
+      · exact absurd (by decide) hr
+    · rw [st.regs r hk]
+      exact g r fun h => (clob_splitK r h).elim hr hk
+  · rw [MachineState.getReg_setPC]; exact st.regs .x10 (by decide)
+  · rw [MachineState.getMem_setPC]; exact m a
+
+end ShrincsGolfCandidate.S2769.Machine.Sr.Top
+end SrFrameKG
+
 section E1SrTopEnd
 
 /-!
@@ -22,7 +185,7 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Machine.Sr.Wk ShrincsGolfCandidate.S2769.Machine.Sr.Top
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 
 set_option maxRecDepth 8000
 
@@ -185,7 +348,7 @@ theorem hard_le {T : Tab} : ∀ (t : Tr) (i : Nat), 206 * t.hardAt ≤ wW T t i
 
 /-! ### `MsSpec3` -/
 
-theorem ms_core {image : Image} {b : Word} (hc : SrAt image b) (hB : BatchTop image b 206 (wT 206)) (h40 : Pos40) : MsSpec3 image b := by
+theorem ms_core {image : Image} {b : Word} (hc : SrAt image b) (hfull : CodeAt image b CODE_ms_search) (hB : BatchTop image b 206 (wT 206)) (h40 : Pos40) : MsSpec3 image b := by
   intro s c t H k w tab heap hpc hcase k3 htab t8 sp1 t1 h32 h5 h6 hin hst a0 a1 a2
   obtain ⟨st8, st0, st1⟩ := hst
   obtain ⟨hk, -⟩ := case_tab hcase
@@ -219,7 +382,7 @@ theorem ms_core {image : Image} {b : Word} (hc : SrAt image b) (hB : BatchTop im
   | join β n tl tr =>
     have e := wAll_eq hT 206 f
     have w1 : ∀ (t : Tr) i, 206 * t.hardAt ≤ wT 206 (msT k (sp - 144) tab.toNat heap.toNat (BitVec.ofNat 64 w) (msLv c H)) t i := fun t i => (hard_le t i).trans (Nat.le_add_right _ _)
-    have top := SimRun.inv ((top_spec hc (lazyTop hc) hB hT hL h4 f (w1 tl 2) (w1 tr 3) P ((flag_tab k hk).trans (if_pos k3)) (hpc.trans (BitVec.add_zero _).symm)).run (B := tl.hardAt + tr.hardAt) fun _ _ _ _ h => h.2.2.2.1) (fit_search c (.join β n tl tr) H)
+    have top := (SafeSimRun.inv ((top_spec hc (frameIn_sg hfull) (frameOut_sg hfull) le_rfl (lazyTop hc) hB hT hL h4 f (w1 tl 2) (w1 tr 3) P P.sp P.hi ((flag_tab k hk).trans (if_pos k3)) (hpc.trans (BitVec.add_zero _).symm)).run (B := tl.hardAt + tr.hardAt) fun _ _ _ _ h => h.2.2.2.1) (fit_search c (.join β n tl tr) H)).toSimRun
     have le : topC (msT k (sp - 144) tab.toNat heap.toNat (BitVec.ofNat 64 w) (msLv c H)) 126 (wT 206) (.join β n tl tr) ≤ msCyc k := by rw [topC, e]; omega
     refine top.conseq (by omega) fun u y cst ⟨⟨⟨κ, m, _, h1, h2, h3, _, h5⟩, c1, c2⟩, hf⟩ _ => ⟨⟨h1, h2, out_sub h3 ?_⟩, ⟨by omega, c2⟩, ?_⟩
     · have e1 : sp - 144 + 144 = sp := by omega
@@ -232,16 +395,60 @@ theorem ms_core {image : Image} {b : Word} (hc : SrAt image b) (hB : BatchTop im
         have h5 : u.getReg .x10 = 1#64 ∧ VTAt u (BitVec.ofNat 64 heap.toNat) p.1 2 ∧ VTAt u (BitVec.ofNat 64 heap.toNat) p.2 3 := h5
         rw [eh] at h5; exact ⟨h5.1, hf p rfl, h5.2.1, h5.2.2⟩
 
+theorem ms_core_kg (hc : SrAt keygenImage KG_B_ms_search) (hB : BatchTop keygenImage KG_B_ms_search 206 (wT 206)) (h40 : Pos40) : MsSpecKGSafe keygenImage KG_PC_ms_search := by
+  intro s c t H k tab heap hpc hcase k3 htab t8 hspTab t1 h32 h5 h6 hin hst hs6 hz1 hz2
+  obtain ⟨st8, st0, st1⟩ := hst
+  obtain ⟨hk, -⟩ := case_tab hcase
+  have q1 : MS_TAB_END = srTabHi := rfl
+  have q2 : MS_STATE = 0x110000 := rfl
+  set sp := (s.getReg .x2).toNat with hsp
+  have hspEq : sp = tab.toNat := by rw [hsp, hspTab]
+  have f := fits_tab hcase (h40 hcase) (sp - 144) tab.toNat heap.toNat
+  have sm := sum_ok hcase (sp - 144) tab.toNat heap.toNat 0#64 (msLv c H)
+  have hT : TabOK (msT k (sp - 144) tab.toNat heap.toNat 0#64 (msLv c H)) := msT_ok hk (by omega) (by omega) (by omega) t8 (by omega) t1 (by omega) (by omega) h6
+  have hL : Lim (msT k (sp - 144) tab.toNat heap.toNat 0#64 (msLv c H)) := msT_lim hk
+  have et : BitVec.ofNat 64 tab.toNat = tab := by simp
+  have eh : BitVec.ofNat 64 heap.toNat = heap := by simp
+  have htab' : MsTabAt s (BitVec.ofNat 64 tab.toNat) k := by rw [et]; exact htab
+  have P : PreKG (msT k (sp - 144) tab.toNat heap.toNat 0#64 (msLv c H)) s := {
+    sp := by change s.getReg .x2 = BitVec.ofNat 64 (sp - 144 + 144); rw [Nat.sub_add_cancel (by omega), hsp]; simp
+    tbEq := by change tab.toNat = sp - 144 + 144; omega
+    s6 := hs6.trans eh.symm
+    x2_0 := rfl
+    tab := msT_w htab'
+    inp := fun i h1 h2 => by have := hin i h1 h2; rw [← eh, ad8, ad8] at this; exact this
+    w0 := msT_head hk
+    z1 := hz1
+    z2 := hz2 }
+  have h4 : 4 ≤ tip0 k := (by decide : ∀ k < 7, 4 ≤ tip0 k) k hk
+  cases t with
+  | tip r => have := f.1; change tip0 k ≤ 1 at this; omega
+  | join β n tl tr =>
+    have e := wAll_eq hT 206 f
+    have w1 : ∀ (t : Tr) i, 206 * t.hardAt ≤ wT 206 (msT k (sp - 144) tab.toNat heap.toNat 0#64 (msLv c H)) t i := fun t i => (hard_le t i).trans (Nat.le_add_right _ _)
+    have top := SafeSimRun.inv ((top_spec hc frameIn_kg frameOut_kg (by decide) (lazyTop hc) hB hT hL h4 f (w1 tl 2) (w1 tr 3) P P.sp (by change sp - 144 + 144 ≤ tab.toNat; omega) ((flag_tab k hk).trans (if_pos k3)) hpc).run (B := tl.hardAt + tr.hardAt) fun _ _ _ _ h => h.2.2.2.1) (fit_search c (.join β n tl tr) H)
+    have le : topC (msT k (sp - 144) tab.toNat heap.toNat 0#64 (msLv c H)) 126 (wT 206) (.join β n tl tr) ≤ msCyc k := by rw [topC, e]; omega
+    refine top.conseq (by omega) fun u y cst ⟨⟨⟨κ, m, _, h1, h2, h3, _, h5⟩, c1, c2⟩, hf⟩ _ => ⟨⟨h1, h2, out_sub h3 ?_⟩, ⟨by omega, c2⟩, ?_⟩
+    · have e1 : sp - 144 + 144 = sp := by omega
+      change ∀ x ∈ [(0x1000, 0x1060), (0x110000, srTabHi), (sp - 144 + 112, sp - 144 + 144)] ++ [(heap.toNat + 64, heap.toNat + 64 * tip0 k)] ++ [(sp - 144, sp - 144 + 144)], _
+      simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false, or_imp, forall_and, forall_eq, exists_eq_or_imp, exists_eq_left, stk]
+      omega
+    · cases y with
+      | none => exact h5
+      | some p =>
+        have h5 : u.getReg .x10 = 1#64 ∧ VTAt u (BitVec.ofNat 64 heap.toNat) p.1 2 ∧ VTAt u (BitVec.ofNat 64 heap.toNat) p.2 3 := h5
+        rw [eh] at h5; exact ⟨h5.1, hf p rfl, h5.2.1, h5.2.2⟩
+
 theorem srAt_sign : SrAt signImage SG_PC_ms_search :=
-  ⟨codeAt_SG_ms_go, codeAt_SG_ms_search, codeAt_SG_ms_base, codeAt_SG_ms_kids, codeAt_SG_ms_hjoin, codeAt_SG_ms_htip, codeAt_SG_ms_append, codeAt_SG_ms_link, codeAt_SG_ms_mark, codeAt_SG_ms_twins, codeAt_SG_ms_pair, codeAt_SG_ms_next_pair,
+  ⟨codeAt_SG_ms_go, SearchAt.of_full codeAt_SG_ms_search, codeAt_SG_ms_base, codeAt_SG_ms_kids, codeAt_SG_ms_hjoin, codeAt_SG_ms_htip, codeAt_SG_ms_append, codeAt_SG_ms_link, codeAt_SG_ms_mark, codeAt_SG_ms_twins, codeAt_SG_ms_pair, codeAt_SG_ms_next_pair,
     codeAt_SG_ms_read, codeAt_SG_hout_nodem, codeAt_SG_hash_merge_m⟩
-theorem srAt_keygen : SrAt keygenImage KG_PC_ms_search :=
-  ⟨codeAt_KG_ms_go, codeAt_KG_ms_search, codeAt_KG_ms_base, codeAt_KG_ms_kids, codeAt_KG_ms_hjoin, codeAt_KG_ms_htip, codeAt_KG_ms_append, codeAt_KG_ms_link, codeAt_KG_ms_mark, codeAt_KG_ms_twins, codeAt_KG_ms_pair, codeAt_KG_ms_next_pair,
+theorem srAt_keygen : SrAt keygenImage KG_B_ms_search :=
+  ⟨codeAt_KG_ms_go, searchAt_kg, codeAt_KG_ms_base, codeAt_KG_ms_kids, codeAt_KG_ms_hjoin, codeAt_KG_ms_htip, codeAt_KG_ms_append, codeAt_KG_ms_link, codeAt_KG_ms_mark, codeAt_KG_ms_twins, codeAt_KG_ms_pair, codeAt_KG_ms_next_pair,
     codeAt_KG_ms_read, codeAt_KG_hout_nodem, codeAt_KG_hash_merge_m⟩
 
 /-- **Both images**, from the bound for few-time positions. -/
-theorem ms_sign (h40 : Pos40) : MsSpec3 signImage SG_PC_ms_search := ms_core srAt_sign (batch_all srAt_sign (by decide)) h40
-theorem ms_keygen (h40 : Pos40) : MsSpec3 keygenImage KG_PC_ms_search := ms_core srAt_keygen (batch_all srAt_keygen (by decide)) h40
+theorem ms_sign (h40 : Pos40) : MsSpec3 signImage SG_PC_ms_search := ms_core srAt_sign codeAt_SG_ms_search (batch_all srAt_sign (by decide)) h40
+theorem ms_keygen_safe (h40 : Pos40) : MsSpecKGSafe keygenImage KG_PC_ms_search := ms_core_kg srAt_keygen (batch_all srAt_keygen (by decide)) h40
 
 end ShrincsGolfCandidate.S2769.Machine.Sr.TopE
 
@@ -249,7 +456,7 @@ end E1SrTopEnd
 
 section E1SrAll
 
-/-! # The tree search program meets `MsSpec3` (no offers: the top tree), in the sign image and in the keygen image -/
+/-! # The tree search program meets `MsSpec3` (no offers: the top tree) in sign, and `MsSpecKGSafe` in keygen -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.TopE
 
@@ -259,7 +466,7 @@ theorem pos40 : Pos40 := fun h h4 => by
   | fts _ _ _ _ _ hp => exact hp
 
 theorem ms_spec_sign : MsSpec3 signImage SG_PC_ms_search := ms_sign pos40
-theorem ms_spec_keygen : MsSpec3 keygenImage KG_PC_ms_search := ms_keygen pos40
+theorem ms_spec_keygen_safe : MsSpecKGSafe keygenImage KG_PC_ms_search := ms_keygen_safe pos40
 
 end ShrincsGolfCandidate.S2769.Machine.Sr.TopE
 

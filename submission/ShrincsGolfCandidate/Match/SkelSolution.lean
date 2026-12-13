@@ -14,56 +14,33 @@ import ShrincsGolfCandidate.Match.J9Sec
 /-!
 # The certificate at 2,756 bytes from the proofs of the programs (`SkelSolution.lean`)
 
-`Solution.lean` applies `certificate_of_open` to the proof of `MsUSpec` (`Machine/USearch.lean`).
+`Solution.lean` applies `certificate_of_open` to the proof of `MsUSpecNat` (`Machine/USearch.lean`).
 -/
 
 namespace ShrincsGolfCandidate.S2769.Draft
 
-open ShrincsGolf ShrincsGolf.Riscv
+open ShrincsGolf
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Top ShrincsGolfCandidate.S2769.SearchP ShrincsGolfCandidate.S2769.Machine
 
-/-- Combined Wave 2 images: VM v2.5 Keygen (`2,879 B`) + Hybrid VM v2.5d Sign (`11,821 B`) + Golfed Native Verify (`5,341 B`) = `20,041 B`. -/
-def wave2Images69 : Program → Image
+def emuImages69Full : Program → Riscv.Image
   | .keygen => Vm.emuKeygenImage
-  | .sign   => SgVm.emuSignImage
+  | .sign => SgVm.emuSignImage
   | .verify => verifyImage
 
-def wave2Submission69 : ShrincsGolf.Submission :=
-  { sizes := { signature := S_BYTES }, layout := layout69, image := wave2Images69 }
+def emuSubmission69Full : Submission := sub69 layout69 emuImages69Full
 
-theorem wave2Admission69 : wave2Submission69.Admission := by decide +kernel
+set_option maxRecDepth 16000 in
+theorem emuAdmission69Full : emuSubmission69Full.Admission := by decide +kernel
 
-private theorem wave2_keygen_ok : ProgOkP layout69 wave2Images69 .keygen := by
-  intro h sk
-  have himg : wave2Images69 .keygen = Vm.emuImages69 .keygen := rfl
-  have hrun : (sub69 layout69 wave2Images69).run .keygen sk = (sub69 layout69 Vm.emuImages69).run .keygen sk := by
-    unfold Submission.run initialState sub69
-    dsimp only
-    rw [himg]
-  dsimp only [ProgOkP, ProgOkS]
-  rw [hrun]
-  exact Vm.emu_keygen_ok h sk
-
-private theorem wave2_sign_ok : ProgOkP layout69 wave2Images69 .sign := by
-  intro h inp
-  have himg : wave2Images69 .sign = emuImages69 .sign := rfl
-  have hrun : (sub69 layout69 wave2Images69).run .sign inp = (sub69 layout69 emuImages69).run .sign inp := by
-    unfold Submission.run initialState sub69
-    dsimp only
-    rw [himg]
-  dsimp only [ProgOkP, ProgOkS]
-  rw [hrun]
-  exact sign_all h inp
-
-/-- The certificate, given `MsUSpec` (the joint search of the trees below the top); the salt-92 security proof is `J9.ideal_secure_j9`. -/
-theorem certificate_of_open (_hU : SgNat.MsUSpecNat) : ShrincsGolf.Certificate wave2Submission69 551200 :=
-  certificateP ShrincsGolfCandidate.J9.ideal_secure_j9 wave2Admission69
+/-- The certificate, given `MsUSpecNat` (the joint search of the trees below the top); the salt-92 security proof is `J9.ideal_secure_j9`. -/
+theorem certificate_of_open (_hU : SgNat.MsUSpecNat) : ShrincsGolf.Certificate emuSubmission69Full 551200 :=
+  certificateP ShrincsGolfCandidate.J9.ideal_secure_j9 emuAdmission69Full
     (fun
-      | .keygen => wave2_keygen_ok
-      | .sign => wave2_sign_ok
+      | .keygen => Vm.emu_keygen_ok
+      | .sign => emu_sign_all rfl
       | .verify => verify_ok rfl)
     (verify_cycles_shared rfl) (by decide)
 
-theorem signature_bytes : wave2Submission69.sizes.signature = 2756 := rfl
+theorem signature_bytes : emuSubmission69Full.sizes.signature = 2756 := rfl
 
 end ShrincsGolfCandidate.S2769.Draft

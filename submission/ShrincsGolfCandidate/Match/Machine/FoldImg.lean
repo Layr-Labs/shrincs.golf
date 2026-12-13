@@ -11,14 +11,10 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machin
 
 /-! ### keygen -/
 
-private theorem foldAt_KG : FoldAt keygenImage KG_PC_run_fold KG_PC_run_chain := ⟨codeAt_KG_run_fold, ⟨_, _, codeAt_KG_fold_go, rfl, by decide⟩, codeAt_KG_run_chain⟩
-theorem foldGo_KG : FoldGo keygenImage KG_PC_run_fold KG_PC_run_chain := foldGo_of foldAt_KG
-theorem runFoldLow_KG : RunFoldLow keygenImage KG_PC_run_fold := runFoldLow_of foldAt_KG
-theorem runFoldHigh_KG : RunFoldHigh keygenImage KG_PC_run_fold := runFoldHigh_of codeAt_KG_run_fold
+private theorem foldAt_KGV : FoldAtV keygenImage KG_PC_run_fold KG_PC_run_chain := ⟨codeAt_KG_run_fold, by decide, codeAt_KG_run_chain⟩
+theorem runFoldLow_KG_safe : FoldRunV.RunFoldLowVSafe keygenImage KG_PC_run_fold := FoldRunV.runFoldLow_of_safe foldAt_KGV
+theorem runFoldHigh_KG_safe : FoldRunV.RunFoldHighVSafe keygenImage KG_PC_run_fold := FoldRunV.runFoldHigh_of_safe foldAt_KGV
 theorem foldBuf_KG : FoldBuf keygenImage KG_PC_fold_buf := foldBuf_of codeAt_KG_fold_buf
-theorem foldGo_KG_safe : FoldGoSafe keygenImage KG_PC_run_fold KG_PC_run_chain := foldGo_of_safe foldAt_KG
-theorem runFoldLow_KG_safe : RunFoldLowSafe keygenImage KG_PC_run_fold := runFoldLow_of_safe foldAt_KG
-theorem runFoldHigh_KG_safe : RunFoldHighSafe keygenImage KG_PC_run_fold := runFoldHigh_of_safe codeAt_KG_run_fold
 theorem foldBuf_KG_safe : FoldBufSafe keygenImage KG_PC_fold_buf := foldBuf_of_safe codeAt_KG_fold_buf
 
 /-! ### sign -/
@@ -37,17 +33,17 @@ theorem runFoldLow_VF : RunFoldLowV verifyImage VF_PC_run_fold := runFoldLowV_of
 theorem runFoldHigh_VF : RunFoldHighV verifyImage VF_PC_run_fold := runFoldHighV_of foldAt_VF
 set_option maxRecDepth 20000 in
 theorem codeAt_VF_fold_buf : CodeAt verifyImage VF_PC_fold_buf CODE_fold_bufV := by
-  have h := CodeAt.sub codeAt_VF_ht_verify 116 5 (by decide)
-  rw [show VF_PC_ht_verify + BitVec.ofNat 64 (4 * 116) = VF_PC_fold_buf by decide,
-    show (CODE_ht_verify.drop 116).take 5 = CODE_fold_bufV by decide +kernel] at h
+  have h := CodeAt.sub codeAt_VF_ht_verify 107 3 (by decide)
+  rw [show VF_PC_ht_verify + BitVec.ofNat 64 (4 * 107) = VF_PC_fold_buf by decide,
+    show (CODE_ht_verify.drop 107).take 3 = CODE_fold_bufV by decide +kernel] at h
   exact h
 theorem foldBuf_VF : FoldBufI verifyImage VF_PC_fold_buf := foldBufI_of codeAt_VF_fold_buf
 set_option maxRecDepth 20000 in
-theorem codeAt_VF_fold_ok : CodeAt verifyImage VF_PC_fold_ok CODE_fold_okVI := by
-  have h := CodeAt.sub codeAt_VF_ht_verify 66 18 (by decide)
-  rw [show VF_PC_ht_verify + BitVec.ofNat 64 (4 * 66) = VF_PC_fold_ok by decide,
-    show (CODE_ht_verify.drop 66).take 18 = CODE_fold_okVI by decide +kernel] at h
+theorem codeAt_VF_fold_ok : CodeAt verifyImage (VF_PC_fold_ok + 4#64) CODE_fold_okVI := by
+  have h := CodeAt.sub codeAt_VF_ht_verify 60 17 (by decide)
+  rw [show VF_PC_ht_verify + BitVec.ofNat 64 (4 * 60) = VF_PC_fold_ok + 4#64 by decide,
+    show (CODE_ht_verify.drop 60).take 17 = CODE_fold_okVI by decide +kernel] at h
   exact h
-theorem foldOk_VF : FoldOkV verifyImage VF_PC_fold_ok := foldOkV_of codeAt_VF_fold_ok
+theorem foldOk_VF : FoldOkV verifyImage (VF_PC_fold_ok + 4#64) := foldOkV_of codeAt_VF_fold_ok
 
 end ShrincsGolfCandidate.S2769.Machine

@@ -28,24 +28,6 @@ shrincs_block hW := symRun {} ((CODE_ms_htip.drop 20).take 1) 0x1000#64 1
 
 variable {image : Image} {b : Word} {T : Tab}
 
-private theorem eitherHout {image : Image} {base : Word}
-    (hcode : CodeAt image base CODE_hout_nodem ∨ CodeAt image base SignOut.reduceCode) (s : MachineState) (hpc : s.pc = base)
-    (hp : s.getReg .x12 = 0x1040#64) (ans : BitVec 256)
-    (hm0 : s.getMem 0x1040#64 = ans.extractLsb' 0 64)
-    (hm8 : s.getMem (0x1040#64 + 8#64) = ans.extractLsb' 64 64)
-    (hm16 : s.getMem (0x1040#64 + 16#64) = ans.extractLsb' 128 64) :
-    ∃ t : MachineState,
-      SafeSteps image s 13 16 t ∧
-      t.pc = s.getReg .x1 &&& ~~~1#64 ∧
-      t.getReg .x10 = nodeLo0 (merkleNodeOf ans) ∧
-      t.getReg .x11 = nodeLo1 (merkleNodeOf ans) ∧
-      t.getReg .x12 = BitVec.ofNat 64 (nodeHiBit (merkleNodeOf ans)) ∧
-      RegsPreserved houtNodeC1Clob s t ∧
-      (∀ a, t.getMem a = s.getMem a)  := by
-  rcases hcode with hh | hh
-  · exact houtNodeM_spec_safe hh s hpc ans hm0 hm8 hm16
-  · exact SignOut.houtNodeM_spec_safe hh s hpc hp ans hm0 hm8 hm16
-
 theorem call_step_safe {image : Image} {at_ tgt : Word} (hc : CallAt image at_ tgt) (s : MachineState) (hpc : s.pc = at_) :
     ∃ u, SafeSteps image s 1 1 u ∧ u.pc = tgt ∧ u.getReg .x1 &&& ~~~1#64 = at_ + 4#64 ∧ RegsPreserved [.x1] s u ∧ ∀ a, u.getMem a = s.getMem a := by
   obtain ⟨w, off, hcode, hdec, hadd⟩ := hc
@@ -89,12 +71,12 @@ theorem tail_spec (hb : SrAt image b) (hT : TabOK T) {p : Nat} (c1 : CallAt imag
   obtain ⟨F8, Flo, Fhi⟩ := hT.F
   obtain ⟨t1, a1, p1, r1, k1, m1⟩ := call_step_safe c1 s hpc
   have g : ∀ r, r ≠ .x1 → t1.getReg r = s.getReg r := fun r hr => k1 r (by simpa using hr)
-  have H := hashMergePacket_safe hb.merge t1 p1 kind layer w i1 i2 st x y ((g _ (by decide)).trans h1) ((g _ (by decide)).trans h2) ((g _ (by decide)).trans hx.1)
+  have H := hashMergeN_spec_safe hb.merge t1 p1 kind layer w i1 i2 st x y ((g _ (by decide)).trans h1) ((g _ (by decide)).trans h2) ((g _ (by decide)).trans hx.1)
     ((g _ (by decide)).trans hx.2.1) ((g _ (by decide)).trans hx.2.2) ((g _ (by decide)).trans hy.1) ((g _ (by decide)).trans hy.2.1) ((g _ (by decide)).trans hy.2.2)
   refine (SafeSimRun.then_steps_var (M := 16) (SafeSimRun.steps_then a1 H) ?_).conseq (by omega) (fun _ _ _ h _ => h)
-  rintro t2 a c ⟨c', ⟨p2, w0, w8, w16, _, k2, m2, _, _, _, hOut, _, rfl⟩, _, rfl⟩ _
+  rintro t2 a c ⟨c', ⟨p2, w0, w8, w16, _, k2, m2, rfl⟩, _, rfl⟩ _
   obtain ⟨t3, a3, p3, r3, k3, m3⟩ := call_step_safe c2 t2 (by rw [p2, r1]; exact adad b p 1)
-  obtain ⟨t4, a4, p4, v0, v1, v2, k4, m4⟩ := eitherHout hb.hout t3 p3 ((k3 _ (by decide)).trans hOut) a ((m3 _).trans w0) ((m3 _).trans w8) ((m3 _).trans w16)
+  obtain ⟨t4, a4, p4, v0, v1, v2, k4, m4⟩ := houtNodeM_spec_safe hb.hout t3 p3 a ((m3 _).trans w0) ((m3 _).trans w8) ((m3 _).trans w16)
   have K4 : RegsPreserved (.x1 :: hCl) s t4 :=
     ((k1.trans k2 (by decide) (by decide) : RegsPreserved (.x1 :: hCl) s t2).trans k3 (fun _ h => h) (by decide)).trans k4 (fun _ h => h) (by decide)
   have M4 : MemEqOutside [(0x1000, 0x1060)] s t4 := fun z hz => by rw [m4, m3, m2 z hz, m1]
@@ -149,10 +131,10 @@ theorem tail2_spec (hb : SrAt image b) (hT : TabOK T) {p : Nat} (c1 : CallAt ima
   obtain ⟨F8, Flo, Fhi⟩ := hT.F
   obtain ⟨t1, a1, p1, r1, k1, m1⟩ := call_step_safe c1 s hpc
   have g : ∀ r, r ≠ .x1 → t1.getReg r = s.getReg r := fun r hr => k1 r (by simpa using hr)
-  have H := hashMergePacket_safe hb.merge t1 p1 kind layer w i1 i2 st x y ((g _ (by decide)).trans h1) ((g _ (by decide)).trans h2) ((g _ (by decide)).trans hx.1)
+  have H := hashMergeN_spec_safe hb.merge t1 p1 kind layer w i1 i2 st x y ((g _ (by decide)).trans h1) ((g _ (by decide)).trans h2) ((g _ (by decide)).trans hx.1)
     ((g _ (by decide)).trans hx.2.1) ((g _ (by decide)).trans hx.2.2) ((g _ (by decide)).trans hy.1) ((g _ (by decide)).trans hy.2.1) ((g _ (by decide)).trans hy.2.2)
   refine (SafeSimRun.then_steps_var (M := 16) (SafeSimRun.steps_then a1 H) ?_).conseq (by omega) (fun _ _ _ h _ => h)
-  rintro t2 a c ⟨c', ⟨p2, w0, w8, w16, _, k2, m2, _, _, _, hOut, _, rfl⟩, _, rfl⟩ _
+  rintro t2 a c ⟨c', ⟨p2, w0, w8, w16, _, k2, m2, rfl⟩, _, rfl⟩ _
   have K2 : RegsPreserved (.x1 :: hCl) s t2 := k1.trans k2 (by decide) (by decide)
   have M2 : MemEqOutside [(0x1000, 0x1060)] s t2 := fun z hz => by rw [m2 z hz, m1]
   have sp2 : t2.getReg .x2 = BitVec.ofNat 64 T.F := (K2 _ (by decide)).trans hsp
@@ -182,7 +164,7 @@ theorem tail2_spec (hb : SrAt image b) (hT : TabOK T) {p : Nat} (c1 : CallAt ima
   have pc4 : t4.pc = ad b 643 := by rw [← ht4]; change t3.pc + signExtend21 off = _; rw [pc3, p5, jt]
   have r4 : ∀ r, t4.getReg r = t3.getReg r := fun r => by rw [← ht4, MachineState.getReg_setPC]
   have n4 : ∀ y, t4.getMem y = t3.getMem y := fun y => by rw [← ht4, MachineState.getMem_setPC]
-  obtain ⟨t5, a7, p7, v0, v1, v2, k7, m7⟩ := eitherHout hb.hout t4 pc4 ((r4 _).trans ((K5 _ (by decide)).trans hOut)) a ((n4 _).trans ((M5 _).trans w0)) ((n4 _).trans ((M5 _).trans w8))
+  obtain ⟨t5, a7, p7, v0, v1, v2, k7, m7⟩ := houtNodeM_spec_safe hb.hout t4 pc4 a ((n4 _).trans ((M5 _).trans w0)) ((n4 _).trans ((M5 _).trans w8))
     ((n4 _).trans ((M5 _).trans w16))
   have K4 : RegsPreserved (.x1 :: hCl) s t4 := fun r hr => by
     rw [r4]; exact (K2.trans K5 (fun _ h => h) (by decide) : RegsPreserved (.x1 :: hCl) s t3) r hr

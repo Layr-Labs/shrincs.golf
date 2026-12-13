@@ -29,16 +29,16 @@ def TableRegion (s : MachineState) : Prop :=
             s.getMem a = startMem.getMem a
 
 def seed : SymState :=
-  ⟨RegFile.init.set .x2 (.c 0xfffff0#64),
+  ⟨(RegFile.init.set .x2 (.c 0xfffff0#64)).set .x9 (.c 0#64),
     [(⟨none, 0xfffff0#64⟩, .c 0x224943eaba8b81f6#64),
      (⟨none, 0xfffff8#64⟩, .c 0xc30e070e6710c7#64)], []⟩
 
 theorem seed_eq (s : MachineState) (hpc : s.pc = 0x1000#64)
-    (hsp : s.getReg .x2 = 0xfffff0#64) (h : TableRegion s) :
+    (hsp : s.getReg .x2 = 0xfffff0#64) (hx9 : s.getReg .x9 = 0#64) (h : TableRegion s) :
     seed.toState s 0x1000#64 = s := by
   apply MachineState.ext' <;> try rfl
   · funext r
-    cases r <;> first | rfl | exact hsp.symm
+    cases r <;> first | rfl | exact hsp.symm | exact hx9.symm
   · funext a
     change memEval s seed.mem a = s.getMem a
     change (if a = 0xfffff0#64 then 0x224943eaba8b81f6#64 else
@@ -50,19 +50,25 @@ theorem seed_eq (s : MachineState) (hpc : s.pc = 0x1000#64)
       · rfl
   · exact hpc.symm
 
-set_option shrincs.compileBlock true
-
 shrincs_block enter := symRunAux {} ((CODE_kg_start.drop 0).take 1) KG_PC_kg_start 40 seed
 shrincs_block initRows := symRunAux {} ((CODE_kg_rodec.drop 0).take 18) KG_PC_kg_rodec 40 enter.res.st
-shrincs_block row1 := symRunAux {} ((CODE_kg_rows.drop 0).take 34) KG_PC_kg_rows 40 initRows.res.st
-shrincs_block row2 := symRunAux {} ((CODE_kg_rows.drop 1).take 33) (KG_PC_kg_rows + 4#64) 40 row1.res.st
-shrincs_block row3 := symRunAux {} ((CODE_kg_rows.drop 1).take 33) (KG_PC_kg_rows + 4#64) 40 row2.res.st
-shrincs_block row4 := symRunAux {} ((CODE_kg_rows.drop 1).take 33) (KG_PC_kg_rows + 4#64) 40 row3.res.st
-shrincs_block row5 := symRunAux {} ((CODE_kg_rows.drop 1).take 33) (KG_PC_kg_rows + 4#64) 40 row4.res.st
-shrincs_block row6 := symRunAux {} ((CODE_kg_rows.drop 1).take 33) (KG_PC_kg_rows + 4#64) 40 row5.res.st
-shrincs_block row7 := symRunAux {} ((CODE_kg_rows.drop 1).take 33) (KG_PC_kg_rows + 4#64) 40 row6.res.st
-shrincs_block row8 := symRunAux {} ((CODE_kg_rows.drop 1).take 33) (KG_PC_kg_rows + 4#64) 40 row7.res.st
-shrincs_block finish := symRunAux {} ((CODE_kg_rows.drop 34).take 7) (KG_PC_kg_rows + 136#64) 40 row8.res.st
+shrincs_block row1a := symRunAux {} ((CODE_kg_rows.drop 0).take 2) KG_PC_kg_rows 10 initRows.res.st
+shrincs_block row1b := symRunAux {} ((CODE_kg_rows.drop 2).take 35) (KG_PC_kg_rows + 8#64) 45 row1a.res.st
+shrincs_block row2a := symRunAux {} ((CODE_kg_rows.drop 1).take 1) (KG_PC_kg_rows + 4#64) 10 row1b.res.st
+shrincs_block row2b := symRunAux {} ((CODE_kg_rows.drop 4).take 33) (KG_PC_kg_rows + 16#64) 45 row2a.res.st
+shrincs_block row3a := symRunAux {} ((CODE_kg_rows.drop 1).take 1) (KG_PC_kg_rows + 4#64) 10 row2b.res.st
+shrincs_block row3b := symRunAux {} ((CODE_kg_rows.drop 4).take 33) (KG_PC_kg_rows + 16#64) 45 row3a.res.st
+shrincs_block row4a := symRunAux {} ((CODE_kg_rows.drop 1).take 1) (KG_PC_kg_rows + 4#64) 10 row3b.res.st
+shrincs_block row4b := symRunAux {} ((CODE_kg_rows.drop 4).take 33) (KG_PC_kg_rows + 16#64) 45 row4a.res.st
+shrincs_block row5a := symRunAux {} ((CODE_kg_rows.drop 1).take 1) (KG_PC_kg_rows + 4#64) 10 row4b.res.st
+shrincs_block row5b := symRunAux {} ((CODE_kg_rows.drop 2).take 35) (KG_PC_kg_rows + 8#64) 45 row5a.res.st
+shrincs_block row6a := symRunAux {} ((CODE_kg_rows.drop 1).take 1) (KG_PC_kg_rows + 4#64) 10 row5b.res.st
+shrincs_block row6b := symRunAux {} ((CODE_kg_rows.drop 4).take 33) (KG_PC_kg_rows + 16#64) 45 row6a.res.st
+shrincs_block row7a := symRunAux {} ((CODE_kg_rows.drop 1).take 1) (KG_PC_kg_rows + 4#64) 10 row6b.res.st
+shrincs_block row7b := symRunAux {} ((CODE_kg_rows.drop 4).take 33) (KG_PC_kg_rows + 16#64) 45 row7a.res.st
+shrincs_block row8a := symRunAux {} ((CODE_kg_rows.drop 1).take 1) (KG_PC_kg_rows + 4#64) 10 row7b.res.st
+shrincs_block row8b := symRunAux {} ((CODE_kg_rows.drop 4).take 33) (KG_PC_kg_rows + 16#64) 45 row8a.res.st
+shrincs_block finish := symRunAux {} ((CODE_kg_rows.drop 37).take 7) (KG_PC_kg_rows + 148#64) 40 row8b.res.st
 
 private theorem checked (s : MachineState) {code : List (BitVec 32)} {pc : Word}
     {fuel : Nat} {σ : SymState} {r : Result}
@@ -99,24 +105,32 @@ private theorem rows_eq : ∀ k < 80,
       kroWords.getD (16 + k) 0 := by decide +kernel
 
 theorem kg_rodec (s : MachineState) (hpc : s.pc = 0x1000#64)
-    (hsp : s.getReg .x2 = 0xfffff0#64) (h : TableRegion s) :
-    ∃ t, SafeSteps keygenImage s 291 315 t ∧ t.pc = 0x1004#64 ∧
+    (hsp : s.getReg .x2 = 0xfffff0#64) (hx9 : s.getReg .x9 = 0#64) (h : TableRegion s) :
+    ∃ t, SafeSteps keygenImage s 303 327 t ∧ t.pc = 0x1004#64 ∧
       t.getReg .x2 = 0xfffd80#64 ∧ t.getReg .x3 = 0x1000#64 ∧
       (∀ k < 80, t.getMem (BitVec.ofNat 64 (0xfffd80 + 8 * k)) = kroWords.getD (16 + k) 0) ∧
       (∀ a : Word, a.toNat < 0xfffd80 → t.getMem a = s.getMem a) := by
   have h_enter := checked s enter (CodeAt.sub codeAt_KG_kg_start 0 1 (by decide)) (by decide +kernel) rfl
   have h_initRows := checked s initRows (CodeAt.sub codeAt_KG_kg_rodec 0 18 (by decide)) (by decide +kernel) rfl
-  have h_row1 := checked s row1 (CodeAt.sub codeAt_KG_kg_rows 0 34 (by decide)) (by decide +kernel) rfl
-  have h_row2 := checked s row2 (CodeAt.sub codeAt_KG_kg_rows 1 33 (by decide)) (by decide +kernel) rfl
-  have h_row3 := checked s row3 (CodeAt.sub codeAt_KG_kg_rows 1 33 (by decide)) (by decide +kernel) rfl
-  have h_row4 := checked s row4 (CodeAt.sub codeAt_KG_kg_rows 1 33 (by decide)) (by decide +kernel) rfl
-  have h_row5 := checked s row5 (CodeAt.sub codeAt_KG_kg_rows 1 33 (by decide)) (by decide +kernel) rfl
-  have h_row6 := checked s row6 (CodeAt.sub codeAt_KG_kg_rows 1 33 (by decide)) (by decide +kernel) rfl
-  have h_row7 := checked s row7 (CodeAt.sub codeAt_KG_kg_rows 1 33 (by decide)) (by decide +kernel) rfl
-  have h_row8 := checked s row8 (CodeAt.sub codeAt_KG_kg_rows 1 33 (by decide)) (by decide +kernel) rfl
-  have h_finish := checked s finish (CodeAt.sub codeAt_KG_kg_rows 34 7 (by decide)) (by decide +kernel) rfl
-  rw [seed_eq s hpc hsp h] at h_enter
-  refine ⟨finish.res.toState s, ((((((((((h_enter.trans h_initRows).trans h_row1).trans h_row2).trans h_row3).trans h_row4).trans h_row5).trans h_row6).trans h_row7).trans h_row8).trans h_finish), rfl, rfl, rfl, ?_, ?_⟩
+  have h_row1a := checked s row1a (CodeAt.sub codeAt_KG_kg_rows 0 2 (by decide)) (by decide +kernel) rfl
+  have h_row1b := checked s row1b (CodeAt.sub codeAt_KG_kg_rows 2 35 (by decide)) (by decide +kernel) rfl
+  have h_row2a := checked s row2a (CodeAt.sub codeAt_KG_kg_rows 1 1 (by decide)) (by decide +kernel) rfl
+  have h_row2b := checked s row2b (CodeAt.sub codeAt_KG_kg_rows 4 33 (by decide)) (by decide +kernel) rfl
+  have h_row3a := checked s row3a (CodeAt.sub codeAt_KG_kg_rows 1 1 (by decide)) (by decide +kernel) rfl
+  have h_row3b := checked s row3b (CodeAt.sub codeAt_KG_kg_rows 4 33 (by decide)) (by decide +kernel) rfl
+  have h_row4a := checked s row4a (CodeAt.sub codeAt_KG_kg_rows 1 1 (by decide)) (by decide +kernel) rfl
+  have h_row4b := checked s row4b (CodeAt.sub codeAt_KG_kg_rows 4 33 (by decide)) (by decide +kernel) rfl
+  have h_row5a := checked s row5a (CodeAt.sub codeAt_KG_kg_rows 1 1 (by decide)) (by decide +kernel) rfl
+  have h_row5b := checked s row5b (CodeAt.sub codeAt_KG_kg_rows 2 35 (by decide)) (by decide +kernel) rfl
+  have h_row6a := checked s row6a (CodeAt.sub codeAt_KG_kg_rows 1 1 (by decide)) (by decide +kernel) rfl
+  have h_row6b := checked s row6b (CodeAt.sub codeAt_KG_kg_rows 4 33 (by decide)) (by decide +kernel) rfl
+  have h_row7a := checked s row7a (CodeAt.sub codeAt_KG_kg_rows 1 1 (by decide)) (by decide +kernel) rfl
+  have h_row7b := checked s row7b (CodeAt.sub codeAt_KG_kg_rows 4 33 (by decide)) (by decide +kernel) rfl
+  have h_row8a := checked s row8a (CodeAt.sub codeAt_KG_kg_rows 1 1 (by decide)) (by decide +kernel) rfl
+  have h_row8b := checked s row8b (CodeAt.sub codeAt_KG_kg_rows 4 33 (by decide)) (by decide +kernel) rfl
+  have h_finish := checked s finish (CodeAt.sub codeAt_KG_kg_rows 37 7 (by decide)) (by decide +kernel) rfl
+  rw [seed_eq s hpc hsp hx9 h] at h_enter
+  refine ⟨finish.res.toState s, ((((((((((((((((((h_enter.trans h_initRows).trans h_row1a).trans h_row1b).trans h_row2a).trans h_row2b).trans h_row3a).trans h_row3b).trans h_row4a).trans h_row4b).trans h_row5a).trans h_row5b).trans h_row6a).trans h_row6b).trans h_row7a).trans h_row7b).trans h_row8a).trans h_row8b).trans h_finish), rfl, rfl, rfl, ?_, ?_⟩
   · intro k hk
     have hv : ¬ (BitVec.ofNat 64 (0xfffd80 + 8 * k)).toNat < 0xfffd80 := by
       rw [bv_ofNat_toNat_of_lt (by omega)]; omega
@@ -152,13 +166,24 @@ theorem keygen_fold (sk : SecretKey) : initialState submission69 .keygen sk =
 
 /-- [zK] The initial state: the packed rows at `dataBase = 0xfffff0`, the secret key at `0`, `and `[0x50000, 0xdd3000)` is `0`. -/
 theorem keygen_init (sk : SecretKey) : let s := initialState submission69 .keygen sk
-    s.pc = 0x1000#64 ∧ s.getReg .x2 = 0xfffff0#64 ∧ SkSeedInMem s (skSeedOf sk) ∧ KgDec.TableRegion s ∧
+    s.pc = 0x1000#64 ∧ s.getReg .x2 = 0xfffff0#64 ∧ s.getReg .x9 = 0#64 ∧ SkSeedInMem s (skSeedOf sk) ∧ KgDec.TableRegion s ∧
       (∀ a, 0x50000 ≤ a → a < 0xdd3000 → a % 8 = 0 → s.getMem (BitVec.ofNat 64 a) = 0#64) := by
   rw [keygen_fold]
   set d := RodInit.dataSt 0xfffff0 kgData with hd
   have m : ∀ a, ((d.writeBytesAsWords (BitVec.ofNat 64 0) (bytes sk)).setReg .x2 (BitVec.ofNat 64 0xfffff0)).getMem a =
     (d.writeBytesAsWords (BitVec.ofNat 64 0) (bytes sk)).getMem a := fun _ => rfl
-  refine ⟨by simp only [hd, MachineState.pc_setReg, MachineState.pc_writeBytesAsWords]; rfl, MachineState.getReg_setReg_eq (by decide),
+  have hr9 : ((d.writeBytesAsWords (BitVec.ofNat 64 0) (bytes sk)).setReg .x2 (BitVec.ofNat 64 0xfffff0)).getReg .x9 = 0#64 := by
+    have hwb : ∀ (s : MachineState) (b : Word) (bs : List Byte), (s.writeBytesAsWords b bs).getReg .x9 = s.getReg .x9 := by
+      intro s b bs
+      induction bs using WellFounded.induction (measure List.length).wf generalizing s b with
+      | h bs ih =>
+        cases bs with
+        | nil => rw [MachineState.writeBytesAsWords]
+        | cons b' bs' =>
+          rw [MachineState.writeBytesAsWords]
+          exact ih _ (by show ((b' :: bs').drop 8).length < (b' :: bs').length; simp) _ _
+    rw [MachineState.getReg_setReg_ne _ _ _ _ (by decide), hwb]; exact hwb _ _ _
+  refine ⟨by simp only [hd, MachineState.pc_setReg, MachineState.pc_writeBytesAsWords]; rfl, MachineState.getReg_setReg_eq (by decide), hr9,
     ⟨(m _).trans ((RodInit.load_bytes _ 0 sk rfl (by decide) 2 (by decide)).trans (RodInit.seed_lo sk)),
       (m _).trans ((RodInit.load_bytes _ 0 sk rfl (by decide) 3 (by decide)).trans (RodInit.seed_hi sk))⟩, ?_, ?_⟩
   · intro k hk
@@ -172,11 +197,11 @@ theorem keygen_init (sk : SecretKey) : let s := initialState submission69 .keyge
     exact RodInit.load_ne initialMachine 0xfffff0 16 kgData (BitVec.ofNat 64 a) KgDec.kg_len (by decide) (.inl (by rw [hto]; omega))
 
 /-- [zK] The start-up decoder, from `0x1000` to `0x1004`: `sp = KG_SP69`, `gp = 0x1000`, top search table at `KG_SP69`, `[0x50000, 0xdd3000)` zero. -/
-theorem keygen_start (sk : SecretKey) : ∃ u, SafeSteps keygenImage (initialState submission69 .keygen sk) 291 315 u ∧
+theorem keygen_start (sk : SecretKey) : ∃ u, SafeSteps keygenImage (initialState submission69 .keygen sk) 303 327 u ∧
     u.pc = 0x1004#64 ∧ u.getReg .x2 = BitVec.ofNat 64 KG_SP69 ∧ u.getReg .x3 = 0x1000#64 ∧ SkSeedInMem u (skSeedOf sk) ∧
       MsTabAt u (BitVec.ofNat 64 KG_SP69) 3 ∧ (∀ a, 0x50000 ≤ a → a < 0xdd3000 → a % 8 = 0 → u.getMem (BitVec.ofNat 64 a) = 0#64) := by
-  obtain ⟨h1, h2, h3, h4, h6⟩ := keygen_init sk
-  obtain ⟨u, hst, hpc, hsp, hgp, ro, m⟩ := KgDec.kg_rodec _ h1 h2 h4
+  obtain ⟨h1, h2, h9, h3, h4, h6⟩ := keygen_init sk
+  obtain ⟨u, hst, hpc, hsp, hgp, ro, m⟩ := KgDec.kg_rodec _ h1 h2 h9 h4
   refine ⟨u, hst, hpc, hsp, hgp, ⟨(m _ (by decide)).trans h3.1, (m _ (by decide)).trans h3.2⟩, fun i hi => ?_, fun a ha1 ha2 ha8 => ?_⟩
   · rw [bv_ofNat_add, ro i hi]
     exact kro_tab i hi

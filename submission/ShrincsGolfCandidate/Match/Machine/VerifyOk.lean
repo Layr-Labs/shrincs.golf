@@ -23,8 +23,8 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 
 set_option maxRecDepth 8000
 
-/-- Cycles besides the compressions: boot (`13,222`) + `unpack_sig` (`47,243`) + digest & `path_slots` + DP tables + `bgs_verify` (`29,600`) + `ht_verify` (`105,200`) + compare (`5`) + halt (`1`). -/
-abbrev VF_OWN : Nat := 254038
+/-- Cycles besides the compressions: boot (`13,232`) + `unpack_sig` (`45,050`) + digest & `path_slots` + DP tables + `bgs_verify` (`30,550`) + `ht_verify` (`106,000`) + compare (`5`) + halt (`1`). -/
+abbrev VF_OWN : Nat := 253625
 theorem vf_sum : ORACLE_QUERY_RISCV_CYCLES * (VERIFY_COMPS + 2) + VF_OWN ≤ 551200 := by decide
 
 theorem verify_sim (UN : UnpackSpec) (HT : HtSpec) (msg : Message) (pk : PublicKey) (sig : Sig) : ExecSim

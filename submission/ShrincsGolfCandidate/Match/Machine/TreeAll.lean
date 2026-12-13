@@ -243,17 +243,12 @@ open ShrincsGolfCandidate.S2795.Machine.TreeT
 
 set_option maxRecDepth 8000
 
+def trP : List (BitVec 32) := (treeC0.drop 0).take 20
 def trT : List (BitVec 32) := (treeC3.drop 13).take 3
-shrincs_block trCall := symRun {} ((leafExitCode.drop 4).take 1) 0x231c#64 40
-shrincs_block trArgs := symRun {} ((leafExitCode.drop 5).take 7) 0x2320#64 40
-shrincs_block trPop := symRun {} (treeC4.take 1) 0x2464#64 40
-shrincs_block trRestore := symRun {} ((leafStartCode.drop 3).take 10) 0x2194#64 40
-shrincs_block trLeave := symRun {} ((treeC4.drop 1).take 4) 0x2468#64 40
-shrincs_block trPush := symRun {} (treeC0.take 2) 0x233c#64 40
-shrincs_block trSaveTen := symRun {} treeSaveCode 0x2a84#64 40
-shrincs_block trBack := symRun {} ((treeC0.drop 2).take 1) 0x2344#64 40
-shrincs_block trSetup := symRun {} ((treeC0.drop 17).take 3) 0x2380#64 40
+def trX : List (BitVec 32) := (treeC4.drop 0).take 12
+shrincs_block trPSym := symRun {} trP 0x1000#64 40
 shrincs_block trTSym := symRun {} trT 0x1000#64 40
+shrincs_block trXSym := symRun {} trX 0x1000#64 40
 
 def treeSave : List (Reg × Nat) :=
   [(.x1, 0), (.x8, 8), (.x9, 16), (.x18, 24), (.x19, 32), (.x20, 40), (.x21, 48), (.x22, 56), (.x23, 64), (.x24, 72), (.x25, 80)]
@@ -293,85 +288,47 @@ theorem trP_spec (s : MachineState) (hpc : s.pc = T.ht_tree) (hsp : s.getReg .x2
     (hF8 : F % 8 = 0) (hFlo : 0x200000 ≤ F) (hFhi : F + 112 ≤ MEMORY_BYTES)
     (ha0 : s.getReg .x10 = BitVec.ofNat 64 l) (ha1 : s.getReg .x11 = BitVec.ofNat 64 tree) (ha2 : s.getReg .x12 = BitVec.ofNat 64 H)
     (ha3 : s.getReg .x13 = pr) (ha4 : s.getReg .x14 = op) (ha5 : s.getReg .x15 = BitVec.ofNat 64 M) :
-    ∃ t, Steps image s 25 25 t ∧ t.pc = T.ht_tree + 0x50#64 ∧ RegsPreserved treeAll s t ∧ MemEqOutside [(F, F + 112)] s t ∧
+    ∃ t, Steps image s 20 20 t ∧ t.pc = T.ht_tree + 0x50#64 ∧ RegsPreserved treeAll s t ∧ MemEqOutside [(F, F + 112)] s t ∧
       TreeRegs t F l tree H M pr op 0 ∧ Saved treeSave F s t ∧ t.getMem (BitVec.ofNat 64 (F + 96)) = s.getReg .x16 := by
   unfold MEMORY_BYTES at hFhi
-  have h0 : CodeAt image 0x233c#64 treeC0 := by
-    simpa only [hT.ht_addr, BitVec.add_zero] using hT.ht_tree_s0
-  have st1 := symRun_sound trPush (h0.piece 0 2 (by decide)) s (hpc.trans hT.ht_addr) trivial
-  let u := trPush.res.toState s
-  have usp : u.getReg .x2 = BitVec.ofNat 64 F := by
-    change s.getReg .x2 + 18446744073709551504#64 = _
-    rw [hsp, (treeFrame F).1, Nat.add_zero]
-  obtain ⟨q, stQ, qpc, qr, qm, qs, q8, q9, q18, q19, q20, q21⟩ :=
-    tenEnter hT u rfl usp hF8 hFlo (by unfold MEMORY_BYTES; omega)
-  have qsp : q.getReg .x2 = BitVec.ofNat 64 F := (qr _ (by decide)).trans usp
-  have st3 := symRun_sound trBack (h0.piece 2 1 (by decide)) q (qpc.trans (by change (0x2344#64 &&& ~~~1#64 : Word) = _; decide)) trivial
-  let w := trBack.res.toState q
-  have wsp : w.getReg .x2 = BitVec.ofNat 64 F := qsp
-  have st4 := symRun_sound trSetup (h0.piece 17 3 (by decide)) w rfl (by
-    simp only [Result.obligs, trSetup.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, wsp, bv_ofNat_add]
-    oblw)
-  let t := trSetup.res.toState w
-  have storeV : MemEqOutside [(F, F + 112)] s w := by
-    intro a ha
-    apply qm
-    intro r hr
-    have := ha _ List.mem_cons_self
-    simp only [List.mem_singleton] at hr; subst r; dsimp at *; omega
-  have savedQ : Saved tenSaved F s q := by
-    intro p hp
-    refine (qs p hp).trans ?_
-    simp only [tenSaved, List.mem_cons, List.not_mem_nil, or_false] at hp
-    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
-  have q16 : q.getReg .x16 = s.getReg .x16 := qr _ (by decide)
-  have storeT : MemEqOutside [(F, F + 112)] w t := by
-    apply SymState.memEqOutside w _
+  obtain ⟨f0, f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11⟩ := treeFrame F
+  refine ⟨_, symRun_reloc trPSym rfl (piece (off' := 0#64) hT.ht_tree_s0 0 20 (by decide) rfl) s (by rw [hpc, BitVec.add_zero]) ?_,
+    bv_reloc_off _ _ _ _ (by simp [trPSym.res, E.eval]), SymState.regsPreserved rfl s _, ?_, ⟨?_, ha0, ha1, ha2, ha3, ha4, ha5, rfl⟩, ?_, ?_⟩
+  · simp only [Result.obligs, trPSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hsp, f0, f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11]
+    oblw
+  · apply SymState.memEqOutside s _
     intro kv hkv a ha
-    simp only [trSetup.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
+    simp only [trPSym.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
     have ha' := ha _ List.mem_cons_self
-    rcases hkv with rfl | rfl <;>
-      simp only [Addr.eval, E.eval, wsp, bv_ofNat_add] <;> rintro rfl <;> natw at ha' <;> omega
-  refine ⟨t, ((st1.trans stQ).trans st3).trans st4, by rw [hT.ht_addr]; rfl,
-    ?_, fun a ha => (storeT a ha).trans (storeV a ha), ⟨wsp, q8.trans ha0, q9.trans ha1, q18.trans ha2, q19.trans ha3, q20.trans ha4, q21.trans ha5, rfl⟩, ?_, ?_⟩
-  · intro r hr; cases r <;> first | exact absurd (by decide) hr | exact qr .x3 (by decide) | exact qr .x4 (by decide) | exact qr .x23 (by decide) | exact qr .x25 (by decide) | exact qr .x26 (by decide) | exact qr .x27 (by decide) | rfl
-  · simp only [Saved, treeSave, tenSaved, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at savedQ ⊢
-    obtain ⟨sv1, sv8, sv9, sv18, sv19, sv20, sv21, sv22, sv23, sv24⟩ := savedQ
-    have qz : q.getReg .x25 = s.getReg .x25 := qr _ (by decide)
+    rcases hkv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [Addr.eval, E.eval, hsp, f0, f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11] <;>
+      rintro rfl <;> natw at ha' <;> omega
+  · simp only [SymState.toState_getReg, trPSym.res, RegFile.get, E.eval, BinOp.eval, hsp, f0, Nat.add_zero]
+  · simp only [Saved, treeSave, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-      simp only [t, w, Result.toState_getMem, trSetup.res, trBack.res,
-        memEval, Addr.eval, E.eval, Result.toState_getReg, RegFile.get, qsp, bv_ofNat_add] <;> memw <;> assumption
-  · simp only [t, Result.toState_getMem, trSetup.res, memEval, Addr.eval, E.eval, wsp, bv_ofNat_add]
+      simp only [SymState.toState_getMem, trPSym.res, memEval, Addr.eval, E.eval, hsp, f0, f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11] <;> memw
+  · simp only [SymState.toState_getMem, trPSym.res, memEval, Addr.eval, E.eval, hsp, f0, f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11]
     memw
-    exact q16
 
 /-- Exit. -/
 theorem trX_spec (s : MachineState) (hpc : s.pc = T.ht_tree + 0x128#64) (hsp : s.getReg .x2 = BitVec.ofNat 64 F)
     (hF8 : F % 8 = 0) (hFhi : F + 112 ≤ MEMORY_BYTES) :
-    ∃ t, Steps image s 15 15 t ∧ t.pc = t.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved (.x5 :: .x2 :: treeSave.map Prod.fst) s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
+    ∃ t, Steps image s 13 13 t ∧ t.pc = t.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved (.x2 :: treeSave.map Prod.fst) s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
       t.getReg .x2 = BitVec.ofNat 64 (F + 112) ∧ ∀ p ∈ treeSave, t.getReg p.1 = s.getMem (BitVec.ofNat 64 (F + p.2)) := by
   unfold MEMORY_BYTES at hFhi
-  have hx : CodeAt image 0x2464#64 treeC4 := by
-    have hh := hT.ht_tree_s4; rw [hT.ht_addr] at hh; exact hh
-  have hl : CodeAt image 0x2188#64 leafStartCode := by
-    simpa only [hT.leaf_addr, BitVec.add_zero] using hT.ht_leaf_s0
-  have st1 := symRun_sound trPop (hx.piece 0 1 (by decide)) s (by rw [hpc,hT.ht_addr]; rfl) trivial
-  let u := trPop.res.toState s
-  have hu : u.getReg .x2 = BitVec.ofNat 64 F := hsp
-  have st2 := symRun_sound trRestore (hl.piece 3 10 (by decide)) u rfl (by
-    simp only [Result.obligs, trRestore.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hu]
+  have st1 := symRun_reloc trXSym rfl (piece (off' := 0x128#64) hT.ht_tree_s4 0 12 (by decide) rfl) s hpc (by
+    simp only [Result.obligs, trXSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hsp]
     oblw)
-  let v := trRestore.res.toState u
-  have hv : v.getReg .x2 = BitVec.ofNat 64 F := hsp
-  have st3 := symRun_sound trLeave (hx.piece 1 4 (by decide)) v (by
-    simp only [v,u,Result.toState_pc,trRestore.res,trPop.res,Result.toState_getReg,RegFile.get,E.eval,BinOp.eval,hpc,hT.ht_addr]; try decide) (by
-    simp only [Result.obligs, trLeave.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hv]
-    oblw)
-  refine ⟨_, (st1.trans st2).trans st3, rfl, fun r hr => ?_, fun _ => rfl, ?_, ?_⟩
-  · cases r <;> first | exact absurd (by decide) hr | rfl
-  · simp only [Result.toState_getReg, trLeave.res, RegFile.get, E.eval, BinOp.eval, hv, BitVec.ofNat_add]
-  · simp only [treeSave, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true,
-      v, u, Result.toState_getReg, Result.toState_getMem, trLeave.res, trRestore.res, trPop.res, RegFile.get, E.eval, BinOp.eval, Addr.eval, hsp, BitVec.ofNat_add, BitVec.add_zero, memEval]
+  have pc1 := bv_reloc_off T.ht_tree 0x128#64 (trXSym.res.pc.eval s) 0x158#64 (by simp [trXSym.res, E.eval])
+  have st2 := Steps.of_ret hT.ht_tree_s4 12 rfl (trXSym.res.st.toState s (trXSym.res.pc.eval s + (T.ht_tree + 0x128#64 - 0x1000#64)))
+    (by rw [SymState.toState_pc, pc1, BitVec.add_assoc]; rfl)
+  refine ⟨_, st1.trans st2, rfl, fun r hr => ?_, fun a => ?_, ?_, ?_⟩
+  · rw [MachineState.getReg_setPC]
+    exact SymState.regsPreserved (clob := .x2 :: treeSave.map Prod.fst) rfl s _ r hr
+  · rw [MachineState.getMem_setPC]; exact SymState.memEq_of_nil rfl s _ a
+  · rw [MachineState.getReg_setPC]
+    simp only [SymState.toState_getReg, trXSym.res, RegFile.get, E.eval, BinOp.eval, hsp, BitVec.ofNat_add]
+  · simp only [treeSave, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true, MachineState.getReg_setPC,
+      SymState.toState_getReg, trXSym.res, RegFile.get, E.eval, BinOp.eval, hsp, BitVec.ofNat_add, BitVec.add_zero]
 
 /-- Arguments of the search. -/
 theorem trT_spec (s : MachineState) (hpc : s.pc = T.ht_tree + 0x118#64) (h : TreeRegs s F l tree H M pr op i) (hF8 : F % 8 = 0) (hFhi : F + 112 ≤ MEMORY_BYTES) :
@@ -950,7 +907,7 @@ theorem tree_run {image : Image} {T : TreeEnt} (hT : TreeAt image T) (hMs : MsSp
   have I1 : LeavesInv F l tree H M pr op opn s 0 [] t1 := ⟨R1, r1, fun b hb => m1 b (by
       simp only [treeW] at hb; rngs at hb ⊢; omega), S1, z1, rfl, by simp, fun j hj => absurd hj (by omega), fun _ _ h => absurd h (by omega)⟩
   unfold htTreeS
-  refine steps_run (m := nGrps l * 906514 + (4 + (msCyc l + (htShape l).hard + 15))) a1 ?_ (by unfold trCyc trBl; omega)
+  refine steps_run (m := nGrps l * 906514 + (4 + (msCyc l + (htShape l).hard + 13))) a1 ?_ (by unfold trCyc trBl; omega)
   refine VfCommonHelpers.SimRun.bind_flat (leaves_run hT C (fun u hp _ => directEntry hT.ht_leaf_c3 u hp 3) t1 I1 p1) ?_
   rintro t2 xs c2 ⟨p2, I2, hc2⟩ _
   obtain ⟨t3, a3, p3, r3, m3, x10, x11, x12⟩ := trT_spec hT t2 p2 I2.regs C.F8 C.Fhi
@@ -995,10 +952,10 @@ theorem tree_run {image : Image} {T : TreeEnt} (hT : TreeAt image T) (hMs : MsSp
     ⟨by rw [sp4n]; exact hF8, by rw [sp4n]; omega, by rw [sp4n]; omega⟩
     ((k4 _ (by decide)).trans (x10.trans (I2.tab.trans ha6))) ((k4 _ (by decide)).trans x11) ((k4 _ (by decide)).trans x12)
   simp only [hnds]
-  refine steps_run (m := msCyc l + (htShape l).hard + 15) (a3.trans a4) ?_ (by omega)
+  refine steps_run (m := msCyc l + (htShape l).hard + 13) (a3.trans a4) ?_ (by omega)
   have run' := run.map (fun t => (⟨nds, xs.map Prod.snd, t⟩ : TreeOut))
   rw [map_eq_bind_pure_comp] at run'
-  refine (SimRun.then_steps_var (M := 15) run' ?_).conseq le_rfl (fun _ _ _ h _ => h)
+  refine (SimRun.then_steps_var (M := 13) run' ?_).conseq le_rfl (fun _ _ _ h _ => h)
   rintro t5 r c5 ⟨top, ⟨⟨p5, r5, m5⟩, hc5, q5⟩, rfl⟩ _
   rw [hHn, stk, sp4n] at m5
   obtain ⟨t6, a6, p6, r6, m6, z2, zs⟩ := trX_spec hT t5 (by rw [p5, ra4, BitVec.add_assoc]; rfl) ((r5 _ (by decide)).trans sp4) C.F8 C.Fhi
@@ -1009,7 +966,7 @@ theorem tree_run {image : Image} {T : TreeEnt} (hT : TreeAt image T) (hMs : MsSp
     have h104 : p.2 ≤ 80 := by revert p; decide
     rw [zs p hp, ← m6, M6 _ (by rngs; natw; omega)]
     exact I2.saved p hp
-  refine ⟨15, 15, t6, le_rfl, a6, ⟨?_, fun r hr => ?_, fun b hb => ?_⟩, ?_, ⟨hnl, hnt, fun i hi => ?_⟩, fun lf hlf c hc => ?_, ?_⟩
+  refine ⟨13, 13, t6, le_rfl, a6, ⟨?_, fun r hr => ?_, fun b hb => ?_⟩, ?_, ⟨hnl, hnt, fun i hi => ?_⟩, fun lf hlf c hc => ?_, ?_⟩
   · rw [p6, sv (.x1, 0) (by decide)]
   · by_cases h2 : r = .x2
     · rw [h2, z2, hsp]
@@ -1018,7 +975,7 @@ theorem tree_run {image : Image} {T : TreeEnt} (hT : TreeAt image T) (hMs : MsSp
       exact sv p hp
     · have h1 : ∀ r ∈ treeAll, r ∈ callerClob ∨ r = .x2 ∨ r ∈ treeSave.map Prod.fst := by decide
       have hA : r ∉ treeAll := fun h => (h1 r h).elim hr (fun h => h.elim h2 hs)
-      rw [r6 r (by simp only [List.mem_cons, not_or]; exact ⟨fun h => hr (by rw [h]; decide),h2, hs⟩), r5 r hr, R4 r hr, I2.keep r hA]
+      rw [r6 r (by simp only [List.mem_cons, not_or]; exact ⟨h2, hs⟩), r5 r hr, R4 r hr, I2.keep r hA]
   · have hb' := hb
     rngs at hb'
     rw [M6 b (by rngs; omega), I2.mem b (by simp only [treeW]; rngs; exact ⟨hb'.1, hb'.2.1, hb'.2.2.1, hb'.2.2.2.1, hb'.2.2.2.2.1, hb'.2.2.2.2.2.1, hb'.2.2.2.2.2.2.1, hb'.2.2.2.2.2.2.2.2⟩)]

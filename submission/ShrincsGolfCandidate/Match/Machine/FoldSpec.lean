@@ -114,12 +114,12 @@ def FoldOk (image : Image) (b : Word) : Prop :=
 
 /-! ### VerifyV (`gp`-based compact verifier fold routines) -/
 
-def CODE_fold_bufV : List (BitVec 32) := (CODE_ht_verify.drop 116).take 5
-def CODE_fold_okVI : List (BitVec 32) := (CODE_ht_verify.drop 66).take 18
+def CODE_fold_bufV : List (BitVec 32) := (CODE_ht_verify.drop 107).take 3
+def CODE_fold_okVI : List (BitVec 32) := (CODE_ht_verify.drop 60).take 17
 
 structure FoldAtV (image : Image) (b rc : Word) : Prop where
   fold : CodeAt image b CODE_run_foldV
-  adj : rc = b + 0xd0#64
+  adj : rc = b + 0xc4#64
   chain : CodeAt image rc CODE_run_chainV
 
 def RunFoldLowV (image : Image) (b : Word) : Prop :=
@@ -127,7 +127,7 @@ def RunFoldLowV (image : Image) (b : Word) : Prop :=
     SimRun image s (htChainM l tree lf c st n x) (31 + 21 * n) fun t y k =>
       NodeRegs t .x10 .x11 .x12 y ∧ Ret s t leafClob [(0x1000, 0x1060)] ∧ Cost k (31 + 23 * n) n
 
-def foldCV (l c : Nat) : Nat := if c = foldA l then 220 else 45
+def foldCV (l c : Nat) : Nat := if c = foldA l then 340 else 45
 
 def RunFoldHighV (image : Image) (b : Word) : Prop :=
   ∀ (s : MachineState) (l tree lf c st n : Nat) (x : Node) (es : List Node), s.pc = b → s.getReg .x3 = 0x1000#64 → l < 4 → foldA l ≤ c → c < htL l → st + n ≤ htW l - 1 → es.length = foldA l →
@@ -136,13 +136,14 @@ def RunFoldHighV (image : Image) (b : Word) : Prop :=
       NodeRegs t .x10 .x11 .x12 y ∧ PairBlk t l tree es ∧ Ret s t leafClob [(0x1000, 0x1060), (0x3600, 0x38d0)] ∧ Cost k (foldCV l c + 28 * n) n
 
 def FoldBufI (image : Image) (b : Word) : Prop :=
-  ∀ (s : MachineState) (L : Nat), s.pc = b → s.getReg .x3 = 0x1000#64 → 3 ≤ L → L ≤ 22 → s.getReg .x20 = BitVec.ofNat 64 L →
-    ∃ t, Steps image s 5 5 t ∧ t.getReg .x10 = BitVec.ofNat 64 (0x15d0 + 16 * L) ∧ t.getReg .x24 = s.getReg .x24 >>> (L - 3) ∧
-      t.pc = b + BitVec.ofNat 64 (4 * 5) ∧ RegsPreserved [.x5, .x6, .x10, .x24] s t ∧ ∀ a, t.getMem a = s.getMem a
+  ∀ (s : MachineState) (L : Nat), s.pc = b → 3 ≤ L → L ≤ 22 → s.getReg .x20 = BitVec.ofNat 64 L → s.getReg .x6 = BitVec.ofNat 64 (0x1000 + 16 * (L - 1)) →
+    ∃ t, Steps image s 3 3 t ∧ t.getReg .x10 = BitVec.ofNat 64 (0x15d0 + 16 * L) ∧ t.getReg .x24 = s.getReg .x24 >>> (L - 3) ∧
+      t.pc = b + BitVec.ofNat 64 (4 * 3) ∧ RegsPreserved [.x6, .x10, .x24] s t ∧ ∀ a, t.getMem a = s.getMem a
 
 def FoldOkV (image : Image) (b : Word) : Prop :=
-  ∀ (s : MachineState) (l : Nat) (ds : List Nat), s.pc = b → s.getReg .x3 = 0x1000#64 → l < 4 → s.getReg .x10 = BitVec.ofNat 64 (htL l) → s.getReg .x5 = s.getReg .x10 <<< 3 → WDigs s ds (htL l) → (∀ c < htL l, ds.getD c 0 < 2 ^ 64) →
-    ∃ t k, k ≤ 18 ∧ Steps image s k k t ∧ t.pc = b + (if FoldOK l ds then 72#64 else 0xfffffffffffff6e0#64) ∧
+  ∀ (s : MachineState) (l : Nat) (ds : List Nat), s.pc = b → l < 4 → s.getReg .x20 = BitVec.ofNat 64 (htL l) →
+    s.getReg .x13 = BitVec.ofNat 64 (0x1260 + 8 * htL l) → WDigs s ds (htL l) → (∀ c < htL l, ds.getD c 0 < 2 ^ 64) →
+    ∃ t k, k ≤ 17 ∧ Steps image s k k t ∧ t.pc = b + (if FoldOK l ds then 68#64 else 0xfffffffffffff798#64) ∧
       RegsPreserved [.x5, .x6, .x7, .x10, .x28, .x29, .x30] s t ∧ ∀ a, t.getMem a = s.getMem a
 
 end ShrincsGolfCandidate.S2769.Machine

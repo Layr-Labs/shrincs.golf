@@ -160,24 +160,18 @@ def fixA (pt : Nat) : Nat := if pt = UB + 32 then UB + 16 else UB + 32
 
 /-- Registers of an offer. Kept: s0, s2 to s9, s11 and sp, gp, tp; also s1 and s7 (same values again). -/
 def offClob : List Reg := [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x26, .x28, .x29, .x30, .x31]
-/-- Memory of an offer: partner's value, answer, refused words left, digits, frame word 136, stack of `unrank_wots`, callback regs. -/
+/-- Memory of an offer: partner's value, answer, refused words left, digits, frame word 136, stack of `unrank_wots`. -/
 def offR (F pt : Nat) : List (Nat × Nat) := [(pt, pt + 16), (UB + 64, UB + 96), (UB + 120, UB + 128), (0x1260, 0x1310), (F - 48, F), (F + 136, F + 144), (0xfd8208, 0xfd8320)]
 
-/-- Registers clobbered on direct `u_fail` exit (preserves `x0, x2, x3, x4`). -/
 abbrev uFailClob : List Reg :=
   [.x1, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17,
    .x18, .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27, .x28, .x29, .x30, .x31]
-/-- Registers clobbered on accepted hit in phase 1 (`w144 = 0`). -/
 def hitClob1 : List Reg := .x9 :: .x21 :: .x23 :: offClob
-/-- Registers clobbered on accepted hit in phase 2 (`w144 = 3`). -/
 def hitClob2 : List Reg := .x9 :: .x18 :: .x21 :: .x22 :: .x23 :: offClob
-/-- Memory written by an offer including `u_hit`. -/
 def hitMem (H F pt : Nat) : List (Nat × Nat) :=
   (H + 88, H + 96) :: (H + 120, H + 128) :: (UB + 144, UB + 152) :: offR F pt
-/-- Pair `(left, right)` recorded by `u_hit` given `pt ∈ {UB + 16, UB + 32}`, fixed index `x`, partner index `y`. -/
 def hitPair (pt x y : Nat) : Nat × Nat := if pt = UB + 32 then (x, y) else (y, x)
 
-/-- Context required by cold `u_hit` if the offer is accepted. -/
 structure HitCtx (H F tb EB y x pt : Nat) (w144 : Word) (s : MachineState) : Prop where
   hw144 : ub s 144 = w144
   w144_ok : w144 = 0#64 ∨ w144 = 3#64
@@ -190,14 +184,14 @@ structure HitCtx (H F tb EB y x pt : Nat) (w144 : Word) (s : MachineState) : Pro
   hx : ub s 128 = BitVec.ofNat 64 x
   h21 : s.getReg .x21 = BitVec.ofNat 64 (EB + 24 * y)
 
-/-- Extra own cycles of an answer that decodes: cold `u_word`, plus cold `u_const` or cold `u_hit`. -/
-abbrev cW1 : Nat := 370000
-/-- Upper bound on per-refusal cycles in `U1Spec` / `tryC`. -/
-abbrev cWd : Nat := 370200
+/-- Extra own cycles of an answer that decodes: the word and the test, then `u_const` if it is refused. -/
+abbrev cW1 : Nat := 270800
+/-- The same with `u_hit`. -/
+abbrev cWd : Nat := 271000
 
 /-! ### Statements -/
 
-/-- **One offer**: `u_offer` at `uo`, return address in `ra`, partner's value `w` at `s5`, with cold `u_word`, `u_const`, and `u_hit`. -/
+/-- **One offer**: `u_offer` at `uo`, return address in `ra`, partner's value `w` at `s5`. -/
 def OneSpec (image : Image) (uo b fail : Word) : Prop :=
   ∀ (s : MachineState) (U : Up) (H F tb EB y x pt e n j : Nat) (w144 : Word) (v w : Node),
     s.pc = uo → UpOK U → UFix U s → OC U pt s → (pt = UB + 16 ∨ pt = UB + 32) → ub s 136 = BitVec.ofNat 64 pt →
@@ -226,7 +220,7 @@ def OneSpec (image : Image) (uo b fail : Word) : Prop :=
           RegsPreserved offClob s t ∧ MemEqOutside (offR F pt) s t ∧
           t.pc = s.getReg .x1 ∧ OC U pt t ∧ t.getReg .x26 = BitVec.ofNat 64 n ∧ ub t 120 = BitVec.ofNat 64 (j - 1)
 
-/-- Memory of all offers for one new entry: the block, digits, the waiting pair of the root, the two indices in the heap, frame word 136, stack of `unrank_wots`, callback regs. -/
+/-- Memory of all offers for one new entry: the block, digits, the waiting pair of the root, the two indices in the heap, frame word 136, stack of `unrank_wots`. -/
 def u1R (T : Tab) : List (Nat × Nat) :=
   [(UB + 16, UB + 48), (UB + 64, UB + 96), (UB + 112, UB + 152), (0x1260, 0x1310), (Tab.sa 1 + 24, Tab.sa 1 + 32), (T.hp + 88, T.hp + 96), (T.hp + 120, T.hp + 128), (T.F - 48, T.F), (T.F + 136, T.F + 144), (0xfd8208, 0xfd8320)]
 
@@ -248,16 +242,16 @@ def U1Spec (image : Image) (b u1 fail : Word) : Prop :=
   ∀ (s : MachineState) (T : Tab) (U : Up) (c : Ctx) (β N k n j : Nat) (tl tr : Tr) (h : HalfP), s.pc = u1 → TabOK T → TabU T → Fits T c (.join β N tl tr) 1 k 0 → UpOK U →
     0xfe0000 + 48 ≤ T.F → T.F + 144 ≤ U.m → T.F + 144 ≤ T.tb → 0x5000 ≤ T.hp → (∀ v w, c.ask k 0 0 v w = wireHWots U.y U.tree U.lf 0 v w) →
     Env T s → AtJ T s 1 0 → HalfOK T β N tl tr 1 0 [] h s → h.q ≠ [] → UAt T U n j s → 1 ≤ n → n < 2 ^ 32 → j < 2 ^ 32 →
-    Amt image s (offP c (accU (skipOK U.y) U.y U.cr) k h.l h.r h.q n j) (72 + 58 * h.q.length + cWd * (j + 1)) fun t r κ m =>
+    Amt image s (offP c (accU (skipOK U.y) U.y U.cr) k h.l h.r h.q n j) (66 + 58 * h.q.length + cWd * (j + 1)) fun t r κ m =>
       MemEqOutside (u1R T) s t ∧ t.getReg .x2 = BitVec.ofNat 64 T.F ∧ m ≤ n ∧
       match r with
       | .inr (n', j') => RegsPreserved allClob s t ∧ t.pc = ad b 48 ∧ Env T t ∧ AtJ T t 1 0 ∧ HalfOK T β N tl tr 1 0 [] { h with q := [] } t ∧ UAt T U n' j' t ∧ 1 ≤ n' ∧ n' + m = n ∧ m = h.q.length ∧ j' ≤ j ∧
-          κ ≤ 72 + 58 * m + cWd * (j - j')
-      | .inl none => RegsPreserved uFailClob s t ∧ t.pc = fail ∧ κ ≤ 72 + 58 * m + cWd * (j + 1)
+          κ ≤ 66 + 58 * m + cWd * (j - j')
+      | .inl none => RegsPreserved uFailClob s t ∧ t.pc = fail ∧ κ ≤ 66 + 58 * m + cWd * (j + 1)
       | .inl (some (p, a)) => RegsPreserved allClob s t ∧ t.pc = ad b 69 ∧ Env T t ∧ p ∈ h.q ∧ LazyAt T t (.join β N tl tr) 1 0 (.join [] h.l h.r h.s h.q) ∧ ub t 144 = 1#64 ∧
           t.getMem (BitVec.ofNat 64 (T.F + 104)) = BitVec.ofNat 64 T.tb ∧ t.getReg .x9 = BitVec.ofNat 64 T.tb ∧
           t.getMem (BitVec.ofNat 64 (T.hp + 88)) = BitVec.ofNat 64 p.1 ∧ t.getMem (BitVec.ofNat 64 (T.hp + 120)) = BitVec.ofNat 64 p.2 ∧
-          (∃ ds, decodeHWotsTarget U.y U.cr a = some ds ∧ skipOK U.y ds = true ∧ WDigs t ds (htL U.y)) ∧ κ ≤ 72 + 58 * m + cWd * (j + 1)
+          (∃ ds, decodeHWotsTarget U.y U.cr a = some ds ∧ skipOK U.y ds = true ∧ WDigs t ds (htL U.y)) ∧ κ ≤ 66 + 58 * m + cWd * (j + 1)
 
 /-! ### Second phase -/
 
@@ -287,10 +281,10 @@ structure TwoAt (T : Tab) (β st : Nat) (l r : PSt) (ul ur : List Nat) (s : Mach
 
 /-- Memory of the second phase of the offers. -/
 def u2R (T : Tab) : List (Nat × Nat) :=
-  [(UB + 16, UB + 48), (UB + 64, UB + 96), (UB + 112, UB + 184), (0x1260, 0x1310), (T.hp + 88, T.hp + 96), (T.hp + 120, T.hp + 128), (T.F - 48, T.F), (T.F + 136, T.F + 144), (0xfd8208, 0xfd8320)]
+  [(UB + 16, UB + 48), (UB + 64, UB + 96), (UB + 120, UB + 184), (0x1260, 0x1310), (T.hp + 88, T.hp + 96), (T.hp + 120, T.hp + 128), (T.F - 48, T.F), (T.F + 136, T.F + 144), (0xfd8208, 0xfd8320)]
 
 /-- Own cycles: start, `u_hit`, 30 for each usable left entry, 10 for each pair that the first phase has offered; then 60 for each offer, and the answers that decode. -/
-def u2C (β st : Nat) (l r : PSt) (ul ur : List Nat) (j : Nat) : Nat := 560 + 30 * ul.length + 10 * ((pairsP β l r ul ur).filter fun p => !newI st p).length + cW1 * (j + 1)
+def u2C (β st : Nat) (l r : PSt) (ul ur : List Nat) (j : Nat) : Nat := 160 + 30 * ul.length + 10 * ((pairsP β l r ul ur).filter fun p => !newI st p).length + cW1 * (j + 1)
 
 /-- **Second phase**: `u2_root` at `u2`, with `W = 3`. The call `offP` is the one in `restUP`. An accepted pair ends at `ms_pick` (word 82), after `uh_second`. It needs the image that saves s2 before
 `ld s2,0(t0)`. -/

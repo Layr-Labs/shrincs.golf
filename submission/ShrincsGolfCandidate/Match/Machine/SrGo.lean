@@ -39,8 +39,8 @@ variable {image : Image} {b : Word}
 theorem far_ad (b : Word) (i : Nat) : ad (b - 80#64) (20 + i) = ad b i := by
   rw [← adAdd, show ad (b - 80#64) 20 = b from BitVec.sub_add_cancel b 80#64]
 
-theorem _root_.ShrincsGolfCandidate.S2769.Machine.Sr.SrAt.atS (hc : SrAt image b) (i n : Nat) (h : 39 ≤ i ∧ i + n ≤ 346) (hr : ordinarySlice i n := by decide) : CodeAt image (ad (b - 80#64) (20 + i)) (bS i n) := by
-  rw [far_ad]; exact hc.search.sub i n h hr
+theorem _root_.ShrincsGolfCandidate.S2769.Machine.Sr.SrAt.atS (hc : SrAt image b) (i n : Nat) (h : 39 ≤ i ∧ i + n ≤ 346) : CodeAt image (ad (b - 80#64) (20 + i)) (bS i n) := by
+  rw [far_ad]; exact hc.search.sub i n h
 theorem _root_.ShrincsGolfCandidate.S2769.Machine.Sr.SrAt.atG (hc : SrAt image b) (i n : Nat) (h : i + n ≤ CODE_ms_go.length) : CodeAt image (ad (b - 80#64) (4 + i)) (bG i n) := by
   rw [← adAdd, show ad (b - 80#64) 4 = b - 64#64 by rw [ad, BitVec.sub_eq_add_neg, BitVec.sub_eq_add_neg, BitVec.add_assoc]; rfl]; exact CodeAt.sub hc.go i n h
 
@@ -200,7 +200,7 @@ theorem nS (hc : SrAt image b) (s : MachineState) (hpc : s.pc = ad b 116) (h0 : 
 
 theorem nR (hc : SrAt image b) (s : MachineState) (hpc : s.pc = ad b 312) (hf : Ok (s.getReg .x9 + 24#64)) (fl : s.getMem (s.getReg .x9 + 24#64) = 0#64) (h0 : Ok (s.getReg .x9 + 104#64)) (h1 : Ok (s.getReg .x9 + 120#64))
     (h2 : Ok (BinOp.sll.eval (s.getReg .x8 <<< 1) (s.getMem (s.getReg .x9 + 104#64)) + s.getMem (s.getReg .x9 + 120#64))) :
-    ∃ t, Stp image b 12 320 [.x5, .x6, .x26, .x27] s t ∧
+    ∃ t, Stp image b 12 320 [.x5, .x6, .x27] s t ∧
       t.getReg .x27 = (s.getMem (BinOp.sll.eval (s.getReg .x8 <<< 1) (s.getMem (s.getReg .x9 + 104#64)) + s.getMem (s.getReg .x9 + 120#64)) <<< 32) >>> 32 ∧ ∀ a, t.getMem a = s.getMem a := by
   obtain ⟨s1, q1, m1⟩ := goR hc s hpc hf
   rw [if_pos fl] at q1
@@ -212,6 +212,6 @@ theorem nR (hc : SrAt image b) (s : MachineState) (hpc : s.pc = ad b 312) (hf : 
   have k9 := q12.keep .x9
   obtain ⟨s3, q3, e27, m3⟩ := tQ0 hc.search s2 q12.pc (by rw [k9]; exact h1) (by rw [k8, k9, e6, M]; exact h2)
   rw [k8, k9, e6, M, M] at e27
-  exact ⟨s3, q12.trans q3 [.x5, .x6, .x26, .x27], e27, fun a => (m3 a).trans (M a)⟩
+  exact ⟨s3, q12.trans q3 [.x5, .x6, .x27], e27, fun a => (m3 a).trans (M a)⟩
 
 end ShrincsGolfCandidate.S2769.Machine.Sr.Top

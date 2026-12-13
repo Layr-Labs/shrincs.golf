@@ -1,5 +1,4 @@
-import ShrincsGolfCandidate.Match.Machine.CompactLink
-import ShrincsGolfCandidate.Match.Machine.SortTail
+import ShrincsGolfCandidate.Match.Machine.SrTwins
 import ShrincsGolfCandidate.Match.Machine.ImgKeygen
 import ShrincsGolfCandidate.Match.Machine.Hash
 import ShrincsGolfCandidate.Match.SearchUP
@@ -40,102 +39,22 @@ example : MS_ENT_END = srEntHi ∧ MS_SB = srEntHi := ⟨rfl, rfl⟩
 
 /-! ### Code -/
 
-/-- Parts of the search in which the signer shares its two bucket lookups. -/
-def lookup200 : List (BitVec 32) := [0x00000d13#32, 0x0684b303#32, 0x00141293#32, 0x006292b3#32, 0x0784b303#32, 0x006282b3#32, 0x0002ed83#32, 0x1c0d1263#32]
-def lookup208 : List (BitVec 32) := [0x00000013#32]
-def lookup219 : List (BitVec 32) := [0x00053f03#32, 0x01ff7f33#32, 0x003f1f13#32, 0x0012e293#32, 0x0684b303#32, 0x006292b3#32, 0x0784b303#32, 0x006282b3#32, 0x01e282b3#32, 0x0002e283#32]
-def lookup229 : List (BitVec 32) := [0x1b65ea63#32]
-def lookup230 : List (BitVec 32) := [0x00000013#32, 0x06513823#32]
-def lookup313 : List (BitVec 32) := [0xe45ffd6f#32]
-def lookup202 : List (BitVec 32) := [0x00141293#32, 0x006292b3#32, 0x0784b303#32, 0x006282b3#32, 0x0002ed83#32, 0x1c0d1263#32]
-def lookup325 : List (BitVec 32) := [0x00053f03#32, 0x0584bf83#32, 0x01ff7f33#32, 0x003f1f13#32, 0x00300293#32, 0xe55ff5ef#32]
-def lookup223 : List (BitVec 32) := [0x0684b303#32, 0x006292b3#32, 0x0784b303#32, 0x006282b3#32, 0x01e282b3#32, 0x0002e283#32, 0x1b65ea63#32]
-def lookup338 : List (BitVec 32) := [0xfff28593#32]
-
-structure DirectLookups (image : Image) (b : Word) : Prop where
-  at200 : CodeAt image (ad b 200) ((CODE_ms_search.drop 200).take 9)
-  at219 : CodeAt image (ad b 219) ((CODE_ms_search.drop 219).take 10)
-  at229 : CodeAt image (ad b 229) ((CODE_ms_search.drop 229).take 3)
-  at313 : CodeAt image (ad b 313) ((CODE_ms_search.drop 313).take 7)
-  at325 : CodeAt image (ad b 325) ((CODE_ms_search.drop 325).take 14)
-
-structure SharedLookups (image : Image) (b : Word) : Prop where
-  base : b = 0x1378#64
-  at200 : CodeAt image (ad b 200) lookup200
-  at208 : CodeAt image (ad b 208) lookup208
-  at219 : CodeAt image (ad b 219) lookup219
-  at229 : CodeAt image (ad b 229) lookup229
-  at230 : CodeAt image (ad b 230) lookup230
-  at313 : CodeAt image (ad b 313) lookup313
-  at202 : CodeAt image (ad b 202) lookup202
-  at325 : CodeAt image (ad b 325) lookup325
-  at223 : CodeAt image (ad b 223) lookup223
-  at338 : CodeAt image (ad b 338) lookup338
-
-def LookupAt (image : Image) (b : Word) (compact : Bool) : Prop :=
-  if compact then SharedLookups image b else DirectLookups image b
-
+/-- Shared body of `ms_search` (`[39..345]`, 307 words), identical in sign and keygen. -/
 structure SearchAt (image : Image) (b : Word) : Prop where
-  body : CodeAt image (ad b 39) ((CODE_ms_search.drop 39).take 161)
-  at209 : CodeAt image (ad b 209) ((CODE_ms_search.drop 209).take 10)
-  at232 : CodeAt image (ad b 232) ((CODE_ms_search.drop 232).take 81)
-  at320 : CodeAt image (ad b 320) ((CODE_ms_search.drop 320).take 5)
-  at339 : CodeAt image (ad b 339) ((CODE_ms_search.drop 339).take 7)
+  body : CodeAt image (ad b 39) ((CODE_ms_search.drop 39).take 307)
 
-  variant : ∃ compact, LookupAt image b compact
+theorem bodySlice (L : List (BitVec 32)) (k n : Nat) (h : k + n ≤ 307) : (((L.drop 39).take 307).drop k).take n = (L.drop (39 + k)).take n := by
+  rw [List.drop_take, List.take_take, List.drop_drop, Nat.min_eq_left (by omega)]
 
-def ordinarySlice (i n : Nat) : Prop :=
-  39 ≤ i ∧ i + n ≤ 200 ∨ 209 ≤ i ∧ i + n ≤ 219 ∨ 232 ≤ i ∧ i + n ≤ 313 ∨
-  320 ≤ i ∧ i + n ≤ 325 ∨ 339 ≤ i ∧ i + n ≤ 346
-
-instance (i n : Nat) : Decidable (ordinarySlice i n) := by unfold ordinarySlice; infer_instance
-
-theorem searchSlice {image : Image} {b : Word} {a k : Nat}
-    (h : CodeAt image (ad b a) ((CODE_ms_search.drop a).take k)) (i n : Nat)
-    (ha : a ≤ i) (hi : i + n ≤ a + k) (hb : a + k ≤ 346) :
-    CodeAt image (ad b i) ((CODE_ms_search.drop i).take n) := by
-  have h1 := CodeAt.sub h (i - a) n (by
-    rw [List.length_take, List.length_drop, show CODE_ms_search.length = 361 from by decide +kernel]; omega)
-  rw [List.drop_take, List.take_take, List.drop_drop, Nat.min_eq_left (by omega), Nat.add_sub_of_le ha] at h1
-  rwa [show ad b a + BitVec.ofNat 64 (4 * (i - a)) = ad b i from by
+theorem SearchAt.sub {image : Image} {b : Word} (h : SearchAt image b) (i n : Nat) (hr : 39 ≤ i ∧ i + n ≤ 346) :
+    CodeAt image (b + BitVec.ofNat 64 (4 * i)) ((CODE_ms_search.drop i).take n) := by
+  have h1 := CodeAt.sub h.body (i - 39) n (by rw [show ((CODE_ms_search.drop 39).take 307).length = 307 from by decide +kernel]; omega)
+  rw [bodySlice _ _ _ (by omega), show 39 + (i - 39) = i from by omega] at h1
+  rwa [show ad b 39 + BitVec.ofNat 64 (4 * (i - 39)) = b + BitVec.ofNat 64 (4 * i) from by
     unfold ad; rw [BitVec.add_assoc, bv_ofNat_add]; congr 2; omega] at h1
 
-theorem SearchAt.sub {image : Image} {b : Word} (h : SearchAt image b) (i n : Nat) (_ : 39 ≤ i ∧ i + n ≤ 346)
-    (hr : ordinarySlice i n := by decide) :
-    CodeAt image (b + BitVec.ofNat 64 (4 * i)) ((CODE_ms_search.drop i).take n) := by
-  rcases hr with p|p|p|p|p
-  · exact searchSlice h.body i n p.1 p.2 (by decide)
-  · exact searchSlice h.at209 i n p.1 p.2 (by decide)
-  · exact searchSlice h.at232 i n p.1 p.2 (by decide)
-  · exact searchSlice h.at320 i n p.1 p.2 (by decide)
-  · exact searchSlice h.at339 i n p.1 p.2 (by decide)
-
-theorem SearchAt.of_body {image : Image} {b : Word}
-    (h : CodeAt image (ad b 39) ((CODE_ms_search.drop 39).take 307)) : SearchAt image b :=
-  ⟨searchSlice h 39 161 (by decide) (by decide) (by decide),
-    searchSlice h 209 10 (by decide) (by decide) (by decide),
-    searchSlice h 232 81 (by decide) (by decide) (by decide),
-    searchSlice h 320 5 (by decide) (by decide) (by decide),
-    searchSlice h 339 7 (by decide) (by decide) (by decide),
-    ⟨false, show DirectLookups image b from ⟨searchSlice h 200 9 (by decide) (by decide) (by decide),
-      searchSlice h 219 10 (by decide) (by decide) (by decide),
-      searchSlice h 229 3 (by decide) (by decide) (by decide),
-      searchSlice h 313 7 (by decide) (by decide) (by decide),
-      searchSlice h 325 14 (by decide) (by decide) (by decide)⟩⟩⟩
-
 theorem SearchAt.of_full {image : Image} {b : Word} (h : CodeAt image b CODE_ms_search) : SearchAt image b :=
-  SearchAt.of_body (CodeAt.sub h 39 307 (by decide))
-
-theorem lookup_ok {a : Word} (h : Ok a) : a.toNat % 8 = 0 ∧ safeAccessValid a 4 = true := by
-  simp only [Ok, safeAccessValid, accessValid, rangeValid, Bool.and_eq_true, decide_eq_true_eq] at *
-  exact ⟨h.1.2, ⟨by omega, by omega⟩, h.2⟩
-
-theorem lookup_low (w : Word) : UnOp.eval (.ld .wu 0) w = (w <<< 32) >>> 32 := by
-  change (extractWord32 w 0).zeroExtend 64 = _
-  apply BitVec.eq_of_toNat_eq
-  have := w.isLt
-  simp [extractWord32, BitVec.toNat_ushiftRight, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow]
-  omega
+  ⟨CodeAt.sub h 39 307 (by decide)⟩
 
 /-- `go`: the four detours of `ms_search`, 16 words before it. -/
 structure SrAt (image : Image) (b : Word) : Prop where
@@ -146,13 +65,13 @@ structure SrAt (image : Image) (b : Word) : Prop where
   hjoin : CodeAt image (ad b 381) CODE_ms_hjoin
   htip : CodeAt image (ad b 396) CODE_ms_htip
   append : CodeAt image (ad b 420) CODE_ms_append
-  link : CodeAt image (ad b 434) CODE_ms_link ∨ CodeAt image (ad b 434) Compact.linkCode
+  link : CodeAt image (ad b 434) CODE_ms_link
   mark : CodeAt image (ad b 467) CODE_ms_mark
-  twins : CodeAt image (ad b 495) CODE_ms_twins ∨ CodeAt image (ad b 495) (CODE_ms_twins.take 6 ++ Compact.CODE_sort)
+  twins : CodeAt image (ad b 495) CODE_ms_twins
   pair : CodeAt image (ad b 573) CODE_ms_pair
   next : CodeAt image (ad b 583) CODE_ms_next_pair
   read : CodeAt image (ad b 601) CODE_ms_read
-  hout : CodeAt image (ad b 643) CODE_hout_nodem ∨ CodeAt image (ad b 643) SignOut.reduceCode
+  hout : CodeAt image (ad b 643) CODE_hout_nodem
   merge : CodeAt image (ad b 656) CODE_hash_merge_m
 
 /-! ### The numbers of one call -/
@@ -452,11 +371,11 @@ theorem callS {code : List (BitVec 32)} {off : BitVec 21} {w : BitVec 32} {i : N
     cases r <;> first | rfl | exact absurd rfl this
 
 theorem SearchAt.callS {off : BitVec 21} {w : BitVec 32} {i : Nat} (hc : SearchAt image b) (hw : CODE_ms_search[i]? = some w)
-    (hd : decodeInstruction w = some (.base (.JAL .x1 off))) (s : MachineState) (hpc : s.pc = ad b i) (hi : 39 ≤ i ∧ i + 1 ≤ 346 := by decide) (hr : ordinarySlice i 1 := by decide) :
+    (hd : decodeInstruction w = some (.base (.JAL .x1 off))) (s : MachineState) (hpc : s.pc = ad b i) (hi : 39 ≤ i ∧ i + 1 ≤ 346 := by decide) :
     ∃ t, SafeSteps image s 1 1 t ∧ t.pc = ad b i + signExtend21 off ∧ t.getReg .x1 = ad b (i + 1) ∧ RegsPreserved [.x1] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have h0 : ((CODE_ms_search.drop i).take 1)[0]? = some w := by
     rw [List.getElem?_take, if_pos (by decide), List.getElem?_drop]; exact hw
-  obtain ⟨t, h1, h2, h3, h4⟩ := Sr.callS (b := ad b i) (i := 0) (hc.sub i 1 hi hr) h0 hd s (hpc.trans (BitVec.add_zero _).symm)
+  obtain ⟨t, h1, h2, h3, h4⟩ := Sr.callS (b := ad b i) (i := 0) (hc.sub i 1 hi) h0 hd s (hpc.trans (BitVec.add_zero _).symm)
   refine ⟨t, h1, ?_, ?_, h4⟩
   · rw [h2]; exact congrArg (· + signExtend21 off) (BitVec.add_zero _)
   · rw [h3]; exact adAdd b i 1
@@ -527,47 +446,15 @@ theorem sort_geo {T : Tab} (h : TabOK T) {i m : Nat} (hi : T.Nd i) (hm : m ≤ T
   exact ⟨⟨by decide, by decide, e8, by omega, by omega, by omega, by omega, by omega, by omega⟩, by omega, rfl, by omega⟩
 
 open Classical in
-private theorem sortBoth {image : Image} {b : Word} (hc : SortBody image b) {s : MachineState} {a c eb m : Nat} (g : Geo a c eb m) (hpc : s.pc = b) (r25 : s.getReg .x25 = BitVec.ofNat 64 m)
-    (r10 : s.getReg .x10 = BitVec.ofNat 64 a) (r11 : s.getReg .x11 = BitVec.ofNat 64 c) (r13 : s.getReg .x13 = BitVec.ofNat 64 eb) (r17 : s.getReg .x17 = 0#64)
-    (flag : ∀ j < m, (s.getMem (BitVec.ofNat 64 (eb + 24 * j + 16))).toNat / 2^48 % 256 < 2) :
-    ∃ t k, k ≤ Nat.clog 2 m * (16 * m + 21) + 36 * m + 3 ∧ SafeSteps image s k k t ∧
-      t.getReg .x17 = (if ∃ j < m, Dup (keyAt s eb) m j then 1#64 else 0#64) ∧
-      (∀ j < m, t.getMem (BitVec.ofNat 64 (eb + 24 * j)) = s.getMem (BitVec.ofNat 64 (eb + 24 * j)) ∧
-        t.getMem (BitVec.ofNat 64 (eb + 24 * j + 8)) = s.getMem (BitVec.ofNat 64 (eb + 24 * j + 8)) ∧
-        t.getMem (BitVec.ofNat 64 (eb + 24 * j + 16)) = s.getMem (BitVec.ofNat 64 (eb + 24 * j + 16)) ||| if Dup (keyAt s eb) m j then tbit else 0#64) ∧
-      Ret s t leafClob [(a, a + 8 * m), (c, c + 8 * m), (eb, eb + 24 * m)] := by
-  rcases hc with hc | hc
-  · exact sort_spec hc g hpc r25 r10 r11 r13 r17
-  obtain ⟨t, k, hk, hr, hx, he, hret⟩ := Compact.sort_spec hc g hpc r25 r10 r11 r13 r17
-  refine ⟨t, k, hk, hr, hx, fun j hj => ?_, hret⟩
-  obtain ⟨h0, h1, h2⟩ := he j hj
-  refine ⟨h0, h1, ?_⟩
-  rw [h2]
-  by_cases hd : Dup (keyAt s eb) m j
-  · rw [if_pos hd, if_pos hd]
-    exact Compact.setTbit_eq_or_tbit _ (flag j hj)
-  · rw [if_neg hd, if_neg hd, BitVec.or_zero]
-
-open Classical in
 /-- **`ms_twins`.** The first `m` entries of node `i`: the twin bit is set exactly where a value occurs twice, and a7 tells if there is such an entry. -/
 theorem twins_spec (hc : SrAt image b) {T : Tab} (h : TabOK T) {s : MachineState} {i m : Nat} (e : Env T s) (hi : T.Nd i) (hA : AtN T s i) (hpc : s.pc = ad b 495)
-    (r25 : s.getReg .x25 = BitVec.ofNat 64 m) (hm : m ≤ T.room i) (hm' : m ≤ 22528)
-    {v : MachineState} {rd : Nat} {es : List PEnt} (hv : NodeL T v i rd es)
-    (hlen : m = es.length) (same : ∀ a, s.getMem a = v.getMem a) :
+    (r25 : s.getReg .x25 = BitVec.ofNat 64 m) (hm : m ≤ T.room i) (hm' : m ≤ 22528) :
     ∃ t n k, n ≤ k ∧ k ≤ Nat.clog 2 m * (16 * m + 21) + 36 * m + 17 ∧ SafeSteps image s n k t ∧
       t.getReg .x17 = (if ∃ j < m, Dup (keyAt s (T.eb i)) m j then 1#64 else 0#64) ∧
       (∀ j < m, t.getMem (BitVec.ofNat 64 (T.eb i + 24 * j)) = s.getMem (BitVec.ofNat 64 (T.eb i + 24 * j)) ∧
         t.getMem (BitVec.ofNat 64 (T.eb i + 24 * j + 8)) = s.getMem (BitVec.ofNat 64 (T.eb i + 24 * j + 8)) ∧
         t.getMem (BitVec.ofNat 64 (T.eb i + 24 * j + 16)) = s.getMem (BitVec.ofNat 64 (T.eb i + 24 * j + 16)) ||| if Dup (keyAt s (T.eb i)) m j then tbit else 0#64) ∧
       Ret s t leafClob [(T.F + 120, T.F + 128), (MS_SA, MS_HN), (MS_SB, 0x5b8000), (T.eb i, T.eb i + 24 * m)] := by
-  have ct : CodeAt image (ad b 495) (CODE_ms_twins.take 6) := by
-    rcases hc.twins with hh | hh
-    · have pp := CodeAt.sub hh 0 6 (by decide)
-      rw [show BitVec.ofNat 64 (4 * 0) = 0#64 from rfl, BitVec.add_zero] at pp
-      exact pp
-    · have pp := CodeAt.sub hh 0 6 (by decide)
-      rw [show BitVec.ofNat 64 (4 * 0) = 0#64 from rfl, BitVec.add_zero] at pp
-      exact pp
   have hM : MEMORY_BYTES = 2 ^ 24 := rfl
   have hSA : MS_SA = 0x146000 := rfl
   have hSB : MS_SB = 0x58c000 := rfl
@@ -575,7 +462,7 @@ theorem twins_spec (hc : SrAt image b) {T : Tab} (h : TabOK T) {s : MachineState
   obtain ⟨F8, F0, F1⟩ := h.F
   obtain ⟨-, e8, e0, e1⟩ := h.eb i hi
   -- save ra
-  have r0 := symRun_safe_reloc tw0 rfl (CodeAt.sub ct 0 1 (by decide)) s (hpc.trans (BitVec.add_zero _).symm)
+  have r0 := symRun_safe_reloc tw0 rfl (CodeAt.sub hc.twins 0 1 (by decide)) s (hpc.trans (BitVec.add_zero _).symm)
     (by simp only [Result.obligsSafe, tw0.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval]; rw [e.sp]; exact (ad8 T.F 120).symm ▸ ok (by omega) (by omega))
   have p0 : tw0.res.pc.eval s + (ad b 495 + BitVec.ofNat 64 (4 * 0) - 0x1000#64) = ad (ad b 495) 1 := by dsimp only [tw0.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
   rw [p0] at r0
@@ -586,7 +473,7 @@ theorem twins_spec (hc : SrAt image b) {T : Tab} (h : TabOK T) {s : MachineState
   generalize tw0.res.st.toState s (ad (ad b 495) 1) = s0 at *
   have o0 : MemEqOutside [(T.F + 120, T.F + 128)] s s0 := memOut m0 (by omega) (by omega)
   -- ms_base
-  obtain ⟨s1, r1, q1, ra1, g1, m1⟩ := callS (i := 1) ct rfl rfl s0 q0
+  obtain ⟨s1, r1, q1, ra1, g1, m1⟩ := callS (i := 1) hc.twins rfl rfl s0 q0
   have k1 : ∀ r, r ≠ .x1 → s1.getReg r = s.getReg r := fun r hr => (g1 r (by simpa using hr)).trans (g0 r (by simp))
   have o1 : MemEqOutside [(T.F + 120, T.F + 128)] s s1 := fun a ha => (m1 a).trans (o0 a ha)
   have e1' : ∀ k < 8, s1.getMem (BitVec.ofNat 64 (T.row i + 8 * k)) = T.w i.log2 k := fun k hk => by
@@ -599,14 +486,14 @@ theorem twins_spec (hc : SrAt image b) {T : Tab} (h : TabOK T) {s : MachineState
   have q1' : s1.pc = ad b 361 := by
     rw [q1]; unfold ad; rw [BitVec.add_assoc, BitVec.add_assoc]; rfl
   obtain ⟨s2, r2, x13, q2, g2, m2⟩ := base_core hc h hi (e1' 0 (by omega)) (e1' 1 (by omega)) ⟨(k1 _ (by decide)).trans hA.1, (k1 _ (by decide)).trans hA.2⟩ q1'
-  rw [ra1, adEven ct] at q2
+  rw [ra1, adEven hc.twins] at q2
   have k2 : ∀ r ∉ [Reg.x1, .x5, .x6, .x13], s2.getReg r = s.getReg r := fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     exact (g2 r (by simp [hr])).trans (k1 r hr.1)
   have o2 : MemEqOutside [(T.F + 120, T.F + 128)] s s2 := fun a ha => (m2 a).trans (o1 a ha)
   have l2 : s2.getMem (s2.getReg .x2 + 120#64) = s.getReg .x1 := by rw [k2 _ (by decide), e.sp]; exact (congrArg s2.getMem (ad8 T.F 120)).trans (by rw [m2, m1, m0, if_pos rfl])
   -- restore ra, set the registers of the sort
-  have r3 := symRun_safe_reloc tw1 rfl (CodeAt.sub ct 2 4 (by decide)) s2 q2
+  have r3 := symRun_safe_reloc tw1 rfl (CodeAt.sub hc.twins 2 4 (by decide)) s2 q2
     (by simp only [Result.obligsSafe, tw1.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval]; rw [k2 _ (by decide), e.sp]; exact (ad8 T.F 120).symm ▸ ok (by omega) (by omega))
   have p3 : tw1.res.pc.eval s2 + (ad b 495 + BitVec.ofNat 64 (4 * 2) - 0x1000#64) = ad (ad b 495) 6 := by dsimp only [tw1.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
   rw [p3] at r3
@@ -619,23 +506,17 @@ theorem twins_spec (hc : SrAt image b) {T : Tab} (h : TabOK T) {s : MachineState
   have q3 : (tw1.res.st.toState s2 (ad (ad b 495) 6)).pc = ad (ad b 495) 6 := rfl
   generalize tw1.res.st.toState s2 (ad (ad b 495) 6) = s3 at *
   have o3 : MemEqOutside [(T.F + 120, T.F + 128)] s s3 := fun a ha => (m3 a).trans (o2 a ha)
-  have cs : SortBody image (ad (ad b 495) 6) := by
-    rcases hc.twins with hh | hh
-    · exact Or.inl (CodeAt.sub hh 6 72 (by decide))
-    · exact Or.inr (CodeAt.sub hh 6 66 (by decide))
+  have cs : CodeAt image (ad (ad b 495) 6) CODE_sort := by
+    have := CodeAt.sub hc.twins 6 72 (by decide)
+    rwa [show (CODE_ms_twins.drop 6).take 72 = CODE_sort by rw [code_twins]; rfl] at this
   have hE : ∀ y, T.eb i ≤ y → y < T.eb i + 24 * m → s3.getMem (BitVec.ofNat 64 y) = s.getMem (BitVec.ofNat 64 y) := fun y h1 h2 =>
     o3 _ (fun r hr => by rw [List.mem_singleton.mp hr, tn (by omega)]; dsimp only; omega)
   have hK : ∀ j < m, keyAt s3 (T.eb i) j = keyAt s (T.eb i) j := fun j hj => by unfold keyAt; rw [hE _ (by omega) (by omega), hE _ (by omega) (by omega)]
   have hD : ∀ j < m, (Dup (keyAt s3 (T.eb i)) m j ↔ Dup (keyAt s (T.eb i)) m j) := fun j hj =>
     exists_congr fun y => and_congr_right fun hy => by rw [hK y hy, hK j hj]
-  obtain ⟨t, k, hk, r4, t17, tE, tp, tr, tm⟩ := sortBoth cs (s := s3) (a := MS_SA) (c := MS_SB) (eb := T.eb i) (m := m)
+  obtain ⟨t, k, hk, r4, t17, tE, tp, tr, tm⟩ := sort_spec cs (s := s3) (a := MS_SA) (c := MS_SB) (eb := T.eb i) (m := m)
     (sort_geo h hi hm hm').1 q3 (by rw [g3 _ (by decide), k2 _ (by decide), r25]) x10 x11
-    (by rw [g3 _ (by decide), x13]) x17 (by
-      intro j hj
-      rw [hE _ (by omega) (by omega), same]
-      have hu := hv.us j (by omega)
-      unfold fld lw at hu
-      rcases hu with hu | ⟨hu, _⟩ <;> omega)
+    (by rw [g3 _ (by decide), x13]) x17
   refine ⟨t, _, _, ?_, ?_, (((r0.trans r1).trans r2).trans r3).trans r4, ?_, fun j hj => ?_, by rw [tp, x1], fun r hr => ?_, fun a ha => ?_⟩
   · simp only [tw0.res, tw1.res]; omega
   · simp only [tw0.res, tw1.res]; omega

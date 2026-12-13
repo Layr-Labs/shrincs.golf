@@ -146,15 +146,16 @@ theorem unrank_run {image : Image} {b : Word} (hW : WotsAt image b) (s : Machine
       rw [List.getD_append_right _ _ _ _ (by omega), hlen, Nat.add_sub_cancel_left, ← dg11 j (by omega)]
       congr 2; omega
 
-/-! ### VerifyV (`unrank_runV` for 50w `CODE_unrank_wotsV` + 14w `CODE_unrank_halfV`) -/
+/-! ### VerifyV (`unrank_runV` for 44w `CODE_unrank_wotsV` + 14w `CODE_unrank_halfV`) -/
 
-def unrankCycles (l : Nat) : Nat := 628 + 8 * htL l + 26 * htV l
+def unrankCycles (l : Nat) : Nat := 620 + 8 * htL l + 24 * htV l
 
 theorem unrank_runV {image : Image} {b : Word} (hW : WotsAtV image b) (s : MachineState) (hpc : s.pc = b + WOTS_unrank_wotsV) (hgp : s.getReg .x3 = 0x1000#64) (l rk : Nat) (m : Word)
     (hl : l < 4) (hrk : rk < N_HTX l) (hm : MetaAt s m l) (hm8 : m.toNat % 8 = 0)
     (hmhi : m.toNat + 128 ≤ MEMORY_BYTES) (hdp : DpInMem s (dpA l) (htW l) (htV l))
     (ha9 : s.getReg .x9 = m) (ha30 : s.getReg .x30 = BitVec.ofNat 64 rk) (ha29 : s.getReg .x29 = BitVec.ofNat 64 (rk / 2 ^ 64)) :
     ∃ t k cyc, k ≤ 11500 ∧ cyc ≤ unrankCycles l ∧ Steps image s k cyc t ∧ Ret s t callerClob [(0x1260, 0x1260 + 8 * htL l)] ∧
+      t.getReg .x13 = BitVec.ofNat 64 (0x1260 + 8 * htL l) ∧
       WDigs t (unrankWots l rk) (htL l) := by
   have hc := hW.unrank_wots
   have hh := hW.unrank_half
@@ -163,26 +164,19 @@ theorem unrank_runV {image : Image} {b : Word} (hW : WotsAtV image b) (s : Machi
   obtain ⟨fw, fV, fg, fg', fL, f8, fb, flo⟩ := F
   obtain ⟨mr, ms, mx, mxr, mR, mq, mm, mU⟩ := split_math hl hrk
   have hRlt := cnt_right_lt hl (htV l - (find (sc (htW l) (htRight l) (htV l)) (htV l + 1) 0 rk).1)
-  obtain ⟨t1, s1, p1, b8, b9, b18, b31, b10, b11, r1, m1⟩ := V.uwQ_run hc rfl s hpc hl hm hm8 hmhi ha9
-  obtain ⟨t2, k2, c2, hk2, hc2, s2, p2, c11, c12, c8, c9, c15, r2, m2⟩ := V.split_run hc rfl fw fg' (Nat.le_succ_of_le fV) f8 fb (htV l + 1) 0 rk t1 p1
-    (fun k hk x hx => by rw [m1]; exact hdp k hk x hx) ms mr (by omega) (b10.trans ha30) (b11.trans ha29) b8 b9
+  obtain ⟨t1, s1, p1, b8, b9, b18, b31, b10, b15, r1, m1⟩ := V.uwQ_run hc rfl s hpc hl hm hm8 hmhi ha9
+  obtain ⟨t2, k2, c2, hk2, hc2, s2, p2, c10, c15, c8, c9, c12, r2, m2⟩ := V.split_run hc rfl fw fg' (Nat.le_succ_of_le fV) f8 fb (htV l + 1) 0 rk t1 p1
+    (fun k hk x hx => by rw [m1]; exact hdp k hk x hx) ms mr (by omega) (b10.trans ha30) (b15.trans ha29) b8 b9
   generalize find (sc (htW l) (htRight l) (htV l)) (htV l + 1) 0 rk = x at *
   generalize hRd : cntW (htW l) (htRight l) (htV l - x.1) = R at *
-  have hdm : CodeAt image (b + WOTS_unrank_wotsV + BitVec.ofNat 64 (4 * 28)) (CODE_divmod_128_64V.take 13) := by
-    have h1 := CodeAt.sub hc 28 13 (by decide)
-    rw [show (CODE_unrank_wotsV.drop 28).take 13 = CODE_divmod_128_64V.take 13 by decide +kernel] at h1
-    exact h1
-  obtain ⟨t5, k5, c5, hk5, hc5, s5, p5, i10, -, i12, r5, m5⟩ := S2769.Machine.divmod128_64_specI hdm t2
-    p2 (BitVec.ofNat 64 x.2) (BitVec.ofNat 64 (x.2 / 2 ^ 64)) R mR hRlt c11 c12 c15
-  have hV2 : (BitVec.ofNat 64 x.2).toNat + (BitVec.ofNat 64 (x.2 / 2 ^ 64)).toNat * 2 ^ 64 = x.2 := by
-    rw [BitVec.toNat_ofNat, BitVec.toNat_ofNat]; omega
-  rw [hV2] at i10 i12
-  rw [Nat.mod_eq_of_lt (mq.trans (cnt_lt64 fw (by omega) _))] at i10
-  have p5' : t5.pc = b + WOTS_unrank_wotsV + BitVec.ofNat 64 (4 * 41) :=
-    p5.trans (by rw [BitVec.add_assoc]; exact congrArg ((b + WOTS_unrank_wotsV) + ·) (by decide))
-  obtain ⟨t6, s6, p6, j15, j11, j13, j14, r6, m6⟩ := V.uwGV_run hc rfl t5 rfl p5'
+  have hx2_hi : x.2 / 2 ^ 64 < R := by
+    have hlt : x.2 < 2 ^ 64 * R := lt_of_lt_of_le ((Nat.div_lt_iff_lt_mul mR).mp mq)
+      (Nat.mul_le_mul_right R (le_of_lt (cnt_lt64 fw (by omega) _)))
+    omega
+  obtain ⟨t5, k5, c5, hk5, hc5, s5, p5, i10, i15, r5, m5⟩ := V.uwDiv_run hc rfl t2 p2 mR hRlt hx2_hi c10 c15 c12
+  obtain ⟨t6, s6, p6, j11, j13, j14, r6, m6⟩ := V.uwGV_run hc rfl t5 rfl p5
     ((r5 .x3 (by decide)).trans ((r2 .x3 (by decide)).trans ((r1 .x3 (by decide)).trans hgp)))
-  obtain ⟨t7, s7, p7, n1, r7, m7⟩ := V.call_run hc 45 (w := 0x014000ef#32) rfl rfl t6 p6
+  obtain ⟨t7, s7, p7, n1, r7, m7⟩ := V.call_run hc 39 (w := 0x014000ef#32) rfl rfl t6 p6
   have M7 : ∀ a, t7.getMem a = s.getMem a := fun a => by rw [m7, m6, m5, m2, m1]
   obtain ⟨t8, s8, p8, o13, r8, m8, dg8⟩ := V.half_run hh fw fV f8 fb flo 11 x.1 (x.2 / R) 0x1260 t7 (p7.trans (addr_eq _ _ _ _ _ (by decide))) (by omega) (by omega)
     mx (fun k hk y hy => by rw [M7]; exact hdp k hk y hy) mq (by omega) (by omega) ((r7 _ (by decide)).trans ((r6 _ (by decide)).trans i10))
@@ -194,13 +188,13 @@ theorem unrank_runV {image : Image} {b : Word} (hW : WotsAtV image b) (s : Machi
     rw [r8 .x17 (by decide), r7 .x17 (by decide), r6 .x17 (by decide), r5 .x17 (by decide), c9]
   have k30 : t8.getReg .x30 = BitVec.ofNat 64 (htRight l) := by
     rw [r8 .x30 (by decide), r7 .x30 (by decide), r6 .x30 (by decide), r5 .x30 (by decide), r2 .x30 (by decide), b18]
-  have k15 : t8.getReg .x15 = BitVec.ofNat 64 (x.2 % R) := by rw [r8 .x15 (by decide), r7 .x15 (by decide), j15, i12]
+  have k15 : t8.getReg .x15 = BitVec.ofNat 64 (x.2 % R) := by rw [r8 .x15 (by decide), r7 .x15 (by decide), r6 .x15 (by decide), i15]
   have k31 : t8.getReg .x31 = s.getReg .x1 := by
     rw [r8 .x31 (by decide), r7 .x31 (by decide), r6 .x31 (by decide), r5 .x31 (by decide), r2 .x31 (by decide), b31]
   have p9' : t9.pc = b + WOTS_unrank_halfV := p9.trans (by rw [BitVec.add_assoc]; exact congrArg (b + ·) (by decide))
   have M9 : ∀ a : Word, a.toNat < 0x1260 ∨ 0x1260 + 88 ≤ a.toNat → t9.getMem a = s.getMem a := fun a ha => by
     rw [m9, m8 a (fun q hq => by rw [List.mem_singleton.1 hq]; exact ha), M7]
-  obtain ⟨t11, s11, p11, -, r11, m11, dg11⟩ := V.half_run hh fw fV f8 fb flo (htRight l) (htV l - x.1) (x.2 % R) (0x1260 + 8 * 11) t9
+  obtain ⟨t11, s11, p11, o13', r11, m11, dg11⟩ := V.half_run hh fw fV f8 fb flo (htRight l) (htV l - x.1) (x.2 % R) (0x1260 + 8 * 11) t9
     p9' (by omega) fg' (by omega)
     (fun k hk y hy => by rw [M9 _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)]; exact hdp k hk y hy) (by rw [hRd]; exact mm) (by omega) (by omega)
     (u10.trans k15) (u11.trans k17) ((r9 _ (by decide)).trans o13) (u14.trans k30)
@@ -213,9 +207,10 @@ theorem unrank_runV {image : Image} {b : Word} (hW : WotsAtV image b) (s : Machi
       (c := callerClob) (fun _ h => h) (by decide)).trans r8 (c := callerClob) (fun _ h => h) (by decide)).trans r9
       (c := callerClob) (fun _ h => h) (by decide)).trans r11 (fun _ h => h) (by decide)
   refine ⟨t11, _, _, ?_, ?_, ((((((s1.trans s2).trans s5).trans s6).trans s7).trans s8).trans s9).trans s11,
-    ⟨p11, R11, fun a ha => M11 a (ha _ List.mem_cons_self)⟩, fun c hc' => ?_⟩
+    ⟨p11, R11, fun a ha => M11 a (ha _ List.mem_cons_self)⟩, ?_, fun c hc' => ?_⟩
   · omega
   · unfold unrankCycles; omega
+  · rw [o13']; exact congrArg (BitVec.ofNat 64) (by omega)
   · have hlen : (unrankHalf (htW l) 11 x.1 (x.2 / R)).length = 11 := (Scheme.Counts.unrankHalf_spec _ _ _ _ mq).1
     rw [mU, show (ADDR_WOTS_DIGS + BitVec.ofNat 64 (8 * c) : Word) = BitVec.ofNat 64 (0x1260 + 8 * c) from ofNat_add _ _]
     by_cases h11 : c < 11

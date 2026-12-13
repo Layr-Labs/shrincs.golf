@@ -3,8 +3,6 @@ import ShrincsGolfCandidate.Match.Machine.SgCache
 import ShrincsGolfCandidate.Match.Machine.IfaceSign
 import ShrincsGolfCandidate.Match.Machine.HtSignSearch
 
-set_option Elab.async false
-
 section E1HtSignOpen
 
 /-! # `ht_open3` -/
@@ -18,6 +16,7 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff searchSkipM
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+open ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2769.Machine.SgVm ShrincsGolfCandidate.S2769.Machine.HybridSafe ShrincsGolfCandidate.S2769.Machine.SgNat ShrincsGolfCandidate.S2769.Machine.SgTreeHyb
 
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
@@ -26,11 +25,11 @@ set_option linter.unusedSimpArgs false
 def SparseOpenSpec : Prop :=
   ∀ (s : MachineState) (t3 : Scheme.Top) (lf : Nat) (ds : List Nat), s.pc = SG_PC_ht_open3 →
     lf < htN 3 → SparseCacheAt s t3 → (∀ c, ds.getD c 0 < htW 3) → WDigs s ds (htL 3) →
-    StackOK s 160 → 0xfcfb00 + 160 ≤ (s.getReg .x2).toNat →
+    StackOK s 160 → VM_HI + 160 ≤ (s.getReg .x2).toNat →
     s.getReg .x10 = BitVec.ofNat 64 lf → s.getReg .x11 = BitVec.ofNat 64 (slotA (1 + htChainOff 3)) →
-    SimRun signImage s (Sparse.openM lf (t3.cache.getD lf []) ds) 39009 (fun t r c =>
+    HybRun s (Sparse.openM lf (t3.cache.getD lf []) ds) 165000 (fun t r c =>
       Ret s t callerClob [(0x1000, 0x1060), (0x1600, 0x1780), (0x3600, 0x38d0), (slotA (1 + htChainOff 3), slotA 133), stk s 160] ∧
-      (∀ c < htL 3, NodeAt t (BitVec.ofNat 64 (slotA (1 + htChainOff 3 + c))) (r.getD c 0)) ∧ Cost c 45509 154)
+      (∀ c < htL 3, NodeAt t (BitVec.ofNat 64 (slotA (1 + htChainOff 3 + c))) (r.getD c 0)) ∧ Cost c 172000 154)
 
 end ShrincsGolfCandidate.S2769.Machine.HtS
 
@@ -49,6 +48,7 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff searchSkipM
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+open ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2769.Machine.SgVm ShrincsGolfCandidate.S2769.Machine.HybridSafe ShrincsGolfCandidate.S2769.Machine.SgNat ShrincsGolfCandidate.S2769.Machine.SgTreeHyb
 
 set_option maxRecDepth 8000
 
@@ -129,6 +129,7 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff searchSkipM
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+open ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2769.Machine.SgVm ShrincsGolfCandidate.S2769.Machine.HybridSafe ShrincsGolfCandidate.S2769.Machine.SgNat ShrincsGolfCandidate.S2769.Machine.SgTreeHyb
 
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
@@ -189,22 +190,7 @@ theorem vt_frame {rs : List (Nat × Nat)} {s t : MachineState} {H N : Nat} (hH :
       have h2 : (2 * i + 1 + 1) * 2 ^ m ≤ 2 * N := by rw [show (2 * i + 1 + 1) * 2 ^ m = (i + 1) * (2 ^ m * 2) by ring]; exact hi
       exact ⟨nf i v (le i (m + 1) (by rw [Nat.pow_succ]; exact hi)) h.1, ihx a _ m (by omega) hf.2.1 ((Nat.mul_le_mul_right _ (by omega)).trans h2) h.2.1, ihy c _ m (by omega) hf.2.2 h2 h.2.2⟩
 
-private theorem dep_shape (l nd n d i : Nat) (hnd : 0 < nd) :
-    dep (shape l nd n d i) ≤ n ∧ (i = 0 → dep (shape l nd n d i) = n) := by
-  induction n generalizing d i with
-  | zero => simp [shape, dep]
-  | succ n ih =>
-    rw [shape]
-    split
-    · simp only [dep]; omega
-    · rw [dep]
-      obtain ⟨hl, he⟩ := ih (d+1) (2*i)
-      have hr := (ih (d+1) (2*i+1)).1
-      exact ⟨by omega, fun hi => by have := he (by omega); omega⟩
-
-theorem dep_ht : ∀ l < 4, dep (htShape l) = htHeight l - 1 := by
-  intro l hl
-  exact (dep_shape l (htDeep l / 2) (htHeight l - 1) 0 0 (by interval_cases l <;> decide)).2 rfl
+theorem dep_ht : ∀ l < 4, dep (htShape l) = htHeight l - 1 := by decide +kernel
 
 theorem pair_frame {rs : List (Nat × Nat)} {s t : MachineState} {l H : Nat} {p : VT × VT} (hl : l < 4) (hH : H + 64 * 2 ^ htHeight l < 2 ^ 63) (h : PairAt s (BitVec.ofNat 64 H) (htShape l) p)
     (hm : MemEqOutside rs s t) (hr : ∀ rng ∈ rs, rng.2 ≤ H ∨ H + 64 * 2 ^ htHeight l ≤ rng.1) : PairAt t (BitVec.ofNat 64 H) (htShape l) p := by
@@ -230,12 +216,7 @@ theorem pair_frame {rs : List (Nat × Nat)} {s t : MachineState} {l H : Nat} {p 
 
 /-- Heap index of leaf `lf`. -/
 abbrev lfN (l lf : Nat) : Nat := 2 ^ (htHeight l - shallow l lf) + leafIdx l lf
-theorem lfN_lt : ∀ l < 4, ∀ lf < htN l, lfN l lf < 2 * 2 ^ htHeight l ∧ 4 ≤ lfN l lf := by
-  intro l hl lf h
-  unfold lfN shallow leafIdx
-  interval_cases l <;> simp only [htHeight, htN, htDeep] at * <;>
-    split_ifs <;> norm_num <;> omega
-
+theorem lfN_lt : ∀ l < 4, ∀ lf < htN l, lfN l lf < 2 * 2 ^ htHeight l ∧ 4 ≤ lfN l lf := by decide +kernel
 
 theorem leaves_frame {rs : List (Nat × Nat)} {s t : MachineState} {l H : Nat} {nds : List Node} (hl : l < 4) (hH : H + 64 * 2 ^ htHeight l < 2 ^ 63) (h : LeavesAt s (BitVec.ofNat 64 H) l nds)
     (hm : MemEqOutside rs s t) (hr : ∀ rng ∈ rs, rng.2 ≤ H ∨ H + 64 * 2 ^ htHeight l ≤ rng.1) : LeavesAt t (BitVec.ofNat 64 H) l nds :=
@@ -370,68 +351,10 @@ theorem open_at {s : MachineState} {heap : Word} {tr : Tr} {p : VT × VT} {bs : 
     | false :: bs, _, he => exact PathAt.snoc (i := 1) (b := false) (path_at p.1 a 2 bs hf.1 he h1) (vt_val h2) (fit_val hf.2)
     | true :: bs, _, he => exact PathAt.snoc (i := 1) (b := true) (path_at p.2 c 3 bs hf.2 he h2) (vt_val h1) (fit_val hf.1)
 
-private theorem ends_bitsOn (t : Tr) (bs : List Bool) :
-    Ends t bs = (ShrincsGolfCandidate.S2769.Corr.bitsOn t bs).isSome := by
-  induction bs generalizing t with
-  | nil => cases t <;> rfl
-  | cons b bs ih =>
-    cases t with
-    | tip => rfl
-    | join k n a c => rw [Ends, ShrincsGolfCandidate.S2769.Corr.bitsOn, ih]; simp
-
-private theorem walk_route (idx m k : Nat) :
-    walk (k + idx / 2 ^ m) (route m idx) = k * 2 ^ m + idx := by
-  induction m generalizing k with
-  | zero => simp [route, walk]
-  | succ m ih =>
-    rw [ShrincsGolfCandidate.S2769.Corr.route_succ, walk,
-        show 2 * (k + idx / 2 ^ (m + 1)) + (idx.testBit m).toNat =
-          2 * k + idx / 2 ^ m by rw [ShrincsGolfCandidate.S2769.Corr.bit_div idx m]; omega,
-        ih, pow_succ]
-    ring
-
 /-- The route of a leaf, and its sibling leaf. -/
 theorem route_ok : ∀ l < 4, ∀ lf < htN l, Ends (htShape l) (leafRoute l lf) = true ∧ walk 1 (leafRoute l lf) = lfN l lf / 2 ∧ (leafRoute l lf).length = pathLen l lf - 1 := by
-  intro l hl lf hf
-  refine ⟨by rw [ends_bitsOn, ShrincsGolfCandidate.S2769.Corr.bits_ht l hl lf hf]; rfl, ?_, by simp [leafRoute, route]⟩
-  have hi : leafIdx l lf / 2 < 2 ^ (pathLen l lf - 1) := by
-    unfold pathLen shallow leafIdx
-    interval_cases l <;> simp only [htN, htHeight, htDeep] at * <;>
-      split_ifs <;> norm_num <;> omega
-  have he := walk_route (leafIdx l lf / 2) (pathLen l lf - 1) 1
-  rw [Nat.div_eq_of_lt hi, Nat.add_zero, Nat.one_mul] at he
-  have hlen : 1 ≤ pathLen l lf := by
-    unfold pathLen shallow
-    interval_cases l <;> simp only [htHeight] <;> split <;> decide
-  rw [leafRoute, he]
-  change _ = (2 ^ pathLen l lf + leafIdx l lf) / 2
-  have hh : 2 ^ pathLen l lf = 2 ^ (pathLen l lf - 1) * 2 := by
-    rw [← pow_succ, Nat.sub_add_cancel hlen]
-  rw [hh]; omega
-
-theorem sib_ok : ∀ l < 4, ∀ lf < htN l, leafAtIdx l (shallow l lf) (leafIdx l lf ^^^ 1) = lf ^^^ 1 ∧ lf ^^^ 1 < htN l ∧ lfN l (lf ^^^ 1) = lfN l lf ^^^ 1 := by
-  intro l hl lf h
-  have toggle (n : Nat) : n ^^^ 1 = if n % 2 = 0 then n + 1 else n - 1 := by
-    rcases Nat.mod_two_eq_zero_or_one n with h | h
-    · rw [if_pos h]; exact Nat.xor_one_of_even (Nat.even_iff.2 h)
-    · rw [if_neg (by omega)]; exact Nat.xor_one_of_odd (Nat.odd_iff.2 h)
-  have plus (a b : Nat) (he : a % 2 = 0) : (a + b) ^^^ 1 = a + (b ^^^ 1) := by
-    rw [toggle, toggle, Nat.add_mod a b 2, he, Nat.zero_add, Nat.mod_mod]
-    split <;> omega
-  have geom : htDeep l % 2 = 0 ∧ htDeep l / 2 % 2 = 0 ∧ htN l % 2 = 0 ∧
-      (2 ^ htHeight l) % 2 = 0 ∧ (2 ^ (htHeight l - 1)) % 2 = 0 := by interval_cases l <;> decide
-  obtain ⟨h0,h1,h2,h3,h4⟩ := geom
-  have bn (n : Nat) (he : n % 2 = 0) : lf ^^^ 1 < n ↔ lf < n := by rw [toggle]; split <;> omega
-  have hb := (bn _ h2).mpr h
-  unfold lfN leafAtIdx shallow leafIdx
-  by_cases e : htDeep l ≤ lf
-  · have f : htDeep l ≤ lf ^^^ 1 := by have := bn _ h0; omega
-    have g : lf ^^^ 1 = htDeep l + ((lf - htDeep l) ^^^ 1) := by rw [← plus _ _ h0, Nat.add_sub_of_le e]
-    simp only [if_pos e, if_pos f, one_ne_zero, if_false, plus _ _ h1, plus _ _ h4]
-    exact ⟨by omega, hb, by congr 1; omega⟩
-  · have f : ¬htDeep l ≤ lf ^^^ 1 := by have := bn _ h0; omega
-    simp only [if_neg e, if_neg f, if_true, Nat.sub_zero, plus _ _ h3, hb, and_self]
-
+  decide +kernel
+theorem sib_ok : ∀ l < 4, ∀ lf < htN l, leafAtIdx l (shallow l lf) (leafIdx l lf ^^^ 1) = lf ^^^ 1 ∧ lf ^^^ 1 < htN l ∧ lfN l (lf ^^^ 1) = lfN l lf ^^^ 1 := by decide +kernel
 
 end ShrincsGolfCandidate.S2769.Machine.HtS
 
@@ -456,6 +379,7 @@ open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2769.Machine.SgVm ShrincsGolfCandidate.S2769.Machine.HybridSafe ShrincsGolfCandidate.S2769.Machine.SgNat ShrincsGolfCandidate.S2769.Machine.SgTreeHyb
 
 set_option maxRecDepth 8000
 
@@ -553,40 +477,40 @@ def sibBl (l : Nat) : Nat := if l = 3 then 0 else htL l * (htW l - 1) + 15 + dbl
 /-- Words 28 to 87 (and 152, 153 for layers 1 and 2), in rounds 1 to 3. -/
 def SibSpec : Prop := ∀ (s : MachineState) (seed : BitVec 128) (t3 : Scheme.Top) (gd : GoodDigest) (F l : Nat), Fr F → 0 < l → l < 4 → s.pc = hsP 28 → s.getReg .x2 = BitVec.ofNat 64 F →
   s.getReg .x20 = BitVec.ofNat 64 l → Env s seed t3 gd →
-  SimRun signImage s (sibM seed t3 gd.pos l) 290000 (fun t up c => t.pc = (if l = 0 then hsP 130 else hsP 88) ∧ Sib t gd.pos F l up ∧ t.getReg .x8 = BitVec.ofNat 64 (auth0Strip l up.nd).2 ∧
-    (l = 3 → up.nd = (authPath 3 (gd.pos.leafAt 3) t3.nds t3.pair).1.getD 0 0) ∧ RegsPreserved allClob s t ∧ MemEqOutside (sibR l F) s t ∧ Cost c 290000 (sibBl l))
+  HybRun s (sibM seed t3 gd.pos l) 370000 (fun t up c => t.pc = (if l = 0 then hsP 130 else hsP 88) ∧ Sib t gd.pos F l up ∧ t.getReg .x8 = BitVec.ofNat 64 (auth0Strip l up.nd).2 ∧
+    (l = 3 → up.nd = (authPath 3 (gd.pos.leafAt 3) t3.nds t3.pair).1.getD 0 0) ∧ RegsPreserved allClob s t ∧ MemEqOutside (sibR l F) s t ∧ Cost c 370000 (sibBl l))
 
 /-- Round 0, words 28 to 53, 152, 154 to 158 and 75 to 87: the sibling leaf `up` of layer 0, made by `hs_pre0`, is read from `ADDR_AUTH0`. -/
 def Sib0Spec : Prop := ∀ (s : MachineState) (seed : BitVec 128) (t3 : Scheme.Top) (gd : GoodDigest) (F : Nat) (up : Pre), Fr F → s.pc = hsP 28 →
   s.getReg .x2 = BitVec.ofNat 64 F → s.getReg .x20 = BitVec.ofNat 64 0 → Env s seed t3 gd → up.lf = gd.pos.leafAt 0 ^^^ 1 → InLeaf 0 up.nd → NodeAt s ADDR_AUTH0 up.nd →
   CoefAt s 0x6400#64 up.coefs →
-  ∃ t k c, k ≤ 800 ∧ c ≤ 800 ∧ Steps signImage s k c t ∧ t.pc = hsP 130 ∧ Sib t gd.pos F 0 up ∧ t.getReg .x8 = BitVec.ofNat 64 (auth0Strip 0 up.nd).2 ∧
-    RegsPreserved allClob s t ∧ MemEqOutside (sib0R F) s t
+  HybRun s (pure ()) 21000 (fun t _ c => c.cycles ≤ 21000 ∧ c.blocks = 0 ∧ t.pc = hsP 130 ∧ Sib t gd.pos F 0 up ∧ t.getReg .x8 = BitVec.ofNat 64 (auth0Strip 0 up.nd).2 ∧
+    RegsPreserved allClob s t ∧ MemEqOutside (sib0R F) s t)
 
 /-- Words 130 to 151 and 202 to 206: the message call of the accepted pair `msg` once more (`againS0`), counter 0 to `ADDR_CTRS`; the word `ds` stays. -/
 def Ag0Spec : Prop := ∀ (s : MachineState) (gd : GoodDigest) (msg : Node × Node) (F : Nat) (up : Pre) (ds : List Nat), Fr F → s.pc = hsP 130 →
   FM s F msg → InMerkle msg.1 → InMerkle msg.2 → Sib s gd.pos F 0 up → WDigs s ds (htL 0) → (∀ c, ds.getD c 0 < htW 0) →
-  SimRun signImage s (againS0 gd.pos msg) 30 (fun t _ c => t.pc = hsP 207 ∧ LR t F 0 0 (topH 0) gd.pos ∧ Got t 0 0 ds ∧
-    RegsPreserved allClob s t ∧ MemEqOutside ag0R s t ∧ Cost c 30 1)
+  HybRun s (againS0 gd.pos msg) 1500 (fun t _ c => t.pc = hsP 207 ∧ LR t F 0 0 (topH 0) gd.pos ∧ Got t 0 0 ds ∧
+    RegsPreserved allClob s t ∧ MemEqOutside ag0R s t ∧ Cost c 1500 1)
 
 /-- Words 88 to 129 in round `l + 1`: tree `l`, and the word of layer `l + 1`. -/
 def TreeRSpec : Prop := ∀ (s : MachineState) (seed : BitVec 128) (t3 : Scheme.Top) (gd : GoodDigest) (F l ctr : Nat) (pre up : Pre) (ds : List Nat), Fr F → l < 3 → s.pc = hsP 88 →
   Env s seed t3 gd → Wait s gd.pos F l ctr pre ds → Sib s gd.pos F (l + 1) up → s.getReg .x8 = BitVec.ofNat 64 (auth0Strip (l + 1) up.nd).2 →
-  SimRun signImage s (signTreeS (againU fullUP) seed gd.pos l ctr pre up ds) (trCyc l + msCyc l + PC * mTop l + 300 + (trBl l + mTop l + 1)) (fun t r c =>
-    RegsPreserved allClob s t ∧ MemEqOutside (treeR gd.pos l F) s t ∧ Cost c (trCyc l + msCyc l + PC * mTop l + 300) (trBl l + mTop l + 1) ∧
+  HybRun s (signTreeS (againU fullUP) seed gd.pos l ctr pre up ds) (trCycHyb l + msCyc l + PC_NAT * mTop l + 15000 + (trBl l + mTop l + 1)) (fun t r c =>
+    RegsPreserved allClob s t ∧ MemEqOutside (treeR gd.pos l F) s t ∧ Cost c (trCycHyb l + msCyc l + PC_NAT * mTop l + 15000) (trBl l + mTop l + 1) ∧
     match r with
     | .inl k => k = l + 1 ∧ t.pc = hsP 243 ∧ t.getReg .x10 = BitVec.ofNat 64 k
     | .inr (o, d) => t.pc = hsP 207 ∧ LR t F (l + 1) (l + 1) (topH (l + 1)) gd.pos ∧ Got t (l + 1) 0 d ∧ LayerInMem t gd.pos l o ∧ PT t F (laySlot gd.pos (l + 1)))
 
 /-- Words 207 to 230. -/
 def KeepSpec : Prop := ∀ (s : MachineState) (p : HTPos) (F l ctr : Nat) (up : Pre) (ds : List Nat), Fr F → l < 4 → s.pc = hsP 207 → Sib s p F l up → Got s l ctr ds → PT s F (laySlot p l) →
-  ∃ t k, k ≤ 500 ∧ Steps signImage s k k t ∧ t.pc = (if l < 3 then hsP 28 else hsP 231) ∧ LR t F l (l + 1) (topH l) p ∧ Wait t p F l ctr up ds ∧
+  ∃ t k, k ≤ 500 ∧ ColdSteps s k k t ∧ t.pc = (if l < 3 then hsP 28 else hsP 231) ∧ LR t F l (l + 1) (topH l) p ∧ Wait t p F l ctr up ds ∧
     RegsPreserved allClob s t ∧ MemEqOutside (keepR F) s t
 
 /-- Words 231 to 242: layer 3 is opened. -/
 def TopSpec : Prop := ∀ (s : MachineState) (seed : BitVec 128) (t3 : Scheme.Top) (gd : GoodDigest) (F : Nat) (pre : Pre) (ds : List Nat), Fr F → s.pc = hsP 231 → Env s seed t3 gd →
   LR s F 3 4 (topH 3) gd.pos → Wait s gd.pos F 3 0 pre ds → pre.nd = (authPath 3 (gd.pos.leafAt 3) t3.nds t3.pair).1.getD 0 0 →
-  SimRun signImage s (signTopM seed t3 gd.pos ds) 90000 (fun t o c => t.pc = hsP 243 ∧ t.getReg .x10 = -1 ∧ LayerInMem t gd.pos 3 o ∧
+  HybRun s (signTopM seed t3 gd.pos ds) 90000 (fun t o c => t.pc = hsP 243 ∧ t.getReg .x10 = -1 ∧ LayerInMem t gd.pos 3 o ∧
     RegsPreserved allClob s t ∧ MemEqOutside (topR gd.pos F) s t ∧ Cost c 90000 154)
 
 /-! ### Entry and exit -/
@@ -599,13 +523,13 @@ def Sv (s t : MachineState) (F : Nat) : Prop := ∀ i < 13, t.getMem (BitVec.ofN
 /-- Words 0 to 27. -/
 def EntrySpec : Prop := ∀ (s : MachineState) (F d : Nat) (msg : Node × Node), Fr F → s.pc = SG_PC_ht_sign → s.getReg .x2 = BitVec.ofNat 64 (F + 224) → d ≤ 6 →
   s.getMem (BitVec.ofNat 64 0x1118) = BitVec.ofNat 64 d → NodeRegs s .x10 .x11 .x12 msg.1 → NodeRegs s .x13 .x14 .x15 msg.2 →
-  ∃ t, Steps signImage s 28 28 t ∧ t.pc = hsP 28 ∧ t.getReg .x2 = BitVec.ofNat 64 F ∧ t.getReg .x20 = BitVec.ofNat 64 0 ∧ Sv s t F ∧ FM t F msg ∧ PT t F d ∧
+  ∃ t, ColdSteps s 28 28 t ∧ t.pc = hsP 28 ∧ t.getReg .x2 = BitVec.ofNat 64 F ∧ t.getReg .x20 = BitVec.ofNat 64 0 ∧ Sv s t F ∧ FM t F msg ∧ PT t F d ∧
     RegsPreserved [.x2, .x5, .x6, .x20] s t ∧ MemEqOutside [(F, F + 168)] s t
 
 /-- Words 243 and 244, and `restore`. -/
 def ExitSpec : Prop := ∀ (s0 s : MachineState) (F : Nat), Fr F → s.pc = hsP 243 → s0.getReg .x2 = BitVec.ofNat 64 (F + 224) → s.getReg .x2 = BitVec.ofNat 64 F → Sv s0 s F →
   RegsPreserved (.x2 :: allClob) s0 s →
-  ∃ t, Steps signImage s 17 17 t ∧ t.pc = s0.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = s.getReg .x10 ∧ RegsPreserved callerClob s0 t ∧ ∀ a, t.getMem a = s.getMem a
+  ∃ t, ColdSteps s 17 17 t ∧ t.pc = s0.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = s.getReg .x10 ∧ RegsPreserved callerClob s0 t ∧ ∀ a, t.getMem a = s.getMem a
 
 end ShrincsGolfCandidate.S2769.Machine.HtS
 

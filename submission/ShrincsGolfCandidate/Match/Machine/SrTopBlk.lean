@@ -1,4 +1,3 @@
-import ShrincsGolfCandidate.Match.Machine.SrLookup
 import ShrincsGolfCandidate.Match.Machine.SrBatchNeed
 import ShrincsGolfCandidate.Match.Machine.IfaceSign
 import ShrincsGolfCandidate.Match.Machine.SrChain
@@ -576,16 +575,12 @@ theorem tM2 (hc : SearchAt image b) (s : MachineState) (hpc : s.pc = ad b 307) :
   rw [SymState.toState_pc]; dsimp only [kM2.res, E.eval]; exact pcF (by sr_c) rfl rfl
 
 theorem tQ0 (hc : SearchAt image b) (s : MachineState) (hpc : s.pc = ad b 313) (h1 : Ok (s.getReg .x9 + 120#64)) (h2 : Ok (BinOp.sll.eval (s.getReg .x8 <<< 1) (s.getReg .x6) + s.getMem (s.getReg .x9 + 120#64))) :
-    ∃ t, Stp image b 7 320 [.x5, .x6, .x26, .x27] s t ∧
+    ∃ t, Stp image b 7 320 [.x5, .x6, .x27] s t ∧
       t.getReg .x27 = (s.getMem (BinOp.sll.eval (s.getReg .x8 <<< 1) (s.getReg .x6) + s.getMem (s.getReg .x9 + 120#64)) <<< 32) >>> 32 ∧
       ∀ a, t.getMem a = s.getMem a := by
-  obtain ⟨compact,hc⟩ := hc.variant
-  cases compact
-  · change DirectLookups image b at hc
-    refine ⟨_, ⟨symRun_safe_reloc kQ0 rfl hc.at313 s hpc (by simp only [Result.obligsSafe, kQ0.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, BitVec.add_zero]; exact ⟨h2, h1⟩), ?_, SymState.regsPreserved rfl s _⟩,
-      (rfl), SymState.memEq_of_nil rfl s _⟩
-    rw [SymState.toState_pc]; dsimp only [kQ0.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-  · exact shared_tQ0 hc s hpc h1 h2
+  refine ⟨_, ⟨symRun_safe_reloc kQ0 rfl (hc.sub 313 7 (by decide)) s hpc (by simp only [Result.obligsSafe, kQ0.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, BitVec.add_zero]; exact ⟨h2, h1⟩), ?_, SymState.regsPreserved rfl s _⟩,
+    (rfl), SymState.memEq_of_nil rfl s _⟩
+  rw [SymState.toState_pc]; dsimp only [kQ0.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
 
 theorem tQ1 (hc : SearchAt image b) (s : MachineState) (hpc : s.pc = ad b 320) :
     ∃ t, Stp image b 2 (if s.getReg .x27 = 0#64 then 346 else 322) [.x10] s t ∧
@@ -604,18 +599,14 @@ theorem tQ2 (hc : SearchAt image b) (s : MachineState) (hpc : s.pc = ad b 322) :
     (rfl), (rfl), SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [kQ2.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
 
-theorem tQ3 (hc : SearchAt image b) (s : MachineState) (mark : s.getReg .x22 = 0x110000#64) (hpc : s.pc = ad b 325) (h0 : Ok (s.getReg .x10)) (h1 : Ok (s.getReg .x9 + 88#64)) (h2 : Ok (s.getReg .x9 + 104#64)) (h3 : Ok (s.getReg .x9 + 120#64)) (h4 : Ok ((BinOp.sll.eval 3#64 (s.getMem (s.getReg .x9 + 104#64)) + s.getMem (s.getReg .x9 + 120#64) + (s.getMem (s.getReg .x10) &&& s.getMem (s.getReg .x9 + 88#64)) <<< 3))) :
+theorem tQ3 (hc : SearchAt image b) (s : MachineState) (hpc : s.pc = ad b 325) (h0 : Ok (s.getReg .x10)) (h1 : Ok (s.getReg .x9 + 88#64)) (h2 : Ok (s.getReg .x9 + 104#64)) (h3 : Ok (s.getReg .x9 + 120#64)) (h4 : Ok ((BinOp.sll.eval 3#64 (s.getMem (s.getReg .x9 + 104#64)) + s.getMem (s.getReg .x9 + 120#64) + (s.getMem (s.getReg .x10) &&& s.getMem (s.getReg .x9 + 88#64)) <<< 3))) :
     ∃ t, Stp image b 14 339 [.x5, .x6, .x11, .x30, .x31] s t ∧
       t.getReg .x5 = (s.getMem (BinOp.sll.eval 3#64 (s.getMem (s.getReg .x9 + 104#64)) + s.getMem (s.getReg .x9 + 120#64) + (s.getMem (s.getReg .x10) &&& s.getMem (s.getReg .x9 + 88#64)) <<< 3) <<< 32) >>> 32 ∧
       t.getReg .x11 = (s.getMem (BinOp.sll.eval 3#64 (s.getMem (s.getReg .x9 + 104#64)) + s.getMem (s.getReg .x9 + 120#64) + (s.getMem (s.getReg .x10) &&& s.getMem (s.getReg .x9 + 88#64)) <<< 3) <<< 32) >>> 32 + 18446744073709551615#64 ∧
       ∀ a, t.getMem a = s.getMem a := by
-  obtain ⟨compact,hc⟩ := hc.variant
-  cases compact
-  · change DirectLookups image b at hc
-    refine ⟨_, ⟨symRun_safe_reloc kQ3 rfl hc.at325 s hpc (by simp only [Result.obligsSafe, kQ3.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, BitVec.add_zero]; exact ⟨h4, h3, h2, h1, h0⟩), ?_, SymState.regsPreserved rfl s _⟩,
-      (rfl), (rfl), SymState.memEq_of_nil rfl s _⟩
-    rw [SymState.toState_pc]; dsimp only [kQ3.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-  · exact shared_tQ3 hc s mark hpc h0 h1 h2 h3 h4
+  refine ⟨_, ⟨symRun_safe_reloc kQ3 rfl (hc.sub 325 14 (by decide)) s hpc (by simp only [Result.obligsSafe, kQ3.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, BitVec.add_zero]; exact ⟨h4, h3, h2, h1, h0⟩), ?_, SymState.regsPreserved rfl s _⟩,
+    (rfl), (rfl), SymState.memEq_of_nil rfl s _⟩
+  rw [SymState.toState_pc]; dsimp only [kQ3.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
 
 theorem tQ4 (hc : SearchAt image b) (s : MachineState) (hpc : s.pc = ad b 339) (h0 : Ok (s.getReg .x19 + 120#64)) (h1 : Ok (s.getReg .x19 + 88#64)) :
     ∃ t, Stp image b 3 342 [.x6] s t ∧

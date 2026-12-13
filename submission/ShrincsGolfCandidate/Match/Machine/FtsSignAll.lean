@@ -9,14 +9,13 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
 open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
-open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
+open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2769.Machine.SgVm ShrincsGolfCandidate.S2769.Machine.HybridSafe ShrincsGolfCandidate.S2769.Machine.SgNatWrap
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
-open ShrincsGolfCandidate.S2769.Machine.SgVm
 
 set_option maxRecDepth 8000
 
-shrincs_block bO5 := symRun {} ((NAT_CODE_bgs_sign.drop 45).take 5) 0x2e20#64 40
+shrincs_block bO5 := symRun {} ((CODE_bgs_sign.drop 50).take 5) 0x2f78#64 40
 
 def rdClob : List Reg := callerClob ++ [.x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23]
 
@@ -25,12 +24,12 @@ theorem Bufs.swap {src dst : Nat} (h : Bufs src dst) : Bufs dst src := by unfold
 
 /-- State at the head of round `r`. -/
 structure RdEnv (s : MachineState) (seed : BitVec 128) (gd : GoodDigest) (r src dst : Nat) (tops : List (Node × Node)) : Prop where
-  pc : s.pc = 0x2da4#64
+  pc : s.pc = 0x2ee8#64
   ro : RodataAt s
   dig : DigestInMem s gd
   sd : SkSeedInMem s seed
   tp : r = 14 ∨ tops.length = nOwners gd.pos.U (r + 1) ∧ TopsAt s src tops
-  sp : StackOK s 144
+  sp : StackMS s 144
   hi : (s.getReg .x2).toNat ≤ RODATA_LO
   h8 : s.getReg .x8 = BitVec.ofNat 64 src
   h9 : s.getReg .x9 = BitVec.ofNat 64 dst
@@ -48,10 +47,10 @@ theorem rdR_out {a b g sp n w : Nat} (h1 : n + w < 0x1000 ∨ 0x1060 ≤ n) (h1'
   exact ⟨h1, h1', h2, h3, h4, h5, h6, h7, fun _ h => absurd h List.not_mem_nil⟩
 
 /-- Cycles besides the hash calls, steps and compressions of a round. -/
-def rdK (r : Nat) : Nat := nCap r * 11011 + 335 + SgRow.passK r
+def rdK (F : Nat → Bool → Nat) (r : Nat) : Nat := (nCap r - 1) * (F r false + 231) + (F r true + 231) + 7035 + SgRow.passK r
 
 theorem bge_val {r : Nat} (hr : r < 15) {x : Word} (hx : x = BitVec.ofNat 64 r) :
-    (if !(x + 18446744073709551615#64).slt 0#64 then 0x2da4#64 else 0x2e34#64) = (if r = 0 then 0x2e34#64 else 0x2da4#64) ∧
+    (if !(x + 18446744073709551615#64).slt 0#64 then 0x2ee8#64 else 0x2f8c#64) = (if r = 0 then 0x2f8c#64 else 0x2ee8#64) ∧
       (r ≠ 0 → x + 18446744073709551615#64 = BitVec.ofNat 64 (r - 1)) := by
   subst hx; revert r; decide
 
@@ -61,37 +60,44 @@ def buildRound (seed : BitVec 128) (gd : GoodDigest) (r : Nat) (tops : List (Nod
 
 theorem passBind {s : MachineState} {α β : Type} {p : OracleComp HashSpec α} {f : α → OracleComp HashSpec β}
     {m₁ m₂ m : Nat} {P : MachineState → α → ExecCost → Prop} {Q : MachineState → β → ExecCost → Prop}
-    (h : SimRun emuSignImage s p m₁ P)
-    (hf : ∀ t a c, P t a c → SimRun emuSignImage t (f a) m₂ (fun u b c' => Q u b (c.add c')))
-    (hm : m₁ + m₂ ≤ m) : SimRun emuSignImage s (p >>= f) m Q :=
+    (h : HybRun s p m₁ P)
+    (hf : ∀ t a c, P t a c → HybRun t (f a) m₂ (fun u b c' => Q u b (c.add c')))
+    (hm : m₁ + m₂ ≤ m) : HybRun s (p >>= f) m Q :=
   (h.bind fun t a c hp _ => hf t a c hp).conseq hm (by rintro _ _ _ ⟨_, _, _, _, _, _, h, _, rfl⟩ _; exact h)
 
 attribute [local irreducible] seqM ftsMergeRowM
 
-theorem oneRound {F : Nat} {B : Nat → Nat} (hO : OwnerSpec F B) {s : MachineState} {seed : BitVec 128} {gd : GoodDigest} {r src dst : Nat}
+theorem oneRound {F : Nat → Bool → Nat} {B : Nat → Nat} (hO : OwnerSpec F B) (hF : ∀ r < 15, F r false ≤ F r true) {s : MachineState} {seed : BitVec 128} {gd : GoodDigest} {r src dst : Nat}
     {tops : List (Node × Node)} (h : RdEnv s seed gd r src dst tops) (hr : r < 15) (hbuf : Bufs src dst) :
-    SimRun emuSignImage s (buildRound seed gd r tops) (nCap r * (F + 11) + 335 + SgRow.passK r)
-      (fun t os c => t.pc = (if r = 0 then 0x2e34#64 else 0x2da4#64) ∧ (r ≠ 0 → t.getReg .x22 = BitVec.ofNat 64 (r - 1)) ∧
+    HybRun s (buildRound seed gd r tops) (rdK F r)
+      (fun t os c => t.pc = (if r = 0 then 0x2f8c#64 else 0x2ee8#64) ∧ (r ≠ 0 → t.getReg .x22 = BitVec.ofNat 64 (r - 1)) ∧
         t.getReg .x8 = BitVec.ofNat 64 dst ∧ t.getReg .x9 = BitVec.ofNat 64 src ∧ t.getReg .x18 = BitVec.ofNat 64 (gd.owner r) ∧
         t.getReg .x21 = BitVec.ofNat 64 (nOwners gd.pos.U r) ∧ RegsPreserved rdClob s t ∧
         MemEqOutside (rdR (eEnd r) (eEnd (r + 1)) (gSlot r) (s.getReg .x2).toNat) s t ∧ os.length = nOwners gd.pos.U r ∧
-        (∀ j < nOwners gd.pos.U r, OwnOut t gd r dst j (os.getD j ((0, 0), 0, []))) ∧ Cost c (rdK r) (nCap r * B r + SgRow.passB r)) := by
+        (∀ j < nOwners gd.pos.U r, OwnOut t gd r dst j (os.getD j ((0, 0), 0, []))) ∧ Cost c (rdK F r) (nCap r * B r + SgRow.passB r)) := by
   obtain ⟨hc, hc0⟩ := nOwners_cap gd.pos r
   obtain ⟨v,k,y,hk,hy,sv,pv,v18,v19,v21,v23,vf,rv,mv⟩ := roundPre s h.pc gd r hr h.h22 h.ro h.dig
   have v2 := rv .x2 (by decide)
-  obtain ⟨e1,e2,e3⟩ := h.sp
+  obtain ⟨e1,e2,e3⟩ := h.sp; have e2' : 0x200000 + 144 ≤ (s.getReg .x2).toNat := le_trans (by decide) e2
   have hL := h.hi
   have hs : src = 0xa0000 ∨ src = 0xa8000 := by unfold Bufs at hbuf; omega
   have vtp : r = 14 ∨ tops.length = nOwners gd.pos.U (r+1) ∧ TopsAt v src tops := by
     refine h.tp.imp id fun ⟨a,b⟩ => ⟨a,tops_frame mv (by omega) ?_ (fun n hn hn' => by simp; omega) b⟩
     rw [a]; exact (nOwners_cap gd.pos (r+1)).1
-  have pass := SgRow.mergePass hr hs vtp pv (by unfold StackOK; rw [v2]; exact h.sp)
+  have pass := SgRow.mergePass hr hs vtp pv (by unfold StackMS; rw [v2]; exact h.sp)
     (by rw [v2]; exact hL) ((rv _ (by decide)).trans h.h8) v21 ((rv _ (by decide)).trans h.h22)
     ((mv _ (by decide)).trans h.dig.pos)
   unfold buildRound
-  refine passBind (SimRun.steps_then sv pass) (m₂ := nOwners gd.pos.U r * (F+11) + 5) ?_ (by
-    have := Nat.mul_le_mul_right (F+11) hc; omega)
-  rintro u mg c ⟨c0,⟨⟨pu,u20,⟨rpu,mpu⟩,row⟩,cc⟩,_,rfl⟩
+  have hFle := hF r hr
+  have hL_le : loopOwnK F r (nOwners gd.pos.U r - 1) 0 (gd.owner r) ≤ (nCap r - 1) * (F r false + 231) + (F r true + 231) := by
+    unfold loopOwnK; simp only [Nat.zero_le, ↓reduceIte]
+    have hmul : (nOwners gd.pos.U r - 1 + 1) * (F r false + 231) ≤ nCap r * (F r false + 231) := Nat.mul_le_mul_right _ (by omega)
+    have hnc : 1 ≤ nCap r := by unfold nCap; split_ifs <;> decide
+    have : nCap r * (F r false + 231) = (nCap r - 1) * (F r false + 231) + (F r false + 231) := by
+      conv_lhs => rw [show nCap r = (nCap r - 1) + 1 by omega, Nat.succ_mul]
+    omega
+  refine passBind (HybRun.steps_then sv pass) (m₂ := (nCap r - 1) * (F r false + 231) + (F r true + 231) + 21 * 5) ?_ (by unfold rdK; omega)
+  rintro u mg c ⟨c_sv, c0, _, hc_sv, hb_sv, _, ⟨⟨pu, u20, ⟨rpu, mpu⟩, row⟩, cc_cy, cc_bl⟩, _, rfl⟩
   have ru := rv.trans rpu (c := callerClob ++ [.x18,.x19,.x20,.x21,.x23]) (fun _ h => h) (by decide)
   have u2 := ru .x2 (by decide)
   have u18 := (rpu _ (by decide)).trans v18
@@ -116,12 +122,13 @@ theorem oneRound {F : Nat} {B : Nat → Nat} (hO : OwnerSpec F B) {s : MachineSt
     · rw [a]; exact (nOwners_cap gd.pos (r+1)).1
     · intro n l u; simp [FtsOwn.hbR,stk]; omega
   obtain ⟨m, hm⟩ : ∃ m, nOwners gd.pos.U r = m + 1 := ⟨_, (Nat.succ_pred_eq_of_pos hc0).symm⟩
-  have h1 := ownLoop hO hr hbuf m 0 u (by omega) hu pu u20
+  have h1 := ownLoop hO hF hr hbuf m 0 u (by omega) hu pu u20
   rw [← hm, Nat.zero_add] at h1
+  replace h1 := h1.conseq (m₂ := (nCap r - 1) * (F r false + 231) + (F r true + 231)) (by rw [show m = nOwners gd.pos.U r - 1 by omega]; exact hL_le) fun _ _ _ h _ => h
   have hB : nOwners gd.pos.U r * B r ≤ nCap r * B r := Nat.mul_le_mul_right _ hc
   have hst : 64 * nOwners gd.pos.U r ≤ 0x8000 := by
     unfold nCap at hc; split_ifs at hc <;> omega
-  refine SimRun.then_steps_var (M := 5) h1 ?_
+  refine HybRun.then_steps_var (M := 5) h1 ?_
   rintro t os c ⟨pt,rt,mt,hl,ho,hcost⟩ _
   rw [u2] at mt
   have q : ∀ x ∉ callerClob ++ [.x18, .x19, .x20, .x21, .x23], t.getReg x = s.getReg x := fun x hx => by
@@ -131,8 +138,8 @@ theorem oneRound {F : Nat} {B : Nat → Nat} (hO : OwnerSpec F B) {s : MachineSt
     · decide
     · exact List.mem_append_left _ h'
   have t22 : t.getReg .x22 = BitVec.ofNat 64 r := (q _ (by decide)).trans h.h22
-  refine ⟨5, 5, _, le_rfl, symRun_sound bO5 (bsAt 45 5 (by decide)) t pt trivial, ?_, fun h0 => ?_, (q .x9 (by decide)).trans h.h9,
-    (q .x8 (by decide)).trans h.h8, (rt .x18 (by decide)).trans u18, (rt .x21 (by decide)).trans u21, ?_, ?_, hl, fun j hj => by have := ho j hj; rw [Nat.zero_add] at this; exact this, ?_⟩
+  refine ⟨5, 5, _, le_rfl, bsBlk bO5 rfl (by decide) t pt trivial, fun hk5 hc5 hkle hcle => ⟨?_, fun h0 => ?_, (q .x9 (by decide)).trans h.h9,
+    (q .x8 (by decide)).trans h.h8, (rt .x18 (by decide)).trans u18, (rt .x21 (by decide)).trans u21, ?_, ?_, hl, fun j hj => by have := ho j hj; rw [Nat.zero_add] at this; exact this, ?_⟩⟩
   · have e := (bge_val hr t22).1
     simp only [Result.toState, SymState.toState_pc, bO5.res, E.eval, CmpOp.eval, BinOp.eval]
     exact e
@@ -151,16 +158,14 @@ theorem oneRound {F : Nat} {B : Nat → Nat} (hO : OwnerSpec F B) {s : MachineSt
     · simp only [rdR, List.forall_mem_cons] at hn
       obtain ⟨q1,q1',_,_,q4,q5,_⟩ := hn
       simp [FtsOwn.hbR,stk]; omega
-  · exact cost_mono (cost_add (cost_add (cost_steps (K := 330) hy) (show Cost c0 (SgRow.passK r) (SgRow.passB r) from cc)) (cost_add hcost (cost_steps (K := 5) le_rfl))) (by unfold rdK; omega) (by omega)
+  · exact cost_mono (cost_add (cost_add (show Cost c_sv (21 * 330) 0 from ⟨by simp [hb_sv]; omega, by omega⟩) (show Cost c0 (SgRow.passK r) (SgRow.passB r) from ⟨cc_cy, cc_bl⟩)) (cost_add (cost_mono (K₂ := (nCap r - 1) * (F r false + 231) + (F r true + 231)) hcost (by rw [show m = nOwners gd.pos.U r - 1 by omega]; exact hL_le) le_rfl) (show Cost ⟨hk5, hc5, 0, 0⟩ (21 * 5) 0 from ⟨by omega, Nat.zero_le _⟩))) (by unfold rdK; omega) (by omega)
 
 /-! ### All rounds -/
 
-def rF (F : Nat) : Nat → Nat
+def rK (F : Nat → Bool → Nat) : Nat → Nat
   | 0 => 0
-  | r + 1 => nCap r * (F + 11) + 335 + SgRow.passK r + rF F r
-def rK : Nat → Nat
-  | 0 => 0
-  | r + 1 => rdK r + rK r
+  | r + 1 => rdK F r + rK F r
+abbrev rF (F : Nat → Bool → Nat) (n : Nat) : Nat := rK F n
 def rB (B : Nat → Nat) : Nat → Nat
   | 0 => 0
   | r + 1 => nCap r * B r + SgRow.passB r + rB B r
@@ -175,25 +180,25 @@ theorem getD_app_r {l r : List Node} {i : Nat} (h : l.length ≤ i) : (l ++ r).g
 
 /-- The rounds leave the round-0 tops in a buffer, and the guard value and all edges in their slots. -/
 def RdOut (s t : MachineState) (gd : GoodDigest) (fb n : Nat) (o : List (Node × Node) × Node × List Node) : Prop :=
-  t.pc = 0x2e34#64 ∧ t.getReg .x8 = BitVec.ofNat 64 fb ∧ TopsAt t fb o.1 ∧ o.1.length = gd.pos.U ∧
+  t.pc = 0x2f8c#64 ∧ t.getReg .x8 = BitVec.ofNat 64 fb ∧ TopsAt t fb o.1 ∧ o.1.length = gd.pos.U ∧
   t.getReg .x18 = BitVec.ofNat 64 (gd.owner 0) ∧ t.getReg .x21 = BitVec.ofNat 64 gd.pos.U ∧ RegsPreserved rdClob s t ∧
   MemEqOutside (rdR 0 (eEnd n) (gSlot (n - 1)) (s.getReg .x2).toNat) s t ∧ (n = 15 → NodeAt t (BitVec.ofNat 64 (slotA 0)) o.2.1) ∧
   o.2.2.length = eEnd n ∧ ∀ i < eEnd n, NodeAt t (BitVec.ofNat 64 (slotA (1 + i))) (o.2.2.getD i 0)
 
-theorem allRounds {F : Nat} {B : Nat → Nat} (hO : OwnerSpec F B) {seed : BitVec 128} {gd : GoodDigest} :
+theorem allRounds {F : Nat → Bool → Nat} {B : Nat → Nat} (hO : OwnerSpec F B) (hF : ∀ r < 15, F r false ≤ F r true) {seed : BitVec 128} {gd : GoodDigest} :
     ∀ (r : Nat), r < 15 → ∀ (s : MachineState) (src dst : Nat) (tops : List (Node × Node)), RdEnv s seed gd r src dst tops → Bufs src dst →
-    SimRun emuSignImage s (ftsRoundsM seed gd (r + 1) tops) (rF F (r + 1)) (fun t o c => RdOut s t gd (if r % 2 = 0 then dst else src) (r + 1) o ∧ Cost c (rK (r + 1)) (rB B (r + 1))) := by
+    HybRun s (ftsRoundsM seed gd (r + 1) tops) (rF F (r + 1)) (fun t o c => RdOut s t gd (if r % 2 = 0 then dst else src) (r + 1) o ∧ Cost c (rK F (r + 1)) (rB B (r + 1))) := by
   intro r
   induction r with
   | zero =>
     intro hr s src dst tops h hbuf
-    have h1 := (oneRound hO h hr hbuf).map (fun os => ((os.map Prod.fst, (0 : Node), [] ++ (os.getD (gd.owner 0) ((0, 0), 0, [])).2.2) :
+    have h1 := (oneRound hO hF h hr hbuf).map (fun os => ((os.map Prod.fst, (0 : Node), [] ++ (os.getD (gd.owner 0) ((0, 0), 0, [])).2.2) :
       List (Node × Node) × Node × List Node))
     have e : ftsRoundsM seed gd (0 + 1) tops = (fun os => ((os.map Prod.fst, (0 : Node), [] ++ (os.getD (gd.owner 0) ((0, 0), 0, [])).2.2) :
         List (Node × Node) × Node × List Node)) <$> buildRound seed gd 0 tops := by
       rw [ftsRoundsM, map_eq_bind_pure_comp,buildRound,bind_assoc]; rfl
     rw [e]
-    refine h1.conseq (by simp only [rF]; omega) ?_
+    refine h1.conseq (by unfold rF; simp only [rK]; omega) ?_
     rintro t o c ⟨os, ⟨p1, _, a8, _, a18, a21, r1, m1, l1, o1, c1⟩, rfl⟩ _
     obtain ⟨_, _, g3, g4⟩ := o1 _ (owner_lt gd hr)
     have g3 := (g3 rfl).2
@@ -207,7 +212,7 @@ theorem allRounds {F : Nat} {B : Nat → Nat} (hO : OwnerSpec F B) {seed : BitVe
       exact this
   | succ r ih =>
     intro hr s src dst tops h hbuf
-    have h1 := oneRound hO h hr hbuf
+    have h1 := oneRound hO hF h hr hbuf
     let fin := fun (os : List ((Node × Node) × Node × List Node)) (x : List (Node × Node) × Node × List Node) =>
       ((x.1, if r + 1 = 14 then (os.getD (gd.owner (r + 1)) ((0, 0), 0, [])).2.1 else x.2.1, x.2.2 ++ (os.getD (gd.owner (r + 1)) ((0, 0), 0, [])).2.2) :
         List (Node × Node) × Node × List Node)
@@ -217,7 +222,7 @@ theorem allRounds {F : Nat} {B : Nat → Nat} (hO : OwnerSpec F B) {seed : BitVe
       refine bind_congr fun os => ?_
       rw [map_eq_bind_pure_comp]; rfl
     rw [e]
-    obtain ⟨e1, e2, e3⟩ := h.sp
+    obtain ⟨e1, e2, e3⟩ := h.sp; have e2' : 0x200000 + 144 ≤ (s.getReg .x2).toNat := le_trans (by decide) e2
     have hL := h.hi
     have hb1 := eEnd_le (r + 1 + 1) (by omega)
     have hb2 := eEnd_succ (r + 1) hr
@@ -237,7 +242,7 @@ theorem allRounds {F : Nat} {B : Nat → Nat} (hO : OwnerSpec F B) {seed : BitVe
         exact ⟨(o1 i hi).1, (o1 i hi).2.1⟩
       · exact ⟨by rw [g2]; exact e1, by rw [g2]; exact e2, by rw [g2]; exact e3⟩
       · rw [g2]; exact hL)
-    refine h2.conseq (by simp only [rF]; omega) ?_
+    refine h2.conseq (by unfold rF; simp only [rK]; omega) ?_
     rintro v o c ⟨t, os, c1, c2, ⟨_, _, _, _, _, _, r1, m1, l1, o1, k1⟩, _, ⟨x, ⟨⟨p2, b8, b2, l2, a18, a21, r2, m2, _, n2, d2⟩, k2⟩, rfl⟩, _, rfl⟩ _
     rw [r1 .x2 (by decide)] at m2
     have hg0 : gSlot (r + 1 - 1) = 0 := if_neg (by omega)

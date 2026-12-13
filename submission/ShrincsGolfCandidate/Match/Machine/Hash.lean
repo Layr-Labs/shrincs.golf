@@ -1173,41 +1173,31 @@ theorem houtCore_chain_spec {image : Image} {base : Word}
   · rw [v1, h7, h57]; exact hp1.symm
   · rw [v2, h7]; exact hp2.symm
 
-private def hnc1Blk : List (BitVec 32) := CODE_hout_node_c1V
-shrincs_block hnc1Sym := symRun {} hnc1Blk 0x1000#64 6
-private theorem hnc1Indep : allPcIndep hnc1Blk = true := rfl
-private theorem hnc1Pres : regFilePreserved houtNodeC1Clob hnc1Sym.res.st.regs = true := rfl
-private theorem hnc1MemNil : hnc1Sym.res.st.mem = [] := rfl
-
-theorem houtNodeChain_spec {image : Image} {base : Word}
-    (hcode1 : CodeAt image base CODE_hout_node_c1V)
-    (hcode2 : CodeAt image (base + 8#64) CODE_hout_nodemV) (s : MachineState) (hpc : s.pc = base)
-    (hgp : s.getReg .x3 = 0x1000#64)
+theorem houtCore_leaf_spec {image : Image} {base : Word}
+    (hcode : CodeAt image base CODE_hout_nodemV) (s : MachineState) (hpc : s.pc = base + 4#64)
+    (hgp : s.getReg .x3 = 0x1000#64) (h5 : s.getReg .x5 = 9#64)
     (ans : BitVec 256)
     (hm0 : s.getMem ADDR_HOUT = ans.extractLsb' 0 64)
     (hm8 : s.getMem (ADDR_HOUT + 8#64) = ans.extractLsb' 64 64)
     (hm16 : s.getMem (ADDR_HOUT + 16#64) = ans.extractLsb' 128 64) :
     ∃ t : MachineState,
-      Steps image s 14 17 t ∧
+      Steps image s 12 15 t ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
-      t.getReg .x10 = nodeLo0 (chainNodeOf ans) ∧
-      t.getReg .x11 = nodeLo1 (chainNodeOf ans) ∧
-      t.getReg .x12 = BitVec.ofNat 64 (nodeHiBit (chainNodeOf ans)) ∧
-      RegsPreserved houtNodeChainClob s t ∧
+      t.getReg .x10 = ans.extractLsb' 0 64 ∧
+      t.getReg .x11 = (((ans.extractLsb' 64 64) <<< 9) >>> 9) ||| ((rv64_remu (ans.extractLsb' 128 64) 135#64) <<< 55) ∧
+      t.getReg .x12 = 0#64 ∧
+      RegsPreserved houtNodeC1Clob s t ∧
       (∀ a, t.getMem a = s.getMem a) := by
-  have hst1 := symRun_reloc hnc1Sym hnc1Indep hcode1 s hpc (by simp [Result.obligs, hnc1Sym.res, Oblig.all])
-  set u := hnc1Sym.res.st.toState s (hnc1Sym.res.pc.eval s + (base - 0x1000#64)) with hu
-  have hupc : u.pc = (base + 8#64) + 4#64 := by
-    simp only [hu, SymState.toState_pc, hnc1Sym.res, E.eval]
-    rw [BitVec.add_assoc]; exact bv_reloc_eq base _ _ rfl
-  have hregs1 : RegsPreserved houtNodeC1Clob s u := SymState.regsPreserved hnc1Pres s _
-  have hmem1 : ∀ a, u.getMem a = s.getMem a := SymState.memEq_of_nil hnc1MemNil s _
-  have hu5 : u.getReg .x5 = 7#64 := by simp [hu, hnc1Sym.res, RegFile.get, E.eval]
-  obtain ⟨t, st2, tp, v0, v1, v2, hregs2, hmem2⟩ := houtCore_chain_spec hcode2 u hupc
-    ((hregs1 .x3 (by decide)).trans hgp) hu5 ans ((hmem1 _).trans hm0) ((hmem1 _).trans hm8) ((hmem1 _).trans hm16)
-  refine ⟨t, Steps.of_eq (hst1.trans st2) rfl rfl, ?_, v0, v1, v2, ?_, fun a => (hmem2 a).trans (hmem1 a)⟩
-  · rw [tp, hregs1 .x1 (by decide)]
-  · exact (hregs1.trans hregs2 (fun _ h => h) (fun _ h => h)).mono (by decide)
+  obtain ⟨t, st, p, v0, v1, v2, hr, hm⟩ := houtCore_spec hcode s hpc hgp 9 h5 ans hm0 hm8 hm16
+  have h9 : (BitVec.ofNat 64 9).toNat % 64 = 9 := rfl
+  have h55 : (0#64 - BitVec.ofNat 64 9).toNat % 64 = 55 := rfl
+  refine ⟨t, st, p, v0, ?_, ?_, hr, hm⟩
+  · rw [v1, h9, h55]
+  · rw [v2, h9]
+    apply BitVec.eq_of_toNat_eq
+    have hrem : (rv64_remu (ans.extractLsb' 128 64) 135#64).toNat < 135 := by
+      rw [rv64_remu_toNat _ _ (by decide)]; exact Nat.mod_lt _ (by decide)
+    rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]; simp; omega
 
 /-! ### 2. `hout_nodem` (13 insns: `li t0, 8` + 11 shared body + `ret`) -/
 
@@ -2494,10 +2484,10 @@ theorem runChain_spec {image : Image} {base : Word}
   (runChain_spec_safe hcode s hpc hx3 kind layer idx1 idx2 word1 start steps useStep1 nd hbound ha0 ha1 ha2 ha3 ha4 ha5 ha6 ha7).toSimRun
 
 
-private def dm128Init : List (BitVec 32) := (CODE_divmod_128_64V.take 13).take 3
-private def dm128Pre  : List (BitVec 32) := ((CODE_divmod_128_64V.take 13).drop 3).take 5
-private def dm128Sub  : List (BitVec 32) := ((CODE_divmod_128_64V.take 13).drop 8).take 2
-private def dm128Tail : List (BitVec 32) := ((CODE_divmod_128_64V.take 13).drop 10).take 2
+private def dm128Init : List (BitVec 32) := (CODE_divmod_128_64V.take 12).take 3
+private def dm128Pre  : List (BitVec 32) := ((CODE_divmod_128_64V.take 12).drop 3).take 5
+private def dm128Sub  : List (BitVec 32) := ((CODE_divmod_128_64V.take 12).drop 8).take 2
+private def dm128Tail : List (BitVec 32) := ((CODE_divmod_128_64V.take 12).drop 10).take 2
 private def dm128Fin  : List (BitVec 32) := ((CODE_divmod_128_64V.take 13).drop 12).take 1
 
 shrincs_block dm128InitSym := symRun {} dm128Init 0x1000#64 8
@@ -2527,7 +2517,7 @@ private theorem dm128MemTail  : dm128TailSym.res.st.mem = [] := rfl
 private theorem dm128MemFin   : dm128FinSym.res.st.mem  = [] := rfl
 
 private theorem dm128_loop {image : Image} {base : Word}
-    (hcode : CodeAt image base (CODE_divmod_128_64V.take 13)) (d : Nat) (hd0 : 0 < d) (hd63 : d < 2 ^ 63) :
+    (hcode : CodeAt image base (CODE_divmod_128_64V.take 12)) (d : Nat) (hd0 : 0 < d) (hd63 : d < 2 ^ 63) :
     ∀ (rem : Nat) (_hrem63 : rem ≤ 63) (r q hiB : Nat) (s : MachineState),
       r < d → q < 2 ^ (63 - rem) → hiB < 2 ^ (rem + 1) →
       s.pc = base + BitVec.ofNat 64 (4 * 3) →
@@ -2844,17 +2834,17 @@ private theorem dm128_loop {image : Image} {base : Word}
       fun a => by rw [hmemT, SymState.memEq_of_nil dm128MemTail, hmem10, hmem1]⟩
 
 theorem divmod128_64_specI {image : Image} {base : Word}
-    (hcode : CodeAt image base (CODE_divmod_128_64V.take 13)) (s : MachineState) (hpc : s.pc = base)
+    (hcode : CodeAt image base (CODE_divmod_128_64V.take 12)) (s : MachineState) (hpc : s.pc = base)
     (lo hi : Word) (d : Nat) (hd0 : 0 < d) (hd63 : d < 2 ^ 63)
     (ha0 : s.getReg .x10 = lo) (ha1 : s.getReg .x11 = hi) (ha2 : s.getReg .x12 = BitVec.ofNat 64 d) :
     let V : Nat := lo.toNat + hi.toNat * 2 ^ 64
     ∃ t : MachineState, ∃ k cyc : Nat,
-      k ≤ 580 ∧ cyc ≤ 586 ∧
+      k ≤ 579 ∧ cyc ≤ 585 ∧
       Steps image s k cyc t ∧
-      t.pc = base + BitVec.ofNat 64 (4 * 13) ∧
+      t.pc = base + BitVec.ofNat 64 (4 * 12) ∧
       t.getReg .x10 = BitVec.ofNat 64 ((V / d) % 2 ^ 64) ∧
       t.getReg .x11 = BitVec.ofNat 64 ((V / d) / 2 ^ 64) ∧
-      t.getReg .x12 = BitVec.ofNat 64 (V % d) ∧
+      t.getReg .x5 = BitVec.ofNat 64 (V % d) ∧
       RegsPreserved divmod128Clob s t ∧
       (∀ a, t.getMem a = s.getMem a) := by
   intro V
@@ -2905,27 +2895,19 @@ theorem divmod128_64_specI {image : Image} {base : Word}
   have hqHi : (V / d) / 2 ^ 64 = hi.toNat / d := by
     rw [hVdiv, Nat.add_comm ((hi.toNat / d) * 2 ^ 64), Nat.add_mul_div_right _ _ (by positivity),
       Nat.div_eq_of_lt hval_lt, Nat.zero_add]
-  have hsubF : CodeAt image (base + BitVec.ofNat 64 (4 * 12)) dm128Fin := by
-    simpa [dm128Fin] using CodeAt.sub hcode 12 1 (by decide)
-  have hstF := symRun_reloc dm128FinSym dm128IndepFin hsubF u2 hu2pc
-    (by simp [Result.obligs, dm128FinSym.res, Oblig.all])
-  set u3 := dm128FinSym.res.st.toState u2 _ with hu3
-  have hu3pc : u3.pc = base + BitVec.ofNat 64 (4 * 13) := by
-    simp only [hu3, SymState.toState_pc, dm128FinSym.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
-  have hregF := SymState.regsPreserved dm128PresFin u2 (dm128FinSym.res.pc.eval u2 + ((base + BitVec.ofNat 64 (4 * 12)) - 0x1000#64))
-  have hregAll : RegsPreserved divmod128Clob s u3 :=
-    hreg1.trans ((hregL.mono (by decide)).trans hregF (fun _ h => h) (fun _ h => h)) (fun _ h => h) (fun _ h => h)
+  have hregAll : RegsPreserved divmod128Clob s u2 :=
+    hreg1.trans (hregL.mono (by decide)) (fun _ h => h) (fun _ h => h)
   have hu2_11 : u2.getReg .x11 = BitVec.ofNat 64 (hi.toNat / d) := (hregL .x11 (by decide)).trans hu1_11
-  refine ⟨u3, dm128InitSym.res.steps + kL + dm128FinSym.res.steps,
-    dm128InitSym.res.cycles + cycL + dm128FinSym.res.cycles,
-    by simp [dm128InitSym.res, dm128FinSym.res]; omega,
-    by simp [dm128InitSym.res, dm128FinSym.res]; omega,
-    Steps.of_eq (hstI.trans (hstL.trans hstF)) (by omega) (by omega),
-    hu3pc, ?_, ?_, ?_, hregAll, ?_⟩
-  · rw [show u3.getReg .x10 = u2.getReg .x10 by simp [hu3, dm128FinSym.res, RegFile.get, E.eval], hu2_10, hqLo]; simp
-  · rw [show u3.getReg .x11 = u2.getReg .x11 by simp [hu3, dm128FinSym.res, RegFile.get, E.eval], hu2_11, hqHi]
-  · rw [show u3.getReg .x12 = u2.getReg .x5 by simp [hu3, dm128FinSym.res, RegFile.get, E.eval], hu2_5, hVmod]
-  · intro a; rw [SymState.memEq_of_nil dm128MemFin, hmemL, hmem1]
+  refine ⟨u2, dm128InitSym.res.steps + kL,
+    dm128InitSym.res.cycles + cycL,
+    by simp [dm128InitSym.res]; omega,
+    by simp [dm128InitSym.res]; omega,
+    Steps.of_eq (hstI.trans hstL) (by omega) (by omega),
+    hu2pc, ?_, ?_, ?_, hregAll, ?_⟩
+  · rw [hu2_10, hqLo]; simp
+  · rw [hu2_11, hqHi]
+  · rw [hu2_5, hVmod]
+  · intro a; rw [hmemL, hmem1]
 
 /-! ### Wave 2 Verify helpers: `houtCore_merkle`, `houtNodeRem`, `hash64CopyZero`, `vfMuladd128` -/
 
@@ -3233,7 +3215,7 @@ end VerifyV
 abbrev houtCore_chain_specV := @VerifyV.houtCore_chain_spec
 abbrev houtCore_merkle_specV := @VerifyV.houtCore_merkle_spec
 abbrev houtNodeRem_specV := @VerifyV.houtNodeRem_specV
-abbrev houtNodeChain_specV := @VerifyV.houtNodeChain_spec
+abbrev houtCore_leaf_specV := @VerifyV.houtCore_leaf_spec
 abbrev houtNodeM_specV := @VerifyV.houtNodeM_spec
 abbrev hashMergeN_specV := @VerifyV.hashMergeN_specV
 abbrev hashMergeN_specV_full := @VerifyV.hashMergeN_specV_full

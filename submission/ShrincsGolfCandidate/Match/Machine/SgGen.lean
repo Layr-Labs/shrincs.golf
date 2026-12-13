@@ -2,8 +2,6 @@ import ShrincsGolfCandidate.Match.Machine.ImgSign
 import ShrincsGolfCandidate.Match.Machine.DataBoot
 import ShrincsGolfCandidate.Match.Machine.Dig
 
-set_option Elab.async false
-
 /-!
 # Relocatable Sign Search-Table Generator & Full Table Boot (`SgGen.lean`)
 
@@ -158,54 +156,15 @@ theorem hdrWords_eq : ∀ t < 7, ∀ j < 4,
 theorem hdrZero_eq : ∀ t < 7, ∀ j < 4,
     msWordRaw (80 * t + 4 + j) = 0#64 := by decide +kernel
 
-private theorem check_rowWords_eq_0 : ∀ r < 9, ∀ j < 8,
-    (if r < treeH 0 then (rowWords 0 (r + 1)).getD j 0 else 0#64) =
-      msWordRaw (80 * 0 + 8 * (r + 1) + j) := by decide +kernel
-private theorem check_rowWords_eq_1 : ∀ r < 9, ∀ j < 8,
-    (if r < treeH 1 then (rowWords 1 (r + 1)).getD j 0 else 0#64) =
-      msWordRaw (80 * 1 + 8 * (r + 1) + j) := by decide +kernel
-private theorem check_rowWords_eq_2 : ∀ r < 9, ∀ j < 8,
-    (if r < treeH 2 then (rowWords 2 (r + 1)).getD j 0 else 0#64) =
-      msWordRaw (80 * 2 + 8 * (r + 1) + j) := by decide +kernel
-private theorem check_rowWords_eq_3 : ∀ r < 9, ∀ j < 8,
-    (if r < treeH 3 then (rowWords 3 (r + 1)).getD j 0 else 0#64) =
-      msWordRaw (80 * 3 + 8 * (r + 1) + j) := by decide +kernel
-private theorem check_rowWords_eq_4 : ∀ r < 9, ∀ j < 8,
-    (if r < treeH 4 then (rowWords 4 (r + 1)).getD j 0 else 0#64) =
-      msWordRaw (80 * 4 + 8 * (r + 1) + j) := by decide +kernel
-private theorem check_rowWords_eq_5 : ∀ r < 9, ∀ j < 8,
-    (if r < treeH 5 then (rowWords 5 (r + 1)).getD j 0 else 0#64) =
-      msWordRaw (80 * 5 + 8 * (r + 1) + j) := by decide +kernel
-private theorem check_rowWords_eq_6 : ∀ r < 9, ∀ j < 8,
-    (if r < treeH 6 then (rowWords 6 (r + 1)).getD j 0 else 0#64) =
-      msWordRaw (80 * 6 + 8 * (r + 1) + j) := by decide +kernel
-
 theorem rowWords_eq : ∀ t < 7, ∀ r < 9, ∀ j < 8,
     (if r < treeH t then (rowWords t (r + 1)).getD j 0 else 0#64) =
-      msWordRaw (80 * t + 8 * (r + 1) + j) := by
-  intro t h
-  interval_cases t
-  · exact check_rowWords_eq_0
-  · exact check_rowWords_eq_1
-  · exact check_rowWords_eq_2
-  · exact check_rowWords_eq_3
-  · exact check_rowWords_eq_4
-  · exact check_rowWords_eq_5
-  · exact check_rowWords_eq_6
+      msWordRaw (80 * t + 8 * (r + 1) + j) := by decide +kernel
 
-private theorem bytes_get (a b : List (BitVec 8)) (off count : Nat)
-    (he : (a.drop off).take count = b.take count) (i : Nat) (hi : i < count) :
-    a.getD (off + i) 0#8 = b.getD i 0#8 := by
-  have h := congrArg (fun z => z[i]?) he
-  simp only [List.getElem?_take, if_pos hi, List.getElem?_drop] at h
-  rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, h]
-
-private theorem sgData_ms_all : ∀ i < 138, sgData.getD i 0#8 = msParams.getD i 0#8 := by
-  simpa only [Nat.zero_add] using bytes_get sgData msParams 0 138 (by decide +kernel)
+private theorem sgData_ms_all : ∀ i < 138, sgData.getD i 0#8 = msParams.getD i 0#8 := by decide +kernel
 private theorem sgData_ms {i : Nat} (hi : i < 138) : sgData.getD i 0#8 = msParams.getD i 0#8 := sgData_ms_all i hi
 
-private theorem sgData_mt_all : ∀ i < 142, sgData.getD (138 + i) 0#8 = mtPacked.getD i 0#8 := bytes_get sgData mtPacked 138 142 (by decide +kernel)
-private theorem sgData_vf_all : ∀ i < 375, sgData.getD (280 + i) 0#8 = vfData.getD i 0#8 := bytes_get sgData vfData 280 375 (by decide +kernel)
+private theorem sgData_mt_all : ∀ i < 142, sgData.getD (138 + i) 0#8 = mtPacked.getD i 0#8 := by decide +kernel
+private theorem sgData_vf_all : ∀ i < 377, sgData.getD (280 + i) 0#8 = vfData.getD i 0#8 := by decide +kernel
 
 /-! ### Relocatable code definitions (`96w` `sgGenCore`, `3w` `sgMtPrep`, `156w` `sgBootBody`) -/
 
@@ -1398,7 +1357,7 @@ theorem run_boot_body_psteps {img : Image} {P : Word → Prop} {R : Word}
       ((u2p .x2 (by decide)).trans u1_2) u2_6 rfl ((u2p .x17 (by decide)).trans u1_17) rfl
       (fun i hi => by rw [show 0xfffdea + i = 0xfffd60 + (138 + i) by omega, u2_leb _ (by omega), sgData_mt_all i hi])
   have p3' : u3.pc = R + 492#64 := p3.trans (NibbleTail.pc_add_const R 396#64 96#64 492#64 (by decide))
-  have u3_leb : ∀ i < 375, u3.getByte (BitVec.ofNat 64 (0xfffe78 + i)) = vfData.getD i 0#8 := fun i hi => by
+  have u3_leb : ∀ i < 377, u3.getByte (BitVec.ofNat 64 (0xfffe78 + i)) = vfData.getD i 0#8 := fun i hi => by
     unfold MachineState.getByte
     rw [hm3 _ (.inr (.inr (by rw [alignToDword_toNat, bv_ofNat_toNat_of_lt (by omega)]; omega)))]
     have hb := u2_leb (280 + i) (by omega)
@@ -1409,15 +1368,15 @@ theorem run_boot_body_psteps {img : Image} {P : Word → Prop} {R : Word}
       0xfffe78 (by decide) (by decide) u3 p3' u3_10 u3_6 u3_4 u3_29 (fun i hi => u3_leb i (by omega))
   have p4' : u4.pc = R + 568#64 := p4.trans (NibbleTail.pc_add_const R 492#64 76#64 568#64 (by decide))
   have u4_4 : u4.getReg .x4 = 0x1000000#64 := (hreg4 .x4 (by decide)).trans u3_4
-  have u4_src : ∀ j < 120, u4.getByte (BitVec.ofNat 64 (0xffff77 + j)) = NibbleTail.lzData j := fun j hj => by
+  have u4_src : ∀ j < 120, u4.getByte (BitVec.ofNat 64 (0xffff79 + j)) = NibbleTail.lzData j := fun j hj => by
     unfold MachineState.getByte
     rw [hm4 _ (.inr (by rw [alignToDword_toNat, bv_ofNat_toNat_of_lt (by omega)]; omega))]
-    have hb := u3_leb (255 + j) (by omega)
-    rw [show 0xfffe78 + (255 + j) = 0xffff77 + j by omega] at hb
+    have hb := u3_leb (257 + j) (by omega)
+    rw [show 0xfffe78 + (257 + j) = 0xffff79 + j by omega] at hb
     exact hb
   obtain ⟨t, st5, p5, hreg5, hro, hm5⟩ :=
     NibbleTail.run_vf_psteps hntC (NibbleTail.hP_sub (k := 142) (m := 14) hP (by decide))
-      0xffff77 (by decide) (by decide) u4 p4' u4_10 u4_6 u4_4 u4_src (NibbleTail.roPreBytes_of_words hdw)
+      0xffff79 (by decide) (by decide) u4 p4' u4_10 u4_6 u4_4 u4_src (NibbleTail.roPreBytes_of_words hdw)
   have hkeep3 : ∀ a : Word, a.toNat < 0xfffa70 → t.getMem a = u3.getMem a := fun a ha =>
     (hm5 a (by omega)).trans (hm4 a (.inl ha))
   refine ⟨t, _, _, by simp [symMtPrep.res]; omega, by simp [symMtPrep.res]; omega,

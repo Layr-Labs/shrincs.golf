@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.Match.Machine.USearch
 
 namespace ShrincsGolf.Challenge
 
-def submission : ShrincsGolf.Submission := ShrincsGolfCandidate.S2769.Draft.wave2Submission69
+def submission : ShrincsGolf.Submission := ShrincsGolfCandidate.S2769.Draft.emuSubmission69Full
 
 theorem signature_bytes : submission.sizes.signature = 2756 := rfl
 
@@ -13,7 +13,7 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 20041 := by decide +kernel
+    (submission.image .verify).byteSize = 18599 := by decide +kernel
 
 theorem certificate : ShrincsGolf.Certificate submission 551200 :=
   ShrincsGolfCandidate.S2769.Draft.certificate_of_open ShrincsGolfCandidate.S2769.Machine.Sr.UO.msU

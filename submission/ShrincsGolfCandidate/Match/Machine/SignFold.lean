@@ -453,7 +453,7 @@ private theorem hdr_layer (K l lf c : Nat) : ((packHdr0 0 K l lf c 0 0 >>> 12) &
 
 private theorem rf_head {image : Image} {b : Word} (hc : CodeAt image b CODE_fold) (s : MachineState) (l lf c : Nat) (hl : l < 4) (hcL : c < 32) (hpc : s.pc = b)
     (h13 : s.getReg .x13 = packHdr0 0 KIND_F_HT l lf c 0 0) :
-    ∃ u, Steps image s 5 5 u ∧ u.pc = b + BitVec.ofNat 64 (4 * if c < foldA l then 52 else 5) ∧ RegsPreserved [.x5, .x6, .x7] s u ∧ (∀ a, u.getMem a = s.getMem a) ∧
+    ∃ u, Steps image s 5 5 u ∧ u.pc = b + BitVec.ofNat 64 (4 * if c < foldA l then 51 else 5) ∧ RegsPreserved [.x5, .x6, .x7] s u ∧ (∀ a, u.getMem a = s.getMem a) ∧
       u.getReg .x5 = BitVec.ofNat 64 c ∧ u.getReg .x6 = BitVec.ofNat 64 (l % 2) ∧ u.getReg .x7 = BitVec.ofNat 64 (foldA l) := by
   have hN := foNat l hl
   have hst := symRun_reloc rfHeadS (by rfl) (show CodeAt image b rfHead by simpa [rfHead] using CodeAt.sub hc 0 5 (by decide)) s hpc (by simp [Result.obligs, rfHeadS.res, Oblig.all])
@@ -553,10 +553,12 @@ theorem runFoldHigh_of {image : Image} {b rc : Word} (hF : Layout image b rc) : 
   have hmw : MemEqOutside foldRng s w := fun a ha => by rw [hwm, hmv a ha]
   by_cases h0 : n = 0
   · subst h0
-    have hwpc : w.pc = b + BitVec.ofNat 64 (4 * 51) := by
+    have hwpc0 : w.pc = b + 0xfffffffffffffcdc#64 := by
       simp only [hw, SymState.toState_pc, rfBeqS.res, E.eval, hsv .x16 (by decide), ha.n, CmpOp.eval, beq_self_eq_true, ↓reduceIte]
       exact bv_reloc_off b _ _ _ rfl
-    refine (SimRun.of_steps_val x (((hst1.trans hst2).trans hst3).trans (Steps.of_ret hF.fold 51 rfl w hwpc))).conseq (by simp only [rfBeqS.res]; omega) ?_
+    have hwpc : w.pc = (b + 0xfffffffffffffcdc#64) + BitVec.ofNat 64 (4 * 0) := by
+      rw [hwpc0, BitVec.add_assoc]; rfl
+    refine (SimRun.of_steps_val x (((hst1.trans hst2).trans hst3).trans (Steps.of_ret hF.ret 0 rfl w hwpc))).conseq (by simp only [rfBeqS.res]; omega) ?_
     rintro t y k' ⟨rfl, rfl, rfl⟩ _
     refine ⟨⟨?_, ?_, ?_⟩, fun p hp => PB.frame (hvb p hp) fun d _ => by rw [MachineState.getMem_setPC, hwm], ⟨?_, fun r hr => ?_, fun a ha => ?_⟩, ?_⟩
     · rw [MachineState.getReg_setPC, hsw .x10 (by decide)]; exact ha.node.1
@@ -662,12 +664,12 @@ theorem runFoldLow_of {image : Image} {b rc : Word} (h : Layout image b rc) : Lo
   have hN := foNat l hl
   obtain ⟨u, hst1, hupc, hur, hum, -, -, -⟩ := rf_head h.fold s l lf c hl (by omega) hpc ha.hdr
   rw [if_pos hcA] at hupc
-  have fetchJ : fetch image u = some (.base (.JAL .x0 2092240#21)) := by
-    rw [CodeAt.fetch_at h.fold 52 0xcd1fe06f#32 rfl u hupc]; rfl
-  let z := u.setPC (u.pc + signExtend21 2092240#21)
+  have fetchJ : fetch image u = some (.base (.JAL .x0 2092244#21)) := by
+    rw [CodeAt.fetch_at h.fold 51 0xcd5fe06f#32 rfl u hupc]; rfl
+  let z := u.setPC (u.pc + signExtend21 2092244#21)
   have hj : Steps image u 1 1 z := (SafeSteps.of_jal fetchJ).toSteps
   have zpc : z.pc = rc := by
-    change u.pc + signExtend21 2092240#21 = rc
+    change u.pc + signExtend21 2092244#21 = rc
     rw [hupc,h.adj,BitVec.add_assoc]; rfl
   have zr : RegsPreserved [.x5, .x6, .x7] s z := fun r h => (MachineState.getReg_setPC ..).trans (hur r h)
   have zm : ∀ a, z.getMem a = s.getMem a := fun a => (MachineState.getMem_setPC ..).trans (hum a)

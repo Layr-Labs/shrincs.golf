@@ -96,7 +96,7 @@ def MsUFSpecNat : Prop :=
 /-! ### `FoldAt`, `runFoldLow`, `runFoldHigh`, `foldBuf`, `fieldAt` on `emuSignImage` -/
 
 theorem foldAt_nat : SharedSign.Layout emuSignImage NAT_PC_run_fold NAT_PC_run_chain :=
-  ⟨codeAt_NAT_run_fold, by decide, codeAt_NAT_run_chain, codeAt_NAT_worker⟩
+  ⟨codeAt_NAT_run_fold, by decide, codeAt_NAT_run_chain, codeAt_NAT_worker, codeAt_NAT_fold_ret⟩
 
 theorem runFoldLow_nat : SharedSign.Low emuSignImage NAT_PC_run_fold :=
   SharedSign.runFoldLow_of foldAt_nat

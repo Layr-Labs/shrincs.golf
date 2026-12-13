@@ -94,7 +94,7 @@ def MsUFSpecNat : Prop :=
 /-! ### `FoldAt`, `runFoldLow`, `runFoldHigh`, `foldBuf`, `fieldAt` on `emuSignImage` -/
 
 theorem foldAt_nat : FoldAt emuSignImage NAT_PC_run_fold NAT_PC_run_chain :=
-  ⟨codeAt_NAT_run_fold, ⟨0xaa9fe06f#32, _, by
+  ⟨codeAt_NAT_run_fold, ⟨0xaadfe06f#32, _, by
     rw [show NAT_PC_run_fold + 0x13c#64 = NAT_PC_fold_go from by decide]
     simpa only [NAT_CODE_fold_go] using codeAt_NAT_fold_go, rfl, by decide⟩, codeAt_NAT_run_chain⟩
 

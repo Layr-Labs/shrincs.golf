@@ -697,16 +697,16 @@ theorem nodes_run {o : Own} (ok : o.Ok) {d : Nat} {ends : List Node} (hpc : s.pc
     exact ⟨hl, by simpa using h1, h3, h4⟩
 
 bbo_block glJump 115 1
-shrincs_block glTest := symRun {} ((NAT_CODE_sg_sm.drop 229).take 3) 0x36f8#64 40
-shrincs_block glRead := symRun {} ((NAT_CODE_sg_sm.drop 232).take 10) 0x3704#64 40
+shrincs_block glTest := symRun {} ((NAT_CODE_sg_sm.drop 224).take 3) 0x36e0#64 40
+shrincs_block glRead := symRun {} ((NAT_CODE_sg_sm.drop 227).take 10) 0x36ec#64 40
 
 theorem gl_dispatch {r bc x : Nat} (hpc : s.pc = pcO 115) (hr : r < 14)
     (h8 : s.getReg .x8 = BitVec.ofNat 64 r) (h23 : s.getReg .x23 = BitVec.ofNat 64 bc)
     (h24 : s.getReg .x24 = BitVec.ofNat 64 x) :
-    ∃ t, Steps emuSignImage s 4 4 t ∧ t.pc = (if 2 ≤ r then 0x3704#64 else pcO 116) ∧
+    ∃ t, Steps emuSignImage s 4 4 t ∧ t.pc = (if 2 ≤ r then 0x36ec#64 else pcO 116) ∧
       t.getReg .x5 = BitVec.ofNat 64 (bc + x) ∧ Fr callerClob [] s t := by
   have st := blk glJump (by decide) hpc trivial
-  have st' := symRun_sound glTest (CodeAt.sub codeAt_NAT_sg_sm 229 3 (by decide)) _ (show (glJump.res.toState s).pc = _ from rfl) trivial
+  have st' := symRun_sound glTest (CodeAt.sub codeAt_NAT_sg_sm 224 3 (by decide)) _ (show (glJump.res.toState s).pc = _ from rfl) trivial
   refine ⟨_, st.trans st', ?_, ?_, (frR (r := glJump.res) rfl rfl _).trans (frR rfl rfl _)⟩
   · ev [glTest.res, glJump.res, h8]
     clear * - hr; revert r; decide +kernel
@@ -772,8 +772,7 @@ theorem gl_loop {r ow L pos src bc : Nat} {tops : List (Node × Node)} (hpc : s.
       intro a ha r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> right <;> simp only <;> omega
     obtain ⟨v, sv, pv, v5, fv⟩ := gl_dispatch hupc (by omega) ((hf.1 _ (by decide)).trans h8) ((hf.1 _ (by decide)).trans h23) hu24
     rw [if_neg (by omega)] at pv
-    -- glTest branches directly to the early-round merge.
-    have fw := fv
+    have fw : Fr callerClob [] u v := fv
     have hm' := hm.trans (fw.weaken (cl' := callerClob) (fun _ h => h) (by simp [Sub])).2
     obtain ⟨t1, sa, p1, ra1, a1, b1, c1, d1, fa⟩ := glA_run (s := v) pv (by omega) (by omega)
       ((fw.1 _ (by decide)).trans ((hf.1 _ (by decide)).trans h8)) ((fw.1 _ (by decide)).trans ((hf.1 _ (by decide)).trans h18))
@@ -817,7 +816,7 @@ theorem lookup_run {r ow bc x : Nat} {n : Node} (hr : r < 14) (hm : 2 ≤ r) (ho
   have u9 := (fu.1 _ (by decide)).trans h9
   unfold smLane at mem
   have a := mem.frame fu.2 (by omega) (by simp)
-  have st := symRun_sound glRead (CodeAt.sub codeAt_NAT_sg_sm 232 10 (by decide)) u pu (by
+  have st := symRun_sound glRead (CodeAt.sub codeAt_NAT_sg_sm 227 10 (by decide)) u pu (by
     ev [glRead.res, u5, u9, shr_nat 6 (show ow < 2^64 by omega), shl_nat, bv_ofNat_add]
     refine ⟨?_,?_,?_⟩ <;> exact av8 (by omega) (by omega))
   refine ⟨_, su.trans st, rfl, ⟨?_,?_,?_⟩, fu.trans (frR rfl rfl _)⟩

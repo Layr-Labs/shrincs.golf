@@ -22,7 +22,7 @@ namespace ShrincsGolfCandidate.S2769.Draft
 open ShrincsGolf ShrincsGolf.Riscv
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Top ShrincsGolfCandidate.S2769.SearchP ShrincsGolfCandidate.S2769.Machine
 
-/-- Combined Wave 2 images: VM v2.5 Keygen + Hybrid VM v2.5d Sign (`13,501 B`) + Golfed Native Verify (`5,341 B`) = `21,793 B`. -/
+/-- Combined Wave 2 images: VM v2.5 Keygen (`3,110 B`) + Hybrid VM v2.5d Sign (`13,553 B`) + Golfed Native Verify (`5,343 B`) = `22,006 B`. -/
 def wave2Images69 : Program → Image
   | .keygen => Vm.emuKeygenImage
   | .sign   => SgVm.emuSignImage

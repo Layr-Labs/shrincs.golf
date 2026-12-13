@@ -108,14 +108,14 @@ theorem runR (s : MachineState) (hpc : s.pc = 0x2ee8#64) (r : Nat) (hr : r < 15)
 /-- The number of owners: `s5 = nOwners U r`, `s7 = log2` of the bytes per owner, `s4 = 0`. -/
 theorem runN (s : MachineState) (hpc : s.pc = 0x2f14#64) (p : HTPos) (r : Nat) (hr : r < 15) (h22 : s.getReg .x22 = BitVec.ofNat 64 r)
     (hu : s.getMem (ADDR_UINIT + 8#64) = BitVec.ofNat 64 p.uLog) :
-    ∃ t k, k ≤ 15 ∧ Steps emuSignImage s k k t ∧ t.pc = 0x3578#64 ∧ t.getReg .x21 = BitVec.ofNat 64 (nOwners p.U r) ∧
+    ∃ t k, k ≤ 15 ∧ Steps emuSignImage s k k t ∧ t.pc = 0x2a74#64 ∧ t.getReg .x21 = BitVec.ofNat 64 (nOwners p.U r) ∧
       t.getReg .x23 = BitVec.ofNat 64 6 ∧ RegsPreserved [.x5, .x20, .x21, .x23] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have tr : ∀ {a b c : MachineState}, RegsPreserved [.x5, .x20, .x21, .x23] a b → RegsPreserved [.x5, .x20, .x21, .x23] b c →
     RegsPreserved [.x5, .x20, .x21, .x23] a c := fun h1 h2 => h1.trans h2 (fun _ h => h) (fun _ h => h)
   -- the last instruction, from 0x2f48
   have fin : ∀ (u : MachineState) (k : Nat), k ≤ 14 → Steps emuSignImage s k k u → u.pc = 0x2f48#64 → u.getReg .x21 = BitVec.ofNat 64 (nOwners p.U r) →
       u.getReg .x23 = BitVec.ofNat 64 6 → RegsPreserved [.x5, .x20, .x21, .x23] s u → (∀ a, u.getMem a = s.getMem a) →
-      ∃ t k, k ≤ 15 ∧ Steps emuSignImage s k k t ∧ t.pc = 0x3578#64 ∧ t.getReg .x21 = BitVec.ofNat 64 (nOwners p.U r) ∧
+      ∃ t k, k ≤ 15 ∧ Steps emuSignImage s k k t ∧ t.pc = 0x2a74#64 ∧ t.getReg .x21 = BitVec.ofNat 64 (nOwners p.U r) ∧
       t.getReg .x23 = BitVec.ofNat 64 6 ∧ RegsPreserved [.x5, .x20, .x21, .x23] s t ∧ ∀ a, t.getMem a = s.getMem a :=
     fun u k hk hs hp h1 h2 hr hm => ⟨_, k + 1, by omega, hs.trans (symRun_sound bN6 (bsAt 38 1 (by decide)) u hp trivial), rfl, h1, h2,
       tr hr (SymState.regsPreserved rfl u _), hm⟩
@@ -171,7 +171,7 @@ theorem runN (s : MachineState) (hpc : s.pc = 0x2f14#64) (p : HTPos) (r : Nat) (
 /-- From the head of a round to the row pass. -/
 theorem roundPre (s : MachineState) (hpc : s.pc = 0x2ee8#64) (gd : GoodDigest) (r : Nat) (hr : r < 15) (h22 : s.getReg .x22 = BitVec.ofNat 64 r)
     (hro : RodataAt s) (hgd : DigestInMem s gd) :
-    ∃ t k y, k ≤ 330 ∧ y ≤ 330 ∧ Steps emuSignImage s k y t ∧ t.pc = 0x3578#64 ∧ t.getReg .x18 = BitVec.ofNat 64 (gd.owner r) ∧
+    ∃ t k y, k ≤ 330 ∧ y ≤ 330 ∧ Steps emuSignImage s k y t ∧ t.pc = 0x2a74#64 ∧ t.getReg .x18 = BitVec.ofNat 64 (gd.owner r) ∧
       t.getReg .x19 = BitVec.ofNat 64 (gd.ch.leaf r) ∧ t.getReg .x21 = BitVec.ofNat 64 (nOwners gd.pos.U r) ∧
       t.getReg .x23 = BitVec.ofNat 64 6 ∧ FDigs t r (gd.ch.digits r) ∧
       RegsPreserved (callerClob ++ [.x18, .x19, .x20, .x21, .x23]) s t ∧ MemEqOutside [(0x1240, 0x1260)] s t := by

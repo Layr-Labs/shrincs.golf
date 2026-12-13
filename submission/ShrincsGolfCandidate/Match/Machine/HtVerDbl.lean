@@ -18,25 +18,25 @@ open ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
-/-- A piece of the inlined doubled-leaf tail (`CODE_ht_verify[127..138]`, 12 words). -/
+/-- A piece of the inlined doubled-leaf tail (`CODE_ht_verify[127..137]`, 11 words). -/
 def dsl (i n : Nat) : List (BitVec 32) := (CODE_ht_verify.drop (127 + i)).take n
 abbrev dpc (i : Nat) : Word := BitVec.ofNat 64 (VF_PC_ht_verify.toNat + 4 * (127 + i))
 
 private theorem dpc_eq (i : Nat) : dpc i = VF_PC_ht_verify + BitVec.ofNat 64 (4 * (127 + i)) := by
   simpa only [dpc, BitVec.ofNat_toNat, BitVec.setWidth_eq] using (bv_ofNat_add VF_PC_ht_verify.toNat (4 * (127 + i))).symm
 
-theorem code_dsl (i n : Nat) (h : i + n ≤ 12) : CodeAt verifyImage (dpc i) (dsl i n) := by
-  have hlen : CODE_ht_verify.length = 185 := by decide +kernel
+theorem code_dsl (i n : Nat) (h : i + n ≤ 11) : CodeAt verifyImage (dpc i) (dsl i n) := by
+  have hlen : CODE_ht_verify.length = 184 := by decide +kernel
   have h1 := CodeAt.sub codeAt_VF_ht_verify (127 + i) n (by omega)
   simpa only [dsl, dpc_eq] using h1
 
 /-- One straight piece of the inlined doubled-leaf tail. -/
-theorem dstp {r : Result} {i n : Nat} (hr : symRun { noAlias := true } (dsl i n) (dpc i) 60 = some r) (h : i + n ≤ 12) (s : MachineState)
+theorem dstp {r : Result} {i n : Nat} (hr : symRun { noAlias := true } (dsl i n) (dpc i) 60 = some r) (h : i + n ≤ 11) (s : MachineState)
     (hpc : s.pc = dpc i) (ho : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s) := symRun_sound hr (code_dsl i n h) s hpc ho
 
 shrincs_block d_pre    := symRun { noAlias := true } (dsl 0 6) (dpc 0) 60
 shrincs_block d_hm     := symRun { noAlias := true } (dsl 6 1) (dpc 6) 60
-shrincs_block d_mask   := symRun { noAlias := true } (dsl 7 5) (dpc 7) 60
+shrincs_block d_mask   := symRun { noAlias := true } (dsl 7 4) (dpc 7) 60
 shrincs_block radCheck := symRun { noAlias := true } (sl 57 3) (pcv 57) 60
 
 /-! ### Values -/
@@ -137,14 +137,14 @@ private theorem leaf9 {l : Nat} (hd : DBL l = true) (a : BitVec 256) :
 
 /-! ### The leaf (unconditional doubled tail) -/
 
-/-- The inlined doubled-leaf tail (`CODE_ht_verify[127..138]`), entered at `dpc 0 = pcv 127`
+/-- The inlined doubled-leaf tail (`CODE_ht_verify[127..137]`), entered at `dpc 0 = pcv 127`
     with the leaf hash answer at `ADDR_HOUT` and `x22 = (l <<< 12) ||| (lf <<< 16)`. -/
 theorem leaf_stub {s : MachineState} {l tree lf : Nat} {a : BitVec 256} (hl : l < 4) (hlf : lf < 1024)
     (hpc : s.pc = dpc 0) (hgp : s.getReg .x3 = 0x1000#64)
     (h18 : s.getReg .x18 = BitVec.ofNat 64 tree)
     (h22 : s.getReg .x22 = (BitVec.ofNat 64 l <<< 12) ||| (BitVec.ofNat 64 lf <<< 16))
     (hA : HoutAt s a) :
-    SimRun verifyImage s (leafFinM l tree lf a) 55 (fun t nd c => t.pc = pcv 139 ∧ NodeRegs t .x10 .x11 .x12 nd ∧ InLeaf l nd ∧
+    SimRun verifyImage s (leafFinM l tree lf a) 55 (fun t nd c => t.pc = pcv 138 ∧ NodeRegs t .x10 .x11 .x12 nd ∧ InLeaf l nd ∧
       RegsPreserved chClob s t ∧ MemEqOutside chRng s t ∧ Cost c (20 + 36 * dblN l) (dblN l)) := by
   have hid : ∀ r ∈ chClob, r ∈ chClob := fun _ h => h
   have hd : DBL l = true := dbl_all hl
@@ -206,8 +206,8 @@ theorem leaf_stub {s : MachineState} {l tree lf : Nat} {a : BitVec 256} (hl : l 
   have hq_eq : mkQuery 1 le_rfl ws = wireLeaf2 l tree lf a := rfl
   rw [hq_eq] at hh
   rw [show leafFinM l tree lf a = hQuery (wireLeaf2 l tree lf a) >>= fun a2 => pure (leafNodeOf l a2) by simp [leafFinM, hd]]
-  refine (simPre s3 (SimRun.bind_flat hh (m₂ := 19) (Q := fun t nd c => t.pc = pcv 139 ∧ NodeRegs t .x10 .x11 .x12 nd ∧
-    InLeaf l nd ∧ RegsPreserved chClob s t ∧ MemEqOutside chRng s t ∧ Cost c 50 1) (fun w a2 c hw _ => ?_)) (Q := fun t nd c => t.pc = pcv 139 ∧ NodeRegs t .x10 .x11 .x12 nd ∧
+  refine (simPre s3 (SimRun.bind_flat hh (m₂ := 18) (Q := fun t nd c => t.pc = pcv 138 ∧ NodeRegs t .x10 .x11 .x12 nd ∧
+    InLeaf l nd ∧ RegsPreserved chClob s t ∧ MemEqOutside chRng s t ∧ Cost c 50 1) (fun w a2 c hw _ => ?_)) (Q := fun t nd c => t.pc = pcv 138 ∧ NodeRegs t .x10 .x11 .x12 nd ∧
     InLeaf l nd ∧ RegsPreserved chClob s t ∧ MemEqOutside chRng s t ∧ Cost c (20 + 36 * dblN l) (dblN l)) ?_).conseq (by decide) (fun _ _ _ h _ => h)
   · obtain ⟨wpc, -, -, -, -, w0', w8', w16', w24', -, wr, wm, rfl⟩ := hw
     have wpc' : w.pc = dpc 6 := wpc.trans (by rw [x1_3]; decide)
@@ -216,14 +216,14 @@ theorem leaf_stub {s : MachineState} {l tree lf : Nat} {a : BitVec 256} (hl : l 
     rw [c4.1, c4.2] at s4
     have r4 : RegsPreserved [.x1] w (d_hm.res.toState w) := SymState.regsPreserved rfl w _
     have m4 : ∀ x, (d_hm.res.toState w).getMem x = w.getMem x := SymState.memEq_of_nil rfl w _
-    obtain ⟨y, s5, yp, y10, y11, y12, yr, ym⟩ := ShrincsGolfCandidate.S2769.Machine.houtNodeM_specV codeAt_VF_hout_nodem
+    obtain ⟨y, s5, yp, y10, y11, y12, yr, ym, y6⟩ := ShrincsGolfCandidate.S2769.Machine.houtNodeM_specV6 codeAt_VF_hout_nodem
       (d_hm.res.toState w) rfl ((r4 .x3 (by decide)).trans ((wr .x3 (by decide)).trans ((r3_sub .x3 (by decide)).trans hgp)))
       a2 ((m4 _).trans w0') ((m4 _).trans w8') ((m4 _).trans w16')
     have ypc : y.pc = dpc 7 := yp.trans (by simp [d_hm.res, Result.toState, SymState.toState_getReg, RegFile.get, E.eval]; decide)
     have s6b := dstp d_mask (by decide) y ypc (by simp [Result.obligs, d_mask.res, Oblig.all])
-    have c6b : d_mask.res.steps = 5 ∧ d_mask.res.cycles = 5 := ⟨rfl, rfl⟩
+    have c6b : d_mask.res.steps = 4 ∧ d_mask.res.cycles = 4 := ⟨rfl, rfl⟩
     rw [c6b.1, c6b.2] at s6b
-    have p6 : (d_mask.res.toState y).pc = pcv 139 := rfl
+    have p6 : (d_mask.res.toState y).pc = pcv 138 := rfl
     have r6b : RegsPreserved [.x6, .x11] y (d_mask.res.toState y) := SymState.regsPreserved rfl _ _
     have m6b : ∀ x, (d_mask.res.toState y).getMem x = y.getMem x := SymState.memEq_of_nil rfl _ _
     obtain ⟨k0, k1, k2⟩ := leaf_words hd a2
@@ -231,7 +231,7 @@ theorem leaf_stub {s : MachineState} {l tree lf : Nat} {a : BitVec 256} (hl : l 
       ((r6b .x10 (by decide)).trans y10).trans k0.symm
     have n11 : (d_mask.res.toState y).getReg .x11 = nodeLo1 (leafNodeOf l a2) := by
       rw [k1]
-      simp only [Result.toState, SymState.toState_getReg, d_mask.res, RegFile.get, E.eval, BinOp.eval, UnOp.eval, y11]; rfl
+      simp only [Result.toState, SymState.toState_getReg, d_mask.res, RegFile.get, E.eval, BinOp.eval, UnOp.eval, ← y6, y11]; rfl
     have n12 : (d_mask.res.toState y).getReg .x12 = BitVec.ofNat 64 (nodeHiBit (leafNodeOf l a2)) :=
       ((r6b .x12 (by decide)).trans y12).trans (congrArg (BitVec.ofNat 64) k2.symm)
     refine simPure _ ((s4.trans s5).trans s6b) ⟨p6, ⟨n10, n11, n12⟩, inLeaf_leafNodeOf l a2, ?_, ?_, ?_⟩

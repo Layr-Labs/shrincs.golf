@@ -95,8 +95,14 @@ def MsUFSpecNat : Prop :=
 
 /-! ### `FoldAt`, `runFoldLow`, `runFoldHigh`, `foldBuf`, `fieldAt` on `emuSignImage` -/
 
+/-- The `ret` at `0x2d38` (end of `bbo`), shared by `run_fold`'s `n = 0` exit. -/
+theorem codeAt_NAT_fold_ret : CodeAt emuSignImage (NAT_PC_run_fold + 0xfffffffffffffce4#64) [0x00008067#32] := by
+  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
+  have h : (emuSignImage.code.drop 1870).take 1 = [0x00008067#32] := by decide +kernel
+  exact h ▸ List.take_prefix 1 (emuSignImage.code.drop 1870)
+
 theorem foldAt_nat : SharedSign.Layout emuSignImage NAT_PC_run_fold NAT_PC_run_chain :=
-  ⟨codeAt_NAT_run_fold, by decide, codeAt_NAT_run_chain, codeAt_NAT_worker⟩
+  ⟨codeAt_NAT_run_fold, by decide, codeAt_NAT_run_chain, codeAt_NAT_worker, codeAt_NAT_fold_ret⟩
 
 theorem runFoldLow_nat : SharedSign.Low emuSignImage NAT_PC_run_fold :=
   SharedSign.runFoldLow_of foldAt_nat

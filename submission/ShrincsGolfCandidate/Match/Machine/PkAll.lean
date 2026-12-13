@@ -797,23 +797,23 @@ abbrev pcvV (i : Nat) : Word := VF_PC_pk_chainV + BitVec.ofNat 64 (4 * i)
 def ppartV (i n : Nat) := (CODE_pk_chainV.drop i).take n
 
 theorem vstep {r : Result} {i n : Nat} (hr : symRun { noAlias := true } (ppartV i n) (pcvV i) 60 = some r)
-    (h : i + n ≤ 57) (s : MachineState) (hpc : s.pc = pcvV i) (ho : r.obligs s) :
+    (h : i + n ≤ 55) (s : MachineState) (hpc : s.pc = pcvV i) (ho : r.obligs s) :
     Steps verifyImage s r.steps r.cycles (r.toState s) :=
-  symRun_sound hr (CodeAt.sub codeAt_VF_pk_chainV i n (by show i + n ≤ CODE_pk_chainV.length; rw [show CODE_pk_chainV.length = 57 by decide]; omega)) s hpc ho
+  symRun_sound hr (CodeAt.sub codeAt_VF_pk_chainV i n (by show i + n ≤ CODE_pk_chainV.length; rw [show CODE_pk_chainV.length = 55 by decide]; omega)) s hpc ho
 
-shrincs_block pvInit := symRun { noAlias := true } (ppartV 0 20)  (pcvV 0)  60
-shrincs_block pvMid  := symRun { noAlias := true } (ppartV 20 4)  (pcvV 20) 60
-shrincs_block pvAdd3 := symRun { noAlias := true } (ppartV 54 3)  (pcvV 54) 60
+shrincs_block pvInit := symRun { noAlias := true } (ppartV 0 18)  (pcvV 0)  60
+shrincs_block pvMid  := symRun { noAlias := true } (ppartV 18 4)  (pcvV 18) 60
+shrincs_block pvAdd3 := symRun { noAlias := true } (ppartV 52 3)  (pcvV 52) 60
 
 private theorem straightV {r : Result} {i j n : Nat}
     (hr : symRun ⟨true⟩ (part j n) 0x1000#64 60 = some r)
     (hi : allPcIndep (part j n) = true)
-    (heq : ppartV i n = part j n) (h : i + n ≤ 57)
+    (heq : ppartV i n = part j n) (h : i + n ≤ 55)
     (s : MachineState) (hp : s.pc = pcvV i) (ho : r.obligs s)
     (he : r.pc.eval s = 0x1000#64 + BitVec.ofNat 64 (4 * n)) :
     Steps verifyImage s r.steps r.cycles (r.st.toState s (pcvV (i + n))) := by
   have hcode : CodeAt verifyImage (pcvV i) (part j n) := by
-    rw [← heq]; exact CodeAt.sub codeAt_VF_pk_chainV i n (by show i + n ≤ CODE_pk_chainV.length; rw [show CODE_pk_chainV.length = 57 by decide]; omega)
+    rw [← heq]; exact CodeAt.sub codeAt_VF_pk_chainV i n (by show i + n ≤ CODE_pk_chainV.length; rw [show CODE_pk_chainV.length = 55 by decide]; omega)
   have st := symRun_reloc hr hi hcode s hp ho
   rw [he, bv_reloc_pc0] at st
   unfold pcvV at *
@@ -821,14 +821,14 @@ private theorem straightV {r : Result} {i j n : Nat}
   exact st
 
 private theorem fold_run_V (s : MachineState) (z : BitVec 256)
-    (hp : s.pc = pcvV 24) (h12 : s.getReg .x12 = ADDR_HOUT)
+    (hp : s.pc = pcvV 22) (h12 : s.getReg .x12 = ADDR_HOUT)
     (h21 : s.getReg .x21 = 5#64) (ho : HoutAt s z) :
-    ∃ t n, n ≤ 30 ∧ Steps verifyImage s n (n + 15) t ∧ t.pc = pcvV 54 ∧ pair t = rootFold z.toNat ∧
+    ∃ t n, n ≤ 30 ∧ Steps verifyImage s n (n + 15) t ∧ t.pc = pcvV 52 ∧ pair t = rootFold z.toNat ∧
       RegsPreserved regs s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have idr : ∀ r ∈ regs, r ∈ regs := fun _ h => h
-  have st := straightV (i := 24) p47 rfl (by decide +kernel) (by decide) s hp (by
+  have st := straightV (i := 22) p47 rfl (by decide +kernel) (by decide) s hp (by
     simp only [Result.obligs, p47.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h12]; decide) rfl
-  let u := p47.res.st.toState s (pcvV 35)
+  let u := p47.res.st.toState s (pcvV 33)
   have ru : RegsPreserved regs s u := SymState.regsPreserved rfl s _
   have mu : ∀ a, u.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
   have hu : triple u = z.toNat % 2^128 + z.toNat / 2^128 := by
@@ -839,8 +839,8 @@ private theorem fold_run_V (s : MachineState) (z : BitVec 256)
     simp only [triple, u, SymState.toState_getReg, p47.res, RegFile.get, E.eval, BinOp.eval,
       h12, BitVec.add_zero, e0, e1, e2, e3]
     exact sum_halves z
-  have uv := straightV (i := 35) p58 rfl (by decide +kernel) (by decide) u rfl trivial rfl
-  let v := p58.res.st.toState u (pcvV 44)
+  have uv := straightV (i := 33) p58 rfl (by decide +kernel) (by decide) u rfl trivial rfl
+  let v := p58.res.st.toState u (pcvV 42)
   have rv : RegsPreserved regs s v := ru.trans (SymState.regsPreserved (clob := regs) rfl u _) idr idr
   have mv : ∀ a, v.getMem a = s.getMem a := fun a => (SymState.memEq_of_nil rfl u _ a).trans (mu a)
   have hn := z.isLt
@@ -848,27 +848,27 @@ private theorem fold_run_V (s : MachineState) (z : BitVec 256)
     have u21 := (ru .x21 (by decide)).trans h21
     simp only [triple, v, SymState.toState_getReg, p58.res, RegFile.get, E.eval, BinOp.eval, u21]
     exact mul_halves _ _ _ _ hu (by omega)
-  have vw := straightV (i := 44) p67 rfl (by decide +kernel) (by decide) v rfl trivial rfl
-  let w := p67.res.st.toState v (pcvV 49)
+  have vw := straightV (i := 42) p67 rfl (by decide +kernel) (by decide) v rfl trivial rfl
+  let w := p67.res.st.toState v (pcvV 47)
   have rw' : RegsPreserved regs s w := rv.trans (SymState.regsPreserved (clob := regs) rfl v _) idr idr
   have mw : ∀ a, w.getMem a = s.getMem a := fun a => (SymState.memEq_of_nil rfl v _ a).trans (mv a)
   have sw : Steps verifyImage s 25 40 w := (st.trans uv).trans vw
   have hw := canonical (w.getReg .x13) (w.getReg .x14) z (by
     simp only [w, SymState.toState_getReg, p67.res, RegFile.get, E.eval, BinOp.eval]
     exact end_carry _ _ _ _ hv (by omega))
-  have hsub72 : CodeAt verifyImage (pcvV 49) (part 72 3) := by
-    rw [show part 72 3 = ppartV 49 3 by decide +kernel]
-    exact CodeAt.sub codeAt_VF_pk_chainV 49 3 (by decide)
+  have hsub72 : CodeAt verifyImage (pcvV 47) (part 72 3) := by
+    rw [show part 72 3 = ppartV 47 3 by decide +kernel]
+    exact CodeAt.sub codeAt_VF_pk_chainV 47 3 (by decide)
   have wx := symRun_reloc p72 (by rfl) hsub72 w rfl trivial
   generalize hx : p72.res.st.toState w _ = x at wx
   have rx : RegsPreserved regs s x := by rw [← hx]; exact rw'.trans (SymState.regsPreserved (clob := regs) rfl w _) idr idr
   have mx : ∀ a, x.getMem a = s.getMem a := by rw [← hx]; exact fun a => (SymState.memEq_of_nil rfl w _ a).trans (mw a)
-  have px : x.pc = if (w.getReg .x13 &&& w.getReg .x14) + 1#64 = 0#64 then pcvV 52 else pcvV 54 := by
+  have px : x.pc = if (w.getReg .x13 &&& w.getReg .x14) + 1#64 = 0#64 then pcvV 50 else pcvV 52 := by
     rw [← hx]
     simp only [SymState.toState_pc, p72.res, E.eval, BinOp.eval, CmpOp.eval, bne_iff_ne]
     split_ifs <;> first | exact rfl | contradiction
   split_ifs at px hw with he
-  · have xy := straightV (i := 52) p75 rfl (by decide +kernel) (by decide) x px trivial rfl
+  · have xy := straightV (i := 50) p75 rfl (by decide +kernel) (by decide) x px trivial rfl
     exact ⟨_, 30, le_rfl, (sw.trans wx).trans xy, rfl, hw.symm,
       rx.trans (SymState.regsPreserved (clob := regs) rfl x _) idr idr,
       fun a => (SymState.memEq_of_nil rfl x _ a).trans (mx a)⟩
@@ -878,6 +878,7 @@ private theorem fold_run_V (s : MachineState) (z : BitVec 256)
     with `pk` directly in registers `x13` (lo) and `x14` (hi). -/
 theorem runV (s : MachineState) (p : Node × Node) (a : BitVec 256)
     (hp : s.pc = VF_PC_pk_chainV) (hgp : s.getReg .x3 = 0x1000#64) (hi : RootInput s p)
+    (h15 : s.getReg .x15 = nodeLo0 p.2) (h16 : s.getReg .x16 = nodeLo1 p.2)
     (ha : nodeHiBit p.1 = 0) (hb : nodeHiBit p.2 = 0) (ho : HoutAt s a) :
     SimRun verifyImage s (repeats p a) 111 (fun t pk c =>
       t.pc = VF_PC_vf_end ∧ t.getReg .x13 = pk.extractLsb' 0 64 ∧ t.getReg .x14 = pk.extractLsb' 64 64 ∧
@@ -885,7 +886,7 @@ theorem runV (s : MachineState) (p : Node × Node) (a : BitVec 256)
   have st0 := vstep pvInit (by decide) s (hp.trans (BitVec.add_zero _).symm) (by
     simp only [Result.obligs, pvInit.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hgp]; decide)
   set u0 := pvInit.res.toState s with hu0
-  have c0 : pvInit.res.steps = 20 ∧ pvInit.res.cycles = 29 := ⟨rfl, rfl⟩
+  have c0 : pvInit.res.steps = 18 ∧ pvInit.res.cycles = 27 := ⟨rfl, rfl⟩
   rw [c0.1, c0.2] at st0
   have r0 : RegsPreserved [.x1, .x6, .x13, .x14, .x15, .x16, .x20, .x21] s u0 := SymState.regsPreserved rfl s _
   have m0 : MemEqOutside [(0x1000, 0x1010)] s u0 := by
@@ -896,11 +897,11 @@ theorem runV (s : MachineState) (p : Node × Node) (a : BitVec 256)
     rcases hkv with rfl | rfl <;> (intro e; rw [e] at h0; simp [Addr.eval, E.eval, hgp] at h0)
   have f0 : Frame s u0 := ⟨r0.mono (by decide), m0.mono fun z hz r hr => by simp at hr; subst hr; have := hz (0x1000, 0x1060) (by simp [hashBufRange]); omega⟩
   have u0_3 : u0.getReg .x3 = 0x1000#64 := (r0 .x3 (by decide)).trans hgp
-  have u0_1 : u0.getReg .x1 = pcvV 20 := rfl
+  have u0_1 : u0.getReg .x1 = pcvV 18 := rfl
   have u0_6 : u0.getReg .x6 = header 0 := rfl
   have u0_20 : u0.getReg .x20 = BitVec.ofNat 64 (pkSumOf p.1 p.2) := by
     simp only [hu0, Result.toState_getReg, pvInit.res, RegFile.get, E.eval, BinOp.eval,
-      BitVec.reduceToNat, Nat.reduceMod, hgp, BitVec.reduceAdd, hi.1, hi.2.1, hi.2.2.1, hi.2.2.2]
+      BitVec.reduceToNat, Nat.reduceMod, hgp, BitVec.reduceAdd, hi.1, hi.2.1, h15, h16]
     exact residue_sum _ _ ha hb
   have u0_21 : u0.getReg .x21 = 5#64 := rfl
   have u0_m0 : u0.getMem 0x1000#64 = header 0 := by
@@ -939,7 +940,7 @@ theorem runV (s : MachineState) (p : Node × Node) (a : BitVec 256)
     have f1 : Frame u0 v1 := ⟨(r1.mono (by decide)).trans (r1m.mono (by decide)) (fun _ h => h) (fun _ h => h),
       m1.trans (m1m.mono fun z hz r hr => by simp at hr; subst hr; have := hz (0x1000, 0x1060) (by simp [hashBufRange]); omega)⟩
     have v1_3 : v1.getReg .x3 = 0x1000#64 := (r1m .x3 (by decide)).trans ((r1 .x3 (by decide)).trans u0_3)
-    have v1_1 : v1.getReg .x1 = pcvV 24 := rfl
+    have v1_1 : v1.getReg .x1 = pcvV 22 := rfl
     have v1_m0 : v1.getMem 0x1000#64 = header 1 := by
       simp [hv1, Result.toState_getMem, pvMid.res, memEval, Addr.eval, E.eval, BinOp.eval,
         (r1 .x3 (by decide)).trans u0_3, (r1 .x6 (by decide)).trans u0_6, u1_11]; rfl
@@ -994,7 +995,7 @@ theorem runV (s : MachineState) (p : Node × Node) (a : BitVec 256)
       exact ⟨pt, t13, t14, f1.trans ft,
         costMono (costAdd (show Cost ⟨27, 26 + ORACLE_QUERY_RISCV_CYCLES, 1, 1⟩ 26 1 by simp [Cost]; omega) (costAdd (costSteps 4 4) ct)) (by omega) (by decide)⟩
   · rintro t pk c ⟨pt, t13, t14, ft, ct⟩
-    exact ⟨pt, t13, t14, f0.trans ft, costMono (costAdd (costSteps 20 29) ct) (by omega) (by decide)⟩
+    exact ⟨pt, t13, t14, f0.trans ft, costMono (costAdd (costSteps 18 27) ct) (by omega) (by decide)⟩
 
 /-! ### Top-slot join in `verifyImage` (`CODE_vf_join_top`, 22 words at `0x2064`) -/
 

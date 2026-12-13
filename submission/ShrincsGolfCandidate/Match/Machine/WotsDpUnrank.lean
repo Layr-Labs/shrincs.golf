@@ -168,21 +168,21 @@ theorem unrank_runV {image : Image} {b : Word} (hW : WotsAtV image b) (s : Machi
     (fun k hk x hx => by rw [m1]; exact hdp k hk x hx) ms mr (by omega) (b10.trans ha30) (b11.trans ha29) b8 b9
   generalize find (sc (htW l) (htRight l) (htV l)) (htV l + 1) 0 rk = x at *
   generalize hRd : cntW (htW l) (htRight l) (htV l - x.1) = R at *
-  have hdm : CodeAt image (b + WOTS_unrank_wotsV + BitVec.ofNat 64 (4 * 28)) (CODE_divmod_128_64V.take 13) := by
-    have h1 := CodeAt.sub hc 28 13 (by decide)
-    rw [show (CODE_unrank_wotsV.drop 28).take 13 = CODE_divmod_128_64V.take 13 by decide +kernel] at h1
+  have hdm : CodeAt image (b + WOTS_unrank_wotsV + BitVec.ofNat 64 (4 * 28)) (CODE_divmod_128_64V.take 12) := by
+    have h1 := CodeAt.sub hc 28 12 (by decide)
+    rw [show (CODE_unrank_wotsV.drop 28).take 12 = CODE_divmod_128_64V.take 12 by decide +kernel] at h1
     exact h1
-  obtain ⟨t5, k5, c5, hk5, hc5, s5, p5, i10, -, i12, r5, m5⟩ := S2769.Machine.divmod128_64_specI hdm t2
+  obtain ⟨t5, k5, c5, hk5, hc5, s5, p5, i10, i12, r5, m5⟩ := S2769.Machine.divmod128_64_specI hdm t2
     p2 (BitVec.ofNat 64 x.2) (BitVec.ofNat 64 (x.2 / 2 ^ 64)) R mR hRlt c11 c12 c15
   have hV2 : (BitVec.ofNat 64 x.2).toNat + (BitVec.ofNat 64 (x.2 / 2 ^ 64)).toNat * 2 ^ 64 = x.2 := by
     rw [BitVec.toNat_ofNat, BitVec.toNat_ofNat]; omega
   rw [hV2] at i10 i12
   rw [Nat.mod_eq_of_lt (mq.trans (cnt_lt64 fw (by omega) _))] at i10
-  have p5' : t5.pc = b + WOTS_unrank_wotsV + BitVec.ofNat 64 (4 * 41) :=
+  have p5' : t5.pc = b + WOTS_unrank_wotsV + BitVec.ofNat 64 (4 * 40) :=
     p5.trans (by rw [BitVec.add_assoc]; exact congrArg ((b + WOTS_unrank_wotsV) + ·) (by decide))
   obtain ⟨t6, s6, p6, j15, j11, j13, j14, r6, m6⟩ := V.uwGV_run hc rfl t5 rfl p5'
     ((r5 .x3 (by decide)).trans ((r2 .x3 (by decide)).trans ((r1 .x3 (by decide)).trans hgp)))
-  obtain ⟨t7, s7, p7, n1, r7, m7⟩ := V.call_run hc 45 (w := 0x014000ef#32) rfl rfl t6 p6
+  obtain ⟨t7, s7, p7, n1, r7, m7⟩ := V.call_run hc 44 (w := 0x014000ef#32) rfl rfl t6 p6
   have M7 : ∀ a, t7.getMem a = s.getMem a := fun a => by rw [m7, m6, m5, m2, m1]
   obtain ⟨t8, s8, p8, o13, r8, m8, dg8⟩ := V.half_run hh fw fV f8 fb flo 11 x.1 (x.2 / R) 0x1260 t7 (p7.trans (addr_eq _ _ _ _ _ (by decide))) (by omega) (by omega)
     mx (fun k hk y hy => by rw [M7]; exact hdp k hk y hy) mq (by omega) (by omega) ((r7 _ (by decide)).trans ((r6 _ (by decide)).trans i10))

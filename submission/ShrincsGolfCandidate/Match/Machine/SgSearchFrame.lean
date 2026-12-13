@@ -34,7 +34,7 @@ theorem coreAt (hc : CodeAt image NAT_PC_ms_search NAT_CODE_ms_search) : SearchA
 
 abbrev sc (i n : Nat) := (NAT_CODE_ms_search.drop i).take n
 shrincs_block enter := symRun {} (sc 0 2) 0x1378#64 4
-shrincs_block pushed := symRun {} NAT_CODE_saveTen 0x2a84#64 18
+shrincs_block pushed := symRun {} NAT_CODE_saveTen 0x2a78#64 18
 shrincs_block resumeAt := symRun {} (sc 2 1) 0x1380#64 4
 shrincs_block lastFour := symRun {} (sc 10 7) 0x13a0#64 9
 shrincs_block kZ1 := symRun {} (sc 23 4) 0x1000#64 9

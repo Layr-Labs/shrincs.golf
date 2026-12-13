@@ -35,4 +35,23 @@ theorem unrankWots_spec {image : Image} {b : Word} (hW : WotsAt image b) (s : Ma
       WDigs t (unrankWots l rk) (htL l) :=
   WDp.unrank_run hW s hpc l rk m hl hrk hm hm8 hmlo hmhi hdp hsp ha0 ha1 ha2
 
+/-! ### VerifyV (25w `build_dp0_onlyV` + 50w `unrank_wotsV` specs) -/
+
+theorem buildDp_specD_V {image : Image} {b : Word} (hc : CodeAt image b CODE_build_dp0_onlyV) (s : MachineState) (hpc : s.pc = b) (l : Nat) (hl : l < 4)
+    (hz : ∀ a : Word, dpA l ≤ a.toNat → a.toNat < dpA l + 0x18000 → s.getMem a = 0) (ha0 : s.getReg .x10 = BitVec.ofNat 64 (dpA l))
+    (ha1 : s.getReg .x11 = 11#64) (ha2 : s.getReg .x12 = BitVec.ofNat 64 (htW l))
+    (D : Nat) (hD : WDp.rowsCostV (htW l) 11 0 + 8 ≤ D) :
+    ∃ t k cyc, k ≤ D ∧ cyc ≤ D ∧ Steps image s k cyc t ∧ Ret s t leafClob [(dpA l, dpA l + 0x18000)] ∧ DpInMem t (dpA l) (htW l) (htV l) :=
+  let ⟨t, k, cyc, hk, hcyc, st, rt, dp, _⟩ := WDp.build_runV hc s hpc l hl hz ha0 ha1 ha2 D hD
+  ⟨t, k, cyc, hk, hcyc, st, rt, dp⟩
+
+theorem unrankWots_spec_costV {image : Image} {b : Word} (hW : WotsAtV image b) (s : MachineState) (hpc : s.pc = b + WOTS_unrank_wotsV) (l rk : Nat) (m : Word)
+    (hl : l < 4) (hrk : rk < N_HTX l) (hm : MetaAt s m l) (hm8 : m.toNat % 8 = 0)
+    (hmhi : m.toNat + 128 ≤ MEMORY_BYTES) (hdp : DpInMem s (dpA l) (htW l) (htV l))
+    (hgp : s.getReg .x3 = 0x1000#64)
+    (ha9 : s.getReg .x9 = m) (ha30 : s.getReg .x30 = BitVec.ofNat 64 rk) (ha29 : s.getReg .x29 = BitVec.ofNat 64 (rk / 2 ^ 64)) :
+    ∃ t k cyc, k ≤ 11500 ∧ cyc ≤ WDp.unrankCycles l ∧ Steps image s k cyc t ∧ Ret s t callerClob [(0x1260, 0x1260 + 8 * htL l)] ∧
+      WDigs t (unrankWots l rk) (htL l) :=
+  WDp.unrank_runV hW s hpc hgp l rk m hl hrk hm hm8 hmhi hdp ha9 ha30 ha29
+
 end ShrincsGolfCandidate.S2769.Machine

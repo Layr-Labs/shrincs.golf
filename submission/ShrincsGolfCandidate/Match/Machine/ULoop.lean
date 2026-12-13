@@ -677,7 +677,7 @@ theorem start_run (hb : SrAt signImage SG_PC_ms_search) {T : Tab} {U : Up} (g : 
   have mlt : ∀ y, t.getMem y = l.getMem y := fun y => (mt y).trans (mo y)
   have mst : MemEqOutside (u1R0 T.F) s t := fun y hy => (mlt y).trans (msl y hy)
   have kt := fun y y0 y1 => (mlt (BitVec.ofNat 64 y)).trans (kl y y0 y1)
-  refine ⟨t, _, _, ?_, ?_, (((((sa.trans sb').trans sd).trans sf).trans sl).trans so).trans st, pt, ?_, ?_, ?_, mst, fun y y1 y0 => kt y y0 (.inr y1)⟩
+  refine ⟨t, _, _, ?_, ?_, (((((sa.trans sb').trans sd.toSteps).trans sf).trans sl).trans so).trans st, pt, ?_, ?_, ?_, mst, fun y y1 y0 => kt y y0 (.inr y1)⟩
   · omega
   · omega
   · rw [← hp]
@@ -849,7 +849,7 @@ theorem u1Spec_SG (hb : SrAt signImage SG_PC_ms_search) : U1Spec signImage SG_PC
     exact Amt.pure ⟨a1, a2, a3, a4, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10.trans (Nat.add_le_add_left (Nat.mul_le_mul_right _ (by decide)) _)⟩
 
 theorem srAtU : SrAt signImage SG_PC_ms_search :=
-  ⟨(by decide : SG_PC_ms_go = SG_PC_ms_search - 64#64) ▸ codeAt_SG_ms_go, codeAt_SG_ms_search, codeAt_SG_ms_base, codeAt_SG_ms_kids, codeAt_SG_ms_hjoin, codeAt_SG_ms_htip, codeAt_SG_ms_append, codeAt_SG_ms_link,
+  ⟨(by decide : SG_PC_ms_go = SG_PC_ms_search - 64#64) ▸ codeAt_SG_ms_go, SearchAt.of_full codeAt_SG_ms_search, codeAt_SG_ms_base, codeAt_SG_ms_kids, codeAt_SG_ms_hjoin, codeAt_SG_ms_htip, codeAt_SG_ms_append, codeAt_SG_ms_link,
     codeAt_SG_ms_mark, codeAt_SG_ms_twins, codeAt_SG_ms_pair, codeAt_SG_ms_next_pair, codeAt_SG_ms_read, codeAt_SG_hout_nodem, codeAt_SG_hash_merge_m⟩
 
 /-- `U1Spec` without hypotheses. -/

@@ -948,7 +948,7 @@ theorem sparseTreeRun {s : MachineState} {F M : Nat} {tab : Word} {seed : BitVec
       rw [b2, show 32 * (2 * i) = 64 * i by omega, BitVec.ofNat_add] at g1
       rw [b4, show 32 * (2 * i + 1) = 64 * i + 32 by omega, BitVec.ofNat_add] at g2
       exact ⟨g1, g2⟩)
-    ⟨by rw [sp4n]; exact hF8, by rw [sp4n]; simp only [MS_TAB_END]; omega, by rw [sp4n]; omega⟩
+    ⟨by rw [sp4n]; exact hF8, by rw [sp4n]; omega, by rw [sp4n]; omega⟩
     ((k4 _ (by decide)).trans (x10.trans (I2.tab.trans ha6))) ((k4 _ (by decide)).trans x11) ((k4 _ (by decide)).trans x12)
   simp only [hnds]
   refine steps_run (m := msCyc 3 + (htShape 3).hard + 13) (a3.trans a4) ?_ (by omega)
@@ -1000,7 +1000,7 @@ theorem sparseTree_spec : SparseTreeSpec := by
   have hl : 3 < 4 := by decide
   have hs : (s.getReg .x2).toNat = RO_R0 := by rw [hsp]; rfl
   have hs8 : (s.getReg .x2).toNat % 8 = 0 := by rw [hs]; decide
-  have hslo : 0xfcfb00 + 272 ≤ (s.getReg .x2).toNat := by rw [hs]; decide
+  have hslo : 0xfe0000 + 272 ≤ (s.getReg .x2).toNat := by rw [hs]; decide
   have hmb : MEMORY_BYTES = 16777216 := rfl
   obtain ⟨F, hF⟩ : ∃ F, (s.getReg .x2).toNat = F + 112 := ⟨(s.getReg .x2).toNat - 112, by omega⟩
   have hx2 : s.getReg .x2 = BitVec.ofNat 64 (F + 112) := by rw [← hF, BitVec.ofNat_toNat, BitVec.setWidth_eq]

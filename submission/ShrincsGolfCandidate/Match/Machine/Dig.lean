@@ -86,4 +86,38 @@ theorem digMem_of {s : MachineState} {gd : GoodDigest} (h : CodeW.Dig.M.DigestIn
       rw [show ADDR_BGS_RK = BitVec.ofNat 64 0x1500 from rfl, BitVec.ofNat_add_ofNat]]
     exact h.words r
 
+/-! ### InlineV (inlined Verify specs) -/
+
+theorem checkHmsg_specI {image : Image} {b : Word} (hc : CodeAt image b CodeW.Dig.M.CODE_check_hmsgI) (s : MachineState) (hpc : s.pc = b)
+    (hgp : s.getReg .x3 = 0x1000#64) (htp : s.getReg .x4 = 0x1000000#64) (ans : BitVec 256) (hro : RodataAt s) (hout : HoutAt s ans) :
+    ∃ t k cyc, k ≤ 50 ∧ cyc ≤ 63 ∧ Steps image s k cyc t ∧ (t.pc = b + BitVec.ofNat 64 (4 * 42) ∧ RegsPreserved leafClob s t ∧ MemEqOutside [] s t) ∧
+      match decodeHMsg ans with
+      | none => t.getReg .x10 = 0#64
+      | some (gd, carry) => t.getReg .x10 = 1#64 ∧ t.getReg .x11 = BitVec.ofNat 64 carry ∧ t.getReg .x12 = BitVec.ofNat 64 gd.pos.lf3.val ∧
+          t.getReg .x13 = BitVec.ofNat 64 gd.pos.lf2.val := by
+  obtain ⟨t, k, cyc, hk, hcyc, st, rt, hr⟩ := CodeW.Dig.M.checkHmsg_runI hc s hpc hgp htp ans (constAt_of hro) hout
+  refine ⟨t, k, cyc, hk, hcyc, st, rt, ?_⟩
+  rw [decodeHMsg_eq]
+  rcases hd : CodeW.Dig.dec CodeW.Dig.ok60 ans with _ | ⟨g, c⟩ <;> rw [hd] at hr
+  · exact hr
+  · exact hr
+
+theorem decodeHmsgFields_specI {image : Image} {b : Word} (hc : CodeAt image b CodeW.Dig.M.CODE_decode_hmsg_fieldsI) (s : MachineState) (hpc : s.pc = b)
+    (hgp : s.getReg .x3 = 0x1000#64) (htp : s.getReg .x4 = 0x1000000#64)
+    (ans : BitVec 256) (gd : GoodDigest) (carry : Nat) (hout : HoutAt s ans) (hmt : CodeW.Dig.M.MidTabAt s) (hgd : decodeHMsg ans = some (gd, carry))
+    (ha2 : s.getReg .x12 = BitVec.ofNat 64 gd.pos.lf3.val) (ha3 : s.getReg .x13 = BitVec.ofNat 64 gd.pos.lf2.val) :
+    ∃ t k cyc, k ≤ 499 ∧ cyc ≤ 599 ∧ Steps image s k cyc t ∧ (t.pc = b + BitVec.ofNat 64 (4 * 99) ∧ RegsPreserved leafClob s t ∧ MemEqOutside digestRange s t) ∧ CodeW.Dig.M.DigestInMem t (goodEquiv60 gd) :=
+  CodeW.Dig.M.decodeHmsgFields_runI hc s hpc hgp htp ans (goodEquiv60 gd) carry hout hmt (decodeHMsg_some.1 hgd) ha2 ha3
+
+theorem unrankCw_specI {image : Image} {b : Word} (hc : CodeAt image b Dig.CODE_unrank_cwI) (s : MachineState) (hpc : s.pc = b)
+    (hgp : s.getReg .x3 = 0x1000#64) (htp : s.getReg .x4 = 0x1000000#64) (r k : Nat)
+    (hr : r < 15) (hk : k < CodeW.plainN r) (hro : RodataAt s)
+    (h21 : s.getReg .x21 = BitVec.ofNat 64 (CodeW.caps r).length) (h25 : s.getReg .x25 = BitVec.ofNat 64 (RO_RND + 8 * r))
+    (ha1 : s.getReg .x11 = BitVec.ofNat 64 k) :
+    ∃ t n cyc, n ≤ 299 ∧ cyc ≤ 299 ∧ Steps image s n cyc t ∧
+      (t.pc = b + BitVec.ofNat 64 (4 * 21) ∧ RegsPreserved Dig.InlineV.cwClob s t ∧ MemEqOutside [(0x1240, 0x1260)] s t) ∧
+      FDigs t r (CodeW.plainDigitsOf r k) :=
+  Dig.unrankCw_runI hc s hpc hgp htp r k hr hk hro h21 h25 ha1
+
+
 end ShrincsGolfCandidate.S2769.Machine

@@ -110,7 +110,7 @@ theorem bgsSign_spec (hM : MsUFSpec) (hO : OwnerSpec 11000 ownB) : BgsSpec := by
   intro s seed gd sib m hpc hro htab hgd hseed hub hup hsp hhi
   have hB : MS_TAB_END = 14495744 := rfl
   obtain ⟨e1, e2, e3⟩ : StackOK s 224 := ⟨hsp.1, by have := hsp.2.1; omega, hsp.2.2⟩
-  have e4 : 14495744 + 272 ≤ (s.getReg .x2).toNat := by have := hsp.2.1; omega
+  have e4 : 0xfe0000 + 272 ≤ (s.getReg .x2).toNat := by have := hsp.2.1; omega
   have e5 : (s.getReg .x2).toNat ≤ 0xffe7f0 := hhi
   have hM64 : MEMORY_BYTES < 2 ^ 64 := by decide
   have hMB : 0xfffa70 ≤ MEMORY_BYTES := by decide

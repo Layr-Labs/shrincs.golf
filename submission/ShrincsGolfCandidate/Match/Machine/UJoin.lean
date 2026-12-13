@@ -347,6 +347,7 @@ theorem Flg.four {s : MachineState} (f : Flg T s) (hT : TabOK T) : Ok (s.getReg 
     ¬ s.getMem (BitVec.ofNat 64 T.tb + 24#64) = 0#64 := by
   have hF := hT.F
   have ht := hT.tb
+  have htl := hT.tbLo
   have hM : MEMORY_BYTES = 2 ^ 24 := rfl
   have e : s.getReg .x2 + 104#64 = BitVec.ofNat 64 (T.F + 104) := by rw [f.env.sp]; exact ad8 _ _
   have e' : BitVec.ofNat 64 T.tb + 24#64 = BitVec.ofNat 64 (T.tb + 24) := ad8 _ _
@@ -368,11 +369,11 @@ theorem mvStop (hT : TabOK T) {s : MachineState} (f : Flg T s) (hpc : s.pc = ad 
   constructor
   · intro c
     rw [if_pos c] at p3
-    exact ⟨s3, ⟨⟨_, by omega, (q1.run.trans q2).trans q3⟩, p3, R, stOut m3⟩, (r3 _ (by decide)).trans ((r2 _).trans e9), by rw [ub, m3, if_pos ⟨c, rfl⟩]⟩
+    exact ⟨s3, ⟨⟨_, by omega, (q1.run.toSteps.trans q2).trans q3⟩, p3, R, stOut m3⟩, (r3 _ (by decide)).trans ((r2 _).trans e9), by rw [ub, m3, if_pos ⟨c, rfl⟩]⟩
   · intro c
     rw [if_neg c] at p3
     obtain ⟨s4, p4, e4, q4, r4, m4⟩ := fail_run s3 p3
-    exact ⟨s4, ⟨⟨_, by omega, ((q1.run.trans q2).trans q3).trans q4⟩, p4, fun r hr => (r4 r fun h => hr (by revert h; cases r <;> decide)).trans (R r hr), fun a ha => (m4 a).trans (stOut m3 a ha)⟩, e4⟩
+    exact ⟨s4, ⟨⟨_, by omega, ((q1.run.toSteps.trans q2).trans q3).trans q4⟩, p4, fun r hr => (r4 r fun h => hr (by revert h; cases r <;> decide)).trans (R r hr), fun a ha => (m4 a).trans (stOut m3 a ha)⟩, e4⟩
 
 /-- Word 82: no twin. -/
 theorem mvClean (hT : TabOK T) {s : MachineState} (f : Flg T s) (hpc : s.pc = ad SG_PC_ms_search 82) :
@@ -390,9 +391,9 @@ theorem mvClean (hT : TabOK T) {s : MachineState} (f : Flg T s) (hpc : s.pc = ad
   constructor
   · intro c
     rw [if_neg (by rw [c]; decide)] at p3
-    exact ⟨s3, ⟨⟨_, by omega, (q1.run.trans q2).trans q3⟩, p3, R, stOut m3⟩, e9'⟩
+    exact ⟨s3, ⟨⟨_, by omega, (q1.run.toSteps.trans q2).trans q3⟩, p3, R, stOut m3⟩, e9'⟩
   · intro c
     rw [if_pos c] at p3
-    exact ⟨s3, ⟨⟨_, by omega, (q1.run.trans q2).trans q3⟩, p3, R, stOut m3⟩, e9', by rw [ub, m3, if_pos ⟨c, rfl⟩]⟩
+    exact ⟨s3, ⟨⟨_, by omega, (q1.run.toSteps.trans q2).trans q3⟩, p3, R, stOut m3⟩, e9', by rw [ub, m3, if_pos ⟨c, rfl⟩]⟩
 
 end ShrincsGolfCandidate.S2769.Machine.Sr.UO

@@ -23,14 +23,14 @@ open ShrincsGolf
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Top ShrincsGolfCandidate.S2769.SearchP ShrincsGolfCandidate.S2769.Machine
 
 /-- The certificate, given `MsUSpec` (the joint search of the trees below the top); the salt-92 security proof is `J9.ideal_secure_j9`. -/
-theorem certificate_of_open (hU : MsUSpec) : ShrincsGolf.Certificate submission69 551200 :=
-  certificateP ShrincsGolfCandidate.J9.ideal_secure_j9 admission69
+theorem certificate_of_open (hU : MsUSpec) : ShrincsGolf.Certificate Vm.emuSubmission69 551200 :=
+  certificateP ShrincsGolfCandidate.J9.ideal_secure_j9 Vm.emuAdmission69
     (fun
-      | .keygen => keygen_ok
+      | .keygen => Vm.emu_keygen_ok
       | .sign => sign_all
       | .verify => verify_ok rfl)
     (verify_cycles_shared rfl) (by decide)
 
-theorem signature_bytes : submission69.sizes.signature = 2756 := rfl
+theorem signature_bytes : Vm.emuSubmission69.sizes.signature = 2756 := rfl
 
 end ShrincsGolfCandidate.S2769.Draft

@@ -449,8 +449,8 @@ theorem dim_of {s : MachineState} {gd : GoodDigest} (h : DigMem s gd) : DigestIn
 def Won (t : MachineState) (sig : Sig) : Prop := t.pc = mP 198 ∧ t.getReg .x2 = BitVec.ofNat 64 RO_R0 ∧ RodataAt t ∧ ∃ p nds gd, Encodable p ∧ (∀ x ∈ nds, InMerkle x) ∧
   (∀ j : Fin N_MERKLE, p.hi j = (nds.getD j.val 0).toNat / 2 ^ 120) ∧ p.stream = streamOf gd.pos nds ∧ PackMem t p nds ∧ DigestInMem t gd ∧ sig = encodeSig p
 
-def ATT_STEPS : Nat := (PRE_CYC_HYB + 90000000 + msCyc 4 + MS_CB_EXTRA + PC_NAT * mTop 4) + (PRE_BL + BG_BL) + (HS_CYC_HYB + HS_BL) + 20000
-def ATT_CYC : Nat := 130 * (PRE_BL + BG_BL) + (PRE_CYC_HYB + 90000000 + msCyc 4 + MS_CB_EXTRA + PC_NAT * mTop 4) + 130 * HS_BL + HS_CYC_HYB + 20000
+def ATT_STEPS : Nat := (PRE_CYC_HYB + 95000000 + msCyc 4 + MS_CB_EXTRA + PC_NAT * mTop 4) + (PRE_BL + BG_BL) + (HS_CYC_HYB + HS_BL) + 20000
+def ATT_CYC : Nat := 130 * (PRE_BL + BG_BL) + (PRE_CYC_HYB + 95000000 + msCyc 4 + MS_CB_EXTRA + PC_NAT * mTop 4) + 130 * HS_BL + HS_CYC_HYB + 20000
 
 shrincs_block t157 := symRun {} (mC 157 1) (mP 157) 60
 
@@ -545,7 +545,7 @@ theorem att_run (P0 : Pre0SpecHyb) (HS : SparseHtSignSpecHyb) (s : MachineState)
   have M3 : ∀ a : Word, 0x1060 ≤ a.toNat ∧ a.toNat < 0x10a0 → u3.getMem a = u1.getMem a := fun a ha => by rw [m3, m2 a (by omega)]
   have sp3 : (u3.getReg .x2).toNat = 0xffe4f0 := by rw [e3.rg.x2]; rfl
   rw [signAttemptS_eq]
-  refine hsrun ((s1.trans s2).trans s3) (m := (X5 + 90000000 + X1 + X2 + X4 + (X6 + X7)) + (B + B2 + 1500)) ?_ (by omega)
+  refine hsrun ((s1.trans s2).trans s3) (m := (X5 + 95000000 + X1 + X2 + X4 + (X6 + X7)) + (B + B2 + 1500)) ?_ (by omega)
   refine hsbind (hyb_inv (P0 u3 seed t3 gd p3 e3.fx.ro e3.fx.tb d3 e3.fx.sd e3.fx.dp (by unfold StackMS MEMORY_BYTES; omega) (by omega) (by omega)) (pre0_in seed t3 gd))
     (m₂ := B + B2 + 1500) ?_ le_rfl
   rintro u4 ⟨s0, of⟩ c4 ⟨⟨⟨p4, r4, m4⟩, hc4, hlf, hin, hN, hC, hof⟩, fine⟩
@@ -606,7 +606,7 @@ theorem att_run (P0 : Pre0SpecHyb) (HS : SparseHtSignSpecHyb) (s : MachineState)
   have e6 : Env u6 seed msg t3 r0 trial rej b3 b2 := e5.frame (r6.mono (by decide)) fun a ha => by unfold Prot at ha; rw [m6 a (by omega)]
   have R6 := R3.trans (R5.trans r6 (c := callerClob) (fun _ h => h) (fun _ h => h)) (c := decClob) (fun _ h => h) (by decide)
   have cyc : ∀ c0 c5 c7 : ExecCost, c0.cycles ≤ 30 * (k1 + k2 + 1) → c5.cycles ≤ 60 → c7.cycles ≤ 30 * 42 →
-      (c0.add (c4.add (c5.add (c6.add c7)))).cycles ≤ 130 * (X6 + X7) + (X5 + 90000000 + X1 + X2 + X4) + 130 * B2 + B + 20000 := fun c0 c5 c7 h0c h5c h7c => by
+      (c0.add (c4.add (c5.add (c6.add c7)))).cycles ≤ 130 * (X6 + X7) + (X5 + 95000000 + X1 + X2 + X4) + 130 * B2 + B + 20000 := fun c0 c5 c7 h0c h5c h7c => by
     obtain ⟨h1, h2⟩ := hc4; obtain ⟨h3, h4⟩ := hc6
     unfold ORACLE_QUERY_RISCV_CYCLES at h1 h3
     simp only [ExecCost.add]; omega
@@ -653,8 +653,8 @@ theorem att_run (P0 : Pre0SpecHyb) (HS : SparseHtSignSpecHyb) (s : MachineState)
 
 /-! ### The loop (Hybrid VM via `SgNatWrap.hyb_try_loop`) -/
 
-abbrev ATT_S : Nat := 1004555998
-abbrev ATT_C : Nat := 1952980510
+abbrev ATT_S : Nat := 1009555998
+abbrev ATT_C : Nat := 1957980510
 theorem att_num : ATT_STEPS = ATT_S ∧ ATT_CYC = ATT_C := by decide +kernel
 
 abbrev LOOP_STEPS (fuel rej : Nat) : Nat := fuel * 100 + (26 - rej) * (ATT_S + 250) + 250

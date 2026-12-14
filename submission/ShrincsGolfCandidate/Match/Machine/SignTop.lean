@@ -1,3 +1,5 @@
+import ShrincsGolfCandidate.Match.Machine.SearchBoot
+import ShrincsGolfCandidate.Match.Machine.DataBoot
 import ShrincsGolfCandidate.Match.Machine.SignTopInit
 import ShrincsGolfCandidate.Match.ProgramSearchDefs
 
@@ -18,98 +20,55 @@ set_option linter.unusedSimpArgs false
 
 /-! ### The first state -/
 
-/-- The first `n` words of a byte list. One pass, for the kernel. -/
-def wordsOf : Nat → List Byte → List Word
-  | 0, _ => []
-  | n + 1, l => bytesToWordLE (l.take 8) :: wordsOf n (l.drop 8)
-theorem wordsOf_get : ∀ (n i : Nat) (l : List Byte), i < n → (wordsOf n l).getD i 0 = bytesToWordLE ((l.drop (8 * i)).take 8)
-  | 0, _, _, h => absurd h (Nat.not_lt_zero _)
-  | n + 1, 0, l, _ => by simp [wordsOf]
-  | n + 1, i + 1, l, h => by
-    rw [wordsOf, List.getD_cons_succ, wordsOf_get n i _ (by omega), List.drop_drop, show 8 + 8 * i = 8 * (i + 1) by ring]
 
-theorem ms_len : msBytes.length = 4480 := by decide +kernel
-theorem ms_words : wordsOf 560 msBytes = msWords := by decide +kernel
-theorem sgRaw_len : sgRawData.length = 6928 := by
-  unfold sgRawData sroBytes
-  simp only [List.length_append, r0_len, r1_len, r14_len, ms_len, mt_len, ro_len]
+open BootTrace
 
-theorem sgRaw_tabs : let d := RodInit.dataSt RO_R0 sgRawData
-    RodataAt d ∧ MsTabs d ∧ CodeW.Dig.M.MidTabAt d := by
-  have h0 : RO_R0 = 0xffe4f0 := rfl
-  have hM : RO_MS = 0xffe7f0 := rfl
-  have hR : RODATA_LO = 0xfffa70 := rfl
-  have hlen := sgRaw_len
-  have hraw : sgRawData = r0Bytes ++ (r1Bytes ++ (r14Bytes ++ (msBytes ++ (mtBytes ++ roBytes)))) := by
-    unfold sgRawData sroBytes; simp only [List.append_assoc]
-  refine ⟨fun i hi => ?_, fun k hk i hi => ?_, ⟨fun i hi => ?_, fun i hi => ?_, fun i hi => ?_, fun i hi => ?_⟩⟩
-  · have hw := RodInit.load_word sgRawData (688 + i) RO_R0 initialMachine (by rw [hlen]; decide) (by rw [hlen]; omega)
-    rw [show RO_R0 + 8 * (688 + i) = RODATA_LO + 8 * i by omega] at hw
-    rw [hw, hraw, drop_take_right (by rw [r0_len]; omega), r0_len,
-      drop_take_right (by rw [r1_len]; omega), r1_len,
-      drop_take_right (by rw [r14_len]; omega), r14_len,
-      drop_take_right (by rw [ms_len]; omega), ms_len,
-      drop_take_right (by rw [mt_len]; omega), mt_len,
-      show 8 * (688 + i) - 256 - 256 - 256 - 4480 - 256 = 8 * i by omega]
-    exact ro_words i hi
-  · have upper := (ms_room.1 k hk).1
-    have hw := RodInit.load_word sgRawData (96 + (msOffset k + i)) RO_R0 initialMachine (by rw [hlen]; decide) (by rw [hlen]; omega)
-    rw [bv_ofNat_add, show RO_MS + 8 * msOffset k + 8 * i = RO_R0 + 8 * (96 + (msOffset k + i)) by omega, hw, hraw,
-      drop_take_right (by rw [r0_len]; omega), r0_len,
-      drop_take_right (by rw [r1_len]; omega), r1_len,
-      drop_take_right (by rw [r14_len]; omega), r14_len,
-      show 8 * (96 + (msOffset k + i)) - 256 - 256 - 256 = 8 * (msOffset k + i) by omega,
-      drop_take_left (by rw [ms_len]; omega), ← wordsOf_get 560 (msOffset k + i) msBytes (by omega), ms_words]
-  · have hw := RodInit.load_word sgRawData i RO_R0 initialMachine (by rw [hlen]; decide) (by rw [hlen]; omega)
-    rw [h0] at hw
-    rw [hw, hraw, drop_take_left (by rw [r0_len]; omega)]; exact r0_words i hi
-  · have hw := RodInit.load_word sgRawData (32 + i) RO_R0 initialMachine (by rw [hlen]; decide) (by rw [hlen]; omega)
-    rw [show RO_R0 + 8 * (32 + i) = 0xffe5f0 + 8 * i by omega] at hw
-    rw [hw, hraw, drop_take_right (by rw [r0_len]; omega), r0_len,
-      show 8 * (32 + i) - 256 = 8 * i by omega, drop_take_left (by rw [r1_len]; omega)]; exact r1_words i hi
-  · have hw := RodInit.load_word sgRawData (64 + i) RO_R0 initialMachine (by rw [hlen]; decide) (by rw [hlen]; omega)
-    rw [show RO_R0 + 8 * (64 + i) = 0xffe6f0 + 8 * i by omega] at hw
-    rw [hw, hraw, drop_take_right (by rw [r0_len]; omega), r0_len,
-      drop_take_right (by rw [r1_len]; omega), r1_len,
-      show 8 * (64 + i) - 256 - 256 = 8 * i by omega, drop_take_left (by rw [r14_len]; omega)]; exact r14_words i hi
-  · have hw := RodInit.load_word sgRawData (656 + i) RO_R0 initialMachine (by rw [hlen]; decide) (by rw [hlen]; omega)
-    rw [show RO_R0 + 8 * (656 + i) = 0xfff970 + 8 * i by omega] at hw
-    rw [hw, hraw, drop_take_right (by rw [r0_len]; omega), r0_len,
-      drop_take_right (by rw [r1_len]; omega), r1_len,
-      drop_take_right (by rw [r14_len]; omega), r14_len,
-      drop_take_right (by rw [ms_len]; omega), ms_len,
-      show 8 * (656 + i) - 256 - 256 - 256 - 4480 = 8 * i by omega, drop_take_left (by rw [mt_len]; omega)]; exact mt_words i hi
+theorem sgData_len : sgData.length = 693 := by decide +kernel
+private theorem sg_inputs : ∀ i < 21, bytesToWordLE ((sgData.drop (8*(1+i))).take 8) = pars.getD i 0 := by
+  decide +kernel
+
+private theorem init_header : Header (RodInit.dataSt 0xfffd40 sgData) := by
+  intro i hi
+  have h := RodInit.load_word sgData (1+i) 0xfffd40 initialMachine (by rw [sgData_len]; decide) (by rw [sgData_len]; omega)
+  rw [show 0xfffd40 + 8*(1+i) = 0xfffd48 + 8*i by omega] at h
+  exact h.trans (sg_inputs i hi)
+
+private theorem init_stream : BootAt (RodInit.dataSt 0xfffd40 sgData) := by
+  intro i hi
+  have h := getByte_writeBytesAsWords_eq initialMachine (BitVec.ofNat 64 0xfffd40) sgData (by decide)
+    (by rw [sgData_len]; decide) (176+i) (by rw [sgData_len]; omega)
+  rw [bv_ofNat_add, show 0xfffd40 + (176+i) = 0xfffdf0 + i by omega] at h
+  have e : sgData[176+i]? = bootData[i]? := by
+    unfold sgData
+    rw [List.getElem?_append_right (by change 176 ≤ _; omega), show sgPrefix.length = 176 by decide, Nat.add_sub_cancel_left]
+  rw [h, List.getD_eq_getElem?_getD, ← e, List.getElem?_eq_getElem (by rw [sgData_len]; omega), Option.getD_some]
 
 theorem sign_fold (sk : SecretKey) (msg : Message) : initialState submission69 .sign (sk, msg) =
-    (((RodInit.dataSt RO_R0 sgRawData).writeBytesAsWords (BitVec.ofNat 64 0) (bytes sk)).writeBytesAsWords
-      (BitVec.ofNat 64 48) (bytes msg)).setReg .x2 (BitVec.ofNat 64 RO_R0) := by
+    (((RodInit.dataSt 0xfffd40 sgData).writeBytesAsWords (BitVec.ofNat 64 0) (bytes sk)).writeBytesAsWords
+      (BitVec.ofNat 64 48) (bytes msg)).setReg .x2 (BitVec.ofNat 64 0xfffd40) := by
   have h : initialState submission69 .sign (sk, msg) =
-    (((initialMachine.writeBytesAsWords (BitVec.ofNat 64 (dataBase signImage)) sgRawData).writeBytesAsWords
+    (((initialMachine.writeBytesAsWords (BitVec.ofNat 64 (dataBase signImage)) sgData).writeBytesAsWords
       (BitVec.ofNat 64 0) (bytes sk)).writeBytesAsWords (BitVec.ofNat 64 48) (bytes msg)).setReg .x2
       (BitVec.ofNat 64 (dataBase signImage)) := rfl
   rw [h, dataBase_sign]
 
 theorem sign_init (sk : SecretKey) (msg : Message) : let s := initialState submission69 .sign (sk, msg)
-    s.pc = 0x1000#64 ∧ s.getReg .x2 = BitVec.ofNat 64 RO_R0 ∧ SkSeedInMem s (skSeedOf sk) ∧
-    SkPrfInMem s (skPrfOf sk) ∧ MsgInMem s msg ∧ RodataAt s ∧ MsTabs s ∧ CodeW.Dig.M.MidTabAt s ∧
+    s.pc = 0x1000#64 ∧ s.getReg .x2 = BitVec.ofNat 64 0xfffd40 ∧ SkSeedInMem s (skSeedOf sk) ∧
+    SkPrfInMem s (skPrfOf sk) ∧ MsgInMem s msg ∧ Header s ∧ BootAt s ∧
     ∀ a : Word, 80 ≤ a.toNat → a.toNat < RO_R0 → s.getMem a = 0 := by
   rw [sign_fold]
-  set d := RodInit.dataSt RO_R0 sgRawData with hd
+  set d := RodInit.dataSt 0xfffd40 sgData with hd
   set s1 := d.writeBytesAsWords (BitVec.ofNat 64 0) (bytes sk) with h1
   set s2 := s1.writeBytesAsWords (BitVec.ofNat 64 48) (bytes msg) with h2
-  have m : ∀ a, (s2.setReg .x2 (BitVec.ofNat 64 RO_R0)).getMem a = s2.getMem a := fun _ => rfl
+  have m : ∀ a, (s2.setReg .x2 (BitVec.ofNat 64 0xfffd40)).getMem a = s2.getMem a := fun _ => rfl
   have m2 : ∀ a : Word, a.toNat < 48 ∨ 80 ≤ a.toNat → s2.getMem a = s1.getMem a := fun a h =>
     RodInit.load_ne _ 48 32 _ _ (RodInit.len_bytes msg) (by decide) h
   have m1 : ∀ a : Word, 32 ≤ a.toNat → s1.getMem a = d.getMem a := fun a h =>
     RodInit.load_ne _ 0 32 _ _ (RodInit.len_bytes sk) (by decide) (.inr h)
-  have hi_eq : ∀ a : Word, 80 ≤ a.toNat → (s2.setReg .x2 (BitVec.ofNat 64 RO_R0)).getMem a = d.getMem a := fun a h =>
+  have hi_eq : ∀ a : Word, 80 ≤ a.toNat → (s2.setReg .x2 (BitVec.ofNat 64 0xfffd40)).getMem a = d.getMem a := fun a h =>
     (m a).trans ((m2 a (.inr h)).trans (m1 a (by omega)))
   have k : ∀ i, 8 * i + 8 ≤ 32 → s1.getMem (BitVec.ofNat 64 (0 + 8 * i)) = sk.extractLsb' (64 * i) 64 :=
     RodInit.load_bytes _ 0 sk rfl (by decide)
-  obtain ⟨dro, dms, dmt⟩ := sgRaw_tabs
-  have h0 : RO_R0 = 0xffe4f0 := rfl
-  have hM : RO_MS = 0xffe7f0 := rfl
-  have hR : RODATA_LO = 0xfffa70 := rfl
   refine ⟨by simp only [h2, h1, hd, MachineState.pc_setReg, MachineState.pc_writeBytesAsWords]; rfl,
     MachineState.getReg_setReg_eq (by decide),
     ⟨(m _).trans ((m2 _ (.inl (by decide))).trans ((k 2 (by decide)).trans (RodInit.seed_lo sk))),
@@ -117,20 +76,73 @@ theorem sign_init (sk : SecretKey) (msg : Message) : let s := initialState submi
     ⟨(m _).trans ((m2 _ (.inl (by decide))).trans ((k 0 (by decide)).trans (RodInit.prf_lo sk))),
       (m _).trans ((m2 _ (.inl (by decide))).trans ((k 1 (by decide)).trans (RodInit.prf_hi sk)))⟩,
     fun i hi => (m _).trans (RodInit.load_bytes s1 48 msg rfl (by decide) i (by omega)),
-    fun i hi => (hi_eq _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (dro i hi),
-    fun j hj i hi => have upper := (ms_room.1 j hj).1; (hi_eq _ (by rw [bv_ofNat_add, bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (dms j hj i hi),
-    ⟨fun i hi => (hi_eq _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (dmt.r0 i hi),
-     fun i hi => (hi_eq _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (dmt.r1 i hi),
-     fun i hi => (hi_eq _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (dmt.r14 i hi),
-     fun i hi => (hi_eq _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (dmt.mid i hi)⟩,
-    fun a h h' => (hi_eq a h).trans (RodInit.data_zero RO_R0 6928 _ _ sgRaw_len (by decide) h')⟩
+    fun i hi => (hi_eq _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (init_header i hi),
+    init_stream.of_getMem_eq fun a h => hi_eq a (by omega),
+    fun a h h' => (hi_eq a h).trans (RodInit.data_zero 0xfffd40 693 _ _ sgData_len (by decide)
+      (by unfold RO_R0 at h'; omega))⟩
+
+def bootEntry : List (BitVec 32) := [
+  0x00810113#32, 0x00ffe1b7#32, 0x7f018193#32, 0x17c0006f#32
+]
+def bootExit : List (BitVec 32) := [
+  0x4f018113#32, 0x010007b7#32, 0xdd1fb06f#32
+]
+
+private theorem at0 : CodeAt signImage 0x112c#64 bootEntry :=
+  CodeAt.sub codeAt_SG_sg_start 75 4 (by decide)
+
+private theorem at3 : Installed signImage tableParts :=
+  ⟨CodeAt.sub codeAt_SG_sg_start 173 14 (by decide),
+    CodeAt.sub codeAt_SG_ht_tree 52 15 (by decide),
+    CodeAt.sub codeAt_SG_sg_ro_pad 0 24 (by decide),
+    CodeAt.sub codeAt_SG_ht_sign 62 13 (by decide),
+    CodeAt.sub codeAt_SG_hs_pre0 0 31 (by decide),
+    CodeAt.sub codeAt_SG_u_stop 0 7 (by decide),
+    CodeAt.sub codeAt_SG_sm 229 6 (by decide),
+    CodeAt.sub codeAt_SG_boot 0 12 (by decide), trivial⟩
+
+private theorem at117 : CodeAt signImage 0x5134#64 MtExpand.fullBootWords :=
+  CodeAt.sub codeAt_SG_boot 12 62 (by decide)
+
+private theorem at179 : CodeAt signImage 0x522c#64 bootExit :=
+  CodeAt.sub codeAt_SG_boot 74 3 (by decide)
 
 shrincs_block tboot := symRun {} (mC 0 1) (mP 0) 60
+shrincs_block entryBlock := symRun {} bootEntry 0x112c#64 60
+shrincs_block exitBlock := symRun {} bootExit 0x522c#64 60
 
-theorem boot_run (s : MachineState) (hpc : s.pc = 0x1000#64) :
-    ∃ u, Steps signImage s 1 1 u ∧ u.pc = 0x1004#64 ∧ u.getReg .x2 = s.getReg .x2 ∧
-      u.getReg .x15 = 0x1000000#64 ∧ ∀ a, u.getMem a = s.getMem a :=
-  ⟨tboot.res.toState s, m_steps 0 1 tboot (by decide) s hpc trivial, rfl, rfl, rfl, fun _ => rfl⟩
+theorem boot_run (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0xfffd40#64)
+    (hh : Header s) (hb : BootAt s) :
+    ∃ u n c, Steps signImage s n c u ∧ n ≤ 18000 ∧ c ≤ 18000 ∧ u.pc = 0x1004#64 ∧
+      u.getReg .x2 = BitVec.ofNat 64 RO_R0 ∧ u.getReg .x15 = 0x1000000#64 ∧
+      RodataAt u ∧ MsTabs u ∧ CodeW.Dig.M.MidTabAt u ∧
+      ∀ a : Word, a.toNat < RO_R0 → u.getMem a = s.getMem a := by
+  have st : Steps signImage s 1 1 (tboot.res.toState s) := m_steps 0 1 tboot (by decide) s hpc trivial
+  have ent : Steps signImage (tboot.res.toState s) 4 4 _ := symRun_sound entryBlock at0 _ rfl trivial
+  set v := entryBlock.res.toState (tboot.res.toState s)
+  have v2 : v.getReg .x2 = 0xfffd48#64 := by
+    change s.getReg .x2 + 8#64 = _
+    rw [hsp]; decide
+  obtain ⟨w, n, c, sw, nc, cc, wp, w2, wm, wt⟩ := search_tables at3 v rfl v2 rfl hh
+  obtain ⟨x, sx, xp, x3, _, ht, xm, _⟩ := MtExpand.run_boot at117 w wp w2
+    (hb.of_getMem_eq fun a h => wm a (.inr (by omega)))
+  have ext : Steps signImage x 3 3 _ := symRun_sound exitBlock at179 x (xp.trans (by decide)) trivial
+  set u := exitBlock.res.toState x
+  have tm : ∀ a, u.getMem a = x.getMem a := fun _ => rfl
+  have u2 : u.getReg .x2 = BitVec.ofNat 64 RO_R0 := by
+    change x.getReg .x3 + 0x4f0#64 = _
+    rw [x3]; decide
+  refine ⟨_, _, _, ((((st.trans ent).trans sw).trans sx).trans ext), by omega, by omega, rfl, u2, rfl,
+    ht.2.2.2.2, ?_, ⟨fun i hi => (ht.1 i hi).trans (r0_words i hi),
+     fun i hi => (ht.2.1 i hi).trans (r1_words i hi),
+     fun i hi => (ht.2.2.1 i hi).trans (r14_words i hi),
+     fun i hi => (ht.2.2.2.1 i hi).trans (mt_words i hi)⟩,
+    fun a h => (tm _).trans ((xm _ (.inl h)).trans (wm _ (.inl (by unfold RO_R0 at h; omega))))⟩
+  intro k hk i hi
+  have upper := (ms_room.1 k hk).1
+  rw [tm, bv_ofNat_add, show RO_MS + 8 * msOffset k + 8 * i = 0xffe7f0 + 8 * (msOffset k + i) by unfold RO_MS; omega,
+    xm _ (.inr (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega))]
+  exact wt (msOffset k + i) (by omega)
 
 /-! ### The end -/
 
@@ -262,34 +274,31 @@ theorem sign_sim (HT : SparseTreeSpec) (img : SgTop.MainCode) (HS : SparseHtSign
     (fun e o blks _ => e.exit = (if o.isSome then .success else .failure) ∧ (∀ sig, o = some sig → readBuffer e.state 80 S_BYTES = sig) ∧
       e.compressions = blks ∧ e.cycles < CYCLE_LIMIT)
     (Riscv.execute signImage CYCLE_LIMIT (initialState submission69 .sign (sk, msg))) (signIdealS searchP (againU fullUP) sk msg) := by
-  obtain ⟨hpc, h2, hsd, hpr, hms, hro, htb, hmt, hz⟩ := SgTop.sign_init sk msg
-  obtain ⟨u, hboot, up, u2, u15, umem⟩ := SgTop.boot_run _ hpc
+  obtain ⟨hpc, h2, hsd, hpr, hms, hh, hb, hz⟩ := SgTop.sign_init sk msg
+  obtain ⟨u, n, bootC, hboot, hn, hc, up, u2, u15, hro, htb, hmt, umem⟩ := SgTop.boot_run _ hpc h2 hh hb
   have hbody := SgTop.body_run HT img (skSeedOf sk) (skPrfOf sk) msg u _ _
     (fun t3 r0 => signLoopS searchP (againU fullUP) (skSeedOf sk) msg t3 r0 M_FTS 0 0 {})
     (fun t3 r0 x h => SgTop.loop_run img HS M_FTS 0 0 {} x (Nat.zero_add _) (by decide) h)
-    up (u2.trans h2) u15
-    ⟨(umem _).trans hsd.1, (umem _).trans hsd.2⟩
-    ⟨(umem _).trans hpr.1, (umem _).trans hpr.2⟩
-    (fun i hi => (umem _).trans (hms i hi))
-    (fun i hi => (umem _).trans (hro i hi))
-    (fun j hj i hi => (umem _).trans (htb j hj i hi))
-    ⟨fun i hi => (umem _).trans (hmt.r0 i hi), fun i hi => (umem _).trans (hmt.r1 i hi),
-     fun i hi => (umem _).trans (hmt.r14 i hi), fun i hi => (umem _).trans (hmt.mid i hi)⟩
-    (fun a h1 h2 => (umem a).trans (hz a h1 h2))
+    up u2 u15
+    ⟨(umem _ (by decide)).trans hsd.1, (umem _ (by decide)).trans hsd.2⟩
+    ⟨(umem _ (by decide)).trans hpr.1, (umem _ (by decide)).trans hpr.2⟩
+    (fun i hi => (umem _ (by unfold RO_R0; rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (hms i hi))
+    hro htb hmt (fun a h1 h2 => (umem a h2).trans (hz a h1 h2))
   have hfull := SgTop.srun
-    (m' := 1 + SgTop.MAIN_STEPS (trCyc 3 + msCyc 3 + trBl 3) (SgTop.LOOP_STEPS M_FTS 0))
-    (Q := fun t o c => SgTop.Done t o ∧ c.cycles ≤ 1 +
+    (m' := 18000 + SgTop.MAIN_STEPS (trCyc 3 + msCyc 3 + trBl 3) (SgTop.LOOP_STEPS M_FTS 0))
+    (Q := fun t o c => SgTop.Done t o ∧ c.cycles ≤ bootC +
       SgTop.MAIN_CYC (130 * trBl 3 + (trCyc 3 + msCyc 3)) (SgTop.LOOP_CYC M_FTS 0))
     hboot (hbody.conseq le_rfl (by
       rintro t o c ⟨hd, hcost⟩ _
-      exact ⟨hd, by simp only [ExecCost.add]; exact Nat.add_le_add le_rfl hcost⟩)) le_rfl
+      exact ⟨hd, by simp only [ExecCost.add]; exact Nat.add_le_add le_rfl hcost⟩)) (Nat.add_le_add hn le_rfl)
   refine hfull.halt (by decide +kernel) ?_
   rintro t o c ⟨⟨hf, h5, h10, ho⟩, hc'⟩ _
   refine ⟨hf, h5, ?_, ho, rfl, ?_⟩
   · rw [h10]; cases o <;> rfl
-  · have h1 : 1 + SgTop.MAIN_CYC (130 * trBl 3 + (trCyc 3 + msCyc 3)) (SgTop.LOOP_CYC M_FTS 0) + 1 < CYCLE_LIMIT :=
-      Nat.lt_of_le_of_lt (Nat.le.intro signer_price) sg_sum
-    exact Nat.lt_of_le_of_lt (Nat.add_le_add_right hc' 1) h1
+  · have h1 := signer_price
+    change c.cycles + 1 < CYCLE_LIMIT
+    have h2' := sg_room.2.1
+    omega
 
 /-- `Open.sign` (`SkelSolution.lean`), from the main loop and sparse routines. -/
 theorem sign_ok (HT : SparseTreeSpec) (img : SgTop.MainCode) (HS : SparseHtSignSpec) : ProgOkP layout69 images69 .sign := by

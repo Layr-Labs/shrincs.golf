@@ -1,3 +1,4 @@
+import ShrincsGolfCandidate.Match.Machine.Predict
 import ShrincsGolfCandidate.Match.Machine.SgVmExec
 
 /-!
@@ -80,7 +81,6 @@ shrincs_block b_sg_huff_init      := symRun {} ((vmSgCode.drop 43).take 2)   (SG
 shrincs_block b_sg_huff_call      := symRun {} ((vmSgCode.drop 45).take 1)   (SG_PV 45)  10
 shrincs_block b_sg_huff_cmp       := symRun {} ((vmSgCode.drop 47).take 4)   (SG_PV 47)  10
 shrincs_block b_sg_huff_hit       := symRun {} ((vmSgCode.drop 51).take 1)  (SG_PV 51) 10
-shrincs_block b_sg_huff_ret       := symRun {} ((vmSgCode.drop 53).take 2)  (SG_PV 53) 10
 shrincs_block b_sg_boot_done      := symRun {} ((vmSgCode.drop 93).take 3)  (SG_PV 93) 15
 shrincs_block b_sg_zero_blob      := symRun {} ((vmSgCode.drop 96).take 3)  (SG_PV 96) 10
 shrincs_block b_sg_boot_fin       := symRun {} ((vmSgCode.drop 99).take 2)  (SG_PV 99) 10
@@ -210,7 +210,7 @@ theorem signExtend_byte_eq_ofNat (b : Byte) (h : (b.toNat &&& 128) = 0) :
 
 theorem blob_addr_valid (k : Nat) (hk : k < vmSgData.length) :
     accessValid (BitVec.ofNat 64 (SG_VM_DATA_BASE + k)) 1 = true := by
-  have hlen : vmSgData.length = 3809 := vmSgData_len
+  have hlen : vmSgData.length = 3697 := vmSgData_len
   apply accessValid_of_nat _ 1 _ (by omega)
   simp only [SG_VM_DATA_BASE, MEMORY_BYTES, BitVec.toNat_ofNat]; omega
 
@@ -406,7 +406,7 @@ theorem uops_slot_ne_outside (idx : Nat) (hi : idx < SG_N_UOPS) {a : Word}
 theorem uops_slot_ne_blob (idx : Nat) (hi : idx < SG_N_UOPS) (k : Nat) (hk : k < vmSgData.length) :
     alignToDword (BitVec.ofNat 64 (SG_VM_DATA_BASE + k)) ≠ SG_VM_UOPS + BitVec.ofNat 64 (8 * idx) := by
   intro h
-  have hlen : vmSgData.length = 3809 := vmSgData_len
+  have hlen : vmSgData.length = 3697 := vmSgData_len
   have h1 := alignToDword_toNat (BitVec.ofNat 64 (SG_VM_DATA_BASE + k))
   have h2 := congrArg BitVec.toNat h
   simp only [SG_VM_DATA_BASE, SG_VM_UOPS, SG_N_UOPS, BitVec.toNat_add, BitVec.toNat_ofNat] at h1 h2 hi
@@ -830,6 +830,64 @@ def sumBytes : List Byte → Nat
 private def sgHuffDecMode (ordOnly : Bool) (tbl : List Byte) (st : SgBitSt) : Option (Nat × SgBitSt) :=
   sgHuffDecAux ordOnly (tbl.drop SG_MAX_HLEN) (tbl.take SG_MAX_HLEN) 0 0 st
 
+
+private def testMarker (_ : Byte) (i : Nat) : Bool :=
+  decide (((vmSgData.getD (SG_OFF_T_REG + SG_MAX_HLEN + i) 0#8).signExtend 64) =
+    0#64)
+
+private theorem regMarkers : Predict.marks testMarker sgTReg 0 = true := by decide +kernel
+
+private theorem predictReturn {h : MachineState} {ra : Word}
+    (hp : h.pc = SG_PV 53) (hv : Predict.valid h)
+    (hra : h.getReg .x1 = ra) (hal : ra &&& 0xfffffffffffffffe#64 = ra) :
+    ∃ k ≤ 5, Steps emuSignImage h k k
+      ((h.setReg .x14 (Predict.result h .x0)).setPC ra) := by
+  have code : CodeAt emuSignImage 0x1000#64 emuSgCode :=
+    ⟨by decide, by decide, by decide +kernel, List.prefix_rfl⟩
+  have at53 : Predict.At emuSignImage (SG_PV 53) (.base (.SLLI .x14 .x13 3#6)) := by
+    intro u hu
+    rw [CodeAt.fetch_at code 53 0x00369713#32 (by decide +kernel) u hu]; rfl
+  have at54 : Predict.At emuSignImage (SG_PV 54) (.base (.JAL .x0 464#21)) := by
+    intro u hu
+    rw [CodeAt.fetch_at code 54 0x1d00006f#32 (by decide +kernel) u hu]; rfl
+  have at170 : Predict.At emuSignImage (SG_PV 170) (.base (.BNE .x10 .x0 7676#13)) := by
+    intro u hu
+    rw [CodeAt.fetch_at code 170 0xde051ee3#32 (by decide +kernel) u hu]; rfl
+  have at171 : Predict.At emuSignImage (SG_PV 171) (.base (.LBU .x14 .x8 4089#12)) := by
+    intro u hu
+    rw [CodeAt.fetch_at code 171 0xff944703#32 (by decide +kernel) u hu]; rfl
+  have at172 : Predict.At emuSignImage (SG_PV 172) (.base (.JALR .x0 .x1 0#12)) := by
+    intro u hu
+    rw [CodeAt.fetch_at code 172 0x00008067#32 (by decide +kernel) u hu]; rfl
+  have at41 : Predict.At emuSignImage (SG_PV 41) (.base (.JALR .x0 .x1 0#12)) := by
+    intro u hu
+    rw [CodeAt.fetch_at code 41 0x00008067#32 (by decide +kernel) u hu]; rfl
+  have hs : Predict.Start emuSignImage (SG_PV 53) (SG_PV 170) := Predict.skip at53 at54
+  exact Predict.run hs (r := .x0) (off := 7676#13) (by decide) at170 at41 at171 at172 hp hv hra hal
+
+
+theorem predValid {s : MachineState} {i : Nat} (hi : i < SG_N_UOPS)
+    (hx : s.getReg .x8 = SG_VM_UOPS + BitVec.ofNat 64 (8*i)) : Predict.valid s :=
+  Predict.valid_at (i := i) (by unfold SG_N_UOPS at hi; omega) hx
+
+theorem predSlot {h s h0 : MachineState} {acc : List (Option Word)} {st : SgBitSt}
+    (hinv : SgBootInv h h0 acc st)
+    (hx : s.getReg .x8 = SG_VM_UOPS + BitVec.ofNat 64 (8 * acc.length))
+    (hm : ∀ a, a ≠ SG_VM_UOPS + BitVec.ofNat 64 (8 * acc.length) → s.getMem a = h.getMem a) :
+    Predict.prior s = sgPrevRd acc := by
+  have hn := hinv.lenLe
+  rw [Predict.unmodified (h := h) (i := acc.length) (by unfold SG_N_UOPS at hn; omega) hx hm]
+  cases acc with
+  | nil =>
+    change (h.getMem 0xfcfff8#64).extractLsb' 8 8 = 0#8
+    rw [hinv.pre0]; rfl
+  | cons ow rest =>
+    rw [List.length_cons, Predict.preceding]
+    have hmem := hinv.uops rest.length (by simp)
+    rw [hmem, List.reverse_cons, List.getD_eq_getElem?_getD,
+        List.getElem?_append_right (by rw [List.length_reverse]), List.length_reverse, Nat.sub_self]
+    cases ow <;> rfl
+
 theorem step_huff_dec_aux (ordOnly : Bool) (tblOff tblLen : Nat)
     (htbl_end : tblOff + tblLen ≤ vmSgData.length)
     (htbl_hdr : SG_MAX_HLEN ≤ tblLen)
@@ -839,6 +897,8 @@ theorem step_huff_dec_aux (ordOnly : Bool) (tblOff tblLen : Nat)
       step + cnts.length = SG_MAX_HLEN →
       cnts = ((vmSgData.drop tblOff).take SG_MAX_HLEN).drop step →
       idx + sumBytes cnts ≤ 256 →
+      (ordOnly = true → tblOff = SG_OFF_T_REG → Predict.marks testMarker cnts idx = true) →
+      Predict.valid h →
       code < 2 ^ step →
       SgBlobAt h → SgBitStAt h st →
       sgHuffDecAux ordOnly (((vmSgData.drop tblOff).take tblLen).drop SG_MAX_HLEN) cnts code idx st = some (sym, st') →
@@ -851,17 +911,19 @@ theorem step_huff_dec_aux (ordOnly : Bool) (tblOff tblLen : Nat)
       ∃ h' steps, steps ≤ 17 * cnts.length + 6 ∧ Steps emuSignImage h steps steps h' ∧
         h'.pc = retpc ∧
         (if ordOnly then h'.getReg .x13 = BitVec.ofNat 64 (SG_VM_DATA_BASE + tblOff + sym) ∧
-            h'.getReg .x14 = BitVec.ofNat 64 (SG_VM_DATA_BASE + tblOff + sym) <<< 3
+            (tblOff = SG_OFF_T_REG → h'.getReg .x14 =
+              if sym = 0 then (Predict.prior h).zeroExtend 64
+              else BitVec.ofNat 64 (SG_VM_DATA_BASE + tblOff + sym) <<< 3)
          else h'.getReg .x10 = (BitVec.ofNat 8 sym).signExtend 64) ∧
         sym < 256 ∧
         SgBitStAt h' st' ∧ SgBootRegsPreserved h h' ∧ (∀ a, h'.getMem a = h.getMem a) := by
   intro cnts
   induction cnts with
   | nil =>
-    intro step code idx h st st' sym retpc _ _ _ _ _ _ hcall
+    intro step code idx h st st' sym retpc _ _ _ _ _ _ _ _ hcall
     simp [sgHuffDecAux] at hcall
   | cons cb rest ih =>
-    intro step code idx h st st' sym retpc hlen hcnts hsum hcode hblob hbs hcall hpc ha0 ha1 ha3 hra hret
+    intro step code idx h st st' sym retpc hlen hcnts hsum hmark hv hcode hblob hbs hcall hpc ha0 ha1 ha3 hra hret
     unfold sgHuffDecAux at hcall
     cases hrb : sgReadBit st with
     | none => rw [hrb] at hcall; cases hcall
@@ -979,27 +1041,40 @@ theorem step_huff_dec_aux (ordOnly : Bool) (tblOff tblLen : Nat)
           have st_lb := Steps.of_lb hf_lb hv_lb
           set h6 := (h5.setReg .x10 ((h5.getByte (h5.getReg .x13 + signExtend12 9#12)).signExtend 64)).setPC (h5.pc + 4#64)
           have h6_pc : h6.pc = SG_PV 53 := by change h5.pc + 4#64 = SG_PV 53; rw [h5_pc]; decide
-          have st_ret := sgVmBlk b_sg_huff_ret (by decide) h6 h6_pc trivial
-          set h7 := b_sg_huff_ret.res.toState h6
-          refine ⟨h7, 1 + krb + 1 + 4 + 1 + 1 + 2, by simp only [List.length_cons]; omega,
+          have h6_ra : h6.getReg .x1 = retpc := h3_ra
+          obtain ⟨kl, hkl, st_ret⟩ := predictReturn h6_pc
+            (Predict.safe (s := h6) h3_boot.2.1 hv) h6_ra hret
+          let h7 := (h6.setReg .x14 (Predict.result h6 .x0)).setPC retpc
+          refine ⟨h7, 1 + krb + 1 + 4 + 1 + 1 + kl, by simp only [List.length_cons]; omega,
             Steps.of_eq ((((((st_call.trans st_rb).trans st_lbu).trans st_cmp).trans st_hit).trans st_lb).trans st_ret)
-              (by dsimp only [b_sg_huff_call.res, b_sg_huff_cmp.res, b_sg_huff_hit.res, b_sg_huff_ret.res])
-              (by dsimp only [b_sg_huff_call.res, b_sg_huff_cmp.res, b_sg_huff_hit.res, b_sg_huff_ret.res]),
+              (by dsimp only [b_sg_huff_call.res, b_sg_huff_cmp.res, b_sg_huff_hit.res])
+              (by dsimp only [b_sg_huff_call.res, b_sg_huff_cmp.res, b_sg_huff_hit.res]),
             ?_, ?_, hord_lt,
             { posLe := h2_bs.posLe, bsEq := h2_bs.bsEq, bufLt := h2_bs.bufLt, remLe := h2_bs.remLe,
               s2 := h2_bs.s2, s3 := h2_bs.s3, s4 := h2_bs.s4, a2 := h2_bs.a2 },
             h3_boot, h2_mem⟩
-          · change (h6.getReg .x1 &&& 0xfffffffffffffffe#64) = retpc
-            have h5_ra : h5.getReg .x1 = retpc := h3_ra
-            have h6_ra : h6.getReg .x1 = retpc := by
-              simpa [h6, MachineState.setPC, MachineState.setReg, MachineState.getReg] using h5_ra
-            rw [h6_ra]; exact hret
+          · rfl
           · simp only [↓reduceIte]
             have h6_a3 : h6.getReg .x13 = BitVec.ofNat 64 (SG_VM_DATA_BASE + tblOff + (idx + (code * 2 + bit))) := by
               simpa [h6, MachineState.setPC, MachineState.setReg, MachineState.getReg] using h5_a3
             refine ⟨h6_a3, ?_⟩
-            change h6.getReg .x13 <<< (3 : Nat) = _
-            rw [h6_a3]
+            intro ht
+            have hh := Predict.marker (hmark rfl ht) hhit
+            unfold testMarker at hh
+            simp only [decide_eq_true_eq] at hh
+            rw [← ht] at hh
+            have hm : h6.getReg .x10 = h6.getReg .x0 ↔ idx + (code * 2 + bit) = 0 := by
+              have ha : h6.getReg .x10 = (vmSgData.getD (tblOff + SG_MAX_HLEN + (idx + (code * 2 + bit))) 0#8).signExtend 64 := by
+                change (h5.getByte (h5.getReg .x13 + signExtend12 9#12)).signExtend 64 = _
+                rw [haddr_sym, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hsym_pos_lt]
+                rw [(hblob.of_mem_eq (h' := h5) h2_mem) _ hsym_pos_lt]; rfl
+              have hr : h6.getReg .x0 = 0#64 := rfl
+              rw [ha, hr]
+              exact hh
+            have hp : Predict.prior h6 = Predict.prior h := Predict.transport h3_boot.2.1 h2_mem
+            change Predict.result h6 .x0 = _
+            unfold Predict.result
+            rw [if_congr hm rfl rfl, hp, h6_a3]
         | false =>
           simp only [Bool.false_eq_true, ↓reduceIte] at hcall
           cases hgetsym : (((vmSgData.drop tblOff).take tblLen).drop SG_MAX_HLEN)[idx + (code * 2 + bit)]? with
@@ -1037,21 +1112,19 @@ theorem step_huff_dec_aux (ordOnly : Bool) (tblOff tblLen : Nat)
               have hgetb : h5.getByte (BitVec.ofNat 64 (SG_VM_DATA_BASE + (tblOff + SG_MAX_HLEN + (idx + (code * 2 + bit))))) = sb := by
                 rw [hsb_eq]; exact (hblob.of_mem_eq h2_mem) _ hsym_pos_lt
               rw [hgetb]; simp [BitVec.ofNat_toNat]
-            have st_ret := sgVmBlk b_sg_huff_ret (by decide) h6 h6_pc trivial
-            set h7 := b_sg_huff_ret.res.toState h6
-            refine ⟨h7, 1 + krb + 1 + 4 + 1 + 1 + 2, by simp only [List.length_cons]; omega,
+            have h6_ra : h6.getReg .x1 = retpc := h3_ra
+            obtain ⟨kl, hkl, st_ret⟩ := predictReturn h6_pc
+              (Predict.safe (s := h6) h3_boot.2.1 hv) h6_ra hret
+            let h7 := (h6.setReg .x14 (Predict.result h6 .x0)).setPC retpc
+            refine ⟨h7, 1 + krb + 1 + 4 + 1 + 1 + kl, by simp only [List.length_cons]; omega,
               Steps.of_eq ((((((st_call.trans st_rb).trans st_lbu).trans st_cmp).trans st_hit).trans st_lb).trans st_ret)
-                (by dsimp only [b_sg_huff_call.res, b_sg_huff_cmp.res, b_sg_huff_hit.res, b_sg_huff_ret.res])
-                (by dsimp only [b_sg_huff_call.res, b_sg_huff_cmp.res, b_sg_huff_hit.res, b_sg_huff_ret.res]),
+                (by dsimp only [b_sg_huff_call.res, b_sg_huff_cmp.res, b_sg_huff_hit.res])
+                (by dsimp only [b_sg_huff_call.res, b_sg_huff_cmp.res, b_sg_huff_hit.res]),
               ?_, ?_, sb.isLt,
               { posLe := h2_bs.posLe, bsEq := h2_bs.bsEq, bufLt := h2_bs.bufLt, remLe := h2_bs.remLe,
                 s2 := h2_bs.s2, s3 := h2_bs.s3, s4 := h2_bs.s4, a2 := h2_bs.a2 },
               h3_boot, h2_mem⟩
-            · change (h6.getReg .x1 &&& 0xfffffffffffffffe#64) = retpc
-              have h5_ra : h5.getReg .x1 = retpc := h3_ra
-              have h6_ra : h6.getReg .x1 = retpc := by
-                simpa [h6, MachineState.setPC, MachineState.setReg, MachineState.getReg] using h5_ra
-              rw [h6_ra]; exact hret
+            · rfl
             · simp only [Bool.false_eq_true, ↓reduceIte]
               exact h6_a0
       · simp only [hhit, ↓reduceIte] at hcall
@@ -1089,8 +1162,12 @@ theorem step_huff_dec_aux (ordOnly : Bool) (tblOff tblLen : Nat)
         obtain ⟨h6, ktail, hktail, st_tail, h6_pc, h6_res, hsym_lt, h6_bs, h6_boot, h6_mem⟩ :=
           ih (step + 1) (code * 2 + bit - cb.toNat) (idx + cb.toNat)
             (by simp only [List.length_cons] at hlen; omega) hrest_eq
-            (by simp only [sumBytes] at hsum; omega) (by omega)
+            (by simp only [sumBytes] at hsum; omega)
+            (fun he hf => Predict.suffix (hmark he hf))
+            (Predict.safe (s := h5) h3_boot.2.1 hv) (by omega)
             (hblob.of_mem_eq (h' := h5) h2_mem) h5_bs hcall h4_pc h5_a0 h5_a1 h5_a3 h3_ra hret
+        have hprev : Predict.prior h5 = Predict.prior h := Predict.transport h3_boot.2.1 h2_mem
+        rw [hprev] at h6_res
         exact ⟨h6, 1 + krb + 1 + 4 + ktail, by simp only [List.length_cons]; omega,
           Steps.of_eq ((((st_call.trans st_rb).trans st_lbu).trans st_cmp).trans st_tail)
             (by dsimp only [b_sg_huff_call.res, b_sg_huff_cmp.res])
@@ -1104,7 +1181,7 @@ theorem step_huff_dec (ordOnly : Bool) (tblOff tblLen : Nat)
     (hsum : sumBytes ((vmSgData.drop tblOff).take SG_MAX_HLEN) ≤ 256)
     (hord_valid : ordOnly = true → tblOff + SG_MAX_HLEN + 256 ≤ vmSgData.length)
     {h : MachineState} {st st' : SgBitSt} {sym : Nat} {retpc : Word}
-    (hblob : SgBlobAt h) (hbs : SgBitStAt h st)
+    (hv : Predict.valid h) (hblob : SgBlobAt h) (hbs : SgBitStAt h st)
     (hcall : sgHuffDecAux ordOnly (((vmSgData.drop tblOff).take tblLen).drop SG_MAX_HLEN)
       ((vmSgData.drop tblOff).take SG_MAX_HLEN) 0 0 st = some (sym, st'))
     (hpc : h.pc = SG_PC_HUFF_DEC)
@@ -1114,7 +1191,9 @@ theorem step_huff_dec (ordOnly : Bool) (tblOff tblLen : Nat)
     ∃ h' steps, steps ≤ 165 ∧ Steps emuSignImage h steps steps h' ∧
       h'.pc = retpc ∧
       (if ordOnly then h'.getReg .x13 = BitVec.ofNat 64 (SG_VM_DATA_BASE + tblOff + sym) ∧
-            h'.getReg .x14 = BitVec.ofNat 64 (SG_VM_DATA_BASE + tblOff + sym) <<< 3
+            (tblOff = SG_OFF_T_REG → h'.getReg .x14 =
+              if sym = 0 then (Predict.prior h).zeroExtend 64
+              else BitVec.ofNat 64 (SG_VM_DATA_BASE + tblOff + sym) <<< 3)
        else h'.getReg .x10 = (BitVec.ofNat 8 sym).signExtend 64) ∧
       sym < 256 ∧
       SgBitStAt h' st' ∧ SgBootRegsPreserved h h' ∧ (∀ a, h'.getMem a = h.getMem a) := by
@@ -1133,7 +1212,8 @@ theorem step_huff_dec (ordOnly : Bool) (tblOff tblLen : Nat)
   obtain ⟨h2, ktail, hktail, st_tail, h2_pc, h2_res, hsym_lt, h2_bs, h2_boot, h2_mem⟩ :=
     step_huff_dec_aux ordOnly tblOff tblLen htbl_end htbl_hdr hord_valid
       ((vmSgData.drop tblOff).take SG_MAX_HLEN) 0 0 0
-      (by omega) rfl (by omega) (by decide)
+      (by omega) rfl (by omega)
+      (by intro ho ht; subst ordOnly; subst tblOff; exact regMarkers) (show Predict.valid h1 from hv) (by decide)
       (hblob.of_mem_eq (h' := h1) (fun _ => rfl)) h1_bs hcall rfl h1_a0 rfl h1_a3 hra hret
   exact ⟨h2, 2 + ktail, by rw [hcnts_len] at hktail; unfold SG_MAX_HLEN at hktail; omega,
     Steps.of_eq (st_init.trans st_tail) (by dsimp only [b_sg_huff_init.res]) (by dsimp only [b_sg_huff_init.res]),

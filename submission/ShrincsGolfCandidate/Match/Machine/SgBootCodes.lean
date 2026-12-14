@@ -19,7 +19,8 @@ theorem sumBytes_tImm : sumBytes ((vmSgData.drop SG_OFF_T_IMM).take SG_MAX_HLEN)
 
 theorem step_huff_reg {h : MachineState} {st st' : SgBitSt} {sym : Nat} {retpc : Word}
     (hblob : SgBlobAt h) (hbs : SgBitStAt h st)
-    (hcall : sgRegDecode sgTReg st = some (sym, st'))
+    {prev : Byte} (hv : Predict.valid h) (heq : Predict.prior h = prev)
+    (hcall : sgRegDecode prev sgTReg st = some (sym, st'))
     (hpc : h.pc = SG_PC_HUFF_REG)
     (hsp : h.getReg .x2 = BitVec.ofNat 64 SG_VM_DATA_BASE)
     (hra : h.getReg .x1 = retpc)
@@ -41,8 +42,8 @@ theorem step_huff_reg {h : MachineState} {st st' : SgBitSt} {sym : Nat} {retpc :
   aux (idx : Nat) (bs : SgBitSt) (hd : sgHuffDecOrd sgTReg st = some (idx, bs)) :
     ∃ h' steps, steps ≤ 166 ∧ Steps emuSignImage h steps steps h' ∧
       h'.pc = retpc ∧
-      (h'.getReg .x14).truncate 8 = BitVec.ofNat 8 ((sgRegOffset idx).truncate 8).toNat ∧
-      ((sgRegOffset idx).truncate 8).toNat < 256 ∧
+      (h'.getReg .x14).truncate 8 = BitVec.ofNat 8 (if idx = 0 then prev else (sgRegOffset idx).truncate 8).toNat ∧
+      (if idx = 0 then prev else (sgRegOffset idx).truncate 8).toNat < 256 ∧
       SgBitStAt h' bs ∧ SgBootRegsPreserved h h' ∧ (∀ a, h'.getMem a = h.getMem a) := by
     have st_r := sgVmBlk b_sg_huff_reg (by decide) h hpc trivial
     set h1 := b_sg_huff_reg.res.toState h
@@ -54,11 +55,21 @@ theorem step_huff_reg {h : MachineState} {st st' : SgBitSt} {sym : Nat} {retpc :
         s2 := hbs.s2, s3 := hbs.s3, s4 := hbs.s4, a2 := hbs.a2 }
     obtain ⟨h2, kdec, hkdec, st_dec, h2_pc, h2_a0, hsym_lt, h2_bs, h2_boot, h2_mem⟩ :=
       step_huff_dec true SG_OFF_T_REG SG_MAX_HLEN (by rw [vmSgData_len]; decide) (by decide)
-        sumBytes_tReg (by intro _; rw [vmSgData_len]; decide) (hblob.of_mem_eq (h' := h1) (fun _ => rfl)) h1_bs hd rfl h1_a0 hra hret
+        sumBytes_tReg (by intro _; rw [vmSgData_len]; decide) (show Predict.valid h1 from hv) (hblob.of_mem_eq (h' := h1) (fun _ => rfl)) h1_bs hd rfl h1_a0 hra hret
     refine ⟨h2, 1 + kdec, by omega,
       Steps.of_eq (st_r.trans st_dec) (by dsimp only [b_sg_huff_reg.res]) (by dsimp only [b_sg_huff_reg.res]),
-      h2_pc, ?_, ((sgRegOffset idx).truncate 8).isLt, h2_bs, h2_boot, h2_mem⟩
-    rw [h2_a0.2, BitVec.ofNat_toNat]; rfl
+      h2_pc, ?_, (if idx = 0 then prev else (sgRegOffset idx).truncate 8).isLt, h2_bs, h2_boot, h2_mem⟩
+    have hh := h2_a0.2 rfl
+    have eq : Predict.prior h1 = prev := heq
+    rw [hh, eq]
+    by_cases hz : idx = 0
+    · simp [hz, BitVec.truncate_eq_setWidth, BitVec.zeroExtend_eq_setWidth,
+        BitVec.setWidth_eq, BitVec.ofNat_toNat]
+    · simp only [hz, ↓reduceIte]
+      change (sgRegOffset idx).truncate 8 = _
+      generalize (sgRegOffset idx).truncate 8 = v
+      revert v
+      decide +kernel
 
 theorem sgHuffDecAux_mem_syms : ∀ (syms cnts : List Byte) (code idx : Nat) (st st' : SgBitSt) (sym : Nat),
     sgHuffDecAux false syms cnts code idx st = some (sym, st') →

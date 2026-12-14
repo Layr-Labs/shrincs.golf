@@ -13,7 +13,7 @@ set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
 
 private theorem step_boot_imm {hl6 : MachineState} {flB : Byte} {idx : Nat} {st4 st5 : SgBitSt} {imm : Word}
-    (hl6_pc : hl6.pc = SG_PV 77) (hl6_blob : SgBlobAt hl6) (hl6_bs : SgBitStAt hl6 st4)
+    (hidx : idx < SG_N_UOPS) (hl6_pc : hl6.pc = SG_PV 77) (hl6_blob : SgBlobAt hl6) (hl6_bs : SgBitStAt hl6 st4)
     (hl6_s8 : hl6.getReg .x24 = BitVec.ofNat 64 (flB.toNat &&& 14))
     (hl6_sp : hl6.getReg .x2 = BitVec.ofNat 64 SG_VM_DATA_BASE)
     (hl6_s0 : hl6.getReg .x8 = SG_VM_UOPS + BitVec.ofNat 64 (8 * idx))
@@ -52,8 +52,8 @@ private theorem step_boot_imm {hl6 : MachineState} {flB : Byte} {idx : Nat} {st4
       { posLe := hl6_bs.posLe, bsEq := hl6_bs.bsEq, bufLt := hl6_bs.bufLt, remLe := hl6_bs.remLe,
         s2 := hl6_bs.s2, s3 := hl6_bs.s3, s4 := hl6_bs.s4, a2 := hl6_bs.a2 }
     obtain ⟨him2, kimd, hkimd, st_imd, him2_pc, him2_a0, hsym_lt, him2_bs, him2_boot, him2_mem⟩ :=
-      step_huff_dec false SG_OFF_T_IMM 42 (by rw [vmSgData_len]; decide) (by decide)
-        sumBytes_tImm (by intro h; cases h) (retpc := SG_PV 79) (hl6_blob.of_mem_eq (h' := him1) (fun _ => rfl)) him1_bs him rfl him1_a0 rfl (by decide)
+      step_huff_dec false SG_OFF_T_IMM 39 (by rw [vmSgData_len]; decide) (by decide)
+        sumBytes_tImm (by intro h; cases h) (predValid (s := him1) hidx hl6_s0) (retpc := SG_PV 79) (hl6_blob.of_mem_eq (h' := him1) (fun _ => rfl)) him1_bs him rfl him1_a0 rfl (by decide)
     simp only [Bool.false_eq_true, ↓reduceIte] at him2_a0
     have st_chk := sgVmBlk b_sg_lit_imm_chk (by decide) him2 him2_pc trivial
     set him3 := b_sg_lit_imm_chk.res.toState him2
@@ -148,7 +148,7 @@ private theorem step_boot_lit_m4 {h0 h7 : MachineState} {acc : List (Option Word
     (h7_pc : h7.pc = SG_PV 55)
     (h7_s8 : h7.getReg .x24 = BitVec.ofNat 64 flB.toNat)
     (h7_s9 : h7.getReg .x25 = BitVec.ofNat 64 opB.toNat)
-    (hrd_call : (if (flB.toNat &&& 16) ≠ 0 then sgRegDecode sgTReg st1
+    (hrd_call : (if (flB.toNat &&& 16) ≠ 0 then sgRegDecode (sgPrevRd acc) sgTReg st1
       else if (flB.toNat &&& 96) = 64 then some (248, st1) else some (0, st1)) = some (rd8, st2)) :
     ∃ hm k_m rd_cur, k_m ≤ 175 ∧ Steps emuSignImage h7 k_m k_m hm ∧
       hm.pc = SG_PV 60 ∧ rd_cur < 256 ∧
@@ -231,7 +231,10 @@ private theorem step_boot_lit_m4 {h0 h7 : MachineState} {acc : List (Option Word
         { posLe := hinv.bs.posLe, bsEq := hinv.bs.bsEq, bufLt := hinv.bs.bufLt, remLe := hinv.bs.remLe,
           s2 := hinv.bs.s2, s3 := hinv.bs.s3, s4 := hinv.bs.s4, a2 := hinv.bs.a2 }
       obtain ⟨hrd_s, krd, hkrd, st_rdh, hrd_pc, hrd_a0, hrd_lt, hrd_bs, hrd_boot, hrd_mem⟩ :=
-        step_huff_reg (retpc := SG_PV 59) hrc_blob hrc_bs hrd_call rfl hinv.sp rfl (by decide)
+        step_huff_reg (retpc := SG_PV 59) hrc_blob hrc_bs
+          (predValid (s := hrc) hlen hinv.s0) (predSlot (s := hrc) hinv hinv.s0
+            (fun a hne => by rw [hrc_mem, hl1_mem, if_neg hne]))
+          hrd_call rfl hinv.sp rfl (by decide)
       have hobl_rdst : b_sg_lit_rd_st.res.obligs hrd_s := by
         simp only [Result.obligs, b_sg_lit_rd_st.res, Oblig.all, Oblig.holds, Addr.eval, E.eval,
           hrd_boot.2.1.trans hinv.s0]; exact ⟨hmod, hv1⟩
@@ -275,7 +278,7 @@ private theorem step_boot_lit_rs1_huff {h0 h7 hr2 : MachineState} {acc : List (O
     (hv2 : accessValid (SG_VM_UOPS + BitVec.ofNat 64 (8 * acc.length) + 2#64) 1 = true)
     (hal2 : alignToDword (SG_VM_UOPS + BitVec.ofNat 64 (8 * acc.length) + 2#64) = SG_VM_UOPS + BitVec.ofNat 64 (8 * acc.length))
     (hbo2 : (SG_VM_UOPS + BitVec.ofNat 64 (8 * acc.length) + 2#64).toNat % 8 = 2)
-    (hrs1_call : sgRegDecode sgTReg st2 = some (rs1_8, st3))
+    (hrs1_call : sgRegDecode (sgPrevRd acc) sgTReg st2 = some (rs1_8, st3))
     (hk2 : k2 ≤ 182) (st_to_hr2 : Steps emuSignImage h7 k2 k2 hr2)
     (hr2_pc : hr2.pc = SG_PV 69) (hrc_lt : rd_cur < 256)
     (hr2_sp : hr2.getReg .x2 = BitVec.ofNat 64 SG_VM_DATA_BASE)
@@ -309,7 +312,10 @@ private theorem step_boot_lit_rs1_huff {h0 h7 hr2 : MachineState} {acc : List (O
   have hr3_ra : hr3.getReg .x1 = SG_PV 70 := by simp only [hr3, Result.toState_getReg, b_sg_lit_rs1_call.res, RegFile.get, E.eval]; decide
   have hr3_sp : hr3.getReg .x2 = BitVec.ofNat 64 SG_VM_DATA_BASE := hr2_sp
   obtain ⟨hr4, kr1, hkr1, st_r1h, hr4_pc, hr4_a0, hr4_lt, hr4_bs, hr4_boot, hr4_mem⟩ :=
-    step_huff_reg (retpc := SG_PV 70) hr3_blob hr3_bs hrs1_call hr3_pc hr3_sp hr3_ra (by decide)
+    step_huff_reg (retpc := SG_PV 70) hr3_blob hr3_bs
+      (predValid (s := hr3) hlen hr2_s0) (predSlot (s := hr3) hinv hr2_s0
+        (fun a hne => by rw [hr3_mem, hr2_mem, if_neg hne]))
+      hrs1_call hr3_pc hr3_sp hr3_ra (by decide)
   have hobl_st : b_sg_lit_rs1_st.res.obligs hr4 := by
     simp only [Result.obligs, b_sg_lit_rs1_st.res, Oblig.all, Oblig.holds, Addr.eval, E.eval,
       hr4_boot.2.1.trans hr2_s0]; exact ⟨hmod, hv2⟩
@@ -457,13 +463,13 @@ private theorem step_boot_lit_p1_rs1 {h0 h7 hm hm1 : MachineState} {acc : List (
     (hv2 : accessValid (SG_VM_UOPS + BitVec.ofNat 64 (8 * acc.length) + 2#64) 1 = true)
     (hal2 : alignToDword (SG_VM_UOPS + BitVec.ofNat 64 (8 * acc.length) + 2#64) = SG_VM_UOPS + BitVec.ofNat 64 (8 * acc.length))
     (hbo2 : (SG_VM_UOPS + BitVec.ofNat 64 (8 * acc.length) + 2#64).toNat % 8 = 2)
-    (hrd_call : (if (flB.toNat &&& 16) ≠ 0 then sgRegDecode sgTReg st1
+    (hrd_call : (if (flB.toNat &&& 16) ≠ 0 then sgRegDecode (sgPrevRd acc) sgTReg st1
       else if (flB.toNat &&& 96) = 64 then some (248, st1) else some (0, st1)) = some (rd8, st2))
     (hrs1_call : (if (flB.toNat &&& 16) = 0 ∧ (flB.toNat &&& 96) = 64 then some (0, st2)
       else if (flB.toNat &&& 64) ≠ 0 then
         if (flB.toNat &&& 32) = 0 then some (rd8, st2)
         else some (prevRs1Of acc, st2)
-      else if (flB.toNat &&& 32) ≠ 0 then sgRegDecode sgTReg st2 else some (0, st2)) = some (rs1_8, st3))
+      else if (flB.toNat &&& 32) ≠ 0 then sgRegDecode (sgPrevRd acc) sgTReg st2 else some (0, st2)) = some (rs1_8, st3))
     (hkm : km ≤ 175) (st_m : Steps emuSignImage h7 km km hm)
     (hrc_lt : rd_cur < 256)
     (hrc1 : (flB.toNat &&& 16) ≠ 0 → rd_cur = rd8 ∧ (hm.getReg .x14).truncate 8 = BitVec.ofNat 8 rd8)
@@ -591,13 +597,13 @@ private theorem step_boot_lit_p1 {h0 h7 : MachineState} {acc : List (Option Word
     (h7_s8 : h7.getReg .x24 = BitVec.ofNat 64 flB.toNat)
     (h7_s9 : h7.getReg .x25 = BitVec.ofNat 64 opB.toNat)
     (hfl_lo : (flB.toNat &&& 128) = 0)
-    (hrd_call : (if (flB.toNat &&& 16) ≠ 0 then sgRegDecode sgTReg st1
+    (hrd_call : (if (flB.toNat &&& 16) ≠ 0 then sgRegDecode (sgPrevRd acc) sgTReg st1
       else if (flB.toNat &&& 96) = 64 then some (248, st1) else some (0, st1)) = some (rd8, st2))
     (hrs1_call : (if (flB.toNat &&& 16) = 0 ∧ (flB.toNat &&& 96) = 64 then some (0, st2)
       else if (flB.toNat &&& 64) ≠ 0 then
         if (flB.toNat &&& 32) = 0 then some (rd8, st2)
         else some (prevRs1Of acc, st2)
-      else if (flB.toNat &&& 32) ≠ 0 then sgRegDecode sgTReg st2 else some (0, st2)) = some (rs1_8, st3)) :
+      else if (flB.toNat &&& 32) ≠ 0 then sgRegDecode (sgPrevRd acc) sgTReg st2 else some (0, st2)) = some (rs1_8, st3)) :
     ∃ hl4 k4, k4 ≤ 350 ∧ Steps emuSignImage h7 k4 k4 hl4 ∧
       hl4.pc = SG_PV 71 ∧ rd8 < 256 ∧ rs1_8 < 256 ∧
       hl4.getReg .x2 = BitVec.ofNat 64 SG_VM_DATA_BASE ∧
@@ -732,14 +738,14 @@ theorem step_boot_lit {h0 h7 : MachineState} {acc : List (Option Word)} {st1 st2
     (h7_s8 : h7.getReg .x24 = BitVec.ofNat 64 flB.toNat)
     (h7_s9 : h7.getReg .x25 = BitVec.ofNat 64 opB.toNat)
     (hfl_lo : (flB.toNat &&& 128) = 0)
-    (hrd_call : (if (flB.toNat &&& 16) ≠ 0 then sgRegDecode sgTReg st1
+    (hrd_call : (if (flB.toNat &&& 16) ≠ 0 then sgRegDecode (sgPrevRd acc) sgTReg st1
                  else if (flB.toNat &&& 96) = 64 then some (248, st1) else some (0, st1)) = some (rd8, st2))
     (hrs1_call : (if (flB.toNat &&& 16) = 0 ∧ (flB.toNat &&& 96) = 64 then some (0, st2)
                   else if (flB.toNat &&& 64) ≠ 0 then
                     if (flB.toNat &&& 32) = 0 then some (rd8, st2)
                     else some (prevRs1Of acc, st2)
-                  else if (flB.toNat &&& 32) ≠ 0 then sgRegDecode sgTReg st2 else some (0, st2)) = some (rs1_8, st3))
-    (hrs2_call : (if (flB.toNat &&& 1) ≠ 0 then sgRegDecode sgTReg st3 else some (0, st3)) = some (rs2_8, st4))
+                  else if (flB.toNat &&& 32) ≠ 0 then sgRegDecode (sgPrevRd acc) sgTReg st2 else some (0, st2)) = some (rs1_8, st3))
+    (hrs2_call : (if (flB.toNat &&& 1) ≠ 0 then sgRegDecode (sgPrevRd acc) sgTReg st3 else some (0, st3)) = some (rs2_8, st4))
     (himm_call : (if (flB.toNat &&& 14) ≠ 0 then do
         let (sym, st) ← sgHuffDec sgTImm st4
         let (imm0, st) ←
@@ -807,7 +813,10 @@ theorem step_boot_lit {h0 h7 : MachineState} {acc : List (Option Word)} {st1 st2
         { posLe := hl4_bs.posLe, bsEq := hl4_bs.bsEq, bufLt := hl4_bs.bufLt, remLe := hl4_bs.remLe,
           s2 := hl4_bs.s2, s3 := hl4_bs.s3, s4 := hl4_bs.s4, a2 := hl4_bs.a2 }
       obtain ⟨hr2b, kr2, hkr2, st_r2h, hr2b_pc, hr2b_a0, hr2b_lt, hr2b_bs, hr2b_boot, hr2b_mem⟩ :=
-        step_huff_reg (retpc := SG_PV 74) hr2a_blob hr2a_bs hrs2_call rfl hl4_sp rfl (by decide)
+        step_huff_reg (retpc := SG_PV 74) hr2a_blob hr2a_bs
+          (predValid (s := hr2a) hlen hl4_s0) (predSlot (s := hr2a) hinv hl4_s0
+            (fun a hne => by rw [hr2a_mem, hl4_mem, if_neg hne]))
+          hrs2_call rfl hl4_sp rfl (by decide)
       have hobl_st : b_sg_lit_rs2_st.res.obligs hr2b := by
         simp only [Result.obligs, b_sg_lit_rs2_st.res, Oblig.all, Oblig.holds, Addr.eval, E.eval,
           hr2b_boot.2.1.trans hl4_s0]; exact ⟨hmod, hv3⟩
@@ -871,7 +880,7 @@ theorem step_boot_lit {h0 h7 : MachineState} {acc : List (Option Word)} {st1 st2
         change (hl6.getReg .x24 &&& 14#64) = _
         rw [hl6_s8]; exact sg_byte_and_14 flB
       obtain ⟨h82, k82, hk82, st_82, h82_pc, h82_a0, h82_sp, h82_s0, h82_s1, h82_bs, h82_mem⟩ :=
-        step_boot_imm hi0_pc hi0_blob hi0_bs hi0_s8 hl6_sp hl6_s0 hl6_s1 himm_call
+        step_boot_imm hlen hi0_pc hi0_blob hi0_bs hi0_s8 hl6_sp hl6_s0 hl6_s1 himm_call
       have hobl_st : b_sg_lit_imm_st.res.obligs h82 := by
         simp only [Result.obligs, b_sg_lit_imm_st.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h82_s0]; exact ⟨hmod, hv4⟩
       have st_ist := sgVmBlk b_sg_lit_imm_st (by decide) h82 h82_pc hobl_st

@@ -19,7 +19,7 @@ namespace ShrincsGolfCandidate.S2769.Draft
 open ShrincsGolf ShrincsGolf.Riscv
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Top ShrincsGolfCandidate.S2769.SearchP ShrincsGolfCandidate.S2769.Machine
 
-/-- RV64IM images: 2,875 B keygen + 11,429 B signing + 5,317 B verification = 19,621 B. -/
+/-- Key generation 2,843 bytes, signing 11,305 bytes and verification 5,317 bytes. -/
 def wave2Images69 : Program → Image
   | .keygen => Vm.emuKeygenImage
   | .sign   => SgVm.emuSignImage

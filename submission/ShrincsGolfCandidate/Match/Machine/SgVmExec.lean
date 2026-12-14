@@ -773,13 +773,15 @@ theorem sg_step_branch_op {k : Nat} {op : CmpOp} {h : MachineState}
     exact hset ▸ (st1.trans st2)
 
 theorem sg_alu_dispatch_ok :
-    ∀ b, 24 ≤ b → b < 120 → ∀ op, sgUopBinOp b = some op →
+    ∀ b, ∀ op, sgUopBinOp b = some op →
       ((SG_PC_HANDLERS_BASE + BitVec.ofNat 64 b) &&& ~~~1#64) = SG_PV (119 + b / 4) ∧
       ∃ cyc ≤ 4, sgAluHandlerOk (119 + b / 4) op cyc = true := by
-  intro b h1 h2 op hop
-  interval_cases b <;> simp only [sgUopBinOp, Option.some.injEq, reduceCtorEq] at hop
-  all_goals subst hop; refine ⟨by decide, ?_⟩
-  · exact ⟨1, by decide, by decide⟩
+  intro b op hop
+  have values : b = 24 ∨ b = 32 ∨ b = 40 ∨ b = 52 ∨ b = 64 ∨ b = 72 ∨ b = 80 ∨ b = 88 ∨ b = 96 ∨ b = 104 ∨ b = 112 ∨ b = 196 := by
+    unfold sgUopBinOp at hop; split at hop <;> simp_all
+  rcases values with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    simp only [sgUopBinOp, Option.some.injEq] at hop <;> subst hop
+  all_goals refine ⟨by decide, ?_⟩
   · exact ⟨1, by decide, by decide⟩
   · exact ⟨1, by decide, by decide⟩
   · exact ⟨1, by decide, by decide⟩
@@ -791,6 +793,7 @@ theorem sg_alu_dispatch_ok :
   · exact ⟨4, by decide, by decide⟩
   · exact ⟨4, by decide, by decide⟩
   · exact ⟨4, by decide, by decide⟩
+  · exact ⟨1, by decide, by decide⟩
 
 theorem sg_load_dispatch_ok :
     ∀ b, 120 ≤ b → b < 160 → ∀ lk, sgUopLoadKind b = some lk →
@@ -802,51 +805,28 @@ theorem sg_load_dispatch_ok :
 
 set_option maxHeartbeats 3200000 in
 private theorem sg_merge_d (v : Word) :
-    StoreKind.merge .w v 0 v = v := by
-  unfold StoreKind.merge replaceWord32
+    StoreKind.merge .b v 0 v = v := by
+  unfold StoreKind.merge replaceByte
   apply BitVec.eq_of_getLsbD_eq; intro i hi
   interval_cases i <;> simp [BitVec.getLsbD_or, BitVec.getLsbD_and, BitVec.getLsbD_not, BitVec.getLsbD_shiftLeft,
     BitVec.truncate_eq_setWidth, BitVec.getLsbD_setWidth, BitVec.getLsbD_ofNat]
 
-set_option maxHeartbeats 4000000 in
-private theorem sg_merge_w (old v : Word) (b : Nat) (hb : b = 0 ∨ b = 4) :
-    StoreKind.merge .b (StoreKind.merge .w old b v) b v = StoreKind.merge .w old b v := by
-  unfold StoreKind.merge replaceWord32 replaceByte
-  apply BitVec.eq_of_getLsbD_eq; intro i hi
-  rcases hb with rfl | rfl <;> interval_cases i <;> simp [BitVec.getLsbD_or, BitVec.getLsbD_and, BitVec.getLsbD_not, BitVec.getLsbD_shiftLeft,
-    BitVec.truncate_eq_setWidth, BitVec.getLsbD_setWidth, BitVec.getLsbD_ofNat]
-private theorem sg_d_then_w (s : MachineState) (a v : Word) (hv : accessValid a StoreKind.d.width = true) :
-    accessValid a StoreKind.w.width = true ∧
-    ∀ x, (StoreKind.w.write (StoreKind.d.write s a v) a v).getMem x = (StoreKind.d.write s a v).getMem x := by
+private theorem sg_d_then_b (s : MachineState) (a v : Word) (hv : accessValid a StoreKind.d.width = true) :
+    accessValid a StoreKind.b.width = true ∧
+    ∀ x, (StoreKind.b.write (StoreKind.d.write s a v) a v).getMem x = (StoreKind.d.write s a v).getMem x := by
   change accessValid a 8 = true at hv
   unfold accessValid rangeValid at hv; simp only [Bool.and_eq_true, decide_eq_true_eq] at hv
   have ha : alignToDword a = a := by
     apply BitVec.eq_of_toNat_eq; rw [alignToDword_toNat]; omega
   have hb : byteOffset a = 0 := by rw [byteOffset_eq]; omega
   constructor
-  · change accessValid a 4 = true
+  · change accessValid a 1 = true
     unfold accessValid rangeValid; simp only [Bool.and_eq_true, decide_eq_true_eq]; omega
   intro x
   rw [StoreKind.write_sub _ _ _ _ (by decide), ha, hb]
   change ((s.setMem a v).setMem a _).getMem x = (s.setMem a v).getMem x
   rw [show StoreKind.d.write s a v = s.setMem a v from rfl, setMem_getMem_self, sg_merge_d]
   by_cases hx : x = a
-  · subst hx; simp only [setMem_getMem_self]
-  · exact setMem_getMem_ne _ _ hx
-
-private theorem sg_w_then_b (s : MachineState) (a v : Word) (hv : accessValid a StoreKind.w.width = true) :
-    accessValid a StoreKind.b.width = true ∧
-    ∀ x, (StoreKind.b.write (StoreKind.w.write s a v) a v).getMem x = (StoreKind.w.write s a v).getMem x := by
-  change accessValid a 4 = true at hv
-  unfold accessValid rangeValid at hv; simp only [Bool.and_eq_true, decide_eq_true_eq] at hv
-  have hb : byteOffset a = 0 ∨ byteOffset a = 4 := by rw [byteOffset_eq]; omega
-  constructor
-  · change accessValid a 1 = true
-    unfold accessValid rangeValid; simp only [Bool.and_eq_true, decide_eq_true_eq]; omega
-  intro x
-  rw [StoreKind.write_sub _ _ _ _ (by decide), StoreKind.write_sub _ _ _ _ (by decide)]
-  rw [setMem_getMem_self, sg_merge_w _ _ _ hb]
-  by_cases hx : x = alignToDword a
   · subst hx; simp only [setMem_getMem_self]
   · exact setMem_getMem_ne _ _ hx
 
@@ -910,10 +890,8 @@ theorem sg_store_dispatch_ok :
       ∃ cyc ≤ 4, SgStoreRun (119 + b / 4) sk cyc := by
   intro b h1 h2 sk hsk
   interval_cases b <;> simp only [sgUopStoreKind, Option.some.injEq, reduceCtorEq] at hsk <;> subst hsk
-  · exact ⟨by decide, 4, by decide, sg_prepend_store (by decide)
-      (sg_prepend_store (by decide) (sg_plain_store (by decide)) sg_w_then_b) sg_d_then_w⟩
   · exact ⟨by decide, 3, by decide, sg_prepend_store (by decide)
-      (sg_plain_store (by decide)) sg_w_then_b⟩
+      (sg_plain_store (by decide)) sg_d_then_b⟩
   · exact ⟨by decide, 2, by decide, sg_plain_store (by decide)⟩
 
 def SgBranchRun (k : Nat) (op : CmpOp) : Prop :=
@@ -974,20 +952,66 @@ private theorem sg_shared_branch {k : Nat} {op next : CmpOp} (first : sgFirstTes
       simp [MachineState.setPC]
     exact ⟨1 + n2, by omega, hset ▸ st1.trans st2⟩
 
+/-- Misses fall through one ALU handler. The zero destination discards the result. -/
+def SgFallRun (k : Nat) (op : CmpOp) : Prop :=
+  ∀ h : MachineState, h.pc = SG_PV k →
+    ∃ n v, n ≤ 3 ∧ Steps emuSignImage h n n
+      (if op.eval (h.getReg .x10) (h.getReg .x11) then h.setPC SG_PC_VM_BR_TAKEN
+       else (h.setReg .x10 v).setPC SG_PC_VM_WB)
+
+private theorem sgFallFirst {k : Nat} {op : CmpOp} (first : sgFirstTest k op = true)
+    (miss : ∀ h : MachineState, h.pc = SG_PV (k+1) → op.eval (h.getReg .x10) (h.getReg .x11) ≠ true →
+      ∃ n v, n ≤ 2 ∧ Steps emuSignImage h n n ((h.setReg .x10 v).setPC SG_PC_VM_WB)) :
+    SgFallRun k op := fun h hpc => by
+  unfold sgFirstTest at first
+  split at first; case h_2 => cases first
+  rename_i wb hwb
+  split at first; case h_2 => cases first
+  rename_i ib hdb
+  split at first; case h_2 => cases first
+  rename_i op' off hcb
+  simp only [Bool.and_eq_true, beq_iff_eq] at first
+  obtain ⟨⟨rfl, hcyc⟩, htgt⟩ := first
+  have hfb : fetch emuSignImage h = some ib := by rw [sgVm_fetch_word k wb hwb h hpc, hdb]
+  by_cases hcond : op'.eval (h.getReg .x10) (h.getReg .x11) = true
+  · refine ⟨1, 0, by decide, ?_⟩
+    rw [if_pos hcond]
+    have hmb : (Micro.branch op' .x10 .x11 off).exec h = some (h.setPC SG_PC_VM_BR_TAKEN) := by
+      simp only [Micro.exec, hcond, ↓reduceIte, hpc, htgt]
+    have st1 := Steps.of_micro hfb hcb hmb; rw [hcyc] at st1; exact st1
+  · simp only [if_neg hcond]
+    have hmb : (Micro.branch op' .x10 .x11 off).exec h = some (h.setPC (h.pc + 4#64)) := by
+      simp only [Micro.exec, if_neg hcond]; rfl
+    have st1 := Steps.of_micro hfb hcb hmb; rw [hcyc] at st1
+    have h1_pc : (h.setPC (h.pc + 4#64)).pc = SG_PV (k + 1) := by
+      change h.pc + 4#64 = SG_PV (k + 1); rw [hpc]; apply BitVec.eq_of_toNat_eq
+      simp only [SG_PV, BitVec.toNat_add, BitVec.toNat_ofNat]; omega
+    obtain ⟨n,v,hn,st⟩ := miss _ h1_pc hcond
+    exact ⟨1+n,v,by omega,st1.trans st⟩
+
+private theorem sgFallAlu {k : Nat} {op : CmpOp} {a : BinOp} (first : sgFirstTest k op = true)
+    (last : sgAluHandlerOk (k+1) a 1 = true) : SgFallRun k op := by
+  apply sgFallFirst first
+  intro h hp _
+  exact ⟨2,_,by decide,sg_step_alu_op last hp⟩
+
 theorem sg_branch_dispatch_ok :
-    ∀ b, 176 ≤ b → b < 224 → ∀ op, sgUopCmpOp b = some op →
+    ∀ b, ∀ op, sgUopCmpOp b = some op →
       ((SG_PC_HANDLERS_BASE + BitVec.ofNat 64 b) &&& ~~~1#64) = SG_PV (119 + b / 4) ∧
-      SgBranchRun (119 + b / 4) op := by
-  intro b h1 h2 op hop
-  interval_cases b <;> simp only [sgUopCmpOp, Option.some.injEq, reduceCtorEq] at hop <;> subst hop
-  · refine ⟨by decide, sg_shared_branch (next := .eq) (by decide) (by decide) ?_⟩
+      (SgBranchRun (119 + b / 4) op ∨ SgFallRun (119 + b / 4) op) := by
+  intro b op hop
+  have values : b = 48 ∨ b = 60 ∨ b = 172 ∨ b = 176 ∨ b = 184 ∨ b = 188 := by
+    unfold sgUopCmpOp at hop; split at hop <;> simp_all
+  rcases values with rfl | rfl | rfl | rfl | rfl | rfl <;>
+    simp only [sgUopCmpOp, Option.some.injEq] at hop <;> subst hop
+  · exact ⟨by decide,.inr (sgFallAlu (a := .or) (by decide) (by decide))⟩
+  · exact ⟨by decide,.inr (sgFallAlu (a := .and) (by decide) (by decide))⟩
+  · refine ⟨by decide, .inl (sg_shared_branch (next := .eq) (by decide) (by decide) ?_)⟩
     intro a b h; simp only [CmpOp.eval, beq_eq_false_iff_ne] at h ⊢; intro heq; subst heq; simp [BitVec.ult] at h
-  · exact ⟨by decide, sg_plain_branch (by decide)⟩
-  · refine ⟨by decide, sg_shared_branch (next := .ltu) (by decide) (by decide) ?_⟩
+  · exact ⟨by decide, .inl (sg_plain_branch (by decide))⟩
+  · refine ⟨by decide, .inl (sg_shared_branch (next := .ltu) (by decide) (by decide) ?_)⟩
     intro a b h; simp only [CmpOp.eval, BitVec.ult, bne_eq_false_iff_eq, decide_eq_false_iff_not] at h ⊢; subst h; omega
-  · exact ⟨by decide, sg_plain_branch (by decide)⟩
-  · exact ⟨by decide, sg_plain_branch (by decide)⟩
-  · exact ⟨by decide, sg_plain_branch (by decide)⟩
+  · exact ⟨by decide, .inl (sg_plain_branch (by decide))⟩
 
 /-! ### Main VM simulation theorems: cold ordinary step, `ECALL`, and `NATIVE_CALL` bridge -/
 
@@ -1073,14 +1097,11 @@ theorem emu_sg_ordinary_step_at {rb : Word} {h g g' : MachineState} {i : Instruc
             rcases hpair with ⟨h1, h2⟩ | ⟨⟨hc, h1⟩, h2⟩
             · exact ⟨rs1, rs2, h1, h2, rfl⟩
             · exact ⟨rs2, rs1, h1, h2, sgCommutative_sound hc _ _⟩
-          have hb22 : 24 ≤ sgUopBase u ∧ sgUopBase u < 120 := by
-            unfold sgUopBinOp at hbop
-            split at hbop <;> simp at hbop <;> omega
           obtain ⟨hd, kd, hkd, std, hd_pc, hd_s0, hd_s1, hd_s2, hd_s4,
                   _, hd_a0, hd_a1, hd_t3, _, hd_keep, hd_mem⟩ :=
             sg_step_fetch_disp hrb hm ⟨hgpc.1, hgpc.2, rfl⟩ hidx hu_at hrd hrs1 hrs2
           rw [hnu] at hd_a1; simp only [Bool.false_eq_true, ↓reduceIte] at hd_a1
-          obtain ⟨hpc_alu, cyc, hcyc, halu⟩ := sg_alu_dispatch_ok (sgUopBase u) hb22.1 hb22.2 op hbop
+          obtain ⟨hpc_alu, cyc, hcyc, halu⟩ := sg_alu_dispatch_ok (sgUopBase u) op hbop
           rw [hpc_alu] at hd_pc
           have sta := sg_step_alu_op halu hd_pc; rw [hd_a0, hd_a1, hval] at sta
           set ha := (hd.setReg .x10 (op.eval (g.getReg rs1) (g.getReg rs2))).setPC SG_PC_VM_WB
@@ -1097,14 +1118,11 @@ theorem emu_sg_ordinary_step_at {rb : Word} {h g g' : MachineState} {i : Instruc
             fun a _ hnr => hfm a hnr⟩
         case reg.imm rs1 v =>
           obtain ⟨⟨⟨⟨⟨hbop, hu⟩, hrd⟩, hrs1⟩, hrs2⟩, himm⟩ := hm_match
-          have hb22 : 24 ≤ sgUopBase u ∧ sgUopBase u < 120 := by
-            unfold sgUopBinOp at hbop
-            split at hbop <;> simp at hbop <;> omega
           obtain ⟨hd, kd, hkd, std, hd_pc, hd_s0, hd_s1, hd_s2, hd_s4,
                   _, hd_a0, hd_a1, hd_t3, _, hd_keep, hd_mem⟩ :=
             sg_step_fetch_disp hrb (rs2 := .x0) hm ⟨hgpc.1, hgpc.2, rfl⟩ hidx hu_at hrd hrs1 hrs2
           rw [hu, himm] at hd_a1; simp only [↓reduceIte] at hd_a1
-          obtain ⟨hpc_alu, cyc, hcyc, halu⟩ := sg_alu_dispatch_ok (sgUopBase u) hb22.1 hb22.2 op hbop
+          obtain ⟨hpc_alu, cyc, hcyc, halu⟩ := sg_alu_dispatch_ok (sgUopBase u) op hbop
           rw [hpc_alu] at hd_pc
           have sta := sg_step_alu_op halu hd_pc; rw [hd_a0, hd_a1] at sta
           set ha := (hd.setReg .x10 (op.eval (g.getReg rs1) v)).setPC SG_PC_VM_WB
@@ -1293,34 +1311,55 @@ theorem emu_sg_ordinary_step_at {rb : Word} {h g g' : MachineState} {i : Instruc
         simp only [sgUopMatchesMicro, Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true'] at hm_match
         obtain ⟨⟨⟨⟨⟨hbop, hnu⟩, hrd⟩, hrs1⟩, hrs2⟩, himm⟩ := hm_match
         simp only [Micro.exec, Option.some.injEq] at hm_exec; subst hm_exec
-        have hbrng : 176 ≤ sgUopBase u ∧ sgUopBase u < 224 := by
-          unfold sgUopCmpOp at hbop
-          split at hbop <;> simp at hbop <;> omega
         obtain ⟨hd, kd, hkd, std, hd_pc, hd_s0, hd_s1, hd_s2, hd_s4,
                 _, hd_a0, hd_a1, hd_t3, hd_t6, hd_keep, hd_mem⟩ :=
           sg_step_fetch_disp hrb (rd := .x0) hm ⟨hgpc.1, hgpc.2, rfl⟩ hidx hu_at hrd hrs1 hrs2
         rw [hnu] at hd_a1; simp only [Bool.false_eq_true, ↓reduceIte] at hd_a1
-        obtain ⟨hpc_br, hbrok⟩ := sg_branch_dispatch_ok (sgUopBase u) hbrng.1 hbrng.2 op hbop
+        obtain ⟨hpc_br, hbrok⟩ := sg_branch_dispatch_ok (sgUopBase u) op hbop
         rw [hpc_br] at hd_pc
-        obtain ⟨nb, hnb, stb⟩ := hbrok hd hd_pc
-        rw [hd_a0, hd_a1] at stb
-        by_cases hcond : op.eval (g.getReg rs1) (g.getReg rs2) = true
-        · rw [if_pos hcond] at stb ⊢
-          obtain ⟨hf', stt, hmf, hfk, hfm⟩ :=
-            sg_step_vm_br_taken (h := hd.setPC SG_PC_VM_BR_TAKEN) hm rfl
-              hd_s0 hd_s1 hd_s2 hd_s4 hd_t3 hd_t6 hd_mem
-          rw [himm] at hmf
-          exact ⟨hf', kd + nb + 2, kd + nb + 2, by omega, by omega, (std.trans stb).trans stt, hmf,
-            fun r hr => (hfk r hr).trans (hd_keep r hr), fun a _ _ => hfm a⟩
-        · rw [if_neg hcond] at stb ⊢
-          refine ⟨hd.setPC SG_PC_VM_FETCH, kd + nb, kd + nb, by omega, by omega, std.trans stb, ?_,
-            hd_keep, fun a _ _ => hd_mem a⟩
-          exact {
-            pcH := rfl, s0H := hd_s0, s1H := hd_s1, s2H := hd_s2, s4H := hd_s4
-            uopsH := fun j u' hj hu' => (hd_mem _).trans (hm.uopsH j u' hj hu')
-            regsH := fun r => (hd_mem _).trans (hm.regsH r)
-            memH := fun a ha => (hd_mem a).trans (hm.memH a ha)
-            cbZeroH := (hd_mem _).trans hm.cbZeroH }
+        rcases hbrok with hbrok|hbrok
+        · obtain ⟨nb, hnb, stb⟩ := hbrok hd hd_pc
+          rw [hd_a0, hd_a1] at stb
+          by_cases hcond : op.eval (g.getReg rs1) (g.getReg rs2) = true
+          · rw [if_pos hcond] at stb ⊢
+            obtain ⟨hf', stt, hmf, hfk, hfm⟩ :=
+              sg_step_vm_br_taken (h := hd.setPC SG_PC_VM_BR_TAKEN) hm rfl
+                hd_s0 hd_s1 hd_s2 hd_s4 hd_t3 hd_t6 hd_mem
+            rw [himm] at hmf
+            exact ⟨hf', kd + nb + 2, kd + nb + 2, by omega, by omega, (std.trans stb).trans stt, hmf,
+              fun r hr => (hfk r hr).trans (hd_keep r hr), fun a _ _ => hfm a⟩
+          · rw [if_neg hcond] at stb ⊢
+            refine ⟨hd.setPC SG_PC_VM_FETCH, kd + nb, kd + nb, by omega, by omega, std.trans stb, ?_,
+              hd_keep, fun a _ _ => hd_mem a⟩
+            exact {
+              pcH := rfl, s0H := hd_s0, s1H := hd_s1, s2H := hd_s2, s4H := hd_s4
+              uopsH := fun j u' hj hu' => (hd_mem _).trans (hm.uopsH j u' hj hu')
+              regsH := fun r => (hd_mem _).trans (hm.regsH r)
+              memH := fun a ha => (hd_mem a).trans (hm.memH a ha)
+              cbZeroH := (hd_mem _).trans hm.cbZeroH }
+        · obtain ⟨nb, tmp, hnb, stb⟩ := hbrok hd hd_pc
+          rw [hd_a0, hd_a1] at stb
+          by_cases hcond : op.eval (g.getReg rs1) (g.getReg rs2) = true
+          · rw [if_pos hcond] at stb ⊢
+            obtain ⟨hf', stt, hmf, hfk, hfm⟩ :=
+              sg_step_vm_br_taken (h := hd.setPC SG_PC_VM_BR_TAKEN) hm rfl
+                hd_s0 hd_s1 hd_s2 hd_s4 hd_t3 hd_t6 hd_mem
+            rw [himm] at hmf
+            exact ⟨hf', kd + nb + 2, kd + nb + 2, by omega, by omega, (std.trans stb).trans stt, hmf,
+              fun r hr => (hfk r hr).trans (hd_keep r hr), fun a _ _ => hfm a⟩
+          · rw [if_neg hcond] at stb ⊢
+            set ha := (hd.setReg .x10 tmp).setPC SG_PC_VM_WB
+            obtain ⟨hf', kw, hkw, stw, hmf, hfk, hfm⟩ :=
+              sg_step_vm_wb hrb (rd := .x0) (h := ha) hm rfl
+                ((setReg_x10_setPC_getReg_ne _ _ _ (by decide)).trans hd_s0)
+                ((setReg_x10_setPC_getReg_ne _ _ _ (by decide)).trans hd_s1)
+                ((setReg_x10_setPC_getReg_ne _ _ _ (by decide)).trans hd_s2)
+                ((setReg_x10_setPC_getReg_ne _ _ _ (by decide)).trans hd_s4)
+                (setReg_x10_setPC_getReg_eq _ _ _)
+                ((setReg_x10_setPC_getReg_ne _ _ _ (by decide)).trans hd_t3) hd_mem
+            exact ⟨hf', kd + nb + kw, kd + nb + kw, by omega, by omega, (std.trans stb).trans stw, hmf,
+              fun r hr => (hfk r hr).trans ((setReg_x10_setPC_getReg_ne _ _ _ (by cases r <;> first | decide | simp [cbHostKeep] at hr)).trans (hd_keep r hr)),
+              fun a _ hnr => hfm a hnr⟩
       | jal rd off =>
         simp only [sgUopMatchesMicro, Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true'] at hm_match
         obtain ⟨⟨⟨⟨⟨hb50, hnu⟩, hrd⟩, hrs1⟩, hrs2⟩, himm⟩ := hm_match

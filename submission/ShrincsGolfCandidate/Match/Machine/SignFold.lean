@@ -453,7 +453,7 @@ private theorem hdr_layer (K l lf c : Nat) : ((packHdr0 0 K l lf c 0 0 >>> 12) &
 
 private theorem rf_head {image : Image} {b : Word} (hc : CodeAt image b CODE_fold) (s : MachineState) (l lf c : Nat) (hl : l < 4) (hcL : c < 32) (hpc : s.pc = b)
     (h13 : s.getReg .x13 = packHdr0 0 KIND_F_HT l lf c 0 0) :
-    ∃ u, Steps image s 5 5 u ∧ u.pc = b + BitVec.ofNat 64 (4 * if c < foldA l then 51 else 5) ∧ RegsPreserved [.x5, .x6, .x7] s u ∧ (∀ a, u.getMem a = s.getMem a) ∧
+    ∃ u, Steps image s 5 5 u ∧ u.pc = (if c < foldA l then b + 0xfffffffffffff11c#64 else b + BitVec.ofNat 64 (4 * 5)) ∧ RegsPreserved [.x5, .x6, .x7] s u ∧ (∀ a, u.getMem a = s.getMem a) ∧
       u.getReg .x5 = BitVec.ofNat 64 c ∧ u.getReg .x6 = BitVec.ofNat 64 (l % 2) ∧ u.getReg .x7 = BitVec.ofNat 64 (foldA l) := by
   have hN := foNat l hl
   have hst := symRun_reloc rfHeadS (by rfl) (show CodeAt image b rfHead by simpa [rfHead] using CodeAt.sub hc 0 5 (by decide)) s hpc (by simp [Result.obligs, rfHeadS.res, Oblig.all])
@@ -662,21 +662,15 @@ theorem runFoldLow_of {image : Image} {b rc : Word} (h : Layout image b rc) : Lo
   have hN := foNat l hl
   obtain ⟨u, hst1, hupc, hur, hum, -, -, -⟩ := rf_head h.fold s l lf c hl (by omega) hpc ha.hdr
   rw [if_pos hcA] at hupc
-  have fetchJ : fetch image u = some (.base (.JAL .x0 2093136#21)) := by
-    rw [CodeAt.fetch_at h.fold 51 0x850ff06f#32 rfl u hupc]; rfl
-  let z := u.setPC (u.pc + signExtend21 2093136#21)
-  have hj : Steps image u 1 1 z := (SafeSteps.of_jal fetchJ).toSteps
-  have zpc : z.pc = rc := by
-    change u.pc + signExtend21 2093136#21 = rc
-    rw [hupc,h.adj,BitVec.add_assoc]; rfl
-  have zr : RegsPreserved [.x5, .x6, .x7] s z := fun r h => (MachineState.getReg_setPC ..).trans (hur r h)
-  have zm : ∀ a, z.getMem a = s.getMem a := fun a => (MachineState.getMem_setPC ..).trans (hum a)
-  have hrun := runChain_spec h.chain h.worker z zpc KIND_F_HT l lf c tree st n false x hst
+  have zpc : u.pc = rc := by rw [hupc, h.adj]
+  have zr : RegsPreserved [.x5, .x6, .x7] s u := hur
+  have zm : ∀ a, u.getMem a = s.getMem a := hum
+  have hrun := runChain_spec h.chain h.worker u zpc KIND_F_HT l lf c tree st n false x hst
     (by rw [zr .x10 (by decide)]; exact ha.node.1) (by rw [zr .x11 (by decide)]; exact ha.node.2.1)
     (by rw [zr .x12 (by decide)]; exact ha.node.2.2) (by rw [zr .x13 (by decide), ha.hdr]) (by rw [zr .x14 (by decide), ha.tree]) (by rw [zr .x15 (by decide), ha.st])
     (by rw [zr .x16 (by decide), ha.n]) (by rw [zr .x17 (by decide), ha.z]; rfl)
   rw [chainIdeal_eq_htChainM] at hrun
-  refine (SimRun.steps_then (hst1.trans hj) hrun).conseq (by omega) ?_
+  refine (SimRun.steps_then hst1 hrun).conseq (by omega) ?_
   rintro t y _ ⟨k, ⟨tpc, t0, t1, t2, tr, tm, -, tcy, tb, -⟩, -, rfl⟩ -
   refine ⟨⟨t0, t1, t2⟩, ⟨by rw [tpc, zr .x1 (by decide)], zr.trans tr (by decide) (by decide), fun a ha => by rw [tm a ha, zm]⟩, ?_⟩
   simp only [Cost, ExecCost.add, tb, Nat.zero_add]

@@ -213,12 +213,11 @@ def natSgCode : List (BitVec 32) := [
   0xf79ff0ef#32, 0x02a13023#32, 0x02b13423#32, 0x02c13823#32, 0x02d13c23#32, 0x04e13023#32, 0x01013503#32, 0xf5dff0ef#32, 0xe64ff0ef#32, 0x02013683#32,
   0x02813703#32, 0x03013783#32, 0xe54ff0ef#32, 0x01813283#32, 0xfff28293#32, 0xaa029ce3#32, 0xf9dfe06f#32, 0x005c1293#32, 0x005d8e33#32, 0x00063503#32,
   0x00863583#32, 0x01063303#32, 0x01863283#32, 0x00ae3023#32, 0x00be3423#32, 0x006e3823#32, 0x005e3c23#32, 0xf1dff0ef#32, 0xb5cff06f#32, 0x01c6d293#32,
-  0x00c6d313#32, 0x00137313#32, 0x01230393#32, 0x0a72ee63#32, 0x04729c63#32, 0x00001e37#32, 0x000033b7#32, 0x000c0f13#32, 0x00930e93#32, 0x003f7f93#32,
+  0x00c6d313#32, 0x00137313#32, 0x01230393#32, 0x9072e663#32, 0x04729c63#32, 0x00001e37#32, 0x000033b7#32, 0x000c0f13#32, 0x00930e93#32, 0x003f7f93#32,
   0x029f9f93#32, 0x61f3b023#32, 0x60e3b823#32, 0x610e3f83#32, 0x63f3b423#32, 0x618e3f83#32, 0x63f3b823#32, 0x620e3f83#32, 0x63f3bc23#32, 0x628e3f83#32,
   0x65f3b023#32, 0x002f5f13#32, 0x020e0e13#32, 0x04838393#32, 0xfffe8e93#32, 0xfc0e90e3#32, 0xce0802e3#32, 0x00129893#32, 0x005888b3#32, 0x02288893#32,
   0x40f888b3#32, 0x8ecfffef#32, 0x00930f93#32, 0x03f8f533#32, 0x04800793#32, 0x02f50533#32, 0x02ff87b3#32, 0x000038b7#32, 0x60888893#32, 0x01150533#32,
-  0xff853303#32, 0x028f1f93#32, 0x01f36fb3#32, 0x00dfefb3#32, 0x989ff36f#32, 0x01151463#32, 0x00f50533#32, 0xfb850513#32, 0xfe0810e3#32, 0x894ff06f#32,
-  0x850ff06f#32
+  0xff853303#32, 0x028f1f93#32, 0x01f36fb3#32, 0x00dfefb3#32, 0x989ff36f#32, 0x01151463#32, 0x00f50533#32, 0xfb850513#32, 0xfe0810e3#32, 0x894ff06f#32
 ]
 
 def emuSgCode : List (BitVec 32) := vmSgCode ++ natSgCode
@@ -388,7 +387,7 @@ def vmSgData : List Byte := [
 
 def emuSignImage : Image := ⟨emuSgCode, vmSgData⟩
 
-theorem emuSign_byteSize : emuSignImage.byteSize = 11437 := by decide +kernel
+theorem emuSign_byteSize : emuSignImage.byteSize = 11433 := by decide +kernel
 theorem emuSign_dataBase : dataBase emuSignImage = 0xfff100 := by decide +kernel
 theorem vmSgData_tail : vmSgData.drop 3168 = sgData := by decide +kernel
 theorem vmSgData_len : vmSgData.length = 3825 := by decide +kernel
@@ -481,7 +480,6 @@ abbrev NAT_PC_bbo          : Word := 0x27a8#64
 abbrev NAT_PC_bgs_sign     : Word := 0x2a84#64
 abbrev NAT_PC_maskCopy      : Word := 0x2cbc#64
 abbrev NAT_PC_run_fold     : Word := 0x2cec#64
-abbrev NAT_PC_fold_go      : Word := 0x2db8#64
 abbrev NAT_PC_sg_sm        : Word := 0x2bf0#64
 
 def NAT_CODE_ms_far : List (BitVec 32) := [
@@ -578,9 +576,6 @@ def NAT_CODE_bgs_sign : List (BitVec 32) := [
 ]
 
 
-def NAT_CODE_fold_go : List (BitVec 32) := [
-  0x850ff06f#32
-]
 
 def NAT_CODE_sg_sm : List (BitVec 32) := [
   0x01853283#32, 0x01053303#32, 0x00853583#32, 0x00053503#32, 0x08700393#32, 0x0192d613#32, 0x02765733#32, 0x02767633#32, 0x03061613#32, 0x02729293#32,
@@ -2241,8 +2236,8 @@ theorem codeAt_NAT_maskCopy : CodeAt emuSignImage NAT_PC_maskCopy NAT_CODE_maskC
 
 theorem codeAt_NAT_run_fold : CodeAt emuSignImage NAT_PC_run_fold SharedSign.CODE_fold := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (emuSignImage.code.drop 1851).take 52 = SharedSign.CODE_fold := by decide +kernel
-  exact h ▸ List.take_prefix 52 (emuSignImage.code.drop 1851)
+  have h : (emuSignImage.code.drop 1851).take 51 = SharedSign.CODE_fold := by decide +kernel
+  exact h ▸ List.take_prefix 51 (emuSignImage.code.drop 1851)
 
 def NAT_CODE_pad_pop : List (BitVec 32) := [
   0x00000993#32, 0x01600a13#32, 0x06813083#32, 0x00008067#32
@@ -2264,10 +2259,6 @@ theorem codeAt_NAT_ret_fold : CodeAt emuSignImage (NAT_PC_run_fold + 0xfffffffff
   have h : (emuSignImage.code.drop 1679).take 1 = [0x00008067#32] := by decide +kernel
   exact h ▸ List.take_prefix 1 (emuSignImage.code.drop 1679)
 
-theorem codeAt_NAT_fold_go : CodeAt emuSignImage NAT_PC_fold_go NAT_CODE_fold_go := by
-  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (emuSignImage.code.drop 1902).take 1 = NAT_CODE_fold_go := by decide +kernel
-  exact h ▸ List.take_prefix 1 (emuSignImage.code.drop 1902)
 
 theorem codeAt_NAT_sg_sm : CodeAt emuSignImage NAT_PC_sg_sm NAT_CODE_sg_sm := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩

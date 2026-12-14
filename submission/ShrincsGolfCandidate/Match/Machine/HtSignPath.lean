@@ -80,7 +80,7 @@ shrincs_block b6 := symRun {} (hsC 75 3) (hsP 75) 60
 shrincs_block b2 := symRun {} (hsC 45 9) (hsP 45) 60
 shrincs_block b3 := symRun {} (hsC 54 8) (hsP 54) 60
 shrincs_block b6a := symRun {} (hsC 78 2) (hsP 78) 60
-abbrev offerPC := 0x3ffc#64
+abbrev offerPC := 0x3e58#64
 shrincs_block b8 := symRun {} (CODE_hs_coefs.take 6) SG_PC_hs_coefs 60
 /-! ### Tools -/
 
@@ -148,7 +148,7 @@ theorem b1_run {s : MachineState} {gd : GoodDigest} (hpc : s.pc = hsP 28) (h20 :
 
 theorem b2_run {s : MachineState} {sh ix : Nat} (hpc : s.pc = hsP 45) (h20 : s.getReg .x20 = BitVec.ofNat 64 l) (h27 : s.getReg .x27 = BitVec.ofNat 64 (RODATA_LO + 128 * l))
     (mv : MetaV s (BitVec.ofNat 64 (RODATA_LO + 128 * l)) l) (hsh : sh ≤ 1) (h10 : s.getReg .x10 = BitVec.ofNat 64 ix) (h11 : s.getReg .x11 = BitVec.ofNat 64 sh) :
-    ∃ t, Steps signImage s 9 9 t ∧ t.pc = (if l = 3 then hsP 54 else hsP 152) ∧ t.getReg .x23 = BitVec.ofNat 64 (2 ^ (htHeight l - sh) + ix) ∧
+    ∃ t, Steps signImage s 9 9 t ∧ t.pc = (if l = 3 then hsP 54 else hsP 149) ∧ t.getReg .x23 = BitVec.ofNat 64 (2 ^ (htHeight l - sh) + ix) ∧
       t.getReg .x24 = BitVec.ofNat 64 sh ∧ t.getReg .x25 = 0x100000#64 ∧ RegsPreserved [.x5, .x6, .x23, .x24, .x25] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have hR : RODATA_LO = 16775792 := rfl
   have m0 := mv.h

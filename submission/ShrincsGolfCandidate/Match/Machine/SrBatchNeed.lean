@@ -284,23 +284,28 @@ set_option maxRecDepth 8000
 abbrev bs (i n : Nat) : List (BitVec 32) := (CODE_ms_search.drop i).take n
 /-- Batch starts after word 101. Leave that earlier dispatch word arbitrary
 so all batch slices and call offsets reduce in both images. -/
-abbrev batchCode (patch : BitVec 32) := CODE_ms_search.set 101 patch
+abbrev batchCode (patch : Bool) := (CODE_ms_searchF patch).set 101 (msPick patch 0x000fb823#32 0x2480306f#32)
 
-structure BatchAt (image : Image) (b : Word) (patch : BitVec 32) : Prop extends SrShared image b where
+structure BatchAt (image : Image) (b : Word) (patch : Bool) : Prop extends SrShared image b where
   search : CodeAt image b (batchCode patch)
+  sgb : patch = sgOf b
 
-theorem SrAt.batch {image : Image} {b : Word} (h : SrAt image b) : BatchAt image b 0x000fb823#32 :=
-  ⟨h.toSrShared, h.search⟩
+theorem SrAt.batch {image : Image} {b : Word} (h : SrAt image b) : BatchAt image b false := by
+  obtain rfl := h.kg
+  exact ⟨h.toSrShared, by
+    have e : batchCode false = CODE_ms_search := by decide +kernel
+    rw [e]; exact h.search, by decide⟩
 
-theorem SrAtSign.batch {image : Image} {b : Word} (h : SrAtSign image b) : BatchAt image b 0x3e40306f#32 :=
-  ⟨h.toSrShared, h.search⟩
+theorem SrAtSign.batch {image : Image} {b : Word} (h : SrAtSign image b) : BatchAt image b true := by
+  obtain rfl := h.sg
+  exact ⟨h.toSrShared, h.search, by decide⟩
 
-theorem batchSub {image : Image} {b : Word} {patch : BitVec 32}
+theorem batchSub {image : Image} {b : Word} {patch : Bool}
     (hc : CodeAt image b (batchCode patch)) (i n : Nat) (hl : i + n ≤ CODE_ms_search.length)
     (he : ((batchCode patch).drop i).take n = bs i n := by rfl) :
     CodeAt image (ad b i) (bs i n) := by
   rw [← he]
-  exact CodeAt.sub hc i n (by simpa only [batchCode, List.length_set] using hl)
+  exact CodeAt.sub hc i n (by simpa only [batchCode, List.length_set, ms_searchF_length] using hl)
 
 abbrev bm (i n : Nat) : List (BitVec 32) := (CODE_ms_mark.drop i).take n
 
@@ -312,7 +317,7 @@ shrincs_block ms2H1 := symRun {} (bs 189 11) 0x1000#64 11
 shrincs_block ms2M := symRun {} (bm 9 1) 0x1000#64 9
 shrincs_block ms2M1 := symRun { noAlias := true } (bm 10 17) 0x1000#64 17
 
-variable {image : Image} {b : Word} {patch : BitVec 32}
+variable {image : Image} {b : Word} {patch : Bool}
 
 /-- `m2_fill`. -/
 theorem lF (hc : CodeAt image b (batchCode patch)) (s : MachineState) (hpc : s.pc = ad b 132) (h : Ok (s.getReg .x5)) :
@@ -418,7 +423,7 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 
 set_option maxRecDepth 8000
 
-variable {image : Image} {b : Word} {patch : BitVec 32}
+variable {image : Image} {b : Word} {patch : Bool}
 
 /-- `n` words at `a` hold `f 0`, `f 1`, .. -/
 def Wds (s : MachineState) (a n : Nat) (f : Nat → Nat) : Prop := ∀ i < n, s.getMem (BitVec.ofNat 64 (a + 8 * i)) = BitVec.ofNat 64 (f i)
@@ -703,7 +708,7 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 
 set_option maxRecDepth 8000
 
-variable {image : Image} {b : Word} {patch : BitVec 32}
+variable {image : Image} {b : Word} {patch : Bool}
 
 /-- Clearing the same places makes `MS_MARK` 0 again. -/
 theorem unmark_loop (F : List PEnt) (x y : Nat) : (withL F x).foldl (fun (m : Nat → Nat) j => Function.update m (F.getD j default).ri 0) (mark F x) y = 0 := by
@@ -730,7 +735,7 @@ shrincs_block mk0 := symRun {} (bm 0 1) 0x1000#64 1
 shrincs_block mk1 := symRun {} (bm 2 7) 0x1000#64 7
 
 /-- `ms_mark` for a list `l` of entries. -/
-theorem mark_core (hc : BatchAt image b patch) {T : Tab} (h : TabOK T) {s : MachineState} {i x ny : Nat} {F : List PEnt} (e : Env T s) (hi : T.Nd i) (hA : AtN T s i) (hpc : s.pc = ad b 467)
+theorem mark_core (hc : BatchAt image b patch) {T : Tab} (h : TabOK T) {s : MachineState} {i x ny : Nat} {F : List PEnt} (e : Env T s) (hi : T.Nd i) (hA : AtN T s i) (hpc : s.pc = ad b 457)
     (hx : x < 6144) (r27 : s.getReg .x27 = BitVec.ofNat 64 (x + 1)) {on : Bool} (r14 : s.getReg .x14 = if on then 1#64 else 0#64) (hny : ny ≤ 6144) (hF : F.length ≤ 11776)
     (hR : F.length ≤ T.room i) (hri : ∀ e ∈ F, e.ri < ny) (hL : Lws s (T.eb i) F) {l : List Nat} (hl : ∀ j ∈ l, j < F.length)
     (hk : Lk s (s.getMem (BitVec.ofNat 64 (aHL + 8 * x))).toNat l) {f : Nat → Nat} (hf : Wds s aMK ny f) :
@@ -745,13 +750,13 @@ theorem mark_core (hc : BatchAt image b patch) {T : Tab} (h : TabOK T) {s : Mach
   -- save ra
   have r0 := symRun_reloc mk0 rfl (CodeAt.sub hc.mark 0 1 (by decide)) s (hpc.trans (BitVec.add_zero _).symm)
     (by simp only [Result.obligs, mk0.res, Oblig.all, Oblig.holds, Addr.eval, E.eval]; rw [e.sp]; exact (ad8 T.F 120).symm ▸ ok (by omega) (by omega))
-  have p0 : mk0.res.pc.eval s + (ad b 467 + BitVec.ofNat 64 (4 * 0) - 0x1000#64) = ad (ad b 467) 1 := by dsimp only [mk0.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
+  have p0 : mk0.res.pc.eval s + (ad b 457 + BitVec.ofNat 64 (4 * 0) - 0x1000#64) = ad (ad b 457) 1 := by dsimp only [mk0.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
   rw [p0] at r0
-  have g0 : RegsPreserved [] s (mk0.res.st.toState s (ad (ad b 467) 1)) := SymState.regsPreserved rfl s _
-  have m0 : ∀ a, (mk0.res.st.toState s (ad (ad b 467) 1)).getMem a = if a = BitVec.ofNat 64 (T.F + 120) then s.getReg .x1 else s.getMem a := fun a => by
+  have g0 : RegsPreserved [] s (mk0.res.st.toState s (ad (ad b 457) 1)) := SymState.regsPreserved rfl s _
+  have m0 : ∀ a, (mk0.res.st.toState s (ad (ad b 457) 1)).getMem a = if a = BitVec.ofNat 64 (T.F + 120) then s.getReg .x1 else s.getMem a := fun a => by
     rw [← ad8, ← e.sp]; rfl
-  have q0 : (mk0.res.st.toState s (ad (ad b 467) 1)).pc = ad (ad b 467) 1 := rfl
-  generalize mk0.res.st.toState s (ad (ad b 467) 1) = s0 at *
+  have q0 : (mk0.res.st.toState s (ad (ad b 457) 1)).pc = ad (ad b 457) 1 := rfl
+  generalize mk0.res.st.toState s (ad (ad b 457) 1) = s0 at *
   have o0 : MemEqOutside [(T.F + 120, T.F + 128)] s s0 := memOut m0 (by omega) (by omega)
   -- ms_base
   obtain ⟨s1, r1, q1, ra1, g1, m1⟩ := callS (i := 1) hc.mark rfl rfl s0 q0
@@ -780,16 +785,16 @@ theorem mark_core (hc : BatchAt image b patch) {T : Tab} (h : TabOK T) {s : Mach
     (by
       simp only [Result.obligs, mk1.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, evL _ 3 (by decide)]; rw [a5, k2 .x2 (by decide), e.sp]
       exact ⟨ok (by omega) (by omega), (ad8 T.F 120).symm ▸ ok (by omega) (by omega)⟩)
-  have p3 : mk1.res.pc.eval s2 + (ad b 467 + BitVec.ofNat 64 (4 * 2) - 0x1000#64) = ad (ad b 467) 9 := by dsimp only [mk1.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
+  have p3 : mk1.res.pc.eval s2 + (ad b 457 + BitVec.ofNat 64 (4 * 2) - 0x1000#64) = ad (ad b 457) 9 := by dsimp only [mk1.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
   rw [p3] at r3
-  have g3 : RegsPreserved [.x1, .x5, .x6, .x14, .x31] s2 (mk1.res.st.toState s2 (ad (ad b 467) 9)) := SymState.regsPreserved rfl s2 _
-  have m3 : ∀ a, (mk1.res.st.toState s2 (ad (ad b 467) 9)).getMem a = s2.getMem a := fun a => rfl
-  have x1 : (mk1.res.st.toState s2 (ad (ad b 467) 9)).getReg .x1 = s.getReg .x1 := Eq.trans rfl l2
-  have x5 : (mk1.res.st.toState s2 (ad (ad b 467) 9)).getReg .x5 = s2.getMem (BitVec.ofNat 64 (aHL + 8 * x)) := by rw [← a5]; rfl
-  have x14 : (mk1.res.st.toState s2 (ad (ad b 467) 9)).getReg .x14 = 0#64 - s2.getReg .x14 := rfl
-  have x31 : (mk1.res.st.toState s2 (ad (ad b 467) 9)).getReg .x31 = BitVec.ofNat 64 aMK := rfl
-  have q3 : (mk1.res.st.toState s2 (ad (ad b 467) 9)).pc = ad (ad b 467) 9 := rfl
-  generalize mk1.res.st.toState s2 (ad (ad b 467) 9) = s3 at *
+  have g3 : RegsPreserved [.x1, .x5, .x6, .x14, .x31] s2 (mk1.res.st.toState s2 (ad (ad b 457) 9)) := SymState.regsPreserved rfl s2 _
+  have m3 : ∀ a, (mk1.res.st.toState s2 (ad (ad b 457) 9)).getMem a = s2.getMem a := fun a => rfl
+  have x1 : (mk1.res.st.toState s2 (ad (ad b 457) 9)).getReg .x1 = s.getReg .x1 := Eq.trans rfl l2
+  have x5 : (mk1.res.st.toState s2 (ad (ad b 457) 9)).getReg .x5 = s2.getMem (BitVec.ofNat 64 (aHL + 8 * x)) := by rw [← a5]; rfl
+  have x14 : (mk1.res.st.toState s2 (ad (ad b 457) 9)).getReg .x14 = 0#64 - s2.getReg .x14 := rfl
+  have x31 : (mk1.res.st.toState s2 (ad (ad b 457) 9)).getReg .x31 = BitVec.ofNat 64 aMK := rfl
+  have q3 : (mk1.res.st.toState s2 (ad (ad b 457) 9)).pc = ad (ad b 457) 9 := rfl
+  generalize mk1.res.st.toState s2 (ad (ad b 457) 9) = s3 at *
   have o3 : MemEqOutside [(T.F + 120, T.F + 128)] s s3 := fun a ha => (m3 a).trans (o2 a ha)
   have hE : ∀ y < T.F, s3.getMem (BitVec.ofNat 64 y) = s.getMem (BitVec.ofNat 64 y) := fun y h1 =>
     o3 _ (fun r hr => by rw [List.mem_singleton.mp hr, tn (by omega)]; dsimp only; omega)
@@ -814,14 +819,14 @@ theorem mark_core (hc : BatchAt image b patch) {T : Tab} (h : TabOK T) {s : Mach
     rw [MachineState.getMem_setPC, o4 a (fun r hr => by rw [List.mem_singleton.mp hr]; exact a2), o3 a (fun r hr => by rw [List.mem_singleton.mp hr]; exact a1)]
 
 /-- **`ms_mark` with a4 = 1**: `MS_MARK` gets the known pairs of the left entry `x`. -/
-theorem mark_on (hc : BatchAt image b patch) {T : Tab} (h : TabOK T) {s : MachineState} {i x nx ny : Nat} {F : List PEnt} (e : Env T s) (hi : T.Nd i) (hA : AtN T s i) (hpc : s.pc = ad b 467)
+theorem mark_on (hc : BatchAt image b patch) {T : Tab} (h : TabOK T) {s : MachineState} {i x nx ny : Nat} {F : List PEnt} (e : Env T s) (hi : T.Nd i) (hA : AtN T s i) (hpc : s.pc = ad b 457)
     (hx : x < nx) (hnx : nx ≤ 6144) (r27 : s.getReg .x27 = BitVec.ofNat 64 (x + 1)) (r14 : s.getReg .x14 = 1#64) (hny : ny ≤ 6144) (hF : F.length ≤ 11776)
     (hR : F.length ≤ T.room i) (hri : ∀ e ∈ F, e.ri < ny) (hL : Lws s (T.eb i) F) (hn : (F.map ixs).Nodup) (hI : HlI s F nx 0) (hf : Wds s aMK ny fun _ => 0) :
     ∃ t n k, n ≤ k ∧ k ≤ 18 * (withL F x).length + 20 ∧ Steps image s n k t ∧ Wds t aMK ny (mark F x) ∧ Ret s t leafClob [(T.F + 120, T.F + 128), (aMK, aMK + 8 * ny)] := by
   obtain ⟨t, n, k, h1, h2, h3, h4, h5⟩ := mark_core hc h e hi hA hpc (by omega) r27 (on := true) r14 hny hF hR hri hL (l := withL F x) (fun j hj => (mem_withL.1 hj).1) (wl_zero F x ▸ hI x hx) hf
   exact ⟨t, n, k, h1, h2, h3, fun y hy => (h4 y hy).trans (congrArg _ (mark_loop hn x y)), h5⟩
 /-- **`ms_mark` with a4 = 0** clears it again. -/
-theorem mark_off (hc : BatchAt image b patch) {T : Tab} (h : TabOK T) {s : MachineState} {i x nx ny : Nat} {F : List PEnt} (e : Env T s) (hi : T.Nd i) (hA : AtN T s i) (hpc : s.pc = ad b 467)
+theorem mark_off (hc : BatchAt image b patch) {T : Tab} (h : TabOK T) {s : MachineState} {i x nx ny : Nat} {F : List PEnt} (e : Env T s) (hi : T.Nd i) (hA : AtN T s i) (hpc : s.pc = ad b 457)
     (hx : x < nx) (hnx : nx ≤ 6144) (r27 : s.getReg .x27 = BitVec.ofNat 64 (x + 1)) (r14 : s.getReg .x14 = 0#64) (hny : ny ≤ 6144) (hF : F.length ≤ 11776)
     (hR : F.length ≤ T.room i) (hri : ∀ e ∈ F, e.ri < ny) (hL : Lws s (T.eb i) F) (hI : HlI s F nx 0) (hf : Wds s aMK ny (mark F x)) :
     ∃ t n k, n ≤ k ∧ k ≤ 18 * (withL F x).length + 20 ∧ Steps image s n k t ∧ Wds t aMK ny (fun _ => 0) ∧ Ret s t leafClob [(T.F + 120, T.F + 128), (aMK, aMK + 8 * ny)] := by
@@ -846,7 +851,7 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 
 set_option maxRecDepth 8000
 
-variable {image : Image} {b : Word} {patch : BitVec 32}
+variable {image : Image} {b : Word} {patch : Bool}
 
 shrincs_block fu0 := symRun { noAlias := true } (bs 168 7) 0x1000#64 7
 shrincs_block fu1 := symRun {} (bs 179 9) 0x1000#64 9
@@ -1228,7 +1233,7 @@ theorem NodeD.k {T : Tab} {s : MachineState} {i rd nF : Nat} {es : List PEnt} {u
 variable (image : Image) (b : Word) (T : Tab)
 
 /-- **`ms_link`** with `β` bits. -/
-def LinkSpecB : Prop := ∀ (s : MachineState) (i j f B β : Nat) (es : List PEnt) (L : List Nat), s.pc = ad b 434 → Env T s → T.Nd i → AtN T s i → β ≤ T.bt i →
+def LinkSpecB : Prop := ∀ (s : MachineState) (i j f B β : Nat) (es : List PEnt) (L : List Nat), s.pc = ad b 424 → Env T s → T.Nd i → AtN T s i → β ≤ T.bt i →
   (f = 32 ∧ B = T.lb i ∧ s.getReg .x15 = T.bias i 4 ∨ f = 48 ∧ B = T.ub i ∧ s.getReg .x15 = T.bias i 7) → s.getReg .x14 = BitVec.ofNat 64 f →
   s.getReg .x13 = BitVec.ofNat 64 (T.eb i) → s.getReg .x31 = BitVec.ofNat 64 (2 ^ β - 1) → s.getReg .x10 = BitVec.ofNat 64 j →
   EntsAt s (T.eb i) es → es.length ≤ T.room i → j < es.length → (∀ k ∈ L, k < es.length) → L.Nodup → j ∉ L → fld f s (T.eb i) j = 0 → Bkts f s B (T.eb i) β es L →
@@ -1237,7 +1242,7 @@ def LinkSpecB : Prop := ∀ (s : MachineState) (i j f B β : Nat) (es : List PEn
     Ret s t [.x5, .x6, .x7, .x10, .x28, .x29, .x30] [(B, B + 8 * 2 ^ β), (T.eb i, T.eb i + 24 * es.length)]
 
 /-- **`ms_read`** for children in any phase. -/
-def ReadSpecB : Prop := ∀ (s : MachineState) (i c d st j rd n : Nat) (es es' : List PEnt), s.pc = ad b 601 → Env T s → 1 ≤ i → i < T.tip0 → c = 2 * i + st % 2 → d = 2 * i + (st + 1) % 2 →
+def ReadSpecB : Prop := ∀ (s : MachineState) (i c d st j rd n : Nat) (es es' : List PEnt), s.pc = ad b 591 → Env T s → 1 ≤ i → i < T.tip0 → c = 2 * i + st % 2 → d = 2 * i + (st + 1) % 2 →
   AtN T s c → s.getReg .x10 = BitVec.ofNat 64 j → s.getMem (BitVec.ofNat 64 (Tab.sa i)) = BitVec.ofNat 64 n → s.getMem (BitVec.ofNat 64 (Tab.sa i + 8)) = BitVec.ofNat 64 st →
   NodeK T s c j es → j < es.length → NodeK T s d rd es' →
   ∃ t, Run image s t 109 ∧ AtS T t i n ∧ NodeK T t c (j + 1) es ∧ SameF 48 s t (T.eb c) es.length ∧ NodeK T t d rd es' ∧ t.getMem (BitVec.ofNat 64 (Tab.sa i)) = BitVec.ofNat 64 n ∧

@@ -64,21 +64,21 @@ set_option maxRecDepth 8000
 private theorem rowRecipeAt : CodeAt verifyImage 0x1000#64 verifyCode :=
   ⟨by decide, by decide, by decide +kernel, List.prefix_rfl⟩
 
-private def rowRecipeBootExitWords : List (BitVec 32) := [0x4f018113#32, 0xcedfe06f#32]
-shrincs_block rowRecipeBootExit := symRun {} rowRecipeBootExitWords 0x2cdc#64 40
+private def rowRecipeBootExitWords : List (BitVec 32) := [0x4f018113#32, 0xd39fe06f#32]
+shrincs_block rowRecipeBootExit := symRun {} rowRecipeBootExitWords 0x2c84#64 40
 
-private theorem rowRecipeBootAt : CodeAt verifyImage 0x2be4#64 MtExpand.fullBootWords := by
-  have cut := CodeAt.sub rowRecipeAt 1785 62 (by decide +kernel)
-  have words : (verifyCode.drop 1785).take 62 = MtExpand.fullBootWords := by decide +kernel
+private theorem rowRecipeBootAt : CodeAt verifyImage 0x2b8c#64 MtExpand.fullBootWords := by
+  have cut := CodeAt.sub rowRecipeAt 1763 62 (by decide +kernel)
+  have words : (verifyCode.drop 1763).take 62 = MtExpand.fullBootWords := by decide +kernel
   rwa [words] at cut
 
-private theorem rowRecipeBootExitAt : CodeAt verifyImage 0x2cdc#64 rowRecipeBootExitWords := by
-  have cut := CodeAt.sub rowRecipeAt 1847 2 (by decide +kernel)
-  have words : (verifyCode.drop 1847).take 2 = rowRecipeBootExitWords := by decide +kernel
+private theorem rowRecipeBootExitAt : CodeAt verifyImage 0x2c84#64 rowRecipeBootExitWords := by
+  have cut := CodeAt.sub rowRecipeAt 1825 2 (by decide +kernel)
+  have words : (verifyCode.drop 1825).take 2 = rowRecipeBootExitWords := by decide +kernel
   rwa [words] at cut
 
 /-- The relocated boot jumps to unpacking (`13,222` cycles). -/
-theorem vf_rodec (s : MachineState) (hpc : s.pc = 0x2be4#64) (hsp : s.getReg .x2 = 0xfffdf0#64) (hin : BootAt s) :
+theorem vf_rodec (s : MachineState) (hpc : s.pc = 0x2b8c#64) (hsp : s.getReg .x2 = 0xfffdf0#64) (hin : BootAt s) :
     ∃ t, Steps verifyImage s 13222 13222 t ∧ t.pc = VF_PC_unpack_sig ∧
       t.getReg .x2 = BitVec.ofNat 64 RO_R0 ∧
       t.getReg .x1 = s.getReg .x1 ∧ VfTabsAt t ∧

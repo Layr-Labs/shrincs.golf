@@ -1,3 +1,5 @@
+-- Modified from Yukon 6d5b009a. Import the list lemmas directly.
+import Mathlib.Data.List.GetD
 import ShrincsGolfCandidate.Match.Machine.FoldSpec
 import ShrincsGolfCandidate.Match.Machine.Hash
 

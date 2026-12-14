@@ -26,8 +26,8 @@ by
 shrincs_block j0 := symRun ⟨true⟩ (js 0 3) (jp 0) 60
 shrincs_block j3 := symRun ⟨true⟩ (js 3 2) (jp 3) 60
 shrincs_block j5 := symRun ⟨true⟩ (js 5 28) (jp 5) 60
-shrincs_block j176 := symRun ⟨true⟩ (sl 176 1) (pcv 176) 60
-shrincs_block j177 := symRun ⟨true⟩ (sl 177 4) (pcv 177) 60
+shrincs_block j176 := symRun ⟨true⟩ (sl 171 1) (pcv 171) 60
+shrincs_block j177 := symRun ⟨true⟩ (sl 172 4) (pcv 172) 60
 
 theorem join_top (s : MachineState) (x : Node) (u : Nat) (hx : nodeHiBit x = 0)
     (hpc : s.pc = jp 5) (h5 : s.getReg .x5 = BitVec.ofNat 64 (mnodeA 36))
@@ -35,7 +35,7 @@ theorem join_top (s : MachineState) (x : Node) (u : Nat) (hx : nodeHiBit x = 0)
     (ht : TopSlot s u) (hu : u * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX) :
     let t := j5.res.toState s
     let y := topJoin (pkSumIn s) u x
-    Steps verifyImage s 28 52 t ∧ t.pc = pcv 181 ∧ t.getReg .x6 = nodeLo0 y ∧
+    Steps verifyImage s 28 52 t ∧ t.pc = pcv 176 ∧ t.getReg .x6 = nodeLo0 y ∧
       t.getReg .x7 = nodeLo1 y ∧ nodeHiBit y = 0 := by
   intro t y
   have st := jstep j5 (by decide) s hpc (by
@@ -56,12 +56,12 @@ theorem join_top (s : MachineState) (x : Node) (u : Nat) (hx : nodeHiBit x = 0)
       BitVec.reduceToNat, Nat.reduceMod, BitVec.add_zero, d, e, m, Pk.carry]
 
 theorem join_run {s : MachineState} {A : Nat} {cur sib : Node}
-    (hpc : s.pc = pcv 176) (h5 : s.getReg .x5 = BitVec.ofNat 64 A)
+    (hpc : s.pc = pcv 171) (h5 : s.getReg .x5 = BitVec.ofNat 64 A)
     (h20 : s.getReg .x20 = nodeLo0 cur) (h21 : s.getReg .x21 = nodeLo1 cur)
     (hx : nodeHiBit cur = 0) (h8 : A % 8 = 0) (hA : A + 32 ≤ 0x1000000)
     (hs : Sib s A cur sib) :
     ∃ t n c, n ≤ 32 ∧ c ≤ (if A = mnodeA 36 then 56 else 10) ∧
-      Steps verifyImage s n c t ∧ t.pc = pcv 181 ∧ t.getReg .x6 = nodeLo0 sib ∧
+      Steps verifyImage s n c t ∧ t.pc = pcv 176 ∧ t.getReg .x6 = nodeLo0 sib ∧
       t.getReg .x7 = nodeLo1 sib ∧ nodeHiBit sib = 0 ∧ RegsPreserved joinClob s t ∧
       ∀ a, t.getMem a = s.getMem a := by
   have idr : ∀ r ∈ joinClob, r ∈ joinClob := fun _ h => h

@@ -1,6 +1,8 @@
+-- Connect the four-word row exit to the f1499fd2 signer and return to the main entry.
 import ShrincsGolfCandidate.Match.Machine.SearchBoot
 import ShrincsGolfCandidate.Match.Machine.DataBoot
 import ShrincsGolfCandidate.Match.Machine.SignTopInit
+import ShrincsGolfCandidate.Match.Machine.FaultExit
 import ShrincsGolfCandidate.Match.ProgramSearchDefs
 
 /-! # The whole run of sign, from the statements of its routines (`IfaceSign.lean`) -/
@@ -82,34 +84,34 @@ theorem sign_init (sk : SecretKey) (msg : Message) : let s := initialState submi
       (by unfold RO_R0 at h'; omega))⟩
 
 def bootEntry : List (BitVec 32) := [
-  0x00810113#32, 0x00ffe1b7#32, 0x7f018193#32, 0x17c0006f#32
+  0x00810113#32, 0x00ffe1b7#32, 0x7f018193#32, 0x1740006f#32
 ]
 def bootExit : List (BitVec 32) := [
-  0x4f018113#32, 0x010007b7#32, 0xdd1fb06f#32
+  0x4f018113#32, 0x010007b7#32, 0xfb5fb06f#32
 ]
 
 private theorem at0 : CodeAt signImage 0x112c#64 bootEntry :=
   CodeAt.sub codeAt_SG_sg_start 75 4 (by decide)
 
 private theorem at3 : Installed signImage tableParts :=
-  ⟨CodeAt.sub codeAt_SG_sg_start 173 14 (by decide),
+  ⟨CodeAt.sub codeAt_SG_sg_start 171 14 (by decide),
     CodeAt.sub codeAt_SG_ht_tree 52 15 (by decide),
     CodeAt.sub codeAt_SG_sg_ro_pad 0 24 (by decide),
     CodeAt.sub codeAt_SG_ht_sign 62 13 (by decide),
     CodeAt.sub codeAt_SG_hs_pre0 0 31 (by decide),
     CodeAt.sub codeAt_SG_u_stop 0 7 (by decide),
-    CodeAt.sub codeAt_SG_sm 229 6 (by decide),
-    CodeAt.sub codeAt_SG_boot 0 12 (by decide), trivial⟩
+    CodeAt.sub codeAt_SG_sm 226 6 (by decide),
+    CodeAt.sub codeAt_SG_boot 0 4 (by decide), trivial⟩
 
-private theorem at117 : CodeAt signImage 0x5134#64 MtExpand.fullBootWords :=
-  CodeAt.sub codeAt_SG_boot 12 62 (by decide)
+private theorem at117 : CodeAt signImage 0x4f50#64 MtExpand.fullBootWords :=
+  CodeAt.sub codeAt_SG_boot 4 62 (by decide)
 
-private theorem at179 : CodeAt signImage 0x522c#64 bootExit :=
-  CodeAt.sub codeAt_SG_boot 74 3 (by decide)
+private theorem at179 : CodeAt signImage 0x5048#64 bootExit :=
+  CodeAt.sub codeAt_SG_boot 66 3 (by decide)
 
 shrincs_block tboot := symRun {} (mC 0 1) (mP 0) 60
 shrincs_block entryBlock := symRun {} bootEntry 0x112c#64 60
-shrincs_block exitBlock := symRun {} bootExit 0x522c#64 60
+shrincs_block exitBlock := symRun {} bootExit 0x5048#64 60
 
 theorem boot_run (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0xfffd40#64)
     (hh : Header s) (hb : BootAt s) :
@@ -146,27 +148,26 @@ theorem boot_run (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2
 
 /-! ### The end -/
 
-shrincs_block t195 := symRun {} (mC 195 2) (mP 195) 60
-shrincs_block t199 := symRun {} (mC 199 2) (mP 199) 60
+shrincs_block t199 := symRun {} (mC 194 2) (mP 194) 60
 
-/-- The program stands at its last `ecall`. -/
-def Done (t : MachineState) (o : Option Sig) : Prop :=
-  fetch signImage t = some (.base .ECALL) ∧ t.getReg .x5 = 1#64 ∧ t.getReg .x10 = (if o.isSome then 0#64 else 1#64) ∧ ∀ sig, o = some sig → readBuffer t 80 S_BYTES = sig
+/-- The program stands at its last `ecall` with the signature in place, or, without a signature, at word 193, which is no instruction. -/
+def Done (t : MachineState) : Option Sig → Prop
+  | none => fetch signImage t = none
+  | some sig => fetch signImage t = some (.base .ECALL) ∧ t.getReg .x5 = 1#64 ∧ t.getReg .x10 = 0#64 ∧ readBuffer t 80 S_BYTES = sig
 
 /-- Output and exit. -/
 theorem end_run (s : MachineState) (o : Option Sig) (h : match o with
-      | none => s.pc = mP 195
+      | none => s.pc = mP 193
       | some sig => Won s sig) : ∃ k cyc t, k ≤ 2 ∧ Steps signImage s k cyc t ∧ cyc ≤ 2 ∧ Done t o := by
   cases o with
   | none =>
-    have s1 : Steps signImage s 2 2 (t195.res.toState s) := m_steps 195 2 t195 (by decide) s h trivial
-    refine ⟨2, 2, _, by decide, s1, by decide, ?_, rfl, rfl, fun sig h => by cases h⟩
-    rw [CodeAt.fetch_at codeAt_SG_sg_start 197 0x00000073#32 rfl _ rfl, decode_ecall]
+    refine ⟨0, 0, s, by decide, Steps.refl s, by decide, ?_⟩
+    show fetch signImage s = none
+    rw [CodeAt.fetch_at codeAt_SG_sg_start 193 0x00000000#32 rfl s h, decode_zero]
   | some sig =>
-    have s3 : Steps signImage s 2 2 (t199.res.toState s) := m_steps 199 2 t199 (by decide) s h.1 trivial
-    refine ⟨2, 2, _, by decide, s3, by decide, ?_, rfl, rfl, fun sig hsig => ?_⟩
-    · rw [CodeAt.fetch_at codeAt_SG_sg_start 201 0x00000073#32 rfl _ rfl, decode_ecall]
-    · cases hsig; exact h.2
+    have s3 : Steps signImage s 2 2 (t199.res.toState s) := m_steps 194 2 t199 (by decide) s h.1 trivial
+    refine ⟨2, 2, _, by decide, s3, by decide, ?_, rfl, rfl, h.2⟩
+    rw [CodeAt.fetch_at codeAt_SG_sg_start 196 0x00000073#32 rfl _ rfl, decode_ecall]
 
 /-! ### The whole run -/
 
@@ -213,7 +214,7 @@ theorem body_run (HT : SparseTreeSpec) (img : MainCode) (seed prf : BitVec 128) 
   obtain ⟨h3, h4⟩ := hc1
   unfold ORACLE_QUERY_RISCV_CYCLES at h3
   have s0 : Steps signImage u 1 1 (t10.res.toState u) := m_steps 10 1 t10 (by decide) u p1 trivial
-  have p0 : (t10.res.toState u).pc = if u.getReg .x10 == 0#64 then mP 195 else mP 11 := rfl
+  have p0 : (t10.res.toState u).pc = if u.getReg .x10 == 0#64 then mP 193 else mP 11 := rfl
   cases top with
   | none =>
     dsimp only at htop ⊢
@@ -291,14 +292,21 @@ theorem sign_sim (HT : SparseTreeSpec) (img : SgTop.MainCode) (HS : SparseHtSign
     hboot (hbody.conseq le_rfl (by
       rintro t o c ⟨hd, hcost⟩ _
       exact ⟨hd, by simp only [ExecCost.add]; exact Nat.add_le_add le_rfl hcost⟩)) (Nat.add_le_add hn le_rfl)
-  refine hfull.halt (by decide +kernel) ?_
-  rintro t o c ⟨⟨hf, h5, h10, ho⟩, hc'⟩ _
-  refine ⟨hf, h5, ?_, ho, rfl, ?_⟩
-  · rw [h10]; cases o <;> rfl
-  · have h1 := signer_price
-    change c.cycles + 1 < CYCLE_LIMIT
-    have h2' := sg_room.2.1
+  refine hfull.haltOrFault (by decide +kernel) ?_
+  rintro t o c ⟨hd, hc'⟩ _
+  have h1 := signer_price
+  have h2' := sg_room.2.1
+  cases o with
+  | none =>
+    refine Or.inr ⟨hd, rfl, (fun sig h => by cases h), rfl, ?_⟩
+    change c.cycles < CYCLE_LIMIT
     omega
+  | some sig =>
+    obtain ⟨hf, h5, h10, ho⟩ := hd
+    refine Or.inl ⟨hf, h5, ?_, (fun sig' h => by cases h; exact ho), rfl, ?_⟩
+    · rw [h10]; rfl
+    · change c.cycles + 1 < CYCLE_LIMIT
+      omega
 
 /-- `Open.sign` (`SkelSolution.lean`), from the main loop and sparse routines. -/
 theorem sign_ok (HT : SparseTreeSpec) (img : SgTop.MainCode) (HS : SparseHtSignSpec) : ProgOkP layout69 images69 .sign := by

@@ -67,7 +67,6 @@ theorem ret_hsP {i : Nat} (hi : i < 1000) : hsP i &&& ~~~1#64 = hsP i := by
   apply bv_and_not_one_of_even; rw [hsP, BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega)]; simp only [SG_PC_ht_sign, BitVec.toNat_ofNat]; omega
 
 shrincs_block lowCheck := symRun {} (CODE_open_pad.take 2) SG_PC_open_pad 60
-shrincs_block lowJump := symRun {} ((CODE_open_pad.drop 2).take 1) (SG_PC_open_pad + 8#64) 60
 
 theorem lowRoute {l : Nat} (hl : l < 3) : TreeT.FullRoute signImage entSG l := by
   intro s hp h8
@@ -75,13 +74,10 @@ theorem lowRoute {l : Nat} (hl : l < 3) : TreeT.FullRoute signImage entSG l := b
   have t8 := (r .x8 (by decide)).trans h8
   have a : Steps signImage t 2 2 (lowCheck.res.toState t) :=
     symRun_sound lowCheck (CodeAt.sub codeAt_SG_open_pad 0 2 (by decide)) t pt trivial
-  have p : (lowCheck.res.toState t).pc = SG_PC_open_pad + 8#64 := by
+  have p : (lowCheck.res.toState t).pc = SG_PC_run_fold := by
     interval_cases l <;> simp only [Result.toState_pc, lowCheck.res, E.eval, CmpOp.eval, t8] <;> decide
-  have b : Steps signImage (lowCheck.res.toState t) 1 1 (lowJump.res.toState (lowCheck.res.toState t)) :=
-    symRun_sound lowJump (CodeAt.sub codeAt_SG_open_pad 2 1 (by decide)) _ p trivial
   have r1 : RegsPreserved [.x5] t (lowCheck.res.toState t) := SymState.regsPreserved rfl t _
-  have r2 : RegsPreserved [] (lowCheck.res.toState t) (lowJump.res.toState (lowCheck.res.toState t)) := SymState.regsPreserved rfl _ _
-  refine ⟨_, 4, le_rfl, (st.trans a).trans b, rfl, ?_, (r.trans r1 (c := [.x1,.x5]) (by decide) (by decide)).trans r2 (fun _ h => h) (by decide), m⟩
-  rw [r2 .x1 (by decide), r1 .x1 (by decide), rt]
+  refine ⟨_, 3, by decide, st.trans a, p, ?_, r.trans r1 (c := [.x1,.x5]) (by decide) (by decide), m⟩
+  rw [r1 .x1 (by decide), rt]
 
 end ShrincsGolfCandidate.S2769.Machine.HtS

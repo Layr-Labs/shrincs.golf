@@ -105,7 +105,7 @@ theorem slots_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec) (s :
   obtain ⟨sig, r1, r2⟩ := (hr.keep (eqOn hw (by decide))).ex
   obtain ⟨t, k, c, hk, hc, hst, ⟨h1, h2, h3⟩, h4⟩ := PS u sig p gd rfl fu.ro r1 r2 su du
   refine Sim.steps hst 1700 hk hc (n := 185037) (K := 182037) ?_
-  have p1 : (v60.res.toState t).pc = if (t.getReg .x10 == 0#64) then PV 97 else PV 61 := rfl
+  have p1 : (v60.res.toState t).pc = if (t.getReg .x10 == 0#64) then PF else PV 61 := rfl
   refine Sim.steps (blk v60 (by decide) t (rpc 60 h1 rfl (by decide)) trivial) 1 (by decide) (by decide) (n := 185036) (K := 182036) ?_
   by_cases hpad : padOK gd.pos p = true
   · rw [if_pos hpad] at h4
@@ -173,7 +173,7 @@ theorem join_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec) (s : 
   generalize hV : p.authTopRem * HMSG_T + carry = V at hV' q1 q2
   have x29 : (v29.res.toState s).getReg .x29 = BitVec.ofNat 64 (V * 2 ^ mBit 3 1) := q1
   have x30 : (v29.res.toState s).getReg .x30 = BitVec.ofNat 64 (V * 2 ^ mBit 3 1 / 2 ^ 64) := q2
-  have pc1 : (v29.res.toState s).pc = if (!((v29.res.toState s).getReg .x30 >>> 56).ult 27#64) then PV 97 else PV 50 := rfl
+  have pc1 : (v29.res.toState s).pc = if (!((v29.res.toState s).getReg .x30 >>> 56).ult 27#64) then PF else PV 50 := rfl
   have ft : Fr pk (v29.res.toState s) := hf.same rfl fun _ => rfl
   have wt : Raw (v29.res.toState s) p := hraw.keep fun _ _ => rfl
   have gt : SigInMem (v29.res.toState s) p := sig_keep hsig fun _ _ => rfl
@@ -219,7 +219,7 @@ theorem dig_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec) (s : M
   refine Sim.steps hst 73 (by omega) hc (n := 187380) (K := 184380) ?_
   replace h3 : ∀ b, t.getMem b = s.getMem b := fun b => h3 b (by simp)
   have pt := rpc 26 h1 rfl (by decide)
-  have p1 : (v26.res.toState t).pc = if (t.getReg .x10 == 0#64) then PV 97 else PV 27 := rfl
+  have p1 : (v26.res.toState t).pc = if (t.getReg .x10 == 0#64) then PF else PV 27 := rfl
   refine Sim.steps (blk v26 (by decide) t pt trivial) 1 (by decide) (by decide) (n := 187379) (K := 184379) ?_
   unfold afterHash
   cases hd : decodeHMsg a with
@@ -320,7 +320,7 @@ theorem run_from_state_of_bgs (BG : BgsVerifySpec) (UN : UnpackSpec) (HT : HtSpe
   obtain ⟨t, k, c, hk, hc, hst, ⟨g1, g2, g3⟩, g4⟩ := UN u sig hu1 fu.ro h5u (fu.ok (by decide)) fu.hi
   rw [fu.stk] at g3
   refine Sim.steps hst 58000 hk hc (n := 187478) (K := 184477) ?_
-  have p1 : (v1.res.toState t).pc = if (t.getReg .x10 == 0#64) then PV 97 else PV 2 := rfl
+  have p1 : (v1.res.toState t).pc = if (t.getReg .x10 == 0#64) then PF else PV 2 := rfl
   refine Sim.steps (blk v1 (by decide) t (rpc 1 g1 hux (by decide)) trivial) 1 (by decide) (by decide) (n := 187477) (K := 184476) ?_
   rw [verifyIdeal_eq]
   cases hd : decodeSig sig with
@@ -365,9 +365,15 @@ theorem vf_sum : ORACLE_QUERY_RISCV_CYCLES * VERIFY_COMPS + VF_OWN ≤ 551000 :=
 theorem verify_sim_of_bgs (BG : VerifyTopP.BgsVerifySpec) (UN : UnpackSpec) (HT : HtSpec) (msg : Message) (pk : PublicKey) (sig : Sig) : ExecSim
     (fun e ok blks _ => e.exit = (if ok then .success else .failure) ∧ e.compressions = blks ∧ e.cycles ≤ ORACLE_QUERY_RISCV_CYCLES * blks + VF_OWN)
     (Riscv.execute verifyImage CYCLE_LIMIT (initialState vfSub .verify (msg, pk, sig))) (verifyIdeal pk msg sig) :=
-  (VerifyTopP.all_run_of_bgs (pk := pk) BG UN HT pathSlots_spec msg sig).halt (by decide) fun t ok c ⟨⟨h1, h2, h3⟩, h4⟩ _ => by
-    refine ⟨h1, h2, ?_, rfl, ?_⟩
-    · cases ok <;> simp [h3]
-    · simp only [VF_OWN]; omega
+  (VerifyTopP.all_run_of_bgs (pk := pk) BG UN HT pathSlots_spec msg sig).haltOrFault (by decide) fun t ok c ⟨hd, h4⟩ _ => by
+    cases ok with
+    | true =>
+      obtain ⟨h1, h2, h3⟩ := hd
+      refine Or.inl ⟨h1, h2, ?_, rfl, ?_⟩
+      · simp [h3]
+      · simp only [VF_OWN]; omega
+    | false =>
+      refine Or.inr ⟨hd, rfl, rfl, ?_⟩
+      simp only [VF_OWN]; omega
 
 end ShrincsGolfCandidate.S2769.Machine

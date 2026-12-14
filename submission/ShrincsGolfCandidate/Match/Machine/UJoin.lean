@@ -50,7 +50,7 @@ abbrev usP (i : Nat) : Word := SG_PC_u_stop + BitVec.ofNat 64 (4 * i)
 abbrev usC (i n : Nat) : List (BitVec 32) := (CODE_u_stop.drop i).take n
 
 shrincs_block f0 := symRun {} ((CODE_SG_ms_far.drop 0).take 1) (fP 0) 60
-shrincs_block f1 := symRun {} [0x16d0206f#32] (fP 1) 60
+shrincs_block f1 := symRun {} [0x0e90206f#32] (fP 1) 60
 shrincs_block f2 := symRun {} ((CODE_SG_ms_far.drop 2).take 1) (fP 2) 60
 shrincs_block sC := symRun {} (usC 7 2) (usP 7) 60
 shrincs_block sD := symRun {} (usC 9 5) (usP 9) 60
@@ -61,15 +61,15 @@ theorem far_run (i : Nat) (hi : i = 0 ∨ i = 2) (s : MachineState) (hpc : s.pc 
   have e : ∀ i < 3, ad (SG_PC_ms_search - 80#64) i = fP i := by decide
   rw [e i (by omega)] at hpc
   rcases hi with rfl | rfl
-  · exact ⟨_, symRun_sound f0 (CodeAt.sub codeAt_SG_ms_far 0 1 (by decide)) s hpc (by simp [Result.obligs, f0.res, Oblig.all]), by simp only [Result.toState_pc, f0.res, E.eval] <;> decide,
+  · exact ⟨_, symRun_sound f0 (CodeAt.sub codeAt_SG_ms_far 0 1 (by len_ok)) s hpc (by simp [Result.obligs, f0.res, Oblig.all]), by simp only [Result.toState_pc, f0.res, E.eval] <;> decide,
       fun r => SymState.regsPreserved (clob := []) rfl s _ r (by simp), SymState.memEq_of_nil rfl s _⟩
-  · exact ⟨_, symRun_sound f2 (CodeAt.sub codeAt_SG_ms_far 2 1 (by decide)) s hpc (by simp [Result.obligs, f2.res, Oblig.all]), by simp only [Result.toState_pc, f2.res, E.eval] <;> decide,
+  · exact ⟨_, symRun_sound f2 (CodeAt.sub codeAt_SG_ms_far 2 1 (by len_ok)) s hpc (by simp [Result.obligs, f2.res, Oblig.all]), by simp only [Result.toState_pc, f2.res, E.eval] <;> decide,
       fun r => SymState.regsPreserved (clob := []) rfl s _ r (by simp), SymState.memEq_of_nil rfl s _⟩
-theorem stop_word : (CODE_SG_ms_far.drop 1).take 1 = [0x16d0206f#32] := by decide
+theorem stop_word : (CODE_SG_ms_far.drop 1).take 1 = [0x0e90206f#32] := by decide
 
 theorem stop_jump (s : MachineState) (hpc : s.pc = ad (SG_PC_ms_search - 80#64) 1) :
     ∃ t, Steps signImage s 1 1 t ∧ t.pc = ufP ∧ (∀ r, t.getReg r = s.getReg r) ∧ ∀ a, t.getMem a = s.getMem a := by
-  have hc := CodeAt.sub codeAt_SG_ms_far 1 1 (by decide)
+  have hc := CodeAt.sub codeAt_SG_ms_far 1 1 (by len_ok)
   rw [stop_word] at hc
   exact ⟨_, symRun_sound f1 hc s hpc (by simp [Result.obligs, f1.res, Oblig.all]),
     by simp only [Result.toState_pc, f1.res, E.eval] <;> decide,
@@ -79,7 +79,7 @@ theorem stop_jump (s : MachineState) (hpc : s.pc = ad (SG_PC_ms_search - 80#64) 
 theorem clean_run (s : MachineState) (hpc : s.pc = usP 9) (state : ub s 144 = 1#64) :
     ∃ t, t.pc = ad SG_PC_ms_search 83 ∧ Steps signImage s 6 6 t ∧
     RegsPreserved [.x5, .x6, .x27] s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  have q1 : Steps signImage s 5 5 _ := symRun_sound sD (CodeAt.sub codeAt_SG_u_stop 9 5 (by decide)) s hpc (by simp [Result.obligs, sD.res, Oblig.all])
+  have q1 : Steps signImage s 5 5 _ := symRun_sound sD (CodeAt.sub codeAt_SG_u_stop 9 5 (by len_ok)) s hpc (by simp [Result.obligs, sD.res, Oblig.all])
   have p1 : (sD.res.toState s).pc = if ub s 144 = 2#64 then usP 15 else usP 14 := by
     simp only [Result.toState_pc, sD.res, E.eval, CmpOp.eval, beq_iff_eq]
     change (if ub s 144 = 2#64 then _ else _) = _
@@ -88,7 +88,7 @@ theorem clean_run (s : MachineState) (hpc : s.pc = usP 9) (state : ub s 144 = 1#
   have m1 : ∀ a, (sD.res.toState s).getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
   generalize sD.res.toState s = u at *
   rw [if_neg (by rw [state]; decide)] at p1
-  refine ⟨_, ?_, q1.trans (symRun_sound sE (CodeAt.sub codeAt_SG_u_stop 14 1 (by decide)) u p1
+  refine ⟨_, ?_, q1.trans (symRun_sound sE (CodeAt.sub codeAt_SG_u_stop 14 1 (by len_ok)) u p1
     (by simp [Result.obligs, sE.res, Oblig.all])),
     r1.trans (SymState.regsPreserved (clob := []) rfl u _) (by decide) (by decide),
     fun a => (SymState.memEq_of_nil rfl u _ a).trans (m1 a)⟩
@@ -96,7 +96,7 @@ theorem clean_run (s : MachineState) (hpc : s.pc = usP 9) (state : ub s 144 = 1#
 
 /-- `u_fail`. -/
 theorem fail_run (s : MachineState) (hpc : s.pc = ufP) : ∃ t, t.pc = ad SG_PC_ms_search 346 ∧ t.getReg .x10 = 0#64 ∧ Steps signImage s 2 2 t ∧ RegsPreserved [.x10] s t ∧ ∀ a, t.getMem a = s.getMem a :=
-  ⟨_, by simp only [Result.toState_pc, sC.res, E.eval] <;> decide, rfl, symRun_sound sC (CodeAt.sub codeAt_SG_u_stop 7 2 (by decide)) s hpc (by simp [Result.obligs, sC.res, Oblig.all]),
+  ⟨_, by simp only [Result.toState_pc, sC.res, E.eval] <;> decide, rfl, symRun_sound sC (CodeAt.sub codeAt_SG_u_stop 7 2 (by len_ok)) s hpc (by simp [Result.obligs, sC.res, Oblig.all]),
     SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
 
 /-! ### From `ms_search` to the next part of it -/

@@ -437,7 +437,7 @@ theorem streamOf_eq (q : HTPos) (nds : List Node) : streamOf q nds = BitVec.ofNa
 
 abbrev PK (k : Nat) : Word := SG_PC_pack_sig + BitVec.ofNat 64 (4 * k)
 abbrev cut (i n : Nat) : List (BitVec 32) := (CODE_pack_sig.drop i).take n
-theorem blk {k n fuel : Nat} {r : Result} (hrun : symRun {} (cut k n) (PK k) fuel = some r) (h : k + n ≤ 246) (s : MachineState) (hpc : s.pc = PK k) (ho : r.obligs s) :
+theorem blk {k n fuel : Nat} {r : Result} (hrun : symRun {} (cut k n) (PK k) fuel = some r) (h : k + n ≤ 241) (s : MachineState) (hpc : s.pc = PK k) (ho : r.obligs s) :
     Steps signImage s r.steps r.cycles (r.toState s) := symRun_sound hrun (CodeAt.sub codeAt_SG_pack_sig k n h) s hpc ho
 
 shrincs_block b83 := symRun {} (cut 83 2) (PK 83) 60

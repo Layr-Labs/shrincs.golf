@@ -8,11 +8,11 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 set_option maxRecDepth 12000
 
-abbrev PC_SG_strip : BitVec 64 := 0x4524#64
+abbrev PC_SG_strip : BitVec 64 := 0x43b8#64
 theorem codeAt_SG_strip : CodeAt signImage PC_SG_strip CODE_SG_strip := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (signImage.code.drop 3401).take 7 = CODE_SG_strip := by decide +kernel
-  exact h ▸ List.take_prefix 7 (signImage.code.drop 3401)
+  have h : (signImage.code.drop 3310).take 7 = CODE_SG_strip := by decide +kernel
+  exact h ▸ List.take_prefix 7 (signImage.code.drop 3310)
 
 
 shrincs_block stripIn := symRun {} ((CODE_SG_strip.drop 0).take 4) (PC_SG_strip + BitVec.ofNat 64 (4*0)) 60
@@ -39,7 +39,7 @@ theorem strip_run (s : MachineState) (hp : s.pc = PC_SG_strip) {x : Nat} (hx : x
       rfl _ _ (5 * HMSG_T) (by decide) (by decide) h0 h1 d
   rw [show (BitVec.ofNat 64 x).toNat + (BitVec.ofNat 64 (x / 2 ^ 64)).toNat * 2 ^ 64 = x by
     simp only [BitVec.toNat_ofNat]; omega] at q0 q1 q2
-  have p' : t.pc = PC_SG_strip + BitVec.ofNat 64 (4*4) := p.trans (by change 0x4534#64 &&& ~~~1#64 = _; decide)
+  have p' : t.pc = PC_SG_strip + BitVec.ofNat 64 (4*4) := p.trans (by change 0x43c8#64 &&& ~~~1#64 = _; decide)
   have c : Steps signImage t 3 6 (stripOut.res.toState t) :=
     symRun_sound stripOut (CodeAt.sub codeAt_SG_strip 4 3 (by decide)) t p' trivial
   have f : RegsPreserved [.x5,.x12] t (stripOut.res.toState t) := SymState.regsPreserved rfl _ _

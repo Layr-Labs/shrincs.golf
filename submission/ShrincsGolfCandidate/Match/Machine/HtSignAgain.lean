@@ -130,7 +130,7 @@ theorem tree_again (U : WordFn) (seed : BitVec 128) (l tree opn tr lf cr : Nat) 
   · simp only [pure_bind, askTop]
   · simp only [pure_bind, bind_assoc, askTop, upCtx, if_true]
 
-shrincs_block a0 := symRun {} (hsC 129 1) (hsP 129) 60
+shrincs_block a0 := symRun {} (hsC 127 1) (hsP 127) 60
 shrincs_block a1 := symRun {} (CODE_hs_again.take 21) SG_PC_hs_again 60
 shrincs_block a2 := symRun {} ((CODE_hs_again.drop 22).take 1) (SG_PC_hs_again + 88#64) 60
 
@@ -162,12 +162,12 @@ theorem a1_run {s : MachineState} {l tr lf : Nat} {a b : Node} (hpc : s.pc = SG_
     simp [k]
 
 /-- Word 129 and `hs_again`. -/
-theorem again_run {s : MachineState} {l tr lf : Nat} {a b : Node} (hpc : s.pc = hsP 129) (hl : l < 3) (hlf : lf < 1024) (h20 : s.getReg .x20 = BitVec.ofNat 64 (l + 1))
+theorem again_run {s : MachineState} {l tr lf : Nat} {a b : Node} (hpc : s.pc = hsP 127) (hl : l < 3) (hlf : lf < 1024) (h20 : s.getReg .x20 = BitVec.ofNat 64 (l + 1))
     (h21 : s.getReg .x21 = BitVec.ofNat 64 tr) (h22 : s.getReg .x22 = BitVec.ofNat 64 lf) (ha : NodeAt s (BitVec.ofNat 64 0x100040) a) (hb : NodeAt s (BitVec.ofNat 64 0x100060) b)
     (ka : InMerkle a) (kb : InMerkle b) :
-    SimRun signImage s (hQuery (wireHWots (l + 1) tr lf 0 a b)) 24 (fun t _ c => t.pc = hsP 207 ∧ RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x12] s t ∧
+    SimRun signImage s (hQuery (wireHWots (l + 1) tr lf 0 a b)) 24 (fun t _ c => t.pc = hsP 205 ∧ RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x12] s t ∧
       MemEqOutside [(0x1000, 0x1060)] s t ∧ Cost c 24 1) := by
-  have s0 : Steps signImage s 1 1 (a0.res.toState s) := hs_steps 129 1 a0 (by decide) s hpc (by simp [Result.obligs, a0.res, Oblig.all])
+  have s0 : Steps signImage s 1 1 (a0.res.toState s) := hs_steps 127 1 a0 (by decide) s hpc (by simp [Result.obligs, a0.res, Oblig.all])
   have r0 : RegsPreserved [] s (a0.res.toState s) := SymState.regsPreserved rfl s _
   have m0 : ∀ x, (a0.res.toState s).getMem x = s.getMem x := SymState.memEq_of_nil rfl s _
   have p0 : (a0.res.toState s).pc = SG_PC_hs_again := by simp only [Result.toState_pc, a0.res, E.eval]
@@ -209,9 +209,9 @@ structure Target (s : MachineState) (F l : Nat) (p : HTPos) : Prop where
 
 def freshCode : List (BitVec 32) := [
   0xfffa0513#32, 0x0c013583#32, 0x00100637#32, 0x0c813703#32, 0xfff00693#32,
-  0x0d813783#32, 0x00ffe837#32, 0x7f080813#32, 0x00200293#32, 0x26550463#32,
-  0x00050463#32, 0x28080813#32, 0xf45fe0ef#32, 0x00050293#32, 0x000a0513#32,
-  0x00028463#32, 0x0100006f#32]
+  0x0d813783#32, 0x00ffe837#32, 0x7f080813#32, 0x00200293#32, 0x24550463#32,
+  0x00050463#32, 0x28080813#32, 0xf4dfe0ef#32, 0x00050293#32, 0x000a0513#32,
+  0x00028463#32, 0x0080006f#32]
 
 abbrev FreshImage := CodeAt signImage (hsP 105) freshCode
 abbrev fc (i n : Nat) := (freshCode.drop (i-105)).take n
@@ -222,15 +222,15 @@ shrincs_block add2 := symRun {} (CODE_hs_pad.take 3) SG_PC_hs_pad 60
 shrincs_block callT := symRun {} (fc 117 1) (hsP 117) 60
 shrincs_block testRet := symRun {} (fc 118 3) (hsP 118) 60
 shrincs_block good := symRun {} (fc 121 1) (hsP 121) 60
-shrincs_block t5 := symRun {} (hsC 125 4) (hsP 125) 60
+shrincs_block t5 := symRun {} (hsC 123 4) (hsP 123) 60
 
-theorem t5_run {s : MachineState} {l : Nat} (hpc : s.pc = hsP 125) (hl : l < 3) (h20 : s.getReg .x20 = BitVec.ofNat 64 (l + 1)) :
-    ∃ t, Steps signImage s 4 4 t ∧ t.pc = hsP 129 ∧ t.getMem (BitVec.ofNat 64 (0x1070 + 8 * (l + 1))) = 0#64 ∧ RegsPreserved [.x5, .x6] s t ∧
+theorem t5_run {s : MachineState} {l : Nat} (hpc : s.pc = hsP 123) (hl : l < 3) (h20 : s.getReg .x20 = BitVec.ofNat 64 (l + 1)) :
+    ∃ t, Steps signImage s 4 4 t ∧ t.pc = hsP 127 ∧ t.getMem (BitVec.ofNat 64 (0x1070 + 8 * (l + 1))) = 0#64 ∧ RegsPreserved [.x5, .x6] s t ∧
       MemEqOutside [(0x1070 + 8 * (l + 1), 0x1070 + 8 * (l + 1) + 8)] s t := by
   have e3 := shlN (a := l + 1) (k := 3) (by decide) (by omega)
   have a0 : (l + 1) * 2 ^ 3 + 4096 + 112 = 0x1070 + 8 * (l + 1) := by omega
   have a1 : (l + 1) * 2 ^ 3 + 4208 = 0x1070 + 8 * (l + 1) := by omega
-  refine ⟨_, hs_steps 125 4 t5 (by decide) s hpc ?_, by simp only [Result.toState_pc, t5.res, E.eval]; decide, ?_, SymState.regsPreserved rfl s _, memOne (by omega) fun a ha => ?_⟩
+  refine ⟨_, hs_steps 123 4 t5 (by decide) s hpc ?_, by simp only [Result.toState_pc, t5.res, E.eval]; decide, ?_, SymState.regsPreserved rfl s _, memOne (by omega) fun a ha => ?_⟩
   all_goals ev [t5.res, h20, sh3, e3, a0, a1]
   · exact accN0 (by omega) (by omega)
   · exact if_pos trivial
@@ -321,7 +321,7 @@ def finishR (l : Nat) := [(0x1000,0x1060),(0x1070+8*(l+1),0x1070+8*(l+1)+8)]
 def Returned (t : MachineState) (l cr : Nat) (r : TreeU) : Prop :=
   match r.top with
   | none => t.pc = hsP 122 ∧ t.getReg .x10 = BitVec.ofNat 64 (l+1)
-  | some (q,a) => t.pc = hsP 207 ∧ ActiveAt t l r.active ∧ PairAt t ADDR_HT_HEAP (htShape l) q ∧
+  | some (q,a) => t.pc = hsP 205 ∧ ActiveAt t l r.active ∧ PairAt t ADDR_HT_HEAP (htShape l) q ∧
     WDigs t ((decodeHWotsTarget (l+1) cr a).getD []) (htL (l+1)) ∧
     WotsOK (l+1) ((decodeHWotsTarget (l+1) cr a).getD []) ∧
     t.getMem (BitVec.ofNat 64 (0x1070+8*(l+1))) = 0#64
@@ -350,7 +350,7 @@ theorem finish {s : MachineState} {l F H cr : Nat} {p : HTPos} {r : TreeU}
   rw [if_neg (by decide)] at pc
   have j := fs img 121 1 good (by decide) (by decide) u pc trivial
   have rj : RegsPreserved [] u (good.res.toState u) := SymState.regsPreserved rfl _ _
-  have pj : (good.res.toState u).pc = hsP 125 := rfl
+  have pj : (good.res.toState u).pc = hsP 123 := rfl
   have mj : ∀ b, (good.res.toState u).getMem b = s.getMem b := mem
   generalize good.res.toState u = v at *
   obtain ⟨w,z,pcw,ctr,rw',mw⟩ := t5_run pj hl ((rj _ (by decide)).trans ((regs _ (by decide)).trans lr.x20))

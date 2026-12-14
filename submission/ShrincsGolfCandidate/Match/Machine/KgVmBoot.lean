@@ -4,7 +4,7 @@ section -- VmBoot
 /-!
 # RV64IM Bytecode VM v2.5 Boot Unpacker Verification (`VmBoot.lean`)
 
-Proves that `emuKeygenImage`'s 161-word VM startup (`PV 0 .. PV 90`) starting from `emuKgInit sk`
+Proves that `emuKeygenImage`'s 160-word keygen image startup (`PV 0 .. PV 90`) starting from `emuKgInit sk`
 reaches `PC_VM_FETCH` (`PV 91`) in at most `1,900,000` steps (and equal cycles), producing a
 machine state satisfying `HostMatches kgUops64 h_boot (natKgInit sk)`.
 -/
@@ -72,9 +72,9 @@ shrincs_block b_hd_call      := symRun {} ((vmKgCode.drop 74).take 1)   (PV 74) 
 shrincs_block b_hd_cmp       := symRun {} ((vmKgCode.drop 76).take 4)   (PV 76)  10
 shrincs_block b_hd_hit       := symRun {} ((vmKgCode.drop 80).take 1)   (PV 80)  10
 shrincs_block b_hd_ret       := symRun {} ((vmKgCode.drop 82).take 2)   (PV 82)  10
-shrincs_block b_boot_done    := symRun {} ((vmKgCode.drop 84).take 3)   (PV 84)  15
-shrincs_block b_zero_blob    := symRun {} ((vmKgCode.drop 87).take 3)   (PV 87)  10
-shrincs_block b_boot_fin     := symRun {} ((vmKgCode.drop 90).take 2)  (PV 90) 10
+shrincs_block b_boot_done    := symRun {} ((vmKgCode.drop 84).take 2)   (PV 84)  15
+shrincs_block b_zero_blob    := symRun {} ((vmKgCode.drop 86).take 3)   (PV 86)  10
+shrincs_block b_boot_fin     := symRun {} ((vmKgCode.drop 89).take 2)  (PV 89) 10
 
 /-! ### Helper lemmas for `LBU`, `LB`, byte flags, bias, shift, and packing -/
 
@@ -768,7 +768,7 @@ theorem step_read_bits {h : MachineState} {k val : Nat} {st st' : BitSt} {retpc 
     rw [h2_ra, h1_ra]; exact hret
   · change h2.getReg .x11 = _; exact h2_a1
 
-/-! ### 3. `huff_dec` (`PV 76 .. PV 87`) & `huff_reg` (`PV 75`) -/
+/-! ### 3. `huff_dec` (`PV 72 .. PV 83`) & `huff_reg` (`PV 71`) -/
 
 private def sumBytes : List Byte → Nat
   | [] => 0
@@ -1850,7 +1850,7 @@ private theorem step_boot_lit {h0 h7 : MachineState} {acc : List Word} {st1 st2 
       rw [hl8_mem, hl7_mem, if_neg (uops_slot_ne_outside acc.length hacc_lt ha)]
       exact h7_inv.outM a ha }
 
-/-! ### 6. Main boot loop (`PV 3 .. PV 55` → `PV 83`) & `zero_blob` (`PV 87 .. PV 89`) -/
+/-! ### 6. Main boot loop (`PV 3 .. PV 55` → `PV 83`) & `zero_blob` (`PV 86 .. PV 88`) -/
 
 private theorem lzCopyAux_dist_le : ∀ bias dist len acc acc',
     0 < len → lzCopyAux bias dist len acc = some acc' → dist ≤ acc.length ∧ acc'.length = acc.length + len
@@ -2254,7 +2254,7 @@ theorem step_zero_blob :
       h.getReg .x2 = BitVec.ofNat 64 (VM_DATA_BASE + 8 * k) →
       h.getReg .x18 = 0xfffff0#64 →
       ∃ h', Steps emuKeygenImage h (3 * n) (3 * n) h' ∧
-        h'.pc = PV 90 ∧
+        h'.pc = PV 89 ∧
         (∀ r : Reg, r ≠ .x2 → h'.getReg r = h.getReg r) ∧
         (∀ a : Word, h'.getMem a =
           if ∃ j < n, a = BitVec.ofNat 64 (VM_DATA_BASE + 8 * (k + j)) then 0#64 else h.getMem a) := by
@@ -2287,7 +2287,7 @@ theorem step_zero_blob :
     by_cases hn0 : n = 0
     · rw [hn0] at hk ⊢
       have hk_last : k = 277 := by unfold KG_BLOB_DWORDS at hk; omega
-      have h1_pc : h1.pc = PV 90 := by
+      have h1_pc : h1.pc = PV 89 := by
         simp only [h1, Result.toState_pc, b_zero_blob.res, E.eval, BinOp.eval, CmpOp.eval]
         simp only [show h.getReg .x2 + 8#64 = BitVec.ofNat 64 (VM_DATA_BASE + 8 * (k + 1)) from h1_sp,
             hk_last, ht0]; decide
@@ -2543,9 +2543,11 @@ theorem boot_unpack (sk : SecretKey) :
   -- Step 2: `step_boot_loop`
   obtain ⟨h2, klp, stf, hklp, st_lp, h2_pc, h2_inv, _, hpos⟩ :=
     step_boot_loop N_UOPS N_UOPS (by simp) vmDecodeKg_eq h1_inv rfl
-  -- Step 3: `b_boot_done` (`PV 88 .. PV 91`)
+  -- Step 3: `b_boot_done` (`PV 84 .. PV 85`)
+  -- The unpacker end pointer already addresses the first free register slot.
+  have h2_regs : h2.getReg .x9 = 0xfd2498#64 := h2_inv.s1
   have hobl_done : b_boot_done.res.obligs h2 := by
-    simp only [Result.obligs, b_boot_done.res, Oblig.all, Oblig.holds, Addr.eval, E.eval]
+    simp only [Result.obligs, b_boot_done.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h2_regs] <;> decide
   have st_done := vmBlk b_boot_done (by decide) h2 h2_pc hobl_done
   set h3 := b_boot_done.res.toState h2
   have h3_t0 : h3.getReg .x18 = 0xfffff0#64 := by
@@ -2553,15 +2555,15 @@ theorem boot_unpack (sk : SecretKey) :
     decide
   have h3_sp : h3.getReg .x2 = BitVec.ofNat 64 (VM_DATA_BASE + 8 * 0) := by
     change h2.getReg .x2 = _; simpa using h2_inv.sp
-  have h3_mem : ∀ a, h3.getMem a = if a = 0xfd80f8#64 then 0xfffff0#64 else h2.getMem a := by
+  have h3_mem : ∀ a, h3.getMem a = if a = 0xfd2590#64 then 0xfffff0#64 else h2.getMem a := by
     intro a
     simp only [h3, Result.toState_getMem, b_boot_done.res, memEval, Addr.eval, E.eval, BinOp.eval,
-      h2_inv.bs.s2, hpos]
+      h2_regs, h2_inv.bs.s2, hpos]
     rfl
-  -- Step 4: `step_zero_blob` (`PV 87 .. PV 89`)
+  -- Step 4: `step_zero_blob` (`PV 86 .. PV 88`)
   obtain ⟨h4, st_zb, h4_pc, h4_reg, h4_mem⟩ :=
     step_zero_blob KG_BLOB_DWORDS 0 (by decide) (by decide) rfl h3_sp h3_t0
-  -- Step 5: `b_boot_fin` (`PV 90 .. PV 91`)
+  -- Step 5: `b_boot_fin` (`PV 89 .. PV 90`)
   have st_fin := vmBlk b_boot_fin (by decide) h4 h4_pc trivial
   set h5 := b_boot_fin.res.toState h4
   have h5_mem : ∀ a, h5.getMem a = h4.getMem a := fun _ => rfl
@@ -2584,15 +2586,15 @@ theorem boot_unpack (sk : SecretKey) :
     by_cases hr2 : r = .x2
     · subst hr2; rw [if_pos rfl, dataBase_keygen]; exact MachineState.getReg_setReg_eq (by decide)
     · rw [if_neg hr2, MachineState.getReg_setReg_ne _ _ _ _ (Ne.symm hr2), hwb, hwb]; cases r <;> rfl
-  refine ⟨h5, 3 + klp + 3 + 3 * KG_BLOB_DWORDS + 2, by simp only [N_UOPS, KG_BLOB_DWORDS] at hklp ⊢; omega,
+  refine ⟨h5, 3 + klp + 2 + 3 * KG_BLOB_DWORDS + 2, by simp only [N_UOPS, KG_BLOB_DWORDS] at hklp ⊢; omega,
     Steps.of_eq ((((st_init.trans st_lp).trans st_done).trans st_zb).trans st_fin)
       (by dsimp only [b_boot_init.res, b_boot_done.res, b_boot_fin.res])
       (by dsimp only [b_boot_init.res, b_boot_done.res, b_boot_fin.res]),
     { pcH := rfl,
       s0H := (h4_reg .x8 (by decide)).trans rfl,
-      s1H := (h4_reg .x9 (by decide)).trans rfl,
+      s1H := (h4_reg .x9 (by decide)).trans h2_regs,
       s2H := hnat_pc.symm,
-      s4H := by change 0x11b8#64 = PC_HANDLERS_BASE; decide,
+      s4H := by change 0x11b4#64 = PC_HANDLERS_BASE; decide,
       uopsH := fun idx hi => by
         rw [h5_mem, h4_mem]
         have hnotz : ¬ ∃ j < KG_BLOB_DWORDS, VM_UOPS + BitVec.ofNat 64 (8 * idx) = BitVec.ofNat 64 (VM_DATA_BASE + 8 * (0 + j)) := by
@@ -2601,7 +2603,7 @@ theorem boot_unpack (sk : SecretKey) :
           simp only [VM_UOPS, VM_DATA_BASE, N_UOPS, KG_BLOB_DWORDS, BitVec.toNat_add, BitVec.toNat_ofNat] at hto hlen hj ⊢; omega
         rw [if_neg hnotz, h3_mem]
         have hlt : idx < 1171 := by have : kgUops64.length = N_UOPS := kgUops_len; unfold N_UOPS at this; omega
-        have hne_sp : VM_UOPS + BitVec.ofNat 64 (8 * idx) ≠ 0xfd80f8#64 := by
+        have hne_sp : VM_UOPS + BitVec.ofNat 64 (8 * idx) ≠ 0xfd2590#64 := by
           intro heq; have hto := congrArg BitVec.toNat heq; simp only [VM_UOPS, BitVec.toNat_add, BitVec.toNat_ofNat] at hto; omega
         rw [if_neg hne_sp]
         have hu := h2_inv.uops idx (by simp [hi])
@@ -2615,8 +2617,8 @@ theorem boot_unpack (sk : SecretKey) :
         rw [if_neg hnotz, h3_mem]
         by_cases hr2 : r = .x2
         · subst hr2
-          rw [if_pos (by decide : VM_REGS + BitVec.ofNat 64 (8 * vmSlot Reg.x2) = 0xfd80f8#64), if_pos rfl]
-        · have hne2 : VM_REGS + BitVec.ofNat 64 (8 * vmSlot r) ≠ 0xfd80f8#64 := by
+          rw [if_pos (by decide : VM_REGS + BitVec.ofNat 64 (8 * vmSlot Reg.x2) = 0xfd2590#64), if_pos rfl]
+        · have hne2 : VM_REGS + BitVec.ofNat 64 (8 * vmSlot r) ≠ 0xfd2590#64 := by
             intro heq; have hto := congrArg BitVec.toNat heq
             simp only [VM_REGS, BitVec.toNat_add, BitVec.toNat_ofNat] at hto
             have h2 : vmSlot r = 31 := by omega
@@ -2631,7 +2633,7 @@ theorem boot_unpack (sk : SecretKey) :
           obtain ⟨j, hj, rfl⟩ := hz
           simpa [Nat.zero_add] using (getMem_natKgInit_blob_zero sk j hj).symm
         · rw [if_neg hz, h3_mem]
-          have hne_sp : a ≠ 0xfd80f8#64 := by
+          have hne_sp : a ≠ 0xfd2590#64 := by
             unfold SafeWord VM_LO VM_HI at ha; rintro rfl; simp at ha
           rw [if_neg hne_sp]
           have hout : a.toNat < VM_LO ∨ 0xfd2498 ≤ a.toNat := by

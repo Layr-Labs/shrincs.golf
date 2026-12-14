@@ -1015,7 +1015,7 @@ theorem emu_sg_ordinary_step_at {rb : Word} {h g g' : MachineState} {i : Instruc
     (hcold : ∃ u, sgUopsOpt[(g.pc.toNat - 0x1000) / 4]? = some (some u) ∧
       sgHotTarget ((g.pc.toNat - 0x1000) / 4) = none)
     (hnostub : (g.pc.toNat - 0x1000) / 4 ≠ 93 ∧ (g.pc.toNat - 0x1000) / 4 ≠ 94 ∧
-      (g.pc.toNat - 0x1000) / 4 ≠ 95) :
+      (g.pc.toNat - 0x1000) / 4 ≠ 95 ∧ (g.pc.toNat - 0x1000) / 4 ≠ 2002) :
     ∃ h' k c, k ≤ 25 ∧ c ≤ 27 ∧ Steps emuSignImage h k c h' ∧
       SgHostMatchesAt rb h' g' ∧
       (∀ r ∈ cbHostKeep, h'.getReg r = h.getReg r) ∧
@@ -1042,7 +1042,7 @@ theorem emu_sg_ordinary_step_at {rb : Word} {h g g' : MachineState} {i : Instruc
     unfold sgSlotOk at hok
     rw [hnot_hot] at hok
     have hstub : sgStubWord idx w = w := by
-      simp [sgStubWord, hnostub.1, hnostub.2.1, hnostub.2.2]
+      simp [sgStubWord, hnostub.1, hnostub.2.1, hnostub.2.2.1, hnostub.2.2.2]
     rw [hstub] at hok
     have hne_ecall : i ≠ .base .ECALL := ordinaryStep_ne_ecall hs
     dsimp only at hf
@@ -1373,7 +1373,7 @@ theorem emu_sg_ordinary_step {h g g' : MachineState} {i : Instruction}
     (hcold : ∃ u, sgUopsOpt[(g.pc.toNat - 0x1000) / 4]? = some (some u) ∧
       sgHotTarget ((g.pc.toNat - 0x1000) / 4) = none)
     (hnostub : (g.pc.toNat - 0x1000) / 4 ≠ 93 ∧ (g.pc.toNat - 0x1000) / 4 ≠ 94 ∧
-      (g.pc.toNat - 0x1000) / 4 ≠ 95) :
+      (g.pc.toNat - 0x1000) / 4 ≠ 95 ∧ (g.pc.toNat - 0x1000) / 4 ≠ 2002) :
     ∃ h' k c, k ≤ 29 ∧ c ≤ 30 ∧ Steps emuSignImage h k c h' ∧
       SgHostMatches h' g' := by
   obtain ⟨h', k, c, hk, hc, st, hm', _, _⟩ :=
@@ -1387,7 +1387,7 @@ theorem emu_sg_ecall_pre {h g : MachineState}
     (hcold : ∃ u, sgUopsOpt[(g.pc.toNat - 0x1000) / 4]? = some (some u) ∧
       sgHotTarget ((g.pc.toNat - 0x1000) / 4) = none)
     (hnostub : (g.pc.toNat - 0x1000) / 4 ≠ 93 ∧ (g.pc.toNat - 0x1000) / 4 ≠ 94 ∧
-      (g.pc.toNat - 0x1000) / 4 ≠ 95) :
+      (g.pc.toNat - 0x1000) / 4 ≠ 95 ∧ (g.pc.toNat - 0x1000) / 4 ≠ 2002) :
     ∃ h' k, k ≤ 24 ∧ Steps emuSignImage h k k h' ∧
       fetch emuSignImage h' = some (.base .ECALL) ∧
       h'.pc = SG_PV 182 ∧
@@ -1419,7 +1419,7 @@ theorem emu_sg_ecall_pre {h g : MachineState}
     rw [hu_eq, hw_eq] at hok
     unfold sgSlotOk at hok; rw [hnot_hot] at hok
     have hstub : sgStubWord idx w = w := by
-      simp [sgStubWord, hnostub.1, hnostub.2.1, hnostub.2.2]
+      simp [sgStubWord, hnostub.1, hnostub.2.1, hnostub.2.2.1, hnostub.2.2.2]
     rw [hstub] at hok; dsimp only at hf; unfold sgUopOk at hok; rw [hf] at hok
     simp only [Bool.and_eq_true, beq_iff_eq] at hok
     obtain ⟨⟨⟨⟨hop, hrd⟩, hrs1⟩, hrs2⟩, hzero⟩ := hok

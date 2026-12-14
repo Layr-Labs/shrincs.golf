@@ -47,9 +47,9 @@ shrincs_block rfBneS := symRun {} rfBne 0x1000#64 4
 shrincs_block rfAddS := symRun {} rfAdd 0x1000#64 4
 shrincs_block rfEndS := symRun {} rfEnd 0x1000#64 4
 
-private theorem decode_jal_x31_2093284 : decodeInstruction 0x8e4fffef#32 = some (.base (.JAL .x31 2093284#21)) := rfl
-private theorem decode_jal_x6_worker : decodeInstruction 0x981ff36f#32 = some (.base (.JAL .x6 2095488#21)) := rfl
-private theorem decode_jal_x0_2093196 : decodeInstruction 0x88cff06f#32 = some (.base (.JAL .x0 2093196#21)) := rfl
+private theorem decode_jal_x31_2093284 : decodeInstruction 0xa10fffef#32 = some (.base (.JAL .x31 2093584#21)) := rfl
+private theorem decode_jal_x6_worker : decodeInstruction 0xaadff36f#32 = some (.base (.JAL .x6 2095788#21)) := rfl
+private theorem decode_jal_x0_2093196 : decodeInstruction 0x9b8ff06f#32 = some (.base (.JAL .x0 2093496#21)) := rfl
 
 private theorem fold_base_al {image : Image} {base : Word} {c : List (BitVec 32)}
     (hcode : CodeAt image base c) (n : Nat) (hn : 4 * n < 2 ^ 64) :
@@ -311,12 +311,12 @@ private theorem fold_step {image : Image} {b rc : Word} (hF : Layout image b rc)
     simp only [hu, SymState.toState_pc, rfPreS.res, E.eval]; exact bv_reloc_off b _ _ _ rfl
   have hur : RegsPreserved [.x6, .x31] s u := SymState.regsPreserved rfl s _
   have hum : ∀ a, u.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
-  have hf_jal : fetch image u = some (.base (.JAL .x6 2095488#21)) := by
-    rw [CodeAt.fetch_at hF.fold 45 0x981ff36f#32 rfl u hupc, decode_jal_x6_worker]
+  have hf_jal : fetch image u = some (.base (.JAL .x6 2095788#21)) := by
+    rw [CodeAt.fetch_at hF.fold 45 0xaadff36f#32 rfl u hupc, decode_jal_x6_worker]
   have hstJal := Steps.of_jal hf_jal
-  set u2 := (u.setReg .x6 (u.pc + 4#64)).setPC (u.pc + signExtend21 2095488#21) with hu2
+  set u2 := (u.setReg .x6 (u.pc + 4#64)).setPC (u.pc + signExtend21 2095788#21) with hu2
   have hu2pc : u2.pc = rc + 2336#64 := by
-    change u.pc + signExtend21 2095488#21 = _; rw [hupc, hF.adj, BitVec.add_assoc, BitVec.add_assoc]; rfl
+    change u.pc + signExtend21 2095788#21 = _; rw [hupc, hF.adj, BitVec.add_assoc, BitVec.add_assoc]; rfl
   have hu2r : RegsPreserved [.x6, .x31] s u2 := fun r hr => by
     rw [hu2, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (Ne.symm (by intro e; subst e; simp at hr))]
     exact hur r hr
@@ -453,7 +453,7 @@ private theorem hdr_layer (K l lf c : Nat) : ((packHdr0 0 K l lf c 0 0 >>> 12) &
 
 private theorem rf_head {image : Image} {b : Word} (hc : CodeAt image b CODE_fold) (s : MachineState) (l lf c : Nat) (hl : l < 4) (hcL : c < 32) (hpc : s.pc = b)
     (h13 : s.getReg .x13 = packHdr0 0 KIND_F_HT l lf c 0 0) :
-    ∃ u, Steps image s 5 5 u ∧ u.pc = b + BitVec.ofNat 64 (4 * if c < foldA l then 51 else 5) ∧ RegsPreserved [.x5, .x6, .x7] s u ∧ (∀ a, u.getMem a = s.getMem a) ∧
+    ∃ u, Steps image s 5 5 u ∧ u.pc = b + BitVec.ofNat 64 (4 * if c < foldA l then 52 else 5) ∧ RegsPreserved [.x5, .x6, .x7] s u ∧ (∀ a, u.getMem a = s.getMem a) ∧
       u.getReg .x5 = BitVec.ofNat 64 c ∧ u.getReg .x6 = BitVec.ofNat 64 (l % 2) ∧ u.getReg .x7 = BitVec.ofNat 64 (foldA l) := by
   have hN := foNat l hl
   have hst := symRun_reloc rfHeadS (by rfl) (show CodeAt image b rfHead by simpa [rfHead] using CodeAt.sub hc 0 5 (by decide)) s hpc (by simp [Result.obligs, rfHeadS.res, Oblig.all])
@@ -553,10 +553,10 @@ theorem runFoldHigh_of {image : Image} {b rc : Word} (hF : Layout image b rc) : 
   have hmw : MemEqOutside foldRng s w := fun a ha => by rw [hwm, hmv a ha]
   by_cases h0 : n = 0
   · subst h0
-    have hwpc : w.pc = b + 0xfffffffffffffd48#64 := by
+    have hwpc : w.pc = b + BitVec.ofNat 64 (4 * 51) := by
       simp only [hw, SymState.toState_pc, rfBeqS.res, E.eval, hsv .x16 (by decide), ha.n, CmpOp.eval, beq_self_eq_true, ↓reduceIte]
       exact bv_reloc_off b _ _ _ rfl
-    refine (SimRun.of_steps_val x (((hst1.trans hst2).trans hst3).trans (Steps.of_ret hF.exitRet 0 rfl w (by simpa using hwpc)))).conseq (by simp only [rfBeqS.res]; omega) ?_
+    refine (SimRun.of_steps_val x (((hst1.trans hst2).trans hst3).trans (Steps.of_ret hF.fold 51 rfl w hwpc))).conseq (by simp only [rfBeqS.res]; omega) ?_
     rintro t y k' ⟨rfl, rfl, rfl⟩ _
     refine ⟨⟨?_, ?_, ?_⟩, fun p hp => PB.frame (hvb p hp) fun d _ => by rw [MachineState.getMem_setPC, hwm], ⟨?_, fun r hr => ?_, fun a ha => ?_⟩, ?_⟩
     · rw [MachineState.getReg_setPC, hsw .x10 (by decide)]; exact ha.node.1
@@ -582,12 +582,12 @@ theorem runFoldHigh_of {image : Image} {b rc : Word} (hF : Layout image b rc) : 
     have w15 : w.getReg .x15 = BitVec.ofNat 64 st := by rw [hsw .x15 (by decide), ha.st]
     have hz1_17 : z1.getReg .x17 = ((BitVec.ofNat 64 c <<< 1) + BitVec.ofNat 64 c + 34#64 - BitVec.ofNat 64 st) := by
       simp only [hz1, SymState.toState_getReg, rfSet1S.res, RegFile.get, E.eval, BinOp.eval, w5, w15]; rfl
-    have hf_jal : fetch image z1 = some (.base (.JAL .x31 2093284#21)) := by
-      rw [CodeAt.fetch_at hF.fold 32 0x8e4fffef#32 rfl z1 hz1pc, decode_jal_x31_2093284]
+    have hf_jal : fetch image z1 = some (.base (.JAL .x31 2093584#21)) := by
+      rw [CodeAt.fetch_at hF.fold 32 0xa10fffef#32 rfl z1 hz1pc, decode_jal_x31_2093284]
     have hst4b := Steps.of_jal hf_jal
-    set z2 := (z1.setReg .x31 (z1.pc + 4#64)).setPC (z1.pc + signExtend21 2093284#21) with hz2
+    set z2 := (z1.setReg .x31 (z1.pc + 4#64)).setPC (z1.pc + signExtend21 2093584#21) with hz2
     have hz2pc : z2.pc = rc + BitVec.ofNat 64 (4 * 20) := by
-      change z1.pc + signExtend21 2093284#21 = _; rw [hz1pc, hF.adj, BitVec.add_assoc, BitVec.add_assoc]; rfl
+      change z1.pc + signExtend21 2093584#21 = _; rw [hz1pc, hF.adj, BitVec.add_assoc, BitVec.add_assoc]; rfl
     have hz2r : RegsPreserved [.x17, .x31] w z2 := fun r hr => by
       rw [hz2, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (Ne.symm (by intro e; subst e; simp at hr))]
       exact hz1r r (by simp_all)
@@ -634,12 +634,12 @@ theorem runFoldHigh_of {image : Image} {b rc : Word} (hF : Layout image b rc) : 
       NodeRegs t .x10 .x11 .x12 y ∧ PairBlk t l tree es ∧ Ret s t leafClob [(0x1000, 0x1060), (0x3600, 0x38d0)] ∧ Cost k (foldCycles l c + 28 * n) n) ?_).conseq
       (by simp only [rfBeqS.res, rfSet1S.res, rfSet2S.res]; omega) fun t a k hp _ => hp
     rintro t y _ ⟨k', ⟨tn, tb, tpc, tr, tm, tk⟩, -, rfl⟩ -
-    have hf_j : fetch image t = some (.base (.JAL .x0 2093196#21)) := by
-      rw [CodeAt.fetch_at hF.fold 50 0x88cff06f#32 rfl t tpc, decode_jal_x0_2093196]
+    have hf_j : fetch image t = some (.base (.JAL .x0 2093496#21)) := by
+      rw [CodeAt.fetch_at hF.fold 50 0x9b8ff06f#32 rfl t tpc, decode_jal_x0_2093196]
     have hst5a := Steps.of_jal hf_j
-    set f0 := (t.setReg .x0 (t.pc + 4#64)).setPC (t.pc + signExtend21 2093196#21) with hf0
+    set f0 := (t.setReg .x0 (t.pc + 4#64)).setPC (t.pc + signExtend21 2093496#21) with hf0
     have hf0pc : f0.pc = rc + BitVec.ofNat 64 (4 * 16) := by
-      change t.pc + signExtend21 2093196#21 = _; rw [tpc, hF.adj, BitVec.add_assoc, BitVec.add_assoc]; rfl
+      change t.pc + signExtend21 2093496#21 = _; rw [tpc, hF.adj, BitVec.add_assoc, BitVec.add_assoc]; rfl
     have hf0r : ∀ r, f0.getReg r = t.getReg r := fun r => by
       rw [hf0, MachineState.getReg_setPC]; simp [MachineState.setReg]
     have hf0m : ∀ a, f0.getMem a = t.getMem a := fun a => by
@@ -662,12 +662,12 @@ theorem runFoldLow_of {image : Image} {b rc : Word} (h : Layout image b rc) : Lo
   have hN := foNat l hl
   obtain ⟨u, hst1, hupc, hur, hum, -, -, -⟩ := rf_head h.fold s l lf c hl (by omega) hpc ha.hdr
   rw [if_pos hcA] at hupc
-  have fetchJ : fetch image u = some (.base (.JAL .x0 2093128#21)) := by
-    rw [CodeAt.fetch_at h.fold 51 0x848ff06f#32 rfl u hupc]; rfl
-  let z := u.setPC (u.pc + signExtend21 2093128#21)
+  have fetchJ : fetch image u = some (.base (.JAL .x0 2093424#21)) := by
+    rw [CodeAt.fetch_at h.fold 52 0x970ff06f#32 rfl u hupc]; rfl
+  let z := u.setPC (u.pc + signExtend21 2093424#21)
   have hj : Steps image u 1 1 z := (SafeSteps.of_jal fetchJ).toSteps
   have zpc : z.pc = rc := by
-    change u.pc + signExtend21 2093128#21 = rc
+    change u.pc + signExtend21 2093424#21 = rc
     rw [hupc,h.adj,BitVec.add_assoc]; rfl
   have zr : RegsPreserved [.x5, .x6, .x7] s z := fun r h => (MachineState.getReg_setPC ..).trans (hur r h)
   have zm : ∀ a, z.getMem a = s.getMem a := fun a => (MachineState.getMem_setPC ..).trans (hum a)

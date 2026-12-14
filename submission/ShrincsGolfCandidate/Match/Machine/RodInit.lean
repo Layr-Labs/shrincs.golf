@@ -20,11 +20,43 @@ theorem kro_tab : ∀ i < 80, kroWords.getD (16 + i) 0 = msWords.getD (240 + i) 
 theorem kro_len : kroBytes.length = 768 := by decide +kernel
 theorem kro_words : ∀ i < 96, bytesToWordLE ((kroBytes.drop (8 * i)).take 8) = kroWords.getD i 0 := by decide +kernel
 
+/-- Loading the low three bytes of the last word fills the five omitted high bytes
+with zeros. The preceding complete words are identical on both sides. -/
+private theorem load_short_tail (n : Nat) (xs : List (BitVec 8)) (hlen : xs.length = 8 * n)
+    (s : MachineState) (p : Word) (a b c : BitVec 8) :
+    s.writeBytesAsWords p (xs ++ [a, b, c]) =
+      s.writeBytesAsWords p (xs ++ [a, b, c, 0, 0, 0, 0, 0]) := by
+  induction n generalizing xs s p with
+  | zero =>
+    have h : xs = [] := List.eq_nil_of_length_eq_zero (by simpa using hlen)
+    subst xs
+    simp only [List.nil_append, MachineState.writeBytesAsWords, List.take, List.drop]
+    rfl
+  | succ n ih =>
+    obtain _ | ⟨x0, _ | ⟨x1, _ | ⟨x2, _ | ⟨x3, _ | ⟨x4, _ | ⟨x5, _ | ⟨x6, _ | ⟨x7, ys⟩⟩⟩⟩⟩⟩⟩⟩ := xs <;>
+      simp only [List.length_cons, List.length_nil] at hlen <;> try omega
+    simp only [List.cons_append]
+    rw [MachineState.writeBytesAsWords]
+    symm
+    rw [MachineState.writeBytesAsWords]
+    symm
+    exact ih ys (by omega) _ _
+
+/-- The compact image and the reference metadata table initialize the same memory. -/
+private theorem keygen_load_eq (s : MachineState) (p : Word) :
+    s.writeBytesAsWords p kgPayload = s.writeBytesAsWords p kroBytes := by
+  have hfull : kroBytes = kroBytes.take 760 ++ [224#8, 250#8, 220#8, 0, 0, 0, 0, 0] := by decide +kernel
+  have hshort : kgPayload = kroBytes.take 760 ++ [224#8, 250#8, 220#8] := by decide +kernel
+  have hlen : (kroBytes.take 760).length = 8 * 95 := by decide +kernel
+  exact (congrArg (s.writeBytesAsWords p) hshort).trans
+    ((load_short_tail 95 _ hlen s p 224#8 250#8 220#8).trans
+      (congrArg (s.writeBytesAsWords p) hfull.symm))
+
 theorem keygen_fold (sk : SecretKey) : initialState submission69 .keygen sk =
     ((RodInit.dataSt KG_SP69 kroBytes).writeBytesAsWords (BitVec.ofNat 64 0) (bytes sk)).setReg .x2 (BitVec.ofNat 64 KG_SP69) := by
-  have h : initialState submission69 .keygen sk = ((initialMachine.writeBytesAsWords (BitVec.ofNat 64 (dataBase keygenImage)) kroBytes).writeBytesAsWords
+  have h : initialState submission69 .keygen sk = ((initialMachine.writeBytesAsWords (BitVec.ofNat 64 (dataBase keygenImage)) kgPayload).writeBytesAsWords
     (BitVec.ofNat 64 0) (bytes sk)).setReg .x2 (BitVec.ofNat 64 (dataBase keygenImage)) := rfl
-  rw [h, dataBase_keygen]
+  rw [h, dataBase_keygen, keygen_load_eq]
 
 /-- The initial state: uncompressed `kroBytes` at `dataBase = KG_SP69 = 0xfffd00`, the secret key at `0`. -/
 theorem keygen_init (sk : SecretKey) : let s := initialState submission69 .keygen sk

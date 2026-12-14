@@ -221,8 +221,12 @@ def kroWords : List (BitVec 64) := [
   0x3f6f40#64, 0x240#64, 0xc#64, 0x0#64, 0xdce920#64, 0x3#64, 0xffffffffff003200#64, 0xdcf120#64,
   0x42ff40#64, 0x78#64, 0x5#64, 0x0#64, 0xdcf120#64, 0x3#64, 0xfffffffffe003200#64, 0xdcfae0#64]
 
-def keygenImage : Image := ⟨keygenCode, kroBytes⟩
-theorem keygen_byteSize : keygenImage.byteSize = 6780 := by decide +kernel
+/-- Keep the low three bytes of the last search-table word. The loader
+zero-extends it, leaving the aligned data base and stack pointer unchanged. -/
+def kgPayload : List Byte := kroBytes.take 763
+
+def keygenImage : Image := ⟨keygenCode, kgPayload⟩
+theorem keygen_byteSize : keygenImage.byteSize = 6775 := by decide +kernel
 theorem dataBase_keygen : dataBase keygenImage = 0xfffd00 := by decide +kernel
 
 /-! ### Memory of the search, the same in keygen and sign -/

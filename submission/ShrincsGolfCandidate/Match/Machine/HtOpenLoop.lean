@@ -303,7 +303,7 @@ theorem callRun (hi : i < 22) (hd : d < 43) (hp : s.pc = pc 43)
     · exact ⟨221,23,25,Or.inr (Or.inl ⟨h,rfl,rfl,rfl⟩),by decide,by decide,by decide⟩
     · exact ⟨45,23,25,Or.inr (Or.inr ⟨h,rfl,rfl,rfl⟩),by decide,by decide,by decide⟩
   have entry := TreeT.directEntry SparseAt.calls.2.2.2.2.2 s hp 0
-  have run := TreeT.chainCall (off := 0xf04#64) treeAt_SG s entry 3 0 lf i (8*(d/8)) (d%8)
+  have run := TreeT.chainCall (off := 0xf64#64) treeAt_SG s entry 3 0 lf i (8*(d/8)) (d%8)
     (val t3 lf i (d/8)) (ends t3 lf) rt (by decide) hi (by change _ ≤ 42; omega) pre
     args.node args.hdr args.tree args.st args.n args.z
   have h1 := Nat.mul_le_mul ha (show d%8 ≤ 7 by omega)
@@ -437,7 +437,7 @@ set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
 abbrev W := BitVec.ofNat 64
-abbrev pc (i : Nat) := W (0x4c54+4*i)
+abbrev pc (i : Nat) := W (0x4c60+4*i)
 abbrev part (i n : Nat) := (CODE_SG_scan.drop i).take n
 shrincs_block check := symRun {} (part 0 1) (pc 0) 60
 shrincs_block read := symRun {} (part 1 5) (pc 1) 60

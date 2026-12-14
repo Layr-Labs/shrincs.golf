@@ -292,7 +292,7 @@ structure BatchAt (image : Image) (b : Word) (patch : BitVec 32) : Prop extends 
 theorem SrAt.batch {image : Image} {b : Word} (h : SrAt image b) : BatchAt image b 0x000fb823#32 :=
   ⟨h.toSrShared, h.search⟩
 
-theorem SrAtSign.batch {image : Image} {b : Word} (h : SrAtSign image b) : BatchAt image b 0x2740306f#32 :=
+theorem SrAtSign.batch {image : Image} {b : Word} (h : SrAtSign image b) : BatchAt image b 0x2880306f#32 :=
   ⟨h.toSrShared, h.search⟩
 
 theorem batchSub {image : Image} {b : Word} {patch : BitVec 32}
@@ -1335,43 +1335,43 @@ theorem Test.branch {p q : Nat} {r : Reg} {tip lo hi off k : Nat} {v : Word} {f 
     exact ⟨t, ⟨a+d,c+g,by omega,by omega,h1.trans h2⟩, by rw [pt, ra],
       r1.trans r2 (fun _ x => x) (fun _ x => x), fun z => (m2 z).trans (m1 z), by rw [v2, r20, r8, m1, r9]⟩
 
-macro "proveRowTest" hc:ident fst:ident fr:ident snd:ident sr:ident p:num mid:num tip:num lo:num hi:num : tactic => `(tactic| (
+macro "provePartTest" hc:ident fst:ident fr:ident snd:ident sr:ident p:num mid:num tip:num lo:num hi:num : tactic => `(tactic| (
   apply twoTests (by decide)
   · intro s hp
-    refine ⟨_, ⟨symRun_reloc $fst rfl (CodeAt.sub $hc $p 2 (by decide)) s hp trivial, ?_, SymState.regsPreserved rfl s _⟩, SymState.memEq_of_nil rfl s _⟩
+    refine ⟨_, ⟨symRun_reloc $fst rfl (Fragment.sub $hc $p 2 (by decide)) s hp trivial, ?_, SymState.regsPreserved rfl s _⟩, SymState.memEq_of_nil rfl s _⟩
     rw [SymState.toState_pc]
     dsimp only [$fr:ident, E.eval]
     exact pcF (eqZero _ $tip (by decide) (by decide)) rfl rfl
   · intro s hp
-    refine ⟨_, ⟨symRun_reloc $snd rfl (CodeAt.sub $hc $mid 3 (by decide)) s hp trivial, ?_, SymState.regsPreserved rfl s _⟩, SymState.memEq_of_nil rfl s _⟩
+    refine ⟨_, ⟨symRun_reloc $snd rfl (Fragment.sub $hc $mid 3 (by decide)) s hp trivial, ?_, SymState.regsPreserved rfl s _⟩, SymState.memEq_of_nil rfl s _⟩
     rw [SymState.toState_pc]
     dsimp only [$sr:ident, E.eval]
     exact pcF (cmpZero (s.getReg .x8) $lo $hi (by decide) (by decide) (by decide)) rfl rfl))
 
 macro "proveRowLoad" b:ident hc:ident run:ident res:ident p:num last:num : tactic => `(tactic| (
   intro s hp hm
-  have st := symRun_reloc $run rfl (CodeAt.sub $hc $p 1 (by decide)) s hp (by
+  have st := symRun_reloc $run rfl (Fragment.sub $hc $p 1 (by decide)) s hp (by
     first | exact trivial | simp only [Result.obligs, $res:ident, Oblig.all, Oblig.holds, Addr.eval, E.eval]; exact hm)
   have ep : (Result.pc $res).eval s + (ad $b $p - 0x1000#64) = ad $b $last := by
     dsimp only [$res:ident, E.eval]
     exact bv_reloc_off _ _ _ _ rfl
-  refine ⟨_, ⟨2,2,le_rfl,le_rfl,st.trans (Steps.of_ret $hc $last rfl _ ep)⟩, rfl,
+  refine ⟨_, ⟨2,2,le_rfl,le_rfl,st.trans (Fragment.ret $hc $last (by decide) rfl _ ep)⟩, rfl,
     SymState.regsPreserved rfl s _, fun _ => rfl, rfl⟩))
 
 shrincs_block first6 := symRun {} ((CODE_ms_fix.drop 6).take 2) 0x1000#64 2
 shrincs_block next6 := symRun {} ((CODE_ms_fix.drop 8).take 3) 0x1000#64 3
-theorem test6 (hc : CodeAt image b CODE_ms_fix) : Test image b 6 13 .x6 412 206 256 := by
-  proveRowTest hc first6 first6.res next6 next6.res 6 8 412 206 256
+theorem test6 (hc : Fragment image b 6 79) : Test image b 6 13 .x6 412 206 256 := by
+  provePartTest hc first6 first6.res next6 next6.res 6 8 412 206 256
 
 shrincs_block first13 := symRun {} ((CODE_ms_fix.drop 13).take 2) 0x1000#64 2
 shrincs_block next13 := symRun {} ((CODE_ms_fix.drop 15).take 3) 0x1000#64 3
-theorem test13 (hc : CodeAt image b CODE_ms_fix) : Test image b 13 20 .x6 992 496 512 := by
-  proveRowTest hc first13 first13.res next13 next13.res 13 15 992 496 512
+theorem test13 (hc : Fragment image b 6 79) : Test image b 13 20 .x6 992 496 512 := by
+  provePartTest hc first13 first13.res next13 next13.res 13 15 992 496 512
 
 shrincs_block rd11 := symRun {} ((CODE_ms_fix.drop 11).take 1) 0x1000#64 1
 shrincs_block rd18 := symRun {} ((CODE_ms_fix.drop 18).take 1) 0x1000#64 1
 shrincs_block rd20 := symRun {} ((CODE_ms_fix.drop 20).take 1) 0x1000#64 1
-theorem cap6 (hc : CodeAt image b CODE_ms_fix) :
+theorem cap6 (hc : Fragment image b 6 79) :
     Load image b 6 .x6 16 12 (choose 412 206 256 12 (choose 992 496 512 9 (fun _ _ w => w))) := by
   refine (test6 hc).branch (k := 7) (by decide) ?_ ?_ (by decide)
   · proveRowLoad b hc rd11 rd11.res 11 12
@@ -1381,18 +1381,18 @@ theorem cap6 (hc : CodeAt image b CODE_ms_fix) :
 
 shrincs_block first22 := symRun {} ((CODE_ms_fix.drop 22).take 2) 0x1000#64 2
 shrincs_block next22 := symRun {} ((CODE_ms_fix.drop 24).take 3) 0x1000#64 3
-theorem test22 (hc : CodeAt image b CODE_ms_fix) : Test image b 22 29 .x5 412 206 256 := by
-  proveRowTest hc first22 first22.res next22 next22.res 22 24 412 206 256
+theorem test22 (hc : Fragment image b 6 79) : Test image b 22 29 .x5 412 206 256 := by
+  provePartTest hc first22 first22.res next22 next22.res 22 24 412 206 256
 
 shrincs_block first29 := symRun {} ((CODE_ms_fix.drop 29).take 2) 0x1000#64 2
 shrincs_block next29 := symRun {} ((CODE_ms_fix.drop 31).take 3) 0x1000#64 3
-theorem test29 (hc : CodeAt image b CODE_ms_fix) : Test image b 29 36 .x5 992 496 512 := by
-  proveRowTest hc first29 first29.res next29 next29.res 29 31 992 496 512
+theorem test29 (hc : Fragment image b 6 79) : Test image b 29 36 .x5 992 496 512 := by
+  provePartTest hc first29 first29.res next29 next29.res 29 31 992 496 512
 
 shrincs_block rd27 := symRun {} ((CODE_ms_fix.drop 27).take 1) 0x1000#64 1
 shrincs_block rd34 := symRun {} ((CODE_ms_fix.drop 34).take 1) 0x1000#64 1
 shrincs_block rd36 := symRun {} ((CODE_ms_fix.drop 36).take 1) 0x1000#64 1
-theorem cap5 (hc : CodeAt image b CODE_ms_fix) :
+theorem cap5 (hc : Fragment image b 6 79) :
     Load image b 22 .x5 16 12 (choose 412 206 256 12 (choose 992 496 512 9 (fun _ _ w => w))) := by
   refine (test22 hc).branch (k := 7) (by decide) ?_ ?_ (by decide)
   · proveRowLoad b hc rd27 rd27.res 27 28
@@ -1402,18 +1402,18 @@ theorem cap5 (hc : CodeAt image b CODE_ms_fix) :
 
 shrincs_block first38 := symRun {} ((CODE_ms_fix.drop 38).take 2) 0x1000#64 2
 shrincs_block next38 := symRun {} ((CODE_ms_fix.drop 40).take 3) 0x1000#64 3
-theorem test38 (hc : CodeAt image b CODE_ms_fix) : Test image b 38 45 .x31 412 206 256 := by
-  proveRowTest hc first38 first38.res next38 next38.res 38 40 412 206 256
+theorem test38 (hc : Fragment image b 6 79) : Test image b 38 45 .x31 412 206 256 := by
+  provePartTest hc first38 first38.res next38 next38.res 38 40 412 206 256
 
 shrincs_block first45 := symRun {} ((CODE_ms_fix.drop 45).take 2) 0x1000#64 2
 shrincs_block next45 := symRun {} ((CODE_ms_fix.drop 47).take 3) 0x1000#64 3
-theorem test45 (hc : CodeAt image b CODE_ms_fix) : Test image b 45 52 .x31 992 496 512 := by
-  proveRowTest hc first45 first45.res next45 next45.res 45 47 992 496 512
+theorem test45 (hc : Fragment image b 6 79) : Test image b 45 52 .x31 992 496 512 := by
+  provePartTest hc first45 first45.res next45 next45.res 45 47 992 496 512
 
 shrincs_block rd43 := symRun {} ((CODE_ms_fix.drop 43).take 1) 0x1000#64 1
 shrincs_block rd50 := symRun {} ((CODE_ms_fix.drop 50).take 1) 0x1000#64 1
 shrincs_block rd52 := symRun {} ((CODE_ms_fix.drop 52).take 1) 0x1000#64 1
-theorem mask (hc : CodeAt image b CODE_ms_fix) :
+theorem mask (hc : Fragment image b 6 79) :
     Load image b 38 .x31 24 12 (choose 412 206 256 0 (choose 992 496 512 0 (fun _ _ w => w))) := by
   refine (test38 hc).branch (k := 7) (by decide) ?_ ?_ (by decide)
   · proveRowLoad b hc rd43 rd43.res 43 44
@@ -1423,18 +1423,18 @@ theorem mask (hc : CodeAt image b CODE_ms_fix) :
 
 shrincs_block first54 := symRun {} ((CODE_ms_fix.drop 54).take 2) 0x1000#64 2
 shrincs_block next54 := symRun {} ((CODE_ms_fix.drop 56).take 3) 0x1000#64 3
-theorem test54 (hc : CodeAt image b CODE_ms_fix) : Test image b 54 61 .x31 412 103 128 := by
-  proveRowTest hc first54 first54.res next54 next54.res 54 56 412 103 128
+theorem test54 (hc : Fragment image b 6 79) : Test image b 54 61 .x31 412 103 128 := by
+  provePartTest hc first54 first54.res next54 next54.res 54 56 412 103 128
 
 shrincs_block first61 := symRun {} ((CODE_ms_fix.drop 61).take 2) 0x1000#64 2
 shrincs_block next61 := symRun {} ((CODE_ms_fix.drop 63).take 3) 0x1000#64 3
-theorem test61 (hc : CodeAt image b CODE_ms_fix) : Test image b 61 68 .x31 992 248 256 := by
-  proveRowTest hc first61 first61.res next61 next61.res 61 63 992 248 256
+theorem test61 (hc : Fragment image b 6 79) : Test image b 61 68 .x31 992 248 256 := by
+  provePartTest hc first61 first61.res next61 next61.res 61 63 992 248 256
 
 shrincs_block rd59 := symRun {} ((CODE_ms_fix.drop 59).take 1) 0x1000#64 1
 shrincs_block rd66 := symRun {} ((CODE_ms_fix.drop 66).take 1) 0x1000#64 1
 shrincs_block rd68 := symRun {} ((CODE_ms_fix.drop 68).take 1) 0x1000#64 1
-theorem childMask (hc : CodeAt image b CODE_ms_fix) :
+theorem childMask (hc : Fragment image b 6 79) :
     Load image b 54 .x31 88 12 (choose 412 103 128 0 (choose 992 248 256 0 (fun _ _ w => w))) := by
   refine (test54 hc).branch (k := 7) (by decide) ?_ ?_ (by decide)
   · proveRowLoad b hc rd59 rd59.res 59 60
@@ -1444,35 +1444,35 @@ theorem childMask (hc : CodeAt image b CODE_ms_fix) :
 
 shrincs_block first70 := symRun {} ((CODE_ms_fix.drop 70).take 2) 0x1000#64 2
 shrincs_block next70 := symRun {} ((CODE_ms_fix.drop 72).take 3) 0x1000#64 3
-theorem test70 (hc : CodeAt image b CODE_ms_fix) : Test image b 70 77 .x6 412 206 256 := by
-  proveRowTest hc first70 first70.res next70 next70.res 70 72 412 206 256
+theorem test70 (hc : Fragment image b 6 79) : Test image b 70 77 .x6 412 206 256 := by
+  provePartTest hc first70 first70.res next70 next70.res 70 72 412 206 256
 
 shrincs_block first79 := symRun {} ((CODE_ms_fix.drop 79).take 2) 0x1000#64 2
 shrincs_block next79 := symRun {} ((CODE_ms_fix.drop 81).take 3) 0x1000#64 3
-theorem test79 (hc : CodeAt image b CODE_ms_fix) : Test image b 79 89 .x6 412 206 256 := by
-  proveRowTest hc first79 first79.res next79 next79.res 79 81 412 206 256
+theorem test79 (hc : Fragment image b 79 91) : Test image b 79 89 .x6 412 206 256 := by
+  provePartTest hc first79 first79.res next79 next79.res 79 81 412 206 256
 
 shrincs_block first91 := symRun {} ((CODE_ms_fix.drop 91).take 2) 0x1000#64 2
 shrincs_block next91 := symRun {} ((CODE_ms_fix.drop 93).take 3) 0x1000#64 3
-theorem test91 (hc : CodeAt image b CODE_ms_fix) : Test image b 91 101 .x15 412 206 256 := by
-  proveRowTest hc first91 first91.res next91 next91.res 91 93 412 206 256
+theorem test91 (hc : Fragment image b 91 103) : Test image b 91 101 .x15 412 206 256 := by
+  provePartTest hc first91 first91.res next91 next91.res 91 93 412 206 256
 
 shrincs_block first103 := symRun {} ((CODE_ms_fix.drop 103).take 2) 0x1000#64 2
 shrincs_block next103 := symRun {} ((CODE_ms_fix.drop 105).take 3) 0x1000#64 3
-theorem test103 (hc : CodeAt image b CODE_ms_fix) : Test image b 103 113 .x15 412 206 256 := by
-  proveRowTest hc first103 first103.res next103 next103.res 103 105 412 206 256
+theorem test103 (hc : Fragment image b 103 128) : Test image b 103 113 .x15 412 206 256 := by
+  provePartTest hc first103 first103.res next103 next103.res 103 105 412 206 256
 
 shrincs_block first115 := symRun {} ((CODE_ms_fix.drop 115).take 2) 0x1000#64 2
 shrincs_block next115 := symRun {} ((CODE_ms_fix.drop 117).take 3) 0x1000#64 3
-theorem test115 (hc : CodeAt image b CODE_ms_fix) : Test image b 115 126 .x6 412 103 128 := by
-  proveRowTest hc first115 first115.res next115 next115.res 115 117 412 103 128
+theorem test115 (hc : Fragment image b 103 128) : Test image b 115 126 .x6 412 103 128 := by
+  provePartTest hc first115 first115.res next115 next115.res 115 117 412 103 128
 
 
-private theorem ret7 (hc : CodeAt image b CODE_ms_fix) (idx : Nat) (hw : CODE_ms_fix[idx]? = some 0x00038067#32)
+private theorem ret7 (hc : Fragment image b 6 79) (idx : Nat) (bd : 6 ≤ idx ∧ idx + 1 ≤ 79 ∧ 79 ≤ 128) (hw : ((CODE_ms_fix.drop idx).take 1)[0]? = some 0x00038067#32)
     (s : MachineState) (hp : s.pc = ad b idx) :
     Steps image s 1 1 (s.setPC (s.getReg .x7 &&& ~~~1#64)) := by
   have hf : fetch image s = some (.base (.JALR .x0 .x7 0#12)) := by
-    rw [CodeAt.fetch_at hc idx _ hw s hp]; rfl
+    rw [CodeAt.fetch_at (hc.sub idx 1 bd) 0 _ hw s (hp.trans (BitVec.add_zero _).symm)]; rfl
   have hs : ordinaryStep s (.base (.JALR .x0 .x7 0#12)) =
       some (s.setPC (s.getReg .x7 &&& ~~~1#64)) := by
     simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, MachineState.setReg, signExtend12]
@@ -1488,7 +1488,7 @@ def Bias (image : Image) (b : Word) (p : Nat) (r : Reg) (off : Word) : Prop :=
 
 shrincs_block rd75 := symRun {} ((CODE_ms_fix.drop 75).take 1) 0x1000#64 1
 shrincs_block rd77 := symRun {} ((CODE_ms_fix.drop 77).take 1) 0x1000#64 1
-theorem shift (hc : CodeAt image b CODE_ms_fix) (s : MachineState) (hp : s.pc = ad b 70) (hm : Ok (s.getReg .x9 + 40#64)) :
+theorem shift (hc : Fragment image b 6 79) (s : MachineState) (hp : s.pc = ad b 70) (hm : Ok (s.getReg .x9 + 40#64)) :
     ∃ t, Run image s t 7 ∧ t.pc = s.getReg .x7 &&& ~~~1#64 ∧ RegsPreserved [.x6] s t ∧
       (∀ a, t.getMem a = s.getMem a) ∧ t.getReg .x6 =
         if (s.getReg .x20).toNat = 412 ∧ 206 ≤ (s.getReg .x8).toNat ∧ (s.getReg .x8).toNat < 256 then 3#64
@@ -1497,84 +1497,84 @@ theorem shift (hc : CodeAt image b CODE_ms_fix) (s : MachineState) (hp : s.pc = 
   have ra := k .x7 (by decide)
   have r9 := k .x9 (by decide)
   split_ifs at pc ⊢
-  · have st := symRun_reloc rd75 rfl (CodeAt.sub hc 75 1 (by decide)) u pc (trivial)
+  · have st := symRun_reloc rd75 rfl (Fragment.sub hc 75 1 (by decide)) u pc (trivial)
     have ep : rd75.res.pc.eval u + (ad b 75 - 0x1000#64) = ad b 76 := by
       dsimp only [rd75.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-    refine ⟨_, ⟨a+2,c+2,by omega,by omega,h.trans (st.trans (ret7 hc 76 rfl _ ep))⟩,
+    refine ⟨_, ⟨a+2,c+2,by omega,by omega,h.trans (st.trans (ret7 hc 76 (by decide) rfl _ ep))⟩,
       by rw [← ra]; rfl, k.trans (SymState.regsPreserved (clob := [.x6]) rfl u _) (by decide) (fun _ z => z), fun w => m w, rfl⟩
-  · have st := symRun_reloc rd77 rfl (CodeAt.sub hc 77 1 (by decide)) u pc (by
+  · have st := symRun_reloc rd77 rfl (Fragment.sub hc 77 1 (by decide)) u pc (by
       simp only [Result.obligs, rd77.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, r9]; exact hm)
     have ep : rd77.res.pc.eval u + (ad b 77 - 0x1000#64) = ad b 78 := by
       dsimp only [rd77.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-    refine ⟨_, ⟨a+2,c+2,by omega,by omega,h.trans (st.trans (ret7 hc 78 rfl _ ep))⟩,
+    refine ⟨_, ⟨a+2,c+2,by omega,by omega,h.trans (st.trans (ret7 hc 78 (by decide) rfl _ ep))⟩,
       by rw [← ra]; rfl, k.trans (SymState.regsPreserved (clob := [.x6]) rfl u _) (by decide) (fun _ z => z), fun w => m w, by rw [← r9, ← m]; rfl⟩
 
 shrincs_block rd84 := symRun {} ((CODE_ms_fix.drop 84).take 4) 0x1000#64 4
 shrincs_block rd89 := symRun {} ((CODE_ms_fix.drop 89).take 1) 0x1000#64 1
-theorem ub6 (hc : CodeAt image b CODE_ms_fix) : Bias image b 79 .x6 56#64 := by
+theorem ub6 (hc : Fragment image b 79 91) : Bias image b 79 .x6 56#64 := by
   intro s hp hm
   obtain ⟨u, ⟨a,c,ac,ck,h⟩, k, m, pc⟩ := test79 hc s hp
   have ra := k .x1 (by decide)
   have r9 := k .x9 (by decide)
   split_ifs at pc ⊢
-  · have st := symRun_reloc rd84 rfl (CodeAt.sub hc 84 4 (by decide)) u pc (by
+  · have st := symRun_reloc rd84 rfl (Fragment.sub hc 84 4 (by decide)) u pc (by
       simp only [Result.obligs, rd84.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, r9]; exact hm)
     have ep : rd84.res.pc.eval u + (ad b 84 - 0x1000#64) = ad b 88 := by
       dsimp only [rd84.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-    refine ⟨_, ⟨a+5,c+5,by omega,by omega,h.trans (st.trans (Steps.of_ret hc 88 rfl _ ep))⟩,
+    refine ⟨_, ⟨a+5,c+5,by omega,by omega,h.trans (st.trans (Fragment.ret hc 88 (by decide) rfl _ ep))⟩,
       by rw [← ra]; rfl, k.trans (SymState.regsPreserved (clob := [.x6, .x28]) rfl u _) (by decide) (fun _ z => z), fun w => m w, by rw [← r9, ← m, BitVec.add_comm 24720#64]; rfl⟩
-  · have st := symRun_reloc rd89 rfl (CodeAt.sub hc 89 1 (by decide)) u pc (by
+  · have st := symRun_reloc rd89 rfl (Fragment.sub hc 89 1 (by decide)) u pc (by
       simp only [Result.obligs, rd89.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, r9]; exact hm)
     have ep : rd89.res.pc.eval u + (ad b 89 - 0x1000#64) = ad b 90 := by
       dsimp only [rd89.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-    refine ⟨_, ⟨a+2,c+2,by omega,by omega,h.trans (st.trans (Steps.of_ret hc 90 rfl _ ep))⟩,
+    refine ⟨_, ⟨a+2,c+2,by omega,by omega,h.trans (st.trans (Fragment.ret hc 90 (by decide) rfl _ ep))⟩,
       by rw [← ra]; rfl, k.trans (SymState.regsPreserved (clob := [.x6, .x28]) rfl u _) (by decide) (fun _ z => z), fun w => m w, by rw [BitVec.zero_add, ← r9, ← m]; rfl⟩
 
 shrincs_block rd96 := symRun {} ((CODE_ms_fix.drop 96).take 4) 0x1000#64 4
 shrincs_block rd101 := symRun {} ((CODE_ms_fix.drop 101).take 1) 0x1000#64 1
-theorem ub15 (hc : CodeAt image b CODE_ms_fix) : Bias image b 91 .x15 56#64 := by
+theorem ub15 (hc : Fragment image b 91 103) : Bias image b 91 .x15 56#64 := by
   intro s hp hm
   obtain ⟨u, ⟨a,c,ac,ck,h⟩, k, m, pc⟩ := test91 hc s hp
   have ra := k .x1 (by decide)
   have r9 := k .x9 (by decide)
   split_ifs at pc ⊢
-  · have st := symRun_reloc rd96 rfl (CodeAt.sub hc 96 4 (by decide)) u pc (by
+  · have st := symRun_reloc rd96 rfl (Fragment.sub hc 96 4 (by decide)) u pc (by
       simp only [Result.obligs, rd96.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, r9]; exact hm)
     have ep : rd96.res.pc.eval u + (ad b 96 - 0x1000#64) = ad b 100 := by
       dsimp only [rd96.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-    refine ⟨_, ⟨a+5,c+5,by omega,by omega,h.trans (st.trans (Steps.of_ret hc 100 rfl _ ep))⟩,
+    refine ⟨_, ⟨a+5,c+5,by omega,by omega,h.trans (st.trans (Fragment.ret hc 100 (by decide) rfl _ ep))⟩,
       by rw [← ra]; rfl, k.trans (SymState.regsPreserved (clob := [.x15, .x28]) rfl u _) (by decide) (fun _ z => z), fun w => m w, by rw [← r9, ← m, BitVec.add_comm 24720#64]; rfl⟩
-  · have st := symRun_reloc rd101 rfl (CodeAt.sub hc 101 1 (by decide)) u pc (by
+  · have st := symRun_reloc rd101 rfl (Fragment.sub hc 101 1 (by decide)) u pc (by
       simp only [Result.obligs, rd101.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, r9]; exact hm)
     have ep : rd101.res.pc.eval u + (ad b 101 - 0x1000#64) = ad b 102 := by
       dsimp only [rd101.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-    refine ⟨_, ⟨a+2,c+2,by omega,by omega,h.trans (st.trans (Steps.of_ret hc 102 rfl _ ep))⟩,
+    refine ⟨_, ⟨a+2,c+2,by omega,by omega,h.trans (st.trans (Fragment.ret hc 102 (by decide) rfl _ ep))⟩,
       by rw [← ra]; rfl, k.trans (SymState.regsPreserved (clob := [.x15, .x28]) rfl u _) (by decide) (fun _ z => z), fun w => m w, by rw [BitVec.zero_add, ← r9, ← m]; rfl⟩
 
 shrincs_block rd108 := symRun {} ((CODE_ms_fix.drop 108).take 4) 0x1000#64 4
 shrincs_block rd113 := symRun {} ((CODE_ms_fix.drop 113).take 1) 0x1000#64 1
-theorem lb15 (hc : CodeAt image b CODE_ms_fix) : Bias image b 103 .x15 32#64 := by
+theorem lb15 (hc : Fragment image b 103 128) : Bias image b 103 .x15 32#64 := by
   intro s hp hm
   obtain ⟨u, ⟨a,c,ac,ck,h⟩, k, m, pc⟩ := test103 hc s hp
   have ra := k .x1 (by decide)
   have r9 := k .x9 (by decide)
   split_ifs at pc ⊢
-  · have st := symRun_reloc rd108 rfl (CodeAt.sub hc 108 4 (by decide)) u pc (by
+  · have st := symRun_reloc rd108 rfl (Fragment.sub hc 108 4 (by decide)) u pc (by
       simp only [Result.obligs, rd108.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, r9]; exact hm)
     have ep : rd108.res.pc.eval u + (ad b 108 - 0x1000#64) = ad b 112 := by
       dsimp only [rd108.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-    refine ⟨_, ⟨a+5,c+5,by omega,by omega,h.trans (st.trans (Steps.of_ret hc 112 rfl _ ep))⟩,
+    refine ⟨_, ⟨a+5,c+5,by omega,by omega,h.trans (st.trans (Fragment.ret hc 112 (by decide) rfl _ ep))⟩,
       by rw [← ra]; rfl, k.trans (SymState.regsPreserved (clob := [.x15, .x28]) rfl u _) (by decide) (fun _ z => z), fun w => m w, by rw [← r9, ← m, BitVec.add_comm 24720#64]; rfl⟩
-  · have st := symRun_reloc rd113 rfl (CodeAt.sub hc 113 1 (by decide)) u pc (by
+  · have st := symRun_reloc rd113 rfl (Fragment.sub hc 113 1 (by decide)) u pc (by
       simp only [Result.obligs, rd113.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, r9]; exact hm)
     have ep : rd113.res.pc.eval u + (ad b 113 - 0x1000#64) = ad b 114 := by
       dsimp only [rd113.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-    refine ⟨_, ⟨a+2,c+2,by omega,by omega,h.trans (st.trans (Steps.of_ret hc 114 rfl _ ep))⟩,
+    refine ⟨_, ⟨a+2,c+2,by omega,by omega,h.trans (st.trans (Fragment.ret hc 114 (by decide) rfl _ ep))⟩,
       by rw [← ra]; rfl, k.trans (SymState.regsPreserved (clob := [.x15, .x28]) rfl u _) (by decide) (fun _ z => z), fun w => m w, by rw [BitVec.zero_add, ← r9, ← m]; rfl⟩
 
 shrincs_block rd120 := symRun {} ((CODE_ms_fix.drop 120).take 5) 0x1000#64 5
 shrincs_block rd126 := symRun {} ((CODE_ms_fix.drop 126).take 1) 0x1000#64 1
-theorem childUb (hc : CodeAt image b CODE_ms_fix) (s : MachineState) (hp : s.pc = ad b 115) (hm : Ok (s.getReg .x9 + 120#64)) :
+theorem childUb (hc : Fragment image b 103 128) (s : MachineState) (hp : s.pc = ad b 115) (hm : Ok (s.getReg .x9 + 120#64)) :
     ∃ t, Run image s t 11 ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved [.x6,.x28,.x5] s t ∧
       (∀ a, t.getMem a = s.getMem a) ∧
       (if (s.getReg .x20).toNat = 412 ∧ 103 ≤ (s.getReg .x8).toNat ∧ (s.getReg .x8).toNat < 128 then
@@ -1584,17 +1584,17 @@ theorem childUb (hc : CodeAt image b CODE_ms_fix) (s : MachineState) (hp : s.pc 
   have ra := k .x1 (by decide)
   have r9 := k .x9 (by decide)
   split_ifs at pc ⊢
-  · have st := symRun_reloc rd120 rfl (CodeAt.sub hc 120 5 (by decide)) u pc (by
+  · have st := symRun_reloc rd120 rfl (Fragment.sub hc 120 5 (by decide)) u pc (by
       simp only [Result.obligs, rd120.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, r9]; exact hm)
     have ep : rd120.res.pc.eval u + (ad b 120 - 0x1000#64) = ad b 125 := by
       dsimp only [rd120.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-    refine ⟨_, ⟨a+6,c+6,by omega,by omega,h.trans (st.trans (Steps.of_ret hc 125 rfl _ ep))⟩,
+    refine ⟨_, ⟨a+6,c+6,by omega,by omega,h.trans (st.trans (Fragment.ret hc 125 (by decide) rfl _ ep))⟩,
       by rw [← ra]; rfl, k.trans (SymState.regsPreserved (clob := [.x6, .x28, .x5]) rfl u _) (by decide) (fun _ z => z), fun w => m w, ⟨by rw [← r9, ← m, BitVec.add_comm 24720#64]; rfl, by rw [← k .x28 (by decide)]; rfl⟩⟩
-  · have st := symRun_reloc rd126 rfl (CodeAt.sub hc 126 1 (by decide)) u pc (by
+  · have st := symRun_reloc rd126 rfl (Fragment.sub hc 126 1 (by decide)) u pc (by
       simp only [Result.obligs, rd126.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, r9]; exact hm)
     have ep : rd126.res.pc.eval u + (ad b 126 - 0x1000#64) = ad b 127 := by
       dsimp only [rd126.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-    refine ⟨_, ⟨a+2,c+2,by omega,by omega,h.trans (st.trans (Steps.of_ret hc 127 rfl _ ep))⟩,
+    refine ⟨_, ⟨a+2,c+2,by omega,by omega,h.trans (st.trans (Fragment.ret hc 127 (by decide) rfl _ ep))⟩,
       by rw [← ra]; rfl, k.trans (SymState.regsPreserved (clob := [.x6, .x28, .x5]) rfl u _) (by decide) (fun _ z => z), fun w => m w, ⟨by rw [← r9, ← m]; rfl, by rw [← k .x5 (by decide)]; rfl⟩⟩
 
 end ShrincsGolfCandidate.S2769.Machine.Sr.Row
@@ -1616,7 +1616,7 @@ private theorem clearEq (x : Word) :
   have := x.isLt
   omega
 
-theorem clearTest (hc : CodeAt image b CODE_ms_fix) (s : MachineState) (hp : s.pc = ad b 0) :
+theorem clearTest (hc : CodeAt image b (CODE_ms_fix.take 6)) (s : MachineState) (hp : s.pc = ad b 0) :
     ∃ u, Stp image b 2 (if (s.getReg .x20).toNat = 412 then 4 else 2) [.x6] s u ∧
       ∀ a, u.getMem a = s.getMem a := by
   refine ⟨_, ⟨symRun_reloc clear0 rfl (CodeAt.sub hc 0 2 (by decide)) s hp trivial, ?_, SymState.regsPreserved rfl s _⟩, SymState.memEq_of_nil rfl s _⟩
@@ -1624,7 +1624,7 @@ theorem clearTest (hc : CodeAt image b CODE_ms_fix) (s : MachineState) (hp : s.p
   dsimp only [clear0.res, E.eval]
   exact pcT (clearEq (s.getReg .x20)) rfl rfl
 
-theorem clear2_spec (hc : CodeAt image b CODE_ms_fix) (s : MachineState) (hp : s.pc = ad b 2) :
+theorem clear2_spec (hc : CodeAt image b (CODE_ms_fix.take 6)) (s : MachineState) (hp : s.pc = ad b 2) :
     ∃ t, Steps image s 2 2 t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved [.x6] s t ∧
       (∀ a, t.getMem a = s.getMem a) ∧ t.getReg .x6 = 0x610000#64 := by
   have st := symRun_reloc clear2 rfl (CodeAt.sub hc 2 1 (by decide)) s hp trivial
@@ -1632,7 +1632,7 @@ theorem clear2_spec (hc : CodeAt image b CODE_ms_fix) (s : MachineState) (hp : s
     dsimp only [clear2.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
   refine ⟨_, st.trans (Steps.of_ret hc 3 rfl _ ep), rfl, SymState.regsPreserved rfl s _, fun w => rfl, rfl⟩
 
-theorem clear4_spec (hc : CodeAt image b CODE_ms_fix) (s : MachineState) (hp : s.pc = ad b 4) :
+theorem clear4_spec (hc : CodeAt image b (CODE_ms_fix.take 6)) (s : MachineState) (hp : s.pc = ad b 4) :
     ∃ t, Steps image s 2 2 t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved [.x6] s t ∧
       (∀ a, t.getMem a = s.getMem a) ∧ t.getReg .x6 = 0xdd3000#64 := by
   have st := symRun_reloc clear4 rfl (CodeAt.sub hc 4 1 (by decide)) s hp trivial
@@ -1640,7 +1640,7 @@ theorem clear4_spec (hc : CodeAt image b CODE_ms_fix) (s : MachineState) (hp : s
     dsimp only [clear4.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
   refine ⟨_, st.trans (Steps.of_ret hc 5 rfl _ ep), rfl, SymState.regsPreserved rfl s _, fun w => rfl, rfl⟩
 
-theorem clearEnd (hc : CodeAt image b CODE_ms_fix) (s : MachineState) (hp : s.pc = ad b 0) :
+theorem clearEnd (hc : CodeAt image b (CODE_ms_fix.take 6)) (s : MachineState) (hp : s.pc = ad b 0) :
     ∃ t, Steps image s 4 4 t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved [.x6] s t ∧
       (∀ a, t.getMem a = s.getMem a) ∧ t.getReg .x6 = if (s.getReg .x20).toNat = 412 then 0xdd3000#64 else 0x610000#64 := by
   obtain ⟨u, hu, m⟩ := clearTest hc s hp

@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.UnsentTab60A
+set_option Elab.async false
 
 
 

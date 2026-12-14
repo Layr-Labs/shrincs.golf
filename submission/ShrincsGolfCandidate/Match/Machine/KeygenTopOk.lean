@@ -96,7 +96,7 @@ theorem top_run (t : MachineState) (hpc : t.pc = PK 8) (top : Option (VT × VT))
     exact ⟨_, 2, by decide, s1, p1, rfl, v _ _ h.2.left, v _ _ h.2.right⟩
 
 /-- Steps of the whole program. -/
-def KG_STEPS : Nat := trCyc 3 + msCyc 3 + trBl 3 + 2100
+def KG_STEPS : Nat := trCyc 3 + msCyc 3 + trBl 3 + 2300
 
 /-- The whole program: the tree, the root hash, the public key. -/
 theorem all_run (HT : HtTreeSpec3 keygenImage KG_PC_ht_tree) (sk : SecretKey) :

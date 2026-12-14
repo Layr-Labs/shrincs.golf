@@ -394,7 +394,7 @@ theorem head_ans (V : Env s0 gd p authTop) {s : MachineState} {l tree lf : Nat} 
   have s5 := stp b91 (by decide) z p5r (by
     simp only [Result.obligs, b91.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, z3, e1, e2, e3, and_true]
     exact ⟨by decide, by decide, by decide⟩)
-  have r5b : RegsPreserved [.x1] z (b91.res.toState z) := SymState.regsPreserved rfl z _
+  have r5b : RegsPreserved [.x31] z (b91.res.toState z) := SymState.regsPreserved rfl z _
   have r5 : RegsPreserved callerClob s (b91.res.toState z) := r4'.trans r5b hid (by decide)
   have m5 : MemEqOutside [(0x1360, 0x1380)] s (b91.res.toState z) := fun a ha => by
     have h := ha (0x1360, 0x1380) (by simp)
@@ -407,7 +407,7 @@ theorem head_ans (V : Env s0 gd p authTop) {s : MachineState} {l tree lf : Nat} 
     rw [d0, d1, md, ← z15, ← z16]
     refine ⟨?_, ?_, ?_, d2⟩ <;> simp [Result.toState, SymState.toState_getMem, b91.res, memEval, Addr.eval, E.eval, z3]
   have p5 : (b91.res.toState z).pc = VF_PC_unrank_wots + WOTS_unrank_wotsV := rfl
-  have l5 : (b91.res.toState z).getReg .x1 = pcv 64 := rfl
+  have l5 : (b91.res.toState z).getReg .x31 = pcv 64 := rfl
   have y9  : (b91.res.toState z).getReg .x9  = BitVec.ofNat 64 (0xfffa70 + 128 * l) := (r5b .x9 (by decide)).trans z9
   have y30 : (b91.res.toState z).getReg .x30 = BitVec.ofNat 64 rk := (r5b .x30 (by decide)).trans z30
   have y29 : (b91.res.toState z).getReg .x29 = BitVec.ofNat 64 (rk / 2 ^ 64) := (r5b .x29 (by decide)).trans z29

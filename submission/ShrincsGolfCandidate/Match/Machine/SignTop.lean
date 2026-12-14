@@ -40,7 +40,7 @@ private theorem emu_sign_cyc_lim :
     5_000_000 + (600000 + SgTop.MAIN_CYC (130 * trBl 3 + (TreeCold.trCycCold3 + msCyc 3 + (htShape 3).hard)) (SgTop.LOOP_CYC M_FTS 0)) + 24 + 1 < CYCLE_LIMIT := by
   decide +kernel
 
-/-- Submission images with Hybrid VM v2.5d `emuSignImage` (`11,821 B`). -/
+/-- Submission images with Hybrid VM v2.5d `emuSignImage` (`11,449 B`). -/
 def emuImages69 : Program → Image
   | .keygen => images69 .keygen
   | .sign   => SgVm.emuSignImage

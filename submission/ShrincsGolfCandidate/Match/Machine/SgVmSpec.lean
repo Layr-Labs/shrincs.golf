@@ -8,10 +8,10 @@ set_option Elab.async false
 /-!
 # Hybrid RV64IM VM v2.5d for `sign` (`SgVmSpec.lean`)
 
-The interpreter has 202 words (808 B) and the native routines have 1925 words
-(7700 B). Sparse opening runs as guest code and calls a native fold loop.
-The compressed guest occupies 2656 B including padding. The remaining tables
-take 657 B, giving a total of 11821 B.
+The interpreter has 202 words (808 B) and the native routines have 1704 words
+(6816 B). Sparse opening runs as guest code and calls a native fold loop.
+The compressed guest occupies 3168 B including padding. The remaining tables
+take 657 B, giving a total of 11449 B.
 -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.SgVm

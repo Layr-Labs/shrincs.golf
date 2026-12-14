@@ -791,7 +791,7 @@ theorem run (hc : CodeAt im base CODE_pk_chain) (s : MachineState) (p : Node × 
   refine (simPure _ st ⟨pt',h12,key,fu.trans (fv.trans ⟨rt,mt⟩),
     costMono (costAdd cu (costAdd cv (costSteps _ _))) (by omega) (by decide)⟩).conseq hn (fun _ _ _ h _ => h)
 
-/-! ### Compact Verify `CODE_pk_chainV` (57 words at `VF_PC_pk_chainV = 0x1af8`) -/
+/-! ### Compact Verify `CODE_pk_chainV` (57 words at `VF_PC_pk_chainV = 0x1aec`) -/
 
 abbrev pcvV (i : Nat) : Word := VF_PC_pk_chainV + BitVec.ofNat 64 (4 * i)
 def ppartV (i n : Nat) := (CODE_pk_chainV.drop i).take n
@@ -874,7 +874,7 @@ private theorem fold_run_V (s : MachineState) (z : BitVec 256)
       fun a => (SymState.memEq_of_nil rfl x _ a).trans (mx a)⟩
   · exact ⟨x, 28, by decide, sw.trans wx, px, by rw [← hx]; exact hw, rx, mx⟩
 
-/-- Compact Verify `CODE_pk_chainV` (57w at `0x1af8`): falls directly into `VF_PC_vf_end = 0x1bdc`
+/-- Compact Verify `CODE_pk_chainV` (57w at `0x1aec`): falls directly into `VF_PC_vf_end = 0x1bd0`
     with `pk` directly in registers `x13` (lo) and `x14` (hi). -/
 theorem runV (s : MachineState) (p : Node × Node) (a : BitVec 256)
     (hp : s.pc = VF_PC_pk_chainV) (hgp : s.getReg .x3 = 0x1000#64) (hi : RootInput s p)
@@ -996,7 +996,7 @@ theorem runV (s : MachineState) (p : Node × Node) (a : BitVec 256)
   · rintro t pk c ⟨pt, t13, t14, ft, ct⟩
     exact ⟨pt, t13, t14, f0.trans ft, costMono (costAdd (costSteps 20 29) ct) (by omega) (by decide)⟩
 
-/-! ### Top-slot join in `verifyImage` (`CODE_vf_join_top`, 22 words at `0x2064`) -/
+/-! ### Top-slot join in `verifyImage` (`CODE_vf_join_top`, 22 words at `0x203c`) -/
 
 /-- Layer-3 top sibling slot in `verifyImage`: `mask = -1` triggers `blt x7, x0, vf_join_top`. -/
 structure TopSlotV (s : MachineState) (u : Nat) : Prop where

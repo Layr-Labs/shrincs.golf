@@ -195,7 +195,7 @@ theorem emu_keygen_sim (sk : SecretKey) :
     have hb := Nat.mul_le_mul_left ORACLE_QUERY_RISCV_CYCLES hcost.2
     omega
 
-/-- **`ProgOkP` for the 3,110 B compressed-code VM v2.5 keygen binary (`-3,086 B` vs PR #841).** -/
+/-- **`ProgOkP` for the 2,867 B compressed-code VM v2.5 keygen binary.** -/
 theorem emu_keygen_ok : ProgOkP layout69 emuImages69 .keygen := by
   intro h sk
   have ho := eval_run_output emuSubmission69 .keygen sk h

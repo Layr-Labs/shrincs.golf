@@ -2958,7 +2958,7 @@ theorem houtCore_merkle_spec {image : Image} {base : Word}
   · rw [v1, h8, h56]; exact hp1.symm
   · rw [v2, h8, hhi0, hp2]
 
-private def hRemBlk : List (BitVec 32) := (CODE_hout_nodemV.drop 5).take 7
+private def hRemBlk : List (BitVec 32) := (CODE_hout_nodemV.drop 4).take 8
 shrincs_block hRemSym := symRun {} hRemBlk 0x1000#64 16
 private theorem hRemIndep : allPcIndep hRemBlk = true := rfl
 private theorem hRemPres : regFilePreserved [.x6, .x7, .x11, .x12] hRemSym.res.st.regs = true := rfl
@@ -2966,32 +2966,30 @@ private theorem hRemMemNil : hRemSym.res.st.mem = [] := rfl
 
 theorem houtNodeRem_specV {image : Image} {base : Word}
     (hcode : CodeAt image base CODE_hout_nodemV) (s : MachineState)
-    (hpc : s.pc = base + 20#64) (h5 : s.getReg .x5 = 7#64) (h7 : s.getReg .x7 = 135#64) :
+    (hpc : s.pc = base + 16#64) (h5 : s.getReg .x5 = 7#64) :
     ∃ t : MachineState,
-      Steps image s 8 11 t ∧
+      Steps image s 9 12 t ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       t.getReg .x10 = s.getReg .x10 ∧
       t.getReg .x11 = (((s.getReg .x11) <<< 7) >>> 7) ||| ((rv64_remu (s.getReg .x6) 135#64) <<< 57) ∧
       t.getReg .x12 = (rv64_remu (s.getReg .x6) 135#64) >>> 7 ∧
       RegsPreserved [.x6, .x7, .x11, .x12] s t ∧
       (∀ a, t.getMem a = s.getMem a) := by
-  have hsub : CodeAt image (base + 20#64) hRemBlk := by
-    simpa [hRemBlk] using CodeAt.sub hcode 5 7 (by decide)
+  have hsub : CodeAt image (base + 16#64) hRemBlk := by
+    simpa [hRemBlk] using CodeAt.sub hcode 4 8 (by decide)
   have hst := symRun_reloc hRemSym hRemIndep hsub s hpc (by simp [Result.obligs, hRemSym.res, Oblig.all])
-  set u := hRemSym.res.st.toState s (hRemSym.res.pc.eval s + ((base + 20#64) - 0x1000#64)) with hu
+  set u := hRemSym.res.st.toState s (hRemSym.res.pc.eval s + ((base + 16#64) - 0x1000#64)) with hu
   have hupc : u.pc = base + BitVec.ofNat 64 (4 * 12) := by
     simp only [hu, SymState.toState_pc, hRemSym.res, E.eval]; exact bv_reloc_off base _ _ _ rfl
   have hret := Steps.of_ret hcode 12 rfl u hupc
   have hregs : RegsPreserved [.x6, .x7, .x11, .x12] s u := SymState.regsPreserved hRemPres s _
-  have hst7 : hRemSym.res.steps = 7 := rfl
-  have hcy10 : hRemSym.res.cycles = 10 := rfl
-  refine ⟨_, Steps.of_eq (hst.trans hret) (by rw [hst7]) (by rw [hcy10]), ?_, ?_, ?_, ?_, ?_, ?_⟩
+  have hst8 : hRemSym.res.steps = 8 := rfl
+  have hcy11 : hRemSym.res.cycles = 11 := rfl
+  refine ⟨_, Steps.of_eq (hst.trans hret) (by rw [hst8]) (by rw [hcy11]), ?_, ?_, ?_, ?_, ?_, ?_⟩
   · change u.getReg .x1 &&& ~~~1#64 = _; rw [hregs .x1 (by decide)]
   · rw [MachineState.getReg_setPC]; exact hregs .x10 (by decide)
-  · simp only [MachineState.getReg_setPC, hu, SymState.toState_getReg, hRemSym.res, RegFile.get, E.eval, BinOp.eval, h5, h7]
-    rfl
-  · simp only [MachineState.getReg_setPC, hu, SymState.toState_getReg, hRemSym.res, RegFile.get, E.eval, BinOp.eval, h5, h7]
-    rfl
+  · simp only [MachineState.getReg_setPC, hu, SymState.toState_getReg, hRemSym.res, RegFile.get, E.eval, BinOp.eval, h5] <;> rfl
+  · simp only [MachineState.getReg_setPC, hu, SymState.toState_getReg, hRemSym.res, RegFile.get, E.eval, BinOp.eval, h5] <;> rfl
   · intro r hr; rw [MachineState.getReg_setPC]; exact hregs r hr
   · intro a; rw [MachineState.getMem_setPC]; exact SymState.memEq_of_nil hRemMemNil s _ a
 

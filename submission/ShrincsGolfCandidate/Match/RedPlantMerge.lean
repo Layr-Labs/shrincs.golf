@@ -1,4 +1,4 @@
-import ShrincsGolfCandidate.Match.RedPlantSite2
+import ShrincsGolfCandidate.Match.RedPlantTree1
 import ShrincsGolfCandidate.S2795.RedFts
 
 /-! The shared signer row and the verifier read the same physical merge sites. -/
@@ -12,25 +12,32 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery eval_seqM evalWithAnswerFn_hQuery
 open ShrincsGolfCandidate.S2795.Red (eval_seqM_range getD_map_range map_finRange asked Within)
 
 private theorem raw_at_pair (h : Hash) (v : CircuitVals)
-    (ha : ∀ s, siteAns h v s = v.av s) (s : Site) (tp : Node × Node)
+    (ha : ∀ s, s.inSearch = false → siteAns h v s = v.av s) (s : Site) (tp : Node × Node) (hs : s.inSearch = false)
     (hp : (parents s).map (labelNode v) = [tp.1, tp.2]) (hv : s.virtual = false) :
     h (siteQuery s [tp.1, tp.2]) = v.av s := by
-  have hn : ∀ l tree lf, s = .htLeaf l tree lf → DBL l.val = false := by
-    rintro l tree lf rfl
-    have := congrArg List.length hp
-    simp [parents] at this
   rw [← hp]
-  exact (siteAns_of_single h v s hv hn).symm.trans (ha s)
+  exact (siteAns_of_single h v s hv).symm.trans (ha s hs)
 
 theorem eval_merge_canonical (h : Hash) (v : CircuitVals)
-    (ha : ∀ s, siteAns h v s = v.av s) (p : PosN) (r : Fin 14)
+    (ha : ∀ s, s.inSearch = false → siteAns h v s = v.av s) (p : PosN) (r : Fin 14)
     (o : OwnerN p.val r.val) (x : Fin (2 ^ roundL r.val)) (tp : Node × Node)
     (hp : (parents (.bgsMerge p r o x)).map (labelNode v) = [tp.1, tp.2]) :
     mergeEval h (.bgsMerge p r o x) tp = labelNode v (.inr (.bgsMerge p r o x)) := by
   let s := Site.bgsMerge p r o x
   refine siteValue_congr (f := fun a => h (siteQuery a [tp.1, tp.2])) (f' := v.av) s ?_
   intro a hm
-  refine raw_at_pair h v ha a tp ?_ (readSites_depth hm).1
+  have hs : a.inSearch = false := by
+    have hu := hm
+    cases hv : s.virtual with
+    | false =>
+      rw [Site.readSites, Site.sources, dif_neg (by simp [hv])] at hu
+      rw [List.mem_singleton.mp hu]; rfl
+    | true =>
+      rw [Site.readSites, Site.sources, dif_pos hv] at hu
+      rcases List.mem_cons.mp hu with he | hu
+      · rw [he]; rfl
+      · rw [List.mem_singleton.mp hu]; rfl
+  refine raw_at_pair h v ha a tp hs ?_ (readSites_depth hm).1
   have ep : parents a = parents s := by
     unfold Site.readSites at hm
     rcases he : s.sources with _ | ⟨b, c⟩
@@ -50,18 +57,18 @@ private theorem raw_lookup (f : Nat → BitVec 256) (k : Nat) (lo : 3 ≤ k) (hi
   simp [List.getD_eq_getElem?_getD, hk, Nat.add_sub_of_le lo]
 
 theorem eval_group_shared (h : Hash) (v : CircuitVals)
-    (ha : ∀ s, siteAns h v s = v.av s) (g : MergeGroup) (tp : Node × Node)
+    (ha : ∀ s, s.inSearch = false → siteAns h v s = v.av s) (g : MergeGroup) (tp : Node × Node)
     (hp : (parents (g.site 0)).map (labelNode v) = [tp.1, tp.2]) :
     evalWithAnswerFn h (ftsGroupM g.pos.val g.r.val g.t.val tp) =
       (List.finRange 8).map (fun j => labelNode v (.inr (g.site j))) := by
-  let f := fun k => h (wireBgsMerge g.pos.val g.r.val (smOwner g.t.val k) (g.t.val % 8) tp.1 tp.2)
+  let f := fun k => h (wireBgsMerge g.pos.val g.r.val (smOwnerAt g.r.val g.t.val k) g.leaf tp.1 tp.2)
   have read : ∀ k, 3 ≤ k → k < 8 →
       ((List.range' 3 5).map f).getD (k - 3) 0 =
         v.av (g.site ⟨k % 8, Nat.mod_lt _ (by decide)⟩) := by
     intro k lo hi
     rw [raw_lookup f k lo hi, show (⟨k % 8, Nat.mod_lt _ (by decide)⟩ : Fin 8) = ⟨k, hi⟩ from
       Fin.ext (Nat.mod_eq_of_lt hi)]
-    exact raw_at_pair h v ha (g.site ⟨k, hi⟩) tp (by rw [g.parents_eq _ 0]; exact hp)
+    exact raw_at_pair h v ha (g.site ⟨k, hi⟩) tp rfl (by rw [g.parents_eq _ 0]; exact hp)
       (by simp [g.virtual_site, Nat.not_lt.mpr lo])
   rw [ftsGroupM, if_pos g.masked, evalWithAnswerFn_bind, eval_seqM, evalWithAnswerFn_pure]
   simp only [evalWithAnswerFn_hQuery]
@@ -76,7 +83,7 @@ theorem eval_group_shared (h : Hash) (v : CircuitVals)
   · exact congrArg mergeNodeOf (read j.val (Nat.le_of_not_lt hj) j.isLt)
 
 theorem unshared_value (h : Hash) (v : CircuitVals)
-    (ha : ∀ s, siteAns h v s = v.av s) (p : PosN) (r : Fin 14)
+    (ha : ∀ s, s.inSearch = false → siteAns h v s = v.av s) (p : PosN) (r : Fin 14)
     (o : OwnerN p.val r.val) (x : Fin (2 ^ roundL r.val)) (tp : Node × Node)
     (hp : (parents (.bgsMerge p r o x)).map (labelNode v) = [tp.1, tp.2])
     (hm : smMasked r.val (child r.val o.val x.val) = false) :
@@ -90,27 +97,27 @@ theorem unshared_value (h : Hash) (v : CircuitVals)
 
 /-- At the owner's lookup, recover the original address from child and lane. -/
 theorem eval_merge_row (h : Hash) (v : CircuitVals)
-    (ha : ∀ s, siteAns h v s = v.av s) (p : PosN) (r : Fin 14) (hr : 2 ≤ r.val)
+    (ha : ∀ s, s.inSearch = false → siteAns h v s = v.av s) (p : PosN) (r : Fin 14) (hr : 1 ≤ r.val)
     (o : OwnerN p.val r.val) (x : Fin (2 ^ roundL r.val)) (tops : List (Node × Node))
     (hp : (parents (.bgsMerge p r o x)).map (labelNode v) =
       [(tops.getD (child r.val o.val x.val) 0).1, (tops.getD (child r.val o.val x.val) 0).2]) :
-    ((evalWithAnswerFn h (ftsMergeRowM p.val r.val tops)).getD
-      (child r.val o.val x.val) []).getD (smLane o.val) 0 =
+    ((evalWithAnswerFn h (ftsMergeRowM p.val (posU p.val) r.val tops)).getD
+      (smGroup r.val o.val x.val) []).getD (smLaneAt r.val o.val) 0 =
         labelNode v (.inr (.bgsMerge p r o x)) := by
+  have ht := group_lt (p := p) (r := r) hr o x
+  have hl := lane_lt (p := p) (r := r) o
+  rw [ftsMergeRowM, eval_seqM_range, getD_map_range _ _ ht, group_child]
   let t := child r.val o.val x.val
-  have ht : t < 512 := Nat.mod_lt _ (by decide)
-  have ho := o.isLt.trans_le (nOwners_posU_le _ _)
-  have hl : smLane o.val < 8 := by unfold smLane; omega
-  rw [ftsMergeRowM, if_pos ⟨hr, r.isLt⟩, eval_seqM_range, getD_map_range _ _ ht]
   let tp := tops.getD t 0
   cases hm : smMasked r.val t with
   | true =>
-    let g : MergeGroup := ⟨p, r, ⟨t, ht⟩, hm⟩
     let s := Site.bgsMerge p r o x
-    obtain ⟨j, hj⟩ : ∃ j, g.site j = s := s.shared_index hm
+    have hs : s.shared = true := hm
+    let g := s.group hs
+    obtain ⟨j, hj⟩ : ∃ j, g.site j = s := s.shared_index hs
     have hp' : (parents (g.site 0)).map (labelNode v) = [tp.1, tp.2] := by
       rw [g.parents_eq 0 j, hj]; exact hp
-    have ej : smLane o.val = j.val := (congrArg Site.lane hj).symm.trans (g.lane_site j)
+    have ej : smLaneAt r.val o.val = j.val := (congrArg Site.lane hj).symm.trans (g.lane_site j)
     change (evalWithAnswerFn h (ftsGroupM g.pos.val g.r.val g.t.val tp)).getD _ _ = _
     rw [eval_group_shared h v ha g tp hp', ej]
     simp only [List.getD_eq_getElem?_getD, List.getElem?_map,
@@ -118,14 +125,10 @@ theorem eval_merge_row (h : Hash) (v : CircuitVals)
       List.getElem_finRange, Option.map_some, Option.getD_some]
     exact congrArg (fun a => labelNode v (.inr a)) hj
   | false =>
-    have hw : roundL r.val = 3 := by simp [roundL, Nat.not_lt.mpr hr, r.isLt]
-    have hx : x.val < 8 := lt_of_lt_of_eq x.isLt (by rw [hw]; rfl)
-    have eo : smOwner t (smLane o.val) = o.val := by
-      unfold smOwner smLane t child; simp only [hw]; omega
-    have ex : t % 8 = x.val := by unfold t child; simp only [hw]; omega
-    change (evalWithAnswerFn h (ftsGroupM p.val r.val t tp)).getD _ _ = _
-    rw [ftsGroupM, if_neg (by simp [hm]), eval_seqM_range, getD_map_range _ _ hl,
-      evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_pure, eo, ex]
+    obtain ⟨eo, ex⟩ := owner_group (p := p) (r := r) hr o x
+    rw [ftsGroupM, if_neg (by rw [group_child]; exact Bool.not_eq_true _ |>.mpr hm),
+      eval_seqM_range, getD_map_range _ _ hl,
+      evalWithAnswerFn_map, evalWithAnswerFn_hQuery, eo, ex]
     exact unshared_value h v ha p r o x tp hp hm
 
 /-! Compare the two-call program at abstract query addresses first. Only the
@@ -172,16 +175,12 @@ theorem verify_merge_spec (h : Hash) (p : PosN) (r : Fin 14)
     let g := s.group (Bool.and_eq_true_iff.mp virt).1
     have hs : s.sources = some (g.site (firstLane s.lane), g.site (secondLane s.lane)) :=
       dif_pos virt
-    have ex : t % 8 = x.val := by
-      have hw : roundL r.val = 3 := g.width
-      have hx : x.val < 8 := lt_of_lt_of_eq x.isLt (by rw [hw]; rfl)
-      unfold t child
-      simp only [hw]
-      omega
+    have ex : g.leaf = x.val :=
+      (owner_group (p := p) (r := r) g.round o x).2
     have addr (i : Fin 8) :
-        wireBgsMerge p.val r.val (smOwner t i.val) x.val tp.1 tp.2 =
+        wireBgsMerge p.val r.val (smOwnerAt r.val g.t.val i.val) x.val tp.1 tp.2 =
           siteQuery (g.site i) [tp.1, tp.2] :=
-      congrArg (fun lf => wireBgsMerge p.val r.val (smOwner t i.val) lf tp.1 tp.2) ex.symm
+      congrArg (fun lf => wireBgsMerge p.val r.val (smOwnerAt r.val g.t.val i.val) lf tp.1 tp.2) ex.symm
     exact two_reads h s _ _ tp hs _ _ (addr (firstLane s.lane)) (addr (secondLane s.lane))
   · rw [if_neg hv]
     have hn : ¬ s.virtual = true := hv

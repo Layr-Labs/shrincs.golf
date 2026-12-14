@@ -1,83 +1,106 @@
-import ShrincsGolfCandidate.Match.RedPlantOver3
-import ShrincsGolfCandidate.Match.CovClose
-import ShrincsGolfCandidate.S2795.RedBillGen
-import ShrincsGolfCandidate.Match.RedPkFPrice
+import ShrincsGolfCandidate.Match.UnsentBill2
+import ShrincsGolfCandidate.Match.RedPkELaw
+import ShrincsGolfCandidate.Match.UnsentLeak4
+import ShrincsGolfCandidate.Match.J8GuessR1
 
-/-! # `BillLaw.lean`, part 3 (`RedBillLaw3.lean`) -/
+/-! Reveal the actual visible records. In a hidden HT the posterior
+price follows from the fresh-bank price. At unpublished F tops the
+corresponding calls are already included in the global replay event. -/
 
 namespace ShrincsGolfCandidate.S2769.Red
-
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
-
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
-
-open ShrincsGolfCandidate.S2769.Security (cE HalfBad RootBad)
-
-open ShrincsGolfCandidate.S2795 (Choice.digit)
-
-open ShrincsGolfCandidate.S2795.Red (EdgeSent prfMsgFrame)
-
+open ShrincsGolfCandidate.S2769.Security (cE)
 open scoped ENNReal
 
 variable {sd : List GoodDigest} {sw : Words} {w0 : Plant}
 
-/-- D3. **Signing shows more.** -/
-theorem rem_reveal {sd' : List GoodDigest} {sw' : Words} (hm : ∀ u, Disclosed sd sw u → Disclosed sd' sw' u) (hp : ∀ t, Pub sd sw t → Pub sd' sw' t)
+theorem rem_reveal {sd' : List GoodDigest} {sw' : Words}
+    (hd : ∀ g ∈ sd, g ∈ sd') (hw : ∀ w ds, sw w = some ds → sw' w = some ds)
     (f : Plant → Plant → ℝ≥0∞) (hf : ∀ a b, Seen sd' sw' a b → f a = f b) :
-    expectedValue (rem sd sw w0) (fun w => expectedValue (rem sd' sw' w) (f w)) = expectedValue (rem sd sw w0) fun w => f w w :=
-  PkE.rem_reveal hm hp f hf
+    expectedValue (rem sd sw w0) (fun w => expectedValue (rem sd' sw' w) (f w)) =
+      expectedValue (rem sd sw w0) fun w => f w w :=
+  Seen.reveal hd hw f hf
 
 theorem plant_rem (f : Plant → Plant → ℝ≥0∞) (hf : ∀ a b, Seen sd sw a b → f a = f b) :
-    expectedValue ($ᵗ Plant) (fun w => expectedValue (rem sd sw w) (f w)) = expectedValue ($ᵗ Plant) fun w => f w w :=
+    expectedValue ($ᵗ Plant) (fun w => expectedValue (rem sd sw w) (f w)) =
+      expectedValue ($ᵗ Plant) fun w => f w w :=
   PkE.plant_rem f hf
 
-/-- B0. **A search below a leaf of layers 1 to 3 succeeds at least half the time**, and fails with a chance that is not tiny: at most `mTop` offers, each accepted with
-chance at most `1 / 48000`, and `(1 - 1 / m) ^ m ≥ 1 / 4`. `rem` fixes which of the two holds (`Seen.al`), so it raises the chance of a guess by at most these factors. -/
-theorem unsent_alive (w : WotsLeaf) (h0 : w.l.val ≠ 0) : 1 / 2 ≤ Pr[fun f : TimeN → BitVec 256 => (pairU (skipOK w.l.val) (stream f) w).isSome | $ᵗ (TimeN → BitVec 256)] := Leak.alive w h0
-
-theorem unsent_dead (w : WotsLeaf) (h0 : w.l.val ≠ 0) : 1 / 2 ^ 60 ≤ Pr[fun f : TimeN → BitVec 256 => pairU (skipOK w.l.val) (stream f) w = none | $ᵗ (TimeN → BitVec 256)] := Leak.dead w h0
-
-/-- B1. Numbers: room for the guess, at a node and in the message hash; in a failed tree there is nothing to hit, only a guess (`dead_sq`). -/
 theorem merkle_sq : mM + 2 * mG ≤ cE := Leak.merkle_sq
-
 theorem wots_sq : mW + 2 * mG ≤ cE := Leak.wots_sq
-
 theorem dead_sq : 2 ^ 60 * mG ≤ cE := Leak.dead_sq
 
-/-- B2. **Two hidden values of a search** (`guess` and `early` of `Law3.lean`): a given pair is the top pair, or an examined input. -/
-theorem pair_hidden {t : STree} (ht : ¬ Pub sd sw t) (p : Node × Node) : Pr[fun w => topA (w.sr t) t = some p | rem sd sw w0] ≤ (if (pairA (w0.sr t) t).isSome then 2 else 2 ^ 60) * mG :=
-  (PkF.pair_hidden ht p).trans (mul_le_mul_left (PkF.fac_le w0 t) _)
+open S2795.BudF (pr)
+open PkF.HT (Draw factor)
+open Classical
 
-theorem early_hidden (hc : SignedConsistent sd sw) {c : NodeCall} (hk : c.Ok) (ht : ¬ Pub sd sw c.t) :
-    Pr[EarlyNode sd sw c | rem sd sw w0] ≤ (if (pairA (w0.sr c.t) c.t).isSome then 2 else 2 ^ 60) * mG :=
-  (PkF.early_hidden hc hk ht).trans (mul_le_mul_left (PkF.fac_le w0 c.t) _)
+section
+variable [Fintype Site] {l : Fin 4} {tr : TreeN l.val}
 
-/-- The same for the message calls of a search; rejected pairs count too. -/
-theorem msg_hidden (hc : SignedConsistent sd sw) (f : WotsLeaf) (q : Query) (p : Node × Node) (hq : q = msgQ f p.1 p.2) :
-    Pr[EarlyMsg sw f q p | rem sd sw w0] ≤ (if (pairA (w0.sr f.sub) f.sub).isSome then 2 else 2 ^ 60) * mG :=
-  hq ▸ (PkF.msg_hidden hc f (by decide) p).trans (mul_le_mul_left (PkF.fac_le w0 f.sub) _)
+theorem early_hidden (hc : SignedConsistent sd sw) {c : NodeCall} (he : c.t = .ht l tr)
+    (fresh : ∀ v : CircuitVals, pr (fun x : Draw =>
+      c.q ∈ callsOf (Leak.refresh v x.1) x.2 (.ht l tr)) ≤ mG) :
+    Pr[EarlyNode sd sw c | rem sd sw w0] ≤ J4.nodeGuess w0 c := by
+  by_cases hu : Pub sd sw c.t
+  · rw [probEvent_eq_zero_iff.mpr fun w _ hw => ?_]
+    · exact bot_le
+    · have h := hw.2
+      rw [he] at h hu
+      exact h ⟨hu,fun _ e => nomatch e⟩
+  rw [he] at hu
+  refine (probEvent_mono (q := fun w => c.q ∈ callsOf w.vals (w.sr (.ht l tr)) (.ht l tr))
+    (fun w _ hw => by rw [← he]; exact hw.1)).trans ?_
+  refine (PkF.HT.hidden hc hu _ fresh).trans_eq ?_
+  rw [J4.nodeGuess,he]
+  simp only [factor,ite_mul]
 
-/-- B3. Site calls: as at 2,790, without doubled nodes. -/
-theorem site_price (raw : CtrTab) (hk : SkipOk sw) (hc : SignedConsistent sd sw) {q : Query} (h : (frame q).isSome) : price raw sd sw w0 q + repCost q ≤ cE + cE * surcharge sd :=
-  PkE.site_price raw hk hc h
+theorem msg_hidden (hc : SignedConsistent sd sw) (f : WotsLeaf) (he : f.sub = .ht l tr)
+    (q : Query) (p : Node × Node)
+    (fresh : ∀ v : CircuitVals, pr (fun x : Draw =>
+      q ∈ callsOf (Leak.refresh v x.1) x.2 (.ht l tr)) ≤ mG) :
+    Pr[EarlyMsg sw f q p | rem sd sw w0] ≤ J4.wordGuess w0 f := by
+  have hn : f.l.val ≠ 0 := by
+    intro hz; rw [WotsLeaf.sub,dif_pos hz] at he; cases he
+  by_cases hu : Pub sd sw f.sub
+  · rw [probEvent_eq_zero_iff.mpr fun w _ hw => ?_]
+    · exact bot_le
+    · exact Option.isSome_iff_ne_none.mp ((pub_sub hc f).mp hu) hw.1
+  rw [he] at hu
+  refine (probEvent_mono (q := fun w => q ∈ callsOf w.vals (w.sr (.ht l tr)) (.ht l tr))
+    (fun w _ hw => by rw [← he]; exact hw.2)).trans ?_
+  refine (PkF.HT.hidden hc hu _ fresh).trans_eq ?_
+  rw [← he,J4.wordGuess,if_neg hn]
+  simp only [factor,sub_up,Option.isSome_some,true_and,ite_mul]
 
-/-- B4. **Calls at matched trees.** -/
-theorem node_price (raw : CtrTab) (hk : SkipOk sw) (hc : SignedConsistent sd sw) {q : Query} (h : (nodeFrame q).isSome) :
-    price raw sd sw w0 q + repCost q ≤ cE + cE * surcharge sd :=
-  PkF.node_price raw hk hc h
+end
 
-/-- B5. Counter hash, public root, keys, and calls that mean nothing. -/
-theorem other_price (raw : CtrTab) (hk : SkipOk sw) (hc : SignedConsistent sd sw) {q : Query} (h : frame q = none) (h' : nodeFrame q = none) :
-    price raw sd sw w0 q + repCost q ≤ cE :=
-  PkF.other_price raw hk hc h h'
+variable {q : Query} {y : BitVec 256} {w : Plant}
 
-/-- **The price of one hash call.** -/
-theorem query_price (raw : CtrTab) (hk : SkipOk sw) (hc : SignedConsistent sd sw) (w0 : Plant) (q : Query) :
-    price raw sd sw w0 q + repCost q ≤ cE + cE * surcharge sd := by
-  rcases hf : frame q with _ | a
-  · rcases hn : nodeFrame q with _ | c
-    · exact (other_price raw hk hc hf hn).trans le_self_add
-    · exact node_price raw hk hc (by rw [hn]; rfl)
-  · exact site_price raw hk hc (by rw [hf]; rfl)
+theorem regular_top_false (hm : J8.mergeFrameR1 q = none) (hr : J8.regular w (sd,sw,q,y))
+    {c : NodeCall} (h : nodeFrame q = some c) {p : PosN} (ht : c.t = .fts p)
+    (hk : 3 ≤ c.k) (he : EarlyNode sd sw c w) : False := by
+  have hu : ¬ Pub sd sw (.fts p) := by
+    have hu := he.2
+    rw [ht] at hu
+    obtain ⟨n,hn⟩ : ∃ n, c.k = n + 3 := ⟨c.k-3, by omega⟩
+    rw [hn] at hu
+    exact fun hp => hu ⟨hp,fun _ e => nomatch e⟩
+  have ha := he.1
+  have eq : c.q = q := (S2795.Red.decodeBy_spec h).2
+  rw [eq,ht] at ha
+  exact hr.2 hm (.inr (.inl ⟨p,hu,ha,.inl ⟨c,h,ht,hk⟩⟩))
+
+theorem regular_zero_false (hc : SignedConsistent sd sw)
+    (hm : J8.mergeFrameR1 q = none) (hr : J8.regular w (sd,sw,q,y))
+    {f : WotsLeaf} {n : Nat} {a b : Node} (h : wotsFrame q = some (f,n,a,b))
+    (h0 : f.l.val = 0) (he : EarlyMsg sw f q (a,b) w) : False := by
+  have hu : ¬ Pub sd sw f.sub := fun hp =>
+    Option.isSome_iff_ne_none.mp ((pub_sub hc f).mp hp) he.1
+  obtain ⟨p,hp⟩ : ∃ p, f.sub = .fts p := by
+    rw [WotsLeaf.sub,dif_pos h0]; exact ⟨_,rfl⟩
+  have ha := he.2
+  rw [hp] at hu ha
+  exact hr.2 hm (.inr (.inl ⟨p,hu,ha,.inr ⟨f,n,a,b,h,hp⟩⟩))
 
 end ShrincsGolfCandidate.S2769.Red

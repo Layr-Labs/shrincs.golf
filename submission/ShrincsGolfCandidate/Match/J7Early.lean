@@ -30,7 +30,6 @@ namespace ShrincsGolfCandidate.J7
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open Bgs4.Ext2899.R97 Bgs4.Ext2899.EarlyTail S2795.Cost
 open S2769.SaltCore S2769 S2769.Scheme S2769.Red
-open PkJ (PEnv dK decPrm penv failLaw_penv isKey_penv failsOf)
 open S2769.Security (covL covL_mono ofQ ofQ_add ofQ_mul ofQ_nat ofQ_mono tableFacts fireFact numbers)
 open KeyW.Security (thE ofQ_pow ofQ_pow_inv twoTier_avg alive_tail cap_ratio_le_w)
 open J3 (EarlyException)
@@ -376,23 +375,26 @@ theorem earlyKey_le_cap_weak {S : Finset HTPos} {P : Prm Salt GoodDigest}
             θ.1⁻¹ * ofQ (m2Cap92 cap))) := by ring
 
 /-- Explicit `penv`-averaged bound on `EarlyException` for any cap `cap : ℕ`, any `Q ≤ 2 ^ 127`,
-any domain `D`, and any environment-indexed R97 adversary family `A`. -/
-theorem earlyMean_le_cap (adv : Adversary Sizes69) (Q cap : ℕ) (hQ : Q ≤ 2 ^ 127)
-    (D : Finset Query) (A : PEnv → Adv Salt Message GoodDigest) :
-    expectedValue (penv D adv) (fun e =>
-      expectedValue (sampleList e.P.dist ShrincsGolf.LIFETIME) (fun b =>
-        expectedValue (sampleList e.P.dist cap) (fun er =>
-          Pr[fun s => EarlyException covL b er s.core | run e.P (A e) Q ShrincsGolf.LIFETIME (initSt b er)]))) ≤
+any key distribution satisfying the two laws, and any environment-indexed R97 adversary family `A`. -/
+theorem earlyMean_le_cap {Env : Type} (σ : ProbComp Env)
+    (fails : Env → Set (Fin 4 × Nat)) (P : Env → Prm Salt GoodDigest)
+    (hF : S2769.Security.FailLaw σ fails) (hP : ∀ e, S2769.Security.IsKey (S2769.Security.alive (fails e)) (P e))
+    (Q cap : ℕ) (hQ : Q ≤ 2 ^ 127)
+    (A : Env → Adv Salt Message GoodDigest) :
+    expectedValue σ (fun e =>
+      expectedValue (sampleList (P e).dist ShrincsGolf.LIFETIME) (fun b =>
+        expectedValue (sampleList (P e).dist cap) (fun er =>
+          Pr[fun s => EarlyException covL b er s.core | run (P e) (A e) Q ShrincsGolf.LIFETIME (initSt b er)]))) ≤
       (1 + 5 * ofQ (1 / 2 ^ 24)) * earlyStrongCap cap Q + ofQ (1 / 2 ^ 160) := by
-  obtain ⟨hts, htw⟩ := alive_tail (penv D adv) (fun e => failsOf (wordsOf e.w.sr e.raw)) (failLaw_penv D adv)
-  have havg := twoTier_avg (penv D adv)
-    (fun e => expectedValue (sampleList e.P.dist ShrincsGolf.LIFETIME) (fun b =>
-      expectedValue (sampleList e.P.dist cap) (fun er =>
-        Pr[fun s => EarlyException covL b er s.core | run e.P (A e) Q ShrincsGolf.LIFETIME (initSt b er)])))
-    (fun e => KeyW.wgt (KeyW.Security.alive (failsOf (wordsOf e.w.sr e.raw))))
+  obtain ⟨hts, htw⟩ := alive_tail σ fails hF
+  have havg := twoTier_avg σ
+    (fun e => expectedValue (sampleList (P e).dist ShrincsGolf.LIFETIME) (fun b =>
+      expectedValue (sampleList (P e).dist cap) (fun er =>
+        Pr[fun s => EarlyException covL b er s.core | run (P e) (A e) Q ShrincsGolf.LIFETIME (initSt b er)])))
+    (fun e => KeyW.wgt (KeyW.Security.alive (fails e)))
     (β := earlyStrongCap cap Q) (k := 5) (b := 1)
-    (fun e hM => earlyKey_le_cap_strong (isKey_penv e) hM (A e) hQ cap)
-    (fun e hW => earlyKey_le_cap_weak (isKey_penv e) hW (A e) hQ cap)
+    (fun e hM => earlyKey_le_cap_strong (hP e) hM (A e) hQ cap)
+    (fun e hW => earlyKey_le_cap_weak (hP e) hW (A e) hQ cap)
     (fun e => SpikeJ.ev_le_const _ fun _ => SpikeJ.ev_le_const _ fun _ => probEvent_le_one)
     hts htw
   simpa only [one_mul] using havg

@@ -1,44 +1,45 @@
-import ShrincsGolfCandidate.Match.J3Lazy
-import ShrincsGolfCandidate.Match.SpikeJReal
-import ShrincsGolfCandidate.Match.RedPkJBill
+import ShrincsGolfCandidate.Match.J3Obstruction
 import ShrincsGolfCandidate.Match.J3Hazard
 
-section E1J3Player
-
+/-! The projected player is valid for any disclosure rule. Its calls
+are fresh even off the support of the signing experiment. -/
 namespace ShrincsGolfCandidate.J3
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open Bgs4.Ext2899.R97 S2795.Eager S2795.Cost
 open S2769.SaltCore S2769 S2769.Scheme S2769.Red
-open S2769.Red.PkJ (FibTab FSpec player callT record_hMsg signDone_checks)
 open S2795.Security.Proj (Tape coinOf)
-open SpikeJ.Real (memo memo_none memo_some)
+open J8.Shared (Opening checkMemo checkMemo_none checkMemo_some signDone_checks gameWith)
 open scoped ENNReal
 
-abbrev Player := AdvY Salt Message GoodDigest Query
+variable (ans : Opening)
 
-variable (w : Plant) (raw : CtrTab) (fib : FibTab) (tp : Tape)
-variable (flag : DetSt → Query → BitVec 256 → Bool) (price : DetSt → Query → ℝ≥0∞)
+section
+variable (w : Plant) (raw : CtrTab)
 
-/-- An open answer takes precedence over a previously recorded one. Only a miss reads the table. -/
-noncomputable def hashY (st : DetSt) (q : Query) (next : BitVec 256 → DetSt → Player) : Player :=
-  match hMsgFrameM q with
-  | some (r, m) => .hq (ofR r) m fun o =>
-    let y := fib ((r,m),o)
-    next y (st.record (wordsOf w.sr raw) q y)
-  | none => match openAns w raw st.sd (st.sw (wordsOf w.sr raw)) q with
-    | some a => .other (next a st)
-    | none => match memo st q with
-      | some a => .other (next a st)
-      | none => .call q (flag st q) (price st q) fun y => next y (st.record (wordsOf w.sr raw) q y)
+noncomputable def callT (H : Hash) (st : DetSt) (q : Query) : BitVec 256 × DetSt :=
+  match ans w raw st.sd (st.sw (wordsOf w.vals w.sr raw)) q with
+  | some a => (a, st)
+  | none => (H q, st.record (wordsOf w.vals w.sr raw) q (H q))
 
-noncomputable def playerY {α : Type} : OracleComp FSpec α → ℕ → DetSt → Player :=
+/-- **The forger in the digest game.** -/
+noncomputable def player (g : Hash) (fib : FibTab) (tp : Tape) {α : Type} : OracleComp FSpec α → ℕ → DetSt → Adv Salt Message GoodDigest :=
   OracleComp.construct (fun _ _ _ => .done) fun q _ next i st =>
     match q, next with
     | .inl (.inl n), next => next (coinOf tp i n) (i + 1) st
-    | .inl (.inr q), next => hashY w raw fib flag price st q fun y => next y i
-    | .inr m, next => .sign m fun o =>
-      let a := signDone w raw st m (o.map fun y => (toR y.1, y.2))
-      next a.1 i a.2
+    | .inl (.inr q), next => match hMsgFrameM q with
+      | some (r, m) => .hq (ofR r) m fun o => next (fib ((r, m), o)) i (st.record (wordsOf w.vals w.sr raw) q (fib ((r, m), o)))
+      | none => .other (next (callT ans w raw g st q).1 i (callT ans w raw g st q).2)
+    | .inr m, next => .sign m fun o => next (signDone w raw st m (o.map fun y => (toR y.1, y.2))).1 i (signDone w raw st m (o.map fun y => (toR y.1, y.2))).2
+
+end
+
+theorem record_hMsg (W : CWords) (st : DetSt) {q : Query} {r : MRVal} {m : Message} (h : hMsgFrameM q = some (r, m)) (y : BitVec 256) :
+    st.record W q y = { st with msgs := (r, m, y) :: st.msgs } := by unfold DetSt.record; rw [h]
+
+section
+variable (w : Plant) (raw : CtrTab) (fib : FibTab) (tp : Tape)
+variable (flag : DetSt → Query → BitVec 256 → Bool) (price : DetSt → Query → ℝ≥0∞)
 
 def Agrees (g : Hash) (st : DetSt) : Prop := ∀ ch ∈ st.checks, g ch.2.2.1 = ch.2.2.2
 
@@ -56,8 +57,8 @@ theorem agrees_record (g : Hash) (st : DetSt) (h : Agrees g st) (W : CWords) (q 
       · exact h _ hc
 
 theorem player_eq (g : Hash) {α : Type} (p : OracleComp FSpec α) :
-    ∀ i st, Agrees g st → player w raw g fib tp p i st =
-      toAdv g (playerY w raw fib tp flag price p i st) := by
+    ∀ i st, Agrees g st → player ans w raw g fib tp p i st =
+      toAdv g (playerY ans w raw fib tp flag price p i st) := by
   classical
   induction p using OracleComp.inductionOn with
   | pure a => intros; rfl
@@ -66,10 +67,10 @@ theorem player_eq (g : Hash) {α : Type} (p : OracleComp FSpec α) :
     rcases q with (n | q) | m
     · exact ih _ (i+1) st agree
     · change (match hMsgFrameM q with
-          | some (r,m) => .hq (ofR r) m fun o => player w raw g fib tp (k (fib ((r,m),o))) i
-              (st.record (wordsOf w.sr raw) q (fib ((r,m),o)))
-          | none => .other (player w raw g fib tp (k (callT w raw g st q).1) i (callT w raw g st q).2)) =
-        toAdv g (hashY w raw fib flag price st q (fun y => playerY w raw fib tp flag price (k y) i))
+          | some (r,m) => .hq (ofR r) m fun o => player ans w raw g fib tp (k (fib ((r,m),o))) i
+              (st.record (wordsOf w.vals w.sr raw) q (fib ((r,m),o)))
+          | none => .other (player ans w raw g fib tp (k (callT ans w raw g st q).1) i (callT ans w raw g st q).2)) =
+        toAdv g (hashY ans w raw fib flag price st q (fun y => playerY ans w raw fib tp flag price (k y) i))
       unfold hashY
       cases hd : hMsgFrameM q with
       | some a =>
@@ -80,15 +81,15 @@ theorem player_eq (g : Hash) {α : Type} (p : OracleComp FSpec α) :
       | none =>
         dsimp only
         unfold callT
-        cases ho : openAns w raw st.sd (st.sw (wordsOf w.sr raw)) q with
+        cases ho : ans w raw st.sd (st.sw (wordsOf w.vals w.sr raw)) q with
         | some a => exact congrArg _ (ih a i st agree)
         | none =>
-          cases hm : memo st q with
+          cases hm : checkMemo st q with
           | none => exact congrArg _ (ih (g q) i _ (agrees_record g st agree _ q))
           | some y =>
-            obtain ⟨ch,hc,hq,hy⟩ := memo_some hm
+            obtain ⟨ch,hc,hq,hy⟩ := checkMemo_some hm
             have eq : g q = y := hq ▸ hy ▸ agree ch hc
-            have old : st.record (wordsOf w.sr raw) q (g q) = st := by
+            have old : st.record (wordsOf w.vals w.sr raw) q (g q) = st := by
               unfold DetSt.record; rw [hd]; exact if_pos ⟨ch,hc,hq⟩
             dsimp only; rw [old,eq]; exact congrArg _ (ih y i st agree)
     · apply congrArg (Bgs4.Ext2899.R97.Adv.sign m)
@@ -99,24 +100,11 @@ theorem player_eq (g : Hash) {α : Type} (p : OracleComp FSpec α) :
       rwa [signDone_checks w raw st m _] at hc
 
 theorem player_eq_empty (g : Hash) {α : Type} (p : OracleComp FSpec α) :
-    player w raw g fib tp p 0 ⟨[], [], []⟩ =
-      toAdv g (playerY w raw fib tp flag price p 0 ⟨[], [], []⟩) :=
-  player_eq w raw fib tp flag price g p 0 _ (fun _ hc => nomatch hc)
+    player ans w raw g fib tp p 0 ⟨[], [], []⟩ =
+      toAdv g (playerY ans w raw fib tp flag price p 0 ⟨[], [], []⟩) :=
+  player_eq ans w raw fib tp flag price g p 0 _ (fun _ hc => nomatch hc)
 
-end ShrincsGolfCandidate.J3
-
-end E1J3Player
-
-section E1J3Fresh
-
-namespace ShrincsGolfCandidate.J3
-
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
-open S2769.SaltCore S2769 S2769.Scheme S2769.Red
-open S2769.Red.PkJ (FibTab FSpec signDone_checks record_hMsg prog exists_domain)
-open S2795.Security.Proj (Tape coinOf exists_union)
-open SpikeJ.Real (memo memo_none)
-open scoped ENNReal
+end
 
 /-- All direct hash queries in the forger and verifier, including all answer branches. -/
 noncomputable def points {α : Type} : OracleComp FSpec α → Finset Query := by
@@ -136,8 +124,8 @@ variable (flag : DetSt → Query → BitVec 256 → Bool) (price : DetSt → Que
 set_option maxRecDepth 8192 in
 theorem playerY_valid {α : Type} (p : OracleComp FSpec α) :
     ∀ i st S domain, Recorded S st → points p ⊆ domain →
-      Fresh S (playerY w raw fib tp flag price p i st) ∧
-        Inside domain (playerY w raw fib tp flag price p i st) := by
+      Fresh S (playerY ans w raw fib tp flag price p i st) ∧
+        Inside domain (playerY ans w raw fib tp flag price p i st) := by
   classical
   induction p using OracleComp.inductionOn with
   | pure a => intros; exact ⟨trivial,trivial⟩
@@ -150,23 +138,23 @@ theorem playerY_valid {α : Type} (p : OracleComp FSpec α) :
       obtain ⟨hq, hrest⟩ := Finset.insert_subset_iff.mp hD
       have sub (x) : points (k x) ⊆ domain :=
         (Finset.subset_biUnion_of_mem (fun x => points (k x)) (Finset.mem_univ x)).trans hrest
-      change Fresh S (hashY w raw fib flag price st q (fun y => playerY w raw fib tp flag price (k y) i)) ∧ Inside domain (hashY w raw fib flag price st q (fun y => playerY w raw fib tp flag price (k y) i))
+      change Fresh S (hashY ans w raw fib flag price st q (fun y => playerY ans w raw fib tp flag price (k y) i)) ∧ Inside domain (hashY ans w raw fib flag price st q (fun y => playerY ans w raw fib tp flag price (k y) i))
       unfold hashY
       cases hd : hMsgFrameM q with
       | some a =>
         obtain ⟨r,m⟩ := a
         have good (o : Option GoodDigest) := ih (fib ((r,m),o)) i
-          (st.record (wordsOf w.sr raw) q (fib ((r,m),o))) S domain (by rw [record_hMsg _ st hd]; exact hS) (sub _)
+          (st.record (wordsOf w.vals w.sr raw) q (fib ((r,m),o))) S domain (by rw [record_hMsg _ st hd]; exact hS) (sub _)
         exact ⟨fun o => (good o).1,fun o => (good o).2⟩
       | none =>
-        cases openAns w raw st.sd (st.sw (wordsOf w.sr raw)) q with
+        cases ans w raw st.sd (st.sw (wordsOf w.vals w.sr raw)) q with
         | some a => exact ih a i st S domain hS (sub _)
         | none =>
-          cases hm : memo st q with
+          cases hm : checkMemo st q with
           | some y => exact ih y i st S domain hS (sub _)
           | none =>
-            have hn := memo_none hm
-            have recorded (y) : Recorded (insert q S) (st.record (wordsOf w.sr raw) q y) := by
+            have hn := checkMemo_none hm
+            have recorded (y) : Recorded (insert q S) (st.record (wordsOf w.vals w.sr raw) q y) := by
               intro x hx
               unfold DetSt.record
               rw [hd]; simp only [if_neg hn]
@@ -185,36 +173,36 @@ theorem playerY_valid {α : Type} (p : OracleComp FSpec α) :
         ((Finset.subset_biUnion_of_mem (fun x => points (k x)) (Finset.mem_univ _)).trans hD)
       exact ⟨fun o => (good o).1, fun o => (good o).2⟩
 
+
+private theorem exists_union {X : Type} [Finite X] (f : X → Finset Query) : ∃ D : Finset Query, ∀ x, f x ⊆ D := by
+  classical
+  let _ : Fintype X := Fintype.ofFinite _
+  exact ⟨Finset.univ.biUnion f, fun x => Finset.subset_biUnion_of_mem f (Finset.mem_univ x)⟩
+
+theorem exists_domain (Q : ℕ) (adv : Adversary Sizes69) :
+    ∃ D : Finset Query, ∀ w pm raw, S2795.Transfer.footprint (gameWith ans w pm raw Q adv) ⊆ D := by
+  have := finite_ctrTab
+  have := S2795.Red.finite_bitVec256
+  have : Finite Message := S2795.Red.finite_bitVec256
+  obtain ⟨D, h⟩ := exists_union fun x : Plant × MsgTab × CtrTab =>
+    S2795.Transfer.footprint (gameWith ans x.1 x.2.1 x.2.2 Q adv)
+  exact ⟨D, fun w pm raw => h (w, pm, raw)⟩
+
 /-- A common admissible domain for det_law and eager_lazy. Every branch of the projected
 player stays in it, including branches outside the support of the blind experiment. -/
 theorem exists_player_domain (adv : Adversary Sizes69) (Q : ℕ) :
-    ∃ domain : Finset Query, (∀ w pm raw, S2795.Transfer.footprint (detGame w pm raw Q adv) ⊆ domain) ∧
+    ∃ domain : Finset Query, (∀ w pm raw, S2795.Transfer.footprint (gameWith ans w pm raw Q adv) ⊆ domain) ∧
       ∀ w raw fib tp flag price,
-        Fresh ∅ (playerY w raw fib tp flag price (prog adv w) 0 ⟨[],[],[]⟩) ∧
-        Inside domain (playerY w raw fib tp flag price (prog adv w) 0 ⟨[],[],[]⟩) := by
+        Fresh ∅ (playerY ans w raw fib tp flag price (withVerify adv w.pk) 0 ⟨[],[],[]⟩) ∧
+        Inside domain (playerY ans w raw fib tp flag price (withVerify adv w.pk) 0 ⟨[],[],[]⟩) := by
   classical
-  obtain ⟨d,hd⟩ := exists_domain Q adv
+  obtain ⟨d,hd⟩ := exists_domain ans Q adv
   have : Finite PublicKey := inferInstanceAs (Finite (BitVec 128))
   obtain ⟨u,hu⟩ := exists_union fun pk : PublicKey => points (withVerify adv pk)
   exact ⟨d ∪ u, fun w pm raw => (hd w pm raw).trans Finset.subset_union_left,
-    fun w raw fib tp flag price => playerY_valid w raw fib tp flag price _ 0 _ ∅ _ (by simp [Recorded])
+    fun w raw fib tp flag price => playerY_valid ans w raw fib tp flag price _ 0 _ ∅ _ (by simp [Recorded])
       ((hu _).trans Finset.subset_union_right)⟩
 
-end ShrincsGolfCandidate.J3
-
-end E1J3Fresh
-
-section E1J3Flags
-
-namespace ShrincsGolfCandidate.J3
-
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
-open Bgs4.Ext2899.R97 S2795.Eager
-open S2769.SaltCore S2769 S2769.Scheme S2769.Red
-open S2769.Red.PkJ (FibTab DigTab player FSpec runV dK decPrm callT lock record_hMsg)
-open S2795.Security.Proj (Tape coinOf)
-open SpikeJ.Real (memo memo_none memo_some)
-open scoped ENNReal
 
 /-- Pre-limit the original budget and keep one observable other step per flagged table call.
 The existing joint law for the core and the other count then transports the flags. -/
@@ -268,112 +256,8 @@ theorem marked_core (t : K → BitVec 256) (A : AdvY G M D K) :
         | zero => rfl
         | succ l => exact ih _ n fuel l _ (by omega)
 
-variable (w : Plant) (pm : MsgTab) (raw : CtrTab) (fib : FibTab) (tp : Tape)
-
-/-- An auditable family of terminal events on the recorded checks. A flag is evaluated exactly
-when the new check is consed; signs, digest calls and repeated queries preserve the list. -/
-noncomputable def checkFlag (B : List Check → Prop) (st : DetSt) (q : Query) (y : BitVec 256) : Bool := by
-  classical exact decide (¬ B st.checks ∧ B ((st.sd, st.sw (wordsOf w.sr raw), q, y) :: st.checks))
-
-abbrev noPrice : DetSt → Query → ℝ≥0∞ := fun _ _ => 0
-
-def struckChecks (xs : List Check) := (∃ ch ∈ xs, ch.bad (wordsOf w.sr raw).words w) ∨ RepHit w xs
-
-/-- An empty history contains no struck check. -/
-theorem struck_nil : ¬ struckChecks w raw [] := by simp [struckChecks,RepHit]
-
-variable {H g : Hash} {V : DigTab}
-variable (digest : ∀ r m, dK w raw (H (S2795.Wire.wireHMsg (widen r) m)) = V (ofR r,m))
-variable (fiber : ∀ r m, H (S2795.Wire.wireHMsg (widen r) m) = fib ((r,m), V (ofR r,m)))
-variable (other : ∀ q, hMsgFrameM q = none → H q = g q)
-
-include digest fiber other
-
-theorem checks_flagged (B : List Check → Prop) {α : Type} (p : OracleComp FSpec α) :
-    ∀ i n l st c fuel, n ≤ fuel → Agrees g st → PkJ.J w pm raw V st c →
-      B (runV w pm raw H tp p i n l st).checks →
-      B st.checks ∨ 0 < (erun (decPrm (dK w raw)) (PkJ.r0Of pm) V
-        (marked g (playerY w raw fib tp (checkFlag w raw B) noPrice p i st) n) fuel l c).2 := by
-  classical
-  induction p using OracleComp.inductionOn with
-  | pure a => intros; exact .inl ‹_›
-  | query_bind q k ih =>
-    intro i n l st c fuel hf agree j bad
-    rcases q with (a | q) | m
-    · exact ih (coinOf tp i a) _ n l st c fuel hf agree j bad
-    · cases n with
-      | zero => exact .inl bad
-      | succ n =>
-        cases fuel with
-        | zero => omega
-        | succ fuel =>
-          let tail := fun y => playerY w raw fib tp (checkFlag w raw B) noPrice (k y) i
-          change B st.checks ∨ 0 < (erun _ _ _ (marked g (hashY w raw fib (checkFlag w raw B) noPrice st q tail) (n+1)) (fuel+1) l c).2
-          change B (runV _ _ _ _ _ (k (callT w raw H st q).1) i n l (callT w raw H st q).2).checks at bad
-          unfold hashY
-          cases hd : hMsgFrameM q with
-          | some a =>
-            obtain ⟨r,m⟩ := a
-            have yEq : H q = fib ((r,m), V (ofR r,m)) := by rw [wireHMsg_of_hMsgFrameM hd]; exact fiber r m
-            have hcall : callT w raw H st q = (H q, {st with msgs := (r,m,H q) :: st.msgs}) := by
-              unfold callT; rw [PkJ.openAns_hMsg hd,record_hMsg _ st hd]
-            obtain ⟨ha,hj⟩ := j.hash r m (H q) (by rw [wireHMsg_of_hMsgFrameM hd]; exact digest r m)
-            rw [hcall] at bad
-            simp only [marked,erun,ha,tail,← yEq,record_hMsg _ st hd]
-            exact ih _ i n l {st with msgs := (r,m,H q) :: st.msgs} _ fuel (by omega) agree hj bad
-          | none =>
-            have eq := other q hd
-            unfold callT at bad
-            cases ho : openAns w raw st.sd (st.sw (wordsOf w.sr raw)) q with
-            | some a =>
-              rw [ho] at bad
-              exact ih a i n l st c (fuel+1) (by omega) agree j bad
-            | none =>
-              rw [ho,eq] at bad
-              cases hm : memo st q with
-              | some y =>
-                obtain ⟨ch,hc,hq,hy⟩ := memo_some hm
-                have gy : g q = y := hq ▸ hy ▸ agree ch hc
-                have old : st.record (wordsOf w.sr raw) q (g q) = st := by
-                  unfold DetSt.record; rw [hd]; exact if_pos ⟨ch,hc,hq⟩
-                dsimp only at bad; rw [old,gy] at bad
-                exact ih y i n l st c (fuel+1) (by omega) agree j bad
-              | none =>
-                have newList : st.record (wordsOf w.sr raw) q (g q) =
-                    {st with checks := (st.sd,st.sw (wordsOf w.sr raw),q,g q) :: st.checks} := by
-                  unfold DetSt.record; rw [hd]; exact if_neg (memo_none hm)
-                let st' := st.record (wordsOf w.sr raw) q (g q)
-                have hj : PkJ.J w pm raw V st' c := by rw [show st' = _ from newList]; exact ⟨j.tinv,j.msgs,j.signed,j.sigs⟩
-                simp only [marked]
-                split
-                · exact .inr (Nat.zero_lt_succ _)
-                · rename_i hn
-                  by_cases prev : B st.checks
-                  · exact .inl prev
-                  have nb : ¬ B st'.checks := by simpa [st',newList,checkFlag,prev] using hn
-                  exact .inr ((ih _ i n l st' c (fuel+1) (by omega) (agrees_record g st agree _ q) hj bad).resolve_left nb)
-    · cases n with
-      | zero => exact .inl bad
-      | succ n => cases l with
-        | zero => exact .inl bad
-        | succ l =>
-          cases fuel with
-          | zero => omega
-          | succ fuel =>
-            obtain ⟨he,hj⟩ := j.sign digest m
-            let o := esignLookup V m (etouch (decPrm (dK w raw)) m (PkJ.r0Of pm) V c)
-            let a := signDone w raw st m (o.1.map fun y => (toR y.1,y.2))
-            have he' : a = PkJ.signV w pm raw H st m := he
-            have eq := PkJ.signV_checks w pm raw H st m
-            have h := ih (PkJ.signV w pm raw H st m).1 i n l _ o.2 fuel (by omega)
-              (show Agrees g (PkJ.signV w pm raw H st m).2 by intro ch hc; exact agree _ (eq ▸ hc)) hj bad
-            rw [eq] at h
-            change B st.checks ∨ 0 < (erun _ _ _ (marked g (playerY _ _ _ _ _ _ (k a.1) i a.2) n) fuel l o.2).2
-            rw [he']; exact h
 
 end ShrincsGolfCandidate.J3
-
-end E1J3Flags
 
 section E1J3Observe
 
@@ -508,75 +392,6 @@ end ShrincsGolfCandidate.J3
 
 end E1J3Observe
 
-section E1J3Projection
-
-namespace ShrincsGolfCandidate.J3
-
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
-open Bgs4.Ext2899.R97 S2795.Eager S2795.Cost
-open S2769.SaltCore S2769 S2769.Scheme S2769.Red
-open PkJ (FibTab DigTab PEnv FSpec runV dK decPrm callT lock record_hMsg prog det_law game_law
-  penv SF ST cb mergeH mergeH_hMsg mergeH_other dec_fib)
-open S2795.Security.Proj (Tape TS)
-open S2795.Budgets (extend tableDraw)
-open S2769.Security (covL)
-open scoped ENNReal
-
-noncomputable abbrev realPlayer (B : Plant → CtrTab → List Check → Prop)
-    (adv : Adversary Sizes69) (w : Plant) (raw : CtrTab) (fib : FibTab) (tp : Tape) :=
-  playerY w raw fib tp (checkFlag w raw (B w raw)) noPrice (prog adv w) 0 ⟨[],[],[]⟩
-
-noncomputable def coreWin (z : Core Salt Message GoodDigest × ℕ) := ind (0 < z.2 ∨ detBadH covL z.1)
-
-/-- Count the newly struck checks using the existing game law. The same final core witnesses
-the hidden win. This joint event charges their union only once. -/
-theorem projection_marks (B : Plant → CtrTab → List Check → Prop) (empty : ∀ w raw, ¬ B w raw [])
-    (adv : Adversary Sizes69) (Q : ℕ) (D : Finset Query)
-    (domain : ∀ w pm raw, S2795.Transfer.footprint (detGame w pm raw Q adv) ⊆ D) :
-    Pr[fun x => B x.1 x.2.1 x.2.2.checks ∨ HWin x.1 x.2.1 x.2.2 | detExp Q adv] ≤
-      expectedValue (penv D adv) fun e => expectedValue (detGameO e.P
-        (marked e.g (realPlayer B adv e.w e.raw e.fib e.tp) Q) Q ShrincsGolf.LIFETIME) coreWin := by
-  classical
-  rw [probEvent_eq_ev_ind]
-  unfold detExp penv
-  simp only [expectedValue_bind,expectedValue_pure]
-  apply expectedValue_mono; intro w
-  rw [ev_swap]
-  apply expectedValue_mono; intro raw
-  simp only [fun pm => det_law w pm raw Q adv D (domain w pm raw)]
-  rw [ev_swap]
-  apply expectedValue_mono; intro g
-  rw [ev_swap]
-  apply expectedValue_mono_of_support; intro fib hf
-  let A (tp) := realPlayer B adv w raw fib tp
-  have invariant : ∀ c v n, coreWin ({c with otherBad := v},n) = coreWin (c,n) := fun _ _ _ => rfl
-  simp only [PkJ.PEnv.P,game_law _ _ _ _ coreWin invariant]
-  simp only [ev_swap (ST (dK w raw)) (TS _)]
-  rw [ev_swap]
-  apply expectedValue_mono; intro tp
-  apply expectedValue_mono; intro pm
-  apply expectedValue_mono_of_support; intro T ht
-  let g' := extend D ∅ g
-  let H := mergeH g' fib T
-  have fiber := mergeH_hMsg g' fib T
-  have digest : ∀ r m, dK w raw (H (S2795.Wire.wireHMsg (widen r) m)) = T (ofR r,m) := by
-    intro r m; rw [show H _ = _ from fiber r m]; exact dec_fib _ hf ht r m
-  have other : ∀ q, hMsgFrameM q = none → H q = g' q := fun _ h => mergeH_other _ _ _ h
-  have j := (lock (pm := pm) tp digest fiber other (prog adv w) 0 Q ShrincsGolf.LIFETIME ⟨[],[],[]⟩ emptyCore PkJ.J.empty).1
-  apply S2795.Security.Proj.ind_mono
-  rintro (hb | hw)
-  · exact .inl ((checks_flagged w pm raw fib tp digest fiber other (B w raw) (prog adv w)
-      0 Q ShrincsGolf.LIFETIME ⟨[],[],[]⟩ emptyCore Q le_rfl (fun _ hc => nomatch hc) PkJ.J.empty hb).resolve_left (empty w raw))
-  · right
-    change detBadH covL (erun _ _ T (marked g' (A tp) Q) Q ShrincsGolf.LIFETIME emptyCore).1
-    rw [marked_core _ _ _ _ _ Q Q ShrincsGolf.LIFETIME emptyCore le_rfl]
-    have eq := player_eq_empty w raw fib tp (checkFlag w raw (B w raw)) noPrice g' (prog adv w)
-    exact (show PkJ.J w pm raw T _ _ from j).win hw |> (fun h => eq ▸ h)
-
-end ShrincsGolfCandidate.J3
-
-end E1J3Projection
-
 section E1J3Rates
 
 namespace ShrincsGolfCandidate.J3
@@ -584,10 +399,9 @@ namespace ShrincsGolfCandidate.J3
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open Bgs4.Ext2899.R97 S2795.Cost
 open S2769.SaltCore S2769 S2769.Scheme S2769.Red
-open PkJ (FibTab FSpec dK decPrm)
+open J8.Shared (Opening checkMemo)
 open S2795.Security.Proj (Tape coinOf)
 open SpikeJ (Good play)
-open SpikeJ.Real (memo)
 open scoped ENNReal
 
 variable {G M D K : Type} [DecidableEq G] [DecidableEq M]
@@ -623,28 +437,27 @@ theorem lazy_good (P : Prm G D) (flag : St G M D → St G M D → Bool) (h : ℝ
     have const (y : BitVec 256) := ev_const (otherStep P s) (if event y then 1 else 0)
     simpa only [const] using hr
 
-/-- Only new, closed, non-digest queries require a fresh-answer bound. -/
-def TableRate (w : Plant) (raw : CtrTab) (B : List Check → Prop) (h : ℝ≥0∞) : Prop :=
-  ∀ st q, hMsgFrameM q = none → openAns w raw st.sd (st.sw (wordsOf w.sr raw)) q = none → memo st q = none →
-    Pr[fun y => checkFlag w raw B st q y = true | ($ᵗ BitVec 256)] ≤ h
+
+abbrev noPrice : DetSt → Query → ℝ≥0∞ := fun _ _ => 0
+variable (ans : Opening)
 
 theorem playerY_rate (w : Plant) (raw : CtrTab) (fib : FibTab) (tp : Tape) (B : List Check → Prop)
-    (h : ℝ≥0∞) (rate : TableRate w raw B h) {α : Type} (p : OracleComp FSpec α) :
-    ∀ i st, CallRate h (playerY w raw fib tp (checkFlag w raw B) noPrice p i st) := by
+    (h : ℝ≥0∞) (rate : TableRate ans w raw B h) {α : Type} (p : OracleComp FSpec α) :
+    ∀ i st, CallRate h (playerY ans w raw fib tp (checkFlag w raw B) noPrice p i st) := by
   induction p using OracleComp.inductionOn with
   | pure a => intros; trivial
   | query_bind q k ih =>
     intro i st; rcases q with (a | q) | m
     · exact ih _ (i+1) st
-    · change CallRate h (hashY w raw fib (checkFlag w raw B) noPrice st q (fun y => playerY w raw fib tp _ _ (k y) i))
+    · change CallRate h (hashY ans w raw fib (checkFlag w raw B) noPrice st q (fun y => playerY ans w raw fib tp _ _ (k y) i))
       unfold hashY
       cases hd : hMsgFrameM q with
       | some a => obtain ⟨r,m⟩ := a; exact fun _ => ih _ i _
       | none =>
-        cases ho : openAns w raw st.sd (st.sw (wordsOf w.sr raw)) q with
+        cases ho : ans w raw st.sd (st.sw (wordsOf w.vals w.sr raw)) q with
         | some a => exact ih a i st
         | none =>
-          cases hm : memo st q with
+          cases hm : checkMemo st q with
           | some y => exact ih y i st
           | none => exact ⟨rfl,rate st q hd ho hm,fun y => ih y i _⟩
     · exact fun o => ih _ i _
@@ -670,225 +483,3 @@ theorem lazy_won_le (P : Prm G D) (flag : St G M D → St G M D → Bool) (h : �
 end ShrincsGolfCandidate.J3
 
 end E1J3Rates
-
-section E1J3Blind
-
-namespace ShrincsGolfCandidate.J3
-
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
-open Bgs4.Ext2899.R97 S2795.Cost
-open S2769.SaltCore S2769 S2769.Scheme S2769.Red
-open PkJ (dK decPrm)
-open S2769.Security (covL covL_mono)
-open scoped ENNReal
-
-abbrev CCore := Core Salt Message GoodDigest
-abbrev CState := St Salt Message GoodDigest
-
-theorem skip_dec (dec : BitVec 256 → Option GoodDigest) (s : CState) : otherStep (decPrm dec) s = pure s := by
-  simp [otherStep,decPrm]
-
-/-- Classify a hidden win on supported runs, preserving the simultaneous other-count flag. -/
-theorem blind_marks (dec : BitVec 256 → Option GoodDigest) (A : Player) (g : Hash) (n l : ℕ)
-    (b e : List GoodDigest) (length : l ≤ b.length)
-    (seen R : CCore → Prop) (flag : CState → CState → Bool)
-    (empty : ¬ seen emptyCore)
-    (classify : ∀ s : CState, Observed covL b e s.core → seen s.core ∨ R s.core)
-    (hashDetect : ∀ r m s p, p ∈ support (hqStep (decPrm dec) r m s) →
-      ¬ seen s.core → seen p.2.core → flag s p.2 = true)
-    (signSame : ∀ m s p, p ∈ support (signStep (decPrm dec) m s) → seen p.2.core → seen s.core) :
-    expectedValue (runO (decPrm dec) (marked g A n) n l (initSt b e)) (fun p => coreWin (p.1.core,p.2)) ≤
-      expectedValue (SpikeJ.play (eagerTree (decPrm dec) flag g A l (initSt b e)) n) won +
-      expectedValue (runO (decPrm dec) (marked g A n) n l (initSt b e)) (fun p => ind (R p.1.core)) := by
-  let P := decPrm dec
-  let M := marked g A n
-  let s : CState := initSt b e
-  have cmp := marked_le_play P flag seen (skip_dec dec) hashDetect signSame g A n n l s le_rfl empty
-  refine le_trans ?_ (add_le_add cmp le_rfl)
-  rw [← expectedValue_add]
-  apply expectedValue_mono_of_support; intro p hp
-  have mem : p.1 ∈ support (run P M n l s) := by
-    rw [← runO_fst,mem_support_bind_iff]; exact ⟨p,hp,by simp⟩
-  obtain ⟨_,hi⟩ := run_inv P b e M n l s (inv_init b e l length) _ mem
-  change ind (0 < p.2 ∨ detBadH covL p.1.core) ≤ ind (0 < p.2 ∨ seen p.1.core) + ind (R p.1.core)
-  by_cases h : 0 < p.2 ∨ detBadH covL p.1.core
-  · rw [ind_of h]
-    rcases h with hit | bad
-    · rw [ind_of (Or.inl hit : 0 < p.2 ∨ seen p.1.core)]; exact le_self_add
-    · rcases classify p.1 (hidden_observed covL covL_mono hi bad) with yes | rest
-      · rw [ind_of (Or.inr yes : 0 < p.2 ∨ seen p.1.core)]; exact le_self_add
-      · rw [ind_of rest]; exact le_add_self
-  · rw [ind_of_not h]; exact zero_le
-
-/-- Which conditional hazard is charged to survival. With the tag-only hazard, the
-unsigned early and overflow probabilities are retained explicitly. -/
-inductive Accounting where
-  | tags
-  | allFlags
-
-def Accounting.seen (mode : Accounting) (b e : List GoodDigest) : CCore → Prop :=
-  match mode with
-  | .tags => HasTag covL (b ++ e)
-  | .allFlags => Observed covL b e
-
-def Accounting.residual (mode : Accounting) (b e : List GoodDigest) : CCore → Prop :=
-  match mode with
-  | .tags => EarlyException covL b e
-  | .allFlags => fun _ => False
-
-noncomputable def Accounting.flag (mode : Accounting) (b e : List GoodDigest) : CState → CState → Bool :=
-  match mode with
-  | .tags => tagFlag covL (b ++ e)
-  | .allFlags => fullFlag covL b e
-
-theorem blind_bill (mode : Accounting) (dec : BitVec 256 → Option GoodDigest) (A : Player)
-    (g : Hash) (n l : ℕ) (b e : List GoodDigest) (length : l ≤ b.length) :
-    expectedValue (runO (decPrm dec) (marked g A n) n l (initSt b e)) (fun p => coreWin (p.1.core,p.2)) ≤
-      expectedValue (SpikeJ.play (eagerTree (decPrm dec) (mode.flag b e) g A l (initSt b e)) n) won +
-      expectedValue (runO (decPrm dec) (marked g A n) n l (initSt b e)) (fun p => ind (mode.residual b e p.1.core)) := by
-  apply blind_marks dec A g n l b e length (mode.seen b e)
-  · cases mode <;> simp [Accounting.seen,Observed,HasTag,EarlyException,emptyCore]
-  · intro s hs; cases mode
-    · exact hs
-    · exact .inl hs
-  · cases mode
-    · exact hq_detects_tag _ _ _
-    · exact hq_detects_full _ _ _ _
-  · intro m s p hp
-    obtain ⟨ht,he⟩ := sign_logs _ m s p hp
-    cases mode <;> simp only [Accounting.seen,Observed,HasTag,EarlyException,ht,he,imp_self]
-
-end ShrincsGolfCandidate.J3
-
-end E1J3Blind
-
-section E1J3Bill
-
-namespace ShrincsGolfCandidate.J3
-
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
-open Bgs4.Ext2899.R97 S2795.Cost
-open S2769.SaltCore S2769 S2769.Scheme S2769.Red
-open PkJ (FibTab dK decPrm prog penv SF cb)
-open S2795.Security.Proj (Tape TS)
-open S2795.Budgets (extend tableDraw tableSampler)
-open S2769.Security (covL)
-open scoped ENNReal
-
-abbrev Bound := Plant → CtrTab → List GoodDigest → List GoodDigest → ℝ≥0∞
-abbrev CheckEvent := Plant → CtrTab → List Check → Prop
-
-structure Draws where
-  fib : FibTab
-  tp : Tape
-  base : List GoodDigest
-  early : List GoodDigest
-
-noncomputable def tapes (adv : Adversary Sizes69) (w : Plant) (raw : CtrTab) (N : ℕ) : ProbComp Draws := do
-  let P := decPrm (dK w raw)
-  let fib ← SF (dK w raw)
-  let tp ← TS (cb (prog adv w))
-  let b ← sampleList P.dist ShrincsGolf.LIFETIME
-  let e ← sampleList P.dist N
-  return ⟨fib,tp,b,e⟩
-
-noncomputable abbrev mean (adv : Adversary Sizes69) (N : ℕ) (F : Plant → CtrTab → Draws → ℝ≥0∞) :=
-  expectedValue ($ᵗ Plant) fun w => expectedValue ($ᵗ CtrTab) fun raw => expectedValue (tapes adv w raw N) (F w raw)
-
-noncomputable abbrev runMarks (B : CheckEvent) (adv : Adversary Sizes69) (Q : ℕ) (w : Plant) (raw : CtrTab)
-    (z : Draws) (g : Hash) :=
-  runO (decPrm (dK w raw)) (marked g (realPlayer B adv w raw z.fib z.tp) Q) Q ShrincsGolf.LIFETIME (initSt z.base z.early)
-
-/-- Count-preserving form of detGame_eq_blind, with independent tapes drawn before the answer table. -/
-theorem blind_average (B : CheckEvent) (adv : Adversary Sizes69) (Q N : ℕ) (D : Finset Query) :
-    (expectedValue (penv D adv) fun e => expectedValue (detGameO e.P
-      (marked e.g (realPlayer B adv e.w e.raw e.fib e.tp) Q) Q ShrincsGolf.LIFETIME) coreWin) =
-    mean adv N fun w raw z => expectedValue (tableDraw D) fun t =>
-      expectedValue (runMarks B adv Q w raw z (extend D ∅ t)) (fun p => coreWin (p.1.core,p.2)) := by
-  unfold penv mean
-  simp only [expectedValue_bind,expectedValue_pure,PkJ.PEnv.P]
-  congr 1; funext w; congr 1; funext raw
-  have law (A : Adv Salt Message GoodDigest) := ev_congr_S (detGameO_eq_blind (decPrm (dK w raw)) A Q ShrincsGolf.LIFETIME N) coreWin
-  rw [ev_swap (tapes adv w raw N) (tableDraw D)]
-  congr 1; funext t
-  unfold tapes
-  simp only [expectedValue_bind,expectedValue_pure,law,runMarks]
-
-theorem tape_lengths {adv : Adversary Sizes69} {w : Plant} {raw : CtrTab} {N : ℕ}
-    {z : Draws} (hz : z ∈ support (tapes adv w raw N)) :
-    z.base.length = ShrincsGolf.LIFETIME ∧ z.early.length = N := by
-  unfold tapes at hz
-  simp only [mem_support_bind_iff,support_pure,Set.mem_singleton_iff] at hz
-  obtain ⟨_,_,_,_,b,hb,e,he,rfl⟩ := hz
-  exact ⟨sampleList_length_of_mem _ _ b hb,sampleList_length_of_mem _ _ e he⟩
-
-/-- Only supported tapes and table misses need rate certificates. -/
-def Rates (mode : Accounting) (B : CheckEvent) (adv : Adversary Sizes69) (N : ℕ) (h : Bound) : Prop :=
-  ∀ w raw z, z ∈ support (tapes adv w raw N) →
-    TableRate w raw (B w raw) (h w raw z.base z.early) ∧
-    ∀ r m s, Pr[fun p => mode.flag z.base z.early s p.2 = true | hqStep (decPrm (dK w raw)) r m s] ≤ h w raw z.base z.early
-
-noncomputable def residualMean (mode : Accounting) (B : CheckEvent) (adv : Adversary Sizes69) (Q N : ℕ) (D : Finset Query) :=
-  mean adv N fun w raw z => expectedValue (tableDraw D) fun t =>
-    expectedValue (runMarks B adv Q w raw z (extend D ∅ t)) fun p => ind (mode.residual z.base z.early p.1.core)
-
-/-- Real detached experiment: choose whether early exceptions are charged to the hq hazard or
-carried as a separate probability. The cap-dependent hazard stays inside the tape expectation. -/
-theorem det_survival_bill (mode : Accounting) (B : CheckEvent) (empty : ∀ w raw, ¬ B w raw [])
-    (adv : Adversary Sizes69) (Q N : ℕ) (h : Bound) (rate : Rates mode B adv N h) :
-    ∃ D : Finset Query, (∀ w pm raw, S2795.Transfer.footprint (detGame w pm raw Q adv) ⊆ D) ∧
-      Pr[fun x => B x.1 x.2.1 x.2.2.checks ∨ HWin x.1 x.2.1 x.2.2 | detExp Q adv] ≤
-        (mean adv N fun w raw z => 1 - (1 - h w raw z.base z.early)^Q) + residualMean mode B adv Q N D := by
-  classical
-  obtain ⟨D,hD,valid⟩ := exists_player_domain adv Q
-  refine ⟨D,hD,(projection_marks B empty adv Q D hD).trans ?_⟩
-  rw [blind_average B adv Q N D]
-  unfold residualMean mean
-  rw [← expectedValue_add]
-  apply expectedValue_mono; intro w
-  rw [← expectedValue_add]
-  apply expectedValue_mono; intro raw
-  rw [← expectedValue_add]
-  apply expectedValue_mono_of_support; intro z hz
-  let A := realPlayer B adv w raw z.fib z.tp
-  let P := decPrm (dK w raw)
-  let f := mode.flag z.base z.early
-  let s : CState := initSt z.base z.early
-  let h0 := h w raw z.base z.early
-  have cmp (t : D → BitVec 256) := blind_bill mode (dK w raw) A (extend D ∅ t) Q ShrincsGolf.LIFETIME
-    z.base z.early (tape_lengths hz).1.ge
-  refine (expectedValue_mono (tableDraw D) cmp).trans ?_
-  rw [expectedValue_add]
-  apply add_le_add_left
-  let := tableSampler D
-  obtain ⟨hf,hi⟩ := valid w raw z.fib z.tp (checkFlag w raw (B w raw)) noPrice
-  change expectedValue ($ᵗ (D → BitVec 256)) (fun t => expectedValue (SpikeJ.play
-    (eagerTree P f (extend D ∅ t) A ShrincsGolf.LIFETIME s) Q) won) ≤ 1 - (1-h0)^Q
-  rw [eager_lazy P f D (extend D ∅) (SpikeJ.Real.extend_in D) (fun u v q hq => by simp [extend,hq])
-    A ∅ hf hi]
-  obtain ⟨tab,hq⟩ := rate w raw z hz
-  exact lazy_won_le P f h0 hq A (playerY_rate w raw z.fib z.tp _ _ tab _ 0 _) ShrincsGolf.LIFETIME Q s
-
-/-- Pure survival bill for the full union under a joint per-step hazard certificate. -/
-theorem real_det_survival (adv : Adversary Sizes69) (Q N : ℕ) (h : Bound)
-    (rate : Rates .allFlags struckChecks adv N h) :
-    Pr[fun x => Struck x.1 x.2.1 x.2.2 ∨ HWin x.1 x.2.1 x.2.2 | detExp Q adv] ≤
-      mean adv N fun w raw z => 1 - (1 - h w raw z.base z.early)^Q := by
-  obtain ⟨D,_,bound⟩ := det_survival_bill .allFlags struckChecks struck_nil adv Q N h rate
-  have zeroR : residualMean .allFlags struckChecks adv Q N D = 0 := by
-    simp [residualMean,Accounting.residual,mean,ind,ev_const]
-  rw [zeroR,add_zero] at bound; exact bound
-
-/-- Retain the original early terms while using exactly Ycov for the digest part. -/
-theorem real_tag_bill (B : CheckEvent) (empty : ∀ w raw, ¬ B w raw []) (adv : Adversary Sizes69)
-    (Q N : ℕ) (h : Bound) (table : ∀ w raw z, z ∈ support (tapes adv w raw N) → TableRate w raw (B w raw) (h w raw z.base z.early))
-    (digest : ∀ w raw z, z ∈ support (tapes adv w raw N) → Ycov (decPrm (dK w raw)) covL (z.base ++ z.early) ≤ h w raw z.base z.early) :
-    ∃ D : Finset Query, (∀ w pm raw, S2795.Transfer.footprint (detGame w pm raw Q adv) ⊆ D) ∧
-      Pr[fun x => B x.1 x.2.1 x.2.2.checks ∨ HWin x.1 x.2.1 x.2.2 | detExp Q adv] ≤
-        (mean adv N fun w raw z => 1 - (1 - h w raw z.base z.early)^Q) + residualMean .tags B adv Q N D :=
-  det_survival_bill .tags B empty adv Q N h fun w raw z hz => ⟨table w raw z hz,
-    fun r m s => (hq_hazard _ _ _ r m s).trans (digest w raw z hz)⟩
-
-end ShrincsGolfCandidate.J3
-
-end E1J3Bill

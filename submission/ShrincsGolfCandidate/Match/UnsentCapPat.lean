@@ -1,3 +1,4 @@
+import ShrincsGolfCandidate.Match.RedPlantSite1
 import ShrincsGolfCandidate.Match.UnsentFail
 
 /-! # Sequences of failed leaves (`UnsentCapPat.lean`): the proofs of `RedBudFPat.lean` with the failure chances of `UnsentFail.lean` -/
@@ -21,7 +22,7 @@ attribute [local instance 10] Classical.propDecidable
 
 theorem finite_wotsLeaf : Finite WotsLeaf :=
   Finite.of_injective (β := (l : Fin 4) × TreeN l.val × Fin (htN l.val)) (fun w => ⟨w.l, w.tree, w.leaf⟩) fun a b h => by cases a; cases b; cases h; rfl
-noncomputable def fintypeLeaf : Fintype WotsLeaf := @Fintype.ofFinite _ finite_wotsLeaf
+@[instance_reducible] noncomputable def fintypeLeaf : Fintype WotsLeaf := @Fintype.ofFinite _ finite_wotsLeaf
 attribute [local instance] fintypeLeaf
 
 theorem below_wotsLeafAt (p : HTPos) (l : Fin 4) : (wotsLeafAt l p).below = p.nat / 2 ^ htBitOffset l.val := by

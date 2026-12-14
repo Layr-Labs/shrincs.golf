@@ -4,7 +4,8 @@ import ShrincsGolfCandidate.Match.BudDig
 /-!
 # When a message gets no signature, for all messages (`UnsentCapTab.lean`)
 
-The proofs of `RedBudFTab.lean` for leaves of two kinds: layer 0 reads its counter table, layers 1 to 3 read the stream of the tree below (`Places.own`).
+The leaf failure law is a field of Places. The digest sequence has
+66,000,000 trials. Each of the 26 failures consumes a retry.
 -/
 
 namespace ShrincsGolfCandidate.S2769.CapU
@@ -19,7 +20,7 @@ open scoped BigOperators ENNReal
 open ShrincsGolfCandidate.S2769.Red (WotsLeaf wotsLeafAt TreeN htTreeBits_succ)
 open ShrincsGolfCandidate.CodeW (card_choice)
 open ShrincsGolfCandidate.S2795.BudF (Good Skip good_not_skip Miss pr pr_miss_le pr_bits pr_add_not pr_le_one pr_mono pr_and_le pr_or_le ov ov_neg ov_pos pr_equiv pr_exists_le pr_false
-  pr_le_ov pr_none_le EB pr_EB_le exists_draw fibre_mono fuel_aux total_num)
+  pr_le_ov pr_none_le EB pr_EB_le exists_draw fibre_mono total_num)
 open ShrincsGolfCandidate.S2795.Budgets.SignV (qE qE_mono qE_mul qE_add qE_pow qE_one qE_nat qE_div)
 
 attribute [local instance 10] Classical.propDecidable
@@ -112,7 +113,7 @@ def Cap (m : Message) (g : α → BitVec 256) : Prop :=
 def NoGood (m : Message) (g : α → BitVec 256) : Prop := ∀ u ∈ (L.mq m).map g, ¬ L.GoodD g u
 
 theorem mq_nodup (m : Message) : (L.mq m).Nodup :=
-  List.Nodup.map_on (fun x hx y hy h => L.pm_inj (by rw [List.mem_range'_1] at hx; exact lt_of_lt_of_eq hx.2 (Nat.zero_add _)) (by rw [List.mem_range'_1] at hy; exact lt_of_lt_of_eq hy.2 (Nat.zero_add _)) h)
+  List.Nodup.map_on (fun x hx y hy h => L.pm_inj (by rw [List.mem_range'_1] at hx; exact lt_of_lt_of_le hx.2 (by decide)) (by rw [List.mem_range'_1] at hy; exact lt_of_lt_of_le hy.2 (by decide)) h)
     List.nodup_range'
 
 theorem mq_length (m : Message) : (L.mq m).length = M_FTS := by rw [mq, List.length_map, List.length_range']
@@ -180,7 +181,7 @@ theorem heavy_ov (m : Message) (g g0 : α → BitVec 256) : L.Heavy (ov (fun x =
     not_congr (L.fail_ov (fun x hx hm => L.mq_own hm hx) g g0))
   unfold Heavy; rw [this]
 theorem mq_ov (m : Message) (g g0 : α → BitVec 256) : (L.mq m).map (ov (fun x => x ∈ L.mq m) g g0) = (L.mq m).map g :=
-  List.map_congr_left fun x hx => ov_pos (T := fun x => x ∈ L.mq m) hx
+  List.map_congr_left fun _x hx => ov_pos (T := fun x => x ∈ L.mq m) hx
 
 theorem prod_div (β : List WotsLeaf) (z : ℝ≥0∞) : (β.map fun w => (wS w : ℝ≥0∞) / z).prod = (β.map fun w => (wS w : ℝ≥0∞)).prod * z⁻¹ ^ β.length := by
   induction β with
@@ -243,13 +244,33 @@ theorem cap_num : (Match2769.Nc 26 0 : ℝ≥0∞) * (Match2769.Zw : ℝ≥0∞)
   rw [mul_comm, ← div_eq_mul_inv]
   exact (ENNReal.le_div_iff_mul_le (Or.inl (pow_ne_zero _ two_ne_zero)) (Or.inl (ENNReal.pow_ne_top ENNReal.ofNat_ne_top))).2 h'
 
+private theorem fuel_bound {a b : Nat} (hb : 0 < b) (h : 340 * b ≤ M_FTS * a) : (1 - (a : ℝ≥0∞) / b) ^ M_FTS ≤ (2 ^ 483)⁻¹ := by
+  have hb' : (0 : ℝ) < b := by exact_mod_cast hb
+  have e : (a : ℝ≥0∞) / b = ENNReal.ofReal ((a : ℝ) / b) := by
+    rw [ENNReal.ofReal_div_of_pos hb', ENNReal.ofReal_natCast, ENNReal.ofReal_natCast]
+  have hy : 340 ≤ (M_FTS : ℝ) * ((a : ℝ) / b) := by
+    rw [← mul_div_assoc, le_div_iff₀ hb']; exact_mod_cast h
+  generalize (a : ℝ) / b = y at e hy
+  rw [e, ← ENNReal.ofReal_one, ← ENNReal.ofReal_sub _ (by nlinarith)]
+  have h1 : ENNReal.ofReal (1 - y) ≤ ENNReal.ofReal (Real.exp (-y)) := ENNReal.ofReal_le_ofReal (by linarith [Real.add_one_le_exp (-y)])
+  refine (pow_le_pow_left' h1 _).trans ?_
+  rw [← ENNReal.ofReal_pow (Real.exp_pos _).le, ← Real.exp_nat_mul]
+  have h2 : Real.exp ((M_FTS : Nat) * -y) ≤ ((2 : ℝ) ^ 483)⁻¹ := by
+    have : ((2 : ℝ) ^ 483)⁻¹ = Real.exp (-((483 : Nat) * Real.log 2)) := by rw [Real.exp_neg, Real.exp_nat_mul, Real.exp_log (by norm_num)]
+    rw [this]
+    have hl := Real.log_two_lt_d9
+    apply Real.exp_le_exp.2
+    norm_num [M_FTS] at hy ⊢; linarith
+  refine (ENNReal.ofReal_le_ofReal h2).trans (le_of_eq ?_)
+  rw [ENNReal.ofReal_inv_of_pos (by positivity), ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]
+
 theorem fuel_num : (1 - (Match2769.Zw : ℝ≥0∞) * unitW) ^ M_FTS ≤ (2 ^ 483)⁻¹ := by
-  have h : 340 * 2 ^ 256 ≤ 2 ^ 26 * (Match2769.Zw * (2 ^ 52 * 255 ^ 15 * HMSG_MULT)) := by decide +kernel
+  have h : 340 * 2 ^ 256 ≤ M_FTS * (Match2769.Zw * (2 ^ 52 * 255 ^ 15 * HMSG_MULT)) := Match2769.fuel.2
   have hc : Fintype.card (BitVec 256) = 2 ^ 256 := S2795.Budgets.card_bitVec_any 256
   rw [← card_choice, ← hc] at h
   unfold unitW
   rw [← mul_div_assoc, ← Nat.cast_mul]
-  exact fuel_aux (hc ▸ Nat.two_pow_pos 256) h
+  exact fuel_bound (hc ▸ Nat.two_pow_pos 256) h
 
 /-- **All messages at once.** -/
 theorem table_le {α : Type} [Fintype α] [DecidableEq α] (L : Places α) : pr (fun g => ∃ m, L.Cap m g ∨ L.NoGood m g) ≤ (2 ^ 146)⁻¹ := by

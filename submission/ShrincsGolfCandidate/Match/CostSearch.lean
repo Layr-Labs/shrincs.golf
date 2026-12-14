@@ -58,7 +58,7 @@ variable {α : Type} (c : Ctx)
 
 open Classical in
 /-- **Any program that does no worse than `searchM`**: on a good table it makes at most as many calls, and never more than `Tr.hard`. -/
-theorem V_like_le (p : OracleComp HashSpec α) {t : Tr} {k : Nat} (ht : 0 < t.hard) (hc : AskInjAt c t k 0) (hf : Fits t k) (hw : WFt t) (hb : Bits t) (h1 : One c)
+theorem V_like_le (plain : Plain c) (p : OracleComp HashSpec α) {t : Tr} {k : Nat} (ht : 0 < t.hard) (hc : AskInjAt c t k 0) (hf : Fits t k) (hw : WFt t) (hb : Bits t) (h1 : One c)
     (hg : ∀ h : Hash, Gd h c t k 0 → compBlocks h p ≤ compBlocks h (searchM c t k)) (hh : ∀ h : Hash, compBlocks h p ≤ t.hard) {c0 : RCache}
     (h0 : Fresh c t k c0) (z : ℝ) (hz : 1 ≤ z) :
     V (ENNReal.ofReal z) p c0 ≤ ENNReal.ofReal (Mo merkleNodeOf rsd z (shp t) 1 + errG (1 / 2 ^ 126) (shp t) * z ^ t.hard) := by
@@ -72,9 +72,9 @@ theorem V_like_le (p : OracleComp HashSpec α) {t : Tr} {k : Nat} (ht : 0 < t.ha
     have hN : ∀ h : Hash, compBlocks h p ≤ N (orcT h c t k 0).1 := fun h => by
       simp only [N]
       split_ifs with g
-      · refine le_min ((hg h ((Gd_iff h c t k 0).2 g)).trans ?_) (hh h)
-        rw [blocks_search2 c h1]
-        exact (search2_lazy h c b n tl tr k hw g).le
+      · refine le_min ((hg h ((Gd_iff h c plain t k 0).2 g)).trans ?_) (hh h)
+        rw [blocks_search2 c plain h1]
+        exact (search2_lazy h c plain b n tl tr k hw g).le
       · exact hh h
     unfold V
     rw [ev_run (countBlocks p) Q Finset.subset_union_left c0 fun r => ENNReal.ofReal z ^ r.2]
@@ -91,10 +91,10 @@ end
 
 /-- **What a search must satisfy**: at most the calls of `searchM` on a good table, and never more than `Tr.hard`. Only for trees whose calls differ. -/
 structure Like (S : Ctx → Tr → Nat → OracleComp HashSpec (Option (VT × VT))) : Prop where
-  good : ∀ (h : Hash) (c : Ctx) (t : Tr) (k : Nat), One c → AskInjAt c t k 0 → Fits t k → WFt t → Gd h c t k 0 → compBlocks h (S c t k) ≤ compBlocks h (searchM c t k)
-  hard : ∀ (h : Hash) (c : Ctx) (t : Tr) (k : Nat), One c → AskInjAt c t k 0 → Fits t k → WFt t → compBlocks h (S c t k) ≤ t.hard
+  good : ∀ (h : Hash) (c : Ctx) (t : Tr) (k : Nat), Plain c → One c → AskInjAt c t k 0 → Fits t k → WFt t → Gd h c t k 0 → compBlocks h (S c t k) ≤ compBlocks h (searchM c t k)
+  hard : ∀ (h : Hash) (c : Ctx) (t : Tr) (k : Nat), Plain c → One c → AskInjAt c t k 0 → Fits t k → WFt t → compBlocks h (S c t k) ≤ t.hard
 
-theorem like_searchM : Like searchM := ⟨fun _ _ _ _ _ _ _ _ _ => le_rfl, fun h c t k h1 _ _ _ => blocks_search2_le c h1 h t k⟩
+theorem like_searchM : Like searchM := ⟨fun _ _ _ _ _ _ _ _ _ _ => le_rfl, fun h c t k plain h1 _ _ _ => blocks_search2_le c plain h1 h t k⟩
 
 /-- `Bud.SearchCostS`, stated here so that this file does not need the budget files. -/
 def Pays (S : Ctx → Tr → Nat → OracleComp HashSpec (Option (VT × VT))) (z : ℝ≥0∞) (c : Ctx) (t : Tr) (k x : Nat) : Prop :=
@@ -103,13 +103,13 @@ def Pays (S : Ctx → Tr → Nat → OracleComp HashSpec (Option (VT × VT))) (z
 variable {S' : Ctx → Tr → Nat → OracleComp HashSpec (Option (VT × VT))}
 
 /-- From a bound `R` for the lazy phase to whole calls. -/
-theorem cost_of (hS : Like S') {c : Ctx} {t : Tr} {k x Q R a : Nat} {z : ℝ} (ht : 0 < t.hard) (hc : AskInjAt c t k 0) (hf : Fits t k) (hw : WFt t) (hb : Bits t) (h1 : One c)
+theorem cost_of (hS : Like S') {c : Ctx} {t : Tr} {k x Q R a : Nat} {z : ℝ} (plain : Plain c) (ht : 0 < t.hard) (hc : AskInjAt c t k 0) (hf : Fits t k) (hw : WFt t) (hb : Bits t) (h1 : One c)
     (hz : 1 ≤ z) (hQ : z ^ Q = 2 ^ 16) (hh : t.hard ≤ Q) (hs : sqs (shp t) ≤ 2 ^ 40) (he : errF (1 / 2 ^ 126) (shp t) ≤ 1 / 2 ^ 100)
     (hR : Mo merkleNodeOf rsd z (shp t) 1 ≤ R / S) (ha : a ≤ z * S) (hx : x < 2 ^ 15) (hn : Nat.ble (R + 1) (pwL a 15 x) = true) :
     Pays S' (ENNReal.ofReal z) c t k x := by
   intro ch hch
   have s := S_pos
-  refine (V_like_le c _ ht hc hf hw hb h1 (fun h => hS.good h c t k h1 hc hf hw) (fun h => hS.hard h c t k h1 hc hf hw) (fresh_of hch t k) z hz).trans ?_
+  refine (V_like_le c plain _ ht hc hf hw hb h1 (fun h => hS.good h c t k plain h1 hc hf hw) (fun h => hS.hard h c t k plain h1 hc hf hw) (fresh_of hch t k) z hz).trans ?_
   rw [← ENNReal.ofReal_pow (by linarith)]
   refine ENNReal.ofReal_le_ofReal ?_
   have g1 : errG (1 / 2 ^ 126) (shp t) ≤ 1 / 2 ^ 85 := by
@@ -145,8 +145,10 @@ theorem zK_rate : zR 395263 * S ≤ (18447261662779191468 : ℕ) ∧ ((184472616
 theorem weak {x : ℝ} {n : Nat} (h : x ≤ 1 / 2 ^ n) (hn : 100 ≤ n) : x ≤ 1 / 2 ^ 100 :=
   h.trans (one_div_le_one_div_of_le (by positivity) (pow_le_pow_right₀ (by norm_num) hn))
 
-theorem one_ht' (l tree : Nat) (nds : List Node) : One (htCtx l tree nds) := fun _ _ _ _ _ => rfl
-theorem one_fts' (pos : Nat) (tops : List (Node × Node)) : One (ftsCtx pos tops) := fun k i n a b => by
-  unfold ftsCtx; dsimp only; split_ifs <;> rfl
+theorem one_ht' (l tree : Nat) (nds : List (List Node)) : One (htCtx l tree nds) := fun k i n a b => by
+  simp only [htCtx]
+  split <;> rfl
+theorem one_fts' (pos : Nat) (tops : List (Node × Node)) (ds : List Nat) : One (ftsCtx pos tops ds) :=
+  fun k i n a b => by match k with | 0 | 1 | 2 | _ + 3 => rfl
 
 end ShrincsGolfCandidate.S2769.Signer

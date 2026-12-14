@@ -1,264 +1,190 @@
-import ShrincsGolfCandidate.Match.SignerUnsent
-import ShrincsGolfCandidate.Match.RedPkC
-import ShrincsGolfCandidate.Match.SignerRand
+import ShrincsGolfCandidate.Match.UnsentFail
 
-/-!
-# The search of an unsent counter, for every hash (`UnsentLeak1.lean`)
-`try_log`: the search makes at most `n` message calls and at most `n + hard` calls (`fullU_len`); it fails exactly if every message answer is rejected; and on a good hash (`Gd`: long
-lists, no twin) a failed search has made exactly `n` message calls, or has met `SKIP_K + 1` refused words.
--/
+/-! The root answers form a list in discovery order. On good child lists
+a failed search either misses on this whole list or sees too many refusals.
+The statements concern physical hash keys, including when guards merge. -/
+namespace ShrincsGolfCandidate.S2769.Red.Offer
 
-namespace ShrincsGolfCandidate.S2769.Signer
-
-open ShrincsGolf OracleComp OracleSpec
-open ShrincsGolfCandidate.S2769
+open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Signer
+open ShrincsGolfCandidate.S2795.Budgets (RCache roRun footprint tableDraw extend)
+open ShrincsGolfCandidate.S2795.BudF (pr pr_le_one pr_or_le pr_mono pr_congr pr_false pr_le_ov ov ov_pos ov_neg)
 open ShrincsGolfCandidate.S2795.Scheme (hQuery evalWithAnswerFn_hQuery)
-open ShrincsGolfCandidate.S2795.Red (asked asked_bind asked_hQuery asked_pure)
-open ShrincsGolfCandidate.S2769.Red (PkACD.Asks)
-open ShrincsGolfCandidate.Match (prs)
+open ShrincsGolfCandidate.S2795.Wire
+open ShrincsGolfCandidate.Match (disc disc_nodup lt_tauH errG pT)
+open scoped ENNReal BigOperators
 
-variable (h : Hash) (c : Ctx) (A : Judge) (M : Query → Bool)
+attribute [local instance 10] Classical.propDecidable
+noncomputable section
 
-/-- Message calls of a program. -/
-def cnt {α : Type} (p : OracleComp HashSpec α) : Nat := (asked h p).countP M
+def keys (h : Hash) (c : Ctx) : Tr → Nat → Nat → List Query
+  | .tip n, k, i => (List.range n).map fun a => c.ask k i a (c.lv k i).1 (c.lv k i).2
+  | .join b n l r, k, i =>
+    ((D h c b l r k i).take n).map fun p => c.ask k i 0 p.1 p.2
 
-theorem cnt_bind {α β : Type} (p : OracleComp HashSpec α) (g : α → OracleComp HashSpec β) : cnt h M (p >>= g) = cnt h M p + cnt h M (g (evalWithAnswerFn h p)) := by
-  unfold cnt; rw [asked_bind, List.countP_append]
+def value (h : Hash) (c : Ctx) (k i : Nat) (q : Query) : Node :=
+  (finishAt h c k i q).1
 
-/-- Refused words in the message answers of a program. -/
-def cntB {α : Type} (p : OracleComp HashSpec α) : Nat := (asked h p).countP fun q => M q && A.bad (h q)
-theorem cntB_bind {α β : Type} (p : OracleComp HashSpec α) (g : α → OracleComp HashSpec β) : cntB h A M (p >>= g) = cntB h A M p + cntB h A M (g (evalWithAnswerFn h p)) := by
-  unfold cntB; rw [asked_bind, List.countP_append]
-theorem left_lt {j m : Nat} {a : BitVec 256} (hs : ¬ A.stop j a = true) (h : A.left j a < m) : j < (if A.bad a = true then 1 else 0) + m := by
-  unfold Judge.stop at hs
-  unfold Judge.left at h
-  by_cases hb : A.bad a = true
-  · simp [hb] at hs h ⊢; omega
-  · simp [hb] at h ⊢; omega
+theorem entries (h : Hash) (c : Ctx) (t : Tr) (k i : Nat) :
+    E h c t k i = (keys h c t k i).map (value h c k i) := by
+  cases t <;> rw [E, keys, List.map_map] <;> rfl
 
-/-- A program without message calls. -/
-def Quiet {α : Type} (p : OracleComp HashSpec α) : Prop := ∀ q ∈ asked h p, M q = false
-theorem Quiet.cnt {α : Type} {p : OracleComp HashSpec α} (e : Quiet h M p) : cnt h M p = 0 := List.countP_eq_zero.2 fun q hq => by rw [e q hq]; decide
-theorem Quiet.cntB {α : Type} {p : OracleComp HashSpec α} (e : Quiet h M p) : cntB h A M p = 0 := List.countP_eq_zero.2 fun q hq => by rw [e q hq]; simp
-theorem quiet_of {α : Type} {p : OracleComp HashSpec α} (e : PkACD.Asks (fun q => M q = false) p) : Quiet h M p := by
-  induction p using OracleComp.inductionOn with
-  | pure a => intro q hq; cases hq
-  | query_bind q k ih =>
-    intro r hr
-    change r ∈ q :: asked h (k (h q)) at hr
-    rcases List.mem_cons.1 hr with rfl | hr
-    exacts [e.1, ih _ (e.2 _) r hr]
+theorem keys_len {h : Hash} {c : Ctx} {t : Tr} {k i : Nat} (hg : Gd h c t k i) :
+    (keys h c t k i).length = t.cap := by
+  simpa only [entries, List.length_map] using Gd.len h c hg
 
-/-- The result tells whether an answer was accepted. -/
-def Tells {α : Type} (p : OracleComp HashSpec (Option α)) : Prop := evalWithAnswerFn h p = none ↔ ∀ q ∈ asked h p, M q = true → A (h q) = false
+theorem keys_at {h : Hash} {c : Ctx} {t : Tr} {k i : Nat} {q : Query}
+    (hq : q ∈ keys h c t k i) :
+    ∃ n a b, At t k i k i n ∧ q = c.ask k i n a b := by
+  cases t with
+  | tip r =>
+    obtain ⟨n, hn, rfl⟩ := List.mem_map.mp hq
+    exact ⟨n, _, _, ⟨rfl, rfl, List.mem_range.mp hn⟩, rfl⟩
+  | join =>
+    obtain ⟨p, _, rfl⟩ := List.mem_map.mp hq
+    exact ⟨0, _, _, .inl ⟨rfl, rfl, rfl⟩, rfl⟩
 
-theorem tells_bind {α β : Type} {p : OracleComp HashSpec β} {g : β → OracleComp HashSpec (Option α)} (hp : Quiet h M p) (hg : Tells h A M (g (evalWithAnswerFn h p))) :
-    Tells h A M (p >>= g) := by
-  unfold Tells at hg ⊢
-  rw [evalWithAnswerFn_bind, hg, asked_bind]
-  refine ⟨fun e q hq hM => ?_, fun e q hq => e q (List.mem_append_right _ hq)⟩
-  rcases List.mem_append.1 hq with hq | hq
-  · rw [hp q hq] at hM; cases hM
-  · exact e q hq hM
+theorem keys_nodup {h : Hash} {c : Ctx} {t : Tr} {k i : Nat}
+    (hc : AskInjAt c t k i) (hg : Gd h c t k i) : (keys h c t k i).Nodup := by
+  cases t with
+  | tip r =>
+    refine List.nodup_range.map_on fun x hx y hy e => ?_
+    exact (hc _ _ _ _ _ _ _ _ _ _ ⟨rfl,rfl,List.mem_range.mp hx⟩ ⟨rfl,rfl,List.mem_range.mp hy⟩ e).2.2.1
+  | join b n l r =>
+    have hd : (D h c b l r k i).Nodup := disc_nodup _ _ _ hg.2.1 hg.2.2.1 _
+    refine (hd.sublist (List.take_sublist n _)).map_on fun x _ y _ e => Prod.ext_iff.mpr ?_
+    exact (hc _ _ _ _ _ _ _ _ _ _ (.inl ⟨rfl,rfl,rfl⟩) (.inl ⟨rfl,rfl,rfl⟩) e).2.2.2 (.inl ⟨rfl,rfl⟩)
 
-theorem tells_ask {α : Type} {q : Query} (hq : M q = true) {x : α} {p : BitVec 256 → OracleComp HashSpec (Option α)} (hp : Tells h A M (p (h q))) :
-    ∀ j, Tells h A M (do let a ← hQuery q; if A a then pure (some x) else if A.stop j a then pure none else p a) := by
-  intro j
-  unfold Tells at hp ⊢
-  rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, asked_bind, asked_hQuery, evalWithAnswerFn_hQuery]
-  by_cases ha : A (h q) = true
-  · rw [if_pos ha]
-    exact ⟨fun e => (by cases e), fun e => absurd (e q (by simp) hq) (by rw [ha]; decide)⟩
-  by_cases hs : A.stop j (h q) = true
-  · rw [if_neg ha, if_pos hs]
-    exact ⟨fun _ r hr _ => (by
-      have hr : r ∈ [q] := by simpa [asked_pure] using hr
-      rw [List.mem_singleton.1 hr]; simpa using ha), fun _ => rfl⟩
-  · rw [if_neg ha, if_neg hs, hp]
-    refine ⟨fun e r hr hM => ?_, fun e r hr => e r (List.mem_append_right _ hr)⟩
-    rcases List.mem_append.1 hr with hr | hr
-    · rw [List.mem_singleton.1 hr]; simpa using ha
-    · exact e r hr hM
+def Lost (A : Judge) (j : Nat) (us : List Ans) : Prop :=
+  (∀ a ∈ us, ¬ A a = true) ∨ j < us.countP A.bad
 
-variable {k : Nat} (hM : ∀ a b, M (c.ask k 0 0 a b) = true)
-include hM
+theorem lost_cons {A : Judge} {j : Nat} {u : Ans} {us : List Ans}
+    (ha : ¬ A u = true) (hs : A.stop j u = true ∨ Lost A (A.left j u) us) :
+    Lost A j (u :: us) := by
+  rw [Lost, List.forall_mem_cons, List.countP_cons]
+  simp only [Judge.stop, Bool.and_eq_true, beq_iff_eq, Lost, Judge.left] at hs
+  rcases hs with ⟨hb,rfl⟩ | h | h
+  · right; rw [if_pos hb]; omega
+  · exact .inl ⟨ha,h⟩
+  · right; split_ifs at * <;> omega
 
-theorem last_log : ∀ (ps : List (VT × VT)) (j : Nat), Tells h A M (lastM c A k j ps) ∧ (asked h (lastM c A k j ps)).length ≤ ps.length
-  | [], _ => ⟨⟨fun _ q hq => (by cases hq), fun _ => rfl⟩, le_rfl⟩
-  | p :: ps, j => by
-    obtain ⟨h1, h2⟩ := last_log ps (A.left j (h (c.ask k 0 0 p.1.val p.2.val)))
-    unfold lastM
-    refine ⟨tells_ask h A M (p := fun a => lastM c A k (A.left j a) ps) (hM _ _) h1 j, ?_⟩
-    rw [asked_bind, asked_hQuery, List.length_append, evalWithAnswerFn_hQuery]
-    split_ifs
-    · simp [asked_pure]
-    · simp [asked_pure]
-    · simp only [List.length_cons, List.length_nil]; omega
-omit hM
+section
+variable (h : Hash) (c : Ctx) (A : Judge) {b N : Nat} {l r : Tr} {k : Nat}
+  (hw : WFt (.join b N l r)) (hg : Gd h c (.join b N l r) k 0)
+include hw hg
 
-/-! ### Pairs of two lists -/
-
-theorem pairs_left (b : Nat) (xs : List VT) (x : VT) (ys : List VT) : (pairs b (xs ++ [x]) ys).length = (pairs b xs ys).length + (ys.filter fun y => agree b x.val y.val).length := by
-  simp [pairs]
-theorem pairs_right (b : Nat) (xs ys : List VT) (y : VT) : (pairs b xs (ys ++ [y])).length = (pairs b xs ys).length + (xs.filter fun x => agree b x.val y.val).length := by
-  induction xs with
-  | nil => simp [pairs]
-  | cons x xs ih =>
-    have e : ∀ zs, (pairs b (x :: xs) zs).length = (zs.filter fun z => agree b x.val z.val).length + (pairs b xs zs).length := fun zs => by simp [pairs]
-    rw [e, e, ih, List.filter_append, List.length_append, List.filter_cons]
-    by_cases hb : agree b x.val y.val = true <;> simp [hb] <;> omega
-
-/-- `m` pairs are used and the others wait in `q`: together they are all pairs. -/
-def All (b m : Nat) (H : Half) : Prop := m + H.q.length = (pairs b H.xs H.ys).length
-
-theorem fill_all {b m : Nat} {nl nr : St → OracleComp HashSpec (Option VT × St)} : ∀ n H, All b m H → All b m (evalWithAnswerFn h (fillM b nl nr n H)).2
-  | 0, H, e => e
-  | n + 1, H, e => by
-    unfold fillM
-    split_ifs with h1 h2
-    · exact e
-    · have hq : H.q = [] := by simpa using h1
-      rw [evalWithAnswerFn_bind]
-      generalize evalWithAnswerFn h (nl H.l) = y
-      obtain ⟨_ | x, l'⟩ := y
-      · exact e
-      · refine fill_all n _ ?_
-        unfold All at e ⊢
-        rw [hq] at e
-        simp only [List.length_nil, Nat.add_zero] at e
-        simp only [List.length_map, pairs_left, e]
-    · have hq : H.q = [] := by simpa using h1
-      rw [evalWithAnswerFn_bind]
-      generalize evalWithAnswerFn h (nr H.r) = y
-      obtain ⟨_ | x, l'⟩ := y
-      · exact e
-      · refine fill_all n _ ?_
-        unfold All at e ⊢
-        rw [hq] at e
-        simp only [List.length_nil, Nat.add_zero] at e
-        simp only [List.length_map, pairs_right, e]
-
-/-- A pair is named by its two values. -/
-abbrev kv (p : VT × VT) : Node × Node := Prod.map VT.val VT.val p
-
-/-! ### The search -/
-
-/-- Nodes below the root. -/
-theorem low_fits {k : Nat} (hk : 0 < k) : ∀ (t : Tr) (j i : Nat), j < k → Red.PkACD.Fits (fun j _ _ => j < k) t j i
-  | .tip _, _, _, hj => fun _ _ => hj
-  | .join _ _ l r, j, i, hj => ⟨hj, low_fits hk l _ _ (by omega), low_fits hk r _ _ (by omega)⟩
-
-include hM in
-theorem try_log {b N : Nat} {tl tr : Tr} (hk : 0 < k) (hN : ∀ j < k, ∀ i n a b, M (c.ask j i n a b) = false) : ∀ (n j m s : Nat) (H : Half), Flt h c b tl tr k 0 m s H →
-    (∀ s' < s, (ShrincsGolfCandidate.Match.disc (agree b) (E h c tl (k - 1) (2 * 0)) (E h c tr (k - 1) (2 * 0 + 1)) s').length ≤ m) → All b m H → m + n = N →
-    Tells h A M (tryM c A (restU c A b N tl tr k) b tl tr k n j H) ∧
-    (asked h (tryM c A (restU c A b N tl tr k) b tl tr k n j H)).length + ((lt H.l).sz + (lt H.r).sz) ≤ n + (tl.hardAt + tr.hardAt) ∧
-    cnt h M (tryM c A (restU c A b N tl tr k) b tl tr k n j H) ≤ n ∧
-    (evalWithAnswerFn h (tryM c A (restU c A b N tl tr k) b tl tr k n j H) = none → WFt (.join b N tl tr) → Gd h c (.join b N tl tr) k 0 → cnt h M (tryM c A (restU c A b N tl tr k) b tl tr k n j H) = n ∨ j < cntB h A M (tryM c A (restU c A b N tl tr k) b tl tr k n j H))
-  | 0, j, m, s, H, f, _, _, _ => by
-    refine ⟨⟨fun _ q hq => (by cases hq), fun _ => rfl⟩, ?_, le_rfl, fun _ _ _ => .inl rfl⟩
-    have a1 : lt H.l = _ := Inv.lt h c f.l
-    have a2 : lt H.r = _ := Inv.lt h c f.r
-    rw [a1, a2]
-    have := (fit_Lz h c f.l).sz; have := (fit_Lz h c f.r).sz
-    change 0 + _ ≤ _; omega
-  | n + 1, j, m, s, H, f, hs, al, hm => by
-    have low : ∀ q, Red.PkACD.At (fun j _ _ => j < k) c q → M q = false := by rintro q ⟨j, i, n, a, b, hj, rfl⟩; exact hN j hj ..
-    have mono : ∀ {α : Type} {p : OracleComp HashSpec α}, PkACD.Asks (Red.PkACD.At (fun j _ _ => j < k) c) p → Quiet h M p := fun {α p} e => by
-      refine quiet_of h M ?_
-      induction p using OracleComp.inductionOn with
-      | pure a => trivial
-      | query_bind q k ih => exact ⟨low q e.1, fun a => ih a (e.2 a)⟩
-    have qF := mono (Red.PkACD.asks_fillM (b := b) (Red.PkACD.asks_nextM tl (k - 1) (2 * 0) (low_fits hk tl _ _ (by omega))) (Red.PkACD.asks_nextM tr (k - 1) (2 * 0 + 1) (low_fits hk tr _ _ (by omega))) (tl.cap + tr.cap) H)
-    obtain ⟨p1, p2⟩ := fill_spec h c (b := b) (next_spec h c tl (k - 1) (2 * 0)) (next_spec h c tr (k - 1) (2 * 0 + 1)) m (tl.cap + tr.cap) H s f hs (Nat.le_add_right _ _)
-    have al' := fill_all h (nl := nextM c tl (k - 1) (2 * 0)) (nr := nextM c tr (k - 1) (2 * 0 + 1)) (tl.cap + tr.cap) H al
-    have p1 := p1.length_eq
-    rw [List.length_append, List.length_append, List.length_append, Lt.length_qs, Lt.length_qs, Lt.length_qs, Lt.length_qs] at p1
-    unfold tryM
-    rw [asked_bind, List.length_append, cnt_bind, cntB_bind, qF.cnt, qF.cntB, Nat.zero_add, Nat.zero_add, evalWithAnswerFn_bind]
-    generalize (asked h (fillM b (nextM c tl (k - 1) (2 * 0)) (nextM c tr (k - 1) (2 * 0 + 1)) (tl.cap + tr.cap) H)).length = LF at p1 ⊢
-    refine (fun (key : Tells h A M _ ∧ _) => ⟨tells_bind h A M qF key.1, key.2⟩) ?_
-    generalize evalWithAnswerFn h (fillM b (nextM c tl (k - 1) (2 * 0)) (nextM c tr (k - 1) (2 * 0 + 1)) (tl.cap + tr.cap) H) = y at p1 p2 al' ⊢
+theorem try_lost : ∀ (n j m : Nat) (H : Half),
+    Flt h c b l r k 0 m (ta h c b l r k 0 m) H → m + n ≤ (D h c b l r k 0).length →
+    evalWithAnswerFn h (tryM c A restU b l r k n j H) = none →
+    Lost A j ((((D h c b l r k 0).drop m).take n).map fun p => h (c.ask k 0 0 p.1 p.2)) := by
+  intro n
+  induction n with
+  | zero => intro j m H _ _ _; left; simp
+  | succ n ih =>
+    intro j m H e hm he
+    obtain ⟨-, p2⟩ := fill_spec h c (b := b) (next_spec h c l (k - 1) (2 * 0))
+      (next_spec h c r (k - 1) (2 * 0 + 1)) m (l.cap + r.cap) H _ e
+      (fun s' hs' => (((lt_tauH _ _ _ _ _).1 hs').2).le) (Nat.le_add_right _ _)
+    rw [tryM, evalWithAnswerFn_bind] at he
+    generalize evalWithAnswerFn h (fillM b (nextM c l (k-1) (2*0))
+      (nextM c r (k-1) (2*0+1)) (l.cap+r.cap) H) = y at p2 he
     obtain ⟨ok, ⟨l', r', xs', ys', q'⟩⟩ := y
-    rcases p2 with ⟨-, o2, s', f1, f2⟩ | ⟨-, o2, f1, f2, f3⟩
-    · dsimp only at o2 f1 p1 ⊢
-      obtain ⟨p, q', rfl⟩ := List.exists_cons_of_ne_nil o2
-      have hq := f1.q
-      have hm' : m < (ShrincsGolfCandidate.Match.disc (agree b) (E h c tl (k - 1) (2 * 0)) (E h c tr (k - 1) (2 * 0 + 1)) s').length := by
-        by_contra hm
-        rw [List.drop_eq_nil_of_le (by omega)] at hq; cases hq
-      rw [List.drop_eq_getElem_cons hm', List.map_cons] at hq
-      obtain ⟨i1, i2, i3, i4⟩ := try_log (N := N) hk hN n (A.left j (h (c.ask k 0 0 p.1.val p.2.val))) (m + 1) s' ⟨l', r', xs', ys', q'⟩ ⟨f1.l, f1.r, f1.xs, f1.ys, (List.cons.inj hq).2, f1.gx, f1.gy, fun p hp => f1.gq p (List.mem_cons_of_mem _ hp), f1.lx, f1.ly, hm'⟩
-        (fun s'' h'' => (f2 s'' h'').trans (Nat.le_succ m)) (by unfold All at al' ⊢; simp only [List.length_cons] at al' ⊢; omega) (by omega)
-      dsimp only at i1 i2 i3 i4 ⊢
-      refine ⟨tells_ask h A M (p := fun a => tryM c A (restU c A b N tl tr k) b tl tr k n (A.left j a) ⟨l', r', xs', ys', q'⟩) (hM _ _) i1 j, ?_⟩
-      rw [asked_bind, cnt_bind, cntB_bind, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery]
-      have c2 : cntB h A M (hQuery (c.ask k 0 0 p.1.val p.2.val)) = if A.bad (h (c.ask k 0 0 p.1.val p.2.val)) = true then 1 else 0 := by simp [cntB, asked_hQuery, hM, List.countP_cons]
-      have c1 : cnt h M (hQuery (c.ask k 0 0 p.1.val p.2.val)) = 1 := by simp [cnt, asked_hQuery, hM]
-      rw [c1, c2, asked_hQuery]
-      have a1 : lt l' = _ := Inv.lt h c f1.l
-      have a2 : lt r' = _ := Inv.lt h c f1.r
-      have b1 := (fit_Lz h c f1.l).sz; have b2 := (fit_Lz h c f1.r).sz
-      rw [← a1] at b1; rw [← a2] at b2
-      by_cases ha : A (h (c.ask k 0 0 p.1.val p.2.val)) = true
-      · simp only [if_pos ha, asked_pure, List.length_append, List.length_cons, List.length_nil]
-        refine ⟨by omega, ?_, fun e => by cases e⟩
-        change 1 + 0 ≤ _; omega
-      by_cases hst : A.stop j (h (c.ask k 0 0 p.1.val p.2.val)) = true
-      · simp only [if_neg ha, if_pos hst, asked_pure, List.length_append, List.length_cons, List.length_nil]
-        refine ⟨by omega, ?_, fun _ _ _ => .inr ?_⟩
-        · change 1 + 0 ≤ _; omega
-        · unfold Judge.stop at hst
-          simp only [Bool.and_eq_true, beq_iff_eq] at hst
-          rw [if_pos hst.1, hst.2]; omega
-      · simp only [if_neg ha, if_neg hst, List.length_append, List.length_cons, List.length_nil]
-        refine ⟨by omega, by omega, fun e hw hg => ?_⟩
-        rcases i4 e hw hg with i | i
-        · exact .inl (by rw [i]; omega)
-        · exact .inr (by have := left_lt A hst i; omega)
-    · dsimp only at o2 f1 f2 p1 ⊢
-      subst o2
-      dsimp only
-      obtain ⟨-, a2, -, a4⟩ := batch_spec h c tl (k - 1) 0 l' f1
-      obtain ⟨-, b2, -, b4⟩ := batch_spec h c tr (k - 1) 1 r' f2
-      have qL := mono (Red.PkACD.asks_batchM tl (k - 1) 0 (low_fits hk tl _ _ (by omega)) l')
-      have qR := mono (Red.PkACD.asks_batchM tr (k - 1) 1 (low_fits hk tr _ _ (by omega)) r')
-      have a4 := a4.length_eq; have b4 := b4.length_eq
-      simp only [List.length_append, Lt.length_qs] at a4 b4
-      have s1 := (fit_Lx h c tl (k - 1) 0).sz; have s2 := (fit_Lx h c tr (k - 1) 1).sz
-      unfold All at al'
-      simp only [List.length_nil, Nat.add_zero] at al'
-      have bad : WFt (.join b N tl tr) → Gd h c (.join b N tl tr) k 0 → False := fun hw hg => by
-        have := f3 hw.2.2.1 hw.2.2.2.1 hw.2.2.2.2 hg.1.1 hg.1.2 hg.2.1 hg.2.2.1
-        have := hg.2.2.2
-        omega
-      refine (fun (key : _ ∧ _ ∧ _) => ⟨key.1, key.2.1, key.2.2, fun _ hw hg => (bad hw hg).elim⟩) ?_
-      unfold restU
-      split_ifs
-      swap
-      · refine ⟨⟨fun _ q hq => (by cases hq), fun _ => rfl⟩, ?_, Nat.zero_le _⟩
-        rw [asked_pure, List.length_nil]; omega
-      dsimp only
-      rw [asked_bind, asked_bind, cnt_bind, cnt_bind, qL.cnt, qR.cnt, ← al']
-      generalize hps : ((pairs b (evalWithAnswerFn h (batchM c tl (k - 1) 0 l')).2 (evalWithAnswerFn h (batchM c tr (k - 1) 1 r')).2).filter (newPair ⟨l', r', xs', ys', []⟩)).take (N - m) = ps
-      obtain ⟨e1, e2⟩ := last_log h c A M hM ps j
-      have hl : ps.length ≤ n + 1 := by rw [← hps]; exact (List.length_take_le _ _).trans (by omega)
-      refine ⟨tells_bind h A M qL (tells_bind h A M qR (by rw [← hps] at e1; exact e1)), ?_, ?_⟩
-      · simp only [List.length_append]; omega
-      · have : cnt h M (lastM c A k j ps) ≤ _ := List.countP_le_length; omega
+    rcases p2 with ⟨_, o2, s, f1, f2⟩ | ⟨_, _, _, _, f3⟩
+    swap
+    · have := f3 hw.2.2.1 hw.2.2.2.1 hw.2.2.2.2 hg.1.1 hg.1.2 hg.2.1 hg.2.2.1
+      omega
+    dsimp only at o2 f1 he
+    obtain ⟨t1, t2, t3⟩ := fl_ta h c f1 o2 f2
+    obtain ⟨p, q', rfl⟩ := List.exists_cons_of_ne_nil o2
+    have hq := f1.q
+    rw [List.drop_eq_getElem_cons (by omega), List.map_cons] at hq
+    obtain ⟨hp, hq'⟩ := List.cons.inj hq
+    have hD : (D h c b l r k 0)[m]? = some (p.1.val, p.2.val) := by
+      have a : ((D h c b l r k 0).take (m+1))[m]? = (D h c b l r k 0)[m]? :=
+        List.getElem?_take_of_lt (Nat.lt_succ_self m)
+      have tk : (D h c b l r k 0).take (m+1) =
+          (disc (agree b) (E h c l (k-1) (2*0)) (E h c r (k-1) (2*0+1)) s).take (m+1) :=
+        take_disc _ _ _ t1 t2
+      rw [← a, tk, List.getElem?_take_of_lt (Nat.lt_succ_self m), List.getElem?_eq_getElem (by omega), ← hp]
+      rfl
+    obtain ⟨hm', eD⟩ := List.getElem?_eq_some_iff.1 hD
+    rw [List.drop_eq_getElem_cons hm', eD, List.take_succ_cons, List.map_cons]
+    have fl : Flt h c b l r k 0 (m + 1) (ta h c b l r k 0 (m + 1)) ⟨l', r', xs', ys', q'⟩ := by
+      rw [t3]
+      exact ⟨f1.l, f1.r, f1.xs, f1.ys, hq', f1.gx, f1.gy,
+        fun p hp => f1.gq p (List.mem_cons_of_mem _ hp), f1.lx, f1.ly, t2⟩
+    dsimp only at he
+    rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery] at he
+    split_ifs at he with ha hs
+    · cases he
+    · exact lost_cons ha (.inl hs)
+    · exact lost_cons ha (.inr (ih _ (m+1) _ fl (by omega) he))
 
-include hM in
-/-- **The whole search**: the result tells whether an answer was accepted; at most `n + hard` calls, at most `n` message calls; exactly `n` if it fails on a good hash,
-unless it has met `SKIP_K + 1` refused words. -/
-theorem full_log {b n : Nat} {tl tr : Tr} (hk : 0 < k) (hN : ∀ j < k, ∀ i n a b, M (c.ask j i n a b) = false) :
-    Tells h A M (fullU c A (.join b n tl tr) k) ∧ (asked h (fullU c A (.join b n tl tr) k)).length ≤ n + (Tr.join b n tl tr).hard ∧ cnt h M (fullU c A (.join b n tl tr) k) ≤ n ∧
-    (evalWithAnswerFn h (fullU c A (.join b n tl tr) k) = none → WFt (.join b n tl tr) → Gd h c (.join b n tl tr) k 0 →
-      cnt h M (fullU c A (.join b n tl tr) k) = n ∨ SKIP_K < cntB h A M (fullU c A (.join b n tl tr) k)) := by
-  have i0 := inv_init h c (.join b n tl tr) k 0
-  have e0 : ta h c b tl tr k 0 0 = 0 := tauH_eq _ _ _ (Nat.zero_le _) (fun _ h => absurd h (Nat.not_lt_zero _)) (Nat.zero_le _)
-  obtain ⟨_, _, _, _, i0⟩ := i0
-  rw [e0] at i0
-  obtain ⟨h1, h2, h3, h4⟩ := try_log h c A M hM (N := n) hk hN n SKIP_K 0 0 _ i0 (fun _ h => absurd h (Nat.not_lt_zero _)) rfl (Nat.zero_add n)
-  exact ⟨h1, le_trans (Nat.le_add_right _ _) h2, h3, h4⟩
+theorem full_lost (he : evalWithAnswerFn h (fullU c A (.join b N l r) k) = none) :
+    Lost A SKIP_K ((keys h c (.join b N l r) k 0).map h) := by
+  obtain ⟨_, _, _, _, i0⟩ := inv_init h c (.join b N l r) k 0
+  rw [keys, List.map_map]
+  exact try_lost h c A hw hg N SKIP_K 0 _ i0 (by simpa using hg.2.2.2) he
 
-end ShrincsGolfCandidate.S2769.Signer
+end
+
+open ShrincsGolfCandidate.S2795.BudF (pr_none_le pr_cons_le Good Skip)
+open ShrincsGolfCandidate.S2795.Budgets.SignV (qE)
+
+/-- The count may include refusals after a winner, which only increases
+the upper bound. The keys, unlike the physical guard inputs, are distinct. -/
+theorem refused_count {α : Type} [Fintype α] [DecidableEq α] (B : Ans → Bool)
+    (qs : List α) (hn : qs.Nodup) (j : Nat) :
+    48 ^ j * pr (fun g : α → Ans => j ≤ (qs.map g).countP B) ≤
+      (1 + pr (fun a => B a = true) * 48) ^ qs.length := by
+  induction qs generalizing j with
+  | nil =>
+    cases j with
+    | zero => simp only [List.length_nil, pow_zero, one_mul]; exact pr_le_one _
+    | succ j =>
+      rw [pr_congr (Q := fun _ => False) (by simp), pr_false, mul_zero]; exact bot_le
+  | cons q qs ih =>
+    obtain ⟨h1,h2⟩ := List.nodup_cons.mp hn
+    cases j with
+    | zero =>
+      rw [pow_zero, one_mul]
+      exact (pr_le_one _).trans (one_le_pow₀ le_self_add)
+    | succ j =>
+      let S := fun a => B a = true
+      let F := fun j (g : α → Ans) => j ≤ (qs.map g).countP B
+      have e : pr (fun g : α → Ans => j+1 ≤ ((q::qs).map g).countP B) ≤
+          pr (F (j+1)) + pr S * pr (F j) := by
+        refine (pr_mono ?_).trans ((pr_or_le _ _).trans (add_le_add le_rfl
+          (pr_cons_le q qs h1 S (fun us => j ≤ us.countP B))))
+        intro g hg
+        rw [List.map_cons, List.countP_cons] at hg
+        split at hg
+        · exact .inr ⟨by assumption, by omega⟩
+        · exact .inl (by unfold F; omega)
+      refine (mul_le_mul_right e _).trans ?_
+      rw [List.length_cons, pow_succ _ qs.length, mul_add, mul_add _ 1, mul_one]
+      refine add_le_add (ih h2 (j+1)) ?_
+      rw [show (48 : ℝ≥0∞) ^ (j+1) * (pr S * pr (F j)) =
+        48 ^ j * pr (F j) * (pr S * 48) by rw [pow_succ]; ring]
+      exact mul_le_mul_left (ih h2 j) _
+
+theorem lost_bound {α : Type} [Fintype α] [DecidableEq α] {l cr : Nat}
+    (hl : l < 4) (hc : cr < htCarryT l) (qs : List α) (hn : qs.Nodup) :
+    pr (fun g : α → Ans => Lost (accU (skipOK l) l cr) SKIP_K (qs.map g)) ≤
+      qE (1 - CapU.hit l) ^ qs.length + CapU.refused l cr qs.length := by
+  let A := accU (skipOK l) l cr
+  have eg : ∀ a, A a = true ↔ Good (decodeHWotsTarget l cr) (skipOK l) a := by
+    intro a; simp only [A, accU, Good]; cases decodeHWotsTarget l cr a <;> simp
+  have es : ∀ a, A.bad a = true ↔ Skip (decodeHWotsTarget l cr) (skipOK l) a := by
+    intro a; simp only [A, accU, Skip]; cases decodeHWotsTarget l cr a <;> simp
+  refine (pr_or_le _ _).trans (add_le_add ?_ ?_)
+  · rw [← CapU.pr_not_good hl hc]
+    change pr (fun g : α → Ans => ∀ a ∈ qs.map g, ¬ A a = true) ≤ _
+    simp only [eg]
+    exact pr_none_le _ qs hn
+  · unfold CapU.refused
+    rw [← pr_congr es, ENNReal.le_div_iff_mul_le (.inl (by positivity)) (.inl (by finiteness)), mul_comm]
+    exact refused_count A.bad qs hn _
+
+end
+end ShrincsGolfCandidate.S2769.Red.Offer

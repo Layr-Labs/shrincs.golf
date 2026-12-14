@@ -41,65 +41,74 @@ theorem WFt.shp : ∀ {t}, WFt t → (Signer.shp t).WF
   | .tip _, _ => trivial
   | .join .., e => ⟨e.1, by rw [cap_shp]; exact e.2.1, by rw [cap_shp, cap_shp]; exact e.2.2.1, e.2.2.2.1.shp, e.2.2.2.2.shp⟩
 
-theorem E_eq : ∀ (t : Tr) (k i : Nat), E h c t k i = vls merkleNodeOf rsd (shp t) (orcT h c t k i)
+theorem E_eq (plain : Plain c) : ∀ (t : Tr) (k i : Nat), E h c t k i = vls merkleNodeOf rsd (shp t) (orcT h c t k i)
   | .tip r, k, i => by
-    rw [E, ← List.map_coe_finRange_eq_range, List.map_map]; rfl
+    rw [E, ← List.map_coe_finRange_eq_range, List.map_map]
+    simp only [Function.comp_def, tv, tipOut, finish_plain h c plain]
+    rfl
   | .join b n l r, k, i => by
-    rw [E, E_eq l, E_eq r, dl, agree_eq]; rfl
-
-theorem UV_eq : ∀ (t : Tr) (k i : Nat), UV h c t k i = luv merkleNodeOf rsd (shp t) (orcT h c t k i)
-  | .tip r, k, i => by
-    rw [UV, E_eq]; rfl
-  | .join b n l r, k, i => by
-    rw [UV, D, UV_eq l, UV_eq r, E_eq h c l, E_eq h c r, agree_eq]
+    rw [E, E_eq plain l, E_eq plain r, dl, agree_eq]
+    rw [show jv h c k i = fun p => merkleNodeOf (h (c.ask k i 0 p.1 p.2)) by
+      funext p
+      rw [jv, joinOut, finish_plain h c plain]]
     rfl
 
-theorem Gd_iff : ∀ (t : Tr) (k i : Nat), Gd h c t k i ↔ Goodn merkleNodeOf rsd (shp t) (orcT h c t k i).1
+theorem UV_eq (plain : Plain c) : ∀ (t : Tr) (k i : Nat), UV h c t k i = luv merkleNodeOf rsd (shp t) (orcT h c t k i)
+  | .tip r, k, i => by
+    rw [UV, E_eq h c plain]; rfl
+  | .join b n l r, k, i => by
+    rw [UV, D, UV_eq plain l, UV_eq plain r, E_eq h c plain l, E_eq h c plain r, agree_eq]
+    rw [show jv h c k i = fun p => merkleNodeOf (h (c.ask k i 0 p.1 p.2)) by
+      funext p
+      rw [jv, joinOut, finish_plain h c plain]]
+    rfl
+
+theorem Gd_iff (plain : Plain c) : ∀ (t : Tr) (k i : Nat), Gd h c t k i ↔ Goodn merkleNodeOf rsd (shp t) (orcT h c t k i).1
   | .tip _, _, _ => Iff.rfl
   | .join b n l r, k, i => by
-    rw [Gd, D, Gd_iff l, Gd_iff r, E_eq h c l, E_eq h c r, agree_eq]; rfl
+    rw [Gd, D, Gd_iff plain l, Gd_iff plain r, E_eq h c plain l, E_eq h c plain r, agree_eq]; rfl
 
-theorem sz_Lz : ∀ {t : Tr} {k i m : Nat} {s : St}, Inv h c t k i m s → (Lz h c t k i m).sz = m + lzy merkleNodeOf rsd (shp t) m (orcT h c t k i).1
+theorem sz_Lz (plain : Plain c) : ∀ {t : Tr} {k i m : Nat} {s : St}, Inv h c t k i m s → (Lz h c t k i m).sz = m + lzy merkleNodeOf rsd (shp t) m (orcT h c t k i).1
   | .tip _, _, _, m, .tip _, _ => List.length_range
   | .join b n l r, k, i, m, .join .., e => by
     obtain ⟨_, e2, _, _, e⟩ := e
     have ht : ta h c b l r k i m = tauH (eqr (rsd b)) (vls merkleNodeOf rsd (shp l) (orcT h c l (k - 1) (2 * i)))
-        (vls merkleNodeOf rsd (shp r) (orcT h c r (k - 1) (2 * i + 1))) m := by rw [ta, E_eq h c l, E_eq h c r, agree_eq]
+        (vls merkleNodeOf rsd (shp r) (orcT h c r (k - 1) (2 * i + 1))) m := by rw [ta, E_eq h c plain l, E_eq h c plain r, agree_eq]
     have hz : lzy merkleNodeOf rsd (shp (.join b n l r)) m (orcT h c (.join b n l r) k i).1 = ta h c b l r k i m +
         lzy merkleNodeOf rsd (shp l) ((ta h c b l r k i m + 1) / 2) (orcT h c l (k - 1) (2 * i)).1 +
         lzy merkleNodeOf rsd (shp r) (ta h c b l r k i m / 2) (orcT h c r (k - 1) (2 * i + 1)).1 := by rw [ht]; rfl
-    have a1 := sz_Lz e.l
-    have a2 := sz_Lz e.r
+    have a1 := sz_Lz plain e.l
+    have a2 := sz_Lz plain e.r
     rw [hz, Lz, Lt.sz, a1, a2, List.length_take, min_eq_left e2]
     omega
   | .tip _, _, _, _, .join .., e => e.elim
   | .join .., _, _, _, .tip _, e => e.elim
 
 /-- **Failure is the model's failure.** -/
-theorem search2_full (b n : Nat) (tl tr : Tr) (k : Nat) (hn : 0 < n) (e : evalWithAnswerFn h (searchM c (.join b n tl tr) k) = none) :
+theorem search2_full (plain : Plain c) (b n : Nat) (tl tr : Tr) (k : Nat) (hn : 0 < n) (e : evalWithAnswerFn h (searchM c (.join b n tl tr) k) = none) :
     ¬ Fulln (scan merkleNodeOf rsd) (shp (.join b n tl tr)) (orcT h c (.join b n tl tr) k 0).1 := by
   intro hF
-  obtain ⟨_, _, _, _, h3⟩ := search2_spec h c b n tl tr k
+  obtain ⟨_, _, _, _, h3⟩ := search2_spec h c plain b n tl tr k
   rcases h3 with ⟨_, _, _, _, h3⟩ | ⟨_, _, h3, _⟩
   · rw [e] at h3; cases h3
   · have := h3 e
-    rw [UV_eq, UV_eq, agree_eq] at this
+    rw [UV_eq h c plain, UV_eq h c plain, agree_eq] at this
     exact ShrincsGolfCandidate.Match.full_top merkleNodeOf rsd b n (shp tl) (shp tr) (orcT h c (.join b n tl tr) k 0).1 hn hF this
 
 /-- **On a good hash the calls are the model's lazy calls.** -/
-theorem search2_lazy (b n : Nat) (tl tr : Tr) (k : Nat) (hw : WFt (.join b n tl tr))
+theorem search2_lazy (plain : Plain c) (b n : Nat) (tl tr : Tr) (k : Nat) (hw : WFt (.join b n tl tr))
     (hg : Goodn merkleNodeOf rsd (shp (.join b n tl tr)) (orcT h c (.join b n tl tr) k 0).1) :
     (asked h (searchM c (.join b n tl tr) k)).length = lzy merkleNodeOf rsd (shp (.join b n tl tr)) 1 (orcT h c (.join b n tl tr) k 0).1 := by
-  obtain ⟨La, Lb, h1, _, h3⟩ := search2_spec h c b n tl tr k
+  obtain ⟨La, Lb, h1, _, h3⟩ := search2_spec h c plain b n tl tr k
   rcases h3 with ⟨rfl, rfl, ⟨_, i1⟩, ⟨_, i2⟩, _⟩ | ⟨_, _, _, h3⟩
   · have ht : ta h c b tl tr k 0 1 = tauH (eqr (rsd b)) (vls merkleNodeOf rsd (shp tl) (orcT h c tl (k - 1) (2 * 0)))
-        (vls merkleNodeOf rsd (shp tr) (orcT h c tr (k - 1) (2 * 0 + 1))) 1 := by rw [ta, E_eq h c tl, E_eq h c tr, agree_eq]
+        (vls merkleNodeOf rsd (shp tr) (orcT h c tr (k - 1) (2 * 0 + 1))) 1 := by rw [ta, E_eq h c plain tl, E_eq h c plain tr, agree_eq]
     have hz : lzy merkleNodeOf rsd (shp (.join b n tl tr)) 1 (orcT h c (.join b n tl tr) k 0).1 = ta h c b tl tr k 0 1 +
         lzy merkleNodeOf rsd (shp tl) ((ta h c b tl tr k 0 1 + 1) / 2) (orcT h c tl (k - 1) 0).1 +
         lzy merkleNodeOf rsd (shp tr) (ta h c b tl tr k 0 1 / 2) (orcT h c tr (k - 1) 1).1 := by rw [ht]; rfl
-    rw [h1.length_eq, List.length_append, Lt.length_qs, Lt.length_qs, sz_Lz h c i1, sz_Lz h c i2, hz]
+    rw [h1.length_eq, List.length_append, Lt.length_qs, Lt.length_qs, sz_Lz h c plain i1, sz_Lz h c plain i2, hz]
     omega
-  · exact absurd ((Gd_iff h c (.join b n tl tr) k 0).2 hg) (h3 hw)
+  · exact absurd ((Gd_iff h c plain (.join b n tl tr) k 0).2 hg) (h3 hw)
 
 end
 

@@ -65,24 +65,22 @@ theorem carried : (A / 5) * 2^(120 - (mb.getD 3 []).getD 0 0) ≤ T_MSG * (THI *
 /-- Bits that the path of tree `i` leaves out. -/
 def out (i : Nat) : Nat := (mb.getD i []).sum
 /-- Raw bits: salt, 133 chain values, the path nodes sent in full width less the matched bits (8, 9, 8, and 7 of layer 3), the few-time top, carried remainders. -/
-def rawBits : Nat := 94 + 121*133 + (120*8 - out 0) + (120*9 - out 1) + (120*8 - out 2) + (120*7 - (out 3 - (mb.getD 3 []).getD 0 0)) + (120*4 - out 4) +
+def rawBits : Nat := 92 + 121*133 + (120*8 - out 0) + (120*9 - out 1) + (120*8 - out 2) + (120*7 - (out 3 - (mb.getD 3 []).getD 0 0)) + (120*4 - out 4) +
   TLO + (CLO 0 + CLO 1 + CLO 2 + CLO 3)
 /-- Radices of the small part: guard, 132 chain values, 36 nodes, nonces, top digits. No counter is sent. -/
 def small : Nat := H1 * A^132 * A^(8+9+8+7+4) * (R 0 * R 1 * R 2 * R 3 * R 4) * (THI * CHI 0 * CHI 1 * CHI 2 * CHI 3)
-/- [w58] `wire` of this older sheet (stale nonce ranges R 11/10/10/12/114 and few-time top layout) is removed: it is
-   referenced by no declaration and false at SZ 2,757; the size claim of the tree is `Next60.wire` (holds at 2,757) and
-   `SkelParams.smallRad_prod` / `wire_bits` (used). -/
+theorem wire : rawBits = 20797 ∧ 32 * small ≤ 2^(156 * 8) ∧ rawBits - 5 + 156 * 8 = 8 * SZ := by decide +kernel
 /-- A route with more owners has more top levels and less hypertree path, so no route sends more bits; every route sends the same number of bits; matched bits and nonce ranges agree. -/
 theorem routes : (mb.getD 5 []).sum ≥ out 4 ∧ (mb.getD 6 []).sum ≥ out 4 ∧ mb.length = 7 ∧ ls.length = 7 ∧
-  (∀ i < 7, (mb.getD i []).length = (ls.getD i []).length ∧ (mb.getD i []).getLastD 1 = if i < 4 then 0 else 3) ∧ (∀ i < 4, (ls.getD i []).getLastD 0 ≤ R i ∧ (mb.getD i []).length + 1 = ht i) ∧
+  (∀ i < 7, (mb.getD i []).length = (ls.getD i []).length ∧ (mb.getD i []).getLastD 1 = 0) ∧ (∀ i < 4, (ls.getD i []).getLastD 0 ≤ R i ∧ (mb.getD i []).length = ht i) ∧
   (∀ i < 3, (ls.getD (4+i) []).getLastD 0 ≤ R 4) ∧ (∀ i < 5, R i < 2^7) := by decide +kernel
 
 /-! ### Calls of verify and keygen -/
-def verifyCalls : Nat := 2 + (40 + 37 + 12*34 + 44) + (9+10+9+9) + 4*1 + (V 0+V 1+V 2+V 3) + 4 + 6 + 2
+def verifyCalls : Nat := 1 + 525 + 7 + 4 + (9+10+9+9) + (V 0+V 1+V 2+V 3) + 4 + 3
 /-- **Verify calls** -/
-theorem verify : verifyCalls = 2260 ∧ verifyCalls * 5024 ≤ 4121 * SZ := by decide +kernel
+theorem verify : verifyCalls = 2259 ∧ verifyCalls * 5024 ≤ 4121 * SZ := by decide +kernel
 /-- Calls of a tree without the search. -/
-def tree (l : Nat) : Nat := N l * (L l * (w l - 1) + 1 + ShrincsGolfCandidate.S2769.dblN l) + ShrincsGolfCandidate.S2769.prf (N l) + (N l - 2)
+def tree (l : Nat) : Nat := N l * (L l * (w l - 1)) + ShrincsGolfCandidate.S2769.prf (N l)
 def keygen : Nat := tree 3 + 3
 
 /-! ### Charges per hash call -/
@@ -95,7 +93,7 @@ theorem charges : (2:ℚ)*(1/(A*2^121) + 1/2^185) ≤ c ∧ (1:ℚ)/PF + 1/(A*2^
   (1:ℚ)/(A*2^120) + 1/2^184 + (1/(A*2^120) + 1/2^184)^2 ≤ c ∧ (KH:ℚ)/2^144 + (1/(A*2^120) + 1/2^184)^2 ≤ c ∧
   (1:ℚ)/(A*2^121) + 1/2^185 + (1/(A*2^120) + 1/2^184) ≤ c + c/2 ∧ 0 ≤ c ∧ c * 2^127 ≤ 1 := by decide +kernel
 /-- **Matched siblings**: the charge `(1 + LMAX^2/M)/M` of `matched_law` in `Match/Law.lean`, with `M = A * 2^120`. -/
-theorem matched_charge : (∀ i < 7, ∀ d < 9, (ls.getD i []).getD d 0 ≤ LMAX) ∧
+theorem matched_charge : (∀ i < 7, ∀ d < 10, (ls.getD i []).getD d 0 ≤ LMAX) ∧
   (1:ℚ)/(A*2^120) * (1 + LMAX^2/(A*2^120)) + 1/2^184 + (1/(A*2^120) + 1/2^184)^2 ≤ c := by decide +kernel
 
 /-! ### Chain starts (`RedBias`) -/
@@ -128,5 +126,5 @@ theorem goodpos : (2/32*(6*N 3/Z3) + 2/32*(6*N 3/Z3)*(6*N 1/Z1) : ℚ) ≤ 3/16 
 /-- `Sheet.rejcap`, `BudFTab.cap_num` -/
 theorem rejcap : Nc 26 0 * 2^483 ≤ (Z - 3*Z/16)^26 ∧ Z - 3*Z/16 ≤ Zw := by decide +kernel
 /-- `Sheet.fuel`, `BudFTab.fuel_num`, **with 340 in place of 400**, which is false here; `fuel_aux` needs only `e^-340 ≤ 2^-483`. -/
-theorem fuel : (340:ℚ) ≤ 2^26 * (13/16) * acc ∧ 340 * 2^256 ≤ 2^26 * (Zw * (2^52 * 255^15 * (Q2 * K_MSG))) := by decide +kernel
+theorem fuel : (340:ℚ) ≤ 66000000 * (13/16) * acc ∧ 340 * 2^256 ≤ 66000000 * (Zw * (2^52 * 255^15 * (Q2 * K_MSG))) := by decide +kernel
 end Match2769

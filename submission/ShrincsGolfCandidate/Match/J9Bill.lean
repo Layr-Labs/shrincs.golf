@@ -7,7 +7,7 @@ open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open Bgs4.Ext2899.R97 S2795.Cost
 open S2769 S2769.Scheme S2769.Red
 open S2769.SaltCore (Salt)
-open PkJ (dK decPrm)
+open S2769.Security (FailLaw IsKey alive)
 open S2769.Security (cE covL Q_MIN ofQ ofQ_add ofQ_mul ofQ_nat ofQ_mono)
 open scoped ENNReal
 
@@ -43,25 +43,17 @@ private theorem tapeCost_le_two (P : Prm Salt GoodDigest) (N Q : ℕ) (hQ : Q �
   rw [ev_const]; norm_num
 
 theorem averageTape {w : Window} (v : w.Valid) (f : w.MaxFacts)
-    (hw : 3 * Match2769.c ≤ 5 * w.tapeRate) {Q : ℕ} (hlo : w.lo ≤ Q) (hhi : Q ≤ w.hi) :
-    (expectedValue ($ᵗ Plant) fun a =>
-      expectedValue ($ᵗ CtrTab) fun raw => tapeCost (decPrm (dK a raw)) w.cap Q) ≤
+    (hw : 3 * Match2769.c ≤ 5 * w.tapeRate) {Q : ℕ} (hlo : w.lo ≤ Q) (hhi : Q ≤ w.hi)
+    {α : Type} (σ : ProbComp α) (fails : α → Set (Fin 4 × Nat)) (P : α → J4.Params)
+    (hF : FailLaw σ fails) (hk : ∀ a, IsKey (alive (fails a)) (P a)) :
+    (expectedValue σ fun a => tapeCost (P a) w.cap Q) ≤
       (1 + 5 * ofQ (1 / 2 ^ 24)) * ofQ (Q * w.tapeRate) + 2 * ofQ (1 / 2 ^ 160) := by
-  let σ : ProbComp (Plant × CtrTab) := do
-    let a ← $ᵗ Plant
-    let raw ← $ᵗ CtrTab
-    pure (a, raw)
-  let S := fun x : Plant × CtrTab => KeyW.Security.alive (PkJ.failsOf (wordsOf x.1.sr x.2))
-  let P := fun x : Plant × CtrTab => decPrm (dK x.1 x.2)
-  have hk (x) : S2769.Security.IsKey (S x) (P x) :=
-    PkJ.isKey_penv ⟨x.1, x.2, fun _ => 0, fun _ => 0, fun _ => 0⟩
-  obtain ⟨hs, hl⟩ := KeyW.Security.alive_tail σ _ PkJ.failLaw_raw
-  have h := KeyW.Security.twoTier_avg σ (fun x => tapeCost (P x) w.cap Q)
-    (fun x => KeyW.wgt (S x))
+  obtain ⟨hs, hl⟩ := KeyW.Security.alive_tail σ fails hF
+  exact KeyW.Security.twoTier_avg σ (fun x => tapeCost (P x) w.cap Q)
+    (fun x => KeyW.wgt (alive (fails x)))
     (fun x h => tapeRate_le_window v (f.strong (hk x) h) hlo)
     (fun x h => weak_winJ8 (f.weak (hk x) h) hw Q)
     (fun x => tapeCost_le_two (P x) _ _ (hhi.trans v.hi_le)) hs hl
-  simpa only [σ, expectedValue_bind, expectedValue_pure, P] using h
 
 def tier : ℚ := 1 + 5 * (1 / 2 ^ 24)
 def halfRate : ℚ := Match2769.half + 1 / 2 ^ 24 * (3 / 2 * Match2769.c)
@@ -69,7 +61,7 @@ def residual : ℚ := 3 * (1 / 2 ^ 160) + 1 / 2 ^ 366 + 33 / 10 / 2 ^ 130
 def bias : ℚ := 1 + 1 / 2 ^ 80
 
 def Window.slope (w : Window) : ℚ :=
-  tier * (w.tapeRate + w.earlyRate (J7.m2Cap92 w.cap)) + halfRate
+  tier * (w.tapeRate + w.earlyRate (J7.m2Cap92 w.cap)) + halfRate + 1 / 2 ^ 178
 
 /-- Fixed charges are amortized at the lower endpoint of the same window. -/
 def Window.Closes (w : Window) : Prop :=
@@ -96,13 +88,14 @@ private theorem close_scalar {w : Window} (v : w.Valid) (hc : w.Closes) {Q : ℕ
 
 theorem close_window {w : Window} (v : w.Valid) (f : w.MaxFacts)
     (hw : 3 * Match2769.c ≤ 5 * w.tapeRate) (hc : w.Closes)
-    {Q : ℕ} (hlo : w.lo ≤ Q) (hhi : Q ≤ w.hi) :
+    {Q : ℕ} (hlo : w.lo ≤ Q) (hhi : Q ≤ w.hi)
+    {α : Type} (σ : ProbComp α) (fails : α → Set (Fin 4 × Nat)) (P : α → J4.Params)
+    (hF : FailLaw σ fails) (hk : ∀ a, IsKey (alive (fails a)) (P a)) :
     S2795.Red.BIAS *
-      ((expectedValue ($ᵗ Plant) fun a => expectedValue ($ᵗ CtrTab) fun r =>
-            tapeCost (decPrm (dK a r)) w.cap Q) +
+      ((expectedValue σ fun a => tapeCost (P a) w.cap Q) +
         ((1 + 5 * ofQ (1 / 2 ^ 24)) * J7.earlyStrongCap w.cap Q + ofQ (1 / 2 ^ 160)) +
         ((Q : ℝ≥0∞) * (ofQ Match2769.half + ofQ (1 / 2 ^ 24) * ofQ (3 / 2 * Match2769.c)) +
-          ofQ (1 / 2 ^ 366)) + ofQ (33 / 10 / 2 ^ 130)) +
+          ofQ (1 / 2 ^ 366)) + (Q : ℝ≥0∞) * ofQ (1 / 2 ^ 178) + ofQ (33 / 10 / 2 ^ 130)) +
       ofQ floorQ ≤ (Q : ℝ≥0∞) / 2 ^ 127 := by
   have hT := tapeRate_nonneg v
   have hE := earlyRate_nonneg v (J7.m2Cap92_nonneg w.cap)
@@ -114,7 +107,7 @@ theorem close_window {w : Window} (v : w.Valid) (f : w.MaxFacts)
   have hs : 0 ≤ w.slope := by unfold Window.slope; positivity
   have hr : 0 ≤ residual := by unfold residual; positivity
   have hb : 0 ≤ bias := by unfold bias; positivity
-  have hav := averageTape v f hw hlo hhi
+  have hav := averageTape v f hw hlo hhi σ fails P hF hk
   have hea := earlyCap_le_rate92 v hlo hhi (le_refl _)
   have h := ofQ_mono (close_scalar v hc hlo)
   rw [ofQ_add (by positivity) (by norm_num [floorQ]), ofQ_mul hb, ofQ_add (by positivity) hr,
@@ -130,9 +123,9 @@ theorem close_window {w : Window} (v : w.Valid) (f : w.MaxFacts)
     rw [bias, ofQ_add (by norm_num) (by positivity), h1]; rfl
   rw [hbi]
   refine add_le_add (mul_le_mul' le_rfl ?_) le_rfl
-  refine (add_le_add (add_le_add (add_le_add hav
-    (add_le_add (mul_le_mul' le_rfl hea) le_rfl)) le_rfl) le_rfl).trans_eq ?_
-  rw [Window.slope, ofQ_add (by positivity) hh, ofQ_mul htier, ofQ_add hT hE, ht,
+  refine (add_le_add (add_le_add (add_le_add (add_le_add hav
+    (add_le_add (mul_le_mul' le_rfl hea) le_rfl)) le_rfl) le_rfl) le_rfl).trans_eq ?_
+  rw [Window.slope, ofQ_add (by positivity) (by positivity), ofQ_add (by positivity) hh, ofQ_mul htier, ofQ_add hT hE, ht,
     halfRate, ofQ_add hhalf (by positivity), ofQ_mul hp,
     residual, ofQ_add (by positivity) (by positivity), ofQ_add (by positivity) (by positivity),
     ofQ_mul (by norm_num : (0 : ℚ) ≤ 3), h2,
@@ -163,10 +156,10 @@ theorem winBillJ8_of_window_facts (ws : List Window)
     (rows : ∀ w ∈ ws, w.Valid ∧ w.MaxFacts ∧ 3 * Match2769.c ≤ 5 * w.tapeRate ∧ w.Closes) :
     J8.WinBillJ8 (capOf ws) := by
   apply J8.winBillJ8_of_tape
-  intro Q hl hh
+  intro Q hl hh α σ fails P hF hk
   obtain ⟨w, hw, h1, h2, hc⟩ := selected_window ws Q (cover Q hl hh)
   obtain ⟨v, f, weak, close⟩ := rows w hw
   rw [hc]
-  exact close_window v f weak close h1 h2
+  exact close_window v f weak close h1 h2 σ fails P hF hk
 
 end ShrincsGolfCandidate.J9

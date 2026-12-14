@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.Match.Bind2Codec
 `wire_back`: if every path node that the verifier makes (`sibAt`) is the node `S j`, the top digits are in range and the unused stream bits are 0
 (`padOK`), then the sent top digits and the whole stream are those that the signer writes for the nodes `S j` (`streamOf`). It holds for any numbers
 of matched bits and any offsets, so for all routes. `slotOff_end`: every route
-leaves four zero bits.
+uses the whole stream.
 -/
 
 namespace ShrincsGolfCandidate.S2769.Bind2
@@ -25,31 +25,9 @@ theorem pieces (w : Nat → Nat) (x : Nat) : ∀ n, x % 2 ^ offW w n = ((List.ra
     rw [List.range_succ, List.map_append, List.sum_append, ← pieces w x n, offW, pow_add, Nat.mod_mul, List.map_singleton, List.sum_singleton,
       Nat.mul_comm (2 ^ offW w n)]
 
-/-- `slotBits` from the two shallow flags. -/
-def flagBits (s1 s3 : Nat) : List Nat :=
-  (List.range (4 + (s1 + s3))).map (ftsBits (4 + (s1 + s3))) ++ (List.range 4).flatMap fun l =>
-    (List.range ((if l = 1 then 10 - s1 else if l = 3 then 9 - s3 else 9) - 1 - (if l = 3 then 1 else 0))).map fun j =>
-      if j + 1 ≤ 1 then 0 else mBit l ((if l = 1 then 10 - s1 else if l = 3 then 9 - s3 else 9) - (j + 1))
-theorem slotBits_flag (p : HTPos) : slotBits p = flagBits (shallow 1 p.lf1.val) (shallow 3 p.lf3.val) := by
-  have h : ∀ l < 4, pathLen l (p.leafAt l) = if l = 1 then 10 - shallow 1 p.lf1.val else if l = 3 then 9 - shallow 3 p.lf3.val else 9 := by
-    have h0 : ¬ 512 ≤ p.lf0.val := Nat.not_le.2 p.lf0.isLt
-    have h2 : ¬ 512 ≤ p.lf2.val := Nat.not_le.2 p.lf2.isLt
-    intro l hl
-    interval_cases l
-    · show 9 - (if 512 ≤ p.lf0.val then 1 else 0) = 9; rw [if_neg h0]
-    · rfl
-    · show 9 - (if 512 ≤ p.lf2.val then 1 else 0) = 9; rw [if_neg h2]
-    · rfl
-  unfold slotBits flagBits layLen layBits
-  refine congrArg₂ _ rfl ?_
-  rw [List.flatMap_def, List.flatMap_def]
-  refine congrArg List.flatten (List.map_congr_left fun l hl => ?_)
-  rw [h l (List.mem_range.1 hl)]
-
 theorem shallow_lt (l lf : Nat) : shallow l lf < 2 := by unfold shallow; split_ifs <;> decide
-theorem slotBits_length (p : HTPos) : (slotBits p).length = N_MERKLE := by
-  have h : ∀ s1 < 2, ∀ s3 < 2, (flagBits s1 s3).length = N_MERKLE := by decide +kernel
-  rw [slotBits_flag]; exact h _ (shallow_lt _ _) _ (shallow_lt _ _)
+theorem slotBits_length (p : HTPos) : (slotBits p).length = N_MERKLE :=
+  (stream_route p).1
 
 theorem slotOff_eq (p : HTPos) : ∀ j ≤ N_MERKLE, slotOff p j = offW (fun j => 120 - (slotBits p).getD j 0) j
   | 0, _ => rfl
@@ -91,7 +69,7 @@ theorem slotBits_le (p : HTPos) (j : Nat) : (slotBits p).getD j 0 ≤ 120 := by
     simp only [slotBits, List.mem_append, List.mem_map, List.mem_flatMap] at hm
     rcases hm with ⟨k, _, rfl⟩ | ⟨l, _, k, _, rfl⟩
     · unfold ftsBits; split_ifs; exacts [by decide, mBit_le _ _]
-    · unfold layBits; split_ifs; exacts [Nat.zero_le _, mBit_le _ _]
+    · unfold layBits; split <;> first | exact Nat.zero_le _ | exact mBit_le _ _
   · rw [List.getD_eq_default _ _ (by omega)]; exact Nat.zero_le _
 
 /-- **Equal path nodes, equal sent bits.** `cur` is the node next to path node `j`. -/
@@ -114,11 +92,8 @@ theorem wire_back {p : HTPos} {sg : ParsedSig} {L : List Node} (hh : ∀ j, sg.h
     rw [← slotOff_eq p j hj.le, ← (key j hj).2, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow]
   rw [streamOf, ← h1, BitVec.toNat_ofNat, Nat.mod_eq_of_lt sg.stream.isLt]
 
-/-- Every route leaves four checked zero bits. -/
-theorem slotOff_end (p : HTPos) : slotOff p N_MERKLE = STREAM_BITS := by
-  have h : ∀ s1 < 2, ∀ s3 < 2, (((flagBits s1 s3).take N_MERKLE).map fun b => 120 - b).sum = STREAM_BITS := by decide +kernel
-  unfold slotOff
-  rw [slotBits_flag]
-  exact h _ (shallow_lt _ _) _ (shallow_lt _ _)
+/-- Every route uses all the stream bits. -/
+theorem slotOff_end (p : HTPos) : slotOff p N_MERKLE = STREAM_BITS :=
+  (stream_route p).2
 
 end ShrincsGolfCandidate.S2769.Bind2

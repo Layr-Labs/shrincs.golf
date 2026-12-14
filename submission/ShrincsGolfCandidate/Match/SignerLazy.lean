@@ -69,14 +69,14 @@ variable (h : Hash) (c : Ctx)
 
 /-- Node `v` is made of the first `m` entries. -/
 def Mk : Tr → Nat → Nat → Nat → VT → Prop
-  | .tip _, k, i, m, .low v n => n < m ∧ v = tv h c k i n
-  | .join b _ tl tr, k, i, m, .up v x y => v = jv h c k i (x.val, y.val) ∧ (x.val, y.val) ∈ (D h c b tl tr k i).take m ∧
+  | .tip _, k, i, m, .low v n mid => n < m ∧ (v, mid) = tipOut h c k i n
+  | .join b _ tl tr, k, i, m, .up v x y mid => (v, mid) = joinOut h c k i (x.val, y.val) ∧ (x.val, y.val) ∈ (D h c b tl tr k i).take m ∧
       Mk tl (k - 1) (2 * i) ((ta h c b tl tr k i m + 1) / 2) x ∧ Mk tr (k - 1) (2 * i + 1) (ta h c b tl tr k i m / 2) y
   | _, _, _, _, _ => False
 
 theorem Mk.mono : ∀ {t : Tr} {k i m m' : Nat} {v : VT}, m ≤ m' → Mk h c t k i m v → Mk h c t k i m' v
-  | .tip _, _, _, _, _, .low _ _, hm, e => ⟨e.1.trans_le hm, e.2⟩
-  | .join b _ tl tr, k, i, m, m', .up _ _ _, hm, e => by
+  | .tip _, _, _, _, _, .low _ _ _, hm, e => ⟨e.1.trans_le hm, e.2⟩
+  | .join b _ tl tr, k, i, m, m', .up _ _ _ _, hm, e => by
     have ht : ta h c b tl tr k i m ≤ ta h c b tl tr k i m' := tauH_mono _ _ _ hm
     exact ⟨e.1, (List.take_prefix_take_left hm).subset e.2.1, e.2.2.1.mono (by omega), e.2.2.2.mono (by omega)⟩
   | .tip _, _, _, _, _, .up .., _, e => e.elim
@@ -136,14 +136,14 @@ theorem D_agree {b : Nat} {l r : Tr} {k i : Nat} {p : Node × Node} (hp : p ∈ 
 
 /-- Entries of a lazy phase without twins are alone. -/
 theorem Inv.alone : ∀ {t : Tr} {k i m : Nat} {s : St} {v : VT}, Inv h c t k i m s → Mk h c t k i m v → Alone h c t k i (Lz h c t k i m) v
-  | .tip _, _, _, _, .tip _, .low _ n, e, g => by
+  | .tip _, _, _, _, .tip _, .low _ n _, e, g => by
     obtain ⟨h1, rfl, h2⟩ := e
-    obtain ⟨g1, rfl⟩ := g
-    exact ⟨g1.trans_le h1, rfl, List.mem_range.2 g1, fun n' hn' e' => List.inj_on_of_nodup_map h2 hn' (List.mem_range.2 g1) e'⟩
-  | .join .., _, _, _, .join .., .up _ _ _, e, g => by
+    obtain ⟨g1, gv⟩ := g
+    exact ⟨g1.trans_le h1, gv, List.mem_range.2 g1, fun n' hn' e' => List.inj_on_of_nodup_map h2 hn' (List.mem_range.2 g1) (e'.trans (congrArg Prod.fst gv))⟩
+  | .join .., _, _, _, .join .., .up _ _ _ _, e, g => by
     obtain ⟨_, _, _, h2, e⟩ := e
-    obtain ⟨rfl, g1, g2, g3⟩ := g
-    exact ⟨D_agree h c (List.mem_of_mem_take g1), rfl, g1, fun p hp e' => List.inj_on_of_nodup_map h2 hp g1 e', Inv.alone e.l g2, Inv.alone e.r g3⟩
+    obtain ⟨gv, g1, g2, g3⟩ := g
+    exact ⟨D_agree h c (List.mem_of_mem_take g1), gv, g1, fun p hp e' => List.inj_on_of_nodup_map h2 hp g1 (e'.trans (congrArg Prod.fst gv)), Inv.alone e.l g2, Inv.alone e.r g3⟩
   | .tip _, _, _, _, .tip _, .up .., _, g => g.elim
   | .join .., _, _, _, .join .., .low .., _, g => g.elim
   | .tip _, _, _, _, .join .., _, e, _ => e.elim
@@ -192,7 +192,7 @@ def Bad (t : Tr) (k i m : Nat) : Prop := WFt t → Gd h c t k i → (E h c t k i
 
 /-- `nx` delivers entry `m` of the model, or stops for a reason. -/
 def Nx (t : Tr) (k i : Nat) (nx : St → OracleComp HashSpec (Option VT × St)) : Prop := ∀ m s, Inv h c t k i m s →
-  (asked h (nx s) ++ (lt s).qs c k i).Perm ((lt (evalWithAnswerFn h (nx s)).2).qs c k i) ∧
+  (asked h (nx s) ++ (lt s).log h c k i).Perm ((lt (evalWithAnswerFn h (nx s)).2).log h c k i) ∧
   ((∃ v, (evalWithAnswerFn h (nx s)).1 = some v ∧ (E h c t k i)[m]? = some v.val ∧ Mk h c t k i (m + 1) v ∧ Inv h c t k i (m + 1) (evalWithAnswerFn h (nx s)).2) ∨
     ((evalWithAnswerFn h (nx s)).1 = none ∧ Pre h c t k i (evalWithAnswerFn h (nx s)).2 ∧ Bad h c t k i m))
 
@@ -217,8 +217,8 @@ theorem new_right (b : Nat) (y : VT) (xs : List VT) : ((xs.filter fun x => agree
 theorem fill_spec {b : Nat} {tl tr : Tr} {k i : Nat} {nl nr : St → OracleComp HashSpec (Option VT × St)} (hl : Nx h c tl (k - 1) (2 * i) nl)
     (hr : Nx h c tr (k - 1) (2 * i + 1) nr) (m : Nat) : ∀ fuel H s, Flt h c b tl tr k i m s H →
       (∀ s' < s, (disc (agree b) (E h c tl (k - 1) (2 * i)) (E h c tr (k - 1) (2 * i + 1)) s').length ≤ m) → tl.cap + tr.cap ≤ fuel + s →
-      (asked h (fillM b nl nr fuel H) ++ ((lt H.l).qs c (k - 1) (2 * i) ++ (lt H.r).qs c (k - 1) (2 * i + 1))).Perm
-        ((lt (evalWithAnswerFn h (fillM b nl nr fuel H)).2.l).qs c (k - 1) (2 * i) ++ (lt (evalWithAnswerFn h (fillM b nl nr fuel H)).2.r).qs c (k - 1) (2 * i + 1)) ∧
+      (asked h (fillM b nl nr fuel H) ++ ((lt H.l).log h c (k - 1) (2 * i) ++ (lt H.r).log h c (k - 1) (2 * i + 1))).Perm
+        ((lt (evalWithAnswerFn h (fillM b nl nr fuel H)).2.l).log h c (k - 1) (2 * i) ++ (lt (evalWithAnswerFn h (fillM b nl nr fuel H)).2.r).log h c (k - 1) (2 * i + 1)) ∧
       (((evalWithAnswerFn h (fillM b nl nr fuel H)).1 = true ∧ (evalWithAnswerFn h (fillM b nl nr fuel H)).2.q ≠ [] ∧
           ∃ s', Flt h c b tl tr k i m s' (evalWithAnswerFn h (fillM b nl nr fuel H)).2 ∧
             ∀ s'' < s', (disc (agree b) (E h c tl (k - 1) (2 * i)) (E h c tr (k - 1) (2 * i + 1)) s'').length ≤ m) ∨
@@ -357,12 +357,13 @@ theorem next_spec : ∀ t k i, Nx h c t k i (nextM c t k i)
     by_cases hm : m < r
     · rw [if_pos hm]
       simp only [asked_bind, evalWithAnswerFn_bind, asked_hQuery, asked_pure, evalWithAnswerFn_hQuery, evalWithAnswerFn_pure, List.append_nil]
-      have ev : merkleNodeOf (h (c.ask k i m (c.lv k i).1 (c.lv k i).2)) = tv h c k i m := rfl
+      have ev : evalWithAnswerFn h (c.finish k i (h (c.ask k i m (c.lv k i).1 (c.lv k i).2))) =
+          (tv h c k i m, (tipOut h c k i m).2) := rfl
       have eE : (E h c (.tip r) k i)[m]? = some (tv h c k i m) := by simp [E, hm]
       have es : (List.range m).map (tv h c k i) ++ [tv h c k i m] = (List.range (m + 1)).map (tv h c k i) := by simp [List.range_succ]
       simp only [ev, es]
       refine ⟨?_, ?_⟩
-      · simp only [lt, Lt.qs, List.length_append, List.length_singleton, List.length_map, List.length_range, List.range_succ, List.map_append, List.map_singleton]
+      · simp only [lt, Lt.log, List.length_append, List.length_singleton, List.length_map, List.length_range, List.range_succ, List.flatMap_append, List.flatMap_singleton]
         exact List.perm_append_comm
       · by_cases hc : tv h c k i m ∈ (List.range m).map (tv h c k i)
         · right
@@ -372,7 +373,7 @@ theorem next_spec : ∀ t k i, Nx h c t k i (nextM c t k i)
           rw [← es] at this
           exact (List.nodup_append'.1 this).2.2 hc (List.mem_singleton.2 rfl)
         · left
-          refine ⟨.low (tv h c k i m) m, by rw [if_neg (by simpa using hc)], eE, ⟨Nat.lt_succ_self m, rfl⟩, hm, rfl, ?_⟩
+          refine ⟨.low (tv h c k i m) m (tipOut h c k i m).2, by rw [if_neg (by simpa using hc)], eE, ⟨Nat.lt_succ_self m, rfl⟩, hm, rfl, ?_⟩
           rw [← es]
           exact List.nodup_append'.2 ⟨e2, List.nodup_singleton _, fun x hx hx' => hc (List.mem_singleton.1 hx' ▸ hx)⟩
     · rw [if_neg hm]
@@ -415,7 +416,8 @@ theorem next_spec : ∀ t k i, Nx h c t k i (nextM c t k i)
         show Option.map _ ((D h c b tl tr k i)[m]?) = _
         rw [hg]; rfl
       simp only [asked_bind, evalWithAnswerFn_bind, asked_hQuery, asked_pure, evalWithAnswerFn_hQuery, evalWithAnswerFn_pure, List.append_nil]
-      have ev : merkleNodeOf (h (c.ask k i 0 p.1.val p.2.val)) = jv h c k i (p.1.val, p.2.val) := rfl
+      have ev : evalWithAnswerFn h (c.finish k i (h (c.ask k i 0 p.1.val p.2.val))) =
+          (jv h c k i (p.1.val, p.2.val), (joinOut h c k i (p.1.val, p.2.val)).2) := rfl
       have es : seen ++ [((p.1.val, p.2.val), jv h c k i (p.1.val, p.2.val))] = ((D h c b tl tr k i).take (m + 1)).map (fun p => (p, jv h c k i p)) := by
         rw [tn, List.map_append, e3]; rfl
       have e6 : seen.map Prod.snd = ((D h c b tl tr k i).take m).map (jv h c k i) := by rw [e3, List.map_map]; rfl
@@ -423,10 +425,12 @@ theorem next_spec : ∀ t k i, Nx h c t k i (nextM c t k i)
       simp only [ev, es]
       refine ⟨?_, ?_⟩
       · rw [← es]
-        simp only [lt, Lt.qs, List.map_append, List.map_singleton]
+        simp only [lt, Lt.log, List.map_append, List.map_singleton, List.flatMap_append, List.flatMap_singleton]
         refine List.Perm.trans ?_ (List.Perm.append_left _ p1)
-        simp only [List.append_assoc]
-        exact (mv _ _ _).trans (((mv _ _ _).append_left _).trans (mv _ _ _))
+        rw [List.perm_iff_count]
+        intro a
+        simp only [entryLog, List.count_append]
+        omega
       · by_cases hc : jv h c k i (p.1.val, p.2.val) ∈ seen.map Prod.snd
         · right
           refine ⟨by rw [if_pos (by simpa using hc)], ⟨⟨m + 1, hm, rfl, ?_⟩, f1.l.pre, f1.r.pre⟩, fun _ _ hn => ?_⟩
@@ -438,7 +442,7 @@ theorem next_spec : ∀ t k i, Nx h c t k i (nextM c t k i)
             rw [e6] at hc
             exact (List.nodup_append'.1 a).2.2 hc (List.mem_singleton.2 rfl)
         · left
-          refine ⟨.up (jv h c k i (p.1.val, p.2.val)) p.1 p.2, by rw [if_neg (by simpa using hc)], hE, ?_, hm, hDl, rfl, ?_, ?_⟩
+          refine ⟨.up (jv h c k i (p.1.val, p.2.val)) p.1 p.2 (joinOut h c k i (p.1.val, p.2.val)).2, by rw [if_neg (by simpa using hc)], hE, ?_, hm, hDl, rfl, ?_, ?_⟩
           · refine ⟨rfl, ?_, ?_, ?_⟩
             · rw [tn]; exact List.mem_append_right _ (List.mem_singleton.2 rfl)
             · rw [t3]; exact f1.gx _ pm.1
@@ -452,7 +456,7 @@ theorem next_spec : ∀ t k i, Nx h c t k i (nextM c t k i)
       subst o1 o2
       simp only [asked_pure, evalWithAnswerFn_pure, List.append_nil]
       refine ⟨?_, .inr ⟨trivial, ⟨⟨m, e1, e3, e4.of_map⟩, f1, f2⟩, fun w g _ => ?_⟩⟩
-      · simp only [lt, Lt.qs]
+      · simp only [lt, Lt.log]
         exact (mv _ _ _).trans (p1.append_left _)
       · exact absurd (f3 w.2.2.1 w.2.2.2.1 w.2.2.2.2 g.1.1 g.1.2 g.2.1 g.2.2.1) (by have := g.2.2.2; omega)
 

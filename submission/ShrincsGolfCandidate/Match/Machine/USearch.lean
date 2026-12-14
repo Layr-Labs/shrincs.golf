@@ -3,6 +3,7 @@ import ShrincsGolfCandidate.Match.Machine.SrAll
 import ShrincsGolfCandidate.Match.Machine.SrSum
 import ShrincsGolfCandidate.Match.Machine.UJoin
 import ShrincsGolfCandidate.Match.Machine.SrLazyEnd
+set_option Elab.async false
 
 /-! # Joint search from the first read to return
 A fresh entry may yield a whole queue of candidate pairs. Test twins only
@@ -2690,19 +2691,19 @@ def Match (s : MachineState) : Prop :=
   s.getMem (s.getReg .x14+8#64) = s.getReg .x29 ∧
   s.getMem (s.getReg .x11+24#64) = s.getReg .x30
 
-shrincs_block b130 := symRun {} ((CODE_SG_ms_f.drop 130).take 2) 0x47d8#64 2
-shrincs_block b132 := symRun {} ((CODE_SG_ms_f.drop 132).take 2) 0x47e0#64 2
-shrincs_block b134 := symRun {} ((CODE_SG_ms_f.drop 134).take 7) 0x47e8#64 7
-shrincs_block b141 := symRun {} ((CODE_SG_ms_f.drop 141).take 2) 0x4804#64 2
-shrincs_block b143 := symRun {} ((CODE_SG_ms_f.drop 143).take 4) 0x480c#64 4
-shrincs_block b147 := symRun {} ((CODE_SG_ms_f.drop 147).take 2) 0x481c#64 2
-shrincs_block b149 := symRun {} ((CODE_SG_ms_f.drop 149).take 2) 0x4824#64 2
-shrincs_block b151 := symRun {} ((CODE_SG_ms_f.drop 151).take 2) 0x482c#64 2
-shrincs_block b153 := symRun { noAlias := true } ((CODE_SG_ms_f.drop 153).take 7) 0x4834#64 7
-shrincs_block b160 := symRun {} ((CODE_SG_ms_f.drop 160).take 3) 0x4850#64 3
-shrincs_block b163 := symRun {} ((CODE_SG_ms_f.drop 163).take 3) 0x485c#64 3
-shrincs_block b166 := symRun {} ((CODE_SG_ms_f.drop 166).take 1) 0x4868#64 1
-shrincs_block b167 := symRun {} ((CODE_SG_ms_f.drop 167).take 1) 0x486c#64 1
+shrincs_block b130 := symRun {} ((CODE_SG_ms_f.drop 130).take 2) 0x483c#64 2
+shrincs_block b132 := symRun {} ((CODE_SG_ms_f.drop 132).take 2) 0x4844#64 2
+shrincs_block b134 := symRun {} ((CODE_SG_ms_f.drop 134).take 7) 0x484c#64 7
+shrincs_block b141 := symRun {} ((CODE_SG_ms_f.drop 141).take 2) 0x4868#64 2
+shrincs_block b143 := symRun {} ((CODE_SG_ms_f.drop 143).take 4) 0x4870#64 4
+shrincs_block b147 := symRun {} ((CODE_SG_ms_f.drop 147).take 2) 0x4880#64 2
+shrincs_block b149 := symRun {} ((CODE_SG_ms_f.drop 149).take 2) 0x4888#64 2
+shrincs_block b151 := symRun {} ((CODE_SG_ms_f.drop 151).take 2) 0x4890#64 2
+shrincs_block b153 := symRun { noAlias := true } ((CODE_SG_ms_f.drop 153).take 7) 0x4898#64 7
+shrincs_block b160 := symRun {} ((CODE_SG_ms_f.drop 160).take 3) 0x48b4#64 3
+shrincs_block b163 := symRun {} ((CODE_SG_ms_f.drop 163).take 3) 0x48c0#64 3
+shrincs_block b166 := symRun {} ((CODE_SG_ms_f.drop 166).take 1) 0x48cc#64 1
+shrincs_block b167 := symRun {} ((CODE_SG_ms_f.drop 167).take 1) 0x48d0#64 1
 
 theorem Geo.entry (g : Geo eb i m) {j : Nat} (hj : j < m) :
     Ok (W (eb+24*j)) ∧ Ok (W (eb+24*j) + 8#64) ∧ Ok (W (eb+24*j) + 16#64) ∧

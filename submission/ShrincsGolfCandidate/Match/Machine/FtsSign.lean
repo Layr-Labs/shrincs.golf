@@ -61,34 +61,34 @@ theorem wdigs_frame {rs : List (Nat × Nat)} {s t : MachineState} {ds : List Nat
   rw [← h c hc, show ADDR_WOTS_DIGS = BitVec.ofNat 64 0x1260 from rfl, bv_ofNat_add]
   exact getMem_frame hm (by omega) (hd _ (by omega) (by omega))
 
-shrincs_block bI := symRun {} ((CODE_bgs_sign.drop 55).take 4) 0x2f28#64 40
-shrincs_block bH := symRun {} ((CODE_bgs_sign.drop 59).take 3) 0x2f38#64 40
-shrincs_block bS := symRun {} (CODE_SG_quarter.take 10) 0x4a80#64 40
-shrincs_block bT := symRun {} ((CODE_bgs_sign.drop 62).take 4) 0x2f44#64 40
-shrincs_block bU := symRun {} ((CODE_bgs_sign.drop 66).take 1) 0x2f54#64 40
-shrincs_block bV := symRun {} ((CODE_bgs_sign.drop 67).take 1) 0x2f58#64 40
-shrincs_block bW := symRun {} ((CODE_bgs_sign.drop 68).take 1) 0x2f5c#64 40
-shrincs_block bY := symRun {} ((CODE_bgs_sign.drop 69).take 2) 0x2f60#64 40
+shrincs_block bI := symRun {} ((CODE_bgs_sign.drop 55).take 4) 0x2f8c#64 40
+shrincs_block bH := symRun {} ((CODE_bgs_sign.drop 59).take 3) 0x2f9c#64 40
+shrincs_block bS := symRun {} (CODE_SG_quarter.take 10) 0x4ae4#64 40
+shrincs_block bT := symRun {} ((CODE_bgs_sign.drop 62).take 4) 0x2fa8#64 40
+shrincs_block bU := symRun {} ((CODE_bgs_sign.drop 66).take 1) 0x2fb8#64 40
+shrincs_block bV := symRun {} ((CODE_bgs_sign.drop 67).take 1) 0x2fbc#64 40
+shrincs_block bW := symRun {} ((CODE_bgs_sign.drop 68).take 1) 0x2fc0#64 40
+shrincs_block bY := symRun {} ((CODE_bgs_sign.drop 69).take 2) 0x2fc4#64 40
 
-theorem table (t : MachineState) (pc : t.pc = 0x2f44#64) {L : Nat} (h : L = 4 ∨ L = 5 ∨ L = 6)
+theorem table (t : MachineState) (pc : t.pc = 0x2fa8#64) {L : Nat} (h : L = 4 ∨ L = 5 ∨ L = 6)
     (tx : t.getReg .x24 = BitVec.ofNat 64 L) :
-    ∃ w k, k ≤ 9 ∧ Steps signImage t k k w ∧ w.pc = SG_PC_ms_search ∧ w.getReg .x1 = 0x2f68#64 ∧
+    ∃ w k, k ≤ 9 ∧ Steps signImage t k k w ∧ w.pc = SG_PC_ms_search ∧ w.getReg .x1 = 0x2fcc#64 ∧
       w.getReg .x10 = BitVec.ofNat 64 (RO_MS + 8 * msOffset L) ∧ w.getReg .x11 = t.getReg .x23 ∧
       RegsPreserved [.x1,.x6,.x10,.x11] t w ∧ ∀ a, w.getMem a = t.getMem a := by
   let C := [Reg.x1,.x6,.x10,.x11]
   have tr : ∀ {a b c}, RegsPreserved C a b → RegsPreserved C b c → RegsPreserved C a c :=
     fun r s => r.trans s (fun _ h => h) (fun _ h => h)
-  have f : ∀ (u : MachineState) k, k ≤ 7 → Steps signImage t k k u → u.pc = 0x2f60#64 →
+  have f : ∀ (u : MachineState) k, k ≤ 7 → Steps signImage t k k u → u.pc = 0x2fc4#64 →
       u.getReg .x10 = BitVec.ofNat 64 (RO_MS + 8 * msOffset L) →
       RegsPreserved C t u → (∀ a, u.getMem a = t.getMem a) →
-      ∃ w k, k ≤ 9 ∧ Steps signImage t k k w ∧ w.pc = SG_PC_ms_search ∧ w.getReg .x1 = 0x2f68#64 ∧
+      ∃ w k, k ≤ 9 ∧ Steps signImage t k k w ∧ w.pc = SG_PC_ms_search ∧ w.getReg .x1 = 0x2fcc#64 ∧
         w.getReg .x10 = BitVec.ofNat 64 (RO_MS + 8 * msOffset L) ∧ w.getReg .x11 = t.getReg .x23 ∧
         RegsPreserved C t w ∧ ∀ a, w.getMem a = t.getMem a := fun u k hk su pu x r m =>
     ⟨_,k+2,by omega,su.trans (symRun_sound bY (bsAt 69 2 (by decide)) u pu trivial),rfl,rfl,x,
       r .x23 (by decide),tr r (SymState.regsPreserved rfl _ _),m⟩
   have st := symRun_sound bT (bsAt 62 4 (by decide)) t pc trivial
   have rt : RegsPreserved C t (bT.res.toState t) := SymState.regsPreserved rfl _ _
-  have pt : (bT.res.toState t).pc = if L = 4 then 0x2f60#64 else 0x2f54#64 := by
+  have pt : (bT.res.toState t).pc = if L = 4 then 0x2fc4#64 else 0x2fb8#64 := by
     simp only [Result.toState,SymState.toState,bT.res,E.eval,BinOp.eval,tx]
     rcases h with rfl | rfl | rfl <;> decide
   by_cases a : L = 4
@@ -97,9 +97,9 @@ theorem table (t : MachineState) (pc : t.pc = 0x2f44#64) {L : Nat} (h : L = 4 �
   have su := symRun_sound bU (bsAt 66 1 (by decide)) _ pt trivial
   let v := bU.res.toState (bT.res.toState t)
   have ru : RegsPreserved C t v := tr rt (SymState.regsPreserved rfl _ _)
-  have pu : v.pc = if L = 5 then 0x2f5c#64 else 0x2f58#64 := by
+  have pu : v.pc = if L = 5 then 0x2fc0#64 else 0x2fbc#64 := by
     have tt : (bT.res.toState t).getReg .x6 = t.getReg .x24 + 0xfffffffffffffffb#64 := rfl
-    have pu' : ∀ s : MachineState, (bU.res.toState s).pc = if CmpOp.eq.eval (s.getReg .x6) 0#64 then 0x2f5c#64 else 0x2f58#64 := fun _ => rfl
+    have pu' : ∀ s : MachineState, (bU.res.toState s).pc = if CmpOp.eq.eval (s.getReg .x6) 0#64 then 0x2fc0#64 else 0x2fbc#64 := fun _ => rfl
     unfold v; rw [pu',tt,tx]
     rcases (show L = 5 ∨ L = 6 by omega) with rfl | rfl <;> decide
   by_cases b : L = 5
@@ -124,12 +124,12 @@ theorem digits_zero (gd : GoodDigest) (d : Nat) (hd : d < 2) :
   exact h d (by rw [hl]; exact lt_of_lt_of_le hd (by decide))
 
 /-- Select the quarter, stage the first two digits and call the F table. -/
-theorem runI (u : MachineState) (hpc : u.pc = 0x2f28#64) (gd : GoodDigest)
+theorem runI (u : MachineState) (hpc : u.pc = 0x2f8c#64) (gd : GoodDigest)
     (h18 : u.getReg .x18 = BitVec.ofNat 64 (gd.owner 0))
     (h21 : u.getReg .x21 = BitVec.ofNat 64 gd.pos.U) (hL : u.getMem 0x1118#64 = BitVec.ofNat 64 gd.pos.uLog)
     (hp : u.getMem 0x10e0#64 = BitVec.ofNat 64 gd.pos.nat)
     (lf : u.getMem 0x1400#64 = BitVec.ofNat 64 (gd.ch.leaf 0)) (fd : FDigs u 0 (gd.ch.digits 0)) :
-    ∃ w k, k ≤ 26 ∧ Steps signImage u k k w ∧ w.pc = SG_PC_ms_search ∧ w.getReg .x1 = 0x2f68#64 ∧
+    ∃ w k, k ≤ 26 ∧ Steps signImage u k k w ∧ w.pc = SG_PC_ms_search ∧ w.getReg .x1 = 0x2fcc#64 ∧
       w.getReg .x10 = BitVec.ofNat 64 (RO_MS + 8 * msOffset gd.pos.uLog) ∧
       w.getReg .x11 = 0xb0000#64 ∧ w.getReg .x23 = 0xb0000#64 ∧
       w.getReg .x12 = BitVec.ofNat 64 gd.pos.nat ∧ w.getReg .x18 = BitVec.ofNat 64 (quarterIdx gd) ∧
@@ -292,7 +292,7 @@ theorem bgsSign_spec (hM : MsUFSpec) (hO : FtsOwn.OwnerSignSpec 11000 ownB) : Bg
     simp only [uMem,stk,w2n,MS_STATE,RETRY_END,List.cons_append,List.nil_append,
       show (0xb0000#64).toNat = 0xb0000 from rfl] at mv
     rw [w1] at pv
-    have pv : v.pc = 0x2f68#64 := pv
+    have pv : v.pc = 0x2fcc#64 := pv
     have out : ∀ n w, n + w < 0x1000 ∨ 0x1060 ≤ n → n + w < 0x1260 ∨ 0x1310 ≤ n → n + w < 0x4900 ∨ 0x49b8 ≤ n →
         n + w < 0xa0000 ∨ 0xf0000 ≤ n → n + w < 0x110000 ∨ 0x620000 ≤ n → n + w < 0x640000 ∨ 0x740000 ≤ n →
         n + w < q - 192 ∨ q ≤ n →
@@ -306,7 +306,7 @@ theorem bgsSign_spec (hM : MsUFSpec) (hO : FtsOwn.OwnerSignSpec 11000 ownB) : Bg
     have s3 := symRun_sound bQ (bsAt 71 2 (by decide)) v pv trivial
     have r3 : RegsPreserved callerClob v (bQ.res.toState v) := SymState.regsPreserved rfl v _
     have m3 : ∀ a, (bQ.res.toState v).getMem a = v.getMem a := fun _ => rfl
-    have p3 : (bQ.res.toState v).pc = if v.getReg .x10 == 0#64 then 0x2fd8#64 else 0x2f70#64 := rfl
+    have p3 : (bQ.res.toState v).pc = if v.getReg .x10 == 0#64 then 0x303c#64 else 0x2fd4#64 := rfl
     have a16 : (bQ.res.toState v).getReg .x16 = v.getReg .x10 := rfl
     generalize bQ.res.toState v = v' at *
     have rsw : RegsPreserved (.x2 :: rdClob ++ [.x24]) s v' := (((r1.trans ru (c := .x2 :: rdClob ++ [.x24]) (by decide) (by decide)).trans r2 (fun _ h => h) (by decide)).trans rv
@@ -337,7 +337,7 @@ theorem bgsSign_spec (hM : MsUFSpec) (hO : FtsOwn.OwnerSignSpec 11000 ownB) : Bg
       have r4 : RegsPreserved callerClob v' (bF.res.toState v') := SymState.regsPreserved rfl v' _
       have m4 : ∀ a, (bF.res.toState v').getMem a = v'.getMem a := fun _ => rfl
       have a5 : (bF.res.toState v').getReg .x5 = BitVec.ofNat 64 (q + 80) := (congrArg (· + 80#64) v2).trans (bv_ofNat_add q 80)
-      have p4 : (bF.res.toState v').pc = 0x30dc#64 := rfl
+      have p4 : (bF.res.toState v').pc = 0x3140#64 := rfl
       have b16 : (bF.res.toState v').getReg .x16 = 0#64 := a16
       generalize bF.res.toState v' = z at *
       obtain ⟨z', s5, p5, r5, m5, k5⟩ := runX z p4 q s hq (by omega) (by omega) ((r4 _ (by decide)).trans v2) a5 (fun x hx => (m4 _).trans (keep x hx).1)

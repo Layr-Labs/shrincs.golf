@@ -15,7 +15,7 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
 set_option maxRecDepth 8000
 
-shrincs_block bO5 := symRun {} ((CODE_bgs_sign.drop 50).take 5) 0x2f14#64 40
+shrincs_block bO5 := symRun {} ((CODE_bgs_sign.drop 50).take 5) 0x2f78#64 40
 
 def rdClob : List Reg := callerClob ++ [.x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23]
 
@@ -24,7 +24,7 @@ theorem Bufs.swap {src dst : Nat} (h : Bufs src dst) : Bufs dst src := by unfold
 
 /-- State at the head of round `r`. -/
 structure RdEnv (s : MachineState) (seed : BitVec 128) (gd : GoodDigest) (r src dst : Nat) (tops : List (Node × Node)) : Prop where
-  pc : s.pc = 0x2e84#64
+  pc : s.pc = 0x2ee8#64
   ro : RodataAt s
   dig : DigestInMem s gd
   sd : SkSeedInMem s seed
@@ -54,7 +54,7 @@ def roundDst (r dst : Nat) := if r = 0 then 0xc0000 else dst
 def rdK (r : Nat) : Nat := nCap r * 11011 + 335 + rowK r
 
 theorem bge_val {r : Nat} (hr : r < 15) {x : Word} (hx : x = BitVec.ofNat 64 r) :
-    (if !(x + 18446744073709551615#64).slt 0#64 then 0x2e84#64 else 0x2f28#64) = (if r = 0 then 0x2f28#64 else 0x2e84#64) ∧
+    (if !(x + 18446744073709551615#64).slt 0#64 then 0x2ee8#64 else 0x2f8c#64) = (if r = 0 then 0x2f8c#64 else 0x2ee8#64) ∧
       (r ≠ 0 → x + 18446744073709551615#64 = BitVec.ofNat 64 (r - 1)) := by
   subst hx; revert r; decide
 
@@ -74,7 +74,7 @@ attribute [local irreducible] seqM ftsMergeRowM
 theorem oneRound {F : Nat} {B : Nat → Nat} (hO : FtsOwn.OwnerSignSpec F B) {s : MachineState} {seed : BitVec 128} {gd : GoodDigest} {r src dst : Nat}
     {tops : List (Node × Node)} (h : RdEnv s seed gd r src dst tops) (hr : r < 15) (hbuf : Bufs src dst) :
     SimRun signImage s (buildRound seed gd r tops) (nCap r * (F + 11) + 335 + rowK r)
-      (fun t os c => t.pc = (if r = 0 then 0x2f28#64 else 0x2e84#64) ∧ (r ≠ 0 → t.getReg .x22 = BitVec.ofNat 64 (r - 1)) ∧
+      (fun t os c => t.pc = (if r = 0 then 0x2f8c#64 else 0x2ee8#64) ∧ (r ≠ 0 → t.getReg .x22 = BitVec.ofNat 64 (r - 1)) ∧
         t.getReg .x8 = BitVec.ofNat 64 (roundDst r dst) ∧ t.getReg .x9 = BitVec.ofNat 64 src ∧ t.getReg .x18 = BitVec.ofNat 64 (gd.owner r) ∧
         t.getReg .x21 = BitVec.ofNat 64 (nOwners gd.pos.U r) ∧ RegsPreserved rdClob s t ∧
         MemEqOutside (rdR (eEnd r) (eEnd (r + 1)) (gSlot r) (s.getReg .x2).toNat) s t ∧ os.length = nOwners gd.pos.U r ∧
@@ -228,7 +228,7 @@ theorem getD_app_r {l r : List Node} {i : Nat} (h : l.length ≤ i) : (l ++ r).g
 
 /-- The rounds leave the round-0 tops in a buffer, and the guard value and all edges in their slots. -/
 def RdOut (s t : MachineState) (gd : GoodDigest) (fb n : Nat) (o : List (Node × Node) × Node × List Node) : Prop :=
-  t.pc = 0x2f28#64 ∧ t.getReg .x8 = BitVec.ofNat 64 fb ∧ TopsAt t fb o.1 ∧ o.1.length = 4 * gd.pos.U ∧
+  t.pc = 0x2f8c#64 ∧ t.getReg .x8 = BitVec.ofNat 64 fb ∧ TopsAt t fb o.1 ∧ o.1.length = 4 * gd.pos.U ∧
   t.getReg .x18 = BitVec.ofNat 64 (gd.owner 0) ∧ t.getReg .x21 = BitVec.ofNat 64 gd.pos.U ∧ RegsPreserved rdClob s t ∧
   MemEqOutside (rdR 0 (eEnd n) (gSlot (n - 1)) (s.getReg .x2).toNat) s t ∧ (n = 15 → NodeAt t (BitVec.ofNat 64 (slotA 0)) o.2.1) ∧
   FDigs t 0 (gd.ch.digits 0) ∧ o.2.2.length = eEnd n - 2 ∧ ∀ i < eEnd n - 2, NodeAt t (BitVec.ofNat 64 (slotA (3 + i))) (o.2.2.getD i 0)

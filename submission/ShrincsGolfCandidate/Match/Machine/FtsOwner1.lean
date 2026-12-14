@@ -211,7 +211,7 @@ variable {s t : MachineState}
 /-! ### Code blocks -/
 
 /-- Address of instruction `i`. -/
-abbrev pcO (i : Nat) : BitVec 64 := 0x2a28#64 + BitVec.ofNat 64 (4 * i)
+abbrev pcO (i : Nat) : BitVec 64 := 0x2a8c#64 + BitVec.ofNat 64 (4 * i)
 
 macro "bbo_block " n:ident i:num k:num : command =>
   `(shrincs_block $n := symRun { noAlias := true } ((CODE_bgs_build_owner.drop $i).take $k) (pcO $i) 40)
@@ -812,7 +812,7 @@ bbo_block glWhich 39 2
 bbo_block glLate 41 2
 bbo_block glFirst 45 4
 bbo_block glAddr 49 3
-shrincs_block glRead := symRun {} ((CODE_SG_sm.drop 235).take 8) 0x4394#64 40
+shrincs_block glRead := symRun {} ((CODE_SG_sm.drop 235).take 8) 0x43f8#64 40
 
 theorem row_addr {r ow a : Nat} (hr : 1 ≤ r) (hr' : r < 14) (how : ow < 512)
     (hpc : s.pc = pcO 39) (h8 : s.getReg .x8 = BitVec.ofNat 64 r)

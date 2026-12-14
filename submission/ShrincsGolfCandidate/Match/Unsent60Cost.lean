@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.Match.UnsentTab60
 import ShrincsGolfCandidate.Match.UnsentBud60Sign
 import ShrincsGolfCandidate.Match.Unsent0Law
+set_option Elab.async false
 
 /-! # Stopped search costs, before the winning reread
 The two top moments and three HT list moments use plain Merkle reduction.

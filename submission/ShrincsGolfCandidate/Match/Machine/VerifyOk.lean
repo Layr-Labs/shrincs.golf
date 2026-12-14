@@ -53,12 +53,12 @@ theorem hash_run (HT : HtSpec) (PS : PathSpec) (s : MachineState) (hpc : s.pc = 
   hash_run_of_bgs bgsVerify_spec HT PS s hpc p msg hf hmsg hraw hp hsig z1 z2
 
 theorem all_run_of (UN : UnpackSpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) (sig : Sig) (s : MachineState)
-    (h1 : s.pc = 0x1000#64) (h2 : s.getReg .x2 = BitVec.ofNat 64 VF_R0) (h3 : PkInMem s pk) (h4 : MsgInMem s msg)
-    (h5 : readBuffer s 80 S_BYTES = sig) (h6 : VfTabsAt s) (h7 : ∀ a : Word, 2856 ≤ a.toNat → a.toNat < VF_R0 → s.getMem a = 0) :
-    Sim s (verifyIdeal pk msg sig) 245479 242478 Done :=
+    (h1 : s.pc = 0x1000#64) (h2 : s.getReg .x2 = 0xfffdf0#64) (h3 : PkInMem s pk) (h4 : MsgInMem s msg)
+    (h5 : readBuffer s 80 S_BYTES = sig) (h6 : BootAt s) (h7 : ∀ a : Word, 2856 ≤ a.toNat → a.toNat < RO_R0 → s.getMem a = 0) :
+    Sim s (verifyIdeal pk msg sig) 258701 255700 Done :=
   run_from_state_of_bgs bgsVerify_spec UN HT PS msg sig s h1 h2 h3 h4 h5 h6 h7
 
-theorem all_run (UN : UnpackSpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (verifyIdeal pk msg sig) 245479 242478 Done :=
+theorem all_run (UN : UnpackSpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (verifyIdeal pk msg sig) 258701 255700 Done :=
   all_run_of_bgs bgsVerify_spec UN HT PS msg sig
 
 end ShrincsGolfCandidate.S2769.Machine.VerifyTopP

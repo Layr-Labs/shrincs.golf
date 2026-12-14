@@ -18,11 +18,10 @@ variable {image : Image} {b : Word} {T : Tab}
 
 namespace Row
 
-def fixBase (b : Word) : Word := if b = SG_PC_ms_search then SG_PC_ms_fix else KG_PC_ms_fix
 
 /-- A direct jump out of the image-specific dispatch area. -/
 def Hop (image : Image) (b : Word) (j p : Nat) : Prop :=
-  ∀ s : MachineState, s.pc = ad b j → Steps image s 1 1 (s.setPC (ad (fixBase b) p))
+  ∀ s : MachineState, s.pc = ad b j → Steps image s 1 1 (s.setPC (ad (helperBase b p) p))
 
 theorem hopAt {a z : Word} {code : List (BitVec 32)} {j : Nat} {w : BitVec 32} {d : BitVec 21}
     (hc : CodeAt image a code) (hw : code[j]? = some w)
@@ -50,7 +49,7 @@ theorem enter {a : Word} {code : List (BitVec 32)} {i j p : Nat} {w : BitVec 32}
     (hd : decodeInstruction w = some (.base (.JAL r d))) (hr : r = .x1 ∨ r = .x7)
     (jump : Hop image b j p) (e : ad a i + signExtend21 d = ad b j)
     (s : MachineState) (hp : s.pc = ad a i) :
-    ∃ t, Steps image s 2 2 t ∧ t.pc = ad (fixBase b) p ∧ t.getReg r = ad a (i + 1) ∧
+    ∃ t, Steps image s 2 2 t ∧ t.pc = ad (helperBase b p) p ∧ t.getReg r = ad a (i + 1) ∧
       RegsPreserved [r] s t ∧ ∀ x, t.getMem x = s.getMem x := by
   have hf := (CodeAt.fetch_at hc i w hw s hp).trans hd
   have hs : ordinaryStep s (.base (.JAL r d)) =
@@ -102,7 +101,7 @@ theorem loadCall {a : Word} {code : List (BitVec 32)} {i j p k off : Nat} {w : B
     {d : BitVec 21} {r : Reg} {f : Nat → Nat → Word → Word}
     (ca : CodeAt image a code) (hw : code[i]? = some w)
     (hd : decodeInstruction w = some (.base (.JAL .x1 d))) (jump : Hop image b j p)
-    (e : ad a i + signExtend21 d = ad b j) (body : Load image (fixBase b) p r off k f)
+    (e : ad a i + signExtend21 d = ad b j) (body : Load image (helperBase b p) p r off k f)
     {s : MachineState} (hp : s.pc = ad a i) (hm : Ok (s.getReg .x9 + BitVec.ofNat 64 off)) :
     ∃ t, Path image a (2+k) (i+1) [.x1,r] s t ∧ (∀ x, t.getMem x = s.getMem x) ∧
       t.getReg r = f (s.getReg .x20).toNat (s.getReg .x8).toNat (s.getMem (s.getReg .x9 + BitVec.ofNat 64 off)) := by
@@ -115,7 +114,7 @@ theorem biasCall {a : Word} {code : List (BitVec 32)} {i j p : Nat} {w : BitVec 
     {d : BitVec 21} {r : Reg} {off : Word}
     (ca : CodeAt image a code) (hw : code[i]? = some w)
     (hd : decodeInstruction w = some (.base (.JAL .x1 d))) (jump : Hop image b j p)
-    (e : ad a i + signExtend21 d = ad b j) (body : Bias image (fixBase b) p r off)
+    (e : ad a i + signExtend21 d = ad b j) (body : Bias image (helperBase b p) p r off)
     {s : MachineState} (hp : s.pc = ad a i) (hm : Ok (s.getReg .x9 + off)) :
     ∃ t, Path image a 12 (i+1) [.x1,r,.x28] s t ∧ (∀ x, t.getMem x = s.getMem x) ∧
       t.getReg r = (if (s.getReg .x20).toNat = 412 ∧ 206 ≤ (s.getReg .x8).toNat ∧ (s.getReg .x8).toNat < 256 then 24720#64 else 0#64)
@@ -606,7 +605,7 @@ theorem shared_read_specB (hc : SrShared image b) (h : TabOK T) : ReadSpecB imag
       exact ⟨_, ⟨symRun_reloc rd4 rfl (CodeAt.sub hc.read 6 1 (by decide)) s4 t4.pc trivial,
         by rw [SymState.toState_pc]; dsimp only [rd4.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl, SymState.regsPreserved rfl s4 _⟩, rfl, fun _ => rfl⟩
     obtain ⟨w, hw, mw, w15⟩ := Row.biasCall (i := 7) hc.read rfl rfl (Row.lazyHop hc)
-      (by unfold ad; rw [BitVec.add_assoc, BitVec.add_assoc]; rfl) (Row.lb15 hc.fix) hv.pc (by rw [hv.keep .x9]; exact v4)
+      (by unfold ad; rw [BitVec.add_assoc, BitVec.add_assoc]; rfl) (Row.lb15 hc.last) hv.pc (by rw [hv.keep .x9]; exact v4)
     rw [hv.keep .x20, hv.keep .x8, t4.keep .x20, t4.keep .x8, k3 .x20 (by decide), k3 .x8 (by decide), hA.1, hE.s4, tn (by omega), tn (by omega),
       hv.keep .x9, mv, M4, show s1.getMem (s4.getReg .x9 + 32#64) = _ from w4] at w15
     exact ⟨w, (Row.pathOf hv).trans hw _, (hw.keep .x14).trans v14, w15, fun a => (mw a).trans ((mv a).trans (M4 a))⟩

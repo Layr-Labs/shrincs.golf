@@ -80,7 +80,7 @@ shrincs_block b6 := symRun {} (hsC 75 3) (hsP 75) 60
 shrincs_block b2 := symRun {} (hsC 45 9) (hsP 45) 60
 shrincs_block b3 := symRun {} (hsC 54 8) (hsP 54) 60
 shrincs_block b6a := symRun {} (hsC 78 2) (hsP 78) 60
-abbrev offerPC := 0x3e8c#64
+abbrev offerPC := 0x3ef0#64
 shrincs_block b8 := symRun {} (CODE_hs_coefs.take 6) SG_PC_hs_coefs 60
 /-! ### Tools -/
 

@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.Match.CostMart
 import ShrincsGolfCandidate.Match.Next60Num
 import ShrincsGolfCandidate.Match.UnsentTab2
+set_option Elab.async false
 
 /-! # Integer limits for the stopped list moments
 All X costs include the search leaves. HT charges its winning read inside X.

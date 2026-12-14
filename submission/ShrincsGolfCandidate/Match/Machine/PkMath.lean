@@ -70,23 +70,29 @@ theorem codeAt_kg_root : CodeAt keygenImage PC_kg_root CODE_kg_root := by
   have h : (keygenImage.code.drop 1273).take 84 = CODE_kg_root := by decide +kernel
   exact h ▸ List.take_prefix 84 (keygenImage.code.drop 1273)
 
-abbrev PC_vf_root : BitVec 64 := 0x29f8#64
+abbrev PC_vf_root : BitVec 64 := 0x2624#64
 theorem codeAt_vf_root : CodeAt verifyImage PC_vf_root CODE_vf_root := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 1662).take 3 = CODE_vf_root := by decide +kernel
-  exact h ▸ List.take_prefix 3 (verifyImage.code.drop 1662)
+  have h : (verifyImage.code.drop 1417).take 3 = CODE_vf_root := by decide +kernel
+  exact h ▸ List.take_prefix 3 (verifyImage.code.drop 1417)
 
-abbrev PC_vf_packed : BitVec 64 := 0x2a04#64
+abbrev PC_vf_packed : BitVec 64 := 0x29e4#64
 theorem codeAt_vf_packed : CodeAt verifyImage PC_vf_packed CODE_vf_packed := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 1665).take 83 = CODE_vf_packed := by decide +kernel
-  exact h ▸ List.take_prefix 83 (verifyImage.code.drop 1665)
+  have h : (verifyImage.code.drop 1657).take 83 = CODE_vf_packed := by decide +kernel
+  exact h ▸ List.take_prefix 83 (verifyImage.code.drop 1657)
 
-abbrev PC_vf_join : BitVec 64 := 0x2b50#64
-theorem codeAt_vf_join : CodeAt verifyImage PC_vf_join CODE_vf_join := by
+abbrev PC_vf_join : BitVec 64 := 0x2630#64
+theorem codeAt_vf_join : CodeAt verifyImage PC_vf_join (CODE_vf_join.take 5) := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (verifyImage.code.drop 1748).take 33 = CODE_vf_join := by decide +kernel
-  exact h ▸ List.take_prefix 33 (verifyImage.code.drop 1748)
+  have h : (verifyImage.code.drop 1420).take 5 = CODE_vf_join.take 5 := by decide +kernel
+  exact h ▸ List.take_prefix 5 (verifyImage.code.drop 1420)
+
+abbrev PC_vf_tail : BitVec 64 := 0x2b30#64
+theorem codeAt_vf_tail : CodeAt verifyImage PC_vf_tail (CODE_vf_join.drop 5) := by
+  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
+  have h : (verifyImage.code.drop 1740).take 28 = CODE_vf_join.drop 5 := by decide +kernel
+  exact h ▸ List.take_prefix 28 (verifyImage.code.drop 1740)
 
 open ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds

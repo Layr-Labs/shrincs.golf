@@ -46,7 +46,7 @@ theorem sblk (off n : Nat) {pc : Word} {cfg : Config} {fuel : Nat} {r : Result}
 abbrev tcut (off n : Nat) := (NAT_CODE_smRow.drop off).take n
 
 theorem tblk (off n : Nat) {pc : Word} {cfg : Config} {fuel : Nat} {r : Result}
-    (h : symRun cfg (tcut off n) pc fuel = some r) (hp : pc = 0x2bcc#64 + BitVec.ofNat 64 (4 * off))
+    (h : symRun cfg (tcut off n) pc fuel = some r) (hp : pc = 0x2bd4#64 + BitVec.ofNat 64 (4 * off))
     (hl : off + n ≤ NAT_CODE_smRow.length)
     (s : MachineState) (hpc : s.pc = pc) (ho : r.obligs s) : Steps emuSignImage s r.steps r.cycles (r.toState s) :=
   symRun_sound h (by rw [hp]; exact CodeAt.sub codeAt_NAT_smRow off n hl) s hpc ho
@@ -112,9 +112,9 @@ private theorem workJoin {s t u : MachineState} (st : RegsPreserved work s t)
   st.trans tu (by decide) (by decide)
 
 shrincs_block redRet := symRun {} NAT_CODE_redRet 0x1d9c#64 40
-shrincs_block sr :=  symRun {} (scut 0 31) 0x2bf0#64 40
+shrincs_block sr :=  symRun {} (scut 0 31) 0x2bf8#64 40
 
-theorem redRun {s : MachineState} {ptr : Word} {a : BitVec 256} (pc : s.pc = 0x2bf0#64)
+theorem redRun {s : MachineState} {ptr : Word} {a : BitVec 256} (pc : s.pc = 0x2bf8#64)
     (h10 : s.getReg .x10 = ptr) (ok : Readable ptr) (mem : Raw s ptr a) :
     ∃ t, Steps emuSignImage s 38 56 t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       RegsPreserved work s t ∧ (∀ b, t.getMem b = s.getMem b) ∧ abc t = rx a ∧ xyz t = rq a := by
@@ -130,10 +130,10 @@ theorem redRun {s : MachineState} {ptr : Word} {a : BitVec 256} (pc : s.pc = 0x2
     rfl
 
 
-shrincs_block redBody := symRun {} (scut 4 27) 0x2c00#64 40
+shrincs_block redBody := symRun {} (scut 4 27) 0x2c08#64 40
 
 /-- Enter the same reduction after the copy loop has loaded all four words. -/
-theorem redLoaded {s : MachineState} {a : BitVec 256} (pc : s.pc = 0x2c00#64)
+theorem redLoaded {s : MachineState} {a : BitVec 256} (pc : s.pc = 0x2c08#64)
     (h10 : s.getReg .x10 = wordAt a 0) (h11 : s.getReg .x11 = wordAt a 64)
     (h6 : s.getReg .x6 = wordAt a 128) (h5 : s.getReg .x5 = wordAt a 192) :
     ∃ t, Steps emuSignImage s 34 52 t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
@@ -147,17 +147,17 @@ theorem redLoaded {s : MachineState} {a : BitVec 256} (pc : s.pc = 0x2c00#64)
 
 /- A single carry-propagating adder serves all three summands. -/
 shrincs_block addBody := symRun {} NAT_CODE_addBody 0x22fc#64 40
-shrincs_block callA := symRun {} (scut 42 1) 0x2c98#64 40
-shrincs_block callB := symRun {} (scut 43 4) 0x2c9c#64 40
+shrincs_block callA := symRun {} (scut 42 1) 0x2ca0#64 40
+shrincs_block callB := symRun {} (scut 43 4) 0x2ca4#64 40
 shrincs_block callC := symRun {} (fcut 0 1) 0x258c#64 40
-shrincs_block lane := symRun {} (scut 47 3) 0x2cac#64 40
+shrincs_block lane := symRun {} (scut 47 3) 0x2cb4#64 40
 shrincs_block sg0 := symRun {} NAT_CODE_sg0 0x276c#64 40
 shrincs_block wide := symRun {} NAT_CODE_wideProduct 0x1aa4#64 40
 shrincs_block product := symRun {} ((NAT_CODE_gridMid.drop 4).take 2) 0x1c64#64 40
-shrincs_block midJump := symRun {} (scut 50 1) 0x2cb8#64 40
+shrincs_block midJump := symRun {} (scut 50 1) 0x2cc0#64 40
 shrincs_block sg1 := symRun {} NAT_CODE_gridMid 0x1c54#64 40
 shrincs_block tailPrep := symRun {} (fcut 1 6) 0x2590#64 40
-shrincs_block tailRem := symRun {} (scut 29 2) 0x2c64#64 40
+shrincs_block tailRem := symRun {} (scut 29 2) 0x2c6c#64 40
 
 private theorem addRun {s : MachineState} (pc : s.pc = 0x22fc#64) :
     ∃ u, Steps emuSignImage s 10 10 u ∧ u.pc = s.getReg .x1 &&& ~~~1#64 ∧
@@ -167,13 +167,13 @@ private theorem addRun {s : MachineState} (pc : s.pc = 0x22fc#64) :
     rfl, resRegs rfl s, resMem rfl s, rfl⟩
 
 private theorem sumsRun {s : MachineState} {a b : BitVec 256} {j : Nat} (hj : j < 3)
-    (pc : s.pc = 0x2c98#64) (sp : s.getReg .x2 = e.sp)
+    (pc : s.pc = 0x2ca0#64) (sp : s.getReg .x2 = e.sp)
     (m24 : s.getMem (e.sp + 24#64) = BitVec.ofNat 64 j)
     (ml : s.getMem (e.sp + 32#64) = (rx a).l)
     (mm : s.getMem (e.sp + 40#64) = (rx a).m)
     (mh : s.getMem (e.sp + 48#64) = (rx a).h)
     (hx : abc s = rx b) (hy : xyz s = rq b) :
-    ∃ u, Steps emuSignImage s 28 28 u ∧ u.pc = (if j = 1 then 0x2cb8#64 else 0x276c#64) ∧
+    ∃ u, Steps emuSignImage s 28 28 u ∧ u.pc = (if j = 1 then 0x2cc0#64 else 0x276c#64) ∧
       RegsPreserved work s u ∧ (∀ z, u.getMem z = s.getMem z) ∧ abc u = accum a b := by
   have st := sblk 42 1 callA rfl (by decide) s pc trivial
   have ar : RegsPreserved work s (callA.res.toState s) := resRegs rfl s
@@ -182,7 +182,7 @@ private theorem sumsRun {s : MachineState} {a b : BitVec 256} {j : Nat} (hj : j 
   have sp1 := (r1 .x2 (by decide)).trans sp
   change ∀ z, u.getMem z = s.getMem z at mu
   change abc u = plus (abc s) (xyz s) at xu
-  have sb := sblk 43 4 callB rfl (by decide) u (by rw [pu]; change 0x2c9c#64 &&& ~~~1#64 = _; decide) (by
+  have sb := sblk 43 4 callB rfl (by decide) u (by rw [pu]; change 0x2ca4#64 &&& ~~~1#64 = _; decide) (by
     simp only [Result.obligs, callB.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, sp1, and_true]
     exact ⟨e.slotOk (k := 48) (by decide) (by decide), e.slotOk (k := 40) (by decide) (by decide),
       e.slotOk (k := 32) (by decide) (by decide)⟩)
@@ -193,7 +193,7 @@ private theorem sumsRun {s : MachineState} {a b : BitVec 256} {j : Nat} (hj : j 
   have r2 := workJoin r1 (workJoin br rv)
   have sp2 := (r2 .x2 (by decide)).trans sp
   change ∀ z, v.getMem z = u.getMem z at mv
-  have sl := sblk 47 3 lane rfl (by decide) v (by rw [pv]; change 0x2cac#64 &&& ~~~1#64 = _; decide) (by
+  have sl := sblk 47 3 lane rfl (by decide) v (by rw [pv]; change 0x2cb4#64 &&& ~~~1#64 = _; decide) (by
     simp only [Result.obligs, lane.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, sp2, and_true]
     exact e.slotOk (k := 24) (by decide) (by decide))
   refine ⟨_, (((st.trans su).trans sb).trans sv).trans sl, ?_, workJoin r2 (resRegs rfl v),
@@ -234,7 +234,7 @@ theorem finalRun {s : MachineState} {a b : BitVec 256} {j : Nat} (pc : s.pc = 0x
     rfl
 
 theorem gridRun {s : MachineState} {a : BitVec 256} {j : Nat}
-    (pc : s.pc = if j = 1 then 0x2cb8#64 else 0x276c#64) (sp : s.getReg .x2 = e.sp)
+    (pc : s.pc = if j = 1 then 0x2cc0#64 else 0x276c#64) (sp : s.getReg .x2 = e.sp)
     (lo : s.getMem (e.sp + 56#64) = (rq a).l) (hi : s.getMem (e.sp + 64#64) = (rq a).m) :
     ∃ t, Steps emuSignImage s (if j = 1 then 15 else 14) (if j = 1 then 21 else 20) t ∧ t.pc = 0x258c#64 ∧ RegsPreserved work s t ∧
       (∀ z, t.getMem z = s.getMem z) ∧ abc t = abc s ∧ xyz t = offset j (rq a) := by
@@ -271,7 +271,7 @@ structure Saved (e : Frame) (s : MachineState) (a : BitVec 256) (j : Nat) : Prop
   qm : s.getMem (e.sp + 64#64) = (rq a).m
 
 theorem accumRun {s : MachineState} {a b : BitVec 256} {j : Nat} (hj : j < 3)
-    (pc : s.pc = 0x2c98#64) (sp : s.getReg .x2 = e.sp)
+    (pc : s.pc = 0x2ca0#64) (sp : s.getReg .x2 = e.sp)
     (mem : Saved e s a j) (hx : abc s = rx b) (hy : xyz s = rq b) :
     ∃ t, Steps emuSignImage s (28 + (if j = 1 then 15 else 14) + 26) (28 + (if j = 1 then 21 else 20) + 29) t ∧ t.pc = s.getMem (e.sp + 8#64) &&& ~~~1#64 ∧
       RegsPreserved work s t ∧ (∀ z, t.getMem z = s.getMem z) ∧

@@ -39,6 +39,18 @@ example : MS_ENT_END = srEntHi ∧ MS_SB = srEntHi := ⟨rfl, rfl⟩
 
 /-! ### Code -/
 
+/-- Virtual base for the search helpers. The key generator fits two suffixes
+in the gaps before the hash routine and inside the no-output leaf. -/
+def helperBase (b : Word) (i : Nat) : Word :=
+  if b = SG_PC_ms_search then SG_PC_ms_fix
+  else if i < 6 then KG_PC_leaf_pos
+  else if i < 79 then 0x2514#64
+  else if i < 91 then 0x2028#64
+  else if i < 103 then 0x1948#64 else 0x1de4#64
+
+def Fragment (image : Image) (b : Word) (lo hi : Nat) : Prop :=
+  CodeAt image (ad b lo) ((CODE_ms_fix.drop lo).take (hi-lo))
+
 /-- `go`: the four detours of `ms_search`, 16 words before it. -/
 structure SrShared (image : Image) (b : Word) : Prop where
   go : CodeAt image (b - 64#64) CODE_ms_go
@@ -46,11 +58,14 @@ structure SrShared (image : Image) (b : Word) : Prop where
   kids : CodeAt image (ad b 366) CODE_ms_kids
   htip : CodeAt image (ad b 396) (if b = SG_PC_ms_search then CODE_SG_ms_htip else CODE_ms_htip)
   site : b = SG_PC_ms_search ∨ b = KG_PC_ms_search
-  fix : CodeAt image (if b = SG_PC_ms_search then SG_PC_ms_fix else KG_PC_ms_fix) CODE_ms_fix
+  clearCode : CodeAt image (helperBase b 0) (CODE_ms_fix.take 6)
+  fix : Fragment image (helperBase b 6) 6 79
+  upper : Fragment image (helperBase b 79) 79 91
+  mid : Fragment image (helperBase b 91) 91 103
+  last : Fragment image (helperBase b 103) 103 128
   pad : CodeAt image (if b = SG_PC_ms_search then SG_PC_tip_pad else KG_PC_tip_pad)
     (if b = SG_PC_ms_search then CODE_SG_tip_pad else CODE_KG_tip_pad)
-  few : CodeAt image (if b = SG_PC_ms_search then SG_PC_ms_f else KG_PC_ms_f)
-    (if b = SG_PC_ms_search then CODE_SG_ms_f else CODE_KG_ms_f)
+  few : if b = SG_PC_ms_search then CodeAt image SG_PC_ms_f CODE_SG_ms_f else True
   append : CodeAt image (ad b 420) CODE_ms_append
   link : CodeAt image (ad b 434) CODE_ms_link
   mark : CodeAt image (ad b 467) CODE_ms_mark
@@ -75,11 +90,15 @@ namespace TopE
 
 theorem srAt_sign : SrAtSign signImage SG_PC_ms_search :=
   ⟨⟨codeAt_SG_ms_go, codeAt_SG_ms_base, codeAt_SG_ms_kids, codeAt_SG_ms_htip,
-    Or.inl rfl, codeAt_SG_ms_fix, codeAt_SG_tip_pad, codeAt_SG_ms_f, codeAt_SG_ms_append, codeAt_SG_ms_link, codeAt_SG_ms_mark, codeAt_SG_ms_pair, codeAt_SG_ms_next_pair,
+    Or.inl rfl, CodeAt.sub codeAt_SG_ms_fix 0 6 (by decide),
+    CodeAt.sub codeAt_SG_ms_fix 6 73 (by decide), CodeAt.sub codeAt_SG_ms_fix 79 12 (by decide),
+    CodeAt.sub codeAt_SG_ms_fix 91 12 (by decide), CodeAt.sub codeAt_SG_ms_fix 103 25 (by decide), codeAt_SG_tip_pad, codeAt_SG_ms_f, codeAt_SG_ms_append, codeAt_SG_ms_link, codeAt_SG_ms_mark, codeAt_SG_ms_pair, codeAt_SG_ms_next_pair,
     codeAt_SG_ms_read, codeAt_SG_hout_nodem, codeAt_SG_hash_merge_m⟩, codeAt_SG_ms_search, codeAt_SG_ms_hjoin, codeAt_SG_ms_twins⟩
 theorem srAt_keygen : SrAt keygenImage KG_PC_ms_search :=
   ⟨⟨codeAt_KG_ms_go, codeAt_KG_ms_base, codeAt_KG_ms_kids, codeAt_KG_ms_htip,
-    Or.inr rfl, codeAt_KG_ms_fix, codeAt_KG_tip_pad, codeAt_KG_ms_f, codeAt_KG_ms_append, codeAt_KG_ms_link, codeAt_KG_ms_mark, codeAt_KG_ms_pair, codeAt_KG_ms_next_pair,
+    Or.inr rfl, CodeAt.sub codeAt_KG_leaf_pos 0 6 (by decide), codeAt_KG_ms_fix,
+    CodeAt.sub codeAt_KG_ht_tree 52 12 (by decide), codeAt_KG_kg_prefix,
+    CodeAt.sub codeAt_KG_ht_leaf 40 25 (by decide), codeAt_KG_tip_pad, trivial, codeAt_KG_ms_append, codeAt_KG_ms_link, codeAt_KG_ms_mark, codeAt_KG_ms_pair, codeAt_KG_ms_next_pair,
     codeAt_KG_ms_read, codeAt_KG_hout_nodem, codeAt_KG_hash_merge_m⟩, codeAt_KG_ms_search, codeAt_KG_ms_hjoin, codeAt_KG_ms_twins⟩
 
 end TopE
@@ -363,6 +382,21 @@ variable {image : Image} {b : Word}
 
 theorem adAdd (b : Word) (i j : Nat) : ad (ad b i) j = ad b (i + j) := by
   unfold ad; rw [BitVec.add_assoc, bv_ofNat_add, Nat.mul_add]
+
+theorem Fragment.sub {lo hi : Nat} (h : Fragment image b lo hi) (i n : Nat)
+    (bounds : lo ≤ i ∧ i + n ≤ hi ∧ hi ≤ 128) : CodeAt image (ad b i) ((CODE_ms_fix.drop i).take n) := by
+  have len : CODE_ms_fix.length = 128 := by decide
+  have s := CodeAt.sub h (i-lo) n (by rw [List.length_take, List.length_drop, len]; omega)
+  change CodeAt image (ad (ad b lo) (i-lo)) _ at s
+  rw [adAdd, List.drop_take, List.drop_drop, show lo + (i-lo) = i by omega, List.take_take,
+    Nat.min_eq_left (by omega)] at s
+  exact s
+
+theorem Fragment.ret {lo hi : Nat} (h : Fragment image b lo hi) (idx : Nat)
+    (bounds : lo ≤ idx ∧ idx + 1 ≤ hi ∧ hi ≤ 128)
+    (hw : ((CODE_ms_fix.drop idx).take 1)[0]? = some 0x00008067#32)
+    (s : MachineState) (hp : s.pc = ad b idx) : Steps image s 1 1 (s.setPC (s.getReg .x1 &&& ~~~1#64)) :=
+  Steps.of_ret (h.sub idx 1 bounds) 0 hw s (hp.trans (BitVec.add_zero _).symm)
 
 /-- A return address inside the code is even. -/
 theorem adEven {code : List (BitVec 32)} (hc : CodeAt image b code) (i : Nat) : ad b i &&& ~~~1#64 = ad b i :=

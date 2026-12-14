@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.UnsentTab60B
+set_option Elab.async false
 
 namespace Next60.Cost.Fraction
 open ShrincsGolfCandidate.Match ShrincsGolfCandidate.Match.Cost

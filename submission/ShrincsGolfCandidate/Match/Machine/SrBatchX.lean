@@ -46,7 +46,7 @@ theorem childCall (hc : BatchAt image b patch) {i e j : Nat} {T : Tab} (hT : Tab
     ∃ t, Path image b 13 (j+1) [.x1,.x5,.x6,.x28] s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
       t.getReg .x5 + t.getReg .x6 = BitVec.ofNat 64 (T.ub (2*i+e)) := by
   obtain ⟨u,h,pc,ra,g,m⟩ := enter hc.search hw hd (Or.inl rfl) (childUbHop hc.toSrShared) ea s hp
-  obtain ⟨t,z,pt,l,n,v⟩ := childUb hc.fix u pc (by rwa [g _ (by decide)])
+  obtain ⟨t,z,pt,l,n,v⟩ := childUb hc.last u pc (by rwa [g _ (by decide)])
   refine ⟨t, ⟨seq (n := 2) ⟨2,2,le_rfl,le_rfl,h⟩ z, by rw [pt, ra, adEven hc.search], g.trans l (by decide) (by decide)⟩,
     fun a => (n a).trans (m a), ?_⟩
   have hh := hT.tip0.2

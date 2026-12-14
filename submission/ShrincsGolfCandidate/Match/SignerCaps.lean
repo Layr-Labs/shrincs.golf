@@ -1,6 +1,11 @@
+-- Modified from Yukon 51500e80 for the memory-limited Lean build.
 import ShrincsGolfCandidate.Match.SignerRand
 import ShrincsGolfCandidate.Match.SearchCaps
+import ShrincsGolfCandidate.Match.SignerSums
 import ShrincsGolfCandidate.Match.SkelScheme
+
+-- Check the large numeric proofs one at a time to bound peak memory.
+set_option Elab.async false
 
 /-!
 # The trees of the entry (`SignerCaps.lean`)
@@ -58,7 +63,7 @@ section certs
 set_option maxRecDepth 100000
 
 theorem s0_6_8735_1179380 : jt (1 / 2 ^ 126) 6 8735 1179380 ≤ 1 / 2 ^ 49 :=
-  jt_small 6 8735 1179380 49 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 8735 1179379 1134589 4075 614 49 (by decide +kernel))
+  jt_small 6 8735 1179380 49 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 8735 1179379 1134589 4075 614 49 ShrincsGolfCandidate.Match.Num.Segments.check_ht0)
 theorem s0_9_2222_8735 : jt (1 / 2 ^ 126) 9 2222 8735 ≤ 1 / 2 ^ 49 :=
   jt_small 9 2222 8735 49 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 9 2222 8734 25231 3762 73 49 (by decide +kernel))
 theorem s0_8_833_2222 : jt (1 / 2 ^ 126) 8 833 2222 ≤ 1 / 2 ^ 49 :=
@@ -76,7 +81,7 @@ theorem s0_4_64_71 : jt (1 / 2 ^ 126) 4 64 71 ≤ 1 / 2 ^ 49 :=
 theorem s0_0_8_64 : jt (1 / 2 ^ 126) 0 8 64 ≤ 19342813113834066795298817 / 2 ^ 200 :=
   (jt_zero_tw _ (by positivity) le_rfl 8 64 (by norm_num) (by norm_num)).trans (by norm_num)
 theorem s1_6_8758_1184951 : jt (1 / 2 ^ 126) 6 8758 1184951 ≤ 1 / 2 ^ 53 :=
-  jt_small 6 8758 1184951 53 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 8758 1184950 1148854 4074 621 53 (by decide +kernel))
+  jt_small 6 8758 1184951 53 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 8758 1184950 1148854 4074 621 53 ShrincsGolfCandidate.Match.Num.Segments.check_ht1)
 theorem s1_9_2229_8758 : jt (1 / 2 ^ 126) 9 2229 8758 ≤ 1 / 2 ^ 53 :=
   jt_small 9 2229 8758 53 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 9 2229 8757 25564 3753 73 53 (by decide +kernel))
 theorem s1_8_837_2229 : jt (1 / 2 ^ 126) 8 837 2229 ≤ 1 / 2 ^ 53 :=
@@ -98,7 +103,7 @@ theorem s1_0_9_73 : jt (1 / 2 ^ 126) 0 9 73 ≤ 24480747847196240787800065 / 2 ^
 theorem s1_0_3_9 : jt (1 / 2 ^ 126) 0 3 9 ≤ 2720083094132915643088897 / 2 ^ 200 :=
   (jt_zero_tw _ (by positivity) le_rfl 3 9 (by norm_num) (by norm_num)).trans (by norm_num)
 theorem s2_6_9148_1293503 : jt (1 / 2 ^ 126) 6 9148 1293503 ≤ 1 / 2 ^ 52 :=
-  jt_small 6 9148 1293503 52 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 9148 1293502 1197327 4075 645 52 (by decide +kernel))
+  jt_small 6 9148 1293503 52 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 9148 1293502 1197327 4075 645 52 ShrincsGolfCandidate.Match.Num.Segments.check_ht2)
 theorem s2_9_2275_9148 : jt (1 / 2 ^ 126) 9 2275 9148 ≤ 1 / 2 ^ 52 :=
   jt_small 9 2275 9148 52 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 9 2275 9147 26029 3762 73 52 (by decide +kernel))
 theorem s2_8_844_2275 : jt (1 / 2 ^ 126) 8 844 2275 ≤ 1 / 2 ^ 52 :=
@@ -143,7 +148,7 @@ theorem s3_0_12_120 : jt (1 / 2 ^ 126) 0 12 120 ≤ 1 / 2 ^ 200 :=
 theorem s3_0_5_12 : jt (1 / 2 ^ 126) 0 5 12 ≤ 1 / 2 ^ 200 :=
   jt_zero _ (by positivity) le_rfl 5 12 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
 theorem s4_6_8758_1184951 : jt (1 / 2 ^ 126) 6 8758 1184951 ≤ 1 / 2 ^ 52 :=
-  jt_small 6 8758 1184951 52 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 8758 1184950 1146062 4075 620 52 (by decide +kernel))
+  jt_small 6 8758 1184951 52 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 6 8758 1184950 1146062 4075 620 52 ShrincsGolfCandidate.Match.Num.Segments.check_fts)
 theorem s4_9_2228_8758 : jt (1 / 2 ^ 126) 9 2228 8758 ≤ 1 / 2 ^ 52 :=
   jt_small 9 2228 8758 52 (by norm_num) (by norm_num) (ShrincsGolfCandidate.Match.Num.check_sound 9 2228 8757 25490 3756 73 52 (by decide +kernel))
 theorem s4_8_836_2228 : jt (1 / 2 ^ 126) 8 836 2228 ≤ 1 / 2 ^ 52 :=

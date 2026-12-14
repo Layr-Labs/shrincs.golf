@@ -1,4 +1,8 @@
+-- Modified from Yukon 51500e80 for the memory-limited Lean build.
 import ShrincsGolfCandidate.Match.Unsent60Cost
+
+-- Elaborate one cost calculation at a time to limit memory use.
+set_option Elab.async false
 
 /-! # Transfer the stopped moments to both signer implementations.
 The owner coupling and the two empty-cache laws close the signing tables.

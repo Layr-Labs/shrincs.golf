@@ -1,6 +1,6 @@
 import ShrincsGolfCandidate.Match.Machine.Iface
 import ShrincsGolfCandidate.Match.Machine.Rod
-import ShrincsGolfCandidate.Match.Machine.CodeWDigBV
+import ShrincsGolfCandidate.Match.Machine.CodeWDigB
 import ShrincsGolfCandidate.Match.SkelCodec
 
 /-! # Digest routines and `unrank_cw` (sign and verify)
@@ -56,15 +56,6 @@ theorem decodeHmsgFields_spec {image : Image} {b : Word} (hc : CodeAt image b CO
     (ha2 : s.getReg .x12 = BitVec.ofNat 64 gd.pos.lf3.val) (ha3 : s.getReg .x13 = BitVec.ofNat 64 gd.pos.lf2.val) :
     ∃ t k cyc, k ≤ 500 ∧ cyc ≤ 600 ∧ Steps image s k cyc t ∧ Ret s t leafClob digestRange ∧ CodeW.Dig.M.DigestInMem t (goodEquiv60 gd) :=
   CodeW.Dig.M.decodeHmsgFields_run hc s hpc ans (goodEquiv60 gd) carry hout hmt (decodeHMsg_some.1 hgd) ha2 ha3
-
-/-- `decode_hmsg_fields` of the verifier (`CODE_vf_dh`): the same, with the tables `r0`, `r1`, `r14` at `0xfff5f0`. -/
-theorem vf_dh_eq : CODE_vf_dh = CodeW.Dig.M.CODE_decode_hmsg_fieldsV := by decide
-
-theorem decodeHmsgFieldsV_spec {image : Image} {b : Word} (hc : CodeAt image b CODE_vf_dh) (s : MachineState) (hpc : s.pc = b)
-    (ans : BitVec 256) (gd : GoodDigest) (carry : Nat) (hout : HoutAt s ans) (hmt : CodeW.Dig.M.V.MidTabAt s) (hgd : decodeHMsg ans = some (gd, carry))
-    (ha2 : s.getReg .x12 = BitVec.ofNat 64 gd.pos.lf3.val) (ha3 : s.getReg .x13 = BitVec.ofNat 64 gd.pos.lf2.val) :
-    ∃ t k cyc, k ≤ 500 ∧ cyc ≤ 600 ∧ Steps image s k cyc t ∧ Ret s t leafClob digestRange ∧ CodeW.Dig.M.DigestInMem t (goodEquiv60 gd) :=
-  CodeW.Dig.M.V.decodeHmsgFields_run (vf_dh_eq ▸ hc) s hpc ans (goodEquiv60 gd) carry hout hmt (decodeHMsg_some.1 hgd) ha2 ha3
 
 /-- `unrank_cw`: digits of word number `k` of round `r`. -/
 theorem unrankCw_spec {image : Image} {b : Word} (hc : CodeAt image b CODE_unrank_cw) (s : MachineState) (hpc : s.pc = b) (r k : Nat)

@@ -1,3 +1,5 @@
+-- Modified from Yukon f2399a1d (jackylee0424). Import the real exponential estimates directly.
+import Mathlib.Analysis.Complex.Exponential
 import ShrincsGolfCandidate.Match.CostRoot
 
 /-!

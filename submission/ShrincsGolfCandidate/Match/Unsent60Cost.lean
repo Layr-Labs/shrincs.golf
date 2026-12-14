@@ -1,6 +1,10 @@
+-- Modified from Yukon 51500e80 for the memory-limited Lean build.
 import ShrincsGolfCandidate.Match.UnsentTab60
 import ShrincsGolfCandidate.Match.UnsentBud60Sign
 import ShrincsGolfCandidate.Match.Unsent0Law
+
+-- Elaborate one cost calculation at a time to limit memory use.
+set_option Elab.async false
 
 /-! # Stopped search costs, before the winning reread
 The two top moments and three HT list moments use plain Merkle reduction.

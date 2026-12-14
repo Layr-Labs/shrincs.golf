@@ -33,49 +33,49 @@ theorem _root_.ShrincsGolfCandidate.S2769.Machine.DigestInMem.frame {s t : Machi
 theorem dim_of {s : MachineState} {gd : GoodDigest} (h : DigMem s gd) : DigestInMem s gd := ⟨h.pos, h.leaf, h.own0, h.uLog, h.leaves, h.owners, h.words⟩
 
 def attemptCode : List (BitVec 32) :=
-  [0x00000013#32, 0x00000013#32, 0x749010ef#32, 0x0a051063#32, 0x06c0006f#32]
+  [0x79d010ef#32, 0x0a051063#32, 0x06c0006f#32]
 
 def countCode : List (BitVec 32) := [
   0x00000913#32, 0x03ef19b7#32, 0x48098993#32, 0x00000a13#32, 0x34060a93#32,
   0x007402b7#32, 0x0002b023#32, 0x0002b423#32, 0x0002b823#32, 0x0002bc23#32,
-  0x0202b023#32, 0xe8dff06f#32]
+  0x0202b023#32, 0xe95ff06f#32]
 
 /-- The signer entry jumps to the counter reset and calls the packing signer. -/
 structure MainCode : Prop where
-  jump : CodeAt signImage (mP 74) [0x15c0006f#32]
+  jump : CodeAt signImage (mP 74) [0x1540006f#32]
   call : CodeAt signImage (mP 156) attemptCode
-  init : CodeAt signImage (mP 161) countCode
+  init : CodeAt signImage (mP 159) countCode
 
 theorem mainCode : MainCode :=
   ⟨CodeAt.sub codeAt_SG_sg_start 74 1 (by decide),
-   CodeAt.sub codeAt_SG_sg_start 156 5 (by decide),
-   CodeAt.sub codeAt_SG_sg_start 161 12 (by decide)⟩
+   CodeAt.sub codeAt_SG_sg_start 156 3 (by decide),
+   CodeAt.sub codeAt_SG_sg_start 159 12 (by decide)⟩
 
-shrincs_block enterBlock := symRun {} (attemptCode.take 3) (mP 156) 60
-shrincs_block checkBlock := symRun {} ((attemptCode.drop 3).take 1) (mP 159) 60
-shrincs_block retryBlock := symRun {} ((attemptCode.drop 4).take 1) (mP 160) 60
+shrincs_block enterBlock := symRun {} (attemptCode.take 1) (mP 156) 60
+shrincs_block checkBlock := symRun {} ((attemptCode.drop 1).take 1) (mP 157) 60
+shrincs_block retryBlock := symRun {} ((attemptCode.drop 2).take 1) (mP 158) 60
 
 theorem enter (img : MainCode) (s : MachineState) (p : s.pc = mP 156) :
-    ∃ t, Steps signImage s 3 3 t ∧ t.pc = SG_PC_ht_sign ∧ t.getReg .x1 = mP 159 ∧
+    ∃ t, Steps signImage s 1 1 t ∧ t.pc = SG_PC_ht_sign ∧ t.getReg .x1 = mP 157 ∧
       RegsPreserved [.x1] s t ∧ ∀ a, t.getMem a = s.getMem a :=
-  ⟨_,symRun_sound enterBlock (CodeAt.sub img.call 0 3 (by decide)) s p trivial,
+  ⟨_,symRun_sound enterBlock (CodeAt.sub img.call 0 1 (by decide)) s p trivial,
     rfl,rfl,SymState.regsPreserved rfl s _,fun _ => rfl⟩
 
-def Won (t : MachineState) (sig : Sig) : Prop := t.pc = mP 199 ∧ readBuffer t 80 S_BYTES = sig
+def Won (t : MachineState) (sig : Sig) : Prop := t.pc = mP 197 ∧ readBuffer t 80 S_BYTES = sig
 
-theorem win (img : MainCode) {s : MachineState} {sig : Sig} (p : s.pc = mP 159)
+theorem win (img : MainCode) {s : MachineState} {sig : Sig} (p : s.pc = mP 157)
     (x : s.getReg .x10 = 1#64) (b : readBuffer s 80 S_BYTES = sig) :
     ∃ t, Steps signImage s 1 1 t ∧ Won t sig := by
-  refine ⟨_,symRun_sound checkBlock (CodeAt.sub img.call 3 1 (by decide)) s p trivial,?_,b⟩
+  refine ⟨_,symRun_sound checkBlock (CodeAt.sub img.call 1 1 (by decide)) s p trivial,?_,b⟩
   simp only [Result.toState_pc,checkBlock.res,E.eval,x]; rfl
 
-theorem lose (img : MainCode) {s : MachineState} (p : s.pc = mP 159) (x : s.getReg .x10 = 0#64) :
-    ∃ t, Steps signImage s 2 2 t ∧ t.pc = mP 187 ∧
+theorem lose (img : MainCode) {s : MachineState} (p : s.pc = mP 157) (x : s.getReg .x10 = 0#64) :
+    ∃ t, Steps signImage s 2 2 t ∧ t.pc = mP 185 ∧
       (∀ r, t.getReg r = s.getReg r) ∧ ∀ a, t.getMem a = s.getMem a := by
-  have a := symRun_sound checkBlock (CodeAt.sub img.call 3 1 (by decide)) s p trivial
-  have q : (checkBlock.res.toState s).pc = mP 160 := by
+  have a := symRun_sound checkBlock (CodeAt.sub img.call 1 1 (by decide)) s p trivial
+  have q : (checkBlock.res.toState s).pc = mP 158 := by
     simp only [Result.toState_pc,checkBlock.res,E.eval,x]; rfl
-  exact ⟨_,a.trans (symRun_sound retryBlock (CodeAt.sub img.call 4 1 (by decide)) _ q trivial),
+  exact ⟨_,a.trans (symRun_sound retryBlock (CodeAt.sub img.call 2 1 (by decide)) _ q trivial),
     rfl,fun r => by cases r <;> rfl,fun _ => rfl⟩
 
 open Retry
@@ -83,7 +83,7 @@ open Retry
 theorem restart (img : MainCode) {s t : MachineState} {seed : BitVec 128} {msg : Message}
     {t3 : Scheme.Top} {r0 : MRVal} {trial rej : Nat} {b3 : List Nat} {b2 : List (Nat × Nat)}
     (h : Env s seed msg t3 r0 trial rej b3 b2) (ht : trial < M_FTS) (hj : rej ≤ 25)
-    {c : PrefixCache} (ch : PrefixAt t (rej+1) c) (pc : t.pc = mP 159) (x : t.getReg .x10 = 0#64)
+    {c : PrefixCache} (ch : PrefixAt t (rej+1) c) (pc : t.pc = mP 157) (x : t.getReg .x10 = 0#64)
     (r : RegsPreserved callerClob s t) (m : ∀ a, Prot a.toNat → t.getMem a = s.getMem a) :
     ∃ v k, k ≤ 19 ∧ Steps signImage t k k v ∧ PrefixAt v (rej+1) c ∧
       Cont v seed msg t3 r0 trial rej c.bad3 c.bad2 := by
@@ -180,11 +180,11 @@ abbrev LOOP_CYC (fuel rej : Nat) : Nat := fuel * 260 + (26 - rej) * ATT_C + 8000
 
 /-- Where the loop stands with `fuel` digests left. -/
 def Head (s : MachineState) (seed : BitVec 128) (msg : Message) (t3 : Scheme.Top) (r0 : MRVal) (fuel trial rej : Nat) (cache : PrefixCache) : Prop :=
-  if fuel = 0 then s.pc = mP 195 else s.pc = mP 93 ∧ Env s seed msg t3 r0 trial rej cache.bad3 cache.bad2 ∧ BufAt s msg ∧ PrefixAt s rej cache
+  if fuel = 0 then s.pc = mP 193 else s.pc = mP 93 ∧ Env s seed msg t3 r0 trial rej cache.bad3 cache.bad2 ∧ BufAt s msg ∧ PrefixAt s rej cache
 
 def LoopPost (K : Nat) (t : MachineState) (o : Option Sig) (c : ExecCost) : Prop := c.cycles ≤ K ∧
   match o with
-  | none => t.pc = mP 195
+  | none => t.pc = mP 193
   | some sig => Won t sig
 
 /-- **The whole search**: at most `fuel` digests and `26 - rej` attempts. -/
@@ -200,7 +200,7 @@ theorem loop_run {seed : BitVec 128} {msg : Message} {t3 : Scheme.Top} {r0 : MRV
     intro trial rej cache s hf hj hs
     obtain ⟨hpc, h, hb, ch⟩ : s.pc = mP 93 ∧ _ := hs
     have ht : trial < M_FTS := by omega
-    have skip : ∀ t c, t.pc = mP 193 → Env t seed msg t3 r0 trial rej cache.bad3 cache.bad2 → BufAt t msg → PrefixAt t rej cache → c.cycles ≤ 239 →
+    have skip : ∀ t c, t.pc = mP 191 → Env t seed msg t3 r0 trial rej cache.bad3 cache.bad2 → BufAt t msg → PrefixAt t rej cache → c.cycles ≤ 239 →
         SimRun signImage t (signLoopS searchP (againU fullUP) seed msg t3 r0 fuel (trial + 1) rej cache) (2 + LOOP_STEPS fuel rej) (fun u o c' => LoopPost (LOOP_CYC (fuel + 1) rej) u o (ExecCost.add c c')) := by
       intro t c p e b ct hc
       obtain ⟨u, s1, p1, v1, r1, m1⟩ := next_run t p ht e.rg.x18 e.rg.x19

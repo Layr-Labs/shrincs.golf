@@ -11,7 +11,7 @@ section -- VmSpec
 /-!
 # Compressed-code RV64IM VM v2.5 (biased LZ, 4-shift, compact Huffman & fallthrough) (`VmSpec.lean`)
 
-Total keygen image size: `2883` B (`644` B code + `2239` B data).
+Total keygen image size: `2879` B (`640` B code + `2239` B data).
 -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Vm
@@ -28,15 +28,14 @@ def vmKgCode : List (BitVec 32) := [
   0x2030c337#32, 0x018352b3#32, 0x00551533#32, 0x00a42223#32, 0x00840413#32, 0xf31ff06f#32, 0x000a1863#32, 0x00094983#32, 0x00190913#32, 0x00800a13#32,
   0x0019f293#32, 0x0019d993#32, 0xfffa0a13#32, 0x00159593#32, 0x0055e5b3#32, 0x000e0067#32, 0x00000593#32, 0xfd5ffe6f#32, 0xfff50513#32, 0xfe051ce3#32,
   0x00008067#32, 0x00910513#32, 0x00000593#32, 0x00050693#32, 0xfb9ffe6f#32, 0x00054303#32, 0x006686b3#32, 0x406585b3#32, 0x00150513#32, 0xfed5e6e3#32,
-  0x00b686b3#32, 0x00768503#32, 0x00369713#32, 0x00008067#32, 0x00fce437#32, 0x00fd84b7#32, 0x0f24bc23#32, 0x00013023#32, 0x00810113#32, 0xff216ce3#32,
-  0x00001937#32, 0x1b890a13#32, 0x00191293#32, 0x005402b3#32, 0x0002c303#32, 0x0012ce03#32, 0x0022ce83#32, 0x0032cf03#32, 0x0042af83#32, 0x01d48eb3#32,
-  0x000eb503#32, 0x00137293#32, 0x000f8593#32, 0x00029663#32, 0x01e48f33#32, 0x000f3583#32, 0x00490913#32, 0x01f503b3#32, 0x006a02b3#32, 0x00028067#32,
-  0x00090513#32, 0x5d0a0913#32, 0x01f90933#32, 0xfa0e06e3#32, 0x01c48e33#32, 0x00ae3023#32, 0xfa1ff06f#32, 0x00b50533#32, 0xfedff06f#32, 0x40b50533#32,
-  0xfe5ff06f#32, 0x00b51533#32, 0xfddff06f#32, 0x00b55533#32, 0xfd5ff06f#32, 0x00b56533#32, 0xfcdff06f#32, 0xfcb572e3#32, 0xfcb500e3#32, 0x00b57533#32,
-  0xfbdff06f#32, 0xfab51ae3#32, 0xfab568e3#32, 0x00b54533#32, 0xfadff06f#32, 0x02b53533#32, 0xfa5ff06f#32, 0x02b55533#32, 0xf9dff06f#32, 0x02b57533#32,
-  0xf95ff06f#32, 0x0003b503#32, 0xf8dff06f#32, 0x0003e503#32, 0xf85ff06f#32, 0x0003d503#32, 0xf7dff06f#32, 0x00b3b023#32, 0x00b3a023#32, 0x00b38023#32,
-  0xf19ff06f#32, 0xf6b552e3#32, 0x00b53533#32, 0xf61ff06f#32, 0xffe3f913#32, 0x02b50533#32, 0xf55ff06f#32, 0x0484b283#32, 0x0704b603#32, 0x00000073#32,
-  0xef1ff06f#32
+  0x00b686b3#32, 0x00768503#32, 0x00369713#32, 0x00008067#32, 0x00fce437#32, 0x0f24bc23#32, 0x00013023#32, 0x00810113#32, 0xff216ce3#32, 0x00001937#32,
+  0x1b490a13#32, 0x00191293#32, 0x005402b3#32, 0x0002c303#32, 0x0012ce03#32, 0x0022ce83#32, 0x0032cf03#32, 0x0042af83#32, 0x01d48eb3#32, 0x000eb503#32,
+  0x00137293#32, 0x000f8593#32, 0x00029663#32, 0x01e48f33#32, 0x000f3583#32, 0x00490913#32, 0x01f503b3#32, 0x006a02b3#32, 0x00028067#32, 0x00090513#32,
+  0x5d4a0913#32, 0x01f90933#32, 0xfa0e06e3#32, 0x01c48e33#32, 0x00ae3023#32, 0xfa1ff06f#32, 0x00b50533#32, 0xfedff06f#32, 0x40b50533#32, 0xfe5ff06f#32,
+  0x00b51533#32, 0xfddff06f#32, 0x00b55533#32, 0xfd5ff06f#32, 0x00b56533#32, 0xfcdff06f#32, 0xfcb572e3#32, 0xfcb500e3#32, 0x00b57533#32, 0xfbdff06f#32,
+  0xfab51ae3#32, 0xfab568e3#32, 0x00b54533#32, 0xfadff06f#32, 0x02b53533#32, 0xfa5ff06f#32, 0x02b55533#32, 0xf9dff06f#32, 0x02b57533#32, 0xf95ff06f#32,
+  0x0003b503#32, 0xf8dff06f#32, 0x0003e503#32, 0xf85ff06f#32, 0x0003d503#32, 0xf7dff06f#32, 0x00b3b023#32, 0x00b3a023#32, 0x00b38023#32, 0xf19ff06f#32,
+  0xf6b552e3#32, 0x00b53533#32, 0xf61ff06f#32, 0xffe3f913#32, 0x02b50533#32, 0xf55ff06f#32, 0x0484b283#32, 0x0704b603#32, 0x00000073#32, 0xef1ff06f#32
 ]
 
 def vmKgData : List Byte := [
@@ -138,8 +137,8 @@ def vmKgData : List Byte := [
 
 def emuKeygenImage : Image := ⟨vmKgCode, vmKgData⟩
 
-theorem emuKeygen_byteSize : emuKeygenImage.byteSize = 2883 := by decide +kernel
-theorem emuKeygen_codeLen : vmKgCode.length = 161 := by decide +kernel
+theorem emuKeygen_byteSize : emuKeygenImage.byteSize = 2879 := by decide +kernel
+theorem emuKeygen_codeLen : vmKgCode.length = 160 := by decide +kernel
 theorem emuKeygen_dataLen : vmKgData.length = 2239 := by decide +kernel
 theorem emuKeygen_dataBase : dataBase emuKeygenImage = 0xfff740 := by decide +kernel
 /-- The final halfword has a zero high byte, which the loader supplies. -/
@@ -171,39 +170,39 @@ abbrev PC_HUFF_DEC : Word := PV 72
 abbrev PC_HD_LP : Word := PV 74
 abbrev PC_HD_HIT : Word := PV 80
 abbrev PC_BOOT_DONE : Word := PV 84
-abbrev PC_ZERO_BLOB : Word := PV 87
-abbrev PC_VM_FETCH : Word := PV 92
-abbrev PC_VM_DISP : Word := PV 106
-abbrev PC_HANDLERS_BASE : Word := PV 110
-abbrev PC_H_JAL : Word := PV 110
-abbrev PC_VM_BR_TAKEN : Word := PV 112
-abbrev PC_VM_WB : Word := PV 113
-abbrev PC_H_ADD : Word := PV 117
-abbrev PC_H_SUB : Word := PV 119
-abbrev PC_H_SLL : Word := PV 121
-abbrev PC_H_SRL : Word := PV 123
-abbrev PC_H_OR : Word := PV 125
-abbrev PC_H_AND : Word := PV 129
-abbrev PC_H_XOR : Word := PV 133
-abbrev PC_H_SLTU : Word := PV 152
-abbrev PC_H_MUL : Word := PV 155
-abbrev PC_H_MULHU : Word := PV 135
-abbrev PC_H_DIVU : Word := PV 137
-abbrev PC_H_REMU : Word := PV 139
-abbrev PC_H_LD : Word := PV 141
-abbrev PC_H_LWU : Word := PV 143
-abbrev PC_H_LHU : Word := PV 145
-abbrev PC_H_SD : Word := PV 147
-abbrev PC_H_SB : Word := PV 149
-abbrev PC_H_SW : Word := PV 148
-abbrev PC_H_BGEU : Word := PV 127
-abbrev PC_H_BEQ : Word := PV 128
-abbrev PC_H_BNE : Word := PV 131
-abbrev PC_H_BLTU : Word := PV 132
-abbrev PC_H_BGE : Word := PV 151
-abbrev PC_H_JALR : Word := PV 154
-abbrev PC_H_ECALL : Word := PV 157
-abbrev PC_H_HASH_POST : Word := PV 160
+abbrev PC_ZERO_BLOB : Word := PV 86
+abbrev PC_VM_FETCH : Word := PV 91
+abbrev PC_VM_DISP : Word := PV 105
+abbrev PC_HANDLERS_BASE : Word := PV 109
+abbrev PC_H_JAL : Word := PV 109
+abbrev PC_VM_BR_TAKEN : Word := PV 111
+abbrev PC_VM_WB : Word := PV 112
+abbrev PC_H_ADD : Word := PV 116
+abbrev PC_H_SUB : Word := PV 118
+abbrev PC_H_SLL : Word := PV 120
+abbrev PC_H_SRL : Word := PV 122
+abbrev PC_H_OR : Word := PV 124
+abbrev PC_H_AND : Word := PV 128
+abbrev PC_H_XOR : Word := PV 132
+abbrev PC_H_SLTU : Word := PV 151
+abbrev PC_H_MUL : Word := PV 154
+abbrev PC_H_MULHU : Word := PV 134
+abbrev PC_H_DIVU : Word := PV 136
+abbrev PC_H_REMU : Word := PV 138
+abbrev PC_H_LD : Word := PV 140
+abbrev PC_H_LWU : Word := PV 142
+abbrev PC_H_LHU : Word := PV 144
+abbrev PC_H_SD : Word := PV 146
+abbrev PC_H_SB : Word := PV 148
+abbrev PC_H_SW : Word := PV 147
+abbrev PC_H_BGEU : Word := PV 126
+abbrev PC_H_BEQ : Word := PV 127
+abbrev PC_H_BNE : Word := PV 130
+abbrev PC_H_BLTU : Word := PV 131
+abbrev PC_H_BGE : Word := PV 150
+abbrev PC_H_JALR : Word := PV 153
+abbrev PC_H_ECALL : Word := PV 156
+abbrev PC_H_HASH_POST : Word := PV 159
 
 abbrev MAX_HLEN : Nat := 9
 abbrev VM_DATA_BASE : Nat := 0xfff740

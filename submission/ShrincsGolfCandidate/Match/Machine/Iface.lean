@@ -78,11 +78,11 @@ def PathSpec : Prop :=
 def HtSpec : Prop :=
   ∀ (s : MachineState) (gd : GoodDigest) (p : ParsedSig) (authTop : Nat) (msg : Node × Node), s.pc = VF_PC_ht_verify → s.getReg .x3 = 0x1000#64 → s.getReg .x4 = 0x1000000#64 → Encodable p →
     authTop * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX → RodataAt s → SigInMem s p → DigMem s gd → SlotsInMem s gd.pos p → TopSlotV s authTop →
-    (∀ l < 4, DpInMem s (dpA l) (htW l) (htV l)) → s.getMem 0x1378#64 = 0#64 →
+    (∀ l < 4, DpInMem s (dpA l) (htW l) (htV l)) →
     NodeRegs s .x12 .x13 .x14 msg.1 → NodeRegs s .x15 .x16 .x17 msg.2 →
     s.getReg .x27 = BitVec.ofNat 64 (0x30a0 + 32 * gd.pos.uLog) → nodeHiBit msg.1 = 0 → nodeHiBit msg.2 = 0 →
     SimRun verifyImage s (layersM gd.pos p (pkSumIn s) authTop 3 0 msg) 109000 (fun t r c =>
-      (RegsPreserved allClob s t ∧ MemEqOutside [(0x1000, 0x1060), (0x1260, 0x1310), (0x1360, 0x1378), (0x1600, 0x1780), (0x3600, 0x38d0)] s t) ∧ Cost c 105200 1740 ∧
+      (RegsPreserved allClob s t ∧ MemEqOutside [(0x1000, 0x1060), (0x1260, 0x1310), (0x1360, 0x1380), (0x1600, 0x1780), (0x3600, 0x38d0)] s t) ∧ Cost c 105200 1740 ∧
       match r with
       | none => t.pc = 0xffc#64
       | some k => t.pc = VF_PC_vf_end ∧ t.getReg .x13 = k.extractLsb' 0 64 ∧ t.getReg .x14 = k.extractLsb' 64 64)

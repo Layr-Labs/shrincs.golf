@@ -1,6 +1,7 @@
-import ShrincsGolfCandidate.Match.Machine.SgVmSpec
+import ShrincsGolfCandidate.Match.Machine.SgNat
+import ShrincsGolfCandidate.Match.Machine.TreeLeafLay
 
-/-! # Signer checkpoint addresses in the hybrid sign image -/
+/-! # Signer checkpoint addresses and calls in the hybrid sign image -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.SparseAt
 
@@ -31,5 +32,13 @@ theorem resume_offset (lf c t : Nat) (ht : t ≤ 42) :
     addr lf c 0 + (8 * (t / 8)) * 4 = addr lf c (t / 8) ∧ t / 8 < 6 := by
   unfold addr
   omega
+
+set_option maxRecDepth 8000
+
+theorem calls :
+    CallAt signImage (SG_PC_ht_leaf + 0x114#64) SG_PC_open_pad ∧
+    CallAt signImage (SG_PC_open_pad + 0x60#64) SG_PC_run_fold :=
+  ⟨⟨0x6f9000ef#32, _, codeAt_SG_ht_leaf.piece 69 1 (by decide +kernel), rfl, by decide⟩,
+   ⟨0x069000ef#32, _, codeAt_SG_open_pad.piece 24 1 (by decide +kernel), rfl, by decide⟩⟩
 
 end ShrincsGolfCandidate.S2769.Machine.SparseAt

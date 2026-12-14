@@ -18,8 +18,8 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machin
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2769.Machine.HybridSafe
 
-/-- Own cycles of `ht_sign` under the Hybrid VM with cold guest `ht_tree`/`ht_leaf`. -/
-def HS_CYC_HYB : Nat := HS_CYC + 12000000
+/-- Tightened own cycle budget for hybrid `ht_sign` (`cyRHyb 3` uses `757,775,275`, total `757,814,625 ≤ 757,900,000`). -/
+def HS_CYC_HYB : Nat := 757900000
 
 /-- `ht_sign` under the Hybrid VM, using the sparse layer-3 cache. -/
 def SparseHtSignSpecHyb : Prop :=
@@ -285,8 +285,8 @@ def KeepSpecHyb : Prop := ∀ (s : MachineState) (p : HTPos) (F l ctr : Nat) (up
 
 def SibSpecHyb : Prop := ∀ (s : MachineState) (seed : BitVec 128) (t3 : Scheme.Top) (gd : GoodDigest) (F l : Nat), Fr F → VM_HI + 304 ≤ F → 0 < l → l < 4 → s.pc = hsP 28 → s.getReg .x2 = BitVec.ofNat 64 F →
   s.getReg .x20 = BitVec.ofNat 64 l → Env s seed t3 gd →
-  HybRun s (sibM seed t3 gd.pos l) 360000 (fun t up c => t.pc = (if l = 0 then hsP 130 else hsP 88) ∧ Sib t gd.pos F l up ∧ t.getReg .x8 = BitVec.ofNat 64 (auth0Strip l up.nd).2 ∧
-    (l = 3 → up.nd = (authPath 3 (gd.pos.leafAt 3) t3.nds t3.pair).1.getD 0 0) ∧ RegsPreserved allClob s t ∧ MemEqOutside (sibR l F) s t ∧ Cost c 360000 (sibBl l))
+  HybRun s (sibM seed t3 gd.pos l) 350000 (fun t up c => t.pc = (if l = 0 then hsP 130 else hsP 88) ∧ Sib t gd.pos F l up ∧ t.getReg .x8 = BitVec.ofNat 64 (auth0Strip l up.nd).2 ∧
+    (l = 3 → up.nd = (authPath 3 (gd.pos.leafAt 3) t3.nds t3.pair).1.getD 0 0) ∧ RegsPreserved allClob s t ∧ MemEqOutside (sibR l F) s t ∧ Cost c 350000 (sibBl l))
 
 def Sib0SpecHyb : Prop := ∀ (s : MachineState) (seed : BitVec 128) (t3 : Scheme.Top) (gd : GoodDigest) (F : Nat) (up : Pre), Fr F → VM_HI + 304 ≤ F → s.pc = hsP 28 →
   s.getReg .x2 = BitVec.ofNat 64 F → s.getReg .x20 = BitVec.ofNat 64 0 → Env s seed t3 gd → up.lf = gd.pos.leafAt 0 ^^^ 1 → InLeaf 0 up.nd → NodeAt s ADDR_AUTH0 up.nd →
@@ -301,8 +301,8 @@ def Ag0SpecHyb : Prop := ∀ (s : MachineState) (gd : GoodDigest) (msg : Node ×
 
 def TreeRSpecHyb : Prop := ∀ (s : MachineState) (seed : BitVec 128) (t3 : Scheme.Top) (gd : GoodDigest) (F l ctr : Nat) (pre up : Pre) (ds : List Nat), Fr F → VM_HI + 304 ≤ F → l < 3 → s.pc = hsP 88 →
   Env s seed t3 gd → Wait s gd.pos F l ctr pre ds → Sib s gd.pos F (l + 1) up → s.getReg .x8 = BitVec.ofNat 64 (auth0Strip (l + 1) up.nd).2 →
-  HybRun s (signTreeS (againU fullUP) seed gd.pos l ctr pre up ds) (TreeCold.trCycCold l + msCyc l + MS_CB_EXTRA + PC_NAT * mTop l + (mTop l + (htShape l).hard) + 7500) (fun t r c =>
-    RegsPreserved allClob s t ∧ MemEqOutside (treeR gd.pos l F) s t ∧ Cost c (TreeCold.trCycCold l + msCyc l + MS_CB_EXTRA + PC_NAT * mTop l + (mTop l + (htShape l).hard) + 7500) (trBl l + mTop l + 1) ∧
+  HybRun s (signTreeS (againU fullUP) seed gd.pos l ctr pre up ds) (trCycHyb l + msCyc l + MS_CB_EXTRA + PC_NAT * mTop l + 7500 + (trBl l + mTop l + 1)) (fun t r c =>
+    RegsPreserved allClob s t ∧ MemEqOutside (treeR gd.pos l F) s t ∧ Cost c (trCycHyb l + msCyc l + MS_CB_EXTRA + PC_NAT * mTop l + 7500) (trBl l + mTop l + 1) ∧
     match r with
     | .inl k => k = l + 1 ∧ t.pc = hsP 243 ∧ t.getReg .x10 = BitVec.ofNat 64 k
     | .inr (o, d) => t.pc = hsP 207 ∧ LR t F (l + 1) (l + 1) (topH (l + 1)) gd.pos ∧ Got t (l + 1) 0 d ∧ LayerInMem t gd.pos l o ∧ PT t F (laySlot gd.pos (l + 1)))
@@ -315,7 +315,7 @@ def SparseTopSpecHyb : Prop := ∀ (s : MachineState) (seed : BitVec 128) (t3 : 
 /-! ### The layers from a waiting one on -/
 
 /-- Own host cycles/steps while `n` trees are left (Hybrid VM). -/
-def cyRHyb : Nat → Nat | 0 => 90000 | n + 1 => (TreeCold.trCycCold (2 - n) + msCyc (2 - n) + MS_CB_EXTRA + PC_NAT * mTop (2 - n) + (mTop (2 - n) + (htShape (2 - n)).hard)) + 385000 + cyRHyb n
+def cyRHyb : Nat → Nat | 0 => 90000 | n + 1 => (trCycHyb (2 - n) + msCyc (2 - n) + MS_CB_EXTRA + PC_NAT * mTop (2 - n)) + 375000 + cyRHyb n
 def blR : Nat → Nat | 0 => 154 | n + 1 => sibBl (3 - n) + (trBl (2 - n) + mTop (2 - n) + 1) + blR n
 
 /-- The limits of `SparseHtSignSpecHyb` fit strictly inside `HS_CYC_HYB` and `HS_BL`! -/
@@ -373,9 +373,9 @@ theorem rest_run_hyb (hS : SibSpecHyb) (hT : TreeRSpecHyb) (hK : KeepSpecHyb) (h
     rw [signRestS, cyRHyb, blR, e2, e3]
     unfold AllPostHyb
     rw [cyRHyb, blR, e2, e3]
-    generalize hA : TreeCold.trCycCold l + msCyc l + MS_CB_EXTRA + PC_NAT * mTop l + (mTop l + (htShape l).hard) = A
+    generalize hA : trCycHyb l + msCyc l + MS_CB_EXTRA + PC_NAT * mTop l = A
     generalize hB : trBl l + mTop l + 1 = B
-    refine hsbind (m₂ := A + 7500 + 14500 + (cyRHyb n + blR n)) (hS s seed t3 gd F (l + 1) hF hFvm (by omega) (by omega) hpc hr.x2 hr.x20 henv) ?_ (by omega)
+    refine hsbind (m₂ := A + 7500 + B + 14500 + (cyRHyb n + blR n)) (hS s seed t3 gd F (l + 1) hF hFvm (by omega) (by omega) hpc hr.x2 hr.x20 henv) ?_ (by omega)
     rintro t1 up c1 ⟨p1, sb1, v8, tp1, r1, m1, k1⟩
     rw [if_neg (by omega)] at p1
     have M1 := m1.mono (in_sib (p := gd.pos) hl)

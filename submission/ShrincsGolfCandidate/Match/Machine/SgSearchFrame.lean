@@ -34,12 +34,13 @@ theorem coreAt (hc : CodeAt image NAT_PC_ms_search NAT_CODE_ms_search) : SearchA
 
 abbrev sc (i n : Nat) := (NAT_CODE_ms_search.drop i).take n
 shrincs_block enter := symRun {} (sc 0 2) 0x1378#64 4
-shrincs_block pushed := symRun {} NAT_CODE_saveTen 0x277c#64 18
+shrincs_block pushedLo := symRun {} NAT_CODE_saveTenLo 0x1aa4#64 12
+shrincs_block pushedHi := symRun {} NAT_CODE_saveTenHi 0x1c5c#64 8
 shrincs_block resumeAt := symRun {} (sc 2 1) 0x1380#64 4
 shrincs_block lastFour := symRun {} (sc 10 7) 0x13a0#64 9
 shrincs_block kZ1 := symRun {} (sc 23 4) 0x1000#64 9
 theorem tE (hc : CodeAt emuSignImage NAT_PC_ms_search NAT_CODE_ms_search) (s : MachineState) (hpc : s.pc = ad NAT_PC_ms_search 0) (h0 : Ok (s.getReg .x2 + 18446744073709551472#64)) (h1 : Ok (s.getReg .x2 + 18446744073709551480#64)) (h2 : Ok (s.getReg .x2 + 18446744073709551488#64)) (h3 : Ok (s.getReg .x2 + 18446744073709551496#64)) (h4 : Ok (s.getReg .x2 + 18446744073709551504#64)) (h5 : Ok (s.getReg .x2 + 18446744073709551512#64)) (h6 : Ok (s.getReg .x2 + 18446744073709551520#64)) (h7 : Ok (s.getReg .x2 + 18446744073709551528#64)) (h8 : Ok (s.getReg .x2 + 18446744073709551536#64)) (h9 : Ok (s.getReg .x2 + 18446744073709551544#64)) (h10 : Ok (s.getReg .x2 + 18446744073709551552#64)) (h11 : Ok (s.getReg .x2 + 18446744073709551560#64)) (h12 : Ok (s.getReg .x2 + 18446744073709551568#64)) (h13 : Ok (s.getReg .x2 + 18446744073709551576#64)) :
-    ∃ t, Stp emuSignImage NAT_PC_ms_search 21 17 [.x5, .x2, .x9, .x18, .x19] s t ∧
+    ∃ t, Stp emuSignImage NAT_PC_ms_search 22 17 [.x5, .x2, .x9, .x18, .x19] s t ∧
       t.getReg .x2 = s.getReg .x2 + 18446744073709551472#64 ∧
       t.getReg .x9 = s.getReg .x10 ∧
       t.getReg .x18 = s.getReg .x12 ∧
@@ -47,21 +48,26 @@ theorem tE (hc : CodeAt emuSignImage NAT_PC_ms_search NAT_CODE_ms_search) (s : M
       ∀ a, t.getMem a = if a = s.getReg .x2 + 18446744073709551576#64 then s.getReg .x10 else if a = s.getReg .x2 + 18446744073709551568#64 then s.getReg .x27 else if a = s.getReg .x2 + 18446744073709551560#64 then s.getReg .x26 else if a = s.getReg .x2 + 18446744073709551552#64 then s.getReg .x25 else if a = s.getReg .x2 + 18446744073709551544#64 then s.getReg .x24 else if a = s.getReg .x2 + 18446744073709551536#64 then s.getReg .x23 else if a = s.getReg .x2 + 18446744073709551528#64 then s.getReg .x22 else if a = s.getReg .x2 + 18446744073709551520#64 then s.getReg .x21 else if a = s.getReg .x2 + 18446744073709551512#64 then s.getReg .x20 else if a = s.getReg .x2 + 18446744073709551504#64 then s.getReg .x19 else if a = s.getReg .x2 + 18446744073709551496#64 then s.getReg .x18 else if a = s.getReg .x2 + 18446744073709551488#64 then s.getReg .x9 else if a = s.getReg .x2 + 18446744073709551480#64 then s.getReg .x8 else if a = s.getReg .x2 + 18446744073709551472#64 then s.getReg .x1 else s.getMem a := by
   have st0 := symRun_safe_sound enter (CodeAt.sub hc 0 2 (by decide)) s hpc trivial
   let u := enter.res.toState s
-  have st1 := symRun_safe_sound pushed codeAt_NAT_saveTen u rfl (by
-    simp only [Result.obligsSafe, pushed.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, BitVec.add_zero,
+  have st1a := symRun_safe_sound pushedLo codeAt_NAT_saveTenLo u rfl (by
+    simp only [Result.obligsSafe, pushedLo.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, BitVec.add_zero,
       u, Result.toState_getReg, enter.res, RegFile.get, BinOp.eval, BitVec.add_assoc]
-    exact ⟨h9, h8, h7, h6, h5, h4, h3, h2, h1, h0⟩)
-  let v := pushed.res.toState u
-  have st2 := symRun_safe_sound resumeAt (CodeAt.sub hc 2 1 (by decide)) v (by simp only [v,u,Result.toState_pc,Result.toState_getReg,pushed.res,enter.res,RegFile.get,E.eval,BinOp.eval]; decide) trivial
+    exact ⟨h6, h5, h4, h3, h2, h1, h0⟩)
+  let u1 := pushedLo.res.toState u
+  have st1b := symRun_safe_sound pushedHi codeAt_NAT_saveTenHi u1 rfl (by
+    simp only [Result.obligsSafe, pushedHi.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, BitVec.add_zero,
+      u1, u, Result.toState_getReg, pushedLo.res, enter.res, RegFile.get, BinOp.eval, BitVec.add_assoc]
+    exact ⟨h9, h8, h7⟩)
+  let v := pushedHi.res.toState u1
+  have st2 := symRun_safe_sound resumeAt (CodeAt.sub hc 2 1 (by decide)) v (by simp only [v,u1,u,Result.toState_pc,Result.toState_getReg,pushedHi.res,pushedLo.res,enter.res,RegFile.get,E.eval,BinOp.eval]; decide) trivial
   let w := resumeAt.res.toState v
   have st3 := symRun_safe_sound lastFour (CodeAt.sub hc 10 7 (by decide)) w rfl (by
     simp only [Result.obligsSafe, lastFour.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, BitVec.add_zero,
-      w, v, u, Result.toState_getReg, resumeAt.res, pushed.res, enter.res, RegFile.get, BinOp.eval, BitVec.add_assoc]
+      w, v, u1, u, Result.toState_getReg, resumeAt.res, pushedHi.res, pushedLo.res, enter.res, RegFile.get, BinOp.eval, BitVec.add_assoc]
     exact ⟨h13, h12, h11, h10⟩)
-  refine ⟨_, ⟨((st0.trans st1).trans st2).trans st3, rfl, ?_⟩, rfl, rfl, rfl, rfl, fun a => ?_⟩
+  refine ⟨_, ⟨(((st0.trans st1a).trans st1b).trans st2).trans st3, rfl, ?_⟩, rfl, rfl, rfl, rfl, fun a => ?_⟩
   · intro r hr
     cases r <;> first | exact absurd (by decide) hr | rfl
-  · simp only [Result.toState_getMem, lastFour.res, w, v, u, resumeAt.res, pushed.res, enter.res,
+  · simp only [Result.toState_getMem, lastFour.res, w, v, u1, u, resumeAt.res, pushedHi.res, pushedLo.res, enter.res,
       memEval, Addr.eval, E.eval, BitVec.add_zero, Result.toState_getReg, RegFile.get, BinOp.eval, BitVec.add_assoc]
     rfl
 
@@ -104,7 +110,7 @@ theorem tZ3 (hc : CodeAt image b NAT_CODE_ms_search) (s : MachineState) (hpc : s
   rw [SymState.toState_pc]; dsimp only [kZ3.res, E.eval]; exact pcT (by sr_c) rfl rfl
 
 shrincs_block xCall := symRun {} (sc 346 1) 0x18e0#64 30
-shrincs_block xNine := symRun {} NAT_CODE_eNine 0x216c#64 30
+shrincs_block xNine := symRun {} NAT_CODE_leafReload 0x1d54#64 30
 shrincs_block xRest := symRun {} (sc 347 5) 0x18e4#64 30
 
 theorem tX (hc : CodeAt emuSignImage NAT_PC_ms_search NAT_CODE_ms_search) (s : MachineState) (hpc : s.pc = ad NAT_PC_ms_search 346) (h0 : Ok (s.getReg .x2)) (h1 : Ok (s.getReg .x2 + 8#64)) (h2 : Ok (s.getReg .x2 + 16#64)) (h3 : Ok (s.getReg .x2 + 24#64)) (h4 : Ok (s.getReg .x2 + 32#64)) (h5 : Ok (s.getReg .x2 + 40#64)) (h6 : Ok (s.getReg .x2 + 48#64)) (h7 : Ok (s.getReg .x2 + 56#64)) (h8 : Ok (s.getReg .x2 + 64#64)) (h9 : Ok (s.getReg .x2 + 72#64)) (h10 : Ok (s.getReg .x2 + 80#64)) (h11 : Ok (s.getReg .x2 + 88#64)) (h12 : Ok (s.getReg .x2 + 96#64)) :
@@ -127,7 +133,7 @@ theorem tX (hc : CodeAt emuSignImage NAT_PC_ms_search NAT_CODE_ms_search) (s : M
   have sc1 := symRun_safe_sound xCall (CodeAt.sub hc 346 1 (by decide)) s hpc trivial
   let u := xCall.res.toState s
   have up : u.getReg .x2 = s.getReg .x2 := rfl
-  have sc2 := symRun_safe_sound xNine (codeAt_NAT_eNine) u rfl (by
+  have sc2 := symRun_safe_sound xNine codeAt_NAT_leafReload u rfl (by
     simp only [Result.obligsSafe, xNine.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, up, BitVec.add_zero]
     exact ⟨h9,h7,h6,h5,h4,h3,h2,h1,h0⟩)
   let v := xNine.res.toState u
@@ -207,7 +213,7 @@ theorem z3S (hc : CodeAt image b NAT_CODE_ms_search) : ∀ (m : Nat) {s : Machin
 
 /-! ### Entry -/
 theorem entryS (hc : CodeAt emuSignImage NAT_PC_ms_search NAT_CODE_ms_search) (hT : TabOK T) {s : MachineState} (hpc : s.pc = ad NAT_PC_ms_search 0) (P : Pre T s) :
-    ∃ t, Stp emuSignImage NAT_PC_ms_search 1360800 48 (.x2 :: allClob) s t ∧ Env T t ∧ t.getReg .x8 = 1#64 ∧ t.getReg .x9 = BitVec.ofNat 64 T.tb ∧ t.getReg .x24 = BitVec.ofNat 64 (Tab.sa 1) ∧ Sav T s t ∧
+    ∃ t, Stp emuSignImage NAT_PC_ms_search 1360801 48 (.x2 :: allClob) s t ∧ Env T t ∧ t.getReg .x8 = 1#64 ∧ t.getReg .x9 = BitVec.ofNat 64 T.tb ∧ t.getReg .x24 = BitVec.ofNat 64 (Tab.sa 1) ∧ Sav T s t ∧
       Zr t 0x110000 0x130000 ∧ Zr t srTabLo srTabHi ∧ MemEqOutside [(T.F, T.F + 112), (0x110000, srTabHi)] s t := by
   obtain ⟨F8, F0, F1⟩ := hT.F
   obtain ⟨b8, b1⟩ := hT.tb
@@ -323,7 +329,7 @@ theorem retS (hc : CodeAt emuSignImage NAT_PC_ms_search NAT_CODE_ms_search) (hT 
     exact g r fun h => (clob_split r h).elim hr hk
 theorem frameIn_sg (hc : CodeAt emuSignImage NAT_PC_ms_search NAT_CODE_ms_search) : FrameIn id Pre emuSignImage NAT_PC_ms_search (ad NAT_PC_ms_search 0) 17 := fun _ _ hT hpc P => by
   obtain ⟨t, h1, rest⟩ := entryS hc hT hpc P
-  exact ⟨t, 1360800, by decide, h1, rest⟩
+  exact ⟨t, 1360801, by decide, h1, rest⟩
 
 theorem frameOut_sg (hc : CodeAt emuSignImage NAT_PC_ms_search NAT_CODE_ms_search) : FrameOut id callerClob emuSignImage NAT_PC_ms_search 17 := fun _ _ _ hT hs S hu g hpc =>
   retS hc hT hs S hu g hpc

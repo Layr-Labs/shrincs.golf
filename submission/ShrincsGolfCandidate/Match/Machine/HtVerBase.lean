@@ -33,20 +33,20 @@ abbrev pcv (i : Nat) : Word := BitVec.ofNat 64 (VF_PC_ht_verify.toNat + 4 * i)
 theorem pcv_eq (i : Nat) : pcv i = VF_PC_ht_verify + BitVec.ofNat 64 (4 * i) := by
   simpa only [pcv, BitVec.ofNat_toNat, BitVec.setWidth_eq] using (bv_ofNat_add VF_PC_ht_verify.toNat (4 * i)).symm
 
-theorem code_sl (i n : Nat) (h : i + n ≤ 180) : CodeAt verifyImage (pcv i) (sl i n) := by
-  have hlen : CODE_ht_verify.length = 180 := by decide +kernel
+theorem code_sl (i n : Nat) (h : i + n ≤ 185) : CodeAt verifyImage (pcv i) (sl i n) := by
+  have hlen : CODE_ht_verify.length = 185 := by decide +kernel
   have h1 := CodeAt.sub codeAt_VF_ht_verify i n (by omega)
   simpa only [sl, pcv_eq] using h1
 
 set_option maxRecDepth 20000 in
-theorem codeAt_VF_divmod_144_nhtx : CodeAt verifyImage (pcv 24) (CODE_divmod_144_nhtx.take 21) := by
-  have h := CodeAt.sub codeAt_VF_ht_verify 24 21 (by decide)
-  rw [show VF_PC_ht_verify + BitVec.ofNat 64 (4 * 24) = pcv 24 by decide,
-    show (CODE_ht_verify.drop 24).take 21 = CODE_divmod_144_nhtx.take 21 by decide +kernel] at h
+theorem codeAt_VF_divmod_144_nhtx : CodeAt verifyImage (pcv 27) (CODE_divmod_144_nhtx.take 21) := by
+  have h := CodeAt.sub codeAt_VF_ht_verify 27 21 (by decide)
+  rw [show VF_PC_ht_verify + BitVec.ofNat 64 (4 * 27) = pcv 27 by decide,
+    show (CODE_ht_verify.drop 27).take 21 = CODE_divmod_144_nhtx.take 21 by decide +kernel] at h
   exact h
 
 /-- One straight piece of `ht_verify`. -/
-theorem stp {r : Result} {i n : Nat} (hr : symRun { noAlias := true } (sl i n) (pcv i) 60 = some r) (h : i + n ≤ 180) (s : MachineState)
+theorem stp {r : Result} {i n : Nat} (hr : symRun { noAlias := true } (sl i n) (pcv i) 60 = some r) (h : i + n ≤ 185) (s : MachineState)
     (hpc : s.pc = pcv i) (ho : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s) := symRun_sound hr (code_sl i n h) s hpc ho
 
 /-! ### 21-word `divmod_144_nhtx` (leaves `Q` in `x7`, `rk_lo` in `x30`, `rk_hi` in `x29`) -/
@@ -469,16 +469,15 @@ structure Env (s0 : MachineState) (gd : GoodDigest) (p : ParsedSig) (authTop : N
   top : TopSlotV s0 authTop
   topOk : authTop * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX
   dp : ∀ l < 4, DpInMem s0 (dpA l) (htW l) (htV l)
-  z78 : s0.getMem (BitVec.ofNat 64 0x1378) = 0#64
 
 abbrev rng : List (Nat × Nat) :=
-  [(0x1000, 0x1060), (0x1260, 0x1310), (0x1360, 0x1378), (0x1600, 0x1780), (0x3600, 0x38d0)]
+  [(0x1000, 0x1060), (0x1260, 0x1310), (0x1360, 0x1380), (0x1600, 0x1780), (0x3600, 0x38d0)]
 abbrev Fr (s0 s : MachineState) : Prop := MemEqOutside rng s0 s
 
 /-- Addresses that the whole run leaves alone (includes `0..48` for `pkSumIn`, DP tables, slots, rodata). -/
 def Saf (n : Nat) : Prop :=
   n < 48 ∨ (0x1060 ≤ n ∧ n < 0x1260) ∨ (0x1310 ≤ n ∧ n < 0x1360) ∨
-  (0x1378 ≤ n ∧ n < 0x1600) ∨ (0x1780 ≤ n ∧ n < 0x3600) ∨ (0x38d0 ≤ n ∧ n < 0x1000000)
+  (0x1380 ≤ n ∧ n < 0x1600) ∨ (0x1780 ≤ n ∧ n < 0x3600) ∨ (0x38d0 ≤ n ∧ n < 0x1000000)
 
 variable {s0 : MachineState} {gd : GoodDigest} {p : ParsedSig} {authTop : Nat}
 

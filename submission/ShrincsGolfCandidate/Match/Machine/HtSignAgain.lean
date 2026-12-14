@@ -213,8 +213,8 @@ end
 /-- Words 88 to 128 in round `l + 1` (Hybrid VM). -/
 def MidSpecHyb : Prop := ∀ (s : MachineState) (seed : BitVec 128) (t3 : Scheme.Top) (gd : GoodDigest) (F l ctr : Nat) (pre up : Pre) (ds : List Nat), Fr F → VM_HI + 304 ≤ F → l < 3 → s.pc = hsP 88 →
   Env s seed t3 gd → Wait s gd.pos F l ctr pre ds → Sib s gd.pos F (l + 1) up → s.getReg .x8 = BitVec.ofNat 64 (auth0Strip (l + 1) up.nd).2 →
-  HybRun s (signTreeS fullUP seed gd.pos l ctr pre up ds) (TreeCold.trCycCold l + msCyc l + MS_CB_EXTRA + PC_NAT * mTop l + (mTop l + (htShape l).hard) + 6000) (fun t r c =>
-    RegsPreserved allClob s t ∧ MemEqOutside (treeR gd.pos l F) s t ∧ Cost c (TreeCold.trCycCold l + msCyc l + MS_CB_EXTRA + PC_NAT * mTop l + (mTop l + (htShape l).hard) + 6000) (trBl l + mTop l) ∧
+  HybRun s (signTreeS fullUP seed gd.pos l ctr pre up ds) (trCycHyb l + msCyc l + MS_CB_EXTRA + PC_NAT * mTop l + 6000 + (trBl l + mTop l)) (fun t r c =>
+    RegsPreserved allClob s t ∧ MemEqOutside (treeR gd.pos l F) s t ∧ Cost c (trCycHyb l + msCyc l + MS_CB_EXTRA + PC_NAT * mTop l + 6000) (trBl l + mTop l) ∧
     match r with
     | .inl k => k = l + 1 ∧ t.pc = hsP 243 ∧ t.getReg .x10 = BitVec.ofNat 64 k
     | .inr (o, d) => t.pc = hsP 129 ∧ LR t F (l + 1) (l + 1) (topH (l + 1)) gd.pos ∧ Got t (l + 1) 0 d ∧ LayerInMem t gd.pos l o ∧ PT t F (laySlot gd.pos (l + 1)) ∧
@@ -297,8 +297,8 @@ theorem mid_run_hyb : MidSpecHyb := by
     hlfN (by rw [wt.lf]; exact hne) (wdigs_frame M2 wt.got.wd hL (by rng; omega)) wt.got.lt (by unfold StackMS; rw [x2]; omega) (by rw [x2]; omega)
     v10 v11 v12 (by rw [v13, wt.lf]) v14 v15 v16
   have hrun := (hyb_inv hrun (treeU_inv seed hl4 _ pre ds (by rw [wt.lf]; exact hxN) _ _ cr)).map (treeRes gd.pos l ctr cr)
-  generalize TreeCold.trCycCold l + msCyc l + MS_CB_EXTRA + PC_NAT * mTop l + (mTop l + (htShape l).hard) = T at *
-  refine hsrun (s1.trans s2) (HybRun.then_steps_var (M := 150) hrun ?_) (by clear * -; omega)
+  generalize trCycHyb l + msCyc l + MS_CB_EXTRA + PC_NAT * mTop l = T at *
+  refine hsrun (s1.trans s2) (HybRun.then_steps_var (M := 150) hrun ?_) (by clear * -; generalize trBl l + mTop l = B; omega)
   rintro t3' res c ⟨r, ⟨⟨⟨p3, r3, m3⟩, hc, _, hch, htop⟩, hpre, hacc⟩, rfl⟩ _
   rw [v1, ret_hsP (by decide)] at p3
   simp only [uMem, List.cons_append, List.nil_append, ADDR_UB, stk, x2, show ADDR_HT_HEAP.toNat = 0x100000 from rfl] at m3
@@ -499,7 +499,7 @@ theorem tree_round_hyb : TreeRSpecHyb := by
   have hmA : ∀ j, mnodeA j = 0x30a0 + 32 * j := fun _ => rfl
   rw [signTree_again]
   have hm := mid_run_hyb s seed t3 gd F l ctr pre up ds hF hFvm hl hpc env wt sb h8
-  generalize TreeCold.trCycCold l + msCyc l + MS_CB_EXTRA + PC_NAT * mTop l + (mTop l + (htShape l).hard) = T at *
+  generalize trCycHyb l + msCyc l + MS_CB_EXTRA + PC_NAT * mTop l = T at *
   refine (HybRun.bind_flat (m₂ := 1000) hm ?_).conseq (by omega) fun _ _ _ h _ => h
   rintro t r c ⟨rt, mt, ct, hr⟩ _
   rcases r with k | ⟨o, d⟩

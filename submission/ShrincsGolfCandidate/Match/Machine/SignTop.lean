@@ -32,21 +32,21 @@ private theorem readBuffer_of_safe_eq {g h : MachineState}
 
 set_option maxRecDepth 16000 in
 private theorem emu_sign_step_lim :
-    5_000_000 + (600000 + SgTop.MAIN_STEPS (TreeCold.trCycCold3 + msCyc 3 + (htShape 3).hard) (SgTop.LOOP_STEPS M_FTS 0)) + 25 ≤ CYCLE_LIMIT := by
+    5_000_000 + (600000 + SgTop.MAIN_STEPS (trCyc3Hyb + msCyc 3 + trBl 3) (SgTop.LOOP_STEPS M_FTS 0)) + 25 ≤ CYCLE_LIMIT := by
   decide +kernel
 
 set_option maxRecDepth 16000 in
 private theorem emu_sign_cyc_lim :
-    5_000_000 + (600000 + SgTop.MAIN_CYC (130 * trBl 3 + (TreeCold.trCycCold3 + msCyc 3 + (htShape 3).hard)) (SgTop.LOOP_CYC M_FTS 0)) + 24 + 1 < CYCLE_LIMIT := by
+    5_000_000 + (600000 + SgTop.MAIN_CYC (130 * trBl 3 + (trCyc3Hyb + msCyc 3)) (SgTop.LOOP_CYC M_FTS 0)) + 24 + 1 < CYCLE_LIMIT := by
   decide +kernel
 
-/-- Submission images with Hybrid VM v2.5d `emuSignImage` (`11,821 B`). -/
+/-- Submission images with Hybrid VM `emuSignImage` (`10,465 B`). -/
 def emuImages69 : Program → Image
   | .keygen => images69 .keygen
   | .sign   => SgVm.emuSignImage
   | .verify => images69 .verify
 
-/-- Submission bundle using Hybrid VM v2.5d `emuSignImage`. -/
+/-- Submission bundle using Hybrid VM v2.6 `emuSignImage`. -/
 def emuSubmission69 : Submission :=
   { sizes := { signature := S_BYTES }, layout := layout69, image := emuImages69 }
 
@@ -73,9 +73,9 @@ theorem emu_sign_sim (P0 : Pre0SpecHyb) (HS : SparseHtSignSpecHyb) (sk : SecretK
     hro htb hmt
     (fun a h1 h2 => (umem a (by unfold RO_R0 at h2; omega)).trans (hz a h1 (by unfold RO_R0 at h2; omega)))
   have hfull : HybRun (natSgInit sk msg) (signIdealS searchP (againU fullUP) sk msg)
-      (600000 + SgTop.MAIN_STEPS (TreeCold.trCycCold3 + msCyc 3 + (htShape 3).hard) (SgTop.LOOP_STEPS M_FTS 0))
+      (600000 + SgTop.MAIN_STEPS (trCyc3Hyb + msCyc 3 + trBl 3) (SgTop.LOOP_STEPS M_FTS 0))
       (fun t o c => SgTop.DoneHyb t o ∧ c.cycles ≤ 600000 +
-        SgTop.MAIN_CYC (130 * trBl 3 + (TreeCold.trCycCold3 + msCyc 3 + (htShape 3).hard)) (SgTop.LOOP_CYC M_FTS 0)) :=
+        SgTop.MAIN_CYC (130 * trBl 3 + (trCyc3Hyb + msCyc 3)) (SgTop.LOOP_CYC M_FTS 0)) :=
     HtS.hsrun hboot (hbody.conseq le_rfl (by
       rintro t o c ⟨hd, hcost⟩ _ c0 _ hc0c _ _
       exact ⟨hd, by clear * - hkb hc0c hcost; simp only [ExecCost.add]; omega⟩))

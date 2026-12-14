@@ -597,7 +597,7 @@ theorem msU_of (h2 : U2Spec emuSignImage NAT_PC_ms_search NAT_PC_u2_root ufP) : 
     rw [fullUP, ← bind_pure (tryP ..)]
     simp only [frC] at sm
     unfold PC_NAT MS_CB_EXTRA
-    refine Amt.go (k1 := 1360800) b1.run.toSteps le_rfl le_rfl (by omega) (Amt.bind S (by omega) ?_)
+    refine Amt.go (k1 := 1360801) b1.run.toSteps le_rfl le_rfl (by omega) (Amt.bind S (by omega) ?_)
     rintro v y κ m1 hκ ⟨fin, c1⟩
     have S3 : Sav T s v := S1.out hT fin.mem (by
       have hTE : srTabHi = 0xdd3000 := rfl

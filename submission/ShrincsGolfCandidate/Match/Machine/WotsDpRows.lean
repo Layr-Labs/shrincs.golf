@@ -346,7 +346,7 @@ theorem rows_run {image : Image} {P : Word → Prop} {b : Word} (hc : CodeAt ima
     s.getReg .x16 = BitVec.ofNat 64 (k + 1) → s.getReg .x17 = BitVec.ofNat 64 (cell tbl k 64) →
     ∃ t n cyc, n ≤ rowsCost w (c + 1) k ∧ cyc ≤ rowsCost w (c + 1) k ∧ PSteps image P s n cyc t ∧ t.pc = b + BitVec.ofNat 64 (4 * 24) ∧
       Filled tbl w (rowN w 11) 11 0 t ∧ RegsPreserved leafClob s t ∧ MemEqOutside [(tbl, tbl + 0x18000)] s t ∧
-      t.getReg .x11 = BitVec.ofNat 64 11 ∧ t.getReg .x17 = BitVec.ofNat 64 (cell tbl 11 64) := by
+      t.getReg .x11 = BitVec.ofNat 64 11 := by
   have row : ∀ (k : Nat) (s : MachineState), k ≤ 10 → s.pc = b + BitVec.ofNat 64 (4 * 7) → Filled tbl w (rowN w 11) k 0 s →
       s.getReg .x11 = BitVec.ofNat 64 11 → s.getReg .x12 = 8192#64 → s.getReg .x13 = BitVec.ofNat 64 (8 * rowN w k) → s.getReg .x14 = BitVec.ofNat 64 (8 * (w - 1)) → s.getReg .x15 = BitVec.ofNat 64 (8 * w) →
       s.getReg .x16 = BitVec.ofNat 64 (k + 1) → s.getReg .x17 = BitVec.ofNat 64 (cell tbl k 64) →
@@ -385,9 +385,9 @@ theorem rows_run {image : Image} {P : Word → Prop} {b : Word} (hc : CodeAt ima
   induction c with
   | zero =>
     intro k s hk hpc hf h11 h12 h13 h14 h15 h16 h17
-    obtain ⟨t, n, cyc, hn, hcyc, s1, p1, f1, -, -, g17, r1, m1⟩ := row k s (by omega) hpc hf h11 h12 h13 h14 h15 h16 h17
+    obtain ⟨t, n, cyc, hn, hcyc, s1, p1, f1, -, -, -, r1, m1⟩ := row k s (by omega) hpc hf h11 h12 h13 h14 h15 h16 h17
     obtain rfl : k = 10 := by omega
-    exact ⟨t, n, cyc, hn, hcyc, s1, p1, f1, r1.mono (by decide), m1, (r1 _ (by decide)).trans h11, g17⟩
+    exact ⟨t, n, cyc, hn, hcyc, s1, p1, f1, r1.mono (by decide), m1, (r1 _ (by decide)).trans h11⟩
   | succ c ih =>
     intro k s hk hpc hf h11 h12 h13 h14 h15 h16 h17
     obtain ⟨t, n, cyc, hn, hcyc, s1, p1, f1, g13, g16, g17, r1, m1⟩ := row k s (by omega) hpc hf h11 h12 h13 h14 h15 h16 h17
@@ -402,7 +402,7 @@ theorem build_run_psteps {image : Image} {P : Word → Prop} {b : Word} (hc : Co
     (ha1 : s.getReg .x11 = 11#64) (ha2 : s.getReg .x12 = BitVec.ofNat 64 (htW l))
     (D : Nat) (hD : rowsCost (htW l) 11 0 + 8 ≤ D) :
     ∃ t k cyc, k ≤ D ∧ cyc ≤ D ∧ PSteps image P s k cyc t ∧ Ret s t leafClob [(dpA l, dpA l + 0x18000)] ∧ DpInMem t (dpA l) (htW l) (htV l) ∧
-      t.getReg .x11 = 11#64 ∧ t.getReg .x17 = BitVec.ofNat 64 (cell (dpA l) 11 64) := by
+      t.getReg .x11 = 11#64 := by
   obtain ⟨fw0, fw, fV, f8, fb⟩ : 0 < htW l ∧ htW l ≤ 54 ∧ htV l < rowN (htW l) 11 ∧ dpA l % 8 = 0 ∧ dpA l ≤ 0x28000 := by
     interval_cases l <;> decide
   generalize dpA l = tbl at *
@@ -422,11 +422,11 @@ theorem build_run_psteps {image : Image} {P : Word → Prop} {b : Word} (hc : Co
       · obtain rfl : i = 0 := by omega
         rw [if_pos e', cntW, if_neg (by omega)]; rfl
       · rw [if_neg e']; rfl
-  obtain ⟨t2, n, cyc, hn, hcyc, s2, p2, f2, r2, m2, x2, x17⟩ := rows_run hc hP f8 fb fw0 fw 10 0 t1 (by omega) p1 f1 (a11.trans ha1) a12 (by simpa [rowN] using a13) a14 a15 a16 a17
+  obtain ⟨t2, n, cyc, hn, hcyc, s2, p2, f2, r2, m2, x2⟩ := rows_run hc hP f8 fb fw0 fw 10 0 t1 (by omega) p1 f1 (a11.trans ha1) a12 (by simpa [rowN] using a13) a14 a15 a16 a17
   simp only [Nat.reduceAdd] at hn hcyc
   have s3 := PSteps.of_ret (P := P) hc 24 rfl t2 p2 (by rw [p2]; exact hP 24 (by decide))
   have R := r1.trans r2 (fun _ h => h) (fun _ h => h)
-  refine ⟨_, _, _, ?_, ?_, (s1.trans s2).trans s3, ⟨?_, fun r hr => MachineState.getReg_setPC.trans (R r hr), fun a ha => (m2 a ha).trans ?_⟩, fun k hk x hx => ?_, MachineState.getReg_setPC.trans x2, MachineState.getReg_setPC.trans x17⟩
+  refine ⟨_, _, _, ?_, ?_, (s1.trans s2).trans s3, ⟨?_, fun r hr => MachineState.getReg_setPC.trans (R r hr), fun a ha => (m2 a ha).trans ?_⟩, fun k hk x hx => ?_, MachineState.getReg_setPC.trans x2⟩
   · omega
   · omega
   · change t2.getReg .x1 &&& ~~~1#64 = _
@@ -446,7 +446,7 @@ theorem build_run {image : Image} {b : Word} (hc : CodeAt image b CODE_build_dp0
     (ha1 : s.getReg .x11 = 11#64) (ha2 : s.getReg .x12 = BitVec.ofNat 64 (htW l))
     (D : Nat) (hD : rowsCost (htW l) 11 0 + 8 ≤ D) :
     ∃ t k cyc, k ≤ D ∧ cyc ≤ D ∧ Steps image s k cyc t ∧ Ret s t leafClob [(dpA l, dpA l + 0x18000)] ∧ DpInMem t (dpA l) (htW l) (htV l) ∧
-      t.getReg .x11 = 11#64 ∧ t.getReg .x17 = BitVec.ofNat 64 (cell (dpA l) 11 64) := by
+      t.getReg .x11 = 11#64 := by
   obtain ⟨t, k, cyc, hk, hc', st, rest⟩ := build_run_psteps (P := fun _ => True) hc (fun _ _ => trivial) s hpc l hl hz ha0 ha1 ha2 D hD
   exact ⟨t, k, cyc, hk, hc', st.toSteps, rest⟩
 

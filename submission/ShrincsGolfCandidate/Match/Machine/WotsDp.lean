@@ -59,8 +59,7 @@ theorem unrankWots_spec_costV {image : Image} {b : Word} (hW : WotsAtV image b) 
     (hmhi : m.toNat + 128 ≤ MEMORY_BYTES) (hdp : DpInMem s (dpA l) (htW l) (htV l))
     (hgp : s.getReg .x3 = 0x1000#64)
     (ha9 : s.getReg .x9 = m) (ha30 : s.getReg .x30 = BitVec.ofNat 64 rk) (ha29 : s.getReg .x29 = BitVec.ofNat 64 (rk / 2 ^ 64)) :
-    ∃ t k cyc, k ≤ 11500 ∧ cyc ≤ WDp.unrankCycles l ∧ Steps image s k cyc t ∧ (t.pc = s.getReg .x31 &&& ~~~1#64 ∧ RegsPreserved callerClob s t ∧
-      MemEqOutside [(0x1260, 0x1260 + 8 * htL l)] s t) ∧
+    ∃ t k cyc, k ≤ 11500 ∧ cyc ≤ WDp.unrankCycles l ∧ Steps image s k cyc t ∧ Ret s t callerClob [(0x1260, 0x1260 + 8 * htL l)] ∧
       WDigs t (unrankWots l rk) (htL l) :=
   WDp.unrank_runV hW s hpc hgp l rk m hl hrk hm hm8 hmhi hdp ha9 ha30 ha29
 

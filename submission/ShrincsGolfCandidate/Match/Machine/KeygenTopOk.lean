@@ -60,7 +60,7 @@ theorem SafeSimRun0.emulate {g : MachineState} {α : Type}
     simpa [Nat.mul_zero, Nat.add_zero] using hres
   | @of_hash s q hf ht0 hv hsafe hq =>
     intro h hm fuel hfuel β cont R hcont
-    obtain ⟨he, ke, hke, ste, hfe, hpe, hs0, hs1, hs2, hs4, h5, h10, h11, h12, hmem⟩ :=
+    obtain ⟨he, ke, hke, ste, hfe, hpe, hs0, hs1, hs2, hs4, ht3, h5, h10, h11, h12, hmem⟩ :=
       emu_ecall_pre hm hf
     obtain ⟨hv_he, hq_he⟩ := emu_hash_input_eq hm h10 h11 h12 hmem hv hsafe
     have hke_fuel : (fuel - ke) + ke = fuel := by omega
@@ -71,18 +71,18 @@ theorem SafeSimRun0.emulate {g : MachineState} {α : Type}
     apply ExecSim.query_bind
     intro a
     apply ExecSim.map_left (fun r => r.charge (ORACLE_QUERY_RISCV_CYCLES * q.blocks) q.blocks)
-    obtain ⟨h', stpost, hm'⟩ := emu_hash_post a hm hpe hs0 hs1 hs2 hs4 h12 hmem hv hsafe
-    have hpost_fuel : (fuel - ke - 1 - 1) + 1 = fuel - ke - 1 := by omega
-    rw [← hpost_fuel, stpost.execute (fuel - ke - 1 - 1)]
-    apply ExecSim.map_left (fun r => r.charge 1 0)
-    have hsub : fuel - ke - 1 - 1 = fuel - (ke + 2) := by omega
+    obtain ⟨h', stpost, hm'⟩ := emu_hash_post a hm hpe hs0 hs1 hs2 hs4 ht3 h12 hmem hv hsafe
+    have hpost_fuel : (fuel - ke - 1 - 3) + 3 = fuel - ke - 1 := by omega
+    rw [← hpost_fuel, stpost.execute (fuel - ke - 1 - 3)]
+    apply ExecSim.map_left (fun r => r.charge 3 0)
+    have hsub : fuel - ke - 1 - 3 = fuel - (ke + 4) := by omega
     rw [hsub]
     have hres := hcont (writeHash s a) a ⟨1, ORACLE_QUERY_RISCV_CYCLES * q.blocks, q.blocks, 1⟩
-      h' (ke + 2) (ke + 1) ⟨rfl, rfl⟩ le_rfl (by dsimp only; omega) (by dsimp only; omega) hm'
+      h' (ke + 4) (ke + 3) ⟨rfl, rfl⟩ le_rfl (by dsimp only; omega) (by dsimp only; omega) hm'
     refine hres.conseq ?_
     intro e b tailBlks tailCalls hr
-    have hchg : ((e.charge 1 0).charge (ORACLE_QUERY_RISCV_CYCLES * q.blocks) q.blocks).charge ke 0 =
-        e.charge (ke + 1 + ORACLE_QUERY_RISCV_CYCLES * q.blocks) q.blocks := by
+    have hchg : ((e.charge 3 0).charge (ORACLE_QUERY_RISCV_CYCLES * q.blocks) q.blocks).charge ke 0 =
+        e.charge (ke + 3 + ORACLE_QUERY_RISCV_CYCLES * q.blocks) q.blocks := by
       simp only [charge_charge, Nat.zero_add, Nat.add_zero]
       congr 1; omega
     rw [hchg]; exact hr
@@ -176,7 +176,7 @@ theorem emu_keygen_sim (sk : SecretKey) :
   rw [← hbind]
   apply SafeSimRun0.emulate (KeygenTopP.all_run_safe sk) hm0 (CYCLE_LIMIT - kboot) (by omega) pure
   intro t pk c h' hk hc ⟨⟨hfe, h5, h10, hpk, hcost⟩, _⟩ hst hle hce hm'
-  obtain ⟨he, ke, hke, ste, hfe_he, _, _, _, _, _, h5_he, h10_he, _, _, hmem_he⟩ :=
+  obtain ⟨he, ke, hke, ste, hfe_he, _, _, _, _, _, _, h5_he, h10_he, _, _, hmem_he⟩ :=
     emu_ecall_pre hm' hfe
   have hke_fuel : (CYCLE_LIMIT - kboot - hk - ke) + ke = CYCLE_LIMIT - kboot - hk := by omega
   rw [← hke_fuel, ste.execute (CYCLE_LIMIT - kboot - hk - ke)]

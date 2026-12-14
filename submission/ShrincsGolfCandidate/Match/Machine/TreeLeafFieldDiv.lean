@@ -343,17 +343,17 @@ theorem cf_limbs_kg_safe {image : Image} {b p : Word} (hm : CodeAt image b mulmo
       · intro r hr; rw [List.mem_singleton.1 hr]; simp only at h0 ⊢; omega
 
 theorem signerDivBody {image : Image} {p b : Word} (hc : CodeAt image p nativeCoefs)
-    (hp : p = b + FIELD_coefs) (addr : p = 0x1fd8#64) : DivBodyKg image b (p + BitVec.ofNat 64 (4 * 46)) := by
+    (hp : p = b + FIELD_coefs) (addr : p = 0x1fb4#64) : DivBodyKg image b (p + BitVec.ofNat 64 (4 * 46)) := by
   subst p
-  have hb : b = 0x1f10#64 := by
-    have eq : b + FIELD_coefs = 0x1f10#64 + FIELD_coefs := addr
+  have hb : b = 0x1eec#64 := by
+    have eq : b + FIELD_coefs = 0x1eec#64 + FIELD_coefs := addr
     exact add_right_cancel eq
   subst b
   exact ⟨by decide,CodeAt.sub hc 54 1 (by decide),
     ⟨0xe5dff0ef#32, _,CodeAt.sub hc 55 1 (by decide),rfl,by decide⟩,
     CodeAt.sub hc 56 3 (by decide), CodeAt.sub hc 59 5 (by decide)⟩
 
-private def cfD1 : List (BitVec 32) := (nativeCoefs.drop 46).take 8
+def cfD1 : List (BitVec 32) := (nativeCoefs.drop 46).take 8
 private def cfD2 : List (BitVec 32) := (nativeCoefs.drop 59).take 5
 shrincs_block cfSymD1 := symRun {} cfD1 0x1000#64 30
 shrincs_block cfSymD2 := symRun {} cfD2 0x1000#64 30
@@ -363,17 +363,18 @@ private theorem cfIndD2 : allPcIndep cfD2 = true := rfl
 /-- Registers changed by the digit loop. -/
 def digClob : List Reg := .x19 :: .x13 :: .x15 :: .x16 :: limbClobKg
 
-/-- One digit. -/
-theorem cf_dig {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc : CodeAt image p nativeCoefs) (hd : DivBodyKg image b (p + BitVec.ofNat 64 (4 * 46)))
+/-- One digit at arbitrary body PC `q` (`q + 0`: `cfD1`, `q + 4*8..q + 4*18`: `DivBodyKg`). -/
+theorem cf_dig_body {image : Image} {b q : Word} (hm : CodeAt image b mulmodC)
+    (hd1 : CodeAt image q cfD1) (hd : DivBodyKg image b q)
     (n X A N k : Nat) (hn0 : 1 ≤ n) (hn : n ≤ 52) (hA8 : A % 8 = 0) (hA1 : 0x41a0 ≤ A) (hA2 : A + 808 ≤ 0x200000) (hN : N ≤ 25) (hk : k < N)
-    (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 46)) (h9 : s.getReg .x9 = BitVec.ofNat 64 (0x4000 + 8 * (n - 1))) (h18 : s.getReg .x18 = 0x4000#64)
+    (s : MachineState) (hpc : s.pc = q) (h9 : s.getReg .x9 = BitVec.ofNat 64 (0x4000 + 8 * (n - 1))) (h18 : s.getReg .x18 = 0x4000#64)
     (h19 : s.getReg .x19 = BitVec.ofNat 64 (A + 32 * k)) (h20 : s.getReg .x20 = BitVec.ofNat 64 (A + 32 * N)) (hX : X < 2 ^ (64 * n)) (hL : Lims s n X) :
-    ∃ t, Steps image s (110 * n + 13) (158 * n + 13) t ∧ t.pc = p + BitVec.ofNat 64 (4 * if k + 1 = N then 64 else 46) ∧ RegsPreserved digClob s t ∧
+    ∃ t, Steps image s (110 * n + 13) (158 * n + 13) t ∧ t.pc = q + BitVec.ofNat 64 (4 * if k + 1 = N then 18 else 0) ∧ RegsPreserved digClob s t ∧
       t.getReg .x19 = BitVec.ofNat 64 (A + 32 * (k + 1)) ∧ Lims t n (X / P_F) ∧ NodeAt t (BitVec.ofNat 64 (A + 32 * k)) (BitVec.ofNat 129 (X % P_F)) ∧
       MemEqOutside [(0x4000, 0x41a0), (A + 32 * k, A + 32 * (k + 1))] s t := by
   have hP : 0 < P_F := by norm_num [P_F]
-  have s1 := symRun_reloc cfSymD1 cfIndD1 (CodeAt.sub hc 46 8 (by decide)) s hpc (by simp [Result.obligs, cfSymD1.res, Oblig.all])
-  generalize hq1 : cfSymD1.res.pc.eval s + (p + BitVec.ofNat 64 (4 * 46) - 0x1000#64) = q1 at *
+  have s1 := symRun_reloc cfSymD1 cfIndD1 hd1 s hpc (by simp [Result.obligs, cfSymD1.res, Oblig.all])
+  generalize hq1 : cfSymD1.res.pc.eval s + (q - 0x1000#64) = q1 at *
   have r1 : RegsPreserved digClob s (cfSymD1.res.st.toState s q1) := SymState.regsPreserved rfl s _
   have m1 := SymState.memEq_of_nil (st := cfSymD1.res.st) rfl s q1
   have v1 : (cfSymD1.res.st.toState s q1).getReg .x21 = s.getReg .x9 + 4#64 ∧ (cfSymD1.res.st.toState s q1).getReg .x13 = BitVec.ofNat 64 (2 ^ 32) ∧
@@ -381,17 +382,18 @@ theorem cf_dig {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc : 
       NatRegs (cfSymD1.res.st.toState s q1) .x10 .x11 .x12 0 := by
     simp only [NatRegs, SymState.toState_getReg, cfSymD1.res, RegFile.get, E.eval, BinOp.eval, Nat.zero_div, and_self, true_and]
     try decide
-  have p1 : (cfSymD1.res.st.toState s q1).pc = p + BitVec.ofNat 64 (4 * 54) := hq1.symm.trans (bv_reloc_off p _ _ _ (by simp [cfSymD1.res, E.eval]))
+  have p1 : (cfSymD1.res.st.toState s q1).pc = q + BitVec.ofNat 64 (4 * 8) :=
+    hq1.symm.trans (bv_reloc_eq q _ _ (by simp [cfSymD1.res, E.eval]))
   have k1 : (cfSymD1.res.st.toState s q1).getReg .x19 = s.getReg .x19 := rfl
   generalize cfSymD1.res.st.toState s q1 = t1 at *
   obtain ⟨t2, s2, p2, r2, l2, m2, v2⟩ := cf_limbs_kg_safe hm hd n X hn (n - 1) (by omega) t1
-    (by rw [p1,BitVec.add_assoc]; rfl) (by rw [v1.1,h9,bv_ofNat_add]) ((r1 _ (by decide)).trans h18) v1.2.1 v1.2.2.1 v1.2.2.2.1
+    p1 (by rw [v1.1,h9,bv_ofNat_add]) ((r1 _ (by decide)).trans h18) v1.2.1 v1.2.2.1 v1.2.2.2.1
     (by rw [Nat.sub_add_cancel hn0, Nat.div_eq_of_lt hX]; exact v1.2.2.2.2) (by rw [Nat.sub_add_cancel hn0]; intro j hj; rw [m1]; exact hL j hj)
   rw [Nat.sub_add_cancel hn0] at s2 l2 m2
   have e19 : t2.getReg .x19 = BitVec.ofNat 64 (A + 32 * k) := by rw [r2 _ (by decide), k1, h19]
   have e20 : t2.getReg .x20 = BitVec.ofNat 64 (A + 32 * N) := by rw [r2 _ (by decide), r1 _ (by decide), h20]
-  have p2' : t2.pc = p + BitVec.ofNat 64 (4 * 59) := by rw [p2,BitVec.add_assoc]; rfl
-  have s3 := symRun_reloc cfSymD2 cfIndD2 (CodeAt.sub hc 59 5 (by decide)) t2 p2' (by
+  have hd2 : CodeAt image (q + BitVec.ofNat 64 (4 * 13)) cfD2 := hd.st
+  have s3 := symRun_reloc cfSymD2 cfIndD2 hd2 t2 p2 (by
     simp only [Result.obligs, cfSymD2.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, e19]
     have hMB : 0x200000 ≤ MEMORY_BYTES := by decide
     refine ⟨?_, ?_, ?_⟩ <;> lane_acc)
@@ -410,15 +412,15 @@ theorem cf_dig {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc : 
     rw [bv_ofNat_toNat_of_lt (by omega), bv_ofNat_toNat_of_lt (by omega)]
     by_cases h0 : k + 1 = N
     · rw [if_pos h0, if_neg (by omega)]
-      exact bv_reloc_off p _ _ _ (by decide)
+      exact bv_reloc_off q _ _ _ (by decide)
     · rw [if_neg h0, if_pos (by omega)]
-      exact bv_reloc_off p _ _ _ (by decide)
+      exact bv_reloc_off q _ _ _ (by decide)
   · exact (r1.trans r2 (fun _ h => h) (by decide)).trans (SymState.regsPreserved (clob := [.x19]) rfl t2 _) (fun _ h => h) (by decide)
   · simp only [SymState.toState_getReg, cfSymD2.res, RegFile.get, E.eval, BinOp.eval, e19, eg]
   · intro j hj
     rw [hmem _ _ fun i hi => adr_ne (by omega) (by omega) (by omega)]; exact l2 j hj
   · rw [nodeAt_nat (Nat.mod_lt _ hP), ← e19]
-    have a0 := read_reg cfSymD2.res.st t2 (cfSymD2.res.pc.eval t2 + (p + BitVec.ofNat 64 (4 * 59) - 0x1000#64)) .x19 0#64 (v := .reg .x10) rfl
+    have a0 := read_reg cfSymD2.res.st t2 (cfSymD2.res.pc.eval t2 + (q + BitVec.ofNat 64 (4 * 13) - 0x1000#64)) .x19 0#64 (v := .reg .x10) rfl
     rw [BitVec.add_zero] at a0
     exact ⟨a0.trans v2.1, (read_reg _ t2 _ .x19 _ (v := .reg .x11) rfl).trans v2.2.1, (read_reg _ t2 _ .x19 _ (v := .reg .x12) rfl).trans v2.2.2⟩
   · intro m hm
@@ -429,6 +431,18 @@ theorem cf_dig {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc : 
     · intro r hr; rw [List.mem_singleton.1 hr]; simp only; omega
     · rintro i hi rfl
       rw [bv_ofNat_toNat_of_lt (by omega)] at h2; omega
+
+/-- One digit. -/
+theorem cf_dig {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc : CodeAt image p nativeCoefs) (hd : DivBodyKg image b (p + BitVec.ofNat 64 (4 * 46)))
+    (n X A N k : Nat) (hn0 : 1 ≤ n) (hn : n ≤ 52) (hA8 : A % 8 = 0) (hA1 : 0x41a0 ≤ A) (hA2 : A + 808 ≤ 0x200000) (hN : N ≤ 25) (hk : k < N)
+    (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 46)) (h9 : s.getReg .x9 = BitVec.ofNat 64 (0x4000 + 8 * (n - 1))) (h18 : s.getReg .x18 = 0x4000#64)
+    (h19 : s.getReg .x19 = BitVec.ofNat 64 (A + 32 * k)) (h20 : s.getReg .x20 = BitVec.ofNat 64 (A + 32 * N)) (hX : X < 2 ^ (64 * n)) (hL : Lims s n X) :
+    ∃ t, Steps image s (110 * n + 13) (158 * n + 13) t ∧ t.pc = p + BitVec.ofNat 64 (4 * if k + 1 = N then 64 else 46) ∧ RegsPreserved digClob s t ∧
+      t.getReg .x19 = BitVec.ofNat 64 (A + 32 * (k + 1)) ∧ Lims t n (X / P_F) ∧ NodeAt t (BitVec.ofNat 64 (A + 32 * k)) (BitVec.ofNat 129 (X % P_F)) ∧
+      MemEqOutside [(0x4000, 0x41a0), (A + 32 * k, A + 32 * (k + 1))] s t := by
+  obtain ⟨t, st, pt, rest⟩ := cf_dig_body hm (CodeAt.sub hc 46 8 (by decide)) hd n X A N k hn0 hn hA8 hA1 hA2 hN hk s hpc h9 h18 h19 h20 hX hL
+  refine ⟨t, st, ?_, rest⟩
+  rw [pt, BitVec.add_assoc]; split_ifs <;> rfl
 
 /-! ### All digits -/
 
@@ -441,19 +455,20 @@ theorem coefsOf_getD : ∀ n X i, i < n → (coefsOf n X).getD i 0 = X / P_F ^ i
   | n + 1, X, i + 1, h => by
     rw [coefsOf, List.getD_cons_succ, coefsOf_getD n _ i (by omega), Nat.div_div_eq_div_mul, ← pow_succ']
 
-/-- The digits `k, ..., N - 1`. -/
-theorem cf_digs {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc : CodeAt image p nativeCoefs) (hd : DivBodyKg image b (p + BitVec.ofNat 64 (4 * 46)))
+/-- The digits `k, ..., N - 1` at arbitrary body PC `q`. -/
+theorem cf_digs_body {image : Image} {b q : Word} (hm : CodeAt image b mulmodC)
+    (hd1 : CodeAt image q cfD1) (hd : DivBodyKg image b q)
     (n A N : Nat) (hn0 : 1 ≤ n) (hn : n ≤ 52) (hA8 : A % 8 = 0) (hA1 : 0x41a0 ≤ A) (hA2 : A + 808 ≤ 0x200000) (hN : N ≤ 25) :
-    ∀ d k X, k + d + 1 = N → ∀ s : MachineState, s.pc = p + BitVec.ofNat 64 (4 * 46) → s.getReg .x9 = BitVec.ofNat 64 (0x4000 + 8 * (n - 1)) →
+    ∀ d k X, k + d + 1 = N → ∀ s : MachineState, s.pc = q → s.getReg .x9 = BitVec.ofNat 64 (0x4000 + 8 * (n - 1)) →
       s.getReg .x18 = 0x4000#64 → s.getReg .x19 = BitVec.ofNat 64 (A + 32 * k) → s.getReg .x20 = BitVec.ofNat 64 (A + 32 * N) → X < 2 ^ (64 * n) → Lims s n X →
-      ∃ t, Steps image s ((110 * n + 13) * (d + 1)) ((158 * n + 13) * (d + 1)) t ∧ t.pc = p + BitVec.ofNat 64 (4 * 64) ∧ RegsPreserved digClob s t ∧
+      ∃ t, Steps image s ((110 * n + 13) * (d + 1)) ((158 * n + 13) * (d + 1)) t ∧ t.pc = q + BitVec.ofNat 64 (4 * 18) ∧ RegsPreserved digClob s t ∧
         (∀ i < d + 1, NodeAt t (BitVec.ofNat 64 (A + 32 * (k + i))) (BitVec.ofNat 129 (X / P_F ^ i % P_F))) ∧
         MemEqOutside [(0x4000, 0x41a0), (A + 32 * k, A + 32 * N)] s t := by
   intro d
   induction d with
   | zero =>
     intro k X hk s hpc h9 h18 h19 h20 hX hL
-    obtain ⟨t, st, pt, rt, -, -, nt, mt⟩ := cf_dig hm hc hd n X A N k hn0 hn hA8 hA1 hA2 hN (by omega) s hpc h9 h18 h19 h20 hX hL
+    obtain ⟨t, st, pt, rt, -, -, nt, mt⟩ := cf_dig_body hm hd1 hd n X A N k hn0 hn hA8 hA1 hA2 hN (by omega) s hpc h9 h18 h19 h20 hX hL
     rw [if_pos (by omega)] at pt
     refine ⟨t, st.of_eq (by omega) (by omega), pt, rt, fun i hi => ?_, ?_⟩
     · obtain rfl : i = 0 := by omega
@@ -461,8 +476,8 @@ theorem cf_digs {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc :
     · rw [show N = k + 1 by omega]; exact mt
   | succ d ih =>
     intro k X hk s hpc h9 h18 h19 h20 hX hL
-    obtain ⟨t, st, pt, rt, et, lt, nt, mt⟩ := cf_dig hm hc hd n X A N k hn0 hn hA8 hA1 hA2 hN (by omega) s hpc h9 h18 h19 h20 hX hL
-    rw [if_neg (by omega)] at pt
+    obtain ⟨t, st, pt, rt, et, lt, nt, mt⟩ := cf_dig_body hm hd1 hd n X A N k hn0 hn hA8 hA1 hA2 hN (by omega) s hpc h9 h18 h19 h20 hX hL
+    rw [if_neg (by omega), show (BitVec.ofNat 64 (4 * 0) : Word) = 0#64 from rfl, BitVec.add_zero] at pt
     obtain ⟨u, su, pu, ru, nu, mu⟩ := ih (k + 1) (X / P_F) (by omega) t pt ((rt _ (by decide)).trans h9) ((rt _ (by decide)).trans h18) et
       ((rt _ (by decide)).trans h20) (lt_of_le_of_lt (Nat.div_le_self _ _) hX) lt
     refine ⟨u, (st.trans su).of_eq (by ring) (by ring), pu, rt.trans ru (fun _ h => h) (fun _ h => h), fun i hi => ?_, fun m hm => ?_⟩
@@ -489,5 +504,18 @@ theorem cf_digs {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc :
       rw [mu, mt] <;> · intro r hr
                         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
                         rcases hr with rfl | rfl <;> simp only <;> omega
+
+/-- The digits `k, ..., N - 1`. -/
+theorem cf_digs {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc : CodeAt image p nativeCoefs) (hd : DivBodyKg image b (p + BitVec.ofNat 64 (4 * 46)))
+    (n A N : Nat) (hn0 : 1 ≤ n) (hn : n ≤ 52) (hA8 : A % 8 = 0) (hA1 : 0x41a0 ≤ A) (hA2 : A + 808 ≤ 0x200000) (hN : N ≤ 25) :
+    ∀ d k X, k + d + 1 = N → ∀ s : MachineState, s.pc = p + BitVec.ofNat 64 (4 * 46) → s.getReg .x9 = BitVec.ofNat 64 (0x4000 + 8 * (n - 1)) →
+      s.getReg .x18 = 0x4000#64 → s.getReg .x19 = BitVec.ofNat 64 (A + 32 * k) → s.getReg .x20 = BitVec.ofNat 64 (A + 32 * N) → X < 2 ^ (64 * n) → Lims s n X →
+      ∃ t, Steps image s ((110 * n + 13) * (d + 1)) ((158 * n + 13) * (d + 1)) t ∧ t.pc = p + BitVec.ofNat 64 (4 * 64) ∧ RegsPreserved digClob s t ∧
+        (∀ i < d + 1, NodeAt t (BitVec.ofNat 64 (A + 32 * (k + i))) (BitVec.ofNat 129 (X / P_F ^ i % P_F))) ∧
+        MemEqOutside [(0x4000, 0x41a0), (A + 32 * k, A + 32 * N)] s t := by
+  intro d k X hk s hpc h9 h18 h19 h20 hX hL
+  obtain ⟨t, st, pt, rest⟩ := cf_digs_body hm (CodeAt.sub hc 46 8 (by decide)) hd n A N hn0 hn hA8 hA1 hA2 hN d k X hk s hpc h9 h18 h19 h20 hX hL
+  refine ⟨t, st, ?_, rest⟩
+  rw [pt, BitVec.add_assoc]; rfl
 
 end ShrincsGolfCandidate.S2769.Machine.FieldRun

@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.Match.Machine.HtSignSearch
 import ShrincsGolfCandidate.Match.Machine.TreeLeafFrame
 import ShrincsGolfCandidate.Match.Machine.TreeLeafFieldRun
-import ShrincsGolfCandidate.Match.Machine.SgNat
+import ShrincsGolfCandidate.Match.Machine.TreeAllAt
 import ShrincsGolfCandidate.Match.Machine.TreeLeaf
 
 /-! # `ht_open3` -/
@@ -18,9 +18,6 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
-
-/-- Field routines in the hybrid sign image. -/
-theorem fieldSG : FieldAt SgVm.emuSignImage SgVm.NAT_PC_mulmod := SgNat.fieldAt_nat
 
 abbrev hoP (i : Nat) : Word := SG_PC_ht_open3 + BitVec.ofNat 64 (4 * i)
 abbrev hoC (i n : Nat) : List (BitVec 32) := (CODE_ht_open3.drop i).take n
@@ -58,5 +55,22 @@ theorem coefB_frame {rs : List (Nat × Nat)} {s t : MachineState} {cs : List Nat
 
 theorem ret_hsP {i : Nat} (hi : i < 1000) : hsP i &&& ~~~1#64 = hsP i := by
   apply bv_and_not_one_of_even; rw [hsP, BitVec.toNat_add, bv_ofNat_toNat_of_lt (by omega)]; simp only [SG_PC_ht_sign, BitVec.toNat_ofNat]; omega
+
+open ShrincsGolfCandidate.S2769.Machine.HybridSafe in
+shrincs_block lowCheck := symRun {} (CODE_open_pad.take 2) SG_PC_open_pad 60
+
+theorem lowRoute {l : Nat} (hl : l < 3) : TreeT.FullRoute l := by
+  intro s hp h8
+  obtain ⟨t, st, pt, rt, r, m⟩ := TreeT.cold_call_step sg_leaf_c3 (htLeaf_cold_all 69 (by decide)) s hp
+  have t8 := (r .x8 (by decide)).trans h8
+  have a : HybridSafe.ColdSteps t 2 2 (lowCheck.res.toState t) :=
+    HybridSafe.symRun_cold_sound lowCheck (by
+      have h := CodeAt.sub codeAt_SG_open_pad 0 2 (by decide)
+      rwa [show SG_PC_open_pad + BitVec.ofNat 64 (4 * 0) = SG_PC_open_pad from BitVec.add_zero _] at h) t pt trivial
+  have p : (lowCheck.res.toState t).pc = SG_PC_run_fold := by
+    interval_cases l <;> simp only [Result.toState_pc, lowCheck.res, E.eval, CmpOp.eval, t8] <;> decide
+  have r1 : RegsPreserved [.x5] t (lowCheck.res.toState t) := SymState.regsPreserved rfl t _
+  refine ⟨_, 3, by decide, st.trans a, p, ?_, r.trans r1 (by decide) (by decide), m⟩
+  rw [r1 .x1 (by decide), rt]; decide
 
 end ShrincsGolfCandidate.S2769.Machine.HtS

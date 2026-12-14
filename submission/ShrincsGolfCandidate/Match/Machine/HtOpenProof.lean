@@ -318,80 +318,56 @@ shrincs_block jumpFold := symRun {} (cut 43 1) (pc 43) 60
 theorem callRun (hi : i < 22) (hd : d < 43) (hp : s.pc = pc 43)
     (args : ChainArgs s 3 0 lf i (8*(d/8)) (d%8) (val t3 lf i (d/8)))
     (pre : TreeT.FoldPre s 3 0 i (ends t3 lf)) :
-    GuestRun s (chain t3 lf i d) 500 7 (ResultAt t3 lf i s) := by
-  obtain ⟨r,a,b,rt,hr,ha,hb⟩ : ∃ r a b, TreeT.Rt 3 i r a b ∧ r ≤ 222 ∧ a ≤ 26 ∧ b ≤ 28 := by
-    rcases lt_trichotomy i (foldA 3) with h|h|h
-    · exact ⟨35,21,23,Or.inl ⟨h,rfl,rfl,rfl⟩,by decide,by decide,by decide⟩
-    · exact ⟨222,26,28,Or.inr (Or.inl ⟨h,rfl,rfl,rfl⟩),by decide,by decide,by decide⟩
-    · exact ⟨47,26,28,Or.inr (Or.inr ⟨h,rfl,rfl,rfl⟩),by decide,by decide,by decide⟩
+    GuestRun s (chain t3 lf i d) (780 + if i = 19 then 4176 else 0) 7 (ResultAt t3 lf i s) := by
   have sj := block jumpFold (by decide) hp trivial
   let g := jumpFold.res.toState s
-  have gp : g.pc = 0x3a5c#64 := rfl
+  have gp : g.pc = SG_PC_run_fold := rfl
   have sp1 : g.getReg .x1 = pc 44 := rfl
-  have rg : RegsPreserved callerClob s g := SymState.regsPreserved rfl _ _
-  refine GuestRun.mono (K := 30 * 1 + 470) (B := 7) ?_ (by decide) le_rfl (fun _ _ h => h)
+  have rg : RegsPreserved [.x1] s g := SymState.regsPreserved rfl _ _
+  have hm : ∀ a, g.getMem a = s.getMem a := fun _ => rfl
+  have hAg : ChainArgs g 3 0 lf i (8*(d/8)) (d%8) (val t3 lf i (d/8)) :=
+    ⟨⟨(rg .x10 (by decide)).trans args.node.1, (rg .x11 (by decide)).trans args.node.2.1, (rg .x12 (by decide)).trans args.node.2.2⟩,
+     (rg .x13 (by decide)).trans args.hdr, (rg .x14 (by decide)).trans args.tree,
+     (rg .x15 (by decide)).trans args.st, (rg .x16 (by decide)).trans args.n, (rg .x17 (by decide)).trans args.z⟩
+  refine GuestRun.mono (K := 30 * 1 + (750 + if i = 19 then 4176 else 0)) (B := 7) ?_ (by split_ifs <;> decide) le_rfl (fun _ _ h => h)
   refine GuestRun.steps (t := g) (k := 1) (c := 1) sj le_rfl ?_
-  refine HybRun.of_nat_sim (idx := 2711) (npc := NAT_PC_run_fold) (m := 410)
-    (by rw [gp]; decide) (by decide) rfl (by decide) ?_
-  intro h0 hn hm hpc hx1 hs0 hs1 _ hs4 reg mem
-  have me : MemEqOutside [(VM_LO,VM_HI)] s hn := by
-    intro z hz
-    exact h_nat_mem_safe hm mem (hz _ List.mem_cons_self)
-  have pre' := pre.keep (t := hn) (by decide) (reg .x24 (by decide)) me (by decide)
-  have A : ChainArgs hn 3 0 lf i (8*(d/8)) (d%8) (val t3 lf i (d/8)) :=
-    ⟨⟨(reg _ (by decide)).trans args.node.1,(reg _ (by decide)).trans args.node.2.1,
-      (reg _ (by decide)).trans args.node.2.2⟩,
-      (reg _ (by decide)).trans args.hdr,(reg _ (by decide)).trans args.tree,
-      (reg _ (by decide)).trans args.st,(reg _ (by decide)).trans args.n,
-      (reg _ (by decide)).trans args.z⟩
-  have run : SimRun emuSignImage hn (chain t3 lf i d) 410 (fun t x k =>
-      t.pc = SG_PC_NAT_RET ∧ NodeRegs t .x10 .x11 .x12 x ∧ RegsPreserved callerClob hn t ∧
-      MemEqOutside [(0x1000,0x1060),(0x3600,0x38d0)] hn t ∧
-      (19 ≤ i → PairBlk t 3 0 (ends t3 lf)) ∧ Cost k 418 7) := by
-    unfold chain TreeT.runM
-    by_cases h0 : i < foldA 3
-    · rw [if_pos h0]
-      refine (SgNat.runFoldLow_nat hn 3 0 lf i (8*(d/8)) (d%8) (val t3 lf i (d/8)) hpc (by decide) h0 (by omega) A).conseq (by omega) ?_
-      rintro t x k ⟨nd,⟨p,pr,m⟩,c⟩ _
-      exact ⟨p.trans (by rw [hx1]; decide),nd,pr.mono (by decide),
-        fun a ha => m a fun r hr => ha r (by simp_all),
-        fun h => absurd h (by change ¬19 ≤ i; change i < 19 at h0; omega),
-        ⟨by have := c.1; omega, by have := c.2; omega⟩⟩
-    · rw [if_neg h0]
-      obtain ⟨p1,p2⟩ := pre' (by omega)
-      refine (SgNat.runFoldHigh_nat hn 3 0 lf i (8*(d/8)) (d%8) (val t3 lf i (d/8)) (ends t3 lf) hpc (by decide) (by omega) hi (by change _ ≤ 42; omega) p1 A p2).conseq (by unfold SharedSign.foldCycles; split_ifs <;> omega) ?_
-      rintro t x k ⟨nd,pb,⟨p,pr,m⟩,c⟩ _
-      exact ⟨p.trans (by rw [hx1]; decide),nd,pr.mono (by decide),m,fun _ => pb,
-        ⟨by have := c.1; unfold SharedSign.foldCycles at this; split_ifs at this <;> omega, by have := c.2; omega⟩⟩
-  refine SimRun.conseq run le_rfl ?_
-  rintro t x k ⟨p,n,pr,m,q,c⟩ _
-  obtain ⟨r8,r9,r20⟩ := vm_regs_of_ret pr (by decide) hs0 hs1 hs4
-  have ret := natPostGuest_ret hm reg mem pr m
-  have out : MemEqOutside [(VM_LO,VM_HI)] t (natPostGuest g t) :=
-    fun z hz => natPostGuest_getMem_safe (hz _ List.mem_cons_self)
-  refine ⟨p,r8,r9,r20,memEqOutside_vm_safe m (by decide),?_⟩
-  intro ke hke
-  refine ⟨⟨?_,⟨(natPostGuest_getReg_clob (by decide)).trans n.1,
-    (natPostGuest_getReg_clob (by decide)).trans n.2.1,
-    (natPostGuest_getReg_clob (by decide)).trans n.2.2⟩,
-    ⟨rg.trans ret.2.1 (by decide) (by decide),fun z hz => ret.2.2 z hz⟩,
-    fun he => TreeT.pairKeep (by decide) (q he) out (by decide)⟩,?_,?_⟩
-  · rw [natPostGuest_pc,sp1]; rfl
-  · have := c.1; simp only [ExecCost.add,Nat.zero_add,Nat.add_zero]; omega
-  · have := c.2; simp only [ExecCost.add,Nat.zero_add,Nat.add_zero]; omega
+  unfold chain TreeT.runM
+  by_cases h0 : i < foldA 3
+  · rw [if_pos h0]
+    refine (SgNat.hyb_run_fold_low g gp 3 0 lf i (8*(d/8)) (d%8) (val t3 lf i (d/8)) (by decide) h0 (by change _ ≤ 42; omega) hAg).conseq
+      (by have hne : i ≠ 19 := (by change i < 19 at h0; omega); rw [if_neg hne]; omega) ?_
+    rintro t res k ⟨hnd, ⟨hp', hr', hm'⟩, hc'⟩ _
+    exact ⟨⟨hp'.trans (by rw [sp1]; decide), hnd,
+      ⟨(rg.mono (by decide)).trans (hr'.mono (by decide)) (fun _ h => h) (fun _ h => h),
+       fun z hz => (hm' z (fun r hr => hz r (by simp [callR] at hr ⊢; tauto))).trans (hm z)⟩,
+      fun h => absurd h (by change i < 19 at h0; omega)⟩,
+      by have := hc'.1; split_ifs <;> omega, by have := hc'.2; omega⟩
+  · rw [if_neg h0]
+    have pre' := pre.keep (rs := []) (by decide) (rg .x24 (by decide)) (fun a _ => hm a) (by simp)
+    obtain ⟨p1, p2⟩ := pre' (by omega)
+    have hrun := SgNat.hyb_run_fold_high g gp 3 0 lf i (8*(d/8)) (d%8) (val t3 lf i (d/8)) (ends t3 lf) (by decide) (by omega) hi (by change _ ≤ 42; omega) p1 hAg p2
+    have hOv : SgNat.foldVmOv 3 i = 549 + if i = 19 then 4176 else 0 := by
+      unfold SgNat.foldVmOv; change (if i = 19 then 4725 else 549) = _; split_ifs <;> rfl
+    rw [hOv] at hrun
+    refine hrun.conseq (by split_ifs <;> omega) ?_
+    rintro t res k ⟨hnd, hpb, ⟨hp', hr', hm'⟩, hc'⟩ _
+    exact ⟨⟨hp'.trans (by rw [sp1]; decide), hnd,
+      ⟨(rg.mono (by decide)).trans (hr'.mono (by decide)) (fun _ h => h) (fun _ h => h), fun z hz => (hm' z hz).trans (hm z)⟩,
+      fun _ => hpb⟩,
+      by have := hc'.1; omega, by have := hc'.2; omega⟩
 
 theorem resumeRun (hi : i < 22) (hd : d < 43) (hl : lf < htN 3) (hp : s.pc = pc 26)
     (cache : SparseCacheAt s t3) (w : s.getMem (ADDR_WOTS_DIGS + W (8*i)) = W d)
     (h8 : s.getReg .x8 = W (base lf i)) (h9 : s.getReg .x9 = W i)
     (h18 : s.getReg .x18 = hdr lf) (pre : TreeT.FoldPre s 3 0 i (ends t3 lf)) :
-    GuestRun s (chain t3 lf i (42-d)) 1010 7 (ResultAt t3 lf i s) := by
+    GuestRun s (chain t3 lf i (42-d)) (1290 + if i = 19 then 4176 else 0) 7 (ResultAt t3 lf i s) := by
   obtain ⟨t,a,p,h5,f⟩ := getDigit hi hd hp h9 w
   have ct : SparseCacheAt t t3 := cache.frame fun a _ => f.2 a (by simp)
   obtain ⟨u,b,q,args,g⟩ := loadArgs hl hi (by omega) p h5 ((f.1 _ (by decide)).trans h8)
     ((f.1 _ (by decide)).trans h9) ((f.1 _ (by decide)).trans h18) ct
   have fg := f.trans g
   have run := callRun hi (by omega) q args (pre.keep (by decide) (fg.1 _ (by decide)) fg.2 (by simp))
-  refine (GuestRun.steps (a.trans b) le_rfl run).mono le_rfl le_rfl ?_
+  refine (GuestRun.steps (a.trans b) le_rfl run).mono (by split_ifs <;> omega) le_rfl ?_
   rintro v x ⟨pv,nd,fv,pair⟩
   exact ⟨pv,nd,(fg.weaken (fun _ h => h) (by simp [FtsOwn.Sub])).trans fv,pair⟩
 
@@ -445,7 +421,7 @@ theorem priorNext (hi : i < 22) {w : MachineState} {es : List Node}
 theorem step {xs : List Node} {ds : List Nat} (cache : SparseCacheAt s t3) (hl : lf < htN 3)
     (digits : WDigs s ds (htL 3)) (hd : ds.getD i 0 < 43)
     (h18 : s.getReg .x18 = hdr lf) (hi : i < 22) (hlen : xs.length = i) (h : Inv s t3 lf i xs u) :
-    GuestRun u (chain t3 lf i (42-ds.getD i 0)) 1610 7 (fun w x => Inv s t3 lf (i+1) (xs ++ [x]) w) := by
+    GuestRun u (chain t3 lf i (42-ds.getD i 0)) (1890 + if i = 19 then 4176 else 0) 7 (fun w x => Inv s t3 lf (i+1) (xs ++ [x]) w) := by
   have cu : SparseCacheAt u t3 := cache.frame fun a ha => h.fr.2 a (by simp [loopR]; omega)
   obtain ⟨t,k,hk,a,p,f,pre,low⟩ := prep hi hl cu (by rw [h.hp,nextPc,if_pos hi]) h.h8 h.h9 h.prior
   have f1 := h.fr.trans (f.weaken (by decide) (by simp [FtsOwn.Sub,loopR]))
@@ -453,7 +429,7 @@ theorem step {xs : List Node} {ds : List Nat} (cache : SparseCacheAt s t3) (hl :
   have dig := HtS.wdigs_frame f1.2 digits (by decide) (by decide)
   have r := resumeRun hi hd hl p ct (dig i hi) ((f.1 _ (by decide)).trans h.h8)
     ((f.1 _ (by decide)).trans h.h9) ((f1.1 _ (by decide)).trans h18) pre
-  refine GuestRun.mono (K := 30*k+1010+30*8) (B := 7) ?_ (by omega) le_rfl (fun _ _ h => h)
+  refine GuestRun.mono (K := 30*k+(1290 + if i = 19 then 4176 else 0)+30*8) (B := 7) ?_ (by split_ifs <;> omega) le_rfl (fun _ _ h => h)
   refine GuestRun.andThen (c := 8) (GuestRun.steps a le_rfl r) ?_
   rintro v x ⟨pv,nd,g,pair⟩
   have f2 := f1.trans (g.weaken (by decide) (by simp [FtsOwn.Sub,callR,loopR]))
@@ -476,15 +452,37 @@ theorem step {xs : List Node} {ds : List Nat} (cache : SparseCacheAt s t3) (hl :
       (by simp [putR,destEq]; omega)
   · rw [if_neg (lt_irrefl _),if_pos rfl]; exact nw
 
+private theorem GuestRun.seq1 {α : Type} {f : Nat → OracleComp HashSpec α} {n sp E K B : Nat}
+    (Inv : Nat → List α → MachineState → Prop)
+    (h : ∀ i as u, i < n → as.length = i → Inv i as u → GuestRun u (f i) (K + if i = sp then E else 0) B fun t a => Inv (i + 1) (as ++ [a]) t)
+    (h0 : Inv 0 [] s) :
+    GuestRun s (seqM f n 0) (n * K + E) (n * B) fun t as => as.length = n ∧ Inv n as t := by
+  have key : ∀ m i as u, i + m = n → as.length = i → Inv i as u →
+      GuestRun u (seqM f m i) (m * K + if i ≤ sp then E else 0) (m * B) fun t bs => (as ++ bs).length = n ∧ Inv n (as ++ bs) t := by
+    intro m
+    induction m with
+    | zero => intro i as u hi hl hI; obtain rfl : i = n := by omega
+              exact (GuestRun.ret (by simpa using ⟨hl, hI⟩)).mono (Nat.zero_le _) (Nat.zero_le _) fun _ _ h => h
+    | succ m ih =>
+      intro i as u hi hl hI
+      have h1 := GuestRun.bind (h i as u (by omega) hl hI) (f := fun a => seqM f m (i + 1) >>= fun bs => pure (a :: bs))
+        (K' := m * K + if i + 1 ≤ sp then E else 0) (B' := m * B)
+        (Q := fun t bs => (as ++ bs).length = n ∧ Inv n (as ++ bs) t) fun t a ha => by
+          have h2 := GuestRun.bind (ih (i + 1) (as ++ [a]) t (by omega) (by simp [hl]) ha) (f := fun bs => pure (a :: bs)) (K' := 0) (B' := 0)
+            (Q := fun t bs => (as ++ bs).length = n ∧ Inv n (as ++ bs) t) fun t bs hb => GuestRun.ret (by simpa using hb)
+          simpa only [Nat.add_zero] using h2
+      exact h1.mono (by rw [Nat.succ_mul]; split_ifs <;> omega) (by rw [Nat.succ_mul]; omega) fun _ _ h => h
+  exact (key n 0 [] s (by omega) rfl h0).mono (by split_ifs <;> omega) le_rfl fun _ _ h => by simpa using h
+
 theorem loopRun {ds : List Nat} (cache : SparseCacheAt s t3) (hl : lf < htN 3)
     (digits : WDigs s ds (htL 3)) (hd : ∀ c, ds.getD c 0 < htW 3)
     (hp : s.pc = pc 14) (h8 : s.getReg .x8 = W (base lf 0)) (h9 : s.getReg .x9 = 0#64)
     (h18 : s.getReg .x18 = hdr lf) (h19 : s.getReg .x19 = W (dest 0))
     (h24 : s.getReg .x24 = 0#64) (pad : Half s 19 0) :
-    GuestRun s (Sparse.openM lf (t3.cache.getD lf []) ds) (22*1610) (22*7)
+    GuestRun s (Sparse.openM lf (t3.cache.getD lf []) ds) (22 * 1890 + 4176) (22*7)
       fun u xs => xs.length = 22 ∧ Inv s t3 lf 22 xs u := by
   rw [openEq]
-  refine GuestRun.seq (K := 1610) (B := 7) (Inv s t3 lf) (fun i xs u hi len inv => step cache hl digits (hd i) h18 hi len inv)
+  refine GuestRun.seq1 (sp := 19) (E := 4176) (K := 1890) (B := 7) (Inv s t3 lf) (fun i xs u hi len inv => step cache hl digits (hd i) h18 hi len inv)
     ⟨hp,h8,h9,h19,Fr.refl _ _ _,?_,fun j hj => by omega⟩
   rw [Prior,if_pos (by decide)]
   exact ⟨fun j hj => by omega,pad,h24⟩
@@ -694,9 +692,9 @@ def SparseOpenSpecHyb : Prop :=
     lf < htN 3 → SparseCacheAt s t3 → (∀ c, ds.getD c 0 < htW 3) → WDigs s ds (htL 3) →
     StackOK s 160 → 0xfe0000 + 160 ≤ (s.getReg .x2).toNat →
     s.getReg .x10 = BitVec.ofNat 64 lf → s.getReg .x11 = BitVec.ofNat 64 (slotA (1 + htChainOff 3)) →
-    HybRun s (Sparse.openM lf (t3.cache.getD lf []) ds) 39009 (fun t r c =>
+    HybRun s (Sparse.openM lf (t3.cache.getD lf []) ds) 47000 (fun t r c =>
       Ret s t callerClob [(0x1000, 0x1060), (0x1600, 0x1780), (0x3600, 0x38d0), (slotA (1 + htChainOff 3), slotA 133), stk s 160] ∧
-      (∀ c < htL 3, NodeAt t (BitVec.ofNat 64 (slotA (1 + htChainOff 3 + c))) (r.getD c 0)) ∧ Cost c 45509 154)
+      (∀ c < htL 3, NodeAt t (BitVec.ofNat 64 (slotA (1 + htChainOff 3 + c))) (r.getD c 0)) ∧ Cost c 47000 154)
 
 theorem open_run : SparseOpenSpecHyb := by
   intro s t3 lf ds hp hl cache hd wd stack lo x10 x11

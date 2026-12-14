@@ -11,7 +11,7 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
-open ShrincsGolfCandidate.S2769.Machine.SgVm ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2769.Machine.HybridSafe
+open ShrincsGolfCandidate.S2769.Machine.VmSafe
 
 set_option maxRecDepth 8000
 
@@ -61,12 +61,12 @@ def wG (a : Bool) (r : Nat) : Nat := if a then gSlot r else 0
 
 /-- Words that some owners of round `r` change, when their tops go to `[lo, hi)`; `a` says whether the opened owner is one of them. -/
 def owR (a : Bool) (r lo hi sp : Nat) : List (Nat × Nat) :=
-  [(0x1000, 0x1060), (0x4500, 0x4540), (0x5c200, 0x5c600), (lo, hi), (sp - 144, sp),
+  [(0x1000, 0x1060), (0x4500, 0x4540), (0x5c200, 0x5c600), (lo, hi), (sp - 160, sp),
     (slotA (1 + ftsEdgeOff r), slotA (1 + ftsEdgeOff r + wL a r)), (slotA 0, slotA (wG a r))]
 
 /-- `n` is outside the words of `owR`. -/
 theorem owR_out {a : Bool} {r lo hi sp n w : Nat} (h1 : n + w < 0x1000 ∨ 0x1060 ≤ n) (h2 : n + w < 0x4500 ∨ 0x4540 ≤ n)
-    (h3 : n + w < 0x5c200 ∨ 0x5c600 ≤ n) (h4 : n + w < lo ∨ hi ≤ n) (h5 : n + w < sp - 144 ∨ sp ≤ n)
+    (h3 : n + w < 0x5c200 ∨ 0x5c600 ≤ n) (h4 : n + w < lo ∨ hi ≤ n) (h5 : n + w < sp - 160 ∨ sp ≤ n)
     (h6 : n + w < slotA (1 + ftsEdgeOff r) ∨ slotA (1 + ftsEdgeOff r + wL a r) ≤ n)
     (h7 : n + w < slotA 0 ∨ slotA (wG a r) ≤ n) : ∀ x ∈ owR a r lo hi sp, n + w < x.1 ∨ x.2 ≤ n := by
   simp only [owR, List.forall_mem_cons]
@@ -79,7 +79,7 @@ theorem wG_le (a : Bool) (r : Nat) : wG a r ≤ gSlot r := by unfold wG; split_i
 
 /-- The easy case: far from slots, buffers and hash words. -/
 theorem owR_far {a : Bool} {r lo hi sp n w : Nat} (hr : r < 15) (h1 : n + w < 0x1000 ∨ 0x1060 ≤ n) (h2 : n + w < 0x2000 ∨ 0x5c600 ≤ n)
-    (h4 : n + w < lo ∨ hi ≤ n) (h5 : n + w < sp - 144 ∨ sp ≤ n) : ∀ x ∈ owR a r lo hi sp, n + w < x.1 ∨ x.2 ≤ n := by
+    (h4 : n + w < lo ∨ hi ≤ n) (h5 : n + w < sp - 160 ∨ sp ≤ n) : ∀ x ∈ owR a r lo hi sp, n + w < x.1 ∨ x.2 ≤ n := by
   have := off_le r hr; have := gSlot_le r; have := wL_le a r; have := wG_le a r
   refine owR_out h1 ?_ ?_ h4 h5 ?_ ?_ <;> (try unfold slotA) <;> omega
 
@@ -91,8 +91,8 @@ structure OwEnv (s : MachineState) (seed : BitVec 128) (gd : GoodDigest) (r src 
   sd : SkSeedInMem s seed
   ds : FDigs s r (gd.ch.digits r)
   tp : r = 14 ∨ tops.length = nOwners gd.pos.U (r + 1) ∧ TopsAt s src tops
-  sp : StackOK s 144
-  hvm : VM_HI + 144 ≤ (s.getReg .x2).toNat
+  sp : StackOK s 160
+  hvm : VM_HI + 160 ≤ (s.getReg .x2).toNat
   hi : (s.getReg .x2).toNat ≤ RODATA_LO
   h8 : s.getReg .x8 = BitVec.ofNat 64 src
   h9 : s.getReg .x9 = BitVec.ofNat 64 dst

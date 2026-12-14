@@ -1067,7 +1067,7 @@ abbrev atLeaf (j : Nat) := SG_PC_ht_leaf + W (4*j)
 shrincs_block args := symRun {} (part 40 5) (atLeaf 40) 30
 shrincs_block resume := symRun {} (part 46 19) (atLeaf 46) 30
 theorem zeroCall : CallAt signImage (entSG.ht_leaf + 0xb4#64) entSG.run_fold :=
-  ⟨0x7bc010ef#32, _, codeAt_SG_ht_leaf.piece 45 1 (by decide +kernel),rfl,by decide⟩
+  ⟨0x7d4010ef#32, _, codeAt_SG_ht_leaf.piece 45 1 (by decide +kernel),rfl,by decide⟩
 
 variable {F : Nat} {cb : Word}
 theorem pass (hp : s.pc = entSG.ht_leaf + 0xa0#64)

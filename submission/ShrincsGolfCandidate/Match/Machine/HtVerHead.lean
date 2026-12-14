@@ -30,10 +30,10 @@ shrincs_block b89 := symRun { noAlias := true } (sl 89 2) (pcv 89) 60
 
 theorem rad_check {s : MachineState} {l V : Nat} (hV : V < 2 ^ 128) (hpc : s.pc = pcv 89)
     (h28 : s.getReg .x28 = BitVec.ofNat 64 (V / 2 ^ 64) >>> 56) :
-    ∃ t, Steps verifyImage s 2 2 t ∧ t.pc = (if V < LEAF_RADIX l then pcv 91 else pcv 240) ∧ RegsPreserved [.x28, .x29] s t ∧ ∀ a, t.getMem a = s.getMem a := by
+    ∃ t, Steps verifyImage s 2 2 t ∧ t.pc = (if V < LEAF_RADIX l then pcv 91 else pcv 234) ∧ RegsPreserved [.x28, .x29] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have st := stp b89 (by decide) s hpc (by simp [Result.obligs, b89.res, Oblig.all])
   refine ⟨_, st, ?_, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
-  change (if (!BitVec.ult (s.getReg .x28) 135#64) = true then pcv 240 else pcv 91) = _
+  change (if (!BitVec.ult (s.getReg .x28) 135#64) = true then pcv 234 else pcv 91) = _
   rw [h28, hi_ltk 56 hV, show 135 * 2 ^ (64 + 56) = LEAF_RADIX l from rfl]
   by_cases h : V < LEAF_RADIX l
   · rw [if_pos h, decide_eq_true h]; rfl
@@ -210,7 +210,7 @@ theorem head_ans (V : Env s0 gd p authTop) {s : MachineState} {l tree lf : Nat} 
     (hR : LR s0 l tree lf s) (hx12 : s.getReg .x12 = BitVec.ofNat 64 0x1040) :
     ∃ t n cyc, n ≤ 13061 ∧ cyc ≤ 13590 ∧ Steps verifyImage s n cyc t ∧ RegsPreserved callerClob s t ∧ MemEqOutside (hdRng s0) s t ∧
       match headO p l a with
-      | none => t.pc = pcv 240
+      | none => t.pc = pcv 234
       | some (ds, nd) => t.pc = pcv 96 ∧ WotsOK l ds ∧ WDigs t ds (htL l) ∧ A0 t nd := by
   have hid : ∀ r ∈ callerClob, r ∈ callerClob := fun _ h => h
   have hsp := V.spn_spec
@@ -259,7 +259,7 @@ theorem head_ans (V : Env s0 gd p authTop) {s : MachineState} {l tree lf : Nat} 
   -- range check
   have s3 := stp b72 (by decide) v (by rw [p2, l1]; decide) (by
     simp only [Result.obligs, b72.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, v9, and_true]; exact hval 8 (by decide))
-  have p3 : (b72.res.toState v).pc = if Q < K_HIT_144 * htCarryT l then pcv 74 else pcv 240 := by
+  have p3 : (b72.res.toState v).pc = if Q < K_HIT_144 * htCarryT l then pcv 74 else pcv 234 := by
     simp only [Result.toState, SymState.toState_pc, b72.res, E.eval, BinOp.eval, CmpOp.eval, v9, v10, mv]
     rw [show s.getMem (BitVec.ofNat 64 (0xfffa70 + 128 * l) + 64#64) = BitVec.ofNat 64 (K_HIT_144 * htCarryT l) from hrow 8 (by decide), bv_uge_eq,
       bv_ofNat_toNat_of_lt c1, bv_ofNat_toNat_of_lt hQ]

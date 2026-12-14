@@ -192,7 +192,7 @@ theorem opens_pair {s : MachineState} {heap : Word} (gd : GoodDigest) {p : VT ×
 
 /-! ### The copy loop -/
 
-shrincs_block bL := symRun {} ((CODE_bgs_sign.drop 80).take 12) 0x2f8c#64 40
+shrincs_block bL := symRun {} ((CODE_bgs_sign.drop 80).take 12) 0x2fdc#64 40
 
 /-- Words written at `a`, `a + 8`, `a + 16`, as the symbolic blocks do it. -/
 theorem sto3 {s t : MachineState} {a : Nat} {x y z : Word} (ha : a + 24 < 2 ^ 64)
@@ -224,10 +224,10 @@ theorem hiBit_zero {x : Node} (h : InMerkle x) : nodeHiBit x = 0 := by
 theorem idx_arith : ∀ x < 128, (BitVec.ofNat 64 x ^^^ 1#64) <<< 5 = BitVec.ofNat 64 (32 * (x ^^^ 1)) ∧ BitVec.ofNat 64 x >>> 1 = BitVec.ofNat 64 (x / 2) ∧
     (BitVec.ofNat 64 x >>> 1 != 1#64) = decide (x / 2 ≠ 1) ∧ x ^^^ 1 < 128 := by decide +kernel
 
-theorem pathStep (s : MachineState) (hpc : s.pc = 0x2f8c#64) (hp i k : Nat) (hi : i < 128) (hk : k < 37) (h8 : hp % 8 = 0) (hh : hp + 0x1000 ≤ MS_STATE) (nd : Node)
+theorem pathStep (s : MachineState) (hpc : s.pc = 0x2fdc#64) (hp i k : Nat) (hi : i < 128) (hk : k < 37) (h8 : hp % 8 = 0) (hh : hp + 0x1000 ≤ MS_STATE) (nd : Node)
     (h18 : s.getReg .x18 = BitVec.ofNat 64 i) (h23 : s.getReg .x23 = BitVec.ofNat 64 hp) (h30 : s.getReg .x30 = BitVec.ofNat 64 (mnodeA k))
     (hn : NodeAt s (BitVec.ofNat 64 hp + BitVec.ofNat 64 (32 * (i ^^^ 1))) nd) (hm : InMerkle nd) :
-    ∃ t, Steps signImage s 12 12 t ∧ t.pc = (if i / 2 ≠ 1 then 0x2f8c#64 else 0x2fbc#64) ∧ t.getReg .x18 = BitVec.ofNat 64 (i / 2) ∧
+    ∃ t, Steps signImage s 12 12 t ∧ t.pc = (if i / 2 ≠ 1 then 0x2fdc#64 else 0x300c#64) ∧ t.getReg .x18 = BitVec.ofNat 64 (i / 2) ∧
       t.getReg .x30 = BitVec.ofNat 64 (mnodeA (k + 1)) ∧ RegsPreserved [.x5, .x6, .x7, .x18, .x30] s t ∧ MemEqOutside [(mnodeA k, mnodeA k + 32)] s t ∧
       NodeAt t (BitVec.ofNat 64 (mnodeA k)) nd := by
   obtain ⟨a1, a2, a3, a4⟩ := idx_arith i hi
@@ -247,7 +247,7 @@ theorem pathStep (s : MachineState) (hpc : s.pc = 0x2f8c#64) (hp i k : Nat) (hi 
       if b = BitVec.ofNat 64 (mnodeA k) + 8#64 then nodeLo1 nd else if b = z then nodeLo0 nd else s.getMem b) z)
     rw [← h30, ← hn.1, ← hn.2.1, ← e0]; rfl)
   refine ⟨_, symRun_sound bL (bsAt 80 12 (by decide)) s hpc hb, ?_, ?_, ?_, SymState.regsPreserved rfl s _, hst.2.2.2, hst.1, hst.2.1, ?_⟩
-  · change (if s.getReg .x18 >>> 1 != 1#64 then 0x2f8c#64 else 0x2fbc#64) = _
+  · change (if s.getReg .x18 >>> 1 != 1#64 then 0x2fdc#64 else 0x300c#64) = _
     rw [h18, a3]; simp only [decide_eq_true_eq]
   · change s.getReg .x18 >>> 1 = _
     rw [h18, a2]
@@ -256,9 +256,9 @@ theorem pathStep (s : MachineState) (hpc : s.pc = 0x2f8c#64) (hp i k : Nat) (hi 
   · rw [hst.2.2.1, hiBit_zero hm]
 
 theorem pathLoop {hp j u : Nat} (hj : j / 2 ^ u = 1) (hu : u ≤ 6) (h8 : hp % 8 = 0) (hh : hp + 0x1000 ≤ MS_STATE) (h5 : 0x5000 ≤ hp) (P : Nat → Node) (hP : ∀ k < u, InMerkle (P k)) :
-    ∀ (m k : Nat) (s : MachineState), k + (m + 1) = u → s.pc = 0x2f8c#64 → s.getReg .x18 = BitVec.ofNat 64 (j / 2 ^ k) → s.getReg .x23 = BitVec.ofNat 64 hp →
+    ∀ (m k : Nat) (s : MachineState), k + (m + 1) = u → s.pc = 0x2fdc#64 → s.getReg .x18 = BitVec.ofNat 64 (j / 2 ^ k) → s.getReg .x23 = BitVec.ofNat 64 hp →
       s.getReg .x30 = BitVec.ofNat 64 (mnodeA k) → (∀ i < u, NodeAt s (BitVec.ofNat 64 hp + BitVec.ofNat 64 (32 * (j / 2 ^ i ^^^ 1))) (P i)) →
-      ∃ t, Steps signImage s (12 * (m + 1)) (12 * (m + 1)) t ∧ t.pc = 0x2fbc#64 ∧ RegsPreserved [.x5, .x6, .x7, .x18, .x30] s t ∧
+      ∃ t, Steps signImage s (12 * (m + 1)) (12 * (m + 1)) t ∧ t.pc = 0x300c#64 ∧ RegsPreserved [.x5, .x6, .x7, .x18, .x30] s t ∧
         MemEqOutside [(mnodeA k, mnodeA u)] s t ∧ ∀ i, k ≤ i → i < u → NodeAt t (BitVec.ofNat 64 (mnodeA i)) (P i) := by
   have hj2 : j < 128 := by
     have h := Nat.lt_mul_div_succ j (Nat.two_pow_pos u)
@@ -304,11 +304,11 @@ theorem pathLoop {hp j u : Nat} (hj : j / 2 ^ u = 1) (hu : u ≤ 6) (h8 : hp % 8
         exact node_frame m2 (by unfold mnodeA; omega) (by simp only [List.forall_mem_singleton]; unfold mnodeA; omega) n1
       · exact n2 i (by omega) h2
 
-shrincs_block bP := symRun {} ((CODE_bgs_sign.drop 0).take 14) 0x2e4c#64 40
-shrincs_block bQ := symRun {} ((CODE_bgs_sign.drop 71).take 2) 0x2f68#64 40
-shrincs_block bE := symRun {} ((CODE_bgs_sign.drop 92).take 9) 0x2fbc#64 40
-shrincs_block bF := symRun {} ((CODE_bgs_sign.drop 99).take 2) 0x2fd8#64 40
-shrincs_block bX := symRun {} ((CODE_restore.drop 3).take 12) 0x30dc#64 40
+shrincs_block bP := symRun {} ((CODE_bgs_sign.drop 0).take 14) 0x2e9c#64 40
+shrincs_block bQ := symRun {} ((CODE_bgs_sign.drop 71).take 2) 0x2fb8#64 40
+shrincs_block bE := symRun {} ((CODE_bgs_sign.drop 92).take 9) 0x300c#64 40
+shrincs_block bF := symRun {} ((CODE_bgs_sign.drop 99).take 2) 0x3028#64 40
+shrincs_block bX := symRun {} ((CODE_restore.drop 3).take 12) 0x312c#64 40
 
 /-! ### Saved registers -/
 
@@ -347,7 +347,7 @@ def saves (q : Nat) (s : MachineState) : List (Nat × Word) :=
     (q + 24, s.getReg .x18), (q + 16, s.getReg .x9), (q + 8, s.getReg .x8), (q, s.getReg .x1)]
 
 theorem runP (s : MachineState) (hpc : s.pc = SG_PC_bgs_sign) (hsp : StackOK s 224) :
-    ∃ t, Steps signImage s 14 14 t ∧ t.pc = 0x2e84#64 ∧ t.getReg .x2 = BitVec.ofNat 64 ((s.getReg .x2).toNat - 80) ∧ t.getReg .x8 = BitVec.ofNat 64 0xa0000 ∧
+    ∃ t, Steps signImage s 14 14 t ∧ t.pc = 0x2ed4#64 ∧ t.getReg .x2 = BitVec.ofNat 64 ((s.getReg .x2).toNat - 80) ∧ t.getReg .x8 = BitVec.ofNat 64 0xa0000 ∧
       t.getReg .x9 = BitVec.ofNat 64 0xa8000 ∧ t.getReg .x22 = BitVec.ofNat 64 14 ∧ RegsPreserved [.x2, .x8, .x9, .x22] s t ∧
       MemEqOutside [((s.getReg .x2).toNat - 80, (s.getReg .x2).toNat)] s t ∧
       ∀ x ∈ saves ((s.getReg .x2).toNat - 80) s, t.getMem (BitVec.ofNat 64 x.1) = x.2 := by
@@ -393,7 +393,7 @@ theorem runP (s : MachineState) (hpc : s.pc = SG_PC_bgs_sign) (hsp : StackOK s 2
 /-- Registers that `restore_s8` loads. -/
 def backR : List Reg := .x1 :: .x2 :: [.x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23, .x24]
 
-theorem runX (u : MachineState) (hpc : u.pc = 0x30dc#64) (q : Nat) (s : MachineState) (hq : q + 80 = (s.getReg .x2).toNat)
+theorem runX (u : MachineState) (hpc : u.pc = 0x312c#64) (q : Nat) (s : MachineState) (hq : q + 80 = (s.getReg .x2).toNat)
     (hq8 : q % 8 = 0) (hqM : q + 80 ≤ MEMORY_BYTES) (u2 : u.getReg .x2 = BitVec.ofNat 64 q) (a5 : u.getReg .x5 = BitVec.ofNat 64 (q + 80))
     (hs : ∀ x ∈ saves q s, u.getMem (BitVec.ofNat 64 x.1) = x.2) (hk : RegsPreserved (.x2 :: rdClob ++ [.x24]) s u) :
     ∃ v, Steps signImage u 12 12 v ∧ v.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved callerClob s v ∧ (∀ x, v.getMem x = u.getMem x) ∧ RegsPreserved backR u v := by
@@ -433,11 +433,11 @@ theorem runX (u : MachineState) (hpc : u.pc = 0x30dc#64) (q : Nat) (s : MachineS
 
 /-! ### A found tree -/
 
-shrincs_block bN := symRun {} ((CODE_bgs_sign.drop 73).take 6) 0x2f70#64 40
-shrincs_block bJ := symRun {} ((CODE_bgs_sign.drop 79).take 1) 0x2f88#64 40
-shrincs_block bA := symRun {} ((CODE_SG_quarter.drop 10).take 3) 0x4aa8#64 40
-shrincs_block bG := symRun {} ((CODE_SG_quarter.drop 13).take 12) 0x4ab4#64 40
-shrincs_block bZ := symRun {} ((CODE_SG_quarter.drop 25).take 2) 0x4ae4#64 40
+shrincs_block bN := symRun {} ((CODE_bgs_sign.drop 73).take 6) 0x2fc0#64 40
+shrincs_block bJ := symRun {} ((CODE_bgs_sign.drop 79).take 1) 0x2fd8#64 40
+shrincs_block bA := symRun {} ((CODE_SG_quarter.drop 10).take 3) 0x4aa4#64 40
+shrincs_block bG := symRun {} ((CODE_SG_quarter.drop 13).take 12) 0x4ab0#64 40
+shrincs_block bZ := symRun {} ((CODE_SG_quarter.drop 25).take 2) 0x4ae0#64 40
 
 theorem opening_index (i : Nat) (hi : i < 512) :
     (BitVec.ofNat 64 i ^^^ 1#64) <<< 5 = BitVec.ofNat 64 (32 * (i ^^^ 1)) ∧
@@ -455,11 +455,11 @@ theorem opening_index (i : Nat) (hi : i < 512) :
     rw [BitVec.toNat_ushiftRight,bv_ofNat_toNat_of_lt (by omega),bv_ofNat_toNat_of_lt (by omega),Nat.shiftRight_eq_div_pow]
 
 theorem copyOpening {s : MachineState} {i a : Nat} {nd : Node}
-    (hi : i < 512) (ha : a = 0x2040 ∨ a = 0x2020) (pc : s.pc = 0x4ab4#64)
+    (hi : i < 512) (ha : a = 0x2040 ∨ a = 0x2020) (pc : s.pc = 0x4ab0#64)
     (x18 : s.getReg .x18 = BitVec.ofNat 64 i) (x28 : s.getReg .x28 = 0x730000#64)
     (x29 : s.getReg .x29 = BitVec.ofNat 64 a) (x31 : s.getReg .x31 = 0x2000#64)
     (h : NodeAt s (BitVec.ofNat 64 (0x730000 + 32*(i ^^^ 1))) nd) :
-    ∃ t, Steps signImage s 12 12 t ∧ t.pc = (if a = 0x2040 then 0x4ab4#64 else 0x4ae4#64) ∧
+    ∃ t, Steps signImage s 12 12 t ∧ t.pc = (if a = 0x2040 then 0x4ab0#64 else 0x4ae0#64) ∧
       t.getReg .x18 = BitVec.ofNat 64 (i/2) ∧ t.getReg .x29 = BitVec.ofNat 64 (a-32) ∧
       RegsPreserved [.x5,.x6,.x7,.x10,.x18,.x29] s t ∧ MemEqOutside [(a,a+32)] s t ∧
       NodeAt t (BitVec.ofNat 64 a) nd := by
@@ -490,12 +490,12 @@ theorem copyOpening {s : MachineState} {i a : Nat} {nd : Node}
   · change s.getReg .x29 + 0xffffffffffffffe0#64 = _
     rw [x29]; rcases ha with rfl | rfl <;> decide
 
-theorem runGuards (s : MachineState) (hpc : s.pc = 0x2f70#64) {j n : Nat} {lo hi : Node}
+theorem runGuards (s : MachineState) (hpc : s.pc = 0x2fc0#64) {j n : Nat} {lo hi : Node}
     (hj : j < 512) (h18 : s.getReg .x18 = BitVec.ofNat 64 j) (h23 : s.getReg .x23 = 0xb0000#64)
     (nc : s.getMem (0xb0000#64 + BitVec.ofNat 64 (32*j+24)) = BitVec.ofNat 64 n)
     (high : NodeAt s (BitVec.ofNat 64 (0x730000 + 32*(j/2 ^^^ 1))) hi)
     (low : NodeAt s (BitVec.ofNat 64 (0x730000 + 32*(j ^^^ 1))) lo) :
-    ∃ t, Steps signImage s (6+1+3+12+12+2) (6+1+3+12+12+2) t ∧ t.pc = 0x2f8c#64 ∧
+    ∃ t, Steps signImage s (6+1+3+12+12+2) (6+1+3+12+12+2) t ∧ t.pc = 0x2fdc#64 ∧
       t.getReg .x18 = BitVec.ofNat 64 (j/4) ∧ t.getReg .x30 = BitVec.ofNat 64 (mnodeA 0) ∧
       RegsPreserved (.x18 :: callerClob) s t ∧ MemEqOutside [(0x1a40,0x1a48),(0x2020,0x2060)] s t ∧
       NonceAt t 4 n ∧ NodeAt t 0x2020#64 hi ∧ NodeAt t 0x2040#64 lo := by
@@ -520,7 +520,7 @@ theorem runGuards (s : MachineState) (hpc : s.pc = 0x2f70#64) {j n : Nat} {lo hi
   have f : MemEqOutside [(0x1a40,0x1a48)] s u := fun a ha => by
     rw [f1,if_neg]; rintro rfl; have := ha _ List.mem_cons_self; simp at this
   have un : u.getMem 0x1a40#64 = BitVec.ofNat 64 n := by rw [f1,if_pos rfl]
-  have pc : u.pc = 0x4ab4#64 := rfl
+  have pc : u.pc = 0x4ab0#64 := rfl
   have b : u.getReg .x28 = 0x730000#64 := rfl
   have d : u.getReg .x29 = 0x2040#64 := rfl
   have e : u.getReg .x30 = 0x3000#64 := rfl
@@ -535,7 +535,7 @@ theorem runGuards (s : MachineState) (hpc : s.pc = 0x2f70#64) {j n : Nat} {lo hi
     ((rw' _ (by decide)).trans b) w29 ((rw' _ (by decide)).trans g)
     (node_frame fw (by omega) (by simp only [List.forall_mem_singleton]; omega)
       (node_frame f (by omega) (by simp only [List.forall_mem_singleton]; omega) high))
-  have endpc : z.pc = 0x4ae4#64 := pz
+  have endpc : z.pc = 0x4ae0#64 := pz
   have last := symRun_sound bZ (CodeAt.sub codeAt_SG_quarter 25 2 (by decide)) z endpc trivial
   have r : RegsPreserved [.x30] z (bZ.res.toState z) := SymState.regsPreserved rfl z _
   have mem : ∀ a, (bZ.res.toState z).getMem a = z.getMem a := fun _ => rfl
@@ -552,13 +552,13 @@ theorem runGuards (s : MachineState) (hpc : s.pc = 0x2f70#64) {j n : Nat} {lo hi
   · exact (mem _).trans ((getMem_frame (n := 0x1a40) fz (by decide) (by simp)).trans
       ((getMem_frame (n := 0x1a40) fw (by decide) (by simp)).trans un))
 /-- The nonce is indexed by the quarter. The ordinary path starts two levels higher. -/
-theorem runFound (s : MachineState) (hpc : s.pc = 0x2f70#64) {q : Nat} {gd : GoodDigest} {p : VT × VT}
+theorem runFound (s : MachineState) (hpc : s.pc = 0x2fc0#64) {q : Nat} {gd : GoodDigest} {p : VT × VT}
     (h : PairFAt s 0xb0000#64 gd.pos.uLog p) (g : Node) (eds : List Node)
     (h2 : s.getReg .x2 = BitVec.ofNat 64 q) (h18 : s.getReg .x18 = BitVec.ofNat 64 (quarterIdx gd))
     (h23 : s.getReg .x23 = 0xb0000#64) :
     let f := openFts gd p g eds
     let k := 36 + 12 * gd.pos.uLog + 9
-    ∃ v, Steps signImage s k k v ∧ v.pc = 0x30dc#64 ∧ v.getReg .x5 = BitVec.ofNat 64 (q + 80) ∧ v.getReg .x16 = 1#64 ∧
+    ∃ v, Steps signImage s k k v ∧ v.pc = 0x312c#64 ∧ v.getReg .x5 = BitVec.ofNat 64 (q + 80) ∧ v.getReg .x16 = 1#64 ∧
       NodeRegs v .x10 .x11 .x12 p.1.val ∧ NodeRegs v .x13 .x14 .x15 p.2.val ∧ RegsPreserved (.x18 :: callerClob) s v ∧
       MemEqOutside [(0x1a40,0x1a48),(0x2020,0x2060),(mnodeA 0,mnodeA gd.pos.uLog)] s v ∧ NonceAt v 4 f.nonce ∧
       NodeAt v 0x2020#64 (f.edges.getD 0 0) ∧ NodeAt v 0x2040#64 (f.edges.getD 1 0) ∧

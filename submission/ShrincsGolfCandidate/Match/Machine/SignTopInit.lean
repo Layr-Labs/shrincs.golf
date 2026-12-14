@@ -27,8 +27,8 @@ shrincs_block t36 := symRun {} (mC 36 8) (mP 36) 60
 shrincs_block t44 := symRun {} (mC 44 5) (mP 44) 60
 shrincs_block t49 := symRun {} (mC 49 20) (mP 49) 60
 shrincs_block t70 := symRun {} (mC 70 4) (mP 70) 60
-shrincs_block t74 := symRun {} [0x15c0006f#32] (mP 74) 60
-shrincs_block t161 := symRun {} countCode (mP 161) 60
+shrincs_block t74 := symRun {} [0x1540006f#32] (mP 74) 60
+shrincs_block t161 := symRun {} countCode (mP 159) 60
 shrincs_block t79 := symRun {} (mC 79 2) (mP 79) 60
 
 /-- A node without its 19 low bits, in two registers. -/

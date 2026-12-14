@@ -118,7 +118,7 @@ theorem cycle {r a b : Nat} (h : Context F lf i) (hk : k < 6) (hj : j < 42) (hn 
   have P := (I.pre.keep (by decide) (f.1 _ (by decide)) f.2 (by simp; omega)).keep
     (by decide) (g.1 _ (by decide)) g.2 (by simp)
   have entry := TreeT.directEntry SparseAt.calls.2.2.1 w pw 0
-  have run := TreeT.chainCall (off := 0x101c#64) treeAt_SG w entry 3 0 lf i j n x es rt
+  have run := TreeT.chainCall (off := 0x107c#64) treeAt_SG w entry 3 0 lf i j n x es rt
     (by decide) h.ch (by change _ ≤ 42; omega) P args.node args.hdr args.tree args.st args.n args.z
   have hab : a ≤ b := by rcases rt with q|q|q <;> omega
   have step : Run w (TreeT.runM 3 0 lf i es j n x) (r+b*n) n (fun t res =>

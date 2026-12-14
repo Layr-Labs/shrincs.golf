@@ -1,4 +1,4 @@
-import ShrincsGolfCandidate.Match.CodeWMeanDef
+import ShrincsGolfCandidate.Match.CodeWMeanInteger
 /-! Weighted middle code: kernel checks of the law tables, part O. -/
 set_option maxRecDepth 1000000
 set_option exponentiation.threshold 10000000

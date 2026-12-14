@@ -1,301 +1,323 @@
 import ShrincsGolfCandidate.Match.J4Bill
 
-/-!
-# Task J4, Item 4: Vacuity of `J3.Rates` and a non-vacuous conditional survival certificate (`J4Cert.lean`)
-
-1. **Double vacuity of `J3.Rates` and `J3.real_det_survival`**:
-   - `fullFlag_rate_one` and `rates_allFlags_force_one`: `J3.Rates .allFlags B adv N h`
-     forces `1 ≤ h` on every supported tape for **any** check event `B` (even `B = False`),
-     independently of the fixed-key `Guess` obstruction, because `hqStep` exposes the
-     hidden honest salt `s.core.mst m = .hidden r` in its state argument.
-   - `rates_struck_force_one`: `J3.Rates mode struckChecks adv N h` forces `1 ≤ h` for
-     **any** accounting mode `mode` (including `.tags`), by `J3.struck_rate_one`.
-   - `real_det_survival_vacuous`: for every `Q ≥ 1`, any certificate accepted by
-     `J3.real_det_survival` produces RHS identically equal to `1`.
-2. **Non-vacuous conditional replacement (`PricedRates` + `conditional_survival_bill`)**:
-   - `PricedRates` separates fixed-key `Output` (`TablePriced`) from key-averaged posterior
-     `Guess + RepHit` (`pr` + `halfBadCharge`) and restricts the `hq` per-step hazard to
-     covered tags (`Ycov`).
-   - `conditional_survival_bill` proves the full survival bill for any `PricedRates`
-     certificate.
-   - `real_pricedRates` and `real_pricedRates_nontrivial` prove that the real scheme
-     satisfies `PricedRates` with `gs = fr 1 (2^256)`, `rp = mRep`, `pr = basePrice`, and
-     `h = survivalHazard = max cE Ycov - (fr 1 (2^256) + mRep)`, with strictly sub-unit per-step
-     rate and strictly sub-unit one-query survival bound on every tape.
--/
-
+/-! Synchronize a fixed execution with the priced digest player. The
+relation between their states is supplied by the signer projection. -/
 namespace ShrincsGolfCandidate.J4
-
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
-open Bgs4.Ext2899.R97 Bgs4.Ext2899.EarlyTail S2795.Cost
+open Bgs4.Ext2899.R97 S2795.Eager S2795.Cost
 open S2769.SaltCore S2769 S2769.Scheme S2769.Red
-open Bgs4.Security.WaveD.Kernel (fr)
-open PkJ (PEnv dK decPrm penv isKey_penv)
-open S2769.Security (cE covL ofQ)
-open J3 (Bound CheckEvent Draws tapes mean outputChecks outputHazard struckChecks
-  struck_rate_one real_Ycov_lt_one tape_lengths struck_split)
+open S2795.Security.Proj (Tape coinOf)
+open S2769.Security (covL)
+open J3 (CCore FibTab FSpec Agrees agrees_record playerY hashY callT checkFlag record_hMsg)
+open J8 (priceR1 guessSumR1)
+open J8.Shared (Opening checkMemo checkMemo_none checkMemo_some signDone_checks)
 open scoped ENNReal
 
-/-! ### 1. Double vacuity of `J3.Rates` and `J3.real_det_survival` -/
+abbrev DigestTable := Tabs Salt Message GoodDigest
+abbrev Signer := DetSt → Message → Option Sig × DetSt
 
-section FullFlagObstruction
+noncomputable def runFixed (ans : Opening) (w : Plant) (raw : CtrTab) (H : Hash)
+    (signer : Signer) (tp : Tape) {α : Type} : OracleComp FSpec α → ℕ → ℕ → ℕ → DetSt → DetSt :=
+  OracleComp.construct (fun _ _ _ _ st => st) fun q _ next i n l st =>
+    match q, next with
+    | .inl (.inl k), next => next (coinOf tp i k) (i+1) n l st
+    | .inl (.inr q), next => match n with
+      | 0 => st
+      | n+1 => next (callT ans w raw H st q).1 i n l (callT ans w raw H st q).2
+    | .inr m, next => match n,l with
+      | n+1,l+1 => next (signer st m).1 i n l (signer st m).2
+      | _,_ => st
 
-variable {G Msg D : Type} [DecidableEq G] [DecidableEq Msg]
+/-- Only the digest and signing transitions depend on the signer link.
+A fresh table answer does not change the message or signature history. -/
+structure Link (ans : Opening) (w : Plant) (raw : CtrTab) (fib : FibTab) (P : Params)
+    (z : DigestTable) (g H : Hash) (signer : Signer) (R : DetSt → CCore → Prop) : Prop where
+  done : ∀ st m, ∃ o, signer st m = signDone w raw st m o
+  init : R ⟨[],[],[]⟩ emptyCore
+  win : ∀ {st c}, R st c → HWin w raw st → detBadH covL c
+  signed : ∀ {st c}, R st c → ∀ y ∈ st.sd, y ∈ c.sd
+  other : ∀ q, hMsgFrameM q = none → H q = g q
+  record : ∀ {st c}, R st c → ∀ xs, R { st with checks := xs } c
+  closed : ∀ {st c}, R st c → ∀ {q r m}, hMsgFrameM q = some (r,m) →
+    ans w raw st.sd (st.sw (wordsOf w.vals w.sr raw)) q = none
+  digest : ∀ {st c}, R st c → ∀ {q r m}, hMsgFrameM q = some (r,m) →
+    let a := ehqLookup z.T (ofR r) m (etouch P m z.r0 z.T c)
+    H q = fib ((r,m),a.1) ∧ R { st with msgs := (r,m,H q)::st.msgs } a.2
+  sign : ∀ {st c}, R st c → ∀ m,
+    let o := esignLookup z.T m (etouch P m z.r0 z.T c)
+    signDone w raw st m (o.1.map fun y => (toR y.1,y.2)) = signer st m ∧
+    R (signer st m).2 o.2
 
-/-- Every state-uniform per-step hazard bound on `J3.fullFlag` is forced to `1`:
-because `hqStep` quantifies over all states `s`, setting `s.core.mst m0 = .hidden r0`
-and `s.core.early.length = k0` (the least index `< e.length` with `Xk cov b e k0`,
-or `e.length` if none exists) makes `¬ EarlyException cov b e s.core`, while querying
-`(r0, m0)` deterministically pops an early digest and forces `EarlyException` (hence
-`fullFlag = true`) with probability `1`. -/
-theorem fullFlag_rate_one (P : Prm G D) (cov : List D → D → Prop) (b e : List D)
-    (r0 : G) (m0 : Msg) (g0 : D) :
-    ∃ (r : G) (m : Msg) (s : St G Msg D),
-      Pr[fun p => J3.fullFlag cov b e s p.2 = true | hqStep P r m s] = 1 := by
+section
+variable {ans : Opening} {w : Plant} {raw : CtrTab} {fib : FibTab} {P : Params}
+  {z : DigestTable} {g H : Hash} {signer : Signer} {R : DetSt → CCore → Prop}
+  (link : Link ans w raw fib P z g H signer R) (tp : Tape)
+
+include link
+
+theorem checks_priced_R1
+    (B : List Check → Prop) {α : Type} (p : OracleComp FSpec α) :
+    ∀ i n l st c, Agrees g st → R st c →
+      (B (runFixed ans w raw H signer tp p i n l st).checks → B st.checks ∨
+        (erunY P z.r0 z.T g
+          (playerY ans w raw fib tp (checkFlag w raw B) (priceR1 w) p i st) n l c).2.1 = true) ∧
+      guessSumR1 w (runFixed ans w raw H signer tp p i n l st).checks =
+        guessSumR1 w st.checks +
+          (erunY P z.r0 z.T g
+            (playerY ans w raw fib tp (checkFlag w raw B) (priceR1 w) p i st) n l c).2.2 ∧
+      R (runFixed ans w raw H signer tp p i n l st)
+        (erunY P z.r0 z.T g (playerY ans w raw fib tp (checkFlag w raw B) (priceR1 w) p i st) n l c).1 := by
   classical
-  have ⟨k0, hk0_le, hk0_prev, hk0_end⟩ :
-      ∃ k0 ≤ e.length, (∀ k < k0, ¬ Xk cov b e k) ∧ (k0 = e.length ∨ Xk cov b e k0) := by
-    by_cases h : ∃ k < e.length, Xk cov b e k
-    · refine ⟨Nat.find h, (Nat.find_spec h).1.le, fun k hk hx => ?_, .inr (Nat.find_spec h).2⟩
-      exact Nat.find_min h hk ⟨hk.trans (Nat.find_spec h).1, hx⟩
-    · exact ⟨e.length, le_rfl, fun k hk hx => h ⟨k, hk, hx⟩, .inl rfl⟩
-  let c : Core G Msg D :=
-    { emptyCore with
-      mst := Function.update emptyCore.mst m0 (.hidden r0)
-      early := List.replicate k0 (r0, m0, g0) }
-  let s : St G Msg D := ⟨c, b, e⟩
-  refine ⟨r0, m0, s, ?_⟩
-  have hmst : c.mst m0 = .hidden r0 := by simp [c]
-  have hpre : hqPre P r0 m0 c = pure (.early r0 c) := by
-    unfold hqPre touch
-    rw [hmst]
-    simp [hqLookup, hmst]
-  have hstep : hqStep P r0 m0 s =
-      popOr P.dist e >>= fun p => pure (some p.1, ⟨earlyUpd m0 r0 p.1 c, b, p.2⟩) := by
-    unfold hqStep
-    change hqPre P r0 m0 c >>= _ = _
-    rw [hpre, pure_bind]
-  have hnot : ¬ J3.EarlyException cov b e s.core := by
-    rintro (hov | ⟨k, hk, hxk⟩)
-    · have hlen : c.early.length = k0 := List.length_replicate
-      change e.length < c.early.length at hov
-      omega
-    · have hlen : c.early.length = k0 := List.length_replicate
-      change k < c.early.length at hk
-      exact hk0_prev k (hlen ▸ hk) hxk
-  rw [hstep, probEvent_eq_one_iff]
-  refine ⟨?_, ?_⟩
-  · cases e <;> simp [popOr]
-  · intro p hp
-    simp only [mem_support_bind_iff, support_pure, Set.mem_singleton_iff] at hp
-    obtain ⟨q, -, rfl⟩ := hp
-    have hlen : (earlyUpd m0 r0 q.1 c).early.length = k0 + 1 := by
-      simp [earlyUpd, c]
-    have hex : J3.EarlyException cov b e (earlyUpd m0 r0 q.1 c) := by
-      rcases hk0_end with rfl | hxk
-      · exact .inl (by omega)
-      · exact .inr ⟨k0, by omega, hxk⟩
-    simp [J3.fullFlag, hnot, hex]
+  induction p using OracleComp.inductionOn with
+  | pure a =>
+    intro i n l st c _ j
+    cases n <;> exact ⟨Or.inl, (add_zero _).symm,j⟩
+  | query_bind q k ih =>
+    intro i n l st c agree j
+    rcases q with (a | q) | m
+    · exact ih (coinOf tp i a) (i + 1) n l st c agree j
+    · cases n with
+      | zero =>
+        rw [erunY_zero]
+        exact ⟨Or.inl, (add_zero _).symm,j⟩
+      | succ n =>
+        let tail := fun y => playerY ans w raw fib tp (checkFlag w raw B) (priceR1 w) (k y) i
+        change (B (runFixed _ _ _ _ _ _ (k (callT ans w raw H st q).1) i n l (callT ans w raw H st q).2).checks →
+            B st.checks ∨ (erunY _ _ _ g (hashY ans w raw fib (checkFlag w raw B) (priceR1 w) st q tail) (n + 1) l c).2.1 = true) ∧
+          guessSumR1 w (runFixed _ _ _ _ _ _ (k (callT ans w raw H st q).1) i n l (callT ans w raw H st q).2).checks =
+            guessSumR1 w st.checks +
+              (erunY _ _ _ g (hashY ans w raw fib (checkFlag w raw B) (priceR1 w) st q tail) (n + 1) l c).2.2 ∧
+          R (runFixed ans w raw H signer tp (k (callT ans w raw H st q).1) i n l (callT ans w raw H st q).2)
+            (erunY _ _ _ g (hashY ans w raw fib (checkFlag w raw B) (priceR1 w) st q tail) (n + 1) l c).1
+        unfold hashY
+        cases hd : hMsgFrameM q with
+        | some a =>
+          obtain ⟨r, m⟩ := a
+          obtain ⟨yEq,hj⟩ := link.digest j hd
+          have hcall : callT ans w raw H st q = (H q, { st with msgs := (r, m, H q) :: st.msgs }) := by
+            unfold callT; rw [link.closed j hd, record_hMsg _ st hd]
+          rw [hcall]
+          simp only [erunY, tail, ← yEq, record_hMsg _ st hd]
+          exact ih _ i n l { st with msgs := (r, m, H q) :: st.msgs } _ agree hj
+        | none =>
+          have eq := link.other q hd
+          unfold callT
+          cases ho : ans w raw st.sd (st.sw (wordsOf w.vals w.sr raw)) q with
+          | some a =>
+            simp only [erunY, tail]
+            exact ih a i n l st c agree j
+          | none =>
+            rw [eq]
+            cases hm : checkMemo st q with
+            | some y =>
+              obtain ⟨ch, hc, hq, hy⟩ := checkMemo_some hm
+              have gy : g q = y := hq ▸ hy ▸ agree ch hc
+              have old : st.record (wordsOf w.vals w.sr raw) q (g q) = st := by
+                unfold DetSt.record; rw [hd]; exact if_pos ⟨ch, hc, hq⟩
+              dsimp only
+              rw [old, gy]
+              simp only [erunY, tail]
+              exact ih y i n l st c agree j
+            | none =>
+              have newList : st.record (wordsOf w.vals w.sr raw) q (g q) =
+                  { st with checks := (st.sd, st.sw (wordsOf w.vals w.sr raw), q, g q) :: st.checks } := by
+                unfold DetSt.record; rw [hd]; exact if_neg (checkMemo_none hm)
+              let st' := st.record (wordsOf w.vals w.sr raw) q (g q)
+              have hj : R st' c := by
+                rw [show st' = _ from newList]; exact link.record j _
+              obtain ⟨ih1, ih2, ih3⟩ := ih (g q) i n l st' c (agrees_record g st agree _ q) hj
+              simp only [erunY, tail]
+              constructor
+              · intro bad
+                cases hf : checkFlag w raw B st q (g q) with
+                | true => exact .inr (by simp)
+                | false =>
+                  by_cases prev : B st.checks
+                  · exact .inl prev
+                  · have nb : ¬ B st'.checks := by simpa [st', newList, checkFlag, prev] using hf
+                    exact .inr (by simpa using (ih1 bad).resolve_left nb)
+              · refine ⟨?_,ih3⟩
+                rw [ih2, show st'.checks = (st.sd, st.sw (wordsOf w.vals w.sr raw), q, g q) :: st.checks by rw [show st' = _ from newList],
+                  guessSumR1]
+                dsimp only [priceR1]
+                ring
+    · cases n with
+      | zero =>
+        rw [erunY_zero]
+        exact ⟨Or.inl, (add_zero _).symm,j⟩
+      | succ n => cases l with
+        | zero => exact ⟨Or.inl, (add_zero _).symm,j⟩
+        | succ l =>
+          obtain ⟨he, hj⟩ := link.sign j m
+          let o := esignLookup z.T m (etouch P m z.r0 z.T c)
+          let a := signDone w raw st m (o.1.map fun y => (toR y.1, y.2))
+          have he' : a = signer st m := he
+          have eq : (signer st m).2.checks = st.checks := by
+            rw [← he']; exact signDone_checks _ _ _ _ _
+          obtain ⟨ih1, ih2, ih3⟩ := ih (signer st m).1 i n l _ o.2
+            (show Agrees g (signer st m).2 by intro ch hc; exact agree _ (eq ▸ hc)) hj
+          rw [eq] at ih1 ih2
+          change (B (runFixed _ _ _ _ _ _ (k (signer st m).1) i n l (signer st m).2).checks →
+              B st.checks ∨ (erunY _ _ _ g (playerY _ _ _ _ _ _ _ (k a.1) i a.2) n l o.2).2.1 = true) ∧
+            guessSumR1 w (runFixed _ _ _ _ _ _ (k (signer st m).1) i n l (signer st m).2).checks =
+              guessSumR1 w st.checks +
+                (erunY _ _ _ g (playerY _ _ _ _ _ _ _ (k a.1) i a.2) n l o.2).2.2 ∧
+            R (runFixed ans w raw H signer tp (k (signer st m).1) i n l (signer st m).2)
+              (erunY _ _ _ g (playerY _ _ _ _ _ _ _ (k a.1) i a.2) n l o.2).1
+          rw [he']
+          exact ⟨ih1, ih2, ih3⟩
 
-end FullFlagObstruction
+end
 
-/-- Independent of the fixed-key `Guess` obstruction, `J3.Rates .allFlags` forces `1 ≤ h`
-on every supported tape for **any** check event `B` (even `B = fun _ _ _ => False`). -/
-theorem rates_allFlags_force_one (B : CheckEvent) (adv : Adversary Sizes69) (N : ℕ) (h : Bound)
-    (rate : J3.Rates .allFlags B adv N h) :
-    ∀ w raw z, z ∈ support (tapes adv w raw N) → 1 ≤ h w raw z.base z.early := by
-  intro w raw z hz
-  have hlen : 0 < z.base.length := by
-    rw [(tape_lengths hz).1]; decide
-  cases hb : z.base with
-  | nil => simp [hb] at hlen
-  | cons g0 gs =>
-    obtain ⟨r, m, s, h1⟩ :=
-      fullFlag_rate_one (decPrm (dK w raw)) covL (g0 :: gs) z.early (0 : Salt) (0 : Message) g0
-    have hhq := (rate w raw z hz).2 r m s
-    rw [hb] at hhq
-    exact h1.ge.trans hhq
+/-- At most `n` recorded calls, each with digests that are still signed. -/
+def Kept (n : ℕ) (st : DetSt) : Prop := st.checks.length ≤ n ∧ ∀ ch ∈ st.checks, ∀ y ∈ ch.1, y ∈ st.sd
 
-/-- For **any** accounting mode (including `.tags`), `J3.Rates mode struckChecks` forces
-`1 ≤ h` on every supported tape via the fixed-key `Guess` obstruction `J3.struck_rate_one`. -/
-theorem rates_struck_force_one (mode : J3.Accounting) (adv : Adversary Sizes69) (N : ℕ) (h : Bound)
-    (rate : J3.Rates mode struckChecks adv N h) :
-    ∀ w raw z, z ∈ support (tapes adv w raw N) → 1 ≤ h w raw z.base z.early := by
-  intro w raw z hz
-  exact struck_rate_one w raw (rate w raw z hz).1
+theorem Kept.call {n : ℕ} {st : DetSt} (h : Kept n st) (ans : Opening) (w : Plant) (raw : CtrTab) (H : Hash) (q : Query) : Kept (n + 1) (callT ans w raw H st q).2 := by
+  unfold callT
+  cases ans w raw st.sd (st.sw (wordsOf w.vals w.sr raw)) q with
+  | some a => exact ⟨h.1.trans (Nat.le_succ _), h.2⟩
+  | none =>
+    dsimp only; unfold DetSt.record
+    cases hMsgFrameM q with
+    | some a => exact ⟨h.1.trans (Nat.le_succ _), h.2⟩
+    | none =>
+      dsimp only; split_ifs
+      · exact ⟨h.1.trans (Nat.le_succ _), h.2⟩
+      · refine ⟨Nat.succ_le_succ h.1, fun ch hc => ?_⟩
+        rcases List.mem_cons.1 hc with rfl | hc
+        · exact fun y hy => hy
+        · exact h.2 ch hc
 
-private theorem mean_survival_eq_one (adv : Adversary Sizes69) {Q : ℕ} (hQ : 1 ≤ Q) (N : ℕ)
-    (h : Bound) (hge : ∀ w raw z, z ∈ support (tapes adv w raw N) → 1 ≤ h w raw z.base z.early) :
-    (mean adv N fun w raw z => 1 - (1 - h w raw z.base z.early) ^ Q) = 1 := by
-  have hpt : ∀ w raw z, z ∈ support (tapes adv w raw N) →
-      1 - (1 - h w raw z.base z.early) ^ Q = (1 : ℝ≥0∞) := by
-    intro w raw z hz
-    have hsub : 1 - h w raw z.base z.early = 0 := tsub_eq_zero_of_le (hge w raw z hz)
-    have hpow : (0 : ℝ≥0∞) ^ Q = 0 := zero_pow (by omega)
-    rw [hsub, hpow, tsub_zero]
-  have h1 : ∀ w raw, expectedValue (tapes adv w raw N)
-      (fun z => 1 - (1 - h w raw z.base z.early) ^ Q) = 1 := fun w raw =>
-    le_antisymm
-      ((expectedValue_mono_of_support (h := fun _ => (1 : ℝ≥0∞))
-          fun z hz => (hpt w raw z hz).le).trans (by rw [ev_const]))
-      ((by rw [ev_const] : (1 : ℝ≥0∞) ≤ expectedValue (tapes adv w raw N) (fun _ => 1)).trans
-        (expectedValue_mono_of_support fun z hz => (hpt w raw z hz).ge))
-  unfold mean
-  simp only [h1, ev_const]
+theorem Kept.sign {n : ℕ} {st : DetSt} (h : Kept n st) (w : Plant) (raw : CtrTab)
+    (m : Message) (o : Option (MRVal × GoodDigest)) : Kept n (signDone w raw st m o).2 := by
+  refine ⟨by rw [signDone_checks]; exact h.1, fun ch hc y hy => ?_⟩
+  rw [signDone_checks] at hc
+  have ht := h.2 ch hc y hy
+  rcases o with _|⟨r,g⟩
+  · exact ht
+  · exact J8.Shared.addSig_sd _ _ _ ht
 
-/-- Any `J3.Rates .allFlags B` certificate (for any `B`) yields survival RHS identically `1`
-for every `Q ≥ 1`. -/
-theorem rates_allFlags_rhs_eq_one (B : CheckEvent) (adv : Adversary Sizes69) {Q : ℕ} (hQ : 1 ≤ Q)
-    (N : ℕ) (h : Bound) (rate : J3.Rates .allFlags B adv N h) :
-    (mean adv N fun w raw z => 1 - (1 - h w raw z.base z.early) ^ Q) = 1 :=
-  mean_survival_eq_one adv hQ N h (rates_allFlags_force_one B adv N h rate)
+theorem Kept.run (ans : Opening) (w : Plant) (raw : CtrTab) (H : Hash) (signer : Signer)
+    (done : ∀ st m, ∃ o, signer st m = signDone w raw st m o) (tp : Tape) {α : Type}
+    (p : OracleComp FSpec α) :
+    ∀ (n i rem srem : ℕ) (st : DetSt), Kept n st → Kept (n + rem) (runFixed ans w raw H signer tp p i rem srem st) := by
+  induction p using OracleComp.inductionOn with
+  | pure a => intro n i rem srem st h; exact ⟨h.1.trans (Nat.le_add_right _ _), h.2⟩
+  | query_bind q k ih =>
+    intro n i rem srem st h
+    rcases q with (c | q) | m
+    · exact ih _ n (i + 1) rem srem st h
+    · cases rem with
+      | zero => exact h
+      | succ rem => rw [show n + (rem + 1) = n + 1 + rem by omega]; exact ih _ (n + 1) i rem srem _ (h.call ans w raw H q)
+    · cases rem with
+      | zero => exact h
+      | succ rem =>
+        have h' : ∀ {st}, Kept (n + rem) st → Kept (n + (rem + 1)) st := fun a => ⟨a.1.trans (by omega), a.2⟩
+        cases srem with
+        | zero => exact ⟨h.1.trans (Nat.le_add_right _ _), h.2⟩
+        | succ srem =>
+          have hs : Kept n (signer st m).2 := by
+            obtain ⟨o,he⟩ := done st m
+            rw [he]; exact h.sign w raw m o
+          exact h' (ih _ n i rem srem _ hs)
 
-/-- Any `J3.Rates mode struckChecks` certificate (for any `mode`) yields survival RHS
-identically `1` for every `Q ≥ 1`. -/
-theorem rates_struck_rhs_eq_one (mode : J3.Accounting) (adv : Adversary Sizes69) {Q : ℕ}
-    (hQ : 1 ≤ Q) (N : ℕ) (h : Bound) (rate : J3.Rates mode struckChecks adv N h) :
-    (mean adv N fun w raw z => 1 - (1 - h w raw z.base z.early) ^ Q) = 1 :=
-  mean_survival_eq_one adv hQ N h (rates_struck_force_one mode adv N h rate)
+open S2769.Security (cE IsKey halfCost ofQ ofQ_add ofQ_mul ofQ_nat ofQ_mono HalfBad RootBad
+  histAt_mono tape numbers)
+open Bgs4.Ext2899
+open Bgs4.Ext2899.EarlyTail
 
-/-- `J3.real_det_survival` is vacuous for every `Q ≥ 1`: its hypothesis forces the RHS
-bound to equal `1` (by either `rates_allFlags_force_one` or `rates_struck_force_one`). -/
-theorem real_det_survival_vacuous (adv : Adversary Sizes69) {Q : ℕ} (hQ : 1 ≤ Q) (N : ℕ)
-    (h : Bound) (rate : J3.Rates .allFlags struckChecks adv N h) :
-    (mean adv N fun w raw z => 1 - (1 - h w raw z.base z.early) ^ Q) = 1 :=
-  rates_allFlags_rhs_eq_one struckChecks adv hQ N h rate
+/-- `S2795.Security.someHalf_mono` and `someRoot_mono` for the weighted code (`CodeW.Choice`). -/
+private theorem halfKnown_mono {U : Nat} {S T : Set CodeW.Choice} (h : S ⊆ T) {o b : Nat} (H : CodeW.halfKnown U S o b) : CodeW.halfKnown U T o b := fun x hx => by
+  have hs : {c ∈ S | CodeW.owner U c 0 ≠ o} ⊆ {c ∈ T | CodeW.owner U c 0 ≠ o} := fun _ a => ⟨h a.1, a.2⟩
+  exact CodeW.knownRev_mono hs _ _ (H x hx)
+private theorem someHalf_mono {U : Nat} {S T : Set CodeW.Choice} (h : S ⊆ T) : CodeW.someHalf U S → CodeW.someHalf U T :=
+  fun ⟨o, ho, b, hb, H⟩ => ⟨o, ho, b, hb, halfKnown_mono h H⟩
+private theorem someRoot_mono {U : Nat} {S T : Set CodeW.Choice} (h : S ⊆ T) : CodeW.someRoot U S → CodeW.someRoot U T :=
+  fun ⟨o, ho, H⟩ => ⟨o, ho, fun b hb => halfKnown_mono h (H b hb)⟩
 
-/-! ### 2. Non-vacuous conditional survival certificate (`PricedRates`) -/
+theorem halfBad_mono {a b : List GoodDigest} (h : ∀ y ∈ a, y ∈ b) : HalfBad a → HalfBad b := fun ⟨p, H⟩ => ⟨p, someHalf_mono (histAt_mono h p) H⟩
+theorem rootBad_mono {a b : List GoodDigest} (h : ∀ y ∈ a, y ∈ b) : RootBad a → RootBad b := fun ⟨p, H⟩ => ⟨p, someRoot_mono (histAt_mono h p) H⟩
 
-/-- Non-vacuous replacement for `J3.Rates .allFlags struckChecks`.
-Fixes both obstructions simultaneously:
-- splits fixed-key `Output` (bounded per fresh table query via `TablePriced`) from
-  key-averaged posterior `Guess + RepHit` (bounded in `rem` via `pr` + `halfBadCharge`);
-- restricts the per-step `hq` hazard to covered `tag3` answers (`Ycov`), carrying
-  `EarlyException` through the averaged early-tail bound instead of state-uniform `fullFlag`. -/
-structure PricedRates (adv : Adversary Sizes69) (N : ℕ)
-    (gs rp : ℝ≥0∞) (pr : Plant → Query → ℝ≥0∞) (h : Bound) : Prop where
-  gs_ne_top : gs ≠ ⊤
-  rp_ne_top : rp ≠ ⊤
-  pr_seen : ∀ sd sw w0 w q, Seen sd sw w0 w → pr w q = pr w0 q
-  pr_guess : ∀ sd sw w0 q, SkipOk sw → SignedConsistent sd sw →
-    Pr[fun w => J3.Guess w (sd, sw, q, 0) | rem sd sw w0] + repCost q ≤ pr w0 q + halfBadCharge sd
-  pr_ne_top : ∀ w q, pr w q ≠ ⊤
-  h_ne_top : ∀ w raw z, z ∈ support (tapes adv w raw N) → h w raw z.base z.early ≠ ⊤
-  table_priced : ∀ w raw z, z ∈ support (tapes adv w raw N) →
-    TablePriced w raw (outputChecks w raw) (pr w) (gs + rp) (h w raw z.base z.early)
-  hq_tag : ∀ w raw z, z ∈ support (tapes adv w raw N) →
-    Ycov (decPrm (dK w raw)) covL (z.base ++ z.early) ≤ (gs + rp) + h w raw z.base z.early
-
-/-- **Item 4 (non-vacuous conditional survival bill)**: for any rate certificate
-`cert : PricedRates adv EARLY_CAPM gs rp pr h` and `Q ≤ 2^127`, the full union
-`Struck ∨ HWin` satisfies the priced survival bill with the repeat allowance `(Q : ℝ≥0∞) * rp`
-and explicit residual bounds. -/
-theorem conditional_survival_bill (adv : Adversary Sizes69) (Q : ℕ) (hQ : Q ≤ 2 ^ 127)
-    (gs rp : ℝ≥0∞) (pr : Plant → Query → ℝ≥0∞) (h : Bound)
-    (cert : PricedRates adv EARLY_CAPM gs rp pr h) :
-    Pr[fun x => Struck x.1 x.2.1 x.2.2 ∨ HWin x.1 x.2.1 x.2.2 | detExp Q adv] ≤
-      (mean adv EARLY_CAPM fun w raw z => gs * (Q : ℝ≥0∞) + (1 - (1 - h w raw z.base z.early) ^ Q)) +
-      (Q : ℝ≥0∞) * rp +
-      ((1 + 5 * ofQ (1 / 2 ^ 24)) * ofQ (earlyStrong Q) + ofQ (1 / 2 ^ 160)) +
-      ((Q : ℝ≥0∞) * (ofQ Match2769.half + ofQ (1 / 2 ^ 24) * ofQ (3 / 2 * Match2769.c)) + ofQ (1 / 2 ^ 366)) := by
+theorem surcharge_mono {a b : List GoodDigest} (h : ∀ y ∈ a, y ∈ b) : surcharge a ≤ surcharge b := by
   classical
-  obtain ⟨D, hD, hcore⟩ := priced_survival_core outputChecks (by simp [outputChecks]) pr adv Q
-    EARLY_CAPM (gs + rp) h (ENNReal.add_ne_top.2 ⟨cert.gs_ne_top, cert.rp_ne_top⟩)
-    cert.h_ne_top cert.table_priced cert.hq_tag
-  have hmean : (mean adv EARLY_CAPM fun w raw z =>
-        (gs + rp) * (Q : ℝ≥0∞) + (1 - (1 - h w raw z.base z.early) ^ Q)) =
-      (mean adv EARLY_CAPM fun w raw z => gs * (Q : ℝ≥0∞) + (1 - (1 - h w raw z.base z.early) ^ Q)) +
-      (Q : ℝ≥0∞) * rp := by
-    rw [← mean_add_const]
-    unfold mean; congr 1; funext w; congr 1; funext raw; congr 1; funext z
-    ring
-  rw [hmean] at hcore
-  have hguess : Pr[fun x => J3.guessOrRepeat x.1 x.2.2.checks | detExp Q adv] ≤
-      expectedValue (detExp Q adv) (fun x => (x.2.2.checks.map fun ch => pr x.1 ch.2.2.1).sum) +
-      expectedValue (detExp Q adv) (fun x => (x.2.2.checks.map fun ch => halfBadCharge ch.1).sum) := by
-    let sc : Plant → List GoodDigest → Query → ℝ≥0∞ := fun w sd q => pr w q + halfBadCharge sd
-    have hb := guessOrRepeat_le_bill sc
-      (fun sd sw w0 w _ q hs => by dsimp only [sc]; rw [cert.pr_seen sd sw w0 w q hs])
-      (fun sd sw w0 q hk hc => cert.pr_guess sd sw w0 q hk hc)
-      (fun w sd q => ENNReal.add_ne_top.2 ⟨cert.pr_ne_top w q, halfBadCharge_ne_top sd⟩)
-      adv Q
-    refine hb.trans (le_of_eq ?_)
-    rw [← expectedValue_add]
-    congr 1; funext x
-    unfold gBill
-    dsimp only [sc]
-    induction x.2.2.checks with
-    | nil => simp
-    | cons ch l ih => simp only [List.map_cons, List.sum_cons, ih]; ring
-  have hsplit : Pr[fun x => Struck x.1 x.2.1 x.2.2 ∨ HWin x.1 x.2.1 x.2.2 | detExp Q adv] ≤
-      expectedValue (detExp Q adv) (fun x =>
-        ind (outputChecks x.1 x.2.1 x.2.2.checks ∨ HWin x.1 x.2.1 x.2.2) +
-          (x.2.2.checks.map fun ch => pr x.1 ch.2.2.1).sum) +
-      expectedValue (detExp Q adv) (fun x => (x.2.2.checks.map fun ch => halfBadCharge ch.1).sum) := by
-    have h0 : Pr[fun x => Struck x.1 x.2.1 x.2.2 ∨ HWin x.1 x.2.1 x.2.2 | detExp Q adv] ≤
-        Pr[fun x => outputChecks x.1 x.2.1 x.2.2.checks ∨ HWin x.1 x.2.1 x.2.2 | detExp Q adv] +
-        Pr[fun x => J3.guessOrRepeat x.1 x.2.2.checks | detExp Q adv] := by
-      refine (probEvent_mono fun x _ hx => ?_).trans (probEvent_or_le _ _ _)
-      rcases hx with hs | hh
-      · exact ((struck_split _ _ _).1 hs).imp_left Or.inl
-      · exact .inl (.inr hh)
-    refine h0.trans ((add_le_add le_rfl hguess).trans (le_of_eq ?_))
-    rw [probEvent_eq_ev_ind, ← add_assoc, ← expectedValue_add]
-  exact hsplit.trans (add_le_add
-    (hcore.trans (add_le_add le_rfl (earlyMean_le_explicit adv Q hQ D (fun e => e.A adv))))
-    ((halfBad_surcharge_le_penv hQ hD).trans (add_le_add (halfCost_mean_le_explicit adv Q D) le_rfl)))
+  unfold surcharge
+  refine add_le_add ?_ ?_
+  · by_cases h1 : HalfBad a
+    · rw [if_pos h1, if_pos (halfBad_mono h h1)]
+    · rw [if_neg h1]; exact bot_le
+  · by_cases h1 : RootBad a
+    · rw [if_pos h1, if_pos (rootBad_mono h h1)]
+    · rw [if_neg h1]; exact bot_le
 
-/-- The real game satisfies `PricedRates` with `gs = fr 1 (2^256)`, `rp = mRep`,
-`pr = basePrice` (`baseGuess + repCost`), and `h = survivalHazard = max cE Ycov - (fr 1 (2^256) + mRep)`. -/
-theorem real_pricedRates (adv : Adversary Sizes69) (N : ℕ) :
-    PricedRates adv N (fr 1 (2 ^ 256)) mRep basePrice survivalHazard where
-  gs_ne_top := fr256_ne_top
-  rp_ne_top := mRep_ne_top
-  pr_seen := fun _ _ _ _ q hs => basePrice_seen hs q
-  pr_guess := fun _ _ _ q hk hc => guessProb_add_repCost_le hk hc q
-  pr_ne_top := basePrice_ne_top
-  h_ne_top := fun w raw z _ => survivalHazard_ne_top w raw z.base z.early
-  table_priced := fun w raw z _ =>
-    real_tablePriced w raw (by rw [repFloor_add_survivalHazard]; exact le_max_left _ _)
-  hq_tag := fun w raw z _ => by change _ ≤ repFloor + _; rw [repFloor_add_survivalHazard]; exact le_max_right _ _
+theorem surcharge_eq (a : List GoodDigest) : surcharge a = 1 / 2 * ind (HalfBad a) + ind (RootBad a) := by
+  classical
+  unfold surcharge ind; split_ifs <;> simp
 
-/-- Non-triviality witness for `real_pricedRates`: on every tape, both the total per-step
-rate `(1/2^256 + mRep) + h` and the survival hazard `h` are strictly below `1`, and the 1-query
-survival + repeat mean is strictly below `1` (in sharp contrast to `real_det_survival_vacuous`). -/
-theorem real_pricedRates_nontrivial (adv : Adversary Sizes69) (N : ℕ) :
-    (∀ w raw b e, (fr 1 (2 ^ 256) + mRep) + survivalHazard w raw b e < 1 ∧ survivalHazard w raw b e < 1) ∧
-    (mean adv N fun w raw z =>
-      fr 1 (2 ^ 256) * ((1 : ℕ) : ℝ≥0∞) + (1 - (1 - survivalHazard w raw z.base z.early) ^ 1)) +
-      ((1 : ℕ) : ℝ≥0∞) * mRep < 1 := by
-  refine ⟨fun w raw b e => ⟨?_, survivalHazard_lt_one w raw b e⟩, ?_⟩
-  · change repFloor + _ < 1
-    rw [repFloor_add_survivalHazard]; exact outputHazard_lt_one w raw b e
-  · rw [← mean_add_const]
-    have hbound : ∀ w raw b e,
-        fr 1 (2 ^ 256) * ((1 : ℕ) : ℝ≥0∞) + (1 - (1 - survivalHazard w raw b e) ^ 1) +
-            ((1 : ℕ) : ℝ≥0∞) * mRep ≤
-          max cE (ofQ Match2769.acc) := by
-      intro w raw b e
-      rw [Nat.cast_one, mul_one, one_mul, pow_one,
-        ENNReal.sub_sub_cancel ENNReal.one_ne_top (survivalHazard_lt_one w raw b e).le]
-      have hsum : fr 1 (2 ^ 256) + survivalHazard w raw b e + mRep = outputHazard w raw b e := by
-        rw [add_right_comm]; exact repFloor_add_survivalHazard w raw b e
-      rw [hsum]
-      unfold outputHazard
-      refine max_le_max le_rfl ?_
-      let env : PEnv := ⟨w, raw, fun _ => 0, fun _ => 0, fun _ => 0⟩
-      have hY := S2769.Cen.Ycov_le (isKey_penv env) (b ++ e)
-      have hcov : cov env.P covL (b ++ e) ≤ 1 := SpikeJ.ev_le_const _ fun _ => ind_le_one _
-      exact hY.trans (mul_le_of_le_one_right (by simp) hcov)
-    have hlt : max cE (ofQ Match2769.acc) < 1 := by
-      refine max_lt cE_lt_one ?_
-      have hacc : Match2769.acc < 1 := by decide +kernel
-      change ENNReal.ofReal ((Match2769.acc : ℚ) : ℝ) < 1
-      rw [← ENNReal.ofReal_one]
-      exact (ENNReal.ofReal_lt_ofReal_iff (by norm_num)).2 (by exact_mod_cast hacc)
-    refine lt_of_le_of_lt ?_ hlt
-    unfold mean
-    exact SpikeJ.ev_le_const _ fun w => SpikeJ.ev_le_const _ fun raw =>
-      SpikeJ.ev_le_const _ fun z => hbound w raw z.base z.early
+/-- **Signed digests against `tape`**, for any event that only grows with the signed digests. -/
+theorem signed_le_tape {P : Prm Salt GoodDigest} (B : List GoodDigest → Prop) (hB : ∀ a b, (∀ y ∈ a, y ∈ b) → B a → B b)
+    (A : Adv Salt Message GoodDigest) (Q : Nat) :
+    Pr[fun c => B c.sd | R97.detGame P A Q S2795.LIFETIME] ≤ Pr[B | tape P] + Pr[fun c => EARLY_CAPM < c.early.length | R97.detGame P A Q S2795.LIFETIME] := by
+  have hJ := detGame_eq_blind P A Q S2795.LIFETIME EARLY_CAPM
+  have hPr : ∀ q : Core Salt Message GoodDigest → Prop, Pr[q | R97.detGame P A Q S2795.LIFETIME] =
+      expectedValue (sampleList P.dist S2795.LIFETIME) fun b => expectedValue (sampleList P.dist EARLY_CAPM) fun e =>
+        expectedValue (run P A Q S2795.LIFETIME (initSt b e)) fun s => ind (q s.core) := fun q => by
+    rw [probEvent_eq_ev_ind, ev_congr_S hJ]
+    simp only [expectedValue_bind, expectedValue_pure]
+  rw [hPr, hPr, probEvent_eq_ev_ind, tape, ← ev_cat P S2795.LIFETIME EARLY_CAPM, ← expectedValue_add]
+  refine expectedValue_mono_of_support fun b hb => ?_
+  rw [← expectedValue_add]
+  refine expectedValue_mono_of_support fun e he => ?_
+  have hbl : b.length = S2795.LIFETIME := sampleList_length_of_mem _ _ b hb
+  have hel : e.length = EARLY_CAPM := sampleList_length_of_mem _ _ e he
+  rw [← ev_const (run P A Q S2795.LIFETIME (initSt b e)) (ind (B (b ++ e))), ← expectedValue_add]
+  refine expectedValue_mono_of_support fun s hs => ?_
+  by_cases h1 : B s.core.sd
+  · by_cases hK : EARLY_CAPM < s.core.early.length
+    · rw [ind_of hK]; exact (ind_le_one _).trans le_add_self
+    · obtain ⟨_, hI⟩ := run_inv P b e A Q S2795.LIFETIME (initSt b e) (inv_init b e S2795.LIFETIME hbl.ge) s hs
+      refine le_trans (le_of_eq ?_) le_self_add
+      rw [ind_of h1, ind_of (hB _ _ (fun g hg => ?_) h1)]
+      rcases hI.core.hsd g hg with hbp | ⟨k, x, m, hek, _⟩
+      · refine List.mem_append_left _ ?_
+        rw [← hI.hbase]; exact List.mem_append_left _ (List.mem_reverse.mpr hbp)
+      · refine List.mem_append_right _ (List.mem_of_getElem? (hI.hval k x m g hek ?_))
+        have hk : k < s.core.early.length := (List.getElem?_eq_some_iff.1 hek).1
+        rw [hel]; exact lt_of_lt_of_le hk (Nat.le_of_not_lt hK)
+  · rw [ind_of_not h1]; exact bot_le
+
+/-- Too many early digests. -/
+theorem early_tail {S : Finset HTPos} {P : Prm Salt GoodDigest} (hP : IsKey S P) (A : Adv Salt Message GoodDigest) {Q : Nat} (hQ : Q ≤ 2 ^ 127) :
+    Pr[fun c => EARLY_CAPM < c.early.length | R97.detGame P A Q S2795.LIFETIME] ≤ ofQ (1 / 2 ^ 367) := by
+  obtain ⟨hFM, hqt, -, hQq⟩ := ShrincsGolfCandidate.S2769.DetFMSalt.detFMHyp_salt P hP.line hP.r0 A Q S2795.LIFETIME hQ
+  refine (ShrincsGolfCandidate.S2769.DetFMSalt.tail_cap_le_salt hFM hqt hQq).trans ?_
+  unfold ofQ; apply ENNReal.ofReal_le_ofReal; push_cast; exact exp_neg255_le
+
+/-- **Expected surcharge at the end of the digest game.** -/
+theorem surcharge_game {S : Finset HTPos} {P : Prm Salt GoodDigest} (hP : IsKey S P) (A : Adv Salt Message GoodDigest) {Q : Nat} (hQ : Q ≤ 2 ^ 127) :
+    expectedValue (R97.detGame P A Q S2795.LIFETIME) (fun c => surcharge c.sd) ≤ Pr[HalfBad | tape P] / 2 + Pr[RootBad | tape P] + ofQ (1 / 2 ^ 366) := by
+  simp only [surcharge_eq]
+  rw [expectedValue_add, ev_const_mul, ← probEvent_eq_ev_ind, ← probEvent_eq_ev_ind]
+  have h1 := (signed_le_tape HalfBad (fun _ _ => halfBad_mono) A Q).trans (add_le_add (le_refl (Pr[HalfBad | tape P])) (early_tail hP A hQ))
+  have h2 := (signed_le_tape RootBad (fun _ _ => rootBad_mono) A Q).trans (add_le_add (le_refl (Pr[RootBad | tape P])) (early_tail hP A hQ))
+  have h3 : (ofQ (1 / 2 ^ 366) : ℝ≥0∞) = ofQ (1 / 2 ^ 367) + ofQ (1 / 2 ^ 367) := by rw [← ofQ_add (by positivity) (by positivity)]; congr 1; decide +kernel
+  have h4 : (1 / 2 : ℝ≥0∞) ≤ 1 := by rw [one_div]; exact ENNReal.inv_le_one.2 (by norm_num)
+  calc _ ≤ 1 / 2 * (Pr[HalfBad | tape P] + ofQ (1 / 2 ^ 367)) + (Pr[RootBad | tape P] + ofQ (1 / 2 ^ 367)) := by gcongr
+    _ = Pr[HalfBad | tape P] / 2 + Pr[RootBad | tape P] + (1 / 2 * ofQ (1 / 2 ^ 367) + ofQ (1 / 2 ^ 367)) := by
+      generalize ofQ (1 / 2 ^ 367) = x; simp only [div_eq_mul_inv, one_mul]; ring
+    _ ≤ _ := by rw [h3]; exact add_le_add le_rfl (add_le_add (mul_le_of_le_one_left' h4) le_rfl)
+
+/-- **Surcharge of `Q` calls**: `Q * halfCost`, and `2^-366` for too many early digests. -/
+theorem surcharge_total {S : Finset HTPos} {P : Prm Salt GoodDigest} (hP : IsKey S P) (A : Adv Salt Message GoodDigest) {Q : Nat} (hQ : Q ≤ 2 ^ 127) :
+    Q * (cE * expectedValue (R97.detGame P A Q ShrincsGolf.LIFETIME) (fun c => surcharge c.sd)) ≤ Q * halfCost P + ofQ (1 / 2 ^ 366) := by
+  obtain ⟨-, -, -, -, n5, n6, -⟩ := numbers
+  have hc : (Q : ℝ≥0∞) * cE ≤ 1 := by
+    have h1 : ofQ 1 = 1 := by unfold ofQ; simp
+    rw [← ofQ_nat Q, ← h1]; unfold cE; rw [← ofQ_mul (by positivity)]
+    refine ofQ_mono (le_trans ?_ n6)
+    rw [mul_comm]; exact mul_le_mul_of_nonneg_left (by exact_mod_cast hQ) n5
+  calc _ ≤ Q * (cE * (Pr[HalfBad | tape P] / 2 + Pr[RootBad | tape P] + ofQ (1 / 2 ^ 366))) := by gcongr; exact surcharge_game hP A hQ
+    _ = Q * halfCost P + Q * cE * ofQ (1 / 2 ^ 366) := by unfold halfCost; ring
+    _ ≤ _ := add_le_add le_rfl (mul_le_of_le_one_left' hc)
 
 end ShrincsGolfCandidate.J4

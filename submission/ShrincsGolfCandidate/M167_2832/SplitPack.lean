@@ -1,4 +1,10 @@
-import Mathlib.Tactic
+import Mathlib.Algebra.Ring.GeomSum
+import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.IntervalCases
 
 /-! # Packed lists of naturals: slots of `W` bits (`SplitPack.lean`) -/
 

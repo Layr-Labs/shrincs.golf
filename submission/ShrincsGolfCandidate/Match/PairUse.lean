@@ -7,13 +7,6 @@ open Finset BigOperators
 
 namespace ShrincsGolfCandidate.Match.Pair
 
-/-- Table for `2 ^ b` residues. -/
-def tab : ℕ → List ℕ
-  | 2 => tab2 | 3 => tab3 | 4 => tab4 | 5 => tab5 | _ => []
-
-/-- Number of packed thresholds for a residue space of size `c`. -/
-def thresholds (c : ℕ) : ℕ := cond (Nat.beq c 32) 160 80
-
 theorem tab_len : (tab 2).length = 41 ∧ (tab 3).length = 61 ∧ (tab 4).length = 91 := by decide +kernel
 
 section

@@ -17,9 +17,14 @@ def At : Tr → Nat → Nat → Nat → Nat → Nat → Prop
 def Fits : Tr → Nat → Prop
   | .tip _, _ => True
   | .join _ _ l r, k => 0 < k ∧ Fits l (k - 1) ∧ Fits r (k - 1)
+/-- At a join both child endpoints are inputs. A folded HT tip ignores those arguments. -/
+def JoinAt : Tr → Nat → Nat → Nat → Nat → Prop
+  | .tip _, _, _, _, _ => False
+  | .join _ _ l r, k, i, j, x => (j = k ∧ x = i) ∨ JoinAt l (k - 1) (2 * i) j x ∨ JoinAt r (k - 1) (2 * i + 1) j x
+
 /-- Calls of the tree below `(k, i)` do not collide. -/
 def AskInjAt (c : Ctx) (t : Tr) (k i : Nat) : Prop := ∀ j j' i1 i' n n' a a' b b', At t k i j i1 n → At t k i j' i' n' →
-  c.ask j i1 n a b = c.ask j' i' n' a' b' → j = j' ∧ i1 = i' ∧ n = n' ∧ a = a' ∧ b = b'
+  c.ask j i1 n a b = c.ask j' i' n' a' b' → j = j' ∧ i1 = i' ∧ n = n' ∧ (JoinAt t k i j i1 → a = a' ∧ b = b')
 
 /-- Nodes lie below their root. -/
 theorem At.anc : ∀ {t : Tr} {k i j i' n : Nat}, Fits t k → At t k i j i' n → j ≤ k ∧ i' / 2 ^ (k - j) = i
@@ -42,7 +47,7 @@ theorem At.anc : ∀ {t : Tr} {k i j i' n : Nat}, Fits t k → At t k i j i' n �
 /-- Child of `v` on the way to the node `(j, i')`, `d` levels down. -/
 def dnAt : VT → Nat → Nat → VT
   | v, 0, _ => v
-  | .up _ l r, d + 1, i' => dnAt (if i' / 2 ^ d % 2 = 1 then r else l) d i'
+  | .up _ l r _, d + 1, i' => dnAt (if i' / 2 ^ d % 2 = 1 then r else l) d i'
   | v, _ + 1, _ => v
 
 section
@@ -129,9 +134,13 @@ theorem Fit.at : ∀ {t : Tr} {k i : Nat} {L : Lt}, Fit h c t k i L → ∀ q �
   | .join .., _, _, .tip _, e, _, _ => e.elim
 
 theorem AskInjAt.left {c : Ctx} {b n : Nat} {l r : Tr} {k i : Nat} (e : AskInjAt c (.join b n l r) k i) : AskInjAt c l (k - 1) (2 * i) :=
-  fun _ _ _ _ _ _ _ _ _ _ h1 h2 => e _ _ _ _ _ _ _ _ _ _ (.inr (.inl h1)) (.inr (.inl h2))
+  fun _ _ _ _ _ _ _ _ _ _ h1 h2 he => by
+    obtain ⟨hj, hi, hn, hp⟩ := e _ _ _ _ _ _ _ _ _ _ (.inr (.inl h1)) (.inr (.inl h2)) he
+    exact ⟨hj, hi, hn, fun g => hp (.inr (.inl g))⟩
 theorem AskInjAt.right {c : Ctx} {b n : Nat} {l r : Tr} {k i : Nat} (e : AskInjAt c (.join b n l r) k i) : AskInjAt c r (k - 1) (2 * i + 1) :=
-  fun _ _ _ _ _ _ _ _ _ _ h1 h2 => e _ _ _ _ _ _ _ _ _ _ (.inr (.inr h1)) (.inr (.inr h2))
+  fun _ _ _ _ _ _ _ _ _ _ h1 h2 he => by
+    obtain ⟨hj, hi, hn, hp⟩ := e _ _ _ _ _ _ _ _ _ _ (.inr (.inr h1)) (.inr (.inr h2)) he
+    exact ⟨hj, hi, hn, fun g => hp (.inr (.inr g))⟩
 
 /-- Calls below the two children differ. -/
 theorem kids_disjoint {b n : Nat} {l r : Tr} {k i : Nat} (hi : AskInjAt c (.join b n l r) k i) (hf : Fits (.join b n l r) k) {La Lb : Lt}
@@ -149,7 +158,7 @@ theorem Fit.nodup : ∀ {t : Tr} {k i : Nat} {L : Lt}, AskInjAt c t k i → Fits
   | .join .., k, i, .join .., hi, hf, e => by
     refine List.nodup_append'.2 ⟨e.1.map_on fun p _ p' _ e' => ?_, List.nodup_append'.2 ⟨e.2.2.2.1.nodup hi.left hf.2.1, e.2.2.2.2.nodup hi.right hf.2.2,
       kids_disjoint h c hi hf e.2.2.2.1 e.2.2.2.2⟩, ?_⟩
-    · exact Prod.ext_iff.2 (hi _ _ _ _ _ _ _ _ _ _ (.inl ⟨rfl, rfl, rfl⟩) (.inl ⟨rfl, rfl, rfl⟩) e').2.2.2
+    · exact Prod.ext_iff.2 ((hi _ _ _ _ _ _ _ _ _ _ (.inl ⟨rfl, rfl, rfl⟩) (.inl ⟨rfl, rfl, rfl⟩) e').2.2.2 (.inl ⟨rfl, rfl⟩))
     · intro q q1 q2
       obtain ⟨p, _, rfl⟩ := List.mem_map.1 q1
       have h0 := hf.1
@@ -168,9 +177,9 @@ theorem Fit.nodup : ∀ {t : Tr} {k i : Nat} {L : Lt}, AskInjAt c t k i → Fits
 /-- Only one examined input of a chosen node has the chosen value: the one it is made of. -/
 theorem Alone.twin : ∀ {t : Tr} {k i : Nat} {L : Lt} {v : VT}, AskInjAt c t k i → Fits t k → Fit h c t k i L → Alone h c t k i L v →
     ∀ {j i' n n' : Nat} {a a' b b' : Node}, At t k i j i' n → At t k i j i' n' → c.ask j i' n a b ∈ L.qs c k i → c.ask j i' n' a' b' ∈ L.qs c k i →
-      merkleNodeOf (h (c.ask j i' n a b)) = (dnAt v (k - j) i').val → merkleNodeOf (h (c.ask j i' n' a' b')) = (dnAt v (k - j) i').val →
-      n = n' ∧ a = a' ∧ b = b'
-  | .tip r, k, i, .tip l, .low v n0, hi, _, hL, e, j, i', n, n', a, a', b, b', g, g', q, q', w, w' => by
+      (finishAt h c j i' (c.ask j i' n a b)).1 = (dnAt v (k - j) i').val → (finishAt h c j i' (c.ask j i' n' a' b')).1 = (dnAt v (k - j) i').val →
+      n = n' ∧ c.ask j i' n a b = c.ask j i' n' a' b'
+  | .tip r, k, i, .tip l, .low v n0 _, hi, _, hL, e, j, i', n, n', a, a', b, b', g, g', q, q', w, w' => by
     have g0 := g
     obtain ⟨rfl, rfl, _⟩ := g
     obtain ⟨m, hm, e1⟩ := List.mem_map.1 q
@@ -181,17 +190,18 @@ theorem Alone.twin : ∀ {t : Tr} {k i : Nat} {L : Lt} {v : VT}, AskInjAt c t k 
     have u := e.2.2.2 m hm w
     have u' := e.2.2.2 m' hm' w'
     subst u u'
-    obtain ⟨_, _, rfl, rfl, rfl⟩ := hi _ _ _ _ _ _ _ _ _ _ ⟨rfl, rfl, hL.2.2 _ hm⟩ g0 e1
-    obtain ⟨_, _, rfl, rfl, rfl⟩ := hi _ _ _ _ _ _ _ _ _ _ ⟨rfl, rfl, hL.2.2 _ hm⟩ g' e1'
-    exact ⟨rfl, rfl, rfl⟩
-  | .join b0 n0 tl tr, k, i, .join J La Lb, .up v x y, hi, hf, hL, e, j, i', n, n', a, a', b, b', g, g', q, q', w, w' => by
+    obtain ⟨_, _, rfl, _⟩ := hi _ _ _ _ _ _ _ _ _ _ ⟨rfl, rfl, hL.2.2 _ hm⟩ g0 e1
+    obtain ⟨_, _, rfl, _⟩ := hi _ _ _ _ _ _ _ _ _ _ ⟨rfl, rfl, hL.2.2 _ hm⟩ g' e1'
+    exact ⟨rfl, e1.symm.trans e1'⟩
+  | .join b0 n0 tl tr, k, i, .join J La Lb, .up v x y _, hi, hf, hL, e, j, i', n, n', a, a', b, b', g, g', q, q', w, w' => by
     have h0 := hf.1
     -- a call at node `(j, i')` lies in the part of the log where that node is
     have inJ : ∀ {n a b}, At (.join b0 n0 tl tr) k i k i n → c.ask k i n a b ∈ (Lt.join J La Lb).qs c k i → n = 0 ∧ (a, b) ∈ J := by
       intro n a b g q
       rcases List.mem_append.1 q with q | q
       · obtain ⟨p, hp, e⟩ := List.mem_map.1 q
-        obtain ⟨_, _, rfl, rfl, rfl⟩ := hi _ _ _ _ _ _ _ _ _ _ (.inl ⟨rfl, rfl, rfl⟩) g e
+        obtain ⟨_, _, rfl, hpair⟩ := hi _ _ _ _ _ _ _ _ _ _ (.inl ⟨rfl, rfl, rfl⟩) g e
+        obtain ⟨rfl, rfl⟩ := hpair (.inl ⟨rfl, rfl⟩)
         exact ⟨rfl, hp⟩
       · exfalso
         rcases List.mem_append.1 q with q | q
@@ -212,7 +222,8 @@ theorem Alone.twin : ∀ {t : Tr} {k i : Nat} {L : Lt} {v : VT}, AskInjAt c t k 
       rw [Nat.sub_self] at w w'
       have u := e.2.2.2.1 _ m w
       have u' := e.2.2.2.1 _ m' w'
-      exact ⟨rfl, Prod.ext_iff.1 (u.trans u'.symm)⟩
+      obtain ⟨rfl, rfl⟩ := Prod.ext_iff.1 (u.trans u'.symm)
+      exact ⟨rfl, rfl⟩
     · have hjk : j < k := lt_of_le_of_ne (g.anc hf).1 hj
       have hd : k - j = (k - 1 - j) + 1 := by omega
       have up : ∀ {n}, At (.join b0 n0 tl tr) k i j i' n → At tl (k - 1) (2 * i) j i' n ∨ At tr (k - 1) (2 * i + 1) j i' n := fun g => g.resolve_left fun g => hj g.1
@@ -247,50 +258,51 @@ theorem Alone.twin : ∀ {t : Tr} {k i : Nat} {L : Lt} {v : VT}, AskInjAt c t k 
 /-! ### The search, for every hash -/
 
 /-- Log of the search and its result. -/
-theorem search2_log (b n : Nat) (tl tr : Tr) (k : Nat) : ∃ La Lb : Lt,
+theorem search2_log (plain : Plain c) (b n : Nat) (tl tr : Tr) (k : Nat) : ∃ La Lb : Lt,
     (asked h (searchM c (.join b n tl tr) k)).Perm (La.qs c (k - 1) 0 ++ Lb.qs c (k - 1) 1) ∧ Fit h c tl (k - 1) 0 La ∧ Fit h c tr (k - 1) 1 Lb ∧
     ∀ p, evalWithAnswerFn h (searchM c (.join b n tl tr) k) = some p → agree b p.1.val p.2.val = true ∧ Alone h c tl (k - 1) 0 La p.1 ∧ Alone h c tr (k - 1) 1 Lb p.2 := by
-  obtain ⟨La, Lb, h1, h2, h3⟩ := search2_spec h c b n tl tr k
+  obtain ⟨La, Lb, h1, h2, h3⟩ := search2_spec h c plain b n tl tr k
   refine ⟨La, Lb, h1, ?_, ?_, h2⟩ <;> rcases h3 with ⟨rfl, rfl, ⟨_, i1⟩, ⟨_, i2⟩, _⟩ | ⟨rfl, rfl, _⟩
   exacts [fit_Lz h c i1, fit_Lx h c _ _ _, fit_Lz h c i2, fit_Lx h c _ _ _]
 
 /-- **The returned tree matches and verifies.** -/
-theorem search2M_good (t : Tr) (k : Nat) (p : VT × VT) (e : evalWithAnswerFn h (searchM c t k) = some p) : PairGood h c t k p := by
+theorem search2M_good (t : Tr) (k : Nat) (p : VT × VT) (e : evalWithAnswerFn h (searchM c t k) = some p)
+    (plain : Plain c := by intro k i a; rfl) : PairGood h c t k p := by
   cases t with
   | tip r => cases e
   | join b n tl tr =>
-    obtain ⟨_, _, _, _, _, h2⟩ := search2_log h c b n tl tr k
+    obtain ⟨_, _, _, _, _, h2⟩ := search2_log h c plain b n tl tr k
     obtain ⟨a1, a2, a3⟩ := h2 p e
     exact ⟨a1, a2.good, a3.good⟩
 
 /-- **Hard cap**, for every hash. -/
-theorem search2_calls (t : Tr) (k : Nat) : (asked h (searchM c t k)).length ≤ t.hard := by
+theorem search2_calls (plain : Plain c) (t : Tr) (k : Nat) : (asked h (searchM c t k)).length ≤ t.hard := by
   cases t with
   | tip r => exact Nat.zero_le _
   | join b n tl tr =>
-    obtain ⟨_, _, h1, f1, f2, _⟩ := search2_log h c b n tl tr k
+    obtain ⟨_, _, h1, f1, f2, _⟩ := search2_log h c plain b n tl tr k
     rw [h1.length_eq, List.length_append, Lt.length_qs, Lt.length_qs]
     exact add_le_add f1.sz f2.sz
 
 /-- **No input twice.** -/
-theorem search2_nodup (t : Tr) (k : Nat) (hc : AskInjAt c t k 0) (ht : Fits t k) : (asked h (searchM c t k)).Nodup := by
+theorem search2_nodup (plain : Plain c) (t : Tr) (k : Nat) (hc : AskInjAt c t k 0) (ht : Fits t k) : (asked h (searchM c t k)).Nodup := by
   cases t with
   | tip r => exact List.nodup_nil
   | join b n tl tr =>
-    obtain ⟨_, _, h1, f1, f2, _⟩ := search2_log h c b n tl tr k
+    obtain ⟨_, _, h1, f1, f2, _⟩ := search2_log h c plain b n tl tr k
     exact h1.nodup_iff.2 (List.nodup_append'.2 ⟨f1.nodup _ _ hc.left ht.2.1, f2.nodup _ _ hc.right ht.2.2, kids_disjoint h c hc ht f1 f2⟩)
 
 /-- **A chosen node has no examined twin.** Node `(j, i)` is chosen below `p.2` if `i` has its top bit set, else below `p.1`. -/
-theorem search2_twin (t : Tr) (k : Nat) (hc : AskInjAt c t k 0) (ht : Fits t k) (p : VT × VT) (e : evalWithAnswerFn h (searchM c t k) = some p)
+theorem search2_twin (plain : Plain c) (t : Tr) (k : Nat) (hc : AskInjAt c t k 0) (ht : Fits t k) (p : VT × VT) (e : evalWithAnswerFn h (searchM c t k) = some p)
     (j i n n' : Nat) (a a' b b' : Node) (hj : j < k) (hn : At t k 0 j i n) (hn' : At t k 0 j i n')
     (h1 : c.ask j i n a b ∈ asked h (searchM c t k)) (h2 : c.ask j i n' a' b' ∈ asked h (searchM c t k))
     (e1 : merkleNodeOf (h (c.ask j i n a b)) = (dnAt (if i / 2 ^ (k - 1 - j) % 2 = 1 then p.2 else p.1) (k - 1 - j) i).val)
     (e2 : merkleNodeOf (h (c.ask j i n' a' b')) = (dnAt (if i / 2 ^ (k - 1 - j) % 2 = 1 then p.2 else p.1) (k - 1 - j) i).val) :
-    n = n' ∧ a = a' ∧ b = b' := by
+    n = n' ∧ c.ask j i n a b = c.ask j i n' a' b' := by
   cases t with
   | tip r => cases e
   | join b0 n0 tl tr =>
-    obtain ⟨La, Lb, q, f1, f2, g⟩ := search2_log h c b0 n0 tl tr k
+    obtain ⟨La, Lb, q, f1, f2, g⟩ := search2_log h c plain b0 n0 tl tr k
     obtain ⟨_, g1, g2⟩ := g p e
     have down : ∀ {n a b}, At (.join b0 n0 tl tr) k 0 j i n → c.ask j i n a b ∈ asked h (searchM c (.join b0 n0 tl tr) k) →
         (At tl (k - 1) 0 j i n ∧ c.ask j i n a b ∈ La.qs c (k - 1) 0) ∨ (At tr (k - 1) 1 j i n ∧ c.ask j i n a b ∈ Lb.qs c (k - 1) 1) := by
@@ -302,13 +314,15 @@ theorem search2_twin (t : Tr) (k : Nat) (hc : AskInjAt c t k 0) (ht : Fits t k) 
       · obtain ⟨j1, i1, n1, a1, b1, g1, e'⟩ := f2.at _ _ _ m
         obtain ⟨rfl, rfl, rfl, _⟩ := hc _ _ _ _ _ _ _ _ _ _ g (.inr (.inr g1)) e'
         exact .inr ⟨g1, m⟩
+    have v1 := (congrArg Prod.fst (finish_plain h c plain j i (c.ask j i n a b))).trans e1
+    have v2 := (congrArg Prod.fst (finish_plain h c plain j i (c.ask j i n' a' b'))).trans e2
     rcases down hn h1 with ⟨t1, q1⟩ | ⟨t1, q1⟩ <;> rcases down hn' h2 with ⟨t2, q2⟩ | ⟨t2, q2⟩
-    · rw [if_neg (by rw [(t1.anc ht.2.1).2]; omega)] at e1 e2
-      exact Alone.twin h c hc.left ht.2.1 f1 g1 t1 t2 q1 q2 e1 e2
+    · rw [if_neg (by rw [(t1.anc ht.2.1).2]; omega)] at v1 v2
+      exact Alone.twin h c hc.left ht.2.1 f1 g1 t1 t2 q1 q2 v1 v2
     · have := (t1.anc ht.2.1).2; have := (t2.anc ht.2.2).2; omega
     · have := (t1.anc ht.2.2).2; have := (t2.anc ht.2.1).2; omega
-    · rw [if_pos (by rw [(t1.anc ht.2.2).2])] at e1 e2
-      exact Alone.twin h c hc.right ht.2.2 f2 g2 t1 t2 q1 q2 e1 e2
+    · rw [if_pos (by rw [(t1.anc ht.2.2).2])] at v1 v2
+      exact Alone.twin h c hc.right ht.2.2 f2 g2 t1 t2 q1 q2 v1 v2
 
 end
 end ShrincsGolfCandidate.S2769.Signer

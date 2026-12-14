@@ -1,5 +1,5 @@
 import ShrincsGolfCandidate.Match.SparseProof
-import ShrincsGolfCandidate.Match.SkelCorrHt
+import ShrincsGolfCandidate.S2795.RedCircuitEval
 
 /-! # The table produced by the top tree and the node returned at every height -/
 
@@ -12,8 +12,63 @@ open ShrincsGolfCandidate.S2769.Fold (foldA)
 
 variable (h : Hash)
 
+open ShrincsGolfCandidate.S2795.Scheme (seqM)
+
+/-! ### Leaves -/
+
+theorem hchain_add (l tree lf c : Nat) : ∀ a st b x, evalWithAnswerFn h (htChainM l tree lf c st (a + b) x) =
+    evalWithAnswerFn h (htChainM l tree lf c (st + a) b (evalWithAnswerFn h (htChainM l tree lf c st a x)))
+  | 0, st, b, x => by simp [htChainM]
+  | a + 1, st, b, x => by
+    rw [show a + 1 + b = (a + b) + 1 by omega, htChainM, htChainM, evalWithAnswerFn_bind, evalWithAnswerFn_bind, hchain_add l tree lf c a (st + 1) b,
+      show st + 1 + a = st + (a + 1) by omega]
+
+theorem foldchain_add (l tree lf c : Nat) (es : List Node) : ∀ a st b x, evalWithAnswerFn h (Scheme.Fold.foldChainM l tree lf c es st (a + b) x) =
+    evalWithAnswerFn h (Scheme.Fold.foldChainM l tree lf c es (st + a) b (evalWithAnswerFn h (Scheme.Fold.foldChainM l tree lf c es st a x)))
+  | 0, st, b, x => by simp [Scheme.Fold.foldChainM]
+  | a + 1, st, b, x => by
+    rw [show a + 1 + b = (a + b) + 1 by omega, Scheme.Fold.foldChainM, Scheme.Fold.foldChainM, evalWithAnswerFn_bind, evalWithAnswerFn_bind,
+      foldchain_add l tree lf c es a (st + 1) b, show st + 1 + a = st + (a + 1) by omega]
+
+theorem foldA_seven : ∀ l, foldA l + 3 = htL l
+  | 0 | 1 | 2 | _ + 3 => rfl
+
+/-- The 3 absorbing chains, as a sequence that starts at `foldA l`. -/
+theorem eval_seq7 {α : Type} (f : Nat → OracleComp HashSpec α) (n a : Nat) : evalWithAnswerFn h (seqM f n a) = (List.range n).map fun j => evalWithAnswerFn h (f (a + j)) := by
+  rw [S2795.Scheme.eval_seqM, List.range'_eq_map_range, List.map_map]; rfl
+
+def coef (seed : BitVec 128) (l tree g : Nat) : List Nat := evalWithAnswerFn h (coefsM seed l tree g)
+/-- Ordinary chain `c` of leaf `lf` after `st` steps. -/
+def lowV (seed : BitVec 128) (l tree lf c st : Nat) : Node := evalWithAnswerFn h (htChainM l tree lf c 0 st (startOf (coef h seed l tree (lf / 12)) lf c))
+def lowEs (seed : BitVec 128) (l tree lf : Nat) : List Node := (List.range (foldA l)).map fun c => lowV h seed l tree lf c (htW l - 1)
+/-- Chain `c` of leaf `lf` after `st` steps. -/
+def cval (seed : BitVec 128) (l tree lf c st : Nat) : Node :=
+  if c < foldA l then lowV h seed l tree lf c st
+  else evalWithAnswerFn h (Scheme.Fold.foldChainM l tree lf c (lowEs h seed l tree lf) 0 st (startOf (coef h seed l tree (lf / 12)) lf c))
+def opened (seed : BitVec 128) (l tree : Nat) (ds : List Nat) (lf : Nat) : List Node := (List.range (htL l)).map fun c => cval h seed l tree lf c (htW l - 1 - ds.getD c 0)
+
+theorem low_end (seed : BitVec 128) (l tree lf c : Nat) {d : Nat} (hc : c < foldA l) (hd : d ≤ htW l - 1) :
+    evalWithAnswerFn h (htChainM l tree lf c (htW l - 1 - d) d (cval h seed l tree lf c (htW l - 1 - d))) = cval h seed l tree lf c (htW l - 1) := by
+  have e := hchain_add h l tree lf c (htW l - 1 - d) 0 d (startOf (coef h seed l tree (lf / 12)) lf c)
+  rw [Nat.sub_add_cancel hd, Nat.zero_add] at e
+  rw [cval, cval, if_pos hc, if_pos hc]
+  exact e.symm
+theorem high_end (seed : BitVec 128) (l tree lf c : Nat) {d : Nat} (hc : foldA l ≤ c) (hd : d ≤ htW l - 1) :
+    evalWithAnswerFn h (Scheme.Fold.foldChainM l tree lf c (lowEs h seed l tree lf) (htW l - 1 - d) d (cval h seed l tree lf c (htW l - 1 - d))) =
+      cval h seed l tree lf c (htW l - 1) := by
+  have e := foldchain_add h l tree lf c (lowEs h seed l tree lf) (htW l - 1 - d) 0 d (startOf (coef h seed l tree (lf / 12)) lf c)
+  rw [Nat.sub_add_cancel hd, Nat.zero_add] at e
+  rw [cval, cval, if_neg (Nat.not_lt.2 hc), if_neg (Nat.not_lt.2 hc)]
+  exact e.symm
+
+theorem lowEs_eq (seed : BitVec 128) (l tree lf : Nat) : ((List.range (foldA l)).map fun c => cval h seed l tree lf c (htW l - 1)) = lowEs h seed l tree lf :=
+  List.map_congr_left fun c hc => by rw [cval, if_pos (List.mem_range.1 hc)]
+
+theorem groups_flatten : ∀ l < 4, ((List.range (nGrps l)).map fun g => (List.range (grpLeaves l g)).map fun j => 12 * g + j).flatten = List.range (htN l) := by
+  decide +kernel
+
 attribute [local irreducible] htChainM Scheme.Fold.foldChainM coefsM searchM htTreeM htShape startOf
-  Scheme.Fold.leafFinM Sparse.treeM Sparse.leavesM Sparse.leafM Sparse.saveM Sparse.openM
+  Sparse.treeM Sparse.leavesM Sparse.leafM Sparse.saveM Sparse.openM
   evalWithAnswerFn
 
 def marks (f : Nat → Node) : List Node := [f 0, f 8, f 16, f 24, f 32, f 40, f 42]
@@ -96,7 +151,7 @@ theorem eval_leaf_slots (seed : BitVec 128) (lf : Nat) :
     rw [eval_save h (Sparse.high lf (foldA 3 + i) (lowEs h seed 3 0 lf))]
     simp only [f, marks, cval, if_neg (show ¬foldA 3 + i < foldA 3 by omega), x]
   rw [Sparse.leafM, evalWithAnswerFn_bind, eval_seqM_range, lo, es, evalWithAnswerFn_bind, eval_seq7, hi]
-  simp only [evalWithAnswerFn_bind, evalWithAnswerFn_pure, List.map_append, List.map_map]
+  simp only [evalWithAnswerFn_pure, List.map_append, List.map_map]
   rw [slots3, ← foldA_seven 3, List.range_add, List.map_append, List.map_map]
   rfl
 
@@ -116,7 +171,7 @@ theorem eval_cache3 (seed : BitVec 128) :
 
 theorem eval_sparse_tree (seed : BitVec 128) :
     evalWithAnswerFn h (Sparse.treeM searchM seed) =
-      (evalWithAnswerFn h (htTreeM seed 3 0 none []), cache3 h seed) := by
+      (evalWithAnswerFn h (htTreeM seed 3 0), cache3 h seed) := by
   apply Prod.ext
   · exact (evalWithAnswerFn_map h Prod.fst (Sparse.treeM searchM seed)).symm.trans
       (congrArg (evalWithAnswerFn h) (Sparse.erase_tree seed))

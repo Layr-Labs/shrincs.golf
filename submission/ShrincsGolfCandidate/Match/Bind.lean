@@ -117,8 +117,8 @@ def topM (p : HTPos) (sg : ParsedSig) (pkSum authTop l : Nat) (nd : Node) : Orac
 
 /-- Second half of `verifyLayerM`, from the word `ds` and the sibling leaf `a0`. -/
 def restM (p : HTPos) (sg : ParsedSig) (pkSum authTop l : Nat) (ds : List Nat) (a0 : Node) : OracleComp HashSpec (Option ((Node × Node) × PublicKey)) :=
-  Fold.foldLeafM l (htTree l p.nat) (p.leafAt l) ds (fun c => sg.chainLike (1 + htChainOff l + c)) >>= fun la =>
-  hQuery (wireHN l (htTree l p.nat) (leafIdx l (p.leafAt l) / 2) (shallow l (p.leafAt l)) (sg.non l) (order (leafIdx l (p.leafAt l)) la a0).1
+  Fold.foldLeafM l (htTree l p.nat) (p.leafAt l) (sg.non l) ds (fun c => sg.chainLike (1 + htChainOff l + c)) >>= fun la =>
+  hQuery (wireHN l (htTree l p.nat) (leafIdx l (p.leafAt l) / 2) (shallow l (p.leafAt l)) 0 (order (leafIdx l (p.leafAt l)) la a0).1
     (order (leafIdx l (p.leafAt l)) la a0).2) >>= fun ans =>
   climbM (fun k i => wireHN l (htTree l p.nat) i k 0) (fun k => sibAt p sg (laySlot p l + (k - shallow l (p.leafAt l) - 1))) (lvls l (p.leafAt l))
     (shallow l (p.leafAt l) + 1) (leafIdx l (p.leafAt l) / 2) (merkleNodeOf ans) >>= topM p sg pkSum authTop l
@@ -128,7 +128,20 @@ theorem verifyLayerM_eq (p : HTPos) (sg : ParsedSig) (pkSum authTop l : Nat) (ms
       | none => pure none
       | some (ds, c) => if ¬ FoldOK l ds then pure none else match auth0Join l (sg.carried l) c with
         | none => pure none
-        | some a0 => restM p sg pkSum authTop l ds a0) := rfl
+        | some a0 => restM p sg pkSum authTop l ds a0) := by
+  unfold verifyLayerM
+  apply congrArg (fun f : BitVec 256 → OracleComp HashSpec (Option ((Node × Node) × PublicKey)) =>
+    hQuery (wireHWots l (htTree l p.nat) (p.leafAt l)
+      (if h : l < 4 then sg.ctr ⟨l,h⟩ else 0) msg.1 msg.2) >>= f)
+  funext a
+  cases decodeHWots l a with
+  | none => rfl
+  | some v =>
+    rcases v with ⟨ds,c⟩
+    dsimp only
+    split
+    · rfl
+    · cases auth0Join l (sg.carried l) c <;> rfl
 
 theorem totRow_all : ∀ l < 4, N_HTX l = S2795.Scheme.Counts.totRow (htW l) (htV l) (htLeft l) (htRight l) := by decide +kernel
 

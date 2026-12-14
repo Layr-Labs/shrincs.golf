@@ -1,118 +1,122 @@
 import ShrincsGolfCandidate.Match.RedPkGCalls
-import ShrincsGolfCandidate.Match.RedPlantUp2
+import ShrincsGolfCandidate.Match.RedPlantTree2
 
-/-!
-# Calls of a search below a leaf of layers 1 to 3 (`UnsentGame.lean`)
-
-`RedPkGCalls.lean` for `callsOf`: two runs with other values below the nonce nodes differ only in the calls at nonce nodes.
--/
-
+/-! The detached oracle serves physical memo entries. Only the message
+offer uses the carry permutation, including on repeated reads. -/
 namespace ShrincsGolfCandidate.S2769.Red.PkG
+open ShrincsGolf OracleComp
+open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
+open ShrincsGolfCandidate.S2795.Wire
+open ShrincsGolfCandidate.S2795.Red (decodeBy_spec)
 
-open ShrincsGolf OracleComp OracleSpec
-open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Red
-open ShrincsGolfCandidate.S2769.Red.Unsent4 (ask_node node_ne_msg)
-open ShrincsGolfCandidate.S2795.Scheme (hQuery)
+theorem tag_node (c : NodeCall) : queryTag c.q = TAG_CIRCUIT :=
+  Unsent4.tag (PkACD.node_inside c)
 
-section
-variable {ask : Nat → Nat → Nat → Node → Node → Query} {lv lv' : Nat → Nat → Node × Node} {T : Nat → Nat → Nat → Prop} {J : Nat → Nat → Prop}
+theorem tag_guard (a : GuardRead) : queryTag a.q = TAG_CIRCUIT := by
+  rw [a.physical,PkACD.queryTag_siteQuery]
 
-theorem last_like (A : Judge) {k : Nat} (hJ : J k 0) : ∀ ps j, Like (NodeRel ask lv lv' T J) (lastM ⟨ask, lv⟩ A k j ps) (lastM ⟨ask, lv'⟩ A k j ps)
-  | [], _ => .pure _
-  | p :: ps, j => by
-    unfold lastM
-    refine (Like.hash (.inr ⟨k, 0, _, _, hJ, rfl, rfl⟩)).bind fun a => ?_
-    split_ifs
-    exacts [.pure _, .pure _, last_like A hJ ps _]
+theorem tag_wots (w : WotsLeaf) (c : Nat) (a b : Node) : queryTag (wotsQuery w c a b) = TAG_H_WOTS :=
+  queryTag_wireHWots _ _ _ _ _ _
 
-theorem try_like (A : Judge) {b : Nat} {tl tr : Tr} {k : Nat} (hJ : J k 0) (hl : Cover T J tl (k - 1) 0) (hr : Cover T J tr (k - 1) 1)
-    {rest rest' : Nat → Half → OracleComp HashSpec (Option (VT × VT))} (h : ∀ j H, Like (NodeRel ask lv lv' T J) (rest j H) (rest' j H)) :
-    ∀ n j H, Like (NodeRel ask lv lv' T J) (tryM ⟨ask, lv⟩ A rest b tl tr k n j H) (tryM ⟨ask, lv'⟩ A rest' b tl tr k n j H)
-  | 0, _, _ => .pure _
-  | n + 1, j, H => by
-    unfold tryM
-    refine (fill_like b (next_like tl _ _ hl) (next_like tr _ _ hr) _ _).bind fun x => ?_
-    split
-    · exact h _ _
-    · refine (Like.hash (.inr ⟨k, 0, _, _, hJ, rfl, rfl⟩)).bind fun a => ?_
-      split_ifs
-      exacts [.pure _, .pure _, try_like A hJ hl hr h n _ _]
+theorem msg_frame {f : WotsLeaf} {c : Nat} {lt rt : Node} {q : Query}
+    (h4 : wotsFrame q = some (f, c, lt, rt)) {v : CircuitVals} {g : TimeN → BitVec 256}
+    (hm : q ∈ callsOf v g f.sub) : q = msgQ f lt rt := by
+  have e : wotsQuery f c lt rt = q := (decodeBy_spec h4).2
+  rcases callsOf_ok hm with hi | ⟨w,a,b,_,rfl⟩
+  · have ht := Unsent4.tag hi
+    rw [← e,tag_wots] at ht
+    exact absurd ht (by decide)
+  · have h5 := (wotsFrame_wotsQuery w (c := 0) (by decide) a b).symm.trans h4
+    cases h5; rfl
 
-theorem full_like (A : Judge) (t : Tr) {k : Nat} (hJ : J k 0) (hc : CoverTop T J t k) :
-    Like (NodeRel ask lv lv' T J) (fullU ⟨ask, lv⟩ A t k) (fullU ⟨ask, lv'⟩ A t k) := by
-  cases t with
-  | tip r => exact .pure _
-  | join b n tl tr =>
-    refine try_like A hJ hc.1 hc.2 (fun j H => ?_) n _ _
-    unfold restU
-    split_ifs
-    swap
-    · exact .pure _
-    exact (batch_like tl _ _ hc.1 _).bind fun L => (batch_like tr _ _ hc.2 _).bind fun R => last_like A hJ _ _
+theorem read_exists {w : Plant} {t : STree} {q : Query} {v : Prop} {x : BitVec 256}
+    (h : openRead w t q v = some x) :
+    ∃ i, (callsOf w.vals (w.sr t) t)[i]? = some q ∧ stream (w.sr t) i = x := by
+  simp only [openRead,Plant.readAt] at h
+  split_ifs at h with hv hm
+  exact ⟨_,List.getElem?_idxOf hm,Option.some.inj h⟩
 
-theorem cover_mono {T' : Nat → Nat → Nat → Prop} {J' : Nat → Nat → Prop} (hT : ∀ k i n, T k i n → T' k i n) (hJ : ∀ k i, J k i → J' k i) :
-    ∀ (t : Tr) (k i : Nat), Cover T J t k i → Cover T' J' t k i
-  | .tip _, _, _, h => fun n hn => hT _ _ _ (h n hn)
-  | .join _ _ l r, _, _, h => ⟨hJ _ _ h.1, cover_mono hT hJ l _ _ h.2.1, cover_mono hT hJ r _ _ h.2.2⟩
-theorem coverTop_mono {T' : Nat → Nat → Nat → Prop} {J' : Nat → Nat → Prop} (hT : ∀ k i n, T k i n → T' k i n) (hJ : ∀ k i, J k i → J' k i) (t : Tr) (k : Nat)
-    (h : CoverTop T J t k) : CoverTop T' J' t k := by
-  cases t with
-  | tip _ => trivial
-  | join _ _ l r => exact ⟨cover_mono hT hJ l _ _ h.1, cover_mono hT hJ r _ _ h.2⟩
-end
+theorem masked {w : Plant} {t : STree} {q : Query} {v : Prop}
+    (hm : q ∈ callsOf w.vals (w.sr t) t) (h : openRead w t q v = none) : ¬ v := by
+  intro hv
+  rw [openRead,if_pos hv,Plant.readAt,if_pos hm] at h
+  cases h
 
-theorem hasNode_lt {t : STree} {k i : Nat} (h : t.HasNode k i) : k < t.height := by cases t <;> exact h.1
+variable {w : Plant} {pa : PrfTab} (hpa : pa ∈ support (prfGiven w)) (pm : MsgTab)
+  (raw : CtrTab) (base : Hash) {sd : List GoodDigest} {sw : Words} {q : Query}
+local notation "tab" => w.tab pa pm raw
+local notation "oracle" => planted w.key tab base
 
-/-- The calls of a search below `w`, for two sets of values. -/
-theorem callsU_like (ok : List Nat → Bool) (v v' : CircuitVals) (f : Nat → BitVec 256) (w : WotsLeaf) :
-    List.Forall₂ (NodeRel (ctxU w (ctxOf v w.sub)).ask (ctxOf v w.sub).lv (ctxOf v' w.sub).lv (Tip w.sub) fun k i => w.sub.HasNode k i ∨ k = w.sub.height)
-      (callsU ok v f w) (callsU ok v' f w) := by
-  have e : ctxU w (ctxOf v' w.sub) = ⟨(ctxU w (ctxOf v w.sub)).ask, (ctxOf v' w.sub).lv⟩ := by
-    unfold ctxU; rw [ctxOf_ask v, ctxOf_ask v']
-  have := (full_like (ask := (ctxU w (ctxOf v w.sub)).ask) (lv := (ctxOf v w.sub).lv) (lv' := (ctxOf v' w.sub).lv) (T := Tip w.sub)
-    (J := fun k i => w.sub.HasNode k i ∨ k = w.sub.height) (accU ok w.l.val 0) w.sub.shape (k := w.sub.height) (.inr rfl)
-    (coverTop_mono (fun _ _ _ h => h) (fun _ _ h => .inl h) _ _ (tree_cover w.sub)) f 0).2
-  unfold callsU; rw [e]; exact this
+include hpa
 
-/-- **A call whose low values agree is made at the same time**, in any tree. -/
-theorem callsOf_same {v v' : CircuitVals} {f : TimeN → BitVec 256} {c : NodeCall} (hc : c.Ok)
-    (hl : ∀ u, c.t.inputs c.k c.i = some u → labelNode v u.1 = labelNode v' u.1 ∧ labelNode v u.2 = labelNode v' u.2) {j : Nat}
-    (h : (callsOf v f c.t)[j]? = some c.q) : (callsOf v' f c.t)[j]? = some c.q := by
-  rcases hu : c.t.up with _ | w
-  · rw [callsOf_none hu] at h ⊢; exact srchCalls_same hc hl h
-  rw [callsOf_some hu] at h ⊢
-  have ht := up_some hu
-  obtain ⟨hj, e⟩ := List.getElem?_eq_some_iff.1 h
-  have hall := callsU_like (skipOK w.l.val) v v' (stream f) w
-  have hj' := lt_of_lt_of_eq hj hall.length_eq
-  have hr := List.Forall₂.get hall hj hj'
-  simp only [List.get_eq_getElem] at hr
-  rw [List.getElem?_eq_getElem hj']
-  rw [e] at hr
-  rcases hr with ⟨k, i, n, ⟨h1, h2, u, h3, h4⟩, e, e'⟩ | ⟨k, i, x, y, h1, e, e'⟩
-  · rw [ask_node h1] at e e'
-    have := PkACD.nodeCall_inj (d := ⟨w.sub, k, i, n, ((ctxOf v w.sub).lv k i).1, ((ctxOf v w.sub).lv k i).2⟩) hc ⟨h1, h2, fun a => by
-      change w.sub.inputs k i = none at a; rw [h3] at a; cases a⟩ e
-    have ek : c.k = k := congrArg NodeCall.k this
-    have ei : c.i = i := congrArg NodeCall.i this
-    obtain ⟨l1, l2⟩ := hl u (by rw [ek, ei, ← ht]; exact h3)
-    rw [e', e, h4, h4, l1, l2]
-  · rw [e', e]
+theorem read_circuit {t : STree} {v : Prop} {x : BitVec 256}
+    (ht : queryTag q = TAG_CIRCUIT) (h : openRead w t q v = some x) : oracle q = x := by
+  obtain ⟨i,hi,rfl⟩ := read_exists h
+  have hj : (callsOf (tab).vals ((tab).sr t) t)[i]? = some q := by
+    rw [Plant.tab_vals hpa]; exact hi
+  have e := PlantU.planted_srch w.key tab base hj
+  cases hu : t.up with
+  | none => exact e.1 hu
+  | some f => rw [e.2 f hu,Unsent4.enc_eq ht]; rfl
 
-/-- A message call is made at the same time for all values. -/
-theorem msg_same {v v' : CircuitVals} {f : TimeN → BitVec 256} {w : WotsLeaf} (h0 : w.l.val ≠ 0) {a b : Node} {j : Nat}
-    (h : (callsOf v f w.sub)[j]? = some (msgQ w a b)) : (callsOf v' f w.sub)[j]? = some (msgQ w a b) := by
-  rw [callsOf_some (up_sub h0)] at h ⊢
-  obtain ⟨hj, e⟩ := List.getElem?_eq_some_iff.1 h
-  have hall := callsU_like (skipOK w.l.val) v v' (stream f) w
-  have hj' := lt_of_lt_of_eq hj hall.length_eq
-  have hr := List.Forall₂.get hall hj hj'
-  simp only [List.get_eq_getElem] at hr
-  rw [List.getElem?_eq_getElem hj']
-  rw [e] at hr
-  rcases hr with ⟨k, i, n, ⟨h1, h2, u, h3, h4⟩, e, e'⟩ | ⟨k, i, x, y, h1, e, e'⟩
-  · rw [ask_node h1] at e
-    exact absurd e.symm (node_ne_msg ⟨w.sub, k, i, n, _, _⟩ w a b)
-  · rw [e', e]
+theorem read_offer {f : WotsLeaf} {c : Nat} {lt rt : Node} {x : BitVec 256} {v : Prop}
+    (hf : wotsFrame q = some (f,c,lt,rt))
+    (h : (openRead w f.sub q v).map (shiftAns f.l (parentCarry w.vals w.sr f)) = some x) :
+    oracle q = x := by
+  obtain ⟨y,hy,rfl⟩ := Option.map_eq_some_iff.mp h
+  obtain ⟨i,hi,rfl⟩ := read_exists hy
+  have eq := msg_frame hf (List.mem_of_getElem? hi)
+  have hj : (callsOf (tab).vals ((tab).sr f.sub) f.sub)[i]? = some q := by
+    rw [Plant.tab_vals hpa]; exact hi
+  rw [(PlantU.planted_srch w.key tab base hj).2 f (sub_up f),encOffer,
+    if_pos (show ∃ a b, q = msgQ f a b from ⟨_,_,eq⟩),Plant.tab_vals hpa]
+  rfl
+
+/-- Every open detached answer equals the planted answer. -/
+theorem open_ans {a : BitVec 256} (h : openAns w raw sd sw q = some a) : oracle q = a := by
+  have hv := Plant.tab_vals hpa pm raw
+  unfold openAns at h
+  rcases h1 : frame q with _ | ⟨s,xs⟩
+  swap
+  · rw [h1] at h
+    dsimp only at h
+    split_ifs at h with hc
+    obtain ⟨⟨_,hvir,hse⟩,eq⟩ := decodeBy_spec h1
+    have e := PlantU.site w.key tab base s hvir hse
+    rw [hv] at e
+    rw [← eq]; dsimp only; rw [hc.1]
+    exact e.trans (Option.some.inj h)
+  rw [h1] at h; dsimp only at h
+  rcases h2 : nodeFrame q with _ | c
+  swap
+  · rw [h2] at h
+    have ht : queryTag q = TAG_CIRCUIT := by rw [← (decodeBy_spec h2).2]; exact tag_node c
+    exact read_circuit hpa pm raw base ht h
+  rw [h2] at h; dsimp only at h
+  rcases h3 : rootFrame q with _ | p
+  swap
+  · rw [h3] at h; dsimp only at h
+    split_ifs at h with hc
+    refine (PlantU.planted_key w.key tab base (k := .root) ?_).trans (Option.some.inj h)
+    rw [keyLoc,hv,← (decodeBy_spec h3).2,hc]; rfl
+  rw [h3] at h; dsimp only at h
+  rcases h4 : wotsFrame q with _ | ⟨f,c,lt,rt⟩
+  swap
+  · rw [h4] at h
+    exact read_offer hpa pm raw base h4 h
+  rw [h4] at h; dsimp only at h
+  rcases h5 : rootRepFrame q with _ | ⟨j,x⟩
+  swap
+  · rw [h5] at h; dsimp only at h
+    split_ifs at h with hc
+    refine (PlantU.planted_key w.key tab base (k := .rootRep j) ?_).trans (Option.some.inj h)
+    rw [← (decodeBy_spec h5).2]; dsimp only; rw [hc]; rfl
+  rw [h5] at h; dsimp only at h
+  cases h6 : guardFrame q with
+  | none => rw [h6] at h; cases h
+  | some g =>
+    rw [h6] at h
+    have ht : queryTag q = TAG_CIRCUIT := by rw [← (decodeBy_spec h6).2]; exact tag_guard g
+    exact read_circuit hpa pm raw base ht h
 
 end ShrincsGolfCandidate.S2769.Red.PkG

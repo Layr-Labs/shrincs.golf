@@ -9,5 +9,22 @@ set_option maxHeartbeats 4000000
 clit WXa := wL 0 1024 1434 1024
 theorem WXa_eq : WXa = wL 0 1024 1434 1024 := by decide +kernel
 clit tX15 := exJ 8 B560 PI R01 WXa 15
-theorem tX15_eq : exJ 8 B560 PI R01 (wL 0 1024 1434 1024) 15 = tX15 := by rw [← WXa_eq]; exact eqL_eq e3_eq _ _ (by decide +kernel)
+-- Check each outer row in a fresh kernel reduction.
+private theorem rows_eq {f : ℕ → List (List (List ℕ))} {xs : T4} (len : xs.length = 8)
+    (h : ∀ i < 8, e3 (f i) (get [] xs i) = true) : tab 8 f = xs := by
+  rw [tab, mp_eq]
+  apply List.ext_getElem (by simp [len])
+  intro i hi hj
+  have he := e3_eq _ _ (h i (by simpa [len] using hj))
+  rw [get_eq] at he
+  simpa [hj, List.getElem_range] using he
+
+set_option maxHeartbeats 16000000 in
+theorem tX15_eq : exJ 8 B560 PI R01 (wL 0 1024 1434 1024) 15 = tX15 := by
+  rw [← WXa_eq]
+  unfold exJ
+  rw [fL_eq, fL_eq, fL3_eq, fL3_eq, f4_eq]
+  refine rows_eq (by decide +kernel) ?_
+  intro i hi
+  interval_cases i <;> decide +kernel
 end P512G

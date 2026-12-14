@@ -375,3 +375,10 @@ theorem winBillJ8_of_windows : J8.WinBillJ8 (capOf windows) := by
   · exact row_facts Match92.O.cert rfl numericO
 
 end ShrincsGolfCandidate.J9.Salt92
+
+namespace ShrincsGolfCandidate.J9
+
+theorem winBillJ9 : J8.WinBillJ8 (capOf Salt92.windows) :=
+  Salt92.winBillJ8_of_windows
+
+end ShrincsGolfCandidate.J9

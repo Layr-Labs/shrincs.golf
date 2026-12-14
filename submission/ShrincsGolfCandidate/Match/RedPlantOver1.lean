@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.RedPlantUp
+import ShrincsGolfCandidate.Match.NumPrime
 import ShrincsGolfCandidate.S2795.RedOverLaw
 
 /-! # `PlantOver.lean`, part 1 (`RedPlantOver1.lean`) -/
@@ -22,12 +23,12 @@ open ShrincsGolfCandidate.S2795.Budgets (extend tableDraw)
 open scoped ENNReal
 
 inductive PrfCall where
-  | guard (pos : PosN) (owner : Fin 512) (pair : Fin 2)
+  | guard (pos : PosN) (j : Fin D_CALLS)
   | ht (l : Fin 4) (tree : TreeN l.val) (g : Fin (nGrps l.val)) (c : Fin (grpCalls l.val g.val))
   deriving DecidableEq
 
 def prfQuery (sk : BitVec 128) : PrfCall → Query
-  | .guard pos owner pair => wireBgsPrf pos.val 14 owner.val pair.val sk
+  | .guard pos j => wireBgsPrf pos.val 14 0 j.val sk
   | .ht l tree g c => wirePrfHt l.val tree.val g.val c.val sk
 
 noncomputable def prfAny : Query → Option (BitVec 128 × PrfCall) := decodeBy (fun _ => True) fun a => prfQuery a.1 a.2
@@ -45,9 +46,34 @@ def startNode (co : CoefTab) (c : ChainSeed) : Node := startOf (List.ofFn fun j 
 
 theorem pF_pos : 0 < P_F := by decide
 
+abbrev GuardDraws := PosN → Fin D_CALLS → BitVec 256
+
+def GuardSeed.idx (g : GuardSeed) := 4 * g.owner.val + g.leaf.val
+
+theorem GuardSeed.idx_lt (g : GuardSeed) : g.idx < 2048 := by
+  unfold idx
+  omega
+
+/-- All starts at a position come from the same 63 answers, even on a retry. -/
+def guardStart (a : GuardDraws) (g : GuardSeed) : BitVec 128 :=
+  ((seedRow 2048 (seedDiffs (List.ofFn (a g.pos)))).getD g.idx 0).setWidth 128
+
+theorem guardStart_eq (a : GuardDraws) (g : GuardSeed) :
+    guardStart a g = BitVec.ofNat 128
+      (Newton.series g.idx 0 (seedDiffs (List.ofFn (a g.pos)))).val := by
+  rw [guardStart, List.getD_eq_getElem?_getD,
+    Newton.seed_at _ _ _ g.idx_lt (Newton.seed_range _), Option.getD_some]
+  simp [S2795.seedNode]
+
+theorem guardStart_row (a : GuardDraws) (g : GuardSeed) :
+    (seedRow 2048 (seedDiffs (List.ofFn (a g.pos)))).getD g.idx 0 =
+      seedNode (guardStart a g) := by
+  rw [List.getD_eq_getElem?_getD, Newton.seed_at _ _ _ g.idx_lt (Newton.seed_range _),
+    Option.getD_some, guardStart_eq]
+
 /-- Guard starts and coefficients from all PRF answers. -/
 def prfPlant (pa : PrfCall → BitVec 256) : (GuardSeed → BitVec 128) × CoefTab :=
-  (fun g => (pa (.guard g.pos g.owner ⟨g.leaf.val / 2, by omega⟩)).extractLsb' (128 * (g.leaf.val % 2)) 128,
+  (guardStart fun p j => pa (.guard p j),
    fun g j => ⟨(coefsOf (grpCoefs g.1.val g.2.2.val) (joinAns (List.ofFn fun c => pa (.ht g.1 g.2.1 g.2.2 c)))).getD j.val 0 % P_F, Nat.mod_lt _ pF_pos⟩)
 
 def valsOf (x : (GuardSeed → BitVec 128) × CoefTab) (av : Site → BitVec 256) : CircuitVals := ⟨x.1, startNode x.2, av⟩
@@ -63,22 +89,13 @@ inductive HKey where
   | rootRep (j : Fin 2)
   /-- Unused: no layer sends a counter. -/
   | wots (w : WotsLeaf) (c : CtrN)
-  /-- The fold answer of a doubled leaf (none when no layer is doubled). -/
-  | mid (m : MidN)
-
 abbrev HTab : Type := HKey → BitVec 256
 
 def HTab.vals (t : HTab) : CircuitVals := valsOf (prfPlant fun c => t (.prf c)) fun s => t (.site s)
 
 def HTab.sr (t : HTab) : SrchTab := fun x i => t (.srch x i)
 
-def HTab.mid (t : HTab) : MidN → BitVec 256 := fun m => t (.mid m)
-
-/-- Where the answer of site `s` is asked: the second call on a doubled leaf, else its canonical query. -/
-def HTab.siteQ (t : HTab) : Site → Query
-  | .htLeaf l tree lf => if h : DBL l.val = true then Scheme.Fold.wireLeaf2 l.val tree.val lf.val (t (.mid ⟨⟨l, h⟩, tree, lf⟩))
-      else canonicalQuery t.vals (.htLeaf l tree lf)
-  | s => canonicalQuery t.vals s
+def HTab.siteQ (t : HTab) (s : Site) : Query := canonicalQuery t.vals s
 
 /-- Counter answers of leaf `w`, for carry 0. Kept for files outside `Red*`; the plant no longer asks them. -/
 def HTab.raw (t : HTab) (w : WotsLeaf) (c : Nat) : BitVec 256 := t (.wots w (ctrN c))
@@ -89,32 +106,44 @@ def Reads (l : Nat) (f : Nat → BitVec 256) (c : Nat) : Prop := c < htMaxCtr l 
 def searchRaw (l : Nat) (f : Nat → BitVec 256) : Option (Nat × List Nat) := searchV (decodeHWotsTarget l 0) (skipOK l) f (htMaxCtr l) 0 SKIP_K
 
 /-- The pair that leaf `w` signs; `none` if the search below failed. -/
-noncomputable def msgPair (sr : SrchTab) (w : WotsLeaf) : Option (Node × Node) := topA (sr w.sub) w.sub
+noncomputable def msgPair (v : CircuitVals) (sr : SrchTab) (w : WotsLeaf) : Option (Node × Node) := topA v (sr w.sub) w.sub
 
 def topTree : STree := .ht 3 ⟨0, by decide⟩
 
 /-- Children of the public root. Keygen hashes two zero nodes if the search fails. -/
-noncomputable def rootPair (sr : SrchTab) : Node × Node := (topPair (sr topTree) topTree).getD (0, 0)
+noncomputable def rootPair (v : CircuitVals) (sr : SrchTab) : Node × Node := (topPair v (sr topTree) topTree).getD (0, 0)
 
 open Classical in
 noncomputable def keyLoc (sk : SecretKey) (t : HTab) : HKey → Option Query
   | .prf c => some (prfQuery (skSeedOf sk) c)
   | .msg m => some (wirePrfMsg (skPrfOf sk) m)
-  | .site s => if s.virtual then none else some (t.siteQ s)
+  | .site s => if s.virtual || s.inSearch then none else some (t.siteQ s)
   | .srch x i => (callsOf t.vals (t.sr x) x)[i.val]?
-  | .root => some (rootQuery (rootPair t.sr).1 (rootPair t.sr).2)
+  | .root => some (rootQuery (rootPair t.vals t.sr).1 (rootPair t.vals t.sr).2)
   | .rootRep j => some (rootRepQuery j (if j = 0 then t .root else t (.rootRep 0)))
   | .wots _ _ => none
-  | .mid m => some (canonicalQuery t.vals m.site)
+
+/-- Reserve a disjoint interval for each layer, in signing order.
+The entire parent interval precedes every message offer of its child. -/
+def STree.stage : STree → Nat
+  | .ht l _ => 3 - l.val
+  | .fts _ => 4
 
 def keyRk : HKey → Nat
   | .prf _ | .msg _ => 0
   | .site s => 2 * labelDepth (.inr s) + 2
-  | .srch _ i => 5000 + i.val
-  | .root => 5000 + TIMES
-  | .rootRep j => 5001 + TIMES + j.val
-  | .wots _ c => 5003 + TIMES + c.val
-  | .mid m => 2 * labelDepth (.inr m.site) + 1
+  | .srch t i => 5000 + t.stage * TIMES + i.val
+  | .root => 5000 + 5 * TIMES
+  | .rootRep j => 5001 + 5 * TIMES + j.val
+  | .wots _ c => 5003 + 5 * TIMES + c.val
+
+
+theorem parent_before (w : WotsLeaf) (i j : TimeN) :
+    keyRk (.srch (.ht w.l w.tree) i) < keyRk (.srch w.sub j) := by
+  have hl := w.l.isLt
+  have hi := i.isLt
+  unfold WotsLeaf.sub
+  split <;> simp only [keyRk, STree.stage] <;> unfold TIMES at * <;> omega
 
 /-- A separate answer for each of the three planted keys. -/
 structure RootTab where
@@ -128,17 +157,18 @@ def HTab.rt (t : HTab) : RootTab := ⟨t .root, fun j => t (.rootRep j)⟩
 
 structure Plant where
   key : SecretKey
-  gs : GuardSeed → BitVec 128
+  draws : GuardDraws
   co : CoefTab
   av : Site → BitVec 256
   sr : SrchTab
   rt : RootTab
-  /-- Fold answers of the doubled leaves. -/
-  mid : MidN → BitVec 256
 
-noncomputable def Plant.pk (w : Plant) : PublicKey := pkRootOf (rootPair w.sr) (w.rt.rep 1)
+def Plant.gs (w : Plant) : GuardSeed → BitVec 128 := guardStart w.draws
 
 def Plant.vals (w : Plant) : CircuitVals := valsOf (w.gs, w.co) w.av
+
+noncomputable def Plant.pk (w : Plant) : PublicKey :=
+  pkRootOf (rootPair w.vals w.sr) (w.rt.rep 1)
 
 abbrev PrfTab : Type := PrfCall → BitVec 256
 
@@ -154,10 +184,10 @@ def CWords.words (W : CWords) : WotsLeaf → Option (List Nat) := fun w => (W w)
 def rawOf (raw : CtrTab) (f : WotsLeaf) (c : Nat) : BitVec 256 := raw f (ctrN c)
 
 /-- Counter 0, and the word that the search in the tree below found (layer 0: the few-time top). -/
-noncomputable def wordsOf (sr : SrchTab) (_raw : CtrTab) : CWords := fun f =>
-  (wordU (skipOK f.l.val) (stream (sr f.sub)) f).map fun ds => (0, ds)
+noncomputable def wordsOf (v : CircuitVals) (sr : SrchTab) (_raw : CtrTab) : CWords := fun f =>
+  (wordU (skipOK f.l.val) v (stream (sr f.sub)) f).map fun ds => (0, ds)
 
-instance : Nonempty Plant := ⟨⟨0, fun _ => 0, fun _ _ => ⟨0, pF_pos⟩, fun _ => 0, fun _ _ => 0, default, fun _ => 0⟩⟩
+instance : Nonempty Plant := ⟨⟨0, fun _ _ => 0, fun _ _ => ⟨0, pF_pos⟩, fun _ => 0, fun _ _ => 0, default⟩⟩
 
 noncomputable instance : SampleableType MsgTab := have : Finite Message := finite_bitVec256; have := finite_bitVec256; finSampler _
 
@@ -169,6 +199,5 @@ def Plant.tab (w : Plant) (pa : PrfTab) (pm : MsgTab) (raw : CtrTab) : HTab
   | .root => w.rt.first
   | .rootRep j => w.rt.rep j
   | .wots f c => raw f c
-  | .mid m => w.mid m
 
 end ShrincsGolfCandidate.S2769.Red

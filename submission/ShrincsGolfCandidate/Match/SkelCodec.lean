@@ -185,7 +185,7 @@ abbrev Sig := Bytes S_BYTES
 structure ParsedSig where
   r : MRVal
   ctr : Fin 4 → Nat
-  /-- Nonces of the lowest tree node on the path: layers 0 to 3, few-time top. -/
+  /-- One nonce per active HT leaf and one for the active round-0 quarter. -/
   nonce : Fin 5 → Nat
   authTopRem : Nat
   auth0Rem : Fin 4 → Nat
@@ -203,15 +203,16 @@ def ParsedSig.non (p : ParsedSig) (t : Nat) : Nat := if h : t < 5 then p.nonce �
 
 def Encodable (p : ParsedSig) : Prop :=
   (∀ l : Fin 4, p.ctr l < htMaxCtr l.val) ∧ (∀ t : Fin 5, p.nonce t < mNonce t.val) ∧ p.authTopRem < AUTH_TOP_HI * 2 ^ 80 ∧
-  (∀ l : Fin 4, p.auth0Rem l < htAuth0HiRadix l.val * 2 ^ 104) ∧ InStep1 p.guard ∧ (∀ i, InChain (p.chains i)) ∧ ∀ j, p.hi j < HI_A
+  (∀ l : Fin 4, p.auth0Rem l < htAuth0HiRadix l.val * 2 ^ AUTH0_LO) ∧ InStep1 p.guard ∧ (∀ i, InChain (p.chains i)) ∧ ∀ j, p.hi j < HI_A
 
 /-! ### Path nodes on the wire -/
 
 /-- Nodes on the path of leaf `lf` of layer `l`, its sibling leaf included. -/
 def pathLen (l lf : Nat) : Nat := htHeight l - shallow l lf
-/-- Matched bits of path node `j` (from the bottom): none for the sibling of a nonce node (`j = 1`). -/
-def layBits (l lf j : Nat) : Nat := if j ≤ 1 then 0 else mBit l (pathLen l lf - j)
-/-- The same at height `k` of the few-time top (`k = 0` matches `mBitTip 4 = 7` bits). -/
+/-- Leaf siblings use a carry. The leaf-pair sibling uses the last match width even on a shallow path. -/
+def layBits (l lf j : Nat) : Nat :=
+  if j = 0 then 0 else mBit l (if j = 1 then htHeight l - 1 else pathLen l lf - j)
+/-- The same at height `k` of the few-time top (`k = 0` matches `mBitTip 4 = 8` bits). -/
 def ftsBits (uLog k : Nat) : Nat := if k = 0 then mBitTip 4 else mBit 4 (uLog - k)
 /-- Path nodes in the stream: the few-time top, then the layers without the sibling leaf; layer 3 also without its top node. -/
 def layLen (p : HTPos) (l : Nat) : Nat := pathLen l (p.leafAt l) - 1 - (if l = 3 then 1 else 0)
@@ -225,6 +226,19 @@ def slotOff (p : HTPos) (j : Nat) : Nat := (((slotBits p).take j).map fun b => 1
 
 /-- Few-time paths send 449, 565 or 681 bits. -/
 theorem fts_sent : ∀ u ∈ [(4, 449), (5, 565), (6, 681)], ((List.range u.1).map fun k => 120 - ftsBits u.1 k).sum = u.2 := by decide
+
+/-- The suffix of the route affects only the two shallow flags. -/
+theorem stream_route (p : HTPos) :
+    (slotBits p).length = N_MERKLE ∧ slotOff p N_MERKLE = STREAM_BITS := by
+  have h0 : shallow 0 p.lf0.val = 0 := if_neg (Nat.not_le.mpr p.lf0.isLt)
+  have h2 : shallow 2 p.lf2.val = 0 := if_neg (Nat.not_le.mpr p.lf2.isLt)
+  have flags (l x : Nat) : shallow l x = 0 ∨ shallow l x = 1 := by
+    unfold shallow; split <;> simp
+  unfold slotOff slotBits layLen layBits pathLen HTPos.uLog HTPos.sh
+  simp only [show List.range 4 = [0,1,2,3] from rfl, List.flatMap_cons, List.flatMap_nil,
+    HTPos.leafAt, h0, h2]
+  rcases flags 1 p.lf1.val with h1 | h1 <;> rcases flags 3 p.lf3.val with h3 | h3 <;>
+    rw [h1, h3] <;> decide +kernel
 
 /-- The path node in slot `j`, whose sibling on the path is `cur`. -/
 def sibAt (p : HTPos) (sg : ParsedSig) (j : Nat) (cur : Node) : Node :=
@@ -377,8 +391,8 @@ def auth0Join (l rem carry : Nat) : Option Node :=
 
 def smallDigits (p : ParsedSig) : List Nat :=
   [p.ctr 0, p.ctr 1, p.ctr 2, p.ctr 3, p.nonce 0, p.nonce 1, p.nonce 2, p.nonce 3, p.nonce 4, p.authTopRem / 2 ^ 80,
-   p.auth0Rem 0 / 2 ^ 104, p.auth0Rem 1 / 2 ^ 104, p.auth0Rem 2 / 2 ^ 104, p.auth0Rem 3 / 2 ^ 104,
-   ((p.chainLike 130).getLsbD 120).toNat + 2 * ((p.chainLike 131).getLsbD 120).toNat + 4 * ((p.chainLike 132).getLsbD 120).toNat,
+   p.auth0Rem 0 / 2 ^ AUTH0_LO, p.auth0Rem 1 / 2 ^ AUTH0_LO, p.auth0Rem 2 / 2 ^ AUTH0_LO, p.auth0Rem 3 / 2 ^ AUTH0_LO,
+   ((List.range 5).map fun i => ((p.chainLike (128 + i)).getLsbD 120).toNat * 2 ^ i).sum,
    0, p.guard.toNat / 2 ^ 121]
   ++ (List.range N_CHAINS).map (fun i => (p.chainLike (1 + i)).toNat / 2 ^ 121)
   ++ (List.finRange N_MERKLE).map p.hi
@@ -387,9 +401,8 @@ def encodeSig (p : ParsedSig) : Sig :=
   let small := FracCodec.encode smallRad (smallDigits p)
   ofBits (8 * S_BYTES) fun k =>
     if k < OFF_STREAM then (p.chainLike (k / 120)).getLsbD (k % 120)
-    else if k < OFF_BIT then (if k < 20074 then p.stream.getLsbD (k - OFF_STREAM) else p.r.getLsbD (88 + (k - 20074)))
-    else if k < OFF_CARRY then (p.chainLike (128 + (k - OFF_BIT))).getLsbD 120
-    else if k < OFF_TOP then (p.carried ((k - OFF_CARRY) / 104)).testBit ((k - OFF_CARRY) % 104)
+    else if k < OFF_BIT then (if k < (OFF_STREAM + STREAM_BITS) then p.stream.getLsbD (k - OFF_STREAM) else p.r.getLsbD (88 + (k - (OFF_STREAM + STREAM_BITS))))
+    else if k < OFF_TOP then (p.carried ((k - OFF_CARRY) / AUTH0_LO)).testBit ((k - OFF_CARRY) % AUTH0_LO)
     else if k < OFF_SALT then p.authTopRem.testBit (k - OFF_TOP)
     else if k < OFF_MID then p.r.getLsbD (k - OFF_SALT)
     else if k < OFF_SMALL then (p.chainLike (k - OFF_MID)).getLsbD 120
@@ -400,14 +413,14 @@ def decodeSig (raw : Sig) : Option ParsedSig :=
   | none => none
   | some ds =>
     let d (k : Nat) : Nat := ds.getD k 0
-    let bit (i : Nat) : Bool := if i < 128 then raw.getLsbD (OFF_MID + i) else if i < 130 then raw.getLsbD (OFF_BIT + (i - 128)) else (d 14).testBit (i - 130)
+    let bit (i : Nat) : Bool := if i < 128 then raw.getLsbD (OFF_MID + i) else (d 14).testBit (i - 128)
     let chain (i : Nat) : Node := BitVec.ofNat 129 ((raw.extractLsb' (120 * i) 120).toNat + (if bit i then 2 ^ 120 else 0) + d (16 + i) * 2 ^ 121)
     some {
-      r := BitVec.ofNat SALT_BITS ((raw.extractLsb' OFF_SALT SALT_LO).toNat + (raw.extractLsb' 20074 4).toNat * 2 ^ SALT_LO)
+      r := BitVec.ofNat SALT_BITS ((raw.extractLsb' OFF_SALT SALT_LO).toNat + (raw.extractLsb' (OFF_STREAM + STREAM_BITS) 4).toNat * 2 ^ SALT_LO)
       ctr := fun l => d l.val
       nonce := fun t => d (4 + t.val)
       authTopRem := (raw.extractLsb' OFF_TOP 80).toNat + d 9 * 2 ^ 80
-      auth0Rem := fun l => (raw.extractLsb' (OFF_CARRY + 104 * l.val) 104).toNat + d (10 + l.val) * 2 ^ 104
+      auth0Rem := fun l => (raw.extractLsb' (OFF_CARRY + AUTH0_LO * l.val) AUTH0_LO).toNat + d (10 + l.val) * 2 ^ AUTH0_LO
       guard := chain 0
       chains := fun i => chain (1 + i.val)
       hi := fun j => d (17 + N_CHAINS + j.val)

@@ -1,24 +1,15 @@
-import ShrincsGolfCandidate.Match.J3Outputs
-import ShrincsGolfCandidate.Match.RedPkJBill
+import ShrincsGolfCandidate.Match.J3Bill
 
-/-!
-# Task J4, Item 1: Bounding R2 (the early-exception residual) (`J4Early.lean`)
-
-Bounds `J3.residualMean .tags B adv Q N D` using the existing early-hit machinery
-(`EarlyFresh2899`, `EarlyTailBridge2899`, `DetFMSalt`, `CodeWCovFire`, `CodeWCovTail`).
--/
-
+/-! Early exceptions for an arbitrary distribution satisfying the key and failure laws. -/
 namespace ShrincsGolfCandidate.J4
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open Bgs4.Ext2899.R97 Bgs4.Ext2899.EarlyTail S2795.Cost
 open S2769.SaltCore S2769 S2769.Scheme S2769.Red
-open PkJ (PEnv dK decPrm penv SF cb failLaw_penv isKey_penv failsOf)
-open S2795.Security.Proj (TS)
 open S2795.Budgets (extend tableDraw)
 open S2769.Security (covL covL_mono ofQ ofQ_add ofQ_mul ofQ_nat ofQ_mono tableFacts fireFact numbers)
 open KeyW.Security (thE ofQ_pow ofQ_pow_inv twoTier_avg alive_tail)
-open J3 (Bound CheckEvent Draws tapes mean runMarks realPlayer residualMean EarlyException marked)
+open J3 (EarlyException)
 open scoped BigOperators ENNReal
 
 section GenericEarly
@@ -170,43 +161,6 @@ theorem earlyException_le_avg (P : Prm G D) (covered : List D → D → Prop)
 
 end GenericEarly
 
-/-! ### Transporting J3's `residualMean` to `penv` via `ev_swap` -/
-
-/-- The R97 adversary carried by `J3.residualMean` in environment `e`. -/
-noncomputable abbrev markedEnv (B : CheckEvent) (adv : Adversary Sizes69) (Q : ℕ) (e : PEnv) :
-    Adv Salt Message GoodDigest :=
-  marked e.g (realPlayer B adv e.w e.raw e.fib e.tp) Q
-
-/-- Swap `tableDraw D` past the tapes so `residualMean .tags` becomes a `penv D adv` average
-of the tape-averaged `EarlyException` probability for `markedEnv`. -/
-theorem residualMean_eq_penv (B : CheckEvent) (adv : Adversary Sizes69) (Q N : ℕ) (D : Finset Query) :
-    residualMean .tags B adv Q N D =
-      expectedValue (penv D adv) (fun e =>
-        expectedValue (sampleList e.P.dist ShrincsGolf.LIFETIME) (fun b =>
-          expectedValue (sampleList e.P.dist N) (fun er =>
-            expectedValue (runO e.P (markedEnv B adv Q e) Q ShrincsGolf.LIFETIME (initSt b er))
-              (fun p => ind (EarlyException covL b er p.1.core))))) := by
-  unfold residualMean mean penv
-  simp only [expectedValue_bind, expectedValue_pure, PEnv.P, markedEnv, J3.Accounting.residual]
-  congr 1; funext w; congr 1; funext raw
-  rw [ev_swap (tapes adv w raw N) (tableDraw D)]
-  congr 1; funext t
-  unfold tapes
-  simp only [expectedValue_bind, expectedValue_pure, runMarks]
-
-/-- R2 bounded in the `penv` detached-game / AM-GM form, for any cap `N` and weight `0 < θ < ∞`. -/
-theorem residualMean_le_avg (B : CheckEvent) (adv : Adversary Sizes69) (Q N : ℕ) (D : Finset Query)
-    (θ : ℝ≥0∞) (hθ0 : θ ≠ 0) (hθt : θ ≠ ⊤) :
-    residualMean .tags B adv Q N D ≤
-      expectedValue (penv D adv) (fun e =>
-        Pr[fun c => N < c.early.length | Bgs4.Ext2899.R97.detGame e.P (markedEnv B adv Q e) Q ShrincsGolf.LIFETIME] +
-        (θ * expectedValue (Bgs4.Ext2899.R97.detGame e.P (markedEnv B adv Q e) Q ShrincsGolf.LIFETIME) (fun c => (c.early.length : ℝ≥0∞) ^ 2) +
-          θ⁻¹ * expectedValue (sampleList e.P.dist (ShrincsGolf.LIFETIME + N)) (fun t => cov e.P covL t ^ 2))) := by
-  rw [residualMean_eq_penv]
-  exact expectedValue_mono _ fun e =>
-    earlyException_le_avg e.P covL covL_mono (markedEnv B adv Q e) Q ShrincsGolf.LIFETIME N θ hθ0 hθt
-
-/-! ### Explicit rational bound at `N = EARLY_CAPM`, `Q ≤ 2 ^ 127` -/
 
 /-- Exact early-hit portion of `CodeWCovClose.betaQ` for a strong key (everything in `betaQ`
 except `Q * Btot`). -/
@@ -251,14 +205,17 @@ theorem earlyKey_le {S : Finset HTPos} {P : Prm Salt GoodDigest} (hP : S2769.Sec
 
 /-- Explicit `penv`-averaged bound on `EarlyException` for ANY environment-indexed R97
 adversary family `A`, at `N = EARLY_CAPM` and `Q ≤ 2 ^ 127`. Completely independent of `D` and `A`. -/
-theorem earlyMean_le_explicit (adv : Adversary Sizes69) (Q : ℕ) (hQ : Q ≤ 2 ^ 127)
-    (D : Finset Query) (A : PEnv → Adv Salt Message GoodDigest) :
-    expectedValue (penv D adv) (fun e =>
-      expectedValue (sampleList e.P.dist ShrincsGolf.LIFETIME) (fun b =>
-        expectedValue (sampleList e.P.dist EARLY_CAPM) (fun er =>
-          Pr[fun s => EarlyException covL b er s.core | run e.P (A e) Q ShrincsGolf.LIFETIME (initSt b er)]))) ≤
+theorem earlyMean_le_explicit {Env : Type} (σ : ProbComp Env)
+    (fails : Env → Set (Fin 4 × Nat)) (P : Env → Prm Salt GoodDigest)
+    (hF : S2769.Security.FailLaw σ fails) (hP : ∀ e, S2769.Security.IsKey (S2769.Security.alive (fails e)) (P e))
+    (Q : ℕ) (hQ : Q ≤ 2 ^ 127)
+    (A : Env → Adv Salt Message GoodDigest) :
+    expectedValue σ (fun e =>
+      expectedValue (sampleList (P e).dist ShrincsGolf.LIFETIME) (fun b =>
+        expectedValue (sampleList (P e).dist EARLY_CAPM) (fun er =>
+          Pr[fun s => EarlyException covL b er s.core | run (P e) (A e) Q ShrincsGolf.LIFETIME (initSt b er)]))) ≤
       (1 + 5 * ofQ (1 / 2 ^ 24)) * ofQ (earlyStrong Q) + ofQ (1 / 2 ^ 160) := by
-  obtain ⟨hts, htw⟩ := alive_tail (penv D adv) (fun e => failsOf (wordsOf e.w.sr e.raw)) (failLaw_penv D adv)
+  obtain ⟨hts, htw⟩ := alive_tail σ fails hF
   have h5 : (5 : ℝ≥0∞) = ofQ 5 := by unfold ofQ; simp
   have hweak_le : ofQ (1 / 2 ^ 367 +
       (1 / 2 ^ thE Q * (Q * (1 / 2 ^ SALT_Q) + Q * (1 / 2 ^ SALT_Q) * (Q * (1 / 2 ^ SALT_Q))) +
@@ -273,35 +230,19 @@ theorem earlyMean_le_explicit (adv : Adversary Sizes69) (Q : ℕ) (hQ : Q ≤ 2 
     generalize (1 / 2 ^ thE Q * (Q * (1 / 2 ^ SALT_Q) + Q * (1 / 2 ^ SALT_Q) * (Q * (1 / 2 ^ SALT_Q))) : ℚ) = e2 at h2 ⊢
     generalize (2 ^ thE Q : ℚ) = z
     linarith
-  have havg := twoTier_avg (penv D adv)
-    (fun e => expectedValue (sampleList e.P.dist ShrincsGolf.LIFETIME) (fun b =>
-      expectedValue (sampleList e.P.dist EARLY_CAPM) (fun er =>
-        Pr[fun s => EarlyException covL b er s.core | run e.P (A e) Q ShrincsGolf.LIFETIME (initSt b er)])))
-    (fun e => KeyW.wgt (KeyW.Security.alive (failsOf (wordsOf e.w.sr e.raw))))
+  have havg := twoTier_avg σ
+    (fun e => expectedValue (sampleList (P e).dist ShrincsGolf.LIFETIME) (fun b =>
+      expectedValue (sampleList (P e).dist EARLY_CAPM) (fun er =>
+        Pr[fun s => EarlyException covL b er s.core | run (P e) (A e) Q ShrincsGolf.LIFETIME (initSt b er)])))
+    (fun e => KeyW.wgt (KeyW.Security.alive (fails e)))
     (β := ofQ (earlyStrong Q)) (k := 5) (b := 1)
-    (fun e hM => earlyKey_le (isKey_penv e) (A e) hQ numbers.2.2.1
-      (KeyW.Cross.strong_second_cross tableFacts fireFact _ e.P (isKey_penv e) hM))
-    (fun e hW => (earlyKey_le (isKey_penv e) (A e) hQ (by have := numbers.2.2.1; positivity)
-      (KeyW.Cross.weak_facts_cross tableFacts fireFact _ e.P (isKey_penv e) hW).2).trans hweak_le)
+    (fun e hM => earlyKey_le (hP e) (A e) hQ numbers.2.2.1
+      (KeyW.Cross.strong_second_cross tableFacts fireFact _ (P e) (hP e) hM))
+    (fun e hW => (earlyKey_le (hP e) (A e) hQ (by have := numbers.2.2.1; positivity)
+      (KeyW.Cross.weak_facts_cross tableFacts fireFact _ (P e) (hP e) hW).2).trans hweak_le)
     (fun e => SpikeJ.ev_le_const _ fun _ => SpikeJ.ev_le_const _ fun _ => probEvent_le_one)
     hts htw
   simpa only [one_mul] using havg
 
-/-- **Item 1 (R2 closed)**: explicit, hypothesis-free bound on J3's `residualMean .tags B adv Q EARLY_CAPM D`
-for any check event `B`, adversary `adv`, domain `D`, and `Q ≤ 2 ^ 127`. -/
-theorem residualMean_le_explicit (B : CheckEvent) (adv : Adversary Sizes69) (Q : ℕ) (hQ : Q ≤ 2 ^ 127)
-    (D : Finset Query) :
-    residualMean .tags B adv Q EARLY_CAPM D ≤
-      (1 + 5 * ofQ (1 / 2 ^ 24)) * ofQ (earlyStrong Q) + ofQ (1 / 2 ^ 160) := by
-  rw [residualMean_eq_penv]
-  have eq : ∀ (e : PEnv) b er,
-      expectedValue (runO e.P (markedEnv B adv Q e) Q ShrincsGolf.LIFETIME (initSt b er))
-        (fun p => ind (EarlyException covL b er p.1.core)) =
-      Pr[fun s => EarlyException covL b er s.core | run e.P (markedEnv B adv Q e) Q ShrincsGolf.LIFETIME (initSt b er)] :=
-    fun e b er => by
-      rw [probEvent_eq_ev_ind, ← runO_fst e.P (markedEnv B adv Q e) Q ShrincsGolf.LIFETIME (initSt b er), expectedValue_bind]
-      simp only [expectedValue_pure]
-  simp_rw [eq]
-  exact earlyMean_le_explicit adv Q hQ D (markedEnv B adv Q)
 
 end ShrincsGolfCandidate.J4

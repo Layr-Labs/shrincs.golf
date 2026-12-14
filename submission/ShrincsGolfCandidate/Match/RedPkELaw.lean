@@ -1,3 +1,6 @@
+import ShrincsGolfCandidate.Match.RedPkERep
+import ShrincsGolfCandidate.Match.SmHistory
+import ShrincsGolfCandidate.Match.J3Outputs
 import ShrincsGolfCandidate.Match.RedBillDet2
 import ShrincsGolfCandidate.Match.RedPkEDisc
 import ShrincsGolfCandidate.Match.SmGrid
@@ -7,8 +10,9 @@ import ShrincsGolfCandidate.S2795.RedBillMass
 /-!
 # Hidden secrets given everything shown (`PkELaw.lean`)
 
-Package E, D3 of `BillLaw.lean`, and the laws of hidden starts, guard starts and site answers (`S2795/RedField.lean`, `RedBillLaw.lean`). Every group has
-up to 25 coefficients, and at most 24 of its starts are ever shown, so a hidden start is uniform below `P_F`.
+Refresh the hidden polynomial starts and ordinary answers outside the
+search inputs. Neither the physical memo nor the selected pairs change.
+For shared octets refresh the five raw answers jointly given the visible outputs.
 -/
 
 namespace ShrincsGolfCandidate.S2769.Red.PkE
@@ -16,7 +20,7 @@ namespace ShrincsGolfCandidate.S2769.Red.PkE
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Red
 open ShrincsGolfCandidate.Bgs4.Security.WaveD.Kernel
-open ShrincsGolfCandidate.S2795.Red (Gen.Points Gen.Free Gen.eval Gen.start_free Gen.unif_tower Gen.polyP mass_seed mass_start card_getD_eq)
+open ShrincsGolfCandidate.S2795.Red (Gen.Points Gen.Free Gen.eval Gen.start_free Gen.unif_tower Gen.polyP mass_start card_getD_eq)
 open scoped ENNReal
 
 /-! ### Chain starts -/
@@ -74,25 +78,166 @@ theorem start_iff (a b : Plant) (c : ChainSeed) : a.vals.st c = b.vals.st c ↔ 
 
 variable {sd : List GoodDigest} {sw : Words} {w0 : Plant}
 
-theorem seen_symm {a b : Plant} (h : Seen sd sw a b) : Seen sd sw b a :=
-  ⟨fun g k => (h.gs g k).symm, fun g k => (h.fe g k).symm, fun g k => (h.av g k).symm,
-    fun s hs k => (h.merge s hs k).symm, fun g k => (h.sr g k).symm, h.rt.symm, fun f => (h.al f).symm, fun m k => (h.mid m k).symm⟩
-theorem seen_trans {a b c : Plant} (h : Seen sd sw a b) (h' : Seen sd sw b c) : Seen sd sw a c :=
-  ⟨fun g k => (h'.gs g k).trans (h.gs g k), fun g k => (h'.fe g k).trans (h.fe g k), fun g k => (h'.av g k).trans (h.av g k),
-    fun s hs k => (h'.merge s hs k).trans (h.merge s hs k),
-    fun g k => (h'.sr g k).trans (h.sr g k), h'.rt.trans h.rt, fun f => (h'.al f).trans (h.al f), fun m k => (h'.mid m k).trans (h.mid m k)⟩
-theorem seen_mono {sd' : List GoodDigest} {sw' : Words} (hm : ∀ u, Disclosed sd sw u → Disclosed sd' sw' u) (hp : ∀ t, Pub sd sw t → Pub sd' sw' t)
-    {a b : Plant} (h : Seen sd' sw' a b) : Seen sd sw a b :=
-  ⟨fun g k => h.gs g (hm _ k), fun g k => h.fe g (hm _ k), fun g k =>
-    h.av g ⟨hm _ k.1, k.2.1, k.2.2.imp_right fun ho u hu => hm _ (ho u hu)⟩,
-    fun s hs k => h.merge s hs (hm _ k), fun t k => h.sr t (hp t k), h.rt, h.al, fun m k => h.mid m fun u hu => hm _ (k u hu)⟩
+/-- Static answers that feed a physical search directly. All other
+ordinary sites can be refreshed without changing a single search read. -/
+def Feeds : Site → Prop
+  | .htLeaf .. => True
+  | .htF l _ _ _ n => n.val = htW l.val - 2
+  | .bgsEdge _ r _ d _ n => r.val = 0 ∧ d.val = 2 ∧ n.val = cap r.val d.val - 1
+  | _ => False
 
-/-- D3. **Signing shows more.** -/
-theorem rem_reveal {sd' : List GoodDigest} {sw' : Words} (hm : ∀ u, Disclosed sd sw u → Disclosed sd' sw' u) (hp : ∀ t, Pub sd sw t → Pub sd' sw' t)
-    (f : Plant → Plant → ℝ≥0∞) (hf : ∀ a b, Seen sd' sw' a b → f a = f b) :
-    expectedValue (rem sd sw w0) (fun w => expectedValue (rem sd' sw' w) (f w)) = expectedValue (rem sd sw w0) fun w => f w w :=
-  Gen.unif_tower _ _ (Seen sd' sw') Seen.refl (fun _ _ h => funext fun _ => propext ⟨seen_trans h, seen_trans (seen_symm h)⟩)
-    (fun _ _ h h' => seen_trans h (seen_mono hm hp h')) f hf
+structure SameSearch (a b : Plant) : Prop where
+  streams : b.sr = a.sr
+  raw : ∀ s, Feeds s → b.av s = a.av s
+
+namespace SameSearch
+variable {a b : Plant} (h : SameSearch a b)
+include h
+
+theorem ends (l t lf c) :
+    labelNode b.vals (endLabel l t lf c) = labelNode a.vals (endLabel l t lf c) := by
+  have key : ∀ st (hs : st ≤ htW l.val - 1) k (e : st = k + 1),
+      chainLabel l t lf c st hs = .inr (.htF l t lf c ⟨k, by omega⟩) := by
+    rintro _ _ k rfl; rfl
+  rw [endLabel, key _ _ (htW l.val - 2) (by have := foldShape l; omega)]
+  exact congrArg chainNodeOf (h.raw (.htF l t lf c ⟨htW l.val - 2, by have := foldShape l; omega⟩) rfl)
+
+theorem parents_eq (l t lf n) :
+    (parents (.htLeaf l t lf n)).map (labelNode b.vals) =
+      (parents (.htLeaf l t lf n)).map (labelNode a.vals) := by
+  refine List.map_congr_left ?_
+  intro u hu
+  obtain ⟨j, _, rfl⟩ := List.mem_map.mp hu
+  exact h.ends _ _ _ _
+
+theorem fixed : fixedLeaf b.vals = fixedLeaf a.vals := by
+  funext q
+  unfold fixedLeaf
+  cases frame q with
+  | none => rfl
+  | some e =>
+    obtain ⟨s,xs⟩ := e
+    cases s <;> try rfl
+    case htLeaf l t lf n =>
+      have he : b.vals.av (.htLeaf l t lf n) = a.vals.av (.htLeaf l t lf n) := h.raw _ trivial
+      simp only [h.parents_eq, he]
+
+theorem quarter (p i hi) :
+    let u := STree.quarter p i hi
+    (labelNode b.vals u.1, labelNode b.vals u.2) = (labelNode a.vals u.1, labelNode a.vals u.2) := by
+  have each (o : OwnerN p.val 0) (j : Fin (2 ^ (2 + 1))) :
+      labelNode b.vals (edgeEnd p 0 o ⟨2, by decide⟩ j) =
+        labelNode a.vals (edgeEnd p 0 o ⟨2, by decide⟩ j) := by
+    unfold edgeEnd
+    simp only [labelNode,siteValue,Site.sources,Site.virtual,Site.shared,Bool.false_and,
+      Bool.false_eq_true,dite_false,siteRed]
+    exact congrArg chainNodeOf (h.raw _ ⟨rfl,rfl,rfl⟩)
+  exact Prod.ext (each _ _) (each _ _)
+
+theorem ctx (t : STree) : ctxOf b.vals t = ctxOf a.vals t := by
+  cases t with
+  | ht l tree => simp only [ctxOf, leafVals, h.parents_eq]
+  | fts p =>
+    have he : ownerTops b.vals p = ownerTops a.vals p :=
+      List.map_congr_left fun i _ => h.quarter _ _ _
+    simp only [ctxOf, he]
+
+theorem inputs (t k i) (u : Label × Label) (he : STree.inputs t k i = some u) :
+    (labelNode b.vals u.1, labelNode b.vals u.2) = (labelNode a.vals u.1, labelNode a.vals u.2) := by
+  cases t with
+  | ht => cases he
+  | fts p =>
+    rw [STree.inputs] at he
+    split at he
+    · cases he; exact h.quarter _ _ _
+    · cases he
+
+omit h in
+theorem map_low (n : Nat) (f g : Label → Node) (xs : Option (Label × Label))
+    (e : ∀ u, xs = some u → (f u.1,f u.2) = (g u.1,g u.2)) :
+    xs.map (fun u => (n, f u.1, f u.2)) = xs.map (fun u => (n, g u.1, g u.2)) := by
+  cases xs with
+  | none => rfl
+  | some u => exact congrArg (fun z => some (n,z)) (e u rfl)
+
+omit h in
+theorem made_congr (v v' : CircuitVals) (t : STree) (k i : Nat)
+    (e : ∀ u, t.inputs k i = some u →
+      (labelNode v u.1,labelNode v u.2) = (labelNode v' u.1,labelNode v' u.2)) :
+    madeOf v t k i = madeOf v' t k i := by
+  funext x
+  cases x with
+  | up => rfl
+  | low _ n => exact map_low n (labelNode v) (labelNode v') (t.inputs k i) e
+
+theorem made (t k i) : madeOf b.vals t k i = madeOf a.vals t k i :=
+  made_congr _ _ _ _ _ (h.inputs t k i)
+
+theorem prog (t) : treeProg b.vals t = treeProg a.vals t := by
+  unfold treeProg
+  cases t.up <;> simp only [realU,h.ctx]
+
+theorem run (t) : treeRun b.vals (b.sr t) t = treeRun a.vals (a.sr t) t := by
+  rw [treeRun,treeRun,h.fixed,h.streams,h.prog]
+
+theorem calls (t) : callsOf b.vals (b.sr t) t = callsOf a.vals (a.sr t) t := by
+  rw [callsOf,callsOf,h.run]
+
+theorem pair (t) : pairA b.vals (b.sr t) t = pairA a.vals (a.sr t) t := by
+  rw [pairA,pairA,h.run]
+
+theorem top (t) : topPair b.vals (b.sr t) t = topPair a.vals (a.sr t) t := by
+  simp only [topPair,pairOf,srchRun,h.fixed,h.streams,h.ctx]
+
+theorem root : rootPair b.vals b.sr = rootPair a.vals a.sr :=
+  congrArg (fun x => x.getD (0,0)) (h.top topTree)
+
+theorem selected (t k i) : b.selected t k i = a.selected t k i := by
+  simp only [Plant.selected,chosenA,h.pair]
+
+theorem input (t k i) : b.input t k i = a.input t k i := by
+  rw [Plant.input,Plant.input,h.selected,h.made]
+
+theorem guard (p o d i st) : b.guardAt p o d i st = a.guardAt p o d i st := by
+  have e (t) : b.searchHash t = a.searchHash t := by
+    rw [Plant.searchHash,Plant.searchHash,h.calls,h.fixed,h.streams]
+  simp only [Plant.guardAt,Plant.start,h.input,e]
+
+theorem readAt (t q) : b.readAt t q = a.readAt t q := by
+  unfold Plant.readAt
+  rw [h.calls,h.streams]
+
+theorem early (ds ws c) : EarlyNode ds ws c b = EarlyNode ds ws c a := by
+  have e : b.input = a.input := funext fun t => funext fun k => funext fun i => h.input t k i
+  unfold EarlyNode
+  rw [h.calls, e]
+
+theorem records (ds ws) : publicReads ds ws b = publicReads ds ws a := by
+  classical
+  funext r
+  cases r with
+  | inl c =>
+    simp only [publicReads]
+    exact if_congr (and_congr Iff.rfl (not_congr (Iff.of_eq (h.early ds ws c)))) (h.readAt _ _) rfl
+  | inr r =>
+    have e : r.hidden ds b = r.hidden ds a := by rw [GuardRead.hidden, GuardRead.hidden, h.guard]
+    simp only [publicReads]
+    exact if_congr (Iff.of_eq e) rfl (h.readAt _ _)
+
+theorem seen (hr : b.rt = a.rt)
+    (hg : ∀ g, Disclosed sd sw (.inl (.inl g)) → b.gs g = a.gs g)
+    (hf : ∀ c, Disclosed sd sw (.inl (.inr c)) → b.vals.st c = a.vals.st c)
+    (hv : ∀ s, RawVisible sd sw s → b.av s = a.av s)
+    (hm : ∀ s, s.shared = true → Disclosed sd sw (.inr s) →
+      labelNode b.vals (.inr s) = labelNode a.vals (.inr s)) :
+    Seen sd sw a b :=
+  ⟨hg,hf,hv,hm,fun _ _ _ => congrFun h.streams _,fun _ _ _ _ _ => h.raw _ trivial,
+    fun _ _ => ⟨fun _ _ _ => congrArg _ (h.selected _ _ _),
+      fun _ => congrArg _ (h.input _ _ _),fun _ _ _ _ _ _ _ _ _ => h.guard _ _ _ _ _⟩,
+    hr,h.root,fun _ => congrArg _ (h.pair _),fun _ _ _ => h.pair _,
+    fun _ _ _ _ => h.readAt _ _,fun _ _ _ _ => h.records _ _⟩
+
+end SameSearch
 
 /-- A uniform plant is uniform on the class of everything. -/
 theorem plant_unif (f : Plant → ℝ≥0∞) : expectedValue ($ᵗ Plant) f = expectedValue (S2795.Red.Gen.unif (fun _ : Plant => True) ⟨Classical.arbitrary _, trivial⟩) f := by
@@ -104,9 +249,9 @@ theorem plant_unif (f : Plant → ℝ≥0∞) : expectedValue ($ᵗ Plant) f = e
 theorem plant_rem (f : Plant → Plant → ℝ≥0∞) (hf : ∀ a b, Seen sd sw a b → f a = f b) :
     expectedValue ($ᵗ Plant) (fun w => expectedValue (rem sd sw w) (f w)) = expectedValue ($ᵗ Plant) fun w => f w w := by
   rw [plant_unif, plant_unif]
-  exact Gen.unif_tower _ _ (Seen sd sw) Seen.refl (fun _ _ h => funext fun _ => propext ⟨seen_trans h, seen_trans (seen_symm h)⟩) (fun _ _ _ _ => trivial) f hf
+  exact Gen.unif_tower _ _ (Seen sd sw) Seen.refl (fun _ _ h => funext fun _ => propext ⟨Seen.trans h, Seen.trans h.symm⟩) (fun _ _ _ _ => trivial) f hf
 
-/-! ### At most 8 starts of a group are shown -/
+/-! ### Bound the number of revealed starts per leaf group -/
 
 open Classical in
 /-- Places of the known starts of group `g`. -/
@@ -177,7 +322,8 @@ theorem start_resets (hk : SkipOk sw) {c : ChainSeed} (hc : ¬ Disclosed sd sw (
     rw [Function.update_self, h2, Function.update_idem]
   · change { w with co := Function.update w.co c.grp (put (w.co c.grp) (Gen.eval ptNat (w.co c.grp) (ptOf c))) } = w
     rw [h3, Function.update_eq_self]
-  · refine ⟨h.gs, fun d hd => ((start_iff _ w d).2 ?_).trans (h.fe d hd), h.av, h.merge, h.sr, h.rt, h.al, h.mid⟩
+  · refine h.trans (SameSearch.seen ⟨rfl,fun _ _ => rfl⟩ rfl (fun _ _ => rfl)
+      (fun d hd => (start_iff _ w d).2 ?_) (fun _ _ => rfl) (fun _ _ _ => rfl))
     change startF (Function.update w.co c.grp _ d.grp) (ptOf d) = startF (w.co d.grp) (ptOf d)
     by_cases e : d.grp = c.grp
     · have hdK : ptOf d ∈ knownPts sd sw c.grp := Finset.mem_filter.2 ⟨Finset.mem_univ _, d, e, rfl, hd⟩
@@ -185,7 +331,7 @@ theorem start_resets (hk : SkipOk sw) {c : ChainSeed} (hc : ¬ Disclosed sd sw (
       rw [Function.update_self]; exact h4 _ _ _ hdK
     · rw [Function.update_of_ne e]
 
-/-- **Price of guessing a hidden chain start: `1 / P_F`**, even if 8 other starts of its group are known. -/
+/-- **Price of guessing a hidden chain start: `1 / P_F`** given the skip rule. -/
 theorem start_hidden (hk : SkipOk sw) {c : ChainSeed} (hc : ¬ Disclosed sd sw (.inl (.inr c))) (x : Node) :
     Pr[fun w => labelNode w.vals (.inl (.inr c)) = x | rem sd sw w0] ≤ fr 1 P_F := by
   obtain ⟨put, F⟩ := start_resets (w0 := w0) hk hc
@@ -197,23 +343,16 @@ theorem start_hidden (hk : SkipOk sw) {c : ChainSeed} (hc : ¬ Disclosed sd sw (
     exact (probEvent_mono fun u _ hu => feNode_injective hu).trans (mass_start g)
   · rw [show Pr[fun u => feNode u = x | ($ᵗ Fe)] = 0 from probEvent_eq_zero_iff.2 fun u _ hu => h ⟨u, hu⟩]; exact bot_le
 
-theorem guard_hidden {g : GuardSeed} (hg : ¬ Disclosed sd sw (.inl (.inl g))) (x : Node) :
-    Pr[fun w => labelNode w.vals (.inl (.inl g)) = x | rem sd sw w0] ≤ fr 1 (2 ^ 128) := by
-  classical
-  have F : Gen.Free (Seen sd sw w0) (fun w => w.gs g) fun w u => { w with gs := Function.update w.gs g u } :=
-    ⟨fun w u => Function.update_self .., fun w u u' => by simp only [Function.update_idem], fun w => by simp only [Function.update_eq_self],
-      fun w u h => ⟨fun d hd => (Function.update_of_ne (fun e : d = g => hg (e ▸ hd)) _ _).trans (h.gs d hd), h.fe, h.av, h.merge, h.sr, h.rt, h.al, h.mid⟩⟩
-  exact F.prob_le _ (A := fun u => seedNode u = x) (mass_seed x)
-
 /-- An update outside every shared group leaves all merge observations intact. -/
 private theorem seen_plain_update {w : Plant} (h : Seen sd sw w0 w) {s : Site}
-    (hp : s.shared = false) (hs : ¬ Disclosed sd sw (.inr s)) (u : BitVec 256) :
+    (hp : s.shared = false) (hn : ¬ Feeds s) (hs : ¬ Disclosed sd sw (.inr s)) (u : BitVec 256) :
     Seen sd sw w0 {w with av := Function.update w.av s u} := by
   classical
-  refine ⟨h.gs, h.fe, fun d hd => ?_, fun d hd hu => ?_, h.sr, h.rt, h.al, h.mid⟩
-  · exact (Function.update_of_ne (fun e : d = s => hs (e ▸ hd.1)) _ _).trans (h.av d hd)
-  · refine Eq.trans ?_ (h.merge d hd hu)
-    obtain ⟨j, hj⟩ := d.shared_index hd
+  refine h.trans (SameSearch.seen ⟨rfl, fun d hd =>
+    Function.update_of_ne (fun e : d = s => hn (e ▸ hd)) _ _⟩ rfl (fun _ _ => rfl)
+    (fun _ _ => rfl) (fun d hd => ?_) (fun d hd hu => ?_))
+  · exact Function.update_of_ne (fun e : d = s => hs (e ▸ hd.1)) _ _
+  · obtain ⟨j, hj⟩ := d.shared_index hd
     generalize d.group hd = g at hj
     rw [← hj, g.value_site, g.value_site]
     refine congrArg (fun f => smValue f j.val) (funext fun k => ?_)
@@ -224,39 +363,49 @@ private theorem seen_plain_update {w : Plant} (h : Seen sd sw w0 w) {s : Site}
     contradiction
 
 theorem site_hidden_plain (sd : List GoodDigest) (sw : Words) (w0 : Plant)
-    {s : Site} (hp : s.shared = false) (hs : ¬ Disclosed sd sw (.inr s))
+    {s : Site} (hp : s.shared = false) (hn : ¬ Feeds s) (hs : ¬ Disclosed sd sw (.inr s))
     {A : BitVec 256 → Prop} {a : ℝ≥0∞} (hA : Pr[A | $ᵗ BitVec 256] ≤ a) :
     Pr[fun w => A (w.av s) | rem sd sw w0] ≤ a := by
   classical
   have F : Gen.Free (Seen sd sw w0) (fun w => w.av s) fun w u => { w with av := Function.update w.av s u } :=
     ⟨fun w u => Function.update_self .., fun w u u' => by simp only [Function.update_idem], fun w => by simp only [Function.update_eq_self],
-      fun w u h => seen_plain_update h hp hs u⟩
+      fun w u h => seen_plain_update h hp hn hs u⟩
   exact F.prob_le _ hA
 
 /-- Two distinct hidden ordinary sites are independent. -/
 theorem sites_hidden_plain (sd : List GoodDigest) (sw : Words) (w0 : Plant)
     {s t : Site} (ps : s.shared = false) (pt : t.shared = false) (hne : s ≠ t)
-    (hs : ¬ Disclosed sd sw (.inr s)) (ht : ¬ Disclosed sd sw (.inr t))
+    (ns : ¬ Feeds s) (nt : ¬ Feeds t) (hs : ¬ Disclosed sd sw (.inr s)) (ht : ¬ Disclosed sd sw (.inr t))
     {A B : BitVec 256 → Prop} {a b : ℝ≥0∞}
     (hA : Pr[A | $ᵗ BitVec 256] ≤ a) (hB : Pr[B | $ᵗ BitVec 256] ≤ b) :
     Pr[fun w => A (w.av s) ∧ B (w.av t) | rem sd sw w0] ≤ a * b := by
   classical
   have F : Gen.Free (Seen sd sw w0) (fun w => (w.av s, w.av t)) fun w u => { w with av := Function.update (Function.update w.av s u.1) t u.2 } := by
     refine ⟨fun w u => ?_, fun w u u' => ?_, fun w => ?_,
-      fun w u h => seen_plain_update (seen_plain_update h ps hs u.1) pt ht u.2⟩
+      fun w u h => seen_plain_update (seen_plain_update h ps ns hs u.1) pt nt ht u.2⟩
     · dsimp only; rw [Function.update_of_ne hne, Function.update_self, Function.update_self]
     · dsimp only; rw [Function.update_comm hne, Function.update_idem, Function.update_comm hne.symm, Function.update_idem]
     · dsimp only; rw [Function.update_eq_self, Function.update_eq_self]
   exact F.pair_le _ hA hB
 
-/-- The fold answer of a doubled leaf whose inputs are not all shown. -/
-theorem mid_hidden {m : MidN} (hs : ¬ InOpen sd sw m.site) {A : BitVec 256 → Prop} {a : ℝ≥0∞} (hA : Pr[A | $ᵗ BitVec 256] ≤ a) :
-    Pr[fun w => A (w.mid m) | rem sd sw w0] ≤ a := by
-  classical
-  have F : Gen.Free (Seen sd sw w0) (fun w => w.mid m) fun w u => { w with mid := Function.update w.mid m u } :=
-    ⟨fun w u => Function.update_self .., fun w u u' => by simp only [Function.update_idem], fun w => by simp only [Function.update_eq_self],
-      fun w u h => ⟨h.gs, h.fe, h.av, h.merge, h.sr, h.rt, h.al, fun d hd => (Function.update_of_ne (fun e : d = m => hs (e ▸ hd)) _ _).trans (h.mid d hd)⟩⟩
-  exact F.prob_le _ hA
+open ShrincsGolfCandidate.J8 (MergeKeyR1 hiddenParents)
+
+theorem no_feed (k : MergeKeyR1) (i : Fin 2) : ¬ Feeds (k.site i) :=
+  fun h => Nat.succ_ne_zero _ h.1
+
+theorem guess_one (k : MergeKeyR1) (sd : List GoodDigest) (sw : Words) (w0 : Plant)
+    (i : Fin 2) (hi : i ∈ hiddenParents (k.disc sd)) :
+    Pr[fun w => k.truth w i = k.input i | rem sd sw w0] ≤ nC :=
+  site_hidden_plain sd sw w0 rfl (no_feed k i) ((k.hidden_iff sd sw i).mp hi)
+    (A := fun x => chainNodeOf x = k.input i) (J3.Mass.mass_chain _)
+
+theorem guess_two (k : MergeKeyR1) (sd : List GoodDigest) (sw : Words) (w0 : Plant)
+    (hi : ∀ i, i ∈ hiddenParents (k.disc sd)) :
+    Pr[fun w => k.truth w 0 = k.input 0 ∧ k.truth w 1 = k.input 1 | rem sd sw w0] ≤ nC * nC :=
+  sites_hidden_plain sd sw w0 rfl rfl k.site_ne (no_feed k 0) (no_feed k 1)
+    ((k.hidden_iff sd sw 0).mp (hi 0)) ((k.hidden_iff sd sw 1).mp (hi 1))
+    (A := fun x => chainNodeOf x = k.input 0) (B := fun x => chainNodeOf x = k.input 1)
+    (J3.Mass.mass_chain _) (J3.Mass.mass_chain _)
 
 /-! ### Shared merge posterior
 
@@ -436,14 +585,21 @@ private theorem restore_group (g : MergeGroup) (w : Plant) (r : SmGrid.Raw) :
 private theorem put_seen (g : MergeGroup) (closed : ∀ j, ¬ RawVisible sd sw (g.site j))
     (w : Plant) (r : SmGrid.Raw) (h : Seen sd sw w0 w) (hr : r ∈ groupGiven sd sw w0 g) :
     Seen sd sw w0 (putGroup g w r) := by
-  refine ⟨h.gs, h.fe, fun s hs => ?_, fun s hs hu => ?_, h.sr, h.rt, h.al, h.mid⟩
+  refine h.trans (SameSearch.seen ⟨rfl, ?_⟩ rfl (fun _ _ => rfl) (fun _ _ => rfl)
+    (fun s hs => ?_) (fun s hs hu => ?_))
+  · intro s hs
+    have hn : ¬ physical g s := by
+      rintro ⟨j, _, rfl⟩
+      exact hs
+    simp only [putGroup, if_neg hn]
   · have hn : ¬ physical g s := by
       rintro ⟨j, _, rfl⟩
       exact closed j hs
-    simpa only [putGroup, if_neg hn] using h.av s hs
+    simp only [putGroup, if_neg hn]
   · obtain ⟨j, hj⟩ := s.shared_index hs
     generalize s.group hs = g' at hj
     subst s
+    refine Eq.trans ?_ (h.label hu).symm
     rw [group_value, group_value]
     by_cases e : g' = g
     · subst g'

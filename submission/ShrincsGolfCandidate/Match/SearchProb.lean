@@ -1,4 +1,7 @@
-import Mathlib
+import Mathlib.Algebra.Order.BigOperators.Expect
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Data.Fintype.Pi
+import Mathlib.Tactic
 
 /-! Finite uniform probability, and lists of independent uniform values read from a random function. -/
 

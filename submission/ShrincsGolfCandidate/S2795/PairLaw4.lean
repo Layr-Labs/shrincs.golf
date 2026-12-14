@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.PairLaw3
 import Mathlib.Algebra.Order.Floor.Semifield
+import Mathlib.Data.Rat.Floor
 
 /-!
 # The local law from one closed check (`Law4.lean`)

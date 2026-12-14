@@ -11,7 +11,13 @@ import Mathlib.Data.Fintype.Powerset
 import Mathlib.Data.Fintype.Prod
 import Mathlib.Data.Nat.Choose.Vandermonde
 import Mathlib.Data.Rat.Lemmas
-import Mathlib.Tactic
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.FinCases
+import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import ShrincsGolfCandidate.M167_2832.SplitLocalProg
 import ShrincsGolfCandidate.M167_2832.SplitProg
 

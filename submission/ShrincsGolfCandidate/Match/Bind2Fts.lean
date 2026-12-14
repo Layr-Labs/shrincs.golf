@@ -6,7 +6,7 @@ import ShrincsGolfCandidate.Match.Bind2Ht
 
 Port of `S2795/RedFts.lean`. `fts_back`: if the few-time verifier ends in the honest top pair and no call strikes, then the signed digests cover `g`,
 and guard value, edges, nonce and all 4, 5 or 6 path nodes (16, 32 or 64 owners) are the honest ones. The verifier is read backwards: top pair,
-matched path, owner root with its nonce, then the rounds down to the guard.
+matched path, owner root at nonce zero, then the active quarter nonce and the rounds down to the guard.
 -/
 
 namespace ShrincsGolfCandidate.S2769.Bind2
@@ -61,9 +61,11 @@ theorem guardK_leaf {U : Nat} {S : Set Choice} {o x : Nat} (k : EdgeK U S 14 o 1
 
 /-- **One owner read backwards**, from level 0 to level `d`. -/
 theorem level_back (hn : ¬ Strike h v sd sw sc Q) (p : HTPos) {r o : Nat} (hr : r < 15) (ho : o < nOwners p.U r) (ds : List Nat) (eds : Nat → Node)
-    (hds : ∀ d, ds.getD d 0 ≤ cap r d) : ∀ d < roundL r, ∀ idx < 2 ^ (d + 1), ∀ cur, Within h Q (ftsVerifyClimbM p.nat r o ds eds (d + 1) idx cur) →
-      TopOk v sd p r o (evalWithAnswerFn h (ftsVerifyClimbM p.nat r o ds eds (d + 1) idx cur)) →
-      EOk v sd p r o d idx 0 cur ∧ ∀ d' ≤ d, EOk v sd p r o d' (idx / 2 ^ (d - d') ^^^ 1) (cap r d' - ds.getD d' 0) (eds d') := by
+    (n : Nat) (hnc : n < mNonce 4) (hds : ∀ d, ds.getD d 0 ≤ cap r d) : ∀ d < roundL r, ∀ idx < 2 ^ (d + 1), ∀ cur, Within h Q (ftsVerifyClimbM p.nat r o n ds eds (d + 1) idx cur) →
+      TopOk v sd p r o (evalWithAnswerFn h (ftsVerifyClimbM p.nat r o n ds eds (d + 1) idx cur)) →
+      EOk v sd p r o d idx 0 cur ∧
+        (r = 0 → 2 ≤ d → n = v.rn p.nat o (idx / 2 ^ (d - 1))) ∧
+        ∀ d' ≤ d, EOk v sd p r o d' (idx / 2 ^ (d - d') ^^^ 1) (cap r d' - ds.getD d' 0) (eds d') := by
   intro d
   induction d with
   | zero =>
@@ -73,7 +75,7 @@ theorem level_back (hn : ¬ Strike h v sd sw sc Q) (p : HTPos) {r o : Nat} (hr :
     have h0 : idx / 2 = 0 := by omega
     have hi' : idx ^^^ 1 < 2 ^ (0 + 1) := by have := sib_lt (L := 1) (d := 0) (lf := idx) (by decide) hi; simpa using this
     obtain ⟨k1, k2⟩ := order_back (f := fun i x => EOk v sd p r o 0 i (cap r 0) x) (idx := idx) (by rw [h0]; exact a.1) (by rw [h0]; exact a.2)
-    refine ⟨edge_back hn p hr ho hd hi _ _ _ (Nat.zero_add _) hw.1 k1, fun d' hd' => ?_⟩
+    refine ⟨edge_back hn p hr ho hd hi _ _ _ (Nat.zero_add _) hw.1 k1, fun _ h => by omega, fun d' hd' => ?_⟩
     obtain rfl : d' = 0 := by omega
     rw [Nat.sub_self, pow_zero, Nat.div_one]
     exact edge_back hn p hr ho hd hi' _ _ _ (Nat.sub_add_cancel (hds 0)) hw.2.1 k2
@@ -85,11 +87,17 @@ theorem level_back (hn : ¬ Strike h v sd sw sc Q) (p : HTPos) {r o : Nat} (hr :
     have hi2 : idx / 2 < 2 ^ (d + 1) := by rw [pow_succ] at hi; omega
     have hi' : idx ^^^ 1 < 2 ^ (d + 1 + 1) := by
       have := sib_lt (L := d + 2) (d := d + 1) (lf := idx) (by omega) hi; simpa using this
-    obtain ⟨hnd, hrest⟩ := ih (by omega) (idx / 2) hi2 _ hw a
-    rw [ftsNodeM, within_bind, within_hQuery] at hwn
-    have key := Classical.byContradiction fun hb => hn (.inner p r o d (idx / 2) _ _ hr ho hd hi2 hwn.1 hnd.1 hb)
-    obtain ⟨k1, k2⟩ := order_back (f := fun i x => EOk v sd p r o (d + 1) i (cap r (d + 1)) x) key.1 key.2
-    refine ⟨edge_back hn p hr ho hd hi _ _ _ (Nat.zero_add _) hwa k1, fun d' hd' => ?_⟩
+    obtain ⟨hnd, hprev, hrest⟩ := ih (by omega) (idx / 2) hi2 _ hw a
+    have key := Classical.byContradiction fun hb => hn (.inner p r o d (idx / 2) n _ _ hr ho hd hi2 hnc hwn hnd.1 hb)
+    obtain ⟨k1, k2⟩ := order_back (f := fun i x => EOk v sd p r o (d + 1) i (cap r (d + 1)) x) key.1 key.2.1
+    refine ⟨edge_back hn p hr ho hd hi _ _ _ (Nat.zero_add _) hwa k1, ?_, fun d' hd' => ?_⟩
+    · intro hr0 h2
+      rcases Nat.eq_or_lt_of_le h2 with he | hlt
+      · obtain rfl : d = 1 := by omega
+        exact key.2.2 hr0 rfl
+      · have e := hprev hr0 (by omega)
+        rw [Nat.div_div_eq_div_mul, ← pow_succ', show d - 1 + 1 = d + 1 - 1 by omega] at e
+        exact e
     rcases Nat.eq_or_lt_of_le hd' with rfl | hlt
     · rw [Nat.sub_self, pow_zero, Nat.div_one]
       exact edge_back hn p hr ho hd hi' _ _ _ (Nat.sub_add_cancel (hds _)) hwb k2
@@ -104,7 +112,7 @@ def leafM (g : GoodDigest) (sg : ParsedSig) (r : Nat) (t : Node × Node) : Oracl
   else ftsVerifyMergeM g.pos.nat r (g.owner r) (g.ch.leaf r) t
 
 theorem rounds_succ (g : GoodDigest) (sg : ParsedSig) (r : Nat) (t : Node × Node) : ftsVerifyRoundsM g sg (r + 1) t =
-    (leafM g sg r t >>= fun nd => ftsVerifyClimbM g.pos.nat r (g.owner r) (g.ch.digits r) (fun d => sg.chainLike (1 + ftsEdgeOff r + d))
+    (leafM g sg r t >>= fun nd => ftsVerifyClimbM g.pos.nat r (g.owner r) (sg.non 4) (g.ch.digits r) (fun d => sg.chainLike (1 + ftsEdgeOff r + d))
       (roundL r) (g.ch.leaf r) nd >>= fun t' => ftsVerifyRoundsM g sg r t') := by
   rw [ftsVerifyRoundsM, leafM]; dsimp only; split_ifs <;> rfl
 
@@ -117,28 +125,29 @@ def EdgeOk (v : Vals) (sd : List GoodDigest) (g : GoodDigest) (r d : Nat) (x : N
   EOk v sd g.pos r (g.owner r) d (g.ch.leaf r / 2 ^ (roundL r - 1 - d) ^^^ 1) (cap r d - g.ch.digit r d) x
 
 /-- **The rounds read backwards**, from the top pair of round 0 to the guard. -/
-theorem rounds_back (hn : ¬ Strike h v sd sw sc Q) (g : GoodDigest) (sg : ParsedSig) : ∀ n ≤ 15, ∀ t, Within h Q (ftsVerifyRoundsM g sg n t) →
+theorem rounds_back (hn : ¬ Strike h v sd sw sc Q) (g : GoodDigest) (sg : ParsedSig) (hnc : sg.non 4 < mNonce 4) : ∀ n ≤ 15, ∀ t, Within h Q (ftsVerifyRoundsM g sg n t) →
     TopOk v sd g.pos 0 (g.owner 0) (evalWithAnswerFn h (ftsVerifyRoundsM g sg n t)) →
     (n < 15 → TopOk v sd g.pos n (g.owner n) t) ∧ (n = 15 → GuardOk v sd g sg.guard) ∧
+      (0 < n → sg.non 4 = v.rn g.pos.nat (g.owner 0) (g.ch.leaf 0 / 4)) ∧
       ∀ r < n, ∀ d < roundL r, EdgeOk v sd g r d (sg.chainLike (1 + ftsEdgeOff r + d)) := by
   intro n
   induction n with
-  | zero => intro _ t _ a; exact ⟨fun _ => a, fun h => absurd h (by decide), fun r hr => absurd hr (Nat.not_lt_zero _)⟩
+  | zero => intro _ t _ a; exact ⟨fun _ => a, fun h => absurd h (by decide), fun h => absurd h (by decide), fun r hr => absurd hr (Nat.not_lt_zero _)⟩
   | succ r ih =>
     intro hr t hw a
     have hr' : r < 15 := hr
     rw [rounds_succ, within_bind, within_bind] at hw
     rw [rounds_succ, evalWithAnswerFn_bind, evalWithAnswerFn_bind] at a
     obtain ⟨hwn, hwc, hwr⟩ := hw
-    obtain ⟨htop, _, hed⟩ := ih (by omega) _ hwr a
+    obtain ⟨htop, _, hnonce, hed⟩ := ih (by omega) _ hwr a
     have hL := roundL_pos r
     have e1 : roundL r - 1 + 1 = roundL r := Nat.sub_add_cancel hL
     have hlf := choice_leaf_lt g.ch hr'
-    have lb := level_back hn g.pos hr' (own_lt g hr') (g.ch.digits r) (fun d => sg.chainLike (1 + ftsEdgeOff r + d)) (digit_le g.ch hr') (roundL r - 1) (by omega)
+    have lb := level_back hn g.pos hr' (own_lt g hr') (g.ch.digits r) (fun d => sg.chainLike (1 + ftsEdgeOff r + d)) (sg.non 4) hnc (digit_le g.ch hr') (roundL r - 1) (by omega)
       (g.ch.leaf r) (by rwa [e1])
     rw [e1] at lb
-    obtain ⟨hleaf, hlev⟩ := lb _ hwc (htop hr')
-    refine ⟨fun h15 => ?_, fun h15 => ?_, fun r' hr1 d hd => ?_⟩
+    obtain ⟨hleaf, hquarter, hlev⟩ := lb _ hwc (htop hr')
+    refine ⟨fun h15 => ?_, fun h15 => ?_, fun _ => ?_, fun r' hr1 d hd => ?_⟩
     · have h14 : ¬ r = 14 := by omega
       rw [leafM, if_neg h14] at hwn hleaf
       have hr14 : r < 14 := by omega
@@ -146,7 +155,7 @@ theorem rounds_back (hn : ¬ Strike h v sd sw sc Q) (g : GoodDigest) (sg : Parse
       let u : Fin 14 := ⟨r, hr14⟩
       let o : Red.OwnerN p.val u.val := ⟨g.owner r, by
         change g.owner r < nOwners (Red.posU g.pos.nat) r
-        rw [Red.PkE.posU_nat]
+        rw [posU_at]
         exact own_lt g hr'⟩
       let x : Fin (2 ^ roundL u.val) := ⟨g.ch.leaf r, hlf⟩
       have hq := (Red.within_verify_merge h Q p u o x t).mp hwn
@@ -158,6 +167,10 @@ theorem rounds_back (hn : ¬ Strike h v sd sw sc Q) (g : GoodDigest) (sg : Parse
       rw [leafM, if_pos rfl] at hwn hleaf
       have hd : (g.ch.digits 14).getD 2 0 ≤ 19 := digit_le g.ch hr' 2
       exact guard_back hn g.pos (own_lt g hr') hlf _ _ _ (Nat.sub_add_cancel hd) hwn (hleaf.1.trans (if_pos rfl).symm) (guardK_leaf hleaf.2)
+    · by_cases hr0 : r = 0
+      · subst r
+        exact hquarter rfl (by decide)
+      · exact hnonce (by omega)
     · rcases Nat.eq_or_lt_of_le (Nat.lt_succ_iff.1 hr1) with rfl | hlt
       · exact hlev d (by omega)
       · exact hed r' hlt d hd
@@ -170,7 +183,7 @@ theorem covered_of_ok (g : GoodDigest) {x : Node} {y : Nat → Nat → Node} (hg
     ⟨fun r hr d hd => by rw [show roundL r - (d + 1) = roundL r - 1 - d by omega]; exact (he r hr d hd).2, hg.2⟩
 
 theorem fts_eq (g : GoodDigest) (sg : ParsedSig) : ftsVerifyM g sg = (ftsVerifyRoundsM g sg 15 0 >>= fun t =>
-    hQuery (wireRootN g.pos.nat (g.owner 0) (sg.non 4) t.1 t.2) >>= fun ans =>
+    hQuery (wireRootN g.pos.nat (g.owner 0) 0 t.1 t.2) >>= fun ans =>
     climbM (wireBgsMerkle g.pos.nat) (sibAt g.pos sg) (g.pos.uLog - 1) 0 (g.owner 0) (merkleNodeOf ans) >>= fun nd =>
       pure (order (g.owner 0 / 2 ^ (g.pos.uLog - 1)) nd (sibAt g.pos sg (g.pos.uLog - 1) nd))) := rfl
 
@@ -180,7 +193,7 @@ structure FtsOk (v : Vals) (sd : List GoodDigest) (g : GoodDigest) (sg : ParsedS
   guard : sg.guard = v.gv g.pos.nat (g.owner 14) (g.ch.leaf 14) (19 - g.ch.digit 14 2)
   edge : ∀ r < 15, ∀ d < roundL r, sg.chainLike (1 + ftsEdgeOff r + d) =
     v.ed g.pos.nat r (g.owner r) d (g.ch.leaf r / 2 ^ (roundL r - 1 - d) ^^^ 1) (cap r d - g.ch.digit r d)
-  nonce : sg.non 4 = v.rn g.pos.nat (g.owner 0)
+  nonce : sg.non 4 = v.rn g.pos.nat (g.owner 0) (g.ch.leaf 0 / 4)
   /-- Every path node, made from the honest node next to it, is the honest one. -/
   path : ∀ j < g.pos.uLog, sibAt g.pos sg j (v.tr g.pos.nat j (g.owner 0 / 2 ^ j)) = v.tr g.pos.nat j (g.owner 0 / 2 ^ j ^^^ 1)
 
@@ -206,11 +219,11 @@ theorem fts_back (hn : ¬ Strike h v sd sw sc Q) (g : GoodDigest) {sg : ParsedSi
     apply Nat.div_lt_of_lt_mul
     rw [← pow_add, show j + 1 + (L - j) = L + 1 by omega, ← hL1]; exact ho) w3 (by rw [Nat.zero_add]; exact t1)
   rw [t1] at t2
-  obtain ⟨hnon, htop⟩ : _ ∧ _ := by
+  have htop : TopOk v sd g.pos 0 (g.owner 0) (evalWithAnswerFn h (ftsVerifyRoundsM g sg 15 0)) := by
     by_contra hb
-    exact hn (.owner g.pos (g.owner 0) _ _ ho (non_lt4 henc) w2 c1 hb)
-  obtain ⟨_, hg, he⟩ := rounds_back hn g sg 15 le_rfl 0 w1 htop
-  refine ⟨covered_of_ok g (hg rfl) he, (hg rfl).1, fun r hr d hd => (he r hr d hd).1, hnon, fun j hj => ?_⟩
+    exact hn (.owner g.pos (g.owner 0) _ ho w2 c1 hb)
+  obtain ⟨_, hg, hnon, he⟩ := rounds_back hn g sg (non_lt henc (by decide)) 15 le_rfl 0 w1 htop
+  refine ⟨covered_of_ok g (hg rfl) he, (hg rfl).1, fun r hr d hd => (he r hr d hd).1, hnon (by decide), fun j hj => ?_⟩
   rcases Nat.lt_or_ge j L with hlt | hge
   · have := c2 j hlt
     rwa [Nat.zero_add] at this

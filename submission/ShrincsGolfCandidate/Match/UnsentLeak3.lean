@@ -1,248 +1,245 @@
 import ShrincsGolfCandidate.Match.UnsentLeak2
-import ShrincsGolfCandidate.Match.UnsentLeakNum
-import ShrincsGolfCandidate.Match.BudCode
+import ShrincsGolfCandidate.Match.SkelCorrFts
 
-/-!
-# The searches below the leaves of layers 1 to 3 (`UnsentLeak3.lean`)
-`unsent_law`: such a search fails with a chance of at most `ρ ^ mTop + eU` (`err_all`: twins, short lists, 14 refused words). `alive`: it succeeds at least half the time. `dead`: it fails with chance at least
-`2 ^ -60`. An answer is accepted with chance between 1 / 57,000 and 1 / 47,000. The carry of the leaf above does not matter (`Unsent4.evalU`), so a hidden sibling leaf cannot leak here.
--/
-
-namespace ShrincsGolfCandidate.S2769.Red.Leak
+/-! Address separation and the probability that two variants coalesce.
+At step j condition on the complete prefix before drawing from step j.
+Shared suffixes are charged at the first coincidence. -/
+namespace ShrincsGolfCandidate.S2769.Red.Offer
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
-open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Signer ShrincsGolfCandidate.S2769.Red
-open ShrincsGolfCandidate.S2769.Red.Unsent4
-open ShrincsGolfCandidate.S2795.Red (asked)
-open ShrincsGolfCandidate.S2795.Scheme (hQuery)
-open ShrincsGolfCandidate.S2769.Bud (card_target ranks_skip)
-open scoped ENNReal
+open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Signer
+open ShrincsGolfCandidate.S2795.Budgets (RCache roRun footprint tableDraw extend)
+open ShrincsGolfCandidate.S2795.BudF (pr pr_le_one pr_or_le pr_mono pr_congr pr_false pr_le_ov ov ov_pos ov_neg)
+open ShrincsGolfCandidate.S2795.Scheme (hQuery evalWithAnswerFn_hQuery)
+open ShrincsGolfCandidate.S2795.Wire
+open ShrincsGolfCandidate.Match (disc disc_nodup lt_tauH errG pT)
+open scoped ENNReal BigOperators
 
-/-! ### No call twice, for every hash -/
+attribute [local instance 10] Classical.propDecidable
+noncomputable section
 
-theorem run_of {α : Type} (h : Hash) (p : OracleComp HashSpec α) : ∀ (i : Nat) (g : Nat → Rs), (∀ (j : Nat) (q : Query), (asked h p)[j]? = some q → g (i + j) = h q) → (runS g p i).2 = asked h p := by
-  induction p using OracleComp.inductionOn with
-  | pure a => exact fun _ _ _ => rfl
-  | query_bind q k ih =>
-    intro i g e
-    have e : ∀ (j : Nat) (r : Query), (q :: asked h (k (h q)))[j]? = some r → g (i + j) = h r := e
-    have e0 : g i = h q := e 0 q rfl
-    change q :: (runS g (k (g i)) (i + 1)).2 = q :: asked h (k (h q))
-    rw [e0, ih (h q) (i + 1) g fun j r hj => by rw [← e (j + 1) r hj]; congr 1; omega]
+open ShrincsGolfCandidate.S2795 (TAG_H_WOTS TAG_CIRCUIT)
 
-def v0 : CircuitVals := ⟨fun _ => 0, fun _ => 0, fun _ => 0⟩
+theorem msg_inj (u p x : Nat) {a b d e : Node}
+    (h : wireHWots u p x 0 a b = wireHWots u p x 0 d e) : a = d ∧ b = e := by
+  have cut (l r : Node) : wireHWots u p x 0 l r = wireHWots (u%16) (p%2^64) (x%4096) 0 l r := by
+    unfold wireHWots
+    apply congrArg (mkQuery 1 (by decide))
+    funext j
+    have hp : BitVec.ofNat 64 (p%2^64) = BitVec.ofNat 64 p := by
+      apply BitVec.eq_of_toNat_eq; simp [BitVec.toNat_ofNat]
+    simp only [Nat.mod_mod, hp]
+  rw [cut a b, cut d e] at h
+  exact (wireHWots_inj (Nat.mod_lt _ (by decide)) (Nat.mod_lt _ (by decide))
+    (Nat.mod_lt _ (by decide)) (Nat.mod_lt _ (by decide)) (Nat.mod_lt _ (by decide))
+    (Nat.mod_lt _ (by decide)) (by decide) (by decide) h).2.2.2.2
 
-theorem once_hash (ok : List Nat → Bool) (w : WotsLeaf) (h : Hash) : (asked h (fullU (ctxU w (ctxOf v0 w.sub)) (accU ok w.l.val 0) w.sub.shape w.sub.height)).Nodup := by
-  rw [← run_of h _ 0 (fun j => h ((asked h (fullU (ctxU w (ctxOf v0 w.sub)) (accU ok w.l.val 0) w.sub.shape w.sub.height)).getD j ⟨0, 0⟩)) fun j q hj => by
-    rw [Nat.zero_add, List.getD_eq_getElem?_getD, hj]; rfl]
-  exact once_U ok v0 _ w
+def Tagged (c : Ctx) : Prop := ∀ j i n a b, queryTag (c.ask j i n a b) = TAG_CIRCUIT
 
-/-! ### The trees -/
+theorem inj_up {c : Ctx} {t : Tr} {k : Nat} (tag : Tagged c)
+    (hc : AskInjAt c t k 0) (ht : ∀ i n, At t k 0 k i n → i = 0 ∧ n = 0)
+    (u p lf : Nat) : AskInjAt (upCtx c k u p lf) t k 0 := by
+  intro j j' i i' n n' a a' b b' t1 t2 e
+  simp only [upCtx] at e
+  split_ifs at e with h h'
+  · subst j j'
+    obtain ⟨rfl,rfl⟩ := ht _ _ t1
+    obtain ⟨rfl,rfl⟩ := ht _ _ t2
+    exact ⟨rfl, rfl, rfl, fun _ => msg_inj _ _ _ e⟩
+  · have := tag j' i' n' a' b'
+    rw [← e, queryTag_wireHWots] at this
+    contradiction
+  · have := tag j i n a b
+    rw [e, queryTag_wireHWots] at this
+    contradiction
+  · exact hc _ _ _ _ _ _ _ _ _ _ t1 t2 e
 
-theorem sub_eq (w : WotsLeaf) (h0 : w.l.val ≠ 0) : ∃ (l : Fin 4) (tree : TreeN l.val), w.l.val = l.val + 1 ∧ l.val < 3 ∧ w.sub = .ht l tree := by
-  have := w.l.isLt
-  exact ⟨⟨w.l.val - 1, by omega⟩, _, by simp only; omega, by simp only; omega, dif_neg h0⟩
+theorem ht_tag (l tree : Nat) (ends : List (List Node)) : Tagged (htCtx l tree ends) := by
+  intro j i n a b
+  simp only [htCtx]
+  split <;> exact queryTag_wireCircuit ..
 
-theorem shape_eq : ∀ l < 3, ∃ b tl tr, htShape l = .join b (mTop l) tl tr := fun l hl => by
-  interval_cases l <;> exact ⟨_, _, _, rfl⟩
-theorem times_ok : ∀ l < 3, mTop l + (htShape l).hard ≤ TIMES := by decide +kernel
+theorem fts_tag (pos : Nat) (tops : List (Node × Node)) (ds : List Nat) :
+    Tagged (ftsCtx pos tops ds) := by
+  intro j i n a b
+  match j with
+  | 0 | 1 | 2 | _+3 => exact queryTag_wireCircuit 1 (by decide) _ _ _ _ _ _ _
 
-/-- Calls of the search do not collide. -/
-theorem inj_up (w : WotsLeaf) {l : Fin 4} {tree : TreeN l.val} (hs : w.sub = .ht l tree) : AskInjAt (ctxU w (ctxOf v0 w.sub)) (htShape l.val) (htHeight l.val) 0 := by
-  obtain ⟨a1, a2⟩ := ask_ht l.val tree.val l.isLt (tree.isLt.trans_le (Nat.pow_le_pow_right (by norm_num) ((PkI.bits_le l).trans (by norm_num)))) []
-  have hh : w.sub.height = htHeight l.val := by rw [hs]; rfl
-  have node : ∀ {j i n : Nat} (a b : Node), j ≠ htHeight l.val → (ctxU w (ctxOf v0 w.sub)).ask j i n a b = (htCtx l.val tree.val []).ask j i n a b := fun {j i n} a b hj => by
-    change (if j = w.sub.height then _ else _) = _
-    rw [if_neg (by rw [hh]; exact hj), PkB.ctx_ask, hs]; rfl
-  have root : ∀ {i n : Nat} (a b : Node), (ctxU w (ctxOf v0 w.sub)).ask (htHeight l.val) i n a b = msgQ w a b := fun a b => if_pos hh.symm
-  have call : ∀ j i n a b, (htCtx l.val tree.val []).ask j i n a b = NodeCall.q ⟨.ht l tree, j, i, n, a, b⟩ := fun _ _ _ _ _ => rfl
-  have low : ∀ {t : Tr} {k i j i' n : Nat}, 0 < k → Signer.Fits t (k - 1) → At t (k - 1) i j i' n → j ≠ k := fun h0 hf g => by have := (g.anc hf).1; omega
-  have top : ∀ {i n : Nat}, At (htShape l.val) (htHeight l.val) 0 (htHeight l.val) i n → i = 0 ∧ (n = 0 ∨ ∃ r, htShape l.val = .tip r) := fun {i n} g => by
-    generalize htShape l.val = t at g a2
-    cases t with
-    | tip r => exact ⟨g.2.1, .inr ⟨r, rfl⟩⟩
-    | join b m x y =>
-      rcases g with g | g | g
-      · exact ⟨g.2.1, .inl g.2.2⟩
-      · exact absurd rfl (low a2.1 a2.2.1 g)
-      · exact absurd rfl (low a2.1 a2.2.2 g)
-  have notip : ∀ r, htShape l.val ≠ .tip r := fun r e => by have := (ok_ht l.val l.isLt).2; rw [e] at this; exact absurd this (lt_irrefl _)
-  intro j j' i i' n n' a a' b b' g g' e
-  by_cases hj : j = htHeight l.val <;> by_cases hj' : j' = htHeight l.val
-  · subst hj; subst hj'
-    rw [root, root] at e
-    obtain ⟨-, e1, e2⟩ := msgQ_inj e
-    obtain ⟨t1, t2 | ⟨r, t2⟩⟩ := top g
-    · obtain ⟨s1, s2 | ⟨r, s2⟩⟩ := top g'
-      · exact ⟨rfl, t1.trans s1.symm, t2.trans s2.symm, e1, e2⟩
-      · exact absurd s2 (notip r)
-    · exact absurd t2 (notip r)
-  · subst hj; rw [root, node _ _ hj', call] at e; exact absurd e.symm (node_ne_msg _ _ _ _)
-  · subst hj'; rw [root, node _ _ hj, call] at e; exact absurd e (node_ne_msg _ _ _ _)
-  · rw [node _ _ hj, node _ _ hj'] at e; exact a1 _ _ _ _ _ _ _ _ _ _ g g' e
+def edge (pos k i st : Nat) (x : Node) : Query :=
+  wireBgsGuard pos 0 (i / 2^(2-k)) (1-k) (i % 2^(2-k)) st x
 
-open Classical in
-/-- Message calls of `w`. -/
-noncomputable def isMsg (w : WotsLeaf) (q : Query) : Bool := decide (∃ a b, q = msgQ w a b)
+def aux (pos k : Nat) (q : Query) : Prop :=
+  k < 2 ∧ ∃ i st x, st < 6 ∧ q = edge pos k i st x
 
-/-- Refused words: at most one answer in `48 * 80000`. -/
-theorem bad_count : ∀ l < 4, N_SKIP l ≤ N_HTX l ∧ K_HIT_144 * (N_HTX l - N_SKIP l) * 2 ^ 112 * (48 * 80000) ≤ 2 ^ 256 := by decide +kernel
+theorem edge_inj {pos k k' i i' s s' : Nat} {a b : Node}
+    (hk : k < 2) (hk' : k' < 2) (hs : s < 6) (hs' : s' < 6)
+    (he : edge pos k i s a = edge pos k' i' s' b) : k = k' ∧ s = s' ∧ a = b := by
+  have hx (j n : Nat) : n % 2^(2-j) < 4096 :=
+    (Nat.mod_lt _ (by positivity)).trans_le
+      ((Nat.pow_le_pow_right (by decide : 0 < 2) (Nat.sub_le 2 j)).trans (by decide))
+  obtain ⟨_,_,_,_,_,h,ht,hv⟩ := wireCircuit_inj (hb1 := by decide) (hb2 := by decide) (by decide) (by decide) (by decide) (by decide)
+    (bgsWord1_lt ..) (bgsWord1_lt ..) (hx k i) (hx k' i') (by omega) (by omega)
+    (by omega) (by omega) (by rfl) (by simp) (by simp) he
+  exact ⟨by omega, ht, (List.cons.inj hv).1⟩
 
-theorem sig_le {l cr : Nat} (hl : l < 4) (hc : cr < htCarryT l) : sig (accU (skipOK l) l cr).bad ≤ ENNReal.ofReal (1 / (48 * 80000)) := by
-  classical
-  have h1 := card_target hl hc fun v => ¬ skipOK l v = true
-  have hn := Finset.card_filter_add_card_filter_not (s := Finset.range (N_HTX l)) fun r => skipOK l (unrankWots l r) = true
-  rw [ranks_skip hl, Finset.card_range] at hn
-  rw [show ((Finset.range (N_HTX l)).filter fun r => ¬ skipOK l (unrankWots l r) = true).card = N_HTX l - N_SKIP l by omega] at h1
-  have e : (Finset.univ.filter fun u : Rs => (accU (skipOK l) l cr).bad u = true) = (Finset.univ.filter fun u : Rs => ∃ v, decodeHWotsTarget l cr u = some v ∧ ¬ skipOK l v = true) := by
-    refine Finset.filter_congr fun u _ => ?_
-    change Option.any _ _ = true ↔ _
-    cases decodeHWotsTarget l cr u <;> simp
-  have hc' : Fintype.card Rs = 2 ^ 256 := by simp
-  have h2 := (bad_count l hl).2
-  obtain ⟨y, hy⟩ : ∃ y, y = K_HIT_144 * (N_HTX l - N_SKIP l) * 2 ^ 112 := ⟨_, rfl⟩
-  rw [← hy] at h1 h2
-  rw [sig, probEvent_uniformSample, hc', e, h1]
-  have h3 : (y : ℝ) * (48 * 80000) ≤ 2 ^ 256 := by exact_mod_cast h2
-  have h4 : (y : ℝ) / (2 ^ 256 : ℕ) ≤ 1 / (48 * 80000) := by
-    rw [Nat.cast_pow, Nat.cast_ofNat, div_le_div_iff₀ (by positivity) (by positivity)]; linarith
-  refine le_of_eq_of_le ?_ (ENNReal.ofReal_le_ofReal h4)
-  rw [ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_natCast, ENNReal.ofReal_natCast]
+private theorem kind (k l t i j s : Nat) (xs : List Node) (hk : k < 16) :
+    (unpackWord (wireCircuit 1 (by decide) k l t i j s xs).2 0).toNat / 256 % 16 = k := by
+  rw [wireCircuit, query_word _ _ _ (by decide : 0 < 8 * 1), if_pos rfl, packHdr0, BitVec.toNat_ofNat]
+  unfold TAG_CIRCUIT
+  omega
 
-theorem top_le : ∀ l < 3, mTop l ≤ 80000 * 17 := by decide
+theorem raw_not_edge {pos u p lf K j i q : Nat} {tops : List (Node × Node)} {ds : List Nat}
+    {a : Query} (ha : RawAt (upCtx (ftsCtx pos tops ds) K u p lf) j i a) :
+    ¬ aux pos q a := by
+  obtain ⟨n,x,y,rfl⟩ := ha
+  rintro ⟨_,d,st,z,_,e⟩
+  simp only [upCtx] at e
+  split at e
+  · have h := congrArg queryTag e
+    rw [queryTag_wireHWots, edge, wireBgsGuard, queryTag_wireCircuit] at h
+    contradiction
+  · have h := congrArg (fun v : Query => (unpackWord v.2 0).toNat / 256 % 16) e
+    dsimp only [edge, wireBgsGuard] at h
+    simp only [kind _ _ _ _ _ _ _ (by decide : (3:Nat) < 16)] at h
+    have ne (v : Nat) : (unpackWord ((ftsCtx pos tops ds).ask v i n x y).2 0).toNat / 256 % 16 ≠ 3 := by
+      match v with
+      | 0 => exact fun e => (by decide : 5 ≠ 3) ((kind 5 0 (bgsWord1 pos 0 (i/4)) (i%4) 2 n [x,y] (by decide)).symm.trans e)
+      | 1 => exact fun e => (by decide : 5 ≠ 3) ((kind 5 0 (bgsWord1 pos 0 (i/2)) (i%2) 1 0 [x,y] (by decide)).symm.trans e)
+      | 2 => exact fun e => (by decide : 5 ≠ 3) ((kind 5 0 (bgsWord1 pos 0 i) 0 0 0 [x,y] (by decide)).symm.trans e)
+      | w+3 => exact fun e => (by decide : 6 ≠ 3) ((kind 6 0 (bgsWord1 pos 0 0) i (w+3-3) 0 [x,y] (by decide)).symm.trans e)
+    exact ne j h
 
-/-- **`SKIP_K + 1` refused words** among the offers of tree `l`. -/
-theorem many_le {l cr : Nat} (hl : l < 3) (hc : cr < htCarryT (l + 1)) : many (accU (skipOK (l + 1)) (l + 1) cr) (mTop l) ≤ ENNReal.ofReal (1 / 2 ^ 53) := by
-  have h1 : 1 + sig (accU (skipOK (l + 1)) (l + 1) cr).bad * 48 ≤ ENNReal.ofReal (1 + 1 / 80000) := by
-    refine (add_le_add_right (mul_le_mul_left (sig_le (by omega) hc) 48) 1).trans (le_of_eq ?_)
-    rw [ENNReal.ofReal_add (by norm_num) (by positivity), ENNReal.ofReal_one, ← ENNReal.ofReal_ofNat 48, ← ENNReal.ofReal_mul (by positivity)]
-    norm_num
-  have h2 : ((1 : ℝ) + 1 / 80000) ^ 80000 ≤ 2.7182818286 := by
-    refine (pow_le_pow_left₀ (by positivity) ((add_comm _ _).trans_le (Real.add_one_le_exp _)) _).trans ?_
-    rw [← Real.exp_nat_mul, show ((80000 : ℕ) : ℝ) * (1 / 80000) = 1 by norm_num]
-    exact Real.exp_one_lt_d9.le
-  have h3 : ((1 : ℝ) + 1 / 80000) ^ mTop l ≤ 2.7182818286 ^ 17 :=
-    (pow_le_pow_right₀ (by norm_num) (top_le l hl)).trans (by rw [pow_mul]; exact pow_le_pow_left₀ (by positivity) h2 17)
-  unfold many
-  refine (ENNReal.div_le_div_right (pow_le_pow_left₀ bot_le h1 _) _).trans ?_
-  rw [← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_ofNat 48, ← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_div_of_pos (by positivity)]
-  refine ENNReal.ofReal_le_ofReal ((div_le_div_of_nonneg_right h3 (by positivity)).trans ?_)
-  norm_num [SKIP_K]
+/-- Merkle reduction and chain reduction have different low widths. -/
+private theorem chain_nat (v : Ans) :
+    (chainNodeOf v).toNat = v.toNat % 2^121 + v.toNat / 2^128 % 2^64 % HI_A * 2^121 := by
+  simp only [chainNodeOf, BitVec.toNat_ofNat, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow,
+    pow_zero, Nat.div_one]
+  unfold HI_A
+  omega
 
-/-- Twins, short lists and refused words together. -/
-theorem err_all {l cr : Nat} (hl : l < 3) (hc : cr < htCarryT (l + 1)) (x : ℝ≥0∞) :
-    ENNReal.ofReal (Match.errG (1 / 2 ^ 126) (shp (htShape l))) + (x + many (accU (skipOK (l + 1)) (l + 1) cr) (mTop l)) ≤ ENNReal.ofReal (eU l) + x := by
-  refine (add_le_add (ENNReal.ofReal_le_ofReal (errG_up hl)) (add_le_add_right (many_le hl hc) x)).trans (le_of_eq_of_le ?_ (add_le_add_left (ENNReal.ofReal_le_ofReal (show wHt l + 1 / 2 ^ 85 + 1 / 2 ^ 53 ≤ eU l by unfold eU; linarith [show (1 : ℝ) / 2 ^ 85 + 1 / 2 ^ 53 ≤ 1 / 2 ^ 52 by norm_num])) x))
-  rw [ENNReal.ofReal_add (add_nonneg (by unfold wHt; split <;> positivity) (by positivity)) (by positivity)]; ring
+open Finset in
+theorem share_chain (y : Node) :
+    (#{v : Ans | chainNodeOf v = y} : ℝ) ≤ 1 / 2^128 * Fintype.card Ans := by
+  have h1 : #{v : Ans | chainNodeOf v = y} ≤ #(range (2^7) ×ˢ (range (2^57) ×ˢ range (2^64))) := by
+    refine card_le_card_of_injOn (fun v => (v.toNat / 2^121 % 2^7,
+      v.toNat / 2^128 % 2^64 / HI_A, v.toNat / 2^192)) (fun v _ => ?_) fun v hv w hw e => ?_
+    · have := v.isLt
+      simp only [coe_product, Set.mem_prod, coe_range, Set.mem_Iio, show HI_A = 135 from rfl]
+      omega
+    · simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hv hw
+      have e1 := congrArg BitVec.toNat (hv.trans hw.symm)
+      rw [chain_nat, chain_nat] at e1
+      simp only [Prod.mk.injEq, show HI_A = 135 from rfl] at e e1
+      apply BitVec.eq_of_toNat_eq
+      omega
+  rw [card_product, card_product, card_range, card_range, card_range] at h1
+  rw [Fintype.card_bitVec]
+  calc (#{v : Ans | chainNodeOf v = y} : ℝ) ≤ ((2^7 * (2^57 * 2^64) : ℕ) : ℝ) := by exact_mod_cast h1
+    _ ≤ _ := by norm_num
 
-/-- Both bounds for the failure of one search. -/
-theorem unsent_law (w : WotsLeaf) (h0 : w.l.val ≠ 0) :
-    rho (accU (skipOK w.l.val) w.l.val 0) ^ mTop (w.l.val - 1) ≤ Pr[fun f : TimeN → Rs => pairU (skipOK w.l.val) (stream f) w = none | $ᵗ (TimeN → Rs)] ∧
-    Pr[fun f : TimeN → Rs => pairU (skipOK w.l.val) (stream f) w = none | $ᵗ (TimeN → Rs)] ≤
-      ENNReal.ofReal (eU (w.l.val - 1)) + rho (accU (skipOK w.l.val) w.l.val 0) ^ mTop (w.l.val - 1) := by
-  obtain ⟨l, tree, hl, hl3, hs⟩ := sub_eq w h0
-  obtain ⟨b, tl, tr, hj⟩ := shape_eq l.val hl3
-  have hi := inj_up w hs
-  obtain ⟨f1, f2, f3, _⟩ := okb_sound (ok_ht l.val l.isLt).1
-  have nd := once_hash (skipOK w.l.val) w
-  have hT := times_ok l.val hl3
-  have e1 : w.sub.shape = htShape l.val := by rw [hs]; rfl
-  have e2 : w.sub.height = htHeight l.val := by rw [hs]; rfl
-  have hk : 0 < htHeight l.val := by unfold htHeight; split <;> norm_num
-  have e3 : ∀ f : TimeN → Rs, pairU (skipOK w.l.val) (stream f) w =
-      (runS (stream f) (fullU (ctxU w (ctxOf v0 w.sub)) (accU (skipOK w.l.val) w.l.val 0) (.join b (mTop l.val) tl tr) (htHeight l.val)) 0).1 := fun f => by
-    unfold pairU; rw [e1, e2, hj]; exact (sim_full _ _ _ _ _ _ 0).1
-  have hM : ∀ a b, isMsg w ((ctxU w (ctxOf v0 w.sub)).ask (htHeight l.val) 0 0 a b) = true := fun a b => by
-    rw [← e2, ask_root _ 0]; exact decide_eq_true ⟨a, b, rfl⟩
-  have hN : ∀ j < htHeight l.val, ∀ i n a b, isMsg w ((ctxU w (ctxOf v0 w.sub)).ask j i n a b) = false := fun j hj i n a b => by
-    refine decide_eq_false fun ⟨a', b', e⟩ => node_ne_msg ⟨w.sub, j, i, n, a, b⟩ w a' b' (Eq.trans ?_ e)
-    change _ = if j = w.sub.height then _ else _
-    rw [if_neg (by omega), PkB.ctx_ask]; rfl
-  rw [e1, e2, hj] at nd
-  rw [hj] at hi f1 f2 f3 hT
-  simp only [e3]
-  rw [show w.l.val - 1 = l.val by omega]
-  refine ⟨fail_ge hk hM hN nd hT, (fail_le hk hM hN nd hT hi f1 f2 f3).trans ?_⟩
-  have := err_all hl3 (by rw [← hl]; exact (PkACD.nums w.l).2.1) (rho (accU (skipOK w.l.val) w.l.val 0) ^ mTop l.val)
-  rwa [← hl, hj] at this
+variable {Q : Finset Query}
 
-/-! ### Numbers -/
+theorem collision (π : Ans → Node) {x : ℝ} (hx : 0 ≤ x)
+    (hp : ∀ y, ((Finset.univ.filter fun v => π v = y).card : ℝ) ≤ x * Fintype.card Ans)
+    {q r : Query} (hq : q ∈ Q) (hr : r ∈ Q) (hne : q ≠ r) :
+    Match.pr (fun g : Table Q => π (read g q) = π (read g r)) ≤ x := by
+  let a : Q := ⟨q,hq⟩
+  let b : Q := ⟨r,hr⟩
+  have hn : b ≠ a := fun e => hne (congrArg Subtype.val e.symm)
+  have he := Match.pr_coord_le π x hp a (fun g => π (g b)) (fun _ => True)
+    (fun g v => by rw [Function.update_of_ne hn]) (fun _ _ => Iff.rfl)
+  refine (Match.pr_mono ?_).trans (he.trans (mul_le_of_le_one_right hx (Match.pr_le_one _)))
+  intro g h
+  rw [← read_key g a, ← read_key g b]
+  exact ⟨h,trivial⟩
 
-theorem acc_count : ∀ l < 4, l ≠ 0 → K_HIT_144 * N_SKIP l * 2 ^ 112 * 44900 ≤ 2 ^ 256 ∧ 2 ^ 256 ≤ K_HIT_144 * N_SKIP l * 2 ^ 112 * 57000 := by decide +kernel
+def atStep (h : Hash) (pos k i : Nat) (q : Query) : Nat → Node
+  | 0 => chainNodeOf (h q)
+  | j+1 => chainNodeOf (h (edge pos k i j (atStep h pos k i q j)))
 
-theorem rho_eq {l : Nat} (hl : l < 4) : rho (accU (skipOK l) l 0) = ENNReal.ofReal (1 - (K_HIT_144 * N_SKIP l * 2 ^ 112 : Nat) / 2 ^ 256) := by
-  classical
-  have h1 := card_target hl (PkACD.nums ⟨l, hl⟩).2.1 fun v => skipOK l v = true
-  rw [ranks_skip hl] at h1
-  have e : (Finset.univ.filter fun u : Rs => accU (skipOK l) l 0 u = false) = (Finset.univ.filter fun u : Rs => ∃ v, decodeHWotsTarget l 0 u = some v ∧ skipOK l v = true)ᶜ := by
-    rw [Finset.compl_filter]
-    refine Finset.filter_congr fun u _ => ?_
-    change Option.any _ _ = false ↔ _
-    cases decodeHWotsTarget l 0 u <;> simp
-  have hc : Fintype.card Rs = 2 ^ 256 := by simp
-  have h2 : (Finset.univ.filter fun u : Rs => accU (skipOK l) l 0 u = false).card + K_HIT_144 * N_SKIP l * 2 ^ 112 = 2 ^ 256 := by
-    rw [e, ← h1, Finset.card_compl_add_card, hc]
-  rw [rho, probEvent_uniformSample, hc]
-  generalize (Finset.univ.filter fun u : Rs => accU (skipOK l) l 0 u = false).card = x at h2 ⊢
-  generalize K_HIT_144 * N_SKIP l * 2 ^ 112 = y at h2 ⊢
-  have h3 : (1 : ℝ) - (y : ℝ) / 2 ^ 256 = (x : ℝ) / (2 ^ 256 : ℕ) := by
-    have : (x : ℝ) + y = 2 ^ 256 := by exact_mod_cast h2
-    rw [Nat.cast_pow, Nat.cast_ofNat, eq_div_iff (by positivity), sub_mul, div_mul_cancel₀ _ (by positivity)]; linarith
-  rw [h3, ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_natCast, ENNReal.ofReal_natCast]
+variable {pos k i : Nat} {q r : Query}
 
-theorem rho_bounds {l : Nat} (hl : l < 4) (h0 : l ≠ 0) : ENNReal.ofReal (44899 / 44900) ≤ rho (accU (skipOK l) l 0) ∧ rho (accU (skipOK l) l 0) ≤ ENNReal.ofReal (56999 / 57000) := by
-  obtain ⟨h1, h2⟩ := acc_count l hl h0
-  rw [rho_eq hl]
-  obtain ⟨y, hy⟩ : ∃ y, y = K_HIT_144 * N_SKIP l * 2 ^ 112 := ⟨_, rfl⟩
-  rw [← hy] at h1 h2 ⊢
-  have h1 : (y : ℝ) * 44900 ≤ 2 ^ 256 := by exact_mod_cast h1
-  have h2 : (2 : ℝ) ^ 256 ≤ y * 57000 := by exact_mod_cast h2
-  have a1 : (y : ℝ) / 2 ^ 256 ≤ 1 / 44900 := by rw [div_le_div_iff₀ (by positivity) (by positivity)]; linarith
-  have a2 : (1 : ℝ) / 57000 ≤ y / 2 ^ 256 := by rw [div_le_div_iff₀ (by positivity) (by positivity)]; linarith
-  exact ⟨ENNReal.ofReal_le_ofReal (by linarith), ENNReal.ofReal_le_ofReal (by linarith)⟩
+theorem atStep_eval (h : Hash) (pos k i : Nat) (q : Query) (j : Nat) :
+    evalWithAnswerFn h (ftsChainM pos 0 (i/2^(2-k)) (1-k) (i%2^(2-k)) 0 j (chainNodeOf (h q))) =
+      atStep h pos k i q j := by
+  induction j with
+  | zero => rfl
+  | succ j ih =>
+    rw [Corr.fchain_add h _ _ _ _ _ j 0 1, ih, Nat.zero_add, ftsChainM, evalWithAnswerFn_bind,
+      evalWithAnswerFn_hQuery]
+    rfl
 
-theorem pow_lo : 44900 ^ 44900 ≤ 4 * 44899 ^ 44900 := by decide +kernel
-theorem pow_hi : 2 * 56999 ^ 57000 ≤ 57000 ^ 57000 := by decide +kernel
-theorem tops : ∀ l < 4, l ≠ 0 → mTop (l - 1) ≤ 44900 * 30 ∧ 57000 * 15 ≤ mTop (l - 1) := by decide
+theorem atStep_eq {h h' : Hash} {j : Nat} (hq : h q = h' q)
+    (he : ∀ s < j, ∀ x, h (edge pos k i s x) = h' (edge pos k i s x)) :
+    atStep h pos k i q j = atStep h' pos k i q j := by
+  induction j with
+  | zero => rw [atStep, atStep, hq]
+  | succ j ih =>
+    rw [atStep, atStep, he j (by omega), ih (fun s hs => he s (by omega))]
 
-theorem real_lo : (1 : ℝ) / 4 ≤ (44899 / 44900) ^ 44900 := by
-  rw [div_pow, div_le_div_iff₀ (by norm_num) (by positivity), one_mul, mul_comm]
-  exact_mod_cast pow_lo
-theorem real_hi : ((56999 : ℝ) / 57000) ^ 57000 ≤ 1 / 2 := by
-  rw [div_pow, div_le_div_iff₀ (by positivity) (by norm_num), one_mul, mul_comm]
-  exact_mod_cast pow_hi
+theorem fts_low {tops : List (Node × Node)} {ds : List Nat} {K u p lf : Nat}
+    (hd : ∀ d, ds.getD d 0 ≤ cap 0 d) (hk : k < 2) (h : Hash) (i : Nat) (q : Query) :
+    value h (upCtx (ftsCtx pos tops ds) K u p lf) k i q =
+      atStep h pos k i q (cap 0 (1-k)) := by
+  rw [← atStep_eval]
+  interval_cases k
+  · exact Corr.save_fst h (pos := pos) (ow := i/4) (i := i%4) (hd 1) _
+  · exact Corr.save_fst h (pos := pos) (ow := i/2) (i := i%2) (hd 0) _
 
-/-- `unsent_dead`. -/
-theorem dead (w : WotsLeaf) (h0 : w.l.val ≠ 0) : 1 / 2 ^ 60 ≤ Pr[fun f : TimeN → Rs => pairU (skipOK w.l.val) (stream f) w = none | $ᵗ (TimeN → Rs)] := by
-  refine le_trans ?_ (unsent_law w h0).1
-  refine le_trans ?_ (pow_le_pow_left₀ bot_le (rho_bounds w.l.isLt h0).1 _)
-  rw [← ENNReal.ofReal_pow (by norm_num)]
-  have h1 : ((1 : ℝ) / 4) ^ 30 ≤ (44899 / 44900) ^ mTop (w.l.val - 1) :=
-    (pow_le_pow_left₀ (by norm_num) real_lo 30).trans (by rw [← pow_mul]; exact pow_le_pow_of_le_one (by norm_num) (by norm_num) (tops _ w.l.isLt h0).1)
-  refine le_trans (le_of_eq ?_) (ENNReal.ofReal_le_ofReal h1)
-  rw [show ((1 : ℝ) / 4) ^ 30 = 1 / 2 ^ 60 by norm_num, ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_one, ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]
+theorem fts_high {tops : List (Node × Node)} {ds : List Nat} {K u p lf : Nat}
+    (hk : 2 ≤ k) (h : Hash) (i : Nat) (q : Query) :
+    value h (upCtx (ftsCtx pos tops ds) K u p lf) k i q = merkleNodeOf (h q) := by
+  match k with
+  | 0 | 1 => omega
+  | _+2 => rfl
 
-/-- The failure law with numbers: far below one half. -/
-theorem fail_small (w : WotsLeaf) (h0 : w.l.val ≠ 0) : Pr[fun f : TimeN → Rs => pairU (skipOK w.l.val) (stream f) w = none | $ᵗ (TimeN → Rs)] ≤ ENNReal.ofReal (1 / 2 ^ 14) := by
-  have hl := w.l.isLt
-  refine (unsent_law w h0).2.trans ((add_le_add le_rfl (pow_le_pow_left₀ bot_le (rho_bounds w.l.isLt h0).2 _)).trans ?_)
-  rw [← ENNReal.ofReal_pow (by norm_num), ← ENNReal.ofReal_add (eU_nonneg _) (by positivity)]
-  have h1 : ((56999 : ℝ) / 57000) ^ mTop (w.l.val - 1) ≤ (1 / 2) ^ 15 :=
-    le_trans (by rw [← pow_mul]; exact pow_le_pow_of_le_one (by norm_num) (by norm_num) (tops _ w.l.isLt h0).2) (pow_le_pow_left₀ (by positivity) real_hi 15)
-  refine ENNReal.ofReal_le_ofReal ((add_le_add (eU_le (by omega)) h1).trans ?_)
-  norm_num
+def StepSet (pos k i j : Nat) (z : Query) : Prop := ∃ x, z = edge pos k i j x
 
-/-- `unsent_alive`. -/
-theorem alive (w : WotsLeaf) (h0 : w.l.val ≠ 0) : 1 / 2 ≤ Pr[fun f : TimeN → Rs => (pairU (skipOK w.l.val) (stream f) w).isSome | $ᵗ (TimeN → Rs)] := by
-  have h1 := probEvent_compl ($ᵗ (TimeN → Rs)) fun f : TimeN → Rs => (pairU (skipOK w.l.val) (stream f) w).isSome = true
-  have h2 : Pr[fun f : TimeN → Rs => ¬ (pairU (skipOK w.l.val) (stream f) w).isSome = true | $ᵗ (TimeN → Rs)] ≤ 1 / 2 := by
-    refine le_trans (le_of_eq (congrArg (fun P => Pr[P | $ᵗ (TimeN → Rs)]) (funext fun f => by simp))) ((fail_small w h0).trans ?_)
-    refine (ENNReal.ofReal_le_ofReal (show (1 : ℝ) / 2 ^ 14 ≤ 1 / 2 by norm_num)).trans (le_of_eq ?_)
-    rw [ENNReal.ofReal_div_of_pos (by norm_num), ENNReal.ofReal_one, ENNReal.ofReal_ofNat]
-  rw [probFailure_uniformSample, tsub_zero] at h1
-  by_contra hc
-  have := ENNReal.add_lt_add_of_lt_of_le (ne_top_of_le_ne_top (by simp) h2) (not_le.1 hc) h2
-  rw [h1, ENNReal.add_halves] at this
-  exact lt_irrefl _ this
+theorem past {j : Nat} (hk : k < 2) (hj : j < 6) (hq : ¬ aux pos k q) (g g₀ : Table Q) :
+    atStep (read (fresh (StepSet pos k i j) g g₀)) pos k i q j = atStep (read g₀) pos k i q j := by
+  refine atStep_eq (read_old (fun ⟨x,e⟩ => hq ⟨hk,i,j,x,hj,e⟩) _ _) fun s hs x => read_old ?_ _ _
+  rintro ⟨y,e⟩
+  exact hs.ne (edge_inj hk hk (by omega) hj e).2.1
 
-end ShrincsGolfCandidate.S2769.Red.Leak
+theorem step_twin {j : Nat} (hk : k < 2) (hj : j < 6)
+    (hQ : ∀ x, edge pos k i j x ∈ Q) (hq : ¬ aux pos k q) (hr : ¬ aux pos k r) :
+    Match.pr (fun g : Table Q =>
+      atStep (read g) pos k i q j ≠ atStep (read g) pos k i r j ∧
+      atStep (read g) pos k i q (j+1) = atStep (read g) pos k i r (j+1)) ≤ 1 / 2^128 := by
+  refine resample (StepSet pos k i j) _ _ fun g₀ => ?_
+  by_cases e : atStep (read g₀) pos k i q j = atStep (read g₀) pos k i r j
+  · rw [Match.pr_congr (Q := fun _ => False) fun g => iff_false_intro fun a =>
+      a.1 ((past hk hj hq g g₀).trans (e.trans (past hk hj hr g g₀).symm))]
+    simp [Match.pr]
+  have ne : edge pos k i j (atStep (read g₀) pos k i q j) ≠ edge pos k i j (atStep (read g₀) pos k i r j) :=
+    fun a => e (edge_inj hk hk hj hj a).2.2
+  refine (Match.pr_mono ?_).trans (collision chainNodeOf (by positivity) share_chain (hQ _) (hQ _) ne)
+  intro g a
+  have eq := a.2
+  rw [atStep, atStep, past hk hj hq, past hk hj hr] at eq
+  have h (x : Node) := read_fresh (S := StepSet pos k i j) (q := edge pos k i j x) ⟨x,rfl⟩ g g₀
+  rwa [h, h] at eq
+
+theorem guard_twin (hk : k < 2) (hQ : ∀ z, aux pos k z → z ∈ Q)
+    (hq : ¬ aux pos k q) (hr : ¬ aux pos k r) (hq' : q ∈ Q) (hr' : r ∈ Q) (hn : q ≠ r)
+    (j : Nat) (hj : j ≤ 6) :
+    Match.pr (fun g : Table Q => atStep (read g) pos k i q j = atStep (read g) pos k i r j) ≤
+      (j+1 : ℝ) * (1 / 2^128) := by
+  induction j with
+  | zero =>
+    rw [Nat.cast_zero, zero_add, one_mul]
+    exact collision chainNodeOf (by positivity) share_chain hq' hr' hn
+  | succ j ih =>
+    have step := step_twin (i := i) (j := j) hk (by omega)
+      (fun x => hQ _ ⟨hk,i,j,x,by omega,rfl⟩) hq hr
+    refine (Match.pr_mono ?_).trans ((Match.pr_or _ _).trans
+      ((add_le_add (ih (by omega)) step).trans (by push_cast; ring_nf; exact le_rfl)))
+    intro g hg
+    by_cases e : atStep (read g) pos k i q j = atStep (read g) pos k i r j
+    · exact .inl e
+    · exact .inr ⟨e,hg⟩
+
+theorem chain_length (hk : k < 2) : cap 0 (1-k) ≤ 6 := by interval_cases k <;> decide
+
+end
+end ShrincsGolfCandidate.S2769.Red.Offer

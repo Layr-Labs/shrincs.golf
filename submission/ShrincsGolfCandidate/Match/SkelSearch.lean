@@ -2,20 +2,10 @@ import ShrincsGolfCandidate.Match.SkelParams
 import ShrincsGolfCandidate.S2795.Scheme
 import ShrincsGolfCandidate.Match.SearchShape
 
-/-!
-# The matched search (`SkelSearch.lean`)
-
-`Tr` is the shape of a matched tree, as `Match.Shp` of `SearchShape.lean`: `tip r` is a node that hashes two fixed values with a nonce below `r`;
-`join b n l r` hashes pairs of child values that agree in their low `b` bits, at most `n` of them. The whole tree is `join b 1 l r`: one pair, not hashed.
-
-* **Lazy phase** (`nextM`): a node finds its pairs by reading one new entry of the left and of the right child in turn, and hashes a pair only when its
-  parent asks for an entry. The phase ends at the first pair of the whole tree, or at the first twin (a node with two equal values), or at a cap.
-* **Second phase** (`batchM`), only then: every node first completes the list that the lazy phase reads from, and drops a value if any input that the
-  node has examined has the same value. What a node examines depends only on the hashes strictly below it. Answers are reused, so no input is hashed twice.
-
-Both phases are total functions of the oracle. Calls per tree: at most `Tr.hard`, for every oracle. The twin scan compares each new value with at most the
-examined values of its node, at most `2 n` of them.
--/
+/-! # Matched search
+Tree 3 uses lazy search and batch recovery. Trees 0, 1, 2 and F stop at
+exhaustion or a twin. The postprocessing of a raw entry saves the guard
+value needed to open it. Only endpoints take part in matching. -/
 
 namespace ShrincsGolfCandidate.S2769
 
@@ -40,40 +30,68 @@ def hardAt : Tr → Nat
 def hard : Tr → Nat
   | tip _ => 0
   | join _ _ l r => hardAt l + hardAt r
+/-- The lazy-only cap includes the entire guard chain at each entry. -/
+def lazyAt (weight : Nat → Nat) : Tr → Nat → Nat
+  | tip r, k => r * weight k
+  | join _ n l r, k => n * weight k + lazyAt weight l (k - 1) + lazyAt weight r (k - 1)
+def lazyHard (weight : Nat → Nat) : Tr → Nat → Nat
+  | tip _, _ => 0
+  | join _ _ l r, k => lazyAt weight l (k - 1) + lazyAt weight r (k - 1)
 end Tr
 
-/-- Shape of a tree of kind `t` with `nd` deep nonce nodes. The node has depth `d` and index `i`, and deep nonce nodes lie `m` levels below it; shallow
-ones lie `m - 1` levels below and follow the deep ones. Two nonce nodes never match, so a nonce node's sibling is sent whole. -/
+/-- At depth u of F the children of an owner are halves, then quarters.
+The last three owner caps of mCaps 4 are indexed by u = 4, 5, 6. -/
+def ownerShape (u : Nat) : Tr :=
+  let q := Tr.tip (mNonce 4)
+  let h := Tr.join 0 (mHalfCap u) q q
+  .join 0 (mCap 4 (u + 2)) h h
+
+/-- HT height counts down to the deep leaves. A shallow subtree skips
+the penultimate match width, keeping the final width and a zero-bit leaf
+join. For F, m counts down to the owners, with two more levels below. -/
 def shape (t nd : Nat) : Nat → Nat → Nat → Tr
-  | 0, _, _ => .tip (mNonce t)
+  | 0, d, _ => if t = 4 then ownerShape d else .tip (mNonce t)
   | m + 1, d, i =>
-    if m = 0 ∧ nd ≤ 2 * i then .tip (mNonce t)
-    else .join (if m = 0 ∨ m = 1 ∧ nd ≤ 4 * i then mBitTip t else mBit t (d + 1)) (if d = 0 then mTop t else mCap t d)
-      (shape t nd m (d + 1) (2 * i)) (shape t nd m (d + 1) (2 * i + 1))
+    if t ≠ 4 ∧ m = 0 ∧ nd ≤ 2 * i then .tip (mNonce t)
+    else
+      let short := t ≠ 4 ∧ m = 1 ∧ nd ≤ 4 * i
+      let b := if m = 0 ∨ short then mBitTip t
+        else if t ≠ 4 ∧ m = 2 ∧ nd ≤ 8 * i then mBit t (htHeight t - 1)
+        else mBit t (d + 1)
+      let n := if d = 0 then mTop t else if short then mCap t (htHeight t) else mCap t d
+      .join b n (shape t nd m (d + 1) (2 * i)) (shape t nd m (d + 1) (2 * i + 1))
 
 /-- A chosen node: its value and how it was made. -/
 inductive VT
-  | low (v : Node) (nonce : Nat)
-  | up (v : Node) (l r : VT)
+  | low (v : Node) (nonce : Nat) (mid : Node)
+  | up (v : Node) (l r : VT) (mid : Node)
   deriving DecidableEq
 
-instance : Inhabited VT := ⟨.low 0 0⟩
+instance : Inhabited VT := ⟨.low 0 0 0⟩
 
 namespace VT
 def val : VT → Node
-  | low v _ => v
-  | up v _ _ => v
+  | low v _ _ => v
+  | up v _ _ _ => v
+def mid : VT → Node
+  | low _ _ x | up _ _ _ x => x
 /-- Way down to the nonce node on the route `bs` (top first, `true` is right): siblings, lowest first, and the nonce. -/
 def path : VT → List Bool → List Node × Nat
-  | low _ n, _ => ([], n)
-  | up _ _ _, [] => ([], 0)
-  | up _ l r, b :: bs => let p := (if b then r else l).path bs; (p.1 ++ [(if b then l else r).val], p.2)
+  | low _ n _, _ => ([], n)
+  | up _ _ _ _, [] => ([], 0)
+  | up _ l r _, b :: bs => let p := (if b then r else l).path bs; (p.1 ++ [(if b then l else r).val], p.2)
+/-- Sibling guard openings in bottom-up order. -/
+def openings : VT → List Bool → List Node
+  | up _ l r _, b :: bs => (if b then r else l).openings bs ++ [(if b then l else r).mid]
+  | _, _ => []
 end VT
 
 /-- The hash of a tree. Node `(k, i)`: height and index; `ask k i nonce a b` is its query, and `lv k i` are the two values below a nonce node. -/
 structure Ctx where
   ask : Nat → Nat → Nat → Node → Node → Query
   lv : Nat → Nat → Node × Node
+  finish : Nat → Nat → BitVec 256 → OracleComp HashSpec (Node × Node) :=
+    fun _ _ a => pure (merkleNodeOf a, 0)
 
 def agree (b : Nat) (x y : Node) : Bool := x.toNat % 2 ^ b == y.toNat % 2 ^ b
 
@@ -116,8 +134,8 @@ def nextM (c : Ctx) : Tr → Nat → Nat → St → OracleComp HashSpec (Option 
   | .tip r, k, i, .tip seen =>
     if seen.length < r then do
       let a ← hQuery (c.ask k i seen.length (c.lv k i).1 (c.lv k i).2)
-      let v := merkleNodeOf a
-      pure (if seen.contains v then none else some (.low v seen.length), .tip (seen ++ [v]))
+      let (v, mid) ← c.finish k i a
+      pure (if seen.contains v then none else some (.low v seen.length mid), .tip (seen ++ [v]))
     else pure (none, .tip seen)
   | .join b n tl tr, k, i, .join seen l r xs ys q =>
     if seen.length < n then do
@@ -125,8 +143,8 @@ def nextM (c : Ctx) : Tr → Nat → Nat → St → OracleComp HashSpec (Option 
       match ok, h.q with
       | true, p :: q' => do
           let a ← hQuery (c.ask k i 0 p.1.val p.2.val)
-          let v := merkleNodeOf a
-          pure (if (seen.map Prod.snd).contains v then none else some (.up v p.1 p.2), .join (seen ++ [((p.1.val, p.2.val), v)]) h.l h.r h.xs h.ys q')
+          let (v, mid) ← c.finish k i a
+          pure (if (seen.map Prod.snd).contains v then none else some (.up v p.1 p.2 mid), .join (seen ++ [((p.1.val, p.2.val), v)]) h.l h.r h.xs h.ys q')
       | _, _ => pure (none, .join seen h.l h.r h.xs h.ys h.q)
     else pure (none, .join seen l r xs ys q)
   | _, _, _, s => pure (none, s)
@@ -157,14 +175,14 @@ def addM (c : Ctx) (k i : Nat) : List (Node × Node) → List ((Node × Node) ×
       let a ← hQuery (c.ask k i 0 p.1 p.2)
       addM c k i ps (m ++ [(p, merkleNodeOf a)])
 
-/-- Complete list and usable entries of node `(k, i)`, after a lazy phase that ended in the given state. -/
+/-- Tree 3 only (plain Merkle reduction, no guards). Complete list and usable entries of node `(k, i)`, after a lazy phase that ended in the given state. -/
 def batchM (c : Ctx) : Tr → Nat → Nat → St → OracleComp HashSpec (List Node × List VT)
   | .tip r, k, i, .tip seen => do
       let new ← forL (fun n => do
         let a ← hQuery (c.ask k i n (c.lv k i).1 (c.lv k i).2)
         pure (merkleNodeOf a)) ((List.range r).drop seen.length)
       let vs := seen ++ new
-      pure (vs, lone vs ((List.range r).map fun n => .low (vs.getD n 0) n))
+      pure (vs, lone vs ((List.range r).map fun n => .low (vs.getD n 0) n 0))
   | .join b n tl tr, k, i, .join seen l r _ _ _ => do
       let L ← batchM c tl (k - 1) (2 * i) l
       let R ← batchM c tr (k - 1) (2 * i + 1) r
@@ -172,7 +190,7 @@ def batchM (c : Ctx) : Tr → Nat → Nat → St → OracleComp HashSpec (List N
       let C := (pairs b L.2 R.2).take n
       let m ← addM c k i (F ++ C.map fun p => (p.1.val, p.2.val)) seen
       let g := fun p : Node × Node => (m.lookup p).getD 0
-      pure (F.map g, lone (m.map Prod.snd) (C.map fun p => .up (g (p.1.val, p.2.val)) p.1 p.2))
+      pure (F.map g, lone (m.map Prod.snd) (C.map fun p => .up (g (p.1.val, p.2.val)) p.1 p.2 0))
   | _, _, _, _ => pure ([], [])
 
 /-- **The search**: the two matched nodes below the root `(k, 0)`. -/
@@ -190,8 +208,7 @@ def searchM (c : Ctx) : Tr → Nat → OracleComp HashSpec (Option (VT × VT))
 /-! ### A tree whose top pair is found with the message hash above it (no counter is sent)
 
 `fullU` offers the top pairs in order of discovery to the root call `c.ask k 0 0`, which is the message hash of the leaf above, until an answer is accepted.
-Three things end it without a result: `n` offers, refused word number `SKIP_K + 1` (as in `searchSkipM`; both phases share this budget), and a twin in the first phase.
-A short list without a twin starts the second phase. -/
+Exhaustion, a twin, the offer cap or refusal number SKIP_K + 1 ends the attempt. -/
 
 /-- What an answer means: an accepted word, or a word that is refused. -/
 structure Judge where
@@ -223,33 +240,18 @@ def searchU (c : Ctx) (A : Judge) (rest : Nat → Half → OracleComp HashSpec (
   | .tip _, _ => pure none
   | .join b n tl tr, k => tryM c A rest b tl tr k n SKIP_K ⟨St.init tl, St.init tr, [], [], []⟩
 
-/-- Offer the pairs of a list. -/
-def lastM (c : Ctx) (A : Judge) (k : Nat) : Nat → List (VT × VT) → OracleComp HashSpec (Option (VT × VT))
-  | _, [] => pure none
-  | j, p :: ps => do
-    let a ← hQuery (c.ask k 0 0 p.1.val p.2.val)
-    if A a then pure (some p) else if A.stop j a then pure none else lastM c A k (A.left j a) ps
+/-- The retryable searches never run batch recovery. -/
+def restU (_j : Nat) (_h : Half) : OracleComp HashSpec (Option (VT × VT)) := pure none
 
-/-- The lazy phase has not offered the pair: one side is new. -/
-def newPair (h : Half) (p : VT × VT) : Bool := !(decide (p.1.val ∈ h.xs.map VT.val) && decide (p.2.val ∈ h.ys.map VT.val))
-
-/-- After the first phase: nothing if it met a twin. Else full lists, then new pairs. Both phases together offer at most `n`: the lazy phase has offered all pairs of `h.xs` and `h.ys`. -/
-def restU (c : Ctx) (A : Judge) (b n : Nat) (tl tr : Tr) (k j : Nat) (h : Half) : OracleComp HashSpec (Option (VT × VT)) :=
-  if h.l.clean && h.r.clean then do
-    let L ← batchM c tl (k - 1) 0 h.l
-    let R ← batchM c tr (k - 1) 1 h.r
-    lastM c A k j (((pairs b L.2 R.2).filter (newPair h)).take (n - (pairs b h.xs h.ys).length))
-  else pure none
-
-/-- **The search of a tree whose counter is not sent.** -/
-def fullU (c : Ctx) (A : Judge) : Tr → Nat → OracleComp HashSpec (Option (VT × VT))
-  | .tip _, _ => pure none
-  | .join b n tl tr, k => searchU c A (restU c A b n tl tr k) (.join b n tl tr) k
+def fullU (c : Ctx) (A : Judge) : Tr → Nat → OracleComp HashSpec (Option (VT × VT)) :=
+  searchU c A restU
 
 /-- Honest choice at every node: matched siblings, and every value is the hash of what lies below it. -/
 def VT.Good (h : Hash) (c : Ctx) : Tr → Nat → Nat → VT → Prop
-  | .tip r, k, i, .low v n => n < r ∧ v = merkleNodeOf (h (c.ask k i n (c.lv k i).1 (c.lv k i).2))
-  | .join b _ tl tr, k, i, .up v x y => agree b x.val y.val = true ∧ v = merkleNodeOf (h (c.ask k i 0 x.val y.val)) ∧
+  | .tip r, k, i, .low v n mid => n < r ∧
+      (v, mid) = evalWithAnswerFn h (c.finish k i (h (c.ask k i n (c.lv k i).1 (c.lv k i).2)))
+  | .join b _ tl tr, k, i, .up v x y mid => agree b x.val y.val = true ∧
+      (v, mid) = evalWithAnswerFn h (c.finish k i (h (c.ask k i 0 x.val y.val))) ∧
       Good h c tl (k - 1) (2 * i) x ∧ Good h c tr (k - 1) (2 * i + 1) y
   | _, _, _, _ => False
 

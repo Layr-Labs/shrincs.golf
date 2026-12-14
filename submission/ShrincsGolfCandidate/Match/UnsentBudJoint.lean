@@ -2,12 +2,7 @@ import ShrincsGolfCandidate.Match.CostRoot
 import ShrincsGolfCandidate.Match.Unsent3
 import ShrincsGolfCandidate.Match.UnsentBudGen
 
-/-!
-# From the cost tables to the joint search (`UnsentBudJoint.lean`)
-
-`MoU_tab`: `MoU_le` for two halves that have tables `A`, `B` in the form of `Cost.kind_ok`. `mean_acc`: its success chance. `joint_tab` (`UnsentTab2.lean`) goes on to
-whole calls, the field `joint` of `Tables`.
--/
+/-! The joint moment combines two bounded half lists with the acceptance probability. -/
 
 open Finset BigOperators
 

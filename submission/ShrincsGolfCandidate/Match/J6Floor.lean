@@ -5,7 +5,7 @@ import ShrincsGolfCandidate.Match.RedPkKFloor
 # Task J6, Deliverable 1: Signing hash-call floor (`J6Floor.lean`)
 
 Every signing query (`signWithFuel fuel sk msg` for any `fuel`, hence `signIdeal sk msg`) starts by
-computing the cached version of `htTreeM (skSeedOf sk) 3 0 none []`, the exact same top tree that `keygenIdeal sk`
+computing the cached version of `htTreeM (skSeedOf sk) 3 0`, the exact same top tree that `keygenIdeal sk`
 builds. Therefore every signing call costs at least `Q_KEYGEN = 380,688` raw hash calls for every
 hash oracle `h`, by the exact `RedPkKFloor` pattern (`calls_htLeavesM_ge`, `floor_num`).
 -/

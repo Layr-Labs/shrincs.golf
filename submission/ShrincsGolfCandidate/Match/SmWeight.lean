@@ -1,59 +1,77 @@
-import ShrincsGolfCandidate.Match.J8LemmaS
-import ShrincsGolfCandidate.Match.J8RepWeight
+import ShrincsGolfCandidate.Match.PkChain
 
-/-!
-# Gate G2: Abstract Merge-Group Weight Step on Top of `J8LemmaS` (`SmWeight.lean`)
+/-! A shared octet uses five independent raw answers and three synthetic
+outputs. Its weight depends only on the checks in that octet. -/
 
-Proves `mergeWeight_step` as an abstract lemma on top of `J8LemmaS` and `J8RepWeight`
-for a masked few-time merge group that derives 3 synthesized merge outputs (`Y0, Y1, Y2`)
-from 5 raw hash answers (`l3, l4, l5, l6, l7`) along the dependency forest:
-
-```text
-  4 ──Y0── 3 ──Y1── 5       6 ──Y2── 7
-```
-
-## Components
-1. **Tree constants and numeric room**: reuses `PkE.nC`, `PkE.nS`, and `S2769.Security.cE`
-   directly from the repository without redefining numerals, and proves the master room
-   inequality `2 * nC + nC^2 + 2 * nC * cE ≤ cE`.
-2. **Generalized consumption helpers (`step_consume_gen`, `consume_room_gen`)**: extends
-   `J8.step_consume` and `J8.consume_room_of_cE` to cover both 1-credit consumption
-   (`1 - nC`) and 2-credit consumption (`(1 - nC)^2`).
-3. **Dependency forest (`RawLane`, `SynLane`, `synEndpoints`, `forest_bound`)**: proves the
-   structural forest bound `|synReady Q| + 1 ≤ |Q|` for every nonempty `Q ⊆ RawLane`.
-4. **Disclosure history, R1 stateful guess price (`guessCharge`), and credit counter**:
-   models monotone parent disclosure `disc ⊆ Fin 2`, hidden parent sets `hiddenParents`,
-   deduplicated R1 guess charging (`mergeGuess_dup`, `trace_mergeGuess_le_sum_charge`),
-   and the half-call credit counter `credit = |Q| - |synReady Q| - singleCharged ≥ 0`.
-5. **R3 two-answer event (`SynHit`) and `mergeWeight_step`**: defines `RawHit`, `SynHit`,
-   `GroupHit`, and `mergeWeight` carrying `(1 - nC)^credit`, proves the fresh-query hit
-   bound `Pr[GroupHit'] ≤ (1 + deg) * nC`, proves the general `mergeWeight_step` theorem
-   for all fresh queries in any order and any monotone disclosure history (via the 6
-   structural transitions, not enumeration), and lifts adaptive players to `J8.GoodW` and
-   `J8.lemmaSW_one`.
-6. **Product form with `J8.repWeight`**: proves both the single-group product
-   `repWeight * mergeWeight` (`prodWeight_step_rep`, `prodWeight_step_merge`) and the
-   multi-group product `repWeight * ∏ i, mergeWeight i` (`totalProdWeight_step_rep`,
-   `totalProdWeight_step_merge`), moving only one factor per query through the scale `sv`.
-7. **GPT's kill test**: explicit step-by-step and 3-step `J8.GoodW` / `J8.lemmaSW_one`
-   corollaries for query order `4, 5, 3` with a concealed genuine child and all three
-   parent merges disclosed, plus the intervening-signing-disclosure variant and the
-   tightest double-consumption (`credit : 2 → 0`) corner.
--/
-
-namespace ShrincsGolfCandidate.J8
-
+namespace ShrincsGolfCandidate
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open Bgs4.Ext2899.R97
-open S2769.SaltCore S2769 S2769.Scheme S2769.Red
+open S2769 S2769.Red
 open S2769.Security (cE)
 open Bgs4.Security.WaveD.Kernel (fr fr_add fr_le_fr)
 open SpikeJ (SAdv play J)
-open SpikeJ.Real (memo)
-open J3 (checkFlag)
-open J4 (baseGuess baseGuess_le_nS nC_le_nS nC_ne_top nS_ne_top cE_ne_top
-  nC_sq_le_nS nC_sq_le_fr256)
 open scoped ENNReal
+
+namespace J4
+
+theorem nS_eq_div : PkE.nS = (1 : ℝ≥0∞) / 2 ^ 128 := by
+  unfold PkE.nS fr; simp only [Nat.cast_one, Nat.cast_pow, Nat.cast_ofNat]
+
+theorem nS_ne_top : PkE.nS ≠ ⊤ := by
+  rw [nS_eq_div]; exact ENNReal.div_ne_top ENNReal.one_ne_top (by positivity)
+
+theorem nC_le_nS : PkE.nC ≤ PkE.nS := by
+  unfold PkE.nC PkE.nS
+  rw [fr_add (by norm_num) (by norm_num)]
+  exact fr_le_fr (by norm_num) (by norm_num) (by norm_num)
+
+theorem nC_ne_top : PkE.nC ≠ ⊤ := ne_top_of_le_ne_top nS_ne_top nC_le_nS
+
+theorem cE_ne_top : cE ≠ ⊤ := by
+  unfold cE S2769.Security.ofQ; exact ENNReal.ofReal_ne_top
+
+theorem fr256_eq_div : fr 1 (2 ^ 256) = (1 : ℝ≥0∞) / 2 ^ 256 := by
+  unfold fr; simp only [Nat.cast_one, Nat.cast_pow, Nat.cast_ofNat]
+
+theorem fr256_le_nS : fr 1 (2 ^ 256) ≤ PkE.nS :=
+  fr_le_fr (by norm_num) (by norm_num) (by norm_num)
+
+theorem fr256_ne_top : fr 1 (2 ^ 256) ≠ ⊤ :=
+  ne_top_of_le_ne_top nS_ne_top fr256_le_nS
+
+theorem nC_sq_le_fr256 : PkE.nC * PkE.nC ≤ fr 1 (2 ^ 256) := by
+  have hmul : PkE.nS * PkE.nS = fr 1 (2 ^ 256) := by
+    unfold PkE.nS fr
+    rw [← ENNReal.mul_div_mul_comm (.inl (by positivity)) (.inl (by finiteness))]
+    norm_num
+  exact (mul_le_mul' nC_le_nS nC_le_nS).trans hmul.le
+
+
+theorem nC_sq_le_nS : PkE.nC * PkE.nC ≤ PkE.nS :=
+  nC_sq_le_fr256.trans fr256_le_nS
+
+end J4
+
+namespace J8
+open J4 (nC_le_nS nC_ne_top nS_ne_top cE_ne_top nC_sq_le_nS nC_sq_le_fr256)
+
+theorem cE_le_fr127 : cE ≤ fr 1 (2 ^ 127) := by
+  rw [PkE.cE_eq]
+  exact fr_le_fr (by norm_num) (by norm_num) (by norm_num)
+
+theorem fr_mul_fr {a b c d : ℕ} (hb : b ≠ 0) :
+    fr a b * fr c d = fr (a * c) (b * d) := by
+  unfold fr
+  rw [← ENNReal.mul_div_mul_comm (.inl (by exact_mod_cast hb)) (.inl (ENNReal.natCast_ne_top b))]
+  simp only [Nat.cast_mul]
+
+open Classical in
+theorem pr_split_prop {β : Type} (mx : ProbComp β) (P : β → Prop) :
+    (expectedValue mx fun b => if P b then (0 : ℝ≥0∞) else 1) + Pr[P | mx] = 1 := by
+  rw [← expectedValue_ite_one, ← expectedValue_add]
+  have h1 : (fun b => (if P b then (0 : ℝ≥0∞) else 1) + if P b then 1 else 0) = fun _ => (1 : ℝ≥0∞) := by
+    funext b; by_cases h : P b <;> simp [h]
+  rw [h1, ev_const]
 
 /-! ### 1. Tree constants (`nC`, `nS`, `cE`) and numeric room inequalities -/
 
@@ -1030,7 +1048,7 @@ theorem mergeWeight_step {α : Type} (spec : GroupSpec α) {h : ℝ≥0∞} (hh 
           calc M = 1 * M := (one_mul M).symm
             _ ≤ (qMiss + PkE.nC) * M := mul_le_mul' hq1 le_rfl
         have hgo : st.guessCharge + PkE.nC ≤ PkE.nS + h := by
-          rw [hg_eq]; exact PkE.chain_chain.trans hc
+          rw [hg_eq]; rw [← two_mul]; exact (le_self_add.trans two_nC_add_mul_le_cE).trans hc
         exact step_scaled hM_le hsv hh st.guessCharge_le_nS hgo hE_ge
       · -- Case C2: `δ1 = 1, d = 1` (`m = 2`, consume 1 credit `M = (1 - nC) * M'`).
         rw [hd] at htr hq_gen
@@ -1196,139 +1214,9 @@ theorem groupAdv_survival {α : Type} (spec : GroupSpec α) {h : ℝ≥0∞} (hh
   rw [mergeWeight_init] at hg
   exact lemmaSW_one PkE.nS h nS_ne_top _ hg n
 
-/-! ### 6. Product form with `J8.repWeight` through the scale `sv` -/
 
-/-- Combined product weight `repWeight * mergeWeight` for one doubled-leaf tracker and
-one masked merge group. -/
-noncomputable def prodWeight {α : Type} (w : Plant) (raw : CtrTab) (checks : List Check)
-    (spec : GroupSpec α) (mst : GroupState) : ℝ≥0∞ :=
-  repWeight w raw checks * mergeWeight spec mst
-
-/-- Combined first-hit flag when a non-merge J8 query `q` executes (`mst` unchanged). -/
-noncomputable def prodFlagRep {α : Type} (w : Plant) (raw : CtrTab) (spec : GroupSpec α)
-    (dst : DetSt) (mst : GroupState) (q : Query) (y : BitVec 256) : Bool := by
-  classical
-  exact decide (¬ (outOrRepChecks w raw dst.checks ∨ GroupHit spec mst.ans) ∧
-    (outOrRepChecks w raw ((dst.sd, dst.sw (wordsOf w.sr raw), q, y) :: dst.checks) ∨
-      GroupHit spec mst.ans))
-
-/-- Combined first-hit flag when a masked merge-group query `v` executes (`dst` unchanged). -/
-noncomputable def prodFlagMerge {α : Type} (w : Plant) (raw : CtrTab) (spec : GroupSpec α)
-    (dst : DetSt) (mst : GroupState) (v : RawLane) (y : BitVec 256) : Bool := by
-  classical
-  exact decide (¬ (outOrRepChecks w raw dst.checks ∨ GroupHit spec mst.ans) ∧
-    (outOrRepChecks w raw dst.checks ∨ GroupHit spec (mst.query v y).ans))
-
-theorem prodWeight_le_one {α : Type} (w : Plant) (raw : CtrTab) (checks : List Check)
-    (spec : GroupSpec α) (mst : GroupState) :
-    prodWeight w raw checks spec mst ≤ 1 := by
-  unfold prodWeight
-  exact (mul_le_mul' (repWeight_le_one w raw checks) (mergeWeight_le_one spec mst)).trans (by simp)
-
-theorem prodWeight_init {α : Type} (w : Plant) (raw : CtrTab) (spec : GroupSpec α) :
-    prodWeight w raw [] spec GroupState.init = 1 := by
-  unfold prodWeight
-  rw [repWeight_nil, mergeWeight_init, mul_one]
-
-/-- **Product form (existing J8 query)**: a fresh non-merge J8 query `q` moves ONLY
-`repWeight`, multiplying `mergeWeight` into the scale `sv' = sv * mergeWeight ≤ 1`. -/
-theorem prodWeight_step_rep {α : Type} (w : Plant) (raw : CtrTab) (spec : GroupSpec α)
-    {h : ℝ≥0∞} (hh : h ≠ ⊤) (hc : cE ≤ PkE.nS + h)
-    (dst : DetSt) (mst : GroupState) (q : Query)
-    (hmsg : hMsgFrameM q = none) (hmemo : memo dst q = none)
-    (sv : ℝ≥0∞) (hsv : sv ≤ 1) :
-    baseGuess w q + sv * (prodWeight w raw dst.checks spec mst * (1 - h)) ≤
-      PkE.nS + sv * expectedValue ($ᵗ BitVec 256) (fun y =>
-        if prodFlagRep w raw spec dst mst q y then 0
-        else prodWeight w raw (dst.record (wordsOf w.sr raw) q y).checks spec mst) := by
-  have hsv' : sv * mergeWeight spec mst ≤ 1 :=
-    (mul_le_mul' hsv (mergeWeight_le_one spec mst)).trans (by simp)
-  have hstep := repOnly_step w raw hh hc dst q hmsg hmemo (sv * mergeWeight spec mst) hsv'
-  have hE_eq : mergeWeight spec mst * expectedValue ($ᵗ BitVec 256) (fun y =>
-      if checkFlag w raw (outOrRepChecks w raw) dst q y then 0
-      else repWeight w raw (dst.record (wordsOf w.sr raw) q y).checks) =
-      expectedValue ($ᵗ BitVec 256) (fun y =>
-        if prodFlagRep w raw spec dst mst q y then 0
-        else prodWeight w raw (dst.record (wordsOf w.sr raw) q y).checks spec mst) := by
-    rw [mul_comm, ← expectedValue_mul_const]
-    congr 1; funext y
-    by_cases hgm : GroupHit spec mst.ans
-    · have hzero : mergeWeight spec mst = 0 := by
-        classical unfold mergeWeight; rw [if_pos hgm]
-      simp [prodWeight, hzero]
-    · have hfl : prodFlagRep w raw spec dst mst q y =
-          checkFlag w raw (outOrRepChecks w raw) dst q y := by
-        classical
-        unfold prodFlagRep checkFlag
-        simp [hgm]
-      rw [hfl]
-      cases checkFlag w raw (outOrRepChecks w raw) dst q y <;> simp [prodWeight]
-  calc baseGuess w q + sv * (prodWeight w raw dst.checks spec mst * (1 - h))
-      = baseGuess w q + (sv * mergeWeight spec mst) * (repWeight w raw dst.checks * (1 - h)) := by
-          unfold prodWeight; ring
-    _ ≤ PkE.nS + (sv * mergeWeight spec mst) * expectedValue ($ᵗ BitVec 256) (fun y =>
-          if checkFlag w raw (outOrRepChecks w raw) dst q y then 0
-          else repWeight w raw (dst.record (wordsOf w.sr raw) q y).checks) := hstep
-    _ = PkE.nS + sv * (mergeWeight spec mst * expectedValue ($ᵗ BitVec 256) (fun y =>
-          if checkFlag w raw (outOrRepChecks w raw) dst q y then 0
-          else repWeight w raw (dst.record (wordsOf w.sr raw) q y).checks)) := by rw [mul_assoc]
-    _ = PkE.nS + sv * expectedValue ($ᵗ BitVec 256) (fun y =>
-          if prodFlagRep w raw spec dst mst q y then 0
-          else prodWeight w raw (dst.record (wordsOf w.sr raw) q y).checks spec mst) := by
-          rw [hE_eq]
-
-/-- **Product form (masked merge-group query)**: a fresh masked merge-group query `v` moves
-ONLY `mergeWeight`, multiplying `repWeight` into the scale `sv' = sv * repWeight ≤ 1`. -/
-theorem prodWeight_step_merge {α : Type} (w : Plant) (raw : CtrTab) (spec : GroupSpec α)
-    {h : ℝ≥0∞} (hh : h ≠ ⊤) (hc : cE ≤ PkE.nS + h)
-    (dst : DetSt) (mst : GroupState) (hv : mst.Valid)
-    (v : RawLane) (hfresh : mst.ans v = none)
-    (sv : ℝ≥0∞) (hsv : sv ≤ 1) :
-    mst.guessCharge + sv * (prodWeight w raw dst.checks spec mst * (1 - h)) ≤
-      PkE.nS + sv * expectedValue ($ᵗ BitVec 256) (fun y =>
-        if prodFlagMerge w raw spec dst mst v y then 0
-        else prodWeight w raw dst.checks spec (mst.query v y)) := by
-  have hsv' : sv * repWeight w raw dst.checks ≤ 1 :=
-    (mul_le_mul' hsv (repWeight_le_one w raw dst.checks)).trans (by simp)
-  have hstep := mergeWeight_step spec hh hc mst hv v hfresh (sv * repWeight w raw dst.checks) hsv'
-  have hE_eq : repWeight w raw dst.checks * expectedValue ($ᵗ BitVec 256) (fun y =>
-      if mergeFlag spec mst v y then 0
-      else mergeWeight spec (mst.query v y)) =
-      expectedValue ($ᵗ BitVec 256) (fun y =>
-        if prodFlagMerge w raw spec dst mst v y then 0
-        else prodWeight w raw dst.checks spec (mst.query v y)) := by
-    rw [mul_comm, ← expectedValue_mul_const]
-    congr 1; funext y
-    by_cases hrp : outOrRepChecks w raw dst.checks
-    · have hzero : repWeight w raw dst.checks = 0 := by
-        unfold repWeight; rw [if_pos hrp]
-      simp [prodWeight, hzero]
-    · have hfl : prodFlagMerge w raw spec dst mst v y = mergeFlag spec mst v y := by
-        classical
-        unfold prodFlagMerge mergeFlag
-        simp [hrp]
-      rw [hfl]
-      cases mergeFlag spec mst v y <;> simp [prodWeight, mul_comm]
-  calc mst.guessCharge + sv * (prodWeight w raw dst.checks spec mst * (1 - h))
-      = mst.guessCharge + (sv * repWeight w raw dst.checks) * (mergeWeight spec mst * (1 - h)) := by
-          unfold prodWeight; ring
-    _ ≤ PkE.nS + (sv * repWeight w raw dst.checks) * expectedValue ($ᵗ BitVec 256) (fun y =>
-          if mergeFlag spec mst v y then 0
-          else mergeWeight spec (mst.query v y)) := hstep
-    _ = PkE.nS + sv * (repWeight w raw dst.checks * expectedValue ($ᵗ BitVec 256) (fun y =>
-          if mergeFlag spec mst v y then 0
-          else mergeWeight spec (mst.query v y))) := by rw [mul_assoc]
-    _ = PkE.nS + sv * expectedValue ($ᵗ BitVec 256) (fun y =>
-          if prodFlagMerge w raw spec dst mst v y then 0
-          else prodWeight w raw dst.checks spec (mst.query v y)) := by rw [hE_eq]
-
-/-- **Product form (disclosure / signing step)**: advancing parent disclosures leaves
-`prodWeight` unchanged. -/
-theorem prodWeight_disclose {α : Type} (w : Plant) (raw : CtrTab) (checks : List Check)
-    (spec : GroupSpec α) (mst : GroupState) (D' : Finset (Fin 2)) :
-    prodWeight w raw checks spec (mst.disclose D') = prodWeight w raw checks spec mst := rfl
-
-/-! #### Multi-group product form across a finite family of masked merge groups -/
+/-! Only one factor of the finite product changes on a fresh physical read.
+The remaining factors are included in the continuation scale. -/
 
 private theorem finset_prod_le_one {ι : Type} (S : Finset ι) (f : ι → ℝ≥0∞)
     (hf : ∀ i ∈ S, f i ≤ 1) : ∏ i ∈ S, f i ≤ 1 := by
@@ -1345,120 +1233,38 @@ noncomputable def allMergeWeight {ι α : Type} [Fintype ι]
     (specs : ι → GroupSpec α) (msts : ι → GroupState) : ℝ≥0∞ :=
   ∏ i : ι, mergeWeight (specs i) (msts i)
 
-/-- Total product weight `repWeight * ∏ i, mergeWeight i`. -/
-noncomputable def totalProdWeight {ι α : Type} [Fintype ι]
-    (w : Plant) (raw : CtrTab) (checks : List Check)
-    (specs : ι → GroupSpec α) (msts : ι → GroupState) : ℝ≥0∞ :=
-  repWeight w raw checks * allMergeWeight specs msts
-
 /-- Any masked merge group in the family `ι` has been struck. -/
 def AnyGroupHit {ι α : Type} (specs : ι → GroupSpec α) (msts : ι → GroupState) : Prop :=
   ∃ i : ι, GroupHit (specs i) (msts i).ans
-
-/-- Combined first-hit flag across `repWeight` and a finite family `ι` of merge groups
-when a non-merge J8 query `q` executes. -/
-noncomputable def totalFlagRep {ι α : Type} (w : Plant) (raw : CtrTab)
-    (specs : ι → GroupSpec α) (dst : DetSt) (msts : ι → GroupState)
-    (q : Query) (y : BitVec 256) : Bool := by
-  classical
-  exact decide (¬ (outOrRepChecks w raw dst.checks ∨ AnyGroupHit specs msts) ∧
-    (outOrRepChecks w raw ((dst.sd, dst.sw (wordsOf w.sr raw), q, y) :: dst.checks) ∨
-      AnyGroupHit specs msts))
-
-/-- Combined first-hit flag across `repWeight` and a finite family `ι` of merge groups
-when a fresh merge query `v` executes in group `i0`. -/
-noncomputable def totalFlagMerge {ι α : Type} [DecidableEq ι] (w : Plant) (raw : CtrTab)
-    (specs : ι → GroupSpec α) (dst : DetSt) (msts : ι → GroupState)
-    (i0 : ι) (v : RawLane) (y : BitVec 256) : Bool := by
-  classical
-  exact decide (¬ (outOrRepChecks w raw dst.checks ∨ AnyGroupHit specs msts) ∧
-    (outOrRepChecks w raw dst.checks ∨
-      AnyGroupHit specs (Function.update msts i0 ((msts i0).query v y))))
 
 theorem allMergeWeight_le_one {ι α : Type} [Fintype ι]
     (specs : ι → GroupSpec α) (msts : ι → GroupState) :
     allMergeWeight specs msts ≤ 1 :=
   finset_prod_le_one Finset.univ _ fun i _ => mergeWeight_le_one (specs i) (msts i)
 
-theorem totalProdWeight_le_one {ι α : Type} [Fintype ι]
-    (w : Plant) (raw : CtrTab) (checks : List Check)
-    (specs : ι → GroupSpec α) (msts : ι → GroupState) :
-    totalProdWeight w raw checks specs msts ≤ 1 :=
-  (mul_le_mul' (repWeight_le_one w raw checks) (allMergeWeight_le_one specs msts)).trans (by simp)
+theorem scale_step {g p h a b sv : ℝ≥0∞} (hp : p ≤ g) (hb : b ≤ 1)
+    (F : BitVec 256 → Bool) (X Y : BitVec 256 → ℝ≥0∞)
+    (he : ∀ y, Y y = X y * b)
+    (step : ∀ s ≤ 1, g + s * (a * (1 - h)) ≤ PkE.nS +
+      s * expectedValue ($ᵗ BitVec 256) (fun y => if F y then 0 else X y))
+    (hsv : sv ≤ 1) :
+    p + sv * (a * b * (1 - h)) ≤ PkE.nS + sv * expectedValue ($ᵗ BitVec 256) Y := by
+  rw [mul_right_comm a, mul_comm (a * (1 - h)) b, ← mul_assoc sv b]
+  refine (add_le_add hp le_rfl).trans ((step (sv*b) ((mul_le_mul' hsv hb).trans (by simp))).trans ?_)
+  rw [mul_assoc, mul_comm b, ← expectedValue_mul_const]
+  refine add_le_add le_rfl (mul_le_mul' le_rfl (expectedValue_mono _ fun y => ?_))
+  rw [he]
+  split <;> simp
 
-theorem totalProdWeight_init {ι α : Type} [Fintype ι]
-    (w : Plant) (raw : CtrTab) (specs : ι → GroupSpec α) :
-    totalProdWeight w raw [] specs (fun _ => GroupState.init) = 1 := by
-  unfold totalProdWeight allMergeWeight
-  rw [repWeight_nil, one_mul]
-  exact Finset.prod_eq_one fun i _ => mergeWeight_init (specs i)
 
-private theorem allMergeWeight_eq_zero_of_hit {ι α : Type} [Fintype ι]
-    (specs : ι → GroupSpec α) (msts : ι → GroupState)
-    (h : AnyGroupHit specs msts) : allMergeWeight specs msts = 0 := by
-  obtain ⟨i, hi⟩ := h
-  unfold allMergeWeight
-  refine Finset.prod_eq_zero (Finset.mem_univ i) ?_
-  classical unfold mergeWeight; rw [if_pos hi]
-
-/-- **Multi-group product form (existing J8 query)**: moves ONLY `repWeight`, scaling by
-`sv * ∏ i, mergeWeight i ≤ 1`. -/
-theorem totalProdWeight_step_rep {ι α : Type} [Fintype ι]
-    (w : Plant) (raw : CtrTab) (specs : ι → GroupSpec α)
-    {h : ℝ≥0∞} (hh : h ≠ ⊤) (hc : cE ≤ PkE.nS + h)
-    (dst : DetSt) (msts : ι → GroupState) (q : Query)
-    (hmsg : hMsgFrameM q = none) (hmemo : memo dst q = none)
-    (sv : ℝ≥0∞) (hsv : sv ≤ 1) :
-    baseGuess w q + sv * (totalProdWeight w raw dst.checks specs msts * (1 - h)) ≤
-      PkE.nS + sv * expectedValue ($ᵗ BitVec 256) (fun y =>
-        if totalFlagRep w raw specs dst msts q y then 0
-        else totalProdWeight w raw (dst.record (wordsOf w.sr raw) q y).checks specs msts) := by
-  have hsv' : sv * allMergeWeight specs msts ≤ 1 :=
-    (mul_le_mul' hsv (allMergeWeight_le_one specs msts)).trans (by simp)
-  have hstep := repOnly_step w raw hh hc dst q hmsg hmemo (sv * allMergeWeight specs msts) hsv'
-  have hE_eq : allMergeWeight specs msts * expectedValue ($ᵗ BitVec 256) (fun y =>
-      if checkFlag w raw (outOrRepChecks w raw) dst q y then 0
-      else repWeight w raw (dst.record (wordsOf w.sr raw) q y).checks) =
-      expectedValue ($ᵗ BitVec 256) (fun y =>
-        if totalFlagRep w raw specs dst msts q y then 0
-        else totalProdWeight w raw (dst.record (wordsOf w.sr raw) q y).checks specs msts) := by
-    rw [mul_comm, ← expectedValue_mul_const]
-    congr 1; funext y
-    by_cases hgm : AnyGroupHit specs msts
-    · rw [allMergeWeight_eq_zero_of_hit specs msts hgm]
-      simp [totalProdWeight, allMergeWeight_eq_zero_of_hit specs msts hgm]
-    · have hfl : totalFlagRep w raw specs dst msts q y =
-          checkFlag w raw (outOrRepChecks w raw) dst q y := by
-        classical unfold totalFlagRep checkFlag; simp [hgm]
-      rw [hfl]
-      cases checkFlag w raw (outOrRepChecks w raw) dst q y <;> simp [totalProdWeight]
-  calc baseGuess w q + sv * (totalProdWeight w raw dst.checks specs msts * (1 - h))
-      = baseGuess w q + (sv * allMergeWeight specs msts) * (repWeight w raw dst.checks * (1 - h)) := by
-          unfold totalProdWeight; ring
-    _ ≤ PkE.nS + (sv * allMergeWeight specs msts) * expectedValue ($ᵗ BitVec 256) (fun y =>
-          if checkFlag w raw (outOrRepChecks w raw) dst q y then 0
-          else repWeight w raw (dst.record (wordsOf w.sr raw) q y).checks) := hstep
-    _ = PkE.nS + sv * (allMergeWeight specs msts * expectedValue ($ᵗ BitVec 256) (fun y =>
-          if checkFlag w raw (outOrRepChecks w raw) dst q y then 0
-          else repWeight w raw (dst.record (wordsOf w.sr raw) q y).checks)) := by rw [mul_assoc]
-    _ = PkE.nS + sv * expectedValue ($ᵗ BitVec 256) (fun y =>
-          if totalFlagRep w raw specs dst msts q y then 0
-          else totalProdWeight w raw (dst.record (wordsOf w.sr raw) q y).checks specs msts) := by
-          rw [hE_eq]
-
-/-- **Multi-group product form (masked merge-group query in group `i0`)**: moves ONLY
-`mergeWeight (specs i0) (msts i0)`, scaling by `sv * repWeight * ∏_{i ≠ i0} mergeWeight i ≤ 1`. -/
-theorem totalProdWeight_step_merge {ι α : Type} [Fintype ι] [DecidableEq ι]
-    (w : Plant) (raw : CtrTab) (specs : ι → GroupSpec α)
-    {h : ℝ≥0∞} (hh : h ≠ ⊤) (hc : cE ≤ PkE.nS + h)
-    (dst : DetSt) (msts : ι → GroupState) (i0 : ι) (hv : (msts i0).Valid)
+theorem allMergeWeight_step {ι α : Type} [Fintype ι] [DecidableEq ι]
+    (specs : ι → GroupSpec α) {h : ℝ≥0∞} (hh : h ≠ ⊤) (hc : cE ≤ PkE.nS + h)
+    (msts : ι → GroupState) (i0 : ι) (hv : (msts i0).Valid)
     (v : RawLane) (hfresh : (msts i0).ans v = none)
     (sv : ℝ≥0∞) (hsv : sv ≤ 1) :
-    (msts i0).guessCharge + sv * (totalProdWeight w raw dst.checks specs msts * (1 - h)) ≤
+    (msts i0).guessCharge + sv * (allMergeWeight specs msts * (1 - h)) ≤
       PkE.nS + sv * expectedValue ($ᵗ BitVec 256) (fun y =>
-        if totalFlagMerge w raw specs dst msts i0 v y then 0
-        else totalProdWeight w raw dst.checks specs
-          (Function.update msts i0 ((msts i0).query v y))) := by
+        allMergeWeight specs (Function.update msts i0 ((msts i0).query v y))) := by
   set otherMerge : ℝ≥0∞ := ∏ i ∈ Finset.univ.erase i0, mergeWeight (specs i) (msts i)
   have hother_le : otherMerge ≤ 1 :=
     finset_prod_le_one _ _ fun i _ => mergeWeight_le_one (specs i) (msts i)
@@ -1478,71 +1284,10 @@ theorem totalProdWeight_step_merge {ι α : Type} [Fintype ι] [DecidableEq ι]
     congr 1
     refine Finset.prod_congr rfl fun i hi => ?_
     rw [Function.update_of_ne (Finset.ne_of_mem_erase hi)]
-  set rest : ℝ≥0∞ := repWeight w raw dst.checks * otherMerge
-  have hrest_le : rest ≤ 1 :=
-    (mul_le_mul' (repWeight_le_one w raw dst.checks) hother_le).trans (by simp)
-  have hsv' : sv * rest ≤ 1 := (mul_le_mul' hsv hrest_le).trans (by simp)
-  have hstep := mergeWeight_step (specs i0) hh hc (msts i0) hv v hfresh (sv * rest) hsv'
-  have hE_eq : rest * expectedValue ($ᵗ BitVec 256) (fun y =>
-      if mergeFlag (specs i0) (msts i0) v y then 0
-      else mergeWeight (specs i0) ((msts i0).query v y)) =
-      expectedValue ($ᵗ BitVec 256) (fun y =>
-        if totalFlagMerge w raw specs dst msts i0 v y then 0
-        else totalProdWeight w raw dst.checks specs
-          (Function.update msts i0 ((msts i0).query v y))) := by
-    rw [mul_comm, ← expectedValue_mul_const]
-    congr 1; funext y
-    by_cases hrp : outOrRepChecks w raw dst.checks
-    · have hzero : repWeight w raw dst.checks = 0 := by unfold repWeight; rw [if_pos hrp]
-      simp [rest, totalProdWeight, hzero]
-    · by_cases hoth : ∃ i ∈ Finset.univ.erase i0, GroupHit (specs i) (msts i).ans
-      · obtain ⟨i, hi, hhit⟩ := hoth
-        have hzero : otherMerge = 0 :=
-          Finset.prod_eq_zero hi (by classical unfold mergeWeight; rw [if_pos hhit])
-        simp [rest, totalProdWeight, hall_upd y, hzero]
-      · have hno_other : ∀ i, i ≠ i0 → ¬ GroupHit (specs i) (msts i).ans := fun i hne hhit =>
-          hoth ⟨i, Finset.mem_erase.2 ⟨hne, Finset.mem_univ i⟩, hhit⟩
-        have hfl : totalFlagMerge w raw specs dst msts i0 v y =
-            mergeFlag (specs i0) (msts i0) v y := by
-          classical
-          unfold totalFlagMerge mergeFlag AnyGroupHit
-          have h1 : (∃ i, GroupHit (specs i) (msts i).ans) ↔
-              GroupHit (specs i0) (msts i0).ans := by
-            constructor
-            · rintro ⟨i, hi⟩
-              by_cases hne : i = i0
-              · subst hne; exact hi
-              · exact absurd hi (hno_other i hne)
-            · intro hi; exact ⟨i0, hi⟩
-          have h2 : (∃ i, GroupHit (specs i) (Function.update msts i0 ((msts i0).query v y) i).ans) ↔
-              GroupHit (specs i0) ((msts i0).query v y).ans := by
-            constructor
-            · rintro ⟨i, hi⟩
-              by_cases hne : i = i0
-              · subst hne; simpa using hi
-              · rw [Function.update_of_ne hne] at hi
-                exact absurd hi (hno_other i hne)
-            · intro hi; exact ⟨i0, by simpa using hi⟩
-          simp [hrp, h1, h2]
-        rw [hfl]
-        cases mergeFlag (specs i0) (msts i0) v y with
-        | true => simp
-        | false =>
-          simp only [Bool.false_eq_true, ↓reduceIte, totalProdWeight, hall_upd y, rest]
-          ring
-  calc (msts i0).guessCharge + sv * (totalProdWeight w raw dst.checks specs msts * (1 - h))
-      = (msts i0).guessCharge + (sv * rest) * (mergeWeight (specs i0) (msts i0) * (1 - h)) := by
-          unfold totalProdWeight rest; rw [hall_split]; ring
-    _ ≤ PkE.nS + (sv * rest) * expectedValue ($ᵗ BitVec 256) (fun y =>
-          if mergeFlag (specs i0) (msts i0) v y then 0
-          else mergeWeight (specs i0) ((msts i0).query v y)) := hstep
-    _ = PkE.nS + sv * (rest * expectedValue ($ᵗ BitVec 256) (fun y =>
-          if mergeFlag (specs i0) (msts i0) v y then 0
-          else mergeWeight (specs i0) ((msts i0).query v y))) := by rw [mul_assoc]
-    _ = PkE.nS + sv * expectedValue ($ᵗ BitVec 256) (fun y =>
-          if totalFlagMerge w raw specs dst msts i0 v y then 0
-          else totalProdWeight w raw dst.checks specs
-            (Function.update msts i0 ((msts i0).query v y))) := by rw [hE_eq]
+  rw [hall_split]
+  exact scale_step le_rfl hother_le (mergeFlag (specs i0) (msts i0) v)
+    (fun y => mergeWeight (specs i0) ((msts i0).query v y)) _ hall_upd
+    (mergeWeight_step _ hh hc _ hv v hfresh) hsv
 
 /-! ### 7. Explicit Corollaries: GPT's Kill Test (`4, 5, 3`) and Disclosure Variants -/
 
@@ -1796,28 +1541,5 @@ theorem gpt_killTest_doubleConsume_survival {α : Type} (spec : GroupSpec α)
       PkE.nS * (3 : ℝ≥0∞) + (1 - (1 - h) ^ 3) :=
   groupAdv_survival spec hh hc _ 3
 
-end ShrincsGolfCandidate.J8
-
-/-! ### 8. Axiom Audit -/
-
-#print axioms ShrincsGolfCandidate.J8.two_nC_add_room_le_cE
-#print axioms ShrincsGolfCandidate.J8.step_consume_gen
-#print axioms ShrincsGolfCandidate.J8.consume_room_gen
-#print axioms ShrincsGolfCandidate.J8.forest_bound
-#print axioms ShrincsGolfCandidate.J8.mergeGuess_dup
-#print axioms ShrincsGolfCandidate.J8.trace_mergeGuess_le_sum_charge
-#print axioms ShrincsGolfCandidate.J8.prob_groupHit_step_le
-#print axioms ShrincsGolfCandidate.J8.mergeWeight_step
-#print axioms ShrincsGolfCandidate.J8.groupAdv_goodW
-#print axioms ShrincsGolfCandidate.J8.groupAdv_survival
-#print axioms ShrincsGolfCandidate.J8.prodWeight_step_rep
-#print axioms ShrincsGolfCandidate.J8.prodWeight_step_merge
-#print axioms ShrincsGolfCandidate.J8.totalProdWeight_step_rep
-#print axioms ShrincsGolfCandidate.J8.totalProdWeight_step_merge
-#print axioms ShrincsGolfCandidate.J8.gpt_killTest_steps
-#print axioms ShrincsGolfCandidate.J8.gpt_killTest_step3_triggers
-#print axioms ShrincsGolfCandidate.J8.gpt_killTest_goodW
-#print axioms ShrincsGolfCandidate.J8.gpt_killTest_survival
-#print axioms ShrincsGolfCandidate.J8.gpt_killTest_intervening_sign_survival
-#print axioms ShrincsGolfCandidate.J8.gpt_killTest_doubleConsume_step3
-#print axioms ShrincsGolfCandidate.J8.gpt_killTest_doubleConsume_survival
+end J8
+end ShrincsGolfCandidate

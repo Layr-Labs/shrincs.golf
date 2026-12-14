@@ -1,25 +1,19 @@
 import ShrincsGolfCandidate.Match.ProgramDefs
 import ShrincsGolfCandidate.Match.SkelCorrect
-import ShrincsGolfCandidate.Match.RedMain
+import ShrincsGolfCandidate.Match.UnsentSignFts
 import ShrincsGolfCandidate.S2795.Budgets
 
-/-!
-# Completeness of the 2,769 entry (`SkelTop.lean`)
-
-`sub69`, what its programs must refine, and completeness from `Red.signerCap` and `Corr.verify_sign`. The text is that of `S2795/Budgets.lean`. `TopP.lean` has
-the compression budgets and the certificate.
--/
-
+/-! Transfer the all-message bound through verification and machine output refinement. -/
 namespace ShrincsGolfCandidate.S2769.Top
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
-open ShrincsGolfCandidate.S2769.Red (Sizes69 idealProgram signsAll signerCap)
-open ShrincsGolfCandidate.CodeW.Security (ofQ)
+open ShrincsGolfCandidate.S2769.Red (Sizes69 idealProgram Site)
+open ShrincsGolfCandidate.S2769.CapU (allSigns eval_allSigns)
 open ShrincsGolfCandidate.S2795.Scheme (compBlocks)
 open ShrincsGolfCandidate.S2795.Budgets (V zSign countBlocks compBlocks_map ev_bind ev_map evalWithAnswerFn_countBlocks withRandomOracle_event_le
   expectedValue_withRandomOracle_congr)
-open ShrincsGolfCandidate.S2795.Transfer (calls security_of_ideal)
+open ShrincsGolfCandidate.S2795.Transfer (calls)
 open scoped BigOperators ENNReal
 
 /-- The machine code returns what `idealProgram` returns, spends the same blocks, and makes at least as many calls. -/
@@ -31,24 +25,6 @@ def CallsDom (layout : Layout) (image : Program → Riscv.Image) : Prop := ∀ (
   calls h (idealProgram p input) ≤ calls h ((sub69 layout image).run p input)
 
 attribute [local irreducible] signIdeal keygenIdeal verifyIdeal
-
-theorem eval_signsAll (h : Hash) (sk : SecretKey) :
-    evalWithAnswerFn h (signsAll sk) = true ↔ ∀ msg : Message, (evalWithAnswerFn h (signIdeal sk msg)).isSome = true := by
-  have key : ∀ ms : List Message,
-      evalWithAnswerFn h (ms.foldrM (fun msg ok => (fun s => s.isSome && ok) <$> signIdeal sk msg) true) = true ↔
-        ∀ msg ∈ ms, (evalWithAnswerFn h (signIdeal sk msg)).isSome = true := by
-    intro ms
-    induction ms with
-    | nil => simp
-    | cons m ms ih => rw [List.foldrM_cons, evalWithAnswerFn_bind, evalWithAnswerFn_map, Bool.and_eq_true, ih, List.forall_mem_cons]
-  rw [signsAll, key]
-  simp only [Finset.mem_toList, Finset.mem_univ, true_implies]
-
-theorem sign_fail_le (sk : SecretKey) : Pr[= false | withRandomOracle (signsAll sk)] ≤ ((2 : ℝ≥0∞) ^ 128)⁻¹ := by
-  refine (signerCap sk).trans (le_of_eq ?_)
-  unfold ofQ
-  rw [Rat.cast_div, Rat.cast_one, Rat.cast_pow, Rat.cast_ofNat, one_div, ENNReal.ofReal_inv_of_pos (by positivity), ENNReal.ofReal_pow (by norm_num),
-    ENNReal.ofReal_ofNat]
 
 /-! ### Completeness and costs -/
 
@@ -98,7 +74,15 @@ theorem evalWithAnswerFn_everyMessageSucceeds_of_good {layout : Layout} {image :
       exact ih
   simpa only [Submission.everyMessageSucceeds, bind_pure] using loop Finset.univ.toList
 
-/-- **Completeness.** -/
+/-- The signer simulation uses the same oracle for all messages. -/
+theorem signer_total (sk : SecretKey) :
+    Pr[= false | withRandomOracle (allSigns sk)] ≤
+      ShrincsGolfCandidate.S2795.Budgets.SignV.qE (14717763582246781237 / 2 ^ 200) := by
+  let _ : Finite Site := Red.PkACD.finite_site
+  let _ : Fintype Site := Fintype.ofFinite _
+  exact CapU.signerCap_exact (simulates CapU.listLaws) sk
+
+/-- Only the output correspondence depends on the choice of machine images. -/
 theorem submission_completeness {layout : Layout} {image : Program → Riscv.Image}
     (href : OutputRefines layout image) : (sub69 layout image).Completeness := by
   intro sk
@@ -112,11 +96,13 @@ theorem submission_completeness {layout : Layout} {image : Program → Riscv.Ima
     exact hc
   have hle : Pr[= false | withRandomOracle ((sub69 layout image).everyMessageSucceeds sk)] ≤ FAILURE := by
     rw [FAILURE, one_div]
-    refine le_trans ?_ (sign_fail_le sk)
+    let _ : Finite Site := Red.PkACD.finite_site
+    let _ : Fintype Site := Fintype.ofFinite _
+    refine le_trans ?_ (CapU.signerCap_of (simulates CapU.listLaws) sk)
     rw [← probEvent_eq_eq_probOutput, ← probEvent_eq_eq_probOutput]
     refine withRandomOracle_event_le _ _ _ _ fun h hf => ?_
     by_contra hne
-    have hgood := (eval_signsAll h sk).mp (Bool.eq_true_of_not_eq_false hne)
+    have hgood := (eval_allSigns h sk).mp (Bool.eq_true_of_not_eq_false hne)
     rw [evalWithAnswerFn_everyMessageSucceeds_of_good href h sk hgood] at hf
     cases hf
   exact tsub_le_iff_right.mpr (by rw [← hsum]; exact add_le_add le_rfl hle)

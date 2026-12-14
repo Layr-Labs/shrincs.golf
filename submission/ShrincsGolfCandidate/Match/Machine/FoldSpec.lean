@@ -1,5 +1,4 @@
 import ShrincsGolfCandidate.Match.Machine.Defs
-import ShrincsGolfCandidate.Match.Machine.VmSafe
 
 /-!
 # Statements of the new routines: `run_fold`, `fold_go`, `fold_buf`, `fold_ok`
@@ -19,7 +18,7 @@ open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Scheme.Fold
 open ShrincsGolfCandidate.S2769.Fold (foldA foldM FoldOK)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 
 /-! ### Code -/
 
@@ -83,66 +82,10 @@ def FoldBuf (image : Image) (b : Word) : Prop :=
     ∃ t, Steps image s 7 7 t ∧ t.getReg .x10 = BitVec.ofNat 64 (0x15d0 + 16 * L) ∧ t.getReg .x24 = s.getReg .x24 >>> (L - 3) ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved [.x5, .x6, .x10, .x24] s t ∧ ∀ a, t.getMem a = s.getMem a
 
-/-- `fold_go`: one jump (VM-safe). -/
-def FoldGoSafe (image : Image) (b rc : Word) : Prop :=
-  ∀ s : MachineState, s.pc = b + 0x13c#64 → ∃ t, SafeSteps image s 1 1 t ∧ t.pc = rc ∧ (∀ r, t.getReg r = s.getReg r) ∧ ∀ a, t.getMem a = s.getMem a
-
-/-- `run_fold` at an ordinary chain (VM-safe). -/
-def RunFoldLowSafe (image : Image) (b : Word) : Prop :=
-  ∀ (s : MachineState) (l tree lf c st n : Nat) (x : Node), s.pc = b → l < 4 → c < foldA l → st + n < 128 → ChainArgs s l tree lf c st n x →
-    SafeSimRun image s (htChainM l tree lf c st n x) (32 + 19 * n) fun t y k =>
-      NodeRegs t .x10 .x11 .x12 y ∧ Ret s t leafClob [(0x1000, 0x1060)] ∧ Cost k (32 + 21 * n) n
-
-/-- `run_fold` at an absorbing chain (VM-safe). -/
-def RunFoldHighSafe (image : Image) (b : Word) : Prop :=
-  ∀ (s : MachineState) (l tree lf c st n : Nat) (x : Node) (es : List Node), s.pc = b → l < 4 → foldA l ≤ c → c < htL l → st + n ≤ htW l - 1 → es.length = foldA l →
-    ChainArgs s l tree lf c st n x → (if c = foldA l then EndsIn s l es else PairBlk s l tree es) →
-    SafeSimRun image s (foldChainM l tree lf c es st n x) (foldC l c + 23 * n) fun t y k =>
-      NodeRegs t .x10 .x11 .x12 y ∧ PairBlk t l tree es ∧ Ret s t leafClob [(0x1000, 0x1060), (0x3600, 0x38d0)] ∧ Cost k (foldC l c + 25 * n) n
-
-/-- `fold_buf`: address of the leaf hash block, and the top bits of the absorbing ends (VM-safe). -/
-def FoldBufSafe (image : Image) (b : Word) : Prop :=
-  ∀ (s : MachineState) (L : Nat), s.pc = b → 3 ≤ L → L ≤ 22 → s.getReg .x10 = BitVec.ofNat 64 L →
-    ∃ t, SafeSteps image s 7 7 t ∧ t.getReg .x10 = BitVec.ofNat 64 (0x15d0 + 16 * L) ∧ t.getReg .x24 = s.getReg .x24 >>> (L - 3) ∧
-      t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved [.x5, .x6, .x10, .x24] s t ∧ ∀ a, t.getMem a = s.getMem a
-
 /-- `fold_ok`: the rule for the digits at 0x1260. -/
 def FoldOk (image : Image) (b : Word) : Prop :=
   ∀ (s : MachineState) (l : Nat) (ds : List Nat), s.pc = b → l < 4 → s.getReg .x10 = BitVec.ofNat 64 (htL l) → WDigs s ds (htL l) → (∀ c < htL l, ds.getD c 0 < 2 ^ 64) →
     ∃ t k, k ≤ 37 ∧ Steps image s k k t ∧ (t.getReg .x10 = if FoldOK l ds then 3#64 else 0#64) ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved [.x5, .x6, .x7, .x10, .x28] s t ∧ ∀ a, t.getMem a = s.getMem a
-
-/-! ### VerifyV (`gp`-based compact verifier fold routines) -/
-
-def CODE_fold_bufV : List (BitVec 32) := (CODE_ht_verify.drop 112).take 5
-def CODE_fold_okVI : List (BitVec 32) := (CODE_ht_verify.drop 62).take 18
-
-structure FoldAtV (image : Image) (b rc : Word) : Prop where
-  fold : CodeAt image b CODE_run_foldV
-  adj : rc = b + 0xcc#64
-  chain : CodeAt image rc CODE_run_chainV
-
-def RunFoldLowV (image : Image) (b : Word) : Prop :=
-  ∀ (s : MachineState) (l tree lf c st n : Nat) (x : Node), s.pc = b → s.getReg .x3 = 0x1000#64 → l < 4 → c < foldA l → st + n < 128 → ChainArgs s l tree lf c st n x →
-    SimRun image s (htChainM l tree lf c st n x) (31 + 21 * n) fun t y k =>
-      NodeRegs t .x10 .x11 .x12 y ∧ Ret s t leafClob [(0x1000, 0x1060)] ∧ Cost k (31 + 23 * n) n
-
-def foldCV (l c : Nat) : Nat := if c = foldA l then 220 else 45
-
-def RunFoldHighV (image : Image) (b : Word) : Prop :=
-  ∀ (s : MachineState) (l tree lf c st n : Nat) (x : Node) (es : List Node), s.pc = b → s.getReg .x3 = 0x1000#64 → l < 4 → foldA l ≤ c → c < htL l → st + n ≤ htW l - 1 → es.length = foldA l →
-    ChainArgs s l tree lf c st n x → (if c = foldA l then EndsIn s l es else PairBlk s l tree es) →
-    SimRun image s (foldChainM l tree lf c es st n x) (foldCV l c + 26 * n) fun t y k =>
-      NodeRegs t .x10 .x11 .x12 y ∧ PairBlk t l tree es ∧ Ret s t leafClob [(0x1000, 0x1060), (0x3600, 0x38d0)] ∧ Cost k (foldCV l c + 28 * n) n
-
-def FoldBufI (image : Image) (b : Word) : Prop :=
-  ∀ (s : MachineState) (L : Nat), s.pc = b → s.getReg .x3 = 0x1000#64 → 3 ≤ L → L ≤ 22 → s.getReg .x20 = BitVec.ofNat 64 L →
-    ∃ t, Steps image s 5 5 t ∧ t.getReg .x10 = BitVec.ofNat 64 (0x15d0 + 16 * L) ∧ t.getReg .x24 = s.getReg .x24 >>> (L - 3) ∧
-      t.pc = b + BitVec.ofNat 64 (4 * 5) ∧ RegsPreserved [.x5, .x6, .x10, .x24] s t ∧ ∀ a, t.getMem a = s.getMem a
-
-def FoldOkV (image : Image) (b : Word) : Prop :=
-  ∀ (s : MachineState) (l : Nat) (ds : List Nat), s.pc = b → s.getReg .x3 = 0x1000#64 → l < 4 → s.getReg .x10 = BitVec.ofNat 64 (htL l) → s.getReg .x5 = s.getReg .x10 <<< 3 → WDigs s ds (htL l) → (∀ c < htL l, ds.getD c 0 < 2 ^ 64) →
-    ∃ t k, k ≤ 18 ∧ Steps image s k k t ∧ t.pc = b + (if FoldOK l ds then 72#64 else 0xfffffffffffff6c0#64) ∧
-      RegsPreserved [.x5, .x6, .x7, .x10, .x28, .x29, .x30] s t ∧ ∀ a, t.getMem a = s.getMem a
 
 end ShrincsGolfCandidate.S2769.Machine

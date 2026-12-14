@@ -2,13 +2,10 @@ import ShrincsGolfCandidate.Match.SaltCore
 import ShrincsGolfCandidate.Match.RedBillDet7
 import ShrincsGolfCandidate.Match.RedPkJKey
 import ShrincsGolfCandidate.Match.RedPkJMain
+import ShrincsGolfCandidate.Match.J7Bill
 
-/-!
-# Projection: the two games in step (`PkJProj.lean`)
-
-`S2795/RedProjRun.lean`, `RedProjGame.lean` and the counting part of `RedProjSum.lean` at 2,769.
--/
-
+/-! Synchronize the detached run with the digest player and sample its
+coin tape before the run. The two sides use the same signature bytes. -/
 namespace ShrincsGolfCandidate.S2769.Red.PkJ
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -32,62 +29,24 @@ open ShrincsGolfCandidate.S2795.Red (simulateQ_fixed_congr)
 abbrev FSpec : OracleSpec ((ℕ ⊕ Query) ⊕ Message) := World + SigningSpec Sizes69
 
 /-- The decoder of the key `w`, `raw`. -/
-noncomputable abbrev dK (w : Plant) (raw : CtrTab) : BitVec 256 → Option GoodDigest := decKey (l3CarryOf w.sr) (wordsOf w.sr raw)
+noncomputable abbrev dK (w : Plant) (raw : CtrTab) : BitVec 256 → Option GoodDigest := decKey (l3CarryOf w.vals w.sr) (wordsOf w.vals w.sr raw)
 
 section
 variable (w : Plant) (pm : MsgTab) (raw : CtrTab)
 
 /-- `detCall` on the hash `H`. -/
 noncomputable def callT (H : Hash) (st : DetSt) (q : Query) : BitVec 256 × DetSt :=
-  match openAns w raw st.sd (st.sw (wordsOf w.sr raw)) q with
+  match openAns w raw st.sd (st.sw (wordsOf w.vals w.sr raw)) q with
   | some a => (a, st)
-  | none => (H q, st.record (wordsOf w.sr raw) q (H q))
+  | none => (H q, st.record (wordsOf w.vals w.sr raw) q (H q))
 
 /-- `detSign` on the hash `H`. -/
 noncomputable def signV (H : Hash) (st : DetSt) (m : Message) : Option Sig × DetSt :=
   signDone w raw st m ((firstV (fun i => dK w raw (H (wireHMsg (widen (rAtM (rOfAnsM (pm m)) i)) m))) M_FTS 0).map fun y => (rAtM (rOfAnsM (pm m)) y.1, y.2))
 
-/-- `detRun` on the hash `H` and the coins `tp`: the state at the end. -/
-noncomputable def runV (H : Hash) (tp : Tape) {α : Type} : OracleComp FSpec α → ℕ → ℕ → ℕ → DetSt → DetSt :=
-  OracleComp.construct (fun _ _ _ _ st => st) fun q _ next i rem srem st =>
-    match q, next with
-    | .inl (.inl n), next => next (coinOf tp i n) (i + 1) rem srem st
-    | .inl (.inr q), next => match rem with
-      | 0 => st
-      | rem + 1 => next (callT w raw H st q).1 i rem srem (callT w raw H st q).2
-    | .inr m, next => match rem, srem with
-      | rem + 1, srem + 1 => next (signV w pm raw H st m).1 i rem srem (signV w pm raw H st m).2
-      | _, _ => st
-
-/-- **The forger in the digest game.** -/
-noncomputable def player (g : Hash) (fib : FibTab) (tp : Tape) {α : Type} : OracleComp FSpec α → ℕ → DetSt → Adv Salt Message GoodDigest :=
-  OracleComp.construct (fun _ _ _ => .done) fun q _ next i st =>
-    match q, next with
-    | .inl (.inl n), next => next (coinOf tp i n) (i + 1) st
-    | .inl (.inr q), next => match hMsgFrameM q with
-      | some (r, m) => .hq (ofR r) m fun o => next (fib ((r, m), o)) i (st.record (wordsOf w.sr raw) q (fib ((r, m), o)))
-      | none => .other (next (callT w raw g st q).1 i (callT w raw g st q).2)
-    | .inr m, next => .sign m fun o => next (signDone w raw st m (o.map fun y => (toR y.1, y.2))).1 i (signDone w raw st m (o.map fun y => (toR y.1, y.2))).2
+noncomputable abbrev runV (H : Hash) (tp : Tape) {α : Type} (p : OracleComp FSpec α) :=
+  J4.runFixed openAns w raw H (signV w pm raw H) tp p
 end
-
-/-! ### States in step -/
-
-theorem record_hMsg (W : CWords) (st : DetSt) {q : Query} {r : MRVal} {m : Message} (h : hMsgFrameM q = some (r, m)) (y : BitVec 256) :
-    st.record W q y = { st with msgs := (r, m, y) :: st.msgs } := by unfold DetSt.record; rw [h]
-
-theorem record_other (W : CWords) (st : DetSt) {q : Query} (h : hMsgFrameM q = none) (y : BitVec 256) :
-    (st.record W q y).sigs = st.sigs ∧ (st.record W q y).msgs = st.msgs ∧ (st.record W q y).checks.length ≤ st.checks.length + 1 := by
-  unfold DetSt.record; rw [h]; dsimp only
-  split_ifs
-  · exact ⟨rfl, rfl, Nat.le_succ _⟩
-  · exact ⟨rfl, rfl, le_rfl⟩
-
-theorem callT_other (w : Plant) (raw : CtrTab) (H : Hash) (st : DetSt) {q : Query} (h : hMsgFrameM q = none) :
-    (callT w raw H st q).2.sigs = st.sigs ∧ (callT w raw H st q).2.msgs = st.msgs ∧ (callT w raw H st q).2.checks.length ≤ st.checks.length + 1 := by
-  unfold callT
-  cases openAns w raw st.sd (st.sw (wordsOf w.sr raw)) q with
-  | some a => exact ⟨rfl, rfl, Nat.le_succ _⟩
-  | none => exact record_other _ st h _
 
 /-- The two runs agree on what the forger saw and what was signed. -/
 structure J (w : Plant) (pm : MsgTab) (raw : CtrTab) (T : DigTab) (st : DetSt) (c : Core Salt Message GoodDigest) : Prop where
@@ -183,85 +142,8 @@ theorem J.sign {H : Hash} (hH : ∀ r m, dK w raw (H (wireHMsg (widen r) m)) = T
       · exact a2
       · exact G.sd _ (j.sigs x hx)
 
-theorem signV_checks (w : Plant) (pm : MsgTab) (raw : CtrTab) (H : Hash) (st : DetSt) (m : Message) : (signV w pm raw H st m).2.checks = st.checks := by
-  unfold signV
-  cases (firstV _ M_FTS 0).map _ with
-  | none => rfl
-  | some y => exact (addSig_rest _ _).2
 
-/-- **Lock step.** `H` has the digest answers `fib` and `T`, and the other answers of `g`. -/
-theorem lock {H g : Hash} {fib : FibTab} (tp : Tape) (hH : ∀ r m, dK w raw (H (wireHMsg (widen r) m)) = T (ofR r, m))
-    (h1 : ∀ r m, H (wireHMsg (widen r) m) = fib ((r, m), T (ofR r, m))) (h2 : ∀ q, hMsgFrameM q = none → H q = g q) {α : Type} (p : OracleComp FSpec α) :
-    ∀ (i rem srem : ℕ) (st : DetSt) (c : Core Salt Message GoodDigest), J w pm raw T st c →
-      J w pm raw T (runV w pm raw H tp p i rem srem st) (erun (decPrm (dK w raw)) (r0Of pm) T (player w raw g fib tp p i st) rem srem c).1 ∧
-        (runV w pm raw H tp p i rem srem st).checks.length ≤
-          st.checks.length + (erun (decPrm (dK w raw)) (r0Of pm) T (player w raw g fib tp p i st) rem srem c).2 := by
-  induction p using OracleComp.inductionOn with
-  | pure a => intro i rem srem st c j; exact ⟨j, Nat.le_refl _⟩
-  | query_bind q k ih =>
-    intro i rem srem st c j
-    rcases q with (n | q) | m
-    · exact ih (coinOf tp i n) (i + 1) rem srem st c j
-    · have eP : player w raw g fib tp ((liftM (OracleSpec.query (spec := FSpec) (.inl (.inr q))) : OracleComp FSpec _) >>= k) i st =
-          match hMsgFrameM q with
-          | some (r, m) => .hq (ofR r) m fun o => player w raw g fib tp (k (fib ((r, m), o))) i (st.record (wordsOf w.sr raw) q (fib ((r, m), o)))
-          | none => .other (player w raw g fib tp (k (callT w raw g st q).1) i (callT w raw g st q).2) := rfl
-      rw [eP]
-      cases rem with
-      | zero => cases hMsgFrameM q <;> exact ⟨j, Nat.le_refl _⟩
-      | succ rem =>
-        have eR : runV w pm raw H tp ((liftM (OracleSpec.query (spec := FSpec) (.inl (.inr q))) : OracleComp FSpec _) >>= k) i (rem + 1) srem st =
-          runV w pm raw H tp (k (callT w raw H st q).1) i rem srem (callT w raw H st q).2 := rfl
-        rw [eR]
-        cases hq : hMsgFrameM q with
-        | some a =>
-          obtain ⟨r, m⟩ := a
-          have eH : H q = fib ((r, m), T (ofR r, m)) := by rw [wireHMsg_of_hMsgFrameM hq]; exact h1 r m
-          have eC : callT w raw H st q = (fib ((r, m), T (ofR r, m)), { st with msgs := (r, m, fib ((r, m), T (ofR r, m))) :: st.msgs }) := by
-            unfold callT; rw [openAns_hMsg hq]; dsimp only; rw [record_hMsg _ st hq, eH]
-          obtain ⟨a1, a2⟩ := j.hash r m (fib ((r, m), T (ofR r, m))) (by rw [← h1]; exact hH r m)
-          have := ih (fib ((r, m), T (ofR r, m))) i rem srem _ _ a2
-          rw [eC]
-          dsimp only [erun]
-          rw [a1, record_hMsg _ st hq]
-          exact this
-        | none =>
-          have eC : callT w raw H st q = callT w raw g st q := by unfold callT; rw [h2 q hq]
-          obtain ⟨a1, a2, a3⟩ := callT_other w raw g st hq
-          rw [eC]
-          have := ih (callT w raw g st q).1 i rem srem (callT w raw g st q).2 c ⟨j.tinv, a2 ▸ j.msgs, a1 ▸ j.signed, a1 ▸ j.sigs⟩
-          dsimp only [erun]
-          exact ⟨this.1, by omega⟩
-    · have eP : player w raw g fib tp ((liftM (OracleSpec.query (spec := FSpec) (.inr m)) : OracleComp FSpec _) >>= k) i st =
-          .sign m fun o => player w raw g fib tp (k (signDone w raw st m (o.map fun y => (toR y.1, y.2))).1) i
-            (signDone w raw st m (o.map fun y => (toR y.1, y.2))).2 := rfl
-      rw [eP]
-      cases rem with
-      | zero => exact ⟨j, Nat.le_refl _⟩
-      | succ rem => cases srem with
-        | zero => exact ⟨j, Nat.le_refl _⟩
-        | succ srem =>
-          have eR : runV w pm raw H tp ((liftM (OracleSpec.query (spec := FSpec) (.inr m)) : OracleComp FSpec _) >>= k) i (rem + 1) (srem + 1) st =
-            runV w pm raw H tp (k (signV w pm raw H st m).1) i rem srem (signV w pm raw H st m).2 := rfl
-          obtain ⟨a1, a2⟩ := j.sign hH m
-          have := ih (signV w pm raw H st m).1 i rem srem _ _ a2
-          rw [eR]
-          dsimp only [erun]
-          rw [a1, ← signV_checks w pm raw H st m]
-          exact this
 end
-
-/-- **The digest game on tables.** -/
-theorem game_law (dec : BitVec 256 → Option GoodDigest) (A : Adv Salt Message GoodDigest) (Q L : ℕ) (F : Core Salt Message GoodDigest × ℕ → ℝ≥0∞)
-    (hF : ∀ c b n, F ({ c with otherBad := b }, n) = F (c, n)) : expectedValue (detGameO (decPrm dec) A Q L) F =
-      expectedValue ($ᵗ MsgTab) fun pm => expectedValue (ST dec) fun T => F (erun (decPrm dec) (r0Of pm) T A Q L emptyCore) := by
-  have h := ev_congr_S (runO_eager (absorbs_SR dec) A Q L emptyCore F hF) id
-  simp only [expectedValue_bind, expectedValue_pure, ext_empty, id] at h
-  unfold detGameO
-  simp only [expectedValue_bind, expectedValue_pure]
-  refine h.trans ?_
-  unfold SR
-  simp only [expectedValue_bind, expectedValue_pure, R97.ev_const]
 
 /-! ### Coins -/
 
@@ -307,7 +189,7 @@ theorem runV_congr {α : Type} (p : OracleComp FSpec α) : ∀ (i rem srem : ℕ
 
 theorem fixed_detCall (st : DetSt) (q : Query) : simulateQ (fixed H) (detCall w raw st q) = pure (callT w raw H st q) := by
   unfold detCall callT
-  cases openAns w raw st.sd (st.sw (wordsOf w.sr raw)) q with
+  cases openAns w raw st.sd (st.sw (wordsOf w.vals w.sr raw)) q with
   | some a => rfl
   | none => dsimp only; rw [fixed_hash, simulateQ_pure]
 
@@ -403,55 +285,6 @@ theorem det_law (w : Plant) (pm : MsgTab) (raw : CtrTab) (Q : ℕ) (adv : Advers
     rw [simulateQ_map, map_eq_bind_pure_comp]; rfl
   rw [ev_congr_S (h1.trans h2)]
   simp only [expectedValue_bind, ev_congr_S (h3 _), expectedValue_pure]
-
-/-- At most `n` recorded calls, each with digests that are still signed. -/
-def Kept (n : ℕ) (st : DetSt) : Prop := st.checks.length ≤ n ∧ ∀ ch ∈ st.checks, ∀ y ∈ ch.1, y ∈ st.sd
-
-theorem Kept.call {n : ℕ} {st : DetSt} (h : Kept n st) (w : Plant) (raw : CtrTab) (H : Hash) (q : Query) : Kept (n + 1) (callT w raw H st q).2 := by
-  unfold callT
-  cases openAns w raw st.sd (st.sw (wordsOf w.sr raw)) q with
-  | some a => exact ⟨h.1.trans (Nat.le_succ _), h.2⟩
-  | none =>
-    dsimp only; unfold DetSt.record
-    cases hMsgFrameM q with
-    | some a => exact ⟨h.1.trans (Nat.le_succ _), h.2⟩
-    | none =>
-      dsimp only; split_ifs
-      · exact ⟨h.1.trans (Nat.le_succ _), h.2⟩
-      · refine ⟨Nat.succ_le_succ h.1, fun ch hc => ?_⟩
-        rcases List.mem_cons.1 hc with rfl | hc
-        · exact fun y hy => hy
-        · exact h.2 ch hc
-
-theorem Kept.sign {n : ℕ} {st : DetSt} (h : Kept n st) (w : Plant) (pm : MsgTab) (raw : CtrTab) (H : Hash) (m : Message) : Kept n (signV w pm raw H st m).2 := by
-  refine ⟨by rw [signV_checks]; exact h.1, fun ch hc y hy => ?_⟩
-  rw [signV_checks] at hc
-  have hy := h.2 ch hc y hy
-  unfold signV
-  cases (firstV _ M_FTS 0).map _ with
-  | none => exact hy
-  | some x =>
-    obtain ⟨s, hs, rfl⟩ := List.mem_map.1 hy
-    exact List.mem_map.2 ⟨s, (addSig_mem _ _ _).2 (.inr hs), rfl⟩
-
-theorem Kept.run (w : Plant) (pm : MsgTab) (raw : CtrTab) (H : Hash) (tp : Tape) {α : Type} (p : OracleComp FSpec α) :
-    ∀ (n i rem srem : ℕ) (st : DetSt), Kept n st → Kept (n + rem) (runV w pm raw H tp p i rem srem st) := by
-  induction p using OracleComp.inductionOn with
-  | pure a => intro n i rem srem st h; exact ⟨h.1.trans (Nat.le_add_right _ _), h.2⟩
-  | query_bind q k ih =>
-    intro n i rem srem st h
-    rcases q with (c | q) | m
-    · exact ih _ n (i + 1) rem srem st h
-    · cases rem with
-      | zero => exact h
-      | succ rem => rw [show n + (rem + 1) = n + 1 + rem by omega]; exact ih _ (n + 1) i rem srem _ (h.call w raw H q)
-    · cases rem with
-      | zero => exact h
-      | succ rem =>
-        have h' : ∀ {st}, Kept (n + rem) st → Kept (n + (rem + 1)) st := fun a => ⟨a.1.trans (by omega), a.2⟩
-        cases srem with
-        | zero => exact ⟨h.1.trans (Nat.le_add_right _ _), h.2⟩
-        | succ srem => exact h' (ih _ n i rem srem _ (h.sign w pm raw H m))
 
 
 end ShrincsGolfCandidate.S2769.Red.PkJ

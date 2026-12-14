@@ -1,7 +1,6 @@
 import ShrincsGolfCandidate.S2795.PairOld
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Tactic
 namespace P512X
 open Finset
 

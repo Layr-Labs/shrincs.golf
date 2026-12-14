@@ -5,7 +5,6 @@ namespace ShrincsGolfCandidate.J8.Shared
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open S2769.SaltCore S2769 S2769.Scheme S2769.Red
 open S2769.Security (cE)
-open SpikeJ.Real (memo memo_none memo_some)
 open J3 (checkFlag)
 open scoped ENNReal
 open Classical
@@ -54,8 +53,8 @@ theorem output_addr (w : Plant) (raw : CtrTab) (i : Key) (v : RawLane) (y : BitV
     J3.Output w raw (addr i v) y ↔
       (spec w i).rawOut v y = (spec w i).rawTarget v := by
   rw [J3.Output, frame_addr]
-  change ((i.1.site (idx v)).dbl = false ∧ siteRed (i.1.site (idx v)) y = _) ↔ _
-  rw [(raw_site_spec _ _ (idx_ge v)).2, and_iff_right (by rfl)]
+  change (siteRed (i.1.site (idx v)) y = _) ↔ _
+  rw [show siteRed (i.1.site (idx v)) = mergeNodeOf from if_pos (i.1.shared_site _)]
   rfl
 
 theorem raw_iff (w : Plant) (raw : CtrTab) (sd : List GoodDigest)
@@ -71,50 +70,30 @@ theorem raw_iff (w : Plant) (raw : CtrTab) (sd : List GoodDigest)
     refine ⟨c,hc',⟨i,v,e⟩,?_⟩
     rw [e, output_addr]; exact ht
 
-theorem rep_plain (w : Plant) (xs : List Check) : RepHit w xs ↔ RepHit w (plain xs) := by
-  refine ⟨?_, fun h => h.mono (fun _ hc => (List.mem_filter.mp hc).1)⟩
-  rintro ⟨m,c,hc,e,h⟩
-  refine ⟨m,c,List.mem_filter.mpr ⟨hc,decide_eq_true ?_⟩,e, h.imp_right ?_⟩
-  · rintro ⟨i,v,eq⟩
-    unfold repFirstStep at e
-    rw [eq,frame_addr] at e
-    cases e
-  · rintro ⟨d,hd,hl,ht⟩
-    refine ⟨d,List.mem_filter.mpr ⟨hd,decide_eq_true ?_⟩,hl,ht⟩
-    rintro ⟨i,v,eq⟩
-    rw [eq, PkACD.leafFrame_of_frame (by rw [frame_addr]; rfl)] at hl
-    cases hl
-
 theorem chain_plain (w : Plant) (raw : CtrTab) (xs : List Check) :
     chainStateOf (plain xs) = chainStateOf xs := by
-  induction xs with
-  | nil => rfl
-  | cons c xs ih =>
-    by_cases h : Physical c.2.2.1
-    · have hstage : rootStage c.2.2.1 = none := by
-        obtain ⟨i,v,e⟩ := h
-        apply Option.eq_none_iff_forall_ne_some.mpr
-        intro k hk
-        have hf := (rootStage_price w raw hk).2.1
-        rw [e,frame_addr] at hf; cases hf
-      rw [show plain (c::xs) = plain xs by simp [plain,h], ih]; simp only [chainStateOf,hstage]
-    · rw [show plain (c::xs) = c::plain xs by simp [plain,h]]; simp only [chainStateOf,ih]
+  refine chainStateOf_filter _ ?_ xs
+  intro ch k hk
+  apply decide_eq_true
+  rintro ⟨i,v,e⟩
+  have hf := (rootStage_price w raw hk).2.1
+  rw [e,frame_addr] at hf; cases hf
 
 def billed (w : Plant) (raw : CtrTab) (xs : List Check) :=
-  outOrRepOrPkChecks w raw xs ∨ Red.SynHit w xs
+  outputOrPkChecks w raw xs ∨ Red.SynHit w xs
 
 theorem billed_nil (w : Plant) (raw : CtrTab) : ¬ billed w raw [] := by
-  simp [billed, outOrRepOrPkChecks_nil, Red.SynHit]
+  simp [billed, outputOrPkChecks_nil, Red.SynHit]
 
 theorem extracted (w : Plant) (raw : CtrTab) (st : DetSt) :
     ((Struck w raw st ∨ RootHit w st.checks) ∨ Red.SynHit w st.checks) ↔
       billed w raw st.checks ∨ guessChecks w st.checks := by
-  rw [struck_split_j8, billed, outOrRepOrPkChecks]
+  rw [struck_split_j8, billed, outputOrPkChecks]
   tauto
 
 theorem billed_iff (w : Plant) (raw : CtrTab) (sd : List GoodDigest)
     {xs : List Check} (hc : Consistent xs) :
-    billed w raw xs ↔ outOrRepOrPkChecks w raw (plain xs) ∨
+    billed w raw xs ↔ outputOrPkChecks w raw (plain xs) ∨
       AnyGroupHit (spec w) (states sd xs) := by
   have ho : J3.outputChecks w raw xs ↔ J3.outputChecks w raw (plain xs) ∨
       ∃ i, RawHit (spec w i) (states sd xs i).ans := by
@@ -127,32 +106,32 @@ theorem billed_iff (w : Plant) (raw : CtrTab) (sd : List GoodDigest)
     · rintro (⟨c,hc',h⟩ | ⟨c,hc',-,h⟩)
       · exact ⟨c,(List.mem_filter.mp hc').1,h⟩
       · exact ⟨c,hc',h⟩
-  unfold billed outOrRepOrPkChecks outOrRepChecks RootHit AnyGroupHit GroupHit
-  rw [ho,rep_plain w xs,chain_plain w raw xs,syn_iff w sd hc,exists_or]
-  exact (by tauto : ∀ a b c d e : Prop, (((a ∨ b) ∨ c) ∨ d) ∨ e ↔ ((a ∨ c) ∨ d) ∨ (b ∨ e)) _ _ _ _ _
+  unfold billed outputOrPkChecks RootHit AnyGroupHit GroupHit
+  rw [ho,chain_plain w raw xs,syn_iff w sd hc,exists_or]
+  exact (by tauto : ∀ a b c d : Prop, ((a ∨ b) ∨ c) ∨ d ↔ (a ∨ c) ∨ (b ∨ d)) _ _ _ _
 
 theorem weight_zero (w : Plant) (raw : CtrTab) {xs : List Check} (hc : Consistent xs)
     (hb : billed w raw xs) : weight w raw xs = 0 := by
   rcases (billed_iff w raw [] hc).mp hb with (h | h) | ⟨i,hi⟩
-  · rw [weight,repPkWeight,repWeight,if_pos h,zero_mul,zero_mul]
-  · unfold RootHit at h; rw [weight,repPkWeight,rootWeight,PkChain.pkWeight,if_pos h,mul_zero,zero_mul]
+  · rw [weight,outputPkWeight,outputWeight,if_pos h,zero_mul,zero_mul]
+  · unfold RootHit at h; rw [weight,outputPkWeight,rootWeight,PkChain.pkWeight,if_pos h,mul_zero,zero_mul]
   · unfold weight allMergeWeight
     rw [Finset.prod_eq_zero (Finset.mem_univ i) (by rw [mergeWeight,if_pos hi]),mul_zero]
 
 theorem flagged_step (w : Plant) (raw : CtrTab) {h : ℝ≥0∞}
     (hh : h ≠ ⊤) (hc : cE ≤ PkE.nS + h) (st : DetSt) (hv : Valid st.sd st.checks)
-    (q : Query) (hd : hMsgFrameM q = none) (hm : memo st q = none)
+    (q : Query) (hd : hMsgFrameM q = none) (hm : checkMemo st q = none)
     (sv : ℝ≥0∞) (hsv : sv ≤ 1) :
     priceR1 w st q + sv * (weight w raw st.checks * (1 - h)) ≤
       PkE.nS + sv * expectedValue ($ᵗ BitVec 256) (fun y =>
         if checkFlag w raw (billed w raw) st q y then 0
-        else weight w raw (st.record (wordsOf w.sr raw) q y).checks) := by
+        else weight w raw (st.record (wordsOf w.vals w.sr raw) q y).checks) := by
   refine (weight_step w raw hh hc st hv q hd hm sv hsv).trans
     (add_le_add le_rfl (mul_le_mul' le_rfl (expectedValue_mono _ fun y => ?_)))
   split
   · rename_i hflag
     rw [record_fresh st _ hd hm]
-    exact (weight_zero w raw (hv.cons _ (memo_none hm) y).consistent
+    exact (weight_zero w raw (hv.cons _ (checkMemo_none hm) y).consistent
       (of_decide_eq_true hflag).2).le
   · exact le_rfl
 
@@ -189,13 +168,13 @@ theorem completed_iff (sp : GroupSpec Node) (a : GroupState) (v : RawLane) (y : 
     · exact .inr ⟨s,h⟩
 
 theorem shared_flag (w : Plant) (raw : CtrTab) (st : DetSt) (hv : Valid st.sd st.checks)
-    (i : Key) (v : RawLane) (hm : memo st (addr i v) = none) (y : BitVec 256) :
+    (i : Key) (v : RawLane) (hm : checkMemo st (addr i v) = none) (y : BitVec 256) :
     checkFlag w raw (billed w raw) st (addr i v) y = true ↔
       ¬ billed w raw st.checks ∧ completed (spec w i) (states st.sd st.checks i) v y := by
   rw [checkFlag, decide_eq_true_eq]
   refine and_congr_right fun hn => ?_
   have h0 := mt (billed_iff w raw st.sd hv.consistent).mpr hn
-  rw [billed_iff w raw st.sd (hv.cons _ (memo_none hm) y).consistent, plain_shared, states_cons,
+  rw [billed_iff w raw st.sd (hv.cons _ (checkMemo_none hm) y).consistent, plain_shared, states_cons,
     or_iff_right (fun h => h0 (.inl h)),
     ← completed_iff _ _ _ _ hm (fun h => h0 (.inr ⟨i,h⟩))]
   constructor

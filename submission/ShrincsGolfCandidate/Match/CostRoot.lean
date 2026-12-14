@@ -10,11 +10,6 @@ open Shp Pair
 
 /-! ### Powers, rounded up or down -/
 
-/-- `x ^ n` over `S`, rounded up, for `n < 2 ^ f`. -/
-noncomputable def pwU (x f : ℕ) : ℕ → ℕ :=
-  Nat.rec (motive := fun _ => ℕ → ℕ) (fun _ => S)
-    (fun _ ih n => fn (ih (Nat.div n 2)) fun r => cond (Nat.beq (Nat.mod n 2) 1) (up (up r r) x) (up r r)) f
-
 def dn (a b : ℕ) : ℕ := Nat.div (Nat.mul a b) S
 noncomputable def pwL (x f : ℕ) : ℕ → ℕ :=
   Nat.rec (motive := fun _ => ℕ → ℕ) (fun _ => S)
@@ -207,7 +202,6 @@ def kind (L : List Rl) : Shp → Option ℕ
         fun e => e.2.2.2.2.2
     | _, _ => none
 
-def t0 : List ℕ := List.replicate 513 S
 lemma t0_get (j : ℕ) (hj : j ≤ 512) : t0.getD j 0 = S := by
   rw [t0, List.getD_eq_getElem _ _ (by rw [List.length_replicate]; omega), List.getElem_replicate]
 lemma t0_tb : Tb t0 := ⟨fun i hi => by

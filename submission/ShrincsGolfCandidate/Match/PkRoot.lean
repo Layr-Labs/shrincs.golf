@@ -1,7 +1,7 @@
 import ShrincsGolfCandidate.Match.PkChain
 import ShrincsGolfCandidate.Match.RedPkC2
 import ShrincsGolfCandidate.Match.Bind2Ht
-import ShrincsGolfCandidate.Match.RedBillDet2
+import ShrincsGolfCandidate.Match.RedBillDet1
 
 /-! The three root domains in the detached game's newest-first list of closed calls. -/
 
@@ -22,18 +22,58 @@ noncomputable def rootStage (q : Query) : Option ChainQuery :=
   | some (j, x) => some (if j = 0 then .stage1 x else .stage2 x)
   | none => (rootFrame q).map fun _ => .stage0
 
+open S2795.Wire (wireCircuit_inj)
+open S2769.BudU (adr_circ tkl)
+
+theorem rootQuery_inj {a b a' b' : Node} (h : rootQuery a b = rootQuery a' b') : a = a' ∧ b = b' := by
+  obtain ⟨-, -, -, -, -, -, -, e⟩ := wireCircuit_inj (hb1 := by decide) (hb2 := by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) (by decide) (by decide) (by simp) (by simp) (by simp) h
+  simpa using e
+theorem rootFrame_rootQuery (p : Node × Node) : rootFrame (rootQuery p.1 p.2) = some p :=
+  decodeBy_eq (f := fun a : Node × Node => rootQuery a.1 a.2) (a := p) (fun _ _ _ _ e => Prod.ext_iff.2 (rootQuery_inj e)) trivial
+
+theorem rootRepFrame_query (j : Fin 2) (x : BitVec 256) :
+    rootRepFrame (rootRepQuery j x) = some (j,x) :=
+  decodeBy_eq (a := (j,x)) (f := fun a : Fin 2 × BitVec 256 => rootRepQuery a.1 a.2)
+    (fun _ _ _ _ e => Prod.ext_iff.2 (rootRepQuery_inj e)) trivial
+
+theorem node_inside (c : NodeCall) : Unsent4.Inside c.t c.q := by
+  obtain ⟨t,k,i,n,a,b⟩ := c
+  cases t with
+  | ht l tree => exact BudU.tq_ask l.isLt (PkACD.tree_lt _ tree) [] k i n a b
+  | fts p => exact BudU.fq_ask (p.isLt.trans (by decide)) [] [] k i n a b
+
+theorem node_ne_root {c : NodeCall} (hc : c.Ok) (a b : Node) : c.q ≠ rootQuery a b := by
+  intro he
+  have ht := belongs_inj (t := c.t) (t' := topTree) (.inl (node_inside c))
+    (.inl (he.symm ▸ PkACD.root_inside a b))
+  obtain ⟨t,k,i,n,x,y⟩ := c
+  change t = topTree at ht
+  subst t
+  exact PkACD.top_ask [] a b k hc.1.1 i n x y he
+
+theorem frame_root (a b : Node) : frame (rootQuery a b) = none := by
+  refine decodeBy_none fun ⟨s,xs⟩ hs e => ?_
+  rcases PkACD.site_plain hs.2.2 xs with hp | ⟨l,tr,lf,n,rfl⟩
+  · exact PkACD.inside_not_plain (e.symm ▸ PkACD.root_inside a b) hp
+  · have he := (congrArg tkl e).trans (PkACD.root_header a b).1
+    unfold siteQuery Fold.wireFoldLeaf at he
+    rw [(adr_circ ..).1] at he
+    change 1 % 16 * 2^8 + l.val % 16 * 2^12 = 12800 at he
+    omega
+
 theorem rootStage_zero (p : Node × Node) :
     rootStage (rootQuery p.1 p.2) = some .stage0 := by
   have hn : rootRepFrame (rootQuery p.1 p.2) = none :=
     decodeBy_none fun _ _ e => PkACD.rootRep_ne_root _ _ _ _ e.symm
   have he : rootFrame (rootQuery p.1 p.2) = some p :=
     decodeBy_eq (f := fun a : Node × Node => rootQuery a.1 a.2) (a := p)
-      (fun _ _ _ _ e => Prod.ext_iff.2 (PkACD.rootQuery_inj e)) trivial
+      (fun _ _ _ _ e => Prod.ext_iff.2 (rootQuery_inj e)) trivial
   rw [rootStage, hn, he]; rfl
 
 theorem rootStage_rep (j : Fin 2) (x : BitVec 256) :
     rootStage (rootRepQuery j x) = some (if j = 0 then .stage1 x else .stage2 x) := by
-  rw [rootStage, PkACD.rootRepFrame_query]
+  rw [rootStage, rootRepFrame_query]
 
 theorem rootStage_one {q : Query} {x : BitVec 256} :
     rootStage q = some (.stage1 x) ↔ q = rootRepQuery 0 x := by
@@ -135,13 +175,13 @@ theorem root_values (h : Hash) (xs : List Check) (hc : ∀ ch ∈ xs, ch.2.2.2 =
 
 /-- A closed call is recorded with its actual answer. Honest calls may be open. -/
 def RootKnown (w : Plant) (xs : List Check) (q : Query) : Prop :=
-  q = rootQuery (rootPair w.sr).1 (rootPair w.sr).2 ∨
+  q = rootQuery (rootPair w.vals w.sr).1 (rootPair w.vals w.sr).2 ∨
   (∃ j, q = rootRepQuery j (w.rt.input j)) ∨ ∃ ch ∈ xs, ch.2.2.1 = q
 
 theorem rootHit_of_chain (w : Plant) (xs : List Check) (h : Hash) (p : Node × Node)
     (hc : ∀ ch ∈ xs, ch.2.2.2 = h ch.2.2.1)
     (hq : Within h (RootKnown w xs) (pkChainM p))
-    (hit : evalWithAnswerFn h (pkChainM p) = w.pk) (hne : p ≠ rootPair w.sr) :
+    (hit : evalWithAnswerFn h (pkChainM p) = w.pk) (hne : p ≠ rootPair w.vals w.sr) :
     RootHit w xs := by
   let y := h (rootQuery p.1 p.2)
   let z := h (rootRepQuery 0 y)
@@ -151,12 +191,12 @@ theorem rootHit_of_chain (w : Plant) (xs : List Check) (h : Hash) (p : Node × N
   have h2 : RootKnown w xs (rootRepQuery 1 z) := hq.2.2.1
   have hy : y ∈ (chainStateOf xs).s0 := by
     rcases h0 with e | ⟨j,e⟩ | ⟨ch,hm,e⟩
-    · exact (hne (Prod.ext_iff.2 (PkACD.rootQuery_inj e))).elim
+    · exact (hne (Prod.ext_iff.2 (rootQuery_inj e))).elim
     · exact (PkACD.rootRep_ne_root _ _ _ _ e).elim
     · have hmem := root_first_mem hm (by rw [e]; exact rootStage_zero p)
       rw [hc _ hm, e] at hmem
       exact hmem
-  refine chainHit_of_pkPack_hit (rootPair w.sr).1 (rootPair w.sr).2 p.1 p.2
+  refine chainHit_of_pkPack_hit (rootPair w.vals w.sr).1 (rootPair w.vals w.sr).2 p.1 p.2
     w.rt.first (w.rt.rep 0) (w.rt.rep 1) _ hy ?_
   rcases h1 with e | ⟨j,e⟩ | hm
   · exact (PkACD.rootRep_ne_root _ _ _ _ e.symm).elim
@@ -188,27 +228,20 @@ theorem rootWeight_step (w : Plant) (xs : List Check) (sd : List GoodDigest) (sw
   simp only [rootWeight, RootHit, chainStateOf, hs, decide_eq_true_eq]
   simpa only [pkFlag, decide_eq_true_eq] using H
 
+
 theorem rootRep_apart {q : Query} {p : Fin 2 × BitVec 256} (h : rootRepFrame q = some p) :
     frame q = none ∧ nodeFrame q = none ∧ rootFrame q = none ∧ wotsFrame q = none ∧
-    leafFrame q = none ∧ prfAny q = none ∧ S2795.Red.prfMsgFrame q = none := by
+    prfAny q = none ∧ S2795.Red.prfMsgFrame q = none ∧ ∀ a : GuardRead, a.q ≠ q := by
   obtain ⟨-, rfl⟩ := decodeBy_spec h
   have tag : S2795.Wire.queryTag (rootRepQuery p.1 p.2) = TAG_CIRCUIT :=
     S2795.Wire.queryTag_wireHRep _ _ _ _ _ _
-  refine ⟨decodeBy_none fun a ha e => PkACD.rootRep_ne_site _ _ ha.1 _ _ e,
-    decodeBy_none fun c hc e => PkACD.rootRep_ne_node hc _ _ e,
-    decodeBy_none fun a _ e => PkACD.rootRep_ne_root _ _ _ _ e,
-    decodeBy_none fun a _ e => ?_, decodeBy_none fun a _ e => PkACD.rootRep_ne_leaf a.1 a.2 _ _ e,
-    Option.eq_none_iff_forall_ne_some.2 fun a ha => ?_, Option.eq_none_iff_forall_ne_some.2 fun a ha => ?_⟩
-  · rw [← e, PkACD.queryTag_wotsQuery] at tag; exact absurd tag (by decide)
-  · rw [← (decodeBy_spec ha).2, PkACD.queryTag_prfQuery] at tag; exact absurd tag (by decide)
+  refine ⟨decodeBy_none fun a _ => PkACD.rootRep_ne_site _ _ _ _,
+    decodeBy_none fun c _ e => PkACD.rep_apart (t := c.t) _ _ (.inl (e ▸ node_inside c)),
+    decodeBy_none fun a _ => PkACD.rootRep_ne_root _ _ _ _,
+    decodeBy_none fun a _ e => ?_, decodeBy_none fun a _ e => ?_,
+    Option.eq_none_iff_forall_ne_some.2 fun a ha => ?_, fun a => PkACD.rootRep_ne_site a.site [a.x] _ _⟩
+  · rw [← e, wotsQuery, S2795.Wire.queryTag_wireHWots] at tag; exact absurd tag (by decide)
+  · rw [← e, PkACD.queryTag_prfQuery] at tag; exact absurd tag (by decide)
   · rw [S2795.Red.queryTag_of_prfMsgFrame ha] at tag; exact absurd tag (by decide)
-
-theorem openAns_rootRep (w : Plant) (raw : CtrTab) (sd : List GoodDigest) (sw : Words)
-    (j : Fin 2) (x : BitVec 256) :
-    openAns w raw sd sw (rootRepQuery j x) =
-      if x = w.rt.input j then some (w.rt.rep j) else none := by
-  have h := PkACD.rootRepFrame_query j x
-  obtain ⟨a,b,c,d,e,-⟩ := rootRep_apart h
-  simp only [openAns, a,b,c,d,e,h]
 
 end ShrincsGolfCandidate.J8

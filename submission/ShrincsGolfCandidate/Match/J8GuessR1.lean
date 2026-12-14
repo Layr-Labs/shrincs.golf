@@ -1,226 +1,96 @@
-import ShrincsGolfCandidate.Match.SmWeight
+import ShrincsGolfCandidate.Match.RedPkGSig
+import ShrincsGolfCandidate.Match.SmRun
+import ShrincsGolfCandidate.Match.RedPkERep
+import ShrincsGolfCandidate.Match.RedPlantOver4
+import ShrincsGolfCandidate.Match.Bind
 
-/-!
-# Charging merge guesses once per hidden set
-
-Checks are newest first. The tail of each cons cell is exactly the history available
-when its head was recorded. The potential is the posterior probability of the union
-itself, so the fresh-query step only has to bound its increment.
--/
-
+/-! The three global exceptions are removed before conditioning on the view.
+A repeated guess on the same pair of hidden parents is charged only once. -/
 namespace ShrincsGolfCandidate.J8
-
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open S2769.SaltCore S2769 S2769.Scheme S2769.Red
-open S2769.Security (cE)
-open PkG (signed_seen l3CarryOf_seen alive_seen)
-open PkJ (swOf reveal skipOk_signed signedWords_nil addSig_mem addSig_checks)
-open PkJ.RunBill (ev_fix ev_avg ev_same sh sh_pure sh_bind sh_hash sh_coin Inv find_inv find_congr hid seen_of_hid)
-open J4 (baseGuess baseGuess_seen baseGuess_ne_top halfBadCharge halfBadCharge_ne_top
-  guessProb_le outBound)
+open Bgs4.Security.WaveD.Kernel (fr fr_add fr_le_fr)
+open S2795.Red (Gen.unif_tower)
+open J4 (baseGuess halfBadCharge baseGuess_ne_top halfBadCharge_ne_top)
 open scoped ENNReal
+open Classical
 
-/-- The lane is deliberately absent. Both decoded inputs remain part of the key,
-even if only one of them is hidden. -/
-structure MergeKeyR1 where
-  pos : PosN
-  r : Fin 14
-  c : OwnerN pos.val (r.val + 1)
-  a : Node
-  b : Node
+def bothHidden (w : Plant) (ch : Check) : Prop :=
+  ∃ (s : PairSite) (a : Node × Node), s.wire a = ch.2.2.1 ∧ s.twoHidden .adversary ch.1 w a
 
-/-- Only the eight-lane rounds participate. The frame length condition forces
-exactly two inputs at every merge, as shown in `mergeFrameR1_merge`. -/
-noncomputable def mergeFrameR1 (q : Query) : Option MergeKeyR1 :=
-  match frame q with
-  | some (.bgsMerge p r o x, [a, b]) =>
-    if 2 ≤ r.val then some ⟨p, r, ⟨child r.val o.val x.val, Red.child_lt o.isLt x.isLt⟩, a, b⟩
-    else none
-  | _ => none
+/-- At the unpublished top, a read must be one of the actual offers.
+A layer-zero message read is a read of the same stream. -/
+def unpublished (w : Plant) (ch : Check) : Prop :=
+  ∃ p : PosN, ¬ Pub ch.1 ch.2.1 (.fts p) ∧
+    ch.2.2.1 ∈ callsOf w.vals (w.sr (.fts p)) (.fts p) ∧
+    ((∃ c : NodeCall, nodeFrame ch.2.2.1 = some c ∧ c.t = .fts p ∧ 3 ≤ c.k) ∨
+      ∃ f n a b, wotsFrame ch.2.2.1 = some (f,n,a,b) ∧ f.sub = .fts p)
 
-theorem mergeFrameR1_merge {q : Query} {p : PosN} {r : Fin 14}
-    {o : OwnerN p.val r.val} {x : Fin (2 ^ roundL r.val)} {xs : List Node}
-    (hf : frame q = some (.bgsMerge p r o x, xs)) (hr : 2 ≤ r.val) :
-    ∃ a b, xs = [a, b] ∧ mergeFrameR1 q =
-      some ⟨p, r, ⟨child r.val o.val x.val, Red.child_lt o.isLt x.isLt⟩, a, b⟩ := by
-  have hl : xs.length = 2 := (S2795.Red.decodeBy_spec hf).1.1
-  obtain ⟨a, b, rfl⟩ := List.length_eq_two.mp hl
-  exact ⟨a, b, rfl, by simp only [mergeFrameR1, hf, if_pos hr]⟩
+def goodHalves (w : Plant) (p : PosN) : List Nat :=
+  ((List.ofFn (w.draws p)).flatMap fun a =>
+    [(a.extractLsb' 0 128).toNat,(a.extractLsb' 128 128).toNat]).filter (· < P_D)
 
-namespace MergeKeyR1
+def seedTail (w : Plant) (ch : Check) : Prop :=
+  ∃ p o l st xs, frame ch.2.2.1 = some (.bgsGuard p o l st,xs) ∧ st.val = 0 ∧
+    ((goodHalves w p).length < 125 ∨ 125 ≤ (PkE.guardPoints ch.1 p).card)
 
-variable (k : MergeKeyR1)
+def exceptional (w : Plant) (ch : Check) :=
+  bothHidden w ch ∨ unpublished w ch ∨ seedTail w ch
 
-/-- Site whose answer supplies side `i` of the child's top pair. -/
-def site (i : Fin 2) : Site :=
-  .bgsEdge k.pos ⟨k.r.val + 1, by omega⟩ k.c ⟨0, S2795.Red.roundL_pos _⟩ i
-    ⟨CodeW.cap (k.r.val + 1) 0 - 1, Nat.sub_lt
-      ((by decide : ∀ r < 15, 0 < CodeW.cap r 0) (k.r.val + 1) (by omega)) (by decide)⟩
+/-- Only non-merge calls can require the additional estimates. -/
+def regular (w : Plant) (ch : Check) :=
+  J3.Guess w ch ∧ (mergeFrameR1 ch.2.2.1 = none → ¬ exceptional w ch)
 
-theorem site_ne : k.site 0 ≠ k.site 1 := by
-  intro e
-  have h := congrArg (fun s : Site => match s with
-    | .bgsEdge _ _ _ _ i _ => i.val
-    | _ => 0) e
-  exact Nat.zero_ne_one h
+def regularChecks (w : Plant) (xs : List Check) := ∃ ch ∈ xs, regular w ch
 
-def input (i : Fin 2) : Node := if i = 0 then k.a else k.b
+theorem split_regular {w : Plant} {xs : List Check} (h : guessChecks w xs) :
+    regularChecks w xs ∨ ∃ ch ∈ xs, J3.Guess w ch ∧ exceptional w ch := by
+  obtain ⟨ch,hc,hg⟩ := h
+  by_cases e : exceptional w ch
+  · exact .inr ⟨ch,hc,hg,e⟩
+  · exact .inl ⟨ch,hc,hg,fun _ => e⟩
 
-def truth (w : Plant) (i : Fin 2) : Node := chainNodeOf (w.av (k.site i))
+noncomputable def seedExtra := fr 1 P_D - PkE.nS
 
-/-- Top edges depend only on the digest part of the signing history. -/
-theorem disclosed_iff (sd : List GoodDigest) (sw : Words) (i : Fin 2) :
-    Disclosed sd sw (.inr (k.site i)) ↔ Disclosed sd (fun _ => none) (.inr (k.site i)) := by
-  simp only [PkE.disclosed_iff, site, PkE.DiscK]
+theorem seedExtra_add : PkE.nS + seedExtra = fr 1 P_D :=
+  add_tsub_cancel_of_le (fr_le_fr (by decide) (by decide) (by decide))
 
-open Classical in
-noncomputable def disc (sd : List GoodDigest) : Finset (Fin 2) :=
-  Finset.univ.filter fun i => Disclosed sd (fun _ => none) (.inr (k.site i))
+theorem seedExtra_le : seedExtra ≤ fr 1 (2^248) := by
+  apply tsub_le_iff_right.mpr
+  rw [PkE.nS,fr_add (by decide) (by decide)]
+  exact fr_le_fr (by decide) (by decide) (by decide +kernel)
 
-theorem hidden_iff (sd : List GoodDigest) (sw : Words) (i : Fin 2) :
-    i ∈ hiddenParents (k.disc sd) ↔ ¬ Disclosed sd sw (.inr (k.site i)) := by
-  simp only [hiddenParents, disc, Finset.mem_sdiff, Finset.mem_filter, Finset.mem_univ,
-    true_and, k.disclosed_iff sd sw]
+theorem seedExtra_ne_top : seedExtra ≠ ⊤ :=
+  ne_top_of_le_ne_top J4.nS_ne_top
+    (seedExtra_le.trans (fr_le_fr (by decide) (by decide) (by decide +kernel)))
 
-/-- Equivalent closed form through the edge predicate over `hist`.
-Its subtree clause uses `CodeW.known`, defined by `CodeW.knownRev`. -/
-theorem hidden_edgeK (sd : List GoodDigest) (i : Fin 2) :
-    i ∈ hiddenParents (k.disc sd) ↔
-      ¬ EdgeK (posU k.pos.val) (hist sd k.pos.val) (k.r.val + 1) k.c.val 0 i.val
-        (CodeW.cap (k.r.val + 1) 0) := by
-  rw [k.hidden_iff sd (fun _ => none)]
-  exact not_congr (PkE.disclosed_edgeEnd k.pos ⟨k.r.val + 1, by omega⟩ k.c
-    ⟨0, S2795.Red.roundL_pos _⟩ i)
+/-- The marginal and joint laws needed only at the two ordinary top edges. -/
+structure GuessLaws : Prop where
+  one : ∀ (k : MergeKeyR1) (sd : List GoodDigest) (sw : Words) (w0 : Plant) (i : Fin 2),
+    i ∈ hiddenParents (k.disc sd) →
+    Pr[fun w => k.truth w i = k.input i | rem sd sw w0] ≤ PkE.nC
+  two : ∀ (k : MergeKeyR1) (sd : List GoodDigest) (sw : Words) (w0 : Plant),
+    (∀ i, i ∈ hiddenParents (k.disc sd)) →
+    Pr[fun w => k.truth w 0 = k.input 0 ∧ k.truth w 1 = k.input 1 | rem sd sw w0] ≤
+      PkE.nC * PkE.nC
+  other : ∀ (sd : List GoodDigest) (sw : Words) (w0 : Plant) (q : Query) (y : BitVec 256),
+    SkipOk sw → SignedConsistent sd sw → mergeFrameR1 q = none →
+    Pr[fun w => regular w (sd,sw,q,y) | rem sd sw w0] ≤ baseGuess w0 q + halfBadCharge sd + seedExtra
 
-theorem hidden_anti {sd sd' : List GoodDigest} (hd : ∀ g ∈ sd, g ∈ sd') :
-    hiddenParents (k.disc sd') ⊆ hiddenParents (k.disc sd) := by
-  intro i hi
-  rw [k.hidden_iff sd (fun _ => none)]
-  exact fun h => (k.hidden_iff sd' (fun _ => none) i).mp hi
-    (PkJ.disclosed_mono hd (fun _ _ h => h) _ h)
-
-/- Each old check contributes its own snapshot, even after further signatures. -/
-open Classical in
-noncomputable def seenH (earlier : List Check) : Finset (Finset (Fin 2)) :=
-  Finset.univ.filter fun H => ∃ ch ∈ earlier, mergeFrameR1 ch.2.2.1 = some k ∧
-    hiddenParents (k.disc ch.1) = H
-
-theorem mem_seenH (earlier : List Check) (H : Finset (Fin 2)) :
-    H ∈ k.seenH earlier ↔ ∃ ch ∈ earlier, mergeFrameR1 ch.2.2.1 = some k ∧
-      hiddenParents (k.disc ch.1) = H := by
-  simp only [seenH, Finset.mem_filter, Finset.mem_univ, true_and]
-
-/-- Only the disclosure and history fields are read by `GroupState.guessCharge`. -/
-noncomputable def charge (earlier : List Check) (sd : List GoodDigest) : ℝ≥0∞ :=
-  GroupState.guessCharge ⟨fun _ => none, k.disc sd, k.seenH earlier⟩
-
-theorem charge_le (earlier : List Check) (sd : List GoodDigest) :
-    k.charge earlier sd ≤ PkE.nC := by
-  unfold charge GroupState.guessCharge
-  dsimp only
-  split
-  · exact bot_le
-  split
-  · exact bot_le
-  · exact le_rfl
-  · exact (mul_le_mul' (le_refl PkE.nC) nC_le_one).trans (mul_one _).le
-
-/-- The concrete two-input event expressed in the coordinates of `SmWeight`. -/
-theorem match_iff (sd : List GoodDigest) (sw : Words) (w : Plant) (s : Site)
-    (hp : parents s = [.inr (k.site 0), .inr (k.site 1)]) :
-    HiddenMatch w.vals sd sw s [k.a, k.b] ↔
-      MergeHiddenMatch (k.truth w) k.input (k.disc sd) := by
-  unfold HiddenMatch
-  rw [hp]
-  constructor
-  · rintro ⟨⟨u, hu, hn⟩, h⟩
-    constructor
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
-      rcases hu with rfl | rfl
-      · exact ⟨0, (k.hidden_iff sd sw 0).mpr hn⟩
-      · exact ⟨1, (k.hidden_iff sd sw 1).mpr hn⟩
-    · intro i hi
-      have hn := (k.hidden_iff sd sw i).mp hi
-      fin_cases i
-      · exact Option.some.inj (h 0 _ rfl hn)
-      · exact Option.some.inj (h 1 _ rfl hn)
-  · rintro ⟨⟨i, hi⟩, h⟩
-    constructor
-    · refine ⟨.inr (k.site i), ?_, (k.hidden_iff sd sw i).mp hi⟩
-      fin_cases i <;> simp
-    · rintro (_ | (_ | n)) u hu hn
-      · obtain rfl := Option.some.inj hu
-        exact congrArg some (h 0 ((k.hidden_iff sd sw 0).mpr hn))
-      · obtain rfl := Option.some.inj hu
-        exact congrArg some (h 1 ((k.hidden_iff sd sw 1).mpr hn))
-      · simp at hu
-
-end MergeKeyR1
-
-theorem mergeFrameR1_spec {q : Query} {k : MergeKeyR1} (hf : mergeFrameR1 q = some k)
-    (w : Plant) (sd : List GoodDigest) (sw : Words) (y : BitVec 256) :
-    baseGuess w q = PkE.nC ∧ (J3.Guess w (sd, sw, q, y) ↔
-      MergeHiddenMatch (k.truth w) k.input (k.disc sd)) := by
-  unfold mergeFrameR1 at hf
-  split at hf
-  · rename_i p r o x a b e
-    split at hf
-    · cases hf
-      constructor
-      · simp only [baseGuess, e]
-      · simp only [J3.Guess, e]
-        exact MergeKeyR1.match_iff
-          ⟨p, r, ⟨child r.val o.val x.val, Red.child_lt o.isLt x.isLt⟩, a, b⟩
-          sd sw w (.bgsMerge p r o x) rfl
-    · cases hf
-  · cases hf
-
-/-- R1 price at the current digest history `sd` with exactly the earlier checks.
-The signing words can be omitted by `MergeKeyR1.disclosed_iff`. -/
-noncomputable def baseGuessR1 (w : Plant) (earlier : List Check) (sd : List GoodDigest)
-    (q : Query) : ℝ≥0∞ :=
-  match mergeFrameR1 q with
-  | some k => k.charge earlier sd
-  | none => baseGuess w q
-
-theorem baseGuessR1_seen {sd : List GoodDigest} {sw : Words} {w0 w : Plant}
-    (h : Seen sd sw w0 w) (earlier : List Check) (sd' : List GoodDigest) (q : Query) :
-    baseGuessR1 w earlier sd' q = baseGuessR1 w0 earlier sd' q := by
-  unfold baseGuessR1
-  rw [baseGuess_seen h q]
-
-theorem baseGuessR1_le_baseGuess (w : Plant) (earlier : List Check) (sd : List GoodDigest)
-    (q : Query) : baseGuessR1 w earlier sd q ≤ baseGuess w q := by
-  unfold baseGuessR1
-  cases hf : mergeFrameR1 q with
-  | none => exact le_rfl
-  | some k =>
-    rw [(mergeFrameR1_spec hf w sd (fun _ => none) 0).1]
-    exact k.charge_le earlier sd
-
-theorem baseGuessR1_add_outBound_le_cE (w : Plant) (earlier : List Check)
-    (sd : List GoodDigest) (q : Query) :
-    baseGuessR1 w earlier sd q + outBound w q ≤ cE :=
-  (add_le_add (baseGuessR1_le_baseGuess w earlier sd q) le_rfl).trans
-    (J4.baseGuess_add_outBound_le_cE w q)
-
-theorem baseGuessR1_le_nS (w : Plant) (earlier : List Check) (sd : List GoodDigest)
-    (q : Query) : baseGuessR1 w earlier sd q ≤ PkE.nS :=
-  (baseGuessR1_le_baseGuess w earlier sd q).trans (J4.baseGuess_le_nS w q)
 
 /-- Rechecking an old class cannot enlarge the union, even with arbitrary
 intervening checks and disclosures. -/
 theorem guessChecks_repeat {q : Query} {k : MergeKeyR1} {earlier : List Check}
     {sd : List GoodDigest} (hf : mergeFrameR1 q = some k)
     (hr : hiddenParents (k.disc sd) ∈ k.seenH earlier) (w : Plant) (sw : Words)
-    (y : BitVec 256) (hg : J3.Guess w (sd, sw, q, y)) : guessChecks w earlier := by
+    (y : BitVec 256) (hg : J3.Guess w (sd, sw, q, y)) : regularChecks w earlier := by
   obtain ⟨⟨d, t, p, z⟩, hc, hp, he⟩ := (k.mem_seenH _ _).mp hr
-  refine ⟨(d, t, p, z), hc, (mergeFrameR1_spec hp w d t z).2.mpr ?_⟩
+  refine ⟨(d, t, p, z), hc, (mergeFrameR1_spec hp w d t z).2.mpr ?_, by simp [hp]⟩
   exact mergeGuess_dup _ _ he ((mergeFrameR1_spec hf w sd sw y).2.mp hg)
 
 /-- The two top edges are distinct hidden sites when both coordinates are hidden.
 For a singleton we only use the marginal of that hidden site. -/
-theorem MergeKeyR1.fresh_le (k : MergeKeyR1) (earlier : List Check) (sd : List GoodDigest)
+theorem MergeKeyR1.fresh_le (guesses : GuessLaws) (k : MergeKeyR1) (earlier : List Check) (sd : List GoodDigest)
     (sw : Words) (w0 : Plant) (hn : hiddenParents (k.disc sd) ∉ k.seenH earlier) :
     Pr[fun w => MergeHiddenMatch (k.truth w) k.input (k.disc sd) | rem sd sw w0] ≤
       k.charge earlier sd := by
@@ -238,37 +108,21 @@ theorem MergeKeyR1.fresh_le (k : MergeKeyR1) (earlier : List Check) (sd : List G
       obtain ⟨i, hi⟩ := Finset.card_eq_one.mp hc
       have hm : i ∈ hiddenParents (k.disc sd) := hi.symm ▸ Finset.mem_singleton_self i
       refine (probEvent_mono fun w _ h => (h.2 i hm).symm).trans
-        (PkE.site_hidden_plain sd sw w0 (s := k.site i) rfl ((k.hidden_iff sd sw i).mp hm)
-          (A := fun z => chainNodeOf z = k.input i) (PkE.mass_chain _))
+        (guesses.one k sd sw w0 i hm)
     | succ m =>
       have hle := hiddenParents_card_le_two (k.disc sd)
       have hu : hiddenParents (k.disc sd) = Finset.univ :=
         Finset.eq_univ_of_card _ (by simp only [Fintype.card_fin]; omega)
       have hm (i : Fin 2) : i ∈ hiddenParents (k.disc sd) := by rw [hu]; simp
       refine (probEvent_mono fun w _ h => ?_).trans
-        (PkE.sites_hidden_plain sd sw w0 (s := k.site 0) (t := k.site 1) rfl rfl k.site_ne ((k.hidden_iff sd sw 0).mp (hm 0))
-          ((k.hidden_iff sd sw 1).mp (hm 1))
-          (A := fun z => chainNodeOf z = k.input 0) (B := fun z => chainNodeOf z = k.input 1)
-          (PkE.mass_chain _) (PkE.mass_chain _))
+        (guesses.two k sd sw w0 hm)
       exact ⟨(h.2 0 (hm 0)).symm, (h.2 1 (hm 1)).symm⟩
-
-/-- Sum of R1 prices in the reverse chronological order of `DetSt.checks`. -/
-noncomputable def guessSumR1 (w : Plant) : List Check → ℝ≥0∞
-  | [] => 0
-  | ch :: earlier => baseGuessR1 w earlier ch.1 ch.2.2.1 + guessSumR1 w earlier
-
-theorem guessSumR1_seen {sd : List GoodDigest} {sw : Words} {w0 w : Plant}
-    (h : Seen sd sw w0 w) (checks : List Check) :
-    guessSumR1 w checks = guessSumR1 w0 checks := by
-  induction checks with
-  | nil => rfl
-  | cons ch l ih => rw [guessSumR1, guessSumR1, baseGuessR1_seen h, ih]
 
 namespace R1
 
 noncomputable def cost (w : Plant) (earlier : List Check) (sd : List GoodDigest)
     (q : Query) : ℝ≥0∞ :=
-  baseGuessR1 w earlier sd q + halfBadCharge sd
+  baseGuessR1 w earlier sd q + halfBadCharge sd + seedExtra
 
 theorem cost_seen (earlier : List Check) (sd : List GoodDigest) (sw : Words)
     (w0 w : Plant) (sd' : List GoodDigest) (q : Query) (h : Seen sd sw w0 w) :
@@ -278,17 +132,17 @@ theorem cost_seen (earlier : List Check) (sd : List GoodDigest) (sw : Words)
 
 theorem cost_ne_top (w : Plant) (earlier : List Check) (sd : List GoodDigest) (q : Query) :
     cost w earlier sd q ≠ ⊤ :=
-  ENNReal.add_ne_top.mpr ⟨ne_top_of_le_ne_top (baseGuess_ne_top w q)
-    (baseGuessR1_le_baseGuess w earlier sd q), halfBadCharge_ne_top sd⟩
+  ENNReal.add_ne_top.mpr ⟨ENNReal.add_ne_top.mpr ⟨ne_top_of_le_ne_top (baseGuess_ne_top w q)
+    (baseGuessR1_le_baseGuess w earlier sd q), halfBadCharge_ne_top sd⟩,seedExtra_ne_top⟩
 
 noncomputable def bill (w : Plant) (checks : List Check) : ℝ≥0∞ :=
-  guessSumR1 w checks + (checks.map fun ch => halfBadCharge ch.1).sum
+  guessSumR1 w checks + (checks.map fun ch => halfBadCharge ch.1).sum + (checks.length : ℝ≥0∞) * seedExtra
 
 theorem bill_cons (w : Plant) (earlier : List Check) (sd : List GoodDigest)
     (sw : Words) (q : Query) (y : BitVec 256) :
     bill w ((sd, sw, q, y) :: earlier) = cost w earlier sd q + bill w earlier := by
   simp only [bill, cost, guessSumR1, List.map_cons, List.sum_cons]
-  exact add_add_add_comm _ _ _ _
+  rw [List.length_cons,Nat.cast_succ,add_mul,one_mul]; ac_rfl
 
 theorem bill_seen {sd : List GoodDigest} {sw : Words} {w0 w : Plant}
     (h : Seen sd sw w0 w) (checks : List Check) : bill w checks = bill w0 checks := by
@@ -297,7 +151,7 @@ theorem bill_seen {sd : List GoodDigest} {sw : Words} {w0 w : Plant}
 
 noncomputable def unionPot (sd : List GoodDigest) (sw : Words) (w0 : Plant)
     (checks : List Check) : ℝ≥0∞ :=
-  Pr[fun w => guessChecks w checks | rem sd sw w0]
+  Pr[fun w => regularChecks w checks | rem sd sw w0]
 
 theorem pot_nil (sd : List GoodDigest) (sw : Words) (w0 : Plant) :
     unionPot sd sw w0 [] = 0 :=
@@ -305,14 +159,14 @@ theorem pot_nil (sd : List GoodDigest) (sw : Words) (w0 : Plant) :
 
 /-- Only the increment of the union is charged. Its new member may have
 positive probability even in the zero-price repeat case. -/
-theorem unionPot_query {sd : List GoodDigest} {sw : Words} {w0 : Plant}
+theorem unionPot_query (guesses : GuessLaws) {sd : List GoodDigest} {sw : Words} {w0 : Plant}
     (hk : SkipOk sw) (hc : SignedConsistent sd sw) (earlier : List Check)
     (q : Query) (y : BitVec 256) :
     unionPot sd sw w0 ((sd, sw, q, y) :: earlier) ≤ unionPot sd sw w0 earlier + cost w0 earlier sd q := by
-  have step (h : Pr[fun w => J3.Guess w (sd, sw, q, y) | rem sd sw w0] ≤ cost w0 earlier sd q) :
+  have step (h : Pr[fun w => regular w (sd, sw, q, y) | rem sd sw w0] ≤ cost w0 earlier sd q) :
       unionPot sd sw w0 ((sd, sw, q, y) :: earlier) ≤ unionPot sd sw w0 earlier + cost w0 earlier sd q := by
     refine le_trans ((probEvent_mono fun w _ hg => ?_).trans
-      (probEvent_or_le _ (fun w => guessChecks w earlier) (fun w => J3.Guess w (sd, sw, q, y))))
+      (probEvent_or_le _ (fun w => regularChecks w earlier) (fun w => regular w (sd, sw, q, y))))
       (add_le_add le_rfl h)
     obtain ⟨ch, hm, hit⟩ := hg
     rcases List.mem_cons.mp hm with rfl | hm
@@ -323,28 +177,171 @@ theorem unionPot_query {sd : List GoodDigest} {sw : Words} {w0 : Plant}
     apply step
     unfold cost baseGuessR1
     rw [hf]
-    exact guessProb_le hk hc q
+    exact guesses.other sd sw w0 q y hk hc hf
   | some k =>
     by_cases hr : hiddenParents (k.disc sd) ∈ k.seenH earlier
     · refine le_trans (b := unionPot sd sw w0 earlier) (probEvent_mono fun w _ hg => ?_) le_self_add
       obtain ⟨ch, hm, hit⟩ := hg
       rcases List.mem_cons.mp hm with rfl | hm
-      · exact guessChecks_repeat hf hr w sw y hit
+      · exact guessChecks_repeat hf hr w sw y hit.1
       · exact ⟨ch, hm, hit⟩
     · apply step
       unfold cost baseGuessR1
       rw [hf]
-      exact (probEvent_mono fun w _ hg => (mergeFrameR1_spec hf w sd sw y).2.mp hg).trans
-        ((k.fresh_le earlier sd sw w0 hr).trans le_self_add)
+      exact (probEvent_mono fun w _ hg => (mergeFrameR1_spec hf w sd sw y).2.mp hg.1).trans
+        ((k.fresh_le guesses earlier sd sw w0 hr).trans (le_self_add.trans le_self_add))
 
-theorem reveal_pot (raw : CtrTab) {sd sd' : List GoodDigest} (hd : ∀ g ∈ sd, g ∈ sd')
-    {w0 : Plant} (h0 : ∀ g ∈ sd', AliveAt (wordsOf w0.sr raw) g.pos) (checks : List Check) :
+open Shared
+open S2795.Red (Gen.unif_tower)
+open Bgs4.Ext2899.R97 (ind)
+
+open PkG (signedWords_at signedWords_some signedWords_mono alive_seen)
+
+theorem decodeHWotsTarget_ok {l t : Nat} (hl : l < 4) {a : BitVec 256} {ds : List Nat} (h : decodeHWotsTarget l t a = some ds) : WotsOK l ds := by
+  unfold decodeHWotsTarget at h
+  split at h
+  · rename_i v c e
+    split_ifs at h
+    exact Option.some.inj h ▸ (Bind.decode_spec hl e).1
+  · cases h
+
+theorem wordsOf_ok {v : CircuitVals} {sr : SrchTab} {raw : CtrTab} (w : WotsLeaf) (ds : List Nat)
+    (e : (wordsOf v sr raw).words w = some ds) :
+    WotsOK w.l.val ds ∧ startsOf w.l.val ds ≤ START_MAX := by
+  obtain ⟨x, hx, rfl⟩ := Option.map_eq_some_iff.1 e
+  unfold wordsOf at hx
+  obtain ⟨ds, hd, rfl⟩ := Option.map_eq_some_iff.1 hx
+  have hs := (of_decide_eq_true (wordU_spec hd)).1
+  unfold wordU at hd
+  obtain ⟨p,_,hp⟩ := Option.bind_eq_some_iff.mp hd
+  exact ⟨decodeHWotsTarget_ok w.l.isLt hp, hs⟩
+
+theorem skipOk_signed (v : CircuitVals) (sr : SrchTab) (raw : CtrTab) (sd : List GoodDigest) : SkipOk (signedWords (wordsOf v sr raw).words sd) := fun w ds h => wordsOf_ok w ds (signedWords_some h).1
+theorem consistent_signed {v : CircuitVals} {sr : SrchTab} {raw : CtrTab} {sd : List GoodDigest} (hs : ∀ g ∈ sd, AliveAt (wordsOf v sr raw) g.pos) :
+    SignedConsistent sd (signedWords (wordsOf v sr raw).words sd) where
+  ofDigest g hg l := by rw [signedWords_at hg]; unfold CWords.words; rw [Option.isSome_map]; exact hs g hg l
+  toDigest w hw := by obtain ⟨ds, e⟩ := Option.isSome_iff_exists.1 hw; exact (signedWords_some e).2
+  valid w ds h := (wordsOf_ok w ds (signedWords_some h).1).1
+theorem signedWords_nil (T : Words) : signedWords T [] = fun _ => none := funext fun _ => if_neg fun ⟨_, h, _⟩ => (List.not_mem_nil h).elim
+
+theorem prob_eq_ev (m : ProbComp Plant) (P : Plant → Prop) [DecidablePred P] : Pr[P | m] = expectedValue m fun w => if P w then 1 else 0 := by
+  rw [probEvent_eq_tsum_ite, expectedValue_def]; exact tsum_congr fun w => by split_ifs <;> simp
+
+/-! ### A signature shows words that depend on the secrets -/
+
+/-- The signed words of the secrets `w`. -/
+noncomputable abbrev swOf (raw : CtrTab) (sd : List GoodDigest) (w : Plant) : Words := signedWords (wordsOf w.vals w.sr raw).words sd
+
+theorem mem_rem {sd : List GoodDigest} {sw : Words} {w0 w : Plant} (h : w ∈ support (Red.rem sd sw w0)) : Seen sd sw w0 w := by
+  classical
+  by_contra hn
+  refine (probOutput_ne_zero_of_mem_support h) ?_
+  unfold Red.rem; rw [S2795.Red.Gen.prob_unif_eq, if_neg hn]
+
+theorem consistent {raw : CtrTab} {w0 : Plant} {st c}
+    (hi : Inv (wordsOf w0.vals w0.sr raw) st c) : SignedConsistent st.sd (swOf raw st.sd w0) :=
+  consistent_signed hi.sd
+
+noncomputable abbrev hid (raw : CtrTab) (st : DetSt) (w0 : Plant) := rem st.sd (swOf raw st.sd w0) w0
+
+theorem seen_of_hid {raw : CtrTab} {st : DetSt} {w0 w : Plant} (h : w ∈ support (hid raw st w0)) :
+    Seen st.sd (swOf raw st.sd w0) w0 w := mem_rem h
+
+noncomputable def gOnlyHit (w : Plant) (st : DetSt) := ind (regularChecks w st.checks)
+
+theorem find_congr (t3 : Nat → Nat) {W W' : CWords} (h : ∀ p, AliveAt W' p ↔ AliveAt W p) (r0 : MRVal) (m : Message) : ∀ fuel i, findM t3 W' r0 m fuel i = findM t3 W r0 m fuel i
+  | 0, _ => rfl
+  | fuel + 1, i => by
+    unfold findM
+    refine bind_congr fun a => ?_
+    rcases decodeHMsgTarget t3 a with _ | g
+    · exact find_congr t3 h r0 m fuel _
+    · dsimp only
+      rw [find_congr t3 h r0 m fuel]
+      by_cases hg : AliveAt W g.pos
+      · rw [if_pos hg, if_pos ((h _).2 hg)]
+      · rw [if_neg hg, if_neg fun x => hg ((h _).1 x)]
+
+theorem plant_unif (f : Plant → ℝ≥0∞) : expectedValue ($ᵗ Plant) f = expectedValue (S2795.Red.Gen.unif (fun _ : Plant => True) ⟨Classical.arbitrary _, trivial⟩) f := by
+  classical
+  have := Fintype.ofFinite Plant
+  simp only [expectedValue_def, S2795.Red.Gen.prob_unif_eq, probOutput_uniformSample, if_true]
+  refine tsum_congr fun w => ?_
+  rw [Nat.card_congr (Equiv.subtypeUnivEquiv fun _ : Plant => trivial), Nat.card_eq_fintype_card]
+theorem plant_rem {sd : List GoodDigest} {sw : Words} (f : Plant → Plant → ℝ≥0∞) (hf : ∀ a b, Seen sd sw a b → f a = f b) :
+    expectedValue ($ᵗ Plant) (fun w => expectedValue (rem sd sw w) (f w)) = expectedValue ($ᵗ Plant) fun w => f w w := by
+  rw [plant_unif, plant_unif]
+  exact Gen.unif_tower _ _ (Seen sd sw) Seen.refl (fun _ _ h => funext fun _ => propext ⟨Seen.trans h, Seen.trans (Seen.symm h)⟩) (fun _ _ _ _ => trivial) f hf
+
+/-- A signer can resample only inside its current observation class. -/
+structure ViewLaws (ans : Opening) : Prop where
+  signed : ∀ (raw : CtrTab) {sd : List GoodDigest} {a b : Plant},
+    (∀ g ∈ sd, AliveAt (wordsOf a.vals a.sr raw) g.pos) →
+    Seen sd (swOf raw sd a) a b → swOf raw sd b = swOf raw sd a
+  signature : ∀ (raw : CtrTab) {sd : List GoodDigest} {a b : Plant},
+    Seen sd (swOf raw sd a) a b → ∀ {g}, g ∈ sd →
+    AliveAt (wordsOf a.vals a.sr raw) g.pos → ∀ r,
+    sigOf b (wordsOf b.vals b.sr raw) r g = sigOf a (wordsOf a.vals a.sr raw) r g
+  carry : ∀ {sd sw a b}, Seen sd sw a b → l3CarryOf b.vals b.sr = l3CarryOf a.vals a.sr
+  answer : ∀ {sd sw a b}, SignedConsistent sd sw → Seen sd sw a b → ∀ (raw : CtrTab) (q : Query),
+    ans b raw sd sw q = ans a raw sd sw q
+
+theorem openView : ViewLaws openAns where
+  signed raw {_ _ _} ha h := PkG.signed_seen raw ha h
+  signature raw {_ _ _} h {_} hg ha r := PkG.sigOf_seen raw h hg ha r
+  carry h := PkG.l3CarryOf_seen h
+  answer hc h := PkG.openAns_seen hc h
+
+variable {ans : Opening}
+/-- **Signing shows more**, and the new words are part of it. -/
+theorem reveal (view : ViewLaws ans) (raw : CtrTab) {sd sd' : List GoodDigest} (hd : ∀ g ∈ sd, g ∈ sd') {w0 : Plant} (h0 : ∀ g ∈ sd', AliveAt (wordsOf w0.vals w0.sr raw) g.pos) (f : Plant → Plant → ℝ≥0∞)
+    (hf : ∀ a b, (∀ g ∈ sd', AliveAt (wordsOf a.vals a.sr raw) g.pos) → Seen sd' (swOf raw sd' a) a b → f a = f b) :
+    expectedValue (Red.rem sd (swOf raw sd w0) w0) (fun w => expectedValue (Red.rem sd' (swOf raw sd' w) w) (f w)) =
+      expectedValue (Red.rem sd (swOf raw sd w0) w0) fun w => f w w := by
+  classical
+  let Al : Plant → Prop := fun a => ∀ g ∈ sd', AliveAt (wordsOf a.vals a.sr raw) g.pos
+  let R : Plant → Plant → Prop := fun a b => if Al a then Seen sd' (swOf raw sd' a) a b else a = b
+  have hr : ∀ a, R a a := fun a => by dsimp only [R]; split_ifs; exacts [Seen.refl a, rfl]
+  have hal : ∀ {sw a b}, Seen sd' sw a b → (Al a ↔ Al b) := fun h => forall₂_congr fun g _ => (alive_seen raw h g.pos).symm
+  have tower := S2795.Red.Gen.unif_tower (Seen sd (swOf raw sd w0) w0) ⟨w0, Seen.refl w0⟩ R hr (fun a b h => by
+      funext x
+      dsimp only [R] at h ⊢
+      by_cases ha : Al a
+      · rw [if_pos ha] at h
+        rw [if_pos ha, if_pos ((hal h).1 ha), show swOf raw sd' b = swOf raw sd' a from view.signed raw ha h]
+        exact propext ⟨Seen.trans h, Seen.trans (Seen.symm h)⟩
+      · rw [if_neg ha] at h; rw [h])
+    (fun a b hS h => by
+      dsimp only [R] at h
+      split_ifs at h with ha
+      · refine Seen.trans hS (Seen.restrict h hd ?_)
+        have e : swOf raw sd w0 = swOf raw sd a := (view.signed raw (fun g hg => h0 g (hd g hg)) hS).symm
+        rw [e]
+        exact signedWords_mono hd
+      · rw [← h]; exact hS)
+    f (fun a b h => by
+      dsimp only [R] at h
+      split_ifs at h with ha
+      exacts [hf a b ha h, by rw [h]])
+  refine Eq.trans ?_ tower
+  have same : ∀ w ∈ support (Red.rem sd (swOf raw sd w0) w0), expectedValue (Red.rem sd' (swOf raw sd' w) w) (f w) = expectedValue (S2795.Red.Gen.unif (R w) ⟨w, hr w⟩) (f w) := fun w hw => by
+    replace hw := mem_rem hw
+    have ha : Al w := fun g hg => (alive_seen raw hw g.pos).2 (h0 g hg)
+    have e : R w = Seen sd' (swOf raw sd' w) w := funext fun b => if_pos ha
+    unfold Red.rem
+    congr 1
+    congr 1
+    exact e.symm
+  exact le_antisymm (expectedValue_mono_of_support fun w hw => (same w hw).le) (expectedValue_mono_of_support fun w hw => (same w hw).ge)
+
+theorem reveal_pot (view : ViewLaws ans) (raw : CtrTab) {sd sd' : List GoodDigest} (hd : ∀ g ∈ sd, g ∈ sd')
+    {w0 : Plant} (h0 : ∀ g ∈ sd', AliveAt (wordsOf w0.vals w0.sr raw) g.pos) (checks : List Check) :
     expectedValue (rem sd (swOf raw sd w0) w0) (fun w => unionPot sd' (swOf raw sd' w) w checks) =
       unionPot sd (swOf raw sd w0) w0 checks := by
   classical
   unfold unionPot
-  simp only [PkE.prob_eq_ev]
-  exact reveal raw hd h0 (fun _ w => if guessChecks w checks then 1 else 0) fun _ _ _ _ => rfl
+  simp only [prob_eq_ev]
+  exact reveal view raw hd h0 (fun _ w => if regularChecks w checks then 1 else 0) fun _ _ _ _ => rfl
 
 /- The posterior run induction follows J8.guessOnly_run_le. The old checks and
 their bill survive a signature. Only a fresh recorded hash changes the bill. -/
@@ -376,7 +373,7 @@ private theorem paid_stop {α : Type} {raw : CtrTab} {st : DetSt} {c : QueryCach
   rw [eBill]
   refine add_le_add ?_ le_rfl
   unfold potS unionPot
-  rw [PkE.prob_eq_ev]
+  rw [prob_eq_ev]
   exact le_rfl
 
 private theorem paid_coin {α : Type} {raw : CtrTab} {st : DetSt} {c : QueryCache HashSpec}
@@ -388,8 +385,8 @@ private theorem paid_coin {α : Type} {raw : CtrTab} {st : DetSt} {c : QueryCach
   rw [S2795.Red.Gen.ev_swap, S2795.Red.Gen.ev_swap (hid raw st w0)]
   exact (ev_avg _ fun x _ => h x).trans (add_le_add (ev_fix _ _).le le_rfl)
 
-private theorem paid_fresh {α : Type} {raw : CtrTab} {st : DetSt} {c : QueryCache HashSpec}
-    {w0 : Plant} (hi : Inv (wordsOf w0.sr raw) st c) {q : Query} (hcq : c q = none)
+private theorem paid_fresh (guesses : GuessLaws) {α : Type} {raw : CtrTab} {st : DetSt} {c : QueryCache HashSpec}
+    {w0 : Plant} (hi : Inv (wordsOf w0.vals w0.sr raw) st c) {q : Query} (hcq : c q = none)
     {D : BitVec 256 → Plant → OracleComp World (DetOut α)}
     (h : ∀ y, Paid raw { st with checks := (st.sd, swOf raw st.sd w0, q, y) :: st.checks } (c.cacheQuery q y) w0 (D y)) :
     Paid raw st c w0 fun w => (liftM (World.query (.inr q)) : OracleComp World (BitVec 256)) >>= fun y => D y w := by
@@ -401,7 +398,7 @@ private theorem paid_fresh {α : Type} {raw : CtrTab} {st : DetSt} {c : QueryCac
   have h2 : expectedValue ($ᵗ BitVec 256) (fun y => unionPot st.sd (swOf raw st.sd w0) w0 ((st.sd, swOf raw st.sd w0, q, y) :: st.checks)) ≤
       unionPot st.sd (swOf raw st.sd w0) w0 st.checks + cost w0 st.checks st.sd q := by
     refine le_trans (expectedValue_mono _ fun y =>
-      unionPot_query (w0 := w0) (skipOk_signed w0.sr raw st.sd) hi.consistent st.checks q y) (ev_fix _ _).le
+      unionPot_query guesses (w0 := w0) (skipOk_signed w0.vals w0.sr raw st.sd) (consistent (w0 := w0) (raw := raw) hi) st.checks q y) (ev_fix _ _).le
   have hb := bill_cons w0 st.checks st.sd (swOf raw st.sd w0) q
   dsimp only at h
   simp only [hb] at h
@@ -412,34 +409,34 @@ private theorem paid_fresh {α : Type} {raw : CtrTab} {st : DetSt} {c : QueryCac
     _ ≤ _ := add_le_add h2 le_rfl
     _ = _ := by rw [add_comm (unionPot _ _ _ _), add_assoc]
 
-/-- Posterior run bound for `guessChecks` alone, without `repPot` or `repCost`. -/
-theorem guess_run_le (pm : MsgTab) (raw : CtrTab) {α : Type}
+/-- Posterior bound for ordinary guesses at all recorded queries. -/
+theorem guess_run_le (view : ViewLaws ans) (guesses : GuessLaws) (pm : MsgTab) (raw : CtrTab) {α : Type}
     (p : OracleComp (World + SigningSpec Sizes69) α) :
     ∀ (n s : ℕ) (st : DetSt) (c : QueryCache HashSpec) (w0 : Plant),
-      Inv (wordsOf w0.sr raw) st c → Paid raw st c w0 fun w => detRun w pm raw p n s st := by
+      Inv (wordsOf w0.vals w0.sr raw) st c → Paid raw st c w0 fun w => runWith ans w pm raw p n s st := by
   induction p using OracleComp.inductionOn with
   | pure a => intro n s st c w0 _; exact paid_stop w0 _
   | query_bind q k ih =>
     intro n s st c w0 hi
-    have sws : ∀ w, Seen st.sd (swOf raw st.sd w0) w0 w → st.sw (wordsOf w.sr raw) = swOf raw st.sd w0 :=
-      fun w hw => signed_seen raw hi.sd hw
+    have sws : ∀ w, Seen st.sd (swOf raw st.sd w0) w0 w → st.sw (wordsOf w.vals w.sr raw) = swOf raw st.sd w0 :=
+      fun w hw => view.signed raw hi.sd hw
     rcases q with (i | q) | m
     · exact paid_coin i fun x => ih x n s st c w0 hi
     · cases n with
-      | zero => simp only [PkJ.detRun_hash_zero]; exact paid_stop w0 _
+      | zero => simp only [detRun_hash_zero]; exact paid_stop w0 _
       | succ n =>
-        simp only [PkJ.detRun_hash]
-        rcases ho : openAns w0 raw st.sd (swOf raw st.sd w0) q with _ | a
+        simp only [detRun_hash]
+        rcases ho : ans w0 raw st.sd (swOf raw st.sd w0) q with _ | a
         swap
         · refine paid_congr (ih a n s st c w0 hi) fun w hw => ?_
-          unfold detCall; rw [sws w hw, openAns_seen hi.consistent hw, ho]; rfl
+          unfold callWith; rw [sws w hw, view.answer (consistent (w0 := w0) (raw := raw) hi) hw, ho]; rfl
         refine paid_congr (D := fun w => (liftM (World.query (.inr q)) : OracleComp World (BitVec 256)) >>= fun y =>
-          detRun w pm raw (k y) n s (st.record (wordsOf w0.sr raw) q y)) ?_ fun w hw => by
-            have er : ∀ y, st.record (wordsOf w.sr raw) q y = st.record (wordsOf w0.sr raw) q y := fun y => by
+          runWith ans w pm raw (k y) n s (st.record (wordsOf w0.vals w0.sr raw) q y)) ?_ fun w hw => by
+            have er : ∀ y, st.record (wordsOf w.vals w.sr raw) q y = st.record (wordsOf w0.vals w0.sr raw) q y := fun y => by
               unfold DetSt.record; rw [sws w hw]
-            unfold detCall; rw [sws w hw, openAns_seen hi.consistent hw, ho]; simp only [bind_assoc, pure_bind, er]
+            unfold callWith; rw [sws w hw, view.answer (consistent (w0 := w0) (raw := raw) hi) hw, ho]; simp only [bind_assoc, pure_bind, er]
         by_cases hq : (hMsgFrameM q).isSome ∨ ∃ ch ∈ st.checks, ch.2.2.1 = q
-        · have hs : ∀ y, (st.record (wordsOf w0.sr raw) q y).sigs = st.sigs ∧ (st.record (wordsOf w0.sr raw) q y).checks = st.checks := fun y => by
+        · have hs : ∀ y, (st.record (wordsOf w0.vals w0.sr raw) q y).sigs = st.sigs ∧ (st.record (wordsOf w0.vals w0.sr raw) q y).checks = st.checks := fun y => by
             unfold DetSt.record
             rcases hm : hMsgFrameM q with _ | ⟨r, m⟩
             · dsimp only; rw [if_pos (hq.resolve_left (by rw [hm]; simp))]; exact ⟨rfl, rfl⟩
@@ -450,19 +447,19 @@ theorem guess_run_le (pm : MsgTab) (raw : CtrTab) {α : Type}
           refine (ev_avg (p := fun _ => potS raw st w0) _ fun y hy => ?_).trans (add_le_add (ev_fix _ _).le le_rfl)
           have hi' := hi.ro hq hy
           obtain ⟨e1, e2⟩ := hs y.1
-          have := ih y.1 n s (st.record (wordsOf w0.sr raw) q y.1) y.2 w0
+          have := ih y.1 n s (st.record (wordsOf w0.vals w0.sr raw) q y.1) y.2 w0
             ⟨by rw [e1]; exact hi'.alive, by rw [e2]; exact hi'.seen, by rw [e2]; exact hi'.nodup⟩
           unfold Paid hid potS DetSt.sd at this
           rw [e1, e2] at this; exact this
         · push Not at hq
           obtain ⟨hm, hn⟩ := hq
           have hm : hMsgFrameM q = none := by simpa using hm
-          refine paid_fresh hi ?_ fun y => ?_
+          refine paid_fresh guesses hi ?_ fun y => ?_
           · by_contra hc
             rcases hi.seen q (Option.isSome_iff_ne_none.2 hc) with h | ⟨ch, h, e⟩
             · rw [hm] at h; cases h
             · exact hn ch h e
-          · have e : st.record (wordsOf w0.sr raw) q y = { st with checks := (st.sd, swOf raw st.sd w0, q, y) :: st.checks } := by
+          · have e : st.record (wordsOf w0.vals w0.sr raw) q y = { st with checks := (st.sd, swOf raw st.sd w0, q, y) :: st.checks } := by
               unfold DetSt.record; rw [hm]; dsimp only; rw [if_neg]; rintro ⟨ch, h, e⟩; exact hn ch h e
             rw [e]
             refine ih y n s _ _ w0 ⟨hi.alive, fun q' hq' => ?_, ?_⟩
@@ -475,24 +472,24 @@ theorem guess_run_le (pm : MsgTab) (raw : CtrTab) {α : Type}
             · rw [QueryCache.cacheQuery_of_ne _ _ hqq] at hq'
               exact (hi.seen q' hq').imp_right fun ⟨ch, h, e⟩ => ⟨ch, List.mem_cons_of_mem _ h, e⟩
     · by_cases h0 : n = 0 ∨ s = 0
-      · simp only [PkJ.detRun_sign_stop _ _ _ _ _ _ _ _ h0]; exact paid_stop w0 _
+      · simp only [detRun_sign_stop ans _ _ _ _ _ _ _ _ h0]; exact paid_stop w0 _
       push Not at h0
       obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero h0.1
       obtain ⟨s, rfl⟩ := Nat.exists_eq_succ_of_ne_zero h0.2
-      refine paid_congr (D := fun w => findM (l3CarryOf w0.sr) (wordsOf w0.sr raw) (rOfAnsM (pm m)) m M_FTS 0 >>= fun o =>
-          detRun w pm raw (k (signDone w raw st m o).1) n s (signDone w raw st m o).2) ?_ fun w hw => by
-            rw [PkJ.detRun_sign]; unfold detSign
-            rw [l3CarryOf_seen hw, find_congr _ (alive_seen raw hw)]; simp only [bind_assoc, pure_bind]
+      refine paid_congr (D := fun w => findM (l3CarryOf w0.vals w0.sr) (wordsOf w0.vals w0.sr raw) (rOfAnsM (pm m)) m M_FTS 0 >>= fun o =>
+          runWith ans w pm raw (k (signDone w raw st m o).1) n s (signDone w raw st m o).2) ?_ fun w hw => by
+            rw [detRun_sign]; unfold detSign
+            rw [view.carry hw, find_congr _ (alive_seen raw hw)]; simp only [bind_assoc, pure_bind]
       unfold Paid
       simp only [sh_bind]
       unfold sh
       rw [S2795.Red.Gen.ev_swap, S2795.Red.Gen.ev_swap (hid raw st w0)]
       refine (ev_avg (p := fun _ => potS raw st w0) _ fun x hx => ?_).trans (add_le_add (ev_fix _ _).le le_rfl)
-      obtain ⟨hi', ha⟩ := find_inv (l3CarryOf w0.sr) (rOfAnsM (pm m)) m M_FTS 0 c hi x hx
+      obtain ⟨hi', ha⟩ := find_inv (l3CarryOf w0.vals w0.sr) (rOfAnsM (pm m)) m M_FTS 0 c hi x hx
       obtain ⟨o, c'⟩ := x
       rcases o with _ | ⟨r, g⟩
       · exact ih none n s st c' w0 hi'
-      have ha : AliveAt (wordsOf w0.sr raw) g.pos := ha (r, g) rfl
+      have ha : AliveAt (wordsOf w0.vals w0.sr raw) g.pos := ha (r, g) rfl
       dsimp only [signDone]
       have hmem := fun y => addSig_mem st (m, r, g) y
       have hck : (st.addSig (m, r, g)).checks = st.checks := addSig_checks st _
@@ -500,297 +497,192 @@ theorem guess_run_le (pm : MsgTab) (raw : CtrTab) {α : Type}
       have hsd : ∀ y ∈ st.sd, y ∈ st'.sd := fun y hy => by
         obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hy; exact List.mem_map.2 ⟨x, (hmem x).2 (.inr hx), rfl⟩
       have hg : g ∈ st'.sd := List.mem_map.2 ⟨_, (hmem _).2 (.inl rfl), rfl⟩
-      have hi2 : Inv (wordsOf w0.sr raw) st' c' := ⟨fun x hx => by
+      have hi2 : Inv (wordsOf w0.vals w0.sr raw) st' c' := ⟨fun x hx => by
         rcases (hmem x).1 hx with rfl | hx
         exacts [ha, hi'.alive x hx], by rw [hck]; exact hi'.seen, by rw [hck]; exact hi'.nodup⟩
       have key : ∀ F : Plant → DetSt → ℝ≥0∞, expectedValue (hid raw st w0) (fun w =>
-          expectedValue ((simulateQ S2795.Transfer.shared (detRun w pm raw (k (some (sigOf w (wordsOf w.sr raw) r g))) n s st')).run c') fun x => F w x.1.2) =
+          expectedValue ((simulateQ S2795.Transfer.shared (runWith ans w pm raw (k (some (sigOf w (wordsOf w.vals w.sr raw) r g))) n s st')).run c') fun x => F w x.1.2) =
           expectedValue (hid raw st w0) fun w => expectedValue (hid raw st' w) fun w2 =>
-            sh (detRun w2 pm raw (k (some (sigOf w (wordsOf w.sr raw) r g))) n s st') c' fun x => F w2 x.1.2 := fun F =>
-        (reveal raw hsd hi2.sd (fun w w2 => sh (detRun w2 pm raw (k (some (sigOf w (wordsOf w.sr raw) r g))) n s st') c' fun x => F w2 x.1.2)
-          fun a b hA hab => by rw [sigOf_seen raw hab hg (hA g hg)]).symm
+            sh (runWith ans w2 pm raw (k (some (sigOf w (wordsOf w.vals w.sr raw) r g))) n s st') c' fun x => F w2 x.1.2 := fun F =>
+        (reveal view raw hsd hi2.sd (fun w w2 => sh (runWith ans w2 pm raw (k (some (sigOf w (wordsOf w.vals w.sr raw) r g))) n s st') c' fun x => F w2 x.1.2)
+          fun a b hA hab => by rw [view.signature raw hab hg (hA g hg)]).symm
       have k1 := key fun w st => gOnlyHit w st
       have k2 := key fun w st => bill w st.checks
       have hBill_eq : expectedValue (hid raw st w0) (fun w => bill w st'.checks) =
           bill w0 st.checks := by
         rw [hck, ev_same _ fun w hw => bill_seen (seen_of_hid hw) st.checks, ev_fix]
       have hstep : expectedValue (hid raw st w0) (fun w =>
-            expectedValue (hid raw st' w) (fun w2 => sh (detRun w2 pm raw (k (some (sigOf w (wordsOf w.sr raw) r g))) n s st') c' fun x => gOnlyHit w2 x.1.2) +
+            expectedValue (hid raw st' w) (fun w2 => sh (runWith ans w2 pm raw (k (some (sigOf w (wordsOf w.vals w.sr raw) r g))) n s st') c' fun x => gOnlyHit w2 x.1.2) +
             bill w st'.checks) ≤
           expectedValue (hid raw st w0) (fun w => potS raw st' w +
-            expectedValue (hid raw st' w) (fun w2 => sh (detRun w2 pm raw (k (some (sigOf w (wordsOf w.sr raw) r g))) n s st') c' fun x => bill w2 x.1.2.checks)) :=
-        expectedValue_mono_of_support fun w hw => ih (some (sigOf w (wordsOf w.sr raw) r g)) n s st' c' w
+            expectedValue (hid raw st' w) (fun w2 => sh (runWith ans w2 pm raw (k (some (sigOf w (wordsOf w.vals w.sr raw) r g))) n s st') c' fun x => bill w2 x.1.2.checks)) :=
+        expectedValue_mono_of_support fun w hw => ih (some (sigOf w (wordsOf w.vals w.sr raw) r g)) n s st' c' w
           ⟨fun x hx => (alive_seen raw (seen_of_hid hw) _).2 (hi2.alive x hx), hi2.seen, hi2.nodup⟩
       rw [expectedValue_add, expectedValue_add, hBill_eq, ← k1, ← k2] at hstep
       refine hstep.trans (add_le_add (le_of_eq ?_) le_rfl)
       unfold potS; rw [hck]
-      exact reveal_pot raw hsd hi2.sd _
+      exact reveal_pot view raw hsd hi2.sd _
 
-/-- Averaged over `detExp Q adv`, `Pr[guessChecks]` is at most the expected R1 bill. -/
-theorem guessChecks_le_bill (adv : Adversary Sizes69) (Q : ℕ) :
-    Pr[fun x => guessChecks x.1 x.2.2.checks | detExp Q adv] ≤
-      expectedValue (detExp Q adv) (fun x => bill x.1 x.2.2.checks) := by
+/-- Averaged over `expWith ans Q adv`, `Pr[regularChecks]` is at most the expected R1 bill. -/
+theorem regularChecks_le_bill (view : ViewLaws ans) (guesses : GuessLaws) (adv : Adversary Sizes69) (Q : ℕ) :
+    Pr[fun x => regularChecks x.1 x.2.2.checks | expWith ans Q adv] ≤
+      expectedValue (expWith ans Q adv) (fun x => bill x.1 x.2.2.checks) := by
   classical
   rw [← expectedValue_ite_one]
-  unfold detExp
+  unfold expWith
   simp only [expectedValue_bind, expectedValue_pure]
   rw [S2795.Red.Gen.ev_swap, S2795.Red.Gen.ev_swap ($ᵗ Plant)]
   refine expectedValue_mono _ fun pm => ?_
   rw [S2795.Red.Gen.ev_swap, S2795.Red.Gen.ev_swap ($ᵗ Plant)]
   refine expectedValue_mono _ fun raw => ?_
   have e : ∀ (w : Plant) (F : DetSt → ℝ≥0∞),
-      expectedValue ((simulateQ S2795.Transfer.shared (detGame w pm raw Q adv)).run' ∅) F =
-        sh (detRun w pm raw (withVerify adv w.pk) Q S2795.LIFETIME ⟨[], [], []⟩) ∅ fun x => F x.1.2 := fun w F => by
-    unfold detGame sh
+      expectedValue ((simulateQ S2795.Transfer.shared (gameWith ans w pm raw Q adv)).run' ∅) F =
+        sh (runWith ans w pm raw (withVerify adv w.pk) Q S2795.LIFETIME ⟨[], [], []⟩) ∅ fun x => F x.1.2 := fun w F => by
+    unfold gameWith sh
     rw [simulateQ_map, StateT.run'_eq, StateT.run_map, expectedValue_map, expectedValue_map]
   simp only [e]
   let st0 : DetSt := ⟨[], [], []⟩
   have e0 : ∀ w0, hid raw st0 w0 = rem [] (fun _ => none) w0 := fun w0 => by
     unfold hid swOf; rw [show st0.sd = [] from rfl, signedWords_nil]
   have key : ∀ F : Plant → DetSt → ℝ≥0∞, expectedValue ($ᵗ Plant) (fun w =>
-      sh (detRun w pm raw (withVerify adv w.pk) Q S2795.LIFETIME st0) ∅ fun x => F w x.1.2) =
+      sh (runWith ans w pm raw (withVerify adv w.pk) Q S2795.LIFETIME st0) ∅ fun x => F w x.1.2) =
       expectedValue ($ᵗ Plant) fun w0 => expectedValue (hid raw st0 w0) fun w =>
-        sh (detRun w pm raw (withVerify adv w0.pk) Q S2795.LIFETIME st0) ∅ fun x => F w x.1.2 := fun F => by
+        sh (runWith ans w pm raw (withVerify adv w0.pk) Q S2795.LIFETIME st0) ∅ fun x => F w x.1.2 := fun F => by
     simp only [e0]
-    exact (PkE.plant_rem (sd := []) (sw := fun _ => none)
-      (fun w0 w => sh (detRun w pm raw (withVerify adv w0.pk) Q S2795.LIFETIME st0) ∅ fun x => F w x.1.2)
+    exact (plant_rem (sd := []) (sw := fun _ => none)
+      (fun w0 w => sh (runWith ans w pm raw (withVerify adv w0.pk) Q S2795.LIFETIME st0) ∅ fun x => F w x.1.2)
       fun a b hab => by rw [hab.pk_eq]).symm
   have k1 := key fun w st => gOnlyHit w st
   have k2 := key fun w st => bill w st.checks
   refine (k1.le.trans (expectedValue_mono _ fun w0 => ?_)).trans k2.ge
-  have h := guess_run_le pm raw (withVerify adv w0.pk) Q S2795.LIFETIME st0 ∅ w0
+  have h := guess_run_le view guesses pm raw (withVerify adv w0.pk) Q S2795.LIFETIME st0 ∅ w0
     ⟨fun _ h => (List.not_mem_nil h).elim, fun _ h => by simp at h, List.nodup_nil⟩
   unfold Paid potS at h
   rw [show unionPot st0.sd (swOf raw st0.sd w0) w0 st0.checks = 0 from pot_nil _ _ _, zero_add] at h
   exact le_self_add.trans h
 
+
 end R1
+open Shared
+open S2769.Security (ofQ ofQ_add ofQ_mono ofQ_pow_inv cE)
+namespace Extra
 
-/-- R1 replacement for `J8.guessChecks_le_split`, for the same experiment and event. -/
-theorem guessChecks_le_split_R1 (adv : Adversary Sizes69) (Q : ℕ) :
-    Pr[fun x => guessChecks x.1 x.2.2.checks | detExp Q adv] ≤
-      expectedValue (detExp Q adv) (fun x => guessSumR1 x.1 x.2.2.checks) +
-      expectedValue (detExp Q adv) (fun x => (x.2.2.checks.map fun ch => halfBadCharge ch.1).sum) := by
-  rw [← expectedValue_add]
-  exact R1.guessChecks_le_bill adv Q
+def p : ℚ := 136642548694144827 / 2^185
+def root : ℚ := ((25 * 1500 + 1940) * p)^2 + (10 * CHAIN_RADIX * 6 : ℚ) / 10^112
+def half : ℚ := ((5 * 725 + 70) * p)^2 + (2 * CHAIN_RADIX * 3 : ℚ) / 10^113
+def pairs : ℚ := 2^43 * (4 * root + 2 * half)
+def twoInputs : ℚ := (TIMES * ((2^72 * (2^64 / HI_A + 1) : Nat) : ℚ) / 2^256)^2
+def top : ℚ := 2^28 * twoInputs + 2^37 * (128 * 1940 * p) * (2 * twoInputs)
+def reject : ℚ := 2^37 * (126 * 125 / 2) * (159 / 2^128)^2
+def disclosure : ℚ :=
+  107139301376 * (36 * 1171273575673 / 2787157849860)^125 / (Nat.factorial 125 : ℚ)
 
-/-! ## Passing the same accumulated price through the fixed-plant game -/
+theorem pairs_le : pairs ≤ (7263 / 10^20) / 2^127 := by decide +kernel
+theorem top_le : top ≤ (624 / 10^20) / 2^127 := by decide +kernel
+theorem reject_le : reject ≤ 1 / 2^191 := by decide +kernel
+theorem disclosure_le : disclosure ≤ 1 / 2^168 := by decide +kernel
 
-open Bgs4.Ext2899.R97 S2795.Eager S2795.Cost
-open PkJ (FibTab DigTab PEnv FSpec runV dK decPrm callT lock record_hMsg prog det_law
-  penv ST mergeH mergeH_hMsg mergeH_other dec_fib r0Of)
-open S2795.Security.Proj (Tape TS coinOf)
-open S2795.Budgets (extend tableDraw)
-open S2769.Security (covL)
-open SpikeJ.Real (memo memo_none memo_some)
-open J3 (playerY hashY Agrees agrees_record player_eq_empty checkFlag Player CCore CheckEvent tapes mean)
-open J4 (erunY erunY_zero erunY_fst detGameY game_law_Y runY detGameY_eq_blind)
+/-- Identify the numerical top factor with the actual two-input price. -/
+theorem twoInputs_eq : ofQ twoInputs = mG := by
+  let a := TIMES * (2^72 * (2^64 / HI_A + 1))
+  have he : twoInputs = ((a : ℚ) / (↑(2^256 : Nat) : ℚ))^2 := by decide +kernel
+  have hf : ofQ ((a : ℚ) / (↑(2^256 : Nat) : ℚ)) = TIMES * mM := by
+    rw [Leak.mM_eq]
+    unfold ofQ fr
+    rw [Rat.cast_div, ENNReal.ofReal_div_of_pos (by positivity), Rat.cast_natCast, Rat.cast_natCast,
+      ENNReal.ofReal_natCast, ENNReal.ofReal_natCast, ← mul_div_assoc]
+    rw [show (a : ℝ≥0∞) = _ from Nat.cast_mul _ _]
+  rw [he,sq,S2769.Security.ofQ_mul (by positivity),hf,mG]
 
-noncomputable def priceR1 (w : Plant) (st : DetSt) (q : Query) : ℝ≥0∞ :=
-  baseGuessR1 w st.checks st.sd q
+noncomputable def charge (Q : ℕ) : ℝ≥0∞ :=
+  Q * seedExtra + (Q * ofQ pairs + (Q * ofQ top + (ofQ reject + ofQ disclosure)))
 
-/-- State-dependent version of J4.checks_priced. Recording a fresh answer
-extends the old list by one cell priced at precisely the pre-call state. -/
-theorem checks_priced_R1 (w : Plant) (pm : MsgTab) (raw : CtrTab) (fib : FibTab) (tp : Tape)
-    {H g : Hash} {V : DigTab}
-    (digest : ∀ r m, dK w raw (H (S2795.Wire.wireHMsg (widen r) m)) = V (ofR r, m))
-    (fiber : ∀ r m, H (S2795.Wire.wireHMsg (widen r) m) = fib ((r, m), V (ofR r, m)))
-    (other : ∀ q, hMsgFrameM q = none → H q = g q)
-    (B : List Check → Prop) {α : Type} (p : OracleComp FSpec α) :
-    ∀ i n l st c, Agrees g st → PkJ.J w pm raw V st c →
-      (B (runV w pm raw H tp p i n l st).checks → B st.checks ∨
-        (erunY (decPrm (dK w raw)) (r0Of pm) V g
-          (playerY w raw fib tp (checkFlag w raw B) (priceR1 w) p i st) n l c).2.1 = true) ∧
-      guessSumR1 w (runV w pm raw H tp p i n l st).checks =
-        guessSumR1 w st.checks +
-          (erunY (decPrm (dK w raw)) (r0Of pm) V g
-            (playerY w raw fib tp (checkFlag w raw B) (priceR1 w) p i st) n l c).2.2 := by
-  classical
-  induction p using OracleComp.inductionOn with
-  | pure a =>
-    intro i n l st c _ _
-    cases n <;> exact ⟨Or.inl, (add_zero _).symm⟩
-  | query_bind q k ih =>
-    intro i n l st c agree j
-    rcases q with (a | q) | m
-    · exact ih (coinOf tp i a) (i + 1) n l st c agree j
-    · cases n with
-      | zero =>
-        rw [erunY_zero]
-        exact ⟨Or.inl, (add_zero _).symm⟩
-      | succ n =>
-        let tail := fun y => playerY w raw fib tp (checkFlag w raw B) (priceR1 w) (k y) i
-        change (B (runV _ _ _ _ _ (k (callT w raw H st q).1) i n l (callT w raw H st q).2).checks →
-            B st.checks ∨ (erunY _ _ _ g (hashY w raw fib (checkFlag w raw B) (priceR1 w) st q tail) (n + 1) l c).2.1 = true) ∧
-          guessSumR1 w (runV _ _ _ _ _ (k (callT w raw H st q).1) i n l (callT w raw H st q).2).checks =
-            guessSumR1 w st.checks +
-              (erunY _ _ _ g (hashY w raw fib (checkFlag w raw B) (priceR1 w) st q tail) (n + 1) l c).2.2
-        unfold hashY
-        cases hd : hMsgFrameM q with
-        | some a =>
-          obtain ⟨r, m⟩ := a
-          have yEq : H q = fib ((r, m), V (ofR r, m)) := by rw [wireHMsg_of_hMsgFrameM hd]; exact fiber r m
-          have hcall : callT w raw H st q = (H q, { st with msgs := (r, m, H q) :: st.msgs }) := by
-            unfold callT; rw [PkJ.openAns_hMsg hd, record_hMsg _ st hd]
-          obtain ⟨ha, hj⟩ := j.hash r m (H q) (by rw [wireHMsg_of_hMsgFrameM hd]; exact digest r m)
-          rw [hcall]
-          simp only [erunY, ha, tail, ← yEq, record_hMsg _ st hd]
-          exact ih _ i n l { st with msgs := (r, m, H q) :: st.msgs } _ agree hj
-        | none =>
-          have eq := other q hd
-          unfold callT
-          cases ho : openAns w raw st.sd (st.sw (wordsOf w.sr raw)) q with
-          | some a =>
-            simp only [erunY, tail]
-            exact ih a i n l st c agree j
-          | none =>
-            rw [eq]
-            cases hm : memo st q with
-            | some y =>
-              obtain ⟨ch, hc, hq, hy⟩ := memo_some hm
-              have gy : g q = y := hq ▸ hy ▸ agree ch hc
-              have old : st.record (wordsOf w.sr raw) q (g q) = st := by
-                unfold DetSt.record; rw [hd]; exact if_pos ⟨ch, hc, hq⟩
-              dsimp only
-              rw [old, gy]
-              simp only [erunY, tail]
-              exact ih y i n l st c agree j
-            | none =>
-              have newList : st.record (wordsOf w.sr raw) q (g q) =
-                  { st with checks := (st.sd, st.sw (wordsOf w.sr raw), q, g q) :: st.checks } := by
-                unfold DetSt.record; rw [hd]; exact if_neg (memo_none hm)
-              let st' := st.record (wordsOf w.sr raw) q (g q)
-              have hj : PkJ.J w pm raw V st' c := by
-                rw [show st' = _ from newList]; exact ⟨j.tinv, j.msgs, j.signed, j.sigs⟩
-              obtain ⟨ih1, ih2⟩ := ih (g q) i n l st' c (agrees_record g st agree _ q) hj
-              simp only [erunY, tail]
-              constructor
-              · intro bad
-                cases hf : checkFlag w raw B st q (g q) with
-                | true => exact .inr (by simp)
-                | false =>
-                  by_cases prev : B st.checks
-                  · exact .inl prev
-                  · have nb : ¬ B st'.checks := by simpa [st', newList, checkFlag, prev] using hf
-                    exact .inr (by simpa using (ih1 bad).resolve_left nb)
-              · rw [ih2, show st'.checks = (st.sd, st.sw (wordsOf w.sr raw), q, g q) :: st.checks by rw [show st' = _ from newList],
-                  guessSumR1]
-                dsimp only [priceR1]
-                ring
-    · cases n with
-      | zero =>
-        rw [erunY_zero]
-        exact ⟨Or.inl, (add_zero _).symm⟩
-      | succ n => cases l with
-        | zero => exact ⟨Or.inl, (add_zero _).symm⟩
-        | succ l =>
-          obtain ⟨he, hj⟩ := j.sign digest m
-          let o := esignLookup V m (etouch (decPrm (dK w raw)) m (r0Of pm) V c)
-          let a := signDone w raw st m (o.1.map fun y => (toR y.1, y.2))
-          have he' : a = PkJ.signV w pm raw H st m := he
-          have eq := PkJ.signV_checks w pm raw H st m
-          obtain ⟨ih1, ih2⟩ := ih (PkJ.signV w pm raw H st m).1 i n l _ o.2
-            (show Agrees g (PkJ.signV w pm raw H st m).2 by intro ch hc; exact agree _ (eq ▸ hc)) hj
-          rw [eq] at ih1 ih2
-          change (B (runV _ _ _ _ _ (k (PkJ.signV w pm raw H st m).1) i n l (PkJ.signV w pm raw H st m).2).checks →
-              B st.checks ∨ (erunY _ _ _ g (playerY _ _ _ _ _ _ (k a.1) i a.2) n l o.2).2.1 = true) ∧
-            guessSumR1 w (runV _ _ _ _ _ (k (PkJ.signV w pm raw H st m).1) i n l (PkJ.signV w pm raw H st m).2).checks =
-              guessSumR1 w st.checks +
-                (erunY _ _ _ g (playerY _ _ _ _ _ _ (k a.1) i a.2) n l o.2).2.2
-          rw [he']
-          exact ⟨ih1, ih2⟩
+private theorem dyadic (n : ℕ) : fr 1 (2^n) = ofQ (1 / 2^n) := by
+  rw [ofQ_pow_inv]; simp [fr]
 
-/-- Priced player for `detExp` → `detGameY`. -/
-noncomputable abbrev pricedPlayerR1 (B : Plant → CtrTab → List Check → Prop)
-    (adv : Adversary Sizes69) (w : Plant) (raw : CtrTab) (fib : FibTab) (tp : Tape) : Player :=
-  playerY w raw fib tp (checkFlag w raw (B w raw)) (priceR1 w) (prog adv w) 0 ⟨[], [], []⟩
+theorem charge_le (Q : ℕ) :
+    charge Q ≤ (Q : ℝ≥0∞) * ofQ ((7887 / 10^20) / 2^127 + 1 / 2^248) +
+      ofQ (1 / 2^191 + 1 / 2^168) := by
+  have he : (7887 / 10^20 : ℚ) / 2^127 = (7263 / 10^20) / 2^127 + (624 / 10^20) / 2^127 :=
+    by decide +kernel
+  rw [he,ofQ_add (by decide +kernel) (by decide +kernel),
+    ofQ_add (by decide +kernel) (by decide +kernel),ofQ_add (by decide +kernel) (by decide +kernel),
+    mul_add,mul_add,← dyadic]
+  refine (add_le_add (mul_le_mul' le_rfl seedExtra_le)
+    (add_le_add (mul_le_mul' le_rfl (ofQ_mono pairs_le))
+      (add_le_add (mul_le_mul' le_rfl (ofQ_mono top_le))
+        (add_le_add (ofQ_mono reject_le) (ofQ_mono disclosure_le))))).trans ?_
+  exact le_of_eq (by ac_rfl)
 
-/-- Joint projection of `ind (B ∨ HWin) + guessSumR1` from `detExp` into `detGameY`. -/
-theorem projection_Y_R1 (B : Plant → CtrTab → List Check → Prop) (empty : ∀ w raw, ¬ B w raw [])
-    (adv : Adversary Sizes69) (Q : ℕ) (D : Finset Query)
-    (domain : ∀ w pm raw, S2795.Transfer.footprint (detGame w pm raw Q adv) ⊆ D) :
-    expectedValue (detExp Q adv) (fun x =>
-        ind (B x.1 x.2.1 x.2.2.checks ∨ HWin x.1 x.2.1 x.2.2) + guessSumR1 x.1 x.2.2.checks) ≤
-      expectedValue (penv D adv) fun e =>
-        expectedValue (detGameY e.P e.g (pricedPlayerR1 B adv e.w e.raw e.fib e.tp) Q ShrincsGolf.LIFETIME)
-          (fun z => ind (z.2.1 = true ∨ detBadH covL z.1) + z.2.2) := by
-  classical
-  unfold detExp penv
-  simp only [expectedValue_bind, expectedValue_pure]
-  apply expectedValue_mono; intro w
-  rw [ev_swap]
-  apply expectedValue_mono; intro raw
-  simp only [fun pm => det_law w pm raw Q adv D (domain w pm raw)]
-  rw [ev_swap]
-  apply expectedValue_mono; intro g
-  rw [ev_swap]
-  apply expectedValue_mono_of_support; intro fib hf
-  let A (tp) := pricedPlayerR1 B adv w raw fib tp
-  let F : CCore × Bool × ℝ≥0∞ → ℝ≥0∞ := fun z => ind (z.2.1 = true ∨ detBadH covL z.1) + z.2.2
-  have invariant : ∀ c b z, F ({ c with otherBad := b }, z) = F (c, z) := fun _ _ _ => rfl
-  have gl : ∀ tp, expectedValue (detGameY (decPrm (dK w raw)) (extend D ∅ g) (A tp) Q ShrincsGolf.LIFETIME) F =
-      expectedValue ($ᵗ MsgTab) fun pm => expectedValue (ST (dK w raw)) fun T =>
-        F (erunY (decPrm (dK w raw)) (r0Of pm) T (extend D ∅ g) (A tp) Q ShrincsGolf.LIFETIME emptyCore) :=
-    fun tp => game_law_Y (dK w raw) (extend D ∅ g) (A tp) Q ShrincsGolf.LIFETIME F invariant
-  simp only [PEnv.P]
-  simp_rw [show ∀ tp, expectedValue (detGameY (decPrm (dK w raw)) (extend D ∅ g) (pricedPlayerR1 B adv w raw fib tp) Q ShrincsGolf.LIFETIME)
-      (fun z => ind (z.2.1 = true ∨ detBadH covL z.1) + z.2.2) =
-      expectedValue ($ᵗ MsgTab) (fun pm => expectedValue (ST (dK w raw)) fun T =>
-        F (erunY (decPrm (dK w raw)) (r0Of pm) T (extend D ∅ g) (A tp) Q ShrincsGolf.LIFETIME emptyCore)) from gl]
-  simp only [ev_swap (ST (dK w raw)) (TS _)]
-  rw [ev_swap]
-  apply expectedValue_mono; intro tp
-  apply expectedValue_mono; intro pm
-  apply expectedValue_mono_of_support; intro T ht
-  let g' := extend D ∅ g
-  let H := mergeH g' fib T
-  have fiber := mergeH_hMsg g' fib T
-  have digest : ∀ r m, dK w raw (H (S2795.Wire.wireHMsg (widen r) m)) = T (ofR r, m) := by
-    intro r m; rw [show H _ = _ from fiber r m]; exact dec_fib _ hf ht r m
-  have other : ∀ q, hMsgFrameM q = none → H q = g' q := fun _ h => mergeH_other _ _ _ h
-  have j := (lock (pm := pm) tp digest fiber other (prog adv w) 0 Q ShrincsGolf.LIFETIME ⟨[], [], []⟩ emptyCore PkJ.J.empty).1
-  obtain ⟨hflag, hsum⟩ := checks_priced_R1 w pm raw fib tp digest fiber other (B w raw)
-    (prog adv w) 0 Q ShrincsGolf.LIFETIME ⟨[], [], []⟩ emptyCore (fun _ hc => nomatch hc) PkJ.J.empty
-  dsimp only at hsum
-  rw [guessSumR1, zero_add] at hsum
-  refine add_le_add (S2795.Security.Proj.ind_mono ?_) hsum.le
-  rintro (hb | hw)
-  · exact .inl ((hflag hb).resolve_left (empty w raw))
-  · right
-    change detBadH covL (erunY _ _ T g' (A tp) Q ShrincsGolf.LIFETIME emptyCore).1
-    rw [erunY_fst]
-    have eq := player_eq_empty w raw fib tp (checkFlag w raw (B w raw)) (priceR1 w) g' (prog adv w)
-    exact (show PkJ.J w pm raw T _ _ from j).win hw |> (fun h => eq ▸ h)
+/-- At most one first guess is counted. Checks are newest first. -/
+def first (E : Plant → Check → Prop) (x : Plant × CtrTab × DetSt) :=
+  ¬ billed x.1 x.2.1 x.2.2.checks ∧ ¬ regularChecks x.1 x.2.2.checks ∧
+  ∃ later ch earlier, x.2.2.checks = later ++ ch :: earlier ∧
+    ¬ guessChecks x.1 earlier ∧ J3.Guess x.1 ch ∧ E x.1 ch
 
+theorem oldest (w : Plant) (xs : List Check) (h : guessChecks w xs) :
+    ∃ later ch earlier, xs = later ++ ch :: earlier ∧ ¬ guessChecks w earlier ∧ J3.Guess w ch := by
+  induction xs with
+  | nil => simp [guessChecks] at h
+  | cons a xs ih =>
+    by_cases ha : guessChecks w xs
+    · obtain ⟨l,c,t,rfl,h1,h2⟩ := ih ha
+      exact ⟨a::l,c,t,rfl,h1,h2⟩
+    obtain ⟨ch,hc,hg⟩ := h
+    rcases List.mem_cons.mp hc with rfl | hc
+    · exact ⟨[],ch,xs,rfl,ha,hg⟩
+    · exact (ha ⟨ch,hc,hg⟩).elim
 
-/-- Priced `blind_average` for `detGameY`, swapping `tableDraw D` and `tapes`. -/
-theorem blind_average_Y_R1 (B : CheckEvent) (adv : Adversary Sizes69)
-    (Q N : ℕ) (D : Finset Query) (F : CCore × Bool × ℝ≥0∞ → ℝ≥0∞) :
-    (expectedValue (penv D adv) fun e =>
-        expectedValue (detGameY e.P e.g (pricedPlayerR1 B adv e.w e.raw e.fib e.tp) Q ShrincsGolf.LIFETIME) F) =
-      mean adv N fun w raw z => expectedValue (tableDraw D) fun t =>
-        expectedValue (runY (decPrm (dK w raw)) (extend D ∅ t) (pricedPlayerR1 B adv w raw z.fib z.tp) Q ShrincsGolf.LIFETIME (initSt z.base z.early))
-          (fun p => F (p.1.core, p.2)) := by
-  unfold penv mean
-  simp only [expectedValue_bind, expectedValue_pure, PEnv.P]
-  congr 1; funext w; congr 1; funext raw
-  have law (g : Hash) (A : Player) := ev_congr_S (detGameY_eq_blind (decPrm (dK w raw)) g A Q ShrincsGolf.LIFETIME N) F
-  rw [ev_swap (tapes adv w raw N) (tableDraw D)]
-  congr 1; funext t
-  unfold tapes
-  simp only [expectedValue_bind, expectedValue_pure, law]
+theorem first_split (x : Plant × CtrTab × DetSt)
+    (h : guessChecks x.1 x.2.2.checks ∧ ¬ billed x.1 x.2.1 x.2.2.checks) :
+    regularChecks x.1 x.2.2.checks ∨ (first bothHidden x ∨ first unpublished x) ∨ first seedTail x := by
+  by_cases hr : regularChecks x.1 x.2.2.checks
+  · exact .inl hr
+  obtain ⟨l,c,t,he,hn,hg⟩ := oldest _ _ h.1
+  have exc : exceptional x.1 c := by
+    by_contra hexc
+    exact hr ⟨c,by rw [he]; simp,hg,fun _ => hexc⟩
+  rcases exc with h1|h2|h3
+  · exact .inr (.inl (.inl ⟨h.2,hr,l,c,t,he,hn,hg,h1⟩))
+  · exact .inr (.inl (.inr ⟨h.2,hr,l,c,t,he,hn,hg,h2⟩))
+  · exact .inr (.inr ⟨h.2,hr,l,c,t,he,hn,hg,h3⟩)
 
+/-- The extra tail budget allows the caller to reuse its tier and early
+exceptions. A product probe can precede the first unpublished guess.
+Bound their union so that the probe is charged exactly once. -/
+structure Replay (ans : Opening) (adv : Adversary Sizes69) (Q : ℕ) (tail : ℝ≥0∞) : Prop where
+  joint : Pr[fun r => first bothHidden r ∨ first unpublished r | expWith ans Q adv] ≤
+    Q * ofQ pairs + Q * ofQ top
+  seeds : Pr[first seedTail | expWith ans Q adv] ≤ ofQ reject + ofQ disclosure + tail
 
-/-- The old fixed-plant weighted step remains valid at the smaller price. -/
-theorem repWeight_step_R1 (w : Plant) (raw : CtrTab) {h : ℝ≥0∞}
-    (hh : h ≠ ⊤) (hc : cE ≤ PkE.nS + h) (st : DetSt) (q : Query)
-    (hmsg : hMsgFrameM q = none) (hmemo : memo st q = none)
-    (sv : ℝ≥0∞) (hsv : sv ≤ 1) :
-    priceR1 w st q + sv * (repWeight w raw st.checks * (1 - h)) ≤
-      PkE.nS + sv * expectedValue ($ᵗ BitVec 256) (fun y =>
-        if checkFlag w raw (outOrRepChecks w raw) st q y then 0
-        else repWeight w raw (st.record (wordsOf w.sr raw) q y).checks) :=
-  (add_le_add (baseGuessR1_le_baseGuess w st.checks st.sd q) le_rfl).trans
-    (repOnly_step w raw hh hc st q hmsg hmemo sv hsv)
+end Extra
 
+section
+variable {ans : Opening} {adv : Adversary Sizes69} {Q : ℕ} {tail : ℝ≥0∞}
+variable (view : R1.ViewLaws ans) (guesses : GuessLaws) (replay : Extra.Replay ans adv Q tail)
+
+include view guesses replay
+
+theorem guessChecks_le_split_R1 :
+    Pr[fun x => guessChecks x.1 x.2.2.checks ∧ ¬ billed x.1 x.2.1 x.2.2.checks | expWith ans Q adv] ≤
+      expectedValue (expWith ans Q adv) (fun x => guessSumR1 x.1 x.2.2.checks) +
+      expectedValue (expWith ans Q adv) (fun x =>
+        (x.2.2.checks.map fun ch => J4.halfBadCharge ch.1).sum) + (Extra.charge Q + tail) := by
+  have hr := R1.regularChecks_le_bill view guesses adv Q
+  simp only [R1.bill,expectedValue_add,expectedValue_mul_const] at hr
+  have h := hr.trans (add_le_add le_rfl (mul_le_mul' (exp_length ans adv Q) le_rfl))
+  refine (probEvent_mono (fun x _ hx => Extra.first_split x hx)).trans ?_
+  refine (probEvent_or_le _ _ _).trans ((add_le_add h
+    ((probEvent_or_le _ _ _).trans (add_le_add replay.joint replay.seeds))).trans ?_)
+  unfold Extra.charge
+  exact le_of_eq (by ac_rfl)
+
+theorem additive_strikes_R1 :
+    Pr[fun x => (Struck x.1 x.2.1 x.2.2 ∨ RootHit x.1 x.2.2.checks) ∨
+      Red.SynHit x.1 x.2.2.checks | expWith ans Q adv] ≤
+      expectedValue (expWith ans Q adv) (fun x =>
+        (x.2.2.checks.map fun ch => cE + cE * surcharge ch.1).sum) + (Extra.charge Q + tail) :=
+  strikes_le ans adv Q _ (guessChecks_le_split_R1 view guesses replay)
+
+end
 end ShrincsGolfCandidate.J8

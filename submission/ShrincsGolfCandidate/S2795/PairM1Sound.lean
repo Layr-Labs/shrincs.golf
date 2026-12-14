@@ -1,3 +1,5 @@
+import Mathlib.Data.Nat.Cast.Order.Field
+import Mathlib.Tactic.LinearCombination
 import ShrincsGolfCandidate.S2795.PairM1Step
 import ShrincsGolfCandidate.S2795.PairM1Prog
 import ShrincsGolfCandidate.S2795.PairM2Sound

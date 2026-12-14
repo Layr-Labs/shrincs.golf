@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.Machine.VerifyTopRun
 import ShrincsGolfCandidate.Match.Machine.PathSlots
+import ShrincsGolfCandidate.Match.Machine.DataBoot
 
 /-! # The verify program, from its start to `bgs_verify` -/
 
@@ -289,27 +290,51 @@ theorem parsed_eq (msg : Message) (p : ParsedSig) : verifyParsedM pk msg p = hQu
     generalize padOK = pad, ftsVerifyM = fts, layersM = layers, pkUnpackSum pk = pkSum
     as_aux_lemma => rfl
 
-/-- The whole program from any state matching `verify_init`. -/
+/-- The whole program from any state matching `verify_boot_init`. -/
 theorem run_from_state_of_bgs (BG : BgsVerifySpec) (UN : UnpackSpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) (sig : Sig) (s : MachineState)
-    (h1 : s.pc = 0x1000#64) (h2 : s.getReg .x2 = BitVec.ofNat 64 VF_R0) (h3 : PkInMem s pk) (h4 : MsgInMem s msg)
-    (h5 : readBuffer s 80 S_BYTES = sig) (h6 : VfTabsAt s) (h7 : ∀ a : Word, 2856 ≤ a.toNat → a.toNat < VF_R0 → s.getMem a = 0) :
-    Sim s (verifyIdeal pk msg sig) 245479 242478 Done := by
+    (h1 : s.pc = 0x1000#64) (h2 : s.getReg .x2 = 0xfffe00#64) (h3 : PkInMem s pk) (h4 : MsgInMem s msg)
+    (h5 : readBuffer s 80 S_BYTES = sig) (h6 : BootAt s) (h7 : ∀ a : Word, 2856 ≤ a.toNat → a.toNat < 0xfffe00 → s.getMem a = 0) :
+    Sim s (verifyIdeal pk msg sig) 258658 255657 Done := by
   have hst0 : Steps verifyImage s 1 1 (v0.res.toState s) := blk v0 (by decide) s h1 trivial
-  refine Sim.steps hst0 1 le_rfl le_rfl (n := 245478) (K := 242477) ?_
-  have hu1 : (v0.res.toState s).pc = VF_PC_unpack_sig := rfl
-  have hux1 : (v0.res.toState s).getReg .x1 = PV 1 := rfl
-  have hux2 : (v0.res.toState s).getReg .x2 = s.getReg .x2 := rfl
-  have hm : ∀ a, (v0.res.toState s).getMem a = s.getMem a := fun _ => rfl
-  generalize v0.res.toState s = u at hu1 hux1 hux2 hm ⊢
-  have hf : Fr pk s := ⟨h2, h6.2.2.2.2, h3,
-    ⟨fun i hi => (h6.1 i hi).trans (r0_words i hi),
-     fun i hi => (h6.2.1 i hi).trans (r1_words i hi),
-     fun i hi => (h6.2.2.1 i hi).trans (r14_words i hi),
-     fun i hi => (h6.2.2.2.1 i hi).trans (mt_words i hi)⟩⟩
-  have fu : Fr pk u := hf.same hux2 hm
-  have h4u : MsgInMem u msg := msg_keep h4 fun a _ => hm a
-  have h5u : readBuffer u 80 S_BYTES = sig := (raw_keep (s := s) (t := u) fun a _ => hm a).trans h5
-  have h7u : ∀ a : Word, 2856 ≤ a.toNat → a.toNat < VF_R0 → u.getMem a = 0 := fun a ha ha' => (hm a).trans (h7 a ha ha')
+  set s0 := v0.res.toState s
+  have hbootC : CodeAt verifyImage VF_PC_boot MtExpand.fullBootWords := by
+    have h := CodeAt.sub codeAt_VF_boot 0 63 (by decide)
+    rw [verify_boot_code] at h; exact h
+  obtain ⟨s1, hst1, hpc1, hs1_3, _, htabs1, hmem1, hreg1⟩ := MtExpand.run_boot hbootC s0 rfl h2 h6
+  have hexitC : CodeAt verifyImage 0x2cd0#64 bootExitWords := by
+    have h := CodeAt.sub codeAt_VF_boot 63 2 (by decide)
+    rw [verify_boot_code] at h
+    have he : ((MtExpand.fullBootWords ++ bootExitWords).drop 63).take 2 = bootExitWords := by decide +kernel
+    have hp : VF_PC_boot + 252#64 = 0x2cd0#64 := by decide
+    rw [he, hp] at h
+    exact h
+  have hst2 : Steps verifyImage s1 2 2 (symBootExit.res.toState s1) := symRun_sound symBootExit hexitC s1 hpc1 trivial
+  refine Sim.steps ((hst0.trans hst1).trans hst2) 13180 le_rfl le_rfl (n := 245478) (K := 242477) ?_
+  set u := symBootExit.res.toState s1
+  have hu1 : u.pc = VF_PC_unpack_sig := rfl
+  have hux1 : u.getReg .x1 = PV 1 := hreg1 .x1 (by decide)
+  have hux2 : u.getReg .x2 = BitVec.ofNat 64 VF_R0 := by
+    show s1.getReg .x3 + 0x5f0#64 = _
+    rw [hs1_3]; decide
+  have hm_u : ∀ a, u.getMem a = s1.getMem a := fun _ => rfl
+  have hm_low : ∀ a : Word, a.toNat < VF_R0 → u.getMem a = s.getMem a := fun a ha =>
+    (hm_u a).trans (hmem1 a (.inl (by unfold VF_R0 at ha; exact ha)))
+  have h3u : PkInMem u pk := pk_keep h3 fun a ⟨r, hr, h1', h2'⟩ => hm_low a (by
+    simp only [ioR, List.mem_singleton] at hr; subst hr; unfold VF_R0; omega)
+  have h4u : MsgInMem u msg := msg_keep h4 fun a ⟨r, hr, h1', h2'⟩ => hm_low a (by
+    simp only [ioR, List.mem_singleton] at hr; subst hr; unfold VF_R0; omega)
+  have h5u : readBuffer u 80 S_BYTES = sig := (raw_keep (s := s) (t := u) fun a ⟨r, hr, h1', h2'⟩ => hm_low a (by
+    simp only [rawR, List.mem_singleton] at hr; subst hr; unfold VF_R0; omega)).trans h5
+  have h7u : ∀ a : Word, 2856 ≤ a.toNat → a.toNat < VF_R0 → u.getMem a = 0 := fun a ha ha' =>
+    (hm_low a ha').trans (h7 a ha (by unfold VF_R0 at ha'; omega))
+  have htabsU : VfTabsAt u := ⟨fun i hi => (hm_u _).trans (htabs1.1 i hi), fun i hi => (hm_u _).trans (htabs1.2.1 i hi),
+    fun i hi => (hm_u _).trans (htabs1.2.2.1 i hi), fun i hi => (hm_u _).trans (htabs1.2.2.2.1 i hi),
+    fun i hi => (hm_u _).trans (htabs1.2.2.2.2 i hi)⟩
+  have fu : Fr pk u := ⟨hux2, htabsU.2.2.2.2, h3u,
+    ⟨fun i hi => (htabsU.1 i hi).trans (r0_words i hi),
+     fun i hi => (htabsU.2.1 i hi).trans (r1_words i hi),
+     fun i hi => (htabsU.2.2.1 i hi).trans (r14_words i hi),
+     fun i hi => (htabsU.2.2.2.1 i hi).trans (mt_words i hi)⟩⟩
   obtain ⟨t, k, c, hk, hc, hst, ⟨g1, g2, g3⟩, g4⟩ := UN u sig hu1 fu.ro h5u (fu.ok (by decide)) fu.hi
   rw [fu.stk] at g3
   refine Sim.steps hst 58000 hk hc (n := 187478) (K := 184477) ?_
@@ -333,8 +358,8 @@ theorem run_from_state_of_bgs (BG : BgsVerifySpec) (UN : UnpackSpec) (HT : HtSpe
       (zero_keep (s := u) (z 0x28000 (by decide) (by decide)) (eqOn g3 (by decide)))
 
 /-- The whole program. -/
-theorem all_run_of_bgs (BG : BgsVerifySpec) (UN : UnpackSpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (verifyIdeal pk msg sig) 245479 242478 Done := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := verify_init msg pk sig
+theorem all_run_of_bgs (BG : BgsVerifySpec) (UN : UnpackSpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (verifyIdeal pk msg sig) 258658 255657 Done := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := verify_boot_init msg pk sig
   exact run_from_state_of_bgs BG UN HT PS msg sig _ h1 h2 h3 h4 h5 h6 h7
 
 end ShrincsGolfCandidate.S2769.Machine.VerifyTopP
@@ -351,8 +376,8 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 
 set_option maxRecDepth 8000
 
-/-- Cycles besides the compressions: `unpack_sig`, `bgs_verify`, two tables, `ht_verify`, `path_slots`, and 1,500 for the digest routines and the main program. -/
-abbrev VF_OWN : Nat := 58000 + 30000 + 42000 + 110000 + 1700 + 1500
+/-- Cycles besides the compressions: `unpack_sig`, `bgs_verify`, two tables, `ht_verify`, `path_slots`, 1,500 main/digest, and 13,180 compressed boot. -/
+abbrev VF_OWN : Nat := 58000 + 30000 + 42000 + 110000 + 1700 + 1500 + 13180
 theorem vf_sum : ORACLE_QUERY_RISCV_CYCLES * VERIFY_COMPS + VF_OWN ≤ 551000 := by decide
 
 theorem verify_sim_of_bgs (BG : VerifyTopP.BgsVerifySpec) (UN : UnpackSpec) (HT : HtSpec) (msg : Message) (pk : PublicKey) (sig : Sig) : ExecSim

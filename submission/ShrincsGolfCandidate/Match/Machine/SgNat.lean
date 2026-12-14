@@ -116,7 +116,7 @@ theorem fieldAt_nat : FieldAt emuSignImage NAT_PC_mulmod :=
    rfl,
    saveTen_eq_CODE ▸ codeAt_NAT_saveTen,
    eNine_eq_CODE ▸ (by simpa only [show NAT_PC_eNine = 0x216c#64 from rfl] using codeAt_NAT_eNine),
-   seedInit_eq_CODE ▸ (by simpa only [show (0x2784#64 : Word) + BitVec.ofNat 64 (4 * 39) = 0x2820#64 from by decide] using codeAt_NAT_bbo.piece 39 12 (by decide)),
+   seedInit_eq_CODE ▸ (by simpa only [show (0x2780#64 : Word) + BitVec.ofNat 64 (4 * 39) = 0x281c#64 from by decide] using codeAt_NAT_bbo.piece 39 12 (by decide)),
    by simpa only [show NAT_PC_mulmod + FIELD_poly_at = NAT_PC_poly_at from by decide] using codeAt_NAT_poly_at⟩
 
 end ShrincsGolfCandidate.S2769.Machine.SgNat

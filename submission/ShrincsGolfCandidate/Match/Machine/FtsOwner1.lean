@@ -213,12 +213,12 @@ variable {s t : MachineState}
 /-! ### Code blocks -/
 
 /-- Address of instruction `i`. -/
-abbrev pcO (i : Nat) : BitVec 64 := 0x2784#64 + BitVec.ofNat 64 (4 * i)
+abbrev pcO (i : Nat) : BitVec 64 := 0x2780#64 + BitVec.ofNat 64 (4 * i)
 
 macro "bbo_block " n:ident i:num k:num : command =>
   `(shrincs_block $n := symRun { noAlias := true } ((NAT_CODE_bbo.drop $i).take $k) (pcO $i) 40)
 
-theorem blk {cfg : Config} {f i k : Nat} {r : Result} (hr : symRun cfg ((NAT_CODE_bbo.drop i).take k) (pcO i) f = some r) (hk : i + k ≤ 184)
+theorem blk {cfg : Config} {f i k : Nat} {r : Result} (hr : symRun cfg ((NAT_CODE_bbo.drop i).take k) (pcO i) f = some r) (hk : i + k ≤ 183)
     (hpc : s.pc = pcO i) (ho : r.obligs s) : Steps emuSignImage s r.steps r.cycles (r.toState s) :=
   symRun_sound hr (CodeAt.sub codeAt_NAT_bbo i k hk) s hpc ho
 
@@ -786,14 +786,14 @@ theorem nodes_run {o : Own} (ok : o.Ok) {d : Nat} {ends : List Node} (hpc : s.pc
   · rintro t as ⟨hl, h1, _, h3, h4⟩
     exact ⟨hl, by simpa using h1, h3, h4⟩
 
-shrincs_block glTest := symRun {} ((NAT_CODE_glDispatch.drop 0).take 3) 0x28c4#64 40
-shrincs_block glRead := symRun {} ((NAT_CODE_glRead.drop 0).take 2) 0x28d0#64 40
+shrincs_block glTest := symRun {} ((NAT_CODE_glDispatch.drop 0).take 3) 0x28c0#64 40
+shrincs_block glRead := symRun {} ((NAT_CODE_glRead.drop 0).take 2) 0x28cc#64 40
 shrincs_block glLoads := symRun {} NAT_CODE_glLoads 0x1e88#64 40
 
 theorem gl_dispatch {r bc x : Nat} (hpc : s.pc = pcO 80) (hr : r < 14)
     (h8 : s.getReg .x8 = BitVec.ofNat 64 r) (h23 : s.getReg .x23 = BitVec.ofNat 64 bc)
     (h24 : s.getReg .x27 = BitVec.ofNat 64 x) :
-    ∃ t, Steps emuSignImage s 3 3 t ∧ t.pc = (if 2 ≤ r then 0x28d0#64 else pcO 85) ∧
+    ∃ t, Steps emuSignImage s 3 3 t ∧ t.pc = (if 2 ≤ r then 0x28cc#64 else pcO 85) ∧
       t.getReg .x5 = BitVec.ofNat 64 (bc + x) ∧ (r < 2 → t.getReg .x6 = 1#64) ∧ Fr callerClob [] s t := by
   have st := symRun_sound glTest (CodeAt.sub codeAt_NAT_glDispatch 0 3 (by decide)) s hpc trivial
   refine ⟨_, st, ?_, ?_, ?_, frR rfl rfl _⟩

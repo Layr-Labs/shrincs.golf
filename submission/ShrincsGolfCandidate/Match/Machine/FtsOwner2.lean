@@ -660,10 +660,10 @@ theorem off_inj {F a b : Nat} (hF : F + 144 ≤ 2 ^ 63) (ha : a < 144) (hb : b <
   rw [ofNat_inj (by omega) (by omega)]; omega
 
 bbo_block eSP 9 2
-shrincs_block ePush := symRun {} NAT_CODE_saveTen 0x277c#64 40
+shrincs_block ePush := symRun {} NAT_CODE_saveTen 0x2778#64 40
 bbo_block eA 11 8
 bbo_block eB 19 12
-bbo_block eC 179 5
+bbo_block eC 179 4
 shrincs_block eCall := symRun {} (NAT_CODE_ownerPop.take 1) 0x18e0#64 40
 shrincs_block eNine := symRun {} NAT_CODE_eNine 0x216c#64 40
 shrincs_block eD := symRun {} (NAT_CODE_ownerPop.drop 1) 0x18e4#64 40
@@ -750,7 +750,7 @@ theorem eB_run {F r ow pos : Nat} (hpc : s.pc = pcO 19) (hF8 : F % 8 = 0) (hF0 :
 theorem end_run {u : MachineState} {F dst : Nat} {nd : Node} (hpc : u.pc = pcO 179) (hF8 : F % 8 = 0) (hF1 : F + 144 ≤ 0x1000000) (hF0 : 0x200000 ≤ F)
     (h2 : u.getReg .x2 = BitVec.ofNat 64 F) (h29 : u.getReg .x29 = BitVec.ofNat 64 dst)
     (hd8 : dst % 8 = 0) (hd : dst + 24 ≤ 0x200000) (hn : NodeRegs u .x12 .x13 .x14 nd) (hs : Saved s F u) :
-    ∃ t, Steps emuSignImage u 22 22 t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x2 = BitVec.ofNat 64 (F + 144) ∧ t.getReg .x3 = u.getReg .x3 ∧
+    ∃ t, Steps emuSignImage u 21 21 t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x2 = BitVec.ofNat 64 (F + 144) ∧ t.getReg .x3 = u.getReg .x3 ∧
       t.getReg .x4 = u.getReg .x4 ∧ (∀ q ∈ savedL, t.getReg q.2 = s.getReg q.2) ∧ Nd t dst nd ∧ MemEqOutside [(dst, dst + 24)] u t := by
   have hm := store3 (s := u) (t := eC.res.toState u) (a := dst) (nd := nd) (fun _ => rfl) (by omega)
     (by ev [h29]; simp) (by ev [h29, bv_ofNat_add]) (by ev [h29, bv_ofNat_add])
@@ -993,11 +993,11 @@ theorem owner_run {o : Own} {mg : List (List Node)} (row : RowAt s o.r mg) (ok :
   obtain ⟨d, hd⟩ : ∃ d, roundL o.r = d + 1 := ⟨roundL o.r - 1, by omega⟩
   have hcost := cost_all o.r h1
   unfold ftsOwnerM
-  refine (Run.steps s1 le_rfl (Run.steps s2 le_rfl (Run.bind leaves (K' := climbK o.r (roundL o.r) + 22) (B' := climbB o.r (roundL o.r)) fun t3 lv h3 => ?_))).mono (by omega) hcost.2 fun _ _ h => h
+  refine (Run.steps s1 le_rfl (Run.steps s2 le_rfl (Run.bind leaves (K' := climbK o.r (roundL o.r) + 21) (B' := climbB o.r (roundL o.r)) fun t3 lv h3 => ?_))).mono (by omega) hcost.2 fun _ _ h => h
   have hcl := climb_run ok d (lv.map Prod.fst) t3 (by omega) h3.pc h3.ctx (by rw [← hd]; exact h3.x22) (by rw [h3.x23]; congr 1; omega)
     (by rw [← hd]; intro j hj; simp only [getD_fst]; exact h3.arr j hj)
   rw [← hd] at hcl
-  refine Run.bind hcl (K' := 22) (B' := 0) fun t4 x h4 => ?_
+  refine Run.bind hcl (K' := 21) (B' := 0) fun t4 x h4 => ?_
   have hslot : ∀ d < roundL o.r, 0x2020 ≤ o.slot d ∧ o.slot d + 32 ≤ 0x2600 := fun d hd => by have := (ok.slot_le hd).2.2; refine ⟨?_, this⟩; unfold Own.slot slotA; omega
   have hs0 := hslot 0 (by omega)
   have sl : slotA 0 = 0x2000 := rfl

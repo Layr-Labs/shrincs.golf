@@ -46,15 +46,15 @@ theorem keepOut {s t : MachineState} {b : BitVec 256} {ptr : Word} (hm : MemEqOu
   exact h.w2
   exact h.w3
 
-shrincs_block save1 := symRun {} (scut 31 4) 0x2b48#64 40
-shrincs_block save2 := symRun {} (scut 35 7) 0x2b58#64 40
+shrincs_block save1 := symRun {} (scut 31 4) 0x2b3c#64 40
+shrincs_block save2 := symRun {} (scut 35 7) 0x2b4c#64 40
 
 theorem synRun {pa pb : Word} (lowA : pa.toNat < 0x100000) (lowB : pb.toNat < 0x100000)
     (okA : Readable pa) (okB : Readable pb) {s : MachineState} {a b : BitVec 256} {j : Nat} (hj : j < 3)
-    (pc : s.pc = 0x2b48#64) (sp : s.getReg .x2 = e.sp)
+    (pc : s.pc = 0x2b3c#64) (sp : s.getReg .x2 = e.sp)
     (h10 : s.getReg .x10 = pa) (h11 : s.getReg .x11 = pb)
     (h12 : s.getReg .x12 = BitVec.ofNat 64 j) (ma : Raw s pa a) (mb : Raw s pb b) :
-    ∃ t, Steps emuSignImage s (87 + (28 + (if j = 1 then 15 else 14) + 26)) (123 + (28 + (if j = 1 then 21 else 20) + 29)) t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
+    ∃ t, Steps emuSignImage s (87 + (28 + (if j = 1 then 15 else 13) + 26)) (123 + (28 + (if j = 1 then 21 else 19) + 29)) t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       RegsPreserved work s t ∧ MemEqOutside (scratch e) s t ∧
       NodeRegs t .x10 .x11 .x12 (smSyn (smA j) a b) := by
   have st := sblk 31 4 save1 rfl (by decide) s pc (by
@@ -76,11 +76,11 @@ theorem synRun {pa pb : Word} (lowA : pa.toNat < 0x100000) (lowB : pb.toNat < 0x
   have us : u.getMem (e.sp + 8#64) = s.getReg .x1 ∧ u.getMem (e.sp + 16#64) = pb ∧
       u.getMem (e.sp + 24#64) = BitVec.ofNat 64 j := by
     simp [hu, Result.toState_getMem, save1.res, memEval, Addr.eval, E.eval, sp, h11, h12, BitVec.add_right_inj]
-  have up : u.pc = 0x2acc#64 := rfl
-  have u1 : u.getReg .x1 = 0x2b58#64 := rfl
+  have up : u.pc = 0x2ac0#64 := rfl
+  have u1 : u.getReg .x1 = 0x2b4c#64 := rfl
   have u10 : u.getReg .x10 = pa := h10
   clear_value u
-  obtain ⟨v, st1, vp, vr, vm, vx, vy⟩ := redRun up u10 okA ua
+  obtain ⟨v, st1, vp, vr, vm, vx, vy, -⟩ := redRun up u10 okA ua
   rw [u1] at vp
   have v2 := (vr .x2 (by decide)).trans ((ur _ (by decide)).trans sp)
   have v16 := (vm _).trans us.2.1
@@ -102,8 +102,8 @@ theorem synRun {pa pb : Word} (lowA : pa.toNat < 0x100000) (lowB : pb.toNat < 0x
     exact stackNe hz 48 (by decide) (by decide)
     exact stackNe hz 40 (by decide) (by decide)
     exact stackNe hz 32 (by decide) (by decide)
-  have wp : w.pc = 0x2acc#64 := rfl
-  have w1 : w.getReg .x1 = 0x2b74#64 := rfl
+  have wp : w.pc = 0x2ac0#64 := rfl
+  have w1 : w.getReg .x1 = 0x2b68#64 := rfl
   have w10 : w.getReg .x10 = pb := by
     simp only [hw, Result.toState_getReg, save2.res, RegFile.get, E.eval, BinOp.eval, v2, v16]
   have ws : w.getMem (e.sp + 8#64) = s.getReg .x1 ∧ Saved e w a j := by
@@ -114,13 +114,13 @@ theorem synRun {pa pb : Word} (lowA : pa.toNat < 0x100000) (lowB : pb.toNat < 0x
         ← vx, ← vy, abc, xyz]
   clear_value w
   have sw := (um.trans (memAll vm)).trans wm
-  obtain ⟨x, st3, xp, xr, xm, xx, xy⟩ := redRun wp w10 okB (keepOut sw lowB mb)
+  obtain ⟨x, st3, xp, xr, xm, xx, xy, x7⟩ := redRun wp w10 okB (keepOut sw lowB mb)
   rw [w1] at xp
   have x2 := (xr .x2 (by decide)).trans ((wr _ (by decide)).trans v2)
   have xs : Saved e x a j := by
     obtain ⟨i,l,m,h,q,r⟩ := ws.2
     exact ⟨(xm _).trans i, (xm _).trans l, (xm _).trans m, (xm _).trans h, (xm _).trans q, (xm _).trans r⟩
-  obtain ⟨t, st4, tp, tr, tm, tn⟩ := accumRun hj (xp.trans rfl) x2 xs xx xy
+  obtain ⟨t, st4, tp, tr, tm, tn⟩ := accumRun hj (xp.trans rfl) x2 xs xx xy x7
   have join : ∀ {i k l}, RegsPreserved work i k → RegsPreserved work k l → RegsPreserved work i l :=
     fun a b => a.trans b (by decide) (by decide)
   exact ⟨t, (((st.trans st1).trans st2).trans st3).trans st4, by rw [tp, xm, ws.1],
@@ -176,11 +176,11 @@ shrincs_block queryGo := symRun {} (gcut 2 3) 0x21e0#64 40
 searchHelper sharedPair 331 7
 shrincs_block queryHi := symRun {} (gcut 5 3) 0x21ec#64 40
 shrincs_block queryMid := symRun {} (ccut28 68 6) 0x20e8#64 40
-shrincs_block queryB := symRun {} (tcut 0 6) 0x2aa8#64 40
+shrincs_block queryB := symRun {} (tcut 0 6) 0x2a9c#64 40
 
 theorem queryArgs {p : Node × Node} (i : InputAt s pos r src t p)
     (pc : s.pc = 0x21e0#64) (hj : j < 8) (x24 : s.getReg .x24 = W j) :
-    ∃ u, Steps emuSignImage s 25 25 u ∧ u.pc = NAT_PC_hash_merge_m ∧ u.getReg .x1 = 0x2ac0#64 ∧
+    ∃ u, Steps emuSignImage s 25 25 u ∧ u.pc = NAT_PC_hash_merge_m ∧ u.getReg .x1 = 0x2ab4#64 ∧
       u.getReg .x10 = packHdr0 0 KIND_BGS_LEAF r (t%8) 0 0 0 ∧
       u.getReg .x11 = W (bgsWord1 pos 0 (smOwner t j)) ∧ NodeRegs u .x12 .x13 .x14 p.1 ∧
       NodeRegs u .x15 .x16 .x17 p.2 ∧ Fr callerClob [] s u := by
@@ -232,7 +232,7 @@ theorem queryArgs {p : Node × Node} (i : InputAt s pos r src t p)
 
 theorem queryRun {p : Node × Node} (i : InputAt s pos r src t p)
     (pc : s.pc = 0x21e0#64) (hj : j < 8) (x24 : s.getReg .x24 = W j) :
-    Run s (ask pos r t p j) 45 1 fun u a => u.pc = 0x2ac0#64 ∧ Raw u ADDR_HOUT a ∧
+    Run s (ask pos r t p j) 45 1 fun u a => u.pc = 0x2ab4#64 ∧ Raw u ADDR_HOUT a ∧
       u.getReg .x12 = ADDR_HOUT ∧ Fr callerClob [hbR] s u := by
   obtain ⟨u,st,up,u1,h10,h11,l,h,f⟩ := queryArgs i pc hj x24
   refine Run.steps st le_rfl (K := 20) ?_
@@ -242,8 +242,8 @@ theorem queryRun {p : Node × Node} (i : InputAt s pos r src t p)
   exact ⟨⟨by rw [vp,u1]; rfl, ⟨w0,w1,w2,w3⟩, x12, (f.weaken (fun _ h => h) (by simp [FtsOwn.Sub])).trans
     ⟨vr.mono (by decide),vm⟩⟩, by decide, le_rfl⟩
 
-shrincs_block copyExit := symRun {} ((NAT_CODE_maskCopy.drop 11).take 1) 0x2bc4#64 40
-shrincs_block copyB := symRun { noAlias := true } (NAT_CODE_maskCopy.take 11) 0x2b98#64 40
+shrincs_block copyExit := symRun {} ((NAT_CODE_maskCopy.drop 11).take 1) 0x2bb8#64 40
+shrincs_block copyB := symRun { noAlias := true } (NAT_CODE_maskCopy.take 11) 0x2b8c#64 40
 
 theorem rawFrame {a : BitVec 256} {rs : List (Nat × Nat)} {z : Nat}
     (h : Raw s (W z) a) (hm : MemEqOutside rs s u) (hz : z + 32 ≤ 2^64)
@@ -252,7 +252,7 @@ theorem rawFrame {a : BitVec 256} {rs : List (Nat × Nat)} {z : Nat}
   constructor <;> simp only [W, bv_ofNat_add] at * <;>
     rw [mem_nat hm (by omega) (fun q hq => by have := hf q hq; omega)] <;> assumption
 
-theorem copyRun {a : BitVec 256} (pc : s.pc = 0x2b98#64) (hj : j < 8)
+theorem copyRun {a : BitVec 256} (pc : s.pc = 0x2b8c#64) (hj : j < 8)
     (x24 : s.getReg .x24 = W j) (x27 : s.getReg .x27 = W 0xd0000)
     (x12 : s.getReg .x12 = ADDR_HOUT) (h : Raw s ADDR_HOUT a) :
     ∃ u, Steps emuSignImage s 46 64 u ∧ u.pc = 0x2044#64 ∧ NodeRegs u .x10 .x11 .x12 (mergeNodeOf a) ∧
@@ -279,8 +279,8 @@ theorem copyRun {a : BitVec 256} (pc : s.pc = 0x2b98#64) (hj : j < 8)
   have saved : Raw u (W (temp j)) a := by
     constructor <;> simp [hu,Result.toState_getMem,copyB.res,memEval,Addr.eval,E.eval,BinOp.eval,
       x12,ad,h.w0,h.w1,h.w2,h.w3,BitVec.add_right_inj]
-  have up : u.pc = 0x2adc#64 := rfl
-  have u1 : u.getReg .x1 = 0x2bc4#64 := rfl
+  have up : u.pc = 0x2ad0#64 := rfl
+  have u1 : u.getReg .x1 = 0x2bb8#64 := rfl
   have u10 : u.getReg .x10 = wordAt a 0 := by ev [hu,copyB.res,x12,BitVec.add_zero,h.w0]
   have u11 : u.getReg .x11 = wordAt a 64 := by ev [hu,copyB.res,x12,h.w1]
   have u6 : u.getReg .x6 = wordAt a 128 := by ev [hu,copyB.res,x12,h.w2]
@@ -315,14 +315,14 @@ open FtsOwn
 open FtsVerP (Raw Readable abc work toNode resRegs resMem memAll flag)
 variable {s u v : MachineState} {r pos src t j : Nat} {e : Frame}
 
-shrincs_block chooseB := symRun {} (tcut 6 1) 0x2ac0#64 40
-shrincs_block chainB := symRun {} (tcut 7 2) 0x2ac4#64 40
+shrincs_block chooseB := symRun {} (tcut 6 1) 0x2ab4#64 40
+shrincs_block chainB := symRun {} (tcut 7 2) 0x2ab8#64 40
 shrincs_block chainJump := symRun {} (ccut28 26 1) 0x2040#64 40
 shrincs_block storeB := symRun {} (ccut28 27 8) 0x2044#64 40
 
 def laneNode (b : Bool) (a : BitVec 256) := if b then mergeNodeOf a else chainNodeOf a
 
-theorem reduceRun {b : Bool} {a : BitVec 256} (pc : s.pc = 0x2ac0#64) (hj : j < 8)
+theorem reduceRun {b : Bool} {a : BitVec 256} (pc : s.pc = 0x2ab4#64) (hj : j < 8)
     (x24 : s.getReg .x24 = W j) (x26 : s.getReg .x26 = flag b) (x27 : s.getReg .x27 = W 0xd0000)
     (x12 : s.getReg .x12 = ADDR_HOUT) (h : Raw s ADDR_HOUT a) :
     ∃ u k c, k ≤ c ∧ c ≤ 65 ∧ Steps emuSignImage s k c u ∧ u.pc = 0x2044#64 ∧
@@ -330,7 +330,7 @@ theorem reduceRun {b : Bool} {a : BitVec 256} (pc : s.pc = 0x2ac0#64) (hj : j < 
       Fr callerClob [(temp j,temp j + 32)] s u := by
   have st := tblk 6 1 chooseB rfl (by decide) s pc trivial
   have f : Fr callerClob [(temp j,temp j + 32)] s (chooseB.res.toState s) := frR rfl rfl _
-  have p : (chooseB.res.toState s).pc = if b then 0x2b98#64 else 0x2ac4#64 := by
+  have p : (chooseB.res.toState s).pc = if b then 0x2b8c#64 else 0x2ab8#64 := by
     ev [chooseB.res,x26]; cases b <;> rfl
   cases b
   · have st' := tblk 7 2 chainB rfl (by decide) _ p trivial
@@ -507,7 +507,7 @@ abbrev fillPC (j : Nat) := W (if j = 0 then 0x21a0 else if j = 1 then 0x21bc els
 abbrev retPC (j : Nat) := W (if j = 0 then 0x21b0 else if j = 1 then 0x21cc else 0x1d68 + 28*(j-2))
 
 theorem prepRun (hj : j < 3) (pc : s.pc = fillPC j) (x27 : s.getReg .x27 = W 0xd0000) :
-    ∃ u, Steps emuSignImage s 4 4 u ∧ u.pc = 0x2b48#64 ∧ u.getReg .x1 = retPC j ∧
+    ∃ u, Steps emuSignImage s 4 4 u ∧ u.pc = 0x2b3c#64 ∧ u.getReg .x1 = retPC j ∧
       u.getReg .x10 = W (temp (smFst j)) ∧ u.getReg .x11 = W (temp (smSnd j)) ∧
       u.getReg .x12 = W j ∧ Fr callerClob [] s u := by
   rcases (show j = 0 ∨ j = 1 ∨ j = 2 by omega) with rfl | rfl | rfl
@@ -565,7 +565,7 @@ theorem readable (j : Nat) (hj : j < 8) : Readable (W (temp j)) := by
   refine ⟨?_,?_,?_,?_⟩ <;> exact av8 (by omega) (by omega)
 
 theorem fillStep {h : Nat → BitVec 256} (ht : t < 512) (hj : j < 3) (f : Fill e t h j s) :
-    ∃ u, Steps emuSignImage s (4 + (87 + (28 + (if j = 1 then 15 else 14) + 26)) + (if j = 1 then 4 else 3)) (4 + (123 + (28 + (if j = 1 then 21 else 20) + 29)) + (if j = 1 then 4 else 3)) u ∧ Fill e t h (j+1) u ∧ Fr callerClob (fillR e t) s u := by
+    ∃ u, Steps emuSignImage s (4 + (87 + (28 + (if j = 1 then 15 else 13) + 26)) + (if j = 1 then 4 else 3)) (4 + (123 + (28 + (if j = 1 then 21 else 19) + 29)) + (if j = 1 then 4 else 3)) u ∧ Fill e t h (j+1) u ∧ Fr callerClob (fillR e t) s u := by
   obtain ⟨u,su,pu,u1,u10,u11,u12,fu⟩ := prepRun hj f.pc f.x27
   obtain ⟨al,ah,bl,bh,_⟩ := smFst_snd j
   have low : ∀ k < 8, (W (temp k)).toNat < 0x100000 := by
@@ -599,7 +599,7 @@ theorem fillStep {h : Nat → BitVec 256} (ht : t < 512) (hj : j < 3) (f : Fill 
         (by simp [slot]; omega)
 
 theorem fillRun {h : Nat → BitVec 256} (ht : t < 512) (f : Fill e t h 0 s) :
-    ∃ u, Steps emuSignImage s 488 623 u ∧ u.pc = 0x1d74#64 ∧
+    ∃ u, Steps emuSignImage s 486 621 u ∧ u.pc = 0x1d74#64 ∧
       (∀ j < 8, Nd u (slot t j) (smValue h j)) ∧ Fr callerClob (fillR e t) s u := by
   obtain ⟨u,su,hu,fu⟩ := fillStep ht (by decide) f
   obtain ⟨v,sv,hv,fv⟩ := fillStep ht (by decide) hu
@@ -710,8 +710,8 @@ theorem groupRun {p : Node × Node} (hlo : 2 ≤ r) (i : InputAt s pos r src t p
     rw [h] at u26
     have hbatch := batch (b := true) (j := 3) 5 iu rfl pu u24 u26
     unfold ask at hbatch
-    refine Run.mono (P := GroupOut e t s) (K := 5*118 + 625) (B := 5+0) ?_ (by decide) (by decide) (fun _ _ h => h)
-    refine Run.bind hbatch (K' := 625) (B' := 0) ?_
+    refine Run.mono (P := GroupOut e t s) (K := 5*118 + 623) (B := 5+0) ?_ (by decide) (by decide) (fun _ _ h => h)
+    refine Run.bind hbatch (K' := 623) (B' := 0) ?_
     rintro v as ⟨pv,fv,_,arr⟩
     have sw := cblk28 35 1 skipB rfl (by decide) v pv trivial
     let dest := skipB.res.toState v
@@ -781,12 +781,12 @@ open FtsOwn
 open FtsVerP (Raw Readable abc work toNode resRegs resMem memAll flag)
 variable {s u v : MachineState} {r pos src t j : Nat} {e : Frame}
 
-shrincs_block nextC := symRun {} ((NAT_CODE_groupEnd.drop 0).take 2) 0x2a64#64 40
+shrincs_block nextC := symRun {} ((NAT_CODE_groupEnd.drop 0).take 2) 0x2a5c#64 40
 shrincs_block nextB := symRun {} (rcut 8 2) 0x1d74#64 40
 
 abbrev loopC := Reg.x20 :: Reg.x25 :: gc
 def loopR (e : Frame) := hbR :: (0xd0000,0xd0100) :: (0xb0000,0xd0000) :: scratch e
-def loopPC (i : Nat) : Word := if i < 512 then 0x1fe4#64 else 0x2a6c#64
+def loopPC (i : Nat) : Word := if i < 512 then 0x1fe4#64 else 0x2a64#64
 
 theorem nextRun (ht : t < 512) (pc : s.pc = 0x1d74#64)
     (x20 : s.getReg .x20 = W t) (x21 : s.getReg .x21 = W 512) (x25 : s.getReg .x25 = W (base t)) :
@@ -874,7 +874,7 @@ variable {s u v : MachineState} {r pos src t j : Nat} {e : Frame}
 shrincs_block testB := symRun {} (ccut28 74 4) 0x2100#64 40
 shrincs_block downB := symRun {} (ccut28 78 2) 0x2110#64 40
 shrincs_block saveB := symRun {} ((NAT_CODE_ms_search.drop 3).take 7) 0x1384#64 40
-shrincs_block exitB := symRun {} ((NAT_CODE_groupEnd.drop 2).take 7) 0x2a6c#64 40
+shrincs_block exitB := symRun {} ((NAT_CODE_groupEnd.drop 2).take 6) 0x2a64#64 40
 
 def passR (s : MachineState) := [hbR,(0xb0000,0xd0100),stk s 144]
 abbrev passC := Reg.x20 :: callerClob
@@ -923,11 +923,11 @@ theorem enterRun (pc : s.pc = 0x2110#64) (sp : StackOK s 144) (hi : (s.getReg .x
 theorem exitRun {mg : List (List Node)} (h : Loop e u 512 mg v) (sp : u.getReg .x2 = e.sp)
     (he : e.sp.toNat + 96 = (s.getReg .x2).toNat) (save : SavedRegs e s u)
     (f : Fr enterC [stk s 144] s u) :
-    ∃ w, Steps emuSignImage v 7 7 w ∧ w.pc = 0x2a94#64 ∧ w.getReg .x20 = 0#64 ∧
+    ∃ w, Steps emuSignImage v 6 6 w ∧ w.pc = 0x2a88#64 ∧
       Fr passC (passR s) s w ∧ RowAt w r mg := by
   have v2 := (h.fr.1 _ (by decide)).trans sp
   have lo := e.lo
-  have sv := symRun_sound exitB (CodeAt.sub codeAt_NAT_groupEnd 2 7 (by decide)) v h.pc (by
+  have sv := symRun_sound exitB (CodeAt.sub codeAt_NAT_groupEnd 2 6 (by decide)) v h.pc (by
     ev [exitB.res,v2]
     exact ⟨e.slotOk (k := 88) (by decide) (by decide),e.slotOk (k := 80) (by decide) (by decide),
       e.slotOk (k := 72) (by decide) (by decide),e.slotOk (k := 0) (by decide) (by decide)⟩)
@@ -948,7 +948,7 @@ theorem exitRun {mg : List (List Node)} (h : Loop e u 512 mg v) (sp : u.getReg .
     rw [BitVec.toNat_add, show (96#64).toNat = 96 from rfl,he,Nat.mod_eq_of_lt (s.getReg .x2).isLt]
   let w := exitB.res.toState v
   have rw' : RegsPreserved [.x2,.x20,.x24,.x25,.x26,.x27] v w := resRegs rfl v
-  refine ⟨_,sv,rfl,rfl,⟨?_,?_⟩,?_⟩
+  refine ⟨_,sv,rfl,⟨?_,?_⟩,?_⟩
   · intro x hx
     by_cases h' : x ∈ [Reg.x2,.x24,.x25,.x26,.x27]
     · simp only [List.mem_cons,List.not_mem_nil,or_false] at h'
@@ -993,7 +993,7 @@ variable {s u v : MachineState} {r pos src t j : Nat} {e : Frame}
 def passK (r : Nat) := if 2 ≤ r ∧ r < 14 then 633916 else 5
 def passB (r : Nat) := if 2 ≤ r ∧ r < 14 then 4096 else 0
 def PassOut (s : MachineState) (r : Nat) (u : MachineState) (mg : List (List Node)) :=
-  u.pc = 0x2a94#64 ∧ u.getReg .x20 = 0#64 ∧ Fr passC (passR s) s u ∧ RowAt u r mg
+  u.pc = 0x2a88#64 ∧ Fr passC (passR s) s u ∧ RowAt u r mg
 
 attribute [local irreducible] seqM FtsOwn.Run
 
@@ -1008,7 +1008,7 @@ theorem mergePass {tops : List (Node × Node)} {gd : GoodDigest} (hr : r < 15)
   have st := cblk28 74 4 testB rfl (by decide) s pc trivial
   let v := testB.res.toState s
   have fv : Fr passC (passR s) s v := frR rfl rfl _
-  have pv : v.pc = if 2 ≤ r ∧ r < 14 then 0x2110#64 else 0x2a94#64 := by
+  have pv : v.pc = if 2 ≤ r ∧ r < 14 then 0x2110#64 else 0x2a88#64 := by
     ev [v,testB.res,x22]
     clear * - hr; revert r; decide +kernel
   unfold ftsMergeRowM passK passB
@@ -1029,15 +1029,15 @@ theorem mergePass {tops : List (Node × Node)} {gd : GoodDigest} (hr : r < 15)
     have lp := loopRun hm.1 hp hm.2 hs hl tu pu u2 ((fu.1 _ (by decide)).trans x8)
       (show u.getReg .x20 = 0#64 from fu.1 _ (by decide)) ((fu.1 _ (by decide)).trans x21)
       ((fu.1 _ (by decide)).trans x22) u25 u27 ((mem _ (by simp [stk]; omega)).trans posW)
-    refine Run.mono (K := 13 + (512*1238 + 7)) (B := 512*8) (P := PassOut s r)
-      (Run.steps (st.trans su) (by decide) (K := 512*1238+7) (Run.andThen (c := 7) lp ?_))
+    refine Run.mono (K := 13 + (512*1238 + 6)) (B := 512*8) (P := PassOut s r)
+      (Run.steps (st.trans su) (by decide) (K := 512*1238+6) (Run.andThen (c := 6) lp ?_))
       (by decide) (by decide) (fun _ _ h => h)
     rintro z mg ⟨_,hz⟩
-    obtain ⟨w,sw,pw,w20,fw,row⟩ := exitRun (r := r) hz u2 he sv fu
-    exact ⟨w,7,le_rfl,sw,pw,w20,fv.trans fw,row⟩
+    obtain ⟨w,sw,pw,fw,row⟩ := exitRun (r := r) hz u2 he sv fu
+    exact ⟨w,6,le_rfl,sw,pw,fv.trans fw,row⟩
   · refine Run.mono (K := 4) (B := 0) (P := PassOut s r) ?_ (by decide) (by decide) (fun _ _ h => h)
     exact Run.steps st (by decide) (K := 0)
-      (Run.ret ⟨pv,rfl,fv,fun l h => (hm ⟨l,h⟩).elim⟩)
+      (Run.ret ⟨pv,fv,fun l h => (hm ⟨l,h⟩).elim⟩)
 
 end ShrincsGolfCandidate.S2769.Machine.SgRow
 

@@ -600,7 +600,7 @@ private theorem passWrap_steps {h0 h_nat g : MachineState}
   · rw [h1_x2, h8, h1_m, hw_m]; exact hwa_m8
 
 private theorem passTail_steps {h_m : MachineState} {sp16 : Nat}
-    (hm_pc : h_m.pc = 0x2a94#64) (hm_x2 : h_m.getReg .x2 = BitVec.ofNat 64 sp16)
+    (hm_pc : h_m.pc = 0x2a88#64) (hm_x2 : h_m.getReg .x2 = BitVec.ofNat 64 sp16)
     (hm_x9 : h_m.getReg .x9 = SG_VM_REGS) (hal : sp16 % 8 = 0) (hhi : sp16 + 16 ≤ MEMORY_BYTES)
     (hm_s0 : h_m.getMem (h_m.getReg .x2) = 0xfce000#64)
     (hm_s8 : h_m.getMem (h_m.getReg .x2 + 8#64) = SG_PC_HANDLERS_BASE) :
@@ -700,7 +700,7 @@ theorem hyb_merge_pass : FtsSignP.PassSpecHyb := by
               RegsPreserved (callerClob ++ [.x20]) g g' ∧ MemEqOutside (FtsSignP.passRHyb g) g g' ∧
               RowAt g' r mg ∧ Cost ((ExecCost.mk ke ke 0 0).add (((ExecCost.mk 8 8 0 0).add c_m).add (ExecCost.mk 8 8 0 0))) (SgRow.passK r + 73) (SgRow.passB r))
           ?_)) (by omega) fun _ _ _ h _ => by rcases h with ⟨c_m, hq, _, hc_eq⟩; rw [hc_eq]; exact hq
-      rintro h_m mg c ⟨⟨hm_pc, _, hfr, hrow⟩, hm_cyc, hm_bl⟩ _
+      rintro h_m mg c ⟨⟨hm_pc, hfr, hrow⟩, hm_cyc, hm_bl⟩ _
       have hmb : MEMORY_BYTES = 2 ^ 24 := rfl
       have hm_x2 : h_m.getReg .x2 = h1.getReg .x2 := hfr.1 .x2 (by decide)
       have hm_x9 : h_m.getReg .x9 = SG_VM_REGS := (hfr.1 .x9 (by decide)).trans h1_x9

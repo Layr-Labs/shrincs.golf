@@ -40,7 +40,7 @@ theorem Context.atSlot (h : Context F lf i) (hk : k < 7) :
 
 structure Ready (F lf i : Nat) (s : MachineState) (es : List Node) (k j : Nat)
     (xs : List Node) (t : MachineState) (x : Node) : Prop where
-  hp : t.pc = pc 14
+  hp : t.pc = pc 13
   sp : t.getReg .x2 = W F
   ra : t.getMem (W (F+104)) &&& ~~~1#64 = SG_PC_ht_leaf + 0x118#64
   hdr : t.getMem (W (F+112)) = headWord lf i
@@ -57,7 +57,7 @@ structure Ready (F lf i : Nat) (s : MachineState) (es : List Node) (k j : Nat)
 variable {j n : Nat} {xs es : List Node} {x : Node}
 theorem writeSlot (h : Context F lf i) (hk : k < 7) (hj : j ≤ 42)
     (I : Ready F lf i s es k j xs u x) :
-    ∃ t, Steps signImage u 5 5 t ∧ t.pc = (if j = 42 then pc 31 else pc 19) ∧
+    ∃ t, Steps signImage u 5 5 t ∧ t.pc = (if j = 42 then pc 30 else pc 18) ∧
       t.getReg .x5 = 42#64 ∧ Fr [.x5] [(addr lf i k,addr lf i k + 24)] u t ∧
       ∀ m < k+1, Nd t (addr lf i m) ((xs ++ [x]).getD m 0) := by
   obtain ⟨hi,al,_,_⟩ := h.atSlot hk
@@ -74,10 +74,10 @@ theorem writeSlot (h : Context F lf i) (hk : k < 7) (hj : j ≤ 42)
     exact nd.frame g.2 (by omega) (by simp)
 
 theorem prepare {a : Nat} (h : Context F lf i) (hj : j < 42) (hn : n = min 8 (42-j))
-    (p : u.pc = pc 19) (sp : u.getReg .x2 = W F) (z : u.getReg .x5 = 42#64)
+    (p : u.pc = pc 18) (sp : u.getReg .x2 = W F) (z : u.getReg .x5 = 42#64)
     (pos : u.getReg .x19 = W a) (ht : u.getReg .x25 = W j)
     (hdr : u.getMem (W (F+112)) = headWord lf i) (nd : NodeRegs u .x10 .x11 .x12 x) :
-    ∃ t d, d ≤ 10 ∧ Steps signImage u d d t ∧ t.pc = pc 29 ∧ t.getReg .x19 = W (a+32) ∧
+    ∃ t d, d ≤ 10 ∧ Steps signImage u d d t ∧ t.pc = pc 28 ∧ t.getReg .x19 = W (a+32) ∧
       t.getReg .x25 = W (j+n) ∧ ChainArgs t 3 0 lf i j n x ∧ Fr cl [] u t := by
   subst n
   obtain ⟨v,b,q,v13,v14,v15,v16,v17,f⟩ := loadRun hj h.hi h.align p sp z ht
@@ -117,12 +117,12 @@ theorem cycle {r a b : Nat} (h : Context F lf i) (hk : k < 6) (hj : j < 42) (hn 
       (f.1 _ (by decide)).trans I.nd.2.1,(f.1 _ (by decide)).trans I.nd.2.2⟩
   have P := (I.pre.keep (by decide) (f.1 _ (by decide)) f.2 (by simp; omega)).keep
     (by decide) (g.1 _ (by decide)) g.2 (by simp)
-  have entry := TreeT.directEntry SparseAt.calls.2.2.1 w pw 0
-  have run := TreeT.chainCall (off := 0x1080#64) treeAt_SG w entry 3 0 lf i j n x es rt
+  have entry := TreeT.directEntry SparseAt.calls.2.1 w pw 0
+  have run := TreeT.chainCall (off := 0x1074#64) treeAt_SG w entry 3 0 lf i j n x es rt
     (by decide) h.ch (by change _ ≤ 42; omega) P args.node args.hdr args.tree args.st args.n args.z
   have hab : a ≤ b := by rcases rt with q|q|q <;> omega
   have step : Run w (TreeT.runM 3 0 lf i es j n x) (r+b*n) n (fun t res =>
-      t.pc = pc 30 ∧ NodeRegs t .x10 .x11 .x12 res ∧ Fr callerClob scratch w t ∧
+      t.pc = pc 29 ∧ NodeRegs t .x10 .x11 .x12 res ∧ Fr callerClob scratch w t ∧
       (foldA 3 ≤ i → PairBlk t 3 0 es)) := by
     refine SimRun.conseq run (by have := Nat.mul_le_mul_right n hab; omega) ?_
     rintro t res c ⟨pt,nd,fr,mem,pair,cost⟩ _

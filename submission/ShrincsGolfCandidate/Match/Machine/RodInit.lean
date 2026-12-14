@@ -33,7 +33,7 @@ def records (off : Nat) : List Word → SymMem
 def kseed : SymState :=
   ⟨RegFile.init.set .x2 (.c 0xffff00#64), records 0xffff00 kgStream, []⟩
 
-shrincs_block ktrace := walk CODE_kg_rodec 0x1c1c#64 510 0 kseed
+shrincs_block ktrace := walk CODE_kg_rodec 0x1bf4#64 510 0 kseed
 
 
 private theorem records_eq (s : MachineState) (off : Nat) (ws : List Word) (h : DataAt s off ws ws.length) :
@@ -55,8 +55,8 @@ private theorem records_eq (s : MachineState) (off : Nat) (ws : List Word) (h : 
     · subst addr; exact a.symm
     · rfl
 
-private theorem entry_eq (s : MachineState) (p : s.pc = 0x1c1c#64) (r : s.getReg .x2 = 0xffff00#64)
-    (data : DataAt s 0xffff00 kgStream 32) : kseed.toState s 0x1c1c#64 = s := by
+private theorem entry_eq (s : MachineState) (p : s.pc = 0x1bf4#64) (r : s.getReg .x2 = 0xffff00#64)
+    (data : DataAt s 0xffff00 kgStream 32) : kseed.toState s 0x1bf4#64 = s := by
   apply MachineState.ext' <;> try rfl
   · funext k; cases k <;> first | rfl | exact r.symm
   · exact records_eq s 0xffff00 kgStream data
@@ -66,7 +66,7 @@ private theorem memory : ktrace.res.st.mem = outputs 0xfffd00 kroWords := by shr
 private theorem rangeK : fixedRange 0xfffd00 0x1000000 (outputs 0xfffd00 kroWords) = true := by decide +kernel
 private theorem matchK : ∀ i < 96, readOut (outputs 0xfffd00 kroWords) (BitVec.ofNat 64 (0xfffd00 + 8*i)) = some (kroWords.getD i 0) := by decide +kernel
 
-theorem key_unpack (s : MachineState) (p : s.pc = 0x1c1c#64) (r : s.getReg .x2 = 0xffff00#64)
+theorem key_unpack (s : MachineState) (p : s.pc = 0x1bf4#64) (r : s.getReg .x2 = 0xffff00#64)
     (data : DataAt s 0xffff00 kgStream 32) :
     ∃ t, Steps keygenImage s 2056 2056 t ∧ t.pc = 0x1004#64 ∧ t.getReg .x2 = 0xfffd00#64 ∧
       t.getReg .x15 = 0xfffd00#64 ∧ Frames s t 0xfffd00 0x1000000 ∧ DataAt t 0xfffd00 kroWords 96 := by

@@ -15,7 +15,7 @@ open ShrincsGolfCandidate.S2795.Machine.Base
 
 set_option maxRecDepth 8000
 
-variable {image : Image} {b : Word} {patch : BitVec 32}
+variable {image : Image} {b : Word} {patch : Bool}
 
 theorem evO (x y : Word) : BinOp.or.eval x y = x ||| y := rfl
 theorem evLr (x y : Word) : BinOp.sll.eval x y = x <<< (y.toNat % 64) := rfl
@@ -28,26 +28,18 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
 namespace Row
 
-theorem batchCapHop (hc : SrShared image b) : Hop image b 412 22 := by hopProof hc 16 412
-theorem childMaskHop (hc : SrShared image b) : Hop image b 414 54 := by hopProof hc 18 414
-theorem ub6Hop (hc : SrShared image b) : Hop image b 416 79 := by hopProof hc 20 416
-theorem ub15Hop (hc : SrShared image b) : Hop image b 417 91 := by hopProof hc 21 417
-theorem childUbHop (hc : SrShared image b) : Hop image b 419 115 := by hopProof hc 23 419
-
 theorem childCall (hc : BatchAt image b patch) {i e j : Nat} {T : Tab} (hT : TabOK T)
     (hi : 1 ≤ i) (hj : i < T.tip0) (he : e < 2)
-    {w : BitVec 32} {d : BitVec 21} (hw : (batchCode patch)[j]? = some w)
-    (hd : decodeInstruction w = some (.base (.JAL .x1 d)))
-    (ea : ad b j + signExtend21 d = ad b 419) {s : MachineState} (hp : s.pc = ad b j)
+    (call : CallsTo (batchCode patch) b j .x1 (ad (helperBase b 115) 115)) {s : MachineState} (hp : s.pc = ad b j)
     (hm : Ok (s.getReg .x9 + 120#64)) (w7 : s.getMem (s.getReg .x9 + 120#64) = T.w (2*i+e).log2 7)
     (x8 : s.getReg .x8 = BitVec.ofNat 64 i) (x20 : s.getReg .x20 = BitVec.ofNat 64 T.tip0)
     (x28 : s.getReg .x28 = BitVec.ofNat 64 (2*i+e))
     (x5 : s.getReg .x5 = BitVec.ofNat 64 (2*i+e) <<< ((T.w (2*i+e).log2 5).toNat % 64)) :
     ∃ t, Path image b 13 (j+1) [.x1,.x5,.x6,.x28] s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
       t.getReg .x5 + t.getReg .x6 = BitVec.ofNat 64 (T.ub (2*i+e)) := by
-  obtain ⟨u,h,pc,ra,g,m⟩ := enter hc.search hw hd (Or.inl rfl) (childUbHop hc.toSrShared) ea s hp
+  obtain ⟨u,h,pc,ra,g,m⟩ := enter hc.search (Or.inl rfl) call s hp
   obtain ⟨t,z,pt,l,n,v⟩ := childUb hc.last u pc (by rwa [g _ (by decide)])
-  refine ⟨t, ⟨seq (n := 2) ⟨2,2,le_rfl,le_rfl,h⟩ z, by rw [pt, ra, adEven hc.search], g.trans l (by decide) (by decide)⟩,
+  refine ⟨t, ⟨seq (n := 2) ⟨1,1,by decide,by decide,h⟩ z, by rw [pt, ra, adEven hc.search], g.trans l (by decide) (by decide)⟩,
     fun a => (n a).trans (m a), ?_⟩
   have hh := hT.tip0.2
   have hM : MEMORY_BYTES = 2^24 := rfl
@@ -118,8 +110,7 @@ theorem u218 (hc : BatchAt image b patch) {T : Tab} (hT : TabOK T) {i : Nat} (hi
     (w3 : s.getMem (s.getReg .x9 + 88#64) = T.w (2*i).log2 3) :
     ∃ t, Row.Path image b 14 219 [.x1,.x31] s t ∧ t.getReg .x31 = T.mask (2*i) ∧
       ∀ a, t.getMem a = s.getMem a := by
-  obtain ⟨t,h,m,v⟩ := Row.loadCall (i := 218) hc.search rfl rfl (Row.childMaskHop hc.toSrShared)
-    (by unfold ad; rw [BitVec.add_assoc]; rfl) (Row.childMask hc.fix) hpc h0
+  obtain ⟨t,h,m,v⟩ := Row.loadCall (i := 218) hc.search (by sr_call_batch hc) (Row.childMask hc.fix) hpc h0
   have hM : MEMORY_BYTES = 2^24 := rfl
   have ht := hT.tip0.2
   rw [x20, x8, tn (by omega), tn (by omega), show s.getMem (s.getReg .x9 + BitVec.ofNat 64 88) = _ from w3] at v
@@ -179,8 +170,7 @@ theorem u234 (hc : BatchAt image b patch) {T : Tab} (hT : TabOK T) {i : Nat} (hi
   have hM : MEMORY_BYTES = 2^24 := rfl
   have ht := hT.tip0.2
   have h₂ := hi.2
-  obtain ⟨u,h,m,v⟩ := Row.loadCall (i := 234) hc.search rfl rfl (Row.batchCapHop hc.toSrShared)
-    (by unfold ad; rw [BitVec.add_assoc]; rfl) (Row.cap5 hc.fix) hpc hm
+  obtain ⟨u,h,m,v⟩ := Row.loadCall (i := 234) hc.search (by sr_call_batch hc) (Row.cap5 hc.fix) hpc hm
   rw [env.s4, atN.1, tn (by omega), tn (by omega), show s.getMem (s.getReg .x9 + BitVec.ofNat 64 16) = _ from w] at v
   obtain ⟨t,k,n⟩ := u235raw hc.search u h.pc
   rw [h.keep .x26, v.trans (hT.cap _ hi).1] at k
@@ -256,8 +246,7 @@ theorem u263 (hc : BatchAt image b patch) {T : Tab} (hT : TabOK T) {i : Nat} (hi
   have hM : MEMORY_BYTES = 2^24 := rfl
   have ht := hT.tip0.2
   have h₂ := hi.2
-  obtain ⟨u,h,m,v⟩ := Row.loadCall (i := 263) hc.search rfl rfl (Row.batchCapHop hc.toSrShared)
-    (by unfold ad; rw [BitVec.add_assoc]; rfl) (Row.cap5 hc.fix) hpc hm
+  obtain ⟨u,h,m,v⟩ := Row.loadCall (i := 263) hc.search (by sr_call_batch hc) (Row.cap5 hc.fix) hpc hm
   rw [env.s4, atN.1, tn (by omega), tn (by omega), show s.getMem (s.getReg .x9 + BitVec.ofNat 64 16) = _ from w] at v
   obtain ⟨t,k,n⟩ := u264raw hc.search u h.pc
   rw [h.keep .x26, v.trans (hT.cap _ hi).1] at k
@@ -424,8 +413,7 @@ theorem u140 (hc : BatchAt image b patch) {T : Tab} (hT : TabOK T) {i : Nat} (hi
   have hM : MEMORY_BYTES = 2^24 := rfl
   have ht := hT.tip0.2
   have h₂ := hi.2
-  obtain ⟨u,h,m,v⟩ := Row.loadCall (i := 140) hc.search rfl rfl (Row.batchCapHop hc.toSrShared)
-    (by unfold ad; rw [BitVec.add_assoc]; rfl) (Row.cap5 hc.fix) hpc hm
+  obtain ⟨u,h,m,v⟩ := Row.loadCall (i := 140) hc.search (by sr_call_batch hc) (Row.cap5 hc.fix) hpc hm
   rw [env.s4, atN.1, tn (by omega), tn (by omega), show s.getMem (s.getReg .x9 + BitVec.ofNat 64 16) = _ from w] at v
   obtain ⟨t,k,n⟩ := u141raw hc.search u h.pc
   rw [h.keep .x25, v.trans (hT.cap _ hi).1] at k
@@ -524,7 +512,7 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S27
 
 set_option maxRecDepth 8000
 
-variable {image : Image} {b : Word} {patch : BitVec 32} {T : Tab}
+variable {image : Image} {b : Word} {patch : Bool} {T : Tab}
 
 theorem outB {rs : List (Nat × Nat)} {s t : MachineState} (h : MemEqOutside rs s t) {a : Nat} (ha : a < MEMORY_BYTES) (hr : ∀ r ∈ rs, a < r.1 ∨ r.2 ≤ a) :
     t.getMem (BitVec.ofNat 64 a) = s.getMem (BitVec.ofNat 64 a) := h _ fun r hm => by rw [tn ha.le]; exact hr r hm
@@ -596,7 +584,7 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S27
 
 set_option maxRecDepth 8000
 
-variable {image : Image} {b : Word} {patch : BitVec 32} {T : Tab} {c : Ctx}
+variable {image : Image} {b : Word} {patch : Bool} {T : Tab} {c : Ctx}
 
 /-- Register contract shared by the tree-3 calls into the lazy walker. -/
 def batchHashRegs : List Reg := [.x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17]
@@ -829,7 +817,7 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S27
 
 set_option maxRecDepth 8000
 
-variable {image : Image} {b : Word} {patch : BitVec 32} {T : Tab} {c : Ctx}
+variable {image : Image} {b : Word} {patch : Bool} {T : Tab} {c : Ctx}
 
 section
 variable {i rd : Nat} {s0 s t : MachineState} {es : List PEnt} {out : List Nat}
@@ -992,7 +980,7 @@ theorem yS (joinHash : JoinHashAt image b T 53) (plain : Signer.Plain c) (small 
       obtain ⟨s9, r9, g12, m9⟩ := u252 hc.search s8 p8 (by rw [a128']; exact ok (by omega) (by omega))
       rw [a128', far8 _ (by omega) (by omega) (by omega), m7, v128] at g12
       have U9 := U8.nop hT hi ho (fun r hr => r9.regs r (by revert r; decide)) m9
-      obtain ⟨sA, rA, pA, raA, kA, mA⟩ := callB hc 253 420 _ _ rfl rfl (by decide) s9 r9.pc
+      obtain ⟨sA, rA, pA, raA, kA, mA⟩ := callB hc 253 410 _ _ rfl rfl (by decide) s9 r9.pc
       have UA := U9.nop hT hi ho (fun r hr => kA r (by revert r; decide)) mA
       obtain ⟨sB, rB, atB, -, nB, pB, kB, oB⟩ := shared_append_spec hc.toSrShared hT sA i rd es ⟨merkleNodeOf a, x0, y, 0⟩ pA UA.env hi UA.at_ UA.node rm
         (by rw [kA _ (by decide), r9.keep _, h10]) (by rw [kA _ (by decide), r9.keep _, h11]) (merkle_hiBit_zero (inMerkle_merkleNodeOf a))
@@ -1050,7 +1038,7 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S27
 
 set_option maxRecDepth 8000
 
-variable {image : Image} {b : Word} {patch : BitVec 32} {T : Tab} {c : Ctx}
+variable {image : Image} {b : Word} {patch : Bool} {T : Tab} {c : Ctx}
 
 /-- Ranges that `m2_full` to `m2_lists` writes at node `i`. -/
 abbrev XR (T : Tab) (i : Nat) : List (Nat × Nat) :=
@@ -1112,8 +1100,8 @@ theorem u200 (hc : BatchAt image b patch) (hT : TabOK T) {i : Nat} (hi : 1 ≤ i
   obtain ⟨u,h,v28,v5,v26,m⟩ := u200raw hc.search s hp a5
   rw [hA.1, shl1] at v28 v5
   rw [show s.getMem (s.getReg .x9 + 104#64) = _ from w5] at v5
-  obtain ⟨v,k,n,addr⟩ := Row.childCall (j := 204) hc hT hi hj (e := 0) (by decide) rfl rfl
-    (by unfold ad; rw [BitVec.add_assoc]; rfl) h.pc (by rw [h.keep .x9]; exact a7)
+  obtain ⟨v,k,n,addr⟩ := Row.childCall (j := 204) hc hT hi hj (e := 0) (by decide)
+    (by sr_call_batch hc) h.pc (by rw [h.keep .x9]; exact a7)
     (by rw [m, h.keep .x9]; exact w7) ((h.keep _).trans hA.1) ((h.keep _).trans env.s4) v28 v5
   obtain ⟨t,z,v27,o⟩ := u205raw hc.search v k.pc (by rw [addr]; exact hm)
   rw [addr, n, m] at v27
@@ -1133,8 +1121,8 @@ theorem u219 (hc : BatchAt image b patch) (hT : TabOK T) {i : Nat} (hi : 1 ≤ i
   obtain ⟨u,h,v28,v5,v30,m⟩ := u219raw hc.search s hp a5 hx
   rw [x5, or_one i (by omega)] at v28 v5
   rw [show s.getMem (s.getReg .x9 + 104#64) = _ from w5] at v5
-  obtain ⟨v,k,n,addr⟩ := Row.childCall (j := 225) hc hT hi hj (e := 1) (by decide) rfl rfl
-    (by unfold ad; rw [BitVec.add_assoc]; rfl) h.pc (by rw [h.keep .x9]; exact a7)
+  obtain ⟨v,k,n,addr⟩ := Row.childCall (j := 225) hc hT hi hj (e := 1) (by decide)
+    (by sr_call_batch hc) h.pc (by rw [h.keep .x9]; exact a7)
     (by rw [m, h.keep .x9]; exact w7) ((h.keep _).trans hA.1) ((h.keep _).trans env.s4) v28 v5
   obtain ⟨t,z,a,o⟩ := u226raw hc.search v k.pc (by rw [addr,k.keep .x30,v30]; exact hm)
   rw [addr,k.keep .x30,v30,n,m] at a
@@ -1220,7 +1208,7 @@ theorem xS (joinHash : JoinHashAt image b T 53) (plain : Signer.Plain c) (small 
     obtain ⟨s2, r2, g14, m2⟩ := u210 hc.search s1 r1.pc
     have U2 := U1.nop hT hi ho (fun r hr => r2.regs r (by revert r; decide)) m2
     -- ms_mark
-    obtain ⟨s3, r3, p3, ra3, k3, m3⟩ := callB hc 211 467 _ _ rfl rfl (by decide) s2 r2.pc
+    obtain ⟨s3, r3, p3, ra3, k3, m3⟩ := callB hc 211 457 _ _ rfl rfl (by decide) s2 r2.pc
     have U3 := U2.nop hT hi ho (fun r hr => k3 r (by revert r; decide)) m3
     have v3 : s3.getReg .x27 = BitVec.ofNat 64 (x0 + 1) := by rw [k3 _ (by decide), r2.keep _, r1.keep _, r27]; rfl
     obtain ⟨s4, n4, c4, l4, l4', R4, W4, p4, k4, o4⟩ := mark_on hc hT (F := F) U3.env hi U3.at_.1 p3 hx x4 v3 (by rw [k3 _ (by decide), g14]) (ny := 6144) le_rfl (by omega) rmF
@@ -1308,7 +1296,7 @@ theorem xS (joinHash : JoinHashAt image b T 53) (plain : Signer.Plain c) (small 
     -- clear the marks
     obtain ⟨sD, rD, gD, mD⟩ := u261 hc.search sC pC
     have UD := UC.nop hT hi ho' (fun r hr => rD.regs r (by revert r; decide)) mD
-    obtain ⟨sE, rE, pE, raE, kE, mE⟩ := callB hc 262 467 _ _ rfl rfl (by decide) sD rD.pc
+    obtain ⟨sE, rE, pE, raE, kE, mE⟩ := callB hc 262 457 _ _ rfl rfl (by decide) sD rD.pc
     have UE := UD.nop hT hi ho' (fun r hr => kE r (by revert r; decide)) mE
     have vE : sE.getReg .x27 = BitVec.ofNat 64 (x0 + 1) := by rw [kE _ (by decide), rD.keep _, vC]
     obtain ⟨sG, nG, cG, lG, lG', RG, WG, pG, kG, oG⟩ := mark_off hc hT (F := F) UE.env hi UE.at_.1 pE hx x4 vE (by rw [kE _ (by decide), gD]) (ny := 6144) le_rfl (by omega) rmF

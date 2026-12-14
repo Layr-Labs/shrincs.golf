@@ -1,3 +1,4 @@
+-- Modified from Yukon 51500e80 for the memory-limited Lean build.
 import Mathlib.Data.Fintype.Pi
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Algebra.BigOperators.Fin
@@ -42,9 +43,55 @@ def words (r : Nat) : List (List Nat) := cwList (caps r) (roundE r)
 def digitsOf (r k : Nat) : List Nat := (words r).getD k []
 
 theorem words_length : ∀ r < 15, (words r).length = roundN r := by decide +kernel
-theorem words_nodup : ∀ r < 15, (words r).Nodup := by decide +kernel
+
+/-- Different choices of the first digit produce disjoint lists. Within
+each list, prefixing the same digit preserves the inductive invariant. -/
+private theorem cwNodup (cs : List Nat) (n : Nat) : (cwList cs n).Nodup := by
+  induction cs generalizing n with
+  | nil => simp only [cwList]; split <;> simp
+  | cons c cs ih =>
+    rw [cwList, List.nodup_flatMap]
+    constructor
+    · intro d _
+      exact (ih (n - d)).map (fun _ _ h => (List.cons.inj h).2)
+    · apply List.nodup_range.imp
+      intro a b hab xs ha hb
+      obtain ⟨ys, _, rfl⟩ := List.mem_map.mp ha
+      obtain ⟨zs, _, eq⟩ := List.mem_map.mp hb
+      exact hab (List.cons.inj eq).1.symm
+
+private theorem cwValid {cs : List Nat} {n : Nat} {xs : List Nat} (h : xs ∈ cwList cs n) :
+    xs.length = cs.length ∧ xs.sum = n ∧
+      ∀ d < xs.length, xs.getD d 0 ≤ cs.getD d 0 := by
+  induction cs generalizing n xs with
+  | nil =>
+    cases n with
+    | zero =>
+      simp [cwList] at h
+      subst xs
+      simp
+    | succ n => simp [cwList] at h
+  | cons c cs ih =>
+    rw [cwList] at h
+    obtain ⟨a, ha, hx⟩ := List.mem_flatMap.mp h
+    obtain ⟨ys, hy, rfl⟩ := List.mem_map.mp hx
+    have bound := List.mem_range.mp ha
+    obtain ⟨len, sum, cap'⟩ := ih hy
+    refine ⟨by simp [len], by rw [List.sum_cons, sum]; omega, ?_⟩
+    intro d hd
+    cases d with
+    | zero =>
+      change a ≤ c
+      omega
+    | succ d =>
+      rw [List.getD_cons_succ, List.getD_cons_succ]
+      exact cap' d (by simpa using hd)
+
+theorem words_nodup : ∀ r < 15, (words r).Nodup := fun r _ => cwNodup _ _
 theorem words_spec : ∀ r < 15, ∀ w ∈ words r, w.length = (caps r).length ∧ w.sum = roundE r ∧
-    ∀ d < w.length, w.getD d 0 ≤ cap r d := by decide +kernel
+    ∀ d < w.length, w.getD d 0 ≤ cap r d := by
+  intro r _ w h
+  exact cwValid (cs := caps r) (n := roundE r) h
 
 /-- Number of owners in round `r`. -/
 def nOwners (U r : Nat) : Nat := if r = 0 then U else if r = 1 then min (16 * U) 512 else 512

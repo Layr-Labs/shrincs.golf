@@ -2,6 +2,7 @@ import ShrincsGolfCandidate.Match.Machine.UFts
 import ShrincsGolfCandidate.Match.Machine.IfaceSign
 import ShrincsGolfCandidate.Match.SignFacts
 import ShrincsGolfCandidate.S2795.RedCircuitFts
+set_option Elab.async false
 
 /-! # Ranges and lengths of the selected openings under arbitrary hash answers -/
 

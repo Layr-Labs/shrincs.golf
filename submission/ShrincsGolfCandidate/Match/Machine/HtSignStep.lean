@@ -2,6 +2,7 @@ import ShrincsGolfCandidate.Match.Machine.HtSignTools
 import ShrincsGolfCandidate.Match.Machine.SgCache
 import ShrincsGolfCandidate.Match.Machine.IfaceSign
 import ShrincsGolfCandidate.Match.Machine.HtSignSearch
+set_option Elab.async false
 
 section E1HtSignOpen
 

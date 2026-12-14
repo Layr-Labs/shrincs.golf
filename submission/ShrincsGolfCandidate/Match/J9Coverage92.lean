@@ -1,4 +1,8 @@
+-- Modified from Yukon 51500e80 for the memory-limited Lean build.
 import ShrincsGolfCandidate.Match.CodeWCovFire
+
+-- Check the large numeric proofs one at a time to bound peak memory.
+set_option Elab.async false
 
 /-! Coverage at a window's own tape length. This is the cap-dependent part of
 CodeWCovLoad, Game, Value, Second and Fire, shared by all nine rows. The

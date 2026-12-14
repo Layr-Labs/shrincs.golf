@@ -33,7 +33,7 @@ theorem _root_.ShrincsGolfCandidate.S2769.Machine.DigestInMem.frame {s t : Machi
 theorem dim_of {s : MachineState} {gd : GoodDigest} (h : DigMem s gd) : DigestInMem s gd := ⟨h.pos, h.leaf, h.own0, h.uLog, h.leaves, h.owners, h.words⟩
 
 def attemptCode : List (BitVec 32) :=
-  [0x00000013#32, 0x00000013#32, 0x749010ef#32, 0x0a051063#32, 0x06c0006f#32]
+  [0x00000013#32, 0x00000013#32, 0x7ad010ef#32, 0x0a051063#32, 0x06c0006f#32]
 
 def countCode : List (BitVec 32) := [
   0x00000913#32, 0x03ef19b7#32, 0x48098993#32, 0x00000a13#32, 0x34060a93#32,

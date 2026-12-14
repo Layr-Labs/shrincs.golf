@@ -998,7 +998,7 @@ theorem tail_spec {δ : Nat} (walk : WalkAt image b T δ) (hc : BatchAt image b 
     obtain ⟨w,k,y,n⟩ := u279raw hc.search u h.pc
     rw [h.keep .x8,x8,v,Nat.mod_eq_of_lt (shiftLt hT hi)] at y
     obtain ⟨z,l,o,zb⟩ := Row.biasCall (i := 280) hc.search rfl rfl (Row.ub6Hop hc.toSrShared)
-      (by unfold ad; rw [BitVec.add_assoc]; rfl) (Row.ub6 hc.fix) k.pc (by rw [k.keep .x9,h.keep .x9]; exact v7)
+      (by unfold ad; rw [BitVec.add_assoc]; rfl) (Row.ub6 hc.upper) k.pc (by rw [k.keep .x9,h.keep .x9]; exact v7)
     rw [k.keep .x20,k.keep .x8,h.keep .x20,h.keep .x8,E5.s4,x8,tn (by omega),tn (by omega),
       n,m,k.keep .x9,h.keep .x9,show s5.getMem (s5.getReg .x9 + 56#64) = _ from w7] at zb
     change z.getReg .x6 = T.bias i 7 at zb
@@ -1023,7 +1023,7 @@ theorem tail_spec {δ : Nat} (walk : WalkAt image b T δ) (hc : BatchAt image b 
       t.getReg .x14 = 48#64 ∧ t.getReg .x15 = T.bias i 7 ∧ ∀ a, t.getMem a = s7.getMem a := by
     obtain ⟨u,h,y,m⟩ := u287raw hc.search s7 t7.pc
     obtain ⟨v,k,n,z⟩ := Row.biasCall (i := 288) hc.search rfl rfl (Row.ub15Hop hc.toSrShared)
-      (by unfold ad; rw [BitVec.add_assoc]; rfl) (Row.ub15 hc.fix) h.pc (by rw [h.keep .x9]; exact v7')
+      (by unfold ad; rw [BitVec.add_assoc]; rfl) (Row.ub15 hc.mid) h.pc (by rw [h.keep .x9]; exact v7')
     have inum := hi.2
     have it := hT.tip0.2
     rw [h.keep .x20,h.keep .x8,E7.s4,G7 .x8 (by decide),hA.1,tn (by omega),tn (by omega),

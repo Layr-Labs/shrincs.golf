@@ -21,16 +21,17 @@ open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine
 
 set_option maxRecDepth 8000
 
-/-- The program stands at an exit call with answer `ok`. -/
-def Done (t : MachineState) (ok : Bool) : Prop :=
-  fetch verifyImage t = some (.base .ECALL) ∧ t.getReg .x5 = 1#64 ∧ t.getReg .x10 = if ok then 0#64 else 1#64
+/-- The program accepts at its exit call, or rejects where no instruction can be fetched. -/
+def Done (t : MachineState) : Bool → Prop
+  | true => fetch verifyImage t = some (.base .ECALL) ∧ t.getReg .x5 = 1#64 ∧ t.getReg .x10 = 0#64
+  | false => fetch verifyImage t = none
 
 theorem ecall_at (k : Nat) (h : CODE_vf_start[k]? = some 0x00000073#32) (t : MachineState) (hpc : t.pc = PV k) :
     fetch verifyImage t = some (.base .ECALL) := by
   rw [CodeAt.fetch_at codeAt_VF_vf_start k _ h t hpc, decode_ecall]
 
-theorem fail_run (s : MachineState) (hpc : s.pc = PV 97) : Sim s (pure false) 2 2 Done :=
-  Sim.steps (blk v97 (by decide) s hpc trivial) 2 (by decide) (by decide) (Sim.pure ⟨ecall_at 99 rfl _ rfl, rfl, rfl⟩)
+theorem fail_run (s : MachineState) (hpc : s.pc = PF) : Sim s (pure false) 0 0 Done :=
+  Sim.pure (show fetch verifyImage s = none from fetch_below (by rw [hpc]; decide))
 
 theorem beq_two {k pk : PublicKey} : (k == pk) =
     (decide (k.extractLsb' 0 64 = pk.extractLsb' 0 64) && decide (k.extractLsb' 64 64 = pk.extractLsb' 64 64)) := by
@@ -53,19 +54,20 @@ theorem cmp_run (s : MachineState) (hpc : s.pc = PV 86) (raw : PublicKey) (pk : 
     Sim s (pure (raw == pk)) 11 11 Done := by
   have e0 : s.getMem 4160#64 = raw.extractLsb' 0 64 := hh.1
   have e1 : s.getMem 4168#64 = raw.extractLsb' 64 64 := hh.2
-  have p1 : (v86.res.toState s).pc = if (s.getMem 4160#64 != s.getMem 32#64) then PV 97 else PV 91 := rfl
+  have p1 : (v86.res.toState s).pc = if (s.getMem 4160#64 != s.getMem 32#64) then PF else PV 91 := rfl
   rw [e0, hk.1] at p1
   rw [beq_two]
   refine Sim.steps (blk v86 (by decide) s hpc trivial) 5 (by decide) (by decide) (n := 6) (K := 6) ?_
   by_cases h0 : raw.extractLsb' 0 64 = pk.extractLsb' 0 64
   · rw [if_neg (by simp [h0])] at p1
-    have p2 : (v91.res.toState (v86.res.toState s)).pc = if (s.getMem 4168#64 != s.getMem 40#64) then PV 97 else PV 94 := rfl
+    have p2 : (v91.res.toState (v86.res.toState s)).pc = if (s.getMem 4168#64 != s.getMem 40#64) then PF else PV 94 := rfl
     rw [e1, hk.2] at p2
     refine Sim.steps (blk v91 (by decide) _ p1 (show accessValid 4168#64 8 = true by decide)) 3 (by decide) (by decide) (n := 3) (K := 3) ?_
     by_cases h1 : raw.extractLsb' 64 64 = pk.extractLsb' 64 64
     · rw [if_neg (by simp [h1])] at p2
-      refine (Sim.steps (blk v94 (by decide) _ p2 trivial) 2 (by decide) (by decide) (Sim.pure ⟨ecall_at 96 rfl _ rfl, rfl, ?_⟩)).mono (by decide) (by decide)
-      rw [decide_eq_true h0, decide_eq_true h1]; rfl
+      rw [decide_eq_true h0, decide_eq_true h1, Bool.and_true]
+      exact (Sim.steps (blk v94 (by decide) _ p2 trivial) 2 (by decide) (by decide)
+        (Sim.pure (show Done _ true from ⟨ecall_at 96 rfl _ rfl, rfl, rfl⟩))).mono (by decide) (by decide)
     · rw [if_pos (by simp [h1])] at p2
       rw [decide_eq_false h1, Bool.and_false]
       exact (fail_run _ p2).mono (by decide) (by decide)
@@ -120,7 +122,7 @@ theorem ht_run (HT : HtSpec) (s : MachineState) (hpc : s.pc = PV 78) (gd : GoodD
     rw [fu.stk] at h3
     exact ⟨⟨rpc 85 h1 rfl (by decide), fu.next (h2 .x2 (by decide)) h3 (by decide) (by decide), h5⟩, h4.1⟩
   · rintro t r ⟨h1, h2, h3⟩
-    have p1 : (v85.res.toState t).pc = if (t.getReg .x10 == 0#64) then PV 97 else PV 86 := rfl
+    have p1 : (v85.res.toState t).pc = if (t.getReg .x10 == 0#64) then PF else PV 86 := rfl
     refine Sim.steps (blk v85 (by decide) t h1 trivial) 1 (by decide) (by decide) (n := 11) (K := 11) ?_
     cases r with
     | none =>

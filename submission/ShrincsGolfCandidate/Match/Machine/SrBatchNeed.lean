@@ -292,7 +292,7 @@ structure BatchAt (image : Image) (b : Word) (patch : BitVec 32) : Prop extends 
 theorem SrAt.batch {image : Image} {b : Word} (h : SrAt image b) : BatchAt image b 0x000fb823#32 :=
   ⟨h.toSrShared, h.search⟩
 
-theorem SrAtSign.batch {image : Image} {b : Word} (h : SrAtSign image b) : BatchAt image b 0x3e40306f#32 :=
+theorem SrAtSign.batch {image : Image} {b : Word} (h : SrAtSign image b) : BatchAt image b 0x2800306f#32 :=
   ⟨h.toSrShared, h.search⟩
 
 theorem batchSub {image : Image} {b : Word} {patch : BitVec 32}

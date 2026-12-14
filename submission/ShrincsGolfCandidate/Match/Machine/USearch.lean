@@ -2691,19 +2691,19 @@ def Match (s : MachineState) : Prop :=
   s.getMem (s.getReg .x14+8#64) = s.getReg .x29 ∧
   s.getMem (s.getReg .x11+24#64) = s.getReg .x30
 
-shrincs_block b130 := symRun {} ((CODE_SG_ms_f.drop 130).take 2) 0x4948#64 2
-shrincs_block b132 := symRun {} ((CODE_SG_ms_f.drop 132).take 2) 0x4950#64 2
-shrincs_block b134 := symRun {} ((CODE_SG_ms_f.drop 134).take 7) 0x4958#64 7
-shrincs_block b141 := symRun {} ((CODE_SG_ms_f.drop 141).take 2) 0x4974#64 2
-shrincs_block b143 := symRun {} ((CODE_SG_ms_f.drop 143).take 4) 0x497c#64 4
-shrincs_block b147 := symRun {} ((CODE_SG_ms_f.drop 147).take 2) 0x498c#64 2
-shrincs_block b149 := symRun {} ((CODE_SG_ms_f.drop 149).take 2) 0x4994#64 2
-shrincs_block b151 := symRun {} ((CODE_SG_ms_f.drop 151).take 2) 0x499c#64 2
-shrincs_block b153 := symRun { noAlias := true } ((CODE_SG_ms_f.drop 153).take 7) 0x49a4#64 7
-shrincs_block b160 := symRun {} ((CODE_SG_ms_f.drop 160).take 3) 0x49c0#64 3
-shrincs_block b163 := symRun {} ((CODE_SG_ms_f.drop 163).take 3) 0x49cc#64 3
-shrincs_block b166 := symRun {} ((CODE_SG_ms_f.drop 166).take 1) 0x49d8#64 1
-shrincs_block b167 := symRun {} ((CODE_SG_ms_f.drop 167).take 1) 0x49dc#64 1
+shrincs_block b130 := symRun {} ((CODE_SG_ms_f.drop 130).take 2) 0x47d0#64 2
+shrincs_block b132 := symRun {} ((CODE_SG_ms_f.drop 132).take 2) 0x47d8#64 2
+shrincs_block b134 := symRun {} ((CODE_SG_ms_f.drop 134).take 7) 0x47e0#64 7
+shrincs_block b141 := symRun {} ((CODE_SG_ms_f.drop 141).take 2) 0x47fc#64 2
+shrincs_block b143 := symRun {} ((CODE_SG_ms_f.drop 143).take 4) 0x4804#64 4
+shrincs_block b147 := symRun {} ((CODE_SG_ms_f.drop 147).take 2) 0x4814#64 2
+shrincs_block b149 := symRun {} ((CODE_SG_ms_f.drop 149).take 2) 0x481c#64 2
+shrincs_block b151 := symRun {} ((CODE_SG_ms_f.drop 151).take 2) 0x4824#64 2
+shrincs_block b153 := symRun { noAlias := true } ((CODE_SG_ms_f.drop 153).take 7) 0x482c#64 7
+shrincs_block b160 := symRun {} ((CODE_SG_ms_f.drop 160).take 3) 0x4848#64 3
+shrincs_block b163 := symRun {} ((CODE_SG_ms_f.drop 163).take 3) 0x4854#64 3
+shrincs_block b166 := symRun {} ((CODE_SG_ms_f.drop 166).take 1) 0x4860#64 1
+shrincs_block b167 := symRun {} ((CODE_SG_ms_f.drop 167).take 1) 0x4864#64 1
 
 theorem Geo.entry (g : Geo eb i m) {j : Nat} (hj : j < m) :
     Ok (W (eb+24*j)) ∧ Ok (W (eb+24*j) + 8#64) ∧ Ok (W (eb+24*j) + 16#64) ∧
@@ -3113,9 +3113,9 @@ theorem sorted (ht : TabOK T) (lim : Lim T) (h : ListAt T s i es) (hi : i < T.ti
   exact out_at tm (by unfold MEMORY_BYTES; omega)
     (by simp only [List.mem_cons,List.not_mem_nil,or_false,forall_eq_or_imp,forall_eq,MS_SA,MS_SB]; omega)
 
-shrincs_block jump498 := symRun {} ((CODE_SG_ms_twins.drop 3).take 1) 0x1b40#64 1
-shrincs_block restore := symRun {} ((CODE_SG_ms_twins.drop 2).take 1) 0x1b3c#64 1
-shrincs_block setup := symRun {} ((CODE_SG_ms_twins.drop 4).take 2) 0x1b44#64 2
+shrincs_block jump498 := symRun {} ((CODE_SG_ms_twins.drop 3).take 1) 0x1b2c#64 1
+shrincs_block restore := symRun {} ((CODE_SG_ms_twins.drop 2).take 1) 0x1b28#64 1
+shrincs_block setup := symRun {} ((CODE_SG_ms_twins.drop 4).take 2) 0x1b30#64 2
 
 theorem dispatch (hi : i < 512) {tips : Nat} (ht : tips ≤ 256)
     (p : s.pc = ad (ad bS 495) 2) (sp : Ok (s.getReg .x2 + 120#64))

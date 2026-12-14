@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.Machine.Iface
 import ShrincsGolfCandidate.Match.Machine.FtsVerLevel
+import ShrincsGolfCandidate.Match.Machine.FaultExit
 
 /-!
 # The verify program: tools
@@ -162,7 +163,10 @@ theorem zero_keep {s t : MachineState} {b n : Nat} (h : ∀ a : Word, b ≤ a.to
 
 abbrev PV (k : Nat) : Word := 0x1000#64 + BitVec.ofNat 64 (4 * k)
 
-theorem blk {k len fuel : Nat} {r : Result} (hrun : symRun {} ((CODE_vf_start.drop k).take len) (PV k) fuel = some r) (h : k + len ≤ 100)
+/-- Where every rejecting branch of the main program goes: the last word address below the code. Nothing can be fetched there, so the run ends as a failure. -/
+abbrev PF : Word := 0xffc#64
+
+theorem blk {k len fuel : Nat} {r : Result} (hrun : symRun {} ((CODE_vf_start.drop k).take len) (PV k) fuel = some r) (h : k + len ≤ 97)
     (s : MachineState) (hpc : s.pc = PV k) (ho : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s) :=
   symRun_sound hrun (CodeAt.sub codeAt_VF_vf_start k len h) s hpc ho
 
@@ -183,6 +187,5 @@ shrincs_block v85 := symRun {} ((CODE_vf_start.drop 85).take 1) (PV 85) 40
 shrincs_block v86 := symRun {} ((CODE_vf_start.drop 86).take 5) (PV 86) 40
 shrincs_block v91 := symRun {} ((CODE_vf_start.drop 91).take 3) (PV 91) 40
 shrincs_block v94 := symRun {} ((CODE_vf_start.drop 94).take 3) (PV 94) 40
-shrincs_block v97 := symRun {} ((CODE_vf_start.drop 97).take 3) (PV 97) 40
 
 end ShrincsGolfCandidate.S2769.Machine.VerifyTopP

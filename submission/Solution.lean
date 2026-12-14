@@ -1,3 +1,4 @@
+-- Adapts the f1499fd2 layout with the 252-byte keygen stream and the shorter signing bootstrap.
 import ShrincsGolf
 import ShrincsGolfCandidate.Match.SkelSolution
 
@@ -14,10 +15,10 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 31534 := by
-  have hk : (submission.image .keygen).byteSize = 5976 := keygen_byteSize
-  have hs : (submission.image .sign).byteSize = 17645 := sign_byteSize
-  have hv : (submission.image .verify).byteSize = 7913 := verify_byteSize
+    (submission.image .verify).byteSize = 31014 := by
+  have hk : (submission.image .keygen).byteSize = 5948 := keygen_byteSize
+  have hs : (submission.image .sign).byteSize = 17237 := sign_byteSize
+  have hv : (submission.image .verify).byteSize = 7829 := verify_byteSize
   rw [hk, hs, hv]
 
 theorem certificate : ShrincsGolf.Certificate submission 551000 :=

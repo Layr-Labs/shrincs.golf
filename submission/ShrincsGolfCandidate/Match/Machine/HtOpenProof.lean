@@ -80,20 +80,20 @@ set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
 theorem installedPath : CodeAt signImage SG_PC_hs_path pathCode := codeAt_SG_hs_path
-theorem installedLayer : Deferred.LayerImage := CodeAt.sub codeAt_SG_ht_sign 214 9 (by decide)
+theorem installedLayer : Deferred.LayerImage := CodeAt.sub codeAt_SG_ht_sign 209 9 (by decide)
 theorem installedCopy : CodeAt signImage Deferred.pc Deferred.copyCode := codeAt_SG_active
 theorem installedHit : Hit.HitImage := codeAt_SG_hit
 theorem installedFresh : TR.FreshImage := CodeAt.sub codeAt_SG_ht_sign 105 17 (by decide)
 theorem installedOffer : Offer.OfferImage := CodeAt.sub codeAt_SG_hs_pre0 31 24 (by decide)
 
-abbrev argsCode := hsC 153 49
-abbrev nextCode := hsC 223 7
-theorem argImage : CodeAt signImage (hsP 153) argsCode := CodeAt.sub codeAt_SG_ht_sign 153 49 (by decide)
-theorem nextImage : CodeAt signImage (hsP 223) nextCode := CodeAt.sub codeAt_SG_ht_sign 223 7 (by decide)
+abbrev argsCode := hsC 151 49
+abbrev nextCode := hsC 218 7
+theorem argImage : CodeAt signImage (hsP 151) argsCode := CodeAt.sub codeAt_SG_ht_sign 151 49 (by decide)
+theorem nextImage : CodeAt signImage (hsP 218) nextCode := CodeAt.sub codeAt_SG_ht_sign 218 7 (by decide)
 theorem activeLeaf : ActiveLeafSpec := htLeaf_active
 
 abbrev row (l : Nat) := 0x740300 + 64*l
-abbrev entry (l : Nat) := hsP (153 + 9*l)
+abbrev entry (l : Nat) := hsP (151 + 9*l)
 
 structure Saved (s : MachineState) (p : HTPos) (l H a : Nat) : Prop where
   tree : s.getMem (W (row l + 0)) = W (htTree l p.nat)
@@ -104,23 +104,23 @@ structure Saved (s : MachineState) (p : HTPos) (l H a : Nat) : Prop where
   args : s.getMem (W (row l + 40)) = W a
   layer : s.getMem (W (row l + 48)) = W l
 
-abbrev cut (i n : Nat) := (argsCode.drop (i-153)).take n
-shrincs_block zero := symRun {} (cut 153 9) (hsP 153) 60
-shrincs_block one := symRun {} (cut 162 9) (hsP 162) 60
-shrincs_block two := symRun {} (cut 171 8) (hsP 171) 60
-shrincs_block common := symRun {} (cut 179 8) (hsP 179) 60
-shrincs_block test0 := symRun {} (nextCode.take 1) (hsP 223) 60
-shrincs_block test1 := symRun {} ((nextCode.drop 1).take 2) (hsP 224) 60
-shrincs_block init := symRun {} (nextCode.drop 3) (hsP 226) 60
-shrincs_block top := symRun {} (cut 187 9) (hsP 187) 60
-shrincs_block move := symRun {} (cut 196 5) (hsP 196) 60
-shrincs_block done := symRun {} (cut 201 1) (hsP 201) 60
+abbrev cut (i n : Nat) := (argsCode.drop (i-151)).take n
+shrincs_block zero := symRun {} (cut 151 9) (hsP 151) 60
+shrincs_block one := symRun {} (cut 160 9) (hsP 160) 60
+shrincs_block two := symRun {} (cut 169 8) (hsP 169) 60
+shrincs_block common := symRun {} (cut 177 8) (hsP 177) 60
+shrincs_block test0 := symRun {} (nextCode.take 1) (hsP 218) 60
+shrincs_block test1 := symRun {} ((nextCode.drop 1).take 2) (hsP 219) 60
+shrincs_block init := symRun {} (nextCode.drop 3) (hsP 221) 60
+shrincs_block top := symRun {} (cut 185 9) (hsP 185) 60
+shrincs_block move := symRun {} (cut 194 5) (hsP 194) 60
+shrincs_block done := symRun {} (cut 199 1) (hsP 199) 60
 
 variable {s t : MachineState} {p : HTPos} {F l H a : Nat}
 section
 
 theorem setup (hl : l < 3) (hp : s.pc = entry l) :
-    ∃ t k, k ≤ 9 ∧ Steps signImage s k k t ∧ t.pc = hsP 179 ∧
+    ∃ t k, k ≤ 9 ∧ Steps signImage s k k t ∧ t.pc = hsP 177 ∧
       t.getReg .x5 = W (row l) ∧ t.getReg .x11 = W (src l 0) ∧
       t.getReg .x12 = W (dst l 0) ∧ t.getReg .x13 = W (32*htW l) ∧
       t.getReg .x14 = W (stop l) ∧ RegsPreserved callerClob s t ∧
@@ -135,7 +135,7 @@ theorem setup (hl : l < 3) (hp : s.pc = entry l) :
 
 theorem prepare (hl : l < 3) (hp : s.pc = entry l) (sp : s.getReg .x2 = W F)
     (h : Saved s p l H a) :
-    ∃ t k, k ≤ 17 ∧ Steps signImage s k k t ∧ t.pc = hsP 214 ∧ LR t F l l H p ∧
+    ∃ t k, k ≤ 17 ∧ Steps signImage s k k t ∧ t.pc = hsP 209 ∧ LR t F l l H p ∧
       t.getReg .x10 = W a ∧ t.getReg .x11 = W (src l 0) ∧ t.getReg .x12 = W (dst l 0) ∧
       t.getReg .x13 = W (32*htW l) ∧ t.getReg .x14 = W (stop l) ∧
       RegsPreserved allClob s t ∧ ∀ b, t.getMem b = s.getMem b := by
@@ -151,13 +151,13 @@ theorem prepare (hl : l < 3) (hp : s.pc = entry l) (sp : s.getReg .x2 = W F)
   all_goals first | exact h.layer | exact h.tree | exact h.leaf | exact h.idx | exact h.heap | exact h.rowPtr | exact h.args
 
 
-abbrev follow (l : Nat) := if l = 2 then hsP 226 else entry (l+1)
+abbrev follow (l : Nat) := if l = 2 then hsP 221 else entry (l+1)
 
-theorem advance (hl : l < 3) (hp : s.pc = hsP 223) (x20 : s.getReg .x20 = W l) :
+theorem advance (hl : l < 3) (hp : s.pc = hsP 218) (x20 : s.getReg .x20 = W l) :
     ∃ t k, k ≤ 3 ∧ Steps signImage s k k t ∧ t.pc = follow l ∧
       RegsPreserved callerClob s t ∧ ∀ b, t.getMem b = s.getMem b := by
   have z := symRun_sound test0 (CodeAt.sub nextImage 0 1 (by decide)) s hp trivial
-  have h : (test0.res.toState s).pc = (if l = 0 then entry 1 else hsP 224) := by
+  have h : (test0.res.toState s).pc = (if l = 0 then entry 1 else hsP 219) := by
     interval_cases l <;> ev [test0.res,x20] <;> rfl
   by_cases e : l = 0
   · subst l
@@ -171,14 +171,14 @@ theorem advance (hl : l < 3) (hp : s.pc = hsP 223) (x20 : s.getReg .x20 = W l) :
   · exact RegsPreserved.trans (SymState.regsPreserved (clob := []) rfl _ _)
       (SymState.regsPreserved (clob := [.x5]) rfl _ _) (by decide) (by decide)
 
-theorem top_init (hp : s.pc = hsP 226) (sp : s.getReg .x2 = W F)
+theorem top_init (hp : s.pc = hsP 221) (sp : s.getReg .x2 = W F)
     (h : Saved s p 3 (topH 3) a) :
-    ∃ t, Steps signImage s 13 13 t ∧ t.pc = hsP 196 ∧ LR t F 3 4 (topH 3) p ∧
+    ∃ t, Steps signImage s 13 13 t ∧ t.pc = hsP 194 ∧ LR t F 3 4 (topH 3) p ∧
       t.getReg .x10 = W a ∧ t.getReg .x6 = W 0x1260 ∧ t.getReg .x7 = W 0x1310 ∧
       t.getMem (W 0x1088) = 0#64 ∧ RegsPreserved allClob s t ∧
       MemEqOutside [(0x1088,0x1090)] s t := by
   have z := symRun_sound init (CodeAt.sub nextImage 3 4 (by decide)) s hp (by ev [init.res])
-  have pc : (init.res.toState s).pc = hsP 187 := rfl
+  have pc : (init.res.toState s).pc = hsP 185 := rfl
   have m : MemEqOutside [(0x1088,0x1090)] s (init.res.toState s) := by
     refine memOne (by decide) fun b hb => ?_
     ev [init.res]
@@ -197,11 +197,11 @@ theorem top_init (hp : s.pc = hsP 226) (sp : s.getReg .x2 = W F)
 
 abbrev buf (i : Nat) := 0x1260+8*i
 
-theorem put {b d : Nat} {v : Word} (hp : s.pc = hsP 196)
+theorem put {b d : Nat} {v : Word} (hp : s.pc = hsP 194)
     (x10 : s.getReg .x10 = W b) (x6 : s.getReg .x6 = W d) (x7 : s.getReg .x7 = W 0x1310)
     (ha : b%8 = 0) (hb : b+8 ≤ 2^24) (hd : d%8 = 0) (he : d+8 ≤ 0x1310)
     (get : s.getMem (W b) = v) :
-    ∃ t, Steps signImage s 5 5 t ∧ t.pc = (if d+8 = 0x1310 then hsP 201 else hsP 196) ∧
+    ∃ t, Steps signImage s 5 5 t ∧ t.pc = (if d+8 = 0x1310 then hsP 199 else hsP 194) ∧
       t.getReg .x10 = W (b+8) ∧ t.getReg .x6 = W (d+8) ∧ t.getReg .x7 = W 0x1310 ∧
       t.getMem (W d) = v ∧ RegsPreserved callerClob s t ∧ MemEqOutside [(d,d+8)] s t := by
   refine ⟨_,symRun_sound move (CodeAt.sub argImage 43 5 (by decide)) s hp ?_,?_,?_,?_,x7,?_,
@@ -220,11 +220,11 @@ theorem put {b d : Nat} {v : Word} (hp : s.pc = hsP 196)
     rw [if_neg (hy d le_rfl (by omega))]
 
 theorem copy {ds : List Nat} {i : Nat} (n : Nat) (len : i+n+1 = 22)
-    (hp : s.pc = hsP 196) (x10 : s.getReg .x10 = W (a+8*i))
+    (hp : s.pc = hsP 194) (x10 : s.getReg .x10 = W (a+8*i))
     (x6 : s.getReg .x6 = W (buf i)) (x7 : s.getReg .x7 = W 0x1310)
     (al : a % 8 = 0) (lo : 0x800000 ≤ a) (hi : a+176 ≤ 0xde0000)
     (get : ∀ j < 22, s.getMem (W (a+8*j)) = W (ds.getD j 0)) :
-    ∃ t, Steps signImage s (5*(n+1)) (5*(n+1)) t ∧ t.pc = hsP 201 ∧
+    ∃ t, Steps signImage s (5*(n+1)) (5*(n+1)) t ∧ t.pc = hsP 199 ∧
       RegsPreserved callerClob s t ∧ MemEqOutside [(buf i,0x1310)] s t ∧
       ∀ j, i ≤ j → j < 22 → t.getMem (W (buf j)) = W (ds.getD j 0) := by
   unfold buf at *
@@ -255,10 +255,10 @@ abbrev liftR := [(0x1088,0x1090),(0x1260,0x1310)]
 
 /-- The sparse resume code reads the ordinary WOTS buffer. Restore the word
 from the winning record of layer two, including when it was a cache hit. -/
-theorem restore {ds : List Nat} (hp : s.pc = hsP 226) (sp : s.getReg .x2 = W F)
+theorem restore {ds : List Nat} (hp : s.pc = hsP 221) (sp : s.getReg .x2 = W F)
     (h : Saved s p 3 (topH 3) a) (digits : Digits s a 3 ds) (lo : 0x800000 ≤ a)
     (len : ds.length = htL 3) :
-    ∃ t, Steps signImage s 124 124 t ∧ t.pc = hsP 231 ∧ LR t F 3 4 (topH 3) p ∧
+    ∃ t, Steps signImage s 124 124 t ∧ t.pc = hsP 225 ∧ LR t F 3 4 (topH 3) p ∧
       Got t 3 0 ds ∧ RegsPreserved allClob s t ∧ MemEqOutside liftR s t := by
   obtain ⟨u,z,pu,lr,x10,x6,x7,ctr,r,m⟩ := top_init hp sp h
   have hi : a+176 ≤ 0xde0000 := by have := digits.loc; omega
@@ -410,10 +410,10 @@ theorem extend {u : MachineState} (hl : l < 3)
 
 theorem finishAtPack
     {gd : GoodDigest} (hF : Fr F) (lo : 0xfcfb00 + 304 ≤ F)
-    (hp : s.pc = hsP 226) (sp : s.getReg .x2 = W F) (pt : PT s F (laySlot gd.pos 3))
+    (hp : s.pc = hsP 221) (sp : s.getReg .x2 = W F) (pt : PT s F (laySlot gd.pos 3))
     (env : Env s seed t3 gd) (cache : SparseCacheAt s t3) (h : Crown s gd.pos t3 ds a) :
     SimRun signImage s (signTopM seed t3 gd.pos ds) 90124 (fun t o c =>
-      t.pc = hsP 242 ∧ LayerInMem t gd.pos 3 o ∧
+      t.pc = hsP 234 ∧ LayerInMem t gd.pos 3 o ∧
       RegsPreserved allClob s t ∧ MemEqOutside (writes gd.pos 3 F) s t ∧ Cost c 90124 154) := by
   obtain ⟨u,z,pu,lr,got,r,m⟩ := restore hp sp h.saved h.digits h.low h.len
   have e := env.frame m (by unfold liftR; rng; unfold Free; decide)
@@ -464,7 +464,7 @@ theorem runToPack
     (h2 : Pending s gd.pos 2 w2 a2 w1.word H2 d2)
     (h3 : Crown s gd.pos t3 w2.word d3) :
     SimRun signImage s (signTopM seed t3 gd.pos w2.word) 91462 (fun t o c =>
-      t.pc = hsP 242 ∧ FtsInMem t gd f ∧
+      t.pc = hsP 234 ∧ FtsInMem t gd f ∧
       (∀ l < 4, LayerInMem t gd.pos l (layers gd.pos w0 w1 w2 a0 a1 a2 ds o l)) ∧
       RegsPreserved allClob s t ∧ MemEqOutside (writes gd.pos 0 F) s t ∧ Cost c 91462 154) := by
   have low : 0xfcfb00 ≤ F := by omega
@@ -541,7 +541,7 @@ set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
 abbrev W := BitVec.ofNat 64
-abbrev pc (i : Nat) := W (0x4df0+4*i)
+abbrev pc (i : Nat) := W (0x4c78+4*i)
 abbrev copyLoop := CODE_SG_commit.take 5
 abbrev saveKey := (CODE_SG_commit.drop 5).take 5
 abbrev bump := CODE_SG_commit.drop 15
@@ -957,8 +957,8 @@ set_option maxRecDepth 16000
 /-- A hit skips the trace, record scan and publication loops. -/
 theorem firstJump : CodeAt signImage (HtS.Hit.pc + 52#64) [0x0f80006f#32] := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change [0x0f80006f#32] <+: signImage.code.drop 3890
-  exact ⟨signImage.code.drop 3891, rfl⟩
+  change [0x0f80006f#32] <+: signImage.code.drop 3796
+  exact ⟨signImage.code.drop 3797, rfl⟩
 
 shrincs_block skipTrace := symRun {} [0x0f80006f#32] (HtS.Hit.pc + 52#64) 2
 shrincs_block skipScan := symRun {} [0x02c0006f#32] SG_PC_hit_jump 2
@@ -966,7 +966,7 @@ shrincs_block skipSave := symRun {} [0x0480006f#32] SG_PC_scan_jump 2
 
 theorem hit_next {s : MachineState} {n l : Nat} {c : PrefixCache}
     (hp : s.pc = HtS.Hit.pc + 52#64) (h : Stage s n (l+1) c) :
-    ∃ t, Steps signImage s 3 3 t ∧ t.pc = 0x4e34#64 ∧
+    ∃ t, Steps signImage s 3 3 t ∧ t.pc = 0x4cbc#64 ∧
       RegsPreserved [] s t ∧ (∀ y, t.getMem y = s.getMem y) ∧ Stage t n l c := by
   have a := symRun_sound skipTrace firstJump s hp trivial
   have b := symRun_sound skipScan codeAt_SG_hit_jump (skipTrace.res.toState s) rfl trivial

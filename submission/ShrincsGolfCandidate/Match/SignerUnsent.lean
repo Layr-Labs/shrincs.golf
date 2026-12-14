@@ -15,19 +15,9 @@ open ShrincsGolfCandidate.Match (mem_disc)
 
 variable (h : Hash) (c : Ctx) (A : Judge)
 
-theorem lastM_some (k : Nat) : ∀ (ps : List (VT × VT)) (j : Nat) (p : VT × VT), evalWithAnswerFn h (lastM c A k j ps) = some p → p ∈ ps ∧ A (h (c.ask k 0 0 p.1.val p.2.val)) = true
-  | [], _, p, e => by cases e
-  | p' :: ps, j, p, e => by
-    rw [lastM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery] at e
-    split_ifs at e with ha hs
-    · obtain rfl := Option.some.inj e
-      exact ⟨List.mem_cons_self, ha⟩
-    · cases e
-    · exact ⟨List.mem_cons_of_mem _ (lastM_some k ps _ p e).1, (lastM_some k ps _ p e).2⟩
-
 theorem tryM_good {b N : Nat} {tl tr : Tr} {k : Nat} : ∀ (n j m s : Nat) (H : Half), Flt h c b tl tr k 0 m s H →
     (∀ s' < s, (ShrincsGolfCandidate.Match.disc (agree b) (E h c tl (k - 1) (2 * 0)) (E h c tr (k - 1) (2 * 0 + 1)) s').length ≤ m) → ∀ p,
-    evalWithAnswerFn h (tryM c A (restU c A b N tl tr k) b tl tr k n j H) = some p → PairGood h c (.join b N tl tr) k p ∧ A (h (c.ask k 0 0 p.1.val p.2.val)) = true
+    evalWithAnswerFn h (tryM c A restU b tl tr k n j H) = some p → PairGood h c (.join b N tl tr) k p ∧ A (h (c.ask k 0 0 p.1.val p.2.val)) = true
   | 0, _, _, _, _, _, _, _, e => by cases e
   | n + 1, j, m, s, H, f, hs, p, e => by
     obtain ⟨-, p2⟩ := fill_spec h c (b := b) (next_spec h c tl (k - 1) (2 * 0)) (next_spec h c tr (k - 1) (2 * 0 + 1)) m (tl.cap + tr.cap) H s f hs (Nat.le_add_right _ _)
@@ -55,17 +45,7 @@ theorem tryM_good {b N : Nat} {tl tr : Tr} {k : Nat} : ∀ (n j m s : Nat) (H : 
           (fun s'' h'' => (f2 s'' h'').trans (Nat.le_succ m)) p e
     · dsimp only at o2 f1 f2 e
       subst o2
-      dsimp only at e
-      obtain ⟨-, -, a3, -⟩ := batch_spec h c tl (k - 1) 0 l' f1
-      obtain ⟨-, -, b3, -⟩ := batch_spec h c tr (k - 1) 1 r' f2
-      unfold restU at e
-      split_ifs at e
-      swap
-      · cases e
-      rw [evalWithAnswerFn_bind, evalWithAnswerFn_bind] at e
-      obtain ⟨hp, ha⟩ := lastM_some h c A k _ _ p e
-      obtain ⟨m1, m2, m3⟩ := mem_pairs (List.mem_filter.1 (List.mem_of_mem_take hp)).1
-      exact ⟨⟨m3, (a3 _ m1).good, (b3 _ m2).good⟩, ha⟩
+      cases e
 
 /-- **The returned tree matches, verifies, and the message hash accepts it.** -/
 theorem fullU_good (t : Tr) (k : Nat) (p : VT × VT) (e : evalWithAnswerFn h (fullU c A t k) = some p) : PairGood h c t k p ∧ A (h (c.ask k 0 0 p.1.val p.2.val)) = true := by
@@ -79,14 +59,14 @@ theorem fullU_good (t : Tr) (k : Nat) (p : VT × VT) (e : evalWithAnswerFn h (fu
     exact tryM_good h c A n _ 0 0 _ i0 (fun _ h => absurd h (Nat.not_lt_zero _)) p e
 
 /-- The nodes below the root do not use the root call. -/
-theorem good_congr {c c' : Ctx} (hl : c.lv = c'.lv) {K : Nat} (ha : ∀ k < K, c.ask k = c'.ask k) : ∀ (t : Tr) (k i : Nat) (v : VT), k < K → v.Good h c t k i → v.Good h c' t k i
-  | .tip _, k, i, .low _ _, hk, g => ⟨g.1, by rw [← ha k hk, ← hl]; exact g.2⟩
-  | .join _ _ tl tr, k, i, .up _ x y, hk, g => ⟨g.1, by rw [← ha k hk]; exact g.2.1, good_congr hl ha tl _ _ x (by omega) g.2.2.1, good_congr hl ha tr _ _ y (by omega) g.2.2.2⟩
+theorem good_congr {c c' : Ctx} (hl : c.lv = c'.lv) (hf : c.finish = c'.finish) {K : Nat} (ha : ∀ k < K, c.ask k = c'.ask k) : ∀ (t : Tr) (k i : Nat) (v : VT), k < K → v.Good h c t k i → v.Good h c' t k i
+  | .tip _, k, i, .low _ _ _, hk, g => ⟨g.1, by rw [← hf, ← ha k hk, ← hl]; exact g.2⟩
+  | .join _ _ tl tr, k, i, .up _ x y _, hk, g => ⟨g.1, by rw [← hf, ← ha k hk]; exact g.2.1, good_congr hl hf ha tl _ _ x (by omega) g.2.2.1, good_congr hl hf ha tr _ _ y (by omega) g.2.2.2⟩
   | .tip _, _, _, .up .., _, g => g.elim
   | .join .., _, _, .low .., _, g => g.elim
-theorem pair_congr {c c' : Ctx} (hl : c.lv = c'.lv) {k : Nat} (hk : 0 < k) (ha : ∀ j < k, c.ask j = c'.ask j) {t : Tr} {p : VT × VT} (g : PairGood h c t k p) : PairGood h c' t k p := by
+theorem pair_congr {c c' : Ctx} (hl : c.lv = c'.lv) (hf : c.finish = c'.finish) {k : Nat} (hk : 0 < k) (ha : ∀ j < k, c.ask j = c'.ask j) {t : Tr} {p : VT × VT} (g : PairGood h c t k p) : PairGood h c' t k p := by
   cases t with
   | tip r => exact g.elim
-  | join b n tl tr => exact ⟨g.1, good_congr h hl ha tl _ _ _ (by omega) g.2.1, good_congr h hl ha tr _ _ _ (by omega) g.2.2⟩
+  | join b n tl tr => exact ⟨g.1, good_congr h hl hf ha tl _ _ _ (by omega) g.2.1, good_congr h hl hf ha tr _ _ _ (by omega) g.2.2⟩
 
 end ShrincsGolfCandidate.S2769.Signer

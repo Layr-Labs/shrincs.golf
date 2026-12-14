@@ -1,3 +1,4 @@
+import ShrincsGolfCandidate.Match.RedPlantTree2
 import ShrincsGolfCandidate.Match.SaltCore
 import ShrincsGolfCandidate.Match.RedBillDet7
 import ShrincsGolfCandidate.Match.RedPkJRun
@@ -25,13 +26,13 @@ variable (w : Plant) (pm : MsgTab) (raw : CtrTab) (base : Hash)
 
 /-- Answer and state after one call. -/
 noncomputable def callV (st : DetSt) (q : Query) : BitVec 256 × DetSt :=
-  match openAns w raw st.sd (st.sw (wordsOf w.sr raw)) q with
+  match openAns w raw st.sd (st.sw (wordsOf w.vals w.sr raw)) q with
   | some a => (a, st)
-  | none => (base q, st.record (wordsOf w.sr raw) q (base q))
+  | none => (base q, st.record (wordsOf w.vals w.sr raw) q (base q))
 
 theorem sim_call (st : DetSt) (q : Query) : simulateQ (fixed base) (detCall w raw st q) = pure (callV w raw base st q) := by
   unfold detCall callV
-  rcases openAns w raw st.sd (st.sw (wordsOf w.sr raw)) q with _ | a
+  rcases openAns w raw st.sd (st.sw (wordsOf w.vals w.sr raw)) q with _ | a
   · exact (sim_hash base q _).trans (simulateQ_pure _ _)
   · exact simulateQ_pure _ _
 
@@ -64,7 +65,7 @@ theorem sim_find_first {t3 : Nat → Nat} {W : CWords} {r0 : MRVal} {m : Message
       · dsimp only; rw [if_neg (h3 i le_rfl h1 g' hd)]; exact ih
 
 theorem sim_sign (st : DetSt) (m : Message) : ∃ o, simulateQ (fixed base) (detSign w pm raw st m) = pure (signDone w raw st m o) := by
-  obtain ⟨o, e⟩ := sim_find base (l3CarryOf w.sr) (wordsOf w.sr raw) (rOfAnsM (pm m)) m M_FTS 0
+  obtain ⟨o, e⟩ := sim_find base (l3CarryOf w.vals w.sr) (wordsOf w.vals w.sr raw) (rOfAnsM (pm m)) m M_FTS 0
   refine ⟨o, ?_⟩
   unfold detSign
   rw [simulateQ_bind, e, pure_bind, simulateQ_pure]
@@ -82,7 +83,7 @@ theorem record_checks (W : CWords) (st : DetSt) (q : Query) (y : BitVec 256) : �
 theorem callV_checks (st : DetSt) (q : Query) : ∀ ch ∈ st.checks, ch ∈ (callV w raw base st q).2.checks := by
   intro ch hc
   unfold callV
-  rcases openAns w raw st.sd (st.sw (wordsOf w.sr raw)) q with _ | a
+  rcases openAns w raw st.sd (st.sw (wordsOf w.vals w.sr raw)) q with _ | a
   exacts [record_checks _ st q _ ch hc, hc]
 
 theorem signDone_checks (st : DetSt) (m : Message) (o : Option (MRVal × GoodDigest)) : (signDone w raw st m o).2.checks = st.checks := by
@@ -217,31 +218,16 @@ attribute [local irreducible] signIdeal
 
 /-- Detached state `st` against the real hash `h`, the hash `base` outside the planted places, and the real log. -/
 structure DetInv (h base : Hash) (w : Plant) (raw : CtrTab) (log : Log) (st : DetSt) : Prop where
-  sigs : ∀ x ∈ st.sigs, (AliveAt (wordsOf w.sr raw) x.2.2.pos ∧ decodeHMsgTarget (l3CarryOf w.sr) (h (wireHMsg (widen x.2.1) x.1)) = some x.2.2) ∧
-    log.Contains x.1 (sigOf w (wordsOf w.sr raw) x.2.1 x.2.2)
-  checks : ∀ ch ∈ st.checks, ch.2.2.2 = base ch.2.2.1 ∧ ch.2.2.2 = h ch.2.2.1 ∧ (∀ g ∈ ch.1, g ∈ st.sd) ∧ ch.2.1 = signedWords (wordsOf w.sr raw).words ch.1
+  sigs : ∀ x ∈ st.sigs, (AliveAt (wordsOf w.vals w.sr raw) x.2.2.pos ∧ decodeHMsgTarget (l3CarryOf w.vals w.sr) (h (wireHMsg (widen x.2.1) x.1)) = some x.2.2) ∧
+    log.Contains x.1 (sigOf w (wordsOf w.vals w.sr raw) x.2.1 x.2.2)
+  checks : ∀ ch ∈ st.checks, ch.2.2.2 = base ch.2.2.1 ∧ ch.2.2.2 = h ch.2.2.1 ∧ (∀ g ∈ ch.1, g ∈ st.sd) ∧ ch.2.1 = signedWords (wordsOf w.vals w.sr raw).words ch.1
 
 /-- What the detached game knows about a call that was made. -/
 def Known (h : Hash) (w : Plant) (raw : CtrTab) (st : DetSt) (q : Query) : Prop :=
-  (openAns w raw st.sd (st.sw (wordsOf w.sr raw)) q).isSome ∨ (∃ r m, q = wireHMsg (widen r) m ∧ (r, m, h q) ∈ st.msgs) ∨ hMsgFrameM q = none ∧ ∃ ch ∈ st.checks, ch.2.2.1 = q
-
-/-- On the wrong pair both known calls are checks, with answers fixed by the invariant. -/
-theorem DetInv.synHit {h base : Hash} {w : Plant} {raw : CtrTab} {log : Log} {st : DetSt}
-    (hi : DetInv h base w raw log st) (s a b : Site) (hs : s.sources = some (a, b))
-    (tp : Node × Node) (hne : [tp.1, tp.2] ≠ (parents s).map (labelNode w.vals))
-    (hk : ∀ q ∈ mergeQueries s tp, Known h w raw st q)
-    (he : mergeEval h s tp = labelNode w.vals (.inr s)) : SynHit w st.checks := by
-  refine struck_syn w st.checks h s a b hs tp (syn_checked w raw st h s a b hs tp hne ?_) he
-  intro q hq
-  rcases hk q hq with ho | ⟨r, m, eq, _⟩ | ⟨_, ch, hm, eq⟩
-  · exact .inl ho
-  · obtain ⟨u, _, rfl⟩ := List.mem_map.mp hq
-    exact (UBind.not_hMsg (q := siteQuery u [tp.1, tp.2]) (by rw [UBind.tag_site]; decide)
-      (by rw [eq, hMsgFrameM_wireHMsg]; rfl)).elim
-  · exact .inr ⟨ch, hm, eq, by rw [(hi.checks ch hm).2.1, eq]⟩
+  (openAns w raw st.sd (st.sw (wordsOf w.vals w.sr raw)) q).isSome ∨ (∃ r m, q = wireHMsg (widen r) m ∧ (r, m, h q) ∈ st.msgs) ∨ hMsgFrameM q = none ∧ ∃ ch ∈ st.checks, ch.2.2.1 = q
 
 theorem DetInv.consistent {h base : Hash} {w : Plant} {raw : CtrTab} {log : Log} {st : DetSt} (hi : DetInv h base w raw log st) :
-    SignedConsistent st.sd (st.sw (wordsOf w.sr raw)) := consistent_signed fun g hg => by
+    SignedConsistent st.sd (st.sw (wordsOf w.vals w.sr raw)) := consistent_signed fun g hg => by
   obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hg
   exact (hi.sigs x hx).1.1
 
@@ -255,7 +241,7 @@ theorem More.refl (st : DetSt) : More st st := ⟨rfl, fun _ h => h, fun _ h => 
 theorem More.trans {a b c : DetSt} (h : More a b) (h' : More b c) : More a c :=
   ⟨h'.sigs.trans h.sigs, fun e he => h'.msgs e (h.msgs e he), fun e he => h'.checks e (h.checks e he)⟩
 theorem _root_.ShrincsGolfCandidate.S2769.Red.Struck.more {w : Plant} {raw : CtrTab} {st st' : DetSt} (hc : ∀ ch ∈ st.checks, ch ∈ st'.checks) (h : Struck w raw st) : Struck w raw st' :=
-  h.imp (fun ⟨ch, a, b⟩ => ⟨ch, hc ch a, b⟩) (RepHit.mono hc)
+  by obtain ⟨ch,a,b⟩ := h; exact ⟨ch,hc ch a,b⟩
 theorem Known.more {h : Hash} {w : Plant} {raw : CtrTab} {st st' : DetSt} {q : Query} (hm : More st st') (a : Known h w raw st q) : Known h w raw st' q := by
   unfold Known DetSt.sw DetSt.sd at *
   rw [hm.sigs]
@@ -266,50 +252,53 @@ variable {w : Plant} {pa : PrfTab} {pm : MsgTab} {raw : CtrTab} (hpa : pa ∈ su
 include hpa
 
 /-- **One call.** -/
-theorem call_step {log : Log} {st : DetSt} (hi : DetInv (planted w.key (w.tab pa pm raw) base) base w raw log st) (q : Query) :
-    More st (callV w raw base st q).2 ∧ (Struck w raw (callV w raw base st q).2 ∨
-      (callV w raw base st q).1 = planted w.key (w.tab pa pm raw) base q ∧
-      DetInv (planted w.key (w.tab pa pm raw) base) base w raw log (callV w raw base st q).2 ∧
-      Known (planted w.key (w.tab pa pm raw) base) w raw (callV w raw base st q).2 q) := by
+theorem call_step {log : Log} {st : DetSt} (hi : DetInv (planted w.key (w.tab pa pm raw) base) (refresh w base) w raw log st) (q : Query) :
+    More st (callV w raw (refresh w base) st q).2 ∧ (Struck w raw (callV w raw (refresh w base) st q).2 ∨
+      (callV w raw (refresh w base) st q).1 = planted w.key (w.tab pa pm raw) base q ∧
+      DetInv (planted w.key (w.tab pa pm raw) base) (refresh w base) w raw log (callV w raw (refresh w base) st q).2 ∧
+      Known (planted w.key (w.tab pa pm raw) base) w raw (callV w raw (refresh w base) st q).2 q) := by
   unfold callV
-  rcases ho : openAns w raw st.sd (st.sw (wordsOf w.sr raw)) q with _ | a
+  rcases ho : openAns w raw st.sd (st.sw (wordsOf w.vals w.sr raw)) q with _ | a
   swap
-  · exact ⟨.refl st, .inr ⟨(PkG.open_ans hpa pm raw base ho).symm, hi, .inl (by change (openAns w raw st.sd (st.sw (wordsOf w.sr raw)) q).isSome; rw [ho]; rfl)⟩⟩
+  · exact ⟨.refl st, .inr ⟨(PkG.open_ans hpa pm raw base ho).symm, hi, .inl (by change (openAns w raw st.sd (st.sw (wordsOf w.vals w.sr raw)) q).isSome; rw [ho]; rfl)⟩⟩
   dsimp only
   rcases hm : hMsgFrameM q with _ | ⟨r, m⟩
   swap
-  · have e : st.record (wordsOf w.sr raw) q (base q) = { st with msgs := (r, m, base q) :: st.msgs } := by unfold DetSt.record; rw [hm]
+  · have e : st.record (wordsOf w.vals w.sr raw) q (refresh w base q) = { st with msgs := (r, m, refresh w base q) :: st.msgs } := by unfold DetSt.record; rw [hm]
     obtain rfl := wireHMsg_of_hMsgFrameM hm
     rw [e]
-    exact ⟨⟨rfl, fun _ h => List.mem_cons_of_mem _ h, fun _ h => h⟩, .inr ⟨(planted_hMsg _ _ _ _ _).symm, ⟨hi.sigs, hi.checks⟩,
-      .inr (.inl ⟨r, m, rfl, by rw [planted_hMsg]; exact List.mem_cons_self⟩)⟩⟩
+    exact ⟨⟨rfl, fun _ h => List.mem_cons_of_mem _ h, fun _ h => h⟩, .inr ⟨(PkG.refresh_msg w base r m).trans (PlantU.hMsg _ _ _ _ _).symm, ⟨hi.sigs, hi.checks⟩,
+      .inr (.inl ⟨r, m, rfl, by rw [PlantU.hMsg,PkG.refresh_msg]; exact List.mem_cons_self⟩)⟩⟩
   by_cases hc : ∃ ch ∈ st.checks, ch.2.2.1 = q
-  · have e : st.record (wordsOf w.sr raw) q (base q) = st := by unfold DetSt.record; rw [hm]; exact if_pos hc
+  · have e : st.record (wordsOf w.vals w.sr raw) q (refresh w base q) = st := by unfold DetSt.record; rw [hm]; exact if_pos hc
     rw [e]
     refine ⟨.refl st, .inr ⟨?_, hi, .inr (.inr ⟨hm, hc⟩)⟩⟩
     obtain ⟨ch, h1, rfl⟩ := hc
     exact (hi.checks ch h1).1.symm.trans (hi.checks ch h1).2.1
-  have e : st.record (wordsOf w.sr raw) q (base q) = { st with checks := (st.sd, st.sw (wordsOf w.sr raw), q, base q) :: st.checks } := by unfold DetSt.record; rw [hm]; exact if_neg hc
+  have e : st.record (wordsOf w.vals w.sr raw) q (refresh w base q) = { st with checks := (st.sd, st.sw (wordsOf w.vals w.sr raw), q, refresh w base q) :: st.checks } := by unfold DetSt.record; rw [hm]; exact if_neg hc
   rw [e]
   refine ⟨⟨rfl, fun _ h => h, fun _ h => List.mem_cons_of_mem _ h⟩, ?_⟩
-  rcases PkG.closed_ans hpa pm raw base hi.consistent ho (wordsOf w.sr raw).words with h1 | h1
+  rcases PkG.closed_ans hpa pm raw base hi.consistent ho (wordsOf w.vals w.sr raw).words with h1 | h1
   · refine .inr ⟨h1.symm, ⟨hi.sigs, fun ch hch => ?_⟩, .inr (.inr ⟨hm, _, List.mem_cons_self, rfl⟩)⟩
     rcases List.mem_cons.1 hch with rfl | hch
     exacts [⟨rfl, h1.symm, fun _ h => h, rfl⟩, hi.checks ch hch]
-  · exact .inl (.inl ⟨_, List.mem_cons_self, h1 _⟩)
+  · exact .inl ⟨_, List.mem_cons_self, h1 _⟩
 
 omit hpa in
 theorem DetInv.log_mono {h : Hash} {log log' : Log} {st : DetSt} (hi : DetInv h base w raw log st) (hl : ∀ e ∈ log, e ∈ log') :
     DetInv h base w raw log' st := ⟨fun x hx => ⟨(hi.sigs x hx).1, (hi.sigs x hx).2.imp fun e a => ⟨hl e a.1, a.2⟩⟩, hi.checks⟩
 
 /-- **One signature**: the detached signer sends what the real one sends. -/
-theorem sign_step (hT : TreesOk w.sr) {log : Log} {st : DetSt} (hi : DetInv (planted w.key (w.tab pa pm raw) base) base w raw log st) (m : Message)
+theorem sign_step (hT : TreesOk w.vals w.sr) {log : Log} {st : DetSt} (hi : DetInv (planted w.key (w.tab pa pm raw) base) (refresh w base) w raw log st) (m : Message)
     (hs : (evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (signIdeal w.key m)).isSome) :
-    ∃ st', simulateQ (fixed base) (detSign w pm raw st m) = pure (evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (signIdeal w.key m), st') ∧
-      DetInv (planted w.key (w.tab pa pm raw) base) base w raw (log ++ [⟨m, evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (signIdeal w.key m)⟩]) st' := by
+    ∃ st', simulateQ (fixed (refresh w base)) (detSign w pm raw st m) = pure (evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (signIdeal w.key m), st') ∧
+      DetInv (planted w.key (w.tab pa pm raw) base) (refresh w base) w raw (log ++ [⟨m, evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (signIdeal w.key m)⟩]) st' := by
   obtain ⟨sig, hsig⟩ := Option.isSome_iff_exists.1 hs
   obtain ⟨j, g, h2, hd, ha, hsg, hbad⟩ := eval_sign_planted hpa pm raw base hT hsig
-  have hf := sim_find_first base hd ha M_FTS 0 (Nat.zero_le _) (by omega) fun k _ hk g' hg' => hbad k hk g' hg'
+  have hd' := hd
+  rw [← PkG.refresh_msg w base] at hd'
+  have hf := sim_find_first (refresh w base) hd' ha M_FTS 0 (Nat.zero_le _) (by omega) fun k _ hk g' hg' =>
+    hbad k hk g' (by rwa [PkG.refresh_msg] at hg')
   rw [hsig]
   refine ⟨st.addSig (m, rAtM (rOfAnsM (pm m)) j, g), ?_, ?_⟩
   · unfold detSign
@@ -322,7 +311,7 @@ theorem sign_step (hT : TreesOk w.sr) {log : Log} {st : DetSt} (hi : DetInv (pla
   · rcases List.mem_cons.1 hx with rfl | hx
     · refine ⟨⟨ha, ?_⟩, ⟨m, some sig⟩, List.mem_append_right _ (List.mem_singleton.2 rfl), rfl, congrArg some hsg⟩
       dsimp only
-      rw [planted_hMsg]; exact hd
+      rw [PlantU.hMsg]; exact hd
     · exact hi'.sigs x hx
   · obtain ⟨c1, c2, c3, c4⟩ := hi.checks ch hch
     exact ⟨c1, c2, fun g hg => List.mem_cons_of_mem _ (c3 g hg), c4⟩
@@ -355,12 +344,12 @@ theorem bad_one {α : Type} {kD : DetOut α → ProbComp DetSt} {E : DetSt → P
 
 /-- **A whole forger.** `K` is the rest of the real game, `kD` the rest of the detached game, `E` the detached win. -/
 theorem interact_le {α : Type} {Q : Nat} {K : (α × Log) × Nat → ProbComp Bool} {kD : DetOut α → ProbComp DetSt} {E : DetSt → Prop}
-    (hT : TreesOk w.sr) (hall : ∀ m, (evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (signIdeal w.key m)).isSome)
+    (hT : TreesOk w.vals w.sr) (hall : ∀ m, (evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (signIdeal w.key m)).isSome)
     (hK : ∀ x, Q < x.2 ∨ LIFETIME < x.1.2.length → Pr[= true | K x] = 0) (hbad : ∀ o st, Struck w raw st → Pr[E | kD (o, st)] = 1)
-    (hend : ∀ a log u rem srem st, DetInv (planted w.key (w.tab pa pm raw) base) base w raw log st → Q ≤ u + rem →
+    (hend : ∀ a log u rem srem st, DetInv (planted w.key (w.tab pa pm raw) base) (refresh w base) w raw log st → Q ≤ u + rem →
       Pr[= true | K ((a, log), u)] ≤ Pr[E | kD (some (a, rem, srem), st)]) (p : OracleComp (World + SigningSpec Sizes69) α) :
-    ∀ log u rem srem st, DetInv (planted w.key (w.tab pa pm raw) base) base w raw log st → Q ≤ u + rem → LIFETIME ≤ log.length + srem →
-      Pr[= true | realK (planted w.key (w.tab pa pm raw) base) w.key K p log u] ≤ Pr[E | simulateQ (fixed base) (detRun w pm raw p rem srem st) >>= kD] := by
+    ∀ log u rem srem st, DetInv (planted w.key (w.tab pa pm raw) base) (refresh w base) w raw log st → Q ≤ u + rem → LIFETIME ≤ log.length + srem →
+      Pr[= true | realK (planted w.key (w.tab pa pm raw) base) w.key K p log u] ≤ Pr[E | simulateQ (fixed (refresh w base)) (detRun w pm raw p rem srem st) >>= kD] := by
   induction p using OracleComp.inductionOn with
   | pure a =>
     intro log u rem srem st hi hu hs
@@ -394,7 +383,7 @@ theorem interact_le {α : Type} {Q : Nat} {K : (α × Log) × Nat → ProbComp B
 omit hpa in
 theorem callV_more (st : DetSt) (q : Query) : More st (callV w raw base st q).2 := by
   unfold callV
-  rcases openAns w raw st.sd (st.sw (wordsOf w.sr raw)) q with _ | a
+  rcases openAns w raw st.sd (st.sw (wordsOf w.vals w.sr raw)) q with _ | a
   swap
   · exact .refl st
   refine ⟨?_, fun e he => ?_, record_checks _ st q _⟩ <;> dsimp only <;> unfold DetSt.record <;> rcases hMsgFrameM q with _ | ⟨r, m⟩ <;> dsimp only
@@ -425,9 +414,9 @@ theorem forger_more {α : Type} (V : OracleComp HashSpec α) : ∀ (rem srem : N
 
 /-- **The verifier**, within its budget. -/
 theorem verify_step {α : Type} (V : OracleComp HashSpec α) : ∀ {log : Log} {st : DetSt} {rem : Nat} (srem : Nat),
-    DetInv (planted w.key (w.tab pa pm raw) base) base w raw log st → calls (planted w.key (w.tab pa pm raw) base) V ≤ rem →
-    ∃ o st', simulateQ (fixed base) (detRun w pm raw (asForger V >>= fun _ => pure ()) rem srem st) = pure (o, st') ∧ More st st' ∧
-      (Struck w raw st' ∨ DetInv (planted w.key (w.tab pa pm raw) base) base w raw log st' ∧
+    DetInv (planted w.key (w.tab pa pm raw) base) (refresh w base) w raw log st → calls (planted w.key (w.tab pa pm raw) base) V ≤ rem →
+    ∃ o st', simulateQ (fixed (refresh w base)) (detRun w pm raw (asForger V >>= fun _ => pure ()) rem srem st) = pure (o, st') ∧ More st st' ∧
+      (Struck w raw st' ∨ DetInv (planted w.key (w.tab pa pm raw) base) (refresh w base) w raw log st' ∧
         ∀ q ∈ asked (planted w.key (w.tab pa pm raw) base) V, Known (planted w.key (w.tab pa pm raw) base) w raw st' q) := by
   induction V using OracleComp.inductionOn with
   | pure a =>
@@ -439,7 +428,7 @@ theorem verify_step {α : Type} (V : OracleComp HashSpec α) : ∀ {log : Log} {
     obtain ⟨rem, rfl⟩ : ∃ n, rem = n + 1 := ⟨rem - 1, by omega⟩
     rw [forger_hash]
     obtain ⟨hm, hb | ⟨h1, h2, h3⟩⟩ := call_step hpa hi q
-    · obtain ⟨o, st', e', hm'⟩ := forger_more (w := w) (pm := pm) (raw := raw) (base := base) (k (callV w raw base st q).1) rem srem (callV w raw base st q).2
+    · obtain ⟨o, st', e', hm'⟩ := forger_more (w := w) (pm := pm) (raw := raw) (base := refresh w base) (k (callV w raw (refresh w base) st q).1) rem srem (callV w raw (refresh w base) st q).2
       exact ⟨o, st', e', hm.trans hm', .inl (hb.more hm'.checks)⟩
     · rw [h1]
       obtain ⟨o, st', e', hm', hr⟩ := ih (planted w.key (w.tab pa pm raw) base q) (rem := rem) srem h2 (by omega)

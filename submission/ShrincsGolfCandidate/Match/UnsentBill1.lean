@@ -1,218 +1,255 @@
-import ShrincsGolfCandidate.Match.RedPkFCalls
-import ShrincsGolfCandidate.Match.RedPlantUp2
+import ShrincsGolfCandidate.Match.RedPkGSig
+import ShrincsGolfCandidate.Match.RedPkI
+import ShrincsGolfCandidate.Match.J3Outputs
 
-/-!
-# What a call of a search without a sent counter hashes (`UnsentBill1.lean`)
-`callA_inputs`: a node call hashes the two values below a nonce node, or the values of two different answers of the search. `msgA_inputs`: a message call hashes two such
-values, also if its answer is rejected. `topA_inputs`: so does the chosen pair.
--/
-
+/-! Redraw an unpublished hypertree together with its folded leaf outputs.
+The signed offers and the visible records at *every* earlier history are
+unchanged. A draw in the same success class stays in the same view. -/
 namespace ShrincsGolfCandidate.S2769.Red.PkF
+open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
+open scoped ENNReal
+open Classical
 
-open ShrincsGolf OracleComp OracleSpec
-open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Red ShrincsGolfCandidate.S2769.Red.PkB ShrincsGolfCandidate.S2769.Red.Unsent4
-open ShrincsGolfCandidate.S2795.Scheme (hQuery)
+abbrev Strm := TimeN → BitVec 256
 
-/-! ### Two contexts that agree below the root -/
+namespace HT
+abbrev Draw := PkI.Draw
 
-section
-variable {c c' : Ctx} (hv : c.lv = c'.lv)
-include hv
+def owns (t : STree) : Site → Prop
+  | .htLeaf l tr .. => t = .ht l tr
+  | _ => False
 
-theorem next_ctx : ∀ (tr : Tr) (k i : Nat) (s : St), (∀ j ≤ k, c.ask j = c'.ask j) → nextM c tr k i s = nextM c' tr k i s
-  | .tip r, k, i, .tip s, h => by unfold nextM; rw [h k le_rfl, hv]
-  | .join b n tl tr, k, i, .join s l r xs ys q, h => by
-    have e1 : nextM c tl (k - 1) (2 * i) = nextM c' tl (k - 1) (2 * i) := funext fun s => next_ctx tl _ _ s fun j hj => h j (by omega)
-    have e2 : nextM c tr (k - 1) (2 * i + 1) = nextM c' tr (k - 1) (2 * i + 1) := funext fun s => next_ctx tr _ _ s fun j hj => h j (by omega)
-    unfold nextM; rw [h k le_rfl, e1, e2]
-  | .tip _, _, _, .join .., _ => rfl
-  | .join .., _, _, .tip _, _ => rfl
+noncomputable def patch (t : STree) (a g : Leak.LeafDraw) : Leak.LeafDraw :=
+  fun s => if owns t s then g s else a s
 
-omit hv in
-theorem add_ctx {k : Nat} (h : c.ask k = c'.ask k) (i : Nat) : ∀ ps m, addM c k i ps m = addM c' k i ps m
-  | [], _ => rfl
-  | p :: ps, m => by unfold addM; rw [h, add_ctx h i ps m]; simp only [add_ctx h i ps]
+noncomputable def put (t : STree) (w : Plant) (x : Draw) : Plant :=
+  { w with av := patch t w.av x.1, sr := Function.update w.sr t x.2 }
 
-theorem batch_ctx : ∀ (tr : Tr) (k i : Nat) (s : St), (∀ j ≤ k, c.ask j = c'.ask j) → batchM c tr k i s = batchM c' tr k i s
-  | .tip r, k, i, .tip s, h => by unfold batchM; rw [h k le_rfl, hv]
-  | .join b n tl tr, k, i, .join s l r xs ys q, h => by
-    unfold batchM
-    rw [batch_ctx tl _ _ l fun j hj => h j (by omega), batch_ctx tr _ _ r fun j hj => h j (by omega)]
-    simp only [add_ctx (h k le_rfl)]
-  | .tip _, _, _, .join .., _ => rfl
-  | .join .., _, _, .tip _, _ => rfl
-end
+noncomputable def exchange (t : STree) (z : Plant × Draw) : Plant × Draw :=
+  (put t z.1 z.2, patch t z.2.1 z.1.av, z.1.sr t)
 
-/-! ### The whole search -/
+theorem twice (t : STree) (z : Plant × Draw) : exchange t (exchange t z) = z := by
+  obtain ⟨⟨k,d,b,a,s,r⟩,g,f⟩ := z
+  simp only [exchange,put,Function.update_idem,Function.update_self,Function.update_eq_self]
+  congr 2
+  all_goals funext i; simp only [patch]; split <;> rfl
 
-section
-variable {t : STree} {v : CircuitVals} {c : Ctx} {A : Judge} {b : Nat} {tl tr : Tr} {k : Nat}
+noncomputable def swap (t : STree) : Plant × Draw ≃ Plant × Draw :=
+  ⟨exchange t, exchange t, twice t, twice t⟩
 
-/-- The result and every call have their values from the log `T`. -/
-def RS (t : STree) (v : CircuitVals) (c : Ctx) (k : Nat) (T : Facts) (o : Option (VT × VT)) (M : List (Query × Node)) : Prop :=
-  (∀ p, o = some p → LV t T (k - 1) 0 p.1.val ∧ LV t T (k - 1) 1 p.2.val) ∧
-    ∀ x ∈ M, Sup t v T x.1 ∨ ∃ a b, x.1 = c.ask k 0 0 a b ∧ LV t T (k - 1) 0 a ∧ LV t T (k - 1) 1 b
+variable {t u : STree} (w : Plant) (x : Draw)
 
-theorem last_sup : ∀ (ps : List (VT × VT)) (j : Nat), Sp (lastM c A k j ps) fun o M => ∀ T : Facts, (∀ x ∈ M, T x) → (∀ p ∈ ps, LV t T (k - 1) 0 p.1.val ∧ LV t T (k - 1) 1 p.2.val) → RS t v c k T o M
-  | [], _ => Sp.pure fun T _ _ => ⟨fun _ h => (by cases h), by simp⟩
-  | p :: ps, j => by
-    refine Sp.bind (Q := fun a M => M = [(c.ask k 0 0 p.1.val p.2.val, merkleNodeOf a)]) (Sp.query fun a => rfl) ?_
-    rintro a M rfl
-    split_ifs
-    · refine Sp.pure fun T _ hp => ⟨fun q e => ?_, fun x hx => ?_⟩
-      · obtain rfl := Option.some.inj e; exact hp p List.mem_cons_self
-      · rw [List.append_nil, List.mem_singleton] at hx; rw [hx]; exact .inr ⟨_, _, rfl, hp p List.mem_cons_self⟩
-    · refine Sp.pure fun T _ hp => ⟨fun q e => (by cases e), fun x hx => ?_⟩
-      rw [List.append_nil, List.mem_singleton] at hx; rw [hx]; exact .inr ⟨_, _, rfl, hp p List.mem_cons_self⟩
-    · refine (last_sup ps _).mono fun o M f T hT hp => ?_
-      obtain ⟨f1, f2⟩ := f T (all_append.1 hT).2 fun q hq => hp q (List.mem_cons_of_mem _ hq)
-      refine ⟨f1, all_append.2 ⟨fun x hx => ?_, f2⟩⟩
-      rw [List.mem_singleton.1 hx]; exact .inr ⟨_, _, rfl, hp p List.mem_cons_self⟩
+theorem vals (t : STree) :
+    (put t w x).vals = Leak.refresh w.vals (patch t w.av x.1) := by
+  have he : (Leak.refresh w.vals (patch t w.av x.1)).av = patch t w.av x.1 := by
+    funext s; cases s <;> simp [Leak.refresh,patch,owns,Plant.vals,valsOf]
+  exact congrArg (CircuitVals.mk w.vals.gs w.vals.st) he.symm
 
-variable (hv : c.lv = (ctxOf v t).lv) (ha : ∀ j ≤ k - 1, c.ask j = (ctxOf v t).ask j) (gl : Geo t tl (k - 1) 0) (gr : Geo t tr (k - 1) 1)
-include hv ha gl gr
+theorem local_run (t : STree) :
+    treeRun (put t w x).vals ((put t w x).sr t) t =
+      treeRun (Leak.refresh w.vals x.1) x.2 t := by
+  rw [vals]
+  simp only [put,Function.update_self]
+  exact refresh_run _ _ _ _ _ fun l tr lf n he => if_pos he
 
-theorem rest_sup (n j : Nat) (H : Half) : Sp (restU c A b n tl tr k j H) fun o M => ∀ T : Facts, (∀ x ∈ M, T x) → HG t T tl tr (k - 1) 0 1 H → RS t v c k T o M := by
-  unfold restU
-  split_ifs
-  swap
-  · exact Sp.pure fun T _ _ => ⟨fun _ h => (by cases h), by simp⟩
-  rw [batch_ctx hv tl _ _ _ ha]
-  simp only [batch_ctx hv tr _ _ _ ha]
-  refine (batch_sup tl _ _ gl H.l).bind fun L M1 hl => (batch_sup tr _ _ gr H.r).bind fun R' M2 hr => (last_sup (t := t) (v := v) _ _).mono fun o M f T hT h => ?_
-  rw [all_append, all_append] at hT
-  obtain ⟨-, l1, l2⟩ := hl T hT.1 h.l
-  obtain ⟨-, r1, r2⟩ := hr T hT.2.1 h.r
-  obtain ⟨f1, f2⟩ := f T hT.2.2 fun p hp => by
-    obtain ⟨m1, m2, -⟩ := mem_pairs (List.mem_filter.1 (List.mem_of_mem_take hp)).1
-    exact ⟨l1 _ m1, r1 _ m2⟩
-  exact ⟨f1, all_append.2 ⟨fun x hx => .inl (l2 x hx), all_append.2 ⟨fun x hx => .inl (r2 x hx), f2⟩⟩⟩
+theorem remote_run (hne : u ≠ t) :
+    treeRun (put t w x).vals ((put t w x).sr u) u = treeRun w.vals (w.sr u) u := by
+  rw [vals]
+  simp only [put,Function.update_of_ne hne]
+  exact (refresh_run w.vals (patch t w.av x.1) w.vals.av (w.sr u) u
+    fun l tr lf n he => if_neg (fun eq => hne (he.trans eq.symm))).trans
+      (by rw [refresh_self])
 
-theorem try_sup (m : Nat) : ∀ (n j : Nat) (H : Half), Sp (tryM c A (restU c A b m tl tr k) b tl tr k n j H) fun o M => ∀ T : Facts, (∀ x ∈ M, T x) → HG t T tl tr (k - 1) 0 1 H → RS t v c k T o M
-  | 0, _, _ => Sp.pure fun T _ _ => ⟨fun _ h => (by cases h), by simp⟩
-  | n + 1, j, H => by
-    have e1 : nextM c tl (k - 1) (2 * 0) = nextM (ctxOf v t) tl (k - 1) 0 := funext fun s => next_ctx hv tl _ _ s ha
-    have e2 : nextM c tr (k - 1) (2 * 0 + 1) = nextM (ctxOf v t) tr (k - 1) 1 := funext fun s => next_ctx hv tr _ _ s ha
-    unfold tryM
-    rw [e1, e2]
-    refine (fill_sup (next_sup tl (k - 1) 0 gl) (next_sup tr (k - 1) 1 gr) _ H).bind fun ⟨ok, h⟩ M f => ?_
-    dsimp only at f ⊢
-    split
-    · refine (rest_sup hv ha gl gr m j h).mono fun o M' g T hT hH => ?_
-      rw [all_append] at hT
-      obtain ⟨f1, f2⟩ := f T hT.1 hH
-      obtain ⟨g1, g2⟩ := g T hT.2 f1
-      exact ⟨g1, all_append.2 ⟨fun x hx => .inl (f2 x hx), g2⟩⟩
-    · rename_i p q hq
-      refine Sp.bind (Q := fun a M => M = [(c.ask k 0 0 p.1.val p.2.val, merkleNodeOf a)]) (Sp.query fun a => rfl) ?_
-      rintro a M' rfl
-      have hp : ∀ {T : Facts}, HG t T tl tr (k - 1) 0 1 h → LV t T (k - 1) 0 p.1.val ∧ LV t T (k - 1) 1 p.2.val := fun g => g.q p (by rw [hq]; exact List.mem_cons_self)
-      split_ifs
-      · refine Sp.pure fun T hT hH => ?_
-        rw [List.append_nil] at hT ⊢
-        obtain ⟨f1, f2⟩ := f T (all_append.1 hT).1 hH
-        refine ⟨fun p' e => ?_, all_append.2 ⟨fun x hx => .inl (f2 x hx), fun x hx => ?_⟩⟩
-        · obtain rfl := Option.some.inj e; exact hp f1
-        · rw [List.mem_singleton.1 hx]; exact .inr ⟨_, _, rfl, hp f1⟩
-      · refine Sp.pure fun T hT hH => ?_
-        rw [List.append_nil] at hT ⊢
-        obtain ⟨f1, f2⟩ := f T (all_append.1 hT).1 hH
-        refine ⟨fun p' e => (by cases e), all_append.2 ⟨fun x hx => .inl (f2 x hx), fun x hx => ?_⟩⟩
-        rw [List.mem_singleton.1 hx]; exact .inr ⟨_, _, rfl, hp f1⟩
-      · refine (try_sup m n _ { h with q := q }).mono fun o M' g T hT hH => ?_
-        rw [all_append, all_append] at hT
-        obtain ⟨f1, f2⟩ := f T hT.1 hH
-        obtain ⟨g1, g2⟩ := g T hT.2.2 ⟨f1.l, f1.r, f1.xs, f1.ys, fun p' hp' => f1.q p' (by rw [hq]; exact List.mem_cons_of_mem _ hp')⟩
-        refine ⟨g1, all_append.2 ⟨fun x hx => .inl (f2 x hx), all_append.2 ⟨fun x hx => ?_, g2⟩⟩⟩
-        rw [List.mem_singleton.1 hx]; exact .inr ⟨_, _, rfl, hp f1⟩
-end
+theorem remote_read (hne : u ≠ t) (q : Query) :
+    (put t w x).readAt u q = w.readAt u q := by
+  have h : (put t w x).sr u = w.sr u := Function.update_of_ne hne _ _
+  unfold Plant.readAt callsOf
+  rw [remote_run w x hne,h]
 
-/-! ### On the table of a tree -/
+variable {l : Fin 4} {tr : TreeN l.val}
+local notation "T" => STree.ht l tr
+local notation "W" => put T w x
 
-/-- The log of the signer's search in `t`. -/
-def LogA (v : CircuitVals) (f : TimeN → BitVec 256) (t : STree) : Facts := fun x => ∃ j : TimeN, (callsOf v f t)[j.val]? = some x.1 ∧ x.2 = merkleNodeOf (f j)
+theorem fts_input (l : Fin 4) (tr : TreeN l.val) (p : PosN) (k i : Nat) :
+    (put (.ht l tr) w x).input (.fts p) k i = w.input (.fts p) k i := by
+  unfold Plant.input Plant.selected chosenA pairA
+  rw [remote_run w x (by simp)]
+  congr 1
+  funext a
+  rw [vals]
+  cases a with
+  | up => rfl
+  | low =>
+    simp only [madeOf, STree.inputs]
+    split <;> rfl
 
-theorem log_all {v : CircuitVals} {f : TimeN → BitVec 256} {t : STree} : ∀ x ∈ lg (stream f) 0 (callsOf v f t), LogA v f t x := fun x hx => by
-  obtain ⟨j, hj⟩ := List.getElem?_of_mem hx
-  rw [lg_get] at hj
-  obtain ⟨q, hq, rfl⟩ := Option.map_eq_some_iff.1 hj
-  have hj := (List.getElem?_eq_some_iff.1 hq).1.trans_le (callsOf_len v f t)
-  refine ⟨⟨j, hj⟩, hq, ?_⟩
-  dsimp only
-  rw [Nat.zero_add]; unfold stream; congr 2; exact Fin.ext (Nat.mod_eq_of_lt hj)
+theorem fts_hash (l : Fin 4) (tr : TreeN l.val) (p : PosN) (q : Query)
+    (hq : Unsent4.Inside (.fts p) q) :
+    (put (.ht l tr) w x).searchHash (.fts p) q = w.searchHash (.fts p) q := by
+  unfold Plant.searchHash callsOf
+  rw [remote_run w x (by simp)]
+  have he (v : CircuitVals) : fixedLeaf v q = none := by
+    rw [← refresh_self v,Leak.slot_eq]
+    cases hs : Leak.slot v q with
+    | none => rfl
+    | some s =>
+      obtain ⟨a,b,c,d,rfl⟩ := slot_leaf hs
+      cases slot_tree (.inl hq) hs
+  change (fixedLeaf _ q).getD _ = (fixedLeaf _ q).getD _
+  rw [he,he]
+  simp [put]
 
-theorem logA_up (v : CircuitVals) (f : TimeN → BitVec 256) {t : STree} {w : WotsLeaf} (hu : t.up = some w) :
-    (∀ p, pairA f t = some p → LV t (LogA v f t) (t.height - 1) 0 p.1.val ∧ LV t (LogA v f t) (t.height - 1) 1 p.2.val) ∧
-      ∀ q ∈ callsOf v f t, Sup t v (LogA v f t) q ∨ ∃ a b, q = msgQ w a b ∧ LV t (LogA v f t) (t.height - 1) 0 a ∧ LV t (LogA v f t) (t.height - 1) 1 b := by
-  obtain rfl := up_some hu
-  obtain ⟨b, n, tl, tr, hs, gl, gr⟩ := geo_top w.sub
-  have h0 : 0 < w.sub.height := by
-    cases tl with
-    | tip r => obtain ⟨g, -⟩ := gl; have := (hasNode_le g).1; omega
-    | join => obtain ⟨g, -⟩ := gl; have := (hasNode_le g).1; omega
-  have h := try_sup (t := w.sub) (v := v) (c := ctxU w (ctxOf v w.sub)) (A := accU (skipOK w.l.val) w.l.val 0) (b := b) (k := w.sub.height) rfl
-    (fun j hj => by funext i n a b; exact if_neg (by omega)) gl gr n n SKIP_K ⟨St.init tl, St.init tr, [], [], []⟩ (stream f) 0
-  have e : pairA f w.sub = (runS (stream f) (fullU (ctxU w (ctxOf v w.sub)) (accU (skipOK w.l.val) w.l.val 0) (.join b n tl tr) w.sub.height) 0).1 := by
-    rw [pairA_some hu]; unfold pairU; rw [hs]; exact (sim_full _ _ _ _ _ _ 0).1
-  have e' : callsOf v f w.sub = (runS (stream f) (fullU (ctxU w (ctxOf v w.sub)) (accU (skipOK w.l.val) w.l.val 0) (.join b n tl tr) w.sub.height) 0).2 := by
-    rw [callsOf_some hu]; unfold callsU; rw [hs]
-  unfold fullU searchU at e e'
-  rw [← e, ← e'] at h
-  obtain ⟨h1, h2⟩ := h (LogA v f w.sub) log_all ⟨gd_init _ _ _ _, gd_init _ _ _ _, by simp, by simp, by simp⟩
-  refine ⟨h1, fun q hq => ?_⟩
-  rw [← lg_fst (f := stream f) 0 (callsOf v f w.sub)] at hq
-  obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hq
-  rcases h2 x hx with h | ⟨a, b, e, h⟩
-  · exact .inl h
-  · exact .inr ⟨a, b, e.trans (ask_root _ _ _ _ _), h⟩
+theorem fts_guard (l : Fin 4) (tr : TreeN l.val) (p : PosN) (o d i st : Nat)
+    (hd : d < 2) :
+    (put (.ht l tr) w x).guardAt p o d i st = w.guardAt p o d i st := by
+  have hs : ∀ k j, (put (.ht l tr) w x).start (.fts p) k j =
+      w.start (.fts p) k j := by
+    intro k j
+    rw [Plant.start,Plant.start,fts_input]
+    congr 1
+    funext ⟨n,a,b⟩
+    exact congrArg chainNodeOf (fts_hash w x l tr p _ (PkACD.node_inside ⟨.fts p,k,j,n,a,b⟩))
+  rw [Plant.guardAt,Plant.guardAt]
+  rw [hs]
+  congr 1
+  funext a
+  exact Unsent4.eval_congr (fts_hash w x l tr p)
+    (BudU.fq_chain (p.isLt.trans (by decide)) _ _ _ (by omega) _ _ _)
 
-section
-variable {t : STree} {v : CircuitVals} {f : TimeN → BitVec 256}
+variable {sd : List GoodDigest} {sw : Words}
 
-theorem two_of_LA {k i i' : Nat} {a b : Node} (hi : i ≠ i') (ha : LV t (LogA v f t) k i a) (hb : LV t (LogA v f t) k i' b) : TwoIn f a b := by
-  obtain ⟨n, x, y, o, j, h1, h2⟩ := ha
-  obtain ⟨n', x', y', o', j', h1', h2'⟩ := hb
-  refine ⟨j, j', fun e => hi ?_, h2.symm, h2'.symm⟩
-  rw [e] at h1
-  exact (PkB.ask_inj o o' (Option.some.inj (h1.symm.trans h1'))).2.1
+theorem ht_closed (a : Plant) (hu : ¬ Pub sd sw T) (k i n : Nat) (b c : Node) :
+    publicReads sd sw a (.inl ⟨T,k,i,n,b,c⟩) = none := by
+  simp only [publicReads, EarlyNode, hu, false_and, not_false_eq_true, and_true]
+  split
+  · rename_i h
+    exact if_neg h.2
+  · rfl
 
-/-- **The chosen top pair**: two different answers. -/
-theorem topA_inputs {p : Node × Node} (h : topA f t = some p) : TwoIn f p.1 p.2 := by
-  rcases hu : t.up with _ | w
-  · unfold topA at h; rw [pairA_none hu] at h; exact top_inputs h
-  · obtain ⟨q, hq, rfl⟩ := Option.map_eq_some_iff.1 h
-    obtain ⟨h1, h2⟩ := (logA_up ⟨fun _ => 0, fun _ => 0, fun _ => 0⟩ f hu).1 q hq
-    exact two_of_LA (by decide) h1 h2
+theorem records (hu : ¬ Pub sd sw T) : publicReads sd sw W = publicReads sd sw w := by
+  funext z
+  cases z with
+  | inl c =>
+    by_cases h : c.t = T
+    · obtain ⟨u,k,i,n,a,b⟩ := c
+      change u = T at h
+      subst u
+      rw [ht_closed _ hu,ht_closed _ hu]
+    have he : EarlyNode sd sw c W = EarlyNode sd sw c w := by
+      unfold EarlyNode callsOf
+      rw [remote_run w x h]
+      cases c.t <;> simp only [fts_input]
+    exact if_congr (and_congr Iff.rfl (not_congr (Iff.of_eq he))) (remote_read w x h _) rfl
+  | inr a =>
+    have he : a.hidden sd W = a.hidden sd w := by
+      rw [GuardRead.hidden,GuardRead.hidden,fts_guard w x l tr _ _ _ _ _ a.d.isLt]
+    exact if_congr (Iff.of_eq he) rfl (remote_read w x (by simp) _)
 
-/-- **The inputs of a node call.** -/
-theorem callA_inputs {c : NodeCall} (hk : c.Ok) (h : c.q ∈ callsOf v f c.t) :
-    (∃ u, c.t.inputs c.k c.i = some u ∧ labelNode v u.1 = c.a ∧ labelNode v u.2 = c.b) ∨ c.t.inputs c.k c.i = none ∧ TwoIn f c.a c.b := by
-  rcases hu : c.t.up with _ | w
-  · rw [callsOf_none hu] at h; exact call_inputs hk h
-  rcases (logA_up v f hu).2 _ h with (⟨k, i, n, u, o, hi, e⟩ | ⟨k, i, a, b, o, hi, e, ha, hb⟩) | ⟨a, b, e, -⟩
-  · obtain ⟨rfl, rfl, -, e1, e2⟩ := PkB.ask_inj hk o e
-    exact .inl ⟨u, hi, e1.symm, e2.symm⟩
-  · obtain ⟨rfl, rfl, -, rfl, rfl⟩ := PkB.ask_inj hk o e
-    exact .inr ⟨hi, two_of_LA (by omega) ha hb⟩
-  · exact absurd e (node_ne_msg _ _ _ _)
+/-- The only constraint on the new bank is the success bit of the search. -/
+theorem seen (hc : SignedConsistent sd sw) (hu : ¬ Pub sd sw T)
+    (hf : (T).up.isSome → (pairA (W).vals ((W).sr T) T).isSome = (pairA w.vals (w.sr T) T).isSome) :
+    Seen sd sw w W := by
+  have hn {u : STree} (hp : Pub sd sw u) : u ≠ T := fun e => hu (e ▸ hp)
+  have he : topTree ≠ T := hn (.inl rfl)
+  have hp : pairOf (W).vals ((W).sr topTree) topTree = pairOf w.vals (w.sr topTree) topTree := by
+    rw [← pairA_none up_top,← pairA_none up_top,pairA,pairA,remote_run w x he]
+  refine ⟨fun _ _ => rfl,fun _ _ => rfl,?_,?_,fun a b h => Function.update_of_ne (hn h) _ _,
+    fun a b h f n => if_neg (hn h).symm,?_,rfl,?_,?_,?_,?_,?_⟩
+  · intro s hs
+    cases s <;> try exact if_neg (show ¬ False from id)
+    case htLeaf a b f n =>
+      apply if_neg
+      intro eq
+      change T = .ht a b at eq
+      cases eq
+      exact PkE.unpublished_leaf hu _ _ hs.1
+  · intro s hs _
+    rw [vals]
+    cases s <;> try simp [Site.shared] at hs
+    all_goals simp only [labelNode,siteValue,Site.sources]; split_ifs <;> rfl
+  · intro p _
+    refine ⟨?_,fun i => congrArg (Option.map Prod.fst) (fts_input w x l tr p 0 i),?_⟩
+    · intro k i _
+      unfold Plant.selected chosenA pairA
+      rw [remote_run w x (by simp)]
+    · intro o d i st _ hd _ _ _
+      exact fts_guard w x l tr p o d i st hd
+  · simp only [rootPair,topPair,hp]
+  · intro f
+    by_cases e : f.sub = T
+    · rw [e]; exact hf (by rw [← e, sub_up f]; rfl)
+    · unfold pairA; rw [remote_run w x e]
+  · intro a b h
+    unfold pairA; rw [remote_run w x (hn h)]
+  · intro f hs a b
+    exact remote_read w x (hn ((pub_sub hc f).mpr hs)) _
+  · intro ds ws _ hw
+    apply records
+    rintro (e|⟨lf,hs⟩)
+    · exact hu (.inl e)
+    · obtain ⟨z,hz⟩ := Option.isSome_iff_exists.mp hs
+      exact hu (.inr ⟨lf,Option.isSome_iff_exists.mpr ⟨z,hw _ z hz⟩⟩)
 
-/-- **The inputs of a message call**, whatever its counter. -/
-theorem msgA_inputs {w : WotsLeaf} {n : Nat} (hn : n < 2 ^ 24) {a b : Node} (h : wotsQuery w n a b ∈ callsOf v f t) : TwoIn f a b := by
-  rcases hu : t.up with _ | w'
-  · rcases callsOf_ok h with ⟨c, -, -, e⟩ | ⟨w', a', b', e, -⟩
-    · have e1 := PkACD.queryTag_node c
-      rw [e, PkACD.queryTag_wotsQuery] at e1
-      exact absurd e1 (by decide)
-    · rw [hu] at e; cases e
-  have key : ∀ c : NodeCall, c.q ≠ wotsQuery w n a b := fun c e => by
-    have e1 := PkACD.queryTag_node c
-    rw [e, PkACD.queryTag_wotsQuery] at e1
-    exact absurd e1 (by decide)
-  rcases (logA_up v f hu).2 _ h with (⟨k, i, n, u, o, hi, e⟩ | ⟨k, i, a, b, o, hi, e, -⟩) | ⟨a', b', e, ha, hb⟩
-  · exact absurd e.symm (key ⟨t, _, _, _, _, _⟩)
-  · exact absurd e.symm (key ⟨t, _, _, _, _, _⟩)
-  · obtain ⟨-, -, rfl, rfl⟩ := PkACD.wotsQuery_inj hn (by decide) e
-    exact two_of_LA (by decide) ha hb
-end
+open S2795.BudF (pr pr_equiv pr_prod pr_mono pr_false sum_div_card_le)
+open S2795.Red (Gen.prob_unif)
+attribute [local instance 10] Classical.propDecidable
 
+/-- Swap only inside the view. Spare coordinates make the map reversible
+even when the old draw and the new one use different physical keys. -/
+noncomputable def withinView (S : Plant → Prop) (t : STree)
+    (z : {a // S a} × Draw) : {a // S a} × Draw :=
+  let b := exchange t (z.1.val,z.2)
+  if h : S b.1 then (⟨b.1,h⟩,b.2) else z
+
+theorem withinView_twice (S : Plant → Prop) (t : STree) (z : {a // S a} × Draw) :
+    withinView S t (withinView S t z) = z := by
+  obtain ⟨⟨a,ha⟩,b⟩ := z
+  by_cases hs : S (exchange t (a,b)).1
+  · simp only [withinView,dif_pos hs,twice,ha,dif_pos,Prod.mk.eta]
+  · simp only [withinView,dif_neg hs]
+
+variable [Fintype Site]
+
+set_option maxHeartbeats 500000 in
+/-- Divide a uniform-bank bound by the minimum mass of a redraw
+compatible with the observed success bit. -/
+theorem cond_le {w0 : Plant} (hc : SignedConsistent sd sw) (hu : ¬ Pub sd sw T)
+    (E : Plant → Prop) (m d : ℝ≥0∞) (dz : d ≠ 0) (dt : d ≠ ⊤)
+    (lower : ∀ a, Seen sd sw w0 a → 1 / d ≤ pr (fun x : Draw => (T).up.isSome →
+      (pairA (Leak.refresh a.vals x.1) x.2 T).isSome = (pairA a.vals (a.sr T) T).isSome))
+    (upper : ∀ a, Seen sd sw w0 a → pr (fun x : Draw => E (put T a x)) ≤ m) :
+    Pr[E | rem sd sw w0] ≤ d * m := by
+  let S := Seen sd sw w0
+  let A := {a // S a}
+  let _ : Fintype A := Fintype.ofFinite _
+  let f : A × Draw ≃ A × Draw := ⟨withinView S T,withinView S T,
+    withinView_twice S T,withinView_twice S T⟩
+  let F : A × Draw → Prop := fun z => E (put T z.1.val z.2)
+  have he : Pr[E | rem sd sw w0] = pr (fun a : A => E a.val) := by
+    rw [rem, Gen.prob_unif,pr,← Fintype.card_subtype,← Nat.card_eq_fintype_card,
+        ← Nat.card_eq_fintype_card]
+    rw [Nat.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter S E)]
+  rw [he,mul_comm d]
+  rw [← ENNReal.div_le_iff dz dt]
+  refine le_trans (b := pr fun z => F (f z)) ?_ ?_
+  · rw [pr_prod]
+    have hsum : (pr fun a : A => E a.val) / d =
+        (∑ a : A, if E a.val then 1 / d else 0) / Fintype.card A := by
+      rw [pr,← Finset.sum_filter,Finset.sum_const,nsmul_eq_mul,one_div,div_eq_mul_inv,div_eq_mul_inv,div_eq_mul_inv,mul_right_comm]
+    rw [hsum]
+    apply ENNReal.div_le_div_right
+    refine Finset.sum_le_sum fun a _ => ?_
+    split_ifs with ha
+    · refine (lower _ a.property).trans (pr_mono fun b hb => ?_)
+      have hv : S (exchange T (a.val,b)).1 := a.property.trans (seen a.val b hc hu (by
+        intro hup; unfold pairA; rw [local_run]; exact hb hup))
+      simp only [f, Equiv.coe_fn_mk, withinView,dif_pos hv,F]
+      change E (exchange T (exchange T (a.val,b))).1
+      rw [twice]; exact ha
+    · exact bot_le
+  · rw [pr_equiv f F,pr_prod]
+    exact sum_div_card_le (fun a : A => pr fun b : Draw => F (a,b)) m fun a => upper a.val a.property
+
+end HT
 end ShrincsGolfCandidate.S2769.Red.PkF

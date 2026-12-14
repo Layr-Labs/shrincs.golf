@@ -3,12 +3,7 @@ import ShrincsGolfCandidate.Match.UnsentBud60Layer
 import ShrincsGolfCandidate.S2795.BudVDigest
 import ShrincsGolfCandidate.S2795.BudVSign
 
-/-!
-# Signing moment of 2,760: the digest loop (`UnsentBud60Sign.lean`)
-
-As `UnsentBudSign.lean` (2,762), with the attempt of `UnsentBud60Layer.lean` and the numbers of `Next60Num.lean`: `level60_le` is its `level`, `V_signIdealS60_le`
-its `moment`. **`V_signIdealS60_le`: the signing budget from `SearchCosts60` alone.** Weights of the positions: 992 leaves in layer 1, 412 in layer 3.
--/
+/-! # The 26-level signing potential, with skips and stale lower failures. -/
 
 namespace Next60
 open ShrincsGolfCandidate.S2795.Sheet (ZR)
@@ -238,174 +233,19 @@ theorem shr_set (S : HTPos → Prop) [DecidablePred S] {C D : Nat} (hC : 0 < C) 
 
 variable {S : SearchFn} {U : WordFn}
 
-/-- Mean few-time cost: `k 4` of the sheet. -/
-theorem shr_fts (X : ℝ≥0∞) : ∑ p : HTPos, shr p * (qE (Next60.z (1 + p.sh)) * X) ≤ qE (Next60.k 4) * X := by
-  have e : ∀ p : HTPos, shr p * (qE (Next60.z (1 + p.sh)) * X) = (p.slot : ℝ≥0∞) * qE (Next60.z (1 + p.sh)) * ((Z : ℝ≥0∞)⁻¹ * X) := fun p => by
-    rw [shr, div_eq_mul_inv]; ring
-  rw [Finset.sum_congr rfl fun p _ => e p, ← Finset.sum_mul, sum_class fun s => qE (Next60.z (1 + s)), ← mul_assoc]
-  refine mul_le_mul' ?_ le_rfl
-  have k4 := Next60.affine.2.2.2.2
-  have eZ : Next60.Z = Z := by decide +kernel
-  have eN : Next60.npos 0 = npos 0 ∧ Next60.npos 1 = npos 1 ∧ Next60.npos 2 = npos 2 := by decide +kernel
-  rw [eZ, eN.1, eN.2.1, eN.2.2] at k4
-  refine le_trans (le_of_eq ?_) (qE_mono k4)
-  have hZ : 0 < Z := by decide +kernel
-  have n := fun k => div_nonneg (Nat.cast_nonneg (α := ℚ) (npos k * slot k)) (Nat.cast_nonneg Z)
-  have m := fun k (h : k < 3) => mul_nonneg (n k) (z_nn (1 + k) (by omega))
-  have m0 := m 0 (by decide)
-  have m1 := m 1 (by decide)
-  have m2 := m 2 (by decide)
-  rw [qE_add (add_nonneg m0 m1) m2, qE_add m0 m1, qE_mul (n 0), qE_mul (n 1), qE_mul (n 2), qE_div _ hZ, qE_div _ hZ, qE_div _ hZ]
-  simp only [div_eq_mul_inv]
-  ring
-
 open ShrincsGolfCandidate.S2795.Budgets.SignV (sum_filter_mono sum_filter_or)
 
 /-! ### What is still unknown after `rej` failed attempts -/
 
 /-- The signer skips position `p`. -/
 abbrev Skip (b3 : List Nat) (b2 : List (Nat × Nat)) (p : HTPos) : Prop := p.lf3.val ∈ b3 ∨ (p.lf3.val, p.lf2.val) ∈ b2
-/-- An attempt failed on layer 0 or 1 below the same leaf of layer 1. -/
-abbrev Old (dl : List (Nat × Nat × Nat)) (p : HTPos) : Prop := (p.lf3.val, p.lf2.val, p.lf1.val) ∈ dl
-
-/-- `up2`: the tree of layer `l` was searched only in attempts that failed above it, and the leaf above it is then banned. -/
-structure Inv (r0 : MRVal) (msg : Message) (trial rej : Nat) (b3 : List Nat) (b2 : List (Nat × Nat)) (dl : List (Nat × Nat × Nat)) (c : RCache) : Prop where
-  msg : ∀ s, trial ≤ s → s < M_FTS → c (wireHMsg (widen (rAtM r0 s)) msg) = none
-  up : ∀ p, ¬ Skip b3 b2 p → ∀ l, 2 ≤ l → l < 4 → ∀ q, cov l p q → c q = none
-  low : ∀ p, ¬ Skip b3 b2 p → ¬ Old dl p → ∀ l, l < 2 → ∀ q, cov l p q → c q = none
-  up2 : ∀ p, ¬ Skip b3 b2 p → ∀ l, 1 ≤ l → l < 3 → ∀ q, TQ l (htTree l p.nat) q → c q = none
-  low2 : ∀ p, ¬ Skip b3 b2 p → ¬ Old dl p → ∀ q, TQ 0 (htTree 0 p.nat) q ∨ FQ p.nat q → c q = none
-  len : b3.length + b2.length ≤ rej
-  old : dl.length ≤ rej
-
 theorem rAt_inj {r0 : MRVal} {s s' : Nat} (hs : s < M_FTS) (hs' : s' < M_FTS) (e : rAtM r0 s = rAtM r0 s') : s = s' := by
   unfold rAtM at e
   have h := congrArg BitVec.toNat (add_left_cancel e)
   have b : M_FTS < 2 ^ SALT_BITS := by decide
   rwa [BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (hs.trans b), Nat.mod_eq_of_lt (hs'.trans b)] at h
 
-variable {r0 : MRVal} {msg : Message} {trial rej : Nat} {b3 : List Nat} {b2 : List (Nat × Nat)} {dl : List (Nat × Nat × Nat)} {c : RCache}
-
-theorem tag_ne {q : Query} (h : queryTag q ≠ 3) (r : MRVal) (m : Message) : q ≠ wireHMsg (widen r) m := by
-  rintro rfl; exact h (queryTag_wireHMsg _ _)
-theorem cov_ne {l : Nat} {p : HTPos} {q : Query} (h : cov l p q) : queryTag q ≠ 3 := by rw [tag_cov h]; decide
-theorem tq_ne {l tr : Nat} (hl : l < 4) {q : Query} (h : TQ l tr q) : queryTag q ≠ 3 := by rw [tag_TQ hl h]; decide
-theorem low2_ne {tr pos : Nat} {q : Query} (h : TQ 0 tr q ∨ FQ pos q) : queryTag q ≠ 3 := by
-  rcases h with h | h
-  · exact tq_ne (by decide) h
-  · rw [tag_FQ h]; decide
-
-/-- After the digest call. -/
-theorem Inv.digest (h : Inv r0 msg trial rej b3 b2 dl c) (ht : trial < M_FTS) (u : BitVec 256) :
-    Inv r0 msg (trial + 1) rej b3 b2 dl (c.cacheQuery (wireHMsg (widen (rAtM r0 trial)) msg) u) := by
-  refine ⟨fun s hs hb => ?_, fun p hp l h2 h4 q hq => ?_, fun p hp hd l hl q hq => ?_, fun p hp l h1 h3 q hq => ?_, fun p hp hd q hq => ?_, h.len, h.old⟩
-  · rw [QueryCache.cacheQuery_of_ne]
-    · exact h.msg s (by omega) hb
-    · intro e; have := rAt_inj hb ht (widen_inj (wireHMsg_inj e).1); omega
-  · rw [QueryCache.cacheQuery_of_ne _ _ (tag_ne (cov_ne hq) _ _)]; exact h.up p hp l h2 h4 q hq
-  · rw [QueryCache.cacheQuery_of_ne _ _ (tag_ne (cov_ne hq) _ _)]; exact h.low p hp hd l hl q hq
-  · rw [QueryCache.cacheQuery_of_ne _ _ (tag_ne (tq_ne (by omega) hq) _ _)]; exact h.up2 p hp l h1 h3 q hq
-  · rw [QueryCache.cacheQuery_of_ne _ _ (tag_ne (low2_ne hq) _ _)]; exact h.low2 p hp hd q hq
-
-/-- After an attempt at `g` whose counter search failed on layer `l0`. -/
-theorem Inv.reject {c0 : RCache} (h : Inv r0 msg trial rej b3 b2 dl c0) (g : HTPos) {l0 : Nat} (hl0 : l0 < 4) (hs : Sub c0 g (l0 + 1) l0 c) :
-    ∃ dl', Inv r0 msg trial (rej + 1) (if l0 = 3 then g.lf3.val :: b3 else b3) (if l0 = 2 then (g.lf3.val, g.lf2.val) :: b2 else b2) dl' c := by
-  have back : ∀ p, ¬ Skip (if l0 = 3 then g.lf3.val :: b3 else b3) (if l0 = 2 then (g.lf3.val, g.lf2.val) :: b2 else b2) p →
-      ¬ Skip b3 b2 p ∧ (l0 = 3 → p.lf3.val ≠ g.lf3.val) ∧ (l0 = 2 → ¬ (p.lf3.val = g.lf3.val ∧ p.lf2.val = g.lf2.val)) := by
-    intro p hp
-    simp only [Skip, not_or] at hp ⊢
-    obtain ⟨p3, p2⟩ := hp
-    refine ⟨⟨?_, ?_⟩, ?_, ?_⟩
-    · split_ifs at p3
-      · exact fun h => p3 (List.mem_cons_of_mem _ h)
-      · exact p3
-    · split_ifs at p2
-      · exact fun h => p2 (List.mem_cons_of_mem _ h)
-      · exact p2
-    · intro h3 e; rw [if_pos h3, e] at p3; exact p3 List.mem_cons_self
-    · rintro h2 ⟨e3, e2⟩; rw [if_pos h2, e3, e2] at p2; exact p2 List.mem_cons_self
-  -- the same leaf of layer 1 is old, or skipped
-  have new : ∀ p, ¬ Skip (if l0 = 3 then g.lf3.val :: b3 else b3) (if l0 = 2 then (g.lf3.val, g.lf2.val) :: b2 else b2) p →
-      ¬ Old (if l0 < 2 then (g.lf3.val, g.lf2.val, g.lf1.val) :: dl else dl) p →
-      ¬ Old dl p ∧ ¬ (p.lf3.val = g.lf3.val ∧ p.lf2.val = g.lf2.val ∧ p.lf1.val = g.lf1.val) := by
-    intro p hp hd
-    obtain ⟨-, b3', b2'⟩ := back p hp
-    simp only [Old] at hd ⊢
-    by_cases h2 : l0 < 2
-    · rw [if_pos h2] at hd
-      refine ⟨fun h => hd (List.mem_cons_of_mem _ h), fun ⟨s3, s2, s1⟩ => ?_⟩
-      rw [s3, s2, s1] at hd; exact hd List.mem_cons_self
-    · rw [if_neg h2] at hd
-      refine ⟨hd, fun ⟨s3, s2, _⟩ => ?_⟩
-      by_cases h3 : l0 = 3
-      · exact b3' h3 s3
-      · exact b2' (by omega) ⟨s3, s2⟩
-  refine ⟨if l0 < 2 then (g.lf3.val, g.lf2.val, g.lf1.val) :: dl else dl, fun s h1 h2 => ?_, fun p hp l h2 h4 q hq => ?_, fun p hp hd l hl q hq => ?_,
-    fun p hp l h1 h3 q hq => ?_, fun p hp hd q hq => ?_, ?_, ?_⟩
-  · refine hs _ (h.msg s h1 h2) ?_
-    have ht := queryTag_wireHMsg (widen (rAtM r0 s)) msg
-    rintro (h' | h' | ⟨l, hl, h'⟩ | ⟨l, -, hl, h'⟩)
-    · exact absurd (ht ▸ h'.1) (by decide)
-    · exact absurd ht (by rw [tag_FQ h']; decide)
-    · exact cov_ne h' ht
-    · exact tq_ne (by omega) h' ht
-  · obtain ⟨hp0, b3', b2'⟩ := back p hp
-    refine hs q (h.up p hp0 l h2 h4 q hq) ?_
-    have ht := tag_cov hq
-    rintro (h' | h' | ⟨l', hl', h'⟩ | ⟨l', -, hl', h'⟩)
-    · have := h'.1; omega
-    · have := tag_FQ h'; omega
-    · obtain ⟨rfl, e1, e2⟩ := cov_inj h4 (by omega) hq h'
-      obtain ⟨s3, s2, -⟩ := same_up h4 e1 e2
-      by_cases h3 : l0 = 3
-      · exact b3' h3 s3
-      · exact b2' (by omega) ⟨s3, s2 (by omega)⟩
-    · have := tag_TQ (by omega) h'; omega
-  · obtain ⟨hd0, hne⟩ := new p hp hd
-    refine hs q (h.low p (back p hp).1 hd0 l hl q hq) ?_
-    have ht := tag_cov hq
-    rintro (h' | h' | ⟨l', hl', h'⟩ | ⟨l', -, hl', h'⟩)
-    · have := h'.1; omega
-    · have := tag_FQ h'; omega
-    · obtain ⟨rfl, e1, e2⟩ := cov_inj (by omega) (by omega) hq h'
-      obtain ⟨s3, s2, s1⟩ := same_up (by omega) e1 e2
-      exact hne ⟨s3, s2 (by omega), s1 hl⟩
-    · have := tag_TQ (by omega) h'; omega
-  · obtain ⟨hp0, b3', b2'⟩ := back p hp
-    refine hs q (h.up2 p hp0 l h1 h3 q hq) ?_
-    have ht := tag_TQ (by omega) hq
-    rintro (h' | h' | ⟨l', hl', h'⟩ | ⟨l', hl0', hl', h'⟩)
-    · exact not_plain_TQ (by omega) hq h'
-    · exact not_TQ_FQ (by omega) hq h'
-    · have := tag_cov h'; omega
-    · have el : l = l' := by have a := hq.1; have b := h'.1; omega
-      subst el
-      obtain ⟨s3, s2, -⟩ := same_tree h3 (hq.2.symm.trans h'.2)
-      by_cases h3' : l0 = 3
-      · exact b3' h3' s3
-      · exact b2' (by omega) ⟨s3, s2 (by omega)⟩
-  · obtain ⟨hd0, hne⟩ := new p hp hd
-    refine hs q (h.low2 p (back p hp).1 hd0 q hq) ?_
-    rcases hq with hq | hq
-    · have ht := tag_TQ (by decide) hq
-      rintro (h' | h' | ⟨l', hl', h'⟩ | ⟨l', -, hl', h'⟩)
-      · exact not_plain_TQ (by decide) hq h'
-      · exact not_TQ_FQ (by decide) hq h'
-      · have := tag_cov h'; omega
-      · have el : 0 = l' := by have a := hq.1; have b := h'.1; omega
-        subst el
-        obtain ⟨s3, s2, s1⟩ := same_tree hl' (hq.2.symm.trans h'.2)
-        exact hne ⟨s3, s2 (by decide), s1 (by decide)⟩
-    · have ht := tag_FQ hq
-      rintro (h' | h' | ⟨l', hl', h'⟩ | ⟨l', -, hl', h'⟩)
-      · exact not_plain_FQ hq h'
-      · exact hne (same_pos (hq.2.symm.trans h'.2))
-      · have := tag_cov h'; omega
-      · exact not_TQ_FQ (by omega) h' hq
-  · have := h.len; split_ifs <;> (try simp only [List.length_cons]) <;> omega
-  · have := h.old; split_ifs <;> (try simp only [List.length_cons]) <;> omega
-
-/-! ### Weights of the skipped and the old positions -/
+variable {rej : Nat} {b3 : List Nat} {b2 : List (Nat × Nat)}
 
 /-- `wgt_list` for any way to decide membership. -/
 theorem wgt_list' {β : Type} [DecidableEq β] (f : HTPos → β) (C D : Nat) (h : ∀ x, wgt (Finset.univ.filter fun p => f p = x) * C ≤ D) (xs : List β)
@@ -431,147 +271,198 @@ theorem skip_share (hl : b3.length + b2.length ≤ rej) (X : ℝ≥0∞) :
   push_cast
   field_simp
 
-theorem old_share (hl : dl.length ≤ rej) (X : ℝ≥0∞) :
-    ∑ p, shr p * (if Old dl p then X else 0) ≤ qE (rej * (6 / Z3) * (6 / Z1) / 512) * X := by
-  have h := wgt_list' (fun p => (p.lf3.val, p.lf2.val, p.lf1.val)) 1 (512 * 36) (fun x => by
+theorem wgt_stale (c : PrefixCache) {j : Nat} (hl : c.bad1.length + c.bad0.length ≤ j) :
+    wgt (Finset.univ.filter fun p => c.failed p = true) ≤ j * (512 * 36) := by
+  have one (f : HTPos → Nat) (hf : ∀ p q, f p = f q → htTree 0 p.nat = htTree 0 q.nat) (xs : List Nat) :
+      wgt (Finset.univ.filter fun p => f p ∈ xs) ≤ xs.length * (512 * 36) := by
+    rw [← Nat.mul_one (wgt _)]
+    refine wgt_list f 1 _ (fun x => ?_) xs
     rw [Nat.mul_one]
-    refine (sum_filter_mono HTPos.slot _ (fun p => p.lf3.val = x.1 ∧ p.lf2.val = x.2.1 ∧ p.lf1.val = x.2.2) fun p hp => ?_).trans
-      (wgt_low x.1 x.2.1 x.2.2)
-    subst hp; exact ⟨rfl, rfl, rfl⟩) dl (Old dl) fun _ h => h
-  refine (shr_set (Old dl) Nat.one_pos (h.trans (Nat.mul_le_mul_right _ hl)) X).trans (mul_le_mul' (qE_mono (le_of_eq ?_)) le_rfl)
-  have e : (Z : ℚ) = 2 ^ 18 * Z1 * Z3 := by rw [show Z = 2 ^ 18 * Z1 * Z3 by decide +kernel]; push_cast; rfl
-  have hZ1 : (Z1 : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by decide +kernel)
-  have hZ3 : (Z3 : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by decide +kernel)
-  push_cast
-  rw [e]
-  field_simp
+    by_cases h : ∃ q, f q = x
+    · obtain ⟨q,rfl⟩ := h
+      refine (sum_filter_mono HTPos.slot _ _ ?_).trans (wgt_low q.lf3.val q.lf2.val q.lf1.val)
+      intro p hp
+      obtain ⟨a,b,d⟩ := same_tree (by decide : 0 < 3) (p := p) (p' := q) (hf p q hp)
+      exact ⟨a,b (by decide),d (by decide)⟩
+    · simp [wgt, show ∀ p, f p ≠ x from not_exists.mp h]
+  refine (sum_filter_or HTPos.slot (fun p => htTree 0 p.nat ∈ c.bad1)
+    (fun p => p.nat ∈ c.bad0) (fun p => c.failed p = true) (by simp [PrefixCache.failed])).trans ?_
+  refine (Nat.add_le_add (one (fun p => htTree 0 p.nat) (fun _ _ h => h) c.bad1) (one HTPos.nat (fun _ _ h => congrArg (htTree 0) h) c.bad0)).trans ?_
+  rw [← Nat.add_mul]; exact Nat.mul_le_mul_right _ hl
+
+theorem stale_share (c : PrefixCache) {j : Nat} (hl : c.bad1.length + c.bad0.length ≤ j) (X : ℝ≥0∞) :
+    ∑ p, shr p * (if c.failed p then X else 0) ≤ qE (j * 512 * 36 / Z : ℚ) * X := by
+  have h := wgt_stale c hl
+  refine (shr_set _ Nat.one_pos ((Nat.mul_one _).le.trans h) X).trans (mul_le_mul' (qE_mono (le_of_eq ?_)) le_rfl)
+  rw [Nat.one_mul]; push_cast; ring
+
+theorem shr_one : ∑ p, shr p = 1 := by
+  simp only [shr,div_eq_mul_inv]
+  rw [← Finset.sum_mul, ← Nat.cast_sum, slot_sum, ENNReal.mul_inv_cancel Z_ne (ENNReal.natCast_ne_top _)]
+
+theorem shr_z (i : Nat) (hi : i = 1 ∨ i = 8) :
+    ∑ p, shr p * qE (Next60.z (i+p.sh)) = qE (Next60.avg i) := by
+  have e : Next60.avg i = ((npos 0 * slot 0 : Nat) : ℚ) / Z * Next60.z (i+0) +
+      ((npos 1 * slot 1 : Nat) : ℚ) / Z * Next60.z (i+1) +
+      ((npos 2 * slot 2 : Nat) : ℚ) / Z * Next60.z (i+2) := by
+    rcases hi with rfl|rfl <;> decide +kernel
+  have hz : 0 < Z := by decide +kernel
+  have w (j : Nat) : 0 ≤ ((npos j * slot j : Nat) : ℚ) / Z := by positivity
+  have m (j : Nat) (hj : j < 3) := mul_nonneg (w j) (z_nn (i+j) (by omega))
+  have a (p : HTPos) : shr p * qE (Next60.z (i+p.sh)) =
+      (p.slot : ℝ≥0∞) * qE (Next60.z (i+p.sh)) * (Z : ℝ≥0∞)⁻¹ := by
+    rw [shr,div_eq_mul_inv]; ring
+  rw [Finset.sum_congr rfl fun p _ => a p, ← Finset.sum_mul, sum_class fun s => qE (Next60.z (i+s)), e,
+    qE_add (add_nonneg (m 0 (by decide)) (m 1 (by decide))) (m 2 (by decide)),
+    qE_add (m 0 (by decide)) (m 1 (by decide)), qE_mul (w 0), qE_mul (w 1), qE_mul (w 2),
+    qE_div _ hz, qE_div _ hz, qE_div _ hz]
+  simp only [div_eq_mul_inv]; ring
+
+theorem shr_step (l : Nat) (B : ℝ≥0∞) (Y : Nat → ℝ≥0∞) :
+    ∑ p, shr p * step l B (Y p.sh) = step l B (∑ p, shr p * Y p.sh) := by
+  simp only [step, mul_add, Finset.sum_add_distrib, ← Finset.sum_mul, shr_one, one_mul]
+  simp only [mul_left_comm (shr _) (qE (Next60.stage l)), Finset.mul_sum]
+
+theorem shr_F (B : ℝ≥0∞) :
+    ∑ p, shr p * fCost p.sh B =
+    qE (Next60.avg 1) * qE (Next60.Sr 0) * qE (Next60.zT 3) +
+    qE (Next60.avg 8) * qE (Next60.pL 0) * B := by
+  simp only [fCost, mul_add, Finset.sum_add_distrib, ← mul_assoc, ← Finset.sum_mul]
+  rw [shr_z 1 (.inl rfl), shr_z 8 (.inr rfl)]
+
+theorem shr_attempt {X : ℚ} (hx : 0 ≤ X) :
+    ∑ p, shr p * attempt p.sh (qE X) ≤ qE (Next60.k 0 + Next60.k 1 * X) := by
+  have h := Next60.affine
+  have a (l : Nat) (hl : l < 3) : 0 ≤ Next60.stage l :=
+    mul_nonneg (z_nn (4+l) (by omega)) (sr_nn _ (by omega))
+  have b (l : Nat) (hl : l < 3) : 0 ≤ Next60.failC l :=
+    mul_nonneg (z_nn (11+l) (by omega)) (pL_nn _)
+  have f : 0 ≤ Next60.avg 1 := by decide +kernel
+  have g : 0 ≤ Next60.avg 8 := by decide +kernel
+  have sr := sr_nn 0 (by decide)
+  have op : 0 ≤ Next60.zT 3 := z_nn 7 (by decide)
+  have pf := pL_nn 0
+  have a0 := a 0 (by decide)
+  have a1 := a 1 (by decide)
+  have a2 := a 2 (by decide)
+  have b0 := b 0 (by decide)
+  have b1 := b 1 (by decide)
+  have b2 := b 2 (by decide)
+  refine le_trans (le_of_eq ?_) (qE_mono (add_le_add h.1 (mul_le_mul_of_nonneg_right h.2 hx)))
+  unfold attempt
+  rw [shr_step 2 _ (fun s => step 1 _ (step 0 _ (fCost s _))), shr_step 1 _ (fun s => step 0 _ (fCost s _)),
+    shr_step 0 _ (fun s => fCost s _), shr_F]
+  unfold step
+  repeat first | rw [qE_add (by positivity) (by positivity)] | rw [qE_mul (by positivity)]
   ring
 
-/-! ### The loop -/
 
-theorem u_one (j : Nat) (h : j ≤ REJ_CAP + 1) : 1 ≤ Next60.Uq j := Next60.signs.2.1 j (h.trans (by decide))
+theorem u_one (j : Nat) (h : j ≤ REJ_CAP + 1) : 1 ≤ Next60.Uq j := Next60.signs.2.1 j h
 theorem u_nn {j : Nat} (h : j ≤ REJ_CAP + 1) : 0 ≤ Next60.Uq j := zero_le_one.trans (u_one j h)
 
-/-- **One level of the potential**: `Next60.level`. -/
-theorem level60_le {j : Nat} (hj : j ≤ REJ_CAP) (b3 : List Nat) (b2 : List (Nat × Nat)) (dl : List (Nat × Nat × Nat)) (h1 : b3.length + b2.length ≤ j)
-    (h2 : dl.length ≤ j) (B : HTPos → ℝ≥0∞)
-    (hB : ∀ p, B p ≤ if Skip b3 b2 p then qE (Next60.Uq j) else
-      if Old dl p then qE (Next60.z 15) * qE (Next60.k 2 + Next60.k 3 * Next60.Uq (j + 1)) else qE (Next60.z (1 + p.sh)) * qE (Next60.k 0 + Next60.k 1 * Next60.Uq (j + 1))) :
-    zSign * (qE (1 - acc) * qE (Next60.Uq j) + qE acc * ∑ p, shr p * B p) ≤ qE (Next60.Uq j) := by
-  obtain ⟨-, -, s7, -, n6⟩ := Next60.signs
-  have n5 := s7 4 (by decide)
-  have n1 := s7 0 (by decide)
-  have n2 := s7 1 (by decide)
-  have n3 := s7 2 (by decide)
-  have n4 := s7 3 (by decide)
+noncomputable def afterDigest (c : PrefixCache) (j : Nat) (p : HTPos) : ℝ≥0∞ :=
+  if c.banned p then qE (Next60.Uq j) else
+  if c.failed p then qE (Next60.Uq (j+1)) else attempt p.sh (qE (Next60.Uq (j+1)))
+
+theorem level60_le {j : Nat} (hj : j ≤ REJ_CAP) (c : PrefixCache)
+    (hb : c.bad3.length + c.bad2.length ≤ j) (hf : c.bad1.length + c.bad0.length ≤ j) :
+    zSign * (qE (1 - acc) * qE (Next60.Uq j) + qE acc * ∑ p, shr p * afterDigest c j p) ≤ qE (Next60.Uq j) := by
+  obtain ⟨-, -, k, -, zr⟩ := Next60.signs
+  have n0 := k 0 (by decide)
+  have n1 := k 1 (by decide)
   have u0 := u_nn (j := j) (by omega)
   have u1 := u_nn (j := j + 1) (by omega)
-  have z3 : 0 ≤ Next60.z 15 := z_nn 15 (by decide)
-  have hZ1 : (0 : ℚ) ≤ 6 / Z1 := by positivity
-  have hZ3 : (0 : ℚ) ≤ 6 / Z3 := by positivity
-  have hs : ∑ p, shr p * B p ≤ qE ((j * (6 / Z3) : ℚ) * Next60.Uq j + Next60.k 4 * (Next60.k 0 + Next60.k 1 * Next60.Uq (j + 1)) +
-      (j * (6 / Z3) * (6 / Z1) / 512 : ℚ) * (Next60.z 15 * (Next60.k 2 + Next60.k 3 * Next60.Uq (j + 1)))) := by
-    rw [qE_add (by positivity) (by positivity), qE_add (by positivity) (by positivity), qE_mul (by positivity), qE_mul n5,
-      qE_mul (a := (j * (6 / Z3) * (6 / Z1) / 512 : ℚ)) (by positivity)]
-    refine le_trans ?_ (add_le_add (add_le_add (skip_share h1 _) (shr_fts _)) (old_share h2 _))
+  have bound : ∑ p, shr p * afterDigest c j p ≤
+      qE ((j * (6/Z3) : ℚ) * Next60.Uq j + Next60.k 0 +
+        (Next60.k 1 + (j*512*36/Z : ℚ)) * Next60.Uq (j+1)) := by
+    refine le_trans ?_ (le_of_eq (congrArg qE (show
+        (j * (6/Z3) : ℚ) * Next60.Uq j + ((j*512*36/Z : ℚ) * Next60.Uq (j+1) +
+        (Next60.k 0 + Next60.k 1 * Next60.Uq (j+1))) = _ by ring)))
+    rw [qE_add (by positivity) (by positivity), qE_add (by positivity) (by positivity),
+      qE_mul (a := (j * (6/Z3) : ℚ)) (by positivity), qE_mul (a := (j*512*36/Z : ℚ)) (by positivity)]
+    refine le_trans ?_ (add_le_add (skip_share hb _) (add_le_add (stale_share c hf _) (shr_attempt u1)))
     rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
     refine Finset.sum_le_sum fun p _ => ?_
-    rw [← mul_add, ← mul_add]
-    refine mul_le_mul' le_rfl ((hB p).trans ?_)
+    have e : c.banned p = true ↔ Skip c.bad3 c.bad2 p := by simp [PrefixCache.banned, Skip]
+    rw [← mul_add, ← mul_add, afterDigest, if_congr e rfl rfl]
+    refine mul_le_mul' le_rfl ?_
     split_ifs
-    · exact le_self_add.trans le_self_add
-    · exact le_self_add.trans le_self_add
-    · rw [qE_mul z3]; exact le_add_self
-    · exact le_add_self.trans le_self_add
-  refine (mul_le_mul' zSign_le (add_le_add le_rfl (mul_le_mul' le_rfl hs))).trans ?_
+    all_goals first | exact le_self_add | exact le_self_add.trans le_add_self | exact le_add_self.trans le_add_self
+  refine (mul_le_mul' zSign_le (add_le_add le_rfl (mul_le_mul' le_rfl bound))).trans ?_
   have h3 := sub_nonneg.mpr acc_le
   have h4 := acc_nn
-  rw [← qE_mul h3, ← qE_mul h4, ← qE_add (by positivity) (by positivity), ← qE_mul n6]
-  have lv := Next60.level.2 j (Nat.lt_of_le_of_lt hj (by decide))
-  have e1 : (Next60.acc : ℚ) = acc := by decide +kernel
-  have e3 : Next60.Z3 = Z3 := by decide +kernel
-  have e4 : Next60.Z1 = Z1 := by decide +kernel
-  rw [e1, e3, e4] at lv
-  exact qE_mono lv
+  rw [← qE_mul h3, ← qE_mul h4, ← qE_add (by positivity) (by positivity), ← qE_mul zr]
+  exact qE_mono (Next60.level.2 j (hj.trans_lt (by decide)))
 
-attribute [local irreducible] signAttemptS
+def future (r0 : MRVal) (msg : Message) (trial : Nat) (q : Query) : Prop :=
+  ∃ s, trial ≤ s ∧ s < M_FTS ∧ q = wireHMsg (widen (rAtM r0 s)) msg
 
-theorem V_loop60 (C : SearchCosts60 S U) (seed : BitVec 128) (msg : Message) (t3 : Top) (r0 : MRVal) : ∀ fuel trial rej b3 b2 dl c, trial + fuel ≤ M_FTS →
-    rej ≤ REJ_CAP → Inv r0 msg trial rej b3 b2 dl c → V zSign (signLoopS S U seed msg t3 r0 fuel trial rej b3 b2) c ≤ qE (Next60.Uq rej) := by
+theorem future_tag (r0 : MRVal) (msg : Message) (trial : Nat) : ∀ q, future r0 msg trial q → queryTag q = 3 := by
+  rintro _ ⟨s,_,_,rfl⟩; exact queryTag_wireHMsg _ _
+
+theorem Inv.digest {r0 : MRVal} {msg : Message} {trial j : Nat} {c : PrefixCache} {ch : RCache}
+    (h : Inv (future r0 msg trial) j c ch) (ht : trial < M_FTS) (u : BitVec 256) :
+    Inv (future r0 msg (trial+1)) j c (ch.cacheQuery (wireHMsg (widen (rAtM r0 trial)) msg) u) := by
+  refine ⟨?_,?_,h.ban,h.stale⟩
+  · rintro _ ⟨s,hs,hb,rfl⟩
+    rw [QueryCache.cacheQuery_of_ne]
+    · exact h.msg _ ⟨s,by omega,hb,rfl⟩
+    · intro e; have := rAt_inj hb ht (widen_inj (wireHMsg_inj e).1); omega
+  · intro i hi p hp q hq
+    rw [QueryCache.cacheQuery_of_ne]
+    · exact h.fresh i hi p hp q hq
+    · intro e; have a := site_tag hi hq; rw [e, queryTag_wireHMsg] at a; revert a; decide
+
+attribute [local irreducible] signAttemptS signLoopS afterDigest attempt
+
+theorem V_loop60 (C : SearchCosts60 S U) (seed : BitVec 128) (msg : Message) (t3 : Top) (r0 : MRVal) :
+    ∀ fuel trial j c ch, trial + fuel ≤ M_FTS → j ≤ REJ_CAP → Inv (future r0 msg trial) j c ch →
+    V zSign (signLoopS S U seed msg t3 r0 fuel trial j c) ch ≤ qE (Next60.Uq j) := by
   intro fuel
   induction fuel with
   | zero =>
-    intro trial rej b3 b2 dl c _ hr _
+    intro trial j c ch _ hj _
     rw [signLoopS, V_pure, ← qE_one]
-    exact qE_mono (u_one rej (by omega))
+    exact qE_mono (u_one j (by omega))
   | succ fuel ih =>
-    intro trial rej b3 b2 dl c hb hr hinv
+    intro trial j c ch hb hj h
     have ht : ∀ x, (fun lf3 => (authTopStrip (topSib t3 lf3)).2) x < HMSG_T := fun x => Nat.mod_lt _ (by decide)
-    rw [signLoopS, V_query, blocks_wireHMsg, pow_one, expectedValue_ro_fresh _ _ (hinv.msg trial le_rfl (by omega))]
-    refine le_trans (mul_le_mul' le_rfl (ev_digest _ ht (qE (Next60.Uq rej)) (fun p => if Skip b3 b2 p then qE (Next60.Uq rej) else
-      if Old dl p then qE (Next60.z 15) * qE (Next60.k 2 + Next60.k 3 * Next60.Uq (rej + 1)) else qE (Next60.z (1 + p.sh)) * qE (Next60.k 0 + Next60.k 1 * Next60.Uq (rej + 1))) _ fun u => ?_))
-      (level60_le hr b3 b2 dl hinv.len hinv.old _ fun p => le_rfl)
-    have hinv' := hinv.digest (by omega) u
+    rw [signLoopS, V_query, blocks_wireHMsg, pow_one, expectedValue_ro_fresh _ _ (h.msg _ ⟨trial,le_rfl,by omega,rfl⟩)]
+    refine le_trans (mul_le_mul' le_rfl (ev_digest _ ht (qE (Next60.Uq j)) (afterDigest c j) _ fun u => ?_))
+      (level60_le hj c h.ban h.stale)
+    have h' := h.digest (by omega) u
     dsimp only
     cases decodeHMsgTarget (fun lf3 => (authTopStrip (topSib t3 lf3)).2) u with
-    | none => exact ih (trial + 1) rej b3 b2 dl _ (by omega) hr hinv'
+    | none => exact ih (trial+1) j c _ (by omega) hj h'
     | some gd =>
-      rw [Option.elim_some]
+      rw [Option.elim_some, afterDigest]
       dsimp only
-      have hsk : (b3.contains gd.pos.lf3.val || b2.contains (gd.pos.lf3.val, gd.pos.lf2.val)) = true ↔ Skip b3 b2 gd.pos := by
-        simp only [Bool.or_eq_true, List.contains_iff_mem]
-      by_cases hS : Skip b3 b2 gd.pos
-      · rw [if_pos (hsk.mpr hS), if_pos hS]
-        exact ih (trial + 1) rej b3 b2 dl _ (by omega) hr hinv'
-      · rw [if_neg fun h => hS (hsk.mp h), if_neg hS]
-        have hX := u_nn (j := rej + 1) (by omega)
-        have att := fun L0 hfr hL hft hf => V_attempt60 C seed t3 (rAtM r0 trial) gd (c.cacheQuery (wireHMsg (widen (rAtM r0 trial)) msg) u) L0 hfr hL hft hf
-          (fun res => match res with
-            | .inr sig => pure (some sig)
-            | .inl l =>
-                let b3' := if l = 3 then gd.pos.lf3.val :: b3 else b3
-                let b2' := if l = 2 then (gd.pos.lf3.val, gd.pos.lf2.val) :: b2 else b2
-                if 3 < l then pure none
-                else if rej + 1 > REJ_CAP then pure none
-                else signLoopS S U seed msg t3 r0 fuel (trial + 1) (rej + 1) b3' b2')
-          (Next60.Uq (rej + 1)) hX (fun l c1 hl hs => by
-            dsimp only
-            rw [if_neg (by omega)]
-            by_cases hc : rej + 1 > REJ_CAP
-            · rw [if_pos hc, V_pure, ← qE_one]; exact qE_mono (u_one _ (by omega))
-            · rw [if_neg hc]
-              obtain ⟨dl', hi⟩ := hinv'.reject gd.pos hl hs
-              exact ih (trial + 1) (rej + 1) _ _ dl' c1 (by omega) (by omega) hi)
-          (fun s c1 => by dsimp only; rw [V_pure])
-        by_cases hD : Old dl gd.pos
-        · rw [if_pos hD]
-          exact (att 2 (fun l h2 h4 q hq => hinv'.up _ hS l h2 h4 q hq) le_rfl (fun l h3 h q hq => hinv'.up2 _ hS l (by omega) h3 q hq) (fun h => absurd h (by decide)))
-        · rw [if_neg hD]
-          refine att 0 (fun l _ h4 q hq => ?_) (by decide) (fun l h3 _ q hq => ?_) fun _ q hq => hinv'.low2 _ hS hD q (.inr hq)
-          · by_cases h2 : 2 ≤ l
-            · exact hinv'.up _ hS l h2 h4 q hq
-            · exact hinv'.low _ hS hD l (by omega) q hq
-          · rcases Nat.eq_zero_or_pos l with rfl | h1
-            · exact hinv'.low2 _ hS hD q (.inl hq)
-            · exact hinv'.up2 _ hS l h1 h3 q hq
-
-/-- The search asks only calls of its context. -/
-def Own (S : SearchFn) : Prop := ∀ {P : Query → Prop} {c : Ctx}, (∀ k i n a b, P (c.ask k i n a b)) → ∀ t k, OnlyQueries P (S c t k)
+      cases he : c.banned gd.pos
+      · simp only [Bool.false_eq_true, if_false]
+        refine V_attempt60 C (future_tag _ _ _) h' seed t3 (rAtM r0 trial) gd he _ (qE (Next60.Uq (j+1))) ?_ ?_
+        · intro s ch'; exact (V_pure _ _ _).le
+        · intro c' ch' hn
+          dsimp only
+          split
+          · rw [V_pure, ← qE_one]; exact qE_mono (u_one _ (by omega))
+          · exact ih (trial+1) (j+1) c' ch' (by omega) (by omega) hn
+      · simp only [if_true]
+        exact ih (trial+1) j c _ (by omega) hj h'
 
 /-- Calls of keygen's tree: plain calls and those of the top tree. -/
 def TopQ (q : Query) : Prop := Plain q ∨ TQ 3 0 q
 /-- Calls of the searches below the top tree. -/
 def TSearch (q : Query) : Prop := (∃ l tr, l < 3 ∧ TQ l tr q) ∨ ∃ pos, FQ pos q
-theorem tree_only (O : Own S) (seed : BitVec 128) {l tr : Nat} (hl : l < 4) (ht : tr < 2 ^ 64) (pre : Option Pre) (ds : List Nat) :
-    OnlyQueries (fun q => Plain q ∨ TQ l tr q) (htTreeS S seed l tr pre ds) := by
+theorem tree_only (O : LinkS S) (seed : BitVec 128) {l tr : Nat} (hl : l < 4) (ht : tr < 2 ^ 64) :
+    OnlyQueries (fun q => Plain q ∨ TQ l tr q) (htTreeS S seed l tr) := by
   rw [htTreeS]
-  refine onlyQueries_bind (onlyQueries_mono (fun _ h => .inl h) (pl_leaves _ _ _ _ _)) fun x => ?_
-  exact onlyQueries_bind (onlyQueries_mono (fun _ h => .inr h) (O (tq_ask hl ht _) _ _)) fun _ => onlyQueries_pure _ _
-theorem top_only (O : Own S) (seed : BitVec 128) : OnlyQueries TopQ (Sparse.treeM S seed) := by
+  refine onlyQueries_bind (onlyQueries_mono (fun _ h => .inl h) (pl_leaves _ _ _ _)) fun x => ?_
+  exact onlyQueries_bind (onlyQueries_mono (fun _ h => .inr h) (O.only (tq_ask hl ht _) (fun _ _ _ => onlyQueries_pure _ _) _ _)) fun _ => onlyQueries_pure _ _
+theorem top_only (O : LinkS S) (seed : BitVec 128) : OnlyQueries TopQ (Sparse.treeM S seed) := by
   apply only_fst
   rw [erase_sparse]
-  exact tree_only O seed (by decide) (by decide) none []
-theorem top_low (O : Own S) (seed : BitVec 128) : OnlyQueries (fun q => queryTag q < 2) (Sparse.treeM S seed) :=
+  exact tree_only O seed (by decide) (by decide)
+theorem top_low (O : LinkS S) (seed : BitVec 128) : OnlyQueries (fun q => queryTag q < 2) (Sparse.treeM S seed) :=
   onlyQueries_mono (fun q h => h.elim (fun h => h.1) fun h => by rw [tag_TQ (by decide) h]; decide) (top_only O seed)
 theorem not_topQ {q : Query} (h : TSearch q) : ¬ TopQ q ∧ queryTag q = 0 := by
   rcases h with ⟨l, tr, hl, h⟩ | ⟨pos, h⟩
@@ -579,39 +470,43 @@ theorem not_topQ {q : Query} (h : TSearch q) : ¬ TopQ q ∧ queryTag q = 0 := b
     have a := h.1; have b := h'.1; omega
   · exact ⟨fun h' => h'.elim (not_plain_FQ h) fun h' => not_TQ_FQ (by decide) h' h, tag_FQ h⟩
 /-- After the top tree and the salt call, no other search call is known. -/
-theorem top_fresh (O : Own S) (sk : SecretKey) {msg : Message} {x : (TreeOut × Sparse.Cache) × RCache} (hx : x ∈ support (roRun (Sparse.treeM S (skSeedOf sk)) ∅))
+theorem top_fresh (O : LinkS S) (sk : SecretKey) {msg : Message} {x : (TreeOut × Sparse.Cache) × RCache} (hx : x ∈ support (roRun (Sparse.treeM S (skSeedOf sk)) ∅))
     {y : BitVec 256 × RCache} (hy : y ∈ support (roRun (hQuery (wirePrfMsg (skPrfOf sk) msg)) x.2)) {q : Query} (h : TSearch q) : y.2 q = none :=
   roRun_preserves_fresh ((onlyQueries_hQuery (fun q => queryTag q = 2) _).mpr (queryTag_wirePrfMsg _ _)) (by rw [(not_topQ h).2]; decide) x.2
     (roRun_preserves_fresh (top_only O _) (not_topQ h).1 ∅ rfl x hx) y hy
 
-theorem key_leaves : KEYGEN_LEAVES + (htN 3 - 2) = tree 3 := by decide +kernel
+theorem site_search {j : Nat} {p : HTPos} {q : Query} (hj : j < 4) (h : site j p q) :
+    queryTag q = 4 ∨ TSearch q := by
+  rcases h with h | h
+  · exact .inl (tag_cov h)
+  split at h
+  · exact .inr (.inr ⟨_,h⟩)
+  · exact .inr (.inl ⟨_,_,by omega,h⟩)
 
 /-- The leaves of the top tree, then the search. -/
-theorem V_topTree {z : ℝ≥0∞} (hz : 1 ≤ z) {x : Nat} (hs : ∀ nds, SearchCostS S z (htCtx 3 0 nds) (htShape 3) (htHeight 3) ((htN 3 - 2) + x)) (seed : BitVec 128) :
-    V z (htTreeS S seed 3 0 none []) ∅ ≤ z ^ (tree 3 + x) := by
+theorem V_topTree {z : ℝ≥0∞} (hz : 1 ≤ z) {x : Nat} (hs : ∀ nds, SearchCostS S z (htCtx 3 0 nds) (htShape 3) (htHeight 3) x) (seed : BitVec 128) :
+    V z (htTreeS S seed 3 0) ∅ ≤ z ^ (tree 3 + x) := by
   unfold htTreeS
-  refine (V_bind_le z _ _ ∅ (z ^ ((htN 3 - 2) + x)) fun y hy => ?_).trans ((mul_le_mul' (V_of_compBlocks_le z hz _ KEYGEN_LEAVES
-    (fun h => ((cost_htLeaves h seed 3 0).trans keygen_leaves).le) ∅) le_rfl).trans ?_)
+  refine (V_bind_le z _ _ ∅ (z ^ x) fun y hy => ?_).trans ((mul_le_mul' (V_of_compBlocks_le z hz _ (tree 3)
+    (fun h => (cost_leaves h seed (by decide : 3 < 4) 0 none).le) ∅) le_rfl).trans ?_)
   · refine (V_bind_le z _ _ y.2 1 fun _ _ => by rw [V_pure]).trans ?_
     rw [mul_one]
-    exact hs _ _ fun k i n a b => roRun_preserves_fresh (pl_leaves _ _ _ _ _) (not_plain_TQ (by decide) (tq_ask (by decide) (by decide) _ _ _ _ _ _)) ∅ rfl y hy
-  · rw [← pow_add, ← Nat.add_assoc, key_leaves]
+    exact hs _ _ fun k i n a b => roRun_preserves_fresh (pl_leaves _ _ _ _) (not_plain_TQ (by decide) (tq_ask (by decide) (by decide) _ _ _ _ _ _)) ∅ rfl y hy
+  · rw [← pow_add]
 
-attribute [local irreducible] Sparse.treeM htTreeS signLoopS
+attribute [local irreducible] Sparse.treeM htTreeS
 
-/-- **Signing moment of 2,760**: `E[2^(16 N / BUDGET_SIGN)] ≤ 2^16` for the compressions `N` of one signature, from the search costs alone. -/
+/-- **Signing moment of 2,755**: `E[2^(16 N / BUDGET_SIGN)] ≤ 2^16` for the compressions `N` of one signature, from the search costs alone. -/
 theorem V_signIdealS60_le (C : SearchCosts60 S U) (sk : SecretKey) (msg : Message) : V zSign (signIdealS S U sk msg) ∅ ≤ 2 ^ 16 := by
   obtain ⟨-, -, -, -, n6⟩ := Next60.signs
   have hU : 1 ≤ qE (Next60.Uq 0) := by rw [← qE_one]; exact qE_mono (u_one 0 (by omega))
   have hz : 1 ≤ qE ZR := one_le_zSign.trans zSign_le
-  have e0 : Next60.tree 3 = tree 3 := by decide +kernel
   have top := Next60.Bud.top_le
-  rw [e0] at top
   have start := V_topTree one_le_zSign C.top (skSeedOf sk)
   rw [← V_sparse] at start
   rw [signIdealS, signWithFuelS]
   refine (V_bind_le zSign _ _ ∅ (qE ZR * qE (Next60.Uq 0)) fun x hx => ?_).trans ((mul_le_mul' start le_rfl).trans ?_)
-  · have hT : OnlyQueries (fun q => queryTag q < 2) (Sparse.treeM S (skSeedOf sk)) := top_low C.only _
+  · have hT : OnlyQueries (fun q => queryTag q < 2) (Sparse.treeM S (skSeedOf sk)) := top_low C.link _
     dsimp only
     cases x.1.1.top with
     | none => rw [V_pure]; exact one_le_mul hz hU
@@ -621,10 +516,12 @@ theorem V_signIdealS60_le (C : SearchCosts60 S U) (sk : SecretKey) (msg : Messag
       have hf : ∀ q, 3 ≤ queryTag q → y.2 q = none := fun q h =>
         roRun_preserves_fresh ((onlyQueries_hQuery (fun q => queryTag q < 3) _).mpr (by rw [queryTag_wirePrfMsg]; decide)) (fun h' => by omega) x.2
           (roRun_preserves_fresh hT (fun h' => by omega) ∅ rfl x hx) y hy
-      exact V_loop60 C _ msg _ _ M_FTS 0 0 [] [] [] y.2 (by omega) (by decide)
-        ⟨fun s _ _ => hf _ (by rw [queryTag_wireHMsg]), fun p _ l _ _ q h => hf _ (by rw [tag_cov h]; decide),
-          fun p _ _ l _ q h => hf _ (by rw [tag_cov h]; decide), fun p _ l _ h3 q hq => top_fresh C.only sk hx hy (.inl ⟨l, _, h3, hq⟩),
-          fun p _ _ q hq => top_fresh C.only sk hx hy (hq.imp (fun h => ⟨0, _, by decide, h⟩) fun h => ⟨_, h⟩), le_rfl, le_rfl⟩
+      refine V_loop60 C _ msg _ _ M_FTS 0 0 {} y.2 (by omega) (by decide) ⟨?_,?_,le_rfl,le_rfl⟩
+      · intro q hq; exact hf _ (future_tag _ _ _ q hq).ge
+      · intro j hj p _ q hq
+        rcases site_search hj hq with ht|ht
+        · exact hf q (by omega)
+        · exact top_fresh C.link sk hx hy ht
   · rw [← mul_assoc]
     have t0 : 0 ≤ Next60.z 0 := z_nn 0 (by decide)
     refine (mul_le_mul' (mul_le_mul' top le_rfl) le_rfl).trans ?_
@@ -637,18 +534,17 @@ theorem V_signIdealS60_le (C : SearchCosts60 S U) (sk : SecretKey) (msg : Messag
 /-! ### Keygen -/
 
 /-- The top tree at the keygen rate. -/
-def KeyTable60 (S : SearchFn) : Prop := ∀ nds, SearchCostS S Match2769.zKey (htCtx 3 0 nds) (htShape 3) (htHeight 3) ((htN 3 - 2) + Next60.XK)
+def KeyTable60 (S : SearchFn) : Prop := ∀ nds, SearchCostS S Match2769.zKey (htCtx 3 0 nds) (htShape 3) (htHeight 3) Next60.XK
 
 theorem one_le_zKey : 1 ≤ Match2769.zKey := by
   unfold Match2769.zKey
   exact ENNReal.one_le_rpow one_le_two (by unfold COMPRESSION_TAIL_PARAMETER BUDGET_KEYGEN; norm_num)
 
-/-- **Keygen moment**, with 553 calls to spare (`Next60.keygen_ok`). -/
+/-- **Keygen moment**, with 806 calls to spare (`Next60.keygen_ok`). -/
 theorem V_keygenIdealS60_le (hs : KeyTable60 S) (sk : SecretKey) : V Match2769.zKey (keygenIdealS S sk) ∅ ≤ 2 ^ 16 := by
   have hk : tree 3 + Next60.XK + 3 ≤ BUDGET_KEYGEN := by
     have := Next60.keygen_ok
-    have e : Next60.tree 3 = tree 3 := by decide +kernel
-    unfold Next60.keygen at this; rw [e] at this; omega
+    unfold Match2769.keygen at this; omega
   rw [keygenIdealS]
   refine (V_bind_le _ _ _ ∅ (Match2769.zKey ^ 3) fun y _ => ?_).trans ((mul_le_mul' (V_topTree one_le_zKey hs _) le_rfl).trans ?_)
   · exact V_of_compBlocks_le _ one_le_zKey _ _ (fun h => (cost_pkChainM h _).le) _

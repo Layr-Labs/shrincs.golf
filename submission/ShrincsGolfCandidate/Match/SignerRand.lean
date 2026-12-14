@@ -78,7 +78,7 @@ theorem cq_at : ∀ (t : Tr) (k i : Nat), Fits t k → ∀ x : Cel (shp t), ∃ 
 
 theorem iq_inj : ∀ (t : Tr) (k i : Nat), AskInjAt c t k i → Function.Injective (iq c t k i)
   | .tip _, _, _, hi => fun x y e => Fin.ext (hi _ _ _ _ _ _ _ _ _ _ ⟨rfl, rfl, x.2⟩ ⟨rfl, rfl, y.2⟩ e).2.2.1
-  | .join .., _, _, hi => fun _ _ e => Prod.ext_iff.2 (hi _ _ _ _ _ _ _ _ _ _ (.inl ⟨rfl, rfl, rfl⟩) (.inl ⟨rfl, rfl, rfl⟩) e).2.2.2
+  | .join .., _, _, hi => fun _ _ e => Prod.ext_iff.2 ((hi _ _ _ _ _ _ _ _ _ _ (.inl ⟨rfl, rfl, rfl⟩) (.inl ⟨rfl, rfl, rfl⟩) e).2.2.2 (.inl ⟨rfl, rfl⟩))
 
 theorem cq_inj : ∀ (t : Tr) (k i : Nat), AskInjAt c t k i → Fits t k → Function.Injective (cq c t k i)
   | .tip _, _, _, _, _ => fun x => x.elim
@@ -165,13 +165,13 @@ theorem compBlocks_asked (h : Hash) {α : Type} (p : OracleComp HashSpec α) : c
     rw [compBlocks_bind, asked_bind, List.map_append, List.sum_append]
     simp [ih]
 
-theorem blocks_search2 (h1 : One c) (h : Hash) (t : Tr) (k : Nat) : compBlocks h (searchM c t k) = (asked h (searchM c t k)).length := by
+theorem blocks_search2 (plain : Plain c) (h1 : One c) (h : Hash) (t : Tr) (k : Nat) : compBlocks h (searchM c t k) = (asked h (searchM c t k)).length := by
   rw [compBlocks_asked]
   have : ∀ q ∈ asked h (searchM c t k), q.blocks = 1 := by
     cases t with
     | tip r => intro q hq; cases hq
     | join b n tl tr =>
-      obtain ⟨La, Lb, p, f1, f2, _⟩ := search2_log h c b n tl tr k
+      obtain ⟨La, Lb, p, f1, f2, _⟩ := search2_log h c plain b n tl tr k
       intro q hq
       rcases List.mem_append.1 (p.mem_iff.1 hq) with hq | hq
       · obtain ⟨_, _, _, _, _, _, rfl⟩ := f1.at _ _ _ hq; exact h1 ..
@@ -179,12 +179,12 @@ theorem blocks_search2 (h1 : One c) (h : Hash) (t : Tr) (k : Nat) : compBlocks h
   rw [List.map_congr_left this]; simp
 
 /-- **Hard cap**, in blocks. -/
-theorem blocks_search2_le (h1 : One c) (h : Hash) (t : Tr) (k : Nat) : compBlocks h (searchM c t k) ≤ t.hard := by
-  rw [blocks_search2 c h1]; exact search2_calls h c t k
+theorem blocks_search2_le (plain : Plain c) (h1 : One c) (h : Hash) (t : Tr) (k : Nat) : compBlocks h (searchM c t k) ≤ t.hard := by
+  rw [blocks_search2 c plain h1]; exact search2_calls h c plain t k
 
 open Classical in
 /-- **Failure per tree**, from any cache without calls of the tree. -/
-theorem search2_fail {t : Tr} {k : Nat} (ht : 0 < t.hard) (hc : AskInjAt c t k 0) (hf : Fits t k) (hw : WFt t) (hb : Bits t) {c0 : RCache} (h0 : Fresh c t k c0) :
+theorem search2_fail (plain : Plain c) {t : Tr} {k : Nat} (ht : 0 < t.hard) (hc : AskInjAt c t k 0) (hf : Fits t k) (hw : WFt t) (hb : Bits t) {c0 : RCache} (h0 : Fresh c t k c0) :
     Pr[fun x => x.1 = none | roRun (searchM c t k) c0] ≤ ENNReal.ofReal (errF (1 / 2 ^ 126) (shp t)) := by
   cases t with
   | tip r => exact absurd ht (lt_irrefl _)
@@ -199,12 +199,12 @@ theorem search2_fail {t : Tr} {k : Nat} (ht : 0 < t.hard) (hc : AskInjAt c t k 0
       (fun o => if ¬ Fulln (scan merkleNodeOf rsd) (shp t) o then (1 : ℝ) else 0) fun o => by split_ifs <;> norm_num).le.trans
       (ENNReal.ofReal_le_ofReal ((le_of_eq (Finset.expect_congr rfl fun o _ => by congr)).trans (full_fail (scan merkleNodeOf rsd) (1 / 2 ^ 126) share_merkle (shp t) hw.shp hb.bal))))
     by_cases e : evalWithAnswerFn (extend Q c0 g) (searchM c t k) = none
-    · rw [if_pos e, if_pos (search2_full _ c b n tl tr k hw.1 e)]; simp
+    · rw [if_pos e, if_pos (search2_full _ c plain b n tl tr k hw.1 e)]; simp
     · rw [if_neg e]; exact bot_le
 
 open Classical in
 /-- **Moment of the calls**, from any cache without calls of the tree. -/
-theorem V_search2_le {t : Tr} {k : Nat} (ht : 0 < t.hard) (hc : AskInjAt c t k 0) (hf : Fits t k) (hw : WFt t) (hb : Bits t) (h1 : One c) {c0 : RCache}
+theorem V_search2_le (plain : Plain c) {t : Tr} {k : Nat} (ht : 0 < t.hard) (hc : AskInjAt c t k 0) (hf : Fits t k) (hw : WFt t) (hb : Bits t) (h1 : One c) {c0 : RCache}
     (h0 : Fresh c t k c0) (z : ℝ) (hz : 1 ≤ z) :
     V (ENNReal.ofReal z) (searchM c t k) c0 ≤ ENNReal.ofReal (Mo merkleNodeOf rsd z (shp t) 1 + errG (1 / 2 ^ 126) (shp t) * z ^ t.hard) := by
   cases t with
@@ -216,12 +216,12 @@ theorem V_search2_le {t : Tr} {k : Nat} (ht : 0 < t.hard) (hc : AskInjAt c t k 0
     -- calls, as a function of the tree's functions
     set N : Orc Node Ans (shp t) → ℕ := fun o => if Goodn merkleNodeOf rsd (shp t) o then min (lzy merkleNodeOf rsd (shp t) 1 o) t.hard else t.hard
     have hN : ∀ h : Hash, compBlocks h (searchM c t k) ≤ N (orcT h c t k 0).1 := fun h => by
-      have cap := blocks_search2_le c h1 h t k
+      have cap := blocks_search2_le c plain h1 h t k
       simp only [N]
       split_ifs with hg
       · refine le_min ?_ cap
-        rw [blocks_search2 c h1]
-        exact (search2_lazy h c b n tl tr k hw hg).le
+        rw [blocks_search2 c plain h1]
+        exact (search2_lazy h c plain b n tl tr k hw hg).le
       · exact cap
     unfold V
     rw [ev_run (countBlocks (searchM c t k)) Q Finset.subset_union_left c0 fun r => ENNReal.ofReal z ^ r.2]

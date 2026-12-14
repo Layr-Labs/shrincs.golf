@@ -21,7 +21,7 @@ theorem coefs_spec {image : Image} {b : Word} (hF : FieldAt image b) (s : Machin
     SimRun image s (coefsM seed l tree g) 210000 (fun t cs c =>
       Ret s t callerClob [(0x1000, 0x1040), (0x4000, 0x41a0), (dst.toNat, dst.toNat + 808), stk s 80] ∧
       CoefAt t dst cs ∧ cs.length = grpCoefs l g ∧ Cost c 210000 13) := by
-  exact FieldRun.coefs_run hF.mulmod hF.coefs rfl hF.addr hF.spill hF.reload hF.seedInit s hpc seed l tree g dst hl hg hdst hsp hseed ha0 ha1 ha2 ha3 ha4
+  exact FieldRun.coefs_run hF.mulmod hF.coefs rfl s hpc seed l tree g dst hl hg hdst hsp hseed ha0 ha1 ha2 ha3 ha4
 
 /-- `poly_at`: Horner from the last coefficient. -/
 theorem polyAt_spec {image : Image} {b : Word} (hF : FieldAt image b) (s : MachineState) (hpc : s.pc = b + FIELD_poly_at)

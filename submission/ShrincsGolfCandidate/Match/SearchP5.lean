@@ -124,11 +124,11 @@ abbrev XR (r : Tr) (k i : Nat) : List Node := E h c r (k - 1) (2 * i + 1)
 /-- Pairs by index at node `(k, i)`, after `s` half-steps and in all. -/
 abbrev dt (b : Nat) (l r : Tr) (k i s : Nat) : List (Nat × Nat) := dI b (XL h c l k i) (XR h c r k i) s
 abbrev dA (b : Nat) (l r : Tr) (k i : Nat) : List (Nat × Nat) := dt h c b l r k i ((XL h c l k i).length + (XR h c r k i).length)
-def mkE (l r : Tr) (k i : Nat) (p : Nat × Nat) : PEnt := ⟨jv h c k i (vp (XL h c l k i) (XR h c r k i) p), p.1, p.2⟩
+def mkE (l r : Tr) (k i : Nat) (p : Nat × Nat) : PEnt := ⟨jv h c k i (vp (XL h c l k i) (XR h c r k i) p), p.1, p.2, (joinOut h c k i (vp (XL h c l k i) (XR h c r k i) p)).2⟩
 
 /-- Complete list of a node. -/
 def EI : Tr → Nat → Nat → List PEnt
-  | .tip r, k, i => (List.range r).map fun n => ⟨tv h c k i n, 0, 0⟩
+  | .tip r, k, i => (List.range r).map fun n => ⟨tv h c k i n, 0, 0, (tipOut h c k i n).2⟩
   | .join b n l r, k, i => ((dA h c b l r k i).take n).map (mkE h c l r k i)
 
 theorem D_eq (b : Nat) (l r : Tr) (k i : Nat) : D h c b l r k i = (dA h c b l r k i).map (vp (XL h c l k i) (XR h c r k i)) := disc_dI b _ _ _
@@ -257,18 +257,18 @@ theorem at_eq (st : PSt) (j : Nat) : st.at' j = (st.es.map PEnt.v).getD j 0 := b
 theorem at_stP (t : Tr) (k i : Nat) {m j : Nat} (hj : j < m) : (stP h c t k i m).at' j = (E h c t k i).getD j 0 := by
   rw [at_eq, stP_v, List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_take_of_lt hj]
 
-theorem eval_askP (k i : Nat) (l r : PSt) (p : Nat × Nat) : evalWithAnswerFn h (askP c k i l r p) = ⟨jv h c k i (l.at' p.1, r.at' p.2), p.1, p.2⟩ := by
-  rw [askP, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery]; rfl
-theorem asked_askP (k i : Nat) (l r : PSt) (p : Nat × Nat) : asked h (askP c k i l r p) = [c.ask k i 0 (l.at' p.1) (r.at' p.2)] := by
-  rw [askP, asked_bind, asked_hQuery]; rfl
-theorem eval_tipP (k i n : Nat) : evalWithAnswerFn h (tipP c k i n) = ⟨tv h c k i n, 0, 0⟩ := by
-  rw [tipP, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery]; rfl
-theorem asked_tipP (k i n : Nat) : asked h (tipP c k i n) = [c.ask k i n (c.lv k i).1 (c.lv k i).2] := by
-  rw [tipP, asked_bind, asked_hQuery]; rfl
+theorem eval_askP (k i : Nat) (l r : PSt) (p : Nat × Nat) : evalWithAnswerFn h (askP c k i l r p) = ⟨jv h c k i (l.at' p.1, r.at' p.2), p.1, p.2, (joinOut h c k i (l.at' p.1, r.at' p.2)).2⟩ := by
+  rw [askP, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_bind]; rfl
+theorem asked_askP (k i : Nat) (l r : PSt) (p : Nat × Nat) : asked h (askP c k i l r p) = entryLog h c k i (c.ask k i 0 (l.at' p.1) (r.at' p.2)) := by
+  rw [askP, asked_bind, asked_hQuery, evalWithAnswerFn_hQuery, asked_bind, asked_pure, List.append_nil]; rfl
+theorem eval_tipP (k i n : Nat) : evalWithAnswerFn h (tipP c k i n) = ⟨tv h c k i n, 0, 0, (tipOut h c k i n).2⟩ := by
+  rw [tipP, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_bind]; rfl
+theorem asked_tipP (k i n : Nat) : asked h (tipP c k i n) = entryLog h c k i (c.ask k i n (c.lv k i).1 (c.lv k i).2) := by
+  rw [tipP, asked_bind, asked_hQuery, evalWithAnswerFn_hQuery, asked_bind, asked_pure, List.append_nil]; rfl
 
 /-- `nx` makes entry `m`, or the lazy phase cannot read so far. -/
 def NxP (t : Tr) (k i : Nat) (nx : PSt → OracleComp HashSpec (Bool × PSt)) : Prop := ∀ m, Ok h c t k i m →
-  (asked h (nx (stP h c t k i m)) ++ (Lz h c t k i m).qs c k i).Perm ((ltP h c t k i (evalWithAnswerFn h (nx (stP h c t k i m))).2).qs c k i) ∧
+  (asked h (nx (stP h c t k i m)) ++ (Lz h c t k i m).log h c k i).Perm ((ltP h c t k i (evalWithAnswerFn h (nx (stP h c t k i m))).2).log h c k i) ∧
   ((Ok h c t k i (m + 1) ∧ evalWithAnswerFn h (nx (stP h c t k i m)) = (true, stP h c t k i (m + 1))) ∨
     (¬ Ok h c t k i (m + 1) ∧ (evalWithAnswerFn h (nx (stP h c t k i m))).1 = false ∧ PreP h c t k i (evalWithAnswerFn h (nx (stP h c t k i m))).2))
 
@@ -286,10 +286,10 @@ theorem ta_gt {b : Nat} {tl tr : Tr} {k i m s : Nat} (h0 : s < (XL h c tl k i).l
 theorem fillP_spec {b : Nat} {tl tr : Tr} {k i : Nat} {nl nr : PSt → OracleComp HashSpec (Bool × PSt)} (hl : NxP h c tl (k - 1) (2 * i) nl)
     (hr : NxP h c tr (k - 1) (2 * i + 1) nr) (m : Nat) : ∀ fuel s, Ok h c tl (k - 1) (2 * i) ((s + 1) / 2) → Ok h c tr (k - 1) (2 * i + 1) (s / 2) →
       (∀ s' < s, (dt h c b tl tr k i s').length ≤ m) → m ≤ (dt h c b tl tr k i s).length → tl.cap + tr.cap ≤ fuel + s →
-      (asked h (fillP b nl nr fuel (hf h c b tl tr k i m s)) ++ ((Lz h c tl (k - 1) (2 * i) ((s + 1) / 2)).qs c (k - 1) (2 * i) ++
-          (Lz h c tr (k - 1) (2 * i + 1) (s / 2)).qs c (k - 1) (2 * i + 1))).Perm
-        ((ltP h c tl (k - 1) (2 * i) (evalWithAnswerFn h (fillP b nl nr fuel (hf h c b tl tr k i m s))).2.l).qs c (k - 1) (2 * i) ++
-          (ltP h c tr (k - 1) (2 * i + 1) (evalWithAnswerFn h (fillP b nl nr fuel (hf h c b tl tr k i m s))).2.r).qs c (k - 1) (2 * i + 1)) ∧
+      (asked h (fillP b nl nr fuel (hf h c b tl tr k i m s)) ++ ((Lz h c tl (k - 1) (2 * i) ((s + 1) / 2)).log h c (k - 1) (2 * i) ++
+          (Lz h c tr (k - 1) (2 * i + 1) (s / 2)).log h c (k - 1) (2 * i + 1))).Perm
+        ((ltP h c tl (k - 1) (2 * i) (evalWithAnswerFn h (fillP b nl nr fuel (hf h c b tl tr k i m s))).2.l).log h c (k - 1) (2 * i) ++
+          (ltP h c tr (k - 1) (2 * i + 1) (evalWithAnswerFn h (fillP b nl nr fuel (hf h c b tl tr k i m s))).2.r).log h c (k - 1) (2 * i + 1)) ∧
       ((∃ S, evalWithAnswerFn h (fillP b nl nr fuel (hf h c b tl tr k i m s)) = (true, hf h c b tl tr k i m S) ∧ Ok h c tl (k - 1) (2 * i) ((S + 1) / 2) ∧
           Ok h c tr (k - 1) (2 * i + 1) (S / 2) ∧ m + 1 ≤ (dt h c b tl tr k i S).length ∧ ta h c b tl tr k i (m + 1) = S) ∨
         ((evalWithAnswerFn h (fillP b nl nr fuel (hf h c b tl tr k i m s))).1 = false ∧ (evalWithAnswerFn h (fillP b nl nr fuel (hf h c b tl tr k i m s))).2.q = [] ∧
@@ -334,7 +334,7 @@ theorem fillP_spec {b : Nat} {tl tr : Tr} {k i : Nat} {nl nr : PSt → OracleCom
         change (asked h (nl (hf h c b tl tr k i m s).l) ++ _).Perm _ at p1
         change (_ ∧ evalWithAnswerFn h (nl (hf h c b tl tr k i m s).l) = _) ∨ (_ ∧ (evalWithAnswerFn h (nl (hf h c b tl tr k i m s).l)).1 = _ ∧
           PreP h c tl (k - 1) (2 * i) (evalWithAnswerFn h (nl (hf h c b tl tr k i m s).l)).2) at p2
-        change (asked h (nl (hf h c b tl tr k i m s).l) ++ _).Perm (Lt.qs c (ltP h c tl (k - 1) (2 * i) (evalWithAnswerFn h (nl (hf h c b tl tr k i m s).l)).2) _ _) at p1
+        change (asked h (nl (hf h c b tl tr k i m s).l) ++ _).Perm (Lt.log h c (ltP h c tl (k - 1) (2 * i) (evalWithAnswerFn h (nl (hf h c b tl tr k i m s).l)).2) _ _) at p1
         simp only [asked_bind, evalWithAnswerFn_bind]
         have e2 : (s + 1) / 2 = s / 2 := by omega
         have e3 : (s + 1 + 1) / 2 = s / 2 + 1 := by omega
@@ -375,7 +375,7 @@ theorem fillP_spec {b : Nat} {tl tr : Tr} {k i : Nat} {nl nr : PSt → OracleCom
         obtain ⟨p1, p2⟩ := hr _ or
         change (_ ∧ evalWithAnswerFn h (nr (hf h c b tl tr k i m s).r) = _) ∨ (_ ∧ (evalWithAnswerFn h (nr (hf h c b tl tr k i m s).r)).1 = _ ∧
           PreP h c tr (k - 1) (2 * i + 1) (evalWithAnswerFn h (nr (hf h c b tl tr k i m s).r)).2) at p2
-        change (asked h (nr (hf h c b tl tr k i m s).r) ++ _).Perm (Lt.qs c (ltP h c tr (k - 1) (2 * i + 1) (evalWithAnswerFn h (nr (hf h c b tl tr k i m s).r)).2) _ _) at p1
+        change (asked h (nr (hf h c b tl tr k i m s).r) ++ _).Perm (Lt.log h c (ltP h c tr (k - 1) (2 * i + 1) (evalWithAnswerFn h (nr (hf h c b tl tr k i m s).r)).2) _ _) at p1
         simp only [asked_bind, evalWithAnswerFn_bind]
         have mv : ∀ A B C : List Query, (A ++ (B ++ C)).Perm (B ++ (A ++ C)) := fun _ _ _ => List.perm_append_comm_assoc _ _ _
         have e2 : (s + 1 + 1) / 2 = (s + 1) / 2 := by omega
@@ -418,14 +418,14 @@ theorem nextP_spec : ∀ t k i, NxP h c t k i (nextP c t k i)
     rw [stP, nextP, hlen]
     by_cases hm : m < r
     · rw [if_pos hm]
-      have hE : (EI h c (.tip r) k i)[m]? = some ⟨tv h c k i m, 0, 0⟩ := by simp [EI, hm]
+      have hE : (EI h c (.tip r) k i)[m]? = some ⟨tv h c k i m, 0, 0, (tipOut h c k i m).2⟩ := by simp [EI, hm]
       simp only [asked_bind, evalWithAnswerFn_bind, asked_pure, evalWithAnswerFn_pure, List.append_nil, eval_tipP, asked_tipP]
       rw [← take_next hE]
       have o1 : Ok h c (.tip r) k i (m + 1) := hm
       refine ⟨?_, .inl ⟨o1, rfl⟩⟩
-      change List.Perm _ ((ltP h c (.tip r) k i (stP h c (.tip r) k i (m + 1))).qs c k i)
+      change List.Perm _ ((ltP h c (.tip r) k i (stP h c (.tip r) k i (m + 1))).log h c k i)
       rw [Ok.lt h c o1]
-      simp only [Lz, Lt.qs, List.range_succ, List.map_append, List.map_singleton]
+      simp only [Lz, Lt.log, List.range_succ, List.flatMap_append, List.flatMap_singleton]
       exact List.perm_append_comm
     · rw [if_neg hm]
       refine ⟨?_, .inr ⟨fun a : m + 1 ≤ r => hm a, rfl, Ok.pre h c e⟩⟩
@@ -473,7 +473,7 @@ theorem nextP_spec : ∀ t k i, NxP h c t k i (nextP c t k i)
       dsimp only
       rw [qe]
       simp only [asked_bind, evalWithAnswerFn_bind, asked_pure, evalWithAnswerFn_pure, List.append_nil, eval_askP, asked_askP, a1, a2]
-      have he : (⟨jv h c k i ((XL h c tl k i).getD p.1 0, (XR h c tr k i).getD p.2 0), p.1, p.2⟩ : PEnt) = mkE h c tl tr k i p := rfl
+      have he : (⟨jv h c k i ((XL h c tl k i).getD p.1 0, (XR h c tr k i).getD p.2 0), p.1, p.2, (joinOut h c k i ((XL h c tl k i).getD p.1 0, (XR h c tr k i).getD p.2 0)).2⟩ : PEnt) = mkE h c tl tr k i p := rfl
       have fin : PSt.join ((EI h c (.join b n tl tr) k i).take m ++ [mkE h c tl tr k i p]) (hf h c b tl tr k i m S).l (hf h c b tl tr k i m S).r
           (hf h c b tl tr k i m S).s ((dt h c b tl tr k i S).drop (m + 1)) = stP h c (.join b n tl tr) k i (m + 1) := by
         rw [← take_next hE, stP, o4]; rfl
@@ -485,7 +485,7 @@ theorem nextP_spec : ∀ t k i, NxP h c t k i (nextP c t k i)
       dsimp only at p1
       rw [l1, l2] at p1
       have hD : (D h c b tl tr k i)[m]? = some (vp (XL h c tl k i) (XR h c tr k i) p) := by rw [D_eq, List.getElem?_map, hg]; rfl
-      simp only [Lz, Lt.qs, o4, take_next hD, List.map_append, List.map_singleton]
+      simp only [Lz, Lt.log, o4, take_next hD, List.flatMap_append, List.flatMap_singleton]
       refine List.Perm.trans ?_ (List.Perm.append_left _ p1)
       simp only [List.append_assoc]
       exact (mv _ _ _).trans (((mv _ _ _).append_left _).trans (mv _ _ _))
@@ -494,7 +494,7 @@ theorem nextP_spec : ∀ t k i, NxP h c t k i (nextP c t k i)
       subst f1
       simp only [asked_pure, evalWithAnswerFn_pure, List.append_nil]
       refine ⟨?_, .inr ⟨fun a => f7 ⟨a.2.1, a.2.2.1, a.2.2.2⟩, trivial, ?_⟩⟩
-      · simp only [ltP, hlen, Lz, Lt.qs]
+      · simp only [ltP, hlen, Lz, Lt.log]
         exact (mv _ _ _).trans (p1.append_left _)
       · refine ⟨?_, ?_, ?_, f6, ?_, f3, f4⟩ <;> rw [hlen]
         · exact e1
@@ -632,7 +632,7 @@ theorem next_go : ∀ {t : Tr} {k i u : Nat}, Ok h c t k i u → Nf h c t k i u 
     simp only [List.length_map, List.length_range]
     rw [if_pos (by omega)]
     simp only [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_pure]
-    have ev : merkleNodeOf (h (c.ask k i m (c.lv k i).1 (c.lv k i).2)) = tv h c k i m := rfl
+    have ev : evalWithAnswerFn h (c.finish k i (h (c.ask k i m (c.lv k i).1 (c.lv k i).2))) = (tv h c k i m, (tipOut h c k i m).2) := rfl
     have hc : tv h c k i m ∉ (List.range m).map (tv h c k i) := fun hc => by
       have := Nf.nodup h c (Nf.mono h c (show m + 1 ≤ u from hm) hn)
       rw [E, ← List.map_take, List.take_range, min_eq_left (by omega), List.range_succ, List.map_append] at this
@@ -678,7 +678,7 @@ theorem next_go : ∀ {t : Tr} {k i u : Nat}, Ok h c t k i u → Nf h c t k i u 
       have a : ((D h c b tl tr k i).take (m + 1))[m]? = (D h c b tl tr k i)[m]? := List.getElem?_take_of_lt (Nat.lt_succ_self m)
       rw [← a, tk, List.getElem?_take_of_lt (Nat.lt_succ_self m), List.getElem?_eq_getElem (by omega), ← hp]; rfl
     simp only [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_pure]
-    have ev : merkleNodeOf (h (c.ask k i 0 p.1.val p.2.val)) = jv h c k i (p.1.val, p.2.val) := rfl
+    have ev : evalWithAnswerFn h (c.finish k i (h (c.ask k i 0 p.1.val p.2.val))) = (jv h c k i (p.1.val, p.2.val), (joinOut h c k i (p.1.val, p.2.val)).2) := rfl
     have hc : jv h c k i (p.1.val, p.2.val) ∉ seen.map Prod.snd := fun hc => by
       have e6 : seen.map Prod.snd = ((D h c b tl tr k i).take m).map (jv h c k i) := by rw [e3, List.map_map]; rfl
       have e7 : (E h c (.join b n tl tr) k i).take (m + 1) = ((D h c b tl tr k i).take (m + 1)).map (jv h c k i) := by
@@ -731,18 +731,25 @@ theorem lone_index {L : List Node} {j j' : Nat} (hj : j < L.length) (hj' : j' < 
 section
 variable (h : Hash) (c : Ctx)
 
-/-! ### Steps -/
+/-! ### Tree 3 uses plain reduction for both phases. -/
 
-theorem tips_spec (k i : Nat) : ∀ m j, evalWithAnswerFn h (tipsP c k i m ((List.range j).map fun n => ⟨tv h c k i n, 0, 0⟩)) =
-    (List.range (j + m)).map (fun n => (⟨tv h c k i n, 0, 0⟩ : PEnt)) ∧
-    ((List.range j).map fun n => c.ask k i n (c.lv k i).1 (c.lv k i).2) ++ asked h (tipsP c k i m ((List.range j).map fun n => ⟨tv h c k i n, 0, 0⟩)) =
+variable (plain : Plain c)
+
+include plain in
+theorem entry_plain (k i : Nat) (q : Query) : entryLog h c k i q = [q] := by
+  simp only [entryLog, plain _ _ _, asked_pure, List.append_nil]
+
+include plain in
+theorem tips_spec (k i : Nat) : ∀ m j, evalWithAnswerFn h (tipsP c k i m ((List.range j).map fun n => ⟨tv h c k i n, 0, 0, (tipOut h c k i n).2⟩)) =
+    (List.range (j + m)).map (fun n => (⟨tv h c k i n, 0, 0, (tipOut h c k i n).2⟩ : PEnt)) ∧
+    ((List.range j).map fun n => c.ask k i n (c.lv k i).1 (c.lv k i).2) ++ asked h (tipsP c k i m ((List.range j).map fun n => ⟨tv h c k i n, 0, 0, (tipOut h c k i n).2⟩)) =
       (List.range (j + m)).map fun n => c.ask k i n (c.lv k i).1 (c.lv k i).2
   | 0, j => ⟨rfl, List.append_nil _⟩
   | m + 1, j => by
     obtain ⟨i1, i2⟩ := tips_spec k i m (j + 1)
     rw [tipsP]
-    simp only [asked_bind, evalWithAnswerFn_bind, eval_tipP, asked_tipP, List.length_map, List.length_range]
-    have e : (List.range j).map (fun n => (⟨tv h c k i n, 0, 0⟩ : PEnt)) ++ [⟨tv h c k i j, 0, 0⟩] = (List.range (j + 1)).map fun n => ⟨tv h c k i n, 0, 0⟩ := by
+    simp only [asked_bind, evalWithAnswerFn_bind, eval_tipP, asked_tipP, entry_plain h c plain, List.length_map, List.length_range]
+    have e : (List.range j).map (fun n => (⟨tv h c k i n, 0, 0, (tipOut h c k i n).2⟩ : PEnt)) ++ [⟨tv h c k i j, 0, 0, (tipOut h c k i j).2⟩] = (List.range (j + 1)).map fun n => ⟨tv h c k i n, 0, 0, (tipOut h c k i n).2⟩ := by
       rw [List.range_succ, List.map_append]; rfl
     rw [e, i1, show j + (m + 1) = j + 1 + m by omega]
     refine ⟨rfl, ?_⟩
@@ -760,6 +767,7 @@ theorem moreP_succ (b n k i : Nat) (l r : PSt) (X Y : List PEnt) (fuel : Nat) (e
       | [] => if s < X.length + Y.length then moreP c b n k i l r X Y fuel es (s + 1) (newP b X Y s) else pure es := by
   cases q <;> rfl
 
+include plain in
 theorem more_spec {b n : Nat} {tl tr : Tr} {k i : Nat} {l r : PSt} {X Y : List PEnt} (hX : X.map PEnt.v = XL h c tl k i) (hY : Y.map PEnt.v = XR h c tr k i)
     (al : ∀ j < (XL h c tl k i).length, l.at' j = (XL h c tl k i).getD j 0) (ar : ∀ j < (XR h c tr k i).length, r.at' j = (XR h c tr k i).getD j 0) :
     ∀ fuel m s, m ≤ n → m ≤ (dt h c b tl tr k i s).length → s ≤ (XL h c tl k i).length + (XR h c tr k i).length →
@@ -794,8 +802,8 @@ theorem more_spec {b n : Nat} {tl tr : Tr} {k i : Nat} {l r : PSt} {X Y : List P
         have hE : (EI h c (.join b n tl tr) k i)[m]? = some (mkE h c tl tr k i p) := by
           rw [EI, List.getElem?_map, List.getElem?_take_of_lt (by omega), hg]; rfl
         obtain ⟨i1, i2⟩ := more_spec (b := b) (n := n) hX hY al ar fuel (m + 1) s (by omega) hq hs (by omega)
-        simp only [asked_bind, evalWithAnswerFn_bind, eval_askP, asked_askP, al _ b2, ar _ b4]
-        have he : (⟨jv h c k i ((XL h c tl k i).getD p.1 0, (XR h c tr k i).getD p.2 0), p.1, p.2⟩ : PEnt) = mkE h c tl tr k i p := rfl
+        simp only [asked_bind, evalWithAnswerFn_bind, eval_askP, asked_askP, entry_plain h c plain, al _ b2, ar _ b4]
+        have he : (⟨jv h c k i ((XL h c tl k i).getD p.1 0, (XR h c tr k i).getD p.2 0), p.1, p.2, (joinOut h c k i ((XL h c tl k i).getD p.1 0, (XR h c tr k i).getD p.2 0)).2⟩ : PEnt) = mkE h c tl tr k i p := rfl
         rw [he, ← take_next hE]
         refine ⟨i1, ?_⟩
         rw [← i2, take_next hg, List.map_append, List.append_assoc]; rfl
@@ -819,10 +827,11 @@ theorem more_spec {b n : Nat} {tl tr : Tr} {k i : Nat} {l r : PSt} {X Y : List P
           rw [asked_pure, List.append_nil, List.take_of_length_le hd''.le, List.take_of_length_le (by omega)]
 
 /-- Entry and call of an index pair, for given memories. -/
-def mk2 (k i : Nat) (l r : PSt) (p : Nat × Nat) : PEnt := ⟨jv h c k i (l.at' p.1, r.at' p.2), p.1, p.2⟩
+def mk2 (k i : Nat) (l r : PSt) (p : Nat × Nat) : PEnt := ⟨jv h c k i (l.at' p.1, r.at' p.2), p.1, p.2, (joinOut h c k i (l.at' p.1, r.at' p.2)).2⟩
 theorem mk2_inj {k i : Nat} {l r : PSt} {p p' : Nat × Nat} (e : mk2 h c k i l r p = mk2 h c k i l r p') : p = p' := by
-  simp only [mk2, PEnt.mk.injEq] at e; exact Prod.ext e.2.1 e.2.2
+  simp only [mk2, PEnt.mk.injEq] at e; exact Prod.ext e.2.1 e.2.2.1
 
+include plain in
 theorem use_spec (k i : Nat) (l r : PSt) (I : List (Nat × Nat)) : ∀ (ps : List (Nat × Nat)) (Z : List PEnt) (out : List Nat), ∃ O,
     evalWithAnswerFn h (useP c k i l r (I.map (mk2 h c k i l r)) ps (I.map (mk2 h c k i l r) ++ Z) out) =
       (I.map (mk2 h c k i l r) ++ Z ++ (ps.filter (· ∉ I)).map (mk2 h c k i l r), out ++ O) ∧
@@ -852,10 +861,10 @@ theorem use_spec (k i : Nat) (l r : PSt) (I : List (Nat × Nat)) : ∀ (ps : Lis
         simp only [mk2, Bool.not_eq_false, Bool.and_eq_true, beq_iff_eq] at hc
         exact hp (Prod.ext hc.1 hc.2 ▸ hq)
       rw [hf]
-      simp only [asked_bind, evalWithAnswerFn_bind, eval_askP, asked_askP]
+      simp only [asked_bind, evalWithAnswerFn_bind, eval_askP, asked_askP, entry_plain h c plain]
       obtain ⟨O, o1, o2, o3⟩ := use_spec k i l r I ps (Z ++ [mk2 h c k i l r p]) (out ++ [(I.map (mk2 h c k i l r) ++ Z).length])
       have e : (p :: ps).filter (· ∉ I) = p :: ps.filter (· ∉ I) := List.filter_cons_of_pos (by simpa using hp)
-      have he : (⟨jv h c k i (l.at' p.1, r.at' p.2), p.1, p.2⟩ : PEnt) = mk2 h c k i l r p := rfl
+      have he : (⟨jv h c k i (l.at' p.1, r.at' p.2), p.1, p.2, (joinOut h c k i (l.at' p.1, r.at' p.2)).2⟩ : PEnt) = mk2 h c k i l r p := rfl
       have e2 : I.map (mk2 h c k i l r) ++ (Z ++ [mk2 h c k i l r p]) ++ (ps.filter (· ∉ I)).map (mk2 h c k i l r) =
           I.map (mk2 h c k i l r) ++ Z ++ (p :: ps.filter (· ∉ I)).map (mk2 h c k i l r) := by simp
       rw [e2] at o1 o3
@@ -901,6 +910,7 @@ theorem Bt.at {t : Tr} {k i : Nat} {y : PSt × Nat × List Nat} (e : Bt h c t k 
   rw [at_eq, hX, List.map_append, EI_v, List.getD_append _ _ _ _ hj]
 
 set_option maxHeartbeats 600000 in
+include plain in
 theorem batchP_spec : ∀ t k i p, PreP h c t k i p → Bt h c t k i (evalWithAnswerFn h (batchP c t k i p)) ∧
     (∀ q, q ∈ asked h (batchP c t k i p) ++ (ltP h c t k i p).qs c k i ↔ q ∈ (Lx h c t k i).qs c k i) ∧
     (asked h (batchP c t k i p)).length + (ltP h c t k i p).sz ≤ t.hardAt ∧
@@ -908,12 +918,12 @@ theorem batchP_spec : ∀ t k i p, PreP h c t k i p → Bt h c t k i (evalWithAn
   | .tip r, k, i, .tip es, e => by
     obtain ⟨e1, e2⟩ := e
     generalize hm : es.length = m at e1 e2
-    have e3 : es = (List.range m).map fun n => ⟨tv h c k i n, 0, 0⟩ := by rw [e2, EI, ← List.map_take, List.take_range, min_eq_left e1]
-    obtain ⟨t1, t2⟩ := tips_spec h c k i (r - m) m
+    have e3 : es = (List.range m).map fun n => ⟨tv h c k i n, 0, 0, (tipOut h c k i n).2⟩ := by rw [e2, EI, ← List.map_take, List.take_range, min_eq_left e1]
+    obtain ⟨t1, t2⟩ := tips_spec h c plain k i (r - m) m
     rw [show m + (r - m) = r by omega, ← e3] at t1 t2
     rw [batchP, hm]
     simp only [asked_bind, evalWithAnswerFn_bind, asked_pure, evalWithAnswerFn_pure, List.append_nil, t1]
-    have hE : (List.range r).map (fun n => (⟨tv h c k i n, 0, 0⟩ : PEnt)) = EI h c (.tip r) k i := rfl
+    have hE : (List.range r).map (fun n => (⟨tv h c k i n, 0, 0, (tipOut h c k i n).2⟩ : PEnt)) = EI h c (.tip r) k i := rfl
     have hv := EI_v h c (.tip r) k i
     have hL : (EI h c (.tip r) k i).length = r := by rw [← hE]; simp
     have hLE : (E h c (.tip r) k i).length = r := by rw [← EI_len, hL]
@@ -949,7 +959,8 @@ theorem batchP_spec : ∀ t k i p, PreP h c t k i p → Bt h c t k i (evalWithAn
       rw [hat, hat] at e
       exact lone_index (by rw [hLE]; exact a) (by rw [hLE]; exact hj') b e
     · obtain ⟨a, b⟩ := hmem j hj
-      refine ⟨a, (hat' j).trans (hg j a), List.mem_range.2 a, fun n' hn' e => ?_⟩
+      refine ⟨a, ?_, List.mem_range.2 a, fun n' hn' e => ?_⟩
+      · simp [EI, a, tv]
       have hn' := List.mem_range.1 hn'
       refine lone_index (by rw [hLE]; exact a) (by rw [hLE]; exact hn') b ?_
       rw [hg n' hn', e]; exact hat' j
@@ -979,7 +990,7 @@ theorem batchP_spec : ∀ t k i p, PreP h c t k i p → Bt h c t k i (evalWithAn
     rw [c1, d1]
     generalize hm : es.length = m at e1 e2 e3 e5 ⊢
     subst e2 e5
-    obtain ⟨m1, m2⟩ := more_spec h c (b := b) (n := n) (EI_v h c tl (k - 1) (2 * i)) (EI_v h c tr (k - 1) (2 * i + 1)) c3 d3 (n + nl + nr) m s e1 e3 e4 (by omega)
+    obtain ⟨m1, m2⟩ := more_spec h c plain (b := b) (n := n) (EI_v h c tl (k - 1) (2 * i)) (EI_v h c tr (k - 1) (2 * i + 1)) c3 d3 (n + nl + nr) m s e1 e3 e4 (by omega)
     rw [m1]
     generalize asked h (moreP c b n k i l' r' _ _ _ _ _ _) = Am at m2 ⊢
     -- the complete list, by index
@@ -1003,7 +1014,7 @@ theorem batchP_spec : ∀ t k i p, PreP h c t k i p → Bt h c t k i (evalWithAn
     have nC : C.Nodup := (prs_nodup (fun x y => agree b (l'.at' x) (r'.at' y)) ul ur a1.nd b1.nd).sublist (List.take_sublist _ _)
     have hG : (prs (agree b) (UV h c tl (k - 1) (2 * i)) (UV h c tr (k - 1) (2 * i + 1))).take n = C.map V := by
       rw [← a1.uv, ← b1.uv, prs_map2, ← List.map_take]; rfl
-    obtain ⟨O, o1, o2, o3⟩ := use_spec h c k i l' r' I C [] []
+    obtain ⟨O, o1, o2, o3⟩ := use_spec h c plain k i l' r' I C [] []
     rw [List.append_nil, ← hF] at o1 o2 o3
     rw [o1, o2]
     set N := C.filter (· ∉ I) with hN
@@ -1170,13 +1181,18 @@ variable (h : Hash) (c : Ctx)
 
 /-- A value has one chosen tree below it. -/
 theorem alone_uniq : ∀ {t : Tr} {k i : Nat} {L : Lt} {v w : VT}, Alone h c t k i L v → Alone h c t k i L w → v.val = w.val → v = w
-  | .tip _, _, _, .tip _, .low v n, .low w n', e, e', hv => by
+  | .tip _, _, _, .tip _, .low v n mid, .low w n' mid', e, e', hv => by
     obtain rfl : v = w := hv
-    rw [e'.2.2.2 n e.2.2.1 e.2.1.symm]
-  | .join .., _, _, .join .., .up v a b, .up w a' b', e, e', hv => by
+    have hn := e'.2.2.2 n e.2.2.1 (congrArg Prod.fst e.2.1.symm)
+    subst n'
+    rw [Prod.mk.inj (e.2.1.trans e'.2.1.symm) |>.2]
+  | .join .., _, _, .join .., .up v a b mid, .up w a' b' mid', e, e', hv => by
     obtain rfl : v = w := hv
-    have hp := Prod.ext_iff.1 (e'.2.2.2.1 _ e.2.2.1 e.2.1.symm)
-    rw [alone_uniq e.2.2.2.2.1 e'.2.2.2.2.1 hp.1, alone_uniq e.2.2.2.2.2 e'.2.2.2.2.2 hp.2]
+    have hp := Prod.ext_iff.1 (e'.2.2.2.1 _ e.2.2.1 (congrArg Prod.fst e.2.1.symm))
+    have ha := alone_uniq e.2.2.2.2.1 e'.2.2.2.2.1 hp.1
+    have hb := alone_uniq e.2.2.2.2.2 e'.2.2.2.2.2 hp.2
+    subst a' b'
+    rw [Prod.mk.inj (e.2.1.trans e'.2.1.symm) |>.2]
   | .tip _, _, _, .tip _, .up .., _, e, _, _ => e.elim
   | .tip _, _, _, .tip _, .low .., .up .., _, e, _ => e.elim
   | .tip _, _, _, .join .., _, _, e, _, _ => e.elim
@@ -1190,7 +1206,7 @@ theorem pick_mk : ∀ {t : Tr} {k i m j : Nat}, Ok h c t k i m → j < m → Mk 
     have e : m ≤ r := e
     refine ⟨hj, ?_⟩
     rw [List.getD_eq_getElem?_getD, List.getElem?_take_of_lt hj]
-    simp [EI, show j < r by omega]
+    simp [EI, tv, show j < r by omega]
   | .join b n l r, k, i, m, j, e, hj => by
     have hd := dt_ta h c e.2.1
     have hj' : j < (dt h c b l r k i (ta h c b l r k i m)).length := by omega
@@ -1250,6 +1266,9 @@ theorem second_eq {b : Nat} {tl tr : Tr} {k i : Nat} {yl yr : PSt × Nat × List
     · exact alone_uniq h c (a.al _ m1.1) (l2 _ n1) ((pick_val _ _).trans e3.1)
     · exact alone_uniq h c (a'.al _ m1.2.1) (r2 _ n2) ((pick_val _ _).trans e3.2)
 
+variable (plain : Plain c)
+
+include plain in
 /-- **Going on after a twin changes nothing.** -/
 theorem cmp (b n : Nat) (tl tr : Tr) (k i : Nat) : evalWithAnswerFn h (sP c b tl tr k i) = evalWithAnswerFn h (sM c b tl tr k i) ∧
     ((asked h (sP c b tl tr k i)).Perm (asked h (sM c b tl tr k i)) ∨
@@ -1274,7 +1293,7 @@ theorem cmp (b n : Nat) (tl tr : Tr) (k i : Nat) : evalWithAnswerFn h (sP c b tl
         have a3 := E_len h c tl (k - 1) (2 * i)
         have a4 := E_len h c tr (k - 1) (2 * i + 1)
         omega)
-  rw [lt_init, lt_init] at p1
+  simp only [Lt.log_plain h c plain, lt_init] at p1
   -- lazy phase of the program
   have hh : (⟨PSt.init tl, PSt.init tr, 0, []⟩ : HalfP) = hf h c b tl tr k i 0 0 := by
     have : dt h c b tl tr k i 0 = [] := rfl
@@ -1282,7 +1301,7 @@ theorem cmp (b n : Nat) (tl tr : Tr) (k i : Nat) : evalWithAnswerFn h (sP c b tl
   obtain ⟨q1, q2⟩ := fillP_spec h c (b := b) (nextP_spec h c tl (k - 1) (2 * i)) (nextP_spec h c tr (k - 1) (2 * i + 1)) 0 (tl.cap + tr.cap) 0
     (ok_zero h c tl _ _) (ok_zero h c tr _ _) (fun _ h => absurd h (Nat.not_lt_zero _)) (Nat.zero_le _) (Nat.le_add_right _ _)
   rw [← hh] at q1 q2
-  rw [show (0 + 1) / 2 = 0 from rfl, lz_zero, lz_zero] at q1
+  simp only [Lt.log_plain h c plain, show (0 + 1) / 2 = 0 from rfl, lz_zero] at q1
   rw [sP, sM]
   simp only [asked_bind, evalWithAnswerFn_bind]
   generalize evalWithAnswerFn h (fillM b (nextM c tl (k - 1) (2 * i)) (nextM c tr (k - 1) (2 * i + 1)) (tl.cap + tr.cap) ⟨St.init tl, St.init tr, [], [], []⟩) = y at p1 p2 go ⊢
@@ -1340,10 +1359,10 @@ theorem cmp (b n : Nat) (tl tr : Tr) (k i : Nat) : evalWithAnswerFn h (sP c b tl
         exact absurd (go S z2 z3 hn.1 hn.2 z4) (by simp)
       · exact ⟨z2, z3, .inl z1⟩
     obtain ⟨k1, k2, k3⟩ := key
-    obtain ⟨a1, a2, a3, a4⟩ := batchP_spec h c tl (k - 1) (2 * i) lP k1
-    obtain ⟨b1, b2, b3, b4⟩ := batchP_spec h c tr (k - 1) (2 * i + 1) rP k2
-    obtain ⟨-, d2, d3, d4⟩ := batch_spec h c tl (k - 1) (2 * i) l' f1
-    obtain ⟨-, e2, e3, e4⟩ := batch_spec h c tr (k - 1) (2 * i + 1) r' f2
+    obtain ⟨a1, a2, a3, a4⟩ := batchP_spec h c plain tl (k - 1) (2 * i) lP k1
+    obtain ⟨b1, b2, b3, b4⟩ := batchP_spec h c plain tr (k - 1) (2 * i + 1) rP k2
+    obtain ⟨-, d2, d3, d4⟩ := batch_spec h c plain tl (k - 1) (2 * i) l' f1
+    obtain ⟨-, e2, e3, e4⟩ := batch_spec h c plain tr (k - 1) (2 * i + 1) r' f2
     have hl := q1.length_eq
     rw [List.length_append, Lt.length_qs, Lt.length_qs] at hl
     have hm := fun q => q1.mem_iff (a := q)
@@ -1376,45 +1395,51 @@ def NoTwin : Tr → Nat → Prop
   | .tip _, _ => True
   | .join _ _ l r, k => Nt h c l (k - 1) 0 ∧ Nt h c r (k - 1) 1
 
+include plain in
 /-- **Same result.** -/
 theorem searchP_eq : ∀ t k, evalWithAnswerFn h (searchP c t k) = evalWithAnswerFn h (searchM c t k)
   | .tip _, _ => rfl
-  | .join b n tl tr, k => (cmp h c b n tl tr k 0).1
+  | .join b n tl tr, k => (cmp h c plain b n tl tr k 0).1
 
+include plain in
 /-- **Same set of inputs.** -/
 theorem searchP_mem : ∀ t k q, q ∈ asked h (searchP c t k) ↔ q ∈ asked h (searchM c t k)
   | .tip _, _, _ => Iff.rfl
   | .join b n tl tr, k, q => by
-    rcases (cmp h c b n tl tr k 0).2 with a | ⟨a1, a2, -⟩
+    rcases (cmp h c plain b n tl tr k 0).2 with a | ⟨a1, a2, -⟩
     · exact a.mem_iff
     · exact (a2 q).trans a1.mem_iff.symm
 
+include plain in
 /-- **Hard cap**, with repeats. -/
 theorem searchP_calls : ∀ t k, (asked h (searchP c t k)).length ≤ t.hard
   | .tip _, _ => Nat.zero_le _
   | .join b n tl tr, k => by
-    rcases (cmp h c b n tl tr k 0).2 with a | ⟨-, -, a, -⟩
-    · exact a.length_eq.trans_le (search2_calls h c (.join b n tl tr) k)
+    rcases (cmp h c plain b n tl tr k 0).2 with a | ⟨-, -, a, -⟩
+    · exact a.length_eq.trans_le (search2_calls h c plain (.join b n tl tr) k)
     · exact a
 
+include plain in
 /-- **At least the calls of `searchM`.** -/
 theorem searchP_ge {t : Tr} {k : Nat} (hc : AskInjAt c t k 0) (ht : Fits t k) : (asked h (searchM c t k)).length ≤ (asked h (searchP c t k)).length :=
-  ((search2_nodup h c t k hc ht).subperm fun q hq => (searchP_mem h c t k q).2 hq).length_le
+  ((search2_nodup h c plain t k hc ht).subperm fun q hq => (searchP_mem h c plain t k q).2 hq).length_le
 
+include plain in
 /-- **Without twins, the same number of calls.** -/
 theorem searchP_len : ∀ t k, NoTwin h c t k → (asked h (searchP c t k)).length = (asked h (searchM c t k)).length
   | .tip _, _, _ => rfl
   | .join b n tl tr, k, e => by
-    rcases (cmp h c b n tl tr k 0).2 with a | ⟨a1, -, -, a, -⟩
+    rcases (cmp h c plain b n tl tr k 0).2 with a | ⟨a1, -, -, a, -⟩
     · exact a.length_eq
     · refine (a e.1 e.2).trans (Eq.symm (a1.length_eq.trans ?_))
       rw [List.length_append, Lt.length_qs, Lt.length_qs]
 
+include plain in
 /-- **On a good table, the same calls.** -/
 theorem searchP_good : ∀ t k, WFt t → Gd h c t k 0 → (asked h (searchP c t k)).Perm (asked h (searchM c t k))
   | .tip _, _, _, _ => List.Perm.refl _
   | .join b n tl tr, k, w, g => by
-    rcases (cmp h c b n tl tr k 0).2 with a | ⟨-, -, -, -, a⟩
+    rcases (cmp h c plain b n tl tr k 0).2 with a | ⟨-, -, -, -, a⟩
     · exact a
     · exact absurd g (a w)
 

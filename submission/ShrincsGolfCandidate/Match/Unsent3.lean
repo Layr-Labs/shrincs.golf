@@ -272,7 +272,7 @@ theorem sv_le {R : Type} [Fintype R] [DecidableEq R] [Nonempty R] {y : ℝ} (h0 
       · rfl
       rw [← ex_equiv (finTwoArrowEquiv R).symm, ex_prod]
       have : ∀ a : R, (𝔼 b : R, if (finTwoArrowEquiv R).symm (a, b) 0 = (finTwoArrowEquiv R).symm (a, b) 1 then (1 : ℝ) else 0) = 1 / r := fun a => by
-        simp [finTwoArrowEquiv, Fintype.expect_eq_sum_div_card, hr]
+        simp [finTwoArrowEquiv, hr]
       simp only [this, Fintype.expect_const]
     simp only [a1]
     rw [expect_sum_comm]
@@ -333,17 +333,19 @@ theorem qs_blocks (h1 : One c) : ∀ (L : Lt) (k i : Nat), ((L.qs c k i).map Que
     have : ∀ p : Node × Node, (c.ask k i 0 p.1 p.2).blocks = 1 := fun n => h1 ..
     simp [Lt.qs, Lt.sz, Function.comp_def, this, qs_blocks h1 a, qs_blocks h1 b]
 
-/-- Calls of the search from a state with `m` used pairs, and what the state has already cost: at most the model, which does not stop at refused words. -/
-theorem try_blocks (h1 : One c) (A : Judge) (rest : Nat → Half → OracleComp HashSpec (Option (VT × VT))) {b N : Nat} {tl tr : Tr} {k : Nat} (hw : WFt (.join b N tl tr))
-    (hg : Gd h c (.join b N tl tr) k 0) : ∀ (n j m : Nat) (H : Half), Flt h c b tl tr k 0 m (ta h c b tl tr k 0 m) H → m + n ≤ (D h c b tl tr k 0).length →
-    compBlocks h (tryM c A rest b tl tr k n j H) + ((lt H.l).sz + (lt H.r).sz) ≤
-      (fun T => T + (((ta h c b tl tr k 0 (m + T) + 1) / 2 + lzy merkleNodeOf rsd (shp tl) ((ta h c b tl tr k 0 (m + T) + 1) / 2) (orcT h c tl (k - 1) (2 * 0)).1) +
-        (ta h c b tl tr k 0 (m + T) / 2 + lzy merkleNodeOf rsd (shp tr) (ta h c b tl tr k 0 (m + T) / 2) (orcT h c tr (k - 1) (2 * 0 + 1)).1)))
+/-- The state invariant accounts for the complete log of both children.
+This includes every query of a finishing chain, even on a repeated guard.
+Only the root itself must have unit cost. -/
+theorem try_account (h1 : One c) (A : Judge)
+    (rest : Nat → Half → OracleComp HashSpec (Option (VT × VT)))
+    {b N : Nat} {tl tr : Tr} {k : Nat} (hw : WFt (.join b N tl tr))
+    (hg : Gd h c (.join b N tl tr) k 0) (total : Nat → Nat)
+    (st : ∀ {m s : Nat} {H : Half}, Flt h c b tl tr k 0 m s H → Bud.spent h c k H = total s) :
+    ∀ (n j m : Nat) (H : Half), Flt h c b tl tr k 0 m (ta h c b tl tr k 0 m) H →
+    m + n ≤ (D h c b tl tr k 0).length →
+    compBlocks h (tryM c A rest b tl tr k n j H) + Bud.spent h c k H ≤
+      (fun T => T + total (ta h c b tl tr k 0 (m + T)))
       (tries A (fun p : Node × Node => h (c.ask k 0 0 p.1 p.2)) (((D h c b tl tr k 0).drop m).take n)) := by
-  -- the cost of a state
-  have st : ∀ {m s : Nat} {H : Half}, Flt h c b tl tr k 0 m s H → (lt H.l).sz + (lt H.r).sz =
-      ((s + 1) / 2 + lzy merkleNodeOf rsd (shp tl) ((s + 1) / 2) (orcT h c tl (k - 1) (2 * 0)).1) + (s / 2 + lzy merkleNodeOf rsd (shp tr) (s / 2) (orcT h c tr (k - 1) (2 * 0 + 1)).1) :=
-    fun e => by rw [e.l.lt, e.r.lt, sz_Lz h c e.l, sz_Lz h c e.r]
   intro n
   induction n with
   | zero =>
@@ -356,10 +358,11 @@ theorem try_blocks (h1 : One c) (A : Judge) (rest : Nat → Half → OracleComp 
       (fun s' hs' => (((lt_tauH _ _ _ _ _).1 hs').2).le) (Nat.le_add_right _ _)
     rw [tryM, compBlocks_bind, compBlocks_asked h (fillM _ _ _ _ _)]
     have p3 := (p1.map Query.blocks).sum_eq
-    simp only [List.map_append, List.sum_append, qs_blocks c h1] at p3
+    rw [List.map_append, List.sum_append] at p3
     generalize (List.map Query.blocks (asked h (fillM b (nextM c tl (k - 1) (2 * 0)) (nextM c tr (k - 1) (2 * 0 + 1)) (tl.cap + tr.cap) H))).sum = K at p3 ⊢
     generalize evalWithAnswerFn h (fillM b (nextM c tl (k - 1) (2 * 0)) (nextM c tr (k - 1) (2 * 0 + 1)) (tl.cap + tr.cap) H) = y at p2 p3 ⊢
     obtain ⟨ok, ⟨l', r', xs', ys', q'⟩⟩ := y
+    change K + Bud.spent h c k H = Bud.spent h c k ⟨l', r', xs', ys', q'⟩ at p3
     rcases p2 with ⟨_, o2, s, f1, f2⟩ | ⟨_, _, _, _, f3⟩
     swap
     · have := f3 hw.2.2.1 hw.2.2.2.1 hw.2.2.2.2 hg.1.1 hg.1.2 hg.2.1 hg.2.2.1
@@ -379,6 +382,7 @@ theorem try_blocks (h1 : One c) (A : Judge) (rest : Nat → Half → OracleComp 
     have fl : Flt h c b tl tr k 0 (m + 1) (ta h c b tl tr k 0 (m + 1)) ⟨l', r', xs', ys', q'⟩ := by
       rw [t3]
       exact ⟨f1.l, f1.r, f1.xs, f1.ys, hq', f1.gx, f1.gy, fun p hp => f1.gq p (List.mem_cons_of_mem _ hp), f1.lx, f1.ly, t2⟩
+    change K + Bud.spent h c k H = Bud.spent h c k ⟨l', r', xs', ys', q'⟩ at p3
     have s1 := st fl
     have b1 : (c.ask k 0 0 p.1.val p.2.val).blocks = 1 := h1 ..
     have bq : compBlocks h (hQuery (c.ask k 0 0 p.1.val p.2.val)) = 1 := by rw [compBlocks_asked]; simp [b1]
@@ -386,7 +390,6 @@ theorem try_blocks (h1 : One c) (A : Judge) (rest : Nat → Half → OracleComp 
     rw [compBlocks_bind, bq, evalWithAnswerFn_hQuery]
     by_cases hA : A (h (c.ask k 0 0 p.1.val p.2.val)) = true
     · simp only [hA, if_true, compBlocks_pure]
-      dsimp only at s1
       omega
     · simp only [hA, if_false, Bool.false_eq_true]
       have := ih (A.left j (h (c.ask k 0 0 p.1.val p.2.val))) (m + 1) _ fl (by omega)
@@ -397,21 +400,65 @@ theorem try_blocks (h1 : One c) (A : Judge) (rest : Nat → Half → OracleComp 
       · rw [compBlocks_pure]; omega
       · omega
 
+/-- Cost of the two lazy lists after reading s entries in total. -/
+def listCharge (tl tr : Tr) (k s : Nat) : Nat :=
+  Bud.charge ((Lz h c tl (k-1) 0 ((s+1)/2)).log h c (k-1) 0) +
+  Bud.charge ((Lz h c tr (k-1) 1 (s/2)).log h c (k-1) 1)
+
+theorem searchU_log (h1 : One c) (A : Judge)
+    {b n : Nat} {tl tr : Tr} {k : Nat} (hw : WFt (.join b n tl tr))
+    (hg : Gd h c (.join b n tl tr) k 0) :
+    let T := tries A (fun p : Node × Node => h (c.ask k 0 0 p.1 p.2))
+      ((D h c b tl tr k 0).take n)
+    compBlocks h (fullU c A (.join b n tl tr) k) ≤ T + listCharge h c tl tr k (ta h c b tl tr k 0 T) := by
+  obtain ⟨_, _, _, _, i0⟩ := inv_init h c (.join b n tl tr) k 0
+  have st : ∀ {m s : Nat} {H : Half}, Flt h c b tl tr k 0 m s H →
+      Bud.spent h c k H = listCharge h c tl tr k s := by
+    intro m s H e
+    rw [Bud.spent, Bud.charge_append, e.l.lt, e.r.lt]
+    rfl
+  have key := try_account h c h1 A restU hw hg _ st n SKIP_K 0 _ i0
+    (by have := hg.2.2.2; omega)
+  simp only [List.drop_zero, Nat.zero_add] at key
+  exact (Nat.le_add_right _ _).trans key
+
+/-- Calls of the search from a state with `m` used pairs, and what the state has already cost: at most the model, which does not stop at refused words. -/
+theorem try_blocks (plain : Plain c) (h1 : One c) (A : Judge) (rest : Nat → Half → OracleComp HashSpec (Option (VT × VT))) {b N : Nat} {tl tr : Tr} {k : Nat} (hw : WFt (.join b N tl tr))
+    (hg : Gd h c (.join b N tl tr) k 0) : ∀ (n j m : Nat) (H : Half), Flt h c b tl tr k 0 m (ta h c b tl tr k 0 m) H → m + n ≤ (D h c b tl tr k 0).length →
+    compBlocks h (tryM c A rest b tl tr k n j H) + ((lt H.l).sz + (lt H.r).sz) ≤
+      (fun T => T + (((ta h c b tl tr k 0 (m + T) + 1) / 2 + lzy merkleNodeOf rsd (shp tl) ((ta h c b tl tr k 0 (m + T) + 1) / 2) (orcT h c tl (k - 1) (2 * 0)).1) +
+        (ta h c b tl tr k 0 (m + T) / 2 + lzy merkleNodeOf rsd (shp tr) (ta h c b tl tr k 0 (m + T) / 2) (orcT h c tr (k - 1) (2 * 0 + 1)).1)))
+      (tries A (fun p : Node × Node => h (c.ask k 0 0 p.1 p.2)) (((D h c b tl tr k 0).drop m).take n)) := by
+  -- the cost of a state
+  have st : ∀ {m s : Nat} {H : Half}, Flt h c b tl tr k 0 m s H → (lt H.l).sz + (lt H.r).sz =
+      ((s + 1) / 2 + lzy merkleNodeOf rsd (shp tl) ((s + 1) / 2) (orcT h c tl (k - 1) (2 * 0)).1) + (s / 2 + lzy merkleNodeOf rsd (shp tr) (s / 2) (orcT h c tr (k - 1) (2 * 0 + 1)).1) :=
+    fun e => by rw [e.l.lt, e.r.lt, sz_Lz h c plain e.l, sz_Lz h c plain e.r]
+  have pay : ∀ H : Half, Bud.spent h c k H = (lt H.l).sz + (lt H.r).sz := by
+    intro H
+    simp only [Bud.spent, Bud.charge, List.map_append, List.sum_append,
+      Lt.log_plain h c plain, qs_blocks c h1]
+  intro n j m H e hm
+  rw [← pay]
+  exact try_account h c h1 A rest hw hg (fun s =>
+    ((s + 1) / 2 + lzy merkleNodeOf rsd (shp tl) ((s + 1) / 2) (orcT h c tl (k - 1) (2 * 0)).1) +
+    (s / 2 + lzy merkleNodeOf rsd (shp tr) (s / 2) (orcT h c tr (k - 1) (2 * 0 + 1)).1))
+    (fun f => (pay _).trans (st f)) n j m H e hm
+
 /-- **On a good hash the calls are at most those of the model.** -/
-theorem searchU_lazy (h1 : One c) (A : Judge) (rest : Nat → Half → OracleComp HashSpec (Option (VT × VT))) {b n : Nat} {tl tr : Tr} {k : Nat} (hw : WFt (.join b n tl tr))
+theorem searchU_lazy (plain : Plain c) (h1 : One c) (A : Judge) (rest : Nat → Half → OracleComp HashSpec (Option (VT × VT))) {b n : Nat} {tl tr : Tr} {k : Nat} (hw : WFt (.join b n tl tr))
     (hg : Gd h c (.join b n tl tr) k 0) :
     compBlocks h (searchU c A rest (.join b n tl tr) k) ≤ lzyU merkleNodeOf rsd A (shp (.join b n tl tr)) (orcT h c (.join b n tl tr) k 0) := by
   obtain ⟨_, _, _, _, i0⟩ := inv_init h c (.join b n tl tr) k 0
-  have key := try_blocks h c h1 A rest hw hg n SKIP_K 0 _ i0 (by have := hg.2.2.2; omega)
+  have key := try_blocks h c plain h1 A rest hw hg n SKIP_K 0 _ i0 (by have := hg.2.2.2; omega)
   have z2 : ∀ t : Tr, (lt (St.init t)).sz = 0 := by
     intro t
     induction t with
     | tip r => rfl
     | join b n l r hl hr => simp [St.init, lt, Lt.sz, hl, hr]
   have eL : lst merkleNodeOf rsd (shp (.join b n tl tr)) (orcT h c (.join b n tl tr) k 0).1 = (D h c b tl tr k 0).take n := by
-    rw [D, E_eq h c tl, E_eq h c tr, agree_eq]; rfl
+    rw [D, E_eq h c plain tl, E_eq h c plain tr, agree_eq]; rfl
   have eT : ∀ T, ta h c b tl tr k 0 T = tauH (eqr (rsd b)) (vls merkleNodeOf rsd (shp tl) (orcT h c tl (k - 1) (2 * 0))) (vls merkleNodeOf rsd (shp tr) (orcT h c tr (k - 1) (2 * 0 + 1))) T :=
-    fun T => by rw [ta, E_eq h c tl, E_eq h c tr, agree_eq]
+    fun T => by rw [ta, E_eq h c plain tl, E_eq h c plain tr, agree_eq]
   have eZ : ∀ T, lzy merkleNodeOf rsd (shp (.join b n tl tr)) T (orcT h c (.join b n tl tr) k 0).1 = ta h c b tl tr k 0 T +
       lzy merkleNodeOf rsd (shp tl) ((ta h c b tl tr k 0 T + 1) / 2) (orcT h c tl (k - 1) (2 * 0)).1 +
       lzy merkleNodeOf rsd (shp tr) (ta h c b tl tr k 0 T / 2) (orcT h c tr (k - 1) (2 * 0 + 1)).1 := fun T => by rw [eT]; rfl
@@ -428,11 +475,9 @@ variable {α : Type} (c : Ctx)
 
 open Classical in
 /-- The functions below the root and the message function are uniform and independent. -/
-theorem ev_orcU {t : Tr} {k : Nat} (hc : AskInjAt c t k 0) (hf : Fits t k) {c0 : RCache} (h0 : Fresh c t k c0) (h2 : ∀ x, c0 (iq c t k 0 x) = none) (Q : Finset Query)
-    (hQ : ∀ x, cq c t k 0 x ∈ Q) (hQ2 : ∀ x, iq c t k 0 x ∈ Q) (F : Orc Node Ans (shp t) × (Inp Node (shp t) → Ans) → ℝ) (hF : ∀ o, 0 ≤ F o) :
-    expectedValue (tableDraw Q) (fun g => ENNReal.ofReal (F (orcT (extend Q c0 g) c t k 0))) = ENNReal.ofReal (Finset.univ.expect F) := by
-  rw [ev_table Q (fun g => F (orcT (extend Q c0 g) c t k 0)) fun _ => hF _]
-  congr 1
+theorem mean_orcU {t : Tr} {k : Nat} (hc : AskInjAt c t k 0) (hf : Fits t k) {c0 : RCache} (h0 : Fresh c t k c0) (h2 : ∀ x, c0 (iq c t k 0 x) = none) (Q : Finset Query)
+    (hQ : ∀ x, cq c t k 0 x ∈ Q) (hQ2 : ∀ x, iq c t k 0 x ∈ Q) (F : Orc Node Ans (shp t) × (Inp Node (shp t) → Ans) → ℝ) :
+    (𝔼 g : Q → Ans, F (orcT (extend Q c0 g) c t k 0)) = 𝔼 o, F o := by
   let E := (Equiv.sumArrowEquivProdArrow (Cel (shp t)) (Inp Node (shp t)) Ans).trans ((ce (shp t)).prodCongr (Equiv.refl _))
   have he : Function.Injective (Sum.elim (fun x => (⟨cq c t k 0 x, hQ x⟩ : Q)) fun x => ⟨iq c t k 0 x, hQ2 x⟩) := by
     refine Function.Injective.sumElim (fun x y e => cq_inj c t k 0 hc hf (Subtype.ext_iff.1 e)) (fun x y e => iq_inj c t k 0 hc (Subtype.ext_iff.1 e)) fun x y e => ?_
@@ -449,9 +494,16 @@ theorem ev_orcU {t : Tr} {k : Nat} (hc : AskInjAt c t k 0) (hf : Fits t k) {c0 :
   · simp [extend, h0 x, hQ x]
   · simp [extend, h2 x, hQ2 x, E]
 
+theorem ev_orcU {t : Tr} {k : Nat} (hc : AskInjAt c t k 0) (hf : Fits t k) {c0 : RCache} (h0 : Fresh c t k c0) (h2 : ∀ x, c0 (iq c t k 0 x) = none) (Q : Finset Query)
+    (hQ : ∀ x, cq c t k 0 x ∈ Q) (hQ2 : ∀ x, iq c t k 0 x ∈ Q) (F : Orc Node Ans (shp t) × (Inp Node (shp t) → Ans) → ℝ) (hF : ∀ o, 0 ≤ F o) :
+    expectedValue (tableDraw Q) (fun g => ENNReal.ofReal (F (orcT (extend Q c0 g) c t k 0))) = ENNReal.ofReal (Finset.univ.expect F) := by
+  rw [ev_table Q (fun g => F (orcT (extend Q c0 g) c t k 0)) fun _ => hF _]
+  congr 1
+  exact mean_orcU c hc hf h0 h2 Q hQ hQ2 F
+
 open Classical in
 /-- **Cost of one tree without a sent counter**, for any program that does no worse than the model on a good hash and never makes more than `C` calls. -/
-theorem V_unsent_le (A : Ans → Bool) (p : OracleComp HashSpec α) {t : Tr} {k C : Nat} (hc : AskInjAt c t k 0) (hf : Fits t k) (hw : WFt t) (hb : Bits t)
+theorem V_unsent_le (plain : Plain c) (A : Ans → Bool) (p : OracleComp HashSpec α) {t : Tr} {k C : Nat} (hc : AskInjAt c t k 0) (hf : Fits t k) (hw : WFt t) (hb : Bits t)
     (hg : ∀ h : Hash, Gd h c t k 0 → compBlocks h p ≤ lzyU merkleNodeOf rsd A (shp t) (orcT h c t k 0)) (hh : ∀ h : Hash, compBlocks h p ≤ C) {c0 : RCache}
     (h0 : Fresh c t k c0) (h2 : ∀ x, c0 (iq c t k 0 x) = none) (z : ℝ) (hz : 1 ≤ z) :
     V (ENNReal.ofReal z) p c0 ≤ ENNReal.ofReal (MoU merkleNodeOf rsd A z (shp t) + errG (1 / 2 ^ 126) (shp t) * z ^ C) := by
@@ -469,7 +521,7 @@ theorem V_unsent_le (A : Ans → Bool) (p : OracleComp HashSpec α) {t : Tr} {k 
     simp only [N]
     by_cases g1 : Goodn merkleNodeOf rsd (shp t) (orcT (extend Q c0 g) c t k 0).1
     · simp only [g1, if_true, not_true, if_false, zero_mul, add_zero]
-      exact pow_le_pow_right₀ hz (hg _ ((Gd_iff _ c t k 0).2 g1))
+      exact pow_le_pow_right₀ hz (hg _ ((Gd_iff _ c plain t k 0).2 g1))
     · simp only [g1, if_false, not_false_iff, if_true, one_mul, zero_add]
       exact pow_le_pow_right₀ hz (hh _)
   · simp only [N]
@@ -481,12 +533,12 @@ theorem V_unsent_le (A : Ans → Bool) (p : OracleComp HashSpec α) {t : Tr} {k 
       exact Finset.expect_congr rfl fun o _ => by by_cases g : Goodn merkleNodeOf rsd (shp t) o <;> simp [g]
 
 /-- **The real search**: `searchU` with any second phase `rest` that keeps the hard cap `C`. `MoU_le` bounds `MoU`. -/
-theorem V_searchU_le (h1 : One c) (A : Judge) (rest : Nat → Half → OracleComp HashSpec (Option (VT × VT))) {b n : Nat} {tl tr : Tr} {k C : Nat} (hc : AskInjAt c (.join b n tl tr) k 0)
+theorem V_searchU_le (plain : Plain c) (h1 : One c) (A : Judge) (rest : Nat → Half → OracleComp HashSpec (Option (VT × VT))) {b n : Nat} {tl tr : Tr} {k C : Nat} (hc : AskInjAt c (.join b n tl tr) k 0)
     (hf : Fits (.join b n tl tr) k) (hw : WFt (.join b n tl tr)) (hb : Bits (.join b n tl tr)) (hh : ∀ h : Hash, compBlocks h (searchU c A rest (.join b n tl tr) k) ≤ C) {c0 : RCache}
     (h0 : ∀ k' i n a b, c0 (c.ask k' i n a b) = none) (z : ℝ) (hz : 1 ≤ z) :
     V (ENNReal.ofReal z) (searchU c A rest (.join b n tl tr) k) c0 ≤
       ENNReal.ofReal (MoU merkleNodeOf rsd A z (shp (.join b n tl tr)) + errG (1 / 2 ^ 126) (shp (.join b n tl tr)) * z ^ C) :=
-  V_unsent_le c A _ hc hf hw hb (fun h hg => searchU_lazy h c h1 A rest hw hg) hh (BudU.fresh_at h0 _ k) (fun _ => h0 ..) z hz
+  V_unsent_le c plain A _ hc hf hw hb (fun h hg => searchU_lazy h c plain h1 A rest hw hg) hh (BudU.fresh_at h0 _ k) (fun _ => h0 ..) z hz
 
 end
 

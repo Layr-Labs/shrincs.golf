@@ -1,55 +1,55 @@
-import ShrincsGolfCandidate.Match.SparseCorrect
-import ShrincsGolfCandidate.Match.UnsentSignBase
+import ShrincsGolfCandidate.Match.RedPlantOver4
 
-/-! # Checkpoints on the planted oracle come entirely from the existing circuit. -/
+/-! The active traces and the sparse top resume the same planted chains.
+Neither the lookup path nor the trace storage changes the bytes opened. -/
 
-namespace ShrincsGolfCandidate.S2769.Red.PkACD
+namespace ShrincsGolfCandidate.S2769.Red.SignU
 open ShrincsGolf OracleComp
-open ShrincsGolfCandidate.S2769.Scheme
-open ShrincsGolfCandidate.S2795.Red (getD_map_range)
+open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
+open ShrincsGolfCandidate.S2795.Red (map_finRange)
 
-variable {h : Hash} {seed : BitVec 128} {v : CircuitVals}
-  (ha : SiteAgrees h v) (hs : TreeStarts h seed v 3 ⟨0, by decide⟩)
+variable {w : Plant} {pa : PrfTab} (hpa : pa ∈ support (prfGiven w))
+  (pm : MsgTab) (raw : CtrTab) (base : Hash)
+local notation "tab" => w.tab pa pm raw
+local notation "oracle" => planted w.key tab base
+local notation "seed" => skSeedOf w.key
 
-def topCache (v : CircuitVals) : Sparse.Cache :=
-  (List.range (htN 3)).map fun lf => (List.range (htL 3)).map fun c =>
-    Corr.marks fun t => (openedVal v 3 ⟨0, by decide⟩ (List.replicate (htL 3) (42 - t)) lf).getD c 0
+include hpa
 
-include ha hs
+theorem opened (f : WotsLeaf) (ds : List Nat) :
+    Corr.opened oracle seed f.l.val f.tree.val ds f.leaf.val =
+      (List.finRange (htL f.l.val)).map fun c =>
+        labelNode w.vals (chainLabel f.l f.tree f.leaf c (htW f.l.val - 1 - ds.getD c.val 0) (Nat.sub_le _ _)) := by
+  rw [Corr.opened, ← map_finRange]
+  refine List.map_congr_left fun c _ => ?_
+  rw [PkACD.chain_val w.key tab base f.l f.tree f.leaf c _ (Nat.sub_le _ _), Plant.tab_vals hpa]
 
-theorem opened_top (lf : Fin (htN 3)) (ds : List Nat) (hd : ∀ c, ds.getD c 0 ≤ htW 3 - 1) :
-    Corr.opened h seed 3 0 ds lf.val = openedAt v 3 ⟨0, by decide⟩ lf ds := by
-  have e := Corr.eval_leaf h seed 3 0 lf.val hd
-  rw [Corr.coef, eval_coefsM] at e
-  have e' := eval_htLeafM ha 3 ⟨0, by decide⟩ lf (coefsAt h seed 3 0 (lf.val / 12)) ds
-    (fun c => (hs lf c).symm) (fun c _ => hd c)
-  exact congrArg Prod.snd (e.symm.trans e')
+theorem layer_open (p : HTPos) {l : Nat} (hl : l < 3) (win : Selected) (ds : List Nat)
+    (hp : selected w.vals w.sr (here p ⟨l, by omega⟩) = some win.pair) :
+    openLayer p l win (Corr.activeAt oracle seed l (htTree l p.nat) (p.leafAt l)) ds =
+      layerOut w (wotsLeafAt ⟨l, by omega⟩ p) (0,ds) := by
+  have he := opened hpa pm raw base (wotsLeafAt ⟨l, by omega⟩ p) ds
+  unfold selected here at hp
+  rw [openLayer, layerOut]
+  dsimp only
+  erw [hp, Option.getD_some, Corr.active_open, ← he, if_neg (show (wotsLeafAt ⟨l, by omega⟩ p).l.val ≠ 3 from hl.ne)]
+  rfl
 
-theorem cache_eq : Corr.cache3 h seed = topCache v := by
-  unfold Corr.cache3 Corr.slots3 topCache
-  refine List.map_congr_left fun lf hl => List.map_congr_left fun c hc => ?_
-  have hlf := List.mem_range.mp hl
-  have hci := List.mem_range.mp hc
-  have get (t : Nat) (ht : t ≤ 42) :
-      Corr.cval h seed 3 0 lf c t = (openedVal v 3 ⟨0, by decide⟩ (List.replicate (htL 3) (42 - t)) lf).getD c 0 := by
-    let ds := List.replicate (htL 3) (42 - t)
-    have hd (i : Nat) : ds.getD i 0 ≤ htW 3 - 1 := by
-      change ds.getD i 0 ≤ 42
-      by_cases hi : i < ds.length
-      · rw [List.getD_eq_getElem _ _ hi, List.getElem_replicate]; omega
-      · rw [List.getD_eq_default _ _ (by omega)]; decide
-    have e : ds.getD c 0 = 42 - t := by
-      rw [List.getD_eq_getElem _ _ (by simpa [ds] using hci), List.getElem_replicate]
-    have w : htW 3 - 1 = 42 := rfl
-    unfold openedVal
-    erw [dif_pos hlf, ← opened_top ha hs ⟨lf, hlf⟩ ds hd, Corr.opened, getD_map_range _ _ hci,
-      e, w, show 42 - (42 - t) = t by omega]
-  simp only [Corr.marks, get 0 (by decide), get 8 (by decide), get 16 (by decide), get 24 (by decide),
-    get 32 (by decide), get 40 (by decide), get 42 (by decide)]
+theorem top_open (p : HTPos) {q : VT × VT} (ds : List Nat)
+    (hp : selected w.vals w.sr topTree = some q) :
+    evalWithAnswerFn oracle (signTopM seed ⟨q, Corr.cache3 oracle seed⟩ p ds) =
+      layerOut w (wotsLeafAt 3 p) (0,ds) := by
+  have he := opened hpa pm raw base (wotsLeafAt 3 p) ds
+  have ht : (wotsLeafAt 3 p).tree.val = 0 := by
+    have h : (wotsLeafAt 3 p).tree.val < 1 := (wotsLeafAt 3 p).tree.isLt
+    omega
+  have hp' : selected w.vals w.sr (here p 3) = some q :=
+    (congrArg (selected w.vals w.sr) (top_tree p)).trans hp
+  unfold selected here at hp'
+  rw [ht] at he
+  rw [Corr.eval_signTopM _ _ _ _ (Red.leafAt_lt p (by decide)), layerOut]
+  dsimp only
+  erw [hp', Option.getD_some, ← he, if_pos (show (wotsLeafAt 3 p).l.val = 3 from rfl)]
+  rfl
 
-theorem eval_open_top (lf : Fin (htN 3)) (ds : List Nat) (hd : ∀ c, ds.getD c 0 ≤ htW 3 - 1) :
-    evalWithAnswerFn h (Sparse.openM lf.val ((topCache v).getD lf.val []) ds) = openedAt v 3 ⟨0, by decide⟩ lf ds := by
-  rw [← cache_eq ha hs, Corr.eval_openM h seed lf.val lf.isLt ds]
-  exact opened_top ha hs lf ds hd
-
-end ShrincsGolfCandidate.S2769.Red.PkACD
+end ShrincsGolfCandidate.S2769.Red.SignU

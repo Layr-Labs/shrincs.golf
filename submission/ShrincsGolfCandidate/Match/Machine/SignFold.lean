@@ -32,8 +32,8 @@ private def rfSet1 : List (BitVec 32) := (CODE_fold.drop 28).take 4
 private def rfSet2 : List (BitVec 32) := (CODE_fold.drop 33).take 8
 private def rfPre : List (BitVec 32) := (CODE_fold.drop 41).take 4
 private def rfBne : List (BitVec 32) := (CODE_fold.drop 46).take 1
-private def rfAdd : List (BitVec 32) := (CODE_fold.drop 47).take 1
-private def rfEnd : List (BitVec 32) := (CODE_fold.drop 48).take 2
+private def rfAdd : List (BitVec 32) := CODE_foldTail.take 1
+private def rfEnd : List (BitVec 32) := (CODE_foldTail.drop 1).take 2
 
 shrincs_block rfHeadS := symRun {} rfHead 0x1000#64 8
 shrincs_block rfSelS := symRun {} rfSel 0x1000#64 4
@@ -49,7 +49,7 @@ shrincs_block rfEndS := symRun {} rfEnd 0x1000#64 4
 
 private theorem decode_jal_x31_2093284 : decodeInstruction 0xa10fffef#32 = some (.base (.JAL .x31 2093584#21)) := rfl
 private theorem decode_jal_x6_worker : decodeInstruction 0xaadff36f#32 = some (.base (.JAL .x6 2095788#21)) := rfl
-private theorem decode_jal_x0_2093196 : decodeInstruction 0x9b8ff06f#32 = some (.base (.JAL .x0 2093496#21)) := rfl
+private theorem decode_fold_exit : decodeInstruction 0xf91ff06f#32 = some (.base (.JAL .x0 2097040#21)) := rfl
 
 private theorem fold_base_al {image : Image} {base : Word} {c : List (BitVec 32)}
     (hcode : CodeAt image base c) (n : Nat) (hn : 4 * n < 2 ^ 64) :
@@ -224,14 +224,31 @@ private theorem ix_next {l c st : Nat} (hl : l < 4) (hcA : foldA l ≤ c) (hcL :
   unfold foldIx
   rcases foNat l hl with ⟨hL, hA, h1, h2, -⟩ | ⟨hL, hA, h1, h2, -⟩ <;> (rw [hL] at hcL; rw [hA] at hcA ⊢; rw [h2] at h ⊢; rw [h1]; interval_cases c <;> omega)
 
-/-- After `chainCore` returns to word 46, advance pointer and branch to word 41 or 50. -/
-private theorem fold_tail {image : Image} {b : Word} (hc : CodeAt image b CODE_fold) (l tree lf c st n : Nat) (es : List Node) (ans : BitVec 256) (hl : l < 4) (hcA : foldA l ≤ c) (hcL : c < htL l) (hst : st + (n + 1) ≤ htW l - 1)
+/-- The wrap path needs a jump and an add. A non-wrap saves one step against
+    the old bound. A wrap cannot be followed immediately by a second wrap. -/
+private def credit (l c st n : Nat) := if 0 < n ∧ foldIx l c st = 0 then 1 else 0
+
+private theorem credit_le (l c st n : Nat) : credit l c st n ≤ 1 := by
+  unfold credit; split <;> decide
+
+private theorem credit_step {l c st n : Nat} (hl : l < 4) (hcA : foldA l ≤ c)
+    (hcL : c < htL l) (hst : st + (n + 1) ≤ htW l - 1) :
+    credit l c st (n + 1) + credit l c (st + 1) n ≤ 1 := by
+  have hf := foNat l hl
+  by_cases hn : 0 < n
+  · have hx := (ix_next hl hcA hcL (show st + 1 ≤ htW l - 2 by omega)).1
+    unfold credit; split_ifs <;> omega
+  · unfold credit; split_ifs <;> omega
+
+/-- Advance the pair pointer, then loop or jump to the shared return code. -/
+private theorem fold_tail {image : Image} {b : Word} (hc : CodeAt image b CODE_fold)
+    (htail : CodeAt image (b + 0xfffffffffffff2e4#64) CODE_foldTail) (l tree lf c st n : Nat) (es : List Node) (ans : BitVec 256) (hl : l < 4) (hcA : foldA l ≤ c) (hcL : c < htL l) (hst : st + (n + 1) ≤ htW l - 1)
     (s : MachineState) (hpc : s.pc = b + BitVec.ofNat 64 (4 * 46)) (h5 : s.getReg .x5 = 0#64) (h7 : s.getReg .x7 = 1#64 <<< 33) (h10 : s.getReg .x10 = BitVec.ofNat 64 (pairA (foldIx l c st) + 8))
     (h11 : s.getReg .x11 = 64#64) (h12 : s.getReg .x12 = ADDR_HOUT) (h13 : s.getReg .x13 = packHdr0 0 KIND_F_HT l lf c (st + 1) 0) (h14 : s.getReg .x14 = 135#64)
     (h15 : s.getReg .x15 = BitVec.ofNat 64 (72 * foldM l)) (h16 : s.getReg .x16 = BitVec.ofNat 64 n) (h17 : s.getReg .x17 = 13832#64)
     (hnode : NodeRegs s .x28 .x29 .x30 (chainNodeOf ans))
     (hblk : ∀ p < foldM l, PB s tree es p) :
-    ∃ t k, k ≤ 4 ∧ Steps image s k k t ∧ LoopSt t l tree lf c (st + 1) n (chainNodeOf ans) es ∧ t.pc = b + BitVec.ofNat 64 (4 * if n = 0 then 50 else 41) ∧
+    ∃ t k, k ≤ 3 + 2 * credit l c st (n + 1) ∧ Steps image s k k t ∧ LoopSt t l tree lf c (st + 1) n (chainNodeOf ans) es ∧ t.pc = b + (if n = 0 then 0xfffffffffffff2f0#64 else BitVec.ofNat 64 (4 * 41)) ∧
       RegsPreserved [.x10] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have hN := foNat l hl
   have hp8 : foldIx l c st < foldM l := Nat.mod_lt _ (by omega)
@@ -239,15 +256,33 @@ private theorem fold_tail {image : Image} {b : Word} (hc : CodeAt image b CODE_f
   set u := rfBneS.res.st.toState s (rfBneS.res.pc.eval s + ((b + BitVec.ofNat 64 (4 * 46)) - 0x1000#64)) with hu
   have hur : RegsPreserved [] s u := SymState.regsPreserved rfl s _
   have hum : ∀ a, u.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
-  have hmid : ∃ v k, k ≤ 1 ∧ Steps image u k k v ∧ v.pc = b + BitVec.ofNat 64 (4 * 48) ∧ RegsPreserved [.x10] u v ∧ (∀ a, v.getMem a = u.getMem a) ∧
+  have hmid : ∃ v k, k ≤ 2 * credit l c st (n + 1) ∧ Steps image u k k v ∧ v.pc = b + 0xfffffffffffff2e8#64 ∧ RegsPreserved [.x10] u v ∧ (∀ a, v.getMem a = u.getMem a) ∧
       v.getReg .x10 = BitVec.ofNat 64 (pairA (if foldIx l c st = 0 then foldM l else foldIx l c st) + 8) := by
     by_cases h0 : foldIx l c st = 0
     · have hupc : u.pc = b + BitVec.ofNat 64 (4 * 47) := by
         simp only [hu, SymState.toState_pc, rfBneS.res, E.eval, h10, h17, h0, CmpOp.eval]; exact bv_reloc_off b _ _ _ rfl
-      have hst2 := symRun_reloc rfAddS (by rfl) (show CodeAt image _ rfAdd by simpa [rfAdd] using CodeAt.sub hc 47 1 (by decide)) u hupc (by simp [Result.obligs, rfAddS.res, Oblig.all])
-      refine ⟨_, 1, le_rfl, hst2, ?_, SymState.regsPreserved rfl u _, SymState.memEq_of_nil rfl u _, ?_⟩
+      have hj : fetch image u = some (.base (.JAL .x0 2093608#21)) := by
+        rw [CodeAt.fetch_at hc 47 0xa28ff06f#32 rfl u hupc]; rfl
+      let z := u.setPC (u.pc + signExtend21 2093608#21)
+      have jump : Steps image u 1 1 z := Steps.of_jal hj
+      have zpc : z.pc = b + 0xfffffffffffff2e4#64 := by
+        change u.pc + signExtend21 2093608#21 = _
+        rw [hupc, BitVec.add_assoc]; rfl
+      have addAt : CodeAt image (b + 0xfffffffffffff2e4#64) rfAdd := by
+        simpa [rfAdd] using CodeAt.sub htail 0 1 (by decide)
+      have hst2 := symRun_reloc rfAddS (by rfl) addAt z zpc (by simp [Result.obligs, rfAddS.res, Oblig.all])
+      refine ⟨_, 2, by simp [credit, h0], jump.trans hst2, ?_, ?_, ?_, ?_⟩
       · simp only [SymState.toState_pc, rfAddS.res, E.eval]; exact bv_reloc_off b _ _ _ rfl
-      · simp only [SymState.toState_getReg, rfAddS.res, RegFile.get, E.eval, BinOp.eval, hur .x10 (by decide), hur .x15 (by decide), h10, h15, h0, if_true, ← BitVec.ofNat_add, pairA]
+      · intro r hr
+        exact (SymState.regsPreserved (st := rfAddS.res.st) (clob := [.x10]) rfl z
+          (rfAddS.res.pc.eval z + ((b + 0xfffffffffffff2e4#64) - 0x1000#64)) r hr).trans
+          (MachineState.getReg_setPC (s := u) (v := u.pc + signExtend21 2093608#21) (r := r))
+      · intro a
+        exact (SymState.memEq_of_nil (st := rfAddS.res.st) rfl z
+          (rfAddS.res.pc.eval z + ((b + 0xfffffffffffff2e4#64) - 0x1000#64)) a).trans
+          (MachineState.getMem_setPC (s := u) (v := u.pc + signExtend21 2093608#21) (a := a))
+      · simp only [SymState.toState_getReg, rfAddS.res, RegFile.get, E.eval, BinOp.eval, z,
+          MachineState.getReg_setPC, hur .x10 (by decide), hur .x15 (by decide), h10, h15, h0, if_true, ← BitVec.ofNat_add, pairA]
         congr 1; ring
     · refine ⟨u, 0, by omega, Steps.refl u, ?_, RegsPreserved.refl _ _, fun _ => rfl, ?_⟩
       · have hne : BitVec.ofNat 64 (pairA (foldIx l c st) + 8) ≠ 13832#64 := by
@@ -258,8 +293,12 @@ private theorem fold_tail {image : Image} {b : Word} (hc : CodeAt image b CODE_f
         simp only [hu, SymState.toState_pc, rfBneS.res, E.eval, h10, h17, CmpOp.eval, bne_iff_ne, if_pos hne]; exact bv_reloc_off b _ _ _ rfl
       · rw [hur .x10 (by decide), h10, if_neg h0]
   obtain ⟨v, k, hk, hstv, hvpc, hvr, hvm, v10⟩ := hmid
-  have hst3 := symRun_reloc rfEndS (by rfl) (show CodeAt image _ rfEnd by simpa [rfEnd] using CodeAt.sub hc 48 2 (by decide)) v hvpc (by simp [Result.obligs, rfEndS.res, Oblig.all])
-  set t := rfEndS.res.st.toState v (rfEndS.res.pc.eval v + ((b + BitVec.ofNat 64 (4 * 48)) - 0x1000#64)) with ht
+  have endAt : CodeAt image (b + 0xfffffffffffff2e8#64) rfEnd := by
+    have sub := CodeAt.sub htail 1 2 (by decide)
+    rw [BitVec.add_assoc] at sub
+    exact sub
+  have hst3 := symRun_reloc rfEndS (by rfl) endAt v hvpc (by simp [Result.obligs, rfEndS.res, Oblig.all])
+  set t := rfEndS.res.st.toState v (rfEndS.res.pc.eval v + ((b + 0xfffffffffffff2e8#64) - 0x1000#64)) with ht
   have htr : RegsPreserved [.x10] v t := SymState.regsPreserved rfl v _
   have htm : ∀ a, t.getMem a = v.getMem a := SymState.memEq_of_nil rfl v _
   have hall : RegsPreserved [.x10] s t := (hur.trans hvr (by decide) (by decide)).trans htr (fun _ h => h) (fun _ h => h)
@@ -295,8 +334,8 @@ private theorem fold_tail {image : Image} {b : Word} (hc : CodeAt image b CODE_f
 
 private theorem fold_step {image : Image} {b rc : Word} (hF : Layout image b rc) (l tree lf c st n : Nat) (x : Node) (es : List Node) (hl : l < 4) (hcA : foldA l ≤ c) (hcL : c < htL l) (hst : st + (n + 1) ≤ htW l - 1)
     (s : MachineState) (hpc : s.pc = b + BitVec.ofNat 64 (4 * 41)) (h : LoopSt s l tree lf c st (n + 1) x es) :
-    SimRun image s (hQuery (wireFold l tree lf c st x (pairOf es (foldIx l c st)))) 26 fun t ans k =>
-      LoopSt t l tree lf c (st + 1) n (chainNodeOf ans) es ∧ t.pc = b + BitVec.ofNat 64 (4 * if n = 0 then 50 else 41) ∧ RegsPreserved lpClob s t ∧ MemEqOutside foldRng s t ∧ Cost k 28 1 := by
+    SimRun image s (hQuery (wireFold l tree lf c st x (pairOf es (foldIx l c st)))) (25 + 2 * credit l c st (n + 1)) fun t ans k =>
+      LoopSt t l tree lf c (st + 1) n (chainNodeOf ans) es ∧ t.pc = b + (if n = 0 then 0xfffffffffffff2f0#64 else BitVec.ofNat 64 (4 * 41)) ∧ RegsPreserved lpClob s t ∧ MemEqOutside foldRng s t ∧ Cost k (27 + 2 * credit l c st (n + 1)) 1 := by
   have hN := foNat l hl
   have hp8 : foldIx l c st < foldM l := Nat.mod_lt _ (by omega)
   have h10 := h.h10 (by omega)
@@ -365,7 +404,7 @@ private theorem fold_step {image : Image} {b rc : Word} (hF : Layout image b rc)
   have hq_eq : mkQuery 1 le_rfl (fun j => if j = 0 then packHdr0 TAG_CIRCUIT KIND_F_HT l lf c st (hiMaskOf [x, P.1, P.2])
       else if j = 1 then BitVec.ofNat 64 tree else nodesPayloadWord [x, P.1, P.2] (j - 2)) = wireFold l tree lf c st x P := rfl
   rw [hq_eq] at hcore
-  refine ((SimRun.steps_then (hst1.trans hstJal) hcore).then_steps_var (M := 4) ?_).conseq (by decide) fun t a k hp _ => hp
+  refine ((SimRun.steps_then (hst1.trans hstJal) hcore).then_steps_var (M := 3 + 2 * credit l c st (n + 1)) ?_).conseq (by simp only [rfPreS.res]; omega) fun t a k hp _ => hp
   rintro v ans k ⟨k', ⟨vpc, v13, v14, v16, v28, v29, v30, vReg, vMem, rfl⟩, _, rfl⟩ _
   simp only [Bool.false_eq_true, ↓reduceIte] at v28 v29 v30
   have hvpc' : v.pc = b + BitVec.ofNat 64 (4 * 46) := by rw [vpc, hu2_6, hbase_al]
@@ -389,7 +428,7 @@ private theorem fold_step {image : Image} {b rc : Word} (hF : Layout image b rc)
     · intro heq; have htn := congrArg BitVec.toNat heq; rw [ea, h_out.2.1] at htn; simp only [pairA] at htn; omega
     · intro heq; have htn := congrArg BitVec.toNat heq; rw [ea, h_out.2.2.1] at htn; simp only [pairA] at htn; omega
     · intro heq; have htn := congrArg BitVec.toNat heq; rw [ea, h_out.2.2.2] at htn; simp only [pairA] at htn; omega
-  obtain ⟨t, kt, hkt, hst2, hL, hpt, hrt, hmt⟩ := fold_tail hF.fold l tree lf c st n es ans hl hcA hcL hst v hvpc'
+  obtain ⟨t, kt, hkt, hst2, hL, hpt, hrt, hmt⟩ := fold_tail hF.fold hF.tail l tree lf c st n es ans hl hcA hcL hst v hvpc'
     ((vReg .x5 (by decide)).trans ((hu2r .x5 (by decide)).trans h.h5))
     ((vReg .x7 (by decide)).trans ((hu2r .x7 (by decide)).trans h.h7))
     ((vReg .x10 (by decide)).trans ((hu2r .x10 (by decide)).trans h10))
@@ -416,19 +455,20 @@ private theorem fold_step {image : Image} {b rc : Word} (hF : Layout image b rc)
   · simp only [Cost, ExecCost.add, rfPreS.res, wireFold, wireCircuit, mkQuery_blocks, Nat.add_zero, Nat.zero_add]; omega
 
 private theorem fold_loop {image : Image} {b rc : Word} (hF : Layout image b rc) (l tree lf c : Nat) (es : List Node) (hl : l < 4) (hcA : foldA l ≤ c) (hcL : c < htL l) :
-    ∀ (n st : Nat) (x : Node) (s : MachineState), st + n ≤ htW l - 1 → s.pc = b + BitVec.ofNat 64 (4 * if n = 0 then 50 else 41) → LoopSt s l tree lf c st n x es →
-      SimRun image s (foldChainM l tree lf c es st n x) (26 * n) fun t y k =>
-        NodeRegs t .x28 .x29 .x30 y ∧ (∀ p < foldM l, PB t tree es p) ∧ t.pc = b + BitVec.ofNat 64 (4 * 50) ∧ RegsPreserved lpClob s t ∧ MemEqOutside foldRng s t ∧ Cost k (28 * n) n := by
+    ∀ (n st : Nat) (x : Node) (s : MachineState), st + n ≤ htW l - 1 → s.pc = b + (if n = 0 then 0xfffffffffffff2f0#64 else BitVec.ofNat 64 (4 * 41)) → LoopSt s l tree lf c st n x es →
+      SimRun image s (foldChainM l tree lf c es st n x) (26 * n + credit l c st n) fun t y k =>
+        NodeRegs t .x28 .x29 .x30 y ∧ (∀ p < foldM l, PB t tree es p) ∧ t.pc = b + 0xfffffffffffff2f0#64 ∧ RegsPreserved lpClob s t ∧ MemEqOutside foldRng s t ∧ Cost k (28 * n + credit l c st n) n := by
   intro n
   induction n with
   | zero =>
     intro st x s _ hpc h
     refine (SimRun.of_steps_val x (Steps.refl s)).conseq (by omega) ?_
     rintro t y k ⟨rfl, rfl, rfl⟩ _
-    exact ⟨h.node, h.blk, hpc, RegsPreserved.refl _ _, MemEqOutside.refl _ _, by simp [Cost]⟩
+    exact ⟨h.node, h.blk, hpc, RegsPreserved.refl _ _, MemEqOutside.refl _ _, by simp [Cost, credit]⟩
   | succ n ih =>
     intro st x s hst hpc h
     rw [if_neg (by omega)] at hpc
+    have hcredit := credit_step hl hcA hcL hst
     refine ((fold_step hF l tree lf c st n x es hl hcA hcL hst s hpc h).bind fun u ans k hu _ => ih (st + 1) (chainNodeOf ans) u (by omega) hu.2.1 hu.1).conseq (by omega) ?_
     rintro t y k ⟨u, ans, k1, k2, ⟨-, -, hr1, hm1, hk1⟩, -, ⟨hn, hb, hp, hr2, hm2, hk2⟩, -, rfl⟩ _
     refine ⟨hn, hb, hp, hr1.trans hr2 (fun _ h => h) (fun _ h => h), hm1.trans hm2, ?_⟩
@@ -453,7 +493,7 @@ private theorem hdr_layer (K l lf c : Nat) : ((packHdr0 0 K l lf c 0 0 >>> 12) &
 
 private theorem rf_head {image : Image} {b : Word} (hc : CodeAt image b CODE_fold) (s : MachineState) (l lf c : Nat) (hl : l < 4) (hcL : c < 32) (hpc : s.pc = b)
     (h13 : s.getReg .x13 = packHdr0 0 KIND_F_HT l lf c 0 0) :
-    ∃ u, Steps image s 5 5 u ∧ u.pc = b + BitVec.ofNat 64 (4 * if c < foldA l then 52 else 5) ∧ RegsPreserved [.x5, .x6, .x7] s u ∧ (∀ a, u.getMem a = s.getMem a) ∧
+    ∃ u, Steps image s 5 5 u ∧ u.pc = b + (if c < foldA l then 0xfffffffffffff240#64 else BitVec.ofNat 64 (4 * 5)) ∧ RegsPreserved [.x5, .x6, .x7] s u ∧ (∀ a, u.getMem a = s.getMem a) ∧
       u.getReg .x5 = BitVec.ofNat 64 c ∧ u.getReg .x6 = BitVec.ofNat 64 (l % 2) ∧ u.getReg .x7 = BitVec.ofNat 64 (foldA l) := by
   have hN := foNat l hl
   have hst := symRun_reloc rfHeadS (by rfl) (show CodeAt image b rfHead by simpa [rfHead] using CodeAt.sub hc 0 5 (by decide)) s hpc (by simp [Result.obligs, rfHeadS.res, Oblig.all])
@@ -532,7 +572,7 @@ private theorem rfSet_ptr (l c st : Nat) (hl : l < 4) (hcA : foldA l ≤ c) (hcL
   rw [e1, e2, bv_ofNat_sub (by omega) (by omega), e3, show (72#64 : Word) = BitVec.ofNat 64 72 from rfl, show (13832#64 : Word) = BitVec.ofNat 64 13832 from rfl, ← BitVec.ofNat_mul, ← BitVec.ofNat_add]
   congr 1; unfold pairA; ring
 
-theorem runFoldHigh_of {image : Image} {b rc : Word} (hF : Layout image b rc) : High image b := by
+theorem runFoldHigh_of {image : Image} {b rc : Word} (hF : Layout image b rc) : NativeHigh image b := by
   intro s l tree lf c st n x es hpc hl hcA hcL hst hes ha hE
   have hN := foNat l hl
   obtain ⟨u, hst1, hupc, hur, hum, u5, u6, u7⟩ := rf_head hF.fold s l lf c hl (by omega) hpc ha.hdr
@@ -553,10 +593,11 @@ theorem runFoldHigh_of {image : Image} {b rc : Word} (hF : Layout image b rc) : 
   have hmw : MemEqOutside foldRng s w := fun a ha => by rw [hwm, hmv a ha]
   by_cases h0 : n = 0
   · subst h0
-    have hwpc : w.pc = b + BitVec.ofNat 64 (4 * 51) := by
+    have hwpc : w.pc = rc + BitVec.ofNat 64 (4 * 19) := by
       simp only [hw, SymState.toState_pc, rfBeqS.res, E.eval, hsv .x16 (by decide), ha.n, CmpOp.eval, beq_self_eq_true, ↓reduceIte]
+      rw [hF.adj, BitVec.add_assoc]
       exact bv_reloc_off b _ _ _ rfl
-    refine (SimRun.of_steps_val x (((hst1.trans hst2).trans hst3).trans (Steps.of_ret hF.fold 51 rfl w hwpc))).conseq (by simp only [rfBeqS.res]; omega) ?_
+    refine (SimRun.of_steps_val x (((hst1.trans hst2).trans hst3).trans (Steps.of_ret hF.chain 19 rfl w hwpc))).conseq (by simp only [rfBeqS.res]; omega) ?_
     rintro t y k' ⟨rfl, rfl, rfl⟩ _
     refine ⟨⟨?_, ?_, ?_⟩, fun p hp => PB.frame (hvb p hp) fun d _ => by rw [MachineState.getMem_setPC, hwm], ⟨?_, fun r hr => ?_, fun a ha => ?_⟩, ?_⟩
     · rw [MachineState.getReg_setPC, hsw .x10 (by decide)]; exact ha.node.1
@@ -629,17 +670,20 @@ theorem runFoldHigh_of {image : Image} {b rc : Word} (hF : Layout image b rc) : 
       · exact (hz_r .x30 (by decide)).trans (hz3_30.trans ((hz2r .x12 (by decide)).trans ((hsw .x12 (by decide)).trans ha.node.2.2)))
     have hrun := fold_loop hF l tree lf c es hl hcA hcL n st x z hst (by
       rw [if_neg h0]; simp only [hz, SymState.toState_pc, rfSet2S.res, E.eval]; exact bv_reloc_off b _ _ _ rfl) hL
+    have hcredit := credit_le l c st n
     have hst4 := ((hst4a.trans hst4b).trans hst4c.toSteps).trans hst4d
     refine ((SimRun.steps_then (((hst1.trans hst2).trans hst3).trans hst4) hrun).then_steps_var (M := 5) (Q := fun t y k =>
-      NodeRegs t .x10 .x11 .x12 y ∧ PairBlk t l tree es ∧ Ret s t leafClob [(0x1000, 0x1060), (0x3600, 0x38d0)] ∧ Cost k (foldCycles l c + 28 * n) n) ?_).conseq
+      NodeRegs t .x10 .x11 .x12 y ∧ PairBlk t l tree es ∧ Ret s t leafClob [(0x1000, 0x1060), (0x3600, 0x38d0)] ∧ Cost k (foldCycles l c + 1 + 28 * n) n) ?_).conseq
       (by simp only [rfBeqS.res, rfSet1S.res, rfSet2S.res]; omega) fun t a k hp _ => hp
     rintro t y _ ⟨k', ⟨tn, tb, tpc, tr, tm, tk⟩, -, rfl⟩ -
-    have hf_j : fetch image t = some (.base (.JAL .x0 2093496#21)) := by
-      rw [CodeAt.fetch_at hF.fold 50 0x9b8ff06f#32 rfl t tpc, decode_jal_x0_2093196]
+    have hf_j : fetch image t = some (.base (.JAL .x0 2097040#21)) := by
+      have hpcTail : t.pc = (b + 0xfffffffffffff2e4#64) + BitVec.ofNat 64 (4 * 3) := by
+        rw [tpc, BitVec.add_assoc]; rfl
+      rw [CodeAt.fetch_at hF.tail 3 0xf91ff06f#32 rfl t hpcTail, decode_fold_exit]
     have hst5a := Steps.of_jal hf_j
-    set f0 := (t.setReg .x0 (t.pc + 4#64)).setPC (t.pc + signExtend21 2093496#21) with hf0
+    set f0 := (t.setReg .x0 (t.pc + 4#64)).setPC (t.pc + signExtend21 2097040#21) with hf0
     have hf0pc : f0.pc = rc + BitVec.ofNat 64 (4 * 16) := by
-      change t.pc + signExtend21 2093496#21 = _; rw [tpc, hF.adj, BitVec.add_assoc, BitVec.add_assoc]; rfl
+      change t.pc + signExtend21 2097040#21 = _; rw [tpc, hF.adj, BitVec.add_assoc, BitVec.add_assoc]; rfl
     have hf0r : ∀ r, f0.getReg r = t.getReg r := fun r => by
       rw [hf0, MachineState.getReg_setPC]; simp [MachineState.setReg]
     have hf0m : ∀ a, f0.getMem a = t.getMem a := fun a => by
@@ -660,23 +704,15 @@ theorem runFoldHigh_of {image : Image} {b rc : Word} (hF : Layout image b rc) : 
 theorem runFoldLow_of {image : Image} {b rc : Word} (h : Layout image b rc) : Low image b := by
   intro s l tree lf c st n x hpc hl hcA hst ha
   have hN := foNat l hl
-  obtain ⟨u, hst1, hupc, hur, hum, -, -, -⟩ := rf_head h.fold s l lf c hl (by omega) hpc ha.hdr
+  obtain ⟨z, hst1, hupc, zr, zm, -, -, -⟩ := rf_head h.fold s l lf c hl (by omega) hpc ha.hdr
   rw [if_pos hcA] at hupc
-  have fetchJ : fetch image u = some (.base (.JAL .x0 2093424#21)) := by
-    rw [CodeAt.fetch_at h.fold 52 0x970ff06f#32 rfl u hupc]; rfl
-  let z := u.setPC (u.pc + signExtend21 2093424#21)
-  have hj : Steps image u 1 1 z := (SafeSteps.of_jal fetchJ).toSteps
-  have zpc : z.pc = rc := by
-    change u.pc + signExtend21 2093424#21 = rc
-    rw [hupc,h.adj,BitVec.add_assoc]; rfl
-  have zr : RegsPreserved [.x5, .x6, .x7] s z := fun r h => (MachineState.getReg_setPC ..).trans (hur r h)
-  have zm : ∀ a, z.getMem a = s.getMem a := fun a => (MachineState.getMem_setPC ..).trans (hum a)
+  have zpc : z.pc = rc := hupc.trans h.adj.symm
   have hrun := runChain_spec h.chain h.worker z zpc KIND_F_HT l lf c tree st n false x hst
     (by rw [zr .x10 (by decide)]; exact ha.node.1) (by rw [zr .x11 (by decide)]; exact ha.node.2.1)
     (by rw [zr .x12 (by decide)]; exact ha.node.2.2) (by rw [zr .x13 (by decide), ha.hdr]) (by rw [zr .x14 (by decide), ha.tree]) (by rw [zr .x15 (by decide), ha.st])
     (by rw [zr .x16 (by decide), ha.n]) (by rw [zr .x17 (by decide), ha.z]; rfl)
   rw [chainIdeal_eq_htChainM] at hrun
-  refine (SimRun.steps_then (hst1.trans hj) hrun).conseq (by omega) ?_
+  refine (SimRun.steps_then hst1 hrun).conseq (by omega) ?_
   rintro t y _ ⟨k, ⟨tpc, t0, t1, t2, tr, tm, -, tcy, tb, -⟩, -, rfl⟩ -
   refine ⟨⟨t0, t1, t2⟩, ⟨by rw [tpc, zr .x1 (by decide)], zr.trans tr (by decide) (by decide), fun a ha => by rw [tm a ha, zm]⟩, ?_⟩
   simp only [Cost, ExecCost.add, tb, Nat.zero_add]

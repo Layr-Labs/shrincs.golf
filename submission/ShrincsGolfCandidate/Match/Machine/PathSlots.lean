@@ -127,15 +127,15 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 set_option maxRecDepth 8000
 
 abbrev PS (k : Nat) : Word := VF_PC_path_slots + BitVec.ofNat 64 (4 * k)
-abbrev CODE_path_slotsI : List (BitVec 32) := (CODE_vf_start.drop 166).take 49
+abbrev CODE_path_slotsI : List (BitVec 32) := (CODE_vf_start.drop 159).take 49
 abbrev cut (i n : Nat) : List (BitVec 32) := (CODE_path_slotsI.drop i).take n
 
 set_option maxRecDepth 20000 in
-/-- `path_slots` is inline in `vf_start` (words 165..213). -/
+/-- `path_slots` is inline in `vf_start` (words 160..208). -/
 theorem codeAt_VF_path_slots : CodeAt verifyImage VF_PC_path_slots CODE_path_slotsI := by
-  have h := ShrincsGolfCandidate.S2795.Machine.Base.CodeAt.sub codeAt_VF_vf_start 165 49 (by decide)
+  have h := ShrincsGolfCandidate.S2795.Machine.Base.CodeAt.sub codeAt_VF_vf_start 158 49 (by decide)
   rw [List.drop_drop] at h
-  simpa [CODE_path_slotsI, show VF_PC_vf_start + 4#64 + BitVec.ofNat 64 (4 * 165) = VF_PC_path_slots by decide] using h
+  simpa [CODE_path_slotsI, show VF_PC_vf_start + 4#64 + BitVec.ofNat 64 (4 * 158) = VF_PC_path_slots by decide] using h
 
 theorem blk {cfg : Config} {k n fuel : Nat} {r : Result} (hrun : symRun cfg (cut k n) (PS k) fuel = some r) (h : k + n ≤ 49) (s : MachineState) (hpc : s.pc = PS k) (ho : r.obligs s) :
     Steps verifyImage s r.steps r.cycles (r.toState s) := symRun_sound hrun (CodeAt.sub codeAt_VF_path_slots k n h) s hpc ho

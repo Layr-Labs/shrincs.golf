@@ -1,3 +1,4 @@
+-- Modified from Yukon 6d5b009a (jackylee0424). Updated the exact image sizes.
 import ShrincsGolf
 import ShrincsGolfCandidate.Match.SkelSolution
 
@@ -14,10 +15,10 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 39684 := by
-  have hk : (submission.image .keygen).byteSize = 6780 := keygen_byteSize
-  have hs : (submission.image .sign).byteSize = 23204 := sign_byteSize
-  have hv : (submission.image .verify).byteSize = 9700 := verify_byteSize
+    (submission.image .verify).byteSize = 31222 := by
+  have hk : (submission.image .keygen).byteSize = 5972 := keygen_byteSize
+  have hs : (submission.image .sign).byteSize = 17337 := sign_byteSize
+  have hv : (submission.image .verify).byteSize = 7913 := verify_byteSize
   rw [hk, hs, hv]
 
 theorem certificate : ShrincsGolf.Certificate submission 551000 :=

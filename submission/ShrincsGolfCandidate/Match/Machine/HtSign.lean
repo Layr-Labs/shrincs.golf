@@ -478,7 +478,7 @@ set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
 open FtsOwn (Nd nd_iff av8 store3)
-abbrev pc := 0x4aec#64
+abbrev pc := 0x4c5c#64
 abbrev W := BitVec.ofNat 64
 def copyCode : List (BitVec 32) := [
   0x00053283#32, 0x00529293#32, 0x405582b3#32, 0x0002b303#32, 0x0082b383#32,
@@ -628,7 +628,7 @@ theorem open_run {a : Nat} (hl : l < 3) (hp : s.pc = pc)
 end
 
 def layerCode : List (BitVec 32) := [
-  0x5d4010ef#32, 0x000012b7#32, 0x003a1313#32, 0x006282b3#32, 0x0602b823#32,
+  0x6e0010ef#32, 0x000012b7#32, 0x003a1313#32, 0x006282b3#32, 0x0602b823#32,
   0x000a0513#32, 0x000c8593#32, 0x000b8613#32, 0x05c000ef#32]
 abbrev LayerImage := CodeAt signImage (hsP 214) layerCode
 shrincs_block first := symRun {} (layerCode.take 1) (hsP 214) 60
@@ -732,11 +732,11 @@ set_option linter.unusedSimpArgs false
 
 open ShrincsGolfCandidate.S2769.Bud
 
-abbrev pc := 0x4b24#64
+abbrev pc := 0x4c94#64
 def hitCode : List (BitVec 32) := [
-  0x00006737#32, 0xc0070713#32, 0xbc4fd0ef#32, 0x000a0513#32, 0x000a8593#32,
+  0x00006737#32, 0xc0070713#32, 0xa54fd0ef#32, 0x000a0513#32, 0x000a8593#32,
   0x000b0613#32, 0x070db683#32, 0x018db703#32, 0x020db783#32, 0xfff78793#32,
-  0x00006837#32, 0xc0080813#32, 0xe34fd0ef#32]
+  0x00006837#32, 0xc0080813#32, 0xcc4fd0ef#32]
 abbrev HitImage := CodeAt signImage pc hitCode
 
 shrincs_block b4 := symRun {} (hitCode.take 3) pc 60
@@ -956,9 +956,9 @@ def offerCode : List (BitVec 32) := [
   0x000052b7#32, 0x90028293#32, 0x00cb1313#32, 0x00436313#32,
   0x0062b023#32, 0x0152b423#32, 0x0202b823#32, 0x0202bc23#32,
   0x0682b023#32, 0x07b2b423#32, 0x038db303#32, 0x0662b823#32,
-  0x00d00313#32, 0x0662bc23#32, 0x0802b823#32, 0xf85fe0ef#32,
-  0xcc080e63#32, 0x06a13423#32, 0x06b13823#32, 0x06c13c23#32,
-  0x08d13023#32, 0x08e13423#32, 0x08f13823#32, 0xce0ff06f#32]
+  0x00d00313#32, 0x0662bc23#32, 0x0802b823#32, 0xe79fe0ef#32,
+  0xbc080863#32, 0x06a13423#32, 0x06b13823#32, 0x06c13c23#32,
+  0x08d13023#32, 0x08e13423#32, 0x08f13823#32, 0xbd4ff06f#32]
 abbrev OfferImage := CodeAt signImage offerPC offerCode
 abbrev retPC := offerPC + 64#64
 

@@ -131,7 +131,7 @@ theorem clearSetup (hc : CodeAt image b (CODE_ms_search.take 42)) (hb : SrShared
   obtain ⟨u,h,e,m⟩ := tZ2 hc s hp
   have hop : Row.Hop image b 410 0 := by hopProof hb 14 410
   obtain ⟨v,r,p,ra,g,n⟩ := Row.enter (i := 28) (r := .x1) hc rfl rfl (Or.inl rfl) hop (by unfold ad; rw [BitVec.add_assoc]; rfl) u h.pc
-  obtain ⟨t,z,q,k,o,w⟩ := Row.clearEnd hb.fix v p
+  obtain ⟨t,z,q,k,o,w⟩ := Row.clearEnd hb.clearCode v p
   rw [g .x20 (by decide), h.keep .x20, h20, tn (by have := hT.tip0; unfold MEMORY_BYTES; omega)] at w
   have v6 : t.getReg .x6 = BitVec.ofNat 64 (clearHi T) := by
     unfold clearHi; split <;> exact w.trans (by split <;> first | rfl | contradiction)

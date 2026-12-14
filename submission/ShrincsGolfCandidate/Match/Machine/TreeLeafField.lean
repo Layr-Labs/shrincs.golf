@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.Match.Machine.ImgSign
 import ShrincsGolfCandidate.Match.Machine.SrTwins
 import ShrincsGolfCandidate.Match.Machine.TreeLeafLay
+set_option Elab.async false
 
 /-! # `mulmod`: multiplication modulo `P_F = 135 * 2 ^ 121 - 7` -/
 

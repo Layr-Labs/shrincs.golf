@@ -1,3 +1,4 @@
+-- Modified from Yukon 51500e80 for the memory-limited Lean build.
 import Mathlib.Data.Fintype.Pi
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Algebra.BigOperators.Fin
@@ -8,7 +9,19 @@ import Mathlib.Data.Rat.Defs
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Positivity
 import Mathlib.Data.Set.Basic
-import Mathlib.Tactic
+import Mathlib.Tactic.ApplyFun
+import Mathlib.Tactic.Choose
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.GCongr
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Push
+import Mathlib.Tactic.SimpRw
+import Mathlib.Tactic.SplitIfs
+import Mathlib.Tactic.Tauto
+import Mathlib.Tactic.Zify
 /-! # Few-time layer with weighted middle words (`CodeWBase.lean`): Code9Shape, Umean, Cover, MeanChain, MeanRound, merged by a script -/
 section
 

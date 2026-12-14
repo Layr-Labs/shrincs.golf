@@ -1,3 +1,5 @@
+-- Modified from Yukon 51500e80 for the memory-limited Lean build.
+import Mathlib.Data.Nat.Cast.Order.Field
 import ShrincsGolfCandidate.Match.CostLevel
 
 /-! The root pair, powers of the rate, and tables for whole trees. -/

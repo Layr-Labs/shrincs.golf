@@ -28,7 +28,9 @@ shrincs_block hR := symRun {} ((CODE_ms_hjoin.drop 13).take 1) 0x1000#64 1
 shrincs_block ht0 := symRun {} (CODE_ms_htip.take 1) 0x1000#64 1
 shrincs_block ht1 := symRun {} ((CODE_ms_htip.drop 1).take 7) 0x1000#64 7
 shrincs_block ht2 := symRun {} ((CODE_ms_htip.drop 8).take 4) 0x1000#64 4
+set_option shrincs.compileBlock true
 shrincs_block pad := symRun { noAlias := true } (CODE_KG_tip_pad.take 34) 0x1000#64 34
+set_option shrincs.compileBlock false
 
 variable {image : Image} {b : Word} {T : Tab}
 

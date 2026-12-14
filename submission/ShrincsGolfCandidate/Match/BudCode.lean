@@ -1,3 +1,5 @@
+-- Modified from Yukon 51500e80 for the memory-limited Lean build.
+import Mathlib.Data.List.GetD
 import ShrincsGolfCandidate.Match.BudCount
 import ShrincsGolfCandidate.S2795.BudVSkip
 
@@ -8,6 +10,8 @@ From `S2795/WotsProof.lean` and `BudVSkip.lean`: how many counter answers the si
 -/
 
 namespace ShrincsGolfCandidate.S2769.Bud
+
+set_option Elab.async false
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -126,9 +130,27 @@ theorem foldRow_eq {m u : Nat} (hu : 0 < u) (V k : Nat) :
   rw [badCnt_zero this, Nat.zero_mul]
 
 /-- The sheet's numbers, from rows of `cntW`. -/
+private def SkipRow (l : Nat) : Prop :=
+    N_SKIP l + ∑ j ∈ Finset.range 3, (Fold.foldA l).choose j * foldRow (Fold.foldM l) (htW l - 1) (htV l - j * (htW l - 1)) (Fold.foldA l - j) =
+    ∑ j ∈ Finset.range 3, (htL l).choose j * (cntRow (htW l - 1) (htV l) (htL l - j)).getD (htV l - j * (htW l - 1)) 0
+
+private theorem skip_zero : SkipRow 0 := by
+  unfold SkipRow
+  decide +kernel
+
+private theorem skip_one : SkipRow 1 := by
+  unfold SkipRow
+  decide +kernel
+
+/-- There are two distinct rows. Layers two and three reuse the first two parameters. -/
 theorem skip_rows : ∀ l < 4, N_SKIP l + ∑ j ∈ Finset.range 3, (Fold.foldA l).choose j * foldRow (Fold.foldM l) (htW l - 1) (htV l - j * (htW l - 1)) (Fold.foldA l - j) =
     ∑ j ∈ Finset.range 3, (htL l).choose j * (cntRow (htW l - 1) (htV l) (htL l - j)).getD (htV l - j * (htW l - 1)) 0 := by
-  decide +kernel
+  intro l hl
+  interval_cases l
+  · exact skip_zero
+  · exact skip_one
+  · simpa only [SkipRow, Fold.foldM, Fold.foldA, htL, htV, htW, N_SKIP] using skip_zero
+  · simpa only [SkipRow, Fold.foldM, Fold.foldA, htL, htV, htW, N_SKIP] using skip_one
 
 /-- Words of `k + 3` digits with `j` largest digits `u` and the last 3 digits failing `FoldOK`. -/
 theorem card_bad {m u : Nat} (hm6 : 6 ≤ m) (hm : m ≤ u) (j k V : Nat) :

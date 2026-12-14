@@ -11,13 +11,17 @@ open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine
 set_option maxRecDepth 10000
 set_option maxHeartbeats 1500000
 abbrev joinClob : List Reg := [.x6,.x7,.x10,.x11,.x12,.x17]
-abbrev jp (i : Nat) := PC_vf_join + BitVec.ofNat 64 (4 * i)
+abbrev jp (i : Nat) := if i < 5 then PC_vf_join + BitVec.ofNat 64 (4 * i) else PC_vf_tail + BitVec.ofNat 64 (4 * (i - 5))
 def js (i n : Nat) := (CODE_vf_join.drop i).take n
 
 theorem jstep {r : Result} {i n : Nat} (hr : symRun ⟨true⟩ (js i n) (jp i) 60 = some r)
-    (h : i + n ≤ 33) (s : MachineState) (hpc : s.pc = jp i) (ho : r.obligs s) :
+    (h : (i = 0 ∧ n = 3) ∨ (i = 3 ∧ n = 2) ∨ (i = 5 ∧ n = 28)) (s : MachineState) (hpc : s.pc = jp i) (ho : r.obligs s) :
     Steps verifyImage s r.steps r.cycles (r.toState s) :=
-  symRun_sound hr (CodeAt.sub codeAt_vf_join i n h) s hpc ho
+by
+  rcases h with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
+  · exact symRun_sound hr (CodeAt.sub codeAt_vf_join 0 3 (by decide)) s hpc ho
+  · exact symRun_sound hr (CodeAt.sub codeAt_vf_join 3 2 (by decide)) s hpc ho
+  · exact symRun_sound hr codeAt_vf_tail s hpc ho
 
 shrincs_block j0 := symRun ⟨true⟩ (js 0 3) (jp 0) 60
 shrincs_block j3 := symRun ⟨true⟩ (js 3 2) (jp 3) 60

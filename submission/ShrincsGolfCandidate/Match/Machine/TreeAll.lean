@@ -185,7 +185,7 @@ theorem trS_spec (s : MachineState) (hpc : s.pc = T.ht_tree + 0x10c#64) (h : Tre
       (∀ a, t.getMem a = s.getMem a) ∧ t.getReg .x22 = BitVec.ofNat 64 (i + 1) := by
   unfold MEMORY_BYTES at hMhi
   have e4 : (BitVec.ofNat 64 i + 1#64 : Word) = BitVec.ofNat 64 (i + 1) := (BitVec.ofNat_add _ _).symm
-  refine ⟨_, symRun_reloc trSSym rfl (piece (off' := 0x10c#64) hT.ht_tree_s3 10 3 (by decide) rfl) s hpc ?_, ?_, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _, ?_⟩
+  refine ⟨_, symRun_reloc trSSym rfl (piece (off' := 0x10c#64) hT.ht_tree_s3 0 3 (by decide) rfl) s hpc ?_, ?_, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _, ?_⟩
   · simp only [Result.obligs, trSSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h.r21]
     oblw
   · simp only [SymState.toState_pc, trSSym.res, E.eval, CmpOp.eval, BinOp.eval, h.r22, h.r21, hm.m8, e4, ult_ofNat (show i + 1 < 2 ^ 64 by omega) (show htN l < 2 ^ 64 by omega)]
@@ -307,7 +307,7 @@ theorem trT_spec (s : MachineState) (hpc : s.pc = T.ht_tree + 0x118#64) (h : Tre
     ∃ t, Steps image s 3 3 t ∧ t.pc = T.ht_tree + 0x124#64 ∧ RegsPreserved [.x10, .x11, .x12] s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
       t.getReg .x10 = s.getMem (BitVec.ofNat 64 (F + 96)) ∧ t.getReg .x11 = BitVec.ofNat 64 H ∧ t.getReg .x12 = BitVec.ofNat 64 tree := by
   unfold MEMORY_BYTES at hFhi
-  refine ⟨_, symRun_reloc trTSym rfl (piece (off' := 0x118#64) hT.ht_tree_s3 13 3 (by decide) rfl) s hpc ?_,
+  refine ⟨_, symRun_reloc trTSym rfl (piece (off' := 0x118#64) hT.ht_tree_s3 3 3 (by decide) rfl) s hpc ?_,
     bv_reloc_off _ _ _ _ (by simp [trTSym.res, E.eval]), SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _, ?_, ?_, ?_⟩
   · simp only [Result.obligs, trTSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h.r2]
     oblw

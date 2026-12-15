@@ -1,3 +1,5 @@
+-- PiHiker, modified 2026-12-15. Integrate the 47-word multiplier from @yukonautominer PR 965.
+-- Source 9104a4ce8f5657418a32eeebb9b418de6f3e3477, Layr-Labs/shrincs.golf (Apache-2.0).
 -- PiHiker, modified 2026-12-15. Give the native entry link to poly_at and account for its shorter prologue.
 -- Based on @abhay, Layr-Labs/shrincs.golf PR 925,
 -- 649d9f9df4ce746c269b46f653a196a5ae3f8326 (Apache-2.0).
@@ -104,7 +106,7 @@ theorem hyb_mulmod_clob_at {rb : Word} (hrb : validRegBase rb)
       have hkp : ∀ r ∈ cbHostKeep, h_ret.getReg r = h_nat.getReg r := fun r hr =>
         hret.2.1 r (by revert hr; cases r <;> decide)
       have hvm := memEqOutside_vm_safe hret.2.2 (by simp)
-      refine ⟨h_ret, 50, 74, le_rfl, le_rfl, st, hpc_ret, r8, r9, r20, hkp, hvm, fun ke hke =>
+      refine ⟨h_ret, 47, 71, by decide, by decide, st, hpc_ret, r8, r9, r20, hkp, hvm, fun ke hke =>
         ⟨by simp; omega, rfl, rfl,
           ⟨(natPostGuest_getReg_clob (by decide)).trans hn_r.1,
            (natPostGuest_getReg_clob (by decide)).trans hn_r.2.1,
@@ -178,7 +180,7 @@ theorem polyAt_hyb_at {rb : Word} (hrb : validRegBase rb)
       have hkp : ∀ r ∈ cbHostKeep, h_ret.getReg r = h_nat.getReg r := fun r hr =>
         hpres r (by revert hr; cases r <;> decide)
       have hvm : ∀ w : Word, ¬SafeWord w → h_ret.getMem w = h_nat.getMem w := fun w _ => hmem_eq w
-      refine ⟨h_ret, 7 + 56 * cs.length, 7 + 80 * cs.length, by omega, by omega, st, hpc_ret, r8, r9, r20, hkp, hvm, fun ke hke =>
+      refine ⟨h_ret, 7 + 53 * cs.length, 7 + 77 * cs.length, by omega, by omega, st, hpc_ret, r8, r9, r20, hkp, hvm, fun ke hke =>
         ⟨by simp only [POLY_AT_CYC_HYB]; omega, rfl, rfl,
           nodeRegs_nat (polyAt_lt x cs)
             ⟨(natPostGuest_getReg_clob (by decide)).trans hval.1,

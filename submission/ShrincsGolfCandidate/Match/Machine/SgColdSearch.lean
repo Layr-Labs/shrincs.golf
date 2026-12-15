@@ -1,3 +1,5 @@
+-- PiHiker, modified 2026-12-15. Check halfword marks for the tree sorter and preserve all records on a successful scan.
+-- Based on @rayonx PR 942 and PiHiker PR 940, Layr-Labs/shrincs.golf (Apache-2.0).
 -- PiHiker, modified 2026-12-15. Prove the one-load sort entry and direct return with x1 unchanged.
 -- Based on @abhay, Layr-Labs/shrincs.golf PR 925,
 -- 649d9f9df4ce746c269b46f653a196a5ae3f8326 (Apache-2.0).
@@ -379,8 +381,8 @@ theorem hyb_sort_at {rb : Word} (hrb : validRegBase rb) (g : MachineState) {a c 
       t.getReg .x17 = (if ∃ j < m, Dup (keyAt g eb) m j then 1#64 else 0#64) ∧
       (∀ j < m, t.getMem (BitVec.ofNat 64 (eb + 24 * j)) = g.getMem (BitVec.ofNat 64 (eb + 24 * j)) ∧
         t.getMem (BitVec.ofNat 64 (eb + 24 * j + 8)) = g.getMem (BitVec.ofNat 64 (eb + 24 * j + 8)) ∧
-        t.getMem (BitVec.ofNat 64 (eb + 24 * j + 16)) = g.getMem (BitVec.ofNat 64 (eb + 24 * j + 16)) |||
-          if Dup (keyAt g eb) m j then tbit else 0#64) ∧
+        t.getMem (BitVec.ofNat 64 (eb + 24 * j + 16)) =
+          markWhen true (g.getMem (BitVec.ofNat 64 (eb + 24 * j + 16))) (Dup (keyAt g eb) m j)) ∧
       Ret g t leafClob [(a, a + 8 * m), (c, c + 8 * m), (eb, eb + 24 * m)]) := by
   classical
   have hMem : MEMORY_BYTES = 2 ^ 24 := rfl
@@ -391,8 +393,8 @@ theorem hyb_sort_at {rb : Word} (hrb : validRegBase rb) (g : MachineState) {a c 
     have h := CodeAt.sub codeAt_NAT_sort 0 1 (by decide)
     simpa [Nat.mul_zero, BitVec.add_zero, List.drop_zero] using h
   have hc_body : CodeAt emuSignImage (ad NAT_PC_sort 1) CODE_sort12 := by
-    have h := CodeAt.sub codeAt_NAT_sort 1 71 (by decide)
-    rwa [show (NAT_CODE_sort.drop 1).take 71 = CODE_sort12 by decide +kernel] at h
+    have h := CodeAt.sub codeAt_NAT_sort 1 65 (by decide)
+    rwa [show (NAT_CODE_sort.drop 1).take 65 = CODE_sort12 by decide +kernel] at h
   have hav_rb : accessValid (h_nat.getReg .x9 + 216#64) 8 = true := by
     rw [hs1]; rcases hrb with rfl | rfl <;> decide
   have st1 := symRun_sound b_nat_sort_pre hc_pre h_nat hnpc (by
@@ -411,7 +413,7 @@ theorem hyb_sort_at {rb : Word} (hrb : validRegBase rb) (g : MachineState) {a c 
     exact h25.trans (hslot.trans r25)
   have h1_regs : RegsPreserved [.x12] h_nat h1 := SymState.regsPreserved rfl h_nat _
   have h1_mem : ∀ x, h1.getMem x = h_nat.getMem x := SymState.memEq_of_nil rfl h_nat _
-  obtain ⟨h2, k', hk', st2, h2_x17, h2_e, h2_pc, h2_regs, h2_mem⟩ := sort_specM12 (M := M_vm) hc_body geo gM h1_pc (by rw [h1_x1]; decide +kernel) h1_x12
+  obtain ⟨h2, k', hk', st2, h2_x17, h2_e, h2_pc, h2_regs, h2_mem⟩ := sort_specM12 (M := M_vm) (by unfold M_vm; intros; omega) hc_body geo gM h1_pc (by rw [h1_x1]; decide +kernel) h1_x12
     ((h1_regs .x10 (by decide)).trans ((hregs .x10 (by decide)).trans r10))
     ((h1_regs .x11 (by decide)).trans ((hregs .x11 (by decide)).trans r11))
     ((h1_regs .x13 (by decide)).trans ((hregs .x13 (by decide)).trans r13))
@@ -471,7 +473,7 @@ theorem hyb_sort_at {rb : Word} (hrb : validRegBase rb) (g : MachineState) {a c 
     · rw [natPostGuest_getMem_safe hs0', e0, h1_mem, hmem, hm0.memH _ hs0']
     · rw [natPostGuest_getMem_safe hs8', e8, h1_mem, hmem, hm0.memH _ hs8']
     · rw [natPostGuest_getMem_safe hs16', e16, h1_mem, hmem, hm0.memH _ hs16']
-      exact congrArg (_ ||| ·) (if_congr (hdup_iff j hj) rfl rfl)
+      simp only [hdup_iff j hj]
   · exact ⟨natPostGuest_pc g h2,
       fun r hr => natPostGuest_getReg_keep (fun h => hr (by revert h; cases r <;> decide)),
       fun x hx => by
@@ -493,12 +495,24 @@ theorem sCHyb_mono {m₁ m₂ : Nat} (h : m₁ ≤ m₂) : sCHyb m₁ ≤ sCHyb 
   have := sCStd_mono h
   omega
 
+private theorem markWhen_small (w : Word) (P : Prop) [Decidable P]
+    (h : w.toNat < 2 ^ 49) :
+    markWhen true w P = w ||| (if P then tbit else 0#64) := by
+  by_cases hp : P
+  · simp only [markWhen, twinMark, if_pos hp, if_true]
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_or, BitVec.toNat_or, BitVec.toNat_and,
+        show (0xffffffffffff#64 : Word).toNat = 2 ^ 48 - 1 from rfl,
+        Nat.and_two_pow_sub_one_eq_mod, show tbit.toNat = 2 ^ 48 from rfl,
+        Nat.or_comm (w.toNat % 2 ^ 48), or48' (Nat.mod_lt _ (by decide)), or48 h]
+  · simp [markWhen, hp]
+
 /-- Hybrid `SortOps` for `coldSignImage` at any `rb ∈ {SG_VM_REGS, SG_CB_REGS}`. -/
 theorem sortOps_hybAt (rb : Word) (hrb : validRegBase rb) :
     SortOps (SimImpl.hybAt rb hrb) coldSignImage SG_PC_ms_search sCHyb where
   le := sCHyb_le
   mono := sCHyb_mono
-  sort := fun s {a c eb m} geo gM hpc r25 r10 r11 r13 r17 _ => by
+  sort := fun s {a c eb m} geo gM hpc r25 r10 r11 r13 r17 small _ => by
     have hfuel : 42 + (sCStd m + 6) + 18 ≤ 24 * sCHyb m := by
       unfold sCHyb sCStd
       match m with
@@ -508,7 +522,9 @@ theorem sortOps_hybAt (rb : Word) (hrb : validRegBase rb) :
     exact (hyb_sort_at hrb s geo gM hpc r25 r10 r11 r13 r17).conseq hfuel
       fun t _ ch ⟨hst, hcy, hbl, hcl, t17, tE, tret⟩ _ =>
         ⟨⟨(ch.steps + 20) / 21, (ch.cycles + 20) / 21, 0, 0⟩,
-         ⟨by dsimp only; unfold sCHyb; omega, rfl, rfl, t17, tE, tret⟩,
+         ⟨by dsimp only; unfold sCHyb; omega, rfl, rfl, t17,
+           (fun j hj => ⟨(tE j hj).1, (tE j hj).2.1,
+             ((tE j hj).2.2).trans (markWhen_small _ _ (small j hj))⟩), tret⟩,
          by dsimp only; unfold sCHyb; omega, Nat.zero_le _, le_rfl,
          by dsimp only; omega, by dsimp only; omega, hbl, hcl⟩
 
@@ -1487,8 +1503,9 @@ private theorem ftsScan_sorted_hyb {T : Tab} {s : MachineState} {i : Nat} {es : 
   · let j := (a - T.eb i) / 24
     have hj : j < es.length := by unfold j; omega
     obtain ⟨l, r, w⟩ := tE j hj
-    rw [if_neg (fun d => (nodup_iff es).mp (iff.mp z) j hj ((dup_iff (h.entries hi) hj).mp d)),
-      BitVec.or_zero] at w
+    have hn : ¬ Dup (keyAt s (T.eb i)) es.length j :=
+      fun d => (nodup_iff es).mp (iff.mp z) j hj ((dup_iff (h.entries hi) hj).mp d)
+    simp only [markWhen, if_true, if_neg hn] at w
     have cases' : a = T.eb i + 24 * j ∨ a = T.eb i + 24 * j + 8 ∨ a = T.eb i + 24 * j + 16 := by unfold j; omega
     rcases cases' with eq | eq | eq <;> rw [eq] <;> assumption
   exact out_at tm (by unfold MEMORY_BYTES; omega)

@@ -1,3 +1,4 @@
+-- PiHiker, modified 2026-12-15. Update the digest trial count in the documentation.
 import ShrincsGolfCandidate.Match.UnsentCapPat
 import ShrincsGolfCandidate.Match.BudDig
 
@@ -5,7 +6,7 @@ import ShrincsGolfCandidate.Match.BudDig
 # When a message gets no signature, for all messages (`UnsentCapTab.lean`)
 
 The leaf failure law is a field of Places. The digest sequence has
-66,000,000 trials. Each of the 26 failures consumes a retry.
+37,748,736 trials. Each of the 26 failures consumes a retry.
 -/
 
 namespace ShrincsGolfCandidate.S2769.CapU

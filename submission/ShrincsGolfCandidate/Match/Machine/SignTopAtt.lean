@@ -1,3 +1,4 @@
+-- Modified 2026-12-15 (second and third follow-up entries): salt-retry limit set to 50,331,648, then to 37,748,736.
 import ShrincsGolfCandidate.Match.Machine.SgCache
 import ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 import ShrincsGolfCandidate.Match.Machine.CodeWDigB
@@ -406,7 +407,7 @@ theorem salt_run (s : MachineState) (hpc : s.pc = mP 93) {t3 : Scheme.Top} {r0 :
 theorem next_run (s : MachineState) (hpc : s.pc = mP 193) {trial : Nat} (ht : trial < M_FTS) (h18 : s.getReg .x18 = BitVec.ofNat 64 trial)
     (h19 : s.getReg .x19 = BitVec.ofNat 64 (M_FTS)) : ∃ t, Steps signImage s 2 2 t ∧ t.pc = (if trial + 1 < M_FTS then mP 93 else mP 195) ∧
       t.getReg .x18 = BitVec.ofNat 64 (trial + 1) ∧ RegsPreserved [.x18] s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  have limit : M_FTS = 66000000 := rfl
+  have limit : M_FTS = 37748736 := rfl
   have e : s.getReg .x18 + 1#64 = BitVec.ofNat 64 (trial + 1) := by rw [h18]; exact bv_ofNat_add ..
   refine ⟨_, m_steps 193 2 t193 (by decide) s hpc trivial, ?_, e, SymState.regsPreserved rfl s _, fun a => rfl⟩
   change (if (s.getReg .x18 + 1#64).ult (s.getReg .x19) then _ else _) = _
@@ -557,7 +558,7 @@ theorem verdict_run (s : MachineState) (hpc : s.pc = mP 107) {seed : BitVec 128}
 theorem try_run (s : MachineState) (hpc : s.pc = mP 93) {seed : BitVec 128} {msg : Message} {t3 : Scheme.Top} {r0 : MRVal} {trial rej : Nat} {b3 : List Nat}
     {b2 : List (Nat × Nat)} (h : Env s seed msg t3 r0 trial rej b3 b2) (hb : BufAt s msg) (ht : trial < M_FTS) :
     SimRun signImage s (hQuery (wireHMsg (widen (rAtM r0 trial)) msg)) 88 (fun t ans c => Verdict t t3 b3 b2 ans ∧ Env t seed msg t3 r0 trial rej b3 b2 ∧ BufAt t msg ∧ Preserves s t ∧ c.cycles ≤ 239) := by
-  have limit : M_FTS = 66000000 := rfl
+  have limit : M_FTS = 37748736 := rfl
   obtain ⟨u, s1, p1, v5, v10, v11, v12, r1, w1, w2, m1⟩ := salt_run s hpc h.rg (by omega)
   have hf : fetch signImage u = some (.base .ECALL) := by rw [CodeAt.fetch_at codeAt_SG_sg_start 105 0x00000073#32 rfl u p1, decode_ecall]
   have hva : hashArgumentsValid u = true := hashArgumentsValid_of u _ _ 1 v10 v11 v12 le_rfl (by decide) (by decide) (by decide) (by decide)
@@ -720,7 +721,7 @@ def Cont (t : MachineState) (seed : BitVec 128) (msg : Message) (t3 : Scheme.Top
 theorem inc_run (s : MachineState) (hpc : s.pc = mP 187) {seed : BitVec 128} {msg : Message} {t3 : Scheme.Top} {r0 : MRVal} {trial rej : Nat} {b3 : List Nat}
     {b2 : List (Nat × Nat)} (h : Env s seed msg t3 r0 trial rej b3 b2) (ht : trial < M_FTS) (hj : rej ≤ 25) :
     ∃ t k, k ≤ 17 ∧ Steps signImage s k k t ∧ Preserves s t ∧ Cont t seed msg t3 r0 trial rej b3 b2 := by
-  have limit : M_FTS = 66000000 := rfl
+  have limit : M_FTS = 37748736 := rfl
   have e1 : s.getReg .x20 + 1#64 = BitVec.ofNat 64 (rej + 1) := by rw [h.rg.x20]; exact bv_ofNat_add ..
   have s1 : Steps signImage s 3 3 (t187.res.toState s) := m_steps 187 3 t187 (by decide) s hpc trivial
   have p1 : (t187.res.toState s).pc = if rej + 1 > REJ_CAP then mP 195 else mP 190 := by
@@ -841,7 +842,7 @@ theorem pre_run_cold (s : MachineState) (hpc : s.pc = mP 131) {t3 : Scheme.Top} 
 theorem inc_run_cold (s : MachineState) (hpc : s.pc = mP 187) {seed : BitVec 128} {msg : Message} {t3 : Scheme.Top} {r0 : MRVal} {trial rej : Nat} {b3 : List Nat}
     {b2 : List (Nat × Nat)} (h : Env s seed msg t3 r0 trial rej b3 b2) (ht : trial < M_FTS) (hj : rej ≤ 25) :
     ∃ t k, k ≤ 17 ∧ HybridSafe.ColdSteps s k k t ∧ Preserves s t ∧ Cont t seed msg t3 r0 trial rej b3 b2 := by
-  have limit : M_FTS = 66000000 := rfl
+  have limit : M_FTS = 37748736 := rfl
   have e1 : s.getReg .x20 + 1#64 = BitVec.ofNat 64 (rej + 1) := by rw [h.rg.x20]; exact bv_ofNat_add ..
   have s1 : HybridSafe.ColdSteps s 3 3 (t187.res.toState s) := m_steps_cold 187 3 t187 (by decide) s hpc (by simp [Result.obligsSafe, t187.res, Oblig.allSafe])
   have p1 : (t187.res.toState s).pc = if rej + 1 > REJ_CAP then mP 195 else mP 190 := by

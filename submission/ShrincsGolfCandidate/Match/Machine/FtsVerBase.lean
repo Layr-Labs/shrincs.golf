@@ -69,9 +69,12 @@ theorem valid8 {a : Nat} (h8 : a % 8 = 0) (hhi : a + 8 ≤ MEMORY_BYTES) : acces
 
 structure Env (gd : GoodDigest) (p : ParsedSig) where
   s0 : MachineState
+  hx2 : s0.getReg .x2 = 0x2000#64
   hgp : s0.getReg .x3 = 0x1000#64
   htp : s0.getReg .x4 = 0x1000000#64
-  ro : RodataAt s0
+  hz48 : s0.getMem 0x1030#64 = 0#64
+  hz56 : s0.getMem 0x1038#64 = 0#64
+  ro : VfRodataAt s0
   sig : SigInMemV s0 p
   dg : DigMem s0 gd
   sl : SlotsInMem s0 gd.pos p
@@ -80,8 +83,8 @@ structure Env (gd : GoodDigest) (p : ParsedSig) where
 
 variable {gd : GoodDigest} {p : ParsedSig}
 
-/-- Memory changes of the called routines (`bgs_verify` and `smV` do ZERO stack writes!). -/
-def callRg : List (Nat × Nat) := [(0x1000, 0x1060), (0x1240, 0x1260)]
+/-- Memory changes of the called routines (`bgs_verify` and `smV` do ZERO stack writes and preserve `0x1030/0x1038`!). -/
+def callRg : List (Nat × Nat) := [(0x1000, 0x1030), (0x1040, 0x1060), (0x1240, 0x1260)]
 def Env.rg (_e : Env gd p) : List (Nat × Nat) := callRg
 
 structure Fr (e : Env gd p) (s : MachineState) : Prop where
@@ -95,10 +98,19 @@ theorem Fr.get {e : Env gd p} {s : MachineState} (h : Fr e s) (a : Nat)
   refine h.mem _ fun rng hr => ?_
   rw [bv_ofNat_toNat_of_lt (by omega)]
   simp only [callRg, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl <;> simp only <;> omega
+  rcases hr with rfl | rfl | rfl <;> simp only <;> omega
 
-theorem hash_callRg {s t : MachineState} (h : MemEqOutside hashBufRange s t) : MemEqOutside callRg s t :=
-  h.mono fun a ha rng hr => ha rng (by simp only [hashBufRange, List.mem_singleton] at hr; subst hr; simp [callRg])
+theorem Fr.x2 {e : Env gd p} {s : MachineState} (h : Fr e s) : s.getReg .x2 = 0x2000#64 :=
+  (h.gp .x2 (by decide)).trans e.hx2
+
+theorem Fr.z48 {e : Env gd p} {s : MachineState} (h : Fr e s) : s.getMem 0x1030#64 = 0#64 :=
+  (h.mem 0x1030#64 (by simp [callRg])).trans e.hz48
+
+theorem Fr.z56 {e : Env gd p} {s : MachineState} (h : Fr e s) : s.getMem 0x1038#64 = 0#64 :=
+  (h.mem 0x1038#64 (by simp [callRg])).trans e.hz56
+
+theorem hash_callRg {s t : MachineState} (h : MemEqOutside vfHashBufRange s t) : MemEqOutside callRg s t :=
+  h.mono fun a ha rng hr => ha rng (by simp only [vfHashBufRange, List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> simp [callRg])
 theorem digs_callRg {s t : MachineState} (h : MemEqOutside [(0x1240, 0x1260)] s t) : MemEqOutside callRg s t :=
   h.mono fun a ha rng hr => ha rng (by simp only [List.mem_singleton] at hr; subst hr; simp [callRg])
 theorem memAll {rg : List (Nat × Nat)} {s t : MachineState} (h : ∀ a, t.getMem a = s.getMem a) : MemEqOutside rg s t := fun a _ => h a
@@ -112,25 +124,25 @@ theorem Fr.step {e : Env gd p} {s t : MachineState} (h : Fr e s) {c : List Reg} 
 structure Lv (e : Env gd p) (r : Nat) (s : MachineState) : Prop extends Fr e s where
   x9 : s.getReg .x9 = BitVec.ofNat 64 r
   x24 : s.getReg .x24 = BitVec.ofNat 64 (bgsWord1 gd.pos.nat 0 (gd.owner r))
-  x21 : s.getReg .x21 = BitVec.ofNat 64 (roundL r)
+  x21 : r ≠ 14 → s.getReg .x21 = BitVec.ofNat 64 (roundL r)
   x25 : s.getReg .x25 = BitVec.ofNat 64 (RO_RND + 8 * r)
   digs : FDigs s r (gd.ch.digits r)
 
 theorem caps_le (r : Nat) : (S2795.caps r).length ≤ 4 := by unfold S2795.caps; split_ifs <;> decide
 
 theorem Lv.step {e : Env gd p} {r : Nat} {s t : MachineState} (h : Lv e r s) {c : List Reg} (hr : RegsPreserved c s t)
-    (hm : MemEqOutside hashBufRange s t) (hc : ∀ r ∈ [Reg.x8, .x9, .x24, .x21, .x25], r ∉ c)
+    (hm : MemEqOutside vfHashBufRange s t) (hc : ∀ r ∈ [Reg.x8, .x9, .x24, .x21, .x25], r ∉ c)
     (hg : ∀ r ∈ c, r ∈ allClob := by decide) : Lv e r t where
   toFr := h.toFr.step hr (hash_callRg hm) (hc _ (by simp)) hg
   x9 := (hr _ (hc _ (by simp))).trans h.x9
   x24 := (hr _ (hc _ (by simp))).trans h.x24
-  x21 := (hr _ (hc _ (by simp))).trans h.x21
+  x21 h14 := (hr _ (hc _ (by simp))).trans (h.x21 h14)
   x25 := (hr _ (hc _ (by simp))).trans h.x25
   digs := fun d hd => by
     have := caps_le r
     refine (hm _ fun rng hr => ?_).trans (h.digs d hd)
-    simp only [hashBufRange, List.mem_singleton] at hr; subst hr
-    right; rw [BitVec.ofNat_add_ofNat, bv_ofNat_toNat_of_lt (by omega)]; omega
+    simp only [vfHashBufRange, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl <;> (right; rw [BitVec.ofNat_add_ofNat, bv_ofNat_toNat_of_lt (by omega)]; omega)
 
 /-! ### Constants, addresses and bounds -/
 
@@ -140,7 +152,7 @@ theorem rnd_off : ∀ r < 15, (extractByte (roWords.getD (89 + r) 0) 7).zeroExte
 
 theorem Fr.rndW {e : Env gd p} {s : MachineState} (h : Fr e s) {r : Nat} (hr : r < 15) :
     s.getMem (BitVec.ofNat 64 (RO_RND + 8 * r)) = roWords.getD (89 + r) 0 := by
-  rw [h.get _ (by unfold RO_RND; omega), ← e.ro (89 + r) (by omega)]
+  rw [h.get _ (by unfold RO_RND; omega), ← e.ro.tail (by omega) (by omega)]
   congr 2; unfold RO_RND RODATA_LO; omega
 
 theorem roundL_le (r : Nat) : 2 ≤ roundL r ∧ roundL r ≤ 4 := by unfold roundL; split_ifs <;> omega
@@ -220,26 +232,30 @@ theorem shr1 (n : Nat) (hn : n < 2 ^ 64) : BitVec.ofNat 64 n >>> 1 = BitVec.ofNa
 
 /-! ### The called routines -/
 
-theorem chainCall (s : MachineState) (hpc : s.pc = VF_PC_run_chain) (hgp : s.getReg .x3 = 0x1000#64) (pos r ow d idx start steps : Nat) (nd : Node) (hb : start + steps < 128)
+theorem chainCall (s : MachineState) (hpc : s.pc = VF_PC_run_chain) (hgp : s.getReg .x3 = 0x1000#64)
+    (hz48 : s.getMem 0x1030#64 = 0#64) (hz56 : s.getMem 0x1038#64 = 0#64)
+    (pos r ow d idx start steps : Nat) (nd : Node) (hb : start + steps < 128)
     (hn : NodeRegs s .x10 .x11 .x12 nd) (h3 : s.getReg .x13 = packHdr0 0 KIND_BGS_GUARD r idx d 0 0)
     (h4 : s.getReg .x14 = BitVec.ofNat 64 (bgsWord1 pos 0 ow)) (h5 : s.getReg .x15 = BitVec.ofNat 64 start)
     (h6 : s.getReg .x16 = BitVec.ofNat 64 steps) (h7 : s.getReg .x17 = if decide (r = 14 ∧ d = 2) then 1#64 else 0#64) :
-    Sim s (ftsChainM pos r ow d idx start steps nd) (26 + 23 * steps) steps (fun t res =>
-      t.pc = s.getReg .x1 &&& ~~~1#64 ∧ NodeRegs t .x10 .x11 .x12 res ∧ RegsPreserved runChainClob s t ∧ MemEqOutside hashBufRange s t) := by
-  have h := runChain_specV codeAt_VF_run_chain s hpc hgp KIND_BGS_GUARD r idx d (bgsWord1 pos 0 ow) start steps _ nd hb hn.1 hn.2.1 hn.2.2 h3 h4 h5 h6 h7
+    Sim s (ftsChainM pos r ow d idx start steps nd) (24 + 23 * steps) steps (fun t res =>
+      t.pc = s.getReg .x1 &&& ~~~1#64 ∧ NodeRegs t .x10 .x11 .x12 res ∧ RegsPreserved runChainClob s t ∧ MemEqOutside vfHashBufRange s t) := by
+  have h := runChain_specV codeAt_VF_run_chain s hpc hgp hz48 hz56 KIND_BGS_GUARD r idx d (bgsWord1 pos 0 ow) start steps _ nd hb hn.1 hn.2.1 hn.2.2 h3 h4 h5 h6 h7
   rw [chainIdeal_eq_ftsChainM] at h
   refine h.conseq (by omega) ?_
   rintro t a c ⟨h1, h2, h3, h4, h5, h6, _, h8, h9, _⟩ _
   refine ⟨⟨h1, ⟨h2, h3, h4⟩, h5, h6⟩, ?_, by omega⟩
   rw [h9, Nat.add_mul] at *; omega
 
-theorem mergeCall (s : MachineState) (hpc : s.pc = VF_PC_hash_merge_m) (hgp : s.getReg .x3 = 0x1000#64) (kind layer word1 idx1 idx2 step : Nat) (l r : Node)
+theorem mergeCall (s : MachineState) (hpc : s.pc = VF_PC_hash_merge_m) (hgp : s.getReg .x3 = 0x1000#64)
+    (hz48 : s.getMem 0x1030#64 = 0#64) (hz56 : s.getMem 0x1038#64 = 0#64)
+    (kind layer word1 idx1 idx2 step : Nat) (l r : Node)
     (h0 : s.getReg .x10 = packHdr0 0 kind layer idx1 idx2 step 0) (h1 : s.getReg .x11 = BitVec.ofNat 64 word1)
     (hl : NodeRegs s .x12 .x13 .x14 l) (hr : NodeRegs s .x15 .x16 .x17 r) :
-    Sim s (hQuery (wireCircuit 1 le_rfl kind layer word1 idx1 idx2 step [l, r])) 20 1 (fun t ans =>
+    Sim s (hQuery (wireCircuit 1 le_rfl kind layer word1 idx1 idx2 step [l, r])) 16 1 (fun t ans =>
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧ (t.getMem ADDR_HOUT = ans.extractLsb' 0 64 ∧ t.getMem (ADDR_HOUT + 8#64) = ans.extractLsb' 64 64 ∧
-        t.getMem (ADDR_HOUT + 16#64) = ans.extractLsb' 128 64) ∧ RegsPreserved hashMergeMClob s t ∧ MemEqOutside hashBufRange s t) := by
-  refine (hashMergeN_specV codeAt_VF_hash_merge_m s hpc hgp kind layer word1 idx1 idx2 step l r h0 h1 hl.1 hl.2.1 hl.2.2 hr.1 hr.2.1 hr.2.2).conseq (by decide) ?_
+        t.getMem (ADDR_HOUT + 16#64) = ans.extractLsb' 128 64) ∧ RegsPreserved hashMergeMClob s t ∧ MemEqOutside vfHashBufRange s t) := by
+  refine (hashMergeN_specV codeAt_VF_hash_merge_m s hpc hgp hz48 hz56 kind layer word1 idx1 idx2 step l r h0 h1 hl.1 hl.2.1 hl.2.2 hr.1 hr.2.1 hr.2.2).conseq (by decide) ?_
   rintro t a c ⟨h1, h2, h3, h4, _, h6, h7, rfl⟩ _
   exact ⟨⟨h1, ⟨h2, h3, h4⟩, h6, h7⟩, by simp only [Cost]; constructor <;> omega⟩
 
@@ -332,23 +348,24 @@ theorem vf_ld3_spec (s : MachineState) (hpc : s.pc = VF_PC_vf_ld3) (addr : Word)
   · simp only [Result.toState_getReg, vfLd3Sym.res, RegFile.get, E.eval, BinOp.eval, h5]
 
 theorem vf_bgs_ch_spec (s : MachineState) (hpc : s.pc = VF_PC_vf_bgs_ch) (hgp : s.getReg .x3 = 0x1000#64)
+    (hz48 : s.getMem 0x1030#64 = 0#64) (hz56 : s.getMem 0x1038#64 = 0#64)
     (pos r ow d idx start steps : Nat) (hr : r < 16) (hi : idx < 4096) (hd : d < 32) (hnd14 : ¬(r = 14 ∧ d = 2))
     (nd : Node) (hb : start + steps < 128)
-    (hn : NodeRegs s .x10 .x11 .x12 nd) (h9 : s.getReg .x9 = BitVec.ofNat 64 r) (h7 : s.getReg .x7 = BitVec.ofNat 64 idx)
+    (hn : NodeRegs s .x10 .x11 .x12 nd) (h9 : s.getReg .x9 = BitVec.ofNat 64 r) (h23 : s.getReg .x23 = BitVec.ofNat 64 idx)
     (h26 : s.getReg .x26 = BitVec.ofNat 64 d) (h24 : s.getReg .x24 = BitVec.ofNat 64 (bgsWord1 pos 0 ow))
     (h5 : s.getReg .x15 = BitVec.ofNat 64 start) (h6 : s.getReg .x16 = BitVec.ofNat 64 steps) :
-    Sim s (ftsChainM pos r ow d idx start steps nd) (35 + 23 * steps) steps (fun t res =>
-      t.pc = s.getReg .x1 &&& ~~~1#64 ∧ NodeRegs t .x10 .x11 .x12 res ∧ RegsPreserved runChainClob s t ∧ MemEqOutside hashBufRange s t) := by
+    Sim s (ftsChainM pos r ow d idx start steps nd) (33 + 23 * steps) steps (fun t res =>
+      t.pc = s.getReg .x1 &&& ~~~1#64 ∧ NodeRegs t .x10 .x11 .x12 res ∧ RegsPreserved runChainClob s t ∧ MemEqOutside vfHashBufRange s t) := by
   have st1 := symRun_sound bgsChSym codeAt_VF_vf_bgs_ch s hpc (by simp [Result.obligs, bgsChSym.res, Oblig.all])
   set u := bgsChSym.res.toState s with hu
   have ru : RegsPreserved [.x5, .x13, .x14, .x17] s u := SymState.regsPreserved (by decide) s _
   have mu : ∀ a, u.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
   have u13 : u.getReg .x13 = packHdr0 0 KIND_BGS_GUARD r idx d 0 0 := by
-    simp only [hu, Result.toState_getReg, bgsChSym.res, RegFile.get, E.eval, BinOp.eval, h9, h7, h26]
+    simp only [hu, Result.toState_getReg, bgsChSym.res, RegFile.get, E.eval, BinOp.eval, h9, h23, h26]
     exact hdrGuard' r idx d hr hi hd
   have u17 : u.getReg .x17 = if decide (r = 14 ∧ d = 2) then 1#64 else 0#64 := by
     rw [if_neg (by simpa using hnd14)]; rfl
-  have hc := chainCall u rfl ((ru .x3 (by decide)).trans hgp) pos r ow d idx start steps nd hb
+  have hc := chainCall u rfl ((ru .x3 (by decide)).trans hgp) ((mu _).trans hz48) ((mu _).trans hz56) pos r ow d idx start steps nd hb
     ⟨(ru .x10 (by decide)).trans hn.1, (ru .x11 (by decide)).trans hn.2.1, (ru .x12 (by decide)).trans hn.2.2⟩
     u13 h24 ((ru .x15 (by decide)).trans h5) ((ru .x16 (by decide)).trans h6) u17
   refine (Sim.steps st1 9 le_rfl le_rfl hc).mono (by omega) le_rfl ?_
@@ -357,23 +374,24 @@ theorem vf_bgs_ch_spec (s : MachineState) (hpc : s.pc = VF_PC_vf_bgs_ch) (hgp : 
 
 /-- Entry at `VF_PC_vf_bgs_ch + 4` taking caller-supplied `x17`. -/
 theorem vf_bgs_ch1_spec (s : MachineState) (hpc : s.pc = VF_PC_vf_bgs_ch + 4#64) (hgp : s.getReg .x3 = 0x1000#64)
+    (hz48 : s.getMem 0x1030#64 = 0#64) (hz56 : s.getMem 0x1038#64 = 0#64)
     (pos r ow d idx start steps : Nat) (hr : r < 16) (hi : idx < 4096) (hd : d < 32)
     (nd : Node) (hb : start + steps < 128)
-    (hn : NodeRegs s .x10 .x11 .x12 nd) (h9 : s.getReg .x9 = BitVec.ofNat 64 r) (h7 : s.getReg .x7 = BitVec.ofNat 64 idx)
+    (hn : NodeRegs s .x10 .x11 .x12 nd) (h9 : s.getReg .x9 = BitVec.ofNat 64 r) (h23 : s.getReg .x23 = BitVec.ofNat 64 idx)
     (h26 : s.getReg .x26 = BitVec.ofNat 64 d) (h24 : s.getReg .x24 = BitVec.ofNat 64 (bgsWord1 pos 0 ow))
     (h5 : s.getReg .x15 = BitVec.ofNat 64 start) (h6 : s.getReg .x16 = BitVec.ofNat 64 steps)
     (h17 : s.getReg .x17 = if decide (r = 14 ∧ d = 2) then 1#64 else 0#64) :
-    Sim s (ftsChainM pos r ow d idx start steps nd) (34 + 23 * steps) steps (fun t res =>
-      t.pc = s.getReg .x1 &&& ~~~1#64 ∧ NodeRegs t .x10 .x11 .x12 res ∧ RegsPreserved runChainClob s t ∧ MemEqOutside hashBufRange s t) := by
+    Sim s (ftsChainM pos r ow d idx start steps nd) (32 + 23 * steps) steps (fun t res =>
+      t.pc = s.getReg .x1 &&& ~~~1#64 ∧ NodeRegs t .x10 .x11 .x12 res ∧ RegsPreserved runChainClob s t ∧ MemEqOutside vfHashBufRange s t) := by
   have st1 := symRun_sound bgsCh1Sym (by simpa using CodeAt.sub codeAt_VF_vf_bgs_ch 1 8 (by decide)) s hpc
     (by simp [Result.obligs, bgsCh1Sym.res, Oblig.all])
   set u := bgsCh1Sym.res.toState s with hu
   have ru : RegsPreserved [.x5, .x13, .x14] s u := SymState.regsPreserved (by decide) s _
   have mu : ∀ a, u.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
   have u13 : u.getReg .x13 = packHdr0 0 KIND_BGS_GUARD r idx d 0 0 := by
-    simp only [hu, Result.toState_getReg, bgsCh1Sym.res, RegFile.get, E.eval, BinOp.eval, h9, h7, h26]
+    simp only [hu, Result.toState_getReg, bgsCh1Sym.res, RegFile.get, E.eval, BinOp.eval, h9, h23, h26]
     exact hdrGuard' r idx d hr hi hd
-  have hc := chainCall u rfl ((ru .x3 (by decide)).trans hgp) pos r ow d idx start steps nd hb
+  have hc := chainCall u rfl ((ru .x3 (by decide)).trans hgp) ((mu _).trans hz48) ((mu _).trans hz56) pos r ow d idx start steps nd hb
     ⟨(ru .x10 (by decide)).trans hn.1, (ru .x11 (by decide)).trans hn.2.1, (ru .x12 (by decide)).trans hn.2.2⟩
     u13 h24 ((ru .x15 (by decide)).trans h5) ((ru .x16 (by decide)).trans h6) ((ru .x17 (by decide)).trans h17)
   refine (Sim.steps st1 8 le_rfl le_rfl hc).mono (by omega) le_rfl ?_
@@ -505,15 +523,16 @@ theorem vf_sib_ht_spec (s : MachineState) (hpc : s.pc = VF_PC_vf_sib_ord) (idx :
   refine ⟨t, 5 + n, by omega, st1.trans st2, by rw [tpc, ru .x29 (by decide)], t12, t15,
     ru.trans rt (by decide) (by decide), fun x => (mt x).trans (mu x)⟩
 
-/-- `hashMergeN_spec` for `verifyImage`, additionally recording `t.getMem 0x1038#64 = 0#64`. -/
+/-- `hashMergeN_spec` for `verifyImage`, preserving `0x1030#64` and `0x1038#64`. -/
 theorem hashMergeN_z56 (s : MachineState) (hpc : s.pc = VF_PC_hash_merge_m) (hgp : s.getReg .x3 = 0x1000#64)
+    (hz48 : s.getMem 0x1030#64 = 0#64) (hz56 : s.getMem 0x1038#64 = 0#64)
     (kind layer word1 idx1 idx2 step : Nat) (l r : Node)
     (ha0 : s.getReg .x10 = packHdr0 0 kind layer idx1 idx2 step 0)
     (ha1 : s.getReg .x11 = BitVec.ofNat 64 word1)
     (ha2 : s.getReg .x12 = nodeLo0 l) (ha3 : s.getReg .x13 = nodeLo1 l) (ha4 : s.getReg .x14 = BitVec.ofNat 64 (nodeHiBit l))
     (ha5 : s.getReg .x15 = nodeLo0 r) (ha6 : s.getReg .x16 = nodeLo1 r) (ha7 : s.getReg .x17 = BitVec.ofNat 64 (nodeHiBit r)) :
     let q := wireCircuit 1 le_rfl kind layer word1 idx1 idx2 step [l, r]
-    SimRun verifyImage s (hQuery q) 18
+    SimRun verifyImage s (hQuery q) 16
       (fun t ans c =>
         t.pc = s.getReg .x1 &&& ~~~1#64 ∧
         t.getMem ADDR_HOUT = ans.extractLsb' 0 64 ∧
@@ -522,14 +541,13 @@ theorem hashMergeN_z56 (s : MachineState) (hpc : s.pc = VF_PC_hash_merge_m) (hgp
         t.getMem (ADDR_HOUT + 24#64) = ans.extractLsb' 192 64 ∧
         t.getMem 0x1038#64 = 0#64 ∧
         RegsPreserved hashMergeMClob s t ∧
-        MemEqOutside hashBufRange s t ∧
-        c = ⟨18, 17 + ORACLE_QUERY_RISCV_CYCLES, 1, 1⟩) := by
+        MemEqOutside vfHashBufRange s t ∧
+        c = ⟨16, 15 + ORACLE_QUERY_RISCV_CYCLES, 1, 1⟩) := by
   intro q
-  refine (hashMergeN_specV_full codeAt_VF_hash_merge_m s hpc hgp kind layer word1 idx1 idx2 step l r
+  refine (hashMergeN_specV_full codeAt_VF_hash_merge_m s hpc hgp hz48 hz56 kind layer word1 idx1 idx2 step l r
     ha0 ha1 ha2 ha3 ha4 ha5 ha6 ha7).conseq le_rfl ?_
   rintro t ans c ⟨h1, _, _, _, _, hbuf, _, h2, h3, h4, h5, h6, h7, h8⟩ _
-  have hz : t.getMem 0x1038#64 = 0#64 := by
-    simpa [ADDR_HBUF, packet, nodesPayloadWord] using hbuf 7 (by decide)
+  have hz : t.getMem 0x1038#64 = 0#64 := (h7 0x1038#64 (by simp [vfHashBufRange])).trans hz56
   exact ⟨h1, h2, h3, h4, h5, hz, h6, h7, h8⟩
 
 

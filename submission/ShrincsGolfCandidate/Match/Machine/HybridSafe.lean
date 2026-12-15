@@ -1,6 +1,10 @@
 -- PiHiker, modified 2026-12-15. Updated three jump witnesses and removed GP and TP from the callback return guarantee.
 -- Based on @abhay, Layr-Labs/shrincs.golf PR 925,
 -- 649d9f9df4ce746c269b46f653a196a5ae3f8326 (Apache-2.0).
+-- Modified 2026-12-15 (third follow-up entry): the owner climb loop left the list of guest slots replaced by native code.
+-- Modified 2026-12-15 (second follow-up entry): the seed row loop left the list of guest slots replaced by native code.
+-- Modified 2026-12-15 (follow-up entry on PR 940): the unused 32-bit store handler and the dead boot store of the signer interpreter removed;
+-- handler indices, native addresses and sizes updated.
 import ShrincsGolfCandidate.Match.Machine.SgVmBoot
 
 /-!
@@ -54,16 +58,15 @@ def coldPCBool (pc : Word) : Bool :=
 
 def ColdPC (pc : Word) : Prop := coldPCBool pc = true
 
-/-- Exact 40 excluded `[lo, hi]` slot intervals (union of 5 stubs, 13 hot targets, and `none` slots). -/
+/-- Exact 38 excluded `[lo, hi]` slot intervals (union of 5 stubs, 12 hot targets, and `none` slots). -/
 private def sgExclIntervals : List (Nat × Nat) := [
   (0, 0), (75, 78), (93, 130), (173, 186), (193, 194), (198, 198), (202, 202),
   (205, 205), (222, 222), (723, 794), (865, 942), (962, 1013), (1068, 1078), (1094, 1114), (1283, 1297),
-  (1318, 1342), (1393, 1443), (1852, 1910), (2184, 2184), (2247, 2259),
+  (1318, 1342), (1393, 1443), (2184, 2184), (2247, 2259),
   (2308, 2309), (2396, 2398), (2415, 2415), (2418, 2419), (2456, 2457),
   (2614, 2614), (2762, 2788), (2804, 2853), (2862, 2898), (2950, 3016),
   (3040, 3070), (3293, 3295), (3387, 3392), (3410, 3411), (3423, 3427),
-  (3439, 3443), (3455, 3459), (3471, 3475), (3567, 3568),
-  (3745, 3782)
+  (3439, 3443), (3455, 3459), (3471, 3475), (3567, 3568)
 ]
 
 private def coldIdxOk (idx : Nat) : Bool :=
@@ -327,7 +330,7 @@ theorem emu_sg_stub_0 {h g : MachineState} (hm : SgHostMatches h g) (hpc : g.pc 
   obtain ⟨h', k, c, hk, hc, st, hm', hkp, hmem⟩ :=
     emu_sg_word_step_at (Or.inl rfl) hm (idx := 0) (by rw [hpc]; decide) (by rw [hpc]; decide) (by decide)
       (by rw [show sgStubWord 0 _ = 0x1040406f#32 from rfl]; rfl) hs
-      (by simp [SafeInstr, memAccess]) ⟨0x00008200000000a4#64, by decide, by decide⟩
+      (by simp [SafeInstr, memAccess]) ⟨0x00008200000000a0#64, by decide, by decide⟩
   exact ⟨h', k, c, hk, by simpa [instructionCycles] using hc, st, hm', hkp, hmem⟩
 
 theorem emu_sg_stub_93 {h g : MachineState} (hm : SgHostMatches h g) (hpc : g.pc = 0x1174#64) :
@@ -362,7 +365,7 @@ theorem emu_sg_stub_94 {h g : MachineState} (hm : SgHostMatches h g) (hpc : g.pc
   obtain ⟨h', k, c, hk, hc, st, hm', hkp, hmem⟩ :=
     emu_sg_word_step_at (Or.inl rfl) hm (idx := 94) (by rw [hpc]; decide) (by rw [hpc]; decide) (by decide)
       (by rw [show sgStubWord 94 _ = 0x18050a63#32 from rfl]; rfl) hs
-      (by simp [SafeInstr, memAccess]) ⟨0x00000320002000a4#64, by decide, by decide⟩
+      (by simp [SafeInstr, memAccess]) ⟨0x00000320002000a0#64, by decide, by decide⟩
   exact ⟨h', k, c, hk, by simpa [instructionCycles] using hc, st, hm', hkp, hmem⟩
 
 theorem emu_sg_stub_95 {h g : MachineState} (hm : SgHostMatches h g) (hpc : g.pc = 0x117c#64) :
@@ -378,7 +381,7 @@ theorem emu_sg_stub_95 {h g : MachineState} (hm : SgHostMatches h g) (hpc : g.pc
   obtain ⟨h', k, c, hk, hc, st, hm', hkp, hmem⟩ :=
     emu_sg_word_step_at (Or.inl rfl) hm (idx := 95) (by rw [hpc]; decide) (by rw [hpc]; decide) (by decide)
       (by rw [show sgStubWord 95 _ = 0x0900006f#32 from rfl]; rfl) hs
-      (by simp [SafeInstr, memAccess]) ⟨0x00000118000000a4#64, by decide, by decide⟩
+      (by simp [SafeInstr, memAccess]) ⟨0x00000118000000a0#64, by decide, by decide⟩
   exact ⟨h', k, c, hk, by simpa [instructionCycles] using hc, st, hm', hkp, hmem⟩
 
 theorem emu_sg_stub_3568_at {rb : Word} {h g : MachineState} (hrb : validRegBase rb)

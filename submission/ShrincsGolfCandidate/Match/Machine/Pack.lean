@@ -1,6 +1,7 @@
 -- PiHiker, modified 2026-12-15. Prove the same stack accesses in the order of the new restore code.
 -- Based on @abhay, Layr-Labs/shrincs.golf PR 925,
 -- 649d9f9df4ce746c269b46f653a196a5ae3f8326 (Apache-2.0).
+-- Modified 2026-12-15 (second follow-up entry): the four filler words before the return now write t0 (frame lemma adjusted).
 import ShrincsGolfCandidate.Match.Machine.PackBody
 
 /-! # `pack_sig`: bit string, remainders, salt, limbs to bytes, prologue and return (`CODE_pack_sig[137..244]`) -/
@@ -724,7 +725,7 @@ theorem ps_limbs (p : ParsedSig) (ls : List Nat) (hv : FracCodec.ofLimbs ls = Fr
   exact ⟨_, _, by dsimp only [eISym.res, eLSym.res]; omega, (r1.trans r2).trans r3,
     by rw [SymState.toState_pc]; dsimp only [eLSym.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl,
     h.out.memEq (SymState.memEq_of_nil rfl v _),
-    ((Fr.mk' ur (by decide) um).trans vF).trans (Fr.mk' (regsPreserved_of_sym (clob := []) rfl v _)
+    ((Fr.mk' ur (by decide) um).trans vF).trans (Fr.mk' (regsPreserved_of_sym (clob := [.x5]) rfl v _)
       (by decide) (SymState.memEq_of_nil rfl v _))⟩
 
 /-! ### Prologue and return -/

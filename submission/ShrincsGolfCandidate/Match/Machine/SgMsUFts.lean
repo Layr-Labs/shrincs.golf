@@ -1,4 +1,10 @@
 -- PiHiker, modified 2026-12-15. Update the signer size in the proof comment.
+-- Modified 2026-12-15 for the follow-up entry: signer stream re-encoded (operand order of commutative
+-- operations and decoding of formerly skipped slots chosen by the encoder); layout constants updated.
+-- Modified 2026-12-15 (second follow-up entry): the row loop of the seed routine runs as interpreted
+-- guest code instead of native code; salt-retry limit, native addresses and layout constants updated.
+-- Modified 2026-12-15 (third follow-up entry): the chain loop of the owner climb runs as interpreted guest code
+-- instead of native code; salt-retry limit, native addresses and layout constants updated.
 import ShrincsGolfCandidate.Match.Machine.SgMsUHT
 import ShrincsGolfCandidate.Match.Machine.SgHybTop
 
@@ -2119,8 +2125,8 @@ open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud ShrincsGol
 open ShrincsGolfCandidate.S2795.Machine
 open ShrincsGolfCandidate.S2769.Machine.SgVm ShrincsGolfCandidate.S2769.Machine.Sr.UO
 
-/-- End-to-end certified hybrid Sign bytecode VM proof (`emuSignImage`, `10,800 B`,
-    `SIGN_HOST_CYC = 68,376,709,018 < 68,719,476,736 = CYCLE_LIMIT`). -/
+/-- End-to-end certified hybrid Sign bytecode VM proof (`emuSignImage`, `10,536 B`,
+    worst-case bound with this file's constants: `67,338,550,938 < 68,719,476,736 = CYCLE_LIMIT`). -/
 theorem emu_sign_all {img : Program → Image} (hs : img .sign = emuSignImage) :
     ProgOkP layout69 img .sign :=
   emu_sign_all_of top_ms_search_3 top_ms_search_u top_ms_search_f

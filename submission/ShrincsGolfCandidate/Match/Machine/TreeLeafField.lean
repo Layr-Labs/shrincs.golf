@@ -298,6 +298,225 @@ theorem mulmod_spec {image : Image} {b : Word} (hc : CodeAt image b mulmodC) (s 
     · rw [(hm1 h).1]; rfl
     · exact (hm2 h).1.symm
 
+/-- `mulmod` with a 10-instruction correction block (the bit-57 carry is the carry out of `(h << 7) + (c << 7)`) and
+a 13-instruction final block (the mask `-(u < 135)` selects both `u` and the subtrahend `7`). -/
+def mulmodC2 : List (BitVec 32) := mulmodC.take 23 ++ [
+  0x00700f93#32, 0x03f88fb3#32, 0x01f282b3#32, 0x01f2bfb3#32, 0x00731313#32, 0x007f9f93#32, 0x01f30333#32, 0x01f33fb3#32,
+  0x01fe0e33#32, 0x00735313#32,
+  0x01ee3fb3#32, 0x41f888b3#32, 0x41f00fb3#32, 0x01fe7e33#32, 0x007fff93#32, 0x039e1f13#32, 0x01e36333#32, 0x007e5613#32,
+  0x01f2bf33#32, 0x41f28533#32, 0x01e33fb3#32, 0x41e305b3#32, 0x41f60633#32, 0x00008067#32]
+
+def mmC2 : List (BitVec 32) := (mulmodC2.drop 23).take 10
+shrincs_block mmSymC2 := symRun {} mmC2 0x1000#64 30
+
+theorem mmC2_val (u h w q : Word) (hu : u.toNat < 135) (hq : q.toNat ≤ 2 ^ 40) (s : MachineState) (h5 : s.getReg .x5 = w) (h6 : s.getReg .x6 = h)
+    (h28 : s.getReg .x28 = u) (h17 : s.getReg .x17 = q) (pc : Word) :
+    let S := u.toNat * 2 ^ 121 + (w.toNat + 2 ^ 64 * (h.toNat % 2 ^ 57)) + 7 * q.toNat
+    let t := mmSymC2.res.st.toState s pc
+    (t.getReg .x5).toNat = S % 2 ^ 64 ∧ (t.getReg .x6).toNat = S / 2 ^ 64 % 2 ^ 57 ∧ (t.getReg .x28).toNat = S / 2 ^ 121 := by
+  intro S t
+  simp only [t, SymState.toState_getReg, mmSymC2.res, RegFile.get, E.eval, BinOp.eval, h5, h6, h28, h17]
+  have hs : ((7#64 : Word).toNat % 64) = 7 := by decide
+  rw [hs]
+  have hm : (q * 7#64).toNat = 7 * q.toNat := by
+    rw [BitVec.toNat_mul, show (7#64 : Word).toNat = 7 from rfl, Nat.mod_eq_of_lt (by omega), Nat.mul_comm]
+  generalize q * 7#64 = Q at *
+  have g1 := BitVec.toNat_add w Q
+  generalize w + Q = w1 at *
+  have g2 := sltu_toNat w1 Q
+  generalize (if w1.ult Q = true then (1 : Word) else 0) = k at *
+  have hk : k.toNat ≤ 1 := by split_ifs at g2 <;> omega
+  have g3 : (h <<< 7).toNat = h.toNat % 2 ^ 57 * 2 ^ 7 := by
+    rw [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]; omega
+  have g3k : (k <<< 7).toNat = k.toNat * 2 ^ 7 := by
+    rw [BitVec.toNat_shiftLeft, Nat.shiftLeft_eq]; omega
+  generalize h <<< 7 = hs7 at *
+  generalize k <<< 7 = k7 at *
+  have g4 := BitVec.toNat_add hs7 k7
+  generalize hs7 + k7 = h2 at *
+  have g5 := sltu_toNat h2 k7
+  generalize (if h2.ult k7 = true then (1 : Word) else 0) = k2 at *
+  rw [BitVec.toNat_add, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
+  have hSv : S = u.toNat * 2 ^ 121 + (w.toNat + 2 ^ 64 * (h.toNat % 2 ^ 57)) + 7 * q.toNat := rfl
+  clear_value S
+  have := w.isLt
+  have hw1 := w1.isLt
+  have hh2 := h2.isLt
+  clear h5 h6 h28 h17 hs
+  have k1 : w.toNat + 7 * q.toNat = w1.toNat + 2 ^ 64 * k.toNat := by split_ifs at g2 <;> omega
+  have k3a : hs7.toNat + k7.toNat = h2.toNat + 2 ^ 64 * k2.toNat ∧ k2.toNat ≤ 1 := by
+    rw [g4] at g5 ⊢; split_ifs at g5 <;> simp only [g5] <;> omega
+  have k3 : h.toNat % 2 ^ 57 + k.toNat = h2.toNat / 2 ^ 7 + 2 ^ 57 * k2.toNat ∧ k2.toNat ≤ 1 := by
+    omega
+  have hd57 : h2.toNat / 2 ^ 7 < 2 ^ 57 := by omega
+  clear g1 g2 g3 g3k g4 g5 k3a
+  generalize h2.toNat / 2 ^ 7 = d at *
+  generalize h.toNat % 2 ^ 57 = hm at *
+  subst hSv
+  have e1 : (u.toNat * 2 ^ 121 + (w.toNat + 2 ^ 64 * hm) + 7 * q.toNat) =
+      (u.toNat + k2.toNat) * 2 ^ 121 + d * 2 ^ 64 + w1.toNat := by
+    have : u.toNat * 2 ^ 121 + (w.toNat + 2 ^ 64 * hm) + 7 * q.toNat = u.toNat * 2 ^ 121 + 2 ^ 64 * (hm + k.toNat) + w1.toNat := by
+      rw [Nat.mul_add]; omega
+    rw [this, k3.1]; ring
+  rw [e1, show (u.toNat + k2.toNat) * 2 ^ 121 + d * 2 ^ 64 + w1.toNat = w1.toNat + 2 ^ 64 * ((u.toNat + k2.toNat) * 2 ^ 57 + d) by ring]
+  generalize hA : (u.toNat + k2.toNat) * 2 ^ 57 + d = A
+  have hdiv : (w1.toNat + 2 ^ 64 * A) / 2 ^ 64 = A := by
+    rw [Nat.add_mul_div_left _ _ (by norm_num), Nat.div_eq_of_lt hw1, Nat.zero_add]
+  have hmod : (w1.toNat + 2 ^ 64 * A) % 2 ^ 64 = w1.toNat := by
+    rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hw1]
+  have hA57 : A / 2 ^ 57 = u.toNat + k2.toNat := by
+    rw [← hA, Nat.add_comm, Nat.add_mul_div_right _ _ (by norm_num), Nat.div_eq_of_lt hd57, Nat.zero_add]
+  have hAm : A % 2 ^ 57 = d := by
+    rw [← hA, Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hd57]
+  refine ⟨hmod.symm, by rw [hdiv, hAm], ?_⟩
+  rw [show (2 : Nat) ^ 121 = 2 ^ 64 * 2 ^ 57 by norm_num, ← Nat.div_div_eq_div_mul, hdiv, hA57]
+  have := k3.2; omega
+
+def mmD2 : List (BitVec 32) := (mulmodC2.drop 33).take 13
+shrincs_block mmSymD2 := symRun {} mmD2 0x1000#64 30
+
+theorem mmD2_val (S : Nat) (u h w q : Word) (hS : S / 2 ^ 121 ≤ 135) (hS2 : 7 ≤ S) (hq : 1 ≤ q.toNat) (hu : u.toNat = S / 2 ^ 121)
+    (hh : h.toNat = S / 2 ^ 64 % 2 ^ 57) (hw : w.toNat = S % 2 ^ 64) (s : MachineState) (h5 : s.getReg .x5 = w) (h6 : s.getReg .x6 = h)
+    (h28 : s.getReg .x28 = u) (h17 : s.getReg .x17 = q) (h30 : s.getReg .x30 = 135#64) (pc : Word) :
+    let T := if S / 2 ^ 121 < 135 then S - 7 else S - 135 * 2 ^ 121
+    let t := mmSymD2.res.st.toState s pc
+    NatRegs t .x10 .x11 .x12 T ∧ (t.getReg .x17).toNat = if S / 2 ^ 121 < 135 then q.toNat - 1 else q.toNat := by
+  intro T t
+  simp only [NatRegs, t, SymState.toState_getReg, mmSymD2.res, RegFile.get, E.eval, BinOp.eval, h5, h6, h28, h17, h30]
+  have hs : ((7#64 : Word).toNat % 64) = 7 ∧ ((57#64 : Word).toNat % 64) = 57 := by decide
+  rw [hs.1, hs.2]
+  have hlt : u.ult 135#64 = decide (S / 2 ^ 121 < 135) := by rw [BitVec.ult, hu]; rfl
+  have hSw := w.isLt
+  clear h5 h6 h28 h17 h30
+  have hcl : S = w.toNat + 2 ^ 64 * h.toNat + 2 ^ 121 * u.toNat := by omega
+  by_cases hc : S / 2 ^ 121 < 135
+  · have hT : T = S - 7 := if_pos hc
+    simp only [hlt, hc, decide_true, if_true]
+    rw [show (0#64 - 1 : Word) = BitVec.allOnes 64 from by decide, BitVec.and_allOnes,
+      show (BitVec.allOnes 64 &&& 7#64 : Word) = 7#64 from by decide]
+    have g1 := sltu_toNat w 7#64
+    generalize (if w.ult 7#64 = true then (1 : Word) else 0) = k at *
+    have g2 : (h ||| u <<< 57).toNat = h.toNat + u.toNat % 128 * 2 ^ 57 := or57' u h (by omega)
+    generalize h ||| u <<< 57 = X at *
+    have g3 := sltu_toNat X k
+    generalize (if X.ult k = true then (1 : Word) else 0) = k2 at *
+    clear_value T; clear hlt
+    rw [show (7#64 : Word).toNat = 7 from rfl] at g1
+    refine ⟨⟨?_, ?_, ?_⟩, ?_⟩
+    · apply BitVec.eq_of_toNat_eq
+      rw [BitVec.toNat_sub, show (7#64 : Word).toNat = 7 from rfl, BitVec.toNat_ofNat]; omega
+    · apply BitVec.eq_of_toNat_eq
+      rw [BitVec.toNat_sub, BitVec.toNat_ofNat]; split_ifs at g1 <;> omega
+    · apply BitVec.eq_of_toNat_eq
+      rw [BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
+      split_ifs at g1 g3 <;> omega
+    · rw [BitVec.toNat_sub, show (1 : Word).toNat = 1 from rfl]; have := q.isLt; omega
+  · have hT : T = S - 135 * 2 ^ 121 := if_neg hc
+    have hun : u.toNat = 135 := by omega
+    simp only [hlt, hc, decide_false, if_false, Bool.false_eq_true]
+    rw [show (0#64 - 0 : Word) = 0#64 from rfl, BitVec.and_zero, show (0#64 &&& 7#64 : Word) = 0#64 from rfl,
+      show (0#64 : Word) <<< 57 = 0#64 from rfl, show (0#64 : Word) >>> 7 = 0#64 from rfl,
+      BitVec.or_zero, BitVec.sub_zero]
+    have k0 : ∀ y : Word, (if y.ult 0#64 = true then (1 : Word) else 0) = 0#64 := fun y => if_neg (by simp [BitVec.ult])
+    rw [k0, k0, BitVec.sub_zero, BitVec.sub_zero]
+    clear_value T
+    refine ⟨⟨?_, ?_, ?_⟩, ?_⟩
+    · apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_ofNat]; omega
+    · apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_ofNat]; omega
+    · apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_ofNat]; rw [hT]; omega
+    · exact congrArg BitVec.toNat (BitVec.sub_zero q)
+
+/-- `mulmod`: `acc * x + c` modulo `P_F`, and the quotient. 47 instructions, 71 cycles. With `x = 2 ^ 32` it is one step of a long division. -/
+theorem mulmod_spec2 {image : Image} {b : Word} (hc : CodeAt image b mulmodC2) (s : MachineState) (hpc : s.pc = b) (acc x c : Nat)
+    (hacc : acc < P_F) (hx : x ≤ 2 ^ 32) (hcP : c < P_F) (hcx : x = 2 ^ 32 → c < 2 ^ 32)
+    (ha : NatRegs s .x10 .x11 .x12 acc) (h13 : s.getReg .x13 = BitVec.ofNat 64 x) (hcr : NatRegs s .x14 .x15 .x16 c) :
+    ∃ t, Steps image s 47 71 t ∧ Ret s t mulmodClob [] ∧ NatRegs t .x10 .x11 .x12 ((acc * x + c) % P_F) ∧
+      t.getReg .x17 = BitVec.ofNat 64 ((acc * x + c) / P_F) := by
+  have hP : P_F < 2 ^ 129 := by norm_num [P_F]
+  have hV : acc * x + c < P_F * 2 ^ 32 := by
+    rcases Nat.lt_or_ge x (2 ^ 32) with h | h
+    · have := Nat.mul_le_mul (show acc ≤ P_F - 1 by omega) (show x ≤ 2 ^ 32 - 1 by omega)
+      simp only [P_F] at *; omega
+    · obtain rfl : x = 2 ^ 32 := le_antisymm hx h
+      have := hcx rfl; simp only [P_F] at *; omega
+  obtain ⟨hH, hS, hm1, hm2⟩ := mm_math _ hV
+  have n3 : ∀ y < 2 ^ 129, (BitVec.ofNat 64 y).toNat + 2 ^ 64 * (BitVec.ofNat 64 (y / 2 ^ 64)).toNat + 2 ^ 128 * (BitVec.ofNat 64 (y / 2 ^ 128)).toNat = y ∧
+      (BitVec.ofNat 64 (y / 2 ^ 128)).toNat ≤ 1 := fun y hy => by simp only [BitVec.toNat_ofNat]; omega
+  have na := n3 acc (by omega)
+  have nc := n3 c (by omega)
+  have nx : (BitVec.ofNat 64 x).toNat = x := bv_ofNat_toNat_of_lt (by omega)
+  -- A: the product
+  have eA : (mulmodC2.drop 0).take 16 = mulmodC.take 16 := by decide
+  have eB : (mulmodC2.drop 16).take 7 = (mulmodC.drop 16).take 7 := by decide
+  have hcA : CodeAt image b (mulmodC.take 16) := by
+    have h := CodeAt.sub hc 0 16 (by decide); rwa [show b + BitVec.ofNat 64 (4 * 0) = b from BitVec.add_zero b, eA] at h
+  have hcB : CodeAt image (b + BitVec.ofNat 64 (4 * 16)) ((mulmodC.drop 16).take 7) := by
+    have h := CodeAt.sub hc 16 7 (by decide); rwa [eB] at h
+  have s1 := symRun_reloc mmSymA rfl hcA s hpc (by simp [Result.obligs, mmSymA.res, Oblig.all])
+  have v1 := mmA_val _ _ _ _ _ _ _ na.2 nc.2 (by rw [nx]; exact hx) s ha.1 ha.2.1 ha.2.2 h13 hcr.1 hcr.2.1 hcr.2.2 (mmSymA.res.pc.eval s + (b - 0x1000#64))
+  simp only [na.1, nc.1, nx] at v1
+  have r1 : RegsPreserved mulmodClob s (mmSymA.res.st.toState s (mmSymA.res.pc.eval s + (b - 0x1000#64))) := SymState.regsPreserved rfl s _
+  have m1 := SymState.memEq_of_nil (st := mmSymA.res.st) rfl s (mmSymA.res.pc.eval s + (b - 0x1000#64))
+  have p1 : (mmSymA.res.st.toState s (mmSymA.res.pc.eval s + (b - 0x1000#64))).pc = b + BitVec.ofNat 64 (4 * 16) := bv_reloc_eq b _ _ rfl
+  generalize mmSymA.res.st.toState s (mmSymA.res.pc.eval s + (b - 0x1000#64)) = t1 at *
+  generalize hVd : acc * x + c = V at *
+  -- B: the quotient estimate
+  have s2 := symRun_reloc mmSymB rfl hcB t1 p1 (by simp [Result.obligs, mmSymB.res, Oblig.all])
+  generalize hq2 : mmSymB.res.pc.eval t1 + (b + BitVec.ofNat 64 (4 * 16) - 0x1000#64) = q2 at *
+  have v2 := mmB_val _ _ (by rw [v1.2.2]; simp only [P_F] at hV; omega) t1 rfl rfl q2
+  have r2 : RegsPreserved mulmodClob t1 (mmSymB.res.st.toState t1 q2) := SymState.regsPreserved rfl t1 _
+  have w2 : (mmSymB.res.st.toState t1 q2).getReg .x5 = t1.getReg .x5 ∧ (mmSymB.res.st.toState t1 q2).getReg .x6 = t1.getReg .x6 := ⟨rfl, rfl⟩
+  have m2 := SymState.memEq_of_nil (st := mmSymB.res.st) rfl t1 q2
+  have p2 : (mmSymB.res.st.toState t1 q2).pc = b + BitVec.ofNat 64 (4 * 23) := hq2.symm.trans (bv_reloc_off b _ _ _ (by simp [mmSymB.res, E.eval]))
+  generalize mmSymB.res.st.toState t1 q2 = t2 at *
+  have hHv : (t1.getReg .x28).toNat * 2 ^ 7 + (t1.getReg .x6).toNat / 2 ^ 57 = V / 2 ^ 121 := by rw [v1.2.2, v1.2.1]; clear * -; omega
+  simp only [hHv] at v2
+  -- C: the correction sum
+  have s3 := symRun_reloc mmSymC2 rfl (CodeAt.sub hc 23 10 (by decide)) t2 p2 (by simp [Result.obligs, mmSymC2.res, Oblig.all])
+  generalize hq3 : mmSymC2.res.pc.eval t2 + (b + BitVec.ofNat 64 (4 * 23) - 0x1000#64) = q3 at *
+  have v3 := mmC2_val _ _ _ _ (by rw [v2.1]; exact Nat.mod_lt _ (by decide)) (by rw [v2.2.1]; omega) t2 rfl rfl rfl rfl q3
+  have r3 : RegsPreserved mulmodClob t2 (mmSymC2.res.st.toState t2 q3) := SymState.regsPreserved rfl t2 _
+  have w3 : (mmSymC2.res.st.toState t2 q3).getReg .x17 = t2.getReg .x17 ∧ (mmSymC2.res.st.toState t2 q3).getReg .x30 = t2.getReg .x30 := ⟨rfl, rfl⟩
+  have m3 := SymState.memEq_of_nil (st := mmSymC2.res.st) rfl t2 q3
+  have p3 : (mmSymC2.res.st.toState t2 q3).pc = b + BitVec.ofNat 64 (4 * 33) := hq3.symm.trans (bv_reloc_off b _ _ _ (by simp [mmSymC2.res, E.eval]))
+  generalize mmSymC2.res.st.toState t2 q3 = t3 at *
+  have hSv : (t2.getReg .x28).toNat * 2 ^ 121 + ((t2.getReg .x5).toNat + 2 ^ 64 * ((t2.getReg .x6).toNat % 2 ^ 57)) + 7 * (t2.getReg .x17).toNat =
+      V / 2 ^ 121 % 135 * 2 ^ 121 + V % 2 ^ 121 + 7 * (V / 2 ^ 121 / 135 + 1) := by
+    rw [w2.1, w2.2, v2.1, v2.2.1, v1.1, v1.2.1, show V % 2 ^ 121 = V % 2 ^ 64 + 2 ^ 64 * (V / 2 ^ 64 % 2 ^ 64 % 2 ^ 57) by clear * -; omega]
+  obtain ⟨S, hSd⟩ : ∃ S, V / 2 ^ 121 % 135 * 2 ^ 121 + V % 2 ^ 121 + 7 * (V / 2 ^ 121 / 135 + 1) = S := ⟨_, rfl⟩
+  rw [hSd] at hS hm1 hm2 hSv
+  simp only [hSv] at v3
+  -- D: the final subtraction
+  have s4 := symRun_reloc mmSymD2 rfl (CodeAt.sub hc 33 13 (by decide)) t3 p3 (by simp [Result.obligs, mmSymD2.res, Oblig.all])
+  generalize hq4 : mmSymD2.res.pc.eval t3 + (b + BitVec.ofNat 64 (4 * 33) - 0x1000#64) = q4 at *
+  have v4 := mmD2_val S _ _ _ _ hS (by rw [← hSd]; clear * -; omega) (by rw [w3.1, v2.2.1]; clear * -; omega) v3.2.2 v3.2.1 v3.1 t3 rfl rfl rfl rfl
+    (w3.2.trans v2.2.2) q4
+  have r4 : RegsPreserved mulmodClob t3 (mmSymD2.res.st.toState t3 q4) := SymState.regsPreserved rfl t3 _
+  have m4 := SymState.memEq_of_nil (st := mmSymD2.res.st) rfl t3 q4
+  have p4 : (mmSymD2.res.st.toState t3 q4).pc = b + BitVec.ofNat 64 (4 * 46) := hq4.symm.trans (bv_reloc_off b _ _ _ (by simp [mmSymD2.res, E.eval]))
+  generalize mmSymD2.res.st.toState t3 q4 = t4 at *
+  have s5 := Steps.of_ret hc 46 rfl t4 p4
+  have hid : ∀ r ∈ mulmodClob, r ∈ mulmodClob := fun _ h => h
+  have hr := ((r1.trans r2 hid hid).trans r3 hid hid).trans r4 hid hid
+  refine ⟨_, (((s1.trans s2).trans s3).trans s4).trans s5 |>.of_eq rfl rfl, ⟨?_, fun r h => MachineState.getReg_setPC.trans (hr r h), fun a _ => ?_⟩, ?_, ?_⟩
+  · change t4.getReg .x1 &&& ~~~1#64 = _
+    rw [hr .x1 (by decide)]
+  · exact (((m4 a).trans (m3 a)).trans (m2 a)).trans (m1 a)
+  · have hT : (if S / 2 ^ 121 < 135 then S - 7 else S - 135 * 2 ^ 121) = V % P_F := by
+      split_ifs with h
+      · exact (hm1 h).2.symm
+      · exact (hm2 h).2.symm
+    have h4 := v4.1
+    simp only [hT] at h4
+    simpa only [NatRegs, MachineState.getReg_setPC] using h4
+  · have hlt : V / P_F < 2 ^ 64 := lt_of_lt_of_le (Nat.div_lt_of_lt_mul hV) (by decide)
+    rw [MachineState.getReg_setPC]
+    apply BitVec.eq_of_toNat_eq
+    rw [v4.2, w3.1, v2.2.1, bv_ofNat_toNat_of_lt hlt]
+    split_ifs with h
+    · rw [(hm1 h).1]; rfl
+    · exact (hm2 h).1.symm
+
 /-! ### Forward differences for the round-14 seeds
 
 A pair is low limb first. Carry tests below compare the sum to its first

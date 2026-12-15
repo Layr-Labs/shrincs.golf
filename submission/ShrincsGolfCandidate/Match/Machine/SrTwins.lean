@@ -1,6 +1,8 @@
 -- PiHiker, modified 2026-12-15. Factor the sort proof after the first two instructions and prove the x12 entry.
 -- Based on @abhay, Layr-Labs/shrincs.golf PR 925,
 -- 649d9f9df4ce746c269b46f653a196a5ae3f8326 (Apache-2.0).
+-- Modified 2026-12-15 (follow-up entry on PR 940): the native sort moved by 91 words, so its two exit branches and
+-- the exit displacement `sortExit` are re-derived for the new address.
 import Mathlib.Data.List.Perm.Basic
 import Mathlib.Data.List.Nodup
 import Mathlib.Data.List.NodupEquivFin
@@ -1286,10 +1288,10 @@ abbrev sortBody (entryWord exitA exitT : BitVec 32) : List (BitVec 32) := [
   0x010eb283#32, 0x01f2e2b3#32, 0x005eb823#32, 0x010f3283#32, 0x01f2e2b3#32, 0x005f3823#32, 0xfbdff06f#32
 ]
 
-abbrev CODE_sort12 : List (BitVec 32) := sortBody 0x00361613#32 0xde060a63#32 0xd2c57263#32
+abbrev CODE_sort12 : List (BitVec 32) := sortBody 0x00361613#32 0xf8060063#32 0xeac57863#32
 
-/-- Exit displacement in words modulo 2^62. From 0x1d14 this reaches 0x130c. -/
-abbrev sortExit : Nat := 2^62 - 642
+/-- Exit displacement in words modulo 2^62. From 0x1b84 this reaches 0x1308. -/
+abbrev sortExit : Nat := 2^62 - 543
 
 shrincs_block bA12 := symRun {} (CODE_sort12.take 2) 0x1000#64 9
 
@@ -2373,7 +2375,7 @@ theorem sort_specM12 {M : MemPred} (hc : CodeAt image b CODE_sort12) {s : Machin
         t.getMem (BitVec.ofNat 64 (eb + 24 * j + 16)) = s.getMem (BitVec.ofNat 64 (eb + 24 * j + 16)) ||| if Dup (keyAt s eb) m j then tbit else 0#64) ∧
       Ret s t leafClob [(a, a + 8 * m), (c, c + 8 * m), (eb, eb + 24 * m)] := by
   refine sort_specM_entry (M := M) (entryWord := 0x00361613#32)
-    (exitA := 0xde060a63#32) (exitT := 0xd2c57263#32) hc (dstIdx := sortExit) (sT112 (M := M) hc) g gM hpc ?_ r10 r11 r13 r17 ?_
+    (exitA := 0xf8060063#32) (exitT := 0xeac57863#32) hc (dstIdx := sortExit) (sT112 (M := M) hc) g gM hpc ?_ r10 r11 r13 r17 ?_
   · rw [← r12]
     exact sA12 (M := M) hc s (by rw [hpc]; exact (BitVec.add_zero b).symm)
   · exact fun t n h => ⟨t, n, Nat.le_succ n, h.run, fun _ => rfl, fun _ => rfl, h.pc.trans hret⟩

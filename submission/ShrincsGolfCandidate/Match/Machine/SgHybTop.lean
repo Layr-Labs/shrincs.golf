@@ -1,3 +1,7 @@
+-- Modified 2026-12-15 (second follow-up entry): cost constants raised for the interpreted seed row loop.
+-- Modified 2026-12-15 (third follow-up entry): owner cost constants updated for the interpreted climb loop.
+-- Modified 2026-12-15 (follow-up entry on PR 940): the unused 32-bit store handler and the dead boot store of the signer interpreter removed;
+-- handler indices, native addresses and sizes updated.
 import ShrincsGolfCandidate.Match.Machine.SignTop
 import ShrincsGolfCandidate.Match.Machine.SparseTree
 import ShrincsGolfCandidate.Match.Machine.SgGen
@@ -10,7 +14,7 @@ Wires together:
 - `SgVmBoot.sg_boot_unpack` (uncompressed `sgUopsOpt` from `10,988 B` `emuSignImage`)
 - `SgGen.sg_boot_to_start1` (cold VM reconstruction of `r0/r1/r14/msWords/mt/roWords`)
 - `SgTreeHyb.htTreeSparse_top` + `SgTreeHyb.htTreeU_top` (`NAT_poly_at` + `NAT_mulmod` + `NAT_cf_limbs` + `NAT_run_chain` + `NAT_run_fold`)
-- `FtsSignP.bgsSign_top` (`NAT_bgs_climb` + `NAT_seed_d_loop` + `NAT_hash_merge_m` + `NAT_hout_nodem`)
+- `FtsSignP.bgsSign_top` (interpreted climb loop calling `NAT_run_chain`, `NAT_hash_merge_m` + `NAT_hout_nodem`)
 - `SparseTree.htSign_top` (cold retry/lookup/screen/reopen/pack)
 - `SgTryNat.hyb_try_loop` (`NAT_try_loop` at `≤ 220` cyc/iter)
 - `SignTopLoop.att_run_top` & `SignTop.body_run_top`
@@ -108,12 +112,12 @@ private theorem bootGuestInit_inputs (sk : SecretKey) (msg : Message) :
   set d := initialMachine.writeBytesAsWords SG_DB sgData656 with hd
   set s1 := d.writeBytesAsWords (BitVec.ofNat 64 0) (bytes sk) with h1
   set s2 := s1.writeBytesAsWords (BitVec.ofNat 64 48) (bytes msg) with h2
-  have m : ∀ a, (s2.setReg .x2 SG_BLOB_RAW_END).getMem a = s2.getMem a := fun _ => rfl
+  have m : ∀ a, (s2.setReg .x2 0#64).getMem a = s2.getMem a := fun _ => rfl
   have m2 : ∀ a : Word, a.toNat < 48 ∨ 80 ≤ a.toNat → s2.getMem a = s1.getMem a := fun a h =>
     RodInit.load_ne _ 48 32 _ _ (RodInit.len_bytes msg) (by decide) h
   have m1 : ∀ a : Word, 32 ≤ a.toNat → s1.getMem a = d.getMem a := fun a h =>
     RodInit.load_ne _ 0 32 _ _ (RodInit.len_bytes sk) (by decide) (.inr h)
-  have hi_eq : ∀ a : Word, 80 ≤ a.toNat → (s2.setReg .x2 SG_BLOB_RAW_END).getMem a = d.getMem a := fun a h =>
+  have hi_eq : ∀ a : Word, 80 ≤ a.toNat → (s2.setReg .x2 0#64).getMem a = d.getMem a := fun a h =>
     (m a).trans ((m2 a (.inr h)).trans (m1 a (by omega)))
   have k : ∀ i, 8 * i + 8 ≤ 32 → s1.getMem (BitVec.ofNat 64 (0 + 8 * i)) = sk.extractLsb' (64 * i) 64 :=
     RodInit.load_bytes _ 0 sk rfl (by decide)
@@ -180,7 +184,7 @@ private theorem htTreeU_top_of {msS msK : Nat → Nat} (hMs : SgTreeHyb.MsUTop m
     SgTreeHyb.htTreeU_top hMs s seed l tree tr lf cr opn m mu tab
 
 private theorem bgsSign_top_of {fOwnH fStepH : Nat} (hM : FtsSignP.MsUFSpecTopAt fOwnH fStepH) :
-    HtS.Offer.BgsSpecTop (400_000_000 + fStepH + BG_BL + 5000) (256_950_000 + fOwnH + 5000) :=
+    HtS.Offer.BgsSpecTop (671_470_000 + fStepH + BG_BL + 5000) (453_720_000 + fOwnH + 5000) :=
   fun s seed gd sib m => FtsSignP.bgsSign_top hM s seed gd sib m
 
 /-! ### 3. Hybrid Search Loop `loop_run_top` (`SgTryNat.hyb_try_loop` + `SgTop.att_run_top`) -/
@@ -286,13 +290,13 @@ theorem emu_sign_sim_of
     (hsteps :
       let trSteps := nGrps 3 * SgTreeHyb.SP_GRP_STEPS_TOP + msS3 + 780
       let trS := fun l => nGrps l * SgTreeHyb.GRP_STEPS_TOP + SgTreeHyb.ACTIVE_DELTA_STEPS_TOP + msS l + 780
-      let bgS := 400_000_000 + fStepH + BG_BL + 5000
+      let bgS := 671_470_000 + fStepH + BG_BL + 5000
       let attSteps := trS 0 + trS 1 + trS 2 + bgS + 4_800_000
       6_700_000 + SIGN_HOST_STEPS trSteps attSteps + 25 ≤ CYCLE_LIMIT)
     (hcyc :
       let trOwn := nGrps 3 * SgTreeHyb.SP_GRP_CYC_TOP + msK3 + 780
       let trK := fun l => SgTreeHyb.TREE_LEAVES_CYC_TOP l + msK l + 780
-      let bgK := 256_950_000 + fOwnH + 5000
+      let bgK := 453_720_000 + fOwnH + 5000
       let attOwn := trK 0 + trK 1 + trK 2 + bgK + 3_303_000
       let attPack := PackP.PACK_HYB_CYC + 100
       SIGN_HOST_CYC trOwn attOwn attPack < CYCLE_LIMIT)
@@ -308,8 +312,8 @@ theorem emu_sign_sim_of
   let trOwn := nGrps 3 * SgTreeHyb.SP_GRP_CYC_TOP + msK3 + 780
   let trS := fun l => nGrps l * SgTreeHyb.GRP_STEPS_TOP + SgTreeHyb.ACTIVE_DELTA_STEPS_TOP + msS l + 780
   let trK := fun l => SgTreeHyb.TREE_LEAVES_CYC_TOP l + msK l + 780
-  let bgS := 400_000_000 + fStepH + BG_BL + 5000
-  let bgK := 256_950_000 + fOwnH + 5000
+  let bgS := 671_470_000 + fStepH + BG_BL + 5000
+  let bgK := 453_720_000 + fOwnH + 5000
   let attSteps := trS 0 + trS 1 + trS 2 + bgS + 4_800_000
   let attOwn := trK 0 + trK 1 + trK 2 + bgK + 3_303_000
   let attPack := PackP.PACK_HYB_CYC + 100
@@ -374,13 +378,13 @@ theorem emu_sign_all_of
     (hsteps :
       let trSteps := nGrps 3 * SgTreeHyb.SP_GRP_STEPS_TOP + msS3 + 780
       let trS := fun l => nGrps l * SgTreeHyb.GRP_STEPS_TOP + SgTreeHyb.ACTIVE_DELTA_STEPS_TOP + msS l + 780
-      let bgS := 400_000_000 + fStepH + BG_BL + 5000
+      let bgS := 671_470_000 + fStepH + BG_BL + 5000
       let attSteps := trS 0 + trS 1 + trS 2 + bgS + 4_800_000
       6_700_000 + SIGN_HOST_STEPS trSteps attSteps + 25 ≤ CYCLE_LIMIT)
     (hcyc :
       let trOwn := nGrps 3 * SgTreeHyb.SP_GRP_CYC_TOP + msK3 + 780
       let trK := fun l => SgTreeHyb.TREE_LEAVES_CYC_TOP l + msK l + 780
-      let bgK := 256_950_000 + fOwnH + 5000
+      let bgK := 453_720_000 + fOwnH + 5000
       let attOwn := trK 0 + trK 1 + trK 2 + bgK + 3_303_000
       let attPack := PackP.PACK_HYB_CYC + 100
       SIGN_HOST_CYC trOwn attOwn attPack < CYCLE_LIMIT)

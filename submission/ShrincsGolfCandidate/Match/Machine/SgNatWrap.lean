@@ -1,6 +1,8 @@
 -- PiHiker, modified 2026-12-15. Account for two fewer instructions when reducing a node.
 -- Based on @abhay, Layr-Labs/shrincs.golf PR 925,
 -- 649d9f9df4ce746c269b46f653a196a5ae3f8326 (Apache-2.0).
+-- Modified 2026-12-15 (second follow-up entry): the wrapper lemma of the removed native seed row loop was deleted.
+-- Modified 2026-12-15 (third follow-up entry): the wrapper lemma of the removed native owner climb loop was deleted.
 import ShrincsGolfCandidate.Match.Machine.SgNat
 import ShrincsGolfCandidate.Match.Machine.SgColdLib
 import ShrincsGolfCandidate.Match.Machine.TreeLeafPos
@@ -14,10 +16,10 @@ and cold routines in `emuSignImage`:
 - Universal `natPostGuest` frame & memory helpers;
 - Cold helpers: `hyb_leaf_pos`, `hyb_fold_buf`, `hyb_divmod_128_64`, `hyb_hout_node_c1`,
   `hyb_hout_node_chain`;
-- Pure native hot wrappers: `hyb_mulmod`, `hyb_hout_nodem`, `hyb_seed_d_loop`;
+- Pure native hot wrappers: `hyb_mulmod`, `hyb_hout_nodem`;
 - Oracle native hot wrappers: `hyb_hash_merge_m_buf`, `hyb_hash_merge_m`, `hyb_run_chain`,
   `hyb_run_fold_low`, `hyb_run_fold_high`;
-- Direct-to-`VM_FETCH` `TopRun` wrappers: `top_cf_limbs`, `top_bgs_climb`;
+- Direct-to-`VM_FETCH` `TopRun` wrapper: `top_cf_limbs`;
 - Combinators: `hsrun`, `hsdone`, `hsbind`, `tsrun`, `tsdone`, `tsbind`.
 -/
 
@@ -266,7 +268,7 @@ theorem hyb_mulmod (g : MachineState) (hpc : g.pc = SG_PC_mulmod)
       obtain ⟨r8, r9, r20⟩ := vm_regs_of_ret hret.2.1 (by decide) hs0 hs1 hs4
       have hkp := cbHostKeep_of_ret hret.2.1 (by decide)
       have hvm := memEqOutside_vm_safe hret.2.2 (by simp)
-      refine ⟨h_ret, 50, 74, le_rfl, le_rfl, st, hpc_ret, r8, r9, r20, hkp, hvm, fun ke hke =>
+      refine ⟨h_ret, 47, 71, by decide, by decide, st, hpc_ret, r8, r9, r20, hkp, hvm, fun ke hke =>
         ⟨by simp; omega, rfl, rfl,
           ⟨(natPostGuest_getReg_clob (by decide)).trans hn_r.1,
            (natPostGuest_getReg_clob (by decide)).trans hn_r.2.1,
@@ -319,49 +321,6 @@ private theorem seedRow_len : ∀ n ds, (seedRow n ds).length = n
   | 0, _ => rfl
   | 1, _ => rfl
   | n + 2, ds => by simp only [seedRow, List.length_cons, seedRow_len (n + 1)]
-
-private theorem nodes_safe_lift {s t : MachineState} (hmem : ∀ w : Word, SafeWord w → t.getMem w = s.getMem w) :
-    ∀ {ps : List Node} {a : Nat}, a + 16 * ps.length ≤ VM_LO → SeedD.Nodes s a ps → SeedD.Nodes t a ps
-  | [], _, _, _ => trivial
-  | _ :: ps, a, hhi, ⟨h1, h2⟩ => by
-    simp only [List.length_cons] at hhi
-    have h0 : (SeedD.ptr a).toNat < VM_LO := by
-      rw [SeedD.ptr, bv_ofNat_toNat_of_lt (by unfold VM_LO at hhi; omega)]; omega
-    have h8 : (SeedD.ptr a + 8#64).toNat < VM_LO := by
-      rw [SeedD.ptr, bv_ofNat_add, bv_ofNat_toNat_of_lt (by unfold VM_LO at hhi; omega)]; omega
-    refine ⟨?_, nodes_safe_lift hmem (by omega) h2⟩
-    unfold SeedD.readPair at h1 ⊢
-    rw [hmem _ (Or.inl h0), hmem _ (Or.inl h8)]; exact h1
-
-theorem hyb_seed_d_loop (g : MachineState) (xs : List (BitVec 256))
-    (hpc : g.pc = SG_PC_seed_d + BitVec.ofNat 64 (4 * 41))
-    (hx : xs.length = D_CALLS)
-    (hc : SeedD.Cells g 0x610000 (SeedD.compact xs)) :
-    HybRun g (pure ()) 6415369 (fun u _ c =>
-      c.cycles ≤ 6415351 ∧ c.blocks = 0 ∧ c.calls = 0 ∧
-      SeedD.Nodes u 0x611000 (seedRow 2048 (seedDiffs xs)) ∧
-      Ret g u callerClob [(0x610000, 0x6107e0), (0x611000, 0x619000)]) :=
-  HybRunAt.of_nat_steps (Or.inl rfl) (idx := 3745) (npc := NAT_PC_seed_d_loop) (k := 6415309) (cyc := 6415309)
-    (by rw [hpc]; decide) (by decide) rfl (by decide) fun h0 h_nat hm0 hnpc hx1 hs0 hs1 _ hs4 hregs _ hmem => by
-      have hc_n : SeedD.Cells h_nat 0x610000 (SeedD.compact xs) := by
-        have hlen := SeedD.compact_len xs hx
-        refine hc.frame (by unfold D_CALLS MEMORY_BYTES at *; omega) fun x hlo hhi => ?_
-        exact h_nat_mem_safe hm0 hmem (Or.inl (by unfold VM_LO; omega))
-      obtain ⟨h_ret, st, hpc_r, hreg_p, hnds, hrf⟩ := seedDLoop_emu hnpc hx hc_n
-      have hpc_ret : h_ret.pc = SG_PC_NAT_RET := hpc_r.trans (by rw [hx1]; decide)
-      obtain ⟨r8, r9, r20⟩ := vm_regs_of_ret hreg_p (by decide) hs0 hs1 hs4
-      have hkp := cbHostKeep_of_ret hreg_p (by decide)
-      have hmo : MemEqOutside [(0x610000, 0x6107e0), (0x611000, 0x619000)] h_nat h_ret := fun a ha =>
-        hrf a (ha (0x610000, 0x6107e0) (by simp)) (ha (0x611000, 0x619000) (by simp))
-      have hvm := memEqOutside_vm_safe hmo (by
-        intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl <;> (left; decide))
-      have hnds_g : SeedD.Nodes (natPostGuest g h_ret) 0x611000 (seedRow 2048 (seedDiffs xs)) :=
-        nodes_safe_lift (fun w hw => natPostGuest_getMem_safe hw)
-          (by rw [seedRow_len]; decide) hnds
-      refine ⟨h_ret, 6415309, 6415309, le_rfl, le_rfl, st.toSteps, hpc_ret, r8, r9, r20, hkp, hvm, fun ke hke =>
-        ⟨by simp; omega, rfl, rfl, hnds_g,
-          natPostGuest_ret hm0 hregs hmem (hreg_p.mono (by decide)) hmo⟩⟩
 
 /-! ### Native oracle call wrappers (`hash_merge_m`, `run_chain`, `run_fold`) -/
 
@@ -892,7 +851,7 @@ theorem hyb_run_fold_high (g : MachineState) (hpc : g.pc = SG_PC_run_fold)
 
 end ColdRunFoldPrefix
 
-/-! ### Direct-to-`VM_FETCH` `TopRun` wrappers (`cf_limbs`, `bgs_climb`) -/
+/-! ### Direct-to-`VM_FETCH` `TopRun` wrapper (`cf_limbs`) -/
 
 /-- Native `cf_limbs` (`SG_PC_coefs + 4 * 54` → `SG_PC_coefs + 4 * 65`), updating `[0x4000, 0x4000 + 8*(j+1))`
     and guest registers `x10, x11, x12` (preserving every other guest register!). -/
@@ -984,102 +943,6 @@ theorem top_cf_limbs (n X j : Nat) (hn : n ≤ 52) (hj : j < n) (g : MachineStat
             · left; simp only [VM_LO, SG_VM_REGS, BitVec.toNat_ofNat] at *; omega
             · right; simp only [VM_HI, SG_VM_REGS, BitVec.toNat_ofNat] at *; omega
           exact (hm_eq a ha1 ha2).trans (hm0.memH a hsf)
-        · rfl
-
-/-- Native `bgs_climb` (`SG_PC_bgs_build_owner + 4 * 153` → `SG_PC_bgs_build_owner + 4 * 212`),
-    preserving EVERY guest register and updating only `hashBufRange`, `[0x5c400, 0x5c600)`,
-    and (if `act`) `[slot, slot + 24)`. -/
-theorem top_bgs_climb
-    (pos r ow d e_d edgeOff n_chains : Nat) (act : Bool) (sib : Nat) (rowP : Word) (cur : List Node)
-    (hr : r < 15) (hd : d < 4) (hcap : cap r d ≤ 14) (he : e_d ≤ cap r d) (hnot14 : ¬ (r = 14 ∧ d = 2))
-    (hedge : edgeOff + d ≤ 47) (hn : 1 ≤ n_chains) (hn16 : n_chains ≤ 16) (hsib : sib < n_chains)
-    (hrow8 : rowP.toNat % 8 = 0) (hrowSafe : SafeWord rowP) (hrowOut : 0x5c600 ≤ rowP.toNat) (hrowHi : rowP.toNat + 8 ≤ MEMORY_BYTES)
-    (g : MachineState) (hpc : g.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 153))
-    (hsp_ok : (g.getReg .x2).toNat % 8 = 0 ∧ 0x200000 ≤ (g.getReg .x2).toNat ∧ (g.getReg .x2).toNat + 144 ≤ MEMORY_BYTES)
-    (hsp_safe : SafeWord (g.getReg .x2 + 112#64))
-    (hr_s0  : g.getReg .x8  = BitVec.ofNat 64 r)
-    (hr_s4  : g.getReg .x20 = BitVec.ofNat 64 (bgsWord1 pos 0 ow))
-    (hr_s6  : g.getReg .x22 = BitVec.ofNat 64 n_chains)
-    (hr_s8  : g.getReg .x24 = BitVec.ofNat 64 d)
-    (hr_s9  : g.getReg .x25 = BitVec.ofNat 64 (cap r d))
-    (hr_s10 : g.getReg .x26 = if act then BitVec.ofNat 64 sib else -1#64)
-    (hcur   : ∀ j < n_chains, NodeAt g (BitVec.ofNat 64 (0x5c200 + 32 * j)) (cur.getD j 0))
-    (hdig   : g.getMem (BitVec.ofNat 64 (0x1240 + 8 * d)) = BitVec.ofNat 64 e_d)
-    (hrowP  : g.getMem (g.getReg .x2 + 112#64) = rowP)
-    (hrowB  : (extractByte (g.getMem rowP) 7).zeroExtend 64 = BitVec.ofNat 64 edgeOff) :
-    let slot := 0x2000 + 32 * (edgeOff + d)
-    let wrRng : List (Nat × Nat) :=
-      [(0x1000, 0x1060), (0x5c400, 0x5c600), if act then (slot, slot + 24) else (0x1000, 0x1060)]
-    TopRun g (seqM (fun j => ftsChainSaveM pos r ow d j e_d (cur.getD j 0)) n_chains 0)
-      (31 + (17 + n_chains * (86 + 20 * cap r d))) (fun u as c =>
-        u.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 212) ∧
-        (∀ r' : Reg, u.getReg r' = g.getReg r') ∧
-        as.length = n_chains ∧
-        (∀ j < n_chains, NodeAt u (BitVec.ofNat 64 (0x5c400 + 32 * j)) (as.getD j 0).1) ∧
-        (act → NodeAt u (BitVec.ofNat 64 slot) (as.getD sib 0).2) ∧
-        MemEqOutside wrRng g u ∧
-        c.cycles ≤ 48 + (if act then 43 else 0) + n_chains * (43 + (22 + ORACLE_QUERY_RISCV_CYCLES) * cap r d) ∧
-        c.blocks = n_chains * cap r d ∧ c.calls = n_chains * cap r d) :=
-  TopRun.of_nat_fetch (idx := 1852) (npc := NAT_PC_bgs_climb)
-    (by rw [hpc]; decide) (by decide) rfl (by decide)
-    fun h0 h_nat hm0 hnpc _ hs0 hs1 hs2 hs4 hregs hmem => by
-      have hsp_eq : h_nat.getReg .x2 = g.getReg .x2 := hregs .x2 (by decide)
-      have hcur_n : ∀ j < n_chains, NodeAt h_nat (BitVec.ofNat 64 (0x5c200 + 32 * j)) (cur.getD j 0) := fun j hj =>
-        nodeAt_safe_lift (fun w hw => h_nat_mem_safe hm0 hmem hw) (by rw [bv_ofNat_toNat_of_lt (by omega)]; unfold VM_LO; omega) (hcur j hj)
-      have hdig_n : h_nat.getMem (BitVec.ofNat 64 (0x1240 + 8 * d)) = BitVec.ofNat 64 e_d :=
-        (h_nat_mem_safe hm0 hmem (Or.inl (by rw [bv_ofNat_toNat_of_lt (by omega)]; unfold VM_LO; omega))).trans hdig
-      have hrowP_n : h_nat.getMem (h_nat.getReg .x2 + 112#64) = rowP := by
-        rw [hsp_eq]; exact (h_nat_mem_safe hm0 hmem hsp_safe).trans hrowP
-      have hrowB_n : (extractByte (h_nat.getMem rowP) 7).zeroExtend 64 = BitVec.ofNat 64 edgeOff := by
-        rw [h_nat_mem_safe hm0 hmem hrowSafe]; exact hrowB
-      have hrun := bgsClimb_emu pos r ow d e_d edgeOff n_chains act sib rowP cur
-        hr hd hcap he hnot14 hedge hn hn16 hsib hrow8 hrowOut hrowHi h_nat hnpc hs1
-        (by rw [hsp_eq]; exact hsp_ok)
-        ((hmem _).trans ((hm0.regsH .x8).trans hr_s0))
-        ((hmem _).trans ((hm0.regsH .x20).trans hr_s4))
-        ((hmem _).trans ((hm0.regsH .x22).trans hr_s6))
-        ((hmem _).trans ((hm0.regsH .x24).trans hr_s8))
-        ((hmem _).trans ((hm0.regsH .x25).trans hr_s9))
-        ((hmem _).trans ((hm0.regsH .x26).trans hr_s10))
-        hcur_n hdig_n hrowP_n hrowB_n
-      refine hrun.conseq le_rfl fun h_ret as c ⟨hrpc, hr8, hr9, hr18, hr20, hlen, harr, hsl, hmo, _, hcc, hcb, hca⟩ _ => ?_
-      let g' : MachineState :=
-        { pc := SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 212)
-          regs := g.regs
-          mem := fun a => if SafeWord a then h_ret.getMem a else g.getMem a }
-      have hvm : ∀ a : Word, ¬SafeWord a → h_ret.getMem a = h0.getMem a := fun a hns =>
-        (memEqOutside_vm_safe hmo (by
-          intro rng hrng; simp only [List.mem_cons, List.not_mem_nil, or_false] at hrng
-          rcases hrng with rfl | rfl | rfl
-          · left; unfold VM_LO; decide
-          · left; unfold VM_LO; decide
-          · split_ifs <;> (left; unfold VM_LO; omega)) a hns).trans (hmem a)
-      have hm' : SgHostMatches h_ret g' := {
-        pcH := hrpc
-        s0H := hr8.trans hs0
-        s1H := hr9
-        s2H := hr18.trans (by rw [hs2, hpc]; dsimp only [g']; decide)
-        s4H := hr20.trans hs4
-        uopsH := fun i u hi hu =>
-          (hvm _ (by unfold SafeWord VM_LO VM_HI; rw [bv_ofNat_add, bv_ofNat_toNat_of_lt (by omega)]; omega)).trans
-            (hm0.uopsH i u hi hu)
-        regsH := fun r' =>
-          (hvm _ (by unfold SafeWord VM_LO VM_HI; have : 0xfd87a8 ≤ (SG_VM_REGS + BitVec.ofNat 64 (8 * sgSlot r')).toNat ∧
-                       (SG_VM_REGS + BitVec.ofNat 64 (8 * sgSlot r')).toNat < 0xfd8900 := by cases r' <;> decide
-                     omega)).trans (hm0.regsH r')
-        memH := fun a ha => by show h_ret.getMem a = if SafeWord a then h_ret.getMem a else g.getMem a; rw [if_pos ha]
-        cbZeroH := (hvm SG_CB_REGS (by decide)).trans hm0.cbZeroH }
-      refine ⟨g', hm', fun ke hke => ⟨rfl, fun _ => rfl, hlen, ?_, ?_, ?_, by simp [ExecCost.add]; omega, by simp [ExecCost.add, hcb], by simp [ExecCost.add, hca]⟩⟩
-      · intro j hj
-        exact nodeAt_safe_lift (fun w hw => by show (if SafeWord w then h_ret.getMem w else g.getMem w) = h_ret.getMem w; rw [if_pos hw])
-          (by rw [bv_ofNat_toNat_of_lt (by omega)]; unfold VM_LO; omega) (harr j hj)
-      · intro hact
-        exact nodeAt_safe_lift (fun w hw => by show (if SafeWord w then h_ret.getMem w else g.getMem w) = h_ret.getMem w; rw [if_pos hw])
-          (by rw [bv_ofNat_toNat_of_lt (by omega)]; unfold VM_LO; omega) (hsl hact)
-      · intro a ha
-        show (if SafeWord a then h_ret.getMem a else g.getMem a) = g.getMem a
-        split_ifs with hsf
-        · exact (hmo a ha).trans ((hmem a).trans (hm0.memH a hsf))
         · rfl
 
 /-! ### Concise combinators for hybrid cold + hot proofs -/

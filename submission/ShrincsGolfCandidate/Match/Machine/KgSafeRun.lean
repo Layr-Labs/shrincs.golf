@@ -1,6 +1,8 @@
 -- PiHiker, modified 2026-12-15. Updated the keygen image size in comments.
 -- Based on @abhay, Layr-Labs/shrincs.golf PR 925,
 -- 649d9f9df4ce746c269b46f653a196a5ae3f8326 (Apache-2.0).
+-- This version of the file is rayonx's (Layr-Labs/shrincs.golf PR 942, submission af0327b7). Included 2026-12-15;
+-- only the image size in one comment was corrected.
 import ShrincsGolfCandidate.Match.Machine.KgVmBoot
 import ShrincsGolfCandidate.Match.Machine.SrAll
 import ShrincsGolfCandidate.Match.Machine.SrBatchAll
@@ -19,7 +21,7 @@ import ShrincsGolfCandidate.Match.Machine.TreeAllAt
    and proves the generic emulation lifting theorem `execute_emulate_eval` from `KgVmExec`.
 2. Proves `Sr.SrAt kgGuestImage KG_PC_ms_search` so all pre-built `Sr*` search theorems apply verbatim.
 3. Proves functional correctness (`SimRun`) and `LivePC` + memory safety (`PSteps` / `SafeExec`) for
-   the compact guest keygen image (`kgGuestImage`), then lifts to `emuKeygenImage` (`2,984 B`).
+   the compact guest keygen image (`kgGuestImage`), then lifts to `emuKeygenImage` (`2,956 B`).
 -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.KgSafe
@@ -234,7 +236,7 @@ theorem execute_emulate_eval (ans : Hash) :
             obtain ⟨h', stpost, hm'⟩ := emu_hash_post a hm hpe hs0 hs1 hs2 hs4 h12e h28e hmeme hv hsafe_h
             have hp_f : (hostFuel - ke - 1 - 3) + 3 = hostFuel - ke - 1 := by omega
             have hpost_exec : Riscv.execute emuKeygenImage (hostFuel - ke - 1) (writeHash he a) =
-                (fun r => r.charge 3 0) <$> Riscv.execute emuKeygenImage (hostFuel - ke - 1 - 3) h' := by
+                (fun r => r.charge 6 0) <$> Riscv.execute emuKeygenImage (hostFuel - ke - 1 - 3) h' := by
               have h1 := stpost.execute (hostFuel - ke - 1 - 3); rwa [hp_f] at h1
             have hok' : (evalWithAnswerFn ans (Riscv.execute kgGuestImage fuel (writeHash g a))).exit = .success := by
               rw [hgb, eval_query_bind, evalWithAnswerFn_map] at hok

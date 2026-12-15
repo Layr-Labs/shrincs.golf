@@ -1,3 +1,4 @@
+-- Modified 2026-12-15 (second follow-up entry): the row loop of the seed routine is proved as interpreted guest code; step bounds raised accordingly.
 import ShrincsGolfCandidate.Match.Machine.TreeLeafField
 import ShrincsGolfCandidate.Match.Machine.SgHelpers
 import ShrincsGolfCandidate.Match.Machine.FtsOwner1
@@ -2515,7 +2516,7 @@ theorem restoreCount_cold (img : RowImage) {U : Nat} (hr : r < 14) (lo : 1 ≤ r
     rw [smGroups, if_neg h, if_pos (by omega)] at x21
     exact x21.trans (by simp [nOwners, h, show r ≠ 0 by omega])
 
-/-! ### Hybrid `seed_d` (`dStart_cold` + `dTurn_hyb` + `compact_cold` + native `hyb_seed_d_loop`) -/
+/-! ### Hybrid `seed_d` (`dStart_cold` + `dTurn_hyb` + `compact_cold` + interpreted row loop `row_step_cold`) -/
 
 section SeedSetupHyb
 
@@ -2814,9 +2815,205 @@ private theorem compact_cold {s : MachineState} {xs : List (BitVec 256)}
   have st := st0.trans z filterChanges
   refine ⟨v, _, by rw [hn]; omega, st.run, st.pc, st.regs, c, fun x g => (f x g).trans (um x)⟩
 
+/-! Interpreted row loop (guest slots 3745..3782): cold twins of `SeedD.add_step` .. `SeedD.row_step`.
+The loop runs as ordinary interpreted guest code, so every access is checked against the safe region. -/
+
+private theorem add_step_cold (s : MachineState) (hp : s.pc = ad SG_PC_seed_d 56) :
+    ∃ t, CStp 17 73 [.x5, .x6, .x7, .x28, .x29, .x30] s t ∧
+      (t.getReg .x7, t.getReg .x29) = SeedD.add (s.getReg .x14, s.getReg .x15) (s.getReg .x16, s.getReg .x17) ∧
+      ∀ a, t.getMem a = s.getMem a := by
+  refine ⟨_, ⟨symRun_cold_reloc SeedD.dAdd rfl (CodeAt.sub codeAt_SG_seed_d 56 17 (by decide)) s hp trivial,
+    ?_, SymState.regsPreserved rfl s _⟩, ?_, SymState.memEq_of_nil rfl s _⟩
+  · rw [SymState.toState_pc]; dsimp only [SeedD.dAdd.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
+  · rw [← SeedD.rawAdd_eq]
+    rfl
+
+private theorem read_step_cold (s : MachineState) (hp : s.pc = ad SG_PC_seed_d 52)
+    (h0 : safeAccessValid (s.getReg .x10) 8 = true) (h8 : safeAccessValid (s.getReg .x10 + 8#64) 8 = true)
+    (h16 : safeAccessValid (s.getReg .x10 + 16#64) 8 = true) (h24 : safeAccessValid (s.getReg .x10 + 24#64) 8 = true) :
+    ∃ t, CStp 4 56 [.x14, .x15, .x16, .x17] s t ∧
+      (t.getReg .x14, t.getReg .x15) = readPair s (s.getReg .x10) ∧
+      (t.getReg .x16, t.getReg .x17) = readPair s (s.getReg .x10 + 16#64) ∧
+      ∀ a, t.getMem a = s.getMem a := by
+  refine ⟨_, ⟨symRun_cold_reloc SeedD.dRead rfl (CodeAt.sub codeAt_SG_seed_d 52 4 (by decide)) s hp (by
+    simp only [Result.obligsSafe, SeedD.dRead.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, BitVec.add_zero]
+    exact ⟨h24, h16, h8, h0⟩), ?_, SymState.regsPreserved rfl s _⟩, ?_, ?_, SymState.memEq_of_nil rfl s _⟩
+  · rw [SymState.toState_pc]; dsimp only [SeedD.dRead.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
+  · rfl
+  · unfold readPair
+    rw [BitVec.add_assoc]
+    rfl
+
+private theorem store_step_cold (s : MachineState) (hp : s.pc = ad SG_PC_seed_d 73)
+    (h0 : safeAccessValid (s.getReg .x10) 8 = true) (h8 : safeAccessValid (s.getReg .x10 + 8#64) 8 = true) :
+    ∃ t, CStp 4 (if s.getReg .x10 + 16#64 = s.getReg .x11 then 77 else 52) [.x10] s t ∧
+      t.getReg .x10 = s.getReg .x10 + 16#64 ∧ storePair s t (s.getReg .x10) (s.getReg .x7, s.getReg .x29) := by
+  refine ⟨_, ⟨symRun_cold_reloc SeedD.dStore rfl (CodeAt.sub codeAt_SG_seed_d 73 4 (by decide)) s hp (by
+    simp only [Result.obligsSafe, SeedD.dStore.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, BitVec.add_zero]
+    exact ⟨h8, h0⟩), ?_, SymState.regsPreserved rfl s _⟩, rfl, fun a => by
+      simp only [SymState.toState_getMem, SeedD.dStore.res, memEval, Addr.eval, E.eval, BitVec.add_zero]⟩
+  rw [SymState.toState_pc]; dsimp only [SeedD.dStore.res, E.eval]
+  exact pcF (by simp [CmpOp.eval, BinOp.eval]) rfl rfl
+
+private theorem pair_step_cold (s : MachineState) (hp : s.pc = ad SG_PC_seed_d 52)
+    (h0 : safeAccessValid (s.getReg .x10) 8 = true) (h8 : safeAccessValid (s.getReg .x10 + 8#64) 8 = true)
+    (h16 : safeAccessValid (s.getReg .x10 + 16#64) 8 = true) (h24 : safeAccessValid (s.getReg .x10 + 24#64) 8 = true) :
+    ∃ t, CStp 25 (if s.getReg .x10 + 16#64 = s.getReg .x11 then 77 else 52) SeedD.changes s t ∧
+      t.getReg .x10 = s.getReg .x10 + 16#64 ∧ storePair s t (s.getReg .x10)
+        (SeedD.add (readPair s (s.getReg .x10)) (readPair s (s.getReg .x10 + 16#64))) := by
+  obtain ⟨u, h, p, q, m⟩ := read_step_cold s hp h0 h8 h16 h24
+  obtain ⟨v, k, r, n⟩ := add_step_cold u h.pc
+  have x := (k.keep .x10).trans (h.keep .x10)
+  have y := (k.keep .x11).trans (h.keep .x11)
+  obtain ⟨t, l, j, z⟩ := store_step_cold v k.pc (by rwa [x]) (by rwa [x])
+  rw [p, q] at r
+  rw [x, y] at l
+  rw [x] at j
+  rw [x, r] at z
+  exact ⟨t, (h.trans k SeedD.changes).trans l SeedD.changes, j, fun a => by rw [z, n, m]⟩
+
+private theorem update_step_cold {s : MachineState} {a : Nat} {p q : Pair} {ps : List Pair}
+    (hp : s.pc = ad SG_PC_seed_d 52) (hx : s.getReg .x10 = ptr a)
+    (hy : s.getReg .x11 = ptr (a + 16 * (ps.length + 1)))
+    (ha : a % 8 = 0) (hl : a + 16 * (ps.length + 2) ≤ 0xfd0000)
+    (hc : Cells s a (p :: q :: ps)) :
+    ∃ t, CStp (25 * (ps.length + 1)) 77 SeedD.changes s t ∧
+      Cells t a (SeedD.update (p :: q :: ps)) ∧ Outside s t a (a + 16 * (ps.length + 1)) := by
+  induction ps generalizing s a p q <;> (
+    obtain ⟨u, h, k, w⟩ := pair_step_cold s hp
+      (by rw [hx]; exact sd_sav ha (by omega))
+      (by rw [hx, ad8]; exact sd_sav (by omega) (by omega))
+      (by rw [hx, ad8]; exact sd_sav (by omega) (by omega))
+      (by rw [hx, ad8]; exact sd_sav (by omega) (by omega))
+    rw [Cells] at hc
+    rw [hx, ad8, hy] at h
+    rw [hx, ad8] at k
+    rw [hx, ad8, hc.1, (show readPair s (ptr (a + 16)) = q from (Cells.eq_2 .. ▸ hc.2).1)] at w
+    obtain ⟨r, o⟩ := w.out (by unfold MEMORY_BYTES; omega)
+    have tail := hc.2.frame (t := u) (by rw [List.length_cons]; unfold MEMORY_BYTES; omega)
+      (fun x l _ => o x (Or.inr l))
+    rw [SeedD.update])
+  case nil =>
+    simp only [List.length_nil, if_true] at h
+    exact ⟨u, h, ⟨r, tail⟩, o⟩
+  case cons b ps ih =>
+    rw [List.length_cons] at hl hy h ⊢
+    have ne := ne' (x := a + 16) (y := a + 16 * (ps.length + 1 + 1))
+      (by unfold MEMORY_BYTES; omega) (by unfold MEMORY_BYTES; omega) (by omega)
+    rw [if_neg ne] at h
+    obtain ⟨t, j, c, f⟩ := ih h.pc k ((h.keep .x11).trans (hy.trans (congrArg ptr (by omega))))
+      (by omega) (by omega) tail
+    have step := h.trans j SeedD.changes
+    rw [show 25 + 25 * (ps.length + 1) = 25 * (ps.length + 1 + 1) by omega] at step
+    refine ⟨t, step, ⟨?_, c⟩, fun x l => (f x (by omega)).trans (o x (by omega))⟩
+    have e0 : (ptr a).toNat = a := Sr.tn (by unfold MEMORY_BYTES; omega)
+    have e8 : (ptr a + 8#64).toNat = a + 8 := by rw [ad8]; exact Sr.tn (by unfold MEMORY_BYTES; omega)
+    unfold readPair
+    rw [f (ptr a) (by omega), f (ptr a + 8#64) (by omega)]
+    exact r
+
+private theorem emit_step_cold (s : MachineState) (hp : s.pc = ad SG_PC_seed_d 45)
+    (h0 : safeAccessValid (s.getReg .x12) 8 = true) (h8 : safeAccessValid (s.getReg .x12 + 8#64) 8 = true) :
+    ∃ t, CStp 7 (if s.getReg .x12 + 16#64 = s.getReg .x13 then 78 else 52)
+      [.x10, .x12, .x14, .x15] s t ∧ t.getReg .x10 = 0x610000#64 ∧
+      t.getReg .x12 = s.getReg .x12 + 16#64 ∧ storePair s t (s.getReg .x12) (readPair s 0x610000#64) := by
+  refine ⟨_, ⟨symRun_cold_reloc SeedD.dEmit rfl (CodeAt.sub codeAt_SG_seed_d 45 7 (by decide)) s hp (by
+    simp only [Result.obligsSafe, SeedD.dEmit.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, BitVec.add_zero]
+    exact ⟨h8, h0⟩), ?_, SymState.regsPreserved rfl s _⟩, rfl, rfl, fun a => by
+      simp only [SymState.toState_getMem, SeedD.dEmit.res, memEval, Addr.eval, E.eval, BitVec.add_zero, readPair]
+      rfl⟩
+  rw [SymState.toState_pc]; dsimp only [SeedD.dEmit.res, E.eval]
+  exact pcT (by simp [CmpOp.eval, BinOp.eval]) rfl rfl
+
+private theorem back_step_cold (s : MachineState) (hp : s.pc = ad SG_PC_seed_d 77) :
+    ∃ t, CStp 1 45 [] s t ∧ ∀ x, t.getMem x = s.getMem x := by
+  refine ⟨_, ⟨symRun_cold_reloc SeedD.dBack rfl (CodeAt.sub codeAt_SG_seed_d 77 1 (by decide)) s hp trivial,
+    ?_, SymState.regsPreserved rfl s _⟩, SymState.memEq_of_nil rfl s _⟩
+  rw [SymState.toState_pc]; dsimp only [SeedD.dBack.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
+
+private theorem emit_loop_cold {s : MachineState} {a n : Nat} {ps : List Pair}
+    (hp : s.pc = ad SG_PC_seed_d 45) (hx : s.getReg .x11 = 0x6107d0#64)
+    (hy : s.getReg .x12 = ptr a) (hz : s.getReg .x13 = ptr (a + 16 * (n + 1)))
+    (ha : a % 8 = 0) (lo : 0x611000 ≤ a) (hi : a + 16 * (n + 1) ≤ 0xfd0000)
+    (len : ps.length = 126) (hc : Cells s 0x610000 ps) :
+    ∃ t, CStp (7 + 3133 * n) 78 SeedD.rowChanges s t ∧
+      Nodes t a (SeedD.outputs (n + 1) ps) ∧ SeedD.RowFrame s t a (a + 16 * (n + 1)) := by
+  induction n generalizing s a ps <;> (
+    obtain ⟨p, q, l, rfl⟩ : ∃ p q l, ps = p :: q :: l := by
+      cases ps with
+      | nil => simp at len
+      | cons p ps =>
+        cases ps with
+        | nil => simp at len
+        | cons q l => exact ⟨p, q, l, rfl⟩
+    obtain ⟨u, h, i, j, m⟩ := emit_step_cold s hp (by rw [hy]; exact sd_sav ha (by omega))
+      (by rw [hy, ad8]; exact sd_sav (by omega) (by omega))
+    rw [hy, hz, ad8] at h
+    rw [hy, ad8] at j
+    rw [Cells] at hc
+    rw [hy, hc.1] at m
+    obtain ⟨r, o⟩ := m.out (by unfold MEMORY_BYTES; omega)
+    rw [SeedD.outputs])
+  case zero =>
+    simp only [if_true] at h
+    exact ⟨u, ⟨h.run, h.pc, h.regs.mono (by decide)⟩,
+      ⟨by rw [r]; rfl, trivial⟩, fun x _ g => o x g⟩
+  case succ n ih =>
+    have ne := ne' (x := a + 16) (y := a + 16 * (n + 1 + 1))
+      (by unfold MEMORY_BYTES; omega) (by unfold MEMORY_BYTES; omega) (by omega)
+    rw [if_neg ne] at h
+    have H : Cells u 0x610000 (p :: q :: l) :=
+      Cells.frame (s := s) ⟨hc.1, hc.2⟩ (by rw [len]; decide)
+        (fun x _ b => o x (Or.inl (by rw [len] at b; omega)))
+    have ll : l.length = 124 := by simp only [List.length_cons] at len; omega
+    obtain ⟨v, k, c, f⟩ := update_step_cold h.pc i (by rw [h.keep .x11, hx, ll]) (by decide)
+      (by rw [ll]; decide) H
+    rw [ll] at k f
+    obtain ⟨w, z, mm⟩ := back_step_cold v k.pc
+    have len' := (SeedD.update_length _).trans len
+    obtain ⟨t, tj, tc, tf⟩ := ih z.pc (by rw [z.keep .x11, k.keep .x11, h.keep .x11, hx])
+      (by rw [z.keep .x12, k.keep .x12, j]) (by
+        rw [z.keep .x13, k.keep .x13, h.keep .x13, hz, show a + 16 * (n + 1 + 1) = a + 16 + 16 * (n + 1) by omega])
+      (by omega) (by omega) (by omega) len' (c.frame (by rw [len']; decide) (fun x _ _ => mm x))
+    have step := ((h.trans k SeedD.rowChanges).trans z SeedD.rowChanges).trans tj SeedD.rowChanges
+    rw [show 7 + 25 * (124 + 1) + 1 + (7 + 3133 * n) = 7 + 3133 * (n + 1) by omega] at step
+    refine ⟨t, step, ⟨?_, tc⟩, fun x g b => (tf x g (by omega)).trans
+      ((mm x).trans ((f x (by omega)).trans (o x (by omega))))⟩
+    have e0 : (ptr a).toNat = a := Sr.tn (by unfold MEMORY_BYTES; omega)
+    have e8 : (ptr a + 8#64).toNat = a + 8 := by rw [ad8]; exact Sr.tn (by unfold MEMORY_BYTES; omega)
+    have e : readPair t (ptr a) = p := by
+      unfold readPair
+      rw [tf (ptr a) (by omega) (by omega), tf (ptr a + 8#64) (by omega) (by omega),
+        mm, mm, f (ptr a) (by omega), f (ptr a + 8#64) (by omega)]
+      exact r
+    rw [e]
+    rfl
+
+private theorem init_step_cold (s : MachineState) (hp : s.pc = ad SG_PC_seed_d 41) :
+    ∃ t, CStp 4 45 [.x11, .x12, .x13] s t ∧
+      t.getReg .x11 = 0x6107d0#64 ∧ t.getReg .x12 = 0x611000#64 ∧ t.getReg .x13 = 0x619000#64 ∧
+      ∀ a, t.getMem a = s.getMem a := by
+  refine ⟨_, ⟨symRun_cold_reloc SeedD.dInit rfl (CodeAt.sub codeAt_SG_seed_d 41 4 (by decide)) s hp trivial,
+    ?_, SymState.regsPreserved rfl s _⟩, rfl, rfl, rfl, SymState.memEq_of_nil rfl s _⟩
+  rw [SymState.toState_pc]; dsimp only [SeedD.dInit.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
+
+/-- Starting with the compacted answers, emit all 2048 nodes as interpreted guest code, stopping before `ret`
+    (`4 + 7 + 3133 * 2047 = 6,413,262` guest instructions). -/
+private theorem row_step_cold {s : MachineState} {xs : List (BitVec 256)}
+    (hp : s.pc = ad SG_PC_seed_d 41) (hx : xs.length = D_CALLS)
+    (hc : Cells s 0x610000 (compact xs)) :
+    ∃ t, CStp (4 + 7 + 3133 * 2047) 78 allChanges s t ∧
+      Nodes t 0x611000 (seedRow 2048 (seedDiffs xs)) ∧ SeedD.RowFrame s t 0x611000 0x619000 := by
+  obtain ⟨u, h, i, j, k, m⟩ := init_step_cold s hp
+  have len := SeedD.compact_len xs hx
+  obtain ⟨t, z, c, f⟩ := emit_loop_cold (a := 0x611000) (n := 2047) h.pc i j k (by decide) (by decide)
+    (by decide) len (hc.frame (by rw [len]; decide) (fun x _ _ => m x))
+  rw [SeedD.seeds] at c
+  exact ⟨t, h.trans z allChanges, c, fun x l b => (f x l b).trans (m x)⟩
+
 theorem seedRun_hyb {seed : BitVec 128} {pos : Nat} (hp : pos < 2 ^ 40) (pc : s.pc = SG_PC_seed_d) (x10 : s.getReg .x10 = W pos)
     (sk : SkSeedInMem s seed) (ra : s.getReg .x1 = 0x4b50#64) :
-    TRun s (ftsSeedsM seed pos) 6500000 D_CALLS fun t seeds =>
+    TRun s (ftsSeedsM seed pos) 134730000 D_CALLS fun t seeds =>
       t.pc = 0x4b50#64 ∧ SeedsAt t seeds ∧ Fr callerClob seedR s t := by
   obtain ⟨u, st, g, f⟩ := dStart_cold pc x10 sk
   have lp := TRun.seq (n := D_CALLS) (s := u) (f := fun i => hQuery (wireBgsPrf pos 14 0 i seed))
@@ -2824,37 +3021,38 @@ theorem seedRun_hyb {seed : BitVec 128} {pos : Nat} (hp : pos < 2 ^ 40) (pc : s.
   let post := fun (t : MachineState) (seeds : List Node) =>
       t.pc = 0x4b50#64 ∧ SeedsAt t seeds ∧ Fr callerClob seedR s t
   unfold ftsSeedsM
-  refine TRun.mono (P := post) (K := 378 + (D_CALLS * 108 + (39753 + 6415369))) (B := D_CALLS * 1 + 0)
-    (TRun.steps (c := 378) st (by decide) (by decide) (K := D_CALLS * 108 + (39753 + 6415369))
-      (TRun.bind lp (K' := 39753 + 6415369) (B' := 0) ?_))
+  refine TRun.mono (P := post) (K := 378 + (D_CALLS * 108 + (39753 + (134678523 + 0)))) (B := D_CALLS * 1 + 0)
+    (TRun.steps (c := 378) st (by decide) (by decide) (K := D_CALLS * 108 + (39753 + (134678523 + 0)))
+      (TRun.bind lp (K' := 39753 + (134678523 + 0)) (B' := 0) ?_))
     (by decide) (by decide) (fun _ _ h => h)
   rintro v xs ⟨hl, inv⟩
   obtain ⟨w, k, hk, sw, pw, rw', cw, ow⟩ := compact_cold inv.state.pc inv.state.x13 hl inv.cells
-  have hnat : TRun w (pure (seedRow 2048 (seedDiffs xs))) 6415369 0 post := by
-    unfold TRun
-    have hr := (TopRun.of_hybRun (hyb_seed_d_loop w xs pw hl cw)).map (fun _ => seedRow 2048 (seedDiffs xs))
-    rw [show (fun _ => seedRow 2048 (seedDiffs xs)) <$> (pure () : OracleComp HashSpec Unit) = pure (seedRow 2048 (seedDiffs xs)) from rfl] at hr
-    refine hr.conseq le_rfl ?_
-    rintro t _ c ⟨_, ⟨hcy, hbl, _, hnds, hret⟩, rfl⟩ _
-    have hfr_sw : Fr callerClob seedR s w :=
-      (inv.frame.weaken (by decide) (FtsOwn.Sub.refl _)).trans ⟨rw'.mono (by decide), fun x hx => ow x (by
-        have := hx (0x610000, 0x620000) (by simp [seedR]); omega)⟩
-    have hfr_wt : Fr callerClob seedR w t :=
-      ⟨hret.2.1, fun x hx => hret.2.2 x (by
-        intro rng hrng; simp only [List.mem_cons, List.not_mem_nil, or_false] at hrng
-        have := hx (0x610000, 0x620000) (by simp [seedR])
-        rcases hrng with rfl | rfl <;> omega)⟩
-    refine ⟨⟨by rw [hret.1, rw' .x1 (by decide), inv.frame.1 .x1 (by decide), ra]; rfl,
-      fun j hj => dNodes hnds (by rw [rowLen]; exact hj), hfr_sw.trans hfr_wt⟩,
-      by rw [hbl]; omega, by omega⟩
-  exact TRun.steps (c := 39753) sw (by omega) (by omega) hnat
+  obtain ⟨t, rt, hnds, hrf⟩ := row_step_cold pw hl cw
+  have hret := PSteps.of_ret (P := ColdPC) (codeAt_sgGuest_of_sign codeAt_SG_seed_d) 78 rfl t rt.pc
+    (by rw [rt.pc]; unfold ColdPC; decide)
+  have hnds' : Nodes (t.setPC (t.getReg .x1 &&& ~~~1#64)) 0x611000 (seedRow 2048 (seedDiffs xs)) := hnds
+  have hfr_sw : Fr callerClob seedR s w :=
+    (inv.frame.weaken (by decide) (FtsOwn.Sub.refl _)).trans ⟨rw'.mono (by decide), fun x hx => ow x (by
+      have := hx (0x610000, 0x620000) (by simp [seedR]); omega)⟩
+  refine TRun.steps (c := 39753) sw (by omega) (by omega)
+    (TRun.steps (c := 134678523) (rt.run.trans hret) (by decide) (by decide)
+      (TRun.ret (P := post) (a := seedRow 2048 (seedDiffs xs)) ⟨?_, ?_, hfr_sw.trans ⟨?_, ?_⟩⟩))
+  · show t.getReg .x1 &&& ~~~1#64 = 0x4b50#64
+    rw [rt.keep .x1, rw' .x1 (by decide), inv.frame.1 .x1 (by decide), ra]; rfl
+  · intro j hj
+    exact dNodes hnds' (by rw [rowLen]; exact hj)
+  · intro r hr
+    exact MachineState.getReg_setPC.trans (rt.regs.mono (by decide) r hr)
+  · intro x hx
+    have := hx (0x610000, 0x620000) (by simp [seedR])
+    exact hrf x (by omega) (by omega)
 
 end SeedSetupHyb
 
 /-! ### Hybrid `prepare_hyb` with tight non-oracle cycle bounds `rowKHyb` -/
 
 def rowKHyb (r : Nat) : Nat :=
-  if r = 14 then 6500200
+  if r = 14 then 134730200
   else if r = 1 then 19536500
   else if r = 2 ∨ r = 6 ∨ r = 10 then 8074500
   else if r = 3 ∨ r = 7 ∨ r = 11 then 8932000
@@ -2927,9 +3125,9 @@ theorem prepare_hyb (img : RowImage) {s : MachineState} {seed : BitVec 128} {gd 
     have wsk : SkSeedInMem w seed := ⟨(fv.2 _ (by simp)).trans sk.1, (fv.2 _ (by simp)).trans sk.2⟩
     have run := seedRun_hyb hp (s := w) rfl w10 wsk rfl
     simp only [prepareM, if_pos rfl, ftsMergeRowM, show smGroups gd.pos.U 14 = 0 from rfl, seqM, pure_bind]
-    refine TRun.mono (K := 21 * (k + 3) + (6500000 + 21)) (B := D_CALLS + 0)
-      (TRun.steps (c := 21 * (k + 3)) (sv.trans sw) le_rfl (by omega) (K := 6500000 + 21) (TRun.bind run (K' := 21) (B' := 0) ?_))
-      (by change 21 * (k + 3) + (6500000 + 21) ≤ 6500200; omega) le_rfl (fun _ _ h => h)
+    refine TRun.mono (K := 21 * (k + 3) + (134730000 + 21)) (B := D_CALLS + 0)
+      (TRun.steps (c := 21 * (k + 3)) (sv.trans sw) le_rfl (by omega) (K := 134730000 + 21) (TRun.bind run (K' := 21) (B' := 0) ?_))
+      (by change 21 * (k + 3) + (134730000 + 21) ≤ 134730200; omega) le_rfl (fun _ _ h => h)
     rintro z seeds ⟨pz, sz, fz⟩
     have st := rblkC img 13 1 seedRet rfl (by decide) z pz trivial
     have cz := cw.trans (fz.weaken (by decide) (by

@@ -1,3 +1,5 @@
+-- Modified from Yukon 51500e80 for the memory-limited Lean build.
+import Mathlib.Logic.Equiv.Fin.Basic
 import ShrincsGolfCandidate.Match.SearchNode
 
 /-! Exact law of the number of equal pairs of two uniform lists over `2 ^ b` residues: the generating function

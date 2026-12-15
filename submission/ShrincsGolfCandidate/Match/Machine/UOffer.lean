@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.Match.Machine.SrTopBlk
 import ShrincsGolfCandidate.Match.Machine.LeafMathSpecs
 import ShrincsGolfCandidate.Match.SearchUP
+import ShrincsGolfCandidate.Match.Machine.HybridSafe
 
 /-!
 # Offers of trees 0 to 2 and F (`u1_offers`, `u_offer`, `u_word`, `u_hit`)
@@ -113,6 +114,7 @@ open ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Scheme (hQuery)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.S2769.Machine.SgVm ShrincsGolfCandidate.S2769.Machine.HybridSafe
 open ShrincsGolfCandidate.S2769.Machine ShrincsGolfCandidate.S2769.Machine.Sr.Z
 
 set_option maxRecDepth 8000
@@ -147,6 +149,8 @@ structure UFix (U : Up) (s : MachineState) : Prop where
   m : ub s 104 = BitVec.ofNat 64 U.m
   mt : MetaAt s (BitVec.ofNat 64 U.m) U.y
   dp : DpInMem s (dpA U.y) (htW U.y) (htV U.y)
+  uops : UopsAt s
+  cb0 : s.getMem SG_CB_REGS = 0#64
 
 /-- Constants of the offers, set by `u_const`. `pt`: place of the partner's value, `UB + 16` or `UB + 32`. -/
 structure OC (U : Up) (pt : Nat) (s : MachineState) : Prop where
@@ -170,32 +174,75 @@ def fixA (pt : Nat) : Nat := if pt = UB + 32 then UB + 16 else UB + 32
 
 /-- Registers of an offer. Kept: s0, s2 to s9, s11 and sp, gp, tp; also s1 and s7 (same values again). -/
 def offClob : List Reg := [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x26, .x28, .x29, .x30, .x31]
-/-- Memory of an offer: partner's value, answer, refused words left, digits, frame word 136, stack of `unrank_wots`. -/
-def offR (F pt : Nat) : List (Nat × Nat) := [(pt, pt + 16), (UB + 64, UB + 96), (UB + 120, UB + 128), (0x1260, 0x1310), (F - 48, F), (F + 136, F + 144)]
+/-- Memory of an offer: partner's value, answer, refused words left, digits, frame word 136, stack of `unrank_wots`, callback regs. -/
+def offR (F pt : Nat) : List (Nat × Nat) := [(pt, pt + 16), (UB + 64, UB + 96), (UB + 120, UB + 128), (0x1260, 0x1310), (F - 48, F), (F + 136, F + 144), (0xfd9208, 0xfd9320)]
 
-/-- Extra own cycles of an answer that decodes: the word and the test, then `u_const` if it is refused. -/
-abbrev cW1 : Nat := 13800
-/-- The same with `u_hit`. -/
-abbrev cWd : Nat := 13900
+/-- Registers clobbered on direct `u_fail` exit (preserves `x0, x2, x3, x4`). -/
+abbrev uFailClob : List Reg :=
+  [.x1, .x5, .x6, .x7, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17,
+   .x18, .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27, .x28, .x29, .x30, .x31]
+/-- Registers clobbered on accepted hit in phase 1 (`w144 = 0`). -/
+def hitClob1 : List Reg := .x9 :: .x21 :: .x23 :: offClob
+/-- Registers clobbered on accepted hit in phase 2 (`w144 = 3`). -/
+def hitClob2 : List Reg := .x9 :: .x18 :: .x21 :: .x22 :: .x23 :: offClob
+/-- Memory written by an offer including `u_hit`. -/
+def hitMem (H F pt : Nat) : List (Nat × Nat) :=
+  (H + 88, H + 96) :: (H + 120, H + 128) :: (UB + 144, UB + 152) :: offR F pt
+/-- Pair `(left, right)` recorded by `u_hit` given `pt ∈ {UB + 16, UB + 32}`, fixed index `x`, partner index `y`. -/
+def hitPair (pt x y : Nat) : Nat × Nat := if pt = UB + 32 then (x, y) else (y, x)
+
+/-- Context required by cold `u_hit` if the offer is accepted. -/
+structure HitCtx (H F tb EB y x pt : Nat) (w144 : Word) (s : MachineState) : Prop where
+  hw144 : ub s 144 = w144
+  w144_ok : w144 = 0#64 ∨ w144 = 3#64
+  h19 : s.getReg .x19 = BitVec.ofNat 64 H
+  hH : H % 8 = 0 ∧ UB + 152 ≤ H ∧ H + 128 ≤ 0x110000
+  ht : tb % 8 = 0 ∧ F + 144 ≤ tb ∧ tb + 24 ≤ 2 ^ 24
+  hF104 : s.getMem (BitVec.ofNat 64 (F + 104)) = BitVec.ofNat 64 tb
+  h25 : s.getReg .x25 + 24#64 = BitVec.ofNat 64 EB
+  hy : y < 2 ^ 32
+  hx : ub s 128 = BitVec.ofNat 64 x
+  h21 : s.getReg .x21 = BitVec.ofNat 64 (EB + 24 * y)
+
+/-- Extra own cycles of an answer that decodes: cold `u_word`, plus cold `u_const` or cold `u_hit`. -/
+abbrev cW1 : Nat := 370000
+/-- Upper bound on per-refusal cycles in `U1Spec` / `tryC`. -/
+abbrev cWd : Nat := 370200
 
 /-! ### Statements -/
 
-/-- **One offer**: `u_offer` at `uo`, return address in `ra`, partner's value `w` at `s5`. -/
-def OneSpec (image : Image) (uo hit fail : Word) : Prop :=
-  ∀ (s : MachineState) (U : Up) (F pt e n j : Nat) (v w : Node), s.pc = uo → UpOK U → UFix U s → OC U pt s → (pt = UB + 16 ∨ pt = UB + 32) → ub s 136 = BitVec.ofNat 64 pt →
-    s.getReg .x2 = BitVec.ofNat 64 F → F % 8 = 0 → MS_TAB_END + 48 ≤ F → F + 144 ≤ U.m → s.getReg .x1 &&& ~~~1#64 = s.getReg .x1 →
-    s.getReg .x21 = BitVec.ofNat 64 e → e % 8 = 0 → 0x110000 ≤ e → e + 24 ≤ MS_TAB_END → Val s e w → Val s (fixA pt) v →
+/-- **One offer**: `u_offer` at `uo`, return address in `ra`, partner's value `w` at `s5`, with cold `u_word`, `u_const`, and `u_hit`. -/
+def OneSpec (image : Image) (uo b fail : Word) : Prop :=
+  ∀ (s : MachineState) (U : Up) (H F tb EB y x pt e n j : Nat) (w144 : Word) (v w : Node),
+    s.pc = uo → UpOK U → UFix U s → OC U pt s → (pt = UB + 16 ∨ pt = UB + 32) → ub s 136 = BitVec.ofNat 64 pt →
+    s.getReg .x2 = BitVec.ofNat 64 F → F % 8 = 0 → 0xfe0000 + 48 ≤ F → F + 144 ≤ U.m → s.getReg .x1 &&& ~~~1#64 = s.getReg .x1 →
+    e = EB + 24 * y → s.getReg .x21 = BitVec.ofNat 64 e → e % 8 = 0 → 0x110000 ≤ e → e + 24 ≤ MS_TAB_END → Val s e w → Val s (fixA pt) v →
     s.getReg .x26 = BitVec.ofNat 64 (n + 1) → n < 2 ^ 32 → ub s 120 = BitVec.ofNat 64 j → j < 2 ^ 32 →
-    Amt image s (hQuery (msgQ U pt v w)) (48 + cW1) fun t a κ m => m = 1 ∧ RegsPreserved offClob s t ∧ MemEqOutside (offR F pt) s t ∧
+    HitCtx H F tb EB y x pt w144 s →
+    Amt image s (hQuery (msgQ U pt v w)) (48 + cW1) fun t a κ m => m = 1 ∧
       match decodeHWotsTarget U.y U.cr a with
-      | none => κ ≤ 48 ∧ t.pc = s.getReg .x1 ∧ OC U pt t ∧ t.getReg .x26 = BitVec.ofNat 64 n ∧ ub t 120 = BitVec.ofNat 64 j
-      | some ds => if skipOK U.y ds = true then t.pc = hit ∧ WDigs t ds (htL U.y) ∧ t.getReg .x26 = BitVec.ofNat 64 n ∧ Val t pt w
-        else if j = 0 then t.pc = fail
-        else t.pc = s.getReg .x1 ∧ OC U pt t ∧ t.getReg .x26 = BitVec.ofNat 64 n ∧ ub t 120 = BitVec.ofNat 64 (j - 1)
+      | none => κ ≤ 48 ∧ RegsPreserved offClob s t ∧ MemEqOutside (offR F pt) s t ∧
+          t.pc = s.getReg .x1 ∧ OC U pt t ∧ t.getReg .x26 = BitVec.ofNat 64 n ∧ ub t 120 = BitVec.ofNat 64 j
+      | some ds =>
+        if skipOK U.y ds = true then
+          RegsPreserved (if w144 = 0#64 then hitClob1 else hitClob2) s t ∧ MemEqOutside (hitMem H F pt) s t ∧
+          t.pc = (if w144 = 0#64 then ad b 69 else ad b 82) ∧
+          t.getMem (BitVec.ofNat 64 (H + 88)) = BitVec.ofNat 64 (hitPair pt x y).1 ∧
+          t.getMem (BitVec.ofNat 64 (H + 120)) = BitVec.ofNat 64 (hitPair pt x y).2 ∧
+          ub t 144 = 1#64 ∧ t.getReg .x9 = BitVec.ofNat 64 tb ∧
+          t.getReg .x21 = s.getMem (BitVec.ofNat 64 (tb + 8)) ∧
+          t.getReg .x23 = s.getMem (BitVec.ofNat 64 (tb + 16)) ∧
+          (w144 = 3#64 → t.getReg .x18 = ub s 176 ∧ t.getReg .x22 = BitVec.ofNat 64 0x110000) ∧
+          WDigs t ds (htL U.y) ∧ Val t pt w
+        else if j = 0 then
+          RegsPreserved uFailClob s t ∧ MemEqOutside (offR F pt) s t ∧ t.pc = fail
+        else
+          RegsPreserved offClob s t ∧ MemEqOutside (offR F pt) s t ∧
+          t.pc = s.getReg .x1 ∧ OC U pt t ∧ t.getReg .x26 = BitVec.ofNat 64 n ∧ ub t 120 = BitVec.ofNat 64 (j - 1)
 
-/-- Memory of all offers for one new entry: the block, digits, the waiting pair of the root, the two indices in the heap, frame word 136, stack of `unrank_wots`. -/
+/-- Memory of all offers for one new entry: the block, digits, the waiting pair of the root, the two indices in the heap, frame word 136, stack of `unrank_wots`, callback regs. -/
 def u1R (T : Tab) : List (Nat × Nat) :=
-  [(UB + 16, UB + 48), (UB + 64, UB + 96), (UB + 112, UB + 152), (0x1260, 0x1310), (Tab.sa 1 + 24, Tab.sa 1 + 32), (T.hp + 88, T.hp + 96), (T.hp + 120, T.hp + 128), (T.F - 48, T.F), (T.F + 136, T.F + 144)]
+  [(UB + 16, UB + 48), (UB + 64, UB + 96), (UB + 112, UB + 152), (0x1260, 0x1310), (Tab.sa 1 + 24, Tab.sa 1 + 32), (T.hp + 88, T.hp + 96), (T.hp + 120, T.hp + 128), (T.F - 48, T.F), (T.F + 136, T.F + 144), (0xfd9208, 0xfd9320)]
 
 /-- The search between two rounds: `n` offers and `j` refused words left, first phase. -/
 structure UAt (T : Tab) (U : Up) (n j : Nat) (s : MachineState) : Prop where
@@ -213,18 +260,18 @@ structure TabU (T : Tab) : Prop where
 /-- **All partners of a new entry**: `u1_offers` at `u1`, at the root with `h.q ≠ []`. -/
 def U1Spec (image : Image) (b u1 fail : Word) : Prop :=
   ∀ (s : MachineState) (T : Tab) (U : Up) (c : Ctx) (β N k n j : Nat) (tl tr : Tr) (h : HalfP), s.pc = u1 → TabOK T → TabU T → TopE.Sits T (.join β N tl tr) 1 → UpOK U →
-    MS_TAB_END + 48 ≤ T.F → T.F + 144 ≤ U.m → T.F + 144 ≤ T.tb → 0x5000 ≤ T.hp → (∀ v w, c.ask k 0 0 v w = wireHWots U.y U.tree U.lf 0 v w) →
+    0xfe0000 + 48 ≤ T.F → T.F + 144 ≤ U.m → T.F + 144 ≤ T.tb → 0x5000 ≤ T.hp → (∀ v w, c.ask k 0 0 v w = wireHWots U.y U.tree U.lf 0 v w) →
     Env T s → AtJ T s 1 0 → HalfOK T β N tl tr 1 0 [] h s → h.q ≠ [] → UAt T U n j s → 1 ≤ n → n < 2 ^ 32 → j < 2 ^ 32 →
-    Amt image s (offP c (accU (skipOK U.y) U.y U.cr) k h.l h.r h.q n j) (66 + 58 * h.q.length + cWd * (j + 1)) fun t r κ m =>
-      RegsPreserved allClob s t ∧ MemEqOutside (u1R T) s t ∧ t.getReg .x2 = BitVec.ofNat 64 T.F ∧ m ≤ n ∧
+    Amt image s (offP c (accU (skipOK U.y) U.y U.cr) k h.l h.r h.q n j) (72 + 58 * h.q.length + cWd * (j + 1)) fun t r κ m =>
+      MemEqOutside (u1R T) s t ∧ t.getReg .x2 = BitVec.ofNat 64 T.F ∧ m ≤ n ∧
       match r with
-      | .inr (n', j') => t.pc = ad b 48 ∧ Env T t ∧ AtJ T t 1 0 ∧ HalfOK T β N tl tr 1 0 [] { h with q := [] } t ∧ UAt T U n' j' t ∧ 1 ≤ n' ∧ n' + m = n ∧ m = h.q.length ∧ j' ≤ j ∧
-          κ ≤ 66 + 58 * m + cWd * (j - j')
-      | .inl none => t.pc = fail ∧ κ ≤ 66 + 58 * m + cWd * (j + 1)
-      | .inl (some (p, a)) => t.pc = ad b 69 ∧ Env T t ∧ p ∈ h.q ∧ LazyAt T t (.join β N tl tr) 1 0 (.join [] h.l h.r h.s h.q) ∧ ub t 144 = 1#64 ∧
+      | .inr (n', j') => RegsPreserved allClob s t ∧ t.pc = ad b 48 ∧ Env T t ∧ AtJ T t 1 0 ∧ HalfOK T β N tl tr 1 0 [] { h with q := [] } t ∧ UAt T U n' j' t ∧ 1 ≤ n' ∧ n' + m = n ∧ m = h.q.length ∧ j' ≤ j ∧
+          κ ≤ 72 + 58 * m + cWd * (j - j')
+      | .inl none => RegsPreserved uFailClob s t ∧ t.pc = fail ∧ κ ≤ 72 + 58 * m + cWd * (j + 1)
+      | .inl (some (p, a)) => RegsPreserved allClob s t ∧ t.pc = ad b 69 ∧ Env T t ∧ p ∈ h.q ∧ LazyAt T t (.join β N tl tr) 1 0 (.join [] h.l h.r h.s h.q) ∧ ub t 144 = 1#64 ∧
           t.getMem (BitVec.ofNat 64 (T.F + 104)) = BitVec.ofNat 64 T.tb ∧ t.getReg .x9 = BitVec.ofNat 64 T.tb ∧
           t.getMem (BitVec.ofNat 64 (T.hp + 88)) = BitVec.ofNat 64 p.1 ∧ t.getMem (BitVec.ofNat 64 (T.hp + 120)) = BitVec.ofNat 64 p.2 ∧
-          (∃ ds, decodeHWotsTarget U.y U.cr a = some ds ∧ skipOK U.y ds = true ∧ WDigs t ds (htL U.y)) ∧ κ ≤ 66 + 58 * m + cWd * (j + 1)
+          (∃ ds, decodeHWotsTarget U.y U.cr a = some ds ∧ skipOK U.y ds = true ∧ WDigs t ds (htL U.y)) ∧ κ ≤ 72 + 58 * m + cWd * (j + 1)
 
 /-! ### Loop invariant -/
 

@@ -1,3 +1,5 @@
+-- Modified from Yukon 51500e80 for the memory-limited Lean build.
+import Mathlib.Data.Nat.Cast.Order.Field
 import ShrincsGolfCandidate.S2795.PairM1Step
 import ShrincsGolfCandidate.S2795.PairM1Prog
 import ShrincsGolfCandidate.S2795.PairM2Sound

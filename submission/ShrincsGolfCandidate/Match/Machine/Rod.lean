@@ -3,8 +3,6 @@ import ShrincsGolfCandidate.S2795.Machine.Rod
 
 /-! # The data section and the initial state of the verifier -/
 
-set_option Elab.async false
-
 namespace ShrincsGolfCandidate.S2769.Machine
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec

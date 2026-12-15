@@ -1,5 +1,4 @@
 import ShrincsGolfCandidate.Match.Unsent60Cost
-set_option Elab.async false
 
 /-! # Transfer the stopped moments to both signer implementations.
 The owner coupling and the two empty-cache laws close the signing tables.

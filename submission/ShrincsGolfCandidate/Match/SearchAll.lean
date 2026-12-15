@@ -1,3 +1,5 @@
+-- Modified from Yukon 51500e80 for the memory-limited Lean build.
+import Mathlib.Algebra.BigOperators.Fin
 import ShrincsGolfCandidate.Match.SearchShape
 
 /-! Whole trees of any shape: failure of the second phase, chance that it is needed, cost of the lazy phase. -/

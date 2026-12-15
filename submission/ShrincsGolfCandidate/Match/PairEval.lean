@@ -1,3 +1,6 @@
+-- Modified from Yukon 51500e80 for the memory-limited Lean build.
+import Mathlib.Data.ZMod.Basic
+import Mathlib.Data.List.GetD
 import ShrincsGolfCandidate.Match.PairLaw
 
 /-! Kernel evaluation of the exact pair law. All values `zz B b n m / (n! m!)` modulo `P = B ^ K` for `n, m < N`

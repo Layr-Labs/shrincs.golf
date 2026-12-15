@@ -207,24 +207,24 @@ theorem FtsInv.sibling {T : Tab} {t : Tr} {i j k rd : Nat} {st : PSt} {s u : Mac
 
 /-! ### 2. Native+Hybrid FTS `next` & `fill` (`next_tip_fts_emu`, `fts_join_emu`, `fill_fts_emu`, `next_fts_emu`) -/
 
-/-- Direct-style postcondition for FTS `next_fts_emu` (`nuP 94` on `true`, `NAT_PC_ms_u_fail` on `false`). -/
+/-- Direct-style postcondition for FTS `next_fts_emu` (`nuP 93` on `true`, `NAT_PC_ms_u_fail` on `false`). -/
 def NextPostFts (T : Tab) (t : Tr) (i k : Nat) (st : PSt) (s u : MachineState) (y : Bool × PSt) (c : ExecCost) : Prop :=
   Even t y.2 ∧ stStepFts k st ≤ stStepFts k y.2 ∧ stCycFts k st ≤ stCycFts k y.2 ∧
   c.blocks + blocks k st = blocks k y.2 ∧
   U1HostInv u ∧ SafeMemOut (FtsWr T) s u ∧
   if y.1 = true then
     FtsInv T i s u ∧
-    c.steps + 71 ≤ stStepFts k y.2 - stStepFts k st ∧
-    c.cycles + 91 ≤ (stCycFts k y.2 - stCycFts k st) + ORACLE_QUERY_RISCV_CYCLES * c.blocks ∧
+    c.steps + 70 ≤ stStepFts k y.2 - stStepFts k st ∧
+    c.cycles + 90 ≤ (stCycFts k y.2 - stCycFts k st) + ORACLE_QUERY_RISCV_CYCLES * c.blocks ∧
     ∃ st0 e, y.2 = push e st0 ∧ st0.es.length = st.es.length ∧ st.es.length < t.cap ∧
-      u.pc = nuP 94 ∧ AtS T u i st.es.length ∧ ERegs u (lowEnt e) ∧ EOk e st0 ∧
+      u.pc = nuP 93 ∧ AtS T u i st.es.length ∧ ERegs u (lowEnt e) ∧ EOk e st0 ∧
       Stored T u t i k st.es.length st0 ∧ Extra u i k y.2.es
   else
     u.pc = NAT_PC_ms_u_fail ∧ y.2.es.length = st.es.length ∧
     c.steps ≤ (stStepFts k y.2 - stStepFts k st) + exOverhead t ∧
     c.cycles ≤ (stCycFts k y.2 - stCycFts k st) + exOverhead t + ORACLE_QUERY_RISCV_CYCLES * c.blocks
 
-/-- Direct-style postcondition for FTS `fill_fts_emu` (`nuP 50` on `true`, `NAT_PC_ms_u_fail` on `false`). -/
+/-- Direct-style postcondition for FTS `fill_fts_emu` (`nuP 49` on `true`, `NAT_PC_ms_u_fail` on `false`). -/
 def FillPostFts (T : Tab) (β n : Nat) (tl tr : Tr) (i k rd : Nat) (es : List PEnt) (h : HalfP)
     (s u : MachineState) (y : Bool × HalfP) (c : ExecCost) : Prop :=
   Even tl y.2.l ∧ Even tr y.2.r ∧
@@ -235,17 +235,17 @@ def FillPostFts (T : Tab) (β n : Nat) (tl tr : Tr) (i k rd : Nat) (es : List PE
   U1HostInv u ∧ SafeMemOut (FtsWr T) s u ∧
   if y.1 = true then
     FtsInv T i s u ∧ HalfF T β n tl tr i k rd es y.2 u ∧
-    u.pc = nuP 50 ∧ y.2.q ≠ [] ∧ AtJ T u i es.length ∧
+    u.pc = nuP 49 ∧ y.2.q ≠ [] ∧ AtJ T u i es.length ∧
     c.steps ≤ (stStepFts (k - 1) y.2.l + stStepFts (k - 1) y.2.r) - (stStepFts (k - 1) h.l + stStepFts (k - 1) h.r) + 2 ∧
     c.cycles ≤ (stCycFts (k - 1) y.2.l + stCycFts (k - 1) y.2.r) - (stCycFts (k - 1) h.l + stCycFts (k - 1) h.r) + 2 + ORACLE_QUERY_RISCV_CYCLES * c.blocks
   else
     u.pc = NAT_PC_ms_u_fail ∧ y.2.q = [] ∧
-    c.steps ≤ (stStepFts (k - 1) y.2.l + stStepFts (k - 1) y.2.r) - (stStepFts (k - 1) h.l + stStepFts (k - 1) h.r) + 8 + max (exOverhead tl) (exOverhead tr) ∧
-    c.cycles ≤ (stCycFts (k - 1) y.2.l + stCycFts (k - 1) y.2.r) - (stCycFts (k - 1) h.l + stCycFts (k - 1) h.r) + 8 + max (exOverhead tl) (exOverhead tr) + ORACLE_QUERY_RISCV_CYCLES * c.blocks
+    c.steps ≤ (stStepFts (k - 1) y.2.l + stStepFts (k - 1) y.2.r) - (stStepFts (k - 1) h.l + stStepFts (k - 1) h.r) + 7 + max (exOverhead tl) (exOverhead tr) ∧
+    c.cycles ≤ (stCycFts (k - 1) y.2.l + stCycFts (k - 1) y.2.r) - (stCycFts (k - 1) h.l + stCycFts (k - 1) h.r) + 7 + max (exOverhead tl) (exOverhead tr) + ORACLE_QUERY_RISCV_CYCLES * c.blocks
 
 def NextOKFts (T : Tab) (c : Ctx) (tops : List (Node × Node)) (ds : List Nat) (t : Tr) (i k x : Nat) : Prop :=
   ∀ (s : MachineState) (st : PSt),
-    s.pc = nuP 30 → Env T s → U1HostInv s → AtN T s i →
+    s.pc = nuP 36 → Env T s → U1HostInv s → AtN T s i →
     Stored T s t i k st.es.length st → Even t st → Staging T tops ds s →
     SimRun emuSignImage s (nextP c t k x st)
       (trStepFts k t - stStepFts k st + exOverhead t)
@@ -254,12 +254,12 @@ def NextOKFts (T : Tab) (c : Ctx) (tops : List (Node × Node)) (ds : List Nat) (
 def FillOKFts (T : Tab) (c : Ctx) (tops : List (Node × Node)) (ds : List Nat)
     (β n : Nat) (tl tr : Tr) (i k x rd : Nat) (es : List PEnt) (fuel : Nat) (h : HalfP) : Prop :=
   ∀ s : MachineState,
-    s.pc = nuP 42 → Env T s → U1HostInv s → AtJ T s i es.length →
+    s.pc = nuP 29 → Env T s → U1HostInv s → AtJ T s i es.length →
     HalfF T β n tl tr i k rd es h s → Staging T tops ds s →
     SimRun emuSignImage s
       (fillP β (nextP c tl (k - 1) (2 * x)) (nextP c tr (k - 1) (2 * x + 1)) fuel h)
       (trStepFts (k - 1) tl + trStepFts (k - 1) tr - (stStepFts (k - 1) h.l + stStepFts (k - 1) h.r) +
-        8 + max (exOverhead tl) (exOverhead tr))
+        7 + max (exOverhead tl) (exOverhead tr))
       (FillPostFts T β n tl tr i k rd es h s)
 
 /-- Native+hybrid FTS tip step (`k = 0`): `nat_chk_emu` + `nat_leaf_cb` (`quarter_spec_hyb_at`) or `nat_leaf_fail_emu`. -/
@@ -435,7 +435,7 @@ theorem fts_join_emu {T : Tab} {u pos d i n hs' k x tr lf : Nat}
     {hl hr : PSt} {p : Nat × Nat} {q' : List (Nat × Nat)} {tops : List (Node × Node)} {ds : List Nat}
     (tbl : Table T u pos) (hT : TabOK T) (hF_hi : VM_HI ≤ T.F) (hF_tb : T.F + 144 ≤ T.tb)
     {s : MachineState} (stg : Staging T tops ds s)
-    (hpc : s.pc = nuP 50) (hE : Env T s) (hU : U1HostInv s)
+    (hpc : s.pc = nuP 49) (hE : Env T s) (hU : U1HostInv s)
     (hNd : T.Nd i) (hi_lt : i < T.tip0) (hA : AtS T s i n) (hn : n < T.cap i)
     (dd : 1 ≤ d) (dk : d + k = u + 2) (hk : 1 ≤ k) (hx : x < 2 ^ d) (idx : i = 2 ^ d + x)
     (hst : s.getMem (BitVec.ofNat 64 (Tab.sa i + 8)) = BitVec.ofNat 64 hs') (hst_lt : hs' < 2 ^ 64)
@@ -450,7 +450,7 @@ theorem fts_join_emu {T : Tab} {u pos d i n hs' k x tr lf : Nat}
         cost.steps ≤ ftsJoinSteps k ∧
         cost.cycles ≤ ftsJoinCyc k + ftsWeight k * ORACLE_QUERY_RISCV_CYCLES ∧
         cost.blocks = ftsWeight k ∧
-        t.pc = nuP 94 ∧ Env T t ∧ U1HostInv t ∧ AtS T t i n ∧ ERegs t (lowEnt e) ∧
+        t.pc = nuP 93 ∧ Env T t ∧ U1HostInv t ∧ AtS T t i n ∧ ERegs t (lowEnt e) ∧
         e.li = p.1 ∧ e.ri = p.2 ∧ WaitAt T t i hs' q' ∧
         SafeMemOut (FtsWr T) s t ∧
         SameSafe T (pairWrites i n k) s t ∧
@@ -562,7 +562,7 @@ theorem fts_join_emu {T : Tab} {u pos d i n hs' k x tr lf : Nat}
     have hi_lo : T.tip0 / 2 ≤ i := by rw [htip_half, idx, hd_eq]; omega
     have hn24 : n < 24 := lt_of_lt_of_le hn (tbl.half i hi_lo hi_lt)
     have hn32 : n < 32 := by omega
-    have hpc2 : u2.pc = nuP 76 := by rw [p2, tbl.few, if_pos (by simp; omega)]
+    have hpc2 : u2.pc = nuP 75 := by rw [p2, tbl.few, if_pos (by simp; omega)]
     have hx_eq : x = i - T.tip0 / 2 := by rw [htip_half, idx, hd_eq]; omega
     rw [hx_eq]
     set v0 := nuFJoin.res.toState u2
@@ -662,7 +662,7 @@ theorem fts_join_emu {T : Tab} {u pos d i n hs' k x tr lf : Nat}
     have htip_h : T.tip0 / 2 = 2 ^ (u + 1) := by rw [tbl.tips, pow_succ]; omega
     have hi_lo : T.tip0 / 4 ≤ i := by rw [htip_q, idx, hd_eq]; omega
     have hi_hi : i < T.tip0 / 2 := by rw [htip_h, idx, hd_eq, pow_succ]; rw [hd_eq] at hx; omega
-    have hpc2 : u2.pc = nuP 76 := by rw [p2, tbl.few, if_pos (by simp; omega)]
+    have hpc2 : u2.pc = nuP 75 := by rw [p2, tbl.few, if_pos (by simp; omega)]
     have hx_eq : x = i - T.tip0 / 4 := by rw [htip_q, idx, hd_eq]; omega
     rw [hx_eq]
     set v0 := nuFJoin.res.toState u2
@@ -743,14 +743,14 @@ theorem fts_join_emu {T : Tab} {u pos d i n hs' k x tr lf : Nat}
       by simp [ExecCost.add, ftsWeight, hbl, hbl_in],
       pt, hEt, hUt, hAt, low_regs (r10.trans po.low) (r11.trans po.high) (by rw [hli, hri]; exact r12) (by rw [hli]; exact hl16) (by rw [hri]; exact hr16),
       hli, hri, hwt, hsm_st, hSS_st, by simp [po.bit]⟩
-  · -- Case k ≥ 3: plain native join (`nat_hjoin_emu` at `nuP 79`)
+  · -- Case k ≥ 3: plain native join (`nat_hjoin_emu` at `nuP 78`)
     have hd_lt : d < u := by omega
     have htip_q : T.tip0 / 4 = 2 ^ u := by rw [tbl.tips, show u + 2 = u + 1 + 1 by omega, pow_succ, pow_succ]; omega
     have hi_lt_q : i < T.tip0 / 4 := by
       rw [htip_q, idx]
       have : 2 ^ (d + 1) ≤ 2 ^ u := Nat.pow_le_pow_right (by decide) (by omega)
       rw [pow_succ] at this; omega
-    have hpc2 : u2.pc = nuP 79 := by rw [p2, if_neg (by simp; omega)]
+    have hpc2 : u2.pc = nuP 78 := by rw [p2, if_neg (by simp; omega)]
     have hask := tbl.upper d hd_lt dd x hx tops ds
     rw [show u + 2 - d = k by omega, ← idx] at hask
     obtain ⟨kind, layer, word1, idx1, idx2, step, hhd, hw1_eq, hq_fn⟩ := hask
@@ -1013,7 +1013,7 @@ theorem fill_step_fts_emu {T : Tab} {c : Ctx} {tops : List (Node × Node)} {ds :
           (HalfF.mk' Nv hst_v hQ_eq (fun y hy => by have := z4 y hy; dsimp only; rw [lp]; omega)
             (fun y hy => (mem_newP hy).2) xv (by rw [lp]; exact Lv) Yv
             (by dsimp only; omega) (by dsimp only; omega) hl_ev H.er) hstgv)
-        refine ⟨kp + (trStepFts (k - 1) tl + trStepFts (k - 1) tr - (stStepFts (k - 1) (push e st0) + stStepFts (k - 1) h.r) + 8 + max (exOverhead tl) (exOverhead tr)),
+        refine ⟨kp + (trStepFts (k - 1) tl + trStepFts (k - 1) tr - (stStepFts (k - 1) (push e st0) + stStepFts (k - 1) h.r) + 7 + max (exOverhead tl) (exOverhead tr)),
           by simp [ExecCost.add]; omega, ?_⟩
         refine hIH_run.conseq le_rfl ?_
         rintro w ⟨ok2, h'⟩ c2 ⟨c2_0, ⟨j1, j2, jll, jlr, j3, j4, j5, jU, jsm, jres⟩, _, rfl⟩ _
@@ -1184,7 +1184,7 @@ theorem fill_step_fts_emu {T : Tab} {c : Ctx} {tops : List (Node × Node)} {ds :
           (HalfF.mk' Nv hst_v hQ_eq (fun y hy => by have := z4 y hy; dsimp only; rw [lp]; omega)
             (fun y hy => (mem_newP hy).2) xv Yv (by rw [lp]; exact Lv)
             (by dsimp only; omega) (by dsimp only; omega) H.el hr_ev) hstgv)
-        refine ⟨kp + (trStepFts (k - 1) tl + trStepFts (k - 1) tr - (stStepFts (k - 1) h.l + stStepFts (k - 1) (push e st0)) + 8 + max (exOverhead tl) (exOverhead tr)),
+        refine ⟨kp + (trStepFts (k - 1) tl + trStepFts (k - 1) tr - (stStepFts (k - 1) h.l + stStepFts (k - 1) (push e st0)) + 7 + max (exOverhead tl) (exOverhead tr)),
           by simp [ExecCost.add]; omega, ?_⟩
         refine hIH_run.conseq le_rfl ?_
         rintro w ⟨ok2, h'⟩ c2 ⟨c2_0, ⟨j1, j2, jll, jlr, j3, j4, j5, jU, jsm, jres⟩, _, rfl⟩ _
@@ -1349,7 +1349,7 @@ theorem next_join_fts_emu {T : Tab} {u pos d i k x β n tr lf : Nat}
     have hfill := SimRun.steps_then st1
       (fill_fts_emu hT bd tight hF_hi hF_tb hF' hL hR (rd := es.length) (es := es)
         (tl.cap + tr'.cap) ⟨l, r, hs, q⟩ (by omega) u1 p1 hE1 hU1 ⟨_, hA1, fun _ => rfl⟩ ⟨hZ1, v2, v3, v4, v5⟩ hstg1)
-    have hle_fill : k1 + (trStepFts (k - 1) tl + trStepFts (k - 1) tr' - (stStepFts (k - 1) l + stStepFts (k - 1) r) + 8 + max (exOverhead tl) (exOverhead tr')) ≤
+    have hle_fill : k1 + (trStepFts (k - 1) tl + trStepFts (k - 1) tr' - (stStepFts (k - 1) l + stStepFts (k - 1) r) + 7 + max (exOverhead tl) (exOverhead tr')) ≤
         trStepFts k (.join β n tl tr') - stStepFts k (.join es l r hs q) + exOverhead (.join β n tl tr') := by
       simp only [trStepFts, stStepFts, trWt, stWt, exOverhead]
       have : (es.length + 1) * ftsStepW k ≤ n * ftsStepW k := Nat.mul_le_mul_right _ hlt
@@ -1613,7 +1613,7 @@ theorem try_fts_emu {T : Tab} {u pos β tree lf cr rowAddr : Nat} {tl tr : Tr}
     (hF_hi : VM_HI + 48 ≤ T.F) (heap : T.hp = 0xb0000)
     (shape : ftsShape u = .join β (mTop 4) tl tr) :
     ∀ (f n j : Nat) (h : HalfP) (s : MachineState),
-      s.pc = nuP 42 → Env T s → U1HostInv s → AtJ T s 1 0 →
+      s.pc = nuP 29 → Env T s → U1HostInv s → AtJ T s 1 0 →
       HalfF T β (mTop 4) tl tr 1 (u + 2) 0 [] h s → h.q = [] →
       Staging T tops ds s → UAt T ⟨0, tree, lf, cr, rowAddr⟩ n j s →
       s.getMem (BitVec.ofNat 64 T.F) = SG_CB_EXIT_PC →
@@ -1884,7 +1884,7 @@ def ftsStepBudget (u : Nat) : Nat :=
   match ftsShape u with
   | .join _ n tl tr =>
     let T := msT u 0 0 0 0#64 {}
-    42 + 184344 +
+    42 + 184343 +
     (trStepFts (u + 1) tl + trStepFts (u + 1) tr +
      430 * (tl.cap + tr.cap + 1) + 38 * n + cWdHyb * (SKIP_K + 1) +
      38 * tl.cap + 8 + max (exOverhead tl) (exOverhead tr) +
@@ -1895,7 +1895,7 @@ def ftsCycBudget (u : Nat) : Nat :=
   match ftsShape u with
   | .join _ n tl tr =>
     let T := msT u 0 0 0 0#64 {}
-    42 + 184344 +
+    42 + 184343 +
     (trCycFts (u + 1) tl + trCycFts (u + 1) tr +
      408 * (tl.cap + tr.cap + 1) + 55 * n + cWdHyb * (SKIP_K + 1) +
      8 + max (exOverhead tl) (exOverhead tr) +
@@ -1965,14 +1965,14 @@ theorem top_ms_search_f : FtsSignP.MsUFSpecTopAt fOwnH fStepH := by
     dsimp only [ftsK_hit]; rw [htw_eq, htip_eq, htip0]
   have hch_eq : ftsC_hit T = ftsC_hit (msT u 0 0 0 0#64 {}) := by
     dsimp only [ftsC_hit]; rw [htw_eq, htip_eq, htip0]
-  have hbud_s : 42 + (184344 + tryS_fts T u tl tr' (PSt.init tl) (PSt.init tr') (tl.cap + tr'.cap + 1) (mTop 4) SKIP_K) + 18 ≤ fStepH + fCost u := by
+  have hbud_s : 42 + (184343 + tryS_fts T u tl tr' (PSt.init tl) (PSt.init tr') (tl.cap + tr'.cap + 1) (mTop 4) SKIP_K) + 18 ≤ fStepH + fCost u := by
     have h1 := hroom.1
     dsimp only [ftsStepBudget] at h1; rw [shape] at h1
     dsimp only at h1
     dsimp only [tryS_fts]
     rw [hkh_eq, stStepFts, stWt_init, stStepFts, stWt_init]
     omega
-  have hbud_c : 42 + 184344 + tryC_fts T u tl tr' (PSt.init tl) (PSt.init tr') (tl.cap + tr'.cap + 1) (mTop 4) SKIP_K ≤ fOwnH := by
+  have hbud_c : 42 + 184343 + tryC_fts T u tl tr' (PSt.init tl) (PSt.init tr') (tl.cap + tr'.cap + 1) (mTop 4) SKIP_K ≤ fOwnH := by
     have h2 := hroom.2
     dsimp only [ftsCycBudget] at h2; rw [shape] at h2
     dsimp only at h2
@@ -1981,7 +1981,7 @@ theorem top_ms_search_f : FtsSignP.MsUFSpecTopAt fOwnH fStepH := by
     omega
   rw [shape]
   refine (TopRun.of_nat_sim_raw (idx := 222) (npc := NAT_PC_ms_search_u)
-      (m := 184344 + tryS_fts T u tl tr' (PSt.init tl) (PSt.init tr') (tl.cap + tr'.cap + 1) (mTop 4) SKIP_K)
+      (m := 184343 + tryS_fts T u tl tr' (PSt.init tl) (PSt.init tr') (tl.cap + tr'.cap + 1) (mTop 4) SKIP_K)
       (by rw [hpc]; decide) (by decide) (by decide) (by decide) ?_).conseq hbud_s (fun _ _ _ h _ => h)
   intro h0 h_nat hm0 hnpc hx1 hs0 hs1 hs2 hs4 hregs hmem
   have hnat_safe : ∀ a : Word, SafeWord a → h_nat.getMem a = g.getMem a := fun a hsa =>
@@ -2000,7 +2000,7 @@ theorem top_ms_search_f : FtsSignP.MsUFSpecTopAt fOwnH fStepH := by
     exact (hnat_safe _ hsw).trans (P.tab d hd k hk)
   have hnat_inp : Staged T h_nat := P.inp.frame ok fun a lo hi =>
     hnat_safe _ (Or.inl (by have := ok.stageSep; unfold VM_LO; rw [bv_ofNat_toNat_of_lt (by omega)]; omega))
-  -- 1. Run `nat_pro_emu` (184344 steps -> `nuP 42`)
+  -- 1. Run `nat_pro_emu` (184343 steps -> `nuP 29`)
   obtain ⟨h_pro, st_pro, p_pro, E_pro, A_pro, U_pro, Fexit_pro, tb_pro, z1_pro, z2_pro, ms_pro, mns_pro⟩ :=
     nat_pro_emu ok hF_hi0 gu.tb tbl.flag hnpc hnat_uops hnat_cb0 hs1 hs4
       hnat_sp hnat_a0 hnat_a1 hnat_a2 P.w0 hnat_tab hnat_inp
@@ -2092,7 +2092,7 @@ theorem top_ms_search_f : FtsSignP.MsUFSpecTopAt fOwnH fStepH := by
             rcases hr with rfl | rfl | rfl <;> dsimp only at * <;> omega
           rw [hsm_ret.1 a hsa hwr, ms_pro a hsa hpro_out, hnat_safe a hsa]
         · exact natPostGuest_getMem_unsafe hsa
-    have hcost : Cost ((ExecCost.mk ke ke 0 0).add (((⟨184344, 184344, 0, 0⟩ : ExecCost).add c0).add ⟨11, 11, 0, 0⟩)) fOwnH (fCost u) := by
+    have hcost : Cost ((ExecCost.mk ke ke 0 0).add (((⟨184343, 184343, 0, 0⟩ : ExecCost).add c0).add ⟨11, 11, 0, 0⟩)) fOwnH (fCost u) := by
       dsimp only [T, fTab] at hbud_c
       refine ⟨?_, ?_⟩
       · simp only [ExecCost.add, Nat.zero_add, Nat.add_zero] at *; omega
@@ -2119,7 +2119,7 @@ open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud ShrincsGol
 open ShrincsGolfCandidate.S2795.Machine
 open ShrincsGolfCandidate.S2769.Machine.SgVm ShrincsGolfCandidate.S2769.Machine.Sr.UO
 
-/-- End-to-end certified hybrid Sign bytecode VM proof (`emuSignImage`, `11,060 B`,
+/-- End-to-end certified hybrid Sign bytecode VM proof (`emuSignImage`, `10,800 B`,
     `SIGN_HOST_CYC = 68,376,709,018 < 68,719,476,736 = CYCLE_LIMIT`). -/
 theorem emu_sign_all {img : Program → Image} (hs : img .sign = emuSignImage) :
     ProgOkP layout69 img .sign :=

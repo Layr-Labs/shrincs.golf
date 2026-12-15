@@ -19,7 +19,7 @@ def part13 : List (BitVec 32) := [
 def part27 : List (BitVec 32) := [
   0x015a1a63#32, 0x00900c13#32, 0x01949a63#32, 0x01600c13#32, 0x00000663#32, 0x00fbfc13#32, 0x004bdb93#32, 0x03000593#32, 0x037585b3#32, 0x008a1463#32,
   0x0015d593#32, 0x014592b3#32, 0x40590533#32, 0x00590933#32, 0xffdc0313#32, 0x006a96b3#32, 0xfff68693#32, 0x014c0333#32, 0x006a9333#32, 0x40698733#32,
-  0x00098893#32, 0x635a18e3#32, 0x00070893#32, 0x620006e3#32
+  0x00098893#32, 0x635a16e3#32, 0x00070893#32, 0x620004e3#32
 ]
 def part51 : List (BitVec 32) := [
   0x00131313#32, 0x006989b3#32, 0x41440833#32, 0x02061063#32, 0x00080463#32, 0xfff80813#32, 0x01c81813#32, 0x00c49393#32, 0x00780833#32, 0x20080813#32,
@@ -32,24 +32,24 @@ def part63 : List (BitVec 32) := [
   0xc85ff06f#32
 ]
 def part93 : List (BitVec 32) := [
-  0x0301b823#32, 0x0311bc23#32, 0x04018193#32, 0x001a0a13#32, 0x01446463#32, 0xfacfe06f#32, 0x0590006f#32
+  0x0301b823#32, 0x0311bc23#32, 0x04018193#32, 0x001a0a13#32, 0x01446463#32, 0xfb0fe06f#32, 0x0590006f#32
 ]
 def part98 : List (BitVec 32) := [
   0x00400393#32, 0x4274e8e3#32, 0x00600393#32, 0x427484e3#32, 0x0001b023#32, 0x4050006f#32
 ]
 def part103 : List (BitVec 32) := [
   0x00818193#32, 0x01018393#32, 0x03f3f393#32, 0xbe039663#32, 0x001a0a13#32, 0x00a00393#32, 0xbe7a6063#32, 0x01810113#32, 0x010003b7#32, 0xdf038393#32,
-  0x00710463#32, 0x984fc06f#32
+  0x00710463#32, 0x988fc06f#32
 ]
 def tableParts : Pieces := [
   (0x12b4#64, part0),
   (0x240c#64, part13),
   (0x2498#64, part27),
-  (0x331c#64, part51),
-  (0x3f80#64, part63),
-  (0x3c7c#64, part93),
-  (0x44ec#64, part98),
-  (0x5104#64, part103)]
+  (0x3318#64, part51),
+  (0x3f7c#64, part63),
+  (0x3c78#64, part93),
+  (0x44e8#64, part98),
+  (0x5100#64, part103)]
 def pars : List Word := [
   0x8aec221f08800009#64, 0x6980938181a341b#64, 0x8304070477#64, 0x8b5c223603f8010a#64, 0x6b80958184a345b#64, 0x33009304270497#64, 0x8b4c223605400608#64, 0xe1b05070937344b#64,
   0x5300f3#64, 0x5ddb1c5c05670309#64, 0x78709e80d08222a#64, 0x5300c30727#64, 0x8b4c223605100406#64, 0x53018321fb344b#64, 0x0#64, 0x8b4c223605200507#64,
@@ -62,37 +62,37 @@ theorem seed_load {s t : MachineState} (h : Header s) {d : Nat} (f : Frames s t 
     t.getMem (BitVec.ofNat 64 (0xfffd48 + 8*i)) = pars.getD i 0 := by
   rw [f _ (.inr (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega))]
   exact h i hi
-shrincs_block row0 := follow tableParts 0x12b4#64 0x5134#64 300 0x12b4#64 (seed 0xfffd48#64 0xffe7f0#64 0x8aec221f08800009#64 0x6980938181a341b#64 0x8304070477#64)
+shrincs_block row0 := follow tableParts 0x12b4#64 0x5130#64 300 0x12b4#64 (seed 0xfffd48#64 0xffe7f0#64 0x8aec221f08800009#64 0x6980938181a341b#64 0x8304070477#64)
 private theorem memory0 : row0.res.st.mem = outputs 0xffe7f0 ((msWords.drop 0).take 80) ++
     (seed 0xfffd48#64 0xffe7f0#64 0x8aec221f08800009#64 0x6980938181a341b#64 0x8304070477#64).mem := by shrincs_kernel_rfl
 private theorem range0 : fixedRange 0xffe7f0 0xffea70 (outputs 0xffe7f0 ((msWords.drop 0).take 80)) = true := by decide +kernel
 private theorem match0 : ∀ i < 80, readOut (outputs 0xffe7f0 ((msWords.drop 0).take 80)) (BitVec.ofNat 64 (0xffe7f0+8*i)) = some (((msWords.drop 0).take 80).getD i 0) := by decide +kernel
-shrincs_block row1 := follow tableParts 0x12b4#64 0x5134#64 300 0x12b4#64 (seed 0xfffd60#64 0xffea70#64 0x8b5c223603f8010a#64 0x6b80958184a345b#64 0x33009304270497#64)
+shrincs_block row1 := follow tableParts 0x12b4#64 0x5130#64 300 0x12b4#64 (seed 0xfffd60#64 0xffea70#64 0x8b5c223603f8010a#64 0x6b80958184a345b#64 0x33009304270497#64)
 private theorem memory1 : row1.res.st.mem = outputs 0xffea70 ((msWords.drop 80).take 88) ++
     (seed 0xfffd60#64 0xffea70#64 0x8b5c223603f8010a#64 0x6b80958184a345b#64 0x33009304270497#64).mem := by shrincs_kernel_rfl
 private theorem range1 : fixedRange 0xffea70 0xffed30 (outputs 0xffea70 ((msWords.drop 80).take 88)) = true := by decide +kernel
 private theorem match1 : ∀ i < 88, readOut (outputs 0xffea70 ((msWords.drop 80).take 88)) (BitVec.ofNat 64 (0xffea70+8*i)) = some (((msWords.drop 80).take 88).getD i 0) := by decide +kernel
-shrincs_block row2 := follow tableParts 0x12b4#64 0x5134#64 300 0x12b4#64 (seed 0xfffd78#64 0xffed30#64 0x8b4c223605400608#64 0xe1b05070937344b#64 0x5300f3#64)
+shrincs_block row2 := follow tableParts 0x12b4#64 0x5130#64 300 0x12b4#64 (seed 0xfffd78#64 0xffed30#64 0x8b4c223605400608#64 0xe1b05070937344b#64 0x5300f3#64)
 private theorem memory2 : row2.res.st.mem = outputs 0xffed30 ((msWords.drop 168).take 72) ++
     (seed 0xfffd78#64 0xffed30#64 0x8b4c223605400608#64 0xe1b05070937344b#64 0x5300f3#64).mem := by shrincs_kernel_rfl
 private theorem range2 : fixedRange 0xffed30 0xffef70 (outputs 0xffed30 ((msWords.drop 168).take 72)) = true := by decide +kernel
 private theorem match2 : ∀ i < 72, readOut (outputs 0xffed30 ((msWords.drop 168).take 72)) (BitVec.ofNat 64 (0xffed30+8*i)) = some (((msWords.drop 168).take 72).getD i 0) := by decide +kernel
-shrincs_block row3 := follow tableParts 0x12b4#64 0x5134#64 300 0x12b4#64 (seed 0xfffd90#64 0xffef70#64 0x5ddb1c5c05670309#64 0x78709e80d08222a#64 0x5300c30727#64)
+shrincs_block row3 := follow tableParts 0x12b4#64 0x5130#64 300 0x12b4#64 (seed 0xfffd90#64 0xffef70#64 0x5ddb1c5c05670309#64 0x78709e80d08222a#64 0x5300c30727#64)
 private theorem memory3 : row3.res.st.mem = outputs 0xffef70 ((msWords.drop 240).take 80) ++
     (seed 0xfffd90#64 0xffef70#64 0x5ddb1c5c05670309#64 0x78709e80d08222a#64 0x5300c30727#64).mem := by shrincs_kernel_rfl
 private theorem range3 : fixedRange 0xffef70 0xfff1f0 (outputs 0xffef70 ((msWords.drop 240).take 80)) = true := by decide +kernel
 private theorem match3 : ∀ i < 80, readOut (outputs 0xffef70 ((msWords.drop 240).take 80)) (BitVec.ofNat 64 (0xffef70+8*i)) = some (((msWords.drop 240).take 80).getD i 0) := by decide +kernel
-shrincs_block row4 := follow tableParts 0x12b4#64 0x5134#64 300 0x12b4#64 (seed 0xfffda8#64 0xfff1f0#64 0x8b4c223605100406#64 0x53018321fb344b#64 0x0#64)
+shrincs_block row4 := follow tableParts 0x12b4#64 0x5130#64 300 0x12b4#64 (seed 0xfffda8#64 0xfff1f0#64 0x8b4c223605100406#64 0x53018321fb344b#64 0x0#64)
 private theorem memory4 : row4.res.st.mem = outputs 0xfff1f0 ((msWords.drop 320).take 80) ++
     (seed 0xfffda8#64 0xfff1f0#64 0x8b4c223605100406#64 0x53018321fb344b#64 0x0#64).mem := by shrincs_kernel_rfl
 private theorem range4 : fixedRange 0xfff1f0 0xfff470 (outputs 0xfff1f0 ((msWords.drop 320).take 80)) = true := by decide +kernel
 private theorem match4 : ∀ i < 80, readOut (outputs 0xfff1f0 ((msWords.drop 320).take 80)) (BitVec.ofNat 64 (0xfff1f0+8*i)) = some (((msWords.drop 320).take 80).getD i 0) := by decide +kernel
-shrincs_block row5 := follow tableParts 0x12b4#64 0x5134#64 300 0x12b4#64 (seed 0xfffdc0#64 0xfff470#64 0x8b4c223605200507#64 0x113113b0937344b#64 0x53#64)
+shrincs_block row5 := follow tableParts 0x12b4#64 0x5130#64 300 0x12b4#64 (seed 0xfffdc0#64 0xfff470#64 0x8b4c223605200507#64 0x113113b0937344b#64 0x53#64)
 private theorem memory5 : row5.res.st.mem = outputs 0xfff470 ((msWords.drop 400).take 80) ++
     (seed 0xfffdc0#64 0xfff470#64 0x8b4c223605200507#64 0x113113b0937344b#64 0x53#64).mem := by shrincs_kernel_rfl
 private theorem range5 : fixedRange 0xfff470 0xfff6f0 (outputs 0xfff470 ((msWords.drop 400).take 80)) = true := by decide +kernel
 private theorem match5 : ∀ i < 80, readOut (outputs 0xfff470 ((msWords.drop 400).take 80)) (BitVec.ofNat 64 (0xfff470+8*i)) = some (((msWords.drop 400).take 80).getD i 0) := by decide +kernel
-shrincs_block row6 := follow tableParts 0x12b4#64 0x5134#64 300 0x12b4#64 (seed 0xfffdd8#64 0xfff6f0#64 0x8e3c23bc08800209#64 0x7680cc9185a34cb#64 0x8303e703b6#64)
+shrincs_block row6 := follow tableParts 0x12b4#64 0x5130#64 300 0x12b4#64 (seed 0xfffdd8#64 0xfff6f0#64 0x8e3c23bc08800209#64 0x7680cc9185a34cb#64 0x8303e703b6#64)
 private theorem memory6 : row6.res.st.mem = outputs 0xfff6f0 ((msWords.drop 480).take 80) ++
     (seed 0xfffdd8#64 0xfff6f0#64 0x8e3c23bc08800209#64 0x7680cc9185a34cb#64 0x8303e703b6#64).mem := by shrincs_kernel_rfl
 private theorem range6 : fixedRange 0xfff6f0 0xfff970 (outputs 0xfff6f0 ((msWords.drop 480).take 80)) = true := by decide +kernel
@@ -104,7 +104,7 @@ theorem costs : row0.res.steps + row1.res.steps + row2.res.steps + row3.res.step
 theorem search_tables {img : Image} (hc : Installed img tableParts)
     (s0 : MachineState) (pc0 : s0.pc = 0x12b4#64) (rs0 : s0.getReg .x2 = 0xfffd48#64)
     (rd0 : s0.getReg .x3 = 0xffe7f0#64) (h : Header s0) :
-    ∃ t n c, Steps img s0 n c t ∧ n ≤ 4000 ∧ c ≤ 4000 ∧ t.pc = 0x5134#64 ∧
+    ∃ t n c, Steps img s0 n c t ∧ n ≤ 4000 ∧ c ≤ 4000 ∧ t.pc = 0x5130#64 ∧
       t.getReg .x2 = 0xfffdf0#64 ∧ Frames s0 t 0xffe7f0 0xfff970 ∧ DataAt t 0xffe7f0 msWords 560 := by
   have f0 : Frames s0 s0 0xffe7f0 0xffe7f0 := fun _ _ => rfl
   obtain ⟨s1, st0, pc1, rs1, rd1, g0, data0⟩ :=
@@ -150,7 +150,7 @@ theorem search_tables {img : Image} (hc : Installed img tableParts)
       (seed_load h f5 (by decide) 17 (by decide))
   have f6 : Frames s0 s6 0xffe7f0 0xfff6f0 := compose f5 g5 (by decide) (by decide)
   obtain ⟨s7, st6, pc7, rs7, rd7, g6, data6⟩ :=
-    segment (dst := 0xfff6f0) hc row6 0x5134#64 80 ((msWords.drop 480).take 80)
+    segment (dst := 0xfff6f0) hc row6 0x5130#64 80 ((msWords.drop 480).take 80)
       rfl rfl rfl memory6 range6 match6 s6 pc6 rs6 rd6
       (seed_load h f6 (by decide) 18 (by decide))
       (seed_load h f6 (by decide) 19 (by decide))

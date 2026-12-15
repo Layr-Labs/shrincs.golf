@@ -44,9 +44,9 @@ in the gaps before the hash routine and inside the no-output leaf. -/
 def helperBase (b : Word) (i : Nat) : Word :=
   if b = SG_PC_ms_search then SG_PC_ms_fix
   else if i < 6 then KG_PC_leaf_pos
-  else if i < 79 then 0x251c#64
-  else if i < 91 then 0x2030#64
-  else if i < 103 then 0x1948#64 else 0x1dec#64
+  else if i < 79 then 0x2518#64
+  else if i < 91 then 0x202c#64
+  else if i < 103 then 0x1948#64 else 0x1de8#64
 
 def Fragment (image : Image) (b : Word) (lo hi : Nat) : Prop :=
   CodeAt image (ad b lo) ((CODE_ms_fix.drop lo).take (hi-lo))

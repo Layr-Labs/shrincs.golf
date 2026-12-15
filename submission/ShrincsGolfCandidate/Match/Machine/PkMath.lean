@@ -64,11 +64,11 @@ theorem strip_divmod (n : Nat) :
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 set_option maxRecDepth 16000
 
-abbrev PC_kg_root : BitVec 64 := 0x23e4#64
+abbrev PC_kg_root : BitVec 64 := 0x23e0#64
 theorem codeAt_kg_root : CodeAt keygenImage PC_kg_root CODE_kg_root := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (keygenImage.code.drop 1273).take 84 = CODE_kg_root := by decide +kernel
-  exact h ▸ List.take_prefix 84 (keygenImage.code.drop 1273)
+  have h : (keygenImage.code.drop 1272).take 84 = CODE_kg_root := by decide +kernel
+  exact h ▸ List.take_prefix 84 (keygenImage.code.drop 1272)
 
 abbrev PC_vf_root : BitVec 64 := 0x2658#64
 theorem codeAt_vf_root : CodeAt verifyImage PC_vf_root CODE_vf_root := by

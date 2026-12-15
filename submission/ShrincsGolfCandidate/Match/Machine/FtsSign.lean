@@ -63,7 +63,7 @@ theorem wdigs_frame {rs : List (Nat × Nat)} {s t : MachineState} {ds : List Nat
 
 shrincs_block bI := symRun {} ((CODE_bgs_sign.drop 55).take 4) 0x2f8c#64 40
 shrincs_block bH := symRun {} ((CODE_bgs_sign.drop 59).take 3) 0x2f9c#64 40
-shrincs_block bS := symRun {} (CODE_SG_quarter.take 10) 0x4bf0#64 40
+shrincs_block bS := symRun {} (CODE_SG_quarter.take 10) 0x4bec#64 40
 shrincs_block bT := symRun {} ((CODE_bgs_sign.drop 62).take 4) 0x2fa8#64 40
 shrincs_block bU := symRun {} ((CODE_bgs_sign.drop 66).take 1) 0x2fb8#64 40
 shrincs_block bV := symRun {} ((CODE_bgs_sign.drop 67).take 1) 0x2fbc#64 40

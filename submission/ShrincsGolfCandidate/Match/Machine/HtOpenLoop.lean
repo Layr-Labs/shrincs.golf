@@ -437,7 +437,7 @@ set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
 abbrev W := BitVec.ofNat 64
-abbrev pc (i : Nat) := W (0x4dc4+4*i)
+abbrev pc (i : Nat) := W (0x4dc0+4*i)
 abbrev part (i n : Nat) := (CODE_SG_scan.drop i).take n
 shrincs_block check := symRun {} (part 0 1) (pc 0) 60
 shrincs_block read := symRun {} (part 1 5) (pc 1) 60

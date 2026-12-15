@@ -435,9 +435,9 @@ theorem runX (u : MachineState) (hpc : u.pc = 0x3140#64) (q : Nat) (s : MachineS
 
 shrincs_block bN := symRun {} ((CODE_bgs_sign.drop 73).take 6) 0x2fd4#64 40
 shrincs_block bJ := symRun {} ((CODE_bgs_sign.drop 79).take 1) 0x2fec#64 40
-shrincs_block bA := symRun {} ((CODE_SG_quarter.drop 10).take 3) 0x4c18#64 40
-shrincs_block bG := symRun {} ((CODE_SG_quarter.drop 13).take 12) 0x4c24#64 40
-shrincs_block bZ := symRun {} ((CODE_SG_quarter.drop 25).take 2) 0x4c54#64 40
+shrincs_block bA := symRun {} ((CODE_SG_quarter.drop 10).take 3) 0x4c14#64 40
+shrincs_block bG := symRun {} ((CODE_SG_quarter.drop 13).take 12) 0x4c20#64 40
+shrincs_block bZ := symRun {} ((CODE_SG_quarter.drop 25).take 2) 0x4c50#64 40
 
 theorem opening_index (i : Nat) (hi : i < 512) :
     (BitVec.ofNat 64 i ^^^ 1#64) <<< 5 = BitVec.ofNat 64 (32 * (i ^^^ 1)) ∧
@@ -455,11 +455,11 @@ theorem opening_index (i : Nat) (hi : i < 512) :
     rw [BitVec.toNat_ushiftRight,bv_ofNat_toNat_of_lt (by omega),bv_ofNat_toNat_of_lt (by omega),Nat.shiftRight_eq_div_pow]
 
 theorem copyOpening {s : MachineState} {i a : Nat} {nd : Node}
-    (hi : i < 512) (ha : a = 0x2040 ∨ a = 0x2020) (pc : s.pc = 0x4c24#64)
+    (hi : i < 512) (ha : a = 0x2040 ∨ a = 0x2020) (pc : s.pc = 0x4c20#64)
     (x18 : s.getReg .x18 = BitVec.ofNat 64 i) (x28 : s.getReg .x28 = 0x730000#64)
     (x29 : s.getReg .x29 = BitVec.ofNat 64 a) (x31 : s.getReg .x31 = 0x2000#64)
     (h : NodeAt s (BitVec.ofNat 64 (0x730000 + 32*(i ^^^ 1))) nd) :
-    ∃ t, Steps signImage s 12 12 t ∧ t.pc = (if a = 0x2040 then 0x4c24#64 else 0x4c54#64) ∧
+    ∃ t, Steps signImage s 12 12 t ∧ t.pc = (if a = 0x2040 then 0x4c20#64 else 0x4c50#64) ∧
       t.getReg .x18 = BitVec.ofNat 64 (i/2) ∧ t.getReg .x29 = BitVec.ofNat 64 (a-32) ∧
       RegsPreserved [.x5,.x6,.x7,.x10,.x18,.x29] s t ∧ MemEqOutside [(a,a+32)] s t ∧
       NodeAt t (BitVec.ofNat 64 a) nd := by
@@ -520,7 +520,7 @@ theorem runGuards (s : MachineState) (hpc : s.pc = 0x2fd4#64) {j n : Nat} {lo hi
   have f : MemEqOutside [(0x1a40,0x1a48)] s u := fun a ha => by
     rw [f1,if_neg]; rintro rfl; have := ha _ List.mem_cons_self; simp at this
   have un : u.getMem 0x1a40#64 = BitVec.ofNat 64 n := by rw [f1,if_pos rfl]
-  have pc : u.pc = 0x4c24#64 := rfl
+  have pc : u.pc = 0x4c20#64 := rfl
   have b : u.getReg .x28 = 0x730000#64 := rfl
   have d : u.getReg .x29 = 0x2040#64 := rfl
   have e : u.getReg .x30 = 0x3000#64 := rfl
@@ -535,7 +535,7 @@ theorem runGuards (s : MachineState) (hpc : s.pc = 0x2fd4#64) {j n : Nat} {lo hi
     ((rw' _ (by decide)).trans b) w29 ((rw' _ (by decide)).trans g)
     (node_frame fw (by omega) (by simp only [List.forall_mem_singleton]; omega)
       (node_frame f (by omega) (by simp only [List.forall_mem_singleton]; omega) high))
-  have endpc : z.pc = 0x4c54#64 := pz
+  have endpc : z.pc = 0x4c50#64 := pz
   have last := symRun_sound bZ (CodeAt.sub codeAt_SG_quarter 25 2 (by decide)) z endpc trivial
   have r : RegsPreserved [.x30] z (bZ.res.toState z) := SymState.regsPreserved rfl z _
   have mem : ∀ a, (bZ.res.toState z).getMem a = z.getMem a := fun _ => rfl

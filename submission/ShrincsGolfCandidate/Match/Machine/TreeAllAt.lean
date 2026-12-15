@@ -16,7 +16,7 @@ theorem treeAt_KG : TreeAt keygenImage entKG := ⟨codeAt_KG_run_chain, ⟨runFo
   (by
     have h := codeAt_KG_ht_leaf.piece 0 33 (by decide +kernel)
     exact h),
-  ⟨0xf0dff0ef#32, _, codeAt_KG_ht_leaf.piece 33 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0xf11ff0ef#32, _, codeAt_KG_ht_leaf.piece 33 1 (by decide +kernel), rfl, by decide⟩,
   (by
     have h := codeAt_KG_ht_leaf.piece 34 6 (by decide +kernel)
     exact h),
@@ -37,7 +37,7 @@ theorem treeAt_KG : TreeAt keygenImage entKG := ⟨codeAt_KG_run_chain, ⟨runFo
   (by
     have h := codeAt_KG_ht_tree.piece 0 32 (by decide +kernel)
     exact h),
-  ⟨0xc1dff0ef#32, _, codeAt_KG_ht_tree.piece 32 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0xc21ff0ef#32, _, codeAt_KG_ht_tree.piece 32 1 (by decide +kernel), rfl, by decide⟩,
   (by
     have h := codeAt_KG_ht_tree.piece 33 17 (by decide +kernel)
     exact h),
@@ -48,7 +48,7 @@ theorem treeAt_KG : TreeAt keygenImage entKG := ⟨codeAt_KG_run_chain, ⟨runFo
   (by
     have h := codeAt_KG_ht_tree.piece 67 6 (by decide +kernel)
     exact h),
-  ⟨0xf19fe0ef#32, _, codeAt_KG_ht_tree.piece 73 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0xf1dfe0ef#32, _, codeAt_KG_ht_tree.piece 73 1 (by decide +kernel), rfl, by decide⟩,
   (by
     have h := codeAt_KG_ht_tree.piece 74 13 (by decide +kernel)
     exact h)⟩
@@ -69,7 +69,7 @@ theorem treeAt_SG : TreeLayout signImage entSG SG_PC_open_pad := ⟨codeAt_SG_ru
   (by
     have h := codeAt_SG_ht_leaf.piece 70 11 (by decide +kernel)
     exact h),
-  ⟨0x774010ef#32, _, codeAt_SG_ht_leaf.piece 81 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0x770010ef#32, _, codeAt_SG_ht_leaf.piece 81 1 (by decide +kernel), rfl, by decide⟩,
   (by
     have h := codeAt_SG_ht_leaf.piece 82 15 (by decide +kernel)
     exact h),

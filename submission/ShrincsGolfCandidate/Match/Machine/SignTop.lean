@@ -85,7 +85,7 @@ def bootEntry : List (BitVec 32) := [
   0x00810113#32, 0x00ffe1b7#32, 0x7f018193#32, 0x17c0006f#32
 ]
 def bootExit : List (BitVec 32) := [
-  0x4f018113#32, 0x010007b7#32, 0xdd1fb06f#32
+  0x4f018113#32, 0x010007b7#32, 0xdd5fb06f#32
 ]
 
 private theorem at0 : CodeAt signImage 0x112c#64 bootEntry :=
@@ -101,15 +101,15 @@ private theorem at3 : Installed signImage tableParts :=
     CodeAt.sub codeAt_SG_sm 229 6 (by decide),
     CodeAt.sub codeAt_SG_boot 0 12 (by decide), trivial⟩
 
-private theorem at117 : CodeAt signImage 0x5134#64 MtExpand.fullBootWords :=
+private theorem at117 : CodeAt signImage 0x5130#64 MtExpand.fullBootWords :=
   CodeAt.sub codeAt_SG_boot 12 62 (by decide)
 
-private theorem at179 : CodeAt signImage 0x522c#64 bootExit :=
+private theorem at179 : CodeAt signImage 0x5228#64 bootExit :=
   CodeAt.sub codeAt_SG_boot 74 3 (by decide)
 
 shrincs_block tboot := symRun {} (mC 0 1) (mP 0) 60
 shrincs_block entryBlock := symRun {} bootEntry 0x112c#64 60
-shrincs_block exitBlock := symRun {} bootExit 0x522c#64 60
+shrincs_block exitBlock := symRun {} bootExit 0x5228#64 60
 
 theorem boot_run (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0xfffd40#64)
     (hh : Header s) (hb : BootAt s) :

@@ -210,7 +210,7 @@ structure Target (s : MachineState) (F l : Nat) (p : HTPos) : Prop where
 def freshCode : List (BitVec 32) := [
   0xfffa0513#32, 0x0c013583#32, 0x00100637#32, 0x0c813703#32, 0xfff00693#32,
   0x0d813783#32, 0x00ffe837#32, 0x7f080813#32, 0x00200293#32, 0x26550463#32,
-  0x00050463#32, 0x28080813#32, 0xf45fe0ef#32, 0x00050293#32, 0x000a0513#32,
+  0x00050463#32, 0x28080813#32, 0xf49fe0ef#32, 0x00050293#32, 0x000a0513#32,
   0x00028463#32, 0x0100006f#32]
 
 abbrev FreshImage := CodeAt signImage (hsP 105) freshCode

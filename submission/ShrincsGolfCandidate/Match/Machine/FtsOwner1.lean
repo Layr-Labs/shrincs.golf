@@ -812,7 +812,7 @@ bbo_block glWhich 39 2
 bbo_block glLate 41 2
 bbo_block glFirst 45 4
 bbo_block glAddr 49 3
-shrincs_block glRead := symRun {} ((CODE_SG_sm.drop 235).take 8) 0x4504#64 40
+shrincs_block glRead := symRun {} ((CODE_SG_sm.drop 235).take 8) 0x4500#64 40
 
 theorem row_addr {r ow a : Nat} (hr : 1 ≤ r) (hr' : r < 14) (how : ow < 512)
     (hpc : s.pc = pcO 39) (h8 : s.getReg .x8 = BitVec.ofNat 64 r)

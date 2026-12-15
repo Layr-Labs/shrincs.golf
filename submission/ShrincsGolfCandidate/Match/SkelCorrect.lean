@@ -257,7 +257,31 @@ end
 
 /-! ### The verifier -/
 
-attribute [local irreducible] verifyLayerM ftsVerifyM padOK in
+private theorem verifyBody_eval
+    {h : Hash} {dec : Option ParsedSig} {qMsg : ParsedSig → Query}
+    {decH : BitVec 256 → Option (GoodDigest × Nat)} {join : ParsedSig → Nat → Option Nat}
+    {pad : GoodDigest → ParsedSig → Bool}
+    {fts : GoodDigest → ParsedSig → OracleComp HashSpec (Node × Node)}
+    {lay : GoodDigest → ParsedSig → Nat → Nat → Node × Node → OracleComp HashSpec (Option ((Node × Node) × PublicKey))}
+    {pk pk' : PublicKey} {sg : ParsedSig} {gd : GoodDigest} {c t : Nat}
+    {m0 m1 m2 m3 m4 : Node × Node} {a0 a1 a2 : PublicKey}
+    (h1 : dec = some sg) (h3 : decH (h (qMsg sg)) = some (gd, c))
+    (h4 : join sg c = some t) (hp : pad gd sg = true) (h5 : evalWithAnswerFn h (fts gd sg) = m0)
+    (l0 : evalWithAnswerFn h (lay gd sg t 0 m0) = some (m1, a0))
+    (l1 : evalWithAnswerFn h (lay gd sg t 1 m1) = some (m2, a1))
+    (l2 : evalWithAnswerFn h (lay gd sg t 2 m2) = some (m3, a2))
+    (l3 : evalWithAnswerFn h (lay gd sg t 3 m3) = some (m4, pk')) :
+    evalWithAnswerFn h (verifyBody dec qMsg decH join pad fts lay pk) = (pk' == pk) := by
+  unfold verifyBody
+  rw [h1]; dsimp only
+  rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, h3]; dsimp only
+  rw [h4]; dsimp only
+  rw [hp, Bool.not_true, if_neg Bool.false_ne_true, evalWithAnswerFn_bind, h5, evalWithAnswerFn_bind, l0]; dsimp only
+  rw [evalWithAnswerFn_bind, l1]; dsimp only
+  rw [evalWithAnswerFn_bind, l2]; dsimp only
+  rw [evalWithAnswerFn_bind, l3]; dsimp only
+  rw [evalWithAnswerFn_pure]
+
 theorem verify_run {h : Hash} {pk pk' : PublicKey} {msg : Message} {sig : Sig} {sg : ParsedSig} {r : MRVal} {gd : GoodDigest} {c t : Nat}
     {m0 m1 m2 m3 m4 : Node × Node} {a0 a1 a2 : PublicKey} (h1 : decodeSig sig = some sg) (h2 : sg.r = r) (h3 : decodeHMsg (h (wireHMsg (widen r) msg)) = some (gd, c))
     (h4 : authTopJoin sg.authTopRem c = some t) (hp : padOK gd.pos sg = true) (h5 : evalWithAnswerFn h (ftsVerifyM gd sg) = m0)
@@ -265,18 +289,7 @@ theorem verify_run {h : Hash} {pk pk' : PublicKey} {msg : Message} {sig : Sig} {
     (l2 : evalWithAnswerFn h (verifyLayerM gd.pos sg (pkUnpackSum pk) t 2 m2) = some (m3, a2)) (l3 : evalWithAnswerFn h (verifyLayerM gd.pos sg (pkUnpackSum pk) t 3 m3) = some (m4, pk')) :
     evalWithAnswerFn h (verifyIdeal pk msg sig) = (pk' == pk) := by
   subst h2
-  unfold verifyIdeal
-  generalize decodeSig sig = decoded, wireHMsg = query, decodeHMsg = digest, authTopJoin = join,
-    padOK = pad, ftsVerifyM = fts, pkUnpackSum pk = ps, verifyLayerM = lay at *
-  as_aux_lemma =>
-    rw [h1]; dsimp only
-    rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, h3]; dsimp only
-    rw [h4]; dsimp only
-    rw [hp, Bool.not_true, if_neg Bool.false_ne_true, evalWithAnswerFn_bind, h5, evalWithAnswerFn_bind, l0]; dsimp only
-    rw [evalWithAnswerFn_bind, l1]; dsimp only
-    rw [evalWithAnswerFn_bind, l2]; dsimp only
-    rw [evalWithAnswerFn_bind, l3]; dsimp only
-    rw [evalWithAnswerFn_pure]
+  exact verifyBody_eval h1 h3 h4 hp h5 l0 l1 l2 l3
 
 theorem out_top (r : MRVal) (p : HTPos) (f : FtsOut) (o : Nat → LayerOut) : (mkSig r p f o).authTopRem = (authTopStrip ((o 3).path.getLastD 0)).1 := by rw [mkSig]
 

@@ -1,3 +1,5 @@
+-- Modified from Yukon 51500e80 for the memory-limited Lean build.
+import Mathlib.Data.Nat.ModEq
 import ShrincsGolfCandidate.S2795.PairStep
 import ShrincsGolfCandidate.M167_2832.SplitPack
 

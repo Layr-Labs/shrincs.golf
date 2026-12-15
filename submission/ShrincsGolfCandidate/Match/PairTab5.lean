@@ -1,3 +1,6 @@
+-- Modified from Yukon 6d5b009a (jackylee0424). Import the ceiling lemmas and real instance directly.
+import Mathlib.Algebra.Order.Archimedean.Real.Basic
+import Mathlib.Algebra.Order.Floor.Semiring
 import ShrincsGolfCandidate.Match.PairEval
 import ShrincsGolfCandidate.Match.PairStop
 

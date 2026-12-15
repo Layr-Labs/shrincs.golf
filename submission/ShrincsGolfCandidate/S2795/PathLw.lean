@@ -1,3 +1,6 @@
+-- Modified from Yukon f2399a1d (jackylee0424). Import the rational floor instance directly.
+import Mathlib.Data.Rat.Floor
+import Mathlib.Algebra.Order.Floor.Semiring
 import ShrincsGolfCandidate.S2795.PathKin
 /-! # The law programs of rounds 0 and 1 for the real codes (`PathLw.lean`) -/
 set_option exponentiation.threshold 100000

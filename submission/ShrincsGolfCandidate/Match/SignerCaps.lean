@@ -1,7 +1,6 @@
 import ShrincsGolfCandidate.Match.SignerRand
 import ShrincsGolfCandidate.Match.SearchCaps
 import ShrincsGolfCandidate.Match.SkelScheme
-set_option Elab.async false
 
 /-!
 # The trees of the entry (`SignerCaps.lean`)

@@ -2,7 +2,6 @@ import ShrincsGolfCandidate.Match.Machine.SrBatchNeed
 import ShrincsGolfCandidate.Match.Machine.SrTopBlk
 import ShrincsGolfCandidate.Match.Machine.SrChain
 import ShrincsGolfCandidate.Match.Machine.IfaceSign
-set_option Elab.async false
 
 section E1SrWalk
 
@@ -20,7 +19,7 @@ namespace ShrincsGolfCandidate.S2769.Machine.Sr.Wk
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.MemPreds
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.MemPreds
 
 set_option maxRecDepth 8000
 
@@ -60,9 +59,9 @@ theorem batch_pre : ∀ t k i st, PathInv (fun y : PSt × Nat × List Nat => st.
   | .tip _, _, _, .join es _ _ _ _ => List.prefix_refl es
   | .join .., _, _, .tip es => List.prefix_refl es
 
-theorem Amt.inv {α : Type} {s : MachineState} {i : OracleComp HashSpec α} {K : Nat} {Q : MachineState → α → Nat → Nat → Prop} {P : α → Prop} (h : Amt image s i K Q)
-    (hP : PathInv P i) : Amt image s i K fun u a k m => Q u a k m ∧ P a :=
-  (SimRun.inv h hP).conseq le_rfl fun _ _ _ ⟨⟨k, h0, h1, h2, h3⟩, hp⟩ _ => ⟨k, h0, h1, h2, h3, hp⟩
+theorem AmtSafe.inv {α : Type} {s : MachineState} {i : OracleComp HashSpec α} {K : Nat} {Q : MachineState → α → Nat → Nat → Prop} {P : α → Prop} (h : AmtSafe image s i K Q)
+    (hP : PathInv P i) : AmtSafe image s i K fun u a k m => Q u a k m ∧ P a :=
+  (SafeSimRun.inv h hP).conseq le_rfl fun _ _ _ ⟨⟨k, h0, h1, h2, h3⟩, hp⟩ _ => ⟨k, h0, h1, h2, h3, hp⟩
 
 /-! ### Frames -/
 
@@ -195,9 +194,9 @@ theorem env_mem {s t : MachineState} (e : Env T s) {cl : List Reg} (hr : RegsPre
   unfold NodeAt at this ⊢
   simpa only [hm] using this
 
-/-- Steps that only move between nodes. -/
+/-- SafeSteps that only move between nodes. -/
 structure Mv (image : Image) (b : Word) (T : Tab) (n p j : Nat) (s t : MachineState) : Prop where
-  run : Steps image s n n t
+  run : SafeSteps image s n n t
   pc : t.pc = ad b p
   at_ : AtN T t j
   env : Env T t
@@ -278,7 +277,7 @@ namespace ShrincsGolfCandidate.S2769.Machine.Sr.Wk
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.MemPreds
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.MemPreds
 
 set_option maxRecDepth 8000
 
@@ -307,7 +306,7 @@ abbrev JoinHT := JoinStmtHT
 /-- **The walk.** -/
 theorem walk_spec (hc : Top.MainAt image b) (plain : Signer.Plain c) (small : T.tip0 ≤ 512) (hT : TabOK T) (hL : Lim T) (h1 : TipStmt image b) (h2 : JoinHT image b) : ∀ (t : Tr) (i k x : Nat) (st : PSt) (s : MachineState),
     Env T s → T.Nd i → Fits T c t i k x → s.pc = ad b 118 → AtN T s i → MarkZ s → LazyAt T s t i st.es.length st → Even t st → Pd t st →
-    Amt image s (batchP c t k x st) (wW T t i - cr st) fun u y _ m => Post T b t i s st u y m
+    AmtSafe image s (batchP c t k x st) (wW T t i - cr st) fun u y _ m => Post T b t i s st u y m
   | .tip r, i, k, x, .tip es, s, hE, hi, hF, hpc, hA, hm, hz, he, _ => by
     obtain rfl : r = T.R := hF.2.2.1
     have he' : es.length ≤ T.R := he
@@ -316,7 +315,7 @@ theorem walk_spec (hc : Top.MainAt image b) (plain : Signer.Plain c) (small : T.
     have e : wW T (.tip T.R) i - cr (.tip es) = 1 + (cEnt * (T.R - es.length) + wTip T.R + 3 * zW T i) := by
       simp only [wW, cr, tot, hs, cEnt, cHlf]; omega
     rw [e, batchP]
-    refine Amt.steps mv.run le_rfl le_rfl (key.bind le_rfl fun u es' κ m hκ ⟨q1, q2, q3⟩ => Amt.pure ?_)
+    refine AmtSafe.steps mv.run le_rfl le_rfl (key.bind le_rfl fun u es' κ m hκ ⟨q1, q2, q3⟩ => AmtSafe.pure ?_)
     refine ⟨?_, ⟨hF.2.1, q3.node.ents, q3.node.room⟩, ?_, ?_, ?_, ?_, ?_⟩
     · have := mv.postB q3 (R := Sub i) fun j hj => hj ▸ Sub.reflZ i
       rw [← q2] at this
@@ -345,22 +344,22 @@ theorem walk_spec (hc : Top.MainAt image b) (plain : Signer.Plain c) (small : T.
     obtain ⟨cr1, cr2, cr3⟩ := cr_le g7 e5
     -- left child
     obtain ⟨s1, v1⟩ := mv_down hc hT hE hA (by omega) g2 hpc
-    have w1 := Amt.inv (walk_spec hc plain small hT hL h1 h2 tl (2 * i) (k - 1) (2 * x) l s1 v1.env il g6 v1.pc v1.at_ (markZ_mem hm v1.mem) (LazyAt.frameZ hT g6 (by omega) (fun _ _ _ a _ => v1.mem _) z6) e4 d2)
+    have w1 := AmtSafe.inv (walk_spec hc plain small hT hL h1 h2 tl (2 * i) (k - 1) (2 * x) l s1 v1.env il g6 v1.pc v1.at_ (markZ_mem hm v1.mem) (LazyAt.frameZ hT g6 (by omega) (fun _ _ _ a _ => v1.mem _) z6) e4 d2)
       (batch_pre tl (k - 1) (2 * x) l)
     set M := wW T (.join β (T.cap i) tl tr) i - cr (.join es l r a q) with hM
     have hM' : M + (cEnt * es.length + cHlf * a) + cr l + cr r = cEnt * (2 * T.cap i) + cHlf * (2 * tl.cap) + wJoin (T.cap i) tl.cap + 3 * zW T i + 15 + wW T tl (2 * i) + wW T tr (2 * i + 1) := by
       rw [hM]; simp only [wW, cr, tot, hs, cEnt, cHlf] at cl2 cr2 ⊢; omega
     simp only [cEnt, cHlf] at hM'
     rw [batchP_join, show M = 4 + (M - 4) by omega]
-    refine Amt.steps v1.run le_rfl le_rfl (w1.bind (by omega) fun u1 L κ1 m1 hκ1 ⟨p1, pre1⟩ => ?_)
+    refine AmtSafe.steps v1.run le_rfl le_rfl (w1.bind (by omega) fun u1 L κ1 m1 hκ1 ⟨p1, pre1⟩ => ?_)
     -- right child
     obtain ⟨s2, v2⟩ := mv_right hc hT p1.node.env p1.node.at_ (by omega) g2 p1.node.pc
     have f1 : ∀ j, 1 ≤ j → j < 2 * T.tip0 → ¬ Sub (2 * i) j → ∀ a, Own T j a → s2.getMem (BitVec.ofNat 64 a) = s.getMem (BitVec.ofNat 64 a) := fun j j1 j2 j3 a ha =>
       (v2.mem _).trans ((chg_own hT small p1.node.chg j1 j2 j3 a ha).trans (v1.mem _))
-    have w2 := Amt.inv (walk_spec hc plain small hT hL h1 h2 tr (2 * i + 1) (k - 1) (2 * x + 1) r s2 v2.env ir g7 v2.pc v2.at_ (markZ_mem p1.node.mark v2.mem)
+    have w2 := AmtSafe.inv (walk_spec hc plain small hT hL h1 h2 tr (2 * i + 1) (k - 1) (2 * x + 1) r s2 v2.env ir g7 v2.pc v2.at_ (markZ_mem p1.node.mark v2.mem)
       (LazyAt.frameZ hT g7 (by omega) (fun j hj j2 => f1 j (by have := Sub.geZ hj; omega) j2 fun h => Sub.neZ (by omega) h hj) z7) e5 d3) (batch_pre tr (k - 1) (2 * x + 1) r)
     rw [show M - 4 - κ1 = 3 + (M - 7 - κ1) by omega]
-    refine Amt.steps v2.run le_rfl le_rfl (w2.bind (by omega) fun u2 R κ2 m2 hκ2 ⟨p2, pre2⟩ => ?_)
+    refine AmtSafe.steps v2.run le_rfl le_rfl (w2.bind (by omega) fun u2 R κ2 m2 hκ2 ⟨p2, pre2⟩ => ?_)
     -- the node itself
     obtain ⟨s3, v3⟩ := mv_up hc hT p2.node.env p2.node.at_ i2 g2 p2.node.pc
     have f2 : ∀ j, 1 ≤ j → j < 2 * T.tip0 → ¬ Sub (2 * i + 1) j → ∀ a, Own T j a → s3.getMem (BitVec.ofNat 64 a) = u1.getMem (BitVec.ofNat 64 a) := fun j j1 j2 j3 a ha =>
@@ -390,7 +389,7 @@ theorem walk_spec (hc : Top.MainAt image b) (plain : Signer.Plain c) (small : T.
     rw [g4] at w3
     simp only [cEnt, cHlf] at w3
     rw [show M - 7 - κ1 - κ2 = 8 + (M - 15 - κ1 - κ2) by omega]
-    refine Amt.steps v3.run le_rfl le_rfl (w3.bind (by omega) fun u y κ3 m3 hκ3 ⟨q1, q2, q3, q4, q5, q6, q7, q8⟩ => Amt.pure ?_)
+    refine AmtSafe.steps v3.run le_rfl le_rfl (w3.bind (by omega) fun u y κ3 m3 hκ3 ⟨q1, q2, q3, q4, q5, q6, q7, q8⟩ => AmtSafe.pure ?_)
     have far : ∀ j, 2 * (2 * i) ≤ j → j < 2 * T.tip0 → ∀ a, Own T j a → u.getMem (BitVec.ofNat 64 a) = s3.getMem (BitVec.ofNat 64 a) := fun j j1 j2 => chg_own hT small q1.chg (by omega) j2 (by omega)
     have kl : Sub i (2 * i) := Sub.upZ (e := 0) (by omega) (Sub.reflZ _)
     have kr : Sub i (2 * i + 1) := Sub.upZ (e := 1) (by omega) (Sub.reflZ _)
@@ -490,7 +489,7 @@ namespace ShrincsGolfCandidate.S2769.Machine.Sr
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
 set_option maxRecDepth 8000
 
@@ -978,7 +977,7 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Machine.Sr.Wk ShrincsGolfCandidate.S2769.Machine.Sr.Top
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 
 set_option maxRecDepth 8000
 
@@ -1280,7 +1279,7 @@ theorem dispatch_words (hk : k < 7) (i : Nat) :
 
 /-- Turn the seven finite layout checks into the invariant used by the walks. -/
 theorem msT_ok (hk : k < 7)
-    (fr : F % 8 = 0 ∧ srTabHi ≤ F ∧ F + 144 ≤ MEMORY_BYTES)
+    (fr : F % 8 = 0 ∧ 0xfe0000 ≤ F ∧ F + 144 ≤ MEMORY_BYTES)
     (ht : tb % 8 = 0 ∧ F + 144 ≤ tb ∧ tb + 8 * msCount k ≤ MEMORY_BYTES)
     (hh : hp % 8 = 0 ∧ 0x1060 ≤ hp ∧ hp + 64 * tip0 k ≤ 0x110000)
     (sep : hp + 64 * tip0 k ≤ 0x70000 ∨ 0x88000 ≤ hp) :
@@ -1290,7 +1289,7 @@ theorem msT_ok (hk : k < 7)
   have high : bucketEnd k ≤ srTabHi := by unfold bucketEnd; split <;> decide
   refine ⟨a.tip.2, ⟨z.2.2.2.1,z.2.2.2.2.1⟩, fr, ⟨ht.1, ?_⟩, ⟨hh.1, hh.2.2⟩, sep, a.eb,
     fun i hi => ?_, fun i hi => ?_, a.sh, fun i hi => ?_, fun i hi => ?_, a.sep,
-    fun i hi h4 => Or.inl (a.lu i hi h4), ?_, hh.2.1, a.depth⟩
+    fun i hi h4 => Or.inl (a.lu i hi h4), ?_, hh.2.1, (by change 0xfe0000 ≤ tb; omega), a.depth⟩
   · have := a.rows
     change tb + _ ≤ MEMORY_BYTES
     omega

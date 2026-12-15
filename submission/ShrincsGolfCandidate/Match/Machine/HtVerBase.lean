@@ -33,8 +33,8 @@ abbrev pcv (i : Nat) : Word := BitVec.ofNat 64 (VF_PC_ht_verify.toNat + 4 * i)
 theorem pcv_eq (i : Nat) : pcv i = VF_PC_ht_verify + BitVec.ofNat 64 (4 * i) := by
   simpa only [pcv, BitVec.ofNat_toNat, BitVec.setWidth_eq] using (bv_ofNat_add VF_PC_ht_verify.toNat (4 * i)).symm
 
-theorem code_sl (i n : Nat) (h : i + n ≤ 180) : CodeAt verifyImage (pcv i) (sl i n) := by
-  have hlen : CODE_ht_verify.length = 180 := by decide +kernel
+theorem code_sl (i n : Nat) (h : i + n ≤ 172) : CodeAt verifyImage (pcv i) (sl i n) := by
+  have hlen : CODE_ht_verify.length = 172 := by decide +kernel
   have h1 := CodeAt.sub codeAt_VF_ht_verify i n (by omega)
   simpa only [sl, pcv_eq] using h1
 
@@ -46,7 +46,7 @@ theorem codeAt_VF_divmod_144_nhtx : CodeAt verifyImage (pcv 24) (CODE_divmod_144
   exact h
 
 /-- One straight piece of `ht_verify`. -/
-theorem stp {r : Result} {i n : Nat} (hr : symRun { noAlias := true } (sl i n) (pcv i) 60 = some r) (h : i + n ≤ 180) (s : MachineState)
+theorem stp {r : Result} {i n : Nat} (hr : symRun { noAlias := true } (sl i n) (pcv i) 60 = some r) (h : i + n ≤ 172) (s : MachineState)
     (hpc : s.pc = pcv i) (ho : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s) := symRun_sound hr (code_sl i n h) s hpc ho
 
 /-! ### 21-word `divmod_144_nhtx` (leaves `Q` in `x7`, `rk_lo` in `x30`, `rk_hi` in `x29`) -/

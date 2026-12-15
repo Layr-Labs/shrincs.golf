@@ -182,16 +182,17 @@ shrincs_block qJ := symRun {} (gcut 2 1) 0x21e0#64 40
 shrincs_block qTest := symRun {} ((NAT_CODE_stubR20.drop 0).take 2) 0x3358#64 40
 shrincs_block qBack := symRun {} ((NAT_CODE_stubR20.drop 2).take 2) 0x3360#64 40
 shrincs_block queryGo := symRun {} (gcut 3 2) 0x21e4#64 40
-shrincs_block sharedPair := symRun { noAlias := true } NAT_CODE_F18a4 0x3458#64 40
+shrincs_block sharedPair := symRun { noAlias := true } NAT_CODE_F18a4 0x2538#64 40
 shrincs_block queryHi := symRun {} (gcut 5 3) 0x21ec#64 40
 shrincs_block queryMid := symRun {} (ccut28 68 6) 0x20e8#64 40
 shrincs_block queryB := symRun {} (tcut 0 6) 0x2a9c#64 40
 shrincs_block oneA := symRun {} ((NAT_CODE_stubR20.drop 4).take 4) 0x3368#64 40
-shrincs_block oneB := symRun {} ((NAT_CODE_stubR20.drop 8).take 17) 0x3378#64 40
+shrincs_block oneB := symRun {} ((NAT_CODE_stubR20.drop 8).take 12) 0x3378#64 40
+shrincs_block oneB2 := symRun {} NAT_CODE_stubR20b 0x2574#64 40
 shrincs_block oneCall := symRun {} (tcut 5 1) 0x2ab0#64 40
 
 /-- Cycles of one lane: the query (`laneK r - 73`) plus reduce and store (73). -/
-def laneK (r : Nat) := if r = 1 then 125 else 122
+def laneK (r : Nat) := if r = 1 then 126 else 122
 
 /-- Rounds 2..13: from `0x21e4` (after `slli x5,x20,6` in the stub) to the `hash_merge_m` call. -/
 theorem queryTail {p : Node × Node} (i : InputAt s pos r src t p) (one : r ≠ 1)
@@ -249,10 +250,10 @@ theorem queryTail {p : Node × Node} (i : InputAt s pos r src t p) (one : r ≠ 
   exact h.w1 (by omega)
   exact h.w2 (by omega)
 
-/-- Round 1: from `0x3368` in `stubR20` to the `hash_merge_m` call (`jal x0,0x2ab0` then `jal x1,hash_merge_m`). -/
+/-- Round 1: from `0x3368` in `stubR20` (its last six words at `0x2574`) to the `hash_merge_m` call (`jal x0,0x2ab0` then `jal x1,hash_merge_m`). -/
 theorem queryOne {p : Node × Node} (i : InputAt s pos 1 src t p)
     (pc : s.pc = 0x3368#64) (hj : j < 8) (x24 : s.getReg .x24 = W j) :
-    ∃ u, Steps emuSignImage s 29 29 u ∧ u.pc = NAT_PC_hash_merge_m ∧ u.getReg .x1 = 0x2ab4#64 ∧
+    ∃ u, Steps emuSignImage s 30 30 u ∧ u.pc = NAT_PC_hash_merge_m ∧ u.getReg .x1 = 0x2ab4#64 ∧
       u.getReg .x10 = packHdr0 0 KIND_BGS_LEAF 1 (t%16) 0 0 0 ∧
       u.getReg .x11 = W (bgsWord1 pos 0 (smOwnerAt 1 t j)) ∧ NodeRegs u .x12 .x13 .x14 p.1 ∧
       NodeRegs u .x15 .x16 .x17 p.2 ∧ Fr callerClob [] s u := by
@@ -270,29 +271,32 @@ theorem queryOne {p : Node × Node} (i : InputAt s pos 1 src t p)
     all_goals exact av8 (by omega) (by omega))
   let c := sharedPair.res.toState b
   have pc' : c.pc = 0x3378#64 := by ev [c,b,sharedPair.res,oneA.res]; decide
-  have sd := gblkAt codeAt_NAT_stubR20 8 17 oneB rfl (by decide) c pc' (by
-    ev [oneB.res] <;> decide)
-  let d := oneB.res.toState c
+  have sd1 := gblkAt codeAt_NAT_stubR20 8 12 oneB rfl (by decide) c pc' trivial
+  let d1 := oneB.res.toState c
+  have sd2 := symRun_sound oneB2 codeAt_NAT_stubR20b d1 (by ev [d1,oneB.res] <;> decide) (by
+    ev [oneB2.res] <;> decide)
+  let d := oneB2.res.toState d1
   have se := tblk 5 1 oneCall rfl (by decide) d rfl trivial
   have fb : Fr callerClob [] s b := frR rfl rfl _
   have fc : Fr callerClob [] b c := frR rfl rfl _
-  have fd : Fr callerClob [] c d := frR rfl rfl _
-  refine ⟨_,((sb.trans sc).trans sd).trans se,rfl,rfl,?_,?_,⟨?_,?_,?_⟩,⟨?_,?_,?_⟩,
-    ((fb.trans fc).trans fd).trans (frR rfl rfl _)⟩
+  have fd1 : Fr callerClob [] c d1 := frR rfl rfl _
+  have fd2 : Fr callerClob [] d1 d := frR rfl rfl _
+  refine ⟨_,(((sb.trans sc).trans sd1).trans sd2).trans se,rfl,rfl,?_,?_,⟨?_,?_,?_⟩,⟨?_,?_,?_⟩,
+    (((fb.trans fc).trans fd1).trans fd2).trans (frR rfl rfl _)⟩
   · have lf : W t &&& 15#64 = W (t%16) := by
       have hh := bv_and_mask_eq (W t) 4 (by decide)
       rw [bv_ofNat_toNat_of_lt (by omega)] at hh
       exact hh
-    ev [oneCall.res,d,c,b,oneB.res,sharedPair.res,oneA.res,i.h20,i.h22,lf]
+    ev [oneCall.res,d,d1,c,b,oneB2.res,oneB.res,sharedPair.res,oneA.res,i.h20,i.h22,lf]
     exact hdr0 (k := 4) (r := 1) (j := t%16) (by decide) (by omega) (by omega)
   · have ow : ((W (t%512) >>> 4) + (W j <<< 5)) + ((W t >>> 9) <<< 8) = W (smOwnerAt 1 t j) := by
       rw [shr_nat 4 (by omega),shr_nat 9 (by omega),shl_nat,shl_nat,bv_ofNat_add,bv_ofNat_add]
       simp only [smOwnerAt,if_true,W]; apply congrArg (BitVec.ofNat 64); omega
-    ev [oneCall.res,d,c,b,oneB.res,sharedPair.res,oneA.res,Result.toState_getMem,memEval,i.h20,x24,m,ow]
+    ev [oneCall.res,d,d1,c,b,oneB2.res,oneB.res,sharedPair.res,oneA.res,Result.toState_getMem,memEval,i.h20,x24,m,ow]
     change s.getMem 0x10e0#64 ||| W (smOwnerAt 1 t j) <<< 48 = _
     rw [i.posW]
     exact FtsVerP.word1 _ _ i.hp (by simp only [smOwnerAt,if_true]; omega)
-  all_goals ev [oneCall.res,d,c,b,oneB.res,sharedPair.res,oneA.res,Result.toState_getMem,memEval,i.h8,i.h20,m,W,shl_nat,bv_ofNat_add]
+  all_goals ev [oneCall.res,d,d1,c,b,oneB2.res,oneB.res,sharedPair.res,oneA.res,Result.toState_getMem,memEval,i.h8,i.h20,m,W,shl_nat,bv_ofNat_add]
   exact i.l.w0 (by omega)
   exact i.l.w1 (by omega)
   exact i.l.w2 (by omega)
@@ -326,7 +330,7 @@ theorem queryArgs {p : Node × Node} (i : InputAt s pos r src t p)
   · subst r
     rw [if_pos rfl] at pu
     obtain ⟨v,sv,pv,v1,v10,v11,nl,nh,fv⟩ := queryOne keep pu hj u24
-    exact ⟨v,1+2+29,by decide,(sj.trans sa).trans sv,pv,v1,by rw [v10]; rfl,v11,nl,nh,fu.trans fv⟩
+    exact ⟨v,1+2+30,by decide,(sj.trans sa).trans sv,pv,v1,by rw [v10]; rfl,v11,nl,nh,fu.trans fv⟩
   rw [if_neg one] at pu
   have sb := gblkAt codeAt_NAT_stubR20 2 2 qBack rfl (by decide) u pu trivial
   let b := qBack.res.toState u
@@ -760,7 +764,7 @@ def groupR (e : Frame) (t : Nat) := hbR :: (temp 0,temp 8) :: (base t,base (t+1)
 def startK (r : Nat) := if r = 1 then 6 else 23
 def groupB (r : Nat) := if r = 1 then 5 else 8
 /-- Cycles of one group (head, lanes, fill), at most. -/
-def groupK : Nat := 1271
+def groupK : Nat := 1276
 
 theorem startGroup {p : Node × Node} (i : InputAt s pos r src t p) (pc : s.pc = 0x1fe4#64) :
     ∃ u k, k ≤ startK r ∧ Steps emuSignImage s k k u ∧ u.pc = 0x21e0#64 ∧
@@ -854,7 +858,7 @@ theorem groupRun {p : Node × Node} (i : InputAt s pos r src t p) (pc : s.pc = 0
   have hk' : k ≤ 23 := by unfold startK at hk; split at hk <;> omega
   refine (Run.steps su le_rfl (K := groupK - 23) (B := groupB r) (P := GroupOut e t s) ?_).mono (by unfold groupK; omega) le_rfl fun _ _ h => h
   have fr := fu.weaken (cl' := gc) (rs' := groupR e t) (fun _ h => h) (by simp [FtsOwn.Sub])
-  have lk : laneK r ≤ 125 := by unfold laneK; split <;> omega
+  have lk : laneK r ≤ 126 := by unfold laneK; split <;> omega
   by_cases h : smMasked r (t%512)
   · rw [ftsGroupM,if_pos h]
     rw [if_pos h] at u24
@@ -1402,7 +1406,7 @@ shrincs_block dRet := symRun {} ((NAT_CODE_stubR0.drop 17).take 1) 0x3338#64 40
 def bankR : List (Nat × Nat) := [(0xfd9030,0xfd9038),(0xfd90d0,0xfd90d8)]
 
 def rowK (r : Nat) : Nat :=
-  if r = 14 then SG_D else if r = 1 then 1310000 else if 2 ≤ r ∧ r < 14 then 655000 else 32
+  if r = 14 then SG_D else if r = 1 then 1311000 else if 2 ≤ r ∧ r < 14 then 656000 else 32
 def rowB (r : Nat) : Nat :=
   if r = 14 then D_CALLS else if r = 1 then 5120 else if 2 ≤ r ∧ r < 14 then 4096 else 0
 def prepareM (seed : BitVec 128) (gd : GoodDigest) (r : Nat) (tops : List (Node × Node)) := do

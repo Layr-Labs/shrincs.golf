@@ -341,7 +341,7 @@ theorem sign_init (sk : SecretKey) (msg : Message) : let s := initialState submi
     ((SgGen.LebAt.of_writeBytesAsWords initialMachine).writeBytesAsWords_below _ _
       (by rw [RodInit.len_bytes]; decide)).writeBytesAsWords_below _ _
       (by rw [RodInit.len_bytes]; decide) |>.setReg _ _,
-    fun a h h' => (hi_eq a h).trans (RodInit.data_zero 0xfffd60 663 _ _ SgGen.data_length (by decide) h')⟩
+    fun a h h' => (hi_eq a h).trans (RodInit.data_zero 0xfffd60 661 _ _ SgGen.data_length (by decide) h')⟩
 
 shrincs_block tbootJump := symRun {} (mC 0 1) (mP 0) 10
 shrincs_block tbootExit := symRun {} ((CODE_SG_mt_boot.drop 172).take 3) (SG_PC_sg_mt_boot + 688#64) 10

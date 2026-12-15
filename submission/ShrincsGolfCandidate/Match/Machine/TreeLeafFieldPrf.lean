@@ -1,3 +1,4 @@
+import Mathlib.Data.List.GetD
 import ShrincsGolfCandidate.Match.Machine.TreeLeafFieldDiv
 
 /-! # Lane F, part 3: the PRF calls of `coefs` -/

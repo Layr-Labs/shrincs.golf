@@ -150,22 +150,21 @@ def CODE_VF_boot : List (BitVec 32) := [
   0xfe5318e3#32, 0xfc4316e3#32, 0x4f018113#32, 0x000011b7#32
 ]
 def CODE_unpack_sig : List (BitVec 32) := [
-  0xa7718413#32, 0x000024b7#32, 0x13848913#32, 0x00400593#32, 0x50d000ef#32, 0x80a4b023#32, 0x00848493#32, 0xff24e8e3#32, 0x00000013#32, 0x00000013#32,
-  0x8004b023#32, 0xcb020593#32, 0xec848993#32, 0xa0098a93#32, 0xa8898493#32, 0x0005b503#32, 0x509000ef#32, 0x007ab023#32, 0x00858593#32, 0x008a8a93#32,
-  0xfe9ae6e3#32, 0x540a8493#32, 0x08700a13#32, 0x00259537#32, 0xad750513#32, 0x4e1000ef#32, 0x0343f333#32, 0x0343d533#32, 0x006ab023#32, 0x03457333#32,
-  0x03455533#32, 0x006ab423#32, 0x00aab823#32, 0x018a8a93#32, 0xfc9aeae3#32, 0x8009b303#32, 0xe60316e3#32, 0xa709ba83#32, 0x00000013#32, 0xa1d1c303#32,
-  0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00f37313#32, 0xa669bc23#32, 0xa5c18413#32, 0x06018a13#32, 0xa7898b93#32, 0x01800d13#32, 0x72100cef#32,
-  0x00040b13#32, 0x05000413#32, 0x00000493#32, 0x08500913#32, 0x00002a37#32, 0xa8098b93#32, 0x03900d13#32, 0x70100cef#32, 0x08000293#32, 0x000a8313#32,
-  0x0054f863#32, 0x0034d293#32, 0x005b02b3#32, 0x0002c303#32, 0x0074f393#32, 0x00735333#32, 0x00137313#32, 0x03831313#32, 0x00656533#32, 0x00aa3423#32,
-  0x007e5e93#32, 0x01da3823#32, 0x008b8b93#32, 0x020a0a13#32, 0x00148493#32, 0xfb24ece3#32, 0xa1e18413#32, 0x0a018a13#32, 0x040a0913#32, 0xa5098b93#32,
-  0x00400d13#32, 0x05c0106f#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0xfb0a0a13#32, 0xa4898b93#32, 0x01000d13#32, 0x68500cef#32
+  0xa7718413#32, 0x000024b7#32, 0x13848913#32, 0x00400593#32, 0x4c5000ef#32, 0x80a4b023#32, 0x00848493#32, 0xff24e8e3#32, 0x8004b023#32, 0xcb020593#32,
+  0xec848993#32, 0xa0098a93#32, 0xa8898493#32, 0x0005b503#32, 0x4c9000ef#32, 0x007ab023#32, 0x00858593#32, 0x008a8a93#32, 0xfe9ae6e3#32, 0x540a8493#32,
+  0x08700a13#32, 0x00259537#32, 0xad750513#32, 0x4a1000ef#32, 0x0343f333#32, 0x0343d533#32, 0x006ab023#32, 0x03457333#32, 0x03455533#32, 0x006ab423#32,
+  0x00aab823#32, 0x018a8a93#32, 0xfc9aeae3#32, 0x8009b303#32, 0xe6031ae3#32, 0xa709ba83#32, 0xa1d1c303#32, 0x00f37313#32, 0xa669bc23#32, 0xa5c18413#32,
+  0x06018a13#32, 0xa7898b93#32, 0x01800d13#32, 0x6f100cef#32, 0x00040b13#32, 0x05000413#32, 0x00000493#32, 0x08500913#32, 0x00002a37#32, 0xa8098b93#32,
+  0x03900d13#32, 0x6d100cef#32, 0x08000293#32, 0x000a8313#32, 0x0054f863#32, 0x0034d293#32, 0x005b02b3#32, 0x0002c303#32, 0x0074f393#32, 0x00735333#32,
+  0x00137313#32, 0x03831313#32, 0x00656533#32, 0x00aa3423#32, 0x007e5e93#32, 0x01da3823#32, 0x008b8b93#32, 0x020a0a13#32, 0x00148493#32, 0xfb24ece3#32,
+  0xa1e18413#32, 0x0a018a13#32, 0x040a0913#32, 0xa5098b93#32, 0x00400d13#32, 0x02c0106f#32, 0xfb0a0a13#32, 0xa4898b93#32, 0x01000d13#32, 0x66100cef#32
 ]
 /-- Leading dummy word preserves main-program proof indices. The image links from index 1. -/
 def CODE_vf_start : List (BitVec 32) := [
   0x00000000#32, 0x00300293#32, 0x0051b023#32, 0x0601b383#32, 0x0681be03#32, 0x0071b423#32, 0x01c1b823#32, 0x01800293#32, 0x0302b383#32, 0x00518e33#32,
-  0x007e3c23#32, 0xff828293#32, 0xfe02d8e3#32, 0x1d9000ef#32, 0x0481b403#32, 0x00e45413#32, 0x0501b783#32, 0x0027d793#32, 0xc7823383#32, 0xd477f8e3#32,
-  0x0581b803#32, 0x00185813#32, 0xca823383#32, 0xd47870e3#32, 0xc8023383#32, 0x02745e33#32, 0xc9023383#32, 0x027e0e33#32, 0xc8823383#32, 0x02785eb3#32,
-  0x01de0e33#32, 0xc9823383#32, 0xd07e7ee3#32, 0xca023383#32, 0x027e7533#32, 0x0401bf03#32, 0x009f5693#32, 0x1ff6f693#32, 0x02700813#32, 0x03045e33#32,
+  0x007e3c23#32, 0xff828293#32, 0xfe02d8e3#32, 0x1b5000ef#32, 0x0481b403#32, 0x00e45413#32, 0x0501b783#32, 0x0027d793#32, 0xc7823383#32, 0xd677fae3#32,
+  0x0581b803#32, 0x00185813#32, 0xca823383#32, 0xd67872e3#32, 0xc8023383#32, 0x02745e33#32, 0xc9023383#32, 0x027e0e33#32, 0xc8823383#32, 0x02785eb3#32,
+  0x01de0e33#32, 0xc9823383#32, 0xd47e70e3#32, 0xca023383#32, 0x027e7533#32, 0x0401bf03#32, 0x009f5693#32, 0x1ff6f693#32, 0x02700813#32, 0x03045e33#32,
   0x08700393#32, 0x027e7e33#32, 0x004e1e13#32, 0x019f5e93#32, 0x00fefe93#32, 0x01de0e33#32, 0x61800e93#32, 0x00500393#32, 0x01de6663#32, 0x138e0e13#32,
   0x00600393#32, 0x027e5633#32, 0x0481b783#32, 0x03047e33#32, 0x007e1e13#32, 0x012f5e93#32, 0x07fefe93#32, 0x01de0e33#32, 0x2c018e93#32, 0x00500393#32,
   0x01de6663#32, 0x3c0e0e13#32, 0x00600393#32, 0x027e5833#32, 0x1fff7e13#32, 0x0fc1b423#32, 0x0f01b823#32, 0x0ed1bc23#32, 0x10c1b023#32, 0x00981e93#32,
@@ -176,53 +175,53 @@ def CODE_vf_start : List (BitVec 32) := [
   0x01e81663#32, 0xfff38393#32, 0x001fdf93#32, 0xfd186ae3#32, 0x00683023#32, 0x09c83023#32, 0x49118393#32, 0x02745333#32, 0x0ff00393#32, 0xd0010e93#32,
   0x02737e33#32, 0x02735333#32, 0x01de0e33#32, 0x300e4e03#32, 0x09c83823#32, 0x00880813#32, 0x100e8e93#32, 0xfe2ee2e3#32, 0x0fc83423#32, 0x08880813#32,
   0x00275313#32, 0x03080f13#32, 0x06080f93#32, 0x02737e33#32, 0x02735333#32, 0x004e0e33#32, 0x970e4e03#32, 0x01c83023#32, 0x00880813#32, 0xffe864e3#32,
-  0x0017d313#32, 0x030f0f13#32, 0xfdf86ee3#32, 0x0901b783#32, 0x0981b803#32, 0xca023883#32, 0x7f8000ef#32, 0x02d7df93#32, 0x01381813#32, 0x01f86833#32,
-  0x01379793#32, 0x03885f93#32, 0x01b00313#32, 0xb26ffce3#32, 0x000032b7#32, 0x52f2b023#32, 0x5302b423#32, 0xfff00313#32, 0x5262bc23#32, 0x0f01b303#32,
+  0x0017d313#32, 0x030f0f13#32, 0xfdf86ee3#32, 0x0901b783#32, 0x0981b803#32, 0xca023883#32, 0x7d4000ef#32, 0x02d7df93#32, 0x01381813#32, 0x01f86833#32,
+  0x01379793#32, 0x03885f93#32, 0x01b00313#32, 0xb46ffee3#32, 0x000032b7#32, 0x52f2b023#32, 0x5302b423#32, 0xfff00313#32, 0x5262bc23#32, 0x0f01b303#32,
   0x1001b383#32, 0xf7020e13#32, 0x3c033313#32, 0x1383b393#32, 0x00031463#32, 0x024e0e13#32, 0x00039463#32, 0x048e0e13#32, 0x0a028513#32, 0x48050593#32,
   0x00002637#32, 0xea860613#32, 0x19800693#32, 0x000e4e83#32, 0x0066d293#32, 0x00329293#32, 0x7e82b303#32, 0x7f02b383#32, 0x7f82bf03#32, 0xfff6cf93#32,
   0x00d35333#32, 0x00139293#32, 0x01f292b3#32, 0x00536333#32, 0x00d3d3b3#32, 0x001f1f13#32, 0x01ff1f33#32, 0x01e3e3b3#32, 0xfffecf93#32, 0x00135293#32,
   0x01f2d2b3#32, 0x01d31333#32, 0x01d393b3#32, 0x0053e3b3#32, 0x00753423#32, 0x00064283#32, 0x005507a3#32, 0x00653023#32, 0x00100293#32, 0x01d292b3#32,
   0xfff28293#32, 0x00553c23#32, 0x07868693#32, 0x41d686b3#32, 0x001e0e13#32, 0x00860613#32, 0x02050513#32, 0xf6b56ce3#32, 0x00010537#32, 0x00b00593#32,
-  0x02b00613#32, 0x714000ef#32, 0x00028537#32, 0x03600613#32, 0x708000ef#32
+  0x02b00613#32, 0x6f0000ef#32, 0x00028537#32, 0x03600613#32, 0x6e4000ef#32
 ]
 def CODE_bgs_verify : List (BitVec 32) := [
   0x0e01b403#32, 0x00e00493#32, 0xd3820c93#32, 0x00349313#32, 0x006c8cb3#32, 0x004cca83#32, 0x00618333#32, 0x40033b83#32, 0x48033b03#32, 0x50033583#32,
   0x24018993#32, 0xdb020913#32, 0x000a8d13#32, 0x005ccd83#32, 0x006cce03#32, 0x005e1e13#32, 0x01c90933#32, 0x01b90f33#32, 0x00000e93#32, 0x000f4f83#32,
   0x01f5ea63#32, 0x41f585b3#32, 0x001e8e93#32, 0xffff0f13#32, 0xfedff06f#32, 0x01d9b023#32, 0x00898993#32, 0x41dd8db3#32, 0x02090913#32, 0xfffd0d13#32,
   0xfc0d16e3#32, 0x030b1393#32, 0x00746c33#32, 0x00e00293#32, 0x04549063#32, 0x00200a93#32, 0x000022b7#32, 0x0002b503#32, 0x0082b583#32, 0x0102b603#32,
-  0x2000e6b7#32, 0x30068693#32, 0x010b9293#32, 0x0056e6b3#32, 0x000c0713#32, 0x2501b803#32, 0x01300313#32, 0x410307b3#32, 0x0c5000ef#32, 0x0800006f#32,
-  0x00c49293#32, 0x4002e513#32, 0x010b9293#32, 0x00556533#32, 0x000c0593#32, 0xffe48313#32, 0x00c33393#32, 0x3c0380e3#32, 0x00337313#32, 0x00233393#32,
+  0x2000e6b7#32, 0x30068693#32, 0x010b9293#32, 0x0056e6b3#32, 0x000c0713#32, 0x2501b803#32, 0x01300313#32, 0x410307b3#32, 0x0a1000ef#32, 0x0800006f#32,
+  0x00c49293#32, 0x4002e513#32, 0x010b9293#32, 0x00556533#32, 0x000c0593#32, 0xffe48313#32, 0x00c33393#32, 0x38038ee3#32, 0x00337313#32, 0x00233393#32,
   0x02038863#32, 0x003b5393#32, 0x0073f393#32, 0x0033b393#32, 0x007b7e13#32, 0x003e3e13#32, 0x01c383b3#32, 0x00031663#32, 0x003bbe13#32, 0x01c383b3#32,
-  0x0023b293#32, 0x00028e63#32, 0x006b5f93#32, 0x003fb293#32, 0x2c0292e3#32, 0x554000ef#32, 0x21d000ef#32, 0x0100006f#32, 0x548000ef#32, 0x00700293#32,
-  0x510000ef#32, 0x1b100eef#32, 0xfffa8d13#32, 0x01ac82b3#32, 0x0002cd83#32, 0x000b8393#32, 0x00000793#32, 0x000d8813#32, 0x1a5000ef#32, 0x19100eef#32,
+  0x0023b293#32, 0x00028e63#32, 0x006b5f93#32, 0x003fb293#32, 0x2a0290e3#32, 0x530000ef#32, 0x1f9000ef#32, 0x0100006f#32, 0x524000ef#32, 0x00700293#32,
+  0x4ec000ef#32, 0x18d00eef#32, 0xfffa8d13#32, 0x01ac82b3#32, 0x0002cd83#32, 0x000b8393#32, 0x00000793#32, 0x000d8813#32, 0x181000ef#32, 0x16d00eef#32,
   0x007cc283#32, 0x01a282b3#32, 0x00529293#32, 0x00002337#32, 0x005302b3#32, 0x0002b503#32, 0x0082b583#32, 0x0102b603#32, 0x001bc393#32, 0x003d1313#32,
-  0x006182b3#32, 0x2402b803#32, 0x410d87b3#32, 0x169000ef#32, 0x00050793#32, 0x00058813#32, 0x00060893#32, 0x00090613#32, 0x00098693#32, 0x000a0713#32,
-  0x000b8e13#32, 0x0b100eef#32, 0x001bdb93#32, 0x000d1463#32, 0x04049a63#32, 0x00c49293#32, 0x5002e513#32, 0x010b9293#32, 0x00556533#32, 0x01cd1293#32,
-  0x00556533#32, 0x000c0593#32, 0x01a4ee33#32, 0x002d4293#32, 0x0092e2b3#32, 0x00029663#32, 0x2990006f#32, 0x00000013#32, 0x480000ef#32, 0x001e3293#32,
-  0x00728293#32, 0x444000ef#32, 0x0e500eef#32, 0xfffd0d13#32, 0xf20d5ae3#32, 0xfff48493#32, 0xde04d4e3#32, 0x1101bb83#32, 0x00000c93#32, 0x1181ba83#32,
-  0xfffa8a93#32, 0x00003db7#32, 0x0a0d8d93#32, 0x000d8293#32, 0x020d8d93#32, 0x00090613#32, 0x00098693#32, 0x000a0713#32, 0x000b8e13#32, 0x7fc00eef#32,
-  0x035c8863#32, 0x001bdb93#32, 0x010b9293#32, 0x6002e513#32, 0x01cc9293#32, 0x00556533#32, 0x00040593#32, 0x40c000ef#32, 0x3d4000ef#32, 0x07900eef#32,
-  0x001c8c93#32, 0xfb9ff06f#32
+  0x006182b3#32, 0x2402b803#32, 0x410d87b3#32, 0x145000ef#32, 0x00050793#32, 0x00058813#32, 0x00060893#32, 0x00090613#32, 0x00098693#32, 0x000a0713#32,
+  0x000b8e13#32, 0x08d00eef#32, 0x001bdb93#32, 0x000d1463#32, 0x04049863#32, 0x00c49293#32, 0x5002e513#32, 0x010b9293#32, 0x00556533#32, 0x01cd1293#32,
+  0x00556533#32, 0x000c0593#32, 0x01a4ee33#32, 0x002d4293#32, 0x0092e2b3#32, 0x00029463#32, 0x2750006f#32, 0x460000ef#32, 0x001e3293#32, 0x00728293#32,
+  0x424000ef#32, 0x0c500eef#32, 0xfffd0d13#32, 0xf20d5ce3#32, 0xfff48493#32, 0xde04d6e3#32, 0x1101bb83#32, 0x00000c93#32, 0x1181ba83#32, 0xfffa8a93#32,
+  0x00003db7#32, 0x0a0d8d93#32, 0x000d8293#32, 0x020d8d93#32, 0x00090613#32, 0x00098693#32, 0x000a0713#32, 0x000b8e13#32, 0x7dc00eef#32, 0x035c8863#32,
+  0x001bdb93#32, 0x010b9293#32, 0x6002e513#32, 0x01cc9293#32, 0x00556533#32, 0x00040593#32, 0x3ec000ef#32, 0x3b4000ef#32, 0x05900eef#32, 0x001c8c93#32,
+  0xfb9ff06f#32
 ]
 def CODE_ht_verify : List (BitVec 32) := [
   0x00000413#32, 0xa7020293#32, 0x00741313#32, 0x006284b3#32, 0x0e01b303#32, 0x0004b383#32, 0x0104be03#32, 0x01c383b3#32, 0x00735933#32, 0x00341393#32,
-  0x007182b3#32, 0x0e82b983#32, 0x00841513#32, 0x00456513#32, 0x00c99f13#32, 0x01e56533#32, 0x00090593#32, 0x3b4000ef#32, 0x00063503#32, 0x00863583#32,
+  0x007182b3#32, 0x0e82b983#32, 0x00841513#32, 0x00456513#32, 0x00c99f13#32, 0x01e56533#32, 0x00090593#32, 0x394000ef#32, 0x00063503#32, 0x00863583#32,
   0x01063603#32, 0x0484b683#32, 0x0504b703#32, 0x0584b783#32, 0x03061293#32, 0x01f2d293#32, 0x02f5d313#32, 0x0062e2b3#32, 0x02f2b3b3#32, 0x02d38e33#32,
   0x02d3beb3#32, 0x02e38f33#32, 0x01ee8eb3#32, 0x41c50f33#32, 0x01c53fb3#32, 0x41d58eb3#32, 0x41fe8eb3#32, 0x02eee063#32, 0x00ee9463#32, 0x00df6c63#32,
-  0x00df3fb3#32, 0x40df0f33#32, 0x40ee8eb3#32, 0x41fe8eb3#32, 0x00138393#32, 0x0404b283#32, 0xf053f063#32, 0x0304b883#32, 0x0313f533#32, 0x00441e13#32,
-  0x01c18e33#32, 0x0a8e3803#32, 0x0a0e3783#32, 0x388000ef#32, 0x03885e13#32, 0x08700313#32, 0xec6e7c63#32, 0x36f1b023#32, 0x3701b423#32, 0x3f400fef#32,
+  0x00df3fb3#32, 0x40df0f33#32, 0x40ee8eb3#32, 0x41fe8eb3#32, 0x00138393#32, 0x0404b283#32, 0xf253f463#32, 0x0304b883#32, 0x0313f533#32, 0x00441e13#32,
+  0x01c18e33#32, 0x0a8e3803#32, 0x0a0e3783#32, 0x368000ef#32, 0x03885e13#32, 0x08700313#32, 0xf06e7063#32, 0x36f1b023#32, 0x3701b423#32, 0x3d400fef#32,
   0x0184b503#32, 0x00351293#32, 0x003282b3#32, 0xff450313#32, 0x2482b383#32, 0x2502be03#32, 0x2582b503#32, 0x00300e93#32, 0xffd30f13#32, 0x01d3f663#32,
-  0x01e57463#32, 0xe86e6e63#32, 0x01de7863#32, 0x00600293#32, 0x0053f463#32, 0xe8656663#32, 0xffa30293#32, 0x00557663#32, 0x01ee7463#32, 0xe663ee63#32,
+  0x01e57463#32, 0xec6e6263#32, 0x01de7863#32, 0x00600293#32, 0x0053f463#32, 0xea656a63#32, 0xffa30293#32, 0x00557663#32, 0x01ee7463#32, 0xea63e263#32,
   0x7401b023#32, 0x7401b423#32, 0x0184ba03#32, 0x0204ba83#32, 0xfffa8a93#32, 0x0704bb83#32, 0x00000c13#32, 0x00000c93#32, 0x00c41b13#32, 0x01099293#32,
   0x005b6b33#32, 0x000bb503#32, 0x008bb583#32, 0x010bb603#32, 0x020b8b93#32, 0x01cc9693#32, 0x0166e6b3#32, 0x00090713#32, 0x003c9313#32, 0x006182b3#32,
-  0x2602b803#32, 0x410a87b3#32, 0x00000893#32, 0x494000ef#32, 0x004c9293#32, 0x00518333#32, 0x60a33823#32, 0x60b33c23#32, 0x019612b3#32, 0x005c6c33#32,
+  0x2602b803#32, 0x410a87b3#32, 0x00000893#32, 0x474000ef#32, 0x004c9293#32, 0x00518333#32, 0x60a33823#32, 0x60b33c23#32, 0x019612b3#32, 0x005c6c33#32,
   0x001c8c93#32, 0xfb4ce8e3#32, 0x004a1293#32, 0x003282b3#32, 0xffda0313#32, 0x006c5c33#32, 0x5d028513#32, 0x100b6313#32, 0x028c1393#32, 0x00736333#32,
-  0x000022b7#32, 0x00341393#32, 0x007282b3#32, 0xa202b383#32, 0x02139393#32, 0x00736333#32, 0x00653023#32, 0x01253423#32, 0x22c000ef#32, 0x1c0000ef#32,
-  0x00050a13#32, 0x00058a93#32, 0x00000b13#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32,
-  0x00000013#32, 0x0004bb83#32, 0x00300293#32, 0x00540463#32, 0xfffb8b93#32, 0x0684bd03#32, 0x01a9b2b3#32, 0xfff28293#32, 0x001d5d13#32, 0x005d7d33#32,
-  0x41a98cb3#32, 0x40500d33#32, 0x36018293#32, 0x00c0006f#32, 0x000d8293#32, 0x020d8d93#32, 0x54800eef#32, 0x001cdc93#32, 0x00c41293#32, 0x2002e513#32,
-  0x010c9293#32, 0x00556533#32, 0x01cd1293#32, 0x00556533#32, 0x01656533#32, 0x00000b13#32, 0x00090593#32, 0x15c000ef#32, 0x124000ef#32, 0x00050a13#32,
-  0x00058a93#32, 0x001d0d13#32, 0xfb7d6ce3#32, 0x00300293#32, 0x00540c63#32, 0x000d8293#32, 0x020d8d93#32, 0x4f400eef#32, 0x00140413#32, 0xd39ff06f#32
+  0x000022b7#32, 0x00341393#32, 0x007282b3#32, 0xa202b383#32, 0x02139393#32, 0x00736333#32, 0x00653023#32, 0x01253423#32, 0x20c000ef#32, 0x1a0000ef#32,
+  0x00050a13#32, 0x00058a93#32, 0x00000b13#32, 0x0004bb83#32, 0x00300293#32, 0x00540463#32, 0xfffb8b93#32, 0x0684bd03#32, 0x01a9b2b3#32, 0xfff28293#32,
+  0x001d5d13#32, 0x005d7d33#32, 0x41a98cb3#32, 0x40500d33#32, 0x36018293#32, 0x00c0006f#32, 0x000d8293#32, 0x020d8d93#32, 0x54800eef#32, 0x001cdc93#32,
+  0x00c41293#32, 0x2002e513#32, 0x010c9293#32, 0x00556533#32, 0x01cd1293#32, 0x00556533#32, 0x01656533#32, 0x00000b13#32, 0x00090593#32, 0x15c000ef#32,
+  0x124000ef#32, 0x00050a13#32, 0x00058a93#32, 0x001d0d13#32, 0xfb7d6ce3#32, 0x00300293#32, 0x00540c63#32, 0x000d8293#32, 0x020d8d93#32, 0x4f400eef#32,
+  0x00140413#32, 0xd59ff06f#32
 ]
 def CODE_pk_chainV : List (BitVec 32) := [
   0x00500a93#32, 0x0101b683#32, 0x0181b703#32, 0x0136d693#32, 0x0137d793#32, 0x03577733#32, 0x03587833#32, 0x00f686b3#32, 0x01070733#32, 0x00171713#32,
@@ -233,7 +232,7 @@ def CODE_pk_chainV : List (BitVec 32) := [
   0x00000693#32, 0x00000713#32, 0x014686b3#32, 0x0146b333#32, 0x00670733#32
 ]
 def CODE_vf_end : List (BitVec 32) := [
-  0x02003383#32, 0xc0769463#32, 0x02803383#32, 0x00774533#32, 0x00100293#32, 0x00000073#32
+  0x02003383#32, 0xc4769863#32, 0x02803383#32, 0x00774533#32, 0x00100293#32, 0x00000073#32
 ]
 def CODE_hout_node_c1V : List (BitVec 32) := [
 
@@ -322,17 +321,17 @@ def CODE_smV : List (BitVec 32) := [
   0x007465b3#32, 0xa69ff0ef#32, 0xf31ff0ef#32, 0xed5ffeef#32, 0x00068d93#32, 0x00700e93#32, 0x039e9e93#32, 0x000f8863#32, 0x00070d93#32, 0x73100e93#32,
   0x032e9e93#32, 0x030d1d13#32, 0x01a46d33#32, 0x01a1b423#32, 0xa65ff0ef#32, 0xefdff0ef#32, 0xf75ffe6f#32, 0x00090693#32, 0x00098713#32, 0x000a0793#32,
   0xf61ffe6f#32, 0x03dd86b3#32, 0x03ddb733#32, 0x01b70733#32, 0x01b737b3#32, 0xf4dffe6f#32, 0x0395d293#32, 0x00761613#32, 0x00566333#32, 0xf35ff0ef#32,
-  0xcb8ff06f#32
+  0xcdcff06f#32
 ]
 
 /-- PR 898 verify stubs (pilot): `bgs_verify` round-0 nonce at chain position 2 (5 words), round-1 radix-5
 special merge dispatch (16 words), `unpack_sig` 105-bit HT nonce fields (22 words). -/
 def CODE_vf_p898 : List (BitVec 32) := [
-  0x000022b7#32, 0xa402b283#32, 0x02129293#32, 0x00556533#32, 0xd60ff06f#32, 0xfff48293#32, 0xc8029863#32, 0x005b5f93#32, 0x007fff93#32, 0x003fb293#32,
-  0xc6028a63#32, 0x11fb7293#32, 0x06000393#32, 0x001fd313#32, 0x006393b3#32, 0x005383b3#32, 0x001fff93#32, 0x02000d13#32, 0x01fd1d33#32, 0x01a38d33#32,
+  0x000022b7#32, 0xa402b283#32, 0x02129293#32, 0x00556533#32, 0xd80ff06f#32, 0xfff48293#32, 0xca029a63#32, 0x005b5f93#32, 0x007fff93#32, 0x003fb293#32,
+  0xc8028c63#32, 0x11fb7293#32, 0x06000393#32, 0x001fd313#32, 0x006393b3#32, 0x005383b3#32, 0x001fff93#32, 0x02000d13#32, 0x01fd1d33#32, 0x01a38d33#32,
   0xf31ff06f#32, 0xfff40413#32, 0xb75ff0ef#32, 0x00050f13#32, 0x00600593#32, 0xb6dff0ef#32, 0x01af5f33#32, 0x41a00333#32, 0x00651333#32, 0x006f6f33#32,
   0x01ea3023#32, 0x01a55533#32, 0x01751513#32, 0x01755513#32, 0x000bbe03#32, 0x029e1e13#32, 0x01c56533#32, 0x00aa3423#32, 0x008b8b93#32, 0x010a0a13#32,
-  0x001d0d13#32, 0xfb2a68e3#32, 0xf61fe06f#32
+  0x001d0d13#32, 0xfb2a68e3#32, 0xf85fe06f#32
 ]
 
 def verifyCode : List (BitVec 32) :=
@@ -502,7 +501,7 @@ def layout69 : Layout := { secretKey := 0, publicKey := 32, message := 48, signa
 /-- Any submission with this layout and this verify image has the same verify runs. -/
 def vfSub : Submission := { sizes := { signature := S_BYTES }, layout := layout69, image := fun _ => verifyImage }
 set_option maxRecDepth 16000 in
-theorem verify_byteSize : verifyImage.byteSize = 5373 := by decide +kernel
+theorem verify_byteSize : verifyImage.byteSize = 5301 := by decide +kernel
 set_option maxRecDepth 16000 in
 theorem dataBase_verify : dataBase verifyImage = 0xfffdf0 := by decide +kernel
 
@@ -536,214 +535,214 @@ theorem codeAt_VF_unpack_sig : CodeAt verifyImage VF_PC_unpack_sig CODE_unpack_s
   exact List.prefix_append _ _
 
 /-- `check_hmsg` is inline in `vf_start`. -/
-abbrev VF_PC_check_hmsg : BitVec 64 := 0x12a0#64
+abbrev VF_PC_check_hmsg : BitVec 64 := 0x127c#64
 /-- `decode_hmsg_fields` is inline in `vf_start`. -/
-abbrev VF_PC_decode_hmsg_fields : BitVec 64 := 0x1330#64
+abbrev VF_PC_decode_hmsg_fields : BitVec 64 := 0x130c#64
 /-- `path_slots` is inline in `vf_start`. -/
-abbrev VF_PC_path_slots : BitVec 64 := 0x14dc#64
-abbrev VF_PC_vf_start : BitVec 64 := 0x1260#64
-private theorem vf_drop_2 : verifyImage.code.drop 153 = (CODE_vf_start.drop 1) ++ (CODE_bgs_verify ++ (CODE_ht_verify ++ (CODE_pk_chainV ++ (CODE_vf_end ++ (CODE_hout_node_c1V ++ (CODE_hout_nodemV ++ (CODE_hash_merge_mV ++ (CODE_hash64_copy_zero ++ (CODE_vf_muladd128 ++ (CODE_build_dp0_onlyV ++ (CODE_unrank_wotsV ++ (CODE_unrank_halfV ++ (CODE_load_le_bytesV ++ (CODE_divmod_limbs32V ++ (CODE_run_foldV ++ (CODE_run_chainV ++ (CODE_vf_sib_ord ++ (CODE_vf_lr_ord ++ (CODE_vf_join_top ++ (CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898))))))))))))))))))))))) := vf_drop_next (n := 89) vf_drop_1 (by decide +kernel)
+abbrev VF_PC_path_slots : BitVec 64 := 0x14b8#64
+abbrev VF_PC_vf_start : BitVec 64 := 0x123c#64
+private theorem vf_drop_2 : verifyImage.code.drop 144 = (CODE_vf_start.drop 1) ++ (CODE_bgs_verify ++ (CODE_ht_verify ++ (CODE_pk_chainV ++ (CODE_vf_end ++ (CODE_hout_node_c1V ++ (CODE_hout_nodemV ++ (CODE_hash_merge_mV ++ (CODE_hash64_copy_zero ++ (CODE_vf_muladd128 ++ (CODE_build_dp0_onlyV ++ (CODE_unrank_wotsV ++ (CODE_unrank_halfV ++ (CODE_load_le_bytesV ++ (CODE_divmod_limbs32V ++ (CODE_run_foldV ++ (CODE_run_chainV ++ (CODE_vf_sib_ord ++ (CODE_vf_lr_ord ++ (CODE_vf_join_top ++ (CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898))))))))))))))))))))))) := vf_drop_next (n := 80) vf_drop_1 (by decide +kernel)
 theorem codeAt_VF_vf_start : CodeAt verifyImage (VF_PC_vf_start + 4#64) (CODE_vf_start.drop 1) := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change (CODE_vf_start.drop 1) <+: verifyImage.code.drop 153
+  change (CODE_vf_start.drop 1) <+: verifyImage.code.drop 144
   rw [vf_drop_2]
   exact List.prefix_append _ _
 
 /-- `unrank_cw` is inline in `bgs_verify`. -/
-abbrev VF_PC_unrank_cw : BitVec 64 := 0x15e4#64
-abbrev VF_PC_bgs_verify : BitVec 64 := 0x15bc#64
-private theorem vf_drop_3 : verifyImage.code.drop 367 = CODE_bgs_verify ++ (CODE_ht_verify ++ (CODE_pk_chainV ++ (CODE_vf_end ++ (CODE_hout_node_c1V ++ (CODE_hout_nodemV ++ (CODE_hash_merge_mV ++ (CODE_hash64_copy_zero ++ (CODE_vf_muladd128 ++ (CODE_build_dp0_onlyV ++ (CODE_unrank_wotsV ++ (CODE_unrank_halfV ++ (CODE_load_le_bytesV ++ (CODE_divmod_limbs32V ++ (CODE_run_foldV ++ (CODE_run_chainV ++ (CODE_vf_sib_ord ++ (CODE_vf_lr_ord ++ (CODE_vf_join_top ++ (CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898)))))))))))))))))))))) := vf_drop_next (n := 214) vf_drop_2 (by decide +kernel)
+abbrev VF_PC_unrank_cw : BitVec 64 := 0x15c0#64
+abbrev VF_PC_bgs_verify : BitVec 64 := 0x1598#64
+private theorem vf_drop_3 : verifyImage.code.drop 358 = CODE_bgs_verify ++ (CODE_ht_verify ++ (CODE_pk_chainV ++ (CODE_vf_end ++ (CODE_hout_node_c1V ++ (CODE_hout_nodemV ++ (CODE_hash_merge_mV ++ (CODE_hash64_copy_zero ++ (CODE_vf_muladd128 ++ (CODE_build_dp0_onlyV ++ (CODE_unrank_wotsV ++ (CODE_unrank_halfV ++ (CODE_load_le_bytesV ++ (CODE_divmod_limbs32V ++ (CODE_run_foldV ++ (CODE_run_chainV ++ (CODE_vf_sib_ord ++ (CODE_vf_lr_ord ++ (CODE_vf_join_top ++ (CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898)))))))))))))))))))))) := vf_drop_next (n := 214) vf_drop_2 (by decide +kernel)
 theorem codeAt_VF_bgs_verify : CodeAt verifyImage VF_PC_bgs_verify CODE_bgs_verify := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_bgs_verify <+: verifyImage.code.drop 367
+  change CODE_bgs_verify <+: verifyImage.code.drop 358
   rw [vf_drop_3]
   exact List.prefix_append _ _
 
-abbrev VF_PC_divmod_144_nhtx : BitVec 64 := 0x18a4#64
-abbrev VF_PC_fold_ok : BitVec 64 := 0x193c#64
-abbrev VF_PC_fold_buf : BitVec 64 := 0x1a04#64
-abbrev VF_PC_leaf_pos : BitVec 64 := 0x1a88#64
-abbrev VF_PC_ht_verify : BitVec 64 := 0x1844#64
-private theorem vf_drop_4 : verifyImage.code.drop 529 = CODE_ht_verify ++ (CODE_pk_chainV ++ (CODE_vf_end ++ (CODE_hout_node_c1V ++ (CODE_hout_nodemV ++ (CODE_hash_merge_mV ++ (CODE_hash64_copy_zero ++ (CODE_vf_muladd128 ++ (CODE_build_dp0_onlyV ++ (CODE_unrank_wotsV ++ (CODE_unrank_halfV ++ (CODE_load_le_bytesV ++ (CODE_divmod_limbs32V ++ (CODE_run_foldV ++ (CODE_run_chainV ++ (CODE_vf_sib_ord ++ (CODE_vf_lr_ord ++ (CODE_vf_join_top ++ (CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898))))))))))))))))))))) := vf_drop_next (n := 162) vf_drop_3 (by decide +kernel)
+abbrev VF_PC_divmod_144_nhtx : BitVec 64 := 0x187c#64
+abbrev VF_PC_fold_ok : BitVec 64 := 0x1914#64
+abbrev VF_PC_fold_buf : BitVec 64 := 0x19dc#64
+abbrev VF_PC_leaf_pos : BitVec 64 := 0x1a40#64
+abbrev VF_PC_ht_verify : BitVec 64 := 0x181c#64
+private theorem vf_drop_4 : verifyImage.code.drop 519 = CODE_ht_verify ++ (CODE_pk_chainV ++ (CODE_vf_end ++ (CODE_hout_node_c1V ++ (CODE_hout_nodemV ++ (CODE_hash_merge_mV ++ (CODE_hash64_copy_zero ++ (CODE_vf_muladd128 ++ (CODE_build_dp0_onlyV ++ (CODE_unrank_wotsV ++ (CODE_unrank_halfV ++ (CODE_load_le_bytesV ++ (CODE_divmod_limbs32V ++ (CODE_run_foldV ++ (CODE_run_chainV ++ (CODE_vf_sib_ord ++ (CODE_vf_lr_ord ++ (CODE_vf_join_top ++ (CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898))))))))))))))))))))) := vf_drop_next (n := 161) vf_drop_3 (by decide +kernel)
 theorem codeAt_VF_ht_verify : CodeAt verifyImage VF_PC_ht_verify CODE_ht_verify := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_ht_verify <+: verifyImage.code.drop 529
+  change CODE_ht_verify <+: verifyImage.code.drop 519
   rw [vf_drop_4]
   exact List.prefix_append _ _
 
-abbrev VF_PC_pk_chainV : BitVec 64 := 0x1b14#64
-private theorem vf_drop_5 : verifyImage.code.drop 709 = CODE_pk_chainV ++ (CODE_vf_end ++ (CODE_hout_node_c1V ++ (CODE_hout_nodemV ++ (CODE_hash_merge_mV ++ (CODE_hash64_copy_zero ++ (CODE_vf_muladd128 ++ (CODE_build_dp0_onlyV ++ (CODE_unrank_wotsV ++ (CODE_unrank_halfV ++ (CODE_load_le_bytesV ++ (CODE_divmod_limbs32V ++ (CODE_run_foldV ++ (CODE_run_chainV ++ (CODE_vf_sib_ord ++ (CODE_vf_lr_ord ++ (CODE_vf_join_top ++ (CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898)))))))))))))))))))) := vf_drop_next (n := 180) vf_drop_4 (by decide +kernel)
+abbrev VF_PC_pk_chainV : BitVec 64 := 0x1acc#64
+private theorem vf_drop_5 : verifyImage.code.drop 691 = CODE_pk_chainV ++ (CODE_vf_end ++ (CODE_hout_node_c1V ++ (CODE_hout_nodemV ++ (CODE_hash_merge_mV ++ (CODE_hash64_copy_zero ++ (CODE_vf_muladd128 ++ (CODE_build_dp0_onlyV ++ (CODE_unrank_wotsV ++ (CODE_unrank_halfV ++ (CODE_load_le_bytesV ++ (CODE_divmod_limbs32V ++ (CODE_run_foldV ++ (CODE_run_chainV ++ (CODE_vf_sib_ord ++ (CODE_vf_lr_ord ++ (CODE_vf_join_top ++ (CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898)))))))))))))))))))) := vf_drop_next (n := 172) vf_drop_4 (by decide +kernel)
 theorem codeAt_VF_pk_chainV : CodeAt verifyImage VF_PC_pk_chainV CODE_pk_chainV := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_pk_chainV <+: verifyImage.code.drop 709
+  change CODE_pk_chainV <+: verifyImage.code.drop 691
   rw [vf_drop_5]
   exact List.prefix_append _ _
 
-abbrev VF_PC_vf_end : BitVec 64 := 0x1bf0#64
-private theorem vf_drop_6 : verifyImage.code.drop 764 = CODE_vf_end ++ (CODE_hout_node_c1V ++ (CODE_hout_nodemV ++ (CODE_hash_merge_mV ++ (CODE_hash64_copy_zero ++ (CODE_vf_muladd128 ++ (CODE_build_dp0_onlyV ++ (CODE_unrank_wotsV ++ (CODE_unrank_halfV ++ (CODE_load_le_bytesV ++ (CODE_divmod_limbs32V ++ (CODE_run_foldV ++ (CODE_run_chainV ++ (CODE_vf_sib_ord ++ (CODE_vf_lr_ord ++ (CODE_vf_join_top ++ (CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898))))))))))))))))))) := vf_drop_next (n := 55) vf_drop_5 (by decide +kernel)
+abbrev VF_PC_vf_end : BitVec 64 := 0x1ba8#64
+private theorem vf_drop_6 : verifyImage.code.drop 746 = CODE_vf_end ++ (CODE_hout_node_c1V ++ (CODE_hout_nodemV ++ (CODE_hash_merge_mV ++ (CODE_hash64_copy_zero ++ (CODE_vf_muladd128 ++ (CODE_build_dp0_onlyV ++ (CODE_unrank_wotsV ++ (CODE_unrank_halfV ++ (CODE_load_le_bytesV ++ (CODE_divmod_limbs32V ++ (CODE_run_foldV ++ (CODE_run_chainV ++ (CODE_vf_sib_ord ++ (CODE_vf_lr_ord ++ (CODE_vf_join_top ++ (CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898))))))))))))))))))) := vf_drop_next (n := 55) vf_drop_5 (by decide +kernel)
 theorem codeAt_VF_vf_end : CodeAt verifyImage VF_PC_vf_end CODE_vf_end := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_vf_end <+: verifyImage.code.drop 764
+  change CODE_vf_end <+: verifyImage.code.drop 746
   rw [vf_drop_6]
   exact List.prefix_append _ _
 
-abbrev VF_PC_hout_node_c1 : BitVec 64 := 0x1c08#64
-private theorem vf_drop_7 : verifyImage.code.drop 770 = CODE_hout_node_c1V ++ (CODE_hout_nodemV ++ (CODE_hash_merge_mV ++ (CODE_hash64_copy_zero ++ (CODE_vf_muladd128 ++ (CODE_build_dp0_onlyV ++ (CODE_unrank_wotsV ++ (CODE_unrank_halfV ++ (CODE_load_le_bytesV ++ (CODE_divmod_limbs32V ++ (CODE_run_foldV ++ (CODE_run_chainV ++ (CODE_vf_sib_ord ++ (CODE_vf_lr_ord ++ (CODE_vf_join_top ++ (CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898)))))))))))))))))) := vf_drop_next (n := 6) vf_drop_6 (by decide +kernel)
+abbrev VF_PC_hout_node_c1 : BitVec 64 := 0x1bc0#64
+private theorem vf_drop_7 : verifyImage.code.drop 752 = CODE_hout_node_c1V ++ (CODE_hout_nodemV ++ (CODE_hash_merge_mV ++ (CODE_hash64_copy_zero ++ (CODE_vf_muladd128 ++ (CODE_build_dp0_onlyV ++ (CODE_unrank_wotsV ++ (CODE_unrank_halfV ++ (CODE_load_le_bytesV ++ (CODE_divmod_limbs32V ++ (CODE_run_foldV ++ (CODE_run_chainV ++ (CODE_vf_sib_ord ++ (CODE_vf_lr_ord ++ (CODE_vf_join_top ++ (CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898)))))))))))))))))) := vf_drop_next (n := 6) vf_drop_6 (by decide +kernel)
 theorem codeAt_VF_hout_node_c1 : CodeAt verifyImage VF_PC_hout_node_c1 CODE_hout_node_c1V := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_hout_node_c1V <+: verifyImage.code.drop 770
+  change CODE_hout_node_c1V <+: verifyImage.code.drop 752
   rw [vf_drop_7]
   exact List.prefix_append _ _
 
-abbrev VF_PC_hout_nodem : BitVec 64 := 0x1c08#64
-private theorem vf_drop_8 : verifyImage.code.drop 770 = CODE_hout_nodemV ++ (CODE_hash_merge_mV ++ (CODE_hash64_copy_zero ++ (CODE_vf_muladd128 ++ (CODE_build_dp0_onlyV ++ (CODE_unrank_wotsV ++ (CODE_unrank_halfV ++ (CODE_load_le_bytesV ++ (CODE_divmod_limbs32V ++ (CODE_run_foldV ++ (CODE_run_chainV ++ (CODE_vf_sib_ord ++ (CODE_vf_lr_ord ++ (CODE_vf_join_top ++ (CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898))))))))))))))))) := vf_drop_next (n := 0) vf_drop_7 (by decide +kernel)
+abbrev VF_PC_hout_nodem : BitVec 64 := 0x1bc0#64
+private theorem vf_drop_8 : verifyImage.code.drop 752 = CODE_hout_nodemV ++ (CODE_hash_merge_mV ++ (CODE_hash64_copy_zero ++ (CODE_vf_muladd128 ++ (CODE_build_dp0_onlyV ++ (CODE_unrank_wotsV ++ (CODE_unrank_halfV ++ (CODE_load_le_bytesV ++ (CODE_divmod_limbs32V ++ (CODE_run_foldV ++ (CODE_run_chainV ++ (CODE_vf_sib_ord ++ (CODE_vf_lr_ord ++ (CODE_vf_join_top ++ (CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898))))))))))))))))) := vf_drop_next (n := 0) vf_drop_7 (by decide +kernel)
 theorem codeAt_VF_hout_nodem : CodeAt verifyImage VF_PC_hout_nodem CODE_hout_nodemV := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_hout_nodemV <+: verifyImage.code.drop 770
+  change CODE_hout_nodemV <+: verifyImage.code.drop 752
   rw [vf_drop_8]
   exact List.prefix_append _ _
 
-abbrev VF_PC_hash_merge_m : BitVec 64 := 0x1c3c#64
-private theorem vf_drop_9 : verifyImage.code.drop 783 = CODE_hash_merge_mV ++ (CODE_hash64_copy_zero ++ (CODE_vf_muladd128 ++ (CODE_build_dp0_onlyV ++ (CODE_unrank_wotsV ++ (CODE_unrank_halfV ++ (CODE_load_le_bytesV ++ (CODE_divmod_limbs32V ++ (CODE_run_foldV ++ (CODE_run_chainV ++ (CODE_vf_sib_ord ++ (CODE_vf_lr_ord ++ (CODE_vf_join_top ++ (CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898)))))))))))))))) := vf_drop_next (n := 13) vf_drop_8 (by decide +kernel)
+abbrev VF_PC_hash_merge_m : BitVec 64 := 0x1bf4#64
+private theorem vf_drop_9 : verifyImage.code.drop 765 = CODE_hash_merge_mV ++ (CODE_hash64_copy_zero ++ (CODE_vf_muladd128 ++ (CODE_build_dp0_onlyV ++ (CODE_unrank_wotsV ++ (CODE_unrank_halfV ++ (CODE_load_le_bytesV ++ (CODE_divmod_limbs32V ++ (CODE_run_foldV ++ (CODE_run_chainV ++ (CODE_vf_sib_ord ++ (CODE_vf_lr_ord ++ (CODE_vf_join_top ++ (CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898)))))))))))))))) := vf_drop_next (n := 13) vf_drop_8 (by decide +kernel)
 theorem codeAt_VF_hash_merge_m : CodeAt verifyImage VF_PC_hash_merge_m CODE_hash_merge_mV := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_hash_merge_mV <+: verifyImage.code.drop 783
+  change CODE_hash_merge_mV <+: verifyImage.code.drop 765
   rw [vf_drop_9]
   exact List.prefix_append _ _
 
-abbrev VF_PC_hash64_copy_zero : BitVec 64 := 0x1c84#64
-private theorem vf_drop_10 : verifyImage.code.drop 801 = CODE_hash64_copy_zero ++ (CODE_vf_muladd128 ++ (CODE_build_dp0_onlyV ++ (CODE_unrank_wotsV ++ (CODE_unrank_halfV ++ (CODE_load_le_bytesV ++ (CODE_divmod_limbs32V ++ (CODE_run_foldV ++ (CODE_run_chainV ++ (CODE_vf_sib_ord ++ (CODE_vf_lr_ord ++ (CODE_vf_join_top ++ (CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898))))))))))))))) := vf_drop_next (n := 18) vf_drop_9 (by decide +kernel)
+abbrev VF_PC_hash64_copy_zero : BitVec 64 := 0x1c3c#64
+private theorem vf_drop_10 : verifyImage.code.drop 783 = CODE_hash64_copy_zero ++ (CODE_vf_muladd128 ++ (CODE_build_dp0_onlyV ++ (CODE_unrank_wotsV ++ (CODE_unrank_halfV ++ (CODE_load_le_bytesV ++ (CODE_divmod_limbs32V ++ (CODE_run_foldV ++ (CODE_run_chainV ++ (CODE_vf_sib_ord ++ (CODE_vf_lr_ord ++ (CODE_vf_join_top ++ (CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898))))))))))))))) := vf_drop_next (n := 18) vf_drop_9 (by decide +kernel)
 theorem codeAt_VF_hash64_copy_zero : CodeAt verifyImage VF_PC_hash64_copy_zero CODE_hash64_copy_zero := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_hash64_copy_zero <+: verifyImage.code.drop 801
+  change CODE_hash64_copy_zero <+: verifyImage.code.drop 783
   rw [vf_drop_10]
   exact List.prefix_append _ _
 
-abbrev VF_PC_vf_muladd128 : BitVec 64 := 0x1ca0#64
-private theorem vf_drop_11 : verifyImage.code.drop 808 = CODE_vf_muladd128 ++ (CODE_build_dp0_onlyV ++ (CODE_unrank_wotsV ++ (CODE_unrank_halfV ++ (CODE_load_le_bytesV ++ (CODE_divmod_limbs32V ++ (CODE_run_foldV ++ (CODE_run_chainV ++ (CODE_vf_sib_ord ++ (CODE_vf_lr_ord ++ (CODE_vf_join_top ++ (CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898)))))))))))))) := vf_drop_next (n := 7) vf_drop_10 (by decide +kernel)
+abbrev VF_PC_vf_muladd128 : BitVec 64 := 0x1c58#64
+private theorem vf_drop_11 : verifyImage.code.drop 790 = CODE_vf_muladd128 ++ (CODE_build_dp0_onlyV ++ (CODE_unrank_wotsV ++ (CODE_unrank_halfV ++ (CODE_load_le_bytesV ++ (CODE_divmod_limbs32V ++ (CODE_run_foldV ++ (CODE_run_chainV ++ (CODE_vf_sib_ord ++ (CODE_vf_lr_ord ++ (CODE_vf_join_top ++ (CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898)))))))))))))) := vf_drop_next (n := 7) vf_drop_10 (by decide +kernel)
 theorem codeAt_VF_vf_muladd128 : CodeAt verifyImage VF_PC_vf_muladd128 CODE_vf_muladd128 := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_vf_muladd128 <+: verifyImage.code.drop 808
+  change CODE_vf_muladd128 <+: verifyImage.code.drop 790
   rw [vf_drop_11]
   exact List.prefix_append _ _
 
-abbrev VF_PC_build_dp0_only : BitVec 64 := 0x1cc0#64
-private theorem vf_drop_12 : verifyImage.code.drop 816 = CODE_build_dp0_onlyV ++ (CODE_unrank_wotsV ++ (CODE_unrank_halfV ++ (CODE_load_le_bytesV ++ (CODE_divmod_limbs32V ++ (CODE_run_foldV ++ (CODE_run_chainV ++ (CODE_vf_sib_ord ++ (CODE_vf_lr_ord ++ (CODE_vf_join_top ++ (CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898))))))))))))) := vf_drop_next (n := 8) vf_drop_11 (by decide +kernel)
+abbrev VF_PC_build_dp0_only : BitVec 64 := 0x1c78#64
+private theorem vf_drop_12 : verifyImage.code.drop 798 = CODE_build_dp0_onlyV ++ (CODE_unrank_wotsV ++ (CODE_unrank_halfV ++ (CODE_load_le_bytesV ++ (CODE_divmod_limbs32V ++ (CODE_run_foldV ++ (CODE_run_chainV ++ (CODE_vf_sib_ord ++ (CODE_vf_lr_ord ++ (CODE_vf_join_top ++ (CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898))))))))))))) := vf_drop_next (n := 8) vf_drop_11 (by decide +kernel)
 theorem codeAt_VF_build_dp0_only : CodeAt verifyImage VF_PC_build_dp0_only CODE_build_dp0_onlyV := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_build_dp0_onlyV <+: verifyImage.code.drop 816
+  change CODE_build_dp0_onlyV <+: verifyImage.code.drop 798
   rw [vf_drop_12]
   exact List.prefix_append _ _
 
-abbrev VF_PC_unrank_wots : BitVec 64 := 0x1d24#64
-private theorem vf_drop_13 : verifyImage.code.drop 841 = CODE_unrank_wotsV ++ (CODE_unrank_halfV ++ (CODE_load_le_bytesV ++ (CODE_divmod_limbs32V ++ (CODE_run_foldV ++ (CODE_run_chainV ++ (CODE_vf_sib_ord ++ (CODE_vf_lr_ord ++ (CODE_vf_join_top ++ (CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898)))))))))))) := vf_drop_next (n := 25) vf_drop_12 (by decide +kernel)
+abbrev VF_PC_unrank_wots : BitVec 64 := 0x1cdc#64
+private theorem vf_drop_13 : verifyImage.code.drop 823 = CODE_unrank_wotsV ++ (CODE_unrank_halfV ++ (CODE_load_le_bytesV ++ (CODE_divmod_limbs32V ++ (CODE_run_foldV ++ (CODE_run_chainV ++ (CODE_vf_sib_ord ++ (CODE_vf_lr_ord ++ (CODE_vf_join_top ++ (CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898)))))))))))) := vf_drop_next (n := 25) vf_drop_12 (by decide +kernel)
 theorem codeAt_VF_unrank_wots : CodeAt verifyImage VF_PC_unrank_wots CODE_unrank_wotsV := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_unrank_wotsV <+: verifyImage.code.drop 841
+  change CODE_unrank_wotsV <+: verifyImage.code.drop 823
   rw [vf_drop_13]
   exact List.prefix_append _ _
 
-abbrev VF_PC_unrank_half : BitVec 64 := 0x1de0#64
-private theorem vf_drop_14 : verifyImage.code.drop 888 = CODE_unrank_halfV ++ (CODE_load_le_bytesV ++ (CODE_divmod_limbs32V ++ (CODE_run_foldV ++ (CODE_run_chainV ++ (CODE_vf_sib_ord ++ (CODE_vf_lr_ord ++ (CODE_vf_join_top ++ (CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898))))))))))) := vf_drop_next (n := 47) vf_drop_13 (by decide +kernel)
+abbrev VF_PC_unrank_half : BitVec 64 := 0x1d98#64
+private theorem vf_drop_14 : verifyImage.code.drop 870 = CODE_unrank_halfV ++ (CODE_load_le_bytesV ++ (CODE_divmod_limbs32V ++ (CODE_run_foldV ++ (CODE_run_chainV ++ (CODE_vf_sib_ord ++ (CODE_vf_lr_ord ++ (CODE_vf_join_top ++ (CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898))))))))))) := vf_drop_next (n := 47) vf_drop_13 (by decide +kernel)
 theorem codeAt_VF_unrank_half : CodeAt verifyImage VF_PC_unrank_half CODE_unrank_halfV := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_unrank_halfV <+: verifyImage.code.drop 888
+  change CODE_unrank_halfV <+: verifyImage.code.drop 870
   rw [vf_drop_14]
   exact List.prefix_append _ _
 
-abbrev VF_PC_load_le_bytes : BitVec 64 := 0x1e18#64
-private theorem vf_drop_15 : verifyImage.code.drop 902 = CODE_load_le_bytesV ++ (CODE_divmod_limbs32V ++ (CODE_run_foldV ++ (CODE_run_chainV ++ (CODE_vf_sib_ord ++ (CODE_vf_lr_ord ++ (CODE_vf_join_top ++ (CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898)))))))))) := vf_drop_next (n := 14) vf_drop_14 (by decide +kernel)
+abbrev VF_PC_load_le_bytes : BitVec 64 := 0x1dd0#64
+private theorem vf_drop_15 : verifyImage.code.drop 884 = CODE_load_le_bytesV ++ (CODE_divmod_limbs32V ++ (CODE_run_foldV ++ (CODE_run_chainV ++ (CODE_vf_sib_ord ++ (CODE_vf_lr_ord ++ (CODE_vf_join_top ++ (CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898)))))))))) := vf_drop_next (n := 14) vf_drop_14 (by decide +kernel)
 theorem codeAt_VF_load_le_bytes : CodeAt verifyImage VF_PC_load_le_bytes CODE_load_le_bytesV := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_load_le_bytesV <+: verifyImage.code.drop 902
+  change CODE_load_le_bytesV <+: verifyImage.code.drop 884
   rw [vf_drop_15]
   exact List.prefix_append _ _
 
-abbrev VF_PC_divmod_limbs32 : BitVec 64 := 0x1e44#64
-private theorem vf_drop_16 : verifyImage.code.drop 913 = CODE_divmod_limbs32V ++ (CODE_run_foldV ++ (CODE_run_chainV ++ (CODE_vf_sib_ord ++ (CODE_vf_lr_ord ++ (CODE_vf_join_top ++ (CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898))))))))) := vf_drop_next (n := 11) vf_drop_15 (by decide +kernel)
+abbrev VF_PC_divmod_limbs32 : BitVec 64 := 0x1dfc#64
+private theorem vf_drop_16 : verifyImage.code.drop 895 = CODE_divmod_limbs32V ++ (CODE_run_foldV ++ (CODE_run_chainV ++ (CODE_vf_sib_ord ++ (CODE_vf_lr_ord ++ (CODE_vf_join_top ++ (CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898))))))))) := vf_drop_next (n := 11) vf_drop_15 (by decide +kernel)
 theorem codeAt_VF_divmod_limbs32 : CodeAt verifyImage VF_PC_divmod_limbs32 CODE_divmod_limbs32V := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_divmod_limbs32V <+: verifyImage.code.drop 913
+  change CODE_divmod_limbs32V <+: verifyImage.code.drop 895
   rw [vf_drop_16]
   exact List.prefix_append _ _
 
-abbrev VF_PC_run_fold : BitVec 64 := 0x1e74#64
-private theorem vf_drop_17 : verifyImage.code.drop 925 = CODE_run_foldV ++ (CODE_run_chainV ++ (CODE_vf_sib_ord ++ (CODE_vf_lr_ord ++ (CODE_vf_join_top ++ (CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898)))))))) := vf_drop_next (n := 12) vf_drop_16 (by decide +kernel)
+abbrev VF_PC_run_fold : BitVec 64 := 0x1e2c#64
+private theorem vf_drop_17 : verifyImage.code.drop 907 = CODE_run_foldV ++ (CODE_run_chainV ++ (CODE_vf_sib_ord ++ (CODE_vf_lr_ord ++ (CODE_vf_join_top ++ (CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898)))))))) := vf_drop_next (n := 12) vf_drop_16 (by decide +kernel)
 theorem codeAt_VF_run_fold : CodeAt verifyImage VF_PC_run_fold CODE_run_foldV := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_run_foldV <+: verifyImage.code.drop 925
+  change CODE_run_foldV <+: verifyImage.code.drop 907
   rw [vf_drop_17]
   exact List.prefix_append _ _
 
-abbrev VF_PC_run_chain : BitVec 64 := 0x1f40#64
-private theorem vf_drop_18 : verifyImage.code.drop 976 = CODE_run_chainV ++ (CODE_vf_sib_ord ++ (CODE_vf_lr_ord ++ (CODE_vf_join_top ++ (CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898))))))) := vf_drop_next (n := 51) vf_drop_17 (by decide +kernel)
+abbrev VF_PC_run_chain : BitVec 64 := 0x1ef8#64
+private theorem vf_drop_18 : verifyImage.code.drop 958 = CODE_run_chainV ++ (CODE_vf_sib_ord ++ (CODE_vf_lr_ord ++ (CODE_vf_join_top ++ (CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898))))))) := vf_drop_next (n := 51) vf_drop_17 (by decide +kernel)
 theorem codeAt_VF_run_chain : CodeAt verifyImage VF_PC_run_chain CODE_run_chainV := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_run_chainV <+: verifyImage.code.drop 976
+  change CODE_run_chainV <+: verifyImage.code.drop 958
   rw [vf_drop_18]
   exact List.prefix_append _ _
 
-abbrev VF_PC_vf_sib_ord : BitVec 64 := 0x1ffc#64
-private theorem vf_drop_19 : verifyImage.code.drop 1023 = CODE_vf_sib_ord ++ (CODE_vf_lr_ord ++ (CODE_vf_join_top ++ (CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898)))))) := vf_drop_next (n := 47) vf_drop_18 (by decide +kernel)
+abbrev VF_PC_vf_sib_ord : BitVec 64 := 0x1fb4#64
+private theorem vf_drop_19 : verifyImage.code.drop 1005 = CODE_vf_sib_ord ++ (CODE_vf_lr_ord ++ (CODE_vf_join_top ++ (CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898)))))) := vf_drop_next (n := 47) vf_drop_18 (by decide +kernel)
 theorem codeAt_VF_vf_sib_ord : CodeAt verifyImage VF_PC_vf_sib_ord CODE_vf_sib_ord := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_vf_sib_ord <+: verifyImage.code.drop 1023
+  change CODE_vf_sib_ord <+: verifyImage.code.drop 1005
   rw [vf_drop_19]
   exact List.prefix_append _ _
 
-abbrev VF_PC_vf_lr_ord : BitVec 64 := 0x2028#64
-private theorem vf_drop_20 : verifyImage.code.drop 1034 = CODE_vf_lr_ord ++ (CODE_vf_join_top ++ (CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898))))) := vf_drop_next (n := 11) vf_drop_19 (by decide +kernel)
+abbrev VF_PC_vf_lr_ord : BitVec 64 := 0x1fe0#64
+private theorem vf_drop_20 : verifyImage.code.drop 1016 = CODE_vf_lr_ord ++ (CODE_vf_join_top ++ (CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898))))) := vf_drop_next (n := 11) vf_drop_19 (by decide +kernel)
 theorem codeAt_VF_vf_lr_ord : CodeAt verifyImage VF_PC_vf_lr_ord CODE_vf_lr_ord := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_vf_lr_ord <+: verifyImage.code.drop 1034
+  change CODE_vf_lr_ord <+: verifyImage.code.drop 1016
   rw [vf_drop_20]
   exact List.prefix_append _ _
 
-abbrev VF_PC_vf_join_top : BitVec 64 := 0x2058#64
-private theorem vf_drop_21 : verifyImage.code.drop 1046 = CODE_vf_join_top ++ (CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898)))) := vf_drop_next (n := 12) vf_drop_20 (by decide +kernel)
+abbrev VF_PC_vf_join_top : BitVec 64 := 0x2010#64
+private theorem vf_drop_21 : verifyImage.code.drop 1028 = CODE_vf_join_top ++ (CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898)))) := vf_drop_next (n := 12) vf_drop_20 (by decide +kernel)
 theorem codeAt_VF_vf_join_top : CodeAt verifyImage VF_PC_vf_join_top CODE_vf_join_top := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_vf_join_top <+: verifyImage.code.drop 1046
+  change CODE_vf_join_top <+: verifyImage.code.drop 1028
   rw [vf_drop_21]
   exact List.prefix_append _ _
 
-abbrev VF_PC_vf_mv18 : BitVec 64 := 0x20b0#64
-private theorem vf_drop_22 : verifyImage.code.drop 1068 = CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898))) := vf_drop_next (n := 22) vf_drop_21 (by decide +kernel)
+abbrev VF_PC_vf_mv18 : BitVec 64 := 0x2068#64
+private theorem vf_drop_22 : verifyImage.code.drop 1050 = CODE_vf_mv18 ++ (CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898))) := vf_drop_next (n := 22) vf_drop_21 (by decide +kernel)
 theorem codeAt_VF_vf_mv18 : CodeAt verifyImage VF_PC_vf_mv18 CODE_vf_mv18 := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_vf_mv18 <+: verifyImage.code.drop 1068
+  change CODE_vf_mv18 <+: verifyImage.code.drop 1050
   rw [vf_drop_22]
   exact List.prefix_append _ _
 
-abbrev VF_PC_vf_bgs_ch : BitVec 64 := 0x20c0#64
-private theorem vf_drop_23 : verifyImage.code.drop 1072 = CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898)) := vf_drop_next (n := 4) vf_drop_22 (by decide +kernel)
+abbrev VF_PC_vf_bgs_ch : BitVec 64 := 0x2078#64
+private theorem vf_drop_23 : verifyImage.code.drop 1054 = CODE_vf_bgs_ch ++ (CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898)) := vf_drop_next (n := 4) vf_drop_22 (by decide +kernel)
 theorem codeAt_VF_vf_bgs_ch : CodeAt verifyImage VF_PC_vf_bgs_ch CODE_vf_bgs_ch := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_vf_bgs_ch <+: verifyImage.code.drop 1072
+  change CODE_vf_bgs_ch <+: verifyImage.code.drop 1054
   rw [vf_drop_23]
   exact List.prefix_append _ _
 
-abbrev VF_PC_vf_read_pair : BitVec 64 := 0x20e4#64
-private theorem vf_drop_24 : verifyImage.code.drop 1081 = CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898) := vf_drop_next (n := 9) vf_drop_23 (by decide +kernel)
+abbrev VF_PC_vf_read_pair : BitVec 64 := 0x209c#64
+private theorem vf_drop_24 : verifyImage.code.drop 1063 = CODE_vf_read_pair ++ (CODE_smV ++ CODE_vf_p898) := vf_drop_next (n := 9) vf_drop_23 (by decide +kernel)
 theorem codeAt_VF_vf_read_pair : CodeAt verifyImage VF_PC_vf_read_pair CODE_vf_read_pair := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_vf_read_pair <+: verifyImage.code.drop 1081
+  change CODE_vf_read_pair <+: verifyImage.code.drop 1063
   rw [vf_drop_24]
   exact List.prefix_append _ _
 
-abbrev VF_PC_smV : BitVec 64 := 0x2108#64
-private theorem vf_drop_25 : verifyImage.code.drop 1090 = CODE_smV ++ CODE_vf_p898 := vf_drop_next (n := 9) vf_drop_24 (by decide +kernel)
+abbrev VF_PC_smV : BitVec 64 := 0x20c0#64
+private theorem vf_drop_25 : verifyImage.code.drop 1072 = CODE_smV ++ CODE_vf_p898 := vf_drop_next (n := 9) vf_drop_24 (by decide +kernel)
 theorem codeAt_VF_smV : CodeAt verifyImage VF_PC_smV CODE_smV := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_smV <+: verifyImage.code.drop 1090
+  change CODE_smV <+: verifyImage.code.drop 1072
   rw [vf_drop_25]
   exact List.prefix_append _ _
 
-abbrev VF_PC_vf_p898 : BitVec 64 := 0x224c#64
-private theorem vf_drop_26 : verifyImage.code.drop 1171 = CODE_vf_p898 := vf_drop_next (n := 81) vf_drop_25 (by decide +kernel)
+abbrev VF_PC_vf_p898 : BitVec 64 := 0x2204#64
+private theorem vf_drop_26 : verifyImage.code.drop 1153 = CODE_vf_p898 := vf_drop_next (n := 81) vf_drop_25 (by decide +kernel)
 theorem codeAt_VF_vf_p898 : CodeAt verifyImage VF_PC_vf_p898 CODE_vf_p898 := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change CODE_vf_p898 <+: verifyImage.code.drop 1171
+  change CODE_vf_p898 <+: verifyImage.code.drop 1153
   rw [vf_drop_26]
 
 /-! ### Word decoding: routines that call each other -/

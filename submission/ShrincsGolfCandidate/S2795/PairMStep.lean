@@ -1,3 +1,5 @@
+-- Modified from Yukon f2399a1d (jackylee0424). Import polynomial extensionality directly.
+import Mathlib.Algebra.Polynomial.Roots
 import ShrincsGolfCandidate.S2795.PairMDef
 /-! Step M: proof. -/
 namespace P512S

@@ -1,3 +1,4 @@
+import Mathlib.Data.List.GetD
 import ShrincsGolfCandidate.Match.Machine.FtsSignBase
 
 /-! # `bgs_sign`: the loop over the owners of a round -/
@@ -11,6 +12,7 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+open ShrincsGolfCandidate.S2769.Machine.SgVm ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2769.Machine.HybridSafe
 
 set_option maxRecDepth 8000
 
@@ -151,7 +153,7 @@ theorem OwEnv.next {s t : MachineState} {seed : List Node} {gd : GoodDigest} {r 
     (h : OwEnv s seed gd r src dst tops mg) (hr : r < 15) (hbuf : buffers r src dst)
     (hlo : dst ≤ lo) (hhi : hi ≤ dst + 0x8000)
     (hg : RegsPreserved (.x20 :: callerClob) s t) (hm : MemEqOutside (owR a r lo hi (s.getReg .x2).toNat) s t) : OwEnv t seed gd r src dst tops mg := by
-  have e2 := h.sp.2.1; change 0xdd3000 + 144 ≤ _ at e2
+  have e2 := h.sp.2.1; change 0xfe0000 + 144 ≤ _ at e2
   unfold buffers at hbuf
   have hd : dst = 0xa0000 ∨ dst = 0xa8000 ∨ dst = 0xc0000 := by split_ifs at hbuf <;> omega
   have hu : gd.pos.U = 16 ∨ gd.pos.U = 32 ∨ gd.pos.U = 64 := by

@@ -1,28 +1,23 @@
 import ShrincsGolfCandidate.Match.Machine.SignTop
 import ShrincsGolfCandidate.Match.Machine.SparseTree
-import ShrincsGolfCandidate.Match.Machine.KeygenTopOk
-import ShrincsGolfCandidate.Match.Machine.VerifyOk
-import ShrincsGolfCandidate.Match.UnsentAgain
+import ShrincsGolfCandidate.Match.Machine.SparseAttempt
+import ShrincsGolfCandidate.Match.Machine.HtBgs
 
 namespace ShrincsGolfCandidate.S2769.Machine
+open ShrincsGolf ShrincsGolf.Riscv
 open ShrincsGolfCandidate.S2769.Top
+open ShrincsGolfCandidate.S2769.Machine.Retry.Lookup (ATT_K ATT_B ATT_P)
 
-/-- The signer constructs the sparse cache once and reuses it on each attempt. -/
-theorem sign_all : ProgOkP layout69 images69 .sign :=
-  sign_ok sparseTree_spec SgTop.mainCode htSign_spec
+/-- Own cycles, pack allowance and blocks of one attempt: `htSign_spec` with FTS-G's cold `bgs_sign`. -/
+abbrev SG_K : Nat := ATT_K (FtsSignP.BG_OWN_H + BG_BL)
+abbrev SG_P : Nat := ATT_P
+abbrev SG_B : Nat := ATT_B BG_BL
 
-theorem programs_ok : ∀ p, ProgOkP layout69 images69 p
-  | .keygen => keygen_ok
-  | .sign => sign_all
-  | .verify => verify_ok rfl
+set_option maxRecDepth 100000 in
+theorem sign_steps_lim : 6_000_000 + SIGN_STEPS SG_K SG_P SG_B + 25 ≤ CYCLE_LIMIT := by decide +kernel
 
-theorem output_refines : OutputRefines layout69 images69 :=
-  outputRefinesP programs_ok
-
-theorem calls_dom : CallsDom layout69 images69 :=
-  callsDomP programs_ok
-
-theorem termination69 : submission69.Termination :=
-  fun h p i => (programs_ok p h i).2.2.2
+theorem sign_all_of (hc : 6_000_000 + SIGN_CYC SG_K SG_P SG_B + 24 + 1 < CYCLE_LIMIT) :
+    ProgOkP layout69 emuImages69 .sign :=
+  emu_sign_ok sparseTree_spec (htSign_spec HtS.Offer.coldBgs) sign_steps_lim hc
 
 end ShrincsGolfCandidate.S2769.Machine

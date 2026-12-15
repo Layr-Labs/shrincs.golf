@@ -1,5 +1,4 @@
 import ShrincsGolfCandidate.Match.J9Bill
-set_option Elab.async false
 
 /-! Salt-92 J9 windows, in budget order. Each scalar is a separate kernel check.
 The table starts at one keygen plus one signing call. -/

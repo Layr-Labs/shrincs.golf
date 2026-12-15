@@ -88,7 +88,7 @@ theorem MoreI.read {n : Nat} {b : Nat} {X Y es : List PEnt} {s : Nat} (h : MoreI
 theorem MoreI.mono {n nx ny nx' ny' : Nat} {es : List PEnt} {s : Nat} {q : List (Nat × Nat)} (h : MoreI n nx ny es s q) (hx : nx ≤ nx') (hy : ny ≤ ny') :
     MoreI n nx' ny' es s q := ⟨h.len, h.nodup, fun p hp => by have := h.rng p hp; omega⟩
 
-/-- Steps that `m2_more` still makes, at most: the fuel of `moreP`. -/
+/-- SafeSteps that `m2_more` still makes, at most: the fuel of `moreP`. -/
 def left (n nx ny : Nat) (es : List PEnt) (s : Nat) : Nat := (n - es.length) + (nx + ny - s)
 
 /-! ### Known pairs: `MS_HL`, `MS_HN`, `MS_MARK` -/
@@ -277,7 +277,7 @@ namespace ShrincsGolfCandidate.S2769.Machine.Sr
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open ShrincsGolfCandidate.S2795.Machine.Base
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe
 
 set_option maxRecDepth 8000
 
@@ -287,20 +287,22 @@ so all batch slices and call offsets reduce in both images. -/
 abbrev batchCode (patch : BitVec 32) := CODE_ms_search.set 101 patch
 
 structure BatchAt (image : Image) (b : Word) (patch : BitVec 32) : Prop extends SrShared image b where
-  search : CodeAt image b (batchCode patch)
+  search : SearchAt image b (batchCode patch)
 
 theorem SrAt.batch {image : Image} {b : Word} (h : SrAt image b) : BatchAt image b 0x000fb823#32 :=
   ⟨h.toSrShared, h.search⟩
 
-theorem SrAtSign.batch {image : Image} {b : Word} (h : SrAtSign image b) : BatchAt image b 0x3e40306f#32 :=
+theorem SrAtSign.batch {image : Image} {b : Word} (h : SrAtSign image b) : BatchAt image b sgPatch :=
   ⟨h.toSrShared, h.search⟩
 
 theorem batchSub {image : Image} {b : Word} {patch : BitVec 32}
-    (hc : CodeAt image b (batchCode patch)) (i n : Nat) (hl : i + n ≤ CODE_ms_search.length)
+    (hc : SearchAt image b (batchCode patch)) (i n : Nat) (hl : 39 ≤ i ∧ i + n ≤ 346 := by decide)
     (he : ((batchCode patch).drop i).take n = bs i n := by rfl) :
     CodeAt image (ad b i) (bs i n) := by
   rw [← he]
-  exact CodeAt.sub hc i n (by simpa only [batchCode, List.length_set] using hl)
+  have hL : (batchCode patch).length = 361 := by
+    rw [batchCode, List.length_set]; decide
+  exact hc.sub i n ⟨hl.1, hl.2, by omega⟩
 
 abbrev bm (i n : Nat) : List (BitVec 32) := (CODE_ms_mark.drop i).take n
 
@@ -315,37 +317,37 @@ shrincs_block ms2M1 := symRun { noAlias := true } (bm 10 17) 0x1000#64 17
 variable {image : Image} {b : Word} {patch : BitVec 32}
 
 /-- `m2_fill`. -/
-theorem lF (hc : CodeAt image b (batchCode patch)) (s : MachineState) (hpc : s.pc = ad b 132) (h : Ok (s.getReg .x5)) :
+theorem lF (hc : SearchAt image b (batchCode patch)) (s : MachineState) (hpc : s.pc = ad b 132) (h : Ok (s.getReg .x5)) :
     ∃ t, Stp image b 4 (if (s.getReg .x26 + 1#64).toNat < (s.getReg .x25).toNat then 132 else 136) [.x5, .x26] s t ∧
       t.getReg .x5 = s.getReg .x5 + 8#64 ∧
       t.getReg .x26 = s.getReg .x26 + 1#64 ∧
       ∀ a, t.getMem a = if a = s.getReg .x5 then s.getReg .x26 else s.getMem a := by
-  refine ⟨_, ⟨symRun_reloc ms2F rfl (batchSub hc 132 4 (by decide)) s hpc (by simp only [Result.obligs, ms2F.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BitVec.add_zero]; exact h), ?_, SymState.regsPreserved rfl s _⟩,
+  refine ⟨_, ⟨symRun_safe_reloc ms2F rfl (batchSub hc 132 4 (by decide)) s hpc (by simp only [Result.obligsSafe, ms2F.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, BitVec.add_zero]; exact h), ?_, SymState.regsPreserved rfl s _⟩,
     (rfl), (rfl), fun a => by simp only [SymState.toState_getMem, ms2F.res, memEval, Addr.eval, E.eval, BitVec.add_zero]⟩
   rw [SymState.toState_pc]; dsimp only [ms2F.res, E.eval]; exact pcT (by sr_c) rfl rfl
 
 /-- `m2_zhl`. -/
-theorem lZ (hc : CodeAt image b (batchCode patch)) (s : MachineState) (hpc : s.pc = ad b 175) (h : Ok (s.getReg .x6)) :
+theorem lZ (hc : SearchAt image b (batchCode patch)) (s : MachineState) (hpc : s.pc = ad b 175) (h : Ok (s.getReg .x6)) :
     ∃ t, Stp image b 3 (if (s.getReg .x6 + 8#64).toNat < (s.getReg .x5).toNat then 175 else 178) [.x6] s t ∧
       t.getReg .x6 = s.getReg .x6 + 8#64 ∧
       ∀ a, t.getMem a = if a = s.getReg .x6 then 0#64 else s.getMem a := by
-  refine ⟨_, ⟨symRun_reloc ms2Z rfl (batchSub hc 175 3 (by decide)) s hpc (by simp only [Result.obligs, ms2Z.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BitVec.add_zero]; exact h), ?_, SymState.regsPreserved rfl s _⟩,
+  refine ⟨_, ⟨symRun_safe_reloc ms2Z rfl (batchSub hc 175 3 (by decide)) s hpc (by simp only [Result.obligsSafe, ms2Z.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, BitVec.add_zero]; exact h), ?_, SymState.regsPreserved rfl s _⟩,
     (rfl), fun a => by simp only [SymState.toState_getMem, ms2Z.res, memEval, Addr.eval, E.eval, BitVec.add_zero]⟩
   rw [SymState.toState_pc]; dsimp only [ms2Z.res, E.eval]; exact pcT (by sr_c) rfl rfl
 
 /-- `m2_zt`. -/
-theorem lT (hc : CodeAt image b (batchCode patch)) (s : MachineState) (hpc : s.pc = ad b 284) (h : Ok (s.getReg .x5)) :
+theorem lT (hc : SearchAt image b (batchCode patch)) (s : MachineState) (hpc : s.pc = ad b 284) (h : Ok (s.getReg .x5)) :
     ∃ t, Stp image b 3 (if (s.getReg .x6).toNat < (s.getReg .x5 + 8#64).toNat then 287 else 284) [.x5] s t ∧
       t.getReg .x5 = s.getReg .x5 + 8#64 ∧
       ∀ a, t.getMem a = if a = s.getReg .x5 then 0#64 else s.getMem a := by
-  refine ⟨_, ⟨symRun_reloc ms2T rfl (batchSub hc 284 3 (by decide)) s hpc (by simp only [Result.obligs, ms2T.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BitVec.add_zero]; exact h), ?_, SymState.regsPreserved rfl s _⟩,
+  refine ⟨_, ⟨symRun_safe_reloc ms2T rfl (batchSub hc 284 3 (by decide)) s hpc (by simp only [Result.obligsSafe, ms2T.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, BitVec.add_zero]; exact h), ?_, SymState.regsPreserved rfl s _⟩,
     (rfl), fun a => by simp only [SymState.toState_getMem, ms2T.res, memEval, Addr.eval, E.eval, BitVec.add_zero]⟩
   rw [SymState.toState_pc]; dsimp only [ms2T.res, E.eval]; exact pcF (by sr_c) rfl rfl
 
 /-- `m2_hl`: end test. -/
-theorem lH (hc : CodeAt image b (batchCode patch)) (s : MachineState) (hpc : s.pc = ad b 188) :
+theorem lH (hc : SearchAt image b (batchCode patch)) (s : MachineState) (hpc : s.pc = ad b 188) :
     ∃ t, Stp image b 1 (if s.getReg .x5 = 0#64 then 200 else 189) [] s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  refine ⟨_, ⟨symRun_reloc ms2H rfl (batchSub hc 188 1 (by decide)) s hpc (by trivial), ?_, SymState.regsPreserved rfl s _⟩, SymState.memEq_of_nil rfl s _⟩
+  refine ⟨_, ⟨symRun_safe_reloc ms2H rfl (batchSub hc 188 1 (by decide)) s hpc (by trivial), ?_, SymState.regsPreserved rfl s _⟩, SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [ms2H.res, E.eval]; exact pcT (by sr_c) rfl rfl
 
 /-- Address in `MS_HL` of the left index in a last word. -/
@@ -362,11 +364,11 @@ theorem evL (x : Word) (k : Nat) (hk : k < 64) : BinOp.sll.eval x (BitVec.ofNat 
   show x <<< (_ % 64) = _; rw [bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt hk]
 theorem evR (x : Word) (k : Nat) (hk : k < 64) : BinOp.srl.eval x (BitVec.ofNat 64 k) = x >>> k := by
   show x >>> (_ % 64) = _; rw [bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt hk]
-macro "sr_ev" b:ident : tactic => `(tactic| simp only [Result.obligs, SymState.toState_getMem, $b:ident, Oblig.all, Oblig.holds, memEval, Addr.eval, E.eval, evA, evN,
+macro "sr_ev" b:ident : tactic => `(tactic| simp only [Result.obligsSafe, SymState.toState_getMem, $b:ident, Oblig.allSafe, Oblig.holdsSafe, memEval, Addr.eval, E.eval, evA, evN,
   evL _ 48 (by decide), evL _ 32 (by decide), evL _ 3 (by decide), evL _ 1 (by decide), evR _ 45 (by decide), evR _ 48 (by decide), hlA, riA, mwA, BitVec.add_zero])
 
 /-- `m2_hl`: one entry. The word before `x6` is the last word of the entry. -/
-theorem lH1 (hc : CodeAt image b (batchCode patch)) (s : MachineState) (hpc : s.pc = ad b 189) {w e : Word} (hw : s.getMem (s.getReg .x6 + 18446744073709551608#64) = w)
+theorem lH1 (hc : SearchAt image b (batchCode patch)) (s : MachineState) (hpc : s.pc = ad b 189) {w e : Word} (hw : s.getMem (s.getReg .x6 + 18446744073709551608#64) = w)
     (he : s.getReg .x31 + hlA w = e) (h1 : Ok (s.getReg .x6 + 18446744073709551608#64)) (h2 : Ok e) (h3 : Ok (s.getReg .x30 + 18446744073709551608#64)) :
     ∃ t, Stp image b 11 188 [.x5, .x6, .x7, .x28, .x29, .x30] s t ∧
       t.getReg .x5 = s.getReg .x5 + 18446744073709551615#64 ∧
@@ -374,7 +376,7 @@ theorem lH1 (hc : CodeAt image b (batchCode patch)) (s : MachineState) (hpc : s.
       t.getReg .x30 = s.getReg .x30 + 18446744073709551608#64 ∧
       ∀ a, t.getMem a = if a = e then s.getReg .x5 else if a = s.getReg .x30 + 18446744073709551608#64 then s.getMem e else s.getMem a := by
   subst hw; subst he
-  refine ⟨_, ⟨symRun_reloc ms2H1 rfl (batchSub hc 189 11 (by decide)) s hpc (by
+  refine ⟨_, ⟨symRun_safe_reloc ms2H1 rfl (batchSub hc 189 11 (by decide)) s hpc (by
       sr_ev ms2H1.res; exact ⟨h3, h2, h1⟩), ?_, SymState.regsPreserved rfl s _⟩,
     (rfl), (rfl), (rfl), fun a => by sr_ev ms2H1.res⟩
   rw [SymState.toState_pc]; dsimp only [ms2H1.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
@@ -382,7 +384,7 @@ theorem lH1 (hc : CodeAt image b (batchCode patch)) (s : MachineState) (hpc : s.
 /-- `mm_loop`: end test. -/
 theorem lM (hc : CodeAt image b CODE_ms_mark) (s : MachineState) (hpc : s.pc = ad b 9) :
     ∃ t, Stp image b 1 (if s.getReg .x5 = 0#64 then 27 else 10) [] s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  refine ⟨_, ⟨symRun_reloc ms2M rfl (CodeAt.sub hc 9 1 (by decide)) s hpc (by trivial), ?_, SymState.regsPreserved rfl s _⟩, SymState.memEq_of_nil rfl s _⟩
+  refine ⟨_, ⟨symRun_safe_reloc ms2M rfl (CodeAt.sub hc 9 1 (by decide)) s hpc (by trivial), ?_, SymState.regsPreserved rfl s _⟩, SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]; dsimp only [ms2M.res, E.eval]; exact pcT (by sr_c) rfl rfl
 
 /-- `mm_loop`: one entry. -/
@@ -392,7 +394,7 @@ theorem lM1 (hc : CodeAt image b CODE_ms_mark) (s : MachineState) (hpc : s.pc = 
       t.getReg .x5 = s.getMem n ∧
       ∀ a, t.getMem a = if a = e then s.getReg .x5 &&& s.getReg .x14 else s.getMem a := by
   subst hw; subst he; subst hn; subst ha
-  refine ⟨_, ⟨symRun_reloc ms2M1 rfl (CodeAt.sub hc 10 17 (by decide)) s hpc (by
+  refine ⟨_, ⟨symRun_safe_reloc ms2M1 rfl (CodeAt.sub hc 10 17 (by decide)) s hpc (by
       sr_ev ms2M1.res; exact ⟨hne, h3, h2, h1⟩), ?_, SymState.regsPreserved rfl s _⟩,
     by
       refine (SymState.toState_getReg _ s _ .x5).trans ?_
@@ -414,7 +416,7 @@ namespace ShrincsGolfCandidate.S2769.Machine.Sr
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
 set_option maxRecDepth 8000
 
@@ -438,9 +440,10 @@ theorem out1 {s t : MachineState} {r : Nat} {w : Word} (hm : ∀ a, t.getMem a =
 /-! ### Clearing and filling -/
 
 /-- **`m2_zhl`** clears `m + 1` words: the loop tests at its end. -/
-theorem zhlS (hc : CodeAt image b (batchCode patch)) : ∀ (m : Nat) {s : MachineState} {a e : Nat}, s.pc = ad b 175 → s.getReg .x6 = BitVec.ofNat 64 a → s.getReg .x5 = BitVec.ofNat 64 e →
-    (m = 0 ∧ e ≤ a + 8 ∨ e = a + 8 * (m + 1)) → a % 8 = 0 → a + 8 * (m + 1) ≤ MEMORY_BYTES →
+theorem zhlS (hc : SearchAt image b (batchCode patch)) : ∀ (m : Nat) {s : MachineState} {a e : Nat}, s.pc = ad b 175 → s.getReg .x6 = BitVec.ofNat 64 a → s.getReg .x5 = BitVec.ofNat 64 e →
+    (m = 0 ∧ e ≤ a + 8 ∨ e = a + 8 * (m + 1)) → a % 8 = 0 → a + 8 * (m + 1) ≤ 0xfd0000 →
     ∃ t, Stp image b (3 * (m + 1)) 178 [.x6] s t ∧ Wds t a (m + 1) (fun _ => 0) ∧ MemEqOutside [(a, a + 8 * (m + 1))] s t := by
+  have hM : MEMORY_BYTES = 2 ^ 24 := rfl
   intro m
   induction m with
   | zero =>
@@ -465,9 +468,10 @@ theorem zhlS (hc : CodeAt image b (batchCode patch)) : ∀ (m : Nat) {s : Machin
     | succ i => rw [show a + 8 * (i + 1) = a + 8 + 8 * i by ring]; exact w' i (by omega)
 
 /-- **`m2_zt`** clears `m + 1` buckets; `x6` is the last. -/
-theorem ztS (hc : CodeAt image b (batchCode patch)) : ∀ (m : Nat) {s : MachineState} {a : Nat}, s.pc = ad b 284 → s.getReg .x5 = BitVec.ofNat 64 a → s.getReg .x6 = BitVec.ofNat 64 (a + 8 * m) →
-    a % 8 = 0 → a + 8 * (m + 1) ≤ MEMORY_BYTES →
+theorem ztS (hc : SearchAt image b (batchCode patch)) : ∀ (m : Nat) {s : MachineState} {a : Nat}, s.pc = ad b 284 → s.getReg .x5 = BitVec.ofNat 64 a → s.getReg .x6 = BitVec.ofNat 64 (a + 8 * m) →
+    a % 8 = 0 → a + 8 * (m + 1) ≤ 0xfd0000 →
     ∃ t, Stp image b (3 * (m + 1)) 287 [.x5] s t ∧ Wds t a (m + 1) (fun _ => 0) ∧ MemEqOutside [(a, a + 8 * (m + 1))] s t := by
+  have hM : MEMORY_BYTES = 2 ^ 24 := rfl
   intro m
   induction m with
   | zero =>
@@ -492,8 +496,8 @@ theorem ztS (hc : CodeAt image b (batchCode patch)) : ∀ (m : Nat) {s : Machine
     | succ i => rw [show a + 8 * (i + 1) = a + 8 + 8 * i by ring]; exact w' i (by omega)
 
 /-- **`m2_fill`**: a nonce node uses all its entries. -/
-theorem fillES (hc : CodeAt image b (batchCode patch)) : ∀ (m : Nat) {s : MachineState} {a i n : Nat}, s.pc = ad b 132 → s.getReg .x5 = BitVec.ofNat 64 a → s.getReg .x26 = BitVec.ofNat 64 i →
-    s.getReg .x25 = BitVec.ofNat 64 n → n = i + m + 1 → a % 8 = 0 → a + 8 * (m + 1) ≤ MEMORY_BYTES → n < 2 ^ 16 →
+theorem fillES (hc : SearchAt image b (batchCode patch)) : ∀ (m : Nat) {s : MachineState} {a i n : Nat}, s.pc = ad b 132 → s.getReg .x5 = BitVec.ofNat 64 a → s.getReg .x26 = BitVec.ofNat 64 i →
+    s.getReg .x25 = BitVec.ofNat 64 n → n = i + m + 1 → a % 8 = 0 → a + 8 * (m + 1) ≤ 0xfd0000 → n < 2 ^ 16 →
     ∃ t, Stp image b (4 * (m + 1)) 136 [.x5, .x26] s t ∧ t.getReg .x26 = BitVec.ofNat 64 n ∧ Wds t a (m + 1) (fun j => i + j) ∧ MemEqOutside [(a, a + 8 * (m + 1))] s t := by
   intro m
   have hM : MEMORY_BYTES = 2 ^ 24 := rfl
@@ -567,7 +571,7 @@ theorem sub8 {x k : Nat} (c : Word) (hc : c = -BitVec.ofNat 64 k) : BitVec.ofNat
   rw [hc, ← ad8, BitVec.add_assoc, BitVec.add_right_neg, BitVec.add_zero]
 
 /-- **`m2_hl`.** From the last entry to the first. -/
-theorem hlS (hc : CodeAt image b (batchCode patch)) {F : List PEnt} {eb nx : Nat} (e8 : eb % 8 = 0) (e0 : 0x190000 ≤ eb) (eB : eb + 24 * F.length ≤ MEMORY_BYTES) (hnx : nx ≤ 6144)
+theorem hlS (hc : SearchAt image b (batchCode patch)) {F : List PEnt} {eb nx : Nat} (e8 : eb % 8 = 0) (e0 : 0x190000 ≤ eb) (eB : eb + 24 * F.length ≤ 0xfd0000) (hnx : nx ≤ 6144)
     (hF : F.length ≤ 11776) (hli : ∀ e ∈ F, e.li < nx) : ∀ (m : Nat) {s : MachineState}, m ≤ F.length → s.pc = ad b 188 → s.getReg .x5 = BitVec.ofNat 64 m →
     s.getReg .x6 = BitVec.ofNat 64 (eb + 24 * m) → s.getReg .x30 = BitVec.ofNat 64 (aHN + 8 * m) → s.getReg .x31 = BitVec.ofNat 64 aHL → Lws s eb F → HlI s F nx m →
     ∃ t, Stp image b (12 * m + 1) 200 [.x5, .x6, .x7, .x28, .x29, .x30] s t ∧ HlI t F nx 0 ∧ MemEqOutside [(aHL, aHL + 8 * nx), (aHN, aHN + 8 * F.length)] s t := by
@@ -627,7 +631,7 @@ theorem hlS (hc : CodeAt image b (batchCode patch)) {F : List PEnt} {eb nx : Nat
     rwa [show 1 + 11 + (12 * m + 1) = 12 * (m + 1) + 1 by ring] at this
 
 /-- **`mm_loop`.** `v = -1` writes the numbers (+ 1) of the entries in `l` at their right indices, `v = 0` clears these places. -/
-theorem markS (hc : CodeAt image b CODE_ms_mark) {F : List PEnt} {eb ny : Nat} (e8 : eb % 8 = 0) (e0 : 0x190000 ≤ eb) (eB : eb + 24 * F.length ≤ MEMORY_BYTES) (hny : ny ≤ 6144)
+theorem markS (hc : CodeAt image b CODE_ms_mark) {F : List PEnt} {eb ny : Nat} (e8 : eb % 8 = 0) (e0 : 0x190000 ≤ eb) (eB : eb + 24 * F.length ≤ 0xfd0000) (hny : ny ≤ 6144)
     (hF : F.length ≤ 11776) (hri : ∀ e ∈ F, e.ri < ny) {on : Bool} : ∀ (l : List Nat) {s : MachineState} {h : Nat} {f : Nat → Nat}, (∀ j ∈ l, j < F.length) → s.pc = ad b 9 →
     s.getReg .x5 = BitVec.ofNat 64 h → h < 2 ^ 64 → s.getReg .x13 = BitVec.ofNat 64 eb → s.getReg .x14 = (if on then -1#64 else 0#64) → s.getReg .x31 = BitVec.ofNat 64 aMK → Lws s eb F → Lk s h l →
     Wds s aMK ny f →
@@ -699,7 +703,7 @@ namespace ShrincsGolfCandidate.S2769.Machine.Sr
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.Specs
 
 set_option maxRecDepth 8000
 
@@ -734,7 +738,7 @@ theorem mark_core (hc : BatchAt image b patch) {T : Tab} (h : TabOK T) {s : Mach
     (hx : x < 6144) (r27 : s.getReg .x27 = BitVec.ofNat 64 (x + 1)) {on : Bool} (r14 : s.getReg .x14 = if on then 1#64 else 0#64) (hny : ny ≤ 6144) (hF : F.length ≤ 11776)
     (hR : F.length ≤ T.room i) (hri : ∀ e ∈ F, e.ri < ny) (hL : Lws s (T.eb i) F) {l : List Nat} (hl : ∀ j ∈ l, j < F.length)
     (hk : Lk s (s.getMem (BitVec.ofNat 64 (aHL + 8 * x))).toNat l) {f : Nat → Nat} (hf : Wds s aMK ny f) :
-    ∃ t n k, n ≤ k ∧ k ≤ 18 * l.length + 20 ∧ Steps image s n k t ∧
+    ∃ t n k, n ≤ k ∧ k ≤ 18 * l.length + 20 ∧ SafeSteps image s n k t ∧
       Wds t aMK ny (l.foldl (fun m j => Function.update m (F.getD j default).ri (if on then j + 1 else 0)) f) ∧ Ret s t leafClob [(T.F + 120, T.F + 128), (aMK, aMK + 8 * ny)] := by
   have hM : MEMORY_BYTES = 2 ^ 24 := rfl
   have q1 : aHL = 0x118000 := rfl
@@ -743,8 +747,8 @@ theorem mark_core (hc : BatchAt image b patch) {T : Tab} (h : TabOK T) {s : Mach
   obtain ⟨F8, F0, F1⟩ := h.F
   obtain ⟨-, e8, e0, e1⟩ := h.eb i hi
   -- save ra
-  have r0 := symRun_reloc mk0 rfl (CodeAt.sub hc.mark 0 1 (by decide)) s (hpc.trans (BitVec.add_zero _).symm)
-    (by simp only [Result.obligs, mk0.res, Oblig.all, Oblig.holds, Addr.eval, E.eval]; rw [e.sp]; exact (ad8 T.F 120).symm ▸ ok (by omega) (by omega))
+  have r0 := symRun_safe_reloc mk0 rfl (CodeAt.sub hc.mark 0 1 (by decide)) s (hpc.trans (BitVec.add_zero _).symm)
+    (by simp only [Result.obligsSafe, mk0.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval]; rw [e.sp]; exact (ad8 T.F 120).symm ▸ ok (by omega) (by omega))
   have p0 : mk0.res.pc.eval s + (ad b 467 + BitVec.ofNat 64 (4 * 0) - 0x1000#64) = ad (ad b 467) 1 := by dsimp only [mk0.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
   rw [p0] at r0
   have g0 : RegsPreserved [] s (mk0.res.st.toState s (ad (ad b 467) 1)) := SymState.regsPreserved rfl s _
@@ -776,9 +780,9 @@ theorem mark_core (hc : BatchAt image b patch) {T : Tab} (h : TabOK T) {s : Mach
   -- head of the list
   have a5 : s2.getReg .x27 <<< 3 + 0x117ff8#64 = BitVec.ofNat 64 (aHL + 8 * x) := by
     rw [k2 _ (by decide), r27, bv_shl_ofNat_eq _ 3 (by omega) (by omega), show (0x117ff8#64 : Word) = BitVec.ofNat 64 0x117ff8 from rfl, ad8]; congr 1; omega
-  have r3 := symRun_reloc mk1 rfl (CodeAt.sub hc.mark 2 7 (by decide)) s2 q2
+  have r3 := symRun_safe_reloc mk1 rfl (CodeAt.sub hc.mark 2 7 (by decide)) s2 q2
     (by
-      simp only [Result.obligs, mk1.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, evL _ 3 (by decide)]; rw [a5, k2 .x2 (by decide), e.sp]
+      simp only [Result.obligsSafe, mk1.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, evL _ 3 (by decide)]; rw [a5, k2 .x2 (by decide), e.sp]
       exact ⟨ok (by omega) (by omega), (ad8 T.F 120).symm ▸ ok (by omega) (by omega)⟩)
   have p3 : mk1.res.pc.eval s2 + (ad b 467 + BitVec.ofNat 64 (4 * 2) - 0x1000#64) = ad (ad b 467) 9 := by dsimp only [mk1.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
   rw [p3] at r3
@@ -798,7 +802,7 @@ theorem mark_core (hc : BatchAt image b patch) {T : Tab} (h : TabOK T) {s : Mach
     (by rw [x5, ← m3, hE _ (by omega), BitVec.ofNat_toNat, BitVec.setWidth_eq]) (BitVec.isLt _) (by rw [g3 _ (by decide), x13])
     (by rw [x14, k2 _ (by decide), r14]; cases on <;> rfl) x31 (fun j hj => by unfold lw; rw [hE _ (by omega)]; exact hL j hj)
     (hk.congr fun j hj => hE _ (by have := hl j hj; omega)) (fun j hj => by rw [hE _ (by omega)]; exact hf j hj)
-  refine ⟨_, _, _, ?_, ?_, (((r0.trans r1).trans r2).trans r3).trans (r4.run.trans (Steps.of_ret hc.mark 27 rfl s4 r4.pc)), fun j hj => ?_, ?_, fun r hr => ?_, fun a ha => ?_⟩
+  refine ⟨_, _, _, ?_, ?_, (((r0.trans r1).trans r2).trans r3).trans (r4.run.trans (SafeSteps.of_ret hc.mark 27 rfl s4 r4.pc)), fun j hj => ?_, ?_, fun r hr => ?_, fun a ha => ?_⟩
   · simp only [mk0.res, mk1.res]; omega
   · simp only [mk0.res, mk1.res]; omega
   · rw [MachineState.getMem_setPC]; exact w4 j hj
@@ -817,14 +821,14 @@ theorem mark_core (hc : BatchAt image b patch) {T : Tab} (h : TabOK T) {s : Mach
 theorem mark_on (hc : BatchAt image b patch) {T : Tab} (h : TabOK T) {s : MachineState} {i x nx ny : Nat} {F : List PEnt} (e : Env T s) (hi : T.Nd i) (hA : AtN T s i) (hpc : s.pc = ad b 467)
     (hx : x < nx) (hnx : nx ≤ 6144) (r27 : s.getReg .x27 = BitVec.ofNat 64 (x + 1)) (r14 : s.getReg .x14 = 1#64) (hny : ny ≤ 6144) (hF : F.length ≤ 11776)
     (hR : F.length ≤ T.room i) (hri : ∀ e ∈ F, e.ri < ny) (hL : Lws s (T.eb i) F) (hn : (F.map ixs).Nodup) (hI : HlI s F nx 0) (hf : Wds s aMK ny fun _ => 0) :
-    ∃ t n k, n ≤ k ∧ k ≤ 18 * (withL F x).length + 20 ∧ Steps image s n k t ∧ Wds t aMK ny (mark F x) ∧ Ret s t leafClob [(T.F + 120, T.F + 128), (aMK, aMK + 8 * ny)] := by
+    ∃ t n k, n ≤ k ∧ k ≤ 18 * (withL F x).length + 20 ∧ SafeSteps image s n k t ∧ Wds t aMK ny (mark F x) ∧ Ret s t leafClob [(T.F + 120, T.F + 128), (aMK, aMK + 8 * ny)] := by
   obtain ⟨t, n, k, h1, h2, h3, h4, h5⟩ := mark_core hc h e hi hA hpc (by omega) r27 (on := true) r14 hny hF hR hri hL (l := withL F x) (fun j hj => (mem_withL.1 hj).1) (wl_zero F x ▸ hI x hx) hf
   exact ⟨t, n, k, h1, h2, h3, fun y hy => (h4 y hy).trans (congrArg _ (mark_loop hn x y)), h5⟩
 /-- **`ms_mark` with a4 = 0** clears it again. -/
 theorem mark_off (hc : BatchAt image b patch) {T : Tab} (h : TabOK T) {s : MachineState} {i x nx ny : Nat} {F : List PEnt} (e : Env T s) (hi : T.Nd i) (hA : AtN T s i) (hpc : s.pc = ad b 467)
     (hx : x < nx) (hnx : nx ≤ 6144) (r27 : s.getReg .x27 = BitVec.ofNat 64 (x + 1)) (r14 : s.getReg .x14 = 0#64) (hny : ny ≤ 6144) (hF : F.length ≤ 11776)
     (hR : F.length ≤ T.room i) (hri : ∀ e ∈ F, e.ri < ny) (hL : Lws s (T.eb i) F) (hI : HlI s F nx 0) (hf : Wds s aMK ny (mark F x)) :
-    ∃ t n k, n ≤ k ∧ k ≤ 18 * (withL F x).length + 20 ∧ Steps image s n k t ∧ Wds t aMK ny (fun _ => 0) ∧ Ret s t leafClob [(T.F + 120, T.F + 128), (aMK, aMK + 8 * ny)] := by
+    ∃ t n k, n ≤ k ∧ k ≤ 18 * (withL F x).length + 20 ∧ SafeSteps image s n k t ∧ Wds t aMK ny (fun _ => 0) ∧ Ret s t leafClob [(T.F + 120, T.F + 128), (aMK, aMK + 8 * ny)] := by
   obtain ⟨t, n, k, h1, h2, h3, h4, h5⟩ := mark_core hc h e hi hA hpc (by omega) r27 (on := false) r14 hny hF hR hri hL (l := withL F x) (fun j hj => (mem_withL.1 hj).1) (wl_zero F x ▸ hI x hx) hf
   exact ⟨t, n, k, h1, h2, h3, fun y hy => (h4 y hy).trans (congrArg _ (unmark_loop F x y)), h5⟩
 
@@ -842,7 +846,7 @@ namespace ShrincsGolfCandidate.S2769.Machine.Sr
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S2795.Machine.Specs
 
 set_option maxRecDepth 8000
 
@@ -858,7 +862,7 @@ abbrev fuR (i n : Nat) : List (Nat × Nat) := [(Tab.sa i + 8, Tab.sa i + 16), (a
 theorem full_spec (hc : BatchAt image b patch) {T : Tab} (h : TabOK T) {s : MachineState} {i nx : Nat} {F : List PEnt} (e : Env T s) (hi : T.Nd i) (hj : i < T.tip0) (hA : AtS T s i F.length)
     (hpc : s.pc = ad b 168) (hx : s.getMem (BitVec.ofNat 64 (Tab.sa (2 * i))) = BitVec.ofNat 64 nx) (hnx : nx ≤ 6144) (hF : F.length ≤ 11776) (hR : F.length ≤ T.room i)
     (hli : ∀ e ∈ F, e.li < nx) (hL : Lws s (T.eb i) F) :
-    ∃ t n k, n ≤ k ∧ k ≤ 3 * nx + 12 * F.length + 29 ∧ Steps image s n k t ∧ t.pc = ad b 200 ∧ HlI t F nx 0 ∧
+    ∃ t n k, n ≤ k ∧ k ≤ 3 * nx + 12 * F.length + 29 ∧ SafeSteps image s n k t ∧ t.pc = ad b 200 ∧ HlI t F nx 0 ∧
       t.getMem (BitVec.ofNat 64 (Tab.sa i + 8)) = BitVec.ofNat 64 F.length ∧ RegsPreserved (.x1 :: leafClob) s t ∧ MemEqOutside (fuR i F.length) s t := by
   have hM : MEMORY_BYTES = 2 ^ 24 := rfl
   have q1 : aHL = 0x118000 := rfl
@@ -873,9 +877,9 @@ theorem full_spec (hc : BatchAt image b patch) {T : Tab} (h : TabOK T) {s : Mach
     rw [e.s6, hN.1, bv_shl_ofNat_eq _ 6 (by omega) (by omega), ad8, sai2]; congr 2; ring
   have b2 : s.getReg .x24 + 8#64 = BitVec.ofNat 64 (Tab.sa i + 8) := by rw [r24]; exact ad8 _ 8
   -- the length, and the bound of `m2_zhl`
-  have r0 := symRun_reloc fu0 rfl (batchSub hc.search 168 7 (by decide)) s hpc
+  have r0 := symRun_safe_reloc fu0 rfl (batchSub hc.search 168 7 (by decide)) s hpc
     (by
-      simp only [Result.obligs, fu0.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, evA, evL _ 6 (by decide), BitVec.add_zero]; rw [b1, b2]
+      simp only [Result.obligsSafe, fu0.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, evA, evL _ 6 (by decide), BitVec.add_zero]; rw [b1, b2]
       exact ⟨ne' (by omega) (by omega) (by omega), ok (by omega) (by omega), ok (by omega) (by omega)⟩)
   have p0 : fu0.res.pc.eval s + (b + BitVec.ofNat 64 (4 * 168) - 0x1000#64) = ad b 175 := by dsimp only [fu0.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
   rw [p0] at r0
@@ -895,7 +899,7 @@ theorem full_spec (hc : BatchAt image b patch) {T : Tab} (h : TabOK T) {s : Mach
   have o1' : MemEqOutside (fuR i F.length) s s1 := o0.trans fun a ha => o1 a fun r hr => by
     have := ha (aHL, aHL + 8 * 6144) (by simp); rw [List.mem_singleton.mp hr]; dsimp only at this ⊢; omega
   -- ms_base
-  obtain ⟨s2, r2, p2, ra2, g2, m2⟩ := callS (i := 178) hc.search rfl rfl s1 h1.pc
+  obtain ⟨s2, r2, p2, ra2, g2, m2⟩ := SearchAt.callS (i := 178) hc.search rfl rfl s1 h1.pc
   have k2 : ∀ r ∉ [Reg.x1, .x5, .x6], s2.getReg r = s.getReg r := fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     rw [g2 r (by simp [hr]), h1.keep r (by simp [hr]), g0 r (by simp [hr])]
@@ -912,12 +916,12 @@ theorem full_spec (hc : BatchAt image b patch) {T : Tab} (h : TabOK T) {s : Mach
     exact rowW h e hi hk
   have p2' : s2.pc = ad b 361 := by rw [p2]; unfold ad; rw [BitVec.add_assoc]; rfl
   obtain ⟨s3, r3, x13, p3, g3, m3⟩ := sharedBase hc.toSrShared h hi (w2 0 (by omega)) (w2 1 (by omega)) ⟨(k2 _ (by decide)).trans hN.1, (k2 _ (by decide)).trans hN.2⟩ p2'
-  rw [ra2, adEven hc.search] at p3
+  rw [ra2, hc.search.even] at p3
   have k3 : ∀ r ∉ [Reg.x1, .x5, .x6, .x13], s3.getReg r = s.getReg r := fun r hr => by
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
     rw [g3 r (by simp [hr]), k2 r (by simp [hr])]
   -- registers of `m2_hl`
-  have r4 := symRun_reloc fu1 rfl (batchSub hc.search 179 9 (by decide)) s3 p3 (by trivial)
+  have r4 := symRun_safe_reloc fu1 rfl (batchSub hc.search 179 9 (by decide)) s3 p3 (by trivial)
   have p4 : fu1.res.pc.eval s3 + (b + BitVec.ofNat 64 (4 * 179) - 0x1000#64) = ad b 188 := by dsimp only [fu1.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
   rw [p4] at r4
   have g4 : RegsPreserved [.x5, .x6, .x7, .x30, .x31] s3 (fu1.res.st.toState s3 (ad b 188)) := SymState.regsPreserved rfl s3 _
@@ -1070,7 +1074,7 @@ section E1SrBatchNode
 namespace ShrincsGolfCandidate.S2769.Machine.Sr
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.Specs
 
 /-! ### Predicates -/
 
@@ -1163,7 +1167,7 @@ def MoreStmt (image : Image) (b : Word) : Prop :=
     NodeL T s i rd es → s.getMem (BitVec.ofNat 64 (Tab.sa i + 8)) = BitVec.ofNat 64 st → WaitAt T s i st q → MoreI (T.cap i) nl nr es st q →
     s.getMem (BitVec.ofNat 64 (Tab.sa (2 * i) + 8)) = BitVec.ofNat 64 nl → s.getMem (BitVec.ofNat 64 (Tab.sa (2 * i + 1) + 8)) = BitVec.ofNat 64 nr → nl ≤ l.es.length → nr ≤ r.es.length →
     NodeK T s (2 * i) (min ((st + 1) / 2) nl) l.es → NodeK T s (2 * i + 1) (min (st / 2) nr) r.es →
-    Amt image s (moreP c (T.bt (2 * i)) (T.cap i) k x l r (l.es.take nl) (r.es.take nr) (T.cap i + nl + nr) es st q) (cEnt * (T.cap i - es.length) + cHlf * (nl + nr - st) + 20) fun u F _ m =>
+    AmtSafe image s (moreP c (T.bt (2 * i)) (T.cap i) k x l r (l.es.take nl) (r.es.take nr) (T.cap i + nl + nr) es st q) (cEnt * (T.cap i - es.length) + cHlf * (nl + nr - st) + 20) fun u F _ m =>
       u.pc = ad b 168 ∧ Env T u ∧ RegsPreserved allClob s u ∧ MemEqOutside (MR T i) s u ∧ AtS T u i F.length ∧ NodeL T u i rd F ∧ (∃ st' q', MoreI (T.cap i) nl nr F st' q') ∧
       F.length = es.length + m ∧ EntsAt u (T.eb (2 * i)) l.es ∧ SameF 48 s u (T.eb (2 * i)) l.es.length ∧ EntsAt u (T.eb (2 * i + 1)) r.es ∧ SameF 48 s u (T.eb (2 * i + 1)) r.es.length
 
@@ -1182,7 +1186,7 @@ theorem batchP_join (c : Ctx) (b n k x s : Nat) (tl tr : Tr) (es : List PEnt) (l
 def TipStmt (image : Image) (b : Word) : Prop :=
   ∀ (T : Tab) (c : Ctx) (i k x : Nat) (es : List PEnt) (s : MachineState), Signer.Plain c → T.tip0 ≤ 512 → TabOK T → Lim T → Env T s → T.Nd i → Fits T c (.tip T.R) i k x → s.pc = ad b 122 → AtN T s i → MarkZ s →
     NodeL T s i es.length es → es.length ≤ T.R →
-    Amt image s (tipsP c k x (T.R - es.length) es) (cEnt * (T.R - es.length) + wTip T.R + 3 * zW T i) fun u es' _ m =>
+    AmtSafe image s (tipsP c k x (T.R - es.length) es) (cEnt * (T.R - es.length) + wTip T.R + 3 * zW T i) fun u es' _ m =>
       m = T.R - es.length ∧ es'.length = T.R ∧ PostB T b i (fun j => j = i) s u es.length es' T.R (loneP es' (List.range es'.length))
 
 /-- **A join below the root**, when both children are done. `a`: limit of the children. The last line is for the parent: `m` calls, one for each new entry. -/
@@ -1192,7 +1196,7 @@ def JoinAt (image : Image) (b : Word) (T : Tab) : Prop :=
     NodeL T s i es.length es → s.getMem (BitVec.ofNat 64 (Tab.sa i + 8)) = BitVec.ofNat 64 st → WaitAt T s i st q → MoreI (T.cap i) nl nr es st q →
     NodeD T s (2 * i) (min ((st + 1) / 2) nl) l.es nl ul → NodeD T s (2 * i + 1) (min (st / 2) nr) r.es nr ur →
     nl ≤ a → nr ≤ a → l.es.length ≤ 2 * a → ul.length ≤ a → st < 2 ^ 64 →
-    Amt image s (nodeP c (T.bt (2 * i)) (T.cap i) k x l r nl nr ul ur es st q)
+    AmtSafe image s (nodeP c (T.bt (2 * i)) (T.cap i) k x l r nl nr ul ur es st q)
       (cEnt * (2 * T.cap i - es.length) + cHlf * (nl + nr - st) + wJoin (T.cap i) a + 3 * zW T i) fun u y _ m =>
       PostB T b i (fun j => j = i ∨ j = 2 * i ∨ j = 2 * i + 1) s u es.length y.1 y.2.1 y.2.2 ∧ EntsAt u (T.eb (2 * i)) l.es ∧ EntsAt u (T.eb (2 * i + 1)) r.es ∧
       es.length ≤ y.2.1 ∧ y.2.1 ≤ T.cap i ∧ y.2.2.length ≤ T.cap i ∧ y.1.length = es.length + m ∧ y.1.length ≤ 2 * T.cap i
@@ -1219,7 +1223,7 @@ section E1SrBatchNeed
 namespace ShrincsGolfCandidate.S2769.Machine.Sr
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.Specs
 
 theorem NodeL.k {T : Tab} {s : MachineState} {i rd : Nat} {es : List PEnt} (h : NodeL T s i rd es) : NodeK T s i rd es := ⟨h.cnt, h.room, h.le, h.ents, h.nx, h.bk⟩
 theorem NodeD.k {T : Tab} {s : MachineState} {i rd nF : Nat} {es : List PEnt} {us : List Nat} (h : NodeD T s i rd es nF us) (hi : 4 ≤ i) : NodeK T s i rd es :=
@@ -1256,7 +1260,7 @@ namespace ShrincsGolfCandidate.S2769.Machine.Sr.Row
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
 set_option maxRecDepth 8000
 
@@ -1335,43 +1339,43 @@ theorem Test.branch {p q : Nat} {r : Reg} {tip lo hi off k : Nat} {v : Word} {f 
     exact ⟨t, ⟨a+d,c+g,by omega,by omega,h1.trans h2⟩, by rw [pt, ra],
       r1.trans r2 (fun _ x => x) (fun _ x => x), fun z => (m2 z).trans (m1 z), by rw [v2, r20, r8, m1, r9]⟩
 
-macro "provePartTest" hc:ident fst:ident fr:ident snd:ident sr:ident p:num mid:num tip:num lo:num hi:num : tactic => `(tactic| (
+macro "proveRowTest" hc:ident fst:ident fr:ident snd:ident sr:ident p:num mid:num tip:num lo:num hi:num : tactic => `(tactic| (
   apply twoTests (by decide)
   · intro s hp
-    refine ⟨_, ⟨symRun_reloc $fst rfl (Fragment.sub $hc $p 2 (by decide)) s hp trivial, ?_, SymState.regsPreserved rfl s _⟩, SymState.memEq_of_nil rfl s _⟩
+    refine ⟨_, ⟨symRun_safe_reloc $fst rfl (CodeAt.sub $hc $p 2 (by decide)) s hp trivial, ?_, SymState.regsPreserved rfl s _⟩, SymState.memEq_of_nil rfl s _⟩
     rw [SymState.toState_pc]
     dsimp only [$fr:ident, E.eval]
     exact pcF (eqZero _ $tip (by decide) (by decide)) rfl rfl
   · intro s hp
-    refine ⟨_, ⟨symRun_reloc $snd rfl (Fragment.sub $hc $mid 3 (by decide)) s hp trivial, ?_, SymState.regsPreserved rfl s _⟩, SymState.memEq_of_nil rfl s _⟩
+    refine ⟨_, ⟨symRun_safe_reloc $snd rfl (CodeAt.sub $hc $mid 3 (by decide)) s hp trivial, ?_, SymState.regsPreserved rfl s _⟩, SymState.memEq_of_nil rfl s _⟩
     rw [SymState.toState_pc]
     dsimp only [$sr:ident, E.eval]
     exact pcF (cmpZero (s.getReg .x8) $lo $hi (by decide) (by decide) (by decide)) rfl rfl))
 
 macro "proveRowLoad" b:ident hc:ident run:ident res:ident p:num last:num : tactic => `(tactic| (
   intro s hp hm
-  have st := symRun_reloc $run rfl (Fragment.sub $hc $p 1 (by decide)) s hp (by
-    first | exact trivial | simp only [Result.obligs, $res:ident, Oblig.all, Oblig.holds, Addr.eval, E.eval]; exact hm)
+  have st := symRun_safe_reloc $run rfl (CodeAt.sub $hc $p 1 (by decide)) s hp (by
+    first | exact trivial | simp only [Result.obligsSafe, $res:ident, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval]; exact hm)
   have ep : (Result.pc $res).eval s + (ad $b $p - 0x1000#64) = ad $b $last := by
     dsimp only [$res:ident, E.eval]
     exact bv_reloc_off _ _ _ _ rfl
-  refine ⟨_, ⟨2,2,le_rfl,le_rfl,st.trans (Fragment.ret $hc $last (by decide) rfl _ ep)⟩, rfl,
+  refine ⟨_, ⟨2,2,le_rfl,le_rfl,st.trans (SafeSteps.of_ret $hc $last rfl _ ep)⟩, rfl,
     SymState.regsPreserved rfl s _, fun _ => rfl, rfl⟩))
 
 shrincs_block first6 := symRun {} ((CODE_ms_fix.drop 6).take 2) 0x1000#64 2
 shrincs_block next6 := symRun {} ((CODE_ms_fix.drop 8).take 3) 0x1000#64 3
-theorem test6 (hc : Fragment image b 6 79) : Test image b 6 13 .x6 412 206 256 := by
-  provePartTest hc first6 first6.res next6 next6.res 6 8 412 206 256
+theorem test6 (hc : CodeAt image b CODE_ms_fix) : Test image b 6 13 .x6 412 206 256 := by
+  proveRowTest hc first6 first6.res next6 next6.res 6 8 412 206 256
 
 shrincs_block first13 := symRun {} ((CODE_ms_fix.drop 13).take 2) 0x1000#64 2
 shrincs_block next13 := symRun {} ((CODE_ms_fix.drop 15).take 3) 0x1000#64 3
-theorem test13 (hc : Fragment image b 6 79) : Test image b 13 20 .x6 992 496 512 := by
-  provePartTest hc first13 first13.res next13 next13.res 13 15 992 496 512
+theorem test13 (hc : CodeAt image b CODE_ms_fix) : Test image b 13 20 .x6 992 496 512 := by
+  proveRowTest hc first13 first13.res next13 next13.res 13 15 992 496 512
 
 shrincs_block rd11 := symRun {} ((CODE_ms_fix.drop 11).take 1) 0x1000#64 1
 shrincs_block rd18 := symRun {} ((CODE_ms_fix.drop 18).take 1) 0x1000#64 1
 shrincs_block rd20 := symRun {} ((CODE_ms_fix.drop 20).take 1) 0x1000#64 1
-theorem cap6 (hc : Fragment image b 6 79) :
+theorem cap6 (hc : CodeAt image b CODE_ms_fix) :
     Load image b 6 .x6 16 12 (choose 412 206 256 12 (choose 992 496 512 9 (fun _ _ w => w))) := by
   refine (test6 hc).branch (k := 7) (by decide) ?_ ?_ (by decide)
   · proveRowLoad b hc rd11 rd11.res 11 12
@@ -1381,18 +1385,18 @@ theorem cap6 (hc : Fragment image b 6 79) :
 
 shrincs_block first22 := symRun {} ((CODE_ms_fix.drop 22).take 2) 0x1000#64 2
 shrincs_block next22 := symRun {} ((CODE_ms_fix.drop 24).take 3) 0x1000#64 3
-theorem test22 (hc : Fragment image b 6 79) : Test image b 22 29 .x5 412 206 256 := by
-  provePartTest hc first22 first22.res next22 next22.res 22 24 412 206 256
+theorem test22 (hc : CodeAt image b CODE_ms_fix) : Test image b 22 29 .x5 412 206 256 := by
+  proveRowTest hc first22 first22.res next22 next22.res 22 24 412 206 256
 
 shrincs_block first29 := symRun {} ((CODE_ms_fix.drop 29).take 2) 0x1000#64 2
 shrincs_block next29 := symRun {} ((CODE_ms_fix.drop 31).take 3) 0x1000#64 3
-theorem test29 (hc : Fragment image b 6 79) : Test image b 29 36 .x5 992 496 512 := by
-  provePartTest hc first29 first29.res next29 next29.res 29 31 992 496 512
+theorem test29 (hc : CodeAt image b CODE_ms_fix) : Test image b 29 36 .x5 992 496 512 := by
+  proveRowTest hc first29 first29.res next29 next29.res 29 31 992 496 512
 
 shrincs_block rd27 := symRun {} ((CODE_ms_fix.drop 27).take 1) 0x1000#64 1
 shrincs_block rd34 := symRun {} ((CODE_ms_fix.drop 34).take 1) 0x1000#64 1
 shrincs_block rd36 := symRun {} ((CODE_ms_fix.drop 36).take 1) 0x1000#64 1
-theorem cap5 (hc : Fragment image b 6 79) :
+theorem cap5 (hc : CodeAt image b CODE_ms_fix) :
     Load image b 22 .x5 16 12 (choose 412 206 256 12 (choose 992 496 512 9 (fun _ _ w => w))) := by
   refine (test22 hc).branch (k := 7) (by decide) ?_ ?_ (by decide)
   · proveRowLoad b hc rd27 rd27.res 27 28
@@ -1402,18 +1406,18 @@ theorem cap5 (hc : Fragment image b 6 79) :
 
 shrincs_block first38 := symRun {} ((CODE_ms_fix.drop 38).take 2) 0x1000#64 2
 shrincs_block next38 := symRun {} ((CODE_ms_fix.drop 40).take 3) 0x1000#64 3
-theorem test38 (hc : Fragment image b 6 79) : Test image b 38 45 .x31 412 206 256 := by
-  provePartTest hc first38 first38.res next38 next38.res 38 40 412 206 256
+theorem test38 (hc : CodeAt image b CODE_ms_fix) : Test image b 38 45 .x31 412 206 256 := by
+  proveRowTest hc first38 first38.res next38 next38.res 38 40 412 206 256
 
 shrincs_block first45 := symRun {} ((CODE_ms_fix.drop 45).take 2) 0x1000#64 2
 shrincs_block next45 := symRun {} ((CODE_ms_fix.drop 47).take 3) 0x1000#64 3
-theorem test45 (hc : Fragment image b 6 79) : Test image b 45 52 .x31 992 496 512 := by
-  provePartTest hc first45 first45.res next45 next45.res 45 47 992 496 512
+theorem test45 (hc : CodeAt image b CODE_ms_fix) : Test image b 45 52 .x31 992 496 512 := by
+  proveRowTest hc first45 first45.res next45 next45.res 45 47 992 496 512
 
 shrincs_block rd43 := symRun {} ((CODE_ms_fix.drop 43).take 1) 0x1000#64 1
 shrincs_block rd50 := symRun {} ((CODE_ms_fix.drop 50).take 1) 0x1000#64 1
 shrincs_block rd52 := symRun {} ((CODE_ms_fix.drop 52).take 1) 0x1000#64 1
-theorem mask (hc : Fragment image b 6 79) :
+theorem mask (hc : CodeAt image b CODE_ms_fix) :
     Load image b 38 .x31 24 12 (choose 412 206 256 0 (choose 992 496 512 0 (fun _ _ w => w))) := by
   refine (test38 hc).branch (k := 7) (by decide) ?_ ?_ (by decide)
   · proveRowLoad b hc rd43 rd43.res 43 44
@@ -1423,18 +1427,18 @@ theorem mask (hc : Fragment image b 6 79) :
 
 shrincs_block first54 := symRun {} ((CODE_ms_fix.drop 54).take 2) 0x1000#64 2
 shrincs_block next54 := symRun {} ((CODE_ms_fix.drop 56).take 3) 0x1000#64 3
-theorem test54 (hc : Fragment image b 6 79) : Test image b 54 61 .x31 412 103 128 := by
-  provePartTest hc first54 first54.res next54 next54.res 54 56 412 103 128
+theorem test54 (hc : CodeAt image b CODE_ms_fix) : Test image b 54 61 .x31 412 103 128 := by
+  proveRowTest hc first54 first54.res next54 next54.res 54 56 412 103 128
 
 shrincs_block first61 := symRun {} ((CODE_ms_fix.drop 61).take 2) 0x1000#64 2
 shrincs_block next61 := symRun {} ((CODE_ms_fix.drop 63).take 3) 0x1000#64 3
-theorem test61 (hc : Fragment image b 6 79) : Test image b 61 68 .x31 992 248 256 := by
-  provePartTest hc first61 first61.res next61 next61.res 61 63 992 248 256
+theorem test61 (hc : CodeAt image b CODE_ms_fix) : Test image b 61 68 .x31 992 248 256 := by
+  proveRowTest hc first61 first61.res next61 next61.res 61 63 992 248 256
 
 shrincs_block rd59 := symRun {} ((CODE_ms_fix.drop 59).take 1) 0x1000#64 1
 shrincs_block rd66 := symRun {} ((CODE_ms_fix.drop 66).take 1) 0x1000#64 1
 shrincs_block rd68 := symRun {} ((CODE_ms_fix.drop 68).take 1) 0x1000#64 1
-theorem childMask (hc : Fragment image b 6 79) :
+theorem childMask (hc : CodeAt image b CODE_ms_fix) :
     Load image b 54 .x31 88 12 (choose 412 103 128 0 (choose 992 248 256 0 (fun _ _ w => w))) := by
   refine (test54 hc).branch (k := 7) (by decide) ?_ ?_ (by decide)
   · proveRowLoad b hc rd59 rd59.res 59 60
@@ -1444,39 +1448,39 @@ theorem childMask (hc : Fragment image b 6 79) :
 
 shrincs_block first70 := symRun {} ((CODE_ms_fix.drop 70).take 2) 0x1000#64 2
 shrincs_block next70 := symRun {} ((CODE_ms_fix.drop 72).take 3) 0x1000#64 3
-theorem test70 (hc : Fragment image b 6 79) : Test image b 70 77 .x6 412 206 256 := by
-  provePartTest hc first70 first70.res next70 next70.res 70 72 412 206 256
+theorem test70 (hc : CodeAt image b CODE_ms_fix) : Test image b 70 77 .x6 412 206 256 := by
+  proveRowTest hc first70 first70.res next70 next70.res 70 72 412 206 256
 
 shrincs_block first79 := symRun {} ((CODE_ms_fix.drop 79).take 2) 0x1000#64 2
 shrincs_block next79 := symRun {} ((CODE_ms_fix.drop 81).take 3) 0x1000#64 3
-theorem test79 (hc : Fragment image b 79 91) : Test image b 79 89 .x6 412 206 256 := by
-  provePartTest hc first79 first79.res next79 next79.res 79 81 412 206 256
+theorem test79 (hc : CodeAt image b CODE_ms_fix) : Test image b 79 89 .x6 412 206 256 := by
+  proveRowTest hc first79 first79.res next79 next79.res 79 81 412 206 256
 
 shrincs_block first91 := symRun {} ((CODE_ms_fix.drop 91).take 2) 0x1000#64 2
 shrincs_block next91 := symRun {} ((CODE_ms_fix.drop 93).take 3) 0x1000#64 3
-theorem test91 (hc : Fragment image b 91 103) : Test image b 91 101 .x15 412 206 256 := by
-  provePartTest hc first91 first91.res next91 next91.res 91 93 412 206 256
+theorem test91 (hc : CodeAt image b CODE_ms_fix) : Test image b 91 101 .x15 412 206 256 := by
+  proveRowTest hc first91 first91.res next91 next91.res 91 93 412 206 256
 
 shrincs_block first103 := symRun {} ((CODE_ms_fix.drop 103).take 2) 0x1000#64 2
 shrincs_block next103 := symRun {} ((CODE_ms_fix.drop 105).take 3) 0x1000#64 3
-theorem test103 (hc : Fragment image b 103 128) : Test image b 103 113 .x15 412 206 256 := by
-  provePartTest hc first103 first103.res next103 next103.res 103 105 412 206 256
+theorem test103 (hc : CodeAt image b CODE_ms_fix) : Test image b 103 113 .x15 412 206 256 := by
+  proveRowTest hc first103 first103.res next103 next103.res 103 105 412 206 256
 
 shrincs_block first115 := symRun {} ((CODE_ms_fix.drop 115).take 2) 0x1000#64 2
 shrincs_block next115 := symRun {} ((CODE_ms_fix.drop 117).take 3) 0x1000#64 3
-theorem test115 (hc : Fragment image b 103 128) : Test image b 115 126 .x6 412 103 128 := by
-  provePartTest hc first115 first115.res next115 next115.res 115 117 412 103 128
+theorem test115 (hc : CodeAt image b CODE_ms_fix) : Test image b 115 126 .x6 412 103 128 := by
+  proveRowTest hc first115 first115.res next115 next115.res 115 117 412 103 128
 
 
-private theorem ret7 (hc : Fragment image b 6 79) (idx : Nat) (bd : 6 ≤ idx ∧ idx + 1 ≤ 79 ∧ 79 ≤ 128) (hw : ((CODE_ms_fix.drop idx).take 1)[0]? = some 0x00038067#32)
+private theorem ret7 (hc : CodeAt image b CODE_ms_fix) (idx : Nat) (hw : CODE_ms_fix[idx]? = some 0x00038067#32)
     (s : MachineState) (hp : s.pc = ad b idx) :
-    Steps image s 1 1 (s.setPC (s.getReg .x7 &&& ~~~1#64)) := by
+    SafeSteps image s 1 1 (s.setPC (s.getReg .x7 &&& ~~~1#64)) := by
   have hf : fetch image s = some (.base (.JALR .x0 .x7 0#12)) := by
-    rw [CodeAt.fetch_at (hc.sub idx 1 bd) 0 _ hw s (hp.trans (BitVec.add_zero _).symm)]; rfl
+    rw [CodeAt.fetch_at hc idx _ hw s hp]; rfl
   have hs : ordinaryStep s (.base (.JALR .x0 .x7 0#12)) =
       some (s.setPC (s.getReg .x7 &&& ~~~1#64)) := by
     simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, MachineState.setReg, signExtend12]
-  exact Steps.step hf hs (Steps.refl _)
+  exact SafeSteps.step hf hs trivial (SafeSteps.refl _)
 
 /-- Bias plus 120·206 replaces the old bias when the shift changes from 7 to 3. -/
 def Bias (image : Image) (b : Word) (p : Nat) (r : Reg) (off : Word) : Prop :=
@@ -1488,7 +1492,7 @@ def Bias (image : Image) (b : Word) (p : Nat) (r : Reg) (off : Word) : Prop :=
 
 shrincs_block rd75 := symRun {} ((CODE_ms_fix.drop 75).take 1) 0x1000#64 1
 shrincs_block rd77 := symRun {} ((CODE_ms_fix.drop 77).take 1) 0x1000#64 1
-theorem shift (hc : Fragment image b 6 79) (s : MachineState) (hp : s.pc = ad b 70) (hm : Ok (s.getReg .x9 + 40#64)) :
+theorem shift (hc : CodeAt image b CODE_ms_fix) (s : MachineState) (hp : s.pc = ad b 70) (hm : Ok (s.getReg .x9 + 40#64)) :
     ∃ t, Run image s t 7 ∧ t.pc = s.getReg .x7 &&& ~~~1#64 ∧ RegsPreserved [.x6] s t ∧
       (∀ a, t.getMem a = s.getMem a) ∧ t.getReg .x6 =
         if (s.getReg .x20).toNat = 412 ∧ 206 ≤ (s.getReg .x8).toNat ∧ (s.getReg .x8).toNat < 256 then 3#64
@@ -1497,84 +1501,84 @@ theorem shift (hc : Fragment image b 6 79) (s : MachineState) (hp : s.pc = ad b 
   have ra := k .x7 (by decide)
   have r9 := k .x9 (by decide)
   split_ifs at pc ⊢
-  · have st := symRun_reloc rd75 rfl (Fragment.sub hc 75 1 (by decide)) u pc (trivial)
+  · have st := symRun_safe_reloc rd75 rfl (CodeAt.sub hc 75 1 (by decide)) u pc (trivial)
     have ep : rd75.res.pc.eval u + (ad b 75 - 0x1000#64) = ad b 76 := by
       dsimp only [rd75.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-    refine ⟨_, ⟨a+2,c+2,by omega,by omega,h.trans (st.trans (ret7 hc 76 (by decide) rfl _ ep))⟩,
+    refine ⟨_, ⟨a+2,c+2,by omega,by omega,h.trans (st.trans (ret7 hc 76 rfl _ ep))⟩,
       by rw [← ra]; rfl, k.trans (SymState.regsPreserved (clob := [.x6]) rfl u _) (by decide) (fun _ z => z), fun w => m w, rfl⟩
-  · have st := symRun_reloc rd77 rfl (Fragment.sub hc 77 1 (by decide)) u pc (by
-      simp only [Result.obligs, rd77.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, r9]; exact hm)
+  · have st := symRun_safe_reloc rd77 rfl (CodeAt.sub hc 77 1 (by decide)) u pc (by
+      simp only [Result.obligsSafe, rd77.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, r9]; exact hm)
     have ep : rd77.res.pc.eval u + (ad b 77 - 0x1000#64) = ad b 78 := by
       dsimp only [rd77.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-    refine ⟨_, ⟨a+2,c+2,by omega,by omega,h.trans (st.trans (ret7 hc 78 (by decide) rfl _ ep))⟩,
+    refine ⟨_, ⟨a+2,c+2,by omega,by omega,h.trans (st.trans (ret7 hc 78 rfl _ ep))⟩,
       by rw [← ra]; rfl, k.trans (SymState.regsPreserved (clob := [.x6]) rfl u _) (by decide) (fun _ z => z), fun w => m w, by rw [← r9, ← m]; rfl⟩
 
 shrincs_block rd84 := symRun {} ((CODE_ms_fix.drop 84).take 4) 0x1000#64 4
 shrincs_block rd89 := symRun {} ((CODE_ms_fix.drop 89).take 1) 0x1000#64 1
-theorem ub6 (hc : Fragment image b 79 91) : Bias image b 79 .x6 56#64 := by
+theorem ub6 (hc : CodeAt image b CODE_ms_fix) : Bias image b 79 .x6 56#64 := by
   intro s hp hm
   obtain ⟨u, ⟨a,c,ac,ck,h⟩, k, m, pc⟩ := test79 hc s hp
   have ra := k .x1 (by decide)
   have r9 := k .x9 (by decide)
   split_ifs at pc ⊢
-  · have st := symRun_reloc rd84 rfl (Fragment.sub hc 84 4 (by decide)) u pc (by
-      simp only [Result.obligs, rd84.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, r9]; exact hm)
+  · have st := symRun_safe_reloc rd84 rfl (CodeAt.sub hc 84 4 (by decide)) u pc (by
+      simp only [Result.obligsSafe, rd84.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, r9]; exact hm)
     have ep : rd84.res.pc.eval u + (ad b 84 - 0x1000#64) = ad b 88 := by
       dsimp only [rd84.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-    refine ⟨_, ⟨a+5,c+5,by omega,by omega,h.trans (st.trans (Fragment.ret hc 88 (by decide) rfl _ ep))⟩,
+    refine ⟨_, ⟨a+5,c+5,by omega,by omega,h.trans (st.trans (SafeSteps.of_ret hc 88 rfl _ ep))⟩,
       by rw [← ra]; rfl, k.trans (SymState.regsPreserved (clob := [.x6, .x28]) rfl u _) (by decide) (fun _ z => z), fun w => m w, by rw [← r9, ← m, BitVec.add_comm 24720#64]; rfl⟩
-  · have st := symRun_reloc rd89 rfl (Fragment.sub hc 89 1 (by decide)) u pc (by
-      simp only [Result.obligs, rd89.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, r9]; exact hm)
+  · have st := symRun_safe_reloc rd89 rfl (CodeAt.sub hc 89 1 (by decide)) u pc (by
+      simp only [Result.obligsSafe, rd89.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, r9]; exact hm)
     have ep : rd89.res.pc.eval u + (ad b 89 - 0x1000#64) = ad b 90 := by
       dsimp only [rd89.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-    refine ⟨_, ⟨a+2,c+2,by omega,by omega,h.trans (st.trans (Fragment.ret hc 90 (by decide) rfl _ ep))⟩,
+    refine ⟨_, ⟨a+2,c+2,by omega,by omega,h.trans (st.trans (SafeSteps.of_ret hc 90 rfl _ ep))⟩,
       by rw [← ra]; rfl, k.trans (SymState.regsPreserved (clob := [.x6, .x28]) rfl u _) (by decide) (fun _ z => z), fun w => m w, by rw [BitVec.zero_add, ← r9, ← m]; rfl⟩
 
 shrincs_block rd96 := symRun {} ((CODE_ms_fix.drop 96).take 4) 0x1000#64 4
 shrincs_block rd101 := symRun {} ((CODE_ms_fix.drop 101).take 1) 0x1000#64 1
-theorem ub15 (hc : Fragment image b 91 103) : Bias image b 91 .x15 56#64 := by
+theorem ub15 (hc : CodeAt image b CODE_ms_fix) : Bias image b 91 .x15 56#64 := by
   intro s hp hm
   obtain ⟨u, ⟨a,c,ac,ck,h⟩, k, m, pc⟩ := test91 hc s hp
   have ra := k .x1 (by decide)
   have r9 := k .x9 (by decide)
   split_ifs at pc ⊢
-  · have st := symRun_reloc rd96 rfl (Fragment.sub hc 96 4 (by decide)) u pc (by
-      simp only [Result.obligs, rd96.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, r9]; exact hm)
+  · have st := symRun_safe_reloc rd96 rfl (CodeAt.sub hc 96 4 (by decide)) u pc (by
+      simp only [Result.obligsSafe, rd96.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, r9]; exact hm)
     have ep : rd96.res.pc.eval u + (ad b 96 - 0x1000#64) = ad b 100 := by
       dsimp only [rd96.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-    refine ⟨_, ⟨a+5,c+5,by omega,by omega,h.trans (st.trans (Fragment.ret hc 100 (by decide) rfl _ ep))⟩,
+    refine ⟨_, ⟨a+5,c+5,by omega,by omega,h.trans (st.trans (SafeSteps.of_ret hc 100 rfl _ ep))⟩,
       by rw [← ra]; rfl, k.trans (SymState.regsPreserved (clob := [.x15, .x28]) rfl u _) (by decide) (fun _ z => z), fun w => m w, by rw [← r9, ← m, BitVec.add_comm 24720#64]; rfl⟩
-  · have st := symRun_reloc rd101 rfl (Fragment.sub hc 101 1 (by decide)) u pc (by
-      simp only [Result.obligs, rd101.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, r9]; exact hm)
+  · have st := symRun_safe_reloc rd101 rfl (CodeAt.sub hc 101 1 (by decide)) u pc (by
+      simp only [Result.obligsSafe, rd101.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, r9]; exact hm)
     have ep : rd101.res.pc.eval u + (ad b 101 - 0x1000#64) = ad b 102 := by
       dsimp only [rd101.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-    refine ⟨_, ⟨a+2,c+2,by omega,by omega,h.trans (st.trans (Fragment.ret hc 102 (by decide) rfl _ ep))⟩,
+    refine ⟨_, ⟨a+2,c+2,by omega,by omega,h.trans (st.trans (SafeSteps.of_ret hc 102 rfl _ ep))⟩,
       by rw [← ra]; rfl, k.trans (SymState.regsPreserved (clob := [.x15, .x28]) rfl u _) (by decide) (fun _ z => z), fun w => m w, by rw [BitVec.zero_add, ← r9, ← m]; rfl⟩
 
 shrincs_block rd108 := symRun {} ((CODE_ms_fix.drop 108).take 4) 0x1000#64 4
 shrincs_block rd113 := symRun {} ((CODE_ms_fix.drop 113).take 1) 0x1000#64 1
-theorem lb15 (hc : Fragment image b 103 128) : Bias image b 103 .x15 32#64 := by
+theorem lb15 (hc : CodeAt image b CODE_ms_fix) : Bias image b 103 .x15 32#64 := by
   intro s hp hm
   obtain ⟨u, ⟨a,c,ac,ck,h⟩, k, m, pc⟩ := test103 hc s hp
   have ra := k .x1 (by decide)
   have r9 := k .x9 (by decide)
   split_ifs at pc ⊢
-  · have st := symRun_reloc rd108 rfl (Fragment.sub hc 108 4 (by decide)) u pc (by
-      simp only [Result.obligs, rd108.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, r9]; exact hm)
+  · have st := symRun_safe_reloc rd108 rfl (CodeAt.sub hc 108 4 (by decide)) u pc (by
+      simp only [Result.obligsSafe, rd108.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, r9]; exact hm)
     have ep : rd108.res.pc.eval u + (ad b 108 - 0x1000#64) = ad b 112 := by
       dsimp only [rd108.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-    refine ⟨_, ⟨a+5,c+5,by omega,by omega,h.trans (st.trans (Fragment.ret hc 112 (by decide) rfl _ ep))⟩,
+    refine ⟨_, ⟨a+5,c+5,by omega,by omega,h.trans (st.trans (SafeSteps.of_ret hc 112 rfl _ ep))⟩,
       by rw [← ra]; rfl, k.trans (SymState.regsPreserved (clob := [.x15, .x28]) rfl u _) (by decide) (fun _ z => z), fun w => m w, by rw [← r9, ← m, BitVec.add_comm 24720#64]; rfl⟩
-  · have st := symRun_reloc rd113 rfl (Fragment.sub hc 113 1 (by decide)) u pc (by
-      simp only [Result.obligs, rd113.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, r9]; exact hm)
+  · have st := symRun_safe_reloc rd113 rfl (CodeAt.sub hc 113 1 (by decide)) u pc (by
+      simp only [Result.obligsSafe, rd113.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, r9]; exact hm)
     have ep : rd113.res.pc.eval u + (ad b 113 - 0x1000#64) = ad b 114 := by
       dsimp only [rd113.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-    refine ⟨_, ⟨a+2,c+2,by omega,by omega,h.trans (st.trans (Fragment.ret hc 114 (by decide) rfl _ ep))⟩,
+    refine ⟨_, ⟨a+2,c+2,by omega,by omega,h.trans (st.trans (SafeSteps.of_ret hc 114 rfl _ ep))⟩,
       by rw [← ra]; rfl, k.trans (SymState.regsPreserved (clob := [.x15, .x28]) rfl u _) (by decide) (fun _ z => z), fun w => m w, by rw [BitVec.zero_add, ← r9, ← m]; rfl⟩
 
 shrincs_block rd120 := symRun {} ((CODE_ms_fix.drop 120).take 5) 0x1000#64 5
 shrincs_block rd126 := symRun {} ((CODE_ms_fix.drop 126).take 1) 0x1000#64 1
-theorem childUb (hc : Fragment image b 103 128) (s : MachineState) (hp : s.pc = ad b 115) (hm : Ok (s.getReg .x9 + 120#64)) :
+theorem childUb (hc : CodeAt image b CODE_ms_fix) (s : MachineState) (hp : s.pc = ad b 115) (hm : Ok (s.getReg .x9 + 120#64)) :
     ∃ t, Run image s t 11 ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved [.x6,.x28,.x5] s t ∧
       (∀ a, t.getMem a = s.getMem a) ∧
       (if (s.getReg .x20).toNat = 412 ∧ 103 ≤ (s.getReg .x8).toNat ∧ (s.getReg .x8).toNat < 128 then
@@ -1584,24 +1588,24 @@ theorem childUb (hc : Fragment image b 103 128) (s : MachineState) (hp : s.pc = 
   have ra := k .x1 (by decide)
   have r9 := k .x9 (by decide)
   split_ifs at pc ⊢
-  · have st := symRun_reloc rd120 rfl (Fragment.sub hc 120 5 (by decide)) u pc (by
-      simp only [Result.obligs, rd120.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, r9]; exact hm)
+  · have st := symRun_safe_reloc rd120 rfl (CodeAt.sub hc 120 5 (by decide)) u pc (by
+      simp only [Result.obligsSafe, rd120.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, r9]; exact hm)
     have ep : rd120.res.pc.eval u + (ad b 120 - 0x1000#64) = ad b 125 := by
       dsimp only [rd120.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-    refine ⟨_, ⟨a+6,c+6,by omega,by omega,h.trans (st.trans (Fragment.ret hc 125 (by decide) rfl _ ep))⟩,
+    refine ⟨_, ⟨a+6,c+6,by omega,by omega,h.trans (st.trans (SafeSteps.of_ret hc 125 rfl _ ep))⟩,
       by rw [← ra]; rfl, k.trans (SymState.regsPreserved (clob := [.x6, .x28, .x5]) rfl u _) (by decide) (fun _ z => z), fun w => m w, ⟨by rw [← r9, ← m, BitVec.add_comm 24720#64]; rfl, by rw [← k .x28 (by decide)]; rfl⟩⟩
-  · have st := symRun_reloc rd126 rfl (Fragment.sub hc 126 1 (by decide)) u pc (by
-      simp only [Result.obligs, rd126.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, r9]; exact hm)
+  · have st := symRun_safe_reloc rd126 rfl (CodeAt.sub hc 126 1 (by decide)) u pc (by
+      simp only [Result.obligsSafe, rd126.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, r9]; exact hm)
     have ep : rd126.res.pc.eval u + (ad b 126 - 0x1000#64) = ad b 127 := by
       dsimp only [rd126.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-    refine ⟨_, ⟨a+2,c+2,by omega,by omega,h.trans (st.trans (Fragment.ret hc 127 (by decide) rfl _ ep))⟩,
+    refine ⟨_, ⟨a+2,c+2,by omega,by omega,h.trans (st.trans (SafeSteps.of_ret hc 127 rfl _ ep))⟩,
       by rw [← ra]; rfl, k.trans (SymState.regsPreserved (clob := [.x6, .x28, .x5]) rfl u _) (by decide) (fun _ z => z), fun w => m w, ⟨by rw [← r9, ← m]; rfl, by rw [← k .x5 (by decide)]; rfl⟩⟩
 
 end ShrincsGolfCandidate.S2769.Machine.Sr.Row
 namespace ShrincsGolfCandidate.S2769.Machine.Sr.Row
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
 set_option maxRecDepth 8000
 variable {image : Image} {b : Word}
@@ -1616,32 +1620,32 @@ private theorem clearEq (x : Word) :
   have := x.isLt
   omega
 
-theorem clearTest (hc : CodeAt image b (CODE_ms_fix.take 6)) (s : MachineState) (hp : s.pc = ad b 0) :
+theorem clearTest (hc : CodeAt image b CODE_ms_fix) (s : MachineState) (hp : s.pc = ad b 0) :
     ∃ u, Stp image b 2 (if (s.getReg .x20).toNat = 412 then 4 else 2) [.x6] s u ∧
       ∀ a, u.getMem a = s.getMem a := by
-  refine ⟨_, ⟨symRun_reloc clear0 rfl (CodeAt.sub hc 0 2 (by decide)) s hp trivial, ?_, SymState.regsPreserved rfl s _⟩, SymState.memEq_of_nil rfl s _⟩
+  refine ⟨_, ⟨symRun_safe_reloc clear0 rfl (CodeAt.sub hc 0 2 (by decide)) s hp trivial, ?_, SymState.regsPreserved rfl s _⟩, SymState.memEq_of_nil rfl s _⟩
   rw [SymState.toState_pc]
   dsimp only [clear0.res, E.eval]
   exact pcT (clearEq (s.getReg .x20)) rfl rfl
 
-theorem clear2_spec (hc : CodeAt image b (CODE_ms_fix.take 6)) (s : MachineState) (hp : s.pc = ad b 2) :
-    ∃ t, Steps image s 2 2 t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved [.x6] s t ∧
+theorem clear2_spec (hc : CodeAt image b CODE_ms_fix) (s : MachineState) (hp : s.pc = ad b 2) :
+    ∃ t, SafeSteps image s 2 2 t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved [.x6] s t ∧
       (∀ a, t.getMem a = s.getMem a) ∧ t.getReg .x6 = 0x610000#64 := by
-  have st := symRun_reloc clear2 rfl (CodeAt.sub hc 2 1 (by decide)) s hp trivial
+  have st := symRun_safe_reloc clear2 rfl (CodeAt.sub hc 2 1 (by decide)) s hp trivial
   have ep : clear2.res.pc.eval s + (ad b 2 - 0x1000#64) = ad b 3 := by
     dsimp only [clear2.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-  refine ⟨_, st.trans (Steps.of_ret hc 3 rfl _ ep), rfl, SymState.regsPreserved rfl s _, fun w => rfl, rfl⟩
+  refine ⟨_, st.trans (SafeSteps.of_ret hc 3 rfl _ ep), rfl, SymState.regsPreserved rfl s _, fun w => rfl, rfl⟩
 
-theorem clear4_spec (hc : CodeAt image b (CODE_ms_fix.take 6)) (s : MachineState) (hp : s.pc = ad b 4) :
-    ∃ t, Steps image s 2 2 t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved [.x6] s t ∧
+theorem clear4_spec (hc : CodeAt image b CODE_ms_fix) (s : MachineState) (hp : s.pc = ad b 4) :
+    ∃ t, SafeSteps image s 2 2 t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved [.x6] s t ∧
       (∀ a, t.getMem a = s.getMem a) ∧ t.getReg .x6 = 0xdd3000#64 := by
-  have st := symRun_reloc clear4 rfl (CodeAt.sub hc 4 1 (by decide)) s hp trivial
+  have st := symRun_safe_reloc clear4 rfl (CodeAt.sub hc 4 1 (by decide)) s hp trivial
   have ep : clear4.res.pc.eval s + (ad b 4 - 0x1000#64) = ad b 5 := by
     dsimp only [clear4.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl
-  refine ⟨_, st.trans (Steps.of_ret hc 5 rfl _ ep), rfl, SymState.regsPreserved rfl s _, fun w => rfl, rfl⟩
+  refine ⟨_, st.trans (SafeSteps.of_ret hc 5 rfl _ ep), rfl, SymState.regsPreserved rfl s _, fun w => rfl, rfl⟩
 
-theorem clearEnd (hc : CodeAt image b (CODE_ms_fix.take 6)) (s : MachineState) (hp : s.pc = ad b 0) :
-    ∃ t, Steps image s 4 4 t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved [.x6] s t ∧
+theorem clearEnd (hc : CodeAt image b CODE_ms_fix) (s : MachineState) (hp : s.pc = ad b 0) :
+    ∃ t, SafeSteps image s 4 4 t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ RegsPreserved [.x6] s t ∧
       (∀ a, t.getMem a = s.getMem a) ∧ t.getReg .x6 = if (s.getReg .x20).toNat = 412 then 0xdd3000#64 else 0x610000#64 := by
   obtain ⟨u, hu, m⟩ := clearTest hc s hp
   have pc := hu.pc

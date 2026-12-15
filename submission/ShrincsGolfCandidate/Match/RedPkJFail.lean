@@ -1,7 +1,5 @@
 import ShrincsGolfCandidate.Match.RedBillDet7
 import ShrincsGolfCandidate.Match.RedPkJRun
-import ShrincsGolfCandidate.S2795.RedFail
-
 import ShrincsGolfCandidate.Match.UnsentBill2
 import ShrincsGolfCandidate.Match.RedPkB1
 

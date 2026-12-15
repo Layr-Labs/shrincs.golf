@@ -3,8 +3,6 @@ import ShrincsGolfCandidate.S2795.Machine.Rod
 
 /-! # The data section and the initial state of the verifier -/
 
-set_option Elab.async false
-
 namespace ShrincsGolfCandidate.S2769.Machine
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
@@ -114,6 +112,5 @@ theorem vf_data_tabs : VfTabsAt (RodInit.dataSt RO_R0 vfRawData) := by
       drop_take_right (by rw [mt_len]; omega), mt_len,
       show 8 * (688 + i) - 256 - 256 - 256 - 4480 - 256 = 8 * i by omega]
     exact ro_words i hi
-
 
 end ShrincsGolfCandidate.S2769.Machine

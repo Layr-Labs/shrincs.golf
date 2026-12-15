@@ -1,4 +1,3 @@
-import Mathlib.Init
 
 /-! # Firewall: number tables (`CodeWFireTab.lean`, copy of `S2795/FireTab.lean`, generated)
 

@@ -1,4 +1,13 @@
-import Mathlib
+import Mathlib.Algebra.BigOperators.Expect
+import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.Order.BigOperators.Expect
+import Mathlib.Data.Fintype.Pi
+import Mathlib.Data.List.GetD
+import Mathlib.Data.Nat.Bitwise
+import Mathlib.Data.Nat.Cast.Order.Field
+import Mathlib.Data.Real.Basic
+import Mathlib.Tactic.NormNum
 
 /-! Finite uniform probability, and lists of independent uniform values read from a random function. -/
 

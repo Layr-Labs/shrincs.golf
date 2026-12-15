@@ -3,7 +3,6 @@ import ShrincsGolfCandidate.Match.Machine.SrAll
 import ShrincsGolfCandidate.Match.Machine.SrSum
 import ShrincsGolfCandidate.Match.Machine.UJoin
 import ShrincsGolfCandidate.Match.Machine.SrLazyEnd
-set_option Elab.async false
 
 /-! # Joint search from the first read to return
 A fresh entry may yield a whole queue of candidate pairs. Test twins only

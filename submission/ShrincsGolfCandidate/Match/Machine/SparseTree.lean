@@ -5,7 +5,8 @@ import ShrincsGolfCandidate.Match.Machine.SgCache
 import ShrincsGolfCandidate.Match.Machine.TreeAll
 import ShrincsGolfCandidate.Match.Machine.SrAll
 import ShrincsGolfCandidate.Match.SignFacts
-set_option Elab.async false
+import ShrincsGolfCandidate.Match.Machine.SignTopLoop
+import ShrincsGolfCandidate.Match.Machine.SgTreeHyb
 
 section E1SparseSave
 namespace ShrincsGolfCandidate.S2769.Machine.SparsePad
@@ -2199,48 +2200,6 @@ theorem enter (hp : s.pc = hsP 27) (hd : DigestInMem s gd)
   have rr : RegsPreserved [] s (enterAt.res.toState s) := SymState.regsPreserved rfl _ _
   exact ⟨t,1+k,1+j,by omega,by omega,z.trans y,rr.trans r (by decide) (fun _ x => x),m,a,b⟩
 
-/-- Only the success path calls the packer. All four words outside its
-budget are ordinary instructions. Both exits share the register restore. -/
-theorem success {r : MRVal} {f : FtsOut} {o : Nat → LayerOut}
-    (hp : s.pc = hsP 242) (hF : Fr F) (sp : s.getReg .x2 = BitVec.ofNat 64 F)
-    (env : Env s seed t3 gd)
-    (r0 : s.getMem ADDR_R97 = r.extractLsb' 0 64)
-    (r1 : s.getMem (ADDR_R97 + 8#64) = (r.extractLsb' 64 SALT_HI).setWidth 64)
-    (carry : W2At s ADDR_CARRY (authTopStrip (topSib t3 gd.pos.lf3.val)).1)
-    (hf : SgTop.FtsFine gd.pos.uLog f) (ho : ∀ l < 4, SgTop.Fine t3 gd.pos l (o l))
-    (fm : FtsInMem s gd f) (lm : ∀ l < 4, LayerInMem s gd.pos l (o l)) :
-    ∃ t k j, k ≤ 80004 ∧ j ≤ 80004 ∧ Steps signImage s k j t ∧
-      t.pc = hsP 243 ∧ t.getReg .x10 = 1#64 ∧ RegsPreserved callerClob s t ∧
-      MemEqOutside [(80,2856),(0x1800,0x1fd0),(0x3600,0x3810),stk s 80] s t ∧
-      readBuffer t 80 S_BYTES = encodeSig (mkSig r gd.pos f o) := by
-  have z := symRun_sound doneAt img.pack s hp trivial
-  have y := symRun_sound callAt (CodeAt.sub img.tail 0 1 (by decide)) (doneAt.res.toState s) rfl trivial
-  let u := callAt.res.toState (doneAt.res.toState s)
-  have ru : RegsPreserved callerClob s u := by
-    have r : RegsPreserved [] s (doneAt.res.toState s) := SymState.regsPreserved rfl _ _
-    have a : RegsPreserved [.x1] (doneAt.res.toState s) u := SymState.regsPreserved rfl _ _
-    exact r.trans a (by decide) (by decide)
-  have e : Env u seed t3 gd := env.same (fun _ => rfl)
-  have := hF.num
-  have bound := hF.lo
-  have us : (u.getReg .x2).toNat = F := by
-    rw [ru _ (by decide),sp,bv_ofNat_toNat_of_lt (by omega)]
-  have stack : StackMS u 80 := by
-    unfold StackMS
-    rw [us]
-    exact ⟨hF.f8,by omega,by unfold MEMORY_BYTES; omega⟩
-  have fu : FtsInMem u gd f := Offer.saved hF fm (fun _ _ => rfl)
-  have lu : ∀ l < 4, LayerInMem u gd.pos l (o l) := fun l hl =>
-    lim_frame hF hl (lm l hl) (fun _ _ => rfl)
-  obtain ⟨v,k,j,hk,hj,x,⟨pv,rv,mv⟩,buf⟩ := Reopen.pack (s := u) rfl e.ro e.gd stack
-    (by omega) r0 r1 carry hf ho fu lu
-  have ra : u.getReg .x1 = 0x4fcc#64 := by unfold u; ev [callAt.res,doneAt.res]
-  rw [ra,show 0x4fcc#64 &&& ~~~1#64 = 0x4fcc#64 from rfl] at pv
-  have b := symRun_sound backAt (CodeAt.sub img.tail 1 2 (by decide)) v pv trivial
-  have rb : RegsPreserved [.x10] v (backAt.res.toState v) := SymState.regsPreserved rfl _ _
-  have a := ru.trans rv (c := callerClob) (fun _ h => h) (fun _ h => h)
-  exact ⟨_,1+1+k+2,1+1+j+2,by omega,by omega,((z.trans y).trans x).trans b,rfl,rfl,
-    a.trans rb (fun _ h => h) (by decide),mv,buf⟩
 end
 end ShrincsGolfCandidate.S2769.Machine.Retry.Return
 
@@ -3567,7 +3526,1438 @@ theorem Frame.reject (h : Frame s0 s F n) (bad : Rejected s n cache) :
   exact ⟨t,z,ret,flag.trans bad.2.1,Commit.frame (rs := []) bad.2.2
     (fun a _ => mem a) (by simp)⟩
 
-theorem Frame.pack {f : FtsOut} {o : Nat → LayerOut} (h : Frame s0 s F n)
+end ShrincsGolfCandidate.S2769.Machine.Retry.Lookup
+
+/-! ### Hybrid VM (`ColdSteps` / `TopRun`) lift of Retry Failure, Screen, Descend, Publish, Resume, Return, Lookup, and `htSign_top` -/
+
+namespace ShrincsGolfCandidate.S2769.Machine.Retry.Hyb
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
+open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
+open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
+open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+open ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2769.Machine.HybridSafe
+open ShrincsGolfCandidate.S2795.Machine
+open HtS FtsOwn
+
+set_option maxRecDepth 16000
+set_option maxHeartbeats 1200000
+set_option linter.unusedSimpArgs false
+
+private abbrev W := BitVec.ofNat 64
+
+local macro "evs" "[" ts:Lean.Parser.Tactic.simpLemma,* "]" : tactic =>
+  `(tactic| simp only [Result.toState_getReg, Result.toState_getMem, Result.toState_pc, RegFile.get, E.eval, BinOp.eval, CmpOp.eval, memEval, Addr.eval,
+    Result.obligsSafe, Oblig.allSafe, Oblig.holdsSafe, bv_ofNat_add, BitVec.add_zero, and_true, $ts,*])
+
+private theorem topRun_inv {g : MachineState} {α : Type} {ideal : OracleComp HashSpec α} {m : Nat}
+    {P : MachineState → α → ExecCost → Prop} {Q : α → Prop}
+    (hr : TopRun g ideal m P) (hq : PathInv Q ideal) :
+    TopRun g ideal m (fun t a c => P t a c ∧ Q a) :=
+  fun h hm => ((hr h hm).inv hq).conseq le_rfl (fun _ _ _ ⟨⟨g', hm', hp⟩, hq'⟩ _ => ⟨g', hm', hp, hq'⟩)
+
+private theorem topRun_cold_done {s t : MachineState} {k cyc m : Nat} {α : Type} {a : α}
+    {P : MachineState → α → ExecCost → Prop}
+    (hcs : ColdSteps s k cyc t) (hm : 21 * k ≤ m)
+    (hP : ∀ c : ExecCost, c.steps ≤ 21 * k → c.cycles ≤ 20 * k + cyc → c.blocks = 0 → c.calls = 0 → P t a c) :
+    TopRun s (pure a) m P :=
+  (TopRun.of_cold_steps_val hcs a).conseq hm fun _ _ c ⟨rfl, rfl, h1, h2, h3, h4⟩ _ => hP c h1 h2 h3 h4
+
+private theorem cost_add_cold {c c0 : ExecCost} {K B k cyc K' : Nat}
+    (hc : Cost c K B) (hc0c : c0.cycles ≤ 20 * k + cyc) (hc0b : c0.blocks = 0)
+    (hK : 20 * k + cyc + K ≤ K') : Cost (c0.add c) K' B := by
+  obtain ⟨hca, hcb⟩ := hc
+  simp only [Cost, ExecCost.add, hc0b, Nat.zero_add] at *
+  exact ⟨by omega, hcb⟩
+
+private theorem cost_post_cold {c : ExecCost} {K B hk hc K' : Nat}
+    (h : Cost c K B) (hcle : hc ≤ K' - K) (hK : K ≤ K') :
+    Cost (c.add ⟨hk, hc, 0, 0⟩) K' B := by
+  obtain ⟨ha, hb⟩ := h
+  simp only [Cost, ExecCost.add, Nat.add_zero] at *
+  exact ⟨by omega, hb⟩
+
+/-! #### 1. Cold `Failure` (`fail_mark_run_cold`) -/
+
+section ColdFailure
+open Failure
+
+variable {s t : MachineState} {p : HTPos} {l n a i : Nat} {c : PrefixCache}
+
+private theorem fail_initial_cold {gd : GoodDigest} (hl : l < 4) (hp : s.pc = hsP 122) (hd : DigestInMem s gd)
+    (level : cell s 0x740400 = W l) :
+    ∃ u, ColdSteps s 7 7 u ∧ u.pc = (if l < 2 then Failure.pc 6 else Failure.pc 20) ∧
+      u.getReg .x10 = W l ∧ u.getReg .x11 = W gd.pos.nat ∧ u.getReg .x5 = 0x740000#64 ∧
+      u.getReg .x7 = 2#64 ∧ RegsPreserved callerClob s u ∧ ∀ b, u.getMem b = s.getMem b := by
+  have j := symRun_cold_sound Failure.jump Failure.installed.jump s hp trivial (by decide) (by decide)
+  have jp : (Failure.jump.res.toState s).pc = Failure.pc 0 := rfl
+  have z := symRun_cold_sound Failure.start (CodeAt.sub Failure.installed.code 0 6 (by decide)) _ jp
+    (by evs [Failure.start.res]) (by decide) (by decide)
+  have pu : (Failure.start.res.toState (Failure.jump.res.toState s)).pc = if l < 2 then Failure.pc 6 else Failure.pc 20 := by
+    change s.getMem 0x740400#64 = _ at level
+    interval_cases l <;> evs [Failure.start.res, Failure.jump.res, level] <;> rfl
+  exact ⟨_, j.trans z, pu, level, hd.pos, rfl, rfl,
+    fun r hr => by cases r <;> first | rfl | exact absurd (by decide) hr, fun _ => rfl⟩
+
+private theorem fail_choose_cold {gd : GoodDigest} (hl : l < 4) (hp : s.pc = hsP 122) (hd : DigestInMem s gd)
+    (level : cell s 0x740400 = W l) :
+    ∃ t k, k ≤ 11 ∧ ColdSteps s k k t ∧ Failure.Args t gd.pos l ∧
+      RegsPreserved callerClob s t ∧ ∀ y, t.getMem y = s.getMem y := by
+  obtain ⟨u, Z, pu, u10, u11, u5, u7, R, M⟩ := fail_initial_cold hl hp hd level
+  have pos := posNat_lt gd.pos
+  have kt := Failure.keys gd.pos
+  by_cases e : l < 2
+  · rw [if_pos e] at pu
+    have y := symRun_cold_sound Failure.low (CodeAt.sub Failure.installed.code 6 1 (by decide)) _ pu trivial (by decide) (by decide)
+    have py : (Failure.low.res.toState u).pc = if l = 0 then Failure.pc 10 else Failure.pc 7 := by
+      interval_cases l <;> evs [Failure.low.res, u10] <;> rfl
+    interval_cases l
+    · have b := symRun_cold_sound Failure.l0 (CodeAt.sub Failure.installed.code 10 2 (by decide)) _ (show _ = Failure.pc 10 from py) trivial (by decide) (by decide)
+      exact ⟨_, 10, by decide, (Z.trans y).trans b, ⟨u11, by rw [if_pos e]; exact ⟨rfl, by evs [Failure.l0.res, Failure.low.res, u5]; rfl, by evs [Failure.l0.res, Failure.low.res, u5]; rfl⟩⟩,
+        fun r hr => by rw [← R _ hr]; cases r <;> first | rfl | exact absurd (by decide) hr, M⟩
+    · have b := symRun_cold_sound Failure.l1 (CodeAt.sub Failure.installed.code 7 3 (by decide)) _ (show _ = Failure.pc 7 from py) trivial (by decide) (by decide)
+      refine ⟨_, 11, le_rfl, (Z.trans y).trans b, ⟨?_, ?_⟩, ?_, M⟩
+      · evs [Failure.l1.res, Failure.low.res, u11, W, show (9#64 : Word).toNat % 64 = 9 from rfl]
+        rw [shr_nat _ (by omega)]
+        simp only [Failure.key, if_pos, if_neg, if_false, show (1:Nat) ≠ 0 by decide, htTree, show htBitOffset 0 + htHeight 0 = 9 from rfl]
+      · rw [if_pos e]; refine ⟨rfl, u5, ?_⟩; evs [Failure.l1.res, Failure.low.res, u5]; rfl
+      · intro r hr; rw [← R _ hr]; cases r <;> first | rfl | exact absurd (by decide) hr
+  · rw [if_neg e] at pu
+    have y := symRun_cold_sound Failure.high (CodeAt.sub Failure.installed.code 20 1 (by decide)) _ pu trivial (by decide) (by decide)
+    have py : (Failure.high.res.toState u).pc = if l = 2 then Failure.pc 24 else Failure.pc 21 := by
+      interval_cases l <;> evs [Failure.high.res, u10, u7] <;> rfl
+    interval_cases l
+    · have b := symRun_cold_sound Failure.l2 (CodeAt.sub Failure.installed.code 24 2 (by decide)) _ (show _ = Failure.pc 24 from py) trivial (by decide) (by decide)
+      refine ⟨_, 10, by decide, (Z.trans y).trans b, ⟨?_, by rw [if_neg e]; exact ⟨rfl, rfl⟩⟩, ?_, M⟩
+      · evs [Failure.l2.res, Failure.high.res, u11, W, show (19#64 : Word).toNat % 64 = 19 from rfl]
+        rw [shr_nat _ (by omega), kt.2.1]
+      · intro r hr; rw [← R _ hr]; cases r <;> first | rfl | exact absurd (by decide) hr
+    · have b := symRun_cold_sound Failure.l3 (CodeAt.sub Failure.installed.code 21 3 (by decide)) _ (show _ = Failure.pc 21 from py) trivial (by decide) (by decide)
+      refine ⟨_, 11, le_rfl, (Z.trans y).trans b, ⟨?_, by rw [if_neg e]; exact ⟨rfl, rfl⟩⟩, ?_, M⟩
+      · evs [Failure.l3.res, Failure.high.res, u11, W, show (28#64 : Word).toNat % 64 = 28 from rfl]
+        rw [shr_nat _ (by omega), kt.1]
+      · intro r hr; rw [← R _ hr]; cases r <;> first | rfl | exact absurd (by decide) hr
+
+private theorem fail_leave_cold (hp : s.pc = Failure.pc 18) :
+    ∃ t, ColdSteps s 2 2 t ∧ t.pc = hsP 243 ∧ t.getReg .x10 = 0#64 ∧
+      RegsPreserved callerClob s t ∧ ∀ y, t.getMem y = s.getMem y :=
+  ⟨_, symRun_cold_sound Failure.back (CodeAt.sub Failure.installed.code 18 2 (by decide)) _ hp trivial (by decide) (by decide),
+    rfl, rfl, SymState.regsPreserved rfl _ _, fun _ => rfl⟩
+
+private theorem fail_append_cold {b v : Nat} (hp : s.pc = Failure.pc 12) (x5 : s.getReg .x5 = W b)
+    (x11 : s.getReg .x11 = W v) (x12 : s.getReg .x12 = W a)
+    (hb : b = 0x740000 ∨ b = 0x740008) (ha : a = 0x740100 ∨ a = 0x740200)
+    (hn : i ≤ REJ_CAP) (num : cell s (b+24) = W i) :
+    ∃ t, ColdSteps s 6 6 t ∧ t.pc = Failure.pc 18 ∧ RegsPreserved callerClob s t ∧
+      cell t (b+24) = W (i+1) ∧ cell t (a+8*i) = W v ∧
+      MemEqOutside [(b+24, b+32), (a+8*i, a+8*i+8)] s t := by
+  unfold REJ_CAP at hn
+  have hvm : VM_LO = 0xfd0000 := rfl
+  have ne : W (a+8*i) ≠ W (b+24) := ofNat_ne (by omega) (by omega) (by omega)
+  unfold cell W at num
+  have shift : BitVec.ofNat 64 i <<< 3 = W (8*i) := by rw [shl_nat, Nat.mul_comm]; rfl
+  refine ⟨_, symRun_cold_sound Failure.push (CodeAt.sub Failure.installed.code 12 6 (by decide)) _ hp ?_ (by decide) (by decide),
+    rfl, SymState.regsPreserved rfl _ _, ?_, ?_, fun y hy => ?_⟩
+  all_goals evs [Failure.push.res, x5, x11, x12, cell, W, num, sh3, shift, Nat.add_zero]
+  · exact ⟨accN0_safe_lo (by omega) (by omega), accN0_safe_lo (by omega) (by omega)⟩
+  · rw [if_pos trivial]
+  · rw [if_neg ne, if_pos trivial]
+  · rngat hy
+    have e : y ≠ W (b+24) := by rintro rfl; rw [W, bv_ofNat_toNat_of_lt (by omega)] at hy; omega
+    have f : y ≠ W (a+8*i) := by rintro rfl; rw [W, bv_ofNat_toNat_of_lt (by omega)] at hy; omega
+    rw [if_neg e, if_neg f]
+
+private theorem fail_ban_cold {v : Nat} (hp : s.pc = Failure.pc 26) (x11 : s.getReg .x11 = W v)
+    (x12 : s.getReg .x12 = W a) (ha : a = 0x60000 ∨ a = 0x61000) (hv : v < 2^18) :
+    ∃ t, ColdSteps s 9 9 t ∧ t.pc = Failure.pc 18 ∧ RegsPreserved callerClob s t ∧
+      cell t (a+8*(v/64)) = (cell s (a+8*(v/64)) ||| (1#64 <<< (v%64))) ∧
+      MemEqOutside [(a+8*(v/64), a+8*(v/64)+8)] s t := by
+  have hvm : VM_LO = 0xfd0000 := rfl
+  have h : (BitVec.ofNat 64 v >>> 6) <<< 3 = BitVec.ofNat 64 (8*(v/64)) := by
+    rw [shr_nat _ (by omega), shl_nat, Nat.mul_comm]; rfl
+  refine ⟨_, symRun_cold_sound Failure.setBit (CodeAt.sub Failure.installed.code 26 9 (by decide)) _ hp ?_ (by decide) (by decide),
+    rfl, SymState.regsPreserved rfl _ _, ?_, Open3.memOne (by omega) fun y hy => ?_⟩
+  all_goals evs [Failure.setBit.res, x11, x12, W, cell, sh3, show (6#64 : Word).toNat % 64 = 6 from rfl,
+    h, bv_ofNat_toNat_of_lt (n := v) (by omega), Nat.add_zero, show 8*(v/64)+a = a+8*(v/64) by omega]
+  · exact accN0_safe_lo (by omega) (by omega)
+  · rw [if_pos trivial]
+  · rw [if_neg (hy _ le_rfl (by omega))]
+
+theorem fail_mark_run_cold {level : Nat} {gd : GoodDigest} (h : Commit.Stage s n level c)
+    (hl : l < 4) (hp : s.pc = hsP 122) (hd : DigestInMem s gd) (tag : cell s 0x740400 = W l) :
+    ∃ t k, k ≤ 22 ∧ ColdSteps s k k t ∧ t.pc = hsP 243 ∧ t.getReg .x10 = 0#64 ∧
+      RegsPreserved callerClob s t ∧ MemEqOutside Failure.changes s t ∧
+      PrefixAt t (n+1) (c.mark gd.pos l) := by
+  obtain ⟨u, i, hi, z, ready, r, m⟩ := fail_choose_cold hl hp hd tag
+  have hu := h.frame (rs := []) (t := u) (fun a _ => m a) (by simp)
+  obtain ⟨v, j, hj, y, pv, r', m', saved⟩ : ∃ v j, j ≤ 9 ∧ ColdSteps u j j v ∧ v.pc = Failure.pc 18 ∧
+      RegsPreserved callerClob u v ∧ MemEqOutside Failure.changes u v ∧ PrefixAt v (n+1) (c.mark gd.pos l) := by
+    obtain ⟨x11, cond⟩ := ready
+    by_cases e : l < 2
+    · rw [if_pos e] at cond
+      obtain ⟨hpu, x5, x12⟩ := cond
+      let idx := if l = 0 then c.bad0.length else c.bad1.length
+      have le : idx ≤ n := by unfold idx; split; exact hu.zero; exact hu.one
+      have eq : Failure.count l - 24 + 24 = Failure.count l := Nat.sub_add_cancel (by unfold Failure.count; split <;> decide)
+      have num : cell u (Failure.count l - 24 + 24) = W idx := by
+        rw [eq]; unfold idx Failure.count; split; exact hu.saved.b0.2.1; exact hu.saved.b1.2.1
+      obtain ⟨v, y, pv, rv, cnt, val, mv⟩ := fail_append_cold hpu x5 x11 x12
+        (by unfold Failure.count; split <;> decide) (by unfold Failure.arr; split <;> decide) (le.trans hu.bound) num
+      rw [eq] at cnt mv
+      rw [show Failure.count l - 24 + 32 = Failure.count l + 8 by omega] at mv
+      exact ⟨v, 6, by decide, y, pv, rv, Failure.addBad hu e rfl cnt val mv⟩
+    · rw [if_neg e] at cond
+      have kv : Failure.key gd.pos l < 2^18 := by obtain ⟨_, _, a, b⟩ := Failure.keys gd.pos; interval_cases l <;> omega
+      obtain ⟨v, y, pv, rv, val, mv⟩ := fail_ban_cold cond.1 x11 cond.2 (by unfold Failure.bits; split <;> decide) kv
+      exact ⟨v, 9, le_rfl, y, pv, rv, Failure.addBit hu.saved (by omega) hl val mv⟩
+  obtain ⟨t, x, pt, x10, r'', m''⟩ := fail_leave_cold pv
+  have rr := r.trans r' (c := callerClob) (fun _ x => x) (fun _ x => x)
+  exact ⟨t, _, by omega, (z.trans y).trans x, pt, x10, rr.trans r'' (fun _ x => x) (fun _ x => x),
+    fun a ha => (m'' a).trans ((m' a ha).trans (m a)),
+    Commit.frame (rs := []) saved (fun a _ => m'' a) (by simp)⟩
+
+end ColdFailure
+
+/-! #### 2. Cold `Screen` (`screen_run_cold`) -/
+
+section ColdScreen
+
+variable {s t : MachineState} {p : HTPos} {n : Nat} {c : PrefixCache}
+
+private theorem screen_bad1_cold (hp : s.pc = Screen.pc 0) (pos : cell s 0x10e0 = W p.nat) :
+    ∃ t, ColdSteps s 8 8 t ∧ t.getReg .x1 = Screen.pc 8 ∧
+      Probe.Input t 0x740100 8 (cell t 0x740018).toNat (W (htTree 0 p.nat)) ∧ Screen.Next t ∧
+      RegsPreserved Screen.cl s t ∧ ∀ y, t.getMem y = s.getMem y := by
+  refine ⟨_, symRun_cold_sound Screen.first (CodeAt.sub Screen.installed 0 8 (by decide)) _ hp
+    (by evs [Screen.first.res]) (by decide) (by decide),
+    rfl, ⟨rfl, ?_, rfl, rfl, ?_⟩, ⟨rfl, rfl, rfl⟩, SymState.regsPreserved rfl _ _, fun _ => rfl⟩
+  · simp only [Probe.W, BitVec.ofNat_toNat]; rfl
+  · change s.getMem 0x10e0#64 = _ at pos
+    evs [Screen.first.res, pos, W, Probe.W, show (9#64 : Word).toNat % 64 = 9 from rfl]
+    rw [shr_nat _ (lt_trans (posNat_lt p) (by decide)), htTree, show htBitOffset 0 + htHeight 0 = 9 from rfl]
+
+private theorem screen_bad0_cold (hp : s.pc = Screen.pc 9) (ready : Screen.Next s) (pos : cell s 0x10e0 = W p.nat) :
+    ∃ t, ColdSteps s 4 4 t ∧ t.getReg .x1 = Screen.pc 13 ∧
+      Probe.Input t 0x740200 8 (cell t 0x740020).toNat (W p.nat) ∧
+      RegsPreserved Screen.cl s t ∧ ∀ y, t.getMem y = s.getMem y := by
+  refine ⟨_, symRun_cold_sound Screen.second (CodeAt.sub Screen.installed 9 4 (by decide)) _ hp ?_ (by decide) (by decide),
+    rfl, ⟨rfl, ?_, ?_, ready.a12, ?_⟩, SymState.regsPreserved rfl _ _, fun _ => rfl⟩
+  all_goals evs [Screen.second.res, ready.a5, ready.a6, cell, W, Probe.W, BitVec.ofNat_toNat]
+  all_goals first | rfl | exact pos | decide
+
+private theorem screen_branch_cold {j : Nat} (hj : j = 8 ∨ j = 13) (hp : s.pc = Screen.pc j) {v : Bool}
+    (hit : s.getReg .x10 ≠ 0#64 ↔ v = true) :
+    ∃ t, ColdSteps s 1 1 t ∧ t.pc = (if v then Screen.pc 16 else Screen.pc (j+1)) ∧
+      (∀ r, t.getReg r = s.getReg r) ∧ ∀ y, t.getMem y = s.getMem y := by
+  rcases hj with rfl | rfl
+  · refine ⟨_, symRun_cold_sound Screen.check1 (CodeAt.sub Screen.installed 8 1 (by decide)) _ hp trivial (by decide) (by decide),
+      ?_, fun r => by cases r <;> rfl, fun _ => rfl⟩
+    evs [Screen.check1.res, bne_iff_ne, hit]
+  · refine ⟨_, symRun_cold_sound Screen.check0 (CodeAt.sub Screen.installed 13 1 (by decide)) _ hp trivial (by decide) (by decide),
+      ?_, fun r => by cases r <;> rfl, fun _ => rfl⟩
+    evs [Screen.check0.res, bne_iff_ne, hit]
+
+private theorem screen_finish_cold {v : Bool} (hp : s.pc = if v then Screen.pc 16 else Screen.pc 14) :
+    ∃ t, ColdSteps s 2 2 t ∧ RegsPreserved Screen.cl s t ∧ (∀ y, t.getMem y = s.getMem y) ∧
+      if v then t.pc = hsP 243 ∧ t.getReg .x10 = 0#64 else t.pc = hsP 28 ∧ t.getReg .x20 = 3#64 := by
+  cases v
+  · exact ⟨_, symRun_cold_sound Screen.enter (CodeAt.sub Screen.installed 14 2 (by decide)) _ hp trivial (by decide) (by decide),
+      SymState.regsPreserved rfl _ _, fun _ => rfl, ⟨rfl, rfl⟩⟩
+  · exact ⟨_, symRun_cold_sound Screen.skip (CodeAt.sub Screen.installed 16 2 (by decide)) _ hp trivial (by decide) (by decide),
+      SymState.regsPreserved rfl _ _, fun _ => rfl, ⟨rfl, rfl⟩⟩
+
+private theorem screen_last_cold (hp : s.pc = Screen.pc 9) (ready : Screen.Next s) (pos : cell s 0x10e0 = W p.nat)
+    (hn : n ≤ REJ_CAP) (h : PrefixAt s n c) :
+    ∃ t k j, k ≤ 160 ∧ j ≤ 235 ∧ ColdSteps s k j t ∧
+      RegsPreserved Screen.cl s t ∧ (∀ y, t.getMem y = s.getMem y) ∧
+      if c.bad0.contains p.nat then t.pc = hsP 243 ∧ t.getReg .x10 = 0#64
+      else t.pc = hsP 28 ∧ t.getReg .x20 = 3#64 := by
+  obtain ⟨u, z, x1, inp, r, m⟩ := screen_bad0_cold hp ready pos
+  have hc := Commit.frame (rs := []) (t := u) h (fun a _ => m a) (by simp)
+  obtain ⟨v, k, j, hk, hj, y, pv, r', m', test⟩ := Probe.bad_run_cold (lt_trans (posNat_lt p) (by decide)) (.inr rfl)
+    (hc.b0.1.trans hn) hc.b0.2.1 hc.b0.2.2 inp
+  rw [x1, show Screen.pc 13 &&& ~~~1#64 = Screen.pc 13 from rfl] at pv
+  obtain ⟨w, b, pw, rb, mb⟩ := screen_branch_cold (.inr rfl) pv test
+  obtain ⟨t, x, pt, mt, hout⟩ := screen_finish_cold (v := c.bad0.contains p.nat) pw
+  have rr := r.trans r' (c := Screen.cl) (fun _ x => x) (by decide)
+  have rw' : RegsPreserved Screen.cl s w := fun a ha => (rb a).trans (rr a ha)
+  exact ⟨t, 4+k+1+2, 4+j+1+2, by omega, by omega, ((z.trans y).trans b).trans x,
+    rw'.trans pt (fun _ x => x) (fun _ x => x),
+    fun a => (mt a).trans ((mb a).trans ((m' a).trans (m a))), hout⟩
+
+theorem screen_run_cold {gd : GoodDigest} (hp : s.pc = Screen.pc 0) (hd : DigestInMem s gd)
+    (hn : n ≤ REJ_CAP) (h : PrefixAt s n c) :
+    ∃ t k j, k ≤ 322 ∧ j ≤ 472 ∧ ColdSteps s k j t ∧
+      RegsPreserved Screen.cl s t ∧ (∀ y, t.getMem y = s.getMem y) ∧
+      Commit.Stage t n 3 c ∧
+      if c.failed gd.pos then t.pc = hsP 243 ∧ t.getReg .x10 = 0#64
+      else t.pc = hsP 28 ∧ t.getReg .x20 = 3#64 := by
+  obtain ⟨u, z, x1, inp, ready, r, m⟩ := screen_bad1_cold (p := gd.pos) hp hd.pos
+  have hc := Commit.frame (rs := []) (t := u) h (fun a _ => m a) (by simp)
+  obtain ⟨v, k, j, hk, hj, y, pv, r', m', test⟩ := Probe.bad_run_cold (TR.tree_lt gd.pos 0) (.inl rfl)
+    (hc.b1.1.trans hn) hc.b1.2.1 hc.b1.2.2 inp
+  rw [x1, show Screen.pc 8 &&& ~~~1#64 = Screen.pc 8 from rfl] at pv
+  obtain ⟨w, b, pw, rb, mb⟩ := screen_branch_cold (.inl rfl) pv test
+  have rr := r.trans r' (c := Screen.cl) (fun _ x => x) (by decide)
+  have rw' : RegsPreserved Screen.cl s w := fun a ha => (rb a).trans (rr a ha)
+  have mw : ∀ a, w.getMem a = s.getMem a := fun a => (mb a).trans ((m' a).trans (m a))
+  have sw : ColdSteps s (8+k+1) (8+j+1) w := (z.trans y).trans b
+  have hw := Commit.frame (rs := []) (t := w) h (fun a _ => mw a) (by simp)
+  unfold PrefixCache.failed
+  cases e : c.bad1.contains (htTree 0 gd.pos.nat) <;> rw [e] at pw
+  · have nw : Screen.Next w := ⟨(rb _).trans ((r' _ (by decide)).trans ready.a5),
+      (rb _).trans ((r' _ (by decide)).trans ready.a6), (rb _).trans ((r' _ (by decide)).trans ready.a12)⟩
+    obtain ⟨t, i, d, hi, hd', x, rt, mt, out⟩ := screen_last_cold (p := gd.pos) pw nw ((mw _).trans hd.pos) hn hw
+    exact ⟨t, 8+k+1+i, 8+j+1+d, by omega, by omega, sw.trans x,
+      rw'.trans rt (fun _ x => x) (fun _ x => x), fun a => (mt a).trans (mw a),
+      (Commit.beginStage hn hw).frame (rs := []) (fun a _ => mt a) (by simp), by simpa using out⟩
+  · obtain ⟨t, x, rt, mt, out⟩ := screen_finish_cold (v := true) pw
+    exact ⟨t, 8+k+1+2, 8+j+1+2, by omega, by omega, sw.trans x,
+      rw'.trans rt (fun _ x => x) (fun _ x => x), fun a => (mt a).trans (mw a),
+      (Commit.beginStage hn hw).frame (rs := []) (fun a _ => mt a) (by simp), by simpa using out⟩
+
+end ColdScreen
+
+/-! #### 3. Cold `Descend.route`, `Descend.fail`, and `Publish.finish` -/
+
+section ColdPublish
+
+variable {s t : MachineState} {seed : BitVec 128} {gd : GoodDigest} {t3 : Scheme.Top}
+variable {p : HTPos} {F n l i tree : Nat} {cache : PrefixCache} {w : Selected} {xs : Active}
+
+private theorem descend_route_cold (hl : l < 4) (hp : s.pc = hsP 207) (tag : cell s 0x740400 = W l) :
+    ∃ t, ColdSteps s 3 3 t ∧ t.pc = (if l = 0 then hsP 153 else hsP 210) ∧
+      t.getReg .x5 = 0x740000#64 ∧ t.getReg .x6 = W l ∧
+      RegsPreserved callerClob s t ∧ ∀ y, t.getMem y = s.getMem y := by
+  refine ⟨_, symRun_cold_sound Descend.selectReturn Descend.installedReturn s hp
+    (by evs [Descend.selectReturn.res]) (by decide) (by decide),
+    ?_, rfl, tag, SymState.regsPreserved rfl _ _, fun _ => rfl⟩
+  change s.getMem 0x740400#64 = _ at tag
+  interval_cases l <;> evs [Descend.selectReturn.res, tag] <;> rfl
+
+private theorem descend_fail_cold {rs : List (Nat × Nat)} {u : MachineState}
+    (hl : l < 4) (hp : u.pc = hsP 122)
+    (env : Env u seed t3 gd) (stage : Commit.Stage u n l cache) (tag : Descend.Tagged u l)
+    (r : RegsPreserved allClob s u) (m : MemEqOutside rs s u) :
+    ∃ t k, k ≤ 22 ∧ ColdSteps u k k t ∧ RegsPreserved allClob s t ∧
+      MemEqOutside (rs ++ Failure.changes) s t ∧ Descend.Stopped t gd.pos n l cache := by
+  obtain ⟨t, k, hk, z, pt, x10, r', m', hc⟩ := fail_mark_run_cold stage hl hp env.gd tag
+  refine ⟨t, k, hk, z, r.trans r' (fun _ x => x) (by decide), ?_, pt, x10, hc⟩
+  intro y hy
+  exact (m' y (fun a ha => hy a (List.mem_append_right _ ha))).trans
+    (m y (fun a ha => hy a (List.mem_append_left _ ha)))
+
+private theorem publish_prepare_cold (hl : l < 3) (hF : Fr F) (hFlo : VM_HI ≤ F)
+    (hp : s.pc = hsP 210) (sp : s.getReg .x2 = W F)
+    (x5 : s.getReg .x5 = 0x740000#64) (x6 : s.getReg .x6 = W (l+1))
+    (count : cell s (Commit.counter l) = W i) (key : cell s (F+192) = W tree) :
+    ∃ t, ColdSteps s 17 20 t ∧ Publish.Inputs t l i tree ∧
+      RegsPreserved callerClob s t ∧ ∀ y, t.getMem y = s.getMem y := by
+  have z := symRun_cold_sound Publish.jump Publish.installed.jump s hp trivial (by decide) (by decide)
+  have jp : (Publish.jump.res.toState s).pc = Publish.pc 0 := rfl
+  have sub : W (l+1) + 18446744073709551615#64 = W l := by
+    rw [W, BitVec.ofNat_add, BitVec.add_assoc, show BitVec.ofNat 64 1 + 18446744073709551615#64 = 0#64 from rfl, BitVec.add_zero]
+  have addr : W l <<< 3 + 0x740000#64 = W (Commit.counter l) := by
+    rw [W, shl_nat, bv_ofNat_add]; unfold Commit.counter; congr 1; omega
+  have mult : W 0x21000 * W i + 0x800000#64 = W (base i) := by
+    rw [W, bv_ofNat_mul, bv_ofNat_add]; unfold base; congr 1; omega
+  have recEq : W 0x21000 * W i + 0x820000#64 + (W l <<< 8) = W (recordAt l i) := by
+    unfold W; rw [shl_nat, bv_ofNat_mul, bv_ofNat_add, bv_ofNat_add]; unfold recordAt base; congr 1; omega
+  have top := hF.num
+  have al := hF.f8
+  have hvm : VM_LO = 0xfd0000 := rfl
+  unfold cell W at count key
+  refine ⟨_, z.trans (symRun_cold_sound Publish.init (CodeAt.sub Publish.installed.body 0 16 (by decide)) _ jp ?_ (by decide) (by decide)),
+    ⟨rfl, ?_, rfl, ?_, ?_, ?_, rfl, ?_, ?_⟩, ?_, fun _ => rfl⟩
+  all_goals try evs [Publish.init.res, Publish.jump.res, sp, x5, x6, W, sub, sh3, addr, count, key, mult, recEq,
+    show (8#64 : Word).toNat % 64 = 8 from rfl, Nat.add_zero]
+  · exact ⟨accN0_safe_hi (by omega) (by omega) (by omega),
+           accN0_safe_lo (by unfold Commit.counter; omega) (by unfold Commit.counter; omega)⟩
+  · have a : RegsPreserved callerClob s (Publish.jump.res.toState s) := SymState.regsPreserved rfl _ _
+    have b : RegsPreserved callerClob (Publish.jump.res.toState s) (Publish.init.res.toState (Publish.jump.res.toState s)) := SymState.regsPreserved rfl _ _
+    exact a.trans b (fun _ x => x) (fun _ x => x)
+
+private theorem publish_limits_cold (hl : l < 3) (a : Publish.Inputs s l i tree) :
+    ∃ t k, k ≤ 7 ∧ ColdSteps s k k t ∧ t.pc = Publish.pc 28 ∧ t.getReg .x7 = W (Publish.offset l) ∧
+      t.getReg .x12 = W (Commit.heapEnd l) ∧ t.getReg .x15 = W (Commit.digitEnd l) ∧
+      RegsPreserved Publish.temp s t ∧ ∀ y, t.getMem y = s.getMem y := by
+  have z := symRun_cold_sound Publish.start (CodeAt.sub Publish.installed.body 16 1 (by decide)) _ a.here trivial (by decide) (by decide)
+  have pz : (Publish.start.res.toState s).pc = if l = 0 then Publish.pc 25 else Publish.pc 17 := by
+    interval_cases l <;> evs [Publish.start.res, a.layer] <;> rfl
+  by_cases e : l = 0
+  · subst l
+    have y := symRun_cold_sound Publish.zero (CodeAt.sub Publish.installed.body 25 1 (by decide)) _ (show _ = Publish.pc 25 from pz) trivial (by decide) (by decide)
+    have x := symRun_cold_sound Publish.even (CodeAt.sub Publish.installed.body 26 2 (by decide)) (Publish.zero.res.toState (Publish.start.res.toState s)) rfl trivial (by decide) (by decide)
+    refine ⟨_, 4, by decide, (z.trans y).trans x, rfl, rfl, rfl, ?_, ?_, fun _ => rfl⟩
+    · evs [Publish.even.res, Publish.zero.res, Publish.start.res, a.buf]; rfl
+    · intro r hr; cases r <;> first | exact absurd (by decide) hr | rfl
+  rw [if_neg e] at pz
+  have y := symRun_cold_sound Publish.one (CodeAt.sub Publish.installed.body 17 2 (by decide)) _ pz trivial (by decide) (by decide)
+  have py : (Publish.one.res.toState (Publish.start.res.toState s)).pc = if l = 1 then Publish.pc 19 else Publish.pc 23 := by
+    interval_cases l <;> evs [Publish.one.res, Publish.start.res, a.layer] <;> rfl
+  have hpos : 1 ≤ l := by omega
+  interval_cases l
+  · have x := symRun_cold_sound Publish.odd (CodeAt.sub Publish.installed.body 19 4 (by decide)) _ (show _ = Publish.pc 19 from py) trivial (by decide) (by decide)
+    refine ⟨_, 7, le_rfl, (z.trans y).trans x, rfl, rfl, rfl, ?_, ?_, fun _ => rfl⟩
+    · evs [Publish.odd.res, Publish.one.res, Publish.start.res, a.buf]; rfl
+    · intro r hr; cases r <;> first | exact absurd (by decide) hr | rfl
+  · have x := symRun_cold_sound Publish.two (CodeAt.sub Publish.installed.body 23 2 (by decide)) _ (show _ = Publish.pc 23 from py) trivial (by decide) (by decide)
+    have w := symRun_cold_sound Publish.even (CodeAt.sub Publish.installed.body 26 2 (by decide))
+      (Publish.two.res.toState (Publish.one.res.toState (Publish.start.res.toState s))) rfl trivial (by decide) (by decide)
+    refine ⟨_, 7, le_rfl, ((z.trans y).trans x).trans w, rfl, rfl, rfl, ?_, ?_, fun _ => rfl⟩
+    · evs [Publish.even.res, Publish.two.res, Publish.one.res, Publish.start.res, a.buf]; rfl
+    · intro r hr; cases r <;> first | exact absurd (by decide) hr | rfl
+
+private theorem publish_invoke_cold (hl : l < 3) (a : Publish.Inputs s l i tree) :
+    ∃ t k, k ≤ 9 ∧ ColdSteps s k k t ∧ Commit.Args t l i tree ∧ t.getReg .x1 = Publish.pc 30 ∧
+      RegsPreserved callerClob s t ∧ ∀ y, t.getMem y = s.getMem y := by
+  obtain ⟨u, k, hk, z, pu, u7, u12, u15, r, m⟩ := publish_limits_cold hl a
+  have y := symRun_cold_sound Publish.call (CodeAt.sub Publish.installed.body 28 2 (by decide)) _ pu trivial (by decide) (by decide)
+  have r' : RegsPreserved callerClob u (Publish.call.res.toState u) := SymState.regsPreserved rfl _ _
+  refine ⟨_, k+2, by omega, z.trans y, ⟨rfl, (r _ (by decide)).trans a.src, ?_, u12,
+    (r _ (by decide)).trans a.record, (r _ (by decide)).trans a.key, u15,
+    (r _ (by decide)).trans a.addr, (r _ (by decide)).trans a.cnt⟩, rfl,
+    r.trans r' (by decide) (fun _ x => x), m⟩
+  have u11 := (r .x11 (by decide)).trans a.dst
+  evs [Publish.call.res, u11, u7, W]; rfl
+
+private theorem publish_run_cold (hl : l < 3) (hF : Fr F) (hFlo : VM_HI ≤ F)
+    (hp : s.pc = hsP 210) (sp : s.getReg .x2 = W F)
+    (x5 : s.getReg .x5 = 0x740000#64) (x6 : s.getReg .x6 = W (l+1))
+    (stage : Commit.Stage s n (l+1) cache)
+    (idx : i = (wins l cache.wins).length) (key : cell s (F+192) = W (htTree l p.nat))
+    (q : PairAt s ADDR_HT_HEAP (htShape l) w.pair)
+    (wd : WDigs s w.word (htL (l+1))) (ok : WotsOK (l+1) w.word) (act : ActiveAt s l xs) :
+    ∃ t k j, k ≤ 41103 ∧ j ≤ 41106 ∧ ColdSteps s k j t ∧ t.pc = Publish.pc 30 ∧
+      RegsPreserved callerClob s t ∧ MemEqOutside (Commit.ranges l i) s t ∧
+      WinAt t l i (htTree l p.nat) w ∧ ActiveAt t l xs ∧
+      Commit.Stage t n l {cache with wins := ((l, htTree l p.nat), w) :: cache.wins} := by
+  have count : cell s (Commit.counter l) = W i := by rw [idx]; exact (stage.saved.win l hl).2.1
+  obtain ⟨u, z, a, r, m⟩ := publish_prepare_cold hl hF hFlo hp sp x5 x6 count key
+  obtain ⟨v, k, hk, y, args, x1, r', m'⟩ := publish_invoke_cold hl a
+  have same : ∀ b, v.getMem b = s.getMem b := fun b => (m' b).trans (m b)
+  have noWrite : MemEqOutside [] s v := fun b _ => same b
+  have qv := pair_frame (l := l) (H := 0x100000) (by omega) (by interval_cases l <;> decide) q noWrite (by simp)
+  have dv := wdigs_frame noWrite wd (by interval_cases l <;> decide) (by simp)
+  obtain ⟨t, d, hd, x, ⟨pt, rt, mt⟩, win, st⟩ := Commit.record_cold hl (TR.tree_lt p l)
+    (stage.frame noWrite (by simp)) idx args qv dv ok
+  rw [x1, show Publish.pc 30 &&& ~~~1#64 = Publish.pc 30 from rfl] at pt
+  have all : MemEqOutside (Commit.ranges l i) s t := fun b hb => (mt b hb).trans (same b)
+  have rr := r.trans r' (c := callerClob) (fun _ x => x) (fun _ x => x)
+  refine ⟨t, 17+k+d, 20+k+d, by omega, by omega, (z.trans y).trans x, pt,
+    rr.trans rt (fun _ x => x) (fun _ x => x), all, win, TreeT.Live.preserve hl act ?_, st⟩
+  intro b _ hi
+  have := (TreeT.Live.bounds hl).2.1
+  have := Commit.extent hl i
+  apply all
+  unfold Commit.ranges Commit.counter
+  rng; unfold base at *; omega
+
+theorem publish_finish_cold {c : PrefixCache} (hl : l < 3) (hF : Fr F) (hFlo : VM_HI ≤ F)
+    (sp : s.getReg .x2 = W F) (won : Descend.Won s p n l cache w xs c)
+    (key : cache.wins.lookup (l, htTree l p.nat) = none → cell s (F+192) = W (htTree l p.nat)) :
+    ∃ t k j i, k ≤ 41104 ∧ j ≤ 41107 ∧ i ≤ n ∧ ColdSteps s k j t ∧
+      t.pc = 0x4e34#64 ∧ RegsPreserved callerClob s t ∧
+      MemEqOutside (Commit.ranges l i) s t ∧ WinAt t l i (htTree l p.nat) w ∧
+      ActiveAt t l xs ∧ Commit.Stage t n l c ∧
+      (cache.wins.lookup (l, htTree l p.nat) = none → i = (wins l cache.wins).length) ∧
+      (cache.wins.lookup (l, htTree l p.nat) ≠ none → ∀ y, t.getMem y = s.getMem y) := by
+  obtain ⟨act, h, _, out⟩ := won
+  cases e : cache.wins.lookup (l, htTree l p.nat) with
+  | none =>
+    rw [e] at out
+    obtain ⟨hp, x5, x6, q, wd, ok, rfl⟩ := out
+    obtain ⟨u, k, j, hk, hj, z, pu, r, m, win, active, st⟩ := publish_run_cold hl hF hFlo hp sp x5 x6 h rfl (key e) q wd ok act
+    have y := symRun_cold_sound Publish.resume Publish.installed.resume _ pu trivial (by decide) (by decide)
+    have r' : RegsPreserved callerClob u (Publish.resume.res.toState u) := SymState.regsPreserved rfl _ _
+    have eq : MemEqOutside [] u (Publish.resume.res.toState u) := fun _ _ => rfl
+    exact ⟨_, k+1, j+1, _, by omega, by omega, h.rest l (by omega), z.trans y, rfl,
+      r.trans r' (fun _ x => x) (fun _ x => x), fun a ha => m a ha,
+      Commit.keepWin hl ((h.rest l (by omega)).trans h.bound) eq (by simp) win,
+      TreeT.Live.preserve hl active (fun _ _ _ => rfl), st.frame eq (by simp),
+      fun _ => rfl, by simp⟩
+  | some old =>
+    rw [e] at out
+    obtain ⟨hp, _, rfl, i, hi, win⟩ := out
+    obtain ⟨t, z, pt, r, m, st⟩ := Commit.hit_next_cold hp h
+    have eq : MemEqOutside [] s t := fun a _ => m a
+    exact ⟨t, 3, 3, i, by decide, by decide, by omega, z, pt, r.mono (by decide), fun a _ => m a,
+      Commit.keepWin hl (le_trans (Nat.le_of_lt hi) h.bound) eq (by simp) win,
+      TreeT.Live.preserve hl act (fun a _ _ => m a), st, by simp, fun _ => m⟩
+
+end ColdPublish
+
+/-! #### 4. Cold `Resume` & `Return` -/
+
+section ColdResumeReturn
+
+variable {s t : MachineState} {seed : BitVec 128} {gd : GoodDigest} {t3 : Scheme.Top}
+variable {F n l : Nat} {cache : PrefixCache}
+
+private theorem resume_advance_cold (hl : l < 3) (hp : s.pc = 0x4e34#64) (tag : Descend.Tagged s (l+1)) :
+    ∃ t, ColdSteps s 6 6 t ∧ t.pc = hsP 28 ∧ t.getReg .x20 = W l ∧
+      Descend.Tagged t l ∧ RegsPreserved allClob s t ∧
+      MemEqOutside [(0x740400, 0x740408)] s t := by
+  have z := symRun_cold_sound Resume.joinAt codeAt_SG_prefix_jump s hp trivial (by decide) (by decide)
+  have y := symRun_cold_sound Resume.nextAt Resume.installed.advance (Resume.joinAt.res.toState s) rfl
+    (by evs [Resume.nextAt.res]) (by decide) (by decide)
+  have r : RegsPreserved [] s (Resume.joinAt.res.toState s) := SymState.regsPreserved rfl _ _
+  have rt : RegsPreserved [Reg.x5, .x20] (Resume.joinAt.res.toState s)
+    (Resume.nextAt.res.toState (Resume.joinAt.res.toState s)) := SymState.regsPreserved rfl _ _
+  refine ⟨_, z.trans y, rfl, ?_, ?_, r.trans rt (by decide) (by decide), fun b hb => ?_⟩
+  · change s.getMem 0x740400#64 = _ at tag
+    interval_cases l <;> evs [Resume.nextAt.res, Resume.joinAt.res, tag] <;> rfl
+  · change s.getMem 0x740400#64 = _ at tag
+    unfold Descend.Tagged cell
+    interval_cases l <;> evs [Resume.nextAt.res, Resume.joinAt.res, tag] <;> rfl
+  · have ne : b ≠ 0x740400#64 := by rintro rfl; revert hb; decide
+    evs [Resume.nextAt.res, Resume.joinAt.res, ne, if_false]
+
+private theorem resume_row_cold {H : Nat} (hl : l < 3) (hp : s.pc = hsP 152) (h20 : s.getReg .x20 = W l)
+    (key : cell s (Reopen.row l + 24) = W H) :
+    ∃ t, ColdSteps s 5 5 t ∧ t.pc = 0x4fac#64 ∧ t.getReg .x5 = W H ∧
+      RegsPreserved [Reg.x5, .x6] s t ∧ ∀ b, t.getMem b = s.getMem b := by
+  have z := symRun_cold_sound Resume.linkAt Resume.installed.link s hp trivial (by decide) (by decide)
+  have r : RegsPreserved [] s (Resume.linkAt.res.toState s) := SymState.regsPreserved rfl _ _
+  have rt : RegsPreserved [Reg.x5, .x6] (Resume.linkAt.res.toState s)
+    (Resume.rowAt.res.toState (Resume.linkAt.res.toState s)) := SymState.regsPreserved rfl _ _
+  refine ⟨_, z.trans (symRun_cold_sound Resume.rowAt (CodeAt.sub Resume.installed.read 0 4 (by decide)) _ rfl ?_ (by decide) (by decide)),
+    rfl, ?_, r.trans rt (by decide) (fun _ x => x), fun _ => rfl⟩
+  · interval_cases l <;> evs [Resume.rowAt.res, Resume.linkAt.res, h20] <;> decide
+  · interval_cases l <;> evs [Resume.rowAt.res, Resume.linkAt.res, h20] <;> exact key
+
+private theorem resume_load_cold {H : Nat} {nd : Node} (hp : s.pc = 0x4fac#64) (hn : n < 2048)
+    (a : H % 8 = 0) (hi : H ≤ 0xde0000)
+    (h5 : s.getReg .x5 = W H) (h23 : s.getReg .x23 = W n)
+    (hm : NodeAt s (W H + W (32 * (n ^^^ 1))) nd) :
+    ∃ t, ColdSteps s 7 7 t ∧ t.pc = hsP 75 ∧ NodeRegs t .x10 .x11 .x12 nd ∧
+      RegsPreserved callerClob s t ∧ ∀ b, t.getMem b = s.getMem b := by
+  have hx : n ^^^ 1 < 2048 := xor1_lt (k := 11) hn (by decide)
+  have hvm : VM_LO = 0xfd0000 := rfl
+  obtain ⟨m0, m1, m2⟩ := hm
+  simp only [W, bv_ofNat_add] at m0 m1 m2
+  have e5 := shlN (a := n ^^^ 1) (k := 5) (by decide) (by omega)
+  have e : (n ^^^ 1) * 2 ^ 5 = 32 * (n ^^^ 1) := by omega
+  refine ⟨_, symRun_cold_sound Resume.loadAt (CodeAt.sub Resume.installed.read 4 7 (by decide)) _ hp ?_ (by decide) (by decide),
+    rfl, ⟨?_, ?_, ?_⟩, SymState.regsPreserved rfl _ _, fun _ => rfl⟩
+  all_goals evs [Resume.loadAt.res, h5, h23, W, xor1N (show n < 2 ^ 16 by omega), sh5, e5, e, m0, m1, m2]
+  generalize n ^^^ 1 = y at *
+  exact ⟨accN0_safe_lo (by omega) (by omega), accN0_safe_lo (by omega) (by omega), accN0_safe_lo (by omega) (by omega)⟩
+
+private theorem resume_descendTo_cold (dest : Word)
+    (divStep : ∀ {t : MachineState} {nd : Node}, LR t F l l (topH l) gd.pos →
+      Env t seed t3 gd → t.pc = hsP 75 → NodeRegs t .x10 .x11 .x12 nd → InMerkle nd →
+      ∃ u k c, k ≤ 661 ∧ c ≤ 667 ∧ ColdSteps t k c u ∧ u.pc = dest ∧
+        Sib u gd.pos F l nd ∧ u.getReg .x8 = W (auth0Strip l nd).2 ∧ RegsPreserved pClob t u ∧
+        MemEqOutside [(0x10a0+16*l, 0x10a0+16*l+16), (F+168, F+192)] t u)
+    {i : Nat} {w : Selected} (hl : l < 3) (hF : Fr F)
+    (hp : s.pc = 0x4e34#64) (sp : s.getReg .x2 = W F) (tag : Descend.Tagged s (l+1))
+    (env : Env s seed t3 gd) (hi : i ≤ REJ_CAP)
+    (win : WinAt s l i (htTree l gd.pos.nat) w)
+    (ptr : cell s (Reopen.row l + 24) = W (heap l i)) :
+    ∃ t k j, k ≤ 712 ∧ j ≤ 718 ∧ ColdSteps s k j t ∧
+      t.pc = dest ∧ Descend.Tagged t l ∧
+      Sib t gd.pos F l (sibling gd.pos l w.pair) ∧
+      t.getReg .x8 = W (auth0Strip l (sibling gd.pos l w.pair)).2 ∧ RegsPreserved allClob s t ∧
+      MemEqOutside [(0x740400, 0x740408), (0x10a0+16*l, 0x10a0+16*l+16), (F+168, F+192)] s t := by
+  obtain ⟨u, z, pu, x20, tg, r, m⟩ := resume_advance_cold hl hp tag
+  have e := env.frame m (by rng; unfold Free; decide)
+  have w' := Commit.keepWin hl hi m (by rng; decide) win
+  have p' : cell u (Reopen.row l + 24) = W (heap l i) :=
+    (mem_nat m (by unfold Reopen.row; omega) (by unfold Reopen.row; rng; omega)).trans ptr
+  obtain ⟨v, y, pv, lr, r1, m1⟩ := start_run_cold (by omega) pu ((r _ (by decide)).trans sp) x20 e
+  rw [if_neg (by omega)] at pv
+  obtain ⟨a, x, pa, x5, r2, m2⟩ := resume_row_cold (H := heap l i) hl pv lr.x20 ((m1 _).trans p')
+  have same : ∀ b, a.getMem b = u.getMem b := fun b => (m2 b).trans (m1 b)
+  have w'' := Commit.keepWin hl hi (show MemEqOutside [] u a from fun b _ => same b) (by simp) w'
+  have bound : heap l i % 8 = 0 ∧ heap l i ≤ 0xde0000 := by
+    unfold heap base; unfold REJ_CAP at hi; split_ifs <;> omega
+  obtain ⟨node, mer⟩ := sibling_at gd.pos (by omega) w''.pair
+  have hn := (lfN_lt l (by omega) _ (pos_nums gd.pos (l := l) (by omega)).1).1
+  have hlt : 2 * 2 ^ htHeight l ≤ 2048 := by interval_cases l <;> decide
+  obtain ⟨b, yb, pb, nr, r3, m3⟩ := resume_load_cold pa (lt_of_lt_of_le hn hlt) bound.1 bound.2 x5
+    ((r2 _ (by decide)).trans lr.x23) node
+  have rb := r2.trans r3 (c := pClob) (by decide) (by decide)
+  have lb : LR b F l l (topH l) gd.pos := by rw [topH, if_neg (by omega)]; exact lr.keep rb
+  have mb : ∀ d, b.getMem d = u.getMem d := fun d => (m3 d).trans (same d)
+  obtain ⟨t, k, j, hk, hj, zc, pt, sib, x8, rc, mc⟩ := divStep lb (e.same mb) pb nr mer
+  have rt := (r.trans r1 (c := allClob) (fun _ x => x) (fun _ x => x)).trans
+    (rb.trans rc (c := pClob) (fun _ x => x) (fun _ x => x)) (c := allClob) (fun _ x => x) (by decide)
+  have := hF.num
+  refine ⟨t, _, _, by omega, by omega, (((z.trans y).trans x).trans yb).trans zc, pt,
+    (mem_nat mc (by decide) (by rng; omega)).trans ((mb _).trans tg), sib, x8, rt, fun d hd => ?_⟩
+  rngat hd
+  exact (mc d (by rng; omega)).trans ((mb d).trans (m d (by rng; omega)))
+
+theorem return_enter_cold (img : Return.ImageAt) (hp : s.pc = hsP 27) (hd : DigestInMem s gd)
+    (hn : n ≤ REJ_CAP) (h : PrefixAt s n cache) :
+    ∃ t k j, k ≤ 323 ∧ j ≤ 473 ∧ ColdSteps s k j t ∧
+      RegsPreserved Screen.cl s t ∧ (∀ y, t.getMem y = s.getMem y) ∧
+      Commit.Stage t n 3 cache ∧
+      if cache.failed gd.pos then t.pc = hsP 243 ∧ t.getReg .x10 = 0#64
+      else t.pc = hsP 28 ∧ t.getReg .x20 = 3#64 := by
+  have z := symRun_cold_sound Return.enterAt img.screen s hp trivial (by decide) (by decide)
+  have eq : MemEqOutside [] s (Return.enterAt.res.toState s) := fun _ _ => rfl
+  have d : DigestInMem (Return.enterAt.res.toState s) gd :=
+    ⟨hd.pos, hd.leaf, hd.own0, hd.uLog, hd.leaves, hd.owners, hd.words⟩
+  obtain ⟨t, k, j, hk, hj, y, r, m, a, b⟩ := screen_run_cold rfl d hn (Commit.frame h eq (by simp))
+  have rr : RegsPreserved [] s (Return.enterAt.res.toState s) := SymState.regsPreserved rfl _ _
+  exact ⟨t, 1+k, 1+j, by omega, by omega, z.trans y, rr.trans r (by decide) (fun _ x => x), m, a, b⟩
+
+theorem return_success_top (img : Return.ImageAt) {r : MRVal} {f : FtsOut} {o : Nat → LayerOut}
+    (hp : s.pc = hsP 242) (hF : Fr F) (hFlo : VM_HI + 80 ≤ F) (sp : s.getReg .x2 = BitVec.ofNat 64 F)
+    (env : Env s seed t3 gd)
+    (r0 : s.getMem ADDR_R97 = r.extractLsb' 0 64)
+    (r1 : s.getMem (ADDR_R97 + 8#64) = (r.extractLsb' 64 SALT_HI).setWidth 64)
+    (carry : W2At s ADDR_CARRY (authTopStrip (topSib t3 gd.pos.lf3.val)).1)
+    (hf : SgTop.FtsFine gd.pos.uLog f) (ho : ∀ l < 4, SgTop.Fine t3 gd.pos l (o l))
+    (fm : FtsInMem s gd f) (lm : ∀ l < 4, LayerInMem s gd.pos l (o l)) :
+    TopRun s (pure ()) (PackP.PACK_HYB_CYC + 84) (fun t _ c =>
+      t.pc = hsP 243 ∧ t.getReg .x10 = 1#64 ∧ RegsPreserved callerClob s t ∧
+      MemEqOutside [(80, 2856), (0x1800, 0x1fd0), (0x3600, 0x3810), stk s 80] s t ∧
+      Cost c (PackP.PACK_HYB_CYC + 84) 0 ∧
+      readBuffer t 80 S_BYTES = encodeSig (mkSig r gd.pos f o)) := by
+  have z : ColdSteps s 1 1 (Return.doneAt.res.toState s) :=
+    symRun_cold_sound Return.doneAt img.pack s hp trivial (by decide) (by decide)
+  have y : ColdSteps (Return.doneAt.res.toState s) 1 1 (Return.callAt.res.toState (Return.doneAt.res.toState s)) :=
+    symRun_cold_sound Return.callAt (CodeAt.sub img.tail 0 1 (by decide)) (Return.doneAt.res.toState s) rfl trivial (by decide) (by decide)
+  let u := Return.callAt.res.toState (Return.doneAt.res.toState s)
+  have ru : RegsPreserved callerClob s u := by
+    have r' : RegsPreserved [] s (Return.doneAt.res.toState s) := SymState.regsPreserved rfl _ _
+    have a' : RegsPreserved [.x1] (Return.doneAt.res.toState s) u := SymState.regsPreserved rfl _ _
+    exact r'.trans a' (by decide) (by decide)
+  have e : Env u seed t3 gd := env.same (fun _ => rfl)
+  have := hF.num
+  have bound := hF.lo
+  have us : (u.getReg .x2).toNat = F := by rw [ru _ (by decide), sp, bv_ofNat_toNat_of_lt (by omega)]
+  have stack : StackMS u 80 := by unfold StackMS; rw [us]; exact ⟨hF.f8, by omega, by unfold MEMORY_BYTES; omega⟩
+  have fu : FtsInMem u gd f := Offer.saved hF fm (fun _ _ => rfl)
+  have lu : ∀ l < 4, LayerInMem u gd.pos l (o l) := fun l hl => lim_frame hF hl (lm l hl) (fun _ _ => rfl)
+  have hpack := Reopen.pack_top (s := u) rfl e.ro e.gd stack (Or.inr (by rw [us]; exact hFlo))
+    (by omega) r0 r1 carry hf ho fu lu
+  have ra : u.getReg .x1 = 0x4fcc#64 := by unfold u; evs [Return.callAt.res, Return.doneAt.res]
+  refine ((TopRun.steps_then (z.trans y) hpack).then_steps_var (M := 2) ?_).conseq (by omega) (fun _ _ _ h _ => h)
+  rintro v _ c ⟨c0, c1, _, hc0c, hc0b, _, ⟨⟨pv, rv, mv⟩, hc1, buf⟩, _, rfl⟩ _
+  rw [ra, show 0x4fcc#64 &&& ~~~1#64 = 0x4fcc#64 from rfl] at pv
+  have b := symRun_cold_sound Return.backAt (CodeAt.sub img.tail 1 2 (by decide)) v pv trivial (by decide) (by decide)
+  have rb : RegsPreserved [.x10] v (Return.backAt.res.toState v) := SymState.regsPreserved rfl _ _
+  have a' := ru.trans rv (c := callerClob) (fun _ h => h) (fun _ h => h)
+  have hstk : stk u 80 = stk s 80 := by unfold stk; rw [ru _ (by decide)]
+  rw [hstk] at mv
+  refine ⟨2, 2, Return.backAt.res.toState v, le_rfl, b, fun hk hc _ hcle => ⟨rfl, rfl, a'.trans rb (fun _ h => h) (by decide), mv, ?_, buf⟩⟩
+  obtain ⟨hc1a, hc1b⟩ := hc1
+  have hc1b0 : c1.blocks = 0 := Nat.eq_zero_of_le_zero hc1b
+  simp only [Cost, ExecCost.add, hc0b, hc1b0, Nat.mul_zero, Nat.zero_add, Nat.add_zero] at hc1a hc1b ⊢
+  exact ⟨by omega, hc1b⟩
+
+end ColdResumeReturn
+
+/-! #### 5. Cold `Lookup` (`lookup_run_cold`, `lookup_start_cold`, `lookup_descend_cold`) -/
+
+section ColdLookup
+
+variable {s t : MachineState} {seed : BitVec 128} {gd : GoodDigest} {t3 : Scheme.Top}
+variable {F n l i H : Nat} {cache : PrefixCache} {p : HTPos} {up : Node}
+
+private theorem lookup_dispatch_cold (img : Lookup.ImageAt) (hp : s.pc = Lookup.pc 0) (hl : l < 4) (x : s.getReg .x20 = W l) :
+    ∃ t, ColdSteps s (if l = 0 then 2 else 1) (if l = 0 then 2 else 1) t ∧
+      t.pc = (if l = 0 then offerPC else Lookup.pc 2) ∧ (∀ r, t.getReg r = s.getReg r) ∧
+      ∀ a, t.getMem a = s.getMem a := by
+  have z := symRun_cold_sound Lookup.routeAt (CodeAt.sub img 0 1 (by decide)) s hp trivial (by decide) (by decide)
+  have r : RegsPreserved [] s (Lookup.routeAt.res.toState s) := SymState.regsPreserved rfl _ _
+  have pt : (Lookup.routeAt.res.toState s).pc = if l = 0 then Lookup.pc 1 else Lookup.pc 2 := by
+    interval_cases l <;> evs [Lookup.routeAt.res, x] <;> decide
+  split_ifs with h
+  · rw [if_pos h] at pt
+    have y := symRun_cold_sound Lookup.offerAt (CodeAt.sub img 1 1 (by decide)) _ pt trivial (by decide) (by decide)
+    have r' : RegsPreserved [] (Lookup.routeAt.res.toState s) (Lookup.offerAt.res.toState (Lookup.routeAt.res.toState s)) :=
+      SymState.regsPreserved rfl _ _
+    exact ⟨_, z.trans y, rfl, fun a => (r' a (by simp)).trans (r a (by simp)), fun _ => rfl⟩
+  · exact ⟨_, z, by rwa [if_neg h] at pt, fun a => r a (by simp), fun _ => rfl⟩
+
+private theorem lookup_tag_cold (img : Lookup.ImageAt) (hp : s.pc = Lookup.pc 2) (hl : l < 3) (x : s.getReg .x20 = W (l+1)) :
+    ∃ t, ColdSteps s 4 4 t ∧ t.pc = (if l = 2 then Lookup.pc 6 else Lookup.pc 12) ∧
+      t.getReg .x5 = 0x740000#64 ∧ Descend.Tagged t (l+1) ∧
+      RegsPreserved callerClob s t ∧ MemEqOutside [(0x740400, 0x740408)] s t := by
+  refine ⟨_, symRun_cold_sound Lookup.tagAt (CodeAt.sub img 2 4 (by decide)) _ hp
+    (by evs [Lookup.tagAt.res]) (by decide) (by decide),
+    ?_, rfl, ?_, SymState.regsPreserved rfl _ _, fun a ha => ?_⟩
+  · interval_cases l <;> evs [Lookup.tagAt.res, x] <;> decide
+  · unfold Descend.Tagged cell; evs [Lookup.tagAt.res, x]; rfl
+  · have ne : a ≠ 0x740400#64 := by rintro rfl; revert ha; decide
+    evs [Lookup.tagAt.res, ne, if_false]
+
+private theorem lookup_crown_cold (img : Lookup.ImageAt) (hp : s.pc = Lookup.pc 6) (x : s.getReg .x5 = 0x740000#64)
+    (lr : LR s F 3 3 (topH 3) p) :
+    ∃ t, ColdSteps s 6 6 t ∧ t.pc = Lookup.pc 12 ∧ RegsPreserved callerClob s t ∧
+      MemEqOutside [(Reopen.row 3, Reopen.row 3+56)] s t ∧
+      Reopen.Saved t p 3 (topH 3) (cell s (Reopen.row 3+40)).toNat := by
+  refine ⟨_, symRun_cold_sound Lookup.crownAt (CodeAt.sub img 6 6 (by decide)) _ hp
+    (by evs [Lookup.crownAt.res, x]; decide) (by decide) (by decide),
+    rfl, SymState.regsPreserved rfl _ _, memOne (by decide) fun a ha => ?_, ?_⟩
+  · evs [Lookup.crownAt.res, x]
+    simp only [if_neg (ha 0x7403f0 (by decide) (by decide)), if_neg (ha 0x7403e0 (by decide) (by decide)),
+      if_neg (ha 0x7403d8 (by decide) (by decide)), if_neg (ha 0x7403d0 (by decide) (by decide)),
+      if_neg (ha 0x7403c8 (by decide) (by decide)), if_neg (ha 0x7403c0 (by decide) (by decide))]
+  · constructor <;> evs [Lookup.crownAt.res, x, lr.x20, lr.x21, lr.x22, lr.x23, lr.x25, lr.x27,
+      Reopen.row, cell, BitVec.ofNat_toNat] <;> rfl
+
+private theorem lookup_child_cold (img : Lookup.ImageAt) (hl : l < 3) (hp : s.pc = Lookup.pc 12) (lr : LR s F (l+1) (l+1) H gd.pos)
+    (env : Env s seed t3 gd) :
+    ∃ t, ColdSteps s 12 12 t ∧ t.pc = SG_PC_leaf_pos ∧ t.getReg .x1 = Lookup.pc 24 ∧
+      t.getReg .x10 = W (gd.pos.leafAt l) ∧ t.getReg .x11 = W (htDeep l) ∧
+      Lookup.Fields t gd.pos l ∧ RegsPreserved callerClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
+  have off := (env.mt (l := l+1) (by omega)).off
+  have deep := (env.mt (l := l) (by omega)).deep
+  have lf := env.gd.leaf l (by omega)
+  have pos := env.gd.pos
+  have hR : RODATA_LO = 16775792 := rfl
+  have e : W (l+1) + 18446744073709551615#64 = W l := by interval_cases l <;> decide
+  have u : W (16775792+128*(l+1)) + 18446744073709551488#64 = W (16775792+128*l) := by interval_cases l <;> decide
+  have a : (W l <<< 3) + 4328#64 = W (4320+(8+8*l)) := by interval_cases l <;> decide
+  have de : W (16775792+128*(l+1)+18446744073709551592) = W (16775792+128*l+104) := by interval_cases l <;> decide
+  have uu : W (16775792+128*(l+1)+18446744073709551488) = W (16775792+128*l) := by interval_cases l <;> decide
+  have b : htBitOffset (l+1) = htBitOffset l + htHeight l := by interval_cases l <;> decide
+  have small : htBitOffset (l+1) < 64 := by interval_cases l <;> decide
+  have lr27 := lr.x27
+  simp only [hR, ADDR_POS, bv_ofNat_add] at off deep lf pos lr27
+  refine ⟨_, symRun_cold_sound Lookup.childAt (CodeAt.sub img 12 12 (by decide)) _ hp ?_ (by decide) (by decide),
+    rfl, rfl, ?_, ?_, ⟨?_, ?_, ?_, ?_⟩, SymState.regsPreserved rfl _ _, fun _ => rfl⟩
+  all_goals evs [Lookup.childAt.res, lr.x20, lr27, hR, W, e, u, de, uu, sh3, a, lf, deep, off, pos]
+  · interval_cases l <;> decide
+  · rw [bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt small, shr_nat _ (lt_trans (posNat_lt gd.pos) (by decide)), b, htTree]
+
+private theorem lookup_index_cold (img : Lookup.ImageAt) (hl : l < 3) (hp : s.pc = Lookup.pc 24) (h : Lookup.Fields s gd.pos l)
+    (env : Env s seed t3 gd) (x : s.getReg .x10 = W (leafIdx l (gd.pos.leafAt l)))
+    (y : s.getReg .x11 = W (shallow l (gd.pos.leafAt l))) :
+    ∃ t, ColdSteps s 5 5 t ∧ t.pc = Lookup.pc 29 ∧ Lookup.Child t gd.pos l ∧
+      RegsPreserved callerClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
+  have height := (env.mt (l := l) (by omega)).h
+  have m := h.rowPtr
+  unfold Lookup.W at m
+  rw [← m] at height
+  have hh : 9 ≤ htHeight l ∧ htHeight l ≤ 10 := by interval_cases l <;> decide
+  have sh := (pos_nums gd.pos (l := l) (by omega)).2.1
+  refine ⟨_, symRun_cold_sound Lookup.indexAt (CodeAt.sub img 24 5 (by decide)) _ hp ?_ (by decide) (by decide),
+    rfl, ⟨?_, ?_⟩, SymState.regsPreserved rfl _ _, fun _ => rfl⟩
+  · evs [Lookup.indexAt.res, m]; interval_cases l <;> decide
+  · exact ⟨h.tree, h.rowPtr, h.layer, h.leaf⟩
+  · evs [Lookup.indexAt.res, height, x, y, W]
+    rw [bv_ofNat_sub (by omega) (by omega), bv_ofNat_toNat_of_lt (by omega), Nat.mod_eq_of_lt (by omega),
+      shlN (a := 1) (by omega) (by rw [Nat.one_mul]; exact Nat.pow_lt_pow_right (by decide) (by omega)),
+      bv_ofNat_add, Nat.one_mul]
+
+private theorem lookup_fields_cold (img : Lookup.ImageAt) (hl : l < 3) (hp : s.pc = Lookup.pc 12) (lr : LR s F (l+1) (l+1) H gd.pos)
+    (env : Env s seed t3 gd) :
+    ∃ t, ColdSteps s 24 24 t ∧ t.pc = Lookup.pc 29 ∧ Lookup.Child t gd.pos l ∧
+      RegsPreserved callerClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
+  obtain ⟨u, z, pu, ra, x, y, h, r, m⟩ := lookup_child_cold img hl hp lr env
+  obtain ⟨v, q, a, b, pv, r', m'⟩ := SgColdLib.leafPos_cold u pu l _ (by omega)
+    (pos_nums gd.pos (l := l) (by omega)).1 x y
+  rw [ra, show Lookup.pc 24 &&& ~~~1#64 = Lookup.pc 24 from rfl] at pv
+  have eq : ∀ a, v.getMem a = s.getMem a := fun a => (m' a (by simp)).trans (m a)
+  have h' : Lookup.Fields v gd.pos l := ⟨(r' _ (by decide)).trans h.tree, (r' _ (by decide)).trans h.rowPtr,
+    (r' _ (by decide)).trans h.layer, (r' _ (by decide)).trans h.leaf⟩
+  obtain ⟨t, w, pt, d, rt, mt⟩ := lookup_index_cold img hl pv h' (env.same eq) a b
+  exact ⟨t, (z.trans q).trans w, pt, d, (r.trans r' (c := callerClob) (fun _ x => x) (by decide)).trans rt
+    (fun _ x => x) (fun _ x => x), fun a => (mt a).trans (eq a)⟩
+
+private theorem lookup_call_cold (img : Lookup.ImageAt) (hl : l < 3) (hp : s.pc = Lookup.pc 29) (h : Lookup.Child s p l) :
+    ∃ t, ColdSteps s 10 10 t ∧ t.getReg .x1 = Lookup.pc 39 ∧
+      Probe.Input t (recordAt l 0) 0x21000 (cell t (Commit.counter l)).toNat (W (htTree l p.nat)) ∧
+      t.getReg .x31 = cell s (Commit.counter l) ∧ Lookup.Child t p l ∧
+      RegsPreserved callerClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
+  have a : W l <<< 3 + 0x740000#64 = W (Commit.counter l) := by interval_cases l <;> decide
+  have b : 0x820000#64 + (W l <<< 8) = W (recordAt l 0) := by interval_cases l <;> decide
+  have r : RegsPreserved [.x1, .x5, .x6, .x10, .x11, .x12, .x31] s (Lookup.probeAt.res.toState s) :=
+    SymState.regsPreserved rfl _ _
+  refine ⟨_, symRun_cold_sound Lookup.probeAt (CodeAt.sub img 29 10 (by decide)) _ hp ?_ (by decide) (by decide),
+    rfl, ⟨rfl, ?_, ?_, rfl, h.tree⟩, ?_, h.keep r (by decide), r.mono (by decide), fun _ => rfl⟩
+  all_goals evs [Lookup.probeAt.res, h.layer, sh3, TR.rsh8, W, a, b, cell, Probe.W, BitVec.ofNat_toNat]
+  all_goals interval_cases l <;> first | decide | rfl
+
+private theorem lookup_choose_cold (img : Lookup.ImageAt) {v : Nat} (hp : s.pc = Lookup.pc 39)
+    (x11 : s.getReg .x11 = W (recordAt l 0)) (x12 : s.getReg .x12 = W 0x21000) (x31 : s.getReg .x31 = W v)
+    (pick : if s.getReg .x10 = 0#64 then i = v else s.getReg .x14 = W (recordAt l i)) :
+    ∃ t k j, k ≤ 3 ∧ j ≤ 6 ∧ ColdSteps s k j t ∧ t.pc = Lookup.pc 42 ∧
+      t.getReg .x14 = W (recordAt l i) ∧ RegsPreserved [.x14] s t ∧ ∀ a, t.getMem a = s.getMem a := by
+  have z := symRun_cold_sound Lookup.testAt (CodeAt.sub img 39 1 (by decide)) s hp trivial (by decide) (by decide)
+  have r : RegsPreserved [] s (Lookup.testAt.res.toState s) := SymState.regsPreserved rfl _ _
+  split at pick
+  next e =>
+    subst i
+    have q : (Lookup.testAt.res.toState s).pc = Lookup.pc 40 := by evs [Lookup.testAt.res, e]; rfl
+    have y := symRun_cold_sound Lookup.freshAt (CodeAt.sub img 40 2 (by decide)) _ q trivial (by decide) (by decide)
+    have rt : RegsPreserved [.x14] (Lookup.testAt.res.toState s) (Lookup.freshAt.res.toState (Lookup.testAt.res.toState s)) :=
+      SymState.regsPreserved rfl _ _
+    refine ⟨_, 3, 6, le_rfl, le_rfl, z.trans y, rfl, ?_, r.trans rt (by decide) (fun _ x => x), fun _ => rfl⟩
+    evs [Lookup.freshAt.res, Lookup.testAt.res, x31, x11, x12, W, bv_ofNat_mul]
+    unfold recordAt base; congr 1; omega
+  next e =>
+    exact ⟨_, 1, 1, by decide, by decide, z, by evs [Lookup.testAt.res, bne_iff_ne]; rw [if_pos e], pick, r.mono (by decide), fun _ => rfl⟩
+
+private theorem lookup_probe_cold (img : Lookup.ImageAt) (hl : l < 3) (hp : s.pc = Lookup.pc 29) (h : Lookup.Child s p l)
+    (st : Commit.Stage s n (l+1) cache) :
+    ∃ t k j i, k ≤ 166 ∧ j ≤ 244 ∧ i ≤ n ∧ ColdSteps s k j t ∧ t.pc = Lookup.pc 42 ∧
+      Lookup.Slot s p l i cache ∧ Lookup.flag t p l cache ∧ t.getReg .x14 = W (recordAt l i) ∧
+      Lookup.Child t p l ∧ RegsPreserved callerClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
+  obtain ⟨u, z, ra, inp, cnt, hu, r, m⟩ := lookup_call_cold img hl hp h
+  have same : MemEqOutside [] s u := fun a _ => m a
+  have st' := st.frame same (by simp)
+  have size := st.rest l (by omega)
+  obtain ⟨v, k, j, hk, hj, y, pv, rv, mv, out⟩ := Probe.lookup_run_cold st'.saved hl (size.trans st.bound)
+    (TR.tree_lt p l) inp
+  rw [ra, show Lookup.pc 39 &&& ~~~1#64 = Lookup.pc 39 from rfl] at pv
+  obtain ⟨i, hi, slot, fl, pick⟩ : ∃ i, i ≤ n ∧ Lookup.Slot s p l i cache ∧ Lookup.flag v p l cache ∧
+      if v.getReg .x10 = 0#64 then i = (wins l cache.wins).length else v.getReg .x14 = W (recordAt l i) := by
+    unfold Lookup.Slot Lookup.flag
+    cases e : cache.wins.lookup (l, htTree l p.nat) with
+    | none => rw [e] at out; exact ⟨_, size, rfl, iff_of_true out.1 rfl, by rw [if_pos out.1]⟩
+    | some w =>
+      rw [e] at out
+      obtain ⟨i, hi, win, num, ptr⟩ := out
+      have bound := st.bound; unfold REJ_CAP at bound
+      have ne : v.getReg .x10 ≠ 0#64 := by rw [num]; exact ofNat_ne (by omega) (by decide) (by omega)
+      exact ⟨i, by omega, ⟨hi, Commit.keepWin hl (by unfold REJ_CAP; omega)
+        (rs := []) (fun a _ => (m a).symm) (by simp) win⟩, by simp [ne], by rw [if_neg ne]; exact ptr⟩
+  have num : v.getReg .x31 = W (wins l cache.wins).length :=
+    (rv _ (by decide)).trans (cnt.trans (st.saved.win l hl).2.1)
+  obtain ⟨t, a, b, ha, hb, x, pt, ptr, rt, mt⟩ := lookup_choose_cold img pv ((rv _ (by decide)).trans inp.base)
+    ((rv _ (by decide)).trans inp.stride) num pick
+  exact ⟨t, 10+k+a, 10+j+b, i, by omega, by omega, hi, (z.trans y).trans x, pt, slot,
+    by unfold Lookup.flag; rw [rt _ (by decide)]; exact fl, ptr, (hu.keep rv (by decide)).keep rt (by decide),
+    (r.trans rv (c := callerClob) (fun _ x => x) (by decide)).trans rt (fun _ x => x) (by decide),
+    fun d => (mt d).trans ((mv d).trans (m d))⟩
+
+private theorem lookup_locate_cold (img : Lookup.ImageAt) (hl : l < 3) (hp : s.pc = Lookup.pc 42) (h : Lookup.Child s p l)
+    (ptr : s.getReg .x14 = W (recordAt l i)) :
+    ∃ t, ColdSteps s 14 14 t ∧ t.pc = Lookup.pc 56 ∧ Lookup.Ptr t p l i ∧
+      RegsPreserved Lookup.saveCl s t ∧ ∀ a, t.getMem a = s.getMem a := by
+  have r : RegsPreserved Lookup.saveCl s (Lookup.locAt.res.toState s) := SymState.regsPreserved rfl _ _
+  refine ⟨_, symRun_cold_sound Lookup.locAt (CodeAt.sub img 42 14 (by decide)) _ hp trivial (by decide) (by decide),
+    rfl, ⟨h.keep r (by decide), ?_, ?_, ?_, rfl⟩, r, fun _ => rfl⟩
+  · interval_cases l <;> evs [Lookup.locAt.res, h.layer] <;> decide
+  · have eq : W (heap l i) = W (heap l 0) - W (recordAt l 0) + W (recordAt l i) := by
+      unfold heap recordAt base W; simp only [BitVec.ofNat_add]; abel
+    change (Lookup.locAt.res.toState s).getReg .x6 = W (heap l i)
+    rw [eq]; interval_cases l <;> evs [Lookup.locAt.res, h.layer, ptr] <;> rfl
+  · evs [Lookup.locAt.res, ptr, W]
+
+private theorem lookup_save_cold (img : Lookup.ImageAt) (hl : l < 3) (hp : s.pc = Lookup.pc 56) (h : Lookup.Ptr s p l i) :
+    ∃ t, ColdSteps s 8 8 t ∧ t.pc = Lookup.pc 64 ∧ (∀ r, t.getReg r = s.getReg r) ∧
+      MemEqOutside (Lookup.writes l) s t ∧ Reopen.Saved t p l (heap l i) 0x1260 ∧
+      cell t (Reopen.row (l+1)+40) = W (recordAt l i + 8) := by
+  have r : RegsPreserved [] s (Lookup.saveAt.res.toState s) := SymState.regsPreserved rfl _ _
+  refine ⟨_, symRun_cold_sound Lookup.saveAt (CodeAt.sub img 56 8 (by decide)) _ hp ?_ (by decide) (by decide),
+    rfl, fun a => r a (by simp), fun a ha => ?_, ?_, ?_⟩
+  · interval_cases l <;> evs [Lookup.saveAt.res, h.row] <;> decide
+  · have ne (j : Nat) (hj : j < 56 ∨ j = 104) : a ≠ W (Reopen.row l+j) := by
+      rintro rfl; unfold Lookup.writes Reopen.row at ha; rngat ha
+      simp only [W, BitVec.toNat_ofNat] at ha; omega
+    evs [Lookup.saveAt.res, h.row, W]
+    simp only [if_neg (ne 104 (by decide)), if_neg (ne 48 (by decide)), if_neg (ne 40 (by decide)),
+      if_neg (ne 32 (by decide)), if_neg (ne 24 (by decide)), if_neg (ne 16 (by decide)),
+      if_neg (ne 8 (by decide)), if_neg (show a ≠ BitVec.ofNat 64 (Reopen.row l) from ne 0 (by decide))]
+  · constructor <;> interval_cases l <;> evs [Lookup.saveAt.res, h.row, h.tree, h.leaf, h.idx, h.heapPtr, h.rowPtr,
+      h.first, h.layer, W, Reopen.row] <;> rfl
+  · interval_cases l <;> evs [Lookup.saveAt.res, h.row, h.digits, cell, W, Reopen.row] <;> rfl
+
+private theorem lookup_miss_cold (img : Lookup.ImageAt) (hp : s.pc = Lookup.pc 65) (fr : Fr F) (hFlo : VM_HI ≤ F)
+    (sp : s.getReg .x2 = W F) (h : Lookup.Child s p l) :
+    ∃ t, ColdSteps s 4 4 t ∧ t.pc = hsP 88 ∧ TR.Target t F l p ∧
+      RegsPreserved [] s t ∧ MemEqOutside (Lookup.scratch F) s t := by
+  have b := fr.num
+  have f := fr.f8
+  refine ⟨_, symRun_cold_sound Lookup.missAt (CodeAt.sub img 65 4 (by decide)) _ hp ?_ (by decide) (by decide),
+    rfl, ⟨?_, ?_, ?_⟩, SymState.regsPreserved rfl _ _, memOne (by omega) fun a ha => ?_⟩
+  all_goals evs [Lookup.missAt.res, sp, h.tree, h.leaf, h.rowPtr, W]
+  · exact ⟨accN0_safe_hi (by omega) (by omega) (by omega),
+           accN0_safe_hi (by omega) (by omega) (by omega),
+           accN0_safe_hi (by omega) (by omega) (by omega)⟩
+  · rw [if_neg (ofNat_ne (by omega) (by omega) (by omega)), if_neg (ofNat_ne (by omega) (by omega) (by omega))]; rfl
+  · rw [if_neg (ofNat_ne (by omega) (by omega) (by omega))]; rfl
+  · rfl
+  · rw [if_neg (ha _ (by omega) (by omega)), if_neg (ha _ (by omega) (by omega)), if_neg (ha _ (by omega) (by omega))]
+
+private theorem lookup_hit_cold (img : Lookup.ImageAt) (hp : s.pc = Lookup.pc 69) (sp : s.getReg .x2 = W F) (h : Lookup.Ptr s p l i) :
+    ∃ t, ColdSteps s 7 7 t ∧ t.pc = Hit.pc ∧ LR t F l l (heap l i) p ∧
+      RegsPreserved allClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
+  refine ⟨_, symRun_cold_sound Lookup.hitAt (CodeAt.sub img 69 7 (by decide)) _ hp trivial (by decide) (by decide),
+    rfl, ?_, SymState.regsPreserved rfl _ _, fun _ => rfl⟩
+  constructor <;> evs [Lookup.hitAt.res, sp, h.tree, h.leaf, h.idx, h.heapPtr, h.rowPtr, h.layer]
+
+private theorem lookup_jump_cold (img : Lookup.ImageAt) (hp : s.pc = Lookup.pc 64) (fr : Fr F) (hFlo : VM_HI ≤ F)
+    (parent : LR s F (l+1) (l+1) H p)
+    (cr : s.getReg .x8 = W (auth0Strip (l+1) up).2) (fl : Lookup.flag s p l cache) (ptr : Lookup.Ptr s p l i) :
+    ∃ t k, k ≤ 8 ∧ ColdSteps s k k t ∧ (∃ h, Hit.Ready t p F l h up cache) ∧
+      RegsPreserved allClob s t ∧ MemEqOutside (Lookup.scratch F) s t := by
+  have z := symRun_cold_sound Lookup.branchAt (CodeAt.sub img 64 1 (by decide)) s hp trivial (by decide) (by decide)
+  have r : RegsPreserved [] s (Lookup.branchAt.res.toState s) := SymState.regsPreserved rfl _ _
+  have pt := ptr.same (t := Lookup.branchAt.res.toState s) (fun a => r a (by simp))
+  unfold Hit.Ready
+  cases e : cache.wins.lookup (l, htTree l p.nat) with
+  | none =>
+    have pc' : (Lookup.branchAt.res.toState s).pc = Lookup.pc 65 := by evs [Lookup.branchAt.res, fl.mpr e]; rfl
+    obtain ⟨t, y, hp', target, rt, mt⟩ := lookup_miss_cold img pc' fr hFlo ((r _ (by decide)).trans parent.x2) pt.toChild
+    have rr := r.trans rt (c := []) (by decide) (by decide)
+    exact ⟨t, 5, by decide, z.trans y, ⟨H, hp', parent.keep (rr.mono (by decide)), target,
+      (rr _ (by decide)).trans cr⟩, rr.mono (by decide), mt⟩
+  | some w =>
+    have ne : s.getReg .x10 ≠ 0#64 := fun v => by have := fl.mp v; rw [e] at this; contradiction
+    have pc' : (Lookup.branchAt.res.toState s).pc = Lookup.pc 69 := by evs [Lookup.branchAt.res, bne_iff_ne]; rw [if_pos ne]
+    obtain ⟨t, y, hp', lr, rt, mt⟩ := lookup_hit_cold img pc' ((r _ (by decide)).trans parent.x2) pt
+    exact ⟨t, 8, le_rfl, z.trans y, ⟨_, hp', lr⟩, r.trans rt (by decide) (fun _ x => x), fun a _ => mt a⟩
+
+private theorem lookup_prepare_cold (img : Lookup.ImageAt) {B a : Nat} (hl : l < 3) (fr : Fr F) (hFlo : VM_HI ≤ F)
+    (hp : s.pc = Lookup.pc 42) (h : Lookup.Child s p l) (ptr : s.getReg .x14 = W (recordAt l i))
+    (fl : Lookup.flag s p l cache) (parent : LR s F (l+1) (l+1) H p)
+    (cr : s.getReg .x8 = W (auth0Strip (l+1) up).2) (prev : Reopen.Saved s p (l+1) B a) :
+    ∃ t k, k ≤ 30 ∧ ColdSteps s k k t ∧ (∃ h, Hit.Ready t p F l h up cache) ∧
+      RegsPreserved allClob s t ∧ MemEqOutside (Lookup.writes l ++ Lookup.scratch F) s t ∧
+      Reopen.Saved t p l (heap l i) 0x1260 ∧ Reopen.Saved t p (l+1) B (recordAt l i+8) := by
+  obtain ⟨u, z, pu, d, r, m⟩ := lookup_locate_cold img hl hp h ptr
+  obtain ⟨v, y, pv, rv, mv, sv, arg⟩ := lookup_save_cold img hl pu d
+  have rr : RegsPreserved Lookup.saveCl s v := fun a ha => (rv a).trans (r a ha)
+  have f : Lookup.flag v p l cache := by unfold Lookup.flag; rw [rr _ (by decide)]; exact fl
+  obtain ⟨t, k, hk, x, ready, rt, mt⟩ := lookup_jump_cold img pv fr hFlo (parent.keep (rr.mono (by decide)))
+    ((rr _ (by decide)).trans cr) f (d.same rv)
+  have b := fr.num
+  have hold : ∀ q < 4, ∀ j < 56, cell t (Reopen.row q+j) = cell v (Reopen.row q+j) := fun q hq j hj =>
+    mem_nat mt (by unfold Reopen.row; omega) (by unfold Reopen.row Lookup.scratch; rng; omega)
+  refine ⟨t, 14+8+k, by omega, (z.trans y).trans x, ready, rr.trans rt (by decide) (fun _ x => x),
+    fun a ha => (mt a (fun b hb => ha b (List.mem_append_right _ hb))).trans
+      ((mv a (fun b hb => ha b (List.mem_append_left _ hb))).trans (m a)),
+    Lookup.savedKeep sv (hold _ (by omega)), Lookup.savedChange prev ?_ ((hold _ (by omega) 40 (by decide)).trans arg)⟩
+  intro j hj hj8 ne
+  exact (hold _ (by omega) j hj).trans ((mem_nat mv (by unfold Reopen.row; omega)
+    (by unfold Lookup.writes Reopen.row; rng; omega)).trans (m _))
+
+private theorem lookup_init_cold (img : Lookup.ImageAt) {B : Nat} (hl : l < 3) (hp : s.pc = Lookup.pc 0)
+    (lr : LR s F (l+1) (l+1) (topH (l+1)) p) (h : Lookup.Parent s p l B) :
+    ∃ t k, k ≤ 11 ∧ ColdSteps s k k t ∧ t.pc = Lookup.pc 12 ∧ RegsPreserved callerClob s t ∧
+      MemEqOutside [(Reopen.row (l+1), Reopen.row (l+2)), (0x740400, 0x740408)] s t ∧
+      Descend.Tagged t (l+1) ∧ ∃ a, Reopen.Saved t p (l+1) B a := by
+  obtain ⟨u, z, pu, r, m⟩ := lookup_dispatch_cold img hp (by omega) lr.x20
+  simp only [Nat.succ_ne_zero, if_false] at pu z
+  obtain ⟨v, y, pv, x5, tg, rv, mv⟩ := lookup_tag_cold img pu hl ((r _).trans lr.x20)
+  have rr : RegsPreserved callerClob s v := fun a ha => (rv a ha).trans (r a)
+  have mm : MemEqOutside [(0x740400, 0x740408)] s v := fun a ha => (mv a ha).trans (m a)
+  unfold Lookup.Parent at h
+  split at h
+  next e =>
+    subst l B
+    rw [if_pos rfl] at pv
+    obtain ⟨t, x, pt, rt, mt, sv⟩ := lookup_crown_cold img pv x5 (lr.keep (rr.mono (by decide)))
+    refine ⟨t, 11, le_rfl, (z.trans y).trans x, pt, rr.trans rt (fun _ x => x) (fun _ x => x),
+      fun a ha => ?_, ?_, _, sv⟩
+    · unfold Reopen.row at *; rngat ha
+      exact (mt a (by rng; omega)).trans (mm a (by rng; omega))
+    · exact (mem_nat mt (by decide) (by rng; decide)).trans tg
+  next e =>
+    rw [if_neg e] at pv
+    refine ⟨v, 5, by decide, z.trans y, pv, rr, fun a ha => mm a (fun b hb => ha b (List.mem_cons_of_mem _ hb)),
+      tg, _, Lookup.savedKeep h ?_⟩
+    intro j hj
+    exact mem_nat mm (by unfold Reopen.row; omega) (by unfold Reopen.row; rng; omega)
+
+theorem lookup_run_cold (img : Lookup.ImageAt) {B : Nat} (hl : l < 3) (fr : Fr F) (hFlo : VM_HI ≤ F)
+    (lo : 0xfcfb00+304 ≤ F) (hp : s.pc = Lookup.pc 0)
+    (env : Env s seed t3 gd) (stage : Commit.Stage s n (l+1) cache)
+    (lr : LR s F (l+1) (l+1) (topH (l+1)) gd.pos)
+    (cr : s.getReg .x8 = W (auth0Strip (l+1) up).2) (prev : Lookup.Parent s gd.pos l B) :
+    ∃ t k j i, k ≤ 231 ∧ j ≤ 309 ∧ i ≤ n ∧ ColdSteps s k j t ∧
+      RegsPreserved allClob s t ∧ MemEqOutside (Lookup.setupR l F) s t ∧
+      Env t seed t3 gd ∧ Commit.Stage t n (l+1) cache ∧ Descend.Tagged t (l+1) ∧
+      (∃ h, Hit.Ready t gd.pos F l h up cache) ∧ Lookup.Slot t gd.pos l i cache ∧
+      Reopen.Saved t gd.pos l (heap l i) 0x1260 ∧ Reopen.Saved t gd.pos (l+1) B (recordAt l i+8) := by
+  obtain ⟨u, k, hk, z, pu, r, m, tg, a, sv⟩ := lookup_init_cold img hl hp lr prev
+  have em := env.frame m (by unfold Reopen.row; rng; unfold Free RO_MS; simp only; omega)
+  obtain ⟨v, y, pv, h, rv, mv⟩ := lookup_fields_cold img hl pu (lr.keep (r.mono (by decide))) em
+  have mv' : MemEqOutside [] u v := fun a _ => mv a
+  have st := (stage.frame m (by unfold Reopen.row; rng; unfold Commit.Disjoint; simp only; omega)).frame mv' (by simp)
+  obtain ⟨w, d, e, i, hd, he, hi, x, pw, slot, fl, ptr, hw, rw', mw⟩ := lookup_probe_cold img hl pv h st
+  have rw0 := (r.trans rv (c := callerClob) (fun _ x => x) (fun _ x => x)).trans rw'
+    (c := callerClob) (fun _ x => x) (fun _ x => x)
+  have same : ∀ a, w.getMem a = u.getMem a := fun a => (mw a).trans (mv a)
+  obtain ⟨t, b, hb, q, ready, rt, mt, sv', prev'⟩ := lookup_prepare_cold img hl fr hFlo pw hw ptr fl (lr.keep (rw0.mono (by decide)))
+    ((rw0 _ (by decide)).trans cr) (Lookup.savedKeep sv (fun _ _ => same _))
+  have mem : MemEqOutside (Lookup.setupR l F) s t := by
+    intro a ha
+    unfold Lookup.setupR Reopen.row at ha; rngat ha
+    simp only [Lookup.writes, Reopen.row, Lookup.scratch, List.cons_append, List.nil_append] at mt
+    exact (mt a (by rng; omega)).trans ((same a).trans (m a (by unfold Reopen.row; rng; omega)))
+  have sf := Lookup.setup_safe hl fr lo
+  have bnd := fr.num
+  refine ⟨t, k+24+d+b, k+24+e+b, i, by omega, by omega, hi, ((z.trans y).trans x).trans q,
+    rw0.trans rt (by decide) (fun _ x => x), mem, env.frame mem (fun a h => (sf a h).1),
+    stage.frame mem (fun a h => (sf a h).2), ?_, ready, ?_, sv', prev'⟩
+  · exact (mem_nat mt (by decide) (by simp only [Lookup.writes, Reopen.row, Lookup.scratch, List.cons_append, List.nil_append]; rng; omega)).trans ((same _).trans tg)
+  · have m' : MemEqOutside (Lookup.writes l ++ Lookup.scratch F) v t := fun a ha => (mt a ha).trans (mw a)
+    exact slot.keep hl (hi.trans stage.bound) m' (by simp only [Lookup.writes, Reopen.row, Lookup.scratch, List.cons_append, List.nil_append]; rng; unfold Commit.Disjoint; simp only; omega)
+
+private theorem lookup_storeCarry_cold (img : Lookup.RouteImage) {s : MachineState} {l : Nat}
+    (hpc : s.pc = hsP 80) (hl : l < 4) (h20 : s.getReg .x20 = BitVec.ofNat 64 l) :
+    ∃ t, ColdSteps s 8 8 t ∧ t.pc = Lookup.pc 0 ∧ t.getReg .x8 = s.getReg .x12 ∧
+      t.getMem (BitVec.ofNat 64 (0x10a0 + 16 * l)) = s.getReg .x10 ∧
+      t.getMem (BitVec.ofNat 64 (0x10a0 + 16 * l + 8)) = s.getReg .x11 ∧
+      RegsPreserved [.x5, .x6, .x8] s t ∧ MemEqOutside [(0x10a0 + 16 * l, 0x10a0 + 16 * l + 16)] s t := by
+  have e4 := shlN (a := l) (k := 4) (by decide) (by omega)
+  have a0 : l * 2 ^ 4 + 4256 = 0x10a0 + 16 * l := by omega
+  have a1 : l * 2 ^ 4 + 4264 = 0x10a0 + 16 * l + 8 := by omega
+  have hvm : VM_LO = 0xfd0000 := rfl
+  refine ⟨_, symRun_cold_sound Lookup.routeCarry img s hpc ?_ (by decide) (by decide), rfl, rfl, ?_, ?_,
+    SymState.regsPreserved rfl s _, memOne (by omega) fun a ha => ?_⟩
+  all_goals evs [Lookup.routeCarry.res, h20, sh4, e4, a0, a1, beq_iff_eq]
+  · exact ⟨accN0_safe_lo (by omega) (by omega), accN0_safe_lo (by omega) (by omega)⟩
+  · rw [if_neg (ofNat_ne (by omega) (by omega) (by omega))]; exact if_pos trivial
+  · exact if_pos trivial
+  · rw [if_neg (ha _ (by omega) (by omega)), if_neg (ha _ (by omega) (by omega))]
+
+private theorem lookup_divide_cold (img : Lookup.RouteImage) {t : MachineState} {up : Node}
+    (hF : Fr F) (hFlo : VM_HI ≤ F) (hl : l < 4) (h : LR t F l l (topH l) gd.pos) (henv : Env t seed t3 gd)
+    (hpc : t.pc = hsP 75) (hn : NodeRegs t .x10 .x11 .x12 up) (hr : InMerkle up) :
+    ∃ u k c, k ≤ 661 ∧ c ≤ 667 ∧ ColdSteps t k c u ∧ u.pc = Lookup.pc 0 ∧ Sib u gd.pos F l up ∧
+      u.getReg .x8 = BitVec.ofNat 64 (auth0Strip l up).2 ∧
+      RegsPreserved pClob t u ∧ MemEqOutside [(0x10a0 + 16 * l, 0x10a0 + 16 * l + 16), (F + 168, F + 192)] t u := by
+  obtain ⟨hlo, hhi, hh16⟩ := hF.num
+  obtain ⟨cT0, cT1⟩ := cT_bd hl
+  obtain ⟨t1, s1, p1, n1, r1, m1⟩ := b6_run_cold hpc hF.f8 hFlo (by omega) h.x2 hn
+  have mv : MetaV t1 (BitVec.ofNat 64 (RODATA_LO + 128 * l)) l := (henv.frame m1 (by rng; unfold Free; simp only; omega)).mt hl
+  obtain ⟨t2, s2, p2, v1, v12, r2, m2⟩ := b6a_run_cold p1 hl ((r1 _ (by decide)).trans h.x27) mv
+  obtain ⟨t3', k, c, hk, hc, s3, p3, v10, v11, w12, r3, m3⟩ :=
+    SgColdLib.divmod128_64_cold t2 p2 (nodeLo0 up) (nodeLo1 up) (htCarryT l) cT0 cT1
+      (by rw [r2 _ (by decide), r1 _ (by decide), hn.1]) (by rw [r2 _ (by decide), r1 _ (by decide), hn.2.1]) v12
+  rw [v1, ret_hsP (by decide)] at p3
+  rw [node_val hr] at v10 v11 w12
+  have R3 : RegsPreserved pClob t t3' := (r1.trans r2 (c := pClob) (by decide) (by decide)).trans r3 (fun _ h => h) (by decide)
+  obtain ⟨t4, s4, p4, v8, c0, c1, r4, m4⟩ := lookup_storeCarry_cold img p3 hl (h.keep R3).x20
+  have R : RegsPreserved pClob t t4 := R3.trans r4 (fun _ h => h) (by decide)
+  have M : MemEqOutside [(0x10a0 + 16 * l, 0x10a0 + 16 * l + 16), (F + 168, F + 192)] t t4 := fun a ha => by
+    simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at ha
+    rw [m4 a (by rng; omega), m3, m2, m1 a (by rng; omega)]
+  have e16 : ADDR_CARRY + BitVec.ofNat 64 (16 * (l + 1)) = BitVec.ofNat 64 (0x10a0 + 16 * l) := by
+    rw [show ADDR_CARRY = BitVec.ofNat 64 0x1090 from rfl, bv_ofNat_add]; congr 1; omega
+  refine ⟨t4, _, _, by omega, by omega, ((s1.trans s2).trans s3).trans s4, p4, ⟨h.keep R, hr, ?_, ⟨?_, ?_⟩⟩, ?_, R, M⟩
+  · exact node_frame m4 (node_frame (rs := []) (fun a _ => (m3 a).trans (m2 a)) n1 (by omega) (by simp)) (by omega) (by rng; omega)
+  · rw [e16, c0, v10]; apply BitVec.eq_of_toNat_eq; simp [auth0Strip]
+  · rw [e16, show (8#64 : Word) = BitVec.ofNat 64 8 from rfl, bv_ofNat_add, c1, v11]; rfl
+  · rw [v8, w12]; rfl
+
+theorem lookup_start_cold (img : Lookup.RouteImage) {s : MachineState} {seed : BitVec 128} {t3 : Scheme.Top} {gd : GoodDigest} {F : Nat}
+    (hF : Fr F) (hFlo : VM_HI ≤ F) (hpc : s.pc = hsP 28) (h2 : s.getReg .x2 = BitVec.ofNat 64 F)
+    (h20 : s.getReg .x20 = 3#64) (henv : Env s seed t3 gd) :
+    ∃ t k c, k ≤ 702 ∧ c ≤ 708 ∧ ColdSteps s k c t ∧ t.pc = Lookup.pc 0 ∧
+      Sib t gd.pos F 3 (sibling gd.pos 3 t3.pair) ∧
+      t.getReg .x8 = BitVec.ofNat 64 (auth0Strip 3 (sibling gd.pos 3 t3.pair)).2 ∧
+      RegsPreserved allClob s t ∧ MemEqOutside [(0x10d0, 0x10e0), (F+168, F+192)] s t := by
+  have hl : 3 < 4 := by decide
+  have hlfN := (pos_nums gd.pos hl).1
+  obtain ⟨t1, s1, p1, lr1, r1, m1⟩ := start_run_cold hl hpc h2 h20 henv
+  have E1 := henv.same m1
+  obtain ⟨n1, n2⟩ := sibling_at gd.pos hl E1.top.pair
+  change NodeAt t1 (BitVec.ofNat 64 0x50000 + _) _ at n1
+  rw [← BitVec.ofNat_add] at n1
+  rw [if_pos rfl] at p1
+  have n3 : lfN 3 (gd.pos.leafAt 3) < 2048 := lt_of_lt_of_le (lfN_lt 3 hl _ hlfN).1 (by decide)
+  obtain ⟨t2, s2, p2, nr, v25, r2, m2⟩ := b3_run_cold p1 n3 lr1.x23 n1
+  have lr2 : LR t2 F 3 3 (topH 3) gd.pos := ⟨(r2 _ (by decide)).trans lr1.x2, (r2 _ (by decide)).trans lr1.x20, (r2 _ (by decide)).trans lr1.x21,
+    (r2 _ (by decide)).trans lr1.x22, (r2 _ (by decide)).trans lr1.x23, v25, (r2 _ (by decide)).trans lr1.x27⟩
+  obtain ⟨u, k, c, hk, hc, s3, p3, sb, v8, r3, m3⟩ := lookup_divide_cold img hF hFlo hl lr2 (E1.same m2) p2 nr n2
+  exact ⟨u, _, _, by omega, by omega, (s1.trans s2).trans s3, p3, sb, v8,
+    (r1.trans r2 (c := allClob) (fun _ h => h) (by decide)).trans r3 (fun _ h => h) (by decide),
+    fun b hb => (m3 b hb).trans ((m2 b).trans (m1 b))⟩
+
+theorem lookup_descend_cold (route : Lookup.RouteImage) {i : Nat} {w : Selected} (hl : l < 3) (hF : Fr F) (hFlo : VM_HI ≤ F)
+    (hp : s.pc = 0x4e34#64) (sp : s.getReg .x2 = W F) (tag : Descend.Tagged s (l+1))
+    (env : Env s seed t3 gd) (hi : i ≤ REJ_CAP)
+    (win : WinAt s l i (htTree l gd.pos.nat) w)
+    (ptr : cell s (Reopen.row l + 24) = W (heap l i)) :
+    ∃ t k j, k ≤ 712 ∧ j ≤ 718 ∧ ColdSteps s k j t ∧
+      t.pc = Lookup.pc 0 ∧ Descend.Tagged t l ∧
+      Sib t gd.pos F l (sibling gd.pos l w.pair) ∧
+      t.getReg .x8 = W (auth0Strip l (sibling gd.pos l w.pair)).2 ∧ RegsPreserved allClob s t ∧
+      MemEqOutside [(0x740400, 0x740408), (0x10a0+16*l, 0x10a0+16*l+16), (F+168, F+192)] s t :=
+  resume_descendTo_cold _ (fun lr env pc nr mer => lookup_divide_cold route hF hFlo (by omega) lr env pc nr mer)
+    hl hF hp sp tag env hi win ptr
+
+end ColdLookup
+
+/-! #### 6. `TopRun` Descent, Walk, Offer, After, Core, and `attempt_top` -/
+
+section TopAttempt
+
+attribute [local irreducible] PathInv
+
+private theorem activeLeaf_top :
+    Hit.ActiveLeafSpecTop SgTreeHyb.HTLEAF_ACTIVE_STEPS_HYB SgTreeHyb.HTLEAF_ACTIVE_CYC_HYB :=
+  fun s hpc l tree lf cs cb => SgTreeHyb.htLeaf_active_top s hpc l tree lf cs cb
+
+private theorem descend_layer_top {trS trK : Nat → Nat} (hT : TR.HtTreeUSpecHyb trS trK)
+    {s : MachineState} {seed : BitVec 128} {gd : GoodDigest} {t3 : Scheme.Top}
+    {F n l H : Nat} {cache : PrefixCache} {up : Node}
+    (hF : Fr F) (hFlo : VM_HI + 304 ≤ F) (lo : 0xfcfb00 + 304 ≤ F) (hl : l < 3)
+    (env : Env s seed t3 gd) (stage : Commit.Stage s n (l+1) cache) (tag : Descend.Tagged s (l+1))
+    (ready : Hit.Ready s gd.pos F l H up cache) :
+    TopRun s (signTreeS (againU fullUP) seed gd.pos l up cache) (trS l + 959_600)
+      (fun t o c => RegsPreserved allClob s t ∧ Cost c (trK l + 1_021_990) (Hit.blocks l) ∧
+        match o with
+        | none => MemEqOutside (TR.freshR l F ++ Failure.changes) s t ∧ Descend.Stopped t gd.pos n (l+1) cache
+        | some (w, xs, c') => t.pc = 0x4e34#64 ∧ Commit.Stage t n l c' ∧ ActiveAt t l xs ∧
+           (∀ ds, SgTop.Fine t3 gd.pos l (openLayer gd.pos l w xs ds)) ∧
+           (∀ old, cache.wins.lookup (l, htTree l gd.pos.nat) = some old → w = old) ∧
+           ∃ i, i ≤ n ∧ WinAt t l i (htTree l gd.pos.nat) w ∧
+             MemEqOutside (TR.freshR l F ++ Commit.ranges l i) s t ∧
+             (cache.wins.lookup (l, htTree l gd.pos.nat) = none → i = (wins l cache.wins).length) ∧
+             (cache.wins.lookup (l, htTree l gd.pos.nat) ≠ none → MemEqOutside (TR.freshR l F) s t)) := by
+  have fine := SgTop.layerFineU t3 seed gd.pos l up cache hl
+  unfold Hit.Ready at ready
+  rcases e : cache.wins.lookup (l, htTree l gd.pos.nat) with _ | old
+  · -- Cache MISS: `TR.tree_round_top` + (`fail_cold` | `route_cold` + `publish_finish_cold`)
+    rw [e] at ready
+    obtain ⟨hp, lr, wt, h8⟩ := ready
+    have hc : (auth0Strip (l+1) up).2 < htCarryT (l+1) := Nat.mod_lt _ (cT_bd (l := l+1) (by omega)).1
+    have hrun := (TR.tree_round_top Reopen.installedFresh hT hF hFlo hl hp env lr wt h8 hc).map (Hit.pick gd.pos l (auth0Strip (l+1) up).2 cache)
+    rw [← Hit.miss_eq seed up e] at hrun
+    have hrun' := topRun_inv hrun fine
+    rw [← bind_pure (signTreeS (againU fullUP) seed gd.pos l up cache)]
+    refine (hrun'.bind_flat (m₂ := 863_247) ?_).conseq (by omega) (fun _ _ _ h _ => h)
+    rintro u o c ⟨⟨r0, ⟨r, m, cost, post⟩, rfl⟩, hfine⟩ _
+    obtain ⟨eu, hu, tgu⟩ := Descend.preserved env stage tag m (Descend.fresh_safe hl hF lo)
+    unfold TR.Returned at post
+    rcases eq : r0.top with _ | ⟨q, a⟩
+    · rw [eq] at post; simp only [Hit.pick, eq]
+      obtain ⟨t, k, hk, z, rt, mt, done⟩ := descend_fail_cold (by omega) post.1 eu hu tgu r m
+      refine topRun_cold_done z (by omega) fun c' _ hc'c hc'b _ => ⟨rt, ?_, mt, done⟩
+      exact cost_mono (cost_add cost (show Cost c' (21 * 22) 0 by simp only [Cost, hc'b]; omega)) (by omega) le_rfl
+    · rw [eq] at post; simp only [Hit.pick, eq]
+      obtain ⟨pu, act, pq, wd, ok, _⟩ := post
+      obtain ⟨u1, z1, pu1, x5, x6, ru1, mu1⟩ := descend_route_cold (by omega) pu tgu
+      have eq1 : MemEqOutside [] u u1 := fun y _ => mu1 y
+      have won : Descend.Won u1 gd.pos n l cache ⟨q, (decodeHWotsTarget (l+1) (auth0Strip (l+1) up).2 a).getD []⟩ r0.active
+          {cache with wins := ((l, htTree l gd.pos.nat), ⟨q, (decodeHWotsTarget (l+1) (auth0Strip (l+1) up).2 a).getD []⟩) :: cache.wins} := by
+        refine ⟨TreeT.Live.preserve hl act (fun y _ _ => mu1 y), hu.frame eq1 (by simp), (mu1 _).trans tgu, ?_⟩
+        rw [e]
+        exact ⟨pu1, x5, x6, pair_frame (H := 0x100000) (by omega) (by interval_cases l <;> decide) pq eq1 (by simp),
+          wdigs_frame eq1 wd (by interval_cases l <;> decide) (by simp), ok, rfl⟩
+      have sp1 : u1.getReg .x2 = W F := (ru1 _ (by decide)).trans ((r _ (by decide)).trans lr.x2)
+      have target : cache.wins.lookup (l, htTree l gd.pos.nat) = none → cell u1 (F+192) = W (htTree l gd.pos.nat) := fun _ => by
+        have := hF.num; have := TreeT.Live.bounds hl
+        unfold cell; rw [mu1]
+        refine (mem_nat m (by omega) ?_).trans wt.tree
+        simp only [TR.freshR, TR.finishR, uMem, List.cons_append, List.nil_append, ADDR_UB, MS_STATE, RETRY_END]
+        rng; omega
+      obtain ⟨t, k, j, i, hk, hj, hi, z2, pt, rt, mt, win, act', st', idx, hne⟩ :=
+        publish_finish_cold hl hF (by omega) sp1 won target
+      have R1 := r.trans ru1 (fun _ x => x) (by decide)
+      refine topRun_cold_done (z1.trans z2) (by omega) fun c' _ hc'c hc'b _ =>
+        ⟨R1.trans rt (fun _ x => x) (by decide), ?_, pt, st', act',
+          hfine _ r0.active _ (by simp only [Hit.pick, eq]; rfl) win.pair.1,
+          (fun old h => by cases h),
+          i, hi, win, fun y hy => (mt y (fun a ha => hy a (List.mem_append_right _ ha))).trans ((mu1 y).trans (m y (fun a ha => hy a (List.mem_append_left _ ha)))),
+          (fun _ => idx e), (fun h => absurd rfl h)⟩
+      exact cost_mono (cost_add cost (show Cost c' (20 * (3 + k) + (3 + j)) 0 by simp only [Cost, hc'b]; omega)) (by omega) le_rfl
+  · -- Cache HIT: `Hit.hit_run_top` + `Commit.hit_next_cold`
+    rw [e] at ready
+    obtain ⟨hp, lr⟩ := ready
+    have hrun := topRun_inv (Hit.hit_run_top Reopen.installedHit activeLeaf_top up hF (by omega) hl hp env lr e) fine
+    rw [← bind_pure (signTreeS (againU fullUP) seed gd.pos l up cache)]
+    refine (hrun.bind_flat (m₂ := 63) ?_).conseq
+      (by unfold SgTreeHyb.HTLEAF_ACTIVE_STEPS_HYB SgFieldHyb.COEFS_STEPS_TOP; omega) (fun _ _ _ h _ => h)
+    rintro u o c ⟨⟨pu, r, m, cost, xs, rfl, act⟩, hfine⟩ _
+    have hm_all : MemEqOutside (TR.freshR l F) s u := fun b hb => by
+      simp only [TR.freshR, TR.finishR, uMem, List.cons_append, List.nil_append] at hb
+      rngat hb; exact m b (by unfold Hit.hitR; rng; omega)
+    obtain ⟨_, hu, _⟩ := Descend.preserved env stage tag hm_all (Descend.fresh_safe hl hF lo)
+    obtain ⟨i, hi, win⟩ := Descend.existing hl hu e
+    obtain ⟨t, z, pt, rt, mt, st'⟩ := Commit.hit_next_cold pu hu
+    have eq_t : MemEqOutside [] u t := fun y _ => mt y
+    have hb : 13 + htL l * (htW l - 1) ≤ Hit.blocks l := by
+      have : 1 ≤ nGrps l := by interval_cases l <;> decide
+      unfold Hit.blocks trBl
+      have := Nat.mul_le_mul_right (12 * (htL l * (htW l - 1) + 1) + 13) this; omega
+    refine topRun_cold_done z (by decide) fun c' _ hc'c hc'b _ =>
+      ⟨(r.mono (by decide)).trans rt (fun _ x => x) (by decide), ?_, pt, st',
+        TreeT.Live.preserve hl act (fun a _ _ => mt a),
+        hfine old xs cache rfl (Commit.keepWin hl (le_trans (Nat.le_of_lt hi) hu.bound) eq_t (by simp) win).pair.1,
+        fun v hv => Option.some.inj hv,
+        i, le_of_lt hi, Commit.keepWin hl (le_trans (Nat.le_of_lt hi) hu.bound) eq_t (by simp) win,
+        fun y hy => (mt y).trans (hm_all y (fun a ha => hy a (List.mem_append_left _ ha))),
+        (fun h => by cases h),
+        fun _ y hy => (mt y).trans (hm_all y hy)⟩
+    have hc_ok : SgTreeHyb.HTLEAF_ACTIVE_CYC_HYB + SgFieldHyb.COEFS_CYC_TOP + 483 + 63 ≤ trK l + 1_021_990 := by
+      unfold SgTreeHyb.HTLEAF_ACTIVE_CYC_HYB SgFieldHyb.COEFS_CYC_TOP; omega
+    exact cost_mono (cost_add cost (show Cost c' 63 0 by simp only [Cost, hc'b]; omega)) hc_ok hb
+
+private theorem nat_cold_step3 {k k0 a b c x : Nat}
+    (hk : k ≤ k0) (h : 21 * k0 + a + b ≤ c) : 21 * k + (x + a) + b ≤ x + c := by omega
+
+private theorem nat_cold_cyc2 {k j k0 j0 a b x : Nat}
+    (hk : k ≤ k0) (hj : j ≤ j0) (h : 20 * k0 + j0 + a ≤ b) : 20 * k + j + (x + a) ≤ x + b := by omega
+
+private theorem nat_add_le {x a b c : Nat} (h : a + b ≤ c) : (x + a) + b ≤ x + c := by omega
+
+private theorem nat_walk_sum3 {x0 x1 x2 a b : Nat}
+    (h : a + a + a ≤ b) : (x2 + a) + ((x1 + a) + (x0 + a)) ≤ x0 + x1 + x2 + b := by omega
+
+private theorem nat_walk_k1 {x0 x1 x2 a b : Nat}
+    (h : a ≤ b) : (x2 + a) + 0 ≤ x0 + x1 + x2 + b := by omega
+
+private theorem nat_walk_k2 {x0 x1 x2 a b : Nat}
+    (h : a + a ≤ b) : (x2 + a) + ((x1 + a) + 0) ≤ x0 + x1 + x2 + b := by omega
+
+private theorem nat_walk_k3 {x0 x1 x2 a b : Nat}
+    (h : a + a + a ≤ b) : (x2 + a) + ((x1 + a) + ((x0 + a) + 0)) ≤ x0 + x1 + x2 + b := by omega
+
+private theorem nat_core_sum {x y a b c : Nat}
+    (h : a + b ≤ c) : (x + a) + (y + b) ≤ x + y + c := by omega
+
+private theorem nat_pack_le {x p a b c d : Nat}
+    (h : a + b ≤ c + d) : (x + a) + (p + b) ≤ (x + c) + (p + d) := by omega
+
+private theorem lookup_step_top {trS trK : Nat → Nat} (hT : TR.HtTreeUSpecHyb trS trK)
+    (img : Lookup.ImageAt) (route : Lookup.RouteImage)
+    {s : MachineState} {seed : BitVec 128} {gd : GoodDigest} {t3 : Scheme.Top}
+    {F n l B : Nat} {cache : PrefixCache} {up : Node}
+    (hl : l < 3) (fr : Fr F) (hFlo : VM_HI + 304 ≤ F) (lo : 0xfcfb00 + 304 ≤ F)
+    (h : Lookup.Linked s seed t3 gd F n (l+1) cache up) (prev : Lookup.Parent s gd.pos l B) :
+    TopRun s (signTreeS (againU fullUP) seed gd.pos l up cache) (trS l + 979_410)
+      (fun t o c => RegsPreserved allClob s t ∧ Cost c (trK l + 1_041_880) (Hit.blocks l) ∧
+        match o with
+        | none => MemEqOutside (Lookup.failedR l F) s t ∧ Descend.Stopped t gd.pos n (l+1) cache
+        | some (w, xs, c') => Lookup.Linked t seed t3 gd F n l c' (sibling gd.pos l w.pair) ∧
+           Descend.Tagged t l ∧
+           ∃ i, i ≤ n ∧ MemEqOutside (Lookup.stepR l i F) s t ∧
+             Descend.Stored t gd.pos t3 l i 0x1260 w xs ∧
+             Reopen.Saved t gd.pos (l+1) B (recordAt l i+8)) := by
+  obtain ⟨u, k, j, i, hk, hj, hi, z, r, m, e, st, tg, ⟨H, ready⟩, slot, sv, parent⟩ :=
+    lookup_run_cold img hl fr (by omega) lo h.hp h.env h.stage h.sib.lr h.cr prev
+  have hlayer := descend_layer_top hT fr hFlo lo hl e st tg ready
+  have hpre := TopRun.steps_then z hlayer
+  rw [← bind_pure (signTreeS (againU fullUP) seed gd.pos l up cache)]
+  refine (hpre.bind_flat (m₂ := 14_952) ?_).conseq (nat_cold_step3 hk (by decide)) (fun _ _ _ h _ => h)
+  rintro v o c ⟨c0, c1, _, hc0c, hc0b, _, ⟨rv, cost, out⟩, _, rfl⟩ _
+  have R1 := r.trans rv (fun _ x => x) (fun _ x => x)
+  have cpre : Cost (c0.add c1) (trK l + 1_026_919) (Hit.blocks l) :=
+    cost_add_cold cost hc0c hc0b (nat_cold_cyc2 hk hj (by decide))
+  rcases o with _ | ⟨w, xs, c'⟩
+  · refine topRun_cold_done (PSteps.refl v) (by decide) fun c' _ hc'c hc'b _ =>
+      ⟨R1, cost_mono (cost_add cpre (show Cost c' 0 0 by simp only [Cost, hc'b]; omega)) (nat_add_le (by decide)) le_rfl,
+       Lookup.combined m out.1, out.2⟩
+  · obtain ⟨pv, st', act, fine, old, b, _, win, mv, miss, hit⟩ := out
+    have bi := hi.trans h.stage.bound
+    obtain ⟨win', mt⟩ := Lookup.matchSlot hl bi fr lo slot old win mv miss hit
+    have sf := Lookup.selectedSafe hl bi fr lo
+    have dis := fun a ha => (sf a ha).2
+    have ev' := e.frame mt (fun a ha => (sf a ha).1)
+    have tgv := (mem_nat mt (by decide) fun a ha => by have := dis a ha; omega).trans tg
+    have sv' := Lookup.hold (by omega) sv mt dis
+    have par' := Lookup.hold (by omega) parent mt dis
+    have bound := hi.trans st'.bound
+    obtain ⟨t, kd, jd, hkd, hjd, zd, pt, tag', sib, cr', rt, md⟩ :=
+      lookup_descend_cold route hl fr (by omega) pv ((R1 _ (by decide)).trans h.sib.lr.x2) tgv ev' bound win' sv'.heap
+    have sfa := Lookup.advanceSafe hl fr lo
+    have keep := fun a ha => (sfa a ha).2.1
+    refine topRun_cold_done zd (Nat.mul_le_mul_left 21 hkd) fun c' _ hc'c hc'b _ =>
+      ⟨R1.trans rt (fun _ x => x) (fun _ x => x),
+       cost_mono (cost_add cpre (show Cost c' 14_958 0 by
+         simp only [Cost, hc'b, Nat.mul_zero, Nat.add_zero]
+         exact ⟨Nat.le_trans hc'c (Nat.le_trans (Nat.add_le_add (Nat.mul_le_mul_left 20 hkd) hjd) (by decide)), le_rfl⟩))
+         (nat_add_le (by decide)) le_rfl,
+       ⟨pt, ev'.frame md (fun a ha => (sfa a ha).1), st'.frame md keep, sib, cr'⟩, tag',
+       i, hi, Lookup.combined (Lookup.combined m mt) md,
+       ⟨bound, Commit.keepWin hl bound md (fun a ha => (keep a ha).2.2) win',
+        Lookup.saveAfter hl (by omega) fr lo sv' md,
+        TreeT.Live.preserve hl act (fun a _ _ => md a (fun x hx => by have := (sfa x hx).2.2.2; have := TreeT.Live.bounds hl; omega)),
+        sib.rem, fine⟩,
+       Lookup.saveAfter hl (by omega) fr lo par' md⟩
+
+private theorem walkRun_top {trS trK : Nat → Nat} (hT : TR.HtTreeUSpecHyb trS trK)
+    (img : Lookup.ImageAt) (route : Lookup.RouteImage)
+    {s : MachineState} {seed : BitVec 128} {gd : GoodDigest} {t3 : Scheme.Top}
+    {F n : Nat} {cache : PrefixCache}
+    (fr : Fr F) (hFlo : VM_HI + 304 ≤ F) (lo : 0xfcfb00 + 304 ≤ F)
+    (h : Lookup.Linked s seed t3 gd F n 3 cache (sibling gd.pos 3 t3.pair)) :
+    TopRun s (Lookup.walk seed t3 gd.pos cache) (trS 0 + trS 1 + trS 2 + 2_938_230)
+      (fun t o c => Lookup.Span F n s t c (trK 0 + trK 1 + trK 2 + 3_125_640) Lookup.walkBlocks ∧
+        match o with
+        | .inl c' => Lookup.Rejected t n c'
+        | .inr x => Lookup.AtF t seed t3 gd F n x) := by
+  unfold Lookup.walk Lookup.walkBlocks
+  have two := lookup_step_top hT img route (B := topH 3) (l := 2) (by decide) fr hFlo lo h rfl
+  refine (two.bind_flat (m₂ := trS 1 + 979_410 + (trS 0 + 979_410)) ?_).conseq (nat_walk_sum3 (by decide)) (fun _ _ _ h _ => h)
+  rintro u o c ⟨r2, cost2, out⟩ _
+  rcases o with _ | ⟨w2, a2, c2⟩
+  · have x : Lookup.Span F n s u c (trK 2 + 1_041_880) (Hit.blocks 2) := ⟨r2, Lookup.widenFail (by decide) out.1, cost2⟩
+    refine topRun_cold_done (PSteps.refl u) (Nat.zero_le _) fun c' _ hc'c hc'b _ =>
+      ⟨⟨x.regs, x.mem, cost_mono (cost_add x.price (show Cost c' 0 0 by simp only [Cost, hc'b]; omega))
+        (nat_walk_k1 (by decide)) (by omega)⟩, out.2⟩
+  obtain ⟨hu, _, i2, b2, m2, st2, top⟩ := out
+  have x : Lookup.Span F n s u c (trK 2 + 1_041_880) (Hit.blocks 2) := ⟨r2, Lookup.widenStep (by decide) b2 m2, cost2⟩
+  have one := lookup_step_top hT img route (B := heap 2 i2) (l := 1) (by decide) fr hFlo lo hu st2.saved
+  refine one.bind_flat (m₂ := trS 0 + 979_410) ?_
+  rintro v o d ⟨r1, cost1, out⟩ _
+  rcases o with _ | ⟨w1, a1, c1⟩
+  · have y : Lookup.Span F n u v d (trK 1 + 1_041_880) (Hit.blocks 1) := ⟨r1, Lookup.widenFail (by decide) out.1, cost1⟩
+    have xy := x.trans y
+    refine topRun_cold_done (PSteps.refl v) (Nat.zero_le _) fun c' _ hc'c hc'b _ =>
+      ⟨⟨xy.regs, xy.mem, cost_mono (cost_add x.price (cost_add y.price (show Cost c' 0 0 by simp only [Cost, hc'b]; omega)))
+        (nat_walk_k2 (by decide)) (by omega)⟩, out.2⟩
+  obtain ⟨hv, _, i1, b1, m1, st1, sv2⟩ := out
+  have y : Lookup.Span F n u v d (trK 1 + 1_041_880) (Hit.blocks 1) := ⟨r1, Lookup.widenStep (by decide) b1 m1, cost1⟩
+  have bi1 := b1.trans h.stage.bound
+  have st2' := Lookup.older (by decide) (by decide) (by decide) bi1 fr lo st2 m1 sv2
+  have top' := Lookup.olderSaved (by decide) (by decide) (by decide) bi1 fr lo top m1
+  have zero := lookup_step_top hT img route (B := heap 1 i1) (l := 0) (by decide) fr hFlo lo hv st1.saved
+  refine zero.bind_flat (m₂ := 0) ?_
+  rintro t o e ⟨r0, cost0, out⟩ _
+  rcases o with _ | ⟨w0, a0, c0⟩
+  · have z : Lookup.Span F n v t e (trK 0 + 1_041_880) (Hit.blocks 0) := ⟨r0, Lookup.widenFail (by decide) out.1, cost0⟩
+    have xyz := x.trans (y.trans z)
+    refine topRun_cold_done (PSteps.refl t) (by decide) fun c' _ hc'c hc'b _ =>
+      ⟨⟨xyz.regs, xyz.mem, cost_mono (cost_add x.price (cost_add y.price (cost_add z.price (show Cost c' 0 0 by simp only [Cost, hc'b]; omega))))
+        (nat_walk_k3 (by decide)) (by omega)⟩, out.2⟩
+  obtain ⟨ht, tag, i0, b0, m0, st0, sv1⟩ := out
+  have z : Lookup.Span F n v t e (trK 0 + 1_041_880) (Hit.blocks 0) := ⟨r0, Lookup.widenStep (by decide) b0 m0, cost0⟩
+  have xyz := x.trans (y.trans z)
+  have bi0 := b0.trans h.stage.bound
+  have st1' := Lookup.older (by decide) (by decide) (by decide) bi0 fr lo st1 m0 sv1
+  have sv2' := Lookup.olderSaved (by decide) (by decide) (by decide) bi0 fr lo st2'.saved m0
+  have st2'' := Lookup.older (by decide) (by decide) (by decide) bi0 fr lo st2' m0 sv2'
+  have top'' := Lookup.olderSaved (by decide) (by decide) (by decide) bi0 fr lo top' m0
+  refine topRun_cold_done (PSteps.refl t) (by decide) fun c' _ hc'c hc'b _ =>
+    ⟨⟨xyz.regs, xyz.mem, cost_mono (cost_add x.price (cost_add y.price (cost_add z.price (show Cost c' 0 0 by simp only [Cost, hc'b]; omega))))
+      (nat_walk_k3 (by decide)) (by omega)⟩,
+     ⟨ht, tag, i0, i1, i2, st0, st1', st2'', top''⟩⟩
+
+private theorem lookup_offer_top {bgS bgK : Nat} (hBG : Offer.BgsSpecTop bgS bgK) (img : Lookup.ImageAt)
+    {s : MachineState} {seed : BitVec 128} {gd : GoodDigest} {t3 : Scheme.Top}
+    {F n : Nat} {x : Lookup.Chosen}
+    (fr : Fr F) (hFlo : VM_HI + 272 ≤ F) (lo : 0xfcfb00 + 304 ≤ F)
+    (h : Lookup.AtF s seed t3 gd F n x) :
+    TopRun s (ftsOfferU (againU fullUP) seed gd (sibling gd.pos 0 x.w0.pair)) (bgS + 1_578)
+      (fun t o c => Lookup.Span F n s t c (bgK + 1_578) (BG_BL + 1) ∧
+        match o with
+        | none => Lookup.Rejected t n (x.cache.mark gd.pos 0)
+        | some (f, ds) => MemEqOutside (Offer.offerR F gd.pos.uLog) s t ∧
+          t.pc = Reopen.entry 0 ∧ FtsInMem t gd f ∧ Got t 0 0 ds ∧ SgTop.FtsFine gd.pos.uLog f) := by
+  have a := h.link
+  obtain ⟨u, z, pu, r, m⟩ := lookup_dispatch_cold img (l := 0) a.hp (by decide) a.sib.lr.x20
+  simp only [↓reduceIte] at z pu
+  have same : MemEqOutside [] s u := fun a _ => m a
+  have lr := a.sib.lr.keep (t := u) (fun d _ => r d)
+  have st := a.stage.frame same (by simp)
+  have run := topRun_inv
+    (Offer.offer_run_top Reopen.installedOffer hBG (up := sibling gd.pos 0 x.w0.pair) fr hFlo pu (a.env.same m) lr ((r _).trans a.cr))
+    (@SgTop.ftsFineU seed gd (sibling gd.pos 0 x.w0.pair))
+  have hpre := TopRun.steps_then z run
+  rw [← bind_pure (ftsOfferU (againU fullUP) seed gd (sibling gd.pos 0 x.w0.pair))]
+  refine (hpre.bind_flat (m₂ := 462) ?_).conseq (by omega) (fun _ _ _ h _ => h)
+  rintro v o c ⟨c0, c1, _, hc0c, hc0b, _, ⟨⟨rv, mv, cost, out⟩, fine⟩, _, rfl⟩ _
+  have cpre : Cost (c0.add c1) (bgK + 1_116) (BG_BL + 1) := cost_add_cold cost hc0c hc0b (by omega)
+  have R1 : RegsPreserved allClob s v := fun d hd => (rv d hd).trans (r d)
+  obtain ⟨ev, hv, tgv⟩ := Descend.preserved (a.env.same m) st ((m _).trans h.tag) mv (Descend.offer_safe fr lo gd.pos)
+  rcases o with _ | ⟨f, ds⟩
+  · obtain ⟨t, k, hk, zf, rt, mt, done⟩ := descend_fail_cold (by decide) out ev hv tgv rv mv
+    refine topRun_cold_done zf (by omega) fun c' _ hc'c hc'b _ =>
+      ⟨⟨fun d hd => (rt d hd).trans (r d),
+        Lookup.widenOffer gd.pos (fun d hd => (mt d hd).trans (m d)),
+        cost_mono (cost_add cpre (show Cost c' 462 0 by simp only [Cost, hc'b]; omega)) (by omega) le_rfl⟩, done⟩
+  · obtain ⟨pv, hf, d⟩ := out
+    obtain ⟨t, zr, pt, _, _, rt, mt⟩ := descend_route_cold (by decide) pv tgv
+    have eq : MemEqOutside [] v t := fun y _ => mt y
+    have mem : MemEqOutside (Offer.offerR F gd.pos.uLog) s t := fun y hy => (mt y).trans ((mv y hy).trans (m y))
+    refine topRun_cold_done zr (by decide) fun c' _ hc'c hc'b _ =>
+      ⟨⟨R1.trans rt (fun _ x => x) (by decide),
+        Lookup.widenOffer gd.pos (fun y hy => mem y fun b hb => hy b (List.mem_append_left _ hb)),
+        cost_mono (cost_add cpre (show Cost c' 63 0 by simp only [Cost, hc'b]; omega)) (by omega) le_rfl⟩,
+       mem, pt, Offer.saved fr hf (fun a _ => mt a),
+       ⟨(mt _).trans d.ctr, wdigs_frame eq d.wd (by decide) (by simp), d.lt⟩, fine f ds rfl⟩
+
+private theorem afterRun_top {bgS bgK : Nat} (hBG : Offer.BgsSpecTop bgS bgK) (img : Lookup.ImageAt)
+    {s : MachineState} {seed : BitVec 128} {gd : GoodDigest} {t3 : Scheme.Top}
+    {F n : Nat} {x : Lookup.Chosen} {r : MRVal}
+    (fr : Fr F) (hFlo : VM_HI + 272 ≤ F) (lo : 0xfcfb00 + 304 ≤ F)
+    (h : Lookup.AtF s seed t3 gd F n x) (inp : Lookup.Inputs s gd.pos t3 F) :
+    TopRun s (Lookup.after seed t3 gd r x) (bgS + 157_362) (fun t o c =>
+      Lookup.Result s t F n t3 gd r o c (bgK + 154_590) Lookup.afterBlocks) := by
+  unfold Lookup.after Lookup.afterBlocks
+  refine ((lookup_offer_top hBG img fr hFlo lo h).bind_flat (m₂ := 155_784) ?_).conseq (by omega) (fun _ _ _ h _ => h)
+  rintro u o c ⟨span, out⟩ _
+  rcases o with _ | ⟨f, ds⟩
+  · refine topRun_cold_done (PSteps.refl u) (by decide) fun c' _ hc'c hc'b _ =>
+      ⟨span.regs, Lookup.finalFrame span.mem,
+       cost_mono (cost_add span.price (show Cost c' 0 0 by simp only [Cost, hc'b]; omega)) (by omega) (by omega), out⟩
+  obtain ⟨m, pu, fm, got, fine⟩ := out
+  obtain ⟨i0, i1, i2, h0, h1, h2, sv⟩ := h.rows
+  have sf := Descend.offer_safe fr lo gd.pos
+  have e := h.link.env.frame m (fun a ha => (sf a ha).2.1)
+  have sp := (span.regs _ (by decide)).trans h.link.sib.lr.x2
+  have io := inp.keep fr lo h.link.stage.bound span.mem
+  obtain ⟨p0, d1⟩ := (Lookup.offerKeep (by decide) fr lo h0 m).pending (by decide) (Deferred.fromF got.wd got.lt)
+  obtain ⟨p1, d2⟩ := (Lookup.offerKeep (by decide) fr lo h1 m).pending (by decide) d1
+  obtain ⟨p2, _⟩ := (Lookup.offerKeep (by decide) fr lo h2 m).pending (by decide) d2
+  have p3 := Reopen.crown h2.bound (Lookup.offerKeep (by decide) fr lo h2 m).win
+    (Lookup.hold (by decide) sv m (fun a ha => (sf a ha).2.2)) io.rem
+  have run := topRun_inv (Reopen.runToPack_top fr (by omega) pu sp io.pt e io.top fm p0 p1 p2 p3)
+    (SgTop.topFineU seed t3 gd.pos x.w2.word e.top.pair.1 io.top.range)
+  refine run.bind_flat (m₂ := 0) ?_
+  rintro t o d ⟨⟨pt, hf, layers, rt, mt, pay⟩, topFine⟩ _
+  have mem := Lookup.openFrame (n := n) gd.pos mt
+  have ho : ∀ l < 4, SgTop.Fine t3 gd.pos l (Reopen.layers gd.pos x.w0 x.w1 x.w2 x.a0 x.a1 x.a2 ds o l) := fun l hl => by
+    interval_cases l
+    · exact h0.fine ds
+    · exact h1.fine x.w0.word
+    · exact h2.fine x.w1.word
+    · exact topFine
+  refine topRun_cold_done (PSteps.refl t) (by decide) fun c' _ hc'c hc'b _ =>
+    ⟨span.regs.trans rt (fun _ x => x) (fun _ x => x),
+     fun a ha => (mem a ha).trans (Lookup.finalFrame span.mem a ha),
+     cost_mono (cost_add span.price (cost_add pay (show Cost c' 0 0 by simp only [Cost, hc'b]; omega))) (by omega) (by omega),
+     pt, f, Reopen.layers gd.pos x.w0 x.w1 x.w2 x.a0 x.a1 x.a2 ds o, fine, ho, hf, layers, rfl⟩
+
+private theorem coreRun_top {trS trK : Nat → Nat} {bgS bgK : Nat}
+    (hT : TR.HtTreeUSpecHyb trS trK) (hBG : Offer.BgsSpecTop bgS bgK)
+    (img : Lookup.ImageAt) (route : Lookup.RouteImage)
+    {s : MachineState} {seed : BitVec 128} {gd : GoodDigest} {t3 : Scheme.Top}
+    {F n : Nat} {cache : PrefixCache} {r : MRVal}
+    (fr : Fr F) (hFlo : VM_HI + 304 ≤ F) (lo : 0xfcfb00 + 304 ≤ F)
+    (h : Lookup.Linked s seed t3 gd F n 3 cache (sibling gd.pos 3 t3.pair))
+    (inp : Lookup.Inputs s gd.pos t3 F) :
+    TopRun s (Lookup.core seed t3 gd r cache) (trS 0 + trS 1 + trS 2 + bgS + 3_095_592)
+      (fun t o c => Lookup.Result s t F n t3 gd r o c
+        (trK 0 + trK 1 + trK 2 + bgK + 3_280_230) (Lookup.walkBlocks + Lookup.afterBlocks)) := by
+  unfold Lookup.core
+  refine ((walkRun_top hT img route fr hFlo lo h).bind_flat (m₂ := bgS + 157_362) ?_).conseq (nat_core_sum (by decide)) (fun _ _ _ h _ => h)
+  rintro u o c ⟨span, out⟩ _
+  rcases o with c' | x
+  · refine topRun_cold_done (PSteps.refl u) (Nat.zero_le _) fun c'' _ hc'c hc'b _ =>
+      ⟨span.regs, Lookup.finalFrame span.mem,
+       cost_mono (cost_add span.price (show Cost c'' 0 0 by simp only [Cost, hc'b]; omega))
+         (Nat.le_trans (Nat.add_zero _).le (Nat.add_le_add (Nat.le_add_right _ _) (by decide))) (by omega), out⟩
+  refine (afterRun_top hBG img (r := r) (x := x) fr (by omega) lo out (inp.keep fr lo h.stage.bound span.mem)).conseq le_rfl ?_
+  rintro t o d ⟨rt, mt, price, br⟩ _
+  exact ⟨span.regs.trans rt (fun _ x => x) (fun _ x => x),
+    fun a ha => (mt a ha).trans (Lookup.finalFrame span.mem a ha),
+    cost_mono (cost_add span.price price) (nat_core_sum (by decide)) le_rfl, br⟩
+
+private theorem frame_restore_cold {s0 s : MachineState} {F n : Nat}
+    (h : Lookup.Frame s0 s F n) (hFlo : VM_HI ≤ F) (hp : s.pc = hsP 243) :
+    ∃ t, ColdSteps s 17 17 t ∧ Ret s0 t callerClob (Lookup.callerR s0 n) ∧
+      t.getReg .x10 = s.getReg .x10 ∧ ∀ a, t.getMem a = s.getMem a := by
+  obtain ⟨t, z, pc, flag, rg, mem⟩ := exitSpec_cold s0 s F h.fr hFlo hp h.initial h.sp h.saved h.regs
+  exact ⟨t, z, ⟨pc, rg, fun a ha => (mem a).trans (h.mem a ha)⟩, flag, mem⟩
+
+private theorem frame_reject_cold {s0 s : MachineState} {F n : Nat} {cache : PrefixCache}
+    (h : Lookup.Frame s0 s F n) (hFlo : VM_HI ≤ F) (bad : Lookup.Rejected s n cache) :
+    ∃ t, ColdSteps s 17 17 t ∧ Ret s0 t callerClob (Lookup.callerR s0 n) ∧
+      t.getReg .x10 = 0#64 ∧ PrefixAt t (n+1) cache := by
+  obtain ⟨t, z, ret, flag, mem⟩ := frame_restore_cold h hFlo bad.1
+  exact ⟨t, z, ret, flag.trans bad.2.1, Commit.frame (rs := []) bad.2.2 (fun a _ => mem a) (by simp)⟩
+
+private theorem frame_pack_top {s0 s : MachineState} {seed : BitVec 128} {t3 : Scheme.Top} {gd : GoodDigest}
+    {r : MRVal} {F n : Nat} {f : FtsOut} {o : Nat → LayerOut}
+    (h : Lookup.Frame s0 s F n) (hFlo : VM_HI + 80 ≤ F)
     (ret : Return.ImageAt) (env : Env s0 seed t3 gd)
     (r0 : s0.getMem ADDR_R97 = r.extractLsb' 0 64)
     (r1 : s0.getMem (ADDR_R97 + 8#64) = (r.extractLsb' 64 SALT_HI).setWidth 64)
@@ -3575,109 +4965,144 @@ theorem Frame.pack {f : FtsOut} {o : Nat → LayerOut} (h : Frame s0 s F n)
     (hp : s.pc = hsP 242) (hf : SgTop.FtsFine gd.pos.uLog f)
     (ho : ∀ l < 4, SgTop.Fine t3 gd.pos l (o l)) (fm : FtsInMem s gd f)
     (lm : ∀ l < 4, LayerInMem s gd.pos l (o l)) :
-    ∃ t k j, k ≤ 80021 ∧ j ≤ 80021 ∧ Steps signImage s k j t ∧
-      Ret s0 t callerClob (callerR s0 n) ∧ t.getReg .x10 = 1#64 ∧
-      readBuffer t 80 S_BYTES = encodeSig (mkSig r gd.pos f o) := by
-  have salt (a : Word) (ha : 0x1060 ≤ a.toNat ∧ a.toNat < 0x1070) := h.mem a
-    (fun v hv => by have := (h.safe v hv).2.1; omega)
-  have up (a : Word) (ha : 0x1090 ≤ a.toNat ∧ a.toNat < 0x10a0) := h.mem a
-    (fun v hv => by have := (h.safe v hv).2.2; omega)
-  obtain ⟨u,k,j,hk,hj,z,pu,flag,rg,m,buf⟩ := Return.success (r := r) ret hp h.fr h.sp (h.env env)
+    TopRun s (pure ()) (PackP.PACK_HYB_CYC + 441) (fun t _ c =>
+      Ret s0 t callerClob (Lookup.callerR s0 n) ∧ t.getReg .x10 = 1#64 ∧
+      Cost c (PackP.PACK_HYB_CYC + 441) 0 ∧
+      readBuffer t 80 S_BYTES = encodeSig (mkSig r gd.pos f o)) := by
+  have salt (a : Word) (ha : 0x1060 ≤ a.toNat ∧ a.toNat < 0x1070) := h.mem a (fun v hv => by have := (h.safe v hv).2.1; omega)
+  have up (a : Word) (ha : 0x1090 ≤ a.toNat ∧ a.toNat < 0x10a0) := h.mem a (fun v hv => by have := (h.safe v hv).2.2; omega)
+  have hrun := return_success_top ret (r := r) hp h.fr hFlo h.sp (h.env env)
     ((salt _ (by decide)).trans r0) ((salt _ (by decide)).trans r1)
-    ⟨(up _ (by decide)).trans carry.1,(up _ (by decide)).trans carry.2⟩ hf ho fm lm
+    ⟨(up _ (by decide)).trans carry.1, (up _ (by decide)).trans carry.2⟩ hf ho fm lm
   have b := h.fr.num
   have bound : F+224 < 2^64 := by omega
-  have sp : (s.getReg .x2).toNat = F := by rw [h.sp,W,bv_ofNat_toNat_of_lt (by omega)]
-  have fr := h.extend (rg.mono (by decide)) m (by simp only [stk,sp]; rng; omega) (by
-    apply m.mono
-    intro a ha
-    unfold callerR at ha
-    simp only [stk,h.initial,W,bv_ofNat_toNat_of_lt bound] at ha
-    simp only [stk,sp]
-    rngat ha
-    omega)
-  obtain ⟨t,y,rt,x,mem⟩ := fr.restore pu
-  refine ⟨t,k+17,j+17,by omega,by omega,z.trans y,rt,x.trans flag,?_⟩
-  rw [← buf]
-  simp only [readBuffer,MachineState.getByte,mem]
+  have sp : (s.getReg .x2).toNat = F := by rw [h.sp]; exact bv_ofNat_toNat_of_lt (by omega)
+  refine (hrun.then_steps_var (M := 17) ?_).conseq (by omega) (fun _ _ _ h _ => h)
+  rintro u _ c ⟨pu, flag, rg, m, hc, buf⟩ _
+  have fr := h.extend (rg.mono (by decide)) m (by simp only [stk, sp]; rng; omega) (by
+    apply m.mono; intro a ha; unfold Lookup.callerR at ha
+    simp only [stk, h.initial, Lookup.W, bv_ofNat_toNat_of_lt bound] at ha
+    simp only [stk, sp]; rngat ha; omega)
+  obtain ⟨t, y, rt, x, mem⟩ := frame_restore_cold fr (by omega) pu
+  refine ⟨17, 17, t, le_rfl, y, fun hk hc' _ hcle => ⟨rt, x.trans flag, ?_, ?_⟩⟩
+  · obtain ⟨hca, hcb⟩ := hc
+    have hcb0 : c.blocks = 0 := Nat.eq_zero_of_le_zero hcb
+    simp only [Cost, ExecCost.add, hcb0, Nat.mul_zero, Nat.add_zero] at hca hcb ⊢
+    exact ⟨by omega, hcb⟩
+  · rw [← buf]; simp only [readBuffer, MachineState.getByte, mem]
 
-theorem prices {j : Nat} (hj : j ≤ 1250) :
-    j + (walkOwn+afterOwn+17) ≤ attemptOwn ∧
-    (∀ d ≤ 80021, j + (walkOwn+afterOwn+d) ≤ attemptOwn+80000) ∧
-    j+17 ≤ attemptOwn := by
-  have bound (x a : Nat) (h : 1250 + x + 21 ≤ a) : j + (x+17) ≤ a ∧
-      (∀ d ≤ 80021, j + (x+d) ≤ a+80000) ∧ j+17 ≤ a := by
-    refine ⟨le_trans ?_ h,?_,le_trans ?_ h⟩
-    · rw [← Nat.add_assoc]
-      exact Nat.add_le_add (Nat.add_le_add_right hj _) (by decide)
-    · intro d hd
-      rw [← Nat.add_assoc]
-      refine le_trans (Nat.add_le_add (Nat.add_le_add_right hj _) hd) ?_
-      exact le_trans (le_of_eq (by rw [Nat.add_assoc (1250+x) 21 80000]))
-        (Nat.add_le_add_right h 80000)
-    · exact Nat.add_le_add (le_trans hj (Nat.le_add_right _ _)) (by decide)
-  exact bound _ _ room.1
+private theorem screenRun_cold (ret : Return.ImageAt) {s : MachineState} {seed : BitVec 128}
+    {t3 : Scheme.Top} {gd : GoodDigest} {n : Nat} {cache : PrefixCache}
+    (hp : s.pc = SG_PC_ht_sign) (env : Env s seed t3 gd) (top : SparseCacheAt s t3)
+    (stack : StackSignSafe s 640) (hi : (s.getReg .x2).toNat ≤ RO_MS) (hn : n ≤ REJ_CAP) (pref : PrefixAt s n cache) :
+    ∃ t F k j, k ≤ 350 ∧ j ≤ 500 ∧ VM_HI + 416 ≤ F ∧ ColdSteps s k j t ∧ Lookup.Frame s t F n ∧
+      PT t F (laySlot gd.pos 0) ∧ SparseCacheAt t t3 ∧ Commit.Stage t n 3 cache ∧
+      if cache.failed gd.pos then t.pc = hsP 243 ∧ t.getReg .x10 = 0#64
+      else t.pc = hsP 28 ∧ t.getReg .x20 = 3#64 := by
+  let F := (s.getReg .x2).toNat - 224
+  have b := stack.1.2
+  have hs := stack.2
+  have eq : (s.getReg .x2).toNat = F+224 := by unfold F; omega
+  have ini : s.getReg .x2 = W (F+224) := by rw [← eq, W, BitVec.ofNat_toNat]; simp
+  have low : 0xfcfb00+304 ≤ F := by omega
+  have hFlo : VM_HI + 416 ≤ F := by omega
+  have fr : Fr F := ⟨by have := stack.1.1.1; omega, by have := stack.1.1.2.1; omega, by omega⟩
+  have a := fr.num
+  obtain ⟨u, z, pu, sp, sv, pt, rg, m⟩ := TR.beforeScreen_cold hp fr.f8 (by omega) (by omega) ini
+    (SgTop.uLog_le gd.pos).2 env.gd.uLog
+  have e := env.frame m (by unfold Free; rng; omega)
+  have pr := Commit.frame pref m (by unfold Commit.Disjoint; rng; omega)
+  obtain ⟨t, k, j, hk, hj, y, r, mt, st, out⟩ := return_enter_cold ret pu e.gd hn pr
+  have mem : MemEqOutside [(F, F+168)] s t := fun v hv => (mt v).trans (m v hv)
+  refine ⟨t, F, _, _, by show 27+k ≤ 350; omega, by show 27+j ≤ 500; omega, hFlo, z.trans y,
+    ⟨fr, low, hn, ini, (r _ (by decide)).trans sp, fun i h => (mt _).trans (sv i h),
+    rg.trans r (by decide) (by decide), ?_⟩, (mt _).trans pt, top.frame ?_, st, out⟩
+  · apply mem.mono; intro w hw; unfold Lookup.callerR at hw; simp only [stk, eq] at hw; rngat hw; omega
+  · rintro w ⟨h1, h2⟩; exact mem w (by rng; omega)
 
-theorem finish {k j : Nat} (hj : j ≤ 1250) (h : Frame s0 s F n)
-    (ret : Return.ImageAt) (env : Env s0 seed t3 gd)
-    (r0 : s0.getMem ADDR_R97 = r.extractLsb' 0 64)
-    (r1 : s0.getMem (ADDR_R97 + 8#64) = (r.extractLsb' 64 SALT_HI).setWidth 64)
-    (carry : W2At s0 ADDR_CARRY (authTopStrip (topSib t3 gd.pos.lf3.val)).1)
-    {out : PrefixCache ⊕ Sig} {c : ExecCost}
-    (post : Result s u F n t3 gd r out c (walkOwn+afterOwn) (walkBlocks+afterBlocks)) :
-    SimRun signImage u (pure out) 80021
-      (fun t o d => Post s0 n t o ((ExecCost.mk k j 0 0).add (c.add d))) := by
-  have frame := h.core post.regs post.mem
-  have br := post.branch
-  rcases out with cache|sig
-  · obtain ⟨t,z,rt,flag,pref⟩ := frame.reject br
-    exact sdone z ⟨rt,flag,pref,cost_mono (cost_pre (cost_add post.cost (cost_st 17 17)))
-      (prices hj).1 room.2.1⟩ (by decide)
-  · obtain ⟨hp,f,o,hf,ho,fm,lm,eq⟩ := br
-    obtain ⟨t,a,b,ha,hb,z,rt,flag,buf⟩ := frame.pack ret env r0 r1 carry hp hf ho fm lm
-    exact sdone z ⟨rt,flag,buf.trans eq.symm,
-      cost_mono (cost_pre (cost_add post.cost (cost_st a b))) ((prices hj).2.1 b hb) room.2.1⟩ ha
+private theorem startRun_cold (route : Lookup.RouteImage) {s0 s : MachineState} {seed : BitVec 128}
+    {t3 : Scheme.Top} {gd : GoodDigest} {F n : Nat} {cache : PrefixCache}
+    (h : Lookup.Frame s0 s F n) (hFlo : VM_HI ≤ F) (env : Env s0 seed t3 gd)
+    (pt : PT s F (laySlot gd.pos 0)) (top : SparseCacheAt s t3) (st : Commit.Stage s n 3 cache)
+    (hp : s.pc = hsP 28) (tag : s.getReg .x20 = 3#64) :
+    ∃ t k j, k ≤ 702 ∧ j ≤ 708 ∧ ColdSteps s k j t ∧ Lookup.Frame s0 t F n ∧
+      Lookup.Linked t seed t3 gd F n 3 cache (sibling gd.pos 3 t3.pair) ∧ Lookup.Inputs t gd.pos t3 F := by
+  obtain ⟨t, k, j, hk, hj, z, pc, sib, cr, rg, m⟩ := lookup_start_cold route h.fr hFlo hp h.sp tag (h.env env)
+  have b := h.fr.num
+  have low := h.lo
+  have bound : F+224 < 2^64 := by omega
+  have frame := h.extend rg m (by rng; omega) (by
+    apply m.mono; intro a ha; unfold Lookup.callerR at ha
+    simp only [stk, h.initial, Lookup.W, bv_ofNat_toNat_of_lt bound] at ha; rngat ha; omega)
+  refine ⟨t, k, j, hk, hj, z, frame, ⟨pc, frame.env env, st.frame m ?_, sib, cr⟩,
+    pt.frame m (by omega) (by rng; omega), top.frame ?_, sib.rem⟩
+  · unfold Commit.Disjoint; rng; omega
+  · rintro a ⟨h1, h2⟩; exact m a (by rng; omega)
 
-/-- All three code obligations are confined to the jumps and their destinations. -/
-theorem attempt (ret : Return.ImageAt) (img : ImageAt) (route : RouteImage) : SparseHtSignSpec := by
+private theorem nat_rej_step {k x : Nat} (hk : k ≤ 350) :
+    21 * (k + 17) ≤ x + 4_800_000 := by omega
+
+private theorem nat_rej_cyc {k j x : Nat} (hk : k ≤ 350) (hj : j ≤ 500) :
+    20 * (k + 17) + (j + 17) ≤ x + 3_303_000 := by omega
+
+theorem attempt_top {trS trK : Nat → Nat} {bgS bgK : Nat}
+    (hT : TR.HtTreeUSpecHyb trS trK) (hBG : Offer.BgsSpecTop bgS bgK)
+    (ret : Return.ImageAt) (img : Lookup.ImageAt) (route : Lookup.RouteImage) :
+    SgTop.SparseHtSignSpecTopAt
+      (trK 0 + trK 1 + trK 2 + bgK + 3_303_000)
+      (PackP.PACK_HYB_CYC + 100)
+      (trS 0 + trS 1 + trS 2 + bgS + 4_800_000) := by
   intro s seed t3 gd r n cache hp ro ms dg sk top sparse dp stack hi salt0 salt1 upper _ hn pref _
-  let env : Env s seed t3 gd := ⟨ro,ms,dg,sk,top,dp⟩
-  change SimRun signImage s (signAttemptS searchP (againU fullUP) seed t3 r gd cache)
-    (attemptOwn+attemptBlocks+80000) (Post s n)
-  obtain ⟨u,F,k,j,hk,hj,z,h,pt,sp,st,out⟩ := screenRun ret hp env sparse stack hi hn pref
-  rw [attempt_eq]
-  by_cases b : cache.failed gd.pos = true <;> simp only [if_pos,if_neg,b,ite_true,ite_false] at out ⊢
-  · obtain ⟨t,y,rt,flag,pref⟩ := h.reject (cache := cache) ⟨out.1,out.2,st.saved⟩
-    have pay := (prices (j := j) (by omega)).2.2
-    exact sdone (z.trans y) ⟨rt,flag,pref,cost_mono (cost_st _ _) pay (Nat.zero_le _)⟩
-      (le_trans (by show k+17 ≤ 80000; omega) (Nat.le_add_left _ _))
-  · obtain ⟨v,a,d,ha,hd,y,fr,link,inp⟩ := startRun route h env pt sp st out.1 out.2
-    rw [← bind_pure (core seed t3 gd r cache)]
-    refine srun (m := (walkFuel+afterFuel)+80021) (z.trans y)
-      (SimRun.bind_flat (m₂ := 80021) (coreRun img route fr.fr fr.lo link inp) ?_) ?_
-    · rintro w o c post _
-      exact finish (by show j+d ≤ 1250; omega) fr ret env salt0 salt1 upper post
-    · rw [← Nat.add_assoc]
-      exact le_trans (Nat.add_le_add_right (Nat.add_le_add_right (show k+a ≤ 1100 by omega) _) _)
-        room.2.2
+  let env : Env s seed t3 gd := ⟨ro, ms, dg, sk, top, dp⟩
+  obtain ⟨u, F, k, j, hk, hj, hFlo, z, h, pt, sp, st, out⟩ := screenRun_cold ret hp env sparse stack hi hn pref
+  rw [Lookup.attempt_eq]
+  by_cases b : cache.failed gd.pos = true <;> simp only [if_pos, if_neg, b, ite_true, ite_false] at out ⊢
+  · obtain ⟨t, y, rt, flag, pref'⟩ := frame_reject_cold h (by omega) (cache := cache) ⟨out.1, out.2, st.saved⟩
+    refine topRun_cold_done (z.trans y) (nat_rej_step hk) fun c _ hcc hcb _ => ⟨rt, flag, pref', ?_⟩
+    simp only [Cost, hcb, Nat.mul_zero, Nat.zero_add, Nat.add_zero]
+    exact ⟨Nat.le_trans hcc (nat_rej_cyc (x := trK 0 + trK 1 + trK 2 + bgK) hk hj), Nat.zero_le _⟩
+  · obtain ⟨v, a, d, ha, hd, y, fr, link, inp⟩ := startRun_cold route h (by omega) env pt sp st out.1 out.2
+    have hcore := TopRun.steps_then (z.trans y)
+      (coreRun_top hT hBG img route (r := r) fr.fr (by omega) fr.lo link inp)
+    rw [← bind_pure (Lookup.core seed t3 gd r cache)]
+    refine (hcore.bind_flat (m₂ := PackP.PACK_HYB_CYC + 441) ?_).conseq
+      (nat_cold_step3 (Nat.add_le_add hk ha) (by unfold PackP.PACK_HYB_CYC; decide)) (fun _ _ _ h _ => h)
+    rintro w out' c ⟨c0, c1, _, hc0c, hc0b, _, post, _, rfl⟩ _
+    have frame := fr.core post.regs post.mem
+    have cpre : Cost (c0.add c1) (trK 0 + trK 1 + trK 2 + bgK + 3_302_478) attemptBlocks :=
+      cost_mono (cost_add_cold post.cost hc0c hc0b (nat_cold_cyc2 (Nat.add_le_add hk ha) (Nat.add_le_add hj hd) (by decide))) le_rfl Lookup.room.2.1
+    have br := post.branch
+    rcases out' with cache' | sig
+    · obtain ⟨t, zr, rt, flag, pref'⟩ := frame_reject_cold frame (by omega) br
+      refine topRun_cold_done zr (by unfold PackP.PACK_HYB_CYC; decide) fun c' _ hc'c hc'b _ =>
+        ⟨rt, flag, pref', cost_mono (cost_add cpre (show Cost c' 357 0 by simp only [Cost, hc'b]; omega)) (nat_add_le (by decide)) le_rfl⟩
+    · obtain ⟨hpw, f, o, hf, ho, fm, lm, eq⟩ := br
+      have hpack := (frame_pack_top frame (by omega) ret env salt0 salt1 upper hpw hf ho fm lm).map (fun _ => (Sum.inr sig : PrefixCache ⊕ Sig))
+      rw [map_pure] at hpack
+      refine hpack.conseq le_rfl ?_
+      rintro t _ c' ⟨_, ⟨rt, flag, hc', buf⟩, rfl⟩ _
+      exact ⟨rt, flag, buf.trans eq.symm, cost_mono (cost_add cpre hc') (nat_pack_le (by decide)) le_rfl⟩
 
-end ShrincsGolfCandidate.S2769.Machine.Retry.Lookup
+end TopAttempt
+
+end ShrincsGolfCandidate.S2769.Machine.Retry.Hyb
 
 namespace ShrincsGolfCandidate.S2769.Machine
 
-/-- The sparse attempt from entry through restoration, conditional on the
-screening, lookup and pack jumps and the two new code blocks. -/
-theorem htSign_spec_of (ret : Retry.Return.ImageAt) (img : Retry.Lookup.ImageAt)
-    (route : Retry.Lookup.RouteImage) : SparseHtSignSpec :=
-  Retry.Lookup.attempt ret img route
-
-open ShrincsGolfCandidate.S2795.Machine.Base
-
+open ShrincsGolfCandidate.S2795.Machine.Base in
 set_option maxRecDepth 16000 in
-/-- The signer screens failed prefixes at word 27, dispatches through the
-lookup helper at word 87 and reaches the packer only on success at word 242. -/
-theorem htSign_spec : SparseHtSignSpec :=
-  htSign_spec_of
+/-- Hybrid `TopRun` sparse signing attempt (`SparseHtSignSpecTopAt`) for `C6-Gold-v2`,
+    combining native/hybrid `htTreeU`, `bgs_sign`, `htLeaf_active`, `open3`, and `pack_sig`
+    with cold retry/lookup/commit/reopen glue. -/
+theorem htSign_top
+    {trS trK : Nat → Nat} {bgS bgK : Nat}
+    (hT : HtS.TR.HtTreeUSpecHyb trS trK)
+    (hBG : HtS.Offer.BgsSpecTop bgS bgK) :
+    SgTop.SparseHtSignSpecTopAt
+      (trK 0 + trK 1 + trK 2 + bgK + 3_303_000)
+      (PackP.PACK_HYB_CYC + 100)
+      (trS 0 + trS 1 + trS 2 + bgS + 4_800_000) :=
+  Retry.Hyb.attempt_top hT hBG
     ⟨CodeAt.sub codeAt_SG_ht_sign 27 1 (by decide),
      CodeAt.sub codeAt_SG_ht_sign 242 1 (by decide), codeAt_SG_pack_tail⟩
     codeAt_SG_lookup (CodeAt.sub codeAt_SG_ht_sign 80 8 (by decide))

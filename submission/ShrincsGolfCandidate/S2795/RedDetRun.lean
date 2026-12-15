@@ -1,5 +1,4 @@
-import ShrincsGolfCandidate.S2795.RedDetCall
-
+import ShrincsGolfCandidate.S2795.RedDetDef
 /-!
 # The real run is dominated by the detached run (`RedDetRun.lean`)
 

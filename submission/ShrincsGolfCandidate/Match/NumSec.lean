@@ -1,10 +1,8 @@
+import Mathlib.Data.Nat.Factorial.Basic
 import ShrincsGolfCandidate.Match.NumSheet
 import ShrincsGolfCandidate.Match.CodeWSheet
 import ShrincsGolfCandidate.Match.CodeWSheetP
 import ShrincsGolfCandidate.Match.CodeWSheetSplit
-import ShrincsGolfCandidate.S2795.FireNum
-import ShrincsGolfCandidate.S2795.CrossCount
-import ShrincsGolfCandidate.S2795.HalfBound
 import Mathlib.Analysis.SpecialFunctions.Exp
 /-! Security sum of 2,760 (`Next60Num`): weighted middle code, so the coverage tables are those of `CodeW.Sheet` (`CodeW.tableFacts`) and the firewall
 gap is `Gt` (`CodeW.Fire.tabN`, `CodeWFireTab.lean`, branch `match`). With the tables of 2,762 (`S2795.Sheet`, `Fire.gB`) the bill is 1.0247 > `SN`. -/
@@ -95,7 +93,10 @@ def fire : ℚ := 346 / 10^6 / 2^127
 def fireK (k : Nat) : ℚ := (List.range 128).foldl (fun s i => s + wF k (i+1) * gB k (i+1)) 0
 /-- `FireLoad.fire_num` -/
 theorem fire_num : acc * ((s3 fun k => sh 2 k * fireK k) + last 2) ≤ fire := by decide +kernel
-def xB (k q : Nat) : ℚ := gB k q * (2 * Cross.cT q) + Fire.f4b q * ((q : ℚ)/512)^2
+private def cT (q : Nat) : ℚ := (q * (q + 8 * ((q + 24) / 7)) ^ 4 : Nat) / 2 ^ 45
+private def f4b (q : Nat) : ℚ := 12 * 635376 * (q.descFactorial 32 / 512 ^ 32 + 32 * 56 * q.descFactorial 33 / 512 ^ 33 +
+  496 * 56 ^ 2 * q.descFactorial 34 / 512 ^ 34 + 4960 * 56 ^ 3 * q.descFactorial 35 / 512 ^ 35)
+def xB (k q : Nat) : ℚ := gB k q * (2 * cT q) + f4b q * ((q : ℚ)/512)^2
 def xK (k : Nat) : ℚ := (List.range 128).foldl (fun s i => s + wF k (i+1) * xB k (i+1)) 0
 def xM : ℚ := XN/2^176
 /-- `CrossFact.x_num` -/

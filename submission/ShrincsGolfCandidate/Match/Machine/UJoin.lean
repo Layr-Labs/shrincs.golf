@@ -157,4 +157,184 @@ theorem mvClean (hT : TabOK T) {s : MachineState} (f : Flg T s) (hpc : s.pc = ad
   exact ⟨s3, ⟨⟨11, by decide, (q1.run.trans q2).trans q3⟩, p3, R,
     fun a _ => (m3 a).trans ((m2 a).trans (m1 a))⟩, e9'⟩
 
+section HybridCold
+
+open HybridSafe SgVm VmSafe
+
+theorem far_run_2_cold (s : MachineState) (hpc : s.pc = ad (SG_PC_ms_search - 80#64) 2) :
+    ∃ t, ColdSteps s 1 1 t ∧ t.pc = usP 9 ∧ (∀ r, t.getReg r = s.getReg r) ∧ ∀ a, t.getMem a = s.getMem a := by
+  have hpc' : s.pc = fP 2 := hpc.trans (by decide)
+  exact ⟨_, symRun_cold_sound f2 (CodeAt.sub codeAt_SG_ms_far 2 1 (by decide)) s hpc'
+      (by simp [Result.obligsSafe, f2.res, Oblig.allSafe]),
+    by simp only [Result.toState_pc, f2.res, E.eval] <;> decide,
+    fun r => SymState.regsPreserved (clob := []) rfl s _ r (by simp),
+    SymState.memEq_of_nil rfl s _⟩
+
+theorem stop_jump_cold (s : MachineState) (hpc : s.pc = ad (SG_PC_ms_search - 80#64) 1) :
+    ∃ t, ColdSteps s 1 1 t ∧ t.pc = ufP ∧ (∀ r, t.getReg r = s.getReg r) ∧ ∀ a, t.getMem a = s.getMem a := by
+  have hpc' : s.pc = fP 1 := hpc.trans (by decide)
+  have hc := CodeAt.sub codeAt_SG_ms_far 1 1 (by decide)
+  rw [stop_word] at hc
+  exact ⟨_, symRun_cold_sound f1 hc s hpc' (by simp [Result.obligsSafe, f1.res, Oblig.allSafe]),
+    by simp only [Result.toState_pc, f1.res, E.eval] <;> decide,
+    fun r => SymState.regsPreserved (clob := []) rfl s _ r (by simp),
+    SymState.memEq_of_nil rfl s _⟩
+
+theorem clean_run_cold (s : MachineState) (hpc : s.pc = usP 9) (state : ub s 144 = 1#64) :
+    ∃ t, t.pc = ad SG_PC_ms_search 83 ∧ ColdSteps s 6 6 t ∧
+    RegsPreserved [.x5, .x6, .x27] s t ∧ ∀ a, t.getMem a = s.getMem a := by
+  have q1 : ColdSteps s 5 5 _ := symRun_cold_sound sD (CodeAt.sub codeAt_SG_u_stop 9 5 (by decide)) s hpc
+    (by simp [Result.obligsSafe, sD.res, Oblig.allSafe])
+  have p1 : (sD.res.toState s).pc = if ub s 144 = 2#64 then usP 15 else usP 14 := by
+    simp only [Result.toState_pc, sD.res, E.eval, CmpOp.eval, beq_iff_eq]
+    change (if ub s 144 = 2#64 then _ else _) = _
+    exact congrArg₂ (ite _) (by decide) (by decide)
+  have r1 : RegsPreserved [.x5, .x6, .x27] s (sD.res.toState s) := SymState.regsPreserved rfl s _
+  have m1 : ∀ a, (sD.res.toState s).getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
+  generalize sD.res.toState s = u at *
+  rw [if_neg (by rw [state]; decide)] at p1
+  refine ⟨_, ?_, q1.trans (symRun_cold_sound sE (CodeAt.sub codeAt_SG_u_stop 14 1 (by decide)) u p1
+      (by simp [Result.obligsSafe, sE.res, Oblig.allSafe])),
+    r1.trans (SymState.regsPreserved (clob := []) rfl u _) (by decide) (by decide),
+    fun a => (SymState.memEq_of_nil rfl u _ a).trans (m1 a)⟩
+  simp only [Result.toState_pc, sE.res, E.eval] <;> decide
+
+theorem fail_run_cold (s : MachineState) (hpc : s.pc = ufP) :
+    ∃ t, t.pc = ad SG_PC_ms_search 346 ∧ t.getReg .x10 = 0#64 ∧ ColdSteps s 2 2 t ∧
+    RegsPreserved [.x10] s t ∧ ∀ a, t.getMem a = s.getMem a :=
+  ⟨_, by simp only [Result.toState_pc, sC.res, E.eval] <;> decide, rfl,
+    symRun_cold_sound sC (CodeAt.sub codeAt_SG_u_stop 7 2 (by decide)) s hpc
+      (by simp [Result.obligsSafe, sC.res, Oblig.allSafe]),
+    SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩
+
+/-- Cold counterpart of `Mv`: only the state word of the block changes. -/
+structure MvCold (p : Nat) (s t : MachineState) : Prop where
+  run : ∃ k ≤ 16, ColdSteps s k k t
+  pc : t.pc = ad SG_PC_ms_search p
+  regs : RegsPreserved mvCl s t
+  mem : MemEqOutside [(UB + 144, UB + 152)] s t
+
+private theorem goS_cold (s : MachineState) (hpc : s.pc = ad SG_PC_ms_search 116)
+    (h0 : safeAccessValid (s.getReg .x2 + 104#64) 8 = true)
+    (h1 : safeAccessValid (s.getMem (s.getReg .x2 + 104#64) + 24#64) 8 = true) :
+    ∃ t, ColdSteps s 4 4 t ∧
+      t.pc = ad (SG_PC_ms_search - 80#64) (if s.getMem (s.getMem (s.getReg .x2 + 104#64) + 24#64) = 0#64 then 11 else 1) ∧
+      RegsPreserved [.x5, .x9] s t ∧
+      t.getReg .x9 = s.getMem (s.getReg .x2 + 104#64) ∧
+      ∀ a, t.getMem a = s.getMem a := by
+  have hc1 : CodeAt signImage (ad SG_PC_ms_search 116) (bS 116 1) :=
+    CodeAt.sub srAtU.search 116 1 (by decide)
+  have q1 := symRun_cold_reloc kGj116 rfl hc1 s hpc (by trivial)
+  set s1 := kGj116.res.st.toState s (kGj116.res.pc.eval s + (ad SG_PC_ms_search 116 - 0x1000#64))
+  have p1 : s1.pc = ad (SG_PC_ms_search - 80#64) 8 := by
+    simp only [s1, SymState.toState_pc, kGj116.res, E.eval]; decide
+  have r1 : RegsPreserved [] s s1 := SymState.regsPreserved rfl s _
+  have m1 : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
+  have e2 : s1.getReg .x2 = s.getReg .x2 := r1 .x2 (by simp)
+  have hc2 : CodeAt signImage (ad (SG_PC_ms_search - 80#64) 8) (Top.bG 4 3) :=
+    (GoAt.atG (Or.inr srAtU) 4 3 (by decide))
+  have q2 := symRun_cold_reloc kGa4 rfl hc2 s1 p1 (by
+    simp only [Result.obligsSafe, kGa4.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval,
+      BitVec.add_zero, e2, m1]
+    exact ⟨h1, h0⟩)
+  set s2 := kGa4.res.st.toState s1 (kGa4.res.pc.eval s1 + (ad (SG_PC_ms_search - 80#64) 8 - 0x1000#64))
+  have p2 : s2.pc = ad (SG_PC_ms_search - 80#64)
+      (if s.getMem (s.getMem (s.getReg .x2 + 104#64) + 24#64) = 0#64 then 11 else 1) := by
+    simp only [s2, SymState.toState_pc, kGa4.res, E.eval, BinOp.eval, CmpOp.eval, bne_iff_ne, e2, m1]
+    by_cases hfl : s.getMem (s.getMem (s.getReg .x2 + 104#64) + 24#64) = 0#64
+    · simp only [hfl, ne_eq, not_true_eq_false, ↓reduceIte]; decide
+    · simp only [hfl, ne_eq, not_false_eq_true, ↓reduceIte]; decide
+  have r2 : RegsPreserved [.x5, .x9] s1 s2 := SymState.regsPreserved rfl s1 _
+  have m2 : ∀ a, s2.getMem a = s1.getMem a := SymState.memEq_of_nil rfl s1 _
+  refine ⟨s2, q1.trans q2, p2, r1.trans r2 (by simp) (fun _ h => h), ?_, fun a => (m2 a).trans (m1 a)⟩
+  simp only [s2, SymState.toState_getReg, kGa4.res, RegFile.get, E.eval, BinOp.eval, e2, m1]
+
+private theorem goP_cold (s : MachineState) (hpc : s.pc = ad SG_PC_ms_search 82)
+    (h0 : safeAccessValid (s.getReg .x2 + 104#64) 8 = true)
+    (h1 : safeAccessValid (s.getMem (s.getReg .x2 + 104#64) + 24#64) 8 = true) :
+    ∃ t, ColdSteps s 4 4 t ∧
+      t.pc = ad (SG_PC_ms_search - 80#64) (if s.getMem (s.getMem (s.getReg .x2 + 104#64) + 24#64) = 0#64 then 15 else 2) ∧
+      RegsPreserved [.x5, .x9] s t ∧
+      t.getReg .x9 = s.getMem (s.getReg .x2 + 104#64) ∧
+      ∀ a, t.getMem a = s.getMem a := by
+  have hc1 : CodeAt signImage (ad SG_PC_ms_search 82) (bS 82 1) :=
+    CodeAt.sub srAtU.search 82 1 (by decide)
+  have q1 := symRun_cold_reloc kGj82 rfl hc1 s hpc (by trivial)
+  set s1 := kGj82.res.st.toState s (kGj82.res.pc.eval s + (ad SG_PC_ms_search 82 - 0x1000#64))
+  have p1 : s1.pc = ad (SG_PC_ms_search - 80#64) 12 := by
+    simp only [s1, SymState.toState_pc, kGj82.res, E.eval]; decide
+  have r1 : RegsPreserved [] s s1 := SymState.regsPreserved rfl s _
+  have m1 : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
+  have e2 : s1.getReg .x2 = s.getReg .x2 := r1 .x2 (by simp)
+  have hc2 : CodeAt signImage (ad (SG_PC_ms_search - 80#64) 12) (Top.bG 8 3) :=
+    (GoAt.atG (Or.inr srAtU) 8 3 (by decide))
+  have q2 := symRun_cold_reloc kGa8 rfl hc2 s1 p1 (by
+    simp only [Result.obligsSafe, kGa8.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval,
+      BitVec.add_zero, e2, m1]
+    exact ⟨h1, h0⟩)
+  set s2 := kGa8.res.st.toState s1 (kGa8.res.pc.eval s1 + (ad (SG_PC_ms_search - 80#64) 12 - 0x1000#64))
+  have p2 : s2.pc = ad (SG_PC_ms_search - 80#64)
+      (if s.getMem (s.getMem (s.getReg .x2 + 104#64) + 24#64) = 0#64 then 15 else 2) := by
+    simp only [s2, SymState.toState_pc, kGa8.res, E.eval, BinOp.eval, CmpOp.eval, bne_iff_ne, e2, m1]
+    by_cases hfl : s.getMem (s.getMem (s.getReg .x2 + 104#64) + 24#64) = 0#64
+    · simp only [hfl, ne_eq, not_true_eq_false, ↓reduceIte]; decide
+    · simp only [hfl, ne_eq, not_false_eq_true, ↓reduceIte]; decide
+  have r2 : RegsPreserved [.x5, .x9] s1 s2 := SymState.regsPreserved rfl s1 _
+  have m2 : ∀ a, s2.getMem a = s1.getMem a := SymState.memEq_of_nil rfl s1 _
+  refine ⟨s2, q1.trans q2, p2, r1.trans r2 (by simp) (fun _ h => h), ?_, fun a => (m2 a).trans (m1 a)⟩
+  simp only [s2, SymState.toState_getReg, kGa8.res, RegFile.get, E.eval, BinOp.eval, e2, m1]
+
+theorem mvStop_cold (hT : TabOK T) {s : MachineState} (f : Flg T s) (hpc : s.pc = ad SG_PC_ms_search 116)
+    (hF_safe : T.F + 144 ≤ VM_LO ∨ VM_HI ≤ T.F) (htb_safe : T.tb + 32 ≤ VM_LO ∨ VM_HI ≤ T.tb) :
+    ∃ t, MvCold 346 s t ∧ t.getReg .x10 = 0#64 ∧ ColdSteps s 7 7 t ∧ ∀ a, t.getMem a = s.getMem a := by
+  have hF := hT.F
+  have ht := hT.tb
+  have hM : MEMORY_BYTES = 2 ^ 24 := rfl
+  obtain ⟨_, o2, _, o4⟩ := f.four hT
+  have e : s.getReg .x2 + 104#64 = BitVec.ofNat 64 (T.F + 104) := by rw [f.env.sp]; exact ad8 _ _
+  have e' : BitVec.ofNat 64 T.tb + 24#64 = BitVec.ofNat 64 (T.tb + 24) := ad8 _ _
+  have hs0 : safeAccessValid (s.getReg .x2 + 104#64) 8 = true := by
+    rw [e]; exact avSafe (by omega) (by omega) (by omega)
+  have hs1 : safeAccessValid (s.getMem (s.getReg .x2 + 104#64) + 24#64) 8 = true := by
+    rw [o2, e']; exact avSafe (by omega) (by omega) (by omega)
+  obtain ⟨s1, q1, p1, r1, e9, m1⟩ := goS_cold s hpc hs0 hs1
+  rw [o2, if_neg o4] at p1
+  obtain ⟨s2, q2, p2, r2, m2⟩ := stop_jump_cold s1 p1
+  obtain ⟨s3, p3, e3, q3, r3, m3⟩ := fail_run_cold s2 p2
+  have R : RegsPreserved mvCl s s3 := fun r hr =>
+    (r3 r fun h => hr (by revert h; cases r <;> decide)).trans
+      ((r2 r).trans (r1 r fun h => hr (by revert h; cases r <;> decide)))
+  have run : ColdSteps s 7 7 s3 := (q1.trans q2).trans q3
+  have mem := fun a => (m3 a).trans ((m2 a).trans (m1 a))
+  exact ⟨s3, ⟨⟨7, by decide, run⟩, p3, R, fun a _ => mem a⟩, e3, run, mem⟩
+
+theorem mvClean_cold (hT : TabOK T) {s : MachineState} (f : Flg T s) (hpc : s.pc = ad SG_PC_ms_search 82)
+    (hF_safe : T.F + 144 ≤ VM_LO ∨ VM_HI ≤ T.F) (htb_safe : T.tb + 32 ≤ VM_LO ∨ VM_HI ≤ T.tb) :
+    ub s 144 = 1#64 → ∃ t, MvCold 83 s t ∧ t.getReg .x9 = BitVec.ofNat 64 T.tb := by
+  intro state
+  have hF := hT.F
+  have ht := hT.tb
+  have hM : MEMORY_BYTES = 2 ^ 24 := rfl
+  obtain ⟨_, o2, _, o4⟩ := f.four hT
+  have e : s.getReg .x2 + 104#64 = BitVec.ofNat 64 (T.F + 104) := by rw [f.env.sp]; exact ad8 _ _
+  have e' : BitVec.ofNat 64 T.tb + 24#64 = BitVec.ofNat 64 (T.tb + 24) := ad8 _ _
+  have hs0 : safeAccessValid (s.getReg .x2 + 104#64) 8 = true := by
+    rw [e]; exact avSafe (by omega) (by omega) (by omega)
+  have hs1 : safeAccessValid (s.getMem (s.getReg .x2 + 104#64) + 24#64) 8 = true := by
+    rw [o2, e']; exact avSafe (by omega) (by omega) (by omega)
+  obtain ⟨s1, q1, p1, r1, e9, m1⟩ := goP_cold s hpc hs0 hs1
+  rw [o2, if_neg o4] at p1
+  rw [o2] at e9
+  obtain ⟨s2, q2, p2, r2, m2⟩ := far_run_2_cold s1 p1
+  have e144 : ub s2 144 = 1#64 := (m2 _).trans ((m1 _).trans state)
+  obtain ⟨s3, p3, q3, r3, m3⟩ := clean_run_cold s2 p2 e144
+  have R : RegsPreserved mvCl s s3 := fun r hr =>
+    (r3 r fun h => hr (by revert h; cases r <;> decide)).trans
+      ((r2 r).trans (r1 r fun h => hr (by revert h; cases r <;> decide)))
+  have e9' := (r3 _ (by decide)).trans ((r2 _).trans e9)
+  exact ⟨s3, ⟨⟨11, by decide, (q1.trans q2).trans q3⟩, p3, R,
+    fun a _ => (m3 a).trans ((m2 a).trans (m1 a))⟩, e9'⟩
+
+end HybridCold
+
 end ShrincsGolfCandidate.S2769.Machine.Sr.UO

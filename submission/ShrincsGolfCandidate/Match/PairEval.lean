@@ -1,3 +1,5 @@
+import Mathlib.Data.ZMod.Basic
+import Mathlib.Tactic.LinearCombination
 import ShrincsGolfCandidate.Match.PairLaw
 
 /-! Kernel evaluation of the exact pair law. All values `zz B b n m / (n! m!)` modulo `P = B ^ K` for `n, m < N`

@@ -1,3 +1,4 @@
+import Mathlib.Tactic.FieldSimp
 import ShrincsGolfCandidate.S2795.PairModel
 
 /-!

@@ -28,9 +28,11 @@ def treeC0 : List (BitVec 32) := CODE_ht_tree.take 32
 def treeC1 : List (BitVec 32) := [
   0x013b1e63#32, 0x000012b7#32, 0x36028293#32, 0x0002b503#32, 0x0082b583#32, 0x0102b603#32, 0x0300006f#32, 0x00000693#32, 0x014b1463#32, 0x070ab683#32,
   0x00040513#32, 0x00048593#32, 0x000b0613#32, 0x018ab703#32, 0x020ab783#32, 0xfff78793#32, 0x000b8813#32]
-/-- Word 51 skips the entire table generator fragment at words 52 through 66. -/
-def treeC2 : List (BitVec 32) := (CODE_ht_tree.drop 51).take 5
-def treeC3 : List (BitVec 32) := (CODE_ht_tree.drop 57).take 16
+def treeC2 : List (BitVec 32) := [
+  0x0400006f#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32]
+def treeC3 : List (BitVec 32) := [
+  0x000ab283#32, 0x40b282b3#32, 0x00100313#32, 0x00531333#32, 0x00a302b3#32, 0x00529293#32, 0x005902b3#32, 0x00d2b023#32, 0x00e2b423#32, 0x00f2b823#32,
+  0x001b0b13#32, 0x008ab283#32, 0xf25b6ee3#32, 0x06013503#32, 0x00090593#32, 0x00048613#32]
 def treeC4 : List (BitVec 32) := [
   0x00013083#32, 0x00813403#32, 0x01013483#32, 0x01813903#32, 0x02013983#32, 0x02813a03#32, 0x03013a83#32, 0x03813b03#32, 0x04013b83#32, 0x04813c03#32,
   0x05013c83#32, 0x07010113#32, 0x00008067#32]
@@ -69,6 +71,7 @@ structure TreeLayout (image : Image) (E : TreeEnt) (fullChain : BitVec 64) : Pro
   fold : FoldRuns image E
   hout_nodem : CodeAt image E.hout_nodem CODE_hout_nodem
   field : FieldAt image E.field
+  leaf_pos : CodeAt image E.leaf_pos CODE_leaf_pos
   ht_leaf_s0 : CodeAt image (E.ht_leaf + 0x0#64) (CODE_ht_leaf.take 33)
   ht_leaf_c0 : CallAt image (E.ht_leaf + 0x84#64) (E.field + FIELD_poly_at)  -- poly_at
   ht_leaf_s1 : CodeAt image (E.ht_leaf + 0x88#64) (CODE_ht_leaf_s1.take 6)
@@ -83,8 +86,9 @@ structure TreeLayout (image : Image) (E : TreeEnt) (fullChain : BitVec 64) : Pro
   ht_tree_c0 : CallAt image (E.ht_tree + 0x80#64) (E.field + FIELD_coefs)
   ht_tree_s1 : CodeAt image (E.ht_tree + 0x84#64) treeC1
   ht_tree_c1 : CallAt image (E.ht_tree + 0xc8#64) E.ht_leaf
-  ht_tree_s2 : CodeAt image (E.ht_tree + 0xcc#64) (treeC2.take 1)
-  ht_tree_s3 : CodeAt image (E.ht_tree + 0x10c#64) (treeC3.drop 10)
+  ht_tree_s2 : CodeAt image (E.ht_tree + 0xcc#64) treeC2
+  ht_tree_c2 : CallAt image (E.ht_tree + 0xe0#64) E.leaf_pos
+  ht_tree_s3 : CodeAt image (E.ht_tree + 0xe4#64) treeC3
   ht_tree_c3 : CallAt image (E.ht_tree + 0x124#64) E.ms_search
   ht_tree_s4 : CodeAt image (E.ht_tree + 0x128#64) treeC4
 

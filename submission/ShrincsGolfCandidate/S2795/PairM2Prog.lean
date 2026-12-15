@@ -1,3 +1,4 @@
+import Mathlib.Tactic.IntervalCases
 import ShrincsGolfCandidate.S2795.PairM2Step
 import ShrincsGolfCandidate.S2795.PairD0Sound
 import ShrincsGolfCandidate.S2795.PairProgB

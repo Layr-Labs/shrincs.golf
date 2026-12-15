@@ -1,7 +1,7 @@
+import Mathlib.Data.List.GetD
+import ShrincsGolfCandidate.S2795.RedDisc
 import ShrincsGolfCandidate.S2795.RedBillMass
 import ShrincsGolfCandidate.S2795.RedBias
-import ShrincsGolfCandidate.S2795.RedDiscUse
-
 /-!
 # Hidden secrets given everything the forger has seen (`RedBillLaw.lean`)
 

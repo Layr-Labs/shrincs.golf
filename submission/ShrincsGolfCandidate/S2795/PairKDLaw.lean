@@ -1,3 +1,4 @@
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import ShrincsGolfCandidate.S2795.PairLaw3
 import ShrincsGolfCandidate.S2795.PairDef
 

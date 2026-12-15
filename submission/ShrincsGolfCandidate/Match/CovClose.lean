@@ -1,6 +1,5 @@
 import ShrincsGolfCandidate.Match.CodeWCovLoad
 import ShrincsGolfCandidate.Match.NumSec
-import ShrincsGolfCandidate.S2795.Closing
 import ShrincsGolfCandidate.Match.CodeWCovGame
 import ShrincsGolfCandidate.Match.CodeWCovValue
 import ShrincsGolfCandidate.Match.CodeWCovSecond

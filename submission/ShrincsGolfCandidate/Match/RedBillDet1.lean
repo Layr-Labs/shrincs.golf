@@ -2,8 +2,6 @@ import ShrincsGolfCandidate.Match.ProgramDefs
 import ShrincsGolfCandidate.Match.SaltCore
 import ShrincsGolfCandidate.Match.RedBillLaw1
 import ShrincsGolfCandidate.Match.RedPkERep
-import ShrincsGolfCandidate.S2795.RedHtMain
-
 /-! # `BillDet.lean`, part 1 (`RedBillDet1.lean`) -/
 
 namespace ShrincsGolfCandidate.S2769.Red

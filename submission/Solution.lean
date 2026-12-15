@@ -5,7 +5,7 @@ namespace ShrincsGolf.Challenge
 
 open ShrincsGolfCandidate.S2769.Machine
 
-def submission : ShrincsGolf.Submission := submission69
+def submission : ShrincsGolf.Submission := submission69Emu
 
 theorem signature_bytes : submission.sizes.signature = 2755 := rfl
 
@@ -14,10 +14,10 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 31534 := by
-  have hk : (submission.image .keygen).byteSize = 5976 := keygen_byteSize
-  have hs : (submission.image .sign).byteSize = 17645 := sign_byteSize
-  have hv : (submission.image .verify).byteSize = 7913 := verify_byteSize
+    (submission.image .verify).byteSize = 19286 := by
+  have hk : (submission.image .keygen).byteSize = 3092 := KgVm.emu_keygen_byteSize
+  have hs : (submission.image .sign).byteSize = 11156 := SgVm.emu_sign_byteSize
+  have hv : (submission.image .verify).byteSize = 5038 := verify_byteSize
   rw [hk, hs, hv]
 
 theorem certificate : ShrincsGolf.Certificate submission 551000 :=

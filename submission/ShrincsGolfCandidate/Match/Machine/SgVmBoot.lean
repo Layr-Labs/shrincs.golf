@@ -1,3 +1,6 @@
+-- PiHiker. Adapted under Apache-2.0 from Layr-Labs/shrincs.golf
+-- d214ec10b9b2640224ca982d610ecea10110aec0 (#920, @prasincs).
+-- Adjusted the boot proof for the shorter signed image.
 import ShrincsGolfCandidate.Match.Machine.SgBootMemory
 
 namespace ShrincsGolfCandidate.S2769.Machine.SgVm
@@ -12,8 +15,18 @@ set_option maxHeartbeats 2400000
 set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
 
+/-- Six setup and transition steps, the decoder, three steps per cleared word
+and two final steps all fit the existing hybrid allowance. -/
+private theorem sg_boot_cycle_bound (k : Nat) (hk : k ≤ 1320 * (SG_N_UOPS + 1)) :
+    3 + k + 3 + 3 * SG_BLOB_DWORDS + 2 ≤ 6_000_000 := by
+  calc
+    _ ≤ 5_726_312 := by
+      simp only [SG_N_UOPS, SG_BLOB_DWORDS] at hk ⊢
+      omega
+    _ ≤ 6_000_000 := by decide
+
 /-- Full boot unpack theorem: `emuSignImage` starting from `emuSgInit sk msg` reaches
-`SG_PC_VM_FETCH` in at most `5,000,000` steps (with `cycles = steps`) satisfying
+`SG_PC_VM_FETCH` in at most `6,000,000` steps (with `cycles = steps`) satisfying
 `SgHostMatches h' (natSgInit sk msg)`. -/
 theorem sg_boot_unpack (sk : SecretKey) (msg : Message) :
     ∃ h k, k ≤ 6_000_000 ∧ Steps emuSignImage (emuSgInit sk msg) k k h ∧
@@ -38,14 +51,14 @@ theorem sg_boot_unpack (sk : SecretKey) (msg : Message) :
     simp only [h0, emuSgInit, MachineState.getReg_setReg_ne _ _ _ _ (Ne.symm hr), hwb]
     cases r <;> rfl
   -- Phase 1: `b_sg_boot_init` (`SG_PV 0 .. SG_PV 2` → `SG_PV 92`)
-  -- Header bytes 248..251 store explicit `uopEnd = 0x00fd8780` (= `SG_VM_UOPS + 8 * 4336`).
+  -- Header bytes 0..3 store explicit `uopEnd = 0x00fd8780` (= `SG_VM_UOPS + 8 * 4336`).
   have hobl0 : b_sg_boot_init.res.obligs h0 := by
     simp only [Result.obligs, b_sg_boot_init.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h0_sp]
     decide
-  have htab : h0.getMem (BitVec.ofNat 64 SG_VM_DATA_BASE + 248#64) = 0x29fbb60000fd8780#64 := by
+  have htab : h0.getMem (BitVec.ofNat 64 SG_VM_DATA_BASE) = 0x0400000000fd8780#64 := by
     change (((initialMachine.writeBytesAsWords (BitVec.ofNat 64 (dataBase emuSignImage)) emuSignImage.data).writeBytesAsWords
       (BitVec.ofNat 64 0) (bytes sk)).writeBytesAsWords (BitVec.ofNat 64 48) (bytes msg)).getMem
-      (BitVec.ofNat 64 (SG_VM_DATA_BASE + 248)) = _
+      (BitVec.ofNat 64 SG_VM_DATA_BASE) = _
     rw [emuSign_dataBase]
     rw [writeBytesAsWords_mem_only 4 _ (BitVec.ofNat 64 48) (bytes msg) _ (by simp [bytes]) (fun i hi => by
       intro heq; have hto := congrArg BitVec.toNat heq
@@ -53,24 +66,24 @@ theorem sg_boot_unpack (sk : SecretKey) (msg : Message) :
     rw [writeBytesAsWords_mem_only 4 _ (BitVec.ofNat 64 0) (bytes sk) _ (by simp [bytes]) (fun i hi => by
       intro heq; have hto := congrArg BitVec.toNat heq
       simp only [BitVec.toNat_add, BitVec.toNat_ofNat, SG_VM_DATA_BASE] at hto; omega)]
-    -- Only the first 32 doublewords can affect the word at offset 248.
+    -- The first word contains the 32-bit endpoint followed by four tag counts.
     change (initialMachine.writeBytesAsWords (BitVec.ofNat 64 SG_VM_DATA_BASE) vmSgData).getMem
-      (BitVec.ofNat 64 (SG_VM_DATA_BASE + 248)) = _
-    have hs := (List.take_append_drop SG_BLOB_PAD vmSgData).symm
-    rw [hs, writeBytesAsWords_append_mul8 SG_BLOB_DWORDS initialMachine (BitVec.ofNat 64 SG_VM_DATA_BASE)
-        (vmSgData.take SG_BLOB_PAD) (vmSgData.drop SG_BLOB_PAD) (by simp [vmSgData_len, SG_BLOB_PAD, SG_BLOB_DWORDS])]
-    have hb : BitVec.ofNat 64 SG_VM_DATA_BASE + BitVec.ofNat 64 (8 * SG_BLOB_DWORDS) = 0xfffd60#64 := by decide
-    rw [hb, show SG_BLOB_PAD = 4048 from rfl, vmSgData_tail]
+      (BitVec.ofNat 64 SG_VM_DATA_BASE) = _
+    rw [sg_write_image_split]
     rw [writeBytesAsWords_sgData_mem_only _ _ (fun i hi => by
       intro heq; have hto := congrArg BitVec.toNat heq
       simp only [BitVec.toNat_add, BitVec.toNat_ofNat, SG_VM_DATA_BASE] at hto; omega)]
-    have hp := (List.take_append_drop 256 (vmSgData.take 4048)).symm
-    rw [hp, writeBytesAsWords_append_mul8 32 initialMachine (BitVec.ofNat 64 SG_VM_DATA_BASE)
-        ((vmSgData.take 4048).take 256) ((vmSgData.take 4048).drop 256) (by simp [vmSgData_len])]
-    rw [writeBytesAsWords_mem_only 474 _ _ ((vmSgData.take 4048).drop 256) _ (by simp [vmSgData_len])
+    have hp := (List.take_append_drop 8 (vmSgData.take SG_BLOB_PAD)).symm
+    rw [hp, writeBytesAsWords_append_mul8 1 initialMachine (BitVec.ofNat 64 SG_VM_DATA_BASE)
+        ((vmSgData.take SG_BLOB_PAD).take 8) ((vmSgData.take SG_BLOB_PAD).drop 8)
+        (by simp [vmSgData_len, SG_BLOB_PAD, SG_BLOB_DWORDS])]
+    rw [writeBytesAsWords_mem_only 487 _ _ ((vmSgData.take SG_BLOB_PAD).drop 8) _
+      (by simp [vmSgData_len, SG_BLOB_PAD, SG_BLOB_DWORDS])
       (fun i hi => by
-        intro heq; have hto := congrArg BitVec.toNat heq
-        simp only [BitVec.toNat_add, BitVec.toNat_ofNat, SG_VM_DATA_BASE] at hto; omega)]
+        intro heq
+        have hto := congrArg BitVec.toNat heq
+        simp only [BitVec.toNat_add, BitVec.toNat_ofNat, SG_VM_DATA_BASE] at hto
+        omega)]
     decide +kernel
   have st_init := sgVmBlk b_sg_boot_init (by decide) h0 h0_pc hobl0
   set h1 := b_sg_boot_init.res.toState h0
@@ -110,12 +123,12 @@ theorem sg_boot_unpack (sk : SecretKey) (msg : Message) :
   have h3_mem : ∀ a, h3.getMem a = if a = 0xfd90c0#64 then 0xfffd60#64 else h2.getMem a := by
     intro a
     simp only [h3, Result.toState_getMem, b_sg_boot_done.res, memEval, Addr.eval, E.eval, BinOp.eval, h2_end]
-  -- Phase 4: `sg_step_zero_blob` (`SG_PV 96 .. SG_PV 99`, `506` iters → `SG_PV 99`)
+  -- Phase 4: `sg_step_zero_blob` (`SG_PV 96 .. SG_PV 99`, `488` iters → `SG_PV 99`)
   have h3_sp : h3.getReg .x2 = BitVec.ofNat 64 (SG_VM_DATA_BASE + 8 * 0) := by
     change h2.getReg .x2 = _; simpa using h2_inv.sp
   obtain ⟨h4, st_zb, h4_pc, h4_reg, h4_mem⟩ :=
     sg_step_zero_blob SG_BLOB_DWORDS 0 (by decide) rfl rfl h3_sp h2_end
-  -- Phase 5: `b_sg_boot_fin` (`SG_PV 99 .. SG_PV 101` → `SG_PV 96 = SG_PC_VM_FETCH`)
+  -- Phase 5: `b_sg_boot_fin` (`SG_PV 99 .. SG_PV 101` → `SG_PV 101 = SG_PC_VM_FETCH`)
   have st_fin := sgVmBlk b_sg_boot_fin (by decide) h4 h4_pc trivial
   set h5 := b_sg_boot_fin.res.toState h4
   have h5_mem : ∀ a, h5.getMem a = h4.getMem a := fun _ => rfl
@@ -138,7 +151,7 @@ theorem sg_boot_unpack (sk : SecretKey) (msg : Message) :
     by_cases hr2 : r = .x2
     · subst hr2; rw [if_pos rfl, dataBase_sign]; exact MachineState.getReg_setReg_eq (by decide)
     · rw [if_neg hr2, MachineState.getReg_setReg_ne _ _ _ _ (Ne.symm hr2), hwb, hwb, hwb]; cases r <;> rfl
-  refine ⟨h5, 3 + klp + 3 + 3 * SG_BLOB_DWORDS + 2, by simp only [SG_N_UOPS, SG_BLOB_DWORDS] at hklp ⊢; omega,
+  refine ⟨h5, 3 + klp + 3 + 3 * SG_BLOB_DWORDS + 2, sg_boot_cycle_bound klp hklp,
     Steps.of_eq ((((st_init.trans st_lp).trans st_done).trans st_zb).trans st_fin)
       (by dsimp only [b_sg_boot_init.res, b_sg_boot_done.res, b_sg_boot_fin.res])
       (by dsimp only [b_sg_boot_init.res, b_sg_boot_done.res, b_sg_boot_fin.res]),

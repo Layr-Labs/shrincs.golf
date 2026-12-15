@@ -1,3 +1,6 @@
+-- PiHiker. Incorporates @yukonautominer's 5,301-byte verifier and
+-- the 661-byte signer data suffix from Layr-Labs/shrincs.golf #923
+-- (df80167fec8f8269b748f4214737ff42aa03bbb7, Apache-2.0).
 import ShrincsGolfCandidate.Match.Machine.SignAttemptRun
 import ShrincsGolfCandidate.Match.Machine.SparseTree
 
@@ -341,7 +344,7 @@ theorem sign_init (sk : SecretKey) (msg : Message) : let s := initialState submi
     ((SgGen.LebAt.of_writeBytesAsWords initialMachine).writeBytesAsWords_below _ _
       (by rw [RodInit.len_bytes]; decide)).writeBytesAsWords_below _ _
       (by rw [RodInit.len_bytes]; decide) |>.setReg _ _,
-    fun a h h' => (hi_eq a h).trans (RodInit.data_zero 0xfffd60 663 _ _ SgGen.data_length (by decide) h')⟩
+    fun a h h' => (hi_eq a h).trans (RodInit.data_zero 0xfffd60 661 _ _ SgGen.data_length (by decide) h')⟩
 
 shrincs_block tbootJump := symRun {} (mC 0 1) (mP 0) 10
 shrincs_block tbootExit := symRun {} ((CODE_SG_mt_boot.drop 172).take 3) (SG_PC_sg_mt_boot + 688#64) 10

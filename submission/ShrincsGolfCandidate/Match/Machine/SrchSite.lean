@@ -67,9 +67,9 @@ theorem codeAt_natFar1 : CodeAt emuSignImage (NAT_PC_ms_far + 4#64) [natFar1] :=
   rw [show (NAT_CODE_ms_far.drop 1).take 1 = [natFar1] by decide] at c
   exact mv (by decide) c
 
-/-- Unit A's stub `C1` (0x3438): `addi x7,x0,7; j hout_node_c1` (our `SignOut.reduceCode` node path). `ms_f` word 74 calls it. -/
-abbrev sgC1 : Word := 0x3438#64
-def c1Code : List (BitVec 32) := [0x00700393#32, 0x94dfe06f#32]
+/-- Unit A's stub `C1` (0x2518): `addi x7,x0,7; j hout_node_c1` (our `SignOut.reduceCode` node path). `ms_f` word 74 calls it. -/
+abbrev sgC1 : Word := 0x2518#64
+def c1Code : List (BitVec 32) := [0x00700393#32, 0x86dff06f#32]
 
 /-- The stub `C1`. -/
 theorem codeAt_c1 : CodeAt emuSignImage sgC1 c1Code := by

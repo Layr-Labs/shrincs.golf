@@ -1,3 +1,5 @@
+-- PiHiker. Repacked the row dispatch in unused native blocks, with a
+-- shared instruction suffix for the hash call and a reversed row test.
 import ShrincsGolfCandidate.Match.Machine.SgMerge
 
 /-! # FTSG: the row pass with the VM register bank kept for rounds 1..14
@@ -43,13 +45,13 @@ theorem rowPassB {s : MachineState} {seed : BitVec 128} {gd : GoodDigest} {tops 
   have sZ := gblkAt codeAt_NAT_stubR0 0 1 dZ rfl (by decide) a rfl trivial
   let b := dZ.res.toState a
   have fb : Fr passC [] s b := (frR (r := dA.res) rfl rfl _).trans (frR rfl rfl _)
-  have pb : b.pc = if r = 0 then 0x3318#64 else 0x32f8#64 := by
+  have pb : b.pc = if r = 0 then 0x2574#64 else 0x2328#64 := by
     ev [b,a,dZ.res,dA.res,x22]; clear * - hr; revert r; decide +kernel
   have sub0 : ∀ rs : List (Nat × Nat), FtsOwn.Sub [] rs := fun _ q h => by simp at h
   by_cases zero : r = 0
   · subst r
     rw [if_pos rfl] at pb
-    have sw := gblkAt codeAt_NAT_stubR0 9 5 dZero rfl (by decide) b pb (by
+    have sw := gblkAt codeAt_NAT_rowZero 0 5 dZero rfl (by decide) b pb (by
       ev [dZero.res,b,a,dZ.res,dA.res,x9]; decide)
     let w := dZero.res.toState b
     have wm : ∀ x : Word, (x.toNat < 0xfd9030 ∨ 0xfd9038 ≤ x.toNat) → (x.toNat < 0xfd90d0 ∨ 0xfd90d8 ≤ x.toNat) →
@@ -76,12 +78,12 @@ theorem rowPassB {s : MachineState} {seed : BitVec 128} {gd : GoodDigest} {tops 
   have sF := gblkAt codeAt_NAT_stubR0 1 2 dF rfl (by decide) b pb trivial
   let c := dF.res.toState b
   have fc : Fr passC [] s c := fb.trans (frR rfl rfl _)
-  have pc' : c.pc = if r = 14 then 0x332c#64 else 0x3300#64 := by
+  have pc' : c.pc = if r = 14 then 0x1eac#64 else 0x2330#64 := by
     ev [c,b,a,dF.res,dZ.res,dA.res,x22]; clear * - hr; revert r; decide +kernel
   by_cases last : r = 14
   · subst r
     rw [if_pos rfl] at pc'
-    have sS := gblkAt codeAt_NAT_stubR0 14 3 dSeed rfl (by decide) c pc' (by ev [dSeed.res] <;> decide)
+    have sS := gblkAt codeAt_NAT_rowSeed 0 3 dSeed rfl (by decide) c pc' (by ev [dSeed.res] <;> decide)
     let w := dSeed.res.toState c
     have fw : Fr passC [] s w := fc.trans (frR rfl rfl _)
     have w10 : w.getReg .x10 = W gd.pos.nat := by
@@ -93,7 +95,7 @@ theorem rowPassB {s : MachineState} {seed : BitVec 128} {gd : GoodDigest} {tops 
       (Run.steps (((sA.trans sZ).trans sF).trans sS) le_rfl (K := 6500000+1) (Run.bind run (K' := 1) (B' := 0) ?_))
       (by unfold rowK SG_D; simp) (by simp [rowB]) (fun _ _ h => h)
     rintro z seeds ⟨pz,sz,fz⟩
-    have st := gblkAt codeAt_NAT_stubR0 17 1 dRet rfl (by decide) z pz trivial
+    have st := gblkAt codeAt_NAT_rowSeed 3 1 dRet rfl (by decide) z pz trivial
     refine Run.steps st le_rfl (K := 0) (Run.ret ⟨⟨rfl,?_,fun h => by omega,fun _ => sz,rfl,fun _ h => by omega⟩,fun _ x hx => ?_⟩)
     refine ⟨fun x hx => ?_,fun x hx => ?_⟩
     · have nx : x ∉ SeedD.allChanges := fun h => hx (by
@@ -117,7 +119,7 @@ theorem rowPassB {s : MachineState} {seed : BitVec 128} {gd : GoodDigest} {tops 
   have sO := gblkAt codeAt_NAT_stubR0 3 2 dO rfl (by decide) c pc' trivial
   let d := dO.res.toState c
   have fd : Fr passC [] s d := fc.trans (frR rfl rfl _)
-  have pd : d.pc = if r = 1 then 0x3308#64 else 0x3310#64 := by
+  have pd : d.pc = if r = 1 then 0x2338#64 else 0x28cc#64 := by
     ev [d,c,b,a,dO.res,dF.res,dZ.res,dA.res,x22]; clear * - hr; revert r; decide +kernel
   have low : 1 ≤ r := by omega
   have mid : r < 14 := by omega
@@ -138,7 +140,7 @@ theorem rowPassB {s : MachineState} {seed : BitVec 128} {gd : GoodDigest} {tops 
       have hs : smGroups gd.pos.U 1 = nOwners gd.pos.U 1 * 2 := by unfold smGroups; simp; omega
       ev [dOne.res,e21,shl_nat]; rw [hs]
     · rw [if_neg one] at pd
-      have s1 := gblkAt codeAt_NAT_stubR0 7 2 dP rfl (by decide) d pd trivial
+      have s1 := gblkAt codeAt_NAT_tailP 0 2 dP rfl (by decide) d pd trivial
       have s2 := cblk28 76 2 dQ rfl (by decide) (dP.res.toState d) rfl trivial
       have e22 : d.getReg .x22 = W r := (fd.1 _ (by decide)).trans x22
       refine ⟨_,4,by decide,s1.trans s2,?_,?_,(frR (r := dP.res) rfl rfl _).trans (frR rfl rfl _)⟩

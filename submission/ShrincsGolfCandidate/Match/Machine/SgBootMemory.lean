@@ -1,3 +1,9 @@
+-- PiHiker. Incorporates @yukonautominer's 5,301-byte verifier and
+-- the 661-byte signer data suffix from Layr-Labs/shrincs.golf #923
+-- (df80167fec8f8269b748f4214737ff42aa03bbb7, Apache-2.0).
+-- PiHiker. Adapted under Apache-2.0 from Layr-Labs/shrincs.golf
+-- d214ec10b9b2640224ca982d610ecea10110aec0 (#920, @prasincs).
+-- Adjusted the boot proof for the shorter signed image.
 import ShrincsGolfCandidate.Match.Machine.SgBootLoop
 
 namespace ShrincsGolfCandidate.S2769.Machine.SgVm
@@ -152,15 +158,15 @@ theorem writeBytesAsWords_mem_only :
 theorem writeBytesAsWords_sgData_mem_only (s : MachineState) (a : Word)
     (hne : ∀ j < 83, a ≠ 0xfffd60#64 + BitVec.ofNat 64 (8 * j)) :
     (s.writeBytesAsWords 0xfffd60#64 sgData).getMem a = s.getMem a := by
-  have hlen : sgData.length = 663 := by decide +kernel
+  have hlen : sgData.length = 661 := by decide +kernel
   have hsplit : sgData = sgData.take 656 ++ sgData.drop 656 := (List.take_append_drop 656 sgData).symm
-  have hdrop_len : (sgData.drop 656).length = 7 := by simp [hlen]
-  obtain ⟨b0, b1, b2, b3, b4, b5, b6, hdrop⟩ :
-      ∃ b0 b1 b2 b3 b4 b5 b6, sgData.drop 656 = [b0, b1, b2, b3, b4, b5, b6] := by
+  have hdrop_len : (sgData.drop 656).length = 5 := by simp [hlen]
+  obtain ⟨b0, b1, b2, b3, b4, hdrop⟩ :
+      ∃ b0 b1 b2 b3 b4, sgData.drop 656 = [b0, b1, b2, b3, b4] := by
     match hd : sgData.drop 656 with
-    | [b0, b1, b2, b3, b4, b5, b6] => exact ⟨b0, b1, b2, b3, b4, b5, b6, rfl⟩
-    | [] | [_] | [_, _] | [_, _, _] | [_, _, _, _] | [_, _, _, _, _] | [_, _, _, _, _, _]
-    | _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ :: _ => simp [hd] at hdrop_len
+    | [b0, b1, b2, b3, b4] => exact ⟨b0, b1, b2, b3, b4, rfl⟩
+    | [] | [_] | [_, _] | [_, _, _] | [_, _, _, _]
+    | _ :: _ :: _ :: _ :: _ :: _ :: _ => simp [hd] at hdrop_len
   rw [hsplit, writeBytesAsWords_append_mul8 82 s 0xfffd60#64 (sgData.take 656) (sgData.drop 656) (by simp [hlen]),
       hdrop, MachineState.writeBytesAsWords]
   simp only [List.take, List.drop, writeBytesAsWords_nil]
@@ -182,6 +188,20 @@ private theorem writeBytesAsWords_congr_mem (s1 s2 : MachineState) (base : Word)
       · subst hhit; simp [MachineState.setMem, MachineState.getMem]
       · rw [setMem_getMem_ne _ _ hhit, setMem_getMem_ne _ _ hhit, heq]
 
+/-- The signer stores its complete guest data immediately after 488 boot words. -/
+theorem sg_write_image_split (s : MachineState) :
+    s.writeBytesAsWords (BitVec.ofNat 64 SG_VM_DATA_BASE) vmSgData =
+      (s.writeBytesAsWords (BitVec.ofNat 64 SG_VM_DATA_BASE)
+        (vmSgData.take SG_BLOB_PAD)).writeBytesAsWords 0xfffd60#64 sgData := by
+  have ht : vmSgData.drop SG_BLOB_PAD = sgData := vmSgData_tail
+  have hb : BitVec.ofNat 64 SG_VM_DATA_BASE + BitVec.ofNat 64 (8 * SG_BLOB_DWORDS) =
+      0xfffd60#64 := by decide
+  have hw := writeBytesAsWords_append_mul8 SG_BLOB_DWORDS s (BitVec.ofNat 64 SG_VM_DATA_BASE)
+    (vmSgData.take SG_BLOB_PAD) (vmSgData.drop SG_BLOB_PAD)
+    (by simp [vmSgData_len, SG_BLOB_PAD, SG_BLOB_DWORDS])
+  rw [List.take_append_drop, hb, ht] at hw
+  exact hw
+
 theorem getMem_emuSgInit_vs_natSgInit (sk : SecretKey) (msg : Message) (a : Word)
     (hnotblob : ∀ j < SG_BLOB_DWORDS, a ≠ BitVec.ofNat 64 (SG_VM_DATA_BASE + 8 * j)) :
     (emuSgInit sk msg).getMem a = (natSgInit sk msg).getMem a := by
@@ -192,12 +212,7 @@ theorem getMem_emuSgInit_vs_natSgInit (sk : SecretKey) (msg : Message) (a : Word
   rw [emuSign_dataBase, dataBase_sign]
   change (initialMachine.writeBytesAsWords (BitVec.ofNat 64 SG_VM_DATA_BASE) vmSgData).getMem a =
          (initialMachine.writeBytesAsWords 0xfffd60#64 sgData).getMem a
-  have hsplit : vmSgData = vmSgData.take SG_BLOB_PAD ++ vmSgData.drop SG_BLOB_PAD :=
-    (List.take_append_drop SG_BLOB_PAD vmSgData).symm
-  rw [hsplit, writeBytesAsWords_append_mul8 SG_BLOB_DWORDS initialMachine (BitVec.ofNat 64 SG_VM_DATA_BASE)
-      (vmSgData.take SG_BLOB_PAD) (vmSgData.drop SG_BLOB_PAD) (by simp [vmSgData_len, SG_BLOB_PAD, SG_BLOB_DWORDS])]
-  have hbase_eq : BitVec.ofNat 64 SG_VM_DATA_BASE + BitVec.ofNat 64 (8 * SG_BLOB_DWORDS) = 0xfffd60#64 := by decide
-  rw [hbase_eq, show SG_BLOB_PAD = 4048 from rfl, vmSgData_tail]
+  rw [sg_write_image_split]
   apply writeBytesAsWords_congr_mem
   apply writeBytesAsWords_mem_only SG_BLOB_DWORDS initialMachine (BitVec.ofNat 64 SG_VM_DATA_BASE)
     (vmSgData.take SG_BLOB_PAD) a (by simp [vmSgData_len, SG_BLOB_PAD, SG_BLOB_DWORDS])
@@ -239,17 +254,12 @@ theorem getMem_emuSgInit_vm_zero (sk : SecretKey) (msg : Message) (a : Word)
     intro heq; have hto := congrArg BitVec.toNat heq
     simp only [BitVec.toNat_add, BitVec.toNat_ofNat, VM_LO, VM_HI] at ha hto; omega)]
   change (initialMachine.writeBytesAsWords (BitVec.ofNat 64 SG_VM_DATA_BASE) vmSgData).getMem a = 0#64
-  have hsplit : vmSgData = vmSgData.take SG_BLOB_PAD ++ vmSgData.drop SG_BLOB_PAD :=
-    (List.take_append_drop SG_BLOB_PAD vmSgData).symm
-  rw [hsplit, writeBytesAsWords_append_mul8 SG_BLOB_DWORDS initialMachine (BitVec.ofNat 64 SG_VM_DATA_BASE)
-      (vmSgData.take SG_BLOB_PAD) (vmSgData.drop SG_BLOB_PAD) (by simp [vmSgData_len, SG_BLOB_PAD, SG_BLOB_DWORDS])]
-  have hbase_eq : BitVec.ofNat 64 SG_VM_DATA_BASE + BitVec.ofNat 64 (8 * SG_BLOB_DWORDS) = 0xfffd60#64 := by decide
-  rw [hbase_eq, show SG_BLOB_PAD = 4048 from rfl, vmSgData_tail]
+  rw [sg_write_image_split]
   rw [writeBytesAsWords_sgData_mem_only _ a (fun i hi => by
     intro heq; have hto := congrArg BitVec.toNat heq
     simp only [BitVec.toNat_add, BitVec.toNat_ofNat, VM_LO, VM_HI] at ha hto; omega)]
   rw [writeBytesAsWords_mem_only SG_BLOB_DWORDS initialMachine (BitVec.ofNat 64 SG_VM_DATA_BASE)
-      (vmSgData.take 4048) a (by simp [vmSgData_len, SG_BLOB_DWORDS]) (fun i hi => by
+      (vmSgData.take SG_BLOB_PAD) a (by simp [vmSgData_len, SG_BLOB_PAD, SG_BLOB_DWORDS]) (fun i hi => by
     intro heq; have hto := congrArg BitVec.toNat heq
     simp only [BitVec.toNat_add, BitVec.toNat_ofNat, SG_VM_DATA_BASE, VM_LO, VM_HI, SG_BLOB_DWORDS] at hi ha hto; omega)]
   rfl
@@ -267,17 +277,12 @@ theorem getMem_emuSgInit_pre0 (sk : SecretKey) (msg : Message) :
     intro heq; have hto := congrArg BitVec.toNat heq
     simp only [BitVec.toNat_add, BitVec.toNat_ofNat] at hto; omega)]
   change (initialMachine.writeBytesAsWords (BitVec.ofNat 64 SG_VM_DATA_BASE) vmSgData).getMem 0xfcfff8#64 = 0#64
-  have hsplit : vmSgData = vmSgData.take SG_BLOB_PAD ++ vmSgData.drop SG_BLOB_PAD :=
-    (List.take_append_drop SG_BLOB_PAD vmSgData).symm
-  rw [hsplit, writeBytesAsWords_append_mul8 SG_BLOB_DWORDS initialMachine (BitVec.ofNat 64 SG_VM_DATA_BASE)
-      (vmSgData.take SG_BLOB_PAD) (vmSgData.drop SG_BLOB_PAD) (by simp [vmSgData_len, SG_BLOB_PAD, SG_BLOB_DWORDS])]
-  have hbase_eq : BitVec.ofNat 64 SG_VM_DATA_BASE + BitVec.ofNat 64 (8 * SG_BLOB_DWORDS) = 0xfffd60#64 := by decide
-  rw [hbase_eq, show SG_BLOB_PAD = 4048 from rfl, vmSgData_tail]
+  rw [sg_write_image_split]
   rw [writeBytesAsWords_sgData_mem_only _ 0xfcfff8#64 (fun i hi => by
     intro heq; have hto := congrArg BitVec.toNat heq
     simp only [BitVec.toNat_add, BitVec.toNat_ofNat] at hto; omega)]
   rw [writeBytesAsWords_mem_only SG_BLOB_DWORDS initialMachine (BitVec.ofNat 64 SG_VM_DATA_BASE)
-      (vmSgData.take 4048) 0xfcfff8#64 (by simp [vmSgData_len, SG_BLOB_DWORDS]) (fun i hi => by
+      (vmSgData.take SG_BLOB_PAD) 0xfcfff8#64 (by simp [vmSgData_len, SG_BLOB_PAD, SG_BLOB_DWORDS]) (fun i hi => by
     intro heq; have hto := congrArg BitVec.toNat heq
     simp only [BitVec.toNat_add, BitVec.toNat_ofNat, SG_VM_DATA_BASE, SG_BLOB_DWORDS] at hi hto; omega)]
   rfl

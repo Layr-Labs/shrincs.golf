@@ -1,3 +1,6 @@
+-- PiHiker. Incorporates @yukonautominer's 5,301-byte verifier and
+-- the 661-byte signer data suffix from Layr-Labs/shrincs.golf #923
+-- (df80167fec8f8269b748f4214737ff42aa03bbb7, Apache-2.0).
 import ShrincsGolfCandidate.Match.Machine.Defs
 import ShrincsGolfCandidate.Match.Machine.VmSafe
 
@@ -142,7 +145,7 @@ def FoldBufI (image : Image) (b : Word) : Prop :=
 
 def FoldOkV (image : Image) (b : Word) : Prop :=
   ∀ (s : MachineState) (l : Nat) (ds : List Nat), s.pc = b → s.getReg .x3 = 0x1000#64 → l < 4 → s.getReg .x10 = BitVec.ofNat 64 (htL l) → s.getReg .x5 = s.getReg .x10 <<< 3 → WDigs s ds (htL l) → (∀ c < htL l, ds.getD c 0 < 2 ^ 64) →
-    ∃ t k, k ≤ 18 ∧ Steps image s k k t ∧ t.pc = b + (if FoldOK l ds then 72#64 else 0xfffffffffffff6c0#64) ∧
+    ∃ t k, k ≤ 18 ∧ Steps image s k k t ∧ t.pc = b + (if FoldOK l ds then 72#64 else 0xfffffffffffff6e8#64) ∧
       RegsPreserved [.x5, .x6, .x7, .x10, .x28, .x29, .x30] s t ∧ ∀ a, t.getMem a = s.getMem a
 
 end ShrincsGolfCandidate.S2769.Machine

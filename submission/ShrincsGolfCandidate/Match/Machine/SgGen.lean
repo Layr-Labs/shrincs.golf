@@ -1,3 +1,7 @@
+-- PiHiker. Incorporates @yukonautominer's 5,301-byte verifier and
+-- the 661-byte signer data suffix from Layr-Labs/shrincs.golf #923
+-- (df80167fec8f8269b748f4214737ff42aa03bbb7, Apache-2.0).
+import Mathlib.Data.List.GetD
 import ShrincsGolfCandidate.Match.Machine.ImgSign
 import ShrincsGolfCandidate.Match.Machine.DataBoot
 import ShrincsGolfCandidate.Match.Machine.Dig
@@ -31,11 +35,11 @@ private theorem getByte_of_memEq {s t : MachineState} (h : ∀ a, t.getMem a = s
 
 /-! ### Data facts & pure `msWords` generator -/
 
-theorem data_length : sgData.length = 663 := by decide +kernel
+theorem data_length : sgData.length = 661 := by decide +kernel
 
-/-- All 663 bytes of `sgData` sit at `SG_DB = 0xfffd60`. -/
+/-- All 661 bytes of `sgData` sit at `SG_DB = 0xfffd60`. -/
 def LebAt (s : MachineState) : Prop :=
-  ∀ i < 663, s.getByte (BitVec.ofNat 64 (0xfffd60 + i)) = sgData.getD i 0#8
+  ∀ i < 661, s.getByte (BitVec.ofNat 64 (0xfffd60 + i)) = sgData.getD i 0#8
 
 theorem LebAt.of_getMem_eq {s t : MachineState} (h : LebAt s)
     (heq : ∀ a : Word, 0xfffd60 ≤ a.toNat → t.getMem a = s.getMem a) : LebAt t := by

@@ -1,3 +1,6 @@
+-- PiHiker. Incorporates @yukonautominer's 5,301-byte verifier and
+-- the 661-byte signer data suffix from Layr-Labs/shrincs.golf #923
+-- (df80167fec8f8269b748f4214737ff42aa03bbb7, Apache-2.0).
 import ShrincsGolfCandidate.Match.Machine.ImgKeygen
 
 /-!
@@ -754,11 +757,11 @@ def msParams : List Byte := [
   19#8, 1#8, 83#8, 0#8, 0#8, 37#8, 88#8, 21#8, 54#8, 34#8, 76#8, 139#8, 75#8, 52#8, 55#8, 9#8, 7#8, 5#8, 27#8, 14#8,
   243#8, 0#8, 83#8, 0#8
 ]
-def sgData : List Byte := msParams ++ bootData ++ [0#8, 0#8]
+def sgData : List Byte := msParams ++ bootData
 
 def signImage : Image := ⟨signCode, sgData⟩
 set_option maxRecDepth 16000 in
-theorem sign_byteSize : signImage.byteSize = 18007 := by decide +kernel
+theorem sign_byteSize : signImage.byteSize = 18005 := by decide +kernel
 set_option maxRecDepth 16000 in
 theorem dataBase_sign : dataBase signImage = 0xfffd60 := by decide +kernel
 set_option maxRecDepth 16000 in

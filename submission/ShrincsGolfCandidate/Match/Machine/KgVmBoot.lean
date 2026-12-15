@@ -1,3 +1,5 @@
+-- PiHiker. Re-encoded PR 920 key generation with revised literal and biased
+-- copy codes. The proof checks the same 1,351 micro-operations.
 import ShrincsGolfCandidate.Match.Machine.KgVmExec
 
 section -- VmBoot
@@ -19,7 +21,7 @@ set_option maxRecDepth 8000
 set_option maxHeartbeats 1200000
 set_option linter.unusedSimpArgs false
 
-private theorem vmKgData_len : vmKgData.length = 2624 := emuKeygen_dataLen
+private theorem vmKgData_len : vmKgData.length = 2592 := emuKeygen_dataLen
 
 /-! ### Initial states -/
 
@@ -380,7 +382,7 @@ theorem uops_slot_ne_outside (idx : Nat) (hi : idx < N_UOPS) {a : Word}
 theorem uops_slot_ne_blob (idx : Nat) (hi : idx < N_UOPS) (k : Nat) (hk : k < vmKgData.length) :
     alignToDword (BitVec.ofNat 64 (VM_DATA_BASE + k)) ≠ VM_UOPS + BitVec.ofNat 64 (8 * idx) := by
   intro h
-  have hlen : vmKgData.length = 2624 := vmKgData_len
+  have hlen : vmKgData.length = 2592 := vmKgData_len
   have h1 := alignToDword_toNat (BitVec.ofNat 64 (VM_DATA_BASE + k))
   have h2 := congrArg BitVec.toNat h
   simp only [VM_DATA_BASE, VM_UOPS, N_UOPS, BitVec.toNat_add, BitVec.toNat_ofNat] at h1 h2 hi
@@ -2291,7 +2293,7 @@ theorem step_zero_blob :
       cases r <;> first | exact absurd rfl hr | rfl
     by_cases hn0 : n = 0
     · rw [hn0] at hk ⊢
-      have hk_last : k = 325 := by unfold KG_BLOB_DWORDS at hk; omega
+      have hk_last : k = 321 := by unfold KG_BLOB_DWORDS at hk; omega
       have h1_pc : h1.pc = PV 89 := by
         simp only [h1, Result.toState_pc, b_zero_blob.res, E.eval, BinOp.eval, CmpOp.eval]
         simp only [show h.getReg .x2 + 8#64 = BitVec.ofNat 64 (VM_DATA_BASE + 8 * (k + 1)) from h1_sp,

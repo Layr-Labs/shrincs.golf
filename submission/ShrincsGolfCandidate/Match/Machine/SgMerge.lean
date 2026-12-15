@@ -1,3 +1,5 @@
+-- PiHiker. Repacked the row dispatch in unused native blocks, with a
+-- shared instruction suffix for the hash call and a reversed row test.
 import ShrincsGolfCandidate.Match.Machine.NatInst
 import ShrincsGolfCandidate.Match.Machine.SgHelpers
 import ShrincsGolfCandidate.Match.Machine.FtsOwnBase
@@ -179,16 +181,16 @@ structure InputAt (s : MachineState) (pos r src t : Nat) (p : Node × Node) : Pr
 /-! The inner head `0x21e0` jumps to the `SG_row` stub `stubR20`: rounds 2..13 come back to `0x21e4`
 (PR 898 port); round 1 builds the shared-merge octet query (owner `smOwnerAt 1`, leaf `t % 16`) in the stub. -/
 shrincs_block qJ := symRun {} (gcut 2 1) 0x21e0#64 40
-shrincs_block qTest := symRun {} ((NAT_CODE_stubR20.drop 0).take 2) 0x3358#64 40
-shrincs_block qBack := symRun {} ((NAT_CODE_stubR20.drop 2).take 2) 0x3360#64 40
+shrincs_block qTest := symRun {} ((NAT_CODE_stubR20.drop 0).take 2) 0x2a4c#64 40
+shrincs_block qBack := symRun {} ((NAT_CODE_stubR20.drop 2).take 2) 0x2a54#64 40
 shrincs_block queryGo := symRun {} (gcut 3 2) 0x21e4#64 40
-shrincs_block sharedPair := symRun { noAlias := true } NAT_CODE_F18a4 0x3458#64 40
+shrincs_block sharedPair := symRun { noAlias := true } NAT_CODE_F18a4 0x2538#64 40
 shrincs_block queryHi := symRun {} (gcut 5 3) 0x21ec#64 40
 shrincs_block queryMid := symRun {} (ccut28 68 6) 0x20e8#64 40
 shrincs_block queryB := symRun {} (tcut 0 6) 0x2a9c#64 40
-shrincs_block oneA := symRun {} ((NAT_CODE_stubR20.drop 4).take 4) 0x3368#64 40
-shrincs_block oneB := symRun {} ((NAT_CODE_stubR20.drop 8).take 17) 0x3378#64 40
-shrincs_block oneCall := symRun {} (tcut 5 1) 0x2ab0#64 40
+shrincs_block oneA := symRun {} ((NAT_CODE_roundOne.drop 0).take 4) 0x32f4#64 40
+shrincs_block oneB := symRun {} ((NAT_CODE_roundOne.drop 4).take 13) 0x3304#64 40
+shrincs_block oneCall := symRun {} (tcut 1 5) 0x2aa0#64 40
 
 /-- Cycles of one lane: the query (`laneK r - 73`) plus reduce and store (73). -/
 def laneK (r : Nat) := if r = 1 then 125 else 122
@@ -249,9 +251,9 @@ theorem queryTail {p : Node × Node} (i : InputAt s pos r src t p) (one : r ≠ 
   exact h.w1 (by omega)
   exact h.w2 (by omega)
 
-/-- Round 1: from `0x3368` in `stubR20` to the `hash_merge_m` call (`jal x0,0x2ab0` then `jal x1,hash_merge_m`). -/
+/-- Round 1 starts at `0x32f4` and enters the shared suffix at `0x2aa0` before `hash_merge_m`. -/
 theorem queryOne {p : Node × Node} (i : InputAt s pos 1 src t p)
-    (pc : s.pc = 0x3368#64) (hj : j < 8) (x24 : s.getReg .x24 = W j) :
+    (pc : s.pc = 0x32f4#64) (hj : j < 8) (x24 : s.getReg .x24 = W j) :
     ∃ u, Steps emuSignImage s 29 29 u ∧ u.pc = NAT_PC_hash_merge_m ∧ u.getReg .x1 = 0x2ab4#64 ∧
       u.getReg .x10 = packHdr0 0 KIND_BGS_LEAF 1 (t%16) 0 0 0 ∧
       u.getReg .x11 = W (bgsWord1 pos 0 (smOwnerAt 1 t j)) ∧ NodeRegs u .x12 .x13 .x14 p.1 ∧
@@ -262,18 +264,18 @@ theorem queryOne {p : Node × Node} (i : InputAt s pos 1 src t p)
     have hh := bv_and_mask_eq (W t) 9 (by decide)
     rw [bv_ofNat_toNat_of_lt (by omega)] at hh
     exact hh
-  have sb := gblkAt codeAt_NAT_stubR20 4 4 oneA rfl (by decide) s pc trivial
+  have sb := gblkAt codeAt_NAT_roundOne 0 4 oneA rfl (by decide) s pc trivial
   let b := oneA.res.toState s
   have sc := symRun_sound sharedPair codeAt_NAT_F18a4 b rfl (by
     ev [b,sharedPair.res,oneA.res,i.h8,i.h20,m,W,shl_nat,bv_ofNat_add]
     repeat' apply And.intro
     all_goals exact av8 (by omega) (by omega))
   let c := sharedPair.res.toState b
-  have pc' : c.pc = 0x3378#64 := by ev [c,b,sharedPair.res,oneA.res]; decide
-  have sd := gblkAt codeAt_NAT_stubR20 8 17 oneB rfl (by decide) c pc' (by
-    ev [oneB.res] <;> decide)
+  have pc' : c.pc = 0x3304#64 := by ev [c,b,sharedPair.res,oneA.res]; decide
+  have sd := gblkAt codeAt_NAT_roundOne 4 13 oneB rfl (by decide) c pc' trivial
   let d := oneB.res.toState c
-  have se := tblk 5 1 oneCall rfl (by decide) d rfl trivial
+  have se := tblk 1 5 oneCall rfl (by decide) d rfl (by
+    simp only [Result.obligs,oneCall.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,BinOp.eval])
   have fb : Fr callerClob [] s b := frR rfl rfl _
   have fc : Fr callerClob [] b c := frR rfl rfl _
   have fd : Fr callerClob [] c d := frR rfl rfl _
@@ -312,7 +314,7 @@ theorem queryArgs {p : Node × Node} (i : InputAt s pos r src t p)
   have sa := gblkAt codeAt_NAT_stubR20 0 2 qTest rfl (by decide) a rfl trivial
   let u := qTest.res.toState a
   have fu : Fr callerClob [] s u := (frR (r := qJ.res) rfl rfl _).trans (frR rfl rfl _)
-  have pu : u.pc = if r = 1 then 0x3368#64 else 0x3360#64 := by
+  have pu : u.pc = if r = 1 then 0x32f4#64 else 0x2a54#64 := by
     ev [u,a,qTest.res,qJ.res,i.h22]
     clear * - hr; revert r; decide +kernel
   have keep : InputAt u pos r src t p :=
@@ -747,9 +749,9 @@ variable {s u v : MachineState} {r pos src t j : Nat} {e : Frame}
 /-! The group head `0x1fe4` jumps to the `SG_row` stub `stubR14`: round 1 is always shared (lanes 3..7 raw,
 `x26 = 1`); rounds 2..13 come back to `0x1fe8` with `x6 = r - 2` (PR 898 port). -/
 shrincs_block mJ := symRun {} (ccut28 3 1) 0x1fe4#64 40
-shrincs_block mTest := symRun {} ((NAT_CODE_stubR14.drop 0).take 2) 0x333c#64 40
-shrincs_block mOne := symRun {} ((NAT_CODE_stubR14.drop 2).take 3) 0x3344#64 40
-shrincs_block maskB := symRun {} ((NAT_CODE_stubR14.drop 5).take 2) 0x3350#64 40
+shrincs_block mTest := symRun {} ((NAT_CODE_stubR14.drop 0).take 2) 0x2a3c#64 40
+shrincs_block mOne := symRun {} ((NAT_CODE_openRow.drop 0).take 3) 0x2810#64 40
+shrincs_block maskB := symRun {} ((NAT_CODE_maskTail.drop 0).take 2) 0x2a44#64 40
 shrincs_block flagB := symRun {} (gcut 0 2) 0x21d8#64 40
 shrincs_block toFill := symRun {} (ccut28 36 1) 0x2068#64 40
 shrincs_block skipB := symRun {} (ccut28 35 1) 0x2064#64 40
@@ -773,7 +775,7 @@ theorem startGroup {p : Node × Node} (i : InputAt s pos r src t p) (pc : s.pc =
   have sa := gblkAt codeAt_NAT_stubR14 0 2 mTest rfl (by decide) a rfl trivial
   let u := mTest.res.toState a
   have fu : Fr gc [] s u := (frR (r := mJ.res) rfl rfl _).trans (frR rfl rfl _)
-  have pu : u.pc = if r = 1 then 0x3344#64 else 0x3350#64 := by
+  have pu : u.pc = if r = 1 then 0x2810#64 else 0x2a44#64 := by
     ev [u,a,mTest.res,mJ.res,i.h22]
     clear * - hr; revert r; decide +kernel
   have keep : ∀ u, Fr gc [] s u → InputAt u pos r src t p := fun u f =>
@@ -785,7 +787,7 @@ theorem startGroup {p : Node × Node} (i : InputAt s pos r src t p) (pc : s.pc =
   by_cases one : r = 1
   · subst r
     rw [if_pos rfl] at pu
-    have sb := gblkAt codeAt_NAT_stubR14 2 3 mOne rfl (by decide) u pu trivial
+    have sb := gblkAt codeAt_NAT_openRow 0 3 mOne rfl (by decide) u pu trivial
     let w := mOne.res.toState u
     have fw : Fr gc [] s w := fu.trans (frR rfl rfl _)
     have mk : smMasked 1 (t%512) = true := by simp [smMasked]
@@ -795,7 +797,7 @@ theorem startGroup {p : Node × Node} (i : InputAt s pos r src t p) (pc : s.pc =
   rw [if_neg one] at pu
   have ht := i.small one
   have hlo : 2 ≤ r := by omega
-  have sb := gblkAt codeAt_NAT_stubR14 5 2 maskB rfl (by decide) u pu trivial
+  have sb := gblkAt codeAt_NAT_maskTail 0 2 maskB rfl (by decide) u pu trivial
   have h6 : (maskB.res.toState u).getReg .x6 = BitVec.ofNat 64 (r-2) := by
     change u.getReg .x22 + 18446744073709551614#64 = _
     rw [(fu.1 _ (by decide)).trans i.h22]
@@ -1356,14 +1358,14 @@ theorem rowLen (n : Nat) (ds : List Nat) : (seedRow n ds).length = n := by
     | succ n => rw [seedRow,List.length_cons,ih]
 
 theorem seedRun (hp : pos < 2^40) (pc : s.pc = NAT_PC_SG_seed_d) (x10 : s.getReg .x10 = W pos)
-    (sk : SkSeedInMem s seed) (ra : s.getReg .x1 = 0x3338#64) :
+    (sk : SkSeedInMem s seed) (ra : s.getReg .x1 = 0x1eb8#64) :
     Run s (ftsSeedsM seed pos) 6500000 D_CALLS fun t seeds =>
-      t.pc = 0x3338#64 ∧ SeedsAt t seeds ∧ Fr allChanges seedR s t := by
+      t.pc = 0x1eb8#64 ∧ SeedsAt t seeds ∧ Fr allChanges seedR s t := by
   obtain ⟨u,st,g,f⟩ := dStart pc x10 sk
   have lp := Run.seq (n := D_CALLS) (s := u) (f := fun i => hQuery (wireBgsPrf pos 14 0 i seed))
     (K := 5) (B := 1) (DLoop s seed pos) (fun _ _ _ h l inv => dTurn hp h l inv) ⟨g,trivial,f⟩
   let post := fun (t : MachineState) (seeds : List Node) =>
-      t.pc = 0x3338#64 ∧ SeedsAt t seeds ∧ Fr allChanges seedR s t
+      t.pc = 0x1eb8#64 ∧ SeedsAt t seeds ∧ Fr allChanges seedR s t
   unfold ftsSeedsM
   refine Run.mono (P := post) (K := 18 + (D_CALLS*5 + 6420000)) (B := D_CALLS*1+0)
     (Run.steps st le_rfl (K := D_CALLS*5 + 6420000) (Run.bind lp (K' := 6420000) (B' := 0) ?_))
@@ -1388,15 +1390,15 @@ end SeedSetup
 then `pass_ret`. Round 14: `SG_seed_d` (leaf seeds at `0x611000`), then `pass_ret`. Round 1: `x21 := 2 x21`
 (`smGroups U 1` octets), then the loop. Rounds 2..13: the loop, as before. -/
 shrincs_block dA := symRun {} (ccut28 74 2) 0x2100#64 40
-shrincs_block dZ := symRun {} ((NAT_CODE_stubR0.drop 0).take 1) 0x32f4#64 40
-shrincs_block dF := symRun {} ((NAT_CODE_stubR0.drop 1).take 2) 0x32f8#64 40
-shrincs_block dO := symRun {} ((NAT_CODE_stubR0.drop 3).take 2) 0x3300#64 40
-shrincs_block dOne := symRun {} ((NAT_CODE_stubR0.drop 5).take 2) 0x3308#64 40
-shrincs_block dP := symRun {} ((NAT_CODE_stubR0.drop 7).take 2) 0x3310#64 40
+shrincs_block dZ := symRun {} ((NAT_CODE_stubR0.drop 0).take 1) 0x2324#64 40
+shrincs_block dF := symRun {} ((NAT_CODE_stubR0.drop 1).take 2) 0x2328#64 40
+shrincs_block dO := symRun {} ((NAT_CODE_stubR0.drop 3).take 2) 0x2330#64 40
+shrincs_block dOne := symRun {} ((NAT_CODE_stubR0.drop 5).take 2) 0x2338#64 40
+shrincs_block dP := symRun {} ((NAT_CODE_tailP.drop 0).take 2) 0x28cc#64 40
 shrincs_block dQ := symRun {} (ccut28 76 2) 0x2108#64 40
-shrincs_block dZero := symRun {} ((NAT_CODE_stubR0.drop 9).take 5) 0x3318#64 40
-shrincs_block dSeed := symRun {} ((NAT_CODE_stubR0.drop 14).take 3) 0x332c#64 40
-shrincs_block dRet := symRun {} ((NAT_CODE_stubR0.drop 17).take 1) 0x3338#64 40
+shrincs_block dZero := symRun {} ((NAT_CODE_rowZero.drop 0).take 5) 0x2574#64 40
+shrincs_block dSeed := symRun {} ((NAT_CODE_rowSeed.drop 0).take 3) 0x1eac#64 40
+shrincs_block dRet := symRun {} ((NAT_CODE_rowSeed.drop 3).take 1) 0x1eb8#64 40
 
 /-- The two guest registers that round 0 sets in the VM bank (`SG_VM_REGS + 8 * sgSlot`): x23 (slot 6), x9 (slot 26). -/
 def bankR : List (Nat × Nat) := [(0xfd9030,0xfd9038),(0xfd90d0,0xfd90d8)]
@@ -1449,13 +1451,13 @@ theorem rowPass {s : MachineState} {seed : BitVec 128} {gd : GoodDigest} {tops :
   have sZ := gblkAt codeAt_NAT_stubR0 0 1 dZ rfl (by decide) a rfl trivial
   let b := dZ.res.toState a
   have fb : Fr passC [] s b := (frR (r := dA.res) rfl rfl _).trans (frR rfl rfl _)
-  have pb : b.pc = if r = 0 then 0x3318#64 else 0x32f8#64 := by
+  have pb : b.pc = if r = 0 then 0x2574#64 else 0x2328#64 := by
     ev [b,a,dZ.res,dA.res,x22]; clear * - hr; revert r; decide +kernel
   have sub0 : ∀ rs : List (Nat × Nat), FtsOwn.Sub [] rs := fun _ q h => by simp at h
   by_cases zero : r = 0
   · subst r
     rw [if_pos rfl] at pb
-    have sw := gblkAt codeAt_NAT_stubR0 9 5 dZero rfl (by decide) b pb (by
+    have sw := gblkAt codeAt_NAT_rowZero 0 5 dZero rfl (by decide) b pb (by
       ev [dZero.res,b,a,dZ.res,dA.res,x9]; decide)
     let w := dZero.res.toState b
     have wm : ∀ x : Word, (x.toNat < 0xfd9030 ∨ 0xfd9038 ≤ x.toNat) → (x.toNat < 0xfd90d0 ∨ 0xfd90d8 ≤ x.toNat) →
@@ -1482,12 +1484,12 @@ theorem rowPass {s : MachineState} {seed : BitVec 128} {gd : GoodDigest} {tops :
   have sF := gblkAt codeAt_NAT_stubR0 1 2 dF rfl (by decide) b pb trivial
   let c := dF.res.toState b
   have fc : Fr passC [] s c := fb.trans (frR rfl rfl _)
-  have pc' : c.pc = if r = 14 then 0x332c#64 else 0x3300#64 := by
+  have pc' : c.pc = if r = 14 then 0x1eac#64 else 0x2330#64 := by
     ev [c,b,a,dF.res,dZ.res,dA.res,x22]; clear * - hr; revert r; decide +kernel
   by_cases last : r = 14
   · subst r
     rw [if_pos rfl] at pc'
-    have sS := gblkAt codeAt_NAT_stubR0 14 3 dSeed rfl (by decide) c pc' (by ev [dSeed.res] <;> decide)
+    have sS := gblkAt codeAt_NAT_rowSeed 0 3 dSeed rfl (by decide) c pc' (by ev [dSeed.res] <;> decide)
     let w := dSeed.res.toState c
     have fw : Fr passC [] s w := fc.trans (frR rfl rfl _)
     have w10 : w.getReg .x10 = W gd.pos.nat := by
@@ -1499,7 +1501,7 @@ theorem rowPass {s : MachineState} {seed : BitVec 128} {gd : GoodDigest} {tops :
       (Run.steps (((sA.trans sZ).trans sF).trans sS) le_rfl (K := 6500000+1) (Run.bind run (K' := 1) (B' := 0) ?_))
       (by unfold rowK SG_D; simp) (by simp [rowB]) (fun _ _ h => h)
     rintro z seeds ⟨pz,sz,fz⟩
-    have st := gblkAt codeAt_NAT_stubR0 17 1 dRet rfl (by decide) z pz trivial
+    have st := gblkAt codeAt_NAT_rowSeed 3 1 dRet rfl (by decide) z pz trivial
     refine Run.steps st le_rfl (K := 0) (Run.ret ⟨rfl,?_,fun h => by omega,fun _ => sz,rfl,fun _ h => by omega⟩)
     refine ⟨fun x hx => ?_,fun x hx => ?_⟩
     · have nx : x ∉ SeedD.allChanges := fun h => hx (by
@@ -1517,7 +1519,7 @@ theorem rowPass {s : MachineState} {seed : BitVec 128} {gd : GoodDigest} {tops :
   have sO := gblkAt codeAt_NAT_stubR0 3 2 dO rfl (by decide) c pc' trivial
   let d := dO.res.toState c
   have fd : Fr passC [] s d := fc.trans (frR rfl rfl _)
-  have pd : d.pc = if r = 1 then 0x3308#64 else 0x3310#64 := by
+  have pd : d.pc = if r = 1 then 0x2338#64 else 0x28cc#64 := by
     ev [d,c,b,a,dO.res,dF.res,dZ.res,dA.res,x22]; clear * - hr; revert r; decide +kernel
   have low : 1 ≤ r := by omega
   have mid : r < 14 := by omega
@@ -1538,7 +1540,7 @@ theorem rowPass {s : MachineState} {seed : BitVec 128} {gd : GoodDigest} {tops :
       have hs : smGroups gd.pos.U 1 = nOwners gd.pos.U 1 * 2 := by unfold smGroups; simp; omega
       ev [dOne.res,e21,shl_nat]; rw [hs]
     · rw [if_neg one] at pd
-      have s1 := gblkAt codeAt_NAT_stubR0 7 2 dP rfl (by decide) d pd trivial
+      have s1 := gblkAt codeAt_NAT_tailP 0 2 dP rfl (by decide) d pd trivial
       have s2 := cblk28 76 2 dQ rfl (by decide) (dP.res.toState d) rfl trivial
       have e22 : d.getReg .x22 = W r := (fd.1 _ (by decide)).trans x22
       refine ⟨_,4,by decide,s1.trans s2,?_,?_,(frR (r := dP.res) rfl rfl _).trans (frR rfl rfl _)⟩

@@ -1,3 +1,4 @@
+import Mathlib.Data.List.GetD
 import ShrincsGolfCandidate.Match.Machine.TreeLeafFieldPoly
 
 /-! # Lane F, part 2: the long division loops of `coefs` -/

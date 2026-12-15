@@ -1,3 +1,6 @@
+-- Modified from Yukon 51500e80 for the memory-limited Lean build.
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
+import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Data.Fintype.Pi
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Algebra.BigOperators.Fin
@@ -9,7 +12,19 @@ import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Positivity
 import Mathlib.Data.Set.Basic
 import Mathlib.Data.Nat.Notation
-import Mathlib.Tactic
+import Mathlib.Tactic.ApplyFun
+import Mathlib.Tactic.Choose
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.GCongr
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Push
+import Mathlib.Tactic.SimpRw
+import Mathlib.Tactic.SplitIfs
+import Mathlib.Tactic.Tauto
+import Mathlib.Tactic.Zify
 import Mathlib.RingTheory.MvPolynomial.Basic
 import Mathlib.Algebra.Polynomial.Eval.Degree
 import Mathlib.Algebra.Polynomial.BigOperators
@@ -616,7 +631,12 @@ theorem last_le {F : (I → Fin 4) → ℚ} (g : Good F) (κ : I → Fin 4) : St
           ⟨fun h i _ hi j hj hm => h j hj i ⟨hi, hm⟩, fun h j hj i hi => h i (mem_univ i) hi.1 j hj hi.2⟩, e]
         refine prod_congr rfl fun i _ => ?_
         generalize κ i = c
-        fin_cases c <;> simp [ind]
+        fin_cases c
+        · exact ind_iff ⟨fun h => h rfl, fun h _ => h⟩
+        all_goals
+          apply ind_t
+          intro h
+          exact absurd h (by decide)
       rw [← e]
       by_cases hc : Cov 14 κ ((0, w), ρ)
       · rw [if_pos hc, ind_t]

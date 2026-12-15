@@ -1,3 +1,4 @@
+import Mathlib.Data.List.GetD
 import ShrincsGolfCandidate.Match.Machine.FtsSignBase
 
 /-! # `bgs_sign`: the loop over the owners of a round -/

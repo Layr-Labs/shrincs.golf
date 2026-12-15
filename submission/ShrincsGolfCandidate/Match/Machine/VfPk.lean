@@ -293,10 +293,10 @@ theorem runV (s : MachineState) (p : Node × Node) (a : BitVec 256)
         fold_run_V u2 p z (p2.trans (by rw [v1_1]; decide)) u2_12 u2_20 u2_21 u2_ho
       refine (simPure _ st3 ⟨p3, h10, h11,
         Frame.trans ⟨r2.mono (by decide), m2⟩ ⟨r3, fun a _ => m3 a⟩,
-        costMono (costAdd (show Cost ⟨27, 26 + ORACLE_QUERY_RISCV_CYCLES, 1, 1⟩ 26 1 by simp [Cost]; omega) (costSteps _ _)) (by omega) le_rfl⟩).conseq (by omega) (fun _ _ _ h _ => h)
+        costMono (costAdd (show Cost ⟨17, 16 + ORACLE_QUERY_RISCV_CYCLES, 1, 1⟩ 26 1 by simp [Cost]; omega) (costSteps _ _)) (by omega) le_rfl⟩).conseq (by omega) (fun _ _ _ h _ => h)
     · rintro t pk c ⟨pt, t10, t11, ft, ct⟩
       exact ⟨pt, t10, t11, f1.trans ft,
-        costMono (costAdd (show Cost ⟨27, 26 + ORACLE_QUERY_RISCV_CYCLES, 1, 1⟩ 26 1 by simp [Cost]; omega) (costAdd (costSteps 4 4) ct)) (by omega) (by decide)⟩
+        costMono (costAdd (show Cost ⟨17, 16 + ORACLE_QUERY_RISCV_CYCLES, 1, 1⟩ 26 1 by simp [Cost]; omega) (costAdd (costSteps 4 4) ct)) (by omega) (by decide)⟩
   · rintro t pk c ⟨pt, t10, t11, ft, ct⟩
     exact ⟨pt, t10, t11, f0.trans ft, costMono (costAdd (costSteps 17 26) ct) (by omega) (by decide)⟩
 

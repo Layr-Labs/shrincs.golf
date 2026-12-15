@@ -1,3 +1,6 @@
+-- PiHiker, modified 2026-12-15. Account for two fewer instructions when reducing a node.
+-- Based on @abhay, Layr-Labs/shrincs.golf PR 925,
+-- 649d9f9df4ce746c269b46f653a196a5ae3f8326 (Apache-2.0).
 import ShrincsGolfCandidate.Match.Machine.SgNat
 import ShrincsGolfCandidate.Match.Machine.SgColdLib
 import ShrincsGolfCandidate.Match.Machine.TreeLeafPos
@@ -292,7 +295,7 @@ theorem hyb_hout_nodem_at {rb : Word} (hrb : validRegBase rb) (g : MachineState)
       have hpc_ret : h_ret.pc = SG_PC_NAT_RET := hpc_r.trans (by rw [hx1]; decide)
       obtain ⟨r8, r9, r20⟩ := vm_regs_of_ret hreg_p (by decide) hs0 hs1 hs4
       have hkp := cbHostKeep_of_ret hreg_p (by decide)
-      refine ⟨h_ret, 13, 16, le_rfl, le_rfl, st.toSteps, hpc_ret, r8, r9, r20, hkp, fun a _ => hmem_p a, fun ke hke =>
+      refine ⟨h_ret, 11, 14, by decide, by decide, st.toSteps, hpc_ret, r8, r9, r20, hkp, fun a _ => hmem_p a, fun ke hke =>
         ⟨by simp; omega, rfl, rfl,
           (natPostGuest_getReg_clob (by decide)).trans r10,
           (natPostGuest_getReg_clob (by decide)).trans r11,
@@ -356,7 +359,7 @@ theorem hyb_seed_d_loop (g : MachineState) (xs : List (BitVec 256))
       have hnds_g : SeedD.Nodes (natPostGuest g h_ret) 0x611000 (seedRow 2048 (seedDiffs xs)) :=
         nodes_safe_lift (fun w hw => natPostGuest_getMem_safe hw)
           (by rw [seedRow_len]; decide) hnds
-      refine ⟨h_ret, 6415309, 6415309, le_rfl, le_rfl, st.toSteps, hpc_ret, r8, r9, r20, hkp, hvm, fun ke hke =>
+      refine ⟨h_ret, 5903559, 5903559, by decide, by decide, st.toSteps, hpc_ret, r8, r9, r20, hkp, hvm, fun ke hke =>
         ⟨by simp; omega, rfl, rfl, hnds_g,
           natPostGuest_ret hm0 hregs hmem (hreg_p.mono (by decide)) hmo⟩⟩
 
@@ -961,7 +964,7 @@ theorem top_cf_limbs (n X j : Nat) (hn : n ≤ 52) (hj : j < n) (g : MachineStat
           show h_ret.getMem a = if SafeWord a then h_ret.getMem a else g.getMem a
           rw [if_pos ha]
         cbZeroH := (hm_eq SG_CB_REGS (Or.inr (by simp only [SG_CB_REGS, BitVec.toNat_ofNat]; omega)) (Or.inr (by decide))).trans hm0.cbZeroH }
-      refine (SimRun.of_steps st).conseq le_rfl ?_
+      refine (SimRun.of_steps st).conseq (by omega) ?_
       rintro t _ c ⟨rfl, rfl, rfl⟩ _
       refine ⟨g', hm', fun ke hke => ⟨rfl, ?_, ?_, ⟨hm32, hm40, hm48⟩, ?_, by simp [ExecCost.add]; omega, rfl, rfl⟩⟩
       · intro r hr
@@ -1030,7 +1033,7 @@ theorem top_bgs_climb
       have hrowB_n : (extractByte (h_nat.getMem rowP) 7).zeroExtend 64 = BitVec.ofNat 64 edgeOff := by
         rw [h_nat_mem_safe hm0 hmem hrowSafe]; exact hrowB
       have hrun := bgsClimb_emu pos r ow d e_d edgeOff n_chains act sib rowP cur
-        hr hd hcap he hnot14 hedge hn hn16 hsib hrow8 hrowOut hrowHi h_nat hnpc hs1
+        hr hd hcap he hnot14 hedge hn hn16 hsib hrow8 hrowOut hrowHi h_nat hnpc hs1 hs4
         (by rw [hsp_eq]; exact hsp_ok)
         ((hmem _).trans ((hm0.regsH .x8).trans hr_s0))
         ((hmem _).trans ((hm0.regsH .x20).trans hr_s4))

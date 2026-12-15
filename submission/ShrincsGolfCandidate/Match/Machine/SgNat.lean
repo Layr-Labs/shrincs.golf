@@ -1,3 +1,7 @@
+-- PiHiker. Use a native loop over 32-bit halves, based on the keygen proof in KgSafeRun.
+-- PiHiker, modified 2026-12-15. Use a direct jump out of poly_at after the multiplication loop.
+-- Based on @abhay, Layr-Labs/shrincs.golf PR 925,
+-- 649d9f9df4ce746c269b46f653a196a5ae3f8326 (Apache-2.0).
 import ShrincsGolfCandidate.Match.Machine.HybridSafe
 import ShrincsGolfCandidate.Match.Machine.Hash
 import ShrincsGolfCandidate.Match.Machine.TreeLeafFieldRun
@@ -8,12 +12,12 @@ import ShrincsGolfCandidate.Match.Machine.FtsOwnerSpec
 # Native Hot Routine Instantiations on `emuSignImage` (`SgNat.lean`)
 
 Zero-callback native proofs on `emuSignImage` (Part 1: field, hash, chain, fold, seed_d, bgs_climb):
-- `houtNodem_emu`: 13w `NAT_CODE_hout_nodem` (13 steps, 16 cyc)
-- `hashMergePacket_emu`: 19w `NAT_CODE_hash_merge_m` (19 steps, `18 + ORACLE` cyc)
+- `houtNodem_emu`: 11w `NAT_CODE_hout_nodem` (11 steps, 14 cyc)
+- `hashMergePacket_emu`: 18w `NAT_CODE_hash_merge_m` (18 steps, `17 + ORACLE` cyc)
 - `runChain_emu`: 45w `NAT_CODE_run_chain` (`25 + 20 * steps` steps, `25 + (22 + ORACLE) * steps` cyc)
 - `runFoldLoop_emu` & `runFoldLoopEnt_emu`: 5w+10w `NAT_CODE_run_fold_ent` + `NAT_CODE_run_fold_lp`
 - `mulmod_emu`: 50w `NAT_CODE_mulmod` (50 steps, 74 cyc)
-- `cfLimbs_emu`: 18w `NAT_CODE_cf_limbs` (direct-to-`VM_FETCH` limb loop calling `NAT_PC_mulmod`)
+- `cfLimbs_emu`: 13w `NAT_CODE_cf_limbs` (direct-to-`VM_FETCH` limb loop calling `NAT_PC_mulmod`)
 - `seedDLoop_emu`: 37w `NAT_CODE_seed_d_loop` (2048-seed forward difference loop, `6,415,309` cyc)
 - `bgsClimb_emu`: 54w `NAT_CODE_bgs_climb` (direct-to-`VM_FETCH` FTS guard-chain loop calling `NAT_PC_run_chain`)
 -/
@@ -38,11 +42,11 @@ set_option maxHeartbeats 1200000
 set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
 
-/-! ### 1. Native `hout_nodem` (`NAT_PC_hout_nodem`, 13w) and `hash_merge_m` (`NAT_PC_hash_merge_m`, 19w) -/
+/-! ### 1. Native `hout_nodem` (`NAT_PC_hout_nodem`, 11w) and `hash_merge_m` (`NAT_PC_hash_merge_m`, 18w) -/
 
 section HashNat
 
-private def hnmNatC : List (BitVec 32) := NAT_CODE_hout_nodem.take 12
+private def hnmNatC : List (BitVec 32) := NAT_CODE_hout_nodem.take 10
 shrincs_block hnmNatS := symRun {} hnmNatC 0x1000#64 20
 private theorem hnmNatIndep : allPcIndep hnmNatC = true := rfl
 private theorem hnmNatPres : regFilePreserved houtNodeC1Clob hnmNatS.res.st.regs = true := rfl
@@ -54,7 +58,7 @@ theorem houtNodem_emu (s : MachineState) (hpc : s.pc = NAT_PC_hout_nodem)
     (hm8 : s.getMem (ADDR_HOUT + 8#64) = ans.extractLsb' 64 64)
     (hm16 : s.getMem (ADDR_HOUT + 16#64) = ans.extractLsb' 128 64) :
     ∃ t : MachineState,
-      SafeSteps emuSignImage s 13 16 t ∧
+      SafeSteps emuSignImage s 11 14 t ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       t.getReg .x10 = nodeLo0 (S2769.merkleNodeOf ans) ∧
       t.getReg .x11 = nodeLo1 (S2769.merkleNodeOf ans) ∧
@@ -62,15 +66,15 @@ theorem houtNodem_emu (s : MachineState) (hpc : s.pc = NAT_PC_hout_nodem)
       RegsPreserved houtNodeC1Clob s t ∧
       (∀ a, t.getMem a = s.getMem a) := by
   have hsub : CodeAt emuSignImage NAT_PC_hout_nodem hnmNatC := by
-    simpa [hnmNatC] using CodeAt.sub codeAt_NAT_hout_nodem 0 12 (by decide)
+    simpa [hnmNatC] using CodeAt.sub codeAt_NAT_hout_nodem 0 10 (by decide)
   have hobl : hnmNatS.res.obligsSafe s := by
     simp only [Result.obligsSafe, hnmNatS.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, h12, ADDR_HOUT]
     decide
   have hst := symRun_safe_reloc hnmNatS hnmNatIndep hsub s hpc hobl
   set u := hnmNatS.res.st.toState s (hnmNatS.res.pc.eval s + (NAT_PC_hout_nodem - 0x1000#64)) with hu
-  have hupc : u.pc = NAT_PC_hout_nodem + BitVec.ofNat 64 (4 * 12) := by
+  have hupc : u.pc = NAT_PC_hout_nodem + BitVec.ofNat 64 (4 * 10) := by
     simp only [hu, SymState.toState_pc, hnmNatS.res, E.eval]; exact bv_reloc_eq NAT_PC_hout_nodem _ _ rfl
-  have hret := SafeSteps.of_ret codeAt_NAT_hout_nodem 12 rfl u hupc
+  have hret := SafeSteps.of_ret codeAt_NAT_hout_nodem 10 rfl u hupc
   have hregs : RegsPreserved houtNodeC1Clob s u := SymState.regsPreserved hnmNatPres s _
   obtain ⟨hp0, hp1, hp2⟩ := S2769.Machine.merkleNodeOf_parts ans
   have hq_shr8 : rv64_remu (ans.extractLsb' 128 64) 135#64 >>> (8#64 : Word).toNat = 0#64 := by
@@ -93,7 +97,7 @@ theorem houtNodem_emu (s : MachineState) (hpc : s.pc = NAT_PC_hout_nodem)
   · intro r hr; rw [MachineState.getReg_setPC]; exact hregs r hr
   · intro a; rw [MachineState.getMem_setPC]; exact SymState.memEq_of_nil hnmNatMemNil s _ a
 
-private def hmmNatC : List (BitVec 32) := NAT_CODE_hash_merge_m.take 17
+private def hmmNatC : List (BitVec 32) := NAT_CODE_hash_merge_m.take 16
 shrincs_block hmmNatS := symRun {} hmmNatC 0x1000#64 24
 private theorem hmmNatIndep : allPcIndep hmmNatC = true := rfl
 private theorem hmmNatPres : regFilePreserved hashMergeMClob hmmNatS.res.st.regs = true := rfl
@@ -105,7 +109,7 @@ theorem hashMergePacket_emu (s : MachineState) (hpc : s.pc = NAT_PC_hash_merge_m
     (ha2 : s.getReg .x12 = nodeLo0 l) (ha3 : s.getReg .x13 = nodeLo1 l) (ha4 : s.getReg .x14 = BitVec.ofNat 64 (nodeHiBit l))
     (ha5 : s.getReg .x15 = nodeLo0 r) (ha6 : s.getReg .x16 = nodeLo1 r) (ha7 : s.getReg .x17 = BitVec.ofNat 64 (nodeHiBit r)) :
     let q := wireCircuit 1 le_rfl kind layer word1 idx1 idx2 step [l, r]
-    SafeSimRun emuSignImage s (hQuery q) 19
+    SafeSimRun emuSignImage s (hQuery q) 18
       (fun t ans c =>
         t.pc = s.getReg .x1 &&& ~~~1#64 ∧
         t.getMem ADDR_HOUT = ans.extractLsb' 0 64 ∧
@@ -118,14 +122,14 @@ theorem hashMergePacket_emu (s : MachineState) (hpc : s.pc = NAT_PC_hash_merge_m
         t.getReg .x11 = 64#64 ∧ t.getReg .x12 = ADDR_HOUT ∧
         (∀ j < 8, t.getMem (ADDR_HBUF + BitVec.ofNat 64 (8 * j)) =
           S2769.Machine.packet kind layer word1 idx1 idx2 step l r j) ∧
-        c = ⟨19, 18 + ORACLE_QUERY_RISCV_CYCLES, 1, 1⟩) := by
+        c = ⟨18, 17 + ORACLE_QUERY_RISCV_CYCLES, 1, 1⟩) := by
   intro q
   have hsub : CodeAt emuSignImage NAT_PC_hash_merge_m hmmNatC := by
-    simpa [hmmNatC] using CodeAt.sub codeAt_NAT_hash_merge_m 0 17 (by decide)
+    simpa [hmmNatC] using CodeAt.sub codeAt_NAT_hash_merge_m 0 16 (by decide)
   have hst1 := symRun_safe_reloc hmmNatS hmmNatIndep hsub s hpc (by
     simp [Result.obligsSafe, hmmNatS.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval])
   set u := hmmNatS.res.st.toState s (hmmNatS.res.pc.eval s + (NAT_PC_hash_merge_m - 0x1000#64)) with hu
-  have hupc : u.pc = NAT_PC_hash_merge_m + BitVec.ofNat 64 (4 * 17) := by
+  have hupc : u.pc = NAT_PC_hash_merge_m + BitVec.ofNat 64 (4 * 16) := by
     simp only [hu, SymState.toState_pc, hmmNatS.res, E.eval]; exact bv_reloc_eq NAT_PC_hash_merge_m _ _ rfl
   have hregs1 : RegsPreserved hashMergeMClob s u := SymState.regsPreserved hmmNatPres s _
   have hmem1 : MemEqOutside hashBufRange s u := by
@@ -136,7 +140,7 @@ theorem hashMergePacket_emu (s : MachineState) (hpc : s.pc = NAT_PC_hash_merge_m
     rcases hkv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       (intro heq; have := congrArg BitVec.toNat heq; simp [Addr.eval] at this; omega)
   have hf_ec : fetch emuSignImage u = some (.base .ECALL) := by
-    rw [CodeAt.fetch_at codeAt_NAT_hash_merge_m 17 0x00000073#32 rfl u hupc, decode_ecall]
+    rw [CodeAt.fetch_at codeAt_NAT_hash_merge_m 16 0x00000073#32 rfl u hupc, decode_ecall]
   have hu5 : u.getReg .x5 = 0#64 := by simp [hu, hmmNatS.res, RegFile.get, E.eval]
   have hu10 : u.getReg .x10 = ADDR_HBUF := by simp [hu, hmmNatS.res, RegFile.get, E.eval, ADDR_HBUF]
   have hu11 : u.getReg .x11 = 64#64 := by simp [hu, hmmNatS.res, RegFile.get, E.eval]
@@ -168,9 +172,9 @@ theorem hashMergePacket_emu (s : MachineState) (hpc : s.pc = NAT_PC_hash_merge_m
   have hcomb := (SafeSimRun.steps_then hst1 hhash).then_steps
     (f := fun t => t.setPC (t.getReg .x1 &&& ~~~1#64)) (k := 1) (cyc := 1) (fun t ans c hP _ => by
       obtain ⟨c', ⟨rfl, _⟩, _, _⟩ := hP
-      have hpc18 : (writeHash u ans).pc = NAT_PC_hash_merge_m + BitVec.ofNat 64 (4 * 18) := by
+      have hpc18 : (writeHash u ans).pc = NAT_PC_hash_merge_m + BitVec.ofNat 64 (4 * 17) := by
         rw [writeHash_pc, hupc, BitVec.add_assoc]; rfl
-      exact SafeSteps.of_ret codeAt_NAT_hash_merge_m 18 rfl (writeHash u ans) hpc18)
+      exact SafeSteps.of_ret codeAt_NAT_hash_merge_m 17 rfl (writeHash u ans) hpc18)
   refine hcomb.conseq (by simp [hmmNatS.res]) ?_
   rintro t ans c ⟨v, c1, ⟨c2, ⟨rfl, rfl⟩, _, rfl⟩, _, rfl, rfl⟩ _
   have hw := writeHash_getMem_words u ans; rw [hu12] at hw
@@ -1043,7 +1047,7 @@ theorem runFoldLoopEnt_emu (s : MachineState) (hpc : s.pc = NAT_PC_run_fold_ent)
 
 end RunChainAndFoldNat
 
-/-! ### 3. Native `mulmod` (`NAT_PC_mulmod`, 50w) and `cf_limbs` (`NAT_PC_cf_limbs`, 18w -> `VM_FETCH`) -/
+/-! ### 3. Native `mulmod` (`NAT_PC_mulmod`, 50w) and `cf_limbs` (`NAT_PC_cf_limbs`, 13w -> `VM_FETCH`) -/
 
 section FieldNat
 
@@ -1082,123 +1086,246 @@ private theorem mmCall_emu {s : MachineState} {off : BitVec 21}
   simp only [List.mem_cons, not_or] at h
   exact (rr r h.2).trans (hr r h.1)
 
-private def cfNProC : List (BitVec 32) := NAT_CODE_cf_limbs.take 2
-private def cfNL1C  : List (BitVec 32) := (NAT_CODE_cf_limbs.drop 2).take 2
-private def cfNL2C  : List (BitVec 32) := (NAT_CODE_cf_limbs.drop 5).take 3
-private def cfNL3C  : List (BitVec 32) := (NAT_CODE_cf_limbs.drop 9).take 4
-private def cfNEpiC : List (BitVec 32) := (NAT_CODE_cf_limbs.drop 13).take 5
+private def cfNProC : List (BitVec 32) := NAT_CODE_cf_limbs.take 3
+private def cfNEpiC : List (BitVec 32) := (NAT_CODE_cf_limbs.drop 8).take 5
 
 shrincs_block cfNProS := symRun {} cfNProC NAT_PC_cf_limbs 8
-shrincs_block cfNL1S  := symRun {} cfNL1C  0x1000#64 8
-shrincs_block cfNL2S  := symRun {} cfNL2C  0x1000#64 8
-shrincs_block cfNL3S  := symRun {} cfNL3C  0x1000#64 10
-shrincs_block cfNEpiS := symRun {} cfNEpiC (NAT_PC_cf_limbs + BitVec.ofNat 64 (4 * 13)) 10
+shrincs_block cfNEpiS := symRun {} cfNEpiC (NAT_PC_cf_limbs + BitVec.ofNat 64 (4 * 8)) 10
 
-private theorem cfLimb_nat (r w j : Nat) (hr : r < P_F) (hw : w < 2 ^ 64) (hj : j < 52)
-    (s : MachineState) (hpc : s.pc = NAT_PC_cf_limbs + BitVec.ofNat 64 (4 * 2))
-    (h21 : s.getReg .x21 = BitVec.ofNat 64 (0x4000 + 8 * j)) (h19 : s.getReg .x19 = 0x4000#64)
-    (h13 : s.getReg .x13 = BitVec.ofNat 64 (2 ^ 32)) (h15 : s.getReg .x15 = 0#64) (h16 : s.getReg .x16 = 0#64)
-    (hA : NatRegs s .x10 .x11 .x12 r)
+private theorem cfsteps_lwu_x14 {s : MachineState}
+    (hf : fetch emuSignImage s = some (.base (.LWU .x14 .x21 0#12)))
+    (hv : safeAccessValid (s.getReg .x21) 4 = true) :
+    Steps emuSignImage s 1 1
+      ((s.setReg .x14 ((s.getWord32 (s.getReg .x21)).zeroExtend 64)).setPC (s.pc + 4#64)) := by
+  have haddr : s.getReg .x21 + signExtend12 0#12 = s.getReg .x21 := by
+    rw [show signExtend12 0#12 = 0#64 from rfl, BitVec.add_zero]
+  have hs : ordinaryStep s (.base (.LWU .x14 .x21 0#12)) =
+      some ((s.setReg .x14 ((s.getWord32 (s.getReg .x21)).zeroExtend 64)).setPC (s.pc + 4#64)) := by
+    simp [ordinaryStep, memoryArgumentsValid, memAccess, haddr, safeAccessValid_accessValid hv, execInstrBr]
+  exact Steps.step hf hs (Steps.refl _)
+
+private theorem cfsteps_sw_x17 {s : MachineState}
+    (hf : fetch emuSignImage s = some (.base (.SW .x21 .x17 0#12)))
+    (hv : safeAccessValid (s.getReg .x21) 4 = true) :
+    Steps emuSignImage s 1 1
+      ((s.setWord32 (s.getReg .x21) ((s.getReg .x17).truncate 32)).setPC (s.pc + 4#64)) := by
+  have haddr : s.getReg .x21 + signExtend12 0#12 = s.getReg .x21 := by
+    rw [show signExtend12 0#12 = 0#64 from rfl, BitVec.add_zero]
+  have hs : ordinaryStep s (.base (.SW .x21 .x17 0#12)) =
+      some ((s.setWord32 (s.getReg .x21) ((s.getReg .x17).truncate 32)).setPC (s.pc + 4#64)) := by
+    simp [ordinaryStep, memoryArgumentsValid, memAccess, haddr, safeAccessValid_accessValid hv, execInstrBr]
+  exact Steps.step hf hs (Steps.refl _)
+
+private theorem alignToDword_lo_g (j : Nat) (hj : j < 52) :
+    alignToDword (BitVec.ofNat 64 (0x4000 + 8 * j)) = BitVec.ofNat 64 (0x4000 + 8 * j) ∧
+    (byteOffset (BitVec.ofNat 64 (0x4000 + 8 * j))) / 4 = 0 :=
+  (by decide +kernel : ∀ j < 52,
+    alignToDword (BitVec.ofNat 64 (0x4000 + 8 * j)) = BitVec.ofNat 64 (0x4000 + 8 * j) ∧
+    (byteOffset (BitVec.ofNat 64 (0x4000 + 8 * j))) / 4 = 0) j hj
+
+private theorem alignToDword_hi_g (j : Nat) (hj : j < 52) :
+    alignToDword (BitVec.ofNat 64 (0x4000 + 8 * j + 4)) = BitVec.ofNat 64 (0x4000 + 8 * j) ∧
+    (byteOffset (BitVec.ofNat 64 (0x4000 + 8 * j + 4))) / 4 = 1 :=
+  (by decide +kernel : ∀ j < 52,
+    alignToDword (BitVec.ofNat 64 (0x4000 + 8 * j + 4)) = BitVec.ofNat 64 (0x4000 + 8 * j) ∧
+    (byteOffset (BitVec.ofNat 64 (0x4000 + 8 * j + 4))) / 4 = 1) j hj
+
+private theorem getReg_setWord32_g (s : MachineState) (a : Word) (v : BitVec 32) (r : Reg) :
+    (s.setWord32 a v).getReg r = s.getReg r := by cases r <;> rfl
+
+private theorem lwu4_ofNat_g {w : Nat} (hw : w < 2 ^ 64) :
+    (UnOp.ld .wu 4).eval (BitVec.ofNat 64 w) = BitVec.ofNat 64 (w / 2 ^ 32) := by
+  unfold UnOp.eval LoadKind.fromWord extractWord32
+  apply BitVec.eq_of_toNat_eq
+  simp only [BitVec.zeroExtend, BitVec.truncate, BitVec.toNat_setWidth, BitVec.toNat_ushiftRight,
+    BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow]
+  omega
+
+private theorem mask32_tb_g : ∀ k < 64, Nat.testBit 4294967295 k = decide (k < 32) := by decide
+
+private theorem lwu0_replace_hi_g {w q : Nat} :
+    (UnOp.ld .wu 0).eval (replaceWord32 (BitVec.ofNat 64 w) 1 ((BitVec.ofNat 64 q).truncate 32)) =
+      BitVec.ofNat 64 (w % 2 ^ 32) := by
+  unfold UnOp.eval LoadKind.fromWord extractWord32 replaceWord32
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  simp only [BitVec.zeroExtend, BitVec.truncate, BitVec.getLsbD_setWidth, BitVec.getLsbD_ushiftRight,
+    BitVec.getLsbD_or, BitVec.getLsbD_and, BitVec.getLsbD_not, BitVec.getLsbD_shiftLeft,
+    BitVec.getLsbD_ofNat, hi, decide_true, Bool.true_and]
+  by_cases h32 : i < 32
+  · rw [Nat.testBit_mod_two_pow]; simp [h32, hi]
+  · rw [Nat.testBit_mod_two_pow]; simp [h32]
+
+private theorem replace_lo_hi_g {w q1 q0 : Nat} (hq0 : q0 < 2 ^ 32) :
+    replaceWord32 (replaceWord32 (BitVec.ofNat 64 w) 1 ((BitVec.ofNat 64 q1).truncate 32)) 0
+      ((BitVec.ofNat 64 q0).truncate 32) = BitVec.ofNat 64 (q1 * 2 ^ 32 + q0) := by
+  unfold replaceWord32
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  simp only [BitVec.truncate, BitVec.getLsbD_or, BitVec.getLsbD_and, BitVec.getLsbD_not,
+    BitVec.getLsbD_shiftLeft, BitVec.getLsbD_setWidth, BitVec.getLsbD_ofNat, hi, decide_true,
+    Bool.true_and, Nat.one_mul, Nat.zero_mul, Nat.sub_zero, Nat.not_lt_zero, decide_false, Bool.not_false]
+  rw [mask32_tb_g i hi]
+  by_cases h32 : i < 32
+  · simp only [h32, decide_true, Bool.not_true, Bool.and_false, Bool.false_or, Bool.true_and]
+    rw [Nat.mul_comm, Nat.two_pow_add_eq_or_of_lt hq0, Nat.testBit_or, Nat.testBit_two_pow_mul]
+    simp [show ¬ (32 ≤ i) by omega]
+  · have hge : 32 ≤ i := by omega
+    have hlt : i - 32 < 64 := by omega
+    have hlt32 : i - 32 < 32 := by omega
+    rw [mask32_tb_g (i - 32) hlt]
+    simp only [h32, hlt32, hlt, decide_false, decide_true, Bool.false_and, Bool.or_false,
+      Bool.not_false, Bool.and_true, Bool.not_true, Bool.and_false, Bool.false_or, Bool.true_and]
+    rw [Nat.mul_comm, Nat.two_pow_add_eq_or_of_lt hq0, Nat.testBit_or, Nat.testBit_two_pow_mul,
+      Nat.testBit_lt_two_pow (lt_of_lt_of_le hq0 (Nat.pow_le_pow_right (by decide) hge))]
+    simp [hge]
+
+
+private abbrev CF_NATIVE (k : Nat) : Word := NAT_PC_cf_limbs + BitVec.ofNat 64 (4 * k)
+shrincs_block cfDecBrNative := symRun {} ((NAT_CODE_cf_limbs.drop 6).take 2) (CF_NATIVE 6) 10
+
+private theorem cfHalfSign (r c j hi : Nat) (hr : r < P_F) (hc32 : c < 2 ^ 32) (hj : j < 52) (hhi : hi < 2)
+    (s : MachineState) (hpc : s.pc = CF_NATIVE 3)
+    (h21 : s.getReg .x21 = BitVec.ofNat 64 (0x4000 + 8 * j + 4 * hi))
+    (h19 : s.getReg .x19 = 0x4000#64) (h13 : s.getReg .x13 = BitVec.ofNat 64 (2 ^ 32))
+    (h15 : s.getReg .x15 = 0#64) (h16 : s.getReg .x16 = 0#64) (hA : NatRegs s .x10 .x11 .x12 r)
+    (hval : (s.getWord32 (BitVec.ofNat 64 (0x4000 + 8 * j + 4 * hi))).zeroExtend 64 = BitVec.ofNat 64 c) :
+    ∃ t, Steps emuSignImage s 55 79 t ∧
+      t.pc = CF_NATIVE (if j = 0 ∧ hi = 0 then 8 else 3) ∧
+      RegsPreserved limbClob s t ∧
+      t.getMem (BitVec.ofNat 64 (0x4000 + 8 * j)) =
+        replaceWord32 (s.getMem (BitVec.ofNat 64 (0x4000 + 8 * j))) hi
+          ((BitVec.ofNat 64 ((r * 2 ^ 32 + c) / P_F)).truncate 32) ∧
+      (∀ m, m ≠ BitVec.ofNat 64 (0x4000 + 8 * j) → t.getMem m = s.getMem m) ∧
+      (hi = 1 → t.getReg .x21 = BitVec.ofNat 64 (0x4000 + 8 * j)) ∧
+      (∀ i, hi = 0 → j = i + 1 → t.getReg .x21 = BitVec.ofNat 64 (0x4000 + 8 * i + 4)) ∧
+      NatRegs t .x10 .x11 .x12 ((r * 2 ^ 32 + c) % P_F) := by
+  have hMB : MEMORY_BYTES = 2 ^ 24 := rfl
+  have hAv : safeAccessValid (BitVec.ofNat 64 (0x4000 + 8 * j + 4 * hi)) 4 = true :=
+    safeAccessValid_of_nat _ 4 (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)
+      (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)
+      (Or.inl (by rw [bv_ofNat_toNat_of_lt (by omega)]; unfold VM_LO; omega))
+  have hAlW : alignToDword (BitVec.ofNat 64 (0x4000 + 8 * j + 4 * hi)) = BitVec.ofNat 64 (0x4000 + 8 * j) ∧
+      (byteOffset (BitVec.ofNat 64 (0x4000 + 8 * j + 4 * hi))) / 4 = hi := by
+    rcases (show hi = 0 ∨ hi = 1 by omega) with rfl | rfl
+    · simpa using alignToDword_lo_g j hj
+    · simpa using alignToDword_hi_g j hj
+  have hfL : fetch emuSignImage s = some (.base (.LWU .x14 .x21 0#12)) := by
+    rw [CodeAt.fetch_at codeAt_NAT_cf_limbs 3 0x000ae703#32 (by decide +kernel) s hpc]; rfl
+  have s1 := cfsteps_lwu_x14 hfL (by rw [h21]; exact hAv)
+  set t1 := (s.setReg .x14 ((s.getWord32 (s.getReg .x21)).zeroExtend 64)).setPC (s.pc + 4#64) with ht1
+  have p1 : t1.pc = CF_NATIVE 4 := by change s.pc + 4#64 = _; rw [hpc]; decide
+  have r1 : RegsPreserved [.x14] s t1 := fun r hr => by
+    rw [ht1, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by intro h; subst h; simp at hr)]
+  have v1 : t1.getReg .x14 = BitVec.ofNat 64 c := by
+    rw [ht1, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), h21]; exact hval
+  have m1 : ∀ m, t1.getMem m = s.getMem m := fun m => by rw [ht1, MachineState.getMem_setPC, MachineState.getMem_setReg]
+  have hf1 : fetch emuSignImage t1 = some (.base (.JAL .x1 (BitVec.ofInt 21 (-216)))) := by
+    rw [CodeAt.fetch_at codeAt_NAT_cf_limbs 4 0xf29ff0ef#32 (by decide +kernel) t1 p1]; rfl
+  obtain ⟨t2, s2, p2, r2, m2, v2, u2⟩ := mmCall_emu hf1
+    (by rw [p1]; decide) (by rw [p1]; decide) r (2 ^ 32) c hr le_rfl (FieldRun.small_lt hc32) (fun _ => hc32)
+    ⟨(r1 _ (by decide)).trans hA.1, (r1 _ (by decide)).trans hA.2.1, (r1 _ (by decide)).trans hA.2.2⟩
+    ((r1 _ (by decide)).trans h13)
+    (FieldRun.small_regs hc32 v1 ((r1 _ (by decide)).trans h15) ((r1 _ (by decide)).trans h16))
+  have p2' : t2.pc = CF_NATIVE 5 := p2.trans (by rw [p1]; decide)
+  have r12 : RegsPreserved limbClob s t2 := r1.trans r2 (by decide) (by decide)
+  have t2_21 : t2.getReg .x21 = BitVec.ofNat 64 (0x4000 + 8 * j + 4 * hi) :=
+    (r2 .x21 (by decide)).trans ((r1 .x21 (by decide)).trans h21)
+  have hfS : fetch emuSignImage t2 = some (.base (.SW .x21 .x17 0#12)) := by
+    rw [CodeAt.fetch_at codeAt_NAT_cf_limbs 5 0x011aa023#32 (by decide +kernel) t2 p2']; rfl
+  have s3 := cfsteps_sw_x17 hfS (by rw [t2_21]; exact hAv)
+  set t3 := (t2.setWord32 (t2.getReg .x21) ((t2.getReg .x17).truncate 32)).setPC (t2.pc + 4#64) with ht3
+  have p3 : t3.pc = CF_NATIVE 6 := by change t2.pc + 4#64 = _; rw [p2']; decide
+  have r3 : ∀ r, t3.getReg r = t2.getReg r := fun r => by rw [ht3, MachineState.getReg_setPC, getReg_setWord32_g]
+  have m3_eq : t3.getMem (BitVec.ofNat 64 (0x4000 + 8 * j)) =
+      replaceWord32 (s.getMem (BitVec.ofNat 64 (0x4000 + 8 * j))) hi
+        ((BitVec.ofNat 64 ((r * 2 ^ 32 + c) / P_F)).truncate 32) := by
+    rw [ht3, MachineState.getMem_setPC, MachineState.setWord32, t2_21, hAlW.1, hAlW.2, u2,
+        MachineState.getMem_setMem_eq, m2, m1]
+  have m3_ne : ∀ m, m ≠ BitVec.ofNat 64 (0x4000 + 8 * j) → t3.getMem m = s.getMem m := fun m hm => by
+    rw [ht3, MachineState.getMem_setPC, MachineState.setWord32, t2_21, hAlW.1,
+        MachineState.getMem_setMem_ne hm, m2, m1]
+  have s4 := symRun_sound cfDecBrNative (CodeAt.sub codeAt_NAT_cf_limbs 6 2 (by decide))
+    t3 p3 trivial
+  have e21 : t3.getReg .x21 = BitVec.ofNat 64 (0x4000 + 8 * j + 4 * hi) := (r3 .x21).trans t2_21
+  have e19 : t3.getReg .x19 = 0x4000#64 := (r3 .x19).trans ((r12 .x19 (by decide)).trans h19)
+  have eg : (BitVec.ofNat 64 (0x4000 + 8 * j + 4 * hi) + 18446744073709551612#64).toNat = 0x4000 + 8 * j + 4 * hi - 4 := by
+    simp only [wadd, wof]; omega
+  refine ⟨_, (((s1.trans s2).trans s3).trans s4).of_eq rfl rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · simp only [Result.toState_pc, cfDecBrNative.res, E.eval, BinOp.eval, CmpOp.eval, e21, e19, bv_uge_eq, eg, decide_eq_true_eq]
+    rw [show (0x4000#64 : Word).toNat = 0x4000 from rfl]
+    by_cases h0 : j = 0 ∧ hi = 0
+    · rw [if_pos h0, if_neg (by omega)]; decide
+    · rw [if_neg h0, if_pos (by omega)]; decide
+  · exact (r12.trans (show RegsPreserved [] t2 t3 from fun r _ => r3 r) (fun _ h => h) (by decide)).trans
+      (SymState.regsPreserved (clob := [.x21]) rfl t3 _) (fun _ h => h) (by decide)
+  · dsimp only [Result.toState]; rw [SymState.memEq_of_nil rfl t3 _]; exact m3_eq
+  · intro m hm; dsimp only [Result.toState]; rw [SymState.memEq_of_nil rfl t3 _]; exact m3_ne m hm
+  · intro h1; subst h1
+    simp only [Result.toState_getReg, cfDecBrNative.res, RegFile.get, E.eval, BinOp.eval, e21]
+    apply BitVec.eq_of_toNat_eq; rw [eg, wof]; omega
+  · intro i h0 hji; subst h0; subst hji
+    simp only [Result.toState_getReg, cfDecBrNative.res, RegFile.get, E.eval, BinOp.eval, e21]
+    apply BitVec.eq_of_toNat_eq; rw [eg, wof]; omega
+  · refine ⟨?_, ?_, ?_⟩ <;> simp only [Result.toState_getReg, cfDecBrNative.res, RegFile.get, E.eval, r3]
+    · exact v2.1
+    · exact v2.2.1
+    · exact v2.2.2
+
+private theorem cfLimbSign (r w j : Nat) (hr : r < P_F) (hw : w < 2 ^ 64) (hj : j < 52)
+    (s : MachineState) (hpc : s.pc = CF_NATIVE 3)
+    (h21 : s.getReg .x21 = BitVec.ofNat 64 (0x4000 + 8 * j + 4))
+    (h19 : s.getReg .x19 = 0x4000#64) (h13 : s.getReg .x13 = BitVec.ofNat 64 (2 ^ 32))
+    (h15 : s.getReg .x15 = 0#64) (h16 : s.getReg .x16 = 0#64) (hA : NatRegs s .x10 .x11 .x12 r)
     (hn : s.getMem (BitVec.ofNat 64 (0x4000 + 8 * j)) = BitVec.ofNat 64 w) :
-    ∃ t, Steps emuSignImage s 111 159 t ∧
-      t.pc = NAT_PC_cf_limbs + BitVec.ofNat 64 (4 * if j = 0 then 13 else 2) ∧
+    ∃ t, Steps emuSignImage s 110 158 t ∧ t.pc = CF_NATIVE (if j = 0 then 8 else 3) ∧
       RegsPreserved limbClob s t ∧
       t.getMem (BitVec.ofNat 64 (0x4000 + 8 * j)) = BitVec.ofNat 64 ((r * 2 ^ 64 + w) / P_F) ∧
       (∀ m, m ≠ BitVec.ofNat 64 (0x4000 + 8 * j) → t.getMem m = s.getMem m) ∧
-      (∀ i, j = i + 1 → t.getReg .x21 = BitVec.ofNat 64 (0x4000 + 8 * i)) ∧
+      (∀ i, j = i + 1 → t.getReg .x21 = BitVec.ofNat 64 (0x4000 + 8 * i + 4)) ∧
       NatRegs t .x10 .x11 .x12 ((r * 2 ^ 64 + w) % P_F) := by
-  have hAd : accessValid (BitVec.ofNat 64 (0x4000 + 8 * j)) 8 = true :=
-    accessValid_of_align8 (by omega) (by simp only [MEMORY_BYTES]; omega)
+  have hP : 0 < P_F := by norm_num [P_F]
   have hhi : w / 2 ^ 32 < 2 ^ 32 := by omega
   have hlo : w % 2 ^ 32 < 2 ^ 32 := by omega
-  have hP : 0 < P_F := by norm_num [P_F]
-  have s1 := symRun_reloc cfNL1S rfl (CodeAt.sub codeAt_NAT_cf_limbs 2 2 (by decide)) s hpc (by
-    simp only [Result.obligs, cfNL1S.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h21, BitVec.add_zero]; exact hAd)
-  set t1 := cfNL1S.res.st.toState s (cfNL1S.res.pc.eval s + (NAT_PC_cf_limbs + BitVec.ofNat 64 (4 * 2) - 0x1000#64)) with ht1
-  have r1 : RegsPreserved [.x14, .x22] s t1 := SymState.regsPreserved rfl s _
-  have m1 : ∀ m, t1.getMem m = s.getMem m := SymState.memEq_of_nil rfl s _
-  have v1 : t1.getReg .x22 = BitVec.ofNat 64 w ∧ t1.getReg .x14 = BitVec.ofNat 64 (w / 2 ^ 32) := by
-    simp only [ht1, SymState.toState_getReg, cfNL1S.res, RegFile.get, E.eval, BinOp.eval, h21, hn, true_and]
-    exact bv_shr_ofNat_eq w 32 hw
-  have p1 : t1.pc = NAT_PC_cf_limbs + BitVec.ofNat 64 (4 * 4) := bv_reloc_off NAT_PC_cf_limbs _ _ _ (by simp [cfNL1S.res, E.eval])
-  have hf1 : fetch emuSignImage t1 = some (.base (.JAL .x1 (BitVec.ofInt 21 (-216)))) :=
-    (CodeAt.fetch_at codeAt_NAT_cf_limbs 4 0xf29ff0ef#32 rfl t1 p1).trans rfl
-  obtain ⟨t2, s2, p2, r2, m2, v2, u2⟩ := mmCall_emu hf1 (by rw [p1]; decide) (by rw [p1]; decide)
-    r (2 ^ 32) (w / 2 ^ 32) hr le_rfl (small_lt hhi) (fun _ => hhi)
-    ⟨(r1 _ (by decide)).trans hA.1, (r1 _ (by decide)).trans hA.2.1, (r1 _ (by decide)).trans hA.2.2⟩
-    ((r1 _ (by decide)).trans h13)
-    (small_regs hhi v1.2 ((r1 _ (by decide)).trans h15) ((r1 _ (by decide)).trans h16))
-  have p2' : t2.pc = NAT_PC_cf_limbs + BitVec.ofNat 64 (4 * 5) := by rw [p2, p1]; decide
-  have s3 := symRun_reloc cfNL2S rfl (CodeAt.sub codeAt_NAT_cf_limbs 5 3 (by decide)) t2 p2' (by simp [Result.obligs, cfNL2S.res, Oblig.all])
-  set t3 := cfNL2S.res.st.toState t2 (cfNL2S.res.pc.eval t2 + (NAT_PC_cf_limbs + BitVec.ofNat 64 (4 * 5) - 0x1000#64)) with ht3
-  have r3 : RegsPreserved [.x14, .x23] t2 t3 := SymState.regsPreserved rfl t2 _
-  have m3 : ∀ m, t3.getMem m = t2.getMem m := SymState.memEq_of_nil rfl t2 _
-  have v3 : t3.getReg .x23 = BitVec.ofNat 64 ((r * 2 ^ 32 + w / 2 ^ 32) / P_F) <<< 32 ∧
-      t3.getReg .x14 = BitVec.ofNat 64 (w % 2 ^ 32) := by
-    simp only [ht3, SymState.toState_getReg, cfNL2S.res, RegFile.get, E.eval, BinOp.eval, u2, (r2 .x22 (by decide)).trans v1.1]
-    refine ⟨rfl, BitVec.eq_of_toNat_eq ((bv_shl_shr_toNat _ 32 (by decide)).trans ?_)⟩
-    rw [BitVec.toNat_ofNat, BitVec.toNat_ofNat]; omega
-  have p3 : t3.pc = NAT_PC_cf_limbs + BitVec.ofNat 64 (4 * 8) := bv_reloc_off NAT_PC_cf_limbs _ _ _ (by simp [cfNL2S.res, E.eval])
-  have hf2 : fetch emuSignImage t3 = some (.base (.JAL .x1 (BitVec.ofInt 21 (-232)))) :=
-    (CodeAt.fetch_at codeAt_NAT_cf_limbs 8 0xf19ff0ef#32 rfl t3 p3).trans rfl
-  have r13 : RegsPreserved limbClob s t3 := (r1.trans r2 (c := limbClob) (by decide) (by decide)).trans r3 (fun _ h => h) (by decide)
-  obtain ⟨t4, s4, p4, r4, m4, v4, u4⟩ := mmCall_emu hf2 (by rw [p3]; decide) (by rw [p3]; decide)
-    _ (2 ^ 32) (w % 2 ^ 32) (Nat.mod_lt _ hP) le_rfl (small_lt hlo) (fun _ => hlo)
-    ⟨(r3 _ (by decide)).trans v2.1, (r3 _ (by decide)).trans v2.2.1, (r3 _ (by decide)).trans v2.2.2⟩
-    ((r13 _ (by decide)).trans h13)
-    (small_regs hlo v3.2 ((r13 _ (by decide)).trans h15) ((r13 _ (by decide)).trans h16))
-  have p4' : t4.pc = NAT_PC_cf_limbs + BitVec.ofNat 64 (4 * 9) := by rw [p4, p3]; decide
-  have r14 : RegsPreserved limbClob s t4 := r13.trans r4 (fun _ h => h) (by decide)
-  have e21 : t4.getReg .x21 = BitVec.ofNat 64 (0x4000 + 8 * j) :=
-    (r4 .x21 (by decide)).trans ((r3 .x21 (by decide)).trans ((r2 .x21 (by decide)).trans ((r1 .x21 (by decide)).trans h21)))
-  have e19 : t4.getReg .x19 = 0x4000#64 := (r14 .x19 (by decide)).trans h19
-  have e23 := (r4 .x23 (by decide)).trans v3.1
-  rw [← (half_math r w).1] at v4
-  have hq : BitVec.ofNat 64 ((r * 2 ^ 32 + w / 2 ^ 32) / P_F) <<< 32 |||
-      BitVec.ofNat 64 (((r * 2 ^ 32 + w / 2 ^ 32) % P_F * 2 ^ 32 + w % 2 ^ 32) / P_F) =
-      BitVec.ofNat 64 ((r * 2 ^ 64 + w) / P_F) := by
-    rw [(half_math r w).2]; exact or32 _ _ (half_lt hr hhi) (half_lt (Nat.mod_lt _ hP) hlo)
-  have s5 := symRun_reloc cfNL3S rfl (CodeAt.sub codeAt_NAT_cf_limbs 9 4 (by decide)) t4 p4' (by
-    simp only [Result.obligs, cfNL3S.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, e21, BitVec.add_zero]; exact hAd)
-  have eg : (BitVec.ofNat 64 (0x4000 + 8 * j) + 18446744073709551608#64).toNat = 0x4000 + 8 * j - 8 := by
-    simp only [wadd, wof]; omega
-  refine ⟨_, ((((s1.trans s2).trans s3).trans s4).trans s5).of_eq rfl rfl, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · simp only [SymState.toState_pc, cfNL3S.res, E.eval, BinOp.eval, CmpOp.eval, e21, e19, bv_uge_eq, eg, decide_eq_true_eq]
-    rw [show (0x4000#64 : Word).toNat = 0x4000 from rfl]
-    by_cases h0 : j = 0
-    · rw [if_pos h0, if_neg (by omega)]; exact bv_reloc_off NAT_PC_cf_limbs _ _ _ (by decide)
-    · rw [if_neg h0, if_pos (by omega)]; exact bv_reloc_off NAT_PC_cf_limbs _ _ _ (by decide)
-  · exact r14.trans (SymState.regsPreserved (clob := [.x21, .x23]) rfl t4 _) (fun _ h => h) (by decide)
-  · rw [← hq, ← e23, ← u4, ← e21, SymState.toState_getMem]
-    simp only [cfNL3S.res, memEval, Addr.eval, E.eval, BinOp.eval, BitVec.add_zero, if_true]
-  · intro m hm
-    rw [SymState.toState_getMem, memEval_eq_of_ne, m4, m3, m2, m1]
-    intro kv hkv; simp only [cfNL3S.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
-    subst hkv; simpa only [Addr.eval, E.eval, e21, BitVec.add_zero] using hm
-  · rintro i rfl
-    simp only [SymState.toState_getReg, cfNL3S.res, RegFile.get, E.eval, BinOp.eval, e21]
-    apply BitVec.eq_of_toNat_eq; rw [eg, wof]; omega
-  · exact v4
+  have hAl1 := alignToDword_hi_g j hj
+  have hval1 : (s.getWord32 (BitVec.ofNat 64 (0x4000 + 8 * j + 4 * 1))).zeroExtend 64 = BitVec.ofNat 64 (w / 2 ^ 32) := by
+    rw [show 0x4000 + 8 * j + 4 * 1 = 0x4000 + 8 * j + 4 by omega, MachineState.getWord32, hAl1.1, hAl1.2, hn]
+    exact lwu4_ofNat_g hw
+  obtain ⟨u, su, pu, ru, mu_eq, mu_ne, u21, -, vu⟩ :=
+    cfHalfSign r (w / 2 ^ 32) j 1 hr hhi hj (by omega) s hpc h21 h19 h13 h15 h16 hA hval1
+  rw [if_neg (by omega)] at pu
+  have hAl0 := alignToDword_lo_g j hj
+  have hval0 : (u.getWord32 (BitVec.ofNat 64 (0x4000 + 8 * j + 4 * 0))).zeroExtend 64 = BitVec.ofNat 64 (w % 2 ^ 32) := by
+    rw [show 0x4000 + 8 * j + 4 * 0 = 0x4000 + 8 * j by omega, MachineState.getWord32, hAl0.1, hAl0.2, mu_eq, hn]
+    exact lwu0_replace_hi_g
+  obtain ⟨t, st, pt, rt, mt_eq, mt_ne, -, t21, vt⟩ :=
+    cfHalfSign _ (w % 2 ^ 32) j 0 (Nat.mod_lt _ hP) hlo hj (by omega) u pu
+      (by simpa using u21 rfl) ((ru .x19 (by decide)).trans h19) ((ru .x13 (by decide)).trans h13)
+      ((ru .x15 (by decide)).trans h15) ((ru .x16 (by decide)).trans h16) vu hval0
+  rw [← (FieldRun.half_math r w).1] at vt
+  refine ⟨t, (su.trans st).of_eq rfl rfl, by simpa using pt, ru.trans rt (fun _ h => h) (fun _ h => h), ?_,
+    fun m hm => (mt_ne m hm).trans (mu_ne m hm), fun i hi => t21 i rfl hi, vt⟩
+  rw [mt_eq, mu_eq, hn, (FieldRun.half_math r w).2]
+  exact replace_lo_hi_g (FieldRun.half_lt (Nat.mod_lt _ hP) hlo)
 
-private theorem cfLimbs_loop_nat (n X : Nat) (hn : n ≤ 52) :
-    ∀ j < n, ∀ s : MachineState, s.pc = NAT_PC_cf_limbs + BitVec.ofNat 64 (4 * 2) →
-      s.getReg .x21 = BitVec.ofNat 64 (0x4000 + 8 * j) → s.getReg .x19 = 0x4000#64 →
-      s.getReg .x13 = BitVec.ofNat 64 (2 ^ 32) → s.getReg .x15 = 0#64 → s.getReg .x16 = 0#64 →
-      NatRegs s .x10 .x11 .x12 (X / 2 ^ (64 * (j + 1)) % P_F) → Lims s (j + 1) X →
-      ∃ t, Steps emuSignImage s (111 * (j + 1)) (159 * (j + 1)) t ∧
-        t.pc = NAT_PC_cf_limbs + BitVec.ofNat 64 (4 * 13) ∧ RegsPreserved limbClob s t ∧
-        Lims t (j + 1) (X / P_F) ∧ MemEqOutside [(0x4000, 0x4000 + 8 * (j + 1))] s t ∧
-        NatRegs t .x10 .x11 .x12 (X % P_F) := by
+private theorem cfLimbsSign (n X : Nat) (hn : n ≤ 52) : ∀ j < n, ∀ s : MachineState,
+    s.pc = CF_NATIVE 3 → s.getReg .x21 = BitVec.ofNat 64 (0x4000 + 8 * j + 4) →
+    s.getReg .x19 = 0x4000#64 → s.getReg .x13 = BitVec.ofNat 64 (2 ^ 32) →
+    s.getReg .x15 = 0#64 → s.getReg .x16 = 0#64 →
+    NatRegs s .x10 .x11 .x12 (X / 2 ^ (64 * (j + 1)) % P_F) → FieldRun.Lims s (j + 1) X →
+    ∃ t, Steps emuSignImage s (110 * (j + 1)) (158 * (j + 1)) t ∧ t.pc = CF_NATIVE 8 ∧
+      RegsPreserved limbClob s t ∧ FieldRun.Lims t (j + 1) (X / P_F) ∧
+      MemEqOutside [(0x4000, 0x4000 + 8 * (j + 1))] s t ∧ NatRegs t .x10 .x11 .x12 (X % P_F) := by
   have hP : 0 < P_F := by norm_num [P_F]
-  have key : ∀ j < n, ∀ s : MachineState, s.pc = NAT_PC_cf_limbs + BitVec.ofNat 64 (4 * 2) →
-      s.getReg .x21 = BitVec.ofNat 64 (0x4000 + 8 * j) → s.getReg .x19 = 0x4000#64 →
+  have key : ∀ j < n, ∀ s : MachineState, s.pc = CF_NATIVE 3 →
+      s.getReg .x21 = BitVec.ofNat 64 (0x4000 + 8 * j + 4) → s.getReg .x19 = 0x4000#64 →
       s.getReg .x13 = BitVec.ofNat 64 (2 ^ 32) → s.getReg .x15 = 0#64 → s.getReg .x16 = 0#64 →
-      NatRegs s .x10 .x11 .x12 (X / 2 ^ (64 * (j + 1)) % P_F) → Lims s (j + 1) X →
-      ∃ t, Steps emuSignImage s 111 159 t ∧
-        t.pc = NAT_PC_cf_limbs + BitVec.ofNat 64 (4 * if j = 0 then 13 else 2) ∧ RegsPreserved limbClob s t ∧
+      NatRegs s .x10 .x11 .x12 (X / 2 ^ (64 * (j + 1)) % P_F) → FieldRun.Lims s (j + 1) X →
+      ∃ t, Steps emuSignImage s 110 158 t ∧ t.pc = CF_NATIVE (if j = 0 then 8 else 3) ∧
+        RegsPreserved limbClob s t ∧
         t.getMem (BitVec.ofNat 64 (0x4000 + 8 * j)) = BitVec.ofNat 64 (X / P_F / 2 ^ (64 * j)) ∧
         (∀ m, m ≠ BitVec.ofNat 64 (0x4000 + 8 * j) → t.getMem m = s.getMem m) ∧
-        (∀ i, j = i + 1 → t.getReg .x21 = BitVec.ofNat 64 (0x4000 + 8 * i)) ∧
+        (∀ i, j = i + 1 → t.getReg .x21 = BitVec.ofNat 64 (0x4000 + 8 * i + 4)) ∧
         NatRegs t .x10 .x11 .x12 (X / 2 ^ (64 * j) % P_F) := by
     intro j hj s hpc h21 h19 h13 h15 h16 hA hL
     have hY : X / 2 ^ (64 * (j + 1)) = X / 2 ^ (64 * j) / 2 ^ 64 := by rw [Nat.div_div_eq_div_mul, ← pow_add]; rfl
@@ -1207,8 +1334,9 @@ private theorem cfLimbs_loop_nat (n X : Nat) (hn : n ≤ 52) :
     rw [hY] at hA; rw [hY2]
     generalize X / 2 ^ (64 * j) = Y at *
     have hw : BitVec.ofNat 64 Y = BitVec.ofNat 64 (Y % 2 ^ 64) := BitVec.eq_of_toNat_eq (by simp only [wof]; omega)
-    obtain ⟨t, st, pt, rt, l1, l2, e, vt⟩ := cfLimb_nat _ _ j (Nat.mod_lt _ hP) (Nat.mod_lt _ (by decide)) (by omega) s hpc h21 h19 h13 h15 h16 hA (hl.trans hw)
-    rw [(limb_math Y).1] at vt; rw [(limb_math Y).2] at l1
+    obtain ⟨t, st, pt, rt, l1, l2, e, vt⟩ :=
+      cfLimbSign _ _ j (Nat.mod_lt _ hP) (Nat.mod_lt _ (by decide)) (by omega) s hpc h21 h19 h13 h15 h16 hA (hl.trans hw)
+    rw [(FieldRun.limb_math Y).1] at vt; rw [(FieldRun.limb_math Y).2] at l1
     exact ⟨t, st, pt, rt, l1, l2, e, vt⟩
   intro j
   induction j with
@@ -1216,7 +1344,7 @@ private theorem cfLimbs_loop_nat (n X : Nat) (hn : n ≤ 52) :
     intro hj s hpc h21 h19 h13 h15 h16 hA hL
     obtain ⟨t, st, pt, rt, l1, l2, -, vt⟩ := key 0 hj s hpc h21 h19 h13 h15 h16 hA hL
     refine ⟨t, st, pt, rt, fun i hi => ?_, fun m hm => l2 m ?_, by simpa using vt⟩
-    · obtain rfl : i = 0 := by omega
+    · obtain rfl : i = 0 := (by omega)
       exact l1
     · rintro rfl; have := hm _ (List.mem_singleton_self _); rw [bv_ofNat_toNat_of_lt (by omega)] at this; omega
   | succ j ih =>
@@ -1224,17 +1352,18 @@ private theorem cfLimbs_loop_nat (n X : Nat) (hn : n ≤ 52) :
     obtain ⟨t, st, pt, rt, l1, l2, e, vt⟩ := key (j + 1) hj s hpc h21 h19 h13 h15 h16 hA hL
     obtain ⟨u, su, pu, ru, lu, mu, vu⟩ := ih (by omega) t pt (e j rfl) ((rt _ (by decide)).trans h19) ((rt _ (by decide)).trans h13)
       ((rt _ (by decide)).trans h15) ((rt _ (by decide)).trans h16) vt
-      (fun i hi => by rw [l2 _ (adr_ne (by omega) (by omega) (by omega))]; exact hL i (by omega))
+      (fun i hi => by rw [l2 _ (FieldRun.adr_ne (by omega) (by omega) (by omega))]; exact hL i (by omega))
     refine ⟨u, (st.trans su).of_eq (by ring) (by ring), pu, rt.trans ru (fun _ h => h) (fun _ h => h), fun i hi => ?_, fun m hm => ?_, vu⟩
     · by_cases h : i = j + 1
-      · subst h; rw [mu, l1]; intro r hr; rw [List.mem_singleton.1 hr, bv_ofNat_toNat_of_lt (by omega)]; right; simp only; omega
+      · subst h; rw [mu, l1]
+        intro r hr; rw [List.mem_singleton.1 hr, bv_ofNat_toNat_of_lt (by omega)]; right; simp only; omega
       · exact lu i (by omega)
     · have h0 := hm _ (List.mem_singleton_self _)
       rw [mu, l2]
       · rintro rfl; rw [bv_ofNat_toNat_of_lt (by omega)] at h0; simp only at h0; omega
       · intro r hr; rw [List.mem_singleton.1 hr]; simp only at h0 ⊢; omega
 
-/-- Complete 18w native `cf_limbs` (`NAT_PC_cf_limbs` → `SG_PC_VM_FETCH`), writing `a0/a1/a2` to
+/-- Complete 13w native `cf_limbs` (`NAT_PC_cf_limbs` → `SG_PC_VM_FETCH`), writing `a0/a1/a2` to
     `SG_VM_REGS + 32/40/48` and advancing `s2` by `+80#64` (slot 1069 → slot 1079 = `coefs[65]`). -/
 theorem cfLimbs_emu (n X j : Nat) (hn : n ≤ 52) (hj : j < n) (s : MachineState)
     (hpc : s.pc = NAT_PC_cf_limbs)
@@ -1242,7 +1371,7 @@ theorem cfLimbs_emu (n X j : Nat) (hn : n ≤ 52) (hj : j < n) (s : MachineState
     (hm21 : s.getMem (SG_VM_REGS + 184#64) = BitVec.ofNat 64 (0x4000 + 8 * j))
     (h13 : s.getReg .x13 = BitVec.ofNat 64 (2 ^ 32)) (h15 : s.getReg .x15 = 0#64) (h16 : s.getReg .x16 = 0#64)
     (hA : NatRegs s .x10 .x11 .x12 (X / 2 ^ (64 * (j + 1)) % P_F)) (hL : Lims s (j + 1) X) :
-    ∃ t, Steps emuSignImage s (111 * (j + 1) + 7) (159 * (j + 1) + 7) t ∧
+    ∃ t, Steps emuSignImage s (110 * (j + 1) + 8) (158 * (j + 1) + 8) t ∧
       t.pc = SG_PC_VM_FETCH ∧
       t.getReg .x8 = 0xfce000#64 ∧ t.getReg .x9 = SG_VM_REGS ∧
       t.getReg .x18 = s.getReg .x18 + 80#64 ∧ t.getReg .x20 = SG_PC_S4_BASE ∧
@@ -1251,23 +1380,24 @@ theorem cfLimbs_emu (n X j : Nat) (hn : n ≤ 52) (hj : j < n) (s : MachineState
       t.getMem (SG_VM_REGS + 40#64) = BitVec.ofNat 64 (X % P_F / 2 ^ 64) ∧
       t.getMem (SG_VM_REGS + 48#64) = BitVec.ofNat 64 (X % P_F / 2 ^ 128) ∧
       MemEqOutside [(0x4000, 0x4000 + 8 * (j + 1)), (SG_VM_REGS.toNat + 32, SG_VM_REGS.toNat + 56)] s t := by
-  have st0 := symRun_sound cfNProS (CodeAt.sub codeAt_NAT_cf_limbs 0 2 (by decide)) s (by simpa using hpc) (by
+  have st0 := symRun_sound cfNProS (CodeAt.sub codeAt_NAT_cf_limbs 0 3 (by decide)) s (by simpa using hpc) (by
     simp only [Result.obligs, cfNProS.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hs1, SG_VM_REGS]; decide)
   set u := cfNProS.res.toState s with hu
   have hur : RegsPreserved [.x19, .x21] s u := SymState.regsPreserved rfl s _
   have hum : ∀ m, u.getMem m = s.getMem m := SymState.memEq_of_nil rfl s _
-  have hupc : u.pc = NAT_PC_cf_limbs + BitVec.ofNat 64 (4 * 2) := by
+  have hupc : u.pc = NAT_PC_cf_limbs + BitVec.ofNat 64 (4 * 3) := by
     simp only [hu, Result.toState_pc, cfNProS.res, E.eval]; decide
-  have hu21 : u.getReg .x21 = BitVec.ofNat 64 (0x4000 + 8 * j) := by
-    simp only [hu, Result.toState_getReg, cfNProS.res, RegFile.get, E.eval, Addr.eval, hs1]; exact hm21
+  have hu21 : u.getReg .x21 = BitVec.ofNat 64 (0x4000 + 8 * j + 4) := by
+    simp only [hu, Result.toState_getReg, cfNProS.res, RegFile.get, E.eval, Addr.eval, BinOp.eval, hs1, hm21]
+    simp only [BitVec.ofNat_add]
   have hu19 : u.getReg .x19 = 0x4000#64 := by
     simp only [hu, Result.toState_getReg, cfNProS.res, RegFile.get, E.eval]
-  obtain ⟨v, st1, hvpc, hvr, hvL, hvM, hvA⟩ := cfLimbs_loop_nat n X hn j hj u hupc hu21 hu19
+  obtain ⟨v, st1, hvpc, hvr, hvL, hvM, hvA⟩ := cfLimbsSign n X hn j hj u hupc hu21 hu19
     ((hur .x13 (by decide)).trans h13) ((hur .x15 (by decide)).trans h15) ((hur .x16 (by decide)).trans h16)
     ⟨(hur .x10 (by decide)).trans hA.1, (hur .x11 (by decide)).trans hA.2.1, (hur .x12 (by decide)).trans hA.2.2⟩
     (fun i hi => (hum _).trans (hL i hi))
   have hv9 : v.getReg .x9 = SG_VM_REGS := (hvr .x9 (by decide)).trans ((hur .x9 (by decide)).trans hs1)
-  have st2 := symRun_sound cfNEpiS (CodeAt.sub codeAt_NAT_cf_limbs 13 5 (by decide)) v hvpc (by
+  have st2 := symRun_sound cfNEpiS (CodeAt.sub codeAt_NAT_cf_limbs 8 5 (by decide)) v hvpc (by
     simp only [Result.obligs, cfNEpiS.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hv9, SG_VM_REGS]; decide)
   set t := cfNEpiS.res.toState v with ht
   have htr : RegsPreserved [.x18] v t := SymState.regsPreserved rfl v _
@@ -1301,20 +1431,21 @@ theorem cfLimbs_emu (n X j : Nat) (hn : n ≤ 52) (hj : j < n) (s : MachineState
       rw [htm, if_neg (hne 48 (by decide) (by decide)), if_neg (hne 40 (by decide) (by decide)),
           if_neg (hne 32 (by decide) (by decide)), hvM m (by simpa using h1), hum]⟩
 
-/-! #### 3b. Native `poly_at` (`NAT_PC_poly_at`, 14w calling `NAT_PC_mulmod`) -/
+/-! #### 3b. Native `poly_at` (`NAT_PC_poly_at`, 13w calling `NAT_PC_mulmod`) -/
 
 def polyAtNatClob : List Reg := [.x1, .x3, .x4, .x13, .x14, .x15, .x16, .x24] ++ mulmodClob
 private def paLoopClob : List Reg := [.x1, .x3, .x14, .x15, .x16] ++ mulmodClob
 
-private def paNProC : List (BitVec 32) := NAT_CODE_poly_at.take 7
-private def paNL1C  : List (BitVec 32) := (NAT_CODE_poly_at.drop 7).take 3
-private def paNL2C  : List (BitVec 32) := (NAT_CODE_poly_at.drop 11).take 2
+private def paNProC : List (BitVec 32) := NAT_CODE_poly_at.take 6
+private def paNL1C  : List (BitVec 32) := (NAT_CODE_poly_at.drop 6).take 3
+private def paNL2C  : List (BitVec 32) := (NAT_CODE_poly_at.drop 10).take 2
 
 shrincs_block paNProS := symRun {} paNProC NAT_PC_poly_at 10
 shrincs_block paNL1S  := symRun {} paNL1C  0x1000#64 8
 shrincs_block paNL2S  := symRun {} paNL2C  0x1000#64 8
 
-private theorem decode_jr_x4_sg : decodeInstruction 0x00020067#32 = some (.base (.JALR .x0 .x4 0#12)) := rfl
+shrincs_block paNEndS := symRun {} ((NAT_CODE_poly_at.drop 12).take 1)
+  (NAT_PC_poly_at + BitVec.ofNat 64 (4 * 12)) 5
 
 private theorem av_word_nat {w : Word} (h8 : w.toNat % 8 = 0) (hhi : w.toNat + 8 ≤ MEMORY_BYTES) :
     accessValid w 8 = true := by
@@ -1324,36 +1455,36 @@ private theorem av_word_nat {w : Word} (h8 : w.toNat % 8 = 0) (hhi : w.toNat + 8
 private theorem paStep_nat (x acc c i : Nat) (a : Word) (hx : x < 2 ^ 32)
     (ha8 : a.toNat % 8 = 0) (ha1 : 32 ≤ a.toNat) (ha2 : a.toNat + 808 ≤ MEMORY_BYTES)
     (hi : i < 25) (hacc : acc < P_F) (hcP : c < P_F) (s : MachineState)
-    (hpc : s.pc = NAT_PC_poly_at + BitVec.ofNat 64 (4 * 7))
+    (hpc : s.pc = NAT_PC_poly_at + BitVec.ofNat 64 (4 * 6))
     (h3 : s.getReg .x3 = a + BitVec.ofNat 64 (32 * i)) (h24 : s.getReg .x24 = a)
     (h13 : s.getReg .x13 = BitVec.ofNat 64 x) (hA : NatRegs s .x10 .x11 .x12 acc)
     (hn : NodeAt s (a + BitVec.ofNat 64 (32 * i)) (BitVec.ofNat 129 c)) :
     ∃ t, Steps emuSignImage s 56 80 t ∧
-      t.pc = NAT_PC_poly_at + BitVec.ofNat 64 (4 * if i = 0 then 13 else 7) ∧
+      t.pc = NAT_PC_poly_at + BitVec.ofNat 64 (4 * if i = 0 then 12 else 6) ∧
       RegsPreserved paLoopClob s t ∧ (∀ m, t.getMem m = s.getMem m) ∧
       (∀ j, i = j + 1 → t.getReg .x3 = a + BitVec.ofNat 64 (32 * j)) ∧
       t.getReg .x13 = BitVec.ofNat 64 x ∧ NatRegs t .x10 .x11 .x12 ((acc * x + c) % P_F) := by
   have hMB : MEMORY_BYTES = 16777216 := rfl
   have hA8 : (a + BitVec.ofNat 64 (32 * i)).toNat = a.toNat + 32 * i := add_nat (by omega)
   rw [nodeAt_nat hcP] at hn
-  have s1 := symRun_reloc paNL1S rfl (CodeAt.sub codeAt_NAT_poly_at 7 3 (by decide)) s hpc (by
+  have s1 := symRun_reloc paNL1S rfl (CodeAt.sub codeAt_NAT_poly_at 6 3 (by decide)) s hpc (by
     simp only [Result.obligs, paNL1S.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h3, BitVec.add_zero]
     refine ⟨?_, ?_, ?_⟩ <;> apply av_word_nat <;> simp only [BitVec.toNat_add, hA8, BitVec.toNat_ofNat] <;> omega)
-  set t1 := paNL1S.res.st.toState s (paNL1S.res.pc.eval s + (NAT_PC_poly_at + BitVec.ofNat 64 (4 * 7) - 0x1000#64)) with ht1
+  set t1 := paNL1S.res.st.toState s (paNL1S.res.pc.eval s + (NAT_PC_poly_at + BitVec.ofNat 64 (4 * 6) - 0x1000#64)) with ht1
   have r1 : RegsPreserved [.x14, .x15, .x16] s t1 := SymState.regsPreserved rfl s _
   have m1 : ∀ m, t1.getMem m = s.getMem m := SymState.memEq_of_nil rfl s _
   have v1 : NatRegs t1 .x14 .x15 .x16 c := by
     simp only [NatRegs, ht1, SymState.toState_getReg, paNL1S.res, RegFile.get, E.eval, BinOp.eval, Addr.eval, h3, BitVec.add_zero, hn.1, hn.2.1, hn.2.2, and_self]
-  have p1 : t1.pc = NAT_PC_poly_at + BitVec.ofNat 64 (4 * 10) :=
+  have p1 : t1.pc = NAT_PC_poly_at + BitVec.ofNat 64 (4 * 9) :=
     bv_reloc_off NAT_PC_poly_at _ _ _ (by simp [paNL1S.res, E.eval])
-  have hf : fetch emuSignImage t1 = some (.base (.JAL .x1 (BitVec.ofInt 21 (-1860)))) :=
-    (CodeAt.fetch_at codeAt_NAT_poly_at 10 0x8bdff0ef#32 rfl t1 p1).trans rfl
+  have hf : fetch emuSignImage t1 = some (.base (.JAL .x1 (BitVec.ofInt 21 (-1788)))) :=
+    (CodeAt.fetch_at codeAt_NAT_poly_at 9 0x905ff0ef#32 rfl t1 p1).trans rfl
   obtain ⟨t2, s2, p2, r2, m2, v2, -⟩ := mmCall_emu hf (by rw [p1]; decide) (by rw [p1]; decide)
     acc x c hacc hx.le hcP (fun h => absurd h (by omega))
     ⟨(r1 _ (by decide)).trans hA.1, (r1 _ (by decide)).trans hA.2.1, (r1 _ (by decide)).trans hA.2.2⟩
     ((r1 _ (by decide)).trans h13) v1
-  have p2' : t2.pc = NAT_PC_poly_at + BitVec.ofNat 64 (4 * 11) := by rw [p2, p1]; decide
-  have s3 := symRun_reloc paNL2S rfl (CodeAt.sub codeAt_NAT_poly_at 11 2 (by decide)) t2 p2'
+  have p2' : t2.pc = NAT_PC_poly_at + BitVec.ofNat 64 (4 * 10) := by rw [p2, p1]; decide
+  have s3 := symRun_reloc paNL2S rfl (CodeAt.sub codeAt_NAT_poly_at 10 2 (by decide)) t2 p2'
     (by simp [Result.obligs, paNL2S.res, Oblig.all])
   have r12 : RegsPreserved paLoopClob s t2 := r1.trans r2 (by decide) (by decide)
   have e3 : t2.getReg .x3 = a + BitVec.ofNat 64 (32 * i) :=
@@ -1384,12 +1515,12 @@ private theorem paStep_nat (x acc c i : Nat) (a : Word) (hx : x < 2 ^ 32)
 private theorem paLoop_nat (x : Nat) (a : Word) (cs : List Nat) (hx : x < 2 ^ 32)
     (ha8 : a.toNat % 8 = 0) (ha1 : 32 ≤ a.toNat) (ha2 : a.toNat + 808 ≤ MEMORY_BYTES)
     (hlen : cs.length ≤ 25) (hlt : ∀ y ∈ cs, y < P_F) :
-    ∀ i < cs.length, ∀ s : MachineState, s.pc = NAT_PC_poly_at + BitVec.ofNat 64 (4 * 7) →
+    ∀ i < cs.length, ∀ s : MachineState, s.pc = NAT_PC_poly_at + BitVec.ofNat 64 (4 * 6) →
       s.getReg .x3 = a + BitVec.ofNat 64 (32 * i) → s.getReg .x24 = a →
       s.getReg .x13 = BitVec.ofNat 64 x → NatRegs s .x10 .x11 .x12 (polyAt x (cs.drop (i + 1))) →
       (∀ j < cs.length, NodeAt s (a + BitVec.ofNat 64 (32 * j)) (BitVec.ofNat 129 (cs.getD j 0))) →
       ∃ t, Steps emuSignImage s (56 * (i + 1)) (80 * (i + 1)) t ∧
-        t.pc = NAT_PC_poly_at + BitVec.ofNat 64 (4 * 13) ∧
+        t.pc = NAT_PC_poly_at + BitVec.ofNat 64 (4 * 12) ∧
         RegsPreserved paLoopClob s t ∧ (∀ m, t.getMem m = s.getMem m) ∧ NatRegs t .x10 .x11 .x12 (polyAt x cs) := by
   intro i
   induction i with
@@ -1409,34 +1540,32 @@ private theorem paLoop_nat (x : Nat) (a : Word) (cs : List Nat) (hx : x < 2 ^ 32
     exact ⟨t, (s1.trans s2).of_eq (by omega) (by omega), pt, ru.trans rt (fun _ h => h) (fun _ h => h),
       fun m => (mt m).trans (mu m), vt⟩
 
-/-- Complete 14w native `poly_at` (`NAT_PC_poly_at` calling `NAT_PC_mulmod`),
+/-- Complete 13w native `poly_at` (`NAT_PC_poly_at` calling `NAT_PC_mulmod`),
     preserving `{.x8, .x9, .x20} ∪ cbHostKeep` and writing zero memory
-    (`8 + 56 * cs.length ≤ 1408` steps, `8 + 80 * cs.length ≤ 2008` cycles). -/
-theorem polyAt_emu (s : MachineState) (hpc : s.pc = NAT_PC_poly_at)
+    (`7 + 56 * cs.length ≤ 1408` steps, `7 + 80 * cs.length ≤ 2008` cycles). -/
+theorem polyAt_emu (s : MachineState) (hpc : s.pc = NAT_PC_poly_at) (hra : s.getReg .x1 = SG_PC_NAT_RET)
     (x : Nat) (a : Word) (cs : List Nat) (hx : x < 2 ^ 32)
     (ha8 : a.toNat % 8 = 0) (ha1 : 32 ≤ a.toNat) (ha2 : a.toNat + 808 ≤ MEMORY_BYTES)
     (hpos : 0 < cs.length) (hlen : cs.length ≤ 25) (hlt : ∀ y ∈ cs, y < P_F)
     (hmem : ∀ j < cs.length, NodeAt s (a + BitVec.ofNat 64 (32 * j)) (BitVec.ofNat 129 (cs.getD j 0)))
     (hlast : s.getMem (a + 800#64) = a + BitVec.ofNat 64 (32 * (cs.length - 1)))
     (ha0 : s.getReg .x10 = BitVec.ofNat 64 x) (ha1' : s.getReg .x11 = a) :
-    ∃ t, Steps emuSignImage s (8 + 56 * cs.length) (8 + 80 * cs.length) t ∧
+    ∃ t, Steps emuSignImage s (7 + 56 * cs.length) (7 + 80 * cs.length) t ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       NatRegs t .x10 .x11 .x12 (polyAt x cs) ∧
       RegsPreserved polyAtNatClob s t ∧
       (∀ m, t.getMem m = s.getMem m) := by
   have hMB : MEMORY_BYTES = 16777216 := rfl
-  have st0 := symRun_sound paNProS (CodeAt.sub codeAt_NAT_poly_at 0 7 (by decide)) s (by simpa using hpc) (by
+  have st0 := symRun_sound paNProS (CodeAt.sub codeAt_NAT_poly_at 0 6 (by decide)) s (by simpa using hpc) (by
     simp only [Result.obligs, paNProS.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, ha1']
     apply av_word_nat <;> simp only [BitVec.toNat_add, BitVec.toNat_ofNat] <;> omega)
   set u := paNProS.res.toState s with hu
   have hur : RegsPreserved [.x3, .x4, .x10, .x11, .x12, .x13, .x24] s u := SymState.regsPreserved rfl s _
   have hum : ∀ m, u.getMem m = s.getMem m := SymState.memEq_of_nil rfl s _
-  have hupc : u.pc = NAT_PC_poly_at + BitVec.ofNat 64 (4 * 7) := by
+  have hupc : u.pc = NAT_PC_poly_at + BitVec.ofNat 64 (4 * 6) := by
     simp only [hu, Result.toState_pc, paNProS.res, E.eval]; decide
   have hu3 : u.getReg .x3 = a + BitVec.ofNat 64 (32 * (cs.length - 1)) := by
     simp only [hu, Result.toState_getReg, paNProS.res, RegFile.get, E.eval, Addr.eval, ha1']; exact hlast
-  have hu4 : u.getReg .x4 = s.getReg .x1 := by
-    simp only [hu, Result.toState_getReg, paNProS.res, RegFile.get, E.eval, BinOp.eval, BitVec.add_zero]
   have hu24 : u.getReg .x24 = a := by
     simp only [hu, Result.toState_getReg, paNProS.res, RegFile.get, E.eval, BinOp.eval, BitVec.add_zero, ha1']
   have hu13 : u.getReg .x13 = BitVec.ofNat 64 x := by
@@ -1446,18 +1575,17 @@ theorem polyAt_emu (s : MachineState) (hpc : s.pc = NAT_PC_poly_at)
     simp only [NatRegs, polyAt, hu, Result.toState_getReg, paNProS.res, RegFile.get, E.eval, BinOp.eval, Nat.zero_div, and_self]
   obtain ⟨v, st1, hvpc, hvr, hvm, hvA⟩ := paLoop_nat x a cs hx ha8 ha1 ha2 hlen hlt (cs.length - 1) (by omega)
     u hupc hu3 hu24 hu13 huA (fun j hj => by have h := hmem j hj; simpa only [NodeAt, hum] using h)
-  have hf_jr : fetch emuSignImage v = some (.base (.JALR .x0 .x4 0#12)) := by
-    rw [CodeAt.fetch_at codeAt_NAT_poly_at 13 0x00020067#32 rfl v hvpc, decode_jr_x4_sg]
-  have hjr : Steps emuSignImage v 1 1 (v.setPC (v.getReg .x4 &&& ~~~1#64)) :=
-    (SafeSteps.step hf_jr (by simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, MachineState.setReg, signExtend12])
-      trivial (SafeSteps.refl _)).toSteps
-  have hv4 : v.getReg .x4 = s.getReg .x1 := (hvr .x4 (by decide)).trans hu4
-  refine ⟨v.setPC (v.getReg .x4 &&& ~~~1#64),
-    ((st0.trans st1).trans hjr).of_eq (by simp [paNProS.res]; omega) (by simp [paNProS.res]; omega),
-    by simp [MachineState.setPC, hv4],
-    ⟨by simpa using hvA.1, by simpa using hvA.2.1, by simpa using hvA.2.2⟩,
-    fun r hr => by rw [MachineState.getReg_setPC]; exact (hur.trans hvr (by decide) (by decide)) r hr,
-    fun m => (hvm m).trans (hum m)⟩
+  have hjr := symRun_sound paNEndS (CodeAt.sub codeAt_NAT_poly_at 12 1 (by decide)) v hvpc (by trivial)
+  have hend : RegsPreserved [] v (paNEndS.res.toState v) := SymState.regsPreserved rfl v _
+  have hp : (paNEndS.res.toState v).pc = s.getReg .x1 &&& ~~~1#64 := by
+    rw [hra, Result.toState_pc]
+    simp only [paNEndS.res, E.eval]
+    decide
+  refine ⟨_, ((st0.trans st1).trans hjr).of_eq (by simp [paNProS.res, paNEndS.res]; omega)
+      (by simp [paNProS.res, paNEndS.res]; omega), hp,
+    ⟨hvA.1, hvA.2.1, hvA.2.2⟩, fun r hr => ?_, fun m => (hvm m).trans (hum m)⟩
+  exact (hend r (by simp)).trans ((hur.trans hvr (by decide) (by decide)) r hr)
+
 
 end FieldNat
 
@@ -1467,19 +1595,111 @@ section SeedDNat
 
 open ShrincsGolfCandidate.S2769.Machine.SeedD
 
+private def rawAdd2 (p q : Pair) : Pair :=
+  let x := p.1 + 159#64
+  let cx := ltBit x 159#64
+  let xh := p.2 + cx
+  let lo := x + q.1
+  let c := ltBit lo q.1
+  let h1 := xh + q.2
+  let c2 := ltBit h1 q.2
+  let hi := h1 + c
+  let c3 := ltBit hi c
+  let w := ((c2 ||| c3) + 0xffffffffffffffff#64) &&& 159#64
+  (lo - w, hi - ltBit lo w)
+
+private theorem ltBit_add (x y : Word) :
+    (x+y).toNat + 2^64 * (ltBit (x+y) y).toNat = x.toNat + y.toNat ∧ (ltBit (x+y) y).toNat ≤ 1 := by
+  have hx := x.isLt
+  have hy := y.isLt
+  simp only [ltBit, BitVec.ult, BitVec.toNat_add, decide_eq_true_eq]
+  split <;> simp only [show (1 : Word).toNat = 1 from rfl, show (0 : Word).toNat = 0 from rfl] <;> omega
+
+private theorem ltBit_sub (x y : Word) :
+    (x-y).toNat + y.toNat = x.toNat + 2^64 * (ltBit x y).toNat ∧ (ltBit x y).toNat ≤ 1 := by
+  have hx := x.isLt
+  have hy := y.isLt
+  simp only [ltBit, BitVec.ult, BitVec.toNat_sub, decide_eq_true_eq]
+  split <;> simp only [show (1 : Word).toNat = 1 from rfl, show (0 : Word).toNat = 0 from rfl] <;> omega
+
+private theorem val_inj {p q : Pair} (h : val p = val q) : p = q := by
+  have := p.1.isLt; have := p.2.isLt; have := q.1.isLt; have := q.2.isLt
+  unfold val at h
+  obtain ⟨a, b⟩ := p; obtain ⟨c, d⟩ := q
+  simp only at *
+  have e1 : a.toNat = c.toNat := by omega
+  have e2 : b.toNat = d.toNat := by omega
+  rw [BitVec.eq_of_toNat_eq e1, BitVec.eq_of_toNat_eq e2]
+
+private theorem rawAdd2_val {p q : Pair} (hp : val p < P_D) (hq : val q < P_D) :
+    val (rawAdd2 p q) = (val p + val q) % P_D := by
+  unfold rawAdd2
+  dsimp only
+  obtain ⟨e1, b1⟩ := ltBit_add p.1 159#64
+  have hp1 := p.1.isLt; have hp2 := p.2.isLt; have hq1 := q.1.isLt; have hq2 := q.2.isLt
+  generalize hx : p.1 + 159#64 = x at e1 b1 ⊢
+  generalize hcx : ltBit x 159#64 = cx at e1 b1 ⊢
+  have hxh : (p.2 + cx).toNat = p.2.toNat + cx.toNat := by
+    rw [BitVec.toNat_add]; unfold val P_D at hp; simp only [BitVec.reduceToNat] at e1; apply Nat.mod_eq_of_lt; omega
+  generalize p.2 + cx = xh at hxh ⊢
+  obtain ⟨e2, b2⟩ := ltBit_add x q.1
+  generalize x + q.1 = lo at e2 b2 ⊢
+  generalize ltBit lo q.1 = c at e2 b2 ⊢
+  obtain ⟨e3, b3⟩ := ltBit_add xh q.2
+  generalize xh + q.2 = h1 at e3 b3 ⊢
+  generalize ltBit h1 q.2 = c2 at e3 b3 ⊢
+  obtain ⟨e4, b4⟩ := ltBit_add h1 c
+  generalize h1 + c = hi at e4 b4 ⊢
+  generalize ltBit hi c = c3 at e4 b4 ⊢
+  have k2 : c2 = 0#64 ∨ c2 = 1#64 := by
+    rcases Nat.le_one_iff_eq_zero_or_eq_one.mp b3 with h | h
+    · left; exact BitVec.eq_of_toNat_eq (by simpa using h)
+    · right; exact BitVec.eq_of_toNat_eq (by simpa using h)
+  have k3 : c3 = 0#64 ∨ c3 = 1#64 := by
+    rcases Nat.le_one_iff_eq_zero_or_eq_one.mp b4 with h | h
+    · left; exact BitVec.eq_of_toNat_eq (by simpa using h)
+    · right; exact BitVec.eq_of_toNat_eq (by simpa using h)
+  have hw : (((c2 ||| c3) + 0xffffffffffffffff#64) &&& 159#64).toNat = if c2.toNat + c3.toNat = 0 then 159 else 0 := by
+    rcases k2 with rfl | rfl <;> rcases k3 with rfl | rfl <;> rfl
+  have hc23 : c2.toNat + c3.toNat ≤ 2 := by omega
+  generalize ((c2 ||| c3) + 0xffffffffffffffff#64) &&& 159#64 = w at hw ⊢
+  obtain ⟨e5, b5⟩ := ltBit_sub lo w
+  generalize ltBit lo w = bb at e5 b5 ⊢
+  obtain ⟨e6, b6⟩ := ltBit_sub hi bb
+  have hb6 := b6
+  unfold val P_D at *
+  simp only [BitVec.reduceToNat] at e1
+  simp only
+  rw [show (2:Nat)^128 - 159 = 340282366920938463463374607431768211297 from rfl] at *
+  have hS : lo.toNat + 2^64 * hi.toNat + 2^128 * (c2.toNat + c3.toNat) =
+      p.1.toNat + 2^64 * p.2.toNat + (q.1.toNat + 2^64 * q.2.toNat) + 159 := by omega
+  have hex : c2.toNat + c3.toNat ≤ 1 := by omega
+  split at hw
+  · have hlt : p.1.toNat + 2^64 * p.2.toNat + (q.1.toNat + 2^64 * q.2.toNat) < 340282366920938463463374607431768211297 := by omega
+    rw [Nat.mod_eq_of_lt hlt]
+    have hbb : (ltBit hi bb).toNat = 0 := by omega
+    omega
+  · have hge : 340282366920938463463374607431768211297 ≤ p.1.toNat + 2^64 * p.2.toNat + (q.1.toNat + 2^64 * q.2.toNat) := by omega
+    rw [Nat.mod_eq_sub_mod hge, Nat.mod_eq_of_lt (by omega)]
+    have hbb : bb.toNat = 0 := by omega
+    omega
+
+private theorem rawAdd2_eq {p q : Pair} (hp : val p < P_D) (hq : val q < P_D) : rawAdd2 p q = add p q :=
+  val_inj ((rawAdd2_val hp hq).trans (add_eq hp hq).symm)
+
 private def sdInitC  : List (BitVec 32) := NAT_CODE_seed_d_loop.take 2
 private def sdEmitC  : List (BitVec 32) := (NAT_CODE_seed_d_loop.drop 2).take 8
 private def sdReadC  : List (BitVec 32) := (NAT_CODE_seed_d_loop.drop 10).take 4
-private def sdAddC   : List (BitVec 32) := (NAT_CODE_seed_d_loop.drop 14).take 17
-private def sdStoreC : List (BitVec 32) := (NAT_CODE_seed_d_loop.drop 31).take 4
-private def sdBackC  : List (BitVec 32) := (NAT_CODE_seed_d_loop.drop 35).take 1
+private def sdAddC   : List (BitVec 32) := (NAT_CODE_seed_d_loop.drop 14).take 15
+private def sdStoreC : List (BitVec 32) := (NAT_CODE_seed_d_loop.drop 29).take 4
+private def sdBackC  : List (BitVec 32) := (NAT_CODE_seed_d_loop.drop 33).take 1
 
 shrincs_block sdInitS  := symRun {} sdInitC  (NAT_PC_seed_d_loop + BitVec.ofNat 64 (4 * 0)) 6
 shrincs_block sdEmitS  := symRun {} sdEmitC  (NAT_PC_seed_d_loop + BitVec.ofNat 64 (4 * 2)) 12
 shrincs_block sdReadS  := symRun {} sdReadC  0x1000#64 8
 shrincs_block sdAddS   := symRun {} sdAddC   0x1000#64 20
-shrincs_block sdStoreS := symRun {} sdStoreC (NAT_PC_seed_d_loop + BitVec.ofNat 64 (4 * 31)) 8
-shrincs_block sdBackS  := symRun {} sdBackC  (NAT_PC_seed_d_loop + BitVec.ofNat 64 (4 * 35)) 4
+shrincs_block sdStoreS := symRun {} sdStoreC (NAT_PC_seed_d_loop + BitVec.ofNat 64 (4 * 29)) 8
+shrincs_block sdBackS  := symRun {} sdBackC  (NAT_PC_seed_d_loop + BitVec.ofNat 64 (4 * 33)) 4
 
 private theorem sd_ok {a : Nat} (h8 : a % 8 = 0) (hi : a + 8 ≤ MEMORY_BYTES) (hs : a + 8 ≤ VM_LO ∨ VM_HI ≤ a) :
     safeAccessValid (ptr a) 8 = true :=
@@ -1491,9 +1711,10 @@ private theorem sd_pair_step (s : MachineState) (hp : s.pc = NAT_PC_seed_d_loop 
     (h0 : safeAccessValid (s.getReg .x10) 8 = true)
     (h8 : safeAccessValid (s.getReg .x10 + 8#64) 8 = true)
     (h16 : safeAccessValid (s.getReg .x10 + 16#64) 8 = true)
-    (h24 : safeAccessValid (s.getReg .x10 + 24#64) 8 = true) :
-    ∃ t, SafeSteps emuSignImage s 25 25 t ∧
-      t.pc = NAT_PC_seed_d_loop + BitVec.ofNat 64 (4 * if s.getReg .x10 + 16#64 = s.getReg .x11 then 35 else 10) ∧
+    (h24 : safeAccessValid (s.getReg .x10 + 24#64) 8 = true)
+    (hbp : val (readPair s (s.getReg .x10)) < P_D) (hbq : val (readPair s (s.getReg .x10 + 16#64)) < P_D) :
+    ∃ t, SafeSteps emuSignImage s 23 23 t ∧
+      t.pc = NAT_PC_seed_d_loop + BitVec.ofNat 64 (4 * if s.getReg .x10 + 16#64 = s.getReg .x11 then 33 else 10) ∧
       RegsPreserved changes s t ∧
       t.getReg .x10 = s.getReg .x10 + 16#64 ∧
       storePair s t (s.getReg .x10) (add (readPair s (s.getReg .x10)) (readPair s (s.getReg .x10 + 16#64))) := by
@@ -1504,21 +1725,21 @@ private theorem sd_pair_step (s : MachineState) (hp : s.pc = NAT_PC_seed_d_loop 
   have hupc : u.pc = NAT_PC_seed_d_loop + BitVec.ofNat 64 (4 * 14) := bv_reloc_off NAT_PC_seed_d_loop _ _ _ (by simp [sdReadS.res, E.eval])
   have hur : RegsPreserved [.x14, .x15, .x16, .x17] s u := SymState.regsPreserved rfl s _
   have hum : ∀ a, u.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
-  have st2 := symRun_safe_reloc sdAddS rfl (CodeAt.sub codeAt_NAT_seed_d_loop 14 17 (by decide)) u hupc (by
+  have st2 := symRun_safe_reloc sdAddS rfl (CodeAt.sub codeAt_NAT_seed_d_loop 14 15 (by decide)) u hupc (by
     simp [Result.obligsSafe, sdAddS.res, Oblig.allSafe])
   set v := sdAddS.res.st.toState u (sdAddS.res.pc.eval u + (NAT_PC_seed_d_loop + BitVec.ofNat 64 (4 * 14) - 0x1000#64)) with hv
-  have hvpc : v.pc = NAT_PC_seed_d_loop + BitVec.ofNat 64 (4 * 31) := bv_reloc_off NAT_PC_seed_d_loop _ _ _ (by simp [sdAddS.res, E.eval])
+  have hvpc : v.pc = NAT_PC_seed_d_loop + BitVec.ofNat 64 (4 * 29) := bv_reloc_off NAT_PC_seed_d_loop _ _ _ (by simp [sdAddS.res, E.eval])
   have hvr : RegsPreserved [.x5, .x6, .x7, .x28, .x29, .x30] u v := SymState.regsPreserved rfl u _
   have hvm : ∀ a, v.getMem a = u.getMem a := SymState.memEq_of_nil rfl u _
   have hv10 : v.getReg .x10 = s.getReg .x10 := (hvr .x10 (by decide)).trans (hur .x10 (by decide))
   have hv11 : v.getReg .x11 = s.getReg .x11 := (hvr .x11 (by decide)).trans (hur .x11 (by decide))
   have hvadd : (v.getReg .x7, v.getReg .x29) = add (readPair s (s.getReg .x10)) (readPair s (s.getReg .x10 + 16#64)) := by
-    rw [← rawAdd_eq]
+    rw [← rawAdd2_eq hbp hbq]
     have hp1 : (u.getReg .x14, u.getReg .x15) = readPair s (s.getReg .x10) := rfl
     have hp2 : (u.getReg .x16, u.getReg .x17) = readPair s (s.getReg .x10 + 16#64) := by
       unfold readPair; rw [BitVec.add_assoc]; rfl
     rw [← hp1, ← hp2]; rfl
-  have st3 := symRun_safe_sound sdStoreS (CodeAt.sub codeAt_NAT_seed_d_loop 31 4 (by decide)) v hvpc (by
+  have st3 := symRun_safe_sound sdStoreS (CodeAt.sub codeAt_NAT_seed_d_loop 29 4 (by decide)) v hvpc (by
     simp only [Result.obligsSafe, sdStoreS.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, BitVec.add_zero, hv10]
     exact ⟨h8, h0⟩)
   set t := sdStoreS.res.toState v with ht
@@ -1539,18 +1760,24 @@ private theorem sd_pair_step (s : MachineState) (hp : s.pc = NAT_PC_seed_d_loop 
 private theorem sd_update_step {s : MachineState} {a : Nat} {p q : Pair} {ps : List Pair}
     (hp : s.pc = NAT_PC_seed_d_loop + BitVec.ofNat 64 (4 * 10))
     (hx : s.getReg .x10 = ptr a) (hy : s.getReg .x11 = ptr (a + 16 * (ps.length + 1)))
-    (ha : a % 8 = 0) (hl : a + 16 * (ps.length + 2) ≤ VM_LO) (hc : Cells s a (p :: q :: ps)) :
-    ∃ t, SafeSteps emuSignImage s (25 * (ps.length + 1)) (25 * (ps.length + 1)) t ∧
-      t.pc = NAT_PC_seed_d_loop + BitVec.ofNat 64 (4 * 35) ∧ RegsPreserved changes s t ∧
+    (ha : a % 8 = 0) (hl : a + 16 * (ps.length + 2) ≤ VM_LO) (hc : Cells s a (p :: q :: ps))
+    (hb : ∀ x ∈ p :: q :: ps, val x < P_D) :
+    ∃ t, SafeSteps emuSignImage s (23 * (ps.length + 1)) (23 * (ps.length + 1)) t ∧
+      t.pc = NAT_PC_seed_d_loop + BitVec.ofNat 64 (4 * 33) ∧ RegsPreserved changes s t ∧
       Cells t a (update (p :: q :: ps)) ∧ Outside s t a (a + 16 * (ps.length + 1)) := by
   have hMB : VM_LO ≤ MEMORY_BYTES := by decide
   induction ps generalizing s a p q with
   | nil =>
+    have hc' := hc; rw [Cells] at hc'; have hc2' := hc'.2; rw [Cells] at hc2'
+    have hbp : val (readPair s (s.getReg .x10)) < P_D := by rw [hx, hc'.1]; exact hb p (by simp)
+    have hbq : val (readPair s (s.getReg .x10 + 16#64)) < P_D := by
+      rw [hx, show ptr a + 16#64 = ptr (a + 16) from bv_ofNat_add _ 16, hc2'.1]; exact hb q (by simp)
     obtain ⟨u, hst, upc, ur, _, uw⟩ := sd_pair_step s hp
       (by rw [hx]; exact sd_ok ha (by omega) (Or.inl (by omega)))
       (by rw [hx, show ptr a + 8#64 = ptr (a + 8) from bv_ofNat_add _ 8]; exact sd_ok (by omega) (by omega) (Or.inl (by omega)))
       (by rw [hx, show ptr a + 16#64 = ptr (a + 16) from bv_ofNat_add _ 16]; exact sd_ok (by omega) (by omega) (Or.inl (by omega)))
       (by rw [hx, show ptr a + 24#64 = ptr (a + 24) from bv_ofNat_add _ 24]; exact sd_ok (by omega) (by omega) (Or.inl (by omega)))
+      hbp hbq
     rw [Cells] at hc
     have hc2 := hc.2; rw [Cells] at hc2
     rw [hx, show ptr a + 16#64 = ptr (a + 16) from bv_ofNat_add _ 16, hy] at upc
@@ -1560,11 +1787,16 @@ private theorem sd_update_step {s : MachineState} {a : Nat} {p q : Pair} {ps : L
     have tail := hc.2.frame (t := u) (by simp; omega) (fun x l _ => o x (Or.inr l))
     exact ⟨u, hst, upc, ur, ⟨r, tail⟩, o⟩
   | cons b ps ih =>
+    have hc' := hc; rw [Cells] at hc'; have hc2' := hc'.2; rw [Cells] at hc2'
+    have hbp : val (readPair s (s.getReg .x10)) < P_D := by rw [hx, hc'.1]; exact hb p (by simp)
+    have hbq : val (readPair s (s.getReg .x10 + 16#64)) < P_D := by
+      rw [hx, show ptr a + 16#64 = ptr (a + 16) from bv_ofNat_add _ 16, hc2'.1]; exact hb q (by simp)
     obtain ⟨u, hst, upc, ur, u10, uw⟩ := sd_pair_step s hp
       (by rw [hx]; exact sd_ok ha (by omega) (Or.inl (by omega)))
       (by rw [hx, show ptr a + 8#64 = ptr (a + 8) from bv_ofNat_add _ 8]; exact sd_ok (by omega) (by omega) (Or.inl (by omega)))
       (by rw [hx, show ptr a + 16#64 = ptr (a + 16) from bv_ofNat_add _ 16]; exact sd_ok (by omega) (by omega) (Or.inl (by omega)))
       (by rw [hx, show ptr a + 24#64 = ptr (a + 24) from bv_ofNat_add _ 24]; exact sd_ok (by omega) (by omega) (Or.inl (by omega)))
+      hbp hbq
     rw [Cells] at hc
     have hc2 := hc.2; rw [Cells] at hc2
     rw [hx, show ptr a + 16#64 = ptr (a + 16) from bv_ofNat_add _ 16] at upc u10 uw
@@ -1579,6 +1811,7 @@ private theorem sd_update_step {s : MachineState} {a : Nat} {p q : Pair} {ps : L
     obtain ⟨t, st2, tpc, tr, tc, tout⟩ := ih upc u10
       ((ur .x11 (by decide)).trans (hy.trans (congrArg ptr (by simp only [List.length_cons]; omega))))
       (by omega) (by simp only [List.length_cons] at hl; omega) tail
+      (fun x hx => hb x (List.mem_cons_of_mem _ hx))
     refine ⟨t, (hst.trans st2).of_eq (by simp only [List.length_cons]; omega) (by simp only [List.length_cons]; omega),
       tpc, ur.trans tr (fun _ h => h) (fun _ h => h), ⟨?_, tc⟩, fun x gx => (tout x (by simp only [List.length_cons] at gx; omega)).trans (o x (by omega))⟩
     have e0 : (ptr a).toNat = a := bv_ofNat_toNat_of_lt (by unfold VM_LO at hl; omega)
@@ -1589,9 +1822,9 @@ private theorem sd_emit_loop {a n : Nat} {ps : List Pair} {s : MachineState}
     (hp : s.pc = NAT_PC_seed_d_loop + BitVec.ofNat 64 (4 * 2))
     (hy : s.getReg .x12 = ptr a) (hz : s.getReg .x13 = ptr (a + 16 * (n + 1)))
     (ha : a % 8 = 0) (lo : 0x611000 ≤ a) (hi : a + 16 * (n + 1) ≤ VM_LO)
-    (len : ps.length = 126) (hc : Cells s 0x610000 ps) :
-    ∃ t, SafeSteps emuSignImage s (8 + 3134 * n) (8 + 3134 * n) t ∧
-      t.pc = NAT_PC_seed_d_loop + BitVec.ofNat 64 (4 * 36) ∧ RegsPreserved allChanges s t ∧
+    (len : ps.length = 126) (hc : Cells s 0x610000 ps) (hb : ∀ x ∈ ps, val x < P_D) :
+    ∃ t, SafeSteps emuSignImage s (8 + 2884 * n) (8 + 2884 * n) t ∧
+      t.pc = NAT_PC_seed_d_loop + BitVec.ofNat 64 (4 * 34) ∧ RegsPreserved allChanges s t ∧
       Nodes t a (outputs (n + 1) ps) ∧ RowFrame s t a (a + 16 * (n + 1)) := by
   have hMB : VM_LO ≤ MEMORY_BYTES := by decide
   induction n generalizing s a ps with
@@ -1609,7 +1842,7 @@ private theorem sd_emit_loop {a n : Nat} {ps : List Pair} {s : MachineState}
       simp only [hu, Result.toState_getMem, sdEmitS.res, memEval, Addr.eval, E.eval, BitVec.add_zero, hy, readPair]; rfl
     rw [Cells] at hc; rw [hc.1] at hum
     obtain ⟨r, o⟩ := hum.out (by omega)
-    have hupc : u.pc = NAT_PC_seed_d_loop + BitVec.ofNat 64 (4 * 36) := by
+    have hupc : u.pc = NAT_PC_seed_d_loop + BitVec.ofNat 64 (4 * 34) := by
       simp only [hu, Result.toState_pc, sdEmitS.res, E.eval, BinOp.eval, CmpOp.eval, hy, hz,
         show ptr a + 16#64 = ptr (a + 16) from bv_ofNat_add _ 16, Nat.zero_add, Nat.mul_one, beq_self_eq_true, ↓reduceIte]; decide
     exact ⟨u, st1.of_eq rfl rfl, hupc, hur.mono (by decide), ⟨by simp only [outputs, r]; rfl, trivial⟩, fun x _ g => o x g⟩
@@ -1642,9 +1875,9 @@ private theorem sd_emit_loop {a n : Nat} {ps : List Pair} {s : MachineState}
     have H : Cells u 0x610000 (p :: q :: l) :=
       Cells.frame (s := s) ⟨hc.1, hc.2⟩ (by rw [len]; decide) (fun x _ b => o x (Or.inl (by rw [len] at b; omega)))
     have ll : l.length = 124 := by simp only [List.length_cons] at len; omega
-    obtain ⟨v, st2, hvpc, hvr, hc', ho'⟩ := sd_update_step hupc hu10 (by rw [hu11, ll]) (by decide) (by rw [ll]; decide) H
+    obtain ⟨v, st2, hvpc, hvr, hc', ho'⟩ := sd_update_step hupc hu10 (by rw [hu11, ll]) (by decide) (by rw [ll]; decide) H hb
     rw [ll] at st2 ho'
-    have st3 := symRun_safe_sound sdBackS (CodeAt.sub codeAt_NAT_seed_d_loop 35 1 (by decide)) v hvpc (by
+    have st3 := symRun_safe_sound sdBackS (CodeAt.sub codeAt_NAT_seed_d_loop 33 1 (by decide)) v hvpc (by
       simp [Result.obligsSafe, sdBackS.res, Oblig.allSafe])
     set w := sdBackS.res.toState v with hw
     have hwr : ∀ r, w.getReg r = v.getReg r := fun r => SymState.regsPreserved (clob := []) rfl v _ r (by simp)
@@ -1655,7 +1888,7 @@ private theorem sd_emit_loop {a n : Nat} {ps : List Pair} {s : MachineState}
     obtain ⟨t, st4, tpc, tr, tn, tf⟩ := ih hwpc
       ((hwr .x12).trans ((hvr .x12 (by decide)).trans hu12))
       ((hwr .x13).trans ((hvr .x13 (by decide)).trans hu13))
-      (by omega) (by omega) (by omega) len' (hc'.frame (by rw [len']; decide) (fun x _ _ => hwm x))
+      (by omega) (by omega) (by omega) len' (hc'.frame (by rw [len']; decide) (fun x _ _ => hwm x)) (update_eq _ hb).2
     have hregAll : RegsPreserved allChanges s t :=
       (((hur.mono (by decide)).trans (hvr.mono (by decide)) (fun _ h => h) (fun _ h => h)).trans
         (show RegsPreserved allChanges v w from fun r _ => hwr r) (fun _ h => h) (fun _ h => h)).trans
@@ -1673,11 +1906,11 @@ private theorem sd_emit_loop {a n : Nat} {ps : List Pair} {s : MachineState}
       exact r
     rw [e]; rfl
 
-/-- Complete 37w native `seed_d_loop` (`NAT_PC_seed_d_loop` → `ret`), `6,415,309` steps & cycles. -/
+/-- Complete 35w native `seed_d_loop` (`NAT_PC_seed_d_loop` → `ret`), `5,903,559` steps & cycles. -/
 theorem seedDLoop_emu {s : MachineState} {xs : List (BitVec 256)}
     (hp : s.pc = NAT_PC_seed_d_loop) (hx : xs.length = D_CALLS)
     (hc : Cells s 0x610000 (compact xs)) :
-    ∃ t, SafeSteps emuSignImage s 6415309 6415309 t ∧
+    ∃ t, SafeSteps emuSignImage s 5903559 5903559 t ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       RegsPreserved allChanges s t ∧
       Nodes t 0x611000 (seedRow 2048 (seedDiffs xs)) ∧
@@ -1692,9 +1925,9 @@ theorem seedDLoop_emu {s : MachineState} {xs : List (BitVec 256)}
     (by simp only [hu, Result.toState_pc, sdInitS.res, E.eval]; decide)
     (by simp only [hu, Result.toState_getReg, sdInitS.res, RegFile.get, E.eval])
     (by simp only [hu, Result.toState_getReg, sdInitS.res, RegFile.get, E.eval])
-    (by decide) (by decide) (by decide) len (hc.frame (by rw [len]; decide) (fun x _ _ => hum x))
+    (by decide) (by decide) (by decide) len (hc.frame (by rw [len]; decide) (fun x _ _ => hum x)) (compact_lt xs)
   rw [seeds] at hvn
-  have hst := (st0.trans st1).trans (SafeSteps.of_ret codeAt_NAT_seed_d_loop 36 rfl v hvpc)
+  have hst := (st0.trans st1).trans (SafeSteps.of_ret codeAt_NAT_seed_d_loop 34 rfl v hvpc)
   have hreg : RegsPreserved allChanges s v := (hur.mono (by decide)).trans hvr (fun _ h => h) (fun _ h => h)
   refine ⟨_, hst.of_eq (by decide) (by decide), ?_, fun r hr => MachineState.getReg_setPC.trans (hreg r hr),
     hvn, fun x g b => (hvf x g b).trans (hum x)⟩
@@ -1766,23 +1999,21 @@ private theorem bgs_chain_add (pos r ow d j : Nat) : ∀ a st b nd, ftsChainM po
     refine bind_congr fun x => ?_
     rw [bgs_chain_add pos r ow d j a (st + 1) b, show st + 1 + a = st + (a + 1) by omega]
 
-private def bcProC   : List (BitVec 32) := NAT_CODE_bgs_climb.take 15
-private def bcHeadC  : List (BitVec 32) := (NAT_CODE_bgs_climb.drop 15).take 7
-private def bcAct1C  : List (BitVec 32) := (NAT_CODE_bgs_climb.drop 22).take 7
-private def bcAct2C  : List (BitVec 32) := (NAT_CODE_bgs_climb.drop 29).take 14
-private def bcInactC : List (BitVec 32) := (NAT_CODE_bgs_climb.drop 43).take 1
-private def bcDoC    : List (BitVec 32) := (NAT_CODE_bgs_climb.drop 44).take 2
-private def bcTailC  : List (BitVec 32) := (NAT_CODE_bgs_climb.drop 46).take 6
-private def bcExitC  : List (BitVec 32) := (NAT_CODE_bgs_climb.drop 52).take 2
+private def bcProC   : List (BitVec 32) := NAT_CODE_bgs_climb.take 14
+private def bcHeadC  : List (BitVec 32) := (NAT_CODE_bgs_climb.drop 14).take 8
+private def bcAct1C  : List (BitVec 32) := (NAT_CODE_bgs_climb.drop 22).take 6
+private def bcAct2C  : List (BitVec 32) := (NAT_CODE_bgs_climb.drop 28).take 13
+private def bcDoC    : List (BitVec 32) := (NAT_CODE_bgs_climb.drop 41).take 2
+private def bcTailC  : List (BitVec 32) := (NAT_CODE_bgs_climb.drop 43).take 6
+private def bcExitC  : List (BitVec 32) := (NAT_CODE_bgs_climb.drop 49).take 2
 
 shrincs_block bcProS   := symRun {} bcProC   (NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * 0)) 20
-shrincs_block bcHeadS  := symRun {} bcHeadC  (NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * 15)) 10
+shrincs_block bcHeadS  := symRun {} bcHeadC  (NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * 14)) 11
 shrincs_block bcAct1S  := symRun {} bcAct1C  (NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * 22)) 10
-shrincs_block bcAct2S  := symRun {} bcAct2C (NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * 29)) 20
-shrincs_block bcInactS := symRun {} bcInactC (NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * 43)) 4
-shrincs_block bcDoS    := symRun {} bcDoC    (NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * 44)) 6
-shrincs_block bcTailS  := symRun {} bcTailC  (NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * 46)) 10
-shrincs_block bcExitS  := symRun {} bcExitC  (NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * 52)) 6
+shrincs_block bcAct2S  := symRun {} bcAct2C (NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * 28)) 20
+shrincs_block bcDoS    := symRun {} bcDoC    (NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * 41)) 6
+shrincs_block bcTailS  := symRun {} bcTailC  (NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * 43)) 10
+shrincs_block bcExitS  := symRun {} bcExitC  (NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * 49)) 6
 
 /-- Registers kept constant throughout the inner loop of `NAT_CODE_bgs_climb`. -/
 private def bcKeepRegs : List Reg := [.x2, .x3, .x8, .x9, .x17, .x18, .x20, .x21, .x22, .x23, .x24, .x25]
@@ -1810,11 +2041,12 @@ private theorem bgsClimb_iter_emu
     (hr : r < 15) (hd : d < 4) (hcap : cap r d ≤ 14) (he : e_d ≤ cap r d) (hnot14 : ¬ (r = 14 ∧ d = 2))
     (hedge : edgeOff + d ≤ 47) (hn : n_chains ≤ 16) (hj : j < n_chains) (hsib : sib < 16)
     (hrow8 : rowP.toNat % 8 = 0) (hrowOut : 0x1060 ≤ rowP.toNat) (hrowHi : rowP.toNat + 8 ≤ MEMORY_BYTES)
-    (s : MachineState) (hpc : s.pc = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * 15))
+    (s : MachineState) (hpc : s.pc = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * 14))
     (hsp_ok : (s.getReg .x2).toNat % 8 = 0 ∧ 0x200000 ≤ (s.getReg .x2).toNat ∧ (s.getReg .x2).toNat + 144 ≤ MEMORY_BYTES)
     (hgp : s.getReg .x3 = packHdr0 0 KIND_BGS_GUARD r 0 d 0 0)
+    (hs4 : s.getReg .x20 = SG_PC_S4_BASE)
     (ha7 : s.getReg .x17 = 0#64)
-    (hs3 : s.getReg .x19 = BitVec.ofNat 64 (0x5c200 + 32 * j))
+    (hs3 : s.getReg .x19 = BitVec.ofNat 64 (0x5c000 + 32 * j))
     (hs5 : s.getReg .x21 = BitVec.ofNat 64 (bgsWord1 pos 0 ow))
     (hs6 : s.getReg .x22 = BitVec.ofNat 64 n_chains)
     (hs7 : s.getReg .x23 = BitVec.ofNat 64 d)
@@ -1830,9 +2062,9 @@ private theorem bgsClimb_iter_emu
       [(0x1000, 0x1060), (0x5c400 + 32 * j, 0x5c400 + 32 * j + 24),
        if act ∧ j = sib then (slot, slot + 24) else (0x1000, 0x1060)]
     SimRun emuSignImage s (ftsChainSaveM pos r ow d j e_d nd) (86 + 20 * cap r d) (fun t b c =>
-      t.pc = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * if j + 1 < n_chains then 15 else 52) ∧
+      t.pc = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * if j + 1 < n_chains then 14 else 49) ∧
       (∀ r' ∈ bcKeepRegs, t.getReg r' = s.getReg r') ∧
-      t.getReg .x19 = BitVec.ofNat 64 (0x5c200 + 32 * (j + 1)) ∧
+      t.getReg .x19 = BitVec.ofNat 64 (0x5c000 + 32 * (j + 1)) ∧
       t.getReg .x27 = BitVec.ofNat 64 (j + 1) ∧
       NodeAt t (BitVec.ofNat 64 (0x5c400 + 32 * j)) b.1 ∧
       (act → j = sib → NodeAt t (BitVec.ofNat 64 slot) b.2) ∧
@@ -1842,16 +2074,22 @@ private theorem bgsClimb_iter_emu
       c.blocks = cap r d ∧ c.calls = cap r d) := by
   intro slot wrRng
   have hMB : MEMORY_BYTES = 2 ^ 24 := rfl
-  have hav_in : ∀ o : Nat, o ≤ 16 → o % 8 = 0 → accessValid (BitVec.ofNat 64 (0x5c200 + 32 * j) + BitVec.ofNat 64 o) 8 = true := fun o ho h8 => by
+  have hav_in : ∀ o : Nat, o ≤ 16 → o % 8 = 0 → accessValid (BitVec.ofNat 64 (0x5c000 + 32 * j) + BitVec.ofNat 64 (512 + o)) 8 = true := fun o ho h8 => by
     rw [bv_ofNat_add]; exact accessValid_of_align8 (by omega) (by rw [hMB]; omega)
-  have stH := symRun_sound bcHeadS (CodeAt.sub codeAt_NAT_bgs_climb 15 7 (by decide)) s hpc (by
+  have hb0 : BitVec.ofNat 64 (0x5c000 + 32 * j) + 512#64 = BitVec.ofNat 64 (0x5c200 + 32 * j) := by
+    rw [bv_ofNat_add]; congr 1; omega
+  have hb8 : BitVec.ofNat 64 (0x5c000 + 32 * j) + 520#64 = BitVec.ofNat 64 (0x5c200 + 32 * j) + 8#64 := by
+    rw [bv_ofNat_add, bv_ofNat_add]; congr 1; omega
+  have hb16 : BitVec.ofNat 64 (0x5c000 + 32 * j) + 528#64 = BitVec.ofNat 64 (0x5c200 + 32 * j) + 16#64 := by
+    rw [bv_ofNat_add, bv_ofNat_add]; congr 1; omega
+  have stH := symRun_sound bcHeadS (CodeAt.sub codeAt_NAT_bgs_climb 14 8 (by decide)) s hpc (by
     simp only [Result.obligs, bcHeadS.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hs3, BitVec.add_zero]
-    exact ⟨hav_in 16 (by decide) (by decide), hav_in 8 (by decide) (by decide), by simpa using hav_in 0 (by decide) (by decide)⟩)
+    exact ⟨hav_in 16 (by decide) (by decide), hav_in 8 (by decide) (by decide), hav_in 0 (by decide) (by decide)⟩)
   set u := bcHeadS.res.toState s with hu
-  have hur : RegsPreserved [.x5, .x10, .x11, .x12, .x13, .x15] s u := SymState.regsPreserved rfl s _
+  have hur : RegsPreserved [.x5, .x10, .x11, .x12, .x13, .x15, .x16] s u := SymState.regsPreserved rfl s _
   have hum : ∀ a, u.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
   have hu_nd : NodeRegs u .x10 .x11 .x12 nd := by
-    refine ⟨?_, ?_, ?_⟩ <;> simp only [hu, Result.toState_getReg, bcHeadS.res, RegFile.get, E.eval, Addr.eval, hs3, BitVec.add_zero]
+    refine ⟨?_, ?_, ?_⟩ <;> simp only [hu, Result.toState_getReg, bcHeadS.res, RegFile.get, E.eval, Addr.eval, BinOp.eval, hs3, hb0, hb8, hb16]
     · exact hnd.1
     · exact hnd.2.1
     · exact hnd.2.2
@@ -1871,21 +2109,21 @@ private theorem bgsClimb_iter_emu
       · intro e; have := congrArg BitVec.toNat e; rwa [bv_ofNat_toNat_of_lt (by omega), bv_ofNat_toNat_of_lt (by omega)] at this
       · intro e; rw [e]
   have htail_step : ∀ (v : MachineState) (res : Node),
-      v.pc = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * 46) →
-      v.getReg .x19 = BitVec.ofNat 64 (0x5c200 + 32 * j) →
+      v.pc = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * 43) →
+      v.getReg .x19 = BitVec.ofNat 64 (0x5c000 + 32 * j) →
       v.getReg .x22 = BitVec.ofNat 64 n_chains →
       v.getReg .x27 = BitVec.ofNat 64 j →
       NodeRegs v .x10 .x11 .x12 res →
       ∃ t, Steps emuSignImage v 6 6 t ∧
-        t.pc = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * if j + 1 < n_chains then 15 else 52) ∧
+        t.pc = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * if j + 1 < n_chains then 14 else 49) ∧
         RegsPreserved [.x19, .x27] v t ∧
-        t.getReg .x19 = BitVec.ofNat 64 (0x5c200 + 32 * (j + 1)) ∧
+        t.getReg .x19 = BitVec.ofNat 64 (0x5c000 + 32 * (j + 1)) ∧
         t.getReg .x27 = BitVec.ofNat 64 (j + 1) ∧
         NodeAt t (BitVec.ofNat 64 (0x5c400 + 32 * j)) res ∧
         MemEqOutside [(0x5c400 + 32 * j, 0x5c400 + 32 * j + 24)] v t := fun v res hvpc hv19 hv22 hv27 hvnd => by
-    have hav_out : ∀ o : Nat, o ≤ 16 → o % 8 = 0 → accessValid (BitVec.ofNat 64 (0x5c200 + 32 * j) + BitVec.ofNat 64 (512 + o)) 8 = true := fun o ho h8 => by
+    have hav_out : ∀ o : Nat, o ≤ 16 → o % 8 = 0 → accessValid (BitVec.ofNat 64 (0x5c000 + 32 * j) + BitVec.ofNat 64 (1024 + o)) 8 = true := fun o ho h8 => by
       rw [bv_ofNat_add]; exact accessValid_of_align8 (by omega) (by rw [hMB]; omega)
-    have stT := symRun_sound bcTailS (CodeAt.sub codeAt_NAT_bgs_climb 46 6 (by decide)) v hvpc (by
+    have stT := symRun_sound bcTailS (CodeAt.sub codeAt_NAT_bgs_climb 43 6 (by decide)) v hvpc (by
       simp only [Result.obligs, bcTailS.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hv19]
       exact ⟨hav_out 16 (by decide) (by decide), hav_out 8 (by decide) (by decide), hav_out 0 (by decide) (by decide)⟩)
     set t := bcTailS.res.toState v with ht
@@ -1895,9 +2133,9 @@ private theorem bgsClimb_iter_emu
         else if a = BitVec.ofNat 64 (0x5c400 + 32 * j) then v.getReg .x10
         else v.getMem a := fun a => by
       simp only [ht, Result.toState_getMem, bcTailS.res, memEval, Addr.eval, E.eval, hv19]
-      rw [show BitVec.ofNat 64 (0x5c200 + 32 * j) + 528#64 = BitVec.ofNat 64 (0x5c400 + 32 * j + 16) from by rw [bv_ofNat_add]; congr 1; omega,
-          show BitVec.ofNat 64 (0x5c200 + 32 * j) + 520#64 = BitVec.ofNat 64 (0x5c400 + 32 * j + 8) from by rw [bv_ofNat_add]; congr 1; omega,
-          show BitVec.ofNat 64 (0x5c200 + 32 * j) + 512#64 = BitVec.ofNat 64 (0x5c400 + 32 * j) from by rw [bv_ofNat_add]; congr 1; omega]
+      rw [show BitVec.ofNat 64 (0x5c000 + 32 * j) + 1040#64 = BitVec.ofNat 64 (0x5c400 + 32 * j + 16) from by rw [bv_ofNat_add]; congr 1; omega,
+          show BitVec.ofNat 64 (0x5c000 + 32 * j) + 1032#64 = BitVec.ofNat 64 (0x5c400 + 32 * j + 8) from by rw [bv_ofNat_add]; congr 1; omega,
+          show BitVec.ofNat 64 (0x5c000 + 32 * j) + 1024#64 = BitVec.ofNat 64 (0x5c400 + 32 * j) from by rw [bv_ofNat_add]; congr 1; omega]
     have hne : ∀ x y : Nat, x < 24 → y < 24 → x ≠ y → BitVec.ofNat 64 (0x5c400 + 32 * j + x) ≠ BitVec.ofNat 64 (0x5c400 + 32 * j + y) :=
       fun x y _ _ hxy heq => by
         have := congrArg BitVec.toNat heq
@@ -1920,7 +2158,7 @@ private theorem bgsClimb_iter_emu
       rw [htm, if_neg (hna 16 (by decide)), if_neg (hna 8 (by decide)), if_neg (by simpa using hna 0 (by decide))]
   have hdo_step : ∀ (v : MachineState) (st_c steps_c : Nat) (nd_c : Node),
       st_c + steps_c < 128 →
-      v.pc = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * 44) →
+      v.pc = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * 41) →
       v.getReg .x13 = packHdr0 0 KIND_BGS_GUARD r j d 0 0 →
       v.getReg .x15 = BitVec.ofNat 64 st_c →
       v.getReg .x16 = BitVec.ofNat 64 steps_c →
@@ -1928,18 +2166,18 @@ private theorem bgsClimb_iter_emu
       v.getReg .x21 = BitVec.ofNat 64 (bgsWord1 pos 0 ow) →
       NodeRegs v .x10 .x11 .x12 nd_c →
       SimRun emuSignImage v (ftsChainM pos r ow d j st_c steps_c nd_c) (27 + 20 * steps_c) (fun w res c =>
-        w.pc = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * 46) ∧
+        w.pc = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * 43) ∧
         NodeRegs w .x10 .x11 .x12 res ∧
         RegsPreserved (.x1 :: runChainNatClob) v w ∧
         MemEqOutside hashBufRange v w ∧
         c.steps ≤ 27 + 20 * steps_c ∧ c.cycles ≤ 27 + (22 + ORACLE_QUERY_RISCV_CYCLES) * steps_c ∧
         c.blocks = steps_c ∧ c.calls = steps_c) := fun v st_c steps_c nd_c hb hvpc hv13 hv15 hv16 hv17 hv21 hvnd => by
-    have stD := symRun_sound bcDoS (CodeAt.sub codeAt_NAT_bgs_climb 44 2 (by decide)) v hvpc (by simp [Result.obligs, bcDoS.res, Oblig.all])
+    have stD := symRun_sound bcDoS (CodeAt.sub codeAt_NAT_bgs_climb 41 2 (by decide)) v hvpc (by simp [Result.obligs, bcDoS.res, Oblig.all])
     set w0 := bcDoS.res.toState v with hw0
     have hw0r : RegsPreserved [.x1, .x14] v w0 := SymState.regsPreserved rfl v _
     have hw0m : ∀ a, w0.getMem a = v.getMem a := SymState.memEq_of_nil rfl v _
     have hw0pc : w0.pc = NAT_PC_run_chain := by simp only [hw0, Result.toState_pc, bcDoS.res, E.eval]
-    have hw01 : w0.getReg .x1 = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * 46) := by
+    have hw01 : w0.getReg .x1 = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * 43) := by
       simp only [hw0, Result.toState_getReg, bcDoS.res, RegFile.get, E.eval]; decide
     have hw014 : w0.getReg .x14 = BitVec.ofNat 64 (bgsWord1 pos 0 ow) := by
       simp only [hw0, Result.toState_getReg, bcDoS.res, RegFile.get, E.eval, BinOp.eval, hv21, BitVec.add_zero]
@@ -1959,24 +2197,24 @@ private theorem bgsClimb_iter_emu
   · have hupc : u.pc = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * 22) := by
       simp only [hu, Result.toState_pc, bcHeadS.res, E.eval, CmpOp.eval, hs11, hiff.mpr hopen, bne_self_eq_false, Bool.false_eq_true, ↓reduceIte]; decide
     have hdig_u : u.getMem (BitVec.ofNat 64 (0x1240 + 8 * d)) = BitVec.ofNat 64 e_d := (hum _).trans hdig
-    have h1240 : (BitVec.ofNat 64 d <<< ((3#64 : Word).toNat % 64) + 4672#64 : Word) = BitVec.ofNat 64 (0x1240 + 8 * d) := by
+    have h1240 : (SG_PC_S4_BASE + BitVec.ofNat 64 d <<< ((3#64 : Word).toNat % 64) + 160#64 : Word) = BitVec.ofNat 64 (0x1240 + 8 * d) := by
       clear * - hd; interval_cases d <;> decide
-    have stA1 := symRun_sound bcAct1S (CodeAt.sub codeAt_NAT_bgs_climb 22 7 (by decide)) u hupc (by
-      simp only [Result.obligs, bcAct1S.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, hur .x23 (by decide), hs7, h1240]
+    have stA1 := symRun_sound bcAct1S (CodeAt.sub codeAt_NAT_bgs_climb 22 6 (by decide)) u hupc (by
+      simp only [Result.obligs, bcAct1S.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, hur .x20 (by decide), hs4, hur .x23 (by decide), hs7, h1240]
       exact accessValid_of_align8 (by omega) (by rw [hMB]; omega))
     set v1 := bcAct1S.res.toState u with hv1
     have hv1r : RegsPreserved [.x1, .x4, .x5, .x6, .x14, .x16] u v1 := SymState.regsPreserved rfl u _
     have hv1m : ∀ a, v1.getMem a = u.getMem a := SymState.memEq_of_nil rfl u _
     have hv1pc : v1.pc = NAT_PC_run_chain := by simp only [hv1, Result.toState_pc, bcAct1S.res, E.eval]
-    have hv1_1 : v1.getReg .x1 = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * 29) := by
+    have hv1_1 : v1.getReg .x1 = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * 28) := by
       simp only [hv1, Result.toState_getReg, bcAct1S.res, RegFile.get, E.eval]; decide
     have hv1_4 : v1.getReg .x4 = BitVec.ofNat 64 e_d := by
-      simp only [hv1, Result.toState_getReg, bcAct1S.res, RegFile.get, E.eval, Addr.eval, BinOp.eval, hur .x23 (by decide), hs7, h1240, hdig_u]
+      simp only [hv1, Result.toState_getReg, bcAct1S.res, RegFile.get, E.eval, Addr.eval, BinOp.eval, hur .x20 (by decide), hs4, hur .x23 (by decide), hs7, h1240, hdig_u]
     have hv1_14 : v1.getReg .x14 = BitVec.ofNat 64 (bgsWord1 pos 0 ow) := by
       simp only [hv1, Result.toState_getReg, bcAct1S.res, RegFile.get, E.eval, BinOp.eval, hur .x21 (by decide), hs5, BitVec.add_zero]
     have hv1_16 : v1.getReg .x16 = BitVec.ofNat 64 (cap r d - e_d) := by
       simp only [hv1, Result.toState_getReg, bcAct1S.res, RegFile.get, E.eval, Addr.eval, BinOp.eval,
-        hur .x24 (by decide), hs8, hur .x23 (by decide), hs7, h1240, hdig_u]
+        hur .x24 (by decide), hs8, hur .x20 (by decide), hs4, hur .x23 (by decide), hs7, h1240, hdig_u]
       exact bv_ofNat_sub he (by omega)
     have hrc1 := (runChain_emu v1 hv1pc KIND_BGS_GUARD r j d (bgsWord1 pos 0 ow) 0 (cap r d - e_d) (decide (r = 14 ∧ d = 2)) nd (by omega)
       ((hv1r .x10 (by decide)).trans hu_nd.1) ((hv1r .x11 (by decide)).trans hu_nd.2.1) ((hv1r .x12 (by decide)).trans hu_nd.2.2)
@@ -1987,25 +2225,25 @@ private theorem bgsClimb_iter_emu
     have hslot_lt : slot + 24 ≤ MEMORY_BYTES := by rw [hMB]; omega
     have hslot_ge : 0x2000 ≤ slot := by omega
     have hslot_hi : slot + 24 ≤ 0x5c400 := by omega
-    have hchain_all := (SimRun.steps_then (stH.trans stA1) hrc1).bind (m₂ := 14 + (27 + 20 * e_d) + 6)
+    have hchain_all := (SimRun.steps_then (stH.trans stA1) hrc1).bind (m₂ := 13 + (27 + 20 * e_d) + 6)
       (P₂ := fun v2 mid c1 t (b : Node × Node) c2 =>
-        t.pc = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * if j + 1 < n_chains then 15 else 52) ∧
+        t.pc = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * if j + 1 < n_chains then 14 else 49) ∧
         (∀ r' ∈ bcKeepRegs, t.getReg r' = s.getReg r') ∧
-        t.getReg .x19 = BitVec.ofNat 64 (0x5c200 + 32 * (j + 1)) ∧
+        t.getReg .x19 = BitVec.ofNat 64 (0x5c000 + 32 * (j + 1)) ∧
         t.getReg .x27 = BitVec.ofNat 64 (j + 1) ∧
         NodeAt t (BitVec.ofNat 64 (0x5c400 + 32 * j)) b.1 ∧
         (act → j = sib → NodeAt t (BitVec.ofNat 64 slot) b.2) ∧
         MemEqOutside wrRng s t ∧
-        c2.steps ≤ 47 + 20 * e_d ∧ c2.cycles ≤ 47 + (22 + ORACLE_QUERY_RISCV_CYCLES) * e_d ∧
+        c2.steps ≤ 46 + 20 * e_d ∧ c2.cycles ≤ 46 + (22 + ORACLE_QUERY_RISCV_CYCLES) * e_d ∧
         c2.blocks = e_d ∧ c2.calls = e_d) (by
       rintro v2 mid c1 ⟨c1', ⟨v2pc, r10, r11, r12, v2r, v2m, _, _, _, _⟩, _, _⟩ _
-      have hv2pc : v2.pc = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * 29) := v2pc.trans (by rw [hv1_1]; decide)
+      have hv2pc : v2.pc = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * 28) := v2pc.trans (by rw [hv1_1]; decide)
       have hv2_keep : ∀ r' ∈ bcKeepRegs, v2.getReg r' = s.getReg r' := fun r' hr' => by
         have n1 : r' ∉ runChainNatClob := by revert r' hr'; decide
         have n2 : r' ∉ ([Reg.x1, .x4, .x5, .x6, .x14, .x16] : List Reg) := by revert r' hr'; decide
-        have n3 : r' ∉ ([Reg.x5, .x10, .x11, .x12, .x13, .x15] : List Reg) := by revert r' hr'; decide
+        have n3 : r' ∉ ([Reg.x5, .x10, .x11, .x12, .x13, .x15, .x16] : List Reg) := by revert r' hr'; decide
         rw [v2r r' n1, hv1r r' n2, hur r' n3]
-      have hv2_19 : v2.getReg .x19 = BitVec.ofNat 64 (0x5c200 + 32 * j) :=
+      have hv2_19 : v2.getReg .x19 = BitVec.ofNat 64 (0x5c000 + 32 * j) :=
         (v2r .x19 (by decide)).trans ((hv1r .x19 (by decide)).trans ((hur .x19 (by decide)).trans hs3))
       have hv2_27 : v2.getReg .x27 = BitVec.ofNat 64 j :=
         (v2r .x27 (by decide)).trans ((hv1r .x27 (by decide)).trans ((hur .x27 (by decide)).trans hs11))
@@ -2037,7 +2275,7 @@ private theorem bgsClimb_iter_emu
         omega
       have hav_sl : ∀ o : Nat, o ≤ 16 → o % 8 = 0 → accessValid (BitVec.ofNat 64 (slot + o)) 8 = true := fun o ho h8 =>
         accessValid_of_align8 (by omega) (by omega)
-      have stA2 := symRun_sound bcAct2S (CodeAt.sub codeAt_NAT_bgs_climb 29 14 (by decide)) v2 hv2pc (by
+      have stA2 := symRun_sound bcAct2S (CodeAt.sub codeAt_NAT_bgs_climb 28 13 (by decide)) v2 hv2pc (by
         simp only [Result.obligs, bcAct2S.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval,
           hv2_keep .x2 (by decide), hv2_keep .x23 (by decide), hs7, hv2_rowP, hv2_row, BitVec.add_zero,
           hslot_off 0 (by decide), hslot_off 8 (by decide), hslot_off 16 (by decide),
@@ -2067,7 +2305,7 @@ private theorem bgsClimb_iter_emu
         have hna : ∀ o : Nat, o < 24 → a ≠ BitVec.ofNat 64 (slot + o) := fun o ho heq => by
           rw [heq, bv_ofNat_toNat_of_lt (by rw [hMB] at hslot_lt; omega)] at h0; simp only at h0; omega
         rw [hv3m, if_neg (hna 16 (by decide)), if_neg (hna 8 (by decide)), if_neg (by simpa using hna 0 (by decide))]
-      have hv3pc : v3.pc = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * 44) := by
+      have hv3pc : v3.pc = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * 41) := by
         simp only [hv3, Result.toState_pc, bcAct2S.res, E.eval]; decide
       have hv3_13 : v3.getReg .x13 = packHdr0 0 KIND_BGS_GUARD r j d 0 0 := by
         simp only [hv3, Result.toState_getReg, bcAct2S.res, RegFile.get, E.eval, BinOp.eval,
@@ -2084,17 +2322,17 @@ private theorem bgsClimb_iter_emu
         ((hv3r .x21 (by decide)).trans ((hv2_keep .x21 (by decide)).trans hs5))
         ⟨(hv3r .x10 (by decide)).trans r10, (hv3r .x11 (by decide)).trans r11, (hv3r .x12 (by decide)).trans r12⟩
       have hdo2_fin := (SimRun.steps_then stA2 hdo2).then_steps_var (M := 6) (Q := fun t fin c2 =>
-        t.pc = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * if j + 1 < n_chains then 15 else 52) ∧
+        t.pc = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * if j + 1 < n_chains then 14 else 49) ∧
         (∀ r' ∈ bcKeepRegs, t.getReg r' = s.getReg r') ∧
-        t.getReg .x19 = BitVec.ofNat 64 (0x5c200 + 32 * (j + 1)) ∧
+        t.getReg .x19 = BitVec.ofNat 64 (0x5c000 + 32 * (j + 1)) ∧
         t.getReg .x27 = BitVec.ofNat 64 (j + 1) ∧
         NodeAt t (BitVec.ofNat 64 (0x5c400 + 32 * j)) fin ∧
         NodeAt t (BitVec.ofNat 64 slot) mid ∧
         MemEqOutside wrRng s t ∧
-        c2.steps ≤ 47 + 20 * e_d ∧ c2.cycles ≤ 47 + (22 + ORACLE_QUERY_RISCV_CYCLES) * e_d ∧
+        c2.steps ≤ 46 + 20 * e_d ∧ c2.cycles ≤ 46 + (22 + ORACLE_QUERY_RISCV_CYCLES) * e_d ∧
         c2.blocks = e_d ∧ c2.calls = e_d) (by
           rintro v4 fin c2 ⟨c2', ⟨v4pc, v4nd, v4r, v4m, h2s, h2c, h2b, h2a⟩, _, rfl⟩ _
-          have hv4_19 : v4.getReg .x19 = BitVec.ofNat 64 (0x5c200 + 32 * j) :=
+          have hv4_19 : v4.getReg .x19 = BitVec.ofNat 64 (0x5c000 + 32 * j) :=
             (v4r .x19 (by decide)).trans ((hv3r .x19 (by decide)).trans hv2_19)
           have hv4_22 : v4.getReg .x22 = BitVec.ofNat 64 n_chains :=
             (v4r .x22 (by decide)).trans ((hv3r .x22 (by decide)).trans ((hv2_keep .x22 (by decide)).trans hs6))
@@ -2149,34 +2387,32 @@ private theorem bgsClimb_iter_emu
       by simp only [ExecCost.add]; omega,
       by simp only [ExecCost.add]; omega⟩
   · -- Inactive branch (`¬(act = true ∧ j = sib)`):
-    have hupc : u.pc = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * 43) := by
+    have hupc : u.pc = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * 41) := by
       simp only [hu, Result.toState_pc, bcHeadS.res, E.eval, CmpOp.eval, hs11,
         show (BitVec.ofNat 64 j != s.getReg .x25) = true from by rw [bne_iff_ne]; intro heq; exact hopen (hiff.mp heq),
         ↓reduceIte]; decide
-    have stIn := symRun_sound bcInactS (CodeAt.sub codeAt_NAT_bgs_climb 43 1 (by decide)) u hupc (by simp [Result.obligs, bcInactS.res, Oblig.all])
-    set v1 := bcInactS.res.toState u with hv1
-    have hv1r : RegsPreserved [.x16] u v1 := SymState.regsPreserved rfl u _
-    have hv1m : ∀ a, v1.getMem a = u.getMem a := SymState.memEq_of_nil rfl u _
-    have hv1pc : v1.pc = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * 44) := by
-      simp only [hv1, Result.toState_pc, bcInactS.res, E.eval]; decide
-    have hv1_16 : v1.getReg .x16 = BitVec.ofNat 64 (cap r d) := by
-      simp only [hv1, Result.toState_getReg, bcInactS.res, RegFile.get, E.eval, BinOp.eval, hur .x24 (by decide), hs8, BitVec.add_zero]
-    have hdo := hdo_step v1 0 (cap r d) nd (by omega) hv1pc
+    have hv1_16 : u.getReg .x16 = BitVec.ofNat 64 (cap r d) := by
+      simp only [hu, Result.toState_getReg, bcHeadS.res, RegFile.get, E.eval, BinOp.eval, hs8, BitVec.add_zero]
+    have stIn : Steps emuSignImage u 0 0 u := Steps.refl u
+    have hv1r : RegsPreserved [.x16] u u := fun _ _ => rfl
+    have hv1m : ∀ a, u.getMem a = u.getMem a := fun _ => rfl
+    have hv1pc : u.pc = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * 41) := hupc
+    have hdo := hdo_step u 0 (cap r d) nd (by omega) hv1pc
       ((hv1r .x13 (by decide)).trans hu13) ((hv1r .x15 (by decide)).trans hu15) hv1_16
       ((hv1r .x17 (by decide)).trans ((hur .x17 (by decide)).trans ha7))
       ((hv1r .x21 (by decide)).trans ((hur .x21 (by decide)).trans hs5))
       ⟨(hv1r .x10 (by decide)).trans hu_nd.1, (hv1r .x11 (by decide)).trans hu_nd.2.1, (hv1r .x12 (by decide)).trans hu_nd.2.2⟩
     have hfull := (SimRun.steps_then (stH.trans stIn) hdo).then_steps_var (M := 6) (Q := fun t fin c =>
-      t.pc = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * if j + 1 < n_chains then 15 else 52) ∧
+      t.pc = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * if j + 1 < n_chains then 14 else 49) ∧
       (∀ r' ∈ bcKeepRegs, t.getReg r' = s.getReg r') ∧
-      t.getReg .x19 = BitVec.ofNat 64 (0x5c200 + 32 * (j + 1)) ∧
+      t.getReg .x19 = BitVec.ofNat 64 (0x5c000 + 32 * (j + 1)) ∧
       t.getReg .x27 = BitVec.ofNat 64 (j + 1) ∧
       NodeAt t (BitVec.ofNat 64 (0x5c400 + 32 * j)) fin ∧
       MemEqOutside wrRng s t ∧
       c.steps ≤ 86 + 20 * cap r d ∧ c.cycles ≤ 43 + (22 + ORACLE_QUERY_RISCV_CYCLES) * cap r d ∧
       c.blocks = cap r d ∧ c.calls = cap r d) (by
         rintro v2 fin c ⟨c1, ⟨v2pc, v2nd, v2r, v2m, h1s, h1c, h1b, h1a⟩, _, rfl⟩ _
-        have hv2_19 : v2.getReg .x19 = BitVec.ofNat 64 (0x5c200 + 32 * j) :=
+        have hv2_19 : v2.getReg .x19 = BitVec.ofNat 64 (0x5c000 + 32 * j) :=
           (v2r .x19 (by decide)).trans ((hv1r .x19 (by decide)).trans ((hur .x19 (by decide)).trans hs3))
         have hv2_22 : v2.getReg .x22 = BitVec.ofNat 64 n_chains :=
           (v2r .x22 (by decide)).trans ((hv1r .x22 (by decide)).trans ((hur .x22 (by decide)).trans hs6))
@@ -2184,23 +2420,23 @@ private theorem bgsClimb_iter_emu
           (v2r .x27 (by decide)).trans ((hv1r .x27 (by decide)).trans ((hur .x27 (by decide)).trans hs11))
         obtain ⟨t, stT, tpc, tr, t19, t27, tnd, tm⟩ := htail_step v2 fin v2pc hv2_19 hv2_22 hv2_27 v2nd
         refine ⟨6, 6, t, le_rfl, stT, tpc, fun r' hr' => ?_, t19, t27, tnd, fun a ha => ?_,
-          by simp only [ExecCost.add, bcHeadS.res, bcInactS.res]; omega,
-          by simp only [ExecCost.add, bcHeadS.res, bcInactS.res]; omega,
+          by simp only [ExecCost.add, bcHeadS.res]; omega,
+          by simp only [ExecCost.add, bcHeadS.res]; omega,
           by simp [ExecCost.add, h1b], by simp [ExecCost.add, h1a]⟩
         · have n2 : r' ∉ (.x1 :: runChainNatClob) := by revert r' hr'; decide
           have n1 : r' ∉ ([Reg.x16] : List Reg) := by revert r' hr'; decide
-          have nu : r' ∉ ([Reg.x5, .x10, .x11, .x12, .x13, .x15] : List Reg) := by revert r' hr'; decide
+          have nu : r' ∉ ([Reg.x5, .x10, .x11, .x12, .x13, .x15, .x16] : List Reg) := by revert r' hr'; decide
           have nt : r' ∉ ([Reg.x19, .x27] : List Reg) := by revert r' hr'; decide
           rw [tr r' nt, v2r r' n2, hv1r r' n1, hur r' nu]
         · have ha_hb : ∀ rng ∈ hashBufRange, a.toNat < rng.1 ∨ rng.2 ≤ a.toNat := fun rng hrng =>
             ha rng (by simp only [hashBufRange, List.mem_singleton] at hrng; subst hrng; simp [wrRng])
           have ha_end : ∀ rng ∈ [(0x5c400 + 32 * j, 0x5c400 + 32 * j + 24)], a.toNat < rng.1 ∨ rng.2 ≤ a.toNat := fun rng hrng =>
             ha rng (by simp only [List.mem_singleton] at hrng; subst hrng; simp [wrRng])
-          rw [tm a ha_end, v2m a ha_hb, hv1m, hum])
+          rw [tm a ha_end, v2m a ha_hb, hum])
     have heq := bgs_chain_add pos r ow d j (cap r d - e_d) 0 e_d nd
     rw [Nat.sub_add_cancel he, Nat.zero_add] at heq
     rw [heq] at hfull
-    exact (bgs_run_ghost hfull).conseq (by simp only [bcHeadS.res, bcInactS.res]; omega) fun t b c ⟨tpc, tk, t19, t27, tnd, tm, hcs, hcc, hcb, hca⟩ _ =>
+    exact (bgs_run_ghost hfull).conseq (by simp only [bcHeadS.res]; omega) fun t b c ⟨tpc, tk, t19, t27, tnd, tm, hcs, hcc, hcb, hca⟩ _ =>
       ⟨tpc, tk, t19, t27, tnd, fun ha hj' => absurd ⟨ha, hj'⟩ hopen, tm, hcs, by rw [if_neg hopen]; exact hcc, hcb, hca⟩
 
 /-- Full loop (`j = i .. n_chains - 1`) of `NAT_CODE_bgs_climb` (`[15..51]`), proving `seqM ftsChainSaveM`. -/
@@ -2211,11 +2447,12 @@ private theorem bgsClimb_loop_emu
     (hrow8 : rowP.toNat % 8 = 0) (hrowOut : 0x5c600 ≤ rowP.toNat) (hrowHi : rowP.toNat + 8 ≤ MEMORY_BYTES) :
     ∀ (rem i : Nat), i + rem = n_chains →
       ∀ (s : MachineState),
-        s.pc = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * if i < n_chains then 15 else 52) →
+        s.pc = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * if i < n_chains then 14 else 49) →
         ((s.getReg .x2).toNat % 8 = 0 ∧ 0x200000 ≤ (s.getReg .x2).toNat ∧ (s.getReg .x2).toNat + 144 ≤ MEMORY_BYTES) →
         s.getReg .x3 = packHdr0 0 KIND_BGS_GUARD r 0 d 0 0 →
+        s.getReg .x20 = SG_PC_S4_BASE →
         s.getReg .x17 = 0#64 →
-        s.getReg .x19 = BitVec.ofNat 64 (0x5c200 + 32 * i) →
+        s.getReg .x19 = BitVec.ofNat 64 (0x5c000 + 32 * i) →
         s.getReg .x21 = BitVec.ofNat 64 (bgsWord1 pos 0 ow) →
         s.getReg .x22 = BitVec.ofNat 64 n_chains →
         s.getReg .x23 = BitVec.ofNat 64 d →
@@ -2231,7 +2468,7 @@ private theorem bgsClimb_loop_emu
           [(0x1000, 0x1060), (0x5c400 + 32 * i, 0x5c600), if act ∧ i ≤ sib then (slot, slot + 24) else (0x1000, 0x1060)]
         SimRun emuSignImage s (seqM (fun j => ftsChainSaveM pos r ow d j e_d (cur.getD j 0)) rem i)
           (rem * (86 + 20 * cap r d)) (fun t as c =>
-            t.pc = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * 52) ∧
+            t.pc = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * 49) ∧
             as.length = rem ∧
             (∀ r' ∈ bcKeepRegs, t.getReg r' = s.getReg r') ∧
             (∀ k < rem, NodeAt t (BitVec.ofNat 64 (0x5c400 + 32 * (i + k))) (as.getD k 0).1) ∧
@@ -2243,7 +2480,7 @@ private theorem bgsClimb_loop_emu
   intro rem
   induction rem with
   | zero =>
-    intro i hi s hpc _ _ _ _ _ _ _ _ _ _ _ _ _ _
+    intro i hi s hpc _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
     simp only [seqM, Nat.zero_mul]
     rw [if_neg (by omega)] at hpc
     refine (SimRun.of_steps_val ([] : List (Node × Node)) (Steps.refl s)).conseq le_rfl ?_
@@ -2251,21 +2488,21 @@ private theorem bgsClimb_loop_emu
     exact ⟨hpc, rfl, fun _ _ => rfl, fun k hk => absurd hk (Nat.not_lt_zero _),
       fun _ hle => absurd hle (by omega), fun _ _ => rfl, by decide, Nat.zero_le _, rfl, rfl⟩
   | succ rem' ih =>
-    intro i hi s hpc hsp hgp ha7 hs3 hs5 hs6 hs7 hs8 hs9 hs11 hcur hdig hrowP hrowB
+    intro i hi s hpc hsp hgp hs4 ha7 hs3 hs5 hs6 hs7 hs8 hs9 hs11 hcur hdig hrowP hrowB
     have hilt : i < n_chains := by omega
     rw [if_pos hilt] at hpc
     simp only [seqM]
     have hstep := bgsClimb_iter_emu pos r ow d e_d edgeOff n_chains i act sib rowP (cur.getD i 0)
       hr hd hcap he hnot14 hedge hn16 hilt (by omega) hrow8 (by omega) hrowHi
-      s hpc hsp hgp ha7 hs3 hs5 hs6 hs7 hs8 hs9 hs11 (hcur i le_rfl hilt) hdig hrowP hrowB
+      s hpc hsp hgp hs4 ha7 hs3 hs5 hs6 hs7 hs8 hs9 hs11 (hcur i le_rfl hilt) hdig hrowP hrowB
     have hMB : MEMORY_BYTES = 2 ^ 24 := rfl
     set slot := 0x2000 + 32 * (edgeOff + d)
     have hslot_lt : slot + 24 ≤ 0x5c200 := by omega
     have hslot_ge : 0x2000 ≤ slot := by omega
     have hwr_rec : ∀ (t1 : MachineState) (b1 : Node × Node) (c1 : ExecCost),
-        (t1.pc = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * if i + 1 < n_chains then 15 else 52) ∧
+        (t1.pc = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * if i + 1 < n_chains then 14 else 49) ∧
           (∀ r' ∈ bcKeepRegs, t1.getReg r' = s.getReg r') ∧
-          t1.getReg .x19 = BitVec.ofNat 64 (0x5c200 + 32 * (i + 1)) ∧
+          t1.getReg .x19 = BitVec.ofNat 64 (0x5c000 + 32 * (i + 1)) ∧
           t1.getReg .x27 = BitVec.ofNat 64 (i + 1) ∧
           NodeAt t1 (BitVec.ofNat 64 (0x5c400 + 32 * i)) b1.1 ∧
           (act → i = sib → NodeAt t1 (BitVec.ofNat 64 slot) b1.2) ∧
@@ -2276,7 +2513,7 @@ private theorem bgsClimb_loop_emu
         SimRun emuSignImage t1
           (do let as' ← seqM (fun j => ftsChainSaveM pos r ow d j e_d (cur.getD j 0)) rem' (i + 1); pure (b1 :: as'))
           (rem' * (86 + 20 * cap r d)) (fun t as c2 =>
-            t.pc = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * 52) ∧
+            t.pc = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * 49) ∧
             as.length = rem' + 1 ∧
             (∀ r' ∈ bcKeepRegs, t.getReg r' = s.getReg r') ∧
             (∀ k < rem' + 1, NodeAt t (BitVec.ofNat 64 (0x5c400 + 32 * (i + k))) (as.getD k 0).1) ∧
@@ -2323,7 +2560,7 @@ private theorem bgsClimb_loop_emu
       have hrowB1 : (extractByte (t1.getMem rowP) 7).zeroExtend 64 = BitVec.ofNat 64 edgeOff := by
         rw [ht1m_out _ (Or.inr (by omega)) (Or.inr (by omega)) (Or.inr (by omega))]; exact hrowB
       have hrec := ih (i + 1) (by omega) t1 t1pc hsp1
-        ((t1k .x3 (by decide)).trans hgp) ((t1k .x17 (by decide)).trans ha7) t1_19
+        ((t1k .x3 (by decide)).trans hgp) ((t1k .x20 (by decide)).trans hs4) ((t1k .x17 (by decide)).trans ha7) t1_19
         ((t1k .x21 (by decide)).trans hs5) ((t1k .x22 (by decide)).trans hs6)
         ((t1k .x23 (by decide)).trans hs7) ((t1k .x24 (by decide)).trans hs8)
         ((t1k .x25 (by decide)).trans hs9) t1_27 hcur1 hdig1 hrowP1 hrowB1
@@ -2408,7 +2645,7 @@ private theorem bgsClimb_loop_emu
         by simp [ExecCost.add, h2b], by simp [ExecCost.add, h2a]⟩
     refine (hstep.bind (m₂ := rem' * (86 + 20 * cap r d))
       (P₂ := fun _ _ _ t as c2 =>
-        t.pc = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * 52) ∧
+        t.pc = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * 49) ∧
         as.length = rem' + 1 ∧
         (∀ r' ∈ bcKeepRegs, t.getReg r' = s.getReg r') ∧
         (∀ k < rem' + 1, NodeAt t (BitVec.ofNat 64 (0x5c400 + 32 * (i + k))) (as.getD k 0).1) ∧
@@ -2441,7 +2678,7 @@ theorem bgsClimb_emu
     (hedge : edgeOff + d ≤ 47) (hn : 1 ≤ n_chains) (hn16 : n_chains ≤ 16) (hsib : sib < n_chains)
     (hrow8 : rowP.toNat % 8 = 0) (hrowOut : 0x5c600 ≤ rowP.toNat) (hrowHi : rowP.toNat + 8 ≤ MEMORY_BYTES)
     (s : MachineState) (hpc : s.pc = NAT_PC_bgs_climb)
-    (hs1 : s.getReg .x9 = SG_VM_REGS)
+    (hs1 : s.getReg .x9 = SG_VM_REGS) (hs4 : s.getReg .x20 = SG_PC_S4_BASE)
     (hsp_ok : (s.getReg .x2).toNat % 8 = 0 ∧ 0x200000 ≤ (s.getReg .x2).toNat ∧ (s.getReg .x2).toNat + 144 ≤ MEMORY_BYTES)
     (hm_s0  : s.getMem (SG_VM_REGS + 112#64) = BitVec.ofNat 64 r)
     (hm_s4  : s.getMem (SG_VM_REGS + 176#64) = BitVec.ofNat 64 (bgsWord1 pos 0 ow))
@@ -2471,19 +2708,19 @@ theorem bgsClimb_emu
         c.cycles ≤ 17 + (if act then 43 else 0) + n_chains * (43 + (22 + ORACLE_QUERY_RISCV_CYCLES) * cap r d) ∧
         c.blocks = n_chains * cap r d ∧ c.calls = n_chains * cap r d) := by
   intro slot wrRng
-  have stP := symRun_sound bcProS (CodeAt.sub codeAt_NAT_bgs_climb 0 15 (by decide)) s (by simpa using hpc) (by
+  have stP := symRun_sound bcProS (CodeAt.sub codeAt_NAT_bgs_climb 0 14 (by decide)) s (by simpa using hpc) (by
     simp only [Result.obligs, bcProS.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hs1]; decide)
   set s1 := bcProS.res.toState s with hs1_def
   have hs1r : RegsPreserved [.x3, .x5, .x17, .x19, .x21, .x22, .x23, .x24, .x25, .x27] s s1 := SymState.regsPreserved rfl s _
   have hs1m : ∀ a, s1.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
-  have hs1pc : s1.pc = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * if 0 < n_chains then 15 else 52) := by
+  have hs1pc : s1.pc = NAT_PC_bgs_climb + BitVec.ofNat 64 (4 * if 0 < n_chains then 14 else 49) := by
     rw [if_pos (by omega)]; simp only [hs1_def, Result.toState_pc, bcProS.res, E.eval]; decide
   have hgp1 : s1.getReg .x3 = packHdr0 0 KIND_BGS_GUARD r 0 d 0 0 := by
     simp only [hs1_def, Result.toState_getReg, bcProS.res, RegFile.get, E.eval, Addr.eval, BinOp.eval, hs1, hm_s0, hm_s8]
     exact bc_hdr_base hr hd
   have hlp := bgsClimb_loop_emu pos r ow d e_d edgeOff n_chains act sib rowP cur
     hr hd hcap he hnot14 hedge hn hn16 hsib hrow8 hrowOut hrowHi n_chains 0 (by omega) s1 hs1pc
-    (by rw [hs1r .x2 (by decide)]; exact hsp_ok) hgp1
+    (by rw [hs1r .x2 (by decide)]; exact hsp_ok) hgp1 ((hs1r .x20 (by decide)).trans hs4)
     (by simp [hs1_def, bcProS.res, RegFile.get, E.eval])
     (by simp only [hs1_def, Result.toState_getReg, bcProS.res, RegFile.get, E.eval])
     (by simp [hs1_def, bcProS.res, RegFile.get, E.eval, Addr.eval, BinOp.eval, hs1, hm_s4])
@@ -2510,7 +2747,7 @@ theorem bgsClimb_emu
     c.cycles ≤ 17 + (if act then 43 else 0) + n_chains * (43 + (22 + ORACLE_QUERY_RISCV_CYCLES) * cap r d) ∧
     c.blocks = n_chains * cap r d ∧ c.calls = n_chains * cap r d) (by
       rintro u as c ⟨c1, ⟨upc, hlen, uk, uarr, usl, um, hcs, hcc, hcb, hca⟩, _, rfl⟩ _
-      have stE := symRun_sound bcExitS (CodeAt.sub codeAt_NAT_bgs_climb 52 2 (by decide)) u upc (by simp [Result.obligs, bcExitS.res, Oblig.all])
+      have stE := symRun_sound bcExitS (CodeAt.sub codeAt_NAT_bgs_climb 49 2 (by decide)) u upc (by simp [Result.obligs, bcExitS.res, Oblig.all])
       set t := bcExitS.res.toState u with ht
       have htr : RegsPreserved [.x18] u t := SymState.regsPreserved rfl u _
       have htm : ∀ a, t.getMem a = u.getMem a := SymState.memEq_of_nil rfl u _

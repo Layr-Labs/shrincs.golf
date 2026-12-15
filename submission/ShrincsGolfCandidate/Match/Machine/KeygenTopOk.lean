@@ -1,3 +1,5 @@
+-- Modified 2026-12-15 for the follow-up entry: keygen stream re-encoded (operand order of commutative
+-- operations chosen by the encoder, copy-with-step tags added, register slots renumbered); layout constants updated.
 import ShrincsGolfCandidate.Match.Machine.KgSafeRun
 import ShrincsGolfCandidate.Match.Machine.SrAll
 import ShrincsGolfCandidate.Match.Machine.SrBatchAll
@@ -227,7 +229,7 @@ end ShrincsGolfCandidate.S2769.Machine
 end E1KeygenTopOk
 
 
-/-! ## Certified Keygen VM (`emuKeygenImage`, `3,092 B`) Safety & Correctness -/
+/-! ## Certified Keygen VM (`emuKeygenImage`, `2,996 B`) Safety & Correctness -/
 
 section EmuKeygenVm
 
@@ -7396,7 +7398,7 @@ theorem emu_keygen_cycles_lt :
   decide +kernel
 
 /-- Certified correctness, compression fidelity, hash-call fidelity, and cycle bound (`< 2^36`)
-for the `3,092 B` compressed Keygen VM image (`KgVm.emuKeygenImage`). -/
+for the `2,996 B` compressed Keygen VM image (`KgVm.emuKeygenImage`). -/
 theorem emu_keygen_ok :
     ∀ {img : Program → Image}, img .keygen = KgVm.emuKeygenImage → ProgOkP layout69 img .keygen := by
   intro img himg h sk

@@ -1,3 +1,5 @@
+-- Modified 2026-12-15 for the follow-up entry: keygen stream re-encoded (operand order of commutative
+-- operations chosen by the encoder, copy-with-step tags added, register slots renumbered); layout constants updated.
 import ShrincsGolfCandidate.Match.Machine.KgVmExec
 
 section -- VmBoot
@@ -19,7 +21,7 @@ set_option maxRecDepth 8000
 set_option maxHeartbeats 1200000
 set_option linter.unusedSimpArgs false
 
-private theorem vmKgData_len : vmKgData.length = 2480 := emuKeygen_dataLen
+private theorem vmKgData_len : vmKgData.length = 2384 := emuKeygen_dataLen
 
 /-! ### Initial states -/
 
@@ -381,7 +383,7 @@ theorem uops_slot_ne_outside (idx : Nat) (hi : idx < N_UOPS) {a : Word}
 theorem uops_slot_ne_blob (idx : Nat) (hi : idx < N_UOPS) (k : Nat) (hk : k < vmKgData.length) :
     alignToDword (BitVec.ofNat 64 (VM_DATA_BASE + k)) ≠ VM_UOPS + BitVec.ofNat 64 (8 * idx) := by
   intro h
-  have hlen : vmKgData.length = 2480 := vmKgData_len
+  have hlen : vmKgData.length = 2384 := vmKgData_len
   have h1 := alignToDword_toNat (BitVec.ofNat 64 (VM_DATA_BASE + k))
   have h2 := congrArg BitVec.toNat h
   simp only [VM_DATA_BASE, VM_UOPS, N_UOPS, BitVec.toNat_add, BitVec.toNat_ofNat] at h1 h2 hi
@@ -2522,7 +2524,7 @@ theorem step_zero_blob :
       cases r <;> first | exact absurd rfl hr | rfl
     by_cases hn0 : n = 0
     · rw [hn0] at hk ⊢
-      have hk_last : k = 307 := by unfold KG_BLOB_DWORDS at hk; omega
+      have hk_last : k = 295 := by unfold KG_BLOB_DWORDS at hk; omega
       have h1_pc : h1.pc = PV 91 := by
         simp only [h1, Result.toState_pc, b_zero_blob.res, E.eval, BinOp.eval, CmpOp.eval]
         simp only [show h.getReg .x2 + 8#64 = BitVec.ofNat 64 (VM_DATA_BASE + 8 * (k + 1)) from h1_sp,
@@ -2750,7 +2752,7 @@ theorem boot_unpack (sk : SecretKey) :
   have hobl0 : b_boot_init.res.obligs h0 := by
     simp only [Result.obligs, b_boot_init.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h0_sp]
     decide
-  have htab : h0.getMem (BitVec.ofNat 64 VM_DATA_BASE + 16#64) = 0x0802020100fd2e68#64 := by
+  have htab : h0.getMem (BitVec.ofNat 64 VM_DATA_BASE + 16#64) = 0x0902020100fd2e68#64 := by
     change ((initialMachine.writeBytesAsWords (BitVec.ofNat 64 (dataBase emuKeygenImage)) emuKeygenImage.data).writeBytesAsWords
       (BitVec.ofNat 64 0) (bytes sk)).getMem (BitVec.ofNat 64 VM_DATA_BASE + 16#64) = _
     rw [emuKeygen_dataBase]

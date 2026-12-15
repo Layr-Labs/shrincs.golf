@@ -1,3 +1,5 @@
+-- Modified 2026-12-15 for the follow-up entry: keygen stream re-encoded (operand order of commutative
+-- operations chosen by the encoder, copy-with-step tags added, register slots renumbered); layout constants updated.
 import ShrincsGolfCandidate.Match.Machine.KgVmSpec
 
 section -- VmExec
@@ -249,7 +251,7 @@ theorem safe_align_ne_uop (a : Word) (ha : SafeWord a) (idx : Nat) (hi : idx < 1
   · simp only [VM_UOPS, VM_HI, BitVec.toNat_add, BitVec.toNat_ofNat] at h1; omega
 
 private theorem vmSlot_inj {a b : Reg} (h : vmSlot a = vmSlot b) : a = b := by
-  let inv : Nat → Reg := fun n => ([.x0, .x2, .x29, .x17, .x16, .x25, .x20, .x21, .x24, .x27, .x3, .x22, .x19, .x26, .x18, .x23, .x4, .x5, .x6, .x7, .x10, .x11, .x1, .x31, .x12, .x28, .x8, .x15, .x13, .x30, .x14, .x9] : List Reg).getD n .x0
+  let inv : Nat → Reg := fun n => ([.x0, .x2, .x1, .x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27, .x3, .x4, .x5, .x6, .x7, .x28, .x29, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x30, .x31] : List Reg).getD n .x0
   have left : ∀ r : Reg, inv (vmSlot r) = r := by intro r; cases r <;> rfl
   exact (left a).symm.trans ((congrArg inv h).trans (left b))
 

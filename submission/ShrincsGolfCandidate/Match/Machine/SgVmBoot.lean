@@ -1,6 +1,8 @@
 -- PiHiker, modified 2026-12-15. Adjusted the zeroing span and data bounds.
 -- Based on @abhay, Layr-Labs/shrincs.golf PR 925,
 -- 649d9f9df4ce746c269b46f653a196a5ae3f8326 (Apache-2.0).
+-- Modified 2026-12-15 for the follow-up entry: signer stream re-encoded (operand order of commutative
+-- operations and decoding of formerly skipped slots chosen by the encoder); layout constants updated.
 import ShrincsGolfCandidate.Match.Machine.SgVmExec
 
 /-!
@@ -36,11 +38,11 @@ abbrev SG_PC_BOOT_LIT : Word := SG_PV 60
 abbrev SG_PC_BOOT_DONE : Word := SG_PV 98
 abbrev SG_PC_ZERO_BLOB : Word := SG_PV 100
 
-abbrev SG_BLOB_DWORDS : Nat := 836
-abbrev SG_BLOB_ZERO_DWORDS : Nat := 835
-abbrev SG_BLOB_RAW_END : Word := 0xfffd67#64
+abbrev SG_BLOB_DWORDS : Nat := 832
+abbrev SG_BLOB_ZERO_DWORDS : Nat := 832
+abbrev SG_BLOB_RAW_END : Word := 0xfffd70#64
 
-theorem vmSgData_len : vmSgData.length = 7344 := by decide +kernel
+theorem vmSgData_len : vmSgData.length = 7312 := by decide +kernel
 theorem sgData656_len : sgData656.length = 656 := by decide +kernel
 theorem vmSgData_tail : vmSgData.drop SG_BLOB_PAD_LEN = sgData656 := by decide +kernel
 
@@ -229,7 +231,7 @@ private theorem signExtend_byte_eq_ofNat (b : Byte) (h : (b.toNat &&& 128) = 0) 
 
 theorem blob_addr_valid (k : Nat) (hk : k < vmSgData.length) :
     accessValid (BitVec.ofNat 64 (SG_VM_DATA_BASE + k)) 1 = true := by
-  have hlen : vmSgData.length = 7344 := vmSgData_len
+  have hlen : vmSgData.length = 7312 := vmSgData_len
   apply accessValid_of_nat _ 1 _ (by omega)
   simp only [SG_VM_DATA_BASE, MEMORY_BYTES, BitVec.toNat_ofNat]; omega
 
@@ -425,7 +427,7 @@ theorem uops_slot_ne_outside (idx : Nat) (hi : idx < SG_N_UOPS) {a : Word}
 theorem uops_slot_ne_blob (idx : Nat) (hi : idx < SG_N_UOPS) (k : Nat) (hk : k < vmSgData.length) :
     alignToDword (BitVec.ofNat 64 (SG_VM_DATA_BASE + k)) ≠ SG_VM_UOPS + BitVec.ofNat 64 (8 * idx) := by
   intro h
-  have hlen : vmSgData.length = 7344 := vmSgData_len
+  have hlen : vmSgData.length = 7312 := vmSgData_len
   have h1 := alignToDword_toNat (BitVec.ofNat 64 (SG_VM_DATA_BASE + k))
   have h2 := congrArg BitVec.toNat h
   simp only [SG_VM_DATA_BASE, SG_VM_UOPS, SG_N_UOPS, BitVec.toNat_add, BitVec.toNat_ofNat] at h1 h2 hi
@@ -3293,9 +3295,6 @@ private theorem writeBytesAsWords_congr_mem (s1 s2 : MachineState) (base : Word)
       · subst hhit; simp [MachineState.setMem, MachineState.getMem]
       · rw [setMem_getMem_ne _ _ hhit, setMem_getMem_ne _ _ hhit, heq]
 
-private theorem vmSgData_pad8_zero : (vmSgData.drop (8 * SG_BLOB_ZERO_DWORDS)).take 8 = List.replicate 8 0#8 := by
-  decide +kernel
-
 private theorem getMem_emuSgInit_vs_bootGuestInit (sk : SecretKey) (msg : Message) (a : Word)
     (hnotblob : ∀ j < SG_BLOB_ZERO_DWORDS, a ≠ BitVec.ofNat 64 (SG_VM_DATA_BASE + 8 * j)) :
     (emuSgInit sk msg).getMem a = (bootGuestInit sk msg).getMem a := by
@@ -3313,35 +3312,16 @@ private theorem getMem_emuSgInit_vs_bootGuestInit (sk : SecretKey) (msg : Messag
   have hbase_eq : BitVec.ofNat 64 SG_VM_DATA_BASE + BitVec.ofNat 64 (8 * SG_BLOB_DWORDS) = SG_DB := by decide
   rw [hbase_eq, show SG_BLOB_PAD = SG_BLOB_PAD_LEN from rfl, vmSgData_tail]
   apply writeBytesAsWords_congr_mem
-  have hsplit2 : vmSgData.take SG_BLOB_PAD_LEN =
-      vmSgData.take (8 * SG_BLOB_ZERO_DWORDS) ++ (vmSgData.drop (8 * SG_BLOB_ZERO_DWORDS)).take 8 := by
-    rw [show SG_BLOB_PAD_LEN = 8 * SG_BLOB_ZERO_DWORDS + 8 from rfl]
-    rw [List.take_add]
-  rw [hsplit2, writeBytesAsWords_append_mul8 SG_BLOB_ZERO_DWORDS initialMachine (BitVec.ofNat 64 SG_VM_DATA_BASE)
-      (vmSgData.take (8 * SG_BLOB_ZERO_DWORDS)) ((vmSgData.drop (8 * SG_BLOB_ZERO_DWORDS)).take 8)
-      (by simp [vmSgData_len, SG_BLOB_ZERO_DWORDS])]
-  rw [vmSgData_pad8_zero]
-  have hzero8 : ∀ (s0 : MachineState) (b : Word),
-      (s0.writeBytesAsWords b (List.replicate 8 0#8)).getMem a =
-      if a = b then 0#64 else s0.getMem a := by
-    intro s0 b
-    rw [show List.replicate 8 (0#8 : Byte) = [0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8] from rfl]
-    rw [MachineState.writeBytesAsWords]
-    rw [show List.drop 8 ([0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8, 0#8] : List Byte) = [] from rfl,
-        writeBytesAsWords_nil]
-    by_cases hab : a = b
-    · subst hab; simp [MachineState.setMem, MachineState.getMem]; decide
-    · rw [if_neg hab, setMem_getMem_ne _ _ hab]
-  rw [hzero8]
-  by_cases hlast : a = BitVec.ofNat 64 SG_VM_DATA_BASE + BitVec.ofNat 64 (8 * SG_BLOB_ZERO_DWORDS)
-  · rw [if_pos hlast]; rfl
-  · rw [if_neg hlast]
-    apply writeBytesAsWords_mem_only SG_BLOB_ZERO_DWORDS initialMachine (BitVec.ofNat 64 SG_VM_DATA_BASE)
-      (vmSgData.take (8 * SG_BLOB_ZERO_DWORDS)) a (by simp [vmSgData_len, SG_BLOB_ZERO_DWORDS])
-    intro j hj
-    have heq : BitVec.ofNat 64 SG_VM_DATA_BASE + BitVec.ofNat 64 (8 * j) = BitVec.ofNat 64 (SG_VM_DATA_BASE + 8 * j) := by
-      apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_add, BitVec.toNat_ofNat, SG_VM_DATA_BASE, SG_BLOB_ZERO_DWORDS] at hj ⊢; omega
-    rw [heq]; exact hnotblob j hj
+  -- The stream ends inside the last dword of the padded blob, so the zero loop covers all of it
+  -- (`SG_BLOB_ZERO_DWORDS = SG_BLOB_DWORDS`) and no separately zero padding dword is left over.
+  have hlen8 : (vmSgData.take SG_BLOB_PAD_LEN).length = 8 * SG_BLOB_ZERO_DWORDS := by
+    rw [List.length_take, vmSgData_len]; decide
+  apply writeBytesAsWords_mem_only SG_BLOB_ZERO_DWORDS initialMachine (BitVec.ofNat 64 SG_VM_DATA_BASE)
+    (vmSgData.take SG_BLOB_PAD_LEN) a hlen8
+  intro j hj
+  have heq : BitVec.ofNat 64 SG_VM_DATA_BASE + BitVec.ofNat 64 (8 * j) = BitVec.ofNat 64 (SG_VM_DATA_BASE + 8 * j) := by
+    apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_add, BitVec.toNat_ofNat, SG_VM_DATA_BASE, SG_BLOB_ZERO_DWORDS] at hj ⊢; omega
+  rw [heq]; exact hnotblob j hj
 
 private theorem getMem_bootGuestInit_blob_zero (sk : SecretKey) (msg : Message) (j : Nat) (hj : j < SG_BLOB_DWORDS) :
     (bootGuestInit sk msg).getMem (BitVec.ofNat 64 (SG_VM_DATA_BASE + 8 * j)) = 0#64 := by
@@ -3374,7 +3354,7 @@ private theorem getMem_emuSgInit_vm_zero (sk : SecretKey) (msg : Message) (a : W
     intro heq; have hto := congrArg BitVec.toNat heq
     simp only [BitVec.toNat_add, BitVec.toNat_ofNat, VM_LO, VM_HI] at ha hto; omega)]
   change (initialMachine.writeBytesAsWords (BitVec.ofNat 64 SG_VM_DATA_BASE) vmSgData).getMem a = 0#64
-  rw [writeBytesAsWords_mem_only 918 initialMachine (BitVec.ofNat 64 SG_VM_DATA_BASE)
+  rw [writeBytesAsWords_mem_only 914 initialMachine (BitVec.ofNat 64 SG_VM_DATA_BASE)
       vmSgData a (by simp [vmSgData_len]) (fun i hi => by
     intro heq; have hto := congrArg BitVec.toNat heq
     simp only [BitVec.toNat_add, BitVec.toNat_ofNat, SG_VM_DATA_BASE, VM_LO, VM_HI] at hi ha hto; omega)]
@@ -3393,7 +3373,7 @@ private theorem getMem_emuSgInit_pre0 (sk : SecretKey) (msg : Message) :
     intro heq; have hto := congrArg BitVec.toNat heq
     simp only [BitVec.toNat_add, BitVec.toNat_ofNat] at hto; omega)]
   change (initialMachine.writeBytesAsWords (BitVec.ofNat 64 SG_VM_DATA_BASE) vmSgData).getMem 0xfcfff8#64 = 0#64
-  rw [writeBytesAsWords_mem_only 918 initialMachine (BitVec.ofNat 64 SG_VM_DATA_BASE)
+  rw [writeBytesAsWords_mem_only 914 initialMachine (BitVec.ofNat 64 SG_VM_DATA_BASE)
       vmSgData 0xfcfff8#64 (by simp [vmSgData_len]) (fun i hi => by
     intro heq; have hto := congrArg BitVec.toNat heq
     simp only [BitVec.toNat_add, BitVec.toNat_ofNat, SG_VM_DATA_BASE] at hi hto; omega)]

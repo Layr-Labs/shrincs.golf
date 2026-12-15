@@ -244,7 +244,8 @@ theorem lvlC {e : Env gd p} {r d idx : Nat} {a b : Node} {s : MachineState} (h :
   have hMu : Mid e r d idx u := h.step ur (memAll um) (by decide)
   have upc : u.pc = VF_PC_vf_lr_ord := rfl
   have u29 : u.getReg .x29 = 0x1754#64 := rfl
-  have u5 : u.getReg .x5 = BitVec.ofNat 64 idx := h.x23
+  have u5 : u.getReg .x5 = BitVec.ofNat 64 (idx % 2) := by
+    rw [← and1 idx (by omega), ← h.x23]; rfl
   have ua : NodeRegs u .x12 .x13 .x14 a := ⟨ha.1, ha.2.1, ha.2.2⟩
   have ub : NodeRegs u .x15 .x16 .x17 b := ⟨hb.1, hb.2.1, hb.2.2⟩
   clear_value u

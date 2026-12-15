@@ -185,7 +185,7 @@ theorem trS_spec (s : MachineState) (hpc : s.pc = T.ht_tree + 0x10c#64) (h : Tre
       (∀ a, t.getMem a = s.getMem a) ∧ t.getReg .x22 = BitVec.ofNat 64 (i + 1) := by
   unfold MEMORY_BYTES at hMhi
   have e4 : (BitVec.ofNat 64 i + 1#64 : Word) = BitVec.ofNat 64 (i + 1) := (BitVec.ofNat_add _ _).symm
-  refine ⟨_, symRun_reloc trSSym rfl (piece (off' := 0x10c#64) hT.ht_tree_s3 0 3 (by decide) rfl) s hpc ?_, ?_, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _, ?_⟩
+  refine ⟨_, symRun_reloc trSSym rfl (piece (off' := 0x10c#64) hT.ht_tree_s3 10 3 (by decide) rfl) s hpc ?_, ?_, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _, ?_⟩
   · simp only [Result.obligs, trSSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h.r21]
     oblw
   · simp only [SymState.toState_pc, trSSym.res, E.eval, CmpOp.eval, BinOp.eval, h.r22, h.r21, hm.m8, e4, ult_ofNat (show i + 1 < 2 ^ 64 by omega) (show htN l < 2 ^ 64 by omega)]
@@ -307,7 +307,7 @@ theorem trT_spec (s : MachineState) (hpc : s.pc = T.ht_tree + 0x118#64) (h : Tre
     ∃ t, Steps image s 3 3 t ∧ t.pc = T.ht_tree + 0x124#64 ∧ RegsPreserved [.x10, .x11, .x12] s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
       t.getReg .x10 = s.getMem (BitVec.ofNat 64 (F + 96)) ∧ t.getReg .x11 = BitVec.ofNat 64 H ∧ t.getReg .x12 = BitVec.ofNat 64 tree := by
   unfold MEMORY_BYTES at hFhi
-  refine ⟨_, symRun_reloc trTSym rfl (piece (off' := 0x118#64) hT.ht_tree_s3 3 3 (by decide) rfl) s hpc ?_,
+  refine ⟨_, symRun_reloc trTSym rfl (piece (off' := 0x118#64) hT.ht_tree_s3 13 3 (by decide) rfl) s hpc ?_,
     bv_reloc_off _ _ _ _ (by simp [trTSym.res, E.eval]), SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _, ?_, ?_, ?_⟩
   · simp only [Result.obligs, trTSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h.r2]
     oblw
@@ -347,7 +347,7 @@ macro "rngs" loc:(Lean.Parser.Tactic.location)? : tactic => `(tactic|
 structure TreeCtx (s : MachineState) (F l tree H M : Nat) (pr op : Word) (seed : BitVec 128) : Prop where
   hl : l < 4
   F8 : F % 8 = 0
-  Flo : 0xdd30a0 ≤ F
+  Flo : 0xfe00a0 ≤ F
   Fhi : F + 112 ≤ MEMORY_BYTES
   M8 : M % 8 = 0
   Mlo : F + 112 ≤ M
@@ -720,7 +720,7 @@ theorem tree_run {image : Image} {T : TreeEnt} (hT : TreeAt image T) (hMs : MsSp
         | some p => u.getReg .x10 = 1#64 ∧ PairAt u (BitVec.ofNat 64 H) (htShape l) p) from by
     subst l
     exact search t4 tree lv.1 tab (BitVec.ofNat 64 H) p4 htr htab4 ht8 (by rw [sp4n]; omega) hthi heap ends
-      ⟨by rw [sp4n]; exact hF8, by rw [sp4n]; simp only [MS_TAB_END]; omega, by rw [sp4n]; omega⟩
+      ⟨by rw [sp4n]; exact hF8, by rw [sp4n]; (try simp only [MS_TAB_END, VM_HI] at *); omega, by rw [sp4n]; omega⟩
       ((k4 _ (by decide)).trans (x10.trans (I2.tab.trans ha6))) ((k4 _ (by decide)).trans x11) ((k4 _ (by decide)).trans x12)
   refine steps_run (m := msCyc l + (htShape l).hard + 13) (a3.trans a4) ?_ (by omega)
   have run' := run.map (fun t => (⟨t⟩ : TreeOut))
@@ -785,7 +785,7 @@ theorem htTree_spec {image : Image} {E : TreeEnt} (hT : TreeAt image E) (hMs : M
   intro s seed l tree heap m tab hpc hl3 htr hheap hm hm8 hmlo hmhi htab ht8 htlo hthi hseed hsp ha0 ha1 ha2 ha3 ha4 ha5 ha6
   have hl : l < 4 := by omega
   obtain ⟨hs8, hslo, hshi⟩ := hsp
-  simp only [MS_TAB_END] at hslo
+  try simp only [MS_TAB_END] at hslo
   have hmb : MEMORY_BYTES = 16777216 := rfl
   obtain ⟨F, hF⟩ : ∃ F, (s.getReg .x2).toNat = F + 112 := ⟨(s.getReg .x2).toNat - 112, by omega⟩
   have hx2 : s.getReg .x2 = BitVec.ofNat 64 (F + 112) := by rw [← hF, BitVec.ofNat_toNat, BitVec.setWidth_eq]

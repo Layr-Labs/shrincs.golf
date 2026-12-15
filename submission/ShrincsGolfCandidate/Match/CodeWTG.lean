@@ -1,7 +1,16 @@
 import ShrincsGolfCandidate.S2795.PairLoc
 import ShrincsGolfCandidate.Match.CodeWPair0
 import ShrincsGolfCandidate.Match.CodeWTF
-import ShrincsGolfCandidate.S2795.PairKS
+import ShrincsGolfCandidate.S2795.PairD0Prog
+import ShrincsGolfCandidate.S2795.PairKSGen
+
+/-! Inlined from `ShrincsGolfCandidate.S2795.PairKS` (entry-count cut, TOP-C). -/
+section
+namespace PD0
+noncomputable def KS : List (List (List ℕ)) := pairKS% 28
+end PD0
+end
+
 /-! # Weighted middle code: local tables as numerals (`CodeWTG.lean`). Only what depends on the code; the rest is used from `S2795`. -/
 /-! ### `S2795/PairKT.lean` -/
 section

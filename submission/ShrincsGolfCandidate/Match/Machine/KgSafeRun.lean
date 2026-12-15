@@ -234,7 +234,7 @@ theorem execute_emulate_eval (ans : Hash) :
             obtain ⟨h', stpost, hm'⟩ := emu_hash_post a hm hpe hs0 hs1 hs2 hs4 h12e h28e hmeme hv hsafe_h
             have hp_f : (hostFuel - ke - 1 - 3) + 3 = hostFuel - ke - 1 := by omega
             have hpost_exec : Riscv.execute emuKeygenImage (hostFuel - ke - 1) (writeHash he a) =
-                (fun r => r.charge 3 0) <$> Riscv.execute emuKeygenImage (hostFuel - ke - 1 - 3) h' := by
+                (fun r => r.charge 6 0) <$> Riscv.execute emuKeygenImage (hostFuel - ke - 1 - 3) h' := by
               have h1 := stpost.execute (hostFuel - ke - 1 - 3); rwa [hp_f] at h1
             have hok' : (evalWithAnswerFn ans (Riscv.execute kgGuestImage fuel (writeHash g a))).exit = .success := by
               rw [hgb, eval_query_bind, evalWithAnswerFn_map] at hok

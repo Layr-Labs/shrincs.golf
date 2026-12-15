@@ -1,3 +1,4 @@
+-- Modified 2026-12-15 (second and third follow-up entries): salt-retry limit set to 50,331,648, then to 37,748,736 and loaded by lui+slli.
 import ShrincsGolfCandidate.Match.Machine.SignTopAtt
 import ShrincsGolfCandidate.Match.Machine.SignTopInv
 import ShrincsGolfCandidate.Match.Machine.SgColdLib
@@ -37,7 +38,7 @@ def attemptCode : List (BitVec 32) :=
   [0x00000013#32, 0x00000013#32, 0x7ad010ef#32, 0x0a051063#32, 0x06c0006f#32]
 
 def countCode : List (BitVec 32) := [
-  0x00000913#32, 0x03ef19b7#32, 0x48098993#32, 0x00000a13#32, 0x34060a93#32,
+  0x00000913#32, 0x000249b7#32, 0x00899993#32, 0x00000a13#32, 0x34060a93#32,
   0x007402b7#32, 0x0002b023#32, 0x0002b423#32, 0x0002b823#32, 0x0002bc23#32,
   0x0202b023#32, 0xe8dff06f#32]
 
@@ -119,7 +120,7 @@ theorem att_run (img : MainCode) (HS : SparseHtSignSpec) (s : MachineState) (hpc
     (h13 : s.getReg .x13 = BitVec.ofNat 64 gd.pos.lf2.val) (free : cache.banned gd.pos = false) :
     SimRun signImage s (signAttemptS searchP (againU fullUP) seed t3 (rAtM r0 trial) gd cache)
       ATT_S (AttemptPost seed msg t3 r0 trial rej) := by
-  have limit : M_FTS = 66000000 := rfl
+  have limit : M_FTS = 37748736 := rfl
   have hR : RODATA_LO = 0xfffa70 := rfl
   have hM : RO_MS = 0xffe7f0 := rfl
   have h0 : RO_R0 = 0xffe4f0 := rfl
@@ -352,7 +353,7 @@ theorem att_run_top (img : MainCode) {attOwn attPack attSteps : Nat}
     TopRun s (signAttemptS searchP (againU fullUP) seed t3 (rAtM r0 trial) gd cache)
       (attSteps + 12000)
       (AttemptPostTop (attOwn + attemptBlocks * ORACLE_QUERY_RISCV_CYCLES + 12000) attPack seed msg t3 r0 trial rej) := by
-  have limit : M_FTS = 66000000 := rfl
+  have limit : M_FTS = 37748736 := rfl
   have hR : RODATA_LO = 0xfffa70 := rfl
   have hM : RO_MS = 0xffe7f0 := rfl
   have h0 : RO_R0 = 0xffe4f0 := rfl

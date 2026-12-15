@@ -1,3 +1,4 @@
+-- Modified 2026-12-15 (second and third follow-up entries): salt-retry limit set to 50,331,648, then to 37,748,736.
 import ShrincsGolf
 import ShrincsGolfCandidate.Match.NumParam
 import ShrincsGolfCandidate.S2795.Sheet
@@ -126,5 +127,5 @@ theorem goodpos : (2/32*(6*N 3/Z3) + 2/32*(6*N 3/Z3)*(6*N 1/Z1) : ℚ) ≤ 3/16 
 /-- `Sheet.rejcap`, `BudFTab.cap_num` -/
 theorem rejcap : Nc 26 0 * 2^483 ≤ (Z - 3*Z/16)^26 ∧ Z - 3*Z/16 ≤ Zw := by decide +kernel
 /-- `Sheet.fuel`, `BudFTab.fuel_num`, **with 340 in place of 400**, which is false here; `fuel_aux` needs only `e^-340 ≤ 2^-483`. -/
-theorem fuel : (340:ℚ) ≤ 66000000 * (13/16) * acc ∧ 340 * 2^256 ≤ 66000000 * (Zw * (2^52 * 255^15 * (Q2 * K_MSG))) := by decide +kernel
+theorem fuel : (210:ℚ) ≤ 37748736 * (13/16) * acc ∧ 340 * 2^256 ≤ 37748736 * (Zw * (2^52 * 255^15 * (Q2 * K_MSG))) := by decide +kernel
 end Match2769

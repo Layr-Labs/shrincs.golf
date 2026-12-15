@@ -1,3 +1,5 @@
+-- Modified from Yukon f2399a1d (jackylee0424). Import the rational floor instance directly.
+import Mathlib.Data.Rat.Floor
 import ShrincsGolfCandidate.S2795.PairLaw3
 import Mathlib.Algebra.Order.Floor.Semifield
 

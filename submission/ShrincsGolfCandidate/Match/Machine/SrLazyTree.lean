@@ -15,7 +15,7 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2795.Scheme (hQuery)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 open ShrincsGolfCandidate.S2795.Machine.Img (CallAt)
 open ShrincsGolfCandidate.S2795.Machine.TreeT (call_step)
@@ -25,14 +25,37 @@ set_option maxRecDepth 8000
 shrincs_block hS := symRun {} ((CODE_ms_hjoin.drop 0).take 1) 0x1000#64 1
 shrincs_block hJ := symRun {} ((CODE_ms_hjoin.drop 2).take 9) 0x1000#64 9
 shrincs_block hR := symRun {} ((CODE_ms_hjoin.drop 13).take 1) 0x1000#64 1
-shrincs_block ht0 := symRun {} (CODE_ms_htip.take 1) 0x1000#64 1
-shrincs_block ht1 := symRun {} ((CODE_ms_htip.drop 1).take 7) 0x1000#64 7
-shrincs_block ht2 := symRun {} ((CODE_ms_htip.drop 8).take 4) 0x1000#64 4
-set_option shrincs.compileBlock true
-shrincs_block pad := symRun { noAlias := true } (CODE_KG_tip_pad.take 34) 0x1000#64 34
-set_option shrincs.compileBlock false
+shrincs_block ht0 := symRun {} (kgHtip.take 1) 0x1000#64 1
+shrincs_block ht1 := symRun {} ((kgHtip.drop 1).take 7) 0x1000#64 7
+shrincs_block ht2 := symRun {} ((kgHtip.drop 8).take 4) 0x1000#64 4
+shrincs_block pad := symRun { noAlias := true } (kgPadCode.take 34) 0x1000#64 34
 
 variable {image : Image} {b : Word} {T : Tab}
+
+private theorem eitherHout {image : Image} {base : Word}
+    (hcode : CodeAt image base CODE_hout_nodem ∨ CodeAt image base SignOut.reduceCode) (s : MachineState) (hpc : s.pc = base)
+    (hp : s.getReg .x12 = 0x1040#64) (ans : BitVec 256)
+    (hm0 : s.getMem 0x1040#64 = ans.extractLsb' 0 64)
+    (hm8 : s.getMem (0x1040#64 + 8#64) = ans.extractLsb' 64 64)
+    (hm16 : s.getMem (0x1040#64 + 16#64) = ans.extractLsb' 128 64) :
+    ∃ t : MachineState,
+      SafeSteps image s 13 16 t ∧
+      t.pc = s.getReg .x1 &&& ~~~1#64 ∧
+      t.getReg .x10 = nodeLo0 (merkleNodeOf ans) ∧
+      t.getReg .x11 = nodeLo1 (merkleNodeOf ans) ∧
+      t.getReg .x12 = BitVec.ofNat 64 (nodeHiBit (merkleNodeOf ans)) ∧
+      RegsPreserved houtNodeC1Clob s t ∧
+      (∀ a, t.getMem a = s.getMem a)  := by
+  rcases hcode with hh | hh
+  · exact houtNodeM_spec_safe hh s hpc ans hm0 hm8 hm16
+  · exact SignOut.houtNodeM_spec_safe hh s hpc hp ans hm0 hm8 hm16
+
+theorem call_step_safe {image : Image} {at_ tgt : Word} (hc : CallAt image at_ tgt) (s : MachineState) (hpc : s.pc = at_) :
+    ∃ u, SafeSteps image s 1 1 u ∧ u.pc = tgt ∧ u.getReg .x1 &&& ~~~1#64 = at_ + 4#64 ∧ RegsPreserved [.x1] s u ∧ ∀ a, u.getMem a = s.getMem a := by
+  obtain ⟨w, off, hcode, hdec, hadd⟩ := hc
+  refine ⟨_, SafeSteps.of_jal_ra ((hcode.fetch s hpc).trans hdec), by change s.pc + signExtend21 off = tgt; rw [hpc]; exact hadd,
+    by rw [jal_getReg_x1, hpc]; exact bv_ret_align hcode 1, fun r hr => ?_, fun _ => rfl⟩
+  rw [MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ (by intro h; subst h; exact hr (by simp))]
 
 theorem adad (b : Word) (i j : Nat) : b + BitVec.ofNat 64 (4 * i) + BitVec.ofNat 64 (4 * j) = ad b (i + j) := by
   rw [BitVec.add_assoc, ← BitVec.ofNat_add, ← Nat.mul_add]
@@ -56,19 +79,19 @@ theorem tail_spec (hb : SrShared image b) (hT : TabOK T) {p : Nat} (c1 : CallAt 
     (hra : s.getMem (BitVec.ofNat 64 (T.F + 120)) = ra) {q : Node → Node → Query} {x y : Node} (hq : IsAsk q (s.getReg .x10) (s.getReg .x11))
     (hx : s.getReg .x12 = nodeLo0 x ∧ s.getReg .x13 = nodeLo1 x ∧ s.getReg .x14 = BitVec.ofNat 64 (nodeHiBit x))
     (hy : s.getReg .x15 = nodeLo0 y ∧ s.getReg .x16 = nodeLo1 y ∧ s.getReg .x17 = BitVec.ofNat 64 (nodeHiBit y)) :
-    Amt image s (hQuery (q x y)) 39 fun t a _ m => m = 1 ∧ t.pc = ra &&& ~~~1#64 ∧ t.getReg .x1 = ra ∧ t.getReg .x10 = nodeLo0 (merkleNodeOf a) ∧
+    AmtSafe image s (hQuery (q x y)) 39 fun t a _ m => m = 1 ∧ t.pc = ra &&& ~~~1#64 ∧ t.getReg .x1 = ra ∧ t.getReg .x10 = nodeLo0 (merkleNodeOf a) ∧
       t.getReg .x11 = nodeLo1 (merkleNodeOf a) ∧ t.getReg .x12 = 0#64 ∧ RegsPreserved (.x1 :: hCl) s t ∧ MemEqOutside [(0x1000, 0x1060)] s t := by
   obtain ⟨kind, layer, w, i1, i2, st, h1, h2, h3⟩ := hq
   rw [h3]
   obtain ⟨F8, Flo, Fhi⟩ := hT.F
-  obtain ⟨t1, a1, p1, r1, k1, m1⟩ := call_step c1 s hpc
+  obtain ⟨t1, a1, p1, r1, k1, m1⟩ := call_step_safe c1 s hpc
   have g : ∀ r, r ≠ .x1 → t1.getReg r = s.getReg r := fun r hr => k1 r (by simpa using hr)
-  have H := hashMergeN_spec hb.merge t1 p1 kind layer w i1 i2 st x y ((g _ (by decide)).trans h1) ((g _ (by decide)).trans h2) ((g _ (by decide)).trans hx.1)
+  have H := hashMergePacket_safe hb.merge t1 p1 kind layer w i1 i2 st x y ((g _ (by decide)).trans h1) ((g _ (by decide)).trans h2) ((g _ (by decide)).trans hx.1)
     ((g _ (by decide)).trans hx.2.1) ((g _ (by decide)).trans hx.2.2) ((g _ (by decide)).trans hy.1) ((g _ (by decide)).trans hy.2.1) ((g _ (by decide)).trans hy.2.2)
-  refine (SimRun.then_steps_var (M := 16) (SimRun.steps_then a1 H) ?_).conseq (by omega) (fun _ _ _ h _ => h)
-  rintro t2 a c ⟨c', ⟨p2, w0, w8, w16, _, k2, m2, rfl⟩, _, rfl⟩ _
-  obtain ⟨t3, a3, p3, r3, k3, m3⟩ := call_step c2 t2 (by rw [p2, r1]; exact adad b p 1)
-  obtain ⟨t4, a4, p4, v0, v1, v2, k4, m4⟩ := houtNodeM_spec hb.hout t3 p3 a ((m3 _).trans w0) ((m3 _).trans w8) ((m3 _).trans w16)
+  refine (SafeSimRun.then_steps_var (M := 16) (SafeSimRun.steps_then a1 H) ?_).conseq (by omega) (fun _ _ _ h _ => h)
+  rintro t2 a c ⟨c', ⟨p2, w0, w8, w16, _, k2, m2, _, _, _, hOut, _, rfl⟩, _, rfl⟩ _
+  obtain ⟨t3, a3, p3, r3, k3, m3⟩ := call_step_safe c2 t2 (by rw [p2, r1]; exact adad b p 1)
+  obtain ⟨t4, a4, p4, v0, v1, v2, k4, m4⟩ := eitherHout hb.hout t3 p3 ((k3 _ (by decide)).trans hOut) a ((m3 _).trans w0) ((m3 _).trans w8) ((m3 _).trans w16)
   have K4 : RegsPreserved (.x1 :: hCl) s t4 :=
     ((k1.trans k2 (by decide) (by decide) : RegsPreserved (.x1 :: hCl) s t2).trans k3 (fun _ h => h) (by decide)).trans k4 (fun _ h => h) (by decide)
   have M4 : MemEqOutside [(0x1000, 0x1060)] s t4 := fun z hz => by rw [m4, m3, m2 z hz, m1]
@@ -79,16 +102,16 @@ theorem tail_spec (hb : SrShared image b) (hT : TabOK T) {p : Nat} (c1 : CallAt 
   have hc1 : CodeAt image (ad b (p + 2)) ((CODE_ms_hjoin.drop 13).take 1) := by
     have := CodeAt.sub hc 0 1 (by decide)
     rwa [Nat.mul_zero, BitVec.add_zero, List.drop_zero, List.take_take] at this
-  have a5 := symRun_reloc hR rfl hc1 t4 (by rw [p4, r3]; exact adad b (p + 1) 1) (by
-    simp only [Result.obligs, hR.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, sp4, e120]
-    exact accessValid_of_align8 (by omega) (by omega))
+  have a5 := symRun_safe_reloc hR rfl hc1 t4 (by rw [p4, r3]; exact adad b (p + 1) 1) (by
+    simp only [Result.obligsSafe, hR.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, sp4, e120]
+    exact safeAccessValid_of_align8 (by omega) (by omega) (by first | (unfold VM_LO VM_HI; omega) | (unfold VM_HI; omega) | (unfold VM_LO; omega) | omega))
   generalize hz : hR.res.pc.eval t4 + (ad b (p + 2) - 0x1000#64) = z at a5
   have p5 : z = ad b (p + 2) + 4#64 := hz.symm.trans (by
     have := bv_reloc_off (ad b (p + 2)) 0#64 0x1004#64 4#64 rfl
     rwa [BitVec.add_zero] at this)
   have x1 : (hR.res.st.toState t4 z).getReg .x1 = ra := by
     simp only [SymState.toState_getReg, hR.res, RegFile.get, E.eval, BinOp.eval, sp4, e120, sv]
-  have a6 := Steps.of_ret hc 1 rfl (hR.res.st.toState t4 z) p5
+  have a6 := SafeSteps.of_ret hc 1 rfl (hR.res.st.toState t4 z) p5
   refine ⟨_, _, _, ?_, ((a3.trans a4).trans a5).trans a6, 39, le_rfl, ?_, ?_, rfl, ?_, x1, v0, v1, ?_, ?_, ?_⟩
   · decide
   · decide
@@ -101,13 +124,13 @@ theorem tail_spec (hb : SrShared image b) (hT : TabOK T) {p : Nat} (c1 : CallAt 
 /-- `sd ra,120(sp)`, the first instruction of both routines. -/
 theorem save_spec (hT : TabOK T) {p : Nat} (hc : CodeAt image (ad b p) ((CODE_ms_hjoin.drop 0).take 1)) (s : MachineState) (hpc : s.pc = ad b p)
     (hsp : s.getReg .x2 = BitVec.ofNat 64 T.F) :
-    ∃ t, Steps image s 1 1 t ∧ t.pc = ad b (p + 1) ∧ (∀ r, t.getReg r = s.getReg r) ∧ t.getMem (BitVec.ofNat 64 (T.F + 120)) = s.getReg .x1 ∧
+    ∃ t, SafeSteps image s 1 1 t ∧ t.pc = ad b (p + 1) ∧ (∀ r, t.getReg r = s.getReg r) ∧ t.getMem (BitVec.ofNat 64 (T.F + 120)) = s.getReg .x1 ∧
       MemEqOutside [(T.F + 120, T.F + 128)] s t := by
   obtain ⟨F8, Flo, Fhi⟩ := hT.F
   have e120 : BitVec.ofNat 64 T.F + 120#64 = BitVec.ofNat 64 (T.F + 120) := ofN
-  have a := symRun_reloc hS rfl hc s hpc (by
-    simp only [Result.obligs, hS.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hsp, e120]
-    exact accessValid_of_align8 (by omega) (by omega))
+  have a := symRun_safe_reloc hS rfl hc s hpc (by
+    simp only [Result.obligsSafe, hS.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, hsp, e120]
+    exact safeAccessValid_of_align8 (by omega) (by omega) (by first | (unfold VM_LO VM_HI; omega) | (unfold VM_HI; omega) | (unfold VM_LO; omega) | omega))
   refine ⟨_, a, ?_, fun r => SymState.regsPreserved (st := hS.res.st) (clob := []) rfl s _ r (by simp), ?_, fun z hz => ?_⟩
   · rw [SymState.toState_pc, ← adad]
     have := bv_reloc_off (ad b p) 0#64 0x1004#64 4#64 rfl
@@ -123,8 +146,8 @@ theorem save_spec (hT : TabOK T) {p : Nat} (hc : CodeAt image (ad b p) ((CODE_ms
 /-- **`ms_hjoin`** (`askP`): a0, a1 = addresses of the two values. -/
 theorem walkJoin {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (s : MachineState) (hpc : s.pc = ad b 381) (hE : Env T s) {i : Nat} (hi : T.Nd i) (hd : i.log2 < 2 + T.extra) (hat : AtN T s i)
     {q : Node → Node → Query} (hq : IsAsk q (T.hdJ i) T.x2) {x y : Node} {pa pb : Nat} (h10 : s.getReg .x10 = BitVec.ofNat 64 pa) (h11 : s.getReg .x11 = BitVec.ofNat 64 pb)
-    (ha : pa % 8 = 0 ∧ 0x1060 ≤ pa ∧ pa + 16 ≤ T.F) (hb' : pb % 8 = 0 ∧ 0x1060 ≤ pb ∧ pb + 16 ≤ T.F) (hx : Val s pa x) (hy : Val s pb y) :
-    Amt image s (hQuery (q x y)) ((11 + δ) + 39) fun t a _ m => m = 1 ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = nodeLo0 (merkleNodeOf a) ∧
+    (ha : pa % 8 = 0 ∧ 0x1060 ≤ pa ∧ pa + 16 ≤ 0xfd0000) (hb' : pb % 8 = 0 ∧ 0x1060 ≤ pb ∧ pb + 16 ≤ 0xfd0000) (hx : Val s pa x) (hy : Val s pb y) :
+    AmtSafe image s (hQuery (q x y)) ((11 + δ) + 39) fun t a _ m => m = 1 ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = nodeLo0 (merkleNodeOf a) ∧
       t.getReg .x11 = nodeLo1 (merkleNodeOf a) ∧ t.getReg .x12 = 0#64 ∧ RegsPreserved hCl s t ∧ MemEqOutside [(0x1000, 0x1060), (T.F + 120, T.F + 128)] s t := by
   obtain ⟨F8, Flo, Fhi⟩ := hT.F
   obtain ⟨t8, thi⟩ := hT.tb
@@ -151,18 +174,19 @@ theorem walkJoin {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (s : Machi
   have x9 := (k1 .x9).trans hat.2
   have x8 := (k1 .x8).trans hat.1
   have x18 := (k1 .x18).trans hE.s2
+  have htbLo := hT.tbLo
   have ld := hb.load t1 (by rw [p1,adAdd]) ((k1 _).trans hE.s7)
-    (by rw [x10]; exact accessValid_of_align8 (by omega) (by omega))
+    (by rw [x10]; exact safeAccessValid_of_align8 (by omega) (by omega) (by first | (unfold VM_LO VM_HI; omega) | (unfold VM_HI; omega) | (unfold VM_LO; omega) | omega))
   let v := (t1.setReg .x12 (t1.getMem (t1.getReg .x10))).setPC (ad (ad b 381) 2)
   have vpc : v.pc = ad (ad b 383) 0 := by
     change ad (ad b 381) 2 = _
     rw [adAdd]; exact (BitVec.add_zero _).symm
-  have a2 := symRun_reloc hJ rfl (CodeAt.sub suf 0 9 (by decide)) v vpc (by
-    simp only [Result.obligs, hJ.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BitVec.add_zero]
+  have a2 := symRun_safe_reloc hJ rfl (CodeAt.sub suf 0 9 (by decide)) v vpc (by
+    simp only [Result.obligsSafe, hJ.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, BitVec.add_zero]
     change Ok (t1.getReg .x9 + 48#64) ∧ Ok (t1.getReg .x11 + 8#64) ∧
       Ok (t1.getReg .x11) ∧ Ok (t1.getReg .x10 + 8#64)
     rw [x10,x11,x9,e1,e1,e1]
-    refine ⟨?_, ?_, ?_, ?_⟩ <;> refine accessValid_of_align8 ?_ ?_ <;> (try unfold Tab.row) <;> omega)
+    refine ⟨?_, ?_, ?_, ?_⟩ <;> refine safeAccessValid_of_align8 ?_ ?_ ?_ <;> (try unfold Tab.row) <;> (try unfold VM_LO) <;> (try unfold VM_HI) <;> omega)
   generalize hz : hJ.res.pc.eval v + _ = z at a2
   have p2 : z = ad b 392 := hz.symm.trans ((bv_reloc_off (ad b 383) _ 0x1024#64 36#64 rfl).trans (adad b 383 9))
   have k2 : RegsPreserved hCl t1 (hJ.res.st.toState v z) := by
@@ -182,7 +206,7 @@ theorem walkJoin {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (s : Machi
       change t1.getMem (t1.getReg .x11) = _ ∧ t1.getMem (t1.getReg .x11 + 8#64) = _ ∧ 0#64 = _
       rw [x11,e1,far pb (by omega),far (pb+8) (by omega),hy.2.2]
       exact ⟨hy.1,hy.2.1,rfl⟩)
-  refine (Amt.steps (k1 := 11 + δ) ((a1.trans ld).trans a2) (by simp only [hJ.res]; omega) (by simp only [hJ.res]; omega) (H.mono (K' := 39) le_rfl ?_))
+  refine (AmtSafe.steps (k1 := 11 + δ) ((a1.trans ld).trans a2) (by simp only [hJ.res]; omega) (by simp only [hJ.res]; omega) (H.mono (K' := 39) le_rfl ?_))
   rintro t a k m _ ⟨hm, h1, h2, h3, h4, h5, h6, h7⟩
   refine ⟨hm, h1, h3, h4, h5, fun r hr => ?_, fun w hw => ?_⟩
   · by_cases hr1 : r = .x1
@@ -192,25 +216,25 @@ theorem walkJoin {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (s : Machi
 
 theorem hjoin_spec (hb : SrAt image b) (hT : TabOK T) (s : MachineState) (hpc : s.pc = ad b 381) (hE : Env T s) {i : Nat} (hi : T.Nd i) (hd : i.log2 < 2 + T.extra) (hat : AtN T s i)
     {q : Node → Node → Query} (hq : IsAsk q (T.hdJ i) T.x2) {x y : Node} {pa pb : Nat} (h10 : s.getReg .x10 = BitVec.ofNat 64 pa) (h11 : s.getReg .x11 = BitVec.ofNat 64 pb)
-    (ha : pa % 8 = 0 ∧ 0x1060 ≤ pa ∧ pa + 16 ≤ T.F) (hb' : pb % 8 = 0 ∧ 0x1060 ≤ pb ∧ pb + 16 ≤ T.F) (hx : Val s pa x) (hy : Val s pb y) :
-    Amt image s (hQuery (q x y)) 50 fun t a _ m => m = 1 ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = nodeLo0 (merkleNodeOf a) ∧
+    (ha : pa % 8 = 0 ∧ 0x1060 ≤ pa ∧ pa + 16 ≤ 0xfd0000) (hb' : pb % 8 = 0 ∧ 0x1060 ≤ pb ∧ pb + 16 ≤ 0xfd0000) (hx : Val s pa x) (hy : Val s pb y) :
+    AmtSafe image s (hQuery (q x y)) 50 fun t a _ m => m = 1 ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = nodeLo0 (merkleNodeOf a) ∧
       t.getReg .x11 = nodeLo1 (merkleNodeOf a) ∧ t.getReg .x12 = 0#64 ∧ RegsPreserved hCl s t ∧ MemEqOutside [(0x1000, 0x1060), (T.F + 120, T.F + 128)] s t :=
   walkJoin (hb.walk T) hT s hpc hE hi hd hat hq h10 h11 ha hb' hx hy
 
 open ShrincsGolfCandidate.S2795.Machine.Img (ADDR_HBUF ADDR_HOUT)
 open Scheme.Fold (wireFoldLeaf)
 
-def padPC (b : Word) := if b = SG_PC_ms_search then SG_PC_tip_pad else KG_PC_tip_pad
+def padPC (b : Word) := if b = sgB then sgPad else kgPad
 
 theorem jumpPad (hb : SrShared image b) (s : MachineState) (p : s.pc = ad b 408) :
-    Steps image s 1 1 (s.setPC (padPC b)) := by
+    SafeSteps image s 1 1 (s.setPC (padPC b)) := by
   have h := hb.htip
   rw [← show 396 + 12 = 408 from rfl, ← adAdd] at p
   rcases hb.site with hsite | hsite <;> rw [hsite] at h p ⊢ <;>
     exact Row.hopAt (j := 12) h rfl rfl s p rfl
 
 theorem jumpOut (hb : SrShared image b) (s : MachineState) (p : s.pc = ad (padPC b) 35) :
-    Steps image s 1 1 (s.setPC (ad b 643)) := by
+    SafeSteps image s 1 1 (s.setPC (ad b 643)) := by
   have h := hb.pad
   rcases hb.site with hsite | hsite <;> rw [hsite] at h p ⊢ <;>
     exact Row.hopAt (j := 35) h rfl rfl s p rfl
@@ -224,9 +248,9 @@ theorem indexHdr {l x : Nat} (hl : l < 4) (hx : x < 2048) :
   rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, bv_ofNat_toNat_of_lt (by omega), tn (by unfold MEMORY_BYTES; omega)]
   omega
 
-theorem adjust (hb : SrShared image b) (cc : CodeAt image (ad b 396) (CODE_ms_htip.take 12))
+theorem adjust (hb : SrShared image b) (cc : CodeAt image (ad b 396) (kgHtip.take 12))
     {l x lf i : Nat} (hx : x < 2048) (idx : lf = x + (x - (i - T.tip0))) (s v : MachineState)
-    (pre : Steps image s 8 8 v) (pc : v.pc = ad (ad b 396) (if x ≤ i - T.tip0 then 12 else 8))
+    (pre : SafeSteps image s 8 8 v) (pc : v.pc = ad (ad b 396) (if x ≤ i - T.tip0 then 12 else 8))
     (r1 : RegsPreserved hCl s v) (m1 : ∀ a, v.getMem a = s.getMem a)
     (v6 : v.getReg .x6 = leafHdr l x) (v7 : v.getReg .x7 = BitVec.ofNat 64 x)
     (v11 : v.getReg .x11 = BitVec.ofNat 64 (i - T.tip0)) :
@@ -238,8 +262,8 @@ theorem adjust (hb : SrShared image b) (cc : CodeAt image (ad b 396) (CODE_ms_ht
     exact ⟨_, ⟨9,9,le_rfl,by decide,pre.trans (jumpPad hb v pc)⟩,rfl,
       fun r hr => r1 r hr, m1, idx.symm ▸ v6, idx.symm ▸ v7⟩
   rw [if_neg le] at pc
-  have cc2 : CodeAt image (ad (ad b 396) 8) ((CODE_ms_htip.drop 8).take 4) := CodeAt.sub cc 8 4 (by decide)
-  have a2 := symRun_reloc ht2 rfl cc2 v pc trivial
+  have cc2 : CodeAt image (ad (ad b 396) 8) ((kgHtip.drop 8).take 4) := CodeAt.sub cc 8 4 (by decide)
+  have a2 := symRun_safe_reloc ht2 rfl cc2 v pc trivial
   generalize ez : ht2.res.pc.eval v + _ = w at a2
   let t := ht2.res.st.toState v w
   have p2 : t.pc = ad b 408 := ez.symm.trans ((bv_reloc_off (ad b 396) _ 4112#64 48#64 rfl).trans (adad b 396 12))
@@ -264,25 +288,25 @@ theorem dispatch (hb : SrShared image b) (hT : TabOK T) (s : MachineState) (hpc 
     (idx : lf = x + (x - (i - T.tip0))) :
     ∃ t, Run image s t 13 ∧ t.pc = padPC b ∧ RegsPreserved hCl s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
       t.getReg .x6 = leafHdr l lf ∧ t.getReg .x7 = BitVec.ofNat 64 lf := by
-  have cc : CodeAt image (ad b 396) (CODE_ms_htip.take 12) := by
+  have cc : CodeAt image (ad b 396) (kgHtip.take 12) := by
     have H := hb.htip
     split at H <;> have h := CodeAt.sub H 0 12 (by decide) <;> rw [Nat.mul_zero, BitVec.add_zero] at h <;> exact h
-  have c0 : CodeAt image (ad b 396) (CODE_ms_htip.take 1) := by
+  have c0 : CodeAt image (ad b 396) (kgHtip.take 1) := by
     have h := CodeAt.sub cc 0 1 (by decide)
     rw [Nat.mul_zero, BitVec.add_zero] at h; exact h
-  have a0 := symRun_reloc ht0 rfl c0 s hpc trivial
+  have a0 := symRun_safe_reloc ht0 rfl c0 s hpc trivial
   have z0 : ht0.res.pc.eval s + (ad b 396 - 4096#64) = ad (ad b 396) 1 := by
     simp only [ht0.res, E.eval, CmpOp.eval, hE.s7, few]
     exact bv_reloc_eq _ 4100#64 _ rfl
   rw [z0] at a0
   let u := ht0.res.st.toState s (ad (ad b 396) 1)
-  have hc : CodeAt image (ad (ad b 396) 1) ((CODE_ms_htip.drop 1).take 7) := CodeAt.sub cc 1 7 (by decide)
+  have hc : CodeAt image (ad (ad b 396) 1) ((kgHtip.drop 1).take 7) := CodeAt.sub cc 1 7 (by decide)
   have g := hT.tip0
   have nd : T.Nd i := ⟨by omega, hi2⟩
   have e9 : u.getReg .x9 + 48#64 = BitVec.ofNat 64 (T.row i + 8 * 6) := by
     change s.getReg .x9 + _ = _; rw [hat.2]; exact ofN
-  have a1 := symRun_reloc ht1 rfl hc u rfl (by
-    simp only [Result.obligs, ht1.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, e9]
+  have a1 := symRun_safe_reloc ht1 rfl hc u rfl (by
+    simp only [Result.obligsSafe, ht1.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, e9]
     exact rowOk hT nd (k := 6) (by decide))
   have e6 : u.getMem (u.getReg .x9 + 48#64) + (u.getReg .x8 <<< ((16#64).toNat % 64)) + 18446744073709551360#64 = leafHdr l x := by
     rw [e9]; change s.getMem _ + (s.getReg .x8 <<< 16) + _ = _
@@ -304,7 +328,7 @@ theorem dispatch (hb : SrShared image b) (hT : TabOK T) (s : MachineState) (hpc 
     refine pcT ?_ rfl rfl
     change (! (v.getReg .x11).ult (v.getReg .x7)) = true ↔ _
     rw [v11, v7, cV, tn (by unfold MEMORY_BYTES; omega), tn (by unfold MEMORY_BYTES; omega)]; omega
-  have pre : Steps image s 8 8 v := a0.trans a1
+  have pre : SafeSteps image s 8 8 v := a0.trans a1
   exact adjust (T := T) (i := i) hb cc hx idx s v pre pc r1 m1 v6 v7 v11
 
 theorem mask3 (a b c : Node) :
@@ -333,15 +357,15 @@ theorem padOffset {lf : Nat} (hf : lf < 1024) :
 
 set_option maxHeartbeats 1500000 in
 theorem padObl (s : MachineState) {lf : Nat} (hf : lf < 1024) (g : s.getReg .x7 = BitVec.ofNat 64 lf) :
-    pad.res.obligs s := by
+    pad.res.obligsSafe s := by
   have e : (s.getReg .x7 + (s.getReg .x7 <<< ((1#64).toNat % 64))) <<< ((5#64).toNat % 64) = BitVec.ofNat 64 (96 * lf) := by rw [g]; exact padOffset hf
-  simp only [Result.obligs, pad.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, e, ofN]
+  simp only [Result.obligsSafe, pad.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, BinOp.eval, e, ofN]
   repeat' apply And.intro
   all_goals first
-    | exact accessValid_of_align8 (by omega) (by unfold MEMORY_BYTES; omega)
+    | exact safeAccessValid_of_align8 (by omega) (by unfold MEMORY_BYTES; omega) (by first | omega | (unfold VM_HI; omega) | (unfold VM_LO VM_HI; omega))
     | (intro h; have := congrArg BitVec.toNat h; rw [bv_ofNat_toNat_of_lt (by omega), bv_ofNat_toNat_of_lt (by omega)] at this; omega)
 
-def padState (s : MachineState) (p : Word) := pad.res.st.toState s p
+noncomputable def padState (s : MachineState) (p : Word) := pad.res.st.toState s p
 
 theorem padFrame (s : MachineState) (p : Word) :
     MemEqOutside [(0x1000,0x1060)] s (padState s p) := by
@@ -412,7 +436,7 @@ theorem onWords (s : MachineState) (get : Word → Word) (x0 x1 x2 x3 x4 x5 x6 x
     get 4152#64 = x7.eval s := by
   rw [eq]; exact words8 s x0 x1 x2 x3 x4 x5 x6 x7
 
-def atPad (s : MachineState) (p : Word) : Word → Word := (padState s p).getMem
+noncomputable def atPad (s : MachineState) (p : Word) : Word → Word := (padState s p).getMem
 
 theorem padRaw (s : MachineState) (p : Word) :
     atPad s p 4104#64 = s.getReg .x18 ∧
@@ -478,7 +502,7 @@ theorem padInput {l tree lf n : Nat} (s : MachineState) (p : Word) (hl : l < 4) 
   · exact w7
 
 theorem padCode (hb : SrShared image b) :
-    CodeAt image (padPC b) (CODE_KG_tip_pad.take 35) := by
+    CodeAt image (padPC b) (kgPadCode.take 35) := by
   have H := hb.pad
   unfold padPC
   rcases hb.site with site | site <;> rw [site] at H ⊢ <;> have h := CodeAt.sub H 0 35 (by decide) <;> rw [Nat.mul_zero, BitVec.add_zero] at h <;> exact h
@@ -487,19 +511,21 @@ theorem hashOut (hb : SrShared image b) (s : MachineState) (p : s.pc = ad (padPC
     (h5 : s.getReg .x5 = 0#64) (h10 : s.getReg .x10 = ADDR_HBUF)
     (h11 : s.getReg .x11 = 64#64) (h12 : s.getReg .x12 = ADDR_HOUT)
     (q : Query) (one : q.blocks = 1) (hq : hashInput s = q) :
-    Amt image s (hQuery q) 19 fun t a _ m => m = 1 ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
+    AmtSafe image s (hQuery q) 19 fun t a _ m => m = 1 ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       t.getReg .x10 = nodeLo0 (merkleNodeOf a) ∧ t.getReg .x11 = nodeLo1 (merkleNodeOf a) ∧
       t.getReg .x12 = 0#64 ∧ RegsPreserved hCl s t ∧ MemEqOutside [(0x1000,0x1060)] s t := by
   have hf : fetch image s = some (.base .ECALL) :=
     (CodeAt.fetch_at (padCode hb) 34 0x00000073#32 rfl s p).trans decode_ecall
   have hv := hashArgumentsValid_of s ADDR_HBUF ADDR_HOUT 1 h10 h11 h12 le_rfl (by decide) (by decide) (by decide) (by decide)
-  refine (SimRun.then_steps_var (M := 14) (SimRun.of_hash hf h5 hv hq) ?_).conseq (by decide) (fun _ _ _ h _ => h)
+  refine (SafeSimRun.then_steps_var (M := 14) (SafeSimRun.of_hash hf h5 hv
+    ⟨Or.inl (by rw [h10, h11]; decide), Or.inl (by rw [h12]; decide)⟩ hq) ?_).conseq (by decide) (fun _ _ _ h _ => h)
   rintro _ a _ ⟨rfl,rfl⟩ _
   have pj : (writeHash s a).pc = ad (padPC b) 35 := by rw [writeHash_pc,p]; exact adAdd _ 34 1
   have j := jumpOut hb _ pj
   have hw := writeHash_getMem_words s a
   rw [h12] at hw
-  obtain ⟨t,z,pc,x,y,w,k,m⟩ := houtNodeM_spec hb.hout ((writeHash s a).setPC (ad b 643)) rfl a
+  obtain ⟨t,z,pc,x,y,w,k,m⟩ := eitherHout hb.hout ((writeHash s a).setPC (ad b 643)) rfl
+    (by rw [MachineState.getReg_setPC, writeHash_getReg, h12]) a
     (by rw [MachineState.getMem_setPC]; exact hw.1) (by rw [MachineState.getMem_setPC]; exact hw.2.1)
     (by rw [MachineState.getMem_setPC]; exact hw.2.2.1)
   rw [one]
@@ -515,10 +541,10 @@ theorem hashOut (hb : SrShared image b) (s : MachineState) (p : s.pc = ad (padPC
 
 theorem padSteps (hb : SrShared image b) (s : MachineState) (p : s.pc = padPC b)
     {lf : Nat} (hf : lf < 1024) (v7 : s.getReg .x7 = BitVec.ofNat 64 lf) :
-    Steps image s 34 34 (padState s (ad (padPC b) 34)) := by
+    SafeSteps image s 34 34 (padState s (ad (padPC b) 34)) := by
   have c := CodeAt.sub (padCode hb) 0 34 (by decide)
   rw [Nat.mul_zero, BitVec.add_zero] at c
-  have z := symRun_reloc pad rfl c s p (padObl s hf v7)
+  have z := symRun_safe_reloc pad rfl c s p (padObl s hf v7)
   rw [show pad.res.pc.eval s + (padPC b - 4096#64) = ad (padPC b) 34 from bv_reloc_eq _ 4232#64 _ rfl] at z
   exact z
 
@@ -528,7 +554,7 @@ theorem padRun (hb : SrShared image b) {l tree lf n : Nat} (s : MachineState) (p
     (v18 : s.getReg .x18 = BitVec.ofNat 64 tree) (v25 : s.getReg .x25 = BitVec.ofNat 64 n)
     (ts : List Node) (size : ts.length = 3)
     (stg : ∀ j < 3, NodeAt s (BitVec.ofNat 64 (0x70000 + 96 * lf + 32*j)) (ts.getD j 0)) :
-    Amt image s (hQuery (wireFoldLeaf l tree lf n ts)) 53 fun t a _ m => m = 1 ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
+    AmtSafe image s (hQuery (wireFoldLeaf l tree lf n ts)) 53 fun t a _ m => m = 1 ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       t.getReg .x10 = nodeLo0 (merkleNodeOf a) ∧ t.getReg .x11 = nodeLo1 (merkleNodeOf a) ∧
       t.getReg .x12 = 0#64 ∧ RegsPreserved hCl s t ∧ MemEqOutside [(0x1000,0x1060)] s t := by
   let z := ad (padPC b) 34
@@ -540,7 +566,7 @@ theorem padRun (hb : SrShared image b) {l tree lf n : Nat} (s : MachineState) (p
     exact padInput s z hl hf hn v6 v7 v18 v25 x y w a d c
   have g : RegsPreserved hCl s (padState s z) := SymState.regsPreserved (st := pad.res.st) rfl s z
   have H := hashOut hb (padState s z) rfl rfl rfl rfl rfl _ rfl q
-  refine Amt.steps (k1 := 34) (K := 19) (padSteps hb s p hf v7) le_rfl le_rfl (H.mono le_rfl ?_)
+  refine AmtSafe.steps (k1 := 34) (K := 19) (padSteps hb s p hf v7) le_rfl le_rfl (H.mono le_rfl ?_)
   rintro t a _ m _ ⟨hm,pc,v,w,h,r,k⟩
   exact ⟨hm, pc.trans (by rw [g _ (by decide)]),v,w,h,g.trans r (fun _ h => h) (fun _ h => h),
     fun a ha => (k a ha).trans (padFrame s z a ha)⟩
@@ -548,7 +574,7 @@ theorem padRun (hb : SrShared image b) {l tree lf n : Nat} (s : MachineState) (p
 /-- **`ms_htip`** (`tipP`): nonce `n` in s9. -/
 theorem sharedTip (hb : SrShared image b) (hT : TabOK T) (s : MachineState) (hpc : s.pc = ad b 396) (hE : Env T s) {i n : Nat} (hi : T.tip0 ≤ i) (hi2 : i < 2 * T.tip0)
     (hd : i.log2 < 2 + T.extra) (hat : AtN T s i) (h25 : s.getReg .x25 = BitVec.ofNat 64 n) {q : Node → Node → Query} (hq : TipAsk T i n q) :
-    Amt image s (hQuery (q (T.inp i).1 (T.inp i).2)) 66 fun t a _ m => m = 1 ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = nodeLo0 (merkleNodeOf a) ∧
+    AmtSafe image s (hQuery (q (T.inp i).1 (T.inp i).2)) 66 fun t a _ m => m = 1 ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = nodeLo0 (merkleNodeOf a) ∧
       t.getReg .x11 = nodeLo1 (merkleNodeOf a) ∧ t.getReg .x12 = 0#64 ∧ RegsPreserved hCl s t ∧ MemEqOutside [(0x1000, 0x1060), (T.F + 120, T.F + 128)] s t := by
   obtain ⟨few,l,tree,x,lf,hl,hn,hx,hx2,hw,idx,hf,size,query⟩ := hq
   obtain ⟨u,⟨m,k,hm,hk,pre⟩,pc,regs,mem,v6,v7⟩ :=
@@ -560,7 +586,7 @@ theorem sharedTip (hb : SrShared image b) (hT : TabOK T) (s : MachineState) (hpc
       unfold NodeAt at this ⊢
       simpa only [mem] using this)
   rw [query]
-  refine Amt.steps (k1 := 13) (K := 53) pre (by omega) hk (P.mono le_rfl ?_)
+  refine AmtSafe.steps (k1 := 13) (K := 53) pre (by omega) hk (P.mono le_rfl ?_)
   rintro t a _ m _ ⟨hm,p,x,y,z,g,f⟩
   exact ⟨hm,p.trans (by rw [regs _ (by decide)]),x,y,z,regs.trans g (fun _ h => h) (fun _ h => h),
     fun a ha => (f a (fun r hr => ha r (by
@@ -568,7 +594,7 @@ theorem sharedTip (hb : SrShared image b) (hT : TabOK T) (s : MachineState) (hpc
 
 theorem htip_spec (hb : SrAt image b) (hT : TabOK T) (s : MachineState) (hpc : s.pc = ad b 396) (hE : Env T s) {i n : Nat} (hi : T.tip0 ≤ i) (hi2 : i < 2 * T.tip0)
     (hd : i.log2 < 2 + T.extra) (hat : AtN T s i) (h25 : s.getReg .x25 = BitVec.ofNat 64 n) {q : Node → Node → Query} (hq : TipAsk T i n q) :
-    Amt image s (hQuery (q (T.inp i).1 (T.inp i).2)) 66 fun t a _ m => m = 1 ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = nodeLo0 (merkleNodeOf a) ∧
+    AmtSafe image s (hQuery (q (T.inp i).1 (T.inp i).2)) 66 fun t a _ m => m = 1 ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = nodeLo0 (merkleNodeOf a) ∧
       t.getReg .x11 = nodeLo1 (merkleNodeOf a) ∧ t.getReg .x12 = 0#64 ∧ RegsPreserved hCl s t ∧ MemEqOutside [(0x1000, 0x1060), (T.F + 120, T.F + 128)] s t :=
   sharedTip hb.toSrShared hT s hpc hE hi hi2 hd hat h25 hq
 
@@ -596,7 +622,7 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2795.Scheme (hQuery)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
 set_option maxRecDepth 8000
@@ -641,7 +667,7 @@ def PutS (image : Image) (b : Word) (T : Tab) : Prop :=
     AtS T s (2 * p + st % 2) es.length → ERegs s e → es.length < T.room (2 * p + st % 2) → es.length = st / 2 → ds.length = (st + 1) / 2 →
     NodeL T s (2 * p + st % 2) es.length es → NodeL T s (2 * p + (st + 1) % 2) ds.length ds →
     s.getMem (BitVec.ofNat 64 (Tab.sa p)) = BitVec.ofNat 64 n → s.getMem (BitVec.ofNat 64 (Tab.sa p + 8)) = BitVec.ofNat 64 st →
-    ∃ t m k, m ≤ 130 ∧ k ≤ 130 ∧ Steps image s m k t ∧ t.pc = ad b 48 ∧ Env T t ∧ AtS T t p n ∧
+    ∃ t m k, m ≤ 130 ∧ k ≤ 130 ∧ SafeSteps image s m k t ∧ t.pc = ad b 48 ∧ Env T t ∧ AtS T t p n ∧
       NodeL T t (2 * p + st % 2) (es.length + 1) (es ++ [e]) ∧ t.getMem (BitVec.ofNat 64 (Tab.sa p + 8)) = BitVec.ofNat 64 (st + 1) ∧
       WaitAt T t p (st + 1) (if st % 2 = 0 then newP (T.bt (2 * p)) (es ++ [e]) ds st else newP (T.bt (2 * p)) ds (es ++ [e]) st) ∧
       Same T (fun a => (Own T (2 * p + st % 2) a ∧ ¬ (Tab.sa (2 * p + st % 2) + 8 ≤ a ∧ a < Tab.sa (2 * p + st % 2) + 32)) ∨ (Tab.sa p + 8 ≤ a ∧ a < Tab.sa p + 32)) s t ∧ Keep T s t
@@ -652,7 +678,7 @@ def PairS (δ : Nat) (image : Image) (b : Word) (T : Tab) (c : Ctx) : Prop :=
     IsAsk (c.ask k x 0) (T.hdJ i) T.x2 → s.getMem (BitVec.ofNat 64 (Tab.sa i + 8)) = BitVec.ofNat 64 st → WaitAt T s i st (p :: q) →
     EntsAt s (T.eb (2 * i)) l.es → EntsAt s (T.eb (2 * i + 1)) r.es → l.es.length ≤ T.room (2 * i) → r.es.length ≤ T.room (2 * i + 1) →
     p.1 < l.es.length → p.2 < r.es.length →
-    Amt image s (askP c k x l r p) (101 + δ) fun t e _ m => m = 1 ∧ t.pc = ad b 63 ∧ Env T t ∧ AtS T t i n ∧ ERegs t e ∧ e.li = p.1 ∧ e.ri = p.2 ∧ WaitAt T t i st q ∧
+    AmtSafe image s (askP c k x l r p) (101 + δ) fun t e _ m => m = 1 ∧ t.pc = ad b 63 ∧ Env T t ∧ AtS T t i n ∧ ERegs t e ∧ e.li = p.1 ∧ e.ri = p.2 ∧ WaitAt T t i st q ∧
       Same T (fun a => Tab.sa i + 24 ≤ a ∧ a < Tab.sa i + 32) s t ∧ Keep T s t
 
 end Z
@@ -671,7 +697,7 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2795.Scheme (hQuery)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 open ShrincsGolfCandidate.S2795.Machine.TreeT (call_step)
 open ShrincsGolfCandidate.S2795.Machine.Specs (allClob)
 
@@ -685,7 +711,7 @@ shrincs_block l5 := symRun {} ((CODE_ms_search.drop 61).take 1) 0x1000#64 9
 
 variable {image : Image} {b : Word} {T : Tab} {c : Ctx} {s : MachineState}
 
-/-- Steps that change only the registers `cl` (none of `Env`) and no memory. -/
+/-- SafeSteps that change only the registers `cl` (none of `Env`) and no memory. -/
 theorem Env.keepZ {t : MachineState} (h : Env T s) (hr : RegsPreserved [.x1, .x5, .x6, .x7, .x8, .x9, .x24, .x25] s t) (hm : ∀ a, t.getMem a = s.getMem a) : Env T t :=
   ⟨(hr _ (by decide)).trans h.sp, (hr _ (by decide)).trans h.s2, (hr _ (by decide)).trans h.s3, (hr _ (by decide)).trans h.s4, (hr _ (by decide)).trans h.s5,
     (hr _ (by decide)).trans h.s6, (hr _ (by decide)).trans h.s7, fun d hd k hk => (hm _).trans (h.tab d hd k hk), fun few i hi j hj => by
@@ -696,29 +722,26 @@ theorem Env.keepZ {t : MachineState} (h : Env T s) (hr : RegsPreserved [.x1, .x5
 /-- Code shared by both branches of the signer and by keygen before
 the pick dispatch. No condition on the flag in register 23. -/
 structure LazyCode (image : Image) (b : Word) : Prop extends SrShared image b where
-  search : CodeAt image b (CODE_ms_search.take 101)
+  search : SearchAt image b (CODE_ms_search.take 101)
 
 theorem lazyCode {δ : Nat} (h : WalkAt image b T δ) : LazyCode image b :=
   ⟨h.toSrShared,h.search⟩
 
-theorem signCode (h : SrAtSign image SG_PC_ms_search) : LazyCode image SG_PC_ms_search :=
-  ⟨h.toSrShared, by
-    have H := CodeAt.sub h.search 0 101 (by decide)
-    rw [Nat.mul_zero,BitVec.add_zero] at H
-    exact H⟩
+theorem signCode (h : SrAtSign image sgB) : LazyCode image sgB :=
+  ⟨h.toSrShared, h.search.cut62⟩
 
 /-- `m1_ask`, first part: s8, s9, and the branch at a nonce node. -/
 theorem ask_blk (hb : LazyCode image b) (hT : TabOK T) (hpc : s.pc = ad b 42) (hE : Env T s) {i n : Nat} (hi : i < 2 * T.tip0) (hA : AtN T s i)
     (hn : s.getMem (BitVec.ofNat 64 (Tab.sa i)) = BitVec.ofNat 64 n) :
-    ∃ t, Steps image s 4 4 t ∧ t.pc = ad b (if T.tip0 ≤ i then 61 else 46) ∧ Env T t ∧ AtS T t i n ∧ RegsPreserved allClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
+    ∃ t, SafeSteps image s 4 4 t ∧ t.pc = ad b (if T.tip0 ≤ i then 61 else 46) ∧ Env T t ∧ AtS T t i n ∧ RegsPreserved allClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have h0 := hT.tip0
   have e5 : s.getReg .x22 + s.getReg .x8 <<< ((5#64 : Word).toNat % 64) = BitVec.ofNat 64 (Tab.sa i) := by
     rw [hE.s6, hA.1]
     change _ + BitVec.ofNat 64 i <<< (5 : Nat) = _
     rw [bv_shl_ofNat_eq i 5 (by decide) (by omega), bv_ofNat_add]; unfold Tab.sa; congr 1; omega
-  have a := symRun_reloc l1 rfl (CodeAt.sub hb.search 42 4 (by decide)) s hpc (by
-    simp only [Result.obligs, l1.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, e5, BitVec.add_zero]
-    exact ok (by unfold Tab.sa; omega) (by unfold Tab.sa MEMORY_BYTES; omega))
+  have a := symRun_safe_reloc l1 rfl (hb.search.sub 42 4 (by decide)) s hpc (by
+    simp only [Result.obligsSafe, l1.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, BinOp.eval, e5, BitVec.add_zero]
+    exact ok (by unfold Tab.sa; omega) (by unfold Tab.sa MEMORY_BYTES; omega) (Or.inl (by unfold Tab.sa; omega)))
   have r := SymState.regsPreserved (st := l1.res.st) (clob := [.x5, .x24, .x25]) rfl s (l1.res.pc.eval s + (b + BitVec.ofNat 64 (4 * 42) - 0x1000#64))
   have m := SymState.memEq_of_nil (st := l1.res.st) rfl s (l1.res.pc.eval s + (b + BitVec.ofNat 64 (4 * 42) - 0x1000#64))
   refine ⟨_, a, ?_, Env.keepZ hE (r.mono (by decide)) m, ⟨⟨(r _ (by decide)).trans hA.1, (r _ (by decide)).trans hA.2⟩, ?_, ?_⟩, r.mono (by decide), m⟩
@@ -735,12 +758,12 @@ theorem cap_blk (hb : LazyCode image b) (hT : TabOK T) (hpc : s.pc = ad b 46) (h
   have e2 : s.getReg .x9 + 16#64 = BitVec.ofNat 64 (T.row i + 8 * 2) := by rw [hA.1.2]; exact bv_ofNat_add _ _
   have g := hT.tip0
   have H := hT.cap i hi
-  obtain ⟨u,hu,mu,x6⟩ := Row.loadCall (i := 46) hb.search rfl rfl (Row.capHop hb.toSrShared)
+  obtain ⟨u,hu,mu,x6⟩ := Row.loadCallS (i := 46) hb.search rfl rfl (Row.capHop hb.toSrShared)
     (by unfold ad; rw [BitVec.add_assoc]; rfl) (Row.cap6 hb.fix) hpc (by rw [e2]; exact rowOk hT hi (k := 2) (by decide))
   rw [hE.s4,hA.1.1,tn (by unfold MEMORY_BYTES; omega),tn (by unfold MEMORY_BYTES; omega),e2,rowW hT hE hi (by decide)] at x6
   change u.getReg .x6 = T.capW i at x6
   rw [H.1] at x6
-  have a := symRun_reloc l2 rfl (CodeAt.sub hb.search 47 1 (by decide)) u hu.pc trivial
+  have a := symRun_safe_reloc l2 rfl (hb.search.sub 47 1 (by decide)) u hu.pc trivial
   generalize eqz : l2.res.pc.eval u + _ = z at a
   have r : RegsPreserved [.x1,.x6] s (l2.res.st.toState u z) :=
     hu.regs.trans (SymState.regsPreserved (st := l2.res.st) (clob := []) rfl u z) (by decide) (by decide)
@@ -756,9 +779,9 @@ theorem cap_blk (hb : LazyCode image b) (hT : TabOK T) (hpc : s.pc = ad b 46) (h
 
 /-- `m1_tip`, the limit of a nonce node. -/
 theorem tip_blk (hb : LazyCode image b) (hT : TabOK T) (hpc : s.pc = ad b 61) (hE : Env T s) {i n : Nat} (hA : AtS T s i n) (hn : n ≤ T.R) :
-    ∃ t, Steps image s 1 1 t ∧ t.pc = ad b (if T.R ≤ n then 116 else 62) ∧ Env T t ∧ AtS T t i n ∧ RegsPreserved allClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
+    ∃ t, SafeSteps image s 1 1 t ∧ t.pc = ad b (if T.R ≤ n then 116 else 62) ∧ Env T t ∧ AtS T t i n ∧ RegsPreserved allClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have hR := hT.R
-  have a := symRun_reloc l5 rfl (CodeAt.sub hb.search 61 1 (by decide)) s hpc trivial
+  have a := symRun_safe_reloc l5 rfl (hb.search.sub 61 1 (by decide)) s hpc trivial
   have r := SymState.regsPreserved (st := l5.res.st) (clob := []) rfl s (l5.res.pc.eval s + (b + BitVec.ofNat 64 (4 * 61) - 0x1000#64))
   have m := SymState.memEq_of_nil (st := l5.res.st) rfl s (l5.res.pc.eval s + (b + BitVec.ofNat 64 (4 * 61) - 0x1000#64))
   refine ⟨_, a, ?_, Env.keepZ hE (r.mono (by decide)) m, ⟨⟨(r _ (by decide)).trans hA.1.1, (r _ (by decide)).trans hA.1.2⟩, (r _ (by decide)).trans hA.2.1, (r _ (by decide)).trans hA.2.2⟩, r.mono (by decide), m⟩
@@ -770,12 +793,12 @@ theorem tip_blk (hb : LazyCode image b) (hT : TabOK T) (hpc : s.pc = ad b 61) (h
 /-- `m1_look`: does a pair wait? -/
 theorem look_blk (hb : LazyCode image b) (hT : TabOK T) (hpc : s.pc = ad b 48) (hE : Env T s) {i n h : Nat} (hi : i < 2 * T.tip0) (hA : AtS T s i n)
     (hw : s.getMem (BitVec.ofNat 64 (Tab.sa i + 24)) = BitVec.ofNat 64 h) (hh : h < 2 ^ 64) :
-    ∃ t, Steps image s 2 2 t ∧ t.pc = ad b (if h = 0 then 50 else 56) ∧ Env T t ∧ AtS T t i n ∧ RegsPreserved allClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
+    ∃ t, SafeSteps image s 2 2 t ∧ t.pc = ad b (if h = 0 then 50 else 56) ∧ Env T t ∧ AtS T t i n ∧ RegsPreserved allClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have h0 := hT.tip0
   have e2 : s.getReg .x24 + 24#64 = BitVec.ofNat 64 (Tab.sa i + 24) := by rw [hA.2.1]; exact bv_ofNat_add _ _
-  have a := symRun_reloc l3 rfl (CodeAt.sub hb.search 48 2 (by decide)) s hpc (by
-    simp only [Result.obligs, l3.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, e2]
-    exact ok (by unfold Tab.sa; omega) (by unfold Tab.sa MEMORY_BYTES; omega))
+  have a := symRun_safe_reloc l3 rfl (hb.search.sub 48 2 (by decide)) s hpc (by
+    simp only [Result.obligsSafe, l3.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, BinOp.eval, e2]
+    exact ok (by unfold Tab.sa; omega) (by unfold Tab.sa MEMORY_BYTES; omega) (Or.inl (by unfold Tab.sa; omega)))
   have r := SymState.regsPreserved (st := l3.res.st) (clob := [.x7]) rfl s (l3.res.pc.eval s + (b + BitVec.ofNat 64 (4 * 48) - 0x1000#64))
   have m := SymState.memEq_of_nil (st := l3.res.st) rfl s (l3.res.pc.eval s + (b + BitVec.ofNat 64 (4 * 48) - 0x1000#64))
   refine ⟨_, a, ?_, Env.keepZ hE (r.mono (by decide)) m, ⟨⟨(r _ (by decide)).trans hA.1.1, (r _ (by decide)).trans hA.1.2⟩, (r _ (by decide)).trans hA.2.1, (r _ (by decide)).trans hA.2.2⟩, r.mono (by decide), m⟩
@@ -787,12 +810,12 @@ theorem look_blk (hb : LazyCode image b) (hT : TabOK T) (hpc : s.pc = ad b 48) (
 /-- `m1_look`, the way down: left and right child in turn. -/
 theorem down_blk (hb : LazyCode image b) (hT : TabOK T) (hpc : s.pc = ad b 50) (hE : Env T s) {i n st : Nat} (h1 : 1 ≤ i) (hi : i < T.tip0) (hA : AtS T s i n)
     (hw : s.getMem (BitVec.ofNat 64 (Tab.sa i + 8)) = BitVec.ofNat 64 st) :
-    ∃ t, Steps image s 6 6 t ∧ t.pc = ad b 42 ∧ Env T t ∧ AtN T t (2 * i + st % 2) ∧ RegsPreserved allClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
+    ∃ t, SafeSteps image s 6 6 t ∧ t.pc = ad b 42 ∧ Env T t ∧ AtN T t (2 * i + st % 2) ∧ RegsPreserved allClob s t ∧ ∀ a, t.getMem a = s.getMem a := by
   have h0 := hT.tip0
   have e2 : s.getReg .x24 + 8#64 = BitVec.ofNat 64 (Tab.sa i + 8) := by rw [hA.2.1]; exact bv_ofNat_add _ _
-  have a := symRun_reloc l4 rfl (CodeAt.sub hb.search 50 6 (by decide)) s hpc (by
-    simp only [Result.obligs, l4.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, e2]
-    exact ok (by unfold Tab.sa; omega) (by unfold Tab.sa MEMORY_BYTES; omega))
+  have a := symRun_safe_reloc l4 rfl (hb.search.sub 50 6 (by decide)) s hpc (by
+    simp only [Result.obligsSafe, l4.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, BinOp.eval, e2]
+    exact ok (by unfold Tab.sa; omega) (by unfold Tab.sa MEMORY_BYTES; omega) (Or.inl (by unfold Tab.sa; omega)))
   have r := SymState.regsPreserved (st := l4.res.st) (clob := [.x5, .x8, .x9]) rfl s (l4.res.pc.eval s + (b + BitVec.ofNat 64 (4 * 50) - 0x1000#64))
   have m := SymState.memEq_of_nil (st := l4.res.st) rfl s (l4.res.pc.eval s + (b + BitVec.ofNat 64 (4 * 50) - 0x1000#64))
   refine ⟨_, a, ?_, Env.keepZ hE (r.mono (by decide)) m, ⟨?_, ?_⟩, r.mono (by decide), m⟩
@@ -828,7 +851,7 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2795.Scheme (hQuery)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 open ShrincsGolfCandidate.S2795.Machine.TreeT (call_step)
 open ShrincsGolfCandidate.S2795.Machine.Specs (allClob)
 
@@ -906,7 +929,7 @@ def NextPost (δ : Nat) (b : Word) (T : Tab) (t : Tr) (i : Nat) (st : PSt) (s u 
 
 def NextOK (δ : Nat) (image : Image) (b : Word) (T : Tab) (c : Ctx) (t : Tr) (i k x : Nat) : Prop :=
   ∀ (s : MachineState) (st : PSt), s.pc = ad b 42 → Env T s → AtN T s i → LazyAt T s t i st.es.length st → Even t st →
-    Amt image s (nextP c t k x st) (cJ δ * (most t - have' st) + fz t) (NextPost δ b T t i st s)
+    AmtSafe image s (nextP c t k x st) (cJ δ * (most t - have' st) + fz t) (NextPost δ b T t i st s)
 
 def FillPost (δ : Nat) (b : Word) (T : Tab) (β n : Nat) (tl tr : Tr) (i rd : Nat) (es : List PEnt) (h : HalfP) (s u : MachineState) (y : Bool × HalfP) (κ m : Nat) : Prop :=
   Inv T i s u ∧ HalfOK T β n tl tr i rd es y.2 u ∧ m + have' h.l + have' h.r = have' y.2.l + have' y.2.r ∧
@@ -915,7 +938,7 @@ def FillPost (δ : Nat) (b : Word) (T : Tab) (β n : Nat) (tl tr : Tr) (i rd : N
 
 def FillOK (δ : Nat) (image : Image) (b : Word) (T : Tab) (c : Ctx) (β n : Nat) (tl tr : Tr) (i k x rd : Nat) (es : List PEnt) (fuel : Nat) (h : HalfP) : Prop :=
   ∀ s : MachineState, s.pc = ad b 48 → Env T s → AtJ T s i es.length → HalfOK T β n tl tr i rd es h s →
-    Amt image s (fillP β (nextP c tl (k - 1) (2 * x)) (nextP c tr (k - 1) (2 * x + 1)) fuel h)
+    AmtSafe image s (fillP β (nextP c tl (k - 1) (2 * x)) (nextP c tr (k - 1) (2 * x + 1)) fuel h)
       (cJ δ * (most tl + most tr - (have' h.l + have' h.r)) + 8 + max (fz tl) (fz tr)) (FillPost δ b T β n tl tr i rd es h s)
 
 /-! ### One entry goes to the parent -/
@@ -1013,7 +1036,7 @@ theorem fill_step {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (hPut : P
   | cons j ps =>
     have hq : h.q ≠ [] := by rw [w0]; simp
     rw [fillP, if_pos (by simpa using hq)]
-    refine (Amt.steps (k1 := 2) (K := 0) a1 le_rfl le_rfl (Amt.pure ?_)).mono (by omega) (fun _ _ _ _ _ h => h)
+    refine (AmtSafe.steps (k1 := 2) (K := 0) a1 le_rfl le_rfl (AmtSafe.pure ?_)).mono (by omega) (fun _ _ _ _ _ h => h)
     refine ⟨⟨E1, Keep.of_eq K1 M1, Same.of_eq M1⟩, ⟨LazyAt.frameZ hT (c := c) (k := k) (x := x) ⟨i1, i2, by assumption, f4, by assumption, fl, fr⟩ i1 (fun _ _ _ _ _ => M1 _) H.lazy, hll, hlr, H.el, H.er⟩, by dsimp only; omega, ?_⟩
     simp only [if_true]
     exact ⟨by omega, by rw [p1, if_neg (by simp [hd1])], hq, n', A1, hn'⟩
@@ -1031,7 +1054,7 @@ theorem fill_step {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (hPut : P
       simp only [e0, if_true]
       have F2 : LazyAt T t2 tl (2 * i) h.l.es.length h.l := LazyAt.frameZ hT fl (by omega) (fun j _ _ a _ => M2 _) zl
       have G := hL t2 h.l p2 E2 A2 F2 H.el
-      refine (Amt.steps (k1 := 8) (K := B + max (fz tl) (fz tr)) (a1.trans a2) (by omega) (by omega) (Amt.bind G (by rcases hb.fee with rfl | rfl <;> (dsimp only [B, cJ]; omega)) ?_)).mono (by omega) (fun _ _ _ _ _ h => h)
+      refine (AmtSafe.steps (k1 := 8) (K := B + max (fz tl) (fz tr)) (a1.trans a2) (by omega) (by omega) (AmtSafe.bind G (by rcases hb.fee with rfl | rfl <;> (dsimp only [B, cJ]; omega)) ?_)).mono (by omega) (fun _ _ _ _ _ h => h)
       rintro u ⟨ok, l'⟩ κ m hκ ⟨I, v1, v2, v3⟩
       dsimp only at v1 v2 v3 ⊢
       have nS : ∀ j, ¬ Sub (2 * i) j → 1 ≤ j → j < 2 * T.tip0 → ∀ a, Own T j a → u.getMem (BitVec.ofNat 64 a) = s.getMem (BitVec.ofNat 64 a) := fun j h1 h2 h3 a ho =>
@@ -1045,7 +1068,7 @@ theorem fill_step {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (hPut : P
       | false =>
         simp only [Bool.false_eq_true, if_false] at v3 ⊢
         obtain ⟨v3, v4, v5, v6⟩ := v3
-        refine Amt.pure ⟨Iu, ⟨⟨fun h1 => (z1 h1).frameZ ⟨by omega, by omega⟩ nI, (nI _ (Or.inl ⟨by omega, by omega⟩)).trans z2, ?_, fun y hy => ?_, fun y hy => ?_, by rw [show min ((h.s + 1) / 2) l'.es.length = h.l.es.length by omega]; exact v6, by rw [show min (h.s / 2) h.r.es.length = h.r.es.length by omega]; exact Yu⟩, v5.trans H.ll, H.lr, v1, H.er⟩,
+        refine AmtSafe.pure ⟨Iu, ⟨⟨fun h1 => (z1 h1).frameZ ⟨by omega, by omega⟩ nI, (nI _ (Or.inl ⟨by omega, by omega⟩)).trans z2, ?_, fun y hy => ?_, fun y hy => ?_, by rw [show min ((h.s + 1) / 2) l'.es.length = h.l.es.length by omega]; exact v6, by rw [show min (h.s / 2) h.r.es.length = h.r.es.length by omega]; exact Yu⟩, v5.trans H.ll, H.lr, v1, H.er⟩,
           by dsimp only; omega, ?_⟩
         · rw [hq]
           exact ⟨e0', [], rfl, (nI _ (Or.inl ⟨by omega, by omega⟩)).trans w1, (nI _ (Or.inl ⟨by omega, by omega⟩)).trans w2, trivial⟩
@@ -1092,7 +1115,7 @@ theorem fill_step {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (hPut : P
           · exact ⟨i, Sub.reflZ _, by omega, Or.inl ⟨by omega, by omega⟩⟩))⟩
         have J := hIH ⟨push e st0, h.r, h.s + 1, newP β (push e st0).es h.r.es h.s⟩ rfl v p3 E3 ⟨n2, A3, hn2'⟩
           ⟨⟨Nv, W3, by rw [push_es, ← f4]; exact Q3, fun y hy => by have := z4 y hy; dsimp only; rw [lp]; omega, fun y hy => (mem_newP hy).2, by rw [show min ((h.s + 1 + 1) / 2) (push e st0).es.length = st0.es.length + 1 by omega]; exact Lv, by rw [show min ((h.s + 1) / 2) h.r.es.length = h.r.es.length by omega]; exact Yv⟩, by dsimp only; omega, by dsimp only; omega, v1, H.er⟩
-        refine (Amt.steps a3 b1 b2 (J.mono le_rfl ?_)).mono (by rcases hb.fee with rfl | rfl <;> (dsimp only [cJ, cP, B] at v3 ⊢; omega)) (fun _ _ _ _ _ h => h)
+        refine (AmtSafe.steps a3 b1 b2 (J.mono le_rfl ?_)).mono (by rcases hb.fee with rfl | rfl <;> (dsimp only [cJ, cP, B] at v3 ⊢; omega)) (fun _ _ _ _ _ h => h)
         rintro w ⟨ok, h'⟩ κ' m2 _ ⟨j1, j2, j3, j4⟩
         dsimp only at j2 j3 j4
         refine ⟨⟨j1.env, Iv.keep.trans j1.keep, Iv.same.trans j1.same⟩, j2, by dsimp only; omega, ?_⟩
@@ -1108,7 +1131,7 @@ theorem fill_step {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (hPut : P
       simp only [e0, one_ne_zero, if_false]
       have F2 : LazyAt T t2 tr (2 * i + 1) h.r.es.length h.r := LazyAt.frameZ hT fr (by omega) (fun j _ _ a _ => M2 _) zr
       have G := hR t2 h.r p2 E2 A2 F2 H.er
-      refine (Amt.steps (k1 := 8) (K := B + max (fz tl) (fz tr)) (a1.trans a2) (by omega) (by omega) (Amt.bind G (by rcases hb.fee with rfl | rfl <;> (dsimp only [B, cJ]; omega)) ?_)).mono (by omega) (fun _ _ _ _ _ h => h)
+      refine (AmtSafe.steps (k1 := 8) (K := B + max (fz tl) (fz tr)) (a1.trans a2) (by omega) (by omega) (AmtSafe.bind G (by rcases hb.fee with rfl | rfl <;> (dsimp only [B, cJ]; omega)) ?_)).mono (by omega) (fun _ _ _ _ _ h => h)
       rintro u ⟨ok, l'⟩ κ m hκ ⟨I, v1, v2, v3⟩
       dsimp only at v1 v2 v3 ⊢
       have nS : ∀ j, ¬ Sub (2 * i + 1) j → 1 ≤ j → j < 2 * T.tip0 → ∀ a, Own T j a → u.getMem (BitVec.ofNat 64 a) = s.getMem (BitVec.ofNat 64 a) := fun j h1 h2 h3 a ho =>
@@ -1122,7 +1145,7 @@ theorem fill_step {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (hPut : P
       | false =>
         simp only [Bool.false_eq_true, if_false] at v3 ⊢
         obtain ⟨v3, v4, v5, v6⟩ := v3
-        refine Amt.pure ⟨Iu, ⟨⟨fun h1 => (z1 h1).frameZ ⟨by omega, by omega⟩ nI, (nI _ (Or.inl ⟨by omega, by omega⟩)).trans z2, ?_, fun y hy => ?_, fun y hy => ?_, by rw [show min ((h.s + 1) / 2) h.l.es.length = h.l.es.length by omega]; exact Yu, by rw [show min (h.s / 2) l'.es.length = h.r.es.length by omega]; exact v6⟩, H.ll, v5.trans H.lr, H.el, v1⟩,
+        refine AmtSafe.pure ⟨Iu, ⟨⟨fun h1 => (z1 h1).frameZ ⟨by omega, by omega⟩ nI, (nI _ (Or.inl ⟨by omega, by omega⟩)).trans z2, ?_, fun y hy => ?_, fun y hy => ?_, by rw [show min ((h.s + 1) / 2) h.l.es.length = h.l.es.length by omega]; exact Yu, by rw [show min (h.s / 2) l'.es.length = h.r.es.length by omega]; exact v6⟩, H.ll, v5.trans H.lr, H.el, v1⟩,
           by dsimp only; omega, ?_⟩
         · rw [hq]
           exact ⟨e0', [], rfl, (nI _ (Or.inl ⟨by omega, by omega⟩)).trans w1, (nI _ (Or.inl ⟨by omega, by omega⟩)).trans w2, trivial⟩
@@ -1169,7 +1192,7 @@ theorem fill_step {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (hPut : P
           · exact ⟨i, Sub.reflZ _, by omega, Or.inl ⟨by omega, by omega⟩⟩))⟩
         have J := hIH ⟨h.l, push e st0, h.s + 1, newP β h.l.es (push e st0).es h.s⟩ rfl v p3 E3 ⟨n2, A3, hn2'⟩
           ⟨⟨Nv, W3, by rw [push_es, ← f4]; exact Q3, fun y hy => by have := z4 y hy; dsimp only; rw [lp]; omega, fun y hy => (mem_newP hy).2, by rw [show min ((h.s + 1 + 1) / 2) h.l.es.length = h.l.es.length by omega]; exact Yv, by rw [show min ((h.s + 1) / 2) (push e st0).es.length = st0.es.length + 1 by omega]; exact Lv⟩, by dsimp only; omega, by dsimp only; omega, H.el, v1⟩
-        refine (Amt.steps a3 b1 b2 (J.mono le_rfl ?_)).mono (by rcases hb.fee with rfl | rfl <;> (dsimp only [cJ, cP, B] at v3 ⊢; omega)) (fun _ _ _ _ _ h => h)
+        refine (AmtSafe.steps a3 b1 b2 (J.mono le_rfl ?_)).mono (by rcases hb.fee with rfl | rfl <;> (dsimp only [cJ, cP, B] at v3 ⊢; omega)) (fun _ _ _ _ _ h => h)
         rintro w ⟨ok, h'⟩ κ' m2 _ ⟨j1, j2, j3, j4⟩
         dsimp only at j2 j3 j4
         refine ⟨⟨j1.env, Iv.keep.trans j1.keep, Iv.same.trans j1.same⟩, j2, by dsimp only; omega, ?_⟩
@@ -1239,12 +1262,11 @@ theorem next_tip (plain : Signer.Plain c) {δ : Nat} (hb : WalkAt image b T δ) 
     rw [if_neg (by omega)] at p2
     unfold Signer.Plain at plain
     simp only [tipP, bind_assoc, pure_bind, f4, plain]
-    have hs0 : CodeAt image (ad b 0) (CODE_ms_search.take 101) := by simpa [ad] using hb.search
-    obtain ⟨t3, a3, p3, r3, K3, M3⟩ := call_step (callAt (i := 0) hs0 62 396 0x538000ef#32 _ rfl rfl (by decide) (by decide)) t2 (by rw [p2])
+    obtain ⟨t3, a3, p3, r3, K3, M3⟩ := call_step_safe (callAt (i := 62) (hb.search.sub 62 1) 0 396 0x538000ef#32 _ rfl rfl (by decide) (by decide)) t2 (by rw [p2])
     have k3 : ∀ r, r ≠ .x1 → t3.getReg r = t2.getReg r := fun r hr => K3 r (by simpa using hr)
     have E3 : Env T t3 := Env.keepZ E2 (K3.mono (by decide)) M3
     have H := sharedTip hb.toSrShared hT t3 p3 E3 f1 f2 (log2_lt hT ⟨by omega, f2⟩) ⟨(k3 _ (by decide)).trans A2.1.1, (k3 _ (by decide)).trans A2.1.2⟩ ((k3 _ (by decide)).trans A2.2.2) (f5 _ hlt)
-    refine (Amt.steps (k1 := 6) (K := 66) ((a1.trans a2).trans a3) (by omega) (by omega) (Amt.bind H le_rfl ?_)).mono (by rcases hb.fee with rfl | rfl <;> (simp only [most, have', cJ]; omega)) (fun _ _ _ _ _ h => h)
+    refine (AmtSafe.steps (k1 := 6) (K := 66) ((a1.trans a2).trans a3) (by omega) (by omega) (AmtSafe.bind H le_rfl ?_)).mono (by rcases hb.fee with rfl | rfl <;> (simp only [most, have', cJ]; omega)) (fun _ _ _ _ _ h => h)
     rintro u a κ m hκ ⟨rfl, h1, h2, h3, h4, h5, h6⟩
     have kr : ∀ r, r ∉ hCl → r ≠ .x1 → u.getReg r = t2.getReg r := fun r hr h1 => (h5 r hr).trans (k3 r h1)
     have hF' := hT.F
@@ -1262,7 +1284,7 @@ theorem next_tip (plain : Signer.Plain c) {δ : Nat} (hb : WalkAt image b T δ) 
         have q1 := ha (0x1000, 0x1060) (by simp)
         have q2 := ha (T.F + 112, T.F + 144) (by simp)
         rcases hr with rfl | rfl <;> dsimp only at q1 q2 ⊢ <;> omega), M3]⟩
-    refine Amt.pure ⟨⟨Eu, I2.keep.trans Ku, I2.same.trans (S.mono fun _ h => h.elim)⟩, by simpa [Even] using hlt, by simp [have']; omega, ?_⟩
+    refine AmtSafe.pure ⟨⟨Eu, I2.keep.trans Ku, I2.same.trans (S.mono fun _ h => h.elim)⟩, by simpa [Even] using hlt, by simp [have']; omega, ?_⟩
     simp only [if_true]
     refine ⟨by rcases hb.fee with rfl | rfl <;> (dsimp only [cP, cJ]; omega), .tip es, ⟨merkleNodeOf a, 0, 0, 0⟩, rfl, rfl, hlt, ?_, ?_, ?_, ⟨rfl, rfl⟩, ?_⟩
     · rw [h1, r3]; exact adad b 62 1
@@ -1271,7 +1293,7 @@ theorem next_tip (plain : Signer.Plain c) {δ : Nat} (hb : WalkAt image b T δ) 
     · exact LazyAt.frameZ hT (c := c) (k := k) (x := x) ⟨f1, f2, rfl, f4, f5⟩ (by omega) (fun j _ h2 a ho => S.own hT h2 ho id) Z2
   · rw [if_neg hlt]
     rw [if_pos (by omega)] at p2
-    refine (Amt.steps (k1 := 5) (K := 0) (a1.trans a2) (by omega) (by omega) (Amt.pure ?_)).mono (by simp only [fz]; omega) (fun _ _ _ _ _ h => h)
+    refine (AmtSafe.steps (k1 := 5) (K := 0) (a1.trans a2) (by omega) (by omega) (AmtSafe.pure ?_)).mono (by simp only [fz]; omega) (fun _ _ _ _ _ h => h)
     refine ⟨I2, hV, by simp, ?_⟩
     simp only [Bool.false_eq_true, if_false]
     exact ⟨by simp only [fz]; omega, p2, trivial, Z2⟩
@@ -1302,15 +1324,15 @@ theorem next_join {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (hPut : P
     rw [if_neg (by omega)] at p2
     have G := fill_ok hb hT hPut hF' hL hR (rd := es.length) (es := es) (tl.cap + tr.cap) ⟨l, r, hs, q⟩ (by omega) t2 p2 E2 ⟨_, A2, fun _ => rfl⟩ ⟨Z2, v2, v3, v4, v5⟩
     dsimp only at G
-    refine (Amt.steps (k1 := 19) (K := cJ δ * (most (.join β n tl tr) - have' (.join es l r hs q)) + 8 + max (fz tl) (fz tr)) (a1.trans a2) (by omega) (by omega)
-      (Amt.bind G (by rcases hb.fee with rfl | rfl <;> (simp only [most, have', cJ]; omega)) ?_)).mono (by simp only [fz]; omega) (fun _ _ _ _ _ h => h)
+    refine (AmtSafe.steps (k1 := 19) (K := cJ δ * (most (.join β n tl tr) - have' (.join es l r hs q)) + 8 + max (fz tl) (fz tr)) (a1.trans a2) (by omega) (by omega)
+      (AmtSafe.bind G (by rcases hb.fee with rfl | rfl <;> (simp only [most, have', cJ]; omega)) ?_)).mono (by simp only [fz]; omega) (fun _ _ _ _ _ h => h)
     rintro u ⟨ok, h⟩ κ m hκ ⟨I, H, u1, u2⟩
     dsimp only at H u1 u2 ⊢
     have Iu : Inv T i s u := ⟨I.env, I2.keep.trans I.keep, I2.same.trans I.same⟩
     cases ok with
     | false =>
       simp only [Bool.false_eq_true, if_false] at u2 ⊢
-      refine Amt.pure ⟨Iu, ⟨v1, H.ll, H.lr, H.el, H.er⟩, by simp only [have']; omega, ?_⟩
+      refine AmtSafe.pure ⟨Iu, ⟨v1, H.ll, H.lr, H.el, H.er⟩, by simp only [have']; omega, ?_⟩
       simp only [Bool.false_eq_true, if_false]
       exact ⟨by rcases hb.fee with rfl | rfl <;> (simp only [fz, cJ] at u2 ⊢; omega), u2.2.1, rfl, H.lazy⟩
     | true =>
@@ -1330,11 +1352,11 @@ theorem next_join {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (hPut : P
       have ml' := Even.mostZ H.el
       have mr' := Even.mostZ H.er
       dsimp only at ml' mr'
-      refine Amt.bind P (by rcases hb.fee with rfl | rfl <;> (simp only [most, have', cJ] at u2 ⊢; omega)) ?_
+      refine AmtSafe.bind P (by rcases hb.fee with rfl | rfl <;> (simp only [most, have', cJ] at u2 ⊢; omega)) ?_
       rintro w e κ' m' hκ' ⟨rfl, w1, w2, w3, w4, w5, w6, w7, w8, w9⟩
       have oth : ∀ j, j ≠ i → 1 ≤ j → j < 2 * T.tip0 → ∀ a, Own T j a → w.getMem (BitVec.ofNat 64 a) = u.getMem (BitVec.ofNat 64 a) := fun j h1 h2 h3 a ho =>
         w8.own hT h3 ho fun h4 => h1 (hT.sep j i a h2 h3 (by omega) (by omega) ho (Or.inl ⟨by omega, by omega⟩))
-      refine Amt.pure ⟨⟨w2, Iu.keep.trans w9, Iu.same.trans (w8.mono fun a h => ⟨i, Sub.reflZ _, by omega, Or.inl ⟨by omega, by omega⟩⟩)⟩,
+      refine AmtSafe.pure ⟨⟨w2, Iu.keep.trans w9, Iu.same.trans (w8.mono fun a h => ⟨i, Sub.reflZ _, by omega, Or.inl ⟨by omega, by omega⟩⟩)⟩,
         ⟨by simpa using hlt, H.ll, H.lr, H.el, H.er⟩, by simp only [have', List.length_append, List.length_singleton]; omega, ?_⟩
       simp only [if_true]
       refine ⟨by rcases hb.fee with rfl | rfl <;> (simp only [cJ, cP] at u2 ⊢; omega), .join es hl hr hs' q', e, rfl, rfl, hlt, w1, w3, w4, ⟨by rw [w5]; exact zp.1, by rw [w6]; exact zp.2⟩, ?_⟩
@@ -1345,7 +1367,7 @@ theorem next_join {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (hPut : P
       · exact LazyAt.frameZ hT fr (by omega) (fun j h1 h2 => oth j (by have := h1.geZ; omega) (by have := h1.geZ; omega) h2) z7
   · rw [if_neg hlt]
     rw [if_pos (by omega)] at p2
-    refine (Amt.steps (k1 := 19) (K := 0) (a1.trans a2) (by omega) (by omega) (Amt.pure ?_)).mono (by simp only [fz]; omega) (fun _ _ _ _ _ h => h)
+    refine (AmtSafe.steps (k1 := 19) (K := 0) (a1.trans a2) (by omega) (by omega) (AmtSafe.pure ?_)).mono (by simp only [fz]; omega) (fun _ _ _ _ _ h => h)
     refine ⟨I2, ⟨v1, v2, v3, v4, v5⟩, by simp, ?_⟩
     simp only [Bool.false_eq_true, if_false]
     exact ⟨by simp only [fz]; omega, p2, trivial, Z2⟩

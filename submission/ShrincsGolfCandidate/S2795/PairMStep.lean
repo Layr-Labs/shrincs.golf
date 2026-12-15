@@ -1,3 +1,4 @@
+import Mathlib.Algebra.Polynomial.Roots
 import ShrincsGolfCandidate.S2795.PairMDef
 /-! Step M: proof. -/
 namespace P512S

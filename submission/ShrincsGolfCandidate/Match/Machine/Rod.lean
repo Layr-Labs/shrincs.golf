@@ -113,5 +113,4 @@ theorem vf_data_tabs : VfTabsAt (RodInit.dataSt RO_R0 vfRawData) := by
       show 8 * (688 + i) - 256 - 256 - 256 - 4480 - 256 = 8 * i by omega]
     exact ro_words i hi
 
-
 end ShrincsGolfCandidate.S2769.Machine

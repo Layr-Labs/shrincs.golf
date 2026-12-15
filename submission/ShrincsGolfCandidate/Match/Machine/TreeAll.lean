@@ -347,7 +347,7 @@ macro "rngs" loc:(Lean.Parser.Tactic.location)? : tactic => `(tactic|
 structure TreeCtx (s : MachineState) (F l tree H M : Nat) (pr op : Word) (seed : BitVec 128) : Prop where
   hl : l < 4
   F8 : F % 8 = 0
-  Flo : 0xfe00a0 ≤ F
+  Flo : 0xdd30a0 ≤ F
   Fhi : F + 112 ≤ MEMORY_BYTES
   M8 : M % 8 = 0
   Mlo : F + 112 ≤ M
@@ -720,7 +720,7 @@ theorem tree_run {image : Image} {T : TreeEnt} (hT : TreeAt image T) (hMs : MsSp
         | some p => u.getReg .x10 = 1#64 ∧ PairAt u (BitVec.ofNat 64 H) (htShape l) p) from by
     subst l
     exact search t4 tree lv.1 tab (BitVec.ofNat 64 H) p4 htr htab4 ht8 (by rw [sp4n]; omega) hthi heap ends
-      ⟨by rw [sp4n]; exact hF8, by rw [sp4n]; (try simp only [MS_TAB_END, VM_HI] at *); omega, by rw [sp4n]; omega⟩
+      ⟨by rw [sp4n]; exact hF8, by rw [sp4n]; simp only [MS_TAB_END]; omega, by rw [sp4n]; omega⟩
       ((k4 _ (by decide)).trans (x10.trans (I2.tab.trans ha6))) ((k4 _ (by decide)).trans x11) ((k4 _ (by decide)).trans x12)
   refine steps_run (m := msCyc l + (htShape l).hard + 13) (a3.trans a4) ?_ (by omega)
   have run' := run.map (fun t => (⟨t⟩ : TreeOut))
@@ -785,7 +785,7 @@ theorem htTree_spec {image : Image} {E : TreeEnt} (hT : TreeAt image E) (hMs : M
   intro s seed l tree heap m tab hpc hl3 htr hheap hm hm8 hmlo hmhi htab ht8 htlo hthi hseed hsp ha0 ha1 ha2 ha3 ha4 ha5 ha6
   have hl : l < 4 := by omega
   obtain ⟨hs8, hslo, hshi⟩ := hsp
-  try simp only [MS_TAB_END] at hslo
+  simp only [MS_TAB_END] at hslo
   have hmb : MEMORY_BYTES = 16777216 := rfl
   obtain ⟨F, hF⟩ : ∃ F, (s.getReg .x2).toNat = F + 112 := ⟨(s.getReg .x2).toNat - 112, by omega⟩
   have hx2 : s.getReg .x2 = BitVec.ofNat 64 (F + 112) := by rw [← hF, BitVec.ofNat_toNat, BitVec.setWidth_eq]

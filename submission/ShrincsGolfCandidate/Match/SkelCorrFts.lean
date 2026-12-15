@@ -240,10 +240,32 @@ theorem bits_ht : ∀ l < 4, ∀ lf < htN l, bitsOn (htShape l) (leafRoute l lf)
   simp only [Nat.div_add_mod] at e
   exact e hf
 
+private abbrev bitsFtsSpan (s lo len : Nat) : Prop :=
+  ∀ k < len, ∀ q < 4,
+    bitsOn (ftsShape (4 + s)) (route (4 + s) (lo + k) ++ route 2 q) =
+      some (mNonce 4, 0 :: 0 :: (List.range (4 + s)).map (ftsBits (4 + s)))
+
+private theorem bitsFtsSpan_use {s lo len o q : Nat} (h : bitsFtsSpan s lo len) (hlo : lo ≤ o) (hhi : o < lo + len) (hq : q < 4) :
+    bitsOn (ftsShape (4 + s)) (route (4 + s) o ++ route 2 q) =
+      some (mNonce 4, 0 :: 0 :: (List.range (4 + s)).map (ftsBits (4 + s))) := by
+  have h1 := h (o - lo) (by omega) q hq
+  rwa [show lo + (o - lo) = o by omega] at h1
+
+private theorem bits_fts_0 : bitsFtsSpan 0 0 16 := by decide +kernel
+private theorem bits_fts_1 : bitsFtsSpan 1 0 32 := by decide +kernel
+private theorem bits_fts_2a : bitsFtsSpan 2 0 32 := by decide +kernel
+private theorem bits_fts_2b : bitsFtsSpan 2 32 32 := by decide +kernel
+
 theorem bits_fts : ∀ s < 3, ∀ o < 2 ^ (4 + s), ∀ q < 4,
     bitsOn (ftsShape (4 + s)) (route (4 + s) o ++ route 2 q) =
       some (mNonce 4, 0 :: 0 :: (List.range (4 + s)).map (ftsBits (4 + s))) := by
-  decide +kernel
+  intro s hs o ho q hq
+  interval_cases s
+  · exact bitsFtsSpan_use bits_fts_0 (by omega) (by omega) hq
+  · exact bitsFtsSpan_use bits_fts_1 (by omega) (by omega) hq
+  · by_cases h1 : o < 32
+    · exact bitsFtsSpan_use bits_fts_2a (by omega) (by omega) hq
+    · exact bitsFtsSpan_use bits_fts_2b (by omega) (by omega) hq
 
 end ShrincsGolfCandidate.S2769.Corr
 

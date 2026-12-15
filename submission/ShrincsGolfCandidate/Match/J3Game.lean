@@ -1,5 +1,5 @@
-import ShrincsGolfCandidate.Match.SpikeJLazy
-
+import ShrincsGolfCandidate.Match.SpikeJGame
+import ShrincsGolfCandidate.S2795.Infra
 namespace ShrincsGolfCandidate.J3
 
 open OracleComp OracleSpec OracleComp.EvalDist

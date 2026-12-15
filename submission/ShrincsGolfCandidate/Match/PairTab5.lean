@@ -1,3 +1,5 @@
+import Mathlib.Algebra.Order.Floor.Semiring
+import Mathlib.Data.Real.Archimedean
 import ShrincsGolfCandidate.Match.PairEval
 import ShrincsGolfCandidate.Match.PairStop
 
@@ -14,6 +16,73 @@ namespace Split5
 set_option maxRecDepth 100000
 set_option maxHeartbeats 0
 
+private def litN {β : Type} (n : ℕ) (k : ℕ → β) : β :=
+  match Nat.add n 1 with | 0 => k 0 | m + 1 => k m
+
+private def lowS (s h x : ℕ) : ℕ := Nat.land x (Nat.shiftLeft 1 (s * h) - 1)
+
+private def redS (s mask : ℕ) (φ : ℕ → ℕ) : ℕ → ℕ → ℕ → ℕ
+  | 0, _, x => φ (Nat.land x mask)
+  | f + 1, n, x => bif Nat.ble n 1 then φ (Nat.land x mask) else
+      Nat.add (redS s mask φ f (n / 2) (lowS s (n / 2) x))
+        (Nat.shiftLeft (redS s mask φ f (n - n / 2) (highD s (n / 2) x)) (s * (n / 2)))
+
+private def bldS (s : ℕ) (g : ℕ → ℕ) : ℕ → ℕ → ℕ → ℕ
+  | 0, _, lo => g lo
+  | f + 1, n, lo => bif Nat.ble n 1 then g lo else
+      Nat.add (bldS s g f (n / 2) lo)
+        (Nat.shiftLeft (bldS s g f (n - n / 2) (lo + n / 2)) (s * (n / 2)))
+
+private def digsS (s mask : ℕ) : ℕ → ℕ → ℕ → List ℕ
+  | 0, _, x => [Nat.land x mask]
+  | f + 1, n, x => bif Nat.ble n 1 then [Nat.land x mask] else
+      digsS s mask f (n / 2) (lowS s (n / 2) x) ++ digsS s mask f (n - n / 2) (highD s (n / 2) x)
+
+private def seedS (N K q P s u fac : ℕ) : ℕ :=
+  bldS (s * (2 * N)) (fun n => bldS s (fun j =>
+    bif Nat.blt (n * j) K then
+      q ^ (n * j) % P * (u * (fac / n.factorial) % P) * (u * (fac / j.factorial) % P) % P
+    else 0) 7 N 0) 7 N 0
+
+private def nextS (N P s mask maskOut Z : ℕ) : ℕ :=
+  redS (s * (2 * N)) maskOut (fun r => redS s mask (fun c => c % P) 7 N r) 7 N
+    (lowS (s * (2 * N)) N (Z * Z))
+
+private def agreeS (P s mask : ℕ) (d : List ℕ) : ℕ → List ℕ → Bool
+  | _, [] => true
+  | t, r :: l =>
+    Nat.beq ((Nat.land (Nat.shiftRight (d.getD ((t + 1) / 2) 0) (s * (t / 2))) mask *
+      ((t + 1) / 2).factorial * (t / 2).factorial) % P) (r % P) && agreeS P s mask d (t + 1) l
+
+private lemma shl_eq (a b : ℕ) : Nat.shiftLeft a b = a * 2 ^ b := Nat.shiftLeft_eq a b
+private lemma shr_eq (a b : ℕ) : Nat.shiftRight a b = a / 2 ^ b := Nat.shiftRight_eq_div_pow a b
+
+private lemma lowS_eq (s h x : ℕ) : lowS s h x = lowD (2 ^ s) h x := by
+  unfold lowS lowD; rw [shl_eq, one_mul, pow_mul]
+
+private lemma land_mask_eq (s x : ℕ) : Nat.land x (2 ^ s - 1) = x % 2 ^ s :=
+  Nat.and_two_pow_sub_one_eq_mod x s
+
+private lemma add_eq_hadd (a b : ℕ) : Nat.add a b = a + b := rfl
+
+private lemma redS_eq (s : ℕ) (φ : ℕ → ℕ) : ∀ f n x,
+    redS s (2 ^ s - 1) φ f n x = red s (2 ^ s) φ f n x
+  | 0, _, x => by simp only [redS, red, land_mask_eq]
+  | f + 1, n, x => by
+    simp only [redS, red, land_mask_eq, lowS_eq, redS_eq s φ f, add_eq_hadd, shl_eq, pow_mul, mul_comm]
+
+private lemma bldS_eq (s : ℕ) (g : ℕ → ℕ) : ∀ f n lo,
+    bldS s g f n lo = bld (2 ^ s) g f n lo
+  | 0, _, _ => rfl
+  | f + 1, n, lo => by
+    simp only [bldS, bld, bldS_eq s g f, add_eq_hadd, shl_eq, pow_mul, mul_comm]
+
+private lemma digsS_eq (s : ℕ) : ∀ f n x,
+    digsS s (2 ^ s - 1) f n x = digs s (2 ^ s) f n x
+  | 0, _, x => by simp only [digsS, digs, land_mask_eq]
+  | f + 1, n, x => by
+    simp only [digsS, digs, land_mask_eq, lowS_eq, digsS_eq s f]
+
 /-- Above the cutoff the monomial vanishes since p divides q. -/
 def seed (N K q p Y u : ℕ) : ℕ :=
   bld (Y ^ (2 * N)) (fun n => bld Y (fun j =>
@@ -27,18 +96,51 @@ def agree (K p Y : ℕ) (d : List ℕ) : ℕ → List ℕ → Bool
     Nat.beq (((d.getD ((t + 1) / 2) 0 / Y ^ (t / 2) % Y) * ((t + 1) / 2).factorial *
       (t / 2).factorial) % p ^ K) (r % p ^ K) && agree K p Y d (t + 1) l
 
+private lemma seedS_eq (N K q p s u : ℕ) :
+    seedS N K q (p ^ K) s u (N - 1).factorial = seed N K q p (2 ^ s) u := by
+  simp only [seedS, seed, inv, bldS_eq, pow_mul]
+
+private lemma nextS_eq (N K p s Z : ℕ) :
+    nextS N (p ^ K) s (2 ^ s - 1) (2 ^ (s * (2 * N)) - 1) Z =
+      next N K p s (2 ^ s) Z := by
+  simp only [nextS, next, redS_eq, lowS_eq]
+  simp only [pow_mul]
+
+private lemma agreeS_eq (K p s : ℕ) (d : List ℕ) : ∀ t l,
+    agreeS (p ^ K) s (2 ^ s - 1) d t l = agree K p (2 ^ s) d t l
+  | _, [] => rfl
+  | t, r :: l => by
+    simp only [agreeS, agree, land_mask_eq, shr_eq, pow_mul, agreeS_eq K p s d (t + 1) l]
+
 /-- Read the last square directly, without repacking the other coefficients. -/
 def test (N K q s p u : ℕ) (ws : List ℕ) : Bool :=
-  let Y := 2 ^ s
-  let z0 := seed N K q p Y u
-  let z1 := next N K p s Y z0
-  let z2 := next N K p s Y z1
-  let z3 := next N K p s Y z2
-  let z4 := next N K p s Y z3
-  Nat.blt 0 p && Nat.beq (q % p) 0 && Nat.beq (u * (N - 1).factorial % p ^ K) 1 &&
-    Nat.blt (N ^ 4 * (p ^ K * p ^ K)) Y &&
-    agree K p Y (digs (s * (2 * N)) (Y ^ (2 * N)) 7 N
-      (lowD (Y ^ (2 * N)) N (z4 * z4))) 0 ws
+  litN (p ^ K) fun P =>
+  litN (N - 1).factorial fun fac =>
+  litN (Nat.shiftLeft 1 s - 1) fun mask =>
+  litN (Nat.shiftLeft 1 (s * (2 * N)) - 1) fun maskOut =>
+  litN (seedS N K q P s u fac) fun z0 =>
+  litN (nextS N P s mask maskOut z0) fun z1 =>
+  litN (nextS N P s mask maskOut z1) fun z2 =>
+  litN (nextS N P s mask maskOut z2) fun z3 =>
+  litN (nextS N P s mask maskOut z3) fun z4 =>
+  Nat.blt 0 p && Nat.beq (q % p) 0 && Nat.beq (u * fac % P) 1 &&
+    Nat.blt (N ^ 4 * (P * P)) (Nat.shiftLeft 1 s) &&
+    agreeS P s mask (digsS (s * (2 * N)) maskOut 7 N (lowS (s * (2 * N)) N (z4 * z4))) 0 ws
+
+private lemma test_eq (N K q s p u : ℕ) (ws : List ℕ) :
+    test N K q s p u ws =
+      (let Y := 2 ^ s
+       let z0 := seed N K q p Y u
+       let z1 := next N K p s Y z0
+       let z2 := next N K p s Y z1
+       let z3 := next N K p s Y z2
+       let z4 := next N K p s Y z3
+       Nat.blt 0 p && Nat.beq (q % p) 0 && Nat.beq (u * (N - 1).factorial % p ^ K) 1 &&
+         Nat.blt (N ^ 4 * (p ^ K * p ^ K)) Y &&
+         agree K p Y (digs (s * (2 * N)) (Y ^ (2 * N)) 7 N
+           (lowD (Y ^ (2 * N)) N (z4 * z4))) 0 ws) := by
+  simp only [test, litN, shl_eq, one_mul, seedS_eq, nextS_eq, agreeS_eq, digsS_eq, lowS_eq]
+  simp only [pow_mul]
 
 /- PairEval's convolution invariant with the evaluation point q separated
    from the modulus B^K. The square and digit reductions are unchanged. -/
@@ -219,7 +321,8 @@ lemma agree_read {Y : ℕ} {d : List ℕ} :
 
 lemma test_sound (hN : 0 < N) (hN7 : N ≤ 2 ^ 7) (hl : ws.length < 2 * N)
     (h : test N K q s p u ws = true) : Residue K q p ws := by
-  simp only [test, Bool.and_eq_true] at h
+  rw [test_eq] at h
+  simp only [Bool.and_eq_true] at h
   obtain ⟨⟨⟨⟨hb, hd⟩, hu⟩, hy⟩, ha⟩ := h
   have hb : 0 < p := Nat.le_of_ble_eq_true hb
   have hd := Nat.dvd_of_mod_eq_zero (Nat.eq_of_beq_eq_true hd)

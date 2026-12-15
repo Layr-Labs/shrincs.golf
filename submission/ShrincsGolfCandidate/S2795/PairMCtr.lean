@@ -1,3 +1,5 @@
+import Mathlib.Data.Nat.Choose.Bounds
+import Mathlib.Data.Nat.Choose.Sum
 import ShrincsGolfCandidate.S2795.PairMStep
 import ShrincsGolfCandidate.S2795.PairMProg
 /-! Soundness of the contraction `ctr` of the merge terms. -/

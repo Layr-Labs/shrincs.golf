@@ -16,7 +16,7 @@ set_option exponentiation.threshold 100000
 
 section
 namespace PWE
-open P512E hiding At1 Bd0 Bd1 Goal0 KA KB Ld MB MB.mono MOK MOK.L0 MOK.hp MOK.last MOK.law MOK.m0 MOK.m1 MOK.mk MOK.mm MOK.ms MOK.r8 MOK.sh MOK.tc MOK.top MOK.w0 MOK.wd S0 S1 S2 Th1 U2_mass X0 X1 X1_nn X2 X2_nn at2_0 bd0_ok bd1_ok cL_01 cv_ok ld0 ld1 ld2 mA mB midE midW_lit midW_ok midZ mid_lit mid_ok r0_ok r12_01 r1_lit r1_ok run0_ok run1_ok start_ok TA TB lastT
+open P512E hiding At1 Bd0 Bd1 Goal0 Ld MB MB.mono MOK MOK.L0 MOK.hp MOK.last MOK.law MOK.m0 MOK.m1 MOK.mk MOK.mm MOK.ms MOK.r8 MOK.sh MOK.tc MOK.top MOK.w0 MOK.wd S0 S1 S2 Th1 U2_mass X0 X1 X1_nn X2 X2_nn at2_0 bd0_ok bd1_ok cL_01 cv_ok ld0 ld1 ld2 midW_lit midW_ok mid_lit mid_ok r0_ok r12_01 r1_lit r1_ok run0_ok run1_ok start_ok TA TB lastT
 set_option linter.unusedSectionVars false
 open Finset
 open ShrincsGolfCandidate.M167_2832.SplitFast (force force_eq force1 force1_eq force2 force2_eq nth mp mp_eq nth_map cond_ble)

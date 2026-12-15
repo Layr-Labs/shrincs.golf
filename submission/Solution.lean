@@ -1,10 +1,11 @@
 import ShrincsGolf
 import ShrincsGolfCandidate.Match.SkelSolution
-import ShrincsGolfCandidate.Match.Machine.USearch
 
 namespace ShrincsGolf.Challenge
 
-def submission : ShrincsGolf.Submission := ShrincsGolfCandidate.S2769.Draft.wave2Submission69
+open ShrincsGolfCandidate.S2769.Machine
+
+def submission : ShrincsGolf.Submission := submission69Emu
 
 theorem signature_bytes : submission.sizes.signature = 2755 := rfl
 
@@ -13,9 +14,13 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 22684 := by decide +kernel
+    (submission.image .verify).byteSize = 19286 := by
+  have hk : (submission.image .keygen).byteSize = 3092 := KgVm.emu_keygen_byteSize
+  have hs : (submission.image .sign).byteSize = 11156 := SgVm.emu_sign_byteSize
+  have hv : (submission.image .verify).byteSize = 5038 := verify_byteSize
+  rw [hk, hs, hv]
 
 theorem certificate : ShrincsGolf.Certificate submission 551000 :=
-  ShrincsGolfCandidate.S2769.Draft.certificate_of_open ShrincsGolfCandidate.S2769.Machine.Sr.UO.msU
+  ShrincsGolfCandidate.S2769.Draft.certificate_of_open ShrincsGolfCandidate.J9.ideal_secure_j9
 
 end ShrincsGolf.Challenge

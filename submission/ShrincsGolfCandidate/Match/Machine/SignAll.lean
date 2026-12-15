@@ -1,23 +1,27 @@
-import ShrincsGolfCandidate.Match.Machine.SignTop
-import ShrincsGolfCandidate.Match.Machine.SparseTree
-import ShrincsGolfCandidate.Match.Machine.SparseAttempt
-import ShrincsGolfCandidate.Match.Machine.HtBgs
+import ShrincsGolfCandidate.Match.Machine.KeygenTopOk
+import ShrincsGolfCandidate.Match.Machine.SgMsUFts
+import ShrincsGolfCandidate.Match.Machine.VerifyOk
+import ShrincsGolfCandidate.Match.UnsentAgain
 
 namespace ShrincsGolfCandidate.S2769.Machine
 open ShrincsGolf ShrincsGolf.Riscv
-open ShrincsGolfCandidate.S2769.Top
-open ShrincsGolfCandidate.S2769.Machine.Retry.Lookup (ATT_K ATT_B ATT_P)
+open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Top
+open ShrincsGolfCandidate.S2769.Machine.KgVm ShrincsGolfCandidate.S2769.Machine.SgVm
 
-/-- Own cycles, pack allowance and blocks of one attempt: `htSign_spec` with FTS-G's cold `bgs_sign`. -/
-abbrev SG_K : Nat := ATT_K (FtsSignP.BG_OWN_H + BG_BL)
-abbrev SG_P : Nat := ATT_P
-abbrev SG_B : Nat := ATT_B BG_BL
+def images69Emu : Program → Image
+  | .keygen => emuKeygenImage
+  | .sign => emuSignImage
+  | .verify => verifyImage
 
-set_option maxRecDepth 100000 in
-theorem sign_steps_lim : 6_000_000 + SIGN_STEPS SG_K SG_P SG_B + 25 ≤ CYCLE_LIMIT := by decide +kernel
+def submission69Emu : Submission :=
+  { sizes := { signature := S_BYTES }, layout := layout69, image := images69Emu }
 
-theorem sign_all_of (hc : 6_000_000 + SIGN_CYC SG_K SG_P SG_B + 24 + 1 < CYCLE_LIMIT) :
-    ProgOkP layout69 emuImages69 .sign :=
-  emu_sign_ok sparseTree_spec (htSign_spec HtS.Offer.coldBgs) sign_steps_lim hc
+set_option maxRecDepth 16000 in
+theorem admission69Emu : submission69Emu.Admission := by decide +kernel
+
+theorem programs_ok_emu : ∀ p, ProgOkP layout69 images69Emu p
+  | .keygen => emu_keygen_ok rfl
+  | .sign => emu_sign_all rfl
+  | .verify => verify_ok rfl
 
 end ShrincsGolfCandidate.S2769.Machine

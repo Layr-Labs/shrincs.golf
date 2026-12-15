@@ -294,7 +294,7 @@ theorem probOutput_r0Dist (z : Salt) : Pr[= z | r0Dist] = ((2 : ℝ≥0∞) ^ 97
 
 /-! ### The digest game of a decoder -/
 
-instance : Finite GoodDigest := Finite.of_equiv _ (Half.gdE).symm
+instance : Finite GoodDigest := Finite.of_equiv _ (⟨fun g => (g.pos, g.ch), fun x => ⟨x.1, x.2⟩, fun _ => rfl, fun _ => rfl⟩ : GoodDigest ≃ HTPos × Choice).symm
 instance finMsg : Finite Message := finite_bitVec256
 instance finR : Finite RVal := Finite.of_injective BitVec.toFin fun _ _ h => BitVec.eq_of_toFin_eq h
 

@@ -1,3 +1,4 @@
+import Mathlib.Analysis.Complex.Exponential
 import ShrincsGolfCandidate.Match.CostRoot
 
 /-!

@@ -1,8 +1,6 @@
 import ShrincsGolfCandidate.Match.SparseEquiv
 import ShrincsGolfCandidate.Match.SignFacts
 import ShrincsGolfCandidate.Match.SkelCorrFts
-import ShrincsGolfCandidate.S2795.CorrectSign
-
 section E1SkelCorrRange
 
 /-! # Few-time ranges, quarter nonces and verification of the selected pair -/

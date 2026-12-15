@@ -84,18 +84,18 @@ theorem sign_init (sk : SecretKey) (msg : Message) : let s := initialState submi
       (by unfold RO_R0 at h'; omega))⟩
 
 def bootEntry : List (BitVec 32) := [
-  0x00810113#32, 0x00ffe1b7#32, 0x7f018193#32, 0x1740006f#32
+  0x00810113#32, 0x00ffe1b7#32, 0x7f018193#32, 0x1700006f#32
 ]
 def bootExit : List (BitVec 32) := [
-  0x4f018113#32, 0x010007b7#32, 0xfb5fb06f#32
+  0x4f018113#32, 0x010007b7#32, 0xfddfb06f#32
 ]
 
 private theorem at0 : CodeAt signImage 0x112c#64 bootEntry :=
   CodeAt.sub codeAt_SG_sg_start 75 4 (by decide)
 
 private theorem at3 : Installed signImage tableParts :=
-  ⟨CodeAt.sub codeAt_SG_sg_start 171 14 (by decide),
-    CodeAt.sub codeAt_SG_ht_tree 52 15 (by decide),
+  ⟨CodeAt.sub codeAt_SG_sg_start 170 14 (by decide),
+    CodeAt.sub codeAt_SG_ht_tree 43 15 (by decide),
     CodeAt.sub codeAt_SG_sg_ro_pad 0 24 (by decide),
     CodeAt.sub codeAt_SG_ht_sign 62 13 (by decide),
     CodeAt.sub codeAt_SG_hs_pre0 0 31 (by decide),
@@ -103,15 +103,15 @@ private theorem at3 : Installed signImage tableParts :=
     CodeAt.sub codeAt_SG_sm 226 6 (by decide),
     CodeAt.sub codeAt_SG_boot 0 4 (by decide), trivial⟩
 
-private theorem at117 : CodeAt signImage 0x4f50#64 MtExpand.fullBootWords :=
+private theorem at117 : CodeAt signImage 0x4f28#64 MtExpand.fullBootWords :=
   CodeAt.sub codeAt_SG_boot 4 62 (by decide)
 
-private theorem at179 : CodeAt signImage 0x5048#64 bootExit :=
+private theorem at179 : CodeAt signImage 0x5020#64 bootExit :=
   CodeAt.sub codeAt_SG_boot 66 3 (by decide)
 
 shrincs_block tboot := symRun {} (mC 0 1) (mP 0) 60
 shrincs_block entryBlock := symRun {} bootEntry 0x112c#64 60
-shrincs_block exitBlock := symRun {} bootExit 0x5048#64 60
+shrincs_block exitBlock := symRun {} bootExit 0x5020#64 60
 
 theorem boot_run (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2 = 0xfffd40#64)
     (hh : Header s) (hb : BootAt s) :
@@ -148,7 +148,7 @@ theorem boot_run (s : MachineState) (hpc : s.pc = 0x1000#64) (hsp : s.getReg .x2
 
 /-! ### The end -/
 
-shrincs_block t199 := symRun {} (mC 194 2) (mP 194) 60
+shrincs_block t199 := symRun {} (mC 193 2) (mP 193) 60
 
 /-- The program stands at its last `ecall` with the signature in place, or, without a signature, at word 193, which is no instruction. -/
 def Done (t : MachineState) : Option Sig → Prop
@@ -157,17 +157,17 @@ def Done (t : MachineState) : Option Sig → Prop
 
 /-- Output and exit. -/
 theorem end_run (s : MachineState) (o : Option Sig) (h : match o with
-      | none => s.pc = mP 193
+      | none => s.pc = mP 192
       | some sig => Won s sig) : ∃ k cyc t, k ≤ 2 ∧ Steps signImage s k cyc t ∧ cyc ≤ 2 ∧ Done t o := by
   cases o with
   | none =>
     refine ⟨0, 0, s, by decide, Steps.refl s, by decide, ?_⟩
     show fetch signImage s = none
-    rw [CodeAt.fetch_at codeAt_SG_sg_start 193 0x00000000#32 rfl s h, decode_zero]
+    rw [CodeAt.fetch_at codeAt_SG_sg_start 192 0x00000000#32 rfl s h, decode_zero]
   | some sig =>
-    have s3 : Steps signImage s 2 2 (t199.res.toState s) := m_steps 194 2 t199 (by decide) s h.1 trivial
+    have s3 : Steps signImage s 2 2 (t199.res.toState s) := m_steps 193 2 t199 (by decide) s h.1 trivial
     refine ⟨2, 2, _, by decide, s3, by decide, ?_, rfl, rfl, h.2⟩
-    rw [CodeAt.fetch_at codeAt_SG_sg_start 196 0x00000073#32 rfl _ rfl, decode_ecall]
+    rw [CodeAt.fetch_at codeAt_SG_sg_start 195 0x00000073#32 rfl _ rfl, decode_ecall]
 
 /-! ### The whole run -/
 
@@ -214,7 +214,7 @@ theorem body_run (HT : SparseTreeSpec) (img : MainCode) (seed prf : BitVec 128) 
   obtain ⟨h3, h4⟩ := hc1
   unfold ORACLE_QUERY_RISCV_CYCLES at h3
   have s0 : Steps signImage u 1 1 (t10.res.toState u) := m_steps 10 1 t10 (by decide) u p1 trivial
-  have p0 : (t10.res.toState u).pc = if u.getReg .x10 == 0#64 then mP 193 else mP 11 := rfl
+  have p0 : (t10.res.toState u).pc = if u.getReg .x10 == 0#64 then mP 192 else mP 11 := rfl
   cases top with
   | none =>
     dsimp only at htop ⊢

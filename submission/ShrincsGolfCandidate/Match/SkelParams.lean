@@ -16,7 +16,7 @@ export ShrincsGolfCandidate.S2795 (R_BITS RVal Node REJ_CAP nodeLo0 nodeLo1 node
 -- The few-time code with weighted middle words: `Choice` has 255 ranks in rounds 2 to 13 (`CodeW.card_choice`).
 export ShrincsGolfCandidate.CodeW (ROUNDS roundL caps cap roundE roundN digitsOf nOwners child Choice owner Choice.leaf Choice.digits)
 
-abbrev M_FTS : Nat := 66000000
+abbrev M_FTS : Nat := 37277696
 abbrev S_BYTES : Nat := 2755
 
 /-! ### Trees and one-time codes, layer 0 at the bottom -/

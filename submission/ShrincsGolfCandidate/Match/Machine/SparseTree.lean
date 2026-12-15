@@ -548,8 +548,8 @@ theorem slotsKeep {j : Nat} {cs : Sparse.Slots} (hj : j < htN 3) (old : slotsAt 
 
 theorem getSparse (C : TopCtx s F M seed) (low : 0xfcfb00+160 ≤ F) (co : List Nat) (cb : Word)
     (hcb : cb = coefBufA ∨ cb = coefBufB) (hi : i < htN 3) (J : Rows F M s i xs t)
-    (hpc : t.pc = entSG.ht_tree + 0x84#64) (h23 : t.getReg .x23 = cb) (hco : CoefAt t cb co) :
-    SimRun signImage t (Sparse.leafM i co) 60512 (fun u a c => u.pc = entSG.ht_tree + 0xcc#64 ∧
+    (hpc : t.pc = entSG.ht_tree + 0x7c#64) (h23 : t.getReg .x23 = cb) (hco : CoefAt t cb co) :
+    SimRun signImage t (Sparse.leafM i co) 60512 (fun u a c => u.pc = entSG.ht_tree + 0xa8#64 ∧
       staged u i a.1 ∧ RegsPreserved callerClob t u ∧
       MemEqOutside [(0x1000,0x1060),(0x1600,0x1780),(0x3600,0x38d0),leafArea i,(0x70000+96*i,0x70000+96*i+96),(F-160,F)] t u ∧
       (∀ x ∈ a.1, InChain x) ∧ slotsAt u i a.2 ∧ Cost c 74412 924) := by
@@ -566,7 +566,7 @@ theorem getSparse (C : TopCtx s F M seed) (low : 0xfcfb00+160 ≤ F) (co : List 
   have mk : MetaR t2 M 3 := ⟨(M2 _).trans S1.m0,(M2 _).trans S1.m8,(M2 _).trans S1.m24,
     (M2 _).trans S1.m32,(M2 _).trans S1.m104,(M2 _).trans S1.m112⟩
   obtain ⟨t4,a4,p4,r4,m4,x10,x11,x12,x14,x15,x16⟩ := trH_spec hT t2 p2 (I.regs.keep R2 (by decide)) mk C.hl C.M8 C.Mhi
-  obtain ⟨t5,a5,p5,ra5,r5,m5⟩ := call_step hT.ht_tree_c1 t4 p4
+  obtain ⟨t5,a5,p5,ra5,r5,m5⟩ := call_step treeCode_SG.ht_tree_c1 t4 p4
   have M5 : ∀ a, t5.getMem a = t.getMem a := fun a => (m5 a).trans ((m4 a).trans (M2 a))
   have R5 : RegsPreserved callerClob t t5 := (R2.trans r4 (c := callerClob) (by decide) (by decide)).trans r5 (fun _ h => h) (by decide)
   have k5 : ∀ r ≠ Reg.x1, t5.getReg r = t4.getReg r := fun r hr => r5 r (by simpa using hr)
@@ -610,9 +610,9 @@ variable {s : MachineState} {F M : Nat} {seed : BitVec 128}
 
 theorem rowStep (C : TopCtx s F M seed) (low : 0xfcfb00+160 ≤ F) (co : List Nat) (cb : Word)
     (hcb : cb = coefBufA ∨ cb = coefBufB) (i : Nat) (xs : List Res) (t : MachineState)
-    (hi : i < htN 3) (J : Rows F M s i xs t) (hpc : t.pc = entSG.ht_tree + 0x84#64) (h23 : t.getReg .x23 = cb) (hco : CoefAt t cb co) :
+    (hi : i < htN 3) (J : Rows F M s i xs t) (hpc : t.pc = entSG.ht_tree + 0x7c#64) (h23 : t.getReg .x23 = cb) (hco : CoefAt t cb co) :
     SimRun signImage t (Sparse.leafM i co) 60538 (fun u a c =>
-      u.pc = entSG.ht_tree + (if i + 1 < htN 3 then 0x50#64 else 0x118#64) ∧
+      u.pc = entSG.ht_tree + (if i + 1 < htN 3 then 0x50#64 else 0xf4#64) ∧
       Rows F M s (i + 1) (xs ++ [a]) u ∧ u.getReg .x23 = cb ∧ CoefAt u cb co ∧ Cost c 74438 924) := by
   have I := J.inv
   have hT := treeAt_SG
@@ -724,7 +724,7 @@ def groupM (seed : BitVec 128) (g : Nat) :=
 theorem rowsGroup (C : TopCtx s F M seed) (low : 0xfcfb00+160 ≤ F) (g : Nat) (xs : List Res) (t : MachineState)
     (hg : 12 * g < htN 3) (J : Rows F M s (12*g) xs t) (hpc : t.pc = entSG.ht_tree + 0x50#64) :
     SimRun signImage t (groupM seed g) 936514 (fun u ys c =>
-      u.pc = entSG.ht_tree + (if 12 * g + grpLeaves 3 g < htN 3 then 0x50#64 else 0x118#64) ∧
+      u.pc = entSG.ht_tree + (if 12 * g + grpLeaves 3 g < htN 3 then 0x50#64 else 0xf4#64) ∧
       Rows F M s (12 * g + grpLeaves 3 g) (xs ++ ys) u ∧ Cost c (210022+grpLeaves 3 g*74444) (12*924+13)) := by
   have hT := treeAt_SG
   unfold groupM
@@ -733,7 +733,7 @@ theorem rowsGroup (C : TopCtx s F M seed) (low : 0xfcfb00+160 ≤ F) (g : Nat) (
   rintro t1 co c1 ⟨p1, I0, ⟨cb, hcb, h23, hco⟩, hc1⟩ _
   have I1 := rowsHead low hg J I0
   have loop := seqM_run (image := signImage) (f := fun j => Sparse.leafM (12 * g + j) co) (n := grpLeaves 3 g) (m := 60541) (K := 74444) (B := 924)
-    (I := fun j ys u => u.pc = entSG.ht_tree + (if j < grpLeaves 3 g then 0x84#64 else if 12 * g + j < htN 3 then 0x50#64 else 0x118#64) ∧
+    (I := fun j ys u => u.pc = entSG.ht_tree + (if j < grpLeaves 3 g then 0x7c#64 else if 12 * g + j < htN 3 then 0x50#64 else 0xf4#64) ∧
       Rows F M s (12 * g + j) (xs ++ ys) u ∧ u.getReg .x23 = cb ∧ CoefAt u cb co) ?_
     (grpLeaves 3 g) 0 [] t1 (by omega) ⟨by rw [p1, if_pos (by omega)], by rwa [List.append_nil], h23, hco⟩
   · have hb1 : grpLeaves 3 g * 60541 ≤ 12 * 60541 := Nat.mul_le_mul_right _ (by omega)
@@ -792,9 +792,9 @@ The last group only has four rows, so charging twelve there would exceed the bud
 theorem groupsRun (C : TopCtx s F M seed) (low : 0xfcfb00+160 ≤ F) :
     ∀ n g (xs : List Res) (t : MachineState), g+n = 35 →
       Rows F M s (min (12*g) 412) xs t →
-      t.pc = entSG.ht_tree + (if 12*g < 412 then 0x50#64 else 0x118#64) →
+      t.pc = entSG.ht_tree + (if 12*g < 412 then 0x50#64 else 0xf4#64) →
       SimRun signImage t (seqM (groupM seed) n g) (n*936514) (fun u gs c =>
-        u.pc = entSG.ht_tree + 0x118#64 ∧ Rows F M s 412 (xs ++ gs.flatten) u ∧
+        u.pc = entSG.ht_tree + 0xf4#64 ∧ Rows F M s 412 (xs ++ gs.flatten) u ∧
         Cost c (n*210022 + (412-12*g)*74444) (n*(12*924+13))) := by
   intro n
   induction n with
@@ -815,7 +815,7 @@ theorem groupsRun (C : TopCtx s F M seed) (low : 0xfcfb00+160 ≤ F) :
     have hgl : grpLeaves 3 g = min 12 (412-12*g) := rfl
     have he : 12*g + grpLeaves 3 g = min (12*(g+1)) 412 := by omega
     rw [he] at I
-    have ep : u.pc = entSG.ht_tree + (if 12*(g+1) < 412 then 0x50#64 else 0x118#64) := by
+    have ep : u.pc = entSG.ht_tree + (if 12*(g+1) < 412 then 0x50#64 else 0xf4#64) := by
       rw [hpc]; change _ + (if 12*g + grpLeaves 3 g < 412 then _ else _) = _
       split_ifs <;> first | rfl | omega
     have next := (ih (g+1) (xs ++ ys) u (by omega) I ep).map (fun zs => ys :: zs)
@@ -827,7 +827,7 @@ theorem groupsRun (C : TopCtx s F M seed) (low : 0xfcfb00+160 ≤ F) :
 theorem sparseLeaves (C : TopCtx s F M seed) (low : 0xfcfb00+160 ≤ F) (t : MachineState)
     (J : Rows F M s 0 [] t) (hpc : t.pc = entSG.ht_tree + 0x50#64) :
     SimRun signImage t (Sparse.leavesM seed) (nGrps 3 * 936514) (fun u xs c =>
-      u.pc = entSG.ht_tree + 0x118#64 ∧ Rows F M s (htN 3) xs u ∧
+      u.pc = entSG.ht_tree + 0xf4#64 ∧ Rows F M s (htN 3) xs u ∧
       Cost c (nGrps 3 * 1098550) (nGrps 3 * (12*(htL 3 * (htW 3 - 1) + 1) + 13))) := by
   have loop := (groupsRun C low 35 0 [] t rfl J hpc).map List.flatten
   rw [map_eq_bind_pure_comp] at loop
@@ -905,7 +905,7 @@ theorem sparseTreeRun {s : MachineState} {F M : Nat} {tab : Word} {seed : BitVec
   rintro t2 xs c2 ⟨p2,J,hc2⟩ _
   have I2 := J.inv
   obtain ⟨t3, a3, p3, r3, m3, x10, x11, x12⟩ := trT_spec hT t2 p2 I2.regs C.F8 C.Fhi
-  obtain ⟨t4, a4, p4, ra4, r4, m4⟩ := call_step hT.ht_tree_c3 t3 p3
+  obtain ⟨t4, a4, p4, ra4, r4, m4⟩ := call_step treeCode_SG.ht_tree_c3 t3 p3
   have M4 : ∀ b, t4.getMem b = t2.getMem b := fun b => (m4 b).trans (m3 b)
   have R4 : RegsPreserved callerClob t2 t4 := r3.trans r4 (by decide) (by decide)
   have k4 : ∀ r ≠ Reg.x1, t4.getReg r = t3.getReg r := fun r hr => r4 r (by simpa using hr)
@@ -1018,7 +1018,7 @@ set_option maxRecDepth 16000
 set_option linter.unusedSimpArgs false
 
 abbrev W := BitVec.ofNat 64
-abbrev pc (j : Nat) := W (0x4c7c+4*j)
+abbrev pc (j : Nat) := W (0x4c54+4*j)
 def failJump := [0x0c90106f#32]
 def failCode : List (BitVec 32) := [
   0x007402b7#32, 0x4002b503#32, 0x00001337#32, 0x0e033583#32, 0x00200393#32, 0x02757e63#32,
@@ -1369,7 +1369,7 @@ def checkCode : List (BitVec 32) := [
   0x007402b7#32, 0x00001337#32, 0x0e033683#32, 0x0182b503#32, 0x10028593#32, 0x00800613#32,
   0x0096d693#32, 0xeedff0ef#32, 0x02051063#32, 0x0e033683#32, 0x0202b503#32, 0x20028593#32,
   0xed9ff0ef#32, 0x00051663#32, 0x00300a13#32, 0xcfcfe06f#32, 0x00000513#32, 0x829fe06f#32]
-abbrev pc (j : Nat) := W (0x4d08+4*j)
+abbrev pc (j : Nat) := W (0x4ce0+4*j)
 abbrev ImageAt := CodeAt signImage (pc 0) checkCode
 theorem installed : ImageAt := codeAt_SG_screen
 abbrev part (i n : Nat) := (checkCode.drop i).take n
@@ -1702,7 +1702,7 @@ def initCode : List (BitVec 32) := [
   0x00188893#32, 0x0c013703#32, 0x00100537#32, 0x000017b7#32, 0x02030263#32, 0x00100393#32,
   0x00731a63#32, 0x000083b7#32, 0x00110637#32, 0x30878793#32, 0x0180006f#32, 0x000183b7#32,
   0x0080006f#32, 0x00000393#32, 0x00108637#32, 0x31078793#32, 0x007585b3#32, 0xe75ff0ef#32]
-abbrev pc (j : Nat) := W (0x4d50+4*j)
+abbrev pc (j : Nat) := W (0x4d28+4*j)
 abbrev part (i n : Nat) := (initCode.drop i).take n
 structure ImageAt : Prop where
   jump : CodeAt signImage (hsP 207) toCommit
@@ -1848,7 +1848,7 @@ theorem finish {c : PrefixCache} (hl : l < 3) (hF : Fr F)
     (key : cache.wins.lookup (l,htTree l p.nat) = none →
       cell s (F+192) = W (htTree l p.nat)) :
     ∃ t k j i, k ≤ 41104 ∧ j ≤ 41107 ∧ i ≤ n ∧ Steps signImage s k j t ∧
-      t.pc = 0x4dc8#64 ∧ RegsPreserved callerClob s t ∧
+      t.pc = 0x4da0#64 ∧ RegsPreserved callerClob s t ∧
       MemEqOutside (Commit.ranges l i) s t ∧ WinAt t l i (htTree l p.nat) w ∧
       ActiveAt t l xs ∧ Commit.Stage t n l c ∧
       (cache.wins.lookup (l,htTree l p.nat) = none → i = (wins l cache.wins).length) ∧
@@ -1904,7 +1904,7 @@ theorem layer {H : Nat} (hF : Fr F) (lo : 0xfcfb00+304 ≤ F) (hl : l < 3)
       (fun t o c => RegsPreserved allClob s t ∧ Cost c (Hit.own l + 41129) (Hit.blocks l) ∧
         match o with
         | none => MemEqOutside (TR.freshR l F ++ Failure.changes) s t ∧ Stopped t gd.pos n (l+1) cache
-        | some (w,xs,c') => t.pc = 0x4dc8#64 ∧ Commit.Stage t n l c' ∧ ActiveAt t l xs ∧
+        | some (w,xs,c') => t.pc = 0x4da0#64 ∧ Commit.Stage t n l c' ∧ ActiveAt t l xs ∧
            (∀ ds, SgTop.Fine t3 gd.pos l (openLayer gd.pos l w xs ds)) ∧
            (∀ old, cache.wins.lookup (l,htTree l gd.pos.nat) = some old → w = old) ∧
            ∃ i, i ≤ n ∧ WinAt t l i (htTree l gd.pos.nat) w ∧
@@ -2030,20 +2030,20 @@ def siblingCode : List (BitVec 32) := [0x007402b7#32, 0x006a1313#32, 0x006282b3#
   0xcf8fe06f#32]
 
 structure ImageAt : Prop where
-  advance : CodeAt signImage 0x4dc8#64 advanceCode
+  advance : CodeAt signImage 0x4da0#64 advanceCode
   link : CodeAt signImage (hsP 149) linkCode
-  read : CodeAt signImage 0x4ddc#64 siblingCode
+  read : CodeAt signImage 0x4db4#64 siblingCode
 
 
-shrincs_block nextAt := symRun {} advanceCode 0x4dc8#64 20
+shrincs_block nextAt := symRun {} advanceCode 0x4da0#64 20
 shrincs_block linkAt := symRun {} linkCode (hsP 149) 2
-shrincs_block rowAt := symRun {} (siblingCode.take 4) 0x4ddc#64 20
-shrincs_block loadAt := symRun {} (siblingCode.drop 4 |>.take 7) 0x4dec#64 20
+shrincs_block rowAt := symRun {} (siblingCode.take 4) 0x4db4#64 20
+shrincs_block loadAt := symRun {} (siblingCode.drop 4 |>.take 7) 0x4dc4#64 20
 
 section
 theorem installed : ImageAt := ⟨codeAt_SG_advance,CodeAt.sub codeAt_SG_ht_sign 149 1 (by decide),codeAt_SG_sibling⟩
 
-theorem advance (hl : l < 3) (hp : s.pc = 0x4dc8#64) (tag : Descend.Tagged s (l+1)) :
+theorem advance (hl : l < 3) (hp : s.pc = 0x4da0#64) (tag : Descend.Tagged s (l+1)) :
     ∃ t, Steps signImage s 5 5 t ∧ t.pc = hsP 28 ∧ t.getReg .x20 = W l ∧
       Descend.Tagged t l ∧ RegsPreserved allClob s t ∧
       MemEqOutside [(0x740400,0x740408)] s t := by
@@ -2060,7 +2060,7 @@ theorem advance (hl : l < 3) (hp : s.pc = 0x4dc8#64) (tag : Descend.Tagged s (l+
 
 theorem row {H : Nat} (hl : l < 3) (hp : s.pc = hsP 149) (h20 : s.getReg .x20 = W l)
     (key : cell s (Reopen.row l + 24) = W H) :
-    ∃ t, Steps signImage s 5 5 t ∧ t.pc = 0x4dec#64 ∧ t.getReg .x5 = W H ∧
+    ∃ t, Steps signImage s 5 5 t ∧ t.pc = 0x4dc4#64 ∧ t.getReg .x5 = W H ∧
       RegsPreserved [Reg.x5,.x6] s t ∧ ∀ b, t.getMem b = s.getMem b := by
   have z := symRun_sound linkAt installed.link s hp trivial
   have r : RegsPreserved [] s (linkAt.res.toState s) := SymState.regsPreserved rfl _ _
@@ -2071,7 +2071,7 @@ theorem row {H : Nat} (hl : l < 3) (hp : s.pc = hsP 149) (h20 : s.getReg .x20 = 
   · interval_cases l <;> ev [rowAt.res,linkAt.res,h20] <;> decide
   · interval_cases l <;> ev [rowAt.res,linkAt.res,h20] <;> exact key
 
-theorem load {H : Nat} {nd : Node} (hp : s.pc = 0x4dec#64) (hn : n < 2048)
+theorem load {H : Nat} {nd : Node} (hp : s.pc = 0x4dc4#64) (hn : n < 2048)
     (a : H % 8 = 0) (hi : H ≤ 0xde0000)
     (h5 : s.getReg .x5 = W H) (h23 : s.getReg .x23 = W n)
     (hm : NodeAt s (W H + W (32 * (n ^^^ 1))) nd) :
@@ -2098,7 +2098,7 @@ theorem descendTo (dest : Word)
         Sib u gd.pos F l nd ∧ u.getReg .x8 = W (auth0Strip l nd).2 ∧ RegsPreserved pClob t u ∧
         MemEqOutside [(0x10a0+16*l,0x10a0+16*l+16),(F+168,F+192)] t u)
     {i : Nat} {w : Selected} (hl : l < 3) (hF : Fr F)
-    (hp : s.pc = 0x4dc8#64) (sp : s.getReg .x2 = W F) (tag : Descend.Tagged s (l+1))
+    (hp : s.pc = 0x4da0#64) (sp : s.getReg .x2 = W F) (tag : Descend.Tagged s (l+1))
     (env : Env s seed t3 gd) (hi : i ≤ REJ_CAP)
     (win : WinAt s l i (htTree l gd.pos.nat) w)
     (ptr : cell s (Reopen.row l + 24) = W (heap l i)) :
@@ -2166,12 +2166,12 @@ def onEntry : List (BitVec 32) := [0x2cd0106f#32]
 structure ImageAt : Prop where
   screen : CodeAt signImage (hsP 27) onEntry
   pack : CodeAt signImage (hsP 232) onSuccess
-  tail : CodeAt signImage 0x4e08#64 CODE_SG_pack_tail
+  tail : CodeAt signImage 0x4de0#64 CODE_SG_pack_tail
 
 shrincs_block enterAt := symRun {} onEntry (hsP 27) 2
 shrincs_block doneAt := symRun {} onSuccess (hsP 232) 2
-shrincs_block callAt := symRun {} (CODE_SG_pack_tail.take 1) 0x4e08#64 2
-shrincs_block backAt := symRun {} (CODE_SG_pack_tail.drop 1 |>.take 2) 0x4e0c#64 4
+shrincs_block callAt := symRun {} (CODE_SG_pack_tail.take 1) 0x4de0#64 2
+shrincs_block backAt := symRun {} (CODE_SG_pack_tail.drop 1 |>.take 2) 0x4de4#64 4
 
 section
 variable (img : ImageAt)
@@ -2227,8 +2227,8 @@ theorem success {r : MRVal} {f : FtsOut} {o : Nat → LayerOut}
     lim_frame hF hl (lm l hl) (fun _ _ => rfl)
   obtain ⟨v,k,j,hk,hj,x,⟨pv,rv,mv⟩,buf⟩ := Reopen.pack (s := u) rfl e.ro e.gd stack
     (by omega) r0 r1 carry hf ho fu lu
-  have ra : u.getReg .x1 = 0x4e0c#64 := by unfold u; ev [callAt.res,doneAt.res]
-  rw [ra,show 0x4e0c#64 &&& ~~~1#64 = 0x4e0c#64 from rfl] at pv
+  have ra : u.getReg .x1 = 0x4de4#64 := by unfold u; ev [callAt.res,doneAt.res]
+  rw [ra,show 0x4de4#64 &&& ~~~1#64 = 0x4de4#64 from rfl] at pv
   have b := symRun_sound backAt (CodeAt.sub img.tail 1 2 (by decide)) v pv trivial
   have rb : RegsPreserved [.x10] v (backAt.res.toState v) := SymState.regsPreserved rfl _ _
   have a := ru.trans rv (c := callerClob) (fun _ h => h) (fun _ h => h)
@@ -2256,7 +2256,7 @@ variable {F n l : Nat} {cache : PrefixCache} {up : Node}
 def toLookup : List (BitVec 32) := [0x2e90106f#32]
 
 abbrev W := BitVec.ofNat 64
-abbrev pc (j : Nat) := W (0x4e14+4*j)
+abbrev pc (j : Nat) := W (0x4dec+4*j)
 abbrev part (i n : Nat) := (CODE_SG_lookup.drop i).take n
 abbrev ImageAt := CodeAt signImage (pc 0) CODE_SG_lookup
 variable {i H : Nat} {p : HTPos}
@@ -2789,7 +2789,7 @@ theorem selectLayer {B : Nat} (hl : l < 3) (fr : Fr F) (lo : 0xfcfb00+304 ≤ F)
         match o with
         | none => MemEqOutside (setupR l F ++ (TR.freshR l F ++ Failure.changes)) s t ∧
             Descend.Stopped t gd.pos n (l+1) cache
-        | some (w,xs,c') => t.pc = 0x4dc8#64 ∧ Commit.Stage t n l c' ∧ ActiveAt t l xs ∧
+        | some (w,xs,c') => t.pc = 0x4da0#64 ∧ Commit.Stage t n l c' ∧ ActiveAt t l xs ∧
            (∀ ds, SgTop.Fine t3 gd.pos l (openLayer gd.pos l w xs ds)) ∧
            Env t seed t3 gd ∧ Descend.Tagged t (l+1) ∧
            ∃ i, i ≤ n ∧ WinAt t l i (htTree l gd.pos.nat) w ∧
@@ -2891,7 +2891,7 @@ theorem start (img : RouteImage) {s : MachineState} {seed : BitVec 128} {t3 : Sc
     fun b hb => (m3 b hb).trans ((m2 b).trans (m1 b))⟩
 
 theorem descend (route : RouteImage) {i : Nat} {w : Selected} (hl : l < 3) (hF : Fr F)
-    (hp : s.pc = 0x4dc8#64) (sp : s.getReg .x2 = W F) (tag : Descend.Tagged s (l+1))
+    (hp : s.pc = 0x4da0#64) (sp : s.getReg .x2 = W F) (tag : Descend.Tagged s (l+1))
     (env : Env s seed t3 gd) (hi : i ≤ REJ_CAP)
     (win : WinAt s l i (htTree l gd.pos.nat) w)
     (ptr : cell s (Reopen.row l + 24) = W (heap l i)) :

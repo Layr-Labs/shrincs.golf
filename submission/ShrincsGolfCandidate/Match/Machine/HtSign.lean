@@ -478,7 +478,7 @@ set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
 open FtsOwn (Nd nd_iff av8 store3)
-abbrev pc := 0x4aac#64
+abbrev pc := 0x4a84#64
 abbrev W := BitVec.ofNat 64
 def copyCode : List (BitVec 32) := [
   0x00053283#32, 0x00529293#32, 0x405582b3#32, 0x0002b303#32, 0x0082b383#32,
@@ -732,11 +732,11 @@ set_option linter.unusedSimpArgs false
 
 open ShrincsGolfCandidate.S2769.Bud
 
-abbrev pc := 0x4ae4#64
+abbrev pc := 0x4abc#64
 def hitCode : List (BitVec 32) := [
-  0x00006737#32, 0xc0070713#32, 0xbc8fd0ef#32, 0x000a0513#32, 0x000a8593#32,
+  0x00006737#32, 0xc0070713#32, 0xbecfd0ef#32, 0x000a0513#32, 0x000a8593#32,
   0x000b0613#32, 0x070db683#32, 0x018db703#32, 0x020db783#32, 0xfff78793#32,
-  0x00006837#32, 0xc0080813#32, 0xe30fd0ef#32]
+  0x00006837#32, 0xc0080813#32, 0xe54fd0ef#32]
 abbrev HitImage := CodeAt signImage pc hitCode
 
 shrincs_block b4 := symRun {} (hitCode.take 3) pc 60

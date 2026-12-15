@@ -15,9 +15,9 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 30894 := by
-  have hk : (submission.image .keygen).byteSize = 5908 := keygen_byteSize
-  have hs : (submission.image .sign).byteSize = 17161 := sign_byteSize
+    (submission.image .verify).byteSize = 30654 := by
+  have hk : (submission.image .keygen).byteSize = 5708 := keygen_byteSize
+  have hs : (submission.image .sign).byteSize = 17121 := sign_byteSize
   have hv : (submission.image .verify).byteSize = 7825 := verify_byteSize
   rw [hk, hs, hv]
 

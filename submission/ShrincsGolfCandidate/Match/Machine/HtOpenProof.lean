@@ -541,7 +541,7 @@ set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
 abbrev W := BitVec.ofNat 64
-abbrev pc (i : Nat) := W (0x4c38+4*i)
+abbrev pc (i : Nat) := W (0x4c10+4*i)
 abbrev copyLoop := CODE_SG_commit.take 5
 abbrev saveKey := (CODE_SG_commit.drop 5).take 5
 abbrev bump := CODE_SG_commit.drop 15
@@ -957,14 +957,14 @@ set_option maxRecDepth 16000
 /-- A hit skips the trace, record scan and publication loops. -/
 theorem firstJump : CodeAt signImage (HtS.Hit.pc + 52#64) [0x2b00006f#32] := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  change [0x2b00006f#32] <+: signImage.code.drop 3782
-  exact ⟨signImage.code.drop 3783, rfl⟩
+  change [0x2b00006f#32] <+: signImage.code.drop 3772
+  exact ⟨signImage.code.drop 3773, rfl⟩
 
 shrincs_block skipTrace := symRun {} [0x2b00006f#32] (HtS.Hit.pc + 52#64) 2
 
 theorem hit_next {s : MachineState} {n l : Nat} {c : PrefixCache}
     (hp : s.pc = HtS.Hit.pc + 52#64) (h : Stage s n (l+1) c) :
-    ∃ t, Steps signImage s 1 1 t ∧ t.pc = 0x4dc8#64 ∧
+    ∃ t, Steps signImage s 1 1 t ∧ t.pc = 0x4da0#64 ∧
       RegsPreserved [] s t ∧ (∀ y, t.getMem y = s.getMem y) ∧ Stage t n l c := by
   have a := symRun_sound skipTrace firstJump s hp trivial
   refine ⟨_,a,rfl,?_,fun _ => rfl,h.hit.frame (rs := []) (fun _ _ => rfl) (by simp)⟩

@@ -46,9 +46,9 @@ in the gaps before the hash routine and inside the no-output leaf. -/
 def helperBase (b : Word) (i : Nat) : Word :=
   if b = SG_PC_ms_search then SG_PC_ms_fix
   else if i < 6 then KG_PC_leaf_pos
-  else if i < 79 then 0x24dc#64
-  else if i < 91 then 0x1ff0#64
-  else if i < 103 then 0x1910#64 else 0x1dac#64
+  else if i < 79 then 0x2414#64
+  else if i < 91 then 0x1f84#64
+  else if i < 103 then 0x18f4#64 else 0x1d90#64
 
 def Fragment (image : Image) (b : Word) (lo hi : Nat) : Prop :=
   CodeAt image (ad b lo) ((CODE_ms_fix.drop lo).take (hi-lo))
@@ -108,7 +108,7 @@ theorem srAt_sign : SrAtSign signImage SG_PC_ms_search :=
 theorem srAt_keygen : SrAt keygenImage KG_PC_ms_search :=
   ⟨⟨codeAt_KG_ms_go, codeAt_KG_ms_base, codeAt_KG_ms_kids, codeAt_KG_ms_htip,
     Or.inr rfl, CodeAt.sub codeAt_KG_leaf_pos 0 6 (by len_ok), codeAt_KG_ms_fix,
-    CodeAt.sub codeAt_KG_ht_tree 52 12 (by len_ok), codeAt_KG_kg_prefix,
+    CodeAt.sub codeAt_KG_ht_tree 32 12 (by len_ok), codeAt_KG_kg_prefix,
     CodeAt.sub codeAt_KG_ht_leaf 40 25 (by len_ok), codeAt_KG_tip_pad, trivial, codeAt_KG_ms_append, (by rw [show sgOf KG_PC_ms_search = false by decide, ms_linkF_false]; exact codeAt_KG_ms_link), codeAt_KG_ms_mark, codeAt_KG_ms_pair, codeAt_KG_ms_next_pair,
     (by rw [show sgOf KG_PC_ms_search = false by decide, ms_readF_false]; exact codeAt_KG_ms_read), codeAt_KG_hout_nodem, codeAt_KG_hash_merge_m⟩, codeAt_KG_ms_search, codeAt_KG_ms_hjoin, codeAt_KG_ms_twins, rfl⟩
 

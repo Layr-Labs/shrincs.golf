@@ -130,7 +130,7 @@ theorem hard_vals :
     (ftsShape 6).lazyHard ftsWeight 8 = 72908 := by decide +kernel
 
 theorem offer_counts : mTop 2 + mTop 1 + mTop 0 + mTop 4 = 4842785 ∧
-    REJ_CAP + 1 = 26 ∧ M_FTS = 66000000 := by decide
+    REJ_CAP + 1 = 26 ∧ M_FTS = 37277696 := by decide
 
 open ShrincsGolfCandidate.Match (disc)
 open ShrincsGolfCandidate.S2795.Red (asked)

@@ -33,12 +33,12 @@ theorem _root_.ShrincsGolfCandidate.S2769.Machine.DigestInMem.frame {s t : Machi
 theorem dim_of {s : MachineState} {gd : GoodDigest} (h : DigMem s gd) : DigestInMem s gd := ⟨h.pos, h.leaf, h.own0, h.uLog, h.leaves, h.owners, h.words⟩
 
 def attemptCode : List (BitVec 32) :=
-  [0x761010ef#32, 0x08051a63#32, 0x06c0006f#32]
+  [0x739010ef#32, 0x08051863#32, 0x0680006f#32]
 
 def countCode : List (BitVec 32) := [
-  0x00000913#32, 0x03ef19b7#32, 0x48098993#32, 0x00000a13#32, 0x34060a93#32,
+  0x00000913#32, 0x0238d9b7#32, 0x00000a13#32, 0x34060a93#32,
   0x007402b7#32, 0x0002b023#32, 0x0002b423#32, 0x0002b823#32, 0x0002bc23#32,
-  0x0202b023#32, 0xe95ff06f#32]
+  0x0202b023#32, 0xe99ff06f#32]
 
 /-- The signer entry jumps to the counter reset and calls the packing signer. -/
 structure MainCode : Prop where
@@ -49,7 +49,7 @@ structure MainCode : Prop where
 theorem mainCode : MainCode :=
   ⟨CodeAt.sub codeAt_SG_sg_start 74 1 (by decide),
    CodeAt.sub codeAt_SG_sg_start 156 3 (by decide),
-   CodeAt.sub codeAt_SG_sg_start 159 12 (by decide)⟩
+   CodeAt.sub codeAt_SG_sg_start 159 11 (by decide)⟩
 
 shrincs_block enterBlock := symRun {} (attemptCode.take 1) (mP 156) 60
 shrincs_block checkBlock := symRun {} ((attemptCode.drop 1).take 1) (mP 157) 60
@@ -61,7 +61,7 @@ theorem enter (img : MainCode) (s : MachineState) (p : s.pc = mP 156) :
   ⟨_,symRun_sound enterBlock (CodeAt.sub img.call 0 1 (by decide)) s p trivial,
     rfl,rfl,SymState.regsPreserved rfl s _,fun _ => rfl⟩
 
-def Won (t : MachineState) (sig : Sig) : Prop := t.pc = mP 194 ∧ readBuffer t 80 S_BYTES = sig
+def Won (t : MachineState) (sig : Sig) : Prop := t.pc = mP 193 ∧ readBuffer t 80 S_BYTES = sig
 
 theorem win (img : MainCode) {s : MachineState} {sig : Sig} (p : s.pc = mP 157)
     (x : s.getReg .x10 = 1#64) (b : readBuffer s 80 S_BYTES = sig) :
@@ -70,7 +70,7 @@ theorem win (img : MainCode) {s : MachineState} {sig : Sig} (p : s.pc = mP 157)
   simp only [Result.toState_pc,checkBlock.res,E.eval,x]; rfl
 
 theorem lose (img : MainCode) {s : MachineState} (p : s.pc = mP 157) (x : s.getReg .x10 = 0#64) :
-    ∃ t, Steps signImage s 2 2 t ∧ t.pc = mP 185 ∧
+    ∃ t, Steps signImage s 2 2 t ∧ t.pc = mP 184 ∧
       (∀ r, t.getReg r = s.getReg r) ∧ ∀ a, t.getMem a = s.getMem a := by
   have a := symRun_sound checkBlock (CodeAt.sub img.call 1 1 (by decide)) s p trivial
   have q : (checkBlock.res.toState s).pc = mP 158 := by
@@ -118,7 +118,7 @@ theorem att_run (img : MainCode) (HS : SparseHtSignSpec) (s : MachineState) (hpc
     (h13 : s.getReg .x13 = BitVec.ofNat 64 gd.pos.lf2.val) (free : cache.banned gd.pos = false) :
     SimRun signImage s (signAttemptS searchP (againU fullUP) seed t3 (rAtM r0 trial) gd cache)
       ATT_S (AttemptPost seed msg t3 r0 trial rej) := by
-  have limit : M_FTS = 66000000 := rfl
+  have limit : M_FTS = 37277696 := rfl
   have hR : RODATA_LO = 0xfffa70 := rfl
   have hM : RO_MS = 0xffe7f0 := rfl
   have h0 : RO_R0 = 0xffe4f0 := rfl
@@ -180,11 +180,11 @@ abbrev LOOP_CYC (fuel rej : Nat) : Nat := fuel * 260 + (26 - rej) * ATT_C + 8000
 
 /-- Where the loop stands with `fuel` digests left. -/
 def Head (s : MachineState) (seed : BitVec 128) (msg : Message) (t3 : Scheme.Top) (r0 : MRVal) (fuel trial rej : Nat) (cache : PrefixCache) : Prop :=
-  if fuel = 0 then s.pc = mP 193 else s.pc = mP 93 ∧ Env s seed msg t3 r0 trial rej cache.bad3 cache.bad2 ∧ BufAt s msg ∧ PrefixAt s rej cache
+  if fuel = 0 then s.pc = mP 192 else s.pc = mP 93 ∧ Env s seed msg t3 r0 trial rej cache.bad3 cache.bad2 ∧ BufAt s msg ∧ PrefixAt s rej cache
 
 def LoopPost (K : Nat) (t : MachineState) (o : Option Sig) (c : ExecCost) : Prop := c.cycles ≤ K ∧
   match o with
-  | none => t.pc = mP 193
+  | none => t.pc = mP 192
   | some sig => Won t sig
 
 /-- **The whole search**: at most `fuel` digests and `26 - rej` attempts. -/
@@ -200,7 +200,7 @@ theorem loop_run {seed : BitVec 128} {msg : Message} {t3 : Scheme.Top} {r0 : MRV
     intro trial rej cache s hf hj hs
     obtain ⟨hpc, h, hb, ch⟩ : s.pc = mP 93 ∧ _ := hs
     have ht : trial < M_FTS := by omega
-    have skip : ∀ t c, t.pc = mP 191 → Env t seed msg t3 r0 trial rej cache.bad3 cache.bad2 → BufAt t msg → PrefixAt t rej cache → c.cycles ≤ 239 →
+    have skip : ∀ t c, t.pc = mP 190 → Env t seed msg t3 r0 trial rej cache.bad3 cache.bad2 → BufAt t msg → PrefixAt t rej cache → c.cycles ≤ 239 →
         SimRun signImage t (signLoopS searchP (againU fullUP) seed msg t3 r0 fuel (trial + 1) rej cache) (2 + LOOP_STEPS fuel rej) (fun u o c' => LoopPost (LOOP_CYC (fuel + 1) rej) u o (ExecCost.add c c')) := by
       intro t c p e b ct hc
       obtain ⟨u, s1, p1, v1, r1, m1⟩ := next_run t p ht e.rg.x18 e.rg.x19

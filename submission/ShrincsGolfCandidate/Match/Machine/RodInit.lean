@@ -34,7 +34,7 @@ def records (off : Nat) : List Word → SymMem
 def kseed : SymState :=
   ⟨RegFile.init.set .x2 (.c 0xffff00#64), records 0xffff00 kgStream, []⟩
 
-shrincs_block ktrace := walk CODE_kg_rodec 0x1be4#64 510 0 kseed
+shrincs_block ktrace := walk CODE_kg_rodec 0x1bc8#64 510 0 kseed
 
 
 private theorem records_eq (s : MachineState) (off : Nat) (ws : List Word) (h : DataAt s off ws ws.length) :
@@ -56,8 +56,8 @@ private theorem records_eq (s : MachineState) (off : Nat) (ws : List Word) (h : 
     · subst addr; exact a.symm
     · rfl
 
-private theorem entry_eq (s : MachineState) (p : s.pc = 0x1be4#64) (r : s.getReg .x2 = 0xffff00#64)
-    (data : DataAt s 0xffff00 kgStream 32) : kseed.toState s 0x1be4#64 = s := by
+private theorem entry_eq (s : MachineState) (p : s.pc = 0x1bc8#64) (r : s.getReg .x2 = 0xffff00#64)
+    (data : DataAt s 0xffff00 kgStream 32) : kseed.toState s 0x1bc8#64 = s := by
   apply MachineState.ext' <;> try rfl
   · funext k; cases k <;> first | rfl | exact r.symm
   · exact records_eq s 0xffff00 kgStream data
@@ -67,10 +67,10 @@ private theorem memory : ktrace.res.st.mem = outputs 0xfffd00 kroWords := by shr
 private theorem rangeK : fixedRange 0xfffd00 0x1000000 (outputs 0xfffd00 kroWords) = true := by decide +kernel
 private theorem matchK : ∀ i < 96, readOut (outputs 0xfffd00 kroWords) (BitVec.ofNat 64 (0xfffd00 + 8*i)) = some (kroWords.getD i 0) := by decide +kernel
 
-theorem key_unpack (s : MachineState) (p : s.pc = 0x1be4#64) (r : s.getReg .x2 = 0xffff00#64)
+theorem key_unpack (s : MachineState) (p : s.pc = 0x1bc8#64) (r : s.getReg .x2 = 0xffff00#64)
     (data : DataAt s 0xffff00 kgStream 32) :
-    ∃ t, Steps keygenImage s 2036 2036 t ∧ t.pc = 0x1004#64 ∧ t.getReg .x2 = 0xfffd00#64 ∧
-      t.getReg .x15 = 0xfffd00#64 ∧ Frames s t 0xfffd00 0x1000000 ∧ DataAt t 0xfffd00 kroWords 96 := by
+    ∃ t, Steps keygenImage s 2036 2036 t ∧ t.pc = 0x2040#64 ∧ t.getReg .x2 = 0xfffd00#64 ∧
+      t.getReg .x21 = 0xfffd00#64 ∧ Frames s t 0xfffd00 0x1000000 ∧ DataAt t 0xfffd00 kroWords 96 := by
   have steps := walk_sound codeAt_KG_kg_rodec s _ _ _ _ ktrace
   have e : kseed.toState s (stepPC KG_PC_kg_rodec 0) = s := entry_eq s p r data
   rw [e] at steps
@@ -108,9 +108,9 @@ theorem keygen_init (sk : SecretKey) : let s := initialState submission69 .keyge
 
 shrincs_block kgStart0 := symRun {} (CODE_kg_start.take 1) 0x1000#64 4
 
-/-- Expand the keygen metadata and top search table in place, then enter the tree routine. -/
+/-- Expand the keygen metadata and top search table in place, then enter the tree code. -/
 theorem keygen_start (sk : SecretKey) : ∃ u, Steps keygenImage (initialState submission69 .keygen sk) 2037 2037 u ∧
-    u.pc = 0x1004#64 ∧ u.getReg .x2 = BitVec.ofNat 64 KG_SP69 ∧ u.getReg .x15 = BitVec.ofNat 64 KG_SP69 ∧ SkSeedInMem u (skSeedOf sk) ∧ MetaAt u (BitVec.ofNat 64 KG_SP69) 3 ∧
+    u.pc = 0x2040#64 ∧ u.getReg .x2 = BitVec.ofNat 64 KG_SP69 ∧ u.getReg .x21 = BitVec.ofNat 64 KG_SP69 ∧ SkSeedInMem u (skSeedOf sk) ∧ MetaAt u (BitVec.ofNat 64 KG_SP69) 3 ∧
       MsTabAt u (BitVec.ofNat 64 (KG_SP69 + 128)) 3 := by
   obtain ⟨h1, h2, h3, h4⟩ := keygen_init sk
   have hst := symRun_sound kgStart0 (CodeAt.sub codeAt_KG_kg_start 0 1 (by decide)) (initialState submission69 .keygen sk) h1 trivial

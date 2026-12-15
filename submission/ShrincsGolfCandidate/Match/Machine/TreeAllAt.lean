@@ -23,34 +23,16 @@ theorem treeAt_KG : TreeAt keygenImage entKG := ⟨codeAt_KG_run_chain, ⟨runFo
   (by
     have h := codeAt_KG_ht_leaf.piece 65 4 (by decide +kernel)
     exact h),
-  ⟨0x218000ef#32, _, codeAt_KG_ht_leaf.piece 69 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0x16c000ef#32, _, codeAt_KG_ht_leaf.piece 69 1 (by decide +kernel), rfl, by decide⟩,
   (by
     have h := codeAt_KG_ht_leaf.piece 70 11 (by decide +kernel)
     exact h),
-  ⟨0x1cc000ef#32, _, codeAt_KG_ht_leaf.piece 81 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0x120000ef#32, _, codeAt_KG_ht_leaf.piece 81 1 (by decide +kernel), rfl, by decide⟩,
   (by
     have h := codeAt_KG_ht_leaf.piece 82 15 (by decide +kernel)
     exact h),
   (by
     have h := codeAt_KG_ht_leaf.piece 97 12 (by decide +kernel)
-    exact h),
-  (by
-    have h := codeAt_KG_ht_tree.piece 0 32 (by decide +kernel)
-    exact h),
-  ⟨0xc21ff0ef#32, _, codeAt_KG_ht_tree.piece 32 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_KG_ht_tree.piece 33 17 (by decide +kernel)
-    exact h),
-  ⟨0xd85ff0ef#32, _, codeAt_KG_ht_tree.piece 50 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_KG_ht_tree.piece 51 1 (by decide +kernel)
-    exact h),
-  (by
-    have h := codeAt_KG_ht_tree.piece 67 6 (by decide +kernel)
-    exact h),
-  ⟨0xf49fe0ef#32, _, codeAt_KG_ht_tree.piece 73 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_KG_ht_tree.piece 74 13 (by decide +kernel)
     exact h)⟩
 
 def entSG : TreeEnt := ⟨SG_PC_run_chain, SG_PC_run_fold, SG_PC_fold_buf, SG_PC_hout_nodem, SG_PC_mulmod, SG_PC_leaf_pos, SG_PC_ht_leaf, SG_PC_ht_tree, SG_PC_ms_search⟩
@@ -69,30 +51,33 @@ theorem treeAt_SG : TreeLayout signImage entSG SG_PC_open_pad := ⟨codeAt_SG_ru
   (by
     have h := codeAt_SG_ht_leaf.piece 70 11 (by decide +kernel)
     exact h),
-  ⟨0x720010ef#32, _, codeAt_SG_ht_leaf.piece 81 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0x6fc010ef#32, _, codeAt_SG_ht_leaf.piece 81 1 (by decide +kernel), rfl, by decide⟩,
   (by
     have h := codeAt_SG_ht_leaf.piece 82 15 (by decide +kernel)
     exact h),
   (by
     have h := codeAt_SG_ht_leaf.piece 97 12 (by decide +kernel)
+    exact h)⟩
+
+/-- The routine `ht_tree` of the signer. -/
+instance treeCode_SG : TreeCode signImage entSG := ⟨
+  (by
+    have h := codeAt_SG_ht_tree.piece 0 30 (by decide +kernel)
+    exact h),
+  ⟨0xc25ff0ef#32, _, codeAt_SG_ht_tree.piece 30 1 (by decide +kernel), rfl, by decide⟩,
+  (by
+    have h := codeAt_SG_ht_tree.piece 31 10 (by decide +kernel)
+    exact h),
+  ⟨0xda9ff0ef#32, _, codeAt_SG_ht_tree.piece 41 1 (by decide +kernel), rfl, by decide⟩,
+  (by
+    have h := codeAt_SG_ht_tree.piece 42 1 (by decide +kernel)
     exact h),
   (by
-    have h := codeAt_SG_ht_tree.piece 0 32 (by decide +kernel)
+    have h := codeAt_SG_ht_tree.piece 58 6 (by decide +kernel)
     exact h),
-  ⟨0xc1dff0ef#32, _, codeAt_SG_ht_tree.piece 32 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0xf6dfe0ef#32, _, codeAt_SG_ht_tree.piece 64 1 (by decide +kernel), rfl, by decide⟩,
   (by
-    have h := codeAt_SG_ht_tree.piece 33 17 (by decide +kernel)
-    exact h),
-  ⟨0xd85ff0ef#32, _, codeAt_SG_ht_tree.piece 50 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_SG_ht_tree.piece 51 1 (by decide +kernel)
-    exact h),
-  (by
-    have h := codeAt_SG_ht_tree.piece 67 6 (by decide +kernel)
-    exact h),
-  ⟨0xf49fe0ef#32, _, codeAt_SG_ht_tree.piece 73 1 (by decide +kernel), rfl, by decide⟩,
-  (by
-    have h := codeAt_SG_ht_tree.piece 74 13 (by decide +kernel)
+    have h := codeAt_SG_ht_tree.piece 65 13 (by decide +kernel)
     exact h)⟩
 
 end ShrincsGolfCandidate.S2769.Machine

@@ -239,7 +239,7 @@ theorem salt0_run (img : MainCode) (s : MachineState) (hpc : s.pc = mP 69) {seed
     simp only [Nat.shiftRight_eq_div_pow, Nat.shiftLeft_eq]; simp only [SALT_BITS, SALT_SH] at *; omega
   have sj : Steps signImage (t70.res.toState z) 1 1 (t74.res.toState (t70.res.toState z)) :=
     symRun_sound t74 img.jump _ rfl trivial
-  have si : Steps signImage (t74.res.toState (t70.res.toState z)) 12 12
+  have si : Steps signImage (t74.res.toState (t70.res.toState z)) 11 11
       (t161.res.toState (t74.res.toState (t70.res.toState z))) :=
     symRun_sound t161 img.init _ rfl (by simp only [Result.obligs, t161.res, Oblig.all, Oblig.holds, Addr.eval, E.eval])
   let v := t161.res.toState (t74.res.toState (t70.res.toState z))
@@ -273,7 +273,7 @@ theorem salt0_run (img : MainCode) (s : MachineState) (hpc : s.pc = mP 69) {seed
   have hz' : ∀ a : Word, 0x60000 ≤ a.toNat → a.toNat < 0x70000 → t.getMem a = 0 := fun a h1 h2 => by rw [m2' a (by omega), vm a (by omega), hwo a (by omega), hz a h1 h2]
   refine ⟨_, _, t, ?_, (((s1.trans sj).trans si).trans sl).trans s2, ?_, ?_⟩
   · decide
-  · change ORACLE_QUERY_RISCV_CYCLES * (wirePrfMsg prf msg).blocks + (19 + 12) ≤ 161
+  · change ORACLE_QUERY_RISCV_CYCLES * (wirePrfMsg prf msg).blocks + (18 + 12) ≤ 161
     rw [blocks_wirePrfMsg]; decide
   · rw [Head, if_neg (by decide)]
     have hb : ∀ (base n : Nat), 0x60000 ≤ base → base + n / 8 + 8 ≤ 0x70000 →

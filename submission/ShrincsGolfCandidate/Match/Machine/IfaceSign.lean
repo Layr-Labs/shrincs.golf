@@ -245,22 +245,6 @@ def trCyc (l : Nat) : Nat := nGrps l * 1098550 + 1000
 def trBl (l : Nat) : Nat := nGrps l * (12 * (htL l * (htW l - 1) + 1) + 13) +
   if l = 3 then (htShape l).hard else (htShape l).lazyHard (fun _ => 1) (htHeight l)
 
-/-- The shared top-tree routine stages all folded ends and runs search once. -/
-def HtTreeSpec3 (image : Image) (pc : Word) : Prop :=
-  ∀ (s : MachineState) (seed : BitVec 128) (l tree : Nat) (heap m tab : Word), s.pc = pc → l = 3 → tree < 2 ^ 64 →
-    (heap = ADDR_L3_HEAP ∨ heap = ADDR_HT_HEAP) → MetaAt s m l → m.toNat % 8 = 0 → (s.getReg .x2).toNat ≤ m.toNat → m.toNat + 128 ≤ MEMORY_BYTES →
-    MsTabAt s tab l → tab.toNat % 8 = 0 → (s.getReg .x2).toNat ≤ tab.toNat → tab.toNat + 8 * msCount l ≤ MEMORY_BYTES → SkSeedInMem s seed →
-    StackMS s 272 →
-    s.getReg .x10 = BitVec.ofNat 64 l → s.getReg .x11 = BitVec.ofNat 64 tree → s.getReg .x12 = heap → s.getReg .x13 = (-1) →
-    s.getReg .x14 = (-1) → s.getReg .x15 = m → s.getReg .x16 = tab →
-    SimRun image s (htTreeS searchP seed l tree) (trCyc l + msCyc l + trBl l) (fun t r c =>
-      Ret s t callerClob [(0x1000, 0x1060), (0x1600, 0x1780), (0x3600, 0x38d0), (0x4000, 0x41a0), (0x5c00, 0x5f28),
-        (0x70000, 0x87400), (heap.toNat + 64, heap.toNat + 64 * tip0 l), (MS_STATE, MS_TAB_END), stk s 272] ∧
-      Cost c (trCyc l + msCyc l) (trBl l) ∧
-      match r.top with
-      | none => t.getReg .x10 = 0#64
-      | some p => t.getReg .x10 = 1#64 ∧ PairAt t heap (htShape l) p)
-
 /-- The active leaf is known when staging a retryable tree. Its word arrives later. -/
 def HtTreeUSpec : Prop :=
   ∀ (s : MachineState) (seed : BitVec 128) (l tree tr lf cr : Nat) (opn : Nat) (m mu tab : Word), s.pc = SG_PC_ht_tree → l < 3 → tree < 2 ^ 64 →
@@ -379,15 +363,15 @@ def SG_TRY : Nat :=
   130 * blocks + own + searches + SG_D + 40 * 17280 + 3072 * 100 + 300000
 
 theorem sg_prices : SG_OFFERS = 4842785 ∧ SG_D = 8329072 ∧ SG_ONCE = 171504031 ∧ SG_TRY = 1969765127 ∧
-    REJ_CAP + 1 = 26 ∧ M_FTS = 66000000 := by decide +kernel
+    REJ_CAP + 1 = 26 ∧ M_FTS = 37277696 := by decide +kernel
 
 theorem sg_sum : SG_ONCE + (REJ_CAP + 1) * SG_TRY + M_FTS * 260 < CYCLE_LIMIT := by decide +kernel
 
-/-- At the priced caps one more cycle per offer fits, two do not. -/
+/-- At the priced caps sixty more cycles per offer fit, sixty-one do not (salt-try limit 37,277,696). -/
 theorem sg_room :
     171504031 + (REJ_CAP + 1) * 1969765127 + M_FTS * 260 < CYCLE_LIMIT ∧
-    SG_ONCE + (REJ_CAP + 1) * SG_TRY + M_FTS * 260 + 174079403 = CYCLE_LIMIT ∧
-    SG_ONCE + (REJ_CAP + 1) * (SG_TRY + SG_OFFERS) + M_FTS * 260 < CYCLE_LIMIT ∧
-    CYCLE_LIMIT ≤ SG_ONCE + (REJ_CAP + 1) * (SG_TRY + 2 * SG_OFFERS) + M_FTS * 260 := by decide +kernel
+    SG_ONCE + (REJ_CAP + 1) * SG_TRY + M_FTS * 260 + 7641878443 = CYCLE_LIMIT ∧
+    SG_ONCE + (REJ_CAP + 1) * (SG_TRY + 60 * SG_OFFERS) + M_FTS * 260 < CYCLE_LIMIT ∧
+    CYCLE_LIMIT ≤ SG_ONCE + (REJ_CAP + 1) * (SG_TRY + 61 * SG_OFFERS) + M_FTS * 260 := by decide +kernel
 
 end ShrincsGolfCandidate.S2769.Machine

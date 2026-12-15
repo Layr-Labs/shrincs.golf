@@ -284,7 +284,7 @@ set_option maxRecDepth 8000
 abbrev bs (i n : Nat) : List (BitVec 32) := (CODE_ms_search.drop i).take n
 /-- Batch starts after word 101. Leave that earlier dispatch word arbitrary
 so all batch slices and call offsets reduce in both images. -/
-abbrev batchCode (patch : Bool) := (CODE_ms_searchF patch).set 101 (msPick patch 0x000fb823#32 0x2480306f#32)
+abbrev batchCode (patch : Bool) := (CODE_ms_searchF patch).set 101 (msPick patch 0x000fb823#32 0x2240306f#32)
 
 structure BatchAt (image : Image) (b : Word) (patch : Bool) : Prop extends SrShared image b where
   search : CodeAt image b (batchCode patch)

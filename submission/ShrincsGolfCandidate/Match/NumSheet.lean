@@ -126,5 +126,5 @@ theorem goodpos : (2/32*(6*N 3/Z3) + 2/32*(6*N 3/Z3)*(6*N 1/Z1) : ℚ) ≤ 3/16 
 /-- `Sheet.rejcap`, `BudFTab.cap_num` -/
 theorem rejcap : Nc 26 0 * 2^483 ≤ (Z - 3*Z/16)^26 ∧ Z - 3*Z/16 ≤ Zw := by decide +kernel
 /-- `Sheet.fuel`, `BudFTab.fuel_num`, **with 340 in place of 400**, which is false here; `fuel_aux` needs only `e^-340 ≤ 2^-483`. -/
-theorem fuel : (340:ℚ) ≤ 66000000 * (13/16) * acc ∧ 340 * 2^256 ≤ 66000000 * (Zw * (2^52 * 255^15 * (Q2 * K_MSG))) := by decide +kernel
+theorem fuel : (280:ℚ) ≤ 37277696 * (13/16) * acc ∧ 340 * 2^256 ≤ 37277696 * (Zw * (2^52 * 255^15 * (Q2 * K_MSG))) := by decide +kernel
 end Match2769

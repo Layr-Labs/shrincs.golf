@@ -34,7 +34,7 @@ theorem room0 : mF * (KH * NS 0) ≤ 24 * 2^144 ∧ B 0 + 12 ≤ 46 ∧ 2^144 �
 
 theorem keygen_ok : keygen + XK + 806 = BUDGET_KEYGEN := by decide +kernel
 theorem fuel_exp : 2^483 * 10^340 ≤ 27^340 := by decide +kernel
-theorem sg_sum : 171504031 + 26 * 1969765127 + 66000000 * 260 < CYCLE_LIMIT := by decide +kernel
+theorem sg_sum : 171504031 + 26 * 1969765127 + 37277696 * 260 < CYCLE_LIMIT := by decide +kernel
 
 /-- Use the very shapes passed to the signer, including the guard levels. -/
 def tr (i : Nat) : Shp :=

@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.Match.Machine.ImgKeygen
 /-!
 # Code of the tree routines at any base address
 
-`TreeAt image E`: `ht_leaf`, `ht_tree` and everything they call, with entry points `E`. The proofs use only this, so they serve keygen and sign. `mulmodC` and the
+`TreeAt image E`: `ht_leaf` and everything it calls, with entry points `E`. The proofs use only this, so they serve keygen and sign. `TreeCode image E` adds the signer's routine `ht_tree`. `mulmodC` and the
 `treeC` lists are the code of `ImgKeygen.lean` and `ImgSign.lean`; the calls (`CallAt`) are separate, because their offsets differ.
 -/
 
@@ -24,13 +24,12 @@ def mulmodC : List (BitVec 32) := [
 def leafC4 : List (BitVec 32) := (CODE_ht_leaf.drop 70).take 11
 /-- Stage the three absorbing ends at 0x70000 + 96 * lf for the nonce search. -/
 def leafC5 : List (BitVec 32) := (CODE_ht_leaf.drop 82).take 15
-def treeC0 : List (BitVec 32) := CODE_ht_tree.take 32
+def treeC0 : List (BitVec 32) := CODE_ht_tree.take 30
 def treeC1 : List (BitVec 32) := [
-  0x013b1e63#32, 0x000012b7#32, 0x36028293#32, 0x0002b503#32, 0x0082b583#32, 0x0102b603#32, 0x0300006f#32, 0x00000693#32, 0x014b1463#32, 0x070ab683#32,
-  0x00040513#32, 0x00048593#32, 0x000b0613#32, 0x018ab703#32, 0x020ab783#32, 0xfff78793#32, 0x000b8813#32]
-/-- Word 51 skips the entire table generator fragment at words 52 through 66. -/
-def treeC2 : List (BitVec 32) := (CODE_ht_tree.drop 51).take 5
-def treeC3 : List (BitVec 32) := (CODE_ht_tree.drop 57).take 16
+  0x00000693#32, 0x014b1463#32, 0x070ab683#32, 0x00040513#32, 0x00048593#32, 0x000b0613#32, 0x018ab703#32, 0x020ab783#32, 0xfff78793#32, 0x000b8813#32]
+/-- Word 42 skips the entire table generator fragment at words 43 through 57. -/
+def treeC2 : List (BitVec 32) := (CODE_ht_tree.drop 42).take 5
+def treeC3 : List (BitVec 32) := (CODE_ht_tree.drop 48).take 16
 def treeC4 : List (BitVec 32) := [
   0x00013083#32, 0x00813403#32, 0x01013483#32, 0x01813903#32, 0x02013983#32, 0x02813a03#32, 0x03013a83#32, 0x03813b03#32, 0x04013b83#32, 0x04813c03#32,
   0x05013c83#32, 0x07010113#32, 0x00008067#32]
@@ -63,7 +62,7 @@ structure FoldRuns (image : Image) (E : TreeEnt) : Prop where
 def LeafJmpAt (image : Image) (pc target : BitVec 64) : Prop :=
   ∃ w off, CodeAt image pc [w] ∧ decodeInstruction w = some (.base (.JAL .x0 off)) ∧ pc + RiscvZkvm.Rv64.signExtend21 off = target
 
-/-- Code of `ht_leaf` and `ht_tree` (`tree.s`) with everything they call but `ms_search`: segments `_s` and calls `_c`. -/
+/-- Code of `ht_leaf` (`tree.s`) with everything it calls: segments `_s` and calls `_c`. -/
 structure TreeLayout (image : Image) (E : TreeEnt) (fullChain : BitVec 64) : Prop where
   run_chain : CodeAt image E.run_chain CODE_run_chain
   fold : FoldRuns image E
@@ -79,14 +78,17 @@ structure TreeLayout (image : Image) (E : TreeEnt) (fullChain : BitVec 64) : Pro
   ht_leaf_c5 : CallAt image (E.ht_leaf + 0x144#64) E.fold_buf
   ht_leaf_s6 : CodeAt image (E.ht_leaf + 0x148#64) leafC5
   ht_leaf_s5 : CodeAt image (E.ht_leaf + 0x184#64) CODE_ht_leaf_s5
+
+/-- Code of the routine `ht_tree` at `E.ht_tree`. Only the signer has this routine: key generation runs its own copy of the leaf loop (`TreeK`). -/
+class TreeCode (image : Image) (E : TreeEnt) : Prop where
   ht_tree_s0 : CodeAt image (E.ht_tree + 0x0#64) treeC0
-  ht_tree_c0 : CallAt image (E.ht_tree + 0x80#64) (E.field + FIELD_coefs)
-  ht_tree_s1 : CodeAt image (E.ht_tree + 0x84#64) treeC1
-  ht_tree_c1 : CallAt image (E.ht_tree + 0xc8#64) E.ht_leaf
-  ht_tree_s2 : CodeAt image (E.ht_tree + 0xcc#64) (treeC2.take 1)
-  ht_tree_s3 : CodeAt image (E.ht_tree + 0x10c#64) (treeC3.drop 10)
-  ht_tree_c3 : CallAt image (E.ht_tree + 0x124#64) E.ms_search
-  ht_tree_s4 : CodeAt image (E.ht_tree + 0x128#64) treeC4
+  ht_tree_c0 : CallAt image (E.ht_tree + 0x78#64) (E.field + FIELD_coefs)
+  ht_tree_s1 : CodeAt image (E.ht_tree + 0x7c#64) treeC1
+  ht_tree_c1 : CallAt image (E.ht_tree + 0xa4#64) E.ht_leaf
+  ht_tree_s2 : CodeAt image (E.ht_tree + 0xa8#64) (treeC2.take 1)
+  ht_tree_s3 : CodeAt image (E.ht_tree + 0xe8#64) (treeC3.drop 10)
+  ht_tree_c3 : CallAt image (E.ht_tree + 0x100#64) E.ms_search
+  ht_tree_s4 : CodeAt image (E.ht_tree + 0x104#64) treeC4
 
 /-- The direct-call layout used by key generation. The signer instead dispatches at word 69. -/
 abbrev TreeAt (image : Image) (E : TreeEnt) : Prop := TreeLayout image E E.run_fold

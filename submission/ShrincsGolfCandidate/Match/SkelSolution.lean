@@ -1,11 +1,10 @@
 -- PiHiker, modified 2026-12-15. Update the image sizes in the certificate comment.
--- Modified 2026-12-15 for the follow-up entry: signer and keygen streams re-encoded; sizes updated.
 import ShrincsGolf
 import ShrincsGolfCandidate.Match.SearchP6
 import ShrincsGolfCandidate.Match.Machine.SignAll
 import ShrincsGolfCandidate.Match.J9Sec
 
-/-! The 2,755-byte certificate for the three installed images (2,996 + 11,028 + 5,038 = 19,062 B). -/
+/-! The 2,755-byte certificate for the three installed images (2,956 + 10,784 + 5,022 = 18,762 B). -/
 namespace ShrincsGolfCandidate.S2769.Draft
 
 open ShrincsGolf

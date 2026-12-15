@@ -1,3 +1,4 @@
+-- Modified 2026-12-15 (third follow-up entry): hybrid owner costs raised for the interpreted chain loop of the climb.
 import ShrincsGolfCandidate.Match.Machine.IfaceSign
 import ShrincsGolfCandidate.Match.Machine.SgCache
 import ShrincsGolfCandidate.Match.Machine.HybridSafe
@@ -93,14 +94,14 @@ def OwnerSpec (F : Nat) (B : Nat → Nat) : Prop :=
     parameterized by whether the owner is active (`act`). -/
 def ownCHyb (r : Nat) (act : Bool) : Nat :=
   if act then
-    if r = 0 then 32024 else if r = 1 then 31242 else if r < 14 then 15935 else 12278
+    if r = 0 then 48712 else if r = 1 then 52882 else if r < 14 then 26623 else 17230
   else
-    if r = 0 then 31854 else if r = 1 then 30902 else if r < 14 then 15680 else 12108
+    if r = 0 then 47448 else if r = 1 then 50354 else if r < 14 then 24727 else 15966
 
 theorem ownCHyb_bounds :
-    (∀ r < 15, ∀ act, ownCHyb r act + 18 * ownB r ≤ 36000) ∧
+    (∀ r < 15, ∀ act, ownCHyb r act + 18 * ownB r ≤ 56100) ∧
     (∀ r < 15, ownCHyb r false ≤ ownCHyb r true) ∧
-    64 * ownCHyb 0 true + 512 * ownCHyb 1 true + 12 * 512 * ownCHyb 2 true + 512 * ownCHyb 14 true ≤ 132_000_000 := by
+    64 * ownCHyb 0 true + 512 * ownCHyb 1 true + 12 * 512 * ownCHyb 2 true + 512 * ownCHyb 14 true ≤ 202_600_000 := by
   decide
 
 /-- Hybrid VM (`TopRun`) specification of `bgs_build_owner`: identical to `OwnerSpec`,

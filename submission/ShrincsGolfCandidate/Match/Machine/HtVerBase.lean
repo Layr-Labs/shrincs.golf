@@ -413,7 +413,7 @@ theorem ndA_iff (s : MachineState) (a : Nat) (nd : Node) : NodeAt s (BitVec.ofNa
 
 structure Env (s0 : MachineState) (gd : GoodDigest) (p : ParsedSig) (authTop : Nat) : Prop where
   enc : Encodable p
-  ro : RodataAt s0
+  ro : VfRodataAt s0
   sig : SigInMemV s0 p
   dig : DigMem s0 gd
   slots : SlotsInMem s0 gd.pos p

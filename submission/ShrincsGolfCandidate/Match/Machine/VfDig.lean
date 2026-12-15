@@ -331,14 +331,14 @@ theorem lbu_ro_psteps {image : Image} {P : Word → Prop} {p : Word} {code : Lis
     (idx : Nat) {w : BitVec 32} (hw : code[idx]? = some w)
     {rd rs : Reg} {off : BitVec 12} (hd : decodeInstruction w = some (.base (.LBU rd rs off))) (hrd : rd ≠ .x0)
     (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * idx)) (hP : P (p + BitVec.ofNat 64 (4 * idx)))
-    (hro : RodataAt s) {a : Nat} (ha : a < 1424) (hA : s.getReg rs + signExtend12 off = BitVec.ofNat 64 (RODATA_LO + a)) :
+    (hro : VfRodataAt s) {a : Nat} (ha : a < 1424) (hlo : 576 ≤ a) (hA : s.getReg rs + signExtend12 off = BitVec.ofNat 64 (RODATA_LO + a)) :
     ∃ t, PSteps image P s 1 1 t ∧ t.pc = p + BitVec.ofNat 64 (4 * (idx + 1)) ∧ RegsPreserved [rd] s t ∧ t.getReg rd = BitVec.ofNat 64 (rob a) ∧ ∀ m, t.getMem m = s.getMem m := by
   have hk : RODATA_LO = 0xfffa70 := rfl
   have hMB : MEMORY_BYTES = 2 ^ 24 := rfl
   have st := PSteps.of_lbu (P := P) (hpc ▸ hP) ((CodeAt.fetch_at hc idx w hw s hpc).trans hd)
     (accessValid_of_nat _ _ (by rw [hA, wof (by omega)]; omega) (by omega))
     (by rw [hA]; exact safeRange_hi_1 (by unfold VM_HI; omega) (by omega))
-  rw [hA, ro_byte hro ha] at st
+  rw [hA, ro_byte_vf hro ha hlo] at st
   refine ⟨_, st, ?_, fun r hr => ?_, ?_, fun m => ?_⟩
   · change s.pc + 4#64 = _
     rw [hpc, BitVec.add_assoc]; congr 1; exact bv_ofNat_add _ 4
@@ -395,7 +395,7 @@ theorem read_block_psteps {image : Image} {P : Word → Prop} {p : Word} {code s
 
 /-- The inner loop (words 9..14). -/
 theorem cw_in {image : Image} {P : Word → Prop} {p : Word} (hc : CodeAt image p CODE_unrank_cwI) (hP : ∀ i < 21, P (p + BitVec.ofNat 64 (4 * i))) (q e : Nat) (he : e < 256) :
-    ∀ f k d k' d' st, k < 256 → cwIn q e f k d = some (k', d', st) → ∀ s : MachineState, s.pc = p + BitVec.ofNat 64 (4 * 9) → RodataAt s →
+    ∀ f k d k' d' st, k < 256 → cwIn q e f k d = some (k', d', st) → ∀ s : MachineState, s.pc = p + BitVec.ofNat 64 (4 * 9) → VfRodataAt s →
       s.getReg .x30 = BitVec.ofNat 64 (RODATA_LO + (832 + 32 * q + (e - d))) → s.getReg .x29 = BitVec.ofNat 64 d →
       s.getReg .x11 = BitVec.ofNat 64 k →
       ∃ t, PSteps image P s st st t ∧ t.pc = p + BitVec.ofNat 64 (4 * 15) ∧ RegsPreserved [.x11, .x29, .x30, .x31] s t ∧
@@ -411,7 +411,7 @@ theorem cw_in {image : Image} {P : Word → Prop} {p : Word} (hc : CodeAt image 
     swap
     · rw [if_neg hg] at h; cases h
     rw [if_pos hg] at h
-    obtain ⟨t2, s2, p2, r2, e31, m2⟩ := lbu_ro_psteps hc 9 rfl (rd := .x31) (rs := .x30) (off := 0#12) rfl (by decide) s hpc (hP 9 (by decide)) hro hg.2 ((BitVec.add_zero _).trans h30)
+    obtain ⟨t2, s2, p2, r2, e31, m2⟩ := lbu_ro_psteps hc 9 rfl (rd := .x31) (rs := .x30) (off := 0#12) rfl (by decide) s hpc (hP 9 (by decide)) hro hg.2 (by omega) ((BitVec.add_zero _).trans h30)
     obtain ⟨t3, s3, v3, p3, r3, m3⟩ := plain_block_psteps hc 10 1 rfl (by decide) cwSymH cwIndH rfl rfl (hP_sub (k := 10) (m := 1) hP (by decide)) t2 p2
     replace r3 : RegsPreserved [] t2 t3 := r3 _ rfl
     have hC := rob_lt (832 + 32 * q + (e - d))
@@ -452,7 +452,7 @@ theorem cw_in {image : Image} {P : Word → Prop} {p : Word} (hc : CodeAt image 
         rw [show RODATA_LO + (832 + 32 * q + (e - d)) = RODATA_LO + (832 + 32 * q + (e - (d + 1))) + 1 by omega]
         exact bv_add_neg_one (by omega)
       have p4' : t4.pc = p + BitVec.ofNat 64 (4 * 9) := p4.trans (bv_reloc_off p _ _ _ (by simp [cwSymI.res, E.eval]))
-      obtain ⟨t5, s5, p5, r5, e11, e29', m5⟩ := ih _ _ _ _ _ (by omega) h t4 p4' (fun i hi => (m4 _).trans ((mm _).trans (hro i hi))) f30 f29 f11
+      obtain ⟨t5, s5, p5, r5, e11, e29', m5⟩ := ih _ _ _ _ _ (by omega) h t4 p4' (fun i hi h65 h71 => (m4 _).trans ((mm _).trans (hro i hi h65 h71))) f30 f29 f11
       exact ⟨t5, (((s2.trans s3).trans s4).trans s5).of_eq (by simp only [cwSymH.res, cwSymI.res]; omega) (by simp only [cwSymH.res, cwSymI.res]; omega),
         p5, (r13.trans r4 (by decide) (by decide)).trans r5 (fun _ h => h) (fun _ h => h), e11, e29', fun m => (m5 m).trans ((m4 m).trans (mm m))⟩
 
@@ -469,7 +469,7 @@ def cwClob : List Reg := [.x11, .x18, .x19, .x26, .x27, .x28, .x29, .x30, .x31]
 /-- One turn of the outer loop. -/
 theorem cw_turn {image : Image} {P : Word → Prop} {p : Word} (hc : CodeAt image p CODE_unrank_cwI) (hP : ∀ i < 21, P (p + BitVec.ofNat 64 (4 * i))) (n q i e k k' d st f : Nat) (hn : n < 256) (hq : q < 256) (hi : i < 4) (hin_lt : i < n) (he : e < 256)
     (hk : k < 256) (hin : cwIn (q + i) e f k 0 = some (k', d, st)) (hd : d ≤ e) (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 7))
-    (hro : RodataAt s) (hS : CwSt s n q i e k) :
+    (hro : VfRodataAt s) (hS : CwSt s n q i e k) :
     ∃ t N, N ≤ st + 8 ∧ PSteps image P s N N t ∧ t.pc = p + BitVec.ofNat 64 (4 * if i + 1 < n then 7 else 21) ∧ RegsPreserved cwClob s t ∧ CwSt t n q (i + 1) (e - d) k' ∧
       t.getMem (BitVec.ofNat 64 (0x1240 + 8 * i)) = BitVec.ofNat 64 d ∧ ∀ m, m ≠ BitVec.ofNat 64 (0x1240 + 8 * i) → t.getMem m = s.getMem m := by
   have hK : RODATA_LO = 0xfffa70 := rfl
@@ -480,7 +480,7 @@ theorem cw_turn {image : Image} {P : Word → Prop} {p : Word} (hc : CodeAt imag
   have e30 : t1.getReg .x30 = BitVec.ofNat 64 (RODATA_LO + (832 + 32 * (q + i) + (e - 0))) := by
     rw [v1]; simp only [cwSymC.res, RegFile.get, E.eval, BinOp.eval, hS.x18, hS.x27, Nat.sub_zero]
     rw [bv_ofNat_add, Nat.add_assoc]
-  obtain ⟨t6, s6, p6, r6, f11, f29, m6⟩ := cw_in hc hP (q + i) e he f k 0 k' d st hk hin t1 p1 (fun j hj => (m1 _).trans (hro j hj)) e30 (v1 _) ((r1 _ (by decide)).trans hS.x11)
+  obtain ⟨t6, s6, p6, r6, f11, f29, m6⟩ := cw_in hc hP (q + i) e he f k 0 k' d st hk hin t1 p1 (fun j hj h65 h71 => (m1 _).trans (hro j hj h65 h71)) e30 (v1 _) ((r1 _ (by decide)).trans hS.x11)
   have r16 : RegsPreserved [.x11, .x29, .x30, .x31] s t6 := r1.trans r6 (by decide) (by decide)
   have hA : t6.getReg .x19 = BitVec.ofNat 64 (0x1240 + 8 * i) := (r16 _ (by decide)).trans hS.x19
   have s7 := symRun_psteps_reloc cwSymJ cwIndJ (CodeAt.sub hc 15 6 (by decide)) (hP_sub (k := 15) (m := 6) hP (by decide)) t6 p6 (by
@@ -515,7 +515,7 @@ theorem cw_turn {image : Image} {P : Word → Prop} {p : Word} (hc : CodeAt imag
 
 /-- The outer loop. -/
 theorem cw_out {image : Image} {P : Word → Prop} {p : Word} (hc : CodeAt image p CODE_unrank_cwI) (hP : ∀ i < 21, P (p + BitVec.ofNat 64 (4 * i))) (r n q : Nat) (hn : n < 256) (hq : q < 256) :
-    ∀ f i e k ds st, cwOut r n q f i e k = some (ds, st) → i < n → ∀ s : MachineState, s.pc = p + BitVec.ofNat 64 (4 * 7) → RodataAt s → CwSt s n q i e k →
+    ∀ f i e k ds st, cwOut r n q f i e k = some (ds, st) → i < n → ∀ s : MachineState, s.pc = p + BitVec.ofNat 64 (4 * 7) → VfRodataAt s → CwSt s n q i e k →
       ∃ t N, N ≤ st ∧ PSteps image P s N N t ∧ t.pc = p + BitVec.ofNat 64 (4 * 21) ∧ RegsPreserved cwClob s t ∧ n ≤ 4 ∧
         (∀ j, i ≤ j → j < n → t.getMem (BitVec.ofNat 64 (0x1240 + 8 * j)) = BitVec.ofNat 64 (ds.getD (j - i) 0)) ∧ MemEqOutside [(0x1240 + 8 * i, 0x1260)] s t := by
   have hK : RODATA_LO = 0xfffa70 := rfl
@@ -543,7 +543,7 @@ theorem cw_out {image : Image} {P : Word → Prop} {p : Word} (hc : CodeAt image
         obtain ⟨rfl, rfl⟩ := hx
         obtain ⟨t, N, hN, s1, p1, r1, S1, w1, m1⟩ := cw_turn hc hP n q i e k k' d st1 _ hn hq hg.1 hin hg.2.1 hg.2.2 h1 hd s hpc hro hS
         rw [if_pos hn1] at p1
-        have hro1 : RodataAt t := fun j hj => (m1 _ (adr_ne (by omega) (by omega) (by omega))).trans (hro j hj)
+        have hro1 : VfRodataAt t := fun j hj h65 h71 => (m1 _ (adr_ne (by omega) (by omega) (by omega))).trans (hro j hj h65 h71)
         obtain ⟨u, N2, hN2, s2, p2, r2, n4, w2, m2⟩ := ih (i + 1) _ _ _ _ h hn1 t p1 hro1 S1
         refine ⟨u, N + N2, by omega, s1.trans s2, p2, r1.trans r2 (fun _ h => h) (fun _ h => h), n4, fun j h1 h2 => ?_, fun m hm => ?_⟩
         · by_cases hj : j = i
@@ -587,7 +587,7 @@ theorem cwRun_spec (r k : Nat) (hr : r < 15) (hk : k < CodeW.plainN r) : rob (71
 
 theorem unrankCw_runI_psteps {image : Image} {P : Word → Prop} {p : Word} (hc : CodeAt image p CODE_unrank_cwI) (hP : ∀ i < 21, P (p + BitVec.ofNat 64 (4 * i))) (s : MachineState) (hpc : s.pc = p)
     (hgp : s.getReg .x3 = 0x1000#64) (htp : s.getReg .x4 = 0x1000000#64) (r k : Nat)
-    (hr : r < 15) (hk : k < CodeW.plainN r) (hro : RodataAt s)
+    (hr : r < 15) (hk : k < CodeW.plainN r) (hro : VfRodataAt s)
     (h21 : s.getReg .x21 = BitVec.ofNat 64 (CodeW.caps r).length) (h25 : s.getReg .x25 = BitVec.ofNat 64 (RO_RND + 8 * r))
     (ha1 : s.getReg .x11 = BitVec.ofNat 64 k) :
     ∃ t n cyc, n ≤ 299 ∧ cyc ≤ 299 ∧ PSteps image P s n cyc t ∧
@@ -607,10 +607,10 @@ theorem unrankCw_runI_psteps {image : Image} {P : Word → Prop} {p : Word} (hc 
     rw [v1]; simp only [cwSymA.res, RegFile.get, E.eval, h21, hn]
   have e25 : t1.getReg .x25 = BitVec.ofNat 64 (RODATA_LO + (712 + 8 * r)) := by
     rw [r1 .x25 (by decide), h25, hR, Nat.add_assoc]
-  obtain ⟨t2, s2, p2, r2, e27, m2⟩ := lbu_ro_psteps hc 3 rfl (rd := .x27) (rs := .x25) (off := 5#12) rfl (by decide) t1 p1 (hP 3 (by decide)) (fun i hi => (m1 _).trans (hro i hi)) (a := 712 + 8 * r + 5) (by omega)
+  obtain ⟨t2, s2, p2, r2, e27, m2⟩ := lbu_ro_psteps hc 3 rfl (rd := .x27) (rs := .x25) (off := 5#12) rfl (by decide) t1 p1 (hP 3 (by decide)) (fun i hi h65 h71 => (m1 _).trans (hro i hi h65 h71)) (a := 712 + 8 * r + 5) (by omega) (by omega)
     (by rw [e25]; exact bv_ofNat_add _ 5)
   have g2 : ∀ m, t2.getMem m = s.getMem m := fun m => (m2 m).trans (m1 m)
-  obtain ⟨t3, s3, p3, r3, e28, m3⟩ := lbu_ro_psteps hc 4 rfl (rd := .x28) (rs := .x25) (off := 6#12) rfl (by decide) t2 p2 (hP 4 (by decide)) (fun i hi => (g2 _).trans (hro i hi)) (a := 712 + 8 * r + 6) (by omega)
+  obtain ⟨t3, s3, p3, r3, e28, m3⟩ := lbu_ro_psteps hc 4 rfl (rd := .x28) (rs := .x25) (off := 6#12) rfl (by decide) t2 p2 (hP 4 (by decide)) (fun i hi h65 h71 => (g2 _).trans (hro i hi h65 h71)) (a := 712 + 8 * r + 6) (by omega) (by omega)
     (by rw [r2 _ (by decide), e25]; exact bv_ofNat_add _ 6)
   have g3 : ∀ m, t3.getMem m = s.getMem m := fun m => (m3 m).trans (g2 m)
   obtain ⟨t5, s5, v5, p5, r5, m5⟩ := plain_block_psteps hc 5 2 rfl (by decide) cwSymB cwIndB rfl rfl (hP_sub (k := 5) (m := 2) hP (by decide)) t3 p3
@@ -629,7 +629,7 @@ theorem unrankCw_runI_psteps {image : Image} {P : Word → Prop} {p : Word} (hc 
      by rw [r5 _ (by decide), r3 _ (by decide), e27], e18_5,
      (r5 _ (by decide)).trans ((r3 _ (by decide)).trans ((r2 _ (by decide)).trans e19))⟩
   have hpos : 0 < (CodeW.caps r).length := by unfold CodeW.caps; split_ifs <;> simp
-  obtain ⟨t6, N, hN, s6, p6, r6, hn4, w6, m6⟩ := cw_out hc hP r _ _ (rob_lt _) (rob_lt _) 4 0 _ k _ st hrun (by omega) t5 p5 (fun i hi => (m5 _).trans ((g3 _).trans (hro i hi))) hS
+  obtain ⟨t6, N, hN, s6, p6, r6, hn4, w6, m6⟩ := cw_out hc hP r _ _ (rob_lt _) (rob_lt _) 4 0 _ k _ st hrun (by omega) t5 p5 (fun i hi h65 h71 => (m5 _).trans ((g3 _).trans (hro i hi h65 h71))) hS
   have r07 : RegsPreserved cwClob s t6 := r04.trans r6 (fun _ h => h) (fun _ h => h)
   refine ⟨t6, _, _, ?_, ?_, (((s1.trans s2).trans s3).trans s5).trans s6, ⟨p6, r07, fun m hm => ?_⟩, fun d hd => ?_⟩
   · simp only [cwSymA.res, cwSymB.res]; omega
@@ -641,7 +641,7 @@ theorem unrankCw_runI_psteps {image : Image} {P : Word → Prop} {p : Word} (hc 
 
 theorem unrankCw_runI {image : Image} {p : Word} (hc : CodeAt image p CODE_unrank_cwI) (s : MachineState) (hpc : s.pc = p)
     (hgp : s.getReg .x3 = 0x1000#64) (htp : s.getReg .x4 = 0x1000000#64) (r k : Nat)
-    (hr : r < 15) (hk : k < CodeW.plainN r) (hro : RodataAt s)
+    (hr : r < 15) (hk : k < CodeW.plainN r) (hro : VfRodataAt s)
     (h21 : s.getReg .x21 = BitVec.ofNat 64 (CodeW.caps r).length) (h25 : s.getReg .x25 = BitVec.ofNat 64 (RO_RND + 8 * r))
     (ha1 : s.getReg .x11 = BitVec.ofNat 64 k) :
     ∃ t n cyc, n ≤ 299 ∧ cyc ≤ 299 ∧ Steps image s n cyc t ∧
@@ -1598,7 +1598,7 @@ theorem decodeHmsgFields_specI {image : Image} {b : Word} (hc : CodeAt image b C
 
 theorem unrankCw_specI {image : Image} {b : Word} (hc : CodeAt image b Dig.CODE_unrank_cwI) (s : MachineState) (hpc : s.pc = b)
     (hgp : s.getReg .x3 = 0x1000#64) (htp : s.getReg .x4 = 0x1000000#64) (r k : Nat)
-    (hr : r < 15) (hk : k < CodeW.plainN r) (hro : RodataAt s)
+    (hr : r < 15) (hk : k < CodeW.plainN r) (hro : VfRodataAt s)
     (h21 : s.getReg .x21 = BitVec.ofNat 64 (CodeW.caps r).length) (h25 : s.getReg .x25 = BitVec.ofNat 64 (RO_RND + 8 * r))
     (ha1 : s.getReg .x11 = BitVec.ofNat 64 k) :
     ∃ t n cyc, n ≤ 299 ∧ cyc ≤ 299 ∧ Steps image s n cyc t ∧

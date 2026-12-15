@@ -1,3 +1,5 @@
+-- PiHiker, modified 2026-12-15. Use the existing NodeL invariant to bound the high field before sorting.
+-- Based on @rayonx PR 942 and PiHiker PR 940, Layr-Labs/shrincs.golf (Apache-2.0).
 import ShrincsGolfCandidate.Match.Machine.SrLazyEnd
 import ShrincsGolfCandidate.Match.Machine.SrBatchX
 import ShrincsGolfCandidate.Match.Machine.SrRead
@@ -979,7 +981,13 @@ theorem tail_specI {I : SimImpl M} {sC : Nat → Nat} {δ : Nat} {dead : Prop}
   -- ms_twins
   obtain ⟨s1, r1, q1, ra1, g1, m1⟩ := callB (M := M) hc 271 495 0x380000ef#32 _ rfl rfl (by decide) s hpc
   have E1 : Env T s1 := Env.frameB hT hE (fun r hr => g1 r (by revert r; decide)) fun a _ _ _ => m1 _
-  have htw_run := walkTwinsI walk hso hT hM E1 hi ⟨(g1 _ (by decide)).trans hA.1, (g1 _ (by decide)).trans hA.2⟩ q1 ((g1 _ (by decide)).trans r25) hr h17
+  have htw_run := walkTwinsI walk hso hT hM E1 hi ⟨(g1 _ (by decide)).trans hA.1, (g1 _ (by decide)).trans hA.2⟩ q1 ((g1 _ (by decide)).trans r25) hr h17 (fun j hj => by
+      have hu := hN.us j hj
+      have hw := (s.getMem (BitVec.ofNat 64 (T.eb i + 24 * j + 16))).isLt
+      unfold fld lw at hu
+      unfold lw
+      rw [m1]
+      rcases hu with hz | ⟨ho, -⟩ <;> omega)
   have htw_bd : 14 + δ + sC es.length ≤ sC es.length + 17 := by omega
   have htw_amt : AmtI I image s1 (pure ()) (sC es.length + 17)
       (fun s2 _ _ m => m = 0 ∧

@@ -1,3 +1,4 @@
+-- Modified 2026-12-15 (second and third follow-up entries): salt-retry limit set to 50,331,648, then to 37,748,736.
 import ShrincsGolfCandidate.S2795.Wire
 import ShrincsGolfCandidate.S2795.FracCodec
 import ShrincsGolfCandidate.Match.CodeWBase
@@ -16,7 +17,7 @@ export ShrincsGolfCandidate.S2795 (R_BITS RVal Node REJ_CAP nodeLo0 nodeLo1 node
 -- The few-time code with weighted middle words: `Choice` has 255 ranks in rounds 2 to 13 (`CodeW.card_choice`).
 export ShrincsGolfCandidate.CodeW (ROUNDS roundL caps cap roundE roundN digitsOf nOwners child Choice owner Choice.leaf Choice.digits)
 
-abbrev M_FTS : Nat := 66000000
+abbrev M_FTS : Nat := 37748736
 abbrev S_BYTES : Nat := 2755
 
 /-! ### Trees and one-time codes, layer 0 at the bottom -/

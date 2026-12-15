@@ -1,3 +1,5 @@
+-- PiHiker, modified 2026-12-15. Propagate the two possible values of the duplicate field to a sort backend.
+-- Based on @rayonx PR 942 and PiHiker PR 940, Layr-Labs/shrincs.golf (Apache-2.0).
 import ShrincsGolfCandidate.Match.Machine.SrTwins
 import ShrincsGolfCandidate.Match.Machine.ImgSign
 import ShrincsGolfCandidate.Match.Machine.Hash
@@ -873,6 +875,7 @@ structure SortOps {M : MemPred} (I : SimImpl M) (image : Image) (b : Word) (sC :
     s.getReg .x11 = BitVec.ofNat 64 c →
     s.getReg .x13 = BitVec.ofNat 64 eb →
     s.getReg .x17 = 0#64 →
+    (∀ j < m, lw s eb j < 2 ^ 49) →
     I.Run image s (pure ()) (sC m) (fun t _ cst =>
       cst.cycles ≤ sC m ∧ cst.blocks = 0 ∧ cst.calls = 0 ∧
       t.getReg .x17 = (if ∃ j < m, Dup (keyAt s eb) m j then 1#64 else 0#64) ∧
@@ -886,7 +889,7 @@ theorem SortOps.ofCode {M : MemPred} (I : SimImpl M) {image : Image} {b : Word}
     (hc : CodeAt image (ad (ad b 495) 6) CODE_sort) : SortOps I image b sCStd where
   le _ := le_rfl
   mono h := sCStd_mono h
-  sort := fun s {a c eb m} g gM hpc r25 r10 r11 r13 r17 => by
+  sort := fun s {a c eb m} g gM hpc r25 r10 r11 r13 r17 _ => by
     obtain ⟨t, k, hk, hr, t17, tE, tret⟩ := sort_specM hc g gM hpc r25 r10 r11 r13 r17
     exact I.conseq (I.of_steps_val () hr) hk fun u _ c ⟨hu, _, hc_eq⟩ _ => by
       subst hu hc_eq
@@ -963,7 +966,8 @@ theorem walkTwinsI {M : MemPred} {I : SimImpl M} {sC : Nat → Nat}
     (hc : WalkCold image b T d dead) (hso : SortOps I image b sC)
     (h : TabOK T) (hM : TabM M T) {s : MachineState} {i m : Nat}
     (e : Env T s) (hi : T.Nd i) (hA : AtN T s i) (hpc : s.pc = ad b 495)
-    (r25 : s.getReg .x25 = BitVec.ofNat 64 m) (hm : m ≤ T.room i) (hm' : m ≤ 22528) :
+    (r25 : s.getReg .x25 = BitVec.ofNat 64 m) (hm : m ≤ T.room i) (hm' : m ≤ 22528)
+    (hmk : ∀ j < m, lw s (T.eb i) j < 2 ^ 49) :
     I.Run image s (pure ()) (14 + d + sC m) (fun t _ cst =>
       cst.cycles ≤ 14 + d + sC m ∧ cst.blocks = 0 ∧ cst.calls = 0 ∧
       t.getReg .x17 = (if ∃ j < m, Dup (keyAt s (T.eb i)) m j then 1#64 else 0#64) ∧
@@ -986,7 +990,10 @@ theorem walkTwinsI {M : MemPred} {I : SimImpl M} {sC : Nat → Nat}
   have hD : ∀ j < m, (Dup (keyAt s3 (T.eb i)) m j ↔ Dup (keyAt s (T.eb i)) m j) := fun j hj =>
     exists_congr fun y => and_congr_right fun hy => by rw [hK y hy, hK j hj]
   have gM : GeoM M MS_SA MS_SB (T.eb i) m := geoM_of_lo hM.lo (by omega) (by omega) (by omega)
-  have hsort := hso.sort s3 (sort_geo h hi hm hm').1 gM q3 x25 x10 x11 x13 x17
+  have hsort := hso.sort s3 (sort_geo h hi hm hm').1 gM q3 x25 x10 x11 x13 x17 (fun j hj => by
+    unfold lw
+    rw [hE _ (by omega) (by omega)]
+    exact hmk j hj)
   refine I.conseq (I.steps_then r3 hsort) (by omega) ?_
   rintro t _ c ⟨c', ⟨hc'c, hc'b, hc'cl, t17, tE, tp, tr, tm⟩, _, hc_eq⟩ _
   refine ⟨by subst hc_eq; simp only [ExecCost.add]; omega,

@@ -1,3 +1,5 @@
+-- PiHiker, modified 2026-12-15. Use the existing NodeL invariant to bound the high field before sorting.
+-- Based on @rayonx PR 942 and PiHiker PR 940, Layr-Labs/shrincs.golf (Apache-2.0).
 import ShrincsGolfCandidate.Match.Machine.SrGo
 import ShrincsGolfCandidate.Match.Machine.SrRead
 
@@ -822,7 +824,13 @@ theorem rowSI {I : SimImpl M} {δ : Nat} {dead : Prop} {sC : Nat → Nat}
     unfold EntAt Val lw at this ⊢
     simpa only [mm] using this
   have htw := walkTwinsI hc hso hT hM E2 nd ⟨(k2 _ (by decide)).trans hA.1, (k2 _ (by decide)).trans hA.2⟩ q2'
-    ((g2 _ (by decide)).trans e25) (by omega) (by omega)
+    ((g2 _ (by decide)).trans e25) (by omega) (by omega) (fun j hj => by
+      have hu := N.us j hj
+      have hw := (s.getMem (BitVec.ofNat 64 (T.eb i + 24 * j + 16))).isLt
+      unfold fld lw at hu
+      unfold lw
+      rw [mm]
+      rcases hu with hz | ⟨ho, -⟩ <;> omega)
   have hsC : sC es.length ≤ sC (cc T i) := hso.mono c2
   have hmid : I.Run image s2 (pure ()) ((14 + δ + sC es.length) + 1) fun u _ cst =>
       cst.cycles ≤ sC (cc T i) + 15 + δ ∧ cst.blocks = 0 ∧ cst.calls = 0 ∧

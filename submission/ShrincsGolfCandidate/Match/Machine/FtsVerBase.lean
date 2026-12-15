@@ -1,3 +1,4 @@
+-- PiHiker, modified 2026-12-15. Combine PR 953 table proof with PR 950 via PR 952.
 import ShrincsGolfCandidate.Match.Machine.VfDig
 import ShrincsGolfCandidate.Match.Machine.Slot
 import ShrincsGolfCandidate.Match.Machine.VfHash
@@ -71,7 +72,7 @@ structure Env (gd : GoodDigest) (p : ParsedSig) where
   s0 : MachineState
   hgp : s0.getReg .x3 = 0x1000#64
   htp : s0.getReg .x4 = 0x1000000#64
-  ro : RodataAt s0
+  ro : VfRodataAt s0
   sig : SigInMemV s0 p
   dg : DigMem s0 gd
   sl : SlotsInMem s0 gd.pos p
@@ -140,7 +141,7 @@ theorem rnd_off : ∀ r < 15, (extractByte (roWords.getD (89 + r) 0) 7).zeroExte
 
 theorem Fr.rndW {e : Env gd p} {s : MachineState} (h : Fr e s) {r : Nat} (hr : r < 15) :
     s.getMem (BitVec.ofNat 64 (RO_RND + 8 * r)) = roWords.getD (89 + r) 0 := by
-  rw [h.get _ (by unfold RO_RND; omega), ← e.ro (89 + r) (by omega)]
+  rw [h.get _ (by unfold RO_RND; omega), ← e.ro (89 + r) (by omega) (by omega) (by omega)]
   congr 2; unfold RO_RND RODATA_LO; omega
 
 theorem roundL_le (r : Nat) : 2 ≤ roundL r ∧ roundL r ≤ 4 := by unfold roundL; split_ifs <;> omega
@@ -245,21 +246,21 @@ theorem mergeCall (s : MachineState) (hpc : s.pc = VF_PC_hash_merge_m) (hgp : s.
 
 /-! ### `vf_lr_ord` and `vf_mv18` helpers -/
 
-private def lrOrd0 : List (BitVec 32) := CODE_vf_lr_ord.take 2
-private def lrOrd1 : List (BitVec 32) := (CODE_vf_lr_ord.drop 2).take 10
-private def lrOrd2 : List (BitVec 32) := (CODE_vf_lr_ord.drop 11).take 1
+private def lrOrd0 : List (BitVec 32) := CODE_vf_lr_ord.take 1
+private def lrOrd1 : List (BitVec 32) := (CODE_vf_lr_ord.drop 1).take 10
+private def lrOrd2 : List (BitVec 32) := (CODE_vf_lr_ord.drop 10).take 1
 
 shrincs_block lrOrd0Sym := symRun {} lrOrd0 VF_PC_vf_lr_ord 8
-shrincs_block lrOrd1Sym := symRun {} lrOrd1 (VF_PC_vf_lr_ord + 8#64) 16
-shrincs_block lrOrd2Sym := symRun {} lrOrd2 (VF_PC_vf_lr_ord + 44#64) 8
+shrincs_block lrOrd1Sym := symRun {} lrOrd1 (VF_PC_vf_lr_ord + 4#64) 16
+shrincs_block lrOrd2Sym := symRun {} lrOrd2 (VF_PC_vf_lr_ord + 40#64) 8
 shrincs_block mv18Sym   := symRun {} CODE_vf_mv18 VF_PC_vf_mv18 8
 
 theorem vf_lr_ord_spec (s : MachineState) (hpc : s.pc = VF_PC_vf_lr_ord) (idx : Nat) (hi : idx < 2 ^ 64) (a b : Node)
-    (h5 : s.getReg .x5 = BitVec.ofNat 64 idx) (ha : NodeRegs s .x12 .x13 .x14 a) (hb : NodeRegs s .x15 .x16 .x17 b) :
-    ∃ t n, n ≤ 12 ∧ Steps verifyImage s n n t ∧ t.pc = s.getReg .x29 &&& ~~~1#64 ∧
+    (h5 : s.getReg .x5 = BitVec.ofNat 64 (idx % 2)) (ha : NodeRegs s .x12 .x13 .x14 a) (hb : NodeRegs s .x15 .x16 .x17 b) :
+    ∃ t n, n ≤ 11 ∧ Steps verifyImage s n n t ∧ t.pc = s.getReg .x29 &&& ~~~1#64 ∧
       NodeRegs t .x12 .x13 .x14 (order idx a b).1 ∧ NodeRegs t .x15 .x16 .x17 (order idx a b).2 ∧
       RegsPreserved [.x5, .x12, .x13, .x14, .x15, .x16, .x17] s t ∧ ∀ x, t.getMem x = s.getMem x := by
-  have h1 := symRun_sound lrOrd0Sym (by simpa [lrOrd0] using CodeAt.sub codeAt_VF_vf_lr_ord 0 2 (by decide)) s hpc
+  have h1 := symRun_sound lrOrd0Sym (by simpa [lrOrd0] using CodeAt.sub codeAt_VF_vf_lr_ord 0 1 (by decide)) s hpc
     (by simp [Result.obligs, lrOrd0Sym.res, Oblig.all])
   set u := lrOrd0Sym.res.toState s with hu
   have hr1 : RegsPreserved [.x5, .x12, .x13, .x14, .x15, .x16, .x17] s u := SymState.regsPreserved (by decide) s _
@@ -272,21 +273,21 @@ theorem vf_lr_ord_spec (s : MachineState) (hpc : s.pc = VF_PC_vf_lr_ord) (idx : 
   have hu16 : u.getReg .x16 = nodeLo1 b := hb.2.1
   have hu17 : u.getReg .x17 = BitVec.ofNat 64 (nodeHiBit b) := hb.2.2
   rcases Nat.mod_two_eq_zero_or_one idx with h0 | h1p
-  · have hupc : u.pc = VF_PC_vf_lr_ord + 44#64 := by
-      simp only [hu, Result.toState_pc, lrOrd0Sym.res, E.eval, BinOp.eval, CmpOp.eval, h5, and1 idx hi, h0]; rfl
-    have h2 := symRun_sound lrOrd2Sym (by simpa [lrOrd2] using CodeAt.sub codeAt_VF_vf_lr_ord 11 1 (by decide)) u hupc
+  · have hupc : u.pc = VF_PC_vf_lr_ord + 40#64 := by
+      simp only [hu, Result.toState_pc, lrOrd0Sym.res, E.eval, BinOp.eval, CmpOp.eval, h5, h0]; rfl
+    have h2 := symRun_sound lrOrd2Sym (by simpa [lrOrd2] using CodeAt.sub codeAt_VF_vf_lr_ord 10 1 (by decide)) u hupc
       (by simp [Result.obligs, lrOrd2Sym.res, Oblig.all])
-    refine ⟨lrOrd2Sym.res.toState u, 3, by decide, h1.trans h2, ?_, ?_, ?_,
+    refine ⟨lrOrd2Sym.res.toState u, 2, by decide, h1.trans h2, ?_, ?_, ?_,
       hr1.trans (SymState.regsPreserved (by decide) u _) (fun _ h => h) (fun _ h => h),
       fun x => (SymState.memEq_of_nil rfl u _ x).trans (hm1 x)⟩
     · simp only [Result.toState_pc, lrOrd2Sym.res, E.eval, BinOp.eval, h29]; rfl
     · simp only [order, if_pos h0]; exact ⟨hu12, hu13, hu14⟩
     · simp only [order, if_pos h0]; exact ⟨hu15, hu16, hu17⟩
-  · have hupc : u.pc = VF_PC_vf_lr_ord + 8#64 := by
-      simp only [hu, Result.toState_pc, lrOrd0Sym.res, E.eval, BinOp.eval, CmpOp.eval, h5, and1 idx hi, h1p]; rfl
-    have h2 := symRun_sound lrOrd1Sym (by simpa [lrOrd1] using CodeAt.sub codeAt_VF_vf_lr_ord 2 10 (by decide)) u hupc
+  · have hupc : u.pc = VF_PC_vf_lr_ord + 4#64 := by
+      simp only [hu, Result.toState_pc, lrOrd0Sym.res, E.eval, BinOp.eval, CmpOp.eval, h5, h1p]; rfl
+    have h2 := symRun_sound lrOrd1Sym (by simpa [lrOrd1] using CodeAt.sub codeAt_VF_vf_lr_ord 1 10 (by decide)) u hupc
       (by simp [Result.obligs, lrOrd1Sym.res, Oblig.all])
-    refine ⟨lrOrd1Sym.res.toState u, 12, le_rfl, h1.trans h2, ?_, ?_, ?_,
+    refine ⟨lrOrd1Sym.res.toState u, 11, le_rfl, h1.trans h2, ?_, ?_, ?_,
       hr1.trans (SymState.regsPreserved (by decide) u _) (fun _ h => h) (fun _ h => h),
       fun x => (SymState.memEq_of_nil rfl u _ x).trans (hm1 x)⟩
     · simp only [Result.toState_pc, lrOrd1Sym.res, E.eval, BinOp.eval, h29]; rfl
@@ -397,7 +398,8 @@ theorem vf_sib_ord_body_spec (s : MachineState) (hpc : s.pc = VF_PC_vf_sib_ord +
   set u := sibOrdSym.res.toState s with hu
   have ru : RegsPreserved [.x5, .x7, .x15, .x16, .x17] s u := SymState.regsPreserved (by decide) s _
   have mu : ∀ x, u.getMem x = s.getMem x := SymState.memEq_of_nil rfl s _
-  have u5 : u.getReg .x5 = BitVec.ofNat 64 idx := h25
+  have u5 : u.getReg .x5 = BitVec.ofNat 64 (idx % 2) := by
+    rw [← and1 idx hi, ← h25]; rfl
   have ua : NodeRegs u .x12 .x13 .x14 a := ⟨(ru .x12 (by decide)).trans ha.1, (ru .x13 (by decide)).trans ha.2.1, (ru .x14 (by decide)).trans ha.2.2⟩
   have ub : NodeRegs u .x15 .x16 .x17 b := by
     refine ⟨?_, ?_, ?_⟩
@@ -449,7 +451,8 @@ theorem vf_sib_ord_done_spec (s : MachineState) (hpc : s.pc = VF_PC_vf_sib_ord +
   set u := sibDoneSym.res.toState s with hu
   have ru : RegsPreserved [.x5, .x17] s u := SymState.regsPreserved (by decide) s _
   have mu : ∀ x, u.getMem x = s.getMem x := SymState.memEq_of_nil rfl s _
-  have u5 : u.getReg .x5 = BitVec.ofNat 64 idx := h25
+  have u5 : u.getReg .x5 = BitVec.ofNat 64 (idx % 2) := by
+    rw [← and1 idx hi, ← h25]; rfl
   have ua : NodeRegs u .x12 .x13 .x14 a := ⟨(ru .x12 (by decide)).trans ha.1, (ru .x13 (by decide)).trans ha.2.1, (ru .x14 (by decide)).trans ha.2.2⟩
   have ub : NodeRegs u .x15 .x16 .x17 b := ⟨(ru .x15 (by decide)).trans hb0, (ru .x16 (by decide)).trans hb1,
     by change 0#64 = BitVec.ofNat 64 (nodeHiBit b); rw [hb2]⟩

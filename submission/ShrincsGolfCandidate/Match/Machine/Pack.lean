@@ -1,3 +1,7 @@
+-- PiHiker, modified 2026-12-15. Prove the same stack accesses in the order of the new restore code.
+-- Based on @abhay, Layr-Labs/shrincs.golf PR 925,
+-- 649d9f9df4ce746c269b46f653a196a5ae3f8326 (Apache-2.0).
+-- Modified 2026-12-15 (second follow-up entry): the four filler words before the return now write t0 (frame lemma adjusted).
 import ShrincsGolfCandidate.Match.Machine.PackBody
 
 /-! # `pack_sig`: bit string, remainders, salt, limbs to bytes, prologue and return (`CODE_pack_sig[137..244]`) -/
@@ -721,7 +725,7 @@ theorem ps_limbs (p : ParsedSig) (ls : List Nat) (hv : FracCodec.ofLimbs ls = Fr
   exact ⟨_, _, by dsimp only [eISym.res, eLSym.res]; omega, (r1.trans r2).trans r3,
     by rw [SymState.toState_pc]; dsimp only [eLSym.res, E.eval]; exact bv_reloc_off _ _ _ _ rfl,
     h.out.memEq (SymState.memEq_of_nil rfl v _),
-    ((Fr.mk' ur (by decide) um).trans vF).trans (Fr.mk' (regsPreserved_of_sym (clob := []) rfl v _)
+    ((Fr.mk' ur (by decide) um).trans vF).trans (Fr.mk' (regsPreserved_of_sym (clob := [.x5]) rfl v _)
       (by decide) (SymState.memEq_of_nil rfl v _))⟩
 
 /-! ### Prologue and return -/
@@ -864,8 +868,8 @@ theorem ps_restore (s0 s : MachineState) (hpc : s.pc = SG_PC_pack_sig + BitVec.o
   have r2 := symRun_cold_reloc eRSym eRi (CodeAt.sub codeAt_SG_restore 4 10 (by decide)) u up
     (by dsimp only [Result.obligsSafe, Oblig.allSafe, eRSym.res, Oblig.holdsSafe, Addr.eval, E.eval]
         rw [b0, b8, b16, b24, b32, b40, b48, b56, b64]
-        exact ⟨hA 0 (by decide) rfl, hA 8 (by decide) rfl, hA 16 (by decide) rfl, hA 24 (by decide) rfl, hA 32 (by decide) rfl, hA 40 (by decide) rfl,
-          hA 48 (by decide) rfl, hA 56 (by decide) rfl, hA 64 (by decide) rfl⟩)
+        exact ⟨hA 64 (by decide) rfl, hA 56 (by decide) rfl, hA 48 (by decide) rfl, hA 40 (by decide) rfl, hA 32 (by decide) rfl, hA 24 (by decide) rfl,
+          hA 16 (by decide) rfl, hA 8 (by decide) rfl, hA 0 (by decide) rfl⟩)
   set v := eRSym.res.st.toState u _ with hv
   have vr : RegsPreserved [.x1, .x2, .x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23] u v := regsPreserved_of_sym rfl u _
   have vm : ∀ a, v.getMem a = u.getMem a := SymState.memEq_of_nil rfl u _

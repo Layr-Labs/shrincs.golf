@@ -17,9 +17,9 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 19190 := by
-  have hk : (submission.image .keygen).byteSize = 3092 := KgVm.emu_keygen_byteSize
-  have hs : (submission.image .sign).byteSize = 11060 := SgVm.emu_sign_byteSize
+    (submission.image .verify).byteSize = 18798 := by
+  have hk : (submission.image .keygen).byteSize = 2972 := KgVm.emu_keygen_byteSize
+  have hs : (submission.image .sign).byteSize = 10788 := SgVm.emu_sign_byteSize
   have hv : (submission.image .verify).byteSize = 5038 := verify_byteSize
   rw [hk, hs, hv]
 

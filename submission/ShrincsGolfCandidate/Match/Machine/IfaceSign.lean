@@ -1,3 +1,4 @@
+-- Modified 2026-12-15 (second and third follow-up entries): salt-retry limit set to 50,331,648, then to 37,748,736; cycle-room statement restated for it.
 import ShrincsGolfCandidate.Match.Machine.ImgSign
 import ShrincsGolfCandidate.Match.Machine.TreeLeafLay
 import ShrincsGolfCandidate.Match.Machine.Rod
@@ -379,15 +380,15 @@ def SG_TRY : Nat :=
   130 * blocks + own + searches + SG_D + 40 * 17280 + 3072 * 100 + 300000
 
 theorem sg_prices : SG_OFFERS = 4842785 ∧ SG_D = 8329072 ∧ SG_ONCE = 171504031 ∧ SG_TRY = 1969765127 ∧
-    REJ_CAP + 1 = 26 ∧ M_FTS = 66000000 := by decide +kernel
+    REJ_CAP + 1 = 26 ∧ M_FTS = 37748736 := by decide +kernel
 
 theorem sg_sum : SG_ONCE + (REJ_CAP + 1) * SG_TRY + M_FTS * 260 < CYCLE_LIMIT := by decide +kernel
 
-/-- At the priced caps one more cycle per offer fits, two do not. -/
+/-- At the priced caps fifty-nine more cycles per offer fit, sixty do not (salt-try limit 37,748,736). -/
 theorem sg_room :
     171504031 + (REJ_CAP + 1) * 1969765127 + M_FTS * 260 < CYCLE_LIMIT ∧
-    SG_ONCE + (REJ_CAP + 1) * SG_TRY + M_FTS * 260 + 174079403 = CYCLE_LIMIT ∧
-    SG_ONCE + (REJ_CAP + 1) * (SG_TRY + SG_OFFERS) + M_FTS * 260 < CYCLE_LIMIT ∧
-    CYCLE_LIMIT ≤ SG_ONCE + (REJ_CAP + 1) * (SG_TRY + 2 * SG_OFFERS) + M_FTS * 260 := by decide +kernel
+    SG_ONCE + (REJ_CAP + 1) * SG_TRY + M_FTS * 260 + 7519408043 = CYCLE_LIMIT ∧
+    SG_ONCE + (REJ_CAP + 1) * (SG_TRY + 59 * SG_OFFERS) + M_FTS * 260 < CYCLE_LIMIT ∧
+    CYCLE_LIMIT ≤ SG_ONCE + (REJ_CAP + 1) * (SG_TRY + 60 * SG_OFFERS) + M_FTS * 260 := by decide +kernel
 
 end ShrincsGolfCandidate.S2769.Machine

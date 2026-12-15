@@ -1,3 +1,4 @@
+-- Modified 2026-12-15 (second and third follow-up entries): salt-retry limit set to 50,331,648, then to 37,748,736.
 import ShrincsGolfCandidate.Match.BudCount
 import ShrincsGolfCandidate.Match.SignerRand
 
@@ -130,7 +131,7 @@ theorem hard_vals :
     (ftsShape 6).lazyHard ftsWeight 8 = 72908 := by decide +kernel
 
 theorem offer_counts : mTop 2 + mTop 1 + mTop 0 + mTop 4 = 4842785 ∧
-    REJ_CAP + 1 = 26 ∧ M_FTS = 66000000 := by decide
+    REJ_CAP + 1 = 26 ∧ M_FTS = 37748736 := by decide
 
 open ShrincsGolfCandidate.Match (disc)
 open ShrincsGolfCandidate.S2795.Red (asked)

@@ -1,3 +1,4 @@
+-- Modified 2026-12-15 (third follow-up entry): climb cost restated for the interpreted chain loop (695 + 22 per chain step, 590 more for the opened chain); owner step bound 56,100.
 import ShrincsGolfCandidate.Match.Machine.FtsOwner1
 
 /-! # `bgs_build_owner`, second part: round 14, the climb, entry and return, `buildOwner_spec` (`FtsOwner2.lean`)
@@ -1300,7 +1301,7 @@ theorem qA_run_cold {n : Nat} (hpc : s.pc = pcO 255) (h23 : s.getReg .x23 = BitV
 /-- Hybrid non-oracle cycle and step cost of `d` climb levels. -/
 def climbKHyb (r : Nat) (act : Bool) : Nat → Nat
   | 0 => 0
-  | d + 1 => (if act then 189 else 147) + (48 + (if act then 43 else 0) + 2 ^ (d + 1) * (43 + 22 * cap r d)) + midKHyb r d +
+  | d + 1 => (if act then 189 else 147) + (21 + (if act then 590 else 0) + 2 ^ (d + 1) * (695 + 22 * cap r d)) + midKHyb r d +
       if d = skipD r then 0 else 2 ^ d * 947 + 42 + climbKHyb r act d
 
 theorem climb_step_hyb {o : Own} (ok : o.OkSafe) (d : Nat)
@@ -1761,7 +1762,7 @@ theorem owner_run_hyb {o : Own} {mg : List (List Node)} (row : RowAt s o.r mg) (
   · have := hslot (skipD o.r + i) (by omega)
     exact keep _ _ (by omega) (h4.eds ha i hi)
 
-theorem bgsOwner_hyb : OwnerSpecHyb 36000 ownCHyb ownB := by
+theorem bgsOwner_hyb : OwnerSpecHyb 56100 ownCHyb ownB := by
   intro s hpc seed gd r ow src dst tops mg act hr how hro hgd hseed hds hbuf htops hlen hmg hsp hhi ha0 ha1 ha2 ha3 ha4
   have hposl : gd.pos.nat < 2 ^ 40 := by
     have h0 : gd.pos.lf0.val < 512 := gd.pos.lf0.isLt; have h1 : gd.pos.lf1.val < 992 := gd.pos.lf1.isLt

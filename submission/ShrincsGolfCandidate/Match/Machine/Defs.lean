@@ -24,6 +24,8 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 
 /-- The data section. -/
 def RodataAt (s : MachineState) : Prop := ∀ i < 178, s.getMem (BitVec.ofNat 64 (RODATA_LO + 8 * i)) = roWords.getD i 0
+/-- The verifier data section (`roWords[65]` and `roWords[71]` are computed inline from `roWords[67]` and `roWords[68]`). -/
+def VfRodataAt (s : MachineState) : Prop := ∀ i < 178, i ≠ 65 → i ≠ 71 → s.getMem (BitVec.ofNat 64 (RODATA_LO + 8 * i)) = roWords.getD i 0
 /-- The metadata row of layer `l` at `m`. -/
 def MetaAt (s : MachineState) (m : Word) (l : Nat) : Prop := ∀ i < 16, s.getMem (m + BitVec.ofNat 64 (8 * i)) = roWords.getD (16 * l + i) 0
 

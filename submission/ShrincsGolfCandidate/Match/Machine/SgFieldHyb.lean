@@ -168,14 +168,14 @@ theorem polyAt_hyb_at {rb : Word} (hrb : validRegBase rb)
       obtain ⟨h_ret, st, hret_pc, hval, hpres, hmem_eq⟩ :=
         polyAt_emu h_nat hnpc x a cs hx hA.1 hA.2.1 hA.2.2.2 hpos hlen hcs.lt hN hlast
           ((hregs .x10 (by decide)).trans ha0) ((hregs .x11 (by decide)).trans ha1)
-      have hpc_ret : h_ret.pc = SG_PC_NAT_RET := hret_pc.trans (by rw [hx1]; decide)
+      have hpc_ret : h_ret.pc = SG_PC_NAT_RET := hret_pc
       have r8 : h_ret.getReg .x8 = 0xfce000#64 := (hpres .x8 (by decide)).trans hs0
       have r9 : h_ret.getReg .x9 = rb := (hpres .x9 (by decide)).trans hs1
       have r20 : h_ret.getReg .x20 = SG_PC_S4_BASE := (hpres .x20 (by decide)).trans hs4
       have hkp : ∀ r ∈ cbHostKeep, h_ret.getReg r = h_nat.getReg r := fun r hr =>
         hpres r (by revert hr; cases r <;> decide)
       have hvm : ∀ w : Word, ¬SafeWord w → h_ret.getMem w = h_nat.getMem w := fun w _ => hmem_eq w
-      refine ⟨h_ret, 8 + 56 * cs.length, 8 + 80 * cs.length, by omega, by omega, st, hpc_ret, r8, r9, r20, hkp, hvm, fun ke hke =>
+      refine ⟨h_ret, 7 + 56 * cs.length, 7 + 80 * cs.length, by omega, by omega, st, hpc_ret, r8, r9, r20, hkp, hvm, fun ke hke =>
         ⟨by simp only [POLY_AT_CYC_HYB]; omega, rfl, rfl,
           nodeRegs_nat (polyAt_lt x cs)
             ⟨(natPostGuest_getReg_clob (by decide)).trans hval.1,

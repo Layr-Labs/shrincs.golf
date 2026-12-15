@@ -998,21 +998,25 @@ section HybridNative
 open ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2769.Machine.SgVm
 open ShrincsGolfCandidate.S2769.Machine.HybridSafe
 
-/-! #### 1. `ms_kids_emu` (`NAT_PC_ms_kids`, 15w) -/
+/-! #### 1. `ms_kids_emu` (`NAT_PC_ms_kids`, 12w) -/
 
-private theorem nat_ms_kids_eq : NAT_CODE_ms_kids = CODE_ms_kids := by decide
+private def kdNatC : List (BitVec 32) := NAT_CODE_ms_kids.take 11
+shrincs_block kdNatS := symRun {} kdNatC 0x1000#64 20
 
-/-- Native `ms_kids` on `emuSignImage` at `NAT_PC_ms_kids` (`15` instructions, `18` cycles). -/
+private theorem mul24_eq (x : Nat) : BitVec.ofNat 64 x * 24#64 = BitVec.ofNat 64 (24 * x) := by
+  rw [show (24#64 : Word) = BitVec.ofNat 64 24 from rfl, ← BitVec.ofNat_mul, Nat.mul_comm]
+
+/-- Native `ms_kids` on `emuSignImage` at `NAT_PC_ms_kids` (`12` instructions, `21` cycles). -/
 theorem ms_kids_emu {T : Tab} (h : TabOK T) {s : MachineState} {i x y : Nat}
     (hpc : s.pc = NAT_PC_ms_kids) (e : Env T s) (h1 : 1 ≤ i) (h2 : i < T.tip0)
     (hA : AtN T s i) (r10 : s.getReg .x10 = BitVec.ofNat 64 x) (r11 : s.getReg .x11 = BitVec.ofNat 64 y) :
-    ∃ t, Steps emuSignImage s 15 18 t ∧
+    ∃ t, Steps emuSignImage s 12 21 t ∧
       t.getReg .x10 = BitVec.ofNat 64 (T.eb (2 * i) + 24 * x) ∧
       t.getReg .x11 = BitVec.ofNat 64 (T.eb (2 * i + 1) + 24 * y) ∧
       t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       RegsPreserved [.x6, .x10, .x11, .x28, .x29] s t ∧
       ∀ a, t.getMem a = s.getMem a := by
-  have hc : CodeAt emuSignImage NAT_PC_ms_kids CODE_ms_kids := nat_ms_kids_eq ▸ codeAt_NAT_ms_kids
+  have hc : CodeAt emuSignImage NAT_PC_ms_kids NAT_CODE_ms_kids := codeAt_NAT_ms_kids
   have hN := kidNd h1 h2 0 (by omega)
   have hN' := kidNd h1 h2 1 (by omega)
   have hM : MEMORY_BYTES = 2 ^ 24 := rfl
@@ -1026,11 +1030,11 @@ theorem ms_kids_emu {T : Tab} (h : TabOK T) {s : MachineState} {i x y : Nat}
     rowW h e hN (by omega)
   rw [row_kid h1 (by omega), show T.row i + 64 + 8 * 0 = T.row i + 64 by omega, ← ad8, ← hA.2] at v0 w0
   rw [row_kid h1 (by omega), show T.row i + 64 + 8 * 1 = T.row i + 72 by omega, ← ad8, ← hA.2] at v1 w1
-  have r := symRun_reloc kdS rfl (CodeAt.sub hc 0 14 (by decide)) s (hpc.trans (BitVec.add_zero _).symm)
-    (by simp only [Result.obligs, kdS.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, and_true]; exact ⟨v0, v1⟩)
-  have p : kdS.res.pc.eval s + (NAT_PC_ms_kids + BitVec.ofNat 64 (4 * 0) - 0x1000#64) =
-      NAT_PC_ms_kids + BitVec.ofNat 64 (4 * 14) := by
-    dsimp only [kdS.res, E.eval]; decide
+  have r := symRun_reloc kdNatS rfl (CodeAt.sub hc 0 11 (by decide)) s (hpc.trans (BitVec.add_zero _).symm)
+    (by simp only [Result.obligs, kdNatS.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, and_true]; exact ⟨v0, v1⟩)
+  have p : kdNatS.res.pc.eval s + (NAT_PC_ms_kids + BitVec.ofNat 64 (4 * 0) - 0x1000#64) =
+      NAT_PC_ms_kids + BitVec.ofNat 64 (4 * 11) := by
+    dsimp only [kdNatS.res, E.eval]; decide
   have el : (2 * i + 1).log2 = (2 * i + 0).log2 := by
     rw [log2_half (by omega), log2_half (by omega : 2 ≤ 2 * i + 0)]; congr 2; omega
   have b0 := (h.eb _ hN).1
@@ -1038,12 +1042,12 @@ theorem ms_kids_emu {T : Tab} (h : TabOK T) {s : MachineState} {i x y : Nat}
   rw [el] at b1
   have o1 : BitVec.ofNat 64 (2 * i + 1) = BitVec.ofNat 64 (2 * i) + 1#64 := (ad8 _ 1).symm
   rw [Nat.add_zero] at b0 w0 w1 b1
-  have hret := Steps.of_ret hc 14 rfl (kdS.res.st.toState s (kdS.res.pc.eval s + (NAT_PC_ms_kids + BitVec.ofNat 64 (4 * 0) - 0x1000#64))) p
+  have hret := Steps.of_ret hc 11 rfl (kdNatS.res.st.toState s (kdNatS.res.pc.eval s + (NAT_PC_ms_kids + BitVec.ofNat 64 (4 * 0) - 0x1000#64))) p
   refine ⟨_, r.trans hret, ?_, ?_, rfl, SymState.regsPreserved (clob := [.x6, .x10, .x11, .x28, .x29]) rfl s _, fun _ => rfl⟩
-  · change (s.getReg .x8 <<< 1 * s.getMem (s.getReg .x9 + 72#64) + s.getMem (s.getReg .x9 + 64#64)) + (s.getReg .x10 <<< 1 + s.getReg .x10) <<< 3 = _
-    rw [w0, w1, hA.1, r10, t24, shl1, BitVec.mul_comm, b0, ad8]
-  · change (s.getReg .x8 <<< 1 * s.getMem (s.getReg .x9 + 72#64) + s.getMem (s.getReg .x9 + 64#64)) + (s.getReg .x11 <<< 1 + s.getReg .x11) <<< 3 + s.getMem (s.getReg .x9 + 72#64) = _
-    rw [w0, w1, hA.1, r11, t24, shl1, ← ad8, ← b1, o1, BitVec.mul_add, BitVec.mul_one, BitVec.mul_comm]
+  · change (s.getReg .x8 <<< 1 * s.getMem (s.getReg .x9 + 72#64) + s.getMem (s.getReg .x9 + 64#64)) + s.getReg .x10 * 24#64 = _
+    rw [w0, w1, hA.1, r10, mul24_eq, shl1, BitVec.mul_comm, b0, ad8]
+  · change (s.getReg .x8 <<< 1 * s.getMem (s.getReg .x9 + 72#64) + s.getMem (s.getReg .x9 + 64#64)) + s.getReg .x11 * 24#64 + s.getMem (s.getReg .x9 + 72#64) = _
+    rw [w0, w1, hA.1, r11, mul24_eq, shl1, ← ad8, ← b1, o1, BitVec.mul_add, BitVec.mul_one, BitVec.mul_comm]
     ac_rfl
 
 /-! #### 2. Native `u1_offers` (`NAT_CODE_u1_offers`, 75w + `ms_u_fail` + `cb_exit_ms`) -/
@@ -1468,7 +1472,7 @@ private theorem nStart_run {T : Tab} {U : Up} (g : GU T U) (hF_hi : VM_HI + 48 �
     (hps : ∀ y ∈ ps, y < (if h.s % 2 = 1 then h.r else h.l).es.length) :
     GP U T.F (ptU h.s) (T.eb (2 + h.s % 2)) (if h.s % 2 = 1 then h.r else h.l).es.length ∧
     SimRun emuSignImage s (pure ()) 385 (fun t _ c =>
-      c.cycles ≤ 388 ∧ c.blocks = 0 ∧ c.calls = 0 ∧
+      c.cycles ≤ 391 ∧ c.blocks = 0 ∧ c.calls = 0 ∧
       t.pc = nu1P 28 ∧ U1HostInv t ∧
       LP U T.F (ptU h.s) (T.eb (2 + h.s % 2)) (if h.s % 2 = 1 then h.r else h.l).es.length
         (if h.s % 2 = 1 then h.r else h.l).at' ((if h.s % 2 = 1 then h.l else h.r).at' x) ps n j t ∧
@@ -1690,7 +1694,7 @@ private theorem nStart_run {T : Tab} {U : Up} (g : GU T U) (hF_hi : VM_HI + 48 �
     (HybRunAt.of_cold_steps (Or.inr rfl) hcs).conseq (by decide) fun _ _ _ ⟨heq, _, hcy, hb, hca⟩ _ =>
       ⟨heq ▸ hg1_pc', heq, by omega, hb, hca⟩
   have hcb := cb_ret_bridge po ht0 hInv_o.uops hInv_o.cb0 hInv_o.s4Base hhyb
-  have hpre_st : Steps emuSignImage s (ka + 1 + 15 + kf + 5 + 2 + 4) (ka + 1 + 18 + kf + 5 + 2 + 4) o :=
+  have hpre_st : Steps emuSignImage s (ka + 1 + 12 + kf + 5 + 2 + 4) (ka + 1 + 21 + kf + 5 + 2 + 4) o :=
     ((((((sa.trans sb').trans sd).trans sf).trans sF).trans sG).trans sH)
   refine (SimRun.steps_then hpre_st hcb).conseq (by omega) ?_
   rintro t _ c ⟨c', ⟨g', c_in, ⟨hg1_eq, hc_cy, hc_b, hc_ca⟩, hst', hcy', hb', hca',
@@ -1720,7 +1724,7 @@ private theorem nStart_run {T : Tab} {U : Up} (g : GU T U) (hF_hi : VM_HI + 48 �
     · exact (ht_keep .x19 (by decide)).trans hso
     · exact (ht_g0 .x20 (by decide) (by decide) (by decide)).trans hso
     · exact (ht_keep .x22 (by decide)).trans hso
-    · exact (ht_g0 .x24 (by decide) (by decide) (by decide)).trans hso
+    · exact (ht_keep .x24 (by decide)).trans hso
   have hoc_t : OC U p t :=
     ⟨(ht_out .x5 (by decide)).trans hg1_oc.t0, (ht_out .x10 (by decide)).trans hg1_oc.a0,
      (ht_out .x11 (by decide)).trans hg1_oc.a1, (ht_out .x12 (by decide)).trans hg1_oc.a2,
@@ -2235,7 +2239,7 @@ private theorem nLoop_run {U : Up} {F pt EB N : Nat} {P : Nat → Node} {v : Nod
               · exact (ht_keep .x19 (by decide)).trans hsw
               · exact (ht_g0 .x20 (by decide) (by decide) (by decide)).trans hsw
               · exact (ht_keep .x22 (by decide)).trans hsw
-              · exact (ht_g0 .x24 (by decide) (by decide) (by decide)).trans hsw
+              · exact (ht_keep .x24 (by decide)).trans hsw
               · exact (ht_keep .x25 (by decide)).trans hsw
               · exact (ht_keep .x27 (by decide)).trans hsw
             have hoc_ret : OC U pt t_ret :=
@@ -2296,12 +2300,12 @@ def U1NatPost (T : Tab) (U : Up) (β N n j : Nat) (tl tr : Tr) (h : HalfP)
       Env T t ∧ AtJ T t 1 0 ∧ HalfOK T β N tl tr 1 0 [] { h with q := [] } t ∧ UAt T U n' j' t ∧
       1 ≤ n' ∧ n' + c.calls = n ∧ c.calls = h.q.length ∧ j' ≤ j ∧
       c.steps ≤ 410 + 38 * c.calls + cWdHyb * (j - j') ∧
-      c.cycles ≤ 395 + 55 * c.calls + cWdHyb * (j - j') + ORACLE_QUERY_RISCV_CYCLES * c.calls
+      c.cycles ≤ 400 + 55 * c.calls + cWdHyb * (j - j') + ORACLE_QUERY_RISCV_CYCLES * c.calls
   | .inl none =>
       t.pc = SG_PC_NAT_RET ∧ t.getReg .x10 = 0#64 ∧
       t.getReg .x8 = 0xfce000#64 ∧ t.getReg .x9 = SG_VM_REGS ∧ t.getReg .x20 = SG_PC_S4_BASE ∧
       SafeMemOut (u1R T) s t ∧
-      c.cycles ≤ 395 + 55 * c.calls + cWdHyb * (j + 1) + (20 * K_fail + C_fail) + ORACLE_QUERY_RISCV_CYCLES * c.calls
+      c.cycles ≤ 400 + 55 * c.calls + cWdHyb * (j + 1) + (20 * K_fail + C_fail) + ORACLE_QUERY_RISCV_CYCLES * c.calls
   | .inl (some (p, a)) =>
       t.pc = SG_PC_NAT_RET ∧
       t.getReg .x8 = 0xfce000#64 ∧ t.getReg .x9 = SG_VM_REGS ∧ t.getReg .x20 = SG_PC_S4_BASE ∧

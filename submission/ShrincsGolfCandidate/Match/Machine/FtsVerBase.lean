@@ -71,7 +71,7 @@ structure Env (gd : GoodDigest) (p : ParsedSig) where
   s0 : MachineState
   hgp : s0.getReg .x3 = 0x1000#64
   htp : s0.getReg .x4 = 0x1000000#64
-  ro : RodataAt s0
+  ro : VfRodataAt s0
   sig : SigInMemV s0 p
   dg : DigMem s0 gd
   sl : SlotsInMem s0 gd.pos p
@@ -140,7 +140,7 @@ theorem rnd_off : ∀ r < 15, (extractByte (roWords.getD (89 + r) 0) 7).zeroExte
 
 theorem Fr.rndW {e : Env gd p} {s : MachineState} (h : Fr e s) {r : Nat} (hr : r < 15) :
     s.getMem (BitVec.ofNat 64 (RO_RND + 8 * r)) = roWords.getD (89 + r) 0 := by
-  rw [h.get _ (by unfold RO_RND; omega), ← e.ro (89 + r) (by omega)]
+  rw [h.get _ (by unfold RO_RND; omega), ← e.ro (89 + r) (by omega) (by omega) (by omega)]
   congr 2; unfold RO_RND RODATA_LO; omega
 
 theorem roundL_le (r : Nat) : 2 ≤ roundL r ∧ roundL r ≤ 4 := by unfold roundL; split_ifs <;> omega

@@ -292,7 +292,7 @@ theorem hyb_hout_nodem_at {rb : Word} (hrb : validRegBase rb) (g : MachineState)
       have hpc_ret : h_ret.pc = SG_PC_NAT_RET := hpc_r.trans (by rw [hx1]; decide)
       obtain ⟨r8, r9, r20⟩ := vm_regs_of_ret hreg_p (by decide) hs0 hs1 hs4
       have hkp := cbHostKeep_of_ret hreg_p (by decide)
-      refine ⟨h_ret, 13, 16, le_rfl, le_rfl, st.toSteps, hpc_ret, r8, r9, r20, hkp, fun a _ => hmem_p a, fun ke hke =>
+      refine ⟨h_ret, 11, 14, by decide, by decide, st.toSteps, hpc_ret, r8, r9, r20, hkp, fun a _ => hmem_p a, fun ke hke =>
         ⟨by simp; omega, rfl, rfl,
           (natPostGuest_getReg_clob (by decide)).trans r10,
           (natPostGuest_getReg_clob (by decide)).trans r11,
@@ -961,7 +961,7 @@ theorem top_cf_limbs (n X j : Nat) (hn : n ≤ 52) (hj : j < n) (g : MachineStat
           show h_ret.getMem a = if SafeWord a then h_ret.getMem a else g.getMem a
           rw [if_pos ha]
         cbZeroH := (hm_eq SG_CB_REGS (Or.inr (by simp only [SG_CB_REGS, BitVec.toNat_ofNat]; omega)) (Or.inr (by decide))).trans hm0.cbZeroH }
-      refine (SimRun.of_steps st).conseq le_rfl ?_
+      refine (SimRun.of_steps st).conseq (by omega) ?_
       rintro t _ c ⟨rfl, rfl, rfl⟩ _
       refine ⟨g', hm', fun ke hke => ⟨rfl, ?_, ?_, ⟨hm32, hm40, hm48⟩, ?_, by simp [ExecCost.add]; omega, rfl, rfl⟩⟩
       · intro r hr

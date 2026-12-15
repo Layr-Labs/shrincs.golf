@@ -1,6 +1,4 @@
 -- PiHiker, modified 2026-12-15. Update the signer size in the proof comment.
--- Modified 2026-12-15 for the follow-up entry: signer stream re-encoded (operand order of commutative
--- operations and decoding of formerly skipped slots chosen by the encoder); layout constants updated.
 import ShrincsGolfCandidate.Match.Machine.SgMsUHT
 import ShrincsGolfCandidate.Match.Machine.SgHybTop
 
@@ -362,7 +360,7 @@ theorem next_tip_fts_emu {T : Tab} {u pos i tr lf : Nat} {tops : List (Node × N
       · exact hkeep .x21 (by decide)
       · exact hkeep .x22 (by decide)
       · exact (hout .x23 (by decide)).trans ((prod.regs .x23 (by decide)).trans (rg0 .x23 (by decide)))
-      · exact (hout .x24 (by decide)).trans ((prod.regs .x24 (by decide)).trans (rg0 .x24 (by decide)))
+      · exact hkeep .x24 (by decide)
       · exact hkeep .x25 (by decide)
     have hEt : Env T t := safeMemOut_ftsWr_env hT hF_hi hF_tb hE1
       (fun q hq => hreg_u1t q (by revert hq; cases q <;> decide)) hsm_u1t
@@ -428,9 +426,9 @@ def ftsJoinSteps : Nat → Nat
   | _ => 18 + 34 + 45
 
 def ftsJoinCyc : Nat → Nat
-  | 1 => 18 + 34 + (5172 + 74)
-  | 2 => 18 + 34 + (666 + 74)
-  | _ => 18 + 34 + 48
+  | 1 => 18 + 36 + (5172 + 74)
+  | 2 => 18 + 36 + (666 + 74)
+  | _ => 18 + 36 + 45
 
 /-- Native+hybrid FTS join (`nat_pop_emu` + `nat_jpre_emu` + 3-way dispatch for `k = 1`, `k = 2`, `k ≥ 3`). -/
 theorem fts_join_emu {T : Tab} {u pos d i n hs' k x tr lf : Nat}
@@ -625,7 +623,7 @@ theorem fts_join_emu {T : Tab} {u pos d i n hs' k x tr lf : Nat}
       · exact hkeep .x21 (by decide)
       · exact hkeep .x22 (by decide)
       · exact (hout .x23 (by decide) (by decide)).trans ((prod.regs .x23 (by decide)).trans (rg0 .x23 (by decide)))
-      · exact (hout .x24 (by decide) (by decide)).trans ((prod.regs .x24 (by decide)).trans (rg0 .x24 (by decide)))
+      · exact hkeep .x24 (by decide)
       · exact hkeep .x25 (by decide)
     have hEt : Env T t := safeMemOut_ftsWr_env hT hF_hi hF_tb hE2 (fun q hq => hreg_2t q (by revert hq; cases q <;> decide)) hsm_2t
     have hSS_2t : SameSafe T (pairWrites i n 1) u2 t :=
@@ -721,7 +719,7 @@ theorem fts_join_emu {T : Tab} {u pos d i n hs' k x tr lf : Nat}
       · exact hkeep .x21 (by decide)
       · exact hkeep .x22 (by decide)
       · exact (hout .x23 (by decide) (by decide)).trans ((po.regs .x23 (by decide)).trans (rg0 .x23 (by decide)))
-      · exact (hout .x24 (by decide) (by decide)).trans ((po.regs .x24 (by decide)).trans (rg0 .x24 (by decide)))
+      · exact hkeep .x24 (by decide)
       · exact hkeep .x25 (by decide)
     have hEt : Env T t := safeMemOut_ftsWr_env hT hF_hi hF_tb hE2 (fun q hq => hreg_2t q (by revert hq; cases q <;> decide)) hsm_2t
     have hSS_2t : SameSafe T (pairWrites i n 2) u2 t :=
@@ -776,7 +774,7 @@ theorem fts_join_emu {T : Tab} {u pos d i n hs' k x tr lf : Nat}
     have hcomb' := hcomb
     have hjs : ftsJoinSteps k = 18 + 34 + 45 := by
       rcases (show ∃ m, k = m + 3 by exact ⟨k - 3, by omega⟩) with ⟨m, rfl⟩; rfl
-    have hjc : ftsJoinCyc k = 18 + 34 + 48 := by
+    have hjc : ftsJoinCyc k = 18 + 36 + 45 := by
       rcases (show ∃ m, k = m + 3 by exact ⟨k - 3, by omega⟩) with ⟨m, rfl⟩; rfl
     have hjw : ftsWeight k = 1 := by
       rcases (show ∃ m, k = m + 3 by exact ⟨k - 3, by omega⟩) with ⟨m, rfl⟩; rfl
@@ -1483,8 +1481,8 @@ def tryS_fts (T : Tab) (u : Nat) (tl tr : Tr) (l r : PSt) (f n j : Nat) : Nat :=
 
 def tryC_fts (T : Tab) (u : Nat) (tl tr : Tr) (l r : PSt) (f n j : Nat) : Nat :=
   (trCycFts (u + 1) tl + trCycFts (u + 1) tr - (stCycFts (u + 1) l + stCycFts (u + 1) r)) +
-  408 * f + 55 * n + cWdHyb * (j + 1) +
-  (8 + max (exOverhead tl) (exOverhead tr) + max (900 + ftsC_hit T) (395 + 20 * 17 + 17))
+  415 * f + 55 * n + cWdHyb * (j + 1) +
+  (8 + max (exOverhead tl) (exOverhead tr) + max (900 + ftsC_hit T) (400 + 20 * 17 + 17))
 
 def TryPostFts (T : Tab) (u cr : Nat) (tl tr : Tr) (l r : PSt) (C_own n : Nat) (s t : MachineState)
     (y : Option ((VT × VT) × BitVec 256)) (c : ExecCost) : Prop :=
@@ -1899,9 +1897,9 @@ def ftsCycBudget (u : Nat) : Nat :=
     let T := msT u 0 0 0 0#64 {}
     42 + 184344 +
     (trCycFts (u + 1) tl + trCycFts (u + 1) tr +
-     408 * (tl.cap + tr.cap + 1) + 55 * n + cWdHyb * (SKIP_K + 1) +
+     415 * (tl.cap + tr.cap + 1) + 55 * n + cWdHyb * (SKIP_K + 1) +
      8 + max (exOverhead tl) (exOverhead tr) +
-     max (900 + ftsC_hit T) (395 + 20 * 17 + 17))
+     max (900 + ftsC_hit T) (400 + 20 * 17 + 17))
   | .tip _ => 0
 
 private theorem fts_room_emu (u : Nat) (hu : 4 ≤ u) (hu' : u ≤ 6) :
@@ -2121,7 +2119,7 @@ open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud ShrincsGol
 open ShrincsGolfCandidate.S2795.Machine
 open ShrincsGolfCandidate.S2769.Machine.SgVm ShrincsGolfCandidate.S2769.Machine.Sr.UO
 
-/-- End-to-end certified hybrid Sign bytecode VM proof (`emuSignImage`, `11,028 B`,
+/-- End-to-end certified hybrid Sign bytecode VM proof (`emuSignImage`, `11,060 B`,
     `SIGN_HOST_CYC = 68,376,709,018 < 68,719,476,736 = CYCLE_LIMIT`). -/
 theorem emu_sign_all {img : Program → Image} (hs : img .sign = emuSignImage) :
     ProgOkP layout69 img .sign :=

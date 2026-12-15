@@ -402,8 +402,8 @@ theorem runX (u : MachineState) (hpc : u.pc = 0x3140#64) (q : Nat) (s : MachineS
     have v : ∀ j, j % 8 = 0 → j ≤ 72 → accessValid (u.getReg .x2 + BitVec.ofNat 64 j) 8 = true := fun j h8 hj => by
       rw [u2, bv_ofNat_add]; exact valid8 (by omega) (by omega)
     simp only [Result.obligs, bX.res, Oblig.all, Oblig.holds, Addr.eval, E.eval]
-    exact ⟨v 0 rfl (by decide), v 8 rfl (by decide), v 16 rfl (by decide), v 24 rfl (by decide), v 32 rfl (by decide), v 40 rfl (by decide), v 48 rfl (by decide),
-      v 56 rfl (by decide), v 64 rfl (by decide), v 72 rfl (by decide)⟩
+    exact ⟨v 64 rfl (by decide), v 56 rfl (by decide), v 48 rfl (by decide), v 40 rfl (by decide), v 32 rfl (by decide), v 24 rfl (by decide), v 16 rfl (by decide),
+      v 8 rfl (by decide), v 0 rfl (by decide), v 72 rfl (by decide)⟩
   have s2 := symRun_sound bX (CodeAt.sub codeAt_SG_restore 3 12 (by decide)) u hpc o2
   have r2 : RegsPreserved backR u (bX.res.toState u) := SymState.regsPreserved rfl u _
   have ld : ∀ j w, (q + j, w) ∈ saves q s → u.getMem (u.getReg .x2 + BitVec.ofNat 64 j) = w := fun j w h => by
@@ -751,8 +751,8 @@ theorem runX_cold (u : MachineState) (hpc : u.pc = 0x3140#64) (q : Nat) (s : Mac
     have v : ∀ j, j % 8 = 0 → j ≤ 72 → safeAccessValid (u.getReg .x2 + BitVec.ofNat 64 j) 8 = true := fun j h8 hj => by
       rw [u2, bv_ofNat_add]; exact FtsOwn.sav8Hi (by omega) (by unfold VM_HI at hqhi; omega) (by unfold MEMORY_BYTES at hqM; omega)
     simp only [Result.obligsSafe, bX.res, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval]
-    exact ⟨v 0 rfl (by decide), v 8 rfl (by decide), v 16 rfl (by decide), v 24 rfl (by decide), v 32 rfl (by decide), v 40 rfl (by decide), v 48 rfl (by decide),
-      v 56 rfl (by decide), v 64 rfl (by decide), v 72 rfl (by decide)⟩
+    exact ⟨v 64 rfl (by decide), v 56 rfl (by decide), v 48 rfl (by decide), v 40 rfl (by decide), v 32 rfl (by decide), v 24 rfl (by decide), v 16 rfl (by decide),
+      v 8 rfl (by decide), v 0 rfl (by decide), v 72 rfl (by decide)⟩
   have s2 := symRun_cold_sound bX (CodeAt.sub codeAt_SG_restore 3 12 (by decide)) u hpc o2
   have r2 : RegsPreserved backR u (bX.res.toState u) := SymState.regsPreserved rfl u _
   have ld : ∀ j w, (q + j, w) ∈ saves q s → u.getMem (u.getReg .x2 + BitVec.ofNat 64 j) = w := fun j w h => by

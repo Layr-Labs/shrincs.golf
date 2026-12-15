@@ -864,8 +864,8 @@ theorem ps_restore (s0 s : MachineState) (hpc : s.pc = SG_PC_pack_sig + BitVec.o
   have r2 := symRun_cold_reloc eRSym eRi (CodeAt.sub codeAt_SG_restore 4 10 (by decide)) u up
     (by dsimp only [Result.obligsSafe, Oblig.allSafe, eRSym.res, Oblig.holdsSafe, Addr.eval, E.eval]
         rw [b0, b8, b16, b24, b32, b40, b48, b56, b64]
-        exact ⟨hA 0 (by decide) rfl, hA 8 (by decide) rfl, hA 16 (by decide) rfl, hA 24 (by decide) rfl, hA 32 (by decide) rfl, hA 40 (by decide) rfl,
-          hA 48 (by decide) rfl, hA 56 (by decide) rfl, hA 64 (by decide) rfl⟩)
+        exact ⟨hA 64 (by decide) rfl, hA 56 (by decide) rfl, hA 48 (by decide) rfl, hA 40 (by decide) rfl, hA 32 (by decide) rfl, hA 24 (by decide) rfl,
+          hA 16 (by decide) rfl, hA 8 (by decide) rfl, hA 0 (by decide) rfl⟩)
   set v := eRSym.res.st.toState u _ with hv
   have vr : RegsPreserved [.x1, .x2, .x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23] u v := regsPreserved_of_sym rfl u _
   have vm : ∀ a, v.getMem a = u.getMem a := SymState.memEq_of_nil rfl u _

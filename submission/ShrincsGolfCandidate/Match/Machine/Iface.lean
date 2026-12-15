@@ -34,7 +34,7 @@ structure SigInMemV (s : MachineState) (p : ParsedSig) : Prop where
 
 /-- `unpack_sig`. The signature itself (bytes 80 to 2836) is not changed. A rejected one ends at the failing exit `0xffc`. -/
 def UnpackSpec : Prop :=
-  ∀ (s : MachineState) (sig : Sig), s.pc = VF_PC_unpack_sig → s.getReg .x3 = 0x1000#64 → s.getReg .x4 = 0x1000000#64 → RodataAt s → readBuffer s 80 S_BYTES = sig →
+  ∀ (s : MachineState) (sig : Sig), s.pc = VF_PC_unpack_sig → s.getReg .x3 = 0x1000#64 → s.getReg .x4 = 0x1000000#64 → VfRodataAt s → readBuffer s 80 S_BYTES = sig →
     (∀ l < 4, s.getMem (BitVec.ofNat 64 (0x1070 + 8 * l)) = 0#64) → StackOK s 80 → (s.getReg .x2).toNat ≤ RO_R0 →
     ∃ t k cyc, k ≤ 46000 ∧ cyc ≤ 46000 ∧ Steps verifyImage s k cyc t ∧
       match decodeSig sig with
@@ -57,7 +57,7 @@ structure DigMem (s : MachineState) (gd : GoodDigest) : Prop where
 def PathSpec : Prop :=
   ∀ (s : MachineState) (sig : Sig) (p : ParsedSig) (gd : GoodDigest), s.pc = VF_PC_path_slots → s.getReg .x3 = 0x1000#64 → s.getReg .x4 = 0x1000000#64 →
     s.getReg .x5 = 0x3000#64 → s.getReg .x20 = BitVec.ofNat 64 (RODATA_LO + 1280 + 36 * shallow 1 gd.pos.lf1.val + 72 * shallow 3 gd.pos.lf3.val) →
-    RodataAt s → readBuffer s 80 S_BYTES = sig → decodeSig sig = some p →
+    VfRodataAt s → readBuffer s 80 S_BYTES = sig → decodeSig sig = some p →
     SigInMemV s p → DigMem s gd →
     ∃ t k cyc, k ≤ 1332 ∧ cyc ≤ 1332 ∧ Steps verifyImage s k cyc t ∧ (t.pc = VF_PC_path_slots + BitVec.ofNat 64 (4 * 40) ∧ RegsPreserved (allClob) s t ∧ MemEqOutside [(0x30a0, 0x3520)] s t) ∧
       padOK gd.pos p = true ∧ SlotsInMem t gd.pos p
@@ -65,7 +65,7 @@ def PathSpec : Prop :=
 /-- `ht_verify`: the four layers plus `pk_chainV`. Ends at `VF_PC_vf_end` with packed key in `x13`/`x14`, or at `0xffc` on failure. -/
 def HtSpec : Prop :=
   ∀ (s : MachineState) (gd : GoodDigest) (p : ParsedSig) (authTop : Nat) (msg : Node × Node), s.pc = VF_PC_ht_verify → s.getReg .x3 = 0x1000#64 → s.getReg .x4 = 0x1000000#64 → Encodable p →
-    authTop * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX → RodataAt s → SigInMemV s p → DigMem s gd → SlotsInMem s gd.pos p → TopSlotV s authTop →
+    authTop * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX → VfRodataAt s → SigInMemV s p → DigMem s gd → SlotsInMem s gd.pos p → TopSlotV s authTop →
     (∀ l < 4, DpInMem s (dpA l) (htW l) (htV l)) →
     NodeRegs s .x12 .x13 .x14 msg.1 → NodeRegs s .x15 .x16 .x17 msg.2 →
     s.getReg .x27 = BitVec.ofNat 64 (0x30a0 + 32 * gd.pos.uLog) → nodeHiBit msg.1 = 0 → nodeHiBit msg.2 = 0 →

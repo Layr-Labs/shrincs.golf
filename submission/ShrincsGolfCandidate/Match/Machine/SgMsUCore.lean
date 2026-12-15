@@ -908,7 +908,7 @@ theorem nat_jpre_emu {T : Tab} (hT : TabOK T) {s : MachineState}
     (hl : l < esL.length) (hr : r < esR.length)
     (hR1 : esL.length ≤ T.room (2 * i)) (hR2 : esR.length ≤ T.room (2 * i + 1))
     (hCh : Chain 32 s (T.eb (2 * i + st % 2)) ((if st % 2 = 1 then r else l) :: ps)) :
-    ∃ t k cyc, k ≤ 31 ∧ cyc ≤ 34 ∧ Steps emuSignImage s k cyc t ∧
+    ∃ t k cyc, k ≤ 31 ∧ cyc ≤ 36 ∧ Steps emuSignImage s k cyc t ∧
       t.pc = (if T.few ∧ T.tip0 / 4 ≤ i then nuP 76 else nuP 79) ∧
       t.getReg .x10 = BitVec.ofNat 64 (T.eb (2 * i) + 24 * l) ∧
       t.getReg .x11 = BitVec.ofNat 64 (T.eb (2 * i + 1) + 24 * r) ∧
@@ -1090,7 +1090,7 @@ theorem nat_jpre_emu {T : Tab} (hT : TabOK T) {s : MachineState}
       by_cases hq : T.tip0 / 4 ≤ i
       · rw [if_neg (by omega), if_pos hq]; decide
       · rw [if_pos (by omega), if_neg hq]; decide
-    refine ⟨u6, 4 + 15 + 4 + k4 + (2 + 2) + 2, 4 + 18 + 4 + k4 + (2 + 2) + 2, by omega, by omega,
+    refine ⟨u6, 4 + 12 + 4 + k4 + (2 + 2) + 2, 4 + 21 + 4 + k4 + (2 + 2) + 2, by omega, by omega,
       ((((s0.trans st2).trans s3).trans st4).trans s5).trans s6,
       by simp only [hfew, true_and]; exact pu6,
       (r6_k .x10 (by decide)).trans h5_10, (r6_k .x11 (by decide)).trans h5_11,
@@ -1102,7 +1102,7 @@ theorem nat_jpre_emu {T : Tab} (hT : TabOK T) {s : MachineState}
       r15_k.trans r6_k (fun _ h => h) (by decide), fun a ha => (m6 a).trans (m15_out a ha)⟩
   · have pu5 : u5.pc = nuP 79 := by
       simp only [u5, Result.toState_pc, nuJPre2b.res, E.eval, CmpOp.eval, h5a_s7, hfew, beq_iff_eq]; decide
-    refine ⟨u5, 4 + 15 + 4 + k4 + (2 + 2), 4 + 18 + 4 + k4 + (2 + 2), by omega, by omega,
+    refine ⟨u5, 4 + 12 + 4 + k4 + (2 + 2), 4 + 21 + 4 + k4 + (2 + 2), by omega, by omega,
       (((s0.trans st2).trans s3).trans st4).trans s5,
       by simp only [hfew, false_and, ite_false]; exact pu5,
       h5_10, h5_11, h5_12, h5_F128, h5_sa24,
@@ -1132,7 +1132,7 @@ theorem nat_hjoin_emu {T : Tab} (hT : TabOK T) {s : MachineState}
     (hpair : s.getMem (BitVec.ofNat 64 (T.F + 128)) = linkPair l r) :
     let q := wireCircuit 1 le_rfl kind layer word1 idx1 idx2 step [x, y]
     SimRun emuSignImage s (hQuery q) 45 (fun t ans c =>
-      c.steps ≤ 45 ∧ c.cycles ≤ 48 + ORACLE_QUERY_RISCV_CYCLES ∧ c.blocks = 1 ∧ c.calls = 1 ∧
+      c.steps ≤ 45 ∧ c.cycles ≤ 45 + ORACLE_QUERY_RISCV_CYCLES ∧ c.blocks = 1 ∧ c.calls = 1 ∧
       t.pc = nuP 94 ∧
       t.getReg .x10 = nodeLo0 (merkleNodeOf ans) ∧
       t.getReg .x11 = nodeLo1 (merkleNodeOf ans) ∧
@@ -1187,7 +1187,7 @@ theorem nat_hjoin_emu {T : Tab} (hT : TabOK T) {s : MachineState}
   -- 3. Compose nuHJoin1 [89] + houtNodem_emu (13 steps, 16 cyc) + nuJPost [90..91] (2 steps)
   have hcomb := SimRun.steps_then s0 (hm.then_steps_var (M := 16)
       (Q := fun t ans c =>
-        c.steps ≤ 35 ∧ c.cycles ≤ 38 + ORACLE_QUERY_RISCV_CYCLES ∧ c.blocks = 1 ∧ c.calls = 1 ∧
+        c.steps ≤ 35 ∧ c.cycles ≤ 35 + ORACLE_QUERY_RISCV_CYCLES ∧ c.blocks = 1 ∧ c.calls = 1 ∧
         t.pc = nuP 94 ∧ t.getReg .x10 = nodeLo0 (merkleNodeOf ans) ∧
         t.getReg .x11 = nodeLo1 (merkleNodeOf ans) ∧ t.getReg .x12 = linkPair l r ∧
         AtS T t i n ∧ RegsPreserved [.x1, .x5, .x6, .x7, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17] s t ∧
@@ -1226,7 +1226,7 @@ theorem nat_hjoin_emu {T : Tab} (hT : TabOK T) {s : MachineState}
       simp only [u5, Result.toState_getReg, nuJPost.res, RegFile.get, E.eval, Addr.eval, BinOp.eval, h4_sp, ad8]
       rw [m24 _ (by intro rng hr; simp at hr; rcases hr with rfl; rw [bv_ofNat_toNat_of_lt (by omega)]; omega)]
       exact hpair
-    refine ⟨16, 19, u5, le_rfl, (s1.trans st4.toSteps).trans s5,
+    refine ⟨14, 17, u5, by decide, (s1.trans st4.toSteps).trans s5,
       by simp [hc1, ExecCost.add], by simp [hc1, ExecCost.add]; omega,
       by simp [hc1, ExecCost.add], by simp [hc1, ExecCost.add],
       by simp [u5, Result.toState_pc, nuJPost.res, E.eval]; decide,

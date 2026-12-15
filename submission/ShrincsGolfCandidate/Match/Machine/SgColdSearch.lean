@@ -344,8 +344,8 @@ theorem srHashOps_hybAt (rb : Word) (hrb : validRegBase rb) :
          ⟨le_rfl, le_rfl, rfl, hret.1, r10, r11, r12, hret.2.1, fun a => hret.2.2 a (by simp)⟩,
          le_rfl, by decide, le_rfl, by dsimp only; omega, by dsimp only; omega, hblk, hcl⟩
 
-shrincs_block b_nat_sort_pre := symRun {} (NAT_CODE_sort.take 4) NAT_PC_sort 6
-shrincs_block b_nat_sort_post := symRun {} ((NAT_CODE_sort.drop 4).take 2) (ad NAT_PC_sort 4) 4
+shrincs_block b_nat_sort_pre := symRun {} (NAT_CODE_sort.take 3) NAT_PC_sort 6
+shrincs_block b_nat_sort_t1  := symRun {} ((NAT_CODE_sort.drop 54).take 1) (ad NAT_PC_sort 54) 6
 
 private theorem geoM_disj_vm {lo hi : Nat} (hlo8 : lo % 8 = 0) (hhi8 : hi % 8 = 0)
     (hM : ∀ z, lo ≤ z → z + 8 ≤ hi → M_vm z 8)
@@ -385,68 +385,96 @@ theorem hyb_sort_at {rb : Word} (hrb : validRegBase rb) (g : MachineState) {a c 
   refine HybRunAt.of_nat_steps hrb (idx := 723) (npc := NAT_PC_sort) (k := sCStd m + 6) (cyc := sCStd m + 6)
     (by rw [hpc]; decide) (by decide) rfl (by decide) ?_
   intro h0 h_nat hm0 hnpc hx1 hs0 hs1 _ hs4 hregs _ hmem
-  have hc_pre : CodeAt emuSignImage NAT_PC_sort (NAT_CODE_sort.take 4) := by
-    have h := CodeAt.sub codeAt_NAT_sort 0 4 (by decide)
+  have hc_pre : CodeAt emuSignImage NAT_PC_sort (NAT_CODE_sort.take 3) := by
+    have h := CodeAt.sub codeAt_NAT_sort 0 3 (by decide)
     simpa [Nat.mul_zero, BitVec.add_zero, List.drop_zero] using h
-  have hc_body : CodeAt emuSignImage (ad NAT_PC_sort 6) CODE_sort := by
-    have h := CodeAt.sub codeAt_NAT_sort 6 72 (by decide)
-    rwa [show (NAT_CODE_sort.drop 6).take 72 = CODE_sort by decide +kernel] at h
-  have hc_post : CodeAt emuSignImage (ad NAT_PC_sort 4) ((NAT_CODE_sort.drop 4).take 2) :=
-    CodeAt.sub codeAt_NAT_sort 4 2 (by decide)
   have hav_rb : accessValid (h_nat.getReg .x9 + 216#64) 8 = true := by
     rw [hs1]; rcases hrb with rfl | rfl <;> decide
   have st1 := symRun_sound b_nat_sort_pre hc_pre h_nat hnpc (by
     simp only [Result.obligs, b_nat_sort_pre.res, Oblig.all, Oblig.holds, Addr.eval, E.eval]
     exact hav_rb)
   set h1 := b_nat_sort_pre.res.toState h_nat with hh1
-  have h1_pc : h1.pc = ad NAT_PC_sort 6 := by
-    simp only [hh1, Result.toState_pc, b_nat_sort_pre.res, E.eval]; decide
-  have h1_x1 : h1.getReg .x1 = ad NAT_PC_sort 4 := by
-    simp only [hh1, Result.toState_getReg, b_nat_sort_pre.res, RegFile.get, E.eval]; decide
-  have h1_x3 : h1.getReg .x3 = h_nat.getReg .x25 := by
-    simp only [hh1, Result.toState_getReg, b_nat_sort_pre.res, RegFile.get, E.eval]
-  have h1_x4 : h1.getReg .x4 = SG_PC_NAT_RET := by
-    simp only [hh1, Result.toState_getReg, b_nat_sort_pre.res, RegFile.get, E.eval, hx1]
-  have h1_x25 : h1.getReg .x25 = BitVec.ofNat 64 m := by
-    have hslot : h_nat.getMem (h_nat.getReg .x9 + 216#64) = g.getReg .x25 := by
-      rw [hs1, hmem]
-      simpa [sgSlot] using hm0.regsH .x25
-    have h25 : h1.getReg .x25 = h_nat.getMem (h_nat.getReg .x9 + 216#64) := by
-      simp only [hh1, Result.toState_getReg, b_nat_sort_pre.res, RegFile.get, E.eval, BinOp.eval, memEval, Addr.eval]
-    exact h25.trans (hslot.trans r25)
-  have h1_regs : RegsPreserved [.x1, .x3, .x4, .x25] h_nat h1 := SymState.regsPreserved rfl h_nat _
+  have hslot : h_nat.getMem (h_nat.getReg .x9 + 216#64) = BitVec.ofNat 64 m := by
+    have hslot0 : h_nat.getMem (h_nat.getReg .x9 + 216#64) = g.getReg .x25 := by
+      rw [hs1, hmem]; simpa [sgSlot] using hm0.regsH .x25
+    exact hslot0.trans r25
+  have h1_x12_raw : h1.getReg .x12 = BitVec.ofNat 64 m <<< 3 := by
+    simp only [hh1, Result.toState_getReg, b_nat_sort_pre.res, RegFile.get, E.eval, BinOp.eval, hslot]
+    rfl
+  have h1_x12 : h1.getReg .x12 = BitVec.ofNat 64 (8 * m) := by
+    rw [h1_x12_raw]
+    apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.shiftLeft_eq]
+    have := geo.eB; omega
+  have h1_regs : RegsPreserved [.x12] h_nat h1 := SymState.regsPreserved rfl h_nat _
   have h1_mem : ∀ x, h1.getMem x = h_nat.getMem x := SymState.memEq_of_nil rfl h_nat _
-  obtain ⟨h2, k', hk', st2, h2_x17, h2_e, h2_pc, h2_regs, h2_mem⟩ := sort_specM (M := M_vm) hc_body geo gM h1_pc h1_x25
-    ((h1_regs .x10 (by decide)).trans ((hregs .x10 (by decide)).trans r10))
-    ((h1_regs .x11 (by decide)).trans ((hregs .x11 (by decide)).trans r11))
-    ((h1_regs .x13 (by decide)).trans ((hregs .x13 (by decide)).trans r13))
-    ((h1_regs .x17 (by decide)).trans ((hregs .x17 (by decide)).trans r17))
-  have h2_pc' : h2.pc = ad NAT_PC_sort 4 := h2_pc.trans (by rw [h1_x1]; decide)
-  have st3 := symRun_sound b_nat_sort_post hc_post h2 h2_pc' (by
-    simp only [Result.obligs, b_nat_sort_post.res, Oblig.all])
-  set h_ret := b_nat_sort_post.res.toState h2 with hhret
-  have hret_pc : h_ret.pc = SG_PC_NAT_RET := by
-    have hx4 : h2.getReg .x4 = SG_PC_NAT_RET := (h2_regs .x4 (by decide)).trans h1_x4
-    simp only [hhret, Result.toState_pc, b_nat_sort_post.res, E.eval, BinOp.eval, hx4]
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · have h1_pc : h1.pc = SG_PC_NAT_RET := by
+      simp only [hh1, Result.toState_pc, b_nat_sort_pre.res, E.eval, BinOp.eval, CmpOp.eval, hslot]
+      decide
+    have hr8 : h1.getReg .x8 = 0xfce000#64 := (h1_regs .x8 (by decide)).trans hs0
+    have hr9 : h1.getReg .x9 = rb := (h1_regs .x9 (by decide)).trans hs1
+    have hr20 : h1.getReg .x20 = SG_PC_S4_BASE := (h1_regs .x20 (by decide)).trans hs4
+    have hkp : ∀ r ∈ cbHostKeep, h1.getReg r = h_nat.getReg r := fun r hr =>
+      h1_regs r (by revert r hr; decide)
+    have hst1 : Steps emuSignImage h_nat 3 3 h1 := st1
+    refine ⟨h1, 3, 3, by unfold sCStd; omega, by unfold sCStd; omega,
+      hst1, h1_pc, hr8, hr9, hr20, hkp, fun x _ => h1_mem x, fun ke hke => ?_⟩
+    refine ⟨by dsimp only; unfold sCStd; omega, by dsimp only; unfold sCStd; omega, rfl, rfl, ?_,
+      fun j hj => absurd hj (Nat.not_lt_zero j), ?_⟩
+    · rw [natPostGuest_getReg_clob (by decide), h1_regs .x17 (by decide), hregs .x17 (by decide), r17]
+      simp
+    · exact ⟨natPostGuest_pc g h1,
+        fun r hr => natPostGuest_getReg_keep (fun h => hr (by revert h; cases r <;> decide)),
+        fun x _ => by
+          by_cases hsx : SafeWord x
+          · rw [natPostGuest_getMem_safe hsx, h1_mem x, hmem x, hm0.memH x hsx]
+          · exact natPostGuest_getMem_unsafe hsx⟩
+  have h8m_ne : BitVec.ofNat 64 m <<< ((3#64 : Word).toNat % 64) ≠ 0#64 := by
+    rw [show ((3#64 : Word).toNat % 64) = 3 from rfl]
+    intro e
+    have := congrArg BitVec.toNat e
+    simp only [BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.shiftLeft_eq] at this
+    have := geo.eB; omega
+  have h1_pc : h1.pc = ad (ad NAT_PC_sort 1) 2 := by
+    simp only [hh1, Result.toState_pc, b_nat_sort_pre.res, E.eval, BinOp.eval, CmpOp.eval, hslot,
+      beq_iff_eq, h8m_ne, if_false]
     decide
-  have hret_x25 : h_ret.getReg .x25 = h_nat.getReg .x25 := by
-    have hx3 : h2.getReg .x3 = h_nat.getReg .x25 := (h2_regs .x3 (by decide)).trans h1_x3
-    simp only [hhret, Result.toState_getReg, b_nat_sort_post.res, RegFile.get, E.eval, BinOp.eval, BitVec.add_zero, hx3]
-  have hret_regs3 : RegsPreserved [.x25] h2 h_ret := SymState.regsPreserved rfl h2 _
-  have hret_mem3 : ∀ x, h_ret.getMem x = h2.getMem x := SymState.memEq_of_nil rfl h2 _
-  have hret_keep_other : ∀ r, r ∉ leafClob → r ∉ [Reg.x1, .x3, .x4, .x25] → h_ret.getReg r = h_nat.getReg r :=
-    fun r hr1 hr2 =>
-      (hret_regs3 r (fun h => hr2 (by simp at h; subst h; simp))).trans
-        ((h2_regs r hr1).trans (h1_regs r hr2))
-  have hr8 : h_ret.getReg .x8 = 0xfce000#64 := (hret_keep_other .x8 (by decide) (by decide)).trans hs0
-  have hr9 : h_ret.getReg .x9 = rb := (hret_keep_other .x9 (by decide) (by decide)).trans hs1
-  have hr20 : h_ret.getReg .x20 = SG_PC_S4_BASE := (hret_keep_other .x20 (by decide) (by decide)).trans hs4
-  have hkp : ∀ r ∈ cbHostKeep, h_ret.getReg r = h_nat.getReg r := fun r hr => by
-    by_cases h25 : r = .x25
-    · subst h25; exact hret_x25
-    · exact hret_keep_other r (by revert r hr; decide) (by revert r hr h25; decide)
+  have hc_body : SortBodyAt emuSignImage (ad NAT_PC_sort 1) := by
+    refine ⟨?_, ?_⟩
+    · have h := CodeAt.sub codeAt_NAT_sort 3 51 (by decide)
+      rwa [show NAT_PC_sort + BitVec.ofNat 64 (4 * 3) = ad (ad NAT_PC_sort 1) 2 by decide,
+           show (NAT_CODE_sort.drop 3).take 51 = (CODE_sort.drop 2).take 51 by decide +kernel] at h
+    · have h := CodeAt.sub codeAt_NAT_sort 55 17 (by decide)
+      rwa [show NAT_PC_sort + BitVec.ofNat 64 (4 * 55) = ad (ad NAT_PC_sort 1) 54 by decide,
+           show (NAT_CODE_sort.drop 55).take 17 = (CODE_sort.drop 54).take 17 by decide +kernel] at h
+  have hT1 : ∀ s0 : MachineState, s0.pc = ad (ad NAT_PC_sort 1) 53 →
+      ∃ t, MSteps M_vm emuSignImage s0 1 1 t ∧
+        t.pc = (if (s0.getReg .x10).toNat < (s0.getReg .x12).toNat then ad (ad NAT_PC_sort 1) 54 else SG_PC_NAT_RET) ∧
+        RegsPreserved [] s0 t ∧ ∀ a, t.getMem a = s0.getMem a := by
+    intro s0 hpc0
+    have hpc0' : s0.pc = ad NAT_PC_sort 54 := hpc0.trans (by decide)
+    have st_t1 := symRun_msteps_sound (M := M_vm) 0 (fun _ _ hw hle => by omega) b_nat_sort_t1
+      (CodeAt.sub codeAt_NAT_sort 54 1 (by decide)) s0 hpc0' (by trivial)
+    refine ⟨b_nat_sort_t1.res.toState s0, st_t1, ?_, SymState.regsPreserved rfl s0 _, SymState.memEq_of_nil rfl s0 _⟩
+    simp only [Result.toState_pc, b_nat_sort_t1.res, E.eval, CmpOp.eval, BitVec.ult]
+    by_cases hlt : (s0.getReg .x10).toNat < (s0.getReg .x12).toNat
+    · simp only [hlt, decide_true, Bool.not_true, Bool.false_eq_true, ↓reduceIte]; decide
+    · simp only [hlt, decide_false, Bool.not_false, ↓reduceIte]; decide
+  obtain ⟨h_ret, k', hk', st2, hret_pc, h2_x17, h2_e, h2_regs, h2_mem⟩ :=
+    sort_specM_direct (M := M_vm) (exitPc := SG_PC_NAT_RET) hc_body hT1 geo gM hm h1_pc h1_x12
+      ((h1_regs .x10 (by decide)).trans ((hregs .x10 (by decide)).trans r10))
+      ((h1_regs .x11 (by decide)).trans ((hregs .x11 (by decide)).trans r11))
+      ((h1_regs .x13 (by decide)).trans ((hregs .x13 (by decide)).trans r13))
+  have hret_keep_other : ∀ r, r ∉ leafClob → h_ret.getReg r = h_nat.getReg r := fun r hr =>
+    (h2_regs r hr).trans (h1_regs r (fun h => hr (by simp at h; subst h; decide)))
+  have hr8 : h_ret.getReg .x8 = 0xfce000#64 := (hret_keep_other .x8 (by decide)).trans hs0
+  have hr9 : h_ret.getReg .x9 = rb := (hret_keep_other .x9 (by decide)).trans hs1
+  have hr20 : h_ret.getReg .x20 = SG_PC_S4_BASE := (hret_keep_other .x20 (by decide)).trans hs4
+  have hkp : ∀ r ∈ cbHostKeep, h_ret.getReg r = h_nat.getReg r := fun r hr =>
+    hret_keep_other r (by revert r hr; decide)
   have hmem_out : MemEqOutside [(a, a + 8 * m), (c, c + 8 * m), (eb, eb + 24 * m)] h_nat h_ret :=
-    fun x hx => (hret_mem3 x).trans ((h2_mem x hx).trans (h1_mem x))
+    fun x hx => (h2_mem x hx).trans (h1_mem x)
   have hvm_safe : ∀ x : Word, ¬SafeWord x → h_ret.getMem x = h_nat.getMem x := fun x hns => by
     apply hmem_out x
     intro rng hrng
@@ -473,13 +501,13 @@ theorem hyb_sort_at {rb : Word} (hrb : validRegBase rb) (g : MachineState) {a c 
   have hdup_iff : ∀ j < m, (Dup (keyAt h1 eb) m j ↔ Dup (keyAt g eb) m j) := fun j hj =>
     ⟨fun ⟨i, hi, hne, heq⟩ => ⟨i, hi, hne, (hkey i hi).symm.trans (heq.trans (hkey j hj))⟩,
      fun ⟨i, hi, hne, heq⟩ => ⟨i, hi, hne, (hkey i hi).trans (heq.trans (hkey j hj).symm)⟩⟩
-  have hst_all : Steps emuSignImage h_nat (4 + k' + 2) (4 + k' + 2) h_ret := by
-    have h123 := (st1.trans st2.toSteps).trans st3
-    simpa only [b_nat_sort_pre.res, b_nat_sort_post.res] using h123
-  refine ⟨h_ret, 4 + k' + 2, 4 + k' + 2, by unfold sCStd; omega, by unfold sCStd; omega,
+  have hst_all : Steps emuSignImage h_nat (3 + k') (3 + k') h_ret := by
+    have h12 := st1.trans st2.toSteps
+    simpa only [b_nat_sort_pre.res] using h12
+  refine ⟨h_ret, 3 + k', 3 + k', by unfold sCStd; omega, by unfold sCStd; omega,
     hst_all, hret_pc, hr8, hr9, hr20, hkp, hvm_safe, fun ke hke => ?_⟩
   refine ⟨by dsimp only; unfold sCStd; omega, by dsimp only; unfold sCStd; omega, rfl, rfl, ?_, ?_, ?_⟩
-  · rw [natPostGuest_getReg_clob (by decide), hret_regs3 .x17 (by decide), h2_x17]
+  · rw [natPostGuest_getReg_clob (by decide), h2_x17]
     exact if_congr ⟨fun ⟨j, hj, hd⟩ => ⟨j, hj, (hdup_iff j hj).mp hd⟩,
                     fun ⟨j, hj, hd⟩ => ⟨j, hj, (hdup_iff j hj).mpr hd⟩⟩ rfl rfl
   · intro j hj
@@ -488,9 +516,9 @@ theorem hyb_sort_at {rb : Word} (hrb : validRegBase rb) (g : MachineState) {a c 
     have hs8' : SafeWord (BitVec.ofNat 64 (eb + 24 * j + 8)) := heb_safe j hj 8 (by simp)
     have hs16' : SafeWord (BitVec.ofNat 64 (eb + 24 * j + 16)) := heb_safe j hj 16 (by simp)
     refine ⟨?_, ?_, ?_⟩
-    · rw [natPostGuest_getMem_safe hs0', hret_mem3, e0, h1_mem, hmem, hm0.memH _ hs0']
-    · rw [natPostGuest_getMem_safe hs8', hret_mem3, e8, h1_mem, hmem, hm0.memH _ hs8']
-    · rw [natPostGuest_getMem_safe hs16', hret_mem3, e16, h1_mem, hmem, hm0.memH _ hs16']
+    · rw [natPostGuest_getMem_safe hs0', e0, h1_mem, hmem, hm0.memH _ hs0']
+    · rw [natPostGuest_getMem_safe hs8', e8, h1_mem, hmem, hm0.memH _ hs8']
+    · rw [natPostGuest_getMem_safe hs16', e16, h1_mem, hmem, hm0.memH _ hs16']
       exact congrArg (_ ||| ·) (if_congr (hdup_iff j hj) rfl rfl)
   · exact ⟨natPostGuest_pc g h_ret,
       fun r hr => natPostGuest_getReg_keep (fun h => hr (by revert h; cases r <;> decide)),
@@ -825,7 +853,7 @@ theorem top_ms_search_3 : SgTreeHyb.MsSpec3Top msS3 msK3 := by
     (by rw [hg0_sp_nat]; omega) (by rw [hg0_sp_nat]; omega) (by rw [hg0_sp_nat]; omega) hg0_a0 hg0_a1 hg0_a2
   have hbridge := cb_exit_ms_bridge hent hp2_cb0 hbody_cb
   have hfull := SimRun.steps_then st12 hbridge
-  refine hfull.conseq le_rfl ?_
+  refine hfull.conseq (by omega) ?_
   rintro h_ret r c ⟨c_br, ⟨g1, ch, ⟨cg, ⟨hmem1, hcost1, hres1⟩, hok1⟩,
     hc_st, hc_cy, hc_bl, hc_cl, hr_pc, hr_x10, hr_s0, hr_s1, hr_s4,
     hr_safe, hr_out, hr_cb0⟩, _, hc_eq⟩ _

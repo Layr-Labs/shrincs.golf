@@ -324,7 +324,7 @@ theorem emu_sg_stub_0 {h g : MachineState} (hm : SgHostMatches h g) (hpc : g.pc 
   obtain ⟨h', k, c, hk, hc, st, hm', hkp, hmem⟩ :=
     emu_sg_word_step_at (Or.inl rfl) hm (idx := 0) (by rw [hpc]; decide) (by rw [hpc]; decide) (by decide)
       (by rw [show sgStubWord 0 _ = 0x1040406f#32 from rfl]; rfl) hs
-      (by simp [SafeInstr, memAccess]) ⟨0x0000a20800000001#64, by decide, by decide⟩
+      (by simp [SafeInstr, memAccess]) ⟨0x0000820000000024#64, by decide, by decide⟩
   exact ⟨h', k, c, hk, by simpa [instructionCycles] using hc, st, hm', hkp, hmem⟩
 
 theorem emu_sg_stub_93 {h g : MachineState} (hm : SgHostMatches h g) (hpc : g.pc = 0x1174#64) :
@@ -341,7 +341,7 @@ theorem emu_sg_stub_93 {h g : MachineState} (hm : SgHostMatches h g) (hpc : g.pc
   obtain ⟨h', k, c, hk, hc, st, hm', hkp, hmem⟩ :=
     emu_sg_word_step_at (Or.inl rfl) hm (idx := 93) (by rw [hpc]; decide) (by rw [hpc]; decide) (by decide)
       (by rw [show sgStubWord 93 _ = 0x00c000ef#32 from rfl]; rfl) hs
-      (by simp [SafeInstr, memAccess]) ⟨0x0000230000006801#64, by decide, by decide⟩
+      (by simp [SafeInstr, memAccess]) ⟨0xffffc30000006801#64, by decide, by decide⟩
   exact ⟨h', k, c, hk, by simpa [instructionCycles] using hc, st, hm', hkp, hmem⟩
 
 theorem emu_sg_stub_94 {h g : MachineState} (hm : SgHostMatches h g) (hpc : g.pc = 0x1178#64) :
@@ -359,7 +359,7 @@ theorem emu_sg_stub_94 {h g : MachineState} (hm : SgHostMatches h g) (hpc : g.pc
   obtain ⟨h', k, c, hk, hc, st, hm', hkp, hmem⟩ :=
     emu_sg_word_step_at (Or.inl rfl) hm (idx := 94) (by rw [hpc]; decide) (by rw [hpc]; decide) (by decide)
       (by rw [show sgStubWord 94 _ = 0x18050a63#32 from rfl]; rfl) hs
-      (by simp [SafeInstr, memAccess]) ⟨0x00000320002000a4#64, by decide, by decide⟩
+      (by simp [SafeInstr, memAccess]) ⟨0x0000032000200024#64, by decide, by decide⟩
   exact ⟨h', k, c, hk, by simpa [instructionCycles] using hc, st, hm', hkp, hmem⟩
 
 theorem emu_sg_stub_95 {h g : MachineState} (hm : SgHostMatches h g) (hpc : g.pc = 0x117c#64) :
@@ -375,7 +375,7 @@ theorem emu_sg_stub_95 {h g : MachineState} (hm : SgHostMatches h g) (hpc : g.pc
   obtain ⟨h', k, c, hk, hc, st, hm', hkp, hmem⟩ :=
     emu_sg_word_step_at (Or.inl rfl) hm (idx := 95) (by rw [hpc]; decide) (by rw [hpc]; decide) (by decide)
       (by rw [show sgStubWord 95 _ = 0x0900006f#32 from rfl]; rfl) hs
-      (by simp [SafeInstr, memAccess]) ⟨0x0000241800000001#64, by decide, by decide⟩
+      (by simp [SafeInstr, memAccess]) ⟨0x0000011800000024#64, by decide, by decide⟩
   exact ⟨h', k, c, hk, by simpa [instructionCycles] using hc, st, hm', hkp, hmem⟩
 
 theorem emu_sg_stub_3568_at {rb : Word} {h g : MachineState} (hrb : validRegBase rb)
@@ -395,7 +395,7 @@ theorem emu_sg_stub_3568_at {rb : Word} {h g : MachineState} (hrb : validRegBase
     emu_sg_word_step_at hrb hm (idx := 3568) (by rw [hpc]; decide) (by rw [hpc]; decide) (by decide)
       (by rw [show sgStubWord 3568 _ = 0x06113c23#32 from rfl]; rfl) hs
       (by simp only [SafeInstr, memAccess, show signExtend12 120#12 = 120#64 from rfl]; exact hsf)
-      ⟨0x0000007868600090#64, by decide +kernel, by decide⟩
+      ⟨0x0000007868600010#64, by decide +kernel, by decide⟩
   exact ⟨h', k, c, hk, by simpa [instructionCycles] using hc, st, hm', hkeep, hmem⟩
 
 /-! ### Direct Hybrid Simulation (`HybRunAt rb` and `HybRun`) on `emuSignImage` -/
@@ -1005,7 +1005,7 @@ theorem cb_enter_step {h : MachineState} {ep : Word}
     (huops : UopsAt h)
     (hcb0 : h.getMem SG_CB_REGS = 0#64)
     (hs4 : h.getMem 0xfd9128#64 = SG_PC_S4_BASE) :
-    ∃ h1, Steps emuSignImage h 30 30 h1 ∧
+    ∃ h1, Steps emuSignImage h 29 29 h1 ∧
       SgHostMatchesAt SG_CB_REGS h1 (cbGuestInit h ep CB_RET_SLOT) ∧
       (∀ r ∈ cbHostKeep, h1.getReg r = h.getReg r) ∧
       h1.getMem 0xfd9000#64 = h.getReg .x1 ∧
@@ -1058,16 +1058,16 @@ theorem cb_enter_step {h : MachineState} {ep : Word}
       cbZeroH := h1_cb0.trans hcb0 }
   · intro r hr
     simp only [cbHostKeep, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
 
-/-- Enter `SG_CB_REGS` VM mode from `NAT_PC_vm_cb_enter + 8` with custom `retPc := h.getReg .x7` (used by `cb_tree3`). Takes 28 cycles. -/
+/-- Enter `SG_CB_REGS` VM mode from `NAT_PC_vm_cb_enter + 8` with custom `retPc := h.getReg .x7` (used by `cb_tree3`). Takes 27 cycles. -/
 theorem cb_enter_t2_step {h : MachineState} {ep : Word}
     (hpc : h.pc = NAT_PC_vm_cb_enter + 8#64)
     (ht0 : 0xfd4000#64 + (h.getReg .x5 <<< 3) = 0xfce000#64 + (ep <<< 1))
     (huops : UopsAt h)
     (hcb0 : h.getMem SG_CB_REGS = 0#64)
     (hs4 : h.getMem 0xfd9128#64 = SG_PC_S4_BASE) :
-    ∃ h1, Steps emuSignImage h 28 28 h1 ∧
+    ∃ h1, Steps emuSignImage h 27 27 h1 ∧
       SgHostMatchesAt SG_CB_REGS h1 (cbGuestInit h ep (h.getReg .x7)) ∧
       (∀ r ∈ cbHostKeep, h1.getReg r = h.getReg r) ∧
       h1.getMem 0xfd9000#64 = h.getReg .x1 ∧
@@ -1123,7 +1123,7 @@ theorem cb_enter_t2_step {h : MachineState} {ep : Word}
       cbZeroH := h1_cb0.trans hcb0 }
   · intro r hr
     simp only [cbHostKeep, List.mem_cons, List.not_mem_nil, or_false] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
+    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> rfl
 
 /-- Universal `vm_cb_exit` execution (`8` cycles): restores `cbRestoreRegs` from `SG_CB_REGS` and jumps to `h.getMem 0xfd9000`. -/
 theorem cb_exit_step {h : MachineState} {g1 : MachineState}
@@ -1197,12 +1197,12 @@ theorem cb_hyb_bridge_gen {h : MachineState} {ep rp : Word} {α : Type}
       fun r _ => (h3_mem _).trans (hm2.regsH r), h3_ra,
       fun w hw => (h3_mem w).trans (hm2.memH w hw), h3_out, (h3_mem _).trans hm2.cbZeroH⟩).conseq (by omega) fun _ _ _ x _ => x
 
-/-- Combined registers restored from guest `g1` on `vm_cb_exit` (18 registers: `natEntryRegs ∪ cbRestoreRegs`, incl. `.x5 = T0`). -/
+/-- Combined registers restored from guest `g1` on `vm_cb_exit` (15 registers: `natEntryRegs ∪ cbRestoreRegs`, incl. `.x5 = T0`). -/
 def cbOutRegs : List Reg :=
-  [.x2, .x3, .x4, .x5, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x18, .x20, .x23, .x24]
+  [.x2, .x5, .x8, .x9, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x18, .x20, .x23]
 
 /-- Host registers untouched by `vm_cb_enter` + VM + `vm_cb_exit` (preserved from `h`). -/
-def cbKeepOutRegs : List Reg := [.x19, .x21, .x22, .x25, .x26, .x27]
+def cbKeepOutRegs : List Reg := [.x19, .x21, .x22, .x24, .x25, .x26, .x27]
 
 /-- Universal `cb_ret` bridge: cold routine in `SG_CB_REGS` returns via `jr ra` (`CB_RET_SLOT = 0x1328`)
     directly into `NAT_PC_vm_cb_exit` (8w), returning to native `h.getReg .x1 &&& ~~~1`! Overhead: `≤ 69` cycles (`30 + 31 + 8`). -/
@@ -1239,13 +1239,13 @@ theorem cb_ret_bridge {h : MachineState} {ep : Word} {α : Type}
       (h4_mem _).trans h3_cb0⟩
     · intro r hr
       simp only [cbOutRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
       all_goals first
         | exact h4_rst _ (by decide)
         | (rw [h4_oth _ (by decide) (by decide)]; exact h3_ent _ (by decide))
     · intro r hr
       simp only [cbKeepOutRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
-      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;>
+      rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
         (rw [h4_oth _ (by decide) (by decide)]; exact h3_keep _ (by decide))).conseq (by omega) fun _ _ _ x _ => x
 
 /-- Universal `cb_exit_ms` bridge: cold routine in `SG_CB_REGS` (entered via `vm_cb_enter` OR `cb_tree3`/`vm_cb_enter+8`)
@@ -1365,13 +1365,13 @@ theorem cb_ret_or_exit_ms_bridge {h : MachineState} {ep : Word} {α : Type}
         (h4_mem _).trans ((h3_mem _).trans hm2.cbZeroH)⟩⟩
       · intro r hr
         simp only [cbOutRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+        rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
         all_goals first
           | exact h4_rst _ (by decide)
           | (rw [h4_oth _ (by decide) (by decide)]; exact h3_ent _ (by decide))
       · intro r hr
         simp only [cbKeepOutRegs, List.mem_cons, List.not_mem_nil, or_false] at hr
-        rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;>
+        rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
           (rw [h4_oth _ (by decide) (by decide)]; exact (h3_keep _ (by decide)).trans ((hf2.1 _ (by decide)).trans (h1_keep _ (by decide))))
     · obtain ⟨h3, ke, hke, st3, h3_pc, _, _, _, _, _, h3_ent, _, h3_mem⟩ :=
         emu_sg_nat_enter_at (Or.inr rfl) (idx := 2847) (npc := NAT_PC_cb_exit_ms)

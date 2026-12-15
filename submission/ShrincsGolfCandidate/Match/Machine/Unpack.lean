@@ -1143,7 +1143,7 @@ theorem store_frame {t u : MachineState} {p : Nat} {v : Word} (hm : ∀ x, u.get
   have := hx _ List.mem_cons_self
   rw [hm, if_neg (by rintro rfl; rw [bv_ofNat_toNat_of_lt (by omega)] at this; omega)]
 
-theorem prologue (s : MachineState) (hpc : s.pc = VF_PC_unpack_sig) (hgp : s.getReg .x3 = 0x1000#64) (htp : s.getReg .x4 = 0x1000000#64) (sig : Sig) (hro : RodataAt s) (hsig : readBuffer s 80 S_BYTES = sig)
+theorem prologue (s : MachineState) (hpc : s.pc = VF_PC_unpack_sig) (hgp : s.getReg .x3 = 0x1000#64) (htp : s.getReg .x4 = 0x1000000#64) (sig : Sig) (hro : VfRodataAt s) (hsig : readBuffer s 80 S_BYTES = sig)
     (hsp : StackOK s 80) (hhi : (s.getReg .x2).toNat ≤ RO_R0) :
     ∃ t, Go 4 s t ∧ LimI s (s.getReg .x2).toNat sig 0 t := by
   obtain ⟨h8, hlo, -⟩ := hsp
@@ -1163,7 +1163,7 @@ theorem prologue (s : MachineState) (hpc : s.pc = VF_PC_unpack_sig) (hgp : s.get
     have e : (roWords.drop 72 |>.take 17).getD k 0 = ((smallRad.take 17).map (BitVec.ofNat 64)).getD k 0 := by rw [roWords_head]
     have e' : ∀ k < 17, (roWords.drop 72 |>.take 17).getD k 0 = roWords.getD (72 + k) 0 ∧
         ((smallRad.take 17).map (BitVec.ofNat 64)).getD k 0 = BitVec.ofNat 64 (smallRad.getD k 0) := by decide +kernel
-    rw [(e' k hk).1, (e' k hk).2, ← hro (72 + k) (by omega)] at e
+    rw [(e' k hk).1, (e' k hk).2, ← hro (72 + k) (by omega) (by omega) (by omega)] at e
     rw [← e, show RODATA_LO + 8 * (72 + k) = RO_HEAD + 8 * k by unfold RODATA_LO RO_HEAD; omega, hm]
   · exact (hk .x2 (by decide)).trans e2
   · exact hm _
@@ -1327,7 +1327,7 @@ theorem head_end {s0 : MachineState} {sp : Nat} (hsp : 0x200000 ≤ sp ∧ sp < 
   simp only [Result.toState_getReg, hH.res, RegFile.get, E.eval, BinOp.eval, h.s5]; rfl
 
 /-- From the entry to the rejection test. -/
-theorem digits_run (s : MachineState) (hpc : s.pc = VF_PC_unpack_sig) (hgp : s.getReg .x3 = 0x1000#64) (htp : s.getReg .x4 = 0x1000000#64) (sig : Sig) (hro : RodataAt s) (hsig : readBuffer s 80 S_BYTES = sig)
+theorem digits_run (s : MachineState) (hpc : s.pc = VF_PC_unpack_sig) (hgp : s.getReg .x3 = 0x1000#64) (htp : s.getReg .x4 = 0x1000000#64) (sig : Sig) (hro : VfRodataAt s) (hsig : readBuffer s 80 S_BYTES = sig)
     (hsp : StackOK s 80) (hhi : (s.getReg .x2).toNat ≤ RO_R0) :
     ∃ t, Go 29509 s t ∧ TriI s (s.getReg .x2).toNat sig (smallN sig) 56 t := by
   have hsp' : 0x200000 ≤ (s.getReg .x2).toNat ∧ (s.getReg .x2).toNat < 2 ^ 64 := by
@@ -2226,7 +2226,7 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers ShrincsGolfCandidate.S27
 
 set_option maxRecDepth 8000
 
-theorem unpackSig_spec (s : MachineState) (hpc : s.pc = VF_PC_unpack_sig) (hgp : s.getReg .x3 = 0x1000#64) (htp : s.getReg .x4 = 0x1000000#64) (sig : Sig) (hro : RodataAt s) (hsig : readBuffer s 80 S_BYTES = sig)
+theorem unpackSig_spec (s : MachineState) (hpc : s.pc = VF_PC_unpack_sig) (hgp : s.getReg .x3 = 0x1000#64) (htp : s.getReg .x4 = 0x1000000#64) (sig : Sig) (hro : VfRodataAt s) (hsig : readBuffer s 80 S_BYTES = sig)
     (hctr0 : ∀ l < 4, s.getMem (BitVec.ofNat 64 (0x1070 + 8 * l)) = 0#64)
     (hsp : StackOK s 80) (hhi : (s.getReg .x2).toNat ≤ RO_R0) :
     ∃ t k cyc, k ≤ 46000 ∧ cyc ≤ 46000 ∧ Steps verifyImage s k cyc t ∧

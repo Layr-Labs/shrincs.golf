@@ -28,6 +28,10 @@ theorem RodataAt.meta {s : MachineState} (h : RodataAt s) {l : Nat} (hl : l < 4)
   rw [← h (16 * l + i) (by omega), ← BitVec.ofNat_add]
   congr 2; omega
 
+theorem VfRodataAt.meta {s : MachineState} (h : VfRodataAt s) {l : Nat} (hl : l < 4) : MetaAt s (BitVec.ofNat 64 (RODATA_LO + 128 * l)) l := fun i hi => by
+  rw [← h (16 * l + i) (by omega) (by omega) (by omega), ← BitVec.ofNat_add]
+  congr 2; omega
+
 /-- Constants of `check_hmsg`, and the radices of the small part through the guard digit. -/
 theorem roWords_hmsg : (roWords.drop 64).take 8 = [HMSG_Q1 * HMSG_BASE, HMSG_Q2 * HMSG_MID, HMSG_BASE, HMSG_MID, HMSG_Q3, HMSG_K * HMSG_T, HMSG_T,
     HMSG_Q3 * HMSG_MID].map (BitVec.ofNat 64) := by decide +kernel
@@ -66,7 +70,7 @@ def VfTabsAt (s : MachineState) : Prop :=
   (∀ i < 32, s.getMem (BitVec.ofNat 64 (0xffe5f0 + 8 * i)) = bytesToWordLE ((r1Bytes.drop (8 * i)).take 8)) ∧
   (∀ i < 32, s.getMem (BitVec.ofNat 64 (0xffe6f0 + 8 * i)) = bytesToWordLE ((r14Bytes.drop (8 * i)).take 8)) ∧
   (∀ i < 32, s.getMem (BitVec.ofNat 64 (0xfff970 + 8 * i)) = bytesToWordLE ((mtBytes.drop (8 * i)).take 8)) ∧
-  RodataAt s
+  VfRodataAt s
 
 theorem VfTabsAt.of_getMem_eq {s t : MachineState} (h : VfTabsAt s) (heq : ∀ a : Word, RO_R0 ≤ a.toNat → t.getMem a = s.getMem a) : VfTabsAt t := by
   have hR : RODATA_LO = 0xfffa70 := rfl
@@ -75,7 +79,7 @@ theorem VfTabsAt.of_getMem_eq {s t : MachineState} (h : VfTabsAt s) (heq : ∀ a
     fun i hi => (heq _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (h.2.1 i hi),
     fun i hi => (heq _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (h.2.2.1 i hi),
     fun i hi => (heq _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (h.2.2.2.1 i hi),
-    fun i hi => (heq _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (h.2.2.2.2 i hi)⟩
+    fun i hi h65 h71 => (heq _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (h.2.2.2.2 i hi h65 h71)⟩
 
 theorem vf_data_tabs : VfTabsAt (RodInit.dataSt RO_R0 vfRawData) := by
   have h0 : RO_R0 = 0xffe4f0 := rfl
@@ -83,7 +87,7 @@ theorem vf_data_tabs : VfTabsAt (RodInit.dataSt RO_R0 vfRawData) := by
   have hlen := vfRaw_len
   have hraw : vfRawData = r0Bytes ++ (r1Bytes ++ (r14Bytes ++ (List.replicate 4480 0#8 ++ (mtBytes ++ roBytes)))) := by
     unfold vfRawData; simp only [List.append_assoc]
-  refine ⟨fun i hi => ?_, fun i hi => ?_, fun i hi => ?_, fun i hi => ?_, fun i hi => ?_⟩
+  refine ⟨fun i hi => ?_, fun i hi => ?_, fun i hi => ?_, fun i hi => ?_, fun i hi _ _ => ?_⟩
   · have hw := RodInit.load_word vfRawData i RO_R0 initialMachine (by rw [hlen]; decide) (by rw [hlen]; omega)
     rw [h0] at hw
     rw [hw, hraw, drop_take_left (by rw [r0_len]; omega)]

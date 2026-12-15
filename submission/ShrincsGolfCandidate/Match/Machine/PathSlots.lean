@@ -191,7 +191,7 @@ theorem xor_sh (n : Nat) (hn : n < 2 ^ 64) : (BitVec.ofNat 64 n ^^^ 184467440737
   rw [show (18446744073709551615#64 : Word) = BitVec.allOnes 64 from rfl, BitVec.xor_allOnes, BitVec.toNat_not, bv_ofNat_toNat_of_lt hn]
   omega
 
-theorem turn {s0 : MachineState} {sig : Sig} {a b j : Nat} {hi : Nat → Nat} {s : MachineState} (hro : RodataAt s0) (hraw : readBuffer s0 80 S_BYTES = sig)
+theorem turn {s0 : MachineState} {sig : Sig} {a b j : Nat} {hi : Nat → Nat} {s : MachineState} (hro : VfRodataAt s0) (hraw : readBuffer s0 80 S_BYTES = sig)
     (ha : a < 2) (hb : b < 2) (hj : j < 36) (hh : s0.getMem (BitVec.ofNat 64 (0x1ea8 + 8 * j)) = BitVec.ofNat 64 (hi j))
     (H : Lp s0 sig.toNat a b hi j s) (hpc : s.pc = PS 5) :
     ∃ t, Steps verifyImage s 35 35 t ∧ Lp s0 sig.toNat a b hi (j + 1) t ∧ t.pc = if j + 1 < 36 then PS 5 else PS 40 := by
@@ -201,9 +201,9 @@ theorem turn {s0 : MachineState} {sig : Sig} {a b j : Nat} {hi : Nat → Nat} {s
   have hB : (row a b).getD j 0 ≤ 19 := (by decide +kernel : ∀ a < 2, ∀ b < 2, ∀ j < 36, (row a b).getD j 0 ≤ 19) a ha b hb j hj
   have get : ∀ n, n < 0x30a0 ∨ 0x3520 ≤ n → n < 2 ^ 64 → s.getMem (BitVec.ofNat 64 n) = s0.getMem (BitVec.ofNat 64 n) := fun n h1 h2 =>
     H.mem _ (by simp only [List.mem_singleton, forall_eq]; rw [bv_ofNat_toNat_of_lt h2]; exact h1)
-  have ro : RodataAt s := fun i hi => (get _ (by omega) (by omega)).trans (hro i hi)
-  obtain ⟨u, st1, upc, ur, u29, um⟩ := Dig.lbu_ro codeAt_VF_path_slots 5 (w := 0x000a4e83#32) rfl (rd := .x29) (rs := .x20) (off := 0#12) rfl (by decide) s hpc ro
-    (a := 1280 + 36 * (a + 2 * b) + j) (by omega) (by rw [H.x20]; exact BitVec.add_zero _)
+  have ro : VfRodataAt s := fun i hi h65 h71 => (get _ (by omega) (by omega)).trans (hro i hi h65 h71)
+  obtain ⟨u, st1, upc, ur, u29, um⟩ := Dig.lbu_ro_vf codeAt_VF_path_slots 5 (w := 0x000a4e83#32) rfl (rd := .x29) (rs := .x20) (off := 0#12) rfl (by decide) s hpc ro
+    (a := 1280 + 36 * (a + 2 * b) + j) (by omega) (by omega) (by rw [H.x20]; exact BitVec.add_zero _)
   rw [rob_row a ha b hb j hj] at u29
   have u10 := (ur .x10 (by decide)).trans H.x10
   have u11 := (ur .x11 (by decide)).trans H.x11
@@ -298,7 +298,7 @@ theorem turn {s0 : MachineState} {sig : Sig} {a b j : Nat} {hi : Nat → Nat} {s
     clear * - hj; revert j; decide
 
 /-- The whole loop. -/
-theorem loop {s0 : MachineState} {sig : Sig} {a b : Nat} {hi : Nat → Nat} (hro : RodataAt s0) (hraw : readBuffer s0 80 S_BYTES = sig) (ha : a < 2) (hb : b < 2)
+theorem loop {s0 : MachineState} {sig : Sig} {a b : Nat} {hi : Nat → Nat} (hro : VfRodataAt s0) (hraw : readBuffer s0 80 S_BYTES = sig) (ha : a < 2) (hb : b < 2)
     (hh : ∀ j < 36, s0.getMem (BitVec.ofNat 64 (0x1ea8 + 8 * j)) = BitVec.ofNat 64 (hi j)) :
     ∀ (n j : Nat) (s : MachineState), j + (n + 1) = 36 → Lp s0 sig.toNat a b hi j s → s.pc = PS 5 →
       ∃ t, Steps verifyImage s (35 * (n + 1)) (35 * (n + 1)) t ∧ Lp s0 sig.toNat a b hi 36 t ∧ t.pc = PS 40

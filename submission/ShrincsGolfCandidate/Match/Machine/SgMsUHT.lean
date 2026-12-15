@@ -524,7 +524,7 @@ theorem next_tip_ht_emu {T : Tab} {c : Ctx} (plain : Signer.Plain c)
       · exact hkeep .x21 (by decide)
       · exact hkeep .x22 (by decide)
       · exact (hout .x23 (by decide)).trans ((hr_g .x23 (by decide)).trans (rg0 .x23 (by decide)))
-      · exact (hout .x24 (by decide)).trans ((hr_g .x24 (by decide)).trans (rg0 .x24 (by decide)))
+      · exact hkeep .x24 (by decide)
       · exact hkeep .x25 (by decide)
     have hEt : Env T t := safeMemOut_retry_env hT hF_hi hF_tb hE1
       (fun q hq => hreg_u1t q (by revert hq; cases q <;> decide)) hsm_u1t
@@ -1245,8 +1245,8 @@ def tryS_ht (T : Tab) (tl tr : Tr) (l r : PSt) (f n j : Nat) : Nat :=
 /-- Host own-cycle budget for `try_ht_emu`. -/
 def tryC_ht (T : Tab) (tl tr : Tr) (l r : PSt) (f n j : Nat) : Nat :=
   (trCycHT tl + trCycHT tr - (stCycHT l + stCycHT r)) +
-  408 * f + 55 * n + cWdHyb * (j + 1) +
-  (8 + max (exOverhead tl) (exOverhead tr) + max (900 + htC_hit T) (395 + 20 * 17 + 17))
+  415 * f + 55 * n + cWdHyb * (j + 1) +
+  (8 + max (exOverhead tl) (exOverhead tr) + max (900 + htC_hit T) (400 + 20 * 17 + 17))
 
 /-- Postcondition of `try_ht_emu` upon returning to `SG_PC_NAT_RET`. -/
 def TryPostHT (T : Tab) (U : Up) (tl tr : Tr) (l r : PSt) (C_own n : Nat) (s t : MachineState)
@@ -1508,9 +1508,9 @@ def msSU : Nat → Nat
 
 /-- Concrete native+hybrid `ms_search` own-cycle budgets for HT trees `0, 1, 2`. -/
 def msKU : Nat → Nat
-  | 0 => 112_920_000
-  | 1 => 114_450_000
-  | 2 => 120_190_000
+  | 0 => 114_000_000
+  | 1 => 115_500_000
+  | 2 => 121_200_000
   | _ => 0
 
 def htStepBudget (l : Nat) : Nat :=
@@ -1526,9 +1526,9 @@ def htCycBudget (l : Nat) : Nat :=
   match htShape l with
   | .join _ n tl tr =>
     42 + 184344 +
-    (trCycHT tl + trCycHT tr + 408 * (tl.cap + tr.cap + 1) + 55 * n + cWdHyb * (SKIP_K + 1) +
+    (trCycHT tl + trCycHT tr + 415 * (tl.cap + tr.cap + 1) + 55 * n + cWdHyb * (SKIP_K + 1) +
       8 + max (exOverhead tl) (exOverhead tr) +
-      max (900 + (357 + 21 * (twCOf sCHyb (msT l 0 0 0 0#64 (TopE.htInputs [])) (2 * tip0 l - 2) 2 + 86 * tip0 l))) (395 + 20 * 17 + 17))
+      max (900 + (357 + 21 * (twCOf sCHyb (msT l 0 0 0 0#64 (TopE.htInputs [])) (2 * tip0 l - 2) 2 + 86 * tip0 l))) (400 + 20 * 17 + 17))
   | .tip _ => 0
 
 private theorem ht_room_emu (l : Nat) (hl : l < 3) :

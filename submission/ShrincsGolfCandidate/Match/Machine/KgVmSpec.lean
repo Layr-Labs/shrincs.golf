@@ -10,9 +10,9 @@ set_option maxHeartbeats 1600000
 /-!
 # Compressed-code RV64IM Keygen VM Spec (`KgVmSpec.lean`)
 
-153-word interpreter (`#888` `ld->sll`/`lwu->srl` fall-through, `#873` `x21` link,
+146-word interpreter (925 minus the dead LZ bias / length-mask words) (`#888` `ld->sll`/`lwu->srl` fall-through, `#873` `x21` link,
 `#900` `prev_rd`, `OFF_T_REG = 0`, biased LZ with dead-slot wildcards).
-Total keygen image size: `3092` B (`612` B code + `2480` B data).
+Total keygen image size: `3064` B (`584` B code + `2480` B data).
 -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.KgVm
@@ -185,22 +185,21 @@ theorem kgData_len : kgData.length = 16 := by decide +kernel
 theorem dataBase_kgGuest : dataBase kgGuestImage = 0xfffff0 := by decide +kernel
 
 def vmKgCode : List (BitVec 32) := [
-  0x00fd0437#32, 0x01016483#32, 0x0a210913#32, 0x14947663#32, 0x00710513#32, 0x10c000ef#32, 0x02a6cc83#32, 0x06268c03#32, 0x040c5463#32, 0x00fc7513#32,
-  0x0e0000ef#32, 0x00359593#32, 0x030c7393#32, 0x01f39393#32, 0x040c7313#32, 0x01931333#32, 0x0063e3b3#32, 0x00dcfcb3#32, 0x40b402b3#32, 0xff82b303#32,
-  0x00730333#32, 0x00643023#32, 0x00840413#32, 0xfffc8c93#32, 0xfe0c94e3#32, 0x0780006f#32, 0x01940023#32, 0x020c7293#32, 0x00028663#32, 0x0a8000ef#32,
-  0x00e400a3#32, 0x03ec1293#32, 0x0002c663#32, 0x00028663#32, 0x094000ef#32, 0x00e40123#32, 0x040c7293#32, 0x00028663#32, 0x084000ef#32, 0x00e401a3#32,
-  0x01cc7c13#32, 0x020c0a63#32, 0x01310513#32, 0x074000ef#32, 0x00055c63#32, 0x08050513#32, 0x40a00833#32, 0x04c000ef#32, 0x01059533#32, 0x41055533#32,
-  0x2030c337#32, 0x018352b3#32, 0x00551533#32, 0x00a42223#32, 0x00840413#32, 0xf31ffaef#32, 0x000a1863#32, 0x00094983#32, 0x00190913#32, 0x00800a13#32,
-  0x0019f293#32, 0x0019d993#32, 0xfffa0a13#32, 0x00159593#32, 0x0055e5b3#32, 0x000e0067#32, 0x00000593#32, 0xfd5ffe6f#32, 0xfff50513#32, 0xfe051ce3#32,
-  0x00008067#32, 0x00010513#32, 0x00000593#32, 0x00050693#32, 0xfb9ffe6f#32, 0x00054303#32, 0x006686b3#32, 0x406585b3#32, 0x00150513#32, 0xfed5e6e3#32,
-  0x00b686b3#32, 0x00768503#32, 0x00369713#32, 0x00269463#32, 0xff944703#32, 0x00008067#32, 0x00fce437#32, 0x0124b423#32, 0x00013023#32, 0x00810113#32,
-  0xff216ce3#32, 0x00001937#32, 0x00191293#32, 0x005402b3#32, 0x0002c303#32, 0x0012ce03#32, 0x0022ce83#32, 0x0032cf03#32, 0x0042af83#32, 0x01d48eb3#32,
-  0x000eb503#32, 0x00137293#32, 0x000f8593#32, 0x00029663#32, 0x01e48f33#32, 0x000f3583#32, 0x00490913#32, 0x01f503b3#32, 0x006a82b3#32, 0x0d828067#32,
-  0x00090513#32, 0x620a8913#32, 0x01f90933#32, 0xfa0e06e3#32, 0x01c48e33#32, 0x00ae3023#32, 0xfa1ff06f#32, 0x0884b283#32, 0x0c04b603#32, 0x00000073#32,
-  0x00b50533#32, 0xfe1ff06f#32, 0x40b50533#32, 0xfd9ff06f#32, 0x0003b503#32, 0x00b51533#32, 0xfcdff06f#32, 0x0003e503#32, 0x00b55533#32, 0xfc1ff06f#32,
-  0x00b3b023#32, 0x00b3a023#32, 0x00b56533#32, 0xfb1ff06f#32, 0xfab574e3#32, 0xfab502e3#32, 0x00b57533#32, 0xfa1ff06f#32, 0xf8b51ce3#32, 0xf8b56ae3#32,
-  0x00b54533#32, 0xf91ff06f#32, 0xffe3f913#32, 0x00b53533#32, 0xf85ff06f#32, 0x02b50533#32, 0xf7dff06f#32, 0x02b53533#32, 0xf75ff06f#32, 0x02b55533#32,
-  0xf6dff06f#32, 0x02b57533#32, 0xf65ff06f#32
+  0x00fd0437#32, 0x01016483#32, 0x0a210913#32, 0x12947863#32, 0x00710513#32, 0x0f0000ef#32, 0x02a6cc83#32, 0x06268c03#32, 0x020c5663#32, 0x00fc7513#32,
+  0x0c4000ef#32, 0x00359593#32, 0x40b402b3#32, 0xff82b303#32, 0x00643023#32, 0x00840413#32, 0xfffc8c93#32, 0xfe0c96e3#32, 0x0780006f#32, 0x01940023#32,
+  0x020c7293#32, 0x00028663#32, 0x0a8000ef#32, 0x00e400a3#32, 0x03ec1293#32, 0x0002c663#32, 0x00028663#32, 0x094000ef#32, 0x00e40123#32, 0x040c7293#32,
+  0x00028663#32, 0x084000ef#32, 0x00e401a3#32, 0x01cc7c13#32, 0x020c0a63#32, 0x01310513#32, 0x074000ef#32, 0x00055c63#32, 0x08050513#32, 0x40a00833#32,
+  0x04c000ef#32, 0x01059533#32, 0x41055533#32, 0x2030c337#32, 0x018352b3#32, 0x00551533#32, 0x00a42223#32, 0x00840413#32, 0xf4dffaef#32, 0x000a1863#32,
+  0x00094983#32, 0x00190913#32, 0x00800a13#32, 0x0019f293#32, 0x0019d993#32, 0xfffa0a13#32, 0x00159593#32, 0x0055e5b3#32, 0x000e0067#32, 0x00000593#32,
+  0xfd5ffe6f#32, 0xfff50513#32, 0xfe051ce3#32, 0x00008067#32, 0x00010513#32, 0x00000593#32, 0x00050693#32, 0xfb9ffe6f#32, 0x00054303#32, 0x006686b3#32,
+  0x406585b3#32, 0x00150513#32, 0xfed5e6e3#32, 0x00b686b3#32, 0x00768503#32, 0x00369713#32, 0x00269463#32, 0xff944703#32, 0x00008067#32, 0x00fce437#32,
+  0x0124b423#32, 0x00013023#32, 0x00810113#32, 0xff216ce3#32, 0x00001937#32, 0x00191293#32, 0x005402b3#32, 0x0002c303#32, 0x0012ce03#32, 0x0022ce83#32,
+  0x0032cf03#32, 0x0042af83#32, 0x01d48eb3#32, 0x000eb503#32, 0x00137293#32, 0x000f8593#32, 0x00029663#32, 0x01e48f33#32, 0x000f3583#32, 0x00490913#32,
+  0x01f503b3#32, 0x006a82b3#32, 0x0d828067#32, 0x00090513#32, 0x63ca8913#32, 0x01f90933#32, 0xfa0e06e3#32, 0x01c48e33#32, 0x00ae3023#32, 0xfa1ff06f#32,
+  0x0884b283#32, 0x0c04b603#32, 0x00000073#32, 0x00b50533#32, 0xfe1ff06f#32, 0x40b50533#32, 0xfd9ff06f#32, 0x0003b503#32, 0x00b51533#32, 0xfcdff06f#32,
+  0x0003e503#32, 0x00b55533#32, 0xfc1ff06f#32, 0x00b3b023#32, 0x00b3a023#32, 0x00b56533#32, 0xfb1ff06f#32, 0xfab574e3#32, 0xfab502e3#32, 0x00b57533#32,
+  0xfa1ff06f#32, 0xf8b51ce3#32, 0xf8b56ae3#32, 0x00b54533#32, 0xf91ff06f#32, 0xffe3f913#32, 0x00b53533#32, 0xf85ff06f#32, 0x02b50533#32, 0xf7dff06f#32,
+  0x02b53533#32, 0xf75ff06f#32, 0x02b55533#32, 0xf6dff06f#32, 0x02b57533#32, 0xf65ff06f#32
 ]
 
 def vmKgData : List Byte := [
@@ -312,9 +311,9 @@ def vmKgData : List Byte := [
 
 def emuKeygenImage : Image := ⟨vmKgCode, vmKgData⟩
 
-theorem emu_keygen_byteSize : emuKeygenImage.byteSize = 3092 := by decide +kernel
-theorem emuKeygen_byteSize : emuKeygenImage.byteSize = 3092 := emu_keygen_byteSize
-theorem emuKeygen_codeLen : vmKgCode.length = 153 := by decide +kernel
+theorem emu_keygen_byteSize : emuKeygenImage.byteSize = 3064 := by decide +kernel
+theorem emuKeygen_byteSize : emuKeygenImage.byteSize = 3064 := emu_keygen_byteSize
+theorem emuKeygen_codeLen : vmKgCode.length = 146 := by decide +kernel
 theorem emuKeygen_dataLen : vmKgData.length = 2480 := by decide +kernel
 theorem emuKeygen_dataBase : dataBase emuKeygenImage = 0xfff650 := by decide +kernel
 
@@ -327,56 +326,56 @@ theorem vmKgData_tail (s : MachineState) :
 abbrev PV (i : Nat) : Word := 0x1000#64 + BitVec.ofNat 64 (4 * i)
 
 abbrev PC_BOOT_LOOP : Word := PV 3
-abbrev PC_LZ_CP : Word := PV 18
-abbrev PC_BOOT_LIT : Word := PV 26
-abbrev PC_L_RS1_CHK : Word := PV 33
-abbrev PC_L_RS1_ST : Word := PV 35
-abbrev PC_L_RS2 : Word := PV 36
-abbrev PC_L_IMM : Word := PV 40
-abbrev PC_L_SCALE : Word := PV 50
-abbrev PC_L_NEXT : Word := PV 54
-abbrev PC_LINK : Word := PV 55
-abbrev PC_DECODE_LINK : Word := PV 56
-abbrev PC_READ_BIT : Word := PV 56
-abbrev PC_RBIT_OK : Word := PV 60
-abbrev PC_READ_BITS : Word := PV 66
-abbrev PC_RB_LP : Word := PV 67
-abbrev PC_HUFF_REG : Word := PV 71
-abbrev PC_HUFF_DEC : Word := PV 72
-abbrev PC_HD_LP : Word := PV 74
-abbrev PC_HD_HIT : Word := PV 80
-abbrev PC_HD_RET : Word := PV 85
-abbrev PC_BOOT_DONE : Word := PV 86
-abbrev PC_ZERO_BLOB : Word := PV 88
-abbrev PC_VM_FETCH : Word := PV 92
-abbrev PC_VM_DISP : Word := PV 106
-abbrev PC_HANDLERS_BASE : Word := PV 110
-abbrev PC_H_JAL : Word := PV 110
-abbrev PC_VM_BR_TAKEN : Word := PV 112
-abbrev PC_VM_WB : Word := PV 113
-abbrev PC_H_ECALL : Word := PV 117
-abbrev PC_H_HASH_POST : Word := PV 120
-abbrev PC_H_ADD : Word := PV 120
-abbrev PC_H_SUB : Word := PV 122
-abbrev PC_H_LD : Word := PV 124
-abbrev PC_H_SLL : Word := PV 125
-abbrev PC_H_LWU : Word := PV 127
-abbrev PC_H_SRL : Word := PV 128
-abbrev PC_H_SD : Word := PV 130
-abbrev PC_H_SW : Word := PV 131
-abbrev PC_H_OR : Word := PV 132
-abbrev PC_H_BGEU : Word := PV 134
-abbrev PC_H_BEQ : Word := PV 135
-abbrev PC_H_AND : Word := PV 136
-abbrev PC_H_BNE : Word := PV 138
-abbrev PC_H_BLTU : Word := PV 139
-abbrev PC_H_XOR : Word := PV 140
-abbrev PC_H_JALR : Word := PV 142
-abbrev PC_H_SLTU : Word := PV 143
-abbrev PC_H_MUL : Word := PV 145
-abbrev PC_H_MULHU : Word := PV 147
-abbrev PC_H_DIVU : Word := PV 149
-abbrev PC_H_REMU : Word := PV 151
+abbrev PC_LZ_CP : Word := PV 12
+abbrev PC_BOOT_LIT : Word := PV 19
+abbrev PC_L_RS1_CHK : Word := PV 26
+abbrev PC_L_RS1_ST : Word := PV 28
+abbrev PC_L_RS2 : Word := PV 29
+abbrev PC_L_IMM : Word := PV 33
+abbrev PC_L_SCALE : Word := PV 43
+abbrev PC_L_NEXT : Word := PV 47
+abbrev PC_LINK : Word := PV 48
+abbrev PC_DECODE_LINK : Word := PV 49
+abbrev PC_READ_BIT : Word := PV 49
+abbrev PC_RBIT_OK : Word := PV 53
+abbrev PC_READ_BITS : Word := PV 59
+abbrev PC_RB_LP : Word := PV 60
+abbrev PC_HUFF_REG : Word := PV 64
+abbrev PC_HUFF_DEC : Word := PV 65
+abbrev PC_HD_LP : Word := PV 67
+abbrev PC_HD_HIT : Word := PV 73
+abbrev PC_HD_RET : Word := PV 78
+abbrev PC_BOOT_DONE : Word := PV 79
+abbrev PC_ZERO_BLOB : Word := PV 81
+abbrev PC_VM_FETCH : Word := PV 85
+abbrev PC_VM_DISP : Word := PV 99
+abbrev PC_HANDLERS_BASE : Word := PV 103
+abbrev PC_H_JAL : Word := PV 103
+abbrev PC_VM_BR_TAKEN : Word := PV 105
+abbrev PC_VM_WB : Word := PV 106
+abbrev PC_H_ECALL : Word := PV 110
+abbrev PC_H_HASH_POST : Word := PV 113
+abbrev PC_H_ADD : Word := PV 113
+abbrev PC_H_SUB : Word := PV 115
+abbrev PC_H_LD : Word := PV 117
+abbrev PC_H_SLL : Word := PV 118
+abbrev PC_H_LWU : Word := PV 120
+abbrev PC_H_SRL : Word := PV 121
+abbrev PC_H_SD : Word := PV 123
+abbrev PC_H_SW : Word := PV 124
+abbrev PC_H_OR : Word := PV 125
+abbrev PC_H_BGEU : Word := PV 127
+abbrev PC_H_BEQ : Word := PV 128
+abbrev PC_H_AND : Word := PV 129
+abbrev PC_H_BNE : Word := PV 131
+abbrev PC_H_BLTU : Word := PV 132
+abbrev PC_H_XOR : Word := PV 133
+abbrev PC_H_JALR : Word := PV 135
+abbrev PC_H_SLTU : Word := PV 136
+abbrev PC_H_MUL : Word := PV 138
+abbrev PC_H_MULHU : Word := PV 140
+abbrev PC_H_DIVU : Word := PV 142
+abbrev PC_H_REMU : Word := PV 144
 
 abbrev MAX_HLEN : Nat := 9
 abbrev VM_DATA_BASE : Nat := 0xfff650
@@ -650,13 +649,12 @@ def vmImmediate (tImm : List Byte) (st : BitSt) : Option (Word × BitSt) := do
   else
     some ((BitVec.ofNat 8 sym).signExtend 64, st')
 
-def lzLen (op tag : Nat) : Nat :=
-  (BitVec.ofNat 64 op &&& BitVec.ofNat 64 (VM_DATA_BASE + OFF_T_TAG + tag)).toNat
+/-- Copy length: the op byte itself (z925k: the length mask and the copy bias of #925 are gone; every copy tag of
+this stream has `op &&& (VM_DATA_BASE + OFF_T_TAG + tag) = op` and no bias bits). -/
+def lzLen (op _tag : Nat) : Nat := op
 
-def lzBias (op fl : Nat) : Word :=
-  let f := (BitVec.ofNat 8 fl).signExtend 64
-  ((f &&& 48#64) <<< ((31#64 : Word).toNat % 64)) |||
-  ((f &&& 64#64) <<< ((BitVec.ofNat 64 op).toNat % 64))
+/-- Copy bias: none (see `lzLen`). -/
+def lzBias (_op _fl : Nat) : Word := 0
 
 def lzCopyAux (bias : Word) (dist : Nat) : Nat → List Word → Option (List Word)
   | 0, acc => some acc

@@ -1,5 +1,6 @@
--- Modified 2026-12-15 for the follow-up entry: keygen stream re-encoded (operand order of commutative
--- operations chosen by the encoder, copy-with-step tags added, register slots renumbered); layout constants updated.
+-- PiHiker, modified 2026-12-15. Prove the relative jumps and update the slot map and ECALL loads.
+-- Based on @abhay, Layr-Labs/shrincs.golf PR 925,
+-- 649d9f9df4ce746c269b46f653a196a5ae3f8326 (Apache-2.0).
 import ShrincsGolfCandidate.Match.Machine.KgVmSpec
 
 section -- VmExec
@@ -111,7 +112,7 @@ theorem HostMatches.readBuffer_eq {uops h g} (hm : HostMatches uops h g)
 
 /-! ### Code slice & `shrincs_block` witnesses -/
 
-theorem codeAt_vmKg : CodeAt emuKeygenImage 0x1000#64 vmKgCode :=
+theorem codeAt_vmKg : CodeAt emuKeygenImage 0x1004#64 vmKgCode :=
   ⟨by decide, by decide, by decide, List.prefix_rfl⟩
 
 theorem vmBlk {cfg : Config} {k len fuel : Nat} {r : Result}
@@ -251,7 +252,7 @@ theorem safe_align_ne_uop (a : Word) (ha : SafeWord a) (idx : Nat) (hi : idx < 1
   · simp only [VM_UOPS, VM_HI, BitVec.toNat_add, BitVec.toNat_ofNat] at h1; omega
 
 private theorem vmSlot_inj {a b : Reg} (h : vmSlot a = vmSlot b) : a = b := by
-  let inv : Nat → Reg := fun n => ([.x0, .x2, .x1, .x8, .x9, .x18, .x19, .x20, .x21, .x22, .x23, .x24, .x25, .x26, .x27, .x3, .x4, .x5, .x6, .x7, .x28, .x29, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x30, .x31] : List Reg).getD n .x0
+  let inv : Nat → Reg := fun n => ([.x0, .x2, .x19, .x22, .x23, .x24, .x20, .x3, .x4, .x10, .x7, .x6, .x5, .x11, .x12, .x31, .x1, .x8, .x13, .x15, .x28, .x9, .x14, .x16, .x29, .x18, .x21, .x17, .x30, .x25, .x26, .x27] : List Reg).getD n .x0
   have left : ∀ r : Reg, inv (vmSlot r) = r := by intro r; cases r <;> rfl
   exact (left a).symm.trans ((congrArg inv h).trans (left b))
 
@@ -917,6 +918,49 @@ theorem branch_dispatch_ok :
     intro a b h; simp [CmpOp.eval] at h; subst b; simp [CmpOp.eval, BitVec.ult]
   · exact branchAlu (a := .xor) (by decide) (by decide)
 
+/-- A taken equality branch can also implement a jump that discards its link. -/
+private theorem kg_branch_at {h g g' : MachineState} {idx : Nat} {u : Word}
+    (hm : HostMatches kgUops64 h g)
+    (hpc_idx : 0x1000 ≤ g.pc.toNat ∧ g.pc.toNat % 4 = 0 ∧ (g.pc.toNat - 0x1000) / 4 = idx)
+    (hidx : idx < N_UOPS)
+    (hu_at : u = kgUops64[idx]'(by rw [kgUops_len]; exact hidx))
+    (op : CmpOp) (rs1 rs2 : Reg) (off : Word)
+    (hm_match : uopMatchesMicro idx u (.branch op rs1 rs2 off) = true)
+    (hm_exec : (Micro.branch op rs1 rs2 off).exec g = some g') :
+    ∃ h' k c, k ≤ 30 ∧ c ≤ 30 ∧ Steps emuKeygenImage h k c h' ∧
+      HostMatches kgUops64 h' g' := by
+  simp only [uopMatchesMicro, Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true'] at hm_match
+  obtain ⟨⟨⟨⟨⟨hbop, hnu⟩, hrd⟩, hrs1⟩, hrs2⟩, himm⟩ := hm_match
+  simp only [Micro.exec, Option.some.injEq] at hm_exec; subst hm_exec
+  have hbrng : 96 ≤ uopBase u ∧ uopBase u < 120 := by
+    unfold uopCmpOp at hbop; split at hbop <;> simp_all
+  obtain ⟨hd, kd, hkd, std, hd_pc, hd_s0, hd_s1, hd_s2, hd_s4,
+          _, hd_a0, hd_a1, hd_t3, hd_t6, hd_mem⟩ :=
+    step_fetch_disp (rd := .x0) hm hpc_idx hidx hu_at hrd hrs1 hrs2
+  rw [hnu] at hd_a1; simp only [Bool.false_eq_true, ↓reduceIte] at hd_a1
+  obtain ⟨hpc_br, hbrok⟩ := branch_dispatch_ok (uopBase u) hbrng.1 hbrng.2 op hbop
+  rw [hpc_br] at hd_pc
+  obtain ⟨nb, tmp, hnb, stb⟩ := hbrok hd hd_pc
+  rw [hd_a0, hd_a1] at stb
+  by_cases hcond : op.eval (g.getReg rs1) (g.getReg rs2) = true
+  · rw [if_pos hcond] at stb ⊢
+    obtain ⟨hf', stt, hmf⟩ :=
+      step_vm_br_taken (h := hd.setPC PC_VM_BR_TAKEN) hm rfl
+        hd_s0 hd_s1 hd_s2 hd_s4 hd_t3 hd_t6 hd_mem
+    rw [himm] at hmf
+    exact ⟨hf', kd + nb + 2, kd + nb + 2, by omega, by omega, (std.trans stb).trans stt, hmf⟩
+  · rw [if_neg hcond] at stb ⊢
+    set ha := (hd.setReg .x10 tmp).setPC PC_VM_WB
+    obtain ⟨hf', kw, hkw, stw, hmf⟩ :=
+      step_vm_wb (rd := .x0) (h := ha) hm rfl
+        ((setReg_x10_setPC_getReg_ne _ _ _ (by decide)).trans hd_s0)
+        ((setReg_x10_setPC_getReg_ne _ _ _ (by decide)).trans hd_s1)
+        ((setReg_x10_setPC_getReg_ne _ _ _ (by decide)).trans hd_s2)
+        ((setReg_x10_setPC_getReg_ne _ _ _ (by decide)).trans hd_s4)
+        (setReg_x10_setPC_getReg_eq _ _ _)
+        ((setReg_x10_setPC_getReg_ne _ _ _ (by decide)).trans hd_t3) hd_mem
+    exact ⟨hf', kd + nb + kw, kd + nb + kw, by omega, by omega, (std.trans stb).trans stw, hmf⟩
+
 theorem emu_ordinary_step {h g g' : MachineState} {i : Instruction}
     (hm : HostMatches kgUops64 h g)
     (hlive : LivePC g.pc)
@@ -1172,60 +1216,37 @@ theorem emu_ordinary_step {h g g' : MachineState} {i : Instruction}
               hd_mem, MachineState.getReg_setPC, hg_reg_sk]; exact hm.regsH r
           memH := fun a ha => (hwrite_eq a ha).trans (MachineState.getMem_setPC).symm }
       | branch op rs1 rs2 off =>
-        simp only [uopMatchesMicro, Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true'] at hm_match
-        obtain ⟨⟨⟨⟨⟨hbop, hnu⟩, hrd⟩, hrs1⟩, hrs2⟩, himm⟩ := hm_match
-        simp only [Micro.exec, Option.some.injEq] at hm_exec; subst hm_exec
-        have hbrng : 96 ≤ uopBase u ∧ uopBase u < 120 := by
-          unfold uopCmpOp at hbop; split at hbop <;> simp_all
-        obtain ⟨hd, kd, hkd, std, hd_pc, hd_s0, hd_s1, hd_s2, hd_s4,
-                _, hd_a0, hd_a1, hd_t3, hd_t6, hd_mem⟩ :=
-          step_fetch_disp (rd := .x0) hm ⟨hgpc.1, hgpc.2, rfl⟩ hidx hu_at hrd hrs1 hrs2
-        rw [hnu] at hd_a1; simp only [Bool.false_eq_true, ↓reduceIte] at hd_a1
-        obtain ⟨hpc_br, hbrok⟩ := branch_dispatch_ok (uopBase u) hbrng.1 hbrng.2 op hbop
-        rw [hpc_br] at hd_pc
-        obtain ⟨nb, tmp, hnb, stb⟩ := hbrok hd hd_pc
-        rw [hd_a0, hd_a1] at stb
-        by_cases hcond : op.eval (g.getReg rs1) (g.getReg rs2) = true
-        · rw [if_pos hcond] at stb ⊢
-          obtain ⟨hf', stt, hmf⟩ :=
-            step_vm_br_taken (h := hd.setPC PC_VM_BR_TAKEN) hm rfl
-              hd_s0 hd_s1 hd_s2 hd_s4 hd_t3 hd_t6 hd_mem
-          rw [himm] at hmf
-          exact ⟨hf', kd + nb + 2, kd + nb + 2, by omega, by omega, (std.trans stb).trans stt, hmf⟩
-        · rw [if_neg hcond] at stb ⊢
-          set ha := (hd.setReg .x10 tmp).setPC PC_VM_WB
-          obtain ⟨hf', kw, hkw, stw, hmf⟩ :=
-            step_vm_wb (rd := .x0) (h := ha) hm rfl
-              ((setReg_x10_setPC_getReg_ne _ _ _ (by decide)).trans hd_s0)
-              ((setReg_x10_setPC_getReg_ne _ _ _ (by decide)).trans hd_s1)
-              ((setReg_x10_setPC_getReg_ne _ _ _ (by decide)).trans hd_s2)
-              ((setReg_x10_setPC_getReg_ne _ _ _ (by decide)).trans hd_s4)
-              (setReg_x10_setPC_getReg_eq _ _ _)
-              ((setReg_x10_setPC_getReg_ne _ _ _ (by decide)).trans hd_t3) hd_mem
-          exact ⟨hf', kd + nb + kw, kd + nb + kw, by omega, by omega, (std.trans stb).trans stw, hmf⟩
+        exact kg_branch_at hm ⟨hgpc.1, hgpc.2, rfl⟩ hidx hu_at op rs1 rs2 off hm_match hm_exec
       | jal rd off =>
-        simp only [uopMatchesMicro, Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true'] at hm_match
-        obtain ⟨⟨⟨⟨⟨hb48, hnu⟩, hrd⟩, hrs1⟩, hrs2⟩, himm⟩ := hm_match
-        simp only [Micro.exec, Option.some.injEq] at hm_exec; subst hm_exec
-        obtain ⟨hd, kd, hkd, std, hd_pc, hd_s0, hd_s1, hd_s2, hd_s4,
-                _, _, _, hd_t3, hd_t6, hd_mem⟩ :=
-          step_fetch_disp (rs1 := .x0) (rs2 := .x0) hm ⟨hgpc.1, hgpc.2, rfl⟩ hidx hu_at hrd hrs1 hrs2
-        rw [hb48] at hd_pc
-        have hd_pc' : hd.pc = PV 110 := hd_pc.trans (by decide)
-        have stj := vmBlk b_h_jal (by decide) hd hd_pc' trivial
-        set hj := b_h_jal.res.toState hd
-        have hj_s2 : hj.getReg .x18 = g.pc + off := by
-          have hidxpc : guestPC idx = g.pc := by
-            unfold guestPC
-            apply BitVec.eq_of_toNat_eq
-            rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by have := g.pc.isLt; unfold idx; omega)]
-            unfold idx
-            omega
-          change hd.getReg .x21 + 1568#64 + hd.getReg .x31 = g.pc + off
-          rw [hd_s4, hd_t6, show PC_DECODE_LINK + 1568#64 = jumpOrigin from rfl, himm, hidxpc]
-        obtain ⟨hf', kw, hkw, stw, hmf⟩ :=
-          step_vm_wb (h := hj) hm rfl hd_s0 hd_s1 hj_s2 hd_s4 hd_s2 hd_t3 hd_mem
-        exact ⟨hf', kd + 3 + kw, kd + 3 + kw, by omega, by omega, (std.trans stj).trans stw, hmf⟩
+        simp only [uopMatchesMicro, Bool.or_eq_true] at hm_match
+        rcases hm_match with hm_match | hrel
+        · simp only [Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true'] at hm_match
+          obtain ⟨⟨⟨⟨⟨hb48, hnu⟩, hrd⟩, hrs1⟩, hrs2⟩, himm⟩ := hm_match
+          simp only [Micro.exec, Option.some.injEq] at hm_exec; subst hm_exec
+          obtain ⟨hd, kd, hkd, std, hd_pc, hd_s0, hd_s1, hd_s2, hd_s4,
+                  _, _, _, hd_t3, hd_t6, hd_mem⟩ :=
+            step_fetch_disp (rs1 := .x0) (rs2 := .x0) hm ⟨hgpc.1, hgpc.2, rfl⟩ hidx hu_at hrd hrs1 hrs2
+          rw [hb48] at hd_pc
+          have hd_pc' : hd.pc = PV 110 := hd_pc.trans (by decide)
+          have stj := vmBlk b_h_jal (by decide) hd hd_pc' trivial
+          set hj := b_h_jal.res.toState hd
+          have hj_s2 : hj.getReg .x18 = g.pc + off := by
+            have hidxpc : guestPC idx = g.pc := by
+              unfold guestPC
+              apply BitVec.eq_of_toNat_eq
+              rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by have := g.pc.isLt; unfold idx; omega)]
+              unfold idx
+              omega
+            change hd.getReg .x21 + 1628#64 + hd.getReg .x31 = g.pc + off
+            rw [hd_s4, hd_t6, show PC_DECODE_LINK + 1628#64 = jumpOrigin from rfl, himm, hidxpc]
+          obtain ⟨hf', kw, hkw, stw, hmf⟩ :=
+            step_vm_wb (h := hj) hm rfl hd_s0 hd_s1 hj_s2 hd_s4 hd_s2 hd_t3 hd_mem
+          exact ⟨hf', kd + 3 + kw, kd + 3 + kw, by omega, by omega, (std.trans stj).trans stw, hmf⟩
+        · rw [Bool.and_eq_true, beq_iff_eq] at hrel
+          obtain ⟨rfl, hbr⟩ := hrel
+          have heq : (Micro.branch .eq .x0 .x0 off).exec g = some g' := by
+            simpa [Micro.exec, CmpOp.eval, MachineState.setReg] using hm_exec
+          exact kg_branch_at hm ⟨hgpc.1, hgpc.2, rfl⟩ hidx hu_at .eq .x0 .x0 off hbr heq
       | jalr rd rs off =>
         simp only [uopMatchesMicro, Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true'] at hm_match
         obtain ⟨⟨⟨⟨⟨⟨hr0, hb51⟩, hnu⟩, hrd⟩, hrs1⟩, hrs2⟩, himm⟩ := hm_match
@@ -1302,10 +1323,10 @@ theorem emu_ecall_pre {h g : MachineState}
       rw [vm_fetch_word 119 0x00000073#32 (by decide) he rfl]; rfl
     refine ⟨he, kd + 2, by omega, std.trans ste, hfe, rfl,
       hd_s0, hd_s1, hd_s2, hd_s4, ?_, ?_, ?_, ?_, hd_t3, hd_mem⟩
-    · change hd.getMem (hd.getReg .x9 + 136#64) = _; rw [hd_s1, hd_mem]; exact hm.regsH .x5
+    · change hd.getMem (hd.getReg .x9 + 96#64) = _; rw [hd_s1, hd_mem]; exact hm.regsH .x5
     · exact hd_a0
     · exact hd_a1
-    · change hd.getMem (hd.getReg .x9 + 192#64) = _; rw [hd_s1, hd_mem]; exact hm.regsH .x12
+    · change hd.getMem (hd.getReg .x9 + 112#64) = _; rw [hd_s1, hd_mem]; exact hm.regsH .x12
 
 /-- Complete `HASH` ecall simulation across `writeHash` + `j vm_fetch`. -/
 theorem emu_hash_post {h h0 g : MachineState} (ans : BitVec 256)

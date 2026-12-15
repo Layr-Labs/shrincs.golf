@@ -1,5 +1,6 @@
--- Modified 2026-12-15 for the follow-up entry: keygen stream re-encoded (operand order of commutative
--- operations chosen by the encoder, copy-with-step tags added, register slots renumbered); layout constants updated.
+-- PiHiker, modified 2026-12-15. Updated the keygen image size in comments.
+-- Based on @abhay, Layr-Labs/shrincs.golf PR 925,
+-- 649d9f9df4ce746c269b46f653a196a5ae3f8326 (Apache-2.0).
 import ShrincsGolfCandidate.Match.Machine.KgVmBoot
 import ShrincsGolfCandidate.Match.Machine.SrAll
 import ShrincsGolfCandidate.Match.Machine.SrBatchAll
@@ -18,7 +19,7 @@ import ShrincsGolfCandidate.Match.Machine.TreeAllAt
    and proves the generic emulation lifting theorem `execute_emulate_eval` from `KgVmExec`.
 2. Proves `Sr.SrAt kgGuestImage KG_PC_ms_search` so all pre-built `Sr*` search theorems apply verbatim.
 3. Proves functional correctness (`SimRun`) and `LivePC` + memory safety (`PSteps` / `SafeExec`) for
-   the compact guest keygen image (`kgGuestImage`), then lifts to `emuKeygenImage` (`2,996 B`).
+   the compact guest keygen image (`kgGuestImage`), then lifts to `emuKeygenImage` (`2,984 B`).
 -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.KgSafe

@@ -1,13 +1,14 @@
--- Modified 2026-12-15 for the follow-up entry: keygen stream re-encoded (operand order of commutative
--- operations chosen by the encoder, copy-with-step tags added, register slots renumbered); layout constants updated.
+-- PiHiker, modified 2026-12-15. Checked 74 flag entries, the new flag offset and the shorter data span.
+-- Based on @abhay, Layr-Labs/shrincs.golf PR 925,
+-- 649d9f9df4ce746c269b46f653a196a5ae3f8326 (Apache-2.0).
 import ShrincsGolfCandidate.Match.Machine.KgVmExec
 
 section -- VmBoot
 /-!
 # RV64IM Bytecode VM v2.5 Boot Unpacker Verification (`VmBoot.lean`)
 
-Proves that `emuKeygenImage`'s 160-word keygen image startup (`PV 0 .. PV 90`) starting from `emuKgInit sk`
-reaches `PC_VM_FETCH` (`PV 91`) in at most `1,900,000` steps (and equal cycles), producing a
+Proves that `emuKeygenImage`'s 154-word keygen image startup (entry and `PV 0 .. PV 91`) starting from `emuKgInit sk`
+reaches `PC_VM_FETCH` (`PV 92`) in at most `2,500,000` steps (and equal cycles), producing a
 machine state satisfying `HostMatches kgUops64 h_boot (natKgInit sk)`.
 -/
 
@@ -21,7 +22,7 @@ set_option maxRecDepth 8000
 set_option maxHeartbeats 1200000
 set_option linter.unusedSimpArgs false
 
-private theorem vmKgData_len : vmKgData.length = 2384 := emuKeygen_dataLen
+private theorem vmKgData_len : vmKgData.length = 2360 := emuKeygen_dataLen
 
 /-! ### Initial states -/
 
@@ -383,7 +384,7 @@ theorem uops_slot_ne_outside (idx : Nat) (hi : idx < N_UOPS) {a : Word}
 theorem uops_slot_ne_blob (idx : Nat) (hi : idx < N_UOPS) (k : Nat) (hk : k < vmKgData.length) :
     alignToDword (BitVec.ofNat 64 (VM_DATA_BASE + k)) ≠ VM_UOPS + BitVec.ofNat 64 (8 * idx) := by
   intro h
-  have hlen : vmKgData.length = 2384 := vmKgData_len
+  have hlen : vmKgData.length = 2360 := vmKgData_len
   have h1 := alignToDword_toNat (BitVec.ofNat 64 (VM_DATA_BASE + k))
   have h2 := congrArg BitVec.toNat h
   simp only [VM_DATA_BASE, VM_UOPS, N_UOPS, BitVec.toNat_add, BitVec.toNat_ofNat] at h1 h2 hi
@@ -1611,7 +1612,7 @@ private theorem step_boot_imm {hl6 : MachineState} {flB : Byte} {idx : Nat} {st4
         s2 := hsc_bs.s2, s3 := hsc_bs.s3, s4 := hsc_bs.s4 },
       hsc_mem⟩
 
-private theorem literal_flags : ∀ i : Fin 56,
+private theorem literal_flags : ∀ i : Fin 74,
     let f := (vmTagInfo.getD (2*i.val+1) 0#8).toNat
     f &&& 128 = 0 → f &&& 32 = 0 → f &&& 2 = 0 := by decide +kernel
 
@@ -2187,7 +2188,7 @@ private theorem step_boot_loop {h0 : MachineState} :
                   sumBytes_tTag (by intro _; rw [vmKgData_len]; decide) (by intro h; cases h)
                   (retpc := PV 6) (acc := []) (hinv.blob.of_mem_eq (h' := h2) (fun _ => rfl)) h2_bs htag rfl hinv.sp h2_a0 rfl (by decide) (by intro h; simp [OFF_T_TAG] at h)
               let h4 := h3
-              have tidlt : tid < 56 := by
+              have tidlt : tid < 74 := by
                 have := (List.getElem?_eq_some_iff.mp hflB).1
                 rw [tagColumnLength] at this
                 omega
@@ -2195,14 +2196,14 @@ private theorem step_boot_loop {h0 : MachineState} :
                 unfold OFF_TAG_INFO OFF_BS; omega
               obtain ⟨colOp, colFl⟩ := tagColumns ⟨tid,tidlt⟩
               change vmTagInfo[2 * tid]? = vmKgData[OFF_TAG_INFO + tid]? at colOp
-              change vmTagInfo[2 * tid + 1]? = vmKgData[OFF_TAG_INFO + 56 + tid]? at colFl
+              change vmTagInfo[2 * tid + 1]? = vmKgData[OFF_TAG_INFO + 74 + tid]? at colFl
               have hop_pos : OFF_TAG_INFO + tid < vmKgData.length := by
                 rw [vmKgData_len]; unfold OFF_TAG_INFO; omega
-              have hfl_pos : OFF_TAG_INFO + 56 + tid < vmKgData.length := by
+              have hfl_pos : OFF_TAG_INFO + 74 + tid < vmKgData.length := by
                 rw [vmKgData_len]; unfold OFF_TAG_INFO; omega
               have hopB_eq : opB = vmKgData[OFF_TAG_INFO + tid]'hop_pos :=
                 ((List.getElem?_eq_some_iff.mp (colOp.symm.trans hopB)).2).symm
-              have hflB_eq : flB = vmKgData[OFF_TAG_INFO + 56 + tid]'hfl_pos :=
+              have hflB_eq : flB = vmKgData[OFF_TAG_INFO + 74 + tid]'hfl_pos :=
                 ((List.getElem?_eq_some_iff.mp (colFl.symm.trans hflB)).2).symm
               have h4_t0 : h4.getReg .x13 = BitVec.ofNat 64 (VM_DATA_BASE + OFF_T_TAG + tid) := h3_tid.1
               have hf_lbu_op : fetch emuKeygenImage h4 = some (.base (.LBU .x25 .x13 42#12)) := by
@@ -2227,23 +2228,23 @@ private theorem step_boot_loop {h0 : MachineState} :
                   rw [hopB_eq]; exact (hinv.blob.of_mem_eq (h' := h4) h3_mem) _ hop_pos
                 rw [hgetb]; apply BitVec.eq_of_toNat_eq
                 simp [BitVec.truncate_eq_setWidth, BitVec.toNat_setWidth]
-              have hf_lb_fl : fetch emuKeygenImage h5 = some (.base (.LB .x24 .x13 98#12)) := by
-                rw [vm_fetch_word 7 0x06268c03#32 (by decide) h5 h5_pc]; rfl
-              have h5_fl_addr : h5.getReg .x13 + signExtend12 98#12 = BitVec.ofNat 64 (VM_DATA_BASE + (OFF_TAG_INFO + 56 + tid)) := by
-                rw [h5_t0, show signExtend12 98#12 = 98#64 from by decide]
+              have hf_lb_fl : fetch emuKeygenImage h5 = some (.base (.LB .x24 .x13 116#12)) := by
+                rw [vm_fetch_word 7 0x07468c03#32 (by decide) h5 h5_pc]; rfl
+              have h5_fl_addr : h5.getReg .x13 + signExtend12 116#12 = BitVec.ofNat 64 (VM_DATA_BASE + (OFF_TAG_INFO + 74 + tid)) := by
+                rw [h5_t0, show signExtend12 116#12 = 116#64 from by decide]
                 apply BitVec.eq_of_toNat_eq
                 simp only [BitVec.toNat_add, BitVec.toNat_ofNat, VM_DATA_BASE, OFF_T_TAG, OFF_TAG_INFO]
                 unfold OFF_TAG_INFO OFF_BS at hti_len; omega
-              have hv_lb_fl : accessValid (h5.getReg .x13 + signExtend12 98#12) 1 = true := by
+              have hv_lb_fl : accessValid (h5.getReg .x13 + signExtend12 116#12) 1 = true := by
                 rw [h5_fl_addr]; exact blob_addr_valid _ hfl_pos
               have st_fl := Steps.of_lb hf_lb_fl hv_lb_fl
-              set h6 := (h5.setReg .x24 ((h5.getByte (h5.getReg .x13 + signExtend12 98#12)).signExtend 64)).setPC (h5.pc + 4#64)
+              set h6 := (h5.setReg .x24 ((h5.getByte (h5.getReg .x13 + signExtend12 116#12)).signExtend 64)).setPC (h5.pc + 4#64)
               have h6_pc : h6.pc = PV 8 := by change h5.pc + 4#64 = PV 8; rw [h5_pc]; decide
               have h6_s8 : h6.getReg .x24 = flB.signExtend 64 := by
-                have hg : h6.getReg .x24 = (h5.getByte (h5.getReg .x13 + signExtend12 98#12)).signExtend 64 := by
+                have hg : h6.getReg .x24 = (h5.getByte (h5.getReg .x13 + signExtend12 116#12)).signExtend 64 := by
                   simp [h6, MachineState.getReg_setPC, MachineState.getReg_setReg_eq]
                 rw [hg, h5_fl_addr]
-                have hgetb : h5.getByte (BitVec.ofNat 64 (VM_DATA_BASE + (OFF_TAG_INFO + 56 + tid))) = flB := by
+                have hgetb : h5.getByte (BitVec.ofNat 64 (VM_DATA_BASE + (OFF_TAG_INFO + 74 + tid))) = flB := by
                   rw [hflB_eq]; exact (hinv.blob.of_mem_eq (h' := h5) h3_mem) _ hfl_pos
                 rw [hgetb]
               have h6_s9 : h6.getReg .x25 = BitVec.ofNat 64 opB.toNat := by
@@ -2524,7 +2525,7 @@ theorem step_zero_blob :
       cases r <;> first | exact absurd rfl hr | rfl
     by_cases hn0 : n = 0
     · rw [hn0] at hk ⊢
-      have hk_last : k = 295 := by unfold KG_BLOB_DWORDS at hk; omega
+      have hk_last : k = 292 := by unfold KG_BLOB_DWORDS at hk; omega
       have h1_pc : h1.pc = PV 91 := by
         simp only [h1, Result.toState_pc, b_zero_blob.res, E.eval, BinOp.eval, CmpOp.eval]
         simp only [show h.getReg .x2 + 8#64 = BitVec.ofNat 64 (VM_DATA_BASE + 8 * (k + 1)) from h1_sp,
@@ -2637,6 +2638,45 @@ private theorem writeBytesAsWords_congr_mem (s1 s2 : MachineState) (base : Word)
       · subst hhit; simp [MachineState.setMem, MachineState.getMem]
       · rw [setMem_getMem_ne s1 _ hhit, setMem_getMem_ne s2 _ hhit, heq]
 
+/-- The first doubleword compensates for the physical image alignment. Its
+write leaves the zero-initialised memory exactly as it was. -/
+private theorem pad_write :
+    initialMachine.writeBytesAsWords (BitVec.ofNat 64 0xfff6c0) emuKeygenImage.data =
+      initialMachine.writeBytesAsWords (BitVec.ofNat 64 VM_DATA_BASE) vmKgData := by
+  change initialMachine.writeBytesAsWords (BitVec.ofNat 64 0xfff6c0)
+    (List.replicate 8 (0#8) ++ vmKgData) = _
+  rw [writeBytesAsWords_append_mul8 1 initialMachine _ (List.replicate 8 (0#8)) vmKgData (by decide)]
+  have zero : initialMachine.writeBytesAsWords (BitVec.ofNat 64 0xfff6c0)
+      (List.replicate 8 (0#8)) = initialMachine := by
+    rw [List.replicate_succ, MachineState.writeBytesAsWords]
+    change (initialMachine.setMem 0xfff6c0#64 0#64).writeBytesAsWords (0xfff6c0#64 + 8#64) [] = initialMachine
+    rw [writeBytesAsWords_nil]
+    simp [initialMachine, MachineState.setMem]
+  rw [zero]
+  rfl
+
+/-- Advance the stack pointer from the physical image to the first table. -/
+private theorem align_boot (sk : SecretKey) :
+    Steps emuKeygenImage (emuKgInit sk) 1 1
+      (((emuKgInit sk).setReg .x2 (BitVec.ofNat 64 VM_DATA_BASE)).setPC (PV 0)) := by
+  have pc0 : (emuKgInit sk).pc = 0x1000#64 := by
+    simp only [emuKgInit, MachineState.pc_setReg, MachineState.pc_writeBytesAsWords]
+    rfl
+  have sp0 : (emuKgInit sk).getReg .x2 = 0xfff6c0#64 := by
+    rw [emuKgInit, emuKeygen_dataBase]
+    exact MachineState.getReg_setReg_eq (by decide)
+  have entry : CodeAt emuKeygenImage 0x1000#64 [0x00810113#32] :=
+    ⟨by decide, by decide, by decide, ⟨vmKgCode, rfl⟩⟩
+  have fetch0 : fetch emuKeygenImage (emuKgInit sk) = some (.base (.ADDI .x2 .x2 8#12)) := by
+    rw [CodeAt.fetch_at entry 0 0x00810113#32 (by decide) _ (by exact pc0)]
+    rfl
+  have step0 : ordinaryStep (emuKgInit sk) (.base (.ADDI .x2 .x2 8#12)) =
+      some (((emuKgInit sk).setReg .x2 (BitVec.ofNat 64 VM_DATA_BASE)).setPC (PV 0)) := by
+    rw [classify_sound (m := .alu .x2 .add (.reg .x2) (.imm (signExtend12 8#12))) rfl]
+    simp only [Micro.exec, Src.eval, BinOp.eval, sp0, pc0]
+    rfl
+  exact Steps.step fetch0 step0 (Steps.refl _)
+
 private theorem getMem_emuKgInit_vs_natKgInit (sk : SecretKey) (a : Word)
     (hnotblob : ∀ j < KG_BLOB_DWORDS, a ≠ BitVec.ofNat 64 (VM_DATA_BASE + 8 * j)) :
     (emuKgInit sk).getMem a = (natKgInit sk).getMem a := by
@@ -2646,7 +2686,7 @@ private theorem getMem_emuKgInit_vs_natKgInit (sk : SecretKey) (a : Word)
     ((initialMachine.writeBytesAsWords (BitVec.ofNat 64 (dataBase kgGuestImage)) kgGuestImage.data).writeBytesAsWords
     (BitVec.ofNat 64 0) (bytes sk)).getMem a
   apply writeBytesAsWords_congr_mem
-  rw [emuKeygen_dataBase, dataBase_kgGuest]
+  rw [emuKeygen_dataBase, pad_write, dataBase_kgGuest]
   change (initialMachine.writeBytesAsWords (BitVec.ofNat 64 VM_DATA_BASE) vmKgData).getMem a =
     (initialMachine.writeBytesAsWords 0xfffff0#64 kgData).getMem a
   have hsplit : vmKgData = vmKgData.take KG_BLOB_PAD ++ vmKgData.drop KG_BLOB_PAD := (List.take_append_drop KG_BLOB_PAD vmKgData).symm
@@ -2683,11 +2723,10 @@ private theorem getMem_emuKgInit_vm_zero (sk : SecretKey) (a : Word)
   unfold emuKgInit
   change ((initialMachine.writeBytesAsWords (BitVec.ofNat 64 (dataBase emuKeygenImage)) emuKeygenImage.data).writeBytesAsWords
     (BitVec.ofNat 64 0) (bytes sk)).getMem a = 0#64
-  rw [emuKeygen_dataBase]
+  rw [emuKeygen_dataBase, pad_write]
   rw [writeBytesAsWords_mem_only 4 _ (BitVec.ofNat 64 0) (bytes sk) _ (by simp [bytes]) (fun i hi => by
     intro heq; have hto := congrArg BitVec.toNat heq
     simp only [BitVec.toNat_add, BitVec.toNat_ofNat, VM_LO, VM_HI] at ha hto; omega)]
-  change (initialMachine.writeBytesAsWords (BitVec.ofNat 64 VM_DATA_BASE) vmKgData).getMem a = 0#64
   have hsplit : vmKgData = vmKgData.take KG_BLOB_PAD ++ vmKgData.drop KG_BLOB_PAD := (List.take_append_drop KG_BLOB_PAD vmKgData).symm
   rw [hsplit, writeBytesAsWords_append_mul8 KG_BLOB_DWORDS initialMachine (BitVec.ofNat 64 VM_DATA_BASE)
       (vmKgData.take KG_BLOB_PAD) (vmKgData.drop KG_BLOB_PAD) (by simp [vmKgData_len, KG_BLOB_PAD, KG_BLOB_DWORDS])]
@@ -2707,7 +2746,7 @@ private theorem blobAt_emuKgInit (sk : SecretKey) : BlobAt (emuKgInit sk) := by
   unfold emuKgInit
   change ((initialMachine.writeBytesAsWords (BitVec.ofNat 64 (dataBase emuKeygenImage)) emuKeygenImage.data).writeBytesAsWords
     (BitVec.ofNat 64 0) (bytes sk)).getByte (BitVec.ofNat 64 (VM_DATA_BASE + k)) = vmKgData[k]'hk
-  rw [emuKeygen_dataBase]
+  rw [emuKeygen_dataBase, pad_write]
   simp only [MachineState.getByte]
   rw [writeBytesAsWords_mem_only 4 _ (BitVec.ofNat 64 0) (bytes sk) _ (by simp [bytes]) (fun i hi => by
     intro heq; have hto := congrArg BitVec.toNat heq
@@ -2727,11 +2766,10 @@ in at most `1,900,000` steps (with `cycles = steps`) satisfying `HostMatches kgU
 theorem boot_unpack (sk : SecretKey) :
     ∃ h' k, k ≤ 2500000 ∧ Steps emuKeygenImage (emuKgInit sk) k k h' ∧
       HostMatches kgUops64 h' (natKgInit sk) := by
-  set h0 := emuKgInit sk
-  have h0_pc : h0.pc = PV 0 := by
-    simp only [h0, emuKgInit, MachineState.pc_setReg, MachineState.pc_writeBytesAsWords]; rfl
+  set h0 := ((emuKgInit sk).setReg .x2 (BitVec.ofNat 64 VM_DATA_BASE)).setPC (PV 0)
+  have h0_pc : h0.pc = PV 0 := rfl
   have h0_sp : h0.getReg .x2 = BitVec.ofNat 64 VM_DATA_BASE := by
-    simp only [h0, emuKgInit, emuKeygen_dataBase]
+    simp only [h0, MachineState.getReg_setPC]
     exact MachineState.getReg_setReg_eq (by decide)
   have h0_reg0 : ∀ r : Reg, r ≠ .x2 → h0.getReg r = 0#64 := by
     intro r hr
@@ -2745,17 +2783,18 @@ theorem boot_unpack (sk : SecretKey) :
           rw [MachineState.writeBytesAsWords]
           rw [ih _ (by show ((b' :: bs').drop 8).length < (b' :: bs').length; simp)]
           rfl
-    simp only [h0, emuKgInit, MachineState.getReg_setReg_ne _ _ _ _ (Ne.symm hr), hwb]
+    change ((emuKgInit sk).setReg .x2 (BitVec.ofNat 64 VM_DATA_BASE)).getReg r = _
+    simp only [emuKgInit, MachineState.getReg_setReg_ne _ _ _ _ (Ne.symm hr), hwb]
     cases r <;> rfl
   -- Step 1: `b_boot_init` (`PV 0 .. PV 2`)
   -- The first count of the immediate table supplies the high zero byte of the end address.
   have hobl0 : b_boot_init.res.obligs h0 := by
     simp only [Result.obligs, b_boot_init.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h0_sp]
     decide
-  have htab : h0.getMem (BitVec.ofNat 64 VM_DATA_BASE + 16#64) = 0x0902020100fd2e68#64 := by
+  have htab : h0.getMem (BitVec.ofNat 64 VM_DATA_BASE + 16#64) = 0x0a02020100fd2e68#64 := by
     change ((initialMachine.writeBytesAsWords (BitVec.ofNat 64 (dataBase emuKeygenImage)) emuKeygenImage.data).writeBytesAsWords
       (BitVec.ofNat 64 0) (bytes sk)).getMem (BitVec.ofNat 64 VM_DATA_BASE + 16#64) = _
-    rw [emuKeygen_dataBase]
+    rw [emuKeygen_dataBase, pad_write]
     rw [writeBytesAsWords_mem_only 4 _ (BitVec.ofNat 64 0) (bytes sk) _ (by simp [bytes]) (fun i hi => by
       intro heq; have hto := congrArg BitVec.toNat heq
       simp only [BitVec.toNat_add, BitVec.toNat_ofNat, VM_DATA_BASE] at hto; omega)]
@@ -2765,19 +2804,26 @@ theorem boot_unpack (sk : SecretKey) :
   have h1_s2 : h1.getReg .x18 = BitVec.ofNat 64 (VM_DATA_BASE + OFF_BS) := by
     change h0.getReg .x2 + BitVec.ofNat 64 OFF_BS = _
     rw [h0_sp]; decide
-  have h1_inv : BootInv h1 h0 [] ⟨OFF_BS, vmKgData.drop OFF_BS, 0, 0⟩ :=
+  have keep19 : ∀ s, (b_boot_init.res.toState s).getReg .x19 = s.getReg .x19 := fun _ => rfl
+  have keep20 : ∀ s, (b_boot_init.res.toState s).getReg .x20 = s.getReg .x20 := fun _ => rfl
+  have h1_mem : ∀ a, h1.getMem a = (emuKgInit sk).getMem a := by
+    have eq : ∀ (s : MachineState) (a : Word),
+        (b_boot_init.res.toState ((s.setReg .x2 (BitVec.ofNat 64 VM_DATA_BASE)).setPC (PV 0))).getMem a =
+          s.getMem a := fun _ _ => rfl
+    exact eq (emuKgInit sk)
+  have h1_inv : BootInv h1 (emuKgInit sk) [] ⟨OFF_BS, vmKgData.drop OFF_BS, 0, 0⟩ :=
     { lenLe := by simp, sp := h0_sp,
       s0 := by change (0xfd0000#64 : Word) = VM_UOPS + BitVec.ofNat 64 (8 * [].length); decide,
       s1 := by
         simp only [h1, Result.toState_getReg, b_boot_init.res, RegFile.get, E.eval, UnOp.eval, Addr.eval, BinOp.eval, h0_sp, htab]
         decide,
       bs := { posLe := by rw [vmKgData_len]; decide, bsEq := rfl, bufLt := by decide, remLe := by decide,
-              s2 := h1_s2, s3 := h0_reg0 .x19 (by decide), s4 := h0_reg0 .x20 (by decide) },
-      blob := (blobAt_emuKgInit sk).of_mem_eq (h' := h1) (fun _ => rfl),
+              s2 := h1_s2, s3 := (keep19 h0).trans (h0_reg0 .x19 (by decide)), s4 := (keep20 h0).trans (h0_reg0 .x20 (by decide)) },
+      blob := BlobAt.of_mem_eq (h := emuKgInit sk) (h' := h1) (blobAt_emuKgInit sk) h1_mem,
       uops := fun i hi => by simp at hi,
-      zeroTail := fun i _ hilt => getMem_emuKgInit_vm_zero sk _ (by
-        simp only [VM_UOPS, VM_LO, VM_HI, N_UOPS, BitVec.toNat_add, BitVec.toNat_ofNat] at hilt ⊢; omega),
-      outM := fun _ _ => rfl }
+      zeroTail := fun i _ hilt => (h1_mem _).trans (getMem_emuKgInit_vm_zero sk _ (by
+        simp only [VM_UOPS, VM_LO, VM_HI, N_UOPS, BitVec.toNat_add, BitVec.toNat_ofNat] at hilt ⊢; omega)),
+      outM := fun a _ => h1_mem a }
   -- Step 2: `step_boot_loop`
   obtain ⟨h2, klp, stf, hklp, st_lp, h2_pc, h2_link, h2_inv, _, hpos⟩ :=
     step_boot_loop N_UOPS N_UOPS (by simp) vmDecodeKg_eq h1_inv rfl (fun h => absurd h (by decide))
@@ -2823,8 +2869,8 @@ theorem boot_unpack (sk : SecretKey) :
     by_cases hr2 : r = .x2
     · subst hr2; rw [if_pos rfl, dataBase_kgGuest]; exact MachineState.getReg_setReg_eq (by decide)
     · rw [if_neg hr2, MachineState.getReg_setReg_ne _ _ _ _ (Ne.symm hr2), hwb, hwb]; cases r <;> rfl
-  refine ⟨h5, 3 + klp + 2 + 3 * KG_BLOB_DWORDS + 1, by simp only [N_UOPS, KG_BLOB_DWORDS] at hklp ⊢; omega,
-    Steps.of_eq ((((st_init.trans st_lp).trans st_done).trans st_zb).trans st_fin)
+  refine ⟨h5, 1 + 3 + klp + 2 + 3 * KG_BLOB_DWORDS + 1, by simp only [N_UOPS, KG_BLOB_DWORDS] at hklp ⊢; omega,
+    Steps.of_eq ((((((align_boot sk).trans st_init).trans st_lp).trans st_done).trans st_zb).trans st_fin)
       (by dsimp only [b_boot_init.res, b_boot_done.res, b_boot_fin.res])
       (by dsimp only [b_boot_init.res, b_boot_done.res, b_boot_fin.res]),
     { pcH := rfl,

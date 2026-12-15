@@ -1,7 +1,6 @@
 -- PiHiker, modified 2026-12-15. Updated the image sizes for the shorter signer.
 -- Based on @abhay, Layr-Labs/shrincs.golf PR 925,
 -- 649d9f9df4ce746c269b46f653a196a5ae3f8326 (Apache-2.0).
--- Modified 2026-12-15 for the follow-up entry: signer and keygen streams re-encoded; sizes updated.
 import ShrincsGolf
 import ShrincsGolfCandidate.Match.SkelSolution
 
@@ -18,9 +17,9 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 19062 := by
-  have hk : (submission.image .keygen).byteSize = 2996 := KgVm.emu_keygen_byteSize
-  have hs : (submission.image .sign).byteSize = 11028 := SgVm.emu_sign_byteSize
+    (submission.image .verify).byteSize = 18822 := by
+  have hk : (submission.image .keygen).byteSize = 2984 := KgVm.emu_keygen_byteSize
+  have hs : (submission.image .sign).byteSize = 10800 := SgVm.emu_sign_byteSize
   have hv : (submission.image .verify).byteSize = 5038 := verify_byteSize
   rw [hk, hs, hv]
 

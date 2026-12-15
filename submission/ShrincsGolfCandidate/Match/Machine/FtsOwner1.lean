@@ -25,9 +25,9 @@ bbo_block jA 104 15
 bbo_block jB 119 7
 bbo_block jGate 126 1
 bbo_block jC 128 11
-shrincs_block jTail := symRun {} NAT_CODE_F186c 0x344c#64 40
+shrincs_block jTail := symRun {} NAT_CODE_F186c 0x252c#64 40
 bbo_block jE 138 1
-shrincs_block ownerLoad := symRun { noAlias := true } NAT_CODE_F18a4 0x3458#64 40
+shrincs_block ownerLoad := symRun { noAlias := true } NAT_CODE_F18a4 0x2538#64 40
 bbo_block ownerStore 168 7
 bbo_block jNext 143 1
 bbo_block pGate 164 1
@@ -295,30 +295,30 @@ bbo_block pF 162 2
 
 /-! Word 151 is unit A's `j stubOUT0`: the owner output test. Level 0, and level 2 of round 0, copy the chain
 ends out (`OUT`); every other level comes back to word 152 (`OUTb`). -/
-shrincs_block o0 := symRun {} ((NAT_CODE_stubOUT0.drop 0).take 1) 0x33e8#64 40
-shrincs_block o1 := symRun {} ((NAT_CODE_stubOUT0.drop 1).take 1) 0x33ec#64 40
-shrincs_block o2 := symRun {} ((NAT_CODE_stubOUT0.drop 2).take 2) 0x33f0#64 40
-shrincs_block oB := symRun {} ((NAT_CODE_stubOUT0.drop 19).take 1) 0x3434#64 40
+shrincs_block o0 := symRun {} ((NAT_CODE_stubOUT0.drop 0).take 1) 0x24c8#64 40
+shrincs_block o1 := symRun {} ((NAT_CODE_stubOUT0.drop 1).take 1) 0x24cc#64 40
+shrincs_block o2 := symRun {} ((NAT_CODE_stubOUT0.drop 2).take 2) 0x24d0#64 40
+shrincs_block oB := symRun {} ((NAT_CODE_stubOUT0.drop 19).take 1) 0x2514#64 40
 
 /-- The output test of a level that does not stop. -/
-theorem outSkip {r d : Nat} (hpc : s.pc = 0x33e8#64) (hr : r < 16) (hdd : d < 16) (h24 : s.getReg .x24 = BitVec.ofNat 64 d)
+theorem outSkip {r d : Nat} (hpc : s.pc = 0x24c8#64) (hr : r < 16) (hdd : d < 16) (h24 : s.getReg .x24 = BitVec.ofNat 64 d)
     (h8 : s.getReg .x8 = BitVec.ofNat 64 r) (hd : d ≠ 0) (hs : ¬ (r = 0 ∧ d = 2)) :
     ∃ t k, k ≤ 5 ∧ Steps emuSignImage s k k t ∧ t.pc = pcO 152 ∧ Fr [.x5] [] s t := by
   have s0 := symRun_sound o0 (CodeAt.sub codeAt_NAT_stubOUT0 0 1 (by decide)) s hpc trivial
   let a := o0.res.toState s
-  have pa : a.pc = if d = 0 then 0x33f8#64 else 0x33ec#64 := by
+  have pa : a.pc = if d = 0 then 0x24d8#64 else 0x24cc#64 := by
     ev [a, o0.res, h24]; clear * - hdd; revert d; decide +kernel
   rw [if_neg hd] at pa
   have s1 := symRun_sound o1 (CodeAt.sub codeAt_NAT_stubOUT0 1 1 (by decide)) a pa trivial
   let b := o1.res.toState a
-  have pb : b.pc = if r = 0 then 0x33f0#64 else 0x3434#64 := by
+  have pb : b.pc = if r = 0 then 0x24d0#64 else 0x2514#64 := by
     ev [b, a, o1.res, o0.res, h8]; clear * - hr; revert r; decide +kernel
   have fb : Fr [.x5] [] s b := (frR (r := o0.res) rfl rfl _).trans (frR rfl rfl _)
   by_cases r0 : r = 0
   · rw [if_pos r0] at pb
     have s2 := symRun_sound o2 (CodeAt.sub codeAt_NAT_stubOUT0 2 2 (by decide)) b pb trivial
     let c := o2.res.toState b
-    have pc' : c.pc = if d = 2 then 0x33f8#64 else 0x3434#64 := by
+    have pc' : c.pc = if d = 2 then 0x24d8#64 else 0x2514#64 := by
       ev [c, b, a, o2.res, o1.res, o0.res, h24]; clear * - hdd; revert d; decide +kernel
     rw [if_neg (fun h => hs ⟨r0, h⟩)] at pc'
     have s3 := symRun_sound oB (CodeAt.sub codeAt_NAT_stubOUT0 19 1 (by decide)) c pc' trivial
@@ -452,10 +452,10 @@ rounds 1..13 read the shared-merge row through `stubOWN1` and the tail of `glLoa
 `child + 512 (ow / 256)` and lane `ow / 32 % 8` (`smGroup`, `smLaneAt`). -/
 shrincs_block glTest := symRun {} ((NAT_CODE_glDispatch.drop 0).take 2) 0x28c0#64 40
 shrincs_block glJ := symRun {} ((NAT_CODE_glDispatch.drop 2).take 1) 0x28c8#64 40
-shrincs_block oTest := symRun {} ((NAT_CODE_stubOWN1.drop 0).take 2) 0x33bc#64 40
-shrincs_block oOne := symRun {} ((NAT_CODE_stubOWN1.drop 2).take 5) 0x33c4#64 40
-shrincs_block oMid := symRun {} ((NAT_CODE_stubOWN1.drop 7).take 1) 0x33d8#64 40
-shrincs_block oTail := symRun {} ((NAT_CODE_stubOWN1.drop 8).take 3) 0x33dc#64 40
+shrincs_block oTest := symRun {} ((NAT_CODE_stubOWN1.drop 0).take 2) 0x249c#64 40
+shrincs_block oOne := symRun {} ((NAT_CODE_stubOWN1.drop 2).take 5) 0x24a4#64 40
+shrincs_block oMid := symRun {} ((NAT_CODE_stubOWN1.drop 7).take 1) 0x24b8#64 40
+shrincs_block oTail := symRun {} ((NAT_CODE_stubOWN1.drop 8).take 3) 0x24bc#64 40
 shrincs_block glLoads := symRun {} (NAT_CODE_glLoads.drop 1) 0x1e8c#64 40
 
 theorem gl_dispatch {r bc x : Nat} (hpc : s.pc = pcO 80) (hr : r < 14)
@@ -481,7 +481,7 @@ theorem row_addr {r ow g : Nat} (hm : 1 ≤ r) (hr : r < 14) (how : ow < 512) (h
   have st := symRun_sound oTest (CodeAt.sub codeAt_NAT_stubOWN1 0 2 (by decide)) a rfl trivial
   let b := oTest.res.toState a
   have fb : Fr callerClob [] s b := (frR (r := glJ.res) rfl rfl _).trans (frR rfl rfl _)
-  have pb : b.pc = if r = 1 then 0x33c4#64 else 0x33d8#64 := by
+  have pb : b.pc = if r = 1 then 0x24a4#64 else 0x24b8#64 := by
     ev [b, a, oTest.res, glJ.res, h8]; clear * - hr; revert r; decide +kernel
   have hl7 : ∀ n : Nat, BitVec.ofNat 64 n &&& 7#64 = BitVec.ofNat 64 (n % 8) := fun n => by
     have hh := VfCommonHelpers.bv_and_mask_eq (BitVec.ofNat 64 n) 3 (by decide)

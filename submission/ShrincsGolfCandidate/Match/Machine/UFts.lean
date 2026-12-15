@@ -519,7 +519,7 @@ theorem houtC1_nat {image : Image} {base : Word} (hcode : CodeAt image base Sign
 
 abbrev fcut (i n : Nat) := (sgFewCode.drop i).take n
 shrincs_block reduceC := symRun {} (fcut 73 2) 0x303c#64 2
-shrincs_block c1C := symRun {} c1Code 0x3438#64 2
+shrincs_block c1C := symRun {} c1Code 0x2518#64 2
 shrincs_block testC := symRun {} (fcut 75 1) 0x3044#64 1
 shrincs_block saveC := symRun {} (fcut 76 3) 0x3048#64 3
 shrincs_block doneC := symRun {} (fcut 79 1) 0x3054#64 1

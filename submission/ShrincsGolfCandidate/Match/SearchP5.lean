@@ -1,3 +1,5 @@
+-- Modified from Yukon 51500e80 for the memory-limited Lean build.
+import Mathlib.Data.List.GetD
 import ShrincsGolfCandidate.Match.SearchUP
 import ShrincsGolfCandidate.Match.SignerBatch
 import ShrincsGolfCandidate.Match.SignerLog

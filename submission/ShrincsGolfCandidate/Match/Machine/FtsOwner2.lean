@@ -1,3 +1,4 @@
+import Mathlib.Data.List.GetD
 import ShrincsGolfCandidate.Match.Machine.FtsOwner1
 
 /-! # `bgs_build_owner`, second part: round 14, the climb, entry and return, `buildOwner_spec` (`FtsOwner2.lean`)
@@ -41,7 +42,7 @@ bbo_block sB 57 1
 bbo_block gD 58 11
 bbo_block gHeader 110 9
 bbo_block gBridge 127 1
-shrincs_block gSlot := symRun {} NAT_CODE_F1860 0x3440#64 40
+shrincs_block gSlot := symRun {} NAT_CODE_F1860 0x2520#64 40
 bbo_block gWrite 134 5
 bbo_block gI 69 2
 bbo_block gBack 71 2
@@ -364,17 +365,17 @@ theorem qA_run {n : Nat} (hpc : s.pc = pcO 166) (h23 : s.getReg .x23 = BitVec.of
 
 /-! ### Output (`stubOUT0`): copy the chain ends of the stopping level to the owner's slot -/
 
-shrincs_block oH := symRun {} ((NAT_CODE_stubOUT0.drop 4).take 4) 0x33f8#64 40
-shrincs_block oL := symRun {} ((NAT_CODE_stubOUT0.drop 8).take 10) 0x3408#64 40
-shrincs_block oJ := symRun {} ((NAT_CODE_stubOUT0.drop 18).take 1) 0x3430#64 40
+shrincs_block oH := symRun {} ((NAT_CODE_stubOUT0.drop 4).take 4) 0x24d8#64 40
+shrincs_block oL := symRun {} ((NAT_CODE_stubOUT0.drop 8).take 10) 0x24e8#64 40
+shrincs_block oJ := symRun {} ((NAT_CODE_stubOUT0.drop 18).take 1) 0x2510#64 40
 
 /-- The copy loop: `m` nodes left, `k` done. -/
 theorem copy_loop {n dst : Nat} {g : Nat → Node} (hn : n ≤ 16) (hd8 : dst % 8 = 0) (hlo : 0x5c600 ≤ dst)
     (hhi : dst + 32 * n ≤ 0xd0000) :
-    ∀ m k (s : MachineState), k + m = n → 0 < m → s.pc = 0x3408#64 → s.getReg .x5 = BitVec.ofNat 64 (0x5c400 + 32 * k) →
+    ∀ m k (s : MachineState), k + m = n → 0 < m → s.pc = 0x24e8#64 → s.getReg .x5 = BitVec.ofNat 64 (0x5c400 + 32 * k) →
       s.getReg .x29 = BitVec.ofNat 64 (dst + 32 * k) → s.getReg .x22 = BitVec.ofNat 64 m →
       (∀ j < n, Nd s (0x5c400 + 32 * j) (g j)) → (∀ j < k, Nd s (dst + 32 * j) (g j)) →
-      ∃ t, Steps emuSignImage s (10 * m) (10 * m) t ∧ t.pc = 0x3430#64 ∧ (∀ j < n, Nd t (dst + 32 * j) (g j)) ∧
+      ∃ t, Steps emuSignImage s (10 * m) (10 * m) t ∧ t.pc = 0x2510#64 ∧ (∀ j < n, Nd t (dst + 32 * j) (g j)) ∧
         Fr [.x5, .x6, .x7, .x28, .x29, .x22] [(dst + 32 * k, dst + 32 * n)] s t := by
   intro m
   induction m with
@@ -400,7 +401,7 @@ theorem copy_loop {n dst : Nat} {g : Nat → Node} (hn : n ≤ 16) (hd8 : dst % 
       ev [u, oL.res, h29, bv_ofNat_add]; (congr 1) <;> omega
     have u22 : u.getReg .x22 = BitVec.ofNat 64 m := by
       ev [u, oL.res, h22]; exact bv_add_neg_one (by omega)
-    have pu : u.pc = if m = 0 then 0x3430#64 else 0x3408#64 := by
+    have pu : u.pc = if m = 0 then 0x2510#64 else 0x24e8#64 := by
       ev [u, oL.res, h22]
       have hm16 : m < 17 := by omega
       clear * - hm16; revert m; decide +kernel
@@ -452,11 +453,11 @@ theorem stop_run {o : Own} (ok : o.Ok) {d : Nat} {ends : List Node} (hpc : s.pc 
   have z8 : z.getReg .x8 = BitVec.ofNat 64 o.r := (fz.1 _ (by decide)).trans c.x8
   have hr := ok.r
   have hdd : d < 16 := by have := (shape o.r ok.r).1; omega
-  -- reach OUT (0x33f8)
-  have reach : ∃ w k, k ≤ 4 ∧ Steps emuSignImage z k k w ∧ w.pc = 0x33f8#64 ∧ Fr [.x5] [] z w := by
+  -- reach OUT (0x24d8)
+  have reach : ∃ w k, k ≤ 4 ∧ Steps emuSignImage z k k w ∧ w.pc = 0x24d8#64 ∧ Fr [.x5] [] z w := by
     have s0 := symRun_sound o0 (CodeAt.sub codeAt_NAT_stubOUT0 0 1 (by decide)) z rfl trivial
     let a := o0.res.toState z
-    have pa : a.pc = if d = 0 then 0x33f8#64 else 0x33ec#64 := by
+    have pa : a.pc = if d = 0 then 0x24d8#64 else 0x24cc#64 := by
       ev [a, o0.res, z24]; clear * - hdd; revert d; decide +kernel
     by_cases d0 : d = 0
     · rw [if_pos d0] at pa
@@ -465,7 +466,7 @@ theorem stop_run {o : Own} (ok : o.Ok) {d : Nat} {ends : List Node} (hpc : s.pc 
       obtain ⟨r0, d2⟩ := hst.resolve_left d0
       have s1 := symRun_sound o1 (CodeAt.sub codeAt_NAT_stubOUT0 1 1 (by decide)) a pa trivial
       let b := o1.res.toState a
-      have pb : b.pc = 0x33f0#64 := by
+      have pb : b.pc = 0x24d0#64 := by
         have a8 : a.getReg .x8 = BitVec.ofNat 64 o.r := z8
         ev [b, o1.res, a8, r0]; decide
       have s2 := symRun_sound o2 (CodeAt.sub codeAt_NAT_stubOUT0 2 2 (by decide)) b pb trivial

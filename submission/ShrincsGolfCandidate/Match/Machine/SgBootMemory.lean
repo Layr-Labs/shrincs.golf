@@ -1,3 +1,6 @@
+-- PiHiker. Adapted under Apache-2.0 from Layr-Labs/shrincs.golf
+-- d214ec10b9b2640224ca982d610ecea10110aec0 (#920, @prasincs).
+-- Adjusted the boot proof for the shorter signed image.
 import ShrincsGolfCandidate.Match.Machine.SgBootLoop
 
 namespace ShrincsGolfCandidate.S2769.Machine.SgVm
@@ -197,7 +200,7 @@ theorem getMem_emuSgInit_vs_natSgInit (sk : SecretKey) (msg : Message) (a : Word
   rw [hsplit, writeBytesAsWords_append_mul8 SG_BLOB_DWORDS initialMachine (BitVec.ofNat 64 SG_VM_DATA_BASE)
       (vmSgData.take SG_BLOB_PAD) (vmSgData.drop SG_BLOB_PAD) (by simp [vmSgData_len, SG_BLOB_PAD, SG_BLOB_DWORDS])]
   have hbase_eq : BitVec.ofNat 64 SG_VM_DATA_BASE + BitVec.ofNat 64 (8 * SG_BLOB_DWORDS) = 0xfffd60#64 := by decide
-  rw [hbase_eq, show SG_BLOB_PAD = 4048 from rfl, vmSgData_tail]
+  rw [hbase_eq, show SG_BLOB_PAD = 4016 from rfl, vmSgData_tail]
   apply writeBytesAsWords_congr_mem
   apply writeBytesAsWords_mem_only SG_BLOB_DWORDS initialMachine (BitVec.ofNat 64 SG_VM_DATA_BASE)
     (vmSgData.take SG_BLOB_PAD) a (by simp [vmSgData_len, SG_BLOB_PAD, SG_BLOB_DWORDS])
@@ -244,12 +247,12 @@ theorem getMem_emuSgInit_vm_zero (sk : SecretKey) (msg : Message) (a : Word)
   rw [hsplit, writeBytesAsWords_append_mul8 SG_BLOB_DWORDS initialMachine (BitVec.ofNat 64 SG_VM_DATA_BASE)
       (vmSgData.take SG_BLOB_PAD) (vmSgData.drop SG_BLOB_PAD) (by simp [vmSgData_len, SG_BLOB_PAD, SG_BLOB_DWORDS])]
   have hbase_eq : BitVec.ofNat 64 SG_VM_DATA_BASE + BitVec.ofNat 64 (8 * SG_BLOB_DWORDS) = 0xfffd60#64 := by decide
-  rw [hbase_eq, show SG_BLOB_PAD = 4048 from rfl, vmSgData_tail]
+  rw [hbase_eq, show SG_BLOB_PAD = 4016 from rfl, vmSgData_tail]
   rw [writeBytesAsWords_sgData_mem_only _ a (fun i hi => by
     intro heq; have hto := congrArg BitVec.toNat heq
     simp only [BitVec.toNat_add, BitVec.toNat_ofNat, VM_LO, VM_HI] at ha hto; omega)]
   rw [writeBytesAsWords_mem_only SG_BLOB_DWORDS initialMachine (BitVec.ofNat 64 SG_VM_DATA_BASE)
-      (vmSgData.take 4048) a (by simp [vmSgData_len, SG_BLOB_DWORDS]) (fun i hi => by
+      (vmSgData.take 4016) a (by simp [vmSgData_len, SG_BLOB_DWORDS]) (fun i hi => by
     intro heq; have hto := congrArg BitVec.toNat heq
     simp only [BitVec.toNat_add, BitVec.toNat_ofNat, SG_VM_DATA_BASE, VM_LO, VM_HI, SG_BLOB_DWORDS] at hi ha hto; omega)]
   rfl
@@ -272,12 +275,12 @@ theorem getMem_emuSgInit_pre0 (sk : SecretKey) (msg : Message) :
   rw [hsplit, writeBytesAsWords_append_mul8 SG_BLOB_DWORDS initialMachine (BitVec.ofNat 64 SG_VM_DATA_BASE)
       (vmSgData.take SG_BLOB_PAD) (vmSgData.drop SG_BLOB_PAD) (by simp [vmSgData_len, SG_BLOB_PAD, SG_BLOB_DWORDS])]
   have hbase_eq : BitVec.ofNat 64 SG_VM_DATA_BASE + BitVec.ofNat 64 (8 * SG_BLOB_DWORDS) = 0xfffd60#64 := by decide
-  rw [hbase_eq, show SG_BLOB_PAD = 4048 from rfl, vmSgData_tail]
+  rw [hbase_eq, show SG_BLOB_PAD = 4016 from rfl, vmSgData_tail]
   rw [writeBytesAsWords_sgData_mem_only _ 0xfcfff8#64 (fun i hi => by
     intro heq; have hto := congrArg BitVec.toNat heq
     simp only [BitVec.toNat_add, BitVec.toNat_ofNat] at hto; omega)]
   rw [writeBytesAsWords_mem_only SG_BLOB_DWORDS initialMachine (BitVec.ofNat 64 SG_VM_DATA_BASE)
-      (vmSgData.take 4048) 0xfcfff8#64 (by simp [vmSgData_len, SG_BLOB_DWORDS]) (fun i hi => by
+      (vmSgData.take 4016) 0xfcfff8#64 (by simp [vmSgData_len, SG_BLOB_DWORDS]) (fun i hi => by
     intro heq; have hto := congrArg BitVec.toNat heq
     simp only [BitVec.toNat_add, BitVec.toNat_ofNat, SG_VM_DATA_BASE, SG_BLOB_DWORDS] at hi hto; omega)]
   rfl

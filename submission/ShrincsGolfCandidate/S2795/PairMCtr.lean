@@ -1,3 +1,5 @@
+-- Modified from Yukon f2399a1d (jackylee0424). Import the bound on binomial coefficients directly.
+import Mathlib.Data.Nat.Choose.Bounds
 import ShrincsGolfCandidate.S2795.PairMStep
 import ShrincsGolfCandidate.S2795.PairMProg
 /-! Soundness of the contraction `ctr` of the merge terms. -/

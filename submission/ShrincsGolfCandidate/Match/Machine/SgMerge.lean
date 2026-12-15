@@ -182,7 +182,7 @@ shrincs_block qJ := symRun {} (gcut 2 1) 0x21e0#64 40
 shrincs_block qTest := symRun {} ((NAT_CODE_stubR20.drop 0).take 2) 0x3358#64 40
 shrincs_block qBack := symRun {} ((NAT_CODE_stubR20.drop 2).take 2) 0x3360#64 40
 shrincs_block queryGo := symRun {} (gcut 3 2) 0x21e4#64 40
-shrincs_block sharedPair := symRun { noAlias := true } NAT_CODE_F18a4 0x3458#64 40
+shrincs_block sharedPair := symRun { noAlias := true } NAT_CODE_F18a4 0x2538#64 40
 shrincs_block queryHi := symRun {} (gcut 5 3) 0x21ec#64 40
 shrincs_block queryMid := symRun {} (ccut28 68 6) 0x20e8#64 40
 shrincs_block queryB := symRun {} (tcut 0 6) 0x2a9c#64 40

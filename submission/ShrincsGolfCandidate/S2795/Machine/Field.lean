@@ -1,3 +1,4 @@
+-- Modified from Yukon 51500e80 for the memory-limited Lean build.
 import ShrincsGolfCandidate.S2795.Machine.Defs
 
 /-! # `mulmod`: multiplication modulo `P_F = 140 * 2 ^ 121 - 89` -/
@@ -58,6 +59,7 @@ shrincs_block mmSymD := symRun {} mmD 0x1000#64 30
 
 def mulmodClob : List Reg := [.x5, .x6, .x7, .x10, .x11, .x12, .x17, .x28, .x29, .x30, .x31]
 
+set_option maxHeartbeats 600000 in
 theorem mmA_val (a b c x d e f : Word) (hc : c.toNat ≤ 1) (hf : f.toNat ≤ 1) (hx : x.toNat ≤ 2 ^ 32) (s : MachineState)
     (h10 : s.getReg .x10 = a) (h11 : s.getReg .x11 = b) (h12 : s.getReg .x12 = c) (h13 : s.getReg .x13 = x)
     (h14 : s.getReg .x14 = d) (h15 : s.getReg .x15 = e) (h16 : s.getReg .x16 = f) (pc : Word) :

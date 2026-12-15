@@ -1,3 +1,6 @@
+-- PiHiker. Adapted under Apache-2.0 from Layr-Labs/shrincs.golf
+-- d214ec10b9b2640224ca982d610ecea10110aec0 (#920, @prasincs).
+-- Adjusted the boot proof for the shorter signed image.
 import ShrincsGolfCandidate.Match.Machine.SgBootMemory
 
 namespace ShrincsGolfCandidate.S2769.Machine.SgVm
@@ -42,7 +45,7 @@ theorem sg_boot_unpack (sk : SecretKey) (msg : Message) :
   have hobl0 : b_sg_boot_init.res.obligs h0 := by
     simp only [Result.obligs, b_sg_boot_init.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h0_sp]
     decide
-  have htab : h0.getMem (BitVec.ofNat 64 SG_VM_DATA_BASE + 248#64) = 0x29fbb60000fd8780#64 := by
+  have htab : h0.getMem (BitVec.ofNat 64 SG_VM_DATA_BASE + 248#64) = 0x0000000000fd8780#64 := by
     change (((initialMachine.writeBytesAsWords (BitVec.ofNat 64 (dataBase emuSignImage)) emuSignImage.data).writeBytesAsWords
       (BitVec.ofNat 64 0) (bytes sk)).writeBytesAsWords (BitVec.ofNat 64 48) (bytes msg)).getMem
       (BitVec.ofNat 64 (SG_VM_DATA_BASE + 248)) = _
@@ -60,14 +63,14 @@ theorem sg_boot_unpack (sk : SecretKey) (msg : Message) :
     rw [hs, writeBytesAsWords_append_mul8 SG_BLOB_DWORDS initialMachine (BitVec.ofNat 64 SG_VM_DATA_BASE)
         (vmSgData.take SG_BLOB_PAD) (vmSgData.drop SG_BLOB_PAD) (by simp [vmSgData_len, SG_BLOB_PAD, SG_BLOB_DWORDS])]
     have hb : BitVec.ofNat 64 SG_VM_DATA_BASE + BitVec.ofNat 64 (8 * SG_BLOB_DWORDS) = 0xfffd60#64 := by decide
-    rw [hb, show SG_BLOB_PAD = 4048 from rfl, vmSgData_tail]
+    rw [hb, show SG_BLOB_PAD = 4016 from rfl, vmSgData_tail]
     rw [writeBytesAsWords_sgData_mem_only _ _ (fun i hi => by
       intro heq; have hto := congrArg BitVec.toNat heq
       simp only [BitVec.toNat_add, BitVec.toNat_ofNat, SG_VM_DATA_BASE] at hto; omega)]
-    have hp := (List.take_append_drop 256 (vmSgData.take 4048)).symm
+    have hp := (List.take_append_drop 256 (vmSgData.take 4016)).symm
     rw [hp, writeBytesAsWords_append_mul8 32 initialMachine (BitVec.ofNat 64 SG_VM_DATA_BASE)
-        ((vmSgData.take 4048).take 256) ((vmSgData.take 4048).drop 256) (by simp [vmSgData_len])]
-    rw [writeBytesAsWords_mem_only 474 _ _ ((vmSgData.take 4048).drop 256) _ (by simp [vmSgData_len])
+        ((vmSgData.take 4016).take 256) ((vmSgData.take 4016).drop 256) (by simp [vmSgData_len])]
+    rw [writeBytesAsWords_mem_only 470 _ _ ((vmSgData.take 4016).drop 256) _ (by simp [vmSgData_len])
       (fun i hi => by
         intro heq; have hto := congrArg BitVec.toNat heq
         simp only [BitVec.toNat_add, BitVec.toNat_ofNat, SG_VM_DATA_BASE] at hto; omega)]
@@ -110,7 +113,7 @@ theorem sg_boot_unpack (sk : SecretKey) (msg : Message) :
   have h3_mem : ∀ a, h3.getMem a = if a = 0xfd90c0#64 then 0xfffd60#64 else h2.getMem a := by
     intro a
     simp only [h3, Result.toState_getMem, b_sg_boot_done.res, memEval, Addr.eval, E.eval, BinOp.eval, h2_end]
-  -- Phase 4: `sg_step_zero_blob` (`SG_PV 96 .. SG_PV 99`, `506` iters → `SG_PV 99`)
+  -- Phase 4: `sg_step_zero_blob` (`SG_PV 96 .. SG_PV 99`, `502` iters → `SG_PV 99`)
   have h3_sp : h3.getReg .x2 = BitVec.ofNat 64 (SG_VM_DATA_BASE + 8 * 0) := by
     change h2.getReg .x2 = _; simpa using h2_inv.sp
   obtain ⟨h4, st_zb, h4_pc, h4_reg, h4_mem⟩ :=

@@ -1,3 +1,5 @@
+-- Modified from Yukon 51500e80 for the memory-limited Lean build.
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import ShrincsGolfCandidate.S2795.PairLaw3
 import ShrincsGolfCandidate.S2795.PairDef
 

@@ -1,3 +1,6 @@
+-- PiHiker, modified 2026-12-15. Give the native entry link to poly_at and account for its shorter prologue.
+-- Based on @abhay, Layr-Labs/shrincs.golf PR 925,
+-- 649d9f9df4ce746c269b46f653a196a5ae3f8326 (Apache-2.0).
 import ShrincsGolfCandidate.Match.Machine.SgNatWrap
 import ShrincsGolfCandidate.Match.Machine.TreeLeafFieldRun
 
@@ -166,7 +169,7 @@ theorem polyAt_hyb_at {rb : Word} (hrb : validRegBase rb)
       have hlast : h_nat.getMem (a + 800#64) = a + BitVec.ofNat 64 (32 * (cs.length - 1)) :=
         (hsafe_mem 800 (by omega)).trans hcs.last
       obtain ⟨h_ret, st, hret_pc, hval, hpres, hmem_eq⟩ :=
-        polyAt_emu h_nat hnpc x a cs hx hA.1 hA.2.1 hA.2.2.2 hpos hlen hcs.lt hN hlast
+        polyAt_emu h_nat hnpc hx1 x a cs hx hA.1 hA.2.1 hA.2.2.2 hpos hlen hcs.lt hN hlast
           ((hregs .x10 (by decide)).trans ha0) ((hregs .x11 (by decide)).trans ha1)
       have hpc_ret : h_ret.pc = SG_PC_NAT_RET := hret_pc.trans (by rw [hx1]; decide)
       have r8 : h_ret.getReg .x8 = 0xfce000#64 := (hpres .x8 (by decide)).trans hs0
@@ -175,7 +178,7 @@ theorem polyAt_hyb_at {rb : Word} (hrb : validRegBase rb)
       have hkp : ∀ r ∈ cbHostKeep, h_ret.getReg r = h_nat.getReg r := fun r hr =>
         hpres r (by revert hr; cases r <;> decide)
       have hvm : ∀ w : Word, ¬SafeWord w → h_ret.getMem w = h_nat.getMem w := fun w _ => hmem_eq w
-      refine ⟨h_ret, 8 + 56 * cs.length, 8 + 80 * cs.length, by omega, by omega, st, hpc_ret, r8, r9, r20, hkp, hvm, fun ke hke =>
+      refine ⟨h_ret, 7 + 56 * cs.length, 7 + 80 * cs.length, by omega, by omega, st, hpc_ret, r8, r9, r20, hkp, hvm, fun ke hke =>
         ⟨by simp only [POLY_AT_CYC_HYB]; omega, rfl, rfl,
           nodeRegs_nat (polyAt_lt x cs)
             ⟨(natPostGuest_getReg_clob (by decide)).trans hval.1,

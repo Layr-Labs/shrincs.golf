@@ -2119,7 +2119,7 @@ open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud ShrincsGol
 open ShrincsGolfCandidate.S2795.Machine
 open ShrincsGolfCandidate.S2769.Machine.SgVm ShrincsGolfCandidate.S2769.Machine.Sr.UO
 
-/-- End-to-end certified hybrid Sign bytecode VM proof (`emuSignImage`, `11,060 B`,
+/-- End-to-end certified hybrid Sign bytecode VM proof (`emuSignImage`, `10,800 B`,
     `SIGN_HOST_CYC = 68,376,709,018 < 68,719,476,736 = CYCLE_LIMIT`). -/
 theorem emu_sign_all {img : Program → Image} (hs : img .sign = emuSignImage) :
     ProgOkP layout69 img .sign :=

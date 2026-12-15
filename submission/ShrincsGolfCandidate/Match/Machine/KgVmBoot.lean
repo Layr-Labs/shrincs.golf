@@ -19,7 +19,7 @@ set_option maxRecDepth 8000
 set_option maxHeartbeats 1200000
 set_option linter.unusedSimpArgs false
 
-private theorem vmKgData_len : vmKgData.length = 2480 := emuKeygen_dataLen
+private theorem vmKgData_len : vmKgData.length = 2464 := emuKeygen_dataLen
 
 /-! ### Initial states -/
 
@@ -381,7 +381,7 @@ theorem uops_slot_ne_outside (idx : Nat) (hi : idx < N_UOPS) {a : Word}
 theorem uops_slot_ne_blob (idx : Nat) (hi : idx < N_UOPS) (k : Nat) (hk : k < vmKgData.length) :
     alignToDword (BitVec.ofNat 64 (VM_DATA_BASE + k)) ≠ VM_UOPS + BitVec.ofNat 64 (8 * idx) := by
   intro h
-  have hlen : vmKgData.length = 2480 := vmKgData_len
+  have hlen : vmKgData.length = 2464 := vmKgData_len
   have h1 := alignToDword_toNat (BitVec.ofNat 64 (VM_DATA_BASE + k))
   have h2 := congrArg BitVec.toNat h
   simp only [VM_DATA_BASE, VM_UOPS, N_UOPS, BitVec.toNat_add, BitVec.toNat_ofNat] at h1 h2 hi
@@ -2522,7 +2522,7 @@ theorem step_zero_blob :
       cases r <;> first | exact absurd rfl hr | rfl
     by_cases hn0 : n = 0
     · rw [hn0] at hk ⊢
-      have hk_last : k = 307 := by unfold KG_BLOB_DWORDS at hk; omega
+      have hk_last : k = 305 := by unfold KG_BLOB_DWORDS at hk; omega
       have h1_pc : h1.pc = PV 91 := by
         simp only [h1, Result.toState_pc, b_zero_blob.res, E.eval, BinOp.eval, CmpOp.eval]
         simp only [show h.getReg .x2 + 8#64 = BitVec.ofNat 64 (VM_DATA_BASE + 8 * (k + 1)) from h1_sp,
@@ -2750,7 +2750,7 @@ theorem boot_unpack (sk : SecretKey) :
   have hobl0 : b_boot_init.res.obligs h0 := by
     simp only [Result.obligs, b_boot_init.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h0_sp]
     decide
-  have htab : h0.getMem (BitVec.ofNat 64 VM_DATA_BASE + 16#64) = 0x0802020100fd2e68#64 := by
+  have htab : h0.getMem (BitVec.ofNat 64 VM_DATA_BASE + 16#64) = 0x0902020100fd2e68#64 := by
     change ((initialMachine.writeBytesAsWords (BitVec.ofNat 64 (dataBase emuKeygenImage)) emuKeygenImage.data).writeBytesAsWords
       (BitVec.ofNat 64 0) (bytes sk)).getMem (BitVec.ofNat 64 VM_DATA_BASE + 16#64) = _
     rw [emuKeygen_dataBase]
@@ -2790,7 +2790,7 @@ theorem boot_unpack (sk : SecretKey) :
     decide
   have h3_sp : h3.getReg .x2 = BitVec.ofNat 64 (VM_DATA_BASE + 8 * 0) := by
     change h2.getReg .x2 = _; simpa using h2_inv.sp
-  have h3_mem : ∀ a, h3.getMem a = if a = 0xfd2e70#64 then 0xfffff0#64 else h2.getMem a := by
+  have h3_mem : ∀ a, h3.getMem a = if a = 0xfd2ef0#64 then 0xfffff0#64 else h2.getMem a := by
     intro a
     simp only [h3, Result.toState_getMem, b_boot_done.res, memEval, Addr.eval, E.eval, BinOp.eval,
       h2_regs, h2_inv.bs.s2, hpos]
@@ -2838,7 +2838,7 @@ theorem boot_unpack (sk : SecretKey) :
           simp only [VM_UOPS, VM_DATA_BASE, N_UOPS, KG_BLOB_DWORDS, BitVec.toNat_add, BitVec.toNat_ofNat] at hto hlen hj ⊢; omega
         rw [if_neg hnotz, h3_mem]
         have hlt : idx < 1485 := by have : kgUops64.length = N_UOPS := kgUops_len; unfold N_UOPS at this; omega
-        have hne_sp : VM_UOPS + BitVec.ofNat 64 (8 * idx) ≠ 0xfd2e70#64 := by
+        have hne_sp : VM_UOPS + BitVec.ofNat 64 (8 * idx) ≠ 0xfd2ef0#64 := by
           intro heq; have hto := congrArg BitVec.toNat heq; simp only [VM_UOPS, BitVec.toNat_add, BitVec.toNat_ofNat] at hto; omega
         rw [if_neg hne_sp]
         have hu := h2_inv.uops idx (by simp [hi])
@@ -2852,11 +2852,11 @@ theorem boot_unpack (sk : SecretKey) :
         rw [if_neg hnotz, h3_mem]
         by_cases hr2 : r = .x2
         · subst hr2
-          rw [if_pos (by decide : VM_REGS + BitVec.ofNat 64 (8 * vmSlot Reg.x2) = 0xfd2e70#64), if_pos rfl]
-        · have hne2 : VM_REGS + BitVec.ofNat 64 (8 * vmSlot r) ≠ 0xfd2e70#64 := by
+          rw [if_pos (by decide : VM_REGS + BitVec.ofNat 64 (8 * vmSlot Reg.x2) = 0xfd2ef0#64), if_pos rfl]
+        · have hne2 : VM_REGS + BitVec.ofNat 64 (8 * vmSlot r) ≠ 0xfd2ef0#64 := by
             intro heq; have hto := congrArg BitVec.toNat heq
             simp only [VM_REGS, BitVec.toNat_add, BitVec.toNat_ofNat] at hto
-            have h2 : vmSlot r = 1 := by omega
+            have h2 : vmSlot r = 17 := by omega
             cases r <;> first | exact hr2 rfl | (simp [vmSlot] at h2)
           rw [if_neg hne2, if_neg hr2]
           rw [h2_inv.outM _ (Or.inr (by simp only [VM_REGS, BitVec.toNat_add, BitVec.toNat_ofNat]; omega))]
@@ -2868,7 +2868,7 @@ theorem boot_unpack (sk : SecretKey) :
           obtain ⟨j, hj, rfl⟩ := hz
           simpa [Nat.zero_add] using (getMem_natKgInit_blob_zero sk j hj).symm
         · rw [if_neg hz, h3_mem]
-          have hne_sp : a ≠ 0xfd2e70#64 := by
+          have hne_sp : a ≠ 0xfd2ef0#64 := by
             unfold SafeWord VM_LO VM_HI at ha; rintro rfl; simp at ha
           rw [if_neg hne_sp]
           have hout : a.toNat < VM_LO ∨ 0xfd2e68 ≤ a.toNat := by

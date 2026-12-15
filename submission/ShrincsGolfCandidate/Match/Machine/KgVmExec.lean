@@ -249,7 +249,7 @@ theorem safe_align_ne_uop (a : Word) (ha : SafeWord a) (idx : Nat) (hi : idx < 1
   · simp only [VM_UOPS, VM_HI, BitVec.toNat_add, BitVec.toNat_ofNat] at h1; omega
 
 private theorem vmSlot_inj {a b : Reg} (h : vmSlot a = vmSlot b) : a = b := by
-  let inv : Nat → Reg := fun n => ([.x0, .x2, .x29, .x17, .x16, .x25, .x20, .x21, .x24, .x27, .x3, .x22, .x19, .x26, .x18, .x23, .x4, .x5, .x6, .x7, .x10, .x11, .x1, .x31, .x12, .x28, .x8, .x15, .x13, .x30, .x14, .x9] : List Reg).getD n .x0
+  let inv : Nat → Reg := fun n => ([.x0, .x5, .x6, .x7, .x10, .x11, .x1, .x31, .x12, .x28, .x8, .x15, .x13, .x30, .x14, .x9, .x4, .x2, .x29, .x17, .x16, .x25, .x20, .x21, .x24, .x27, .x3, .x22, .x19, .x26, .x18, .x23] : List Reg).getD n .x0
   have left : ∀ r : Reg, inv (vmSlot r) = r := by intro r; cases r <;> rfl
   exact (left a).symm.trans ((congrArg inv h).trans (left b))
 
@@ -1300,10 +1300,10 @@ theorem emu_ecall_pre {h g : MachineState}
       rw [vm_fetch_word 119 0x00000073#32 (by decide) he rfl]; rfl
     refine ⟨he, kd + 2, by omega, std.trans ste, hfe, rfl,
       hd_s0, hd_s1, hd_s2, hd_s4, ?_, ?_, ?_, ?_, hd_t3, hd_mem⟩
-    · change hd.getMem (hd.getReg .x9 + 136#64) = _; rw [hd_s1, hd_mem]; exact hm.regsH .x5
+    · change hd.getMem (hd.getReg .x9 + 8#64) = _; rw [hd_s1, hd_mem]; exact hm.regsH .x5
     · exact hd_a0
     · exact hd_a1
-    · change hd.getMem (hd.getReg .x9 + 192#64) = _; rw [hd_s1, hd_mem]; exact hm.regsH .x12
+    · change hd.getMem (hd.getReg .x9 + 64#64) = _; rw [hd_s1, hd_mem]; exact hm.regsH .x12
 
 /-- Complete `HASH` ecall simulation across `writeHash` + `j vm_fetch`. -/
 theorem emu_hash_post {h h0 g : MachineState} (ans : BitVec 256)

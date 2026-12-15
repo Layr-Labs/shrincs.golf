@@ -2,6 +2,7 @@ import ShrincsGolfCandidate.Match.Machine.HtSignTools
 import ShrincsGolfCandidate.Match.Machine.SgCache
 import ShrincsGolfCandidate.Match.Machine.IfaceSign
 import ShrincsGolfCandidate.Match.Machine.HtSignSearch
+
 set_option Elab.async false
 
 section E1HtSignOpen
@@ -21,15 +22,20 @@ open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 set_option maxRecDepth 8000
 set_option linter.unusedSimpArgs false
 
-/-- The layer 3 routine resumes from the checkpoint for each digit. -/
+open ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2769.Machine.HybridSafe
+
+/-- Cycle budget of the cold guest `ht_open3` (898: 45,509; ours 22 x 1610 + 660). -/
+def OPEN_K : Nat := 36600
+
+/-- The layer 3 routine resumes from the checkpoint for each digit (cold guest). -/
 def SparseOpenSpec : Prop :=
   ∀ (s : MachineState) (t3 : Scheme.Top) (lf : Nat) (ds : List Nat), s.pc = SG_PC_ht_open3 →
     lf < htN 3 → SparseCacheAt s t3 → (∀ c, ds.getD c 0 < htW 3) → WDigs s ds (htL 3) →
-    StackOK s 160 → 0xfcfb00 + 160 ≤ (s.getReg .x2).toNat →
+    StackOK s 160 → VM_HI + 160 ≤ (s.getReg .x2).toNat →
     s.getReg .x10 = BitVec.ofNat 64 lf → s.getReg .x11 = BitVec.ofNat 64 (slotA (1 + htChainOff 3)) →
-    SimRun signImage s (Sparse.openM lf (t3.cache.getD lf []) ds) 39009 (fun t r c =>
+    Open3.GuestRun s (Sparse.openM lf (t3.cache.getD lf []) ds) OPEN_K 154 (fun t r =>
       Ret s t callerClob [(0x1000, 0x1060), (0x1600, 0x1780), (0x3600, 0x38d0), (slotA (1 + htChainOff 3), slotA 133), stk s 160] ∧
-      (∀ c < htL 3, NodeAt t (BitVec.ofNat 64 (slotA (1 + htChainOff 3 + c))) (r.getD c 0)) ∧ Cost c 45509 154)
+      (∀ c < htL 3, NodeAt t (BitVec.ofNat 64 (slotA (1 + htChainOff 3 + c))) (r.getD c 0)))
 
 end ShrincsGolfCandidate.S2769.Machine.HtS
 
@@ -277,6 +283,7 @@ open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2769.Machine.HybridSafe
 
 set_option maxRecDepth 8000
 
@@ -285,10 +292,12 @@ set_option maxRecDepth 8000
 /-- The frame of `ht_sign`: 224 bytes at `F`. -/
 structure Fr (F : Nat) : Prop where
   f8 : F % 8 = 0
-  lo : MS_TAB_END + 304 ≤ F
+  lo : VM_HI + 304 ≤ F
   hi : F + 224 ≤ RO_MS
 
-theorem Fr.num {F : Nat} (h : Fr F) : 0xdd3130 ≤ F ∧ F + 224 ≤ RO_MS ∧ RO_MS ≤ 0x1000000 := ⟨h.lo, h.hi, by decide⟩
+/-- Ours: the frame is above the VM window (898: `MS_TAB_END + 304 ≤ F`, implied). -/
+theorem Fr.num {F : Nat} (h : Fr F) : 0xfe0130 ≤ F ∧ F + 224 ≤ RO_MS ∧ RO_MS ≤ 0x1000000 := ⟨h.lo, h.hi, by decide⟩
+theorem Fr.ms {F : Nat} (h : Fr F) : MS_TAB_END + 304 ≤ F := le_trans (by decide) h.lo
 
 /-- Message of layer 0, in the frame. -/
 structure FM (s : MachineState) (F : Nat) (msg : Node × Node) : Prop where
@@ -331,13 +340,13 @@ def Sv (s t : MachineState) (F : Nat) : Prop := ∀ i < 13, t.getMem (BitVec.ofN
 /-- Words 0 through 26 save the frame before screening. -/
 def EntrySpec : Prop := ∀ (s : MachineState) (F d : Nat), Fr F → s.pc = SG_PC_ht_sign → s.getReg .x2 = BitVec.ofNat 64 (F + 224) → d ≤ 6 →
   s.getMem (BitVec.ofNat 64 0x1118) = BitVec.ofNat 64 d →
-  ∃ t, Steps signImage s 27 27 t ∧ t.pc = hsP 27 ∧ t.getReg .x2 = BitVec.ofNat 64 F ∧ Sv s t F ∧ PT t F d ∧
+  ∃ t, ColdSteps s 27 27 t ∧ t.pc = hsP 27 ∧ t.getReg .x2 = BitVec.ofNat 64 F ∧ Sv s t F ∧ PT t F d ∧
     RegsPreserved [.x2, .x5, .x6, .x20] s t ∧ MemEqOutside [(F, F + 168)] s t
 
 /-- Words 243 and 244, and `restore`. -/
-def ExitSpec : Prop := ∀ (s0 s : MachineState) (F : Nat), Fr F → s.pc = hsP 233 → s0.getReg .x2 = BitVec.ofNat 64 (F + 224) → s.getReg .x2 = BitVec.ofNat 64 F → Sv s0 s F →
+def ExitSpec : Prop := ∀ (s0 s : MachineState) (F : Nat), Fr F → s.pc = hsP 243 → s0.getReg .x2 = BitVec.ofNat 64 (F + 224) → s.getReg .x2 = BitVec.ofNat 64 F → Sv s0 s F →
   RegsPreserved (.x2 :: allClob) s0 s →
-  ∃ t, Steps signImage s 17 17 t ∧ t.pc = s0.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = s.getReg .x10 ∧ RegsPreserved callerClob s0 t ∧ ∀ a, t.getMem a = s.getMem a
+  ∃ t, ColdSteps s 17 17 t ∧ t.pc = s0.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = s.getReg .x10 ∧ RegsPreserved callerClob s0 t ∧ ∀ a, t.getMem a = s.getMem a
 
 end ShrincsGolfCandidate.S2769.Machine.HtS
 

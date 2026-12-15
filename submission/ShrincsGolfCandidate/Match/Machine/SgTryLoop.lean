@@ -1,0 +1,1113 @@
+import ShrincsGolfCandidate.Match.Machine.SignTopAtt
+import ShrincsGolfCandidate.Match.Machine.GuestRun
+import ShrincsGolfCandidate.Match.Machine.SgNat
+import ShrincsGolfCandidate.Match.BudGen
+
+set_option Elab.async false
+
+/-!
+# The native try loop under the Hybrid VM (`SgTryLoop.lean`, PR 898 port, unit TOP-C)
+
+Section 8 of `SgNatWrap.lean`, moved out so that the signer composition does not import the stale sections 1-6
+(PR 898 replaced them by `SparseTree` / `SparseAttempt`). Changes for PR 898: the digest budget is `M_FTS = 66,000,000`
+(was `2 ^ 26`), the memo lists are the cache's `bad3` / `bad2`, and a hit keeps all memory outside the two scratch
+ranges (so the retry cache `Retry.PrefixAt` frames across the loop).
+-/
+
+namespace ShrincsGolfCandidate.S2769.Machine.SgNatWrap
+
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
+open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
+open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
+open ShrincsGolfCandidate.S2769.Machine
+open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
+open ShrincsGolfCandidate.S2795.Machine.Base
+open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+open ShrincsGolfCandidate.S2795.Machine.MemPreds
+open ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.S2769.Machine.VmSafe
+open ShrincsGolfCandidate.S2769.Machine.SgVm
+open ShrincsGolfCandidate.S2769.Machine.HybridSafe
+open ShrincsGolfCandidate.S2769.Machine.SgNat
+open ShrincsGolfCandidate.S2769.Machine.SgTop
+
+set_option maxRecDepth 24000
+set_option maxHeartbeats 1600000
+set_option linter.unusedSimpArgs false
+
+/-! ### 8. Native `NAT_try_loop` (`idx 93 -> 96 -> 94 -> 95`) & `scanLoopS` Equivalence -/
+
+def scanLoopS (t3 : Scheme.Top) (msg : Message) (r0 : MRVal) (b3 : List Nat) (b2 : List (Nat × Nat)) :
+    Nat → Nat → OracleComp HashSpec (Option (Nat × Nat × BitVec 256 × GoodDigest))
+  | 0, _ => pure none
+  | fuel + 1, trial => do
+      let ans ← hQuery (wireHMsg (widen (rAtM r0 trial)) msg)
+      match decodeHMsgTarget (tgt t3) ans with
+      | none => scanLoopS t3 msg r0 b3 b2 fuel (trial + 1)
+      | some gd =>
+          if (b3.contains gd.pos.lf3.val || b2.contains (gd.pos.lf3.val, gd.pos.lf2.val)) = true then
+            scanLoopS t3 msg r0 b3 b2 fuel (trial + 1)
+          else
+            pure (some (trial, fuel, ans, gd))
+
+theorem signLoopS_eq_scanLoopS (seed : BitVec 128) (msg : Message) (t3 : Scheme.Top) (r0 : MRVal)
+    (fuel trial rej : Nat) (c : PrefixCache) :
+    signLoopS searchP (againU fullUP) seed msg t3 r0 fuel trial rej c =
+    (scanLoopS t3 msg r0 c.bad3 c.bad2 fuel trial >>= fun
+      | none => pure none
+      | some (trial', fuel', _ans, gd) => do
+          match ← signAttemptS searchP (againU fullUP) seed t3 (rAtM r0 trial') gd c with
+          | .inr sig => pure (some sig)
+          | .inl c' =>
+              if rej + 1 > REJ_CAP then pure none
+              else signLoopS searchP (againU fullUP) seed msg t3 r0 fuel' (trial' + 1) (rej + 1) c') := by
+  induction fuel generalizing trial with
+  | zero => simp [signLoopS, scanLoopS]
+  | succ fuel ih =>
+    simp only [signLoopS, scanLoopS, bind_assoc]
+    congr 1; funext ans
+    cases hd : decodeHMsgTarget (tgt t3) ans with
+    | none => exact ih (trial + 1)
+    | some gd =>
+      dsimp only
+      unfold PrefixCache.banned
+      by_cases hm : (c.bad3.contains gd.pos.lf3.val || c.bad2.contains (gd.pos.lf3.val, gd.pos.lf2.val)) = true
+      · rw [if_pos hm, if_pos hm]; exact ih (trial + 1)
+      · rw [if_neg hm, if_neg hm]; simp only [pure_bind]; rfl
+
+abbrev nP (i : Nat) : Word := NAT_PC_NAT_try_loop + BitVec.ofNat 64 (4 * i)
+abbrev nC (i n : Nat) : List (BitVec 32) := (NAT_CODE_NAT_try_loop.drop i).take n
+
+private theorem n_steps (i n : Nat) {r : Result} (h : symRun {} (nC i n) (nP i) 60 = some r)
+    (hin : i + n ≤ NAT_CODE_NAT_try_loop.length) (s : MachineState)
+    (hpc : s.pc = nP i) (ho : r.obligs s) : Steps emuSignImage s r.steps r.cycles (r.toState s) :=
+  symRun_sound h (CodeAt.sub codeAt_NAT_NAT_try_loop i n hin) s hpc ho
+
+shrincs_block ntPro  := symRun {} (nC 0 10)  (nP 0)  60
+shrincs_block ntSalt := symRun {} (nC 10 11) (nP 10) 60
+shrincs_block ntCkA  := symRun {} (nC 22 4)  (nP 22) 60
+shrincs_block ntCkB  := symRun {} (nC 26 4)  (nP 26) 60
+shrincs_block ntCkC  := symRun {} (nC 30 4)  (nP 30) 60
+shrincs_block ntCkD  := symRun {} (nC 34 9)  (nP 34) 60
+shrincs_block ntCkE  := symRun {} (nC 43 16) (nP 43) 60
+shrincs_block ntCkF  := symRun {} (nC 59 2)  (nP 59) 60
+shrincs_block ntCkG  := symRun {} (nC 61 1)  (nP 61) 60
+shrincs_block ntGate := symRun {} (nC 62 2)  (nP 62) 60
+shrincs_block ntG1   := symRun {} (nC 64 1)  (nP 64) 60
+shrincs_block ntG2   := symRun {} (nC 65 1)  (nP 65) 60
+shrincs_block ntG3   := symRun {} (nC 66 1)  (nP 66) 60
+shrincs_block ntM3a  := symRun {} (nC 67 3)  (nP 67) 60
+shrincs_block ntM3b  := symRun {} (nC 70 2)  (nP 70) 60
+shrincs_block ntM2a  := symRun {} (nC 72 4)  (nP 72) 60
+shrincs_block ntM2b  := symRun {} (nC 76 2)  (nP 76) 60
+shrincs_block ntHit  := symRun {} (nC 78 2)  (nP 78) 60
+shrincs_block ntNext := symRun {} (nC 80 2)  (nP 80) 60
+shrincs_block ntExh  := symRun {} (nC 82 1)  (nP 82) 60
+shrincs_block ntEpi  := symRun {} (nC 83 6)  (nP 83) 60
+shrincs_block ntBm   := symRun {} (nC 89 7)  (nP 89) 60
+
+structure LoopRegs (s : MachineState) (t3 : Scheme.Top) (r0 : MRVal) (trial : Nat) : Prop where
+  x3  : s.getReg .x3 = 0x1000#64
+  x4  : s.getReg .x4 = 0x1000000#64
+  x8  : s.getReg .x8 = BitVec.ofNat 64 (r0.toNat % 2 ^ 64)
+  x9  : s.getReg .x9 = BitVec.ofNat 64 (r0.toNat / 2 ^ 64)
+  x18 : s.getReg .x18 = BitVec.ofNat 64 trial
+  x19 : s.getReg .x19 = BitVec.ofNat 64 (66000000)
+  x22 : s.getReg .x22 = BitVec.ofNat 64 (TA t3 0 % HMSG_T)
+  x23 : s.getReg .x23 = BitVec.ofNat 64 (TA t3 1 % HMSG_T)
+
+private theorem LoopRegs.frame {s t : MachineState} {t3 : Scheme.Top} {r0 : MRVal} {trial : Nat}
+    (h : LoopRegs s t3 r0 trial) (hr : RegsPreserved bClob s t) : LoopRegs t t3 r0 trial :=
+  ⟨(hr .x3 (by decide)).trans h.x3, (hr .x4 (by decide)).trans h.x4,
+   (hr .x8 (by decide)).trans h.x8, (hr .x9 (by decide)).trans h.x9,
+   (hr .x18 (by decide)).trans h.x18, (hr .x19 (by decide)).trans h.x19,
+   (hr .x22 (by decide)).trans h.x22, (hr .x23 (by decide)).trans h.x23⟩
+
+structure LoopEnv (s : MachineState) (msg : Message) (t3 : Scheme.Top) (r0 : MRVal)
+    (trial : Nat) (b3 : List Nat) (b2 : List (Nat × Nat)) : Prop where
+  ro  : RodataAt s
+  m3  : Bits s 0x60000 512 (fun i => b3.contains i)
+  m2  : Bits s 0x61000 262144 (fun i => b2.contains (i / 512, i % 512))
+  rg  : LoopRegs s t3 r0 trial
+  buf : BufAt s msg
+
+private theorem LoopEnv.frame {s t : MachineState} {msg : Message} {t3 : Scheme.Top} {r0 : MRVal}
+    {trial : Nat} {b3 : List Nat} {b2 : List (Nat × Nat)}
+    (h : LoopEnv s msg t3 r0 trial b3 b2) (hr : RegsPreserved bClob s t)
+    (hm : MemEqOutside [(0x1008, 0x1018), (0x1040, 0x1060)] s t) : LoopEnv t msg t3 r0 trial b3 b2 := by
+  have hro : RodataAt t := fun i hi => (hm _ (by
+    simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+    have : RODATA_LO = 0xfffa70 := rfl
+    rw [BitVec.toNat_ofNat]; simp only [Nat.reducePow]; omega)).trans (h.ro i hi)
+  have hm3 : Bits t 0x60000 512 (fun i => b3.contains i) := h.m3.frame (by decide) fun a ha1 ha2 =>
+    hm a (by simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]; omega)
+  have hm2 : Bits t 0x61000 262144 (fun i => b2.contains (i / 512, i % 512)) := h.m2.frame (by decide) fun a ha1 ha2 =>
+    hm a (by simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]; omega)
+  have hbuf : BufAt t msg := h.buf.frame fun a ha =>
+    hm a (by simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]; omega)
+  exact ⟨hro, hm3, hm2, h.rg.frame hr, hbuf⟩
+
+private theorem bit_test_mask (w : Word) (i : Nat) :
+    ((w &&& (1#64 <<< ((BitVec.ofNat 64 i).toNat % 64))) != 0#64) = w.getLsbD (i % 64) := by
+  have hk : (BitVec.ofNat 64 i).toNat % 64 = i % 64 := by rw [BitVec.toNat_ofNat]; omega
+  rw [hk, BitVec.getLsbD]
+  have hlt : i % 64 < 64 := Nat.mod_lt _ (by decide)
+  generalize i % 64 = k at hlt
+  rw [Bool.eq_iff_iff, bne_iff_ne, Ne, ← BitVec.toNat_inj]
+  have hp : 2 ^ k < 18446744073709551616 := Nat.pow_lt_pow_right (by decide) hlt
+  simp only [BitVec.toNat_and, BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod,
+    Nat.mod_eq_of_lt hlt, Nat.shiftLeft_eq, Nat.one_mul]
+  rw [Nat.mod_eq_of_lt hp, Nat.and_two_pow]
+  cases htb : w.toNat.testBit k <;> simp [Nat.two_pow_pos]
+
+private theorem nat_bm_run (s : MachineState) (hpc : s.pc = nP 89) {i base : Nat} (hi : i < 2 ^ 18)
+    (hb : base ≤ 0x100000) (h8 : base % 8 = 0)
+    (h5 : s.getReg .x5 = BitVec.ofNat 64 i) (h7 : s.getReg .x7 = BitVec.ofNat 64 base) :
+    ∃ t, Steps emuSignImage s 7 7 t ∧ t.pc = s.getReg .x30 &&& ~~~1#64 ∧
+      t.getReg .x28 = s.getMem (BitVec.ofNat 64 (base + 8 * (i / 64))) ∧
+      t.getReg .x31 = 1#64 <<< ((BitVec.ofNat 64 i).toNat % 64) ∧
+      RegsPreserved [.x6, .x28, .x31] s t ∧ ∀ a, t.getMem a = s.getMem a := by
+  have hA : BitVec.ofNat 64 base + (BitVec.ofNat 64 i >>> 6) <<< 3 = BitVec.ofNat 64 (base + 8 * (i / 64)) := by
+    rw [BitVec.add_comm]; exact bitA i base (by omega)
+  refine ⟨_, n_steps 89 7 ntBm (by decide) s hpc ?_, rfl, ?_, ?_, SymState.regsPreserved rfl s _, fun _ => rfl⟩
+  · simp only [Result.obligs, ntBm.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, RegFile.get,
+      BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod, h5, h7, hA, BitVec.add_zero]
+    exact accessValid_of_align8 (by omega) (by unfold MEMORY_BYTES; omega)
+  · simp only [Result.toState_getReg, ntBm.res, RegFile.get, E.eval, BinOp.eval, Addr.eval,
+      BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod, h5, h7, hA, BitVec.add_zero]
+  · simp only [Result.toState_getReg, ntBm.res, RegFile.get, E.eval, BinOp.eval, h5]
+
+private theorem nat_memo3_run (s : MachineState) (hpc : s.pc = nP 67) {i : Nat} (hi : i < 512)
+    (h12 : s.getReg .x12 = BitVec.ofNat 64 i) {f : Nat → Bool} (hb : Bits s 0x60000 512 f) :
+    ∃ t, Steps emuSignImage s 12 12 t ∧ t.pc = (if f i then nP 80 else nP 72) ∧
+      RegsPreserved [.x5, .x6, .x7, .x28, .x30, .x31] s t ∧ ∀ a, t.getMem a = s.getMem a := by
+  have s1 := n_steps 67 3 ntM3a (by decide) s hpc trivial
+  have r1 : RegsPreserved [.x5, .x7, .x30] s (ntM3a.res.toState s) := SymState.regsPreserved rfl s _
+  have m1 : ∀ a, (ntM3a.res.toState s).getMem a = s.getMem a := fun _ => rfl
+  have p1 : (ntM3a.res.toState s).pc = nP 89 := by simp [Result.toState_pc, ntM3a.res, E.eval]; decide
+  obtain ⟨u, s2, p2, u28, u31, r2, m2⟩ := nat_bm_run (ntM3a.res.toState s) p1 (i := i) (base := 0x60000) (by omega) (by decide) (by decide) h12 rfl
+  have p2' : u.pc = nP 70 := p2.trans (by
+    simp [Result.toState_getReg, ntM3a.res, RegFile.get, E.eval]; decide)
+  have s3 := n_steps 70 2 ntM3b (by decide) u p2' trivial
+  have r3 : RegsPreserved [.x28] u (ntM3b.res.toState u) := SymState.regsPreserved rfl u _
+  refine ⟨_, (s1.trans s2).trans s3, ?_,
+    (r1.trans r2 (c := [.x5, .x6, .x7, .x28, .x30, .x31]) (by decide) (by decide)).trans r3 (fun _ h => h) (by decide),
+    fun a => (m2 a).trans (m1 a)⟩
+  change (if (u.getReg .x28 &&& u.getReg .x31) != 0#64 then nP 80 else nP 72) = _
+  rw [u28, m1, u31, bit_test_mask, hb i hi]
+
+private theorem nat_memo2_run (s : MachineState) (hpc : s.pc = nP 72) {i j : Nat} (hi : i < 512) (hj : j < 512)
+    (h12 : s.getReg .x12 = BitVec.ofNat 64 i) (h13 : s.getReg .x13 = BitVec.ofNat 64 j)
+    {f : Nat → Bool} (hb : Bits s 0x61000 262144 f) :
+    ∃ t, Steps emuSignImage s 13 13 t ∧ t.pc = (if f (i * 512 + j) then nP 80 else nP 78) ∧
+      RegsPreserved [.x5, .x6, .x7, .x28, .x30, .x31] s t ∧ ∀ a, t.getMem a = s.getMem a := by
+  have s1 := n_steps 72 4 ntM2a (by decide) s hpc trivial
+  have r1 : RegsPreserved [.x5, .x7, .x30] s (ntM2a.res.toState s) := SymState.regsPreserved rfl s _
+  have m1 : ∀ a, (ntM2a.res.toState s).getMem a = s.getMem a := fun _ => rfl
+  have p1 : (ntM2a.res.toState s).pc = nP 89 := by simp [Result.toState_pc, ntM2a.res, E.eval]; decide
+  have h5 : (ntM2a.res.toState s).getReg .x5 = BitVec.ofNat 64 (i * 512 + j) := by
+    change s.getReg .x12 <<< 9 ||| s.getReg .x13 = _; rw [h12, h13, idx2 hi hj]
+  obtain ⟨u, s2, p2, u28, u31, r2, m2⟩ := nat_bm_run (ntM2a.res.toState s) p1 (i := i * 512 + j) (base := 0x61000) (by omega) (by decide) (by decide) h5 rfl
+  have p2' : u.pc = nP 76 := p2.trans (by
+    simp [Result.toState_getReg, ntM2a.res, RegFile.get, E.eval]; decide)
+  have s3 := n_steps 76 2 ntM2b (by decide) u p2' trivial
+  have r3 : RegsPreserved [.x28] u (ntM2b.res.toState u) := SymState.regsPreserved rfl u _
+  refine ⟨_, (s1.trans s2).trans s3, ?_,
+    (r1.trans r2 (c := [.x5, .x6, .x7, .x28, .x30, .x31]) (by decide) (by decide)).trans r3 (fun _ h => h) (by decide),
+    fun a => (m2 a).trans (m1 a)⟩
+  change (if (u.getReg .x28 &&& u.getReg .x31) != 0#64 then nP 80 else nP 78) = _
+  rw [u28, m1, u31, bit_test_mask, hb _ (by omega)]
+
+private theorem nat_gate_run (s : MachineState) (hpc : s.pc = nP 62) {t3 : Scheme.Top} {r0 : MRVal} {trial : Nat}
+    (h : LoopRegs s t3 r0 trial) {lf c : Nat} (hlf : lf < 412)
+    (hc : c < 2 ^ 64) (h11 : s.getReg .x11 = BitVec.ofNat 64 c) (h12 : s.getReg .x12 = BitVec.ofNat 64 lf) :
+    ∃ t k, k ≤ 4 ∧ Steps emuSignImage s k k t ∧
+      t.pc = (if c = (authTopStrip (topSib t3 lf)).2 then nP 67 else nP 80) ∧
+      RegsPreserved [.x5] s t ∧ ∀ a, t.getMem a = s.getMem a := by
+  have hT : ∀ x : Nat, x % HMSG_T < 2 ^ 64 := fun x => lt_of_lt_of_le (Nat.mod_lt _ (by decide)) (by decide)
+  have tr : ∀ (σ : SymState) (v : MachineState) (pc : Word), regFilePreserved [] σ.regs = true →
+      RegsPreserved [.x5] s v → RegsPreserved [.x5] s (σ.toState v pc) :=
+    fun σ v pc h hv => hv.trans (SymState.regsPreserved h v pc) (fun _ h => h) (by decide)
+  have s1 := n_steps 62 2 ntGate (by decide) s hpc trivial
+  have p1 : (ntGate.res.toState s).pc = if lf / 256 = 0 then nP 64 else nP 66 := by
+    change (if s.getReg .x12 >>> 8 != 0#64 then nP 66 else nP 64) = _
+    rw [h12, bv_shr_ofNat_eq lf 8 (by omega)]
+    by_cases h0 : lf / 256 = 0
+    · rw [if_pos h0, if_neg (by rw [bne_iff_ne, show lf / 2 ^ 8 = 0 from h0]; exact fun h => h rfl)]
+    · rw [if_neg h0, if_pos (by rw [bne_iff_ne]; exact ofNat_ne (by omega) (by decide) h0)]
+  have r1 : RegsPreserved [.x5] s (ntGate.res.toState s) := SymState.regsPreserved rfl s _
+  have m1 : ∀ a, (ntGate.res.toState s).getMem a = s.getMem a := fun _ => rfl
+  generalize ntGate.res.toState s = u at *
+  rw [topStrip t3 hlf]
+  by_cases h0 : lf / 256 = 0
+  · rw [if_pos h0] at p1 ⊢
+    have s2 := n_steps 64 1 ntG1 (by decide) u p1 trivial
+    have p2 : (ntG1.res.toState u).pc = if c = TA t3 1 % HMSG_T then nP 65 else nP 80 := by
+      change (if u.getReg .x11 != u.getReg .x23 then nP 80 else nP 65) = _
+      rw [r1 _ (by decide), r1 _ (by decide), h11, h.x23]
+      by_cases h1 : c = TA t3 1 % HMSG_T
+      · rw [if_pos h1, if_neg (by rw [bne_iff_ne, h1]; exact fun h => h rfl)]
+      · rw [if_neg h1, if_pos (by rw [bne_iff_ne]; exact ofNat_ne hc (hT _) h1)]
+    by_cases h1 : c = TA t3 1 % HMSG_T
+    · rw [if_pos h1] at p2 ⊢
+      exact ⟨_, 4, le_rfl, (s1.trans s2).trans (n_steps 65 1 ntG2 (by decide) _ p2 trivial), rfl, tr _ _ _ rfl (tr _ _ _ rfl r1), m1⟩
+    · rw [if_neg h1] at p2 ⊢
+      exact ⟨_, 3, by decide, s1.trans s2, p2, tr _ _ _ rfl r1, m1⟩
+  · rw [if_neg h0] at p1 ⊢
+    refine ⟨_, 3, by decide, s1.trans (n_steps 66 1 ntG3 (by decide) u p1 trivial), ?_, tr _ _ _ rfl r1, m1⟩
+    change (if u.getReg .x11 != u.getReg .x22 then nP 80 else nP 67) = _
+    rw [r1 _ (by decide), r1 _ (by decide), h11, h.x22]
+    by_cases h1 : c = TA t3 0 % HMSG_T
+    · rw [if_pos h1, if_neg (by rw [bne_iff_ne, h1]; exact fun h => h rfl)]
+    · rw [if_neg h1, if_pos (by rw [bne_iff_ne]; exact ofNat_ne hc (hT _) h1)]
+
+private theorem nat_ck_good (s : MachineState) (hpc : s.pc = nP 43)
+    (hgp : s.getReg .x3 = 0x1000#64) (htp : s.getReg .x4 = 0x1000000#64)
+    (a : BitVec 256) (hro : RodataAt s) (hout : HoutAt s a)
+    (hG : CodeW.Dig.M.dgGate a < 2 ^ 64)
+    (h14 : s.getReg .x14 = BitVec.ofNat 64 (CodeW.Dig.M.dgF1 a))
+    (h28 : s.getReg .x28 = BitVec.ofNat 64 (CodeW.Dig.M.dgGate a)) :
+    ∃ t k cyc, k ≤ 19 ∧ cyc ≤ 32 ∧ Steps emuSignImage s k cyc t ∧
+      t.pc = nP 62 ∧ RegsPreserved leafClob s t ∧ (∀ m, t.getMem m = s.getMem m) ∧
+      t.getReg .x11 = BitVec.ofNat 64 (CodeW.Dig.M.dgGate a % CodeW.Dig.M.HMSG_T) ∧
+      t.getReg .x12 = BitVec.ofNat 64 (CodeW.Dig.pick 312 (CodeW.Dig.M.dgV3 a)) ∧
+      t.getReg .x13 = BitVec.ofNat 64 (CodeW.Dig.M.dgRaw a / 2 ^ 9 % 512) := by
+  obtain ⟨-, -, -, -, -, -, c6, -⟩ := constAt_of hro
+  obtain ⟨f1, -, -, fr⟩ := CodeW.Dig.M.dg_fields a
+  have l0 := CodeW.Dig.M.dw_lt a 0
+  have l1 := CodeW.Dig.M.dw_lt a 1
+  have w0 := CodeW.Dig.M.hout_dw hout 0 (by decide)
+  have s5 := n_steps 43 16 ntCkE (by decide) s hpc (by
+    simp only [Result.obligs, ntCkE.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hgp, htp]; decide)
+  set t5 := ntCkE.res.toState s
+  have r5 : RegsPreserved leafClob s t5 := SymState.regsPreserved rfl s _
+  have m5 : ∀ m, t5.getMem m = s.getMem m := SymState.memEq_of_nil rfl s _
+  have e11 : t5.getReg .x11 = BitVec.ofNat 64 (CodeW.Dig.M.dgGate a % CodeW.Dig.M.HMSG_T) := by
+    simp only [t5, Result.toState_getReg, ntCkE.res, RegFile.get, E.eval, BinOp.eval, Addr.eval, memEval, htp, h28]
+    rw [show (16777216#64 : Word) + 18446744073709550752#64 = 0xfffca0#64 from rfl, c6,
+        rv64_remu_ofNat _ _ hG (by decide) (by decide)]
+  have e13 : t5.getReg .x13 = BitVec.ofNat 64 (CodeW.Dig.M.dgRaw a / 2 ^ 9 % 512) := by
+    simp only [t5, Result.toState_getReg, ntCkE.res, RegFile.get, E.eval, BinOp.eval, Addr.eval, memEval, hgp]
+    rw [show (4096#64 : Word) + 64#64 = BitVec.ofNat 64 (0x1040 + 8 * 0) from rfl, w0,
+        show (9#64 : Word).toNat % 64 = 9 from rfl, CodeW.Dig.M.shr_nat 9 l0]
+    refine (CodeW.Dig.M.and_nat 9 (by decide) (by omega)).trans (congrArg _ ?_)
+    omega
+  have hV : CodeW.Dig.M.dgV3 a = CodeW.Dig.M.dgF1 a / 39 % 135 * 2 ^ 4 + CodeW.Dig.M.dw a 0 / 2 ^ 25 % 2 ^ 4 := by
+    unfold CodeW.Dig.M.dgV3; omega
+  have hV3 := CodeW.Dig.M.dgV3_lt a
+  have eV3 : rv64_remu (rv64_divu (s.getReg .x14) 39#64) 135#64 <<< 4 +
+      (s.getMem (s.getReg .x3 + 64#64) >>> 25 &&& 15#64) = BitVec.ofNat 64 (CodeW.Dig.M.dgV3 a) := by
+    rw [h14, hgp, show (4096#64 : Word) + 64#64 = BitVec.ofNat 64 (0x1040 + 8 * 0) from rfl, w0,
+        CodeW.Dig.M.shr_nat 25 l0,
+        rv64_divu_ofNat _ 39 (by omega) (by decide) (by decide),
+        rv64_remu_ofNat _ 135 (by omega) (by decide) (by decide),
+        CodeW.Dig.M.shl_nat 4 (by decide) (by omega),
+        show (15#64 : Word) = BitVec.ofNat 64 (2 ^ 4 - 1) from rfl,
+        CodeW.Dig.M.and_nat 4 (by decide) (by omega), bv_ofNat_add, hV]
+  have f28 : t5.getReg .x28 = BitVec.ofNat 64 (CodeW.Dig.M.dgV3 a) := by
+    simp only [t5, Result.toState_getReg, ntCkE.res, RegFile.get, E.eval, BinOp.eval, Addr.eval, memEval, BitVec.reduceToNat, Nat.reduceMod]
+    exact eV3
+  have f7 : t5.getReg .x7 = 5#64 := rfl
+  have p5 : t5.pc = if CodeW.Dig.M.dgV3 a < 1560 then nP 61 else nP 59 := by
+    have hult : (BitVec.ofNat 64 (CodeW.Dig.M.dgV3 a)).ult 1560#64 = decide (CodeW.Dig.M.dgV3 a < 1560) :=
+      Dig.bv_ult_nat (by omega) (by decide)
+    simp only [t5, Result.toState_pc, ntCkE.res, E.eval, BinOp.eval, CmpOp.eval, Addr.eval, memEval, BitVec.reduceToNat, Nat.reduceMod, eV3, hult]
+    by_cases h : CodeW.Dig.M.dgV3 a < 1560
+    · rw [if_pos h, decide_eq_true h]; rfl
+    · rw [if_neg h, decide_eq_false h]; rfl
+  clear_value t5
+  obtain ⟨t6, k6, hk6, s6, p6, r6, m6, N, D, h28_6, h7_6, hNlt, hD0, hDlt, hpk⟩ :
+      ∃ t6 k6, k6 ≤ 2 ∧ Steps emuSignImage t5 k6 k6 t6 ∧ t6.pc = nP 61 ∧
+        RegsPreserved [.x7, .x28] t5 t6 ∧ (∀ m, t6.getMem m = t5.getMem m) ∧
+        ∃ N D, t6.getReg .x28 = BitVec.ofNat 64 N ∧ t6.getReg .x7 = BitVec.ofNat 64 D ∧
+          N < 2 ^ 64 ∧ 0 < D ∧ D < 7 ∧ CodeW.Dig.pick 312 (CodeW.Dig.M.dgV3 a) = N / D := by
+    have hpk_def : CodeW.Dig.pick 312 (CodeW.Dig.M.dgV3 a) =
+        if CodeW.Dig.M.dgV3 a < 1560 then CodeW.Dig.M.dgV3 a / 5 else 312 + (CodeW.Dig.M.dgV3 a - 1560) / 6 := rfl
+    rw [hpk_def]
+    by_cases hlt : CodeW.Dig.M.dgV3 a < 1560
+    · rw [if_pos hlt] at p5 ⊢
+      exact ⟨t5, 0, by omega, Steps.refl _, p5, fun _ _ => rfl, fun _ => rfl,
+        CodeW.Dig.M.dgV3 a, 5, f28, f7, by omega, by decide, by decide, rfl⟩
+    · rw [if_neg hlt] at p5 ⊢
+      have sF := n_steps 59 2 ntCkF (by decide) t5 p5 trivial
+      refine ⟨ntCkF.res.toState t5, 2, le_rfl, sF, rfl, SymState.regsPreserved rfl t5 _, fun _ => rfl,
+        CodeW.Dig.M.dgV3 a + 312, 6, ?_, rfl, by omega, by decide, by decide, by omega⟩
+      simp only [Result.toState_getReg, ntCkF.res, RegFile.get, E.eval, BinOp.eval, f28, bv_ofNat_add]
+  have s7 := n_steps 61 1 ntCkG (by decide) t6 p6 trivial
+  set t7 := ntCkG.res.toState t6
+  have r7 : RegsPreserved [.x12] t6 t7 := SymState.regsPreserved rfl t6 _
+  have r07 : RegsPreserved leafClob s t7 := (r5.trans r6 (fun _ h => h) (by decide)).trans r7 (fun _ h => h) (by decide)
+  have m07 : ∀ m, t7.getMem m = s.getMem m := fun m => (m6 m).trans (m5 m)
+  refine ⟨t7, _, _, ?_, ?_, (s5.trans s6).trans s7, rfl, r07, m07,
+    (r7 .x11 (by decide)).trans ((r6 .x11 (by decide)).trans e11), ?_,
+    (r7 .x13 (by decide)).trans ((r6 .x13 (by decide)).trans e13)⟩
+  · simp only [ntCkE.res, ntCkG.res]; omega
+  · simp only [ntCkE.res, ntCkG.res]; omega
+  · simp only [t7, Result.toState_getReg, ntCkG.res, RegFile.get, E.eval, BinOp.eval, h28_6, h7_6]
+    rw [rv64_divu_ofNat _ _ hNlt hD0 (by omega), ← hpk]
+
+/-- Inline `check_hmsg` inside `NAT_CODE_NAT_try_loop[22..61]`:
+    jumps directly to `nP 80` on reject, or falls through to `nP 62` with `a1=carry, a2=lf3, a3=lf2` on accept. -/
+private theorem nat_check_hmsg (s : MachineState) (hpc : s.pc = nP 22)
+    (hgp : s.getReg .x3 = 0x1000#64) (htp : s.getReg .x4 = 0x1000000#64)
+    (a : BitVec 256) (hro : RodataAt s) (hout : HoutAt s a) :
+    ∃ t k cyc, k ≤ 40 ∧ cyc ≤ 62 ∧ Steps emuSignImage s k cyc t ∧
+      RegsPreserved leafClob s t ∧ (∀ m, t.getMem m = s.getMem m) ∧
+      match decodeHMsg a with
+      | none => t.pc = nP 80
+      | some (gd, carry) => t.pc = nP 62 ∧ t.getReg .x11 = BitVec.ofNat 64 carry ∧
+          t.getReg .x12 = BitVec.ofNat 64 gd.pos.lf3.val ∧ t.getReg .x13 = BitVec.ofNat 64 gd.pos.lf2.val := by
+  obtain ⟨c0, c1, c2, c3, c4, c5, _, c7⟩ := constAt_of hro
+  obtain ⟨f1, f2, f3, fr⟩ := CodeW.Dig.M.dg_fields a
+  have l1 := CodeW.Dig.M.dw_lt a 1
+  have l2 := CodeW.Dig.M.dw_lt a 2
+  have l3 := CodeW.Dig.M.dw_lt a 3
+  have w1 := CodeW.Dig.M.hout_dw hout 1 (by decide)
+  have w2 := CodeW.Dig.M.hout_dw hout 2 (by decide)
+  have w3 := CodeW.Dig.M.hout_dw hout 3 (by decide)
+  have hbad : ∀ t k cyc, k ≤ 21 → cyc ≤ 30 → Steps emuSignImage s k cyc t → t.pc = nP 80 →
+      RegsPreserved leafClob s t → (∀ m, t.getMem m = s.getMem m) → ¬ CodeW.Dig.M.dgOK a →
+      ∃ t k cyc, k ≤ 40 ∧ cyc ≤ 62 ∧ Steps emuSignImage s k cyc t ∧
+        RegsPreserved leafClob s t ∧ (∀ m, t.getMem m = s.getMem m) ∧
+        match decodeHMsg a with
+        | none => t.pc = nP 80
+        | some (gd, carry) => t.pc = nP 62 ∧ t.getReg .x11 = BitVec.ofNat 64 carry ∧
+            t.getReg .x12 = BitVec.ofNat 64 gd.pos.lf3.val ∧ t.getReg .x13 = BitVec.ofNat 64 gd.pos.lf2.val := by
+    intro t k cyc hk hcyc st pt rt mt hno
+    refine ⟨t, k, cyc, by omega, by omega, st, rt, mt, ?_⟩
+    rw [decodeHMsg_eq, CodeW.Dig.dec, if_neg fun h => hno ((CodeW.Dig.M.ok_iff a).1 h)]
+    exact pt
+  -- Check 1: `dgF1 a < HMSG_Q1 * HMSG_BASE`
+  have s1 := n_steps 22 4 ntCkA (by decide) s hpc (by
+    simp only [Result.obligs, ntCkA.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hgp, htp]; decide)
+  have r1 : RegsPreserved leafClob s (ntCkA.res.toState s) := SymState.regsPreserved rfl s _
+  have m1 : ∀ m, (ntCkA.res.toState s).getMem m = s.getMem m := SymState.memEq_of_nil rfl s _
+  have e14 : (ntCkA.res.toState s).getReg .x14 = BitVec.ofNat 64 (CodeW.Dig.M.dgF1 a) := by
+    simp only [Result.toState_getReg, ntCkA.res, RegFile.get, E.eval, BinOp.eval, Addr.eval, memEval, hgp, BitVec.reduceToNat, Nat.reduceMod]
+    rw [show (4096#64 : Word) + 72#64 = BitVec.ofNat 64 (0x1040 + 8 * 1) from rfl, w1, f1, CodeW.Dig.M.shr_nat 14 l1]
+  have p1 : (ntCkA.res.toState s).pc = if CodeW.Dig.M.dgF1 a < CodeW.Dig.M.HMSG_Q1 * CodeW.Dig.M.HMSG_BASE then nP 26 else nP 80 := by
+    have hult : (BitVec.ofNat 64 (CodeW.Dig.M.dgF1 a)).ult (BitVec.ofNat 64 (CodeW.Dig.M.HMSG_Q1 * CodeW.Dig.M.HMSG_BASE)) =
+        decide (CodeW.Dig.M.dgF1 a < CodeW.Dig.M.HMSG_Q1 * CodeW.Dig.M.HMSG_BASE) :=
+      Dig.bv_ult_nat (by omega) (by decide)
+    simp only [Result.toState_pc, ntCkA.res, E.eval, BinOp.eval, CmpOp.eval, Addr.eval, memEval, hgp, htp, BitVec.reduceToNat, Nat.reduceMod]
+    rw [show (4096#64 : Word) + 72#64 = BitVec.ofNat 64 (0x1040 + 8 * 1) from rfl, w1,
+        show (16777216#64 : Word) + 18446744073709550704#64 = 0xfffc70#64 from rfl, c0,
+        CodeW.Dig.M.shr_nat 14 l1, ← f1, hult]
+    by_cases h : CodeW.Dig.M.dgF1 a < CodeW.Dig.M.HMSG_Q1 * CodeW.Dig.M.HMSG_BASE
+    · rw [if_pos h, decide_eq_true h]; rfl
+    · rw [if_neg h, decide_eq_false h]; rfl
+  generalize ntCkA.res.toState s = t1 at *
+  by_cases h1 : CodeW.Dig.M.dgF1 a < CodeW.Dig.M.HMSG_Q1 * CodeW.Dig.M.HMSG_BASE
+  swap
+  · rw [if_neg h1] at p1; exact hbad t1 _ _ (by decide) (by decide) s1 p1 r1 m1 fun h => h1 h.1
+  rw [if_pos h1] at p1
+  have g3_1 : t1.getReg .x3 = 0x1000#64 := (r1 .x3 (by decide)).trans hgp
+  have g4_1 : t1.getReg .x4 = 0x1000000#64 := (r1 .x4 (by decide)).trans htp
+  -- Check 2: `dgF2 a < HMSG_Q2 * HMSG_MID`
+  have s2 := n_steps 26 4 ntCkB (by decide) t1 p1 (by
+    simp only [Result.obligs, ntCkB.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, g3_1, g4_1]; decide)
+  have r2 : RegsPreserved [.x7, .x15] t1 (ntCkB.res.toState t1) := SymState.regsPreserved rfl t1 _
+  have m2 : ∀ m, (ntCkB.res.toState t1).getMem m = t1.getMem m := SymState.memEq_of_nil rfl t1 _
+  have p2 : (ntCkB.res.toState t1).pc = if CodeW.Dig.M.dgF2 a < CodeW.Dig.M.HMSG_Q2 * CodeW.Dig.M.HMSG_MID then nP 30 else nP 80 := by
+    have hult : (BitVec.ofNat 64 (CodeW.Dig.M.dgF2 a)).ult (BitVec.ofNat 64 (CodeW.Dig.M.HMSG_Q2 * CodeW.Dig.M.HMSG_MID)) =
+        decide (CodeW.Dig.M.dgF2 a < CodeW.Dig.M.HMSG_Q2 * CodeW.Dig.M.HMSG_MID) :=
+      Dig.bv_ult_nat (by omega) (by decide)
+    simp only [Result.toState_pc, ntCkB.res, E.eval, BinOp.eval, CmpOp.eval, Addr.eval, memEval, g3_1, g4_1, m1, BitVec.reduceToNat, Nat.reduceMod]
+    rw [show (4096#64 : Word) + 80#64 = BitVec.ofNat 64 (0x1040 + 8 * 2) from rfl, w2,
+        show (16777216#64 : Word) + 18446744073709550712#64 = 0xfffc78#64 from rfl, c1,
+        CodeW.Dig.M.shr_nat 2 l2, ← f2, hult]
+    by_cases h : CodeW.Dig.M.dgF2 a < CodeW.Dig.M.HMSG_Q2 * CodeW.Dig.M.HMSG_MID
+    · rw [if_pos h, decide_eq_true h]; rfl
+    · rw [if_neg h, decide_eq_false h]; rfl
+  generalize ntCkB.res.toState t1 = t2 at *
+  have r02 : RegsPreserved leafClob s t2 := r1.trans r2 (fun _ h => h) (by decide)
+  have m02 : ∀ m, t2.getMem m = s.getMem m := fun m => (m2 m).trans (m1 m)
+  by_cases h2 : CodeW.Dig.M.dgF2 a < CodeW.Dig.M.HMSG_Q2 * CodeW.Dig.M.HMSG_MID
+  swap
+  · rw [if_neg h2] at p2; exact hbad t2 _ _ (by decide) (by decide) (s1.trans s2) p2 r02 m02 fun h => h2 h.2.1
+  rw [if_pos h2] at p2
+  have g3_2 : t2.getReg .x3 = 0x1000#64 := (r02 .x3 (by decide)).trans hgp
+  have g4_2 : t2.getReg .x4 = 0x1000000#64 := (r02 .x4 (by decide)).trans htp
+  have e14_2 : t2.getReg .x14 = BitVec.ofNat 64 (CodeW.Dig.M.dgF1 a) := (r2 .x14 (by decide)).trans e14
+  -- Check 3: `dgF3 a < HMSG_Q3 * HMSG_MID`
+  have s3 := n_steps 30 4 ntCkC (by decide) t2 p2 (by
+    simp only [Result.obligs, ntCkC.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, g3_2, g4_2]; decide)
+  have r3 : RegsPreserved [.x7, .x16] t2 (ntCkC.res.toState t2) := SymState.regsPreserved rfl t2 _
+  have m3 : ∀ m, (ntCkC.res.toState t2).getMem m = t2.getMem m := SymState.memEq_of_nil rfl t2 _
+  have e16 : (ntCkC.res.toState t2).getReg .x16 = BitVec.ofNat 64 (CodeW.Dig.M.dgF3 a) := by
+    simp only [Result.toState_getReg, ntCkC.res, RegFile.get, E.eval, BinOp.eval, Addr.eval, memEval, g3_2, m02, BitVec.reduceToNat, Nat.reduceMod]
+    rw [show (4096#64 : Word) + 88#64 = BitVec.ofNat 64 (0x1040 + 8 * 3) from rfl, w3, f3, CodeW.Dig.M.shr_nat 1 l3]
+  have p3 : (ntCkC.res.toState t2).pc = if CodeW.Dig.M.dgF3 a < CodeW.Dig.M.HMSG_Q3 * CodeW.Dig.M.HMSG_MID then nP 34 else nP 80 := by
+    have hult : (BitVec.ofNat 64 (CodeW.Dig.M.dgF3 a)).ult (BitVec.ofNat 64 (CodeW.Dig.M.HMSG_Q3 * CodeW.Dig.M.HMSG_MID)) =
+        decide (CodeW.Dig.M.dgF3 a < CodeW.Dig.M.HMSG_Q3 * CodeW.Dig.M.HMSG_MID) :=
+      Dig.bv_ult_nat (by omega) (by decide)
+    simp only [Result.toState_pc, ntCkC.res, E.eval, BinOp.eval, CmpOp.eval, Addr.eval, memEval, g3_2, g4_2, m02, BitVec.reduceToNat, Nat.reduceMod]
+    rw [show (4096#64 : Word) + 88#64 = BitVec.ofNat 64 (0x1040 + 8 * 3) from rfl, w3,
+        show (16777216#64 : Word) + 18446744073709550760#64 = 0xfffca8#64 from rfl, c7,
+        CodeW.Dig.M.shr_nat 1 l3, ← f3, hult]
+    by_cases h : CodeW.Dig.M.dgF3 a < CodeW.Dig.M.HMSG_Q3 * CodeW.Dig.M.HMSG_MID
+    · rw [if_pos h, decide_eq_true h]; rfl
+    · rw [if_neg h, decide_eq_false h]; rfl
+  generalize ntCkC.res.toState t2 = t3 at *
+  have r03 : RegsPreserved leafClob s t3 := r02.trans r3 (fun _ h => h) (by decide)
+  have m03 : ∀ m, t3.getMem m = s.getMem m := fun m => (m3 m).trans (m02 m)
+  by_cases h3 : CodeW.Dig.M.dgF3 a < CodeW.Dig.M.HMSG_Q3 * CodeW.Dig.M.HMSG_MID
+  swap
+  · rw [if_neg h3] at p3; exact hbad t3 _ _ (by decide) (by decide) ((s1.trans s2).trans s3) p3 r03 m03 fun h => h3 h.2.2.1
+  rw [if_pos h3] at p3
+  have g3_3 : t3.getReg .x3 = 0x1000#64 := (r03 .x3 (by decide)).trans hgp
+  have g4_3 : t3.getReg .x4 = 0x1000000#64 := (r03 .x4 (by decide)).trans htp
+  have e14_3 : t3.getReg .x14 = BitVec.ofNat 64 (CodeW.Dig.M.dgF1 a) := (r3 .x14 (by decide)).trans e14_2
+  -- Check 4: `dgGate a < HMSG_K * HMSG_T`
+  have hG : CodeW.Dig.M.dgGate a < 2 ^ 64 := by
+    have a1 : CodeW.Dig.M.dgF1 a / CodeW.Dig.M.HMSG_BASE < 2 ^ 30 :=
+      Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm]; exact lt_of_lt_of_le h1 (Nat.mul_le_mul_right _ (by decide)))
+    have a2 : CodeW.Dig.M.dgF3 a / CodeW.Dig.M.HMSG_MID < 2 ^ 63 := lt_of_le_of_lt (Nat.div_le_self _ _) (by omega)
+    have a3 : CodeW.Dig.M.HMSG_Q3 < 2 ^ 30 := by decide
+    have a4 := Nat.mul_le_mul a1.le a3.le
+    unfold CodeW.Dig.M.dgGate; omega
+  have s4 := n_steps 34 9 ntCkD (by decide) t3 p3 (by
+    simp only [Result.obligs, ntCkD.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, g4_3]; decide)
+  have r4 : RegsPreserved [.x7, .x28, .x29] t3 (ntCkD.res.toState t3) := SymState.regsPreserved rfl t3 _
+  have m4 : ∀ m, (ntCkD.res.toState t3).getMem m = t3.getMem m := SymState.memEq_of_nil rfl t3 _
+  have e28_val : rv64_divu (t3.getReg .x14) (t3.getMem (t3.getReg .x4 + 18446744073709550720#64)) *
+      t3.getMem (t3.getReg .x4 + 18446744073709550736#64) +
+      rv64_divu (t3.getReg .x16) (t3.getMem (t3.getReg .x4 + 18446744073709550728#64)) =
+      BitVec.ofNat 64 (CodeW.Dig.M.dgGate a) := by
+    rw [g4_3, m03, m03, m03,
+        show (16777216#64 : Word) + 18446744073709550720#64 = 0xfffc80#64 from rfl, c2,
+        show (16777216#64 : Word) + 18446744073709550736#64 = 0xfffc90#64 from rfl, c4,
+        show (16777216#64 : Word) + 18446744073709550728#64 = 0xfffc88#64 from rfl, c3,
+        e14_3, e16,
+        rv64_divu_ofNat _ CodeW.Dig.M.HMSG_BASE (by omega) (by decide) (by decide),
+        rv64_divu_ofNat _ CodeW.Dig.M.HMSG_MID (by omega) (by decide) (by decide),
+        bv_ofNat_mul, bv_ofNat_add]; rfl
+  have e28 : (ntCkD.res.toState t3).getReg .x28 = BitVec.ofNat 64 (CodeW.Dig.M.dgGate a) := by
+    simp only [Result.toState_getReg, ntCkD.res, RegFile.get, E.eval, BinOp.eval, Addr.eval, memEval]
+    exact e28_val
+  have p4 : (ntCkD.res.toState t3).pc = if CodeW.Dig.M.dgGate a < CodeW.Dig.M.HMSG_K * CodeW.Dig.M.HMSG_T then nP 43 else nP 80 := by
+    have hult : (BitVec.ofNat 64 (CodeW.Dig.M.dgGate a)).ult (BitVec.ofNat 64 (CodeW.Dig.M.HMSG_K * CodeW.Dig.M.HMSG_T)) =
+        decide (CodeW.Dig.M.dgGate a < CodeW.Dig.M.HMSG_K * CodeW.Dig.M.HMSG_T) :=
+      Dig.bv_ult_nat hG (by decide)
+    have hcmp : t3.getMem (t3.getReg .x4 + 18446744073709550744#64) = BitVec.ofNat 64 (CodeW.Dig.M.HMSG_K * CodeW.Dig.M.HMSG_T) := by
+      rw [g4_3, m03, show (16777216#64 : Word) + 18446744073709550744#64 = 0xfffc98#64 from rfl, c5]
+    simp only [Result.toState_pc, ntCkD.res, E.eval, BinOp.eval, CmpOp.eval, Addr.eval, memEval, e28_val, hcmp, hult]
+    by_cases h : CodeW.Dig.M.dgGate a < CodeW.Dig.M.HMSG_K * CodeW.Dig.M.HMSG_T
+    · rw [if_pos h, decide_eq_true h]; rfl
+    · rw [if_neg h, decide_eq_false h]; rfl
+  generalize ntCkD.res.toState t3 = t4 at *
+  have r04 : RegsPreserved leafClob s t4 := r03.trans r4 (fun _ h => h) (by decide)
+  have m04 : ∀ m, t4.getMem m = s.getMem m := fun m => (m4 m).trans (m03 m)
+  have s04 := ((s1.trans s2).trans s3).trans s4
+  by_cases h4 : CodeW.Dig.M.dgGate a < CodeW.Dig.M.HMSG_K * CodeW.Dig.M.HMSG_T
+  swap
+  · rw [if_neg h4] at p4; exact hbad t4 _ _ (by decide) (by decide) s04 p4 r04 m04 fun h => h4 h.2.2.2
+  rw [if_pos h4] at p4
+  obtain ⟨u, kg, cg, hkg, hcg, sg, pg, rg, mg, e11, e12, e13⟩ :=
+    nat_ck_good t4 p4 ((r04 .x3 (by decide)).trans hgp) ((r04 .x4 (by decide)).trans htp) a
+      (fun i hi => (m04 _).trans (hro i hi)) (fun i hi => (m04 _).trans (hout i hi))
+      hG ((r4 .x14 (by decide)).trans e14_3) e28
+  refine ⟨u, _, _, ?_, ?_, s04.trans sg, r04.trans rg (fun _ h => h) (fun _ h => h),
+    fun m => (mg m).trans (m04 m), ?_⟩
+  · simp only [ntCkA.res, ntCkB.res, ntCkC.res, ntCkD.res]; omega
+  · simp only [ntCkA.res, ntCkB.res, ntCkC.res, ntCkD.res]; omega
+  · rw [decodeHMsg_eq, CodeW.Dig.dec, if_pos ((CodeW.Dig.M.ok_iff a).2 ⟨h1, h2, h3, h4⟩), CodeW.Dig.M.gate_eq]
+    exact ⟨pg, e11, e12, e13⟩
+
+private def NatVerdict (t : MachineState) (t3 : Scheme.Top) (b3 : List Nat) (b2 : List (Nat × Nat)) (ans : BitVec 256) : Prop :=
+  match decodeHMsgTarget (tgt t3) ans with
+  | none => t.pc = nP 80
+  | some gd =>
+      if (b3.contains gd.pos.lf3.val || b2.contains (gd.pos.lf3.val, gd.pos.lf2.val)) = true then t.pc = nP 80
+      else t.pc = nP 78 ∧ HoutAt t ans ∧ (∃ c, decodeHMsg ans = some (gd, c)) ∧
+           t.getReg .x12 = BitVec.ofNat 64 gd.pos.lf3.val ∧ t.getReg .x13 = BitVec.ofNat 64 gd.pos.lf2.val
+
+private theorem nat_one_try (s : MachineState) (hpc : s.pc = nP 10) {msg : Message} {t3 : Scheme.Top} {r0 : MRVal}
+    {trial : Nat} {b3 : List Nat} {b2 : List (Nat × Nat)}
+    (h : LoopEnv s msg t3 r0 trial b3 b2) (ht : trial < 2 ^ 64) :
+    SimRun emuSignImage s (hQuery (wireHMsg (widen (rAtM r0 trial)) msg)) 86
+      (fun t ans c =>
+        NatVerdict t t3 b3 b2 ans ∧
+        LoopEnv t msg t3 r0 trial b3 b2 ∧
+        t.getMem 0x1008#64 = saltLo r0 trial ∧
+        t.getMem 0x1010#64 = saltHi r0 trial ∧
+        RegsPreserved bClob s t ∧
+        MemEqOutside [(0x1008, 0x1018), (0x1040, 0x1060)] s t ∧
+        c.cycles ≤ 235) := by
+  obtain ⟨e1, e2⟩ := rAt_words r0 trial ht
+  have s1 := n_steps 10 11 ntSalt (by decide) s hpc (by
+    simp [Result.obligs, ntSalt.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h.rg.x3, accessValid, rangeValid, MEMORY_BYTES])
+  set u := ntSalt.res.toState s with hu
+  have p1 : u.pc = nP 21 := by simp only [hu, Result.toState_pc, ntSalt.res, E.eval]; decide
+  have u5 : u.getReg .x5 = 0#64 := rfl
+  have u10 : u.getReg .x10 = 0x1000#64 := by simp only [hu, Result.toState_getReg, ntSalt.res, RegFile.get, E.eval, BinOp.eval, h.rg.x3]
+  have u11 : u.getReg .x11 = 64#64 := rfl
+  have u12 : u.getReg .x12 = 0x1040#64 := by simp only [hu, Result.toState_getReg, ntSalt.res, RegFile.get, E.eval, BinOp.eval, h.rg.x3]; decide
+  have r1 : RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x12] s u := SymState.regsPreserved rfl s _
+  have m1 : MemEqOutside [(0x1008, 0x1018)] s u := SymState.memEqOutside s _ fun kv hkv a ha => by
+    have h0 := ha _ (List.mem_singleton.2 rfl)
+    simp only [ntSalt.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
+    rcases hkv with rfl | rfl <;> rintro rfl <;> simp [Addr.eval, E.eval, h.rg.x3] at h0
+  have w1 : u.getMem 0x1008#64 = saltLo r0 trial := by
+    simp only [hu, Result.toState_getMem, memEval, ntSalt.res, Addr.eval, E.eval, BinOp.eval, RegFile.get, h.rg.x3]
+    simp only [show (4096#64 : Word) + 16#64 = 4112#64 from rfl, show (4096#64 : Word) + 8#64 = 4104#64 from rfl,
+      show (4104#64 : Word) = 4112#64 ↔ False from by decide, ite_false, ite_true]
+    rw [h.rg.x8, h.rg.x18]; exact e1
+  have w2 : u.getMem 0x1010#64 = saltHi r0 trial := by
+    simp only [hu, Result.toState_getMem, memEval, ntSalt.res, Addr.eval, E.eval, BinOp.eval, RegFile.get, h.rg.x3]
+    rw [show (4096#64 : Word) + 16#64 = 0x1010#64 from rfl, if_pos rfl]
+    rw [saltHi, ← e2, ← h.rg.x8, ← h.rg.x18, ← h.rg.x9]; rfl
+  have b1 : BufAt u msg := h.buf.frame fun a ha => m1 a (by
+    simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]; omega)
+  have hf : fetch emuSignImage u = some (.base .ECALL) := by
+    rw [CodeAt.fetch_at codeAt_NAT_NAT_try_loop 21 0x00000073#32 rfl u p1, decode_ecall]
+  have hva : hashArgumentsValid u = true := hashArgumentsValid_of u _ _ 1 u10 u11 u12 le_rfl (by decide) (by decide) (by decide) (by decide)
+  have hq : hashInput u = wireHMsg (widen (rAtM r0 trial)) msg := by
+    unfold wireHMsg
+    apply hashInput_eq_mkQuery u _ 1 le_rfl _ u10 u11 (by decide) (by decide)
+    obtain ⟨t1, t2, t3⟩ := b1
+    intro j hj
+    rcases (show j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 ∨ j = 7 by omega) with
+      rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    exacts [t1, w1.trans (widen_lo _).symm, w2.trans (widen_hi _).symm,
+      t2 0 (by decide), t2 1 (by decide), t2 2 (by decide), t2 3 (by decide), t3]
+  refine srun (m := 75) s1 ?_ (by decide)
+  refine (SimRun.of_hash hf u5 hva hq).then_steps_var (M := 74) ?_
+  rintro _ ans _ ⟨rfl, rfl⟩ _
+  have hw := writeHash_getMem_words u ans
+  rw [u12] at hw
+  have hwo : MemEqOutside [(0x1040, 0x1060)] u (writeHash u ans) := fun x hx => by
+    have hx := hx (0x1040, 0x1060) (List.mem_cons_self ..)
+    apply writeHash_getMem_ne <;> rw [u12] <;> rintro rfl <;> revert hx <;> decide
+  have hzp : (writeHash u ans).pc = nP 22 := by rw [writeHash_pc, p1]; decide
+  have hzr : ∀ r, (writeHash u ans).getReg r = u.getReg r := writeHash_getReg u ans
+  generalize writeHash u ans = z at *
+  have rY : RegsPreserved bClob s z := fun r hr => (hzr r).trans (r1.mono (c₂ := bClob) (by decide) r hr)
+  have mY : MemEqOutside [(0x1008, 0x1018), (0x1040, 0x1060)] s z := fun a ha => by
+    simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at ha
+    rw [hwo a (by simpa using ha.2), m1 a (by simpa using ha.1)]
+  have wy1 : z.getMem 0x1008#64 = saltLo r0 trial := by rw [hwo _ (by decide), w1]
+  have wy2 : z.getMem 0x1010#64 = saltHi r0 trial := by rw [hwo _ (by decide), w2]
+  have eY : LoopEnv z msg t3 r0 trial b3 b2 := h.frame rY mY
+  have oY : HoutAt z ans := fun i hi => by interval_cases i; exacts [hw.1, hw.2.1, hw.2.2.1, hw.2.2.2]
+  obtain ⟨x, k, cyc, hk, hcyc, s3, r3, m3, hd⟩ := nat_check_hmsg z hzp eY.rg.x3 eY.rg.x4 ans eY.ro oY
+  have eX : LoopEnv x msg t3 r0 trial b3 b2 := eY.frame (r3.mono (by decide)) (fun a _ => m3 a)
+  have hblocks : (wireHMsg (widen (rAtM r0 trial)) msg).blocks = 1 := blocks_wireHMsg ..
+  cases hdec : decodeHMsg ans with
+  | none =>
+    rw [hdec] at hd
+    have rAll : RegsPreserved bClob s x := rY.trans (r3.mono (by decide)) (fun _ h => h) (fun _ h => h)
+    have mAll : MemEqOutside [(0x1008, 0x1018), (0x1040, 0x1060)] s x := fun a ha => (m3 a).trans (mY a ha)
+    refine ⟨k, cyc, x, by omega, s3, ?_, eX, (m3 _).trans wy1, (m3 _).trans wy2, rAll, mAll, ?_⟩
+    · unfold NatVerdict decodeHMsgTarget; rw [hdec]; exact hd
+    · change 11 + (ORACLE_QUERY_RISCV_CYCLES * (wireHMsg (widen (rAtM r0 trial)) msg).blocks + cyc) ≤ 235
+      rw [hblocks]; unfold ORACLE_QUERY_RISCV_CYCLES; omega
+  | some p =>
+    obtain ⟨gd, carry⟩ := p
+    rw [hdec] at hd
+    obtain ⟨px, x11, x12, x13⟩ := hd
+    have hc : carry < 2 ^ 64 := by
+      unfold decodeHMsg at hdec; split at hdec
+      · cases hdec; exact lt_of_lt_of_le (Nat.mod_lt _ (by decide)) (by decide)
+      · cases hdec
+    have hlf3 : gd.pos.lf3.val < 412 := gd.pos.lf3.isLt
+    have hlf2 : gd.pos.lf2.val < 512 := gd.pos.lf2.isLt
+    obtain ⟨v1, kg, hkg, sg, pv1, rg, mg⟩ := nat_gate_run x px eX.rg hlf3 hc x11 x12
+    have r3g : RegsPreserved bClob z v1 := (r3.mono (by decide)).trans rg (fun _ h => h) (by decide)
+    have m3g : ∀ a, v1.getMem a = z.getMem a := fun a => (mg a).trans (m3 a)
+    by_cases htg : carry = tgt t3 gd.pos.lf3.val
+    · rw [if_pos htg] at pv1
+      obtain ⟨v2, sm3, pv2, rm3, mm3⟩ := nat_memo3_run v1 pv1 (by omega) ((rg .x12 (by decide)).trans x12)
+        (eX.m3.frame (by decide) fun a _ _ => mg a)
+      have r3m : RegsPreserved bClob z v2 := r3g.trans rm3 (fun _ h => h) (by decide)
+      have m3m : ∀ a, v2.getMem a = z.getMem a := fun a => (mm3 a).trans (m3g a)
+      by_cases hb3 : b3.contains gd.pos.lf3.val = true
+      · rw [if_pos hb3] at pv2
+        refine ⟨k + kg + 12, cyc + kg + 12, v2, by omega, (s3.trans sg).trans sm3, ?_,
+          eY.frame r3m (fun a _ => m3m a), (m3m _).trans wy1, (m3m _).trans wy2,
+          rY.trans r3m (fun _ h => h) (fun _ h => h), fun a ha => (m3m a).trans (mY a ha), ?_⟩
+        · unfold NatVerdict decodeHMsgTarget; rw [hdec]; dsimp only; rw [if_pos htg]; simp only [hb3, Bool.true_or, ↓reduceIte]; exact pv2
+        · change 11 + (ORACLE_QUERY_RISCV_CYCLES * (wireHMsg (widen (rAtM r0 trial)) msg).blocks + (cyc + kg + 12)) ≤ 235
+          rw [hblocks]; unfold ORACLE_QUERY_RISCV_CYCLES; omega
+      · simp only [Bool.not_eq_true] at hb3
+        rw [hb3, if_neg (by decide)] at pv2
+        obtain ⟨v3, sm2, pv3, rm2, mm2⟩ := nat_memo2_run v2 pv2 (by omega) hlf2
+          ((rm3 .x12 (by decide)).trans ((rg .x12 (by decide)).trans x12))
+          ((rm3 .x13 (by decide)).trans ((rg .x13 (by decide)).trans x13))
+          (eY.m2.frame (by decide) fun a _ _ => m3m a)
+        have r32 : RegsPreserved bClob z v3 := r3m.trans rm2 (fun _ h => h) (by decide)
+        have m32 : ∀ a, v3.getMem a = z.getMem a := fun a => (mm2 a).trans (m3m a)
+        have hidx : (gd.pos.lf3.val * 512 + gd.pos.lf2.val) / 512 = gd.pos.lf3.val ∧
+            (gd.pos.lf3.val * 512 + gd.pos.lf2.val) % 512 = gd.pos.lf2.val := by omega
+        rw [hidx.1, hidx.2] at pv3
+        refine ⟨k + kg + 12 + 13, cyc + kg + 12 + 13, v3, by omega, ((s3.trans sg).trans sm3).trans sm2, ?_,
+          eY.frame r32 (fun a _ => m32 a), (m32 _).trans wy1, (m32 _).trans wy2,
+          rY.trans r32 (fun _ h => h) (fun _ h => h), fun a ha => (m32 a).trans (mY a ha), ?_⟩
+        · unfold NatVerdict decodeHMsgTarget; rw [hdec]; dsimp only; rw [if_pos htg]; simp only [hb3, Bool.false_or]
+          by_cases hb2 : b2.contains (gd.pos.lf3.val, gd.pos.lf2.val) = true
+          · rw [if_pos hb2] at pv3 ⊢; exact pv3
+          · rw [if_neg hb2] at pv3 ⊢
+            exact ⟨pv3, fun i hi => (m32 _).trans (oY i hi), ⟨carry, rfl⟩,
+              (rm2 .x12 (by decide)).trans ((rm3 .x12 (by decide)).trans ((rg .x12 (by decide)).trans x12)),
+              (rm2 .x13 (by decide)).trans ((rm3 .x13 (by decide)).trans ((rg .x13 (by decide)).trans x13))⟩
+        · change 11 + (ORACLE_QUERY_RISCV_CYCLES * (wireHMsg (widen (rAtM r0 trial)) msg).blocks + (cyc + kg + 12 + 13)) ≤ 235
+          rw [hblocks]; unfold ORACLE_QUERY_RISCV_CYCLES; omega
+    · rw [if_neg htg] at pv1
+      refine ⟨k + kg, cyc + kg, v1, by omega, s3.trans sg, ?_,
+        eY.frame r3g (fun a _ => m3g a), (m3g _).trans wy1, (m3g _).trans wy2,
+        rY.trans r3g (fun _ h => h) (fun _ h => h), fun a ha => (m3g a).trans (mY a ha), ?_⟩
+      · unfold NatVerdict decodeHMsgTarget; rw [hdec]; dsimp only; rw [if_neg htg]; exact pv1
+      · change 11 + (ORACLE_QUERY_RISCV_CYCLES * (wireHMsg (widen (rAtM r0 trial)) msg).blocks + (cyc + kg)) ≤ 235
+        rw [hblocks]; unfold ORACLE_QUERY_RISCV_CYCLES; omega
+
+private theorem nat_scan_body {msg : Message} {t3 : Scheme.Top} {r0 : MRVal} {b3 : List Nat} {b2 : List (Nat × Nat)} :
+    ∀ fuel trial s, fuel > 0 → trial + fuel = 66000000 → s.pc = nP 10 →
+      LoopEnv s msg t3 r0 trial b3 b2 →
+      SimRun emuSignImage s (scanLoopS t3 msg r0 b3 b2 fuel trial) (fuel * 89 + 2)
+        (fun t res c =>
+          t.pc = nP 83 ∧
+          RegsPreserved (bClob ++ [.x18]) s t ∧
+          MemEqOutside [(0x1008, 0x1018), (0x1040, 0x1060)] s t ∧
+          match res with
+          | none => t.getReg .x10 = 0#64 ∧ t.getReg .x18 = BitVec.ofNat 64 (66000000) ∧ c.cycles ≤ fuel * 237 + 2
+          | some (trial', fuel', ans, gd) =>
+              trial' + fuel' + 1 = 66000000 ∧ fuel' < fuel ∧
+              t.getReg .x10 = 1#64 ∧ t.getReg .x18 = BitVec.ofNat 64 trial' ∧
+              t.getReg .x12 = BitVec.ofNat 64 gd.pos.lf3.val ∧
+              t.getReg .x13 = BitVec.ofNat 64 gd.pos.lf2.val ∧
+              HoutAt t ans ∧ (∃ cr, decodeHMsg ans = some (gd, cr)) ∧
+              t.getMem 0x1008#64 = saltLo r0 trial' ∧ t.getMem 0x1010#64 = saltHi r0 trial' ∧
+              c.cycles ≤ (fuel - fuel') * 237 + 2 ∧ c.steps ≤ (fuel - fuel') * 89 + 2) := by
+  intro fuel
+  induction fuel with
+  | zero => intro _ _ h0; omega
+  | succ fuel ih =>
+    intro trial s _ hf hpc he
+    have ht : trial < 2 ^ 64 := by omega
+    have skip : ∀ t (c : ExecCost), t.pc = nP 80 → LoopEnv t msg t3 r0 trial b3 b2 →
+        RegsPreserved bClob s t → MemEqOutside [(0x1008, 0x1018), (0x1040, 0x1060)] s t →
+        c.cycles ≤ 235 → c.steps ≤ 86 →
+        SimRun emuSignImage t (scanLoopS t3 msg r0 b3 b2 fuel (trial + 1)) (3 + fuel * 89 + 2)
+          (fun u res c' =>
+            u.pc = nP 83 ∧
+            RegsPreserved (bClob ++ [.x18]) s u ∧
+            MemEqOutside [(0x1008, 0x1018), (0x1040, 0x1060)] s u ∧
+            match res with
+            | none => u.getReg .x10 = 0#64 ∧ u.getReg .x18 = BitVec.ofNat 64 (66000000) ∧ (c.add c').cycles ≤ (fuel + 1) * 237 + 2
+            | some (trial', fuel', ans, gd) =>
+                trial' + fuel' + 1 = 66000000 ∧ fuel' < fuel + 1 ∧
+                u.getReg .x10 = 1#64 ∧ u.getReg .x18 = BitVec.ofNat 64 trial' ∧
+                u.getReg .x12 = BitVec.ofNat 64 gd.pos.lf3.val ∧ u.getReg .x13 = BitVec.ofNat 64 gd.pos.lf2.val ∧
+                HoutAt u ans ∧ (∃ cr, decodeHMsg ans = some (gd, cr)) ∧
+                u.getMem 0x1008#64 = saltLo r0 trial' ∧ u.getMem 0x1010#64 = saltHi r0 trial' ∧
+                (c.add c').cycles ≤ ((fuel + 1) - fuel') * 237 + 2 ∧ (c.add c').steps ≤ ((fuel + 1) - fuel') * 89 + 2) := by
+      intro t c pt et rt mt hc hcs
+      have sn := n_steps 80 2 ntNext (by decide) t pt trivial
+      set v := ntNext.res.toState t with hv
+      have e18 : t.getReg .x18 + 1#64 = BitVec.ofNat 64 (trial + 1) := by rw [et.rg.x18]; exact bv_ofNat_add ..
+      have v18 : v.getReg .x18 = BitVec.ofNat 64 (trial + 1) := e18
+      have rn : RegsPreserved [.x18] t v := SymState.regsPreserved rfl t _
+      have mn : ∀ a, v.getMem a = t.getMem a := fun _ => rfl
+      have pv : v.pc = if trial + 1 < 66000000 then nP 10 else nP 82 := by
+        change (if (t.getReg .x18 + 1#64).ult (t.getReg .x19) then nP 10 else nP 82) = _
+        rw [e18, et.rg.x19, bv_ult_eq, bv_ofNat_toNat_of_lt (by omega), bv_ofNat_toNat_of_lt (by decide)]
+        by_cases hlt : trial + 1 < 66000000
+        · rw [if_pos hlt, if_pos (decide_eq_true hlt)]
+        · rw [if_neg hlt, if_neg (by rw [decide_eq_true_eq]; exact hlt)]
+      cases fuel with
+      | zero =>
+        rw [if_neg (by omega)] at pv
+        have sx := n_steps 82 1 ntExh (by decide) v pv trivial
+        set w := ntExh.res.toState v with hw
+        have rx : RegsPreserved [.x10] v w := SymState.regsPreserved rfl v _
+        have rAll : RegsPreserved (bClob ++ [.x18]) s w :=
+          (rt.trans rn (c := bClob ++ [.x18]) (by decide) (by decide)).trans rx (fun _ h => h) (by decide)
+        have mAll : MemEqOutside [(0x1008, 0x1018), (0x1040, 0x1060)] s w := fun a ha => (mn a).trans (mt a ha)
+        have w18 : w.getReg .x18 = BitVec.ofNat 64 (66000000) := by
+          rw [rx .x18 (by decide), v18]; exact congrArg (BitVec.ofNat 64) (by omega)
+        exact sdone (sn.trans sx) ⟨rfl, rAll, mAll,
+          rfl, w18, by simp only [ExecCost.add, ntNext.res, ntExh.res]; omega⟩ (by simp only [ntNext.res, ntExh.res]; omega)
+      | succ fuel' =>
+        rw [if_pos (by omega)] at pv
+        have ev : LoopEnv v msg t3 r0 (trial + 1) b3 b2 :=
+          ⟨fun i hi => (mn _).trans (et.ro i hi), et.m3.frame (by decide) fun a _ _ => mn a,
+           et.m2.frame (by decide) fun a _ _ => mn a,
+           ⟨(rn .x3 (by decide)).trans et.rg.x3, (rn .x4 (by decide)).trans et.rg.x4,
+            (rn .x8 (by decide)).trans et.rg.x8, (rn .x9 (by decide)).trans et.rg.x9,
+            v18, (rn .x19 (by decide)).trans et.rg.x19,
+            (rn .x22 (by decide)).trans et.rg.x22, (rn .x23 (by decide)).trans et.rg.x23⟩,
+           et.buf.frame fun a _ => mn a⟩
+        refine srun sn ((ih (trial + 1) v (by omega) (by omega) pv ev).conseq le_rfl ?_) (by simp only [ntNext.res]; omega)
+        rintro u res c' ⟨pu, ru, mu, hres⟩ _
+        have rAll : RegsPreserved (bClob ++ [.x18]) s u :=
+          (rt.trans rn (c := bClob ++ [.x18]) (by decide) (by decide)).trans ru (fun _ h => h) (fun _ h => h)
+        have mAll : MemEqOutside [(0x1008, 0x1018), (0x1040, 0x1060)] s u := fun a ha => (mu a ha).trans ((mn a).trans (mt a ha))
+        refine ⟨pu, rAll, mAll, ?_⟩
+        cases res with
+        | none =>
+          obtain ⟨u10, u18, hc'⟩ := hres
+          exact ⟨u10, u18, by simp only [ExecCost.add, ntNext.res] at hc' ⊢; omega⟩
+        | some quad =>
+          rcases quad with ⟨trial', fuel'', ans, gd⟩
+          obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, hc', hcs'⟩ := hres
+          exact ⟨h1, by omega, h3, h4, h5, h6, h7, h8, h9, h10, by simp only [ExecCost.add, ntNext.res] at hc' ⊢; omega, by simp only [ExecCost.add, ntNext.res] at hcs' ⊢; omega⟩
+    unfold scanLoopS
+    refine ((nat_one_try s hpc he ht).bind (m₂ := 3 + fuel * 89 + 2)
+      (P₂ := fun _ _ c u res c' =>
+        u.pc = nP 83 ∧
+        RegsPreserved (bClob ++ [.x18]) s u ∧
+        MemEqOutside [(0x1008, 0x1018), (0x1040, 0x1060)] s u ∧
+        match res with
+        | none => u.getReg .x10 = 0#64 ∧ u.getReg .x18 = BitVec.ofNat 64 (66000000) ∧ (c.add c').cycles ≤ (fuel + 1) * 237 + 2
+        | some (trial', fuel', ans, gd) =>
+            trial' + fuel' + 1 = 66000000 ∧ fuel' < fuel + 1 ∧
+            u.getReg .x10 = 1#64 ∧ u.getReg .x18 = BitVec.ofNat 64 trial' ∧
+            u.getReg .x12 = BitVec.ofNat 64 gd.pos.lf3.val ∧ u.getReg .x13 = BitVec.ofNat 64 gd.pos.lf2.val ∧
+            HoutAt u ans ∧ (∃ cr, decodeHMsg ans = some (gd, cr)) ∧
+            u.getMem 0x1008#64 = saltLo r0 trial' ∧ u.getMem 0x1010#64 = saltHi r0 trial' ∧
+            (c.add c').cycles ≤ ((fuel + 1) - fuel') * 237 + 2 ∧ (c.add c').steps ≤ ((fuel + 1) - fuel') * 89 + 2)
+      ?_).conseq (by omega) (by rintro _ _ _ ⟨_, _, _, _, _, _, h, _, rfl⟩ _; exact h)
+    rintro t ans c ⟨hV, et, w1, w2, rt, mt, hc⟩ hcs
+    unfold NatVerdict at hV
+    cases hd : decodeHMsgTarget (tgt t3) ans with
+    | none => rw [hd] at hV; exact skip t c hV et rt mt hc hcs
+    | some gd =>
+      rw [hd] at hV; dsimp only at hV ⊢
+      by_cases hm : (b3.contains gd.pos.lf3.val || b2.contains (gd.pos.lf3.val, gd.pos.lf2.val)) = true
+      · rw [if_pos hm] at hV ⊢; exact skip t c hV et rt mt hc hcs
+      · rw [if_neg hm] at hV ⊢
+        obtain ⟨pt, ho, hcr, t12, t13⟩ := hV
+        have sh := n_steps 78 2 ntHit (by decide) t pt trivial
+        set w := ntHit.res.toState t with hw
+        have rh : RegsPreserved [.x10] t w := SymState.regsPreserved rfl t _
+        have rAll : RegsPreserved (bClob ++ [.x18]) s w :=
+          (rt.mono (by decide)).trans rh (fun _ h => h) (by decide)
+        exact sdone sh ⟨by simp only [hw, Result.toState_pc, ntHit.res, E.eval]; decide,
+          rAll, mt,
+          by omega, by omega, rfl, (rh .x18 (by decide)).trans et.rg.x18,
+          (rh .x12 (by decide)).trans t12, (rh .x13 (by decide)).trans t13,
+          ho, hcr, w1, w2, by simp only [ExecCost.add, ntHit.res]; omega, by simp only [ExecCost.add, ntHit.res]; omega⟩ (by simp only [ntHit.res]; omega)
+
+private theorem mem_vm_disjoint {a b : Word} (ha : a.toNat < VM_LO ∨ VM_HI ≤ a.toNat)
+    (hb : VM_LO ≤ b.toNat ∧ b.toNat < VM_HI) : a ≠ b := fun h => by subst h; omega
+
+private theorem natExitClob_not_pro : ∀ r : Reg, r ∈ natExitClob → r ∉ ([.x3, .x4, .x8, .x9, .x18, .x19, .x22, .x23] : List Reg) := by decide
+private theorem x1_mem_bClob : Reg.x1 ∈ bClob := by decide
+
+theorem hyb_try_loop (g : MachineState) {seed : BitVec 128} {msg : Message} {t3 : Scheme.Top} {r0 : MRVal}
+    {fuel trial rej : Nat} {b3 : List Nat} {b2 : List (Nat × Nat)}
+    (hfuel : fuel > 0) (hf : trial + fuel = 66000000)
+    (hpc : g.pc = mP 93) (he : Env g seed msg t3 r0 trial rej b3 b2) (hb : BufAt g msg) :
+    HybRun g (scanLoopS t3 msg r0 b3 b2 fuel trial) (30 + (42 + (10 + (fuel * 89 + 2) + 8) + 18) + 60)
+      (fun u res c =>
+        match res with
+        | none => u.pc = mP 195 ∧ c.cycles ≤ fuel * 237 + 180
+        | some (trial', fuel', ans, gd) =>
+            trial' + fuel' + 1 = 66000000 ∧ fuel' < fuel ∧
+            u.pc = mP 131 ∧
+            Env u seed msg t3 r0 trial' rej b3 b2 ∧ BufAt u msg ∧
+            HoutAt u ans ∧ (∃ cr, decodeHMsg ans = some (gd, cr)) ∧
+            u.getReg .x12 = BitVec.ofNat 64 gd.pos.lf3.val ∧
+            u.getReg .x13 = BitVec.ofNat 64 gd.pos.lf2.val ∧
+            u.getMem 0x1008#64 = saltLo r0 trial' ∧ u.getMem 0x1010#64 = saltHi r0 trial' ∧ MemEqOutside [(0x1008, 0x1018), (0x1040, 0x1060)] g u ∧
+            c.cycles ≤ (fuel - fuel') * 237 + 210 ∧ c.steps ≤ (fuel - fuel') * 89 + 210) := by
+  -- Step 1: cold stub 93 (`mP 93 = 0x1174`: `jal x1, +12` -> `pc = 0x1180`, `x1 = 0x1178`)
+  have h93 : HybRun g (pure ()) 30 (fun g1 _ c1 =>
+      g1 = (g.setReg .x1 0x1178#64).setPC 0x1180#64 ∧ c1.cycles ≤ 30 ∧ c1.steps ≤ 30) :=
+    (HybRun.of_stub_93 (g := g) hpc).conseq (by omega) (fun _ _ _ ⟨h1, hst, hcy, _, _⟩ _ => ⟨h1, by omega, by omega⟩)
+  rw [show scanLoopS t3 msg r0 b3 b2 fuel trial = (pure () >>= fun _ => scanLoopS t3 msg r0 b3 b2 fuel trial) from by simp]
+  refine (h93.bind (m₂ := (42 + (10 + (fuel * 89 + 2) + 8) + 18) + 60)
+    (P₂ := fun _ _ c1 u res c23 =>
+      match res with
+      | none => u.pc = mP 195 ∧ (c1.add c23).cycles ≤ fuel * 237 + 180
+      | some (trial', fuel', ans, gd) =>
+          trial' + fuel' + 1 = 66000000 ∧ fuel' < fuel ∧
+          u.pc = mP 131 ∧
+          Env u seed msg t3 r0 trial' rej b3 b2 ∧ BufAt u msg ∧
+          HoutAt u ans ∧ (∃ cr, decodeHMsg ans = some (gd, cr)) ∧
+          u.getReg .x12 = BitVec.ofNat 64 gd.pos.lf3.val ∧
+          u.getReg .x13 = BitVec.ofNat 64 gd.pos.lf2.val ∧
+          u.getMem 0x1008#64 = saltLo r0 trial' ∧ u.getMem 0x1010#64 = saltHi r0 trial' ∧ MemEqOutside [(0x1008, 0x1018), (0x1040, 0x1060)] g u ∧
+          (c1.add c23).cycles ≤ (fuel - fuel') * 237 + 210 ∧ (c1.add c23).steps ≤ (fuel - fuel') * 89 + 210)
+    fun g1 _ c1 ⟨hg1, hc1, hcs1⟩ _ => ?_).conseq (by omega)
+    (fun u res c ⟨_, _, c1, c2, _, _, hres, _, hc_eq⟩ _ => by subst hc_eq; exact hres)
+  -- Step 2: native call `idx 96` (`0x1180` -> `NAT_PC_NAT_try_loop = 0x2848`)
+  have hg1_pc : g1.pc = 0x1180#64 := by rw [hg1]; rfl
+  have hg1_x1 : g1.getReg .x1 = 0x1178#64 := by rw [hg1]; rfl
+  have hg1_r : ∀ r : Reg, r ≠ .x1 → g1.getReg r = g.getReg r := fun r hr => by
+    rw [hg1, MachineState.getReg_setPC, MachineState.getReg_setReg_ne _ _ _ _ hr.symm]
+  have hg1_m : ∀ a, g1.getMem a = g.getMem a := fun a => by rw [hg1]; rfl
+  have hnat : HybRun g1 (scanLoopS t3 msg r0 b3 b2 fuel trial) (42 + (10 + (fuel * 89 + 2) + 8) + 18)
+      (fun g2 res c2 =>
+        g2.pc = 0x1178#64 ∧
+        match res with
+        | none => g2.getReg .x10 = 0#64 ∧ c2.cycles ≤ fuel * 237 + 120
+        | some (trial', fuel', ans, gd) =>
+            trial' + fuel' + 1 = 66000000 ∧ fuel' < fuel ∧
+            g2.getReg .x10 = 1#64 ∧
+            Env g2 seed msg t3 r0 trial' rej b3 b2 ∧ BufAt g2 msg ∧
+            HoutAt g2 ans ∧ (∃ cr, decodeHMsg ans = some (gd, cr)) ∧
+            g2.getReg .x12 = BitVec.ofNat 64 gd.pos.lf3.val ∧
+            g2.getReg .x13 = BitVec.ofNat 64 gd.pos.lf2.val ∧
+            g2.getMem 0x1008#64 = saltLo r0 trial' ∧ g2.getMem 0x1010#64 = saltHi r0 trial' ∧ MemEqOutside [(0x1008, 0x1018), (0x1040, 0x1060)] g g2 ∧
+            c2.cycles ≤ (fuel - fuel') * 237 + 120 ∧ c2.steps ≤ (fuel - fuel') * 89 + 120) :=
+    HybRun.of_nat_sim_raw (idx := 96) (npc := NAT_PC_NAT_try_loop) (m := 10 + (fuel * 89 + 2) + 8)
+      (by rw [hg1_pc]; decide) (by decide) rfl (by decide)
+      fun h0 h_nat hm0 hnpc hx1 hs0 hs1 hs2 hs4 hregs hmem => by
+        have spro := n_steps 0 10 ntPro (by decide) h_nat hnpc (by
+          simp [Result.obligs, ntPro.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hs1, SG_VM_REGS, accessValid, rangeValid, MEMORY_BYTES])
+        set h1 := ntPro.res.toState h_nat with hh1
+        have h1_pc : h1.pc = nP 10 := by simp only [hh1, Result.toState_pc, ntPro.res, E.eval]; decide
+        have h1_r : RegsPreserved [.x3, .x4, .x8, .x9, .x18, .x19, .x22, .x23] h_nat h1 := SymState.regsPreserved rfl h_nat _
+        have h1_m : ∀ a : Word, a ≠ SG_VM_REGS + 288#64 → a ≠ SG_VM_REGS + 296#64 → h1.getMem a = h_nat.getMem a := by
+          intro a ha1 ha2
+          simp only [hh1, Result.toState_getMem, memEval, ntPro.res, Addr.eval, E.eval, BinOp.eval, hs1]
+          rw [if_neg ha2, if_neg ha1]
+        have h1_s288 : h1.getMem (SG_VM_REGS + 288#64) = SG_PC_NAT_RET := by
+          simp only [hh1, Result.toState_getMem, memEval, ntPro.res, Addr.eval, E.eval, BinOp.eval, RegFile.get, hs1, hx1, SG_VM_REGS]
+          rw [if_neg (by decide), if_pos trivial]
+        have h1_load : ∀ r : Reg, r ∈ [.x8, .x9, .x18, .x19, .x22, .x23] → h1.getReg r = g.getReg r := by
+          intro r hr
+          have hgr : g1.getReg r = g.getReg r := hg1_r r (by intro h; subst h; simp at hr)
+          have hmr : h_nat.getMem (SG_VM_REGS + BitVec.ofNat 64 (8 * sgSlot r)) = g.getReg r := by
+            rw [hmem, hm0.regsH r, hgr]
+          simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+          rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;>
+            (simp only [hh1, Result.toState_getReg, ntPro.res, RegFile.get, E.eval, Addr.eval, BinOp.eval, memEval, hs1];
+             simpa [SG_VM_REGS, sgSlot] using hmr)
+        have h1_safe : ∀ a : Word, SafeWord a → h1.getMem a = g.getMem a := fun a ha => by
+          rw [h1_m a (mem_vm_disjoint ha (by unfold VM_LO VM_HI SG_VM_REGS; decide))
+                     (mem_vm_disjoint ha (by unfold VM_LO VM_HI SG_VM_REGS; decide)),
+              hmem, hm0.memH a ha, hg1_m a]
+        have he1 : LoopEnv h1 msg t3 r0 trial b3 b2 :=
+          ⟨fun i hi => (h1_safe _ (Or.inr (by
+              have : RODATA_LO = 0xfffa70 := rfl
+              rw [BitVec.toNat_ofNat]; unfold VM_HI; simp only [Nat.reducePow]; omega))).trans (he.fx.ro i hi),
+           he.m3.frame (by decide) fun a ha1 ha2 => h1_safe a (Or.inl (by unfold VM_LO; omega)),
+           he.m2.frame (by decide) fun a ha1 ha2 => h1_safe a (Or.inl (by unfold VM_LO; omega)),
+           ⟨rfl, rfl,
+            (h1_load .x8 (by decide)).trans he.rg.x8,
+            (h1_load .x9 (by decide)).trans he.rg.x9,
+            (h1_load .x18 (by decide)).trans he.rg.x18,
+            (h1_load .x19 (by decide)).trans he.rg.x19,
+            (h1_load .x22 (by decide)).trans he.rg.x22,
+            (h1_load .x23 (by decide)).trans he.rg.x23⟩,
+           hb.frame fun a ha => h1_safe a (Or.inl (by unfold VM_LO; omega))⟩
+        have hbody := nat_scan_body fuel trial h1 hfuel hf h1_pc he1
+        refine srun spro (hbody.then_steps_var (M := 8) fun h2 res cb ⟨h2pc, h2r, h2m, h2res⟩ _ => ?_) le_rfl
+        have sepi := n_steps 83 6 ntEpi (by decide) h2 h2pc (by
+          simp [Result.obligs, ntEpi.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, accessValid, rangeValid, MEMORY_BYTES])
+        set h_ret := ntEpi.res.toState h2 with hh_ret
+        have h2_vm : ∀ a : Word, VM_LO ≤ a.toNat → h2.getMem a = h1.getMem a := fun a ha =>
+          h2m a (by simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]; unfold VM_LO at ha; omega)
+        have hr_pc : h_ret.pc = SG_PC_NAT_RET := by
+          simp only [hh_ret, Result.toState_pc, ntEpi.res, E.eval, Addr.eval, BinOp.eval, memEval]
+          rw [show (0xfd9120#64 : Word) = SG_VM_REGS + 288#64 from rfl,
+              h2_vm _ (by unfold VM_LO SG_VM_REGS; decide), h1_s288]; decide
+        have hr_s0 : h_ret.getReg .x8 = 0xfce000#64 := by
+          simp only [hh_ret, Result.toState_getReg, ntEpi.res, RegFile.get, E.eval]
+        have hr_s1 : h_ret.getReg .x9 = SG_VM_REGS := by
+          simp only [hh_ret, Result.toState_getReg, ntEpi.res, RegFile.get, E.eval]
+        have hr_s4 : h_ret.getReg .x20 = SG_PC_HANDLERS_BASE := by
+          change h2.getReg .x20 = SG_PC_HANDLERS_BASE
+          rw [h2r .x20 (by decide), h1_r .x20 (by decide)]; exact hs4
+        have hr_m_ne : ∀ a : Word, a ≠ SG_VM_REGS + 8#64 → h_ret.getMem a = h2.getMem a := by
+          intro a ha
+          simp only [hh_ret, Result.toState_getMem, memEval, ntEpi.res, Addr.eval, E.eval, BinOp.eval]
+          exact if_neg ha
+        have hr_m_144 : h_ret.getMem (SG_VM_REGS + 8#64) = h2.getReg .x18 := by
+          simp only [hh_ret, Result.toState_getMem, memEval, ntEpi.res, Addr.eval, E.eval, BinOp.eval, RegFile.get]
+          exact if_pos rfl
+        have hr_r_clob : ∀ r ∈ natExitClob, h_ret.getReg r = h2.getReg r := by
+          have hrp : RegsPreserved [.x1, .x8, .x9, .x18] h2 h_ret := SymState.regsPreserved rfl h2 _
+          intro r hr; exact hrp r (by revert r hr; decide)
+        let g' : MachineState := (natPostGuest g1 h_ret).setReg .x18 (h2.getReg .x18)
+        have hg'_pc : g'.pc = (g'.getReg .x1) &&& ~~~1#64 := by
+          change (natPostGuest g1 h_ret).pc = ((natPostGuest g1 h_ret).setReg .x18 _).getReg .x1 &&& ~~~1#64
+          rw [MachineState.getReg_setReg_ne _ _ _ _ (by decide)]
+          exact rfl
+        have hg'_pc_val : g'.pc = 0x1178#64 := by
+          rw [hg'_pc, show g'.getReg .x1 = g1.getReg .x1 from by
+            rw [MachineState.getReg_setReg_ne _ _ _ _ (by decide)]; exact natPostGuest_getReg_keep (by decide), hg1_x1]
+          decide
+        have huops : ∀ (i : Nat) (u : Word), i < 4336 → sgUopsOpt[i]? = some (some u) →
+            h_ret.getMem (SG_VM_UOPS + BitVec.ofNat 64 (8 * i)) = u := by
+          intro i u hi hu_eq
+          have hlo : VM_LO ≤ (SG_VM_UOPS + BitVec.ofNat 64 (8 * i)).toNat := by
+            simp only [SG_VM_UOPS, BitVec.toNat_add, BitVec.toNat_ofNat, Nat.reducePow]; unfold VM_LO; omega
+          have hlt : (SG_VM_UOPS + BitVec.ofNat 64 (8 * i)).toNat < SG_VM_REGS.toNat := by
+            simp only [SG_VM_UOPS, SG_VM_REGS, BitVec.toNat_add, BitVec.toNat_ofNat, Nat.reducePow]; omega
+          have hne144 : SG_VM_UOPS + BitVec.ofNat 64 (8 * i) ≠ SG_VM_REGS + 8#64 := fun h => by
+            have := congrArg BitVec.toNat h; simp [SG_VM_REGS] at this hlt; omega
+          have hne288 : SG_VM_UOPS + BitVec.ofNat 64 (8 * i) ≠ SG_VM_REGS + 288#64 := fun h => by
+            have := congrArg BitVec.toNat h; simp [SG_VM_REGS] at this hlt; omega
+          have hne296 : SG_VM_UOPS + BitVec.ofNat 64 (8 * i) ≠ SG_VM_REGS + 296#64 := fun h => by
+            have := congrArg BitVec.toNat h; simp [SG_VM_REGS] at this hlt; omega
+          rw [hr_m_ne _ hne144, h2_vm _ hlo, h1_m _ hne288 hne296, hmem, hm0.uopsH i u hi hu_eq]
+        have hregs_pres : ∀ r : Reg, r ∉ natExitClob →
+            h_ret.getMem (SG_VM_REGS + BitVec.ofNat 64 (8 * sgSlot r)) = g'.getReg r := by
+          intro r hr
+          by_cases h18 : r = .x18
+          · subst h18
+            rw [show SG_VM_REGS + BitVec.ofNat 64 (8 * sgSlot Reg.x18) = SG_VM_REGS + 8#64 from rfl, hr_m_144]
+            simp [g', MachineState.setReg, MachineState.getReg]
+          · have hlt32 : sgSlot r < 32 := by cases r <;> decide
+            have hne18 : sgSlot r ≠ 1 := fun h => h18 (by (cases r <;> simp [sgSlot] at h); rfl)
+            have hlo : VM_LO ≤ (SG_VM_REGS + BitVec.ofNat 64 (8 * sgSlot r)).toNat := by
+              simp only [SG_VM_REGS, BitVec.toNat_add, BitVec.toNat_ofNat, Nat.reducePow]; unfold VM_LO; omega
+            have hne144 : SG_VM_REGS + BitVec.ofNat 64 (8 * sgSlot r) ≠ SG_VM_REGS + 8#64 := fun h => by
+              have := congrArg BitVec.toNat h
+              simp only [SG_VM_REGS, BitVec.toNat_add, BitVec.toNat_ofNat, Nat.reducePow] at this; omega
+            have hne288 : SG_VM_REGS + BitVec.ofNat 64 (8 * sgSlot r) ≠ SG_VM_REGS + 288#64 := fun h => by
+              have := congrArg BitVec.toNat h
+              simp only [SG_VM_REGS, BitVec.toNat_add, BitVec.toNat_ofNat, Nat.reducePow] at this; omega
+            have hne296 : SG_VM_REGS + BitVec.ofNat 64 (8 * sgSlot r) ≠ SG_VM_REGS + 296#64 := fun h => by
+              have := congrArg BitVec.toNat h
+              simp only [SG_VM_REGS, BitVec.toNat_add, BitVec.toNat_ofNat, Nat.reducePow] at this; omega
+            rw [hr_m_ne _ hne144, h2_vm _ hlo, h1_m _ hne288 hne296, hmem, hm0.regsH r]
+            simp only [g', MachineState.getReg_setReg_ne _ _ _ _ (Ne.symm h18), natPostGuest_getReg_keep hr]
+        have hregs_clob : ∀ r ∈ natExitClob, h_ret.getReg r = g'.getReg r := by
+          intro r hr
+          have hne18 : r ≠ .x18 := fun h => by subst h; simp [natExitClob] at hr
+          simp only [g', MachineState.getReg_setReg_ne _ _ _ _ (Ne.symm hne18), natPostGuest_getReg_clob hr]
+        have hmem_safe : ∀ a : Word, SafeWord a → h_ret.getMem a = g'.getMem a := fun a ha => by
+          simp only [g', MachineState.getMem_setReg, natPostGuest_getMem_safe ha]
+        have hg'_m_out : MemEqOutside [(0x1008, 0x1018), (0x1040, 0x1060)] g g' := by
+          intro a ha
+          by_cases hsf : SafeWord a
+          · rw [← hmem_safe a hsf, hr_m_ne a (mem_vm_disjoint hsf (by unfold VM_LO VM_HI SG_VM_REGS; decide)),
+                h2m a ha, h1_safe a hsf]
+          · simp only [g', MachineState.getMem_setReg, natPostGuest_getMem_unsafe hsf, hg1_m a]
+        have hg'_r_out : ∀ r : Reg, r ∉ bClob → r ≠ .x18 → g'.getReg r = g.getReg r := by
+          intro r hr h18
+          have hne1 : r ≠ .x1 := fun h => hr (h ▸ x1_mem_bClob)
+          simp only [g', MachineState.getReg_setReg_ne _ _ _ _ (Ne.symm h18)]
+          by_cases hc : r ∈ natExitClob
+          · rw [natPostGuest_getReg_clob hc, hr_r_clob r hc,
+                h2r r (by intro hm; simp at hm; rcases hm with hm | rfl; exact hr hm; exact h18 rfl),
+                h1_r r (natExitClob_not_pro r hc),
+                hregs r (natExitClob_sub_entry r hc), hg1_r r hne1]
+          · rw [natPostGuest_getReg_keep hc, hg1_r r hne1]
+        have hcb0_ret : h_ret.getMem SG_CB_REGS = 0#64 := by
+          rw [hr_m_ne _ (by decide), h2_vm _ (by unfold VM_LO SG_CB_REGS; decide),
+              h1_m _ (by decide) (by decide), hmem, hm0.cbZeroH]
+        refine ⟨6, 6, h_ret, by omega, sepi, g', hr_pc, hr_s0, hr_s1, hr_s4,
+          huops, hregs_pres, hregs_clob, hg'_pc, hmem_safe, hcb0_ret, fun ke hke => ⟨hg'_pc_val, ?_⟩⟩
+        cases res with
+        | none =>
+          obtain ⟨h2_10, _, hcb⟩ := h2res
+          exact ⟨(hregs_clob .x10 (by decide)).symm.trans ((hr_r_clob .x10 (by decide)).trans h2_10),
+                 by simp only [ExecCost.add, ntPro.res] at hcb ⊢; omega⟩
+        | some quad =>
+          rcases quad with ⟨trial', fuel', ans, gd⟩
+          obtain ⟨h1', h2', h2_10, h2_18, h2_12, h2_13, h2_out, h2_cr, h2_w1, h2_w2, hcb, hcsb⟩ := h2res
+          have hg'_env : Env g' seed msg t3 r0 trial' rej b3 b2 := by
+            have hprot : ∀ a : Word, Prot a.toNat → g'.getMem a = g.getMem a := fun a ha =>
+              hg'_m_out a (by
+                have hR : RODATA_LO = 0xfffa70 := rfl; have hM : RO_R0 = 0xffe4f0 := rfl
+                unfold Prot at ha
+                simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]; omega)
+            exact ⟨he.fx.frame hprot,
+              he.m3.frame (by decide) fun a ha1 ha2 => hg'_m_out a (by simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]; omega),
+              he.m2.frame (by decide) fun a ha1 ha2 => hg'_m_out a (by simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]; omega),
+              ⟨(hg'_r_out .x2 (by decide) (by decide)).trans he.rg.x2,
+               (hg'_r_out .x8 (by decide) (by decide)).trans he.rg.x8,
+               (hg'_r_out .x9 (by decide) (by decide)).trans he.rg.x9,
+               by have : g'.getReg .x18 = h2.getReg .x18 := by simp [g', MachineState.setReg, MachineState.getReg]
+                  exact this.trans h2_18,
+               (hg'_r_out .x19 (by decide) (by decide)).trans he.rg.x19,
+               (hg'_r_out .x20 (by decide) (by decide)).trans he.rg.x20,
+               (hg'_r_out .x21 (by decide) (by decide)).trans he.rg.x21,
+               (hg'_r_out .x22 (by decide) (by decide)).trans he.rg.x22,
+               (hg'_r_out .x23 (by decide) (by decide)).trans he.rg.x23⟩⟩
+          have hg'_buf : BufAt g' msg := hb.frame fun a ha =>
+            hg'_m_out a (by simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]; omega)
+          have hg'_out : HoutAt g' ans := fun i hi => by
+            have hsf : SafeWord (ADDR_HOUT + BitVec.ofNat 64 (8 * i)) := Or.inl (by
+              simp only [show ADDR_HOUT = 0x1040#64 from rfl, BitVec.toNat_add, BitVec.toNat_ofNat, Nat.reducePow]; unfold VM_LO; omega)
+            rw [← hmem_safe _ hsf, hr_m_ne _ (mem_vm_disjoint hsf (by unfold VM_LO VM_HI SG_VM_REGS; decide))]
+            exact h2_out i hi
+          have hg'_w1 : g'.getMem 0x1008#64 = saltLo r0 trial' := by
+            rw [← hmem_safe _ (Or.inl (by unfold VM_LO; decide)), hr_m_ne _ (by unfold SG_VM_REGS; decide)]; exact h2_w1
+          have hg'_w2 : g'.getMem 0x1010#64 = saltHi r0 trial' := by
+            rw [← hmem_safe _ (Or.inl (by unfold VM_LO; decide)), hr_m_ne _ (by unfold SG_VM_REGS; decide)]; exact h2_w2
+          refine ⟨h1', h2', (hregs_clob .x10 (by decide)).symm.trans ((hr_r_clob .x10 (by decide)).trans h2_10),
+            hg'_env, hg'_buf, hg'_out, h2_cr,
+            (hregs_clob .x12 (by decide)).symm.trans ((hr_r_clob .x12 (by decide)).trans h2_12),
+            (hregs_clob .x13 (by decide)).symm.trans ((hr_r_clob .x13 (by decide)).trans h2_13),
+            hg'_w1, hg'_w2, hg'_m_out, by simp only [ExecCost.add, ntPro.res] at hcb ⊢; omega, by simp only [ExecCost.add, ntPro.res] at hcsb ⊢; omega⟩
+  -- Step 3: stub 94 (`0x1178`: `beq x10, x0, +404` -> `0x130c = mP 195` if `x10 = 0`, else `0x117c`)
+  --         and on hit stub 95 (`0x117c`: `jal x0, +144` -> `0x120c = mP 131`)
+  rw [show scanLoopS t3 msg r0 b3 b2 fuel trial = (scanLoopS t3 msg r0 b3 b2 fuel trial >>= fun r => pure r) from by simp]
+  refine (hnat.bind (m₂ := 60)
+    (P₂ := fun _ _ c2 u res c3 =>
+      match res with
+      | none => u.pc = mP 195 ∧ (c1.add (c2.add c3)).cycles ≤ fuel * 237 + 180
+      | some (trial', fuel', ans, gd) =>
+          trial' + fuel' + 1 = 66000000 ∧ fuel' < fuel ∧
+          u.pc = mP 131 ∧
+          Env u seed msg t3 r0 trial' rej b3 b2 ∧ BufAt u msg ∧
+          HoutAt u ans ∧ (∃ cr, decodeHMsg ans = some (gd, cr)) ∧
+          u.getReg .x12 = BitVec.ofNat 64 gd.pos.lf3.val ∧
+          u.getReg .x13 = BitVec.ofNat 64 gd.pos.lf2.val ∧
+          u.getMem 0x1008#64 = saltLo r0 trial' ∧ u.getMem 0x1010#64 = saltHi r0 trial' ∧ MemEqOutside [(0x1008, 0x1018), (0x1040, 0x1060)] g u ∧
+          (c1.add (c2.add c3)).cycles ≤ (fuel - fuel') * 237 + 210 ∧ (c1.add (c2.add c3)).steps ≤ (fuel - fuel') * 89 + 210)
+    fun g2 res c2 ⟨hg2_pc, hres⟩ _ => ?_).conseq (by omega)
+    (fun u r c ⟨_, _, _, _, _, _, hu, _, hc_eq⟩ _ => by subst hc_eq; exact hu)
+  cases res with
+  | none =>
+    obtain ⟨h10, hc2⟩ := hres
+    rw [show (pure none : OracleComp HashSpec (Option (Nat × Nat × BitVec 256 × GoodDigest))) = (pure () >>= fun _ => pure none) from by simp]
+    refine ((HybRun.of_stub_94 hg2_pc).bind (m₂ := 0)
+      (P₂ := fun _ _ c3 u r c4 => r = none ∧ u.pc = mP 195 ∧ (c1.add (c2.add (c3.add c4))).cycles ≤ fuel * 237 + 180)
+      fun g3 _ c3 ⟨hg3, _, hc3, _, _⟩ _ => ?_).conseq (by decide)
+      (fun u r c ⟨_, _, _, _, _, _, ⟨hr_eq, hu⟩, _, hc_eq⟩ _ => by subst hr_eq hc_eq; exact hu)
+    rw [if_pos h10] at hg3
+    exact (HybRun.ret none).conseq le_rfl fun _ _ c4 ⟨rfl, rfl, hc4⟩ _ => ⟨rfl, by rw [hg3]; simp [MachineState.setPC]; decide, by rw [hc4]; simp only [ExecCost.add]; omega⟩
+  | some quad =>
+    rcases quad with ⟨trial', fuel', ans, gd⟩
+    obtain ⟨h1', h2', h10, henv, hbuf, hout, hcr, h12, h13, hw1, hw2, hmo, hc2, hcs2⟩ := hres
+    have h10_ne : g2.getReg .x10 ≠ 0#64 := by rw [h10]; decide
+    rw [show (pure (some (trial', fuel', ans, gd)) : OracleComp HashSpec _) = (pure () >>= fun _ => pure (some (trial', fuel', ans, gd))) from by simp]
+    refine ((HybRun.of_stub_94 hg2_pc).bind (m₂ := 30)
+      (P₂ := fun _ _ c3 u r c4 =>
+        r = some (trial', fuel', ans, gd) ∧
+        trial' + fuel' + 1 = 66000000 ∧ fuel' < fuel ∧
+        u.pc = mP 131 ∧
+        Env u seed msg t3 r0 trial' rej b3 b2 ∧ BufAt u msg ∧
+        HoutAt u ans ∧ (∃ cr, decodeHMsg ans = some (gd, cr)) ∧
+        u.getReg .x12 = BitVec.ofNat 64 gd.pos.lf3.val ∧
+        u.getReg .x13 = BitVec.ofNat 64 gd.pos.lf2.val ∧
+        u.getMem 0x1008#64 = saltLo r0 trial' ∧ u.getMem 0x1010#64 = saltHi r0 trial' ∧ MemEqOutside [(0x1008, 0x1018), (0x1040, 0x1060)] g u ∧
+        (c1.add (c2.add (c3.add c4))).cycles ≤ (fuel - fuel') * 237 + 210 ∧ (c1.add (c2.add (c3.add c4))).steps ≤ (fuel - fuel') * 89 + 210)
+      fun g3 _ c3 ⟨hg3, hcs3, hc3, _, _⟩ _ => ?_).conseq (by decide)
+      (fun u r c ⟨_, _, _, _, _, _, ⟨hr_eq, hu⟩, _, hc_eq⟩ _ => by subst hr_eq hc_eq; exact hu)
+    rw [if_neg h10_ne] at hg3
+    have hg3_pc : g3.pc = 0x117c#64 := by rw [hg3]; rfl
+    rw [show (pure (some (trial', fuel', ans, gd)) : OracleComp HashSpec _) = (pure () >>= fun _ => pure (some (trial', fuel', ans, gd))) from by simp]
+    refine ((HybRun.of_stub_95 hg3_pc).bind (m₂ := 0)
+      (P₂ := fun _ _ c4 u r c5 =>
+        r = some (trial', fuel', ans, gd) ∧
+        trial' + fuel' + 1 = 66000000 ∧ fuel' < fuel ∧
+        u.pc = mP 131 ∧
+        Env u seed msg t3 r0 trial' rej b3 b2 ∧ BufAt u msg ∧
+        HoutAt u ans ∧ (∃ cr, decodeHMsg ans = some (gd, cr)) ∧
+        u.getReg .x12 = BitVec.ofNat 64 gd.pos.lf3.val ∧
+        u.getReg .x13 = BitVec.ofNat 64 gd.pos.lf2.val ∧
+        u.getMem 0x1008#64 = saltLo r0 trial' ∧ u.getMem 0x1010#64 = saltHi r0 trial' ∧ MemEqOutside [(0x1008, 0x1018), (0x1040, 0x1060)] g u ∧
+        (c1.add (c2.add (c3.add (c4.add c5)))).cycles ≤ (fuel - fuel') * 237 + 210 ∧ (c1.add (c2.add (c3.add (c4.add c5)))).steps ≤ (fuel - fuel') * 89 + 210)
+      fun u _ c4 ⟨hu, hcs4, hc4, _, _⟩ _ => ?_).conseq (by decide)
+      (fun u r c ⟨_, _, _, _, _, _, hu, _, hc_eq⟩ _ => by subst hc_eq; exact hu)
+    have hu_eq : u = g2.setPC 0x120c#64 := by rw [hu, hg3]; simp [MachineState.setPC]
+    refine (HybRun.ret (some (trial', fuel', ans, gd))).conseq le_rfl fun _ _ c5 ⟨rfl, rfl, hc5⟩ _ => ⟨rfl, h1', h2', by rw [hu_eq]; simp [MachineState.setPC]; decide, ?_, ?_, ?_, hcr, ?_, ?_, ?_, ?_, ?_, by rw [hc5]; simp only [ExecCost.add]; omega, by rw [hc5]; simp only [ExecCost.add]; omega⟩
+    · exact henv.frame (fun r _ => by rw [hu_eq]; rfl) (fun a _ => by rw [hu_eq]; rfl)
+    · exact hbuf.frame (fun a _ => by rw [hu_eq]; rfl)
+    · exact fun i hi => by rw [hu_eq]; exact hout i hi
+    · rw [hu_eq]; exact h12
+    · rw [hu_eq]; exact h13
+    · rw [hu_eq]; exact hw1
+    · rw [hu_eq]; exact hw2
+    · intro a ha; rw [hu_eq]; exact hmo a ha
+
+end ShrincsGolfCandidate.S2769.Machine.SgNatWrap

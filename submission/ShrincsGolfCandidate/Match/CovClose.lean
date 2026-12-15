@@ -7,8 +7,22 @@ import ShrincsGolfCandidate.Match.CodeWCovSecond
 import ShrincsGolfCandidate.Match.CodeWCovFire
 import ShrincsGolfCandidate.Match.CodeWCovHalf
 import ShrincsGolfCandidate.Match.CodeWCovTail
-import ShrincsGolfCandidate.Match.CodeWBill
 import ShrincsGolfCandidate.Match.WinClose
+import ShrincsGolfCandidate.Match.CodeWCovClose
+import ShrincsGolfCandidate.Match.CodeWTables
+
+/-! Inlined from `ShrincsGolfCandidate.Match.CodeWBill` (entry-count cut, TOP-C). -/
+section
+/-! # The bill with the weighted tables (`CodeWBill.lean`)
+
+The only file of the bound that imports the tables. -/
+namespace ShrincsGolfCandidate.KeyW.Security
+theorem tableFacts : TableFacts :=
+  let t := CodeW.tableFacts
+  ⟨t.mean, t.far, t.split16, t.split32, t.split64⟩
+end ShrincsGolfCandidate.KeyW.Security
+end
+
 
 section E1CovLoad
 

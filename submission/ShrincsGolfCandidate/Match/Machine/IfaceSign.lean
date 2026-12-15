@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.Machine.ImgSign
+import ShrincsGolfCandidate.Match.Machine.VmSafe
 import ShrincsGolfCandidate.Match.Machine.TreeLeafLay
 import ShrincsGolfCandidate.Match.Machine.Rod
 import ShrincsGolfCandidate.Match.BudSearch
@@ -19,7 +20,7 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 
 set_option maxRecDepth 8000
 
@@ -27,8 +28,8 @@ set_option maxRecDepth 8000
 
 /-- `n` free bytes of stack above the memory of the search. -/
 def StackMS (s : MachineState) (n : Nat) : Prop :=
-  (s.getReg .x2).toNat % 8 = 0 ∧ MS_TAB_END + n ≤ (s.getReg .x2).toNat ∧ (s.getReg .x2).toNat ≤ MEMORY_BYTES
-theorem StackMS.ok {s : MachineState} {n : Nat} (h : StackMS s n) : StackOK s n := ⟨h.1, by have := h.2.1; simp only [MS_TAB_END] at this; omega, h.2.2⟩
+  (s.getReg .x2).toNat % 8 = 0 ∧ 0xfe0000 + n ≤ (s.getReg .x2).toNat ∧ (s.getReg .x2).toNat ≤ MEMORY_BYTES
+theorem StackMS.ok {s : MachineState} {n : Nat} (h : StackMS s n) : StackOK s n := ⟨h.1, by have := h.2.1; omega, h.2.2⟩
 
 /-- A signer stack also clears the persistent sparse slots. -/
 def StackSign (s : MachineState) (n : Nat) : Prop :=
@@ -389,5 +390,22 @@ theorem sg_room :
     SG_ONCE + (REJ_CAP + 1) * SG_TRY + M_FTS * 260 + 174079403 = CYCLE_LIMIT ∧
     SG_ONCE + (REJ_CAP + 1) * (SG_TRY + SG_OFFERS) + M_FTS * 260 < CYCLE_LIMIT ∧
     CYCLE_LIMIT ≤ SG_ONCE + (REJ_CAP + 1) * (SG_TRY + 2 * SG_OFFERS) + M_FTS * 260 := by decide +kernel
+
+/-- Keygen `KG_ms_search` spec (VM-safe, 898 inputs): `tab = sp`, `heap = s6`, `w = 0`, scratch/table memory already zeroed. -/
+abbrev msKG : List Reg := allClob
+
+def MsSpecKGSafe (image : Image) (pc : Word) : Prop :=
+  ∀ (s : MachineState) (nds : List (List Node)) (tab heap : Word), s.pc = pc →
+    MsTabAt s tab 3 → tab.toNat % 8 = 0 → s.getReg .x2 = tab → tab.toNat + 8 * msCount 3 ≤ MEMORY_BYTES →
+    heap = ADDR_L3_HEAP → EndsAt s 3 nds →
+    StackMS s 144 → s.getReg .x22 = heap →
+    (∀ a, MS_STATE ≤ a → a < MS_STATE_END → a % 8 = 0 → s.getMem (BitVec.ofNat 64 a) = 0#64) →
+    (∀ a, MS_TAB ≤ a → a < MS_TAB_END → a % 8 = 0 → s.getMem (BitVec.ofNat 64 a) = 0#64) →
+    SafeSimRun image s (searchP (htCtx 3 0 nds) (htShape 3) (htHeight 3)) (msCyc 3 + (htShape 3).hard) (fun u r cst =>
+      Ret s u msKG [(0x1000, 0x1060), (heap.toNat + 64, heap.toNat + 64 * tip0 3), (MS_STATE, MS_TAB_END), stk s 144] ∧
+      Cost cst (msCyc 3) (htShape 3).hard ∧
+      match r with
+      | none => u.getReg .x10 = 0#64
+      | some p => u.getReg .x10 = 1#64 ∧ PairAt u heap (htShape 3) p)
 
 end ShrincsGolfCandidate.S2769.Machine

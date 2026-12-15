@@ -1,8 +1,6 @@
 import ShrincsGolfCandidate.Match.BudCount
 import ShrincsGolfCandidate.S2795.BudVSkip
 
-set_option Elab.async false
-
 /-!
 # Counter answers at 2,769 (`BudCode.lean`)
 
@@ -127,24 +125,61 @@ theorem foldRow_eq {m u : Nat} (hu : 0 < u) (V k : Nat) :
     omega
   rw [badCnt_zero this, Nat.zero_mul]
 
-private theorem check_skip_rows_0 : N_SKIP 0 + ∑ j ∈ Finset.range 3, (Fold.foldA 0).choose j * foldRow (Fold.foldM 0) (htW 0 - 1) (htV 0 - j * (htW 0 - 1)) (Fold.foldA 0 - j) =
-    ∑ j ∈ Finset.range 3, (htL 0).choose j * (cntRow (htW 0 - 1) (htV 0) (htL 0 - j)).getD (htV 0 - j * (htW 0 - 1)) 0 := by decide +kernel
-private theorem check_skip_rows_1 : N_SKIP 1 + ∑ j ∈ Finset.range 3, (Fold.foldA 1).choose j * foldRow (Fold.foldM 1) (htW 1 - 1) (htV 1 - j * (htW 1 - 1)) (Fold.foldA 1 - j) =
-    ∑ j ∈ Finset.range 3, (htL 1).choose j * (cntRow (htW 1 - 1) (htV 1) (htL 1 - j)).getD (htV 1 - j * (htW 1 - 1)) 0 := by decide +kernel
-private theorem check_skip_rows_2 : N_SKIP 2 + ∑ j ∈ Finset.range 3, (Fold.foldA 2).choose j * foldRow (Fold.foldM 2) (htW 2 - 1) (htV 2 - j * (htW 2 - 1)) (Fold.foldA 2 - j) =
-    ∑ j ∈ Finset.range 3, (htL 2).choose j * (cntRow (htW 2 - 1) (htV 2) (htL 2 - j)).getD (htV 2 - j * (htW 2 - 1)) 0 := by decide +kernel
-private theorem check_skip_rows_3 : N_SKIP 3 + ∑ j ∈ Finset.range 3, (Fold.foldA 3).choose j * foldRow (Fold.foldM 3) (htW 3 - 1) (htV 3 - j * (htW 3 - 1)) (Fold.foldA 3 - j) =
-    ∑ j ∈ Finset.range 3, (htL 3).choose j * (cntRow (htW 3 - 1) (htV 3) (htL 3 - j)).getD (htV 3 - j * (htW 3 - 1)) 0 := by decide +kernel
+private def cntRowFast (w V : Nat) : Nat → List Nat
+  | 0 => 1 :: List.replicate V 0
+  | k + 1 =>
+    let r := cntRowFast w V k
+    ShrincsGolfCandidate.S2795.Scheme.Counts.slide 0 r (List.replicate w 0 ++ r)
+
+private theorem cntRow_eq_fast (w V : Nat) : ∀ k, cntRow w V k = cntRowFast w V k
+  | 0 => rfl
+  | k + 1 => by simp only [cntRow, cntRowFast, cntRow_eq_fast w V k]
+
+private def foldRowFast (m u V k : Nat) : Nat :=
+  let r := cntRowFast u V k
+  ((List.range (3 * m)).map fun a => if a ≤ V then badCnt m a * r.getD (V - a) 0 else 0).sum
+
+private theorem foldRow_eq_fast (m u V k : Nat) : foldRow m u V k = foldRowFast m u V k := by
+  simp only [foldRow, foldRowFast, cntRow_eq_fast]
+
+private theorem sum_range_3 (f : Nat → Nat) :
+    ∑ j ∈ Finset.range 3, f j = f 0 + f 1 + f 2 := by
+  simp [Finset.sum_range_succ]
+
+private theorem skip_rows_fast_0 :
+    N_SKIP 0 + ((Fold.foldA 0).choose 0 * foldRowFast (Fold.foldM 0) (htW 0 - 1) (htV 0 - 0 * (htW 0 - 1)) (Fold.foldA 0 - 0) +
+      (Fold.foldA 0).choose 1 * foldRowFast (Fold.foldM 0) (htW 0 - 1) (htV 0 - 1 * (htW 0 - 1)) (Fold.foldA 0 - 1) +
+      (Fold.foldA 0).choose 2 * foldRowFast (Fold.foldM 0) (htW 0 - 1) (htV 0 - 2 * (htW 0 - 1)) (Fold.foldA 0 - 2)) =
+    (htL 0).choose 0 * (cntRowFast (htW 0 - 1) (htV 0) (htL 0 - 0)).getD (htV 0 - 0 * (htW 0 - 1)) 0 +
+    (htL 0).choose 1 * (cntRowFast (htW 0 - 1) (htV 0) (htL 0 - 1)).getD (htV 0 - 1 * (htW 0 - 1)) 0 +
+    (htL 0).choose 2 * (cntRowFast (htW 0 - 1) (htV 0) (htL 0 - 2)).getD (htV 0 - 2 * (htW 0 - 1)) 0 := by
+  decide +kernel
+
+private theorem skip_rows_fast_1 :
+    N_SKIP 1 + ((Fold.foldA 1).choose 0 * foldRowFast (Fold.foldM 1) (htW 1 - 1) (htV 1 - 0 * (htW 1 - 1)) (Fold.foldA 1 - 0) +
+      (Fold.foldA 1).choose 1 * foldRowFast (Fold.foldM 1) (htW 1 - 1) (htV 1 - 1 * (htW 1 - 1)) (Fold.foldA 1 - 1) +
+      (Fold.foldA 1).choose 2 * foldRowFast (Fold.foldM 1) (htW 1 - 1) (htV 1 - 2 * (htW 1 - 1)) (Fold.foldA 1 - 2)) =
+    (htL 1).choose 0 * (cntRowFast (htW 1 - 1) (htV 1) (htL 1 - 0)).getD (htV 1 - 0 * (htW 1 - 1)) 0 +
+    (htL 1).choose 1 * (cntRowFast (htW 1 - 1) (htV 1) (htL 1 - 1)).getD (htV 1 - 1 * (htW 1 - 1)) 0 +
+    (htL 1).choose 2 * (cntRowFast (htW 1 - 1) (htV 1) (htL 1 - 2)).getD (htV 1 - 2 * (htW 1 - 1)) 0 := by
+  decide +kernel
 
 /-- The sheet's numbers, from rows of `cntW`. -/
 theorem skip_rows : ∀ l < 4, N_SKIP l + ∑ j ∈ Finset.range 3, (Fold.foldA l).choose j * foldRow (Fold.foldM l) (htW l - 1) (htV l - j * (htW l - 1)) (Fold.foldA l - j) =
     ∑ j ∈ Finset.range 3, (htL l).choose j * (cntRow (htW l - 1) (htV l) (htL l - j)).getD (htV l - j * (htW l - 1)) 0 := by
-  intro l h
+  intro l hl
+  simp only [sum_range_3, foldRow_eq_fast, cntRow_eq_fast]
   interval_cases l
-  · exact check_skip_rows_0
-  · exact check_skip_rows_1
-  · exact check_skip_rows_2
-  · exact check_skip_rows_3
+  · exact skip_rows_fast_0
+  · exact skip_rows_fast_1
+  · simp only [show N_SKIP 2 = N_SKIP 0 from rfl, show htW 2 = htW 0 from rfl,
+      show htV 2 = htV 0 from rfl, show htL 2 = htL 0 from rfl,
+      show Fold.foldA 2 = Fold.foldA 0 from rfl, show Fold.foldM 2 = Fold.foldM 0 from rfl]
+    exact skip_rows_fast_0
+  · simp only [show N_SKIP 3 = N_SKIP 1 from rfl, show htW 3 = htW 1 from rfl,
+      show htV 3 = htV 1 from rfl, show htL 3 = htL 1 from rfl,
+      show Fold.foldA 3 = Fold.foldA 1 from rfl, show Fold.foldM 3 = Fold.foldM 1 from rfl]
+    exact skip_rows_fast_1
 
 /-- Words of `k + 3` digits with `j` largest digits `u` and the last 3 digits failing `FoldOK`. -/
 theorem card_bad {m u : Nat} (hm6 : 6 ≤ m) (hm : m ≤ u) (j k V : Nat) :

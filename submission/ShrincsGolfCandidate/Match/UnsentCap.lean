@@ -2,8 +2,6 @@ import ShrincsGolfCandidate.Match.UnsentCapSign
 import ShrincsGolfCandidate.Match.UnsentLeak5
 import ShrincsGolfCandidate.Match.UnsentBudCost
 import ShrincsGolfCandidate.Match.CostSearch
-import ShrincsGolfCandidate.S2795.BudF
-
 /-! Give each leaf an independent bank of folded outputs and a first-read
 stream. The fixed circuit retains the chain ends. The simulation must
 relate these banks to the cached signer under one hash for all messages. -/

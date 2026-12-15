@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.Match.Machine.IfaceSign
 import ShrincsGolfCandidate.Match.BudGen
 import ShrincsGolfCandidate.Match.Machine.SparseAt
+import ShrincsGolfCandidate.Match.Machine.HybridSafe
 
 /-! # Checkpoints preserved between the top tree and each signing attempt -/
 namespace ShrincsGolfCandidate.S2769.Machine
@@ -10,6 +11,7 @@ open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2769.Machine.SgVm ShrincsGolfCandidate.S2769.Machine.HybridSafe
 
 set_option maxRecDepth 8000
 
@@ -241,6 +243,139 @@ def SparseHtSignSpec : Prop :=
       match out with
       | .inl cache' => t.getReg .x10 = 0#64 ∧ Retry.PrefixAt t (n + 1) cache' ∧ Cost c attemptOwn attemptBlocks
       | .inr sig => t.getReg .x10 = 1#64 ∧ readBuffer t 80 S_BYTES = sig ∧ Cost c (attemptOwn + 80000) attemptBlocks)
+
+/-! ### Hybrid VM (`ColdSteps` / `HybRun`) safety helpers and lifted specs -/
+
+theorem SparseCacheAt.of_memEqOutside {s t : MachineState} {t3 : Scheme.Top} {rs : List (Nat × Nat)}
+    (h : SparseCacheAt s t3) (hm : MemEqOutside rs s t)
+    (hdisj : ∀ r ∈ rs, r.2 ≤ 0xde0000 ∨ 0xfcfb00 ≤ r.1) : SparseCacheAt t t3 :=
+  h.frame fun a ha => hm a fun r hr => by
+    rcases hdisj r hr with h1 | h2
+    · exact Or.inr (by omega)
+    · exact Or.inl (by omega)
+
+theorem SparseCacheAt.safe_addr {lf c k : Nat} (hl : lf < htN 3) (hc : c < htL 3) (hk : k < 7) :
+    safeAccessValid (BitVec.ofNat 64 (SparseAt.addr lf c k)) 8 = true ∧
+    safeAccessValid (BitVec.ofNat 64 (SparseAt.addr lf c k) + 8#64) 8 = true ∧
+    safeAccessValid (BitVec.ofNat 64 (SparseAt.addr lf c k) + 16#64) 8 = true := by
+  have hb := SparseAt.bounds hl hc hk
+  have hmod := hb.1
+  have hhi := hb.2.2.1
+  have hvm : 0xfcfb00 ≤ VM_LO := by decide
+  have hmb : VM_LO ≤ MEMORY_BYTES := by decide
+  refine ⟨safeAccessValid_of_nat _ 8 ?_ ?_ (Or.inl ?_),
+    safeAccessValid_of_nat _ 8 ?_ ?_ (Or.inl ?_),
+    safeAccessValid_of_nat _ 8 ?_ ?_ (Or.inl ?_)⟩ <;>
+    (simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega)
+
+theorem Retry.safe_base {i : Nat} (hi : i ≤ REJ_CAP) : Retry.base (i + 1) ≤ VM_LO := by
+  have h := (Retry.record_room hi).2.2.2.2.2.2
+  have hvm : 0xde0000 ≤ VM_LO := by decide
+  omega
+
+theorem Retry.safe_lower : 0x70000 ≤ VM_LO ∧ 0x750000 ≤ VM_LO := by decide
+
+theorem Retry.safe_record_word {l i w : Nat} (hl : l < 3) (hi : i ≤ REJ_CAP) (hw : w < 1 + htL (l + 1)) :
+    safeAccessValid (BitVec.ofNat 64 (Retry.recordAt l i + 8 * w)) 8 = true := by
+  have hr := Retry.record_room hi
+  have hbound : Retry.recordAt l i + 8 * (1 + htL (l + 1)) ≤ Retry.recordAt (l + 1) i := hr.2.2.2.2.1 l hl
+  have htop : Retry.recordAt (l + 1) i ≤ Retry.recordAt 3 i := by
+    unfold Retry.recordAt; omega
+  have hle : Retry.recordAt 3 i ≤ 0xde0000 := le_trans hr.2.2.2.2.2.1 hr.2.2.2.2.2.2
+  have hmod : Retry.recordAt l i % 8 = 0 := by unfold Retry.recordAt Retry.base; omega
+  have hvm : 0xde0000 ≤ VM_LO := by decide
+  have hmb : VM_LO ≤ MEMORY_BYTES := by decide
+  refine safeAccessValid_of_nat _ 8 ?_ ?_ (Or.inl ?_) <;>
+    (simp only [BitVec.toNat_ofNat]; omega)
+
+/-- Signer stack that clears both the persistent sparse cache and `[VM_LO, VM_HI)`. -/
+def StackSignSafe (s : MachineState) (n : Nat) : Prop :=
+  StackSign s n ∧ VM_HI + n ≤ (s.getReg .x2).toNat
+
+theorem StackSignSafe.stackSign {s : MachineState} {n : Nat} (h : StackSignSafe s n) : StackSign s n := h.1
+theorem StackSignSafe.stackMS {s : MachineState} {n : Nat} (h : StackSignSafe s n) : StackMS s n := h.1.1
+
+theorem StackSignSafe.safe_slot {s : MachineState} {n N o : Nat} (h : StackSignSafe s n)
+    (hsp : (s.getReg .x2).toNat = N + n) (hn8 : n % 8 = 0) (ho8 : o % 8 = 0) (ho : o + 8 ≤ n) :
+    safeAccessValid (BitVec.ofNat 64 (N + o)) 8 = true := by
+  have h8 := h.1.1.1
+  have hhi := h.1.1.2.2
+  have hlo := h.2
+  have hmb : MEMORY_BYTES = 0x1000000 := rfl
+  refine safeAccessValid_of_nat _ 8 ?_ ?_ (Or.inr ?_) <;>
+    (simp only [BitVec.toNat_ofNat]; omega)
+
+theorem StackSignSafe.ro_r0 {s : MachineState} {n : Nat}
+    (hsp : s.getReg .x2 = BitVec.ofNat 64 RO_R0) (hn : n ≤ 0x1e000) :
+    StackSignSafe s n := by
+  have hto : (s.getReg .x2).toNat = RO_R0 := by rw [hsp]; decide
+  refine ⟨⟨⟨by rw [hto]; decide, by rw [hto]; unfold MS_TAB_END RO_R0; omega,
+    by rw [hto]; unfold RO_R0 MEMORY_BYTES; omega⟩,
+    by rw [hto]; unfold RO_R0; omega⟩,
+    by rw [hto]; unfold VM_HI RO_R0; omega⟩
+
+/-- Hybrid VM budget constants for top-tree construction and `pack_sig`. -/
+def TR_OWN_HYB3 : Nat := 112000000 + msCyc 3
+def TR_STEPS_HYB3 : Nat := 114000000 + msCyc 3 + trBl 3
+def ATT_PACK_HYB : Nat := 1680000
+
+/-- Signer's initial top-tree call lifted to `HybRun` (parameterized by own cycles and step fuel). -/
+def SparseTreeSpecHybAt (treeOwn treeSteps : Nat) : Prop :=
+  ∀ (s : MachineState) (seed : BitVec 128) (m tab : Word), s.pc = SG_PC_ht_tree →
+    MetaAt s m 3 → m.toNat % 8 = 0 → (s.getReg .x2).toNat ≤ m.toNat → m.toNat + 128 ≤ MEMORY_BYTES →
+    MsTabAt s tab 3 → tab.toNat % 8 = 0 → (s.getReg .x2).toNat ≤ tab.toNat → tab.toNat + 640 ≤ MEMORY_BYTES →
+    SkSeedInMem s seed → s.getReg .x2 = BitVec.ofNat 64 RO_R0 →
+    s.getReg .x10 = 3#64 → s.getReg .x11 = 0#64 → s.getReg .x12 = ADDR_L3_HEAP →
+    s.getReg .x13 = (-1) → s.getReg .x14 = (-1) → s.getReg .x15 = m → s.getReg .x16 = tab →
+    HybRun s (Sparse.treeM searchP seed) treeSteps (fun t r c =>
+      Ret s t callerClob [(0x1000, 0x1060), (0x1600, 0x1780), (0x3600, 0x38d0), (0x4000, 0x41a0), (0x5c00, 0x5f28),
+        (0x50040, 0x58000), (0x70000, 0x87400), (MS_STATE, MS_TAB_END), (0xde0000, 0xfcfb00), stk s 272] ∧
+      Cost c treeOwn (trBl 3) ∧
+      match r.1.top with
+      | none => t.getReg .x10 = 0#64
+      | some p => t.getReg .x10 = 1#64 ∧ PairAt t ADDR_L3_HEAP (htShape 3) p ∧ SparseCacheAt t ⟨p, r.2⟩)
+
+abbrev SparseTreeSpecHyb : Prop := SparseTreeSpecHybAt TR_OWN_HYB3 TR_STEPS_HYB3
+
+theorem SparseTreeSpecHybAt.mono {o1 o2 s1 s2 : Nat} (ho : o1 ≤ o2) (hs : s1 ≤ s2)
+    (h : SparseTreeSpecHybAt o1 s1) : SparseTreeSpecHybAt o2 s2 :=
+  fun s seed m tab hpc hm1 hm2 hm3 hm4 ht1 ht2 ht3 ht4 hsd hx2 h10 h11 h12 h13 h14 h15 h16 =>
+    (h s seed m tab hpc hm1 hm2 hm3 hm4 ht1 ht2 ht3 ht4 hsd hx2 h10 h11 h12 h13 h14 h15 h16).conseq hs
+      fun _ _ _ ⟨hret, ⟨hc1, hc2⟩, hout⟩ _ => ⟨hret, ⟨by omega, hc2⟩, hout⟩
+
+/-- Per-attempt signing contract lifted to `HybRun` (parameterized by own/pack cycles and step fuel). -/
+def SparseHtSignSpecHybAt (attOwn attPack attSteps : Nat) : Prop :=
+  ∀ (s : MachineState) (seed : BitVec 128) (t3 : Scheme.Top) (gd : GoodDigest)
+    (r : MRVal) (n : Nat) (cache : PrefixCache), s.pc = SG_PC_ht_sign →
+    RodataAt s → MsTabs s → DigestInMem s gd → SkSeedInMem s seed → TopTreeAt s t3 →
+    SparseCacheAt s t3 → (∀ l < 4, DpInMem s (dpA l) (htW l) (htV l)) →
+    StackSignSafe s 640 → (s.getReg .x2).toNat ≤ RO_MS →
+    s.getMem ADDR_R97 = r.extractLsb' 0 64 → s.getMem (ADDR_R97 + 8#64) = (r.extractLsb' 64 SALT_HI).setWidth 64 →
+    W2At s ADDR_CARRY (authTopStrip (topSib t3 gd.pos.lf3.val)).1 →
+    s.getReg .x20 = BitVec.ofNat 64 n → n ≤ REJ_CAP → Retry.PrefixAt s n cache → cache.banned gd.pos = false →
+    HybRun s (signAttemptS searchP (againU fullUP) seed t3 r gd cache)
+      attSteps (fun t out c =>
+      Ret s t callerClob [(80, 2856), (0x1000, 0x1060), (0x1070, 0x1090), (0x10a0, 0x10e0),
+        (0x1240, 0x1310), (0x1360, 0x1378), (0x1600, 0x1780), (0x1800, 0x1fd0),
+        (0x2000, 0x3540), (0x3600, 0x38d0), (0x4000, 0x41a0), (0x4500, 0x4540),
+        (ADDR_UB, ADDR_UB + 0xb8), (0x5c00, 0x6328), (0x5c200, 0x5c600),
+        (0x60000, 0x87400), (0xa0000, 0xf0000), (0x100000, 0x750000),
+        (0x800000, Retry.base (n + 1)), stk s 640] ∧
+      match out with
+      | .inl cache' => t.getReg .x10 = 0#64 ∧ Retry.PrefixAt t (n + 1) cache' ∧ Cost c attOwn attemptBlocks
+      | .inr sig => t.getReg .x10 = 1#64 ∧ readBuffer t 80 S_BYTES = sig ∧ Cost c (attOwn + attPack) attemptBlocks)
+
+abbrev SparseHtSignSpecHyb (attOwn attSteps : Nat) : Prop :=
+  SparseHtSignSpecHybAt attOwn ATT_PACK_HYB attSteps
+
+theorem SparseHtSignSpecHybAt.mono {o1 o2 p1 p2 s1 s2 : Nat} (ho : o1 ≤ o2) (hp : p1 ≤ p2) (hs : s1 ≤ s2)
+    (h : SparseHtSignSpecHybAt o1 p1 s1) : SparseHtSignSpecHybAt o2 p2 s2 :=
+  fun s seed t3 gd r n cache hpc hro htb hdg hsd ht3 hsc hdp hsp hms hr0 hr1 hcar h20 hn hpr hban =>
+    (h s seed t3 gd r n cache hpc hro htb hdg hsd ht3 hsc hdp hsp hms hr0 hr1 hcar h20 hn hpr hban).conseq hs
+      fun t out c ⟨hret, hout⟩ _ => ⟨hret, by
+        cases out with
+        | inl cache' => exact ⟨hout.1, hout.2.1, ⟨by have := hout.2.2.1; omega, hout.2.2.2⟩⟩
+        | inr sig => exact ⟨hout.1, hout.2.1, ⟨by have := hout.2.2.1; omega, hout.2.2.2⟩⟩⟩
 
 
 end ShrincsGolfCandidate.S2769.Machine

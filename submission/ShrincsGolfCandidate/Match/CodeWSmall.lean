@@ -1,4 +1,3 @@
-import ShrincsGolfCandidate.S2795.PairSmall
 import ShrincsGolfCandidate.Match.CodeWBase
 /-! # Weighted middle code: pairs at loads 0 and 1 (`CodeWSmall.lean`). Only what depends on the code; the rest is used from `S2795`. -/
 /-! ### `S2795/PairSmall.lean` -/

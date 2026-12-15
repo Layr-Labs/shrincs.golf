@@ -71,7 +71,7 @@ theorem sum_fst {P C : Type} [Fintype P] [Fintype C] (q : P → Prop) [Decidable
 /-- All accepted answers, if a digest at a usable position has its weight times `M` answers. -/
 theorem card_isSome (h1 : ∀ g : GoodDigest, g.pos ∈ S → (cnt fun a => f a = some g) = g.pos.slot * M)
     (h2 : ∀ a g, f a = some g → g.pos ∈ S) : (cnt fun a => (f a).isSome = true) = wgt S * Fintype.card Choice * M := by
-  let _ : Fintype GoodDigest := Fintype.ofEquiv _ Half.gdE.symm
+  let _ : Fintype GoodDigest := Fintype.ofEquiv _ (⟨fun g => (g.pos, g.ch), fun x => ⟨x.1, x.2⟩, fun _ => rfl, fun _ => rfl⟩ : GoodDigest ≃ HTPos × Choice).symm
   have _ : DecidableEq A := Classical.decEq A
   have e : (Finset.univ.filter fun a => (f a).isSome = true) =
       (Finset.univ.filter fun g : GoodDigest => g.pos ∈ S).biUnion fun g => Finset.univ.filter fun a => f a = some g := by
@@ -88,7 +88,7 @@ theorem card_isSome (h1 : ∀ g : GoodDigest, g.pos ∈ S → (cnt fun a => f a 
     · rw [if_pos hg, if_pos hg, ← h1 g hg, cnt_eq]
     · rw [if_neg hg, if_neg hg]
   have e2 : (∑ g : GoodDigest, if g.pos ∈ S then g.pos.slot * M else 0) = ∑ x : HTPos × Choice, if x.1 ∈ S then x.1.slot * M else 0 :=
-    (Half.gdE.symm.sum_comp fun g : GoodDigest => if g.pos ∈ S then g.pos.slot * M else 0).symm
+    ((⟨fun g => (g.pos, g.ch), fun x => ⟨x.1, x.2⟩, fun _ => rfl, fun _ => rfl⟩ : GoodDigest ≃ HTPos × Choice).symm.sum_comp fun g : GoodDigest => if g.pos ∈ S then g.pos.slot * M else 0).symm
   rw [e1, e2, sum_fst (fun p => p ∈ S) fun p => p.slot * M, Finset.filter_mem_eq_inter, Finset.univ_inter, ← Finset.sum_mul]
   unfold wgt; ring
 

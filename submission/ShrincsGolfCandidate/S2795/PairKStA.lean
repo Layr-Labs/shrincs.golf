@@ -107,5 +107,35 @@ def rdSt (env : Environment) (e : Expr) : MetaM St := do
     let x := p s; let r := fun t => n (mkApp (mkConst (``FamL ++ t)) x)
     return (⟨← l2 (mkApp (mkConst ``FamL.E) x), ← r `be, ← r `e1, ← r `e0, [], [], 0⟩ : FamL)
   return ⟨← l3 (p `W), ← l3 (p `X), [], ← l3 (p `Y), [], ← n (p `eW), ← n (p `eG), ← n (p `eY), ← F `f1, ← F `f2, ← n (p `g1), ← n (p `g2), ← l3 (p `V), ← l3 (p `O), ← n (p `eV), ← n (p `eO), [], 0, 0, 0, ← F `n1, ← F `n2, ← n (p `h1), ← n (p `h2)⟩
-def addL {α : Type} [r : Rl α] (n : Name) (a : α) : CoreM Unit := addDecl (.defnDecl { name := n, levelParams := [], type := r.ty, value := r.ex a, hints := .regular 1, safety := .safe })
+def unpackRow (w mask : Nat) : Nat → Nat → List Nat
+  | 0, _ => []
+  | k + 1, x => Nat.land x mask :: unpackRow w mask k (Nat.shiftRight x w)
+
+class RlP (α : Type) where
+  ty : Expr
+  ex : α → Expr
+
+private def mkNatListE (ys : List Nat) : Expr :=
+  let nat := mkConst ``Nat
+  if ys.length ≤ 2 then
+    ys.foldr (fun a e => mkApp3 (mkConst ``List.cons [.zero]) nat (mkRawNatLit a) e) (mkApp (mkConst ``List.nil [.zero]) nat)
+  else
+    let mx := ys.foldl max 0
+    if mx == 0 then
+      mkApp3 (mkConst ``List.replicate [.zero]) nat (mkRawNatLit ys.length) (mkRawNatLit 0)
+    else
+      let w := mx.log2 + 1
+      if w * ys.length > 8192 then
+        ys.foldr (fun a e => mkApp3 (mkConst ``List.cons [.zero]) nat (mkRawNatLit a) e) (mkApp (mkConst ``List.nil [.zero]) nat)
+      else
+        let mask := (1 <<< w) - 1
+        let packed := ys.foldr (fun v acc => (acc <<< w) ||| v) 0
+        mkApp4 (mkConst ``unpackRow) (mkRawNatLit w) (mkRawNatLit mask) (mkRawNatLit ys.length) (mkRawNatLit packed)
+
+instance : RlP (List ℕ) := ⟨mkApp (mkConst ``List [.zero]) (mkConst ``Nat), mkNatListE⟩
+instance {α : Type} [r : RlP α] : RlP (List α) :=
+  ⟨mkApp (mkConst ``List [.zero]) r.ty,
+   fun l => l.foldr (fun a e => mkApp3 (mkConst ``List.cons [.zero]) r.ty (r.ex a) e) (mkApp (mkConst ``List.nil [.zero]) r.ty)⟩
+
+def addL {α : Type} [r : RlP α] (n : Name) (a : α) : CoreM Unit := addDecl (.defnDecl { name := n, levelParams := [], type := r.ty, value := r.ex a, hints := .regular 1, safety := .safe })
 end P512K

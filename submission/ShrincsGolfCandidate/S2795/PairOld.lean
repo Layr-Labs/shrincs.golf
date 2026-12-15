@@ -11,7 +11,10 @@ import Mathlib.Data.Fintype.Powerset
 import Mathlib.Data.Fintype.Prod
 import Mathlib.Data.Nat.Choose.Vandermonde
 import Mathlib.Data.Rat.Lemmas
-import Mathlib.Tactic
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
 import ShrincsGolfCandidate.M167_2832.SplitLocalProg
 import ShrincsGolfCandidate.M167_2832.SplitProg
 

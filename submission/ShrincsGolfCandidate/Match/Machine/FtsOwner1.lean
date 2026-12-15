@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.Machine.FtsOwnerSpec
 import ShrincsGolfCandidate.Match.Machine.Hash
+import ShrincsGolfCandidate.Match.Machine.SgNatWrap
 
 /-! # `bgs_build_owner`, first part: tools, calls, chains, parents, leaves of rounds 0 to 13 (`FtsOwner1.lean`)
 
@@ -922,5 +923,477 @@ theorem lookup_loop {r ow bc U : Nat} {mg : List (List Node)} (hr : r < 14) (hm 
   dsimp only
   rw [← List.getElem_eq_getD (h := by simp [hj]), List.getElem_map, List.getElem_range]
   exact arr j hj
+
+/-! ### Hybrid VM (`ColdSteps` + `TopRun`) lift -/
+
+section Hyb
+
+open ShrincsGolfCandidate.S2769.Machine.VmSafe ShrincsGolfCandidate.S2769.Machine.SgVm ShrincsGolfCandidate.S2769.Machine.HybridSafe ShrincsGolfCandidate.S2769.Machine.SgNatWrap
+
+theorem run_ghost_top {X α : Type} [Inhabited X] {s : MachineState} {p : OracleComp HashSpec X} {g : X → OracleComp HashSpec α} {m : Nat}
+    {P : MachineState → α → ExecCost → Prop} (h : TopRun s (p >>= g) m P) :
+    TopRun s (p >>= fun x => g x >>= fun a => pure (a, x)) m (fun t b c => P t b.1 c) :=
+  fun h0 hm0 => run_ghost (h h0 hm0)
+
+/-- `TopRun` in `emuSignImage` with `K` bounding non-oracle cycles, `K + 18 * B` bounding host steps, and at most `B` compressions. -/
+def TRun (s : MachineState) {α : Type} (p : OracleComp HashSpec α) (K B : Nat) (P : MachineState → α → Prop) : Prop :=
+  TopRun s p (K + 18 * B) (fun t a c => P t a ∧ c.cycles ≤ ORACLE_QUERY_RISCV_CYCLES * c.blocks + K ∧ c.blocks ≤ B)
+
+theorem TRun.mono {α : Type} {s : MachineState} {K K' B B' : Nat} {p : OracleComp HashSpec α} {P Q : MachineState → α → Prop}
+    (h : TRun s p K B P) (hK : K ≤ K') (hB : B ≤ B') (hP : ∀ t a, P t a → Q t a) :
+    TRun s p K' B' Q :=
+  TopRun.conseq h (by omega) fun t a c hc _ => ⟨hP t a hc.1, by omega, by omega⟩
+
+theorem TRun.ret {α : Type} {s : MachineState} {a : α} {P : MachineState → α → Prop} (h : P s a) : TRun s (pure a) 0 0 P :=
+  (TopRun.ret a).conseq le_rfl fun t b c hc _ => by
+    obtain ⟨rfl, rfl, rfl⟩ := hc; exact ⟨h, Nat.zero_le _, le_rfl⟩
+
+theorem TRun.steps {α : Type} {s t : MachineState} {K B k cyc c : Nat} {p : OracleComp HashSpec α} {P : MachineState → α → Prop}
+    (hs : ColdSteps s k cyc t) (hk : 21 * k ≤ c) (hc : 20 * k + cyc ≤ c) (h : TRun t p K B P) :
+    TRun s p (c + K) B P :=
+  (TopRun.steps_then hs h).conseq (by omega) fun u a c' hst _ => by
+    obtain ⟨c0, c1, _, hc0, hb0, _, ⟨h1, h2, h3⟩, _, rfl⟩ := hst
+    exact ⟨h1, by simp only [ExecCost.add, hb0, Nat.zero_add]; omega, by simp only [ExecCost.add, hb0, Nat.zero_add]; omega⟩
+
+theorem TRun.bind {α β : Type} {s : MachineState} {K K' B B' : Nat} {p : OracleComp HashSpec α} {f : α → OracleComp HashSpec β}
+    {P : MachineState → α → Prop} {Q : MachineState → β → Prop}
+    (h : TRun s p K B P) (h' : ∀ t a, P t a → TRun t (f a) K' B' Q) :
+    TRun s (p >>= f) (K + K') (B + B') Q :=
+  (TopRun.bind h (P₂ := fun _ _ _ t a c => Q t a ∧ c.cycles ≤ ORACLE_QUERY_RISCV_CYCLES * c.blocks + K' ∧ c.blocks ≤ B')
+    fun t a _ hc _ => h' t a hc.1).conseq (by omega) fun u b c hc _ => by
+    obtain ⟨_, _, c1, c2, ⟨_, h2, h3⟩, _, ⟨h4, h5, h6⟩, _, rfl⟩ := hc
+    exact ⟨h4, by simp only [ExecCost.add, Nat.mul_add]; omega, by simp only [ExecCost.add]; omega⟩
+
+theorem TRun.andThen {α : Type} {s : MachineState} {K B c : Nat} {p : OracleComp HashSpec α} {P Q : MachineState → α → Prop}
+    (h : TRun s p K B P)
+    (h' : ∀ t a, P t a → ∃ u k cyc, 21 * k ≤ c ∧ 20 * k + cyc ≤ c ∧ ColdSteps t k cyc u ∧ Q u a) :
+    TRun s p (K + c) B Q := by
+  have h2 : TRun s (p >>= pure) (K + c) (B + 0) Q := TRun.bind h fun t a ha => by
+    obtain ⟨u, k, cyc, hk, hc, hs, hq⟩ := h' t a ha
+    exact TRun.steps hs hk hc (TRun.ret hq)
+  rwa [bind_pure] at h2
+
+theorem TRun.seq {α : Type} {s : MachineState} {K B : Nat} {f : Nat → OracleComp HashSpec α} {n : Nat}
+    (Inv : Nat → List α → MachineState → Prop)
+    (h : ∀ i as u, i < n → as.length = i → Inv i as u → TRun u (f i) K B fun t a => Inv (i + 1) (as ++ [a]) t) (h0 : Inv 0 [] s) :
+    TRun s (seqM f n 0) (n * K) (n * B) fun t as => as.length = n ∧ Inv n as t := by
+  have key : ∀ m i as u, i + m = n → as.length = i → Inv i as u →
+      TRun u (seqM f m i) (m * K) (m * B) fun t bs => (as ++ bs).length = n ∧ Inv n (as ++ bs) t := by
+    intro m
+    induction m with
+    | zero => intro i as u hi hl hI; obtain rfl : i = n := by omega
+              simp only [Nat.zero_mul]; exact TRun.ret (by simpa using ⟨hl, hI⟩)
+    | succ m ih =>
+      intro i as u hi hl hI
+      have h1 := TRun.bind (h i as u (by omega) hl hI) (f := fun a => seqM f m (i + 1) >>= fun bs => pure (a :: bs)) (K' := m * K) (B' := m * B)
+        (Q := fun t bs => (as ++ bs).length = n ∧ Inv n (as ++ bs) t) fun t a ha => by
+          have h2 := TRun.bind (ih (i + 1) (as ++ [a]) t (by omega) (by simp [hl]) ha) (f := fun bs => pure (a :: bs)) (K' := 0) (B' := 0)
+            (Q := fun t bs => (as ++ bs).length = n ∧ Inv n (as ++ bs) t) fun t bs hb => TRun.ret (by simpa using hb)
+          simpa only [Nat.add_zero] using h2
+      exact h1.mono (by rw [Nat.succ_mul]; omega) (by rw [Nat.succ_mul]; omega) fun _ _ h => h
+  simpa using key n 0 [] s (by omega) rfl h0
+
+theorem chain_full_hyb {pos r ow d j e : Nat} {nd : Node} {K B : Nat} {P : MachineState → Node → Prop} (he : e ≤ cap r d)
+    (h : TRun s (ftsChainM pos r ow d j 0 (cap r d) nd) K B P) : TRun s (ftsChainSaveM pos r ow d j e nd) K B fun t b => P t b.1 := by
+  have e1 := chain_add pos r ow d j (cap r d - e) 0 e nd
+  rw [Nat.sub_add_cancel he, Nat.zero_add] at e1
+  rw [e1] at h
+  exact run_ghost_top h
+
+theorem sav8Lo {a : Nat} (h8 : a % 8 = 0) (h : a + 8 ≤ 0xfd0000) : safeAccessValid (BitVec.ofNat 64 a) 8 = true :=
+  safeAccessValid_of_align8 h8 (by unfold MEMORY_BYTES; omega) (Or.inl (by unfold VM_LO; omega))
+
+theorem sav8Hi {a : Nat} (h8 : a % 8 = 0) (hlo : 0xfe0000 ≤ a) (hhi : a + 8 ≤ 0x1000000) : safeAccessValid (BitVec.ofNat 64 a) 8 = true :=
+  safeAccessValid_of_align8 h8 (by unfold MEMORY_BYTES; omega) (Or.inr (by unfold VM_HI; omega))
+
+theorem sav1Hi {a : Nat} (hlo : 0xfe0000 ≤ a) (hhi : a + 1 ≤ 0x1000000) : safeAccessValid (BitVec.ofNat 64 a) 1 = true :=
+  safeAccessValid_of_nat _ 1 (by rw [bv_ofNat_toNat_of_lt (by omega)]; unfold MEMORY_BYTES; omega)
+    (Nat.mod_one _) (Or.inr (by rw [bv_ofNat_toNat_of_lt (by omega)]; unfold VM_HI; omega))
+
+theorem blkC {cfg : Config} {f i k : Nat} {r : Result}
+    (hr : symRun cfg ((CODE_bgs_build_owner.drop i).take k) (pcO i) f = some r) (hk : i + k ≤ 265)
+    (hpc : s.pc = pcO i) (ho : r.obligsSafe s)
+    (hcs : symRunConstSafe cfg ((CODE_bgs_build_owner.drop i).take k) (pcO i) f SymState.init = true := by decide)
+    (hcold : coldRangeBool (pcO i) ((CODE_bgs_build_owner.drop i).take k).length = true := by decide) :
+    ColdSteps s r.steps r.cycles (r.toState s) :=
+  symRun_cold_sound hr (CodeAt.sub codeAt_SG_bgs_build_owner i k hk) s hpc ho hcs hcold
+
+open Lean.Parser.Tactic in
+/-- Evaluate registers, safe memory obligations, and jumps of a cold block. -/
+macro "evS " "[" xs:simpLemma,* "]" : tactic =>
+  `(tactic| simp only [Result.toState_getReg, Result.toState_pc, Result.obligsSafe, Oblig.allSafe, Oblig.holdsSafe, Addr.eval, E.eval, BinOp.eval, CmpOp.eval, RegFile.get,
+    BitVec.toNat_ofNat, Nat.reducePow, Nat.reduceMod, $xs,*])
+
+/-- `Own.Ok` strengthened with `VM_HI ≤ o.F` so stack frames stay in `SafeWord`. -/
+abbrev Own.OkSafe (o : Own) : Prop := o.Ok ∧ VM_HI ≤ o.F
+
+theorem chainCall_hyb (hpc : s.pc = SG_PC_run_chain) {R : BitVec 64} (hR : s.getReg .x1 &&& ~~~1#64 = R) (pos r ow d j st n : Nat) (nd : Node)
+    (hb : st + n < 128) (h : NodeRegs s .x10 .x11 .x12 nd) (h13 : s.getReg .x13 = packHdr0 0 KIND_BGS_GUARD r j d 0 0)
+    (h14 : s.getReg .x14 = BitVec.ofNat 64 (bgsWord1 pos 0 ow)) (h15 : s.getReg .x15 = BitVec.ofNat 64 st) (h16 : s.getReg .x16 = BitVec.ofNat 64 n)
+    (h17 : s.getReg .x17 = if r = 14 ∧ d = 2 then 1#64 else 0#64) :
+    TRun s (ftsChainM pos r ow d j st n nd) (86 + 22 * n) n fun t x => t.pc = R ∧ NodeRegs t .x10 .x11 .x12 x ∧ Fr callerClob [hbR] s t := by
+  rw [← S2769.Machine.chainIdeal_eq_ftsChainM]
+  refine (TopRun.of_hybRun (hyb_run_chain s hpc KIND_BGS_GUARD r j d (bgsWord1 pos 0 ow) st n (decide (r = 14 ∧ d = 2)) nd hb
+    h.1 h.2.1 h.2.2 h13 h14 h15 h16 (by rw [h17]; simp))).conseq (by omega) ?_
+  rintro t x c ⟨hret, r10, r11, r12, hcy, hbl, _⟩ _
+  have e : (22 + ORACLE_QUERY_RISCV_CYCLES) * n = ORACLE_QUERY_RISCV_CYCLES * n + 22 * n := by ring
+  rw [e] at hcy
+  exact ⟨⟨hret.1.trans hR, ⟨r10, r11, r12⟩, hret.2.1.mono (by decide), hret.2.2⟩, by rw [hbl]; omega, hbl.le⟩
+
+theorem mergeCall_hyb (hpc : s.pc = SG_PC_hash_merge_m) {R : BitVec 64} (hR : s.getReg .x1 &&& ~~~1#64 = R) (kind r w j d : Nat) (a b : Node)
+    (h10 : s.getReg .x10 = packHdr0 0 kind r j d 0 0) (h11 : s.getReg .x11 = BitVec.ofNat 64 w)
+    (ha : NodeRegs s .x12 .x13 .x14 a) (hb : NodeRegs s .x15 .x16 .x17 b) :
+    TRun s (hQuery (wireCircuit 1 le_rfl kind r w j d 0 [a, b])) 62 1 fun t x => t.pc = R ∧ HoutAt t x ∧ Fr callerClob [hbR] s t := by
+  refine (TopRun.of_hybRun (hyb_hash_merge_m s hpc kind r w j d a b h10 h11 ha.1 ha.2.1 ha.2.2 hb.1 hb.2.1 hb.2.2)).conseq le_rfl ?_
+  rintro t x c ⟨hret, h2, h3, h4, h5, _, hcy, hbl, _⟩ _
+  refine ⟨⟨hret.1.trans hR, fun i hi => ?_, hret.2.1.mono (by decide), hret.2.2⟩, by rw [hbl]; omega, hbl.le⟩
+  rcases (show i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 by omega) with rfl | rfl | rfl | rfl
+  exacts [h2, h3, h4, h5]
+
+theorem c1Call_cold (hpc : s.pc = SG_PC_hout_node_c1) {R : BitVec 64} (hR : s.getReg .x1 &&& ~~~1#64 = R) {x : BitVec 256} (h13 : s.getReg .x13 = 135#64)
+    (h : HoutAt s x) : ∃ t, ColdSteps s 12 15 t ∧ t.pc = R ∧ NodeRegs t .x10 .x11 .x12 (chainNodeOf x) ∧ Fr callerClob [] s t := by
+  obtain ⟨t, h0, h1, h2, h3, h4, h5, h6⟩ := houtNodeC1_cold s hpc x S2769.HI_A (by decide) (by decide) h13 (h 0 (by decide)) (h 1 (by decide)) (h 2 (by decide))
+  exact ⟨t, h0, h1.trans hR, ⟨h2, h3, h4⟩, h5.mono (by decide), fun a _ => h6 a⟩
+
+/-- All chains of a level via native `NAT_CODE_bgs_climb` (`pcO 153` → `pcO 212`). -/
+theorem chains_run_hyb {o : Own} (ok : o.OkSafe) {d : Nat} {cur : List Node} (hpc : s.pc = pcO 153) (c : Ctx o s) (hd : d < roundL o.r)
+    (h22 : s.getReg .x22 = BitVec.ofNat 64 (2 ^ (d + 1))) (h24 : s.getReg .x24 = BitVec.ofNat 64 d) (h25 : s.getReg .x25 = BitVec.ofNat 64 (cap o.r d))
+    (h26 : s.getReg .x26 = if o.act then BitVec.ofNat 64 (o.sib d) else -1)
+    (hcur : Arr s 0x5c200 (2 ^ (d + 1)) fun j => cur.getD j 0) :
+    TRun s (seqM (fun j => ftsChainSaveM o.pos o.r o.ow d j (o.ds.getD d 0) (cur.getD j 0)) (2 ^ (d + 1)) 0)
+      (48 + (if o.act then 43 else 0) + 2 ^ (d + 1) * (43 + 22 * cap o.r d)) (2 ^ (d + 1) * cap o.r d) fun t as =>
+      as.length = 2 ^ (d + 1) ∧ t.pc = pcO 212 ∧ Fr (.x27 :: callerClob) (endR :: edR o d) s t ∧
+        (Arr t 0x5c400 (2 ^ (d + 1)) fun j => (as.getD j 0).1) ∧ (o.act → Nd t (o.slot d) (as.getD (o.sib d) 0).2) := by
+  have hr := ok.1.r; have hL := shape o.r hr; have hcap := ok.1.cap_le hd
+  have hF8 := ok.1.F8; have hF0 := ok.1.F0; have hF1 := ok.1.F1; have hFhi := ok.2
+  have hs16 : 2 ^ (d + 1) ≤ 2 ^ 4 := Nat.pow_le_pow_right (by decide) (by omega)
+  have hcl : roundL o.r ≤ (caps o.r).length := by unfold roundL caps; split_ifs <;> first | decide | omega
+  have hrow_nat : (BitVec.ofNat 64 (0xfffd38 + 8 * o.r)).toNat = 0xfffd38 + 8 * o.r := bv_ofNat_toNat_of_lt (by omega)
+  have hsp_nat : (s.getReg .x2).toNat = o.F := by rw [c.x2, bv_ofNat_toNat_of_lt (by omega)]
+  have hrun := top_bgs_climb o.pos o.r o.ow d (o.ds.getD d 0) (1 + ftsEdgeOff o.r) (2 ^ (d + 1)) o.act (o.sib d)
+    (BitVec.ofNat 64 (0xfffd38 + 8 * o.r)) cur hr (by omega) hcap.1 (ok.1.ds d) hcap.2 (by omega)
+    Nat.one_le_two_pow hs16 (ok.1.sib_lt hd)
+    (by rw [hrow_nat]; omega) (Or.inr (by rw [hrow_nat]; unfold VM_HI; omega))
+    (by rw [hrow_nat]; omega) (by rw [hrow_nat]; unfold MEMORY_BYTES; omega)
+    s hpc ⟨by rw [hsp_nat]; exact hF8, by rw [hsp_nat]; exact hF0, by rw [hsp_nat]; unfold MEMORY_BYTES; omega⟩
+    (by rw [c.x2, bv_ofNat_add]; exact Or.inr (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega))
+    c.x8 c.x20 h22 h24 h25 h26
+    (fun j hj => nd_iff.mpr (hcur j hj)) (c.dig d (by omega))
+    (by rw [c.x2, bv_ofNat_add]; exact c.rowP)
+    (by rw [c.row]; exact (row_facts o.r hr).2.2)
+  have hcap4 : 4 ≤ cap o.r d := by
+    have h4 : ∀ r < 15, ∀ d < roundL r, 4 ≤ cap r d := by decide
+    exact h4 o.r hr d hd
+  have hstep_le : 31 + (17 + 2 ^ (d + 1) * (86 + 20 * cap o.r d)) ≤
+      48 + (if o.act then 43 else 0) + 2 ^ (d + 1) * (43 + 22 * cap o.r d) + 18 * (2 ^ (d + 1) * cap o.r d) := by
+    have h1 : 2 ^ (d + 1) * (86 + 20 * cap o.r d) ≤ 2 ^ (d + 1) * (43 + 22 * cap o.r d + 18 * cap o.r d) :=
+      Nat.mul_le_mul_left _ (by omega)
+    have h2 : 2 ^ (d + 1) * (43 + 22 * cap o.r d + 18 * cap o.r d) =
+        2 ^ (d + 1) * (43 + 22 * cap o.r d) + 18 * (2 ^ (d + 1) * cap o.r d) := by ring
+    omega
+  refine TopRun.conseq hrun hstep_le ?_
+  rintro t as cst ⟨hpc', hregs, hlen, harr, hsave, hmem, hcy, hbl, _⟩ _
+  have hcy_eq : 48 + (if o.act then 43 else 0) + 2 ^ (d + 1) * (43 + (22 + ORACLE_QUERY_RISCV_CYCLES) * cap o.r d) =
+      ORACLE_QUERY_RISCV_CYCLES * (2 ^ (d + 1) * cap o.r d) + (48 + (if o.act then 43 else 0) + 2 ^ (d + 1) * (43 + 22 * cap o.r d)) := by ring
+  rw [hcy_eq] at hcy
+  refine ⟨⟨hlen, hpc', ⟨fun r' _ => hregs r', hmem.mono fun a ha r' hr' => ?_⟩,
+    fun j hj => nd_iff.mp (harr j hj), fun hact => nd_iff.mp (hsave hact)⟩, by rw [hbl]; exact hcy, hbl.le⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr'
+  rcases hr' with rfl | rfl | rfl
+  · exact ha hbR (by simp [edR])
+  · exact ha endR (by simp)
+  · cases hact : o.act
+    · simp only [Bool.false_eq_true, if_false]; exact ha hbR (by simp [edR])
+    · simp only [if_true]; exact ha (o.slot d, o.slot d + 24) (by simp [edR, hact])
+
+theorem pA_run_cold {o : Own} (ok : o.Ok) {d j : Nat} {a b : Node} (hpc : s.pc = pcO 225) (c : Ctx o s) (hd : d < roundL o.r) (hj : j < 8)
+    (h24 : s.getReg .x24 = BitVec.ofNat 64 d) (h27 : s.getReg .x27 = BitVec.ofNat 64 j) (ha : Nd s (0x5c400 + 32 * (2 * j)) a) (hb : Nd s (0x5c400 + 32 * (2 * j + 1)) b) :
+    ∃ t, ColdSteps s 19 19 t ∧ t.pc = SG_PC_hash_merge_m ∧ t.getReg .x1 = pcO 244 ∧ t.getReg .x10 = packHdr0 0 KIND_BGS_NODE o.r j d 0 0 ∧
+      t.getReg .x11 = BitVec.ofNat 64 (bgsWord1 o.pos 0 o.ow) ∧ NodeRegs t .x12 .x13 .x14 a ∧ NodeRegs t .x15 .x16 .x17 b ∧ Fr callerClob [] s t := by
+  have h1 := ok.r; have h2 := (shape o.r ok.r).1
+  refine ⟨pA.res.toState s, blkC pA (by decide) hpc ?_, rfl, rfl, ?_, c.x20, ⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩, frR rfl rfl _⟩
+  · evS [pA.res, h27, shl_nat, bv_ofNat_add]
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> exact sav8Lo (by omega) (by omega)
+  · ev [pA.res, h27, h24, c.x8]; exact hdr (k := 5) (j := j) (by decide) (by omega) (by omega) (by omega)
+  · ev [pA.res, h27, shl_nat, bv_ofNat_add]; exact ha.w0 (by omega)
+  · ev [pA.res, h27, shl_nat, bv_ofNat_add]; exact ha.w1 (by omega)
+  · ev [pA.res, h27, shl_nat, bv_ofNat_add]; exact ha.w2 (by omega)
+  · ev [pA.res, h27, shl_nat, bv_ofNat_add]; exact hb.w0 (by omega)
+  · ev [pA.res, h27, shl_nat, bv_ofNat_add]; exact hb.w1 (by omega)
+  · ev [pA.res, h27, shl_nat, bv_ofNat_add]; exact hb.w2 (by omega)
+
+theorem pRed_run_cold {x : BitVec 256} (hpc : s.pc = pcO 244) (hx : HoutAt s x) :
+    ∃ t, ColdSteps s 14 17 t ∧ t.pc = pcO 246 ∧ NodeRegs t .x10 .x11 .x12 (chainNodeOf x) ∧ Fr callerClob [] s t := by
+  have s2 := blkC pE (by decide) hpc trivial
+  have f2 : Fr callerClob [] s (pE.res.toState s) := frR rfl rfl _
+  obtain ⟨t3, s3, p3, n3, f3⟩ := c1Call_cold (s := pE.res.toState s) (R := pcO 246) rfl (by ev [pE.res]; decide) rfl fun i hi => (f2.2 _ (by simp)).trans (hx i hi)
+  exact ⟨_, (s2.trans s3).of_eq rfl rfl, p3, n3, f2.trans f3⟩
+
+theorem pF_run_cold {j n : Nat} {nd : Node} (hpc : s.pc = pcO 246) (hj : j < 16) (hn : n ≤ 16) (h : NodeRegs s .x10 .x11 .x12 nd)
+    (h27 : s.getReg .x27 = BitVec.ofNat 64 j) (h22 : s.getReg .x22 = BitVec.ofNat 64 n) :
+    ∃ t, ColdSteps s 9 9 t ∧ t.pc = (if j + 1 < n then pcO 225 else pcO 255) ∧ t.getReg .x27 = BitVec.ofNat 64 (j + 1) ∧
+      Nd t (0x5c200 + 32 * j) nd ∧ Fr (.x27 :: callerClob) [(0x5c200 + 32 * j, 0x5c200 + 32 * j + 24)] s t := by
+  have hm := store3 (s := s) (t := pF.res.toState s) (a := 0x5c200 + 32 * j) (nd := nd) (fun _ => rfl) (by omega)
+    (by ev [h27, shl_nat, bv_ofNat_add]; congr 1; omega) (by ev [h27, shl_nat, bv_ofNat_add]; congr 1; omega)
+    (by ev [h27, shl_nat, bv_ofNat_add]; congr 1; omega) h.1 h.2.1 h.2.2
+  refine ⟨pF.res.toState s, blkC pF (by decide) hpc ?_, ?_, ?_, hm.1, SymState.regsPreserved rfl s _, hm.2⟩
+  · evS [pF.res, h27, shl_nat, bv_ofNat_add]
+    refine ⟨?_, ?_, ?_⟩ <;> exact sav8Lo (by omega) (by omega)
+  · ev [pF.res, h27, h22, bv_ofNat_add, ult_nat (show j + 1 < 2 ^ 64 by omega) (show n < 2 ^ 64 by omega), decide_eq_true_eq]
+  · ev [pF.res, h27, bv_ofNat_add]
+
+theorem nodes_run_hyb {o : Own} (ok : o.Ok) {d : Nat} {ends : List Node} (hpc : s.pc = pcO 225) (c : Ctx o s) (hd : d < roundL o.r)
+    (h22 : s.getReg .x22 = BitVec.ofNat 64 (2 ^ d)) (h24 : s.getReg .x24 = BitVec.ofNat 64 d) (h27 : s.getReg .x27 = BitVec.ofNat 64 0)
+    (hends : Arr s 0x5c400 (2 ^ (d + 1)) fun j => ends.getD j 0) :
+    TRun s (seqM (fun p => ftsNodeM o.pos o.r o.ow d p 0 (ends.getD (2 * p) 0) (ends.getD (2 * p + 1) 0)) (2 ^ d) 0) (2 ^ d * 947) (2 ^ d * 1) fun t as =>
+      as.length = 2 ^ d ∧ t.pc = pcO 255 ∧ Fr (.x27 :: callerClob) [hbR, (0x5c200, 0x5c400)] s t ∧ Arr t 0x5c200 (2 ^ d) fun j => as.getD j 0 := by
+  have node (p : Nat) (a b : Node) : ftsNodeM o.pos o.r o.ow d p 0 a b =
+      (do let ans ← hQuery (wireBgsNode o.pos o.r o.ow d p a b); pure (chainNodeOf ans)) := by
+    unfold ftsNodeM
+    split
+    · rename_i h; rw [h.1, h.2]; rfl
+    · rfl
+  simp only [node]
+  have hL := (shape o.r ok.r).1
+  have hs8 : 2 ^ d ≤ 2 ^ 3 := Nat.pow_le_pow_right (by decide) (by omega)
+  have h1 : 1 ≤ 2 ^ d := Nat.one_le_two_pow
+  have h2d : 2 ^ (d + 1) = 2 * 2 ^ d := by rw [pow_succ]; omega
+  refine (TRun.seq (fun i as u => u.pc = (if i < 2 ^ d then pcO 225 else pcO 255) ∧ u.getReg .x27 = BitVec.ofNat 64 i ∧
+    Fr (.x27 :: callerClob) [hbR, (0x5c200, 0x5c400)] s u ∧ Arr u 0x5c200 i fun j => as.getD j 0) ?_ ?_).mono le_rfl le_rfl ?_
+  · rintro i as u hi hl ⟨hupc, hu27, hf, harr⟩
+    rw [if_pos hi] at hupc
+    have hE : Arr u 0x5c400 (2 ^ (d + 1)) fun j => ends.getD j 0 := hends.frame hf.2 (by omega) (by simp)
+    have c0 : Ctx o u := c.frame ok hf (by decide) (by simp [Sub, cWr])
+    obtain ⟨t1, s1, p1, ra1, a1, b1, c1, d1, f1⟩ := pA_run_cold ok hupc c0 hd (by omega) ((hf.1 _ (by decide)).trans h24) hu27 (hE (2 * i) (by omega)) (hE (2 * i + 1) (by omega))
+    refine (TRun.steps (c := 399) s1 (by decide) (by decide)
+      (TRun.bind (mergeCall_hyb p1 (R := pcO 244) (by rw [ra1]; decide) _ _ _ _ _ _ _ a1 b1 c1 d1) (K' := 297 + 189) (B' := 0)
+        fun t2 x h2 => ?_)).mono (by omega) le_rfl fun _ _ h => h
+    obtain ⟨p2, o2, f2⟩ := h2
+    have hid : ∀ r ∈ callerClob, r ∈ callerClob := fun _ h => h
+    have f12 : Fr callerClob [hbR] u t2 := (f1.weaken hid (by simp [Sub])).trans f2
+    obtain ⟨t3, s3, p3, n3, f3⟩ := pRed_run_cold p2 o2
+    have f13 : Fr callerClob [hbR] u t3 := f12.trans (f3.weaken hid (by simp [Sub]))
+    obtain ⟨t5, s5, p5, q5, n5, f5⟩ := pF_run_cold p3 (n := 2 ^ d) (by omega) (by omega) n3 ((f13.1 _ (by decide)).trans hu27)
+      (by rw [f13.1 _ (by decide), hf.1 _ (by decide)]; exact h22)
+    have f15 : Fr (.x27 :: callerClob) [hbR, (0x5c200 + 32 * i, 0x5c200 + 32 * i + 24)] u t5 :=
+      (f13.weaken (by decide) (by simp [Sub])).trans (f5.weaken (fun _ h => h) (by simp [Sub]))
+    refine (TRun.steps (c := 297) s3 (by decide) (by decide)
+      (TRun.steps (c := 189) s5 (by decide) (by decide)
+        (TRun.ret ⟨p5, q5, hf.trans (f15.weaken (fun _ h => h) ?_), ?_⟩))).mono (by omega) le_rfl fun _ _ h => h
+    · simp [Sub]; omega
+    · exact harr.push (f := id) hl (by omega) n5 f15.2 (by simp)
+  · exact ⟨by rw [if_pos (by omega)]; exact hpc, h27, Fr.refl _ _ _, fun j hj => absurd hj (by omega)⟩
+  · rintro t as ⟨hl, h1, _, h3, h4⟩
+    exact ⟨hl, by simpa using h1, h3, h4⟩
+
+theorem gl_dispatch_cold {r bc x : Nat} (hpc : s.pc = pcO 115) (hr : r < 14)
+    (h8 : s.getReg .x8 = BitVec.ofNat 64 r) (h23 : s.getReg .x23 = BitVec.ofNat 64 bc)
+    (h24 : s.getReg .x24 = BitVec.ofNat 64 x) :
+    ∃ t, ColdSteps s 3 3 t ∧ t.pc = (if r = 0 then pcO 116 else pcO 39) ∧
+      t.getReg .x5 = BitVec.ofNat 64 (bc + x) ∧ Fr callerClob [] s t := by
+  have st := blkC glJump (by decide) hpc trivial
+  have st' := blkC glTest (by decide) (s := glJump.res.toState s) rfl trivial
+  refine ⟨_, st.trans st', ?_, ?_, (frR (r := glJump.res) rfl rfl _).trans (frR rfl rfl _)⟩
+  · ev [glTest.res, glJump.res, h8]
+    clear * - hr; revert r; decide +kernel
+  · ev [glTest.res, glJump.res, h23, h24, bv_ofNat_add]
+
+theorem glA_run_cold {r w bc x src : Nat} {a b : Node} (hpc : s.pc = pcO 116) (hr : r < 16) (hx : x < 16) (h8 : s.getReg .x8 = BitVec.ofNat 64 r)
+    (h18 : s.getReg .x18 = BitVec.ofNat 64 src) (h20 : s.getReg .x20 = BitVec.ofNat 64 w) (h5 : s.getReg .x5 = BitVec.ofNat 64 (bc + x))
+    (h24 : s.getReg .x24 = BitVec.ofNat 64 x) (hs8 : src % 8 = 0) (hs : src + 64 * (bc + x) + 64 ≤ 0xfd0000)
+    (ha : Nd s (src + 64 * (bc + x)) a) (hb : Nd s (src + 64 * (bc + x) + 32) b) :
+    ∃ t, ColdSteps s 15 15 t ∧ t.pc = SG_PC_hash_merge_m ∧ t.getReg .x1 = pcO 131 ∧ t.getReg .x10 = packHdr0 0 KIND_BGS_LEAF r x 0 0 0 ∧
+      t.getReg .x11 = BitVec.ofNat 64 w ∧ NodeRegs t .x12 .x13 .x14 a ∧ NodeRegs t .x15 .x16 .x17 b ∧ Fr callerClob [] s t := by
+  refine ⟨glA.res.toState s, blkC glA (by decide) hpc ?_, rfl, rfl, ?_, ?_, ⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩, frR rfl rfl _⟩
+  · evS [glA.res, h18, h5, shl_nat, bv_ofNat_add]
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> exact sav8Lo (by omega) (by omega)
+  · ev [glA.res, h8, h24]; exact hdr0 (k := 4) (j := x) (by decide) hr (by omega)
+  · ev [glA.res, h20]
+  · ev [glA.res, h18, h5, shl_nat, bv_ofNat_add]; exact ha.w0 (by omega)
+  · ev [glA.res, h18, h5, shl_nat, bv_ofNat_add]; exact ha.w1 (by omega)
+  · ev [glA.res, h18, h5, shl_nat, bv_ofNat_add]; exact ha.w2 (by omega)
+  · ev [glA.res, h18, h5, shl_nat, bv_ofNat_add]; exact hb.w0 (by omega)
+  · ev [glA.res, h18, h5, shl_nat, bv_ofNat_add]; exact hb.w1 (by omega)
+  · ev [glA.res, h18, h5, shl_nat, bv_ofNat_add]; exact hb.w2 (by omega)
+
+theorem glC_run_cold {x n : Nat} {nd : Node} (hpc : s.pc = pcO 133) (hx : x < 16) (hn : n ≤ 16) (h : NodeRegs s .x10 .x11 .x12 nd)
+    (h24 : s.getReg .x24 = BitVec.ofNat 64 x) (h25 : s.getReg .x25 = BitVec.ofNat 64 n) :
+    ∃ t, ColdSteps s 9 9 t ∧ t.pc = (if x + 1 < n then pcO 115 else pcO 142) ∧ t.getReg .x24 = BitVec.ofNat 64 (x + 1) ∧
+      Nd t (0x5c200 + 32 * x) nd ∧ Fr (.x24 :: callerClob) [(0x5c200 + 32 * x, 0x5c200 + 32 * x + 24)] s t := by
+  have hm := store3 (s := s) (t := glC.res.toState s) (a := 0x5c200 + 32 * x) (nd := nd) (fun _ => rfl) (by omega)
+    (by ev [h24, shl_nat, bv_ofNat_add]; congr 1; omega) (by ev [h24, shl_nat, bv_ofNat_add]; congr 1; omega)
+    (by ev [h24, shl_nat, bv_ofNat_add]; congr 1; omega) h.1 h.2.1 h.2.2
+  refine ⟨glC.res.toState s, blkC glC (by decide) hpc ?_, ?_, ?_, hm.1, SymState.regsPreserved rfl s _, hm.2⟩
+  · evS [glC.res, h24, shl_nat, bv_ofNat_add]
+    refine ⟨?_, ?_, ?_⟩ <;> exact sav8Lo (by omega) (by omega)
+  · ev [glC.res, h24, h25, bv_ofNat_add, ult_nat (show x + 1 < 2 ^ 64 by omega) (show n < 2 ^ 64 by omega), decide_eq_true_eq]
+  · ev [glC.res, h24, bv_ofNat_add]
+
+theorem gl_loop_hyb {r ow L pos src bc : Nat} {tops : List (Node × Node)} (hpc : s.pc = pcO 115) (hr : r = 0) (hL : L ≤ 4)
+    (h8 : s.getReg .x8 = BitVec.ofNat 64 r) (h18 : s.getReg .x18 = BitVec.ofNat 64 src) (h20 : s.getReg .x20 = BitVec.ofNat 64 (bgsWord1 pos 0 ow))
+    (h23 : s.getReg .x23 = BitVec.ofNat 64 bc) (h24 : s.getReg .x24 = BitVec.ofNat 64 0) (h25 : s.getReg .x25 = BitVec.ofNat 64 (2 ^ L))
+    (hs8 : src % 8 = 0) (hs : src + 64 * (bc + 16) ≤ 0xfd0000) (hlo : 0x5c400 ≤ src) (hch : ∀ x < 2 ^ L, child r ow x = bc + x)
+    (ht : ∀ x < 2 ^ L, Nd s (src + 64 * (bc + x)) (tops.getD (bc + x) 0).1 ∧ Nd s (src + 64 * (bc + x) + 32) (tops.getD (bc + x) 0).2) :
+    TRun s (seqM (fun x => do
+        let t := tops.getD (child r ow x) 0
+        let ans ← hQuery (wireBgsMerge pos r ow x t.1 t.2)
+        pure (chainNodeOf ans, (0 : Node))) (2 ^ L) 0) (2 ^ L * 944) (2 ^ L * 1)
+      fun t as => as.length = 2 ^ L ∧ t.pc = pcO 142 ∧ Fr (.x24 :: callerClob) [hbR, curR] s t ∧ Arr t 0x5c200 (2 ^ L) fun j => (as.getD j 0).1 := by
+  have hL16 : 2 ^ L ≤ 16 := Nat.pow_le_pow_right (by decide) hL
+  have h1L : 1 ≤ 2 ^ L := Nat.one_le_two_pow
+  refine (TRun.seq (fun i as u => u.pc = (if i < 2 ^ L then pcO 115 else pcO 142) ∧ u.getReg .x24 = BitVec.ofNat 64 i ∧
+    Fr (.x24 :: callerClob) [hbR, curR] s u ∧ Arr u 0x5c200 i fun j => (as.getD j 0).1) ?_ ?_).mono le_rfl le_rfl ?_
+  · rintro i as u hi hl ⟨hupc, hu24, hf, harr⟩
+    rw [if_pos hi] at hupc
+    have hm : MemEqOutside [hbR, curR] s u := hf.2
+    have hfr : ∀ a, 0x5c400 ≤ a → ∀ r ∈ [hbR, curR], a + 24 ≤ r.1 ∨ r.2 ≤ a := by
+      intro a ha r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> right <;> simp only <;> omega
+    obtain ⟨v, sv, pv, v5, fw⟩ := gl_dispatch_cold hupc (by omega) ((hf.1 _ (by decide)).trans h8) ((hf.1 _ (by decide)).trans h23) hu24
+    rw [if_pos hr] at pv
+    have hm' := hm.trans (fw.weaken (cl' := callerClob) (fun _ h => h) (by simp [Sub])).2
+    obtain ⟨t1, sa, p1, ra1, a1, b1, c1, d1, fa⟩ := glA_run_cold pv (by omega) (by omega)
+      ((fw.1 _ (by decide)).trans ((hf.1 _ (by decide)).trans h8)) ((fw.1 _ (by decide)).trans ((hf.1 _ (by decide)).trans h18))
+      ((fw.1 _ (by decide)).trans ((hf.1 _ (by decide)).trans h20)) v5 ((fw.1 _ (by decide)).trans hu24) hs8 (by omega)
+      ((ht i hi).1.frame hm' (by omega) (hfr _ (by omega))) ((ht i hi).2.frame hm' (by omega) (hfr _ (by omega)))
+    have s1 : ColdSteps u 18 18 t1 := sv.trans sa
+    have f1 := fw.trans fa
+    simp only [hch i hi]
+    refine (TRun.steps (c := 378) s1 (by decide) (by decide)
+      (TRun.bind (mergeCall_hyb p1 (R := pcO 131) (by rw [ra1]; decide) _ _ _ _ _ _ _ a1 b1 c1 d1) (K' := 42 + 255 + 189) (B' := 0)
+        fun t2 x h2 => ?_)).mono (by omega) le_rfl fun _ _ h => h
+    obtain ⟨p2, o2, f2⟩ := h2
+    have s3 := blkC glB (by decide) p2 trivial
+    have f3 : Fr callerClob [] t2 (glB.res.toState t2) := frR rfl rfl _
+    obtain ⟨t4, s4, p4, n4, f4⟩ := c1Call_cold (s := glB.res.toState t2) (R := pcO 133) (x := x) rfl (by ev [glB.res]; decide) rfl (fun i hi => (f3.2 _ (by simp)).trans (o2 i hi))
+    have f14 : Fr callerClob [hbR] u t4 := by
+      refine (((f1.weaken (fun _ h => h) ?_).trans f2).trans (f3.weaken (fun _ h => h) ?_)).trans (f4.weaken (fun _ h => h) ?_) <;> simp [Sub]
+    obtain ⟨t5, s5, p5, q5, n5, f5⟩ := glC_run_cold p4 (n := 2 ^ L) (by omega) hL16 n4 ((f14.1 _ (by decide)).trans hu24)
+      ((f14.1 _ (by decide)).trans ((hf.1 _ (by decide)).trans h25))
+    have f15 : Fr (.x24 :: callerClob) [hbR, (0x5c200 + 32 * i, 0x5c200 + 32 * i + 24)] u t5 :=
+      (f14.weaken (by decide) (by simp [Sub])).trans (f5.weaken (fun _ h => h) (by simp [Sub]))
+    refine (TRun.steps (c := 42) s3 (by decide) (by decide)
+      (TRun.steps (c := 255) s4 (by decide) (by decide)
+        (TRun.steps (c := 189) s5 (by decide) (by decide)
+          (TRun.ret ⟨p5, q5, hf.trans (f15.weaken (fun _ h => h) ?_), ?_⟩)))).mono (by decide) le_rfl fun _ _ h => h
+    · intro r hr; simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl
+      · exact ⟨hbR, by simp, le_rfl, le_rfl⟩
+      · exact ⟨curR, by simp, by simp, by simp only; omega⟩
+    · exact harr.push hl (by omega) n5 f15.2 fun r hr => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> simp
+  · exact ⟨by rw [if_pos (by omega)]; exact hpc, h24, Fr.refl _ _ _, fun j hj => absurd hj (by omega)⟩
+  · rintro t as ⟨hl, h1, _, h3, h4⟩
+    exact ⟨hl, by simpa using h1, h3, h4⟩
+
+theorem row_addr_cold {r ow a : Nat} (hr : 1 ≤ r) (hr' : r < 14) (how : ow < 512)
+    (hpc : s.pc = pcO 39) (h8 : s.getReg .x8 = BitVec.ofNat 64 r)
+    (h9 : s.getReg .x9 = BitVec.ofNat 64 ow) (h5 : s.getReg .x5 = BitVec.ofNat 64 a) :
+    ∃ t k, k ≤ (if r = 1 then 6 else 4) ∧ ColdSteps s k k t ∧ t.pc = pcO 49 ∧
+      t.getReg .x5 = BitVec.ofNat 64 (a + if r = 1 then 512 * (ow / 256) else 0) ∧
+      t.getReg .x6 = BitVec.ofNat 64 (if r = 1 then ow / 32 else ow / 64) ∧ Fr callerClob [] s t := by
+  have st := blkC glWhich (by decide) hpc trivial
+  have p : (glWhich.res.toState s).pc = if r = 1 then pcO 45 else pcO 41 := by
+    ev [glWhich.res, h8]
+    clear * - hr hr'; revert r; decide +kernel
+  by_cases h : r = 1
+  · rw [if_pos h] at p
+    have sw := blkC glFirst (by decide) p trivial
+    refine ⟨_, 6, by rw [if_pos h], st.trans sw, rfl, ?_, ?_, (frR (r := glWhich.res) rfl rfl _).trans (frR rfl rfl _)⟩
+    · ev [glFirst.res, glWhich.res, h5, h9, shr_nat 8 (show ow < 2^64 by omega), shl_nat, bv_ofNat_add, if_pos h]
+      congr 1; omega
+    · ev [glFirst.res, glWhich.res, h9, shr_nat 5 (show ow < 2^64 by omega), if_pos h]
+  · rw [if_neg h] at p
+    have sw := blkC glLate (by decide) p trivial
+    refine ⟨_, 4, by rw [if_neg h], st.trans sw, rfl, by rw [if_neg h, Nat.add_zero]; exact h5, ?_, (frR (r := glWhich.res) rfl rfl _).trans (frR rfl rfl _)⟩
+    ev [glLate.res, glWhich.res, h9, shr_nat 6 (show ow < 2^64 by omega), if_neg h]
+
+theorem lookup_run_cold {r ow bc x : Nat} {n : Node} (hr : r < 14) (hm : 1 ≤ r) (how : ow < 512)
+    (ht : smGroup r ow x < 1024) (hx : child r ow x = bc + x) (hpc : s.pc = pcO 115) (h8 : s.getReg .x8 = BitVec.ofNat 64 r)
+    (h9 : s.getReg .x9 = BitVec.ofNat 64 ow) (h23 : s.getReg .x23 = BitVec.ofNat 64 bc)
+    (h24 : s.getReg .x24 = BitVec.ofNat 64 x) (mem : Nd s (0xb0000 + 256 * smGroup r ow x + 32 * smLaneAt r ow) n) :
+    ∃ t k, k ≤ (if r = 1 then 20 else 18) ∧ ColdSteps s k k t ∧ t.pc = pcO 133 ∧ NodeRegs t .x10 .x11 .x12 n ∧ Fr callerClob [] s t := by
+  obtain ⟨u, su, pu, u5, fu⟩ := gl_dispatch_cold hpc hr h8 h23 h24
+  rw [if_neg (by omega)] at pu
+  obtain ⟨v, k, hk, sv, pv, v5, v6, fv⟩ := row_addr_cold hm hr how pu ((fu.1 _ (by decide)).trans h8) ((fu.1 _ (by decide)).trans h9) u5
+  rw [← hx] at v5
+  change v.getReg .x5 = BitVec.ofNat 64 (smGroup r ow x) at v5
+  have hl : smLaneAt r ow < 8 := by unfold smLaneAt smLane; split <;> omega
+  have lane : v.getReg .x6 &&& 7#64 = BitVec.ofNat 64 (smLaneAt r ow) := by
+    rw [v6]
+    have hh := VfCommonHelpers.bv_and_mask_eq (BitVec.ofNat 64 (if r = 1 then ow / 32 else ow / 64)) 3 (by decide)
+    rw [bv_ofNat_toNat_of_lt (by split <;> omega)] at hh
+    refine hh.trans ?_
+    unfold smLaneAt smLane; split <;> congr 1; omega
+  have sw := blkC glAddr (by decide) pv trivial
+  have fw : Fr callerClob [] s (glAddr.res.toState v) := (fu.trans fv).trans (frR rfl rfl _)
+  have a := mem.frame fw.2 (by omega) (by simp)
+  have w5 : (glAddr.res.toState v).getReg .x5 = BitVec.ofNat 64 (smGroup r ow x * 256) := by ev [glAddr.res, v5, shl_nat]
+  have w6 : (glAddr.res.toState v).getReg .x6 = BitVec.ofNat 64 (smLaneAt r ow) := lane
+  have st := symRun_cold_sound glRead (CodeAt.sub codeAt_SG_sm 235 8 (by decide)) (glAddr.res.toState v) rfl (by
+    evS [glRead.res, w5, w6, shl_nat, bv_ofNat_add]
+    refine ⟨?_, ?_, ?_⟩ <;> exact sav8Lo (by omega) (by omega))
+  refine ⟨_, 3 + k + 3 + 8, by split_ifs at hk ⊢ <;> omega, ((su.trans sv).trans sw).trans st, rfl, ⟨?_, ?_, ?_⟩, fw.trans (frR rfl rfl _)⟩
+  all_goals ev [glRead.res, w5, w6, shl_nat, bv_ofNat_add]
+  exact a.w0 (by omega)
+  exact a.w1 (by omega)
+  exact a.w2 (by omega)
+
+theorem lookup_loop_hyb {r ow bc U : Nat} {mg : List (List Node)} (hr : r < 14) (hm : 1 ≤ r) (how : ow < 512)
+    (hlen : mg.length = smGroups U r) (hown : ow < nOwners U r) (hu : U = 16 ∨ U = 32 ∨ U = 64)
+    (hch : ∀ x < 2 ^ roundL r, child r ow x = bc + x) (row : RowAt s r mg)
+    (hpc : s.pc = pcO 115) (h8 : s.getReg .x8 = BitVec.ofNat 64 r) (h9 : s.getReg .x9 = BitVec.ofNat 64 ow)
+    (h23 : s.getReg .x23 = BitVec.ofNat 64 bc) (h24 : s.getReg .x24 = 0#64)
+    (h25 : s.getReg .x25 = BitVec.ofNat 64 (2 ^ roundL r)) :
+    TRun s (pure ((List.range (2 ^ roundL r)).map fun x => ((mg.getD (smGroup r ow x) []).getD (smLaneAt r ow) 0, (0 : Node))))
+      (2 ^ roundL r * (if r = 1 then 609 else 567)) 0 fun t as => as.length = 2 ^ roundL r ∧ t.pc = pcO 142 ∧
+        Fr (.x24 :: callerClob) [hbR, curR] s t ∧ Arr t 0x5c200 (2 ^ roundL r) fun j => (as.getD j 0).1 := by
+  let N := 2 ^ roundL r
+  let f := fun x => (mg.getD (smGroup r ow x) []).getD (smLaneAt r ow) 0
+  have hn : N = 8 ∨ N = 16 := by unfold N roundL; split_ifs <;> decide
+  have loop : ∀ i ≤ N, ∃ t k, k ≤ i * (if r = 1 then 29 else 27) ∧ ColdSteps s k k t ∧ t.pc = (if i < N then pcO 115 else pcO 142) ∧
+      t.getReg .x24 = BitVec.ofNat 64 i ∧ Fr (.x24 :: callerClob) [hbR, curR] s t ∧ Arr t 0x5c200 i f := by
+    intro i
+    induction i with
+    | zero => intro _; exact ⟨s, 0, Nat.zero_le _, PSteps.refl s, by rw [if_pos (by omega)]; exact hpc, h24, Fr.refl _ _ _, fun j hj => by omega⟩
+    | succ i ih =>
+      intro hi
+      obtain ⟨u, k, hk, su, pu, u24, fu, au⟩ := ih (by omega)
+      rw [if_pos (by omega)] at pu
+      have hi' : i < N := hi
+      have ht : smGroup r ow i < mg.length ∧ mg.length ≤ 1024 := by
+        rw [hlen]
+        by_cases he : r = 1
+        · subst r
+          have h := round1_lookup hu hown (lf := i) hi'
+          exact ⟨h.1, h.2.1⟩
+        · simp only [smGroup, smGroups, if_neg he, if_pos (show 2 ≤ r ∧ r < 14 by omega), Nat.add_zero]
+          exact ⟨Nat.mod_lt _ (by decide), by decide⟩
+      have hlane : smLaneAt r ow < 8 := by unfold smLaneAt smLane; split <;> omega
+      have a := nd_iff.mp (row hm hr _ ht.1 _ hlane)
+      have mem : Nd u (0xb0000 + 256 * smGroup r ow i + 32 * smLaneAt r ow) (f i) :=
+        a.frame fu.2 (by omega) (by simp [hbR, curR]; omega)
+      obtain ⟨v, l, hl, sv, pv, nv, fv⟩ := lookup_run_cold hr hm how (by omega) (hch i hi') pu ((fu.1 _ (by decide)).trans h8)
+        ((fu.1 _ (by decide)).trans h9) ((fu.1 _ (by decide)).trans h23) u24 mem
+      obtain ⟨w, sw, pw, w24, nw, fw⟩ := glC_run_cold (x := i) (n := N) pv (by omega) (by omega) nv
+        ((fv.1 _ (by decide)).trans u24) ((fv.1 _ (by decide)).trans ((fu.1 _ (by decide)).trans h25))
+      have fuw := (fv.weaken (by decide) (by simp [Sub])).trans fw
+      refine ⟨w, k + l + 9, by split_ifs at hk hl ⊢ <;> omega, (su.trans sv).trans sw, pw, w24, fu.trans (fuw.weaken (fun _ h => h) ?_), ?_⟩
+      · intro a ha; rw [List.mem_singleton] at ha; subst a
+        exact ⟨curR, by simp, by simp, by simp only; omega⟩
+      · intro j hj
+        rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ hj) with h | rfl
+        · exact (au j h).frame fuw.2 (by omega) (by simp; omega)
+        · exact nw
+  obtain ⟨u, k, hk, su, pu, _, fu, arr⟩ := loop N le_rfl
+  rw [if_neg (lt_irrefl _)] at pu
+  refine (TRun.steps (c := 21 * k) su le_rfl (by omega) (TRun.ret (P := fun t (as : List (Node × Node)) => as.length = N ∧ t.pc = pcO 142 ∧
+    Fr (.x24 :: callerClob) [hbR, curR] s t ∧ Arr t 0x5c200 N fun j => (as.getD j 0).1)
+    (a := (List.range N).map fun x => (f x, 0)) ⟨by simp, pu, fu, ?_⟩)).mono (by change 21 * k + 0 ≤ N * (if r = 1 then 609 else 567); split_ifs at hk ⊢ <;> omega) le_rfl fun _ _ h => h
+  intro j hj
+  dsimp only
+  rw [← List.getElem_eq_getD (h := by simp [hj]), List.getElem_map, List.getElem_range]
+  exact arr j hj
+
+end Hyb
 
 end ShrincsGolfCandidate.S2769.Machine.FtsOwn

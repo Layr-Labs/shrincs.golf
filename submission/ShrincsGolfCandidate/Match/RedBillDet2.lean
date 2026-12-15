@@ -1,7 +1,5 @@
 import ShrincsGolfCandidate.Match.PkRoot
 import ShrincsGolfCandidate.Match.RedBillLaw2
-import ShrincsGolfCandidate.Match.RedPkKBill
-import ShrincsGolfCandidate.S2795.RedHtMain
 
 /-! # `BillDet.lean`, part 2 (`RedBillDet2.lean`) -/
 
@@ -128,11 +126,5 @@ noncomputable def detExp (Q : Nat) (adv : Adversary Sizes69) : ProbComp (Plant �
   let raw ← $ᵗ CtrTab
   let st ← (simulateQ shared (detGame w pm raw Q adv)).run' ∅
   return (w, raw, st)
-
-/-- H1. `CovClose.bill_le` with the larger loss. It costs `1.6e-5` of the `2.8e-3` that the sheet leaves. -/
-theorem bill_wide (hW : KeyW.Security.WinBill94) {Env : Type} (σ : ProbComp Env) (fails : Env → Set (Fin 4 × Nat)) (P : Env → Prm ShrincsGolfCandidate.S2769.Security.Salt GoodDigest)
-    (A : Env → Adv ShrincsGolfCandidate.S2769.Security.Salt Message GoodDigest) (hF : FailLaw σ fails) (hP : ∀ e, IsKey (alive (fails e)) (P e)) {Q : Nat} (h1 : Q_KEYGEN ≤ Q) (h2 : Q ≤ 2 ^ 127) :
-    (1 + ofQ (1 / 2 ^ 80)) * expectedValue σ (fun e => keyCost (P e) (A e) Q) + ofQ LOSS ≤ (Q : ℝ≥0∞) / 2 ^ 127 :=
-  @ShrincsGolfCandidate.S2769.Security.bill_wide hW Env σ fails P A hF hP Q h1 h2
 
 end ShrincsGolfCandidate.S2769.Red

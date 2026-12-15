@@ -1,4 +1,6 @@
 import ShrincsGolfCandidate.Match.Machine.IfaceSign
+import ShrincsGolfCandidate.Match.Machine.SgCache
+import ShrincsGolfCandidate.Match.Machine.HybridSafe
 
 /-! # Owner loop inputs and outputs
 
@@ -16,6 +18,7 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
 open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+open ShrincsGolfCandidate.S2769.Machine.HybridSafe
 
 set_option maxRecDepth 8000
 
@@ -85,5 +88,39 @@ def OwnerSpec (F : Nat) (B : Nat → Nat) : Prop :=
         ∀ d < roundL r - (if r = 0 then 2 else 0),
           NodeAt t (BitVec.ofNat 64 (slotA (1 + edgeStart r + d))) (o.2.2.getD d 0)) ∧
       Cost c 11000 (B r))
+
+/-- Non-oracle cycle and step bound per owner call in the hybrid VM (`emuSignImage`),
+    parameterized by whether the owner is active (`act`). -/
+def ownCHyb (r : Nat) (act : Bool) : Nat :=
+  if act then
+    if r = 0 then 32024 else if r = 1 then 31242 else if r < 14 then 15935 else 12278
+  else
+    if r = 0 then 31854 else if r = 1 then 30902 else if r < 14 then 15680 else 12108
+
+theorem ownCHyb_bounds :
+    (∀ r < 15, ∀ act, ownCHyb r act + 18 * ownB r ≤ 36000) ∧
+    (∀ r < 15, ownCHyb r false ≤ ownCHyb r true) ∧
+    64 * ownCHyb 0 true + 512 * ownCHyb 1 true + 12 * 512 * ownCHyb 2 true + 512 * ownCHyb 14 true ≤ 132_000_000 := by
+  decide
+
+/-- Hybrid VM (`TopRun`) specification of `bgs_build_owner`: identical to `OwnerSpec`,
+    requiring `StackSignSafe s 144` (stack frame strictly above `VM_HI`) and bounding
+    non-oracle cycles by `C r act` and compressions by `B r`. -/
+def OwnerSpecHyb (F : Nat) (C : Nat → Bool → Nat) (B : Nat → Nat) : Prop :=
+  ∀ (s : MachineState) (_ : s.pc = SG_PC_bgs_build_owner) (seeds : List Node) (gd : GoodDigest) (r ow src dst : Nat)
+    (tops : List (Node × Node)) (mg : List (List Node)) (act : Bool) (_ : r < 15) (_ : ow < nOwners gd.pos.U r) (_ : RodataAt s) (_ : DigestInMem s gd)
+    (_ : r = 14 → SeedsAt s seeds) (_ : FDigs s r (gd.ch.digits r)) (_ : (src = 0xa0000 ∨ src = 0xa8000) ∧
+      (if r = 0 then dst = 0xc0000 else src = 0xa0000 ∧ dst = 0xa8000 ∨ src = 0xa8000 ∧ dst = 0xa0000))
+    (_ : r = 14 ∨ tops.length = nOwners gd.pos.U (r + 1) ∧ TopsAt s src tops) (_ : mg.length = smGroups gd.pos.U r) (_ : RowAt s r mg) (_ : StackSignSafe s 144) (_ : (s.getReg .x2).toNat ≤ RODATA_LO)
+    (_ : s.getReg .x10 = BitVec.ofNat 64 r) (_ : s.getReg .x11 = BitVec.ofNat 64 ow) (_ : s.getReg .x12 = BitVec.ofNat 64 src)
+    (_ : s.getReg .x13 = if act then BitVec.ofNat 64 (gd.ch.leaf r) else -1) (_ : s.getReg .x14 = BitVec.ofNat 64 (ownerBase dst r ow)),
+    TopRun s (ftsOwnerM seeds gd.pos.nat r tops mg (gd.ch.leaf r) (gd.ch.digits r) ow) F (fun t o c =>
+      Ret s t callerClob ([(0x1000, 0x1060), (0x4500, 0x4540), (0x5c200, 0x5c600), (ownerBase dst r ow, ownerBase dst r (ow + 1)), stk s 144] ++
+        if act then edgeRange r else []) ∧
+      o.1.length = ownerPairs r ∧ TopsAt t (ownerBase dst r ow) o.1 ∧
+      (act → (r = 14 → NodeAt t (BitVec.ofNat 64 (slotA 0)) o.2.1) ∧
+        ∀ d < roundL r - (if r = 0 then 2 else 0),
+          NodeAt t (BitVec.ofNat 64 (slotA (1 + edgeStart r + d))) (o.2.2.getD d 0)) ∧
+      Cost c (C r act) (B r))
 
 end ShrincsGolfCandidate.S2769.Machine

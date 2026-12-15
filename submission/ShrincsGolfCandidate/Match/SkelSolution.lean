@@ -3,7 +3,7 @@ import ShrincsGolfCandidate.Match.SearchP6
 import ShrincsGolfCandidate.Match.Machine.SignAll
 import ShrincsGolfCandidate.Match.J9Sec
 
-/-! The 2,755-byte certificate for the three installed images. -/
+/-! The 2,755-byte certificate for the three installed images (3,092 + 11,156 + 5,038 = 19,286 B). -/
 namespace ShrincsGolfCandidate.S2769.Draft
 
 open ShrincsGolf
@@ -14,8 +14,8 @@ variable (ideal_secure_j9 : ShrincsGolfCandidate.S2795.Transfer.IdealSecure
   (sizes := Red.Sizes69) Red.idealProgram)
 include ideal_secure_j9
 
-theorem certificate_of_open : ShrincsGolf.Certificate submission69 551000 :=
-  SearchP.certificateP ideal_secure_j9 admission69 programs_ok
+theorem certificate_of_open : ShrincsGolf.Certificate submission69Emu 551000 :=
+  SearchP.certificateP ideal_secure_j9 admission69Emu programs_ok_emu
     (verify_cycles_shared rfl) (by decide)
 
 end

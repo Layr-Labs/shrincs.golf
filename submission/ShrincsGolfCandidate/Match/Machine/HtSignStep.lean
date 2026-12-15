@@ -2,7 +2,6 @@ import ShrincsGolfCandidate.Match.Machine.HtSignTools
 import ShrincsGolfCandidate.Match.Machine.SgCache
 import ShrincsGolfCandidate.Match.Machine.IfaceSign
 import ShrincsGolfCandidate.Match.Machine.HtSignSearch
-set_option Elab.async false
 
 section E1HtSignOpen
 
@@ -30,6 +29,16 @@ def SparseOpenSpec : Prop :=
     SimRun signImage s (Sparse.openM lf (t3.cache.getD lf []) ds) 39009 (fun t r c =>
       Ret s t callerClob [(0x1000, 0x1060), (0x1600, 0x1780), (0x3600, 0x38d0), (slotA (1 + htChainOff 3), slotA 133), stk s 160] ∧
       (∀ c < htL 3, NodeAt t (BitVec.ofNat 64 (slotA (1 + htChainOff 3 + c))) (r.getD c 0)) ∧ Cost c 45509 154)
+
+/-- Hybrid VM version of `SparseOpenSpec` (`TopRun` + safe stack `≥ VM_HI`). -/
+def SparseOpenSpecHyb (F K : Nat) : Prop :=
+  ∀ (s : MachineState) (t3 : Scheme.Top) (lf : Nat) (ds : List Nat), s.pc = SG_PC_ht_open3 →
+    lf < htN 3 → SparseCacheAt s t3 → (∀ c, ds.getD c 0 < htW 3) → WDigs s ds (htL 3) →
+    StackSignSafe s 160 →
+    s.getReg .x10 = BitVec.ofNat 64 lf → s.getReg .x11 = BitVec.ofNat 64 (slotA (1 + htChainOff 3)) →
+    HybridSafe.TopRun s (Sparse.openM lf (t3.cache.getD lf []) ds) F (fun t r c =>
+      Ret s t callerClob [(0x1000, 0x1060), (0x1600, 0x1780), (0x3600, 0x38d0), (slotA (1 + htChainOff 3), slotA 133), stk s 160] ∧
+      (∀ c < htL 3, NodeAt t (BitVec.ofNat 64 (slotA (1 + htChainOff 3 + c))) (r.getD c 0)) ∧ Cost c K 154)
 
 end ShrincsGolfCandidate.S2769.Machine.HtS
 
@@ -338,6 +347,16 @@ def EntrySpec : Prop := ∀ (s : MachineState) (F d : Nat), Fr F → s.pc = SG_P
 def ExitSpec : Prop := ∀ (s0 s : MachineState) (F : Nat), Fr F → s.pc = hsP 243 → s0.getReg .x2 = BitVec.ofNat 64 (F + 224) → s.getReg .x2 = BitVec.ofNat 64 F → Sv s0 s F →
   RegsPreserved (.x2 :: allClob) s0 s →
   ∃ t, Steps signImage s 17 17 t ∧ t.pc = s0.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = s.getReg .x10 ∧ RegsPreserved callerClob s0 t ∧ ∀ a, t.getMem a = s.getMem a
+
+/-- Cold VM versions of `EntrySpec` and `ExitSpec` (`VM_HI ≤ F`). -/
+def EntrySpecCold : Prop := ∀ (s : MachineState) (F d : Nat), Fr F → VmSafe.VM_HI ≤ F → s.pc = SG_PC_ht_sign → s.getReg .x2 = BitVec.ofNat 64 (F + 224) → d ≤ 6 →
+  s.getMem (BitVec.ofNat 64 0x1118) = BitVec.ofNat 64 d →
+  ∃ t, HybridSafe.ColdSteps s 27 27 t ∧ t.pc = hsP 27 ∧ t.getReg .x2 = BitVec.ofNat 64 F ∧ Sv s t F ∧ PT t F d ∧
+    RegsPreserved [.x2, .x5, .x6, .x20] s t ∧ MemEqOutside [(F, F + 168)] s t
+
+def ExitSpecCold : Prop := ∀ (s0 s : MachineState) (F : Nat), Fr F → VmSafe.VM_HI ≤ F → s.pc = hsP 243 → s0.getReg .x2 = BitVec.ofNat 64 (F + 224) → s.getReg .x2 = BitVec.ofNat 64 F → Sv s0 s F →
+  RegsPreserved (.x2 :: allClob) s0 s →
+  ∃ t, HybridSafe.ColdSteps s 17 17 t ∧ t.pc = s0.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = s.getReg .x10 ∧ RegsPreserved callerClob s0 t ∧ ∀ a, t.getMem a = s.getMem a
 
 end ShrincsGolfCandidate.S2769.Machine.HtS
 

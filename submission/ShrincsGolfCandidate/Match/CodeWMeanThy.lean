@@ -1,3 +1,5 @@
+import Mathlib.Algebra.Ring.GeomSum
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Data.Fintype.Pi
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Algebra.BigOperators.Fin
@@ -9,7 +11,14 @@ import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Positivity
 import Mathlib.Data.Set.Basic
 import Mathlib.Data.Nat.Notation
-import Mathlib.Tactic
+import Mathlib.Data.Fin.VecNotation
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.GCongr
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.SplitIfs
+import Mathlib.Tactic.Tauto
 import Mathlib.RingTheory.MvPolynomial.Basic
 import Mathlib.Algebra.Polynomial.Eval.Degree
 import Mathlib.Algebra.Polynomial.BigOperators
@@ -1240,7 +1249,36 @@ def n0 (U t : ℕ) (c : Fin 4) : ℕ := ((range 64).filter fun u => clsN 0 (u % 
 /-- Weights of owner, group, low bits, others. -/
 def wts (U : ℕ) : Fin 4 → ℕ := if U = 16 then ![4, 0, 28, 32] else if U = 32 then ![2, 0, 30, 32] else ![1, 1, 30, 32]
 
-theorem n0_eq : ∀ U ∈ [16, 32, 64], ∀ t < 64, ∀ c, n0 U t c = wts U c := by decide +kernel
+private def n0List (U t : ℕ) (c : Fin 4) : ℕ :=
+  (List.range 64).countP fun u => decide (clsN 0 (u % U) (t % U) = c)
+
+private theorem n0_eq_list (U t : ℕ) (c : Fin 4) : n0 U t c = n0List U t c := by
+  unfold n0 n0List
+  have h1 : ∀ n : ℕ, ((Finset.range n).filter fun u => clsN 0 (u % U) (t % U) = c).card =
+      (List.range n).countP fun u => decide (clsN 0 (u % U) (t % U) = c) := by
+    intro n
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [Finset.range_add_one, Finset.filter_insert, List.range_succ, List.countP_append,
+        List.countP_singleton]
+      by_cases hp : clsN 0 (n % U) (t % U) = c
+      · rw [if_pos hp, Finset.card_insert_of_notMem (by simp), decide_eq_true hp, ih]; simp [Nat.add_comm]
+      · rw [if_neg hp, decide_eq_false hp, ih]; simp
+  exact h1 64
+
+private theorem n0List_16 : ∀ t < 64, ∀ c : Fin 4, n0List 16 t c = wts 16 c := by decide +kernel
+private theorem n0List_32 : ∀ t < 64, ∀ c : Fin 4, n0List 32 t c = wts 32 c := by decide +kernel
+private theorem n0List_64 : ∀ t < 64, ∀ c : Fin 4, n0List 64 t c = wts 64 c := by decide +kernel
+
+theorem n0_eq : ∀ U ∈ [16, 32, 64], ∀ t < 64, ∀ c, n0 U t c = wts U c := by
+  intro U hU t ht c
+  rw [n0_eq_list]
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hU
+  rcases hU with rfl | rfl | rfl
+  · exact n0List_16 t ht c
+  · exact n0List_32 t ht c
+  · exact n0List_64 t ht c
 
 /-- Sum over the split of `s` into owner and group. -/
 def spl (w : Fin 4 → ℕ) (f : Fn3) (s h : ℕ) : ℚ := ∑ a ∈ range (s + 1), (s.choose a * w 0 ^ a * w 1 ^ (s - a) : ℕ) * f a (s - a) h

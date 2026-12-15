@@ -4,6 +4,7 @@ import ShrincsGolfCandidate.Match.BudCode
 import ShrincsGolfCandidate.Match.Machine.ImgSign
 import ShrincsGolfCandidate.Match.Machine.WotsDp
 import ShrincsGolfCandidate.Match.Machine.FoldImg
+import ShrincsGolfCandidate.Match.Machine.HybridSafe
 
 section E1HtSignNum
 
@@ -146,6 +147,13 @@ abbrev hsC (i n : Nat) : List (BitVec 32) := (CODE_ht_sign.drop i).take n
 theorem hs_steps (i n : Nat) {r : Result} (h : symRun {} (hsC i n) (hsP i) 60 = some r) (hin : i + n ≤ CODE_ht_sign.length) (s : MachineState)
     (hpc : s.pc = hsP i) (ho : r.obligs s) : Steps signImage s r.steps r.cycles (r.toState s) :=
   symRun_sound h (CodeAt.sub codeAt_SG_ht_sign i n hin) s hpc ho
+
+theorem hs_steps_cold (i n : Nat) {r : Result} (h : symRun {} (hsC i n) (hsP i) 60 = some r) (hin : i + n ≤ CODE_ht_sign.length) (s : MachineState)
+    (hpc : s.pc = hsP i) (ho : r.obligsSafe s)
+    (hcs : VmSafe.symRunConstSafe {} (hsC i n) (hsP i) 60 SymState.init = true := by decide)
+    (hcold : HybridSafe.coldRangeBool (hsP i) (hsC i n).length = true := by decide) :
+    HybridSafe.ColdSteps s r.steps r.cycles (r.toState s) :=
+  HybridSafe.symRun_cold_sound h (CodeAt.sub codeAt_SG_ht_sign i n hin) s hpc ho hcs hcold
 
 end ShrincsGolfCandidate.S2769.Machine.HtS
 

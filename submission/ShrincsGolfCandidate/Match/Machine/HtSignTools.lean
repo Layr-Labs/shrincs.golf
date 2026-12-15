@@ -32,6 +32,13 @@ theorem ho_steps (i n : Nat) {r : Result} (h : symRun {} (hoC i n) (hoP i) 60 = 
     (hpc : s.pc = hoP i) (ho : r.obligs s) : Steps signImage s r.steps r.cycles (r.toState s) :=
   symRun_sound h (CodeAt.sub codeAt_SG_ht_open3 i n hin) s hpc ho
 
+theorem ho_steps_cold (i n : Nat) {r : Result} (h : symRun {} (hoC i n) (hoP i) 60 = some r) (hin : i + n ≤ CODE_ht_open3.length) (s : MachineState)
+    (hpc : s.pc = hoP i) (ho : r.obligsSafe s)
+    (hcs : VmSafe.symRunConstSafe {} (hoC i n) (hoP i) 60 SymState.init = true := by decide)
+    (hcold : HybridSafe.coldRangeBool (hoP i) (hoC i n).length = true := by decide) :
+    HybridSafe.ColdSteps s r.steps r.cycles (r.toState s) :=
+  HybridSafe.symRun_cold_sound h (CodeAt.sub codeAt_SG_ht_open3 i n hin) s hpc ho hcs hcold
+
 /-! ### Frames -/
 
 theorem ofN {a k : Nat} (h : a + k < 2 ^ 64) : (BitVec.ofNat 64 a + BitVec.ofNat 64 k).toNat = a + k := by

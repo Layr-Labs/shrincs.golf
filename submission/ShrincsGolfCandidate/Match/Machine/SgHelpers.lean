@@ -1,6 +1,5 @@
-import ShrincsGolfCandidate.Match.Machine.SmMask
+import ShrincsGolfCandidate.Match.Machine.SmAll
 import ShrincsGolfCandidate.Match.Machine.ImgSign
-import ShrincsGolfCandidate.Match.Machine.SmSyn
 
 namespace ShrincsGolfCandidate.S2769.Machine.SgRow
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec

@@ -1,3 +1,4 @@
+import Mathlib.Tactic.FieldSimp
 import ShrincsGolfCandidate.S2795.PairR1Core
 /-! Tools for round 0: draws `p : I → A` (first owner and leaf together), split by the signatures that fall into given cells. -/
 namespace P512S

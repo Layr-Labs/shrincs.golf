@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.Machine.SignTopAtt
 import ShrincsGolfCandidate.Match.Machine.SignTopInv
+import ShrincsGolfCandidate.Match.Machine.SgColdLib
 import ShrincsGolfCandidate.Match.BudGen
 
 /-! # Lane S0: one attempt and the whole loop, in lockstep with `signLoopS` -/
@@ -257,5 +258,175 @@ theorem loop_run {seed : BitVec 128} {msg : Message} {t3 : Scheme.Top} {r0 : MRV
         · rintro v o c' ⟨h1,h2⟩ _
           refine ⟨?_,h2⟩
           simp only [ExecCost.add,LOOP_CYC,ATT_C] at h1 hc2 ⊢; omega
+
+/-! ### Hybrid Cold + `TopRun` Attempt Wrapper -/
+
+section HybridAttempt
+
+open ShrincsGolfCandidate.S2769.Machine.VmSafe
+open ShrincsGolfCandidate.S2769.Machine.SgVm
+open ShrincsGolfCandidate.S2769.Machine.HybridSafe
+open ShrincsGolfCandidate.S2769.Machine.SgColdLib
+
+theorem enter_cold (img : MainCode) (s : MachineState) (p : s.pc = mP 156) :
+    ∃ t, ColdSteps s 3 3 t ∧ t.pc = SG_PC_ht_sign ∧ t.getReg .x1 = mP 159 ∧
+      RegsPreserved [.x1] s t ∧ ∀ a, t.getMem a = s.getMem a :=
+  ⟨_, symRun_cold_sound enterBlock (CodeAt.sub img.call 0 3 (by decide)) s p
+    (by simp [Result.obligsSafe, enterBlock.res, Oblig.allSafe]),
+    rfl, rfl, SymState.regsPreserved rfl s _, fun _ => rfl⟩
+
+theorem win_cold (img : MainCode) {s : MachineState} {sig : Sig} (p : s.pc = mP 159)
+    (x : s.getReg .x10 = 1#64) (b : readBuffer s 80 S_BYTES = sig) :
+    ∃ t, ColdSteps s 1 1 t ∧ Won t sig := by
+  refine ⟨_, symRun_cold_sound checkBlock (CodeAt.sub img.call 3 1 (by decide)) s p
+    (by simp [Result.obligsSafe, checkBlock.res, Oblig.allSafe]), ?_, b⟩
+  simp only [Result.toState_pc, checkBlock.res, E.eval, x]; rfl
+
+theorem lose_cold (img : MainCode) {s : MachineState} (p : s.pc = mP 159) (x : s.getReg .x10 = 0#64) :
+    ∃ t, ColdSteps s 2 2 t ∧ t.pc = mP 187 ∧
+      (∀ r, t.getReg r = s.getReg r) ∧ ∀ a, t.getMem a = s.getMem a := by
+  have a := symRun_cold_sound checkBlock (CodeAt.sub img.call 3 1 (by decide)) s p
+    (by simp [Result.obligsSafe, checkBlock.res, Oblig.allSafe])
+  have q : (checkBlock.res.toState s).pc = mP 160 := by
+    simp only [Result.toState_pc, checkBlock.res, E.eval, x]; rfl
+  exact ⟨_, a.trans (symRun_cold_sound retryBlock (CodeAt.sub img.call 4 1 (by decide)) _ q
+    (by simp [Result.obligsSafe, retryBlock.res, Oblig.allSafe])),
+    rfl, fun r => by cases r <;> rfl, fun _ => rfl⟩
+
+theorem restart_cold (img : MainCode) {s t : MachineState} {seed : BitVec 128} {msg : Message}
+    {t3 : Scheme.Top} {r0 : MRVal} {trial rej : Nat} {b3 : List Nat} {b2 : List (Nat × Nat)}
+    (h : Env s seed msg t3 r0 trial rej b3 b2) (ht : trial < M_FTS) (hj : rej ≤ 25)
+    {c : PrefixCache} (ch : PrefixAt t (rej+1) c) (pc : t.pc = mP 159) (x : t.getReg .x10 = 0#64)
+    (r : RegsPreserved callerClob s t) (m : ∀ a, Prot a.toNat → t.getMem a = s.getMem a) :
+    ∃ v k, k ≤ 19 ∧ ColdSteps t k k v ∧ PrefixAt v (rej+1) c ∧
+      Cont v seed msg t3 r0 trial rej c.bad3 c.bad2 := by
+  obtain ⟨u, st, pu, reg, mem⟩ := lose_cold img pc x
+  have f := h.fx.frame m
+  have e : Env u seed msg t3 r0 trial rej c.bad3 c.bad2 := by
+    refine ⟨f.frame fun a _ => mem a, ?_, ?_, ?_⟩
+    · exact (cacheFrame ch (t := u) (fun a _ => mem a)).b3
+    · exact (cacheFrame ch (t := u) (fun a _ => mem a)).b2
+    · obtain ⟨a, b, c, d, e, f, g, i, j⟩ := h.rg
+      constructor <;> rw [reg, r _ (by decide)] <;> assumption
+  obtain ⟨v, k, hk, step, keep, q⟩ := inc_run_cold u pu e ht hj
+  exact ⟨v, 2 + k, by omega, st.trans step, cacheFrame ch (fun a ha => (keep a ha).trans (mem a)), q⟩
+
+/-- Per-attempt signing contract lifted to `TopRun` (allowing direct-to-`VM_FETCH` hot routines). -/
+def SparseHtSignSpecTopAt (attOwn attPack attSteps : Nat) : Prop :=
+  ∀ (s : MachineState) (seed : BitVec 128) (t3 : Scheme.Top) (gd : GoodDigest)
+    (r : MRVal) (n : Nat) (cache : PrefixCache), s.pc = SG_PC_ht_sign →
+    RodataAt s → MsTabs s → DigestInMem s gd → SkSeedInMem s seed → TopTreeAt s t3 →
+    SparseCacheAt s t3 → (∀ l < 4, DpInMem s (dpA l) (htW l) (htV l)) →
+    StackSignSafe s 640 → (s.getReg .x2).toNat ≤ RO_MS →
+    s.getMem ADDR_R97 = r.extractLsb' 0 64 → s.getMem (ADDR_R97 + 8#64) = (r.extractLsb' 64 SALT_HI).setWidth 64 →
+    W2At s ADDR_CARRY (authTopStrip (topSib t3 gd.pos.lf3.val)).1 →
+    s.getReg .x20 = BitVec.ofNat 64 n → n ≤ REJ_CAP → Retry.PrefixAt s n cache → cache.banned gd.pos = false →
+    TopRun s (signAttemptS searchP (againU fullUP) seed t3 r gd cache)
+      attSteps (fun t out c =>
+      Ret s t callerClob [(80, 2856), (0x1000, 0x1060), (0x1070, 0x1090), (0x10a0, 0x10e0),
+        (0x1240, 0x1310), (0x1360, 0x1378), (0x1600, 0x1780), (0x1800, 0x1fd0),
+        (0x2000, 0x3540), (0x3600, 0x38d0), (0x4000, 0x41a0), (0x4500, 0x4540),
+        (ADDR_UB, ADDR_UB + 0xb8), (0x5c00, 0x6328), (0x5c200, 0x5c600),
+        (0x60000, 0x87400), (0xa0000, 0xf0000), (0x100000, 0x750000),
+        (0x800000, Retry.base (n + 1)), stk s 640] ∧
+      match out with
+      | .inl cache' => t.getReg .x10 = 0#64 ∧ Retry.PrefixAt t (n + 1) cache' ∧ Cost c attOwn attemptBlocks
+      | .inr sig => t.getReg .x10 = 1#64 ∧ readBuffer t 80 S_BYTES = sig ∧ Cost c (attOwn + attPack) attemptBlocks)
+
+def AttemptPostTop (attC attPack : Nat) (seed : BitVec 128) (msg : Message) (t3 : Scheme.Top) (r0 : MRVal)
+    (trial rej : Nat) (t : MachineState) (r : PrefixCache ⊕ Sig) (c : ExecCost) : Prop :=
+  match r with
+  | .inl cache => c.cycles ≤ attC ∧ PrefixAt t (rej+1) cache ∧
+      Cont t seed msg t3 r0 trial rej cache.bad3 cache.bad2
+  | .inr sig => c.cycles ≤ attC + attPack ∧ Won t sig
+
+set_option maxHeartbeats 1200000 in
+theorem att_run_top (img : MainCode) {attOwn attPack attSteps : Nat}
+    (HS : SparseHtSignSpecTopAt attOwn attPack attSteps) (s : MachineState) (hpc : s.pc = mP 131)
+    {seed : BitVec 128} {msg : Message} {t3 : Scheme.Top} {r0 : MRVal} {trial rej : Nat} {cache : PrefixCache}
+    (h : Env s seed msg t3 r0 trial rej cache.bad3 cache.bad2) (ch : PrefixAt s rej cache)
+    (ht : trial < M_FTS) (hj : rej ≤ 25) (ans : BitVec 256) (gd : GoodDigest) (cr : Nat)
+    (ho : HoutAt s ans) (hD : decodeHMsg ans = some (gd, cr))
+    (h12 : s.getReg .x12 = BitVec.ofNat 64 gd.pos.lf3.val)
+    (h13 : s.getReg .x13 = BitVec.ofNat 64 gd.pos.lf2.val) (free : cache.banned gd.pos = false) :
+    TopRun s (signAttemptS searchP (againU fullUP) seed t3 (rAtM r0 trial) gd cache)
+      (attSteps + 12000)
+      (AttemptPostTop (attOwn + attemptBlocks * ORACLE_QUERY_RISCV_CYCLES + 12000) attPack seed msg t3 r0 trial rej) := by
+  have limit : M_FTS = 66000000 := rfl
+  have hR : RODATA_LO = 0xfffa70 := rfl
+  have hM : RO_MS = 0xffe7f0 := rfl
+  have h0 : RO_R0 = 0xffe4f0 := rfl
+  have hB : MS_TAB_END = 0xdd3000 := rfl
+  have hA : MS_STATE = 0x110000 := rfl
+  have hU : ADDR_UB = 0x4900 := rfl
+  have hu := uLog_le gd.pos
+  have lt3 : gd.pos.lf3.val < 412 := gd.pos.lf3.isLt
+  obtain ⟨u1, k1, hk1, s1, p1, v1, v12, v13, v24, v25, w0, w1, wc, r1, m1⟩ :=
+    pre_run_cold s hpc h.rg (by omega) h.fx.top lt3 h12 h13
+  simp only [MemEqOutside, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at m1
+  obtain ⟨u2, k2, y2, hk2, hy2, s2, ⟨p2, r2, m2⟩, dg2⟩ := decodeHmsgFields_cold u1 p1 ans gd cr
+    (fun i hi => (m1 _ (by rw [show ADDR_HOUT = BitVec.ofNat 64 0x1040 from rfl, bv_ofNat_add, bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (ho i hi))
+    (h.fx.mt.keep fun n _ hn => m1 _ (by rw [bv_ofNat_toNat_of_lt hn]; omega)) hD v12 v13
+  simp only [MemEqOutside, CodeW.Dig.M.digestRange, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at m2
+  rw [v1] at p2
+  obtain ⟨u3, s3, p3, q3, r3, m3⟩ := enter_cold img u2 (p2.trans (by decide))
+  have R3 : RegsPreserved callerClob u1 u3 := (r2.mono (c₂ := callerClob) (by decide)).trans r3 (fun _ h => h) (by decide)
+  have e3 : Env u3 seed msg t3 r0 trial rej cache.bad3 cache.bad2 := h.frame (r1.trans R3 (fun _ h => h) (by decide)) fun a ha => by
+    unfold Prot at ha; rw [m3, m2 a (by omega), m1 a (by omega)]
+  have d3 : DigestInMem u3 gd := (dim_of (digMem_of dg2)).frame fun a _ => m3 a
+  have M3 : ∀ a : Word, 0x1060 ≤ a.toNat ∧ a.toNat < 0x10a0 → u3.getMem a = u1.getMem a := fun a ha => by rw [m3, m2 a (by omega)]
+  have sp3 : (u3.getReg .x2).toNat = 0xffe4f0 := by rw [e3.rg.x2]; rfl
+  have ch3 := cacheFrame ch (t := u3) (by intro a ha; rw [m3, m2 a (by omega), m1 a (by omega)])
+  have w3 : W2At u3 ADDR_CARRY (authTopStrip (topSib t3 gd.pos.lf3.val)).1 :=
+    ⟨(M3 _ (by decide)).trans wc.1, (M3 _ (by decide)).trans wc.2⟩
+  have hspSafe : StackSignSafe u3 640 := by
+    refine ⟨by unfold StackSign StackMS MEMORY_BYTES; rw [sp3]; decide, ?_⟩
+    rw [sp3]; unfold VM_HI; decide
+  have H := HS u3 seed t3 gd (rAtM r0 trial) rej cache p3 e3.fx.ro e3.fx.tb d3 e3.fx.sd
+    e3.fx.lv e3.fx.cache e3.fx.dp hspSafe (by omega)
+    ((M3 _ (by decide)).trans w0) ((M3 _ (by decide)).trans w1) w3 e3.rg.x20 hj ch3 free
+  have Hpost := H.then_steps_var (M := 19) (Q := fun v r c =>
+      match r with
+      | .inl cache' => c.cycles ≤ attOwn + attemptBlocks * ORACLE_QUERY_RISCV_CYCLES + 399 ∧
+          PrefixAt v (rej + 1) cache' ∧ Cont v seed msg t3 r0 trial rej cache'.bad3 cache'.bad2
+      | .inr sig => c.cycles ≤ attOwn + attPack + attemptBlocks * ORACLE_QUERY_RISCV_CYCLES + 21 ∧ Won v sig) ?_
+  · refine (TopRun.steps_then ((s1.trans s2).trans s3) Hpost).conseq (by omega) ?_
+    rintro v r c ⟨c0, c1, _, hc0c, _, _, hpost, _, rfl⟩ _
+    cases r with
+    | inl cache' =>
+      obtain ⟨hc1, hch, hcont⟩ := hpost
+      refine ⟨?_, hch, hcont⟩
+      simp only [ExecCost.add] at *; omega
+    | inr sig =>
+      obtain ⟨hc1, hwon⟩ := hpost
+      refine ⟨?_, hwon⟩
+      simp only [ExecCost.add] at *; omega
+  · rintro t r c ⟨⟨pt, rt, mt⟩, res⟩ _
+    rw [q3] at pt
+    cases r with
+    | inl ch' =>
+      obtain ⟨x, ct, hc⟩ := res
+      have mem : ∀ a, Prot a.toNat → t.getMem a = u3.getMem a := by
+        intro a ha
+        have := (record_room (i := rej) hj).2.2.2.2.2.2
+        apply mt
+        simp only [stk, sp3, hA, hU, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+        unfold Prot at ha; omega
+      obtain ⟨v, k, hk, st, c', q⟩ := restart_cold img e3 ht hj ct (pt.trans (by decide)) x rt mem
+      refine ⟨k, k, v, hk, st, fun hk' hc' _ hhc' => ⟨?_, c', q⟩⟩
+      obtain ⟨a, b⟩ := hc
+      have hmul := Nat.mul_le_mul_left ORACLE_QUERY_RISCV_CYCLES b
+      unfold ORACLE_QUERY_RISCV_CYCLES at *
+      simp only [ExecCost.add]; omega
+    | inr sig =>
+      obtain ⟨x, b, hc⟩ := res
+      obtain ⟨v, st, q⟩ := win_cold img (pt.trans (by decide)) x b
+      refine ⟨1, 1, v, by decide, st, fun hk' hc' _ hhc' => ⟨?_, q⟩⟩
+      obtain ⟨a, bb⟩ := hc
+      have hmul := Nat.mul_le_mul_left ORACLE_QUERY_RISCV_CYCLES bb
+      unfold ORACLE_QUERY_RISCV_CYCLES at *
+      simp only [ExecCost.add]; omega
+
+end HybridAttempt
 
 end ShrincsGolfCandidate.S2769.Machine.SgTop

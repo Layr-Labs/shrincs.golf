@@ -1,3 +1,4 @@
+import Mathlib.Algebra.Order.Ring.Pow
 import ShrincsGolfCandidate.Match.SearchChernoff
 import ShrincsGolfCandidate.Match.SearchProb
 

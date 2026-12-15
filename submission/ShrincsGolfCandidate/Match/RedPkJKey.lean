@@ -1,9 +1,8 @@
+import ShrincsGolfCandidate.S2795.RedProjGame
 import ShrincsGolfCandidate.Match.SaltCore
 import ShrincsGolfCandidate.Match.RedBillDet6
 import ShrincsGolfCandidate.Match.RedPkJRun
 import ShrincsGolfCandidate.Match.BudDig
-import ShrincsGolfCandidate.S2795.RedProjMain
-
 /-!
 # Projection: the digest game of a key (`PkJKey.lean`)
 
@@ -21,7 +20,7 @@ open ShrincsGolfCandidate.S2769.Security (cE covL IsKey keyCost halfCost FailLaw
 open ShrincsGolfCandidate.Bgs4.Ext2899
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97 (Prm)
 open ShrincsGolfCandidate.S2795.Eager
-open ShrincsGolfCandidate.S2795.Security.Proj (evalSPMF_bind_congr_support sampleFnD sampleFnD_absorb tab tab_absorb mem_support_tab swap2 HashAbsorbs absorbs_unique absorbs_tableDraw unifFiber mem_support_unifFiber unif_fiber_split_bind probEvent_unifFiber finMsg cnt cnt_eq cnt_congr prob_unifFiber sum_fst Tape coinOf tapeList coinLaw TS TS_absorb coinOf_update fixed_hash exists_union ind_mono)
+open ShrincsGolfCandidate.S2795.Security.Proj (evalSPMF_bind_congr_support sampleFnD sampleFnD_absorb tab tab_absorb mem_support_tab swap2 HashAbsorbs absorbs_unique absorbs_tableDraw unifFiber mem_support_unifFiber unif_fiber_split_bind probEvent_unifFiber finMsg cnt cnt_eq cnt_congr prob_unifFiber sum_fst Tape coinOf tapeList coinLaw TS TS_absorb coinOf_update fixed_hash)
 open ShrincsGolfCandidate.S2795.Wire (wireHMsg wireHMsg_inj)
 open ShrincsGolfCandidate.S2795.Red (finite_bitVec256)
 open ShrincsGolfCandidate.S2795.Transfer

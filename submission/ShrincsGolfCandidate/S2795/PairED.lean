@@ -1,3 +1,4 @@
+import Mathlib.Tactic.LinearCombination
 import ShrincsGolfCandidate.S2795.PairEC
 import ShrincsGolfCandidate.S2795.PairR0Def
 /-! # Laws from checked tables (`PairED.lean`) -/

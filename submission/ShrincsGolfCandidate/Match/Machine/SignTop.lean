@@ -23,7 +23,7 @@ set_option linter.unusedSimpArgs false
 
 open BootTrace
 
-theorem sgData_len : sgData.length = 693 := by decide +kernel
+theorem sgData_len : sgData.length = 689 := by decide +kernel
 private theorem sg_inputs : ∀ i < 21, bytesToWordLE ((sgData.drop (8*(1+i))).take 8) = pars.getD i 0 := by
   decide +kernel
 
@@ -78,7 +78,7 @@ theorem sign_init (sk : SecretKey) (msg : Message) : let s := initialState submi
     fun i hi => (m _).trans (RodInit.load_bytes s1 48 msg rfl (by decide) i (by omega)),
     fun i hi => (hi_eq _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (init_header i hi),
     init_stream.of_getMem_eq fun a h => hi_eq a (by omega),
-    fun a h h' => (hi_eq a h).trans (RodInit.data_zero 0xfffd40 693 _ _ sgData_len (by decide)
+    fun a h h' => (hi_eq a h).trans (RodInit.data_zero 0xfffd40 689 _ _ sgData_len (by decide)
       (by unfold RO_R0 at h'; omega))⟩
 
 def bootEntry : List (BitVec 32) := [

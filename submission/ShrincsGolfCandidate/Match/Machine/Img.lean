@@ -390,7 +390,7 @@ def mtPacked : List Byte := [
   4#8, 35#8
 ]
 def vfData : List Byte := [
-  0#8, 0#8, 0#8, 0#8, 0#8, 173#8, 4#8, 164#8, 164#8, 185#8, 218#8, 3#8, 220#8, 3#8, 6#8, 146#8, 72#8, 41#8, 219#8, 23#8, 13#8, 17#8, 110#8, 142#8,
+  0#8, 173#8, 4#8, 164#8, 164#8, 185#8, 218#8, 3#8, 220#8, 3#8, 6#8, 146#8, 72#8, 41#8, 219#8, 23#8, 13#8, 17#8, 110#8, 142#8,
   14#8, 97#8, 116#8, 89#8, 110#8, 127#8, 43#8, 20#8, 165#8, 44#8, 41#8, 50#8, 79#8, 106#8, 93#8, 178#8, 1#8, 56#8, 105#8, 49#8, 112#8, 30#8, 37#8, 86#8,
   33#8, 253#8, 10#8, 0#8, 164#8, 152#8, 76#8, 132#8, 164#8, 174#8, 8#8, 132#8, 173#8, 186#8, 207#8, 3#8, 179#8, 3#8, 39#8, 152#8, 71#8, 126#8, 152#8, 25#8,
   7#8, 103#8, 2#8, 192#8, 108#8, 61#8, 13#8, 56#8, 2#8, 111#8, 112#8, 74#8, 200#8, 40#8, 110#8, 6#8, 33#8, 50#8, 27#8, 191#8, 1#8, 72#8, 62#8, 103#8,
@@ -416,7 +416,7 @@ def layout69 : Layout := { secretKey := 0, publicKey := 32, message := 48, signa
 /-- Any submission with this layout and this verify image has the same verify runs. -/
 def vfSub : Submission := { sizes := { signature := S_BYTES }, layout := layout69, image := fun _ => verifyImage }
 set_option maxRecDepth 16000 in
-theorem verify_byteSize : verifyImage.byteSize = 7913 := by decide +kernel
+theorem verify_byteSize : verifyImage.byteSize = 7909 := by decide +kernel
 set_option maxRecDepth 16000 in
 theorem dataBase_verify : dataBase verifyImage = 0xfffdf0 := by decide +kernel
 

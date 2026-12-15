@@ -19,7 +19,7 @@ abbrev KG_SP69 : Nat := 0xfffd00
 theorem kro_row : ∀ i < 16, kroWords.getD i 0 = roWords.getD (48 + i) 0 := by decide +kernel
 theorem kro_tab : ∀ i < 80, kroWords.getD (16 + i) 0 = msWords.getD (240 + i) 0 := by decide +kernel
 
-private theorem kg_stream_len : kgData.length = 256 := by decide +kernel
+private theorem kg_stream_len : kgData.length = 252 := by decide +kernel
 private theorem kg_stream_words : ∀ i < 32, bytesToWordLE ((kgData.drop (8*i)).take 8) = kgStream.getD i 0 := by decide +kernel
 
 namespace BootTrace
@@ -68,7 +68,7 @@ private theorem matchK : ∀ i < 96, readOut (outputs 0xfffd00 kroWords) (BitVec
 
 theorem key_unpack (s : MachineState) (p : s.pc = 0x1c1c#64) (r : s.getReg .x2 = 0xffff00#64)
     (data : DataAt s 0xffff00 kgStream 32) :
-    ∃ t, Steps keygenImage s 2056 2056 t ∧ t.pc = 0x1004#64 ∧ t.getReg .x2 = 0xfffd00#64 ∧
+    ∃ t, Steps keygenImage s 2036 2036 t ∧ t.pc = 0x1004#64 ∧ t.getReg .x2 = 0xfffd00#64 ∧
       t.getReg .x15 = 0xfffd00#64 ∧ Frames s t 0xfffd00 0x1000000 ∧ DataAt t 0xfffd00 kroWords 96 := by
   have steps := walk_sound codeAt_KG_kg_rodec s _ _ _ _ ktrace
   have e : kseed.toState s (stepPC KG_PC_kg_rodec 0) = s := entry_eq s p r data
@@ -108,7 +108,7 @@ theorem keygen_init (sk : SecretKey) : let s := initialState submission69 .keyge
 shrincs_block kgStart0 := symRun {} (CODE_kg_start.take 1) 0x1000#64 4
 
 /-- Expand the keygen metadata and top search table in place, then enter the tree routine. -/
-theorem keygen_start (sk : SecretKey) : ∃ u, Steps keygenImage (initialState submission69 .keygen sk) 2057 2057 u ∧
+theorem keygen_start (sk : SecretKey) : ∃ u, Steps keygenImage (initialState submission69 .keygen sk) 2037 2037 u ∧
     u.pc = 0x1004#64 ∧ u.getReg .x2 = BitVec.ofNat 64 KG_SP69 ∧ u.getReg .x15 = BitVec.ofNat 64 KG_SP69 ∧ SkSeedInMem u (skSeedOf sk) ∧ MetaAt u (BitVec.ofNat 64 KG_SP69) 3 ∧
       MsTabAt u (BitVec.ofNat 64 (KG_SP69 + 128)) 3 := by
   obtain ⟨h1, h2, h3, h4⟩ := keygen_init sk

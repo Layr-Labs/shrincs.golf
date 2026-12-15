@@ -14,10 +14,10 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 31534 := by
-  have hk : (submission.image .keygen).byteSize = 5976 := keygen_byteSize
-  have hs : (submission.image .sign).byteSize = 17645 := sign_byteSize
-  have hv : (submission.image .verify).byteSize = 7913 := verify_byteSize
+    (submission.image .verify).byteSize = 31522 := by
+  have hk : (submission.image .keygen).byteSize = 5972 := keygen_byteSize
+  have hs : (submission.image .sign).byteSize = 17641 := sign_byteSize
+  have hv : (submission.image .verify).byteSize = 7909 := verify_byteSize
   rw [hk, hs, hv]
 
 theorem certificate : ShrincsGolf.Certificate submission 551000 :=

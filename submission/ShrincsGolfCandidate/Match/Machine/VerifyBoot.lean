@@ -45,7 +45,7 @@ theorem verify_init (msg : Message) (pk : PublicKey) (sig : Sig) : let s := init
   · rw [m, m3 _ (.inr (by omega)), m2 _ (by omega), m1 _ (by omega)]
   · unfold RO_R0 at h'
     rw [m, m3 _ (.inr (by omega)), m2 _ (by omega), m1 _ (by omega)]
-    exact RodInit.data_zero 0xfffdf0 517 _ _ boot_len (by decide) (by omega)
+    exact RodInit.data_zero 0xfffdf0 513 _ _ boot_len (by decide) (by omega)
 
 end ShrincsGolfCandidate.S2769.Machine
 end -- VfInit
@@ -77,9 +77,9 @@ private theorem rowRecipeBootExitAt : CodeAt verifyImage 0x2cdc#64 rowRecipeBoot
   have words : (verifyCode.drop 1847).take 2 = rowRecipeBootExitWords := by decide +kernel
   rwa [words] at cut
 
-/-- The relocated boot jumps to unpacking (`13,222` cycles). -/
+/-- The relocated boot jumps to unpacking (`13,202` cycles). -/
 theorem vf_rodec (s : MachineState) (hpc : s.pc = 0x2be4#64) (hsp : s.getReg .x2 = 0xfffdf0#64) (hin : BootAt s) :
-    ∃ t, Steps verifyImage s 13222 13222 t ∧ t.pc = VF_PC_unpack_sig ∧
+    ∃ t, Steps verifyImage s 13202 13202 t ∧ t.pc = VF_PC_unpack_sig ∧
       t.getReg .x2 = BitVec.ofNat 64 RO_R0 ∧
       t.getReg .x1 = s.getReg .x1 ∧ VfTabsAt t ∧
       (∀ a : Word, a.toNat < RO_R0 → t.getMem a = s.getMem a) := by

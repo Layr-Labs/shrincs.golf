@@ -737,7 +737,7 @@ def sgData : List Byte := sgPrefix ++ bootData
 
 def signImage : Image := ⟨signCode, sgData⟩
 set_option maxRecDepth 16000 in
-theorem sign_byteSize : signImage.byteSize = 17645 := by decide +kernel
+theorem sign_byteSize : signImage.byteSize = 17641 := by decide +kernel
 set_option maxRecDepth 16000 in
 theorem dataBase_sign : dataBase signImage = 0xfffd40 := by decide +kernel
 set_option maxRecDepth 16000 in

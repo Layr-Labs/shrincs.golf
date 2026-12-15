@@ -66,6 +66,13 @@ theorem pblk (off n : Nat) {pc : Word} {cfg : Config} {fuel : Nat} {r : Result}
     (s : MachineState) (hpc : s.pc = pc) (ho : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s) :=
   symRun_sound h (by rw [hp]; exact CodeAt.sub codeAt_VF_vf_p898 off n hl) s hpc ho
 
+/-- A block of `ht_verify`; the round-0 nonce stub sits at `ht_verify[134..138]` (`0x1a5c`). -/
+theorem hblk (off n : Nat) {pc : Word} {cfg : Config} {fuel : Nat} {r : Result}
+    (h : symRun cfg ((CODE_ht_verify.drop off).take n) pc fuel = some r) (hp : pc = VF_PC_ht_verify + BitVec.ofNat 64 (4 * off))
+    (hl : off + n ≤ CODE_ht_verify.length)
+    (s : MachineState) (hpc : s.pc = pc) (ho : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s) :=
+  symRun_sound h (by rw [hp]; exact CodeAt.sub codeAt_VF_ht_verify off n hl) s hpc ho
+
 theorem resRegs {clob : List Reg} {r : Result} (h : regFilePreserved clob r.st.regs = true) (s : MachineState) : RegsPreserved clob s (r.toState s) :=
   SymState.regsPreserved h s _
 theorem resMem {r : Result} (h : r.st.mem = []) (s : MachineState) (a : Word) : (r.toState s).getMem a = s.getMem a := SymState.memEq_of_nil h s _ a

@@ -27,7 +27,7 @@ shrincs_block c7   := symRun {} (cut 112 2)  0x177c#64 8
 shrincs_block c8   := symRun {} (cut 114 1)  0x1784#64 8
 shrincs_block c10  := symRun {} (cut 115 11)  0x1788#64 16
 shrincs_block c10s := symRun {} (cut 126 1) 0x17b4#64 8
-shrincs_block sB   := symRun {} ((CODE_vf_p898.drop 0).take 5) 0x224c#64 8
+shrincs_block sB   := symRun {} ((CODE_ht_verify.drop 134).take 5) 0x1a5c#64 8
 shrincs_block c10j := symRun {} (cut 128 1) 0x17bc#64 8
 shrincs_block c11  := symRun {} (cut 129 3) 0x17c0#64 8
 shrincs_block c15a := symRun {} (cut 132 1) 0x17cc#64 8
@@ -396,7 +396,7 @@ theorem nodeT {e : Env gd p} {r d idx qidx n : Nat} {l r' : Node} {s : MachineSt
   · simp only [Result.toState_pc, c15b.res, E.eval, BinOp.eval, CmpOp.eval, hMw2.x26]
     clear * - hd4; revert d; decide
 
-/-- Parent node below the root, and the end of the level. The round-0 node at depth 2 takes the nonce (stub at `0x224c`). -/
+/-- Parent node below the root, and the end of the level. The round-0 node at depth 2 takes the nonce (stub at `0x1a5c`). -/
 theorem lvlN {e : Env gd p} {r d idx : Nat} {l r' : Node} {s : MachineState} (h : Mid e r d idx s) (hpc : s.pc = 0x1788#64)
     (h1 : NodeRegs s .x12 .x13 .x14 l) (h2 : NodeRegs s .x15 .x16 .x17 r') (hr : r < 15) (hd : d < roundL r) (hi : idx < 4096) (hd0 : d ≠ 0) :
     Sim s (ftsNodeM gd.pos.nat r (gd.owner r) d idx (p.non 4) l r') (17 + (1 + (20 + (22 + (7 + 0))))) (1 + 0) (fun t nd =>
@@ -415,8 +415,8 @@ theorem lvlN {e : Env gd p} {r d idx : Nat} {l r' : Node} {s : MachineState} (h 
     set u := c10s.res.toState t with hu
     have ur : RegsPreserved [] t u := resRegs rfl t
     have um : ∀ a, u.getMem a = t.getMem a := resMem rfl t
-    have upc : u.pc = 0x224c#64 := rfl
-    have st3 := pblk 0 5 sB rfl (by decide) u upc (by simp [Result.obligs, sB.res, Oblig.all])
+    have upc : u.pc = 0x1a5c#64 := rfl
+    have st3 := hblk 134 5 sB rfl (by decide) u upc (by simp [Result.obligs, sB.res, Oblig.all])
     set v := sB.res.toState u with hv
     have vr : RegsPreserved [.x5, .x10] u v := resRegs rfl u
     have vm : ∀ a, v.getMem a = u.getMem a := resMem rfl u

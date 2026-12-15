@@ -1780,18 +1780,18 @@ theorem mid_run {s0 : MachineState} {sp : Nat} (hsp : 0x200000 ≤ sp ∧ sp < 2
   · simp [u, Result.toState_getReg, eG.res, RegFile.get, E.eval, cursor]
   · simp [u, Result.toState_getReg, eG.res, RegFile.get, E.eval, BinOp.eval, mt.s3]
 
-/-! ### Carried remainders (PR 898 layout, read by the stub `CODE_vf_p898[21..]` at `0x22a0`) -/
+/-! ### Carried remainders (PR 898 layout, read by the stub `CODE_vf_p898[16..]` at `0x228c`) -/
 
 shrincs_block rA := symRun {} (ucut 76 6) (PU 76) 6
 
-/-- Address of instruction `k` of the remainder stub (`CODE_vf_p898` from index 21, at `0x22a0`). -/
-abbrev PS (k : Nat) : Word := BitVec.ofNat 64 (0x22a0 + 4 * k)
-abbrev scut (k len : Nat) : List (BitVec 32) := (CODE_vf_p898.drop (21 + k)).take len
+/-- Address of instruction `k` of the remainder stub (`CODE_vf_p898` from index 16, at `0x228c`). -/
+abbrev PS (k : Nat) : Word := BitVec.ofNat 64 (0x228c + 4 * k)
+abbrev scut (k len : Nat) : List (BitVec 32) := (CODE_vf_p898.drop (16 + k)).take len
 
 theorem codeS (k len : Nat) (h : k + len ≤ 22) : CodeAt verifyImage (PS k) (scut k len) := by
-  have hlen : CODE_vf_p898.length = 43 := by decide +kernel
-  have h1 := CodeAt.sub codeAt_VF_vf_p898 (21 + k) len (by omega)
-  have h2 : VF_PC_vf_p898 + BitVec.ofNat 64 (4 * (21 + k)) = PS k := by
+  have hlen : CODE_vf_p898.length = 38 := by decide +kernel
+  have h1 := CodeAt.sub codeAt_VF_vf_p898 (16 + k) len (by omega)
+  have h2 : VF_PC_vf_p898 + BitVec.ofNat 64 (4 * (16 + k)) = PS k := by
     rw [show VF_PC_vf_p898 = BitVec.ofNat 64 0x224c from rfl, bv_ofNat_add]; congr 1; omega
   rwa [h2] at h1
 

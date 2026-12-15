@@ -1095,7 +1095,8 @@ set_option linter.unusedSimpArgs false
 
 variable {s0 : MachineState} {gd : GoodDigest} {p : ParsedSig} {authTop : Nat}
 
-shrincs_block b154 := symRun { noAlias := true } (sl 130 14) (pcv 130) 60
+shrincs_block b154a := symRun { noAlias := true } (sl 130 4) (pcv 130) 60
+shrincs_block b154 := symRun { noAlias := true } (sl 141 3) (pcv 141) 60
 shrincs_block b164 := symRun { noAlias := true } (sl 144 1)  (pcv 144) 60
 shrincs_block b165 := symRun { noAlias := true } (sl 145 7)  (pcv 145) 60
 shrincs_block b168 := symRun { noAlias := true } (sl 152 2)  (pcv 152) 60
@@ -1148,23 +1149,39 @@ theorem climb_init (V : Env s0 gd p authTop) {s : MachineState} (hF : Fr s0 s) {
     rw [V.get hF _ (by unfold Saf; omega), ← V.sig.nonce l (by omega)]
     exact congrArg _ (by interval_cases l <;> rfl)
   have vN := ofNat_valid (a := 0x1a20 + 8 * l) (by omega) (by omega)
-  have s1 := stp b154 (by decide) s hpc (by
-    simp only [Result.obligs, b154.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, hR.x9, hR.x8, k3, and_true]
+  -- `mv x20, x10 ; mv x21, x11 ; li x22, 0 ; j pcv 141` (the jump skips the round-0 nonce stub)
+  have s1a := stp b154a (by decide) s hpc (by simp [Result.obligs, b154a.res, Oblig.all])
+  have pa : (b154a.res.toState s).pc = pcv 141 := by
+    simp only [Result.toState, SymState.toState_pc, b154a.res, E.eval]; rfl
+  have ra : RegsPreserved [.x20, .x21, .x22] s (b154a.res.toState s) := SymState.regsPreserved rfl s _
+  have ma : ∀ a, (b154a.res.toState s).getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
+  have a20 : (b154a.res.toState s).getReg .x20 = nodeLo0 nd := hn.1
+  have a21 : (b154a.res.toState s).getReg .x21 = nodeLo1 nd := hn.2.1
+  have a22 : (b154a.res.toState s).getReg .x22 = BitVec.ofNat 64 0 <<< 33 := by
+    simp only [Result.toState, SymState.toState_getReg, b154a.res, RegFile.get, E.eval, BinOp.eval] <;> rfl
+  have a8 : (b154a.res.toState s).getReg .x8 = s.getReg .x8 := ra .x8 (by decide)
+  have a9 : (b154a.res.toState s).getReg .x9 = s.getReg .x9 := ra .x9 (by decide)
+  generalize b154a.res.toState s = w at *
+  -- `ld x23, 0(x9) ; li x5, 3 ; beq x8, x5`
+  have s1b := stp b154 (by decide) w pa (by
+    simp only [Result.obligs, b154.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, a9, hR.x9, a8, hR.x8, k3, and_true]
     first | exact hval 0 (by decide) | exact ⟨hval 0 (by decide)⟩ | simpa using hval 0 (by decide))
-  have p1 : (b154.res.toState s).pc = if l = 3 then pcv 145 else pcv 144 := by
-    simp only [Result.toState, SymState.toState_pc, b154.res, E.eval, CmpOp.eval, hR.x8, eq3 l hl, decide_eq_true_eq]
+  have s1 := s1a.trans s1b
+  have p1 : (b154.res.toState w).pc = if l = 3 then pcv 145 else pcv 144 := by
+    simp only [Result.toState, SymState.toState_pc, b154.res, E.eval, CmpOp.eval, a8, hR.x8, eq3 l hl, decide_eq_true_eq]
     rfl
-  have r1 : RegsPreserved initClob s (b154.res.toState s) := SymState.regsPreserved rfl s _
-  have m1 : ∀ a, (b154.res.toState s).getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
-  have n1 : (b154.res.toState s).getReg .x20 = nodeLo0 nd := hn.1
-  have n2 : (b154.res.toState s).getReg .x21 = nodeLo1 nd := hn.2.1
-  have n3 : (b154.res.toState s).getReg .x22 = BitVec.ofNat 64 0 <<< 33 := by
-    simp only [Result.toState, SymState.toState_getReg, b154.res, RegFile.get, E.eval, BinOp.eval] <;> rfl
-  have x1 : (b154.res.toState s).getReg .x23 = BitVec.ofNat 64 (htHeight l) := by
+  have rb : RegsPreserved [.x5, .x23] w (b154.res.toState w) := SymState.regsPreserved rfl w _
+  have r1 : RegsPreserved initClob s (b154.res.toState w) := ra.trans rb (c := initClob) (by decide) (by decide)
+  have m1 : ∀ a, (b154.res.toState w).getMem a = s.getMem a := fun a => (SymState.memEq_of_nil rfl w _ a).trans (ma a)
+  have n1 : (b154.res.toState w).getReg .x20 = nodeLo0 nd := (rb .x20 (by decide)).trans a20
+  have n2 : (b154.res.toState w).getReg .x21 = nodeLo1 nd := (rb .x21 (by decide)).trans a21
+  have n3 : (b154.res.toState w).getReg .x22 = BitVec.ofNat 64 0 <<< 33 := (rb .x22 (by decide)).trans a22
+  have x1 : (b154.res.toState w).getReg .x23 = BitVec.ofNat 64 (htHeight l) := by
     refine Eq.trans ?_ (hrow 0 (by decide))
-    simp only [Result.toState, SymState.toState_getReg, b154.res, RegFile.get, E.eval, hR.x9]
+    simp only [Result.toState, SymState.toState_getReg, b154.res, RegFile.get, E.eval, a9, hR.x9]
+    rw [ma]
     exact congrArg s.getMem (BitVec.add_zero _).symm
-  generalize b154.res.toState s = u at *
+  generalize b154.res.toState w = u at *
   obtain ⟨v, n, hn1, s2, p2, x2, rv, m2⟩ : ∃ v n, n ≤ 1 ∧ Steps verifyImage u n n v ∧ v.pc = pcv 145 ∧
       v.getReg .x23 = BitVec.ofNat 64 (climbN l) ∧ RegsPreserved [.x23] u v ∧ ∀ a, v.getMem a = u.getMem a := by
     by_cases h3 : l = 3
@@ -1209,7 +1226,7 @@ theorem climb_init (V : Env s0 gd p authTop) {s : MachineState} (hF : Fr s0 s) {
       (r5b .x25 (by decide)).trans y25,
       (r5b .x26 (by decide)).trans y26⟩,
     r5, fun a => (SymState.memEq_of_nil rfl _ _ a).trans (m3 a)⟩
-  · simp only [b154.res, b165.res, b168.res]; omega
+  · simp only [b154a.res, b154.res, b165.res, b168.res]; omega
   · simp only [Result.toState, SymState.toState_getReg, b168.res, RegFile.get, E.eval, BinOp.eval]
     rw [show E.eval v b165.res.st.regs.r3 = 4096#64 from y3]; rfl
 

@@ -355,9 +355,9 @@ shrincs_block vOldCall  := symRun {} (((CODE_bgs_verify.drop 78).take 1))   0x16
 shrincs_block vOldNode  := symRun {} ((CODE_bgs_verify.drop 79).take 2) 0x16f8#64 8
 shrincs_block vSynPre   := symRun {} (vcut 40 9)   0x21a8#64 16
 shrincs_block vSynTail  := symRun {} (vcut 49 3)   0x21cc#64 8
-shrincs_block vS0 := symRun {} ((CODE_vf_p898.drop 5).take 2) 0x2260#64 8
-shrincs_block vS1 := symRun {} ((CODE_vf_p898.drop 7).take 4) 0x2268#64 8
-shrincs_block vS2 := symRun {} ((CODE_vf_p898.drop 11).take 10) 0x2278#64 16
+shrincs_block vS0 := symRun {} ((CODE_vf_p898.drop 0).take 2) 0x224c#64 8
+shrincs_block vS1 := symRun {} ((CODE_vf_p898.drop 2).take 4) 0x2254#64 8
+shrincs_block vS2 := symRun {} ((CODE_vf_p898.drop 6).take 10) 0x2264#64 16
 shrincs_block vSynRed1  := symRun {} (vcut 52 1)   0x21d8#64 4
 shrincs_block vSynMv18  := symRun {} (vcut 53 1)   0x21dc#64 4
 shrincs_block vSynSel0  := symRun {} (vcut 54 4)   0x21e0#64 8
@@ -874,22 +874,22 @@ private theorem childOctal (ow lf : Nat) (how : ow < 512) (hlf : lf < 8) :
 
 theorem dispatchV (hr : r < 15) (pc : s.pc = 0x1698#64) (h : Ready e r q s) :
     ∃ t k, k ≤ (if 2 ≤ r ∧ r < 14 then 17 else 5) ∧ Steps verifyImage s k k t ∧ Ready e r q t ∧
-      t.pc = if r = 1 then 0x2268#64 else if smMasked r (child r (gd.owner r) (gd.ch.leaf r)) then 0x16dc#64 else 0x16f4#64 := by
+      t.pc = if r = 1 then 0x2254#64 else if smMasked r (child r (gd.owner r) (gd.ch.leaf r)) then 0x16dc#64 else 0x16f4#64 := by
   have st0 := blk 55 3 vm0 rfl (by decide) s pc (by simp [Result.obligs, vm0.res, Oblig.all])
   set u := vm0.res.toState s with hu
   have ur : RegsPreserved prepRegs s u := resRegs rfl s
   have um : ∀ a, u.getMem a = s.getMem a := resMem rfl s
   have uh := h.step ur um
-  have up : u.pc = if 2 ≤ r ∧ r < 14 then 0x16a4#64 else 0x2260#64 := by
+  have up : u.pc = if 2 ≤ r ∧ r < 14 then 0x16a4#64 else 0x224c#64 := by
     simp only [hu, Result.toState_pc, vm0.res, E.eval, BinOp.eval, CmpOp.eval, h.live.x9]
     clear * - hr; revert r; decide +kernel
   by_cases mid : 2 ≤ r ∧ r < 14
   case neg =>
     rw [if_neg mid] at up
-    have st1 := pblk 5 2 vS0 rfl (by decide) u up (by simp [Result.obligs, vS0.res, Oblig.all])
+    have st1 := pblk 0 2 vS0 rfl (by decide) u up (by simp [Result.obligs, vS0.res, Oblig.all])
     set v := vS0.res.toState u with hv
     have vh := uh.step (t := v) (resRegs rfl u) (resMem rfl u)
-    have vp : v.pc = if r = 1 then 0x2268#64 else 0x16f4#64 := by
+    have vp : v.pc = if r = 1 then 0x2254#64 else 0x16f4#64 := by
       simp only [hv, Result.toState_pc, vS0.res, E.eval, BinOp.eval, CmpOp.eval, uh.live.x9]
       clear * - hr; revert r; decide +kernel
     by_cases r1 : r = 1
@@ -979,18 +979,18 @@ theorem own1 (ow lf k : Nat) (how : ow < 512) (hlf : lf < 16) :
   simp only [smOwnerAt, smGroup, CodeW.child, if_true, show roundL 1 = 4 from rfl]
   omega
 
-theorem r1RunV (pc : s.pc = 0x2268#64) (h : Ready e 1 q s) :
+theorem r1RunV (pc : s.pc = 0x2254#64) (h : Ready e 1 q s) :
     Sim s (ftsVerifyMergeM gd.pos.nat 1 (gd.owner 1) (gd.ch.leaf 1) q) 258 2 (Done e 1) := by
   have hl := owner_lt gd 1
   have hlf : gd.ch.leaf 1 < 16 := leaf_lt gd (r := 1) (by decide)
-  have st1 := pblk 7 4 vS1 rfl (by decide) s pc (by simp [Result.obligs, vS1.res, Oblig.all])
+  have st1 := pblk 2 4 vS1 rfl (by decide) s pc (by simp [Result.obligs, vS1.res, Oblig.all])
   set w := vS1.res.toState s with hw
   have wh := h.step (t := w) (resRegs rfl s) (resMem rfl s)
   have w31 : w.getReg .x31 = BitVec.ofNat 64 (gd.owner 1 / 32 % 8) := by
     simp only [hw, Result.toState_getReg, vS1.res, RegFile.get, E.eval, BinOp.eval, h.ow, BitVec.reduceToNat, Nat.reduceMod]
     generalize gd.owner 1 = x at hl ⊢
     clear * - hl; revert x; decide +kernel
-  have wp : w.pc = if gd.owner 1 / 32 % 8 < 3 then 0x2278#64 else 0x16e8#64 := by
+  have wp : w.pc = if gd.owner 1 / 32 % 8 < 3 then 0x2264#64 else 0x16e8#64 := by
     simp only [hw, Result.toState_pc, vS1.res, E.eval, CmpOp.eval, BinOp.eval, h.ow, BitVec.reduceToNat, Nat.reduceMod]
     generalize gd.owner 1 = x at hl ⊢
     clear * - hl; revert x; decide +kernel
@@ -1001,7 +1001,7 @@ theorem r1RunV (pc : s.pc = 0x2268#64) (h : Ready e 1 q s) :
   split at wp
   · rename_i hj
     simp only [decide_eq_true hj, if_true]
-    have st2 := pblk 11 10 vS2 rfl (by decide) w wp (by simp [Result.obligs, vS2.res, Oblig.all])
+    have st2 := pblk 6 10 vS2 rfl (by decide) w wp (by simp [Result.obligs, vS2.res, Oblig.all])
     set x := vS2.res.toState w with hx
     have xr : RegsPreserved [.x5, .x6, .x7, .x26, .x31] w x := resRegs rfl w
     have xm : ∀ z, x.getMem z = w.getMem z := resMem rfl w

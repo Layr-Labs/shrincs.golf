@@ -456,7 +456,7 @@ def rKHyb (C : Nat → Bool → Nat) : Nat → Nat
   | r + 1 => rdKHyb C r + rKHyb C r
 
 theorem rounds_bound_hyb :
-    rB ownB 15 ≤ BG_BASE ∧ rKHyb ownCHyb 15 ≤ 256_950_000 ∧ rFHyb 36000 15 ≤ 400_000_000 := by
+    rB ownB 15 ≤ BG_BASE ∧ rKHyb ownCHyb 15 ≤ 258_600_000 ∧ rFHyb 36300 15 ≤ 400_200_000 := by
   decide +kernel
 
 theorem allRounds_hyb {F : Nat} {C : Nat → Bool → Nat} {B : Nat → Nat} (hO : OwnerSpecHyb F C B)
@@ -554,7 +554,7 @@ theorem allRounds_hyb {F : Nat} {C : Nat → Bool → Nat} {B : Nat → Nat} (hO
 theorem allRounds_bgs_hyb {seed : BitVec 128} {gd : GoodDigest}
     (r : Nat) (hr : r < 15) (s : MachineState) (src dst : Nat) (tops : List (Node × Node))
     (h : RdEnv s seed gd r src dst tops) (hsp : StackSignSafe s 144) (hbuf : Bufs src dst) :
-    TopRun s (ftsRoundsM seed gd (r + 1) tops) (rFHyb 36000 (r + 1)) (fun t o c => RdOut s t gd 0xc0000 (r + 1) o ∧ Cost c (rKHyb ownCHyb (r + 1)) (rB ownB (r + 1))) :=
+    TopRun s (ftsRoundsM seed gd (r + 1) tops) (rFHyb 36300 (r + 1)) (fun t o c => RdOut s t gd 0xc0000 (r + 1) o ∧ Cost c (rKHyb ownCHyb (r + 1)) (rB ownB (r + 1))) :=
   allRounds_hyb FtsOwn.bgsOwner_hyb ownCHyb_bounds.2.1 r hr s src dst tops h hsp hbuf
 
 end Hyb

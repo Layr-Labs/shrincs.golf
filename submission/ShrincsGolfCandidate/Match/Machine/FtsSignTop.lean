@@ -1,6 +1,3 @@
--- PiHiker, modified 2026-12-15. Prove the same stack accesses in the order of the new restore code.
--- Based on @abhay, Layr-Labs/shrincs.golf PR 925,
--- 649d9f9df4ce746c269b46f653a196a5ae3f8326 (Apache-2.0).
 import ShrincsGolfCandidate.Match.Machine.FtsSignAll
 
 /-! # `bgs_sign`: prologue, rounds, the search of the top, both outcomes

@@ -682,7 +682,7 @@ theorem leafTail_core_cold {F l tree lf sv : Nat} {cb : Word} (s : MachineState)
 /-! ### 3. Hybrid non-active `ht_leaf` (`l < 3` via `lowRouteCold`) -/
 
 def RtHyb (l c r a b : Nat) : Prop :=
-  (c < foldA l ∧ r = 212 ∧ a = 20 ∧ b = 22) ∨
+  (c < foldA l ∧ r = 214 ∧ a = 22 ∧ b = 24) ∨
   (c = foldA l ∧ r = (if l % 2 = 0 then 4050 else 4400) ∧ a = 26 ∧ b = 28) ∨
   (foldA l < c ∧ r = 712 ∧ a = 26 ∧ b = 28)
 
@@ -769,7 +769,7 @@ theorem chainCall_hyb {off : Word} {extra : Nat}
     HybRun s (runM l tree lf c es start steps nd) (21 * (1 + extra) + r + a * steps) (fun t res k =>
       t.pc = entSG.ht_leaf + off + 4#64 ∧ NodeRegs t .x10 .x11 .x12 res ∧ RegsPreserved callerClob s t ∧
       MemEqOutside [(0x1000, 0x1060), (0x3600, 0x38d0)] s t ∧
-      (foldA l ≤ c → PairBlk t l tree es) ∧ Cost k (21 * (1 + extra) + (if c < foldA l then 193 else r) + b * steps) steps) := by
+      (foldA l ≤ c → PairBlk t l tree es) ∧ Cost k (21 * (1 + extra) + (if c < foldA l then 195 else r) + b * steps) steps) := by
   obtain ⟨-, -, hW1, hW2, -⟩ := htL_bd hl
   obtain ⟨u, n, hnStep, hu, upc, ura, ur, um⟩ := entry
   have k : ∀ r, r ∉ [Reg.x1, Reg.x5] → u.getReg r = s.getReg r := ur
@@ -817,14 +817,14 @@ theorem oneChain_hyb {F l tree lf sv : Nat} {cb : Word} {c : Nat}
     HybRun s (oneChainM l tree lf cs ds es c) (1932 + r + a * (htW l - 1)) (fun t y k =>
       t.pc = entSG.ht_leaf + 0x118#64 ∧ NodeRegs t .x10 .x11 .x12 y.1 ∧ RegsPreserved callerClob s t ∧
       MemEqOutside [(0x1000, 0x1060), (0x3600, 0x38d0), (F - 32, F), (F + 104, F + 128)] s t ∧
-      (foldA l ≤ c → PairBlk t l tree es) ∧ Cost k (2518 + (if c < foldA l then 193 else r) + b * (htW l - 1)) (htW l - 1)) := by
+      (foldA l ≤ c → PairBlk t l tree es) ∧ Cost k (2518 + (if c < foldA l then 195 else r) + b * (htW l - 1)) (htW l - 1)) := by
   have hst := chainStart_hyb cs es s hpc h hl hlf hc hF8 hFlo hFhi (by omega) hcb hcs hP
   have hbind := hst.bind (ideal₂ := fun _ => oneChainM l tree lf cs ds es c)
     (m₂ := 168 + r + a * (htW l - 1))
     (P₂ := fun _ _ c1 t y c2 =>
       t.pc = entSG.ht_leaf + 0x118#64 ∧ NodeRegs t .x10 .x11 .x12 y.1 ∧ RegsPreserved callerClob s t ∧
       MemEqOutside [(0x1000, 0x1060), (0x3600, 0x38d0), (F - 32, F), (F + 104, F + 128)] s t ∧
-      (foldA l ≤ c → PairBlk t l tree es) ∧ Cost (c1.add c2) (2518 + (if c < foldA l then 193 else r) + b * (htW l - 1)) (htW l - 1)) (by
+      (foldA l ≤ c → PairBlk t l tree es) ∧ Cost (c1.add c2) (2518 + (if c < foldA l then 195 else r) + b * (htW l - 1)) (htW l - 1)) (by
     rintro s4 _ c1 ⟨p4, R4, M4, V4, v4, P4, hc1c, hc1b, _⟩ _
     rw [if_pos h0] at p4
     obtain ⟨s5, a5, p5, r5, m5, x14, x15, x16, x17⟩ := lfG_cold s4 p4 (h.keep R4)
@@ -853,7 +853,7 @@ theorem leafLoop_step_hyb {F l tree lf sv : Nat} {cb : Word}
     (es : List Node) (hes : foldA l ≤ i → es = (xs.map Prod.fst).take (foldA l)) {r a b : Nat} (hR : RtHyb l i r a b) :
     HybRun t (oneChainM l tree lf cs ds es i) (2142 + r + a * (htW l - 1)) (fun u y c =>
       LeafInv entSG F l tree lf sv cb s (i + 1) (xs ++ [y]) u ∧
-      Cost c (2728 + (if i < foldA l then 193 else r) + b * (htW l - 1)) (htW l - 1)) := by
+      Cost c (2728 + (if i < foldA l then 195 else r) + b * (htW l - 1)) (htW l - 1)) := by
   obtain ⟨hL1, hL2, hW1, hW2, _⟩ := htL_bd hl
   have pre : FoldPre t l tree i es := fun h => by rw [hes h]; exact I.pre hl h
   have hFhi' := hFhi
@@ -895,7 +895,7 @@ private theorem seq_in_h (f : Nat → OracleComp HashSpec (Node × Node))
 
 def HTLEAF_STEPS_HYB : Nat := 85200
 def HTLEAF_CYC_HYB (l : Nat) : Nat :=
-  if l = 0 ∨ l = 2 then 99947 else if l = 1 then 96281 else 97285
+  if l = 0 ∨ l = 2 then 99947 else if l = 1 then 96911 else 97285
 
 /-- Hybrid spec of non-active `ht_leaf` at `SG_PC_ht_leaf` (`≤ 82600` host steps, `≤ HTLEAF_CYC_HYB l` host cycles). -/
 theorem htLeaf_layout_hyb (s : MachineState) (hpc : s.pc = entSG.ht_leaf)
@@ -941,7 +941,7 @@ theorem htLeaf_layout_hyb (s : MachineState) (hpc : s.pc = entSG.ht_leaf)
   have e2 : ∀ es c, foldA l ≤ c → f2 es c = oneChainM l tree lf cs ds es c := fun es c hc => by
     simp [f2, oneChainM, runM, Nat.not_lt.2 hc, ds, foldChainM]
   have loop1 := hyb_seqM_run (f := f1) (I := LeafInv entSG F l tree lf sv cb s) (n := foldA l)
-    (m := 2142 + 212 + 20 * (htW l - 1)) (K := 2728 + 193 + 22 * (htW l - 1)) (B := htW l - 1)
+    (m := 2142 + 214 + 22 * (htW l - 1)) (K := 2728 + 195 + 24 * (htW l - 1)) (B := htW l - 1)
     (fun i xs t hi I => by
       rw [e1 i hi]
       simpa only [if_pos hi] using step i xs t (by omega) I [] (fun h => absurd h (by omega)) (Or.inl ⟨hi, rfl, rfl, rfl⟩))
@@ -955,9 +955,9 @@ theorem htLeaf_layout_hyb (s : MachineState) (hpc : s.pc = entSG.ht_leaf)
     rw [Sparse.Erases.seq (fun c => erase_dup_h (Sparse.highChain l tree lf c (xs.map Prod.fst)) (htW l - 1) (startOf cs lf c))]
     simp only [List.map_map, Function.comp_def, Bool.false_eq_true, if_false]; rfl
   let f0 := if l % 2 = 0 then 4050 else 4400
-  have num : 21 * 167 + (foldA l * (2142 + 212 + 20 * (htW l - 1)) +
+  have num : 21 * 167 + (foldA l * (2142 + 214 + 22 * (htW l - 1)) +
       ((2142 + f0 + 26 * (htW l - 1) + 2 * (2142 + 712 + 26 * (htW l - 1))) + 21 * 56)) ≤ HTLEAF_STEPS_HYB ∧
-      21 * 167 + (foldA l * (2728 + 193 + 22 * (htW l - 1)) +
+      21 * 167 + (foldA l * (2728 + 195 + 24 * (htW l - 1)) +
       ((2728 + f0 + 28 * (htW l - 1) + 2 * (2728 + 712 + 28 * (htW l - 1))) + (20 * 56 + 59))) ≤ HTLEAF_CYC_HYB l ∧
       foldA l * (htW l - 1) + (2 + 1) * (htW l - 1) = htL l * (htW l - 1) := by
     dsimp only [f0]; unfold HTLEAF_STEPS_HYB HTLEAF_CYC_HYB; rcases layer_cases hl with rfl | rfl | rfl | rfl <;> decide
@@ -967,7 +967,7 @@ theorem htLeaf_layout_hyb (s : MachineState) (hpc : s.pc = entSG.ht_leaf)
       let xs ← seqM f1 (foldA l) 0
       let ys ← seqM (f2 (xs.map Prod.fst)) 3 (foldA l)
       pure (ys.map Prod.fst, ([] : Active)))
-      (foldA l * (2142 + 212 + 20 * (htW l - 1)) +
+      (foldA l * (2142 + 214 + 22 * (htW l - 1)) +
         ((2142 + f0 + 26 * (htW l - 1) + 2 * (2142 + 712 + 26 * (htW l - 1))) + 21 * 56))
       (fun v (r : List Node × Active) c =>
         Ret s v callerClob [(0x1000, 0x1060), (0x1600, 0x1780), (0x3600, 0x38d0), (0x70000 + 96 * lf, 0x70000 + 96 * lf + 96), stk s 160] ∧
@@ -1412,9 +1412,9 @@ private theorem trace_chain_hyb {s : MachineState} {F l tree lf c : Nat} {cb : W
   obtain ⟨alo, ahi, rlo, rhi, al, ne, lt⟩ := Trace.bounds hl hc
   have hw := (htL_bd (show l < 4 by omega)).2.2.1
   have hst := chainStart_hyb cs es s hp h (by omega) hlf hc h8 lo hi lt hcb co pre
-  obtain ⟨r, a, b, rt, hr⟩ : ∃ r a b, RtHyb l c r a b ∧ r ≤ (if c < foldA l then 212 else 4400) := by
+  obtain ⟨r, a, b, rt, hr⟩ : ∃ r a b, RtHyb l c r a b ∧ r ≤ (if c < foldA l then 214 else 4400) := by
     rcases lt_trichotomy c (foldA l) with q | q | q
-    · exact ⟨212, 20, 22, Or.inl ⟨q, rfl, rfl, rfl⟩, by simp [q]⟩
+    · exact ⟨214, 22, 24, Or.inl ⟨q, rfl, rfl, rfl⟩, by simp [q]⟩
     · exact ⟨if l % 2 = 0 then 4050 else 4400, 26, 28, Or.inr (Or.inl ⟨q, rfl, rfl, rfl⟩), by split_ifs <;> omega⟩
     · exact ⟨712, 26, 28, Or.inr (Or.inr ⟨q, rfl, rfl, rfl⟩), by rw [if_neg (by omega)]; decide⟩
   let m := rateHyb l c * (htW l - 1) + 189
@@ -2123,8 +2123,8 @@ private theorem sp_cached_step_hyb {F lf : Nat} {cb : Word} (cs : List Nat) (s :
   · obtain ⟨c1a, c1b⟩ := c1
     exact ⟨by simp only [ExecCost.add, Nat.add_zero] at *; omega, by simp only [ExecCost.add, Nat.add_zero] at *; omega⟩
 
-def SPARSE_LEAF_STEPS_HYB : Nat := 186200
-def SPARSE_LEAF_CYC_HYB : Nat := 201300
+def SPARSE_LEAF_STEPS_HYB : Nat := 188000
+def SPARSE_LEAF_CYC_HYB : Nat := 203000
 
 /-- Hybrid spec of layer-3 sparse checkpointing `ht_leaf` (`Sparse.leafM lf cs`,
     `≤ 186200` host steps, `≤ 201300` host cycles, `924` blocks). -/
@@ -2157,7 +2157,7 @@ theorem sparseLeaf_hyb (s : MachineState) (hpc : s.pc = entSG.ht_leaf)
   let highF := fun (es : List Node) (c : Nat) => Sparse.saveM (foldChainM 3 0 lf c es) (startOf cs lf c)
   have step := sp_cached_step_hyb (F := F) cs s hlf (by omega) hlo hi hcb hcs
   have loop1 := sp_validLoop (hyb_seqM_run (f := lowF) (I := SpCached F lf cb s) (n := foldA 3)
-    (m := 4683 + 6 * 212 + 20 * 42) (K := 5285 + 6 * 212 + 22 * 42) (B := 42)
+    (m := 4683 + 6 * 214 + 22 * 42) (K := 5285 + 6 * 214 + 24 * 42) (B := 42)
     (fun i xs t hi I => by
       have r := step i xs t (lt_trans hi (by decide)) I [] (fun h => absurd h (by omega)) (Or.inl ⟨hi, rfl, rfl, rfl⟩)
       have e : runM 3 0 lf i [] = htChainM 3 0 lf i := by funext j n x; simp [runM, hi]
@@ -2168,7 +2168,7 @@ theorem sparseLeaf_hyb (s : MachineState) (hpc : s.pc = entSG.ht_leaf)
       let cs_1 ← seqM lowF (foldA 3) 0
       let ts ← seqM (highF (cs_1.map Prod.fst)) 3 (foldA 3)
       pure (ts.map Prod.fst, (cs_1 ++ ts).map Prod.snd))
-      (foldA 3 * (4683 + 6 * 212 + 20 * 42) + ((4683 + 6 * 4400 + 26 * 42 + 2 * (4683 + 6 * 712 + 26 * 42)) + 21 * 56))
+      (foldA 3 * (4683 + 6 * 214 + 22 * 42) + ((4683 + 6 * 4400 + 26 * 42 + 2 * (4683 + 6 * 712 + 26 * 42)) + 21 * 56))
       (fun v (r : List Node × Sparse.Slots) c =>
         Ret s v callerClob [(0x1000, 0x1060), (0x1600, 0x1780), (0x3600, 0x38d0), spLeafArea lf,
           (0x70000 + 96 * lf, 0x70000 + 96 * lf + 96), stk s 160] ∧
@@ -2430,8 +2430,8 @@ def GRP_HEAD_STEPS_TOP : Nat := 155330
 def GRP_HEAD_CYC_TOP : Nat := 217730
 def GRP_STEPS_TOP : Nat := 1182530
 def GRP_CYC_TOP (l : Nat) : Nat := GRP_HEAD_CYC_TOP + 12 * (HTLEAF_CYC_HYB l + 402)
-def SP_GRP_STEPS_TOP : Nat := 2394530
-def SP_GRP_CYC_TOP : Nat := 2638200
+def SP_GRP_STEPS_TOP : Nat := 2416130
+def SP_GRP_CYC_TOP : Nat := 2658530
 
 /-- Non-active `ht_tree` group head (`coefs_top` + 13 cold instructions). -/
 theorem group_head_top {s : MachineState} {F l tree H M : Nat} {pr op : Word} {seed : BitVec 128}

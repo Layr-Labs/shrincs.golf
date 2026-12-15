@@ -1074,7 +1074,7 @@ theorem gI_run_cold {j : Nat} {nd : Node} (hpc : s.pc = pcO 98) (hj : j < 4) (h 
 
 theorem guard_one_hyb {o : Own} (ok : o.Ok) (hr : o.r = 14) {j : Nat} {sd : Nat → Node} (hpc : s.pc = pcO 58) (c : Ctx o s) (hj : j < 4)
     (h24 : s.getReg .x24 = BitVec.ofNat 64 j) (hs : Seeds s o.ow sd) :
-    TRun s (ftsChainSaveM o.pos 14 o.ow 2 j (o.ds.getD 2 0) (sd j)) 1304 19 fun t b =>
+    TRun s (ftsChainSaveM o.pos 14 o.ow 2 j (o.ds.getD 2 0) (sd j)) 1350 19 fun t b =>
       t.pc = pcO 98 ∧ NodeRegs t .x10 .x11 .x12 b.1 ∧ t.getReg .x24 = BitVec.ofNat 64 j ∧ Fr gClob (if o.act ∧ j = o.lf then guR o else [hbR]) s t ∧
         (o.act → j = o.lf → Nd t 0x2000 b.2) := by
   obtain ⟨t1, s1, p1, n1, a1, f1⟩ := gD_run_cold hpc hj h24 hs
@@ -1101,7 +1101,7 @@ theorem guard_one_hyb {o : Own} (ok : o.Ok) (hr : o.r = 14) {j : Nat} {sd : Nat 
     refine (TRun.steps (c := 252) s1 (by decide) (by decide)
       (TRun.steps (c := 231) s2 (by decide) (by decide)
         (TRun.bind (chainCall_hyb p2 (R := pcO 81) (by rw [ra2]; decide) o.pos 14 o.ow 2 j 0 _ _ (by omega) n2 x13 x14 x15 x16 x17)
-          (K' := 210 + (86 + 22 * o.ds.getD 2 0 + (21 + 0))) (B' := o.ds.getD 2 0 + 0) fun t3 mid h3 => ?_))).mono (by omega) (by omega) fun _ _ h => h
+          (K' := 210 + (90 + 24 * o.ds.getD 2 0 + (21 + 0))) (B' := o.ds.getD 2 0 + 0) fun t3 mid h3 => ?_))).mono (by omega) (by omega) fun _ _ h => h
     obtain ⟨p3, n3, f3⟩ := h3
     have c3 : Ctx o t3 := c2.frame ok f3 (by decide) sbh
     obtain ⟨t4, s4, p4, ra4, y13, y14, y15, y16, y17, N4, f4⟩ := gF_run_cold (h0 := packHdr0 0 KIND_BGS_GUARD 14 j 2 0 0) p3 c3 (by rw [f3.1 _ (by decide), f2.1 _ (by decide)]; exact a1)
@@ -1131,7 +1131,7 @@ theorem guard_one_hyb {o : Own} (ok : o.Ok) (hr : o.r = 14) {j : Nat} {sd : Nat 
       ((f1.weaken (by decide) (by simp [Sub])).trans (f2.weaken (by decide) (by simp [Sub]))).trans (h3.weaken (by decide) (Sub.refl _)), fun h h' => absurd ⟨h, h'⟩ hopen⟩
 
 theorem guards_run_hyb {o : Own} (ok : o.Ok) (hr : o.r = 14) {sd : Nat → Node} (hpc : s.pc = pcO 58) (c : Ctx o s) (h24 : s.getReg .x24 = BitVec.ofNat 64 0) (hs : Seeds s o.ow sd) :
-    TRun s (seqM (fun x => ftsChainSaveM o.pos 14 o.ow 2 x (o.ds.getD 2 0) (sd x)) 4 0) (4 * 1514) (4 * 19) fun t as =>
+    TRun s (seqM (fun x => ftsChainSaveM o.pos 14 o.ow 2 x (o.ds.getD 2 0) (sd x)) 4 0) (4 * 1560) (4 * 19) fun t as =>
       as.length = 4 ∧ t.pc = pcO 108 ∧ Fr gClob (g14R o) s t ∧ (Arr t 0x5c200 4 fun j => (as.getD j 0).1) ∧ (o.act → Nd t 0x2000 (as.getD o.lf 0).2) := by
   have hlf : o.lf < 4 := by have h := ok.lf; rwa [hr] at h
   have hF0 := ok.F0
@@ -1300,7 +1300,7 @@ theorem qA_run_cold {n : Nat} (hpc : s.pc = pcO 255) (h23 : s.getReg .x23 = BitV
 /-- Hybrid non-oracle cycle and step cost of `d` climb levels. -/
 def climbKHyb (r : Nat) (act : Bool) : Nat → Nat
   | 0 => 0
-  | d + 1 => (if act then 189 else 147) + (48 + (if act then 43 else 0) + 2 ^ (d + 1) * (43 + 22 * cap r d)) + midKHyb r d +
+  | d + 1 => (if act then 189 else 147) + (48 + (if act then 44 else 0) + 2 ^ (d + 1) * (43 + 24 * cap r d)) + midKHyb r d +
       if d = skipD r then 0 else 2 ^ d * 947 + 42 + climbKHyb r act d
 
 theorem climb_step_hyb {o : Own} (ok : o.OkSafe) (d : Nat)
@@ -1534,7 +1534,7 @@ theorem end_run_cold {u : MachineState} {F : Nat} (hpc : u.pc = pcO 224) (hF8 : 
 
 /-- Hybrid non-oracle cycle and step cost of the leaf stage per round. -/
 def leafKHyb (r : Nat) : Nat :=
-  if r = 14 then 6245 else if r = 0 then 15251 else if r = 1 then 9891 else 4683
+  if r = 14 then 6429 else if r = 0 then 15251 else if r = 1 then 9891 else 4683
 
 theorem leavesA_hyb {o : Own} {mg : List (List Node)} (row : RowAt s o.r mg) (ok : o.Ok) (hr : o.r ≠ 14) {src : Nat} {tops : List (Node × Node)} (seed : List Node)
     {U : Nat} (hlen : mg.length = smGroups U o.r) (howU : o.ow < nOwners U o.r) (hu : U = 16 ∨ U = 32 ∨ U = 64) (hpc : s.pc = pcO 110) (c : Ctx o s)
@@ -1593,7 +1593,7 @@ theorem leavesA_hyb {o : Own} {mg : List (List Node)} (row : RowAt s o.r mg) (ok
 
 theorem leavesB_hyb (mg : List (List Node)) {o : Own} (ok : o.Ok) (hr : o.r = 14) (tops : List (Node × Node)) {seed : List Node}
     (hpc : s.pc = pcO 33) (c : Ctx o s) (hseed : SeedsAt s seed) (how : o.ow < 512) (h9 : s.getReg .x9 = BitVec.ofNat 64 o.ow) :
-    TRun s (ftsLeavesM seed o.pos o.r o.ow tops mg (o.ds.getD 2 0)) 6224 (leafB o.r) (LeavesAt o s) := by
+    TRun s (ftsLeavesM seed o.pos o.r o.ow tops mg (o.ds.getD 2 0)) 6408 (leafB o.r) (LeavesAt o s) := by
   have hL : roundL o.r = 2 := (shape o.r ok.r).2.2.1 hr
   unfold ftsLeavesM
   rw [if_pos hr]
@@ -1761,7 +1761,7 @@ theorem owner_run_hyb {o : Own} {mg : List (List Node)} (row : RowAt s o.r mg) (
   · have := hslot (skipD o.r + i) (by omega)
     exact keep _ _ (by omega) (h4.eds ha i hi)
 
-theorem bgsOwner_hyb : OwnerSpecHyb 36000 ownCHyb ownB := by
+theorem bgsOwner_hyb : OwnerSpecHyb 36300 ownCHyb ownB := by
   intro s hpc seed gd r ow src dst tops mg act hr how hro hgd hseed hds hbuf htops hlen hmg hsp hhi ha0 ha1 ha2 ha3 ha4
   have hposl : gd.pos.nat < 2 ^ 40 := by
     have h0 : gd.pos.lf0.val < 512 := gd.pos.lf0.isLt; have h1 : gd.pos.lf1.val < 992 := gd.pos.lf1.isLt

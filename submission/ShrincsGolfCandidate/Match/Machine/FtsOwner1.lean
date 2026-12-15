@@ -1031,12 +1031,12 @@ theorem chainCall_hyb (hpc : s.pc = SG_PC_run_chain) {R : BitVec 64} (hR : s.get
     (hb : st + n < 128) (h : NodeRegs s .x10 .x11 .x12 nd) (h13 : s.getReg .x13 = packHdr0 0 KIND_BGS_GUARD r j d 0 0)
     (h14 : s.getReg .x14 = BitVec.ofNat 64 (bgsWord1 pos 0 ow)) (h15 : s.getReg .x15 = BitVec.ofNat 64 st) (h16 : s.getReg .x16 = BitVec.ofNat 64 n)
     (h17 : s.getReg .x17 = if r = 14 ∧ d = 2 then 1#64 else 0#64) :
-    TRun s (ftsChainM pos r ow d j st n nd) (86 + 22 * n) n fun t x => t.pc = R ∧ NodeRegs t .x10 .x11 .x12 x ∧ Fr callerClob [hbR] s t := by
+    TRun s (ftsChainM pos r ow d j st n nd) (90 + 24 * n) n fun t x => t.pc = R ∧ NodeRegs t .x10 .x11 .x12 x ∧ Fr callerClob [hbR] s t := by
   rw [← S2769.Machine.chainIdeal_eq_ftsChainM]
   refine (TopRun.of_hybRun (hyb_run_chain s hpc KIND_BGS_GUARD r j d (bgsWord1 pos 0 ow) st n (decide (r = 14 ∧ d = 2)) nd hb
     h.1 h.2.1 h.2.2 h13 h14 h15 h16 (by rw [h17]; simp))).conseq (by omega) ?_
   rintro t x c ⟨hret, r10, r11, r12, hcy, hbl, _⟩ _
-  have e : (22 + ORACLE_QUERY_RISCV_CYCLES) * n = ORACLE_QUERY_RISCV_CYCLES * n + 22 * n := by ring
+  have e : (24 + ORACLE_QUERY_RISCV_CYCLES) * n = ORACLE_QUERY_RISCV_CYCLES * n + 24 * n := by ring
   rw [e] at hcy
   exact ⟨⟨hret.1.trans hR, ⟨r10, r11, r12⟩, hret.2.1.mono (by decide), hret.2.2⟩, by rw [hbl]; omega, hbl.le⟩
 
@@ -1061,7 +1061,7 @@ theorem chains_run_hyb {o : Own} (ok : o.OkSafe) {d : Nat} {cur : List Node} (hp
     (h26 : s.getReg .x26 = if o.act then BitVec.ofNat 64 (o.sib d) else -1)
     (hcur : Arr s 0x5c200 (2 ^ (d + 1)) fun j => cur.getD j 0) :
     TRun s (seqM (fun j => ftsChainSaveM o.pos o.r o.ow d j (o.ds.getD d 0) (cur.getD j 0)) (2 ^ (d + 1)) 0)
-      (48 + (if o.act then 43 else 0) + 2 ^ (d + 1) * (43 + 22 * cap o.r d)) (2 ^ (d + 1) * cap o.r d) fun t as =>
+      (48 + (if o.act then 44 else 0) + 2 ^ (d + 1) * (43 + 24 * cap o.r d)) (2 ^ (d + 1) * cap o.r d) fun t as =>
       as.length = 2 ^ (d + 1) ∧ t.pc = pcO 212 ∧ Fr (.x27 :: callerClob) (endR :: edR o d) s t ∧
         (Arr t 0x5c400 (2 ^ (d + 1)) fun j => (as.getD j 0).1) ∧ (o.act → Nd t (o.slot d) (as.getD (o.sib d) 0).2) := by
   have hr := ok.1.r; have hL := shape o.r hr; have hcap := ok.1.cap_le hd
@@ -1084,20 +1084,20 @@ theorem chains_run_hyb {o : Own} (ok : o.OkSafe) {d : Nat} {cur : List Node} (hp
   have hcap4 : 4 ≤ cap o.r d := by
     have h4 : ∀ r < 15, ∀ d < roundL r, 4 ≤ cap r d := by decide
     exact h4 o.r hr d hd
-  have hstep_le : 31 + (17 + 2 ^ (d + 1) * (86 + 20 * cap o.r d)) ≤
-      48 + (if o.act then 43 else 0) + 2 ^ (d + 1) * (43 + 22 * cap o.r d) + 18 * (2 ^ (d + 1) * cap o.r d) := by
-    have h1 : 2 ^ (d + 1) * (86 + 20 * cap o.r d) ≤ 2 ^ (d + 1) * (43 + 22 * cap o.r d + 18 * cap o.r d) :=
+  have hstep_le : 31 + (17 + 2 ^ (d + 1) * (87 + 22 * cap o.r d)) ≤
+      48 + (if o.act then 44 else 0) + 2 ^ (d + 1) * (43 + 24 * cap o.r d) + 18 * (2 ^ (d + 1) * cap o.r d) := by
+    have h1 : 2 ^ (d + 1) * (87 + 22 * cap o.r d) ≤ 2 ^ (d + 1) * (43 + 24 * cap o.r d + 18 * cap o.r d) :=
       Nat.mul_le_mul_left _ (by omega)
-    have h2 : 2 ^ (d + 1) * (43 + 22 * cap o.r d + 18 * cap o.r d) =
-        2 ^ (d + 1) * (43 + 22 * cap o.r d) + 18 * (2 ^ (d + 1) * cap o.r d) := by ring
+    have h2 : 2 ^ (d + 1) * (43 + 24 * cap o.r d + 18 * cap o.r d) =
+        2 ^ (d + 1) * (43 + 24 * cap o.r d) + 18 * (2 ^ (d + 1) * cap o.r d) := by ring
     omega
   refine TopRun.conseq hrun hstep_le ?_
   rintro t as cst ⟨hpc', hregs, hlen, harr, hsave, hmem, hcy, hbl, _⟩ _
-  have hcy_eq : 48 + (if o.act then 43 else 0) + 2 ^ (d + 1) * (43 + (22 + ORACLE_QUERY_RISCV_CYCLES) * cap o.r d) =
-      ORACLE_QUERY_RISCV_CYCLES * (2 ^ (d + 1) * cap o.r d) + (48 + (if o.act then 43 else 0) + 2 ^ (d + 1) * (43 + 22 * cap o.r d)) := by ring
+  have hcy_eq : (48 + (if o.act then 44 else 0)) + 2 ^ (d + 1) * (43 + (24 + ORACLE_QUERY_RISCV_CYCLES) * cap o.r d) =
+      ORACLE_QUERY_RISCV_CYCLES * (2 ^ (d + 1) * cap o.r d) + (48 + (if o.act then 44 else 0) + 2 ^ (d + 1) * (43 + 24 * cap o.r d)) := by ring
   rw [hcy_eq] at hcy
   refine ⟨⟨hlen, hpc', ⟨fun r' _ => hregs r', hmem.mono fun a ha r' hr' => ?_⟩,
-    fun j hj => nd_iff.mp (harr j hj), fun hact => nd_iff.mp (hsave hact)⟩, by rw [hbl]; exact hcy, hbl.le⟩
+    fun j hj => nd_iff.mp (harr j hj), fun hact => nd_iff.mp (hsave hact)⟩, by rw [hbl]; split_ifs at hcy ⊢ <;> omega, hbl.le⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hr'
   rcases hr' with rfl | rfl | rfl
   · exact ha hbR (by simp [edR])

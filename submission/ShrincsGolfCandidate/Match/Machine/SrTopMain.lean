@@ -823,6 +823,7 @@ theorem rowSI {I : SimImpl M} {δ : Nat} {dead : Prop} {sC : Nat → Nat}
     simpa only [mm] using this
   have htw := walkTwinsI hc hso hT hM E2 nd ⟨(k2 _ (by decide)).trans hA.1, (k2 _ (by decide)).trans hA.2⟩ q2'
     ((g2 _ (by decide)).trans e25) (by omega) (by omega)
+    (fun j hj => by rcases N.us j hj with h | ⟨h, _⟩ <;> unfold fld lw at h ⊢ <;> rw [mm] <;> omega)
   have hsC : sC es.length ≤ sC (cc T i) := hso.mono c2
   have hmid : I.Run image s2 (pure ()) ((14 + δ + sC es.length) + 1) fun u _ cst =>
       cst.cycles ≤ sC (cc T i) + 15 + δ ∧ cst.blocks = 0 ∧ cst.calls = 0 ∧

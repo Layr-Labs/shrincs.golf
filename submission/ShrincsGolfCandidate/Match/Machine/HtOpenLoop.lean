@@ -563,7 +563,7 @@ theorem callRun_hyb (hi : i < 22) (hd : d < 43) (hp : s.pc = pc 43)
   by_cases hlt : i < foldA 3
   · rw [if_pos hlt]
     have hrun := TopRun.of_hybRun (hyb_run_fold_low u hupc 3 0 lf i (8*(d/8)) (d%8) (val t3 lf i (d/8)) (by decide) hlt (by omega) huArgs)
-    refine (TRun.steps (c := 21) (K := 360) (B := 7) hst (by decide) (by decide) (hrun.conseq (m₂ := 360 + 18 * 7) (by omega) ?_)).mono (by omega) (by omega) fun _ _ h => h
+    refine (TRun.steps (c := 21) (K := 363) (B := 7) hst (by decide) (by decide) (hrun.conseq (m₂ := 363 + 18 * 7) (by omega) ?_)).mono (by omega) (by omega) fun _ _ h => h
     rintro t y c ⟨hnd, ⟨htpc, htr, htm⟩, hc1, hc2⟩ _
     have hsub : FtsOwn.Sub [(0x1000, 0x1060)] callR := by simp [FtsOwn.Sub, callR]
     refine ⟨⟨htpc.trans hux1, hnd, ?_, fun h19 => absurd h19 (by change i < 19 at hlt; omega)⟩, by omega, by omega⟩

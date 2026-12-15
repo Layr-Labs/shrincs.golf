@@ -44,6 +44,36 @@ theorem lbu_ro {image : Image} {p : Word} {code : List (BitVec 32)} (hc : CodeAt
   · rw [MachineState.getReg_setPC]; exact MachineState.getReg_setReg_eq hrd
   · simp
 
+/-- A byte of the data section (verifier version, `RO_RND` through `RO_SB`: `a ≥ 712`). -/
+theorem ro_byte_vf {s : MachineState} (h : VfRodataAt s) {a : Nat} (ha : a < 1424) (hlo : 712 ≤ a) :
+    (s.getByte (BitVec.ofNat 64 (RODATA_LO + a))).zeroExtend 64 = BitVec.ofNat 64 (rob a) := by
+  have hk : RODATA_LO = 0xfffa70 := rfl
+  have e1 : (BitVec.ofNat 64 RODATA_LO).toNat = RODATA_LO := by rw [wof]; omega
+  have h1 := getByte_aligned_eq s (BitVec.ofNat 64 RODATA_LO) (by omega) (a / 8) (a % 8) (Nat.mod_lt _ (by decide)) (by omega)
+  rw [e1, Nat.div_add_mod, bv_ofNat_add, VfRodataAt.tail h (by omega) (by omega)] at h1
+  rw [h1]
+  apply BitVec.eq_of_toNat_eq
+  rw [bv_ofNat_toNat_of_lt (lt_trans (rob_lt a) (by decide)), BitVec.zeroExtend, BitVec.toNat_setWidth, extractByte, BitVec.truncate, BitVec.toNat_setWidth,
+    BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, rob, Nat.mul_comm (a % 8) 8]
+  omega
+
+/-- `lbu` from the verifier data section (`a ≥ 712`). -/
+theorem lbu_ro_vf {image : Image} {p : Word} {code : List (BitVec 32)} (hc : CodeAt image p code) (idx : Nat) {w : BitVec 32} (hw : code[idx]? = some w)
+    {rd rs : Reg} {off : BitVec 12} (hd : decodeInstruction w = some (.base (.LBU rd rs off))) (hrd : rd ≠ .x0) (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * idx))
+    (hro : VfRodataAt s) {a : Nat} (ha : a < 1424) (hlo : 712 ≤ a) (hA : s.getReg rs + signExtend12 off = BitVec.ofNat 64 (RODATA_LO + a)) :
+    ∃ t, Steps image s 1 1 t ∧ t.pc = p + BitVec.ofNat 64 (4 * (idx + 1)) ∧ RegsPreserved [rd] s t ∧ t.getReg rd = BitVec.ofNat 64 (rob a) ∧ ∀ m, t.getMem m = s.getMem m := by
+  have hk : RODATA_LO = 0xfffa70 := rfl
+  have hMB : MEMORY_BYTES = 2 ^ 24 := rfl
+  have st := Steps.of_lbu ((CodeAt.fetch_at hc idx w hw s hpc).trans hd) (accessValid_of_nat _ _ (by rw [hA, wof]; omega) (by omega))
+  rw [hA, ro_byte_vf hro ha hlo] at st
+  refine ⟨_, st, ?_, fun r hr => ?_, ?_, fun m => ?_⟩
+  · change s.pc + 4#64 = _
+    rw [hpc, BitVec.add_assoc]; congr 1; exact bv_ofNat_add _ 4
+  · rw [MachineState.getReg_setPC]
+    exact MachineState.getReg_setReg_ne s rd r _ (fun h => hr (by simp [h]))
+  · rw [MachineState.getReg_setPC]; exact MachineState.getReg_setReg_eq hrd
+  · simp
+
 private def cwA : List (BitVec 32) := CODE_unrank_cw.take 4
 private def cwB : List (BitVec 32) := (CODE_unrank_cw.drop 7).take 3
 private def cwC : List (BitVec 32) := (CODE_unrank_cw.drop 10).take 1

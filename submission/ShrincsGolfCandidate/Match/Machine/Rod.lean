@@ -28,6 +28,39 @@ theorem RodataAt.meta {s : MachineState} (h : RodataAt s) {l : Nat} (hl : l < 4)
   rw [← h (16 * l + i) (by omega), ← BitVec.ofNat_add]
   congr 2; omega
 
+/-- Compact 8-dword metadata row for layer parity `p = l % 2` in Verify R2 (`0xfffc00` / `0xfffc40`). -/
+def vfMetaRow (p : Nat) : List Nat :=
+  [if p = 0 then 8 else 9, htL p, htW p - 1,
+   dpA p + 0x200 + (htL p - 11) * 0x2000 + 8 * htV p,
+   htCarryT p, N_HTX p % 2 ^ 64, N_HTX p / 2 ^ 64,
+   dpA p + 0x200 + 0x16000]
+
+/-- Compact verifier metadata row for parity `p` at `m`. -/
+def VfMetaAt (s : MachineState) (m : Word) (p : Nat) : Prop :=
+  ∀ i < 8, s.getMem (m + BitVec.ofNat 64 (8 * i)) = BitVec.ofNat 64 ((vfMetaRow p).getD i 0)
+
+theorem vfRoWords_meta : ∀ p < 2, ∀ i < 8, vfRoWords.getD (8 * p + i) 0 = BitVec.ofNat 64 ((vfMetaRow p).getD i 0) := by decide +kernel
+theorem vfRoWords_deep : ∀ l < 4, vfRoWords.getD (16 + l) 0 = BitVec.ofNat 64 (htDeep l) := by decide +kernel
+theorem vfRoWords_khit : vfRoWords.getD 20 0 = BitVec.ofNat 64 K_HIT_144 := by decide +kernel
+theorem vfRoWords_hmsg : (vfRoWords.drop 21).take 5 = [HMSG_BASE, HMSG_MID, HMSG_Q3, HMSG_K * HMSG_T, HMSG_T].map (BitVec.ofNat 64) := by decide +kernel
+theorem vfRoWords_head13 : (vfRoWords.drop 26).take 13 = ((smallRad.drop 4).take 13).map (BitVec.ofNat 64) := by decide +kernel
+
+theorem VfRodataAt.meta {s : MachineState} (h : VfRodataAt s) {p : Nat} (hp : p < 2) :
+    VfMetaAt s (BitVec.ofNat 64 (VF_RO_LO + 64 * p)) p := fun i hi => by
+  rw [← BitVec.ofNat_add, show VF_RO_LO + 64 * p + 8 * i = VF_RO_LO + 8 * (8 * p + i) by omega,
+    h.1 (8 * p + i) (by omega), vfRoWords_meta p hp i hi]
+
+theorem VfRodataAt.deep {s : MachineState} (h : VfRodataAt s) {l : Nat} (hl : l < 4) :
+    s.getMem (BitVec.ofNat 64 (0xfffc80 + 8 * l)) = BitVec.ofNat 64 (htDeep l) := by
+  have h1 := h.1 (16 + l) (by omega)
+  rw [show VF_RO_LO + 8 * (16 + l) = 0xfffc80 + 8 * l by unfold VF_RO_LO; omega] at h1
+  exact h1.trans (vfRoWords_deep l hl)
+
+theorem VfRodataAt.khit {s : MachineState} (h : VfRodataAt s) :
+    s.getMem 0xfffca0#64 = BitVec.ofNat 64 K_HIT_144 := by
+  have h1 := h.1 20 (by omega)
+  exact h1.trans vfRoWords_khit
+
 /-- Constants of `check_hmsg`, and the radices of the small part through the guard digit. -/
 theorem roWords_hmsg : (roWords.drop 64).take 8 = [HMSG_Q1 * HMSG_BASE, HMSG_Q2 * HMSG_MID, HMSG_BASE, HMSG_MID, HMSG_Q3, HMSG_K * HMSG_T, HMSG_T,
     HMSG_Q3 * HMSG_MID].map (BitVec.ofNat 64) := by decide +kernel
@@ -57,60 +90,25 @@ theorem drop_take_right {a b : List Byte} {k : Nat} (h : a.length ≤ k) :
   conv_lhs => rw [hk]
   rw [List.drop_length_add_append]
 
-theorem vfRaw_len : vfRawData.length = 6928 := by
-  unfold vfRawData; simp only [List.length_append, List.length_replicate, r0_len, r1_len, r14_len, mt_len, ro_len]
-
-/-- All four weighted FTS lookup tables and `roWords` in memory at their runtime addresses. -/
+/-- All four weighted FTS lookup tables (bytes `0..254` at `0xfff800..0xfffbfe`) and `VfRodataAt`. -/
 def VfTabsAt (s : MachineState) : Prop :=
-  (∀ i < 32, s.getMem (BitVec.ofNat 64 (0xffe4f0 + 8 * i)) = bytesToWordLE ((r0Bytes.drop (8 * i)).take 8)) ∧
-  (∀ i < 32, s.getMem (BitVec.ofNat 64 (0xffe5f0 + 8 * i)) = bytesToWordLE ((r1Bytes.drop (8 * i)).take 8)) ∧
-  (∀ i < 32, s.getMem (BitVec.ofNat 64 (0xffe6f0 + 8 * i)) = bytesToWordLE ((r14Bytes.drop (8 * i)).take 8)) ∧
-  (∀ i < 32, s.getMem (BitVec.ofNat 64 (0xfff970 + 8 * i)) = bytesToWordLE ((mtBytes.drop (8 * i)).take 8)) ∧
-  RodataAt s
+  (∀ i < 255, s.getByte (BitVec.ofNat 64 (VF_RO_MT + i)) = mtBytes.getD i 0#8) ∧
+  (∀ i < 255, s.getByte (BitVec.ofNat 64 (VF_RO_R0 + i)) = r0Bytes.getD i 0#8) ∧
+  (∀ i < 255, s.getByte (BitVec.ofNat 64 (VF_RO_R1 + i)) = r1Bytes.getD i 0#8) ∧
+  (∀ i < 255, s.getByte (BitVec.ofNat 64 (VF_RO_R14 + i)) = r14Bytes.getD i 0#8) ∧
+  VfRodataAt s
 
-theorem VfTabsAt.of_getMem_eq {s t : MachineState} (h : VfTabsAt s) (heq : ∀ a : Word, RO_R0 ≤ a.toNat → t.getMem a = s.getMem a) : VfTabsAt t := by
+theorem VfTabsAt.of_getMem_eq {s t : MachineState} (h : VfTabsAt s) (heq : ∀ a : Word, VF_RO_MT ≤ a.toNat → t.getMem a = s.getMem a) : VfTabsAt t := by
+  have hgb : ∀ a : Nat, VF_RO_MT ≤ a → a < 2 ^ 24 → t.getByte (BitVec.ofNat 64 a) = s.getByte (BitVec.ofNat 64 a) := fun a h1 h2 => by
+    unfold MachineState.getByte; rw [heq]; rw [alignToDword_toNat, bv_ofNat_toNat_of_lt (by omega)]; unfold VF_RO_MT at *; omega
   have hR : RODATA_LO = 0xfffa70 := rfl
-  have h0 : RO_R0 = 0xffe4f0 := rfl
-  refine ⟨fun i hi => (heq _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (h.1 i hi),
-    fun i hi => (heq _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (h.2.1 i hi),
-    fun i hi => (heq _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (h.2.2.1 i hi),
-    fun i hi => (heq _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (h.2.2.2.1 i hi),
-    fun i hi => (heq _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (h.2.2.2.2 i hi)⟩
-
-theorem vf_data_tabs : VfTabsAt (RodInit.dataSt RO_R0 vfRawData) := by
-  have h0 : RO_R0 = 0xffe4f0 := rfl
-  have hR : RODATA_LO = 0xfffa70 := rfl
-  have hlen := vfRaw_len
-  have hraw : vfRawData = r0Bytes ++ (r1Bytes ++ (r14Bytes ++ (List.replicate 4480 0#8 ++ (mtBytes ++ roBytes)))) := by
-    unfold vfRawData; simp only [List.append_assoc]
-  refine ⟨fun i hi => ?_, fun i hi => ?_, fun i hi => ?_, fun i hi => ?_, fun i hi => ?_⟩
-  · have hw := RodInit.load_word vfRawData i RO_R0 initialMachine (by rw [hlen]; decide) (by rw [hlen]; omega)
-    rw [h0] at hw
-    rw [hw, hraw, drop_take_left (by rw [r0_len]; omega)]
-  · have hw := RodInit.load_word vfRawData (32 + i) RO_R0 initialMachine (by rw [hlen]; decide) (by rw [hlen]; omega)
-    rw [show RO_R0 + 8 * (32 + i) = 0xffe5f0 + 8 * i by omega] at hw
-    rw [hw, hraw, drop_take_right (by rw [r0_len]; omega), r0_len,
-      show 8 * (32 + i) - 256 = 8 * i by omega, drop_take_left (by rw [r1_len]; omega)]
-  · have hw := RodInit.load_word vfRawData (64 + i) RO_R0 initialMachine (by rw [hlen]; decide) (by rw [hlen]; omega)
-    rw [show RO_R0 + 8 * (64 + i) = 0xffe6f0 + 8 * i by omega] at hw
-    rw [hw, hraw, drop_take_right (by rw [r0_len]; omega), r0_len,
-      drop_take_right (by rw [r1_len]; omega), r1_len,
-      show 8 * (64 + i) - 256 - 256 = 8 * i by omega, drop_take_left (by rw [r14_len]; omega)]
-  · have hw := RodInit.load_word vfRawData (656 + i) RO_R0 initialMachine (by rw [hlen]; decide) (by rw [hlen]; omega)
-    rw [show RO_R0 + 8 * (656 + i) = 0xfff970 + 8 * i by omega] at hw
-    rw [hw, hraw, drop_take_right (by rw [r0_len]; omega), r0_len,
-      drop_take_right (by rw [r1_len]; omega), r1_len,
-      drop_take_right (by rw [r14_len]; omega), r14_len,
-      drop_take_right (by simp only [List.length_replicate]; omega), List.length_replicate,
-      show 8 * (656 + i) - 256 - 256 - 256 - 4480 = 8 * i by omega, drop_take_left (by rw [mt_len]; omega)]
-  · have hw := RodInit.load_word vfRawData (688 + i) RO_R0 initialMachine (by rw [hlen]; decide) (by rw [hlen]; omega)
-    rw [show RO_R0 + 8 * (688 + i) = RODATA_LO + 8 * i by omega] at hw
-    rw [hw, hraw, drop_take_right (by rw [r0_len]; omega), r0_len,
-      drop_take_right (by rw [r1_len]; omega), r1_len,
-      drop_take_right (by rw [r14_len]; omega), r14_len,
-      drop_take_right (by simp only [List.length_replicate]; omega), List.length_replicate,
-      drop_take_right (by rw [mt_len]; omega), mt_len,
-      show 8 * (688 + i) - 256 - 256 - 256 - 4480 - 256 = 8 * i by omega]
-    exact ro_words i hi
+  have hL : VF_RO_LO = 0xfffc00 := rfl
+  have hM : VF_RO_MT = 0xfff800 := rfl
+  refine ⟨fun i hi => (hgb _ (by unfold VF_RO_MT; omega) (by unfold VF_RO_MT; omega)).trans (h.1 i hi),
+    fun i hi => (hgb _ (by unfold VF_RO_R0 VF_RO_MT; omega) (by unfold VF_RO_R0; omega)).trans (h.2.1 i hi),
+    fun i hi => (hgb _ (by unfold VF_RO_R1 VF_RO_MT; omega) (by unfold VF_RO_R1; omega)).trans (h.2.2.1 i hi),
+    fun i hi => (hgb _ (by unfold VF_RO_R14 VF_RO_MT; omega) (by unfold VF_RO_R14; omega)).trans (h.2.2.2.1 i hi),
+    ⟨fun i hi => (heq _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (h.2.2.2.2.1 i hi),
+     fun i h1 h2 => (heq _ (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (h.2.2.2.2.2 i h1 h2)⟩⟩
 
 end ShrincsGolfCandidate.S2769.Machine

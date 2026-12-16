@@ -1,13 +1,8 @@
-import Mathlib.Algebra.BigOperators.Expect
-import Mathlib.Algebra.BigOperators.Field
-import Mathlib.Algebra.BigOperators.Fin
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import Mathlib.Algebra.Order.BigOperators.Expect
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Data.Fintype.Pi
-import Mathlib.Data.List.GetD
-import Mathlib.Data.Nat.Bitwise
-import Mathlib.Data.Nat.Cast.Order.Field
-import Mathlib.Data.Real.Basic
-import Mathlib.Tactic.NormNum
+import Mathlib.Tactic
 
 /-! Finite uniform probability, and lists of independent uniform values read from a random function. -/
 

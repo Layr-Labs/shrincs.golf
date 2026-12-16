@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import ShrincsGolfCandidate.Match.Machine.TreeLeafFieldPrf
 
 /-! # Lane F, part 4: prologue, epilogue and the whole of `coefs` -/
@@ -169,39 +170,39 @@ theorem Saved.frame {s0 s t : MachineState} {rs : List (Nat × Nat)} (hsp : Stac
     (key _ (by decide) (by decide)).trans w19, (key _ (by decide) (by decide)).trans w20, (key _ (by decide) (by decide)).trans w21,
     (key _ (by decide) (by decide)).trans w22, (key _ (by decide) (by decide)).trans w23⟩
 
-theorem coefsOf_lt : ∀ n X, ∀ x ∈ coefsOf n X, x < P_F
-  | 0, _, _, h => by simp [coefsOf] at h
+theorem coefsOf_lt : ∀ n X, ∀ x ∈ legacyCoefsOf n X, x < legacyFieldModulus
+  | 0, _, _, h => by simp [legacyCoefsOf] at h
   | n + 1, X, x, h => by
-    rw [coefsOf, List.mem_cons] at h
+    rw [legacyCoefsOf, List.mem_cons] at h
     rcases h with rfl | h
-    · exact Nat.mod_lt _ (by norm_num [P_F])
+    · exact Nat.mod_lt _ (by norm_num [legacyFieldModulus])
     · exact coefsOf_lt n _ x h
 
 theorem coefs_run {image : Image} {b p : Word} (hM : CodeAt image b mulmodC) (hc : CodeAt image p CODE_coefs) (hp : p = b + FIELD_coefs)
-    (s : MachineState) (hpc : s.pc = p) (seed : BitVec 128) (l tree g : Nat) (dst : Word) (hl : l < 4) (hg : g < nGrps l)
+    (s : MachineState) (hpc : s.pc = p) (seed : BitVec 128) (l tree g : Nat) (dst : Word) (hl : l < 4) (hg : g < legacyNGrps l)
     (hdst : CBuf dst) (hsp : StackOK s 80) (hseed : SkSeedInMem s seed)
     (ha0 : s.getReg .x10 = BitVec.ofNat 64 l) (ha1 : s.getReg .x11 = BitVec.ofNat 64 tree) (ha2 : s.getReg .x12 = BitVec.ofNat 64 g)
     (ha3 : s.getReg .x13 = BitVec.ofNat 64 (htN l)) (ha4 : s.getReg .x14 = dst) :
-    SimRun image s (coefsM seed l tree g) 210000 (fun t cs c =>
+    SimRun image s (legacyCoefsM seed l tree g) 210000 (fun t cs c =>
       Ret s t callerClob [(0x1000, 0x1040), (0x4000, 0x41a0), (dst.toNat, dst.toNat + 808), stk s 80] ∧
-      CoefAt t dst cs ∧ cs.length = grpCoefs l g ∧ Cost c 210000 13) := by
+      CoefAt t dst cs ∧ cs.length = legacyGrpCoefs l g ∧ Cost c 210000 13) := by
   have hH : htN l ≤ 1024 := by have : ∀ l < 4, htN l ≤ 1024 := by decide
                                exact this l hl
   have hA : dst.toNat % 8 = 0 ∧ 0x41a0 ≤ dst.toNat ∧ dst.toNat + 808 ≤ 0x200000 := by rcases hdst with rfl | rfl | rfl <;> decide
   have hA' : BitVec.ofNat 64 dst.toNat = dst := by simp
-  have hg4 : 12 * g < htN l := by unfold nGrps at hg; omega
-  have hm1 : 1 ≤ grpLeaves l g := by unfold grpLeaves; omega
-  have hm4 : grpLeaves l g ≤ 12 := by unfold grpLeaves; omega
+  have hg4 : 12 * g < htN l := by unfold legacyNGrps at hg; omega
+  have hm1 : 1 ≤ legacyGrpLeaves l g := by unfold legacyGrpLeaves; omega
+  have hm4 : legacyGrpLeaves l g ≤ 12 := by unfold legacyGrpLeaves; omega
   obtain ⟨t1, k1, hk1, s1, p1, r1, e2, e13, w1, m1⟩ := cf_save hc s hpc g (htN l) hg4 hH hsp ha2 ha3
-  rw [show min 12 (htN l - 12 * g) = grpLeaves l g from rfl] at e13
-  unfold coefsM grpCalls grpCoefs
-  generalize grpLeaves l g = m at *
+  rw [show min 12 (htN l - 12 * g) = legacyGrpLeaves l g from rfl] at e13
+  unfold legacyCoefsM legacyGrpCalls legacyGrpCoefs
+  generalize legacyGrpLeaves l g = m at *
   have hseed1 : SkSeedInMem t1 seed := hseed.of_memEqOutside m1 (fun r hr => by rw [List.mem_singleton.1 hr]; left; have := hsp.2.1; simp only [stk]; omega)
     (fun r hr => by rw [List.mem_singleton.1 hr]; left; have := hsp.2.1; simp only [stk]; omega)
   obtain ⟨t2, s2, p2, r2, f6, fR, f12, f18, f19, f20, fB, fL, m2⟩ := cf_init hc t1 p1 seed l tree g m dst hl (by omega) hm4 hA.1 hA.2.1 hA.2.2 hseed1
     ((r1 _ (by decide)).trans ha0) ((r1 _ (by decide)).trans ha1) ((r1 _ (by decide)).trans ha2) e13 ((r1 _ (by decide)).trans ha4)
   have w2 : Saved s t2 := w1.frame hsp m2 (by simp only [List.mem_cons, List.not_mem_nil, or_false]; rintro r (rfl | rfl) <;> simp only <;> omega)
-  have hR := ((cf_prf hc seed l tree g m 0 (by omega) t2 p2 f6 fR f12 ((r2 _ (by decide)).trans e13) fB).map (fun as => coefsOf (2 * m + 1) (joinAns as))).then_steps_var
+  have hR := ((cf_prf hc seed l tree g m 0 (by omega) t2 p2 f6 fR f12 ((r2 _ (by decide)).trans e13) fB).map (fun as => legacyCoefsOf (2 * m + 1) (joinAns as))).then_steps_var
     (M := 150000) (Q := fun t cs c => Ret s t callerClob [(0x1000, 0x1040), (0x4000, 0x41a0), (dst.toNat, dst.toNat + 808), stk s 80] ∧
       CoefAt t dst cs ∧ cs.length = 2 * m + 1 ∧ c.cycles ≤ ORACLE_QUERY_RISCV_CYCLES * c.blocks + 209000 ∧ c.blocks ≤ 13) (by
     rintro t3 cs c ⟨as, ⟨p3, r3, g9, hlen, hw, m3, rfl⟩, rfl⟩ -

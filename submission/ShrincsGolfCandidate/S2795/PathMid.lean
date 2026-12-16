@@ -1,4 +1,6 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import ShrincsGolfCandidate.S2795.PathStart
+import ShrincsGolfCandidate.S2795.PathMidK
 import ShrincsGolfCandidate.S2795.PairSound
 import ShrincsGolfCandidate.S2795.PairLaw4
 import ShrincsGolfCandidate.S2795.PairLastNum
@@ -33,6 +35,8 @@ structure Mo2 where
   K : List (List (List ℕ))
   T : List ℕ
   L : ℕ → ℚ
+noncomputable def mA : Mo2 := ⟨0, 250, 288, 146, 140, KA, TA, P512L.r1⟩
+noncomputable def mB : Mo2 := ⟨1, 275, 313, 171, 165, KB, TB, P512L.r2⟩
 structure MOK (μ : Mo2) : Prop where
   hp : μ.p ≤ 1
   sh : Shape 28 μ.K fun s c x => pack μ.W0 12 (kd μ.W0 μ.K s c x)

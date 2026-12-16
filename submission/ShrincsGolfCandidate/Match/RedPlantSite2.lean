@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import ShrincsGolfCandidate.Match.RedPkA
 import ShrincsGolfCandidate.Match.SkelScheme
 import ShrincsGolfCandidate.S2795.RedOverWots
@@ -51,14 +52,14 @@ theorem MergeGroup.child_eq (g : MergeGroup) (j : Fin 8) :
 
 theorem MergeGroup.lane_site (g : MergeGroup) (j : Fin 8) : (g.site j).lane = j.val := by
   change smLaneAt g.r.val (smOwnerAt g.r.val g.t.val j.val) = _
-  unfold smLaneAt smOwnerAt smLane smOwner
+  unfold smLaneAt smOwnerAt smLane smOwner CodeW.lane1
   split_ifs with h
   · omega
   · have := g.num_lt h
     omega
 
 theorem MergeGroup.shared_site (g : MergeGroup) (j : Fin 8) : (g.site j).shared = true := by
-  change smMasked g.r.val (child g.r.val (smOwnerAt g.r.val g.t.val j.val) g.leaf) = true
+  change smMaskedAt (posU g.pos.val) g.r.val (child g.r.val (smOwnerAt g.r.val g.t.val j.val) g.leaf) = true
   rw [g.child_eq]
   exact g.masked
 
@@ -135,7 +136,7 @@ theorem MergeGroup.value_site (g : MergeGroup) (v : CircuitVals) (j : Fin 8) :
 theorem lane_lt {p : PosN} {r : Fin 14} (o : OwnerN p.val r.val) :
     smLaneAt r.val o.val < 8 := by
   have := o.isLt.trans_le (nOwners_posU_le _ _)
-  unfold smLaneAt smLane
+  unfold smLaneAt smLane CodeW.lane1
   split <;> omega
 
 theorem owner_group {p : PosN} {r : Fin 14} (hr : 1 ≤ r.val)
@@ -146,7 +147,7 @@ theorem owner_group {p : PosN} {r : Fin 14} (hr : 1 ≤ r.val)
   have hx := x.isLt
   have hw : roundL r.val = if r.val = 1 then 4 else 3 := by
     unfold roundL; split_ifs <;> omega
-  unfold smOwnerAt smGroup smLaneAt smOwner smLane child
+  unfold smOwnerAt smGroup smLaneAt smOwner smLane child CodeW.lane1
   generalize x.val = u at hx ⊢
   rw [hw] at hx ⊢
   by_cases e : r.val = 1 <;> simp only [e, ↓reduceIte] at hx ⊢ <;> norm_num at hx ⊢ <;> omega

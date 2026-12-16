@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import ShrincsGolfCandidate.Match.RedPkFMenu
 
 /-! A coordinate reset at the physical producer of an intermediate or
@@ -9,7 +10,7 @@ open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Wire (wireBgsGuard)
 open ShrincsGolfCandidate.S2795.Scheme (evalWithAnswerFn_hQuery)
-open Gate38 (Raw Pair V)
+open Gate38 (Raw Pair HalfIndex)
 open scoped ENNReal
 open Classical
 noncomputable section
@@ -21,7 +22,7 @@ structure Place where
   i : ℕ
   st : ℕ
   ho : o < posU p.val
-  hd : d < 2
+  hd : d < 3
   hi : i < 2^(d+1)
   hs : st ≤ cap 0 d
 
@@ -30,7 +31,7 @@ namespace Place
 variable (a : Place) (w : Plant)
 
 def t := STree.fts a.p
-def k := 1-a.d
+def k := 2-a.d
 def j := 2^(a.d+1)*a.o+a.i
 def h := w.searchHash a.t
 def c := ctxOf w.vals a.t
@@ -41,12 +42,10 @@ def seed (u : ℕ × Pair) := a.t.ask a.k a.j u.1 u.2.1 u.2.2
 def walk (s : ℕ) (x : Node) :=
   evalWithAnswerFn (a.h w) (ftsChainM a.p.val 0 a.o a.d a.i 0 s x)
 
-def ticket (n : V) : Nat × Pair :=
-  if a.d = 1 then (n.1.val,(a.c w).lv 0 a.j)
-  else (0,Menu.quarter (a.h w) (a.c w) (2*a.j) n.1,
-    Menu.quarter (a.h w) (a.c w) (2*a.j+1) n.2)
+def ticket (n : HalfIndex) : Nat × Pair :=
+  Menu.ticket (a.h w) (a.c w) a.k a.j n
 
-def candidate (s : ℕ) (n : V) : Node :=
+def candidate (s : ℕ) (n : HalfIndex) : Node :=
   a.walk w s (chainNodeOf (a.h w (a.seed (a.ticket w n))))
 
 theorem step_input {u} (hu : a.input w = some u) (s : ℕ) :
@@ -63,17 +62,19 @@ theorem has_input {x} (hx : a.value w = some x) : ∃ u, a.input w = some u := b
     cases hx
   | some u => exact ⟨_,rfl⟩
 
-theorem width : a.j < 2^(posULog a.p.val+2-a.k) := by
-  have he : posULog a.p.val+2-a.k = a.d+1+posULog a.p.val := by
+theorem width : a.j < 2^(posULog a.p.val+3-a.k) := by
+  have he : posULog a.p.val+3-a.k = a.d+1+posULog a.p.val := by
     have := a.hd; unfold k; omega
   rw [he,pow_add]
   exact (Nat.add_lt_add_left a.hi _).trans_le
     (by rw [← Nat.mul_succ]; exact Nat.mul_le_mul_left _ a.ho)
 
-theorem quarter_selected (p : PosN) (i : ℕ) (hi : i < 4*posU p.val)
+/-- The selected input and all losing reads use the same menu.
+At a tip only the first nonce matters, and at a quarter only the first pair. -/
+theorem eighth_selected (p : PosN) (i : ℕ) (hi : i < 8*posU p.val)
     {x : VT} (he : w.selected (.fts p) 0 i = some x) :
-    ∃ n, Menu.quarter (w.searchHash (.fts p)) (ctxOf w.vals (.fts p)) i n = x.val := by
-  have hu : i < 2^(posULog p.val+2-0) := by
+    ∃ n, Menu.eighth (w.searchHash (.fts p)) (ctxOf w.vals (.fts p)) i n = x.val := by
+  have hu : i < 2^(posULog p.val+3-0) := by
     rw [Nat.sub_zero,pow_add,Nat.mul_comm]; exact hi
   obtain ⟨s,hS,hg⟩ := fts_selected w p 0 i (Nat.zero_lt_succ _) hu he
   obtain ⟨x,n,m,rfl,hn⟩ := low w p i hi he
@@ -81,39 +82,67 @@ theorem quarter_selected (p : PosN) (i : ℕ) (hi : i < 4*posU p.val)
   | join => exact hg.elim
   | tip => exact ⟨⟨n,hn⟩,(congrArg Prod.fst hg.2).symm⟩
 
-/-- All selected half inputs come from pairs of the actual five
-quarter endpoints. A quarter input is determined by one of five nonces. -/
+theorem quarter_selected (p : PosN) (i : ℕ) (hi : i < 4*posU p.val)
+    {x : VT} (he : w.selected (.fts p) 1 i = some x) :
+    ∃ n, Menu.quarter (w.searchHash (.fts p)) (ctxOf w.vals (.fts p)) i n = x.val := by
+  have hu : i < 2^(posULog p.val+3-1) := by
+    rw [show posULog p.val+3-1 = posULog p.val+2 by omega,pow_add,Nat.mul_comm]; exact hi
+  obtain ⟨s,hS,hg⟩ := fts_selected w p 1 i (by omega) hu he
+  cases s with
+  | tip => exact absurd hS.2 (by decide)
+  | join =>
+    cases x with
+    | low => exact hg.elim
+    | up x l r m =>
+      have hc : w.input (.fts p) 1 i = some (0,l.val,r.val) := by
+        rw [Plant.input,he]; rfl
+      obtain ⟨_,_,hl,hr,h1,h2⟩ := children (k := 0) (by omega) hc
+      obtain ⟨a,ha⟩ := eighth_selected w p _ (by omega) hl
+      obtain ⟨b,hb⟩ := eighth_selected w p _ (by omega) hr
+      refine ⟨(a,b),?_⟩
+      simp only [Menu.quarter,ha,hb,← h1,← h2]
+      exact (congrArg Prod.fst hg.2.1).symm
+
 theorem ticket_of_input {u} (hu : a.input w = some u) : ∃ n, a.ticket w n = u := by
-  have hd := a.hd
   have hj := a.width
-  by_cases he : a.d = 1
-  · have hk : a.k = 0 := by rw [k,he]
-    rw [hk,Nat.sub_zero,pow_add,Nat.mul_comm] at hj
-    change a.j < 4*posU a.p.val at hj
-    rw [input,t,hk,Plant.input] at hu
+  have hk : a.k < 3 := by unfold k; omega
+  unfold input t at hu
+  unfold ticket
+  match he : a.k with
+  | 0 =>
+    rw [he,Nat.sub_zero,pow_add,Nat.mul_comm] at hj
+    rw [he,Plant.input] at hu
     obtain ⟨x,hx,hs⟩ := Option.bind_eq_some_iff.mp hu
     obtain ⟨x,n,m,rfl,hn⟩ := low w a.p a.j hj hx
     rw [SignU.low_inputs _ _ hj] at hs
     obtain rfl := Option.some.inj hs
-    exact ⟨(⟨n,hn⟩,0),by rw [ticket,if_pos he]; rfl⟩
-  · have hk : a.k = 1 := by unfold k; omega
-    rw [hk,show posULog a.p.val+2-1 = posULog a.p.val+1 by omega,pow_succ'] at hj
-    change a.j < 2*posU a.p.val at hj
-    rw [input,t,hk,Plant.input] at hu
+    exact ⟨((⟨n,hn⟩,0),(0,0)),rfl⟩
+  | b+1 =>
+    rw [he,Plant.input] at hu
     obtain ⟨x,hx,hs⟩ := Option.bind_eq_some_iff.mp hu
     cases x with
     | low => simp [madeOf,STree.inputs] at hs
     | up x l r m =>
       rw [madeOf] at hs
       obtain rfl := Option.some.inj hs
-      have hc : w.input (.fts a.p) 1 a.j = some (0,l.val,r.val) := by
+      have hc : w.input (.fts a.p) (b+1) a.j = some (0,l.val,r.val) := by
         rw [Plant.input,hx]; rfl
-      obtain ⟨l,r,hl,hr,h1,h2⟩ := children (k := 0) (by omega) hc
-      obtain ⟨L,hL⟩ := quarter_selected w a.p _ (by omega) hl
-      obtain ⟨R,hR⟩ := quarter_selected w a.p _ (by omega) hr
-      refine ⟨(L,R),?_⟩
-      rw [ticket,if_neg he]
-      exact congrArg (Prod.mk 0) (Prod.ext (hL.trans h1.symm) (hR.trans h2.symm))
+      obtain ⟨_,_,hl,hr,h1,h2⟩ := children (by omega) hc
+      rw [he] at hj
+      have hb : b < 2 := by omega
+      interval_cases b
+      · change a.j < 2^(posULog a.p.val+2) at hj
+        rw [pow_add,Nat.mul_comm] at hj
+        change a.j < 4*posU a.p.val at hj
+        obtain ⟨L,hL⟩ := eighth_selected w a.p _ (by omega) hl
+        obtain ⟨R,hR⟩ := eighth_selected w a.p _ (by omega) hr
+        exact ⟨((L,R),(0,0)),congrArg (Prod.mk 0) (Prod.ext (hL.trans h1.symm) (hR.trans h2.symm))⟩
+      · change a.j < 2^(posULog a.p.val+1) at hj
+        rw [pow_succ'] at hj
+        change a.j < 2*posU a.p.val at hj
+        obtain ⟨L,hL⟩ := quarter_selected w a.p _ (by omega) hl
+        obtain ⟨R,hR⟩ := quarter_selected w a.p _ (by omega) hr
+        exact ⟨(L,R),congrArg (Prod.mk 0) (Prod.ext (hL.trans h1.symm) (hR.trans h2.symm))⟩
 
 def menu (s : ℕ) := Finset.univ.image (a.candidate w s)
 def rivals := (a.menu w a.st).erase ((a.value w).getD 0)
@@ -123,11 +152,9 @@ theorem mem {x} (hx : a.value w = some x) : x ∈ a.menu w a.st := by
   obtain ⟨n,rfl⟩ := a.ticket_of_input w hu
   exact Finset.mem_image.mpr ⟨n,Finset.mem_univ _,Option.some.inj ((a.step_input w hu _).symm.trans hx)⟩
 
-theorem card {x} (hx : a.value w = some x) : (a.rivals w).card ≤ 24 := by
-  have h := Finset.card_image_le (s := Finset.univ) (f := a.candidate w a.st)
-  rw [Finset.card_univ,show Fintype.card V = 25 by decide] at h
-  rw [rivals,hx,Option.getD_some,Finset.card_erase_of_mem (a.mem w hx)]
-  exact Nat.sub_le_sub_right h 1
+theorem card {x} (hx : a.value w = some x) : (a.rivals w).card ≤ 80 := by
+  rw [rivals,hx,Option.getD_some]
+  exact Gate38.rivals_le _ (a.mem w hx)
 
 theorem walk_succ (x : Node) (s : ℕ) :
     a.walk w (s+1) x = chainNodeOf (a.h w
@@ -149,7 +176,7 @@ theorem walk_succ (x : Node) (s : ℕ) :
       evalWithAnswerFn_bind,evalWithAnswerFn_hQuery,show m+1+s = m+(s+1) by omega]
 
 /-- The selected predecessor is a physical address, including step
-zero where it is the half or quarter node, never a fixed HT leaf. -/
+zero where it is the half, quarter or eighth node, never a fixed HT leaf. -/
 def producer : Query :=
   match a.st with
   | 0 => a.seed ((a.input w).getD (0,0,0))
@@ -166,25 +193,23 @@ theorem produces {x} (hx : a.value w = some x) :
     simp only [a.walk_succ]
     rw [a.step_input w hu]; rfl
 
-theorem node_ok (n : V) :
+theorem node_ok (n : HalfIndex) :
     NodeCall.Ok ⟨a.t,a.k,a.j,(a.ticket w n).1,(a.ticket w n).2.1,(a.ticket w n).2.2⟩ := by
   refine ⟨⟨?_,a.width⟩,?_,?_⟩
-  · change 1-a.d < posULog a.p.val + 2; omega
-  · change (a.ticket w n).1 < 5
-    rw [ticket]; split
-    · exact n.1.isLt
-    · exact Nat.zero_lt_succ _
+  · change 2-a.d < posULog a.p.val + 3; omega
+  · change (a.ticket w n).1 < 3
+    rw [ticket,Menu.ticket]; split_ifs
+    · exact n.1.1.isLt
+    all_goals exact Nat.zero_lt_succ _
   · intro hn
     change (a.ticket w n).1 = 0
-    rw [ticket]; split
-    · rename_i h
-      have hh := a.width
-      have hk : a.k = 0 := by rw [k,h]
-      rw [hk,Nat.sub_zero,pow_add,Nat.mul_comm] at hh
-      change a.t.inputs a.k a.j = none at hn
-      rw [hk,t,STree.inputs,dif_pos ⟨rfl,hh⟩] at hn
-      cases hn
-    · rfl
+    rw [ticket,Menu.ticket]; split_ifs <;> try rfl
+    rename_i h
+    have hh := a.width
+    rw [h,Nat.sub_zero,pow_add,Nat.mul_comm] at hh
+    change a.t.inputs a.k a.j = none at hn
+    rw [h,t,STree.inputs,dif_pos ⟨rfl,hh⟩] at hn
+    cases hn
 
 theorem private_key {x} (hx : a.value w = some x) :
     fixedLeaf w.vals (a.producer w) = none := by
@@ -234,25 +259,24 @@ theorem merge {s : ℕ} {x y : Node} (he : a.walk w s x = a.walk w s y) :
   | base => exact he
   | succ n _ ih => rw [a.walk_succ,a.walk_succ,ih]
 
+theorem save_log (v : CircuitVals) (p : PosN) (o d i : ℕ) (hd : d < 3) (hi : i < 2^(d+1))
+    (u : Raw) :
+    (ctxOf v (.fts p)).finish (2-d) (2^(d+1)*o+i) u =
+      ftsChainSaveM 16 p.val 0 o d i 0 (chainNodeOf u) := by
+  interval_cases d
+  · change ftsChainSaveM 16 p.val 0 ((2*o+i)/2) 0 ((2*o+i)%2) 0 _ = _
+    rw [show (2*o+i)/2 = o by omega,show (2*o+i)%2 = i by omega]
+  · change ftsChainSaveM 16 p.val 0 ((4*o+i)/4) 1 ((4*o+i)%4) 0 _ = _
+    rw [show (4*o+i)/4 = o by omega,show (4*o+i)%4 = i by omega]
+
+  · change ftsChainSaveM 16 p.val 0 ((8*o+i)/8) 2 ((8*o+i)%8) 0 _ = _
+    rw [show (8*o+i)/8 = o by omega,show (8*o+i)%8 = i by omega]
+
 theorem finish (q : Query) :
     (Signer.finishAt (a.h w) (a.c w) a.k a.j q).1 =
       a.walk w (cap 0 a.d) (chainNodeOf (a.h w q)) := by
-  have hd := a.hd
-  have hi := a.hi
-  by_cases e : a.d = 1
-  · rw [e] at hi
-    have hj : a.j = 4*a.o+a.i := by rw [j,e]; rfl
-    rw [k,e]
-    change (evalWithAnswerFn (a.h w)
-      (ftsChainSaveM a.p.val 0 (a.j/4) 1 (a.j%4) 0 (chainNodeOf _))).1 = _
-    rw [finish_zero,show a.j/4 = a.o by omega,show a.j%4 = a.i by omega,walk,e]
-  · have e : a.d = 0 := by omega
-    rw [e] at hi
-    have hj : a.j = 2*a.o+a.i := by rw [j,e]; rfl
-    rw [k,e]
-    change (evalWithAnswerFn (a.h w)
-      (ftsChainSaveM a.p.val 0 (a.j/2) 0 (a.j%2) 0 (chainNodeOf _))).1 = _
-    rw [finish_zero,show a.j/2 = a.o by omega,show a.j%2 = a.i by omega,walk,e]
+  rw [Signer.finishAt,c,t,k,j,save_log _ _ _ _ _ a.hd a.hi,finish_zero]
+  rfl
 
 theorem endpoint {v} (he : w.selected a.t a.k a.j = some v) :
     a.atStep w (cap 0 a.d) = some v.val := by
@@ -260,17 +284,15 @@ theorem endpoint {v} (he : w.selected a.t a.k a.j = some v) :
   have hd := a.hd
   rw [t,k,j] at he
   unfold atStep
-  by_cases e : a.d = 1
-  · rw [e] at hi he ⊢
-    exact end_quarter a.p a.o a.i a.ho hi he
-  · have e : a.d = 0 := by omega
-    rw [e] at hi he ⊢
-    exact end_half a.p a.o a.i a.ho hi he
+  rcases (show a.d = 0 ∨ a.d = 1 ∨ a.d = 2 by omega) with e|e|e <;> rw [e] at hi he ⊢
+  · exact end_half a.p a.o a.i a.ho hi he
+  · exact end_quarter a.p a.o a.i a.ho hi he
+  · exact end_eighth a.p a.o a.i a.ho hi he
 
 /-- Only the winning physical query can reach the selected value
 at any step. This applies to every actual competitor, including those
 read by earlier offers. -/
-theorem no_alias {x} (hx : a.value w = some x) (n : V)
+theorem no_alias {x} (hx : a.value w = some x) (n : HalfIndex)
     (hm : a.seed (a.ticket w n) ∈ callsOf w.vals (w.sr a.t) a.t)
     (he : a.candidate w a.st n = x) : a.input w = some (a.ticket w n) := by
   obtain ⟨u,hu⟩ := a.has_input w hx
@@ -285,7 +307,7 @@ theorem no_alias {x} (hx : a.value w = some x) (n : V)
   exact (a.merge w (he.trans (Option.some.inj hw).symm) _ a.hs).trans (Option.some.inj hw')
 
 theorem avoid {x} (hx : a.value w = some x) {r : Raw}
-    (hr : chainNodeOf r ∉ a.rivals w) (n : V)
+    (hr : chainNodeOf r ∉ a.rivals w) (n : HalfIndex)
     (hm : a.seed (a.ticket w n) ∈ callsOf w.vals (w.sr a.t) a.t)
     (hn : a.input w ≠ some (a.ticket w n)) :
     chainNodeOf r ≠ a.candidate w a.st n := by
@@ -323,8 +345,8 @@ theorem pair_input (s : PairSite) (hp : s.pos = a.p) (hs : a.Success w) :
   rw [hp',Option.bind_some,STree.height,hm]; rfl
 
 /-- The selected raw producer itself is hidden at step zero. For
-a quarter, two disclosed child labels would disclose its start. For
-a half, the pair necessarily meets a hidden selected child. -/
+an eighth, two disclosed child labels would disclose its start. For
+a quarter or half, the pair necessarily meets a hidden selected child. -/
 theorem seed_early {sd sw} (hh : a.Hidden sd) {u} (hu : a.input w = some u)
     {c : NodeCall} (hc : c.Ok) (hq : c.q = a.seed u)
     (hm : c.q ∈ callsOf w.vals (w.sr c.t) c.t) : EarlyNode sd sw c w := by
@@ -333,35 +355,39 @@ theorem seed_early {sd sw} (hh : a.Hidden sd) {u} (hu : a.input w = some u)
   refine ⟨hm,?_⟩
   have hd := a.hd
   have hi := a.hi
-  by_cases e : a.d = 1
+  by_cases e : a.d = 2
   · have hk : a.k = 0 := by rw [k,e]
     change a.i < 2^(a.d+1) at hi
     rw [e] at hi
-    have hj : a.j = 4*a.o+a.i := by rw [j,e]; rfl
-    have hj' : a.j < 4*posU a.p.val := by have := a.ho; omega
+    have hj : a.j = 8*a.o+a.i := by rw [j,e]; rfl
+    have hj' : a.j < 8*posU a.p.val := by have := a.ho; omega
     rw [hk,t]
     change ¬ (Pub sd sw (.fts a.p) ∧ LowOpen sd sw (.fts a.p) 0 a.j)
     intro hm
-    have hl := hm.2 (STree.quarter a.p a.j hj') (by rw [STree.inputs,dif_pos ⟨rfl,hj'⟩])
-    have hv := edgeK_up (s := a.st) (d := 1) (by decide)
+    have hl := hm.2 (STree.eighth a.p a.j hj') (by rw [STree.inputs,dif_pos ⟨rfl,hj'⟩])
+    have hv := edgeK_up (s := a.st) (d := 2) (by decide)
       ((PkE.disclosed_edgeEnd ..).mp hl.1) ((PkE.disclosed_edgeEnd ..).mp hl.2)
-    change EdgeK _ _ 0 (a.j/4) 1 (a.j%4) a.st at hv
-    rw [show a.j/4 = a.o by omega,show a.j%4 = a.i by omega] at hv
+    change EdgeK _ _ 0 (a.j/8) 2 (a.j%8) a.st at hv
+    rw [show a.j/8 = a.o by omega,show a.j%8 = a.i by omega] at hv
     exact hh (e.symm ▸ hv)
-  · have he : a.d = 0 := by omega
-    have hk : a.k = 1 := by rw [k,he]
-    rw [he] at hi
-    have hj : a.j = 2*a.o+a.i := by rw [j,he]; rfl
-    rw [hk,t]
-    rw [input,k,t,he] at hu
+  · have hchild : a.d+1 < 3 := by omega
+    have inc (l r : Node) : Incident sd a.p a.o (a.d+1) (2*a.i) l r l r := by
+      by_cases h : EdgeK (posU a.p.val) (hist sd a.p.val) 0 a.o (a.d+1) (2*a.i) (cap 0 (a.d+1))
+      · exact .inr ⟨fun h' => hh (edgeK_up (d := a.d) (by change a.d+1 < 4; omega) h h'),rfl⟩
+      · exact .inl ⟨h,rfl⟩
+    rw [k,t]
+    rw [input,k,t] at hu
     generalize a.ticket w n = u at hu ⊢
     obtain ⟨m,l,r⟩ := u
-    refine ⟨m,l,r,hu,?_⟩
-    change Incident sd a.p (a.j/2) 1 (2*(a.j%2)) l r l r
-    rw [show a.j/2 = a.o by omega,show a.j%2 = a.i by omega]
-    by_cases h : EdgeK (posU a.p.val) (hist sd a.p.val) 0 a.o 1 (2*a.i) (cap 0 1)
-    · exact .inr ⟨fun h' => hh (he.symm ▸ edgeK_up (d := 0) (by decide) h h'),rfl⟩
-    · exact .inl ⟨h,rfl⟩
+    have h := inc l r
+    rcases (show a.d = 0 ∨ a.d = 1 by omega) with he|he <;>
+      rw [he] at h hu hi ⊢ <;> refine ⟨m,l,r,hu,?_⟩
+    · have hj : a.j = 2*a.o+a.i := by rw [j,he]; rfl
+      change Incident sd a.p (a.j/2) 1 (2*(a.j%2)) l r l r
+      rw [show a.j/2 = a.o by omega,show a.j%2 = a.i by omega]; exact h
+    · have hj : a.j = 4*a.o+a.i := by rw [j,he]; rfl
+      change Incident sd a.p (a.j/4) 2 (2*(a.j%4)) l r l r
+      rw [show a.j/4 = a.o by omega,show a.j%4 = a.i by omega]; exact h
 
 /-- Erase the producer and every physical read incident to the one
 changed guard. All other physical replies may be compared directly. -/
@@ -415,7 +441,7 @@ structure Forward (b : Plant) : Prop where
     w.readAt c.t c.q = some r → ¬ a.Moved b c ∧ b.readAt c.t c.q = some r
   guard : ∀ g : GuardRead, g.pos = a.p → ¬ a.Changed w g → ∀ r,
     w.readAt (.fts g.pos) g.q = some r → ¬ a.Changed b g ∧ b.readAt (.fts g.pos) g.q = some r
-  other : ∀ o d i s, o < posU a.p.val → d < 2 → i < 2^(d+1) → s ≤ cap 0 d →
+  other : ∀ o d i s, o < posU a.p.val → d < 3 → i < 2^(d+1) → s ≤ cap 0 d →
     ¬ a.Here a.p o d i s →
     w.guardAt a.p o d i s = b.guardAt a.p o d i s
 
@@ -465,7 +491,7 @@ theorem read_key {t : STree} {q : Query} {r : Raw} (h : w.readAt t q = some r) :
   · assumption
   · cases h
 
-theorem early_else {c : NodeCall} (hk : ¬ (c.k = 1 ∨ c.k = 2))
+theorem early_else {c : NodeCall} (hk : ¬ (c.k = 1 ∨ c.k = 2 ∨ c.k = 3))
     (he : c.q ∈ callsOf w.vals (w.sr c.t) c.t) (hi : EarlyNode sd sw c b) :
     EarlyNode sd sw c w := by
   have hh := hi.2
@@ -478,8 +504,9 @@ theorem early_else {c : NodeCall} (hk : ¬ (c.k = 1 ∨ c.k = 2))
       match hk' : c.k with
       | 0 => rw [hk'] at hh; exact hh
       | 1 => exact (hk (.inl hk')).elim
-      | 2 => exact (hk (.inr hk')).elim
-      | _+3 => rw [hk'] at hh; exact hh
+      | 2 => exact (hk (.inr (.inl hk'))).elim
+      | 3 => exact (hk (.inr (.inr hk'))).elim
+      | _+4 => rw [hk'] at hh; exact hh
   cases ht : c.t with
   | ht => rw [ht] at hn; exact hn
   | fts =>
@@ -487,14 +514,15 @@ theorem early_else {c : NodeCall} (hk : ¬ (c.k = 1 ∨ c.k = 2))
     match hk' : c.k with
     | 0 => rw [hk'] at hn; exact hn
     | 1 => exact (hk (.inl hk')).elim
-    | 2 => exact (hk (.inr hk')).elim
-    | _+3 => rw [hk'] at hn; exact hn
+    | 2 => exact (hk (.inr (.inl hk'))).elim
+    | 3 => exact (hk (.inr (.inr hk'))).elim
+    | _+4 => rw [hk'] at hn; exact hn
 
 theorem Forward.early (hf : a.Forward w b) (hu : a.Success w) {c : NodeCall}
     (hc : c.Ok) (ht : c.t = a.t) (hm : ¬ a.Moved b c)
     (he : c.q ∈ callsOf w.vals (w.sr c.t) c.t) (hi : EarlyNode sd sw c b) :
     EarlyNode sd sw c w := by
-  by_cases hk : c.k = 1 ∨ c.k = 2
+  by_cases hk : c.k = 1 ∨ c.k = 2 ∨ c.k = 3
   · obtain ⟨s,hs⟩ := pair_site hc ht hk
     have hp : s.pos = a.p := STree.fts.inj ((congrArg NodeCall.t hs).symm.trans ht)
     rw [hs] at he hi ⊢
@@ -538,7 +566,7 @@ theorem Forward.record_guard (hf : a.Forward w b)
 replies that must be preserved by a successful menu replay. -/
 structure Replay (a : Place) (w b : Plant) : Prop where
   live : ∃ x, a.value b = some x
-  upper : ∀ k i, 2 ≤ k →
+  upper : ∀ k i, 3 ≤ k →
     (b.selected a.t k i).map VT.val = (w.selected a.t k i).map VT.val
   nonce : ∀ i, (b.input a.t 0 i).map Prod.fst = (w.input a.t 0 i).map Prod.fst
   offers : ∀ f : WotsLeaf, f.sub = a.t → ∀ x y,
@@ -579,7 +607,7 @@ theorem short (v : CircuitVals) (f : TimeN → Raw) (p : PosN) :
   have lo : 4 ≤ posULog p.val := Nat.le_add_right _ _
   have hi := posULog_le p.val
   change (ftsShape (posULog p.val)).cap +
-      (ftsShape (posULog p.val)).lazyHard ftsWeight (posULog p.val + 2) < TIMES
+      (ftsShape (posULog p.val)).lazyHard ftsWeight (posULog p.val + 3) < TIMES
   generalize posULog p.val = k at lo hi ⊢
   interval_cases k <;> decide +kernel
 
@@ -628,29 +656,29 @@ theorem same_input {x} (hx : a.value w = some x) (hr : a.Replay w (a.put w r)) :
   obtain ⟨t,ht⟩ := a.ticket_of_input w hu
   obtain ⟨t',ht'⟩ := a.ticket_of_input _ hv
   have hd := a.hd
-  by_cases e : a.d = 1
-  · have hk : a.k = 0 := by rw [k,e]
-    rw [ticket,if_pos e] at ht ht'
+  by_cases e : a.k = 0
+  · rw [ticket,Menu.ticket,if_pos e] at ht ht'
     have hh := hr.nonce a.j
-    rw [input,hk] at hu hv
+    rw [input,e] at hu hv
     rw [hu,hv,Option.map_some,Option.map_some] at hh
     have hb := congrArg Prod.snd ht
     exact congrArg some (Prod.ext (Option.some.inj hh)
       ((congrArg Prod.snd ht').symm.trans hb))
-  · have h0 : a.d = 0 := by omega
-    have hi := a.hi
-    rw [h0] at hi
-    have hk : a.k = 1 := by rw [k,h0]
-    have hj : a.j = 2*a.o+a.i := by rw [j,h0]; rfl
-    rw [ticket,if_neg e] at ht ht'
-    have en : m = n := (congrArg Prod.fst ht').symm.trans (congrArg Prod.fst ht)
-    let s : PairSite := ⟨a.p,⟨a.o,a.ho⟩,1,⟨a.i,hi⟩⟩
-    rw [input,hk,hj] at hu hv
+  · have hd' : a.d+1 < 3 := by unfold k at e; omega
+    have zero (w : Plant) (i : HalfIndex) : (a.ticket w i).1 = 0 := by
+      rw [ticket,Menu.ticket,if_neg e]; split <;> rfl
+    have en : m = n := (congrArg Prod.fst ht').symm.trans
+      ((zero _ _).trans ((zero _ _).symm.trans (congrArg Prod.fst ht)))
+    let s : PairSite := ⟨a.p,⟨a.o,a.ho⟩,⟨a.d+1,hd'⟩,⟨a.i,a.hi⟩⟩
+    have hk : a.k = s.k := by change 2-a.d = 3-(a.d+1); omega
+    rw [input,hk] at hu hv
     obtain ⟨hl,hu'⟩ := ends (s := s) hu
     obtain ⟨hL,hU'⟩ := ends (s := s) hv
-    have keep (i : ℕ) (hi : i < 4) :=
-      hr.backward.other a.o 1 i (cap 0 1) a.ho (by decide) hi le_rfl
+    have keep (i : ℕ) (hi : i < 2^(a.d+1+1)) :=
+      hr.backward.other a.o (a.d+1) i (cap 0 (a.d+1)) a.ho hd' hi le_rfl
         (fun h => absurd h.2.2.1 (by omega))
+    have hi := a.hi
+    rw [pow_succ 2 (a.d+1)] at keep
     exact congrArg some (Prod.ext en (Prod.ext
       (Option.some.inj (hL.symm.trans ((keep (2*a.i) (by omega)).trans hl)))
       (Option.some.inj (hU'.symm.trans ((keep (2*a.i+1) (by omega)).trans hu')))))
@@ -851,16 +879,6 @@ theorem chain_mem (p o d i : ℕ) (h : Hash) (u : Node) (s n : ℕ) (hs : s < n)
         show t+(s+1) = t+1+s by omega]
       exact List.mem_append_right _ (ih n (by omega) _ _)
 
-theorem save_log (v : CircuitVals) (p : PosN) (o d i : ℕ) (hd : d < 2) (hi : i < 2^(d+1))
-    (u : Raw) :
-    (ctxOf v (.fts p)).finish (1-d) (2^(d+1)*o+i) u =
-      ftsChainSaveM p.val 0 o d i 0 (chainNodeOf u) := by
-  interval_cases d
-  · change ftsChainSaveM p.val 0 ((2*o+i)/2) 0 ((2*o+i)%2) 0 _ = _
-    rw [show (2*o+i)/2 = o by omega,show (2*o+i)%2 = i by omega]
-  · change ftsChainSaveM p.val 0 ((4*o+i)/4) 1 ((4*o+i)%4) 0 _ = _
-    rw [show (4*o+i)/4 = o by omega,show (4*o+i)%4 = i by omega]
-
 theorem active (hx : a.value w = some x) : a.producer w ∈ a.keys w := by
   obtain ⟨⟨n,l,u⟩,hu⟩ := a.has_input w hx
   obtain ⟨j,hj⟩ := a.ticket_of_input w hu
@@ -939,8 +957,8 @@ theorem avoids (hx : a.value w = some x) (hr : a.Accept w r)
   exact ⟨⟨fun h => ⟨_,a.no_alias w hx n hm h,rfl⟩,fun ⟨u,hu,eq⟩ => he hu eq⟩,
     fun h => he (Classical.byContradiction fun hn => hr n hm hn h.symm) rfl⟩
 
-theorem turn_last {o d i : ℕ} (hd : d < 2) (hi : i < 2^(d+1)) :
-    a.turn x y o d i (cap 0 d) = a.perm x y (1-d) (2^(d+1)*o+i) := by
+theorem turn_last {o d i : ℕ} (hd : d < 3) (hi : i < 2^(d+1)) :
+    a.turn x y o d i (cap 0 d) = a.perm x y (2-d) (2^(d+1)*o+i) := by
   have ha := a.hd
   have hb := a.hi
   unfold turn perm k j
@@ -951,7 +969,7 @@ theorem turn_last {o d i : ℕ} (hd : d < 2) (hi : i < 2^(d+1)) :
   · rintro ⟨h,e,hc⟩
     have hh : d = a.d := by omega
     subst d
-    rcases (show a.d = 0 ∨ a.d = 1 by omega) with h|h <;> rw [h] at hi hb e <;> norm_num at hi hb e <;> omega
+    rcases (show a.d = 0 ∨ a.d = 1 ∨ a.d = 2 by omega) with h|h|h <;> rw [h] at hi hb e <;> norm_num at hi hb e <;> omega
 
 theorem node_prod (hx : a.value w = some x) {c : NodeCall} (hc : c.Ok) :
     c.q = a.producer w → a.st = 0 ∧ c.k = a.k ∧ c.i = a.j := by
@@ -1050,7 +1068,7 @@ theorem line_succ (q : Query) (o d i s : ℕ) :
       evalWithAnswerFn_bind,evalWithAnswerFn_hQuery,show t+1+s = t+(s+1) by omega]
 
 theorem chain (hx : a.value w = some x) (hr : a.Accept w r)
-    {q : Query} {o d i : ℕ} (ho : o < posU a.p.val) (hd : d < 2) (hi : i < 2^(d+1))
+    {q : Query} {o d i : ℕ} (ho : o < posU a.p.val) (hd : d < 3) (hi : i < 2^(d+1))
     (ht : o = a.o → d = a.d → i = a.i → a.Target w q) :
     ∀ n s, s+n ≤ cap 0 d → ({a.transfer w x r with domain := fun _ => True} : Transport.Map).Run (a.h w) (a.testHash w x r)
       (ftsChainM a.p.val 0 o d i s n (a.line w q o d i s))
@@ -1107,20 +1125,20 @@ theorem chain (hx : a.value w = some x) (hr : a.Accept w r)
     rcases List.mem_cons.mp hz with rfl|e
     · exact hs
     · exact hb _ e
-theorem same_site {o d i : ℕ} (hd : d < 2) (hi : i < 2^(d+1))
-    (hk : 1-d = a.k) (hj : 2^(d+1)*o+i = a.j) : o = a.o ∧ d = a.d ∧ i = a.i := by
+theorem same_site {o d i : ℕ} (hd : d < 3) (hi : i < 2^(d+1))
+    (hk : 2-d = a.k) (hj : 2^(d+1)*o+i = a.j) : o = a.o ∧ d = a.d ∧ i = a.i := by
   have ha := a.hd
   have hb := a.hi
   unfold k at hk
   unfold j at hj
   have hh : d = a.d := by omega
   subst d
-  rcases (show a.d = 0 ∨ a.d = 1 by omega) with h|h <;>
+  rcases (show a.d = 0 ∨ a.d = 1 ∨ a.d = 2 by omega) with h|h|h <;>
     rw [h] at hi hb hj <;> norm_num at hi hb hj <;> omega
 
 theorem start_step (hx : a.value w = some x) (hr : a.Accept w r)
-    {o d i : ℕ} (hd : d < 2) (hi : i < 2^(d+1))
-    {c : NodeCall} (hc : c.Ok) (hk : c.k = 1-d) (hj : c.i = 2^(d+1)*o+i)
+    {o d i : ℕ} (hd : d < 3) (hi : i < 2^(d+1))
+    {c : NodeCall} (hc : c.Ok) (hk : c.k = 2-d) (hj : c.i = 2^(d+1)*o+i)
     (ht : o = a.o → d = a.d → i = a.i → a.Target w c.q) :
     chainNodeOf (a.testHash w x r (a.move x (chainNodeOf r) c.q)) =
       a.turn x (chainNodeOf r) o d i 0 (chainNodeOf (a.h w c.q)) := by
@@ -1138,8 +1156,8 @@ theorem start_step (hx : a.value w = some x) (hr : a.Accept w r)
   rw [producer,← h0,hu]; exact eq
 
 theorem along (hx : a.value w = some x) (hr : a.Accept w r)
-    {o d i : ℕ} (ho : o < posU a.p.val) (hd : d < 2) (hi : i < 2^(d+1))
-    {c : NodeCall} (hc : c.Ok) (hk : c.k = 1-d) (hj : c.i = 2^(d+1)*o+i)
+    {o d i : ℕ} (ho : o < posU a.p.val) (hd : d < 3) (hi : i < 2^(d+1))
+    {c : NodeCall} (hc : c.Ok) (hk : c.k = 2-d) (hj : c.i = 2^(d+1)*o+i)
     (ht : o = a.o → d = a.d → i = a.i → a.Target w c.q)
     (n : ℕ) (hn : n ≤ cap 0 d) :
     let f := a.transfer w x r
@@ -1162,26 +1180,26 @@ variable (a : Place) (w : Plant) (x y : Node) (r : Raw)
 
 theorem from_supplied {u} (hs : Menu.Supplied w a.p a.k a.j u) :
     ∃ n, a.seed (a.ticket w n) ∈ a.keys w ∧ a.candidate w (cap 0 a.d) n = u := by
-  obtain ⟨n,l,v,hm,he,ht,hb⟩ := hs
-  have hh : ∃ t, a.ticket w t = (n,l,v) := by
-    have := a.hd
-    by_cases h : a.d = 1
-    · obtain ⟨hn,hv⟩ := ht (by rw [k,h])
-      exact ⟨(⟨n,hn⟩,0),by rw [ticket,if_pos h]; exact congrArg (Prod.mk n) hv.symm⟩
-    · obtain ⟨rfl,⟨j,hj⟩,m,hv⟩ := hb (by unfold k; omega)
-      exact ⟨(j,m),by rw [ticket,if_neg h]; exact congrArg (Prod.mk 0) (Prod.ext hj hv)⟩
-  obtain ⟨t,ht⟩ := hh
+  obtain ⟨n,l,v,hm,he,ht⟩ := hs
+  obtain ⟨t,ht⟩ : ∃ t, a.ticket w t = (n,l,v) := ht (by unfold k; omega)
   refine ⟨t,ht.symm ▸ hm,?_⟩
   rw [candidate,ht,← a.finish]; exact he
 
-theorem quarter_witness {i u} (hs : Menu.Supplied w a.p 0 i u) :
+theorem eighth_witness {i u} (hs : Menu.Supplied w a.p 0 i u) :
+    ∃ n, Menu.eighth (a.h w) (a.c w) i n = u := by
+  obtain ⟨n,l,v,_,he,ht⟩ := hs
+  obtain ⟨j,hj⟩ := ht (by decide)
+  simp only [Menu.ticket,if_true,Prod.mk.injEq] at hj
+  rw [← hj.1,← show _ = l from congrArg Prod.fst hj.2,← show _ = v from congrArg Prod.snd hj.2] at he
+  exact ⟨j.1.1,he⟩
+
+theorem quarter_witness {i u} (hs : Menu.Supplied w a.p 1 i u) :
     ∃ n, Menu.quarter (a.h w) (a.c w) i n = u := by
-  obtain ⟨n,l,v,_,he,ht,_⟩ := hs
-  obtain ⟨hn,hv⟩ := ht rfl
-  refine ⟨⟨n,hn⟩,?_⟩
-  have eq : l = ((a.c w).lv 0 i).1 := congrArg Prod.fst hv
-  have eq' : v = ((a.c w).lv 0 i).2 := congrArg Prod.snd hv
-  rw [eq,eq'] at he; exact he
+  obtain ⟨n,l,v,_,he,ht⟩ := hs
+  obtain ⟨j,hj⟩ := ht (by decide)
+  simp only [Menu.ticket,one_ne_zero,if_false,if_true,Prod.mk.injEq] at hj
+  rw [← hj.1,← hj.2.1,← hj.2.2] at he
+  exact ⟨j.1,he⟩
 
 def TipOk (c : NodeCall) := c.k = 0 → (c.a,c.b) = (a.c w).lv 0 c.i
 
@@ -1190,20 +1208,24 @@ theorem target (hx : a.value w = some x) {c : NodeCall} (hc : c.Ok)
     (hk : c.k = a.k) (hj : c.i = a.j) : a.Target w c.q := by
   have hd := a.hd
   have eq : ∃ n, a.ticket w n = (c.n,c.a,c.b) := by
-    by_cases he : a.d = 1
-    · have h0 : c.k = 0 := by rw [hk,k,he]
-      have h5 : c.n < 5 := by have hh := hc.2.1; rw [ht] at hh; exact hh
-      refine ⟨(⟨_,h5⟩,0),?_⟩
-      rw [ticket,if_pos he,← hj]; exact congrArg (Prod.mk c.n) (hb h0).symm
-    · have h1 : c.k = 1 := by rw [hk,k]; omega
-      have hn := hc.2.2 (by rw [ht,h1,t]; simp [STree.inputs])
+    by_cases h0 : c.k = 0
+    · have h3 : c.n < 3 := by have hh := hc.2.1; rw [ht] at hh; exact hh
+      refine ⟨((⟨_,h3⟩,0),(0,0)),?_⟩
+      rw [ticket,← hk,h0,← hj]; exact congrArg (Prod.mk c.n) (hb h0).symm
+    · have hn := hc.2.2 (by rw [ht,t]; simp [STree.inputs,h0])
       obtain ⟨pair,hp⟩ := Option.isSome_iff_exists.mp (a.live w hx)
       have hh := Menu.both_inputs hc (by omega) hp hm
-      rw [Menu.BothInputs,h1,hj] at hh
-      obtain ⟨l,hl⟩ := a.quarter_witness w hh.1
-      obtain ⟨u,hu⟩ := a.quarter_witness w hh.2
-      refine ⟨(l,u),?_⟩
-      rw [ticket,if_neg he,hn]; exact congrArg (Prod.mk 0) (Prod.ext hl hu)
+      rw [Menu.BothInputs,hj] at hh
+      rw [hn]
+      unfold ticket
+      have hk' : c.k = 1 ∨ c.k = 2 := by unfold k at hk; omega
+      rcases hk' with h|h <;> rw [← hk,h] <;> rw [h] at hh
+      · obtain ⟨l,hl⟩ := a.eighth_witness w hh.1
+        obtain ⟨u,hu⟩ := a.eighth_witness w hh.2
+        exact ⟨((l,u),(0,0)),congrArg (Prod.mk 0) (Prod.ext hl hu)⟩
+      · obtain ⟨l,hl⟩ := a.quarter_witness w hh.1
+        obtain ⟨u,hu⟩ := a.quarter_witness w hh.2
+        exact ⟨(l,u),congrArg (Prod.mk 0) (Prod.ext hl hu)⟩
   obtain ⟨n,e⟩ := eq
   exact ⟨n,by rw [e,NodeCall.q,ht,hk,hj]; rfl,hm⟩
 
@@ -1212,16 +1234,16 @@ local notation "g" => a.testHash w x r
 local notation "C" => Menu.ctx w.vals a.p
 
 theorem finish_save (h : Hash) (p o d i : ℕ) (u : Node) :
-    evalWithAnswerFn h (ftsChainSaveM p 0 o d i 0 u) =
+    evalWithAnswerFn h (ftsChainSaveM 16 p 0 o d i 0 u) =
       let z := evalWithAnswerFn h (ftsChainM p 0 o d i 0 (cap 0 d) u)
       (z,z) := by
-  simp only [ftsChainSaveM,Nat.sub_zero,evalWithAnswerFn_bind,evalWithAnswerFn_pure,
+  simp only [ftsChainSaveM,show CodeW.capAt 16 o 0 d = cap 0 d from rfl,Nat.sub_zero,evalWithAnswerFn_bind,evalWithAnswerFn_pure,
     show ∀ y, ftsChainM p 0 o d i (cap 0 d) 0 y = pure y from fun _ => rfl]
 
 theorem entry_low (hx : a.value w = some x) (hr : a.Accept w r)
-    {o d i : ℕ} (ho : o < posU a.p.val) (hd : d < 2) (hi : i < 2^(d+1))
+    {o d i : ℕ} (ho : o < posU a.p.val) (hd : d < 3) (hi : i < 2^(d+1))
     {c : NodeCall} (hc : c.Ok) (hp : c.t = a.t) (hb : a.TipOk w c)
-    (hk : c.k = 1-d) (hj : c.i = 2^(d+1)*o+i) :
+    (hk : c.k = 2-d) (hj : c.i = 2^(d+1)*o+i) :
     (F).Entry (a.h w) g C c.k c.i c.q ((F).key c.q) := by
   intro hd'
   have hm : c.q ∈ a.keys w := by
@@ -1248,38 +1270,43 @@ theorem entry_all (hx : a.value w = some x) (hr : a.Accept w r)
   have ha := hc.1
   rw [ht,t] at ha
   have hi := ha.2
-  change c.i < 2^(posULog a.p.val+2-c.k) at hi
+  change c.i < 2^(posULog a.p.val+3-c.k) at hi
   match hk : c.k with
   | 0 =>
     rw [← hk]
     rw [hk,Nat.sub_zero,pow_add,Nat.mul_comm] at hi
-    exact a.entry_low w x r hx hr (o:=c.i/4) (d:=1) (i:=c.i%4) (Nat.div_lt_of_lt_mul hi)
-      (by decide) (Nat.mod_lt _ (by decide : 0 < 4)) hc ht hb hk (by norm_num;omega)
+    exact a.entry_low w x r hx hr (o:=c.i/8) (d:=2) (i:=c.i%8) (Nat.div_lt_of_lt_mul hi)
+      (by decide) (Nat.mod_lt _ (by decide : 0 < 8)) hc ht hb hk (by norm_num;omega)
   | 1 =>
     rw [← hk]
-    rw [hk,show posULog a.p.val+2-1 = posULog a.p.val+1 by omega,pow_succ'] at hi
+    rw [hk,show posULog a.p.val+3-1 = posULog a.p.val+2 by omega,pow_add,Nat.mul_comm] at hi
+    exact a.entry_low w x r hx hr (o:=c.i/4) (d:=1) (i:=c.i%4) (Nat.div_lt_of_lt_mul hi)
+      (by decide) (Nat.mod_lt _ (by decide : 0 < 4)) hc ht hb hk (by norm_num;omega)
+  | 2 =>
+    rw [← hk]
+    rw [hk,show posULog a.p.val+3-2 = posULog a.p.val+1 by omega,pow_succ'] at hi
     exact a.entry_low w x r hx hr (o:=c.i/2) (d:=0) (i:=c.i%2) (Nat.div_lt_of_lt_mul hi)
       (by decide) (Nat.mod_lt _ (by decide : 0 < 2)) hc ht hb hk (by norm_num;omega)
-  | k+2 =>
+  | k+3 =>
     have hn : c.q ≠ a.producer w := fun e => by
       have hh := (a.node_prod w x hx hc e).2.1
       unfold Place.k at hh; omega
     have he : g ((F).key c.q) = a.h w c.q := (a.answer w x r hx _).trans (if_neg hn)
-    have hperm : a.perm x (chainNodeOf r) (k+2) c.i = Equiv.refl _ :=
+    have hperm : a.perm x (chainNodeOf r) (k+3) c.i = Equiv.refl _ :=
       if_neg (by unfold Place.k; omega)
     have hh := Menu.below_ctx w.vals a.p
     intro _
     simp only [Map.nodeAt,asked_bind,asked_hQuery,evalWithAnswerFn_bind,evalWithAnswerFn_hQuery,
       he,hh.finish]
     refine ⟨?_,rfl,?_⟩
-    · change _ = Prod.map (a.perm x (chainNodeOf r) (k+2) c.i) (a.perm x (chainNodeOf r) (k+2) c.i) _
+    · change _ = Prod.map (a.perm x (chainNodeOf r) (k+3) c.i) (a.perm x (chainNodeOf r) (k+3) c.i) _
       rw [hperm]; rfl
     · change ∀ q ∈ [c.q], _
       exact fun q hq => (List.mem_singleton.mp hq).symm ▸ a.node_safe x _ hc
-theorem high (k i : ℕ) (hk : 2 ≤ k) : a.perm x y k i = Equiv.refl _ :=
+theorem high (k i : ℕ) (hk : 3 ≤ k) : a.perm x y k i = Equiv.refl _ :=
   if_neg (by unfold Place.k; omega)
 
-theorem agree_ok (k i b : ℕ) (hb : b = 0 ∨ 3 ≤ k) : (F).respects k i b := by
+theorem agree_ok (k i b : ℕ) (hb : b = 1 ∨ 4 ≤ k) : (F).respects k i b := by
   intro l u
   rcases hb with rfl|hk
   · simp [agree,Nat.mod_one]
@@ -1287,19 +1314,18 @@ theorem agree_ok (k i b : ℕ) (hb : b = 0 ∨ 3 ≤ k) : (F).respects k i b := 
 
 def Width : Tr → ℕ → ℕ → Prop
   | .tip n,k,_ => n = mNonce 4 ∧ k = 0
-  | .join b _ _ _,k,_ => 0 < k ∧ (b = 0 ∨ 3 ≤ k)
+  | .join b _ _ _,k,_ => 0 < k ∧ (b = 1 ∨ 4 ≤ k)
 
-theorem width_ok (nd : ℕ) : ∀ j d i, All Width (shape 4 nd j d i) (j+2) i
+theorem width_ok (nd : ℕ) : ∀ j d i, All Width (shape 4 nd j d i) (j+3) i
   | 0,d,i => by
     rw [shape,if_pos rfl]
-    exact ⟨⟨by decide,.inl rfl⟩,⟨⟨by decide,.inl rfl⟩,⟨rfl,rfl⟩,⟨rfl,rfl⟩⟩,
-      ⟨⟨by decide,.inl rfl⟩,⟨rfl,rfl⟩,⟨rfl,rfl⟩⟩⟩
+    simp [ownerShape,All,Width]
   | j+1,d,i => by
     rw [shape,if_neg (by simp)]
     exact ⟨⟨by omega,.inr (by omega)⟩,width_ok nd j _ _,width_ok nd j _ _⟩
 
 theorem cover (hx : a.value w = some x) (hr : a.Accept w r) :
-    ∀ t k i, k < posULog a.p.val+2 → i < 2^(posULog a.p.val+2-k) →
+    ∀ t k i, k < posULog a.p.val+3 → i < 2^(posULog a.p.val+3-k) →
       All Width t k i → (F).Covers (a.h w) g C t k i
   | .tip n,k,i,hk,hi,ht => by
     obtain ⟨rfl,rfl⟩ := ht
@@ -1314,8 +1340,8 @@ theorem cover (hx : a.value w = some x) (hr : a.Accept w r) :
     exact he
   | .join b n l u,k,i,hk,hi,ht => by
     have hk' : 0 < k := ht.1.1
-    have hj : 2*i+1 < 2^(posULog a.p.val+2-(k-1)) := by
-      rw [show posULog a.p.val+2-(k-1) = posULog a.p.val+2-k+1 by omega,pow_succ]; omega
+    have hj : 2*i+1 < 2^(posULog a.p.val+3-(k-1)) := by
+      rw [show posULog a.p.val+3-(k-1) = posULog a.p.val+3-k+1 by omega,pow_succ]; omega
     refine ⟨a.agree_ok w x r k i b ht.1.2,?_,cover hx hr l _ _ (by omega) (by omega) ht.2.1,
       cover hx hr u _ _ (by omega) hj ht.2.2⟩
     intro z z'
@@ -1348,7 +1374,7 @@ theorem plan (hx : a.value w = some x) (hr : a.Accept w r) :
     (F).Run (a.h w) g (treeProg w.vals a.t) (treeProg w.vals a.t)
       (Option.map ((F).duo a.t.height 0)) := by
   let A := accU (skipOK (ftsLeaf a.p).l.val) (ftsLeaf a.p).l.val 0
-  let K := posULog a.p.val+2
+  let K := posULog a.p.val+3
   have hu : 4 ≤ posULog a.p.val := Nat.le_add_right _ _
   have eq : treeProg w.vals a.t = fullU C A a.t.shape K := by
     rw [t,treeProg,up_fts]
@@ -1359,8 +1385,8 @@ theorem plan (hx : a.value w = some x) (hr : a.Accept w r) :
   | tip => rw [et] at ht; exact absurd ht.2 (by unfold K;omega)
   | join b n l u =>
     rw [et] at ht
-    have hj : 2^(posULog a.p.val+2-(K-1)) = 2 := by
-      rw [show posULog a.p.val+2-(K-1) = 1 by unfold K;omega]; rfl
+    have hj : 2^(posULog a.p.val+3-(K-1)) = 2 := by
+      rw [show posULog a.p.val+3-(K-1) = 1 by unfold K;omega]; rfl
     refine Map.full A (a.agree_ok w x r K 0 b (.inr (by unfold K;omega)))
       (a.cover w x r hx hr l _ _ (by unfold K;omega) (by rw [hj];decide) ht.2.1)
       (a.cover w x r hx hr u _ _ (by unfold K;omega) (by rw [hj];decide) ht.2.2) ?_
@@ -1435,7 +1461,7 @@ theorem any_selected (k i : ℕ) :
     change (pairA w.vals ((B).sr a.t) a.t).bind (fun p => subAt a.t.height p k i) = _
     rw [h.chosen,Plant.selected,chosenA,hp]; exact hj
 
-theorem upper (k i : ℕ) (hk : 2 ≤ k) :
+theorem upper (k i : ℕ) (hk : 3 ≤ k) :
     ((B).selected a.t k i).map VT.val = (w.selected a.t k i).map VT.val := by
   obtain ⟨j,e⟩ := h.any_selected k i
   rw [e,Option.map_map]
@@ -1481,12 +1507,12 @@ theorem offers (hx : a.value w = some x) (f : WotsLeaf) (he : f.sub = a.t) (l u 
   rw [a.msg] at hh
   rw [he]; exact hh
 
-theorem input {c : NodeCall} (_ht : c.t = a.t) (hk : c.k < 2)
+theorem input {c : NodeCall} (_ht : c.t = a.t) (hk : c.k < 3)
     (hi : c.i < 2^(a.t.height-c.k)) (hu : w.input a.t c.k c.i = some (c.n,c.a,c.b)) :
     let b := a.moveNode x Y c
     (B).input a.t c.k c.i = some (b.n,b.a,b.b) := by
   have hh := h.selected c.k c.i (j := c.i) (fun p =>
-    (F).sub p (a.t.height-c.k-1) _ _ (by have he : a.t.height = posULog a.p.val+2 := rfl;omega) hi)
+    (F).sub p (a.t.height-c.k-1) _ _ (by have he : a.t.height = posULog a.p.val+3 := rfl;omega) hi)
   obtain ⟨v,hv,he⟩ := Option.bind_eq_some_iff.mp hu
   rw [Plant.input,hh,hv,Option.map_some,Option.bind_some]
   dsimp only
@@ -1508,8 +1534,8 @@ theorem input {c : NodeCall} (_ht : c.t = a.t) (hk : c.k < 2)
 end Result
 
 theorem selected_input {o d i : ℕ} (hx : a.value w = some x)
-    (ho : o < posU a.p.val) (hd : d < 2) (hi : i < 2^(d+1)) :
-    ∃ c : NodeCall, c.Ok ∧ c.t = a.t ∧ c.k = 1-d ∧ c.i = 2^(d+1)*o+i ∧
+    (ho : o < posU a.p.val) (hd : d < 3) (hi : i < 2^(d+1)) :
+    ∃ c : NodeCall, c.Ok ∧ c.t = a.t ∧ c.k = 2-d ∧ c.i = 2^(d+1)*o+i ∧
       w.input a.t c.k c.i = some (c.n,c.a,c.b) := by
   let b : Place := ⟨a.p,o,d,i,0,ho,hd,hi,Nat.zero_le _⟩
   obtain ⟨p,hp⟩ := Option.isSome_iff_exists.mp (a.live w hx)
@@ -1520,15 +1546,19 @@ theorem selected_input {o d i : ℕ} (hx : a.value w = some x)
     rw [Place.k,Place.j,Plant.input,Plant.selected,chosenA]
     have hh : b.t = a.t := rfl
     rw [hh,hp,Option.bind_some,t,STree.height]
-    change ∃ v, (subAt (posULog a.p.val+2) p (1-d) (2^(d+1)*o+i)).bind _ = some v
+    change ∃ v, (subAt (posULog a.p.val+3) p (2-d) (2^(d+1)*o+i)).bind _ = some v
     interval_cases d
-    · obtain ⟨z,l,u,m,he⟩ := hc.up (k := 1) (by omega) (by omega) (2*o+i)
+    · obtain ⟨z,l,u,m,he⟩ := hc.up (k := 2) (by omega) (by omega) (2*o+i)
       refine ⟨(0,l.val,u.val),?_⟩
-      change (subAt _ p 1 (2*o+i)).bind _ = _
+      change (subAt _ p 2 (2*o+i)).bind _ = _
       rw [he]; rfl
-    · obtain ⟨z,n,m,he⟩ := hc.low (by omega) (4*o+i)
-      refine ⟨(n,(ownerTops w.vals a.p).getD (4*o+i) 0),?_⟩
-      change (subAt _ p 0 (4*o+i)).bind (madeOf _ _ 0 (4*o+i)) = _
+    · obtain ⟨z,l,u,m,he⟩ := hc.up (k := 1) (by omega) (by omega) (4*o+i)
+      refine ⟨(0,l.val,u.val),?_⟩
+      change (subAt _ p 1 (4*o+i)).bind _ = _
+      rw [he]; rfl
+    · obtain ⟨z,n,m,he⟩ := hc.low (by omega) (8*o+i)
+      refine ⟨(n,(ownerTops w.vals a.p).getD (8*o+i) 0),?_⟩
+      change (subAt _ p 0 (8*o+i)).bind (madeOf _ _ 0 (8*o+i)) = _
       rw [he,Option.bind_some,SignU.low_inputs _ _ (by norm_num at hi;omega)]
   obtain ⟨v,hv⟩ := hin
   obtain ⟨n,rfl⟩ := b.ticket_of_input w hv
@@ -1537,7 +1567,7 @@ namespace Result
 variable (h : a.Result w x r)
 include h
 theorem steps (hx : a.value w = some x) (hr : a.Accept w r)
-    (o d i s : ℕ) (ho : o < posU a.p.val) (hd : d < 2) (hi : i < 2^(d+1)) (hs : s ≤ cap 0 d) :
+    (o d i s : ℕ) (ho : o < posU a.p.val) (hd : d < 3) (hi : i < 2^(d+1)) (hs : s ≤ cap 0 d) :
     (B).guardAt a.p o d i s = (w.guardAt a.p o d i s).map (a.turn x Y o d i s) := by
   obtain ⟨c,hc,ht,hk,hj,hu⟩ := selected_input hx ho hd hi
   have hh : c.i < 2^(a.t.height-c.k) := by
@@ -1563,7 +1593,7 @@ theorem steps (hx : a.value w = some x) (hr : a.Accept w r)
   have he := (a.along w x r hx hr ho hd hi hc hk hj hl s hs).1
   dsimp only [transfer] at he
   rw [← h.hash,a.node _ _ hc] at he
-  have eq : (a.moveNode x Y c).t = a.t ∧ (a.moveNode x Y c).k = 1-d ∧
+  have eq : (a.moveNode x Y c).t = a.t ∧ (a.moveNode x Y c).k = 2-d ∧
       (a.moveNode x Y c).i = 2^(d+1)*o+i := by
     rw [moveNode]; split <;> exact ⟨ht,hk,hj⟩
   rw [NodeCall.q,eq.1,eq.2.1,eq.2.2,NodeCall.q,ht,hk,hj] at he
@@ -1571,7 +1601,7 @@ theorem steps (hx : a.value w = some x) (hr : a.Accept w r)
   exact congrArg some he
 
 theorem other (hx : a.value w = some x) (hr : a.Accept w r)
-    (o d i s : ℕ) (ho : o < posU a.p.val) (hd : d < 2) (hi : i < 2^(d+1)) (hs : s ≤ cap 0 d)
+    (o d i s : ℕ) (ho : o < posU a.p.val) (hd : d < 3) (hi : i < 2^(d+1)) (hs : s ≤ cap 0 d)
     (hne : ¬ a.Here a.p o d i s) : (B).guardAt a.p o d i s = w.guardAt a.p o d i s := by
   rw [h.steps hx hr _ _ _ _ ho hd hi hs,turn,if_neg (fun e => hne ⟨rfl,e⟩)]
   exact congrFun Option.map_id _
@@ -1600,7 +1630,7 @@ theorem site_index (s : PairSite) (hp : s.pos = a.p) (b : ℕ) (hb : b < 2) :
       a.On (s.k-1) (2*s.i+b) := by
   have ht : 2*s.idx.val+b < 2^(s.depth.val+1) := by
     have := s.idx.isLt; rw [pow_succ]; omega
-  have he : s.k-1 = 1-s.depth.val := by rw [PairSite.k];omega
+  have he : s.k-1 = 2-s.depth.val := by rw [PairSite.k];omega
   have hi : 2*s.i+b = 2^(s.depth.val+1)*s.owner.val+(2*s.idx.val+b) := by
     rw [PairSite.i,pow_succ' 2 s.depth.val,Nat.mul_assoc,Nat.mul_add]; omega
   rw [On,he,hi,Here]
@@ -1715,7 +1745,7 @@ theorem node_iff (hx : a.value w = some x) (hr : a.Accept w r) {c : NodeCall}
       have ne (z : Node) : ¬ a.RowAt z c := fun he => by
         have hh : cap 0 a.d = a.st := he.2.elim (fun e => e.1.2.2) (fun e => e.1.2.2)
         have hd := a.hd
-        rcases (show a.d = 0 ∨ a.d = 1 by omega) with hv | hv <;> rw [hv,h0] at hh <;> cases hh
+        rcases (show a.d = 0 ∨ a.d = 1 ∨ a.d = 2 by omega) with hv | hv | hv <;> rw [hv,h0] at hh <;> cases hh
       exact fixed_node Y (ne x) (ne Y)
     rw [hm]
   exact or_congr (iff_of_false (fun he => h0 (a.node_prod w x hx (a.ok x Y hc) he).1)
@@ -1827,10 +1857,9 @@ theorem replays : Replays := fun a w x hx r hr => (a.run w x r hx hr).replay hx 
 
 theorem generated_gate (a : Place) (w0 : Plant) (sd : List GoodDigest) (sw : Words)
     (hh : a.Hidden sd) (x : Node) :
-    Pr[fun w => a.value w = some x | rem sd sw w0] ≤ Gate38.p / (1 - 24 * Gate38.p) := by
-  rw [← Gate38.bound_eq]
-  refine Gate38.reset_bound (Seen sd sw w0) ⟨w0,Seen.refl _⟩ _ x 24 le_rfl
-    a.rivals a.get a.put ?_
+    Pr[fun w => a.value w = some x | rem sd sw w0] ≤ PkE.nC := by
+  refine (Gate38.reset_bound_wide (Seen sd sw w0) ⟨w0,Seen.refl _⟩ _ x 80 le_rfl
+    a.rivals a.get a.put ?_).trans Gate38.wide_le
   intro w hs hx
   refine ⟨a.get_value w hx,a.card w hx,?_⟩
   intro r hr
@@ -1839,8 +1868,13 @@ theorem generated_gate (a : Place) (w0 : Plant) (sd : List GoodDigest) (sw : Wor
 
 theorem guard : GuardBound := by
   intro sd sw w0 _ _ p o d i st x ho hd hi hs hh
-  exact (generated_gate ⟨p,o,d,i,st,ho,hd,hi,hs⟩ w0 sd sw hh x).trans
-    (Gate38.bound_eq.ge.trans Gate38.bound_le)
+  exact generated_gate ⟨p,o,d,i,st,ho,hd,hi,hs⟩ w0 sd sw hh x
 
 end
 end ShrincsGolfCandidate.S2769.Red.PkF.Reset
+
+namespace ShrincsGolfCandidate.S2769.Red
+
+theorem guess_laws : J8.GuessLaws := guesses_guard PkF.Reset.guard
+
+end ShrincsGolfCandidate.S2769.Red

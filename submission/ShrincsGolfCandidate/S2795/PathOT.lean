@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import ShrincsGolfCandidate.S2795.PathCk
 /-! # Own signatures in rounds 0 and 1: tables (`PathOT.lean`). Names: sign, round, moment. `PathOC.lean` checks them. -/
 set_option maxRecDepth 1000000

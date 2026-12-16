@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import ShrincsGolfCandidate.Match.RedPlantSite2
 import ShrincsGolfCandidate.Match.UnsentPlantCalls
 
@@ -36,30 +37,30 @@ def shape : STree → Tr
 
 def height : STree → Nat
   | ht l _ => htHeight l.val
-  | fts pos => posULog pos.val + 2
+  | fts pos => posULog pos.val + 3
 
 /-- Query of node `(k, i)`. -/
 def ask : STree → Nat → Nat → Nat → Node → Node → Query
   | ht l tree => (htCtx l.val tree.val []).ask
   | fts pos => (ftsCtx pos.val [] []).ask
 
-/-- Pair of depth-two guard endpoints at physical quarter i. -/
-def quarter (p : PosN) (i : Nat) (hi : i < 4 * posU p.val) : Label × Label :=
-  let ow : OwnerN p.val 0 := ⟨i/4, by change i/4 < posU p.val; omega⟩
-  let d : Fin (roundL 0) := ⟨2, by decide⟩
-  (edgeEnd p 0 ow d ⟨2*(i%4), by change 2*(i%4) < 8; omega⟩,
-   edgeEnd p 0 ow d ⟨2*(i%4)+1, by change 2*(i%4)+1 < 8; omega⟩)
+/-- Pair of depth-three guard endpoints at physical eighth i. -/
+def eighth (p : PosN) (i : Nat) (hi : i < 8 * posU p.val) : Label × Label :=
+  let ow : OwnerN p.val 0 := ⟨i/8, by change i/8 < posU p.val; omega⟩
+  let d : Fin (roundL 0) := ⟨3, by decide⟩
+  (edgeEnd p 0 ow d ⟨2*(i%8), by change 2*(i%8) < 16; omega⟩,
+   edgeEnd p 0 ow d ⟨2*(i%8)+1, by change 2*(i%8)+1 < 16; omega⟩)
 
 /-- The folded leaves are addressed separately by Site.htLeaf. An
 internal HT node reads two selected children, each with its own nonce. -/
 def inputs : STree → Nat → Nat → Option (Label × Label)
   | ht .., _, _ => none
-  | fts p, k, i => if h : k = 0 ∧ i < 4 * posU p.val then some (quarter p i h.2) else none
+  | fts p, k, i => if h : k = 0 ∧ i < 8 * posU p.val then some (eighth p i h.2) else none
 
 def HasNode : STree → Nat → Nat → Prop
   | ht l _, k, i => k < htHeight l.val ∧ i < 2 ^ (htHeight l.val - k) ∧
       (2 ≤ k ∨ k = 1 ∧ 2 * i + 1 < htDeep l.val)
-  | fts pos, k, i => k < posULog pos.val + 2 ∧ i < 2 ^ (posULog pos.val + 2 - k)
+  | fts pos, k, i => k < posULog pos.val + 3 ∧ i < 2 ^ (posULog pos.val + 3 - k)
 
 def nCap : STree → Nat
   | ht _ _ => 1
@@ -77,8 +78,8 @@ def leafVals (v : CircuitVals) (l : Fin 4) (tree : TreeN l.val) : List (List Nod
     (parents (.htLeaf l tree lf ⟨0, nonce_pos l⟩)).map (labelNode v)
 
 def ownerTops (v : CircuitVals) (pos : PosN) : List (Node × Node) :=
-  (List.finRange (4 * posU pos.val)).map fun i =>
-    let u := STree.quarter pos i.val i.isLt
+  (List.finRange (8 * posU pos.val)).map fun i =>
+    let u := STree.eighth pos i.val i.isLt
     (labelNode v u.1, labelNode v u.2)
 
 def ctxOf (v : CircuitVals) : STree → Ctx
@@ -88,8 +89,8 @@ def ctxOf (v : CircuitVals) : STree → Ctx
 /-- A guard or pair below the owner is assigned by the private memo.
 These logical labels have no second, static assignment. -/
 def Site.inSearch : Site → Bool
-  | .bgsNode _ r _ d _ _ => r.val == 0 && d.val ≤ 2
-  | .bgsEdge _ r _ d _ _ => r.val == 0 && d.val < 2
+  | .bgsNode _ r _ d _ _ => r.val == 0 && d.val ≤ 3
+  | .bgsEdge _ r _ d _ _ => r.val == 0 && d.val < 3
   | _ => false
 
 open ShrincsGolfCandidate.S2795.Red (decodeBy decodeBy_eq decodeBy_none)

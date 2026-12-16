@@ -1,8 +1,9 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import ShrincsGolfCandidate.Match.RedBillDet2
 
 /-! Address recovery for the detached game. Folded leaf queries belong
-to the fixed circuit. The three bottom levels of F use local indices,
-and only a quarter address carries a nonce. -/
+to the fixed circuit. The four bottom levels of F use local indices,
+and only an eighth address carries a nonce. -/
 namespace ShrincsGolfCandidate.S2769.Red
 open ShrincsGolf OracleComp
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -22,11 +23,11 @@ theorem ht_ask {l : Fin 4} {tr : TreeN l.val} {k i : Nat}
   obtain ⟨_,_,hi⟩ := h
   simp only [STree.ask,htCtx,if_neg (show ¬(k = 0 ∨ k = 1 ∧ htDeep l.val ≤ 2*i) by omega)]
 
-def nodeKind (k : Nat) := if k < 3 then KIND_BGS_NODE else KIND_BGS_MERKLE
-def nodeDepth (k : Nat) := if k < 3 then 2-k else k-3
-def blockSize (k : Nat) := 2^(2-k)
-def nodeOwner (k i : Nat) := if k < 3 then i / blockSize k else 0
-def nodeIndex (k i : Nat) := if k < 3 then i % blockSize k else i
+def nodeKind (k : Nat) := if k < 4 then KIND_BGS_NODE else KIND_BGS_MERKLE
+def nodeDepth (k : Nat) := if k < 4 then 3-k else k-4
+def blockSize (k : Nat) := 2^(3-k)
+def nodeOwner (k i : Nat) := if k < 4 then i / blockSize k else 0
+def nodeIndex (k i : Nat) := if k < 4 then i % blockSize k else i
 
 theorem fts_ask {p : PosN} {k i n : Nat} {a b : Node}
     (h : NodeCall.Ok ⟨.fts p,k,i,n,a,b⟩) :
@@ -39,9 +40,10 @@ theorem fts_ask {p : PosN} {k i n : Nat} {a b : Node}
     subst n
     match k with
     | 0 => rfl
-    | 1 => simp [STree.ask,ftsCtx,wireRootN,nodeKind,nodeDepth,nodeOwner,nodeIndex,blockSize,Nat.mod_one]
-    | k+2 =>
-      simp only [nodeKind,nodeDepth,nodeOwner,nodeIndex,if_neg (show ¬k+2+1 < 3 by omega)]
+    | 1 => rfl
+    | 2 => simp [STree.ask,ftsCtx,wireRootN,nodeKind,nodeDepth,nodeOwner,nodeIndex,blockSize,Nat.mod_one]
+    | k+3 =>
+      simp only [nodeKind,nodeDepth,nodeOwner,nodeIndex,if_neg (show ¬k+3+1 < 4 by omega)]
       rfl
 
 theorem f_bound {p : PosN} {k i : Nat} (h : (STree.fts p).HasNode k i) :
@@ -76,8 +78,8 @@ theorem fts_ask_inj {p : PosN} {k i n k' i' n' : Nat} {a b a' b' : Node}
   rw [fts_ask h,fts_ask h'] at e
   obtain ⟨hb,hd,ho,hi⟩ := f_bound (p:=p) (k:=k) (i:=i) h.1
   obtain ⟨hb',hd',ho',hi'⟩ := f_bound (p:=p) (k:=k') (i:=i') h'.1
-  have hn : n < 5 := h.2.1
-  have hn' : n' < 5 := h'.2.1
+  have hn : n < 3 := h.2.1
+  have hn' : n' < 3 := h'.2.1
   obtain ⟨_,ek,_,eo,ei,ed,en,ex⟩ := wireCircuit_inj (b1:=1) (b2:=1) (ns1:=[a,b]) (ns2:=[a',b']) hb hb' (by decide) (by decide)
     (bgsWord1_lt ..) (bgsWord1_lt ..) hi hi' hd hd' (by omega) (by omega) rfl (by simp) (by simp) e
   obtain rfl := node_level ek ed
@@ -312,7 +314,7 @@ theorem ht_top {l : Fin 4} {tr : TreeN l.val} (hb : Below v (.ht l tr) c) :
   exact ⟨ht_cover hb m 1 0 (by omega) (by decide) (by decide) (by omega),
     ht_cover hb m 1 1 (by omega) (by decide) (by decide) (by omega)⟩
 
-theorem guard_calls {p : PosN} {o d i : Nat} (ho : o < posU p.val) (hd : d < 2)
+theorem guard_calls {p : PosN} {o d i : Nat} (ho : o < posU p.val) (hd : d < 3)
     (hi : i < 2^(d+1)) : ∀ n st x, st + n ≤ cap 0 d →
       OnlyQueries (Framed v (.fts p)) (ftsChainM p.val 0 o d i st n x)
   | 0, _, _, _ => onlyQueries_pure _ _
@@ -321,14 +323,14 @@ theorem guard_calls {p : PosN} {o d i : Nat} (ho : o < posU p.val) (hd : d < 2)
       guard_calls ho hd hi n (st+1) _ (by omega)
     exact .inr (.inr (.inl ⟨⟨p,⟨o,ho⟩,⟨d,hd⟩,⟨i,hi⟩,⟨st,by change st < cap 0 d; omega⟩,x⟩,rfl,rfl⟩))
 
-theorem save_calls {p : PosN} {o d i : Nat} (ho : o < posU p.val) (hd : d < 2)
+theorem save_calls {p : PosN} {o d i : Nat} (ho : o < posU p.val) (hd : d < 3)
     (hi : i < 2^(d+1)) (x : Node) :
-    OnlyQueries (Framed v (.fts p)) (ftsChainSaveM p.val 0 o d i 0 x) :=
-  onlyQueries_bind (guard_calls ho hd hi _ _ _ (by omega)) fun _ =>
-    onlyQueries_bind (guard_calls ho hd hi _ _ _ (by omega)) fun _ => onlyQueries_pure _ _
+    OnlyQueries (Framed v (.fts p)) (ftsChainSaveM 16 p.val 0 o d i 0 x) :=
+  onlyQueries_bind (guard_calls ho hd hi _ _ _ (by rw [show CodeW.capAt 16 o 0 d = cap 0 d from rfl]; omega)) fun _ =>
+    onlyQueries_bind (guard_calls ho hd hi _ _ _ (by rw [show CodeW.capAt 16 o 0 d = cap 0 d from rfl]; omega)) fun _ => onlyQueries_pure _ _
 
 theorem f_at {p : PosN} (hb : Below v (.fts p) c) {k i n : Nat}
-    (hk : k < posULog p.val + 2) (hi : i < 2^(posULog p.val+2-k))
+    (hk : k < posULog p.val + 3) (hi : i < 2^(posULog p.val+3-k))
     (hn : n < mNonce 4) (hz : 0 < k → n = 0) : At (Framed v (.fts p)) c k i n := by
   constructor
   · intro a b
@@ -347,33 +349,44 @@ theorem f_at {p : PosN} (hb : Below v (.fts p) c) {k i n : Nat}
     match k with
     | 0 =>
       rw [Nat.sub_zero,pow_add,Nat.mul_comm] at hi
+      exact save_calls (o:=i/8) (d:=2) (i:=i%8) (Nat.div_lt_of_lt_mul hi)
+        (by decide) (Nat.mod_lt i (by decide : 0 < 8)) _
+    | 1 =>
+      rw [show posULog p.val+3-1 = posULog p.val+2 by omega,pow_add,Nat.mul_comm] at hi
       exact save_calls (o:=i/4) (d:=1) (i:=i%4) (Nat.div_lt_of_lt_mul hi)
         (by decide) (Nat.mod_lt i (by decide : 0 < 4)) _
-    | 1 =>
-      rw [show posULog p.val+2-1 = posULog p.val+1 by omega,pow_succ'] at hi
+    | 2 =>
+      rw [show posULog p.val+3-2 = posULog p.val+1 by omega,pow_succ'] at hi
       exact save_calls (o:=i/2) (d:=0) (i:=i%2) (Nat.div_lt_of_lt_mul hi)
         (by decide) (Nat.mod_lt i (by decide : 0 < 2)) _
-    | k+2 => exact onlyQueries_pure _ _
+    | k+3 => exact onlyQueries_pure _ _
 
 theorem owner_cover {p : PosN} (hb : Below v (.fts p) c) {o : Nat} (ho : o < posU p.val) :
-    Cover (Framed v (.fts p)) c (ownerShape (posULog p.val)) 2 o := by
+    Cover (Framed v (.fts p)) c (ownerShape (posULog p.val)) 3 o := by
   have hp : 4 ≤ posULog p.val := by unfold posULog; omega
-  have he : 2^(posULog p.val+2-1) = 2 * posU p.val := by
-    rw [show posULog p.val+2-1 = posULog p.val+1 by omega,pow_succ']; rfl
-  have hq : 2^(posULog p.val+2-0) = 4 * posU p.val := by rw [Nat.sub_zero,pow_add,Nat.mul_comm]; rfl
+  have quarter (i : Nat) (hi : i < 4 * posU p.val) :
+      Cover (Framed v (.fts p)) c (.join 1 (mQuarterCap (posULog p.val)) (.tip (mNonce 4)) (.tip (mNonce 4))) 1 i := by
+    have hq : 2^(posULog p.val+3-1) = 4 * posU p.val := by
+      rw [show posULog p.val+3-1 = posULog p.val+2 by omega,pow_add,Nat.mul_comm]; rfl
+    have he : 2^(posULog p.val+3-0) = 8 * posU p.val := by rw [Nat.sub_zero,pow_add,Nat.mul_comm]; rfl
+    refine ⟨f_at hb (by omega) (by rwa [hq]) (by decide) (fun _ => rfl),?_,?_⟩
+    · intro n hn
+      exact f_at hb (by omega) (by rw [he]; omega) hn (by omega)
+    · intro n hn
+      exact f_at hb (by omega) (by rw [he]; omega) hn (by omega)
+  let q := Tr.join 1 (mQuarterCap (posULog p.val)) (.tip (mNonce 4)) (.tip (mNonce 4))
   have half (i : Nat) (hi : i < 2 * posU p.val) :
-      Cover (Framed v (.fts p)) c (.join 0 (mHalfCap (posULog p.val)) (.tip (mNonce 4)) (.tip (mNonce 4))) 1 i := by
-    refine ⟨f_at hb (by omega) (by rwa [he]) (by decide) (fun _ => rfl),?_,?_⟩
-    · intro n hn
-      exact f_at hb (by omega) (by rw [hq]; omega) hn (by omega)
-    · intro n hn
-      exact f_at hb (by omega) (by rw [hq]; omega) hn (by omega)
+      Cover (Framed v (.fts p)) c (.join 1 (mHalfCap (posULog p.val)) q q) 2 i := by
+    have hh : 2^(posULog p.val+3-2) = 2 * posU p.val := by
+      rw [show posULog p.val+3-2 = posULog p.val+1 by omega,pow_succ']; rfl
+    exact ⟨f_at hb (by omega) (by rwa [hh]) (by decide) (fun _ => rfl),
+      quarter _ (by omega),quarter _ (by omega)⟩
   exact ⟨f_at hb (by omega) (by rw [Nat.add_sub_cancel];exact ho) (by decide) (fun _ => rfl),
     half _ (by omega),half _ (by omega)⟩
 
 theorem f_cover {p : PosN} (hb : Below v (.fts p) c) :
     ∀ k d i, k+d = posULog p.val → 0 < d → i < 2^d →
-      Cover (Framed v (.fts p)) c (shape 4 (posU p.val) k d i) (k+2) i
+      Cover (Framed v (.fts p)) c (shape 4 (posU p.val) k d i) (k+3) i
   | 0,d,i,e,_,hi => by
     rw [Nat.zero_add] at e
     subst d
@@ -382,13 +395,13 @@ theorem f_cover {p : PosN} (hb : Below v (.fts p) c) :
   | k+1,d,i,e,hd,hi => by
     have hp : 2^(d+1) = 2*2^d := pow_succ' _ _
     rw [shape,if_neg (by simp)]
-    refine ⟨f_at hb (by omega) (by rw [show posULog p.val+2-(k+1+2) = d by omega];exact hi)
+    refine ⟨f_at hb (by omega) (by rw [show posULog p.val+3-(k+1+3) = d by omega];exact hi)
       (by decide) (fun _ => rfl),?_,?_⟩
     · exact f_cover hb k (d+1) _ (by omega) (by omega) (by omega)
     · exact f_cover hb k (d+1) _ (by omega) (by omega) (by omega)
 
 theorem f_top {p : PosN} (hb : Below v (.fts p) c) :
-    CoverTop (Framed v (.fts p)) c (ftsShape (posULog p.val)) (posULog p.val+2) := by
+    CoverTop (Framed v (.fts p)) c (ftsShape (posULog p.val)) (posULog p.val+3) := by
   have hp : 4 ≤ posULog p.val := by unfold posULog; omega
   obtain ⟨m,hm⟩ : ∃ m, posULog p.val = m+1 := ⟨posULog p.val-1,by omega⟩
   change CoverTop _ _ (shape 4 (posU p.val) (posULog p.val) 0 0) _

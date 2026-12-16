@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import ShrincsGolfCandidate.Match.RedPlantOver4
 
 /-! The active traces and the sparse top resume the same planted chains.
@@ -19,7 +20,7 @@ include hpa
 theorem opened (f : WotsLeaf) (ds : List Nat) :
     Corr.opened oracle seed f.l.val f.tree.val ds f.leaf.val =
       (List.finRange (htL f.l.val)).map fun c =>
-        labelNode w.vals (chainLabel f.l f.tree f.leaf c (htW f.l.val - 1 - ds.getD c.val 0) (Nat.sub_le _ _)) := by
+        labelNode w.vals (chainLabel f.l f.tree f.leaf c (htWidth f.l.val c.val - 1 - ds.getD c.val 0) (Nat.sub_le _ _)) := by
   rw [Corr.opened, ← map_finRange]
   refine List.map_congr_left fun c _ => ?_
   rw [PkACD.chain_val w.key tab base f.l f.tree f.leaf c _ (Nat.sub_le _ _), Plant.tab_vals hpa]

@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import Mathlib.Data.Nat.ModEq
 import ShrincsGolfCandidate.S2795.PairStep
 import ShrincsGolfCandidate.M167_2832.SplitPack

@@ -1,4 +1,6 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import ShrincsGolfCandidate.Match.CodeWCovGame
+import ShrincsGolfCandidate.Match.J8Bill
 /-! # Half-known and known roots at the numbers of `NumSec.lean`, weighted middle code. Copy of `CovHalf.lean` (`CodeWCovHalf.lean`) -/
 set_option exponentiation.threshold 100000000
 set_option maxRecDepth 100000
@@ -209,7 +211,7 @@ theorem mem_P64 (p : HTPos) : p ∈ P64 ↔ p.sh = 2 := by
 theorem sheet_M : 0 < Sheet.Zm := by decide +kernel
 theorem sheet_n : LIFETIME + EARLY_CAPM = Sheet.LD := by decide +kernel
 theorem sheet_ind : indB (512 * (n1 * (512 * n3))) (Sheet.npos 2) Sheet.LD Sheet.Zm ≤ 1 / 2 ^ 60 := by decide +kernel
-/-- Bound the sum in the root probability directly at the full salt-92 cap. -/
+/-- Bound the sum in the root probability directly at the full 91-bit stride cap. -/
 theorem sheet_root_sum :
     (Sheet.npos 2 : ℚ) * ((64 : Nat) * pr Sheet.LD Sheet.Zm 1024 ^ 16) +
       indB (512 * (n1 * (512 * n3))) (Sheet.npos 2) Sheet.LD Sheet.Zm ≤ 1 / 2 ^ 62 + 1 / 2 ^ 60 := by
@@ -247,3 +249,13 @@ theorem halfBad_le (S : Finset HTPos) (P : Prm Salt GoodDigest) (hP : IsKey S P)
 theorem rootBad_le (S : Finset HTPos) (P : Prm Salt GoodDigest) (hP : IsKey S P) (hM : Sheet.Zm ≤ wgt S) : Pr[RootBad | tape P] ≤ ofQ (1 / 2 ^ 40) := Half.rootBad_le_proof S P.dist hP.dist hM
 
 end ShrincsGolfCandidate.KeyW.Security
+
+namespace ShrincsGolfCandidate.J4
+
+/-- Both surcharges use the full tape. Only the conditional digest law is needed,
+so the estimate applies before the choice of a budget window. -/
+theorem halfFacts : HalfFacts where
+  half := fun {S P} h hM => KeyW.Half.halfBad_le_proof S P.dist h.dist hM
+  root := fun {S P} h hM => KeyW.Half.rootBad_le_proof S P.dist h.dist hM
+
+end ShrincsGolfCandidate.J4

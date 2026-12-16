@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import ShrincsGolfCandidate.Match.RedPlantTree1
 import ShrincsGolfCandidate.S2795.RedFts
 
@@ -59,7 +60,7 @@ private theorem raw_lookup (f : Nat → BitVec 256) (k : Nat) (lo : 3 ≤ k) (hi
 theorem eval_group_shared (h : Hash) (v : CircuitVals)
     (ha : ∀ s, s.inSearch = false → siteAns h v s = v.av s) (g : MergeGroup) (tp : Node × Node)
     (hp : (parents (g.site 0)).map (labelNode v) = [tp.1, tp.2]) :
-    evalWithAnswerFn h (ftsGroupM g.pos.val g.r.val g.t.val tp) =
+    evalWithAnswerFn h (ftsGroupM (posU g.pos.val) g.pos.val g.r.val g.t.val tp) =
       (List.finRange 8).map (fun j => labelNode v (.inr (g.site j))) := by
   let f := fun k => h (wireBgsMerge g.pos.val g.r.val (smOwnerAt g.r.val g.t.val k) g.leaf tp.1 tp.2)
   have read : ∀ k, 3 ≤ k → k < 8 →
@@ -86,7 +87,7 @@ theorem unshared_value (h : Hash) (v : CircuitVals)
     (ha : ∀ s, s.inSearch = false → siteAns h v s = v.av s) (p : PosN) (r : Fin 14)
     (o : OwnerN p.val r.val) (x : Fin (2 ^ roundL r.val)) (tp : Node × Node)
     (hp : (parents (.bgsMerge p r o x)).map (labelNode v) = [tp.1, tp.2])
-    (hm : smMasked r.val (child r.val o.val x.val) = false) :
+    (hm : smMaskedAt (posU p.val) r.val (child r.val o.val x.val) = false) :
     chainNodeOf (h (wireBgsMerge p.val r.val o.val x.val tp.1 tp.2)) =
       labelNode v (.inr (.bgsMerge p r o x)) := by
   rw [← eval_merge_canonical h v ha p r o x tp hp]
@@ -109,7 +110,7 @@ theorem eval_merge_row (h : Hash) (v : CircuitVals)
   rw [ftsMergeRowM, eval_seqM_range, getD_map_range _ _ ht, group_child]
   let t := child r.val o.val x.val
   let tp := tops.getD t 0
-  cases hm : smMasked r.val t with
+  cases hm : smMaskedAt (posU p.val) r.val t with
   | true =>
     let s := Site.bgsMerge p r o x
     have hs : s.shared = true := hm
@@ -118,7 +119,7 @@ theorem eval_merge_row (h : Hash) (v : CircuitVals)
     have hp' : (parents (g.site 0)).map (labelNode v) = [tp.1, tp.2] := by
       rw [g.parents_eq 0 j, hj]; exact hp
     have ej : smLaneAt r.val o.val = j.val := (congrArg Site.lane hj).symm.trans (g.lane_site j)
-    change (evalWithAnswerFn h (ftsGroupM g.pos.val g.r.val g.t.val tp)).getD _ _ = _
+    change (evalWithAnswerFn h (ftsGroupM (posU g.pos.val) g.pos.val g.r.val g.t.val tp)).getD _ _ = _
     rw [eval_group_shared h v ha g tp hp', ej]
     simp only [List.getD_eq_getElem?_getD, List.getElem?_map,
       List.getElem?_eq_getElem (by simp : j.val < (List.finRange 8).length),
@@ -161,15 +162,15 @@ private theorem single_read (h : Hash) (s : Site) (tp : Node × Node) (hs : s.so
 
 theorem verify_merge_spec (h : Hash) (p : PosN) (r : Fin 14)
     (o : OwnerN p.val r.val) (x : Fin (2 ^ roundL r.val)) (tp : Node × Node) :
-    asked h (ftsVerifyMergeM p.val r.val o.val x.val tp) =
+    asked h (ftsVerifyMergeM (posU p.val) p.val r.val o.val x.val tp) =
       mergeQueries (.bgsMerge p r o x) tp ∧
-    evalWithAnswerFn h (ftsVerifyMergeM p.val r.val o.val x.val tp) =
+    evalWithAnswerFn h (ftsVerifyMergeM (posU p.val) p.val r.val o.val x.val tp) =
       mergeEval h (.bgsMerge p r o x) tp := by
   let s := Site.bgsMerge p r o x
   let t := child r.val o.val x.val
   unfold ftsVerifyMergeM
   dsimp only
-  by_cases hv : smExtra r.val o.val x.val = true
+  by_cases hv : smExtraAt (posU p.val) r.val o.val x.val = true
   · rw [if_pos hv]
     have virt : s.virtual = true := hv
     let g := s.group (Bool.and_eq_true_iff.mp virt).1
@@ -186,20 +187,20 @@ theorem verify_merge_spec (h : Hash) (p : PosN) (r : Fin 14)
     have hn : ¬ s.virtual = true := hv
     have hs : s.sources = none := dif_neg hn
     refine single_read h s tp hs
-      (fun a => if smMasked r.val t then mergeNodeOf a else chainNodeOf a) ?_
+      (fun a => if smMaskedAt (posU p.val) r.val t then mergeNodeOf a else chainNodeOf a) ?_
     intro a
-    change _ = (if smMasked r.val t then mergeNodeOf else chainNodeOf) a
+    change _ = (if smMaskedAt (posU p.val) r.val t then mergeNodeOf else chainNodeOf) a
     split <;> rfl
 
 theorem eval_verify_merge (h : Hash) (p : PosN) (r : Fin 14)
     (o : OwnerN p.val r.val) (x : Fin (2 ^ roundL r.val)) (tp : Node × Node) :
-    evalWithAnswerFn h (ftsVerifyMergeM p.val r.val o.val x.val tp) =
+    evalWithAnswerFn h (ftsVerifyMergeM (posU p.val) p.val r.val o.val x.val tp) =
       mergeEval h (.bgsMerge p r o x) tp :=
   (verify_merge_spec h p r o x tp).2
 
 theorem within_verify_merge (h : Hash) (Q : Query → Prop) (p : PosN) (r : Fin 14)
     (o : OwnerN p.val r.val) (x : Fin (2 ^ roundL r.val)) (tp : Node × Node) :
-    Within h Q (ftsVerifyMergeM p.val r.val o.val x.val tp) ↔
+    Within h Q (ftsVerifyMergeM (posU p.val) p.val r.val o.val x.val tp) ↔
       ∀ q ∈ mergeQueries (.bgsMerge p r o x) tp, Q q := by
   rw [Within, (verify_merge_spec h p r o x tp).1]
 

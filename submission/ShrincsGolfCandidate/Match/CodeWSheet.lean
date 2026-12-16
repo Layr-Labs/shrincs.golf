@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import Mathlib.Data.Nat.Notation
 /-! # Targets of the coverage tables for the weighted middle code `(8,8,6)/9` (`CodeWSheet.lean`)
 

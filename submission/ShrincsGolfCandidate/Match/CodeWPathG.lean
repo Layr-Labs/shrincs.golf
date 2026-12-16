@@ -1,5 +1,6 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import Lean.Elab.Term
-import ShrincsGolfCandidate.S2795.PathCk
+import ShrincsGolfCandidate.S2795.PathMidGen
 import ShrincsGolfCandidate.Match.CodeWTA
 /-! # Weighted middle code: generator of the local path tables (`CodeWPathG.lean`). Only what depends on the code; the rest is used from `S2795`. -/
 /-! ### `S2795/PathMidGen.lean` -/
@@ -9,7 +10,7 @@ section
 Nothing here is trusted: `lawC` and `Kchk` check the tables in the kernel. -/
 open Lean
 namespace PWE
-open P512E hiding Bd0 Bd1 MB S0 S1 S2 Th1 X0 X1 X1_nn X2 X2_nn bd0_ok bd1_ok run0_ok run1_ok start_ok
+open P512E hiding Bd0 Bd1 MB S0 S1 S2 Th1 X0 X1 X1_nn X2 X2_nn bd0_ok bd1_ok midE midZ run0_ok run1_ok start_ok
 open P512L hiding TT ckT cka gt lawC own pb pt pts sT
 open PWL
 open ShrincsGolfCandidate.M167_2832.SplitLocal

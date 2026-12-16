@@ -1,4 +1,5 @@
-import ShrincsGolfCandidate.S2795.PairGen
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
+import ShrincsGolfCandidate.S2795.PairK2Gen
 import ShrincsGolfCandidate.S2795.PairChain
 /-!
 # The integers of one load, computed while a file is elaborated
@@ -281,31 +282,12 @@ def rnd (q : Nat) (T : Lc) (S : Sta) (p g1 : Array Nat) : Sta × Array Nat × Ar
   let Y := build q fun c b h => rootY ((at3 W2 c b h <<< a 6) ^ 2 + (at3 G2 c b h <<< a 7) ^ 2) (a 8)
   return (⟨mono W2, mono X1, G2, mono Y, closeb q (a 46) Y, V, O, E, e2, e1, p.extract 38 44, S.n, #[n1, n2]⟩, R2, pe, (Array.range (q + 1)).map fun s => (prs s).length)
 
-def unpackRow (w mask : Nat) : Nat → Nat → List Nat
-  | 0, _ => []
-  | k + 1, x => Nat.land x mask :: unpackRow w mask k (Nat.shiftRight x w)
-
-def packRowE (ys : List Nat) : Expr :=
-  if ys.length ≤ 2 then lst nat (ys.map mkRawNatLit)
-  else
-    let mx := ys.foldl max 0
-    if mx == 0 then
-      mkApp3 (mkConst ``List.replicate [0]) nat (mkRawNatLit ys.length) (mkRawNatLit 0)
-    else
-      let w := mx.log2 + 1
-      let mask := (1 <<< w) - 1
-      let packed := ys.foldr (fun v acc => (acc <<< w) ||| v) 0
-      mkApp4 (mkConst ``unpackRow) (mkRawNatLit w) (mkRawNatLit mask) (mkRawNatLit ys.length) (mkRawNatLit packed)
-
 def add (n : Name) (ty v : Expr) : CommandElabM Unit :=
   liftCoreM <| addDecl <| .defnDecl { name := n, levelParams := [], type := ty, value := v, hints := .abbrev, safety := .safe }
 def l1 (l : Array Nat) : Expr := lst nat (l.toList.map mkRawNatLit)
 def e2 (E : T2) : Expr := lit2 (E.toList.map Array.toList)
 def e3 (V : Tb) : Expr := lit3 (V.toList.map fun R => R.toList.map Array.toList)
-def e2P (E : T2) : Expr := lst (L nat) (E.toList.map fun r => packRowE r.toList)
-def e3P (V : Tb) : Expr := lst (L (L nat)) (V.toList.map fun R => lst (L nat) (R.toList.map fun r => packRowE r.toList))
 def famE (f : Fm) : Expr := mkAppN (mkConst ``PD0.FamL.mk) #[e2 f.E, mkRawNatLit f.be, mkRawNatLit f.e1, mkRawNatLit f.e0, l1 f.g, l1 f.w, mkRawNatLit f.t]
-def famEP (f : Fm) : Expr := mkAppN (mkConst ``PD0.FamL.mk) #[e2P f.E, mkRawNatLit f.be, mkRawNatLit f.e1, mkRawNatLit f.e0, packRowE f.g.toList, packRowE f.w.toList, mkRawNatLit f.t]
 partial def rdL (e : Expr) : List Expr := match e.getAppFnArgs with
   | (``List.cons, #[_, a, l]) => a :: rdL l
   | _ => []
@@ -313,25 +295,24 @@ def rd1 (e : Expr) : Array Nat := ((rdL e).map fun x => x.rawNatLit?.getD 0).toA
 def rd2 (e : Expr) : T2 := ((rdL e).map rd1).toArray
 def rd3 (e : Expr) : Tb := ((rdL e).map rd2).toArray
 /-- Stores state `r`; the families `n1`, `n2` get their own names because the next state uses them again. -/
-def store (r : Nat) (S : Sta) : CommandElabM Unit := do
+def storeWith (table : Tb → Expr) (r : Nat) (S : Sta) : CommandElabM Unit := do
   let ns ← getCurrNamespace
   let nm := fun (s : String) => ns ++ Name.mkSimple s
   let B := nm s!"B{r}"
   let T3e := L (L (L nat))
-  let mk3 := if r = 0 then e3 else e3P
-  let mk2 := if r = 0 then e2 else e2P
-  let mkF := if r ≤ 1 then famE else famEP
-  for (n, V) in [(`W, S.W), (`X, S.X), (`G, S.G), (`Y, S.Y), (`Yc, S.Yc), (`V, S.V), (`O, S.O)] do add (B ++ n) T3e (mk3 V)
-  add (B ++ `E) (L (L nat)) (mk2 S.E)
+  for (n, V) in [(`W, S.W), (`X, S.X), (`G, S.G), (`Y, S.Y), (`Yc, S.Yc), (`V, S.V), (`O, S.O)] do add (B ++ n) T3e (table V)
+  add (B ++ `E) (L (L nat)) (e2 S.E)
   let F := mkConst ``PD0.FamL
-  for i in [0, 1] do add (nm s!"n{i + 1}_{r}") F (mkF (S.n.getD i default))
-  if r = 12 then add (nm "z0") F (mkF (S.f.getD 0 default))
+  for i in [0, 1] do add (nm s!"n{i + 1}_{r}") F (famE (S.n.getD i default))
+  if r = 12 then add (nm "z0") F (famE (S.f.getD 0 default))
   let c := fun n => mkConst (B ++ n)
   let k := fun i => mkRawNatLit (S.e.getD i 0)
   let f := fun i => if r = 12 then mkConst (nm "z0") else mkConst (nm s!"n{i}_{r + 1}")
   let g := fun (l : Array Fm) i => mkRawNatLit (l.getD i default).ge
   add (nm s!"S{r}") (mkConst ``P512S.St) <| mkAppN (mkConst ``P512S.St.mk) #[c `W, c `X, c `G, c `Y, c `Yc, k 0, k 1, k 2, f 1, f 2, g S.f 0, g S.f 1, c `V, c `O, k 3, k 4,
     c `E, k 5, mkRawNatLit S.e2, mkRawNatLit S.e1, mkConst (nm s!"n1_{r}"), mkConst (nm s!"n2_{r}"), g S.n 0, g S.n 1]
+
+def store (r : Nat) (S : Sta) : CommandElabM Unit := storeWith e3 r S
 
 /-- `pairLoad q KT TS SQ TJ K2 [e2, e1, scales, kE, ge, t1, t2] [W] [V] [Y] [Yc] [g] ([hints] [g1])*`: all states of load `q` in the current namespace. -/
 elab "pairLoad" q:num KT:ident TS:ident SQ:ident TJ:ident K2:ident l:("[" num,* "]")* : command => do

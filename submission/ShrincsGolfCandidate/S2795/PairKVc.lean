@@ -1,11 +1,9 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import ShrincsGolfCandidate.S2795.PairKVb
 import ShrincsGolfCandidate.S2795.PairKZa
-/-! # The literals of round 0 hold the local tables (`PairKVc.lean`)
-
-`z_la`, `z_lg1`, `z_lg2`: the statements `LcOK` and `LgOK` of `PairKZa.lean` for `La q`, `Lgr1` and `Lgr2`. -/
 namespace P512V
 open Finset P512S P512P P512K PowerSeries
-open P512G (rd P64 Q40 t3 t4 get tab mp get_tab L0 rZ al al_ok)
+open P512G (rd P64 Q40 t3 t4 get tab mp get_tab rZ al al_ok)
 open P512Z (Ser Two Mat Cls cH cD lv fo)
 open scoped Nat
 set_option exponentiation.threshold 100000
@@ -209,85 +207,4 @@ theorem mD {e : L16} (h : e ∈ cD) : ¬ e.val % 4 = 0 := (mem_filter.mp h).2
 /-! ### The forms -/
 theorem ix_fo (D : Dt1) : P512G.ixF (fo D 0) = 0 ∧ P512G.ixF (fo D 1) = 1 ∧ P512G.ixF (fo D 2) = 2 ∧ P512G.ixF (fo D 3) = 3 ∧ P512G.ixF (fo D 4) = 4 :=
   ⟨(P512G.ixF_ok _).1 rfl rfl, (P512G.ixF_ok _).2.1 rfl rfl, (P512G.ixF_ok _).2.2.1 rfl rfl, (P512G.ixF_ok _).2.2.2.1 rfl rfl, (P512G.ixF_ok _).2.2.2.2 rfl rfl⟩
-theorem fo_0 (D : Dt1) (e : L16) : L0.FS (fo D 0) e = (fun N x z => t4 10 (P512G.tFS0 (rZ e)) N 0 x z) ∧ L0.FP (fo D 0) e = t3 10 (P512G.tFP0 (rZ e)) ∧
-    (e.val % 4 = 0 → L0.FQ (fo D 0) e = t3 10 (P512G.tFQ0 0)) ∧ (¬ e.val % 4 = 0 → L0.FQ (fo D 0) e = t3 10 (P512G.tFQ0 (rZ e))) := by
-  simp only [L0, P512G.pF, (ix_fo D).1]
-  exact ⟨rfl, rfl, fun h => by rw [if_pos h]; rfl, fun h => by rw [if_neg h]; rfl⟩
-theorem fo_1 (D : Dt1) (e : L16) : L0.FS (fo D 1) e = (fun N x z => t4 10 (P512G.tFS1 (rZ e)) N 0 x z) ∧ L0.FP (fo D 1) e = t3 10 (P512G.tFP1 (rZ e)) ∧
-    (e.val % 4 = 0 → L0.FQ (fo D 1) e = t3 10 (P512G.tFQ1 0)) ∧ (¬ e.val % 4 = 0 → L0.FQ (fo D 1) e = t3 10 (P512G.tFQ1 (rZ e))) := by
-  simp only [L0, P512G.pF, (ix_fo D).2.1]
-  exact ⟨rfl, rfl, fun h => by rw [if_pos h]; rfl, fun h => by rw [if_neg h]; rfl⟩
-theorem fo_2 (D : Dt1) (e : L16) : L0.FS (fo D 2) e = (fun N x z => t4 10 (P512G.tFS2 (rZ e)) N 0 x z) ∧ L0.FP (fo D 2) e = t3 10 (P512G.tFP2 (rZ e)) ∧
-    (e.val % 4 = 0 → L0.FQ (fo D 2) e = t3 10 (P512G.tFQ2 0)) ∧ (¬ e.val % 4 = 0 → L0.FQ (fo D 2) e = t3 10 (P512G.tFQ2 (rZ e))) := by
-  simp only [L0, P512G.pF, (ix_fo D).2.2.1]
-  exact ⟨rfl, rfl, fun h => by rw [if_pos h]; rfl, fun h => by rw [if_neg h]; rfl⟩
-theorem fo_3 (D : Dt1) (e : L16) : L0.FS (fo D 3) e = (fun N x z => t4 10 (P512G.tFS3 (rZ e)) N 0 x z) ∧ L0.FP (fo D 3) e = t3 10 (P512G.tFP3 (rZ e)) ∧
-    (e.val % 4 = 0 → L0.FQ (fo D 3) e = t3 10 (P512G.tFQ3 0)) ∧ (¬ e.val % 4 = 0 → L0.FQ (fo D 3) e = t3 10 (P512G.tFQ3 (rZ e))) := by
-  simp only [L0, P512G.pF, (ix_fo D).2.2.2.1]
-  exact ⟨rfl, rfl, fun h => by rw [if_pos h]; rfl, fun h => by rw [if_neg h]; rfl⟩
-theorem fo_4 (D : Dt1) (e : L16) : L0.FS (fo D 4) e = (fun N x z => t4 10 (P512G.tFS4 (rZ e)) N 0 x z) ∧ L0.FP (fo D 4) e = t3 10 (P512G.tFP4 (rZ e)) ∧
-    (e.val % 4 = 0 → L0.FQ (fo D 4) e = t3 10 (P512G.tFQ4 0)) ∧ (¬ e.val % 4 = 0 → L0.FQ (fo D 4) e = t3 10 (P512G.tFQ4 (rZ e))) := by
-  simp only [L0, P512G.pF, (ix_fo D).2.2.2.2]
-  exact ⟨rfl, rfl, fun h => by rw [if_pos h]; rfl, fun h => by rw [if_neg h]; rfl⟩
-/-- **Literals that do not depend on `g`.** -/
-theorem z_lc (D : Dt1) : P512Z.LcOK L0 D L0r where
-  K i hi := by interval_cases i <;> decide +kernel
-  S i hi := by
-    interval_cases i
-    · simp only [(fo_0 D _).1]; exact tG_ok sF0_eq (si_H P512G.tFS0)
-    · simp only [(fo_1 D _).1]; exact tG_ok sF1_eq (si_H P512G.tFS1)
-    · simp only [(fo_2 D _).1]; exact tG_ok sF2_eq (si_H P512G.tFS2)
-    · simp only [(fo_3 D _).1]; exact tG_ok sF3_eq (si_D P512G.tFS3)
-    · simp only [(fo_4 D _).1]; exact tG_ok sF4_eq (si_D P512G.tFS4)
-  SH := pG_ok sPH_eq (si_H P512G.tPSx) (by decide +kernel)
-  SD := pG_ok sPD_eq (si_D P512G.tPSx) (by decide +kernel)
-theorem z_lcv (D : Dt1) : P512Z.LcOK L0 D L0v := ⟨fun i hi => by interval_cases i <;> decide +kernel, (z_lc D).S, (z_lc D).SH, (z_lc D).SD⟩
-theorem z_la (q : ℕ) (D : Dt1) : P512Z.LcOK L0 D (La q) := by rcases La_cs q with h | h <;> rw [h] <;> [exact z_lcv D; exact z_lc D]
-theorem La_J (q : ℕ) : (La q).J = L0r.J := by rcases La_cs q with h | h <;> rw [h] <;> rfl
-/-- **Literals for `g = 1`.** -/
-theorem z_lg1 (D : Dt1) : P512Z.LgOK L0 D L0r.J 1 Lgr1 where
-  K2 := se aK2_1_eq (by decide)
-  J h := absurd rfl h
-  KU := se aKU_1_eq (by decide)
-  FP i hi := by
-    interval_cases i
-    · exact cls_e (cls_H P512G.tFP0 (se aFP0_4_1_eq (by decide)) (se aFP0_8_1_eq (by decide))) rfl fun e _ => by rw [(fo_0 D e).2.1]
-    · exact cls_e (cls_H P512G.tFP1 (se aFP1_4_1_eq (by decide)) (se aFP1_8_1_eq (by decide))) rfl fun e _ => by rw [(fo_1 D e).2.1]
-    · exact cls_e (cls_H P512G.tFP2 (se aFP2_4_1_eq (by decide)) (se aFP2_8_1_eq (by decide))) rfl fun e _ => by rw [(fo_2 D e).2.1]
-    · exact cls_e (cls_D P512G.tFP3 (se aFP3_1_1_eq (by decide)) (se aFP3_2_1_eq (by decide)) (se aFP3_5_1_eq (by decide)) (se aFP3_6_1_eq (by decide)) (se aFP3_9_1_eq (by decide)) (se aFP3_10_1_eq (by decide))) cD0 fun e _ => by rw [(fo_3 D e).2.1]
-    · exact cls_e (cls_D P512G.tFP4 (se aFP4_1_1_eq (by decide)) (se aFP4_2_1_eq (by decide)) (se aFP4_5_1_eq (by decide)) (se aFP4_6_1_eq (by decide)) (se aFP4_9_1_eq (by decide)) (se aFP4_10_1_eq (by decide))) cD0 fun e _ => by rw [(fo_4 D e).2.1]
-  FQ i hi := by
-    interval_cases i
-    · exact cls_e (cls_0 (se aFQ0_0_1_eq (by decide))) rfl fun e he => by rw [(fo_0 D e).2.2.1 (mH he)]; rfl
-    · exact cls_e (cls_0 (se aFQ1_0_1_eq (by decide))) rfl fun e he => by rw [(fo_1 D e).2.2.1 (mH he)]; rfl
-    · exact cls_e (cls_0 (se aFQ2_0_1_eq (by decide))) rfl fun e he => by rw [(fo_2 D e).2.2.1 (mH he)]; rfl
-    · exact cls_e (cls_D P512G.tFQ3 (se aFQ3_1_1_eq (by decide)) (se aFQ3_2_1_eq (by decide)) (se aFQ3_5_1_eq (by decide)) (se aFQ3_6_1_eq (by decide)) (se aFQ3_9_1_eq (by decide)) (se aFQ3_10_1_eq (by decide))) rfl fun e he => by rw [(fo_3 D e).2.2.2 (mD he)]
-    · exact cls_e (cls_D P512G.tFQ4 (se aFQ4_1_1_eq (by decide)) (se aFQ4_2_1_eq (by decide)) (se aFQ4_5_1_eq (by decide)) (se aFQ4_6_1_eq (by decide)) (se aFQ4_9_1_eq (by decide)) (se aFQ4_10_1_eq (by decide))) rfl fun e he => by rw [(fo_4 D e).2.2.2 (mD he)]
-  PPH := cls_H P512G.tPPx (se aPP_4_1_eq (by decide)) (se aPP_8_1_eq (by decide))
-  PPD := cls_e (cls_D P512G.tPPx (se aPP_1_1_eq (by decide)) (se aPP_2_1_eq (by decide)) (se aPP_5_1_eq (by decide)) (se aPP_6_1_eq (by decide)) (se aPP_9_1_eq (by decide)) (se aPP_10_1_eq (by decide))) cD0 fun _ _ => rfl
-  PQH := cls_e (cls_0 (se aPQ_0_1_eq (by decide))) rfl fun e he => by simp only [L0, if_pos (mH he)]; rfl
-  PQD := cls_e (cls_D P512G.tPQx (se aPQ_1_1_eq (by decide)) (se aPQ_2_1_eq (by decide)) (se aPQ_5_1_eq (by decide)) (se aPQ_6_1_eq (by decide)) (se aPQ_9_1_eq (by decide)) (se aPQ_10_1_eq (by decide))) rfl fun e he => by simp only [L0, if_neg (mD he)]
-/-- **Literals for `g = 2`.** -/
-theorem z_lg2 (D : Dt1) : P512Z.LgOK L0 D L0r.J 2 Lgr2 where
-  K2 := se aK2_2_eq (by decide)
-  J h := by change Ser aJ0 _; rw [← aJ0_eq]; exact aJ_ok _ _
-  KU := se aKU_2_eq (by decide)
-  FP i hi := by
-    interval_cases i
-    · exact cls_e (cls_H P512G.tFP0 (se aFP0_4_2_eq (by decide)) (se aFP0_8_2_eq (by decide))) rfl fun e _ => by rw [(fo_0 D e).2.1]
-    · exact cls_e (cls_H P512G.tFP1 (se aFP1_4_2_eq (by decide)) (se aFP1_8_2_eq (by decide))) rfl fun e _ => by rw [(fo_1 D e).2.1]
-    · exact cls_e (cls_H P512G.tFP2 (se aFP2_4_2_eq (by decide)) (se aFP2_8_2_eq (by decide))) rfl fun e _ => by rw [(fo_2 D e).2.1]
-    · exact cls_e (cls_D P512G.tFP3 (se aFP3_1_2_eq (by decide)) (se aFP3_2_2_eq (by decide)) (se aFP3_5_2_eq (by decide)) (se aFP3_6_2_eq (by decide)) (se aFP3_9_2_eq (by decide)) (se aFP3_10_2_eq (by decide))) cD0 fun e _ => by rw [(fo_3 D e).2.1]
-    · exact cls_e (cls_D P512G.tFP4 (se aFP4_1_2_eq (by decide)) (se aFP4_2_2_eq (by decide)) (se aFP4_5_2_eq (by decide)) (se aFP4_6_2_eq (by decide)) (se aFP4_9_2_eq (by decide)) (se aFP4_10_2_eq (by decide))) cD0 fun e _ => by rw [(fo_4 D e).2.1]
-  FQ i hi := by
-    interval_cases i
-    · exact cls_e (cls_0 (se aFQ0_0_2_eq (by decide))) rfl fun e he => by rw [(fo_0 D e).2.2.1 (mH he)]; rfl
-    · exact cls_e (cls_0 (se aFQ1_0_2_eq (by decide))) rfl fun e he => by rw [(fo_1 D e).2.2.1 (mH he)]; rfl
-    · exact cls_e (cls_0 (se aFQ2_0_2_eq (by decide))) rfl fun e he => by rw [(fo_2 D e).2.2.1 (mH he)]; rfl
-    · exact cls_e (cls_D P512G.tFQ3 (se aFQ3_1_2_eq (by decide)) (se aFQ3_2_2_eq (by decide)) (se aFQ3_5_2_eq (by decide)) (se aFQ3_6_2_eq (by decide)) (se aFQ3_9_2_eq (by decide)) (se aFQ3_10_2_eq (by decide))) rfl fun e he => by rw [(fo_3 D e).2.2.2 (mD he)]
-    · exact cls_e (cls_D P512G.tFQ4 (se aFQ4_1_2_eq (by decide)) (se aFQ4_2_2_eq (by decide)) (se aFQ4_5_2_eq (by decide)) (se aFQ4_6_2_eq (by decide)) (se aFQ4_9_2_eq (by decide)) (se aFQ4_10_2_eq (by decide))) rfl fun e he => by rw [(fo_4 D e).2.2.2 (mD he)]
-  PPH := cls_H P512G.tPPx (se aPP_4_2_eq (by decide)) (se aPP_8_2_eq (by decide))
-  PPD := cls_e (cls_D P512G.tPPx (se aPP_1_2_eq (by decide)) (se aPP_2_2_eq (by decide)) (se aPP_5_2_eq (by decide)) (se aPP_6_2_eq (by decide)) (se aPP_9_2_eq (by decide)) (se aPP_10_2_eq (by decide))) cD0 fun _ _ => rfl
-  PQH := cls_e (cls_0 (se aPQ_0_2_eq (by decide))) rfl fun e he => by simp only [L0, if_pos (mH he)]; rfl
-  PQD := cls_e (cls_D P512G.tPQx (se aPQ_1_2_eq (by decide)) (se aPQ_2_2_eq (by decide)) (se aPQ_5_2_eq (by decide)) (se aPQ_6_2_eq (by decide)) (se aPQ_9_2_eq (by decide)) (se aPQ_10_2_eq (by decide))) rfl fun e he => by simp only [L0, if_neg (mD he)]
 end P512V

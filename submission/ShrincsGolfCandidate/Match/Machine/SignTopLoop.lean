@@ -1,433 +1,480 @@
--- Modified 2026-12-15 (second and third follow-up entries): salt-retry limit set to 50,331,648, then to 37,748,736 and loaded by lui+slli.
-import ShrincsGolfCandidate.Match.Machine.SignTopAtt
-import ShrincsGolfCandidate.Match.Machine.SignTopInv
-import ShrincsGolfCandidate.Match.Machine.SgColdLib
-import ShrincsGolfCandidate.Match.BudGen
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
+import ShrincsGolfCandidate.Match.Machine.SignTopInit
 
-/-! # Lane S0: one attempt and the whole loop, in lockstep with `signLoopS` -/
+/-! # Signer retry controller
 
-namespace ShrincsGolfCandidate.S2769.Machine.SgTop
-
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
-open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2795.Correct
+The first trial enters directly at the public hash. A miss returns to the
+stride advance and fuel test. The back edge depends only on remaining
+fuel. Only a completed attempt can increase the rejection count. -/
+namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp
 open ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
-open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
-open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.M167_2832.Machine.Rv
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
 open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+open ShrincsGolfCandidate.S54 (seedOf)
+open Ntt.Pass (w)
+open Starts (Parts)
+open StrideRun
 
 set_option maxRecDepth 8000
-set_option linter.unusedSimpArgs false
+set_option maxHeartbeats 800000
 
-/-! ### Frames -/
+def count : List (BitVec 32) := [0xfffa0a13#32,0x000a1863#32]
+def code := advanceCode ++ (count ++ (Release.fail ++ trialCode))
+shrincs_block counter := symRun {} count 0x1000#64 2
 
-theorem _root_.ShrincsGolfCandidate.S2769.Machine.DigestInMem.frame {s t : MachineState} {gd : GoodDigest} (h : DigestInMem s gd)
-    (hm : ∀ a : Word, 0x10e0 ≤ a.toNat ∧ a.toNat < 0x1120 ∨ 0x1400 ≤ a.toNat ∧ a.toNat < 0x1578 → t.getMem a = s.getMem a) : DigestInMem t gd := by
-  have e : ∀ n k : Nat, n + k < 2 ^ 32 → 0x10e0 ≤ n + k ∧ n + k < 0x1120 ∨ 0x1400 ≤ n + k ∧ n + k < 0x1578 →
-      t.getMem (BitVec.ofNat 64 n + BitVec.ofNat 64 k) = s.getMem (BitVec.ofNat 64 n + BitVec.ofNat 64 k) := fun n k h1 h2 => by
-    rw [bv_ofNat_add]; exact hm _ (by rwa [bv_ofNat_toNat_of_lt (by omega)])
-  exact ⟨(hm _ (by decide)).trans h.pos, fun l hl => (e 0x10e0 _ (by omega) (by omega)).trans (h.leaf l hl), (hm _ (by decide)).trans h.own0, (hm _ (by decide)).trans h.uLog,
-    fun r hr => (e 0x1400 _ (by omega) (by omega)).trans (h.leaves r hr),
-    fun r hr => (e 0x1480 _ (by omega) (by omega)).trans (h.owners r hr), fun r => (e 0x1500 _ (by omega) (by omega)).trans (h.words r)⟩
+def Done (im : Image) (t : MachineState) (o : Option Sig) : Prop :=
+  fetch im t = some (.base .ECALL) ∧ t.getReg .x5 = 1#64 ∧
+  t.getReg .x10 = (if o.isSome then 0#64 else 1#64) ∧
+  ∀ sig, o = some sig → readBuffer t 80 S_BYTES = sig
 
-/-! ### One attempt -/
+variable {im : Image} {p : Parts} {pc : Word} {s t : MachineState}
+    {sk : SecretKey} {msg : Message} {top : Scheme.Top} {x : BitVec 256}
+    {fuel i j : Nat} {cache : PrefixCache}
 
-theorem dim_of {s : MachineState} {gd : GoodDigest} (h : DigMem s gd) : DigestInMem s gd := ⟨h.pos, h.leaf, h.own0, h.uLog, h.leaves, h.owners, h.words⟩
+theorem count_run (hc : CodeAt im pc count) (hp : s.pc = pc)
+    (n : Nat) (hn : n < M_FTS) (x20 : s.getReg .x20 = w (n+1)) :
+    ∃ t, Steps im s 2 2 t ∧ t.pc = (if n = 0 then pc+8 else pc+20) ∧
+      t.getReg .x20 = w n ∧ RegsPreserved [.x20] s t ∧ ∀ a, t.getMem a = s.getMem a := by
+  have dec : s.getReg .x20 + 18446744073709551615#64 = w n := by
+    rw [x20,w,w,← bv_ofNat_add]
+    rw [BitVec.add_assoc,show BitVec.ofNat 64 1 + 18446744073709551615#64 = 0#64 from rfl,BitVec.add_zero]
+  have zero : w n = 0#64 ↔ n = 0 := by
+    rw [← BitVec.toNat_inj,w,bv_ofNat_toNat_of_lt (by unfold M_FTS at hn; omega)]
+    rfl
+  refine ⟨_,symRun_reloc counter rfl hc s hp trivial,?_,dec,SymState.regsPreserved rfl s _,fun _ => rfl⟩
+  simp only [SymState.toState_pc,counter.res,E.eval,BinOp.eval,CmpOp.eval,dec,bne_iff_ne,ne_eq,zero,ite_not]
+  split
+  · exact bv_reloc_pc0 pc 8
+  · exact bv_reloc_pc0 pc 20
 
-def attemptCode : List (BitVec 32) :=
-  [0x00000013#32, 0x00000013#32, 0x7ad010ef#32, 0x0a051063#32, 0x06c0006f#32]
+def target (top : Scheme.Top) (lf : Nat) := (authTopStrip (topSib top lf)).2
 
-def countCode : List (BitVec 32) := [
-  0x00000913#32, 0x000249b7#32, 0x00899993#32, 0x00000a13#32, 0x34060a93#32,
-  0x007402b7#32, 0x0002b023#32, 0x0002b423#32, 0x0002b823#32, 0x0002bc23#32,
-  0x0202b023#32, 0xe8dff06f#32]
+/-- Stable across the register-only countdown. The two words of the salt
+and the two words of the step live in x8, x9, x18 and x19. -/
+structure Live (p : Parts) (s : MachineState) (sk : SecretKey) (msg : Message)
+    (top : Scheme.Top) (x : BitVec 256) (fuel i j : Nat) (cache : PrefixCache) : Prop where
+  inp : p.Inputs s sk msg
+  heap : PairAt s 0x20000 (htShape 3) top.pair
+  saves : Fold91.Trace.TopLoop.CacheAt s top.cache
+  bans : Retry.PrefixAt s j cache
+  carries : ∀ lf < 412, s.getMem (w (0x19000+8*lf)) = w (target top lf)
+  suffixAt : Suffix s msg
+  salt : Holds s (seedOf x) i
+  stack : s.getReg .x2 = 0xfa0000
+  remaining : s.getReg .x20 = w fuel
+  rejected : s.getReg .x21 = w j
+  base : s.getReg .x22 = 0x1000
+  upper : s.getReg .x23 = 0x10000
+  lower : s.getReg .x24 = 0x10040
+  short : s.getReg .x25 = 0x18100
+  table : s.getReg .x26 = 0x19000
 
-/-- The signer entry jumps to the counter reset and calls the packing signer. -/
-structure MainCode : Prop where
-  jump : CodeAt signImage (mP 74) [0x15c0006f#32]
-  call : CodeAt signImage (mP 156) attemptCode
-  init : CodeAt signImage (mP 161) countCode
+theorem same_bans (mem : ∀ a, t.getMem a = s.getMem a) (h : Retry.PrefixAt s j cache) :
+    Retry.PrefixAt t j cache := by
+  have eq (a : Nat) : Retry.cell t a = Retry.cell s a := mem _
+  have bad (a : Nat) (xs : List Nat) : Retry.BadList s a xs → Retry.BadList t a xs := by
+    induction xs with
+    | nil => exact id
+    | cons x xs ih =>
+      rintro ⟨lt,get,rest⟩
+      exact ⟨lt,(eq _).trans get,ih rest⟩
+  refine ⟨h.count,?_,?_,⟨h.b1.1,(eq _).trans h.b1.2.1,bad _ _ h.b1.2.2⟩,
+    ⟨h.b0.1,(eq _).trans h.b0.2.1,bad _ _ h.b0.2.2⟩,?_⟩
+  · intro l hl
+    rw [Retry.bit,eq]; exact h.b3 l hl
+  · intro l hl
+    rw [Retry.bit,eq]; exact h.b2 l hl
+  · intro l hl
+    obtain ⟨len,num,wins⟩ := h.win l hl
+    refine ⟨len,(eq _).trans num,?_⟩
+    suffices ∀ xs, Retry.WinList s l xs → Retry.WinList t l xs from this _ wins
+    intro xs
+    induction xs with
+    | nil => exact id
+    | cons pair xs ih =>
+      obtain ⟨key,win⟩ := pair
+      rintro ⟨a,b⟩
+      refine ⟨⟨a.bound,(eq _).trans a.key,?_,a.size,fun c hc =>
+        ⟨(a.digit c hc).1,(eq _).trans (a.digit c hc).2⟩⟩,ih b⟩
+      exact Release.pair (a := Retry.heap l xs.length) (b := Retry.heap l xs.length)
+        (s := s) (by omega) (fun _ _ => mem _) a.pair
 
-theorem mainCode : MainCode :=
-  ⟨CodeAt.sub codeAt_SG_sg_start 74 1 (by decide),
-   CodeAt.sub codeAt_SG_sg_start 156 5 (by decide),
-   CodeAt.sub codeAt_SG_sg_start 161 12 (by decide)⟩
+def Head (p : Parts) (pc : Word) (sk : SecretKey) (msg : Message) (top : Scheme.Top)
+    (x : BitVec 256) (fuel i j : Nat) (cache : PrefixCache) (s : MachineState) : Prop :=
+  if fuel = 0 then Done p.image s none
+  else s.pc = pc+80 ∧ Live p s sk msg top x fuel i j cache
 
-shrincs_block enterBlock := symRun {} (attemptCode.take 3) (mP 156) 60
-shrincs_block checkBlock := symRun {} ((attemptCode.drop 3).take 1) (mP 159) 60
-shrincs_block retryBlock := symRun {} ((attemptCode.drop 4).take 1) (mP 160) 60
+/-- The extra instructions load the failure status and halt service only
+after the very last trial. -/
+def back (fuel : Nat) := if fuel = 0 then 19 else 17
 
-theorem enter (img : MainCode) (s : MachineState) (p : s.pc = mP 156) :
-    ∃ t, Steps signImage s 3 3 t ∧ t.pc = SG_PC_ht_sign ∧ t.getReg .x1 = mP 159 ∧
-      RegsPreserved [.x1] s t ∧ ∀ a, t.getMem a = s.getMem a :=
-  ⟨_,symRun_sound enterBlock (CodeAt.sub img.call 0 3 (by decide)) s p trivial,
-    rfl,rfl,SymState.regsPreserved rfl s _,fun _ => rfl⟩
+theorem next_run (hc : CodeAt p.image pc code) (hp : s.pc = pc) (hf : fuel < M_FTS)
+    (a : Live p s sk msg top x (fuel+1) i j cache) :
+    ∃ k t, k ≤ back fuel ∧ Steps p.image s k k t ∧ Head p pc sk msg top x fuel (i+1) j cache t := by
+  obtain ⟨adv,q⟩ := Fold91.split_code hc
+  obtain ⟨counter,q⟩ := Fold91.split_code q
+  obtain ⟨fail,_⟩ := Fold91.split_code q
+  obtain ⟨u,su,pos,salt,reg,mem⟩ := advance_run adv _ hp _ i a.salt
+  obtain ⟨v,uv,last,rem,rv,mv⟩ := count_run counter pos fuel hf ((reg _ (by decide)).trans a.remaining)
+  unfold Head
+  split
+  next e =>
+    rw [if_pos e] at last
+    obtain ⟨t,vt,exit,service,status⟩ := Release.failure fail last
+    exact ⟨19,_,by rw [back,if_pos e],(su.trans uv).trans vt,exit,service,status,fun _ h => nomatch h⟩
+  next e =>
+    rw [if_neg e] at last
+    have same (q) := (mv q).trans (mem q)
+    have keep : RegsPreserved [.x6,.x8,.x9,.x20] s v := reg.trans rv (by decide) (by decide)
+    refine ⟨17,_,by rw [back,if_neg e],su.trans uv,last.trans (BitVec.add_assoc pc 60 20),
+      ⟨⟨fun i hi => (same _).trans (a.inp.1 i hi),fun i hi => (same _).trans (a.inp.2.1 i hi),
+        fun i hi => (same _).trans (a.inp.2.2 i hi)⟩,
+      Release.pair (s := s) (a := 0x20000) (b := 0x20000) (by decide) (fun _ _ => same _) a.heap,
+      a.saves.keep (fun q _ _ => same q),same_bans same a.bans,fun lf hl => (same _).trans (a.carries lf hl),
+      ⟨fun i hi => (same _).trans (a.suffixAt.1 i hi),(same _).trans a.suffixAt.2⟩,?_,
+      (keep _ (by decide)).trans a.stack,rem,(keep _ (by decide)).trans a.rejected,
+      (keep _ (by decide)).trans a.base,(keep _ (by decide)).trans a.upper,
+      (keep _ (by decide)).trans a.lower,(keep _ (by decide)).trans a.short,
+      (keep _ (by decide)).trans a.table⟩⟩
+    unfold Holds
+    rw [rv .x8 (by decide),rv .x9 (by decide),rv .x18 (by decide),rv .x19 (by decide)]
+    exact salt
 
-def Won (t : MachineState) (sig : Sig) : Prop := t.pc = mP 199 ∧ readBuffer t 80 S_BYTES = sig
+/-- The state after HASH, including the complete before-state for
+transporting cached data across the three packet stores. -/
+structure ReadAt (p : Parts) (pc : Word) (sk : SecretKey) (msg : Message) (top : Scheme.Top)
+    (x : BitVec 256) (fuel i j : Nat) (cache : PrefixCache)
+    (s t : MachineState) (ans : BitVec 256) : Prop where
+  live : Live p s sk msg top x (fuel+1) i j cache
+  total : i+(fuel+1) = M_FTS
+  cap : j ≤ REJ_CAP
+  pos : t.pc = pc+116
+  ansAt : Answer t ans
+  salt : Holds t (seedOf x) i
+  suffixAt : Suffix t msg
+  regs : RegsPreserved [.x5,.x6,.x10,.x11,.x12] s t
+  mem : MemEqOutside trialWrites s t
 
-theorem win (img : MainCode) {s : MachineState} {sig : Sig} (p : s.pc = mP 159)
-    (x : s.getReg .x10 = 1#64) (b : readBuffer s 80 S_BYTES = sig) :
-    ∃ t, Steps signImage s 1 1 t ∧ Won t sig := by
-  refine ⟨_,symRun_sound checkBlock (CodeAt.sub img.call 3 1 (by decide)) s p trivial,?_,b⟩
-  simp only [Result.toState_pc,checkBlock.res,E.eval,x]; rfl
+def Miss (p : Parts) (pc : Word) : Prop :=
+  ∀ {sk msg top x fuel i j cache s t ans},
+    ReadAt p pc sk msg top x fuel i j cache s t ans →
+    (match decodeHMsgTarget (target top) ans with
+      | none => True
+      | some gd => cache.banned gd.pos = true) →
+    ∃ k cyc u, k ≤ 95 ∧ cyc ≤ 95 ∧ Steps p.image t k cyc u ∧ u.pc = pc ∧
+      Live p u sk msg top x (fuel+1) i j cache
 
-theorem lose (img : MainCode) {s : MachineState} (p : s.pc = mP 159) (x : s.getReg .x10 = 0#64) :
-    ∃ t, Steps signImage s 2 2 t ∧ t.pc = mP 187 ∧
-      (∀ r, t.getReg r = s.getReg r) ∧ ∀ a, t.getMem a = s.getMem a := by
-  have a := symRun_sound checkBlock (CodeAt.sub img.call 3 1 (by decide)) s p trivial
-  have q : (checkBlock.res.toState s).pc = mP 160 := by
-    simp only [Result.toState_pc,checkBlock.res,E.eval,x]; rfl
-  exact ⟨_,a.trans (symRun_sound retryBlock (CodeAt.sub img.call 4 1 (by decide)) _ q trivial),
-    rfl,fun r => by cases r <;> rfl,fun _ => rfl⟩
+/-- Every saved point can later be opened. Reading 129 bits from the
+cache alone would not ensure the high digit fits radix 135. -/
+def CacheRange (cache : Sparse.Cache) : Prop :=
+  ∀ lf c k, InChain (Sparse.read (cache.getD lf []) c k)
 
-open Retry
+namespace Range
+open ShrincsGolfCandidate.S54F
+open ShrincsGolfCandidate.S2795.Scheme (seqM)
 
-theorem restart (img : MainCode) {s t : MachineState} {seed : BitVec 128} {msg : Message}
-    {t3 : Scheme.Top} {r0 : MRVal} {trial rej : Nat} {b3 : List Nat} {b2 : List (Nat × Nat)}
-    (h : Env s seed msg t3 r0 trial rej b3 b2) (ht : trial < M_FTS) (hj : rej ≤ 25)
-    {c : PrefixCache} (ch : PrefixAt t (rej+1) c) (pc : t.pc = mP 159) (x : t.getReg .x10 = 0#64)
-    (r : RegsPreserved callerClob s t) (m : ∀ a, Prot a.toNat → t.getMem a = s.getMem a) :
-    ∃ v k, k ≤ 19 ∧ Steps signImage t k k v ∧ PrefixAt v (rej+1) c ∧
-      Cont v seed msg t3 r0 trial rej c.bad3 c.bad2 := by
-  obtain ⟨u,st,pu,reg,mem⟩ := lose img pc x
-  have f := h.fx.frame m
-  have e : Env u seed msg t3 r0 trial rej c.bad3 c.bad2 := by
-    refine ⟨f.frame fun a _ => mem a,?_,?_,?_⟩
-    · exact (cacheFrame ch (t:=u) (fun a _ => mem a)).b3
-    · exact (cacheFrame ch (t:=u) (fun a _ => mem a)).b2
-    · obtain ⟨a,b,c,d,e,f,g,i,j⟩ := h.rg
-      constructor <;> rw [reg,r _ (by decide)] <;> assumption
-  obtain ⟨v,k,hk,step,keep,q⟩ := inc_run u pu e ht hj
-  exact ⟨v,2+k,by omega,st.trans step,cacheFrame ch (fun a ha => (keep a ha).trans (mem a)),q⟩
+theorem walk (r : Row) (a : Address) (v : Table) (c n st : Nat) (x : Node) (hx : InChain x) :
+    PathInv (fun f => ∀ j, InChain (f j)) (r.walkM a v c n st x) := by
+  induction n generalizing st x with
+  | zero => rw [Row.walkM]; exact fun _ => hx
+  | succ n ih =>
+    rw [Row.walkM]
+    refine PathInv.bind (Out.all _) fun ans _ => ?_
+    have next : InChain (chainNodeOf ans) := by
+      have lo := (ans.extractLsb' 0 121).isLt
+      have hi := Nat.mod_lt (ans.extractLsb' 128 64).toNat (show HI_A > 0 by decide)
+      unfold InChain chainNodeOf CHAIN_RADIX
+      rw [BitVec.toNat_ofNat]
+      apply (Nat.mod_le _ _).trans_lt
+      omega
+    refine PathInv.bind (ih _ _ next) fun tail ok j => ?_
+    dsimp only
+    split
+    · exact hx
+    · exact ok j
 
-abbrev ATT_S : Nat := 1000000000
-abbrev ATT_C : Nat := 1969765127
+theorem table (r : Row) (a : Address) (l lf : Nat) (co : List Nat) (n : Nat) :
+    PathInv (fun v => ∀ c k, InChain (v c k)) (r.runM a r.top (startOf l co lf) n) := by
+  induction n with
+  | zero => rw [Row.runM]; exact fun _ _ => (show InChain 0 from by decide)
+  | succ n ih =>
+    have start : InChain (startOf l co lf n) := by
+      have bound : polyAt (htPoint l lf n) co < P_F := by
+        cases co
+        · rw [polyAt]; decide
+        · exact Nat.mod_lt _ (by decide)
+      unfold InChain startOf
+      rw [BitVec.toNat_ofNat]
+      exact ((Nat.mod_le _ _).trans_lt bound).trans (by decide)
+    rw [Row.runM]
+    refine PathInv.bind ih fun v hv => PathInv.bind (walk _ _ _ _ _ _ _ start) fun t ht c k => ?_
+    by_cases e : c = n
+    · subst c; rw [Function.update_self]; exact ht k
+    · rw [Function.update_of_ne e]; exact hv c k
 
-def AttemptPost (seed : BitVec 128) (msg : Message) (t3 : Scheme.Top) (r0 : MRVal)
-    (trial rej : Nat) (t : MachineState) (r : PrefixCache ⊕ Sig) (c : ExecCost) : Prop :=
-  match r with
-  | .inl cache => c.cycles ≤ ATT_C ∧ PrefixAt t (rej+1) cache ∧
-      Cont t seed msg t3 r0 trial rej cache.bad3 cache.bad2
-  | .inr sig => c.cycles ≤ ATT_C + 80000 ∧ Won t sig
+theorem getD {α : Type} {P : α → Prop} {d : α} (hd : P d)
+    {xs : List α} (h : ∀ a ∈ xs, P a) (n : Nat) : P (xs.getD n d) := by
+  by_cases hn : n < xs.length
+  · rw [List.getD_eq_getElem _ _ hn]; exact h _ (List.getElem_mem _)
+  · rw [List.getD_eq_default _ _ (by omega)]; exact hd
 
-set_option maxHeartbeats 1200000 in
-theorem att_run (img : MainCode) (HS : SparseHtSignSpec) (s : MachineState) (hpc : s.pc = mP 131)
-    {seed : BitVec 128} {msg : Message} {t3 : Scheme.Top} {r0 : MRVal} {trial rej : Nat} {cache : PrefixCache}
-    (h : Env s seed msg t3 r0 trial rej cache.bad3 cache.bad2) (ch : PrefixAt s rej cache)
-    (ht : trial < M_FTS) (hj : rej ≤ 25) (ans : BitVec 256) (gd : GoodDigest) (cr : Nat)
-    (ho : HoutAt s ans) (hD : decodeHMsg ans = some (gd, cr))
-    (h12 : s.getReg .x12 = BitVec.ofNat 64 gd.pos.lf3.val)
-    (h13 : s.getReg .x13 = BitVec.ofNat 64 gd.pos.lf2.val) (free : cache.banned gd.pos = false) :
-    SimRun signImage s (signAttemptS searchP (againU fullUP) seed t3 (rAtM r0 trial) gd cache)
-      ATT_S (AttemptPost seed msg t3 r0 trial rej) := by
-  have limit : M_FTS = 37748736 := rfl
-  have hR : RODATA_LO = 0xfffa70 := rfl
-  have hM : RO_MS = 0xffe7f0 := rfl
-  have h0 : RO_R0 = 0xffe4f0 := rfl
-  have hB : MS_TAB_END = 0xdd3000 := rfl
-  have hA : MS_STATE = 0x110000 := rfl
-  have hU : ADDR_UB = 0x4900 := rfl
-  have hu := uLog_le gd.pos
-  have lt3 : gd.pos.lf3.val < 412 := gd.pos.lf3.isLt
-  obtain ⟨u1, k1, hk1, s1, p1, v1, v12, v13, v24, v25, w0, w1, wc, r1, m1⟩ := pre_run s hpc h.rg (by omega) h.fx.top lt3 h12 h13
-  simp only [MemEqOutside, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at m1
-  obtain ⟨u2, k2, y2, hk2, hy2, s2, ⟨p2, r2, m2⟩, dg2⟩ := decodeHmsgFields_spec codeAt_SG_decode_hmsg_fields u1 p1 ans gd cr
-    (fun i hi => (m1 _ (by rw [show ADDR_HOUT = BitVec.ofNat 64 0x1040 from rfl, bv_ofNat_add, bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (ho i hi))
-    (h.fx.mt.keep fun n _ hn => m1 _ (by rw [bv_ofNat_toNat_of_lt hn]; omega)) hD v12 v13
-  simp only [MemEqOutside, digestRange, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at m2
-  rw [v1] at p2
-  obtain ⟨u3,s3,p3,q3,r3,m3⟩ := enter img u2 (p2.trans (by decide))
-  have R3 : RegsPreserved callerClob u1 u3 := (r2.mono (c₂ := callerClob) (by decide)).trans r3 (fun _ h => h) (by decide)
-  have e3 : Env u3 seed msg t3 r0 trial rej cache.bad3 cache.bad2 := h.frame (r1.trans R3 (fun _ h => h) (by decide)) fun a ha => by
-    unfold Prot at ha; rw [m3, m2 a (by omega), m1 a (by omega)]
-  have d3 : DigestInMem u3 gd := (dim_of (digMem_of dg2)).frame fun a _ => m3 a
-  have M3 : ∀ a : Word, 0x1060 ≤ a.toNat ∧ a.toNat < 0x10a0 → u3.getMem a = u1.getMem a := fun a ha => by rw [m3, m2 a (by omega)]
-  have sp3 : (u3.getReg .x2).toNat = 0xffe4f0 := by rw [e3.rg.x2]; rfl
-  have ch3 := cacheFrame ch (t:=u3) (by intro a ha; rw [m3,m2 a (by omega),m1 a (by omega)])
-  have w3 : W2At u3 ADDR_CARRY (authTopStrip (topSib t3 gd.pos.lf3.val)).1 :=
-    ⟨(M3 _ (by decide)).trans wc.1,(M3 _ (by decide)).trans wc.2⟩
-  have H := HS u3 seed t3 gd (rAtM r0 trial) rej cache p3 e3.fx.ro e3.fx.tb d3 e3.fx.sd
-    e3.fx.lv e3.fx.cache e3.fx.dp (by unfold StackSign StackMS MEMORY_BYTES; omega) (by omega)
-    ((M3 _ (by decide)).trans w0) ((M3 _ (by decide)).trans w1) w3 e3.rg.x20 hj ch3 free
-  refine srun (m := attemptOwn+attemptBlocks+80000+19) ((s1.trans s2).trans s3) ?_
-    (by unfold ATT_S attemptOwn attemptBlocks; omega)
-  refine (H.then_steps_var (M:=19) ?_)
-  rintro t r c ⟨⟨pt,rt,mt⟩,res⟩ _
-  rw [q3] at pt
-  cases r with
-  | inl ch' =>
-    obtain ⟨x,ct,hc⟩ := res
-    have mem : ∀ a, Prot a.toNat → t.getMem a = u3.getMem a := by
-      intro a ha
-      have := (record_room (i:=rej) hj).2.2.2.2.2.2
-      apply mt
-      simp only [stk,sp3,hA,hU,List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true]
-      unfold Prot at ha; omega
-    obtain ⟨v,k,hk,st,c',q⟩ := restart img e3 ht hj ct (pt.trans (by decide)) x rt mem
-    refine ⟨k,k,v,hk,st,?_,c',q⟩
-    obtain ⟨a,b⟩ := hc
-    unfold ORACLE_QUERY_RISCV_CYCLES attemptOwn at a
-    unfold attemptBlocks at b
-    simp only [ExecCost.add,ATT_C]; omega
-  | inr sig =>
-    obtain ⟨x,b,hc⟩ := res
-    obtain ⟨v,st,q⟩ := win img (pt.trans (by decide)) x b
-    refine ⟨1,1,v,by decide,st,?_,q⟩
-    obtain ⟨a,b⟩ := hc
-    unfold ORACLE_QUERY_RISCV_CYCLES attemptOwn at a
-    unfold attemptBlocks at b
-    simp only [ExecCost.add,ATT_C]; omega
-abbrev LOOP_STEPS (fuel rej : Nat) : Nat := fuel * 100 + (26 - rej) * ATT_S
-abbrev LOOP_CYC (fuel rej : Nat) : Nat := fuel * 260 + (26 - rej) * ATT_C + 80000
+def Valid (slots : Active) : Prop := ∀ c k, InChain (Sparse.read slots c k)
 
-/-- Where the loop stands with `fuel` digests left. -/
-def Head (s : MachineState) (seed : BitVec 128) (msg : Message) (t3 : Scheme.Top) (r0 : MRVal) (fuel trial rej : Nat) (cache : PrefixCache) : Prop :=
-  if fuel = 0 then s.pc = mP 195 else s.pc = mP 93 ∧ Env s seed msg t3 r0 trial rej cache.bad3 cache.bad2 ∧ BufAt s msg ∧ PrefixAt s rej cache
+theorem active (l tree lf : Nat) (co : List Nat) (save : Bool) :
+    PathInv (fun y => Valid y.2) (htLeafM l tree lf co save) := by
+  unfold htLeafM
+  dsimp only
+  refine PathInv.bind (table _ _ _ _ _ _) fun v hv c k => ?_
+  unfold Sparse.read
+  refine getD (P := InChain) (by decide) ?_ k
+  refine getD (P := fun xs : List Node => ∀ a ∈ xs, InChain a) (by simp) ?_ c
+  cases save
+  · simp
+  · simp only [if_true,saved,List.forall_mem_map]
+    exact fun i _ j _ => hv i j
 
-def LoopPost (K : Nat) (t : MachineState) (o : Option Sig) (c : ExecCost) : Prop := c.cycles ≤ K ∧
-  match o with
-  | none => t.pc = mP 195
-  | some sig => Won t sig
+theorem each {α : Type} (f : Nat → OracleComp HashSpec α) (P : α → Prop)
+    (ok : ∀ i, PathInv P (f i)) (n i : Nat) :
+    PathInv (fun ys => ∀ y ∈ ys, P y) (seqM f n i) := by
+  induction n generalizing i with
+  | zero => rw [seqM]; exact fun _ h => nomatch h
+  | succ n ih =>
+    rw [seqM]
+    refine PathInv.bind (ok i) fun y hy => PathInv.bind (ih (i+1)) fun ys rest z hz => ?_
+    rcases List.mem_cons.mp hz with rfl | m
+    · exact hy
+    · exact rest z m
 
-/-- **The whole search**: at most `fuel` digests and `26 - rej` attempts. -/
-theorem loop_run {seed : BitVec 128} {msg : Message} {t3 : Scheme.Top} {r0 : MRVal} (img : MainCode) (HS : SparseHtSignSpec) : ∀ fuel trial rej cache s, trial + fuel = M_FTS → rej ≤ 25 →
-    Head s seed msg t3 r0 fuel trial rej cache →
-    SimRun signImage s (signLoopS searchP (againU fullUP) seed msg t3 r0 fuel trial rej cache) (LOOP_STEPS fuel rej) (LoopPost (LOOP_CYC fuel rej)) := by
-  intro fuel
-  induction fuel with
+abbrev Leaf := List Node × Sparse.Slots
+
+/-- Keep the oracle computation abstract during specialization to the
+concrete numbers of chains and leaves. -/
+structure Safe {α : Type} (P : α → Prop) (oa : OracleComp HashSpec α) : Prop where
+  inv : PathInv P oa
+
+theorem activeSafe (l tree lf : Nat) (co : List Nat) (save : Bool) :
+    Safe (fun y => Valid y.2) (htLeafM l tree lf co save) :=
+  ⟨active l tree lf co save⟩
+
+theorem leaves (coeff : OracleComp HashSpec (List Nat)) (n : Nat)
+    (f : List Nat → Nat → OracleComp HashSpec Leaf)
+    (ok : ∀ co i, Safe (fun y => Valid y.2) (f co i)) :
+    Safe (fun ys => ∀ y ∈ ys, Valid y.2) (coeff >>= fun co => seqM (f co) n 0) := by
+  constructor
+  refine PathInv.bind (Out.all coeff) fun co _ => ?_
+  exact each (f co) (fun y => Valid y.2) (fun i => (ok co i).inv) n 0
+
+theorem collect (lv : OracleComp HashSpec (List Leaf))
+    (search : List Leaf → OracleComp HashSpec (Option (VT × VT)))
+    (gen : Safe (fun ys => ∀ y ∈ ys, Valid y.2) lv)
+    {z : TreeOut × Sparse.Cache}
+    (out : Out (lv >>= fun ys => search ys >>= fun q => pure (⟨q⟩,ys.map Prod.snd)) z) :
+    CacheRange z.2 := by
+  apply out (fun q => CacheRange q.2)
+  refine PathInv.bind gen.inv fun ys hs => PathInv.bind (Out.all (search ys)) fun _ _ lf => ?_
+  refine getD (P := Valid) (xs := ys.map Prod.snd) (d := []) ?_ ?_ lf
+  · intro c k
+    simpa [Sparse.read] using (show InChain 0 from by decide)
+  · exact List.forall_mem_map.mpr hs
+
+theorem cache_range {seed : BitVec 128} {z : TreeOut × Sparse.Cache}
+    (out : Out (Sparse.treeM searchP seed) z) : CacheRange z.2 :=
+  collect (Sparse.leavesM seed) (fun ys =>
+      searchP (htCtx 3 0 (ys.map Prod.fst)) (htShape 3) (htHeight 3))
+    (leaves (coefsM seed 3 0) (htN 3) (fun co lf => Sparse.leafM lf co)
+      (fun co lf => activeSafe 3 0 lf co true)) out
+
+/-- A fresh lower tree flattens the saved traces. A hit recreates one
+trace. Both paths give the same bound, independently of the search. -/
+theorem flatten {ys : List Leaf} (h : ∀ y ∈ ys, Valid y.2) : Valid (ys.flatMap Prod.snd) := by
+  intro c k
+  unfold Sparse.read
+  refine getD (P := InChain) (by decide) ?_ k
+  refine getD (P := fun xs : List Node => ∀ a ∈ xs, InChain a) (by simp) ?_ c
+  intro xs m x hx
+  obtain ⟨y,hy,mem⟩ := List.mem_flatMap.mp m
+  obtain ⟨i,hi,rfl⟩ := List.mem_iff_getElem.mp mem
+  obtain ⟨j,hj,rfl⟩ := List.mem_iff_getElem.mp hx
+  have good := h y hy i j
+  rwa [Sparse.read,List.getD_eq_getElem _ _ hi,List.getD_eq_getElem _ _ hj] at good
+
+theorem lowerLeaves (seed : BitVec 128) (l tree lf : Nat) :
+    PathInv (fun y => Valid y.2) (htLeavesM seed l tree (some lf)) := by
+  unfold htLeavesM
+  refine PathInv.bind (Out.all _) fun co _ => ?_
+  refine PathInv.bind (each _ (fun y : Leaf => Valid y.2)
+    (fun i => active l tree i co (some lf == some i)) _ _) fun ys ok => ?_
+  exact flatten ok
+
+theorem lowerTree (U : WordFn) (seed : BitVec 128) (l tree lf tr parent cr : Nat) :
+    PathInv (fun y => Valid y.active) (htTreeU U seed l tree lf tr parent cr) := by
+  unfold htTreeU
+  refine PathInv.bind (lowerLeaves seed l tree lf) fun lv ok => ?_
+  exact PathInv.bind (Out.all _) fun _ _ => ok
+
+theorem selected (U : WordFn) (seed : BitVec 128) (p : HTPos) (l : Nat) (up : Node)
+    (cache : PrefixCache) :
+    PathInv (fun y => ∀ w a c, y = some (w,a,c) → Valid a) (signTreeS U seed p l up cache) := by
+  unfold signTreeS
+  dsimp only
+  split
+  · refine PathInv.bind (Out.all _) fun co _ =>
+      PathInv.bind (active _ _ _ co true) fun lv ok w a c eq => ?_
+    cases eq
+    exact ok
+  · refine PathInv.bind (lowerTree _ _ _ _ _ _ _ _) fun t ok => ?_
+    split
+    · exact fun _ _ _ e => nomatch e
+    · intro w a c eq
+      cases eq
+      exact ok
+
+def Opened (l : Nat) (o : LayerOut) : Prop :=
+  o.chains.length = htL l ∧ ∀ x ∈ o.chains, InChain x
+
+theorem opened (p : HTPos) (l : Nat) (w : Selected) (a : Active) (ds : List Nat)
+    (h : Valid a) : Opened l (openLayer p l w a ds) := by
+  simp only [Opened,openLayer,List.length_map,List.length_range,List.forall_mem_map,true_and]
+  exact fun i _ => h i _
+
+theorem lower {U : WordFn} {seed : BitVec 128} {p : HTPos} {l : Nat} {up : Node}
+    {cache c : PrefixCache} {w : Selected} {a : Active}
+    (out : Out (signTreeS U seed p l up cache) (some (w,a,c))) (ds : List Nat) :
+    Opened l (openLayer p l w a ds) :=
+  opened _ _ _ _ _ (out _ (selected U seed p l up cache) w a c rfl)
+
+theorem top_open {seed : BitVec 128} {t : Scheme.Top} {p : HTPos} {ds : List Nat} {o : LayerOut}
+    (range : CacheRange t.cache) (out : Out (signTopM seed t p ds) o) : Opened 3 o := by
+  apply out (Opened 3)
+  rw [signTopM,Sparse.openM,pure_bind]
+  change Opened 3 _
+  simp only [Opened,List.length_map,List.length_range,List.forall_mem_map,true_and]
+  exact fun i _ => range _ i _
+
+end Range
+
+def Attempt (p : Parts) (pc : Word) : Prop :=
+  ∀ {sk msg top x fuel i j cache s t ans} {gd : GoodDigest},
+    CacheRange top.cache → ReadAt p pc sk msg top x fuel i j cache s t ans →
+    decodeHMsgTarget (target top) ans = some gd → cache.banned gd.pos = false →
+    SimRun p.image t (signAttemptS searchP (againU fullUP) (skSeedOf sk) top
+      (saltAt (saltSeed x) i) gd cache) (95+SG_TRY) fun u y c =>
+        c.cycles ≤ 95+SG_TRY ∧ match y with
+          | .inr sig => Done p.image u (some sig)
+          | .inl cache' =>
+            if j+1 > REJ_CAP then Done p.image u none
+            else u.pc = pc ∧ Live p u sk msg top x (fuel+1) i (j+1) cache'
+
+/-- 138 for HASH, 73 for the shared decoder, 22 for the call and
+tests, and 17 for advance and countdown. Reserve the exit pair once. -/
+def budget (fuel j : Nat) :=
+  fuel * SFit.trial + (REJ_CAP+1-j) * SG_TRY + (if fuel = 0 then 0 else 2)
+
+theorem charges (fuel j : Nat) (hj : j ≤ REJ_CAP) :
+    138 + 95 + back fuel + budget fuel j = budget (fuel+1) j ∧
+    SG_TRY + budget fuel (j+1) = budget fuel j := by
+  unfold budget
+  rw [show REJ_CAP+1-j = (REJ_CAP+1-(j+1))+1 by omega,Nat.succ_mul,Nat.succ_mul]
+  unfold SFit.trial back
+  rw [if_neg (show fuel+1 ≠ 0 by omega)]
+  split <;> omega
+
+def Post (im : Image) (k : Nat) (t : MachineState) (o : Option Sig) (c : ExecCost) :=
+  Done im t o ∧ c.cycles ≤ k
+
+abbrev loop (sk : SecretKey) (msg : Message) (top : Scheme.Top) (x : BitVec 256) :=
+  signLoopS searchP (againU fullUP) (skSeedOf sk) msg top (saltSeed x)
+
+section
+variable (hc : CodeAt p.image pc code)
+include hc
+
+theorem resume (hf : fuel < M_FTS) (pos : s.pc = pc)
+    (live : Live p s sk msg top x (fuel+1) i j cache)
+    (ih : ∀ t, Head p pc sk msg top x fuel (i+1) j cache t →
+      SimRun p.image t (loop sk msg top x fuel (i+1) j cache)
+        (budget fuel j) (Post p.image (budget fuel j))) :
+    SimRun p.image s (loop sk msg top x fuel (i+1) j cache)
+      (back fuel+budget fuel j) (Post p.image (back fuel+budget fuel j)) := by
+  obtain ⟨k,t,hk,step,head⟩ := next_run hc pos hf live
+  refine (SimRun.steps_then step (ih t head)).conseq (Nat.add_le_add_right hk _) ?_
+  rintro u o c ⟨c',⟨done,cap⟩,_,rfl⟩ _
+  exact ⟨done,Nat.add_le_add hk cap⟩
+
+variable (miss : Miss p pc) (attempt : Attempt p pc)
+include miss attempt
+
+/-- Only admission spends an attempt. In particular a banned or malformed
+last digest still performs its HASH and takes the fuel-exhaustion exit. -/
+theorem loop_run (range : CacheRange top.cache) (hf : i+fuel = M_FTS) (hj : j ≤ REJ_CAP)
+    (head : Head p pc sk msg top x fuel i j cache s) :
+    SimRun p.image s (loop sk msg top x fuel i j cache)
+      (budget fuel j) (Post p.image (budget fuel j)) := by
+  induction fuel generalizing i j s cache with
   | zero =>
-    intro trial rej cache s _ _ hs
-    exact sdone (Steps.refl s) ⟨Nat.zero_le _, hs⟩ (Nat.zero_le _)
+    exact (SimRun.of_steps_val (none : Option Sig) (Steps.refl s)).conseq
+      (Nat.zero_le _) (by rintro _ _ _ ⟨rfl,rfl,rfl⟩ _; exact ⟨head,Nat.zero_le _⟩)
   | succ fuel ih =>
-    intro trial rej cache s hf hj hs
-    obtain ⟨hpc, h, hb, ch⟩ : s.pc = mP 93 ∧ _ := hs
-    have ht : trial < M_FTS := by omega
-    have skip : ∀ t c, t.pc = mP 193 → Env t seed msg t3 r0 trial rej cache.bad3 cache.bad2 → BufAt t msg → PrefixAt t rej cache → c.cycles ≤ 239 →
-        SimRun signImage t (signLoopS searchP (againU fullUP) seed msg t3 r0 fuel (trial + 1) rej cache) (2 + LOOP_STEPS fuel rej) (fun u o c' => LoopPost (LOOP_CYC (fuel + 1) rej) u o (ExecCost.add c c')) := by
-      intro t c p e b ct hc
-      obtain ⟨u, s1, p1, v1, r1, m1⟩ := next_run t p ht e.rg.x18 e.rg.x19
-      refine srun s1 ((ih (trial + 1) rej cache u (by omega) hj ?_).conseq le_rfl ?_) le_rfl
-      · unfold Head
-        by_cases h0 : fuel = 0
-        · rw [if_pos h0]; rwa [if_neg (by omega)] at p1
-        · rw [if_neg h0]; rw [if_pos (by omega)] at p1
-          have q : ∀ r, r ≠ Reg.x18 → u.getReg r = t.getReg r := fun r hr => r1 r (by simpa using hr)
-          exact ⟨p1, ⟨e.fx.frame fun a _ => m1 a, e.m3.frame (by decide) fun a _ _ => m1 a, e.m2.frame (by decide) fun a _ _ => m1 a,
-            ⟨(q _ (by decide)).trans e.rg.x2, (q _ (by decide)).trans e.rg.x8, (q _ (by decide)).trans e.rg.x9, v1, (q _ (by decide)).trans e.rg.x19, (q _ (by decide)).trans e.rg.x20,
-              (q _ (by decide)).trans e.rg.x21, (q _ (by decide)).trans e.rg.x22, (q _ (by decide)).trans e.rg.x23⟩⟩, b.frame fun a _ => m1 a, cacheFrame ct (fun a _ => m1 a)⟩
-      · rintro v o c' ⟨h1, h2⟩ _
-        refine ⟨?_, h2⟩
-        simp only [ExecCost.add, LOOP_CYC] at h1 ⊢; omega
-    unfold signLoopS
-    refine sbind (m₂ := 2 + LOOP_STEPS fuel rej) (try_run s hpc h hb ht) ?_ (by simp only [LOOP_STEPS]; omega)
-    rintro t ans c ⟨hV, e, b, m, hc⟩
-
-    have ct := cacheFrame ch m
-    unfold Verdict at hV
-    cases hd : decodeHMsgTarget (tgt t3) ans with
-    | none => rw [hd] at hV; exact skip t c hV e b ct hc
+    obtain ⟨pos,live⟩ : s.pc = pc+80 ∧ Live p s sk msg top x (fuel+1) i j cache := head
+    have facts := charges fuel j hj
+    have ft : fuel < M_FTS := by omega
+    obtain ⟨_,q⟩ := Fold91.split_code hc
+    obtain ⟨_,q⟩ := Fold91.split_code q
+    obtain ⟨_,dig⟩ := Fold91.split_code q
+    change CodeAt p.image (pc+60+8+12) trialCode at dig
+    rw [BitVec.add_assoc,BitVec.add_assoc] at dig
+    have run := trial_run dig s pos live.base x i live.salt msg live.suffixAt
+    unfold loop
+    rw [signLoopS]
+    refine SimRun.conseq (m₁ := 9+(95+(back fuel+budget fuel j))) ?_ (by omega) (fun _ _ _ h _ => h)
+    refine ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers.SimRun.bind_flat run ?_
+    rintro t ans c ⟨rfl,last,answer,salt,suf,reg,fr⟩ _
+    have read : ReadAt p pc sk msg top x fuel i j cache s t ans :=
+      ⟨live,hf,hj,last.trans (BitVec.add_assoc pc 80 36),answer,salt,suf,reg,fr⟩
+    have skip (bad : match decodeHMsgTarget (target top) ans with
+        | none => True | some gd => cache.banned gd.pos = true) :
+        SimRun p.image t (loop sk msg top x fuel (i+1) j cache) (95+(back fuel+budget fuel j))
+          (fun v o k => Post p.image (budget (fuel+1) j) v o ((ExecCost.mk 9 138 1 1).add k)) := by
+      obtain ⟨n,k,u,ns,ks,step,up,next⟩ := miss read bad
+      have tail := resume hc ft up next (fun _ => ih (by omega) hj)
+      refine (SimRun.steps_then step tail).conseq (by omega) ?_
+      rintro _ _ _ ⟨c',⟨done,cap⟩,_,rfl⟩ _
+      refine ⟨done,?_⟩
+      simp only [ExecCost.add]; omega
+    cases hd : decodeHMsgTarget (fun lf => (authTopStrip (topSib top lf)).2) ans with
+    | none => exact skip (by unfold target; rw [hd]; trivial)
     | some gd =>
-      rw [hd] at hV
-      dsimp only at hV ⊢
-      unfold PrefixCache.banned
-      by_cases hm : (cache.bad3.contains gd.pos.lf3.val || cache.bad2.contains (gd.pos.lf3.val,gd.pos.lf2.val)) = true
-      · rw [if_pos hm] at hV ⊢; exact skip t c hV e b ct hc
-      rw [if_neg hm] at hV ⊢
-      obtain ⟨p,ho,⟨cr,hD⟩,h12,h13⟩ := hV
-      refine sbind (m₂ := LOOP_STEPS fuel (rej + 1))
-        (att_run img HS t p e ct ht hj ans gd cr ho hD h12 h13 (by simpa [PrefixCache.banned] using hm)) ?_
-        (by simp only [LOOP_STEPS,ATT_S]; omega)
-      rintro u r c2 hr
-      cases r with
+      dsimp only
+      by_cases ban : cache.banned gd.pos = true
+      · rw [if_pos ban]
+        exact skip (by unfold target; rw [hd]; exact ban)
+      rw [if_neg ban]
+      have act := attempt range read hd (by simpa using ban)
+      refine SimRun.conseq (m₁ := 95+SG_TRY+(back fuel+budget fuel (j+1))) ?_ (by omega)
+        (fun _ _ _ h _ => h)
+      refine ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers.SimRun.bind_flat act ?_
+      rintro u y c ⟨cap,post⟩ _
+      cases y with
       | inr sig =>
-        obtain ⟨hc2,q⟩ := hr
-        exact sdone (Steps.refl u) ⟨by simp only [ExecCost.add,LOOP_CYC,ATT_C] at hc2 ⊢; omega,q⟩ (Nat.zero_le _)
+        refine (SimRun.of_steps_val (some sig) (Steps.refl u)).conseq (Nat.zero_le _) ?_
+        rintro _ _ _ ⟨rfl,rfl,rfl⟩ _
+        exact ⟨post,by simp only [ExecCost.add]; omega⟩
       | inl c' =>
-        obtain ⟨hc2,ch',hr⟩ := hr
-        dsimp only
-        unfold Cont at hr
-        by_cases hR : rej + 1 > REJ_CAP
-        · rw [if_pos (Or.inl hR)] at hr; rw [if_pos hR]
-          exact sdone (Steps.refl u) ⟨by simp only [ExecCost.add,LOOP_CYC,ATT_C] at hc2 ⊢; omega,hr⟩ (Nat.zero_le _)
-        rw [if_neg hR]
-        refine (ih (trial+1) (rej+1) c' u (by omega) (by unfold REJ_CAP at hR; omega) ?_).conseq le_rfl ?_
-        · unfold Head
-          by_cases h0 : fuel = 0
-          · rw [if_pos h0]; rwa [if_pos (Or.inr (by omega))] at hr
-          · rw [if_neg h0]; rw [if_neg (by omega)] at hr
-            exact ⟨hr.1,hr.2.1,hr.2.2,ch'⟩
-        · rintro v o c' ⟨h1,h2⟩ _
-          refine ⟨?_,h2⟩
-          simp only [ExecCost.add,LOOP_CYC,ATT_C] at h1 hc2 ⊢; omega
+        dsimp only at post ⊢
+        split
+        next exceeded =>
+          rw [if_pos exceeded] at post
+          refine (SimRun.of_steps_val (none : Option Sig) (Steps.refl u)).conseq (Nat.zero_le _) ?_
+          rintro _ _ _ ⟨rfl,rfl,rfl⟩ _
+          exact ⟨post,by simp only [ExecCost.add]; omega⟩
+        next more =>
+          rw [if_neg more] at post
+          have tail := resume hc ft post.1 post.2 (fun _ => ih (by omega) (by omega))
+          refine tail.conseq le_rfl ?_
+          rintro _ _ _ ⟨done,limit⟩ _
+          exact ⟨done,by simp only [ExecCost.add]; omega⟩
 
-/-! ### Hybrid Cold + `TopRun` Attempt Wrapper -/
-
-section HybridAttempt
-
-open ShrincsGolfCandidate.S2769.Machine.VmSafe
-open ShrincsGolfCandidate.S2769.Machine.SgVm
-open ShrincsGolfCandidate.S2769.Machine.HybridSafe
-open ShrincsGolfCandidate.S2769.Machine.SgColdLib
-
-theorem enter_cold (img : MainCode) (s : MachineState) (p : s.pc = mP 156) :
-    ∃ t, ColdSteps s 3 3 t ∧ t.pc = SG_PC_ht_sign ∧ t.getReg .x1 = mP 159 ∧
-      RegsPreserved [.x1] s t ∧ ∀ a, t.getMem a = s.getMem a :=
-  ⟨_, symRun_cold_sound enterBlock (CodeAt.sub img.call 0 3 (by decide)) s p
-    (by simp [Result.obligsSafe, enterBlock.res, Oblig.allSafe]),
-    rfl, rfl, SymState.regsPreserved rfl s _, fun _ => rfl⟩
-
-theorem win_cold (img : MainCode) {s : MachineState} {sig : Sig} (p : s.pc = mP 159)
-    (x : s.getReg .x10 = 1#64) (b : readBuffer s 80 S_BYTES = sig) :
-    ∃ t, ColdSteps s 1 1 t ∧ Won t sig := by
-  refine ⟨_, symRun_cold_sound checkBlock (CodeAt.sub img.call 3 1 (by decide)) s p
-    (by simp [Result.obligsSafe, checkBlock.res, Oblig.allSafe]), ?_, b⟩
-  simp only [Result.toState_pc, checkBlock.res, E.eval, x]; rfl
-
-theorem lose_cold (img : MainCode) {s : MachineState} (p : s.pc = mP 159) (x : s.getReg .x10 = 0#64) :
-    ∃ t, ColdSteps s 2 2 t ∧ t.pc = mP 187 ∧
-      (∀ r, t.getReg r = s.getReg r) ∧ ∀ a, t.getMem a = s.getMem a := by
-  have a := symRun_cold_sound checkBlock (CodeAt.sub img.call 3 1 (by decide)) s p
-    (by simp [Result.obligsSafe, checkBlock.res, Oblig.allSafe])
-  have q : (checkBlock.res.toState s).pc = mP 160 := by
-    simp only [Result.toState_pc, checkBlock.res, E.eval, x]; rfl
-  exact ⟨_, a.trans (symRun_cold_sound retryBlock (CodeAt.sub img.call 4 1 (by decide)) _ q
-    (by simp [Result.obligsSafe, retryBlock.res, Oblig.allSafe])),
-    rfl, fun r => by cases r <;> rfl, fun _ => rfl⟩
-
-theorem restart_cold (img : MainCode) {s t : MachineState} {seed : BitVec 128} {msg : Message}
-    {t3 : Scheme.Top} {r0 : MRVal} {trial rej : Nat} {b3 : List Nat} {b2 : List (Nat × Nat)}
-    (h : Env s seed msg t3 r0 trial rej b3 b2) (ht : trial < M_FTS) (hj : rej ≤ 25)
-    {c : PrefixCache} (ch : PrefixAt t (rej+1) c) (pc : t.pc = mP 159) (x : t.getReg .x10 = 0#64)
-    (r : RegsPreserved callerClob s t) (m : ∀ a, Prot a.toNat → t.getMem a = s.getMem a) :
-    ∃ v k, k ≤ 19 ∧ ColdSteps t k k v ∧ PrefixAt v (rej+1) c ∧
-      Cont v seed msg t3 r0 trial rej c.bad3 c.bad2 := by
-  obtain ⟨u, st, pu, reg, mem⟩ := lose_cold img pc x
-  have f := h.fx.frame m
-  have e : Env u seed msg t3 r0 trial rej c.bad3 c.bad2 := by
-    refine ⟨f.frame fun a _ => mem a, ?_, ?_, ?_⟩
-    · exact (cacheFrame ch (t := u) (fun a _ => mem a)).b3
-    · exact (cacheFrame ch (t := u) (fun a _ => mem a)).b2
-    · obtain ⟨a, b, c, d, e, f, g, i, j⟩ := h.rg
-      constructor <;> rw [reg, r _ (by decide)] <;> assumption
-  obtain ⟨v, k, hk, step, keep, q⟩ := inc_run_cold u pu e ht hj
-  exact ⟨v, 2 + k, by omega, st.trans step, cacheFrame ch (fun a ha => (keep a ha).trans (mem a)), q⟩
-
-/-- Per-attempt signing contract lifted to `TopRun` (allowing direct-to-`VM_FETCH` hot routines). -/
-def SparseHtSignSpecTopAt (attOwn attPack attSteps : Nat) : Prop :=
-  ∀ (s : MachineState) (seed : BitVec 128) (t3 : Scheme.Top) (gd : GoodDigest)
-    (r : MRVal) (n : Nat) (cache : PrefixCache), s.pc = SG_PC_ht_sign →
-    RodataAt s → MsTabs s → DigestInMem s gd → SkSeedInMem s seed → TopTreeAt s t3 →
-    SparseCacheAt s t3 → (∀ l < 4, DpInMem s (dpA l) (htW l) (htV l)) →
-    StackSignSafe s 640 → (s.getReg .x2).toNat ≤ RO_MS →
-    s.getMem ADDR_R97 = r.extractLsb' 0 64 → s.getMem (ADDR_R97 + 8#64) = (r.extractLsb' 64 SALT_HI).setWidth 64 →
-    W2At s ADDR_CARRY (authTopStrip (topSib t3 gd.pos.lf3.val)).1 →
-    s.getReg .x20 = BitVec.ofNat 64 n → n ≤ REJ_CAP → Retry.PrefixAt s n cache → cache.banned gd.pos = false →
-    TopRun s (signAttemptS searchP (againU fullUP) seed t3 r gd cache)
-      attSteps (fun t out c =>
-      Ret s t callerClob [(80, 2856), (0x1000, 0x1060), (0x1070, 0x1090), (0x10a0, 0x10e0),
-        (0x1240, 0x1310), (0x1360, 0x1378), (0x1600, 0x1780), (0x1800, 0x1fd0),
-        (0x2000, 0x3540), (0x3600, 0x38d0), (0x4000, 0x41a0), (0x4500, 0x4540),
-        (ADDR_UB, ADDR_UB + 0xb8), (0x5c00, 0x6328), (0x5c200, 0x5c600),
-        (0x60000, 0x87400), (0xa0000, 0xf0000), (0x100000, 0x750000),
-        (0x800000, Retry.base (n + 1)), stk s 640] ∧
-      match out with
-      | .inl cache' => t.getReg .x10 = 0#64 ∧ Retry.PrefixAt t (n + 1) cache' ∧ Cost c attOwn attemptBlocks
-      | .inr sig => t.getReg .x10 = 1#64 ∧ readBuffer t 80 S_BYTES = sig ∧ Cost c (attOwn + attPack) attemptBlocks)
-
-def AttemptPostTop (attC attPack : Nat) (seed : BitVec 128) (msg : Message) (t3 : Scheme.Top) (r0 : MRVal)
-    (trial rej : Nat) (t : MachineState) (r : PrefixCache ⊕ Sig) (c : ExecCost) : Prop :=
-  match r with
-  | .inl cache => c.cycles ≤ attC ∧ PrefixAt t (rej+1) cache ∧
-      Cont t seed msg t3 r0 trial rej cache.bad3 cache.bad2
-  | .inr sig => c.cycles ≤ attC + attPack ∧ Won t sig
-
-set_option maxHeartbeats 1200000 in
-theorem att_run_top (img : MainCode) {attOwn attPack attSteps : Nat}
-    (HS : SparseHtSignSpecTopAt attOwn attPack attSteps) (s : MachineState) (hpc : s.pc = mP 131)
-    {seed : BitVec 128} {msg : Message} {t3 : Scheme.Top} {r0 : MRVal} {trial rej : Nat} {cache : PrefixCache}
-    (h : Env s seed msg t3 r0 trial rej cache.bad3 cache.bad2) (ch : PrefixAt s rej cache)
-    (ht : trial < M_FTS) (hj : rej ≤ 25) (ans : BitVec 256) (gd : GoodDigest) (cr : Nat)
-    (ho : HoutAt s ans) (hD : decodeHMsg ans = some (gd, cr))
-    (h12 : s.getReg .x12 = BitVec.ofNat 64 gd.pos.lf3.val)
-    (h13 : s.getReg .x13 = BitVec.ofNat 64 gd.pos.lf2.val) (free : cache.banned gd.pos = false) :
-    TopRun s (signAttemptS searchP (againU fullUP) seed t3 (rAtM r0 trial) gd cache)
-      (attSteps + 12000)
-      (AttemptPostTop (attOwn + attemptBlocks * ORACLE_QUERY_RISCV_CYCLES + 12000) attPack seed msg t3 r0 trial rej) := by
-  have limit : M_FTS = 37748736 := rfl
-  have hR : RODATA_LO = 0xfffa70 := rfl
-  have hM : RO_MS = 0xffe7f0 := rfl
-  have h0 : RO_R0 = 0xffe4f0 := rfl
-  have hB : MS_TAB_END = 0xdd3000 := rfl
-  have hA : MS_STATE = 0x110000 := rfl
-  have hU : ADDR_UB = 0x4900 := rfl
-  have hu := uLog_le gd.pos
-  have lt3 : gd.pos.lf3.val < 412 := gd.pos.lf3.isLt
-  obtain ⟨u1, k1, hk1, s1, p1, v1, v12, v13, v24, v25, w0, w1, wc, r1, m1⟩ :=
-    pre_run_cold s hpc h.rg (by omega) h.fx.top lt3 h12 h13
-  simp only [MemEqOutside, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at m1
-  obtain ⟨u2, k2, y2, hk2, hy2, s2, ⟨p2, r2, m2⟩, dg2⟩ := decodeHmsgFields_cold u1 p1 ans gd cr
-    (fun i hi => (m1 _ (by rw [show ADDR_HOUT = BitVec.ofNat 64 0x1040 from rfl, bv_ofNat_add, bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (ho i hi))
-    (h.fx.mt.keep fun n _ hn => m1 _ (by rw [bv_ofNat_toNat_of_lt hn]; omega)) hD v12 v13
-  simp only [MemEqOutside, CodeW.Dig.M.digestRange, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at m2
-  rw [v1] at p2
-  obtain ⟨u3, s3, p3, q3, r3, m3⟩ := enter_cold img u2 (p2.trans (by decide))
-  have R3 : RegsPreserved callerClob u1 u3 := (r2.mono (c₂ := callerClob) (by decide)).trans r3 (fun _ h => h) (by decide)
-  have e3 : Env u3 seed msg t3 r0 trial rej cache.bad3 cache.bad2 := h.frame (r1.trans R3 (fun _ h => h) (by decide)) fun a ha => by
-    unfold Prot at ha; rw [m3, m2 a (by omega), m1 a (by omega)]
-  have d3 : DigestInMem u3 gd := (dim_of (digMem_of dg2)).frame fun a _ => m3 a
-  have M3 : ∀ a : Word, 0x1060 ≤ a.toNat ∧ a.toNat < 0x10a0 → u3.getMem a = u1.getMem a := fun a ha => by rw [m3, m2 a (by omega)]
-  have sp3 : (u3.getReg .x2).toNat = 0xffe4f0 := by rw [e3.rg.x2]; rfl
-  have ch3 := cacheFrame ch (t := u3) (by intro a ha; rw [m3, m2 a (by omega), m1 a (by omega)])
-  have w3 : W2At u3 ADDR_CARRY (authTopStrip (topSib t3 gd.pos.lf3.val)).1 :=
-    ⟨(M3 _ (by decide)).trans wc.1, (M3 _ (by decide)).trans wc.2⟩
-  have hspSafe : StackSignSafe u3 640 := by
-    refine ⟨by unfold StackSign StackMS MEMORY_BYTES; rw [sp3]; decide, ?_⟩
-    rw [sp3]; unfold VM_HI; decide
-  have H := HS u3 seed t3 gd (rAtM r0 trial) rej cache p3 e3.fx.ro e3.fx.tb d3 e3.fx.sd
-    e3.fx.lv e3.fx.cache e3.fx.dp hspSafe (by omega)
-    ((M3 _ (by decide)).trans w0) ((M3 _ (by decide)).trans w1) w3 e3.rg.x20 hj ch3 free
-  have Hpost := H.then_steps_var (M := 19) (Q := fun v r c =>
-      match r with
-      | .inl cache' => c.cycles ≤ attOwn + attemptBlocks * ORACLE_QUERY_RISCV_CYCLES + 399 ∧
-          PrefixAt v (rej + 1) cache' ∧ Cont v seed msg t3 r0 trial rej cache'.bad3 cache'.bad2
-      | .inr sig => c.cycles ≤ attOwn + attPack + attemptBlocks * ORACLE_QUERY_RISCV_CYCLES + 21 ∧ Won v sig) ?_
-  · refine (TopRun.steps_then ((s1.trans s2).trans s3) Hpost).conseq (by omega) ?_
-    rintro v r c ⟨c0, c1, _, hc0c, _, _, hpost, _, rfl⟩ _
-    cases r with
-    | inl cache' =>
-      obtain ⟨hc1, hch, hcont⟩ := hpost
-      refine ⟨?_, hch, hcont⟩
-      simp only [ExecCost.add] at *; omega
-    | inr sig =>
-      obtain ⟨hc1, hwon⟩ := hpost
-      refine ⟨?_, hwon⟩
-      simp only [ExecCost.add] at *; omega
-  · rintro t r c ⟨⟨pt, rt, mt⟩, res⟩ _
-    rw [q3] at pt
-    cases r with
-    | inl ch' =>
-      obtain ⟨x, ct, hc⟩ := res
-      have mem : ∀ a, Prot a.toNat → t.getMem a = u3.getMem a := by
-        intro a ha
-        have := (record_room (i := rej) hj).2.2.2.2.2.2
-        apply mt
-        simp only [stk, sp3, hA, hU, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
-        unfold Prot at ha; omega
-      obtain ⟨v, k, hk, st, c', q⟩ := restart_cold img e3 ht hj ct (pt.trans (by decide)) x rt mem
-      refine ⟨k, k, v, hk, st, fun hk' hc' _ hhc' => ⟨?_, c', q⟩⟩
-      obtain ⟨a, b⟩ := hc
-      have hmul := Nat.mul_le_mul_left ORACLE_QUERY_RISCV_CYCLES b
-      unfold ORACLE_QUERY_RISCV_CYCLES at *
-      simp only [ExecCost.add]; omega
-    | inr sig =>
-      obtain ⟨x, b, hc⟩ := res
-      obtain ⟨v, st, q⟩ := win_cold img (pt.trans (by decide)) x b
-      refine ⟨1, 1, v, by decide, st, fun hk' hc' _ hhc' => ⟨?_, q⟩⟩
-      obtain ⟨a, bb⟩ := hc
-      have hmul := Nat.mul_le_mul_left ORACLE_QUERY_RISCV_CYCLES bb
-      unfold ORACLE_QUERY_RISCV_CYCLES at *
-      simp only [ExecCost.add]; omega
-
-end HybridAttempt
-
-end ShrincsGolfCandidate.S2769.Machine.SgTop
+end
+end ShrincsGolfCandidate.S2769.Machine.Survive.Loop

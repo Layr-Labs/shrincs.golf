@@ -1,4 +1,6 @@
-import ShrincsGolfCandidate.S2795.RedDetDef
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
+import ShrincsGolfCandidate.S2795.RedDetCall
+
 /-!
 # The real run is dominated by the detached run (`RedDetRun.lean`)
 

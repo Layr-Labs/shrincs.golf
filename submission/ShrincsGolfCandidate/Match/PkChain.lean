@@ -1,5 +1,6 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import ShrincsGolfCandidate.Match.J8LemmaS
-import ShrincsGolfCandidate.Match.CovClose
+import ShrincsGolfCandidate.Match.NumSheet
 import ShrincsGolfCandidate.Match.SkelCodec
 import ShrincsGolfCandidate.Match.SaltCore
 import ShrincsGolfCandidate.S2795.RedBillMass
@@ -22,7 +23,7 @@ shared with RedPkESite live here so the transcript bound can be used independent
    `authTopJoinR5`, `topJoinR5`, plus exact round-trip, range, and injectivity theorems
    (including the RV64-minimal `pkHashOf51` variant).
 2. **Tree constants & numeric room**: reuses `PkE.nC`, `PkE.nS`, `PkE.nM` (`alphaPk := PkE.nM`),
-   `betaPk := fr 1 (2^60)`, and `S2769.Security.cE` directly from the repository; proves the exact
+   `betaPk := fr 1 (2^60)`, and the circuit charge from `Match2769.c`; proves the exact
    point-mass bounds `mass_pkHashOf`, `mass_pkHashOf51`, Bernoulli tail `one_sub_betaPk_pow_le`,
    and all room inequalities required across stages 0, 1, and 2 for any guess charge
    `g ≤ fr 1 (2^187)` (covering `g = 0` when both children are already disclosed, `g = PkE.nC^2`,
@@ -44,7 +45,6 @@ shared with RedPkESite live here so the transcript bound can be used independent
 -/
 
 namespace ShrincsGolfCandidate.S2769.Red.PkE
-open ShrincsGolfCandidate.S2769.Security (cE ofQ)
 open ShrincsGolfCandidate.Bgs4.Security.WaveD.Kernel
 open scoped ENNReal
 
@@ -55,9 +55,12 @@ noncomputable def n1 : ℝ≥0∞ := fr 1 STEP1_RADIX + fr 1 (2 ^ 185)
 noncomputable def nC : ℝ≥0∞ := fr 1 CHAIN_RADIX + fr 1 (2 ^ 185)
 noncomputable def nM : ℝ≥0∞ := fr 1 MERKLE_RADIX + fr 1 (2 ^ 184)
 
-theorem cE_eq : cE = fr (2 ^ 59 + 135) (135 * 2 ^ 179) := by
+/-- The circuit charge uses the same sheet entry as the coverage game. -/
+noncomputable def circuitCharge : ℝ≥0∞ := ENNReal.ofReal ((Match2769.c : ℚ) : ℝ)
+
+theorem cE_eq : circuitCharge = fr (2 ^ 59 + 135) (135 * 2 ^ 179) := by
   have e : Match2769.c = ((2 ^ 59 + 135 : Nat) : ℚ) / ((135 * 2 ^ 179 : Nat) : ℚ) := rfl
-  unfold cE ofQ fr
+  unfold circuitCharge fr
   change ENNReal.ofReal ((Match2769.c : ℚ) : ℝ) = _
   rw [e, Rat.cast_div, ENNReal.ofReal_div_of_pos (by norm_num)]
   congr 1 <;> · rw [← ENNReal.ofReal_natCast]; congr 1
@@ -69,7 +72,7 @@ namespace ShrincsGolfCandidate.J8.PkChain
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open Bgs4.Ext2899.R97
 open S2769.SaltCore S2769 S2769.Red
-open S2769.Security (cE)
+local notation "cE" => PkE.circuitCharge
 open Bgs4.Security.WaveD.Kernel (fr fr_add fr_le_fr card_fiber_mod_le)
 open SpikeJ (SAdv play J)
 open J8 (GoodW lemmaSW_one step_zero step_tiny_weight step_scaled)
@@ -118,7 +121,7 @@ private theorem nS_ne_top' : PkE.nS ≠ ⊤ := by
   exact ENNReal.div_ne_top (by simp) (by positivity)
 
 private theorem cE_ne_top' : cE ≠ ⊤ := by
-  unfold cE S2769.Security.ofQ; exact ENNReal.ofReal_ne_top
+  unfold PkE.circuitCharge; exact ENNReal.ofReal_ne_top
 
 private theorem cE_le_fr127' : cE ≤ fr 1 (2 ^ 127) := by
   rw [PkE.cE_eq]

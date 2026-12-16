@@ -1,11 +1,11 @@
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Algebra.BigOperators.Ring.Finset
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import Mathlib.Algebra.Ring.GeomSum
-import Mathlib.Data.Nat.Bitwise
-import Mathlib.Tactic.NormNum
+import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
-import Mathlib.Tactic.SplitIfs
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.IntervalCases
 
 /-! # Packed lists of naturals: slots of `W` bits (`SplitPack.lean`) -/
 

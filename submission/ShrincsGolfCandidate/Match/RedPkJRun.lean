@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import ShrincsGolfCandidate.Match.SaltCore
 import ShrincsGolfCandidate.Match.RedBillDet5
 import ShrincsGolfCandidate.Match.RedPkELaw
@@ -12,7 +13,6 @@ namespace ShrincsGolfCandidate.S2769.Red.PkJ
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769.SaltCore
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Red ShrincsGolfCandidate.S2769.Red.PkG
-open ShrincsGolfCandidate.S2769.Security (cE covL)
 open ShrincsGolfCandidate.S2795.Wire (wireHMsg)
 open ShrincsGolfCandidate.S2795.Red (searchV_some)
 open ShrincsGolfCandidate.S2795.Transfer (shared)

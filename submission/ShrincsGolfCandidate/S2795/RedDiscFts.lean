@@ -1,3 +1,5 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
+import ShrincsGolfCandidate.S2795.RedCircuitFts
 import ShrincsGolfCandidate.S2795.Cover
 import ShrincsGolfCandidate.Match.CodeWBase
 
@@ -374,11 +376,11 @@ def SubK (U : Nat) (S : Set Choice) (r o j i : Nat) : Prop :=
 that is not later, or all children below are known. -/
 def EdgeK (U : Nat) (S : Set Choice) (r o d i st : Nat) : Prop :=
   (∃ h ∈ S, owner U h r = o ∧ (h.leaf r / 2 ^ (roundL r - (d + 1)) = i ∨
-    h.leaf r / 2 ^ (roundL r - (d + 1)) ^^^ 1 = i ∧ cap r d - h.digit r d ≤ st)) ∨ SubK U S r o (d + 1) i
+    h.leaf r / 2 ^ (roundL r - (d + 1)) ^^^ 1 = i ∧ capAt U o r d - h.digitAt U r d ≤ st)) ∨ SubK U S r o (d + 1) i
 
 /-- Value after `st` steps of the guard chain of leaf `x`. Its end is the leaf node, which a neighbour with a full digit sends too. -/
 def GuardK (U : Nat) (S : Set Choice) (o x st : Nat) : Prop :=
-  ∃ h ∈ S, owner U h 14 = o ∧ (h.leaf 14 = x ∧ 19 - h.digit 14 2 ≤ st ∨ st = 19 ∧ h.leaf 14 ^^^ 1 = x ∧ cap 14 1 - h.digit 14 1 = 0)
+  ∃ h ∈ S, owner U h 14 = o ∧ (h.leaf 14 = x ∧ 17 - h.digit 14 2 ≤ st ∨ st = 17 ∧ h.leaf 14 ^^^ 1 = x ∧ cap 14 1 - h.digit 14 1 = 0)
 
 /-- Node `i` at height `k` of the tree over the round-0 owners. -/
 def TreeK (U : Nat) (S : Set Choice) (k i : Nat) : Prop :=
@@ -439,7 +441,7 @@ theorem subK_up {r o j i : Nat} (hj : j < roundL r) (h0 : SubK U S r o (j + 1) (
 theorem edgeK_up {r o d i st st' s : Nat} (hd : d + 1 < roundL r) (h0 : EdgeK U S r o (d + 1) (2 * i) st)
     (h1 : EdgeK U S r o (d + 1) (2 * i + 1) st') : EdgeK U S r o d i s := by
   have key : ∀ {b st}, b / 2 = i → (∃ h ∈ S, owner U h r = o ∧ (h.leaf r / 2 ^ (roundL r - (d + 1 + 1)) = b ∨
-      h.leaf r / 2 ^ (roundL r - (d + 1 + 1)) ^^^ 1 = b ∧ cap r (d + 1) - h.digit r (d + 1) ≤ st)) → EdgeK U S r o d i s := by
+      h.leaf r / 2 ^ (roundL r - (d + 1 + 1)) ^^^ 1 = b ∧ capAt U o r (d + 1) - h.digitAt U r (d + 1) ≤ st)) → EdgeK U S r o d i s := by
     rintro b st hb ⟨h, hS, ho, e⟩
     refine .inl ⟨h, hS, ho, .inl ?_⟩
     rw [div_level hd]
@@ -462,8 +464,8 @@ theorem edgeK_top {r o st st' : Nat} (hr : r < 15) (h0 : EdgeK U S r o 0 0 st) (
   refine (subK_up (i := 0) (by have := roundL_gt r; omega) h0 h1).2 x hx ?_
   rw [Nat.sub_zero]; exact Nat.div_eq_of_lt hx
 
-theorem edgeK_of_known {r o b : Nat} (hr : r < 15) (hb : b < 2) (k : known U S r o) : EdgeK U S r o 0 b (cap r 0) := by
-  have hop : opened U S r o → EdgeK U S r o 0 b (cap r 0) := by
+theorem edgeK_of_known {r o b : Nat} (hr : r < 15) (hb : b < 2) (k : known U S r o) : EdgeK U S r o 0 b (capAt U o r 0) := by
+  have hop : opened U S r o → EdgeK U S r o 0 b (capAt U o r 0) := by
     rintro ⟨h, hS, ho⟩
     have hl := leaf_lt h r
     have h2 : h.leaf r / 2 ^ (roundL r - (0 + 1)) < 2 := by
@@ -486,21 +488,35 @@ theorem edgeK_leaf {r o x st : Nat} (hr : r < 14) (k : known U S (r + 1) (child 
   rw [show roundL r - (roundL r - 1 + 1) = 0 by omega, pow_zero, Nat.div_one] at e
   rwa [e]
 
-theorem GuardK.next {o x st : Nat} (hs : st < 19) (k : GuardK U S o x st) : GuardK U S o x (st + 1) := by
+/-- The start itself requires the maximal guard digit on this very leaf.
+The sibling exception only discloses the endpoint. -/
+theorem guardK_start_iff {o x : Nat} :
+    GuardK U S o x 0 ↔ ∃ h ∈ S, owner U h 14 = o ∧ h.leaf 14 = x ∧ h.digitAt U 14 2 = 17 := by
+  have same (h : Choice) : h.digitAt U 14 2 = h.digit 14 2 := rfl
+  constructor
+  · rintro ⟨h,hh,ho,⟨hx,hs⟩ | ⟨he,_⟩⟩
+    · have hle : h.digit 14 2 ≤ 17 := digit_le h (by decide : 14 < 15) 2
+      exact ⟨h,hh,ho,hx,by rw [same]; omega⟩
+    · cases he
+  · rintro ⟨h,hh,ho,hx,hd⟩
+    rw [same] at hd
+    exact ⟨h,hh,ho,.inl ⟨hx,by omega⟩⟩
+
+theorem GuardK.next {o x st : Nat} (hs : st < 17) (k : GuardK U S o x st) : GuardK U S o x (st + 1) := by
   obtain ⟨h, hS, ho, e | e⟩ := k
   · exact ⟨h, hS, ho, .inl ⟨e.1, by omega⟩⟩
   · omega
 
 /-- The end of the guard chain is the leaf node of the last round. -/
-theorem guardK_end {o x : Nat} : GuardK U S o x 19 ↔ EdgeK U S 14 o 1 x 0 := by
+theorem guardK_end {o x : Nat} : GuardK U S o x 17 ↔ EdgeK U S 14 o 1 x 0 := by
   have e0 : ∀ y, y / 2 ^ (roundL 14 - (1 + 1)) = y := fun y => Nat.div_one y
   constructor
   · rintro ⟨h, hS, ho, e | e⟩
     · exact .inl ⟨h, hS, ho, .inl ((e0 _).trans e.1)⟩
-    · exact .inl ⟨h, hS, ho, .inr ⟨by rw [e0]; exact e.2.1, by omega⟩⟩
+    · exact .inl ⟨h, hS, ho, .inr ⟨by rw [e0]; exact e.2.1, e.2.2.le⟩⟩
   · rintro (⟨h, hS, ho, e⟩ | e)
     · rw [e0] at e
-      exact ⟨h, hS, ho, e.imp (fun e => ⟨e, Nat.sub_le _ _⟩) fun e => ⟨rfl, e.1, by omega⟩⟩
+      exact ⟨h, hS, ho, e.imp (fun e => ⟨e, Nat.sub_le _ _⟩) fun e => ⟨rfl, e.1, Nat.le_zero.mp e.2⟩⟩
     · exact absurd e.1 (by decide)
 
 /-- Two nodes of the owner tree give the node above them. -/
@@ -536,7 +552,7 @@ theorem TreeK.nonempty {k i : Nat} (hi : i * 2 ^ k < U) (a : TreeK U S k i) : S.
 
 /-- Signature `h` sends the value after `st` steps on node `i` of depth `d + 1`. -/
 def EdgeSent (U : Nat) (S : Set Choice) (r o d i st : Nat) : Prop :=
-  ∃ h ∈ S, owner U h r = o ∧ h.leaf r / 2 ^ (roundL r - (d + 1)) ^^^ 1 = i ∧ cap r d - h.digit r d = st
+  ∃ h ∈ S, owner U h r = o ∧ h.leaf r / 2 ^ (roundL r - (d + 1)) ^^^ 1 = i ∧ capAt U o r d - h.digitAt U r d = st
 
 theorem edgeK_down_step {r o d i st : Nat} (k : EdgeK U S r o d i (st + 1)) : EdgeSent U S r o d i (st + 1) ∨ EdgeK U S r o d i st := by
   rcases k with ⟨h, hS, ho, e | ⟨e, hs⟩⟩ | k
@@ -547,7 +563,7 @@ theorem edgeK_down_step {r o d i st : Nat} (k : EdgeK U S r o d i (st + 1)) : Ed
   · exact .inr (.inr k)
 
 theorem edgeK_down_node {r o d i b : Nat} (hd : d + 1 < roundL r) (hb : b / 2 = i) (k : EdgeK U S r o d i 0) :
-    EdgeSent U S r o d i 0 ∨ EdgeK U S r o (d + 1) b (cap r (d + 1)) := by
+    EdgeSent U S r o d i 0 ∨ EdgeK U S r o (d + 1) b (capAt U o r (d + 1)) := by
   rcases k with ⟨h, hS, ho, e | ⟨e, hs⟩⟩ | k
   · rw [div_level hd] at e
     refine .inr (.inl ⟨h, hS, ho, ?_⟩)
@@ -568,7 +584,7 @@ theorem edgeK_down_leaf {r o x : Nat} (hr : r < 14) (hx : x < 2 ^ roundL r) (k :
   · exact .inr (k.2 x hx (e0 x))
 
 theorem guardK_down {o x st : Nat} (k : GuardK U S o x (st + 1)) :
-    (∃ h ∈ S, owner U h 14 = o ∧ h.leaf 14 = x ∧ 19 - h.digit 14 2 = st + 1) ∨ (st + 1 = 19 ∧ EdgeSent U S 14 o 1 x 0) ∨ GuardK U S o x st := by
+    (∃ h ∈ S, owner U h 14 = o ∧ h.leaf 14 = x ∧ 17 - h.digit 14 2 = st + 1) ∨ (st + 1 = 17 ∧ EdgeSent U S 14 o 1 x 0) ∨ GuardK U S o x st := by
   obtain ⟨h, hS, ho, ⟨e, hs⟩ | e⟩ := k
   · rcases Nat.eq_or_lt_of_le hs with hs | hs
     · exact .inl ⟨h, hS, ho, e, hs⟩
@@ -649,14 +665,14 @@ theorem treeK_pair {k i j : Nat} (hi : i * 2 ^ k < U) (hp : i / 2 = j / 2) (a : 
 
 /-- All chain values that a signature with choice `t` would send are known. -/
 structure NeedsK (U : Nat) (S : Set Choice) (t : Choice) : Prop where
-  edge : ∀ r < 15, ∀ d < roundL r, EdgeK U S r (owner U t r) d (t.leaf r / 2 ^ (roundL r - (d + 1)) ^^^ 1) (cap r d - t.digit r d)
-  guard : GuardK U S (owner U t 14) (t.leaf 14) (19 - t.digit 14 2)
+  edge : ∀ r < 15, ∀ d < roundL r, EdgeK U S r (owner U t r) d (t.leaf r / 2 ^ (roundL r - (d + 1)) ^^^ 1) (capAt U (owner U t r) r d - t.digitAt U r d)
+  guard : GuardK U S (owner U t 14) (t.leaf 14) (17 - t.digit 14 2)
 
-private theorem meets_of_edge {r d : Nat} {t h : Choice} (hd : d < roundL r) (ht : t.digit r d ≤ cap r d)
+private theorem meets_of_edge {r d : Nat} {t h : Choice} (hd : d < roundL r) (ht : t.digitAt U r d ≤ capAt U (owner U t r) r d)
     (e : h.leaf r / 2 ^ (roundL r - (d + 1)) = t.leaf r / 2 ^ (roundL r - (d + 1)) ^^^ 1 ∨
-      h.leaf r / 2 ^ (roundL r - (d + 1)) ^^^ 1 = t.leaf r / 2 ^ (roundL r - (d + 1)) ^^^ 1 ∧ cap r d - h.digit r d ≤ cap r d - t.digit r d) :
-    meets r d t h := by
-  unfold meets agr
+      h.leaf r / 2 ^ (roundL r - (d + 1)) ^^^ 1 = t.leaf r / 2 ^ (roundL r - (d + 1)) ^^^ 1 ∧ capAt U (owner U t r) r d - h.digitAt U r d ≤ capAt U (owner U t r) r d - t.digitAt U r d) :
+    Route.meets U r d t h := by
+  unfold Route.meets agr
   rw [div_level hd, div_level hd (h.leaf r)]
   generalize h.leaf r / 2 ^ (roundL r - (d + 1)) = a at e ⊢
   generalize t.leaf r / 2 ^ (roundL r - (d + 1)) = b at e ⊢
@@ -667,10 +683,10 @@ private theorem meets_of_edge {r d : Nat} {t h : Choice} (hd : d < roundL r) (ht
     exact ⟨by rw [e'], .inr (by omega)⟩
 
 /-- **Key step**: if everything that the signature of `t` would send is known, then `t` is covered. -/
-theorem covered_of_needsK {t : Choice} (hcap : ∀ c : Choice, ∀ r < 15, ∀ d, c.digit r d ≤ cap r d) (k : NeedsK U S t) : covered U S t := by
+theorem covered_of_needsK {t : Choice} (k : NeedsK U S t) : Route.covered U S t := by
   refine ⟨fun r hr d hd => ?_, fun d hd => ?_⟩
   · rcases k.edge r (by omega) d hd with ⟨h, hS, ho, e⟩ | e
-    · exact .inl ⟨h, hS, ho, meets_of_edge hd (hcap t r (by omega) d) e⟩
+    · exact .inl ⟨h, hS, ho, meets_of_edge hd (digitAt_le U t (r := r) (by omega) d) e⟩
     · refine .inr fun x hx h1 h2 => e.2 x hx ?_
       unfold agr at h1 h2
       rw [div_level hd, div_level hd x] at h1
@@ -678,15 +694,15 @@ theorem covered_of_needsK {t : Choice} (hcap : ∀ c : Choice, ∀ r < 15, ∀ d
   · have hL : roundL 14 = 2 := rfl
     by_cases h2 : d < 2
     · rcases k.edge 14 (by decide) d h2 with ⟨h, hS, ho, e⟩ | e
-      · exact ⟨h, hS, ho, .inl (meets_of_edge h2 (hcap t 14 (by decide) d) e)⟩
+      · exact ⟨h, hS, ho, .inl (meets_of_edge h2 (digitAt_le U t (r := 14) (by decide) d) e)⟩
       · exact absurd e.1 (by decide)
     · obtain rfl : d = 2 := by omega
-      have hc := hcap t 14 (by decide) 2
-      have hc1 : cap 14 2 = 19 := by decide
+      have hc : t.digit 14 2 ≤ cap 14 2 := digit_le t (by decide : 14 < 15) 2
+      have hc1 : cap 14 2 = 17 := by decide
       obtain ⟨h, hS, ho, ⟨e, hs⟩ | ⟨hs, e, hf⟩⟩ := k.guard
       · exact ⟨h, hS, ho, .inl ⟨by unfold agr; rw [e], .inr (by omega)⟩⟩
       · refine ⟨h, hS, ho, .inr ⟨rfl, by omega, ?_, ?_⟩⟩
         · have := (sib_iff _ _).1 e; unfold agr; change _ / 2 = _ / 2; omega
-        · have := hcap h 14 (by decide) 1; omega
+        · have : h.digit 14 1 ≤ cap 14 1 := digit_le h (by decide : 14 < 15) 1; omega
 
 end ShrincsGolfCandidate.S2769

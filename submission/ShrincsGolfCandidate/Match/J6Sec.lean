@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import ShrincsGolfCandidate.Match.J6Trunc
 import ShrincsGolfCandidate.Match.J8GuessR1
 
@@ -10,8 +11,9 @@ open ShrincsGolfCandidate.S2769
 open ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2769.Red
 open J8.Shared (Opening callWith runWith gameWith expWith detRun_pure detRun_coin detRun_hash_zero detRun_hash)
-open ShrincsGolfCandidate.S2769.Security (cE covL Q_KEYGEN Q_MIN ofQ
-  ofQ_add ofQ_mul ofQ_mono ofQ_nat ofQ_pow_inv HalfBad RootBad histAt)
+open ShrincsGolfCandidate.S2769.Security (Q_KEYGEN Q_MIN)
+open ShrincsGolfCandidate.S2795.Security (ofQ ofQ_add ofQ_mul ofQ_mono ofQ_nat ofQ_pow_inv)
+local notation "cE" => PkE.circuitCharge
 open ShrincsGolfCandidate.S2795.Red (BIAS)
 open ShrincsGolfCandidate.S2795.Transfer
 open ShrincsGolfCandidate.Bgs4.Ext2899.R97 (Prm Adv)
@@ -19,13 +21,12 @@ open scoped ENNReal
 
 /-! ### 1. Empty-signature lemmas (`covL`, `HalfBad`, `RootBad`, `surcharge`, `HWin`) -/
 
-theorem histAt_nil (p : HTPos) : histAt [] p = ∅ := by
-  ext c; simp [histAt]
+theorem histAt_nil (p : HTPos) : Bind2.signedAt [] p = ∅ := by
+  ext c; simp [Bind2.signedAt]
 
-theorem not_covL_nil (g : GoodDigest) : ¬ covL [] g := by
-  unfold covL
+theorem not_covL_nil (g : GoodDigest) : ¬ CodeW.Route.covered g.pos.U (Bind2.signedAt [] g.pos) g.ch := by
   rw [histAt_nil]
-  exact CodeW.not_covered_empty
+  exact CodeW.Route.not_covered_empty
 
 theorem not_knownRev_empty (U : Nat) : ∀ k o, ¬ CodeW.knownRev U ∅ k o
   | 0, _, ⟨_, h, _⟩ => h
@@ -40,12 +41,12 @@ theorem not_halfKnown_empty (U o b : Nat) : ¬ CodeW.halfKnown U ∅ o b := by
   rw [hemp] at h0
   exact not_knownRev_empty U _ _ h0
 
-theorem not_halfBad_nil : ¬ HalfBad [] := by
+theorem not_halfBad_nil : ¬ halfEvent [] := by
   rintro ⟨p, o, _, b, _, h⟩
   rw [histAt_nil] at h
   exact not_halfKnown_empty _ _ _ h
 
-theorem not_rootBad_nil : ¬ RootBad [] := by
+theorem not_rootBad_nil : ¬ rootEvent [] := by
   rintro ⟨p, o, _, h⟩
   rw [histAt_nil] at h
   exact not_halfKnown_empty _ _ _ (h 0 (by omega))
@@ -56,7 +57,7 @@ theorem surcharge_nil : surcharge [] = 0 := by
 
 theorem not_hwin_of_sigs_nil {w : Plant} {raw : CtrTab} {st : DetSt} (hs : st.sigs = []) :
     ¬ HWin w raw st := by
-  rintro ⟨_, _, g, _, _, hcov, _⟩
+  rintro ⟨_, _, _, g, _, _, hcov, _⟩
   have hsd : st.sd = [] := by simp [DetSt.sd, digests, hs]
   rw [hsd] at hcov
   exact not_covL_nil g hcov
@@ -150,29 +151,32 @@ theorem detExp_noSign_inv (adv : Adversary Sizes69) (Q : Nat)
     rfl (fun _ h => (List.not_mem_nil h).elim) z hz
   simpa using hinv
 
+def strike (x : Plant × CtrTab × DetSt) :=
+  ((Struck x.1 x.2.1 x.2.2 ∨ J8.RootHit x.1 x.2.2.checks) ∨ Red.SynHit x.1 x.2.2.checks) ∨
+    HWin x.1 x.2.1 x.2.2
+
 /-- Reduction needed on the real game, with all four strike classes. -/
 def RealBound (rule : Opening) : Prop :=
   ∀ (adv : Adversary Sizes69) (Q : Nat),
     Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram adv] ≤
-      BIAS * (Pr[fun x => ((Struck x.1 x.2.1 x.2.2 ∨ J8.RootHit x.1 x.2.2.checks) ∨
-        Red.SynHit x.1 x.2.2.checks) ∨ HWin x.1 x.2.1 x.2.2 | expWith rule Q adv] +
+      BIAS * (Pr[strike | expWith rule Q adv] +
           ofQ (33 / 10 / 2^130)) + ofQ (1 / 2^128)
 
 section
 variable (view : J8.R1.ViewLaws ans) (guesses : J8.GuessLaws)
-  (small : ∀ (adv : Adversary Sizes69) (Q : Nat), Q_KEYGEN ≤ Q → Q < Q_MIN →
-    J8.Extra.Replay ans (noSignAdv adv) Q 0)
-include view guesses small
+include view guesses
 
-theorem prob_struck_or_hwin_noSign_le (adv : Adversary Sizes69) (Q : Nat) (h1 : Q_KEYGEN ≤ Q) (h2 : Q < Q_MIN) :
-    Pr[fun x => ((Struck x.1 x.2.1 x.2.2 ∨ J8.RootHit x.1 x.2.2.checks) ∨ Red.SynHit x.1 x.2.2.checks) ∨ HWin x.1 x.2.1 x.2.2 | expWith ans Q (noSignAdv adv)] ≤
-      (Q : ℝ≥0∞) * cE + J8.Extra.charge Q := by
+/-- Truncating at the first signing query leaves an empty disclosure
+history at any budget. Only the replay for this one experiment is used. -/
+theorem strike_noSign_of_replay (adv : Adversary Sizes69) (Q : Nat)
+    (replay : J8.Extra.Replay ans (noSignAdv adv) Q 0) :
+    Pr[strike | expWith ans Q (noSignAdv adv)] ≤ (Q : ℝ≥0∞) * cE + J8.Extra.charge Q := by
   have hdrop :
       Pr[fun x => ((Struck x.1 x.2.1 x.2.2 ∨ J8.RootHit x.1 x.2.2.checks) ∨ Red.SynHit x.1 x.2.2.checks) ∨ HWin x.1 x.2.1 x.2.2 | expWith ans Q (noSignAdv adv)] ≤
         Pr[fun x => ((Struck x.1 x.2.1 x.2.2 ∨ J8.RootHit x.1 x.2.2.checks) ∨ Red.SynHit x.1 x.2.2.checks) | expWith ans Q (noSignAdv adv)] :=
     probEvent_mono fun x hx hor =>
       hor.elim id fun hh => False.elim (not_hwin_of_sigs_nil (detExp_noSign_inv ans adv Q hx).1 hh)
-  have h := J8.additive_strikes_R1 view guesses (small adv Q h1 h2)
+  have h := J8.additive_strikes_R1 view guesses replay
   rw [add_zero] at h
   refine hdrop.trans (h.trans (add_le_add ?_ le_rfl))
   have hpt :
@@ -193,35 +197,30 @@ theorem prob_struck_or_hwin_noSign_le (adv : Adversary Sizes69) (Q : Nat) (h1 : 
   rw [expectedValue_def, ENNReal.tsum_mul_right]
   exact (mul_le_mul' tsum_probOutput_le_one le_rfl).trans (one_mul _).le
 
+variable
+  (small : ∀ (adv : Adversary Sizes69) (Q : Nat), Q_KEYGEN ≤ Q → Q < Q_MIN →
+    J8.Extra.Replay ans (noSignAdv adv) Q 0)
+include small
+
+theorem prob_struck_or_hwin_noSign_le (adv : Adversary Sizes69) (Q : Nat) (h1 : Q_KEYGEN ≤ Q) (h2 : Q < Q_MIN) :
+    Pr[fun x => ((Struck x.1 x.2.1 x.2.2 ∨ J8.RootHit x.1 x.2.2.checks) ∨ Red.SynHit x.1 x.2.2.checks) ∨ HWin x.1 x.2.1 x.2.2 | expWith ans Q (noSignAdv adv)] ≤
+      (Q : ℝ≥0∞) * cE + J8.Extra.charge Q :=
+  strike_noSign_of_replay ans view guesses adv Q (small adv Q h1 h2)
+
 end
 
-/-- All four corrections together fit below the same dyadic rate on
-every nontrivial window, including the no-signature window. -/
+/-- The keygen floor covers the four tree tails even when signing is impossible. -/
 theorem extra_le {Q : Nat} (h1 : Q_KEYGEN ≤ Q) :
-    J8.Extra.charge Q ≤ (Q : ℝ≥0∞) * ofQ (1 / 2^180) := by
-  let a : ℚ := (7887 / 10^20) / 2^127 + 1 / 2^248
-  let b : ℚ := 1 / 2^191 + 1 / 2^168
-  let r : ℚ := 1 / 2^180
-  have ha : 0 ≤ a := by decide +kernel
-  have hb : 0 ≤ b := by decide +kernel
-  have hq : (0 : ℚ) ≤ Q := by positivity
-  have hrate : b ≤ (Q_KEYGEN : ℚ) * (r - a) := by decide +kernel
-  have hq' : b ≤ (Q : ℚ) * (r - a) := hrate.trans
-    (mul_le_mul_of_nonneg_right (by exact_mod_cast h1) (by decide +kernel))
-  rw [mul_sub] at hq'
-  have he : (Q : ℚ) * a + b ≤ Q * r := by rw [add_comm]; exact le_sub_iff_add_le.mp hq'
-  refine (J8.Extra.charge_le Q).trans ?_
-  have h := ofQ_mono he
-  rw [ofQ_add (mul_nonneg hq ha) hb, ofQ_mul hq, ofQ_mul hq, ofQ_nat] at h
-  exact h
+    J8.Extra.charge Q ≤ (Q : ℝ≥0∞) * ofQ (1 / 2^172) :=
+  J8.Extra.charge_rate h1
 
 set_option exponentiation.threshold 1000 in
 /-- Rational numeric check for the no-signature regime: `BIAS * cE` leaves > 5% headroom below
 `2^-127`, while the additive loss `BIAS * (33/10 * 2^-130) + 2^-128` is below `2^-127`, so
 amortizing it over `Q ≥ Q_KEYGEN = 380,688` stays well below `2^-127`. -/
 theorem noSign_num :
-    (0 : ℚ) ≤ (Match2769.c + 1 / 2 ^ 180) ∧
-      (1 + 1 / 2 ^ 80 : ℚ) * (Match2769.c + 1 / 2 ^ 180) +
+    (0 : ℚ) ≤ (Match2769.c + 1 / 2 ^ 172) ∧
+      (1 + 1 / 2 ^ 80 : ℚ) * (Match2769.c + 1 / 2 ^ 172) +
         ((1 + 1 / 2 ^ 80 : ℚ) * (33 / 10 / 2 ^ 130) + 1 / 2 ^ 128) / (Q_KEYGEN : Nat) ≤
         1 / 2 ^ 127 := by
   decide +kernel
@@ -254,7 +253,7 @@ theorem noSign_arith_le {Q : Nat} (h1 : Q_KEYGEN ≤ Q) :
   have hB : BIAS = ofQ (1 + 1 / 2 ^ 80) := by
     change 1 + ofQ (1 / 2 ^ 80) = _
     rw [show (1 : ℝ≥0∞) = ofQ 1 by simp [ofQ], ← ofQ_add (by norm_num) (by positivity)]
-  have hex : (Q : ℝ≥0∞) * cE + J8.Extra.charge Q ≤ (Q : ℝ≥0∞) * ofQ (Match2769.c + 1 / 2 ^ 180) := by
+  have hex : (Q : ℝ≥0∞) * cE + J8.Extra.charge Q ≤ (Q : ℝ≥0∞) * ofQ (Match2769.c + 1 / 2 ^ 172) := by
     rw [ofQ_add (by decide +kernel) (by decide +kernel),mul_add]
     exact add_le_add le_rfl (extra_le h1)
   refine (add_le_add (mul_le_mul' le_rfl (add_le_add hex le_rfl)) le_rfl).trans ?_
@@ -262,7 +261,7 @@ theorem noSign_arith_le {Q : Nat} (h1 : Q_KEYGEN ≤ Q) :
   have hQmin_pos : (0 : ℚ) < (Q_KEYGEN : Nat) := Nat.cast_pos.mpr (Nat.zero_lt_succ _)
   have hQmin_le : ((Q_KEYGEN : Nat) : ℚ) ≤ Q := by exact_mod_cast h1
   have hb0 : (0 : ℚ) ≤ 1 + 1 / 2 ^ 80 := by positivity
-  have hQc0 : (0 : ℚ) ≤ (Q : ℚ) * (Match2769.c + 1 / 2 ^ 180) := mul_nonneg hQ0 hc0
+  have hQc0 : (0 : ℚ) ≤ (Q : ℚ) * (Match2769.c + 1 / 2 ^ 172) := mul_nonneg hQ0 hc0
   have h33 : (0 : ℚ) ≤ 33 / 10 / 2 ^ 130 := by positivity
   have h128 : (0 : ℚ) ≤ 1 / 2 ^ 128 := by positivity
   have hrat := rat_amort_le hQ0 hQmin_pos hQmin_le hb0 h33 h128 hrate

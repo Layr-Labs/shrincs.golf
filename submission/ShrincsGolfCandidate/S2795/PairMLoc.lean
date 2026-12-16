@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import ShrincsGolfCandidate.S2795.PairMCtv
 import ShrincsGolfCandidate.S2795.PairM2Sound
 /-! Local literals and lists of the kernel program of step M. -/

@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import ShrincsGolfCandidate.S2795.PairR1Tools
 /-!
 # Round 1 of the pair certificate (16 leaves, code (6,7,7,4)/9): model, local tables, values (`R1Def.lean`)

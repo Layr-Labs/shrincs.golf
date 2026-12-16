@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import ShrincsGolfCandidate.Match.SkelParams
 import ShrincsGolfCandidate.S2795.Scheme
 import ShrincsGolfCandidate.Match.SearchShape
@@ -39,25 +40,26 @@ def lazyHard (weight : Nat → Nat) : Tr → Nat → Nat
   | join _ _ l r, k => lazyAt weight l (k - 1) + lazyAt weight r (k - 1)
 end Tr
 
-/-- At depth u of F the children of an owner are halves, then quarters.
+/-- F descends from owners to halves, quarters and nonce-bearing eighths.
 The last three owner caps of mCaps 4 are indexed by u = 4, 5, 6. -/
 def ownerShape (u : Nat) : Tr :=
-  let q := Tr.tip (mNonce 4)
-  let h := Tr.join 0 (mHalfCap u) q q
-  .join 0 (mCap 4 (u + 2)) h h
+  let e := Tr.tip (mNonce 4)
+  let q := Tr.join 1 (mQuarterCap u) e e
+  let h := Tr.join 1 (mHalfCap u) q q
+  .join 1 (mCap 4 (u + 2)) h h
 
 /-- HT height counts down to the deep leaves. A shallow subtree skips
-the penultimate match width, keeping the final width and a zero-bit leaf
-join. For F, m counts down to the owners, with two more levels below. -/
+the penultimate modulus, keeping the final modulus and an unmatched leaf
+join. For F, m counts down to the owners, with three more levels below. -/
 def shape (t nd : Nat) : Nat → Nat → Nat → Tr
   | 0, d, _ => if t = 4 then ownerShape d else .tip (mNonce t)
   | m + 1, d, i =>
     if t ≠ 4 ∧ m = 0 ∧ nd ≤ 2 * i then .tip (mNonce t)
     else
       let short := t ≠ 4 ∧ m = 1 ∧ nd ≤ 4 * i
-      let b := if m = 0 ∨ short then mBitTip t
-        else if t ≠ 4 ∧ m = 2 ∧ nd ≤ 8 * i then mBit t (htHeight t - 1)
-        else mBit t (d + 1)
+      let b := if m = 0 ∨ short then mModTip t
+        else if t ≠ 4 ∧ m = 2 ∧ nd ≤ 8 * i then mMod t (htHeight t - 1)
+        else mMod t (d + 1)
       let n := if d = 0 then mTop t else if short then mCap t (htHeight t) else mCap t d
       .join b n (shape t nd m (d + 1) (2 * i)) (shape t nd m (d + 1) (2 * i + 1))
 
@@ -93,7 +95,7 @@ structure Ctx where
   finish : Nat → Nat → BitVec 256 → OracleComp HashSpec (Node × Node) :=
     fun _ _ a => pure (merkleNodeOf a, 0)
 
-def agree (b : Nat) (x y : Node) : Bool := x.toNat % 2 ^ b == y.toNat % 2 ^ b
+def agree (b : Nat) (x y : Node) : Bool := x.toNat % b == y.toNat % b
 
 /-- What the lazy phase knows at a node. `seen`: examined inputs with their values, oldest first. `xs`, `ys`: entries read from the children, oldest first;
 `q`: pairs found and not yet hashed. -/
@@ -157,7 +159,7 @@ def forL {α β : Type} (f : α → OracleComp HashSpec β) : List α → Oracle
       let bs ← forL f as
       pure (b :: bs)
 
-/-- All pairs of two lists that agree in `b` bits. -/
+/-- All pairs of two lists that agree modulo `b`. -/
 def pairs (b : Nat) (L R : List VT) : List (VT × VT) := L.flatMap fun x => (R.filter fun y => agree b x.val y.val).map fun y => (x, y)
 
 /-- Entries whose value occurs once among the examined values `ex`. -/

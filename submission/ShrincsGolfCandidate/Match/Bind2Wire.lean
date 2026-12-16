@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import ShrincsGolfCandidate.Match.Bind2Codec
 
 /-!
@@ -37,21 +38,40 @@ theorem slotOff_eq (p : HTPos) : ∀ j ≤ N_MERKLE, slotOff p j = offW (fun j =
       List.sum_singleton, List.getD_eq_getElem _ _ hj]
     rfl
 
-/-- A path node from its top digit, its sent bits and its matched bits. -/
-theorem node_parts {hi x b c : Nat} {y : Node} (hb : b ≤ 120) (hh : hi < HI_A) (hx : x < 2 ^ (120 - b)) (hc : c < 2 ^ b)
-    (e : BitVec.ofNat 129 (hi * 2 ^ 120 + x * 2 ^ b + c) = y) : hi = y.toNat / 2 ^ 120 ∧ x = y.toNat % 2 ^ 120 / 2 ^ b := by
-  have h1 : x * 2 ^ b + c < 2 ^ 120 := calc
-    _ < (x + 1) * 2 ^ b := by rw [Nat.succ_mul]; omega
-    _ ≤ 2 ^ (120 - b) * 2 ^ b := Nat.mul_le_mul_right _ hx
-    _ = 2 ^ 120 := by rw [← pow_add, Nat.sub_add_cancel hb]
-  have h2 : hi < 135 := hh
-  have e' : y.toNat = hi * 2 ^ 120 + (x * 2 ^ b + c) := by
-    rw [← e, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega), Nat.add_assoc]
-  rw [e']
-  generalize hz : x * 2 ^ b + c = z at h1
-  have h3 : (hi * 2 ^ 120 + z) % 2 ^ 120 = z := by omega
-  refine ⟨by omega, ?_⟩
-  rw [h3, ← hz, Nat.mul_comm, Nat.mul_add_div (Nat.two_pow_pos b), Nat.div_eq_of_lt hc, Nat.add_zero]
+/-- The suffix digit and the low word are the quotient by the entire
+modulus. Its residue is supplied by the other child. -/
+theorem node_parts {hi x w c m R : Nat} {y : Node} (hm : 0 < m)
+    (hR : m * (R * 2 ^ w) = MERKLE_RADIX) (hh : hi < R) (hx : x < 2 ^ w) (hc : c < m)
+    (e : BitVec.ofNat 129 ((hi * 2 ^ w + x) * m + c) = y) :
+    hi = y.toNat / m / 2 ^ w ∧ x = y.toNat / m % 2 ^ w := by
+  have bound {a b d n : Nat} (ha : a < n) (hb : b < d) : a * d + b < n * d := by
+    refine lt_of_lt_of_le ?_ (Nat.mul_le_mul_right d ha)
+    rw [Nat.succ_mul]; exact Nat.add_lt_add_left hb _
+  have fit := bound (bound hh hx) hc
+  rw [Nat.mul_comm (R * 2 ^ w) m, hR] at fit
+  rw [← e, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (fit.trans (by decide)),
+    Nat.mul_comm _ m, Nat.mul_add_div hm, Nat.div_eq_of_lt hc, Nat.add_zero,
+    Nat.mul_comm hi, Nat.mul_add_div (Nat.two_pow_pos _), Nat.div_eq_of_lt hx, Nat.add_zero,
+    Nat.mul_add_mod, Nat.mod_eq_of_lt hx]
+  exact ⟨rfl,rfl⟩
+
+theorem slot_index {p : HTPos} {j : Nat} (hj : j < N_MERKLE) :
+    slotIndex p j < N_MERKLE ∧ slotBack p (slotIndex p j) = j :=
+  (slot_order_spec _ (slot_mod_spec p).1).1 _ hj
+theorem slot_back {p : HTPos} {k : Nat} (hk : k < N_MERKLE) :
+    slotBack p k < N_MERKLE ∧ slotIndex p (slotBack p k) = k :=
+  (slot_order_spec _ (slot_mod_spec p).1).2 _ hk
+
+theorem highOf_lt (p : HTPos) (L : List Node) (k : Fin N_MERKLE)
+    (h : InMerkle (L.getD (slotBack p k) 0)) : highOf p L k < pathRad.getD k 0 := by
+  obtain ⟨hj,he⟩ := slot_back (p := p) k.isLt
+  obtain ⟨hm,hR⟩ := (slot_mod_spec p).2.2 _ hj
+  rw [he] at hR
+  unfold highOf
+  dsimp only
+  rw [Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _), Nat.div_lt_iff_lt_mul hm,
+    Nat.mul_comm _ (slotMod p _)]
+  exact h.trans_eq hR.symm
 
 theorem mBit_le (t d : Nat) : mBit t d ≤ 120 := by
   unfold mBit
@@ -73,27 +93,97 @@ theorem slotBits_le (p : HTPos) (j : Nat) : (slotBits p).getD j 0 ≤ 120 := by
   · rw [List.getD_eq_default _ _ (by omega)]; exact Nat.zero_le _
 
 /-- **Equal path nodes, equal sent bits.** `cur` is the node next to path node `j`. -/
-theorem wire_back {p : HTPos} {sg : ParsedSig} {L : List Node} (hh : ∀ j, sg.hi j < HI_A) (hp : padOK p sg = true)
+theorem wire_back {p : HTPos} {sg : ParsedSig} {L : List Node}
+    (hh : ∀ j, sg.hi j < pathRad.getD j.val 0) (hp : padOK p sg = true)
     (hs : ∀ j < N_MERKLE, ∃ cur, sibAt p sg j cur = L.getD j 0) :
-    sg.hi = (fun j => (L.getD j.val 0).toNat / 2 ^ 120) ∧ sg.stream = streamOf p L := by
-  have key : ∀ j (hj : j < N_MERKLE), sg.hi ⟨j, hj⟩ = (L.getD j 0).toNat / 2 ^ 120 ∧
-      (sg.stream.extractLsb' (slotOff p j) (120 - (slotBits p).getD j 0)).toNat = (L.getD j 0).toNat % 2 ^ 120 / 2 ^ (slotBits p).getD j 0 := fun j hj => by
-    obtain ⟨cur, e⟩ := hs j hj
-    unfold sibAt at e
-    dsimp only at e
-    rw [dif_pos hj] at e
-    exact node_parts (slotBits_le p j) (hh _) (BitVec.isLt _) (Nat.mod_lt _ (Nat.two_pow_pos _)) e
-  refine ⟨funext fun j => (key j.val j.isLt).1, BitVec.eq_of_toNat_eq ?_⟩
-  have h0 := pieces (fun j => 120 - (slotBits p).getD j 0) sg.stream.toNat N_MERKLE
-  rw [← slotOff_eq p _ le_rfl, Nat.mod_eq_of_lt (of_decide_eq_true hp)] at h0
-  have h1 : sg.stream.toNat = ((List.range N_MERKLE).map fun j => (L.getD j 0).toNat % 2 ^ 120 / 2 ^ (slotBits p).getD j 0 * 2 ^ slotOff p j).sum := by
-    refine h0.trans (congrArg List.sum (List.map_congr_left fun j hj => ?_))
-    have hj := List.mem_range.1 hj
-    rw [← slotOff_eq p j hj.le, ← (key j hj).2, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow]
-  rw [streamOf, ← h1, BitVec.toNat_ofNat, Nat.mod_eq_of_lt sg.stream.isLt]
+    sg.hi = (fun j => highOf p L j.val) ∧ sg.stream = streamOf p L := by
+  have key (j : Nat) (hj : j < N_MERKLE) :
+      hiN sg (slotIndex p j) = (L.getD j 0).toNat / slotMod p j / 2 ^ slotWidth p j ∧
+      (sg.stream.extractLsb' (slotOff p j) (slotWidth p j)).toNat =
+        (L.getD j 0).toNat / slotMod p j % 2 ^ slotWidth p j := by
+    obtain ⟨cur,e⟩ := hs j hj
+    obtain ⟨hm,hR⟩ := (slot_mod_spec p).2.2 j hj
+    have hk := (slot_index (p := p) hj).1
+    have hb : hiN sg (slotIndex p j) < pathRad.getD (slotIndex p j) 0 := by
+      rw [hiN, dif_pos hk]; exact hh _
+    exact node_parts hm hR hb (BitVec.isLt _) (Nat.mod_lt cur.toNat hm) e
+  constructor
+  · funext k
+    obtain ⟨hj,he⟩ := slot_back (p := p) k.isLt
+    have h := (key _ hj).1
+    rw [he,hiN_val] at h
+    exact h
+  · apply BitVec.eq_of_toNat_eq
+    have h0 := pieces (fun j => 120 - (slotBits p).getD j 0) sg.stream.toNat N_MERKLE
+    rw [← slotOff_eq p _ le_rfl, Nat.mod_eq_of_lt (of_decide_eq_true hp)] at h0
+    have h1 : sg.stream.toNat = ((List.range N_MERKLE).map fun j =>
+        (L.getD j 0).toNat / slotMod p j % 2 ^ slotWidth p j * 2 ^ slotOff p j).sum := by
+      refine h0.trans (congrArg List.sum (List.map_congr_left fun j hj => ?_))
+      have hj := List.mem_range.1 hj
+      rw [← slotOff_eq p j hj.le, ← (key j hj).2, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow]
+      rfl
+    rw [streamOf, ← h1, BitVec.toNat_ofNat, Nat.mod_eq_of_lt sg.stream.isLt]
 
 /-- Every route uses all the stream bits. -/
 theorem slotOff_end (p : HTPos) : slotOff p N_MERKLE = STREAM_BITS :=
   (stream_route p).2
+
+private theorem red_lt {H lo hi e : Nat} (hl : lo < 2 ^ e) (hh : hi < H) : lo + hi * 2 ^ e < H * 2 ^ e :=
+  calc _ < 2 ^ e + hi * 2 ^ e := Nat.add_lt_add_right hl _
+    _ = (hi + 1) * 2 ^ e := by ring
+    _ ≤ _ := Nat.mul_le_mul_right _ hh
+
+/-- A number written in pieces of `w j` bits: its size, and each piece. -/
+theorem sum_lt {w x : Nat → Nat} (hx : ∀ j, x j < 2 ^ w j) : ∀ n, ((List.range n).map fun j => x j * 2 ^ offW w j).sum < 2 ^ offW w n
+  | 0 => by simp [offW]
+  | n + 1 => by
+    rw [List.range_succ, List.map_append, List.sum_append, List.map_singleton, List.sum_singleton, offW, Nat.add_comm (offW w n), pow_add]
+    exact red_lt (sum_lt hx n) (hx n)
+theorem sum_piece {w x : Nat → Nat} (hx : ∀ j, x j < 2 ^ w j) {j : Nat} : ∀ n, j < n → ((List.range n).map fun j => x j * 2 ^ offW w j).sum / 2 ^ offW w j % 2 ^ w j = x j
+  | n + 1, hj => by
+    rw [List.range_succ, List.map_append, List.sum_append, List.map_singleton, List.sum_singleton]
+    rcases Nat.lt_succ_iff_lt_or_eq.1 hj with h | rfl
+    · have hle : ∀ m, j + 1 ≤ m → offW w j + w j ≤ offW w m := fun m hm => by
+        induction m, hm using Nat.le_induction with
+        | base => exact le_rfl
+        | succ m _ ih => exact ih.trans (Nat.le_add_right _ _)
+      obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le (hle n h)
+      rw [hd, show x n * 2 ^ (offW w j + w j + d) = 2 ^ offW w j * (2 ^ w j * (x n * 2 ^ d)) by ring, Nat.add_mul_div_left _ _ (Nat.two_pow_pos _), Nat.add_mul_mod_self_left]
+      exact sum_piece hx n h
+    · rw [Nat.add_mul_div_right _ _ (Nat.two_pow_pos _), Nat.div_eq_of_lt (sum_lt hx j), Nat.zero_add, Nat.mod_eq_of_lt (hx j)]
+
+theorem piece_lt (p : HTPos) (L : List Node) (j : Nat) :
+    (L.getD j 0).toNat / slotMod p j % 2 ^ slotWidth p j < 2 ^ slotWidth p j :=
+  Nat.mod_lt _ (Nat.two_pow_pos _)
+
+theorem stream_toNat (p : HTPos) (L : List Node) : (streamOf p L).toNat = ((List.range N_MERKLE).map fun j =>
+    (L.getD j 0).toNat / slotMod p j % 2 ^ slotWidth p j * 2 ^ offW (slotWidth p) j).sum ∧
+    (streamOf p L).toNat < 2 ^ slotOff p N_MERKLE := by
+  have e : ((List.range N_MERKLE).map fun j => (L.getD j 0).toNat / slotMod p j % 2 ^ slotWidth p j * 2 ^ slotOff p j) = (List.range N_MERKLE).map fun j =>
+      (L.getD j 0).toNat / slotMod p j % 2 ^ slotWidth p j * 2 ^ offW (slotWidth p) j :=
+    List.map_congr_left fun j hj => by rw [slotOff_eq p j (List.mem_range.1 hj).le]; rfl
+  have hlt := sum_lt (w := slotWidth p) (piece_lt p L) N_MERKLE
+  have hle : slotOff p N_MERKLE ≤ STREAM_BITS := (slotOff_end p).le
+  rw [show offW (slotWidth p) N_MERKLE = slotOff p N_MERKLE from (slotOff_eq p _ le_rfl).symm] at hlt
+  have hs : (streamOf p L).toNat = _ := (BitVec.toNat_ofNat _ _).trans (by rw [e, Nat.mod_eq_of_lt (hlt.trans_le (Nat.pow_le_pow_right (by decide) hle))])
+  exact ⟨hs, hs ▸ hlt⟩
+
+/-- A matching residue suffices to restore the complete path node on any route. -/
+theorem sibAt_fwd {p : HTPos} {sg : ParsedSig} {L : List Node}
+    (h1 : sg.hi = fun j => highOf p L j.val) (h2 : sg.stream = streamOf p L)
+    {j : Nat} (hj : j < N_MERKLE) (cur : Node)
+    (ha : cur.toNat % slotMod p j = (L.getD j 0).toNat % slotMod p j) :
+    sibAt p sg j cur = L.getD j 0 := by
+  have e : (sg.stream.extractLsb' (slotOff p j) (slotWidth p j)).toNat =
+      (L.getD j 0).toNat / slotMod p j % 2 ^ slotWidth p j := by
+    rw [BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow, h2, (stream_toNat p L).1,
+      slotOff_eq p j hj.le]
+    exact sum_piece (w := slotWidth p) (piece_lt p L) N_MERKLE hj
+  obtain ⟨hk,he⟩ := slot_index (p := p) hj
+  unfold sibAt
+  dsimp only
+  rw [e, dif_pos hk, h1]
+  dsimp only [highOf]
+  rw [he, ha, Nat.div_add_mod', Nat.div_add_mod', BitVec.ofNat_toNat, BitVec.setWidth_eq]
 
 end ShrincsGolfCandidate.S2769.Bind2

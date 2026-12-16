@@ -1,4 +1,5 @@
-import ShrincsGolfCandidate.Match.SkelParams
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
+import ShrincsGolfCandidate.S54F.Fold
 import ShrincsGolfCandidate.S2795.Wots
 import ShrincsGolfCandidate.S2795.Starts
 import ShrincsGolfCandidate.S2795.Codec
@@ -7,10 +8,8 @@ import ShrincsGolfCandidate.Match.CodeWDig
 /-!
 # Positions, digest, one-time words, signature bytes (`SkelCodec.lean`)
 
-`Pos.lean`, `Wots.lean` and `Codec.lean` of the 2,790 entry with the new numbers. New: the stream of sent path bits (`slotBits`, `slotOff`,
-`sibAt`), the rule that its unused bits are 0 (`padOK`), and the nonces. The message digest is the weighted decoder `CodeW.Dig.dec` with the numbers
-`CodeW.Dig.p60` (`decodeHMsg_eq`, `card_decodeHMsg`).
--/
+The path stream uses one of four permutations of a common suffix.
+A modulus d·2^b saves b low bits and shrinks the high radix by d. -/
 
 namespace ShrincsGolfCandidate.S2769
 
@@ -68,8 +67,8 @@ def GoodDigest.owner (g : GoodDigest) (r : Nat) : Nat := CodeW.owner g.pos.U g.c
 
 /-! ### Message digest: `CodeW.Dig.dec` with the numbers `p60`
 
-Raw bits (81): `lf0` (9), `lf2` (9), low part of `v1` (7), low part of `v3` (4), `u` (6), few-time leaves (46); then fields of 50, 62 and 63 bits.
-The first field holds the high parts of `v1` and `v3` and the ranks of rounds 0, 1 and 14; the others six middle ranks below 255 each. -/
+Raw bits (99) include both nine-bit head ranks. The 38-bit field holds
+the two position high digits and rank 14, the other fields six ranks each. -/
 
 section
 open ShrincsGolfCandidate.CodeW.Dig (p60 ok60)
@@ -145,30 +144,65 @@ end
 
 /-! ### One-time words -/
 
+/-- Count a suffix of the left half, whose first cut digits are shortened. -/
+def cntCut (w : Nat) : Nat → Nat → Nat → Nat
+  | 0, k, s => cntW w k s
+  | _+1, 0, s => cntW w 0 s
+  | cut+1, k+1, s => ∑ d ∈ Finset.range (w-1), if d ≤ s then cntCut w cut k (s-d) else 0
+
+def findCut (w cut k s : Nat) : Nat → Nat → Nat → Nat × Nat
+  | 0, d, r => (d,r)
+  | fuel+1, d, r =>
+    let c := if d ≤ s then cntCut w cut k (s-d) else 0
+    if r < c then (d,r) else findCut w cut k s fuel (d+1) (r-c)
+
+def unrankCut (w : Nat) : Nat → Nat → Nat → Nat → List Nat
+  | 0, k, s, r => unrankHalf w k s r
+  | _+1, 0, _, _ => []
+  | cut+1, k+1, s, r =>
+    let x := findCut w cut k s (w-1) 0 r
+    x.1 :: unrankCut w cut k (s-x.1) x.2
+
+def splitCut (l : Nat) : Nat → Nat → Nat → Nat × Nat
+  | 0, s, r => (s,r)
+  | fuel+1, s, r =>
+    let c := cntCut (htW l) (htCut l) (htLeft l) s * cntW (htW l) (htRight l) (htV l-s)
+    if r < c then (s,r) else splitCut l fuel (s+1) (r-c)
+
 def unrankWots (l r : Nat) : List Nat :=
-  let x := splitFind (htW l) (htLeft l) (htRight l) (htV l) (htV l) 0 r
+  let x := splitCut l (htV l) 0 r
   let R := cntW (htW l) (htRight l) (htV l - x.1)
-  unrankHalf (htW l) (htLeft l) x.1 (x.2 / R) ++ unrankHalf (htW l) (htRight l) (htV l - x.1) (x.2 % R)
-def WotsOK (l : Nat) (v : List Nat) : Prop := v.length = htL l ∧ (∀ d ∈ v, d < htW l) ∧ v.sum = htV l
-def startsOf (l : Nat) (v : List Nat) : Nat := v.count (htW l - 1)
+  unrankCut (htW l) (htCut l) (htLeft l) x.1 (x.2 / R) ++ unrankHalf (htW l) (htRight l) (htV l - x.1) (x.2 % R)
+def startsOf (l : Nat) (v : List Nat) : Nat :=
+  ((List.range (htL l)).filter fun c => v.getD c 0 == htWidth l c - 1).length
 
 namespace Fold
-/-- Ordinary chains: `c < foldA l` (18 or 19). Absorbing chains: last 3 chains (`foldA l ≤ c < htL l`). -/
+def row (l : Nat) := S54F.package91 (Fin.ofNat 4 l)
+-- Legacy machine parameters. The ideal scheme uses row directly.
 def foldA (l : Nat) : Nat := htL l - 3
-/-- Number of folded pairs: 9 or 10. -/
 def foldM (l : Nat) : Nat := (foldA l + 1) / 2
-/-- **The rule of the cyclic 3-chain folded leaf** (staggered offsets 0, 3, 6 mod `foldM l` ∈ {9, 10}):
-    the three circular arcs `[0, d0)`, `[3, 3+d1)`, `[6, 6+d2)` cover `0 .. foldM l - 1`. -/
-def FoldOK (l : Nat) (ds : List Nat) : Prop :=
-  let a := foldA l; let m := foldM l
-  let d0 := ds.getD a 0; let d1 := ds.getD (a + 1) 0; let d2 := ds.getD (a + 2) 0
-  (3 ≤ d0 ∨ m - 3 ≤ d2 ∨ m ≤ d1) ∧
-  (3 ≤ d1 ∨ 6 ≤ d0 ∨ m ≤ d2) ∧
-  (m - 6 ≤ d2 ∨ m - 3 ≤ d1 ∨ m ≤ d0)
-instance (l : Nat) (ds : List Nat) : Decidable (FoldOK l ds) := by unfold FoldOK; infer_instance
+def FoldOK (l : Nat) (ds : List Nat) : Prop := (row l).Covers (fun c => ds.getD c 0)
+instance (l : Nat) (ds : List Nat) : Decidable (FoldOK l ds) := by
+  unfold FoldOK S54F.Row.Covers; infer_instance
 end Fold
 
-def skipOK (l : Nat) (v : List Nat) : Bool := decide (startsOf l v ≤ START_MAX ∧ Fold.FoldOK l v)
+def WotsOK (l : Nat) (v : List Nat) : Prop :=
+  v.length = (Fold.row l).size ∧ (Fold.row l).Valid (fun i => v.getD i 0)
+theorem Fold.row_fin (l : Fin 4) : Fold.row l = S54F.package91 l := by
+  unfold Fold.row
+  congr 1
+  exact Fin.ext (Nat.mod_eq_of_lt l.isLt)
+
+theorem wotsOK_iff (l : Fin 4) (v : List Nat) :
+    WotsOK l v ↔ v.length = (S54F.package91 l).size ∧
+      (S54F.package91 l).Valid (fun i => v.getD i 0) := by
+  rw [WotsOK, Fold.row_fin]
+
+def skipOK (l : Nat) (v : List Nat) : Bool := decide (Fold.FoldOK l v)
+theorem skipOK_iff (l : Fin 4) (v : List Nat) :
+    skipOK l v = true ↔ (S54F.package91 l).Covers (fun i => v.getD i 0) := by
+  rw [skipOK, decide_eq_true_eq, Fold.FoldOK, Fold.row_fin]
+
 def hWotsX (ans : BitVec 256) : Nat := (ans.extractLsb' 0 144).toNat
 def decodeHWots (l : Nat) (ans : BitVec 256) : Option (List Nat × Nat) :=
   let x := hWotsX ans
@@ -185,7 +219,7 @@ abbrev Sig := Bytes S_BYTES
 structure ParsedSig where
   r : MRVal
   ctr : Fin 4 → Nat
-  /-- One nonce per active HT leaf and one for the active round-0 quarter. -/
+  /-- One nonce per active HT leaf and one for the active round-0 eighth. -/
   nonce : Fin 5 → Nat
   authTopRem : Nat
   auth0Rem : Fin 4 → Nat
@@ -203,7 +237,7 @@ def ParsedSig.non (p : ParsedSig) (t : Nat) : Nat := if h : t < 5 then p.nonce �
 
 def Encodable (p : ParsedSig) : Prop :=
   (∀ l : Fin 4, p.ctr l < htMaxCtr l.val) ∧ (∀ t : Fin 5, p.nonce t < mNonce t.val) ∧ p.authTopRem < AUTH_TOP_HI * 2 ^ 80 ∧
-  (∀ l : Fin 4, p.auth0Rem l < htAuth0HiRadix l.val * 2 ^ AUTH0_LO) ∧ InStep1 p.guard ∧ (∀ i, InChain (p.chains i)) ∧ ∀ j, p.hi j < HI_A
+  (∀ l : Fin 4, p.auth0Rem l < htAuth0HiRadix l.val * 2 ^ AUTH0_LO) ∧ InStep1 p.guard ∧ (∀ i, InChain (p.chains i)) ∧ (∀ j, p.hi j < pathRad.getD j.val 0) ∧ p.r.toNat < SALT_P
 
 /-! ### Path nodes on the wire -/
 
@@ -212,7 +246,7 @@ def pathLen (l lf : Nat) : Nat := htHeight l - shallow l lf
 /-- Leaf siblings use a carry. The leaf-pair sibling uses the last match width even on a shallow path. -/
 def layBits (l lf j : Nat) : Nat :=
   if j = 0 then 0 else mBit l (if j = 1 then htHeight l - 1 else pathLen l lf - j)
-/-- The same at height `k` of the few-time top (`k = 0` matches `mBitTip 4 = 8` bits). -/
+/-- The same at height `k` of the few-time top (`k = 0` matches `mBitTip 4 = 3` bits). -/
 def ftsBits (uLog k : Nat) : Nat := if k = 0 then mBitTip 4 else mBit 4 (uLog - k)
 /-- Path nodes in the stream: the few-time top, then the layers without the sibling leaf; layer 3 also without its top node. -/
 def layLen (p : HTPos) (l : Nat) : Nat := pathLen l (p.leafAt l) - 1 - (if l = 3 then 1 else 0)
@@ -224,8 +258,8 @@ def slotBits (p : HTPos) : List Nat :=
 /-- First bit of slot `j`. -/
 def slotOff (p : HTPos) (j : Nat) : Nat := (((slotBits p).take j).map fun b => 120 - b).sum
 
-/-- Few-time paths send 449, 565 or 681 bits. -/
-theorem fts_sent : ∀ u ∈ [(4, 449), (5, 565), (6, 681)], ((List.range u.1).map fun k => 120 - ftsBits u.1 k).sum = u.2 := by decide
+/-- Few-time paths send 465, 580 or 695 bits. -/
+theorem fts_sent : ∀ u ∈ [(4, 465), (5, 580), (6, 695)], ((List.range u.1).map fun k => 120 - ftsBits u.1 k).sum = u.2 := by decide
 
 /-- The suffix of the route affects only the two shallow flags. -/
 theorem stream_route (p : HTPos) :
@@ -240,14 +274,91 @@ theorem stream_route (p : HTPos) :
   rcases flags 1 p.lf1.val with h1 | h1 <;> rcases flags 3 p.lf3.val with h3 | h3 <;>
     rw [h1, h3] <;> decide +kernel
 
-/-- The path node in slot `j`, whose sibling on the path is `cur`. -/
+def layMod (l lf j : Nat) : Nat :=
+  if j = 0 then 1 else mMod l (if j = 1 then htHeight l - 1 else pathLen l lf - j)
+def ftsMod (uLog k : Nat) := if k = 0 then mModTip 4 else mMod 4 (uLog - k)
+def slotMods (p : HTPos) :=
+  (List.range p.uLog).map (ftsMod p.uLog) ++ (List.range 4).flatMap fun l =>
+    (List.range (layLen p l)).map fun j => layMod l (p.leafAt l) (j + 1)
+def slotMod (p : HTPos) (j : Nat) := (slotMods p).getD j 1
+def HTPos.flags (p : HTPos) := shallow 1 p.lf1.val + 2 * shallow 3 p.lf3.val
+
+/-- Slot to path suffix index. Within each radix, consume indices in order. -/
+def slotOrder : Nat → List Nat
+  | 1 => [0,4,1,2,3,5,6,7,8,9,10,12,11,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35]
+  | 2 => [0,4,1,2,3,5,6,7,8,9,10,12,11,13,14,15,17,16,18,19,21,20,22,23,25,24,26,27,29,28,30,31,32,33,34,35]
+  | 3 => [0,4,5,1,2,3,6,7,8,9,10,12,13,11,14,15,17,16,18,19,21,20,22,23,25,24,26,27,29,28,30,31,32,33,34,35]
+  | _ => List.range N_MERKLE
+def slotIndex (p : HTPos) (j : Nat) := (slotOrder p.flags).getD j 0
+def slotBack (p : HTPos) (k : Nat) := (slotOrder p.flags).idxOf k
+
+theorem slot_order_spec (f : Nat) (hf : f < 4) :
+    (∀ j < N_MERKLE, (slotOrder f).getD j 0 < N_MERKLE ∧
+       (slotOrder f).idxOf ((slotOrder f).getD j 0) = j) ∧
+    ∀ k < N_MERKLE, (slotOrder f).idxOf k < N_MERKLE ∧
+       (slotOrder f).getD ((slotOrder f).idxOf k) 0 = k := by
+  interval_cases f <;> decide +kernel
+
+theorem slot_mod_spec (p : HTPos) : p.flags < 4 ∧ (slotMods p).length = N_MERKLE ∧
+    ∀ j < N_MERKLE, 0 < slotMod p j ∧
+    slotMod p j * (pathRad.getD (slotIndex p j) 0 * 2 ^ (120 - (slotBits p).getD j 0)) = MERKLE_RADIX := by
+  have h0 : shallow 0 p.lf0.val = 0 := if_neg (Nat.not_le.mpr p.lf0.isLt)
+  have h2 : shallow 2 p.lf2.val = 0 := if_neg (Nat.not_le.mpr p.lf2.isLt)
+  have flags (l x : Nat) : shallow l x = 0 ∨ shallow l x = 1 := by unfold shallow; split <;> simp
+  unfold slotMod slotIndex slotMods slotBits layLen layMod layBits pathLen HTPos.uLog HTPos.sh HTPos.flags
+  simp only [show List.range 4 = [0,1,2,3] from rfl, List.flatMap_cons, List.flatMap_nil,
+    HTPos.leafAt, h0, h2]
+  rcases flags 1 p.lf1.val with h1 | h1 <;> rcases flags 3 p.lf3.val with h3 | h3 <;>
+    rw [h1,h3] <;> decide +kernel
+
+/-- Representatives of the four routes, with shallow bits in layer order. -/
+def routePos (f : Nat) : HTPos :=
+  ⟨⟨0, by decide⟩, if f % 2 = 1 then ⟨960, by decide⟩ else ⟨0, by decide⟩,
+    ⟨0, by decide⟩, if 2 ≤ f then ⟨312, by decide⟩ else ⟨0, by decide⟩⟩
+def routeMods (f : Fin 4) := slotMods (routePos f)
+def routeDigitIndices (f : Fin 4) := slotOrder f.val
+def routeBits (f : Fin 4) := slotBits (routePos f)
+theorem routeMods_length (f : Fin 4) : (routeMods f).length = 36 :=
+  (slot_mod_spec (routePos f)).2.1
+theorem routeDigitIndices_length (f : Fin 4) : (routeDigitIndices f).length = 36 := by
+  fin_cases f <;> decide
+theorem routeBits_sum (f : Fin 4) :
+    ((routeBits f).map (fun b => 120 - b)).sum = 4145 := by
+  fin_cases f <;> decide +kernel
+theorem routeBits_exact (f : Fin 4) (j : Nat) (hj : j < 36) :
+    let m := (routeMods f).getD j 1
+    let b := (routeBits f).getD j 0
+    m / 2^b % 2 = 1 ∧ m / 2^b * 2^b = m := by
+  revert j
+  fin_cases f <;> decide +kernel
+theorem route_layout (p : HTPos) :
+    let f : Fin 4 := ⟨p.flags, (slot_mod_spec p).1⟩
+    slotMods p = routeMods f ∧ slotBits p = routeBits f := by
+  have h0 : shallow 0 p.lf0.val = 0 := if_neg (Nat.not_le.mpr p.lf0.isLt)
+  have h2 : shallow 2 p.lf2.val = 0 := if_neg (Nat.not_le.mpr p.lf2.isLt)
+  have flags (l x : Nat) : shallow l x = 0 ∨ shallow l x = 1 := by unfold shallow; split <;> simp
+  change slotMods p = slotMods (routePos p.flags) ∧ slotBits p = slotBits (routePos p.flags)
+  dsimp only [routeMods,routeBits,routePos]
+  unfold slotMods slotBits layLen layMod layBits pathLen HTPos.uLog HTPos.sh HTPos.flags
+  simp only [show List.range 4 = [0,1,2,3] from rfl, List.flatMap_cons, List.flatMap_nil,
+    HTPos.leafAt, h0, h2]
+  rcases flags 1 p.lf1.val with h1 | h1 <;> rcases flags 3 p.lf3.val with h3 | h3 <;>
+    rw [h1,h3] <;> exact ⟨rfl,rfl⟩
+
+def slotWidth (p : HTPos) (j : Nat) := 120 - (slotBits p).getD j 0
+def highOf (p : HTPos) (nodes : List Node) (k : Nat) : Nat :=
+  let j := slotBack p k
+  (nodes.getD j 0).toNat / slotMod p j / 2 ^ slotWidth p j
+
 def sibAt (p : HTPos) (sg : ParsedSig) (j : Nat) (cur : Node) : Node :=
-  let b := (slotBits p).getD j 0
-  BitVec.ofNat 129 ((if h : j < N_MERKLE then sg.hi ⟨j, h⟩ else 0) * 2 ^ 120 + (sg.stream.extractLsb' (slotOff p j) (120 - b)).toNat * 2 ^ b + cur.toNat % 2 ^ b)
-/-- **Unused stream bits are 0.** Without this check signatures could be changed. -/
+  let k := slotIndex p j
+  let hi := if h : k < N_MERKLE then sg.hi ⟨k,h⟩ else 0
+  let lo := (sg.stream.extractLsb' (slotOff p j) (slotWidth p j)).toNat
+  BitVec.ofNat 129 ((hi * 2 ^ slotWidth p j + lo) * slotMod p j + cur.toNat % slotMod p j)
 def padOK (p : HTPos) (sg : ParsedSig) : Bool := decide (sg.stream.toNat < 2 ^ slotOff p N_MERKLE)
 def streamOf (p : HTPos) (nodes : List Node) : BitVec STREAM_BITS :=
-  BitVec.ofNat _ ((List.range N_MERKLE).map fun j => (nodes.getD j 0).toNat % 2 ^ 120 / 2 ^ (slotBits p).getD j 0 * 2 ^ slotOff p j).sum
+  BitVec.ofNat _ ((List.range N_MERKLE).map fun j =>
+    (nodes.getD j 0).toNat / slotMod p j % 2 ^ slotWidth p j * 2 ^ slotOff p j).sum
 
 /-- Strip the top sibling of layer 3: discard `mBit 3 1 = 19` matched bits and the mod-5 residue
 recovered from `pk`, then split by `HMSG_T` into `(wire remainder, digest carry)`. -/
@@ -390,40 +501,81 @@ def auth0Join (l rem carry : Nat) : Option Node :=
 /-! ### Bytes -/
 
 def smallDigits (p : ParsedSig) : List Nat :=
-  [p.ctr 0, p.ctr 1, p.ctr 2, p.ctr 3, p.nonce 0, p.nonce 1, p.nonce 2, p.nonce 3, p.nonce 4, p.authTopRem / 2 ^ 80,
-   p.auth0Rem 0 / 2 ^ AUTH0_LO, p.auth0Rem 1 / 2 ^ AUTH0_LO, p.auth0Rem 2 / 2 ^ AUTH0_LO, p.auth0Rem 3 / 2 ^ AUTH0_LO,
-   ((List.range 5).map fun i => ((p.chainLike (128 + i)).getLsbD 120).toNat * 2 ^ i).sum,
-   0, p.guard.toNat / 2 ^ 121]
+  [p.nonce 0, p.nonce 1, p.nonce 2, p.nonce 3, p.nonce 4, p.authTopRem / 2 ^ 80,
+   p.auth0Rem 0 / 2 ^ AUTH0_LO, p.auth0Rem 1 / 2 ^ AUTH0_LO,
+   p.auth0Rem 2 / 2 ^ AUTH0_LO, p.auth0Rem 3 / 2 ^ AUTH0_LO, p.guard.toNat / 2 ^ 121]
   ++ (List.range N_CHAINS).map (fun i => (p.chainLike (1 + i)).toNat / 2 ^ 121)
   ++ (List.finRange N_MERKLE).map p.hi
 
 def encodeSig (p : ParsedSig) : Sig :=
   let small := FracCodec.encode smallRad (smallDigits p)
   ofBits (8 * S_BYTES) fun k =>
-    if k < OFF_STREAM then (p.chainLike (k / 120)).getLsbD (k % 120)
-    else if k < OFF_BIT then (if k < (OFF_STREAM + STREAM_BITS) then p.stream.getLsbD (k - OFF_STREAM) else p.r.getLsbD (88 + (k - (OFF_STREAM + STREAM_BITS))))
-    else if k < OFF_TOP then (p.carried ((k - OFF_CARRY) / AUTH0_LO)).testBit ((k - OFF_CARRY) % AUTH0_LO)
-    else if k < OFF_SALT then p.authTopRem.testBit (k - OFF_TOP)
-    else if k < OFF_MID then p.r.getLsbD (k - OFF_SALT)
-    else if k < OFF_SMALL then (p.chainLike (k - OFF_MID)).getLsbD 120
+    if k < OFF_CHAIN then p.r.getLsbD k
+    else if k < OFF_TOP then (p.chainLike ((k - OFF_CHAIN) / 121)).getLsbD ((k - OFF_CHAIN) % 121)
+    else if k < OFF_CARRY then p.authTopRem.testBit (k - OFF_TOP)
+    else if k < OFF_STREAM then (p.carried ((k - OFF_CARRY) / AUTH0_LO)).testBit ((k - OFF_CARRY) % AUTH0_LO)
+    else if k < OFF_SMALL then p.stream.getLsbD (k - OFF_STREAM)
     else small.testBit (k - OFF_SMALL)
 
 def decodeSig (raw : Sig) : Option ParsedSig :=
-  match FracCodec.decodeChecked smallRad (raw.extractLsb' OFF_SMALL (8 * SMALL_BYTES)).toNat with
-  | none => none
-  | some ds =>
-    let d (k : Nat) : Nat := ds.getD k 0
-    let bit (i : Nat) : Bool := if i < 128 then raw.getLsbD (OFF_MID + i) else (d 14).testBit (i - 128)
-    let chain (i : Nat) : Node := BitVec.ofNat 129 ((raw.extractLsb' (120 * i) 120).toNat + (if bit i then 2 ^ 120 else 0) + d (16 + i) * 2 ^ 121)
-    some {
-      r := BitVec.ofNat SALT_BITS ((raw.extractLsb' OFF_SALT SALT_LO).toNat + (raw.extractLsb' (OFF_STREAM + STREAM_BITS) 4).toNat * 2 ^ SALT_LO)
-      ctr := fun l => d l.val
-      nonce := fun t => d (4 + t.val)
-      authTopRem := (raw.extractLsb' OFF_TOP 80).toNat + d 9 * 2 ^ 80
-      auth0Rem := fun l => (raw.extractLsb' (OFF_CARRY + AUTH0_LO * l.val) AUTH0_LO).toNat + d (10 + l.val) * 2 ^ AUTH0_LO
-      guard := chain 0
-      chains := fun i => chain (1 + i.val)
-      hi := fun j => d (17 + N_CHAINS + j.val)
-      stream := raw.extractLsb' OFF_STREAM STREAM_BITS }
+  let r := raw.extractLsb' OFF_SALT SALT_BITS
+  if r.toNat < SALT_P then
+    match FracCodec.decodeChecked smallRad (raw.extractLsb' OFF_SMALL SMALL_BITS).toNat with
+    | none => none
+    | some ds =>
+      let d (k : Nat) : Nat := ds.getD k 0
+      let chain (i : Nat) : Node :=
+        BitVec.ofNat 129 ((raw.extractLsb' (OFF_CHAIN + 121 * i) 121).toNat + d (10 + i) * 2 ^ 121)
+      some {
+        r := r
+        ctr := fun _ => 0
+        nonce := fun t => d t.val
+        authTopRem := (raw.extractLsb' OFF_TOP 80).toNat + d 5 * 2 ^ 80
+        auth0Rem := fun l => (raw.extractLsb' (OFF_CARRY + AUTH0_LO * l.val) AUTH0_LO).toNat + d (6 + l.val) * 2 ^ AUTH0_LO
+        guard := chain 0
+        chains := fun i => chain (1 + i.val)
+        hi := fun j => d (11 + N_CHAINS + j.val)
+        stream := raw.extractLsb' OFF_STREAM STREAM_BITS }
+  else none
+
+/-- Fields in the verifier buffer before digest-dependent reconstruction. -/
+structure RawFields where
+  salt : Nat
+  digits : List Nat
+  chains : Nat → Node
+  topQuot : Nat
+  carriedQuot : Fin 4 → Nat
+
+def rawFields (raw : Sig) (ds : List Nat) : RawFields where
+  salt := (raw.extractLsb' OFF_SALT SALT_BITS).toNat
+  digits := ds
+  chains i := BitVec.ofNat 129 ((raw.extractLsb' (OFF_CHAIN + 121 * i) 121).toNat +
+    ds.getD (10 + i) 0 * 2 ^ 121)
+  topQuot := (raw.extractLsb' OFF_TOP 80).toNat + ds.getD 5 0 * 2 ^ 80
+  carriedQuot l := (raw.extractLsb' (OFF_CARRY + AUTH0_LO * l.val) AUTH0_LO).toNat +
+    ds.getD (6 + l.val) 0 * 2 ^ AUTH0_LO
+
+theorem decodeSig_fields {raw : Sig} {p : ParsedSig} (h : decodeSig raw = some p) :
+    ∃ ds, FracCodec.decodeChecked smallRad (raw.extractLsb' OFF_SMALL SMALL_BITS).toNat = some ds ∧
+      let x := rawFields raw ds
+      x.salt < SALT_P ∧ p.r.toNat = x.salt ∧ p.guard = x.chains 0 ∧
+      (∀ i, p.chains i = x.chains (1 + i.val)) ∧ p.authTopRem = x.topQuot ∧
+      p.auth0Rem = x.carriedQuot ∧ (∀ t, p.nonce t = x.digits.getD t.val 0) ∧
+      (∀ j, p.hi j = x.digits.getD (143 + j.val) 0) ∧
+      p.stream = raw.extractLsb' OFF_STREAM STREAM_BITS := by
+  unfold decodeSig at h
+  dsimp only at h
+  split at h
+  · rename_i hs
+    split at h
+    · cases h
+    · rename_i ds hd
+      obtain rfl := Option.some.inj h
+      exact ⟨ds, hd, hs, rfl, rfl, fun _ => rfl, rfl, rfl, fun _ => rfl, fun _ => rfl, rfl⟩
+  · cases h
+
+namespace Scheme
+export ShrincsGolfCandidate.S2769 (decodeSig)
+end Scheme
 
 end ShrincsGolfCandidate.S2769

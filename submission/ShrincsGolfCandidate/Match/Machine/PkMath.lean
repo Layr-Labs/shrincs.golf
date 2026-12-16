@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import ShrincsGolfCandidate.S2795.Machine.Defs
 import ShrincsGolfCandidate.Match.Machine.ImgKeygen
 
@@ -69,6 +70,24 @@ theorem codeAt_kg_root : CodeAt keygenImage PC_kg_root CODE_kg_root := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   have h : (keygenImage.code.drop 1273).take 84 = CODE_kg_root := by decide +kernel
   exact h ▸ List.take_prefix 84 (keygenImage.code.drop 1273)
+
+abbrev PC_vf_root : BitVec 64 := 0x2a60#64
+theorem codeAt_vf_root : CodeAt legacyVerifyImage PC_vf_root CODE_vf_root := by
+  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
+  have h : (legacyVerifyImage.code.drop 1688).take 3 = CODE_vf_root := by decide +kernel
+  exact h ▸ List.take_prefix 3 (legacyVerifyImage.code.drop 1688)
+
+abbrev PC_vf_packed : BitVec 64 := 0x2a6c#64
+theorem codeAt_vf_packed : CodeAt legacyVerifyImage PC_vf_packed CODE_vf_packed := by
+  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
+  have h : (legacyVerifyImage.code.drop 1691).take 83 = CODE_vf_packed := by decide +kernel
+  exact h ▸ List.take_prefix 83 (legacyVerifyImage.code.drop 1691)
+
+abbrev PC_vf_join : BitVec 64 := 0x2bb8#64
+theorem codeAt_vf_join : CodeAt legacyVerifyImage PC_vf_join CODE_vf_join := by
+  refine ⟨by decide, by decide, by decide +kernel, ?_⟩
+  have h : (legacyVerifyImage.code.drop 1774).take 33 = CODE_vf_join := by decide +kernel
+  exact h ▸ List.take_prefix 33 (legacyVerifyImage.code.drop 1774)
 
 open ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds

@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import ShrincsGolfCandidate.Match.UnsentBudGen
 import ShrincsGolfCandidate.Match.UnsentBud60Sheet
 
@@ -170,7 +171,7 @@ def upOf (p : HTPos) (l : Nat) (ends : List (List Node)) : Ctx :=
   upCtx (htCtx l (htTree l p.nat) ends) (htHeight l) (l+1) (htTree (l+1) p.nat) (p.leafAt (l+1))
 
 def upF (p : HTPos) (tops : List (Node × Node)) (ds : List Nat) : Ctx :=
-  upCtx (ftsCtx p.nat tops ds) (p.uLog+2) 0 (htTree 0 p.nat) (p.leafAt 0)
+  upCtx (ftsCtx p.nat tops ds) (p.uLog+3) 0 (htTree 0 p.nat) (p.leafAt 0)
 
 structure AtSite (i : Nat) (p : HTPos) (ctx : Ctx) : Prop where
   ask : ∀ k j n a b, site i p (ctx.ask k j n a b)
@@ -193,8 +194,13 @@ theorem at_fts (p : HTPos) (tops : List (Node × Node)) (ds : List Nat) : AtSite
   · exact .inl ⟨0,a,b,by decide,rfl⟩
   · exact .inr (fq_ask (nat_lt p) tops ds k j n a b)
 
+open ShrincsGolfCandidate.S2795.Red (asked) in
+def OfferFresh (ctx : Ctx) (ch : RCache) : Prop :=
+  (∀ k j n a b, ch (ctx.ask k j n a b) = none) ∧
+  ∀ k j a g, ∀ q ∈ asked g (ctx.finish k j a), ch q = none
+
 theorem Inv.offer (h : Inv D n c ch) (hi : i < 4) (hn : Need c i p)
-    {ctx : Ctx} (ha : AtSite i p ctx) : CapU.OfferFresh ctx ch :=
+    {ctx : Ctx} (ha : AtSite i p ctx) : OfferFresh ctx ch :=
   ⟨fun _ _ _ _ _ => h.fresh i hi p hn _ (ha.ask ..),
    fun k j a g q hq => h.fresh i hi p hn q (asked_only g _ (ha.finish k j a) q hq)⟩
 
@@ -203,29 +209,26 @@ theorem AtSite.touch {U : WordFn} (ho : OwnU U) {ctx : Ctx} (ha : AtSite i p ctx
     Touch i p ch x.2 :=
   fun _ hn hq => roRun_preserves_fresh (ho ha.ask ha.finish A t k) hn ch hq x hx
 
-theorem pL_eq : ∀ l < 4, Next60.pL l = 1 / 2 ^ S2769.Sheet.B l + (S2769.Sheet.q l / 10 ^ 7) ^ 14 := by decide +kernel
-theorem qE_pL {l : Nat} (hl : l < 4) : qE (Next60.pL l) = CapU.pF l := by
-  rw [qE, pL_eq l hl, S2769.Tail.pR_eq l]; rfl
-
 /-- The two conditional laws needed from the memo simulation. -/
 structure Laws : Prop where
-  ht : ∀ l, l < 3 → ∀ p ends cr, cr < htCarryT (l+1) → ∀ ch, CapU.OfferFresh (upOf p l ends) ch →
-    CapU.OfferLaw (l+1) cr (upOf p l ends) (htShape l) (htHeight l) ch
+  ht : ∀ l, l < 3 → ∀ p ends cr, cr < htCarryT (l+1) → ∀ ch, OfferFresh (upOf p l ends) ch →
+    RowLaw l (l+1) cr (upOf p l ends) (htShape l) (htHeight l) ch
   fts : ∀ p tops ds, (∀ d, ds.getD d 0 ≤ cap 0 d) → ∀ cr, cr < htCarryT 0 → ∀ ch,
-    CapU.OfferFresh (upF p tops ds) ch → CapU.OfferLaw 0 cr (upF p tops ds) (ftsShape p.uLog) (p.uLog+2) ch
+    OfferFresh (upF p tops ds) ch → RowLaw p.uLog 0 cr (upF p tops ds) (ftsShape p.uLog) (p.uLog+3) ch
 
 def JudgeAt (i cr : Nat) := accU (skipOK i) i cr
 
 /-- Stopped moments include the winning reread. -/
 structure Tables60 (S : SearchFn) (U : WordFn) : Prop where
-  top : ∀ ends, SearchCostS S zSign (htCtx 3 0 ends) (htShape 3) (htHeight 3) (Next60.X 3)
-  ht : ∀ l, l < 3 → ∀ p ends cr, cr < htCarryT (l+1) → ∀ ch, CapU.OfferFresh (upOf p l ends) ch →
+  top : ∀ ends ch, (∀ k i n a b, ch ((htCtx 3 0 ends).ask k i n a b) = none) →
+    V zSign (S (htCtx 3 0 ends) (htShape 3) (htHeight 3)) ch ≤ qE (Next60.direct 3)
+  ht : ∀ l, l < 3 → ∀ p ends cr, cr < htCarryT (l+1) → ∀ ch, OfferFresh (upOf p l ends) ch →
     V zSign (U (upOf p l ends) (JudgeAt (l+1) cr) (htShape l) (htHeight l)) ch ≤
-      zSign ^ Next60.X l * qE (Next60.Sr (l+1))
+      zSign ^ 1 * qE (Next60.direct l)
   fts : ∀ p tops (ds : List Nat), (∀ d, ds.getD d 0 ≤ cap 0 d) → ∀ cr, cr < htCarryT 0 → ∀ ch,
     (∀ q, site 0 p q → ch q = none) →
-    V zSign (U (upF p tops ds) (JudgeAt 0 cr) (ftsShape p.uLog) (p.uLog+2)) ch ≤
-      zSign ^ (1 + Next60.X (4+p.sh)) * qE (Next60.Sr 0)
+    V zSign (U (upF p tops ds) (JudgeAt 0 cr) (ftsShape p.uLog) (p.uLog+3)) ch ≤
+      zSign ^ 1 * qE (Next60.direct (4+p.sh))
 
 structure SearchCosts60 (S : SearchFn) (U : WordFn) : Prop extends Tables60 S U where
   laws : Laws

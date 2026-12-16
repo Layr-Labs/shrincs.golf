@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import ShrincsGolfCandidate.Match.CodeWDig
 import ShrincsGolfCandidate.S2795.BudVDigest
 
@@ -131,7 +132,7 @@ theorem wgt_list {β : Type} [DecidableEq β] (f : Pos p → β) (C D : Nat) (h 
 @[irreducible] def Mch (p : Par) : Nat := p.MULT * Fintype.card Choice
 theorem Mch_of {C : Nat} (hC : Fintype.card Choice = C) (p : Par) : Mch p = p.MULT * C := by unfold Mch; exact congrArg (p.MULT * ·) hC
 theorem Mch_mul {C : Nat} (hC : Fintype.card Choice = C) (p : Par) (a : Nat) : a * p.MULT * C = a * Mch p := by rw [Mch_of hC, Nat.mul_assoc]
-theorem Mch_eq (p : Par) : Mch p = p.MULT * (2 ^ 52 * 255 ^ 15) := Mch_of card_choice p
+theorem Mch_eq (p : Par) : Mch p = p.MULT * (2 ^ 70 * 255 ^ 13) := Mch_of card_choice p
 
 theorem target_dec_iff (h : p.OK) (tgt : Nat → Nat) (u : BitVec 256) (g : Good p) : decT h tgt u = some g ↔ dec h u = some (g, tgt g.pos.lf3.val) := by
   unfold decT
@@ -249,3 +250,114 @@ theorem shr_class (h : p.OK) (g : Nat → ℝ≥0∞) : ∑ x : Pos p, shr x * g
   rw [shr, div_eq_mul_inv, mul_right_comm]
 
 end ShrincsGolfCandidate.CodeW.Dig
+
+namespace ShrincsGolfCandidate.S2769.Bud
+
+/-- The classifier reads the current lane flag and three flags from the child. -/
+def maskClass (a b c : Bool) : Nat :=
+  (if a then 4 else 0) + (if b then 2 else 0) + (if c then 1 else 0)
+
+def maskCharge (mask : Nat) (a b c d : Bool) : Nat :=
+  if a && mask.testBit (maskClass b c d) then 1 else 0
+
+/-- Flags 1 through 16 encode whether the corresponding lane is below 3. -/
+def maskExtras (U : Nat) (f : Nat → Bool) : Nat :=
+  ∑ r ∈ Finset.Ico 1 14, maskCharge ((smMasks U).getD r 0)
+    (f r) (f (r + 1)) (f (r + 2)) (f (r + 3))
+
+private theorem maskHead16 : ∀ a b c d e f g h : Bool,
+    maskCharge 0xff a b c d + maskCharge 0x17 b c d e + maskCharge 0x3f c d e f +
+      maskCharge 0xff d e f g + maskCharge 0xff e f g h ≤ 2 + (if a then 1 else 0) := by
+  decide +kernel
+
+private theorem maskHeadWide : ∀ a b c d e f g h : Bool,
+    maskCharge 0x7f a b c d + maskCharge 0xd7 b c d e + maskCharge 0x3f c d e f +
+      maskCharge 0xff d e f g + maskCharge 0xff e f g h ≤ 3 := by
+  decide +kernel
+
+private theorem maskTail : ∀ a b c d e f g : Bool,
+    maskCharge 0x17 a b c d + maskCharge 0x3f b c d e +
+      maskCharge 0xff c d e f + maskCharge 0xff d e f g ≤ 2 := by
+  decide +kernel
+
+private theorem maskExtras_eq (U : Nat) (f : Nat → Bool) :
+    maskExtras U f =
+      (maskCharge (if U = 16 then 0xff else 0x7f) (f 1) (f 2) (f 3) (f 4) +
+       maskCharge (if U = 16 then 0x17 else 0xd7) (f 2) (f 3) (f 4) (f 5) +
+       maskCharge 0x3f (f 3) (f 4) (f 5) (f 6) +
+       maskCharge 0xff (f 4) (f 5) (f 6) (f 7) +
+       maskCharge 0xff (f 5) (f 6) (f 7) (f 8)) +
+      (maskCharge 0x17 (f 6) (f 7) (f 8) (f 9) +
+       maskCharge 0x3f (f 7) (f 8) (f 9) (f 10) +
+       maskCharge 0xff (f 8) (f 9) (f 10) (f 11) +
+       maskCharge 0xff (f 9) (f 10) (f 11) (f 12)) +
+      (maskCharge 0x17 (f 10) (f 11) (f 12) (f 13) +
+       maskCharge 0x3f (f 11) (f 12) (f 13) (f 14) +
+       maskCharge 0xff (f 12) (f 13) (f 14) (f 15) +
+       maskCharge 0xff (f 13) (f 14) (f 15) (f 16)) := by
+  unfold maskExtras
+  rw [Finset.sum_Ico_eq_sum_range]
+  simp only [Nat.reduceSub, Finset.sum_range_succ, Finset.sum_range_zero, Nat.zero_add,
+    Nat.reduceAdd, smMasks, List.getD_eq_getElem?_getD, List.getElem?_cons_succ,
+    List.getElem?_cons_zero, Option.getD_some]
+  omega
+
+private theorem maskExtras_le (U : Nat) (f : Nat → Bool) :
+    maskExtras U f ≤ if U = 16 ∧ f 1 = false then 6 else 7 := by
+  rw [maskExtras_eq]
+  have h₁ := maskTail (f 6) (f 7) (f 8) (f 9) (f 10) (f 11) (f 12)
+  have h₂ := maskTail (f 10) (f 11) (f 12) (f 13) (f 14) (f 15) (f 16)
+  by_cases hu : U = 16
+  · have h₀ := maskHead16 (f 1) (f 2) (f 3) (f 4) (f 5) (f 6) (f 7) (f 8)
+    cases hf : f 1 <;> simp only [hu, hf, if_true, if_false, true_and,
+      Bool.true_eq_false, Bool.false_eq_true] at h₀ ⊢ <;> omega
+  · have h₀ := maskHeadWide (f 1) (f 2) (f 3) (f 4) (f 5) (f 6) (f 7) (f 8)
+    simp only [hu, if_false, false_and]
+    omega
+
+/-- The 15 rounds share a budget of 528 including the two boundary rounds.
+Quantifying over all flags covers all 65,536 strings for each classifier. -/
+theorem maskRounds_le (U : Nat) (f : Nat → Bool) :
+    (if U = 16 ∧ f 1 = false then 522 else 521) + maskExtras U f ≤ 528 := by
+  have h := maskExtras_le U f
+  split_ifs at h ⊢ <;> omega
+
+theorem verifyMask_le (U : Nat) (f : Nat → Bool) (s : Nat) (hs : s ≤ 2) :
+    1 + ((if U = 16 ∧ f 1 = false then 522 else 521) + maskExtras U f) +
+      (4 + s) + (1726 - s) ≤ VERIFY_COMPS := by
+  have h := maskRounds_le U f
+  unfold VERIFY_COMPS
+  omega
+
+/-- Each raw or synthesized classifier attains the upper bound in the mask
+model. The first flag selects the round-1 book when the route has 16 owners. -/
+theorem maskRounds_sharp (U : Nat) (syn : Bool) :
+    ∃ x : BitVec 16,
+      let f := fun r => x.toNat.testBit (16 - r)
+      f 1 = syn ∧ (if U = 16 ∧ f 1 = false then 522 else 521) + maskExtras U f = 528 := by
+  by_cases hu : U = 16
+  · subst U
+    cases syn
+    · exact ⟨0x1998, by decide +kernel⟩
+    · exact ⟨0x9998, by decide +kernel⟩
+  · cases syn
+    · refine ⟨0x7198, ?_⟩
+      dsimp only
+      rw [maskExtras_eq]
+      simp only [hu, if_false, false_and]
+      decide +kernel
+    · refine ⟨0x9998, ?_⟩
+      dsimp only
+      rw [maskExtras_eq]
+      simp only [hu, if_false, false_and]
+      decide +kernel
+
+/-- The first flag of 0x7198 is raw. Widening the U16 mask at this string adds
+one compression. The U16 classifier charges six extra merge calls. -/
+theorem rawMask_boundary :
+    let f := fun r => (0x7198 : Nat).testBit (16 - r)
+    f 1 = false ∧ 1 + 522 + maskExtras 16 f + 4 + 1726 = 2259 ∧
+      1 + 522 + maskExtras 32 f + 4 + 1726 = 2260 := by
+  decide +kernel
+
+end ShrincsGolfCandidate.S2769.Bud

@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import ShrincsGolfCandidate.Match.CodeWFireF4
 /-! # Weighted middle code: direct coverage by paths and by openings, true coverage by openings. Copies of `S2795/CenPath`, `CenCount`, `CrossCount` (`CodeWCen.lean`) -/
 section
@@ -221,7 +222,7 @@ theorem five_inj : Function.Injective five := by
   rw [e1, e2, e3]
 
 noncomputable def fiveEquiv : Choice ≃ F5 := Equiv.ofBijective five ((Fintype.bijective_iff_injective_and_card _).mpr ⟨five_inj, by
-  have h : Fintype.card Wds = 255 ^ 15 := by
+  have h : Fintype.card Wds = 512 ^ 2 * 255 ^ 13 := by
     rw [Fintype.card_pi]; simp only [Fintype.card_fin, Fin.prod_univ_succ, Finset.univ_eq_empty, Finset.prod_empty]; decide +kernel
   rw [card_choice]
   simp only [Fintype.card_prod, Fintype.card_fin, h]

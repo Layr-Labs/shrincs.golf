@@ -1,4 +1,7 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
+import ShrincsGolfCandidate.Match.SkelTop
 import ShrincsGolfCandidate.Match.UnsentAgain
+import ShrincsGolfCandidate.Match.NumMoment
 import ShrincsGolfCandidate.Match.BudCount
 
 /-! Transfer the indexed programs' compression moments to the honest experiment.
@@ -150,9 +153,7 @@ theorem verifyLimitS {layout : Layout} {image : Program → Riscv.Image}
   rw [hcomp h .verify input]
   rcases input with ⟨msg, pk, sig⟩
   refine le_trans (Nat.mul_le_mul_left _ (compBlocks_idealProgram_verify_le h msg pk sig)) ?_
-  change 5024 * VERIFY_COMPS ≤ 4121 * S_BYTES
-  rw [Nat.mul_comm]
-  exact verify_comps_le_limit
+  exact Bud.verify_compression_allowance
 
 /-- Transfer the ideal security guarantee and the indexed search budgets. -/
 theorem certificate_of_programs (hsec : IdealSecure (sizes := Sizes69) idealProgram)

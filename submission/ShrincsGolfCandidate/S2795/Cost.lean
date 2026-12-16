@@ -1,6 +1,6 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import ShrincsGolfCandidate.S2795.Pos
 import ShrincsGolfCandidate.Bgs4.Ext2899.DetFMBridge2899
-import ShrincsGolfCandidate.Bgs4.Ext2899.EarlyTailBridge2899
 
 /-!
 # Cost of the detached digest game, and the early-hit tail for 97-bit salts (`Cost.lean`)

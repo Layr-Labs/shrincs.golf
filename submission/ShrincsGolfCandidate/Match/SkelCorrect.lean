@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import ShrincsGolfCandidate.Match.SkelCorrOut
 import ShrincsGolfCandidate.Match.Bind2Dec
 
@@ -52,7 +53,7 @@ theorem ftsOfferM_made (h : Hash) (seed : BitVec 128) (gd : GoodDigest) (up : VT
   generalize hq : evalWithAnswerFn h (fullU _ _ _ _) = s at e
   rcases s with _ | q
   · rw [evalWithAnswerFn_pure] at e; cases e
-  obtain ⟨g, hw⟩ := offer_good h _ _ (gd.pos.uLog+2) (by omega) gd.pos (l := 0) (by decide) up q hq
+  obtain ⟨g, hw⟩ := offer_good h _ _ (gd.pos.uLog+3) (by omega) gd.pos (l := 0) (by decide) up q hq
   dsimp only at e
   rw [evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_pure] at e
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
@@ -225,23 +226,23 @@ theorem digestTarget {t : Nat → Nat} {a : BitVec 256} {gd : GoodDigest} (e : d
     rw [Option.some.injEq] at e
     subst e; rw [hc]
 
-theorem loop_signed (msg : Message) (r0 : MRVal) (sig : Sig) : ∀ fuel trial rej c, CacheOK h seed q3 c.wins →
+theorem loop_signed (msg : Message) (r0 : SaltSeed) (sig : Sig) : ∀ fuel trial rej c, CacheOK h seed q3 c.wins →
     evalWithAnswerFn h (signLoopM seed msg ⟨q3, cache3 h seed⟩ r0 fuel trial rej c) = some sig →
-    ∃ r : MRVal, ∃ gd, decodeHMsg (h (wireHMsg (widen r) msg)) = some (gd, (authTopStrip (topSib ⟨q3, cache3 h seed⟩ gd.pos.lf3.val)).2) ∧ Signed h seed q3 gd r sig := by
+    ∃ r : MRVal, ∃ gd, r.toNat < SALT_P ∧ decodeHMsg (h (wireHMsg (widen r) msg)) = some (gd, (authTopStrip (topSib ⟨q3, cache3 h seed⟩ gd.pos.lf3.val)).2) ∧ Signed h seed q3 gd r sig := by
   intro fuel
   induction fuel with
   | zero => intro trial rej c hc e; rw [signLoopM, evalWithAnswerFn_pure] at e; cases e
   | succ fuel ih =>
     intro trial rej c hc e
     rw [signLoopM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery] at e
-    rcases hd : decodeHMsgTarget (fun lf3 => (authTopStrip (topSib ⟨q3, cache3 h seed⟩ lf3)).2) (h (wireHMsg (widen (rAtM r0 trial)) msg)) with _ | gd
+    rcases hd : decodeHMsgTarget (fun lf3 => (authTopStrip (topSib ⟨q3, cache3 h seed⟩ lf3)).2) (h (wireHMsg (widen (saltAt r0 trial)) msg)) with _ | gd
     · rw [hd] at e; exact ih _ _ _ hc e
     rw [hd] at e
     dsimp only at e
     by_cases hb : c.banned gd.pos = true
     · rw [if_pos hb] at e; exact ih _ _ _ hc e
     rw [if_neg hb, evalWithAnswerFn_bind] at e
-    have hs := attempt_signed h3 (rAtM r0 trial) gd c hc
+    have hs := attempt_signed h3 (saltAt r0 trial) gd c hc
     generalize evalWithAnswerFn h (signAttemptM _ _ _ _ _) = res at hs e
     rcases res with c' | s
     · dsimp only at e
@@ -251,7 +252,7 @@ theorem loop_signed (msg : Message) (r0 : MRVal) (sig : Sig) : ∀ fuel trial re
     · dsimp only at e
       rw [evalWithAnswerFn_pure, Option.some.injEq] at e
       subst s
-      exact ⟨_,gd,digestTarget hd,hs⟩
+      exact ⟨_,gd,saltAt_lt r0 trial,digestTarget hd,hs⟩
 
 end
 
@@ -281,7 +282,7 @@ theorem verify_run {h : Hash} {pk pk' : PublicKey} {msg : Message} {sig : Sig} {
 theorem out_top (r : MRVal) (p : HTPos) (f : FtsOut) (o : Nat → LayerOut) : (mkSig r p f o).authTopRem = (authTopStrip ((o 3).path.getLastD 0)).1 := by rw [mkSig]
 
 theorem verify_signed (hde : ∀ p : ParsedSig, Encodable p → decodeSig (encodeSig p) = some p) {h : Hash} {seed : BitVec 128} {q3 : VT × VT} (msg : Message) (r : MRVal)
-    (gd : GoodDigest) (sig : Sig) (hd : decodeHMsg (h (wireHMsg (widen r) msg)) = some (gd, (authTopStrip (topSib ⟨q3, cache3 h seed⟩ gd.pos.lf3.val)).2))
+    (gd : GoodDigest) (sig : Sig) (hr : r.toNat < SALT_P) (hd : decodeHMsg (h (wireHMsg (widen r) msg)) = some (gd, (authTopStrip (topSib ⟨q3, cache3 h seed⟩ gd.pos.lf3.val)).2))
     (hs : Signed h seed q3 gd r sig) : evalWithAnswerFn h (verifyIdeal (evalWithAnswerFn h (pkChainM (nodesOf q3))) msg sig) = true := by
   obtain ⟨f, q, o, m, ds, w, hf, hm, hw, e0, e1, e2, e3, rfl⟩ := hs
   let pk := evalWithAnswerFn h (pkChainM (nodesOf q3))
@@ -298,7 +299,7 @@ theorem verify_signed (hde : ∀ p : ParsedSig, Encodable p → decodeSig (encod
     rw [(hm 3 (by decide)).path, hw]
     rfl
   rw [ht] at hd
-  rw [verify_run (hde _ (out_encodable r hf hm)) rfl hd (by rw [out_top]; exact authTop_join (top_in hm)) (pad_fwd (out_stream r gd.pos f o)) (out_fts (o := o) r hf) l0 l1 l2 l3]
+  rw [verify_run (hde _ (out_encodable r hf hm hr)) rfl hd (by rw [out_top]; exact authTop_join (top_in hm)) (pad_fwd (out_stream r gd.pos f o)) (out_fts (o := o) r hf) l0 l1 l2 l3]
   exact beq_self_eq_true _
 
 section
@@ -324,8 +325,8 @@ theorem verify_fuel (hde : ∀ p : ParsedSig, Encodable p → decodeSig (encodeS
   obtain ⟨q3, r0, hq, hs⟩ := sign_inv ht hs
   rw [keygen_eq ht hq]
   have hempty : CacheOK h (skSeedOf sk) q3 [] := by intro p l hl w e; cases e
-  obtain ⟨r, gd, hd, hsig⟩ := loop_signed (Signer.search2M_good h _ _ _ _ hq) msg r0 sig fuel 0 0 {} hempty hs
-  exact verify_signed hde msg r gd sig hd hsig
+  obtain ⟨r, gd, hr, hd, hsig⟩ := loop_signed (Signer.search2M_good h _ _ _ _ hq) msg r0 sig fuel 0 0 {} hempty hs
+  exact verify_signed hde msg r gd sig hr hd hsig
 
 end
 

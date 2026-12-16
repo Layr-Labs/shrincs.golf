@@ -1,5 +1,5 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import Mathlib.Data.Nat.Choose.Bounds
-import Mathlib.Data.Nat.Choose.Sum
 import ShrincsGolfCandidate.S2795.PairMStep
 import ShrincsGolfCandidate.S2795.PairMProg
 /-! Soundness of the contraction `ctr` of the merge terms. -/

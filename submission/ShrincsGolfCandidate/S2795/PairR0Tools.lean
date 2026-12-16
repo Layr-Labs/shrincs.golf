@@ -1,4 +1,4 @@
-import Mathlib.Tactic.FieldSimp
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import ShrincsGolfCandidate.S2795.PairR1Core
 /-! Tools for round 0: draws `p : I → A` (first owner and leaf together), split by the signatures that fall into given cells. -/
 namespace P512S

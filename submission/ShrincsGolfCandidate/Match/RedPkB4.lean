@@ -1,5 +1,287 @@
-import ShrincsGolfCandidate.Match.RedPkB3
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
+import ShrincsGolfCandidate.Match.RedPkB1
 import ShrincsGolfCandidate.Match.RedPkHTree
+
+/-! The static part of the F signature. The first three siblings are
+supplied separately by the winning guard paths. -/
+namespace ShrincsGolfCandidate.S2769.Red.SignU
+open ShrincsGolf OracleComp
+open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
+open ShrincsGolfCandidate.S2795.Red (getD_map_range eval_seqM_range)
+
+theorem owner_bound (g : GoodDigest) {r : Nat} (hr : r < 15) :
+    g.owner r < nOwners (posU (posFin g.pos).val) r := by
+  rw [posU_nat]; exact S2769.owner_lt_nOwners (Corr.U_pos _) g.ch r hr
+
+theorem climb_edges {v : CircuitVals} {h : Hash} (ha : PkACD.SiteAgrees h v)
+    (g : GoodDigest) (r : Nat) (hr : r < 15) :
+    let ow : OwnerN (posFin g.pos).val r := ⟨g.owner r, owner_bound g hr⟩
+    ∀ d (hd : d < roundL r), (if r = 0 then 3 else 0) ≤ d →
+      (evalWithAnswerFn h (ftsClimbM (posU (posFin g.pos).val) g.pos.nat r (g.owner r) (g.ch.leaf r) (g.ch.digitsAt (posU (posFin g.pos).val) r) (d+1)
+        (edgeRow v (posFin g.pos) ⟨r,hr⟩ ow ⟨d,hd⟩))).2 =
+      ((List.range (d+1)).drop (if r = 0 then 3 else 0)).map (staticEdge v g r) := by
+  intro ow d
+  induction d using Nat.strong_induction_on with
+  | h d ih =>
+    intro hd hs
+    have hh : (g.ch.digitsAt (posU (posFin g.pos).val) r).getD d 0 ≤
+        CodeW.capAt (posU (posFin g.pos).val) (g.owner r) r d := by
+      rw [posU_nat]; exact S2769.digitAt_le g.pos.U g.ch hr d
+    have he := eval_edgeRow ha (posFin g.pos) ⟨r,hr⟩ ow ⟨d,hd⟩ _ hh
+      (fun hr' => by change r = 0 at hr'; rw [if_pos hr'] at hs; exact hs)
+    have hi := Corr.idx_lt (choice_leaf_lt g.ch hr) hd
+    have ed : edgeVal v (posFin g.pos) ⟨r,hr⟩ ow ⟨d,hd⟩
+        (g.ch.leaf r / 2 ^ (roundL r - 1 - d) ^^^ 1) (CodeW.capAt (posU (posFin g.pos).val) (g.owner r) r d - (g.ch.digitsAt (posU (posFin g.pos).val) r).getD d 0) =
+        staticEdge v g r d := by
+      unfold staticEdge edgeVal
+      rw [dif_pos ⟨hi,Nat.sub_le _ _⟩, dif_pos ⟨hr, owner_bound g hr, hd, hi⟩]
+      rfl
+    dsimp only [ow] at he
+    erw [ftsClimbM,evalWithAnswerFn_bind,he]
+    dsimp only
+    rw [getD_map_range _ _ hi, List.range_succ, List.drop_append_of_le_length (by simpa using hs),
+      List.map_append,List.map_singleton]
+    split
+    · rename_i stop
+      have eq : d = (if r = 0 then 3 else 0) := by split_ifs at * <;> omega
+      rw [evalWithAnswerFn_pure,List.drop_eq_nil_of_le (by rw [List.length_range,eq])]
+      exact congrArg (fun x => [x]) ed
+    · rename_i more
+      have hb : (if r = 0 then 3 else 0) < d := by split_ifs at * <;> omega
+      obtain _|d := d
+      · omega
+      have hn := row_succ ha (posFin g.pos) ⟨r,hr⟩ ow d hd (fun hr' => by
+        change r = 0 at hr'; rw [if_pos hr'] at hb; exact hb)
+      unfold rowEnds at hn
+      dsimp only [ow] at hn
+      rw [List.map_map]
+      dsimp only [Function.comp_def]
+      erw [evalWithAnswerFn_bind, hn, evalWithAnswerFn_bind, evalWithAnswerFn_pure]
+      exact congrArg₂ List.append (ih d (by omega) (by omega) (by omega)) (congrArg (fun x => [x]) ed)
+
+variable (sk : SecretKey) (t : HTab) (base : Hash)
+local notation "oracle" => planted sk t base
+local notation "seed" => skSeedOf sk
+
+theorem own_edges (g : GoodDigest) (r : Nat) (hr : r < 15) (tops : List (Node × Node))
+    (ht : r < 14 → tops = rows t.vals (posFin g.pos) (r+1)) :
+    (Corr.own oracle seed g r tops (g.owner r)).2.2 =
+      ((List.range (roundL r)).drop (if r = 0 then 3 else 0)).map (staticEdge t.vals g r) := by
+  let ss := Corr.rowSeeds oracle seed g r
+  have hg : r = 14 → GuardStarts t.vals (posFin g.pos) ss := fun he => by
+    unfold ss Corr.rowSeeds; rw [if_pos he]; exact seeds sk t base _
+  have he : r = 14 → (g.ch.digitsAt (posU (posFin g.pos).val) r).getD 2 0 ≤ 17 := fun he => by
+    have H := S2769.digitAt_le (posU (posFin g.pos).val) g.ch hr 2
+    rw [he] at H ⊢; exact H
+  have hl := leaves (PlantU.sites sk t base) (posFin g.pos) ⟨r,hr⟩ ⟨_,owner_bound g hr⟩
+    tops ss ((g.ch.digitsAt (posU (posFin g.pos).val) r).getD 2 0) hg he ht
+  have hc := climb_edges (PlantU.sites sk t base) g r hr _ (bottom ⟨r,hr⟩).isLt (cutoff_le ⟨r,hr⟩)
+  rw [bottom_succ] at hc
+  rw [Corr.own, Corr.eval_owner]
+  dsimp only [Corr.lvs]
+  simp only [posU_nat] at hl hc
+  erw [hl]
+  exact hc
+
+theorem next_tops (g : GoodDigest) (r : Nat) (hr : r < 15) (h0 : 0 < r)
+    (tops : List (Node × Node)) (ht : r < 14 → tops = rows t.vals (posFin g.pos) (r+1)) :
+    Corr.nextTops oracle seed g r tops = rows t.vals (posFin g.pos) r := by
+  have e := owner_row sk t base g r hr tops ht
+  dsimp only at e
+  rw [eval_seqM_range,blocks_pos _ _ _ h0] at e
+  exact e
+
+def staticRows (v : CircuitVals) (g : GoodDigest) (n : Nat) :=
+  (List.range n).flatMap fun r =>
+    ((List.range (roundL r)).drop (if r = 0 then 3 else 0)).map (staticEdge v g r)
+
+theorem all_edges (g : GoodDigest) : ∀ n ≤ 15, ∀ tops : List (Node × Node),
+    (n < 15 → tops = rows t.vals (posFin g.pos) n) →
+    (evalWithAnswerFn oracle (ftsRoundsM seed g n tops)).2.2 = staticRows t.vals g n := by
+  intro n
+  induction n with
+  | zero => intro _ _ _; rfl
+  | succ r ih =>
+    intro hr tops ht
+    have hh := fun h : r < 14 => ht (by omega)
+    rw [Corr.rounds_succ _ _ _ hr]
+    dsimp only
+    rw [own_edges sk t base g r hr tops hh,staticRows,List.range_succ,List.flatMap_append,List.flatMap_singleton]
+    refine congrArg (· ++ _) ?_
+    by_cases hz : r = 0
+    · subst r; rfl
+    · exact ih (by omega) _ (fun _ => next_tops sk t base g r hr (Nat.pos_of_ne_zero hz) tops hh)
+
+def sentGuard (v : CircuitVals) (g : GoodDigest) :=
+  guardVal v (posFin g.pos) (g.owner 14) (g.ch.leaf 14) (17 - (g.ch.digitsAt g.pos.U 14).getD 2 0)
+
+theorem final_guard (g : GoodDigest) :
+    (evalWithAnswerFn oracle (ftsRoundsM seed g ROUNDS [])).2.1 = sentGuard t.vals g := by
+  have ho : g.owner 14 < 512 := owner_bound g (r := 14) (by decide)
+  have hx : g.ch.leaf 14 < 4 := choice_leaf_lt g.ch (r := 14) (by decide)
+  have he : (g.ch.digitsAt g.pos.U 14).getD 2 0 ≤ 17 := S2769.digitAt_le g.pos.U g.ch (r := 14) (by decide) 2
+  have e0 : (Corr.rowSeeds oracle seed g 14).getD (4*g.owner 14 + g.ch.leaf 14) 0 =
+      guardVal t.vals (posFin g.pos) (g.owner 14) (g.ch.leaf 14) 0 := by
+    unfold guardVal Corr.rowSeeds
+    rw [dif_pos ⟨ho,hx,Nat.zero_le _⟩, if_pos rfl]
+    exact seeds sk t base (posFin g.pos) ⟨_,ho⟩ ⟨_,hx⟩
+  rw [show ROUNDS = 14+1 from rfl, Corr.rounds_succ _ _ _ (r := 14) (by decide)]
+  dsimp only [if_pos rfl, Corr.own]
+  rw [Corr.eval_owner]
+  simp only [Corr.lvs,ftsLeavesM,if_true]
+  rw [eval_seqM_range,getD_map_range _ _ hx,e0,ftsChainSaveM,evalWithAnswerFn_bind,evalWithAnswerFn_bind,evalWithAnswerFn_pure]
+  have hf := eval_guardChain (PlantU.sites sk t base) (posFin g.pos) _ _ ho hx (17 - (g.ch.digitsAt g.pos.U 14).getD 2 0) 0 (by omega)
+  rw [Nat.zero_add] at hf
+  exact hf
+
+end ShrincsGolfCandidate.S2769.Red.SignU
+
+/-! Saving a different guard step preserves the complete list of reads,
+including the repeated suffix after a merge. -/
+namespace ShrincsGolfCandidate.S2769.Red.SignU.Save
+open ShrincsGolf OracleComp
+open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
+open ShrincsGolfCandidate.S2795.Red (asked asked_bind asked_pure asked_hQuery)
+open ShrincsGolfCandidate.S2795.Scheme (evalWithAnswerFn_hQuery)
+
+variable {h : Hash} {c d : Ctx}
+
+def Tape (h : Hash) (M : Change) (n n' : Next) : Prop :=
+  ∀ s, asked h (n' (M.state s)) = asked h (n s)
+
+theorem fill_tape {L R : Change} {nl nl' nr nr' : Next}
+    (hl : Step h L nl nl') (hr : Step h R nr nr') (al : Tape h L nl nl') (ar : Tape h R nr nr')
+    (b : Nat) : ∀ fuel H, asked h (fillM b nl' nr' fuel (queue L R H)) =
+      asked h (fillM b nl nr fuel H) := by
+  intro fuel
+  induction fuel with
+  | zero => intro H; simp [fillM]
+  | succ n ih =>
+    intro H
+    rw [fillM, fillM]
+    simp only [show (queue L R H).q = H.q.map (Prod.map L.tree R.tree) from rfl, List.isEmpty_map,
+      show (queue L R H).xs.length = H.xs.length from List.length_map _,
+      show (queue L R H).ys.length = H.ys.length from List.length_map _]
+    split
+    · simp
+    split
+    · rw [asked_bind, asked_bind, show (queue L R H).l = L.state H.l from rfl, hl,al]
+      rcases evalWithAnswerFn h (nl H.l) with ⟨_ | x, s⟩
+      · simp only [Prod.map_apply, Option.map, asked_pure]
+      · dsimp only [Prod.map_apply, Option.map]
+        rw [← ih]
+        simp only [queue, List.map_append, List.map_singleton, left]
+    · rw [asked_bind, asked_bind, show (queue L R H).r = R.state H.r from rfl, hr,ar]
+      rcases evalWithAnswerFn h (nr H.r) with ⟨_ | y, s⟩
+      · simp only [Prod.map_apply, Option.map, asked_pure]
+      · dsimp only [Prod.map_apply, Option.map]
+        rw [← ih]
+        simp only [queue, List.map_append, List.map_singleton, right]
+
+def TraceEq (h : Hash) (c d : Ctx) : Prop :=
+  ∀ k i a, asked h (c.finish k i a) = asked h (d.finish k i a)
+
+theorem Same.pull_tape (e : Same h c d) (a : TraceEq h c d) (t : Tr) (k i : Nat) :
+    Tape h (changeAt h c k i) (nextM d t k i) (nextM c t k i) := by
+  induction t generalizing k i with
+  | tip r =>
+    intro s
+    cases s with
+    | join => simp only [changeAt, state, nextM, asked_pure]
+    | tip seen =>
+      simp only [changeAt, state, nextM]
+      split
+      · simp only [asked_bind,asked_hQuery,asked_pure,evalWithAnswerFn_hQuery,e.ask,e.lv,a _ _ _]
+      · simp
+  | join b n tl tr il ir =>
+    intro s
+    cases s with
+    | tip => simp only [changeAt, state, nextM, asked_pure]
+    | join seen l r xs ys q =>
+      let H : Half := ⟨l,r,xs,ys,q⟩
+      have ef := fill (e.pull tl (k-1) (2*i)) (e.pull tr (k-1) (2*i+1)) b (tl.cap + tr.cap) H
+      have af := fill_tape (e.pull tl (k-1) (2*i)) (e.pull tr (k-1) (2*i+1))
+        (il _ _) (ir _ _) b (tl.cap + tr.cap) H
+      dsimp only [queue, changeAt, H] at ef af
+      simp only [changeAt, state, nextM]
+      split
+      · rw [asked_bind, asked_bind, ef, af]
+        generalize evalWithAnswerFn h (fillM _ _ _ _ _) = res
+        rcases res with ⟨u,l',r',xs',ys',_ | ⟨⟨x,y⟩,qs⟩⟩ <;> cases u <;>
+          simp only [Prod.map_apply, queue, id_eq, List.map_cons, List.map_nil, asked_bind,
+            asked_pure, asked_hQuery, evalWithAnswerFn_hQuery, val, e.ask, a _ _ _]
+      · simp
+
+theorem Same.offers_tape (e : Same h c d) (a : TraceEq h c d)
+    (A : Judge) (b : Nat) (tl tr : Tr) (k : Nat) :
+    ∀ n j H, asked h (tryM c A restU b tl tr k n j
+      (queue (changeAt h c (k-1) 0) (changeAt h c (k-1) 1) H)) =
+    asked h (tryM d A restU b tl tr k n j H) := by
+  intro n
+  induction n with
+  | zero => intro j H; simp [tryM]
+  | succ n ih =>
+    intro j H
+    rw [tryM, tryM, asked_bind, asked_bind,
+      fill (e.pull tl (k-1) 0) (e.pull tr (k-1) 1),
+      fill_tape (e.pull tl (k-1) 0) (e.pull tr (k-1) 1)
+        (e.pull_tape a _ _ _) (e.pull_tape a _ _ _)]
+    generalize evalWithAnswerFn h (fillM _ _ _ _ _) = res
+    rcases res with ⟨u,l,r,xs,ys,_ | ⟨⟨x,y⟩,qs⟩⟩
+    · simp only [Prod.map_apply, queue, List.map_nil, restU, asked_pure]
+    · simp only [Prod.map_apply, queue, List.map_cons, changeAt, asked_bind,
+        val, e.ask, asked_hQuery]
+      split
+      · rw [asked_pure,asked_pure]
+      split
+      · rw [asked_pure]
+      rw [← ih _ ⟨l,r,xs,ys,qs⟩]
+      rfl
+
+theorem Same.full_tape (e : Same h c d) (a : TraceEq h c d) (A : Judge) (t : Tr) (k : Nat) :
+    asked h (fullU c A t k) = asked h (fullU d A t k) := by
+  cases t with
+  | tip => simp [fullU, searchU]
+  | join b n tl tr =>
+    have he := e.offers_tape a A b tl tr k n SKIP_K ⟨St.init tl, St.init tr, [], [], []⟩
+    simp only [queue, changeAt, initial, List.map_nil] at he
+    exact he
+
+theorem chain_tape (h : Hash) (p o d i : Nat) : ∀ a s b x,
+    asked h (ftsChainM p 0 o d i s (a+b) x) =
+    asked h (ftsChainM p 0 o d i s a x) ++
+      asked h (ftsChainM p 0 o d i (s+a) b (evalWithAnswerFn h (ftsChainM p 0 o d i s a x))) := by
+  intro a
+  induction a with
+  | zero => simp [ftsChainM]
+  | succ a ih =>
+    intro s b x
+    rw [Nat.succ_add, ftsChainM, ftsChainM, asked_bind, asked_bind, evalWithAnswerFn_bind, ih,
+      List.append_assoc, show s+1+a = s+(a+1) by omega]
+
+theorem save_tape (h : Hash) (p o d i e : Nat) (he : e ≤ cap 0 d) (x : Node) :
+    asked h (ftsChainSaveM 16 p 0 o d i e x) = asked h (ftsChainM p 0 o d i 0 (cap 0 d) x) := by
+  have hh := chain_tape h p o d i (cap 0 d - e) 0 e x
+  rw [Nat.sub_add_cancel he, Nat.zero_add] at hh
+  rw [ftsChainSaveM, show CodeW.capAt 16 o 0 d = cap 0 d from rfl, asked_bind, asked_bind, asked_pure, List.append_nil, hh]
+
+theorem fts_tape (h : Hash) (g : GoodDigest) (tops : List (Node × Node)) (k tree lf : Nat) :
+    TraceEq h (upCtx (ftsCtx g.pos.nat tops (g.ch.digits 0)) k 0 tree lf)
+      (upCtx (ftsCtx g.pos.nat tops []) k 0 tree lf) := by
+  intro j i a
+  match j with
+  | 0 =>
+    exact (save_tape h g.pos.nat (i/8) 2 (i%8) _ (S2769.digit_le g.ch (r := 0) (by decide) 2) (chainNodeOf a)).trans
+      (save_tape _ _ _ _ _ 0 (Nat.zero_le _) _).symm
+  | 1 =>
+    exact (save_tape h g.pos.nat (i/4) 1 (i%4) _ (S2769.digit_le g.ch (r := 0) (by decide) 1) (chainNodeOf a)).trans
+      (save_tape _ _ _ _ _ 0 (Nat.zero_le _) _).symm
+  | 2 =>
+    exact (save_tape h g.pos.nat (i/2) 0 (i%2) _ (S2769.digit_le g.ch (r := 0) (by decide) 0) (chainNodeOf a)).trans
+      (save_tape _ _ _ _ _ 0 (Nat.zero_le _) _).symm
+  | _ + 3 => rfl
+
+end ShrincsGolfCandidate.S2769.Red.SignU.Save
 
 /-! The guard openings on the hash used by the signer agree with the
 private memo at every selected coordinate. -/
@@ -23,11 +305,11 @@ theorem read_congr {α : Type} {h h' : Hash} (p : OracleComp HashSpec α)
     exact ih _ (fun x hx => e x (List.mem_cons_of_mem _ hx))
 
 def fctx (g : GoodDigest) (tops : List (Node × Node)) (ds : List Nat) :=
-  upCtx (ftsCtx g.pos.nat tops ds) (g.pos.uLog+2) 0 (htTree 0 g.pos.nat) (g.pos.leafAt 0)
+  upCtx (ftsCtx g.pos.nat tops ds) (g.pos.uLog+3) 0 (htTree 0 g.pos.nat) (g.pos.leafAt 0)
 
 /-- Only the message call changes under the carry permutation. -/
 theorem mid_eq {h h' : Hash} (g : GoodDigest) (tops : List (Node × Node)) (ds : List Nat)
-    (e : ∀ q, FQ g.pos.nat q → h q = h' q) {k : Nat} (hk : k < g.pos.uLog+2)
+    (e : ∀ q, FQ g.pos.nat q → h q = h' q) {k : Nat} (hk : k < g.pos.uLog+3)
     (i n : Nat) (p : Node × Node) :
     Save.mid h (fctx g tops ds) k i n p = Save.mid h' (fctx g tops ds) k i n p := by
   have hp := (HTPos.nat_lt g.pos).trans (show 2^37 < 2^40 by decide)
@@ -40,7 +322,7 @@ theorem mid_eq {h h' : Hash} (g : GoodDigest) (tops : List (Node × Node)) (ds :
 
 theorem update_eq {h h' : Hash} (g : GoodDigest) (tops : List (Node × Node)) (ds : List Nat)
     (e : ∀ q, FQ g.pos.nat q → h q = h' q) (x : VT) :
-    ∀ k i, k < g.pos.uLog+2 →
+    ∀ k i, k < g.pos.uLog+3 →
       Save.update h (fctx g tops ds) k i x = Save.update h' (fctx g tops ds) k i x := by
   induction x with
   | low => intro k i hk; rw [Save.update,Save.update,mid_eq g tops ds e hk]
@@ -50,7 +332,7 @@ theorem update_eq {h h' : Hash} (g : GoodDigest) (tops : List (Node × Node)) (d
 
 noncomputable def onPair (w : Plant) (g : GoodDigest) :=
   let p := posFin g.pos
-  Save.pair (w.searchHash (.fts p)) (fctx g (ownerTops w.vals p) (g.ch.digits 0)) (g.pos.uLog+2)
+  Save.pair (w.searchHash (.fts p)) (fctx g (ownerTops w.vals p) (g.ch.digits 0)) (g.pos.uLog+3)
 
 variable {w : Plant} {pa : PrfTab} (hpa : pa ∈ support (prfGiven w))
   (pm : MsgTab) (raw : CtrTab) (base : Hash)
@@ -99,7 +381,7 @@ theorem offered_memo (g : GoodDigest) {up : VT × VT}
   let h := unshift oracle (parentCarry w.vals w.sr f) f
   let tops := ownerTops w.vals p
   let A := accU (skipOK 0) 0 0
-  let k := g.pos.uLog+2
+  let k := g.pos.uLog+3
   let c := fctx g tops (g.ch.digits 0)
   let d := fctx g tops []
   let run := fun z => fullU z A (ftsShape g.pos.uLog) k
@@ -174,7 +456,7 @@ theorem fits_unsent {v : CircuitVals} {f : WotsLeaf} {a : Nat → BitVec 256} {p
   exact fitsPair_good (Signer.fullU_good _ _ _ _ _ _ e).1
 
 theorem selected_complete {p : VT × VT} (g : GoodDigest)
-    (hp : P (.fts (posFin g.pos)) = some p) : Complete (g.pos.uLog+2) p := by
+    (hp : P (.fts (posFin g.pos)) = some p) : Complete (g.pos.uLog+3) p := by
   let f := wotsLeafAt 0 g.pos
   have he : pairU (skipOK f.l.val) w.vals (stream (w.sr f.sub)) f = some p := by
     rw [← pairA_some (sub_up f),show f.sub = _ from sub_zero g.pos]; exact hp
@@ -183,106 +465,123 @@ theorem selected_complete {p : VT × VT} (g : GoodDigest)
   exact fts_complete (by unfold HTPos.uLog; omega) fit
 
 theorem complete_open {p : VT × VT} (g : GoodDigest) (hp : P (.fts (posFin g.pos)) = some p) :
-    Complete (g.pos.uLog+2) (onPair w g p) :=
+    Complete (g.pos.uLog+3) (onPair w g p) :=
   ⟨Save.full_update _ _ _ _ _ (selected_complete g hp).1,
    Save.full_update _ _ _ _ _ (selected_complete g hp).2⟩
 
 theorem sel_at {p : VT × VT} (g : GoodDigest) (hp : P (.fts (posFin g.pos)) = some p) (k i : Nat) :
-    w.selected (.fts (posFin g.pos)) k i = subAt (g.pos.uLog+2) p k i := by
+    w.selected (.fts (posFin g.pos)) k i = subAt (g.pos.uLog+3) p k i := by
   unfold selected at hp
   rw [Plant.selected,chosenA,hp,STree.height,show (posFin g.pos).val = g.pos.nat from rfl,posULog_nat]; rfl
 
 theorem upper_at {p : VT × VT} (g : GoodDigest) (hp : P (.fts (posFin g.pos)) = some p)
     (k i : Nat) (hk : k < g.pos.uLog) (hi : i < 2^(g.pos.uLog-k)) :
-    valAt (g.pos.uLog+2) (onPair w g p) (k+2) i =
-      ((w.selected (.fts (posFin g.pos)) (k+2) i).map VT.val).getD 0 := by
+    valAt (g.pos.uLog+3) (onPair w g p) (k+3) i =
+      ((w.selected (.fts (posFin g.pos)) (k+3) i).map VT.val).getD 0 := by
   rw [sel_at g hp, valAt, onPair]
   rw [Save.sub_update _ _ _ (g.pos.uLog-1-k) _ _ (by omega) (by rwa [Nat.add_sub_add_right])]
-  cases subAt (g.pos.uLog+2) p (k+2) i <;> simp only [Option.map_none,Option.map_some,Save.val]
+  cases subAt (g.pos.uLog+3) p (k+3) i <;> simp only [Option.map_none,Option.map_some,Save.val]
 
 theorem tops_at {p : VT × VT} (g : GoodDigest) (hp : P (.fts (posFin g.pos)) = some p) :
     let t := STree.fts (posFin g.pos)
-    let nd := fun i => ((w.selected t (g.pos.uLog-1+2) i).map VT.val).getD 0
+    let nd := fun i => ((w.selected t (g.pos.uLog-1+3) i).map VT.val).getD 0
     nodesOf (onPair w g p) = (nd 0,nd 1) := by
   have hu : 0 < g.pos.uLog := by unfold HTPos.uLog; omega
-  have ht : g.pos.uLog-1+2+1 = g.pos.uLog+2 := by omega
+  have ht : g.pos.uLog-1+3+1 = g.pos.uLog+3 := by omega
   dsimp only
   rw [sel_at g hp,sel_at g hp,sub_top _ ht,sub_top _ ht]
   cases p
   simp only [nodesOf,onPair,Save.pair,Prod.map_apply,Save.val]
   rfl
 
-theorem low_inputs (v : CircuitVals) (pos : PosN) {i : Nat} (hi : i < 4 * posU pos.val)
+theorem low_inputs (v : CircuitVals) (pos : PosN) {i : Nat} (hi : i < 8 * posU pos.val)
     (x mid : Node) (n : Nat) :
     madeOf v (.fts pos) 0 i (.low x n mid) = some (n, (ownerTops v pos).getD i 0) := by
   rw [madeOf, STree.inputs, dif_pos ⟨rfl,hi⟩,ownerTops,List.getD_eq_getElem _ _ (by simpa using hi),
     List.getElem_map,List.getElem_finRange]; rfl
 
 theorem nonce_at {p : VT × VT} (g : GoodDigest) (hp : P (.fts (posFin g.pos)) = some p)
-    (i : Nat) (hi : i < 4 * posU (posFin g.pos).val) :
-    nonAt (g.pos.uLog+2) (onPair w g p) 0 i =
+    (i : Nat) (hi : i < 8 * posU (posFin g.pos).val) :
+    nonAt (g.pos.uLog+3) (onPair w g p) 0 i =
       ((w.input (.fts (posFin g.pos)) 0 i).map Prod.fst).getD 0 := by
   obtain ⟨x,n,m,e⟩ := (selected_complete g hp).low (by omega) i
-  have h : i < 2^(g.pos.uLog+2-0) := by
+  have h : i < 2^(g.pos.uLog+3-0) := by
     rw [posU_nat] at hi
     rw [Nat.sub_zero,pow_add,Nat.mul_comm]; exact hi
   rw [Plant.input,sel_at g hp, e, Option.bind_some,low_inputs _ _ hi,nonAt,onPair]
-  rw [Save.sub_update _ _ _ (g.pos.uLog+1) _ _ (by omega) h,e]; rfl
+  rw [Save.sub_update _ _ _ (g.pos.uLog+2) _ _ (by omega) h,e]; rfl
 
-theorem saved_quarter (h : Hash) (g : GoodDigest) (tops : List (Node × Node)) (o i n : Nat)
-    (hi : i < 4) :
-    Save.mid h (fctx g tops (g.ch.digits 0)) 0 (4*o+i) n
-      ((fctx g tops (g.ch.digits 0)).lv 0 (4*o+i)) =
-    evalWithAnswerFn h (ftsChainM (posFin g.pos).val 0 o 1 i 0 (cap 0 1 - (g.ch.digits 0).getD 1 0)
-      (chainNodeOf (h ((STree.fts (posFin g.pos)).ask 0 (4*o+i) n
-        (tops.getD (4*o+i) 0).1 (tops.getD (4*o+i) 0).2)))) := by
-  generalize he : tops.getD (4*o+i) 0 = z
-  have E : (fctx g tops (g.ch.digits 0)).lv 0 (4*o+i) = z := he
+theorem saved_eighth (h : Hash) (g : GoodDigest) (tops : List (Node × Node)) (o i n : Nat)
+    (hi : i < 8) :
+    Save.mid h (fctx g tops (g.ch.digits 0)) 0 (8*o+i) n
+      ((fctx g tops (g.ch.digits 0)).lv 0 (8*o+i)) =
+    evalWithAnswerFn h (ftsChainM (posFin g.pos).val 0 o 2 i 0 (cap 0 2 - (g.ch.digits 0).getD 2 0)
+      (chainNodeOf (h ((STree.fts (posFin g.pos)).ask 0 (8*o+i) n
+        (tops.getD (8*o+i) 0).1 (tops.getD (8*o+i) 0).2)))) := by
+  generalize he : tops.getD (8*o+i) 0 = z
+  have E : (fctx g tops (g.ch.digits 0)).lv 0 (8*o+i) = z := he
   rw [E]
-  change (evalWithAnswerFn h (ftsChainSaveM g.pos.nat 0 ((4*o+i)/4) 1 ((4*o+i)%4)
-    ((g.ch.digits 0).getD 1 0) _)).2 = _
+  change (evalWithAnswerFn h (ftsChainSaveM 16 g.pos.nat 0 ((8*o+i)/8) 2 ((8*o+i)%8)
+    ((g.ch.digits 0).getD 2 0) _)).2 = _
   rw [ftsChainSaveM,evalWithAnswerFn_bind,evalWithAnswerFn_bind,evalWithAnswerFn_pure]
   dsimp only
-  rw [show (4*o+i)/4 = o by omega, show (4*o+i)%4 = i by omega]
+  rw [show (8*o+i)/8 = o by omega, show (8*o+i)%8 = i by omega]
   rfl
 
 
 theorem guard_read {w : Plant} {p : PosN} {o d i n k j : Nat} {ab : Node × Node} (st : Nat)
-    (ek : 1-d = k) (ej : 2^(d+1)*o+i = j) (h : w.input (.fts p) k j = some (n,ab)) :
+    (ek : 2-d = k) (ej : 2^(d+1)*o+i = j) (h : w.input (.fts p) k j = some (n,ab)) :
     (w.guardAt p o d i st).getD 0 = evalWithAnswerFn (w.searchHash (.fts p))
       (ftsChainM p.val 0 o d i 0 st (chainNodeOf (w.searchHash (.fts p)
         ((STree.fts p).ask k j n ab.1 ab.2)))) := by
   rw [Plant.guardAt,Plant.start,ek,ej,h]
   rfl
 
-theorem idx_lt {o U i : Nat} (ho : o < U) (hi : i < 4) : 4*o+i < 4*U := by omega
+theorem idx_lt {o U i : Nat} (ho : o < U) (hi : i < 8) : 8*o+i < 8*U := by omega
+
+theorem eighth_at {p : VT × VT} (g : GoodDigest) (hp : P (.fts (posFin g.pos)) = some p)
+    (o i : Nat) (ho : o < posU (posFin g.pos).val) (hi : i < 8) :
+    midAt (g.pos.uLog+3) (onPair w g p) 0 (8*o+i) =
+    (w.guardAt (posFin g.pos) o 2 i (cap 0 2 - (g.ch.digits 0).getD 2 0)).getD 0 := by
+  obtain ⟨x,n,m,e⟩ := (selected_complete g hp).low (by omega) (8*o+i)
+  have hl := idx_lt ho hi
+  have h : 8*o+i < 2^(g.pos.uLog+3-0) := by
+    rw [posU_nat] at hl
+    rw [Nat.sub_zero,pow_add,Nat.mul_comm (2^g.pos.uLog)]; exact hl
+  have hlw : w.input (.fts (posFin g.pos)) 0 (8*o+i) =
+      some (n,(ownerTops w.vals (posFin g.pos)).getD (8*o+i) 0) := by
+    rw [Plant.input,sel_at g hp,e,Option.bind_some,low_inputs _ _ hl]
+  rw [guard_read (o := o) (i := i) (d := 2) _ rfl rfl hlw,midAt,onPair,Save.sub_update _ _ _ (g.pos.uLog+2) _ _ (by omega) h,e]
+  simp only [Option.map_some,Option.getD_some,Save.update,VT.mid]
+  exact saved_eighth (w.searchHash (.fts (posFin g.pos))) g (ownerTops w.vals (posFin g.pos)) o i n hi
 
 theorem quarter_at {p : VT × VT} (g : GoodDigest) (hp : P (.fts (posFin g.pos)) = some p)
     (o i : Nat) (ho : o < posU (posFin g.pos).val) (hi : i < 4) :
-    midAt (g.pos.uLog+2) (onPair w g p) 0 (4*o+i) =
+    midAt (g.pos.uLog+3) (onPair w g p) 1 (4*o+i) =
     (w.guardAt (posFin g.pos) o 1 i (cap 0 1 - (g.ch.digits 0).getD 1 0)).getD 0 := by
-  obtain ⟨x,n,m,e⟩ := (selected_complete g hp).low (by omega) (4*o+i)
-  have hl := idx_lt ho hi
-  have h : 4*o+i < 2^(g.pos.uLog+2-0) := by
-    rw [posU_nat] at hl
-    rw [Nat.sub_zero,pow_add,Nat.mul_comm (2^g.pos.uLog)]; exact hl
-  have hlw : w.input (.fts (posFin g.pos)) 0 (4*o+i) =
-      some (n,(ownerTops w.vals (posFin g.pos)).getD (4*o+i) 0) := by
-    rw [Plant.input,sel_at g hp,e,Option.bind_some,low_inputs _ _ hl]
-  rw [guard_read (o := o) (i := i) (d := 1) _ rfl rfl hlw,midAt,onPair,Save.sub_update _ _ _ (g.pos.uLog+1) _ _ (by omega) h,e]
-  simp only [Option.map_some,Option.getD_some,Save.update,VT.mid]
-  exact saved_quarter (w.searchHash (.fts (posFin g.pos))) g (ownerTops w.vals (posFin g.pos)) o i n hi
+  obtain ⟨x,l,r,m,e⟩ := (selected_complete g hp).up (k := 1) (by omega) (by omega) (4*o+i)
+  have h : 4*o+i < 2^(g.pos.uLog+3-1) := by
+    rw [posU_nat,HTPos.U] at ho
+    rw [show g.pos.uLog+3-1 = g.pos.uLog+2 by omega,pow_add]; omega
+  rw [Plant.guardAt,Plant.start,Plant.input,show 2^(1+1)*o+i = 4*o+i from rfl,
+    show 2-1 = 1 from rfl,sel_at g hp,e,Option.bind_some,madeOf,
+    midAt,onPair,Save.sub_update _ _ _ (g.pos.uLog+1) _ _ (by omega) h,e]
+  simp only [Option.map_some,Option.getD_some,Save.update,VT.mid,Save.mid,fctx,upCtx,
+    ftsCtx,STree.ask,
+    show (4*o+i)/4 = o by omega, show (4*o+i)%4 = i by omega,
+    ftsChainSaveM,evalWithAnswerFn_bind,evalWithAnswerFn_pure]
+  rfl
 
 theorem half_at {p : VT × VT} (g : GoodDigest) (hp : P (.fts (posFin g.pos)) = some p)
     (o i : Nat) (ho : o < posU (posFin g.pos).val) (hi : i < 2) :
-    midAt (g.pos.uLog+2) (onPair w g p) 1 (2*o+i) =
+    midAt (g.pos.uLog+3) (onPair w g p) 2 (2*o+i) =
     (w.guardAt (posFin g.pos) o 0 i (cap 0 0 - (g.ch.digits 0).getD 0 0)).getD 0 := by
-  obtain ⟨x,l,r,m,e⟩ := (selected_complete g hp).up (k := 1) (by omega) (by omega) (2*o+i)
-  have h : 2*o+i < 2^(g.pos.uLog+2-1) := by
+  obtain ⟨x,l,r,m,e⟩ := (selected_complete g hp).up (k := 2) (by omega) (by omega) (2*o+i)
+  have h : 2*o+i < 2^(g.pos.uLog+3-2) := by
     rw [posU_nat,HTPos.U] at ho
-    rw [show g.pos.uLog+2-1 = g.pos.uLog+1 by omega,pow_succ]; omega
+    rw [show g.pos.uLog+3-2 = g.pos.uLog+1 by omega,pow_succ]; omega
   rw [Plant.guardAt,Plant.start,Plant.input,show 2^(0+1)*o+i = 2*o+i from rfl,
-    show 1-0 = 1 from rfl,sel_at g hp,e,Option.bind_some,madeOf,
+    show 2-0 = 2 from rfl,sel_at g hp,e,Option.bind_some,madeOf,
     midAt,onPair,Save.sub_update _ _ _ g.pos.uLog _ _ (by omega) h,e]
   simp only [Option.map_some,Option.getD_some,Save.update,VT.mid,Save.mid,fctx,upCtx,
     ftsCtx,STree.ask,
@@ -290,20 +589,21 @@ theorem half_at {p : VT × VT} (g : GoodDigest) (hp : P (.fts (posFin g.pos)) = 
     ftsChainSaveM,evalWithAnswerFn_bind,evalWithAnswerFn_pure]
   rfl
 
-theorem guard_edge (w : Plant) (g : GoodDigest) (d k : Nat) (hd : d < 2)
+theorem guard_edge (w : Plant) (g : GoodDigest) (d k : Nat) (hd : d < 3)
     (hk : 2^(roundL 0 - 1 - d) = k) :
     edgeOut w g 0 d = (w.guardAt (posFin g.pos) (g.owner 0) d (g.ch.leaf 0 / k ^^^ 1)
       (cap 0 d - (g.ch.digits 0).getD d 0)).getD 0 := by
   rw [edgeOut,if_pos ⟨rfl,hd⟩,hk]
 
-theorem saved_path {u : Nat} {p : VT × VT} (hc : Complete (u+2) p) (hu : 0 < u)
+theorem saved_path {u : Nat} {p : VT × VT} (hc : Complete (u+3) p) (hu : 0 < u)
     (o x : Nat) (hf : x < 16) :
-    let s := saved p (route (u+2) (4*o+x/4))
-    [s.getD 1 0,s.getD 0 0] = [midAt (u+2) p 1 (2*o+(x/8 ^^^ 1)),midAt (u+2) p 0 (4*o+(x/4 ^^^ 1))] := by
-  have h1 : (4*o+x/4 ^^^ 1) = 4*o+(x/4 ^^^ 1) := by rw [xor_one,xor_one]; split_ifs <;> omega
-  have h2 : ((4*o+x/4)/2 ^^^ 1) = 2*o+(x/8 ^^^ 1) := by rw [xor_one,xor_one]; split_ifs <;> omega
-  have s := hc.save_step (k := 0) (by omega) (4*o+x/4)
-  rw [hc.save_step (k := 1) (by omega),h1,h2,Nat.sub_zero] at s
+    let s := saved p (route (u+3) (8*o+x/2))
+    [s.getD 2 0,s.getD 1 0,s.getD 0 0] = [midAt (u+3) p 2 (2*o+(x/8 ^^^ 1)),midAt (u+3) p 1 (4*o+(x/4 ^^^ 1)),midAt (u+3) p 0 (8*o+(x/2 ^^^ 1))] := by
+  have h1 : (8*o+x/2 ^^^ 1) = 8*o+(x/2 ^^^ 1) := by rw [xor_one,xor_one]; split_ifs <;> omega
+  have h2 : ((8*o+x/2)/2 ^^^ 1) = 4*o+(x/4 ^^^ 1) := by rw [xor_one,xor_one]; split_ifs <;> omega
+  have h3 : (((8*o+x/2)/2)/2 ^^^ 1) = 2*o+(x/8 ^^^ 1) := by rw [xor_one,xor_one]; split_ifs <;> omega
+  have s := hc.save_step (k := 0) (by omega) (8*o+x/2)
+  rw [hc.save_step (k := 1) (by omega),hc.save_step (k := 2) (by omega),h1,h2,h3,Nat.sub_zero] at s
   dsimp only
   rw [s]
   rfl
@@ -316,52 +616,54 @@ theorem choice_zero (g : GoodDigest) : g.ch.leaf 0 < 16 :=
   choice_leaf_lt g.ch (r := 0) (by decide)
 
 theorem saved_at {p : VT × VT} (g : GoodDigest) (hp : P (.fts (posFin g.pos)) = some p) :
-    let s := saved (onPair w g p) (route (g.pos.uLog+2) (4*g.owner 0 + g.ch.leaf 0 / 4))
-    [s.getD 1 0,s.getD 0 0] = [edgeOut w g 0 0,edgeOut w g 0 1] := by
+    let s := saved (onPair w g p) (route (g.pos.uLog+3) (8*g.owner 0 + g.ch.leaf 0 / 2))
+    [s.getD 2 0,s.getD 1 0,s.getD 0 0] = [edgeOut w g 0 0,edgeOut w g 0 1,edgeOut w g 0 2] := by
+  have hk : g.ch.leaf 0 / 2 ^^^ 1 < 8 := S2795.Red.xor_one_lt (n := 4) (Nat.div_lt_of_lt_mul (choice_zero g))
   have hi : g.ch.leaf 0 / 4 ^^^ 1 < 4 := S2795.Red.xor_one_lt (n := 2) (Nat.div_lt_of_lt_mul (choice_zero g))
   have hj : g.ch.leaf 0 / 8 ^^^ 1 < 2 := S2795.Red.xor_one_lt (n := 1) (Nat.div_lt_of_lt_mul (choice_zero g))
   dsimp only
   rw [saved_path (complete_open g hp) (by unfold HTPos.uLog; omega) _ _ (choice_zero g),
-    quarter_at g hp _ _ (owner_zero g) hi,half_at g hp _ _ (owner_zero g) hj,
-    guard_edge w g 0 8 (by decide) (by decide),guard_edge w g 1 4 (by decide) (by decide)]
+    eighth_at g hp _ _ (owner_zero g) hk,quarter_at g hp _ _ (owner_zero g) hi,half_at g hp _ _ (owner_zero g) hj,
+    guard_edge w g 0 8 (by decide) (by decide),guard_edge w g 1 4 (by decide) (by decide),
+    guard_edge w g 2 2 (by decide) (by decide)]
 
 theorem edge_list (w : Plant) (g : GoodDigest) :
-    [edgeOut w g 0 0,edgeOut w g 0 1] ++ staticRows w.vals g 15 =
+    [edgeOut w g 0 0,edgeOut w g 0 1,edgeOut w g 0 2] ++ staticRows w.vals g 15 =
       (List.range 15).flatMap fun r => (List.range (roundL r)).map (edgeOut w g r) := by
   unfold staticRows
   rw [List.range_succ_eq_map, List.flatMap_cons, List.flatMap_cons, ← List.append_assoc]
   refine congrArg₂ List.append ?_ ?_
-  · have split4 (f a : Nat → Node) (h2 : a 2 = f 2) (h3 : a 3 = f 3) :
-        [f 0,f 1] ++ ((List.range (roundL 0)).drop (if (0:Nat) = 0 then 2 else 0)).map a =
+  · have split4 (f a : Nat → Node) (h3 : a 3 = f 3) :
+        [f 0,f 1,f 2] ++ ((List.range (roundL 0)).drop (if (0:Nat) = 0 then 3 else 0)).map a =
           (List.range (roundL 0)).map f := by
-      change [f 0,f 1,a 2,a 3] = [f 0,f 1,f 2,f 3]
-      rw [h2,h3]
-    apply split4 <;> symm <;> rw [edgeOut,if_neg (by decide)]
+      change [f 0,f 1,f 2,a 3] = [f 0,f 1,f 2,f 3]
+      rw [h3]
+    apply split4; symm; rw [edgeOut,if_neg (by decide)]
   · rw [List.flatMap_map,List.flatMap_map,List.flatMap_def,List.flatMap_def]
     refine congrArg List.flatten (List.map_congr_left fun r _ => ?_)
     simp only [Nat.succ_ne_zero,if_false,List.drop_zero]
     exact List.map_congr_left fun d _ => (if_neg (fun e => Nat.succ_ne_zero _ e.1) : edgeOut w g r.succ d = _).symm
 
 theorem open_eq (g : GoodDigest) (p : VT × VT) (guard : Node) (es : List Node) :
-    let bs := route g.pos.uLog (g.owner 0) ++ route 2 (g.ch.leaf 0 / 4)
+    let bs := route g.pos.uLog (g.owner 0) ++ route 3 (g.ch.leaf 0 / 2)
     let s := saved p bs
-    openFts g p guard es = ⟨nodesOf p,guard,[s.getD 1 0,s.getD 0 0] ++ es,
-      (openPair p bs).1.drop 2,(openPair p bs).2⟩ := by
+    openFts g p guard es = ⟨nodesOf p,guard,[s.getD 2 0,s.getD 1 0,s.getD 0 0] ++ es,
+      (openPair p bs).1.drop 3,(openPair p bs).2⟩ := by
   dsimp only [openFts]
-  generalize route g.pos.uLog (g.owner 0) ++ route 2 (g.ch.leaf 0 / 4) = bs
+  generalize route g.pos.uLog (g.owner 0) ++ route 3 (g.ch.leaf 0 / 2) = bs
   cases bs <;> rfl
 
 theorem fts_open {p : VT × VT} (g : GoodDigest) (hp : P (.fts (posFin g.pos)) = some p) :
     openFts g (onPair w g p) (sentGuard w.vals g) (staticRows w.vals g 15) = ftsOut w g := by
   let o := g.owner 0
-  let q := g.ch.leaf 0 / 4
-  let H := g.pos.uLog + 2
+  let q := g.ch.leaf 0 / 2
+  let H := g.pos.uLog + 3
   have ho : o < posU (posFin g.pos).val := owner_zero g
-  have hq : q < 4 := Nat.div_lt_of_lt_mul (choice_zero g)
+  have hq : q < 8 := Nat.div_lt_of_lt_mul (choice_zero g)
   have hc := complete_open g hp
   have path := hc.upper o q hq
-  have hv : ∀ j ∈ List.range g.pos.uLog, valAt H (onPair w g p) (j+2) (o/2^j ^^^ 1) =
-      ((w.selected (.fts (posFin g.pos)) (j+2) (o/2^j ^^^ 1)).map VT.val).getD 0 := by
+  have hv : ∀ j ∈ List.range g.pos.uLog, valAt H (onPair w g p) (j+3) (o/2^j ^^^ 1) =
+      ((w.selected (.fts (posFin g.pos)) (j+3) (o/2^j ^^^ 1)).map VT.val).getD 0 := by
     intro j hj
     have hj := List.mem_range.1 hj
     apply upper_at g hp j _ hj
@@ -373,12 +675,13 @@ theorem fts_open {p : VT × VT} (g : GoodDigest) (hp : P (.fts (posFin g.pos)) =
     exact S2795.Red.xor_one_lt hb
   have hs := saved_at g hp
   dsimp only at hs
-  have ep : (openPair (onPair w g p) (route H (4*o+q))).2 =
-      ((w.input (.fts (posFin g.pos)) 0 (4*o+q)).map Prod.fst).getD 0 :=
+  have ep : (openPair (onPair w g p) (route H (8*o+q))).2 =
+      ((w.input (.fts (posFin g.pos)) 0 (8*o+q)).map Prod.fst).getD 0 :=
     (congrArg Prod.snd (hc.path o q hq)).trans (nonce_at g hp _ (idx_lt ho hq))
   have ha := path.trans (List.map_congr_left hv)
-  rw [open_eq,quarter_route _ _ _ hq]
+  rw [open_eq,eighth_route _ _ _ hq]
   rw [hs,edge_list,tops_at g hp,ha,ep]
   rw [ftsOut,sentGuard]
+  rfl
 
 end ShrincsGolfCandidate.S2769.Red.SignU

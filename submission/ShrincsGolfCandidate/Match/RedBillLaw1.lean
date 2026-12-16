@@ -1,6 +1,7 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import ShrincsGolfCandidate.Match.RedPlantSite2
 import ShrincsGolfCandidate.Match.RedPlantOver1
-import ShrincsGolfCandidate.Match.CovClose
+import ShrincsGolfCandidate.Match.Bind2Ht
 import ShrincsGolfCandidate.S2795.RedBillGen
 
 /-! # `BillLaw.lean`, part 1 (`RedBillLaw1.lean`) -/
@@ -11,9 +12,7 @@ open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 
-open ShrincsGolfCandidate.S2769.Security (cE HalfBad RootBad)
-
-open ShrincsGolfCandidate.S2795 (Choice.digit)
+open ShrincsGolfCandidate.S2769.Bind2 (signedAt)
 
 open ShrincsGolfCandidate.S2795.Red (EdgeSent prfMsgFrame)
 
@@ -27,13 +26,13 @@ abbrev Words : Type := WotsLeaf → Option (List Nat)
 /-- Values that the signatures send, outside the searches. -/
 inductive Sent (sd : List GoodDigest) (sw : Words) : Label → Prop
   | edge (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (d : Fin (roundL r.val)) (i : Fin (2 ^ (d.val + 1))) (st : Nat)
-      (hst : st ≤ cap r.val d.val) (h : EdgeSent (posU pos.val) (hist sd pos.val) r.val ow.val d.val i.val st) :
+      (hst : st ≤ CodeW.capAt (posU pos.val) ow.val r.val d.val) (h : EdgeSent (posU pos.val) (hist sd pos.val) r.val ow.val d.val i.val st) :
       Sent sd sw (edgeLabel pos r ow d i st hst)
-  | guard (pos : PosN) (ow : Fin 512) (x : Fin 4) (st : Nat) (hst : st ≤ 19)
-      (h : ∃ c ∈ hist sd pos.val, owner (posU pos.val) c 14 = ow.val ∧ c.leaf 14 = x.val ∧ 19 - c.digit 14 2 = st) :
+  | guard (pos : PosN) (ow : Fin 512) (x : Fin 4) (st : Nat) (hst : st ≤ 17)
+      (h : ∃ c ∈ hist sd pos.val, owner (posU pos.val) c 14 = ow.val ∧ c.leaf 14 = x.val ∧ 17 - c.digit 14 2 = st) :
       Sent sd sw (guardLabel pos ow x st hst)
-  | chain (w : WotsLeaf) (ci : Fin (htL w.l.val)) (st : Nat) (hst : st ≤ htW w.l.val - 1)
-      (h : ∃ ds, sw w = some ds ∧ htW w.l.val - 1 - ds.getD ci.val 0 = st) : Sent sd sw (chainLabel w.l w.tree w.leaf ci st hst)
+  | chain (w : WotsLeaf) (ci : Fin (htL w.l.val)) (st : Nat) (hst : st ≤ htWidth w.l.val ci.val - 1)
+      (h : ∃ ds, sw w = some ds ∧ htWidth w.l.val ci.val - 1 - ds.getD ci.val 0 = st) : Sent sd sw (chainLabel w.l w.tree w.leaf ci st hst)
   /-- Allow all nonce outputs of a signed sibling. The three inputs stay protected. -/
   | sib (w : WotsLeaf) (n : Fin (mNonce w.l.val)) (h : (sw w).isSome) : Sent sd sw (.inr (auth0Site w n))
 
@@ -52,8 +51,18 @@ def InOpen (sd : List GoodDigest) (sw : Words) (s : Site) : Prop := ∀ u ∈ pa
 /-- The values below node `(k, i)` are disclosed; true at nodes that are not nonce nodes. -/
 def LowOpen (sd : List GoodDigest) (sw : Words) (t : STree) (k i : Nat) : Prop := ∀ u, t.inputs k i = some u → Disclosed sd sw u.1 ∧ Disclosed sd sw u.2
 
-/-- Signed words are words and obey the skip rule; they are the words on the routes of the signed digests. -/
-def SkipOk (sw : Words) : Prop := ∀ w ds, sw w = some ds → WotsOK w.l.val ds ∧ startsOf w.l.val ds ≤ START_MAX
+open Classical in
+/-- Each position contributes once, irrespective of how often the leaf was signed. -/
+noncomputable def signedStarts (sw : Words) (g : Grp) :
+    Finset (Fin (htN g.1.val) × Fin (htL g.1.val)) :=
+  Finset.univ.filter fun p => ∃ ds, sw ⟨g.1,g.2,p.1⟩ = some ds ∧
+    htWidth g.1 p.2 - 1 - ds.getD p.2 0 = 0
+
+/-- The good event is a dimension bound per polynomial. A single word
+may have more than two maximal digits. -/
+def SkipOk (sw : Words) : Prop :=
+  (∀ w ds, sw w = some ds → WotsOK w.l.val ds) ∧
+  ∀ g, (signedStarts sw g).card < htCoefs g.1
 
 structure SignedConsistent (sd : List GoodDigest) (sw : Words) : Prop where
   ofDigest : ∀ g ∈ sd, ∀ l : Fin 4, (sw (wotsLeafAt l g.pos)).isSome
@@ -73,23 +82,23 @@ noncomputable def Plant.selected (w : Plant) (t : STree) (k i : Nat) :=
 noncomputable def Plant.input (w : Plant) (t : STree) (k i : Nat) :=
   (w.selected t k i).bind (madeOf w.vals t k i)
 
-/-- The selected predecessor of a quarter or half guard. No winner
+/-- The selected predecessor of an eighth, quarter or half guard. No winner
 means there is no protected value at that coordinate. -/
 noncomputable def Plant.start (w : Plant) (t : STree) (k i : Nat) : Option Node :=
   (w.input t k i).map fun (n,a,b) => chainNodeOf (w.searchHash t (t.ask k i n a b))
 
 noncomputable def Plant.guardAt (w : Plant) (p : PosN) (o d i st : Nat) : Option Node :=
   let t := STree.fts p
-  (w.start t (1-d) (2^(d+1)*o+i)).map fun start =>
+  (w.start t (2-d) (2^(d+1)*o+i)).map fun start =>
     evalWithAnswerFn (w.searchHash t) (ftsChainM p.val 0 o d i 0 st start)
 
 /-- A published few-time tree reveals upper nodes and selected nonces.
 Only the guard values reachable from the signed history are public. -/
 def FView (sd : List GoodDigest) (p : PosN) (w0 w : Plant) : Prop :=
-  (∀ k i, 2 ≤ k → (w.selected (.fts p) k i).map VT.val =
+  (∀ k i, 3 ≤ k → (w.selected (.fts p) k i).map VT.val =
     (w0.selected (.fts p) k i).map VT.val) ∧
   (∀ i, (w.input (.fts p) 0 i).map Prod.fst = (w0.input (.fts p) 0 i).map Prod.fst) ∧
-  (∀ o d i st, o < posU p.val → d < 2 → i < 2^(d+1) → st ≤ cap 0 d → EdgeK (posU p.val) (hist sd p.val) 0 o d i st →
+  (∀ o d i st, o < posU p.val → d < 3 → i < 2^(d+1) → st ≤ cap 0 d → EdgeK (posU p.val) (hist sd p.val) 0 o d i st →
     w.guardAt p o d i st = w0.guardAt p o d i st)
 
 /-- The call `xs` at `s` guesses the hidden inputs. -/
@@ -106,15 +115,17 @@ def EarlyNode (sd : List GoodDigest) (sw : Words) (c : NodeCall) (w : Plant) : P
   c.q ∈ callsOf w.vals (w.sr c.t) c.t ∧
     match c.t, c.k with
     | .fts p, 1 => ∃ n x y, w.input c.t 1 c.i = some (n,x,y) ∧
-        Incident sd p (c.i / 2) 1 (2 * (c.i % 2)) c.a c.b x y
+        Incident sd p (c.i / 4) 2 (2 * (c.i % 4)) c.a c.b x y
     | .fts p, 2 => ∃ n x y, w.input c.t 2 c.i = some (n,x,y) ∧
+        Incident sd p (c.i / 2) 1 (2 * (c.i % 2)) c.a c.b x y
+    | .fts p, 3 => ∃ n x y, w.input c.t 3 c.i = some (n,x,y) ∧
         Incident sd p c.i 0 0 c.a c.b x y
     | _, _ => ¬ (Pub sd sw c.t ∧ LowOpen sd sw c.t c.k c.i)
 
 /-- Output binding is independent of the input mask, including at the root. -/
 def HitNode (c : NodeCall) (y : BitVec 256) (w : Plant) : Prop :=
   match c.t with
-  | .fts _ => if c.k < 2 then w.start c.t c.k c.i = some (chainNodeOf y)
+  | .fts _ => if c.k < 3 then w.start c.t c.k c.i = some (chainNodeOf y)
     else ∃ x, w.selected c.t c.k c.i = some x ∧ merkleNodeOf y = x.val
   | .ht .. => ∃ x, w.selected c.t c.k c.i = some x ∧ merkleNodeOf y = x.val
 
@@ -122,7 +133,7 @@ def HitNode (c : NodeCall) (y : BitVec 256) (w : Plant) : Prop :=
 structure GuardRead where
   pos : PosN
   owner : OwnerN pos.val 0
-  d : Fin 2
+  d : Fin 3
   i : Fin (2 ^ (d.val + 1))
   st : Fin (cap 0 d.val)
   x : Node
@@ -259,8 +270,13 @@ noncomputable def queryBad (tgt : Words) (sd : List GoodDigest) (sw : Words) (q 
                 ∃ ds, tgt f = some ds ∧ decodeHWotsTarget f.l.val (parentCarry w.vals w.sr f) y = some ds
             | none => ∃ a : GuardRead, a.q = q ∧ a.bad sd y w
 
+/-- The same events as the coverage game, defined here without importing
+the price tables into the physical disclosure proofs. -/
+abbrev halfEvent (sd : List GoodDigest) := ∃ p : HTPos, CodeW.someHalf p.U (signedAt sd p)
+abbrev rootEvent (sd : List GoodDigest) := ∃ p : HTPos, CodeW.someRoot p.U (signedAt sd p)
+
 open Classical in
-noncomputable def surcharge (sd : List GoodDigest) : ℝ≥0∞ := (if HalfBad sd then 1 / 2 else 0) + if RootBad sd then 1 else 0
+noncomputable def surcharge (sd : List GoodDigest) : ℝ≥0∞ := (if halfEvent sd then 1 / 2 else 0) + if rootEvent sd then 1 else 0
 
 /-- Answers with a given Merkle node, over `2^256`; chance to guess two values of a hidden search. -/
 noncomputable def mM : ℝ≥0∞ := ((2 ^ 72 * (2 ^ 64 / HI_A + 1) : Nat) : ℝ≥0∞) / 2 ^ 256

@@ -1,4 +1,6 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import ShrincsGolfCandidate.Match.Machine.Img
+import ShrincsGolfCandidate.Match.SkelScheme
 import ShrincsGolfCandidate.S2795.Machine.Defs
 
 /-!
@@ -29,11 +31,9 @@ def MetaAt (s : MachineState) (m : Word) (l : Nat) : Prop := ∀ i < 16, s.getMe
 
 /-! ### Path slots -/
 
-/-- Path node `j` without its matched bits. -/
+/-- Path node `j` without its matched bits in the built image. -/
 def slotBase (p : HTPos) (sg : ParsedSig) (j : Nat) : Nat :=
   (if h : j < N_MERKLE then sg.hi ⟨j, h⟩ else 0) * 2 ^ 120 + (sg.stream.extractLsb' (slotOff p j) (120 - (slotBits p).getD j 0)).toNat * 2 ^ (slotBits p).getD j 0
-theorem sibAt_eq (p : HTPos) (sg : ParsedSig) (j : Nat) (cur : Node) :
-    sibAt p sg j cur = BitVec.ofNat 129 (slotBase p sg j + cur.toNat % 2 ^ (slotBits p).getD j 0) := rfl
 
 /-- A path node whose low `b` bits are to be copied: `v` is a multiple of `2 ^ b`. -/
 structure SlotAt (s : MachineState) (a v b : Nat) : Prop where
@@ -127,5 +127,38 @@ theorem verifyIdeal_eq (pk : PublicKey) (msg : Message) (sig : Sig) :
         rcases x2 with _ | ⟨m3, r3⟩ <;> simp only [pure_bind, bind_assoc]
         refine bind_congr fun x3 => ?_
         rcases x3 with _ | ⟨m4, r4⟩ <;> simp only [pure_bind]
+
+namespace Survive
+
+/-- Loaded data are available at their absolute word addresses. -/
+def DataAt (data : List Byte) (base : Nat) (s : MachineState) : Prop :=
+  ∀ i, 8 * i < data.length →
+    s.getMem (BitVec.ofNat 64 (base + 8 * i)) = bytesToWordLE ((data.drop (8 * i)).take 8)
+
+abbrev RodataAt := DataAt verifyData RO_FOLD_ODD
+
+/-- The path slot contains the sibling quotient multiplied by the full modulus. -/
+def slotBase (p : HTPos) (sg : ParsedSig) (j : Nat) : Nat :=
+  let k := slotIndex p j
+  let hi := if h : k < N_MERKLE then sg.hi ⟨k, h⟩ else 0
+  let lo := (sg.stream.extractLsb' (slotOff p j) (slotWidth p j)).toNat
+  (hi * 2 ^ slotWidth p j + lo) * slotMod p j
+
+/-- The route determines both the position of the high digit and the matched residue. -/
+theorem _root_.ShrincsGolfCandidate.S2769.Machine.sibAt_eq
+    (p : HTPos) (sg : ParsedSig) (j : Nat) (cur : Node) :
+    sibAt p sg j cur = BitVec.ofNat 129 (slotBase p sg j + cur.toNat % slotMod p j) := rfl
+
+/-- Four words written for each ordinary path slot by the survive verifier. -/
+structure SlotAt (s : MachineState) (a value modulus : Nat) : Prop where
+  lo : s.getMem (BitVec.ofNat 64 a) = BitVec.ofNat 64 value
+  hi : s.getMem (BitVec.ofNat 64 (a + 8)) = BitVec.ofNat 64 (value / 2 ^ 64)
+  modulusWord : s.getMem (BitVec.ofNat 64 (a + 16)) = BitVec.ofNat 64 modulus
+  radixResidue : s.getMem (BitVec.ofNat 64 (a + 24)) = BitVec.ofNat 64 (2 ^ 64 % modulus)
+
+def SlotsInMem (s : MachineState) (p : HTPos) (sg : ParsedSig) : Prop :=
+  ∀ j < 36, SlotAt s (mnodeA j) (slotBase p sg j) (slotMod p j)
+
+end Survive
 
 end ShrincsGolfCandidate.S2769.Machine

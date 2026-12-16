@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import ShrincsGolfCandidate.S2795.PairD0Prog
 /-! Timing prototype of step M2 (same group, other owner) with its fit `V2 ≤ E a a' * e2 ^ c * e1 ^ H`. No soundness proof yet. -/
 set_option maxRecDepth 1000000

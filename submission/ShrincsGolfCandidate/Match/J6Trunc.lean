@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import ShrincsGolfCandidate.Match.J6Floor
 import ShrincsGolfCandidate.Match.RedBillDet1
 
@@ -325,6 +326,54 @@ private theorem withinQ_prob (Q : Nat) (m : ProbComp (Bool × Nat)) :
   refine tsum_congr fun x => ?_
   by_cases hx : x.1 = true ∧ x.2 ≤ Q <;> simp [withinQ, hx]
 
+private def finish {sizes : Sizes} (programs : Programs sizes) (h : Hash) (pk : PublicKey)
+    (Q : ℕ) (x : (Option (Forgery sizes) × SigningLog sizes) × ℕ) :=
+  runFixed h (gameTailGen programs pk x.1) x.2 >>= withinQ Q
+
+private theorem finish_over {sizes : Sizes} (programs : Programs sizes) (h : Hash)
+    (pk : PublicKey) (Q : ℕ) (x : (Option (Forgery sizes) × SigningLog sizes) × ℕ)
+    (hx : Q < x.2) : Pr[= true | finish programs h pk Q x] = 0 := by
+  rw [finish, withinQ_prob, probEvent_eq_zero_iff]
+  intro r hr hwin
+  exact (hx.trans_le (runFixed_mono_cost h _ x.2 hr)).not_ge hwin.2
+
+private theorem fixed_game_mono {sizes : Sizes} (programs : Programs sizes)
+    (adv alt : Adversary sizes) (Q : ℕ) (h : Hash)
+    (step : ∀ sk pk u, calls h (programs .keygen sk) ≤ u →
+      Pr[= true | realKGen programs h sk (finish programs h pk Q) (adv pk) [] u] ≤
+      Pr[= true | realKGen programs h sk (finish programs h pk Q) (alt pk) [] u]) :
+    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | runFixed h (game programs adv) 0] ≤
+      Pr[fun r => r.1 = true ∧ r.2 ≤ Q | runFixed h (game programs alt) 0] := by
+  rw [← withinQ_prob, ← withinQ_prob]
+  unfold game
+  rw [runFixed_bind, runFixed_bind, bind_assoc, bind_assoc,
+    probOutput_bind_eq_tsum, probOutput_bind_eq_tsum]
+  refine ENNReal.tsum_le_tsum fun rsk => mul_le_mul' le_rfl ?_
+  obtain ⟨sk, u0⟩ := rsk
+  rw [runFixed_bind, runFixed_bind, runFixed_liftM, bind_assoc, bind_assoc, pure_bind, pure_bind]
+  cases evalWithAnswerFn h (programs .keygen sk) with
+  | none => exact le_rfl
+  | some pk =>
+      dsimp only
+      rw [runFixed_bind, runFixed_bind, bind_assoc, bind_assoc]
+      have eq (a : Adversary sizes) :
+          (runFixed h (interact programs sk a pk) (u0 + calls h (programs .keygen sk)) >>= fun x =>
+              runFixed h
+                (match x.1.1 with
+                | some forgery => do
+                    let forged ← liftM (checkForgery programs pk x.1.2 forgery)
+                    pure (decide x.1.2.WithinLifetime && forged)
+                | _ => pure false)
+                x.2 >>= withinQ Q) =
+            realKGen programs h sk (finish programs h pk Q) (a pk) []
+              (u0 + calls h (programs .keygen sk)) := by
+        unfold realKGen interact finish
+        refine bind_congr fun r => ?_
+        obtain ⟨⟨o, l⟩, n⟩ := r
+        cases o <;> rfl
+      erw [eq adv,eq alt]
+      exact step sk pk _ (Nat.le_add_left _ _)
+
 /-- Fixed-oracle truncation equality for `game`: below `2 * K` total calls, `adv` and
 `noSignAdv adv` have the exact same winning probability. -/
 theorem runFixed_game_eq_noSignAdv_of {sizes : Sizes} (programs : Programs sizes) (K : Nat)
@@ -333,64 +382,13 @@ theorem runFixed_game_eq_noSignAdv_of {sizes : Sizes} (programs : Programs sizes
     (adv : Adversary sizes) (Q : Nat) (hQ : Q < 2 * K) (h : Hash) :
     Pr[fun r => r.1 = true ∧ r.2 ≤ Q | runFixed h (game programs adv) 0] =
       Pr[fun r => r.1 = true ∧ r.2 ≤ Q | runFixed h (game programs (noSignAdv adv)) 0] := by
-  rw [← withinQ_prob, ← withinQ_prob]
-  unfold game
-  rw [runFixed_bind, runFixed_bind, bind_assoc, bind_assoc,
-    probOutput_bind_eq_tsum, probOutput_bind_eq_tsum]
-  refine tsum_congr fun rsk => ?_
-  congr 1
-  obtain ⟨sk, u0⟩ := rsk
-  rw [runFixed_bind, runFixed_bind, runFixed_liftM, bind_assoc, bind_assoc, pure_bind, pure_bind]
-  cases hpk : evalWithAnswerFn h (programs .keygen sk) with
-  | none => rfl
-  | some pk =>
-      dsimp only
-      rw [runFixed_bind, runFixed_bind, bind_assoc, bind_assoc]
-      let K_pk : (Option (Forgery sizes) × SigningLog sizes) × Nat → ProbComp Bool :=
-        fun x => runFixed h (gameTailGen programs pk x.1) x.2 >>= withinQ Q
-      have hLHS :
-          (runFixed h (interact programs sk adv pk) (u0 + calls h (programs .keygen sk)) >>= fun x =>
-              runFixed h
-                (match x.1.1 with
-                | some forgery => do
-                    let forged ← liftM (checkForgery programs pk x.1.2 forgery)
-                    pure (decide x.1.2.WithinLifetime && forged)
-                | _ => pure false)
-                x.2 >>= withinQ Q) =
-            realKGen programs h sk K_pk (adv pk) [] (u0 + calls h (programs .keygen sk)) := by
-        unfold realKGen interact K_pk
-        refine bind_congr fun r => ?_
-        obtain ⟨⟨o, l⟩, n⟩ := r
-        cases o <;> rfl
-      have hRHS :
-          (runFixed h (interact programs sk (noSignAdv adv) pk)
-              (u0 + calls h (programs .keygen sk)) >>= fun x =>
-              runFixed h
-                (match x.1.1 with
-                | some forgery => do
-                    let forged ← liftM (checkForgery programs pk x.1.2 forgery)
-                    pure (decide x.1.2.WithinLifetime && forged)
-                | _ => pure false)
-                x.2 >>= withinQ Q) =
-            realKGen programs h sk K_pk (cutAtSign (adv pk)) []
-              (u0 + calls h (programs .keygen sk)) := by
-        unfold realKGen interact noSignAdv K_pk
-        refine bind_congr fun r => ?_
-        obtain ⟨⟨o, l⟩, n⟩ := r
-        cases o <;> rfl
-      refine (congrArg (fun m => Pr[= true | m]) hLHS).trans
-        (Eq.trans ?_ (congrArg (fun m => Pr[= true | m]) hRHS).symm)
-      refine realKGen_cutAtSign_prob programs h sk K_pk K Q (hsgn h sk) hQ ?_ ?_ (adv pk) [] _ ?_
-      · intro x hx
-        unfold K_pk
-        rw [withinQ_prob, probEvent_eq_zero_iff]
-        intro r hr hwin
-        have hmono := runFixed_mono_cost h _ x.2 hr
-        omega
-      · intro log u
-        unfold K_pk gameTailGen withinQ
-        simp
-      · exact le_trans (hkg h sk) (Nat.le_add_left _ u0)
+  have eq (sk : SecretKey) (pk : PublicKey) (u : ℕ) (hu : calls h (programs .keygen sk) ≤ u) :=
+    realKGen_cutAtSign_prob programs h sk (finish programs h pk Q) K Q (hsgn h sk) hQ
+      (finish_over programs h pk Q) (by intros; simp [finish,gameTailGen,withinQ])
+      (adv pk) [] u ((hkg h sk).trans hu)
+  exact le_antisymm
+    (fixed_game_mono programs adv _ Q h fun sk pk u hu => (eq sk pk u hu).le)
+    (fixed_game_mono programs _ adv Q h fun sk pk u hu => (eq sk pk u hu).ge)
 
 /-- **Generic truncation theorem**: if both keygen and signing cost at least `K` hash calls, then
 for any budget `Q < 2 * K`, the adversary's win probability within `Q` calls equals that of
@@ -415,5 +413,76 @@ theorem experiment_eq_noSignAdv (adv : Adversary Sizes69) (Q : Nat) (hQ : Q < Q_
       Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment idealProgram (noSignAdv adv)] :=
   experiment_eq_noSignAdv_of idealProgram Q_KEYGEN
     calls_idealProgram_keygen_ge calls_idealProgram_sign_ge adv Q hQ
+
+/-- Keep the adversary's continuation on a failed request, including all
+later private coins and hash calls. This computation never asks for a signature. -/
+def refuse {sizes : Sizes} :
+    OracleComp (World + SigningSpec sizes) (Option (Forgery sizes)) →
+    OracleComp (World + SigningSpec sizes) (Option (Forgery sizes)) :=
+  OracleComp.construct (fun a => pure a) fun q _ next =>
+    match q, next with
+    | .inl w, next => (liftM ((World + SigningSpec sizes).query (.inl w)) :
+        OracleComp (World + SigningSpec sizes) _) >>= next
+    | .inr _, next => next none
+
+private theorem finish_le {sizes : Sizes} (programs : Programs sizes) (h : Hash)
+    (pk : PublicKey) (Q : ℕ) (a : Option (Forgery sizes)) (log : SigningLog sizes)
+    (u v : ℕ) (hv : v ≤ u) :
+    Pr[= true | finish programs h pk Q ((a,log),u)] ≤
+      Pr[= true | finish programs h pk Q ((a,[]),v)] := by
+  cases a with
+  | none => simp [finish,gameTailGen,withinQ]
+  | some f =>
+    simp only [finish,gameTailGen,runFixed_bind,runFixed_liftM,pure_bind,runFixed_pure,
+      withinQ,checkForgery,evalWithAnswerFn_bind,evalWithAnswerFn_pure,calls_bind,calls_pure]
+    simp [SigningLog.WithinLifetime,SigningLog.Contains]
+    split_ifs <;> simp_all; omega
+
+private theorem refuse_le {sizes : Sizes} (programs : Programs sizes) (h : Hash)
+    (sk : SecretKey) (pk : PublicKey) (Q : ℕ)
+    (cost : ∀ m, evalWithAnswerFn h (programs .sign (sk,m)) ≠ none →
+      Q < calls h (programs .keygen sk) + calls h (programs .sign (sk,m)))
+    (p : OracleComp (World + SigningSpec sizes) (Option (Forgery sizes))) :
+    ∀ log u v, calls h (programs .keygen sk) ≤ u → v ≤ u →
+      Pr[= true | realKGen programs h sk (finish programs h pk Q) p log u] ≤
+      Pr[= true | realKGen programs h sk (finish programs h pk Q) (cutAtSign (refuse p)) [] v] := by
+  induction p using OracleComp.inductionOn with
+  | pure a =>
+    intro log u v _ hv
+    change _ ≤ Pr[= true | realKGen programs h sk _ (pure a) [] v]
+    rw [realKGen_pure,realKGen_pure]
+    exact finish_le _ _ _ _ _ _ _ _ hv
+  | query_bind q k ih =>
+    intro log u v hu hv
+    cases q with
+    | inl w =>
+      change _ ≤ Pr[= true | realKGen programs h sk (finish programs h pk Q)
+        ((liftM ((World + SigningSpec sizes).query (.inl w)) :
+          OracleComp (World + SigningSpec sizes) _) >>= fun x => cutAtSign (refuse (k x))) [] v]
+      rw [realKGen_world,realKGen_world,probOutput_bind_eq_tsum,probOutput_bind_eq_tsum]
+      exact ENNReal.tsum_le_tsum fun x => mul_le_mul' le_rfl
+        (ih x _ _ _ (hu.trans (Nat.le_add_right _ _)) (Nat.add_le_add_right hv _))
+    | inr m =>
+      rw [realKGen_sign]
+      by_cases fail : evalWithAnswerFn h (programs .sign (sk,m)) = none
+      · erw [fail]
+        exact ih none _ _ _ (hu.trans (Nat.le_add_right _ _)) (hv.trans (Nat.le_add_right _ _))
+      · rw [realKGen_zero_of_cost _ _ _ _ _ _ (finish_over programs h pk Q)
+          ((cost m fail).trans_le (Nat.add_le_add_right hu _))]
+        exact zero_le
+
+/-- Under a successful-signature floor, replacing every request by a
+local failure can only increase the chance of winning within the budget.
+Failed requests in the original game still consume lifetime and calls. -/
+theorem experiment_le_refuse {sizes : Sizes} (programs : Programs sizes)
+    (adv : Adversary sizes) (Q : ℕ)
+    (cost : ∀ h sk m, evalWithAnswerFn h (programs .sign (sk,m)) ≠ none →
+      Q < calls h (programs .keygen sk) + calls h (programs .sign (sk,m))) :
+    Pr[fun r => r.1 = true ∧ r.2 ≤ Q | experiment programs adv] ≤
+    Pr[fun r => r.1 = true ∧ r.2 ≤ Q |
+      experiment programs (noSignAdv fun pk => refuse (adv pk))] :=
+  counted_event_le (game programs adv) (game programs (noSignAdv fun pk => refuse (adv pk))) _ _
+    fun h => fixed_game_mono programs adv _ Q h fun sk pk u hu =>
+      refuse_le programs h sk pk Q (cost h sk) (adv pk) [] u u hu le_rfl
 
 end ShrincsGolfCandidate.J6

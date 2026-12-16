@@ -1,3 +1,5 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
+import ShrincsGolfCandidate.S2795.Security
 import ShrincsGolfCandidate.Match.RedBillDet2
 import ShrincsGolfCandidate.Match.UnsentCap
 
@@ -9,7 +11,7 @@ open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.BudF (pr pr_equiv pr_prod sum_div_card_le)
 open ShrincsGolfCandidate.S2795.Budgets (roRun)
-open ShrincsGolfCandidate.S2769.Security (ofQ)
+open ShrincsGolfCandidate.S2795.Security (ofQ)
 open scoped ENNReal BigOperators
 
 attribute [local instance 10] Classical.propDecidable
@@ -69,9 +71,9 @@ theorem top_bound (v : CircuitVals) :
     Pr[fun x => x.1 = none | roRun (srchM (ctxOf v topTree) topTree) ∅] ≤ ofQ (1/2^136) := by
   obtain ⟨inj,fits⟩ := Signer.ask_ht 3 0 (by decide) (by decide)
     (leafVals v 3 ⟨0,by decide⟩)
-  obtain ⟨_,wf,bits,_⟩ := Signer.okb_sound (Signer.ok_ht 3 (by decide)).1
-  refine (Signer.search2_fail _ (fun _ _ _ => rfl) (Signer.ok_ht 3 (by decide)).2
-    inj fits wf bits (fun _ => rfl)).trans ?_
+  obtain ⟨_,_,valid,_⟩ := Signer.okb_sound (Signer.ok_ht 3 (by decide)).1
+  refine (Signer.search2_fail_modular _ (fun _ _ _ => rfl) (Signer.ok_ht 3 (by decide)).2
+    inj fits valid (fun _ => rfl)).trans ?_
   unfold ofQ
   push_cast
   exact ENNReal.ofReal_le_ofReal Signer.err_ht3

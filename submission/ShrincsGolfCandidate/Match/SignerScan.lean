@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import ShrincsGolfCandidate.Match.SearchAll
 
 /-! The second phase as the signer runs it, on lists. A node completes the list of the lazy phase (`lst`), then
@@ -62,7 +63,7 @@ lemma count_map_eq_one {α N : Type*} [DecidableEq α] [DecidableEq N] (g : α �
     rw [this]; rfl
 
 section
-variable {N V : Type} [Fintype N] [DecidableEq N] [Fintype V] [DecidableEq V] (π : V → N) (res : ∀ b, N → Fin (2 ^ b))
+variable {N V : Type} [Fintype N] [DecidableEq N] [Fintype V] [DecidableEq V] (π : V → N) (res : ∀ b, N → Fin (bins b))
 
 /-- Used and examined inputs of a node. -/
 def scn : ∀ s : Shp, Orc N V s → List (Inp N s) × List (Inp N s)

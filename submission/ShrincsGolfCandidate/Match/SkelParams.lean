@@ -1,11 +1,9 @@
--- Modified 2026-12-15 (second and third follow-up entries): salt-retry limit set to 50,331,648, then to 37,748,736.
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import ShrincsGolfCandidate.S2795.Wire
 import ShrincsGolfCandidate.S2795.FracCodec
 import ShrincsGolfCandidate.Match.CodeWBase
 
-/-! # The 2,755-byte quarter-nonce scheme
-The few-time words and digest remain those of CodeW. Search parameters follow
-the shorter_fuel row, with the receiving layer indexing the word tables. -/
+/-! # The 2,754-byte survive row. HT word tables use the receiving layer. -/
 
 set_option Elab.async false
 
@@ -17,8 +15,8 @@ export ShrincsGolfCandidate.S2795 (R_BITS RVal Node REJ_CAP nodeLo0 nodeLo1 node
 -- The few-time code with weighted middle words: `Choice` has 255 ranks in rounds 2 to 13 (`CodeW.card_choice`).
 export ShrincsGolfCandidate.CodeW (ROUNDS roundL caps cap roundE roundN digitsOf nOwners child Choice owner Choice.leaf Choice.digits)
 
-abbrev M_FTS : Nat := 37748736
-abbrev S_BYTES : Nat := 2755
+abbrev M_FTS : Nat := 46563389
+abbrev S_BYTES : Nat := 2754
 
 /-! ### Trees and one-time codes, layer 0 at the bottom -/
 
@@ -31,24 +29,24 @@ def htBitOffset : Nat → Nat | 0 => 0 | 1 => 9 | 2 => 19 | _ => 28
 /-- Chains, chain length, digit sum. -/
 def htL : Nat → Nat | 0 => 21 | 1 => 22 | 2 => 21 | _ => 22
 def htW : Nat → Nat | 0 => 54 | 1 => 43 | 2 => 54 | _ => 43
-def htV : Nat → Nat | 0 => 440 | 1 => 399 | 2 => 440 | _ => 399
+def htV : Nat → Nat | 0 => 443 | 1 => 398 | 2 => 443 | _ => 398
+def htCut : Nat → Nat | 0 => 1 | 1 => 2 | 2 => 1 | _ => 0
+def htWidth (l c : Nat) := htW l - if c < htCut l then 1 else 0
 abbrev L_MAX : Nat := 22
 def htLeft (l : Nat) : Nat := (htL l + 1) / 2
 def htRight (l : Nat) : Nat := htL l / 2
 
 /-- Words with digit sum `htV l`; those that the signer takes (`skipOK`). -/
-def N_HTX : Nat → Nat | 0 => 3595941603976085338766798909786625 | 1 => 3314937321959258818499682779276580 | 2 => 3595941603976085338766798909786625 | _ => 3314937321959258818499682779276580
-def N_SKIP : Nat → Nat | 0 => 3569210134062878588652699579049221 | 1 => 3269656894528854493300944412468903 | 2 => 3569210134062878588652699579049221 | _ => 3269656894528854493300944412468903
+def N_HTX : Nat → Nat | 0 => 3812150893260546133690423634730045 | 1 => 3161529593673639901401198803959815 | 2 => 3812150893260546133690423634730045 | _ => 3254405873803217349654974377620625
+def N_SKIP : Nat → Nat | 0 => 3812070238746119456974247406605721 | 1 => 3161451976596358254986818956997538 | 2 => 3812070238746119456974247406605721 | _ => 3254324700117419100135963013866939
 /-- Carry of the counter search, and radix of the top digit of the rest of `auth0`. -/
-def htCarryT : Nat → Nat | 0 => 49902 | 1 => 54132 | 2 => 49902 | _ => 54132
+def htCarryT : Nat → Nat | 0 => 47072 | 1 => 56759 | 2 => 47072 | _ => 55139
 /-- Counter caps; a leaf has no hit with probability at most `2^-htB l`. **No layer sends a counter**: it is always 0, a digit of radix 1.
 The signer tries other top pairs of the tree below instead, at most `mTop` of them. -/
 def htMaxCtr : Nat → Nat | _ => 1
-/-- Top pairs of a tree that the signer offers to the message hash of the leaf above. Tree `l` takes the place of the counter of layer `l + 1`: `CR (l + 1)` of the
-sheet plus 100 (`mT`), which leaves room for a tree that runs out of pairs. The few-time top (kind 4) takes the place of the counter of layer 0:
-`CR 0 + 100` (`mF`). Tree 3 still takes its first pair. -/
-def mTop : Nat → Nat | 0 => 1179380 | 1 => 1184951 | 2 => 1293503 | 3 => 1 | _ => 1184951
-def htB : Nat → Nat | 0 => 34 | 1 => 31 | 2 => 34 | _ => 34
+/-- Maximum offers by search kind 0,1,2,3,F. -/
+def mTop : Nat → Nat | 0 => 1362260 | 1 => 1013044 | 2 => 1303258 | 3 => 1 | _ => 1129759
+def htB : Nat → Nat | 0 => 31 | 1 => 31 | 2 => 31 | _ => 34
 def failStrong : Nat → Nat | 0 => 614408 | 1 => 83 | 2 => 3 | _ => 1
 def failWeak : Nat → Nat | 0 => 614408 | 1 => 146 | 2 => 13 | _ => 6
 /-- `floor (2^24 / HI_A)`. -/
@@ -56,34 +54,44 @@ abbrev K_HIT_144 : Nat := 124275
 
 /-! ### Matched trees. Tree kinds 0 to 3: the layers; 4: the few-time top, whose owner count depends on the route -/
 
-/-- Bits matched by depth. The last HT entry applies just above the
-leaf pairs, including on shallow paths. The owner match is separate. -/
+/-- Factor the actual bucket modulus into an odd part and a power of two.
+The terminal HT join is separate from the entries in these lists. -/
 def mBits : Nat → List Nat
-  | 0 => [6, 9, 8, 7, 5, 5, 4, 4]
-  | 1 => [6, 9, 8, 7, 5, 5, 4, 4, 0]
-  | 2 => [6, 9, 8, 7, 6, 5, 3, 4]
-  | 3 => [19, 8, 7, 5, 5, 4, 4, 0]
-  | _ => [6, 9, 8, 4, 4]
-def mBitTip : Nat → Nat | 4 => 8 | _ => 0
+  | 0 => [3,9,8,7,6,5,4,4]
+  | 1 => [1,9,8,7,1,5,4,5,0]
+  | 2 => [4,9,8,7,2,5,4,4]
+  | 3 => [19,8,7,2,5,4,5,0]
+  | _ => [4,2,6,5,5]
+def mOdds : Nat → List Nat
+  | 0 => [9]
+  | 1 => [45,1,1,1,27]
+  | 2 => [5,1,1,1,15]
+  | 3 => [1,1,1,9]
+  | _ => [5,135,5]
+def mBitTip : Nat → Nat | 4 => 3 | _ => 0
+def mModTip : Nat → Nat | 4 => 216 | _ => 1
 /-- Child list caps by depth. The final cap for trees 1 and 3 is
 the shallow leaf-pair cap. F ends with the three owner caps by size. -/
 def mCaps : Nat → List Nat
-  | 0 => [8735, 2222, 833, 385, 147, 105, 71, 64]
-  | 1 => [8758, 2229, 837, 388, 149, 107, 73, 66, 9, 9]
-  | 2 => [9148, 2275, 844, 389, 204, 118, 59, 62]
-  | 3 => [7260, 1501, 546, 208, 158, 120, 114, 12, 12]
-  | _ => [8758, 2228, 836, 147, 80, 543, 275, 225]
-def mHalfCap : Nat → Nat | 4 => 24 | 5 => 17 | _ => 15
-def mNonce : Nat → Nat | 0 => 8 | 1 => 3 | 2 => 8 | 3 => 5 | _ => 5
+  | 0 => [9951,2362,854,387,201,115,72,63]
+  | 1 => [9599,2319,845,384,184,110,70,81,9,9]
+  | 2 => [10260,2397,859,388,195,114,72,63]
+  | 3 => [7260,1501,546,218,160,121,140,13,13]
+  | _ => [9559,2376,956,208,115,523,280,227]
+def mHalfCap : Nat → Nat | 4 => 23 | 5 => 17 | _ => 16
+def mQuarterCap : Nat → Nat | 4 => 5 | 5 => 5 | _ => 4
+def mNonce : Nat → Nat | 0 => 8 | 1 => 3 | 2 => 8 | 3 => 5 | _ => 3
 /-- Failure exponents in search order by kind, including the one-shot tree. -/
 def mFail : Nat → Nat | 3 => 136 | 4 => htB 0 | t => htB (t + 1)
-def mJoinExp : Nat → Nat | 0 => 49 | 1 => 53 | 3 => 143 | _ => 52
+def mJoinExp : Nat → Nat | 0 => 46 | 1 => 44 | 2 => 46 | 3 => 143 | _ => 43
 /-- All five nonces occupy the seven-bit step field. -/
 theorem mNonce_lt : ∀ t < 4, mNonce t < 128 := by decide
 theorem mNonce_lt4 : mNonce 4 < 128 := by decide
 
 /-- Low bits that two siblings at depth `d` share, if they are not nonce nodes. -/
 def mBit (t d : Nat) : Nat := (mBits t).getD (d - 1) 0
+def mOdd (t d : Nat) : Nat := (mOdds t).getD (d - 1) 1
+def mMod (t d : Nat) : Nat := mOdd t d * 2 ^ mBit t d
 def mCap (t d : Nat) : Nat := (mCaps t).getD (d - 1) 1
 
 /-! ### Node radices: chains `135*2^121`, guard step 1 `143*2^121`, Merkle nodes `135*2^120`. Nothing is hashed twice. -/
@@ -140,7 +148,7 @@ def smOwner (t j : Nat) : Nat := t / 8 + 64 * j
 /-- Round 1 has stride 32. Split its 16 incoming lanes for U ≥ 32
 into two independent octets, numbered by child and child + 512. -/
 def smGroup (r ow lf : Nat) : Nat := child r ow lf + if r = 1 then 512 * (ow / 256) else 0
-def smLaneAt (r ow : Nat) : Nat := if r = 1 then ow / 32 % 8 else smLane ow
+def smLaneAt (r ow : Nat) : Nat := if r = 1 then CodeW.lane1 ow else smLane ow
 def smOwnerAt (r g j : Nat) : Nat :=
   if r = 1 then g % 512 / 16 + 32 * j + 256 * (g / 512) else smOwner g j
 def smGroups (U r : Nat) : Nat :=
@@ -156,6 +164,17 @@ def smAhead (t : Nat) : Nat → Nat
 def smMasked (r t : Nat) : Bool := decide (r = 1 ∨ (2 ≤ r ∧ r < 14 ∧ smAhead t (smRest r) < 2))
 /-- A path through owner `ow` of round `r` and its leaf `lf` pays a second merge call. -/
 def smExtra (r ow lf : Nat) : Bool := smMasked r (child r ow lf) && decide (smLaneAt r ow < 3)
+/-- Three octal digits of the child, high digit first. -/
+def smClass (t : Nat) :=
+  (if t / 64 < 3 then 4 else 0) + (if t / 8 % 8 < 3 then 2 else 0) +
+  (if t % 8 < 3 then 1 else 0)
+def smMasks (U : Nat) : List Nat :=
+  [0, if U = 16 then 0xff else 0x7f, if U = 16 then 0x17 else 0xd7,
+    0x3f,0xff,0xff,0x17,0x3f,0xff,0xff,0x17,0x3f,0xff,0xff]
+def smMaskedAt (U r t : Nat) : Bool := ((smMasks U).getD r 0).testBit (smClass t)
+def smExtraAt (U r ow lf : Nat) : Bool :=
+  smMaskedAt U r (child r ow lf) && decide (smLaneAt r ow < 3)
+
 /-- The merge value of lane `j` of a shared group; `h j` is the raw answer of lane `j` (3 to 7). -/
 def smValue (h : Nat → BitVec 256) (j : Nat) : Node :=
   if j < 3 then smSyn (smA j) (h (smFst j)) (h (smSnd j)) else mergeNodeOf (h j)
@@ -213,8 +232,8 @@ def InLeaf (l : Nat) (x : Node) : Prop := x.toNat < LEAF_RADIX l
 abbrev AUTH0_LO : Nat := 105
 def htAuth0HiRadix (l : Nat) : Nat :=
   (LEAF_RADIX l + htCarryT l * 2 ^ AUTH0_LO - 1) / (htCarryT l * 2 ^ AUTH0_LO)
-theorem htAuth0HiRadix_vals : htAuth0HiRadix 0 = 89 ∧ htAuth0HiRadix 1 = 82 ∧
-    htAuth0HiRadix 2 = 89 ∧ htAuth0HiRadix 3 = 82 := by decide +kernel
+theorem htAuth0HiRadix_vals : htAuth0HiRadix 0 = 94 ∧ htAuth0HiRadix 1 = 78 ∧
+    htAuth0HiRadix 2 = 94 ∧ htAuth0HiRadix 3 = 81 := by decide +kernel
 instance (l : Nat) (x : Node) : Decidable (InLeaf l x) := inferInstanceAs (Decidable (x.toNat < LEAF_RADIX l))
 def leafNodeOf (_l : Nat) : BitVec 256 → Node := merkleNodeOf
 theorem leafLo_le (l : Nat) : leafLo l ≤ 120 := le_rfl
@@ -249,25 +268,55 @@ theorem inLeaf_leafNodeOf (l : Nat) (ans : BitVec 256) : InLeaf l (leafNodeOf l 
   change _ < HI_A * 2 ^ leafLo l
   omega
 
-/-! ### Chain starts: one polynomial over a prime field for up to twelve adjacent leaves. -/
+/-! ### One polynomial per tree, evaluated on successive cosets -/
+abbrev P_F : Nat := 135 * 2 ^ 121 - 2 ^ 21 + 1
+def htCalls : Nat → Nat | 0 => 147 | 1 => 315 | 2 => 141 | _ => 166
+def htCoefs : Nat → Nat | 0 => 291 | 1 => 627 | 2 => 280 | _ => 329
+def htSize (l : Nat) := if l = 1 then 1024 else 512
+def htCosets : Nat → Nat | 1 => 22 | 3 => 18 | _ => 21
+def htRoot (l : Nat) := if l = 1 then 179604897271020696699131516475189915079
+  else 76816234983112706371170729221570324650
+def htPoint (l lf ch : Nat) : Nat :=
+  let i := lf * htL l + ch
+  2 ^ (i / htSize l) * htRoot l ^ (i % htSize l) % P_F
 
-abbrev P_F : Nat := 135 * 2 ^ 121 - 7
-def grpLeaves (l g : Nat) : Nat := min 12 (htN l - 12 * g)
-def grpCalls (l g : Nat) : Nat := grpLeaves l g + 1
-def grpCoefs (l g : Nat) : Nat := 2 * grpLeaves l g + 1
-def nGrps (l : Nat) : Nat := (htN l + 11) / 12
+theorem htCalls_bound : ∀ l < 4, htCalls l ≤ 315 := by decide
+theorem htCoefs_bias (l : Nat) (hl : l < 4) :
+    P_F ^ htCoefs l * 2 ^ 126 ≤ 2 ^ (256 * htCalls l) := by
+  interval_cases l <;> decide +kernel
+theorem ht_grid : ∀ l < 4, htN l * htL l ≤ htCosets l * htSize l := by decide
 
-def prf (n : Nat) : Nat := n / 12 * 13 + if n % 12 = 0 then 0 else n % 12 + 1
+open S2795.Wire in
+/-- Encode the tree-wide call ID in the 12-bit index, leaving the five-bit field zero. -/
+def wireHtCall (l tree i : Nat) (seed : BitVec 128) := wirePrfHt l tree i 0 seed
 
-theorem prf_count : ∀ l < 4, (∑ g ∈ Finset.range (nGrps l), grpCalls l g) = prf (htN l) := by
-  decide +kernel
+section
+open S2795.Wire
+theorem wireHtCall_inj {l k t u i j : Nat} {s z : BitVec 128}
+    (hl : l < 4) (hk : k < 4) (ht : t < 2^64) (hu : u < 2^64)
+    (hi : i < htCalls l) (hj : j < htCalls k)
+    (e : wireHtCall l t i s = wireHtCall k u j z) : l = k ∧ t = u ∧ i = j ∧ s = z := by
+  obtain ⟨_,a,b,c,_,d⟩ := wirePrf_inj (hl.trans (by decide)) (hk.trans (by decide)) ht hu
+    ((hi.trans_le (htCalls_bound l hl)).trans (by decide))
+    ((hj.trans_le (htCalls_bound k hk)).trans (by decide)) (by decide) (by decide) e
+  exact ⟨a,b,c,d⟩
 
-theorem prf_bias : P_F ^ 25 * 2 ^ 126 ≤ 2 ^ (256 * 13) := by decide +kernel
+theorem wireHtCall_ne_fts {l t i j : Nat} (s z : BitVec 128) (pos : Nat)
+    (hl : l < 4) (ht : t < 2^64) (hi : i < htCalls l) (hj : j < 63) :
+    wireHtCall l t i s ≠ wireBgsPrf pos 14 0 j z := by
+  intro e
+  have h := wirePrf_inj (hl.trans (by decide)) (by decide) ht (bgsWord1_lt pos 0 0)
+    ((hi.trans_le (htCalls_bound l hl)).trans (by decide)) (hj.trans (by decide))
+    (by decide) (by decide) e
+  exact Bool.false_ne_true h.1
 
-theorem grp_bias (l g : Nat) :
-    P_F ^ grpCoefs l g * 2 ^ 126 ≤ 2 ^ (256 * grpCalls l g) := by
-  have h : ∀ m ≤ 12, P_F ^ (2 * m + 1) * 2 ^ 126 ≤ 2 ^ (256 * (m + 1)) := by decide +kernel
-  exact h (grpLeaves l g) (Nat.min_le_left _ _)
+theorem wireHtCall_separate (l t i : Nat) (s : BitVec 128) {q : Query}
+    (hq : queryTag q = TAG_CIRCUIT ∨ queryTag q = TAG_H_MSG ∨
+      queryTag q = TAG_H_WOTS ∨ queryTag q = TAG_PRF_MSG) : wireHtCall l t i s ≠ q := by
+  rintro rfl
+  rw [wireHtCall, wirePrfHt, queryTag_wirePrf] at hq
+  exact absurd hq (by decide)
+end
 
 def coefsOf : Nat → Nat → List Nat
   | 0, _ => []
@@ -275,7 +324,8 @@ def coefsOf : Nat → Nat → List Nat
 def polyAt (x : Nat) : List Nat → Nat
   | [] => 0
   | c :: cs => (c + x * polyAt x cs) % P_F
-def startOf (coefs : List Nat) (lf ch : Nat) : Node := BitVec.ofNat 129 (polyAt (L_MAX * (lf % 12) + ch + 1) coefs)
+def startOf (l : Nat) (coefs : List Nat) (lf ch : Nat) : Node :=
+  BitVec.ofNat 129 (polyAt (htPoint l lf ch) coefs)
 
 /-! ### Round-14 seeds, in the Newton forward-difference basis -/
 
@@ -299,44 +349,37 @@ def seedRow : Nat → List Nat → List Node
 
 theorem seed_saving : 2 * nOwners 64 14 - D_CALLS = 961 := by decide
 
-/-! ### Message digest: 81 raw bits and fields of 50, 62 and 63 bits (`CodeW.Dig.p60`); the second and the third hold six middle ranks below 255 each -/
-
-/-- Raw bits of the words 1 to 3 of the answer, above which the fields lie. -/
-abbrev HMSG_R1 : Nat := 14
-abbrev HMSG_R2 : Nat := 2
-abbrev HMSG_R3 : Nat := 1
-abbrev HMSG_BASE : Nat := 39 * 135 * 255 * 255 * 255
+/-! ### 99 raw bits, fields of 38, 55 and 64 bits -/
+abbrev HMSG_R1 : Nat := 26
+abbrev HMSG_R2 : Nat := 9
+abbrev HMSG_R3 : Nat := 0
+abbrev HMSG_BASE : Nat := 39 * 135 * 255
 abbrev HMSG_MID : Nat := 255 ^ 6
-abbrev HMSG_Q1 : Nat := 2 ^ 50 / HMSG_BASE
-abbrev HMSG_Q2 : Nat := 2 ^ 62 / HMSG_MID
-abbrev HMSG_Q3 : Nat := 2 ^ 63 / HMSG_MID
+abbrev HMSG_Q1 : Nat := 2 ^ 38 / HMSG_BASE
+abbrev HMSG_Q2 : Nat := 2 ^ 55 / HMSG_MID
+abbrev HMSG_Q3 : Nat := 2 ^ 64 / HMSG_MID
 /-- Values of the part of the top sibling (without its 19 matched bits) that the digest carries. -/
-abbrev HMSG_T : Nat := 108098
+abbrev HMSG_T : Nat := 111237
 abbrev HMSG_K : Nat := HMSG_Q1 * HMSG_Q3 / HMSG_T
 /-- Hash answers per digest and carry, for a position of weight 1. -/
 abbrev HMSG_MULT : Nat := HMSG_Q2 * HMSG_K
-theorem hmsg_constants : HMSG_K = 4002 ∧ HMSG_Q1 * HMSG_BASE < 2 ^ 50 ∧ HMSG_Q2 * HMSG_MID < 2 ^ 62 ∧ HMSG_Q3 * HMSG_MID < 2 ^ 63 := by
-  decide +kernel
+theorem hmsg_constants : HMSG_K = 123489 ∧ HMSG_MULT = 16177059 ∧
+    HMSG_Q1 = 204739 ∧ HMSG_Q2 = 131 ∧ HMSG_Q3 = 67093 := by decide
 
-/-! ### Wire
-The 4,112 path bits and four salt bits end at a half byte. The four
-105-bit remainders restore byte alignment. Five chain bits go in smallRad. -/
-
+/-! ### Wire -/
 /-- 46 few-time edges, then 21, 22, 21, 22 hypertree chain values. -/
 abbrev N_CHAINS : Nat := 132
 abbrev N_MERKLE : Nat := 36
 /-- Bits of the node stream. Every route uses the full stream. -/
-abbrev STREAM_BITS : Nat := 4112
-abbrev SMALL_BYTES : Nat := 156
+abbrev STREAM_BITS : Nat := 4145
+abbrev SMALL_BITS : Nat := 1203
 /-! ### Salt length of the Match layer
 
 The salt is a parameter of this layer: `SALT_BITS` bits, at most `R_BITS` (the frozen 97-bit salt field of the hash query, `S2795.Params`).
 Salts of the layer are `MRVal`; the query takes them zero-extended (`widen`), which is injective, so domain separation is unchanged. -/
 /-- Salt bits of the Match layer. -/
-abbrev SALT_BITS : Nat := 92
+abbrev SALT_BITS : Nat := 91
 theorem salt_le : SALT_BITS ≤ R_BITS := by decide
-/-- Early-digest cap of the digest game: the Chernoff tail `e^-255` at `Q·q ≤ 2^(128 - SALT_BITS)` (`DetFMSalt`) needs at least
-`2^(128 - SALT_BITS) + 2^(117 - SALT_BITS)` = 68,753,031,168 at 92. The last J9 window sets the cap below. -/
 abbrev EARLY_CAPM : Nat := 71761947897
 /-- High word of a salt in the machine (bits 64 and up), and the shift that clears the rest of that word. -/
 abbrev SALT_HI : Nat := SALT_BITS - 64
@@ -349,9 +392,21 @@ abbrev TH_B : Nat := 100
 /-- Salts of the Match layer, and the same as a residue. -/
 abbrev MRVal : Type := BitVec SALT_BITS
 abbrev MSalt : Type := ZMod (2 ^ SALT_BITS)
-/-- First salt from an answer of the salt hash: its low `SALT_BITS` bits. -/
+abbrev SALT_P : Nat := 2^91 - 45
+structure SaltSeed where
+  start : Nat
+  step : Nat
+def saltSeed (a : BitVec 256) : SaltSeed :=
+  ⟨a.toNat % 2^128 % SALT_P, 1 + (a.toNat / 2^128) % (SALT_P - 1)⟩
+def saltAt (z : SaltSeed) (i : Nat) : MRVal :=
+  BitVec.ofNat SALT_BITS ((z.start + i * z.step) % SALT_P)
+theorem saltAt_lt (z : SaltSeed) (i : Nat) : (saltAt z i).toNat < SALT_P := by
+  have h := Nat.mod_lt (z.start + i * z.step) (show 0 < SALT_P by decide)
+  rw [saltAt, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (h.trans (by decide))]
+  exact h
+
+/-- Legacy unit-stride operations for the reference game. -/
 def rOfAnsM (ans : BitVec 256) : MRVal := ans.extractLsb' 0 SALT_BITS
-/-- Salt of attempt `i`. -/
 def rAtM (r0 : MRVal) (i : Nat) : MRVal := r0 + BitVec.ofNat SALT_BITS i
 /-- The salt as the query's 97-bit field. -/
 def widen (r : MRVal) : RVal := r.setWidth R_BITS
@@ -371,8 +426,6 @@ theorem widen_hi (r : MRVal) : ((widen r).extractLsb' 64 33).setWidth 64 = (r.ex
   have e : r.toNat / 2 ^ 64 < 2 ^ SALT_HI := by
     rw [Nat.div_lt_iff_lt_mul (by positivity), ← pow_add, show SALT_HI + 64 = SALT_BITS by decide]; exact h
   rw [Nat.mod_eq_of_lt e, Nat.mod_eq_of_lt (lt_of_lt_of_le e (Nat.pow_le_pow_right (by decide) salt_hi_le))]
-/-- Low bits of the salt on the wire; the top four bits follow the path stream. -/
-abbrev SALT_LO : Nat := 88
 /-! ### R5 public-key packing -/
 
 /-- Residue modulus packed into the 16-byte public key: `pk = pk_sum + 5 * pk_hash`. -/
@@ -460,25 +513,26 @@ theorem pkRootOf_sum (p : Node × Node) (ans : BitVec 256) :
   rw [pkRootOf, pkUnpackSum_pkPack, Nat.mod_eq_of_lt (pkSumOf_lt _ _)]
 
 /-- Radix of the top digit of the rest of the top sibling, above its low 80 bits. -/
-abbrev AUTH_TOP_HI : Nat := 524
-abbrev OFF_STREAM : Nat := 120 * (1 + N_CHAINS)
-abbrev OFF_BIT : Nat := OFF_STREAM + STREAM_BITS + 4
-abbrev OFF_CARRY : Nat := OFF_BIT
-abbrev OFF_TOP : Nat := OFF_CARRY + 4 * AUTH0_LO
-abbrev OFF_SALT : Nat := OFF_TOP + 80
-abbrev OFF_MID : Nat := OFF_SALT + SALT_LO
-abbrev OFF_SMALL : Nat := OFF_MID + 128
-theorem wire_bits : OFF_SMALL + 8 * SMALL_BYTES = 8 * S_BYTES := by decide
-theorem wire_bytes : OFF_CARRY = 20076 ∧ OFF_MID = 20664 ∧ OFF_SMALL = 8 * 2599 := by decide
-theorem wire_total : OFF_SMALL + 8 * SMALL_BYTES = 22040 ∧ 8 * S_BYTES = 22040 := by decide
+abbrev AUTH_TOP_HI : Nat := 510
+abbrev OFF_SALT : Nat := 0
+abbrev OFF_CHAIN : Nat := SALT_BITS
+abbrev OFF_TOP : Nat := OFF_CHAIN + 121 * (1 + N_CHAINS)
+abbrev OFF_CARRY : Nat := OFF_TOP + 80
+abbrev OFF_STREAM : Nat := OFF_CARRY + 4 * AUTH0_LO
+abbrev OFF_SMALL : Nat := OFF_STREAM + STREAM_BITS
+theorem wire_bits : OFF_SMALL + SMALL_BITS = 8 * S_BYTES := by decide
+theorem wire_bytes : OFF_TOP = 16184 ∧ OFF_CARRY = 16264 ∧ OFF_STREAM = 16684 ∧ OFF_SMALL = 20829 := by decide
+theorem wire_total : OFF_SMALL + SMALL_BITS = 22032 ∧ 8 * S_BYTES = 22032 := by decide
 
-/-- Radices: 4 counters (all of radix 1), 5 nonces, 5 top digits of carried remainders, 5 chain bits (values 128..132), a unit radix, guard, chains, path nodes. -/
+def pathRad : List Nat :=
+  [5,27,1,27,135,135,135,135,135,135,135,15,135,135,135,135,5,135,
+   135,135,3,135,135,135,9,135,135,135,27,135,135,135,135,15,135,135]
 def smallRad : List Nat :=
-  [htMaxCtr 0, htMaxCtr 1, htMaxCtr 2, htMaxCtr 3, mNonce 0, mNonce 1, mNonce 2, mNonce 3, mNonce 4, AUTH_TOP_HI,
-   htAuth0HiRadix 0, htAuth0HiRadix 1, htAuth0HiRadix 2, htAuth0HiRadix 3, 2 ^ 5, 1, HI_1]
-  ++ List.replicate N_CHAINS HI_A ++ List.replicate N_MERKLE HI_A
-theorem smallRad_length : smallRad.length = 185 := by decide +kernel
-theorem smallRad_prod : smallRad.prod ≤ 2 ^ (8 * SMALL_BYTES) := by decide +kernel
+  [mNonce 0, mNonce 1, mNonce 2, mNonce 3, mNonce 4, AUTH_TOP_HI,
+   htAuth0HiRadix 0, htAuth0HiRadix 1, htAuth0HiRadix 2, htAuth0HiRadix 3, HI_1]
+  ++ List.replicate N_CHAINS HI_A ++ pathRad
+theorem smallRad_length : smallRad.length = 179 := by decide +kernel
+theorem smallRad_prod : smallRad.prod ≤ 2 ^ SMALL_BITS := by decide +kernel
 /-- Every remainder fits its low bits and top digit. -/
 theorem carried_fit : MERKLE_RADIX / (PK_R * 2 ^ mBit 3 1) ≤ HMSG_T * (AUTH_TOP_HI * 2 ^ 80) ∧
     ∀ l < 4, LEAF_RADIX l ≤ htCarryT l * (htAuth0HiRadix l * 2 ^ AUTH0_LO) := by decide +kernel
@@ -493,6 +547,16 @@ abbrev VERIFY_COMPS : Nat := 2259
 theorem verify_comps_le_limit : VERIFY_COMPS * 5024 ≤ 4121 * S_BYTES := by decide
 theorem verify_comps_tight : 4121 * S_BYTES < (VERIFY_COMPS + 1) * 5024 := by decide
 /-- Keygen outside the search and final three public-key blocks. -/
-abbrev KEYGEN_LEAVES : Nat := htN 3 * (htL 3 * (htW 3 - 1)) + prf (htN 3)
+abbrev KEYGEN_LEAVES : Nat := htN 3 * (htL 3 * (htW 3 - 1)) + htCalls 3
 
+namespace Scheme.Fold
+open S2795.Wire (wireCircuit)
+open S2795 (KIND_F_HT KIND_WOTS_LEAF)
+/-- Step of an absorbing chain: `wireF` with two more nodes in the same block. -/
+def wireFold (l tree lf c st : Nat) (x : Node) (t : Node × Node) : Query := wireCircuit 1 (by decide) KIND_F_HT l tree lf c st [x, t.1, t.2]
+/-- The nonce is the seven-bit step of the single folded leaf call. -/
+def wireFoldLeaf (l tree lf nonce : Nat) (es : List Node) : Query :=
+  wireCircuit 1 (by decide) KIND_WOTS_LEAF l tree lf 0 nonce es
+
+end Scheme.Fold
 end ShrincsGolfCandidate.S2769

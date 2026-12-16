@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import ShrincsGolfCandidate.S2795.PairKPrg2
 import ShrincsGolfCandidate.S2795.PairChain
 /-! # Programs for rounds 0 and 1 of the pair table, part 4: the whole check for one load (`PairKRun.lean`) -/

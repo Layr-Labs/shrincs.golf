@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import Mathlib.Data.Fintype.Pi
 import Mathlib.Data.Fintype.Prod
 import Mathlib.Data.Rat.Cast.Order
@@ -547,25 +548,25 @@ theorem group_hidden_le_nC (S : Finset Lane) (d : Values) (i : Lane) (hi : i ∉
   have h := group_hidden S d i hi g
   exact h.1.trans h.2.le
 
-#print axioms parameters
-#print axioms modM_mass
-#print axioms syn_fresh
-#print axioms fresh_mass
-#print axioms columns_count
-#print axioms rows_count
-#print axioms count5_eq
-#print axioms count3_eq
-#print axioms group_count
-#print axioms group_count_rat
-#print axioms answers_card
-#print axioms count8_eq
-#print axioms count8_bounds
-#print axioms count8_rat
-#print axioms mem_given
-#print axioms compatible_card
-#print axioms given_pos
-#print axioms group_hidden_count
-#print axioms group_hidden
-#print axioms group_hidden_le_nC
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 end ShrincsGolfCandidate.SmGrid

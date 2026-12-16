@@ -1,7 +1,4 @@
--- PiHiker, modified 2026-12-15. Use ascending runs in the signer restore routine. Retain its three entry points.
--- Based on @abhay, Layr-Labs/shrincs.golf PR 925,
--- 649d9f9df4ce746c269b46f653a196a5ae3f8326 (Apache-2.0).
--- Modified 2026-12-15 (second follow-up entry): retry limit loaded by lui+slli; five padding no-ops replaced by writes that the next instruction overwrites.
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import ShrincsGolfCandidate.Match.Machine.ImgKeygen
 
 /-!
@@ -44,7 +41,7 @@ def CODE_sg_start : List (BitVec 32) := [
   0x0e0e1e63#32, 0x00060c13#32, 0x00068c93#32, 0x01240333#32, 0x008333b3#32, 0x007483b3#32, 0x02439393#32, 0x0243d393#32, 0x000012b7#32, 0x06028293#32,
   0x0062b023#32, 0x0072b423#32, 0x008c5293#32, 0x00029863#32, 0x020ab303#32, 0x028ab383#32, 0x00c0006f#32, 0x010ab303#32, 0x018ab383#32, 0x000012b7#32,
   0x09028293#32, 0x0062b023#32, 0x0072b423#32, 0x000c0613#32, 0x000c8693#32, 0x424010ef#32, 0x00000013#32, 0x00000013#32, 0x7ad010ef#32, 0x0a051063#32,
-  0x06c0006f#32, 0x00000913#32, 0x000249b7#32, 0x00899993#32, 0x00000a13#32, 0x34060a93#32, 0x007402b7#32, 0x0002b023#32, 0x0002b423#32, 0x0002b823#32,
+  0x06c0006f#32, 0x00000913#32, 0x03ef19b7#32, 0x48098993#32, 0x00000a13#32, 0x34060a93#32, 0x007402b7#32, 0x0002b023#32, 0x0002b423#32, 0x0002b823#32,
   0x0002bc23#32, 0x0202b023#32, 0xe8dff06f#32, 0x0380006f#32, 0x00200293#32, 0x02551863#32, 0x009c1e93#32, 0x019eeeb3#32, 0x006ed313#32, 0x00331313#32,
   0x000613b7#32, 0x00638333#32, 0x00033e03#32, 0x00100f13#32, 0x01df1f33#32, 0x01ee6e33#32, 0x01c33023#32, 0x001a0a13#32, 0x01900293#32, 0x0142ec63#32,
   0x00190913#32, 0xe53964e3#32, 0x00c0006f#32, 0x00190913#32, 0xe73966e3#32, 0x00100293#32, 0x00100513#32, 0x00000073#32, 0x350020ef#32, 0x00100293#32,
@@ -73,7 +70,7 @@ def CODE_bgs_build_owner : List (BitVec 32) := [
   0x0e028293#32, 0x0002b303#32, 0x03049393#32, 0x00736a33#32, 0x010002b7#32, 0xd3828293#32, 0x00341313#32, 0x006282b3#32, 0x06513823#32, 0x0042ca83#32,
   0x00e00313#32, 0x12641e63#32, 0x00200a93#32, 0x00611bb7#32, 0x00649293#32, 0x005b8bb3#32, 0x0540006f#32, 0x018b82b3#32, 0x12040c63#32, 0x00100313#32,
   0x00640a63#32, 0x0064d313#32, 0x01c0006f#32, 0x09010293#32, 0x3700006f#32, 0x0084d313#32, 0x00931313#32, 0x006282b3#32, 0x0054d313#32, 0x00737313#32,
-  0x00829293#32, 0x1ad0106f#32, 0x280c0663#32, 0x2a041863#32, 0x00200293#32, 0x2a5c1463#32, 0x27c0006f#32, 0x00000c13#32, 0x000b8293#32, 0x0084d313#32,
+  0x00829293#32, 0x1ad0106f#32, 0x280c0663#32, 0x2a041863#32, 0x00200293#32, 0x2a5c1463#32, 0x27c0006f#32, 0x00000c13#32, 0x000b8293#32, 0x00000013#32,
   0x004c1313#32, 0x006282b3#32, 0x0002b503#32, 0x0082b583#32, 0x00000613#32, 0x2000ecb7#32, 0x300c8c93#32, 0x010c1293#32, 0x005cecb3#32, 0x053c1e63#32,
   0x000012b7#32, 0x24028293#32, 0x0102bd03#32, 0x01300313#32, 0x41a30db3#32, 0x000c8693#32, 0x000a0713#32, 0x00000793#32, 0x000d8813#32, 0x00100893#32,
   0xa3cff0ef#32, 0x000022b7#32, 0x00a2b023#32, 0x00b2b423#32, 0x00c2b823#32, 0x000c8693#32, 0x000a0713#32, 0x000d8793#32, 0x000d0813#32, 0x00100893#32,
@@ -114,10 +111,7 @@ def CODE_sg_pad : List (BitVec 32) := [
   0x02a00313#32, 0x405302b3#32, 0x0072f813#32, 0xff82f793#32, 0x00279313#32, 0x00640333#32, 0x00033503#32, 0x00833583#32, 0x01033603#32, 0x01c49693#32,
   0x0126e6b3#32, 0x00000713#32, 0x00000893#32, 0x16d000ef#32, 0x00a9b023#32, 0x00b9b423#32, 0x00c9b823#32, 0x02098993#32, 0x0e040413#32, 0x00148493#32,
   0x01600293#32, 0xf654e6e3#32, 0x00013083#32, 0x00813403#32, 0x01013483#32, 0x01813903#32, 0x02013983#32, 0x02813c03#32, 0x03010113#32, 0x00008067#32]
-def CODE_restore : List (BitVec 32) := [
-  0x05013c83#32, 0x05813d03#32, 0x06013d83#32, 0x04813c03#32, 0x00013083#32, 0x00813403#32, 0x01013483#32, 0x01813903#32, 0x02013983#32, 0x02813a03#32,
-  0x03013a83#32, 0x03813b03#32, 0x04013b83#32, 0x00028113#32, 0x00008067#32
-]
+abbrev CODE_restore : List (BitVec 32) := S2795.Machine.Img.CODE_restore
 def CODE_ht_open3 : List (BitVec 32) := [
   0xfd010113#32, 0x00113023#32, 0x00813423#32, 0x00913823#32, 0x01213c23#32, 0x03313023#32, 0x03813423#32, 0x00058993#32, 0xeb5ff06f#32]
 def CODE_open_pad : List (BitVec 32) := [
@@ -182,7 +176,7 @@ def CODE_pack_sig : List (BitVec 32) := [
   0x026585b3#32, 0x00093383#32, 0x007585b3#32, 0x02630533#32, 0x02650533#32, 0x88cff0ef#32, 0xfe890913#32, 0xfff48493#32, 0xfc04d6e3#32, 0x01000493#32,
   0x01000937#32, 0xcb090913#32, 0x00349293#32, 0x00590333#32, 0x00033503#32, 0x00598333#32, 0x00033583#32, 0x85cff0ef#32, 0xfff48493#32, 0xfe04d2e3#32,
   0x000024b7#32, 0x80048493#32, 0x13848913#32, 0x00040513#32, 0x0004b583#32, 0x00400613#32, 0x820ff0ef#32, 0x00440413#32, 0x00848493#32, 0xff24e4e3#32,
-  0x05010293#32, 0x05010293#32, 0x05010293#32, 0x05010293#32, 0x05010293#32, 0xf08ff06f#32]
+  0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x05010293#32, 0xf08ff06f#32]
 def CODE_SG_fold_go : List (BitVec 32) := [
   0xa70fe06f#32]
 def CODE_u1_offers : List (BitVec 32) := [
@@ -724,10 +718,29 @@ theorem ms_end : RO_MS + msBytes.length = RO_MT := by decide +kernel
 def images69 : Program → Image
   | .keygen => keygenImage
   | .sign => signImage
-  | .verify => verifyImage
+  | .verify => Survive.verifyImage
+
+theorem images69_verify : images69 .verify = Survive.verifyImage := rfl
+
 def submission69 : Submission := { sizes := { signature := S_BYTES }, layout := layout69, image := images69 }
-set_option maxRecDepth 16000 in
-theorem admission69 : submission69.Admission := by decide +kernel
+
+theorem admission69 : submission69.Admission := by
+  refine ⟨show Sizes.Valid ⟨S_BYTES⟩ by decide, ?_⟩
+  intro program
+  cases program with
+  | keygen =>
+    change keygenImage.Valid ⟨S_BYTES⟩ layout69
+    refine ⟨keygen_byteSize.trans_lt (by decide), ?_⟩
+    unfold LayoutValid
+    rw [dataBase_keygen]
+    decide
+  | sign =>
+    change signImage.Valid ⟨S_BYTES⟩ layout69
+    refine ⟨sign_byteSize.trans_lt (by decide), ?_⟩
+    unfold LayoutValid
+    rw [dataBase_sign]
+    decide
+  | verify => exact Survive.verify_valid
 
 /-! ### Labels inside routines (instruction index) -/
 abbrev LB_sg_prep_hbuf : Nat := 81
@@ -1464,5 +1477,149 @@ theorem codeAt_SG_lookup : CodeAt signImage SG_PC_lookup CODE_SG_lookup := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
   change CODE_SG_lookup <+: signImage.code.drop 4085
   rw [sg_drop_83]
+
+namespace Survive
+
+/-- Prepend signer tables so the shared DP pointers and all absolute
+verifier addresses remain valid. Word 7 of the metadata now holds a cut.
+Keep the offer limits separate, in search order j0, j1, j2, F. -/
+def signOffers : List Nat := [1362260, 1013044, 1303258, 1129759]
+abbrev RO_OFFERS : Nat := RO_FOLD_ODD - 32
+
+def offerBytes : List Byte := signOffers.flatMap fun n => bytes (n := 8) (BitVec.ofNat 64 n)
+
+def signDataSections : List (Nat × List Byte) :=
+  (RO_OFFERS, offerBytes) :: dataSections
+
+theorem sign_shared (addr : Nat) (h : addr ∈ dataSections.map Prod.fst) :
+    ∃ bs : List Byte, (addr, bs) ∈ dataSections ∧ (addr, bs) ∈ signDataSections := by
+  obtain ⟨⟨a,bs⟩, hm, rfl⟩ := List.mem_map.mp h
+  exact ⟨bs, hm, List.mem_cons_of_mem _ hm⟩
+
+def signData (tables : List Byte) := tables ++ signDataSections.flatMap Prod.snd
+
+theorem signData_layout (tables : List Byte) (ha : tables.length % 16 = 0)
+    (hb : tables.length ≤ 174912) (code : List (BitVec 32)) :
+    let im : Image := ⟨code, signData tables⟩
+    im.data.length ≤ 383392 ∧ dataBase im + tables.length = RO_OFFERS ∧
+    im.data.drop (tables.length + 32) = verifyData := by
+  have hw : (offerBytes).length = 32 := by rfl
+  change (tables ++ (offerBytes ++ verifyData)).length ≤ _ ∧
+    16 * ((MEMORY_BYTES - (tables ++ (offerBytes ++ verifyData)).length) / 16) +
+      tables.length = RO_OFFERS ∧
+    (tables ++ (offerBytes ++ verifyData)).drop _ = _
+  simp only [List.length_append, hw, verifyData_length, MEMORY_BYTES, RO_OFFERS, RO_FOLD_ODD]
+  refine ⟨by omega, by omega, ?_⟩
+  rw [← List.append_assoc, ← hw, ← List.length_append, List.drop_left]
+
+/-- Keep the NTT at a fixed entry after an unconditional jump over its
+246 instructions. The core imports the signer interfaces, so the linker
+takes its text and data as arguments. The first 8 padding bytes round
+the 109400-byte table up to a multiple of 16. -/
+def signWithNTT (ntt body : List (BitVec 32)) (table extra : List Byte) : Image :=
+  ⟨0x3dc0006f#32 :: (ntt ++ body), signData ((table ++ List.replicate 8 0) ++ extra)⟩
+
+theorem ntt_layout (ntt body : List (BitVec 32)) (table extra : List Byte)
+    (hc : ntt.length = 246) (ht : table.length = 109400)
+    (he : extra.length ≤ 65504) (ha : extra.length % 16 = 0) :
+    let im := signWithNTT ntt body table extra
+    CodeAt im 0x1004#64 ntt ∧ im.data.take table.length = table ∧
+    0xfa2660 ≤ dataBase im ∧ dataBase im + 109408 + extra.length = RO_OFFERS := by
+  intro im
+  let tabs := (table ++ List.replicate 8 (0 : Byte)) ++ extra
+  have len : tabs.length = 109408 + extra.length := by
+    simp only [tabs, List.length_append, List.length_replicate, ht]
+  have lay := signData_layout tabs (by omega) (by omega) im.code
+  have addr : dataBase im + tabs.length = RO_OFFERS := lay.2.1
+  rw [len] at addr
+  refine ⟨⟨by decide, by decide, by rw [hc]; decide, ?_⟩, ?_, ?_, by omega⟩
+  · exact ⟨body, rfl⟩
+  · change (((table ++ List.replicate 8 0) ++ extra) ++
+      signDataSections.flatMap Prod.snd).take table.length = _
+    rw [List.append_assoc, List.append_assoc, List.take_left]
+  · unfold RO_OFFERS RO_FOLD_ODD at addr
+    omega
+
+/-! Each F descriptor covers one depth of the complete tree. The first
+three columns used by the bucket routine are cap, modulus and entry base.
+Offsets address the first node at depth d, i.e. heap index 2^d. -/
+
+def fTips (u : Nat) := 8 * 2 ^ u
+
+def fLimit (u d : Nat) :=
+  if d = 0 then mTop 4 else if d < u then mCap 4 d else if d = u then mCap 4 (u+2)
+  else if d = u+1 then mHalfCap u else if d = u+2 then mQuarterCap u else mNonce 4
+
+def fMod (u d : Nat) :=
+  if d < u-1 then mMod 4 (d+1) else if d = u-1 then mModTip 4
+  else if d < u+3 then 1 else 0
+
+def fEntryStep (u d : Nat) :=
+  if d = 0 then 0 else (if d = u+3 then 24 else 48) * fLimit u d
+
+def fBucketStep (u d : Nat) := (if d = 0 then 16 else 32) * fMod u d
+
+def rowBase (step : Nat → Nat) (base : Nat) : Nat → Nat
+  | 0 => base
+  | d+1 => rowBase step base d + 2^d * step d
+
+def fEntry (u : Nat) := rowBase (fEntryStep u) 0x700000
+def fBucket (u : Nat) := rowBase (fBucketStep u) 0x9e0000
+
+def fRow (u d : Nat) : List Nat :=
+  [fLimit u d, fMod u d, fEntry u d, fBucket u d, fEntryStep u d, fBucketStep u d,
+    if fMod u d = 0 then 0 else 2^64 % fMod u d, 2^d]
+
+def fTable (u : Nat) : List Byte :=
+  (List.range (u+4)).flatMap fun d =>
+    (fRow u d).flatMap fun n => bytes (n := 8) (BitVec.ofNat 64 n)
+
+theorem fTable_length (u : Nat) : (fTable u).length = 64 * (u+4) := by
+  simp [fTable, fRow, bytes, Nat.mul_comm]
+
+def fTables := fTable 4 ++ (fTable 5 ++ fTable 6)
+abbrev RO_SEARCH_F := RO_OFFERS - 1728
+def fAddr (u : Nat) := RO_SEARCH_F + (if u = 4 then 0 else if u = 5 then 512 else 1088)
+
+theorem fTables_length : fTables.length = 1728 := by
+  simp [fTables, fTable_length]
+
+theorem fTable_at {u : Nat} (hu : 4 ≤ u) (hv : u ≤ 6) :
+    (fTables.drop (fAddr u - RO_SEARCH_F)).take (64 * (u+4)) = fTable u := by
+  rw [← fTable_length]
+  have h4 : (fTable 4).length = 512 := fTable_length _
+  have h5 : (fTable 5).length = 576 := fTable_length _
+  rcases (show u = 4 ∨ u = 5 ∨ u = 6 by omega) with rfl | rfl | rfl
+  · rw [show fAddr 4 - RO_SEARCH_F = 0 by rfl, List.drop_zero, fTables, List.take_left]
+  · rw [show fAddr 5 - RO_SEARCH_F = (fTable 4).length by rw [h4]; rfl,
+      fTables, List.drop_left, List.take_left]
+  · rw [show fAddr 6 - RO_SEARCH_F = (fTable 4 ++ fTable 5).length by
+          rw [List.length_append, h4, h5]; rfl,
+      fTables, ← List.append_assoc, List.drop_left, List.take_length]
+
+/-- The extra prefix can contain the HT descriptors and private data.
+The offer, fold and DP addresses are unchanged. -/
+theorem ntt_f_layout (ntt body : List (BitVec 32)) (table extra : List Byte)
+    (hc : ntt.length = 246) (ht : table.length = 109400)
+    (he : extra.length ≤ 63776) (ha : extra.length % 16 = 0) :
+    let im := signWithNTT ntt body table (extra ++ fTables)
+    CodeAt im 0x1004#64 ntt ∧ 0xfa2660 ≤ dataBase im ∧
+    dataBase im + 109408 + extra.length = RO_SEARCH_F ∧
+    im.data.drop (109408 + extra.length) = fTables ++ signDataSections.flatMap Prod.snd := by
+  intro im
+  have hh : (extra ++ fTables).length = extra.length + 1728 := by
+    rw [List.length_append, fTables_length]
+  obtain ⟨h, -, lo, eq⟩ := ntt_layout ntt body table (extra ++ fTables) hc ht
+    (by omega) (by omega)
+  rw [hh] at eq
+  refine ⟨h, lo, by unfold RO_SEARCH_F im; omega, ?_⟩
+  let pre := (table ++ List.replicate 8 (0 : Byte)) ++ extra
+  have hpre : pre.length = 109408 + extra.length := by
+    simp only [pre, List.length_append, List.length_replicate, ht]
+  change (((table ++ List.replicate 8 0) ++ (extra ++ fTables)) ++
+    signDataSections.flatMap Prod.snd).drop _ = _
+  rw [← hpre, ← List.append_assoc, List.append_assoc pre, List.drop_left]
+
+end Survive
 
 end ShrincsGolfCandidate.S2769.Machine

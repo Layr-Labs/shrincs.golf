@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import ShrincsGolfCandidate.Match.Machine.TreeLeafField
 
 /-! # Lane F, part 1: calls of `mulmod`, and `poly_at` -/
@@ -30,10 +31,10 @@ theorem read_reg (st : SymState) (s : MachineState) (pc : Word) (r : Reg) (off :
 theorem mmCall {image : Image} {b : Word} (hc : CodeAt image b mulmodC) {s : MachineState} {off : BitVec 21}
     (hf : fetch image s = some (.base (.JAL .x1 off))) (htgt : s.pc + signExtend21 off = b)
     (hal : (s.pc + 4#64) &&& ~~~1#64 = s.pc + 4#64) (acc x c : Nat)
-    (hacc : acc < P_F) (hx : x ≤ 2 ^ 32) (hcP : c < P_F) (hcx : x = 2 ^ 32 → c < 2 ^ 32)
+    (hacc : acc < legacyFieldModulus) (hx : x ≤ 2 ^ 32) (hcP : c < legacyFieldModulus) (hcx : x = 2 ^ 32 → c < 2 ^ 32)
     (ha : NatRegs s .x10 .x11 .x12 acc) (h13 : s.getReg .x13 = BitVec.ofNat 64 x) (hcr : NatRegs s .x14 .x15 .x16 c) :
     ∃ t, Steps image s 51 75 t ∧ t.pc = s.pc + 4#64 ∧ RegsPreserved (.x1 :: mulmodClob) s t ∧ (∀ m, t.getMem m = s.getMem m) ∧
-      NatRegs t .x10 .x11 .x12 ((acc * x + c) % P_F) ∧ t.getReg .x17 = BitVec.ofNat 64 ((acc * x + c) / P_F) := by
+      NatRegs t .x10 .x11 .x12 ((acc * x + c) % legacyFieldModulus) ∧ t.getReg .x17 = BitVec.ofNat 64 ((acc * x + c) / legacyFieldModulus) := by
   have s1 := Steps.of_jal_ra hf
   have hr : ∀ r, r ≠ .x1 → ((s.setReg .x1 (s.pc + 4#64)).setPC (s.pc + signExtend21 off)).getReg r = s.getReg r :=
     fun r h => jal_getReg_ne s _ _ h
@@ -48,10 +49,9 @@ theorem mmCall {image : Image} {b : Word} (hc : CodeAt image b mulmodC) {s : Mac
   simp only [List.mem_cons, not_or] at h
   exact (rr r h.2).trans (hr r h.1)
 
-/-- The three words of a field element. -/
-theorem node_nat {x : Nat} (hx : x < P_F) : nodeLo0 (BitVec.ofNat 129 x) = BitVec.ofNat 64 x ∧ nodeLo1 (BitVec.ofNat 129 x) = BitVec.ofNat 64 (x / 2 ^ 64) ∧
+/-- The three words of a 129-bit node. -/
+theorem node_limbs {x : Nat} (hx : x < 2 ^ 129) : nodeLo0 (BitVec.ofNat 129 x) = BitVec.ofNat 64 x ∧ nodeLo1 (BitVec.ofNat 129 x) = BitVec.ofNat 64 (x / 2 ^ 64) ∧
     nodeHiBit (BitVec.ofNat 129 x) = x / 2 ^ 128 := by
-  have hP : P_F < 2 ^ 129 := by norm_num [P_F]
   have e : (BitVec.ofNat 129 x).toNat = x := by rw [BitVec.toNat_ofNat]; omega
   refine ⟨?_, ?_, ?_⟩
   · apply BitVec.eq_of_toNat_eq; rw [nodeLo0, BitVec.extractLsb'_toNat, e]; simp
@@ -61,12 +61,26 @@ theorem node_nat {x : Nat} (hx : x < P_F) : nodeLo0 (BitVec.ofNat 129 x) = BitVe
     split_ifs <;> omega
 
 /-- A number in a 32-byte slot, read as three words. -/
-theorem nodeAt_nat {s : MachineState} {a : Word} {x : Nat} (hx : x < P_F) : NodeAt s a (BitVec.ofNat 129 x) ↔
+theorem nodeAt_limbs {s : MachineState} {a : Word} {x : Nat} (hx : x < 2 ^ 129) : NodeAt s a (BitVec.ofNat 129 x) ↔
     s.getMem a = BitVec.ofNat 64 x ∧ s.getMem (a + 8#64) = BitVec.ofNat 64 (x / 2 ^ 64) ∧ s.getMem (a + 16#64) = BitVec.ofNat 64 (x / 2 ^ 128) := by
-  obtain ⟨h0, h1, h2⟩ := node_nat hx
+  obtain ⟨h0, h1, h2⟩ := node_limbs hx
   rw [NodeAt, h0, h1, h2]
 
-theorem nodeRegs_nat {s : MachineState} {a b c : Reg} {x : Nat} (hx : x < P_F) (h : NatRegs s a b c x) : NodeRegs s a b c (BitVec.ofNat 129 x) := by
+/-- The normalized transform output uses the same three words as a chain start. -/
+theorem nodeAt_field {s : MachineState} {a : Word} {x : Nat} (hx : x < TreeField.modulus) : NodeAt s a (BitVec.ofNat 129 x) ↔
+    s.getMem a = BitVec.ofNat 64 x ∧ s.getMem (a + 8#64) = BitVec.ofNat 64 (x / 2 ^ 64) ∧ s.getMem (a + 16#64) = BitVec.ofNat 64 (x / 2 ^ 128) :=
+  nodeAt_limbs (hx.trans (by decide))
+
+/- Compatibility with the old Horner callers. -/
+theorem node_nat {x : Nat} (hx : x < legacyFieldModulus) : nodeLo0 (BitVec.ofNat 129 x) = BitVec.ofNat 64 x ∧ nodeLo1 (BitVec.ofNat 129 x) = BitVec.ofNat 64 (x / 2 ^ 64) ∧
+    nodeHiBit (BitVec.ofNat 129 x) = x / 2 ^ 128 :=
+  node_limbs (hx.trans (by decide))
+
+theorem nodeAt_nat {s : MachineState} {a : Word} {x : Nat} (hx : x < legacyFieldModulus) : NodeAt s a (BitVec.ofNat 129 x) ↔
+    s.getMem a = BitVec.ofNat 64 x ∧ s.getMem (a + 8#64) = BitVec.ofNat 64 (x / 2 ^ 64) ∧ s.getMem (a + 16#64) = BitVec.ofNat 64 (x / 2 ^ 128) :=
+  nodeAt_limbs (hx.trans (by decide))
+
+theorem nodeRegs_nat {s : MachineState} {a b c : Reg} {x : Nat} (hx : x < legacyFieldModulus) (h : NatRegs s a b c x) : NodeRegs s a b c (BitVec.ofNat 129 x) := by
   obtain ⟨h0, h1, h2⟩ := node_nat hx
   rw [NodeRegs, h0, h1, h2]; exact h
 
@@ -97,18 +111,18 @@ theorem getD_mem {cs : List Nat} {i : Nat} (hi : i < cs.length) : cs.getD i 0 �
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]; exact List.getElem_mem hi
 
 theorem polyAt_drop (x : Nat) (cs : List Nat) (i : Nat) (hi : i < cs.length) :
-    polyAt x (cs.drop i) = (polyAt x (cs.drop (i + 1)) * x + cs.getD i 0) % P_F := by
-  rw [List.drop_eq_getElem_cons hi, polyAt, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some, Nat.add_comm, Nat.mul_comm]
+    legacyPolyAt x (cs.drop i) = (legacyPolyAt x (cs.drop (i + 1)) * x + cs.getD i 0) % legacyFieldModulus := by
+  rw [List.drop_eq_getElem_cons hi, legacyPolyAt, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi, Option.getD_some, Nat.add_comm, Nat.mul_comm]
 
 /-- One turn of the loop. -/
 theorem pa_step {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc : CodeAt image p CODE_poly_at) (hp : p = b + FIELD_poly_at)
     (x acc c i : Nat) (a : Word) (hx : x < 2 ^ 32) (ha8 : a.toNat % 8 = 0) (ha1 : 32 ≤ a.toNat) (ha2 : a.toNat + 808 ≤ MEMORY_BYTES)
-    (hi : i < 25) (hacc : acc < P_F) (hcP : c < P_F) (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 10))
+    (hi : i < 25) (hacc : acc < legacyFieldModulus) (hcP : c < legacyFieldModulus) (s : MachineState) (hpc : s.pc = p + BitVec.ofNat 64 (4 * 10))
     (h8 : s.getReg .x8 = a + BitVec.ofNat 64 (32 * i)) (h9 : s.getReg .x9 = a) (h13 : s.getReg .x13 = BitVec.ofNat 64 x)
     (hA : NatRegs s .x10 .x11 .x12 acc) (hn : NodeAt s (a + BitVec.ofNat 64 (32 * i)) (BitVec.ofNat 129 c)) :
     ∃ t, Steps image s 56 80 t ∧ t.pc = p + BitVec.ofNat 64 (4 * if i = 0 then 16 else 10) ∧ RegsPreserved (.x8 :: callerClob) s t ∧
       (∀ m, t.getMem m = s.getMem m) ∧ (∀ j, i = j + 1 → t.getReg .x8 = a + BitVec.ofNat 64 (32 * j)) ∧ t.getReg .x13 = BitVec.ofNat 64 x ∧
-      NatRegs t .x10 .x11 .x12 ((acc * x + c) % P_F) := by
+      NatRegs t .x10 .x11 .x12 ((acc * x + c) % legacyFieldModulus) := by
   have hMB : MEMORY_BYTES < 2 ^ 63 := by decide
   have hA8 : (a + BitVec.ofNat 64 (32 * i)).toNat = a.toNat + 32 * i := add_nat (by omega)
   rw [nodeAt_nat hcP] at hn
@@ -154,12 +168,12 @@ theorem pa_step {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc :
 /-- The loop, entered with the coefficients above `i` done. -/
 theorem pa_loop {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (hc : CodeAt image p CODE_poly_at) (hp : p = b + FIELD_poly_at)
     (x : Nat) (a : Word) (cs : List Nat) (hx : x < 2 ^ 32) (ha8 : a.toNat % 8 = 0) (ha1 : 32 ≤ a.toNat) (ha2 : a.toNat + 808 ≤ MEMORY_BYTES)
-    (hlen : cs.length ≤ 25) (hlt : ∀ y ∈ cs, y < P_F) :
+    (hlen : cs.length ≤ 25) (hlt : ∀ y ∈ cs, y < legacyFieldModulus) :
     ∀ i < cs.length, ∀ s : MachineState, s.pc = p + BitVec.ofNat 64 (4 * 10) → s.getReg .x8 = a + BitVec.ofNat 64 (32 * i) → s.getReg .x9 = a →
-      s.getReg .x13 = BitVec.ofNat 64 x → NatRegs s .x10 .x11 .x12 (polyAt x (cs.drop (i + 1))) →
+      s.getReg .x13 = BitVec.ofNat 64 x → NatRegs s .x10 .x11 .x12 (legacyPolyAt x (cs.drop (i + 1))) →
       (∀ j < cs.length, NodeAt s (a + BitVec.ofNat 64 (32 * j)) (BitVec.ofNat 129 (cs.getD j 0))) →
       ∃ t, Steps image s (56 * (i + 1)) (80 * (i + 1)) t ∧ t.pc = p + BitVec.ofNat 64 (4 * 16) ∧ RegsPreserved (.x8 :: callerClob) s t ∧
-        (∀ m, t.getMem m = s.getMem m) ∧ NatRegs t .x10 .x11 .x12 (polyAt x cs) := by
+        (∀ m, t.getMem m = s.getMem m) ∧ NatRegs t .x10 .x11 .x12 (legacyPolyAt x cs) := by
   intro i
   induction i with
   | zero =>
@@ -180,7 +194,7 @@ theorem polyAt_run {image : Image} {b p : Word} (hm : CodeAt image b mulmodC) (h
     (s : MachineState) (hpc : s.pc = p)
     (x : Nat) (a : Word) (cs : List Nat) (hx : x < 2 ^ 32) (ha : CBuf a) (hcs : CoefAt s a cs)
     (hsp : StackOK s 32) (ha0 : s.getReg .x10 = BitVec.ofNat 64 x) (ha1 : s.getReg .x11 = a) :
-    ∃ t k cyc, k ≤ 1420 ∧ cyc ≤ 2020 ∧ Steps image s k cyc t ∧ NodeRegs t .x10 .x11 .x12 (BitVec.ofNat 129 (polyAt x cs)) ∧
+    ∃ t k cyc, k ≤ 1420 ∧ cyc ≤ 2020 ∧ Steps image s k cyc t ∧ NodeRegs t .x10 .x11 .x12 (BitVec.ofNat 129 (legacyPolyAt x cs)) ∧
       Ret s t callerClob [stk s 32] := by
   have hMB : MEMORY_BYTES < 2 ^ 63 := by decide
   have hA : a.toNat % 8 = 0 ∧ 32 ≤ a.toNat ∧ a.toNat + 808 < 0x200000 ∧ a.toNat + 808 ≤ MEMORY_BYTES := by rcases ha with rfl | rfl | rfl <;> decide

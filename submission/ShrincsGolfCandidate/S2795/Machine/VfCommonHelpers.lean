@@ -1,4 +1,5 @@
-import ShrincsGolfCandidate.S2795.Machine.MemPreds
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
+import ShrincsGolfCandidate.S2795.Machine.RepSpecs
 
 /-!
 # Helpers for calls, 128-bit arithmetic and runs; ported from 2,803
@@ -426,7 +427,3 @@ theorem pc_writeBytesAsWords (s : MachineState) (base : Word) (bs : List (BitVec
       rw [ih _ hlen]; rfl
 
 end ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
-
-namespace ShrincsGolfCandidate.S2795.Machine.RepSpecs
-abbrev _nsKeep : Unit := ()
-end ShrincsGolfCandidate.S2795.Machine.RepSpecs

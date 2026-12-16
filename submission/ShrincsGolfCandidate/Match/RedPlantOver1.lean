@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import ShrincsGolfCandidate.Match.RedPlantUp
 import ShrincsGolfCandidate.Match.NumPrime
 import ShrincsGolfCandidate.S2795.RedOverLaw
@@ -12,7 +13,7 @@ open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 
 open ShrincsGolfCandidate.S2795 (joinAns)
 
-open ShrincsGolfCandidate.S2795.Wire (wireBgsPrf wirePrfHt wirePrfMsg)
+open ShrincsGolfCandidate.S2795.Wire (wireBgsPrf wirePrfMsg)
 
 open ShrincsGolfCandidate.S2795.Red (searchV ReadsFrom CtrN ctrN finSampler finite_bitVec256 finite_bitVec128 BIAS decodeBy gameSk)
 
@@ -24,25 +25,62 @@ open scoped ENNReal
 
 inductive PrfCall where
   | guard (pos : PosN) (j : Fin D_CALLS)
-  | ht (l : Fin 4) (tree : TreeN l.val) (g : Fin (nGrps l.val)) (c : Fin (grpCalls l.val g.val))
+  | ht (l : Fin 4) (tree : TreeN l.val) (c : Fin (htCalls l.val))
   deriving DecidableEq
 
 def prfQuery (sk : BitVec 128) : PrfCall → Query
   | .guard pos j => wireBgsPrf pos.val 14 0 j.val sk
-  | .ht l tree g c => wirePrfHt l.val tree.val g.val c.val sk
+  | .ht l tree c => wireHtCall l.val tree.val c.val sk
 
 noncomputable def prfAny : Query → Option (BitVec 128 × PrfCall) := decodeBy (fun _ => True) fun a => prfQuery a.1 a.2
 
+open S2795.Wire (wirePrf_inj bgsWord1_lt) in
+/-- Each physical PRF address identifies its secret key and its table entry.
+In particular, tree-wide call indices do not alias guard draws. -/
+theorem prfQuery_injective : Function.Injective
+    (fun a : BitVec 128 × PrfCall => prfQuery a.1 a.2) := by
+  rintro ⟨sk,a⟩ ⟨sk',b⟩ h
+  change prfQuery sk a = prfQuery sk' b at h
+  cases a with
+  | guard p x =>
+    cases b with
+    | guard p' x' =>
+      obtain ⟨_,_,hw,hx,_,hk⟩ := wirePrf_inj (by decide) (by decide)
+        (bgsWord1_lt _ _ _) (bgsWord1_lt _ _ _) (x.isLt.trans (by decide))
+        (x'.isLt.trans (by decide)) (by decide) (by decide) h
+      obtain rfl : p = p' := (PkACD.w1_inj (p := p) (q := p') (a := 0) (b := 0)
+        (by decide) (by decide) hw).1
+      obtain rfl := Fin.ext hx
+      exact Prod.ext hk rfl
+    | ht l t c =>
+      exact absurd h.symm (wireHtCall_ne_fts sk' sk p.val l.isLt (PkACD.tree_lt _ t) c.isLt x.isLt)
+  | ht l t c =>
+    cases b with
+    | guard p x =>
+      exact absurd h (wireHtCall_ne_fts sk sk' p.val l.isLt (PkACD.tree_lt _ t) c.isLt x.isLt)
+    | ht l' t' c' =>
+      obtain ⟨hl,ht,hc,hk⟩ := wireHtCall_inj l.isLt l'.isLt
+        (PkACD.tree_lt _ t) (PkACD.tree_lt _ t') c.isLt c'.isLt h
+      obtain rfl := Fin.ext hl
+      obtain rfl := Fin.ext ht
+      obtain rfl := Fin.ext hc
+      exact Prod.ext hk rfl
+
+theorem prfAny_roundtrip (sk : BitVec 128) (c : PrfCall) :
+    prfAny (prfQuery sk c) = some (sk,c) :=
+  S2795.Red.decodeBy_eq (a := (sk,c)) (f := fun a : BitVec 128 × PrfCall => prfQuery a.1 a.2)
+    (fun _ _ _ _ e => prfQuery_injective e) trivial
+
 abbrev Fe : Type := Fin P_F
 
-/-- A leaf group: layer, tree, number in the tree. -/
-abbrev Grp : Type := (l : Fin 4) × TreeN l.val × Fin (nGrps l.val)
+/-- One coefficient frame per tree, shared by every visit and leaf. -/
+abbrev Grp : Type := (l : Fin 4) × TreeN l.val
 
-abbrev CoefTab : Type := (g : Grp) → Fin (grpCoefs g.1.val g.2.2.val) → Fe
+abbrev CoefTab : Type := (g : Grp) → Fin (htCoefs g.1.val) → Fe
 
-def ChainSeed.grp (c : ChainSeed) : Grp := ⟨c.l, c.tree, ⟨c.leaf.val / 12, by have := c.leaf.isLt; unfold nGrps; omega⟩⟩
+def ChainSeed.grp (c : ChainSeed) : Grp := ⟨c.l, c.tree⟩
 
-def startNode (co : CoefTab) (c : ChainSeed) : Node := startOf (List.ofFn fun j => (co c.grp j).val) c.leaf.val c.ci.val
+def startNode (co : CoefTab) (c : ChainSeed) : Node := startOf c.l.val (List.ofFn fun j => (co c.grp j).val) c.leaf.val c.ci.val
 
 theorem pF_pos : 0 < P_F := by decide
 
@@ -74,7 +112,7 @@ theorem guardStart_row (a : GuardDraws) (g : GuardSeed) :
 /-- Guard starts and coefficients from all PRF answers. -/
 def prfPlant (pa : PrfCall → BitVec 256) : (GuardSeed → BitVec 128) × CoefTab :=
   (guardStart fun p j => pa (.guard p j),
-   fun g j => ⟨(coefsOf (grpCoefs g.1.val g.2.2.val) (joinAns (List.ofFn fun c => pa (.ht g.1 g.2.1 g.2.2 c)))).getD j.val 0 % P_F, Nat.mod_lt _ pF_pos⟩)
+   fun g j => ⟨(coefsOf (htCoefs g.1.val) (joinAns (List.ofFn fun c => pa (.ht g.1 g.2 c)))).getD j.val 0 % P_F, Nat.mod_lt _ pF_pos⟩)
 
 def valsOf (x : (GuardSeed → BitVec 128) × CoefTab) (av : Site → BitVec 256) : CircuitVals := ⟨x.1, startNode x.2, av⟩
 

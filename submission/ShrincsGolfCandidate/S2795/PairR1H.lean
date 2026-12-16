@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import ShrincsGolfCandidate.S2795.PairR1M
 /-! Round 1, relations H (same `x mod 4`, other group) and D (other `x mod 4`). -/
 namespace P512S

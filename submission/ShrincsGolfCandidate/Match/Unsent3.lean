@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import ShrincsGolfCandidate.Match.CostRoot
 import ShrincsGolfCandidate.Match.UnsentBudFail
 
@@ -151,7 +152,7 @@ end
 /-! ### One tree -/
 
 section
-variable {N V : Type} [Fintype N] [DecidableEq N] [Fintype V] [DecidableEq V] (π : V → N) (res : ∀ b, N → Fin (2 ^ b)) (A : V → Bool)
+variable {N V : Type} [Fintype N] [DecidableEq N] [Fintype V] [DecidableEq V] (π : V → N) (res : ∀ b, N → Fin (bins b)) (A : V → Bool)
 
 /-- Message calls and list calls of the search on a good tree. -/
 def lzyU (s : Shp) (p : Orc N V s × (Inp N s → V)) : ℕ := tries A p.2 (lst π res s p.1) + lzy π res s (tries A p.2 (lst π res s p.1)) p.1
@@ -292,7 +293,7 @@ theorem sv_le {R : Type} [Fintype R] [DecidableEq R] [Nonempty R] {y : ℝ} (h0 
 no accepted pair after `s` half-steps. -/
 theorem MoU_le [Nonempty V] {x z y : ℝ} (hx : (𝔼 v, if A v then (1 : ℝ) else 0) = x) (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (hz : 1 ≤ z) (hy : y = 1 - (1 - x) * z) (y0 : 0 < y) (b C : ℕ) (l r : Shp)
     (hb : Bal fun v => res b (π v)) (hc : l.cap = r.cap) (Al Ar : ℕ → ℝ) (hA : ∀ j ≤ l.cap, Mo π res z l j ≤ Al j) (hB : ∀ j ≤ l.cap, Mo π res z r j ≤ Ar j) (q : ℕ → ℝ)
-    (hq : ∀ s < l.cap + l.cap, sv (Fin (2 ^ b)) y ((s + 1) / 2) (s / 2) ≤ q s)
+    (hq : ∀ s < l.cap + l.cap, sv (Fin (bins b)) y ((s + 1) / 2) (s / 2) ≤ q s)
     (hG : ∀ s < l.cap + l.cap, z ^ s * (Al ((s + 1) / 2) * Ar (s / 2)) ≤ z ^ (s + 1) * (Al ((s + 1 + 1) / 2) * Ar ((s + 1) / 2))) :
     MoU π res A z (join b C l r) ≤ x * z / y * (Al 0 * Ar 0 + ∑ s ∈ range (l.cap + l.cap), q s *
       (z ^ (s + 1) * (Al ((s + 1 + 1) / 2) * Ar ((s + 1) / 2)) - z ^ s * (Al ((s + 1) / 2) * Ar (s / 2)))) := by
@@ -300,8 +301,8 @@ theorem MoU_le [Nonempty V] {x z y : ℝ} (hx : (𝔼 v, if A v then (1 : ℝ) e
   have y1 : y ≤ 1 := by rw [hy]; nlinarith
   rw [MoU_eq π res A hx]
   refine (geo_tilt hx1 hz hy y0 _ _ fun m => expect_nonneg fun o _ => by split_ifs <;> positivity).trans (mul_le_mul_of_nonneg_left ?_ (by positivity))
-  refine (geo_mono y0.le y1 _ fun m _ => Mo_join π res z hz b C m l r hb hc Al Ar hA hB (fun s => pT (Fin (2 ^ b)) ((s + 1) / 2) (s / 2) m) (fun _ _ => le_rfl) hG).trans ?_
-  rw [geo_lin y _ _ _ _ fun s m => pT (Fin (2 ^ b)) ((s + 1) / 2) (s / 2) m]
+  refine (geo_mono y0.le y1 _ fun m _ => Mo_join π res z hz b C m l r hb hc Al Ar hA hB (fun s => pT (Fin (bins b)) ((s + 1) / 2) (s / 2) m) (fun _ _ => le_rfl) hG).trans ?_
+  rw [geo_lin y _ _ _ _ fun s m => pT (Fin (bins b)) ((s + 1) / 2) (s / 2) m]
   refine add_le_add_right (sum_le_sum fun s hs => mul_le_mul_of_nonneg_right ((geo_pT y1 _ _ _).trans (hq s (mem_range.1 hs))) (sub_nonneg.2 (hG s (mem_range.1 hs)))) _
 end
 
@@ -316,7 +317,7 @@ open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Red (asked asked_bind asked_hQuery)
 open ShrincsGolfCandidate.S2795.Scheme (hQuery compBlocks compBlocks_bind compBlocks_pure evalWithAnswerFn_hQuery)
 open ShrincsGolfCandidate.S2795.Budgets
-open ShrincsGolfCandidate.Match (Shp Goodn lzy errG lst vls Mo MoU lzyU tries tauH disc eqr pr good_fail lt_tauH ex_pull ex_equiv ex_le_ex)
+open ShrincsGolfCandidate.Match (Shp Goodn lzy errG lst vls Mo MoU lzyU tries tauH disc eqr pr TailAt good_fail_of_tail lt_tauH ex_pull ex_equiv ex_le_ex)
 open ShrincsGolfCandidate.Match.Shp (Inp Orc)
 open scoped ENNReal BigOperators
 
@@ -503,10 +504,11 @@ theorem ev_orcU {t : Tr} {k : Nat} (hc : AskInjAt c t k 0) (hf : Fits t k) {c0 :
 
 open Classical in
 /-- **Cost of one tree without a sent counter**, for any program that does no worse than the model on a good hash and never makes more than `C` calls. -/
-theorem V_unsent_le (plain : Plain c) (A : Ans → Bool) (p : OracleComp HashSpec α) {t : Tr} {k C : Nat} (hc : AskInjAt c t k 0) (hf : Fits t k) (hw : WFt t) (hb : Bits t)
+theorem V_unsent_of_tail (plain : Plain c) (A : Ans → Bool) (p : OracleComp HashSpec α) {t : Tr} {k C : Nat} (hc : AskInjAt c t k 0) (hf : Fits t k) (hw : WFt t)
+    (ρ : ℝ) (hρ : 1 ≤ ρ) (hb : TailAt merkleNodeOf rsd ρ (shp t))
     (hg : ∀ h : Hash, Gd h c t k 0 → compBlocks h p ≤ lzyU merkleNodeOf rsd A (shp t) (orcT h c t k 0)) (hh : ∀ h : Hash, compBlocks h p ≤ C) {c0 : RCache}
     (h0 : Fresh c t k c0) (h2 : ∀ x, c0 (iq c t k 0 x) = none) (z : ℝ) (hz : 1 ≤ z) :
-    V (ENNReal.ofReal z) p c0 ≤ ENNReal.ofReal (MoU merkleNodeOf rsd A z (shp t) + errG (1 / 2 ^ 126) (shp t) * z ^ C) := by
+    V (ENNReal.ofReal z) p c0 ≤ ENNReal.ofReal (MoU merkleNodeOf rsd A z (shp t) + ρ * errG (1 / 2 ^ 126) (shp t) * z ^ C) := by
   have z0 : 0 ≤ z := by linarith
   set Q := footprint (countBlocks p) ∪ (Finset.univ.image (cq c t k 0) ∪ Finset.univ.image (iq c t k 0))
   set N : Orc Node Ans (shp t) × (Inp Node (shp t) → Ans) → ℝ := fun o => (if Goodn merkleNodeOf rsd (shp t) o.1 then z ^ lzyU merkleNodeOf rsd A (shp t) o else 0) +
@@ -527,10 +529,17 @@ theorem V_unsent_le (plain : Plain c) (A : Ans → Bool) (p : OracleComp HashSpe
   · simp only [N]
     rw [Finset.expect_add_distrib, ← Finset.expect_mul]
     refine add_le_add (le_of_eq ?_) (mul_le_mul_of_nonneg_right (le_trans (le_of_eq ?_)
-      (good_fail merkleNodeOf rsd (1 / 2 ^ 126) share_merkle (shp t) hw.shp hb.bal)) (by positivity))
+      (good_fail_of_tail merkleNodeOf rsd (1 / 2 ^ 126) share_merkle ρ hρ (shp t) hw.shp hb)) (by positivity))
     · rw [MoU]
     · rw [ShrincsGolfCandidate.Match.ex_prod, pr]
       exact Finset.expect_congr rfl fun o _ => by by_cases g : Goodn merkleNodeOf rsd (shp t) o <;> simp [g]
+
+theorem V_unsent_le (plain : Plain c) (A : Ans → Bool) (p : OracleComp HashSpec α) {t : Tr} {k C : Nat} (hc : AskInjAt c t k 0) (hf : Fits t k) (hw : WFt t) (hb : Bits t)
+    (hg : ∀ h : Hash, Gd h c t k 0 → compBlocks h p ≤ lzyU merkleNodeOf rsd A (shp t) (orcT h c t k 0)) (hh : ∀ h : Hash, compBlocks h p ≤ C) {c0 : RCache}
+    (h0 : Fresh c t k c0) (h2 : ∀ x, c0 (iq c t k 0 x) = none) (z : ℝ) (hz : 1 ≤ z) :
+    V (ENNReal.ofReal z) p c0 ≤ ENNReal.ofReal (MoU merkleNodeOf rsd A z (shp t) + errG (1 / 2 ^ 126) (shp t) * z ^ C) := by
+  simpa only [one_mul] using
+    V_unsent_of_tail c plain A p hc hf hw 1 le_rfl hb.bal.tail hg hh h0 h2 z hz
 
 /-- **The real search**: `searchU` with any second phase `rest` that keeps the hard cap `C`. `MoU_le` bounds `MoU`. -/
 theorem V_searchU_le (plain : Plain c) (h1 : One c) (A : Judge) (rest : Nat → Half → OracleComp HashSpec (Option (VT × VT))) {b n : Nat} {tl tr : Tr} {k C : Nat} (hc : AskInjAt c (.join b n tl tr) k 0)

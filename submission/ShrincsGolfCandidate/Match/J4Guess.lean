@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import ShrincsGolfCandidate.Match.J3Outputs
 
 /-! The guess floor and fresh-answer bound for one physical read.
@@ -6,7 +7,7 @@ Only the root asymmetry uses the half surcharge. -/
 namespace ShrincsGolfCandidate.J4
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open S2769.SaltCore S2769 S2769.Scheme S2769.Red
-open S2769.Security (cE HalfBad)
+local notation "cE" => PkE.circuitCharge
 open S2795.Red (prfMsgFrame)
 open Bgs4.Security.WaveD.Kernel (fr fr_add fr_le_fr)
 open scoped ENNReal
@@ -26,9 +27,9 @@ theorem nC_le_cE_half : PkE.nC ≤ cE / 2 := by
 
 /-! ### Exact guess / output split per query -/
 
-/-- `HalfBad` guess surcharge on a single check (at most `cE / 2 * ind (HalfBad sd)`). -/
+/-- `halfEvent` guess surcharge on a single check (at most `cE / 2 * ind (halfEvent sd)`). -/
 noncomputable def halfBadCharge (sd : List GoodDigest) : ℝ≥0∞ := by
-  classical exact if HalfBad sd then PkE.nC else 0
+  classical exact if halfEvent sd then PkE.nC else 0
 
 theorem halfBadCharge_ne_top (sd : List GoodDigest) : halfBadCharge sd ≠ ⊤ := by
   classical
@@ -38,7 +39,7 @@ theorem halfBadCharge_ne_top (sd : List GoodDigest) : halfBadCharge sd ≠ ⊤ :
 theorem halfBadCharge_le_surcharge (sd : List GoodDigest) : halfBadCharge sd ≤ cE * surcharge sd := by
   classical
   unfold halfBadCharge surcharge
-  by_cases h : HalfBad sd
+  by_cases h : halfEvent sd
   · rw [if_pos h, if_pos h, mul_add, mul_one_div]
     exact nC_le_cE_half.trans le_self_add
   · rw [if_neg h]; exact bot_le
@@ -85,7 +86,7 @@ noncomputable def siteOut : Site → ℝ≥0∞
 
 noncomputable def nodeOut (w : Plant) (c : NodeCall) : ℝ≥0∞ :=
   match c.t with
-  | .fts _ => if c.k < 2 then PkE.nC else mM
+  | .fts _ => if c.k < 3 then PkE.nC else mM
   | .ht .. => if c.t.up.isSome ∧ ¬ (pairA w.vals (w.sr c.t) c.t).isSome then 0 else mM
 
 noncomputable def wordOut (w : Plant) (f : WotsLeaf) : ℝ≥0∞ :=

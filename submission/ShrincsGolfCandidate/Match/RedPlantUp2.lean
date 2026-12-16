@@ -1,5 +1,5 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import ShrincsGolfCandidate.Match.UnsentPlantUp
-import ShrincsGolfCandidate.Match.UnsentCap
 
 /-! A folded leaf belongs to a single tree. The top tree keeps its
 original leaf table and stream. Every other tree uses the bank indexed
@@ -12,6 +12,68 @@ open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Wire (queryTag)
 open ShrincsGolfCandidate.S2769.Red.Unsent4 (Inside Belongs tag msg_tag program)
 open ShrincsGolfCandidate.S2769.BudU (adr_circ)
+
+namespace Leak
+open S2795.Red (decodeBy_spec)
+
+abbrev LeafDraw := Site → BitVec 256
+
+def refresh (v : CircuitVals) (g : LeafDraw) : CircuitVals :=
+  {v with av := fun s => match s with
+    | .htLeaf .. => g s
+    | _ => v.av s}
+
+theorem refresh_chain (v : CircuitVals) (g : LeafDraw) (l tree lf ci) :
+    ∀ st hs, labelNode (refresh v g) (chainLabel l tree lf ci st hs) =
+      labelNode v (chainLabel l tree lf ci st hs)
+  | 0, _ => rfl
+  | _+1, _ => rfl
+
+theorem refresh_parents (v : CircuitVals) (g : LeafDraw) (l tree lf n) :
+    (parents (.htLeaf l tree lf n)).map (labelNode (refresh v g)) =
+      (parents (.htLeaf l tree lf n)).map (labelNode v) := by
+  refine List.map_congr_left ?_
+  intro u hu
+  obtain ⟨j, _, rfl⟩ := List.mem_map.mp hu
+  exact refresh_chain _ _ _ _ _ _ _ _
+
+theorem refresh_ctx (v : CircuitVals) (g : LeafDraw) (t : STree) :
+    ctxOf (refresh v g) t = ctxOf v t := by
+  cases t with
+  | ht l tree => simp only [ctxOf, leafVals, refresh_parents]
+  | fts p => rfl
+
+noncomputable def slot (v : CircuitVals) (q : Query) : Option Site :=
+  match frame q with
+  | some (s@(.htLeaf ..), xs) =>
+    if xs = (parents s).map (labelNode v) then some s else none
+  | _ => none
+
+theorem slot_key {v : CircuitVals} {q : Query} {s : Site} (h : slot v q = some s) :
+    canonicalQuery v s = q := by
+  unfold slot at h
+  split at h
+  · rename_i l tree lf n xs he
+    split at h
+    · rename_i e
+      cases h
+      rw [canonicalQuery, ← e]
+      exact (decodeBy_spec he).2
+    · cases h
+  · cases h
+
+theorem slot_eq (v : CircuitVals) (g : LeafDraw) (q : Query) :
+    fixedLeaf (refresh v g) q = (slot v q).map g := by
+  unfold fixedLeaf slot
+  cases frame q with
+  | none => rfl
+  | some z =>
+    obtain ⟨s,xs⟩ := z
+    cases s <;> try rfl
+    simp only [refresh_parents]
+    split <;> rfl
+
+end Leak
 
 theorem inside_leaf (l : Fin 4) (tr : TreeN l.val) (lf : Fin (htN l.val))
     (n : Fin (mNonce l.val)) (xs : List Node) :
@@ -72,8 +134,8 @@ theorem refresh_run (v : CircuitVals) (g g' : Leak.LeafDraw) (f : TimeN → BitV
 
 namespace Bank
 
-abbrev Draw := CapU.Hi → BitVec 256
-abbrev Cell := WotsLeaf × CapU.Bank
+abbrev Cell := WotsLeaf × (Site ⊕ TimeN)
+abbrev Draw := (Cell ⊕ (Message × Fin (2 ^ 26))) → BitVec 256
 
 noncomputable def route : HKey → Option Cell
   | .site (s@(.htLeaf l tr ..)) => (STree.ht l tr).up.map fun w => (w,.inl s)

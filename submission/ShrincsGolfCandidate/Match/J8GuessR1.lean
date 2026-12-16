@@ -1,10 +1,12 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
+import ShrincsGolfCandidate.S2795.Closing
 import ShrincsGolfCandidate.Match.RedPkGSig
 import ShrincsGolfCandidate.Match.SmRun
-import ShrincsGolfCandidate.Match.RedPkERep
+import ShrincsGolfCandidate.Match.RedPkELaw
 import ShrincsGolfCandidate.Match.RedPlantOver4
 import ShrincsGolfCandidate.Match.Bind
 
-/-! The three global exceptions are removed before conditioning on the view.
+/-! The global exceptions are removed before conditioning on the view.
 A repeated guess on the same pair of hidden parents is charged only once. -/
 namespace ShrincsGolfCandidate.J8
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -23,7 +25,7 @@ A layer-zero message read is a read of the same stream. -/
 def unpublished (w : Plant) (ch : Check) : Prop :=
   ∃ p : PosN, ¬ Pub ch.1 ch.2.1 (.fts p) ∧
     ch.2.2.1 ∈ callsOf w.vals (w.sr (.fts p)) (.fts p) ∧
-    ((∃ c : NodeCall, nodeFrame ch.2.2.1 = some c ∧ c.t = .fts p ∧ 3 ≤ c.k) ∨
+    ((∃ c : NodeCall, nodeFrame ch.2.2.1 = some c ∧ c.t = .fts p ∧ 4 ≤ c.k) ∨
       ∃ f n a b, wotsFrame ch.2.2.1 = some (f,n,a,b) ∧ f.sub = .fts p)
 
 def goodHalves (w : Plant) (p : PosN) : List Nat :=
@@ -34,8 +36,14 @@ def seedTail (w : Plant) (ch : Check) : Prop :=
   ∃ p o l st xs, frame ch.2.2.1 = some (.bgsGuard p o l st,xs) ∧ st.val = 0 ∧
     ((goodHalves w p).length < 125 ∨ 125 ≤ (PkE.guardPoints ch.1 p).card)
 
+/-- All live histories are covered by one event on the planted table.
+The detached counter tape does not enter the unsent word search. -/
+def overflow (w : Plant) : Prop :=
+  let W := wordsOf w.vals w.sr (fun _ _ => 0)
+  ∃ sd : List GoodDigest, (∀ g ∈ sd, AliveAt W g.pos) ∧ ¬ SkipOk (signedWords W.words sd)
+
 def exceptional (w : Plant) (ch : Check) :=
-  bothHidden w ch ∨ unpublished w ch ∨ seedTail w ch
+  bothHidden w ch ∨ unpublished w ch ∨ seedTail w ch ∨ overflow w
 
 /-- Only non-merge calls can require the additional estimates. -/
 def regular (w : Plant) (ch : Check) :=
@@ -142,7 +150,9 @@ theorem bill_cons (w : Plant) (earlier : List Check) (sd : List GoodDigest)
     (sw : Words) (q : Query) (y : BitVec 256) :
     bill w ((sd, sw, q, y) :: earlier) = cost w earlier sd q + bill w earlier := by
   simp only [bill, cost, guessSumR1, List.map_cons, List.sum_cons]
-  rw [List.length_cons,Nat.cast_succ,add_mul,one_mul]; ac_rfl
+  rw [List.length_cons,Nat.cast_succ,add_mul,one_mul]
+  have reorder (a b c d e f : ℝ≥0∞) : a+b+(c+d)+(e+f) = a+c+f+(b+d+e) := by ac_rfl
+  exact reorder _ _ _ _ _ _
 
 theorem bill_seen {sd : List GoodDigest} {sw : Words} {w0 w : Plant}
     (h : Seen sd sw w0 w) (checks : List Check) : bill w checks = bill w0 checks := by
@@ -159,8 +169,9 @@ theorem pot_nil (sd : List GoodDigest) (sw : Words) (w0 : Plant) :
 
 /-- Only the increment of the union is charged. Its new member may have
 positive probability even in the zero-price repeat case. -/
-theorem unionPot_query (guesses : GuessLaws) {sd : List GoodDigest} {sw : Words} {w0 : Plant}
-    (hk : SkipOk sw) (hc : SignedConsistent sd sw) (earlier : List Check)
+theorem unionPot_query_of_seen (guesses : GuessLaws) {sd : List GoodDigest} {sw : Words} {w0 : Plant}
+    (hk : ∀ w, Seen sd sw w0 w → ¬ overflow w → SkipOk sw)
+    (hc : SignedConsistent sd sw) (earlier : List Check)
     (q : Query) (y : BitVec 256) :
     unionPot sd sw w0 ((sd, sw, q, y) :: earlier) ≤ unionPot sd sw w0 earlier + cost w0 earlier sd q := by
   have step (h : Pr[fun w => regular w (sd, sw, q, y) | rem sd sw w0] ≤ cost w0 earlier sd q) :
@@ -177,7 +188,16 @@ theorem unionPot_query (guesses : GuessLaws) {sd : List GoodDigest} {sw : Words}
     apply step
     unfold cost baseGuessR1
     rw [hf]
-    exact guesses.other sd sw w0 q y hk hc hf
+    by_cases ok : SkipOk sw
+    · exact guesses.other sd sw w0 q y ok hc hf
+    rw [probEvent_eq_zero_iff.mpr]
+    · exact bot_le
+    intro w hw hr
+    have hs : Seen sd sw w0 w := by
+      by_contra hn
+      refine (probOutput_ne_zero_of_mem_support hw) ?_
+      unfold Red.rem; rw [S2795.Red.Gen.prob_unif_eq, if_neg hn]
+    exact ok (hk w hs fun he => hr.2 hf (.inr (.inr (.inr he))))
   | some k =>
     by_cases hr : hiddenParents (k.disc sd) ∈ k.seenH earlier
     · refine le_trans (b := unionPot sd sw w0 earlier) (probEvent_mono fun w _ hg => ?_) le_self_add
@@ -190,6 +210,12 @@ theorem unionPot_query (guesses : GuessLaws) {sd : List GoodDigest} {sw : Words}
       rw [hf]
       exact (probEvent_mono fun w _ hg => (mergeFrameR1_spec hf w sd sw y).2.mp hg.1).trans
         ((k.fresh_le guesses earlier sd sw w0 hr).trans (le_self_add.trans le_self_add))
+
+theorem unionPot_query (guesses : GuessLaws) {sd : List GoodDigest} {sw : Words} {w0 : Plant}
+    (hk : SkipOk sw) (hc : SignedConsistent sd sw) (earlier : List Check)
+    (q : Query) (y : BitVec 256) :
+    unionPot sd sw w0 ((sd, sw, q, y) :: earlier) ≤ unionPot sd sw w0 earlier + cost w0 earlier sd q :=
+  unionPot_query_of_seen guesses (fun _ _ _ => hk) hc earlier q y
 
 open Shared
 open S2795.Red (Gen.unif_tower)
@@ -206,22 +232,23 @@ theorem decodeHWotsTarget_ok {l t : Nat} (hl : l < 4) {a : BitVec 256} {ds : Lis
   · cases h
 
 theorem wordsOf_ok {v : CircuitVals} {sr : SrchTab} {raw : CtrTab} (w : WotsLeaf) (ds : List Nat)
-    (e : (wordsOf v sr raw).words w = some ds) :
-    WotsOK w.l.val ds ∧ startsOf w.l.val ds ≤ START_MAX := by
+    (e : (wordsOf v sr raw).words w = some ds) : WotsOK w.l.val ds := by
   obtain ⟨x, hx, rfl⟩ := Option.map_eq_some_iff.1 e
   unfold wordsOf at hx
   obtain ⟨ds, hd, rfl⟩ := Option.map_eq_some_iff.1 hx
-  have hs := (of_decide_eq_true (wordU_spec hd)).1
   unfold wordU at hd
   obtain ⟨p,_,hp⟩ := Option.bind_eq_some_iff.mp hd
-  exact ⟨decodeHWotsTarget_ok w.l.isLt hp, hs⟩
+  exact decodeHWotsTarget_ok w.l.isLt hp
 
-theorem skipOk_signed (v : CircuitVals) (sr : SrchTab) (raw : CtrTab) (sd : List GoodDigest) : SkipOk (signedWords (wordsOf v sr raw).words sd) := fun w ds h => wordsOf_ok w ds (signedWords_some h).1
-theorem consistent_signed {v : CircuitVals} {sr : SrchTab} {raw : CtrTab} {sd : List GoodDigest} (hs : ∀ g ∈ sd, AliveAt (wordsOf v sr raw) g.pos) :
-    SignedConsistent sd (signedWords (wordsOf v sr raw).words sd) where
-  ofDigest g hg l := by rw [signedWords_at hg]; unfold CWords.words; rw [Option.isSome_map]; exact hs g hg l
-  toDigest w hw := by obtain ⟨ds, e⟩ := Option.isSome_iff_exists.1 hw; exact (signedWords_some e).2
-  valid w ds h := (wordsOf_ok w ds (signedWords_some h).1).1
+theorem skipOk_signed (w : Plant) (raw : CtrTab) (sd : List GoodDigest)
+    (hs : ∀ g ∈ sd, AliveAt (wordsOf w.vals w.sr raw) g.pos) (h : ¬ overflow w) :
+    SkipOk (signedWords (wordsOf w.vals w.sr raw).words sd) :=
+  Classical.byContradiction fun hn => h ⟨sd, hs, hn⟩
+
+theorem consistent_signed {v : CircuitVals} {sr : SrchTab} {raw : CtrTab} {sd : List GoodDigest}
+    (hs : ∀ g ∈ sd, AliveAt (wordsOf v sr raw) g.pos) :
+    SignedConsistent sd (signedWords (wordsOf v sr raw).words sd) := signedWords_consistent hs
+
 theorem signedWords_nil (T : Words) : signedWords T [] = fun _ => none := funext fun _ => if_neg fun ⟨_, h, _⟩ => (List.not_mem_nil h).elim
 
 theorem prob_eq_ev (m : ProbComp Plant) (P : Plant → Prop) [DecidablePred P] : Pr[P | m] = expectedValue m fun w => if P w then 1 else 0 := by
@@ -249,7 +276,7 @@ theorem seen_of_hid {raw : CtrTab} {st : DetSt} {w0 w : Plant} (h : w ∈ suppor
 
 noncomputable def gOnlyHit (w : Plant) (st : DetSt) := ind (regularChecks w st.checks)
 
-theorem find_congr (t3 : Nat → Nat) {W W' : CWords} (h : ∀ p, AliveAt W' p ↔ AliveAt W p) (r0 : MRVal) (m : Message) : ∀ fuel i, findM t3 W' r0 m fuel i = findM t3 W r0 m fuel i
+theorem find_congr (t3 : Nat → Nat) {W W' : CWords} (h : ∀ p, AliveAt W' p ↔ AliveAt W p) (r0 : SaltSeed) (m : Message) : ∀ fuel i, findM t3 W' r0 m fuel i = findM t3 W r0 m fuel i
   | 0, _ => rfl
   | fuel + 1, i => by
     unfold findM
@@ -398,7 +425,11 @@ private theorem paid_fresh (guesses : GuessLaws) {α : Type} {raw : CtrTab} {st 
   have h2 : expectedValue ($ᵗ BitVec 256) (fun y => unionPot st.sd (swOf raw st.sd w0) w0 ((st.sd, swOf raw st.sd w0, q, y) :: st.checks)) ≤
       unionPot st.sd (swOf raw st.sd w0) w0 st.checks + cost w0 st.checks st.sd q := by
     refine le_trans (expectedValue_mono _ fun y =>
-      unionPot_query guesses (w0 := w0) (skipOk_signed w0.vals w0.sr raw st.sd) (consistent (w0 := w0) (raw := raw) hi) st.checks q y) (ev_fix _ _).le
+      unionPot_query_of_seen guesses (w0 := w0) ?_ (consistent (w0 := w0) (raw := raw) hi)
+        st.checks q y) (ev_fix _ _).le
+    intro w hw hn
+    rw [swOf, ← PkG.signed_seen raw hi.sd hw]
+    exact skipOk_signed w raw st.sd (fun g hg => (alive_seen raw hw _).2 (hi.sd g hg)) hn
   have hb := bill_cons w0 st.checks st.sd (swOf raw st.sd w0) q
   dsimp only at h
   simp only [hb] at h
@@ -476,7 +507,7 @@ theorem guess_run_le (view : ViewLaws ans) (guesses : GuessLaws) (pm : MsgTab) (
       push Not at h0
       obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero h0.1
       obtain ⟨s, rfl⟩ := Nat.exists_eq_succ_of_ne_zero h0.2
-      refine paid_congr (D := fun w => findM (l3CarryOf w0.vals w0.sr) (wordsOf w0.vals w0.sr raw) (rOfAnsM (pm m)) m M_FTS 0 >>= fun o =>
+      refine paid_congr (D := fun w => findM (l3CarryOf w0.vals w0.sr) (wordsOf w0.vals w0.sr raw) (saltSeed (pm m)) m M_FTS 0 >>= fun o =>
           runWith ans w pm raw (k (signDone w raw st m o).1) n s (signDone w raw st m o).2) ?_ fun w hw => by
             rw [detRun_sign]; unfold detSign
             rw [view.carry hw, find_congr _ (alive_seen raw hw)]; simp only [bind_assoc, pure_bind]
@@ -485,7 +516,7 @@ theorem guess_run_le (view : ViewLaws ans) (guesses : GuessLaws) (pm : MsgTab) (
       unfold sh
       rw [S2795.Red.Gen.ev_swap, S2795.Red.Gen.ev_swap (hid raw st w0)]
       refine (ev_avg (p := fun _ => potS raw st w0) _ fun x hx => ?_).trans (add_le_add (ev_fix _ _).le le_rfl)
-      obtain ⟨hi', ha⟩ := find_inv (l3CarryOf w0.vals w0.sr) (rOfAnsM (pm m)) m M_FTS 0 c hi x hx
+      obtain ⟨hi', ha⟩ := find_inv (l3CarryOf w0.vals w0.sr) (saltSeed (pm m)) m M_FTS 0 c hi x hx
       obtain ⟨o, c'⟩ := x
       rcases o with _ | ⟨r, g⟩
       · exact ih none n s st c' w0 hi'
@@ -564,20 +595,28 @@ theorem regularChecks_le_bill (view : ViewLaws ans) (guesses : GuessLaws) (adv :
 
 end R1
 open Shared
-open S2769.Security (ofQ ofQ_add ofQ_mono ofQ_pow_inv cE)
+open S2795.Security (ofQ ofQ_add ofQ_mono ofQ_pow_inv)
+local notation "cE" => PkE.circuitCharge
 namespace Extra
 
 def p : ℚ := 136642548694144827 / 2^185
-def root : ℚ := ((25 * 1500 + 1940) * p)^2 + (10 * CHAIN_RADIX * 6 : ℚ) / 10^112
-def half : ℚ := ((5 * 725 + 70) * p)^2 + (2 * CHAIN_RADIX * 3 : ℚ) / 10^113
-def pairs : ℚ := 2^43 * (4 * root + 2 * half)
+/-- The private path starts at one eighth. At the three joins the
+opposite subtrees supply 1, 3 or 27 columns. The owner union counts
+four quarters, two halves with four choices each and sixteen root choices. -/
+def pathTail : ℚ := (CHAIN_RADIX : ℚ) / 10^114
+def root : ℚ := ((81 * 3072 + 16812) * p)^2 + 54 * pathTail
+def half : ℚ := ((9 * 3072 + 306) * p)^2 + 6 * pathTail
+def quarter : ℚ := ((3 * 3072 + 27) * p)^2 + 2 * pathTail
+def pairs : ℚ := 2^43 * (16 * root + 8 * half + 4 * quarter)
 def twoInputs : ℚ := (TIMES * ((2^72 * (2^64 / HI_A + 1) : Nat) : ℚ) / 2^256)^2
-def top : ℚ := 2^28 * twoInputs + 2^37 * (128 * 1940 * p) * (2 * twoInputs)
+/-- Each of the 2^37 positions has two possible search outcomes. The
+packed tape has 2^16 slots in place of 2^21, saving 2^10 on two reads. -/
+def top : ℚ := 2^28 * twoInputs
 def reject : ℚ := 2^37 * (126 * 125 / 2) * (159 / 2^128)^2
 def disclosure : ℚ :=
   107139301376 * (36 * 1171273575673 / 2787157849860)^125 / (Nat.factorial 125 : ℚ)
 
-theorem pairs_le : pairs ≤ (7263 / 10^20) / 2^127 := by decide +kernel
+theorem pairs_le : pairs ≤ (1320000 / 10^20) / 2^127 := by decide +kernel
 theorem top_le : top ≤ (624 / 10^20) / 2^127 := by decide +kernel
 theorem reject_le : reject ≤ 1 / 2^191 := by decide +kernel
 theorem disclosure_le : disclosure ≤ 1 / 2^168 := by decide +kernel
@@ -592,27 +631,60 @@ theorem twoInputs_eq : ofQ twoInputs = mG := by
     rw [Rat.cast_div, ENNReal.ofReal_div_of_pos (by positivity), Rat.cast_natCast, Rat.cast_natCast,
       ENNReal.ofReal_natCast, ENNReal.ofReal_natCast, ← mul_div_assoc]
     rw [show (a : ℝ≥0∞) = _ from Nat.cast_mul _ _]
-  rw [he,sq,S2769.Security.ofQ_mul (by positivity),hf,mG]
+  rw [he,sq,S2795.Security.ofQ_mul (by positivity),hf,mG]
 
 noncomputable def charge (Q : ℕ) : ℝ≥0∞ :=
-  Q * seedExtra + (Q * ofQ pairs + (Q * ofQ top + (ofQ reject + ofQ disclosure)))
+  Q * seedExtra + (Q * ofQ pairs + (Q * ofQ top + (ofQ reject + ofQ disclosure))) + ofQ (4 / 2^168)
 
 private theorem dyadic (n : ℕ) : fr 1 (2^n) = ofQ (1 / 2^n) := by
   rw [ofQ_pow_inv]; simp [fr]
 
 theorem charge_le (Q : ℕ) :
-    charge Q ≤ (Q : ℝ≥0∞) * ofQ ((7887 / 10^20) / 2^127 + 1 / 2^248) +
-      ofQ (1 / 2^191 + 1 / 2^168) := by
-  have he : (7887 / 10^20 : ℚ) / 2^127 = (7263 / 10^20) / 2^127 + (624 / 10^20) / 2^127 :=
+    charge Q ≤ (Q : ℝ≥0∞) * ofQ ((1320624 / 10^20) / 2^127 + 1 / 2^248) +
+      ofQ (1 / 2^191 + 5 / 2^168) := by
+  rw [show (5 / 2^168 : ℚ) = 1 / 2^168 + 4 / 2^168 by norm_num,
+    ofQ_add (by norm_num : (0 : ℚ) ≤ 1 / 2^191) (by positivity),
+    ofQ_add (by norm_num : (0 : ℚ) ≤ 1 / 2^168) (by positivity)]
+  have he : (1320624 / 10^20 : ℚ) / 2^127 = (1320000 / 10^20) / 2^127 + (624 / 10^20) / 2^127 :=
     by decide +kernel
   rw [he,ofQ_add (by decide +kernel) (by decide +kernel),
-    ofQ_add (by decide +kernel) (by decide +kernel),ofQ_add (by decide +kernel) (by decide +kernel),
+    ofQ_add (by decide +kernel) (by decide +kernel),
     mul_add,mul_add,← dyadic]
-  refine (add_le_add (mul_le_mul' le_rfl seedExtra_le)
+  refine (add_le_add (add_le_add (mul_le_mul' le_rfl seedExtra_le)
     (add_le_add (mul_le_mul' le_rfl (ofQ_mono pairs_le))
       (add_le_add (mul_le_mul' le_rfl (ofQ_mono top_le))
-        (add_le_add (ofQ_mono reject_le) (ofQ_mono disclosure_le))))).trans ?_
+        (add_le_add (ofQ_mono reject_le) (ofQ_mono disclosure_le))))) le_rfl).trans ?_
   exact le_of_eq (by ac_rfl)
+
+/-- At the key generation floor one rate covers the replay, four tree
+tails, the crowded-position tail and both exceptions for the signing tier. -/
+theorem charge_with_tails {Q : Nat} (h1 : 380688 ≤ Q) :
+    charge Q + (ofQ (1 / 2^160) + ofQ (1 / 2^367)) ≤ (Q : ℝ≥0∞) * ofQ (1 / 2^173) := by
+  let a : ℚ := (1320624 / 10^20) / 2^127 + 1 / 2^248
+  let b : ℚ := 1 / 2^191 + 5 / 2^168 + (1 / 2^160 + 1 / 2^367)
+  let r : ℚ := 1 / 2^173
+  have ha : 0 ≤ a := by decide +kernel
+  have hb : 0 ≤ b := by decide +kernel
+  have hq : (0 : ℚ) ≤ Q := by positivity
+  have hrate : b ≤ (380688 : ℚ) * (r - a) := by decide +kernel
+  have hq' : b ≤ (Q : ℚ) * (r - a) := hrate.trans
+    (mul_le_mul_of_nonneg_right (by exact_mod_cast h1) (by decide +kernel))
+  rw [mul_sub] at hq'
+  have he : (Q : ℚ) * a + b ≤ Q * r := by rw [add_comm]; exact le_sub_iff_add_le.mp hq'
+  refine (add_le_add (charge_le Q) le_rfl).trans ?_
+  rw [add_assoc, ← ofQ_add (by decide +kernel : (0 : ℚ) ≤ 1 / 2^160) (by decide +kernel),
+    ← ofQ_add (by decide +kernel : (0 : ℚ) ≤ 1 / 2^191 + 5 / 2^168) (by decide +kernel)]
+  have h := ofQ_mono he
+  rw [ofQ_add (mul_nonneg hq ha) hb, S2795.Security.ofQ_mul hq, S2795.Security.ofQ_mul hq, S2795.Security.ofQ_nat] at h
+  exact h
+
+theorem charge_rate_tight {Q : Nat} (h1 : 380688 ≤ Q) :
+    charge Q ≤ (Q : ℝ≥0∞) * ofQ (1 / 2^173) :=
+  le_self_add.trans (charge_with_tails h1)
+
+theorem charge_rate {Q : Nat} (h1 : 380688 ≤ Q) :
+    charge Q ≤ (Q : ℝ≥0∞) * ofQ (1 / 2^172) :=
+  (charge_rate_tight h1).trans (mul_le_mul' le_rfl (ofQ_mono (by decide +kernel)))
 
 /-- At most one first guess is counted. Checks are newest first. -/
 def first (E : Plant → Check → Prop) (x : Plant × CtrTab × DetSt) :=
@@ -635,17 +707,377 @@ theorem oldest (w : Plant) (xs : List Check) (h : guessChecks w xs) :
 
 theorem first_split (x : Plant × CtrTab × DetSt)
     (h : guessChecks x.1 x.2.2.checks ∧ ¬ billed x.1 x.2.1 x.2.2.checks) :
-    regularChecks x.1 x.2.2.checks ∨ (first bothHidden x ∨ first unpublished x) ∨ first seedTail x := by
+    regularChecks x.1 x.2.2.checks ∨ (first bothHidden x ∨ first unpublished x) ∨ first seedTail x ∨ overflow x.1 := by
   by_cases hr : regularChecks x.1 x.2.2.checks
   · exact .inl hr
   obtain ⟨l,c,t,he,hn,hg⟩ := oldest _ _ h.1
   have exc : exceptional x.1 c := by
     by_contra hexc
     exact hr ⟨c,by rw [he]; simp,hg,fun _ => hexc⟩
-  rcases exc with h1|h2|h3
+  rcases exc with h1|h2|h3|h4
   · exact .inr (.inl (.inl ⟨h.2,hr,l,c,t,he,hn,hg,h1⟩))
   · exact .inr (.inl (.inr ⟨h.2,hr,l,c,t,he,hn,hg,h2⟩))
-  · exact .inr (.inr ⟨h.2,hr,l,c,t,he,hn,hg,h3⟩)
+  · exact .inr (.inr (.inl ⟨h.2,hr,l,c,t,he,hn,hg,h3⟩))
+  · exact .inr (.inr (.inr h4))
+
+/-- The adversary cannot amplify the single initial draw of the table. -/
+theorem overflow_exp (ans : Opening) (adv : Adversary Sizes69) (Q : ℕ) :
+    Pr[fun x => overflow x.1 | expWith ans Q adv] = Pr[overflow | $ᵗ Plant] := by
+  unfold expWith
+  rw [Bgs4.Ext2899.R97.probEvent_eq_ev_ind, Bgs4.Ext2899.R97.probEvent_eq_ev_ind]
+  simp only [expectedValue_bind, expectedValue_pure, ev_fix]
+
+/- For one tree the answers to word queries are an independent coordinate.
+Lower calls can depend on all other coordinates. Agreement is required on
+the actual tape, with the original first-read index for a repeated call. -/
+namespace WordFrame
+open CosetNTT
+variable {Ω Δ : Type} {l : Fin 4} {t : TreeN l}
+
+def treeId (l : Fin 4) (t : TreeN l) : Fin (2^64) := ⟨t.val,PkACD.tree_lt l t⟩
+
+def job (f : WotsLeaf) (w : Plant) := realU (skipOK f.l) w.vals f 0
+
+def Tracks (f : WotsLeaf) (w : Plant) (h : Hash) : Prop :=
+  let r := runU (skipOK f.l) w.vals (stream (w.sr f.sub)) f
+  (∀ q ∈ r.tape, ∀ b, fixedLeaf w.vals q = some b → h q = b) ∧
+  ∀ j q, r.keys[j]? = some q → h q = stream (w.sr f.sub) j
+
+structure Frame (plant : Ω → Plant) (l : Fin 4) (t : TreeN l) (Δ : Type) where
+  split : Ω ≃ Δ × CosetNTT.Raw l
+  lower : Δ → Hash
+  jobs : Δ → Leaf l → Search l
+  zero : ∀ d i, (jobs d i).cr.val = 0
+  program : ∀ z i, let s := jobs (split z).1 i
+    fullU (Scheme.upCtx s.c s.k l t i) (accU (skipOK l) l s.cr)
+      (.join s.b s.n s.left s.right) s.k = job ⟨l,t,i⟩ (plant z)
+  tracks : ∀ z i, Tracks ⟨l,t,i⟩ (plant z)
+    (install (treeId l t) (lower (split z).1) (split z).2)
+
+open S2795.Budgets (onlyQueries_pure onlyQueries_mono)
+
+theorem low_ctx (v : CircuitVals) (x : STree) : Lower (ctxOf v x) := by
+  constructor
+  · intro k i n a b
+    apply Unsent4.tag (t := x)
+    cases x with
+    | ht l t => exact BudU.tq_ask l.isLt (PkACD.tree_lt _ t) _ k i n a b
+    | fts p => exact BudU.fq_ask (p.isLt.trans (by decide)) _ _ k i n a b
+  · intro k i a
+    cases x with
+    | ht => exact onlyQueries_pure _ _
+    | fts p =>
+      exact onlyQueries_mono (fun _ h => Unsent4.tag (t := .fts p) h)
+        (BudU.fq_finish (p.isLt.trans (by decide)) _ _ k i a)
+
+theorem branch (x : STree) : ∃ b n left right, x.shape = .join b n left right := by
+  cases x with
+  | ht l tr =>
+    obtain ⟨j,hj⟩ : ∃ j, htHeight l = j+2 :=
+      ⟨htHeight l - 2,by unfold htHeight; split <;> decide⟩
+    rw [STree.shape,htShape,hj,shape,if_neg (by simp)]
+    exact ⟨_,_,_,_,rfl⟩
+  | fts p =>
+    obtain ⟨j,hj⟩ : ∃ j, posULog p = j+1 :=
+      ⟨posULog p - 1,by unfold posULog; omega⟩
+    rw [STree.shape,ftsShape,hj,shape,if_neg (by simp)]
+    exact ⟨_,_,_,_,rfl⟩
+
+theorem template (v : CircuitVals) (f : WotsLeaf) :
+    ∃ s : Search f.l, s.cr.val = 0 ∧
+      fullU (Scheme.upCtx s.c s.k f.l f.tree f.leaf) (accU (skipOK f.l) f.l s.cr)
+        (.join s.b s.n s.left s.right) s.k = realU (skipOK f.l) v f 0 := by
+  obtain ⟨b,n,left,right,he⟩ := branch f.sub
+  have hp : 0 < f.sub.height := by
+    cases f.sub with
+    | ht l => exact Nat.lt_trans Nat.one_pos (PkG.ht_sizes l).2.2.1
+    | fts => exact Nat.zero_lt_succ _
+  have ht : 0 < carry f.l := by unfold carry htCarryT; split <;> decide
+  refine ⟨⟨ctxOf v f.sub,low_ctx v f.sub,⟨0,ht⟩,b,n,left,right,f.sub.height,hp⟩,rfl,?_⟩
+  rw [realU,he]; rfl
+
+/-- Only the independent split and physical tape agreement are needed.
+The contexts, carry and search shape come from the planted program. -/
+noncomputable def of_split (plant : Ω → Plant) (l : Fin 4) (t : TreeN l)
+    (e : Ω ≃ Δ × CosetNTT.Raw l) (v : Δ → CircuitVals) (h : Δ → Hash)
+    (vals : ∀ z, v (e z).1 = (plant z).vals)
+    (ht : ∀ z i, Tracks ⟨l,t,i⟩ (plant z) (install (treeId l t) (h (e z).1) (e z).2)) :
+    Frame plant l t Δ where
+  split := e
+  lower := h
+  jobs d i := (template (v d) ⟨l,t,i⟩).choose
+  zero d i := (template (v d) ⟨l,t,i⟩).choose_spec.1
+  program z i := by
+    have hg := (template (v (e z).1) ⟨l,t,i⟩).choose_spec.2
+    exact hg.trans (by rw [vals]; rfl)
+  tracks := ht
+
+variable {plant : Ω → Plant} (F : Frame plant l t Δ)
+
+noncomputable def Frame.win (z : Ω) (i : Leaf l) :=
+  (actual (treeId l t) (install (treeId l t) (F.lower (F.split z).1) (F.split z).2)
+    (signerRank l) (F.jobs (F.split z).1 i) i).2
+
+/-- The selected word is the decode of the original accepted read. -/
+theorem Frame.selected (z : Ω) (i : Leaf l) {ds : List Nat}
+    (hd : (wordsOf (plant z).vals (plant z).sr (fun _ _ => 0)).words ⟨l,t,i⟩ = some ds) :
+    ∃ u, F.win z i = some u ∧ ds = List.ofFn u.val := by
+  let f : WotsLeaf := ⟨l,t,i⟩
+  let w := plant z
+  let a := (F.split z).2
+  let h := F.lower (F.split z).1
+  let H := install (treeId l t) h a
+  let s := F.jobs (F.split z).1 i
+  let b := stream (w.sr f.sub)
+  have he : wordU (skipOK f.l) w.vals b f = some ds := by
+    change ((wordU (skipOK f.l) w.vals b f).map fun ds => (0,ds)).map Prod.snd = some ds at hd
+    cases hw : wordU (skipOK f.l) w.vals b f <;> rw [hw] at hd <;> exact hd
+  obtain ⟨p,hp,hread⟩ := Option.bind_eq_some_iff.mp he
+  have tr : Tracks f w H := F.tracks z i
+  have ok : signerSearch (treeId l t) H s i = some p := by
+    unfold signerSearch
+    erw [show fullU _ _ _ _ = job f w from F.program z i]
+    exact (Memo.replay (fixedLeaf w.vals) b (job f w) [] H tr.1 tr.2).1.trans hp
+  obtain ⟨u,hu,decode⟩ := signer_selected (treeId l t) h a s i p ok
+  refine ⟨u,?_,?_⟩
+  · rw [Frame.win,actual_eq]; exact hu
+  have hm := (Memo.accepted hp).1
+  have hk := tr.2 _ _ (List.getElem?_idxOf hm)
+  have hf := Memo.fresh (fixedLeaf w.vals) b (job f w) [] (by simp) _ hm
+  change decodeHWotsTarget l s.cr (H (msgQ f p.1.val p.2.val)) = _ at decode
+  rw [show s.cr.val = 0 from F.zero _ _, hk] at decode
+  rw [Memo.answer,hf,Option.getD_none] at hread
+  exact Option.some.inj (hread.symm.trans decode)
+
+/-- Expose each winning leaf once, including all its chain bytes. Any
+actual signed history is covered, regardless of caches and order. -/
+noncomputable def Frame.entry (z : Ω) (i : Leaf l) : Event l :=
+  (⟨i,true,true⟩, (F.win z i).map fun u =>
+    (u, fun j => (layerOut (plant z) ⟨l,t,i⟩ (0,List.ofFn u.val)).chains.getD j.val 0))
+
+noncomputable def Frame.read : TreeRead l Ω Δ where
+  split := F.split
+  tree := treeId l t
+  rank := signerRank l
+  lower := F.lower
+  jobs := F.jobs
+  log z := List.ofFn (F.entry z)
+  commit d a q u v hm := by
+    obtain ⟨i,hi⟩ := List.mem_ofFn.mp hm
+    obtain ⟨rfl,h⟩ := Prod.mk.inj hi
+    obtain ⟨x,hx,he⟩ := Option.map_eq_some_iff.mp h
+    obtain ⟨rfl,_⟩ := Prod.mk.inj he
+    rw [Frame.win,Equiv.apply_symm_apply] at hx
+    exact hx
+
+theorem Frame.logged (z : Ω) :
+    PkE.Logged (wordsOf (plant z).vals (plant z).sr (fun _ _ => 0)).words l t (F.read.log z) := by
+  intro i ds hd
+  obtain ⟨u,hu,rfl⟩ := F.selected z i hd
+  refine ⟨⟨i,true,true⟩,u,fun j => (layerOut (plant z) ⟨l,t,i⟩ (0,List.ofFn u.val)).chains.getD j.val 0,
+    List.mem_ofFn.mpr ⟨i,?_⟩,rfl,rfl⟩
+  change F.entry z i = _
+  unfold Frame.entry
+  rw [hu]; rfl
+
+end WordFrame
+
+/-- A single simultaneous charge for the actual planted read logs.
+The history can depend on the complete planted sample. -/
+theorem overflow_le {Ω Pad : Type} [Fintype Ω] [Fintype Pad] [Nonempty Pad]
+    {Δ : Fin 4 → Type} [∀ l, Fintype (Δ l)] (e : Ω ≃ Plant × Pad)
+    (reads : ∀ l, Fin (CosetNTT.trees l) → CosetNTT.TreeRead l Ω (Δ l))
+    (logs : ∀ z l i, PkE.Logged (wordsOf (e z).1.vals (e z).1.sr (fun _ _ => 0)).words
+      l (PkE.treeAtSlot l i) ((reads l i).log z)) :
+    Pr[overflow | $ᵗ Plant] ≤ ofQ (4 / 2^168) := by
+  have rate : ofQ (4 / 2^168) = fr 4 (2^168) := by
+    rw [show (4 / 2^168 : ℚ) = (↑(4 : ℕ) : ℚ) * (1 / 2^168) by norm_num,
+      S2795.Security.ofQ_mul (by positivity), S2795.Security.ofQ_nat, ← dyadic]
+    simp [fr, div_eq_mul_inv]
+  let _ : Fintype Plant := Fintype.ofFinite _
+  have : Nonempty Ω := Nonempty.map e.symm inferInstance
+  rw [rate, CapU.pr_unif, ← CapU.pr_part e overflow]
+  unfold S2795.BudF.pr
+  apply fr_le_fr Fintype.card_ne_zero (by decide)
+  rw [Nat.mul_comm]
+  let _ : DecidableEq Ω := Classical.typeDecidableEq Ω
+  exact PkE.planted_overflow (Ω := Ω) (Δ := Δ) (fun z => (e z).1) (fun _ _ _ => 0) reads logs
+
+theorem overflow_of_frames {Ω Pad : Type} [Fintype Ω] [Fintype Pad] [Nonempty Pad]
+    {Δ : Fin 4 → Type} [∀ l, Fintype (Δ l)] (e : Ω ≃ Plant × Pad)
+    (frames : ∀ l (i : Fin (CosetNTT.trees l)),
+      WordFrame.Frame (fun z => (e z).1) l (PkE.treeAtSlot l i) (Δ l)) :
+    Pr[overflow | $ᵗ Plant] ≤ ofQ (4 / 2^168) :=
+  overflow_le (Δ := Δ) e (fun l i => (frames l i).read) (fun z l i => (frames l i).logged z)
+
+namespace WordFrame
+open CosetNTT
+open S2795.Red.Gen (Plan)
+noncomputable section
+
+/- A common finite table for all possible first reads and all word
+addresses, including those absent from the realized search. -/
+abbrev Key := STree × TimeN
+abbrev Point (l : Fin 4) := Leaf l × Node × Node
+
+def loc (v : CircuitVals) (c : Key → BitVec 256) (k : Key) :=
+  (callsOf v (fun j => c (k.1,j)) k.1)[k.2.val]?
+
+def schedule (v : CircuitVals) : Plan Key Query (BitVec 256) where
+  rk k := k.2.val
+  loc := loc v
+  enc _ _ := Equiv.refl _
+  loc_dep c d k he := by
+    apply Memo.callsOf_dep
+    intro i hi
+    apply he
+    exact (Nat.mod_le _ _).trans_lt hi
+  enc_dep _ _ _ _ := rfl
+  inj c := by
+    rintro ⟨x,i⟩ ⟨y,j⟩ q hi hj
+    unfold loc at hi hj
+    dsimp only at hi hj
+    obtain rfl := callsOf_tree (List.mem_of_getElem? hi) (List.mem_of_getElem? hj)
+    obtain ⟨hi,e⟩ := List.getElem?_eq_some_iff.mp hi
+    obtain ⟨hj,d⟩ := List.getElem?_eq_some_iff.mp hj
+    rw [Fin.ext ((Memo.callsOf_once ..).getElem_inj_iff.mp (e.trans d.symm))]
+
+def scope (q : Query) : Prop :=
+  (∃ (w : Plant) (k : Key), loc w.vals (Function.uncurry w.sr) k = some q) ∨
+    ∃ (l : Fin 4) (t : TreeN l) (x : Point l), addr l (treeId l t) x = q
+
+abbrev Cell := {q // scope q}
+abbrev Pad := Cell → BitVec 256
+abbrev Space := Plant × Pad
+
+local instance cells : Finite Cell := by
+  let _ := PkACD.finite_sTree
+  let f : (Plant × Key) ⊕ (Σ l : Fin 4, TreeN l × Point l) → Option Query
+    | .inl (w,k) => loc w.vals (Function.uncurry w.sr) k
+    | .inr ⟨l,t,x⟩ => some (addr l (treeId l t) x)
+  have covers (q : Cell) : ∃ a, f a = some q.val := by
+    rcases q.property with ⟨w,k,h⟩ | ⟨l,t,x,h⟩
+    · exact ⟨.inl (w,k),h⟩
+    · exact ⟨.inr ⟨l,t,x⟩,congrArg some h⟩
+  exact Finite.of_injective (fun q => (covers q).choose) fun a b he =>
+    Subtype.ext (Option.some.inj ((covers a).choose_spec.symm.trans
+      ((congrArg f he).trans (covers b).choose_spec)))
+
+def exchange (z : Space) : Space :=
+  let p := (schedule z.1.vals).restrict scope
+  let c := Function.uncurry z.1.sr
+  ({z.1 with sr := Function.curry (p.over c z.2)},p.plant c z.2)
+
+theorem exchange_inj : Function.Injective exchange := by
+  rintro ⟨⟨k,d,b,a,s,r⟩,g⟩ ⟨⟨k',d',b',a',s',r'⟩,g'⟩ he
+  obtain ⟨hw,hp⟩ := Prod.mk.inj he
+  obtain ⟨rfl,rfl,rfl,rfl,hs,rfl⟩ := Plant.mk.inj hw
+  let p := (schedule (Plant.mk k d b a s r).vals).restrict scope
+  have eq := p.plant_inj (a₁ := (Function.uncurry s,g)) (a₂ := (Function.uncurry s',g'))
+    (Prod.ext (congrArg Function.uncurry hs) hp)
+  obtain ⟨e,rfl⟩ := Prod.mk.inj eq
+  rw [show s = s' from congrArg Function.curry e]
+
+def shuffle : Equiv.Perm Space :=
+  Equiv.ofBijective exchange (Finite.injective_iff_bijective.mp exchange_inj)
+
+theorem placed (z : Space) (x : STree) (j : Nat) (q : Query)
+    (hj : (callsOf z.1.vals (z.1.sr x) x)[j]? = some q) :
+    ∃ hq : scope q, (shuffle z).2 ⟨q,hq⟩ = stream (z.1.sr x) j := by
+  have lt := (List.getElem?_eq_some_iff.mp hj).choose.trans_le (Memo.callsOf_len ..)
+  let k : Key := (x,⟨j,lt⟩)
+  let c := Function.uncurry z.1.sr
+  have hq : scope q := .inl ⟨z.1,k,hj⟩
+  refine ⟨hq,?_⟩
+  have h := ((schedule z.1.vals).restrict_loc scope c k ⟨q,hq⟩).mpr hj
+  rw [show stream (z.1.sr x) j = c k from congrArg (z.1.sr x) (Fin.ext (Nat.mod_eq_of_lt lt))]
+  exact ((schedule z.1.vals).restrict scope).plant_some h z.2
+
+variable {l : Fin 4} (t : TreeN l)
+def target (x : Point l) : Cell := ⟨addr l (treeId l t) x,.inr ⟨l,t,x,rfl⟩⟩
+
+theorem target_inj : Function.Injective (target t) :=
+  fun _ _ h => distinct_queries (treeId l t) (congrArg Subtype.val h)
+
+abbrev Other := {q : Cell // q ∉ Set.range (target t)}
+abbrev Rest := Plant × (Other t → BitVec 256)
+
+/-- Group every possible word address for this tree into a single
+coordinate. This includes addresses never queried by a successful leaf. -/
+def separate : Space ≃ Rest t × Raw l :=
+  let word := (Equiv.arrowCongr (Equiv.ofInjective (target t) (target_inj t)).symm
+    (Equiv.refl (BitVec 256))).trans (Equiv.curry _ _ _)
+  let tab := (Equiv.piEquivPiSubtypeProd (fun q => q ∈ Set.range (target t))
+    (fun _ => BitVec 256)).trans ((Equiv.prodComm _ _).trans
+      (Equiv.prodCongr (Equiv.refl _) word))
+  shuffle.trans ((Equiv.prodCongr (Equiv.refl _) tab).trans (Equiv.prodAssoc _ _ _).symm)
+
+abbrev Residue (l : Fin 4) := Fin (Nat.card Space / Nat.card (Raw l))
+def pack : Rest t ≃ Residue l :=
+  (Finite.equivFin _).trans (finCongr (by
+    rw [Nat.card_congr (separate t),Nat.card_prod (Rest t) (Raw l),Nat.mul_div_cancel _ Nat.card_pos]))
+
+def lowerHash (r : Rest t) : Hash := fun q =>
+  (fixedLeaf r.1.vals q).getD
+    (if h : ∃ a : Other t, a.val.val = q then r.2 h.choose else 0)
+
+def splitTree : Space ≃ Residue l × Raw l :=
+  (separate t).trans (Equiv.prodCongr (pack t) (Equiv.refl _))
+
+theorem off (z : Space) (q : Query) (hq : scope q) (hl : low q)
+    (hf : fixedLeaf z.1.vals q = none) :
+    lowerHash t (separate t z).1 q = (shuffle z).2 ⟨q,hq⟩ := by
+  have hn : (⟨q,hq⟩ : Cell) ∉ Set.range (target t) := by
+    rintro ⟨x,e⟩
+    have hh : addr l (treeId l t) x = q := congrArg Subtype.val e
+    rw [← hh,low,CosetNTT.addr,S2795.Wire.queryTag_wireHWots] at hl
+    contradiction
+  have ha : ∃ a : Other t, a.val.val = q := ⟨⟨⟨q,hq⟩,hn⟩,rfl⟩
+  have eq : ha.choose.val = ⟨q,hq⟩ := Subtype.ext ha.choose_spec
+  unfold lowerHash
+  rw [show (separate t z).1.1.vals = z.1.vals from rfl,hf,Option.getD_none,dif_pos ha]
+  exact congrArg (shuffle z).2 eq
+
+theorem tracks (z : Space) (i : Leaf l) :
+    Tracks ⟨l,t,i⟩ z.1 (install (treeId l t) (lowerHash t (separate t z).1)
+      (separate t z).2) := by
+  let f : WotsLeaf := ⟨l,t,i⟩
+  constructor
+  · intro q _ b hb
+    rw [unchanged _ _ _ _ (fixed_tag hb)]
+    unfold lowerHash
+    rw [show (separate t z).1.1.vals = z.1.vals from rfl,hb]
+    rfl
+  · intro j q hj
+    have hm : (callsOf z.1.vals (z.1.sr f.sub) f.sub)[j]? = some q := by
+      rw [callsOf_some (sub_up f)]
+      exact hj
+    obtain ⟨hq,he⟩ := placed z f.sub j q hm
+    refine Eq.trans ?_ he
+    have hk := List.mem_of_getElem? hm
+    rcases callsOf_ok hk with hl | ⟨w,a,b,hu,rfl⟩
+    · have hlow : low q := Unsent4.tag hl
+      rw [unchanged _ _ _ _ hlow]
+      exact off t z q hq hlow (Memo.callsOf_fresh hk)
+    · obtain rfl : f = w := Option.some.inj ((sub_up f).symm.trans hu)
+      exact read (treeId l t) _ _ i (a,b)
+
+def concrete : Frame (fun z : Space => z.1) l t (Residue l) :=
+  of_split _ l t (splitTree t) (fun d => ((pack t).symm d).1.vals)
+    (fun d => lowerHash t ((pack t).symm d))
+    (by intro z; simp only [splitTree,Equiv.trans_apply,Equiv.prodCongr_apply,Prod.map,
+          Equiv.symm_apply_apply]; rfl)
+    (by intro z i; simp only [splitTree,Equiv.trans_apply,Equiv.prodCongr_apply,Prod.map,
+          Equiv.symm_apply_apply]; exact tracks t z i)
+
+theorem starts : Pr[overflow | $ᵗ Plant] ≤ ofQ (4 / 2^168) := by
+  let _ : Fintype Pad := Fintype.ofFinite _
+  let _ : Fintype Space := Fintype.ofFinite _
+  exact overflow_of_frames (Δ := Residue) (Equiv.refl Space)
+    (fun l i => concrete (PkE.treeAtSlot l i))
+
+end
+end WordFrame
 
 /-- The extra tail budget allows the caller to reuse its tier and early
 exceptions. A product probe can precede the first unpublished guess.
@@ -673,7 +1105,9 @@ theorem guessChecks_le_split_R1 :
   have h := hr.trans (add_le_add le_rfl (mul_le_mul' (exp_length ans adv Q) le_rfl))
   refine (probEvent_mono (fun x _ hx => Extra.first_split x hx)).trans ?_
   refine (probEvent_or_le _ _ _).trans ((add_le_add h
-    ((probEvent_or_le _ _ _).trans (add_le_add replay.joint replay.seeds))).trans ?_)
+    ((probEvent_or_le _ _ _).trans (add_le_add replay.joint
+      ((probEvent_or_le _ _ _).trans (add_le_add replay.seeds
+        ((Extra.overflow_exp ans adv Q).trans_le Extra.WordFrame.starts)))))).trans ?_)
   unfold Extra.charge
   exact le_of_eq (by ac_rfl)
 

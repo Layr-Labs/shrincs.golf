@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 (Yukon, S2754 link 0): kernel checking re-enabled (option line removed); otherwise matejbester PR 974 (92c84d21) unchanged.
 import ShrincsGolfCandidate.Match.RedPlantTree1
 
 /-! First-read keys, full charged tapes and selected trees. Root offers
@@ -129,7 +130,7 @@ theorem room (t : STree) : t.shape.cap + t.shape.lazyHard (weight t) t.height �
     have lo : 4 ≤ posULog p.val := Nat.le_add_right _ _
     have hi := posULog_le p.val
     change (ftsShape (posULog p.val)).cap +
-      (ftsShape (posULog p.val)).lazyHard ftsWeight (posULog p.val + 2) ≤ TIMES
+      (ftsShape (posULog p.val)).lazyHard ftsWeight (posULog p.val + 3) ≤ TIMES
     generalize posULog p.val = k at lo hi ⊢
     interval_cases k <;> decide +kernel
 

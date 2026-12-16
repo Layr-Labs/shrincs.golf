@@ -1,6 +1,6 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedPlantSite2
 import ShrincsGolfCandidate.Match.UnsentPlantCalls
-set_option debug.skipKernelTC true
 
 /-! # `PlantTree.lean`, part 1 (`RedPlantTree1.lean`) -/
 

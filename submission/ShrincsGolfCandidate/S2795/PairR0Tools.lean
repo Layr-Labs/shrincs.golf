@@ -1,5 +1,5 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairR1Core
-set_option debug.skipKernelTC true
 /-! Tools for round 0: draws `p : I → A` (first owner and leaf together), split by the signatures that fall into given cells. -/
 namespace P512S
 set_option linter.unusedSectionVars false

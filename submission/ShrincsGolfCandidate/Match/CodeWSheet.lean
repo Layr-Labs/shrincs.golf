@@ -1,5 +1,5 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import Mathlib.Data.Nat.Notation
-set_option debug.skipKernelTC true
 /-! # Targets of the coverage tables for the weighted middle code `(8,8,6)/9` (`CodeWSheet.lean`)
 
 Literals computed outside Lean, layout of `S2795/Targets.lean`. `Mt`: means at loads 0 to 64, `Mf`: 80, 96 and 128, over `2^200`. Above 40 only loads 44, 48, 56, 64 and 128 have tables; every other load has the value of the next one (`MeanLe.mono`). Pairs: `CodeWSheetP.lean`. `Hc`, `Lc`: paths, over `2^140` and `2^165`. -/

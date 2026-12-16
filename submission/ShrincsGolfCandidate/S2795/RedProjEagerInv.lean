@@ -1,5 +1,5 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.RedProjEager
-set_option debug.skipKernelTC true
 
 /-!
 # Digest game on tables, part 2 (`RedProjEagerInv.lean`, copied from `SecR97EagerInv.lean`)

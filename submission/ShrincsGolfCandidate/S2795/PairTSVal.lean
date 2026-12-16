@@ -1,6 +1,6 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairTSSnd
 import ShrincsGolfCandidate.S2795.PairTSCf
-set_option debug.skipKernelTC true
 /-! The program of one owner load computes `4 ZT 0 + 2 ZT 1 + ZT 2` (`TVal.lean`). -/
 namespace P512S
 set_option linter.unusedSimpArgs false

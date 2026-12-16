@@ -1,8 +1,8 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedPlantSite2
 import ShrincsGolfCandidate.Match.RedPlantOver1
 import ShrincsGolfCandidate.Match.Bind2Ht
 import ShrincsGolfCandidate.S2795.RedBillGen
-set_option debug.skipKernelTC true
 
 /-! # `BillLaw.lean`, part 1 (`RedBillLaw1.lean`) -/
 

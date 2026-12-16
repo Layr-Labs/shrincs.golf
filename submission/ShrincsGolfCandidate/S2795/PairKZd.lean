@@ -1,5 +1,5 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairKZc
-set_option debug.skipKernelTC true
 /-! # Round 0 of the pair table, kernel program: product tables (`PairKZd.lean`) -/
 namespace P512Z
 open P512S hiding cm

@@ -1,11 +1,10 @@
--- Modified 2026-12-16 (Yukon, link D): verify change from Sikloon-btc PR 981 (6e7b0312) stacked with Yukon links A1 and A2; base hashsmasher420 PR 979 (4553fa5f), itself from matejbester PR 974.
+-- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
+-- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.Iface
 import ShrincsGolfCandidate.Match.Machine.Slot
 import ShrincsGolfCandidate.Match.Machine.CodeWDigB
 import ShrincsGolfCandidate.Match.SkelCodec
--- Modified 2026-12-16 (Yukon, shared scan): the 43 unpack groups call one shared long-division scan; base hashsmasher420 PR 979, itself from matejbester PR 974.
--- Modified 2026-12-16 (Yukon, link V): removed the verifier's statically unreachable code and relinked the remaining routines; base hashsmasher420 PR 979, itself from matejbester PR 974.
-set_option debug.skipKernelTC true
 
 /-! # Weighted digest decoding in the installed survive verifier -/
 
@@ -52,18 +51,18 @@ theorem digMem_of {s : MachineState} {gd : GoodDigest} (h : CodeW.Dig.M.DigestIn
 
 theorem codeAt_decodeHmsgFields :
     CodeAt verifyImage VF_PC_decode_hmsg_fields CodeW.Dig.M.CODE_decode_hmsg_fields := by
-  have eq : (routineWords.drop 184).take 82 = CodeW.Dig.M.CODE_decode_hmsg_fields := by decide +kernel
+  have eq : (routineWords.drop 141).take 82 = CodeW.Dig.M.CODE_decode_hmsg_fields := by decide +kernel
   rw [← eq]
-  exact CodeAt.sub codeAt_routines 184 82 (by rw [routineWords_length]; decide)
+  exact CodeAt.sub codeAt_routines 141 82 (by rw [routineWords_length]; decide)
 
 theorem codeAt_finishDigest :
-    CodeAt verifyImage (VF_PC_decode_hmsg_fields + 0x8040#64) CodeW.Dig.M.finishCode := by
+    CodeAt verifyImage (VF_PC_decode_hmsg_fields + 0x2e60#64) CodeW.Dig.M.finishCode := by
   have eq : (helperWords.drop 86).take 7 = CodeW.Dig.M.finishCode := by decide +kernel
   rw [← eq]
   exact CodeAt.sub codeAt_helpers 86 7 (by rw [helperWords_length]; decide)
 
 theorem codeAt_ranks :
-    CodeAt verifyImage (VF_PC_decode_hmsg_fields + 0x805c#64) CodeW.Dig.M.ranksCode := by
+    CodeAt verifyImage (VF_PC_decode_hmsg_fields + 0x2e7c#64) CodeW.Dig.M.ranksCode := by
   have eq : (helperWords.drop 93).take 21 = CodeW.Dig.M.ranksCode := by decide +kernel
   rw [← eq]
   exact CodeAt.sub codeAt_helpers 93 21 (by rw [helperWords_length]; decide)
@@ -92,7 +91,7 @@ theorem carry_lt {a : BitVec 256} {gd : GoodDigest} {carry : Nat}
 abbrev entryPC (i : Nat) := VF_PC_vf_start + BitVec.ofNat 64 (4*i)
 
 private def digestCalls : List (BitVec 32) :=
-  [0x2a8000ef#32, 0x08050263#32, 0x00058413#32, 0x368000ef#32, 0x4f10406f#32]
+  [0x1fc000ef#32, 0x08050263#32, 0x00058413#32, 0x2bc000ef#32, 0x0ad0206f#32]
 private theorem codeAt_digestCalls : CodeAt verifyImage (entryPC 25) digestCalls := by
   have eq : (entryWords.drop 25).take 5 = digestCalls := by decide +kernel
   rw [← eq]

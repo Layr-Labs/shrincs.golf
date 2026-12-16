@@ -1,6 +1,6 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.UnsentTab1
 import ShrincsGolfCandidate.Match.UnsentBudJoint
-set_option debug.skipKernelTC true
 
 /-! The integer checker bounds the geometric moment of two bounded half lists. -/
 

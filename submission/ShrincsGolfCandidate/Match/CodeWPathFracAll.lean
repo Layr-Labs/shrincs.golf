@@ -1,7 +1,7 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S54W.Moments10
 import ShrincsGolfCandidate.Match.CodeWSheet
 import ShrincsGolfCandidate.Match.CodeWSplitDef
-set_option debug.skipKernelTC true
 
 /-! Interpret the path experiment using the actual owner-dependent word books.
 The visitors all keep the same draw in the two factors of every pair. -/

@@ -1,5 +1,5 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SearchNode
-set_option debug.skipKernelTC true
 
 /-! Equal pairs of uniform lists. For `2 ^ b` residues the generating function
 at a natural number `q` satisfies a doubling recursion in `b`. For arbitrary bucket counts,

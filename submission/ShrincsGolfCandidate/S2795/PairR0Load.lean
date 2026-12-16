@@ -1,5 +1,5 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairR0Chain
-set_option debug.skipKernelTC true
 /-! Round 1 on top of the round-2 bounds gives what round 0 needs; the theorem for one load. -/
 namespace P512S
 set_option linter.unusedSectionVars false

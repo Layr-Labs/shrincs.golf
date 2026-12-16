@@ -1,5 +1,5 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWLiveRadix
-set_option debug.skipKernelTC true
 namespace Pair54.Row.Live.Radix
 open Flow Fold Stripe Finset
 set_option Elab.async false

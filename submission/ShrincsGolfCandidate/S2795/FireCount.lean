@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.FireAct
 import Mathlib.Data.Finset.Powerset
 import Mathlib.Data.Fintype.CardEmbedding
@@ -5,7 +6,6 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Data.Rat.Cast.Order
 import Mathlib.Tactic.Linarith
-set_option debug.skipKernelTC true
 
 /-! # Firewall: counting signature lists (`FireCount.lean`)
 

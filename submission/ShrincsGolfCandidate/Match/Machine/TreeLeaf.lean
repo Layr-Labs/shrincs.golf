@@ -1,3 +1,5 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Load the twiddle center at offset 24152. Use the shortened NTT section size.
 import ShrincsGolfCandidate.Match.Machine.IfaceSign
 import ShrincsGolfCandidate.Match.Machine.TreeAllAt
 import ShrincsGolfCandidate.Match.SparseProof
@@ -5,7 +7,6 @@ import ShrincsGolfCandidate.Match.Machine.TreeLeafFrame
 import ShrincsGolfCandidate.Match.Machine.TreeLeafFieldRun
 import ShrincsGolfCandidate.Match.Machine.HtVerLeaf
 import ShrincsGolfCandidate.Match.Machine.TreeLeafPos
-set_option debug.skipKernelTC true
 
 section E1TreeLeafChain
 
@@ -1618,7 +1619,7 @@ theorem table_size : (paddedFoldTable (row91 3)).length = 1552 := by
 variable {pre post : List (BitVec 32)} {extra : List Byte}
 
 theorem size (pre post : List (BitVec 32)) (extra : List Byte) :
-    (image pre post extra).byteSize = 4*(958+pre.length+post.length)+110960+extra.length := by
+    (image pre post extra).byteSize = 4*(958+pre.length+post.length)+76176+extra.length := by
   simp only [image,Image.byteSize,List.length_append,List.length_cons,List.length_replicate,
     Ntt.code_length,Ntt.data_length,table_size,leaf_length]
   norm_num
@@ -1645,7 +1646,7 @@ theorem keygen_fold_code (pre post : List (BitVec 32)) (extra : List Byte)
 
 private theorem layout (ha : extra.length % 16 = 0) (room : extra.length ≤ MAX_PROGRAM_BYTES) :
     let ro := dataBase (image pre post extra)
-    ro % 8 = 0 ∧ 0x4e000 ≤ ro ∧ ro+109408+extra.length = 0xfff9f0 := by
+    ro % 8 = 0 ∧ 0x4e000 ≤ ro ∧ ro+74624+extra.length = 0xfff9f0 := by
   simp only [image,dataBase,MEMORY_BYTES,List.length_append,List.length_replicate,
     Ntt.data_length,table_size]
   unfold MAX_PROGRAM_BYTES at room
@@ -1656,7 +1657,7 @@ theorem keygen_fold_table {s : MachineState}
     (h : DataAt (image pre post extra).data (dataBase (image pre post extra)) s) :
     DataAt (paddedFoldTable (row91 3)) 0xfff9f0 s := by
   let before := Ntt.data ++ List.replicate 8 0 ++ extra
-  have len : before.length = 109408+extra.length := by
+  have len : before.length = 74624+extra.length := by
     simp only [before,List.length_append,List.length_replicate,Ntt.data_length]
   have addr : dataBase (image pre post extra)+before.length = 0xfff9f0 := by
     rw [len,← Nat.add_assoc]; exact (layout ha room).2.2
@@ -1809,7 +1810,7 @@ set_option maxRecDepth 8000
 /-- x7 counts cosets across the call. x8 holds the base of the embedded
 transform table. No stack slots are needed. -/
 def args : List (BitVec 32) :=
-  [0x20000513#32,0x14900593#32,0x00038613#32,0x0000f6b7#32,0xb5868693#32,
+  [0x20000513#32,0x14900593#32,0x00038613#32,0x000066b7#32,0xe5868693#32,
    0x00d406b3#32,0xaa9ff0ef#32]
 def cursors : List (BitVec 32) :=
   [0x00048337#32,0x0004b2b7#32,0x00003e37#32,0x03c38e33#32,0x00050eb7#32,0x01de0e33#32]
@@ -1882,7 +1883,7 @@ structure State (ro X j : Nat) (s : MachineState) : Prop where
 structure Table (ro : Nat) : Prop where
   aligned : ro % 8 = 0
   above : 0x100000 ≤ ro
-  bound : ro+109400 ≤ MEMORY_BYTES
+  bound : ro+74616 ≤ MEMORY_BYTES
 
 theorem Table.keep (h : Table ro) (d : DataAt Ntt.data ro s)
     (f : ∀ a : Word, ro ≤ a.toNat → t.getMem a = s.getMem a) :

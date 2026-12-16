@@ -1,9 +1,9 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S54W.Cuts10
 import ShrincsGolfCandidate.S54W.Local16
 import ShrincsGolfCandidate.S54W.WideEnd17
 import ShrincsGolfCandidate.Match.CodeWPathFracAll
 import ShrincsGolfCandidate.Match.CodeWSheetSplit
-set_option debug.skipKernelTC true
 
 /-! The two round-one books use the same middle state. The first two
 rounds keep separate cut records, including the U16 raised rates. -/

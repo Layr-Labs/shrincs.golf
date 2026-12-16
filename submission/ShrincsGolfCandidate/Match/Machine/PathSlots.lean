@@ -1,6 +1,7 @@
+-- Modified 2026-12-16 by PiHiker. Prove the shared verifier path decoder.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.Slot
 import ShrincsGolfCandidate.Match.Machine.Unpack
-set_option debug.skipKernelTC true
 
 /-! # Stream offsets and execution of the four modular path routines -/
 
@@ -69,47 +70,49 @@ open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine
 
 set_option maxRecDepth 8192
 
-private def pathLenAt (f : Fin 4) (i : Nat) := (pathBlock f i).length
-
 private def startAt (f : Fin 4) (i : Nat) := ((List.range i).flatMap (pathBlock f)).length
 
-private def pathDst (i j : Nat) : Addr :=
-  ⟨some (.reg .x18), BitVec.ofNat 64 (160 + 32*i + 8*j)⟩
+private def slotPC (f : Fin 4) (i : Nat) :=
+  pathRouteEntry f + BitVec.ofNat 64 (4 * startAt f i)
 
-private def pathResult (i off w idx m n : Nat) : Result :=
-  let lo := wireLo 2048#64 off
+private def pathDst (j : Nat) : Addr :=
+  ⟨some (.reg .x18), BitVec.ofNat 64 (160 + 8*j)⟩
+
+private def cursor (i : Nat) := BitVec.ofNat 64 (0x3000 + 32*i)
+
+private def pathClob : List Reg :=
+  [.x5,.x6,.x7,.x10,.x11,.x12,.x13,.x14,.x15,.x16,.x17,.x18,.x28,.x29,.x31]
+
+private def pathResult (next : Word) (off w idx m : Nat) (rf : RegFile) : Result :=
+  let lo := pathPart off 0
   let d := (digit (143 + idx)).toE.ld
-  let hi := E.bin .or (wireHi 2048#64 off w) (.bin .sll d (.c (BitVec.ofNat 64 (w-64))))
+  let hi := E.bin .or (pathHigh off w) (.bin .sll d (.c (BitVec.ofNat 64 (w-64))))
   let fac := E.c (BitVec.ofNat 64 m)
   let res := E.c (BitVec.ofNat 64 (2^64 % m))
   let a := E.bin .mul lo fac
   let b := E.bin .add (.bin .mul hi fac) (.bin .mulhu lo fac)
-  let r := (((RegFile.init.set .x6 a).set .x7 b).set .x28 fac).set .x29 res
-  let out := [(pathDst i 3, res), (pathDst i 2, fac), (pathDst i 1, b), (pathDst i 0, a)]
-  let rd := [Oblig.valid (src 2048#64 off 1) 8, .valid (src 2048#64 off 0) 8]
-  let rd := if 128 < off%64+w then Oblig.valid (src 2048#64 off 2) 8 :: rd else rd
-  let obs := [Oblig.valid (pathDst i 3) 8, .valid (pathDst i 2) 8, .valid (pathDst i 1) 8,
-              .valid (pathDst i 0) 8, .valid (digit (143+idx)) 8] ++ rd
-  ⟨⟨r, out, obs⟩, .c (0x1000#64 + BitVec.ofNat 64 (4*n)), .fuel, n, n+9⟩
+  let out := [(pathDst 3, res), (pathDst 2, fac), (pathDst 1, b), (pathDst 0, a)]
+  let obs := [Oblig.valid (pathDst 3) 8, .valid (pathDst 2) 8, .valid (pathDst 1) 8,
+              .valid (pathDst 0) 8, .valid (src 2048#64 off 2) 8,
+              .valid (src 2048#64 off 1) 8, .valid (src 2048#64 off 0) 8,
+              .valid (digit (143+idx)) 8]
+  ⟨⟨rf, out, obs⟩, .c next, .jump, 37, 46⟩
 
-private def BlockOK (f : Fin 4) (i : Nat) :=
-  symRun {} (pathBlock f i) 0x1000#64 (pathLenAt f i) =
-    some (pathResult i (pathOff f i) (pathWidth f i) ((routeDigitIndices f).getD i 0)
-      ((routeMods f).getD i 1) (pathLenAt f i)) ∧ allPcIndep (pathBlock f i) = true
-
-private theorem start_next (f : Fin 4) (i : Nat) :
-    startAt f (i+1) = startAt f i + pathLenAt f i := by
-  simp only [startAt, List.range_succ, List.flatMap_append, List.flatMap_cons, List.flatMap_nil,
-    List.append_nil, List.length_append, pathLenAt]
-
-private theorem path_end (f : Fin 4) : startAt f 36 ≤ 843 := by
-  have h := pathRoute_length f
-  rw [pathRouteCode, List.length_append, show pathRet.length = 2 from rfl] at h
-  unfold startAt
-  split at h <;> omega
-
-private def slotPC (f : Fin 4) (i : Nat) :=
-  pathRouteEntry f + BitVec.ofNat 64 (4 * startAt f i)
+/-- The three traces share a symbolic reference state. Only the last trace
+has memory obligations. The link returns directly to the next descriptor. -/
+private def BlockOK (f : Fin 4) (i : Nat) : Prop :=
+  ∃ (a b : SymState) (rf : RegFile),
+    symRun {} (pathBlock f i) (slotPC f i) 2 =
+      some ⟨a, .c (pathPadPC (pathPadIndex f i)), .jump, 2, 2⟩ ∧
+    a.obl = [] ∧
+    symRunAux {} (pathPadCode (pathPadIndex f i)) (pathPadPC (pathPadIndex f i)) 4 a =
+      some ⟨b, .c pathCorePC, .jump, 4, 4⟩ ∧
+    b.obl = [] ∧
+    symRunAux {} pathCore pathCorePC 37 b =
+      some (pathResult (slotPC f (i+1)) (pathOff f i) (pathWidth f i)
+        ((routeDigitIndices f).getD i 0) ((routeMods f).getD i 1) rf) ∧
+    regFilePreserved pathClob rf = true ∧
+    rf.get .x18 = .bin .add (.reg .x18) (.c 32#64)
 
 private theorem path_code (f : Fin 4) {i : Nat} (hi : i < 36) :
     CodeAt verifyImage (slotPC f i) (pathBlock f i) := by
@@ -131,12 +134,18 @@ private theorem path_code (f : Fin 4) {i : Nat} (hi : i < 36) :
   have g := CodeAt.sub h (startAt f i) (pathBlock f i).length (by simp [startAt])
   simpa only [slotPC, startAt, List.append_assoc, List.drop_left, List.take_left] using g
 
-private theorem pathDst_eq {s : MachineState} (hs : s.getReg .x18 = 0x3000#64) (i j : Nat) :
-    (pathDst i j).eval s = BitVec.ofNat 64 (mnodeA i + 8*j) := by
-  simp only [pathDst, Addr.eval, E.eval, hs, mnodeA]
-  rw [show (0x3000#64 : Word) = BitVec.ofNat 64 0x3000 from rfl, bv_ofNat_add]
+private theorem pathDst_eq {s : MachineState} {i : Nat}
+    (hs : s.getReg .x18 = cursor i) (j : Nat) :
+    (pathDst j).eval s = BitVec.ofNat 64 (mnodeA i + 8*j) := by
+  simp only [pathDst, Addr.eval, E.eval, hs, mnodeA, cursor]
+  rw [bv_ofNat_add]
   congr 1
   omega
+
+private theorem cursor_next (i : Nat) : cursor i + 32#64 = cursor (i+1) := by
+  unfold cursor
+  rw [show (32#64 : Word) = BitVec.ofNat 64 32 from rfl, bv_ofNat_add]
+  congr 1
 
 private theorem path_store {s t : MachineState} {i v m : Nat} (hi : i < 36)
     (hm : ∀ a, t.getMem a =
@@ -166,8 +175,6 @@ private theorem path_store {s t : MachineState} {i v m : Nat} (hi : i < 36)
     rw [hm, if_neg, if_neg, if_neg, if_neg] <;> rintro rfl <;>
       rw [bv_ofNat_toNat_of_lt (by omega)] at hout <;> omega
 
-private def pathClob : List Reg := [.x6,.x7,.x28,.x29]
-
 private def route (p : HTPos) : Fin 4 := ⟨p.flags, (slot_mod_spec p).1⟩
 
 private def PathDigits (s : MachineState) (p : ParsedSig) :=
@@ -177,16 +184,16 @@ private theorem path_step {s : MachineState} {raw : Sig} {sg : ParsedSig} (p : H
     {i : Nat} (hi : i < 36) (chk : BlockOK (route p) i)
     (hp : s.pc = slotPC (route p) i) (hs : readBuffer s 80 2754 = raw) (hd : decodeSig raw = some sg)
     (h8 : s.getReg .x8 = 0x850#64) (h9 : s.getReg .x9 = 0x4000#64)
-    (h18 : s.getReg .x18 = 0x3000#64) (hg : PathDigits s sg) :
-    let n := pathLenAt (route p) i
-    ∃ t, Steps verifyImage s n (n+9) t ∧ t.pc = slotPC (route p) (i+1) ∧
-      RegsPreserved pathClob s t ∧ SlotAt t (mnodeA i) (slotBase p sg i) (slotMod p i) ∧
+    (h18 : s.getReg .x18 = cursor i) (hg : PathDigits s sg) :
+    ∃ t, Steps verifyImage s 43 52 t ∧ t.pc = slotPC (route p) (i+1) ∧
+      RegsPreserved pathClob s t ∧ t.getReg .x18 = cursor (i+1) ∧
+      SlotAt t (mnodeA i) (slotBase p sg i) (slotMod p i) ∧
       ∀ a : Word, a.toNat < mnodeA i ∨ mnodeA (i+1) ≤ a.toNat → t.getMem a = s.getMem a := by
-  intro n
+  obtain ⟨sa,sb,rf,ha,oa,hbp,ob,hc,hkeep,hnext⟩ := chk
   let off := OFF_STREAM + slotOff p i
   let w := slotWidth p i
   let idx := slotIndex p i
-  let r := pathResult i off w idx (slotMod p i) n
+  let r := pathResult (slotPC (route p) (i+1)) off w idx (slotMod p i) rf
   have hk : idx < N_MERKLE := ((slot_order_spec _ (slot_mod_spec p).1).1 _ hi).1
   have hw : 64 < w ∧ w < 128 := by
     have := slotBits_le p i
@@ -200,7 +207,7 @@ private theorem path_step {s : MachineState} {raw : Sig} {sg : ParsedSig} (p : H
   have va (j : Nat) (hj : j ≤ 2) : accessValid ((src 2048#64 off j).eval s) 8 = true := by
     rw [src_eq 2048#64 h8]
     exact accessValid_of_align8 (by omega) (by unfold MEMORY_BYTES; omega)
-  have vb (j : Nat) (hj : j ≤ 3) : accessValid ((pathDst i j).eval s) 8 = true := by
+  have vb (j : Nat) (hj : j ≤ 3) : accessValid ((pathDst j).eval s) 8 = true := by
     rw [pathDst_eq h18]
     unfold mnodeA
     exact accessValid_of_align8 (by omega) (by unfold MEMORY_BYTES; omega)
@@ -211,40 +218,47 @@ private theorem path_step {s : MachineState} {raw : Sig} {sg : ParsedSig} (p : H
     exact accessValid_of_align8 (by omega) (by unfold MEMORY_BYTES; omega)
   have ho : r.obligs s := by
     simp only [r, Result.obligs, pathResult]
-    split_ifs <;> simp only [List.cons_append, List.nil_append, Oblig.all, Oblig.holds, va 0 (by decide),
-      va 1 (by decide), va 2 (by decide), vd, vb 0 (by decide), vb 1 (by decide), vb 2 (by decide),
-      vb 3 (by decide), and_self]
-  have hr : symRun {} (pathBlock (route p) i) 0x1000#64 n = some r := by
+    simp only [Oblig.all, Oblig.holds, va 0 (by decide), va 1 (by decide), va 2 (by decide),
+      vd, vb 0 (by decide), vb 1 (by decide), vb 2 (by decide), vb 3 (by decide), and_self]
+  have hr : symRunAux {} pathCore pathCorePC 37 sb = some r := by
     unfold r off w slotWidth slotOff slotMod
     simp only [(route_layout p).2, (route_layout p).1]
-    exact chk.1
-  have st := symRun_reloc hr chk.2 (path_code _ hi) s hp ho
-  change Steps verifyImage s n (n+9) (r.st.toState s
-    ((0x1000#64 + BitVec.ofNat 64 (4*n)) + (slotPC (route p) i - 0x1000#64))) at st
-  rw [bv_reloc_pc0] at st
-  refine ⟨_, st, ?_, SymState.regsPreserved rfl s _, path_store hi ?_⟩
-  · change slotPC (route p) i + BitVec.ofNat 64 (4*n) = _
-    rw [slotPC, slotPC, start_next, Nat.mul_add, BitVec.ofNat_add, BitVec.add_assoc]
+    exact hc
+  have a := symRun_sound ha (path_code _ hi) s hp (by simp [Result.obligs, oa, Oblig.all])
+  have b := (symRunAux_sound {} verifyImage s _ _ _ _ _ hbp (codeAt_pathPad _ _)
+    (by simp [ob])).1
+  have c := (symRunAux_sound {} verifyImage s _ _ _ _ _ hr codeAt_pathCore
+    ((Oblig.all_iff s _).mp ho)).1
+  change Steps verifyImage s 2 2 (sa.toState s (pathPadPC (pathPadIndex (route p) i))) at a
+  change Steps verifyImage _ 4 4 (sb.toState s pathCorePC) at b
+  have trace : Steps verifyImage s 43 52 (r.st.toState s (slotPC (route p) (i+1))) :=
+    (a.trans b).trans c
+  refine ⟨_, trace, rfl, SymState.regsPreserved hkeep s _, ?_, path_store hi ?_⟩
+  · rw [SymState.toState_getReg]
+    change (rf.get .x18).eval s = _
+    rw [hnext]
+    change s.getReg .x18 + 32#64 = _
+    rw [h18, cursor_next]
   · intro a
-    have pair := wire_pair 2048#64 h8 hs hw.1 hw.2 hb
+    have pair := path_pair h8 hs hw.1 hw.2 hb
     have ed : s.getMem ((digit (143+idx)).toE.eval s) = BitVec.ofNat 64 (sg.hi ⟨idx,hk⟩) := by
       rw [Addr.toE_eval, digit_eq h9]
       exact hg ⟨idx,hk⟩
-    have e0 := pathDst_eq h18 i 0
-    have e1 := pathDst_eq h18 i 1
-    have e2 := pathDst_eq h18 i 2
-    have e3 := pathDst_eq h18 i 3
-    change (pathDst i 0).eval s = BitVec.ofNat 64 (mnodeA i) at e0
-    change (pathDst i 1).eval s = BitVec.ofNat 64 (mnodeA i+8) at e1
-    change (pathDst i 2).eval s = BitVec.ofNat 64 (mnodeA i+16) at e2
-    change (pathDst i 3).eval s = BitVec.ofNat 64 (mnodeA i+24) at e3
+    have e0 := pathDst_eq h18 0
+    have e1 := pathDst_eq h18 1
+    have e2 := pathDst_eq h18 2
+    have e3 := pathDst_eq h18 3
+    change (pathDst 0).eval s = BitVec.ofNat 64 (mnodeA i) at e0
+    change (pathDst 1).eval s = BitVec.ofNat 64 (mnodeA i+8) at e1
+    change (pathDst 2).eval s = BitVec.ofNat 64 (mnodeA i+16) at e2
+    change (pathDst 3).eval s = BitVec.ofNat 64 (mnodeA i+24) at e3
     simp only [SymState.toState_getMem, r, pathResult, memEval, e0,e1,e2,e3,
       E.eval, BinOp.eval, ed, pair.1, pair.2, shift_val (by omega : w-64 < 64)]
     obtain ⟨lo, high⟩ := slot_product hd p hi hk
     rw [lo, high]
-set_option maxHeartbeats 1600000 in
+set_option maxHeartbeats 7000000 in
 private theorem blocks_checked (f : Fin 4) (i : Fin 36) : BlockOK f i.val := by
-  fin_cases f <;> fin_cases i <;> exact ⟨rfl,rfl⟩
+  fin_cases f <;> fin_cases i <;> exact ⟨_,_,_,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩
 
 private theorem keep_slot {s t : MachineState} {j v m : Nat}
     (h : SlotAt s (mnodeA j) v m) (hj : j < 36)
@@ -260,19 +274,19 @@ private theorem path_prefix {s : MachineState} {raw : Sig} {sg : ParsedSig} (p :
     (hp : s.pc = pathRouteEntry (route p)) (hs : readBuffer s 80 2754 = raw) (hd : decodeSig raw = some sg)
     (h8 : s.getReg .x8 = 0x850#64) (h9 : s.getReg .x9 = 0x4000#64)
     (h18 : s.getReg .x18 = 0x3000#64) (hg : PathDigits s sg) :
-    ∀ i ≤ 36, let n := startAt (route p) i
+    ∀ i ≤ 36, let n := 43*i
     ∃ t, Steps verifyImage s n (n + 9*i) t ∧ t.pc = slotPC (route p) i ∧
-      RegsPreserved pathClob s t ∧ MemEqOutside [(0x30a0, 0x3520)] s t ∧
+      RegsPreserved pathClob s t ∧ t.getReg .x18 = cursor i ∧ MemEqOutside [(0x30a0, 0x3520)] s t ∧
       ∀ j < i, SlotAt t (mnodeA j) (slotBase p sg j) (slotMod p j) := by
   intro i
   induction i with
   | zero =>
     intro _ n
-    refine ⟨s, Steps.refl s, ?_, RegsPreserved.refl _ s, MemEqOutside.refl _ s, by intros; omega⟩
+    refine ⟨s, Steps.refl s, ?_, RegsPreserved.refl _ s, h18, MemEqOutside.refl _ s, by intros; omega⟩
     rw [hp, slotPC, show startAt (route p) 0 = 0 from rfl, Nat.mul_zero, show BitVec.ofNat 64 0 = 0#64 from rfl, BitVec.add_zero]
   | succ i ih =>
     intro hi n
-    obtain ⟨u, st, pu, ru, mu, old⟩ := ih (by omega)
+    obtain ⟨u, st, pu, ru, cu, mu, old⟩ := ih (by omega)
     have gu : PathDigits u sg := by
       intro j
       have hj : j.val < 36 := j.isLt
@@ -283,13 +297,12 @@ private theorem path_prefix {s : MachineState} {raw : Sig} {sg : ParsedSig} (p :
         change 0x3520 ≤ _
         omega)]
       exact hg j
-    obtain ⟨t, st', pt, rt, new, keep⟩ := path_step p hi (blocks_checked _ ⟨i,hi⟩) pu
+    obtain ⟨t, st', pt, rt, ct, new, keep⟩ := path_step p hi (blocks_checked _ ⟨i,hi⟩) pu
       ((keep_sig mu (by decide) (by decide)).trans hs) hd
-      ((ru _ (by decide)).trans h8) ((ru _ (by decide)).trans h9) ((ru _ (by decide)).trans h18) gu
-    refine ⟨t, (st.trans st').of_eq (start_next ..).symm ?_, pt,
-      ru.trans rt (fun _ h => h) (fun _ h => h), mu.trans ?_, ?_⟩
+      ((ru _ (by decide)).trans h8) ((ru _ (by decide)).trans h9) cu gu
+    refine ⟨t, (st.trans st').of_eq (by unfold n; omega) ?_, pt,
+      ru.trans rt (fun _ h => h) (fun _ h => h), ct, mu.trans ?_, ?_⟩
     · unfold n
-      rw [start_next]
       omega
     · intro a ha
       have hh : a.toNat < 0x30a0 ∨ 0x3520 ≤ a.toNat := ha _ List.mem_cons_self
@@ -321,10 +334,9 @@ theorem pathSlots_spec : PathSpec := by
     intro a _
     exact congrFun hm a
   have gu : PathDigits u sg := fun i => (congrFun hm _).trans (hg i)
-  obtain ⟨v, stv, pv, rv, mv, slots⟩ := path_prefix p pu
+  obtain ⟨v, stv, pv, rv, _, mv, slots⟩ := path_prefix p pu
     ((keep_sig mu (by decide) (by decide)).trans hs) hd u8 u9 u18 gu 36 le_rfl
   obtain ⟨t, stt, pt, ok, rt, mt⟩ := path_return (route p) v pv
-  have bound := path_end (route p)
   refine ⟨t, _, _, ?_, ?_, (st.trans stv).trans stt, ⟨?_, ?_, ?_⟩, ok, ?_⟩
   · omega
   · omega

@@ -1,9 +1,9 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PathStart
 import ShrincsGolfCandidate.S2795.PathMidK
 import ShrincsGolfCandidate.S2795.PairSound
 import ShrincsGolfCandidate.S2795.PairLaw4
 import ShrincsGolfCandidate.S2795.PairLastNum
-set_option debug.skipKernelTC true
 /-! # From the last round to the start sums, with checkpoints (`PathMid.lean`)
 
 `At2 j V`: the literal `V` is the program's table after `j` middle rounds. `At1 V`: the same after round 1, with its meaning. `fin_ok`: the start sums bound the model. -/

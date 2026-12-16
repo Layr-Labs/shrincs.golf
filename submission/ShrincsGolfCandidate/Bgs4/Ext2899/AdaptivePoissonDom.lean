@@ -1,10 +1,10 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Bgs4.Security.WaveD.ShortRAdaptive
 import Mathlib.Algebra.Polynomial.Coeff
 import Mathlib.Algebra.Polynomial.Eval.Degree
 import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.Data.Nat.Choose.Bounds
 import Mathlib.Analysis.Complex.Exponential
-set_option debug.skipKernelTC true
 
 /-!
 # EXT-2: adaptive early hits against counter-mode short `R` are Poisson dominated (`AdaptivePoissonDom.lean`)

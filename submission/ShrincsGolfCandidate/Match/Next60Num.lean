@@ -1,7 +1,7 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.NumMoment
 import ShrincsGolfCandidate.Match.SignerCaps
 import ShrincsGolfCandidate.Match.BudHard
-set_option debug.skipKernelTC true
 
 /-! # The 2,754 signing sheet
 The eight stopped-list numerators are inputs here. The rational inequalities are

@@ -1,7 +1,7 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.UnsentLeak3
 import ShrincsGolfCandidate.Match.RedPkI1
 import ShrincsGolfCandidate.Match.UnsentFail
-set_option debug.skipKernelTC true
 
 /-! Initial freshness for a complete offer search. A guard may be read
 several times, including in the computation of a losing candidate. -/

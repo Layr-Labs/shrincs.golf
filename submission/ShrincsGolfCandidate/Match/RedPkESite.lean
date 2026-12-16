@@ -1,7 +1,7 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedPkELaw
 import ShrincsGolfCandidate.Match.J8GuessR1
 import ShrincsGolfCandidate.Match.RedPkFCalls
-set_option debug.skipKernelTC true
 
 /-! Conditional law of a hidden round-14 guard. We vary the first 125
 accepted differences in the actual 63 draws. Rejected halves, their locations

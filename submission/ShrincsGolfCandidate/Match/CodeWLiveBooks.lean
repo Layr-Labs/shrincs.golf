@@ -1,5 +1,5 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWLiveHead
-set_option debug.skipKernelTC true
 
 /-! Certify all four head distributions for powers 0, 1 and 2.
 Pack adjacent differences along the fourth coordinate in base 2^4096.

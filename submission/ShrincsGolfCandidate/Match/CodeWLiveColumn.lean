@@ -1,6 +1,6 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWLivePacked
 import ShrincsGolfCandidate.Match.CodeWLiveTests
-set_option debug.skipKernelTC true
 
 /-! Check the initial fork rows and recover the U16 column before
 importing the window arguments. The terminal table is shared by every

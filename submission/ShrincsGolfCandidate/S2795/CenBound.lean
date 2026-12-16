@@ -1,6 +1,6 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import VCVio.OracleComp.ProbComp
 import VCVio.EvalDist.Expectation
-set_option debug.skipKernelTC true
 
 /-!
 # Centred quadratic bound on `E[max(c, Y)]` (`CenBound.lean`), from `CentredBound.lean` of the 2,803 entry

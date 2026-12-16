@@ -1,6 +1,6 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SkelSearch
 import ShrincsGolfCandidate.Match.SkelCodec
-set_option debug.skipKernelTC true
 
 /-! # The eighth-nonce scheme
 The top tree is fixed once. Each lower tree offers pairs against its parent's

@@ -1,6 +1,6 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.NumSheet
 import ShrincsGolfCandidate.S2795.BudVNum
-set_option debug.skipKernelTC true
 /-! Counter search and keygen rate. The two rate numerators use the same denominator as the stopped lists. -/
 set_option maxRecDepth 100000
 set_option exponentiation.threshold 100000000

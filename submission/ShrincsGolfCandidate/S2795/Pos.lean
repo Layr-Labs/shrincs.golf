@@ -1,8 +1,8 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.Shape
 import ShrincsGolfCandidate.S2795.Layers
 import Mathlib.Data.BitVec
 import Mathlib.Tactic.IntervalCases
-set_option debug.skipKernelTC true
 
 /-!
 # Hypertree positions, routes and signing load (`Pos.lean`)

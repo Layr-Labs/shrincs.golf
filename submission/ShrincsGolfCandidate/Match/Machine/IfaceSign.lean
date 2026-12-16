@@ -1,3 +1,5 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Update intermediate signer byte-size identities. Use the compact read-only data layout. Use the shortened NTT section size. Use the new symmetric table size.
 import ShrincsGolfCandidate.Match.Machine.TreeLeafFieldPrf
 import ShrincsGolfCandidate.Match.Machine.StrideRun
 import ShrincsGolfCandidate.Match.Machine.ImgSign
@@ -6,7 +8,6 @@ import ShrincsGolfCandidate.Match.Machine.Rod
 import ShrincsGolfCandidate.Match.BudSearch
 import ShrincsGolfCandidate.Match.BudHard
 import ShrincsGolfCandidate.Match.SearchUP
-set_option debug.skipKernelTC true
 
 /-!
 # Signer routine contracts for the eighth-nonce search
@@ -473,8 +474,8 @@ theorem body_code (h : body.length < 2 ^ 32) :
 theorem linked (he : extra.length ≤ 63776) (ha : extra.length % 16 = 0) :
     let im := signImage body extra
     CodeAt im 0x1004#64 Ntt.code ∧ im.data.take Ntt.data.length = Ntt.data ∧
-    0xfa2660 ≤ dataBase im ∧ dataBase im + 109408 + extra.length = RO_SEARCH_F ∧
-    im.data.drop (109408 + extra.length) = fTables ++ signDataSections.flatMap Prod.snd := by
+    0xfa2660 ≤ dataBase im ∧ dataBase im + 74624 + extra.length = RO_SEARCH_F ∧
+    im.data.drop (74624 + extra.length) = fTables ++ signDataSections.flatMap Prod.snd := by
   have a := ntt_f_layout Ntt.code (driver body) Ntt.data extra Ntt.code_length Ntt.data_length he ha
   have len : (extra ++ fTables).length = extra.length + 1728 := by
     rw [List.length_append, fTables_length]
@@ -484,7 +485,7 @@ theorem linked (he : extra.length ≤ 63776) (ha : extra.length % 16 = 0) :
 
 /-- Exact bytes before instantiating the remaining body and private tables. -/
 theorem sign_byteSize :
-    (signImage body extra).byteSize = 320704 + 4 * body.length + extra.length := by
+    (signImage body extra).byteSize = 127504 + 4 * body.length + extra.length := by
   have hw : offerBytes.length = 32 := by rfl
   change 4 * (0x3dc0006f#32 :: (Ntt.code ++ driver body)).length +
     (((Ntt.data ++ List.replicate 8 (0 : Byte)) ++ (extra ++ fTables)) ++
@@ -495,7 +496,7 @@ theorem sign_byteSize :
   omega
 
 theorem sign_valid (he : extra.length ≤ 63776) (ha : extra.length % 16 = 0)
-    (hb : 320704 + 4 * body.length + extra.length < MAX_PROGRAM_BYTES) :
+    (hb : 127504 + 4 * body.length + extra.length < MAX_PROGRAM_BYTES) :
     (signImage body extra).Valid ⟨2754⟩ layout69 := by
   refine ⟨by rw [sign_byteSize]; exact hb, ?_, by decide⟩
   have h := (linked body extra he ha).2.2.1
@@ -555,12 +556,12 @@ theorem main_code (h : body.length < 2 ^ 32) :
   ⟨by decide, by decide, by change 0x1824 + 4 * body.length < 2 ^ 64; omega, List.prefix_refl _⟩
 
 theorem convert_byteSize :
-    (convertImage body extra).byteSize = 321700 + 4 * body.length + extra.length := by
+    (convertImage body extra).byteSize = 128500 + 4 * body.length + extra.length := by
   rw [convertImage, sign_byteSize, conversions_length]
   omega
 
 theorem convert_valid (he : extra.length ≤ 63776) (ha : extra.length % 16 = 0)
-    (hb : 321700 + 4 * body.length + extra.length < MAX_PROGRAM_BYTES) :
+    (hb : 128500 + 4 * body.length + extra.length < MAX_PROGRAM_BYTES) :
     (convertImage body extra).Valid ⟨2754⟩ layout69 := by
   apply sign_valid _ _ he ha
   rw [conversions_length]

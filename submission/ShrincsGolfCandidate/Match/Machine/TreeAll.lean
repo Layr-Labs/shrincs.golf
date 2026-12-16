@@ -1,8 +1,9 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Use the shortened NTT section size. Account for the reduced NTT area in the tree image.
 import ShrincsGolfCandidate.S2795.Machine.RodInit
 import ShrincsGolfCandidate.Match.Machine.TreeLeafFrame
 import ShrincsGolfCandidate.Match.Machine.TreeLeaf
 import ShrincsGolfCandidate.Match.Machine.IfaceSign
-set_option debug.skipKernelTC true
 
 section E1TreeAllBlocks
 
@@ -924,7 +925,7 @@ def treeImage (tail : List (BitVec 32)) (extra : List Byte) :=
 variable (tail : List (BitVec 32)) (extra : List Byte)
 
 theorem tree_size :
-    (treeImage tail extra).byteSize = 115364 + 4*tail.length + extra.length := by
+    (treeImage tail extra).byteSize = 80580 + 4*tail.length + extra.length := by
   rw [treeImage,size]
   have pre : (startCode ++ foldSetup ++ foldHeader).length = 139 := rfl
   rw [pre,List.length_append,show foldNext.length = 4 from rfl]
@@ -973,7 +974,7 @@ open ShrincsGolfCandidate.S2795.Machine.RodInit (load_ne load_word load_bytes se
 theorem data_layout (al : extra.length%16 = 0) (room : extra.length ≤ MAX_PROGRAM_BYTES) :
     let im := treeImage tail extra
     Table (dataBase im) ∧ dataBase im+im.data.length = MEMORY_BYTES := by
-  have len : (treeImage tail extra).data.length = 110960+extra.length := by
+  have len : (treeImage tail extra).data.length = 76176+extra.length := by
     simp only [treeImage,image,List.length_append,List.length_replicate,Ntt.data_length,table_size]
     omega
   dsimp only [dataBase]

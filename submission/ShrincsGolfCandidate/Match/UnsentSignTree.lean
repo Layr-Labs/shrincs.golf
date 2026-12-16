@@ -1,6 +1,6 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.UnsentSignBase
 import ShrincsGolfCandidate.Match.SkelCorrFts
-set_option debug.skipKernelTC true
 
 /-! The selected guard openings depend on the digest. Recompute just those
 openings on the selected pair. The endpoints, nonces, and queue order of the

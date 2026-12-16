@@ -1,5 +1,6 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Prove the new table cursor, frame and exact live record bounds. Use the shortened NTT section size.
 import ShrincsGolfCandidate.Match.Machine.TreeLeafFieldPoly
-set_option debug.skipKernelTC true
 
 /-! # Lane F, part 2: the long division loops of `coefs` -/
 
@@ -1357,7 +1358,7 @@ theorem CoefficientAt.first_prepare_band {image : Image} {entry : Word}
       (Ntt.cellLimbs t (BitVec.ofNat 64 b)).2.2 < 128 * radix ∧
       MemEqOutside [(a, a + 24), (b, b + 24)] s t ∧
       Ntt.LimbBand 0 (Ntt.cellLimbs t (BitVec.ofNat 64 b)) ∧
-      t.getReg .x10 = s.getReg .x10 + 24#64 ∧ t.getReg .x11 = s.getReg .x11 + 96#64 ∧
+      t.getReg .x10 = s.getReg .x10 + 24#64 ∧ t.getReg .x11 = s.getReg .x11 + 32#64 ∧
       t.getReg .x24 = s.getReg .x24 - 1#64 := by
   let a := coefBase + 24 * i
   let b := workBase + 24 * j
@@ -1781,7 +1782,7 @@ variable {image : Image} {entry : Word} {s t : MachineState}
 abbrev coef (i : Nat) := coefBase + 24*i
 abbrev rev (l : Fin 4) (i : Nat) := reverseIndex (logLength l) i
 abbrev dst (l : Fin 4) (i : Nat) := ptr (rev l i)
-abbrev row (ro i : Nat) := ro + 56 + 96*i
+abbrev row (ro i : Nat) := ro + 1432 + 32*i
 abbrev frame (l : Fin 4) := (coefBase,coef (D l)) :: Pass.slab l
 abbrev changes (l : Fin 4) (i : Nat) :=
   (dst l i,dst l i+24) :: (if i < D l then [(coef i,coef i+24)] else [])
@@ -1810,14 +1811,14 @@ def Output (a : CosetNTT.Coef l) (j i : Nat) (s : MachineState) :=
 structure Loaded (ro : Nat) (s : MachineState) : Prop where
   align : ro % 8 = 0
   above : 0x4e000 ≤ ro
-  bound : ro + 109400 ≤ MEMORY_BYTES
+  bound : ro + 74616 ≤ MEMORY_BYTES
   mask : s.getMem (w ro) = w (radix-1)
   recip : s.getMem (w ro + 8#64) = w (2^64 / 135)
   highReg : s.getMem (w ro + 16#64) = w high
   corr : s.getMem (w ro + 24#64) = w correction
   bias : cell s (w ro + 32#64) = (w biasWords.1, w biasWords.2.1, w biasWords.2.2)
-  twist : ∀ i < 627, ∀ k < 12, s.getMem (w (row ro i) + w (8*k)) =
-    bytesToWordLE ((data.drop (56 + 96*i + 8*k)).take 8)
+  twist : ∀ i < 627, ∀ k < 12, s.getMem (w (row ro i) + cellDelta k) =
+    bytesToWordLE ((data.drop (56 + 32*i + 8*cellIndex k)).take 8)
   tables : Pass.Tables (ro + twiddleOffset) s
 
 theorem Loaded.keep (h : Loaded ro s) (f : MemEqOutside (frame l) s t) : Loaded ro t := by
@@ -1826,7 +1827,7 @@ theorem Loaded.keep (h : Loaded ro s) (f : MemEqOutside (frame l) s t) : Loaded 
   have dc := (dBound l).1
   have bound := h.bound
   unfold MEMORY_BYTES at bound
-  have keep (n : Nat) (hn : n < 109400) : t.getMem (w ro + w n) = s.getMem (w ro + w n) := by
+  have keep (n : Nat) (hn : n < 74616) : t.getMem (w ro + w n) = s.getMem (w ro + w n) := by
     apply f
     simp only [w, bv_ofNat_add, bv_ofNat_toNat_of_lt (by omega : ro+n < 2^64)]
     simp [frame, Pass.slab, ptr, coef, coefBase]; omega
@@ -1840,12 +1841,17 @@ theorem Loaded.keep (h : Loaded ro s) (f : MemEqOutside (frame l) s t) : Loaded 
     exact key.trans h.bias
   · intro i hi k hk
     refine Eq.trans ?_ (h.twist i hi k hk)
-    simpa only [row, w, bv_ofNat_add, Nat.add_assoc] using keep (56+96*i+8*k) (by omega)
+    have := cellIndex_lt k hk
+    rw [centerAddr (a:=row ro i) (by unfold row; omega),
+      show row ro i - 1376 = ro + (56+32*i) by unfold row; omega]
+    simpa only [w,bv_ofNat_add,Nat.add_assoc] using keep (56+32*i+8*cellIndex k) (by omega)
   · refine ⟨h.tables.align,h.tables.above,h.tables.bound,?_⟩
-    intro i hi k hk
-    refine Eq.trans ?_ (h.tables.read i hi k hk)
-    simpa only [w, bv_ofNat_add, Nat.add_assoc] using
-      keep (twiddleOffset+96*i+8*k) (by unfold twiddleOffset; omega)
+    intro i pos hi k hk
+    refine Eq.trans ?_ (h.tables.read i pos hi k hk)
+    have := cellIndex_lt k hk
+    rw [centerAddr (a:=ro+twiddleOffset+96*i) (by unfold twiddleOffset; omega),
+      show ro+twiddleOffset+96*i-1376 = ro+(22776+96*i) by unfold twiddleOffset; omega]
+    simpa only [w,bv_ofNat_add,Nat.add_assoc] using keep (22776+96*i+8*cellIndex k) (by omega)
 
 structure Fixed (l : Fin 4) (j ro : Nat) (s : MachineState) : Prop where
   mask : s.getReg .x3 = w (radix - 1)
@@ -1872,7 +1878,7 @@ structure Cursor (l : Fin 4) (ro i : Nat) (s : MachineState) : Prop where
   remain : s.getReg .x24 = w (D l - i)
 
 theorem Cursor.advance (c : Cursor l ro i s) (hi : i < D l)
-    (x : t.getReg .x10 = s.getReg .x10 + 24#64) (y : t.getReg .x11 = s.getReg .x11 + 96#64)
+    (x : t.getReg .x10 = s.getReg .x10 + 24#64) (y : t.getReg .x11 = s.getReg .x11 + 32#64)
     (z : t.getReg .x24 = s.getReg .x24 - 1#64) : Cursor l ro (i+1) t := by
   have := (dBound l).1
   constructor
@@ -1880,7 +1886,7 @@ theorem Cursor.advance (c : Cursor l ro i s) (hi : i < D l)
     change w (coef i) + w 24 = _
     simp only [w, coef, bv_ofNat_add, Nat.mul_add, Nat.mul_one, Nat.add_assoc]
   · rw [y,c.matrix,min_eq_left hi.le,min_eq_left hi]
-    change w (row ro i) + w 96 = _
+    change w (row ro i) + w 32 = _
     simp only [w, row, bv_ofNat_add, Nat.mul_add, Nat.mul_one, Nat.add_assoc]
   · rw [z,c.remain]
     change w (D l-i) - w 1 = _
@@ -2178,10 +2184,10 @@ theorem setup (hc : CodeAt image entry code) (pc : s.pc = entry)
   · exact d.trans ((ur _ (by decide)).trans count)
 
 private theorem section_word {bs : List Byte} {s : MachineState} {ro : Nat}
-    (read : ∀ i, 8*i < 109400 →
+    (read : ∀ i, 8*i < 74616 →
       s.getMem (w (ro + 8*i)) = bytesToWordLE ((bs.drop (8*i)).take 8))
     (addr offset k : Nat) (eq : addr = ro + offset)
-    (align : offset % 8 = 0) (bound : offset + 8*k < 109400) :
+    (align : offset % 8 = 0) (bound : offset + 8*k < 74616) :
     s.getMem (w addr + w (8*k)) = bytesToWordLE ((bs.drop (offset+8*k)).take 8) := by
   have h := read (offset/8 + k) (by omega)
   rw [show 8*(offset/8+k) = offset+8*k by omega] at h
@@ -2192,8 +2198,8 @@ set_option maxRecDepth 4096 in
 /-- A single word view of the linked NTT section suffices for all three
 parts of the read-only invariant. -/
 theorem loaded_of_data {s : MachineState} {ro : Nat} (align : ro % 8 = 0)
-    (above : 0x4e000 ≤ ro) (bound : ro + 109400 ≤ MEMORY_BYTES)
-    (read : ∀ i, 8*i < 109400 →
+    (above : 0x4e000 ≤ ro) (bound : ro + 74616 ≤ MEMORY_BYTES)
+    (read : ∀ i, 8*i < 74616 →
       s.getMem (w (ro + 8*i)) = bytesToWordLE ((data.drop (8*i)).take 8)) : Loaded ro s := by
   have hdr (i : Nat) (hi : i < 7) : s.getMem (w ro + w (8*i)) = w (headerWords[i]'hi) := by
     rw [bv_ofNat_add]
@@ -2201,15 +2207,19 @@ theorem loaded_of_data {s : MachineState} {ro : Nat} (align : ro % 8 = 0)
   have at0 := hdr 0 (by decide)
   rw [show w (8*0) = 0#64 from rfl, BitVec.add_zero] at at0
   refine ⟨align,above,bound,at0,hdr 1 (by decide),hdr 2 (by decide),hdr 3 (by decide),?_,?_,
-    ⟨by unfold twiddleOffset; omega,by omega,by unfold twiddleOffset; omega,?_⟩⟩
+    ⟨by unfold twiddleOffset; omega,by unfold twiddleOffset; omega,by unfold twiddleOffset; omega,?_⟩⟩
   · unfold cell
     rw [BitVec.add_assoc,BitVec.add_assoc]
     exact Prod.ext (hdr 4 (by decide)) (Prod.ext (hdr 5 (by decide)) (hdr 6 (by decide)))
   · intro i hi k hk
-    exact section_word read _ (56+96*i) k (by unfold row; omega) (by omega) (by omega)
-  · intro i hi k hk
-    exact section_word read _ (twiddleOffset+96*i) k (by omega) (by unfold twiddleOffset; omega)
-      (by unfold twiddleOffset; omega)
+    have := cellIndex_lt k hk
+    rw [centerAddr (a:=row ro i) (by unfold row; omega)]
+    exact section_word read _ (56+32*i) (cellIndex k) (by unfold row; omega) (by omega) (by omega)
+  · intro i pos hi k hk
+    have := cellIndex_lt k hk
+    rw [centerAddr (a:=ro+twiddleOffset+96*i) (by unfold twiddleOffset; omega)]
+    exact section_word read _ (22776+96*i) (cellIndex k) (by unfold twiddleOffset; omega)
+      (by omega) (by omega)
 
 theorem initial {l : Fin 4} {s : MachineState} (a : CosetNTT.Coef l)
     (h : CoefficientsAt s 0 (List.ofFn fun i => (a i).val)) :

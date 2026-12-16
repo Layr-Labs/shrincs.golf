@@ -1,6 +1,13 @@
--- Modified 2026-12-16 (Yukon, link A2): fold tables generated at boot; base hashsmasher420 PR 979 (4553fa5f), itself from matejbester PR 974.
+-- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
+-- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
+-- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
+-- Modified 2026-12-16 by PiHiker. Restore 1050 table words through the aligned byte-index window.
+-- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
+-- Modified 2026-12-16 by PiHiker. Include the compressed fold table in the image size.
+-- Modified 2026-12-16 by PiHiker. Restore compressed rank tables before entering the unchanged readers.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Update intermediate signer byte-size identities. Use the compact read-only data layout. Use the shortened NTT section size. Use the new symmetric table size.
 import ShrincsGolfCandidate.Match.Machine.SgCache
-set_option debug.skipKernelTC true
 
 /-! # Private message hash and salt initialization after T3 selection
 
@@ -129,11 +136,11 @@ A successful return reaches the caller tail, ready for trial zero. -/
 theorem linked (h : p.Fits) (children tail : List (BitVec 32))
     (rest : p.rest = children ++ (Release.code ++ (code ++ tail))) (d : BitVec 21)
     (dec : decodeInstruction p.stop = some (.base (.JAL .x0 d)))
-    (target : 0x6f18 + signExtend21 d = Release.entry children) :
+    (target : 0x3484 + signExtend21 d = Release.entry children) :
     let base := Release.entry children
-    Release.At p.image base ∧ CodeAt p.image 0x7460 children ∧
+    Release.At p.image base ∧ CodeAt p.image 0x39cc children ∧
     CodeAt p.image (base+72) code ∧ CodeAt p.image (base+340) tail ∧
-    p.image.byteSize = 44804 + 4*(children.length+tail.length) + p.extra.length := by
+    p.image.byteSize = 19188 + 4*(children.length+tail.length) + p.extra.length := by
   obtain ⟨rel,child,body⟩ := Release.linked h children (code ++ tail) rest d dec target
   obtain ⟨init,last⟩ := Fold91.split_code body
   refine ⟨rel,child,init,?_,?_⟩

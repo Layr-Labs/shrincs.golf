@@ -1,7 +1,7 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairLaw3
 import Mathlib.Algebra.Order.Floor.Semifield
 import Mathlib.Data.Rat.Floor
-set_option debug.skipKernelTC true
 
 /-!
 # The local law from one closed check (`Law4.lean`)

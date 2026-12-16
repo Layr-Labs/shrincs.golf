@@ -1,7 +1,7 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.J8Sec
 import ShrincsGolfCandidate.S54W.Marginal9
 import ShrincsGolfCandidate.Match.CodeWCovHalf
-set_option debug.skipKernelTC true
 
 /-! A window of the stride game. The coverage proofs supply the
 strong maximum estimates for H through O. Prefix monotonicity lets G

@@ -1,7 +1,7 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairLaw2
 import ShrincsGolfCandidate.S2795.PairLawProg
 import ShrincsGolfCandidate.S2795.PairOld
-set_option debug.skipKernelTC true
 
 /-!
 # The kernel check proves the local law (`Law3.lean`)

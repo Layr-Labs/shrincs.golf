@@ -1,8 +1,8 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.J9Bill
 import ShrincsGolfCandidate.Match.CodeWHighBatch
 import ShrincsGolfCandidate.Match.CodeWJ9Route
 import ShrincsGolfCandidate.Match.CodeWLiveTerms
-set_option debug.skipKernelTC true
 
 /-! Signed windows for the 91-bit row. For loads above 52 a geometric
 bound replaces the full four-count calculation. We use one shared

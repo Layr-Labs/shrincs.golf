@@ -1,5 +1,5 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedPkC
-set_option debug.skipKernelTC true
 
 /-! No two used table keys alias. Repeated guard reads refer to the
 same first-read index. Unused virtual sites have no location. -/

@@ -1,5 +1,5 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S54W.R8Fast8
-set_option debug.skipKernelTC true
 /-! Product and mass tests for the seven U16 forks. The two initial
 rows and the 40-bit bounds are proposals. The consumer verifies the
 initial rows from the shared two-leaf law. Each test here evaluates

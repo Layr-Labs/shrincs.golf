@@ -1,6 +1,6 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairDef
 import ShrincsGolfCandidate.S2795.Cover
-set_option debug.skipKernelTC true
 /-!
 # The last round of the few-time layer: 4 leaves, code (9,14,19)/20 with the guard (`LDef.lean`)
 

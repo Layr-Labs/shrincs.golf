@@ -1,5 +1,5 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.SrBatchNeed
-set_option debug.skipKernelTC true
 
 /-! Join and tip hash interfaces for the calls in SrAll. The packed
 walk uses the full modulus and the scheduler in KeygenTopOk. -/

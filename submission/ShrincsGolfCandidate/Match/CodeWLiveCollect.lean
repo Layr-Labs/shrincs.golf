@@ -1,5 +1,5 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWLiveOpen
-set_option debug.skipKernelTC true
 
 /-! A generating function for the two early columns. One monomial records
 both paths, the *same* vector of leaf occupancies, and the suffix classes.

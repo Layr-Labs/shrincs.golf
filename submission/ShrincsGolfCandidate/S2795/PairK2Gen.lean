@@ -1,5 +1,5 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairGen
-set_option debug.skipKernelTC true
 /-! `pairK2% q`: the same-leaf table `K2[s][x]` up to group load `q` as numerals (256-bit slots, owner loads `min s 8` down to 0, scale `2 ^ 40`).
 Closed sum over the grid of thresholds (`count` with `g = Tc ^ 2`), hits packed in slots of `sz` bits. -/
 namespace PairLit

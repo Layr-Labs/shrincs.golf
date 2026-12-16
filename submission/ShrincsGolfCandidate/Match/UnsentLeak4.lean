@@ -1,6 +1,6 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedBillLaw1
 import ShrincsGolfCandidate.Match.PkChain
-set_option debug.skipKernelTC true
 
 /-! # Room for the guesses (`UnsentLeak4.lean`): `merkle_sq`, `wots_sq` and `dead_sq` of `RedBillLaw3.lean`, with `TIMES = 2 ^ 21` -/
 

@@ -1,7 +1,9 @@
--- Modified 2026-12-16 (Yukon, link D): verify change from Sikloon-btc PR 981 (6e7b0312) stacked with Yukon links A1 and A2; base hashsmasher420 PR 979 (4553fa5f), itself from matejbester PR 974.
+-- Modified 2026-12-16 by PiHiker. Place the shared scan after the unpack return to remove one jump, as in PR 981.
+-- Modified 2026-12-16 by PiHiker. Read all 133 chain fields with one counted loop.
+-- Modified 2026-12-16 by PiHiker for the common path reader.
+-- Modified 2026-12-16 by PiHiker. Account for the shared scan on both paths.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.Iface
--- Modified 2026-12-16 (Yukon, shared scan): the 43 unpack groups call one shared long-division scan; base hashsmasher420 PR 979, itself from matejbester PR 974.
-set_option debug.skipKernelTC true
 
 /-! The 133 chain slots and five carry fields after the suffix decoder. -/
 
@@ -68,8 +70,6 @@ private def wireChecked (chain : Bool) (i off w idx : Nat) (code : List (BitVec 
   symRun {} code 0x1000#64 code.length = some (wireResult chain i off w idx code.length) ∧
   allPcIndep code = true
 
-private def chainChecked (i : Nat) :=
-  wireChecked true i (91+121*i) 121 (10+i) (wireChainCode i)
 private def carryChecked (i : Nat) :=
   wireChecked false i (wireCarryOffset i) (wireCarryWidth i) (5+i) (wireCarryCode i)
 
@@ -89,14 +89,16 @@ private theorem part_bit (lo hi : Word) {k j : Nat} (hk : k < 64) (hj : j < 64)
       decide_eq_false (by omega : ¬ j < 64-k), Bool.not_false, Bool.true_and, Bool.false_or,
       show j - (64-k) = k+j-64 by omega]
 
-private theorem pair_math (a b c : Word) {k w : Nat} (hk : k < 64) (hw : 64 < w) (hu : w < 128) :
+private theorem pair_math (a b c : Word) {k w : Nat} (hk : k < 64) (hw : 64 < w) (hu : w < 128)
+    (useLo useHi : Prop) [Decidable useLo] [Decidable useHi]
+    (l : k ≠ 0 → useLo) (r : 128 < k+w → useHi) :
     let x := ((c ++ b) ++ a).extractLsb' k w
-    let y := part b c k (128 < k+w)
-    part a b k (k ≠ 0) = BitVec.ofNat 64 x.toNat ∧
+    let y := part b c k useHi
+    part a b k useLo = BitVec.ofNat 64 x.toNat ∧
     ((y <<< (128-w)) >>> (128-w)) = BitVec.ofNat 64 (x.toNat / 2^64) := by
   intro x y
   constructor <;> apply BitVec.eq_of_getLsbD_eq <;> intro j hj
-  · rw [part_bit a b hk hj _ (by omega), BitVec.getLsbD_ofNat, decide_eq_true hj, Bool.true_and,
+  · rw [part_bit a b hk hj _ (fun x => l (by omega)), BitVec.getLsbD_ofNat, decide_eq_true hj, Bool.true_and,
       ← BitVec.getLsbD, BitVec.getLsbD_extractLsb', decide_eq_true (by omega), Bool.true_and,
       BitVec.getLsbD_append, BitVec.getLsbD_append, if_pos (by omega : k+j-64 < 64)]
   · rw [BitVec.getLsbD_ofNat, decide_eq_true hj, Bool.true_and, Nat.testBit_div_two_pow,
@@ -105,7 +107,7 @@ private theorem pair_math (a b c : Word) {k w : Nat} (hk : k < 64) (hw : 64 < w)
     · simp only [show 128-w+j < 64 by omega, show ¬128-w+j < 128-w by omega,
         show 128-w+j-(128-w) = j by omega, h, show j+64 = 64+j by omega, Bool.true_and,
         decide_true, decide_false, Bool.not_false]
-      rw [part_bit b c hk hj _ (by omega), BitVec.getLsbD_append, if_neg (by omega : ¬k+(64+j) < 64),
+      rw [part_bit b c hk hj _ (fun x => r (by omega)), BitVec.getLsbD_append, if_neg (by omega : ¬k+(64+j) < 64),
         BitVec.getLsbD_append, show k+(64+j)-64 = k+j by omega]
     · simp only [show ¬128-w+j < 64 by omega, show ¬j+64 < w by omega,
         decide_false, Bool.false_and]
@@ -126,6 +128,7 @@ theorem wire_pair {s : MachineState} {raw : Sig} (bias : Word) (hs : s.getReg .x
     (wireLo bias off).eval s = BitVec.ofNat 64 v ∧ (wireHi bias off w).eval s = BitVec.ofNat 64 (v / 2^64) := by
   let word := fun j => s.getMem (BitVec.ofNat 64 (80 + 8*(off/64+j)))
   have he := pair_math (word 0) (word 1) (word 2) (k := off % 64) (by omega) hw hu
+    (off%64 ≠ 0) (128 < off%64+w) id id
   dsimp only [word] at he
   rw [sig_window hr off w (by omega) hb] at he
   have hk : off % 64 < 64 := by omega
@@ -138,6 +141,36 @@ theorem wire_pair {s : MachineState} {raw : Sig} (bias : Word) (hs : s.getReg .x
       simpa only [wireLo, wireHi, if_neg h, h2, if_true, if_false, part, if_pos h,
         E.eval, BinOp.eval, Addr.toE_eval, src_eq bias hs, shift_val hk,
         shift_val (by omega : 64-off%64 < 64), shift_val (by omega : 128-w < 64)] using he
+
+/-- A three-word window used by the shared path decoder. Splitting the
+left shift avoids a masked shift by 64 on an aligned field. -/
+def pathPart (off j : Nat) : E :=
+  let a := (src 2048#64 off j).toE.ld
+  let b := (src 2048#64 off (j+1)).toE.ld
+  .bin .or (.bin .srl a (.c (BitVec.ofNat 64 (off%64))))
+    (.bin .sll (.bin .sll b (.c 1#64)) (.c (BitVec.ofNat 64 (63-off%64))))
+
+def pathHigh (off w : Nat) : E :=
+  let trim := E.c (BitVec.ofNat 64 (128-w))
+  .bin .srl (.bin .sll (pathPart off 1) trim) trim
+
+theorem path_pair {s : MachineState} {raw : Sig} (hs : s.getReg .x8 = 0x850#64)
+    (hr : readBuffer s 80 2754 = raw) {off w : Nat}
+    (hw : 64 < w) (hu : w < 128) (hb : off+w ≤ 22032) :
+    let v := (raw.extractLsb' off w).toNat
+    (pathPart off 0).eval s = BitVec.ofNat 64 v ∧
+    (pathHigh off w).eval s = BitVec.ofNat 64 (v / 2^64) := by
+  let word := fun j => s.getMem (BitVec.ofNat 64 (80 + 8*(off/64+j)))
+  have he := pair_math (word 0) (word 1) (word 2) (k := off%64) (by omega) hw hu
+    True True (fun _ => trivial) (fun _ => trivial)
+  dsimp only [word] at he
+  rw [sig_window hr off w (by omega) hb] at he
+  have hshift (x : Word) : (x <<< (1 : Nat)) <<< (63-off%64) = x <<< (64-off%64) := by
+    rw [← BitVec.shiftLeft_add, show 1 + (63-off%64) = 64-off%64 by omega]
+  simpa only [pathPart, pathHigh, E.eval, BinOp.eval, Addr.toE_eval, src_eq 2048#64 hs,
+    shift_val (by omega : off%64 < 64), shift_val (by omega : 63-off%64 < 64),
+    shift_val (by omega : 128-w < 64), show (1#64).toNat % 64 = 1 from rfl,
+    hshift, part, if_true, Nat.add_zero, show (1:Nat)+1 = 2 from rfl] using he
 
 private def base20 (i : Nat) : Word := if i ≤ 64 then 0x2000#64 else 0x3000#64
 private def dst (chain : Bool) (i : Nat) : Nat := if chain then slotA i else 0x1090 + 16*i
@@ -334,6 +367,7 @@ private def FamilyChecked (c : Bool) := ∀ i < countFields c,
   wireChecked c i (offset c i) (width c i) (index c i) (code c i)
 
 private theorem fields_run (c : Bool) (checked : FamilyChecked c)
+    (loaded : ∀ i < countFields c, CodeAt verifyImage (suffixPC (start c i)) (code c i))
     (s : MachineState) (raw : Sig) (ds : List Nat)
     (hp : s.pc = suffixPC (start c 0)) (hr : readBuffer s 80 2754 = raw)
     (hd : DigitsAt s ds) (hd' : ∀ j < 179, ds.getD j 0 < 512)
@@ -366,10 +400,7 @@ private theorem fields_run (c : Bool) (checked : FamilyChecked c)
       · change i < 133 at hi
         exact ⟨hi, .inr (.inr rfl), by change 91+121*i+121 ≤ 22032; omega, by change 10+i < 179; omega⟩
     obtain ⟨hi', hw, hb, hj⟩ := H
-    have hcode : CodeAt verifyImage (suffixPC (start c i)) (code c i) := by
-      cases c
-      · exact codeAt_wireCarry ⟨i,hi⟩
-      · exact codeAt_wireChain ⟨i,hi⟩
+    have hcode := loaded i hi
     have dg : u.getMem (BitVec.ofNat 64 (suffixDigitAddr (index c i))) =
         BitVec.ofNat 64 (ds.getD (index c i) 0) := by
       rw [mu _ (by
@@ -463,12 +494,12 @@ private theorem rad_bounds (i : Nat) (hi : i < 179) :
   omega
 
 private def returnCode := [0x00100513#32, 0x00008067#32]
-shrincs_block returnBlock := symRun {} returnCode (suffixPC 3551) 2
+shrincs_block returnBlock := symRun {} returnCode (suffixPC 1245) 2
 
 private theorem do_return (s : MachineState) (hp : s.pc = suffixPC (start false 5)) :
     ∃ t, Steps verifyImage s 2 2 t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = 1#64 ∧
       RegsPreserved [.x10] s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  have he : wireCarryStart 5 = 3551 := by decide +kernel
+  have he : wireCarryStart 5 = 1245 := by decide +kernel
   have hc := codeAt_wireReturn
   rw [he] at hc
   simp only [start, Bool.false_eq_true, if_false] at hp
@@ -484,11 +515,178 @@ private theorem unpack_frame {s t : MachineState} {rs : List (Nat × Nat)}
     (hm : MemEqOutside rs s t) (h : ∀ r ∈ rs, r ∈ unpackRanges) :
     MemEqOutside unpackRanges s t := hm.mono fun _ ha r hr => ha r (h r hr)
 
-private theorem unpack_good (hc : FamilyChecked true) (hd : FamilyChecked false)
+
+/-- One cursor for the input bits and one each for the digit and result. -/
+private def chainOff (i : Nat) := 91 + 121*i
+private def chainDigit (i : Nat) := BitVec.ofNat 64 (suffixDigitAddr (10+i))
+private def chainClob : List Reg :=
+  [.x5,.x6,.x7,.x11,.x12,.x13,.x15,.x16,.x17,.x20,.x28]
+
+private def chainPC (i : Nat) :=
+  if i < 133 then suffixPC 1144 else suffixPC (wireCarryStart 0)
+
+private def ChainState (s : MachineState) (i : Nat) : Prop :=
+  s.pc = chainPC i ∧ s.getReg .x12 = BitVec.ofNat 64 (chainOff i) ∧
+    s.getReg .x13 = chainDigit i ∧ s.getReg .x15 = 0x4478#64 ∧
+    s.getReg .x20 = BitVec.ofNat 64 (slotA i)
+
+private def chainSeed (i : Nat) : SymState :=
+  let r := RegFile.init.set .x12 (.c (BitVec.ofNat 64 (chainOff i)))
+  let r := (r.set .x13 (.c (chainDigit i))).set .x15 (.c 0x4478#64)
+  ⟨r.set .x20 (.c (BitVec.ofNat 64 (slotA i))), [], []⟩
+
+private theorem chainSeed_eq {i : Nat} {s : MachineState} (hi : i < 133)
+    (h : ChainState s i) : (chainSeed i).toState s (suffixPC 1144) = s := by
+  obtain ⟨hp,a,b,c,d⟩ := h
+  rw [chainPC, if_pos hi] at hp
+  refine MachineState.ext' ?_ rfl rfl hp.symm rfl rfl rfl rfl
+  funext x
+  cases x <;> first | rfl | exact a.symm | exact b.symm | exact c.symm | exact d.symm
+
+private def chainPiece (off j : Nat) : E :=
+  let srcAt (k : Nat) := E.ld (.c (BitVec.ofNat 64 (80 + 8*(off/64+k))))
+  let cur := BitVec.ofNat 64 off
+  .bin .or (.bin .srl (srcAt j) (.c cur))
+    (.bin .sll (.bin .sll (srcAt (j+1)) (.c 1#64)) (.c (cur ^^^ 63#64)))
+
+private def chainHigh (off : Nat) : E :=
+  .bin .srl (.bin .sll (chainPiece off 1) (.c 7#64)) (.c 7#64)
+
+private def chainResult (i : Nat) (rf : RegFile) : Result :=
+  let a := slotA i
+  let d := E.ld (.c (chainDigit i))
+  let h := E.bin .or (chainHigh (chainOff i)) (.bin .sll d (.c 57#64))
+  let out : SymMem := [
+    (⟨none, BitVec.ofNat 64 (a+16)⟩, .bin .srl d (.c 7#64)),
+    (⟨none, BitVec.ofNat 64 (a+8)⟩, h),
+    (⟨none, BitVec.ofNat 64 a⟩, chainPiece (chainOff i) 0)]
+  ⟨⟨rf, out, []⟩, .c (chainPC (i+1)), .branch, 27, 27⟩
+
+/-- Each iteration is checked with arbitrary initial RAM. The two shift
+amounts are masked by the RV64 instructions themselves, even at k = 0. -/
+private def ChainOK (i : Nat) : Prop :=
+  ∃ rf, symRunAux {} wireChainLoop (suffixPC 1144) 27 (chainSeed i) =
+      some (chainResult i rf) ∧
+    regFilePreserved chainClob rf = true ∧
+    rf.get .x12 = .c (BitVec.ofNat 64 (chainOff (i+1))) ∧
+    rf.get .x13 = .c (chainDigit (i+1)) ∧
+    rf.get .x15 = .c 0x4478#64 ∧
+    rf.get .x20 = .c (BitVec.ofNat 64 (slotA (i+1))) ∧
+    (BitVec.ofNat 64 (chainOff i)).toNat % 64 = chainOff i % 64 ∧
+    (BitVec.ofNat 64 (chainOff i) ^^^ 63#64).toNat % 64 = 63 - chainOff i % 64
+
+set_option maxHeartbeats 12000000 in
+private theorem chain_checked (i : Fin 133) : ChainOK i.val := by
+  fin_cases i <;> exact ⟨_,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩
+
+private theorem chain_pair {s : MachineState} {raw : Sig} (hr : readBuffer s 80 2754 = raw)
+    {off : Nat} (hb : off+121 ≤ 22032)
+    (k : (BitVec.ofNat 64 off).toNat % 64 = off % 64)
+    (l : (BitVec.ofNat 64 off ^^^ 63#64).toNat % 64 = 63 - off % 64) :
+    let v := (raw.extractLsb' off 121).toNat
+    (chainPiece off 0).eval s = BitVec.ofNat 64 v ∧
+    (chainHigh off).eval s = BitVec.ofNat 64 (v / 2^64) := by
+  let word := fun j => s.getMem (BitVec.ofNat 64 (80 + 8*(off/64+j)))
+  have he := pair_math (word 0) (word 1) (word 2) (k := off%64) (w := 121)
+    (by omega) (by decide) (by decide) True True (fun _ => trivial) (fun _ => trivial)
+  dsimp only [word] at he
+  rw [sig_window hr off 121 (by omega) hb] at he
+  have hshift (x : Word) : (x <<< (1 : Nat)) <<< (63-off%64) = x <<< (64-off%64) := by
+    rw [← BitVec.shiftLeft_add, show 1 + (63-off%64) = 64-off%64 by omega]
+  simpa only [chainPiece, chainHigh, E.eval, BinOp.eval, k, l,
+    show (1#64).toNat % 64 = 1 from rfl, show (7#64).toNat % 64 = 7 from rfl,
+    show (128:Nat)-121 = 7 from rfl, hshift, part, if_true, Nat.add_zero,
+    show (1:Nat)+1 = 2 from rfl] using he
+
+
+private theorem chain_step {s : MachineState} {i : Nat} {raw : Sig} {d : Nat}
+    (hi : i < 133) (hs : ChainState s i) (hraw : readBuffer s 80 2754 = raw)
+    (hd : s.getMem (chainDigit i) = BitVec.ofNat 64 d) (hd' : d < 512) :
+    let v := (raw.extractLsb' (chainOff i) 121).toNat
+    ∃ t, Steps verifyImage s 27 27 t ∧ ChainState t (i+1) ∧
+      RegsPreserved chainClob s t ∧ Stored t true i (v+d*2^121) ∧
+      ∀ a : Word, a.toNat < dst true i ∨ dst true i + 24 ≤ a.toNat →
+        t.getMem a = s.getMem a := by
+  intro v
+  obtain ⟨rf, hc, hregs, r12, r13, r15, r20, k, l⟩ := chain_checked ⟨i,hi⟩
+  let r := chainResult i rf
+  have run := (symRunAux_sound {} verifyImage s _ _ _ _ _ hc codeAt_wireLoop
+    (by simp [chainResult])).1
+  change Steps verifyImage ((chainSeed i).toState s (suffixPC 1144)) 27 27
+    (r.st.toState s (chainPC (i+1))) at run
+  rw [chainSeed_eq hi hs] at run
+  refine ⟨_, run, ?_, SymState.regsPreserved hregs s _, ?_⟩
+  · refine ⟨rfl, ?_, ?_, ?_, ?_⟩ <;> rw [SymState.toState_getReg]
+    · exact congrArg (fun e : E => e.eval s) r12
+    · exact congrArg (fun e : E => e.eval s) r13
+    · exact congrArg (fun e : E => e.eval s) r15
+    · exact congrArg (fun e : E => e.eval s) r20
+  · apply store_words (s := s) (c := true) (i := i) (v := v) (w := 121)
+      hi (.inr (.inr rfl)) (fun _ => rfl) (BitVec.isLt _) hd'
+    intro p
+    have pair := chain_pair hraw (off := chainOff i) (by unfold chainOff; omega) k l
+    simp only [SymState.toState_getMem, r, chainResult, memEval, Addr.eval, dst,
+      true_and, if_true, E.eval, BinOp.eval, hd, pair.1, pair.2,
+      show (7#64 : Word).toNat % 64 = 7 from rfl,
+      show (57#64 : Word).toNat % 64 = 57 from rfl,
+      show (121:Nat)-64 = 57 from rfl, v]
+
+shrincs_block chainInitBlock := symRun {} wireChainInit (suffixPC 1141) 3
+
+private theorem chain_prefix (s : MachineState) (raw : Sig) (ds : List Nat)
+    (hp : s.pc = VF_PC_unpack_chains) (hr : readBuffer s 80 2754 = raw)
+    (hd : DigitsAt s ds) (bd : ∀ j < 179, ds.getD j 0 < 512)
+    (h9 : s.getReg .x9 = 0x4000#64) (h20 : s.getReg .x20 = 0x2000#64) :
+    ∀ i ≤ 133, ∃ t, Steps verifyImage s (3+27*i) (3+27*i) t ∧
+      ChainState t i ∧ RegsPreserved chainClob s t ∧ MemEqOutside [fieldRange true] s t ∧
+      ∀ j < i, Stored t true j (fieldValue raw ds true j) := by
+  intro i
+  induction i with
+  | zero =>
+    intro _
+    have run := symRun_sound chainInitBlock codeAt_wireInit s hp
+      (by simp [Result.obligs, chainInitBlock.res, Oblig.all])
+    refine ⟨_, run, ⟨rfl, rfl, ?_, ?_, h20⟩, SymState.regsPreserved rfl s _,
+      fun _ _ => rfl, by intros; omega⟩
+    · change s.getReg .x9 + 80#64 = chainDigit 0
+      rw [h9]; rfl
+    · change s.getReg .x9 + 1144#64 = 0x4478#64
+      rw [h9]; rfl
+  | succ i ih =>
+    intro hi
+    obtain ⟨u, run, hu, ru, mu, old⟩ := ih (by omega)
+    have hraw := (keep_sig mu (by decide) (by decide)).trans hr
+    have dg : u.getMem (chainDigit i) = BitVec.ofNat 64 (ds.getD (10+i) 0) := by
+      rw [mu _ (by
+        intro a ha
+        rw [List.mem_singleton.1 ha]
+        right
+        change 0x30a0 ≤ (BitVec.ofNat 64 (suffixDigitAddr (10+i))).toNat
+        rw [bv_ofNat_toNat_of_lt (by unfold suffixDigitAddr; omega)]
+        unfold suffixDigitAddr; omega)]
+      exact hd (10+i) (by omega)
+    obtain ⟨t, step, ht, rt, new, keep⟩ := chain_step hi hu hraw dg (bd (10+i) (by omega))
+    have len : 3 + 27*i + 27 = 3 + 27*(i+1) := by omega
+    refine ⟨t, (run.trans step).of_eq len len, ht,
+      ru.trans rt (fun _ h => h) (fun _ h => h), mu.trans ?_, ?_⟩
+    · intro a ha
+      apply keep
+      have hb := ha _ List.mem_cons_self
+      have he := field_hit (c := true) (i := i) hi
+      change (fieldRange true).1 ≤ dst true i ∧ dst true i + 24 ≤ (fieldRange true).2 at he
+      omega
+    · intro j hj
+      by_cases h : j = i
+      · subst j; exact new
+      intro k hk
+      rw [keep _ (.inl (earlier (c := true) (i := i) (j := j) (k := k) hi (by omega) hk))]
+      exact old j (by omega) _ hk
+
+private theorem unpack_good (hd : FamilyChecked false)
     (s : MachineState) (raw : Sig) (p : ParsedSig)
     (hpc : s.pc = VF_PC_unpack_sig) (hro : RodataAt s) (hraw : readBuffer s 80 2754 = raw)
     (hp : decodeSig raw = some p) :
-    ∃ t, Steps verifyImage s 8658 14538 t ∧ RegsPreserved allClob s t ∧
+    ∃ t, Steps verifyImage s 9916 15796 t ∧ RegsPreserved allClob s t ∧
       MemEqOutside unpackRanges s t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = 1#64 ∧
       ∃ ds, decodeChecked smallRad (raw.extractLsb' OFF_SMALL SMALL_BITS).toNat = some ds ∧
         RawSigAt t (rawFields raw ds) := by
@@ -501,8 +699,9 @@ private theorem unpack_good (hc : FamilyChecked true) (hd : FamilyChecked false)
     simpa only [Nat.zero_add] using digs i (by omega)
   have bd : ∀ i < 179, ds.getD i 0 < 512 :=
     fun i hi => (valid i (by omega)).trans (rad_bounds i hi).1
-  obtain ⟨v, stv, pv, rv, _, mv, chains⟩ :=
-    fields_run true hc u raw ds pu hr du bd h8 h9 h18 (fun _ => h20) 133 le_rfl
+  obtain ⟨v, stv, fields, rv, mv, chains⟩ :=
+    chain_prefix u raw ds pu hr du bd h9 h20 133 le_rfl
+  have pv : v.pc = suffixPC (start false 0) := fields.1
   have dv : DigitsAt v ds := by
     intro i hi
     rw [mv _ (by
@@ -510,19 +709,14 @@ private theorem unpack_good (hc : FamilyChecked true) (hd : FamilyChecked false)
       rw [List.mem_singleton.1 hr, bv_ofNat_toNat_of_lt (by unfold suffixDigitAddr; omega)]
       right; change 0x30a0 ≤ _; unfold suffixDigitAddr; omega)]
     exact du i hi
-  have mid : start false 0 = start true 133 := by
-    decide +kernel
-  rw [← mid] at pv
   obtain ⟨w, stw, pw, rw', _, mw, pairs⟩ :=
-    fields_run false hd v raw ds pv ((keep_sig mv (by decide) (by decide)).trans hr) dv bd
+    fields_run false hd (fun i hi => codeAt_wireCarry ⟨i,hi⟩) v raw ds pv ((keep_sig mv (by decide) (by decide)).trans hr) dv bd
       ((rv _ (by decide)).trans h8) ((rv _ (by decide)).trans h9) ((rv _ (by decide)).trans h18)
       (by simp) 5 le_rfl
   obtain ⟨t, stt, pt, ok, rt, mt⟩ := do_return w pw
-  have n₀ : start true 0 = 1141 := rfl
-  have n₁ : start true 133 = 3477 := by decide +kernel
-  have n₂ : start false 5 = 3551 := by decide +kernel
-  rw [n₀, n₁] at stv
-  rw [mid, n₁, n₂] at stw
+  have n₁ : start false 0 = 1171 := by decide +kernel
+  have n₂ : start false 5 = 1245 := by decide +kernel
+  rw [n₁, n₂] at stw
   have r : RegsPreserved allClob s w :=
     (ru.trans (c := allClob) rv (fun _ h => h) (by decide)).trans rw' (fun _ h => h) (by decide)
   have frame : MemEqOutside unpackRanges u t :=
@@ -568,10 +762,6 @@ private theorem unpack_good (hc : FamilyChecked true) (hd : FamilyChecked false)
     simp only [fieldValue, offset, width, index, Bool.false_eq_true, if_false, wireCarryOffset,
       wireCarryWidth, Nat.succ_ne_zero, Nat.add_sub_cancel, show 5+(l.val+1) = 6+l.val by omega] at pair
     exact pair
-set_option maxHeartbeats 1600000 in
-private theorem chains_checked (i : Fin 133) : chainChecked i.val := by
-  fin_cases i <;> exact ⟨rfl,rfl⟩
-
 private theorem carries_checked (i : Fin 5) : carryChecked i.val := by
   fin_cases i <;> exact ⟨rfl,rfl⟩
 
@@ -600,8 +790,8 @@ theorem unpack_spec : UnpackSpec := by
       exact ⟨t, 16, 16, by decide, by decide, st, rt, unpack_frame mt (by decide), pt⟩
   | some p =>
     obtain ⟨t, st, rt, mt, pt, ok, post⟩ :=
-      unpack_good (fun i hi => chains_checked ⟨i,hi⟩) (fun i hi => carries_checked ⟨i,hi⟩)
+      unpack_good (fun i hi => carries_checked ⟨i,hi⟩)
         s raw p hpc hro hraw e
-    exact ⟨t, 8658, 14538, by decide, le_rfl, st, rt, mt, pt, ok, post⟩
+    exact ⟨t, 9916, 15796, by decide, by decide, st, rt, mt, pt, ok, post⟩
 
 end ShrincsGolfCandidate.S2769.Machine.Survive

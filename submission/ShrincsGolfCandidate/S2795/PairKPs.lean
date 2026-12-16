@@ -1,8 +1,18 @@
-import Mathlib.Tactic
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Use the individual mathematics and tactic imports.
+import Mathlib.Algebra.BigOperators.NatAntidiagonal
+import Mathlib.Data.Nat.Choose.Cast
+import Mathlib.Data.Rat.Lemmas
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.GCongr
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.SplitIfs
 import Mathlib.Data.List.GetD
 import Mathlib.RingTheory.PowerSeries.Basic
 import ShrincsGolfCandidate.S2795.PairR0Def
-set_option debug.skipKernelTC true
 /-! # Rounds 0 and 1 as power series (`PairKPs.lean`)
 
 Every sum over the numbers of signatures in disjoint classes is `q! *` the coefficient of `X ^ q` in a product of series, one factor for each class. -/

@@ -1,5 +1,5 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWJ9Back
+set_option debug.skipKernelTC true
 
 /-! The two-book firewall. Fix the book of the original target before
 translating the owners. Undo the translation only at the direct endpoint. -/

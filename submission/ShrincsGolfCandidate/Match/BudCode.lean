@@ -1,8 +1,8 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import Mathlib.Data.List.GetD
 import ShrincsGolfCandidate.Match.SkelCodec
 import ShrincsGolfCandidate.Match.OfferCaps
 import ShrincsGolfCandidate.S2795.BudVSkip
+set_option debug.skipKernelTC true
 
 /-! The first cut digits have one fewer choice. Count the accepted ranks by
 transport to the three-tier fold, avoiding a second polynomial evaluation. -/

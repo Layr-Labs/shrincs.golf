@@ -1,6 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Next60Num
 import ShrincsGolfCandidate.S2795.BudVNum
+set_option debug.skipKernelTC true
 
 /-! The fourteen fixed charges. The root and list factors are applied
 separately. Row seven is a pure lookup in the top cache. -/

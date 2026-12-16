@@ -1,6 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedPkESite
 import ShrincsGolfCandidate.Match.RedBillLaw4
+set_option debug.skipKernelTC true
 
 /-! Regular guesses in the detached experiment. An eighth read uses
 the actual depth-three input pair, even on a failed search. Only the

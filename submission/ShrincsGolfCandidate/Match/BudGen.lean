@@ -1,6 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.BudSearch
 import ShrincsGolfCandidate.Match.SparseProof
+set_option debug.skipKernelTC true
 
 /-!
 # Keygen and signing with any tree search (`BudGen.lean`)

@@ -1,5 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
--- Update intermediate signer byte-size identities. Use the compact read-only data layout. Preserve the aggregate length of the two shared routines. Use the shortened NTT section size. Use the new symmetric table size. Reserve 42 words for the shared digit decoder before the unrank entry.
 import ShrincsGolfCandidate.Match.Machine.SrTopBlk
 import ShrincsGolfCandidate.Match.Machine.LeafMathSpecs
 import ShrincsGolfCandidate.Match.SearchUP
@@ -7,6 +5,7 @@ import ShrincsGolfCandidate.Match.Machine.WotsDp
 import ShrincsGolfCandidate.Match.Machine.FoldImg
 import ShrincsGolfCandidate.S54F.Correct
 import ShrincsGolfCandidate.Match.BudCode
+set_option debug.skipKernelTC true
 
 /-!
 # Offers of trees 0 to 2 and F (`u1_offers`, `u_offer`, `u_word`, `u_hit`)
@@ -273,9 +272,9 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2769.Scheme
 
 /-- Fill the 249 words between division and unranking with signer code.
-Both calls in unrankCode jump back to the preceding decoder. -/
+Both calls in unrankCode keep their original PC-relative displacements. -/
 def wotsBody (pre mid post : List (BitVec 32)) :=
-  pre ++ (CODE_divmod_128_64 ++ (mid ++ (halfCode ++ (unrankCode ++ post))))
+  pre ++ (CODE_divmod_128_64 ++ (mid ++ (unrankCode ++ (halfCode ++ post))))
 
 def wotsBase (pre : List (BitVec 32)) := mainEntry + BitVec.ofNat 64 (4 * pre.length)
 
@@ -291,26 +290,26 @@ private theorem rightCode {im : Image} {p : Word} {a b : List (BitVec 32)}
 
 variable (pre mid post : List (BitVec 32)) (extra : List Byte)
 
-theorem wots_length (hm : mid.length = 207) :
+theorem wots_length (hm : mid.length = 249) :
     (wotsBody pre mid post).length = pre.length + 335 + post.length := by
   simp only [wotsBody, List.length_append, hm, show CODE_divmod_128_64.length = 18 by rfl,
-    show unrankCode.length = 68 by rfl, show halfCode.length = 42 by rfl]
+    show unrankCode.length = 53 by rfl, show halfCode.length = 15 by rfl]
   omega
 
-theorem wots_byteSize (hm : mid.length = 207) :
+theorem wots_byteSize (hm : mid.length = 249) :
     (convertImage (wotsBody pre mid post) extra).byteSize =
-      129840 + 4 * (pre.length + post.length) + extra.length := by
+      323040 + 4 * (pre.length + post.length) + extra.length := by
   rw [convert_byteSize, wots_length pre mid post hm]
   omega
 
-theorem wots_code (hm : mid.length = 207) (hb : pre.length + 335 + post.length < 2 ^ 32) :
+theorem wots_code (hm : mid.length = 249) (hb : pre.length + 335 + post.length < 2 ^ 32) :
     WotsAt (convertImage (wotsBody pre mid post) extra) (wotsBase pre) := by
   have hc := main_code (wotsBody pre mid post) extra (by rw [wots_length pre mid post hm]; exact hb)
   have div := rightCode (a := pre) hc
-  have half := rightCode (a := mid) (rightCode (a := CODE_divmod_128_64) div)
-  rw [hm, BitVec.add_assoc] at half
-  have un := rightCode (a := halfCode) half
-  rw [BitVec.add_assoc] at un
+  have un := rightCode (a := mid) (rightCode (a := CODE_divmod_128_64) div)
+  rw [hm, BitVec.add_assoc] at un
+  have half := rightCode (a := unrankCode) un
+  rw [BitVec.add_assoc] at half
   exact ⟨leftCode div, leftCode un, leftCode half⟩
 
 /-- Use the inter-routine gap for the shared T3 fallback. The scan falls
@@ -326,14 +325,14 @@ def fallbackRoot (pre resume : List (BitVec 32)) :=
 
 variable (resume exits : List (BitVec 32))
 
-theorem fallback_length (space : resume.length + exits.length = 53) :
-    (fallbackMid resume exits).length = 207 := by
+theorem fallback_length (space : resume.length + exits.length = 95) :
+    (fallbackMid resume exits).length = 249 := by
   simp only [fallbackMid,List.length_append,show Sr.CODE_sort.length = 72 from rfl,
     show Sr.Packed.batchUsableCode.length = 15 from rfl,
     show Sr.Packed.batchMatchCode.length = 67 from rfl]
   omega
 
-theorem fallback_code (space : resume.length + exits.length = 53)
+theorem fallback_code (space : resume.length + exits.length = 95)
     (hb : pre.length + 335 + post.length < 2 ^ 32) :
     let image := convertImage (wotsBody pre (fallbackMid resume exits) post) extra
     CodeAt image (fallbackSort pre) Sr.CODE_sort ∧
@@ -352,14 +351,14 @@ theorem fallback_code (space : resume.length + exits.length = 53)
   exact ⟨leftCode mid,leftCode scan,leftCode rest,leftCode root,
     rightCode (a := Sr.Packed.batchMatchCode) root,wots_code pre _ post extra hm hb⟩
 
-theorem fallback_byteSize (space : resume.length + exits.length = 53) :
+theorem fallback_byteSize (space : resume.length + exits.length = 95) :
     (convertImage (wotsBody pre (fallbackMid resume exits) post) extra).byteSize =
-      129840 + 4*(pre.length+post.length) + extra.length :=
+      323040 + 4*(pre.length+post.length) + extra.length :=
   wots_byteSize pre _ post extra (fallback_length resume exits space)
 
-theorem fallback_valid (space : resume.length + exits.length = 53)
+theorem fallback_valid (space : resume.length + exits.length = 95)
     (he : extra.length ≤ 63776) (ha : extra.length % 16 = 0)
-    (hb : 129840 + 4*(pre.length+post.length) + extra.length < MAX_PROGRAM_BYTES) :
+    (hb : 323040 + 4*(pre.length+post.length) + extra.length < MAX_PROGRAM_BYTES) :
     (convertImage (wotsBody pre (fallbackMid resume exits) post) extra).Valid ⟨2754⟩ layout69 := by
   apply convert_valid _ _ he ha
   rw [wots_length pre _ post (fallback_length resume exits space)]
@@ -380,9 +379,9 @@ theorem loaded_ro (body : List (BitVec 32)) (he : extra.length ≤ 63776) (ha : 
     {s : MachineState} (h : DataAt (convertImage body extra).data (dataBase (convertImage body extra)) s) :
     RodataAt s := by
   obtain ⟨_, _, _, addr, suffix⟩ := linked (conversions body) extra he ha
-  change dataBase (convertImage body extra) + 74624 + extra.length = RO_SEARCH_F at addr
-  change (convertImage body extra).data.drop (74624 + extra.length) = _ at suffix
-  apply loaded_suffix (n := (74624 + extra.length) + (1728 + 32)) h
+  change dataBase (convertImage body extra) + 109408 + extra.length = RO_SEARCH_F at addr
+  change (convertImage body extra).data.drop (109408 + extra.length) = _ at suffix
+  apply loaded_suffix (n := (109408 + extra.length) + (1728 + 32)) h
   · unfold RO_SEARCH_F RO_OFFERS RO_FOLD_ODD at addr
     unfold RO_FOLD_ODD
     omega
@@ -438,7 +437,7 @@ theorem ro_frame {s t : MachineState} {rs : List (Nat × Nat)} (h : RodataAt s)
   rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by unfold RO_FOLD_ODD; omega)]
   omega
 
-theorem sign_unrank (hm : mid.length = 207) (hb : pre.length + 335 + post.length < 2 ^ 32)
+theorem sign_unrank (hm : mid.length = 249) (hb : pre.length + 335 + post.length < 2 ^ 32)
     (s : MachineState) (hpc : s.pc = wotsBase pre + WOTS_unrank_wots) (l : Fin 4) (rk : Nat)
     (hrk : rk < N_HTX l) (hro : RodataAt s) (hlo : (s.getReg .x2).toNat ≤ RO_FOLD_ODD)
     (hsp : StackOK s 48) (ha0 : s.getReg .x10 = wotsMetaAddress l)

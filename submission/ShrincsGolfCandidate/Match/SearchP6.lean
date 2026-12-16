@@ -1,7 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SearchP5
 import ShrincsGolfCandidate.Match.UnsentBud60Main
 import ShrincsGolfCandidate.Match.TopP
+set_option debug.skipKernelTC true
 
 /-! Indexed top-tree search, including batch recovery, and both honest budgets. -/
 

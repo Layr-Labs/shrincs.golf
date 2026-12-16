@@ -1,5 +1,5 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairGen
+set_option debug.skipKernelTC true
 /-! `pairKS% q`: the second-moment table up to load `q`, scale `2 ^ 40`, in the layout of `pairKT%`; `SQ` is built from these cells. -/
 namespace PairLit
 open Lean

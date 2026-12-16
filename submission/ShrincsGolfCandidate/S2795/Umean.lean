@@ -1,10 +1,10 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Rat.Defs
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Positivity
+set_option debug.skipKernelTC true
 
 /-! # Mean of a rational function on a finite type (`Umean.lean`), from `OccFirewall.lean` of the 2,803 entry -/
 

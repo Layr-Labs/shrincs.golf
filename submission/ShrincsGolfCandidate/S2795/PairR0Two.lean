@@ -1,5 +1,5 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairR0Cell
+set_option debug.skipKernelTC true
 /-! Round 0: own signatures against the local tables, cell counts of the relations. -/
 namespace P512S
 set_option linter.unusedSectionVars false

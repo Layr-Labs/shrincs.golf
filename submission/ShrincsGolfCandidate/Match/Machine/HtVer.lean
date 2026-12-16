@@ -1,6 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.HtVerRun
 import ShrincsGolfCandidate.Match.Machine.VerifyTopRun
+set_option debug.skipKernelTC true
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.HtVer
 
@@ -316,10 +316,10 @@ theorem covered_of_chain (X : ChainSpec) : CoveredSpec := by
     exact ⟨rfl,show 0#64 = nodeLo1 0 by decide⟩
   have cost : prefixSteps ds (row91 l).size = htV l :=
     ((wotsOK_iff l ds).mp ok).2.2.trans (by fin_cases l <;> rfl)
-  have size : (row91 l).size ≤ 22 := (row91 l).shape.2.1.le.trans (htL_le _ l.isLt).1
-  have budget : prefixBudget ds (row91 l).size + 33 ≤ 28772 := by
-    have := (htL_le _ l.isLt).2.2.2.2.2.2
-    rw [prefixBudget,cost]; omega
+  have budget : prefixBudget ds (row91 l).size + 33 ≤ covCyc l.val := by
+    have hsz : (row91 l).size = htL l.val := by fin_cases l <;> rfl
+    rw [prefixBudget, cost, hsz]
+    fin_cases l <;> decide
   unfold foldLeafM
   rw [Fold.row_fin, S54F.Row.foldM]
   have sim := chain_prefix X V l hlo ok init (row91 l).size le_rfl

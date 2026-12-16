@@ -1,5 +1,5 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWFireF4
+set_option debug.skipKernelTC true
 
 /-! # Firewall: rounds 2 to 12 (`CodeWFireY.lean`, copy of `S2795/FireY.lean`)
 

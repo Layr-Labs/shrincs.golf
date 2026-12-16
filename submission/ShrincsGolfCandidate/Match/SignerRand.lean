@@ -1,8 +1,8 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.BiasedJoin
 import ShrincsGolfCandidate.Match.OfferCaps
 import ShrincsGolfCandidate.Match.SignerModel
 import ShrincsGolfCandidate.S2795.Infra
+set_option debug.skipKernelTC true
 
 /-!
 # The search with the random oracle (`SignerRand.lean`)

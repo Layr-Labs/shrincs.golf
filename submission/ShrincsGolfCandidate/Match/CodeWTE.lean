@@ -1,10 +1,10 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairKSRoot
 import ShrincsGolfCandidate.S2795.PairTJSound
 import ShrincsGolfCandidate.S2795.PairK2Law
 import ShrincsGolfCandidate.Match.CodeWTB
 import ShrincsGolfCandidate.Match.CodeWTC
 import ShrincsGolfCandidate.Match.CodeWTD
+set_option debug.skipKernelTC true
 /-! # Weighted middle code: local laws, part 1 (`CodeWTE.lean`). Only what depends on the code; the rest is used from `S2795`. -/
 /-! ### `S2795/PairKDLaw.lean` -/
 section

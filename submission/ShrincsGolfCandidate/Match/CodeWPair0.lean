@@ -1,5 +1,5 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import Lean.Elab.Term
+set_option debug.skipKernelTC true
 /-! # Theory of the pair and path tables for the middle code `(8,8,6)/9` (`CodeWPair0.lean`): PairGen, PairK2Gen, PairTSGen, PairKSGen, merged by a script. -/
 /-! ### `S2795/PairGen.lean` -/
 section

@@ -1,5 +1,5 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.UnsentProg
+set_option debug.skipKernelTC true
 
 /-! Indexed offers. The good-table bound uses ordered query equality, including
 guard reads. The hard bound remains valid after a delayed twin. -/

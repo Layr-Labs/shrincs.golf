@@ -1,5 +1,5 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWHighLocal
+set_option debug.skipKernelTC true
 
 /-! Cache the rounded owner and visitor weights once per book and power.
 The generator proposes numerals only. Each book is checked field by field

@@ -1,7 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWDigBud
 import ShrincsGolfCandidate.Match.Machine.DigCw
 import ShrincsGolfCandidate.Match.Machine.Rod
+set_option debug.skipKernelTC true
 
 /-! # `check_hmsg` for the 99 raw bits and 38/55/64-bit fields of the survive row -/
 

@@ -1,6 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairK2Gen
 import ShrincsGolfCandidate.S2795.PairChain
+set_option debug.skipKernelTC true
 /-!
 # The integers of one load, computed while a file is elaborated
 

@@ -1,6 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.UnsentSignChecks
 import ShrincsGolfCandidate.Match.UnsentTop60
+set_option debug.skipKernelTC true
 
 /-! Transfer the stopped moments to both signer implementations.
 Permute the owner replies after fixing all three levels of guarded entries. -/

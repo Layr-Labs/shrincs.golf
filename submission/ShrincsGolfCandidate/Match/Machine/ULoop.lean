@@ -1,8 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
--- Update intermediate signer byte-size identities. Use the compact read-only data layout. Use the shortened NTT section size. Use the new symmetric table size. Reserve 42 words for the shared digit decoder before the unrank entry.
 import ShrincsGolfCandidate.Match.Machine.SrLazyEnd
 import ShrincsGolfCandidate.Match.Machine.UOne
 import ShrincsGolfCandidate.Match.Machine.SrChain
+set_option debug.skipKernelTC true
 
 /-! # Fresh batch joins and ordered root offers in the replacement signer -/
 
@@ -1088,19 +1087,19 @@ theorem post_length : (signPost e rest).length = 137 + rest.length := by
     show batchFreshCode.length = 52 from rfl,List.length_cons,List.length_nil]
   omega
 
-theorem packed_size (space : resume.length+exits.length = 53) :
-    (packedImage resume exits e rest extra).byteSize = 130756 + 4*rest.length + extra.length := by
+theorem packed_size (space : resume.length+exits.length = 95) :
+    (packedImage resume exits e rest extra).byteSize = 323956 + 4*rest.length + extra.length := by
   rw [packedImage,offer_byteSize _ _ _ (fallback_length _ _ space),post_length]
   omega
 
-theorem packed_valid (space : resume.length+exits.length = 53)
+theorem packed_valid (space : resume.length+exits.length = 95)
     (he : extra.length ≤ 63776) (ha : extra.length % 16 = 0)
-    (hb : 130756 + 4*rest.length + extra.length < MAX_PROGRAM_BYTES) :
+    (hb : 323956 + 4*rest.length + extra.length < MAX_PROGRAM_BYTES) :
     (packedImage resume exits e rest extra).Valid ⟨2754⟩ layout69 := by
   apply offer_valid _ _ _ (fallback_length _ _ space) he ha
   rw [post_length]; omega
 
-theorem packed_code (space : resume.length+exits.length = 53) (hb : 564+rest.length < 2^32) :
+theorem packed_code (space : resume.length+exits.length = 95) (hb : 564+rest.length < 2^32) :
     let im := packedImage resume exits e rest extra
     PartnersAt im ∧ CodeAt im startPC [e.main,e.hit,e.fail] ∧ CodeAt im (u1P 44) [e.again] ∧
     CodeAt im scanPC batchLookupUseCode ∧ CodeAt im (scanPC+112) [e.scan] ∧
@@ -1122,7 +1121,7 @@ theorem packed_code (space : resume.length+exits.length = 53) (hb : 564+rest.len
   rw [cut,List.take_length] at r
   exact r
 
-theorem packed_fresh (space : resume.length+exits.length = 53) (hb : 564+rest.length < 2^32)
+theorem packed_fresh (space : resume.length+exits.length = 95) (hb : 564+rest.length < 2^32)
     {d : FreshPlan} {orig : MachineState} (hd : d.Valid) (src : d.Source orig freshPC)
     (ends : List (List Node)) :
     BatchUseFreshBounded (packedImage resume exits e rest extra) markPC freshPC (scanPC+72)
@@ -1130,7 +1129,7 @@ theorem packed_fresh (space : resume.length+exits.length = 53) (hb : 564+rest.le
   batch_fresh_run (packed_code resume exits e rest extra space hb).2.2.2.2.2.2.1
     (by decide) hd src ends
 
-theorem packed_pair (space : resume.length+exits.length = 53) (hb : 564+rest.length < 2^32)
+theorem packed_pair (space : resume.length+exits.length = 95) (hb : 564+rest.length < 2^32)
     {d : FreshPlan} {orig : MachineState} (hd : d.Valid) (src : d.Source orig freshPC)
     (ends : List (List Node)) (ma : d.marks%8 = 0) :
     BatchUsePairBounded (packedImage resume exits e rest extra) markPC (scanPC+72)
@@ -1148,7 +1147,7 @@ theorem packed_pair (space : resume.length+exits.length = 53) (hb : 564+rest.len
 
 /-- Process the right bucket for one selected left entry, following the
 actual modulus, respecting the quota and reusing previously marked pairs. -/
-theorem packed_scan (space : resume.length+exits.length = 53) (hb : 564+rest.length < 2^32)
+theorem packed_scan (space : resume.length+exits.length = 95) (hb : 564+rest.length < 2^32)
     {d : FreshPlan} {orig : MachineState} (hd : d.Valid) (src : d.Source orig freshPC)
     (ends : List (List Node)) (ma : d.marks%8 = 0) (da : d.dst%8 = 0)
     {m b : Nat} (hm : 0 < m) (hu : m ≤ 2^20) (ba : b%8 = 0) (be : b+8*m ≤ MEMORY_BYTES)

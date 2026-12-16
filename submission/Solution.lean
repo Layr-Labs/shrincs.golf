@@ -1,6 +1,3 @@
--- Modified 2026-12-16 (Yukon, link K): keygen builds Ntt.data at startup; base PiHiker PR 976 (7b5fbba9), itself from matejbester PR 974.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
--- Export the reduced total size of all three images. Count the compacted search reservation. Record the compact image sizes. Count a single 74,616-byte transform table in each of key generation and signing. Update the exact image byte totals.
 import ShrincsGolf
 import ShrincsGolfCandidate.Match.SkelSolution
 import ShrincsGolfCandidate.Match.J9Sec
@@ -18,7 +15,7 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 304488 :=
+    (submission.image .verify).byteSize = 159068 :=
   Draft.scheduled_bytes submission rfl
 
 theorem certificate : ShrincsGolf.Certificate submission 550800 :=

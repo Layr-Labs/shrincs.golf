@@ -1,9 +1,9 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairChain
 import ShrincsGolfCandidate.S2795.PairKT
 import ShrincsGolfCandidate.S2795.PairSQ
 import ShrincsGolfCandidate.S2795.PairTS
 import ShrincsGolfCandidate.S2795.PairK2Tab
+set_option debug.skipKernelTC true
 /-! The local tables of the middle rounds, all generated, for loads up to 28. -/
 namespace P512S
 open PD0

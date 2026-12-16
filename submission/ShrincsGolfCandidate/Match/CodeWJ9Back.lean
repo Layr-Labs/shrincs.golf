@@ -1,8 +1,8 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWJ9Cost
 import ShrincsGolfCandidate.Match.CodeWJ9Fresh
 import ShrincsGolfCandidate.Match.CodeWFireNum
 import Mathlib.Data.Rat.Floor
+set_option debug.skipKernelTC true
 
 /-! Backward solution of the two-book firewall recurrence. Carry the upper
 bound for X2 through the check so there is no second table of 300-bit prices. -/

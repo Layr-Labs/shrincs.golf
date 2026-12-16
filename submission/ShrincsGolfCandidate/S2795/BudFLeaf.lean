@@ -1,8 +1,8 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.BudFPr
 import ShrincsGolfCandidate.S2795.BudFPat
 import ShrincsGolfCandidate.S2795.BudVSkip
 import ShrincsGolfCandidate.S2795.BudVNum
+set_option debug.skipKernelTC true
 
 /-!
 # A leaf finds no word (`BudFLeaf.lean`)

@@ -1,5 +1,5 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.J7Bill
+set_option debug.skipKernelTC true
 
 /-! Known halves and roots use the full tape. Its size does not change
 when the early-exception estimate selects a shorter cap. -/

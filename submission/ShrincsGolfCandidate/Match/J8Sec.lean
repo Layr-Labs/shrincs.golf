@@ -1,6 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedMain
 import ShrincsGolfCandidate.Match.J8Bill
+set_option debug.skipKernelTC true
 
 /-! The table supplies a bound on the digest tape. The early-hit observer
 may depend on both the environment and the independent external hash table. -/

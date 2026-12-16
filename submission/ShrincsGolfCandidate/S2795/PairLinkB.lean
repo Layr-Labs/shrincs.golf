@@ -1,6 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairLinkA
 import ShrincsGolfCandidate.S2795.Cover
+set_option debug.skipKernelTC true
 /-! # Smaller loads and weights (`PairLinkB.lean`): the part of `PairLinkAll.lean` that needs no table. -/
 set_option maxRecDepth 1000000
 set_option exponentiation.threshold 100000

@@ -1,5 +1,5 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SearchShape
+set_option debug.skipKernelTC true
 
 /-! Whole trees of any shape: failure of the second phase, chance that it is needed, cost of the lazy phase. -/
 

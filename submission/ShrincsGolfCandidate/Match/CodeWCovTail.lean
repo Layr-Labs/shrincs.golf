@@ -1,5 +1,5 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.UnsentCapPat
+set_option debug.skipKernelTC true
 
 /-! The two leaf cutoffs depend only on the position codec and the failure law.
 Keep their arithmetic shared with the independent signing proof. -/

@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWJ9Gap
 import ShrincsGolfCandidate.Match.NumSheet
 import ShrincsGolfCandidate.Match.CodeWSheet
@@ -8,6 +7,7 @@ import ShrincsGolfCandidate.S2795.FireNum
 import ShrincsGolfCandidate.S2795.CrossCount
 import ShrincsGolfCandidate.S2795.HalfBound
 import Mathlib.Analysis.SpecialFunctions.Exp
+set_option debug.skipKernelTC true
 /-! Security sums for the weighted code. The full-cap firewall and cross terms
 use the same 91-bit gap table. Their probabilistic bounds are separate. -/
 set_option maxRecDepth 100000

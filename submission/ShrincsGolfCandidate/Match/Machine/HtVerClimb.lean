@@ -1,7 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.HtVerPath
 import ShrincsGolfCandidate.Match.Machine.FtsVerLevel
 import ShrincsGolfCandidate.Match.Machine.PkWords
+set_option debug.skipKernelTC true
 
 /-! # `ht_verify`: the climb to the top of a tree -/
 

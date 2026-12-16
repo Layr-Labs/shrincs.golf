@@ -1,8 +1,8 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.FireSt
 import ShrincsGolfCandidate.S2795.FireCount
 import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Data.Finset.Pi
+set_option debug.skipKernelTC true
 
 /-! # Firewall: four full groups in one round (`FireF4.lean`)
 

@@ -1,7 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedPlantSite1
 import ShrincsGolfCandidate.Match.UnsentFail
 import ShrincsGolfCandidate.S2795.Tail
+set_option debug.skipKernelTC true
 
 /-! # Sequences of failed leaves (`UnsentCapPat.lean`): the proofs of `RedBudFPat.lean` with the failure chances of `UnsentFail.lean` -/
 

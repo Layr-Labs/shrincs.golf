@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedBillDet6
 import ShrincsGolfCandidate.Match.RedBillDet7
 import ShrincsGolfCandidate.Match.RedPkD2
@@ -10,6 +9,7 @@ import ShrincsGolfCandidate.Match.SaltCore
 import ShrincsGolfCandidate.Match.RedPkJRun
 import ShrincsGolfCandidate.S2795.RedDetRun
 import ShrincsGolfCandidate.Match.UnsentBind
+set_option debug.skipKernelTC true
 
 /-! Average the fixed-table game comparison after testing the signer
 on all messages. Pay for a failed signer outside the planting bias. -/

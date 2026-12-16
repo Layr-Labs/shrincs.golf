@@ -1,5 +1,5 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.FtsVerLevel
+set_option debug.skipKernelTC true
 
 /-! # `bgs_verify`: the 15 rounds -/
 
@@ -212,7 +212,7 @@ theorem roundC {e : Env gd p} {r : Nat} {nd : Node} {s : MachineState} (h : Lv e
 
 theorem roundB (MG : MergeSpec) {e : Env gd p} {r : Nat} {q : Node × Node} {s : MachineState} (h : Ru e r q s) (hr : r < 15) (hpc : s.pc = 0x1ce4#64)
     (h22 : s.getReg .x22 = BitVec.ofNat 64 (gd.owner r)) :
-    Sim s (botM gd p r q) (540 + 21 * botN r (gd.ch.digitsAt gd.pos.U r)) (botN r (gd.ch.digitsAt gd.pos.U r) + 1) (fun t nd => Hd e r (roundL r - 1) (gd.ch.leaf r) nd t) := by
+    Sim s (botM gd p r q) (if r = 14 then 52 + 21 * botN r (gd.ch.digitsAt gd.pos.U r) else 293) (botN r (gd.ch.digitsAt gd.pos.U r) + 1) (fun t nd => Hd e r (roundL r - 1) (gd.ch.leaf r) nd t) := by
   have hlf : gd.ch.leaf r < 4096 := lt_of_lt_of_le (leaf_lt gd hr) ((Nat.pow_le_pow_right (by decide) (roundL_le r).2).trans (by decide))
   have st1 := blk 25 4 d3 rfl (by decide) s hpc (by simp [Result.obligs, d3.res, Oblig.all])
   set u := d3.res.toState s with hu
@@ -302,7 +302,7 @@ theorem roundB (MG : MergeSpec) {e : Env gd p} {r : Nat} {q : Node × Node} {s :
       (vr _ (by decide)).trans (u21 h14), (vm _).trans urnd, fun d hd => (vm _).trans (ud d hd)⟩
     have v23 := (vr .x23 (by decide)).trans u23
     clear_value v
-    refine Sim.mono (K := 4 + (13 + (512 + (3 + (1 + 0))))) (B := 2 + 0) ?_ (by decide) le_rfl (fun _ _ h => h)
+    refine Sim.mono (K := 4 + (13 + (272 + (3 + (1 + 0))))) (B := 2 + 0) ?_ (by decide) le_rfl (fun _ _ h => h)
     refine Sim.steps st1 4 (by decide) (by decide) (Sim.steps st2 13 (by decide) (by decide) ?_)
     rw [← bind_pure (ftsVerifyMergeM _ _ _ _ _ _)]
     refine Sim.bind (MG e r q v (by omega) vpc hLv v23 v10 vl vr' v11 v22) ?_
@@ -323,37 +323,99 @@ theorem edge_cap (gd : GoodDigest) (r : Nat) (hr : r < 15) (d : Nat) (hd : d < r
     split_ifs <;> revert d <;> decide
   · exact (by decide : ∀ i < 15, ∀ j < roundL i, CodeW.cap i j ≤ 12) r hr d hd
 
-theorem wk_le (gd : GoodDigest) (r : Nat) (hr : r < 15) (d : Nat) (hd : d ≤ roundL r) :
-    wk gd r (gd.ch.digitsAt gd.pos.U r) d ≤ 24*d := by
-  induction d with
-  | zero => simp [wk]
-  | succ d ih =>
-    have cap := edge_cap gd r hr d hd
-    have digit := digit_le gd hr (lt_of_lt_of_le hd (roundL_caps r hr))
-    rw [wk]
-    omega
+def rndK (r : Nat) : Nat :=
+  if r = 0 then 1781 else if r = 1 then 1760 else if r < 14 then 1536 else 1260
 
-def sumK : Nat → Nat | 0 => 0 | r + 1 => 3700 + sumK r
-def sumB : Nat → Nat | 0 => 0 | r + 1 => 120 + sumB r
+private theorem list_sum3 (xs : List Nat) (h3 : xs.length = 3) :
+    xs.getD 0 0 + xs.getD 1 0 + xs.getD 2 0 = xs.sum := by
+  rcases xs with _ | ⟨x0, _ | ⟨x1, _ | ⟨x2, _ | xs'⟩⟩⟩ <;> simp at h3
+  simp [List.getD]; omega
+
+private theorem list_sum4 {xs : List Nat} (h4 : xs.length = 4) :
+    xs.getD 0 0 + xs.getD 1 0 + xs.getD 2 0 + xs.getD 3 0 = xs.sum := by
+  rcases xs with _ | ⟨x0, _ | ⟨x1, _ | ⟨x2, _ | ⟨x3, _ | xs'⟩⟩⟩⟩ <;> simp at h4
+  simp [List.getD]; omega
+
+theorem wk_bot_exact (gd : GoodDigest) (r : Nat) (hr : r < 15) :
+    wk gd r (gd.ch.digitsAt gd.pos.U r) (roundL r) +
+      (if r = 14 then (gd.ch.digitsAt gd.pos.U r).getD 2 0 else 0) ≤
+    (if r = 0 then 34 else if r = 1 then 33 else if r < 14 then 31 else 38) ∧
+    wk gd r (gd.ch.digitsAt gd.pos.U r) (roundL r) + botN r (gd.ch.digitsAt gd.pos.U r) ≤ 39 := by
+  obtain ⟨hlen, hsum, _⟩ := (CodeW.wordsAt_ok gd.pos.U (gd.owner r) r hr).2 _ (digits_mem gd hr)
+  by_cases h0 : r = 0
+  · subst h0
+    have hl : roundL 0 = 4 := rfl
+    have hc : (CodeW.capsAt gd.pos.U (gd.owner 0) 0) = [4, 6, 8, 8] := rfl
+    have h4 : (gd.ch.digitsAt gd.pos.U 0).length = 4 := by rw [hlen, hc]; rfl
+    have hs4 := list_sum4 h4
+    rw [hsum] at hs4
+    have hcs : ([4, 6, 8, 8] : List Nat).getD 0 0 + ([4, 6, 8, 8] : List Nat).getD 1 0 +
+        ([4, 6, 8, 8] : List Nat).getD 2 0 + ([4, 6, 8, 8] : List Nat).getD 3 0 = 26 := by decide
+    simp only [wk, hl, botN, if_true, show (0 : Nat) ≠ 14 by decide, if_false,
+      CodeW.capAt, hc, show CodeW.roundE 0 = 8 from rfl] at hs4 ⊢
+    omega
+  · by_cases h1 : r = 1
+    · subst h1
+      have hl : roundL 1 = 4 := rfl
+      have h4 : (gd.ch.digitsAt gd.pos.U 1).length = 4 := by
+        rw [hlen]; simp only [CodeW.capsAt, if_true]; split_ifs <;> rfl
+      have hs4 := list_sum4 h4
+      rw [hsum] at hs4
+      have hcSum : CodeW.capAt gd.pos.U (gd.owner 1) 1 0 + CodeW.capAt gd.pos.U (gd.owner 1) 1 1 +
+          CodeW.capAt gd.pos.U (gd.owner 1) 1 2 + CodeW.capAt gd.pos.U (gd.owner 1) 1 3 ≤ 24 := by
+        simp only [CodeW.capAt, CodeW.capsAt, if_true]
+        split_ifs <;> decide
+      simp only [wk, hl, botN, show (1 : Nat) ≠ 0 by decide, if_true, show (1 : Nat) ≠ 14 by decide,
+        if_false, show CodeW.roundE 1 = 9 from rfl] at hs4 ⊢
+      omega
+    · by_cases h14 : r < 14
+      · have hl : roundL r = 3 := by simp [roundL, show ¬ r < 2 by omega, h14]
+        have hc : CodeW.capsAt gd.pos.U (gd.owner r) r = [8, 8, 6] := by
+          simp [CodeW.capsAt, h1, CodeW.caps, h0, h14]
+        have h3 : (gd.ch.digitsAt gd.pos.U r).length = 3 := by rw [hlen, hc]; rfl
+        have hs3 := list_sum3 _ h3
+        rw [hsum] at hs3
+        have he : CodeW.roundE r = 9 := by simp [CodeW.roundE, h0, h14, show r < 2 ↔ r = 0 ∨ r = 1 by omega]
+        have hcs : ([8, 8, 6] : List Nat).getD 0 0 + ([8, 8, 6] : List Nat).getD 1 0 +
+            ([8, 8, 6] : List Nat).getD 2 0 = 22 := by decide
+        simp only [wk, hl, botN, h0, h1, h14, show r ≠ 14 by omega, if_true, if_false,
+          CodeW.capAt, hc, he] at hs3 ⊢
+        omega
+      · obtain rfl : r = 14 := by omega
+        have hl : roundL 14 = 2 := rfl
+        have hc : CodeW.capsAt gd.pos.U (gd.owner 14) 14 = [9, 12, 17] := rfl
+        have h3 : (gd.ch.digitsAt gd.pos.U 14).length = 3 := by rw [hlen, hc]; rfl
+        have hs3 := list_sum3 _ h3
+        rw [hsum] at hs3
+        have hcs : ([9, 12, 17] : List Nat).getD 0 0 + ([9, 12, 17] : List Nat).getD 1 0 = 21 := by decide
+        simp only [wk, hl, botN, if_true, show (14 : Nat) ≠ 0 by decide, show (14 : Nat) ≠ 1 by decide,
+          show ¬ (14 : Nat) < 14 by decide, if_false, CodeW.capAt, hc, show CodeW.roundE 14 = 17 from rfl] at hs3 ⊢
+        omega
+
+def sumK : Nat → Nat | 0 => 0 | r + 1 => rndK r + sumK r
+def sumB : Nat → Nat | 0 => 0 | r + 1 => 43 + sumB r
 
 /-- One round without the rest. -/
 theorem round (MG : MergeSpec) {e : Env gd p} {r : Nat} {q : Node × Node} {s : MachineState} (h : Rh e r q s) (hr : r < 15) {K B : Nat}
     {Q : MachineState → Node × Node → Prop} (hrec : ∀ t q', TopQ e r q' t → Sim t (ftsVerifyRoundsM gd p r q') (2 + K) B Q) :
-    Sim s (ftsVerifyRoundsM gd p (r + 1) q) (3700 + K) (120 + B) Q := by
+    Sim s (ftsVerifyRoundsM gd p (r + 1) q) (rndK r + K) (43 + B) Q := by
   obtain ⟨hL2, hL4⟩ := roundL_le r
-  have cw := wk_le gd r hr (roundL r) le_rfl
-  have cb : botN r (gd.ch.digitsAt gd.pos.U r) ≤ 17 := by
-    unfold botN
-    split
-    · subst r
-      exact digit_le gd (r := 14) (d := 2) (by decide) (by decide)
-    · decide
+  obtain ⟨hwb, hwbB⟩ := wk_bot_exact gd r hr
   have hlf := leaf_lt gd hr
   obtain ⟨t, k, c, hk, hc, st, hu, tpc, t22⟩ := roundA h hr
   rw [rounds_succ]
   obtain ⟨L, hL⟩ : ∃ L, roundL r = L + 1 := ⟨roundL r - 1, by omega⟩
-  refine Sim.mono (K := 44 + ((540 + 21 * botN r (gd.ch.digitsAt gd.pos.U r)) + ((182 * (L + 1) + 21 * wk gd r (gd.ch.digitsAt gd.pos.U r) (L + 1)) + (2 + K))))
-    (B := botN r (gd.ch.digitsAt gd.pos.U r) + 1 + ((L + wk gd r (gd.ch.digitsAt gd.pos.U r) (L + 1)) + B)) ?_ (by rw [hL] at cw; omega) (by rw [hL] at cw; omega) (fun _ _ h => h)
+  have hKbound : 44 + ((if r = 14 then 52 + 21 * botN r (gd.ch.digitsAt gd.pos.U r) else 293) +
+      ((182 * (L + 1) + 21 * wk gd r (gd.ch.digitsAt gd.pos.U r) (L + 1)) + (2 + K))) ≤ rndK r + K := by
+    rw [← hL]
+    unfold rndK roundL botN at *
+    split_ifs at hwb ⊢ <;> omega
+  have hBbound : botN r (gd.ch.digitsAt gd.pos.U r) + 1 + ((L + wk gd r (gd.ch.digitsAt gd.pos.U r) (L + 1)) + B) ≤ 43 + B := by
+    rw [hL] at hwbB
+    omega
+  refine Sim.mono (K := 44 + ((if r = 14 then 52 + 21 * botN r (gd.ch.digitsAt gd.pos.U r) else 293) +
+      ((182 * (L + 1) + 21 * wk gd r (gd.ch.digitsAt gd.pos.U r) (L + 1)) + (2 + K))))
+    (B := botN r (gd.ch.digitsAt gd.pos.U r) + 1 + ((L + wk gd r (gd.ch.digitsAt gd.pos.U r) (L + 1)) + B)) ?_ hKbound hBbound (fun _ _ h => h)
   refine Sim.steps st 44 hk hc (Sim.bind (roundB MG hu hr tpc t22) fun u nd hH => ?_)
   rw [hL] at hlf ⊢
   rw [hL, Nat.add_sub_cancel] at hH

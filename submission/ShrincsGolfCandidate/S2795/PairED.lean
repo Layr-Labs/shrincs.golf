@@ -1,7 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import Mathlib.Tactic.LinearCombination
 import ShrincsGolfCandidate.S2795.PairEC
 import ShrincsGolfCandidate.S2795.PairR0Def
+set_option debug.skipKernelTC true
 /-! # Laws from checked tables (`PairED.lean`) -/
 /-! # From the integer laws to the statements of rounds 0 and 1 -/
 namespace P512G

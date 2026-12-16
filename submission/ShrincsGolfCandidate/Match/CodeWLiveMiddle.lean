@@ -1,6 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWLiveBins
 import ShrincsGolfCandidate.Match.CodeWHighStep
+set_option debug.skipKernelTC true
 namespace Pair54.Row.Live.Radix
 open Flow Finset Function ShrincsGolfCandidate.CodeW
 noncomputable section

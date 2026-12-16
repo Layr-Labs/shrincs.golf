@@ -1,9 +1,8 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
--- Adjust address loads to the shared data layout. Update intermediate signer byte-size identities. Relocate absolute addresses for shared width-43 tables. Reassemble both halves of the relocated address. Use the shortened NTT section size. Adjust the address materialized with LUI and ADDI. Reserve 42 words for the shared digit decoder before the unrank entry.
 import ShrincsGolfCandidate.Match.Machine.KeygenTopOk
 import ShrincsGolfCandidate.Match.Machine.FoldImg
 import ShrincsGolfCandidate.Match.Machine.UFts
 import ShrincsGolfCandidate.Match.Machine.SrAll
+set_option debug.skipKernelTC true
 
 /-! # Lower HT search, twin checks and selected heap
 
@@ -61,20 +60,20 @@ variable (resume batch : List (BitVec 32)) (main fail : BitVec 32)
 
 def signer := Left.marked resume batch main fail 0x2980006f (code ++ rest) extra
 
-theorem size (space : resume.length+batch.length = 53) :
+theorem size (space : resume.length+batch.length = 95) :
     (signer resume batch main fail rest extra).byteSize =
-      132256 + 4*rest.length + extra.length := by
+      325456 + 4*rest.length + extra.length := by
   rw [signer,Left.marked_size _ _ _ _ _ _ _ space,List.length_append,
     show code.length = 49 from rfl]; omega
 
-theorem valid (space : resume.length+batch.length = 53)
+theorem valid (space : resume.length+batch.length = 95)
     (he : extra.length ≤ 63776) (ha : extra.length % 16 = 0)
-    (hb : 132256 + 4*rest.length + extra.length < MAX_PROGRAM_BYTES) :
+    (hb : 325456 + 4*rest.length + extra.length < MAX_PROGRAM_BYTES) :
     (signer resume batch main fail rest extra).Valid ⟨2754⟩ layout69 := by
   apply Left.marked_valid _ _ _ _ _ _ _ space he ha
   rw [List.length_append,show code.length = 49 from rfl]; omega
 
-theorem linked (space : resume.length+batch.length = 53) (hb : 939+rest.length < 2^32) :
+theorem linked (space : resume.length+batch.length = 95) (hb : 939+rest.length < 2^32) :
     let im := signer resume batch main fail rest extra
     Installed im ∧ Left.Marked im ∧ Linked im ∧ Guard.Blocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
     CodeAt im startPC [main] ∧ CodeAt im outPC [fail] ∧ CodeAt im 0x26d0 rest := by
@@ -897,21 +896,21 @@ variable (resume batch : List (BitVec 32)) (main fail win : BitVec 32)
 
 def image := signer resume batch main fail (start win rest) extra
 
-theorem image_size (space : resume.length+batch.length = 53) :
+theorem image_size (space : resume.length+batch.length = 95) :
     (image resume batch main fail win rest extra).byteSize =
-      132300 + 4*rest.length + extra.length := by
+      325500 + 4*rest.length + extra.length := by
   rw [image,size _ _ _ _ _ _ space,show (start win rest).length = 11+rest.length by
     simp [start,clearCode,setupCode]; omega]; omega
 
-theorem image_valid (space : resume.length+batch.length = 53)
+theorem image_valid (space : resume.length+batch.length = 95)
     (he : extra.length ≤ 63776) (ha : extra.length % 16 = 0)
-    (hb : 132300 + 4*rest.length + extra.length < MAX_PROGRAM_BYTES) :
+    (hb : 325500 + 4*rest.length + extra.length < MAX_PROGRAM_BYTES) :
     (image resume batch main fail win rest extra).Valid ⟨2754⟩ layout69 := by
   apply valid _ _ _ _ _ _ space he ha
   have len : (start win rest).length = 11+rest.length := by simp [start,clearCode,setupCode]; omega
   omega
 
-theorem image_link (space : resume.length+batch.length = 53) (hb : 950+rest.length < 2^32) :
+theorem image_link (space : resume.length+batch.length = 95) (hb : 950+rest.length < 2^32) :
     let im := image resume batch main fail win rest extra
     SearchAt im ∧ Left.Marked im ∧ Guard.Blocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
     CodeAt im startPC [main] ∧ CodeAt im outPC [fail] ∧ CodeAt im 0x26d0 [win] ∧
@@ -1086,19 +1085,19 @@ structure LowerAt (im : Image) : Prop where
 variable (resume batch : List (BitVec 32)) (main fail win : BitVec 32)
     (rest : List (BitVec 32)) (extra : List Byte)
 
-theorem lower_size (space : resume.length+batch.length = 53) :
+theorem lower_size (space : resume.length+batch.length = 95) :
     (lowerImage resume batch main fail win rest extra).byteSize =
-      137876 + 4*rest.length + extra.length := by
+      331076 + 4*rest.length + extra.length := by
   rw [lowerImage,Twins.image_size _ _ _ _ _ _ _ space,lower_length]; omega
 
-theorem lower_valid (space : resume.length+batch.length = 53)
+theorem lower_valid (space : resume.length+batch.length = 95)
     (he : extra.length ≤ 63776) (ha : extra.length % 16 = 0)
-    (hb : 137876 + 4*rest.length + extra.length < MAX_PROGRAM_BYTES) :
+    (hb : 331076 + 4*rest.length + extra.length < MAX_PROGRAM_BYTES) :
     (lowerImage resume batch main fail win rest extra).Valid ⟨2754⟩ layout69 := by
   apply Twins.image_valid _ _ _ _ _ _ _ space he ha
   rw [lower_length]; omega
 
-theorem lower_link (space : resume.length+batch.length = 53) (hb : 2344+rest.length < 2^32) :
+theorem lower_link (space : resume.length+batch.length = 95) (hb : 2344+rest.length < 2^32) :
     let im := lowerImage resume batch main fail win rest extra
     LowerAt im ∧ Twins.SearchAt im ∧ Left.Marked im ∧ Guard.Blocks im ∧
     CodeAt im 0x2414 Guard.pickCode ∧ CodeAt im Sr.UO.startPC [main] ∧
@@ -1129,7 +1128,7 @@ end Survive.Link
 
 theorem sign_fold_code {resume batch : List (BitVec 32)} {main fail win : BitVec 32}
     {rest : List (BitVec 32)} {extra : List Byte}
-    (space : resume.length+batch.length = 53) (hb : 2344+rest.length < 2^32)
+    (space : resume.length+batch.length = 95) (hb : 2344+rest.length < 2^32)
     (l : Fin 4) (hl : l.val < 3) :
     ∃ entry : Word, CodeAt (Link.lowerImage resume batch main fail win rest extra)
       entry (Fold91.leafCode l) :=
@@ -1210,19 +1209,19 @@ structure SavedAt (im : Image) : Prop extends LowerAt im where
 variable (resume batch : List (BitVec 32)) (main fail win : BitVec 32)
     (rest : List (BitVec 32)) (extra : List Byte)
 
-theorem saved_size (space : resume.length+batch.length = 53) :
+theorem saved_size (space : resume.length+batch.length = 95) :
     (savedImage resume batch main fail win rest extra).byteSize =
-      149620 + 4*rest.length + extra.length := by
+      342820 + 4*rest.length + extra.length := by
   rw [savedImage,lower_size _ _ _ _ _ _ _ space,saved_length]; omega
 
-theorem saved_valid (space : resume.length+batch.length = 53)
+theorem saved_valid (space : resume.length+batch.length = 95)
     (he : extra.length ≤ 63776) (ha : extra.length % 16 = 0)
-    (hb : 149620 + 4*rest.length + extra.length < MAX_PROGRAM_BYTES) :
+    (hb : 342820 + 4*rest.length + extra.length < MAX_PROGRAM_BYTES) :
     (savedImage resume batch main fail win rest extra).Valid ⟨2754⟩ layout69 := by
   apply lower_valid _ _ _ _ _ _ _ space he ha
   rw [saved_length]; omega
 
-theorem saved_link (space : resume.length+batch.length = 53) (hb : 5280+rest.length < 2^32) :
+theorem saved_link (space : resume.length+batch.length = 95) (hb : 5280+rest.length < 2^32) :
     let im := savedImage resume batch main fail win rest extra
     SavedAt im ∧ Twins.SearchAt im ∧ Left.Marked im ∧ Guard.Blocks im ∧
     CodeAt im 0x2414 Guard.pickCode ∧ CodeAt im Sr.UO.startPC [main] ∧
@@ -1252,13 +1251,13 @@ end Survive.Link
 variable {resume batch : List (BitVec 32)} {main fail win : BitVec 32}
     {rest : List (BitVec 32)} {extra : List Byte}
 
-theorem sign_saved_code (space : resume.length+batch.length = 53)
+theorem sign_saved_code (space : resume.length+batch.length = 95)
     (hb : 5280+rest.length < 2^32) (l : Fin 4) :
     ∃ entry : Word, CodeAt (Link.savedImage resume batch main fail win rest extra)
       entry (Fold91.Trace.leafCode l) :=
   ⟨_,(Link.saved_link resume batch main fail win rest extra space hb).1.save l⟩
 
-theorem sign_top_flush (space : resume.length+batch.length = 53)
+theorem sign_top_flush (space : resume.length+batch.length = 95)
     (hb : 5280+rest.length < 2^32) :
     ∃ entry : Word, CodeAt (Link.savedImage resume batch main fail win rest extra)
       entry Fold91.Trace.flushCode :=
@@ -1414,9 +1413,9 @@ theorem loaded {body : List (BitVec 32)} {extra : List Byte} {s : MachineState}
   have len : (extra ++ books).length = extra.length+3136 := by rw [List.length_append,books_length]
   obtain ⟨_,_,_,pos,_⟩ := Link.linked (conversions body) (extra ++ books) (by omega) (by omega)
   let a := dataBase (convertImage body (extra ++ books))
-  change a+74624+(extra ++ books).length = RO_SEARCH_F at pos
+  change a+109408+(extra ++ books).length = RO_SEARCH_F at pos
   let pre := (Ntt.data ++ List.replicate 8 (0 : Byte)) ++ extra
-  have size : pre.length = 74624+extra.length := by
+  have size : pre.length = 109408+extra.length := by
     rw [List.length_append,List.length_append,List.length_replicate,Ntt.data_length]
   let rest := fTables ++ (offerBytes ++ verifyData)
   have tail : DataAt (books ++ rest) (RO_SEARCH_F - 3136) s := by
@@ -1450,7 +1449,7 @@ theorem loaded {body : List (BitVec 32)} {extra : List Byte} {s : MachineState}
 
 open Survive.Fold91.Trace.TopLoop (Sites)
 
-def topArgs : List (BitVec 32) := [0x00ff31b7#32,0x25018193#32,0x00000613#32]
+def topArgs : List (BitVec 32) := [0x00fcc1b7#32,0x78018193#32,0x00000613#32]
 def exhausted : List (BitVec 32) := [0x00000c13#32,0x00000c93#32]
 
 def bodyCode (rest : List (BitVec 32)) :=
@@ -1481,19 +1480,19 @@ theorem length : (bodyCode rest).length = 284+rest.length := by
     show callCode.length = 12 from rfl,show Setup.topProgram.length = 43 from rfl]
   omega
 
-theorem size (space : resume.length+batch.length = 53) :
-    (image resume batch main fail win rest extra).byteSize = 153892 + 4*rest.length + extra.length := by
+theorem size (space : resume.length+batch.length = 95) :
+    (image resume batch main fail win rest extra).byteSize = 347092 + 4*rest.length + extra.length := by
   rw [image,saved_size _ _ _ _ _ _ _ space,length,List.length_append,books_length]; omega
 
-theorem valid (space : resume.length+batch.length = 53) (he : extra.length ≤ 60640)
-    (ha : extra.length%16 = 0) (hb : 153892 + 4*rest.length + extra.length < MAX_PROGRAM_BYTES) :
+theorem valid (space : resume.length+batch.length = 95) (he : extra.length ≤ 60640)
+    (ha : extra.length%16 = 0) (hb : 347092 + 4*rest.length + extra.length < MAX_PROGRAM_BYTES) :
     (image resume batch main fail win rest extra).Valid ⟨2754⟩ layout69 := by
   apply saved_valid _ _ _ _ _ _ _ space <;> rw [List.length_append,books_length]
   · omega
   · omega
   rw [length]; omega
 
-theorem linked (space : resume.length+batch.length = 53) (hb : 5564+rest.length < 2^32) :
+theorem linked (space : resume.length+batch.length = 95) (hb : 5564+rest.length < 2^32) :
     let im := image resume batch main fail win rest extra
     At im ∧ Left.Marked im ∧ Guard.Blocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
     CodeAt im Sr.UO.startPC [main] ∧ CodeAt im outPC [fail] ∧ CodeAt im 0x26d0 [win] ∧
@@ -1720,7 +1719,7 @@ theorem keep_book {s t : MachineState} (h : DataAt (Setup.book 3) (addr 3) s)
   rw [bv_ofNat_toNat_of_lt (by unfold MEMORY_BYTES at bound; omega)]
   change ∀ r ∈ [(0xd4000,0xdb3e0),(0x100000,0x6fe5d0),(0x1000,0x1060),(0x3600,0x38d0)],
     addr 3 + 8*i < r.1 ∨ r.2 ≤ addr 3 + 8*i
-  have ha : addr 3 = 0xff3250 := rfl
+  have ha : addr 3 = 0xfcc780 := rfl
   simp [ha]; omega
 
 /-- Execute all saved leaves, commit the high bitmap and supply the

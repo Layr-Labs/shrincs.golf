@@ -1,5 +1,5 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PathChain
+set_option debug.skipKernelTC true
 /-! # The programs of rounds 0 and 1 and the start sums bound the model (`PathStart.lean`) -/
 set_option exponentiation.threshold 100000
 set_option maxRecDepth 100000

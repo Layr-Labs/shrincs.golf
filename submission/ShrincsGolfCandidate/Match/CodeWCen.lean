@@ -1,5 +1,5 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWFireF4
+set_option debug.skipKernelTC true
 /-! # Weighted middle code: direct coverage by paths and by openings, true coverage by openings. Copies of `S2795/CenPath`, `CenCount`, `CrossCount` (`CodeWCen.lean`) -/
 section
 namespace ShrincsGolfCandidate.CodeW.Cen

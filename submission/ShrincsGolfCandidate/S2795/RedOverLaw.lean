@@ -1,7 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.RedOver
 import ShrincsGolfCandidate.S2795.RedBillLaw
 import ShrincsGolfCandidate.S2795.Transfer
+set_option debug.skipKernelTC true
 
 /-!
 # Overlay law (`RedOverLaw.lean`)

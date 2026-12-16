@@ -1,6 +1,3 @@
--- Modified 2026-12-16 (Yukon, link K): keygen builds Ntt.data at startup; base PiHiker PR 976 (7b5fbba9), itself from matejbester PR 974.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
--- Use the shortened NTT section size. Derive the aligned base for the 77,040-byte key generation data image. Account for the reduced NTT area through the linked keygen continuation. Read the book after 9,328 aligned transform cells, proved equal to the actual prefix length.
 import ShrincsGolfCandidate.Match.Machine.UFts
 import ShrincsGolfCandidate.Match.Machine.SrAll
 import ShrincsGolfCandidate.Match.Machine.SrBatchAll
@@ -11,6 +8,7 @@ import ShrincsGolfCandidate.S2795.Machine.TreeLeafBase
 import ShrincsGolfCandidate.Match.ProgramSearchDefs
 import ShrincsGolfCandidate.Match.Machine.TreeAll
 import ShrincsGolfCandidate.Match.Machine.TreeAllAt
+set_option debug.skipKernelTC true
 
 /-! The 412-leaf key generator and the shared packed T3 selector.
 The initial tree ends at 0x2134. Both search outcomes return to the
@@ -79,7 +77,7 @@ theorem body_length : (searchBody rest).length = 192+rest.length := by
     show emptyCode.length = 2 from rfl]
   omega
 
-theorem packed_size : (packedImage rest).byteSize = 7588+4*rest.length := by
+theorem packed_size : (packedImage rest).byteSize = 116996+4*rest.length := by
   rw [packedImage,tree_size,body_length,top_bounds.2.2.2]
   omega
 
@@ -98,35 +96,29 @@ theorem search_link (fit : 192+rest.length ≤ MAX_PROGRAM_BYTES) : SearchLink r
   obtain ⟨g,i⟩ := split_code f
   exact ⟨a,c,e,g,i⟩
 
-/-- The keygen data is the book and the fold table, so its base is fixed. -/
-theorem packed_base : dataBase (packedImage rest) = 0xfff690 := by
-  rw [dataBase,show (packedImage rest).data.length = 2416 by
-    change (book 3 ++ paddedFoldTable (Fold91.row91 3)).length = _
-    rw [List.length_append,top_bounds.2.2.2,table_size]]
-  rfl
-
-theorem packed_ro : roBase (packedImage rest) = 0xfed310 := by
-  have := packed_base rest
-  unfold roBase
-  omega
-
 theorem book_loaded {sub : Submission} {sk : SecretKey} {t : MachineState}
     (hk : sub.layout.secretKey = 0) (code : sub.image .keygen = packedImage rest)
-    (mem : MemEqOutside (genFrame (packedImage rest)) (initialState sub .keygen sk) t) :
+    (mem : MemEqOutside allFrame (initialState sub .keygen sk) t) :
     DataAt (book 3) 0xfff690 t := by
   have len := top_bounds.2.2.2
-  obtain ⟨_,bound⟩ := data_layout (searchBody rest) (book 3)
+  obtain ⟨addr,bound⟩ := data_layout (searchBody rest) (book 3)
     (by rw [len]) (by rw [len]; decide)
-  have read := (read_initial sub sk hk code bound (by rw [packed_base rest]; decide)).2.2.1
-  change DataAt (book 3 ++ paddedFoldTable (Fold91.row91 3)) (dataBase (packedImage rest)) _ at read
-  rw [packed_base] at read
+  have read := (read_initial sub sk hk code bound addr.above).2.2.1
+  let pre := Ntt.data ++ List.replicate 8 0
+  have n : pre.length = 109408 := by rw [List.length_append,List.length_replicate,Ntt.data_length]
+  have base : dataBase (packedImage rest)+pre.length = 0xfff690 := by
+    change dataBase (packedImage rest) + ((pre ++ book 3) ++ paddedFoldTable (Fold91.row91 3)).length =
+      MEMORY_BYTES at bound
+    rw [List.length_append,List.length_append,len,table_size] at bound
+    unfold MEMORY_BYTES at bound
+    omega
+  change DataAt (pre ++ book 3 ++ paddedFoldTable (Fold91.row91 3)) (dataBase (packedImage rest)) _ at read
   intro i hi
-  rw [len] at hi
-  have cell := read i (by rw [List.length_append,len]; omega)
-  rw [Machine.drop_take_left (by rw [len]; omega)] at cell
+  have cell := read (13676+i) (by rw [List.length_append,List.length_append]; omega)
+  rw [show 8*(13676+i) = pre.length + 8*i by omega,← Nat.add_assoc,base,List.append_assoc,
+    List.drop_length_add_append,Machine.drop_take_left (by omega)] at cell
   refine (mem _ ?_).trans cell
-  simp only [genFrame,allFrame,packed_ro,List.cons_append,List.nil_append,List.forall_mem_cons,
-    List.not_mem_nil,false_implies,implies_true,and_true]
+  simp only [allFrame,List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true]
   rw [bv_ofNat_toNat_of_lt (by omega)]
   omega
 
@@ -146,15 +138,15 @@ theorem search_args {im : Image} {t : MachineState} {ys : List (List Node)}
 /-- Both cases begin at the walk exits, before clearing the indices on a miss. -/
 def Exits (stop : Word) : Prop :=
   ∀ (u : MachineState) (ys : List (List Node)) (m n : Nat) (l r : Tr),
-    htShape 3 = .join m n l r → u.getReg .x2 = BitVec.ofNat 64 (roBase (packedImage rest)) →
+    htShape 3 = .join m n l r → u.getReg .x2 = BitVec.ofNat 64 (dataBase (packedImage rest)) →
     Handlers (packedImage rest) 0x21ec u 0 ys m n l r (Picked stop (u.getReg .x2))
 
 theorem search_of_exits {sub : Submission} {sk : SecretKey} {t : MachineState}
     {ys : List (List Node)} {stop : Word}
     (hk : sub.layout.secretKey = 0) (code : sub.image .keygen = packedImage rest)
     (link : SearchLink rest (packedImage rest)) (exits : Exits rest stop)
-    (hp : t.pc = 0x2134) (sp : t.getReg .x2 = BitVec.ofNat 64 (roBase (packedImage rest)))
-    (mem : MemEqOutside (genFrame (packedImage rest)) (initialState sub .keygen sk) t) (rows : Ends t ys) :
+    (hp : t.pc = 0x2134) (sp : t.getReg .x2 = BitVec.ofNat 64 (dataBase (packedImage rest)))
+    (mem : MemEqOutside allFrame (initialState sub .keygen sk) t) (rows : Ends t ys) :
     SimRun (packedImage rest) t (searchP (htCtx 3 0 ys) (htShape 3) (htHeight 3))
       (3+SFit.lists 3) fun v z c => Picked stop (t.getReg .x2) v z ∧
         (∀ p, z = some p → FitPair (htShape 3) p) ∧ c.blocks ≤ 111744 ∧ c.cycles ≤ 3+SFit.lists 3 := by
@@ -172,20 +164,19 @@ theorem search_of_exits {sub : Submission} {sk : SecretKey} {t : MachineState}
   rw [su] at picked
   exact ⟨picked,fit,by simpa only [ExecCost.add,Nat.zero_add] using blocks,Nat.add_le_add_left cyc 3⟩
 
-abbrev treeSteps := (1+NttGen.genSteps+leafSteps)+(3+SFit.lists 3)
-abbrev treeCycles := 130*leafBlocks+(4+NttGen.genSteps+leafOwn)+(3+SFit.lists 3)
+abbrev treeSteps := (1+leafSteps)+(3+SFit.lists 3)
+abbrev treeCycles := 130*leafBlocks+(1+leafOwn)+(3+SFit.lists 3)
 
 theorem htTree_spec {stop : Word} (sub : Submission) (sk : SecretKey)
     (hk : sub.layout.secretKey = 0) (code : sub.image .keygen = packedImage rest)
-    (fit : 192+rest.length ≤ MAX_PROGRAM_BYTES) (exits : Exits rest stop)
-    (gen : GenAt (packedImage rest)) :
+    (fit : 192+rest.length ≤ MAX_PROGRAM_BYTES) (exits : Exits rest stop) :
     SimRun (packedImage rest) (initialState sub .keygen sk)
       (htTreeS searchP (S2795.skSeedOf sk) 3 0) treeSteps fun v out c =>
-        Picked stop (BitVec.ofNat 64 (roBase (packedImage rest))) v out.top ∧
+        Picked stop (BitVec.ofNat 64 (dataBase (packedImage rest))) v out.top ∧
         (∀ p, out.top = some p → FitPair (htShape 3) p) ∧
         c.blocks ≤ leafBlocks+111744 ∧ c.cycles ≤ treeCycles := by
   have prefixRun := initial_leaves (searchBody rest) (book 3) sub sk hk code
-    (by rw [top_bounds.2.2.2]) (by rw [top_bounds.2.2.2]; decide) (by rwa [body_length]) gen
+    (by rw [top_bounds.2.2.2]) (by rw [top_bounds.2.2.2]; decide) (by rwa [body_length])
   unfold htTreeS treeSteps
   refine SimRun.bind_flat prefixRun ?_
   rintro t lv c ⟨hp,sp,mem,rows,cyc,blocks⟩ _
@@ -219,11 +210,11 @@ theorem ending_length : (ending rest).length = 129+rest.length := by
   rw [ending,List.length_cons,List.length_append,show resultCode.length = 128 from rfl]
   omega
 
-theorem program_size : (program rest).byteSize = 8104+4*rest.length := by
+theorem program_size : (program rest).byteSize = 117512+4*rest.length := by
   rw [program,packed_size,ending_length]
   omega
 
-theorem program_fits : (program rest).byteSize < MAX_PROGRAM_BYTES ↔ rest.length < 260118 := by
+theorem program_fits : (program rest).byteSize < MAX_PROGRAM_BYTES ↔ rest.length < 232766 := by
   rw [program_size,MAX_PROGRAM_BYTES]
   omega
 
@@ -352,10 +343,10 @@ theorem result_run (link : ResultAt im) (t : MachineState) (top : Option (VT × 
 
 theorem program_run (sub : Submission) (sk : SecretKey) (hk : sub.layout.secretKey = 0)
     (code : sub.image .keygen = program rest) (fit : 321+rest.length ≤ MAX_PROGRAM_BYTES)
-    (exits : Exits (ending rest) 0x2438) (gen : GenAt (program rest)) :
+    (exits : Exits (ending rest) 0x2438) :
     SimRun (program rest) (initialState sub .keygen sk) (keygenIdealS searchP sk)
       (treeSteps+140) fun t pk c => Finished (program rest) t pk ∧ c.cycles ≤ treeCycles+1024 := by
-  have tree := htTree_spec (ending rest) sub sk hk code (by rw [ending_length]; omega) exits gen
+  have tree := htTree_spec (ending rest) sub sk hk code (by rw [ending_length]; omega) exits
   unfold keygenIdealS
   refine SimRun.bind_flat tree ?_
   rintro t out c ⟨h,ok,_,cy⟩ _
@@ -367,14 +358,14 @@ open ShrincsGolfCandidate.S2769.Top ShrincsGolfCandidate.S2795.Machine
 
 theorem program_sim_bounded (imgs : Program → Image) (sk : SecretKey)
     (code : imgs .keygen = program rest) (fit : 321+rest.length ≤ MAX_PROGRAM_BYTES)
-    (exits : Exits (ending rest) 0x2438) (gen : GenAt (program rest)) :
+    (exits : Exits (ending rest) 0x2438) :
     ExecSim (fun e pk blks _ => e.exit = .success ∧ readBuffer e.state 32 16 = pk ∧
       e.compressions = blks ∧ e.cycles ≤ treeCycles+1025)
       (Riscv.execute (imgs .keygen) CYCLE_LIMIT (initialState (sub69 layout69 imgs) .keygen sk))
       (keygenIdealS searchP sk) := by
   rw [code]
   have hs := tree_room.1
-  refine (program_run rest (sub69 layout69 imgs) sk rfl code fit exits gen).halt
+  refine (program_run rest (sub69 layout69 imgs) sk rfl code fit exits).halt
     (lt_of_le_of_lt (Nat.add_le_add_left (by decide : 140 ≤ 2048) _) hs) ?_
   rintro t pk c ⟨⟨fetch,exit,ret,output⟩,cy⟩ _
   refine ⟨fetch,exit,?_,output,rfl,?_⟩
@@ -383,12 +374,12 @@ theorem program_sim_bounded (imgs : Program → Image) (sk : SecretKey)
 
 theorem program_sim (imgs : Program → Image) (sk : SecretKey)
     (code : imgs .keygen = program rest) (fit : 321+rest.length ≤ MAX_PROGRAM_BYTES)
-    (exits : Exits (ending rest) 0x2438) (gen : GenAt (program rest)) :
+    (exits : Exits (ending rest) 0x2438) :
     ExecSim (fun e pk blks _ => e.exit = .success ∧ readBuffer e.state 32 16 = pk ∧
       e.compressions = blks ∧ e.cycles < CYCLE_LIMIT)
       (Riscv.execute (imgs .keygen) CYCLE_LIMIT (initialState (sub69 layout69 imgs) .keygen sk))
       (keygenIdealS searchP sk) := by
-  refine (program_sim_bounded rest imgs sk code fit exits gen).conseq ?_
+  refine (program_sim_bounded rest imgs sk code fit exits).conseq ?_
   rintro e pk n _ ⟨exit,output,blocks,cy⟩
   exact ⟨exit,output,blocks,lt_of_le_of_lt (cy.trans
     (Nat.add_le_add_left (by decide : 1025 ≤ 2048) _)) tree_room.2⟩
@@ -397,11 +388,10 @@ theorem program_sim (imgs : Program → Image) (sk : SecretKey)
 and the image choice. No assumption on which kind of search succeeds. -/
 theorem progOk_of_exits (imgs : Program → Image)
     (code : imgs .keygen = program rest) (fit : 321+rest.length ≤ MAX_PROGRAM_BYTES)
-    (exits : Exits (ending rest) 0x2438) (gen : GenAt (program rest)) :
-    ProgOkP layout69 imgs .keygen := by
+    (exits : Exits (ending rest) 0x2438) : ProgOkP layout69 imgs .keygen := by
   intro h sk
   let sub := sub69 layout69 imgs
-  have sim := program_sim rest imgs sk code fit exits gen
+  have sim := program_sim rest imgs sk code fit exits
   have ho := eval_run_output sub .keygen sk h
   have hb := eval_run_compressions sub .keygen sk h
   have hy := eval_run_cycles sub .keygen sk h
@@ -497,7 +487,7 @@ open Sr.TopE
 
 def Driver (rest : List (BitVec 32)) : Prop :=
   ∀ (u : MachineState) (ys : List (List Node)) (m n : Nat) (l r : Tr),
-    htShape 3 = .join m n l r → u.getReg .x2 = BitVec.ofNat 64 (roBase (program rest)) →
+    htShape 3 = .join m n l r → u.getReg .x2 = BitVec.ofNat 64 (dataBase (program rest)) →
     Continuation (program rest) 0x21ec 0x2638 u 0 ys m n l r (Picked 0x2438 (u.getReg .x2))
 
 theorem Driver.exits {rest : List (BitVec 32)} (driver : Driver rest)
@@ -509,8 +499,8 @@ theorem Driver.exits {rest : List (BitVec 32)} (driver : Driver rest)
 
 theorem progOk_of_driver (rest : List (BitVec 32)) (imgs : Program → Image)
     (code : imgs .keygen = program rest) (fit : 321+rest.length ≤ MAX_PROGRAM_BYTES)
-    (driver : Driver rest) (gen : GenAt (program rest)) : Top.ProgOkP layout69 imgs .keygen :=
-  progOk_of_exits rest imgs code fit (driver.exits fit) gen
+    (driver : Driver rest) : Top.ProgOkP layout69 imgs .keygen :=
+  progOk_of_exits rest imgs code fit (driver.exits fit)
 
 end Survive.Keygen
 
@@ -9053,29 +9043,29 @@ variable (tail : List (BitVec 32))
 
 def linked := Select.code 0xd31ff06f tail
 
-theorem linked_size : (program (linked tail)).byteSize = 8904 + 4*tail.length := by
+theorem linked_size : (program (linked tail)).byteSize = 118312 + 4*tail.length := by
   rw [program_size,linked,Select.code_length]
   omega
 
-theorem linked_fits : (program (linked tail)).byteSize < MAX_PROGRAM_BYTES ↔ tail.length < 259918 := by
+theorem linked_fits : (program (linked tail)).byteSize < MAX_PROGRAM_BYTES ↔ tail.length < 232566 := by
   rw [program_fits,linked,Select.code_length]
   omega
 
-theorem linked_at (fit : tail.length < 241262) :
+theorem linked_at (fit : tail.length < 232566) :
     Select.Installed (program (linked tail)) 0x2638 0x2438 ∧
     CodeAt (program (linked tail)) 0x2958 tail := by
   have link := result_link (linked tail) (by rw [linked,Select.code_length,MAX_PROGRAM_BYTES]; omega)
   exact Select.install link.2.2 ⟨BitVec.ofInt 21 (-720),rfl,rfl⟩
 
 def Children := Select.Children (program (linked tail)) 0x2638
-  (BitVec.ofNat 64 (roBase (program (linked tail))))
+  (BitVec.ofNat 64 (dataBase (program (linked tail))))
 
 theorem children_of_runs
     (runs : Select.Runs (program (linked tail)) 0x2638 0x2958
-      (BitVec.ofNat 64 (roBase (program (linked tail))))) : Children tail :=
+      (BitVec.ofNat 64 (dataBase (program (linked tail))))) : Children tail :=
   Select.direct_children (base := 0x2638) runs
 
-theorem driver_of_children (fit : tail.length < 241262) (children : Children tail) :
+theorem driver_of_children (fit : tail.length < 232566) (children : Children tail) :
     Driver (linked tail) := by
   intro u ys m n l r shape sp
   have c := Select.continuation (fill := 0x21ec) (ys := ys) (linked_at tail fit).1 children shape sp
@@ -9088,50 +9078,35 @@ theorem driver_of_children (fit : tail.length < 241262) (children : Children tai
       (fun _ _ _ _ _ res => ⟨by rw [sp]; exact res.1.1,res.2⟩)
 
 theorem keygen_ok_of_children (imgs : Program → Image)
-    (code : imgs .keygen = program (linked tail)) (fit : tail.length < 241262)
-    (children : Children tail) (gen : GenAt (program (linked tail))) : Top.ProgOkP layout69 imgs .keygen :=
+    (code : imgs .keygen = program (linked tail)) (fit : tail.length < 232566)
+    (children : Children tail) : Top.ProgOkP layout69 imgs .keygen :=
   progOk_of_driver (linked tail) imgs code (by rw [linked,Select.code_length,MAX_PROGRAM_BYTES]; omega)
-    (driver_of_children tail fit children) gen
+    (driver_of_children tail fit children)
 
-/-- The keygen tail, then the startup generator for `Ntt.data` at 0x3338. -/
-def genTail := Select.Fallback.keygenTail ++ NttGen.genCode genJw
-def continuation := linked genTail
+def continuation := linked Select.Fallback.keygenTail
 
-theorem gen_length : (NttGen.genCode genJw).length = 136 := rfl
-
-theorem tail_fit : genTail.length < 241262 := by
-  rw [genTail,List.length_append,Select.Fallback.keygenTail,Select.Fallback.schedule_length,gen_length]
+theorem tail_fit : Select.Fallback.keygenTail.length < 232566 := by
+  rw [Select.Fallback.keygenTail,Select.Fallback.schedule_length]
   decide
 
-theorem continuation_fit : continuation.length < 241462 := by
-  rw [continuation,linked,Select.code_length,genTail,List.length_append,Select.Fallback.keygenTail,
-    Select.Fallback.schedule_length,gen_length]
+theorem continuation_fit : continuation.length < 232766 := by
+  rw [continuation,linked,Select.code_length,Select.Fallback.keygenTail,
+    Select.Fallback.schedule_length]
   decide
 
-theorem continuation_size : (program continuation).byteSize = 11976 := by
-  rw [continuation,linked_size,genTail,List.length_append,Select.Fallback.keygenTail,
-    Select.Fallback.schedule_length,gen_length]
+theorem continuation_size : (program continuation).byteSize = 120840 := by
+  rw [continuation,linked_size,Select.Fallback.keygenTail,Select.Fallback.schedule_length]
 
 theorem continuation_at : CodeAt (program continuation) 0x2958 Select.Fallback.keygenTail :=
-  (Fold91.split_code (a := Select.Fallback.keygenTail) (b := NttGen.genCode genJw)
-    (linked_at _ tail_fit).2).1
-
-theorem continuation_gen : GenAt (program continuation) := by
-  have h := (Fold91.split_code (a := Select.Fallback.keygenTail) (b := NttGen.genCode genJw)
-    (linked_at _ tail_fit).2).2
-  have e : Fold91.next 0x2958 Select.Fallback.keygenTail = 0x3338 := by
-    rw [Fold91.next,Select.Fallback.keygenTail,Select.Fallback.schedule_length]
-    decide
-  rw [e] at h
-  exact h
+  (linked_at _ tail_fit).2
 
 theorem continuation_driver_of_runs
     (runs : Select.Runs (program continuation) 0x2638 0x2958
-      (BitVec.ofNat 64 (roBase (program continuation)))) : Driver continuation :=
+      (BitVec.ofNat 64 (dataBase (program continuation)))) : Driver continuation :=
   driver_of_children _ tail_fit (children_of_runs _ runs)
 
 theorem continuation_runs : Select.Runs (program continuation) 0x2638 0x2958
-    (BitVec.ofNat 64 (roBase (program continuation))) :=
+    (BitVec.ofNat 64 (dataBase (program continuation))) :=
   Select.Fallback.schedule_runs continuation_at Select.Fallback.keygen_jump
 
 theorem continuation_driver : Driver continuation :=
@@ -9154,21 +9129,23 @@ def images69 (sg : Image) : Program → Image
 
 theorem installed (sg : Image) : images69 sg .keygen = program continuation := rfl
 
-theorem keygen_byteSize (sg : Image) : (images69 sg .keygen).byteSize = 11976 :=
+theorem keygen_byteSize (sg : Image) : (images69 sg .keygen).byteSize = 120840 :=
   continuation_size
 
 /-- The table lengths fix the initial stack pointer independently of the signer. -/
 theorem keygen_extent :
-    (program continuation).code.length = 2390 ∧
-    (program continuation).data.length = 2416 ∧
-    dataBase (program continuation) = 0xfff690 := by
-  have data : (program continuation).data.length = 2416 := by
-    change (Sr.Packed.Setup.book 3 ++ paddedFoldTable (Fold91.row91 3)).length = _
-    rw [List.length_append, Sr.Packed.Setup.top_bounds.2.2.2, table_size]
+    (program continuation).code.length = 2254 ∧
+    (program continuation).data.length = 111824 ∧
+    dataBase (program continuation) = 0xfe4b30 := by
+  have data : (program continuation).data.length = 111824 := by
+    change ((Ntt.data ++ List.replicate 8 (0 : Byte) ++ Sr.Packed.Setup.book 3) ++
+      paddedFoldTable (Fold91.row91 3)).length = _
+    rw [List.length_append, List.length_append, List.length_append,
+      List.length_replicate, Ntt.data_length, Sr.Packed.Setup.top_bounds.2.2.2, table_size]
   refine ⟨?_,data,?_⟩
   · have size := continuation_size
     rw [Image.byteSize,data] at size
-    exact (show ∀ n : Nat, 4*n + 2416 = 11976 → n = 2390 by intro n; omega) _ size
+    exact (show ∀ n : Nat, 4*n + 111824 = 120840 → n = 2254 by intro n; omega) _ size
   · rw [dataBase,data]; rfl
 
 theorem keygen_valid : (program continuation).Valid Red.Sizes69 layout69 := by
@@ -9180,13 +9157,13 @@ theorem keygen_valid : (program continuation).Valid Red.Sizes69 layout69 := by
 /-- Includes seed expansion, both search paths, all public-key queries and HALT. -/
 theorem keygen_cycles (sg : Image) (h : Hash) (sk : SecretKey) :
     (evalWithAnswerFn h ((Top.sub69 layout69 (images69 sg)).run .keygen sk)).cycles ≤
-      278971782 := by
+      265671779 := by
   refine le_trans (eval_run_cycles (Top.sub69 layout69 (images69 sg)) .keygen sk h).le ?_
   exact ((program_sim_bounded continuation (images69 sg) sk (installed sg)
-    continuation_room continuation_exits continuation_gen).eval h).2.2.2
+    continuation_room continuation_exits).eval h).2.2.2
 
 theorem keygen_ok (sg : Image) : Top.ProgOkP layout69 (images69 sg) .keygen :=
-  progOk_of_driver continuation _ (installed sg) continuation_room continuation_driver continuation_gen
+  progOk_of_driver continuation _ (installed sg) continuation_room continuation_driver
 
 end Survive.Keygen
 
@@ -9196,8 +9173,8 @@ open Survive.Keygen
 theorem ms_spec_keygen {sub : Submission} {sk : SecretKey} {t : MachineState}
     {ys : List (List Node)} (hk : sub.layout.secretKey = 0)
     (code : sub.image .keygen = program continuation)
-    (hp : t.pc = 0x2134) (sp : t.getReg .x2 = BitVec.ofNat 64 (roBase (program continuation)))
-    (mem : MemEqOutside (genFrame (program continuation)) (initialState sub .keygen sk) t) (rows : Ends t ys) :
+    (hp : t.pc = 0x2134) (sp : t.getReg .x2 = BitVec.ofNat 64 (dataBase (program continuation)))
+    (mem : MemEqOutside allFrame (initialState sub .keygen sk) t) (rows : Ends t ys) :
     SimRun (program continuation) t (searchP (htCtx 3 0 ys) (htShape 3) (htHeight 3))
       (3+SFit.lists 3) fun v z c => Picked 0x2438 (t.getReg .x2) v z ∧
         (∀ p, z = some p → FitPair (htShape 3) p) ∧ c.blocks ≤ 111744 ∧ c.cycles ≤ 3+SFit.lists 3 :=

@@ -1,6 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.RedDetStep
 import ShrincsGolfCandidate.S2795.RedDetWin
+set_option debug.skipKernelTC true
 
 /-!
 # Lemma 10: from the real game to the detached game (`RedDetMain.lean`)

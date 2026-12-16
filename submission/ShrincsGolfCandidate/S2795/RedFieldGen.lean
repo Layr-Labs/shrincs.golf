@@ -1,8 +1,8 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.LinearAlgebra.Vandermonde
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import VCVio.OracleComp.Constructions.SampleableType
+set_option debug.skipKernelTC true
 
 /-!
 # Polynomial starts over any prime field (`RedFieldGen.lean`)

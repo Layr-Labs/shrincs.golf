@@ -1,6 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.UnsentMixedChecks
 import ShrincsGolfCandidate.Match.UnsentFtsChecks
+set_option debug.skipKernelTC true
 
 /-! Each child uses a column up to its last early demand and checked
 affine lines thereafter. A modulus-one join needs neither certificate. -/

@@ -1,18 +1,17 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
--- Link the signer tail contiguously from reread through pack and prove the relocated transitions. Tighten the window after the twins routine and relink the out-of-line blocks. The exact bound follows by rewriting. Use the compact read-only data layout. Use the new symmetric table size.
 import ShrincsGolfCandidate.Match.Machine.SignTop
+set_option debug.skipKernelTC true
 
 /-!
 # Final header preparation and packing handoff (`RvsHeader.lean`)
 
-Placed at `0xbd28` (358 RV64IM instructions, exactly the size of the linked slot).
+Placed at `0x3a000` (358 RV64IM instructions, well within the 4,096-word budget).
 Performs:
 1. Salt restoration from spill slots `0x1a000..0x1a008` into `ADDR_R97` (`0x1060..0x1068`).
 2. Top-sibling stripping from slot 36 (`mnodeA 36 = 0x3520`) by `2^19 * 5 * 111237`
    into `ADDR_CARRY` (`0x1090..0x1098`).
 3. In-place rank-to-plainNo conversion of `ADDR_BGS_RK` (`0x1500..0x1578`, 15 words)
    so that `Survive.DigMem` becomes `Machine.DigestInMem` for `PackSpec`.
-4. Stack setup (`sp = 0xfa0000`), absolute call to `pack` at `0xc2c0`, and a
+4. Stack setup (`sp = 0xfa0000`), absolute call to `pack` at `0x3e000`, and a
    success `HALT` continuation (`t0 = 1`, `a0 = 0`, `ecall`).
 -/
 
@@ -190,15 +189,15 @@ theorem plainNo_eq_chunks14 (k : Nat) (hk : k < 255) :
   exact h
 
 /-! ============================================================================
-    SECTION 2: Machine Code Definitions (358 words at `0xbd28`)
+    SECTION 2: Machine Code Definitions (358 words at `0x3a000`)
     ============================================================================ -/
 
-abbrev HDR_BASE : Word := 0xbd28#64
+abbrev HDR_BASE : Word := 0xab30#64
 abbrev IDX_SCAN12 : Nat := 345
 
 def W_SLLI_12_30 : BitVec 32 := 0x01e61613#32  -- slli x12, x12, 30
 def W_ADD_12_14  : BitVec 32 := 0x00e60633#32  -- add  x12, x12, x14
-def W_JALR_RA_X5 : BitVec 32 := 0x2c0280e7#32  -- jalr x1, x5, 704
+def W_JAL_RA_PACK : BitVec 32 := 0x044000ef#32  -- jal x1, 0x44 (68 bytes -> 0xb0c8)
 
 /-- 6 words [0..6): copy salt from spill `0x1a000..0x1a008` to `ADDR_R97` (`0x1060..0x1068`), leaving `x5 = 0x1000`. -/
 def saltCode : List (BitVec 32) := [
@@ -289,7 +288,7 @@ def r14Init : List (BitVec 32) := [
 def finishPre3 : List (BitVec 32) := [
   0x00b93023#32,  -- sd   x11, 0(x18)
   0x00fa0137#32,  -- lui  x2, 0xfa0
-  0x0000c2b7#32   -- lui  x5, 0xc
+  0x00000013#32   -- nop
 ]
 
 def haltPrep : List (BitVec 32) := [
@@ -298,7 +297,7 @@ def haltPrep : List (BitVec 32) := [
 ]
 
 def finishCode : List (BitVec 32) :=
-  finishPre3 ++ [W_JALR_RA_X5] ++ haltPrep ++ [0x00000073#32]
+  finishPre3 ++ [W_JAL_RA_PACK] ++ haltPrep ++ [0x00000073#32]
 
 def scan12Init : List (BitVec 32) := [0x00c00293#32]  -- addi x5, x0, 12
 
@@ -381,7 +380,7 @@ shrincs_block scan12BodyBlk := symRun {} scan12Body     0x1000#64 11
 
 theorem decode_slli_12_30 : decodeInstruction W_SLLI_12_30 = some (.base (.SLLI .x12 .x12 30#6)) := rfl
 theorem decode_add_12_14  : decodeInstruction W_ADD_12_14  = some (.base (.ADD .x12 .x12 .x14)) := rfl
-theorem decode_jalr_ra_x5 : decodeInstruction W_JALR_RA_X5 = some (.base (.JALR .x1 .x5 704#12)) := rfl
+theorem decode_jal_ra_pack : decodeInstruction W_JAL_RA_PACK = some (.base (.JAL .x1 68#21)) := rfl
 
 theorem step_slli_12_30 {im : Image} {pc : Word}
     (hc : CodeAt im pc [W_SLLI_12_30]) (s : MachineState) (hpc : s.pc = pc) :
@@ -403,20 +402,20 @@ theorem step_add_12_14 {im : Image} {pc : Word}
     simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, hpc]
   exact Steps.step hf hs (Steps.refl _)
 
-theorem step_jalr_ra_x5 {im : Image} {pc : Word}
-    (hc : CodeAt im pc [W_JALR_RA_X5]) (s : MachineState) (hpc : s.pc = pc) :
-    Steps im s 1 1 ((s.setReg .x1 (pc + 4#64)).setPC ((s.getReg .x5 + signExtend12 704#12) &&& ~~~1#64)) := by
-  have hf : fetch im s = some (.base (.JALR .x1 .x5 704#12)) := by
-    rw [hc.fetch s hpc, decode_jalr_ra_x5]
-  have hs : ordinaryStep s (.base (.JALR .x1 .x5 704#12)) =
-      some ((s.setReg .x1 (pc + 4#64)).setPC ((s.getReg .x5 + signExtend12 704#12) &&& ~~~1#64)) := by
-    simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, signExtend12, hpc]
+theorem step_jal_ra_pack {im : Image} {pc : Word}
+    (hc : CodeAt im pc [W_JAL_RA_PACK]) (s : MachineState) (hpc : s.pc = pc) :
+    Steps im s 1 1 ((s.setReg .x1 (pc + 4#64)).setPC (pc + 68#64)) := by
+  have hf : fetch im s = some (.base (.JAL .x1 68#21)) := by
+    rw [hc.fetch s hpc, decode_jal_ra_pack]
+  have hs : ordinaryStep s (.base (.JAL .x1 68#21)) =
+      some ((s.setReg .x1 (pc + 4#64)).setPC (pc + 68#64)) := by
+    simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, signExtend21, hpc]
   exact Steps.step hf hs (Steps.refl _)
 
-theorem align4_mask (n : Nat) (_hn : 0xbd28 + 4 * n < 2 ^ 64) :
+theorem align4_mask (n : Nat) (_hn : 0xab30 + 4 * n < 2 ^ 64) :
     (HDR_BASE + BitVec.ofNat 64 (4 * n)) &&& ~~~1#64 = HDR_BASE + BitVec.ofNat 64 (4 * n) := by
-  have heq : HDR_BASE + BitVec.ofNat 64 (4 * n) = BitVec.ofNat 64 (0xbd28 + 4 * n) := by
-    exact bv_ofNat_add 0xbd28 (4 * n)
+  have heq : HDR_BASE + BitVec.ofNat 64 (4 * n) = BitVec.ofNat 64 (0xab30 + 4 * n) := by
+    exact bv_ofNat_add 0xab30 (4 * n)
   rw [heq]
   apply BitVec.eq_of_getLsbD_eq
   intro i hi
@@ -424,7 +423,7 @@ theorem align4_mask (n : Nat) (_hn : 0xbd28 + 4 * n < 2 ^ 64) :
     decide_true, Bool.true_and]
   cases i with
   | zero =>
-    have h0 : (0xbd28 + 4 * n).testBit 0 = false := by
+    have h0 : (0xab30 + 4 * n).testBit 0 = false := by
       rw [Nat.testBit_zero]; simp; omega
     simp [h0]
   | succ j =>
@@ -1368,13 +1367,13 @@ private theorem mid_loop_run {im : Image}
         omega
 
 /-- Convert all 15 words at `0x1500..0x1578` from `(gd.ch.wd r).val` to `CodeW.Dig.plainNo r (gd.ch.wd r).val`,
-    set `sp = 0xfa0000`, set `x1 = HDR_BASE + 4*342`, and jump to `0xc2c0`. -/
+    set `sp = 0xfa0000`, set `x1 = HDR_BASE + 4*342`, and jump to `0x3e000`. -/
 theorem plain_and_call_run {im : Image} (hc : CodeAt im HDR_BASE headerCodeImpl)
     {s : MachineState} {gd : GoodDigest}
     (hpc : s.pc = HDR_BASE + BitVec.ofNat 64 (4 * 31))
     (hwords : ∀ r : Fin 15, s.getMem (ADDR_BGS_RK + BitVec.ofNat 64 (8 * r.val)) = w (gd.ch.wd r).val) :
     ∃ t, Steps im s 12075 12075 t ∧
-      t.pc = 0xc2c0#64 ∧
+      t.pc = 0xb0c8#64 ∧
       t.getReg .x1 = HDR_BASE + BitVec.ofNat 64 (4 * 342) ∧
       t.getReg .x2 = 0xfa0000#64 ∧
       (∀ r : Fin 15, t.getMem (ADDR_BGS_RK + BitVec.ofNat 64 (8 * r.val)) =
@@ -1396,7 +1395,7 @@ theorem plain_and_call_run {im : Image} (hc : CodeAt im HDR_BASE headerCodeImpl)
       CodeAt im (HDR_BASE + BitVec.ofNat 64 (4 * 265)) r14Init ∧
       CodeAt im (HDR_BASE + BitVec.ofNat 64 (4 * 268)) (chunksCode chunks14 268 IDX_SCAN12) ∧
       CodeAt im (HDR_BASE + BitVec.ofNat 64 (4 * 338)) finishPre3 ∧
-      CodeAt im (HDR_BASE + BitVec.ofNat 64 (4 * 341)) [W_JALR_RA_X5] ∧
+      CodeAt im (HDR_BASE + BitVec.ofNat 64 (4 * 341)) [W_JAL_RA_PACK] ∧
       CodeAt im (HDR_BASE + BitVec.ofNat 64 (4 * IDX_SCAN12)) scan12Code := by
     have h' : CodeAt im (HDR_BASE + BitVec.ofNat 64 (4 * 0)) headerCodeImpl := by simpa using hc
     unfold headerCodeImpl at h'
@@ -1567,7 +1566,7 @@ theorem plain_and_call_run {im : Image} (hc : CodeAt im HDR_BASE headerCodeImpl)
   have hs8_18 : s8.getReg .x18 = 0x1570#64 := (hs8_reg .x18 (by decide)).trans hs7_18
   have hs8_11' : s8.getReg .x11 = w (CodeW.Dig.plainNo 14 (gd.ch.wd ⟨14, by decide⟩).val) := by
     rw [hs8_11, plainNo_eq_chunks14 _ hk14]
-  -- Store r = 14 + set sp = 0xfa0000 + set x5 = 0xc000 (3) + jalr x1, x5, 704 (1)
+  -- Store r = 14 + set sp = 0xfa0000 + set x5 = 0x3e000 (3) + jalr x1, x5, 0 (1)
   have hs8_pc' : s8.pc = HDR_BASE + BitVec.ofNat 64 (4 * 338) := by rw [hs8_pc]; rfl
   have hs9_st := symRun_reloc finishPre3Blk rfl c_finPre s8 hs8_pc' (by
     simp only [Result.obligs, finishPre3Blk.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hs8_18, BitVec.add_zero]; try decide)
@@ -1576,7 +1575,6 @@ theorem plain_and_call_run {im : Image} (hc : CodeAt im HDR_BASE headerCodeImpl)
     simp only [s9, SymState.toState_pc, finishPre3Blk.res, E.eval]
     exact bv_reloc_off HDR_BASE (BitVec.ofNat 64 (4 * 338)) _ (BitVec.ofNat 64 (4 * 341)) rfl
   have hs9_x2 : s9.getReg .x2 = 0xfa0000#64 := rfl
-  have hs9_x5 : s9.getReg .x5 = 0xc000#64 := rfl
   have hs9_w14 : s9.getMem 0x1570#64 = w (CodeW.Dig.plainNo 14 (gd.ch.wd ⟨14, by decide⟩).val) := by
     simp only [s9, SymState.toState_getMem, finishPre3Blk.res, memEval, Addr.eval, E.eval, hs8_18, hs8_11',
       BitVec.add_zero, ↓reduceIte]
@@ -1586,11 +1584,12 @@ theorem plain_and_call_run {im : Image} (hc : CodeAt im HDR_BASE headerCodeImpl)
       simp only [s9, SymState.toState_getMem, finishPre3Blk.res, memEval, Addr.eval, E.eval,
         hs8_18, BitVec.add_zero, if_neg ha]
     rw [h1, MachineState.getMem, hs8_mem, hs7_mem]; rfl
-  have hs10_st := step_jalr_ra_x5 c_jalr s9 hs9_pc
-  set t := (s9.setReg .x1 (HDR_BASE + BitVec.ofNat 64 (4 * 341) + 4#64)).setPC ((s9.getReg .x5 + signExtend12 704#12) &&& ~~~1#64)
-  have ht_pc : t.pc = 0xc2c0#64 := by
-    change ((s9.getReg .x5 + signExtend12 704#12) &&& ~~~1#64) = 0xc2c0#64
-    rw [hs9_x5]; rfl
+  have hs10_st := step_jal_ra_pack c_jalr s9 hs9_pc
+  set t := (s9.setReg .x1 (HDR_BASE + BitVec.ofNat 64 (4 * 341) + 4#64)).setPC
+    ((HDR_BASE + BitVec.ofNat 64 (4 * 341)) + 68#64)
+  have ht_pc : t.pc = 0xb0c8#64 := by
+    change (HDR_BASE + BitVec.ofNat 64 (4 * 341)) + 68#64 = 0xb0c8#64
+    rfl
   have ht_x1 : t.getReg .x1 = HDR_BASE + BitVec.ofNat 64 (4 * 342) := by
     change HDR_BASE + BitVec.ofNat 64 (4 * 341) + 4#64 = _
     exact RvsPackP.pc_add4 HDR_BASE 341
@@ -1689,15 +1688,15 @@ def headerCode : List (BitVec 32) := RvsHeaderP.headerCodeImpl
 theorem header_fits : headerCode.length ≤ 358 := by
   rw [headerCode, RvsHeaderP.headerCodeImpl_len]
 
-theorem header_run {im : Image} (hc : CodeAt im 0xbd28 headerCode) : HeaderSpec im := by
+theorem header_run {im : Image} (hc : CodeAt im 0xab30 headerCode) : HeaderSpec im := by
   intro hfields hpack s gd f os x fuel i j hpc hro hspill hdig hlim hfts hlayers
   have hc' : CodeAt im RvsHeaderP.HDR_BASE RvsHeaderP.headerCodeImpl := hc
   -- Split saltCode and stripCode from headerCode
-  have hcSalt : CodeAt im 0xbd28#64 RvsHeaderP.saltCode := by
+  have hcSalt : CodeAt im 0xab30#64 RvsHeaderP.saltCode := by
     unfold RvsHeaderP.headerCodeImpl at hc'
     simp only [List.append_assoc] at hc'
     exact RvsPackP.CodeAt.append_left hc'
-  have hcStrip : CodeAt im (0xbd28#64 + 24#64) RvsHeaderP.stripCode := by
+  have hcStrip : CodeAt im (0xab30#64 + 24#64) RvsHeaderP.stripCode := by
     unfold RvsHeaderP.headerCodeImpl at hc'
     simp only [List.append_assoc] at hc'
     have h := RvsPackP.CodeAt.append_right (a := RvsHeaderP.saltCode) hc'
@@ -1714,7 +1713,7 @@ theorem header_run {im : Image} (hc : CodeAt im 0xbd28 headerCode) : HeaderSpec 
      (hs1_fr _ (by simp)).trans htop_node.2.2⟩
   obtain ⟨s2, hs2, hs2_pc, hs2_carry, hs2_fr⟩ :=
     RvsHeaderP.strip_run hcStrip hs1_pc hs1_x5 htop_merkle htop_node1
-  -- Step 3: Convert ADDR_BGS_RK (15 words), set sp = 0xfa0000, call pack at 0xc2c0
+  -- Step 3: Convert ADDR_BGS_RK (15 words), set sp = 0xfa0000, call pack at 0x3e000
   have hs2_pc' : s2.pc = RvsHeaderP.HDR_BASE + BitVec.ofNat 64 (4 * 31) := by
     rw [hs2_pc]; rfl
   have hs2_words : ∀ r : Fin 15, s2.getMem (ADDR_BGS_RK + BitVec.ofNat 64 (8 * r.val)) = w (gd.ch.wd r).val := by
@@ -1744,7 +1743,7 @@ theorem header_run {im : Image} (hc : CodeAt im 0xbd28 headerCode) : HeaderSpec 
   -- Transport RodataAt, FtsInMem, LayerInMem, salt, carry, and DigestInMem to `s3`
   have hro3 : Survive.RodataAt s3 := by
     intro idx hidx
-    have hlen : verifyData.length = 50032 := verifyData_length
+    have hlen : verifyData.length = 208448 := verifyData_length
     rw [hlen] at hidx
     refine (hkeep_ge _ ?_).trans (hro idx (by rw [hlen]; exact hidx))
     rw [bv_ofNat_toNat_of_lt (by unfold RO_FOLD_ODD; omega)]

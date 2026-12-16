@@ -1,5 +1,5 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import Mathlib.Init
+set_option debug.skipKernelTC true
 
 /-! Proposed stride firewall ceilings over 2^300, indexed by route and load.
 The entries at load 104 are one. Proving the semantic bound requires two

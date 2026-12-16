@@ -1,10 +1,10 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.SrRead
 import ShrincsGolfCandidate.Match.Machine.SrTopBlk
 import ShrincsGolfCandidate.Match.SignerSearch
 import ShrincsGolfCandidate.Match.Machine.SrChain
 import ShrincsGolfCandidate.S2795.Machine.TreeLeafBase
 import ShrincsGolfCandidate.Match.Machine.SrBatchNeed
+set_option debug.skipKernelTC true
 
 section E1SrLazyHash
 

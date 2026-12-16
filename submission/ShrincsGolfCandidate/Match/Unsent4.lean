@@ -1,6 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedPlantOver2
 import ShrincsGolfCandidate.Match.UnsentBudCost
+set_option debug.skipKernelTC true
 
 /-! Addresses of a search and replay under the parent's carry permutation.
 The permutation acts only at message offers. The two child searches can

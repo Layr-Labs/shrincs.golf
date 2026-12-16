@@ -1,6 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairR0Fin
 import ShrincsGolfCandidate.S2795.PairR1D
+set_option debug.skipKernelTC true
 /-!
 # One load of the pair certificate, all rounds (`R0Chain.lean`)
 

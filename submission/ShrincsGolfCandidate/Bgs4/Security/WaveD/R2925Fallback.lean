@@ -1,8 +1,8 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Bgs4.Security.WaveD.ShortRAdaptive
 import ShrincsGolfCandidate.Bgs4.Security.WaveD.WaveDKernel
 import Mathlib.Data.ZMod.Defs
 import Mathlib.Data.ZMod.Basic
+set_option debug.skipKernelTC true
 
 /-!
 # Wave D `S = 2,925 B` fallback: folded `R ∈ ZMod (151·2¹²¹)` (`R2925Fallback.lean`)

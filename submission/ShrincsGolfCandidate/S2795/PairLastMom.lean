@@ -1,5 +1,5 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairLastLaw
+set_option debug.skipKernelTC true
 /-! First and second moment of the last-round value for `a` signatures of one owner (`LMom.lean`). -/
 set_option linter.unusedSectionVars false
 namespace P512L

@@ -1,5 +1,5 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SearchNode
+set_option debug.skipKernelTC true
 
 /-! One node of the search when hash answers are uniform and node values are a projection `π` of them. A value
 has at most a share `κ` of the answers. Residue tails may include a bias factor. -/

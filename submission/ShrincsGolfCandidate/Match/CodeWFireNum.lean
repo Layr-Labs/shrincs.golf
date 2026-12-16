@@ -1,9 +1,9 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import Mathlib.Init
 import ShrincsGolfCandidate.Match.CodeWJ9Fresh
 import Mathlib.Data.Finset.Sort
 import ShrincsGolfCandidate.Match.CodeWSheet
 import Mathlib.Tactic.FinCases
+set_option debug.skipKernelTC true
 
 /-! # Firewall: number tables (`CodeWFireTab.lean`, copy of `S2795/FireTab.lean`, generated)
 

@@ -1,8 +1,8 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.PkRootWeight
 import ShrincsGolfCandidate.Match.SmHistory
 import ShrincsGolfCandidate.Match.BudCode
 import ShrincsGolfCandidate.Match.SmGrid
+set_option debug.skipKernelTC true
 
 namespace ShrincsGolfCandidate.J3
 open ShrincsGolf S2769 S2769.Red

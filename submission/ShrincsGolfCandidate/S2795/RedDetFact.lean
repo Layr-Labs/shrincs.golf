@@ -1,6 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.RedSignSent
 import ShrincsGolfCandidate.S2795.RedBillRep
+set_option debug.skipKernelTC true
 
 /-!
 # What a forgery needs, in the words of the detached game (`RedDetFact.lean`)

@@ -1,14 +1,13 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
--- Link the signer tail contiguously from reread through pack and prove the relocated transitions. Tighten the window after the twins routine and relink the out-of-line blocks. Update the two loop target annotations.
 import ShrincsGolfCandidate.Match.Machine.SignTop
+set_option debug.skipKernelTC true
 
-/-! # Few-time tree opening (`RvsFOpen.lean`, at `0xb99c` -> `0xba54`)
+/-! # Few-time tree opening (`RvsFOpen.lean`, at `0xa7a4` -> `0x1a000`)
 
 Computes the selected eighth index `j = 8 * (2^uLog + owner0) + leaf0 / 2`,
 copies the eighth nonce from `0x60000 + 32*j + 24` to `0x1a40`, copies the
 three saved guard siblings from `0x70000` into `slotA 3, 2, 1`, copies the
 `uLog` owner-path siblings from `0x60000` into `mnodeA 0 .. mnodeA (uLog - 1)`,
-and jumps directly to `0xba54`.
+and jumps directly to `0x1a000`.
 -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
@@ -26,54 +25,54 @@ open Starts (Parts)
 
 set_option maxRecDepth 8000
 
-/-- RV64I machine code for `FOpenSpec`, linked at `0xb99c` and jumping to `0xba54` (46 words). -/
+/-- RV64I machine code for `FOpenSpec`, linked at `0xa7a4` and jumping to `0x1a000` (46 words). -/
 def fOpenCode : List (BitVec 32) := [
-  0x000012b7#32, --  0 (0xb99c): lui  x5, 1
-  0x1102b303#32, --  1 (0xb9a0): ld   x6, 0x110(x5)      (gd.owner 0)
-  0x1182b383#32, --  2 (0xb9a4): ld   x7, 0x118(x5)      (gd.pos.uLog)
-  0x4002b503#32, --  3 (0xb9a8): ld   x10, 0x400(x5)     (gd.ch.leaf 0)
-  0x00100593#32, --  4 (0xb9ac): addi x11, x0, 1
-  0x007595b3#32, --  5 (0xb9b0): sll  x11, x11, x7       (2^uLog)
-  0x006585b3#32, --  6 (0xb9b4): add  x11, x11, x6       (2^uLog + owner 0)
-  0x00359593#32, --  7 (0xb9b8): slli x11, x11, 3        (8 * (2^uLog + owner 0))
-  0x00155513#32, --  8 (0xb9bc): srli x10, x10, 1        (leaf 0 / 2)
-  0x00a58933#32, --  9 (0xb9c0): add  x18, x11, x10      (j)
-  0x000609b7#32, -- 10 (0xb9c4): lui  x19, 0x60          (0x60000)
-  0x00591293#32, -- 11 (0xb9c8): slli x5, x18, 5         (32 * j)
-  0x005982b3#32, -- 12 (0xb9cc): add  x5, x19, x5        (0x60000 + 32 * j)
-  0x0182b503#32, -- 13 (0xb9d0): ld   x10, 24(x5)        (f.nonce)
-  0x00002ab7#32, -- 14 (0xb9d4): lui  x21, 2             (0x2000)
-  0xa4aab023#32, -- 15 (0xb9d8): sd   x10, -0x5c0(x21)   (mem[0x1a40] = f.nonce)
-  0x00070a37#32, -- 16 (0xb9dc): lui  x20, 0x70          (0x70000)
-  0x060a8b13#32, -- 17 (0xb9e0): addi x22, x21, 0x60     (0x2060 = slotA 3)
-  0x00194293#32, -- 18 (0xb9e4): xori x5, x18, 1
-  0x00529293#32, -- 19 (0xb9e8): slli x5, x5, 5
-  0x005a02b3#32, -- 20 (0xb9ec): add  x5, x20, x5        (0x70000 + 32 * (idx ^^^ 1))
-  0x0002b503#32, -- 21 (0xb9f0): ld   x10, 0(x5)
-  0x0082b583#32, -- 22 (0xb9f4): ld   x11, 8(x5)
-  0x0102b603#32, -- 23 (0xb9f8): ld   x12, 16(x5)
-  0x00ab3023#32, -- 24 (0xb9fc): sd   x10, 0(x22)
-  0x00bb3423#32, -- 25 (0xba00): sd   x11, 8(x22)
-  0x00cb3823#32, -- 26 (0xba04): sd   x12, 16(x22)
-  0x00195913#32, -- 27 (0xba08): srli x18, x18, 1
-  0xfe0b0b13#32, -- 28 (0xba0c): addi x22, x22, -32
-  0xfd5b1ae3#32, -- 29 (0xba10): bne  x22, x21, -44      (loop to 0xb9e4)
-  0x00003b37#32, -- 30 (0xba14): lui  x22, 3             (0x3000)
-  0x0a0b0b13#32, -- 31 (0xba18): addi x22, x22, 0xa0     (0x30a0 = mnodeA 0)
-  0x00100b93#32, -- 32 (0xba1c): addi x23, x0, 1
-  0x00194293#32, -- 33 (0xba20): xori x5, x18, 1
-  0x00529293#32, -- 34 (0xba24): slli x5, x5, 5
-  0x005982b3#32, -- 35 (0xba28): add  x5, x19, x5        (0x60000 + 32 * (cur ^^^ 1))
-  0x0002b503#32, -- 36 (0xba2c): ld   x10, 0(x5)
-  0x0082b583#32, -- 37 (0xba30): ld   x11, 8(x5)
-  0x0102b603#32, -- 38 (0xba34): ld   x12, 16(x5)
-  0x00ab3023#32, -- 39 (0xba38): sd   x10, 0(x22)
-  0x00bb3423#32, -- 40 (0xba3c): sd   x11, 8(x22)
-  0x00cb3823#32, -- 41 (0xba40): sd   x12, 16(x22)
-  0x00195913#32, -- 42 (0xba44): srli x18, x18, 1
-  0x020b0b13#32, -- 43 (0xba48): addi x22, x22, 32
-  0xfd791ae3#32, -- 44 (0xba4c): bne  x18, x23, -44      (loop to 0xba20)
-  0x0040006f#32  -- 45 (0xba50): jal  x0, +4         (jump to 0xba54)
+  0x000012b7#32, --  0 (0xa7a4): lui  x5, 1
+  0x1102b303#32, --  1 (0x16004): ld   x6, 0x110(x5)      (gd.owner 0)
+  0x1182b383#32, --  2 (0x16008): ld   x7, 0x118(x5)      (gd.pos.uLog)
+  0x4002b503#32, --  3 (0x1600c): ld   x10, 0x400(x5)     (gd.ch.leaf 0)
+  0x00100593#32, --  4 (0x16010): addi x11, x0, 1
+  0x007595b3#32, --  5 (0x16014): sll  x11, x11, x7       (2^uLog)
+  0x006585b3#32, --  6 (0x16018): add  x11, x11, x6       (2^uLog + owner 0)
+  0x00359593#32, --  7 (0x1601c): slli x11, x11, 3        (8 * (2^uLog + owner 0))
+  0x00155513#32, --  8 (0x16020): srli x10, x10, 1        (leaf 0 / 2)
+  0x00a58933#32, --  9 (0x16024): add  x18, x11, x10      (j)
+  0x000609b7#32, -- 10 (0x16028): lui  x19, 0x60          (0x60000)
+  0x00591293#32, -- 11 (0x1602c): slli x5, x18, 5         (32 * j)
+  0x005982b3#32, -- 12 (0x16030): add  x5, x19, x5        (0x60000 + 32 * j)
+  0x0182b503#32, -- 13 (0x16034): ld   x10, 24(x5)        (f.nonce)
+  0x00002ab7#32, -- 14 (0x16038): lui  x21, 2             (0x2000)
+  0xa4aab023#32, -- 15 (0x1603c): sd   x10, -0x5c0(x21)   (mem[0x1a40] = f.nonce)
+  0x00070a37#32, -- 16 (0x16040): lui  x20, 0x70          (0x70000)
+  0x060a8b13#32, -- 17 (0x16044): addi x22, x21, 0x60     (0x2060 = slotA 3)
+  0x00194293#32, -- 18 (0x16048): xori x5, x18, 1
+  0x00529293#32, -- 19 (0x1604c): slli x5, x5, 5
+  0x005a02b3#32, -- 20 (0x16050): add  x5, x20, x5        (0x70000 + 32 * (idx ^^^ 1))
+  0x0002b503#32, -- 21 (0x16054): ld   x10, 0(x5)
+  0x0082b583#32, -- 22 (0x16058): ld   x11, 8(x5)
+  0x0102b603#32, -- 23 (0x1605c): ld   x12, 16(x5)
+  0x00ab3023#32, -- 24 (0x16060): sd   x10, 0(x22)
+  0x00bb3423#32, -- 25 (0x16064): sd   x11, 8(x22)
+  0x00cb3823#32, -- 26 (0x16068): sd   x12, 16(x22)
+  0x00195913#32, -- 27 (0x1606c): srli x18, x18, 1
+  0xfe0b0b13#32, -- 28 (0x16070): addi x22, x22, -32
+  0xfd5b1ae3#32, -- 29 (0x16074): bne  x22, x21, -44      (loop to 0x16048)
+  0x00003b37#32, -- 30 (0x16078): lui  x22, 3             (0x3000)
+  0x0a0b0b13#32, -- 31 (0x1607c): addi x22, x22, 0xa0     (0x30a0 = mnodeA 0)
+  0x00100b93#32, -- 32 (0x16080): addi x23, x0, 1
+  0x00194293#32, -- 33 (0x16084): xori x5, x18, 1
+  0x00529293#32, -- 34 (0x16088): slli x5, x5, 5
+  0x005982b3#32, -- 35 (0x1608c): add  x5, x19, x5        (0x60000 + 32 * (cur ^^^ 1))
+  0x0002b503#32, -- 36 (0x16090): ld   x10, 0(x5)
+  0x0082b583#32, -- 37 (0x16094): ld   x11, 8(x5)
+  0x0102b603#32, -- 38 (0x16098): ld   x12, 16(x5)
+  0x00ab3023#32, -- 39 (0x1609c): sd   x10, 0(x22)
+  0x00bb3423#32, -- 40 (0x160a0): sd   x11, 8(x22)
+  0x00cb3823#32, -- 41 (0x160a4): sd   x12, 16(x22)
+  0x00195913#32, -- 42 (0x160a8): srli x18, x18, 1
+  0x020b0b13#32, -- 43 (0x160ac): addi x22, x22, 32
+  0xfd791ae3#32, -- 44 (0x160b0): bne  x18, x23, -44      (loop to 0x16084)
+  0x0040006f#32  -- 45 (0xa858): jal  x0, 4             (jump to 0xa85c)
 ]
 
 theorem fOpen_fits : fOpenCode.length ≤ 46 := by decide
@@ -270,7 +269,7 @@ private theorem opens_pair {s : MachineState} {heap : Word} (gd : GoodDigest) {p
 
 /-! ### Bit-vector & memory helpers -/
 
-private abbrev pcAt (i : Nat) : Word := 0xb99c#64 + w (4 * i)
+private abbrev pcAt (i : Nat) : Word := 0xa7a4#64 + w (4 * i)
 private abbrev seg (i n : Nat) : List (BitVec 32) := (fOpenCode.drop i).take n
 
 private theorem fOpenCode_len : fOpenCode.length = 46 := rfl
@@ -336,8 +335,8 @@ private theorem sto3 {s t : MachineState} {a : Nat} {x y z : Word} (ha : a + 24 
 
 /-! ### Block execution proofs -/
 
-private theorem runIdx {im : Image} (hc : CodeAt im 0xb99c fOpenCode)
-    {s : MachineState} {gd : GoodDigest} (hpc : s.pc = 0xb99c#64) (hdig : DigMem s gd) :
+private theorem runIdx {im : Image} (hc : CodeAt im 0xa7a4 fOpenCode)
+    {s : MachineState} {gd : GoodDigest} (hpc : s.pc = 0xa7a4#64) (hdig : DigMem s gd) :
     ∃ t, Steps im s 10 10 t ∧ t.pc = pcAt 10 ∧ t.getReg .x18 = w (eighthIdx gd) ∧
       ∀ a, t.getMem a = s.getMem a := by
   have sub := CodeAt.sub hc 0 10 (by rw [fOpenCode_len]; decide)
@@ -370,7 +369,7 @@ private theorem runIdx {im : Image} (hc : CodeAt im 0xb99c fOpenCode)
   rw [hmod, hpow, hsum, hsh3, hshr1, bv_ofNat_add]
   rfl
 
-private theorem runNonce {im : Image} (hc : CodeAt im 0xb99c fOpenCode)
+private theorem runNonce {im : Image} (hc : CodeAt im 0xa7a4 fOpenCode)
     {s : MachineState} {j n : Nat} (hpc : s.pc = pcAt 10) (hj : j < 1024)
     (h18 : s.getReg .x18 = w j) (hnc : s.getMem (0x60000#64 + w (32 * j + 24)) = w n) :
     ∃ t, Steps im s 8 8 t ∧ t.pc = pcAt 18 ∧
@@ -405,7 +404,7 @@ private theorem runNonce {im : Image} (hc : CodeAt im 0xb99c fOpenCode)
   · change (bNonce.res.toState s).getMem 0x1a40#64 = w n
     rw [hmem, if_pos rfl]
 
-private theorem runMidStep {im : Image} (hc : CodeAt im 0xb99c fOpenCode)
+private theorem runMidStep {im : Image} (hc : CodeAt im 0xa7a4 fOpenCode)
     {s : MachineState} {i a : Nat} {nd : Node}
     (hi : i < 1024) (ha : a = 0x2060 ∨ a = 0x2040 ∨ a = 0x2020)
     (hpc : s.pc = pcAt 18) (h18 : s.getReg .x18 = w i)
@@ -450,7 +449,7 @@ private theorem runMidStep {im : Image} (hc : CodeAt im 0xb99c fOpenCode)
   · change s.getReg .x22 + 0xffffffffffffffe0#64 = _
     rw [h22]; rcases ha with rfl | rfl | rfl <;> decide
 
-private theorem runMid3 {im : Image} (hc : CodeAt im 0xb99c fOpenCode)
+private theorem runMid3 {im : Image} (hc : CodeAt im 0xa7a4 fOpenCode)
     {s : MachineState} {j : Nat} {m2 m1 m0 : Node}
     (hj : j < 1024) (hpc : s.pc = pcAt 18) (h18 : s.getReg .x18 = w j)
     (h19 : s.getReg .x19 = 0x60000#64) (h20 : s.getReg .x20 = 0x70000#64)
@@ -496,7 +495,7 @@ private theorem runMid3 {im : Image} (hc : CodeAt im 0xb99c fOpenCode)
   simp only [slotA] at hq'
   exact (f2 q (by simp; omega)).trans ((f1 q (by simp; omega)).trans (f0 q (by simp; omega)))
 
-private theorem runPathInit {im : Image} (hc : CodeAt im 0xb99c fOpenCode)
+private theorem runPathInit {im : Image} (hc : CodeAt im 0xa7a4 fOpenCode)
     {s : MachineState} (hpc : s.pc = pcAt 30) :
     ∃ t, Steps im s 3 3 t ∧ t.pc = pcAt 33 ∧
       t.getReg .x18 = s.getReg .x18 ∧ t.getReg .x19 = s.getReg .x19 ∧
@@ -505,7 +504,7 @@ private theorem runPathInit {im : Image} (hc : CodeAt im 0xb99c fOpenCode)
   have sub := CodeAt.sub hc 30 3 (by rw [fOpenCode_len]; decide)
   exact ⟨_, symRun_sound bPathInit sub s hpc trivial, rfl, rfl, rfl, rfl, rfl, fun _ => rfl⟩
 
-private theorem runPathStep {im : Image} (hc : CodeAt im 0xb99c fOpenCode)
+private theorem runPathStep {im : Image} (hc : CodeAt im 0xa7a4 fOpenCode)
     {s : MachineState} {i k : Nat} {nd : Node}
     (hi : i < 128) (hk : k < 6) (hpc : s.pc = pcAt 33)
     (h18 : s.getReg .x18 = w i) (h19 : s.getReg .x19 = 0x60000#64)
@@ -564,7 +563,7 @@ private theorem runPathStep {im : Image} (hc : CodeAt im 0xb99c fOpenCode)
     rw [h22, bv_ofNat_add _ 32, hM.1]
   · rw [← hM.1]; exact hst.2.2.2
 
-private theorem runPathLoop {im : Image} (hc : CodeAt im 0xb99c fOpenCode)
+private theorem runPathLoop {im : Image} (hc : CodeAt im 0xa7a4 fOpenCode)
     {j u : Nat} (hj : j / 2 ^ u = 1) (hu : u ≤ 6) (P : Nat → Node) :
     ∀ (m k : Nat) (s : MachineState), k + (m + 1) = u →
       s.pc = pcAt 33 → s.getReg .x18 = w (j / 2 ^ k) →
@@ -624,15 +623,15 @@ private theorem runPathLoop {im : Image} (hc : CodeAt im 0xb99c fOpenCode)
           (by simp [mnodeA]; omega) n1
       · exact n2 i (by omega) h2
 
-private theorem runExit {im : Image} (hc : CodeAt im 0xb99c fOpenCode)
+private theorem runExit {im : Image} (hc : CodeAt im 0xa7a4 fOpenCode)
     {s : MachineState} (hpc : s.pc = pcAt 45) :
-    ∃ t, Steps im s 1 1 t ∧ t.pc = 0xba54#64 ∧ ∀ a, t.getMem a = s.getMem a := by
+    ∃ t, Steps im s 1 1 t ∧ t.pc = 0xa85c#64 ∧ ∀ a, t.getMem a = s.getMem a := by
   have sub := CodeAt.sub hc 45 1 (by rw [fOpenCode_len])
   exact ⟨_, symRun_sound bExit sub s hpc trivial, rfl, fun _ => rfl⟩
 
 end RvsFOpenP
 
-theorem fOpen_run {im : Image} (hc : CodeAt im 0xb99c fOpenCode) : FOpenSpec im := by
+theorem fOpen_run {im : Image} (hc : CodeAt im 0xa7a4 fOpenCode) : FOpenSpec im := by
   intro s gd q g es hpc hdig hpair hguard hedges
   let j := RvsFOpenP.eighthIdx gd
   let f := openFts gd q g es

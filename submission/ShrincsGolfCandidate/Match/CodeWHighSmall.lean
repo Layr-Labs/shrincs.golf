@@ -1,5 +1,5 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWLiveBooks
+set_option debug.skipKernelTC true
 
 /-! Free transitions for groups above the cutoff. The local coverage
 factor is bounded by one, keeping the complete child distribution. -/

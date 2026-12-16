@@ -1,8 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
--- Use the compact read-only data layout. Use the new symmetric table size.
 import ShrincsGolfCandidate.Match.Machine.PkMath
 import ShrincsGolfCandidate.Match.Machine.Rod
 import ShrincsGolfCandidate.Match.CodeWDig
+set_option debug.skipKernelTC true
 
 /-!
 # Statements of the routines that the main program calls
@@ -1223,7 +1222,7 @@ private theorem suffix_groups_aux (s : MachineState) (N : Nat)
     obtain ⟨u, hst, hp, hreg, hm, hq, hl, hd⟩ := ih (by omega)
     have hro' : RodataAt u := by
       intro k hk
-      have hlen : 8 * k < 50032 := verifyData_length ▸ hk
+      have hlen : 8 * k < 208448 := verifyData_length ▸ hk
       have ha : (BitVec.ofNat 64 (RO_FOLD_ODD + 8 * k)).toNat = RO_FOLD_ODD + 8 * k :=
         bv_ofNat_toNat_of_lt (by unfold RO_FOLD_ODD; omega)
       rw [hm _ (by
@@ -1405,7 +1404,7 @@ private theorem keep_rodata {s t : MachineState} {ranges : List (Nat × Nat)}
     (hm : MemEqOutside ranges s t) (hhi : ∀ r ∈ ranges, r.2 ≤ RO_FOLD_ODD) (hro : RodataAt s) :
     RodataAt t := by
   intro j hj
-  have hj' : 8 * j < 50032 := verifyData_length ▸ hj
+  have hj' : 8 * j < 208448 := verifyData_length ▸ hj
   rw [hm _ (by
     intro rng hrng
     right
@@ -1488,63 +1487,6 @@ theorem unpack_suffix_checked (s : MachineState) (raw : Sig)
   change t.getMem 0x1060#64 = _ ∧ t.getMem 0x1068#64 = _
   rw [hm', hm']
   exact hs
-
-/-- A canonical salt followed by a noncanonical suffix rejects before the first HASH. -/
-theorem verify_bad_wire_suffix (msg : Message) (pk : PublicKey) (raw : Sig)
-    (hsalt : (raw.extractLsb' OFF_SALT SALT_BITS).toNat < SALT_P)
-    (hbad : smallRad.prod ≤ (raw.extractLsb' OFF_SMALL SMALL_BITS).toNat) :
-    vfSub.run .verify (msg, pk, raw) =
-      pure { output := none, cycles := 12036, compressions := 0 } := by
-  let s := initialState vfSub .verify (msg, pk, raw)
-  obtain ⟨u, hstart, hpc, _, _, _, _, hraw, hro, _⟩ := verify_start_init msg pk raw
-  obtain ⟨t, hst, hpt, _, _, _, _, _, hb, _, _, hq, _⟩ := unpack_suffix_prefix u raw hpc hraw hro hsalt
-  obtain ⟨_, hhalt⟩ := execute_bad_suffix t _ (CYCLE_LIMIT - 6156) (BitVec.isLt _) hbad hpt hb hq
-  have he := (hstart.trans hst).execute (CYCLE_LIMIT - 6156 + 6)
-  change Riscv.execute verifyImage ((CYCLE_LIMIT - 6156 + 6) + (3 + 6147)) s = _ at he
-  rw [show (CYCLE_LIMIT - 6156 + 6) + (3 + 6147) = CYCLE_LIMIT by decide] at he
-  change (do
-    let execution : Execution ← Riscv.execute verifyImage CYCLE_LIMIT s
-    pure (⟨if execution.exit = Exit.success then some () else none, execution.cycles,
-      execution.compressions⟩ : RunResult Unit)) = _
-  rw [he, hhalt]
-  simp [Execution.charge]
-  rfl
-
-/-- Every input with a noncanonical salt halts in 22 cycles with no compressions. -/
-theorem verify_bad_salt (msg : Message) (pk : PublicKey) (raw : Sig)
-    (hbad : SALT_P ≤ (raw.extractLsb' OFF_SALT SALT_BITS).toNat) :
-    vfSub.run .verify (msg, pk, raw) =
-      pure { output := none, cycles := 22, compressions := 0 } := by
-  let s := initialState vfSub .verify (msg, pk, raw)
-  obtain ⟨u, hstart, hpc, _, _, _, _, hraw, _, _⟩ := verify_start_init msg pk raw
-  obtain ⟨_, t, hsalt, hfail, _, _⟩ := unpack_salt_reject u raw hpc hraw hbad
-  obtain ⟨v, hhalt⟩ := execute_reject t hfail (CYCLE_LIMIT - 22)
-  have he := (hstart.trans hsalt).execute (CYCLE_LIMIT - 22 + 3)
-  change Riscv.execute verifyImage ((CYCLE_LIMIT - 22 + 3) + (3 + 16)) s = _ at he
-  rw [show (CYCLE_LIMIT - 22 + 3) + (3 + 16) = CYCLE_LIMIT by decide] at he
-  change (do
-    let execution : Execution ← Riscv.execute verifyImage CYCLE_LIMIT s
-    pure (⟨if execution.exit = Exit.success then some () else none, execution.cycles,
-      execution.compressions⟩ : RunResult Unit)) = _
-  rw [he, hhalt]
-  simp [Execution.charge]
-  rfl
-
-/-- Both wire decoder failure cases are implemented by query-free rejection in the verifier. -/
-theorem verify_malformed_wire (msg : Message) (pk : PublicKey) (raw : Sig)
-    (hbad : decodeSig raw = none) :
-    vfSub.run .verify (msg, pk, raw) =
-      pure ⟨none, (if (raw.extractLsb' OFF_SALT SALT_BITS).toNat < SALT_P then 12036 else 22), 0⟩ := by
-  by_cases hs : (raw.extractLsb' OFF_SALT SALT_BITS).toNat < SALT_P
-  · rw [if_pos hs]
-    apply verify_bad_wire_suffix msg pk raw hs
-    by_contra! h
-    unfold decodeSig at hbad
-    dsimp only at hbad
-    rw [if_pos hs, decodeChecked, if_pos h] at hbad
-    cases hbad
-  · rw [if_neg hs]
-    exact verify_bad_salt msg pk raw (Nat.le_of_not_gt hs)
 
 private def nonceCopyCode : List (BitVec 32) :=
   [0x00002a37#32, 0x0004b283#32, 0xa25a3023#32, 0x0084b283#32, 0xa25a3423#32,

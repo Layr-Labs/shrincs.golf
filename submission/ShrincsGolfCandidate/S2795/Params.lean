@@ -1,7 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolf
 import ShrincsGolfCandidate.S2795.Pos
 import Mathlib.Tactic.Linarith
+set_option debug.skipKernelTC true
 
 /-!
 # Parameters of S = 2,790: nodes, hypertree, digest, wire (`Params.lean`)

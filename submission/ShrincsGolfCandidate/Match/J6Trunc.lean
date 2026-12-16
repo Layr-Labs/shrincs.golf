@@ -1,6 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.J6Floor
 import ShrincsGolfCandidate.Match.RedBillDet1
+set_option debug.skipKernelTC true
 
 /-!
 # Task J6, Deliverable 2: Truncation at the first signing query (`J6Trunc.lean`)

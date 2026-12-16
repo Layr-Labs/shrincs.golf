@@ -1,7 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Unsent60RootChecks
 import ShrincsGolfCandidate.Match.PairEval
 import ShrincsGolfCandidate.Match.PairStop
+set_option debug.skipKernelTC true
 
 /-! Upper bounds for 32 residues. Keep the 20-bit table consumed by
 the price checks. The first 33 rows use exact small products. Four

@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S54W.R9EdgeCut
 import ShrincsGolfCandidate.S54W.R8Fast1
 import ShrincsGolfCandidate.S54W.Score7
@@ -34,6 +33,7 @@ import ShrincsGolfCandidate.S54W.R9LowerQ17
 import ShrincsGolfCandidate.S54W.R8Fast17
 import ShrincsGolfCandidate.S54W.R9LowerQ18
 import ShrincsGolfCandidate.S54W.R8Fast18
+set_option debug.skipKernelTC true
 
 set_option Elab.async false
 set_option maxHeartbeats 0

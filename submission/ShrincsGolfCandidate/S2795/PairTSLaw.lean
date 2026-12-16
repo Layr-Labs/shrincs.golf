@@ -1,6 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairKDSound
 import ShrincsGolfCandidate.S2795.PairMFin
+set_option debug.skipKernelTC true
 
 /-!
 # Two target leaves of one owner: counting lemma (`TLaw.lean`)

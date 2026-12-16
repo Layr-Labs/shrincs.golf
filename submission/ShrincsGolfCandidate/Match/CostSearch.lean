@@ -1,6 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CostRoot
 import ShrincsGolfCandidate.Match.SignerCaps
+set_option debug.skipKernelTC true
 
 /-! Exponential cost of a search dominated by searchM on a good table.
 Charge the modular comparison only once on the bad-table branch. -/

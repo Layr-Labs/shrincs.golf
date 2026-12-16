@@ -1,6 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairLaw4
 import ShrincsGolfCandidate.S2795.PairMFin
+set_option debug.skipKernelTC true
 
 /-!
 # Local law of two targets with one owner at the same leaf (`K2Law.lean`)

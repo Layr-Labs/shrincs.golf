@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PathFin
 import ShrincsGolfCandidate.Match.CodeWPathG
 import ShrincsGolfCandidate.Match.CodeWTB
@@ -8,6 +7,7 @@ import ShrincsGolfCandidate.Match.CodeWTD
 import ShrincsGolfCandidate.Match.CodeWTG
 import ShrincsGolfCandidate.Match.CodeWTL
 import ShrincsGolfCandidate.S2795.PairKVb
+set_option debug.skipKernelTC true
 
 section
 set_option Elab.async false

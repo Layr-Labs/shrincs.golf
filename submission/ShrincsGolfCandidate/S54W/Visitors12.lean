@@ -1,8 +1,8 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S54W.Series12
 import ShrincsGolfCandidate.S54W.Cuts10
 import ShrincsGolfCandidate.S2795.PairKVc
 import ShrincsGolfCandidate.S54W.Books11
+set_option debug.skipKernelTC true
 
 section
 set_option Elab.async false

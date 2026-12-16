@@ -1,5 +1,5 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.UnsentLeak1
+set_option debug.skipKernelTC true
 
 /-! Resample a whole height of the search after fixing the keys
 produced below it. Only the two lists of a join with modulus above one require

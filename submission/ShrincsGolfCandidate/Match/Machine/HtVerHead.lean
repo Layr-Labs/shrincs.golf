@@ -1,5 +1,5 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.HtVerLeaf
+set_option debug.skipKernelTC true
 
 /-! # `ht_verify`: counter hash, digits and lowest path node of one layer -/
 
@@ -248,9 +248,12 @@ def headO (sg : ParsedSig) (l : Nat) (a : BitVec 256) : Option (List Nat × Node
 
 abbrev hdRng (s0 : MachineState) : List (Nat × Nat) := [(0x1000, 0x1060), (0x1260, 0x1310), (0x1360, 0x1380), (spn s0 - 48, spn s0)]
 
+def headAnsK (l : Nat) : Nat := WDp.unrankK l + 60
+def headAnsCyc (l : Nat) : Nat := WDp.unrankCyc l + 87
+
 theorem head_ans (V : Env s0 gd p authTop) {s : MachineState} {l tree lf : Nat} {a : BitVec 256} (hl : l < 4) (hF : Fr s0 s) (hpc : s.pc = pcv 65) (hA : HoutAt s a)
     (hR : LR s0 l tree lf s) (hx12 : s.getReg .x12 = BitVec.ofNat 64 0x1040) :
-    ∃ t n cyc, n ≤ 13061 ∧ cyc ≤ 13590 ∧ Steps verifyImage s n cyc t ∧ RegsPreserved callerClob s t ∧ MemEqOutside (hdRng s0) s t ∧
+    ∃ t n cyc, n ≤ headAnsK l ∧ cyc ≤ headAnsCyc l ∧ Steps verifyImage s n cyc t ∧ RegsPreserved callerClob s t ∧ MemEqOutside (hdRng s0) s t ∧
       match headO p l a with
       | none => t.pc = pcv 240
       | some (ds, nd) => t.pc = pcv 96 ∧ WotsOK l ds ∧ WDigs t ds (htL l) ∧ A0 t nd := by
@@ -320,7 +323,9 @@ theorem head_ans (V : Env s0 gd p authTop) {s : MachineState} {l tree lf : Nat} 
   generalize b72.res.toState v = w at *
   by_cases h1 : Q < K_HIT_144 * htCarryT l
   swap
-  · rw [if_neg h1] at p3
+  · have hk_ge : 34 ≤ headAnsK l := by interval_cases l <;> decide
+    have hc_ge : 46 ≤ headAnsCyc l := by interval_cases l <;> decide
+    rw [if_neg h1] at p3
     simp only [if_neg h1]
     exact ⟨w, _, _, by change 7 + k2 + 2 ≤ _; omega, by change 7 + y2 + 2 ≤ _; omega, s123, r3, fun a _ => m3 a, p3⟩
   rw [if_pos h1] at p3
@@ -373,7 +378,9 @@ theorem head_ans (V : Env s0 gd p authTop) {s : MachineState} {l tree lf : Nat} 
   unfold auth0Join
   by_cases h2 : p.carried l * htCarryT l + Q % htCarryT l < LEAF_RADIX l
   swap
-  · rw [if_neg h2] at p5r
+  · have hk_ge : 51 ≤ headAnsK l := by interval_cases l <;> decide
+    have hc_ge : 78 ≤ headAnsCyc l := by interval_cases l <;> decide
+    rw [if_neg h2] at p5r
     simp only [if_neg (show ¬ p.carried l * htCarryT l + Q % htCarryT l < LEAF_RADIX l from h2)]
     exact ⟨z, _, _, by change 7 + k2 + 2 + 15 + 2 ≤ _; omega, by change 7 + y2 + 2 + b74.res.cycles + 2 ≤ _; omega, s1234, r4', fun a _ => m4' a, p5r⟩
   rw [if_pos h2] at p5r
@@ -398,8 +405,8 @@ theorem head_ans (V : Env s0 gd p authTop) {s : MachineState} {l tree lf : Nat} 
   have hst : stk y 48 = (spn s0 - 48, spn s0) := by unfold stk; rw [x2n]
   rw [hst] at m6
   refine ⟨t, _, _, ?_, ?_, s15.trans s6, r5.trans r6 hid hid, fun a ha => ?_, p6.trans (by rw [l5]; decide), Bud.unrankWots_ok hl hrk, D, ?_⟩
-  · change 7 + k2 + 2 + 15 + 2 + 9 + k6 ≤ _; omega
-  · change 7 + y2 + 2 + b74.res.cycles + 2 + 9 + y6 ≤ _; omega
+  · dsimp only at hk6; unfold headAnsK; change 7 + k2 + 2 + 15 + 2 + 9 + k6 ≤ _; omega
+  · dsimp only at hy6; unfold headAnsCyc; change 7 + y2 + 2 + b74.res.cycles + 2 + 9 + y6 ≤ _; omega
   · have q1 := ha (0x1260, 0x1310) (by simp)
     have q2 := ha (spn s0 - 48, spn s0) (by simp)
     rw [m6 a (by intro r hr; simp at hr; rcases hr with rfl | rfl

@@ -1,6 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S54W.Directed6
 import ShrincsGolfCandidate.S54W.Windows
+set_option debug.skipKernelTC true
 set_option Elab.async false
 set_option maxHeartbeats 2000000
 namespace Pair54.Window

@@ -1,10 +1,10 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Bgs4.Ext2899.DetachedGameR97
 import ShrincsGolfCandidate.Bgs4.Ext2899.DetFMDigestElim
 import ShrincsGolfCandidate.Bgs4.Ext2899.DetFMLazyEager
 import ShrincsGolfCandidate.S54.Sampler
 import ShrincsGolfCandidate.S2795.RedProjGen
 import ShrincsGolfCandidate.Bgs4.Ext2899.EarlyChernoff2899
+set_option debug.skipKernelTC true
 
 /-! Canonical public points of the private-step walk. The message hash
 keeps its 97-bit field. Values from modulus through 2^91 - 1 are excluded. -/

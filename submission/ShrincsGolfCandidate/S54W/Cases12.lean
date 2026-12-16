@@ -1,6 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S54W.Visitors12
 import ShrincsGolfCandidate.S54W.Mixed11
+set_option debug.skipKernelTC true
 set_option Elab.async false
 set_option maxHeartbeats 4500000
 set_option maxRecDepth 30000

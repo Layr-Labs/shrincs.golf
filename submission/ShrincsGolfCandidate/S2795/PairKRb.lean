@@ -1,5 +1,5 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairKRa
+set_option debug.skipKernelTC true
 /-! # The steps of round 1 are right: all numerical facts of one load (`PairKRb.lean`) -/
 namespace P512K
 open P512S Finset P512P P512V

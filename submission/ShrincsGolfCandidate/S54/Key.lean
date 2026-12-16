@@ -1,7 +1,7 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S54.Walk
 import ShrincsGolfCandidate.Match.J7Early
 import ShrincsGolfCandidate.Match.CodeWCovGame
-set_option debug.skipKernelTC true
 
 /-! The reference key governs the digest tape only. The stride game still
 uses its own line and seed distribution for the first-success estimate. -/

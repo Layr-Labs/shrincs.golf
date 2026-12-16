@@ -1,7 +1,7 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S54.Projection
 import ShrincsGolfCandidate.Match.RedPkFReset
 import ShrincsGolfCandidate.Match.CodeWCovTail
-set_option debug.skipKernelTC true
 
 /-! Bound the seed tail of the stride experiment by the rejection law and the signed digest tape. -/
 namespace ShrincsGolfCandidate.S54

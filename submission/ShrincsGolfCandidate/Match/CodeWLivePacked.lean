@@ -1,6 +1,6 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWLivePrefix
 import ShrincsGolfCandidate.Match.CodeWLiveBooks
-set_option debug.skipKernelTC true
 
 /-! Transport the two fork histograms through eleven middle rounds
 and two different head laws. Charge the floors at the actual points

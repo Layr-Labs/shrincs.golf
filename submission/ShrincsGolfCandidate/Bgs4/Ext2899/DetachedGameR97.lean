@@ -1,5 +1,5 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Bgs4.Ext2899.R97ProbBase
-set_option debug.skipKernelTC true
 
 /-!
 # EXT-3 · The per-point 97-bit-`R` `H_msg` game (`DetachedGameR97.lean`)

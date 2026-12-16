@@ -1,7 +1,7 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.WotsProof
 import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Data.Finset.Prod
-set_option debug.skipKernelTC true
 
 /-! # How many counter answers the signer takes or skips (`BudVSkip.lean`) -/
 

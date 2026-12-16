@@ -1,6 +1,6 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.J3Bill
 import ShrincsGolfCandidate.Match.J8GuessR1
-set_option debug.skipKernelTC true
 
 /-! A fixed execution records at most one check per call and retains
 the disclosed digests. Both surcharges grow with that history. -/

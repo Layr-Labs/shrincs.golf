@@ -1,13 +1,17 @@
+-- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
+-- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
+-- Modified 2026-12-16 by PiHiker. Pack signer rounds contiguously and relink their callers.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Link the signer tail contiguously from reread through pack and prove the relocated transitions. Tighten the window after the twins routine and relink the out-of-line blocks.
 import ShrincsGolfCandidate.Match.Machine.SignTop
-set_option debug.skipKernelTC true
 
-/-! # `chainsCode` at `0x2a000`: copy active chains (layers 0..2) and reconstruct T3 points
+/-! # `chainsCode` at `0x6d2c`: copy active chains (layers 0..2) and reconstruct T3 points
 
 Copies the selected chain points for layers 0..2 from the active slabs (`SFit.activeBase l`,
 24-byte wide entries) and reconstructs layer 3 points from the T3 compact cache
 (`0x100000` low 128 bits + `0x6f2780` 1-bit high bitmap) into `slotA 47 .. slotA 132`.
 Uses branchless saturating subtraction so even a cached maximal digit on a shortened chain
-produces index `0`. Exits via an absolute jump (`lui` + `jalr`) to `0x3a000`. -/
+produces index `0`. Exits via an absolute jump (`lui` + `jalr`) to `0x6e9c`. -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
@@ -24,104 +28,104 @@ set_option maxRecDepth 8000
 
 def chainsCode : List (BitVec 32) := [
   -- Layer 0 setup & call copyActive (0..9)
-  0x00002537#32, --  0 (0x2a000): lui a0, 0x2
-  0x5e050513#32, --  1 (0x2a004): addi a0, a0, 0x5e0       (slotA 47 = 0x25e0)
-  0x000285b7#32, --  2 (0x2a008): lui a1, 0x28             (activeBase 0 = 0x28000)
-  0x00001637#32, --  3 (0x2a00c): lui a2, 0x1
-  0x26060613#32, --  4 (0x2a010): addi a2, a2, 0x260       (ADDR_WOTS_DIGS = 0x1260)
-  0x00000693#32, --  5 (0x2a014): addi a3, x0, 0           (c = 0)
-  0x01500713#32, --  6 (0x2a018): addi a4, x0, 21          (htL 0)
-  0x03600793#32, --  7 (0x2a01c): addi a5, x0, 54          (htW 0)
-  0x00100813#32, --  8 (0x2a020): addi a6, x0, 1           (htCut 0)
-  0x0e0000ef#32, --  9 (0x2a024): jal x1, +224 (idx 65)
+  0x00002537#32, --  0 (0x6d2c): lui a0, 0x2
+  0x5e050513#32, --  1 (0x6d30): addi a0, a0, 0x5e0       (slotA 47 = 0x25e0)
+  0x000285b7#32, --  2 (0x6d34): lui a1, 0x28             (activeBase 0 = 0x28000)
+  0x00001637#32, --  3 (0x6d38): lui a2, 0x1
+  0x26060613#32, --  4 (0x6d3c): addi a2, a2, 0x260       (ADDR_WOTS_DIGS = 0x1260)
+  0x00000693#32, --  5 (0x6d40): addi a3, x0, 0           (c = 0)
+  0x01500713#32, --  6 (0x6d44): addi a4, x0, 21          (htL 0)
+  0x03600793#32, --  7 (0x6d48): addi a5, x0, 54          (htW 0)
+  0x00100813#32, --  8 (0x6d4c): addi a6, x0, 1           (htCut 0)
+  0x0e0000ef#32, --  9 (0x6d50): jal x1, +224 (idx 65)
   -- Layer 1 setup & call copyActive (10..17)
-  0x0001a2b7#32, -- 10 (0x2a028): lui t0, 0x1a
-  0x0482b603#32, -- 11 (0x2a02c): ld a2, 0x48(t0)          (Carry.slot 0 = 0x1a048)
-  0x00860613#32, -- 12 (0x2a030): addi a2, a2, 8
-  0x00000693#32, -- 13 (0x2a034): addi a3, x0, 0
-  0x01600713#32, -- 14 (0x2a038): addi a4, x0, 22          (htL 1)
-  0x02b00793#32, -- 15 (0x2a03c): addi a5, x0, 43          (htW 1)
-  0x00200813#32, -- 16 (0x2a040): addi a6, x0, 2           (htCut 1)
-  0x0c0000ef#32, -- 17 (0x2a044): jal x1, +192 (idx 65)
+  0x0001a2b7#32, -- 10 (0x6d54): lui t0, 0x1a
+  0x0482b603#32, -- 11 (0x6d58): ld a2, 0x48(t0)          (Carry.slot 0 = 0x1a048)
+  0x00860613#32, -- 12 (0x6d5c): addi a2, a2, 8
+  0x00000693#32, -- 13 (0x6d60): addi a3, x0, 0
+  0x01600713#32, -- 14 (0x6d64): addi a4, x0, 22          (htL 1)
+  0x02b00793#32, -- 15 (0x6d68): addi a5, x0, 43          (htW 1)
+  0x00200813#32, -- 16 (0x6d6c): addi a6, x0, 2           (htCut 1)
+  0x0c0000ef#32, -- 17 (0x6d70): jal x1, +192 (idx 65)
   -- Layer 2 setup & call copyActive (18..25)
-  0x0001a2b7#32, -- 18 (0x2a048): lui t0, 0x1a
-  0x0502b603#32, -- 19 (0x2a04c): ld a2, 0x50(t0)          (Carry.slot 1 = 0x1a050)
-  0x00860613#32, -- 20 (0x2a050): addi a2, a2, 8
-  0x00000693#32, -- 21 (0x2a054): addi a3, x0, 0
-  0x01500713#32, -- 22 (0x2a058): addi a4, x0, 21          (htL 2)
-  0x03600793#32, -- 23 (0x2a05c): addi a5, x0, 54          (htW 2)
-  0x00100813#32, -- 24 (0x2a060): addi a6, x0, 1           (htCut 2)
-  0x0a0000ef#32, -- 25 (0x2a064): jal x1, +160 (idx 65)
+  0x0001a2b7#32, -- 18 (0x6d74): lui t0, 0x1a
+  0x0502b603#32, -- 19 (0x6d78): ld a2, 0x50(t0)          (Carry.slot 1 = 0x1a050)
+  0x00860613#32, -- 20 (0x6d7c): addi a2, a2, 8
+  0x00000693#32, -- 21 (0x6d80): addi a3, x0, 0
+  0x01500713#32, -- 22 (0x6d84): addi a4, x0, 21          (htL 2)
+  0x03600793#32, -- 23 (0x6d88): addi a5, x0, 54          (htW 2)
+  0x00100813#32, -- 24 (0x6d8c): addi a6, x0, 1           (htCut 2)
+  0x0a0000ef#32, -- 25 (0x6d90): jal x1, +160 (idx 65)
   -- Layer 3 (T3) setup (26..37)
-  0x000012b7#32, -- 26 (0x2a068): lui t0, 0x1
-  0x1002b583#32, -- 27 (0x2a06c): ld a1, 0x100(t0)         (gd.pos.leafAt 3 at 0x1100)
-  0x3b200293#32, -- 28 (0x2a070): addi t0, x0, 946         (22 * 43)
-  0x025585b3#32, -- 29 (0x2a074): mul a1, a1, t0           (lf3 * 946)
-  0x0001a2b7#32, -- 30 (0x2a078): lui t0, 0x1a
-  0x0582b603#32, -- 31 (0x2a07c): ld a2, 0x58(t0)          (Carry.slot 2 = 0x1a058)
-  0x00860613#32, -- 32 (0x2a080): addi a2, a2, 8
-  0x00000693#32, -- 33 (0x2a084): addi a3, x0, 0
-  0x01600713#32, -- 34 (0x2a088): addi a4, x0, 22          (htL 3)
-  0x001007b7#32, -- 35 (0x2a08c): lui a5, 0x100            (0x100000)
-  0x006f2837#32, -- 36 (0x2a090): lui a6, 0x6f2
-  0x78080813#32, -- 37 (0x2a094): addi a6, a6, 0x780       (SFit.bitmap = 0x6f2780)
+  0x000012b7#32, -- 26 (0x6d94): lui t0, 0x1
+  0x1002b583#32, -- 27 (0x6d98): ld a1, 0x100(t0)         (gd.pos.leafAt 3 at 0x1100)
+  0x3b200293#32, -- 28 (0x6d9c): addi t0, x0, 946         (22 * 43)
+  0x025585b3#32, -- 29 (0x6da0): mul a1, a1, t0           (lf3 * 946)
+  0x0001a2b7#32, -- 30 (0x6da4): lui t0, 0x1a
+  0x0582b603#32, -- 31 (0x6da8): ld a2, 0x58(t0)          (Carry.slot 2 = 0x1a058)
+  0x00860613#32, -- 32 (0x6dac): addi a2, a2, 8
+  0x00000693#32, -- 33 (0x6db0): addi a3, x0, 0
+  0x01600713#32, -- 34 (0x6db4): addi a4, x0, 22          (htL 3)
+  0x001007b7#32, -- 35 (0x6db8): lui a5, 0x100            (0x100000)
+  0x006f2837#32, -- 36 (0x6dbc): lui a6, 0x6f2
+  0x78080813#32, -- 37 (0x6dc0): addi a6, a6, 0x780       (SFit.bitmap = 0x6f2780)
   -- T3 loop (38..62)
-  0x00063283#32, -- 38 (0x2a098): ld t0, 0(a2)             (d)
-  0x02a00313#32, -- 39 (0x2a09c): addi t1, x0, 42
-  0x0062b3b3#32, -- 40 (0x2a0a0): sltu t2, t0, t1
-  0x407003b3#32, -- 41 (0x2a0a4): sub t2, x0, t2
-  0x40530333#32, -- 42 (0x2a0a8): sub t1, t1, t0
-  0x00737333#32, -- 43 (0x2a0ac): and t1, t1, t2           (j = satSub 42 d)
-  0x00658333#32, -- 44 (0x2a0b0): add t1, a1, t1           (idx = chainIdx + j)
-  0x00431393#32, -- 45 (0x2a0b4): slli t2, t1, 4           (16 * idx)
-  0x007783b3#32, -- 46 (0x2a0b8): add t2, a5, t2           (dataAddr idx)
-  0x00635293#32, -- 47 (0x2a0bc): srli t0, t1, 6           (idx / 64)
-  0x00329293#32, -- 48 (0x2a0c0): slli t0, t0, 3           (8 * (idx / 64))
-  0x005802b3#32, -- 49 (0x2a0c4): add t0, a6, t0           (bitAddr idx)
-  0x0003be03#32, -- 50 (0x2a0c8): ld t3, 0(t2)             (lo0)
-  0x0083be83#32, -- 51 (0x2a0cc): ld t4, 8(t2)             (lo1)
-  0x0002bf03#32, -- 52 (0x2a0d0): ld t5, 0(t0)             (bitmap word)
-  0x006f5f33#32, -- 53 (0x2a0d4): srl t5, t5, t1           (bitmap word >>> (idx % 64))
-  0x001f7f13#32, -- 54 (0x2a0d8): andi t5, t5, 1           (hiBit)
-  0x01c53023#32, -- 55 (0x2a0dc): sd t3, 0(a0)
-  0x01d53423#32, -- 56 (0x2a0e0): sd t4, 8(a0)
-  0x01e53823#32, -- 57 (0x2a0e4): sd t5, 16(a0)
-  0x02b58593#32, -- 58 (0x2a0e8): addi a1, a1, 43
-  0x02050513#32, -- 59 (0x2a0ec): addi a0, a0, 32
-  0x00860613#32, -- 60 (0x2a0f0): addi a2, a2, 8
-  0x00168693#32, -- 61 (0x2a0f4): addi a3, a3, 1
-  0xfae6e0e3#32, -- 62 (0x2a0f8): bltu a3, a4, -96 (idx 38)
-  -- Absolute exit jump to 0xab30 (63..64)
-  0x0000b2b7#32, -- 63 (0xaabc): lui t0, 0x16
-  0xb3028067#32, -- 64 (0xaac0): jalr x0, t0, -1372
+  0x00063283#32, -- 38 (0x6dc4): ld t0, 0(a2)             (d)
+  0x02a00313#32, -- 39 (0x6dc8): addi t1, x0, 42
+  0x0062b3b3#32, -- 40 (0x6dcc): sltu t2, t0, t1
+  0x407003b3#32, -- 41 (0x6dd0): sub t2, x0, t2
+  0x40530333#32, -- 42 (0x6dd4): sub t1, t1, t0
+  0x00737333#32, -- 43 (0x6dd8): and t1, t1, t2           (j = satSub 42 d)
+  0x00658333#32, -- 44 (0x6ddc): add t1, a1, t1           (idx = chainIdx + j)
+  0x00431393#32, -- 45 (0x6de0): slli t2, t1, 4           (16 * idx)
+  0x007783b3#32, -- 46 (0x6de4): add t2, a5, t2           (dataAddr idx)
+  0x00635293#32, -- 47 (0x6de8): srli t0, t1, 6           (idx / 64)
+  0x00329293#32, -- 48 (0x6dec): slli t0, t0, 3           (8 * (idx / 64))
+  0x005802b3#32, -- 49 (0x6df0): add t0, a6, t0           (bitAddr idx)
+  0x0003be03#32, -- 50 (0x6df4): ld t3, 0(t2)             (lo0)
+  0x0083be83#32, -- 51 (0x6df8): ld t4, 8(t2)             (lo1)
+  0x0002bf03#32, -- 52 (0x6dfc): ld t5, 0(t0)             (bitmap word)
+  0x006f5f33#32, -- 53 (0x6e00): srl t5, t5, t1           (bitmap word >>> (idx % 64))
+  0x001f7f13#32, -- 54 (0x6e04): andi t5, t5, 1           (hiBit)
+  0x01c53023#32, -- 55 (0x6e08): sd t3, 0(a0)
+  0x01d53423#32, -- 56 (0x6e0c): sd t4, 8(a0)
+  0x01e53823#32, -- 57 (0x6e10): sd t5, 16(a0)
+  0x02b58593#32, -- 58 (0x6e14): addi a1, a1, 43
+  0x02050513#32, -- 59 (0x6e18): addi a0, a0, 32
+  0x00860613#32, -- 60 (0x6e1c): addi a2, a2, 8
+  0x00168693#32, -- 61 (0x6e20): addi a3, a3, 1
+  0xfae6e0e3#32, -- 62 (0x6e24): bltu a3, a4, -96 (idx 38)
+  -- Absolute exit jump to 0x6e9c (63..64)
+  0x000072b7#32, -- 63: lui x5, 0x7
+  0xe9c28067#32, -- 64: jalr x0, x5, -356
   -- copyActive subroutine (65..91)
-  0x0106b2b3#32, -- 65 (0x2a104): sltu t0, a3, a6
-  0x405782b3#32, -- 66 (0x2a108): sub t0, a5, t0           (width = W - (c < cut))
-  0xfff28313#32, -- 67 (0x2a10c): addi t1, t0, -1          (top = width - 1)
-  0x00063383#32, -- 68 (0x2a110): ld t2, 0(a2)             (d)
-  0x0063be33#32, -- 69 (0x2a114): sltu t3, t2, t1
-  0x41c00e33#32, -- 70 (0x2a118): sub t3, x0, t3
-  0x40730333#32, -- 71 (0x2a11c): sub t1, t1, t2
-  0x01c37333#32, -- 72 (0x2a120): and t1, t1, t3           (j = satSub top d)
-  0x00431393#32, -- 73 (0x2a124): slli t2, t1, 4           (16 * j)
-  0x00331e13#32, -- 74 (0x2a128): slli t3, t1, 3           (8 * j)
-  0x01c383b3#32, -- 75 (0x2a12c): add t2, t2, t3           (24 * j)
-  0x007583b3#32, -- 76 (0x2a130): add t2, a1, t2           (src = srcBase + 24 * j)
-  0x0003be03#32, -- 77 (0x2a134): ld t3, 0(t2)
-  0x0083be83#32, -- 78 (0x2a138): ld t4, 8(t2)
-  0x0103bf03#32, -- 79 (0x2a13c): ld t5, 16(t2)
-  0x01c53023#32, -- 80 (0x2a140): sd t3, 0(a0)
-  0x01d53423#32, -- 81 (0x2a144): sd t4, 8(a0)
-  0x01e53823#32, -- 82 (0x2a148): sd t5, 16(a0)
-  0x00429393#32, -- 83 (0x2a14c): slli t2, t0, 4           (16 * width)
-  0x00329e13#32, -- 84 (0x2a150): slli t3, t0, 3           (8 * width)
-  0x01c383b3#32, -- 85 (0x2a154): add t2, t2, t3           (24 * width)
-  0x007585b3#32, -- 86 (0x2a158): add a1, a1, t2           (srcBase += 24 * width)
-  0x02050513#32, -- 87 (0x2a15c): addi a0, a0, 32          (dst += 32)
-  0x00860613#32, -- 88 (0x2a160): addi a2, a2, 8           (digPtr += 8)
-  0x00168693#32, -- 89 (0x2a164): addi a3, a3, 1           (c += 1)
-  0xf8e6eee3#32, -- 90 (0x2a168): bltu a3, a4, -100 (idx 65)
-  0x00008067#32  -- 91 (0x2a16c): jalr x0, x1, 0           (ret)
+  0x0106b2b3#32, -- 65 (0x6e30): sltu t0, a3, a6
+  0x405782b3#32, -- 66 (0x6e34): sub t0, a5, t0           (width = W - (c < cut))
+  0xfff28313#32, -- 67 (0x6e38): addi t1, t0, -1          (top = width - 1)
+  0x00063383#32, -- 68 (0x6e3c): ld t2, 0(a2)             (d)
+  0x0063be33#32, -- 69 (0x6e40): sltu t3, t2, t1
+  0x41c00e33#32, -- 70 (0x6e44): sub t3, x0, t3
+  0x40730333#32, -- 71 (0x6e48): sub t1, t1, t2
+  0x01c37333#32, -- 72 (0x6e4c): and t1, t1, t3           (j = satSub top d)
+  0x00431393#32, -- 73 (0x6e50): slli t2, t1, 4           (16 * j)
+  0x00331e13#32, -- 74 (0x6e54): slli t3, t1, 3           (8 * j)
+  0x01c383b3#32, -- 75 (0x6e58): add t2, t2, t3           (24 * j)
+  0x007583b3#32, -- 76 (0x6e5c): add t2, a1, t2           (src = srcBase + 24 * j)
+  0x0003be03#32, -- 77 (0x6e60): ld t3, 0(t2)
+  0x0083be83#32, -- 78 (0x6e64): ld t4, 8(t2)
+  0x0103bf03#32, -- 79 (0x6e68): ld t5, 16(t2)
+  0x01c53023#32, -- 80 (0x6e6c): sd t3, 0(a0)
+  0x01d53423#32, -- 81 (0x6e70): sd t4, 8(a0)
+  0x01e53823#32, -- 82 (0x6e74): sd t5, 16(a0)
+  0x00429393#32, -- 83 (0x6e78): slli t2, t0, 4           (16 * width)
+  0x00329e13#32, -- 84 (0x6e7c): slli t3, t0, 3           (8 * width)
+  0x01c383b3#32, -- 85 (0x6e80): add t2, t2, t3           (24 * width)
+  0x007585b3#32, -- 86 (0x6e84): add a1, a1, t2           (srcBase += 24 * width)
+  0x02050513#32, -- 87 (0x6e88): addi a0, a0, 32          (dst += 32)
+  0x00860613#32, -- 88 (0x6e8c): addi a2, a2, 8           (digPtr += 8)
+  0x00168693#32, -- 89 (0x6e90): addi a3, a3, 1           (c += 1)
+  0xf8e6eee3#32, -- 90 (0x6e94): bltu a3, a4, -100 (idx 65)
+  0x00008067#32  -- 91 (0x6e98): jalr x0, x1, 0           (ret)
 ]
 
 theorem chains_fits : chainsCode.length ≤ 92 := by decide
@@ -129,7 +133,7 @@ theorem chains_fits : chainsCode.length ≤ 92 := by decide
 namespace RvsChains
 open ShrincsGolfCandidate.S2795 (nodeLo0 nodeLo1 nodeHiBit)
 
-abbrev pcC (i : Nat) : Word := 0xa9c0#64 + BitVec.ofNat 64 (4 * i)
+abbrev pcC (i : Nat) : Word := 0x6d2c#64 + BitVec.ofNat 64 (4 * i)
 abbrev cc (i n : Nat) := (chainsCode.drop i).take n
 
 shrincs_block bL0     := symRun {} (cc  0 10) (pcC  0) 10
@@ -144,7 +148,7 @@ shrincs_block bActB   := symRun {} (cc 77 14) (pcC 77) 14
 
 private theorem blk {im : Image} {s : MachineState} {cfg : Config} {i k f : Nat} {r : Result}
     (hr : symRun cfg (cc i k) (pcC i) f = some r)
-    (hc : CodeAt im 0xa9c0 chainsCode) (hk : i + k ≤ 92) (hpc : s.pc = pcC i) (ho : r.obligs s) :
+    (hc : CodeAt im 0x6d2c chainsCode) (hk : i + k ≤ 92) (hpc : s.pc = pcC i) (ho : r.obligs s) :
     Steps im s r.steps r.cycles (r.toState s) :=
   symRun_sound hr (CodeAt.sub hc i k hk) s hpc ho
 
@@ -320,7 +324,7 @@ private theorem recorded_keep_slot {l : Fin 3} {lf : Nat} {a : Active} {s t : Ma
     rw [show Fold91.Trace.W addr + 16#64 = w (addr + 16) from bv_ofNat_add addr 16]
     simp only [w, slotA, bv_ofNat_toNat_of_lt (by omega : addr + 16 < 2 ^ 64)]; omega
 
-private theorem copyActive_step {im : Image} (hc : CodeAt im 0xa9c0 chainsCode)
+private theorem copyActive_step {im : Image} (hc : CodeAt im 0x6d2c chainsCode)
     (l : Fin 3) {lf c digBase : Nat} {a : Active} {ds : List Nat} {retPC : Word} {s : MachineState}
     (hclt : c < htL l)
     (hpc : s.pc = pcC 65)
@@ -495,7 +499,7 @@ private theorem copyActive_step {im : Image} (hc : CodeAt im 0xa9c0 chainsCode)
     ht_10, ht_11, ht_12, ht_13, hu_14, hu_15, hu_16, ?_, hnd⟩
   simpa only [m, Nat.add_assoc] using hfr
 
-private theorem copyActive_loop {im : Image} (hc : CodeAt im 0xa9c0 chainsCode)
+private theorem copyActive_loop {im : Image} (hc : CodeAt im 0x6d2c chainsCode)
     (l : Fin 3) {lf digBase : Nat} {a : Active} {ds : List Nat} {retPC : Word}
     (hdigAl : digBase % 8 = 0)
     (hdigHi : digBase + 8 * htL l ≤ MEMORY_BYTES)
@@ -580,7 +584,7 @@ private theorem cacheAt_keep_slot {cache : Sparse.Cache} {s t : MachineState} {l
   intro r hr; rw [List.mem_singleton.mp hr]
   unfold slotA; omega
 
-private theorem t3_step {im : Image} (hc : CodeAt im 0xa9c0 chainsCode)
+private theorem t3_step {im : Image} (hc : CodeAt im 0x6d2c chainsCode)
     {lf3 c digBase : Nat} {cache : Sparse.Cache} {ds : List Nat} {s : MachineState}
     (hlf : lf3 < 412) (hclt : c < 22)
     (hpc : s.pc = pcC 38)
@@ -742,7 +746,7 @@ private theorem t3_step {im : Image} (hc : CodeAt im 0xa9c0 chainsCode)
     ht_10, ht_11, ht_12, ht_13, hu_14, hu_15, hu_16, ?_, hnd⟩
   simpa only [m, Nat.add_assoc] using hfr
 
-private theorem t3_loop {im : Image} (hc : CodeAt im 0xa9c0 chainsCode)
+private theorem t3_loop {im : Image} (hc : CodeAt im 0x6d2c chainsCode)
     {lf3 digBase : Nat} {cache : Sparse.Cache} {ds : List Nat}
     (hlf : lf3 < 412)
     (hdigAl : digBase % 8 = 0)
@@ -871,7 +875,7 @@ private theorem chains_getD_top (p : HTPos) (top : Scheme.Top) (ds : List Nat)
 
 end RvsChains
 
-theorem chains_run {im : Image} (hc : CodeAt im 0xa9c0 chainsCode) : ChainsSpec im := by
+theorem chains_run {im : Image} (hc : CodeAt im 0x6d2c chainsCode) : ChainsSpec im := by
   open RvsChains in
   intro p gd sk msg top x fuel i j cache w2 w1 w0 a2 a1 a0 s ds hret hpc hwdig hwok
   obtain ⟨k0, hk0, hptr0, hwin0⟩ := hret.zero.record
@@ -1019,10 +1023,10 @@ theorem chains_run {im : Image} (hc : CodeAt im 0xa9c0 chainsCode) : ChainsSpec 
       (by simp only [s3', Result.toState, SymState.toState_getReg, bL3Init.res, RegFile.get, E.eval])
       (by simp only [s3', Result.toState, SymState.toState_getReg, bL3Init.res, RegFile.get, E.eval]; decide)
       hdig3 hca3
-  -- Exit jump to 0x3a000 (indices 63..64)
+  -- Exit jump to 0x6e9c (indices 63..64)
   have hstEx := blk bExit hc (by decide) hs4_pc trivial
   set t := bExit.res.toState s4
-  have ht_pc : t.pc = 0xab30#64 := by
+  have ht_pc : t.pc = 0x6e9c#64 := by
     simp only [t, Result.toState, SymState.toState_pc, bExit.res, E.eval]
   -- Combine frames and step/cycle counts
   have hfr14 : MemEqOutside [(slotA 68, slotA 133)] s1 s4 :=

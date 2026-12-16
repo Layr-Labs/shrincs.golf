@@ -1,8 +1,8 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.SrLazyEnd
 import ShrincsGolfCandidate.Match.Machine.SrBatchX
 import ShrincsGolfCandidate.Match.Machine.SrRead
 import ShrincsGolfCandidate.Match.Machine.SrSum
-set_option debug.skipKernelTC true
 
 /-! A missing half-step produces no partners. The packed fallback uses
 this result together with the modular prefix read from SrBatchNeed. -/

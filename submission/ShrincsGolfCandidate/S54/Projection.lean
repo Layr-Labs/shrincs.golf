@@ -1,10 +1,10 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S54.Hazard
 import ShrincsGolfCandidate.Match.RedPkJBill
 import ShrincsGolfCandidate.Match.DetFMSalt
 import ShrincsGolfCandidate.Bgs4.Ext2899.EarlyChernoff2899
 import ShrincsGolfCandidate.Match.RedPkJProj
 import ShrincsGolfCandidate.Match.RedPkJFail
-set_option debug.skipKernelTC true
 
 /-! The fixed-table relation and the global early-tail bound for the half surcharge. -/
 namespace ShrincsGolfCandidate.S54

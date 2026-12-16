@@ -1,6 +1,7 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Share the radix-shifted twist records and interleave live twiddle records. Prove every load from a center pointer and preserve all matrix and cycle contracts. Prove record selection independently of the size of field constants. Prove record selection independently of the size of field constants.
 import ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 import ShrincsGolfCandidate.Match.CosetNTT
-set_option debug.skipKernelTC true
 
 /-! # Radix-2 transform for the 2,754-byte tree starts -/
 
@@ -40,7 +41,7 @@ in-place coefficient by another power of two. x2 remains the caller's stack. -/
 def code : List (BitVec 32) := [
   -- transform (word 0)
   0x00043183#32, 0x00843203#32, 0x01043283#32, 0x01843303#32, 0x00050b93#32, 0x00058c13#32,
-  0x00060c93#32, 0x00068d13#32, 0x00044db7#32, 0x00048e37#32, 0x00000e93#32, 0x03840593#32,
+  0x00060c93#32, 0x00068d13#32, 0x00044db7#32, 0x00048e37#32, 0x00000e93#32, 0x59840593#32,
   0x000d8513#32,
   -- prep (word 13)
   0x003e9f13#32, 0x001f1493#32, 0x01e484b3#32, 0x01c484b3#32, 0x0a0c0063#32, 0x020c8263#32,
@@ -53,7 +54,7 @@ def code : List (BitVec 32) := [
   0x01160633#32, 0x00c4b823#32,
   -- copyback (word 47)
   0x0004b603#32, 0x00c53023#32, 0x0084b603#32, 0x00c53423#32, 0x0104b603#32, 0x00c53823#32,
-  0x06058593#32, 0x01850513#32, 0xfffc0c13#32, 0x01c0006f#32,
+  0x02058593#32, 0x01850513#32, 0xfffc0c13#32, 0x01c0006f#32,
   -- pad (word 57)
   0x02043603#32, 0x00c4b023#32, 0x02843603#32, 0x00c4b423#32, 0x03043603#32, 0x00c4b823#32,
   -- advance (word 63)
@@ -84,17 +85,17 @@ def code : List (BitVec 32) := [
   0x00f70833#32, 0x00367ab3#32, 0x0036fb33#32, 0x02385913#32, 0x02493933#32, 0x025909b3#32,
   0x41380833#32, 0x026909b3#32, 0x013a8ab3#32, 0x1340006f#32,
   -- bf (word 154)
-  0x00053603#32, 0x00853683#32, 0x01053703#32, 0x0005b783#32, 0x02c78833#32, 0x02c7b8b3#32,
-  0x0185b783#32, 0x02d78933#32, 0x02d7b9b3#32, 0x01280833#32, 0x01283933#32, 0x013888b3#32,
-  0x012888b3#32, 0x0305b783#32, 0x02e78933#32, 0x02e7b9b3#32, 0x01280833#32, 0x01283933#32,
+  0x00053603#32, 0x00853683#32, 0x01053703#32, 0xaa05b783#32, 0x02c78833#32, 0x02c7b8b3#32,
+  0x0005b783#32, 0x02d78933#32, 0x02d7b9b3#32, 0x01280833#32, 0x01283933#32, 0x013888b3#32,
+  0x012888b3#32, 0x5605b783#32, 0x02e78933#32, 0x02e7b9b3#32, 0x01280833#32, 0x01283933#32,
   0x013888b3#32, 0x012888b3#32, 0x00387ab3#32, 0x02b85a13#32, 0x01589893#32, 0x011a6a33#32,
-  0x0085b783#32, 0x02c78833#32, 0x02c7b8b3#32, 0x0205b783#32, 0x02d78933#32, 0x02d7b9b3#32,
-  0x01280833#32, 0x01283933#32, 0x013888b3#32, 0x012888b3#32, 0x0385b783#32, 0x02e78933#32,
+  0xaa85b783#32, 0x02c78833#32, 0x02c7b8b3#32, 0x0085b783#32, 0x02d78933#32, 0x02d7b9b3#32,
+  0x01280833#32, 0x01283933#32, 0x013888b3#32, 0x012888b3#32, 0x5685b783#32, 0x02e78933#32,
   0x02e7b9b3#32, 0x01280833#32, 0x01283933#32, 0x013888b3#32, 0x012888b3#32, 0x01480833#32,
   0x01483a33#32, 0x014888b3#32, 0x00387b33#32, 0x02b85a13#32, 0x01589893#32, 0x011a6a33#32,
-  0x0105b783#32, 0x02c78833#32, 0x0285b783#32, 0x02d788b3#32, 0x01180833#32, 0x0405b783#32,
-  0x02e788b3#32, 0x01180833#32, 0x01480833#32, 0x0485b783#32, 0x02c7b933#32, 0x0505b783#32,
-  0x02d7b8b3#32, 0x01190933#32, 0x0585b783#32, 0x02e7b8b3#32, 0x01190933#32, 0x025909b3#32,
+  0xab05b783#32, 0x02c78833#32, 0x0105b783#32, 0x02d788b3#32, 0x01180833#32, 0x5705b783#32,
+  0x02e788b3#32, 0x01180833#32, 0x01480833#32, 0xab85b783#32, 0x02c7b933#32, 0x0185b783#32,
+  0x02d7b8b3#32, 0x01190933#32, 0x5785b783#32, 0x02e7b8b3#32, 0x01190933#32, 0x025909b3#32,
   0x41380833#32, 0x01591993#32, 0x0039f9b3#32, 0x00397a33#32, 0x013a8ab3#32, 0x414a8ab3#32,
   0x01695993#32, 0x02b95913#32, 0x013b0b33#32, 0x412b0b33#32,
   -- combine (word 230)
@@ -111,7 +112,7 @@ abbrev butterflyWord : Nat := 154
 
 abbrev root1024 : Nat := 179604897271020696699131516475189915079
 abbrev root512 : Nat := 76816234983112706371170729221570324650
-abbrev twiddleOffset : Nat := 56 + 96 * 627
+abbrev twiddleOffset : Nat := 24152
 
 /-- The first four words load the radix mask, reciprocal of 135, high limb
 of the modulus before the correction, and the correction. The next three
@@ -139,10 +140,26 @@ def matrixWords (weight : Nat) : List Nat :=
 private def wordBytes (w : Nat) : List Byte :=
   (List.range 8).map fun i => BitVec.ofNat 8 (w / 2 ^ (8 * i))
 
-private def table (n multiplier : Nat) : List Byte :=
-  ((List.iterate (fun w => w * multiplier % modulus) 1 n).flatMap matrixWords).flatMap wordBytes
+/-- One residue, its radix limbs and its reciprocal. The three residues in
+a twist matrix have exponents i, i+43 and i+86, so consecutive matrices
+can reuse the same sequence of records. Twiddle i uses the three records
+3*i + 43*j with j = 0,1,2. Those indices have distinct residues modulo 3.
+Index zero uses the unity butterfly and the first three slots are omitted. -/
+private def recordWords (x : Nat) : List Nat :=
+  let (a,b,c) := radixWords x
+  [a,b,c,x * 2 ^ 64 / modulus]
 
-def data : List Byte := headerWords.flatMap wordBytes ++ table 627 2 ++ table 512 root1024
+private def twistValue (i : Nat) : Nat := 2 ^ i % modulus
+private def twiddleValue (k : Nat) : Nat :=
+  let j := (k+3) % 3
+  let i := (k+3 - 43*j) / 3
+  (root1024 ^ i % modulus) * radix ^ j % modulus
+
+private def table (n : Nat) (f : Nat → Nat) : List Byte :=
+  (List.range n).flatMap fun i => (recordWords (f i)).flatMap wordBytes
+
+def data : List Byte :=
+  headerWords.flatMap wordBytes ++ table 713 twistValue ++ table 1617 twiddleValue
 
 private theorem flatMap_length {α β : Type} (f : α → List β) (k : Nat)
     (hf : ∀ a, (f a).length = k) (xs : List α) :
@@ -153,64 +170,84 @@ private theorem flatMap_length {α β : Type} (f : α → List β) (k : Nat)
 
 private theorem wordBytes_length : ∀ w, (wordBytes w).length = 8 := by simp [wordBytes]
 
-private theorem table_length (n multiplier : Nat) : (table n multiplier).length = n * 96 := by
-  unfold table
-  rw [flatMap_length _ _ wordBytes_length, flatMap_length _ 12 (fun _ => rfl), List.length_iterate]
-  omega
-
-theorem data_length : data.length = 109400 := by
-  simp only [data, List.length_append, flatMap_length _ _ wordBytes_length, table_length]
-  rfl
-
-private theorem iterate_weight (mul i : Nat) :
-    (fun w : Nat => w * mul % modulus)^[i] 1 = mul ^ i % modulus := by
-  induction i with
-  | zero => rfl
-  | succ i ih => rw [Function.iterate_succ_apply', ih, pow_succ, Nat.mod_mul_mod]
-
-private theorem matrixBytes_length (weight : Nat) :
-    ((matrixWords weight).flatMap wordBytes).length = 96 := by
+private theorem record_length (x : Nat) :
+    ((recordWords x).flatMap wordBytes).length = 32 := by
   rw [flatMap_length _ 8 wordBytes_length]
   rfl
 
-private theorem table_row (n mul i : Nat) (hi : i < n) :
-    ((table n mul).drop (96*i)).take 96 = (matrixWords (mul ^ i % modulus)).flatMap wordBytes := by
-  let xs := List.iterate (fun w : Nat => w * mul % modulus) 1 n
+private theorem table_length (n : Nat) (f : Nat → Nat) : (table n f).length = n * 32 := by
+  unfold table
+  rw [flatMap_length _ 32 (fun i => record_length (f i)), List.length_range]
+
+theorem data_length : data.length = 74616 := by
+  simp only [data, List.length_append, flatMap_length _ _ wordBytes_length, table_length]
+  rfl
+
+private theorem table_row (n : Nat) (f : Nat → Nat) (i : Nat) (hi : i < n) :
+    ((table n f).drop (32*i)).take 32 = (recordWords (f i)).flatMap wordBytes := by
+  let xs := List.range n
   have hn : i < xs.length := by simpa [xs]
   have split : (xs.take i) ++ xs[i] :: xs.drop (i+1) = xs := by
     rw [List.getElem_cons_drop hn, List.take_append_drop]
-  have len : ((xs.take i).flatMap fun w => (matrixWords w).flatMap wordBytes).length = 96*i := by
-    rw [flatMap_length _ 96 matrixBytes_length, List.length_take, Nat.min_eq_left (Nat.le_of_lt hn), Nat.mul_comm]
-  have power : xs[i] = mul ^ i % modulus := (List.getElem_iterate _ _ _ _ hn).trans (iterate_weight mul i)
+  have len : ((xs.take i).flatMap fun k => (recordWords (f k)).flatMap wordBytes).length = 32*i := by
+    rw [flatMap_length _ 32 (fun k => record_length (f k)), List.length_take,
+      Nat.min_eq_left (Nat.le_of_lt hn), Nat.mul_comm]
+  have atI : xs[i] = i := by simp [xs]
   unfold table
-  rw [List.flatMap_assoc]
-  change ((xs.flatMap fun w => (matrixWords w).flatMap wordBytes).drop (96*i)).take 96 = _
+  change ((xs.flatMap fun k => (recordWords (f k)).flatMap wordBytes).drop (32*i)).take 32 = _
   conv_lhs => rw [← split]
-  rw [List.flatMap_append, ← len, List.drop_append_length, List.flatMap_cons, ← matrixBytes_length xs[i],
-    List.take_append_length, power]
+  rw [List.flatMap_append, ← len, List.drop_append_length, List.flatMap_cons,
+    ← record_length (f xs[i]), List.take_append_length, atI]
 
-/-- The coefficient at position `i` is twisted by multiplying the previous
-coset's coefficient by `2 ^ i`. -/
-theorem twist_data_row (i : Nat) (hi : i < 627) :
-    (data.drop (56 + 96*i)).take 96 = (matrixWords (2 ^ i % modulus)).flatMap wordBytes := by
+private theorem twist_data_row (i : Nat) (hi : i < 627) (j : Nat) (hj : j < 3) :
+    (data.drop (56 + 32*i + 1376*j)).take 32 =
+      (recordWords ((2 ^ i % modulus) * radix ^ j % modulus)).flatMap wordBytes := by
   have hdr : (headerWords.flatMap wordBytes).length = 56 := by rfl
-  have ht := table_row 627 2 i hi
-  have len := table_length 627 2
+  have ht := table_row 713 twistValue (i+43*j) (by omega)
+  have len := table_length 713 twistValue
+  have val : twistValue (i+43*j) = (2 ^ i % modulus) * radix ^ j % modulus := by
+    rw [twistValue, pow_add, pow_mul, Nat.mod_mul_mod]
+  rw [val] at ht
   unfold data
-  rw [List.append_assoc, ← List.drop_drop, ← hdr, List.drop_append_length,
-    List.drop_append_of_le_length (by omega : 96*i ≤ (table 627 2).length),
+  rw [show 56 + 32*i + 1376*j = 56 + 32*(i+43*j) by omega,
+    List.append_assoc, ← List.drop_drop, ← hdr, List.drop_append_length,
+    List.drop_append_of_le_length (by omega : 32*(i+43*j) ≤ (table 713 twistValue).length),
     List.take_append_of_le_length (by simp only [List.length_drop]; omega)]
   exact ht
 
-/-- Twiddle rows use the powers of the primitive 1024th root. -/
-theorem twiddle_data_row (i : Nat) (hi : i < 512) :
-    (data.drop (twiddleOffset + 96*i)).take 96 =
-      (matrixWords (root1024 ^ i % modulus)).flatMap wordBytes := by
-  have pre : (headerWords.flatMap wordBytes ++ table 627 2).length = twiddleOffset := by
+private theorem twiddle_data_row (i : Nat) (pos : 0 < i) (hi : i < 512)
+    (j : Nat) (hj : j < 3) :
+    (data.drop (22776 + 96*i + 1376*j)).take 32 =
+      (recordWords ((root1024 ^ i % modulus) * radix ^ j % modulus)).flatMap wordBytes := by
+  have pre : (headerWords.flatMap wordBytes ++ table 713 twistValue).length = 22872 := by
     rw [List.length_append, table_length, show (headerWords.flatMap wordBytes).length = 56 from rfl]
+  let k := 3*i + 43*j - 3
+  have val : twiddleValue k = (root1024 ^ i % modulus) * radix ^ j % modulus := by
+    simp only [twiddleValue, show (k+3)%3 = j by unfold k; omega,
+      show (k+3-43*j)/3 = i by unfold k; omega]
+  have ht := table_row 1617 twiddleValue k (by unfold k; omega)
+  rw [val] at ht
   unfold data
-  rw [← List.drop_drop, ← pre, List.drop_append_length]
-  exact table_row 512 root1024 i hi
+  rw [show 22776+96*i+1376*j = 22872+32*k by unfold k; omega,
+    ← List.drop_drop, ← pre, List.drop_append_length]
+  exact ht
+
+/-- Map the original twelve-word matrix order to four-word records. -/
+private def lane (j : Nat) : Nat := if j < 9 then j/3 else j-9
+private def part (j : Nat) : Nat := if j < 9 then j%3 else 3
+def cellIndex (j : Nat) : Nat := 172 * lane j + part j
+def cellDelta (j : Nat) : Word := BitVec.ofNat 64 (8*cellIndex j) - 1376#64
+
+theorem cellIndex_lt (j : Nat) (hj : j < 12) : cellIndex j < 348 := by
+  unfold cellIndex lane part
+  split_ifs <;> omega
+
+theorem centerAddr {a : Nat} (ha : 1376 ≤ a) (j : Nat) :
+    BitVec.ofNat 64 a + cellDelta j =
+    BitVec.ofNat 64 (a-1376) + BitVec.ofNat 64 (8*cellIndex j) := by
+  have eq : BitVec.ofNat 64 a = BitVec.ofNat 64 (a-1376) + 1376#64 := by
+    rw [bv_ofNat_add, Nat.sub_add_cancel ha]
+  rw [eq, cellDelta, BitVec.add_assoc, BitVec.add_comm (1376#64), BitVec.sub_add_cancel]
 
 theorem code_length : code.length = 246 := by rfl
 
@@ -325,7 +362,7 @@ theorem cursors_run {image : Image} {entry : Word} (hcode : CodeAt image entry c
       t.getReg .x23 = s.getReg .x10 ∧ t.getReg .x24 = s.getReg .x11 ∧
       t.getReg .x25 = s.getReg .x12 ∧ t.getReg .x26 = s.getReg .x13 ∧
       t.getReg .x27 = 0x44000#64 ∧ t.getReg .x28 = 0x48000#64 ∧
-      t.getReg .x29 = 0#64 ∧ t.getReg .x11 = s.getReg .x8 + 56#64 ∧
+      t.getReg .x29 = 0#64 ∧ t.getReg .x11 = s.getReg .x8 + 1432#64 ∧
       t.getReg .x10 = 0x44000#64 := by
   have hc : CodeAt image (entry + 16#64) ((code.drop 4).take 9) :=
     CodeAt.sub hcode 4 9 (by rw [code_length]; decide)
@@ -400,6 +437,14 @@ private theorem access_word {a off : Nat} (ha : a % 8 = 0) (ho : off % 8 = 0)
     exact hb
   · rw [bv_ofNat_toNat_of_lt (by simp only [MEMORY_BYTES] at hb; omega)]
     omega
+
+/-- Signed loads from a center pointer may wrap once in the 64-bit addition. -/
+private theorem access_center {a off : Nat} (ha : a % 8 = 0) (ho : off % 8 = 0)
+    (hb : a + off + 8 ≤ MEMORY_BYTES ∨
+      (2^64 ≤ a + off ∧ a + off + 8 ≤ 2^64 + MEMORY_BYTES)) :
+    accessValid (BitVec.ofNat 64 a + BitVec.ofNat 64 off) 8 = true := by
+  rw [bv_ofNat_add]
+  apply accessValid_of_nat <;> rw [BitVec.toNat_ofNat] <;> unfold MEMORY_BYTES at * <;> omega
 
 private theorem cells_ne {a b i j : Nat} (ha : a + i < 2 ^ 64) (hb : b + j < 2 ^ 64)
     (hne : a + i ≠ b + j) :
@@ -546,7 +591,7 @@ theorem copyback {image : Image} {entry : Word} (hc : CodeAt image entry code)
       cell t (s.getReg .x10) = cell s (s.getReg .x9) ∧
       MemEqOutside [(dst, dst + 24)] s t ∧
       t.getReg .x10 = s.getReg .x10 + 24#64 ∧
-      t.getReg .x11 = s.getReg .x11 + 96#64 ∧
+      t.getReg .x11 = s.getReg .x11 + 32#64 ∧
       t.getReg .x24 = s.getReg .x24 - 1#64 := by
   have hcode : CodeAt image (entry + 188#64) copybackCode :=
     CodeAt.sub hc 47 10 (by rw [code_length]; decide)
@@ -1843,9 +1888,9 @@ abbrev BitWords := Word × Word × Word
 
 /-- Each column is strided by three words across the table's three rows. -/
 def tableColumn (s : MachineState) (a : Word) (j : Nat) : BitWords :=
-  (s.getMem (a + BitVec.ofNat 64 (8 * j)),
-   s.getMem (a + BitVec.ofNat 64 (24 + 8 * j)),
-   s.getMem (a + BitVec.ofNat 64 (48 + 8 * j)))
+  (s.getMem (a + BitVec.ofNat 64 (2^64 - 1376 + 8*j)),
+   s.getMem (a + BitVec.ofNat 64 (8*j)),
+   s.getMem (a + BitVec.ofNat 64 (1376 + 8*j)))
 
 private def wideAdd (lo hi x y : Word) : Word × Word :=
   let v := lo + x
@@ -1890,7 +1935,7 @@ The top column and the final signed corrections use modular word arithmetic. -/
 def matrixReduction (s : MachineState) : BitWords :=
   let a := s.getReg .x11
   matrixReduceWords (cell s (s.getReg .x10))
-    (tableColumn s a 0) (tableColumn s a 1) (tableColumn s a 2) (cell s (a + 72#64))
+    (tableColumn s a 0) (tableColumn s a 1) (tableColumn s a 2) (tableColumn s a 3)
     (s.getReg .x3) (s.getReg .x5)
 
 
@@ -1910,7 +1955,7 @@ private theorem matrix_low_run {image : Image} {entry : Word} (hc : CodeAt image
     (hr : s.getReg .x10 = BitVec.ofNat 64 right)
     (ht : s.getReg .x11 = BitVec.ofNat 64 table)
     (hra : right % 8 = 0) (hta : table % 8 = 0)
-    (hrb : right + 24 ≤ MEMORY_BYTES) (htb : table + 96 ≤ MEMORY_BYTES) :
+    (hrb : right + 24 ≤ MEMORY_BYTES) (htb : 1376 ≤ table ∧ table + 1408 ≤ MEMORY_BYTES) :
     let x := cell s (s.getReg .x10)
     let p := columnProducts x (tableColumn s (s.getReg .x11) 0)
     ∃ t, Steps image s 24 42 t ∧ t.pc = entry + 712#64 ∧
@@ -1921,22 +1966,22 @@ private theorem matrix_low_run {image : Image} {entry : Word} (hc : CodeAt image
     CodeAt.sub hc 154 24 (by rw [code_length]; decide)
   have run := symRun_reloc matrixLowBlock rfl hcode s hpc (by
     simp only [Result.obligs, matrixLowBlock.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hr, ht]
-    repeat' first | apply And.intro | apply access_word <;> first | assumption | decide | omega)
+    repeat' first | apply And.intro | apply access_center <;> first | assumption | decide | omega)
   let pc := matrixLowBlock.res.pc.eval s + (entry + 616#64 - 0x1000#64)
   refine ⟨_, run, bv_reloc_off entry 616#64 4192#64 712#64 rfl,
     SymState.regsPreserved rfl s pc, SymState.memEq_of_nil rfl s pc, rfl, ?_⟩
   simp only [SymState.toState_getReg, matrixLowBlock.res, RegFile.get,
     E.eval, tableColumn, cell, radixColumn, columnProducts, wideAdd, BinOp.eval, Prod.mk.injEq,
-    show BitVec.ofNat 64 (8 * 0) = 0#64 by rfl,
-    show BitVec.ofNat 64 (24 + 8 * 0) = 24#64 by rfl,
-    show BitVec.ofNat 64 (48 + 8 * 0) = 48#64 by rfl,
+    show BitVec.ofNat 64 (2^64 - 1376 + 8*0) = 18446744073709550240#64 by rfl,
+    show BitVec.ofNat 64 (8*0) = 0#64 by rfl,
+    show BitVec.ofNat 64 (1376 + 8*0) = 1376#64 by rfl,
     BitVec.add_zero, BitVec.reduceToNat, Nat.reduceMod]
   exact ⟨True.intro, rfl⟩
 
 set_option maxHeartbeats 600000 in
 private theorem matrix_mid_run {image : Image} {entry : Word} (hc : CodeAt image entry code)
     (s : MachineState) (hpc : s.pc = entry + 712#64) {table : Nat}
-    (ht : s.getReg .x11 = BitVec.ofNat 64 table) (hta : table % 8 = 0) (htb : table + 96 ≤ MEMORY_BYTES) :
+    (ht : s.getReg .x11 = BitVec.ofNat 64 table) (hta : table % 8 = 0) (htb : 1376 ≤ table ∧ table + 1408 ≤ MEMORY_BYTES) :
     let a := columnProducts (operandRegs s) (tableColumn s (s.getReg .x11) 1)
     let p := addColumnCarry a (s.getReg .x20)
     ∃ t, Steps image s 24 42 t ∧ t.pc = entry + 808#64 ∧
@@ -1947,42 +1992,45 @@ private theorem matrix_mid_run {image : Image} {entry : Word} (hc : CodeAt image
     CodeAt.sub hc 178 24 (by rw [code_length]; decide)
   have run := symRun_reloc matrixMidBlock rfl hcode s hpc (by
     simp only [Result.obligs, matrixMidBlock.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, ht]
-    repeat' first | apply And.intro | apply access_word <;> first | assumption | decide | omega)
+    repeat' first | apply And.intro | apply access_center <;> first | assumption | decide | omega)
   let pc := matrixMidBlock.res.pc.eval s + (entry + 712#64 - 0x1000#64)
   refine ⟨_, run, bv_reloc_off entry 712#64 4192#64 808#64 rfl,
     SymState.regsPreserved rfl s pc, SymState.memEq_of_nil rfl s pc, ?_⟩
   simp only [SymState.toState_getReg, matrixMidBlock.res, RegFile.get, E.eval,
     operandRegs, tableColumn, radixColumn, columnProducts, addColumnCarry, wideAdd, BinOp.eval,
-    show BitVec.ofNat 64 (8 * 1) = 8#64 by rfl,
-    show BitVec.ofNat 64 (24 + 8 * 1) = 32#64 by rfl,
-    show BitVec.ofNat 64 (48 + 8 * 1) = 56#64 by rfl,
+    show BitVec.ofNat 64 (2^64 - 1376 + 8*1) = 18446744073709550248#64 by rfl,
+    show BitVec.ofNat 64 (8*1) = 8#64 by rfl,
+    show BitVec.ofNat 64 (1376 + 8*1) = 1384#64 by rfl,
     BitVec.reduceToNat, Nat.reduceMod, Prod.mk.injEq]
   exact ⟨True.intro, rfl⟩
 
 private theorem matrix_top_run {image : Image} {entry : Word} (hc : CodeAt image entry code)
     (s : MachineState) (hpc : s.pc = entry + 808#64) {table : Nat}
-    (ht : s.getReg .x11 = BitVec.ofNat 64 table) (hta : table % 8 = 0) (htb : table + 96 ≤ MEMORY_BYTES) :
+    (ht : s.getReg .x11 = BitVec.ofNat 64 table) (hta : table % 8 = 0) (htb : 1376 ≤ table ∧ table + 1408 ≤ MEMORY_BYTES) :
     let a := s.getReg .x11
     ∃ t, Steps image s 28 49 t ∧ t.pc = entry + 920#64 ∧
       RegsPreserved [.x15, .x16, .x17, .x18, .x19, .x20, .x21, .x22] s t ∧
       (∀ a, t.getMem a = s.getMem a) ∧
       (t.getReg .x21, t.getReg .x22, t.getReg .x16) =
-        finishMatrix (operandRegs s) (tableColumn s a 2) (cell s (a + 72#64))
+        finishMatrix (operandRegs s) (tableColumn s a 2) (tableColumn s a 3)
           (s.getReg .x21) (s.getReg .x22) (s.getReg .x20) (s.getReg .x3) (s.getReg .x5) := by
   have hcode : CodeAt image (entry + 808#64) matrixTopCode :=
     CodeAt.sub hc 202 28 (by rw [code_length]; decide)
   have run := symRun_reloc matrixTopBlock rfl hcode s hpc (by
     simp only [Result.obligs, matrixTopBlock.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, ht]
-    repeat' first | apply And.intro | apply access_word <;> first | assumption | decide | omega)
+    repeat' first | apply And.intro | apply access_center <;> first | assumption | decide | omega)
   let pc := matrixTopBlock.res.pc.eval s + (entry + 808#64 - 0x1000#64)
   refine ⟨_, run, bv_reloc_off entry 808#64 4208#64 920#64 rfl,
     SymState.regsPreserved rfl s pc, SymState.memEq_of_nil rfl s pc, ?_⟩
   simp only [SymState.toState_getReg, matrixTopBlock.res, RegFile.get, E.eval,
-    tableColumn, cell, operandRegs, finishMatrix, correctColumns, BinOp.eval,
-    show BitVec.ofNat 64 (8 * 2) = 16#64 by rfl,
-    show BitVec.ofNat 64 (24 + 8 * 2) = 40#64 by rfl,
-    show BitVec.ofNat 64 (48 + 8 * 2) = 64#64 by rfl,
-    BitVec.add_assoc, BitVec.reduceAdd, BitVec.reduceToNat, Nat.reduceMod]
+    tableColumn, operandRegs, finishMatrix, correctColumns, BinOp.eval,
+    show BitVec.ofNat 64 (2^64 - 1376 + 8*2) = 18446744073709550256#64 by rfl,
+    show BitVec.ofNat 64 (8*2) = 16#64 by rfl,
+    show BitVec.ofNat 64 (1376 + 8*2) = 1392#64 by rfl,
+    show BitVec.ofNat 64 (2^64 - 1376 + 8*3) = 18446744073709550264#64 by rfl,
+    show BitVec.ofNat 64 (8*3) = 24#64 by rfl,
+    show BitVec.ofNat 64 (1376 + 8*3) = 1400#64 by rfl,
+    BitVec.add_assoc, BitVec.reduceToNat, Nat.reduceMod]
 
 /-- Execute the three product columns, reciprocal products and signed corrections
 for a general twiddle. The reads can overlap because the block writes no memory. -/
@@ -1991,7 +2039,7 @@ theorem matrix_reduce_run {image : Image} {entry : Word} (hc : CodeAt image entr
     (hr : s.getReg .x10 = BitVec.ofNat 64 right)
     (ht : s.getReg .x11 = BitVec.ofNat 64 table)
     (hra : right % 8 = 0) (hta : table % 8 = 0)
-    (hrb : right + 24 ≤ MEMORY_BYTES) (htb : table + 96 ≤ MEMORY_BYTES) :
+    (hrb : right + 24 ≤ MEMORY_BYTES) (htb : 1376 ≤ table ∧ table + 1408 ≤ MEMORY_BYTES) :
     ∃ t, Steps image s 76 133 t ∧ t.pc = entry + 920#64 ∧
       RegsPreserved [.x12, .x13, .x14, .x15, .x16, .x17, .x18, .x19, .x20, .x21, .x22] s t ∧
       (∀ a, t.getMem a = s.getMem a) ∧
@@ -2026,7 +2074,7 @@ theorem matrix_butterfly_run {image : Image} {entry : Word} (hc : CodeAt image e
     (hl : s.getReg .x9 = BitVec.ofNat 64 left) (hr : s.getReg .x10 = BitVec.ofNat 64 right)
     (ht : s.getReg .x11 = BitVec.ofNat 64 table)
     (hla : left % 8 = 0) (hra : right % 8 = 0) (hta : table % 8 = 0)
-    (hlb : left + 24 ≤ MEMORY_BYTES) (hrb : right + 24 ≤ MEMORY_BYTES) (htb : table + 96 ≤ MEMORY_BYTES)
+    (hlb : left + 24 ≤ MEMORY_BYTES) (hrb : right + 24 ≤ MEMORY_BYTES) (htb : 1376 ≤ table ∧ table + 1408 ≤ MEMORY_BYTES)
     (hsep : left + 24 ≤ right ∨ right + 24 ≤ left) :
     let a := cell s (s.getReg .x9)
     let b := matrixReduction s
@@ -2213,7 +2261,7 @@ structure MatrixAt (s : MachineState) (a : Word) (z : Words) : Prop where
   low : wordNats (tableColumn s a 0) = ((radixWords z.1).1, (radixWords z.2.1).1, (radixWords z.2.2).1)
   mid : wordNats (tableColumn s a 1) = ((radixWords z.1).2.1, (radixWords z.2.1).2.1, (radixWords z.2.2).2.1)
   high : wordNats (tableColumn s a 2) = ((radixWords z.1).2.2, (radixWords z.2.1).2.2, (radixWords z.2.2).2.2)
-  recip : wordNats (cell s (a + 72#64)) =
+  recip : wordNats (tableColumn s a 3) =
     (z.1 * 2 ^ 64 / modulus, z.2.1 * 2 ^ 64 / modulus, z.2.2 * 2 ^ 64 / modulus)
 
 private theorem unpackRadix (n : Nat) : radixValue (radixWords n) = n := by
@@ -2279,7 +2327,7 @@ theorem matrixReduction_spec (s : MachineState) (z : Words)
   let c₀ := tableColumn s (s.getReg .x11) 0
   let c₁ := tableColumn s (s.getReg .x11) 1
   let c₂ := tableColumn s (s.getReg .x11) 2
-  let reciprocals := cell s (s.getReg .x11 + 72#64)
+  let reciprocals := tableColumn s (s.getReg .x11) 3
   have hr : 0 < radix := by decide
   have hc₀ : (wordNats c₀).1 < radix ∧ (wordNats c₀).2.1 < radix ∧ (wordNats c₀).2.2 < radix := by
     rw [ht.low]
@@ -2327,7 +2375,7 @@ def matrixReadWords (s : MachineState) (a : Word) : List Nat :=
   let lo := wordNats (tableColumn s a 0)
   let mid := wordNats (tableColumn s a 1)
   let hi := wordNats (tableColumn s a 2)
-  let recip := wordNats (cell s (a + 72#64))
+  let recip := wordNats (tableColumn s a 3)
   [lo.1, mid.1, hi.1, lo.2.1, mid.2.1, hi.2.1, lo.2.2, mid.2.2, hi.2.2,
     recip.1, recip.2.1, recip.2.2]
 
@@ -2386,43 +2434,61 @@ theorem header_read (i : Nat) (hi : i < 7) :
     word_slice _ _ hi, wordBytes_read]
 
 private theorem matrixReadWords_ofFn (s : MachineState) (a : Word) :
-    matrixReadWords s a = List.ofFn (fun j : Fin 12 => (s.getMem (a + BitVec.ofNat 64 (8*j))).toNat) := by
-  simp only [matrixReadWords, wordNats, tableColumn, cell, BitVec.add_assoc, List.ofFn_succ, List.ofFn_zero]
+    matrixReadWords s a = List.ofFn (fun j : Fin 12 => (s.getMem (a + cellDelta j)).toNat) := by
+  simp only [matrixReadWords, wordNats, tableColumn, List.ofFn_succ, List.ofFn_zero]
   rfl
 
-/-- Read a generated matrix from a byte slice in loaded data, with each
-little-endian word interpreted in the correct column. -/
-theorem matrix_read_at (s : MachineState) (a : Word) (bs : List Byte) (weight : Nat)
-    (row : bs.take 96 = (matrixWords weight).flatMap wordBytes)
-    (loaded : ∀ j < 12, s.getMem (a + BitVec.ofNat 64 (8*j)) =
-      bytesToWordLE ((bs.drop (8*j)).take 8)) :
+private theorem record_projection (v : Nat → Words) (r : Nat → Nat) (j : Nat) (hj : j < 12) :
+    [(v (lane j)).1, (v (lane j)).2.1, (v (lane j)).2.2, r (lane j)][part j]'(by
+      change part j < 4
+      unfold part; split <;> omega) =
+    [(v 0).1, (v 0).2.1, (v 0).2.2, (v 1).1, (v 1).2.1, (v 1).2.2,
+      (v 2).1, (v 2).2.1, (v 2).2.2, r 0, r 1, r 2][j]'hj := by
+  interval_cases j <;> rfl
+
+private theorem record_slot (w j : Nat) (hj : j < 12)
+    (hs : part j < (recordWords (w * radix ^ lane j % modulus)).length)
+    (hw : j < (matrixWords w).length) :
+    (recordWords (w * radix ^ lane j % modulus))[part j] =
+    (matrixWords w)[j] := by
+  let z := fun d => w * radix ^ d % modulus
+  have key := record_projection (fun d => radixWords (z d)) (fun d => z d * 2^64 / modulus) j hj
+  simpa only [z, recordWords, matrixWords, pow_zero, pow_one, Nat.mul_one] using key
+
+/-- Reassemble the logical matrix in the same order used by the field
+proof, reading four words from each of three nonadjacent records. -/
+private theorem matrix_read_at (s : MachineState) (a : Word) (base weight : Nat)
+    (row : ∀ d < 3, (data.drop (base + 1376*d)).take 32 =
+      (recordWords (weight * radix ^ d % modulus)).flatMap wordBytes)
+    (loaded : ∀ j < 12, s.getMem (a + cellDelta j) =
+      bytesToWordLE ((data.drop (base + 8*cellIndex j)).take 8)) :
     matrixReadWords s a = matrixWords weight := by
   rw [matrixReadWords_ofFn]
   apply List.ext_getElem (by rw [List.length_ofFn]; rfl)
   intro j hj bound
   have small : j < 12 := by simpa only [List.length_ofFn] using hj
-  have slice : ((bs.drop (8*j)).take 8) = (((bs.take 96).drop (8*j)).take 8) := by
-    rw [List.drop_take, List.take_take, Nat.min_eq_left (by omega : 8 ≤ 96 - 8*j)]
-  rw [List.getElem_ofFn, loaded j small, slice, row, word_slice _ _ bound, wordBytes_read]
+  have hl : lane j < 3 := by unfold lane; split <;> omega
+  have hp : part j < 4 := by unfold part; split <;> omega
+  have lim : part j < (recordWords (weight * radix ^ lane j % modulus)).length := hp
+  have slice : (data.drop (base + 8*cellIndex j)).take 8 =
+      ((((data.drop (base + 1376*lane j)).take 32).drop (8*part j)).take 8) := by
+    rw [List.drop_take, List.take_take, Nat.min_eq_left (by omega : 8 ≤ 32 - 8*part j),
+      List.drop_drop, show base + 8*cellIndex j = base + 1376*lane j + 8*part j by unfold cellIndex; omega]
+  rw [List.getElem_ofFn, loaded j small, slice, row _ hl, word_slice _ _ lim,
+    record_slot weight j small lim bound, wordBytes_read]
   exact bv_ofNat_toNat_of_lt (matrix_word_bound _ _ (List.getElem_mem _))
 
-/-- The selected twist row loaded in RV64 memory. -/
 theorem twist_matrix_read (s : MachineState) (a : Word) {i : Nat} (hi : i < 627)
-    (loaded : ∀ j < 12, s.getMem (a + BitVec.ofNat 64 (8*j)) =
-      bytesToWordLE ((data.drop (56 + 96*i + 8*j)).take 8)) :
-    matrixReadWords s a = matrixWords (2 ^ i % modulus) := by
-  refine matrix_read_at s a (data.drop (56 + 96*i)) _ (twist_data_row i hi) ?_
-  intro j hj
-  simpa only [List.drop_drop] using loaded j hj
+    (loaded : ∀ j < 12, s.getMem (a + cellDelta j) =
+      bytesToWordLE ((data.drop (56 + 32*i + 8*cellIndex j)).take 8)) :
+    matrixReadWords s a = matrixWords (2 ^ i % modulus) :=
+  matrix_read_at s a (56 + 32*i) _ (twist_data_row i hi) loaded
 
-/-- The selected twiddle row loaded in RV64 memory. -/
-theorem twiddle_matrix_read (s : MachineState) (a : Word) {i : Nat} (hi : i < 512)
-    (loaded : ∀ j < 12, s.getMem (a + BitVec.ofNat 64 (8*j)) =
-      bytesToWordLE ((data.drop (twiddleOffset + 96*i + 8*j)).take 8)) :
-    matrixReadWords s a = matrixWords (root1024 ^ i % modulus) := by
-  refine matrix_read_at s a (data.drop (twiddleOffset + 96*i)) _ (twiddle_data_row i hi) ?_
-  intro j hj
-  simpa only [List.drop_drop] using loaded j hj
+theorem twiddle_matrix_read (s : MachineState) (a : Word) {i : Nat} (pos : 0 < i) (hi : i < 512)
+    (loaded : ∀ j < 12, s.getMem (a + cellDelta j) =
+      bytesToWordLE ((data.drop (22776 + 96*i + 8*cellIndex j)).take 8)) :
+    matrixReadWords s a = matrixWords (root1024 ^ i % modulus) :=
+  matrix_read_at s a (22776 + 96*i) _ (twiddle_data_row i pos hi) loaded
 
 /-- Lift the twelve loaded words of a generated row to the column view. -/
 theorem matrixAt_words (s : MachineState) (a : Word) (weight : Nat)
@@ -2514,7 +2580,7 @@ theorem twist_copyback_run {image : Image} {entry : Word} (hc : CodeAt image ent
     (hl : s.getReg .x9 = BitVec.ofNat 64 left) (hr : s.getReg .x10 = BitVec.ofNat 64 right)
     (ht : s.getReg .x11 = BitVec.ofNat 64 table)
     (hla : left % 8 = 0) (hra : right % 8 = 0) (hta : table % 8 = 0)
-    (hlb : left + 24 ≤ MEMORY_BYTES) (hrb : right + 24 ≤ MEMORY_BYTES) (htb : table + 96 ≤ MEMORY_BYTES)
+    (hlb : left + 24 ≤ MEMORY_BYTES) (hrb : right + 24 ≤ MEMORY_BYTES) (htb : 1376 ≤ table ∧ table + 1408 ≤ MEMORY_BYTES)
     (hsep : left + 24 ≤ right ∨ right + 24 ≤ left) :
     let a := cell s (s.getReg .x9)
     let b := matrixReduction s
@@ -2524,7 +2590,7 @@ theorem twist_copyback_run {image : Image} {entry : Word} (hc : CodeAt image ent
       MemEqOutside [(left, left + 24), (right, right + 24)] s t ∧
       cell t (s.getReg .x9) = out ∧ cell t (s.getReg .x10) = out ∧
       t.getReg .x10 = s.getReg .x10 + 24#64 ∧
-      t.getReg .x11 = s.getReg .x11 + 96#64 ∧ t.getReg .x24 = s.getReg .x24 - 1#64 := by
+      t.getReg .x11 = s.getReg .x11 + 32#64 ∧ t.getReg .x24 = s.getReg .x24 - 1#64 := by
   let u := (s.setReg .x31 (entry + 104#64)).setPC (entry + 616#64)
   have ru : RegsPreserved [.x31] s u := by
     intro r h
@@ -2570,7 +2636,7 @@ theorem twist_copyback_run {image : Image} {entry : Word} (hc : CodeAt image ent
   · rw [r₁, r₀] at tc
     exact tc.trans vsum'
   · exact t₁.trans (congrArg (· + 24#64) r₁)
-  · exact t₂.trans (congrArg (· + 96#64)
+  · exact t₂.trans (congrArg (· + 32#64)
       ((rw' .x11 (by simp)).trans ((rv .x11 (by decide)).trans (ru .x11 (by decide)))))
   · exact t₃.trans (congrArg (· - 1#64)
       ((rw' .x24 (by simp)).trans ((rv .x24 (by decide)).trans (ru .x24 (by decide)))))
@@ -2660,8 +2726,8 @@ theorem twist_band_run {image : Image} {entry : Word} (hc : CodeAt image entry c
     (hro : s.getReg .x8 = BitVec.ofNat 64 ro) (hl : s.getReg .x9 = BitVec.ofNat 64 left)
     (hr : s.getReg .x10 = BitVec.ofNat 64 right) (ht : s.getReg .x11 = BitVec.ofNat 64 table)
     (hal : left % 8 = 0) (har : right % 8 = 0) (hao : ro % 8 = 0) (hat : table % 8 = 0)
-    (hbr : right + 24 ≤ MEMORY_BYTES) (hbo : ro + 56 ≤ MEMORY_BYTES) (hbt : table + 96 ≤ MEMORY_BYTES)
-    (hsep : left + 24 ≤ right ∨ right + 24 ≤ left) (hnear : left + 24 ≤ ro) (hfar : ro ≤ table)
+    (hbr : right + 24 ≤ MEMORY_BYTES) (hbo : ro + 56 ≤ MEMORY_BYTES) (hbt : 1376 ≤ table ∧ table + 1408 ≤ MEMORY_BYTES)
+    (hsep : left + 24 ≤ right ∨ right + 24 ≤ left) (hnear : left + 24 ≤ ro) (hfar : ro + 1376 ≤ table)
     (seed : cell s (s.getReg .x8 + 32#64) = (BitVec.ofNat 64 biasWords.1,
       BitVec.ofNat 64 biasWords.2.1, BitVec.ofNat 64 biasWords.2.2))
     (loaded : matrixReadWords s (s.getReg .x11) = matrixWords weight)
@@ -2677,7 +2743,7 @@ theorem twist_band_run {image : Image} {entry : Word} (hc : CodeAt image entry c
        (radixValue w : ZMod modulus) = (radixValue x : ZMod modulus) * (weight : ZMod modulus) ∧
        w.1 < 128 * radix ∧ w.2.1 < 128 * radix ∧ w.2.2 < 128 * radix) ∧
       LimbBand 0 (cellLimbs t (s.getReg .x9)) ∧
-      t.getReg .x10 = s.getReg .x10 + 24#64 ∧ t.getReg .x11 = s.getReg .x11 + 96#64 ∧
+      t.getReg .x10 = s.getReg .x10 + 24#64 ∧ t.getReg .x11 = s.getReg .x11 + 32#64 ∧
       t.getReg .x24 = s.getReg .x24 - 1#64 := by
   have hbl : left + 24 ≤ MEMORY_BYTES := by omega
   obtain ⟨u,run,pu,g,seeded,f⟩ := seed_bias hc s 19 (Or.inl rfl) hp hro hl hao hal hbo hbl (Or.inl (by omega))
@@ -2691,9 +2757,9 @@ theorem twist_band_run {image : Image} {entry : Word} (hc : CodeAt image entry c
     rw [r₂, ht, matrixReadWords_ofFn, matrixReadWords_ofFn]
     apply congrArg List.ofFn
     funext j
-    have bound := j.isLt
+    have bound := cellIndex_lt j j.isLt
     have mem : MEMORY_BYTES = 2^24 := rfl
-    rw [f]
+    rw [centerAddr hbt.1, f]
     intro p h
     rw [List.mem_singleton.mp h, bv_ofNat_add, bv_ofNat_toNat_of_lt (by omega)]
     exact Or.inr (by omega)
@@ -2707,7 +2773,7 @@ theorem twist_band_run {image : Image} {entry : Word} (hc : CodeAt image entry c
       BitVec.ofNat 64 biasWords.2.1 + BitVec.ofInt 64 z.2.1,
       BitVec.ofNat 64 biasWords.2.2 + BitVec.ofInt 64 z.2.2) := congrArg wordNats lt
   refine ⟨t,run.trans rest,pt,g.trans gt (by decide) (by decide),?_,congrArg wordNats (lt.trans rt.symm),?_,?_,
-    a.trans (congrArg (· + 24#64) r₁), b.trans (congrArg (· + 96#64) r₂),
+    a.trans (congrArg (· + 24#64) r₁), b.trans (congrArg (· + 32#64) r₂),
     c.trans (congrArg (· - 1#64) (keep .x24 (by decide)))⟩
   · intro p out
     exact (mt p out).trans (f p fun q h => out q (by simp only [List.mem_singleton] at h; simp [h]))
@@ -2732,8 +2798,8 @@ theorem twist_seeded_run {image : Image} {entry : Word} (hc : CodeAt image entry
     (hro : s.getReg .x8 = BitVec.ofNat 64 ro) (hl : s.getReg .x9 = BitVec.ofNat 64 left)
     (hr : s.getReg .x10 = BitVec.ofNat 64 right) (ht : s.getReg .x11 = BitVec.ofNat 64 table)
     (hal : left % 8 = 0) (har : right % 8 = 0) (hao : ro % 8 = 0) (hat : table % 8 = 0)
-    (hbr : right + 24 ≤ MEMORY_BYTES) (hbo : ro + 56 ≤ MEMORY_BYTES) (hbt : table + 96 ≤ MEMORY_BYTES)
-    (hsep : left + 24 ≤ right ∨ right + 24 ≤ left) (hnear : left + 24 ≤ ro) (hfar : ro ≤ table)
+    (hbr : right + 24 ≤ MEMORY_BYTES) (hbo : ro + 56 ≤ MEMORY_BYTES) (hbt : 1376 ≤ table ∧ table + 1408 ≤ MEMORY_BYTES)
+    (hsep : left + 24 ≤ right ∨ right + 24 ≤ left) (hnear : left + 24 ≤ ro) (hfar : ro + 1376 ≤ table)
     (seed : cell s (s.getReg .x8 + 32#64) = (BitVec.ofNat 64 biasWords.1,
       BitVec.ofNat 64 biasWords.2.1, BitVec.ofNat 64 biasWords.2.2))
     (loaded : matrixReadWords s (s.getReg .x11) = matrixWords weight)
@@ -2748,7 +2814,7 @@ theorem twist_seeded_run {image : Image} {entry : Word} (hc : CodeAt image entry
       (let w := cellLimbs t (s.getReg .x9)
        (radixValue w : ZMod modulus) = (radixValue x : ZMod modulus) * (weight : ZMod modulus) ∧
        w.1 < 128 * radix ∧ w.2.1 < 128 * radix ∧ w.2.2 < 128 * radix) ∧
-      t.getReg .x10 = s.getReg .x10 + 24#64 ∧ t.getReg .x11 = s.getReg .x11 + 96#64 ∧
+      t.getReg .x10 = s.getReg .x10 + 24#64 ∧ t.getReg .x11 = s.getReg .x11 + 32#64 ∧
       t.getReg .x24 = s.getReg .x24 - 1#64 := by
   obtain ⟨t, run, pc, r, m, same, value, _, a, b, c⟩ :=
     twist_band_run hc s hp weight hro hl hr ht hal har hao hat hbr hbo hbt hsep hnear hfar seed loaded hm hh hx
@@ -3085,7 +3151,7 @@ theorem matrix_pair_run {image : Image} {entry : Word} (hc : CodeAt image entry 
     (hl : s.getReg .x9 = BitVec.ofNat 64 left) (hr : s.getReg .x10 = BitVec.ofNat 64 right)
     (ht : s.getReg .x11 = BitVec.ofNat 64 table)
     (hla : left % 8 = 0) (hra : right % 8 = 0) (hta : table % 8 = 0)
-    (hlb : left + 24 ≤ MEMORY_BYTES) (hrb : right + 24 ≤ MEMORY_BYTES) (htb : table + 96 ≤ MEMORY_BYTES)
+    (hlb : left + 24 ≤ MEMORY_BYTES) (hrb : right + 24 ≤ MEMORY_BYTES) (htb : 1376 ≤ table ∧ table + 1408 ≤ MEMORY_BYTES)
     (hsep : left + 24 ≤ right ∨ right + 24 ≤ left)
     (hm : s.getReg .x3 = BitVec.ofNat 64 (radix - 1))
     (hh : s.getReg .x5 = BitVec.ofNat 64 high)
@@ -3227,16 +3293,16 @@ theorem twiddle_index_lt {level j : Nat} (hl : level ≤ 9) (hj : j < 2 ^ level)
 /-- Connect the bytes reached by the stage's matrix cursor to the
 coefficient used by the scalar DIT stage at position j. -/
 theorem stage_matrix_read (l : Fin 4) {level j : Nat}
-    (hl : level < logLength l) (hj : j < 2 ^ level) (s : MachineState) (a : Word)
-    (loaded : ∀ k < 12, s.getMem (a + BitVec.ofNat 64 (8*k)) =
-      bytesToWordLE ((data.drop (twiddleOffset + 96 * (j * 2 ^ (9 - level)) + 8*k)).take 8)) :
+    (hl : level < logLength l) (hj : j < 2 ^ level) (pos : 0 < j * 2 ^ (9-level)) (s : MachineState) (a : Word)
+    (loaded : ∀ k < 12, s.getMem (a + cellDelta k) =
+      bytesToWordLE ((data.drop (22776 + 96 * (j * 2 ^ (9 - level)) + 8*cellIndex k)).take 8)) :
     let exponent := j * 2 ^ (9 - level)
     let weight := root1024 ^ exponent % modulus
     matrixReadWords s a = matrixWords weight ∧
       (weight : ZMod modulus) =
         (CosetNTT.root l : ZMod modulus) ^ (j * (2 ^ logLength l / (2 * 2 ^ level))) := by
   have maxLevel : logLength l ≤ 10 := by fin_cases l <;> decide
-  refine ⟨twiddle_matrix_read s a (twiddle_index_lt (by omega) hj) loaded, ?_⟩
+  refine ⟨twiddle_matrix_read s a pos (twiddle_index_lt (by omega) hj) loaded, ?_⟩
   simp only [ZMod.natCast_mod, Nat.cast_pow]
   exact twiddle_weight l hl
 
@@ -3353,19 +3419,21 @@ theorem ptr_lt {i k : Nat} (hi : i ≤ 1024) (hk : k ≤ 1024) :
 
 structure Tables (b : Nat) (s : MachineState) : Prop where
   align : b % 8 = 0
-  above : 0x4e000 ≤ b
-  bound : b + 96*512 ≤ MEMORY_BYTES
-  read : ∀ i < 512, ∀ k < 12, s.getMem (w (b + 96*i) + w (8*k)) =
-    bytesToWordLE ((data.drop (twiddleOffset + 96*i + 8*k)).take 8)
+  above : 0x4e000 + 1376 ≤ b
+  bound : b + 50464 ≤ MEMORY_BYTES
+  read : ∀ i, 0 < i → i < 512 → ∀ k < 12, s.getMem (w (b + 96*i) + cellDelta k) =
+    bytesToWordLE ((data.drop (22776 + 96*i + 8*cellIndex k)).take 8)
 
 theorem Tables.keep (h : Tables b s) (f : MemEqOutside (slab l) s t) : Tables b t := by
   refine ⟨h.align, h.above, h.bound, ?_⟩
-  intro i hi k hk
-  refine Eq.trans (f _ ?_) (h.read i hi k hk)
+  intro i pos hi k hk
+  refine Eq.trans (f _ ?_) (h.read i pos hi k hk)
   have := h.bound
   have := h.above
   have := size_bound l
-  simp only [slab, List.mem_singleton, forall_eq, w, bv_ofNat_add, ptr]
+  have := cellIndex_lt k hk
+  rw [centerAddr (a := b+96*i) (by omega)]
+  simp only [slab, List.mem_singleton, forall_eq, bv_ofNat_add, ptr]
   rw [bv_ofNat_toNat_of_lt (by unfold MEMORY_BYTES at *; omega)]
   omega
 
@@ -3526,11 +3594,16 @@ theorem butterfly (hc : CodeAt image entry code) (hd : d < logLength l)
   next hz =>
     rw [if_neg hz] at ra
     have ix := twiddle_index_lt (by omega : d ≤ 9) hj
-    have read := stage_matrix_read l hd hj s (w (rows b d j)) (st.loaded.read _ ix)
+    have pos : 0 < j * 2 ^ (9-d) := Nat.mul_pos (by omega) (by positivity)
+    have read := stage_matrix_read l hd hj pos s (w (rows b d j)) (st.loaded.read _ pos ix)
     have load := read.1
     rw [← cur.row] at load
     have alignRow : rows b d j % 8 = 0 := by have := st.loaded.align; unfold rows; omega
-    have boundRow : rows b d j + 96 ≤ MEMORY_BYTES := by have := st.loaded.bound; unfold rows; omega
+    have boundRow : 1376 ≤ rows b d j ∧ rows b d j + 1408 ≤ MEMORY_BYTES := by
+      have := st.loaded.above
+      have := st.loaded.bound
+      unfold rows
+      omega
     obtain ⟨t, run, tp, tr, tm, la, lb, va, vb⟩ :=
       matrix_pair_run hc d hd' s pc left right cur.row (align x) (align y) alignRow
         (bound x hx) (bound y hy) boundRow sep st.mask st.highReg load ab bb

@@ -1,5 +1,5 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SearchAll
-set_option debug.skipKernelTC true
 
 /-! The second phase as the signer runs it, on lists. A node completes the list of the lazy phase (`lst`), then
 takes the first `n` matched pairs of twin-free child values (`sel`); `exl` are all inputs that it has examined. -/

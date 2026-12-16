@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.Infra
 import ShrincsGolfCandidate.S2795.Sheet
 import Mathlib.Analysis.Complex.ExponentialBounds
@@ -5,7 +6,6 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
-set_option debug.skipKernelTC true
 
 /-! # Signing moment: the numbers of `Sheet.lean` as bounds on powers of `zSign` (`BudVNum.lean`) -/
 

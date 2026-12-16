@@ -1,6 +1,6 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairKVb
 import ShrincsGolfCandidate.S2795.PairKZa
-set_option debug.skipKernelTC true
 namespace P512V
 open Finset P512S P512P P512K PowerSeries
 open P512G (rd P64 Q40 t3 t4 get tab mp get_tab rZ al al_ok)

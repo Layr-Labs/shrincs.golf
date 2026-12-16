@@ -1,8 +1,11 @@
+-- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
+-- Modified 2026-12-16 by PiHiker. Share the verifier's two WOTS loop bodies with an x1 return link.
+-- Modified 2026-12-16 by PiHiker. Cycle proof adapted from @hashsmasher420, PR #979, 4553fa5f66d0 (Apache-2.0).
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.FoldImg
 import ShrincsGolfCandidate.Match.Machine.HtVerHead
 import ShrincsGolfCandidate.Match.Machine.HtVerLeaf
 import ShrincsGolfCandidate.Match.Machine.HtVerTail
-set_option debug.skipKernelTC true
 
 /-! # `ht_verify`: one layer, four layers, the whole routine -/
 
@@ -54,7 +57,7 @@ structure Prepared (l : Fin 4) (tree lf : Nat) (s : MachineState) : Prop where
 private def prepSlice (i n : Nat) := (foldWords.drop i).take n
 
 shrincs_block prepEven := symRun {} (prepSlice 58 25) (foldPC 58) 25
-shrincs_block prepOdd := symRun {} (prepSlice 963 28) (foldPC 963) 28
+shrincs_block prepOdd := symRun {} (prepSlice 570 28) (foldPC 570) 28
 
 private def prepResult (l : Fin 4) : Result := if l.val % 2 = 0 then prepEven.res else prepOdd.res
 
@@ -118,7 +121,7 @@ theorem prepare_run (l : Fin 4) {s0 s : MachineState} {tree lf : Nat} (hr : LR s
     split_ifs at hp ⊢
     · exact symRun_sound prepEven (CodeAt.sub codeAt_fold 58 25 (by rw [foldWords_length]; decide)) s hp (by
         simp only [Result.obligs, prepEven.res, Oblig.all, Oblig.holds, Addr.eval, E.eval])
-    · exact symRun_sound prepOdd (CodeAt.sub codeAt_fold 963 28 (by rw [foldWords_length]; decide)) s hp (by
+    · exact symRun_sound prepOdd (CodeAt.sub codeAt_fold 570 28 (by rw [foldWords_length]; decide)) s hp (by
         simp only [Result.obligs, prepOdd.res, Oblig.all, Oblig.holds, Addr.eval, E.eval])
   · unfold prepResult
     split <;> exact SymState.regsPreserved rfl s _
@@ -210,8 +213,8 @@ abbrev lyRng (s0 : MachineState) : List (Nat × Nat) :=
 /-- The same before the climb: the slot address stays. -/
 abbrev hlRng (s0 : MachineState) : List (Nat × Nat) := [(0x1000, 0x1060), (0x1260, 0x1310), (0x1360, 0x1380), (0x1600, 0x1780), (0x3600, 0x38d0), (spn s0 - 48, spn s0)]
 
-def lySteps (l : Nat) : Nat := if l % 2 = 0 then 22187 else 20241
-def lyCycs (l : Nat) : Nat := if l % 2 = 0 then 24927 else 22711
+def lySteps (l : Nat) : Nat := if l % 2 = 0 then 23657 else 22556
+def lyCycs (l : Nat) : Nat := if l % 2 = 0 then 26381 else 24102
 def sumStps : Nat → Nat → Nat
   | 0, l => lySteps l
   | n + 1, l => lySteps l + sumStps n (l + 1)
@@ -236,12 +239,12 @@ theorem layer_spec (V : Env s0 gd p authTop) (X : CoveredSpec) (PK : PackedSpec)
     simp only [rng, stk, hsp.2.2.2, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq, exists_eq_or_imp, exists_eq_left]
     omega)
   rw [verifyLayerM_eq]
-  have h_st : 49 + headAnsK l + (leafCyc l + 1050) = lySteps l := by
+  have h_st : 49 + 10861 + (leafCyc l + 1050) = lySteps l := by
     interval_cases l <;> rfl
-  have h_cy : 48 + headAnsCyc l + leafCyc l + 1100 = lyCycs l := by
+  have h_cy : 48 + (798 + 37 * htL l + 27 * htV l) + leafCyc l + 1100 = lyCycs l := by
     interval_cases l <;> rfl
-  have h1 := SimRun.then_steps_var (M := headAnsK l) (head_hash V hl hF hpc hx2 hx8 hm.1 hm.2)
-    (Q := fun t a c => LR s0 l (htTree l gd.pos.nat) (gd.pos.leafAt l) t ∧ RegsPreserved allClob s t ∧ MemEqOutside (hlRng s0) s t ∧ Cost c (48 + headAnsCyc l) 1 ∧
+  have h1 := SimRun.then_steps_var (M := 10861) (head_hash V hl hF hpc hx2 hx8 hm.1 hm.2)
+    (Q := fun t a c => LR s0 l (htTree l gd.pos.nat) (gd.pos.leafAt l) t ∧ RegsPreserved allClob s t ∧ MemEqOutside (hlRng s0) s t ∧ Cost c (48 + (798 + 37 * htL l + 27 * htV l)) 1 ∧
       match headO p l a with
       | none => t.pc = pcv 240
       | some (ds, nd) => t.pc = pcv 96 ∧ WotsOK l ds ∧ WDigs t ds (htL l) ∧ A0 t nd) (by
@@ -385,15 +388,15 @@ theorem leave (V : Env s0 gd p authTop) {s : MachineState} (hpc : s.pc = pcv 241
     rw [← hsp.2.2.2]; simp
 
 theorem run_spec (X : CoveredSpec) (PK : PackedSpec) (V : Env s0 gd p authTop) {msg : Node × Node} (hpc : s0.pc = VF_PC_ht_verify) (hL : NodeRegs s0 .x10 .x11 .x12 msg.1) (hR : NodeRegs s0 .x13 .x14 .x15 msg.2) :
-    SimRun verifyImage s0 (layersM gd.pos p (keyResidue s0) authTop 3 0 msg) 95297 (fun t r c =>
-      Ret s0 t allClob (rng s0) ∧ Cost c 95297 (blks 3 0) ∧
+    SimRun verifyImage s0 (layersM gd.pos p (keyResidue s0) authTop 3 0 msg) 100987 (fun t r c =>
+      Ret s0 t allClob (rng s0) ∧ Cost c 100987 (blks 3 0) ∧
       match r with
       | none => t.getReg .x10 = 0#64
       | some pk => t.getReg .x10 = 1#64 ∧ PackedAt t pk) := by
   have hsp := V.spn_spec
-  have hss : sumStps 3 0 = 84856 ∧ sumCycs 3 0 = 95276 := by decide
+  have hss : sumStps 3 0 = 92426 ∧ sumCycs 3 0 = 100966 := by decide
   obtain ⟨u, s1, u1, u2, u3, u4, uP, u5, u6, u7⟩ := entry V hpc hL hR
-  have h := simPre s1 ((layers_spec V X PK 3 0 msg u rfl u7 u1 u2 u3 u4 uP).conseq le_rfl fun _ _ _ a _ => a) (Q := fun t o c => RegsPreserved allClob u t ∧ MemEqOutside (lyRng s0) u t ∧ Cost c 95292 (blks 3 0) ∧
+  have h := simPre s1 ((layers_spec V X PK 3 0 msg u rfl u7 u1 u2 u3 u4 uP).conseq le_rfl fun _ _ _ a _ => a) (Q := fun t o c => RegsPreserved allClob u t ∧ MemEqOutside (lyRng s0) u t ∧ Cost c 100982 (blks 3 0) ∧
       match o with
       | none => t.pc = pcv 240
       | some pk => t.pc = pcv 238 ∧ PackedAt t pk) (fun t o c ⟨h1, h2, h3, h4⟩ => ⟨h1, h2, costMono (costAdd (costSteps _ _) h3) (by omega) (by decide), h4⟩)

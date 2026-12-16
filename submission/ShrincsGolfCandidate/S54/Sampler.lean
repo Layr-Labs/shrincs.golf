@@ -1,7 +1,7 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S54.Prime
 import ShrincsGolfCandidate.S54.Stride
 import ShrincsGolfCandidate.S2795.RedBillMass
-set_option debug.skipKernelTC true
 
 /-! A single private reply supplies both the start and the nonzero step. -/
 namespace ShrincsGolfCandidate.S54

@@ -1,8 +1,8 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolf
 import ShrincsGolfCandidate.Match.NumParam
 import ShrincsGolfCandidate.S2795.Sheet
 import ShrincsGolfCandidate.Match.SkelParams
-set_option debug.skipKernelTC true
 /-! Size, verify calls, keygen, codes, carries, digest, charges, failure tails and completeness of the parameters in `NumParam`.
 Same statements as in `S2795/Sheet.lean` and the files named at each theorem, which hold them for the old parameters. From the old sheet
 only functions and tables without a design parameter are used. -/

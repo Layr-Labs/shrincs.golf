@@ -1,6 +1,6 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairLaw1
 import ShrincsGolfCandidate.S2795.PairSound
-set_option debug.skipKernelTC true
 namespace P512S
 
 set_option linter.unusedSectionVars false

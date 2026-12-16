@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import Mathlib.Data.Fintype.Pi
 import Mathlib.Data.Fintype.Prod
 import Mathlib.Data.Rat.Cast.Order
@@ -6,7 +7,6 @@ import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.FinCases
 import Mathlib.Data.Fin.VecNotation
-set_option debug.skipKernelTC true
 
 /-!
 # Shared few-time merges

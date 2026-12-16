@@ -1,6 +1,6 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedPlantSite1
 import ShrincsGolfCandidate.S2795.RedFrame
-set_option debug.skipKernelTC true
 
 /-!
 # Package A: carry shift, depth and addresses of the sites (`PkA.lean`)

@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SkelCorrFts
 import ShrincsGolfCandidate.Match.RedPlantMerge
 import ShrincsGolfCandidate.Match.UnsentSignBase
@@ -5,7 +6,6 @@ import ShrincsGolfCandidate.Match.RedPkD
 
 import ShrincsGolfCandidate.Match.UnsentSign
 import ShrincsGolfCandidate.Match.SkelCorrHt
-set_option debug.skipKernelTC true
 
 /-! Static few-time computation stops at the eight eighths per owner.
 The search performs all subsequent node and guard calls. -/

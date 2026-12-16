@@ -1,7 +1,7 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.RedBillMass
 import ShrincsGolfCandidate.S2795.RedBias
 import ShrincsGolfCandidate.S2795.RedDiscUse
-set_option debug.skipKernelTC true
 
 /-!
 # Hidden secrets given everything the forger has seen (`RedBillLaw.lean`)

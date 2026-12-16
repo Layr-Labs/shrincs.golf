@@ -1,5 +1,5 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairDef
-set_option debug.skipKernelTC true
 /-! Independence of functions of disjoint coordinates, means of hit counts. -/
 namespace P512S
 open P512X (sum_two hits_neg)

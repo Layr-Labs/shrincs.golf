@@ -1,5 +1,8 @@
+-- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
+-- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Adjust address loads to the shared data layout. Relocate absolute addresses for shared width-43 tables. Select the relocated upper and lower book pointer words together. Relink three book pointers together.
 import ShrincsGolfCandidate.Match.Machine.SignTopAtt
-set_option debug.skipKernelTC true
 
 /-! # Fresh lower trees on a retry
 
@@ -27,7 +30,7 @@ set_option maxHeartbeats 800000
 def beginCode : List (BitVec 32) := [0x00098a13,0x00000993]
 def choose : List (BitVec 32) := [0x01498663]
 def plain (l : Fin 3) : List (BitVec 32) :=
-  if l.val = 1 then [0x00003437,0x1a440413] else [0x00002437,0x6fc40413]
+  if l.val = 1 then [0x00003437,0x93c40413] else [0x00003437,0x93040413]
 def call : List (BitVec 32) := [0x000400e7]
 def nextRow (l : Fin 3) : List (BitVec 32) :=
   [0x00198993,if l.val = 1 then 0x3e000313 else 0x20000313,0xf46990e3]
@@ -193,7 +196,7 @@ def Table (l : Fin 3) (s : MachineState) :=
 theorem enter (hc : At im pc l) (hp : s.pc = pc)
     (hi : i < htN l) (hl : lf < htN l) (r : Regs tree lf i s)
     (start : Winner.Input l i co s) (ro : Table l s) :
-    ∃ t k, k ≤ 46 ∧ Steps im s k (k+6) t ∧ t.pc = target l lf i ∧
+    ∃ t k, k ≤ 46 ∧ Steps im s k (k+6) t ∧ t.pc = target l lf i ∧ t.getReg .x8 = target l lf i ∧
       t.getReg .x1 &&& ~~~1#64 = pc+184 ∧ t.getReg .x2 = s.getReg .x2 ∧
       Regs tree lf i t ∧ MemEqOutside chRng s t ∧ Ready l tree i co t ∧
       Trace.Cursor (layer l) (Trace.first (layer l) i) t := by
@@ -214,7 +217,7 @@ theorem enter (hc : At im pc l) (hp : s.pc = pc)
   have same (q) := (mm q).trans (mem q)
   have run := ((sv.trans vu).trans ub).trans bt
   rw [show 23+25+k+1 = 17+25+k+1+6 by omega] at run
-  refine ⟨_,_,by omega,run,pt,ra,(keep _ (by decide)).trans (su.trans sp),
+  refine ⟨_,_,by omega,run,pt,(regs .x8 (by decide)).trans e,ra,(keep _ (by decide)).trans (su.trans sp),
     ⟨(keep _ (by decide)).trans (tu.trans (tv.trans r.treeAt)),(keep _ (by decide)).trans ix,
       (keep _ (by decide)).trans key⟩,fun q hq => (same q).trans ((fr q hq).trans (m q)),
     ready_keep g keep same,?_⟩
@@ -229,7 +232,7 @@ abbrev Leaf := List Node × Active
 def Roots (i : Nat) (s : MachineState) (xs : List Node) :=
   xs.length = 3 ∧ ∀ j < 3, NodeAt s (w (leafDst i+24*j)) (xs.getD j 0)
 
-def plainCost (l : Fin 3) := total (layer l) (row91 (layer l)).size
+def plainCost (l : Fin 3) := Trace.Compact.plainPrice (layer l) (row91 (layer l)).size
 
 /-- All folds write scratch and one destination triple. The selected
 fold can also change the trace, exactly once per complete pass. -/
@@ -293,25 +296,25 @@ theorem Writes.recorded {a : Active} (fr : Writes l lf i s t)
 
 structure Folded (l : Fin 3) (lf i : Nat) (s t : MachineState) (y : Leaf) (c : ExecCost) : Prop where
   back : t.pc = s.getReg .x1 &&& ~~~1#64
-  regs : RegsPreserved Trace.clob s t
+  regs : RegsPreserved Trace.Compact.clob s t
   mem : Writes l lf i s t
   roots : Roots i t y.1
   saved : if lf = i then Trace.Recorded (layer l) lf y.2 t else y.2 = []
-  cycles : c.cycles = (plainCost l).cycles + 1 + (if lf = i then 4*SFit.activeCount l else 0)
+  cycles : c.cycles = (plainCost l).cycles + 2 + (if lf = i then 4*SFit.activeCount l else 0)
   calls : c.calls = (plainCost l).calls
   blocks : c.blocks = c.calls
 
 theorem fold_run (sites : Link.SavedAt im) (hi : i < htN l)
-    (hp : s.pc = target l lf i) (g : Ready l tree i co s)
+    (hp : s.pc = target l lf i) (mode : s.getReg .x8 = target l lf i) (g : Ready l tree i co s)
     (cur : Trace.Cursor (layer l) (Trace.first (layer l) i) s) :
-    SimRun im s (htLeafM l tree i co (some lf == some i)) 26724 (Folded l lf i s) := by
+    SimRun im s (htLeafM l tree i co (some lf == some i)) 26893 (Folded l lf i s) := by
   have sp := TreeT.leafSpace (l := layer l) ⟨i,hi⟩
   have up : leafDst i + 72 ≤ 0x100000 := sp.dstHi
   by_cases eq : lf = i
   · subst lf
-    rw [target,if_pos rfl] at hp
+    rw [target,if_pos rfl] at hp mode
     rw [beq_self_eq_true]
-    refine (Trace.leaf_return sp hi (sites.save _) (sites.back _) hp g cur).conseq ?_ ?_
+    refine (Trace.leaf_return (l := layer l) (base := Link.savedEntry (layer l)) sp hi (Trace.Compact.sites sites.bank) rfl (sites.fold _) (sites.ret _) hp mode g cur).conseq ?_ ?_
     · rw [Trace.active_charge _ l.isLt]; split <;> decide
     rintro t y c ⟨pos,len,roots,_,move,recAt,rfl⟩ _
     refine ⟨pos,move.regs,?_,⟨len,roots⟩,by rw [if_pos rfl]; exact recAt,?_,?_,?_⟩
@@ -321,14 +324,14 @@ theorem fold_run (sites : Link.SavedAt im) (hi : i < htN l)
       simp [Trace.frame,Trace.slab,low,genRange,chRng]
       omega
     all_goals rw [Trace.active_charge _ l.isLt]
-    all_goals first | rw [plainCost,leaf_charge] | skip
+    all_goals first | rw [plainCost,Trace.Compact.plainPrice,leaf_charge] | skip
     all_goals try rw [if_pos rfl]
     all_goals fin_cases l <;> rfl
-  · rw [target,if_neg eq] at hp
+  · rw [target,if_neg eq] at hp mode
     have test : (some lf == some i) = false := by simp [eq]
     rw [test]
-    refine (sites.toLowerAt.leaf_return l.isLt sp hi hp g).conseq ?_ ?_
-    · rw [leaf_charge]; split_ifs <;> decide
+    refine (sites.toLowerAt.leaf_return l.isLt sp hi hp mode g).conseq ?_ ?_
+    · rw [Trace.Compact.plainPrice,leaf_charge]; fin_cases l <;> decide
     rintro t y c ⟨pos,len,empty,roots,_,regs,mem,rfl⟩ _
     refine ⟨pos,regs.mono (by decide),?_,⟨len,roots⟩,by rw [if_neg eq]; exact empty,?_,?_,?_⟩
     · intro q a b d _
@@ -336,7 +339,7 @@ theorem fold_run (sites : Link.SavedAt im) (hi : i < htN l)
       simp [genRange,chRng]; omega
     · simp only [plainCost,ExecCost.add,if_neg eq,Nat.add_zero]
     · simp only [plainCost,ExecCost.add,Nat.add_zero]
-    · rw [leaf_charge]; split_ifs <;> rfl
+    · rw [Trace.Compact.plainPrice,leaf_charge]; split_ifs <;> rfl
 
 structure State (l : Fin 3) (pc : Word) (tree lf i : Nat) (co : List Nat) (s : MachineState) : Prop where
   pos : s.pc = resume l pc i
@@ -344,7 +347,7 @@ structure State (l : Fin 3) (pc : Word) (tree lf i : Nat) (co : List Nat) (s : M
   matrix : Matrix (layer l) co s
   table : Table l s
 
-def unitCycles (l : Fin 3) := (plainCost l).cycles + 56
+def unitCycles (l : Fin 3) := (plainCost l).cycles + 57
 
 structure Turn (l : Fin 3) (pc : Word) (tree lf i : Nat) (co : List Nat)
     (s t : MachineState) (y : Leaf) (c : ExecCost) : Prop where
@@ -359,13 +362,13 @@ structure Turn (l : Fin 3) (pc : Word) (tree lf i : Nat) (co : List Nat)
 
 theorem turn (sites : Link.SavedAt im) (hc : At im pc l) (hi : i < htN l)
     (hl : lf < htN l) (h : State l pc tree lf i co s) :
-    SimRun im s (htLeafM l tree i co (some lf == some i)) 26773 (Turn l pc tree lf i co s) := by
+    SimRun im s (htLeafM l tree i co (some lf == some i)) 26942 (Turn l pc tree lf i co s) := by
   have pos := h.pos
   rw [resume,if_neg hi.ne] at pos
-  obtain ⟨v,k,hk,pre,pv,ra,sp,r,m,g,cur⟩ :=
+  obtain ⟨v,k,hk,pre,pv,mode,ra,sp,r,m,g,cur⟩ :=
     enter hc pos hi hl h.regs (h.matrix i hi) h.table
   refine SimRun.conseq (SimRun.then_steps_var (M := 3)
-    (Q := Turn l pc tree lf i co s) (SimRun.steps_then pre (fold_run sites hi pv g cur)) ?_)
+    (Q := Turn l pc tree lf i co s) (SimRun.steps_then pre (fold_run sites hi pv mode g cur)) ?_)
     (by omega) (fun _ _ _ a _ => a)
   rintro t y _ ⟨c,f,_,rfl⟩ _
   obtain ⟨u,last,pu,ix,reg,mem⟩ := advance hc (f.back.trans ra) hi
@@ -449,7 +452,7 @@ theorem Finished.cons {u : MachineState} {y : Leaf} {ys : List Leaf} {b c : Exec
 theorem loop (sites : Link.SavedAt im) (hc : At im pc l) (n : Nat)
     (endAt : i+n = htN l) (hl : lf < htN l) (h : State l pc tree lf i co s) :
     SimRun im s (seqM (fun j => htLeafM l tree j co (some lf == some j)) n i)
-      (n*26773) (Finished l pc lf i n s) := by
+      (n*26942) (Finished l pc lf i n s) := by
   induction n generalizing i s with
   | zero =>
     rw [seqM,Nat.zero_mul]
@@ -475,7 +478,7 @@ theorem run (sites : Link.SavedAt im) (hc : CodeAt im pc (code l)) (hp : s.pc = 
     (hl : lf < htN l) (tr : s.getReg .x18 = w tree) (leaf : s.getReg .x19 = w lf)
     (start : Matrix (layer l) co s) (ro : Table l s) :
     SimRun im s (seqM (fun j => htLeafM l tree j co (some lf == some j)) (htN l) 0)
-      (2+htN l*26773) fun t ys c =>
+      (2+htN l*26942) fun t ys c =>
         t.pc = pc+204 ∧ t.getReg .x2 = s.getReg .x2 ∧ Writes l lf 0 s t ∧
         StagedEnds (plan (layer l) tree) t (ys.map Prod.fst) ∧
         Trace.Recorded (layer l) lf (ys.flatMap Prod.snd) t ∧
@@ -531,10 +534,10 @@ def freshCalls (l : Fin 3) :=
   TreeField.prfCalls (layer l) + htN l*(plainCost l).calls
 
 theorem costs (l : Fin 3) :
-    Starts.steps (layer l)+168+(2+htN l*26773) ≤ SFit.fresh l ∧
+    Starts.steps (layer l)+168+(2+htN l*26942) ≤ SFit.fresh l ∧
     freshCycles l ≤ SFit.fresh l ∧
     freshCalls l = (![569491,914939,569485] : Fin 3 → Nat) l := by
-  unfold freshCycles freshCalls unitCycles plainCost
+  unfold freshCycles freshCalls unitCycles plainCost Trace.Compact.plainPrice
   rw [Starts.prices,leaf_charge]
   fin_cases l <;> decide +kernel
 
@@ -558,7 +561,7 @@ theorem fresh_run (fit : p.Fits) (hc : CodeAt p.image pc (both l hit))
     (d : BitVec 21) (dec : decodeInstruction (p.exit l) = some (.base (.JAL .x0 d)))
     (targetPC : Starts.pc (layer l) 128 + signExtend21 d = pc)
     (hp : s.pc = Starts.pc (layer l)) (inp : p.Inputs s sk msg)
-    (base : s.getReg .x3 = w (dataBase p.specImage)) (tr : s.getReg .x18 = w (htTree l gd.pos.nat))
+    (base : s.getReg .x3 = w (dataBase p.runtime)) (tr : s.getReg .x18 = w (htTree l gd.pos.nat))
     (dg : DigMem s gd) (a : Retry.PrefixAt s j cache)
     (empty : cache.wins.lookup (l.val,htTree l gd.pos.nat) = none) :
     SimRun p.image s (htLeavesM (skSeedOf sk) l (htTree l gd.pos.nat) (some (gd.pos.leafAt l)))
@@ -566,7 +569,7 @@ theorem fresh_run (fit : p.Fits) (hc : CodeAt p.image pc (both l hit))
   obtain ⟨body,_,rows⟩ := both_at hc
   have pre := Winner.miss_run fit body d 180 dec targetPC rfl hp inp base tr dg a empty
   unfold htLeavesM
-  refine SimRun.conseq (SimRun.bind_flat (m₂ := 2+htN l*26773)
+  refine SimRun.conseq (SimRun.bind_flat (m₂ := 2+htN l*26942)
     (Q := Miss l (htTree l gd.pos.nat) (gd.pos.leafAt l) pc s) pre ?_) (costs l).1
       (fun _ _ _ a _ => a)
   rintro t co c ⟨pos,stack,key,leaf,old,mat,cy,ca,bl⟩ _
@@ -591,12 +594,12 @@ variable {cr : Nat}
 /-- The next word after the retry checkpoint holds the carry from
 the parent sibling. Leave 144 bytes above sp for the search. -/
 def args (l : Fin 3) : List (BitVec 32) :=
-  [0x00fcc1b7,![0xea018193,0x14018193,0x4e018193] l,0x00fa0137,0xf7010113,
+  [![0x00ff31b7,0x00ff31b7,0x00ff31b7] l,![0x97018193,0xc1018193,0xfb018193] l,0x00fa0137,0xf7010113,
    0x01000eb7,![0xaf0e8e93,0xb70e8e93,0xbf0e8e93] l,0x0001a337,0x03833e03,
    0x00001337,0x0e033603,![0x01365593,0x01c65593,0x02565593] l,
    ![0x00965613,0x01365613,0x01c65613] l,![0x0f033503,0x0f833503,0x10033503] l,
-   0x00c51513,![0x10450513,0x20450513,0x30450513] l,0x00007237]
-def search (l : Fin 3) := args l ++ [0xaa420067#32]
+   0x00c51513,![0x10450513,0x20450513,0x30450513] l,0x00003237]
+def search (l : Fin 3) := args l ++ [0x01020067#32]
 def driver (l : Fin 3) (hit : BitVec 32) := both l hit ++ search l
 
 theorem driver_length (l : Fin 3) (hit : BitVec 32) : (driver l hit).length = 129 := by
@@ -623,7 +626,7 @@ theorem parent_lt (l : Fin 3) (pos : HTPos) : pos.leafAt (l.val+1) < htN (l.val+
 
 theorem args_run (hc : CodeAt im pc (args l)) (hp : s.pc = pc)
     (dg : DigMem s gd) (carry : s.getMem 0x1a038 = w cr) :
-    ∃ t, Steps im s 16 16 t ∧ t.pc = pc+64 ∧ t.getReg .x4 = 0x7000 ∧
+    ∃ t, Steps im s 16 16 t ∧ t.pc = pc+64 ∧ t.getReg .x4 = 0x3000 ∧
       (∀ q, t.getMem q = s.getMem q) ∧ Params l gd.pos cr t := by
   have pos : s.getMem 0x10e0 = w gd.pos.nat := dg.pos
   have leaf := dg.leaf (l.val+1) (by omega)
@@ -646,14 +649,14 @@ theorem args_run (hc : CodeAt im pc (args l)) (hp : s.pc = pc)
 
 theorem search_entry (hc : CodeAt im pc (search l)) (hp : s.pc = pc)
     (dg : DigMem s gd) (carry : s.getMem 0x1a038 = w cr) :
-    ∃ t, Steps im s 17 17 t ∧ t.pc = 0x6aa4 ∧
+    ∃ t, Steps im s 17 17 t ∧ t.pc = 0x3010 ∧
       (∀ q, t.getMem q = s.getMem q) ∧ Params l gd.pos cr t := by
   obtain ⟨arg,go⟩ := split_code hc
   obtain ⟨u,st,pos,dst,mem,r⟩ := args_run arg hp dg carry
   change CodeAt im (pc+64) _ at go
-  have fetch := (CodeAt.fetch_at go 0 0xaa420067 rfl u (by simpa using pos)).trans
-    (show decodeInstruction 0xaa420067 = some (.base (.JALR .x0 .x4 0xaa4)) from rfl)
-  have step : ordinaryStep u (.base (.JALR .x0 .x4 0xaa4)) = some (u.setPC 0x6aa4) := by
+  have fetch := (CodeAt.fetch_at go 0 0x01020067 rfl u (by simpa using pos)).trans
+    (show decodeInstruction 0x01020067 = some (.base (.JALR .x0 .x4 0x010)) from rfl)
+  have step : ordinaryStep u (.base (.JALR .x0 .x4 0x010)) = some (u.setPC 0x3010) := by
     simp [ordinaryStep,memoryArgumentsValid,memAccess,execInstrBr,MachineState.setReg,signExtend12,dst]
   exact ⟨_,st.trans (Steps.step fetch step (Steps.refl _)),rfl,mem,
     r.book,r.stack,r.word,r.packet,r.parent,r.value,r.metadata⟩
@@ -694,13 +697,13 @@ def parentAt (l : Fin 3) (pos : HTPos) (cr : Nat) :=
 theorem search_run {ends : List (List Node)} (fit : p.Fits)
     (hc : CodeAt p.image pc (search l)) (hp : s.pc = pc)
     (dg : DigMem s gd) (carry : s.getMem 0x1a038 = w cr) (lt : cr < htCarryT (l.val+1))
-    (data : DataAt p.specImage.data (dataBase p.specImage) s)
+    (data : DataAt p.runtime.data (dataBase p.runtime) s)
     (roots : StagedEnds (plan (layer l) (htTree l gd.pos.nat)) s ends) :
     SimRun p.image s (fullUP (upper gd.pos l ends)
       (accU (skipOK (l.val+1)) (l.val+1) cr) (htShape l) (htHeight l))
       (17 + Lower.price (layer l)) fun t y c =>
         Sr.UO.OfferFix (parentAt l gd.pos cr) t ∧ MemEqOutside searchFrame s t ∧ t.getReg .x2 = w 0xf9ff70 ∧
-        DataAt p.specImage.data (dataBase p.specImage) t ∧
+        DataAt p.runtime.data (dataBase p.runtime) t ∧
         c.blocks ≤ (htShape l).lazyHard (fun _ => 1) (htHeight l) + mTop l ∧
         c.cycles + 104551 ≤ Lower.price (layer l) ∧ Result l cr t y := by
   obtain ⟨v,st,pos,mem,r⟩ := search_entry hc hp dg carry
@@ -709,19 +712,19 @@ theorem search_run {ends : List (List Node)} (fit : p.Fits)
     intro i hi j hj
     simp only [NodeAt,mem]
     exact roots.mem i hi j hj
-  have dv : DataAt p.specImage.data (dataBase p.specImage) v := fun i hi => (mem _).trans (data i hi)
+  have dv : DataAt p.runtime.data (dataBase p.runtime) v := fun i hi => (mem _).trans (data i hi)
   obtain ⟨_,ro,book⟩ := p.data_at fit dv
   have par : Lower.Parent v (parentAt l gd.pos cr) := ⟨r.packet,r.parent,r.value,r.metadata,rfl,ro⟩
   have run := Lower.msU_run_fixed (p.link fit).lower pos l.isLt (parent_lt l gd.pos) lt
     r.book (book _) par endsAt r.stack (by decide) (by decide) (by decide) r.word
-  have bound : 0xfa0000 ≤ dataBase p.specImage := by
-    rw [p.specImage_eq]
+  have bound : 0xfa0000 ≤ dataBase p.runtime := by
+    rw [p.image_eq]
     exact (by decide : 0xfa0000 ≤ 0xfa2660).trans
       (Link.linked (Link.conversions p.body) _ (p.data_fit fit).1 (p.data_fit fit).2).2.2.1
   refine (SimRun.steps_then st run).conseq le_rfl ?_
   rintro t y _ ⟨c,⟨fixed,fr,sp,b,cy,out⟩,_,rfl⟩ _
   have small := short_frame fr
-  have dt := Sr.UO.search_data (by decide) bound (p.spec_layout fit).2 dv fr
+  have dt := Sr.UO.search_data (by decide) bound (p.layout fit).2 dv fr
   refine ⟨fixed,fun q hq => (small q hq).trans (mem q),sp.trans r.stack,dt,?_,?_,?_⟩
   · simpa only [ExecCost.add,Nat.zero_add] using b
   · simp only [ExecCost.add]; omega
@@ -773,7 +776,7 @@ structure Searched (p : Parts) (l : Fin 3) (gd : GoodDigest) (cr : Nat)
     (s t : MachineState) (y : TreeU) (c : ExecCost) : Prop where
   stack : t.getReg .x2 = w 0xf9ff70
   frame : MemEqOutside (workFrame l) s t
-  data : DataAt p.specImage.data (dataBase p.specImage) t
+  data : DataAt p.runtime.data (dataBase p.runtime) t
   digest : DigMem t gd
   saved : Trace.Recorded (layer l) (gd.pos.leafAt l) y.active t
   blocks : c.blocks ≤ freshCalls l + ((htShape l).lazyHard (fun _ => 1) (htHeight l) + mTop l)
@@ -787,7 +790,7 @@ theorem tree_run (fit : p.Fits) (hc : CodeAt p.image pc (driver l hit))
     (d : BitVec 21) (dec : decodeInstruction (p.exit l) = some (.base (.JAL .x0 d)))
     (targetPC : Starts.pc (layer l) 128 + signExtend21 d = pc)
     (hp : s.pc = Starts.pc (layer l)) (inp : p.Inputs s sk msg)
-    (base : s.getReg .x3 = w (dataBase p.specImage)) (tr : s.getReg .x18 = w (htTree l gd.pos.nat))
+    (base : s.getReg .x3 = w (dataBase p.runtime)) (tr : s.getReg .x18 = w (htTree l gd.pos.nat))
     (dg : DigMem s gd) (a : Retry.PrefixAt s j cache)
     (empty : cache.wins.lookup (l.val,htTree l gd.pos.nat) = none)
     (carry : s.getMem 0x1a038 = w cr) (lt : cr < htCarryT (l.val+1)) :
@@ -806,7 +809,7 @@ theorem tree_run (fit : p.Fits) (hc : CodeAt p.image pc (driver l hit))
   have read : t.getMem 0x1a038 = w cr := by
     refine (fr _ ?_).trans carry
     simp [SFit.treeFrame,ne]; omega
-  have data : DataAt p.specImage.data (dataBase p.specImage) t :=
+  have data : DataAt p.runtime.data (dataBase p.runtime) t :=
     (Release.inputs fit inp (fun q hq => fr q (by simp [SFit.treeFrame,ne]; omega))).1
   refine (simMapBind (search_run fit searchAt pos dig read lt data roots) _).conseq le_rfl ?_
   rintro u _ k ⟨pair,⟨fixed,m,sp,ro,b,cy,out⟩,rfl⟩ _
@@ -908,15 +911,13 @@ theorem tree_again (U : WordFn) (seed : BitVec 128) (l tree opn tr lf cr : Nat) 
   · simp only [pure_bind, bind_assoc, askTop, upCtx, if_true]
 
 theorem win_at (fit : p.Fits) : CodeAt p.image 0x26d0 [p.win] := by
-  have bound : 5564+p.tail.length < 2^32 := by
+  have bound : 1815+p.tail.length < 2^32 := by
     have := fit.limit
     unfold MAX_PROGRAM_BYTES at this
     rw [p.length]; omega
-  have hpos : 0 < p.specImage.code.length := by rw [p.spec_code_length fit]; omega
-  have heq : BootLift.CodeTailEq p.specImage p.image := BootDp.bootSgImage_code_eq hpos
-  exact BootLift.codeAt_of_codeTailEq heq (by decide)
-    (Lower.linked p.scan p.batch Starts.bootJump p.fail p.win p.tail p.extra
-      fit.space bound).2.2.2.2.2.2.1
+  refine p.lift_at ?_ (by decide)
+  exact (Lower.linked p.scan p.batch Starts.bootJump p.fail p.win p.tail p.extra
+    fit.space bound).2.2.2.2.2.2.1
 
 def Exit (l : Fin 3) (cr : Nat) (next : Word) (t : MachineState) :
     Option ((VT × VT) × BitVec 256) → Prop
@@ -985,7 +986,7 @@ theorem again_run {win : Word} (read : CodeAt p.image win reread)
     (d : BitVec 21) (dec : decodeInstruction (p.exit l) = some (.base (.JAL .x0 d)))
     (targetPC : Starts.pc (layer l) 128 + signExtend21 d = pc)
     (hp : s.pc = Starts.pc (layer l)) (inp : p.Inputs s sk msg)
-    (base : s.getReg .x3 = w (dataBase p.specImage)) (tr : s.getReg .x18 = w (htTree l gd.pos.nat))
+    (base : s.getReg .x3 = w (dataBase p.runtime)) (tr : s.getReg .x18 = w (htTree l gd.pos.nat))
     (dg : DigMem s gd) (a : Retry.PrefixAt s j cache)
     (empty : cache.wins.lookup (l.val,htTree l gd.pos.nat) = none)
     (carry : s.getMem 0x1a038 = w cr) (lt : cr < htCarryT (l.val+1)) :

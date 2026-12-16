@@ -1,10 +1,11 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Adjust address loads to the shared data layout. Update intermediate signer byte-size identities. Relocate absolute addresses for shared width-43 tables. Preserve the aggregate length of the two shared routines. Reassemble the fold-table addresses. Use the shortened NTT section size. Relocate the fold table addresses. Reserve 42 words for the shared digit decoder before the unrank entry.
 import ShrincsGolfCandidate.Match.Machine.UOffer
 import ShrincsGolfCandidate.Match.Machine.ImgSign
 import ShrincsGolfCandidate.Match.Machine.Rod
 import ShrincsGolfCandidate.Match.BudCode
 import ShrincsGolfCandidate.Match.Machine.FoldImg
 import ShrincsGolfCandidate.Match.Machine.WotsDp
-set_option debug.skipKernelTC true
 
 /-! # The 2,754-byte signer. One offer, including its 144-bit division and fold coverage test. -/
 
@@ -234,9 +235,9 @@ set_option linter.unreachableTactic false
 The two following instructions dispatch a covered word and an exhausted refusal budget. -/
 def wordCode : List (BitVec 32) := [
   0x08113423#32, 0x068db503#32, 0x000e0593#32, 0x000e8613#32, 0x4cc000ef#32, 0x068db283#32,
-  0x0182b303#32, 0x00137313#32, 0x02030463#32, 0x00001537#32, 0x2c050513#32, 0x00fcd5b7#32,
-  0x7d058593#32, 0x0d800613#32, 0x1ff00693#32, 0x00900713#32, 0x00000793#32, 0x0240006f#32,
-  0x00001537#32, 0x2c850513#32, 0x00fcd5b7#32, 0x1c058593#32, 0x0ac00613#32, 0x3ff00693#32,
+  0x0182b303#32, 0x00137313#32, 0x02030463#32, 0x00001537#32, 0x2c050513#32, 0x00ff45b7#32,
+  0x2a058593#32, 0x0d800613#32, 0x1ff00693#32, 0x00900713#32, 0x00000793#32, 0x0240006f#32,
+  0x00001537#32, 0x2c850513#32, 0x00ff45b7#32, 0xc9058593#32, 0x0ac00613#32, 0x3ff00693#32,
   0x00900713#32, 0x00000793#32, 0x00053e03#32, 0x002e1e13#32, 0x00be0e33#32, 0x002e5303#32,
   0x0067e7b3#32, 0x00850513#32, 0x00c585b3#32, 0xfff70713#32, 0xfe0710e3#32, 0x00d78e63#32,
   0x078db283#32, 0x00028c63#32, 0xfff28293#32, 0x065dbc23#32, 0x08813083#32, 0xea1ff06f#32]
@@ -1059,7 +1060,7 @@ theorem oneSpec_of (hc : OfferAt im) : OneSpec91 im offerPC hitPC failPC := by
 /-! ### Link with the conversion driver and the WOTS routines -/
 
 /-- The postlude starts with the main entry and both offer continuations.
-The caller can use the 249-word WOTS gap for the T3 fallback. -/
+The caller can use the 207-word WOTS gap for the T3 fallback. -/
 def offerPre := [0x6ac0006f#32] ++ (CODE_u_const ++ (CODE_u_offer ++
   (wordCode ++ [0x5480006f#32,0x5480006f#32])))
 
@@ -1071,24 +1072,24 @@ abbrev startPC : Word := 0x1ed0#64
 section Placement
 variable (mid post : List (BitVec 32)) (extra : List Byte)
 
-theorem offer_length (hm : mid.length = 249) :
+theorem offer_length (hm : mid.length = 207) :
     (wotsBody offerPre mid post).length = 427 + post.length :=
   wots_length _ _ _ hm
 
-theorem offer_byteSize (hm : mid.length = 249) :
-    (offerImage mid post extra).byteSize = 323408 + 4*post.length + extra.length := by
+theorem offer_byteSize (hm : mid.length = 207) :
+    (offerImage mid post extra).byteSize = 130208 + 4*post.length + extra.length := by
   rw [offerImage,wots_byteSize _ _ _ _ hm,show offerPre.length = 92 from rfl]
   omega
 
-theorem offer_valid (hm : mid.length = 249)
+theorem offer_valid (hm : mid.length = 207)
     (he : extra.length ≤ 63776) (ha : extra.length % 16 = 0)
-    (hb : 323408 + 4*post.length + extra.length < MAX_PROGRAM_BYTES) :
+    (hb : 130208 + 4*post.length + extra.length < MAX_PROGRAM_BYTES) :
     (offerImage mid post extra).Valid ⟨2754⟩ layout69 := by
   apply convert_valid _ _ he ha
   rw [offer_length _ _ hm]
   omega
 
-theorem offer_code (hm : mid.length = 249) (hb : 427 + post.length < 2 ^ 32) :
+theorem offer_code (hm : mid.length = 207) (hb : 427 + post.length < 2 ^ 32) :
     OfferAt (offerImage mid post extra) ∧ CodeAt (offerImage mid post extra) startPC post := by
   have main := main_code (wotsBody offerPre mid post) extra (by rw [offer_length _ _ hm]; exact hb)
   have pre := CodeAt.sub main 0 offerPre.length (by simp [wotsBody])
@@ -1098,16 +1099,16 @@ theorem offer_code (hm : mid.length = 249) (hb : 427 + post.length < 2 ^ 32) :
   · exact CodeAt.sub pre 14 34 (by decide)
   · exact CodeAt.sub pre 48 42 (by decide)
   · have postAt := CodeAt.sub main 427 post.length (by rw [offer_length _ _ hm])
-    have len : (offerPre ++ CODE_divmod_128_64 ++ mid ++ unrankCode ++ halfCode).length = 427 := by
+    have len : (offerPre ++ CODE_divmod_128_64 ++ mid ++ halfCode ++ unrankCode).length = 427 := by
       simp only [List.length_append,hm,show offerPre.length = 92 from rfl,
-        show CODE_divmod_128_64.length = 18 from rfl,show unrankCode.length = 53 from rfl,
-        show halfCode.length = 15 from rfl]
+        show CODE_divmod_128_64.length = 18 from rfl,show unrankCode.length = 68 from rfl,
+        show halfCode.length = 42 from rfl]
     rw [wotsBody,← List.append_assoc,← List.append_assoc,← List.append_assoc,← List.append_assoc,
       ← len,List.drop_left,List.take_length,len] at postAt
     simp only [List.append_assoc] at postAt
     exact postAt
 
-theorem oneSpec_SG (hm : mid.length = 249) (hb : 427 + post.length < 2 ^ 32) :
+theorem oneSpec_SG (hm : mid.length = 207) (hb : 427 + post.length < 2 ^ 32) :
     OneSpec91 (offerImage mid post extra) offerPC hitPC failPC :=
   oneSpec_of (offer_code mid post extra hm hb).1
 
@@ -1120,7 +1121,7 @@ private theorem offer_jump {image : Image} {p : Word} {w : BitVec 32}
   have hs := Steps.of_j hf
   rwa [hp] at hs
 
-theorem offer_jumps (hm : mid.length = 249) (hb : 427 + post.length < 2 ^ 32)
+theorem offer_jumps (hm : mid.length = 207) (hb : 427 + post.length < 2 ^ 32)
     (s : MachineState) :
     let image := offerImage mid post extra
     (s.pc = 0x1000#64 → Steps image s 4 4 (s.setPC startPC)) ∧

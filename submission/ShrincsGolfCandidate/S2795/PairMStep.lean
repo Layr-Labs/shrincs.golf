@@ -1,6 +1,6 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import Mathlib.Algebra.Polynomial.Roots
 import ShrincsGolfCandidate.S2795.PairMDef
-set_option debug.skipKernelTC true
 /-! Step M: proof. -/
 namespace P512S
 set_option linter.unusedSectionVars false

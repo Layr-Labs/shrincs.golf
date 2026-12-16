@@ -1,8 +1,9 @@
--- Modified 2026-12-16 (Yukon, link V): removed the verifier's statically unreachable code and relinked the remaining routines; base hashsmasher420 PR 979, itself from matejbester PR 974.
+-- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
+-- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.PkCalls
 import ShrincsGolfCandidate.Match.Machine.HtVerClimb
 import ShrincsGolfCandidate.Match.Machine.HtVerHead
-set_option debug.skipKernelTC true
 
 /-! # `ht_verify`: before and after the climb -/
 
@@ -37,21 +38,21 @@ shrincs_block b236 := symRun { noAlias := true } (sl 236 2) (pcv 236) 60
 theorem eq3 : ∀ l < 4, (BitVec.ofNat 64 l == 3#64) = decide (l = 3) := by decide
 
 theorem codeAt_VF_leaf_pos : CodeAt verifyImage VF_PC_leaf_pos CODE_leaf_pos := by
-  have link := CodeAt.sub codeAt_routines 673 7 (by rw [routineWords_length]; decide)
-  rw [show (routineWords.drop 673).take 7 = CODE_leaf_pos by decide +kernel] at link
+  have link := CodeAt.sub codeAt_routines 83 7 (by rw [routineWords_length]; decide)
+  rw [show (routineWords.drop 83).take 7 = CODE_leaf_pos by decide +kernel] at link
   exact link
 
 theorem codeAt_vf_root : CodeAt verifyImage PC_vf_root CODE_vf_root := by
-  have link := CodeAt.sub codeAt_routines 1023 3 (by rw [routineWords_length]; decide)
-  rw [show (routineWords.drop 1023).take 3 = CODE_vf_root by decide +kernel] at link
+  have link := CodeAt.sub codeAt_routines 1008 3 (by rw [routineWords_length]; decide)
+  rw [show (routineWords.drop 1008).take 3 = CODE_vf_root by decide +kernel] at link
   exact link
 
 def packedWords := ((CODE_pk_chain.set 5 0x00003337#32).set 6 0x53033a03#32).set 7 0x02c0006f#32
 def packedCode := packedWords ++ [0xb69ff06f#32]
 
 theorem codeAt_vf_packed : CodeAt verifyImage PC_vf_packed packedCode := by
-  have link := CodeAt.sub codeAt_routines 1026 83 (by rw [routineWords_length] <;> decide)
-  rw [show (routineWords.drop 1026).take 83 = packedCode by decide +kernel] at link
+  have link := CodeAt.sub codeAt_routines 1011 83 (by rw [routineWords_length] <;> decide)
+  rw [show (routineWords.drop 1011).take 83 = packedCode by decide +kernel] at link
   exact link
 
 /-- The shared packed-key routine with the verifier's residue load (RVV-to-RVK-2). -/

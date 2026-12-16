@@ -1,6 +1,6 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.J6Trunc
 import ShrincsGolfCandidate.Match.J8GuessR1
-set_option debug.skipKernelTC true
 
 /-! No signature can complete below the second key-generation floor.
 Charge the three exceptional events before applying the real-game bias. -/

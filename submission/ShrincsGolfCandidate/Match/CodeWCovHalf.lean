@@ -1,6 +1,6 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWCovGame
 import ShrincsGolfCandidate.Match.J8Bill
-set_option debug.skipKernelTC true
 /-! # Half-known and known roots at the numbers of `NumSec.lean`, weighted middle code. Copy of `CovHalf.lean` (`CodeWCovHalf.lean`) -/
 set_option exponentiation.threshold 100000000
 set_option maxRecDepth 100000

@@ -1,5 +1,5 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairKProg
-set_option debug.skipKernelTC true
 /-! # Programs for rounds 0 and 1 of the pair table, part 3: round 0 (`PairKPrg2.lean`)
 
 Each part returns the coefficient of `X ^ q`, times a power of two. `go` pairs of groups; weights over 16, the factor `1 / (2 go)` for each signature is left out. -/

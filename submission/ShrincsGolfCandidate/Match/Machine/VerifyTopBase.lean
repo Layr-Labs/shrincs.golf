@@ -1,9 +1,9 @@
+-- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
+-- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.Dig
 import ShrincsGolfCandidate.Match.Machine.Unpack
 import ShrincsGolfCandidate.Match.Machine.Hash
--- Modified 2026-12-16 (Yukon, route loop): one table-driven loop (39 instructions, 576-byte table that boot moves below the fold tables) replaces the verifier's four path routes; the code behind it moved down by 13,292 bytes.
--- Modified 2026-12-16 (Yukon, link V): removed the verifier's statically unreachable code and relinked the remaining routines; base hashsmasher420 PR 979, itself from matejbester PR 974.
-set_option debug.skipKernelTC true
 
 /-! # The signature, memory frame and simulation for the survive verifier -/
 
@@ -134,27 +134,6 @@ theorem ro_keep {s t : MachineState} (h : RodataAt s) (e : EqOn roR s t) : Rodat
   refine (e.at (RO_FOLD_ODD + 8*i) (by unfold RO_FOLD_ODD; omega)
     ⟨_, List.mem_singleton.mpr rfl, by simp only; omega, ?_⟩).trans (h i (by rw [verifyData_length]; exact hi))
   simp only [RO_FOLD_ODD, MEMORY_BYTES]; omega
-
-/-- The route table and everything above it: no routine after boot writes there. -/
-def roT : List (Nat × Nat) := [(ROUTE_TAB, MEMORY_BYTES)]
-
-theorem EqOn.ro {s t : MachineState} (e : EqOn roT s t) : EqOn roR s t := by
-  rintro a ⟨r, hr, h1, h2⟩
-  rw [roR, List.mem_singleton] at hr
-  subst hr
-  have h1' : RO_FOLD_ODD ≤ a.toNat := h1
-  refine e a ⟨_, List.mem_singleton.mpr rfl, ?_, h2⟩
-  show ROUTE_TAB ≤ a.toNat
-  unfold RO_FOLD_ODD at h1'
-  unfold ROUTE_TAB
-  omega
-
-theorem tab_keep {s t : MachineState} (h : RouteTabAt s) (e : EqOn roT s t) : RouteTabAt t := by
-  intro i hi
-  rw [routeTableBytes_length] at hi
-  refine (e.at (ROUTE_TAB + 8*i) (by unfold ROUTE_TAB; omega)
-    ⟨_, List.mem_singleton.mpr rfl, by simp only; omega, ?_⟩).trans (h i (by rw [routeTableBytes_length]; exact hi))
-  simp only [ROUTE_TAB, MEMORY_BYTES]; omega
 
 theorem pk_keep {s t : MachineState} {pk : PublicKey} (h : PkInMem s pk) (e : EqOn ioR s t) : PkInMem t pk :=
   ⟨(e.at 32 (by decide) (by decide)).trans h.1, (e.at 40 (by decide) (by decide)).trans h.2⟩

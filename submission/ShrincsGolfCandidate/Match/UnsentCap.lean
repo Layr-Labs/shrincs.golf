@@ -1,9 +1,9 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.UnsentCapSign
 import ShrincsGolfCandidate.Match.UnsentLeak5
 import ShrincsGolfCandidate.Match.UnsentBudCost
 import ShrincsGolfCandidate.Match.CostSearch
 import ShrincsGolfCandidate.S2795.BudF
-set_option debug.skipKernelTC true
 
 /-! Give each leaf an independent bank of folded outputs and a first-read
 stream. The fixed circuit retains the chain ends. The simulation must

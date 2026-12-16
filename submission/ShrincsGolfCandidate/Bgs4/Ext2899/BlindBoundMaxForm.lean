@@ -1,6 +1,6 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Bgs4.Ext2899.BlindGameR97Inv
 import ShrincsGolfCandidate.Bgs4.Security.WaveD.R2925Fallback
-set_option debug.skipKernelTC true
 
 /-!
 # EXT-3 · Max-form `BlindBound` closure at 97-bit `R` (`BlindBoundMaxForm.lean`)

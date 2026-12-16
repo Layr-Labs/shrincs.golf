@@ -1,6 +1,6 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.UnsentCap
 import ShrincsGolfCandidate.Match.UnsentPlantEval
-set_option debug.skipKernelTC true
 
 /-! All-message sampling. A first draw supplies the original table and
 the unused part of the oracle. Exchange the private search cells and

@@ -1,7 +1,7 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SmRun
 import ShrincsGolfCandidate.S2795.RedProjRun
 import ShrincsGolfCandidate.Match.RedBillDet2
-set_option debug.skipKernelTC true
 
 /-! The table observer carries a price on each fresh call. The private
 stride game in S54.Hazard supplies its transitions. Erasing calls against

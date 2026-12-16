@@ -1,7 +1,8 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Update intermediate signer byte-size identities. Use the compact read-only data layout. Use the shortened NTT section size. Use the new symmetric table size. Reserve 42 words for the shared digit decoder before the unrank entry.
 import ShrincsGolfCandidate.Match.Machine.ULoop
 import ShrincsGolfCandidate.Match.Machine.SrGo
 import ShrincsGolfCandidate.Match.Machine.SrSum
-set_option debug.skipKernelTC true
 
 /-!
 # Retryable search dispatch
@@ -197,6 +198,7 @@ structure Linked (im : Image) : Prop where
   again : CodeAt im (u1P 44) [0xdb418067#32]
   won : CodeAt im (startPC+4) [0x00018067#32]
   lost : CodeAt im (startPC+8) [0xff418067#32]
+  /-- Retry uses only the hit and fail exits. The entry program is supplied by the signer. -/
   jumps : ∀ s : MachineState,
     (s.pc = hitPC → Steps im s 1 1 (s.setPC (startPC+4))) ∧
     (s.pc = failPC → Steps im s 1 1 (s.setPC (startPC+8)))
@@ -212,19 +214,19 @@ theorem body_length : (body fail twin rest).length = 161 + rest.length := by
     List.length_cons,List.length_nil]
   omega
 
-theorem size (space : resume.length+batch.length = 95) :
+theorem size (space : resume.length+batch.length = 53) :
     (image resume batch main scan fail twin rest extra).byteSize =
-      324600 + 4*rest.length + extra.length := by
+      131400 + 4*rest.length + extra.length := by
   rw [image,packed_size _ _ _ _ _ space,body_length]; omega
 
-theorem valid (space : resume.length+batch.length = 95)
+theorem valid (space : resume.length+batch.length = 53)
     (he : extra.length ≤ 63776) (ha : extra.length % 16 = 0)
-    (hb : 324600 + 4*rest.length + extra.length < MAX_PROGRAM_BYTES) :
+    (hb : 131400 + 4*rest.length + extra.length < MAX_PROGRAM_BYTES) :
     (image resume batch main scan fail twin rest extra).Valid ⟨2754⟩ layout69 := by
   apply packed_valid _ _ _ _ _ space he ha
   rw [body_length]; omega
 
-theorem linked (space : resume.length+batch.length = 95) (hb : 725+rest.length < 2^32) :
+theorem linked (space : resume.length+batch.length = 53) (hb : 725+rest.length < 2^32) :
     let im := image resume batch main scan fail twin rest extra
     Linked im ∧ CodeAt im startPC [main] ∧ CodeAt im (scanPC+112) [scan] ∧
     CodeAt im outPC [fail] ∧ CodeAt im twinPC [twin] ∧ CodeAt im nextPC rest := by

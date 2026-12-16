@@ -1,6 +1,6 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairModel
 import ShrincsGolfCandidate.S2795.PairCross
-set_option debug.skipKernelTC true
 
 /-!
 # Two parted targets in one middle round: definitions shared by the model proof and the kernel program (`Def.lean`)

@@ -1,5 +1,5 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairR1M
-set_option debug.skipKernelTC true
 /-! Round 1, relations H (same `x mod 4`, other group) and D (other `x mod 4`). -/
 namespace P512S
 set_option linter.unusedSectionVars false

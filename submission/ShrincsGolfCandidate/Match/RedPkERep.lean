@@ -1,5 +1,5 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedBillLaw2
-set_option debug.skipKernelTC true
 
 /-! The physical mask and the reveal law for the eighth-nonce view. -/
 namespace ShrincsGolfCandidate.S2769.Red

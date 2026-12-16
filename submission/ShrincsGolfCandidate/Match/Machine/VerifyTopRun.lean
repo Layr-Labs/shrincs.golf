@@ -1,8 +1,9 @@
+-- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
+-- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
+-- Modified 2026-12-16 by PiHiker. Cycle proof adapted from @hashsmasher420, PR #979, 4553fa5f66d0 (Apache-2.0).
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.VerifyTopBase
 import ShrincsGolfCandidate.Match.Bind2Codec
--- Modified 2026-12-16 (Yukon, route loop): one table-driven loop (39 instructions, 576-byte table that boot moves below the fold tables) replaces the verifier's four path routes; the code behind it moved down by 13,292 bytes.
--- Modified 2026-12-16 (Yukon, link V): removed the verifier's statically unreachable code and relinked the remaining routines; base hashsmasher420 PR 979, itself from matejbester PR 974.
-set_option debug.skipKernelTC true
 
 /-!
 # The verify program, from its end to its start
@@ -82,14 +83,13 @@ theorem rpc {t u : MachineState} (k : Nat) (h : t.pc = u.getReg .x1 &&& ~~~1#64)
 structure Fr (pk : PublicKey) (s : MachineState) : Prop where
   x2 : s.getReg .x2 = BitVec.ofNat 64 STACK_TOP
   ro : RodataAt s
-  tab : RouteTabAt s
   pk : PkInMem s pk
 
 variable {pk : PublicKey}
 
 theorem Fr.next {s t : MachineState} (h : Fr pk s) (h2 : t.getReg .x2 = s.getReg .x2) {ws : List (Nat × Nat)} (hm : MemEqOutside ws s t)
-    (d : disj roT ws = true) (d' : disj ioR ws = true) : Fr pk t :=
-  ⟨h2.trans h.x2, ro_keep h.ro (eqOn hm d).ro, tab_keep h.tab (eqOn hm d), pk_keep h.pk (eqOn hm d')⟩
+    (d : disj roR ws = true) (d' : disj ioR ws = true) : Fr pk t :=
+  ⟨h2.trans h.x2, ro_keep h.ro (eqOn hm d), pk_keep h.pk (eqOn hm d')⟩
 theorem Fr.same {s t : MachineState} (h : Fr pk s) (h2 : t.getReg .x2 = s.getReg .x2) (hm : ∀ a, t.getMem a = s.getMem a) : Fr pk t :=
   h.next h2 (ws := []) (fun a _ => hm a) rfl rfl
 theorem Fr.stk {s : MachineState} (h : Fr pk s) (n : Nat) : stk s n = (STACK_TOP - n, STACK_TOP) := by
@@ -109,8 +109,8 @@ def HtSpec : Prop :=
     authTop * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX → RodataAt s → SigInMem s p → DigMem s gd → SlotsInMem s gd.pos p → TopSlot s pk authTop →
     StackOK s 512 → (s.getReg .x2).toNat ≤ RO_FOLD_ODD →
     NodeRegs s .x10 .x11 .x12 msg.1 → NodeRegs s .x13 .x14 .x15 msg.2 →
-    SimRun verifyImage s (layersM gd.pos p (pkUnpackSum pk) authTop 3 0 msg) 95297 (fun t r c =>
-      Ret s t allClob [(0x1000, 0x1060), (0x1240, 0x1400), (0x1600, 0x1800), (0x3600, 0x4000), stk s 512] ∧ c.cycles ≤ ORACLE_QUERY_RISCV_CYCLES * c.blocks + 95297 ∧
+    SimRun verifyImage s (layersM gd.pos p (pkUnpackSum pk) authTop 3 0 msg) 100987 (fun t r c =>
+      Ret s t allClob [(0x1000, 0x1060), (0x1240, 0x1400), (0x1600, 0x1800), (0x3600, 0x4000), stk s 512] ∧ c.cycles ≤ ORACLE_QUERY_RISCV_CYCLES * c.blocks + 100987 ∧
       match r with
       | none => t.getReg .x10 = 0#64
       | some k => t.getReg .x10 = 1#64 ∧ t.getMem 0x1040#64 = k.extractLsb' 0 64 ∧ t.getMem 0x1048#64 = k.extractLsb' 64 64)
@@ -119,13 +119,13 @@ def HtSpec : Prop :=
 theorem ht_run (HT : HtSpec) (s : MachineState) (hpc : s.pc = PV 40) (gd : GoodDigest) (p : ParsedSig) (top : Nat) (m : Node × Node) (hf : Fr pk s)
     (hp : Encodable p) (hsig : SigInMem s p) (hgd : DigMem s gd) (hb : top * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX) (hsl : SlotsInMem s gd.pos p) (hat : TopSlot s pk top)
     (hL : NodeRegs s .x9 .x18 .x19 m.1) (hR : NodeRegs s .x20 .x21 .x22 m.2) :
-    Sim s (layersM gd.pos p (pkUnpackSum pk) top 3 0 m >>= fun o => pure (final pk o)) 95316 95316 Done := by
-  refine Sim.steps (blk v78 (by decide) s hpc trivial) 7 (by decide) (by decide) (n := 95309) (K := 95309) ?_
+    Sim s (layersM gd.pos p (pkUnpackSum pk) top 3 0 m >>= fun o => pure (final pk o)) 101006 101006 Done := by
+  refine Sim.steps (blk v78 (by decide) s hpc trivial) 7 (by decide) (by decide) (n := 100999) (K := 100999) ?_
   set u := v78.res.toState s
   have hm : ∀ a, u.getMem a = s.getMem a := fun _ => rfl
   have fu : Fr pk u := hf.same rfl hm
   have h := HT u gd p pk top m rfl hp hb fu.ro (sig_keep hsig fun _ _ => rfl) (dg_keep hgd fun _ _ => rfl) (slots_keep hsl fun _ _ => rfl) (top_keep hat fun _ _ => rfl) (fu.ok (by decide)) fu.hi hL hR
-  refine Sim.bind (n := 95297) (K := 95297) (n' := 12) (K' := 12)
+  refine Sim.bind (n := 100987) (K := 100987) (n' := 12) (K' := 12)
     (P := fun t r => t.pc = PV 47 ∧ Fr pk t ∧ match r with | none => t.getReg .x10 = 0#64 | some raw => t.getReg .x10 = 1#64 ∧ KeyAt t raw)
     (SimRun.conseq h le_rfl ?_) ?_
   · rintro t r c ⟨⟨h1, h2, h3⟩, h4, h5⟩ _
@@ -145,8 +145,8 @@ theorem ht_run (HT : HtSpec) (s : MachineState) (hpc : s.pc = PV 40) (gd : GoodD
 theorem ht_jump (HT : HtSpec) (s : MachineState) (hpc : s.pc = PV 33) (gd : GoodDigest) (p : ParsedSig) (top : Nat) (m : Node × Node) (hf : Fr pk s)
     (hp : Encodable p) (hsig : SigInMem s p) (hgd : DigMem s gd) (hb : top * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX) (hsl : SlotsInMem s gd.pos p) (hat : TopSlot s pk top)
     (hL : NodeRegs s .x10 .x11 .x12 m.1) (hR : NodeRegs s .x13 .x14 .x15 m.2) :
-    Sim s (layersM gd.pos p (pkUnpackSum pk) top 3 0 m >>= fun o => pure (final pk o)) 95323 95323 Done := by
-  refine Sim.steps (blk v62 (by decide) s hpc trivial) 7 (by decide) (by decide) (n := 95316) (K := 95316) ?_
+    Sim s (layersM gd.pos p (pkUnpackSum pk) top 3 0 m >>= fun o => pure (final pk o)) 101013 101013 Done := by
+  refine Sim.steps (blk v62 (by decide) s hpc trivial) 7 (by decide) (by decide) (n := 101006) (K := 101006) ?_
   set u := v62.res.toState s
   have fu : Fr pk u := hf.same rfl fun _ => rfl
   exact ht_run HT u rfl gd p top m fu hp (sig_keep hsig fun _ _ => rfl) (dg_keep hgd fun _ _ => rfl)

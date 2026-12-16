@@ -1,5 +1,8 @@
+-- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
+-- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
+-- Modified 2026-12-16 by PiHiker. Pack signer rounds contiguously and relink their callers.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.FtsSignOwn
-set_option debug.skipKernelTC true
 
 /-! # `bgs_sign`: the 15 rounds, with the two buffers swapped after each -/
 
@@ -58,7 +61,7 @@ def prepareM (seed : BitVec 128) (gd : GoodDigest) (r : Nat) (tops : List (Node 
 Its call precedes every owner, including the first owner of round zero. -/
 def RowRun (im : Image) : Prop :=
   ∀ {s : MachineState} {seed : BitVec 128} {gd : GoodDigest} {r src dst : Nat} {tops : List (Node × Node)},
-    r < 15 → buffers r src dst → s.pc = 0x90a8 → s.getReg .x1 = pc 51 →
+    r < 15 → buffers r src dst → s.pc = 0x5614 → s.getReg .x1 = pc 51 →
     s.getReg .x20 = 0 → Args s gd r src dst → Survive.RodataAt s → Survive.DigMem s gd →
     SkSeedInMem s seed → (r = 14 ∨ tops.length = nOwners gd.pos.U (r+1) ∧ TopsAt s src tops) →
     SimRun im s (prepareM seed gd r tops) (rowK r) (fun u p c =>
@@ -301,7 +304,7 @@ theorem allRounds (hc : At im) (hO : OwnerRun im) (hP : RowRun im) {seed : BitVe
 /-- The guard and 43 fixed edges survive to the search. Slots 1 through 3
 are reserved for the winning half, quarter and eighth openings. -/
 structure Ready (s t : MachineState) (gd : GoodDigest) (o : OwnerOut) : Prop where
-  pos : t.pc = 0x9c08
+  pos : t.pc = 0x6174
   stack : t.getReg .x2 = 0xfa0000
   base : t.getReg .x8 = 0xc0000
   owner : t.getReg .x18 = W (gd.owner 0)
@@ -318,7 +321,7 @@ theorem charges : 4 + rK 15 + 1 = 96771332 ∧ rB 15 = 858175 ∧
     96771332 + ORACLE_QUERY_RISCV_CYCLES * 858175 = 208334082 := by decide
 
 theorem rounds_run (hc : At im) (hO : OwnerRun im) (hP : RowRun im)
-    {s : MachineState} {seed : BitVec 128} {gd : GoodDigest} (hp : s.pc = 0x8f50)
+    {s : MachineState} {seed : BitVec 128} {gd : GoodDigest} (hp : s.pc = 0x54bc)
     (ro : Survive.RodataAt s) (dig : Survive.DigMem s gd) (sd : SkSeedInMem s seed) :
     SimRun im s (ftsRoundsM seed gd ROUNDS []) 96771332 fun t o c =>
       Ready s t gd o ∧ c.blocks ≤ 858175 ∧ c.cycles ≤ 208334082 := by

@@ -1,5 +1,5 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWJ9Prices
-set_option debug.skipKernelTC true
 
 /-! Match both first-column tables with the checked change of basis.
 The second column uses 22 ordered triples for each of the product

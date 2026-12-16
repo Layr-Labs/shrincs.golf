@@ -1,7 +1,9 @@
+-- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
+-- Modified 2026-12-16 by PiHiker. Share the verifier's two WOTS loop bodies with an x1 return link.
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.HtVerLeaf
 import ShrincsGolfCandidate.Match.Machine.FoldImg
 import ShrincsGolfCandidate.S54F.Correct
-set_option debug.skipKernelTC true
 
 /-! The built-image sibling predicate remains available for PkJoin. -/
 namespace ShrincsGolfCandidate.S2769.Machine.HtVer
@@ -212,7 +214,7 @@ theorem fold_entry {s : MachineState} (ro : RodataAt s) (l : Fin 4) {i d : Nat}
 /-! ### Nine mask loads in the two unrolled verifier bodies -/
 
 abbrev row91 (l : Fin 4) := S54F.package91 l
-def startIndex (l : Fin 4) : Nat := if l.val % 2 = 0 then 4 else 909
+def startIndex (l : Fin 4) : Nat := if l.val % 2 = 0 then 4 else 516
 def foldPC (i : Nat) := VF_PC_fold + BitVec.ofNat 64 (4*i)
 def maskIndex (l : Fin 4) (i : Nat) := startIndex l + 6 + 5*i
 
@@ -361,7 +363,7 @@ private def slice (i n : Nat) := (foldWords.drop i).take n
 
 private theorem run_piece {i n : Nat} {r : Result}
     (sym : symRun {} (slice i n) (foldPC i) n = some r)
-    (bound : i+n ≤ 1852) (s : MachineState) (pc : s.pc = foldPC i) (ob : r.obligs s) :
+    (bound : i+n ≤ 1091) (s : MachineState) (pc : s.pc = foldPC i) (ob : r.obligs s) :
     Steps verifyImage s r.steps r.cycles (r.toState s) :=
   symRun_sound sym (CodeAt.sub codeAt_fold i n (by rw [foldWords_length]; exact bound)) s pc ob
 

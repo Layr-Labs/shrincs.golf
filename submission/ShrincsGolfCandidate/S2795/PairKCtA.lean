@@ -1,10 +1,10 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairKVb
 import ShrincsGolfCandidate.S2795.PairKZa
 import ShrincsGolfCandidate.S2795.PairKRc
 import ShrincsGolfCandidate.S2795.PairKVc
 import ShrincsGolfCandidate.S2795.PairKZf
 import ShrincsGolfCandidate.S2795.PairLinkB
-set_option debug.skipKernelTC true
 
 namespace P512V
 open Finset P512S P512P P512K

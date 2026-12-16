@@ -1,6 +1,6 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWLaw
 import ShrincsGolfCandidate.Match.CodeWTables
-set_option debug.skipKernelTC true
 
 /-! Convert the route-specific table bounds to the list of prior choices
 used by the load argument. The two light contributions use the same path

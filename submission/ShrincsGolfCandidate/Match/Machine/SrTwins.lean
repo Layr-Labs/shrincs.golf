@@ -1,10 +1,10 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import Mathlib.Data.List.Perm.Basic
 import Mathlib.Data.List.Nodup
 import Mathlib.Data.List.NodupEquivFin
 import Mathlib.Tactic.Ring
 import ShrincsGolfCandidate.S2795.Machine.Defs
 import Mathlib.Data.Nat.Log
-set_option debug.skipKernelTC true
 
 section E1SrSort
 

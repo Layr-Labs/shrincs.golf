@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.UnsentBill2
 import ShrincsGolfCandidate.Match.RedPkELaw
 import ShrincsGolfCandidate.Match.UnsentLeak4
@@ -6,7 +7,6 @@ import ShrincsGolfCandidate.Match.RedBillDet2
 import ShrincsGolfCandidate.Match.RedPkKFloor
 import ShrincsGolfCandidate.Match.RedPkI
 import ShrincsGolfCandidate.Match.RedPkESite
-set_option debug.skipKernelTC true
 
 /-! Reveal the actual visible records. In a hidden HT the posterior
 price follows from the fresh-bank price. At unpublished F tops the

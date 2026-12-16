@@ -1,7 +1,7 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S54.Bridge
 import ShrincsGolfCandidate.Match.RedPkJKey
 import ShrincsGolfCandidate.Match.J4Early
-set_option debug.skipKernelTC true
 
 /-! The digest distribution of a stride key has the same coverage and
 second moment as a sequential key with the same acceptance and digest laws.

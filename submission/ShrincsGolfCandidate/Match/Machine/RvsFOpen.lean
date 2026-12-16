@@ -1,7 +1,8 @@
+-- Modified 2026-12-16 (Yukon, link A1): never-executed nop padding removed; base hashsmasher420 PR 979 (4553fa5f), itself from matejbester PR 974.
 import ShrincsGolfCandidate.Match.Machine.SignTop
 set_option debug.skipKernelTC true
 
-/-! # Few-time tree opening (`RvsFOpen.lean`, at `0xa7a4` -> `0x1a000`)
+/-! # Few-time tree opening (`RvsFOpen.lean`, at `0xa6dc` -> `0x1a000`)
 
 Computes the selected eighth index `j = 8 * (2^uLog + owner0) + leaf0 / 2`,
 copies the eighth nonce from `0x60000 + 32*j + 24` to `0x1a40`, copies the
@@ -25,9 +26,9 @@ open Starts (Parts)
 
 set_option maxRecDepth 8000
 
-/-- RV64I machine code for `FOpenSpec`, linked at `0xa7a4` and jumping to `0x1a000` (46 words). -/
+/-- RV64I machine code for `FOpenSpec`, linked at `0xa6dc` and jumping to `0x1a000` (46 words). -/
 def fOpenCode : List (BitVec 32) := [
-  0x000012b7#32, --  0 (0xa7a4): lui  x5, 1
+  0x000012b7#32, --  0 (0xa6dc): lui  x5, 1
   0x1102b303#32, --  1 (0x16004): ld   x6, 0x110(x5)      (gd.owner 0)
   0x1182b383#32, --  2 (0x16008): ld   x7, 0x118(x5)      (gd.pos.uLog)
   0x4002b503#32, --  3 (0x1600c): ld   x10, 0x400(x5)     (gd.ch.leaf 0)
@@ -72,7 +73,7 @@ def fOpenCode : List (BitVec 32) := [
   0x00195913#32, -- 42 (0x160a8): srli x18, x18, 1
   0x020b0b13#32, -- 43 (0x160ac): addi x22, x22, 32
   0xfd791ae3#32, -- 44 (0x160b0): bne  x18, x23, -44      (loop to 0x16084)
-  0x0040006f#32  -- 45 (0xa858): jal  x0, 4             (jump to 0xa85c)
+  0xcb8f706f#32  -- 45 (0xa790): jal  x0, -0x8b48       (jump to 0x1c48)
 ]
 
 theorem fOpen_fits : fOpenCode.length ≤ 46 := by decide
@@ -269,7 +270,7 @@ private theorem opens_pair {s : MachineState} {heap : Word} (gd : GoodDigest) {p
 
 /-! ### Bit-vector & memory helpers -/
 
-private abbrev pcAt (i : Nat) : Word := 0xa7a4#64 + w (4 * i)
+private abbrev pcAt (i : Nat) : Word := 0xa6dc#64 + w (4 * i)
 private abbrev seg (i n : Nat) : List (BitVec 32) := (fOpenCode.drop i).take n
 
 private theorem fOpenCode_len : fOpenCode.length = 46 := rfl
@@ -335,8 +336,8 @@ private theorem sto3 {s t : MachineState} {a : Nat} {x y z : Word} (ha : a + 24 
 
 /-! ### Block execution proofs -/
 
-private theorem runIdx {im : Image} (hc : CodeAt im 0xa7a4 fOpenCode)
-    {s : MachineState} {gd : GoodDigest} (hpc : s.pc = 0xa7a4#64) (hdig : DigMem s gd) :
+private theorem runIdx {im : Image} (hc : CodeAt im 0xa6dc fOpenCode)
+    {s : MachineState} {gd : GoodDigest} (hpc : s.pc = 0xa6dc#64) (hdig : DigMem s gd) :
     ∃ t, Steps im s 10 10 t ∧ t.pc = pcAt 10 ∧ t.getReg .x18 = w (eighthIdx gd) ∧
       ∀ a, t.getMem a = s.getMem a := by
   have sub := CodeAt.sub hc 0 10 (by rw [fOpenCode_len]; decide)
@@ -369,7 +370,7 @@ private theorem runIdx {im : Image} (hc : CodeAt im 0xa7a4 fOpenCode)
   rw [hmod, hpow, hsum, hsh3, hshr1, bv_ofNat_add]
   rfl
 
-private theorem runNonce {im : Image} (hc : CodeAt im 0xa7a4 fOpenCode)
+private theorem runNonce {im : Image} (hc : CodeAt im 0xa6dc fOpenCode)
     {s : MachineState} {j n : Nat} (hpc : s.pc = pcAt 10) (hj : j < 1024)
     (h18 : s.getReg .x18 = w j) (hnc : s.getMem (0x60000#64 + w (32 * j + 24)) = w n) :
     ∃ t, Steps im s 8 8 t ∧ t.pc = pcAt 18 ∧
@@ -404,7 +405,7 @@ private theorem runNonce {im : Image} (hc : CodeAt im 0xa7a4 fOpenCode)
   · change (bNonce.res.toState s).getMem 0x1a40#64 = w n
     rw [hmem, if_pos rfl]
 
-private theorem runMidStep {im : Image} (hc : CodeAt im 0xa7a4 fOpenCode)
+private theorem runMidStep {im : Image} (hc : CodeAt im 0xa6dc fOpenCode)
     {s : MachineState} {i a : Nat} {nd : Node}
     (hi : i < 1024) (ha : a = 0x2060 ∨ a = 0x2040 ∨ a = 0x2020)
     (hpc : s.pc = pcAt 18) (h18 : s.getReg .x18 = w i)
@@ -449,7 +450,7 @@ private theorem runMidStep {im : Image} (hc : CodeAt im 0xa7a4 fOpenCode)
   · change s.getReg .x22 + 0xffffffffffffffe0#64 = _
     rw [h22]; rcases ha with rfl | rfl | rfl <;> decide
 
-private theorem runMid3 {im : Image} (hc : CodeAt im 0xa7a4 fOpenCode)
+private theorem runMid3 {im : Image} (hc : CodeAt im 0xa6dc fOpenCode)
     {s : MachineState} {j : Nat} {m2 m1 m0 : Node}
     (hj : j < 1024) (hpc : s.pc = pcAt 18) (h18 : s.getReg .x18 = w j)
     (h19 : s.getReg .x19 = 0x60000#64) (h20 : s.getReg .x20 = 0x70000#64)
@@ -495,7 +496,7 @@ private theorem runMid3 {im : Image} (hc : CodeAt im 0xa7a4 fOpenCode)
   simp only [slotA] at hq'
   exact (f2 q (by simp; omega)).trans ((f1 q (by simp; omega)).trans (f0 q (by simp; omega)))
 
-private theorem runPathInit {im : Image} (hc : CodeAt im 0xa7a4 fOpenCode)
+private theorem runPathInit {im : Image} (hc : CodeAt im 0xa6dc fOpenCode)
     {s : MachineState} (hpc : s.pc = pcAt 30) :
     ∃ t, Steps im s 3 3 t ∧ t.pc = pcAt 33 ∧
       t.getReg .x18 = s.getReg .x18 ∧ t.getReg .x19 = s.getReg .x19 ∧
@@ -504,7 +505,7 @@ private theorem runPathInit {im : Image} (hc : CodeAt im 0xa7a4 fOpenCode)
   have sub := CodeAt.sub hc 30 3 (by rw [fOpenCode_len]; decide)
   exact ⟨_, symRun_sound bPathInit sub s hpc trivial, rfl, rfl, rfl, rfl, rfl, fun _ => rfl⟩
 
-private theorem runPathStep {im : Image} (hc : CodeAt im 0xa7a4 fOpenCode)
+private theorem runPathStep {im : Image} (hc : CodeAt im 0xa6dc fOpenCode)
     {s : MachineState} {i k : Nat} {nd : Node}
     (hi : i < 128) (hk : k < 6) (hpc : s.pc = pcAt 33)
     (h18 : s.getReg .x18 = w i) (h19 : s.getReg .x19 = 0x60000#64)
@@ -563,7 +564,7 @@ private theorem runPathStep {im : Image} (hc : CodeAt im 0xa7a4 fOpenCode)
     rw [h22, bv_ofNat_add _ 32, hM.1]
   · rw [← hM.1]; exact hst.2.2.2
 
-private theorem runPathLoop {im : Image} (hc : CodeAt im 0xa7a4 fOpenCode)
+private theorem runPathLoop {im : Image} (hc : CodeAt im 0xa6dc fOpenCode)
     {j u : Nat} (hj : j / 2 ^ u = 1) (hu : u ≤ 6) (P : Nat → Node) :
     ∀ (m k : Nat) (s : MachineState), k + (m + 1) = u →
       s.pc = pcAt 33 → s.getReg .x18 = w (j / 2 ^ k) →
@@ -623,15 +624,15 @@ private theorem runPathLoop {im : Image} (hc : CodeAt im 0xa7a4 fOpenCode)
           (by simp [mnodeA]; omega) n1
       · exact n2 i (by omega) h2
 
-private theorem runExit {im : Image} (hc : CodeAt im 0xa7a4 fOpenCode)
+private theorem runExit {im : Image} (hc : CodeAt im 0xa6dc fOpenCode)
     {s : MachineState} (hpc : s.pc = pcAt 45) :
-    ∃ t, Steps im s 1 1 t ∧ t.pc = 0xa85c#64 ∧ ∀ a, t.getMem a = s.getMem a := by
+    ∃ t, Steps im s 1 1 t ∧ t.pc = 0x1c48#64 ∧ ∀ a, t.getMem a = s.getMem a := by
   have sub := CodeAt.sub hc 45 1 (by rw [fOpenCode_len])
   exact ⟨_, symRun_sound bExit sub s hpc trivial, rfl, fun _ => rfl⟩
 
 end RvsFOpenP
 
-theorem fOpen_run {im : Image} (hc : CodeAt im 0xa7a4 fOpenCode) : FOpenSpec im := by
+theorem fOpen_run {im : Image} (hc : CodeAt im 0xa6dc fOpenCode) : FOpenSpec im := by
   intro s gd q g es hpc hdig hpair hguard hedges
   let j := RvsFOpenP.eighthIdx gd
   let f := openFts gd q g es

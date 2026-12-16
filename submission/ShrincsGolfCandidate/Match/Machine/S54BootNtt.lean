@@ -2,8 +2,6 @@ import ShrincsGolfCandidate.Match.Machine.NttRun
 import ShrincsGolfCandidate.Match.Machine.TreeLeafField
 import ShrincsGolfCandidate.Match.Machine.TreeAll
 import ShrincsGolfCandidate.Match.Machine.KeygenTopOk
-import ShrincsGolfCandidate.Match.Machine.LzKg
--- Modified 2026-12-16 (Yukon, packed data): the key generator's data segment is stored packed and unpacked in place by a 32-word stage before the boot code; base hashsmasher420 PR 979, itself from matejbester PR 974.
 
 /-! # Barrett `Ntt.data` Boot Synthesizer (`S54BootNtt`)
 
@@ -3038,58 +3036,33 @@ theorem ntt_synth_run {im : Image} {base : Word} {nttBase : Nat}
 
 /-! ### 7. Keygen Boot Image & `kg_boot_run` -/
 
-/-- The unpacking stage of the key generator: `a0` = the packed stream (the initial
-`sp`), `sp` = `a1` = the base `0xfff690` of the region, `a2` = the memory limit; then the unpacking
-loop; then the jump to the boot code at `0x3338`. -/
-def kgLzSetupCode : List (BitVec 32) :=
-  [0x00010513#32, 0x00fff137#32, 0x69010113#32, 0x00010593#32, 0x01000637#32]
-
-def kgLzStage : List (BitVec 32) := kgLzSetupCode ++ (Lz.lzLoopCode ++ [0xbe5ff06f#32])
-
-theorem kgLzStage_length : kgLzStage.length = 32 := rfl
-
-shrincs_block kgLzSetupBlock := symRun {} kgLzSetupCode 0x1000#64 5
-
-/-- The packed data segment of the key generator (it unpacks to the book and the fold table). -/
-def kgLzData : List Byte := Lz.natBytes 732 Lz.kgLzNat
-
-theorem kgLzData_length : kgLzData.length = 732 := Lz.natBytes_length _ _
-
-theorem kg_book_ok : Lz.bytesMatch (Sr.Packed.Setup.book 3) Lz.kgLzOut 0 = true := by decide +kernel
-
-theorem kg_fold_ok : Lz.bytesMatch (paddedFoldTable (row91 3)) Lz.kgLzOut 864 = true := by
-  decide +kernel
-
-/-- The unpacked region of the key generator holds the book and the fold table. -/
-theorem kg_data_match :
-    Lz.bytesMatch (Sr.Packed.Setup.book 3 ++ paddedFoldTable (row91 3)) Lz.kgLzOut 0 = true := by
-  rw [Lz.bytesMatch_append, Sr.Packed.Setup.top_bounds.2.2.2, kg_book_ok, Bool.true_and]
-  exact kg_fold_ok
-
 def bootKgImage (oldKg : Image) : Image :=
-  ⟨((0x6d80206f#32 :: oldKg.code.tail) ++ kgBootCode) ++ kgLzStage, kgLzData⟩
+  ⟨(0x3380206f#32 :: oldKg.code.tail) ++ kgBootCode,
+   Sr.Packed.Setup.book 3 ++ paddedFoldTable (row91 3)⟩
 
 theorem bootKgImage_byteSize {oldKg : Image} (hcode : oldKg.code.length = 2254) :
-    (bootKgImage oldKg).byteSize = 10804 := by
+    (bootKgImage oldKg).byteSize = 12360 := by
   unfold bootKgImage Image.byteSize
   have htail : oldKg.code.tail.length = 2253 := by rw [List.length_tail, hcode]
-  have hlen : (((0x6d80206f#32 :: oldKg.code.tail) ++ kgBootCode) ++ kgLzStage).length = 2518 := by
-    rw [List.length_append, List.length_append, List.length_cons, htail, kgBootCode_length,
-      kgLzStage_length]
-  rw [hlen, kgLzData_length]
+  have hlen : ((0x3380206f#32 :: oldKg.code.tail) ++ kgBootCode).length = 2486 := by
+    rw [List.length_append, List.length_cons, htail, kgBootCode_length]
+  have hdlen : (Sr.Packed.Setup.book 3 ++ paddedFoldTable (row91 3)).length = 2416 := by
+    rw [List.length_append, Sr.Packed.Setup.top_bounds.2.2.2, table_size]
+  rw [hlen, hdlen]
 
 theorem bootKgImage_dataBase (oldKg : Image) :
-    dataBase (bootKgImage oldKg) = 0xfffd20 := by
-  change 16 * ((MEMORY_BYTES - kgLzData.length) / 16) = 0xfffd20
-  rw [kgLzData_length]
+    dataBase (bootKgImage oldKg) = 0xfff690 := by
+  unfold dataBase bootKgImage
+  have hdlen : (Sr.Packed.Setup.book 3 ++ paddedFoldTable (row91 3)).length = 2416 := by
+    rw [List.length_append, Sr.Packed.Setup.top_bounds.2.2.2, table_size]
+  rw [hdlen]
   rfl
 
 theorem bootKgImage_code_eq {oldKg : Image} (hcode : oldKg.code.length = 2254) :
     ∀ i, 1 ≤ i → i < oldKg.code.length → (bootKgImage oldKg).code[i]? = oldKg.code[i]? := by
   intro i hi1 hlt
   unfold bootKgImage
-  rw [List.getElem?_append_left (by simp only [List.length_append, List.length_cons, List.length_tail]; omega),
-    List.getElem?_append_left (by simp only [List.length_cons, List.length_tail]; omega)]
+  rw [List.getElem?_append_left (by simp only [List.length_cons, List.length_tail]; omega)]
   cases i with
   | zero => omega
   | succ k =>
@@ -3099,49 +3072,41 @@ theorem bootKgImage_code_eq {oldKg : Image} (hcode : oldKg.code.length = 2254) :
 
 /-! ### 7. Keygen Boot Image & `kg_boot_run` -/
 
-/-- The initial state of the key generator with the packed data segment: the data words, the
-seed words, and zero words between the secret key and the data segment and above its last byte. -/
-private theorem kg_read_initial (sub : Submission) (sk : SecretKey) (hk : sub.layout.secretKey = 0)
-    {im : Image} (himg : sub.image .keygen = im) (hdb : dataBase im = 0xfffd20)
-    (hdlen : im.data.length = 732) :
+private theorem kg_boot_run_gen (oldKg : Image) (hold_len : oldKg.code.length = 2254)
+    (sub : Submission) (sk : SecretKey) (hk : sub.layout.secretKey = 0)
+    (himg : sub.image .keygen = bootKgImage oldKg) :
+    let im := bootKgImage oldKg
     let s := initialState sub .keygen sk
-    s.pc = 0x1000#64 ∧ s.getReg .x2 = W 0xfffd20 ∧ DataAt im.data 0xfffd20 s ∧
-      (∀ a : Word, 32 ≤ a.toNat → (a.toNat < 0xfffd20 ∨ 0xfffffc ≤ a.toNat) → s.getMem a = 0#64) ∧
-      s.getMem 16 = (S2795.skSeedOf sk).extractLsb' 0 64 ∧
-      s.getMem 24 = (S2795.skSeedOf sk).extractLsb' 64 64 := by
-  let a := dataSt 0xfffd20 im.data
-  let b := a.writeBytesAsWords (W 0) (bytes sk)
-  have init : initialState sub .keygen sk = b.setReg .x2 (W 0xfffd20) := by
-    have h0 : initialState sub .keygen sk =
-        ((initialMachine.writeBytesAsWords (W (dataBase im)) im.data).writeBytesAsWords
-          (W 0) (bytes sk)).setReg .x2 (W (dataBase im)) := by
-      simp only [initialState, himg, inputBuffers, hk, List.foldl_cons, List.foldl_nil]
-    rwa [hdb] at h0
-  have keep (q : Word) (hq : 32 ≤ q.toNat) : b.getMem q = a.getMem q :=
-    load_ne a 0 32 _ q (len_bytes sk) (by decide) (Or.inr hq)
-  dsimp only
-  rw [init]
-  refine ⟨?_, MachineState.getReg_setReg_eq (by decide), ?_, ?_, ?_, ?_⟩
-  · simp only [b, a, dataSt, MachineState.pc_setReg, MachineState.pc_writeBytesAsWords]; rfl
-  · intro j hj
-    have hi : 32 ≤ (W (0xfffd20 + 8 * j)).toNat := by
-      rw [bv_ofNat_toNat_of_lt (by rw [hdlen] at hj; omega)]; omega
-    exact (keep _ hi).trans
-      (load_word im.data j 0xfffd20 initialMachine (by rw [hdlen]; decide) hj)
-  · intro q hlo hhi
-    exact (keep q hlo).trans ((load_ne initialMachine 0xfffd20 732 im.data q hdlen (by decide)
-      (hhi.elim .inl (fun h => .inr (by omega)))).trans rfl)
-  · exact (load_bytes a 0 sk rfl (by decide) 2 (by decide)).trans (S2795.Machine.RodInit.seed_lo sk)
-  · exact (load_bytes a 0 sk rfl (by decide) 3 (by decide)).trans (S2795.Machine.RodInit.seed_hi sk)
-
-/-- The boot code proper, entered at `0x3338`: it synthesizes `Ntt.data` at `0xfe4b30` and keeps
-the memory below it and from `0xfff690` up.  It is stated for an arbitrary image and state. -/
-private theorem kg_boot_body {im : Image} (hcBoot : CodeAt im 0x3338#64 kgBootCode)
-    (s : MachineState) (hs1_pc : s.pc = 0x3338#64) :
-    ∃ a k cyc, k ≤ 1118183 ∧ cyc ≤ 1357283 ∧ Steps im s k cyc a ∧
+    ∃ a k cyc, k ≤ 1118185 ∧ cyc ≤ 1360000 ∧ Steps im s k cyc a ∧
       a.pc = 0x13dc#64 ∧ a.getReg .x2 = W 0xfe4b30 ∧
       DataAt Ntt.data 0xfe4b30 a ∧
-      (∀ p : Word, (p.toNat < 0xfe4b30 ∨ 0xfff690 ≤ p.toNat) → a.getMem p = s.getMem p) := by
+      DataAt (paddedFoldTable (row91 3)) 0xfff9f0 a ∧
+      DataAt (Sr.Packed.Setup.book 3) 0xfff690 a ∧
+      Survive.Keygen.zeroPairs a ∧
+      a.getMem 16 = (S2795.skSeedOf sk).extractLsb' 0 64 ∧
+      a.getMem 24 = (S2795.skSeedOf sk).extractLsb' 64 64 := by
+  intro im s
+  have him_db : dataBase im = 0xfff690 := bootKgImage_dataBase oldKg
+  have him_bound : dataBase im + im.data.length = MEMORY_BYTES := by
+    rw [him_db]
+    change 0xfff690 + (Sr.Packed.Setup.book 3 ++ paddedFoldTable (row91 3)).length = _
+    rw [List.length_append, Sr.Packed.Setup.top_bounds.2.2.2, table_size]
+    rfl
+  obtain ⟨hpc0, hsp0, hdata0, hpairs0, hlo0, hhi0⟩ :=
+    Survive.Keygen.read_initial sub sk hk himg him_bound (by rw [him_db]; decide)
+  have hc0 : CodeAt im 0x1000#64 [0x3380206f#32] :=
+    ⟨by decide, by decide, by decide, ⟨oldKg.code.tail ++ kgBootCode, rfl⟩⟩
+  have hf0 : fetch im s = some (.base (.JAL .x0 0x2338#21)) := by
+    rw [CodeAt.fetch_at hc0 0 0x3380206f#32 rfl s (hpc0.trans (BitVec.add_zero _).symm)]; rfl
+  let s1 := s.setPC (s.pc + signExtend21 0x2338#21)
+  have hrun0 : Steps im s 1 1 s1 := Steps.of_j hf0
+  have hs1_pc : s1.pc = 0x3338#64 := by
+    dsimp only [s1]; change s.pc + signExtend21 0x2338#21 = _; rw [hpc0]; rfl
+  have hcBoot : CodeAt im 0x3338#64 kgBootCode := by
+    apply CodeAt.of_append (pre := 0x3380206f#32 :: oldKg.code.tail) (post := [])
+    · exact (List.append_nil _).symm
+    · rw [List.length_cons, List.length_tail, hold_len]; rfl
+    · rw [List.length_cons, List.length_tail, hold_len, kgBootCode_length]; decide
   have hcNtt : CodeAt im 0x3338#64 (nttSynthCode 0xfe4b30) := by
     have hsub := CodeAt.sub hcBoot 0 199 (by rw [kgBootCode_length]; decide)
     have htake : (kgBootCode.drop 0).take 199 = nttSynthCode 0xfe4b30 := rfl
@@ -3161,138 +3126,54 @@ private theorem kg_boot_body {im : Image} (hcBoot : CodeAt im 0x3338#64 kgBootCo
   have ha_x2 : a.getReg .x2 = W 0xfe4b30 := by
     simp only [a, Result.toState_getReg, kgCleanupBlock.res, RegFile.get, E.eval]
   have ha_mem : ∀ p, a.getMem p = u.getMem p := SymState.memEq_of_nil (st := kgCleanupBlock.res.st) rfl u _
-  refine ⟨a, st_n + 33, cyc_n + 33, by omega, by omega, hrun_n.trans hrunC, ha_pc, ha_x2, ?_, ?_⟩
+  have hu_mem_hi : ∀ p : Word, 0xfff690 ≤ p.toNat → u.getMem p = s.getMem p := fun p hp => by
+    rw [hu_out p (fun r hr => by rw [List.mem_singleton] at hr; subst hr; omega), MachineState.getMem_setPC]
+  have hu_mem_lo : ∀ p : Word, p.toNat < 0xfe4b30 → u.getMem p = s.getMem p := fun p hp => by
+    rw [hu_out p (fun r hr => by rw [List.mem_singleton] at hr; subst hr; omega), MachineState.getMem_setPC]
+  refine ⟨a, 1 + st_n + 33, 1 + cyc_n + 33, by omega, by omega,
+    (hrun0.trans hrun_n).trans hrunC, ha_pc, ha_x2, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i hi; rw [ha_mem]; exact hu_ntt i hi
-  · intro p hp
-    rw [ha_mem]
-    exact hu_out p (fun r hr => by rw [List.mem_singleton] at hr; subst hr; omega)
-
-/-- The setup words of the unpacking stage. -/
-private theorem kg_lz_setup {im : Image} {pc : Word} (hc : CodeAt im pc kgLzSetupCode)
-    (s : MachineState) (hp : s.pc = pc) {d : Nat} (h2 : s.getReg .x2 = W d) :
-    ∃ u, Steps im s 5 5 u ∧ u.pc = pc + W (4 * 5) ∧
-      u.getReg .x10 = W d ∧ u.getReg .x11 = W 0xfff690 ∧ u.getReg .x12 = W 0x1000000 ∧
-      (∀ a, u.getMem a = s.getMem a) := by
-  refine ⟨_, symRun_reloc kgLzSetupBlock (by decide) hc s hp
-    (by simp [Result.obligs, kgLzSetupBlock.res, Oblig.all]), ?_, ?_, ?_, ?_, ?_⟩
-  · rw [SymState.toState_pc]
-    exact bv_reloc_eq pc _ _ rfl
-  · simp only [SymState.toState_getReg, kgLzSetupBlock.res, RegFile.get, E.eval, h2]
-  · simp only [SymState.toState_getReg, kgLzSetupBlock.res, RegFile.get, E.eval]
-  · simp only [SymState.toState_getReg, kgLzSetupBlock.res, RegFile.get, E.eval]
-  · exact SymState.memEq_of_nil rfl s _
-
-/-- The unpacking stage of the key generator, for any image that holds it at `0x36d8`: from the
-packed data at `0xfffd20` (the initial `sp`) to the list `target`
-in `[0xfff690, 2^24)`, ending at the entry `0x3338` of the boot code. -/
-theorem kg_lz_run {im : Image} (hc : CodeAt im 0x36d8#64 kgLzStage) {target : List Byte}
-    (hlen : target.length = 2416) (hm : Lz.bytesMatch target Lz.kgLzOut 0 = true)
-    (s : MachineState) (hpc : s.pc = 0x36d8#64) (hsp : s.getReg .x2 = W 0xfffd20)
-    (hdata : DataAt kgLzData 0xfffd20 s)
-    (hzero : ∀ a : Word, 0xfff690 ≤ a.toNat → (a.toNat < 0xfffd20 ∨ 0xfffffc ≤ a.toNat) →
-      s.getMem a = 0#64) :
-    ∃ t k, k ≤ 20390 ∧ Steps im s k k t ∧ t.pc = 0x3338#64 ∧ DataAt target 0xfff690 t ∧
-      MemEqOutside [(0xfff690, 0x1000000)] s t := by
-  have hcSetup : CodeAt im 0x36d8#64 kgLzSetupCode := CodeAt.sub hc 0 5 (by decide)
-  have hcLoop : CodeAt im 0x36ec#64 Lz.lzLoopCode := CodeAt.sub hc 5 26 (by decide)
-  have hcJ : CodeAt im 0x3754#64 [0xbe5ff06f#32] := CodeAt.sub hc 31 1 (by decide)
-  obtain ⟨u, st1, hu_pc, hu10, hu11, hu12, hu_mem⟩ := kg_lz_setup hcSetup s hpc hsp
-  obtain ⟨v, j, hj, st2, hv_pc, _, hv_data, hv_out⟩ :=
-    Lz.unpack_run hcLoop (B := 0xfff690) (n := 2416) (k := 1680) (c := 732) (pad := 0)
-      (by decide) (by decide) (by decide) (by decide) (by decide)
-      Lz.kgLzNat_lt Lz.kgLz_run hlen hm u hu_pc hu10 hu11 hu12
-      (fun i hi => (hu_mem _).trans (hdata i hi))
-      (fun a hlo _ hor => (hu_mem a).trans (hzero a hlo hor))
-  have hf : fetch im v = some (.base (.JAL .x0 0x1ffbe4#21)) := by
-    rw [CodeAt.fetch_at hcJ 0 0xbe5ff06f#32 rfl v (hv_pc.trans (by decide))]; rfl
-  refine ⟨v.setPC (v.pc + signExtend21 0x1ffbe4#21), 5 + j + 1, by omega,
-    (st1.trans st2).trans (Steps.of_j hf), ?_, ?_, ?_⟩
-  · change v.pc + signExtend21 0x1ffbe4#21 = _
-    rw [hv_pc]; decide
   · intro i hi
-    exact MachineState.getMem_setPC.trans (hv_data i hi)
-  · intro a ha
-    exact MachineState.getMem_setPC.trans ((hv_out a ha).trans (hu_mem a))
-
-private theorem kg_boot_run_gen (oldKg : Image) (hold_len : oldKg.code.length = 2254)
-    (sub : Submission) (sk : SecretKey) (hk : sub.layout.secretKey = 0)
-    (himg : sub.image .keygen = bootKgImage oldKg) :
-    let im := bootKgImage oldKg
-    let s := initialState sub .keygen sk
-    ∃ a k cyc, k ≤ 1140000 ∧ cyc ≤ 1380000 ∧ Steps im s k cyc a ∧
-      a.pc = 0x13dc#64 ∧ a.getReg .x2 = W 0xfe4b30 ∧
-      DataAt Ntt.data 0xfe4b30 a ∧
-      DataAt (paddedFoldTable (row91 3)) 0xfff9f0 a ∧
-      DataAt (Sr.Packed.Setup.book 3) 0xfff690 a ∧
-      Survive.Keygen.zeroPairs a ∧
-      a.getMem 16 = (S2795.skSeedOf sk).extractLsb' 0 64 ∧
-      a.getMem 24 = (S2795.skSeedOf sk).extractLsb' 64 64 := by
-  intro im s
-  have him_db : dataBase im = 0xfffd20 := bootKgImage_dataBase oldKg
-  obtain ⟨hpc0, hsp0, hdata0, hzero0, hlo0, hhi0⟩ :=
-    kg_read_initial sub sk hk himg him_db kgLzData_length
-  have hc0 : CodeAt im 0x1000#64 [0x6d80206f#32] :=
-    ⟨by decide, by decide, by decide, ⟨(oldKg.code.tail ++ kgBootCode) ++ kgLzStage, by simp [im, bootKgImage]⟩⟩
-  have hf0 : fetch im s = some (.base (.JAL .x0 0x26d8#21)) := by
-    rw [CodeAt.fetch_at hc0 0 0x6d80206f#32 rfl s (hpc0.trans (BitVec.add_zero _).symm)]; rfl
-  let s1 := s.setPC (s.pc + signExtend21 0x26d8#21)
-  have hrun0 : Steps im s 1 1 s1 := Steps.of_j hf0
-  have hs1_pc : s1.pc = 0x36d8#64 := by
-    dsimp only [s1]; change s.pc + signExtend21 0x26d8#21 = _; rw [hpc0]; rfl
-  have hs1_mem : ∀ a, s1.getMem a = s.getMem a := fun _ => MachineState.getMem_setPC
-  have hs1_x2 : s1.getReg .x2 = W 0xfffd20 := MachineState.getReg_setPC.trans hsp0
-  have hcBoot : CodeAt im 0x3338#64 kgBootCode := by
-    apply CodeAt.of_append (pre := 0x6d80206f#32 :: oldKg.code.tail) (post := kgLzStage)
-    · rfl
-    · rw [List.length_cons, List.length_tail, hold_len]; rfl
-    · rw [List.length_cons, List.length_tail, hold_len, kgBootCode_length]; decide
-  have hcStage : CodeAt im 0x36d8#64 kgLzStage := by
-    apply CodeAt.of_append (pre := (0x6d80206f#32 :: oldKg.code.tail) ++ kgBootCode) (post := [])
-    · rw [List.append_nil]; rfl
-    · rw [List.length_append, List.length_cons, List.length_tail, hold_len, kgBootCode_length]; rfl
-    · rw [List.length_append, List.length_cons, List.length_tail, hold_len, kgBootCode_length,
-        kgLzStage_length]; decide
-  have hblen : (Sr.Packed.Setup.book 3).length = 864 := Sr.Packed.Setup.top_bounds.2.2.2
-  have hflen : (paddedFoldTable (row91 3)).length = 1552 := table_size
-  obtain ⟨t, k1, hk1, hrunLz, ht_pc, ht_data, ht_out⟩ :=
-    kg_lz_run hcStage (by rw [List.length_append, hblen, hflen]) kg_data_match s1 hs1_pc hs1_x2
-      (fun i hi => (hs1_mem _).trans (hdata0 i hi))
-      (fun a hlo hhi => (hs1_mem a).trans (hzero0 a (by omega) hhi))
-  have ht_lo : ∀ a : Word, a.toNat < 0xfff690 → t.getMem a = s.getMem a := fun a ha =>
-    (ht_out a (fun r hr => by rw [List.mem_singleton] at hr; subst hr; exact .inl ha)).trans
-      (hs1_mem a)
-  obtain ⟨a, k2, c2, hk2, hc2, hrunBody, ha_pc, ha_x2, ha_ntt, ha_keep⟩ :=
-    kg_boot_body hcBoot t ht_pc
-  refine ⟨a, 1 + k1 + k2, 1 + k1 + c2, by omega, by omega, (hrun0.trans hrunLz).trans hrunBody,
-    ha_pc, ha_x2, ha_ntt, ?_, ?_, ?_, ?_, ?_⟩
-  · intro i hi
-    rw [hflen] at hi
-    have hb : 0xfff9f0 + 8 * i < 2 ^ 64 := by omega
-    rw [ha_keep _ (.inr (by rw [bv_ofNat_toNat_of_lt hb]; omega))]
-    have hd := ht_data (108 + i) (by rw [List.length_append, hblen, hflen]; omega)
+    have hb : 0xfff9f0 + 8 * i < 2 ^ 64 := by
+      have : (paddedFoldTable (row91 3)).length = 1552 := table_size
+      omega
+    rw [ha_mem, hu_mem_hi _ (by rw [bv_ofNat_toNat_of_lt hb]; omega)]
+    have hd := hdata0 (108 + i) (by
+      change 8 * (108 + i) < (Sr.Packed.Setup.book 3 ++ paddedFoldTable (row91 3)).length
+      rw [List.length_append, Sr.Packed.Setup.top_bounds.2.2.2]
+      have : (paddedFoldTable (row91 3)).length = 1552 := table_size
+      rw [table_size] at hi ⊢; omega)
+    rw [him_db] at hd
+    dsimp only [bootKgImage] at hd
     rw [show 0xfff690 + 8 * (108 + i) = 0xfff9f0 + 8 * i by omega,
-      show 8 * (108 + i) = (Sr.Packed.Setup.book 3).length + 8 * i by rw [hblen]; omega,
+      show 8 * (108 + i) = (Sr.Packed.Setup.book 3).length + 8 * i by
+        rw [Sr.Packed.Setup.top_bounds.2.2.2]; omega,
       list_drop_append_add] at hd
     exact hd
   · intro i hi
-    have hb : 0xfff690 + 8 * i < 2 ^ 64 := by rw [hblen] at hi; omega
-    rw [ha_keep _ (.inr (by rw [bv_ofNat_toNat_of_lt hb]; omega))]
-    have hd := ht_data i (by rw [List.length_append]; omega)
+    have hb : 0xfff690 + 8 * i < 2 ^ 64 := by
+      rw [Sr.Packed.Setup.top_bounds.2.2.2] at hi; omega
+    rw [ha_mem, hu_mem_hi _ (by rw [bv_ofNat_toNat_of_lt hb]; omega)]
+    have hd := hdata0 i (by
+      change 8 * i < (Sr.Packed.Setup.book 3 ++ paddedFoldTable (row91 3)).length
+      rw [List.length_append]; omega)
+    have hblen : (Sr.Packed.Setup.book 3).length = 864 := Sr.Packed.Setup.top_bounds.2.2.2
+    rw [him_db] at hd
+    dsimp only [bootKgImage] at hd
     rw [List.drop_append_of_le_length (by omega),
       List.take_append_of_le_length (by rw [List.length_drop]; omega)] at hd
     exact hd
   · intro n hn hne
-    have e : (W n).toNat = n := bv_ofNat_toNat_of_lt (by omega)
-    rw [ha_keep _ (.inl (by rw [e]; omega)), ht_lo _ (by rw [e]; omega)]
-    exact hzero0 _ (by rw [e]; omega) (.inl (by rw [e]; omega))
-  · rw [ha_keep 16 (.inl (by decide)), ht_lo 16 (by decide)]; exact hlo0
-  · rw [ha_keep 24 (.inl (by decide)), ht_lo 24 (by decide)]; exact hhi0
+    rw [ha_mem, hu_mem_lo _ (by rw [bv_ofNat_toNat_of_lt (by omega : n < 2 ^ 64)]; omega)]
+    exact hpairs0 n hn hne
+  · rw [ha_mem, hu_mem_lo 16 (by decide)]; exact hlo0
+  · rw [ha_mem, hu_mem_lo 24 (by decide)]; exact hhi0
 
 theorem kg_boot_run (sub : Submission) (sk : SecretKey) (hk : sub.layout.secretKey = 0)
     (himg : sub.image .keygen = bootKgImage (Survive.Keygen.program Survive.Keygen.continuation)) :
     let im := bootKgImage (Survive.Keygen.program Survive.Keygen.continuation)
     let s := initialState sub .keygen sk
-    ∃ a k cyc, k ≤ 1140000 ∧ cyc ≤ 1380000 ∧ Steps im s k cyc a ∧
+    ∃ a k cyc, k ≤ 1118185 ∧ cyc ≤ 1360000 ∧ Steps im s k cyc a ∧
       a.pc = 0x13dc#64 ∧ a.getReg .x2 = W 0xfe4b30 ∧
       DataAt Ntt.data 0xfe4b30 a ∧
       DataAt (paddedFoldTable (row91 3)) 0xfff9f0 a ∧

@@ -1,7 +1,8 @@
+-- Modified 2026-12-16 (Yukon, link A2): fold tables generated at boot; base hashsmasher420 PR 979 (4553fa5f), itself from matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, link A1): never-executed nop padding removed; base hashsmasher420 PR 979 (4553fa5f), itself from matejbester PR 974.
 import ShrincsGolfCandidate.Match.Machine.SparseTree
 import ShrincsGolfCandidate.Match.BudGen
 import ShrincsGolfCandidate.Match.Machine.SparseAt
--- Modified 2026-12-16 (Yukon, packed data): the signer's data segment is stored packed and unpacked in place by a 32-word stage before the boot code; base hashsmasher420 PR 979, itself from matejbester PR 974.
 set_option debug.skipKernelTC true
 
 /-! # Checkpoints preserved between the top tree and each signing attempt -/
@@ -555,7 +556,7 @@ theorem linked (h : p.Fits) (children tail : List (BitVec 32))
 
 theorem size (h : p.Fits) (children tail : List (BitVec 32))
     (rest : p.rest = children ++ (code ++ tail)) :
-    p.image.byteSize = 31847+4*(children.length+tail.length)+p.extra.length := by
+    p.image.byteSize = 30624+4*(children.length+tail.length)+p.extra.length := by
   rw [p.byteSize h,rest,List.length_append,List.length_append,show code.length = 18 from rfl]
   omega
 
@@ -661,15 +662,15 @@ theorem release_run (h : p.Fits) (hc : At p.image pc)
     · intro a ha _
       exact (fr a (by simp [frame]; omega)).trans (mem a)
 
-def budget := 1560008+(Starts.steps 3+1+(10730309+3)+SFit.lists 3)+32815
+def budget := 1640008+(Starts.steps 3+1+(10730309+3)+SFit.lists 3)+32815
 
 /-- On success no live state depends on the temporary T3 lists or the
 search heap. On failure the next instruction halts with exit code one. -/
-theorem start_run (h : p.Fits) (hlen : p.specImage.code.length = 11232) (hc : At p.image pc) {sub : Submission}
+theorem start_run (h : p.Fits) (hlen : p.specImage.code.length = 11001) (hc : At p.image pc) {sub : Submission}
     (lay : sub.layout = layout69) (image : sub.image .sign = p.image)
     (children : Sr.TopE.Select.Children p.image 0x6f1c 0xfa0000) (sk : SecretKey) (msg : Message) :
     SimRun p.image (initialState sub .sign (sk,msg)) (Sparse.treeM searchP (skSeedOf sk)) budget
-      fun t z c => ResultAt p pc sk msg t z ∧ c.blocks ≤ 492598 ∧ c.cycles ≤ SFit.layer 3+1822823 := by
+      fun t z c => ResultAt p pc sk msg t z ∧ c.blocks ≤ 492598 ∧ c.cycles ≤ SFit.layer 3+1912823 := by
   refine (p.sparseTree_spec h hlen lay image children sk msg).then_steps_var ?_
   rintro s z c ⟨pick,fit,cache,inp,blocks,cap⟩ _
   obtain ⟨k,t,hk,run,post⟩ := release_run h hc pick fit cache inp

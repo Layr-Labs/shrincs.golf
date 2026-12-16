@@ -1,3 +1,6 @@
+-- Modified 2026-12-16 (Yukon, link D): verify change from Sikloon-btc PR 981 (6e7b0312) stacked with Yukon links A1 and A2; base hashsmasher420 PR 979 (4553fa5f), itself from matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, link A2): fold tables generated at boot; base hashsmasher420 PR 979 (4553fa5f), itself from matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, link A1): never-executed nop padding removed; base hashsmasher420 PR 979 (4553fa5f), itself from matejbester PR 974.
 import ShrincsGolfCandidate.Match.Machine.RvsTwins
 import ShrincsGolfCandidate.Match.Machine.RvsPaths
 import ShrincsGolfCandidate.Match.Machine.RvsChains
@@ -10,11 +13,6 @@ import ShrincsGolfCandidate.Match.Machine.RvsBounds
 import ShrincsGolfCandidate.Match.Machine.RvsFields
 import ShrincsGolfCandidate.Match.Machine.VerifyOk
 import ShrincsGolfCandidate.Match.Machine.S54BootTop
--- Modified 2026-12-16 (Yukon, shared scan): the 43 unpack groups call one shared long-division scan; base hashsmasher420 PR 979, itself from matejbester PR 974.
--- Modified 2026-12-16 (Yukon, wire loop): one 27-instruction loop stores the 133 chain slots of the verifier's unpacker; the code behind it moved down by 9,228 bytes.
--- Modified 2026-12-16 (Yukon, route loop): one table-driven loop (39 instructions, 576-byte table that boot moves below the fold tables) replaces the verifier's four path routes; the code behind it moved down by 13,292 bytes.
--- Modified 2026-12-16 (Yukon, link V): removed the verifier's statically unreachable code and relinked the remaining routines; base hashsmasher420 PR 979, itself from matejbester PR 974.
--- Modified 2026-12-16 (Yukon, packed data): the signer's and the key generator's data segments are stored packed and unpacked in place by a 32-word stage before the boot code; base hashsmasher420 PR 979, itself from matejbester PR 974.
 set_option debug.skipKernelTC true
 
 /-! Composition for the scheduled signer. The three program proofs share
@@ -58,12 +56,12 @@ theorem sign_halt (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.S
   obtain ⟨sk,msg⟩ := input
   exact ((b.simulation proof (imgs := BootTop.bootImages69 b.parts.image) rfl sk msg).eval h).2
 
-theorem sign_byteSize : (BootTop.bootImages69 b.parts.image .sign).byteSize = 51007 :=
+theorem sign_byteSize : (BootTop.bootImages69 b.parts.image .sign).byteSize = 48860 :=
   b.size
 
 theorem sign_cycles (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.Sizes69 .sign) :
     (evalWithAnswerFn h
-      ((Top.sub69 layout69 (BootTop.bootImages69 b.parts.image)).run .sign input)).cycles ≤ 62801439979 :=
+      ((Top.sub69 layout69 (BootTop.bootImages69 b.parts.image)).run .sign input)).cycles ≤ 62801529979 :=
   (b.simulation proof (imgs := BootTop.bootImages69 b.parts.image) rfl).cycles_le h input
 
 theorem admission : (Top.sub69 layout69 (BootTop.bootImages69 b.parts.image)).Admission := by
@@ -149,21 +147,19 @@ theorem Blocks.search_or_retry (b : Blocks) (hs : b.search = searchCode)
 suffice for placement and admission, independently of the run proofs. -/
 variable (twins : {xs : List (BitVec 32) // xs.length ≤ 112})
   (paths : {xs : List (BitVec 32) // xs.length ≤ 89})
-  (chains : {xs : List (BitVec 32) // xs.length ≤ 92})
   (header : {xs : List (BitVec 32) // xs.length ≤ 358})
 
 def assemble : Blocks :=
-  ⟨searchCode, twins.val, rereadCode, fOpenCode, paths.val, chains.val, header.val,
-    search_fits, twins.property, reread_fits, fOpen_fits, paths.property, chains.property,
-    header.property⟩
+  ⟨searchCode, twins.val, rereadCode, fOpenCode, paths.val, chainsCode, header.val,
+    search_fits, twins.property, reread_fits, fOpen_fits, paths.property, chains_fits,
+    header.property, search_hole⟩
 
 theorem assemble_proofs
     (sort : ∀ {im : Image}, CodeAt im 0xa4ac twins.val → TwinsSpec im)
-    (path : ∀ {im : Image}, CodeAt im 0xa85c paths.val → PathsSpec im)
-    (chain : ∀ {im : Image}, CodeAt im 0xa9c0 chains.val → ChainsSpec im)
-    (head : ∀ {im : Image}, CodeAt im 0xab30 header.val → HeaderSpec im) :
-    (assemble twins paths chains header).Proofs :=
-  ⟨@search_run, @sort, @reread_run, @fOpen_run, @path, @chain, @head,
+    (path : ∀ {im : Image}, CodeAt im 0x1c48 paths.val → PathsSpec im)
+    (head : ∀ {im : Image}, CodeAt im 0xa794 header.val → HeaderSpec im) :
+    (assemble twins paths header).Proofs :=
+  ⟨@search_run, @sort, @reread_run, @fOpen_run, @path, @chains_run, @head,
     @opening_bounds, @fields, @owner_range⟩
 
 end ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
@@ -174,13 +170,11 @@ set_option maxRecDepth 8000
 
 /-- Each slot is padded to the next entry point by the linker. -/
 def signer : Blocks :=
-  assemble ⟨twinsCode, twins_fits⟩ ⟨pathsCode, paths_fits⟩
-    ⟨chainsCode, chains_fits⟩ ⟨headerCode, header_fits⟩
+  assemble ⟨twinsCode, twins_fits⟩ ⟨pathsCode, paths_fits⟩ ⟨headerCode, header_fits⟩
 
 theorem signer_proofs : signer.Proofs :=
-  assemble_proofs ⟨twinsCode, twins_fits⟩ ⟨pathsCode, paths_fits⟩
-    ⟨chainsCode, chains_fits⟩ ⟨headerCode, header_fits⟩
-    @twins_run @paths_run @chains_run @header_run
+  assemble_proofs ⟨twinsCode, twins_fits⟩ ⟨pathsCode, paths_fits⟩ ⟨headerCode, header_fits⟩
+    @twins_run @paths_run @header_run
 
 def signImage : Image := signer.parts.image
 def images69 : Program → Image := BootTop.bootImages69 signImage
@@ -189,11 +183,11 @@ def submission69 : Submission := Top.sub69 layout69 images69
 theorem images69_keygen : images69 .keygen = BootTop.bootKgImg := rfl
 theorem images69_sign : images69 .sign = signImage := rfl
 theorem images69_verify : images69 .verify = verifyImage := rfl
-theorem keygen_byteSize : (images69 .keygen).byteSize = 10804 := BootTop.bootKgImg_byteSize
-theorem sign_byteSize : (images69 .sign).byteSize = 51007 := signer.sign_byteSize
+theorem keygen_byteSize : (images69 .keygen).byteSize = 10580 := BootTop.bootKgImg_byteSize
+theorem sign_byteSize : (images69 .sign).byteSize = 48860 := signer.sign_byteSize
 theorem algorithm_bytes :
     (images69 .keygen).byteSize + (images69 .sign).byteSize + (images69 .verify).byteSize =
-      97311 :=
+      94940 :=
   by rw [keygen_byteSize, sign_byteSize, images69_verify, verify_byteSize]
 
 theorem admission69 : submission69.Admission := signer.admission
@@ -204,7 +198,7 @@ theorem sign_all : Top.ProgOkP layout69 images69 .sign := sign_ok.ok
 theorem programs_ok : ∀ p, Top.ProgOkP layout69 images69 p := signer.programs_ok signer_proofs
 
 theorem sign_cycles (h : Hash) (input : Input Red.Sizes69 .sign) :
-    (evalWithAnswerFn h (submission69.run .sign input)).cycles ≤ 62801439979 :=
+    (evalWithAnswerFn h (submission69.run .sign input)).cycles ≤ 62801529979 :=
   signer.sign_cycles signer_proofs h input
 
 theorem sign_trace (h : Hash) (input : Input Red.Sizes69 .sign) :

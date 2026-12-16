@@ -1620,6 +1620,55 @@ theorem vfBootData_length : vfBootData.length = 15936 := by
     List.length_take, inPlace_length, routeTableBytes_length, List.length_replicate]
   decide
 
+/-- The two fold tables of the verifier's data (the signer keeps a copy). -/
+def vfFold : List Byte := hexBytes fold_odd ++ hexBytes fold_even
+
+/-- The sections after the fold and DP tables (the signer keeps a copy of them at the top). -/
+def vfTail : List Byte := (dataSections.drop 6).flatMap Prod.snd
+
+theorem verifyData_drop_tail : verifyData.drop 196016 = vfTail := by
+  have hlen6 : ((dataSections.take 6).flatMap Prod.snd).length = 196016 := by
+    rw [List.length_flatMap]
+    change ((dataSections.take 6).map (Prod.snd ∘ fun (addr, bytes) => (addr, bytes.length))).sum = _
+    rw [← List.map_map, List.map_take, dataSections_layout]
+    decide
+  unfold verifyData vfTail
+  conv_lhs => rw [← List.take_append_drop 6 dataSections, List.flatMap_append]
+  exact List.drop_left' hlen6
+
+theorem vfFold_length : vfFold.length = 3504 := by
+  have hfo : (hexBytes fold_odd).length = 1552 := by decide +kernel
+  have hfe : (hexBytes fold_even).length = 1952 := by decide +kernel
+  rw [vfFold, List.length_append, hfo, hfe]
+
+theorem vfTail_length : vfTail.length = 12432 := inPlace_length
+
+theorem dataSections_fold : (dataSections.take 2).flatMap Prod.snd = vfFold := by
+  simp only [dataSections, List.take_succ_cons, List.take_zero, List.flatMap_cons,
+    List.flatMap_nil, List.append_nil, vfFold]
+
+theorem verifyData_drop_zero : verifyData.drop 207856 = List.replicate 592 0 := by
+  have hsplit : dataSections = dataSections.take 18 ++ [(RODATA_LO, metadataBytes)] := rfl
+  have hmeta : metadataBytes = (wordsLE (metaRows.flatten ++ digestWords) ++ List.replicate 136 0 ++
+      hexBytes roundBytes) ++ List.replicate 592 0 := rfl
+  have hlen18 : ((dataSections.take 18).flatMap Prod.snd).length = 207024 := by
+    rw [List.length_flatMap]
+    change ((dataSections.take 18).map (Prod.snd ∘ fun (addr, bytes) => (addr, bytes.length))).sum = _
+    rw [← List.map_map, List.map_take, dataSections_layout]
+    decide
+  have hmlen : metadataBytes.length = 1424 := by
+    decide +kernel
+  have hpre : (wordsLE (metaRows.flatten ++ digestWords) ++ List.replicate 136 0 ++
+      hexBytes roundBytes).length = 832 := by
+    have h := hmlen
+    rw [hmeta, List.length_append, List.length_replicate] at h
+    generalize (wordsLE (metaRows.flatten ++ digestWords) ++ List.replicate 136 0 ++
+      hexBytes roundBytes).length = n at h ⊢
+    omega
+  unfold verifyData
+  rw [hsplit, List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil, hmeta,
+    ← List.append_assoc, List.drop_left' (by rw [List.length_append, hlen18, hpre])]
+
 def verifyImage : Image := ⟨verifyCode, vfBootData⟩
 
 /-- The verifier-only submission uses the frozen 2,754-byte wire. -/

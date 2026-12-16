@@ -1,8 +1,8 @@
+-- Modified 2026-12-16 (Yukon, link A2): fold tables generated at boot; base hashsmasher420 PR 979 (4553fa5f), itself from matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, link A1): never-executed nop padding removed; base hashsmasher420 PR 979 (4553fa5f), itself from matejbester PR 974.
 import ShrincsGolfCandidate.Match.Machine.USearch
 import ShrincsGolfCandidate.Match.Machine.S54BootLift
 import ShrincsGolfCandidate.Match.Machine.S54BootDp
-import ShrincsGolfCandidate.Match.Machine.LzSgTab
--- Modified 2026-12-16 (Yukon, packed data): the signer's data segment is stored packed and unpacked in place by a 32-word stage before the boot code; base hashsmasher420 PR 979, itself from matejbester PR 974.
 set_option debug.skipKernelTC true
 
 /-! # Signer transform and top cache
@@ -566,6 +566,12 @@ structure Parts where
   rest : List (BitVec 32)
   extra : List Byte
 
+theorem pre_lz_beq : ((Lower.books ++ fTables) ++ (offerBytes ++ Survive.vfFold) ==
+    BootLz.lzW.flatMap BootRle.u32le) = true := by decide +kernel
+
+theorem pre_lz_eq : (Lower.books ++ fTables) ++ (offerBytes ++ Survive.vfFold) =
+    BootLz.lzW.flatMap BootRle.u32le := beq_iff_eq.mp pre_lz_beq
+
 namespace Parts
 variable (p : Parts)
 
@@ -613,15 +619,15 @@ theorem spec_code_length (h : p.Fits) :
   omega
 
 theorem byteSize (h : p.Fits) :
-    p.image.byteSize = 31775+4*p.rest.length+p.extra.length := by
+    p.image.byteSize = 30552+4*p.rest.length+p.extra.length := by
   have hc := p.spec_code_length h
-  unfold image BootDp.bootSgImage Riscv.Image.byteSize
-  have hclen : (((0x4540b06f#32 :: p.specImage.code.tail) ++ BootDp.sgBootCode) ++ BootDp.sgLzStage).length =
-      6424 + p.rest.length + 309 + 32 := by
-    rw [List.length_append,List.length_append,List.length_cons,List.length_tail,hc,BootDp.sgBootCode_length,
-      BootDp.sgLzStage_length]
+  have hd := p.spec_data_length h
+  unfold image BootDp.bootSgImage BootDp.sgMidTailData Riscv.Image.byteSize
+  have hclen : ((0x3e50a06f#32 :: p.specImage.code.tail) ++ BootDp.sgBootCode).length =
+      6424 + p.rest.length + 342 := by
+    rw [List.length_append,List.length_cons,List.length_tail,hc,BootDp.sgBootCode_length]
     omega
-  rw [hclen,BootDp.sgLzData_length,h.noExtra,List.length_nil]
+  rw [hclen,BootEg.egStream_length,h.noExtra,List.length_nil]
   omega
 
 theorem spec_valid (h : p.Fits) : p.specImage.Valid ⟨2754⟩ layout69 := by
@@ -636,7 +642,7 @@ theorem valid (h : p.Fits) : p.image.Valid ⟨2754⟩ layout69 := by
     have := h.limit
     omega
   · unfold image LayoutValid
-    rw [BootDp.bootSgImage_dataBase]
+    rw [BootDp.bootSgImage_dataBase (p.spec_data_length h)]
     decide
 
 theorem data_fit (h : p.Fits) :
@@ -859,11 +865,11 @@ theorem read_initial (addr : Keygen.Table (dataBase im))
 
 shrincs_block bootBlock := symRun {} boot 0x7450#64 4
 
-theorem boot_run (h : p.Fits) (hlen : p.specImage.code.length = 11232)
+theorem boot_run (h : p.Fits) (hlen : p.specImage.code.length = 11001)
     {sub : Submission} (lay : sub.layout = layout69) (code : sub.image .sign = p.image)
     (sk : SecretKey) (msg : Message) :
     let s := initialState sub .sign (sk,msg)
-    ∃ k cyc t, k ≤ 1560008 ∧ cyc ≤ 1790008 ∧ Steps p.image s k cyc t ∧
+    ∃ k cyc t, k ≤ 1640008 ∧ cyc ≤ 1880008 ∧ Steps p.image s k cyc t ∧
       t.pc = pc 3 ∧ t.getReg .x3 = w (dataBase p.specImage) ∧
       t.getReg .x2 = 0xfa0000 ∧ t.getReg .x18 = 0 ∧
       DataAt p.specImage.data (dataBase p.specImage) t ∧
@@ -924,14 +930,43 @@ theorem boot_run (h : p.Fits) (hlen : p.specImage.code.length = 11232)
         offerBytes) ++ (dataSections.take 2).flatMap Prod.snd)).length = 117808 := by
       simp only [List.length_append, hpre, hvo, hpre2_len]
     rw [hvf, hjoin, List.drop_left' hplen, List.take_left' BootDp.sgDpConcat_length]
-  have hlz : Lz.bytesMatch (BootDp.sgMidTailData p.specImage.data) Lz.sgLzOut 0 = true := by
+  have hz : p.specImage.data.drop 322160 = List.replicate 592 0 := by
     rw [p.specImage_eq]
-    change Lz.bytesMatch (BootDp.sgMidTailData (((Ntt.data ++ List.replicate 8 (0 : Byte)) ++
-      ((p.extra ++ Lower.books) ++ fTables)) ++ (offerBytes ++ verifyData))) Lz.sgLzOut 0 = true
+    change ((((Ntt.data ++ List.replicate 8 (0 : Byte)) ++ ((p.extra ++ Lower.books) ++ fTables)) ++
+      (offerBytes ++ verifyData)).drop 322160) = _
+    have hP : (((Ntt.data ++ List.replicate 8 (0 : Byte)) ++ ((p.extra ++ Lower.books) ++ fTables)) ++
+        offerBytes).length = 114304 := by
+      simp only [List.length_append, List.length_replicate, h.noExtra, List.length_nil,
+        Lower.books_length, Ntt.data_length, fTables_length, show offerBytes.length = 32 from rfl]
+    rw [← List.append_assoc, List.drop_append, List.drop_eq_nil_of_le (by rw [hP]; omega), List.nil_append,
+      hP, show 322160 - 114304 = 207856 from rfl, verifyData_drop_zero]
+  have htail : (p.specImage.data.drop 310320).take 11840 = Survive.vfTail.take 11840 := by
+    rw [p.specImage_eq]
+    change ((((Ntt.data ++ List.replicate 8 (0 : Byte)) ++ ((p.extra ++ Lower.books) ++ fTables)) ++
+      (offerBytes ++ verifyData)).drop 310320).take 11840 = _
+    have hP : (((Ntt.data ++ List.replicate 8 (0 : Byte)) ++ ((p.extra ++ Lower.books) ++ fTables)) ++
+        offerBytes).length = 114304 := by
+      simp only [List.length_append, List.length_replicate, h.noExtra, List.length_nil,
+        Lower.books_length, Ntt.data_length, fTables_length, show offerBytes.length = 32 from rfl]
+    rw [← List.append_assoc, List.drop_append, List.drop_eq_nil_of_le (by rw [hP]; omega), List.nil_append,
+      hP, show 310320 - 114304 = 196016 from rfl, verifyData_drop_tail]
+  have hpre : (p.specImage.data.drop 109408).take 8400 = BootLz.lzW.flatMap BootRle.u32le := by
+    rw [p.specImage_eq]
+    change ((((Ntt.data ++ List.replicate 8 (0 : Byte)) ++ ((p.extra ++ Lower.books) ++ fTables)) ++
+      (offerBytes ++ verifyData)).drop 109408).take 8400 = _
     rw [h.noExtra, List.nil_append]
-    exact LzSgTab.sg_data_match
+    have hN : (Ntt.data ++ List.replicate 8 (0 : Byte)).length = 109408 := by
+      simp only [List.length_append, List.length_replicate, Ntt.data_length]
+    rw [List.append_assoc, List.drop_left' hN]
+    have hvd : verifyData = Survive.vfFold ++ (dataSections.drop 2).flatMap Prod.snd := by
+      unfold verifyData; rw [← dataSections_fold, ← List.flatMap_append, List.take_append_drop]
+    have hL : ((Lower.books ++ fTables) ++ (offerBytes ++ Survive.vfFold)).length = 8400 := by
+      simp only [List.length_append, Lower.books_length, fTables_length, show offerBytes.length = 32 from rfl,
+        vfFold_length]
+    rw [hvd, ← List.append_assoc offerBytes, ← List.append_assoc (Lower.books ++ fTables), List.take_left' hL]
+    exact pre_lz_eq
   obtain ⟨a, kb, cycb, hkb, hcycb, hboot, hapc, hax2, hadata, hask, hamsg, haslo, hashi⟩ :=
-    BootDp.sg_boot_run p.specImage hlen hd hntt hdp hlz sub sk msg lay code
+    BootDp.sg_boot_run p.specImage hlen hd hntt hdp hz htail hpre sub sk msg lay code
   have heq : BootLift.CodeTailEq p.specImage p.image :=
     BootDp.bootSgImage_code_eq (by rw [hlen]; decide)
   have h1Old : CodeAt p.specImage 0x13dc#64 [0x0640006f#32] := by
@@ -1045,11 +1080,11 @@ theorem lower_run (h : p.Fits) (hl : l.val < 3) (inp : p.Inputs s sk msg)
   · rw [cyc]
     exact lower_room hl
 
-theorem scatter_initial (h : p.Fits) (hlen : p.specImage.code.length = 11232)
+theorem scatter_initial (h : p.Fits) (hlen : p.specImage.code.length = 11001)
     (lay : sub.layout = layout69) (code : sub.image .sign = p.image)
     (sk : SecretKey) (msg : Message) :
     let s := initialState sub .sign (sk,msg)
-    ∃ k cyc a, k ≤ 1560008 ∧ cyc ≤ 1790008 ∧ Steps p.image s k cyc a ∧
+    ∃ k cyc a, k ≤ 1640008 ∧ cyc ≤ 1880008 ∧ Steps p.image s k cyc a ∧
       a.getReg .x2 = 0xfa0000 ∧ p.Inputs a sk msg ∧
       Lower.Scatter p.image a (S2795.skSeedOf sk) (steps 3+1) := by
   obtain ⟨table,bound⟩ := p.spec_layout h
@@ -1060,11 +1095,11 @@ theorem scatter_initial (h : p.Fits) (hlen : p.specImage.code.length = 11232)
   exact ⟨k,cyc,a,hk,hcyc,sa,stack,⟨d',key,message⟩,
     top_scatter (link.transform 3) link.topExit table ntt ro (book 3) ap base x18 _ lo hi⟩
 
-def cacheSteps := 1560008 + (steps 3+1+(10730309+3))
+def cacheSteps := 1640008 + (steps 3+1+(10730309+3))
 
 /-- The signer has executed all coefficient queries and all 412 saved leaves.
 No search continuation is needed to reach this point. -/
-theorem initial_leaves (h : p.Fits) (hlen : p.specImage.code.length = 11232)
+theorem initial_leaves (h : p.Fits) (hlen : p.specImage.code.length = 11001)
     (lay : sub.layout = layout69) (code : sub.image .sign = p.image)
     (sk : SecretKey) (msg : Message) :
     let s := initialState sub .sign (sk,msg)
@@ -1072,7 +1107,7 @@ theorem initial_leaves (h : p.Fits) (hlen : p.specImage.code.length = 11232)
       t.pc = 0x6c20 ∧ t.getReg .x2 = 0xfa0000 ∧ t.getReg .x3 = w (Lower.addr 3) ∧
       t.getReg .x12 = 0 ∧ DataAt (Setup.book 3) (Lower.addr 3) t ∧
       StagedEnds Setup.d3.top t (ys.map Prod.fst) ∧ Fold91.Trace.TopLoop.CacheAt t (ys.map Prod.snd) ∧
-      k.blocks ≤ 380854 ∧ k.cycles ≤ 1790008+SFit.fresh 3 := by
+      k.blocks ≤ 380854 ∧ k.cycles ≤ 1880008+SFit.fresh 3 := by
   obtain ⟨k,cyc,a,hk,hcyc,sa,stack,_,pre⟩ := p.scatter_initial h hlen lay code sk msg
   refine (SimRun.steps_then sa (Lower.leaves_run (p.link h).lower pre)).conseq (Nat.add_le_add_right hk _) ?_
   rintro t ys k' ⟨c,⟨pos,reg,tree,book,staged,save,⟨sp,cap,_⟩,blocks⟩,_,rfl⟩ _
@@ -1089,14 +1124,14 @@ theorem driver_of_children (h : p.Fits)
     (children : Sr.TopE.Select.Children p.image 0x6f1c sp) : Lower.Driver p.image sp :=
   Sr.TopE.Select.signer (p.link h).picker children
 
-theorem sparseTree_spec (h : p.Fits) (hlen : p.specImage.code.length = 11232)
+theorem sparseTree_spec (h : p.Fits) (hlen : p.specImage.code.length = 11001)
     (lay : sub.layout = layout69) (code : sub.image .sign = p.image)
     (children : Sr.TopE.Select.Children p.image 0x6f1c 0xfa0000) (sk : SecretKey) (msg : Message) :
     let s := initialState sub .sign (sk,msg)
-    SimRun p.image s (Sparse.treeM searchP (S2795.skSeedOf sk)) (1560008+(steps 3+1+(10730309+3)+SFit.lists 3))
+    SimRun p.image s (Sparse.treeM searchP (S2795.skSeedOf sk)) (1640008+(steps 3+1+(10730309+3)+SFit.lists 3))
       fun t z c => Sr.TopE.Picked 0x6f18 0xfa0000 t z.1.top ∧
         (∀ pair, z.1.top = some pair → FitPair (htShape 3) pair) ∧ Fold91.Trace.TopLoop.CacheAt t z.2 ∧
-        p.Inputs t sk msg ∧ c.blocks ≤ 492598 ∧ c.cycles ≤ 1790008+SFit.layer 3 := by
+        p.Inputs t sk msg ∧ c.blocks ≤ 492598 ∧ c.cycles ≤ 1880008+SFit.layer 3 := by
   obtain ⟨k,cyc,a,hk,hcyc,sa,stack,inp,pre⟩ := p.scatter_initial h hlen lay code sk msg
   have link := p.link h
   have run := Lower.tree_run link.lower link.route pre (by rw [stack]; exact p.driver_of_children h children)

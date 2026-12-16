@@ -1,3 +1,4 @@
+-- Modified 2026-12-15 (third follow-up entry): the chains of a level are proven as interpreted code again (cold step lemmas around the native chain routine); the lemma for the removed native climb loop is gone.
 import ShrincsGolfCandidate.Match.Machine.FtsOwnerSpec
 import ShrincsGolfCandidate.Match.Machine.Hash
 import ShrincsGolfCandidate.Match.Machine.SgNatWrap
@@ -993,6 +994,29 @@ theorem TRun.seq {α : Type} {s : MachineState} {K B : Nat} {f : Nat → OracleC
       exact h1.mono (by rw [Nat.succ_mul]; omega) (by rw [Nat.succ_mul]; omega) fun _ _ h => h
   simpa using key n 0 [] s (by omega) rfl h0
 
+/-- `TRun.seq` where one iteration (`i0`) may cost `X` more. -/
+theorem TRun.seqX {α : Type} {s : MachineState} {K B X i0 : Nat} {f : Nat → OracleComp HashSpec α} {n : Nat}
+    (Inv : Nat → List α → MachineState → Prop)
+    (h : ∀ i as u, i < n → as.length = i → Inv i as u → TRun u (f i) (K + if i = i0 then X else 0) B fun t a => Inv (i + 1) (as ++ [a]) t) (h0 : Inv 0 [] s) :
+    TRun s (seqM f n 0) (n * K + X) (n * B) fun t as => as.length = n ∧ Inv n as t := by
+  have key : ∀ m i as u, i + m = n → as.length = i → Inv i as u →
+      TRun u (seqM f m i) (m * K + if i ≤ i0 then X else 0) (m * B) fun t bs => (as ++ bs).length = n ∧ Inv n (as ++ bs) t := by
+    intro m
+    induction m with
+    | zero => intro i as u hi hl hI; obtain rfl : i = n := by omega
+              simp only [Nat.zero_mul]
+              exact (TRun.ret (by simpa using ⟨hl, hI⟩)).mono (Nat.zero_le _) le_rfl fun _ _ h => h
+    | succ m ih =>
+      intro i as u hi hl hI
+      have h1 := TRun.bind (h i as u (by omega) hl hI) (f := fun a => seqM f m (i + 1) >>= fun bs => pure (a :: bs))
+        (K' := m * K + if i + 1 ≤ i0 then X else 0) (B' := m * B)
+        (Q := fun t bs => (as ++ bs).length = n ∧ Inv n (as ++ bs) t) fun t a ha => by
+          have h2 := TRun.bind (ih (i + 1) (as ++ [a]) t (by omega) (by simp [hl]) ha) (f := fun bs => pure (a :: bs)) (K' := 0) (B' := 0)
+            (Q := fun t bs => (as ++ bs).length = n ∧ Inv n (as ++ bs) t) fun t bs hb => TRun.ret (by simpa using hb)
+          simpa only [Nat.add_zero] using h2
+      exact h1.mono (by rw [Nat.succ_mul]; split_ifs <;> omega) (by rw [Nat.succ_mul]; omega) fun _ _ h => h
+  simpa using key n 0 [] s (by omega) rfl h0
+
 theorem chain_full_hyb {pos r ow d j e : Nat} {nd : Node} {K B : Nat} {P : MachineState → Node → Prop} (he : e ≤ cap r d)
     (h : TRun s (ftsChainM pos r ow d j 0 (cap r d) nd) K B P) : TRun s (ftsChainSaveM pos r ow d j e nd) K B fun t b => P t b.1 := by
   have e1 := chain_add pos r ow d j (cap r d - e) 0 e nd
@@ -1055,56 +1079,239 @@ theorem c1Call_cold (hpc : s.pc = SG_PC_hout_node_c1) {R : BitVec 64} (hR : s.ge
   obtain ⟨t, h0, h1, h2, h3, h4, h5, h6⟩ := houtNodeC1_cold s hpc x S2769.HI_A (by decide) (by decide) h13 (h 0 (by decide)) (h 1 (by decide)) (h 2 (by decide))
   exact ⟨t, h0, h1.trans hR, ⟨h2, h3, h4⟩, h5.mono (by decide), fun a _ => h6 a⟩
 
-/-- All chains of a level via native `NAT_CODE_bgs_climb` (`pcO 153` → `pcO 212`). -/
+/-! #### The chains of a level, interpreted (`pcO 153` → `pcO 212`) -/
+
+bbo_block jZ 153 1
+
+/-- (cold) Load node `j` and compare `j` with the opened sibling. -/
+theorem jA_run_cold {o : Own} (ok : o.Ok) {d j : Nat} {nd : Node} (hpc : s.pc = pcO 154) (c : Ctx o s) (hd : d < roundL o.r) (hj : j < 16)
+    (h24 : s.getReg .x24 = BitVec.ofNat 64 d) (h27 : s.getReg .x27 = BitVec.ofNat 64 j) (hn : Nd s (0x5c200 + 32 * j) nd) :
+    ∃ t, ColdSteps s 15 15 t ∧ t.pc = (if BitVec.ofNat 64 j = s.getReg .x26 then pcO 169 else pcO 198) ∧ NodeRegs t .x10 .x11 .x12 nd ∧
+      t.getReg .x13 = packHdr0 0 KIND_BGS_GUARD o.r j d 0 0 ∧ Fr callerClob [] s t := by
+  have h1 := ok.r; have h2 := (shape o.r ok.r).1
+  refine ⟨jA.res.toState s, blkC jA (by decide) hpc ?_, ?_, ⟨?_, ?_, ?_⟩, ?_, frR rfl rfl _⟩
+  · evS [jA.res, h27, shl_nat, bv_ofNat_add]
+    refine ⟨?_, ?_, ?_⟩ <;> exact sav8Lo (by omega) (by omega)
+  · ev [jA.res, h27]
+    by_cases h : BitVec.ofNat 64 j = s.getReg .x26 <;> simp [h] <;> rfl
+  · ev [jA.res, h27, shl_nat, bv_ofNat_add]; exact hn.w0 (by omega)
+  · ev [jA.res, h27, shl_nat, bv_ofNat_add]; exact hn.w1 (by omega)
+  · ev [jA.res, h27, shl_nat, bv_ofNat_add]; exact hn.w2 (by omega)
+  · ev [jA.res, h27, h24, c.x8]; exact hdr (k := 3) (j := j) (by decide) (by omega) (by omega) (by omega)
+
+/-- (cold) First part of the opened chain. -/
+theorem jB_run_cold {o : Own} (ok : o.OkSafe) {d : Nat} {hd0 : BitVec 64} (hpc : s.pc = pcO 169) (c : Ctx o s) (hd : d < roundL o.r)
+    (h24 : s.getReg .x24 = BitVec.ofNat 64 d) (h25 : s.getReg .x25 = BitVec.ofNat 64 (cap o.r d)) (h13 : s.getReg .x13 = hd0) :
+    ∃ t, ColdSteps s 13 13 t ∧ t.pc = SG_PC_run_chain ∧ t.getReg .x1 = pcO 182 ∧ t.getReg .x14 = BitVec.ofNat 64 (bgsWord1 o.pos 0 o.ow) ∧
+      t.getReg .x15 = BitVec.ofNat 64 0 ∧ t.getReg .x16 = BitVec.ofNat 64 (cap o.r d - o.ds.getD d 0) ∧ t.getReg .x17 = 0#64 ∧
+      t.getMem (BitVec.ofNat 64 (o.F + 120)) = hd0 ∧ t.getMem (BitVec.ofNat 64 (o.F + 128)) = BitVec.ofNat 64 (o.ds.getD d 0) ∧
+      t.getMem (BitVec.ofNat 64 (o.F + 136)) = BitVec.ofNat 64 (cap o.r d - o.ds.getD d 0) ∧
+      Fr [.x1, .x5, .x6, .x7, .x14, .x15, .x16, .x17] [(o.F + 120, o.F + 144)] s t := by
+  have hFhi : 0xfe0000 ≤ o.F := ok.2
+  have ok := ok.1
+  have h1 := ok.r; have h2 := (shape o.r ok.r).1; have h3 := ok.F0; have h4 := ok.F1; have h5 := ok.F8
+  have hcl : roundL o.r ≤ (caps o.r).length := by unfold roundL caps; split_ifs <;> first | decide | omega
+  have hc := ok.cap_le hd
+  have hD : s.getMem (BitVec.ofNat 64 (d * 8 + 4672)) = BitVec.ofNat 64 (o.ds.getD d 0) := by
+    rw [← c.dig d (by omega)]; congr 2; omega
+  have hsub : BitVec.ofNat 64 (cap o.r d) - BitVec.ofNat 64 (o.ds.getD d 0) = BitVec.ofNat 64 (cap o.r d - o.ds.getD d 0) := bv_ofNat_sub (ok.ds d) (by omega)
+  have hm : ∀ x, (jB.res.toState s).getMem x = if x = BitVec.ofNat 64 (o.F + 136) then BitVec.ofNat 64 (cap o.r d - o.ds.getD d 0) else
+      if x = BitVec.ofNat 64 (o.F + 128) then BitVec.ofNat 64 (o.ds.getD d 0) else if x = BitVec.ofNat 64 (o.F + 120) then hd0 else s.getMem x := fun x => by
+    rw [Result.toState_getMem]
+    ev [jB.res, memEval, c.x2, h24, h25, h13, shl_nat, bv_ofNat_add, hD, hsub]
+  refine ⟨jB.res.toState s, blkC jB (by decide) hpc ?_, rfl, rfl, c.x20, rfl, ?_, rfl, ?_, ?_, ?_, SymState.regsPreserved rfl s _, fun x hx => ?_⟩
+  · evS [jB.res, c.x2, h24, shl_nat, bv_ofNat_add]
+    repeat' apply And.intro
+    all_goals first | exact sav8Hi (by omega) (by omega) (by omega) | exact sav8Lo (by omega) (by omega) | (rw [Ne, ofNat_inj (by omega) (by omega)]; omega) | omega
+  · ev [jB.res, h24, h25, shl_nat, bv_ofNat_add, hD, hsub]
+  · rw [hm, if_neg (by rw [ofNat_inj (by omega) (by omega)]; omega), if_neg (by rw [ofNat_inj (by omega) (by omega)]; omega), if_pos rfl]
+  · rw [hm, if_neg (by rw [ofNat_inj (by omega) (by omega)]; omega), if_pos rfl]
+  · rw [hm, if_pos rfl]
+  · have hx := hx _ (List.mem_singleton.mpr rfl)
+    have hn : ∀ k, 120 ≤ k → k < 144 → x ≠ BitVec.ofNat 64 (o.F + k) := by
+      rintro k hk hk' rfl; rw [bv_ofNat_toNat_of_lt (by omega)] at hx; simp only at hx; omega
+    rw [hm, if_neg (hn 136 (by omega) (by omega)), if_neg (hn 128 (by omega) (by omega)), if_neg (hn 120 (by omega) (by omega))]
+
+/-- (cold) Save the edge, then the second part. -/
+theorem jC_run_cold {o : Own} (ok : o.OkSafe) {d e n : Nat} {hd0 : BitVec 64} {nd : Node} (hpc : s.pc = pcO 182) (c : Ctx o s) (hd : d < roundL o.r)
+    (h24 : s.getReg .x24 = BitVec.ofNat 64 d) (h : NodeRegs s .x10 .x11 .x12 nd) (m0 : s.getMem (BitVec.ofNat 64 (o.F + 120)) = hd0)
+    (m1 : s.getMem (BitVec.ofNat 64 (o.F + 128)) = BitVec.ofNat 64 e) (m2 : s.getMem (BitVec.ofNat 64 (o.F + 136)) = BitVec.ofNat 64 n) :
+    ∃ t, ColdSteps s 15 15 t ∧ t.pc = SG_PC_run_chain ∧ t.getReg .x1 = pcO 197 ∧ t.getReg .x13 = hd0 ∧
+      t.getReg .x14 = BitVec.ofNat 64 (bgsWord1 o.pos 0 o.ow) ∧ t.getReg .x15 = BitVec.ofNat 64 n ∧ t.getReg .x16 = BitVec.ofNat 64 e ∧ t.getReg .x17 = 0#64 ∧
+      Nd t (o.slot d) nd ∧ Fr [.x1, .x5, .x6, .x13, .x14, .x15, .x16, .x17] [(o.slot d, o.slot d + 24)] s t := by
+  have hFhi : 0xfe0000 ≤ o.F := ok.2
+  have ok := ok.1
+  have h1 := ok.r; have h2 := (shape o.r ok.r).1; have h3 := ok.F0; have h4 := ok.F1; have h5 := ok.F8; have h6 := ok.slot_le hd
+  have hb : UnOp.eval (.ld .bu 7) (rowW o.r) = BitVec.ofNat 64 (1 + ftsEdgeOff o.r) := (row_facts o.r ok.r).2.2
+  have hS : (1 + ftsEdgeOff o.r + d) * 32 + 0x2000 = o.slot d := by unfold Own.slot slotA; omega
+  have hm := store3 (s := s) (t := jC.res.toState s) (a := o.slot d) (nd := nd) (fun _ => rfl) (by omega)
+    (by ev [c.x2, c.rowP, c.row, hb, h24, shl_nat, bv_ofNat_add]; congr 1) (by ev [c.x2, c.rowP, c.row, hb, h24, shl_nat, bv_ofNat_add]; congr 1; omega)
+    (by ev [c.x2, c.rowP, c.row, hb, h24, shl_nat, bv_ofNat_add]; congr 1; omega) h.1 h.2.1 h.2.2
+  refine ⟨jC.res.toState s, blkC jC (by decide) hpc ?_, rfl, rfl, ?_, c.x20, ?_, ?_, rfl, hm.1, SymState.regsPreserved rfl s _, hm.2⟩
+  · evS [jC.res, c.x2, c.rowP, c.row, hb, h24, shl_nat, bv_ofNat_add]
+    repeat' apply And.intro
+    all_goals first | exact sav8Hi (by omega) (by omega) (by omega) | exact sav8Lo (by omega) (by omega) | (rw [Ne, ofNat_inj (by omega) (by omega)]; omega) |
+      exact sav1Hi (by omega) (by omega) | omega
+  · ev [jC.res, c.x2, bv_ofNat_add, m0]
+  · ev [jC.res, c.x2, bv_ofNat_add, m2]
+  · ev [jC.res, c.x2, bv_ofNat_add, m1]
+
+/-- (cold) Whole chain. -/
+theorem jE_run_cold {o : Own} {cp : Nat} (hpc : s.pc = pcO 198) (c : Ctx o s) (h25 : s.getReg .x25 = BitVec.ofNat 64 cp) :
+    ∃ t, ColdSteps s 5 5 t ∧ t.pc = SG_PC_run_chain ∧ t.getReg .x1 = pcO 203 ∧ t.getReg .x14 = BitVec.ofNat 64 (bgsWord1 o.pos 0 o.ow) ∧
+      t.getReg .x15 = BitVec.ofNat 64 0 ∧ t.getReg .x16 = BitVec.ofNat 64 cp ∧ t.getReg .x17 = 0#64 ∧ Fr [.x1, .x14, .x15, .x16, .x17] [] s t :=
+  ⟨jE.res.toState s, blkC jE (by decide) hpc trivial, rfl, rfl, c.x20, rfl, h25, rfl, frR rfl rfl _⟩
+
+/-- (cold) Store the end of chain `j` and close the loop. -/
+theorem jF_run_cold {j n : Nat} {nd : Node} (hpc : s.pc = pcO 203) (hj : j < 16) (hn : n ≤ 16) (h : NodeRegs s .x10 .x11 .x12 nd)
+    (h27 : s.getReg .x27 = BitVec.ofNat 64 j) (h22 : s.getReg .x22 = BitVec.ofNat 64 n) :
+    ∃ t, ColdSteps s 9 9 t ∧ t.pc = (if j + 1 < n then pcO 154 else pcO 212) ∧ t.getReg .x27 = BitVec.ofNat 64 (j + 1) ∧
+      Nd t (0x5c400 + 32 * j) nd ∧ Fr (.x27 :: callerClob) [(0x5c400 + 32 * j, 0x5c400 + 32 * j + 24)] s t := by
+  have hm := store3 (s := s) (t := jF.res.toState s) (a := 0x5c400 + 32 * j) (nd := nd) (fun _ => rfl) (by omega)
+    (by ev [h27, shl_nat, bv_ofNat_add]; congr 1; omega) (by ev [h27, shl_nat, bv_ofNat_add]; congr 1; omega)
+    (by ev [h27, shl_nat, bv_ofNat_add]; congr 1; omega) h.1 h.2.1 h.2.2
+  refine ⟨jF.res.toState s, blkC jF (by decide) hpc ?_, ?_, ?_, hm.1, SymState.regsPreserved rfl s _, hm.2⟩
+  · evS [jF.res, h27, shl_nat, bv_ofNat_add]
+    refine ⟨?_, ?_, ?_⟩ <;> exact sav8Lo (by omega) (by omega)
+  · ev [jF.res, h27, h22, bv_ofNat_add, ult_nat (show j + 1 < 2 ^ 64 by omega) (show n < 2 ^ 64 by omega), decide_eq_true_eq]
+  · ev [jF.res, h27, bv_ofNat_add]
+
+/-- Chain `j` of level `d` in the hybrid VM, up to the store of its end (`pcO 154` → `pcO 203`):
+    interpreted glue around the native `run_chain`; the opened chain costs `590` more. -/
+theorem chain_one_hyb {o : Own} (ok : o.OkSafe) {d j : Nat} {nd : Node} (hpc : s.pc = pcO 154) (c : Ctx o s) (hd : d < roundL o.r) (hj : j < 16)
+    (h24 : s.getReg .x24 = BitVec.ofNat 64 d) (h25 : s.getReg .x25 = BitVec.ofNat 64 (cap o.r d))
+    (h26 : s.getReg .x26 = if o.act then BitVec.ofNat 64 (o.sib d) else -1) (h27 : s.getReg .x27 = BitVec.ofNat 64 j) (hn : Nd s (0x5c200 + 32 * j) nd) :
+    TRun s (ftsChainSaveM o.pos o.r o.ow d j (o.ds.getD d 0) nd) (506 + 22 * cap o.r d + if o.act ∧ j = o.sib d then 590 else 0) (cap o.r d) fun t b =>
+      t.pc = pcO 203 ∧ NodeRegs t .x10 .x11 .x12 b.1 ∧ Fr callerClob (if o.act ∧ j = o.sib d then edR o d else [hbR]) s t ∧
+        (o.act → j = o.sib d → Nd t (o.slot d) b.2) := by
+  have okS := ok
+  have ok := ok.1
+  obtain ⟨t1, s1, p1, n1, a1, f1⟩ := jA_run_cold ok hpc c hd hj h24 h27 hn
+  have hcap := ok.cap_le hd
+  have hsl := ok.sib_lt hd
+  have hs16 : 2 ^ (d + 1) ≤ 2 ^ 4 := Nat.pow_le_pow_right (by decide) (by have := (shape o.r ok.r).1; omega)
+  have hiff : BitVec.ofNat 64 j = s.getReg .x26 ↔ o.act = true ∧ j = o.sib d := by
+    rw [h26]
+    cases o.act
+    · simp only [Bool.false_eq_true, if_false, false_and, iff_false]
+      rw [show (-1 : BitVec 64) = BitVec.ofNat 64 (2 ^ 64 - 1) from rfl, ofNat_inj (by omega) (by omega)]; omega
+    · simp only [if_true, true_and]; exact ofNat_inj (by omega) (by omega)
+  have c1 : Ctx o t1 := c.frame ok f1 (by decide) (by simp [Sub])
+  have sbh : Sub [hbR] (cWr o) := by simp [Sub, cWr]
+  by_cases hopen : o.act = true ∧ j = o.sib d
+  · rw [if_pos (hiff.mpr hopen)] at p1
+    have hsm := ok.slot_le hd; have hF0 := ok.F0; have hF1 := ok.F1
+    obtain ⟨t2, s2, p2, ra2, a2, b2, d2, e2, m0, m1, m2, f2⟩ := jB_run_cold okS p1 c1 hd ((f1.1 _ (by decide)).trans h24) ((f1.1 _ (by decide)).trans h25) a1
+    have f2' : Fr callerClob (edR o d) t1 t2 := f2.weaken (by decide) (by simp [Sub, edR])
+    have c2 : Ctx o t2 := c1.frame ok f2 (by decide) (by simp [Sub, cWr])
+    have n2 : NodeRegs t2 .x10 .x11 .x12 nd := ⟨(f2.1 _ (by decide)).trans n1.1, (f2.1 _ (by decide)).trans n1.2.1, (f2.1 _ (by decide)).trans n1.2.2⟩
+    simp only [if_pos hopen]
+    unfold ftsChainSaveM
+    have hds := ok.ds d
+    refine (TRun.steps (c := 315) s1 (by decide) (by decide) (TRun.steps (c := 273) s2 (by decide) (by decide)
+      (TRun.bind (chainCall_hyb p2 (R := pcO 182) (by rw [ra2]; decide) o.pos o.r o.ow d j 0 _ nd (by omega) n2
+      ((f2.1 _ (by decide)).trans a1) a2 b2 d2 (by rw [if_neg hcap.2]; exact e2)) (K' := 315 + (86 + 22 * o.ds.getD d 0 + (21 + 0))) (B' := o.ds.getD d 0 + 0) fun t3 mid h3 => ?_))).mono
+      (by omega) (by omega) fun _ _ h => h
+    obtain ⟨p3, n3, f3⟩ := h3
+    have c3 : Ctx o t3 := c2.frame ok f3 (by decide) sbh
+    have hk : ∀ k, 120 ≤ k → k < 144 → t3.getMem (BitVec.ofNat 64 (o.F + k)) = t2.getMem (BitVec.ofNat 64 (o.F + k)) := fun k _ _ => mem_nat f3.2 (by omega) (by
+      simp only [List.mem_singleton, forall_eq]; omega)
+    obtain ⟨t4, s4, p4, ra4, a4, b4, d4, e4, g4, N4, f4⟩ := jC_run_cold okS p3 c3 hd (by rw [f3.1 _ (by decide), f2.1 _ (by decide), f1.1 _ (by decide)]; exact h24) n3
+      ((hk 120 (by omega) (by omega)).trans m0) ((hk 128 (by omega) (by omega)).trans m1) ((hk 136 (by omega) (by omega)).trans m2)
+    have n4 : NodeRegs t4 .x10 .x11 .x12 mid := ⟨(f4.1 _ (by decide)).trans n3.1, (f4.1 _ (by decide)).trans n3.2.1, (f4.1 _ (by decide)).trans n3.2.2⟩
+    refine TRun.steps (c := 315) s4 (by decide) (by decide) (TRun.bind (chainCall_hyb p4 (R := pcO 197) (by rw [ra4]; decide) o.pos o.r o.ow d j _ _ mid (by omega) n4 a4 b4 d4 e4
+      (by rw [if_neg hcap.2]; exact g4)) fun t5 fin h5 => ?_)
+    obtain ⟨p5, n5, f5⟩ := h5
+    have s6 := blkC jD (by decide) p5 trivial
+    have f6 : Fr callerClob (edR o d) t5 (jD.res.toState t5) := frR rfl rfl _
+    have hb : Sub [hbR] (edR o d) := by simp [Sub, edR]
+    have hid : ∀ r ∈ callerClob, r ∈ callerClob := fun _ h => h
+    refine TRun.steps (c := 21) s6 (by decide) (by decide) (TRun.ret ⟨rfl, n5, ((((f1.weaken hid (by simp [Sub])).trans f2').trans (f3.weaken hid hb)).trans
+      (f4.weaken (by decide) (by simp [Sub, edR, hopen.1]))).trans ((f5.weaken hid hb).trans f6), fun _ _ => ?_⟩)
+    exact (N4.frame f5.2 (by omega) (by simp only [List.mem_singleton, forall_eq]; omega)).frame (frR rfl rfl [] : Fr callerClob [] t5 (jD.res.toState t5)).2 (by omega) (by simp)
+  · rw [if_neg (fun h => hopen (hiff.mp h))] at p1
+    obtain ⟨t2, s2, p2, ra2, a2, b2, d2, e2, f2⟩ := jE_run_cold p1 c1 ((f1.1 _ (by decide)).trans h25)
+    have n2 : NodeRegs t2 .x10 .x11 .x12 nd := ⟨(f2.1 _ (by decide)).trans n1.1, (f2.1 _ (by decide)).trans n1.2.1, (f2.1 _ (by decide)).trans n1.2.2⟩
+    simp only [if_neg hopen]
+    refine (TRun.steps (c := 315) s1 (by decide) (by decide) (TRun.steps (c := 105) s2 (by decide) (by decide)
+      (chain_full_hyb (ok.ds d) (chainCall_hyb p2 (R := pcO 203) (by rw [ra2]; decide) o.pos o.r o.ow d j 0 _ nd (by omega) n2
+      ((f2.1 _ (by decide)).trans a1) a2 b2 d2 (by rw [if_neg hcap.2]; exact e2))))).mono (by omega) le_rfl ?_
+    rintro t ⟨b, m⟩ ⟨h1, h2, h3⟩
+    exact ⟨h1, h2, ((f1.weaken (fun _ h => h) (by simp [Sub])).trans (f2.weaken (by decide) (by simp [Sub]))).trans h3, fun h h' => absurd ⟨h, h'⟩ hopen⟩
+
+/-- All chains of a level, interpreted (`pcO 153` → `pcO 212`): each chain is interpreted glue around the
+    native `run_chain`. -/
 theorem chains_run_hyb {o : Own} (ok : o.OkSafe) {d : Nat} {cur : List Node} (hpc : s.pc = pcO 153) (c : Ctx o s) (hd : d < roundL o.r)
     (h22 : s.getReg .x22 = BitVec.ofNat 64 (2 ^ (d + 1))) (h24 : s.getReg .x24 = BitVec.ofNat 64 d) (h25 : s.getReg .x25 = BitVec.ofNat 64 (cap o.r d))
     (h26 : s.getReg .x26 = if o.act then BitVec.ofNat 64 (o.sib d) else -1)
     (hcur : Arr s 0x5c200 (2 ^ (d + 1)) fun j => cur.getD j 0) :
     TRun s (seqM (fun j => ftsChainSaveM o.pos o.r o.ow d j (o.ds.getD d 0) (cur.getD j 0)) (2 ^ (d + 1)) 0)
-      (48 + (if o.act then 43 else 0) + 2 ^ (d + 1) * (43 + 22 * cap o.r d)) (2 ^ (d + 1) * cap o.r d) fun t as =>
+      (21 + (if o.act then 590 else 0) + 2 ^ (d + 1) * (695 + 22 * cap o.r d)) (2 ^ (d + 1) * cap o.r d) fun t as =>
       as.length = 2 ^ (d + 1) ∧ t.pc = pcO 212 ∧ Fr (.x27 :: callerClob) (endR :: edR o d) s t ∧
         (Arr t 0x5c400 (2 ^ (d + 1)) fun j => (as.getD j 0).1) ∧ (o.act → Nd t (o.slot d) (as.getD (o.sib d) 0).2) := by
-  have hr := ok.1.r; have hL := shape o.r hr; have hcap := ok.1.cap_le hd
-  have hF8 := ok.1.F8; have hF0 := ok.1.F0; have hF1 := ok.1.F1; have hFhi := ok.2
-  have hs16 : 2 ^ (d + 1) ≤ 2 ^ 4 := Nat.pow_le_pow_right (by decide) (by omega)
-  have hcl : roundL o.r ≤ (caps o.r).length := by unfold roundL caps; split_ifs <;> first | decide | omega
-  have hrow_nat : (BitVec.ofNat 64 (0xfffd38 + 8 * o.r)).toNat = 0xfffd38 + 8 * o.r := bv_ofNat_toNat_of_lt (by omega)
-  have hsp_nat : (s.getReg .x2).toNat = o.F := by rw [c.x2, bv_ofNat_toNat_of_lt (by omega)]
-  have hrun := top_bgs_climb o.pos o.r o.ow d (o.ds.getD d 0) (1 + ftsEdgeOff o.r) (2 ^ (d + 1)) o.act (o.sib d)
-    (BitVec.ofNat 64 (0xfffd38 + 8 * o.r)) cur hr (by omega) hcap.1 (ok.1.ds d) hcap.2 (by omega)
-    Nat.one_le_two_pow hs16 (ok.1.sib_lt hd)
-    (by rw [hrow_nat]; omega) (Or.inr (by rw [hrow_nat]; unfold VM_HI; omega))
-    (by rw [hrow_nat]; omega) (by rw [hrow_nat]; unfold MEMORY_BYTES; omega)
-    s hpc ⟨by rw [hsp_nat]; exact hF8, by rw [hsp_nat]; exact hF0, by rw [hsp_nat]; unfold MEMORY_BYTES; omega⟩
-    (by rw [c.x2, bv_ofNat_add]; exact Or.inr (by rw [bv_ofNat_toNat_of_lt (by omega)]; omega))
-    c.x8 c.x20 h22 h24 h25 h26
-    (fun j hj => nd_iff.mpr (hcur j hj)) (c.dig d (by omega))
-    (by rw [c.x2, bv_ofNat_add]; exact c.rowP)
-    (by rw [c.row]; exact (row_facts o.r hr).2.2)
-  have hcap4 : 4 ≤ cap o.r d := by
-    have h4 : ∀ r < 15, ∀ d < roundL r, 4 ≤ cap r d := by decide
-    exact h4 o.r hr d hd
-  have hstep_le : 31 + (17 + 2 ^ (d + 1) * (86 + 20 * cap o.r d)) ≤
-      48 + (if o.act then 43 else 0) + 2 ^ (d + 1) * (43 + 22 * cap o.r d) + 18 * (2 ^ (d + 1) * cap o.r d) := by
-    have h1 : 2 ^ (d + 1) * (86 + 20 * cap o.r d) ≤ 2 ^ (d + 1) * (43 + 22 * cap o.r d + 18 * cap o.r d) :=
-      Nat.mul_le_mul_left _ (by omega)
-    have h2 : 2 ^ (d + 1) * (43 + 22 * cap o.r d + 18 * cap o.r d) =
-        2 ^ (d + 1) * (43 + 22 * cap o.r d) + 18 * (2 ^ (d + 1) * cap o.r d) := by ring
-    omega
-  refine TopRun.conseq hrun hstep_le ?_
-  rintro t as cst ⟨hpc', hregs, hlen, harr, hsave, hmem, hcy, hbl, _⟩ _
-  have hcy_eq : 48 + (if o.act then 43 else 0) + 2 ^ (d + 1) * (43 + (22 + ORACLE_QUERY_RISCV_CYCLES) * cap o.r d) =
-      ORACLE_QUERY_RISCV_CYCLES * (2 ^ (d + 1) * cap o.r d) + (48 + (if o.act then 43 else 0) + 2 ^ (d + 1) * (43 + 22 * cap o.r d)) := by ring
-  rw [hcy_eq] at hcy
-  refine ⟨⟨hlen, hpc', ⟨fun r' _ => hregs r', hmem.mono fun a ha r' hr' => ?_⟩,
-    fun j hj => nd_iff.mp (harr j hj), fun hact => nd_iff.mp (hsave hact)⟩, by rw [hbl]; exact hcy, hbl.le⟩
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr'
-  rcases hr' with rfl | rfl | rfl
-  · exact ha hbR (by simp [edR])
-  · exact ha endR (by simp)
-  · cases hact : o.act
-    · simp only [Bool.false_eq_true, if_false]; exact ha hbR (by simp [edR])
-    · simp only [if_true]; exact ha (o.slot d, o.slot d + 24) (by simp [edR, hact])
+  have okS := ok
+  have ok := ok.1
+  have hs16 : 2 ^ (d + 1) ≤ 2 ^ 4 := Nat.pow_le_pow_right (by decide) (by have := (shape o.r ok.r).1; omega)
+  have h1 : 1 ≤ 2 ^ (d + 1) := Nat.one_le_two_pow
+  have hsl := ok.sib_lt hd; have hsm := ok.slot_le hd; have hF0 := ok.F0; have hF1 := ok.F1
+  have hsub : Sub (endR :: edR o d) (cWr o) := by
+    intro r hr
+    simp only [edR, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl
+    · exact ⟨(0x5c200, 0x5c600), by simp [cWr], by simp, by simp⟩
+    · exact ⟨hbR, by simp [cWr], le_rfl, le_rfl⟩
+    · exact ⟨(o.F + 120, o.F + 144), by simp [cWr], le_rfl, le_rfl⟩
+    · split
+      · exact ⟨(0x2000, 0x2600), by simp [cWr], by simp only; omega, by simp only; omega⟩
+      · exact ⟨hbR, by simp [cWr], le_rfl, le_rfl⟩
+  have hout : ∀ a, 0x5c200 ≤ a → a + 24 ≤ 0x5c400 → ∀ r ∈ endR :: edR o d, a + 24 ≤ r.1 ∨ r.2 ≤ a := by
+    intro a _ _ r hr
+    simp only [edR, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl
+    · left; exact ‹_›
+    · right; simp only; omega
+    · left; simp only; omega
+    · right; split <;> simp only <;> omega
+  have s0 := blkC jZ (by decide) hpc trivial
+  have f0 : Fr (.x27 :: callerClob) (endR :: edR o d) s (jZ.res.toState s) := frR rfl rfl _
+  have p0 : (jZ.res.toState s).pc = pcO 154 := rfl
+  have q0 : (jZ.res.toState s).getReg .x27 = BitVec.ofNat 64 0 := rfl
+  refine (TRun.steps (c := 21) s0 (by decide) (by decide) (TRun.seqX (K := 695 + 22 * cap o.r d) (B := cap o.r d) (i0 := o.sib d) (X := if o.act then 590 else 0)
+    (fun i as u => u.pc = (if i < 2 ^ (d + 1) then pcO 154 else pcO 212) ∧ u.getReg .x27 = BitVec.ofNat 64 i ∧
+    Fr (.x27 :: callerClob) (endR :: edR o d) s u ∧ (Arr u 0x5c400 i fun j => (as.getD j 0).1) ∧
+    (o.act → o.sib d < i → Nd u (o.slot d) (as.getD (o.sib d) 0).2)) ?_ ?_)).mono (by omega) le_rfl ?_
+  · rintro i as u hi hl ⟨hupc, hu27, hf, harr, hed⟩
+    rw [if_pos hi] at hupc
+    refine (TRun.andThen (c := 189) (chain_one_hyb okS hupc (c.frame ok hf (by decide) hsub) hd (by omega) ((hf.1 _ (by decide)).trans h24) ((hf.1 _ (by decide)).trans h25)
+      ((hf.1 _ (by decide)).trans h26) hu27 ((hcur i hi).frame hf.2 (by omega) (hout _ (by omega) (by omega)))) ?_).mono (by split_ifs <;> first | omega | simp_all) le_rfl fun _ _ h => h
+    rintro t1 b ⟨p1, n1, f1, e1⟩
+    obtain ⟨t2, s2, p2, q2, N2, f2⟩ := jF_run_cold p1 (n := 2 ^ (d + 1)) (by omega) hs16 n1 ((f1.1 _ (by decide)).trans hu27)
+      (by rw [f1.1 _ (by decide), hf.1 _ (by decide)]; exact h22)
+    have f1' : Fr (.x27 :: callerClob) (endR :: edR o d) u t1 := f1.weaken (by decide) (by split <;> simp [Sub, edR])
+    have f2' : Fr (.x27 :: callerClob) (endR :: edR o d) t1 t2 := f2.weaken (fun _ h => h) (by
+      simp only [Sub, List.mem_singleton, forall_eq]; exact ⟨endR, by simp, by simp, by simp only; omega⟩)
+    refine ⟨t2, 9, 9, by decide, by decide, s2, p2, q2, hf.trans (f1'.trans f2'), ?_, fun ha hs => ?_⟩
+    · have harr1 : Arr t1 0x5c400 i fun j => (as.getD j 0).1 := harr.frame f1.2 (by omega) (by
+        intro r hr
+        split at hr
+        · simp only [edR, List.mem_cons, List.not_mem_nil, or_false] at hr
+          rcases hr with rfl | rfl | rfl
+          · right; simp
+          · left; simp only; omega
+          · right; split <;> simp only <;> omega
+        · simp only [List.mem_singleton] at hr; subst hr; right; simp)
+      exact harr1.push hl (by omega) N2 f2.2 (by simp)
+    · have hend : ∀ r ∈ [(0x5c400 + 32 * i, 0x5c400 + 32 * i + 24)], o.slot d + 24 ≤ r.1 ∨ r.2 ≤ o.slot d := by simp; omega
+      rw [getD_push]
+      rcases (show o.sib d < i ∨ i = o.sib d by omega) with h | h
+      · rw [if_pos (by omega)]
+        refine ((hed ha h).frame f1.2 (by omega) ?_).frame f2.2 (by omega) hend
+        rw [if_neg (by omega)]; simp; omega
+      · rw [if_neg (by omega), if_pos (by omega)]
+        exact (e1 ha h).frame f2.2 (by omega) hend
+  · exact ⟨by rw [if_pos (by omega)]; exact p0, q0, f0, fun j hj => absurd hj (by omega), fun _ h => absurd h (by omega)⟩
+  · rintro t as ⟨hl, h1, _, h3, h4, h5⟩
+    exact ⟨hl, by simpa using h1, h3, h4, fun h => h5 h hsl⟩
 
 theorem pA_run_cold {o : Own} (ok : o.Ok) {d j : Nat} {a b : Node} (hpc : s.pc = pcO 225) (c : Ctx o s) (hd : d < roundL o.r) (hj : j < 8)
     (h24 : s.getReg .x24 = BitVec.ofNat 64 d) (h27 : s.getReg .x27 = BitVec.ofNat 64 j) (ha : Nd s (0x5c400 + 32 * (2 * j)) a) (hb : Nd s (0x5c400 + 32 * (2 * j + 1)) b) :

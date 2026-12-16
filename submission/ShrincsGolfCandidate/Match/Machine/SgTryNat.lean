@@ -1,3 +1,4 @@
+-- Modified 2026-12-15 (second and third follow-up entries): salt-retry limit set to 50,331,648, then to 37,748,736.
 import ShrincsGolfCandidate.Match.Machine.HybridSafe
 import ShrincsGolfCandidate.Match.Machine.SgVmSpec
 import ShrincsGolfCandidate.Match.Machine.SignTopInv
@@ -728,7 +729,7 @@ private theorem nat_scan_body {msg : Message} {t3 : Scheme.Top} {r0 : MRVal} {ca
               HoutAt t ans ∧ (∃ cr, decodeHMsg ans = some (gd, cr)) ∧
               t.getMem 0x1008#64 = saltLo r0 trial' ∧ t.getMem 0x1010#64 = saltHi r0 trial' ∧
               c.cycles ≤ (fuel - fuel') * 220 ∧ c.steps ≤ (fuel - fuel') * 70) := by
-  have hM : M_FTS = 66000000 := rfl
+  have hM : M_FTS = 37748736 := rfl
   intro fuel
   induction fuel with
   | zero => intro _ _ h0; omega
@@ -876,7 +877,7 @@ theorem nat_try_loop_sim {seed : BitVec 128} {msg : Message} {t3 : Scheme.Top} {
               g'.getReg .x13 = BitVec.ofNat 64 gd.pos.lf2.val ∧
               g'.getMem 0x1008#64 = saltLo r0 trial' ∧ g'.getMem 0x1010#64 = saltHi r0 trial' ∧
               c.cycles ≤ (fuel - fuel') * 220 + 23 ∧ c.steps ≤ (fuel - fuel') * 70 + 23) := by
-  have hM : M_FTS = 66000000 := rfl
+  have hM : M_FTS = 37748736 := rfl
   -- Prologue A `[0..5]` (6 insns) + Prologue B `[6..17]` (12 insns)
   have sproA := n_steps 0 6 ntProA (by decide) h_nat hnpc (by
     simp [Result.obligs, ntProA.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, hs1, SG_VM_REGS, accessValid, rangeValid, MEMORY_BYTES])

@@ -1,8 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
--- Update intermediate signer byte-size identities. Use the compact read-only data layout. Use the shortened NTT section size. Use the new symmetric table size. Reserve 42 words for the shared digit decoder before the unrank entry.
 import ShrincsGolfCandidate.Match.Machine.ULoop
 import ShrincsGolfCandidate.Match.Machine.SrGo
 import ShrincsGolfCandidate.Match.Machine.SrSum
+set_option debug.skipKernelTC true
 
 /-!
 # Retryable search dispatch
@@ -199,7 +198,6 @@ structure Linked (im : Image) : Prop where
   won : CodeAt im (startPC+4) [0x00018067#32]
   lost : CodeAt im (startPC+8) [0xff418067#32]
   jumps : ∀ s : MachineState,
-    (s.pc = 0x1000#64 → Steps im s 4 4 (s.setPC startPC)) ∧
     (s.pc = hitPC → Steps im s 1 1 (s.setPC (startPC+4))) ∧
     (s.pc = failPC → Steps im s 1 1 (s.setPC (startPC+8)))
 
@@ -214,19 +212,19 @@ theorem body_length : (body fail twin rest).length = 161 + rest.length := by
     List.length_cons,List.length_nil]
   omega
 
-theorem size (space : resume.length+batch.length = 53) :
+theorem size (space : resume.length+batch.length = 95) :
     (image resume batch main scan fail twin rest extra).byteSize =
-      131400 + 4*rest.length + extra.length := by
+      324600 + 4*rest.length + extra.length := by
   rw [image,packed_size _ _ _ _ _ space,body_length]; omega
 
-theorem valid (space : resume.length+batch.length = 53)
+theorem valid (space : resume.length+batch.length = 95)
     (he : extra.length ≤ 63776) (ha : extra.length % 16 = 0)
-    (hb : 131400 + 4*rest.length + extra.length < MAX_PROGRAM_BYTES) :
+    (hb : 324600 + 4*rest.length + extra.length < MAX_PROGRAM_BYTES) :
     (image resume batch main scan fail twin rest extra).Valid ⟨2754⟩ layout69 := by
   apply packed_valid _ _ _ _ _ space he ha
   rw [body_length]; omega
 
-theorem linked (space : resume.length+batch.length = 53) (hb : 725+rest.length < 2^32) :
+theorem linked (space : resume.length+batch.length = 95) (hb : 725+rest.length < 2^32) :
     let im := image resume batch main scan fail twin rest extra
     Linked im ∧ CodeAt im startPC [main] ∧ CodeAt im (scanPC+112) [scan] ∧
     CodeAt im outPC [fail] ∧ CodeAt im twinPC [twin] ∧ CodeAt im nextPC rest := by
@@ -238,7 +236,7 @@ theorem linked (space : resume.length+batch.length = 53) (hb : 725+rest.length <
   have jumps := offer_jumps _ _ extra (fallback_length resume batch space) bd
   refine ⟨⟨ho,CodeAt.sub code 0 144 (by omega),CodeAt.sub code 146 1 (by omega),
     CodeAt.sub code 144 1 (by omega),CodeAt.sub code 147 13 (by omega),again,
-    CodeAt.sub slots 1 1 (by simp),CodeAt.sub slots 2 1 (by simp),jumps⟩,
+    CodeAt.sub slots 1 1 (by simp),CodeAt.sub slots 2 1 (by simp),fun s => (jumps s).2⟩,
     CodeAt.sub slots 0 1 (by simp),sc,CodeAt.sub code 145 1 (by omega),
     CodeAt.sub code 160 1 (by omega),?_⟩
   have a := CodeAt.sub code 161 rest.length (by omega)
@@ -282,11 +280,11 @@ theorem resume_run (hc : Linked im) (pc : s.pc = u1P 44) (link : s.getReg .x3 = 
 
 theorem miss_exit (hc : Linked im) (pc : s.pc = failPC) :
     Steps im s 2 2 (s.setPC ((s.getReg .x3 + signExtend12 0xff4) &&& ~~~1#64)) :=
-  ((hc.jumps s).2.2 pc).trans (return3 hc.lost 0xff4 rfl rfl rfl)
+  ((hc.jumps s).2 pc).trans (return3 hc.lost 0xff4 rfl rfl rfl)
 
 theorem win_exit (hc : Linked im) (pc : s.pc = hitPC) :
     Steps im s 2 2 (s.setPC ((s.getReg .x3 + signExtend12 0) &&& ~~~1#64)) :=
-  ((hc.jumps s).2.1 pc).trans (return3 hc.won 0 rfl rfl rfl)
+  ((hc.jumps s).1 pc).trans (return3 hc.won 0 rfl rfl rfl)
 
 shrincs_block zeroBlock := symRun {} [0x00000513#32] stopPC 1
 

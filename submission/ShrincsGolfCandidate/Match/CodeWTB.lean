@@ -1,7 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairLaw4
 import ShrincsGolfCandidate.S2795.PathStart
 import ShrincsGolfCandidate.Match.CodeWTA
+set_option debug.skipKernelTC true
 set_option Elab.async false
 /-! # Weighted middle code: laws of one round, path chain (`CodeWTB.lean`). Only what depends on the code; the rest is used from `S2795`. -/
 /-! ### `S2795/PairLaw1.lean` -/

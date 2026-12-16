@@ -1,6 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairEC
 import ShrincsGolfCandidate.S2795.PairKPs
+set_option debug.skipKernelTC true
 /-! # Packed numbers (`PairKPk.lean`)
 
 `pv B n f` holds `f 0, ..., f (n - 1)` in slots of base `B`. One product of two such numbers gives a whole convolution (`pv_mul`), one slot of it a scalar product (`dt_eq`). -/

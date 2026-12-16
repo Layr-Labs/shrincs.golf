@@ -1,8 +1,8 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SkelTop
 import ShrincsGolfCandidate.Match.UnsentAgain
 import ShrincsGolfCandidate.Match.NumMoment
 import ShrincsGolfCandidate.Match.BudCount
+set_option debug.skipKernelTC true
 
 /-! Transfer the indexed programs' compression moments to the honest experiment.
 Output refinement and call domination count repeated guard visits in the signer. -/

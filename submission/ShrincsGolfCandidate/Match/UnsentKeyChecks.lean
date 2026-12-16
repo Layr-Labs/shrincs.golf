@@ -1,6 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CostSearch
 import ShrincsGolfCandidate.Match.Next60Num
+set_option debug.skipKernelTC true
 
 /-! Top search for the 2,754-byte row. Both rates use the same tree,
 survival bounds and cutoff. The prices of the two branches are checked

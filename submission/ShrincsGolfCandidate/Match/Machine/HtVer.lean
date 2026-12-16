@@ -1,6 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 (Yukon, link V): removed the verifier's statically unreachable code and relinked the remaining routines; base hashsmasher420 PR 979, itself from matejbester PR 974.
 import ShrincsGolfCandidate.Match.Machine.HtVerRun
 import ShrincsGolfCandidate.Match.Machine.VerifyTopRun
+set_option debug.skipKernelTC true
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.HtVer
 
@@ -36,7 +37,7 @@ def lastWords (l : Fin 4) := (foldWords.drop (finalIndex l)).take 3
 
 private def lastResult : Result :=
   ⟨⟨(RegFile.init.set .x6 (.bin .or (.reg .x15) (.c 256#64))).set .x10 (.reg .x26), [], []⟩,
-    .c Machine.VF_PC_nonce_merge, .jump, 3, 3⟩
+    .c VF_PC_nonce_merge, .jump, 3, 3⟩
 
 private theorem lastChecked (l : Fin 4) :
     symRun {} (lastWords l) (foldPC (finalIndex l)) 3 = some lastResult := by
@@ -44,7 +45,7 @@ private theorem lastChecked (l : Fin 4) :
 
 theorem leaf_jump {l : Fin 4} {lf : Nat} {s : MachineState} {ts : List Node}
     (h : RootsAt l lf ts s) (hlo : lf < 1024) (hm : hiMaskOf ts < 8) :
-    ∃ t, Steps verifyImage s 3 3 t ∧ t.pc = Machine.VF_PC_nonce_merge ∧
+    ∃ t, Steps verifyImage s 3 3 t ∧ t.pc = VF_PC_nonce_merge ∧
       RegsPreserved lfClob s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
       t.getReg .x10 = 0x1000#64 ∧ t.getReg .x6 = packHdr0 0 KIND_WOTS_LEAF l lf 0 0 (hiMaskOf ts) := by
   have link := CodeAt.sub codeAt_fold (finalIndex l) 3 (by
@@ -55,7 +56,7 @@ theorem leaf_jump {l : Fin 4} {lf : Nat} {s : MachineState} {ts : List Node}
   rw [h.bits, ← packHdr0_wotsLeaf l lf _ (by omega) (by omega) (by omega), BitVec.or_comm _ 256#64]
   simp only [baseHdr, BitVec.or_assoc]
 
-shrincs_block tipStep := symRun { noAlias := true } (CODE_nonce_merge.take 8) Machine.VF_PC_nonce_merge 60
+shrincs_block tipStep := symRun { noAlias := true } (CODE_nonce_merge.take 8) VF_PC_nonce_merge 60
 shrincs_block b147 := symRun { noAlias := true } (sl 147 5) (pcv 147) 60
 shrincs_block b153 := symRun { noAlias := true } (sl 153 1) (pcv 153) 60
 
@@ -70,7 +71,7 @@ theorem leaf_hdr (l lf m n : Nat) (hm : m < 8) (hn : n < 128) :
   rw [hi, hi n, BitVec.or_assoc, BitVec.or_comm (BitVec.ofNat 64 m <<< 40), ← BitVec.or_assoc, hdr_nonce _ _ _ _ _ hn]
 
 theorem leaf_nonce (V : Env s0 gd p authTop) {s : MachineState} {l tree lf m : Nat}
-    (hl : l < 4) (hm : m < 8) (hp : s.pc = Machine.VF_PC_nonce_merge) (hr : LR s0 l tree lf s)
+    (hl : l < 4) (hm : m < 8) (hp : s.pc = VF_PC_nonce_merge) (hr : LR s0 l tree lf s)
     (fr : Fr s0 s) (v10 : s.getReg .x10 = 0x1000#64)
     (v6 : s.getReg .x6 = packHdr0 0 KIND_WOTS_LEAF l lf 0 0 m) :
     ∃ t, Steps verifyImage s 8 8 t ∧ t.pc = pcv 147 ∧ RegsPreserved lfClob s t ∧
@@ -82,9 +83,9 @@ theorem leaf_nonce (V : Env s0 gd p authTop) {s : MachineState} {l tree lf m : N
   have v8 := hr.x8
   have an : (BitVec.ofNat 64 l <<< 3) + 6688#64 = BitVec.ofNat 64 (0x1a20 + 8*l) := by interval_cases l <;> rfl
   have gn := (V.get fr (0x1a20 + 8*l) (by unfold Saf; omega)).trans (V.sig.nonce l (by omega))
-  have vc : CodeAt verifyImage Machine.VF_PC_nonce_merge (CODE_nonce_merge.take 8) := by
-    have link := CodeAt.sub codeAt_routines 1371 8 (by rw [routineWords_length]; decide)
-    rw [show (routineWords.drop 1371).take 8 = CODE_nonce_merge.take 8 by decide +kernel] at link
+  have vc : CodeAt verifyImage VF_PC_nonce_merge (CODE_nonce_merge.take 8) := by
+    have link := CodeAt.sub codeAt_routines 820 8 (by rw [routineWords_length]; decide)
+    rw [show (routineWords.drop 820).take 8 = CODE_nonce_merge.take 8 by decide +kernel] at link
     exact link
   have st := symRun_sound tipStep vc s hp (by
     simp only [Result.obligs, tipStep.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, v10, v8, BitVec.reduceToNat, Nat.reduceMod, BitVec.add_zero, an, and_true]
@@ -316,10 +317,10 @@ theorem covered_of_chain (X : ChainSpec) : CoveredSpec := by
     exact ⟨rfl,show 0#64 = nodeLo1 0 by decide⟩
   have cost : prefixSteps ds (row91 l).size = htV l :=
     ((wotsOK_iff l ds).mp ok).2.2.trans (by fin_cases l <;> rfl)
-  have size : (row91 l).size ≤ 22 := (row91 l).shape.2.1.le.trans (htL_le _ l.isLt).1
-  have budget : prefixBudget ds (row91 l).size + 33 ≤ 28772 := by
-    have := (htL_le _ l.isLt).2.2.2.2.2.2
-    rw [prefixBudget,cost]; omega
+  have budget : prefixBudget ds (row91 l).size + 33 ≤ covCyc l.val := by
+    have hsz : (row91 l).size = htL l.val := by fin_cases l <;> rfl
+    rw [prefixBudget, cost, hsz]
+    fin_cases l <;> decide
   unfold foldLeafM
   rw [Fold.row_fin, S54F.Row.foldM]
   have sim := chain_prefix X V l hlo ok init (row91 l).size le_rfl

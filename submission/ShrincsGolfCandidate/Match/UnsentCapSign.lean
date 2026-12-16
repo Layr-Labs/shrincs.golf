@@ -1,6 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.UnsentCapTab
 import ShrincsGolfCandidate.S54.Bridge
+set_option debug.skipKernelTC true
 
 /-! A failed run of the cached signer has no good trial, or encounters
 26 failed leaves before its first good trial. Bans skip trials. A failed

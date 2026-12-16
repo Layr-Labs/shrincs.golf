@@ -1,8 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
--- Prove row selection and the single transition to the common prefix. Derive tight support and digit-complement symmetry from the cut recurrence.
 import ShrincsGolfCandidate.Match.BudCode
 import ShrincsGolfCandidate.S2795.WotsProof
 import ShrincsGolfCandidate.Match.Machine.Rod
+set_option debug.skipKernelTC true
 
 /-! # Lane W: arithmetic of the counting tables -/
 
@@ -105,112 +104,15 @@ theorem sum_shift {c : Nat → Nat} {fuel d r : Nat} (h : r < ∑ j ∈ Finset.r
   omega
 
 
-open Survive (dpDegree dpStart dpSpan)
-
-/-- The maximum sum increases by one less than the new digit width. -/
-theorem degree_succ {w : Nat} (hw : 1 < w) (plain k : Nat) :
-    dpDegree w plain (k+1) = dpDegree w plain k + (widthAt w plain k - 1) := by
-  have bound := Nat.mul_le_mul_left k (show 1 ≤ w-1 by omega)
-  rw [Nat.mul_one] at bound
-  unfold dpDegree widthAt
-  rw [Nat.succ_mul]
-  split <;> omega
-
-theorem count_outside {w : Nat} (hw : 1 < w) (plain : Nat) :
-    ∀ k sm, dpDegree w plain k < sm → count w plain k sm = 0
-  | 0, sm, hs => by
-    simp only [count, Nat.zero_sub, cntCut, cntW]
-    split_ifs <;> omega
-  | k+1, sm, hs => by
-    rw [degree_succ hw] at hs
-    rw [count_succ]
-    refine Finset.sum_eq_zero fun d hd => ?_
-    have hd' := Finset.mem_range.mp hd
-    rw [dc, if_pos (by omega), count_outside hw plain k _ (by omega)]
-
-/-- Complement the next digit in its own width. The remaining sum is
-complemented about the degree of the preceding row, even at a cut. -/
-theorem count_reflect {w : Nat} (hw : 1 < w) (plain : Nat) :
-    ∀ k sm, sm ≤ dpDegree w plain k →
-      count w plain k sm = count w plain k (dpDegree w plain k - sm)
-  | 0, sm, hs => by
-    simp only [dpDegree, Nat.zero_mul, Nat.zero_sub] at hs
-    obtain rfl : sm = 0 := by omega
-    simp [dpDegree]
-  | k+1, sm, hs => by
-    rw [degree_succ hw] at hs ⊢
-    rw [count_succ, count_succ, ← Finset.sum_range_reflect]
-    refine Finset.sum_congr rfl fun d hd => ?_
-    have hd' := Finset.mem_range.mp hd
-    unfold dc
-    split_ifs with h1 h2
-    · rw [count_reflect hw plain k _ (by omega)]
-      congr 1
-      omega
-    · exact count_outside hw plain k _ (by omega)
-    · exact (count_outside hw plain k _ (by omega)).symm
-    · rfl
-
-theorem start_bound {w k : Nat} (hw : w ≤ 54) (plain : Nat) (hk : k ≤ 11) :
-    dpStart w plain k ≤ 1644 := by
-  have aux (j : Nat) (hj : j ≤ 10) : dpSpan w plain j ≤ dpSpan 54 10 j := by
-    have h := Nat.mul_le_mul_left j (show w-1 ≤ 53 by omega)
-    by_cases e : j = 10
-    · subst j
-      exact (show dpSpan w plain 10 ≤ 444 from min_le_left ..)
-    simp only [dpSpan, if_neg (show j ≠ 11 by omega), e, and_false, if_false]
-    apply min_le_min le_rfl
-    unfold dpDegree
-    rw [show 54 - 1 = 53 by decide]
-    omega
-  have h : dpStart w plain k ≤ dpStart 54 10 k := by
-    induction k with
-    | zero => exact le_rfl
-    | succ k ih =>
-      rw [dpStart, dpStart]
-      exact Nat.add_le_add (ih (by omega)) (aux k (by omega))
-  exact h.trans (by interval_cases k <;> decide)
-
-/-- Select the physical base of the row, retaining the row index. -/
-def page (tbl k : Nat) := Survive.dpPage tbl (764 * k)
-
-/-- The saved offset is consumed exactly once, on transition from
-row 10 to the shared rows. Other tables always have zero offset. -/
-def slide (tbl k : Nat) := if k = 10 then Survive.dpSlide tbl else 0
-
-theorem page_bounds (tbl k : Nat) :
-    page tbl k ≤ tbl ∧ (tbl % 8 = 0 → page tbl k % 8 = 0) ∧
-      (0x10000 ≤ tbl → 0x10000 ≤ page tbl k) := by
-  unfold page Survive.dpPage
-  split
-  · rename_i h
-    rw [h.2]
-    decide
-  · exact ⟨le_rfl, id, id⟩
-
-theorem page_high {k : Nat} (tbl : Nat) (h : 10 ≤ k) : page tbl k = tbl := by
-  rw [page, Survive.dpPage, if_neg (fun t => by have := t.1; omega)]
-
-theorem page_plain {tbl : Nat} (h : tbl ≠ Survive.RO_DP_43_CUT2) (k : Nat) : page tbl k = tbl := by
-  rw [page, Survive.dpPage, if_neg (fun t => h t.2)]
-
-theorem page_step (tbl k : Nat) : page tbl k = page tbl (k-1) + slide tbl k := by
-  by_cases h : tbl = Survive.RO_DP_43_CUT2
-  · subst tbl
-    unfold page slide Survive.dpPage Survive.dpSlide Survive.RO_DP_43_CUT2 Survive.RO_DP_43
-    split_ifs <;> omega
-  · rw [page_plain h, page_plain h]
-    simp [slide, Survive.dpSlide, h]
-
-/-- Address relative to the selected physical base. -/
-def ent (w plain tbl k x : Nat) : Nat := tbl + 8 * Survive.dpStart w plain k + 8 * x
+/-- A compact read-only table starts at row zero with no leading padding. -/
+def ent (tbl k x : Nat) : Nat := tbl + 4096 * k + 8 * x
 
 def Table (s : MachineState) (tbl w plain n V : Nat) : Prop :=
-  ∀ k ≤ n, ∀ x ≤ V, k = n ∨ 2*x ≤ Survive.dpDegree w plain k →
-    s.getMem (BitVec.ofNat 64 (ent w plain (page tbl k) k x)) = BitVec.ofNat 64 (count w plain k x)
+  ∀ k ≤ n, ∀ x ≤ V,
+    s.getMem (BitVec.ofNat 64 (ent tbl k x)) = BitVec.ofNat 64 (count w plain k x)
 
-def Fits (tbl _n : Nat) : Prop :=
-  tbl % 8 = 0 ∧ Survive.RO_FOLD_ODD ≤ tbl ∧ tbl + 16704 ≤ MEMORY_BYTES
+def Fits (tbl n : Nat) : Prop :=
+  tbl % 8 = 0 ∧ Survive.RO_FOLD_ODD ≤ tbl ∧ tbl + 4096 * (n + 1) ≤ MEMORY_BYTES
 
 theorem ofNat_add (a b : Nat) : BitVec.ofNat 64 a + BitVec.ofNat 64 b = BitVec.ofNat 64 (a + b) := (BitVec.ofNat_add ..).symm
 

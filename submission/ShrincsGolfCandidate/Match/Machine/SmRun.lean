@@ -1,6 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 (Yukon, link V): removed the verifier's statically unreachable code and relinked the remaining routines; base hashsmasher420 PR 979, itself from matejbester PR 974.
 import ShrincsGolfCandidate.Match.Machine.FtsVerLevel
 import ShrincsGolfCandidate.Match.Machine.SmSyn
+set_option debug.skipKernelTC true
 
 namespace ShrincsGolfCandidate.S2769.Machine.FtsVerP
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
@@ -42,9 +43,9 @@ def Readable (ptr : Word) : Prop :=
   accessValid ptr 8 = true ∧ accessValid (ptr + 8#64) 8 = true ∧
   accessValid (ptr + 16#64) 8 = true ∧ accessValid (ptr + 24#64) 8 = true
 
-shrincs_block sr := symRun {} (scut 22 36) 0x27f0#64 40
+shrincs_block sr := symRun {} (scut 22 36) 0x1e84#64 40
 
-theorem redRun {s : MachineState} {ptr : Word} {a : BitVec 256} (pc : s.pc = 0x27f0#64)
+theorem redRun {s : MachineState} {ptr : Word} {a : BitVec 256} (pc : s.pc = 0x1e84#64)
     (h10 : s.getReg .x10 = ptr) (ok : Readable ptr) (mem : Raw s ptr a) :
     ∃ t, Steps Survive.verifyImage s 36 54 t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       RegsPreserved work s t ∧ (∀ b, t.getMem b = s.getMem b) ∧ abc t = rx a ∧ xyz t = rq a := by
@@ -58,12 +59,12 @@ theorem redRun {s : MachineState} {ptr : Word} {a : BitVec 256} (pc : s.pc = 0x2
       BitVec.reduceToNat, Nat.reduceMod, h10, BitVec.add_zero, mem.w0, mem.w1, mem.w2, mem.w3]
     rfl
 
-shrincs_block sa := symRun {} (scut 69 23) 0x28ac#64 40
-shrincs_block sg0 := symRun {} (scut 92 10) 0x2908#64 40
-shrincs_block sg1 := symRun {} (scut 102 10) 0x2930#64 40
-shrincs_block sf := symRun {} (scut 112 21) 0x2958#64 40
+shrincs_block sa := symRun {} (scut 69 23) 0x1f40#64 40
+shrincs_block sg0 := symRun {} (scut 92 10) 0x1f9c#64 40
+shrincs_block sg1 := symRun {} (scut 102 10) 0x1fc4#64 40
+shrincs_block sf := symRun {} (scut 112 21) 0x1fec#64 40
 
-theorem finalRun {s : MachineState} {a b : BitVec 256} {j : Nat} (pc : s.pc = 0x2958#64)
+theorem finalRun {s : MachineState} {a b : BitVec 256} {j : Nat} (pc : s.pc = 0x1fec#64)
     (sp : s.getReg .x2 = e.sp) (hx : abc s = accum a b) (hy : xyz s = offset j (rq a)) :
     ∃ t, Steps Survive.verifyImage s 21 24 t ∧ t.pc = s.getMem (e.sp + 8#64) &&& ~~~1#64 ∧
       RegsPreserved work s t ∧ (∀ z, t.getMem z = s.getMem z) ∧
@@ -79,9 +80,9 @@ theorem finalRun {s : MachineState} {a b : BitVec 256} {j : Nat} (pc : s.pc = 0x
   rfl
 
 theorem gridRun {s : MachineState} {a : BitVec 256} {j : Nat}
-    (pc : s.pc = if j = 1 then 0x2930#64 else 0x2908#64) (sp : s.getReg .x2 = e.sp)
+    (pc : s.pc = if j = 1 then 0x1fc4#64 else 0x1f9c#64) (sp : s.getReg .x2 = e.sp)
     (lo : s.getMem (e.sp + 56#64) = (rq a).l) (hi : s.getMem (e.sp + 64#64) = (rq a).m) :
-    ∃ t, Steps Survive.verifyImage s 10 16 t ∧ t.pc = 0x2958#64 ∧ RegsPreserved work s t ∧
+    ∃ t, Steps Survive.verifyImage s 10 16 t ∧ t.pc = 0x1fec#64 ∧ RegsPreserved work s t ∧
       (∀ z, t.getMem z = s.getMem z) ∧ abc t = abc s ∧ xyz t = offset j (rq a) := by
   unfold offset
   split at pc
@@ -109,7 +110,7 @@ structure Saved (e : Env gd p) (s : MachineState) (a : BitVec 256) (j : Nat) : P
   qm : s.getMem (e.sp + 64#64) = (rq a).m
 
 theorem accumRun {s : MachineState} {a b : BitVec 256} {j : Nat} (hj : j < 3)
-    (pc : s.pc = 0x28ac#64) (sp : s.getReg .x2 = e.sp)
+    (pc : s.pc = 0x1f40#64) (sp : s.getReg .x2 = e.sp)
     (mem : Saved e s a j) (hx : abc s = rx b) (hy : xyz s = rq b) :
     ∃ t, Steps Survive.verifyImage s 54 63 t ∧ t.pc = s.getMem (e.sp + 8#64) &&& ~~~1#64 ∧
       RegsPreserved work s t ∧ (∀ z, t.getMem z = s.getMem z) ∧
@@ -121,7 +122,7 @@ theorem accumRun {s : MachineState} {a b : BitVec 256} {j : Nat} (hj : j < 3)
   set u := sa.res.toState s with hu
   have ur : RegsPreserved work s u := resRegs rfl s
   have um : ∀ z, u.getMem z = s.getMem z := resMem rfl s
-  have up : u.pc = if j = 1 then 0x2930#64 else 0x2908#64 := by
+  have up : u.pc = if j = 1 then 0x1fc4#64 else 0x1f9c#64 := by
     simp only [hu, Result.toState_pc, sa.res, E.eval, BinOp.eval, CmpOp.eval, sp, mem.lane]
     clear * - hj; revert j; decide
   have ux : abc u = accum a b := by

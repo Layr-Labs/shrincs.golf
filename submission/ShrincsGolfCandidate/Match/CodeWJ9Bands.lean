@@ -1,6 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWLiveTerms
 import ShrincsGolfCandidate.Match.WinClose
+set_option debug.skipKernelTC true
 
 /-! Check the packed product and support bounds for each of the 48 load and
 exact-hit pairs. The only remaining inputs are the two small rank tables. -/

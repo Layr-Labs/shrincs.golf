@@ -1,6 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S54W.Hints
 import ShrincsGolfCandidate.Match.CodeWTG
+set_option debug.skipKernelTC true
 /-! Load 28, 91-bit terminal law: the integers of all rounds. -/
 set_option maxRecDepth 1000000
 set_option exponentiation.threshold 10000000

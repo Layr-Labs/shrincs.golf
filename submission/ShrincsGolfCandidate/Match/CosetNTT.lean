@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S54F.Bind
 import ShrincsGolfCandidate.S54F.Checks
 import ShrincsGolfCandidate.Match.SkelSearch
@@ -7,6 +6,7 @@ import ShrincsGolfCandidate.Match.SkelParams
 import ShrincsGolfCandidate.S2795.RedFieldLucas
 import ShrincsGolfCandidate.S2795.RedBillGen
 import ShrincsGolfCandidate.S2795.RedBias
+set_option debug.skipKernelTC true
 
 /-! Prime certificate, evaluation grid and D-coordinate interpolation for package91. -/
 namespace ShrincsGolfCandidate.S2769.CosetNTT

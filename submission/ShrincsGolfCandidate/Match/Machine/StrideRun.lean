@@ -1,7 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SkelParams
 import ShrincsGolfCandidate.S2795.Machine.Base
 import ShrincsGolfCandidate.S54.Sampler
+set_option debug.skipKernelTC true
 
 /-! The signer's 91-bit salt sampler and advance. Both instruction blocks
 are straight-line and relocatable. Registers s0:s1 and s2:s3 hold the

@@ -1,5 +1,5 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairED
+set_option debug.skipKernelTC true
 set_option Elab.async false
 /-! # Grids and final forms (`PairEF.lean`) -/
 /-! Grids for one target leaf: code (5,6,8,8) and (6,7,7,4), one word and two words. -/

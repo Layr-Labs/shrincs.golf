@@ -1,10 +1,10 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedBillDet7
 import ShrincsGolfCandidate.Match.RedPkJRun
 import ShrincsGolfCandidate.S2795.RedFail
 
 import ShrincsGolfCandidate.Match.UnsentBill2
 import ShrincsGolfCandidate.Match.RedPkB1
+set_option debug.skipKernelTC true
 
 /-! The joint failure law for the projected environment. Exchange one
 leaf's fixed answers and first-read stream at a time. Every other

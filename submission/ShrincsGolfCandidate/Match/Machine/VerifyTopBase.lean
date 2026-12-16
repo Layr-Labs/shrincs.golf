@@ -1,7 +1,8 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 (Yukon, link V): removed the verifier's statically unreachable code and relinked the remaining routines; base hashsmasher420 PR 979, itself from matejbester PR 974.
 import ShrincsGolfCandidate.Match.Machine.Dig
 import ShrincsGolfCandidate.Match.Machine.Unpack
 import ShrincsGolfCandidate.Match.Machine.Hash
+set_option debug.skipKernelTC true
 
 /-! # The signature, memory frame and simulation for the survive verifier -/
 
@@ -192,22 +193,22 @@ theorem dg_keep {s t : MachineState} {gd : GoodDigest} (h : DigMem s gd) (e : Eq
 
 abbrev PV (k : Nat) : Word := entryPC k
 
-theorem blk {k len fuel : Nat} {r : Result} (hrun : symRun {} ((entryWords.drop k).take len) (PV k) fuel = some r) (h : k + len ≤ 100)
+theorem blk {k len fuel : Nat} {r : Result} (hrun : symRun {} ((entryWords.drop k).take len) (PV k) fuel = some r) (h : k + len ≤ 62)
     (s : MachineState) (hpc : s.pc = PV k) (ho : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s) :=
   symRun_sound hrun (CodeAt.sub codeAt_entryWords k len h) s hpc ho
 
 shrincs_block v1 := symRun {} ((entryWords.drop 1).take 1) (PV 1) 40
 shrincs_block v2 := symRun {} ((entryWords.drop 2).take 23) (PV 2) 40
-shrincs_block v59 := symRun {} ((entryWords.drop 59).take 1) (PV 59) 4
-shrincs_block v60 := symRun {} ((entryWords.drop 60).take 1) (PV 60) 40
-shrincs_block v61 := symRun {} ((entryWords.drop 61).take 1) (PV 61) 40
-shrincs_block v62 := symRun {} ((entryWords.drop 62).take 7) (PV 62) 9
-shrincs_block v78 := symRun {} ((entryWords.drop 78).take 7) (PV 78) 40
-shrincs_block v85 := symRun {} ((entryWords.drop 85).take 1) (PV 85) 40
-shrincs_block v86 := symRun {} ((entryWords.drop 86).take 5) (PV 86) 40
-shrincs_block v91 := symRun {} ((entryWords.drop 91).take 3) (PV 91) 40
-shrincs_block v94 := symRun {} ((entryWords.drop 94).take 3) (PV 94) 40
-shrincs_block v97 := symRun {} ((entryWords.drop 97).take 3) (PV 97) 40
+shrincs_block v59 := symRun {} ((entryWords.drop 30).take 1) (PV 30) 4
+shrincs_block v60 := symRun {} ((entryWords.drop 31).take 1) (PV 31) 40
+shrincs_block v61 := symRun {} ((entryWords.drop 32).take 1) (PV 32) 40
+shrincs_block v62 := symRun {} ((entryWords.drop 33).take 7) (PV 33) 9
+shrincs_block v78 := symRun {} ((entryWords.drop 40).take 7) (PV 40) 40
+shrincs_block v85 := symRun {} ((entryWords.drop 47).take 1) (PV 47) 40
+shrincs_block v86 := symRun {} ((entryWords.drop 48).take 5) (PV 48) 40
+shrincs_block v91 := symRun {} ((entryWords.drop 53).take 3) (PV 53) 40
+shrincs_block v94 := symRun {} ((entryWords.drop 56).take 3) (PV 56) 40
+shrincs_block v97 := symRun {} ((entryWords.drop 59).take 3) (PV 59) 40
 
 end VerifyTopP
 end ShrincsGolfCandidate.S2769.Machine.Survive

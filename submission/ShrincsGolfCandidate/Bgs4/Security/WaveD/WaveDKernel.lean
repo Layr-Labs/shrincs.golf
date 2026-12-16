@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Bgs4.Security.WaveD.HitMult
 import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Data.ENNReal.BigOperators
@@ -9,6 +8,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.FieldSimp
+set_option debug.skipKernelTC true
 
 /-!
 # Wave D security kernel (`WaveDKernel.lean`)

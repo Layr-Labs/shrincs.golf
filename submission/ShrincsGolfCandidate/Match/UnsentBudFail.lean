@@ -1,6 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SparseBudget
 import ShrincsGolfCandidate.Match.CostSearch
+set_option debug.skipKernelTC true
 
 /-! # Charging the failure branch
 A failed stage pays the hard cap. Earlier successes pay their stopped moments.

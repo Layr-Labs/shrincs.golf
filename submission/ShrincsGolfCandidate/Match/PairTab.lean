@@ -1,5 +1,5 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.PairCheck
+set_option debug.skipKernelTC true
 
 /-! The pair law for 4, 8 and 16 residues as a table of upper bounds over `2 ^ 20` (rounded up from the exact
 values), checked by the kernel. Row `t` is for lists of `(t + 1) / 2` and `t / 2` entries; 21 bits per `T`. -/

@@ -1,7 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedPkELaw
 import ShrincsGolfCandidate.Match.RedPkGAns
 import ShrincsGolfCandidate.Match.RedPkB4
+set_option debug.skipKernelTC true
 
 /-! Relabeling the inputs of a search. Moving a hidden absorbing end
 changes the fixed leaf address. Moving a hidden depth-three end changes

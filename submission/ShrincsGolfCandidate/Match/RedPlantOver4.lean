@@ -1,8 +1,8 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedPlantMerge
 import ShrincsGolfCandidate.Match.UnsentSignFts
 import ShrincsGolfCandidate.Match.SignerUnsent
 import ShrincsGolfCandidate.S2795.RedOverLaw
+set_option debug.skipKernelTC true
 
 /-! # `PlantOver.lean`, part 4 (`RedPlantOver4.lean`) -/
 

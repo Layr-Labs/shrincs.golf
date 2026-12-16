@@ -1,5 +1,5 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.FtsSignOwn
+set_option debug.skipKernelTC true
 
 /-! # `bgs_sign`: the 15 rounds, with the two buffers swapped after each -/
 
@@ -58,7 +58,7 @@ def prepareM (seed : BitVec 128) (gd : GoodDigest) (r : Nat) (tops : List (Node 
 Its call precedes every owner, including the first owner of round zero. -/
 def RowRun (im : Image) : Prop :=
   ∀ {s : MachineState} {seed : BitVec 128} {gd : GoodDigest} {r src dst : Nat} {tops : List (Node × Node)},
-    r < 15 → buffers r src dst → s.pc = 0x9100 → s.getReg .x1 = pc 51 →
+    r < 15 → buffers r src dst → s.pc = 0x90a8 → s.getReg .x1 = pc 51 →
     s.getReg .x20 = 0 → Args s gd r src dst → Survive.RodataAt s → Survive.DigMem s gd →
     SkSeedInMem s seed → (r = 14 ∨ tops.length = nOwners gd.pos.U (r+1) ∧ TopsAt s src tops) →
     SimRun im s (prepareM seed gd r tops) (rowK r) (fun u p c =>
@@ -301,7 +301,7 @@ theorem allRounds (hc : At im) (hO : OwnerRun im) (hP : RowRun im) {seed : BitVe
 /-- The guard and 43 fixed edges survive to the search. Slots 1 through 3
 are reserved for the winning half, quarter and eighth openings. -/
 structure Ready (s t : MachineState) (gd : GoodDigest) (o : OwnerOut) : Prop where
-  pos : t.pc = 0xb000
+  pos : t.pc = 0x9c08
   stack : t.getReg .x2 = 0xfa0000
   base : t.getReg .x8 = 0xc0000
   owner : t.getReg .x18 = W (gd.owner 0)

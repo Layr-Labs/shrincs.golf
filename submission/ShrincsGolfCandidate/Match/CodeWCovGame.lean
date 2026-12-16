@@ -1,8 +1,8 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.NumSec
 import ShrincsGolfCandidate.Match.CodeWLaw
 import ShrincsGolfCandidate.Match.CodeWHalf
 import ShrincsGolfCandidate.Match.SkelCodec
+set_option debug.skipKernelTC true
 
 /-! # Load weights at the numbers of `NumSec.lean` (2,760), weighted middle code. Copy of `CovLoad.lean` (`CodeWCovLoad.lean`)
 

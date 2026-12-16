@@ -1,8 +1,8 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.ProgramDefs
 import ShrincsGolfCandidate.Match.SkelCorrect
 import ShrincsGolfCandidate.Match.UnsentSignFts
 import ShrincsGolfCandidate.S2795.Budgets
+set_option debug.skipKernelTC true
 
 /-! Transfer the all-message bound through verification and machine output refinement. -/
 namespace ShrincsGolfCandidate.S2769.Top

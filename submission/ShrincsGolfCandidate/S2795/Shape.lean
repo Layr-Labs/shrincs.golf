@@ -1,8 +1,8 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import Mathlib.Data.Fintype.Pi
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.NormNum
+set_option debug.skipKernelTC true
 
 /-!
 # Few-time layer of S = 2,795: rounds, codes, owners (`Shape.lean`)

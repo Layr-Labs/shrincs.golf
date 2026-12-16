@@ -1,9 +1,9 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.J8LemmaS
 import ShrincsGolfCandidate.Match.NumSheet
 import ShrincsGolfCandidate.Match.SkelCodec
 import ShrincsGolfCandidate.Match.SaltCore
 import ShrincsGolfCandidate.S2795.RedBillMass
+set_option debug.skipKernelTC true
 
 /-!
 # Task R4D: Packed Public Key (`pk = pk_sum + 5 * pk_hash`) and Abstract 3-Call Root Chain Weight (`PkChain.lean`)

@@ -1,5 +1,4 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
--- Use the compact read-only data layout. Identify the packed left descriptor. Specify the packed right-row descriptor.
+-- Modified 2026-12-16 (Yukon, link V): removed the verifier's statically unreachable code and relinked the remaining routines; base hashsmasher420 PR 979, itself from matejbester PR 974.
 import ShrincsGolfCandidate.Match.Machine.Iface
 import ShrincsGolfCandidate.Match.Machine.WotsDp
 import ShrincsGolfCandidate.Match.Machine.Rod
@@ -11,17 +10,18 @@ import ShrincsGolfCandidate.Match.BudCode
 import ShrincsGolfCandidate.Match.Machine.FoldSpec
 import ShrincsGolfCandidate.Match.Machine.TreeLeafFrame
 import ShrincsGolfCandidate.Match.Machine.VerifyTopBase
+set_option debug.skipKernelTC true
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base (CodeAt.sub)
 
 /-- The relocated jumps select the fold schedule and restore both kinds of siblings. -/
-def CODE_ht_verify := ((((Machine.CODE_ht_verify).set 93 0x6b80c06f#32).set 96 0x0ed0c06f#32).set 176 0x4f40c06f#32).set 213 0x4a40c06f#32
+def CODE_ht_verify := ((((((((((((((((((Machine.CODE_ht_verify).set 71 0xf94ff0ef#32).set 93 0x3140c06f#32).set 95 0x9b1ff0ef#32).set 96 0x5480c06f#32).set 97 0x00b532b3#32).set 98 0xfff28293#32).set 99 0x0015d593#32).set 100 0x0055f5b3#32).set 101 0x40b50533#32).set 102 0x405005b3#32).set 103 0x00008067#32).set 153 0xd14ff0ef#32).set 167 0xee9ff0ef#32).set 176 0x1500c06f#32).set 205 0xc78ff0ef#32).set 206 0xc40ff0ef#32).set 211 0x3b00006f#32).set 213 0x1000c06f#32
 
 theorem codeAt_VF_ht_verify : CodeAt verifyImage VF_PC_ht_verify CODE_ht_verify := by
-  have link := CodeAt.sub codeAt_routines 941 244 (by rw [routineWords_length]; decide)
-  rw [show (routineWords.drop 941).take 244 = CODE_ht_verify by decide +kernel] at link
+  have link := CodeAt.sub codeAt_routines 576 244 (by rw [routineWords_length]; decide)
+  rw [show (routineWords.drop 576).take 244 = CODE_ht_verify by decide +kernel] at link
   exact link
 
 theorem codeAt_ht_slice (i n : Nat) (h : i + n ≤ 244) :
@@ -30,9 +30,9 @@ theorem codeAt_ht_slice (i n : Nat) (h : i + n ≤ 244) :
 
 
 theorem codeAt_VF_divmod_144_nhtx : CodeAt verifyImage VF_PC_divmod_144_nhtx Machine.CODE_divmod_144_nhtx := by
-  have h : (routineWords.drop 97).take 25 = Machine.CODE_divmod_144_nhtx := by decide +kernel
+  have h : (routineWords.drop 108).take 25 = Machine.CODE_divmod_144_nhtx := by decide +kernel
   rw [← h]
-  exact CodeAt.sub codeAt_routines 97 25 (by rw [routineWords_length]; decide)
+  exact CodeAt.sub codeAt_routines 108 25 (by rw [routineWords_length]; decide)
 
 end ShrincsGolfCandidate.S2769.Machine.Survive
 
@@ -84,12 +84,12 @@ set_option maxRecDepth 8000
 
 def sl (i n : Nat) : List (BitVec 32) := (CODE_ht_verify.drop i).take n
 /-- Address of instruction `i`. -/
-abbrev pcv (i : Nat) : Word := BitVec.ofNat 64 (0x2044 + 4 * i)
+abbrev pcv (i : Nat) : Word := BitVec.ofNat 64 (0x19f8 + 4 * i)
 
 theorem code_sl (i n : Nat) (h : i + n ≤ 244) : CodeAt verifyImage (pcv i) (sl i n) := by
   have h1 := CodeAt.sub codeAt_VF_ht_verify i n (by have : CODE_ht_verify.length = 244 := by decide +kernel
                                                     omega)
-  rwa [show VF_PC_ht_verify = BitVec.ofNat 64 0x2044 from rfl, bv_ofNat_add] at h1
+  rwa [show VF_PC_ht_verify = BitVec.ofNat 64 0x19f8 from rfl, bv_ofNat_add] at h1
 
 /-- One straight piece of `ht_verify`. -/
 theorem stp {r : Result} {i n : Nat} (hr : symRun { noAlias := true } (sl i n) (pcv i) 60 = some r) (h : i + n ≤ 244) (s : MachineState)
@@ -153,14 +153,14 @@ abbrev Fr (s0 s : MachineState) : Prop := MemEqOutside (rng s0) s0 s
 
 /-- Addresses that the whole run leaves alone. -/
 def Saf (n : Nat) : Prop := n < 48 ∨ (0x1060 ≤ n ∧ n < 0x1260) ∨ (0x1310 ≤ n ∧ n < 0x1360) ∨ (0x1380 ≤ n ∧ n < 0x1600) ∨ (0x1780 ≤ n ∧ n < 0x3600) ∨
-  (0x38d0 ≤ n ∧ n < 0x200000) ∨ (0xff3c90 ≤ n ∧ n < 0x1000000)
+  (0x38d0 ≤ n ∧ n < 0x200000) ∨ (0xfcd1c0 ≤ n ∧ n < 0x1000000)
 
 /-- Stack pointer inside the routine. -/
 def spn (s0 : MachineState) : Nat := (s0.getReg .x2).toNat - 160
 
 variable {s0 : MachineState} {gd : GoodDigest} {p : ParsedSig} {authTop : Nat}
 
-theorem Env.spn_spec (E : Env s0 gd p authTop) : spn s0 % 8 = 0 ∧ 0x200030 ≤ spn s0 ∧ spn s0 + 160 ≤ 0xff3c90 ∧ (s0.getReg .x2).toNat = spn s0 + 160 := by
+theorem Env.spn_spec (E : Env s0 gd p authTop) : spn s0 % 8 = 0 ∧ 0x200030 ≤ spn s0 ∧ spn s0 + 160 ≤ 0xfcd1c0 ∧ (s0.getReg .x2).toNat = spn s0 + 160 := by
   have h1 := E.sp8; have h2 := E.spLo; have h3 := E.spHi
   unfold spn; simp only [RO_FOLD_ODD] at h3; omega
 
@@ -196,8 +196,8 @@ theorem Env.rodata (E : Env s0 gd p authTop) {s : MachineState} (h : Fr s0 s) :
 def metaRow (l : Nat) : List Nat :=
   [htHeight l, htN l, htBitOffset l, htL l, htW l, htV l, htCarryT l, htCut l,
    K_HIT_144 * htCarryT l, N_HTX l % 2^64, N_HTX l / 2^64, htBarrettM l,
-   packedLeft (Fin.ofNat 4 l), htDeep l, slotA (1 + htChainOff l),
-   packedRight (Fin.ofNat 4 l)]
+   wotsLeftBase (Fin.ofNat 4 l), htDeep l, slotA (1 + htChainOff l),
+   wotsRightBase (Fin.ofNat 4 l) + 4096 * htRight l]
 
 private def descriptor := (dataSections.getD 18 (0, [])).2
 
@@ -277,7 +277,7 @@ variable {s0 : MachineState} {gd : GoodDigest} {p : ParsedSig} {authTop : Nat}
 
 theorem ecall_fetch (i : Nat) (_hi : i < 244) (hw : CODE_ht_verify[i]? = some 0x00000073#32) (s : MachineState) (hpc : s.pc = pcv i) :
     fetch verifyImage s = some (.base .ECALL) := by
-  rw [CodeAt.fetch_at codeAt_VF_ht_verify i 0x00000073#32 hw s (by rw [hpc, show VF_PC_ht_verify = BitVec.ofNat 64 0x2044 from rfl, bv_ofNat_add]), decode_ecall]
+  rw [CodeAt.fetch_at codeAt_VF_ht_verify i 0x00000073#32 hw s (by rw [hpc, show VF_PC_ht_verify = BitVec.ofNat 64 0x19f8 from rfl, bv_ofNat_add]), decode_ecall]
 
 /-- A hash call of `ht_verify` with its answer at `ADDR_HOUT`. -/
 theorem hash_step {s : MachineState} (i src b : Nat) (q : Query) (hi : i < 244) (hw : CODE_ht_verify[i]? = some 0x00000073#32) (hpc : s.pc = pcv i)

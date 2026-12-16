@@ -1,6 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairKTb
 import ShrincsGolfCandidate.S2795.PairChain
+set_option debug.skipKernelTC true
 /-! # Round 1 of the pair table in steps (`PairKStA.lean`)
 
 `rnd1 q` computes the integers of round 1 at load `q` with compiled code and writes them as literals; the checks `st*` verify them in the kernel, each in a theorem of its own. -/

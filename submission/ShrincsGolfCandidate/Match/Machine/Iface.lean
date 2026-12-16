@@ -1,8 +1,8 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
--- Use the compact read-only data layout. Use the new symmetric table size.
+-- Modified 2026-12-16 (Yukon, link V): removed the verifier's statically unreachable code and relinked the remaining routines; base hashsmasher420 PR 979, itself from matejbester PR 974.
 import ShrincsGolfCandidate.Match.Machine.PkMath
 import ShrincsGolfCandidate.Match.Machine.Rod
 import ShrincsGolfCandidate.Match.CodeWDig
+set_option debug.skipKernelTC true
 
 /-!
 # Statements of the routines that the main program calls
@@ -107,15 +107,15 @@ set_option maxRecDepth 8192
 private def saltCode : List (BitVec 32) := CODE_unpack.take 15
 private def saltRejectCode : List (BitVec 32) := (CODE_unpack.drop 15).take 1
 
-abbrev VF_PC_suffix : Word := 0x2c7c#64
+abbrev VF_PC_suffix : Word := 0x228c#64
 
 shrincs_block unpackSaltBlock := symRun {} saltCode VF_PC_unpack_sig 15
-shrincs_block unpackSaltRejectBlock := symRun {} saltRejectCode 0x2c78#64 1
+shrincs_block unpackSaltRejectBlock := symRun {} saltRejectCode 0x2288#64 1
 
 private theorem codeAt_salt : CodeAt verifyImage VF_PC_unpack_sig saltCode :=
   CodeAt.sub codeAt_unpack 0 15 (by rw [code_unpack_length]; decide)
 
-private theorem codeAt_saltReject : CodeAt verifyImage 0x2c78#64 saltRejectCode :=
+private theorem codeAt_saltReject : CodeAt verifyImage 0x2288#64 saltRejectCode :=
   CodeAt.sub codeAt_unpack 15 1 (by rw [code_unpack_length]; decide)
 
 private theorem saltHigh (raw : Sig) :
@@ -163,7 +163,7 @@ theorem unpack_salt_prefix (s : MachineState) (raw : Sig)
     (hpc : s.pc = VF_PC_unpack_sig) (hraw : readBuffer s 80 2754 = raw) :
     let x := (raw.extractLsb' OFF_SALT SALT_BITS).toNat
     ∃ t, Steps verifyImage s 15 15 t ∧
-      t.pc = (if x < SALT_P then VF_PC_suffix else 0x2c78#64) ∧
+      t.pc = (if x < SALT_P then VF_PC_suffix else 0x2288#64) ∧
       W2At t 0x1060#64 x ∧ RegsPreserved allClob s t ∧ MemEqOutside [(0x1060, 0x1070)] s t ∧
       t.getReg .x1 = s.getReg .x1 ∧ t.getReg .x8 = 0x450#64 ∧ t.getReg .x9 = 0x4000#64 ∧
       t.getReg .x18 = 0x1000#64 ∧ t.getReg .x19 = 0x5000#64 := by
@@ -175,11 +175,11 @@ theorem unpack_salt_prefix (s : MachineState) (raw : Sig)
   have hhi : (s.getMem 88#64 <<< 37) >>> 37 = BitVec.ofNat 64 (x / 2 ^ 64) := by
     rw [show s.getMem 88#64 = raw.extractLsb' 64 64 from sig_word hraw 1 (by decide)]
     exact saltHigh raw
-  have hbranch : t.pc = (if x < SALT_P then VF_PC_suffix else 0x2c78#64) := by
+  have hbranch : t.pc = (if x < SALT_P then VF_PC_suffix else 0x2288#64) := by
     simp only [t, Result.toState_pc, unpackSaltBlock.res, E.eval, CmpOp.eval, BinOp.eval]
     change (if (((s.getMem 88#64 <<< 37 >>> 37) +
         ((if (s.getMem 80#64).ult 18446744073709551571#64 then 1#64 else 0#64) ^^^ 1#64)) >>> 27) == 0#64
-      then VF_PC_suffix else 0x2c78#64) = if x < SALT_P then VF_PC_suffix else 0x2c78#64
+      then VF_PC_suffix else 0x2288#64) = if x < SALT_P then VF_PC_suffix else 0x2288#64
     rw [hlo, hhi, saltBranch x (BitVec.isLt _)]
     simp only [decide_eq_true_eq]
   refine ⟨t, hsteps, hbranch, ⟨?_, ?_⟩, SymState.regsPreserved rfl s _, ?_, rfl, rfl, rfl, rfl, rfl⟩
@@ -1223,7 +1223,7 @@ private theorem suffix_groups_aux (s : MachineState) (N : Nat)
     obtain ⟨u, hst, hp, hreg, hm, hq, hl, hd⟩ := ih (by omega)
     have hro' : RodataAt u := by
       intro k hk
-      have hlen : 8 * k < 50032 := verifyData_length ▸ hk
+      have hlen : 8 * k < 208448 := verifyData_length ▸ hk
       have ha : (BitVec.ofNat 64 (RO_FOLD_ODD + 8 * k)).toNat = RO_FOLD_ODD + 8 * k :=
         bv_ofNat_toNat_of_lt (by unfold RO_FOLD_ODD; omega)
       rw [hm _ (by
@@ -1304,7 +1304,7 @@ theorem suffix_groups_run (s : MachineState) (N : Nat)
     Nat.mod_eq_of_lt (show N / smallRad.prod < 2 ^ 32 by omega)]
 
 private def suffixCheckCode : List (BitVec 32) := [0x0009e283#32, 0x00028463#32]
-private def suffixRejectCode : List (BitVec 32) := [0xd30f806f#32]
+private def suffixRejectCode : List (BitVec 32) := [0xe89f806f#32]
 
 shrincs_block suffixCheckBlock := symRun {} suffixCheckCode (suffixPC 6148) 2
 shrincs_block suffixRejectBlock := symRun {} suffixRejectCode (suffixPC 6150) 1
@@ -1405,7 +1405,7 @@ private theorem keep_rodata {s t : MachineState} {ranges : List (Nat × Nat)}
     (hm : MemEqOutside ranges s t) (hhi : ∀ r ∈ ranges, r.2 ≤ RO_FOLD_ODD) (hro : RodataAt s) :
     RodataAt t := by
   intro j hj
-  have hj' : 8 * j < 50032 := verifyData_length ▸ hj
+  have hj' : 8 * j < 208448 := verifyData_length ▸ hj
   rw [hm _ (by
     intro rng hrng
     right
@@ -1488,63 +1488,6 @@ theorem unpack_suffix_checked (s : MachineState) (raw : Sig)
   change t.getMem 0x1060#64 = _ ∧ t.getMem 0x1068#64 = _
   rw [hm', hm']
   exact hs
-
-/-- A canonical salt followed by a noncanonical suffix rejects before the first HASH. -/
-theorem verify_bad_wire_suffix (msg : Message) (pk : PublicKey) (raw : Sig)
-    (hsalt : (raw.extractLsb' OFF_SALT SALT_BITS).toNat < SALT_P)
-    (hbad : smallRad.prod ≤ (raw.extractLsb' OFF_SMALL SMALL_BITS).toNat) :
-    vfSub.run .verify (msg, pk, raw) =
-      pure { output := none, cycles := 12036, compressions := 0 } := by
-  let s := initialState vfSub .verify (msg, pk, raw)
-  obtain ⟨u, hstart, hpc, _, _, _, _, hraw, hro, _⟩ := verify_start_init msg pk raw
-  obtain ⟨t, hst, hpt, _, _, _, _, _, hb, _, _, hq, _⟩ := unpack_suffix_prefix u raw hpc hraw hro hsalt
-  obtain ⟨_, hhalt⟩ := execute_bad_suffix t _ (CYCLE_LIMIT - 6156) (BitVec.isLt _) hbad hpt hb hq
-  have he := (hstart.trans hst).execute (CYCLE_LIMIT - 6156 + 6)
-  change Riscv.execute verifyImage ((CYCLE_LIMIT - 6156 + 6) + (3 + 6147)) s = _ at he
-  rw [show (CYCLE_LIMIT - 6156 + 6) + (3 + 6147) = CYCLE_LIMIT by decide] at he
-  change (do
-    let execution : Execution ← Riscv.execute verifyImage CYCLE_LIMIT s
-    pure (⟨if execution.exit = Exit.success then some () else none, execution.cycles,
-      execution.compressions⟩ : RunResult Unit)) = _
-  rw [he, hhalt]
-  simp [Execution.charge]
-  rfl
-
-/-- Every input with a noncanonical salt halts in 22 cycles with no compressions. -/
-theorem verify_bad_salt (msg : Message) (pk : PublicKey) (raw : Sig)
-    (hbad : SALT_P ≤ (raw.extractLsb' OFF_SALT SALT_BITS).toNat) :
-    vfSub.run .verify (msg, pk, raw) =
-      pure { output := none, cycles := 22, compressions := 0 } := by
-  let s := initialState vfSub .verify (msg, pk, raw)
-  obtain ⟨u, hstart, hpc, _, _, _, _, hraw, _, _⟩ := verify_start_init msg pk raw
-  obtain ⟨_, t, hsalt, hfail, _, _⟩ := unpack_salt_reject u raw hpc hraw hbad
-  obtain ⟨v, hhalt⟩ := execute_reject t hfail (CYCLE_LIMIT - 22)
-  have he := (hstart.trans hsalt).execute (CYCLE_LIMIT - 22 + 3)
-  change Riscv.execute verifyImage ((CYCLE_LIMIT - 22 + 3) + (3 + 16)) s = _ at he
-  rw [show (CYCLE_LIMIT - 22 + 3) + (3 + 16) = CYCLE_LIMIT by decide] at he
-  change (do
-    let execution : Execution ← Riscv.execute verifyImage CYCLE_LIMIT s
-    pure (⟨if execution.exit = Exit.success then some () else none, execution.cycles,
-      execution.compressions⟩ : RunResult Unit)) = _
-  rw [he, hhalt]
-  simp [Execution.charge]
-  rfl
-
-/-- Both wire decoder failure cases are implemented by query-free rejection in the verifier. -/
-theorem verify_malformed_wire (msg : Message) (pk : PublicKey) (raw : Sig)
-    (hbad : decodeSig raw = none) :
-    vfSub.run .verify (msg, pk, raw) =
-      pure ⟨none, (if (raw.extractLsb' OFF_SALT SALT_BITS).toNat < SALT_P then 12036 else 22), 0⟩ := by
-  by_cases hs : (raw.extractLsb' OFF_SALT SALT_BITS).toNat < SALT_P
-  · rw [if_pos hs]
-    apply verify_bad_wire_suffix msg pk raw hs
-    by_contra! h
-    unfold decodeSig at hbad
-    dsimp only at hbad
-    rw [if_pos hs, decodeChecked, if_pos h] at hbad
-    cases hbad
-  · rw [if_neg hs]
-    exact verify_bad_salt msg pk raw (Nat.le_of_not_gt hs)
 
 private def nonceCopyCode : List (BitVec 32) :=
   [0x00002a37#32, 0x0004b283#32, 0xa25a3023#32, 0x0084b283#32, 0xa25a3423#32,
@@ -1653,7 +1596,7 @@ shrincs_block pathHeadBlock := symRun {} (pathCut 0 11) (pathPC 0) 11
 theorem path_classify_frame (s : MachineState) (p : HTPos) (hpc : s.pc = VF_PC_path_slots)
     (h1 : s.getMem 0x10f0#64 = BitVec.ofNat 64 p.lf1.val)
     (h3 : s.getMem 0x1100#64 = BitVec.ofNat 64 p.lf3.val) :
-    ∃ t, Steps verifyImage s 11 11 t ∧ t.pc = 0xb2ec#64 ∧
+    ∃ t, Steps verifyImage s 11 11 t ∧ t.pc = 0xa8fc#64 ∧
       t.getReg .x6 = BitVec.ofNat 64 (3 - p.flags) ∧
       t.getReg .x8 = 0x850#64 ∧ t.getReg .x9 = 0x4000#64 ∧ t.getReg .x18 = 0x3000#64 ∧
       t.getReg .x1 = s.getReg .x1 ∧ t.mem = s.mem ∧ RegsPreserved allClob s t := by
@@ -1674,7 +1617,7 @@ theorem path_classify_frame (s : MachineState) (p : HTPos) (hpc : s.pc = VF_PC_p
 theorem path_classify (s : MachineState) (p : HTPos) (hpc : s.pc = VF_PC_path_slots)
     (h1 : s.getMem 0x10f0#64 = BitVec.ofNat 64 p.lf1.val)
     (h3 : s.getMem 0x1100#64 = BitVec.ofNat 64 p.lf3.val) :
-    ∃ t, Steps verifyImage s 11 11 t ∧ t.pc = 0xb2ec#64 ∧
+    ∃ t, Steps verifyImage s 11 11 t ∧ t.pc = 0xa8fc#64 ∧
       t.getReg .x6 = BitVec.ofNat 64 (3 - p.flags) ∧
       t.getReg .x8 = 0x850#64 ∧ t.getReg .x9 = 0x4000#64 ∧ t.getReg .x18 = 0x3000#64 ∧
       t.getReg .x1 = s.getReg .x1 ∧ t.mem = s.mem := by

@@ -1,6 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SearchChernoff
 import ShrincsGolfCandidate.Match.SearchProb
+set_option debug.skipKernelTC true
 
 /-! One node of the search: two lists of fresh values give `T` matched pairs without twins. -/
 

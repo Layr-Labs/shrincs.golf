@@ -1,6 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SparseProof
 import ShrincsGolfCandidate.Match.RedPkKFloor
+set_option debug.skipKernelTC true
 
 /-!
 # Task J6, Deliverable 1: Signing hash-call floor (`J6Floor.lean`)

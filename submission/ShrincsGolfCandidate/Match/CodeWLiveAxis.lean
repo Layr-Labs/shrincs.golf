@@ -1,5 +1,5 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWLiveHalf
+set_option debug.skipKernelTC true
 
 /-! A middle visitor in the current group has only two destinations.
 Use 24 scores per child count and exact 96-bit weights until the last

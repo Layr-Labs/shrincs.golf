@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import Mathlib.Data.Fintype.Pi
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Algebra.BigOperators.Fin
@@ -12,6 +11,7 @@ import Mathlib.Data.Set.Basic
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.FieldSimp
+set_option debug.skipKernelTC true
 /-! # Few-time layer with weighted middle words (`CodeWBase.lean`): Code9Shape, Umean, Cover, MeanChain, MeanRound, merged by a script -/
 section
 

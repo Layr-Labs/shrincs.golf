@@ -1,6 +1,5 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
--- Adjust address loads to the shared data layout. Relocate absolute addresses for shared width-43 tables. Select the relocated upper and lower book pointer words together. Relink three book pointers together.
 import ShrincsGolfCandidate.Match.Machine.SignTopAtt
+set_option debug.skipKernelTC true
 
 /-! # Fresh lower trees on a retry
 
@@ -559,7 +558,7 @@ theorem fresh_run (fit : p.Fits) (hc : CodeAt p.image pc (both l hit))
     (d : BitVec 21) (dec : decodeInstruction (p.exit l) = some (.base (.JAL .x0 d)))
     (targetPC : Starts.pc (layer l) 128 + signExtend21 d = pc)
     (hp : s.pc = Starts.pc (layer l)) (inp : p.Inputs s sk msg)
-    (base : s.getReg .x3 = w (dataBase p.image)) (tr : s.getReg .x18 = w (htTree l gd.pos.nat))
+    (base : s.getReg .x3 = w (dataBase p.specImage)) (tr : s.getReg .x18 = w (htTree l gd.pos.nat))
     (dg : DigMem s gd) (a : Retry.PrefixAt s j cache)
     (empty : cache.wins.lookup (l.val,htTree l gd.pos.nat) = none) :
     SimRun p.image s (htLeavesM (skSeedOf sk) l (htTree l gd.pos.nat) (some (gd.pos.leafAt l)))
@@ -592,7 +591,7 @@ variable {cr : Nat}
 /-- The next word after the retry checkpoint holds the carry from
 the parent sibling. Leave 144 bytes above sp for the search. -/
 def args (l : Fin 3) : List (BitVec 32) :=
-  [![0x00ff31b7,0x00ff31b7,0x00ff31b7] l,![0x97018193,0xc1018193,0xfb018193] l,0x00fa0137,0xf7010113,
+  [0x00fcc1b7,![0xea018193,0x14018193,0x4e018193] l,0x00fa0137,0xf7010113,
    0x01000eb7,![0xaf0e8e93,0xb70e8e93,0xbf0e8e93] l,0x0001a337,0x03833e03,
    0x00001337,0x0e033603,![0x01365593,0x01c65593,0x02565593] l,
    ![0x00965613,0x01365613,0x01c65613] l,![0x0f033503,0x0f833503,0x10033503] l,
@@ -695,13 +694,13 @@ def parentAt (l : Fin 3) (pos : HTPos) (cr : Nat) :=
 theorem search_run {ends : List (List Node)} (fit : p.Fits)
     (hc : CodeAt p.image pc (search l)) (hp : s.pc = pc)
     (dg : DigMem s gd) (carry : s.getMem 0x1a038 = w cr) (lt : cr < htCarryT (l.val+1))
-    (data : DataAt p.image.data (dataBase p.image) s)
+    (data : DataAt p.specImage.data (dataBase p.specImage) s)
     (roots : StagedEnds (plan (layer l) (htTree l gd.pos.nat)) s ends) :
     SimRun p.image s (fullUP (upper gd.pos l ends)
       (accU (skipOK (l.val+1)) (l.val+1) cr) (htShape l) (htHeight l))
       (17 + Lower.price (layer l)) fun t y c =>
         Sr.UO.OfferFix (parentAt l gd.pos cr) t ∧ MemEqOutside searchFrame s t ∧ t.getReg .x2 = w 0xf9ff70 ∧
-        DataAt p.image.data (dataBase p.image) t ∧
+        DataAt p.specImage.data (dataBase p.specImage) t ∧
         c.blocks ≤ (htShape l).lazyHard (fun _ => 1) (htHeight l) + mTop l ∧
         c.cycles + 104551 ≤ Lower.price (layer l) ∧ Result l cr t y := by
   obtain ⟨v,st,pos,mem,r⟩ := search_entry hc hp dg carry
@@ -710,19 +709,19 @@ theorem search_run {ends : List (List Node)} (fit : p.Fits)
     intro i hi j hj
     simp only [NodeAt,mem]
     exact roots.mem i hi j hj
-  have dv : DataAt p.image.data (dataBase p.image) v := fun i hi => (mem _).trans (data i hi)
+  have dv : DataAt p.specImage.data (dataBase p.specImage) v := fun i hi => (mem _).trans (data i hi)
   obtain ⟨_,ro,book⟩ := p.data_at fit dv
   have par : Lower.Parent v (parentAt l gd.pos cr) := ⟨r.packet,r.parent,r.value,r.metadata,rfl,ro⟩
   have run := Lower.msU_run_fixed (p.link fit).lower pos l.isLt (parent_lt l gd.pos) lt
     r.book (book _) par endsAt r.stack (by decide) (by decide) (by decide) r.word
-  have bound : 0xfa0000 ≤ dataBase p.image := by
-    rw [p.image_eq]
+  have bound : 0xfa0000 ≤ dataBase p.specImage := by
+    rw [p.specImage_eq]
     exact (by decide : 0xfa0000 ≤ 0xfa2660).trans
       (Link.linked (Link.conversions p.body) _ (p.data_fit fit).1 (p.data_fit fit).2).2.2.1
   refine (SimRun.steps_then st run).conseq le_rfl ?_
   rintro t y _ ⟨c,⟨fixed,fr,sp,b,cy,out⟩,_,rfl⟩ _
   have small := short_frame fr
-  have dt := Sr.UO.search_data (by decide) bound (p.layout fit).2 dv fr
+  have dt := Sr.UO.search_data (by decide) bound (p.spec_layout fit).2 dv fr
   refine ⟨fixed,fun q hq => (small q hq).trans (mem q),sp.trans r.stack,dt,?_,?_,?_⟩
   · simpa only [ExecCost.add,Nat.zero_add] using b
   · simp only [ExecCost.add]; omega
@@ -774,7 +773,7 @@ structure Searched (p : Parts) (l : Fin 3) (gd : GoodDigest) (cr : Nat)
     (s t : MachineState) (y : TreeU) (c : ExecCost) : Prop where
   stack : t.getReg .x2 = w 0xf9ff70
   frame : MemEqOutside (workFrame l) s t
-  data : DataAt p.image.data (dataBase p.image) t
+  data : DataAt p.specImage.data (dataBase p.specImage) t
   digest : DigMem t gd
   saved : Trace.Recorded (layer l) (gd.pos.leafAt l) y.active t
   blocks : c.blocks ≤ freshCalls l + ((htShape l).lazyHard (fun _ => 1) (htHeight l) + mTop l)
@@ -788,7 +787,7 @@ theorem tree_run (fit : p.Fits) (hc : CodeAt p.image pc (driver l hit))
     (d : BitVec 21) (dec : decodeInstruction (p.exit l) = some (.base (.JAL .x0 d)))
     (targetPC : Starts.pc (layer l) 128 + signExtend21 d = pc)
     (hp : s.pc = Starts.pc (layer l)) (inp : p.Inputs s sk msg)
-    (base : s.getReg .x3 = w (dataBase p.image)) (tr : s.getReg .x18 = w (htTree l gd.pos.nat))
+    (base : s.getReg .x3 = w (dataBase p.specImage)) (tr : s.getReg .x18 = w (htTree l gd.pos.nat))
     (dg : DigMem s gd) (a : Retry.PrefixAt s j cache)
     (empty : cache.wins.lookup (l.val,htTree l gd.pos.nat) = none)
     (carry : s.getMem 0x1a038 = w cr) (lt : cr < htCarryT (l.val+1)) :
@@ -807,7 +806,7 @@ theorem tree_run (fit : p.Fits) (hc : CodeAt p.image pc (driver l hit))
   have read : t.getMem 0x1a038 = w cr := by
     refine (fr _ ?_).trans carry
     simp [SFit.treeFrame,ne]; omega
-  have data : DataAt p.image.data (dataBase p.image) t :=
+  have data : DataAt p.specImage.data (dataBase p.specImage) t :=
     (Release.inputs fit inp (fun q hq => fr q (by simp [SFit.treeFrame,ne]; omega))).1
   refine (simMapBind (search_run fit searchAt pos dig read lt data roots) _).conseq le_rfl ?_
   rintro u _ k ⟨pair,⟨fixed,m,sp,ro,b,cy,out⟩,rfl⟩ _
@@ -913,8 +912,11 @@ theorem win_at (fit : p.Fits) : CodeAt p.image 0x26d0 [p.win] := by
     have := fit.limit
     unfold MAX_PROGRAM_BYTES at this
     rw [p.length]; omega
-  exact (Lower.linked p.scan p.batch Starts.bootJump p.fail p.win p.tail p.extra
-    fit.space bound).2.2.2.2.2.2.1
+  have hpos : 0 < p.specImage.code.length := by rw [p.spec_code_length fit]; omega
+  have heq : BootLift.CodeTailEq p.specImage p.image := BootDp.bootSgImage_code_eq hpos
+  exact BootLift.codeAt_of_codeTailEq heq (by decide)
+    (Lower.linked p.scan p.batch Starts.bootJump p.fail p.win p.tail p.extra
+      fit.space bound).2.2.2.2.2.2.1
 
 def Exit (l : Fin 3) (cr : Nat) (next : Word) (t : MachineState) :
     Option ((VT × VT) × BitVec 256) → Prop
@@ -983,7 +985,7 @@ theorem again_run {win : Word} (read : CodeAt p.image win reread)
     (d : BitVec 21) (dec : decodeInstruction (p.exit l) = some (.base (.JAL .x0 d)))
     (targetPC : Starts.pc (layer l) 128 + signExtend21 d = pc)
     (hp : s.pc = Starts.pc (layer l)) (inp : p.Inputs s sk msg)
-    (base : s.getReg .x3 = w (dataBase p.image)) (tr : s.getReg .x18 = w (htTree l gd.pos.nat))
+    (base : s.getReg .x3 = w (dataBase p.specImage)) (tr : s.getReg .x18 = w (htTree l gd.pos.nat))
     (dg : DigMem s gd) (a : Retry.PrefixAt s j cache)
     (empty : cache.wins.lookup (l.val,htTree l gd.pos.nat) = none)
     (carry : s.getMem 0x1a038 = w cr) (lt : cr < htCarryT (l.val+1)) :

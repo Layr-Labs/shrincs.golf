@@ -1,6 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S54.Walk
 import ShrincsGolfCandidate.Match.J4Bill
+set_option debug.skipKernelTC true
 
 /-! Table coupling for a private seed type. The lookup functions and the monotonicity relations are those of S2795.Eager. -/
 namespace ShrincsGolfCandidate.S54

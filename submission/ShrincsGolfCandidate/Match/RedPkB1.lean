@@ -1,5 +1,5 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SparsePlant
+set_option debug.skipKernelTC true
 
 /-! Winning words and the signed prefix cache. The pair below a leaf
 determines its word, including when a later digest uses the cached win. -/

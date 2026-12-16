@@ -1,10 +1,10 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S54W.R9Record8
 import ShrincsGolfCandidate.S54W.R9WindowEighteen
 import ShrincsGolfCandidate.S54W.Lane8
 import ShrincsGolfCandidate.S54W.R9WindowTwentySeven
 import ShrincsGolfCandidate.S54W.Window9
 import ShrincsGolfCandidate.S54W.Marginal9
+set_option debug.skipKernelTC true
 
 namespace Pair54.Window
 

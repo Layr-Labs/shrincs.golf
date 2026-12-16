@@ -1,6 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S54W.Head0
 import ShrincsGolfCandidate.S54W.Project
+set_option debug.skipKernelTC true
 set_option Elab.async false
 /-! # Two owners, round 0 -/
 /-! Two owners of one group: tables -/

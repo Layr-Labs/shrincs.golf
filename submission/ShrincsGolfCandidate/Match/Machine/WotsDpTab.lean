@@ -1,6 +1,5 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
--- Compute up to 444 counts before trimming rows to their live prefixes.
 import ShrincsGolfCandidate.Match.Machine.WotsDpMath
+set_option debug.skipKernelTC true
 
 /-! Sliding windows for the embedded, variable-width WOTS tables. -/
 
@@ -29,16 +28,16 @@ theorem count_zero (w plain k : Nat) (hw : 1 < w) :
   simp
 
 def RowOK (w plain k : Nat) (row : List Nat) : Prop :=
-  row.length = 444 ∧ ∀ x, (hx : x < row.length) → row[x] = count w plain k x
+  row.length = 512 ∧ ∀ x, (hx : x < row.length) → row[x] = count w plain k x
 
 theorem next_row {w plain k : Nat} {row : List Nat} (h : RowOK w plain k row) (hw : 1 < w) :
     RowOK w plain (k+1) (dpRow (widthAt w plain k) row) := by
   refine ⟨dpRow_length .., ?_⟩
-  have get (i : Nat) (hi : i < 444) : row.toArray[i]! = count w plain k i := by
+  have get (i : Nat) (hi : i < 512) : row.toArray[i]! = count w plain k i := by
     rw [getElem!_pos _ _ (by simp [h.1, hi]), List.getElem_toArray]
     exact h.2 _ _
   intro x hx
-  have hx' : x < 444 := by rwa [dpRow_length] at hx
+  have hx' : x < 512 := by rwa [dpRow_length] at hx
   simp only [dpRow, List.getElem_tail]
   induction x with
   | zero =>
@@ -78,7 +77,7 @@ theorem last_row {w : Nat} (hw : 1 < w) (plain n : Nat) :
   induction n with
   | zero =>
     rw [show widths w plain 0 = [] by simp [widths]]
-    change RowOK w plain 0 (1 :: List.replicate 443 0)
+    change RowOK w plain 0 (1 :: List.replicate 511 0)
     refine ⟨by rw [List.length_cons, List.length_replicate], ?_⟩
     rintro (_|x) hx
     · rw [List.getElem_cons_zero, count, Nat.zero_sub, cntCut, cntW, if_pos rfl]

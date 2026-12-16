@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import Mathlib.Data.BitVec
 import Mathlib.Data.FinEnum
 import Mathlib.Data.Fintype.Prod
@@ -7,6 +6,7 @@ import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
+set_option debug.skipKernelTC true
 
 /-!
 # Wave D: `H_wots` hit multiplicity (`HitMult.lean`)

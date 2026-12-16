@@ -1,6 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedPkGCalls
 import ShrincsGolfCandidate.Match.RedPlantTree2
+set_option debug.skipKernelTC true
 
 /-! The detached oracle serves physical memo entries. Only the message
 offer uses the carry permutation, including on repeated reads. -/

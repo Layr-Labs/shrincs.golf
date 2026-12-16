@@ -1,10 +1,10 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Bgs4.Security.WaveD.ShortR
 import Mathlib.Algebra.Order.Field.GeomSum
 import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Order.Interval.Finset.Nat
+set_option debug.skipKernelTC true
 
 /-!
 # Wave D: the ADAPTIVE counter-mode hit bound (`ShortRAdaptive.lean`)

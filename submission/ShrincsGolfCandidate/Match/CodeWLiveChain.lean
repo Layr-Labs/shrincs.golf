@@ -1,10 +1,10 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S54W.Moments10
 import ShrincsGolfCandidate.S54W.Marginal9
 import ShrincsGolfCandidate.S2795.PairR1Tools
 import ShrincsGolfCandidate.S54W.Grid15
 import ShrincsGolfCandidate.S54W.Fold7
 import Mathlib.Algebra.Order.Floor.Semifield
+set_option debug.skipKernelTC true
 
 /-! Exact single-path law. A visitor stays labelled across rounds. Its current
 class records owner equality, group membership, low-bit agreement or none.

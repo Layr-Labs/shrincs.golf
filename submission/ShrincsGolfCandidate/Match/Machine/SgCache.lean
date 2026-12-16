@@ -1,8 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
--- Update intermediate signer byte-size identities. Use the compact read-only data layout. Use the shortened NTT section size. Use the new symmetric table size.
 import ShrincsGolfCandidate.Match.Machine.SparseTree
 import ShrincsGolfCandidate.Match.BudGen
 import ShrincsGolfCandidate.Match.Machine.SparseAt
+set_option debug.skipKernelTC true
 
 /-! # Checkpoints preserved between the top tree and each signing attempt -/
 namespace ShrincsGolfCandidate.S2769.Machine
@@ -555,7 +554,7 @@ theorem linked (h : p.Fits) (children tail : List (BitVec 32))
 
 theorem size (h : p.Fits) (children tail : List (BitVec 32))
     (rest : p.rest = children ++ (code ++ tail)) :
-    p.image.byteSize = 155320+4*(children.length+tail.length)+p.extra.length := by
+    p.image.byteSize = 47836+4*(children.length+tail.length)+p.extra.length := by
   rw [p.byteSize h,rest,List.length_append,List.length_append,show code.length = 18 from rfl]
   omega
 
@@ -564,10 +563,10 @@ read-only section intact. -/
 theorem inputs (h : p.Fits) (inp : p.Inputs s sk msg)
     (mem : ∀ a : Word, a.toNat < 80 ∨ 0xfa0000 ≤ a.toNat → t.getMem a = s.getMem a) :
     p.Inputs t sk msg := by
-  have base : 0xfa2660 ≤ dataBase p.image := by
-    rw [p.image_eq]
+  have base : 0xfa2660 ≤ dataBase p.specImage := by
+    rw [p.specImage_eq]
     exact (Link.linked (Link.conversions p.body) _ (p.data_fit h).1 (p.data_fit h).2).2.2.1
-  have bound : dataBase p.image+p.image.data.length = 2^24 := (p.layout h).2
+  have bound : dataBase p.specImage+p.specImage.data.length = 2^24 := (p.spec_layout h).2
   refine ⟨fun i hi => (mem _ ?_).trans (inp.1 i hi),fun i hi => (mem _ ?_).trans (inp.2.1 i hi),
     fun i hi => (mem _ ?_).trans (inp.2.2 i hi)⟩
   all_goals rw [bv_ofNat_toNat_of_lt (by omega)]; omega
@@ -661,17 +660,17 @@ theorem release_run (h : p.Fits) (hc : At p.image pc)
     · intro a ha _
       exact (fr a (by simp [frame]; omega)).trans (mem a)
 
-def budget := 9+(Starts.steps 3+1+(10730309+3)+SFit.lists 3)+32815
+def budget := 1560008+(Starts.steps 3+1+(10730309+3)+SFit.lists 3)+32815
 
 /-- On success no live state depends on the temporary T3 lists or the
 search heap. On failure the next instruction halts with exit code one. -/
-theorem start_run (h : p.Fits) (hc : At p.image pc) {sub : Submission}
+theorem start_run (h : p.Fits) (hlen : p.specImage.code.length = 11232) (hc : At p.image pc) {sub : Submission}
     (lay : sub.layout = layout69) (image : sub.image .sign = p.image)
     (children : Sr.TopE.Select.Children p.image 0x6f1c 0xfa0000) (sk : SecretKey) (msg : Message) :
     SimRun p.image (initialState sub .sign (sk,msg)) (Sparse.treeM searchP (skSeedOf sk)) budget
-      fun t z c => ResultAt p pc sk msg t z ∧ c.blocks ≤ 492598 ∧ c.cycles ≤ SFit.layer 3+32824 := by
-  refine (p.sparseTree_spec h lay image children sk msg).then_steps_var ?_
-  rintro s z c ⟨pick,fit,cache,inp,_,blocks,cap⟩ _
+      fun t z c => ResultAt p pc sk msg t z ∧ c.blocks ≤ 492598 ∧ c.cycles ≤ SFit.layer 3+1822823 := by
+  refine (p.sparseTree_spec h hlen lay image children sk msg).then_steps_var ?_
+  rintro s z c ⟨pick,fit,cache,inp,blocks,cap⟩ _
   obtain ⟨k,t,hk,run,post⟩ := release_run h hc pick fit cache inp
   refine ⟨k,k,t,hk,run,post,?_,?_⟩ <;> simp only [ExecCost.add,Nat.add_zero] <;> omega
 

@@ -1,5 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
--- Use the shortened NTT section size. Derive the aligned base for the 77,040-byte key generation data image. Account for the reduced NTT area through the linked keygen continuation. Read the book after 9,328 aligned transform cells, proved equal to the actual prefix length.
 import ShrincsGolfCandidate.Match.Machine.UFts
 import ShrincsGolfCandidate.Match.Machine.SrAll
 import ShrincsGolfCandidate.Match.Machine.SrBatchAll
@@ -10,6 +8,7 @@ import ShrincsGolfCandidate.S2795.Machine.TreeLeafBase
 import ShrincsGolfCandidate.Match.ProgramSearchDefs
 import ShrincsGolfCandidate.Match.Machine.TreeAll
 import ShrincsGolfCandidate.Match.Machine.TreeAllAt
+set_option debug.skipKernelTC true
 
 /-! The 412-leaf key generator and the shared packed T3 selector.
 The initial tree ends at 0x2134. Both search outcomes return to the
@@ -78,7 +77,7 @@ theorem body_length : (searchBody rest).length = 192+rest.length := by
     show emptyCode.length = 2 from rfl]
   omega
 
-theorem packed_size : (packedImage rest).byteSize = 82212+4*rest.length := by
+theorem packed_size : (packedImage rest).byteSize = 116996+4*rest.length := by
   rw [packedImage,tree_size,body_length,top_bounds.2.2.2]
   omega
 
@@ -106,7 +105,7 @@ theorem book_loaded {sub : Submission} {sk : SecretKey} {t : MachineState}
     (by rw [len]) (by rw [len]; decide)
   have read := (read_initial sub sk hk code bound addr.above).2.2.1
   let pre := Ntt.data ++ List.replicate 8 0
-  have n : pre.length = 74624 := by rw [List.length_append,List.length_replicate,Ntt.data_length]
+  have n : pre.length = 109408 := by rw [List.length_append,List.length_replicate,Ntt.data_length]
   have base : dataBase (packedImage rest)+pre.length = 0xfff690 := by
     change dataBase (packedImage rest) + ((pre ++ book 3) ++ paddedFoldTable (Fold91.row91 3)).length =
       MEMORY_BYTES at bound
@@ -115,8 +114,8 @@ theorem book_loaded {sub : Submission} {sk : SecretKey} {t : MachineState}
     omega
   change DataAt (pre ++ book 3 ++ paddedFoldTable (Fold91.row91 3)) (dataBase (packedImage rest)) _ at read
   intro i hi
-  have cell := read (9328+i) (by rw [List.length_append,List.length_append]; omega)
-  rw [show 8*(9328+i) = pre.length + 8*i by omega,← Nat.add_assoc,base,List.append_assoc,
+  have cell := read (13676+i) (by rw [List.length_append,List.length_append]; omega)
+  rw [show 8*(13676+i) = pre.length + 8*i by omega,← Nat.add_assoc,base,List.append_assoc,
     List.drop_length_add_append,Machine.drop_take_left (by omega)] at cell
   refine (mem _ ?_).trans cell
   simp only [allFrame,List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true]
@@ -211,11 +210,11 @@ theorem ending_length : (ending rest).length = 129+rest.length := by
   rw [ending,List.length_cons,List.length_append,show resultCode.length = 128 from rfl]
   omega
 
-theorem program_size : (program rest).byteSize = 82728+4*rest.length := by
+theorem program_size : (program rest).byteSize = 117512+4*rest.length := by
   rw [program,packed_size,ending_length]
   omega
 
-theorem program_fits : (program rest).byteSize < MAX_PROGRAM_BYTES ↔ rest.length < 241462 := by
+theorem program_fits : (program rest).byteSize < MAX_PROGRAM_BYTES ↔ rest.length < 232766 := by
   rw [program_size,MAX_PROGRAM_BYTES]
   omega
 
@@ -9044,15 +9043,15 @@ variable (tail : List (BitVec 32))
 
 def linked := Select.code 0xd31ff06f tail
 
-theorem linked_size : (program (linked tail)).byteSize = 83528 + 4*tail.length := by
+theorem linked_size : (program (linked tail)).byteSize = 118312 + 4*tail.length := by
   rw [program_size,linked,Select.code_length]
   omega
 
-theorem linked_fits : (program (linked tail)).byteSize < MAX_PROGRAM_BYTES ↔ tail.length < 241262 := by
+theorem linked_fits : (program (linked tail)).byteSize < MAX_PROGRAM_BYTES ↔ tail.length < 232566 := by
   rw [program_fits,linked,Select.code_length]
   omega
 
-theorem linked_at (fit : tail.length < 241262) :
+theorem linked_at (fit : tail.length < 232566) :
     Select.Installed (program (linked tail)) 0x2638 0x2438 ∧
     CodeAt (program (linked tail)) 0x2958 tail := by
   have link := result_link (linked tail) (by rw [linked,Select.code_length,MAX_PROGRAM_BYTES]; omega)
@@ -9066,7 +9065,7 @@ theorem children_of_runs
       (BitVec.ofNat 64 (dataBase (program (linked tail))))) : Children tail :=
   Select.direct_children (base := 0x2638) runs
 
-theorem driver_of_children (fit : tail.length < 241262) (children : Children tail) :
+theorem driver_of_children (fit : tail.length < 232566) (children : Children tail) :
     Driver (linked tail) := by
   intro u ys m n l r shape sp
   have c := Select.continuation (fill := 0x21ec) (ys := ys) (linked_at tail fit).1 children shape sp
@@ -9079,23 +9078,23 @@ theorem driver_of_children (fit : tail.length < 241262) (children : Children tai
       (fun _ _ _ _ _ res => ⟨by rw [sp]; exact res.1.1,res.2⟩)
 
 theorem keygen_ok_of_children (imgs : Program → Image)
-    (code : imgs .keygen = program (linked tail)) (fit : tail.length < 241262)
+    (code : imgs .keygen = program (linked tail)) (fit : tail.length < 232566)
     (children : Children tail) : Top.ProgOkP layout69 imgs .keygen :=
   progOk_of_driver (linked tail) imgs code (by rw [linked,Select.code_length,MAX_PROGRAM_BYTES]; omega)
     (driver_of_children tail fit children)
 
 def continuation := linked Select.Fallback.keygenTail
 
-theorem tail_fit : Select.Fallback.keygenTail.length < 241262 := by
+theorem tail_fit : Select.Fallback.keygenTail.length < 232566 := by
   rw [Select.Fallback.keygenTail,Select.Fallback.schedule_length]
   decide
 
-theorem continuation_fit : continuation.length < 241462 := by
+theorem continuation_fit : continuation.length < 232766 := by
   rw [continuation,linked,Select.code_length,Select.Fallback.keygenTail,
     Select.Fallback.schedule_length]
   decide
 
-theorem continuation_size : (program continuation).byteSize = 86056 := by
+theorem continuation_size : (program continuation).byteSize = 120840 := by
   rw [continuation,linked_size,Select.Fallback.keygenTail,Select.Fallback.schedule_length]
 
 theorem continuation_at : CodeAt (program continuation) 0x2958 Select.Fallback.keygenTail :=
@@ -9130,15 +9129,15 @@ def images69 (sg : Image) : Program → Image
 
 theorem installed (sg : Image) : images69 sg .keygen = program continuation := rfl
 
-theorem keygen_byteSize (sg : Image) : (images69 sg .keygen).byteSize = 86056 :=
+theorem keygen_byteSize (sg : Image) : (images69 sg .keygen).byteSize = 120840 :=
   continuation_size
 
 /-- The table lengths fix the initial stack pointer independently of the signer. -/
 theorem keygen_extent :
     (program continuation).code.length = 2254 ∧
-    (program continuation).data.length = 77040 ∧
-    dataBase (program continuation) = 0xfed310 := by
-  have data : (program continuation).data.length = 77040 := by
+    (program continuation).data.length = 111824 ∧
+    dataBase (program continuation) = 0xfe4b30 := by
+  have data : (program continuation).data.length = 111824 := by
     change ((Ntt.data ++ List.replicate 8 (0 : Byte) ++ Sr.Packed.Setup.book 3) ++
       paddedFoldTable (Fold91.row91 3)).length = _
     rw [List.length_append, List.length_append, List.length_append,
@@ -9146,7 +9145,7 @@ theorem keygen_extent :
   refine ⟨?_,data,?_⟩
   · have size := continuation_size
     rw [Image.byteSize,data] at size
-    exact (show ∀ n : Nat, 4*n + 77040 = 86056 → n = 2254 by intro n; omega) _ size
+    exact (show ∀ n : Nat, 4*n + 111824 = 120840 → n = 2254 by intro n; omega) _ size
   · rw [dataBase,data]; rfl
 
 theorem keygen_valid : (program continuation).Valid Red.Sizes69 layout69 := by

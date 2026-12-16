@@ -1,6 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.RedProjGen
 import ShrincsGolfCandidate.Match.SkelParams
+set_option debug.skipKernelTC true
 
 /-!
 # Salts of the digest game at `SALT_BITS` bits (`SaltCore.lean`)

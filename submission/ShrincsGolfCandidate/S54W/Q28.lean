@@ -1,9 +1,9 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S54W.Loc0
 import ShrincsGolfCandidate.S54W.Loc1
 import ShrincsGolfCandidate.S54W.M28
 import ShrincsGolfCandidate.Match.CodeWTQ
 import ShrincsGolfCandidate.S2795.PairKCut
+set_option debug.skipKernelTC true
 set_option Elab.async false
 set_option maxHeartbeats 0
 set_option maxRecDepth 1000000

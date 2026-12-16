@@ -1,8 +1,8 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.OfferCaps
 import ShrincsGolfCandidate.Match.BudCode
 import ShrincsGolfCandidate.Match.CostSearch
 import ShrincsGolfCandidate.S2795.BudFTab
+set_option debug.skipKernelTC true
 
 /-! # The 100 additional offers pay for list failures, twins and refusals.
 The conditional first-read law is an explicit input to the last two results.

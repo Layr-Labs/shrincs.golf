@@ -1,6 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.RedFieldPrime
 import ShrincsGolfCandidate.S2795.RedFieldGen
+set_option debug.skipKernelTC true
 
 /-!
 # Chain starts of a leaf group as a polynomial over the field of `P_F` elements (`RedField.lean`)

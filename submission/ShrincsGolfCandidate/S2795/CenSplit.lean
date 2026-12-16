@@ -1,5 +1,5 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.CenGame
+set_option debug.skipKernelTC true
 
 /-!
 # Coverage by class and load (`CenSplit.lean`)

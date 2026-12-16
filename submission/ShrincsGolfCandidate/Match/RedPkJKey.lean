@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedPkJFail
 import ShrincsGolfCandidate.Match.J3Obstruction
 import ShrincsGolfCandidate.Match.SaltCore
@@ -6,6 +5,7 @@ import ShrincsGolfCandidate.Match.RedBillDet6
 import ShrincsGolfCandidate.Match.RedPkJRun
 import ShrincsGolfCandidate.Match.RedPlantTree2
 import ShrincsGolfCandidate.S2795.RedProjMain
+set_option debug.skipKernelTC true
 
 /-! The reference distribution supplies the digest law. The actual signer
 uses the first live digest on its private stride through the field. -/

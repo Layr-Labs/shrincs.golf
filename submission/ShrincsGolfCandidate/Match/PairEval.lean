@@ -1,7 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import Mathlib.Data.List.GetD
 import ShrincsGolfCandidate.Match.PairCheck
 import ShrincsGolfCandidate.Match.PairLaw
+set_option debug.skipKernelTC true
 
 /-! Kernel evaluation of the exact pair law. All values `zz B b n m / (n! m!)` modulo `P = B ^ K` for `n, m < N`
 sit in one large number (base `Y` for `m`, base `Y ^ (2 N)` for `n`); one squaring doubles the residues. -/

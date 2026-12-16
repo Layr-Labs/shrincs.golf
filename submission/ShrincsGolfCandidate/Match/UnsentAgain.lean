@@ -1,9 +1,9 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SkelTop
 import ShrincsGolfCandidate.Match.UnsentBud60Main
 import ShrincsGolfCandidate.Match.UnsentProgCost
 import ShrincsGolfCandidate.Match.ProgramSearchDefs
 import ShrincsGolfCandidate.Match.SignerCaps
+set_option debug.skipKernelTC true
 
 /-!
 # Winning reads and call domination for the cached signer

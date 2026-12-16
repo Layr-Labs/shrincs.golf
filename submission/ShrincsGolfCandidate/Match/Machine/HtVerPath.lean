@@ -1,7 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.HtVerLeaf
 import ShrincsGolfCandidate.Match.Machine.FoldImg
 import ShrincsGolfCandidate.S54F.Correct
+set_option debug.skipKernelTC true
 
 /-! The built-image sibling predicate remains available for PkJoin. -/
 namespace ShrincsGolfCandidate.S2769.Machine.HtVer

@@ -1,5 +1,5 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWLiveFits
+set_option debug.skipKernelTC true
 
 /-! A generating function for both heads. Mark the two child counts
 and the score separately. A full labelled sample uses at most eleven

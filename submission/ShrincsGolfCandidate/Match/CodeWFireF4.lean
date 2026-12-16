@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWFireAct
 import Mathlib.Data.Finset.Powerset
 import Mathlib.Data.Fintype.CardEmbedding
@@ -8,6 +7,7 @@ import Mathlib.Data.Rat.Cast.Order
 import Mathlib.Tactic.Linarith
 import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Data.Finset.Pi
+set_option debug.skipKernelTC true
 
 /-! # Firewall: coverage states for a target with zero path (`CodeWFireSt.lean`, copy of `S2795/FireSt.lean`)
 

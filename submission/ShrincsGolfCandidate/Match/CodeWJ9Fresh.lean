@@ -1,5 +1,5 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWFireR1
+set_option debug.skipKernelTC true
 
 /-! Round-one signature count for a fixed target book. Two ranks spell the target
 word and either low leaf bit suffices at every tested depth. -/

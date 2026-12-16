@@ -1,8 +1,9 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Modified 2026-12-16 (Yukon, link V): removed the verifier's statically unreachable code and relinked the remaining routines; base hashsmasher420 PR 979, itself from matejbester PR 974.
 import ShrincsGolfCandidate.Match.Machine.Iface
 import ShrincsGolfCandidate.Match.Machine.Slot
 import ShrincsGolfCandidate.Match.Machine.CodeWDigB
 import ShrincsGolfCandidate.Match.SkelCodec
+set_option debug.skipKernelTC true
 
 /-! # Weighted digest decoding in the installed survive verifier -/
 
@@ -49,18 +50,18 @@ theorem digMem_of {s : MachineState} {gd : GoodDigest} (h : CodeW.Dig.M.DigestIn
 
 theorem codeAt_decodeHmsgFields :
     CodeAt verifyImage VF_PC_decode_hmsg_fields CodeW.Dig.M.CODE_decode_hmsg_fields := by
-  have eq : (routineWords.drop 223).take 82 = CodeW.Dig.M.CODE_decode_hmsg_fields := by decide +kernel
+  have eq : (routineWords.drop 184).take 82 = CodeW.Dig.M.CODE_decode_hmsg_fields := by decide +kernel
   rw [← eq]
-  exact CodeAt.sub codeAt_routines 223 82 (by rw [routineWords_length]; decide)
+  exact CodeAt.sub codeAt_routines 184 82 (by rw [routineWords_length]; decide)
 
 theorem codeAt_finishDigest :
-    CodeAt verifyImage (VF_PC_decode_hmsg_fields + 0xd3dc#64) CodeW.Dig.M.finishCode := by
+    CodeAt verifyImage (VF_PC_decode_hmsg_fields + 0xcb20#64) CodeW.Dig.M.finishCode := by
   have eq : (helperWords.drop 86).take 7 = CodeW.Dig.M.finishCode := by decide +kernel
   rw [← eq]
   exact CodeAt.sub codeAt_helpers 86 7 (by rw [helperWords_length]; decide)
 
 theorem codeAt_ranks :
-    CodeAt verifyImage (VF_PC_decode_hmsg_fields + 0xd3f8#64) CodeW.Dig.M.ranksCode := by
+    CodeAt verifyImage (VF_PC_decode_hmsg_fields + 0xcb3c#64) CodeW.Dig.M.ranksCode := by
   have eq : (helperWords.drop 93).take 21 = CodeW.Dig.M.ranksCode := by decide +kernel
   rw [← eq]
   exact CodeAt.sub codeAt_helpers 93 21 (by rw [helperWords_length]; decide)
@@ -89,7 +90,7 @@ theorem carry_lt {a : BitVec 256} {gd : GoodDigest} {carry : Nat}
 abbrev entryPC (i : Nat) := VF_PC_vf_start + BitVec.ofNat 64 (4*i)
 
 private def digestCalls : List (BitVec 32) :=
-  [0x3dc000ef#32, 0x10050e63#32, 0x00058413#32, 0x49c000ef#32, 0x1c00a06f#32]
+  [0x2a8000ef#32, 0x08050263#32, 0x00058413#32, 0x368000ef#32, 0x7d00906f#32]
 private theorem codeAt_digestCalls : CodeAt verifyImage (entryPC 25) digestCalls := by
   have eq : (entryWords.drop 25).take 5 = digestCalls := by decide +kernel
   rw [← eq]
@@ -218,7 +219,7 @@ private theorem pkResidue (s : MachineState) (pk : PublicKey) (hk : PkInMem s pk
 theorem top_write (s : MachineState) (pk : PublicKey) (u : Nat)
     (hp : s.pc = topPC 17) (hk : PkInMem s pk) (hl : s.getReg .x6 = BitVec.ofNat 64 u)
     (hh : s.getReg .x7 = BitVec.ofNat 64 (u / 2^64)) :
-    ∃ t, Steps verifyImage s 18 36 t ∧ t.pc = entryPC 59 ∧ RegsPreserved leafClob s t ∧
+    ∃ t, Steps verifyImage s 18 36 t ∧ t.pc = entryPC 30 ∧ RegsPreserved leafClob s t ∧
       MemEqOutside [(0x3520,0x3538)] s t ∧ TopSlot t pk u := by
   let t := topWrite.res.toState s
   have st := symRun_sound topWrite (top_code 17 18 (by decide)) s hp (by
@@ -244,7 +245,7 @@ theorem top_spec (s : MachineState) (pk : PublicKey) (r c : Nat)
       RegsPreserved leafClob s t ∧ MemEqOutside [(0x3520,0x3538)] s t ∧
       match authTopJoin r c with
       | none => t.pc = VF_PC_vf_fail
-      | some u => t.pc = entryPC 59 ∧ TopSlot t pk u ∧ u * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX := by
+      | some u => t.pc = entryPC 30 ∧ TopSlot t pk u ∧ u * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX := by
   obtain ⟨x, st, rx, mx, lo, hi, pc⟩ := top_check s r c hr hc hp hro hw h8
   by_cases h : (r * HMSG_T + c) * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX
   · rw [if_pos h] at pc

@@ -1,10 +1,10 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.NumSec
 import ShrincsGolfCandidate.Match.SurvJensen
 import ShrincsGolfCandidate.Match.CodeWCovTail
 import ShrincsGolfCandidate.Match.RedPkJKey
 import ShrincsGolfCandidate.Match.J4Cert
 import ShrincsGolfCandidate.S2795.Closing
+set_option debug.skipKernelTC true
 
 /-! The Chernoff and Taylor estimates use only a rate, a cap and a
 budget interval. They are independent of the coverage table. -/

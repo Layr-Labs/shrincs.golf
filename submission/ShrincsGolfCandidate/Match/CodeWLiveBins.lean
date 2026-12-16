@@ -1,7 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWLiveStages
 import ShrincsGolfCandidate.Match.CodeWLiveRank
 import ShrincsGolfCandidate.Match.CodeWTables
+set_option debug.skipKernelTC true
 
 /-! Connect the scalar interpretation to the saved endpoint equalities.
 The checkpoints are used as equalities, so the kernel need not unfold

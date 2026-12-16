@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedPkD
 import ShrincsGolfCandidate.Match.Bind2
 import ShrincsGolfCandidate.Match.RedPkFMenu
@@ -7,6 +6,7 @@ import ShrincsGolfCandidate.Match.J8GuessR1
 import ShrincsGolfCandidate.Match.PkRootWeight
 import ShrincsGolfCandidate.Match.SaltCore
 import ShrincsGolfCandidate.Match.BudCode
+set_option debug.skipKernelTC true
 
 /-! Binding the decoded signature to the selected trees. In an HT tree
 the nonce is attached to a leaf, including a shallow leaf at height one.

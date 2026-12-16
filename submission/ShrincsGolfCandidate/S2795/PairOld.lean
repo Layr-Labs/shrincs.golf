@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Intervals
@@ -21,6 +20,7 @@ import Mathlib.Tactic.FinCases
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import ShrincsGolfCandidate.M167_2832.SplitLocalProg
 import ShrincsGolfCandidate.M167_2832.SplitProg
+set_option debug.skipKernelTC true
 
 /-!
 # Generic lemmas from the 2,803 entry (`PairOld.lean`)

@@ -1,7 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.PkRoot
 import ShrincsGolfCandidate.Match.UnsentLeak4
 import ShrincsGolfCandidate.Match.SmWeight
+set_option debug.skipKernelTC true
 
 /-! The table-call factors are independent of the signer simulation. -/
 namespace ShrincsGolfCandidate

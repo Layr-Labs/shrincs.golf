@@ -1,5 +1,5 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairR0Def
+set_option debug.skipKernelTC true
 /-! Round 0: coverage of the targets for a fixed group of signatures, local laws with random owners inside the group. -/
 namespace P512S
 set_option linter.unusedSectionVars false

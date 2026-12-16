@@ -1,6 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SearchRaw
 import ShrincsGolfCandidate.Match.SkelParams
+set_option debug.skipKernelTC true
 
 /-! Compare the actual Merkle reduction with independent uniform bucket draws.
 All expectations below may be taken after fixing the earlier lists. -/

@@ -1,7 +1,4 @@
--- Modified 2026-12-16 (Yukon, link A1): never-executed nop padding removed; base hashsmasher420 PR 979 (4553fa5f), itself from matejbester PR 974.
 import ShrincsGolfCandidate.Match.Machine.SignTop
-import ShrincsGolfCandidate.Match.Machine.RvsRead
-import ShrincsGolfCandidate.Match.Machine.RvsChains
 set_option debug.skipKernelTC true
 
 /-!
@@ -34,8 +31,7 @@ set_option maxHeartbeats 800000
 - `0xa120` (word   1): `jal x0, +0x0274` (`0xa394`, enter shared offer reader)
 - `0xa124` (10 words): `nop`
 - `0xa14c` (word  12): `jal x0, -0x0270` (`0x9edc`, `Reader.more` -> next refill)
-- `0xa150` (143 words): never-executed hole holding `rereadCode` (`0xa150`),
-  `carryCode` (`0xa1b4`), `chainsCode` (`0xa218`) and one `nop` (`0xa388`)
+- `0xa150` (143 words): `nop`
 - `0xa38c` (word 156): `jal x0, +0x3d90` (`0xa3d0`, `Reader.lost` -> offer failure)
 - `0xa390` (word 157): `nop`
 - `0xa394` (word 158): `jal x3, -0x9920` (`0x1edc` = `rootPC`, sets `x3 = 0xa398`)
@@ -45,7 +41,7 @@ def searchCode : List (BitVec 32) :=
   [0x2b40006f#32, 0x2740006f#32] ++
   List.replicate 10 19#32 ++
   [0xd91ff06f#32] ++
-  (rereadCode ++ carryCode ++ chainsCode ++ [19#32]) ++
+  List.replicate 143 19#32 ++
   [0x0440006f#32, 19#32, 0xb49f71ef#32] ++
   [0x419a82b3#32, 0x01800313#32, 0x0262d2b3#32, 0xfff28293#32,
    0x080db303#32, 0x088db383#32, 0x020d8e13#32, 0x01c38863#32,
@@ -53,10 +49,6 @@ def searchCode : List (BitVec 32) :=
    0x00130c13#32, 0x0e00006f#32]
 
 theorem search_fits : searchCode.length ≤ 173 := by decide
-
-/-- The hole words 13..155 are the three linked slots (reread, carry, chains). -/
-theorem search_hole : (searchCode.drop 13).take 142 =
-    Signer.pad 25 rereadCode ++ (carryCode ++ Signer.pad 92 chainsCode) := by decide
 
 namespace RvsSearch
 

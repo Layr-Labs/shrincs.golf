@@ -1,7 +1,7 @@
--- Modified 2026-12-16 (Yukon, link D): verify change from Sikloon-btc PR 981 (6e7b0312) stacked with Yukon links A1 and A2; base hashsmasher420 PR 979 (4553fa5f), itself from matejbester PR 974.
--- Modified 2026-12-16 (Yukon, link V): removed the verifier's statically unreachable code and relinked the remaining routines; base hashsmasher420 PR 979, itself from matejbester PR 974.
 import ShrincsGolfCandidate.Match.Machine.VerifyTopBase
 import ShrincsGolfCandidate.Match.Bind2Codec
+-- Modified 2026-12-16 (Yukon, route loop): one table-driven loop (39 instructions, 576-byte table that boot moves below the fold tables) replaces the verifier's four path routes; the code behind it moved down by 13,292 bytes.
+-- Modified 2026-12-16 (Yukon, link V): removed the verifier's statically unreachable code and relinked the remaining routines; base hashsmasher420 PR 979, itself from matejbester PR 974.
 set_option debug.skipKernelTC true
 
 /-!
@@ -82,13 +82,14 @@ theorem rpc {t u : MachineState} (k : Nat) (h : t.pc = u.getReg .x1 &&& ~~~1#64)
 structure Fr (pk : PublicKey) (s : MachineState) : Prop where
   x2 : s.getReg .x2 = BitVec.ofNat 64 STACK_TOP
   ro : RodataAt s
+  tab : RouteTabAt s
   pk : PkInMem s pk
 
 variable {pk : PublicKey}
 
 theorem Fr.next {s t : MachineState} (h : Fr pk s) (h2 : t.getReg .x2 = s.getReg .x2) {ws : List (Nat × Nat)} (hm : MemEqOutside ws s t)
-    (d : disj roR ws = true) (d' : disj ioR ws = true) : Fr pk t :=
-  ⟨h2.trans h.x2, ro_keep h.ro (eqOn hm d), pk_keep h.pk (eqOn hm d')⟩
+    (d : disj roT ws = true) (d' : disj ioR ws = true) : Fr pk t :=
+  ⟨h2.trans h.x2, ro_keep h.ro (eqOn hm d).ro, tab_keep h.tab (eqOn hm d), pk_keep h.pk (eqOn hm d')⟩
 theorem Fr.same {s t : MachineState} (h : Fr pk s) (h2 : t.getReg .x2 = s.getReg .x2) (hm : ∀ a, t.getMem a = s.getMem a) : Fr pk t :=
   h.next h2 (ws := []) (fun a _ => hm a) rfl rfl
 theorem Fr.stk {s : MachineState} (h : Fr pk s) (n : Nat) : stk s n = (STACK_TOP - n, STACK_TOP) := by

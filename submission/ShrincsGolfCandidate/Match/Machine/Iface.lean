@@ -1,8 +1,9 @@
--- Modified 2026-12-16 (Yukon, link D): verify change from Sikloon-btc PR 981 (6e7b0312) stacked with Yukon links A1 and A2; base hashsmasher420 PR 979 (4553fa5f), itself from matejbester PR 974.
 import ShrincsGolfCandidate.Match.Machine.PkMath
 import ShrincsGolfCandidate.Match.Machine.Rod
 import ShrincsGolfCandidate.Match.CodeWDig
 -- Modified 2026-12-16 (Yukon, shared scan): the 43 unpack groups call one shared long-division scan; base hashsmasher420 PR 979, itself from matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, wire loop): one 27-instruction loop stores the 133 chain slots of the verifier's unpacker; the code behind it moved down by 9,228 bytes.
+-- Modified 2026-12-16 (Yukon, route loop): one table-driven loop (39 instructions, 576-byte table that boot moves below the fold tables) replaces the verifier's four path routes; the code behind it moved down by 13,292 bytes.
 -- Modified 2026-12-16 (Yukon, link V): removed the verifier's statically unreachable code and relinked the remaining routines; base hashsmasher420 PR 979, itself from matejbester PR 974.
 set_option debug.skipKernelTC true
 
@@ -73,7 +74,7 @@ structure RawSigAt (s : MachineState) (x : RawFields) : Prop where
 /-- The unpacker returns on success and jumps to the caller's reject label on malformed input. -/
 def UnpackSpec : Prop :=
   ∀ (s : MachineState) (sig : Sig), s.pc = VF_PC_unpack_sig → RodataAt s → readBuffer s 80 2754 = sig →
-    ∃ t k cyc, k ≤ 14538 ∧ cyc ≤ 14538 ∧ Steps verifyImage s k cyc t ∧
+    ∃ t k cyc, k ≤ 15795 ∧ cyc ≤ 15795 ∧ Steps verifyImage s k cyc t ∧
       RegsPreserved allClob s t ∧
       MemEqOutside [(0x1060, 0x1070), (0x1090, 0x10e0), (0x1a20, 0x1a48),
         (0x2000, 0x30a0), (0x4000, 0x4598), (0x5000, 0x5098)] s t ∧
@@ -83,14 +84,15 @@ def UnpackSpec : Prop :=
           ∃ ds, FracCodec.decodeChecked smallRad (sig.extractLsb' OFF_SMALL SMALL_BITS).toNat = some ds ∧
             RawSigAt t (rawFields sig ds)
 
-/-- The slot routine reads the two leaf indices and the 36 high digits in their fixed suffix order. -/
+/-- The slot routine reads the two leaf indices and, in the order its route table gives, the 36
+high digits. One loop serves all four routes, so the cost does not depend on the route. -/
 def PathSpec : Prop :=
   ∀ (s : MachineState) (sig : Sig) (p : ParsedSig) (pos : HTPos),
-    s.pc = VF_PC_path_slots → readBuffer s 80 2754 = sig → decodeSig sig = some p →
+    s.pc = VF_PC_path_slots → RouteTabAt s → readBuffer s 80 2754 = sig → decodeSig sig = some p →
     s.getMem 0x10f0#64 = BitVec.ofNat 64 pos.lf1.val →
     s.getMem 0x1100#64 = BitVec.ofNat 64 pos.lf3.val →
     (∀ i : Fin N_MERKLE, s.getMem (BitVec.ofNat 64 (0x4000 + 8 * (143 + i.val))) = BitVec.ofNat 64 (p.hi i)) →
-    ∃ t k cyc, k ≤ 1187 ∧ cyc ≤ 1187 ∧ Steps verifyImage s k cyc t ∧
+    ∃ t k cyc, k ≤ 1422 ∧ cyc ≤ 1854 ∧ Steps verifyImage s k cyc t ∧
       Ret s t allClob [(0x30a0, 0x3520)] ∧ t.getReg .x10 = 1#64 ∧ SlotsInMem t pos p
 
 end Survive
@@ -1689,143 +1691,5 @@ theorem unpack_before_chains (s : MachineState) (raw : Sig) (p : ParsedSig)
       unfold suffixDigitAddr
       omega)]
     exact hd j hj
-
-private abbrev pathPC (i : Nat) : Word := VF_PC_path_slots + BitVec.ofNat 64 (4 * i)
-
-private def pathCut (i n : Nat) : List (BitVec 32) := (CODE_pathDeep.drop i).take n
-
-private theorem pathCodeAt (i n : Nat) (h : i + n ≤ 859) :
-    CodeAt verifyImage (pathPC i) (pathCut i n) :=
-  CodeAt.sub codeAt_pathDeep i n (code_pathDeep_length.symm ▸ h)
-
-shrincs_block pathHeadBlock := symRun {} (pathCut 0 11) (pathPC 0) 11
-
-/-- The path dispatcher classifies the two shallow leaves and initializes its scratch pointers. -/
-theorem path_classify_frame (s : MachineState) (p : HTPos) (hpc : s.pc = VF_PC_path_slots)
-    (h1 : s.getMem 0x10f0#64 = BitVec.ofNat 64 p.lf1.val)
-    (h3 : s.getMem 0x1100#64 = BitVec.ofNat 64 p.lf3.val) :
-    ∃ t, Steps verifyImage s 11 11 t ∧ t.pc = 0x5e1c#64 ∧
-      t.getReg .x6 = BitVec.ofNat 64 (3 - p.flags) ∧
-      t.getReg .x8 = 0x850#64 ∧ t.getReg .x9 = 0x4000#64 ∧ t.getReg .x18 = 0x3000#64 ∧
-      t.getReg .x1 = s.getReg .x1 ∧ t.mem = s.mem ∧ RegsPreserved allClob s t := by
-  let t := pathHeadBlock.res.toState s
-  have hh := symRun_sound pathHeadBlock (pathCodeAt 0 11 (by decide)) s hpc (by
-    simp [Result.obligs, pathHeadBlock.res, Oblig.all])
-  refine ⟨t, hh, rfl, ?_, rfl, rfl, rfl, rfl, rfl,
-      by intro r h; cases r <;> first | rfl | exact False.elim (h (by decide))⟩
-  have hf1 : p.lf1.val < 2 ^ 64 := p.lf1.isLt.trans (by decide)
-  have hf3 : p.lf3.val < 2 ^ 64 := p.lf3.isLt.trans (by decide)
-  change ((if (s.getMem 0x10f0#64).ult 960#64 then 1#64 else 0#64) +
-      (if (s.getMem 0x1100#64).ult 312#64 then 1#64 else 0#64) <<< 1) = _
-  rw [h1, h3, BitVec.ult_eq_decide, BitVec.ult_eq_decide,
-    bv_ofNat_toNat_of_lt hf1, bv_ofNat_toNat_of_lt hf3]
-  by_cases a : p.lf1.val < 960 <;> by_cases b : p.lf3.val < 312 <;>
-    simp [HTPos.flags, shallow, htDeep, a, b, Nat.not_le_of_lt, Nat.le_of_not_gt]
-
-theorem path_classify (s : MachineState) (p : HTPos) (hpc : s.pc = VF_PC_path_slots)
-    (h1 : s.getMem 0x10f0#64 = BitVec.ofNat 64 p.lf1.val)
-    (h3 : s.getMem 0x1100#64 = BitVec.ofNat 64 p.lf3.val) :
-    ∃ t, Steps verifyImage s 11 11 t ∧ t.pc = 0x5e1c#64 ∧
-      t.getReg .x6 = BitVec.ofNat 64 (3 - p.flags) ∧
-      t.getReg .x8 = 0x850#64 ∧ t.getReg .x9 = 0x4000#64 ∧ t.getReg .x18 = 0x3000#64 ∧
-      t.getReg .x1 = s.getReg .x1 ∧ t.mem = s.mem := by
-  obtain ⟨t, hs, hp, hf, a, b, c, ra, hm, _⟩ := path_classify_frame s p hpc h1 h3
-  exact ⟨t, hs, hp, hf, a, b, c, ra, hm⟩
-
-shrincs_block pathCmpDeep := symRun {} (pathCut 11 2) (pathPC 11) 2
-shrincs_block pathCmpShallow1 := symRun {} (pathCut 14 2) (pathPC 14) 2
-shrincs_block pathCmpShallow3 := symRun {} (pathCut 17 2) (pathPC 17) 2
-shrincs_block pathJumpDeep := symRun {} (pathCut 13 1) (pathPC 13) 1
-shrincs_block pathJumpShallow1 := symRun {} (pathCut 16 1) (pathPC 16) 1
-shrincs_block pathJumpShallow3 := symRun {} (pathCut 19 1) (pathPC 19) 1
-shrincs_block pathJumpBoth := symRun {} (pathCut 20 1) (pathPC 20) 1
-
-private theorem path_cmp_pc (a b yes no : Word) :
-    (if a != b then no else yes) = (if a = b then yes else no) := by
-  by_cases h : a = b <;> simp [h]
-
-private theorem path_jumps (s : MachineState) (f : Fin 4) (hpc : s.pc = pathPC 11)
-    (hf : s.getReg .x6 = BitVec.ofNat 64 (3 - f.val)) :
-    ∃ t k, k ≤ 7 ∧ Steps verifyImage s k k t ∧ t.pc = pathRouteEntry f ∧
-      t.getReg .x8 = s.getReg .x8 ∧ t.getReg .x9 = s.getReg .x9 ∧
-      t.getReg .x18 = s.getReg .x18 ∧ t.getReg .x1 = s.getReg .x1 ∧ t.mem = s.mem ∧ RegsPreserved allClob s t := by
-  let a := pathCmpDeep.res.toState s
-  let b := pathCmpShallow1.res.toState a
-  let c := pathCmpShallow3.res.toState b
-  have ha := symRun_sound pathCmpDeep (pathCodeAt 11 2 (by decide)) s hpc (by
-    simp [Result.obligs, pathCmpDeep.res, Oblig.all])
-  have pa : a.pc = if s.getReg .x6 = 3#64 then pathPC 13 else pathPC 14 :=
-    path_cmp_pc _ _ _ _
-  have pb : b.pc = if s.getReg .x6 = 2#64 then pathPC 16 else pathPC 17 :=
-    path_cmp_pc _ _ _ _
-  have pc : c.pc = if s.getReg .x6 = 1#64 then pathPC 19 else pathPC 20 :=
-    path_cmp_pc _ _ _ _
-  by_cases h0 : f.val = 0
-  · have hpa : a.pc = pathPC 13 := by rw [pa, hf, h0]; rfl
-    have hj := symRun_sound pathJumpDeep (pathCodeAt 13 1 (by decide)) a hpa (by
-      simp [Result.obligs, pathJumpDeep.res, Oblig.all])
-    refine ⟨_, 3, by decide, ha.trans hj, ?_, rfl, rfl, rfl, rfl, rfl,
-      by intro r h; cases r <;> first | rfl | exact False.elim (h (by decide))⟩
-    simp [pathRouteEntry, h0, Result.toState_pc, pathJumpDeep.res, E.eval]
-  have hpa : a.pc = pathPC 14 := by
-    rw [pa, hf, if_neg]
-    intro h
-    have hn := congrArg BitVec.toNat h
-    simp only [BitVec.toNat_ofNat] at hn
-    omega
-  have hb := symRun_sound pathCmpShallow1 (pathCodeAt 14 2 (by decide)) a hpa (by
-    simp [Result.obligs, pathCmpShallow1.res, Oblig.all])
-  by_cases h1 : f.val = 1
-  · have hpb : b.pc = pathPC 16 := by rw [pb, hf, h1]; rfl
-    have hj := symRun_sound pathJumpShallow1 (pathCodeAt 16 1 (by decide)) b hpb (by
-      simp [Result.obligs, pathJumpShallow1.res, Oblig.all])
-    refine ⟨_, 5, by decide, (ha.trans hb).trans hj, ?_, rfl, rfl, rfl, rfl, rfl,
-      by intro r h; cases r <;> first | rfl | exact False.elim (h (by decide))⟩
-    simp [pathRouteEntry, h1, Result.toState_pc, pathJumpShallow1.res, E.eval]
-  have hpb : b.pc = pathPC 17 := by
-    rw [pb, hf, if_neg]
-    intro h
-    have hn := congrArg BitVec.toNat h
-    simp only [BitVec.toNat_ofNat] at hn
-    omega
-  have hc := symRun_sound pathCmpShallow3 (pathCodeAt 17 2 (by decide)) b hpb (by
-    simp [Result.obligs, pathCmpShallow3.res, Oblig.all])
-  by_cases h2 : f.val = 2
-  · have hpc' : c.pc = pathPC 19 := by rw [pc, hf, h2]; rfl
-    have hj := symRun_sound pathJumpShallow3 (pathCodeAt 19 1 (by decide)) c hpc' (by
-      simp [Result.obligs, pathJumpShallow3.res, Oblig.all])
-    refine ⟨_, 7, by decide, ((ha.trans hb).trans hc).trans hj, ?_, rfl, rfl, rfl, rfl, rfl,
-      by intro r h; cases r <;> first | rfl | exact False.elim (h (by decide))⟩
-    simp [pathRouteEntry, h2, Result.toState_pc, pathJumpShallow3.res, E.eval]
-  have h3 : f.val = 3 := by have := f.isLt; omega
-  have hpc' : c.pc = pathPC 20 := by rw [pc, hf, h3]; rfl
-  have hj := symRun_sound pathJumpBoth (pathCodeAt 20 1 (by decide)) c hpc' (by
-    simp [Result.obligs, pathJumpBoth.res, Oblig.all])
-  refine ⟨_, 7, by decide, ((ha.trans hb).trans hc).trans hj, ?_, rfl, rfl, rfl, rfl, rfl,
-      by intro r h; cases r <;> first | rfl | exact False.elim (h (by decide))⟩
-  simp [pathRouteEntry, h3, Result.toState_pc, pathJumpBoth.res, E.eval]
-
-/-- Every path reaches its route-specific body within 18 instructions with the wire intact. -/
-theorem path_dispatch_frame (s : MachineState) (p : HTPos) (hpc : s.pc = VF_PC_path_slots)
-    (h1 : s.getMem 0x10f0#64 = BitVec.ofNat 64 p.lf1.val)
-    (h3 : s.getMem 0x1100#64 = BitVec.ofNat 64 p.lf3.val) :
-    ∃ t k, k ≤ 18 ∧ Steps verifyImage s k k t ∧
-      t.pc = pathRouteEntry ⟨p.flags, (slot_mod_spec p).1⟩ ∧
-      t.getReg .x8 = 0x850#64 ∧ t.getReg .x9 = 0x4000#64 ∧ t.getReg .x18 = 0x3000#64 ∧
-      t.getReg .x1 = s.getReg .x1 ∧ t.mem = s.mem ∧ RegsPreserved allClob s t := by
-  obtain ⟨u, hstep, hp, hf, a, b, c, ra, hm, ru⟩ := path_classify_frame s p hpc h1 h3
-  obtain ⟨t, k, hk, hs, hr, a', b', c', ra', hm', rt⟩ := path_jumps u ⟨p.flags, (slot_mod_spec p).1⟩ hp hf
-  exact ⟨t, 11 + k, by omega, hstep.trans hs, hr, a'.trans a, b'.trans b, c'.trans c, ra'.trans ra, hm'.trans hm,
-    ru.trans rt (fun _ h => h) (fun _ h => h)⟩
-
-theorem path_dispatch (s : MachineState) (p : HTPos) (hpc : s.pc = VF_PC_path_slots)
-    (h1 : s.getMem 0x10f0#64 = BitVec.ofNat 64 p.lf1.val)
-    (h3 : s.getMem 0x1100#64 = BitVec.ofNat 64 p.lf3.val) :
-    ∃ t k, k ≤ 18 ∧ Steps verifyImage s k k t ∧
-      t.pc = pathRouteEntry ⟨p.flags, (slot_mod_spec p).1⟩ ∧
-      t.getReg .x8 = 0x850#64 ∧ t.getReg .x9 = 0x4000#64 ∧ t.getReg .x18 = 0x3000#64 ∧
-      t.getReg .x1 = s.getReg .x1 ∧ t.mem = s.mem := by
-  obtain ⟨t, k, hk, hs, hp, a, b, c, ra, hm, _⟩ := path_dispatch_frame s p hpc h1 h3
-  exact ⟨t, k, hk, hs, hp, a, b, c, ra, hm⟩
 
 end ShrincsGolfCandidate.S2769.Machine.Survive

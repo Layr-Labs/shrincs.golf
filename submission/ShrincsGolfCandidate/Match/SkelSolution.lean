@@ -1,9 +1,11 @@
--- Modified 2026-12-16 (Yukon, link D): verify change from Sikloon-btc PR 981 (6e7b0312) stacked with Yukon links A1 and A2; base hashsmasher420 PR 979 (4553fa5f), itself from matejbester PR 974.
--- Modified 2026-12-16 (Yukon, link A2): fold tables generated at boot; base hashsmasher420 PR 979 (4553fa5f), itself from matejbester PR 974.
--- Modified 2026-12-16 (Yukon, link A1): never-executed nop padding removed; base hashsmasher420 PR 979 (4553fa5f), itself from matejbester PR 974.
 import ShrincsGolf
 import ShrincsGolfCandidate.Match.SearchP6
 import ShrincsGolfCandidate.Match.Machine.SignAll
+-- Modified 2026-12-16 (Yukon, shared scan): the 43 unpack groups call one shared long-division scan; base hashsmasher420 PR 979, itself from matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, wire loop): one 27-instruction loop stores the 133 chain slots of the verifier's unpacker; the code behind it moved down by 9,228 bytes.
+-- Modified 2026-12-16 (Yukon, route loop): one table-driven loop (39 instructions, 576-byte table that boot moves below the fold tables) replaces the verifier's four path routes; the code behind it moved down by 13,292 bytes.
+-- Modified 2026-12-16 (Yukon, link V): removed the verifier's statically unreachable code and relinked the remaining routines; base hashsmasher420 PR 979, itself from matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, packed data): the signer's and the key generator's data segments are stored packed and unpacked in place by a 32-word stage before the boot code; base hashsmasher420 PR 979, itself from matejbester PR 974.
 set_option debug.skipKernelTC true
 
 namespace ShrincsGolfCandidate.S2769.Draft
@@ -12,28 +14,25 @@ open ShrincsGolf Machine
 /-- The signer schedule bounds seven routines before padding each slot. -/
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
 
-/-- Boot-synthesized Verify + Sign + Keygen: Keygen (11,004 B), Sign (62,772 B), Verify (79,712 B). -/
-def SignerCode.bytes : Nat := 11004 + 62772 + 58000
+/-- Boot-synthesized Verify + Sign + Keygen: Keygen (10,804 B) and Sign (51,007 B) with the data stored packed, Verify (35,500 B). -/
+def SignerCode.bytes : Nat := 10804 + 51007 + 35500
 
 open Survive Sr.UO.Retry in
 /-- Byte counts before any assumptions about how the seven routines execute. -/
 theorem scheduled_extent (src : SignerCode) :
-    (BootTop.bootKgImg.code.length = 2527 ∧
-      BootTop.bootKgImg.data.length = 896) ∧
-    (src.parts.image.code.length = 11349 ∧ src.parts.image.data.length = 17376) ∧
-    (Survive.verifyImage.code.length = 10516 ∧ Survive.verifyImage.data.length = 15936) := by
-  have kg_data : BootTop.bootKgImg.data.length = 896 := BootKg.data_length
-  have kg_size : BootTop.bootKgImg.byteSize = 11004 := BootTop.bootKgImg_byteSize
+    (BootTop.bootKgImg.code.length = 2518 ∧
+      BootTop.bootKgImg.data.length = 732) ∧
+    (src.parts.image.code.length = 11573 ∧ src.parts.image.data.length = 4715) ∧
+    (Survive.verifyImage.code.length = 4891 ∧ Survive.verifyImage.data.length = 15936) := by
+  have kg_data : BootTop.bootKgImg.data.length = 732 := BootNtt.kgLzData_length
+  have kg_size : BootTop.bootKgImg.byteSize = 10804 := BootTop.bootKgImg_byteSize
   rw [Riscv.Image.byteSize, kg_data] at kg_size
-  have kg_code : BootTop.bootKgImg.code.length = 2527 := by
+  have kg_code : BootTop.bootKgImg.code.length = 2518 := by
     generalize BootTop.bootKgImg.code.length = n at kg_size ⊢; omega
-  have sg_data : src.parts.image.data.length = 17376 := by
-    have hd : src.parts.specImage.data.length = 322752 :=
-      src.parts.spec_data_length (Signer.parts_fit src.length src.limit)
-    exact BootDp.sgMidTailData_length hd
-  have sg_size : src.parts.image.byteSize = 62772 := src.sign_byteSize
+  have sg_data : src.parts.image.data.length = 4715 := BootDp.sgLzData_length
+  have sg_size : src.parts.image.byteSize = 51007 := src.sign_byteSize
   rw [Riscv.Image.byteSize, sg_data] at sg_size
-  have sg_code : src.parts.image.code.length = 11349 := by omega
+  have sg_code : src.parts.image.code.length = 11573 := by omega
   exact ⟨⟨kg_code, kg_data⟩,
     ⟨sg_code, sg_data⟩,
     verifyCode_length, vfBootData_length⟩

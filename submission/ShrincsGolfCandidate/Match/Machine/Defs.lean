@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.Match.Machine.Img
 import ShrincsGolfCandidate.Match.SkelScheme
 import ShrincsGolfCandidate.S2795.Machine.Defs
+-- Modified 2026-12-16 (Yukon, route loop): one table-driven loop (39 instructions, 576-byte table that boot moves below the fold tables) replaces the verifier's four path routes; the code behind it moved down by 13,292 bytes.
 set_option debug.skipKernelTC true
 
 /-!
@@ -136,6 +137,9 @@ def DataAt (data : List Byte) (base : Nat) (s : MachineState) : Prop :=
     s.getMem (BitVec.ofNat 64 (base + 8 * i)) = bytesToWordLE ((data.drop (8 * i)).take 8)
 
 abbrev RodataAt := DataAt verifyData RO_FOLD_ODD
+
+/-- The route table of the path routine, where boot has put it: just below the fold tables. -/
+abbrev RouteTabAt := DataAt routeTableBytes ROUTE_TAB
 
 /-- The path slot contains the sibling quotient multiplied by the full modulus. -/
 def slotBase (p : HTPos) (sg : ParsedSig) (j : Nat) : Nat :=

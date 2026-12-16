@@ -1,4 +1,3 @@
--- Modified 2026-12-16 (Yukon, link D): verify change from Sikloon-btc PR 981 (6e7b0312) stacked with Yukon links A1 and A2; base hashsmasher420 PR 979 (4553fa5f), itself from matejbester PR 974.
 import ShrincsGolfCandidate.Match.Machine.Iface
 import ShrincsGolfCandidate.Match.Machine.WotsDp
 import ShrincsGolfCandidate.Match.Machine.Rod
@@ -11,6 +10,8 @@ import ShrincsGolfCandidate.Match.Machine.FoldSpec
 import ShrincsGolfCandidate.Match.Machine.TreeLeafFrame
 import ShrincsGolfCandidate.Match.Machine.VerifyTopBase
 -- Modified 2026-12-16 (Yukon, shared scan): the 43 unpack groups call one shared long-division scan; base hashsmasher420 PR 979, itself from matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, wire loop): one 27-instruction loop stores the 133 chain slots of the verifier's unpacker; the code behind it moved down by 9,228 bytes.
+-- Modified 2026-12-16 (Yukon, route loop): one table-driven loop (39 instructions, 576-byte table that boot moves below the fold tables) replaces the verifier's four path routes; the code behind it moved down by 13,292 bytes.
 -- Modified 2026-12-16 (Yukon, link V): removed the verifier's statically unreachable code and relinked the remaining routines; base hashsmasher420 PR 979, itself from matejbester PR 974.
 set_option debug.skipKernelTC true
 
@@ -19,7 +20,7 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base (CodeAt.sub)
 
 /-- The relocated jumps select the fold schedule and restore both kinds of siblings. -/
-def CODE_ht_verify := ((((((((((((((((((Machine.CODE_ht_verify).set 71 0xf94ff0ef#32).set 93 0x0350706f#32).set 95 0x9b1ff0ef#32).set 96 0x2690706f#32).set 97 0x00b532b3#32).set 98 0xfff28293#32).set 99 0x0015d593#32).set 100 0x0055f5b3#32).set 101 0x40b50533#32).set 102 0x405005b3#32).set 103 0x00008067#32).set 153 0xd14ff0ef#32).set 167 0xee9ff0ef#32).set 176 0x6700706f#32).set 205 0xc78ff0ef#32).set 206 0xc40ff0ef#32).set 211 0x3b00006f#32).set 213 0x6200706f#32
+def CODE_ht_verify := ((((((((((((((((((Machine.CODE_ht_verify).set 71 0xf94ff0ef#32).set 93 0x03c0206f#32).set 95 0x9b1ff0ef#32).set 96 0x2700206f#32).set 97 0x00b532b3#32).set 98 0xfff28293#32).set 99 0x0015d593#32).set 100 0x0055f5b3#32).set 101 0x40b50533#32).set 102 0x405005b3#32).set 103 0x00008067#32).set 153 0xd14ff0ef#32).set 167 0xee9ff0ef#32).set 176 0x6790106f#32).set 205 0xc78ff0ef#32).set 206 0xc40ff0ef#32).set 211 0x3b00006f#32).set 213 0x6290106f#32
 
 theorem codeAt_VF_ht_verify : CodeAt verifyImage VF_PC_ht_verify CODE_ht_verify := by
   have link := CodeAt.sub codeAt_routines 576 244 (by rw [routineWords_length]; decide)

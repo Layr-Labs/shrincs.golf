@@ -1,13 +1,12 @@
--- Modified 2026-12-16 (Yukon, link A2): fold tables generated at boot; base hashsmasher420 PR 979 (4553fa5f), itself from matejbester PR 974.
 import ShrincsGolfCandidate.Match.Machine.S54BootLift
 import ShrincsGolfCandidate.Match.Machine.S54BootNtt
-import ShrincsGolfCandidate.Match.Machine.S54BootKg
+import ShrincsGolfCandidate.Match.Machine.S54BootLz
 
 /-! # Boot Synthesizer Top-Level Integration (`S54BootTop`)
 
 Proves `boot_keygen_ok : Top.ProgOkP layout69 imgs .keygen` and `bootKgImg_valid` for
-`bootKgImg := BootKg.bootKgImage (Survive.Keygen.program Survive.Keygen.continuation)`
-(`11,004 B`; link A2: the fold table is generated at boot, `S54BootKg`) via direct post-`0x1000` `CodeAt` lifting
+`bootKgImg := BootNtt.bootKgImage (Survive.Keygen.program Survive.Keygen.continuation)`
+(`12,360 B`, saving `-108,480 B`) via direct post-`0x1000` `CodeAt` lifting
 (`BootLift.codeAt_of_codeTailEq`) without modifying `KeygenTopOk.lean` or `SrAll.lean`.
 
 Also provides `bootImages69` and `bootSgImg_valid` for `boot_overlay/`.
@@ -25,6 +24,7 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 open ShrincsGolfCandidate.S2769.BootLift
 open ShrincsGolfCandidate.S2769.Machine.BootNtt
+open ShrincsGolfCandidate.S2769.Machine.BootLz
 open ShrincsGolfCandidate.S2769.Machine.Survive
 open ShrincsGolfCandidate.S2769.Machine.Survive.Keygen
 open ShrincsGolfCandidate.S2769.Machine.Survive (DataAt)
@@ -38,13 +38,13 @@ set_option maxHeartbeats 1200000
 /-! ### 1. Boot Keygen Image Properties -/
 
 abbrev oldKgImage : Image := program continuation
-def bootKgImg : Image := BootKg.bootKgImage oldKgImage
+def bootKgImg : Image := lzKgImage oldKgImage
 
-theorem bootKgImg_byteSize : bootKgImg.byteSize = 11004 :=
-  BootKg.bootKgImage_byteSize keygen_extent.1
+theorem bootKgImg_byteSize : bootKgImg.byteSize = 10956 :=
+  lzKgImage_byteSize keygen_extent.1
 
-theorem bootKgImg_dataBase : dataBase bootKgImg = 0xfffc80 :=
-  BootKg.bootKgImage_dataBase oldKgImage
+theorem bootKgImg_dataBase : dataBase bootKgImg = 0xfffcc0 :=
+  lzKgImage_dataBase oldKgImage
 
 theorem bootKgImg_valid : bootKgImg.Valid Red.Sizes69 layout69 := by
   refine ⟨bootKgImg_byteSize.trans_lt (by decide), ?_⟩
@@ -53,7 +53,7 @@ theorem bootKgImg_valid : bootKgImg.Valid Red.Sizes69 layout69 := by
   decide
 
 theorem bootKgImg_codeTailEq : CodeTailEq oldKgImage bootKgImg :=
-  BootKg.bootKgImage_code_eq keygen_extent.1
+  lzKgImage_code_eq keygen_extent.1
 
 /-! ### 2. CodeAt Lifting from `oldKgImage` to `bootKgImg` (`pc ≥ 0x1004`) -/
 
@@ -126,25 +126,25 @@ private theorem book_outside_allFrame : ∀ p : Word, 0xfff690 ≤ p.toNat →
 /-! ### 3. Full Keygen Simulation & `boot_keygen_ok` -/
 
 private theorem boot_kg_fuel :
-    1125000 + leafSteps + (3 + SFit.lists 3) + 140 + 1 ≤ CYCLE_LIMIT := by decide
+    1136000 + leafSteps + (3 + SFit.lists 3) + 140 + 1 ≤ CYCLE_LIMIT := by decide
 
 theorem boot_keygen_sim_bounded (imgs : Program → Image) (sk : SecretKey)
     (himg : imgs .keygen = bootKgImg) :
     ExecSim (fun e pk blks _ => e.exit = .success ∧ readBuffer e.state 32 16 = pk ∧
-      e.compressions = blks ∧ e.cycles ≤ 1370000 + treeCycles + 1025)
+      e.compressions = blks ∧ e.cycles ≤ 1375000 + treeCycles + 1025)
       (Riscv.execute (imgs .keygen) CYCLE_LIMIT (initialState (Top.sub69 layout69 imgs) .keygen sk))
       (keygenIdealS searchP sk) := by
   rw [himg]
   let sub := Top.sub69 layout69 imgs
   let s := initialState sub .keygen sk
   obtain ⟨a, kb, cycb, hkb, hcycb, hboot, hapc, hax2, hant, hatab, habook, hapairs, halo, hahi⟩ :=
-    BootKg.kg_boot_run sub sk rfl himg
+    lz_kg_boot_run sub sk rfl himg
   have hleaves := leaves_run boot_ntt_code boot_start_code boot_fold_link boot_table_ro
     hant hatab hapairs hapc hax2 (S2795.skSeedOf sk) halo hahi
-  have hpref : SimRun bootKgImg s (htLeavesM (S2795.skSeedOf sk) 3 0 none) (1125000 + leafSteps)
+  have hpref : SimRun bootKgImg s (htLeavesM (S2795.skSeedOf sk) 3 0 none) (1136000 + leafSteps)
       fun t lv c =>
         t.pc = 0x2134#64 ∧ t.getReg .x2 = BootNtt.W 0xfe4b30 ∧ DataAt (book 3) 0xfff690 t ∧
-        Ends t lv.1 ∧ Cost c (1370000 + leafOwn) Survive.Keygen.leafBlocks := by
+        Ends t lv.1 ∧ Cost c (1375000 + leafOwn) Survive.Keygen.leafBlocks := by
     refine (SimRun.steps_then hboot hleaves).conseq (Nat.add_le_add_right hkb _) ?_
     rintro t lv _ ⟨c, ⟨tpc, tsp, tmem, tends, tcost⟩, _, rfl⟩ _
     have tbook : DataAt (book 3) 0xfff690 t := by
@@ -176,11 +176,11 @@ theorem boot_keygen_sim_bounded (imgs : Program → Image) (sk : SecretKey)
           (fun _ _ _ _ _ res => ⟨by rw [sp]; exact res.1.1, res.2⟩)
     exact hcont.handlers boot_route shape
   have htree : SimRun bootKgImg s (htTreeS searchP (S2795.skSeedOf sk) 3 0)
-      (1125000 + leafSteps + (3 + SFit.lists 3)) fun v out c =>
+      (1136000 + leafSteps + (3 + SFit.lists 3)) fun v out c =>
         Picked 0x2438#64 (BootNtt.W 0xfe4b30) v out.top ∧
         (∀ p, out.top = some p → FitPair (htShape 3) p) ∧
         c.blocks ≤ Survive.Keygen.leafBlocks + 111744 ∧
-        c.cycles ≤ 1370000 + 130 * Survive.Keygen.leafBlocks + leafOwn + (3 + SFit.lists 3) := by
+        c.cycles ≤ 1375000 + 130 * Survive.Keygen.leafBlocks + leafOwn + (3 + SFit.lists 3) := by
     unfold htTreeS
     refine SimRun.bind_flat hpref ?_
     rintro t lv c₁ ⟨tpc, tsp, tbook, tends, tcyc, tblks⟩ _
@@ -209,8 +209,8 @@ theorem boot_keygen_sim_bounded (imgs : Program → Image) (sk : SecretKey)
     exact tcyc.trans (Nat.add_le_add_right (Nat.mul_le_mul_left 130 tblks) _)
   -- Final pkChainM + ECALL halt
   have hfull : SimRun bootKgImg s (keygenIdealS searchP sk)
-      (1125000 + leafSteps + (3 + SFit.lists 3) + 140) fun t pk c =>
-        Finished bootKgImg t pk ∧ c.cycles ≤ 1370000 + treeCycles + 1024 := by
+      (1136000 + leafSteps + (3 + SFit.lists 3) + 140) fun t pk c =>
+        Finished bootKgImg t pk ∧ c.cycles ≤ 1375000 + treeCycles + 1024 := by
     unfold keygenIdealS
     refine SimRun.bind_flat htree ?_
     rintro t out c₁ ⟨hpkt, hok, _, hcyct⟩ _
@@ -228,7 +228,7 @@ theorem boot_keygen_ok (imgs : Program → Image) (himg : imgs .keygen = bootKgI
     Top.ProgOkP layout69 imgs .keygen := by
   intro h sk
   let sub := Top.sub69 layout69 imgs
-  have hcyc_room : 1370000 + treeCycles + 1025 < CYCLE_LIMIT := by decide
+  have hcyc_room : 1375000 + treeCycles + 1025 < CYCLE_LIMIT := by decide
   have sim : ExecSim (fun e pk blks _ => e.exit = .success ∧ readBuffer e.state 32 16 = pk ∧
       e.compressions = blks ∧ e.cycles < CYCLE_LIMIT)
       (Riscv.execute (imgs .keygen) CYCLE_LIMIT (initialState sub .keygen sk))
@@ -251,7 +251,7 @@ theorem boot_keygen_ok (imgs : Program → Image) (himg : imgs .keygen = bootKgI
 theorem boot_keygen_cycles (imgs : Program → Image) (himg : imgs .keygen = bootKgImg)
     (h : Hash) (sk : SecretKey) :
     (evalWithAnswerFn h ((Top.sub69 layout69 imgs).run .keygen sk)).cycles ≤
-      1370000 + treeCycles + 1025 := by
+      1375000 + treeCycles + 1025 := by
   refine le_trans (eval_run_cycles (Top.sub69 layout69 imgs) .keygen sk h).le ?_
   exact ((boot_keygen_sim_bounded imgs sk himg).eval h).2.2.2
 

@@ -445,7 +445,7 @@ theorem fail_at (fit : p.Fits) : CodeAt p.image 0x2338 [p.fail] := by
     unfold MAX_PROGRAM_BYTES at this
     rw [p.length]; omega
   have hpos : 0 < p.specImage.code.length := by rw [p.spec_code_length fit]; omega
-  have heq : BootLift.CodeTailEq p.specImage p.image := BootDp.bootSgImage_code_eq hpos
+  have heq : BootLift.CodeTailEq p.specImage p.image := BootLz.lzSgImage_code_eq hpos
   exact BootLift.codeAt_of_codeTailEq heq (by decide)
     (Sr.UO.Retry.Lower.linked p.scan p.batch Starts.bootJump p.fail p.win p.tail p.extra
       fit.space bound).2.2.2.2.2.1

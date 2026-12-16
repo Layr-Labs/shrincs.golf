@@ -1,4 +1,3 @@
--- Modified 2026-12-16 (Yukon, link A1): never-executed nop padding removed; base hashsmasher420 PR 979 (4553fa5f), itself from matejbester PR 974.
 import ShrincsGolfCandidate.Match.Machine.SignTop
 set_option debug.skipKernelTC true
 
@@ -34,7 +33,7 @@ private def twinsFront : List (BitVec 32) := [
   0x03079793#32, 0x0307d793#32, 0x00da3023#32, 0x00ea3423#32, 0x000a3823#32, 0x006a3c23#32,
   0x00141413#32, 0x00541393#32, 0x013383b3#32, 0x00f3bc23#32, 0x0303bc23#32, 0xf71ff06f#32,
   0x00100293#32, 0x00540e63#32, 0x00147313#32, 0x00031663#32, 0x00140413#32, 0xf59ff06f#32,
-  0x00145413#32, 0xfe5ff06f#32, 0xbddff06f#32, 0xe59ff06f#32, 0x001c9513#32, 0x01950533#32,
+  0x00145413#32, 0xfe5ff06f#32, 0x1cc0006f#32, 0xe59ff06f#32, 0x001c9513#32, 0x01950533#32,
   0x00351513#32, 0x01550533#32, 0x000a8593#32, 0x00a40637#32, 0x00a41293#32, 0x00560633#32,
   0x04a5f663#32, 0x0005b283#32, 0x0085b303#32, 0x01863383#32, 0x01858693#32, 0x02060713#32,
   0x02a6f463#32, 0x0006b783#32, 0x00579a63#32, 0x0086b783#32, 0x00679663#32, 0x01873783#32,
@@ -649,7 +648,7 @@ private theorem step_back {im : Image} {s : MachineState} {i b : Nat}
 
 private theorem step_win {im : Image} {s : MachineState} (hc : Code im) (pc : s.pc = pcT 42)
     (a : At s 1) :
-    ∃ t, Steps im s 3 3 t ∧ t.pc = 0xa150 ∧ ∀ p, t.getMem p = s.getMem p := by
+    ∃ t, Steps im s 3 3 t ∧ t.pc = 0xa740 ∧ ∀ p, t.getMem p = s.getMem p := by
   have p := symRun_sound bdone (hc.subF 42 2 (by decide)) s pc trivial
   have pu : (bdone.res.toState s).pc = pcT 50 := by
     simp only [Result.toState_pc, bdone.res, E.eval, CmpOp.eval, a.id, pcT]; decide

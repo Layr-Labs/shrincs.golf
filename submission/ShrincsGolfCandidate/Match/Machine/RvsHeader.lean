@@ -1,4 +1,3 @@
--- Modified 2026-12-16 (Yukon, link A1): never-executed nop padding removed; base hashsmasher420 PR 979 (4553fa5f), itself from matejbester PR 974.
 import ShrincsGolfCandidate.Match.Machine.SignTop
 set_option debug.skipKernelTC true
 
@@ -193,12 +192,12 @@ theorem plainNo_eq_chunks14 (k : Nat) (hk : k < 255) :
     SECTION 2: Machine Code Definitions (358 words at `0x3a000`)
     ============================================================================ -/
 
-abbrev HDR_BASE : Word := 0xa794#64
+abbrev HDR_BASE : Word := 0xab30#64
 abbrev IDX_SCAN12 : Nat := 345
 
 def W_SLLI_12_30 : BitVec 32 := 0x01e61613#32  -- slli x12, x12, 30
 def W_ADD_12_14  : BitVec 32 := 0x00e60633#32  -- add  x12, x12, x14
-def W_JAL_RA_PACK : BitVec 32 := 0x044000ef#32  -- jal x1, 0x44 (68 bytes -> 0xad2c)
+def W_JAL_RA_PACK : BitVec 32 := 0x044000ef#32  -- jal x1, 0x44 (68 bytes -> 0xb0c8)
 
 /-- 6 words [0..6): copy salt from spill `0x1a000..0x1a008` to `ADDR_R97` (`0x1060..0x1068`), leaving `x5 = 0x1000`. -/
 def saltCode : List (BitVec 32) := [
@@ -413,10 +412,10 @@ theorem step_jal_ra_pack {im : Image} {pc : Word}
     simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, signExtend21, hpc]
   exact Steps.step hf hs (Steps.refl _)
 
-theorem align4_mask (n : Nat) (_hn : 0xa794 + 4 * n < 2 ^ 64) :
+theorem align4_mask (n : Nat) (_hn : 0xab30 + 4 * n < 2 ^ 64) :
     (HDR_BASE + BitVec.ofNat 64 (4 * n)) &&& ~~~1#64 = HDR_BASE + BitVec.ofNat 64 (4 * n) := by
-  have heq : HDR_BASE + BitVec.ofNat 64 (4 * n) = BitVec.ofNat 64 (0xa794 + 4 * n) := by
-    exact bv_ofNat_add 0xa794 (4 * n)
+  have heq : HDR_BASE + BitVec.ofNat 64 (4 * n) = BitVec.ofNat 64 (0xab30 + 4 * n) := by
+    exact bv_ofNat_add 0xab30 (4 * n)
   rw [heq]
   apply BitVec.eq_of_getLsbD_eq
   intro i hi
@@ -424,7 +423,7 @@ theorem align4_mask (n : Nat) (_hn : 0xa794 + 4 * n < 2 ^ 64) :
     decide_true, Bool.true_and]
   cases i with
   | zero =>
-    have h0 : (0xa794 + 4 * n).testBit 0 = false := by
+    have h0 : (0xab30 + 4 * n).testBit 0 = false := by
       rw [Nat.testBit_zero]; simp; omega
     simp [h0]
   | succ j =>
@@ -1374,7 +1373,7 @@ theorem plain_and_call_run {im : Image} (hc : CodeAt im HDR_BASE headerCodeImpl)
     (hpc : s.pc = HDR_BASE + BitVec.ofNat 64 (4 * 31))
     (hwords : ∀ r : Fin 15, s.getMem (ADDR_BGS_RK + BitVec.ofNat 64 (8 * r.val)) = w (gd.ch.wd r).val) :
     ∃ t, Steps im s 12075 12075 t ∧
-      t.pc = 0xad2c#64 ∧
+      t.pc = 0xb0c8#64 ∧
       t.getReg .x1 = HDR_BASE + BitVec.ofNat 64 (4 * 342) ∧
       t.getReg .x2 = 0xfa0000#64 ∧
       (∀ r : Fin 15, t.getMem (ADDR_BGS_RK + BitVec.ofNat 64 (8 * r.val)) =
@@ -1588,8 +1587,8 @@ theorem plain_and_call_run {im : Image} (hc : CodeAt im HDR_BASE headerCodeImpl)
   have hs10_st := step_jal_ra_pack c_jalr s9 hs9_pc
   set t := (s9.setReg .x1 (HDR_BASE + BitVec.ofNat 64 (4 * 341) + 4#64)).setPC
     ((HDR_BASE + BitVec.ofNat 64 (4 * 341)) + 68#64)
-  have ht_pc : t.pc = 0xad2c#64 := by
-    change (HDR_BASE + BitVec.ofNat 64 (4 * 341)) + 68#64 = 0xad2c#64
+  have ht_pc : t.pc = 0xb0c8#64 := by
+    change (HDR_BASE + BitVec.ofNat 64 (4 * 341)) + 68#64 = 0xb0c8#64
     rfl
   have ht_x1 : t.getReg .x1 = HDR_BASE + BitVec.ofNat 64 (4 * 342) := by
     change HDR_BASE + BitVec.ofNat 64 (4 * 341) + 4#64 = _
@@ -1689,15 +1688,15 @@ def headerCode : List (BitVec 32) := RvsHeaderP.headerCodeImpl
 theorem header_fits : headerCode.length ≤ 358 := by
   rw [headerCode, RvsHeaderP.headerCodeImpl_len]
 
-theorem header_run {im : Image} (hc : CodeAt im 0xa794 headerCode) : HeaderSpec im := by
+theorem header_run {im : Image} (hc : CodeAt im 0xab30 headerCode) : HeaderSpec im := by
   intro hfields hpack s gd f os x fuel i j hpc hro hspill hdig hlim hfts hlayers
   have hc' : CodeAt im RvsHeaderP.HDR_BASE RvsHeaderP.headerCodeImpl := hc
   -- Split saltCode and stripCode from headerCode
-  have hcSalt : CodeAt im 0xa794#64 RvsHeaderP.saltCode := by
+  have hcSalt : CodeAt im 0xab30#64 RvsHeaderP.saltCode := by
     unfold RvsHeaderP.headerCodeImpl at hc'
     simp only [List.append_assoc] at hc'
     exact RvsPackP.CodeAt.append_left hc'
-  have hcStrip : CodeAt im (0xa794#64 + 24#64) RvsHeaderP.stripCode := by
+  have hcStrip : CodeAt im (0xab30#64 + 24#64) RvsHeaderP.stripCode := by
     unfold RvsHeaderP.headerCodeImpl at hc'
     simp only [List.append_assoc] at hc'
     have h := RvsPackP.CodeAt.append_right (a := RvsHeaderP.saltCode) hc'

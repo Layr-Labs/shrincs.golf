@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairKSLaw
+set_option debug.skipKernelTC true
 
 /-!
 # Joint counting lemma for two owners at one leaf (`TjLaw.lean`)

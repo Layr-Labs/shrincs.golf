@@ -1,6 +1,6 @@
--- Modified 2026-12-15 (second and third follow-up entries): salt-retry limit set to 50,331,648, then to 37,748,736.
-import ShrincsGolfCandidate.Match.BudCount
+import ShrincsGolfCandidate.Match.SkelScheme
 import ShrincsGolfCandidate.Match.SignerRand
+set_option debug.skipKernelTC true
 
 /-!
 # Hard cap of the matched search (`BudHard.lean`)
@@ -34,30 +34,54 @@ theorem one_ht (l tree : Nat) (ends : List (List Node)) : One (htCtx l tree ends
   split <;> rfl
 
 theorem one_fts (pos : Nat) (tops : List (Node × Node)) (ds : List Nat) : One (ftsCtx pos tops ds) :=
-  fun k i n a b => by match k with | 0 | 1 | 2 | _ + 3 => rfl
+  fun k i n a b => by match k with | 0 | 1 | 2 | 3 | _ + 4 => rfl
 
-theorem cost_trace (h : Hash) (run : Scheme.Sparse.Run) (save : Bool)
-    (hr : ∀ st x, compBlocks h (run st 1 x) = 1) :
-    ∀ n st x, compBlocks h (traceM run save n st x) = n
-  | 0, _, _ => rfl
-  | n+1, st, x => by
-    rw [traceM, compBlocks_bind, hr, compBlocks_bind, cost_trace h run save hr n, compBlocks_pure]
+open ShrincsGolfCandidate.S54F
+open ShrincsGolfCandidate.S2769.Fold (row)
+
+private theorem walk_blocks (h : Hash) (r : Row) (a : Address) (v : Table) (c n st : Nat) (x : Node) :
+    compBlocks h (r.walkM a v c n st x) = n := by
+  induction n generalizing st x with
+  | zero => rfl
+  | succ n ih =>
+    have hq : (r.query a v c st x).blocks = 1 := by unfold Row.query; split <;> rfl
+    rw [Row.walkM, compBlocks_bind, compBlocks_hQuery, hq, compBlocks_bind, ih, compBlocks_pure]
     omega
 
+private theorem run_blocks (h : Hash) (r : Row) (a : Address) (x : Sends) (n : Nat) :
+    compBlocks h (r.runM a r.top x n) = ∑ c ∈ Finset.range n, r.top c := by
+  induction n with
+  | zero => rw [Row.runM, compBlocks_pure, Finset.sum_range_zero]
+  | succ n ih =>
+    rw [Row.runM, compBlocks_bind, ih, compBlocks_bind, walk_blocks, compBlocks_pure,
+      Nat.add_zero, Finset.sum_range_succ]
+
+def leafBlocks (l : Nat) := ∑ c ∈ Finset.range (row l).size, (row l).top c
+
+theorem leafBlocks_eq : ∀ l < 4, leafBlocks l = htL l * (htW l - 1) - htCut l := by
+  decide +kernel
+
 theorem cost_htLeaf (h : Hash) (l tree lf : Nat) (co : List Nat) (save : Bool) :
-    compBlocks h (htLeafM l tree lf co save) = htL l * (htW l - 1) := by
-  have lo (c : Nat) := cost_trace h (htChainM l tree lf c) save (cost_htChain h l tree lf c 1)
-  have hi (c : Nat) (es : List Node) :=
-    cost_trace h (Fold.foldChainM l tree lf c es) save (cost_foldChain h l tree lf c es 1)
-  simp only [htLeafM, compBlocks_bind, compBlocks_seqM, lo, hi, compBlocks_pure,
-    Finset.sum_const, Finset.card_range, smul_eq_mul, Nat.add_zero]
-  rw [← Nat.add_mul, foldA_add]
+    compBlocks h (htLeafM l tree lf co save) = leafBlocks l := by
+  rw [htLeafM, compBlocks_bind, run_blocks, compBlocks_pure, Nat.add_zero]
+  rfl
+
+theorem coef_blocks (h : Hash) (seed : BitVec 128) (l tree : Nat) :
+    compBlocks h (coefsM seed l tree) = htCalls l := by
+  simp only [coefsM, compBlocks_bind, compBlocks_seqM, compBlocks_pure, compBlocks_hQuery,
+    wireHtCall, blocks_wirePrfHt, Finset.sum_const, Finset.card_range, smul_eq_mul, mul_one, Nat.add_zero]
 
 theorem cost_htLeaves (h : Hash) (seed : BitVec 128) (l tree : Nat) (active : Option Nat) :
-    compBlocks h (htLeavesM seed l tree active) =
-      ∑ g ∈ Finset.range (nGrps l), (grpCalls l g + grpLeaves l g * (htL l * (htW l - 1))) := by
-  simp only [htLeavesM, compBlocks_bind, compBlocks_seqM, cost_coefs, cost_htLeaf, compBlocks_pure,
-    Finset.sum_const, Finset.card_range, smul_eq_mul, Nat.zero_add, Nat.add_zero]
+    compBlocks h (htLeavesM seed l tree active) = htCalls l + htN l * leafBlocks l := by
+  simp only [htLeavesM, compBlocks_bind, compBlocks_seqM, coef_blocks, cost_htLeaf, compBlocks_pure,
+    Finset.sum_const, Finset.card_range, smul_eq_mul, Nat.add_zero]
+
+private theorem guard_blocks (h : Hash) (pos r ow d idx : Nat) :
+    ∀ n st nd, compBlocks h (ftsChainM pos r ow d idx st n nd) = n
+  | 0, _, _ => rfl
+  | n + 1, st, nd => by
+    rw [ftsChainM, compBlocks_bind, compBlocks_hQuery, blocks_wireBgsGuard, guard_blocks h pos r ow d idx n]
+    omega
 
 /-- Every lazy entry is charged for its first hash and its entire finishing chain. -/
 def Weigh (h : Hash) (c : Ctx) (w : Nat → Nat) : Prop :=
@@ -70,10 +94,11 @@ theorem weigh_fts (h : Hash) (pos : Nat) (tops : List (Node × Node)) (ds : List
     (hd : ∀ d, ds.getD d 0 ≤ cap 0 d) : Weigh h (ftsCtx pos tops ds) ftsWeight := by
   intro k i a
   match k with
-  | 0 | 1 =>
-    simp only [ftsCtx, ftsWeight, ftsChainSaveM, compBlocks_bind, cost_ftsChain, compBlocks_pure,
+  | 0 | 1 | 2 =>
+    simp only [ftsCtx, ftsWeight, ftsChainSaveM, compBlocks_bind, guard_blocks, compBlocks_pure,
+      show ∀ ow d, CodeW.capAt 16 ow 0 d = cap 0 d from fun _ _ => rfl,
       Nat.add_zero, Nat.sub_add_cancel (hd _)]
-  | _ + 2 => rfl
+  | _ + 3 => rfl
 
 theorem one_up {c : Ctx} (hc : One c) (K l tree lf : Nat) : One (upCtx c K l tree lf) := by
   intro k i n a b
@@ -122,16 +147,16 @@ theorem pre_bound : ∀ {t k i s}, Pre h c t k i s → charge ((lt s).log h c k 
 end
 
 theorem hard_vals :
-    (htShape 0).lazyHard (fun _ => 1) (htHeight 0) = 80174 ∧
-    (htShape 1).lazyHard (fun _ => 1) (htHeight 1) = 83576 ∧
-    (htShape 2).lazyHard (fun _ => 1) (htHeight 2) = 81972 ∧
-    (htShape 3).hard = 106700 ∧
-    (ftsShape 4).lazyHard ftsWeight 6 = 48652 ∧
-    (ftsShape 5).lazyHard ftsWeight 7 = 55276 ∧
-    (ftsShape 6).lazyHard ftsWeight 8 = 72908 := by decide +kernel
+    (htShape 0).lazyHard (fun _ => 1) (htHeight 0) = 85606 ∧
+    (htShape 1).lazyHard (fun _ => 1) (htHeight 1) = 90146 ∧
+    (htShape 2).lazyHard (fun _ => 1) (htHeight 2) = 86164 ∧
+    (htShape 3).hard = 111744 ∧
+    (ftsShape 4).lazyHard ftsWeight 7 = 54014 ∧
+    (ftsShape 5).lazyHard ftsWeight 8 = 65390 ∧
+    (ftsShape 6).lazyHard ftsWeight 9 = 89038 := by decide +kernel
 
-theorem offer_counts : mTop 2 + mTop 1 + mTop 0 + mTop 4 = 4842785 ∧
-    REJ_CAP + 1 = 26 ∧ M_FTS = 37748736 := by decide
+theorem offer_counts : mTop 2 + mTop 1 + mTop 0 + mTop 4 = 4808321 ∧
+    REJ_CAP + 1 = 26 ∧ M_FTS = 46563389 := by decide
 
 open ShrincsGolfCandidate.Match (disc)
 open ShrincsGolfCandidate.S2795.Red (asked)

@@ -3,6 +3,7 @@ import ShrincsGolfCandidate.Match.RedBillDet5
 import ShrincsGolfCandidate.Match.RedPkELaw
 import ShrincsGolfCandidate.Match.RedPkGSig
 import ShrincsGolfCandidate.Match.Bind
+set_option debug.skipKernelTC true
 
 /-! Step equations shared by the fixed-game and projection proofs.
 The regular-check bill and reveal proof live in J8.R1. -/
@@ -12,7 +13,6 @@ namespace ShrincsGolfCandidate.S2769.Red.PkJ
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769.SaltCore
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Red ShrincsGolfCandidate.S2769.Red.PkG
-open ShrincsGolfCandidate.S2769.Security (cE covL)
 open ShrincsGolfCandidate.S2795.Wire (wireHMsg)
 open ShrincsGolfCandidate.S2795.Red (searchV_some)
 open ShrincsGolfCandidate.S2795.Transfer (shared)

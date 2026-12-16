@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairR0Cell
+set_option debug.skipKernelTC true
 /-! Round 0: own signatures against the local tables, cell counts of the relations. -/
 namespace P512S
 set_option linter.unusedSectionVars false

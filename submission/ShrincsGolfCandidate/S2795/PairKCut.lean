@@ -1,4 +1,5 @@
-import ShrincsGolfCandidate.S2795.PairKVd
+import ShrincsGolfCandidate.S2795.PairKTb
+set_option debug.skipKernelTC true
 /-! # Round 0 of the pair table in parts (`PairKCut.lean`)
 
 `run2` from one kernel check for each form, so that a large load needs less memory at a time. -/

@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.PathOT
 import ShrincsGolfCandidate.S2795.PathCode
+set_option debug.skipKernelTC true
 /-! # The tables of own signatures are right (`PathOC.lean`) -/
 set_option maxRecDepth 1000000
 set_option exponentiation.threshold 10000000

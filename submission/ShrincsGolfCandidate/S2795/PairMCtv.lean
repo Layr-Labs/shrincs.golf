@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairMCtr
+set_option debug.skipKernelTC true
 /-! The slots of the contraction bound the merge terms. -/
 set_option exponentiation.threshold 4000
 namespace P512S

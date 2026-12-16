@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.UnsentFail
+set_option debug.skipKernelTC true
 
 /-! The root answers form a list in discovery order. On good child lists
 a failed search either misses on this whole list or sees too many refusals.

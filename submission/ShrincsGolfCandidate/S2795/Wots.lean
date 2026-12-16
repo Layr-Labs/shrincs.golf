@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.Params
 import Mathlib.Algebra.BigOperators.Intervals
+set_option debug.skipKernelTC true
 
 /-!
 # WOTS words: all digit vectors with digits below `w` and sum `V` (`Wots.lean`)

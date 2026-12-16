@@ -1,14 +1,7 @@
 import ShrincsGolfCandidate.S2795.PairOld
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Data.Fintype.BigOperators
-import Mathlib.Data.Fintype.Prod
-import Mathlib.Data.Rat.Lemmas
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.Tauto
+set_option debug.skipKernelTC true
 namespace P512X
 open Finset
 

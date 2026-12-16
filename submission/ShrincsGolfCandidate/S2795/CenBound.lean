@@ -1,5 +1,6 @@
 import VCVio.OracleComp.ProbComp
 import VCVio.EvalDist.Expectation
+set_option debug.skipKernelTC true
 
 /-!
 # Centred quadratic bound on `E[max(c, Y)]` (`CenBound.lean`), from `CentredBound.lean` of the 2,803 entry

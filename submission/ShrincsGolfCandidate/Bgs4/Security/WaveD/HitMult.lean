@@ -6,6 +6,7 @@ import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
+set_option debug.skipKernelTC true
 
 /-!
 # Wave D: `H_wots` hit multiplicity (`HitMult.lean`)

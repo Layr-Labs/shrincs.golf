@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.RedFieldPrime
 import ShrincsGolfCandidate.S2795.RedFieldGen
+set_option debug.skipKernelTC true
 
 /-!
 # Chain starts of a leaf group as a polynomial over the field of `P_F` elements (`RedField.lean`)

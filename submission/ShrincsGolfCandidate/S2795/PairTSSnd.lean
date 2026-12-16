@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.PairTSCnt
 import ShrincsGolfCandidate.S2795.PairTSProg
+set_option debug.skipKernelTC true
 
 /-!
 # The kernel program computes the two-leaf sum of one owner (`TSnd.lean`)

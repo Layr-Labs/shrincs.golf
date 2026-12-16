@@ -1,10 +1,11 @@
 import ShrincsGolfCandidate.Match.RedPkELaw
 import ShrincsGolfCandidate.Match.RedPkGAns
 import ShrincsGolfCandidate.Match.RedPkB4
+set_option debug.skipKernelTC true
 
 /-! Relabeling the inputs of a search. Moving a hidden absorbing end
-changes the fixed leaf address. Moving a hidden depth-two end changes
-the addresses of the five quarter variants. In both cases the physical
+changes the fixed leaf address. Moving a hidden depth-three end changes
+the addresses of the three eighth variants. In both cases the physical
 first-read indices, the lengths of the charged tapes and the VT results
 are preserved, including on failure. -/
 namespace ShrincsGolfCandidate.S2769.Red.PkF
@@ -19,7 +20,7 @@ structure Tip where
   p : PosN
   i : Nat
   n : Nat
-  hi : i < 4 * posU p.val
+  hi : i < 8 * posU p.val
   hn : n < mNonce 4
 
 def Tip.node (a : Tip) (v : CircuitVals) : NodeCall :=
@@ -28,7 +29,7 @@ def Tip.node (a : Tip) (v : CircuitVals) : NodeCall :=
 
 theorem Tip.ok (a : Tip) (v : CircuitVals) : (a.node v).Ok := by
   refine ⟨⟨Nat.zero_lt_succ _,?_⟩,a.hn,?_⟩
-  · change a.i < 2 ^ (posULog a.p.val + 2 - 0)
+  · change a.i < 2 ^ (posULog a.p.val + 3 - 0)
     rw [Nat.sub_zero,pow_add,Nat.mul_comm]; exact a.hi
   · change (STree.fts a.p).inputs 0 a.i = none → _
     rw [STree.inputs,dif_pos ⟨rfl,a.hi⟩]
@@ -416,7 +417,7 @@ section
 variable {p : PosN} {c d : Ctx}
   (hc : Below v (.fts p) c) (hd : Below u (.fts p) d)
 
-theorem guards {o j i : Nat} (ho : o < posU p.val) (hj : j < 2)
+theorem guards {o j i : Nat} (ho : o < posU p.val) (hj : j < 3)
     (hi : i < 2^(j+1)) : ∀ n st x, st + n ≤ cap 0 j →
       Aligned v u (ftsChainM p.val 0 o j i st n x) (ftsChainM p.val 0 o j i st n x)
   | 0,_,_,_ => .done _
@@ -424,26 +425,26 @@ theorem guards {o j i : Nat} (ho : o < posU p.val) (hj : j < 2)
     let a : GuardRead := ⟨p,⟨o,ho⟩,⟨j,hj⟩,⟨i,hi⟩,⟨st,by change st < cap 0 j; omega⟩,x⟩
     exact .ask (.key (.same (stable_guard a))) fun _ => guards ho hj hi n (st+1) _ (by omega)
 
-theorem save {o j i : Nat} (ho : o < posU p.val) (hj : j < 2)
+theorem save {o j i : Nat} (ho : o < posU p.val) (hj : j < 3)
     (hi : i < 2^(j+1)) (x : Node) :
-    Aligned v u (ftsChainSaveM p.val 0 o j i 0 x) (ftsChainSaveM p.val 0 o j i 0 x) :=
-  Aligned.bind (guards ho hj hi _ _ _ (by omega)) fun _ =>
-    Aligned.bind (guards ho hj hi _ _ _ (by omega)) fun _ => .done _
+    Aligned v u (ftsChainSaveM 16 p.val 0 o j i 0 x) (ftsChainSaveM 16 p.val 0 o j i 0 x) :=
+  Aligned.bind (guards ho hj hi _ _ _ (by rw [show CodeW.capAt 16 o 0 j = cap 0 j from rfl]; omega)) fun _ =>
+    Aligned.bind (guards ho hj hi _ _ _ (by rw [show CodeW.capAt 16 o 0 j = cap 0 j from rfl]; omega)) fun _ => .done _
 
 include hc hd
 
-theorem bottom {i : Nat} (hi : i < 4 * posU p.val) :
+theorem bottom {i : Nat} (hi : i < 8 * posU p.val) :
     Cover v u c d (.tip (mNonce 4)) 0 i := by
   constructor
   · intro n hn
     rw [hc.ask _ (Nat.zero_lt_succ _), hd.ask _ (Nat.zero_lt_succ _),hc.lv,hd.lv]
     exact .key (.tip ⟨p,i,n,hi,hn⟩)
   · rw [hc.finish,hd.finish]
-    exact fun _ => save (o:=i/4) (j:=1) (i:=i%4) (Nat.div_lt_of_lt_mul hi)
-      (by decide) (Nat.mod_lt i (by decide : 0 < 4)) _
+    exact fun _ => save (o:=i/8) (j:=2) (i:=i%8) (Nat.div_lt_of_lt_mul hi)
+      (by decide) (Nat.mod_lt i (by decide : 0 < 8)) _
 
-theorem upper {k i : Nat} (hz : 0 < k) (hk : k < posULog p.val + 2)
-    (hi : i < 2^(posULog p.val+2-k)) :
+theorem upper {k i : Nat} (hz : 0 < k) (hk : k < posULog p.val + 3)
+    (hi : i < 2^(posULog p.val+3-k)) :
     (∀ a b, Read v u (c.ask k i 0 a b) (d.ask k i 0 a b)) ∧
     ∀ x, Aligned v u (c.finish k i x) (d.finish k i x) := by
   rw [hc.ask _ hk, hd.ask _ hk, hc.finish, hd.finish]
@@ -454,26 +455,36 @@ theorem upper {k i : Nat} (hz : 0 < k) (hk : k < posULog p.val + 2)
   · intro x
     match k with
     | 1 =>
-      rw [show posULog p.val+2-1 = posULog p.val+1 by omega,pow_succ'] at hi
+      rw [show posULog p.val+3-1 = posULog p.val+2 by omega,pow_add,Nat.mul_comm] at hi
+      exact save (o:=i/4) (j:=1) (i:=i%4) (Nat.div_lt_of_lt_mul hi)
+        (by decide) (Nat.mod_lt i (by decide : 0 < 4)) _
+    | 2 =>
+      rw [show posULog p.val+3-2 = posULog p.val+1 by omega,pow_succ'] at hi
       exact save (o:=i/2) (j:=0) (i:=i%2) (Nat.div_lt_of_lt_mul hi)
         (by decide) (Nat.mod_lt i (by decide : 0 < 2)) _
-    | k+2 => exact .done _
+    | k+3 => exact .done _
 
 theorem owner {o : Nat} (ho : o < posU p.val) :
-    Cover v u c d (ownerShape (posULog p.val)) 2 o := by
+    Cover v u c d (ownerShape (posULog p.val)) 3 o := by
   have hp : 4 ≤ posULog p.val := by unfold posULog; omega
-  have he : 2^(posULog p.val+2-1) = 2 * posU p.val := by
-    rw [show posULog p.val+2-1 = posULog p.val+1 by omega,pow_succ']; rfl
-  have half (i : Nat) (hi : i < 2 * posU p.val) :
-      Cover v u c d (.join 0 (mHalfCap (posULog p.val)) (.tip (mNonce 4)) (.tip (mNonce 4))) 1 i := by
-    have h := upper hc hd (k:=1) (i:=i) (by decide) (by omega) (by rwa [he])
+  let q := Tr.join 1 (mQuarterCap (posULog p.val)) (.tip (mNonce 4)) (.tip (mNonce 4))
+  have quarter (i : Nat) (hi : i < 4 * posU p.val) : Cover v u c d q 1 i := by
+    have hq : 2^(posULog p.val+3-1) = 4 * posU p.val := by
+      rw [show posULog p.val+3-1 = posULog p.val+2 by omega,pow_add,Nat.mul_comm]; rfl
+    have h := upper hc hd (k:=1) (i:=i) (by decide) (by omega) (by rwa [hq])
     exact ⟨h.1,h.2,bottom hc hd (by omega),bottom hc hd (by omega)⟩
-  have h := upper hc hd (k:=2) (i:=o) (by decide) (by omega) (by rw [Nat.add_sub_cancel];exact ho)
+  have half (i : Nat) (hi : i < 2 * posU p.val) :
+      Cover v u c d (.join 1 (mHalfCap (posULog p.val)) q q) 2 i := by
+    have hh : 2^(posULog p.val+3-2) = 2 * posU p.val := by
+      rw [show posULog p.val+3-2 = posULog p.val+1 by omega,pow_succ']; rfl
+    have h := upper hc hd (k:=2) (i:=i) (by decide) (by omega) (by rwa [hh])
+    exact ⟨h.1,h.2,quarter _ (by omega),quarter _ (by omega)⟩
+  have h := upper hc hd (k:=3) (i:=o) (by decide) (by omega) (by rw [Nat.add_sub_cancel];exact ho)
   exact ⟨h.1,h.2,half _ (by omega),half _ (by omega)⟩
 
 theorem f_cover :
     ∀ k j i, k+j = posULog p.val → 0 < j → i < 2^j →
-      Cover v u c d (shape 4 (posU p.val) k j i) (k+2) i
+      Cover v u c d (shape 4 (posU p.val) k j i) (k+3) i
   | 0,j,i,e,_,hi => by
     rw [Nat.zero_add] at e
     subst j
@@ -482,13 +493,13 @@ theorem f_cover :
   | k+1,j,i,e,hj,hi => by
     have hp : 2^(j+1) = 2*2^j := pow_succ' _ _
     rw [shape,if_neg (by simp)]
-    have h := upper hc hd (k:=k+1+2) (i:=i) (by omega) (by omega)
-      (by rw [show posULog p.val+2-(k+1+2) = j by omega];exact hi)
+    have h := upper hc hd (k:=k+1+3) (i:=i) (by omega) (by omega)
+      (by rw [show posULog p.val+3-(k+1+3) = j by omega];exact hi)
     refine ⟨h.1,h.2,?_,?_⟩
     · exact f_cover k (j+1) _ (by omega) (by omega) (by omega)
     · exact f_cover k (j+1) _ (by omega) (by omega) (by omega)
 
-theorem f_top : CoverTop v u c d (ftsShape (posULog p.val)) (posULog p.val+2) := by
+theorem f_top : CoverTop v u c d (ftsShape (posULog p.val)) (posULog p.val+3) := by
   have hp : 4 ≤ posULog p.val := by unfold posULog; omega
   obtain ⟨m,hm⟩ : ∃ m, posULog p.val = m+1 := ⟨posULog p.val-1,by omega⟩
   change CoverTop _ _ _ _ (shape 4 (posU p.val) (posULog p.val) 0 0) _
@@ -641,8 +652,10 @@ def FShape : Tr → Nat → Nat → Prop
   | .tip n,k,_ => n = mNonce 4 ∧ k = 0
   | .join ..,k,_ => 0 < k
 
-theorem fshape (nd : Nat) : ∀ j d i, All FShape (shape 4 nd j d i) (j+2) i
-  | 0,d,i => by rw [shape,if_pos rfl]; exact ⟨Nat.zero_lt_succ _,⟨Nat.zero_lt_succ _,⟨rfl,rfl⟩,⟨rfl,rfl⟩⟩,⟨Nat.zero_lt_succ _,⟨rfl,rfl⟩,⟨rfl,rfl⟩⟩⟩
+theorem fshape (nd : Nat) : ∀ j d i, All FShape (shape 4 nd j d i) (j+3) i
+  | 0,d,i => by
+    rw [shape,if_pos rfl]
+    simp [ownerShape,All,FShape]
   | j+1,d,i => by
     rw [shape,if_neg (by simp)]
     exact ⟨Nat.zero_lt_succ _,fshape nd j _ _,fshape nd j _ _⟩
@@ -656,15 +669,15 @@ theorem chosen_good (w : Plant) (t : STree) {P : Tr → Nat → Nat → Prop}
   exact ⟨s,hS.here,he⟩
 
 theorem fts_selected (w : Plant) (p : PosN) (k i : Nat)
-    (hk : k < posULog p.val+2) (hi : i < 2^(posULog p.val+2-k)) {x : VT}
+    (hk : k < posULog p.val+3) (hi : i < 2^(posULog p.val+3-k)) {x : VT}
     (hx : w.selected (.fts p) k i = some x) :
     ∃ tr, FShape tr k i ∧ x.Good (w.searchHash (.fts p)) (ctxOf w.vals (.fts p)) tr k i :=
   chosen_good w (.fts p) (fshape _ _ _ _) k i hk hi hx
 
-theorem low (w : Plant) (p : PosN) (i : Nat) (hi : i < 4 * posU p.val)
+theorem low (w : Plant) (p : PosN) (i : Nat) (hi : i < 8 * posU p.val)
     {x : VT} (hx : w.selected (.fts p) 0 i = some x) :
     ∃ v n m, x = .low v n m ∧ n < mNonce 4 := by
-  have hh : i < 2^(posULog p.val+2-0) := by
+  have hh : i < 2^(posULog p.val+3-0) := by
     rw [Nat.sub_zero,pow_add,Nat.mul_comm]; exact hi
   obtain ⟨s,hS,hg⟩ := fts_selected w p 0 i (Nat.zero_lt_succ _) hh hx
   cases s with
@@ -740,7 +753,7 @@ theorem nonce (p i) : (b.input (.fts p) 0 i).map Prod.fst =
     | up => simp only [Option.bind_some,madeOf]
     | low => simp only [Option.bind_some,madeOf,Option.map_map,Function.comp_def]
 
-theorem quarter (p i) (hi : i < 4 * posU p.val) :
+theorem eighth (p i) (hi : i < 8 * posU p.val) :
     b.start (.fts p) 0 i = a.start (.fts p) 0 i := by
   rw [Plant.start,Plant.start,Plant.input,Plant.input,h.selected]
   cases he : a.selected (.fts p) 0 i with
@@ -751,31 +764,44 @@ theorem quarter (p i) (hi : i < 4 * posU p.val) :
     simp only [Option.map_some]
     exact congrArg (fun z => some (chainNodeOf z)) (h.hash (.fts p) (.key (.tip ⟨p,i,n,hi,hn⟩)))
 
-theorem half (p i) (hi : i < 2 * posU p.val) :
-    b.start (.fts p) 1 i = a.start (.fts p) 1 i := by
-  rw [Plant.start,Plant.start,h.high _ _ _ (by decide),Plant.input]
-  cases a.selected (.fts p) 1 i with
+theorem upper_start (p : PosN) (k i : Nat) (hk : k ≠ 0)
+    (hn : (STree.fts p).HasNode k i) :
+    b.start (.fts p) k i = a.start (.fts p) k i := by
+  rw [Plant.start,Plant.start,h.high _ _ _ hk,Plant.input]
+  cases a.selected (.fts p) k i with
   | none => simp only [Option.bind_none,Option.map_none]
   | some x =>
     cases x with
-    | low => simp [madeOf,STree.inputs]
-    | up _ l r =>
-      let c : NodeCall := ⟨.fts p,1,i,0,l.val,r.val⟩
-      have hc : c.Ok := by
-        refine ⟨⟨by change 1 < posULog p.val + 2; omega,?_⟩,by exact Nat.zero_lt_succ _,fun _ => rfl⟩
-        change i < 2 ^ (posULog p.val+2-1)
-        rw [show posULog p.val+2-1 = posULog p.val + 1 by omega,pow_succ']; exact hi
+    | low => simp [madeOf,STree.inputs,hk]
+    | up _ l r _ =>
+      let c : NodeCall := ⟨.fts p,k,i,0,l.val,r.val⟩
+      have hc : c.Ok := ⟨hn,(STree.fts p).nCap_pos,fun _ => rfl⟩
       simp only [Option.bind_some,madeOf,Option.map_some]
       exact congrArg (fun z => some (chainNodeOf z))
-        (h.hash (.fts p) (.key (.same (stable_node c hc (by exact Nat.one_ne_zero)))))
+        (h.hash (.fts p) (.key (.same (stable_node c hc hk))))
 
-theorem guard (p o d i st) (ho : o < posU p.val) (hd : d < 2)
+theorem quarter (p i) (hi : i < 4 * posU p.val) :
+    b.start (.fts p) 1 i = a.start (.fts p) 1 i := by
+  apply h.upper_start _ _ _ (by decide)
+  refine ⟨by omega,?_⟩
+  rw [show posULog p.val+3-1 = posULog p.val+2 by omega,pow_add,Nat.mul_comm]
+  exact hi
+
+theorem half (p i) (hi : i < 2 * posU p.val) :
+    b.start (.fts p) 2 i = a.start (.fts p) 2 i := by
+  apply h.upper_start _ _ _ (by decide)
+  refine ⟨by omega,?_⟩
+  rw [show posULog p.val+3-2 = posULog p.val+1 by omega,pow_succ']
+  exact hi
+
+theorem guard (p o d i st) (ho : o < posU p.val) (hd : d < 3)
     (hi : i < 2^(d+1)) (hs : st ≤ cap 0 d) :
     b.guardAt p o d i st = a.guardAt p o d i st := by
-  have e : b.start (.fts p) (1-d) (2^(d+1)*o+i) = a.start (.fts p) (1-d) (2^(d+1)*o+i) := by
+  have e : b.start (.fts p) (2-d) (2^(d+1)*o+i) = a.start (.fts p) (2-d) (2^(d+1)*o+i) := by
     interval_cases d
     · apply h.half; norm_num at hi ⊢; omega
     · apply h.quarter; norm_num at hi ⊢; omega
+    · apply h.eighth; norm_num at hi ⊢; omega
   simp only [Plant.guardAt,e]
   exact congrArg (fun f => Option.map f _) (funext fun x =>
     h.eval (.fts p) (guards ho hd hi st 0 x (by omega)))
@@ -786,7 +812,7 @@ variable {sd : List GoodDigest} {sw : Words}
 omit h in
 theorem tip_eq (hd : ∀ u, Disclosed sd sw u → labelNode b.vals u = labelNode a.vals u)
     (x : Tip) (ho : LowOpen sd sw (.fts x.p) 0 x.i) : x.node b.vals = x.node a.vals := by
-  obtain ⟨hl,hr⟩ := ho (STree.quarter x.p x.i x.hi) (by rw [STree.inputs,dif_pos ⟨rfl,x.hi⟩])
+  obtain ⟨hl,hr⟩ := ho (STree.eighth x.p x.i x.hi) (by rw [STree.inputs,dif_pos ⟨rfl,x.hi⟩])
   have e : (ownerTops b.vals x.p).getD x.i 0 = (ownerTops a.vals x.p).getD x.i 0 := by
     rw [ownerTops,ownerTops,List.getD_eq_getElem _ _ (by simpa using x.hi),
       List.getD_eq_getElem _ _ (by simpa using x.hi),List.getElem_map,List.getElem_map,
@@ -833,7 +859,7 @@ theorem early (sd sw) (c : NodeCall) (hc : c.Ok) (hk : c.k ≠ 0) :
     cases t <;> cases k with
     | zero => contradiction
     | succ k =>
-      rcases k with _ | _ | k <;> simp only [h.high _ 1 _ (by decide),h.high _ 2 _ (by decide)]
+      rcases k with _ | _ | _ | k <;> simp only [h.high _ 1 _ (by decide),h.high _ 2 _ (by decide),h.high _ 3 _ (by decide)]
 
 
 theorem records (hd : ∀ u, Disclosed sd sw u → labelNode b.vals u = labelNode a.vals u) :

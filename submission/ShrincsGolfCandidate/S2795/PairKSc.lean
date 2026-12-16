@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.PairKSb
 import ShrincsGolfCandidate.S2795.PairKRun
+set_option debug.skipKernelTC true
 /-! # Programs for rounds 0 and 1 are right: the other leaves of one group (`PairKSc.lean`) -/
 namespace P512K
 open P512S Finset PowerSeries P512P

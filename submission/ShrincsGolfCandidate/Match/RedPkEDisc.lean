@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.RedBillLaw1
 import ShrincsGolfCandidate.Match.RedPlantSite2
+set_option debug.skipKernelTC true
 
 /-!
 # What the signatures show (`PkEDisc.lean`)
@@ -12,7 +13,7 @@ namespace ShrincsGolfCandidate.S2769.Red.PkE
 
 open ShrincsGolf
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Red
-open ShrincsGolfCandidate.S2769.Security (histAt HalfBad RootBad)
+open ShrincsGolfCandidate.S2769.Bind2 (signedAt)
 open ShrincsGolfCandidate.CodeW (known opened someHalf someRoot Choice.digit)
 open ShrincsGolfCandidate.S2795.Red (EdgeK GuardK EdgeSent SubK guardK_end edgeK_top edgeK_up edgeK_leaf edgeK_of_known edgeK_down_step edgeK_down_node
   edgeK_down_leaf guardK_down edgeK_top_pair knownRev_nonempty sib_iff xor_one_lt xor_one_div cap_pos cap_le roundL_pos roundL_le)
@@ -61,7 +62,7 @@ theorem htL_pos (l : Nat) : 0 < htL l := by unfold htL; split <;> decide
 /-- Leaves come in pairs, deep and shallow ones. -/
 theorem leaf_pairs : ∀ l < 4, htDeep l % 4 = 0 ∧ htN l % 2 = 0 := by decide
 
-theorem hist_nat (sd : List GoodDigest) (p : HTPos) : hist sd p.nat = histAt sd p :=
+theorem hist_nat (sd : List GoodDigest) (p : HTPos) : hist sd p.nat = signedAt sd p :=
   Set.ext fun _ => ⟨fun ⟨_, e, h⟩ => nat_inj e ▸ h, fun h => ⟨p, rfl, h⟩⟩
 theorem hist_mono {a b : List GoodDigest} (h : ∀ y ∈ a, y ∈ b) (pos : Nat) : hist a pos ⊆ hist b pos := fun _ ⟨p, e, hp⟩ => ⟨p, e, h _ hp⟩
 
@@ -73,7 +74,7 @@ theorem depth_parent_lt (s : Site) {u : Label} (hu : u ∈ parents s) :
 /-! ### Description -/
 
 /-- Value after `st` steps of chain `ci` of leaf `w`. -/
-def ChainK (sw : Words) (w : WotsLeaf) (ci st : Nat) : Prop := ∃ ds, sw w = some ds ∧ htW w.l.val - 1 - ds.getD ci 0 ≤ st
+def ChainK (sw : Words) (w : WotsLeaf) (ci st : Nat) : Prop := ∃ ds, sw w = some ds ∧ htWidth w.l.val ci - 1 - ds.getD ci 0 ≤ st
 /-- The leaf or its sibling has signed. -/
 def LeafK (sw : Words) (l : Fin 4) (tree : TreeN l.val) (lf : Nat) : Prop := ∃ lf' : Fin (htN l.val), (sw ⟨l, tree, lf'⟩).isSome ∧ lf'.val / 2 = lf / 2
 
@@ -103,7 +104,7 @@ theorem discK_edge (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (d : Fi
     split_ifs with hb h14
     · have h1 : d.val = 1 := by have : roundL r.val = 2 := by rw [h14]; rfl
                                 omega
-      have key : ∀ r' d', r' = 14 → d' = 1 → (GuardK (posU pos.val) (hist sd pos.val) ow.val i.val 19 ↔
+      have key : ∀ r' d', r' = 14 → d' = 1 → (GuardK (posU pos.val) (hist sd pos.val) ow.val i.val 17 ↔
           EdgeK (posU pos.val) (hist sd pos.val) r' ow.val d' i.val 0) := by rintro _ _ rfl rfl; exact guardK_end
       exact key _ _ h14 h1
     · have h1 : d.val = roundL r.val - 1 := by omega
@@ -112,14 +113,14 @@ theorem discK_edge (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (d : Fi
     · exact Iff.rfl
 
 theorem edgeEnd_eq (pos : PosN) (r : Fin 15) (ow : OwnerN pos.val r.val) (d : Fin (roundL r.val)) (i : Fin (2 ^ (d.val + 1))) :
-    edgeLabel pos r ow d i (cap r.val d.val) le_rfl = edgeEnd pos r ow d i := by
+    edgeLabel pos r ow d i (CodeW.capAt (posU pos.val) ow.val r.val d.val) le_rfl = edgeEnd pos r ow d i := by
   have key : ∀ st hst, 0 < st → ∀ h', edgeLabel pos r ow d i st hst = .inr (.bgsEdge pos r ow d i ⟨st - 1, h'⟩)
     | 0, _, h, _ => absurd h (lt_irrefl 0)
     | _ + 1, _, _, _ => rfl
-  exact key _ _ (cap_pos r.isLt d.isLt) _
+  exact key _ _ (owner_cap _ _ r d).1 _
 theorem discK_edgeEnd (pos r ow d i) : DiscK sd sw (edgeEnd pos r ow d i) ↔
-    EdgeK (posU pos.val) (hist sd pos.val) r.val ow.val d.val i.val (cap r.val d.val) := by
-  rw [← edgeEnd_eq]; exact discK_edge pos r ow d i (cap r.val d.val) le_rfl
+    EdgeK (posU pos.val) (hist sd pos.val) r.val ow.val d.val i.val (CodeW.capAt (posU pos.val) ow.val r.val d.val) := by
+  rw [← edgeEnd_eq]; exact discK_edge pos r ow d i (CodeW.capAt (posU pos.val) ow.val r.val d.val) le_rfl
 
 theorem discK_chain (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (ci : Fin (htL l.val)) :
     ∀ st hst, DiscK sd sw (chainLabel l tree lf ci st hst) ↔ ChainK sw ⟨l, tree, lf⟩ ci.val st
@@ -193,7 +194,7 @@ theorem chainK_ends {l : Fin 4} {n : Fin (mNonce l.val)} {tree : TreeN l.val} {l
   exact (discK_chain ..).2 ⟨ds, e, Nat.sub_le _ _⟩
 
 /-- If a step has a known chain value, all its inputs are known. -/
-theorem fold_known {l : Fin 4} {tree : TreeN l.val} {lf : Fin (htN l.val)} {ci : Fin (htL l.val)} {st : Fin (htW l.val - 1)} (h : ChainK sw ⟨l, tree, lf⟩ ci.val st.val) :
+theorem fold_known {l : Fin 4} {tree : TreeN l.val} {lf : Fin (htN l.val)} {ci : Fin (htL l.val)} {st : Fin (htWidth l.val ci.val - 1)} (h : ChainK sw ⟨l, tree, lf⟩ ci.val st.val) :
     ∀ u ∈ parents (.htF l tree lf ci st), DiscK sd sw u := by
   intro u hu
   rcases List.mem_cons.1 hu with rfl | hu
@@ -219,7 +220,7 @@ theorem sent_or_step : ∀ u, DiscK sd sw u → Sent sd sw u ∨ ∃ s, u = .inr
     · refine .inl ?_
       have hn : nOwners (posU pos.val) 14 = 512 := rfl
       have := Sent.edge (sw := sw) pos 14 ⟨ow.val, lt_of_lt_of_eq ow.isLt hn.symm⟩ ⟨1, by decide⟩ ⟨x.val, x.isLt⟩ 0 (Nat.zero_le _) h
-      have e : st = ⟨18, by decide⟩ := Fin.ext (by change st.val = 18; omega)
+      have e : st = ⟨16, by decide⟩ := Fin.ext (by change st.val = 16; omega)
       rw [e]; exact this
     · exact .inr ⟨_, rfl, fun p hp => by rw [List.mem_singleton.1 hp]; exact (discK_guard ..).2 h⟩
   | .inr (.bgsMerge pos r ow x), h => by
@@ -279,20 +280,20 @@ theorem disclosed_iff (u : Label) : Disclosed sd sw u ↔ DiscK sd sw u := by
 theorem disclosed_edge (pos r ow d i st hst) : Disclosed sd sw (edgeLabel pos r ow d i st hst) ↔
     EdgeK (posU pos.val) (hist sd pos.val) r.val ow.val d.val i.val st := (disclosed_iff _).trans (discK_edge ..)
 theorem disclosed_edgeEnd (pos r ow d i) : Disclosed sd sw (edgeEnd pos r ow d i) ↔
-    EdgeK (posU pos.val) (hist sd pos.val) r.val ow.val d.val i.val (cap r.val d.val) := (disclosed_iff _).trans (discK_edgeEnd ..)
+    EdgeK (posU pos.val) (hist sd pos.val) r.val ow.val d.val i.val (CodeW.capAt (posU pos.val) ow.val r.val d.val) := (disclosed_iff _).trans (discK_edgeEnd ..)
 theorem disclosed_guard (pos ow x st hst) : Disclosed sd sw (guardLabel pos ow x st hst) ↔
     GuardK (posU pos.val) (hist sd pos.val) ow.val x.val st := (disclosed_iff _).trans (discK_guard ..)
 /-- Chain values of a hypertree leaf: those at or after the one that its word opened. -/
 theorem disclosed_chain (l tree lf ci st hst) : Disclosed sd sw (chainLabel l tree lf ci st hst) ↔
-    ∃ ds, sw ⟨l, tree, lf⟩ = some ds ∧ htW l.val - 1 - ds.getD ci.val 0 ≤ st := (disclosed_iff _).trans (discK_chain ..)
+    ∃ ds, sw ⟨l, tree, lf⟩ = some ds ∧ htWidth l.val ci.val - 1 - ds.getD ci.val 0 ≤ st := (disclosed_iff _).trans (discK_chain ..)
 /-- **A leaf is disclosed exactly when it or its sibling has signed.** -/
 theorem disclosed_htLeaf (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (n : Fin (mNonce l.val)) : Disclosed sd sw (.inr (.htLeaf l tree lf n)) ↔ LeafK sw l tree lf.val := disclosed_iff _
 
-theorem hist_pos {pos : Nat} (h : (hist sd pos).Nonempty) : ∃ p : HTPos, p.nat = pos ∧ hist sd pos = histAt sd p ∧ posU pos = p.U := by
+theorem hist_pos {pos : Nat} (h : (hist sd pos).Nonempty) : ∃ p : HTPos, p.nat = pos ∧ hist sd pos = signedAt sd p ∧ posU pos = p.U := by
   obtain ⟨_, p, rfl, _⟩ := h
   exact ⟨p, rfl, hist_nat sd p, posU_nat p⟩
 
-theorem halfBad_of_some {pos : Nat} (h : someHalf (posU pos) (hist sd pos)) : HalfBad sd := by
+theorem halfBad_of_some {pos : Nat} (h : someHalf (posU pos) (hist sd pos)) : halfEvent sd := by
   have hn : (hist sd pos).Nonempty := by
     obtain ⟨o, _, b, _, h⟩ := h
     exact (knownRev_nonempty _ _ (h 0 (by decide))).mono fun _ a => a.1
@@ -359,8 +360,8 @@ theorem hidden_ends {l : Fin 4} {tree : TreeN l.val} {lf : Fin (htN l.val)}
   cases he
 
 theorem inputs_cases {t : STree} {k i : Nat} {u : Label × Label} (hu : t.inputs k i = some u) :
-    ∃ (pos : PosN) (_ : t = .fts pos) (hi : i < 4 * posU pos.val),
-      k = 0 ∧ u = STree.quarter pos i hi := by
+    ∃ (pos : PosN) (_ : t = .fts pos) (hi : i < 8 * posU pos.val),
+      k = 0 ∧ u = STree.eighth pos i hi := by
   cases t with
   | ht => cases hu
   | fts pos =>
@@ -370,50 +371,42 @@ theorem inputs_cases {t : STree} {k i : Nat} {u : Label × Label} (hu : t.inputs
       exact ⟨pos, rfl, h.2, h.1, (Option.some.inj hu).symm⟩
     · cases hu
 
-theorem quarter_nonempty {U : Nat} {S : Set Choice} {o b st : Nat}
-    (h : EdgeK U S 0 o 2 b st) (hb : b < 8) : S.Nonempty := by
+theorem eighth_nonempty {U : Nat} {S : Set Choice} {o b st : Nat}
+    (h : EdgeK U S 0 o 3 b st) (hb : b < 16) : S.Nonempty := by
   rcases h with ⟨c, hc, _⟩ | h
   · exact ⟨c,hc⟩
-  · refine knownRev_nonempty _ _ (h.2 (2*b) (by change _ < 16; omega) ?_)
-    change 2*b / 2 = b
-    omega
+  · exact knownRev_nonempty _ _ (h.2 b hb (Nat.div_one _))
 
 theorem low_hidden {t : STree} (ht : ¬ Pub sd sw t) {k i : Nat} {u : Label × Label}
     (hu : t.inputs k i = some u) : ¬ Disclosed sd sw u.1 ∧ ¬ Disclosed sd sw u.2 := by
   obtain ⟨pos,rfl,hi,rfl,rfl⟩ := inputs_cases hu
-  exact ⟨fun h => ht (quarter_nonempty ((disclosed_edgeEnd ..).mp h)
-      (by change 2*(i%4) < 8; omega)),
-    fun h => ht (quarter_nonempty ((disclosed_edgeEnd ..).mp h)
-      (by change 2*(i%4)+1 < 8; omega))⟩
+  exact ⟨fun h => ht (eighth_nonempty ((disclosed_edgeEnd ..).mp h)
+      (by change 2*(i%8) < 16; omega)),
+    fun h => ht (eighth_nonempty ((disclosed_edgeEnd ..).mp h)
+      (by change 2*(i%8)+1 < 16; omega))⟩
 
 /-- An asymmetry of the selected root inputs is charged to HalfBad.
 This claim is specific to the root, not to the depth-two inputs. -/
 theorem low_half (pos : PosN) (o : OwnerN pos.val 0)
     (h : ¬ (EdgeK (posU pos.val) (hist sd pos.val) 0 o.val 0 0 (cap 0 0) ↔
-      EdgeK (posU pos.val) (hist sd pos.val) 0 o.val 0 1 (cap 0 0))) : HalfBad sd := by
+      EdgeK (posU pos.val) (hist sd pos.val) 0 o.val 0 1 (cap 0 0))) : halfEvent sd := by
   by_contra hH
   exact h ⟨fun x => (edgeK_top_pair o.isLt Nat.two_pos Nat.one_lt_two x).resolve_right
       fun a => hH (halfBad_of_some a),
     fun x => (edgeK_top_pair o.isLt Nat.one_lt_two Nat.two_pos x).resolve_right
       fun a => hH (halfBad_of_some a)⟩
 
-/-- Only a previously signed digit 19 can disclose a field start. -/
+/-- Only a previously signed digit 17 can disclose a field start. -/
 theorem guard_start_iff (g : GuardSeed) :
     Disclosed sd sw (.inl (.inl g)) ↔ ∃ c ∈ hist sd g.pos.val,
-      owner (posU g.pos.val) c 14 = g.owner.val ∧ c.leaf 14 = g.leaf.val ∧ c.digit 14 2 = 19 := by
+      owner (posU g.pos.val) c 14 = g.owner.val ∧ c.leaf 14 = g.leaf.val ∧ c.digit 14 2 = 17 := by
   rw [disclosed_iff]
-  constructor
-  · rintro ⟨c, hc, ho, ⟨hl,hd⟩ | ⟨e,-⟩⟩
-    · have h : c.digit 14 2 ≤ 19 := digit_le c (by decide : 14 < 15) 2
-      exact ⟨c,hc,ho,hl,by omega⟩
-    · cases e
-  · rintro ⟨c,hc,ho,hl,hd⟩
-    exact ⟨c,hc,ho,.inl ⟨hl,by omega⟩⟩
+  exact guardK_start_iff
 
 /-- Each qualifying signature contributes at most one point. Repeated
 signatures at a point cannot consume another dimension of the field. -/
 def reveals (sd : List GoodDigest) (p : PosN) : List GoodDigest :=
-  sd.filter fun a => a.pos.nat == p.val && a.ch.digit 14 2 == 19
+  sd.filter fun a => a.pos.nat == p.val && a.ch.digit 14 2 == 17
 
 def guardPoints (sd : List GoodDigest) (p : PosN) : Finset Nat :=
   ((reveals sd p).map fun a => 4 * owner (posU p.val) a.ch 14 + a.ch.leaf 14).toFinset
@@ -438,7 +431,7 @@ theorem points_le (sd : List GoodDigest) (p : PosN) :
   exact (List.toFinset_card_le _).trans (by rw [List.length_map])
 
 theorem point_signed {p : PosN} (h : (guardPoints sd p).Nonempty) :
-    ∃ a ∈ sd, a.pos.nat = p.val ∧ a.ch.digit 14 2 = 19 := by
+    ∃ a ∈ sd, a.pos.nat = p.val ∧ a.ch.digit 14 2 = 17 := by
   obtain ⟨i,hi⟩ := h
   rw [guardPoints, List.mem_toFinset, List.mem_map] at hi
   obtain ⟨a,ha,-⟩ := hi

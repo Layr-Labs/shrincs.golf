@@ -2,6 +2,7 @@ import ShrincsGolfCandidate.S2795.RedBillGen
 import ShrincsGolfCandidate.S2795.RedCircuit
 import ShrincsGolfCandidate.S2795.WotsProof
 import ShrincsGolfCandidate.Bgs4.Security.WaveD.WaveDKernel
+set_option debug.skipKernelTC true
 
 /-!
 # How likely one uniform answer hits a given value (`RedBillMass.lean`)

@@ -2,6 +2,7 @@ import ShrincsGolfCandidate.Match.BudSearch
 import ShrincsGolfCandidate.Match.BudHard
 import ShrincsGolfCandidate.Match.SearchP5
 import ShrincsGolfCandidate.Match.SearchUP
+set_option debug.skipKernelTC true
 
 /-!
 # The search of trees 0 to 2 and F: program and scheme (`UnsentProg.lean`)

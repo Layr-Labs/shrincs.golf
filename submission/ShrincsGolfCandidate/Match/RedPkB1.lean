@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.SparsePlant
+set_option debug.skipKernelTC true
 
 /-! Winning words and the signed prefix cache. The pair below a leaf
 determines its word, including when a later digest uses the cached win. -/

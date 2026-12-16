@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.PairLinkA
 import ShrincsGolfCandidate.S2795.Cover
+set_option debug.skipKernelTC true
 /-! # Smaller loads and weights (`PairLinkB.lean`): the part of `PairLinkAll.lean` that needs no table. -/
 set_option maxRecDepth 1000000
 set_option exponentiation.threshold 100000

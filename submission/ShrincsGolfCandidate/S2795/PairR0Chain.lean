@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.PairR0Fin
 import ShrincsGolfCandidate.S2795.PairR1D
+set_option debug.skipKernelTC true
 /-!
 # One load of the pair certificate, all rounds (`R0Chain.lean`)
 

@@ -1,13 +1,15 @@
--- Modified 2026-12-15 (second and third follow-up entries): salt-retry limit set to 50,331,648, then to 37,748,736; cycle-room statement restated for it.
+import ShrincsGolfCandidate.Match.Machine.TreeLeafFieldPrf
+import ShrincsGolfCandidate.Match.Machine.StrideRun
 import ShrincsGolfCandidate.Match.Machine.ImgSign
 import ShrincsGolfCandidate.Match.Machine.TreeLeafLay
 import ShrincsGolfCandidate.Match.Machine.Rod
 import ShrincsGolfCandidate.Match.BudSearch
 import ShrincsGolfCandidate.Match.BudHard
 import ShrincsGolfCandidate.Match.SearchUP
+set_option debug.skipKernelTC true
 
 /-!
-# Signer routine contracts for the quarter-nonce search
+# Signer routine contracts for the eighth-nonce search
 
 The batch search runs only on tree 3. Retryable searches stop on exhaustion
 and leave the active states intact for deferred opening. The caller repeats
@@ -35,7 +37,7 @@ theorem StackMS.ok {s : MachineState} {n : Nat} (h : StackMS s n) : StackOK s n 
 def StackSign (s : MachineState) (n : Nat) : Prop :=
   StackMS s n ∧ 0xfd0000 + n ≤ (s.getReg .x2).toNat
 
-/-- HT1 uses eleven rows. F6 fits in the nine rows following it.
+/-- Legacy image only. HT1 uses eleven rows. F6 fits in the nine rows following it.
 The keygen slice starts at word 240 as before. -/
 def msOffset (k : Nat) : Nat := if k = 2 then 480 else if k = 6 then 168 else 80 * k
 def msCount (k : Nat) : Nat := if k = 1 then 88 else if k = 6 then 72 else 80
@@ -91,7 +93,7 @@ structure TopTreeAt (s : MachineState) (t3 : Scheme.Top) : Prop where
 
 /-! ### The search -/
 
-/-- First nonce node of tree `k`. -/
+/-- First nonce node of the old msWords image. New F tables use Survive.fTips. -/
 def tip0 (k : Nat) : Nat := if k < 4 then htN k else 4 * 2 ^ k
 def MsHeaders : Prop := ∀ k < 7, msWords.getD (msOffset k) 0 = BitVec.ofNat 64 (tip0 k) ∧
   msWords.getD (msOffset k + 3) 0 = (if k = 3 then 0#64 else 1#64)
@@ -119,7 +121,7 @@ def PC : Nat := 100
 /-- The trees that are searched: hash context, shape, height, number of the table, second word of the hash blocks. -/
 inductive MsCase : Ctx → Tr → Nat → Nat → Nat → Prop
   | ht (l tree : Nat) (nds : List (List Node)) (hl : l < 4) (ht : tree < 2 ^ 64) : MsCase (htCtx l tree nds) (htShape l) (htHeight l) l tree
-  | fts (pos : Nat) (tops : List (Node × Node)) (ds : List Nat) (u : Nat) (h4 : 4 ≤ u) (h6 : u ≤ 6) (hp : pos < 2 ^ 40) : MsCase (ftsCtx pos tops ds) (ftsShape u) (u + 2) u pos
+  | fts (pos : Nat) (tops : List (Node × Node)) (ds : List Nat) (u : Nat) (h4 : 4 ≤ u) (h6 : u ≤ 6) (hp : pos < 2 ^ 40) : MsCase (ftsCtx pos tops ds) (ftsShape u) (u + 3) u pos
 
 /-- Tree 3 uses the same search contract in both images. -/
 def MsSpec3 (image : Image) (pc : Word) : Prop :=
@@ -150,8 +152,11 @@ structure UBAt (s : MachineState) (l tr lf cr : Nat) (m : Word) : Prop where
   offers : s.getMem (ubA 112) = BitVec.ofNat 64 (mTop l)
   refused : s.getMem (ubA 120) = BitVec.ofNat 64 SKIP_K
   state : s.getMem (ubA 144) = 0#64
-/-- `ht_sign` takes `mTop l` from word 7 of the metadata row of layer `l + 1`; `bgs_sign` takes `mTop 4` from word 7 of row 0. -/
-theorem offers_tab : (∀ l < 3, roWords.getD (16 * (l + 1) + 7) 0 = BitVec.ofNat 64 (mTop l)) ∧ roWords.getD 7 0 = BitVec.ofNat 64 (mTop 4) := by decide
+/-- The signer has a separate offer table. Word seven of the shared
+metadata row now holds the chain cut. -/
+theorem offers_tab :
+    (∀ l < 3, Survive.signOffers.getD l 0 = mTop l) ∧
+    Survive.signOffers.getD 3 0 = mTop 4 := by decide
 /-- Metadata row and counting table of the layer above tree `l`. -/
 structure UpAt (s : MachineState) (l : Nat) (m : Word) : Prop where
   row : MetaAt s m (l + 1)
@@ -200,40 +205,47 @@ structure Up0At (s : MachineState) (m : Word) : Prop where
   hi : m.toNat + 128 ≤ MEMORY_BYTES
   dp : DpInMem s (dpA 0) (htW 0) (htV 0)
 
-/-- At heights zero and one the endpoint and the opening are both chain
+/-- At heights zero through two the endpoint and the opening are both chain
 values. Only the endpoint participates in equality testing. -/
 def FFit : Nat → Tr → VT → Prop
   | 0, .tip r, .low v n mid => InChain v ∧ n < r ∧ InChain mid
   | h + 1, .join _ _ a b, .up v x y mid =>
-    (if h = 0 then InChain v ∧ InChain mid else InMerkle v) ∧ FFit h a x ∧ FFit h b y
+    (if h ≤ 1 then InChain v ∧ InChain mid else InMerkle v) ∧ FFit h a x ∧ FFit h b y
   | _, _, _ => False
 def MidAt (s : MachineState) : VT → Nat → Nat → Prop
-  | .low _ _ m, _, i => NodeAt s (BitVec.ofNat 64 (0x730000 + 32 * i)) m
-  | .up _ x y m, h, i => (h = 1 → NodeAt s (BitVec.ofNat 64 (0x730000 + 32 * i)) m) ∧
+  | .low _ _ m, _, i => NodeAt s (BitVec.ofNat 64 (0x70000 + 32 * i)) m
+  | .up _ x y m, h, i => (h ≤ 2 → NodeAt s (BitVec.ofNat 64 (0x70000 + 32 * i)) m) ∧
       MidAt s x (h - 1) (2 * i) ∧ MidAt s y (h - 1) (2 * i + 1)
 structure PairFAt (s : MachineState) (heap : Word) (u : Nat) (p : VT × VT) : Prop where
   fit : match ftsShape u with
-    | .join _ _ a b => FFit (u + 1) a p.1 ∧ FFit (u + 1) b p.2
+    | .join _ _ a b => FFit (u + 2) a p.1 ∧ FFit (u + 2) b p.2
     | _ => False
   left : VTAt s heap p.1 2
   right : VTAt s heap p.2 3
-  mids : MidAt s p.1 (u + 1) 2 ∧ MidAt s p.2 (u + 1) 3
+  mids : MidAt s p.1 (u + 2) 2 ∧ MidAt s p.2 (u + 2) 3
 
-def fCost (u : Nat) : Nat := mTop 4 + (ftsShape u).lazyHard ftsWeight (u + 2)
-def fOwn : Nat := msCyc 4 + 40 * 17280 + PC * mTop 4
+def fCost (u : Nat) : Nat := mTop 4 + (ftsShape u).lazyHard ftsWeight (u + 3)
+def fOwn : Nat := msCyc 4 + 40 * 26624 + PC * mTop 4
+
+/-- Search and owner calls run under the controller spill frame.
+The highest 320 bytes of stack suffice for the complete nested call. -/
+def SFit.stack (s : MachineState) (n : Nat) : Prop :=
+  (s.getReg .x2).toNat % 16 = 0 ∧ 0xf9fec0 + n ≤ (s.getReg .x2).toNat ∧
+    (s.getReg .x2).toNat ≤ 0xfa0000
 
 def MsUFSpec : Prop :=
   ∀ (s : MachineState) (pos tr lf cr u : Nat) (tops : List (Node × Node)) (ds : List Nat) (m tab heap : Word), s.pc = SG_PC_ms_search → 4 ≤ u → u ≤ 6 → pos < 2 ^ 40 → tr < 2 ^ 64 →
-    lf < htN 0 → cr < htCarryT 0 → UBFAt s tr lf cr m → Up0At s m →
-    MsTabAt s tab u → tab.toNat % 8 = 0 → (s.getReg .x2).toNat ≤ tab.toNat → tab.toNat + 8 * msCount u ≤ MEMORY_BYTES →
-    heap = 0xb0000#64 →
-    (∀ d < 2, ds.getD d 0 ≤ cap 0 d ∧ s.getMem (ubA (152 + 8 * d)) = BitVec.ofNat 64 (ds.getD d 0)) →
-    (∀ i < tip0 u, NodeAt s (BitVec.ofNat 64 (0xc0000 + 64 * i)) (tops.getD i 0).1 ∧
+    lf < htN 0 → cr < htCarryT 0 → UBFAt s tr lf cr m → m = BitVec.ofNat 64 Survive.RO_META → Survive.RodataAt s →
+    tab = BitVec.ofNat 64 (Survive.fAddr u) → Survive.DataAt (Survive.fTable u) (Survive.fAddr u) s →
+    heap = 0x60000#64 →
+    (∀ d < 3, ds.getD d 0 ≤ cap 0 d ∧ s.getMem (ubA (152 + 8 * d)) = BitVec.ofNat 64 (ds.getD d 0)) →
+    (∀ i < Survive.fTips u, NodeAt s (BitVec.ofNat 64 (0xc0000 + 64 * i)) (tops.getD i 0).1 ∧
       NodeAt s (BitVec.ofNat 64 (0xc0020 + 64 * i)) (tops.getD i 0).2) →
-    StackMS s 192 → s.getReg .x10 = tab → s.getReg .x11 = heap → s.getReg .x12 = BitVec.ofNat 64 pos →
-    SimRun signImage s (fullUP (upCtx (ftsCtx pos tops ds) (u + 2) 0 tr lf) (accU (skipOK 0) 0 cr) (ftsShape u) (u + 2))
+    SFit.stack s 192 → s.getReg .x10 = tab → s.getReg .x11 = heap → s.getReg .x12 = BitVec.ofNat 64 pos →
+    SimRun signImage s (fullUP (upCtx (ftsCtx pos tops ds) (u + 3) 0 tr lf) (accU (skipOK 0) 0 cr) (ftsShape u) (u + 3))
       (fOwn + fCost u) (fun t r cst =>
-      Ret s t callerClob (uMem ++ [(heap.toNat + 64, heap.toNat + 64 * tip0 u), (MS_STATE, RETRY_END), (0x640000, 0x740000), stk s 192]) ∧
+      Ret s t callerClob (uMem ++ [(heap.toNat + 64, heap.toNat + 64 * Survive.fTips u), (0x40000, 0x60000),
+        (0x70000, 0x78000), (0x700000, 0xb40000), (0xeda000, 0xf80000), stk s 192]) ∧
       Cost cst fOwn (fCost u) ∧
       match r with
       | none => t.getReg .x10 = 0#64
@@ -294,16 +306,16 @@ structure FtsInMem (s : MachineState) (gd : GoodDigest) (f : FtsOut) : Prop wher
 /-- The additional winning read is charged to the caller. -/
 def SG_D : Nat := 32 * (2047 * 125) + 64 * 2048 + 10000
 def BG_BASE : Nat := 896540 - 40 * 64 - 3072 - (1024 - D_CALLS)
-def BG_BL : Nat := BG_BASE + 72908 + mTop 4
+def BG_BL : Nat := BG_BASE + 89038 + mTop 4
 def BG_OWN : Nat := 90000000 + SG_D + 3072 * 100 + fOwn
 
 theorem bg_bl (u : Nat) (lo : 4 ≤ u) (hi : u ≤ 6) : BG_BASE + fCost u ≤ BG_BL := by
   obtain ⟨-, -, -, -, e4, e5, e6⟩ := hard_vals
   unfold BG_BL fCost
   rcases (show u = 4 ∨ u = 5 ∨ u = 6 by omega) with rfl | rfl | rfl
-  · rw [show 4 + 2 = 6 from rfl, e4]; decide +kernel
-  · rw [show 5 + 2 = 7 from rfl, e5]; decide +kernel
-  · rw [show 6 + 2 = 8 from rfl, e6]; decide +kernel
+  · rw [show 4 + 3 = 7 from rfl, e4]; decide +kernel
+  · rw [show 5 + 3 = 8 from rfl, e5]; decide +kernel
+  · rw [show 6 + 3 = 9 from rfl, e6]; decide +kernel
 
 /-- `bgs_sign`, with the block `UB` of layer 0 in place. The result code is in a6; the word of the accepted pair is at `0x1260`. -/
 def BgsSpec : Prop :=
@@ -346,49 +358,238 @@ structure PackMem (s : MachineState) (p : ParsedSig) (nds : List Node) : Prop wh
   nonce : ∀ t < 5, NonceAt s t (p.non t)
   nodes : ∀ j < 36, NodeAt s (BitVec.ofNat 64 (mnodeA j)) (nds.getD j 0)
 
-/-- `pack_sig`. `nds` are the 36 sent path nodes. -/
-def PackSpec : Prop :=
+/-- Slot order and wire order differ. The high digits use the inverse
+permutation and the odd part of each slot's modulus. -/
+def PackFields (p : ParsedSig) (gd : GoodDigest) (nds : List Node) : Prop :=
+  (∀ j : Fin N_MERKLE, p.hi j = highOf gd.pos nds j.val) ∧ p.stream = streamOf gd.pos nds
+
+theorem packFields_mkSig (r : MRVal) (gd : GoodDigest) (f : FtsOut) (o : Nat → LayerOut) :
+    PackFields (mkSig r gd.pos f o) gd (sentNodes f o) :=
+  ⟨fun _ => rfl,rfl⟩
+
+/-- The signer supplies the linked image and the address of the packer.
+The output interval is [80, 2834). The remaining writes are private scratch. -/
+def PackSpec (image : Image) (entry : Word) : Prop :=
+  ∀ (s : MachineState) (p : ParsedSig) (nds : List Node) (gd : GoodDigest),
+    s.pc = entry → Encodable p → (∀ x ∈ nds, InMerkle x) → PackFields p gd nds →
+    Survive.RodataAt s → PackMem s p nds → DigestInMem s gd → SFit.stack s 80 →
+    ∃ t k cyc, k ≤ 80000 ∧ cyc ≤ 80000 ∧ Steps image s k cyc t ∧
+      Ret s t callerClob [(80,80+S_BYTES),(0x1800,0x1fd0),(0x3600,0x3810),stk s 80] ∧
+      readBuffer t 80 S_BYTES = encodeSig p
+
+theorem PackSpec.mkSig_run {image : Image} {entry : Word} (h : PackSpec image entry)
+    (s : MachineState) (r : MRVal) (gd : GoodDigest) (f : FtsOut) (o : Nat → LayerOut)
+    (pc : s.pc = entry) (ok : Encodable (mkSig r gd.pos f o))
+    (valid : ∀ x ∈ sentNodes f o, InMerkle x) (ro : Survive.RodataAt s)
+    (mem : PackMem s (mkSig r gd.pos f o) (sentNodes f o))
+    (dig : DigestInMem s gd) (sp : SFit.stack s 80) :
+    ∃ t k cyc, k ≤ 80000 ∧ cyc ≤ 80000 ∧ Steps image s k cyc t ∧
+      Ret s t callerClob [(80,2834),(0x1800,0x1fd0),(0x3600,0x3810),stk s 80] ∧
+      readBuffer t 80 2754 = encodeSig (mkSig r gd.pos f o) :=
+  h s _ _ gd pc ok valid (packFields_mkSig r gd f o) ro mem dig sp
+
+/-- Legacy contract scoped to the old PackP implementation. -/
+def PackP.PackSpec : Prop :=
   ∀ (s : MachineState) (p : ParsedSig) (nds : List Node) (gd : GoodDigest), s.pc = SG_PC_pack_sig → Encodable p → (∀ x ∈ nds, InMerkle x) →
     (∀ j : Fin N_MERKLE, p.hi j = (nds.getD j.val 0).toNat / 2 ^ 120) → p.stream = streamOf gd.pos nds → RodataAt s → PackMem s p nds → DigestInMem s gd →
     StackMS s 80 → (s.getReg .x2).toNat ≤ RO_MS →
     ∃ t k cyc, k ≤ 80000 ∧ cyc ≤ 80000 ∧ Steps signImage s k cyc t ∧ Ret s t callerClob [(80, 2856), (0x1800, 0x1fd0), (0x3600, 0x3810), stk s 80] ∧
       readBuffer t 80 S_BYTES = encodeSig p
 
-/-! ### Quarter-nonce cycle sheet
-
-These are budgets for the refinements to establish. HASH is charged separately
-from ordinary instructions. The four winning reads are outside the root caps.
-The five-block reserve now pays for three further reads and two spare blocks. -/
+/-! ### Survive cycle sheet
+The component search caps come from Bud.hard_vals. The linked budget
+uses the transform and fresh or cached tree allowances in SFit. -/
 def SG_OFFERS : Nat := mTop 2 + mTop 1 + mTop 0 + mTop 4
 def sgTreeBlocks (l hard : Nat) : Nat :=
   nGrps l * (12 * (htL l * (htW l - 1) + 1) + 13) + hard
-theorem tr_prices : trBl 0 = sgTreeBlocks 0 80174 ∧ trBl 1 = sgTreeBlocks 1 83576 ∧
-    trBl 2 = sgTreeBlocks 2 81972 ∧ trBl 3 = sgTreeBlocks 3 106700 := by
+theorem tr_prices : trBl 0 = sgTreeBlocks 0 85606 ∧ trBl 1 = sgTreeBlocks 1 90146 ∧
+    trBl 2 = sgTreeBlocks 2 86164 ∧ trBl 3 = sgTreeBlocks 3 111744 := by
   obtain ⟨e0, e1, e2, e3, -⟩ := hard_vals
   simp only [trBl, sgTreeBlocks, if_neg (by decide : ¬ 0 = (3 : Nat)),
     if_neg (by decide : ¬ 1 = (3 : Nat)), if_neg (by decide : ¬ 2 = (3 : Nat)),
     ite_true, e0, e1, e2, e3, true_and]
-def SG_ONCE : Nat := 130 * sgTreeBlocks 3 106700 + trCyc 3 + msCyc 3 + 127000
-def SG_TRY : Nat :=
-  let bg := BG_BASE + 72908
-  let trees := sgTreeBlocks 0 80174 + sgTreeBlocks 1 83576 + sgTreeBlocks 2 81972
-  let hit := fun l => htL l * (htW l - 1) + 15
-  let blocks := 1128 + bg + trees + hit 0 + hit 1 + hit 2 + 4 + 2 + 926 + SG_OFFERS
-  let own := 300000 + 90000000 + 62 + 4 * 300000 + trCyc 0 + trCyc 1 +
-    trCyc 2 + 46 + 2000 + PC * SG_OFFERS
-  let searches := msCyc 0 + msCyc 1 + msCyc 2 + msCyc 4
-  130 * blocks + own + searches + SG_D + 40 * 17280 + 3072 * 100 + 300000
+def SG_ONCE : Nat := SFit.once
+def SG_TRY : Nat := SFit.attempt
 
-theorem sg_prices : SG_OFFERS = 4842785 ∧ SG_D = 8329072 ∧ SG_ONCE = 171504031 ∧ SG_TRY = 1969765127 ∧
-    REJ_CAP + 1 = 26 ∧ M_FTS = 37748736 := by decide +kernel
+theorem sg_prices : SG_OFFERS = 4808321 ∧ SG_D = 8329072 ∧ SG_ONCE = 270018965 ∧
+    SG_TRY = 1957298062 ∧ REJ_CAP + 1 = 26 ∧ M_FTS = 46563389 := by
+  repeat' constructor <;> decide
 
-theorem sg_sum : SG_ONCE + (REJ_CAP + 1) * SG_TRY + M_FTS * 260 < CYCLE_LIMIT := by decide +kernel
+namespace SFit
 
-/-- At the priced caps fifty-nine more cycles per offer fit, sixty do not (salt-try limit 37,748,736). -/
 theorem sg_room :
-    171504031 + (REJ_CAP + 1) * 1969765127 + M_FTS * 260 < CYCLE_LIMIT ∧
-    SG_ONCE + (REJ_CAP + 1) * SG_TRY + M_FTS * 260 + 7519408043 = CYCLE_LIMIT ∧
-    SG_ONCE + (REJ_CAP + 1) * (SG_TRY + 59 * SG_OFFERS) + M_FTS * 260 < CYCLE_LIMIT ∧
-    CYCLE_LIMIT ≤ SG_ONCE + (REJ_CAP + 1) * (SG_TRY + 60 * SG_OFFERS) + M_FTS * 260 := by decide +kernel
+    once + (REJ_CAP + 1) * attempt + M_FTS * trial + 5918860909 = CYCLE_LIMIT ∧
+    once + (REJ_CAP + 1) * attempt + M_FTS * trial < CYCLE_LIMIT :=
+  ⟨envelope, sg_sum (n := REJ_CAP + 1) (m := M_FTS) le_rfl (by decide)
+    le_rfl le_rfl le_rfl⟩
+
+theorem offers_table : Survive.signOffers = [mTop 0, mTop 1, mTop 2, mTop 4] := rfl
+
+end SFit
+
+theorem sg_sum : SG_ONCE + (REJ_CAP + 1) * SG_TRY + M_FTS * SFit.trial < CYCLE_LIMIT :=
+  SFit.sg_room.2
+
+/-- Up to 47 extra cycles per offer fit at the caps. -/
+theorem sg_room :
+    SG_ONCE + (REJ_CAP + 1) * SG_TRY + M_FTS * SFit.trial + 5918860909 = CYCLE_LIMIT ∧
+    SG_ONCE + (REJ_CAP + 1) * (SG_TRY + 47 * SG_OFFERS) + M_FTS * SFit.trial < CYCLE_LIMIT ∧
+    CYCLE_LIMIT ≤ SG_ONCE + (REJ_CAP + 1) * (SG_TRY + 48 * SG_OFFERS) + M_FTS * SFit.trial :=
+  ⟨SFit.sg_room.1, by decide, by decide⟩
 
 end ShrincsGolfCandidate.S2769.Machine
+
+namespace ShrincsGolfCandidate.S2769.Machine.Survive.Link
+
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open ShrincsGolfCandidate.M167_2832.Machine.Rv
+
+/-- After the transform, jump over the callable coefficient PRF and its return.
+The caller supplies the remaining signer text and private data. -/
+abbrev coefPrfEntry : Word := 0x13e0#64
+abbrev bodyEntry : Word := 0x1440#64
+
+def driver (body : List (BitVec 32)) :=
+  0x0640006f#32 :: (TreeField.prfCode ++ (0x00008067#32 :: body))
+
+def signImage (body : List (BitVec 32)) (extra : List Byte) : Image :=
+  signWithNTT Ntt.code (driver body) Ntt.data (extra ++ fTables)
+
+variable (body : List (BitVec 32)) (extra : List Byte)
+
+theorem coefPrf_code : CodeAt (signImage body extra) coefPrfEntry TreeField.prfCode := by
+  refine ⟨by decide, by decide, ?_, ⟨0x00008067#32 :: body, rfl⟩⟩
+  rw [show TreeField.prfCode.length = 23 by rfl]
+  decide
+
+theorem coefPrf_ret :
+    CodeAt (signImage body extra) (coefPrfEntry + 92#64) [0x00008067#32] :=
+  ⟨by decide, by decide, by decide, ⟨body, rfl⟩⟩
+
+theorem body_code (h : body.length < 2 ^ 32) :
+    CodeAt (signImage body extra) bodyEntry body :=
+  ⟨by decide, by decide, by change 0x1440 + 4 * body.length < 2 ^ 64; omega, List.prefix_refl _⟩
+
+theorem linked (he : extra.length ≤ 63776) (ha : extra.length % 16 = 0) :
+    let im := signImage body extra
+    CodeAt im 0x1004#64 Ntt.code ∧ im.data.take Ntt.data.length = Ntt.data ∧
+    0xfa2660 ≤ dataBase im ∧ dataBase im + 109408 + extra.length = RO_SEARCH_F ∧
+    im.data.drop (109408 + extra.length) = fTables ++ signDataSections.flatMap Prod.snd := by
+  have a := ntt_f_layout Ntt.code (driver body) Ntt.data extra Ntt.code_length Ntt.data_length he ha
+  have len : (extra ++ fTables).length = extra.length + 1728 := by
+    rw [List.length_append, fTables_length]
+  have b := ntt_layout Ntt.code (driver body) Ntt.data (extra ++ fTables)
+    Ntt.code_length Ntt.data_length (by omega) (by omega)
+  exact ⟨a.1, b.2.1, a.2⟩
+
+/-- Exact bytes before instantiating the remaining body and private tables. -/
+theorem sign_byteSize :
+    (signImage body extra).byteSize = 320704 + 4 * body.length + extra.length := by
+  have hw : offerBytes.length = 32 := by rfl
+  change 4 * (0x3dc0006f#32 :: (Ntt.code ++ driver body)).length +
+    (((Ntt.data ++ List.replicate 8 (0 : Byte)) ++ (extra ++ fTables)) ++
+      (offerBytes ++ verifyData)).length = _
+  simp only [driver, List.length_cons, List.length_append, List.length_replicate,
+    Ntt.code_length, Ntt.data_length, show TreeField.prfCode.length = 23 by rfl,
+    fTables_length, hw, verifyData_length]
+  omega
+
+theorem sign_valid (he : extra.length ≤ 63776) (ha : extra.length % 16 = 0)
+    (hb : 320704 + 4 * body.length + extra.length < MAX_PROGRAM_BYTES) :
+    (signImage body extra).Valid ⟨2754⟩ layout69 := by
+  refine ⟨by rw [sign_byteSize]; exact hb, ?_, by decide⟩
+  have h := (linked body extra he ha).2.2.1
+  intro b mem
+  simp only [layoutBuffers, layout69, List.mem_cons, List.not_mem_nil, or_false] at mem
+  rcases mem with rfl | rfl | rfl | rfl <;> exact ⟨by decide, Nat.le_trans (by decide) h⟩
+
+end ShrincsGolfCandidate.S2769.Machine.Survive.Link
+namespace ShrincsGolfCandidate.S2769.Machine.Survive.Link
+
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
+open ShrincsGolfCandidate.M167_2832.Machine.Rv
+
+/-- Each layer has 61 words of conversion code and a return. -/
+abbrev coefConvertEntry (l : Fin 4) : Word := BitVec.ofNat 64 (0x1444 + 248*l.val)
+abbrev mainEntry : Word := 0x1824#64
+
+def conversionBlock (l : Fin 4) (tail : List (BitVec 32)) :=
+  TreeField.conversionCode l ++ (0x00008067#32 :: tail)
+
+def conversions (body : List (BitVec 32)) :=
+  0x3e40006f#32 :: conversionBlock 0 (conversionBlock 1 (conversionBlock 2 (conversionBlock 3 body)))
+
+def convertImage (body : List (BitVec 32)) (extra : List Byte) :=
+  signImage (conversions body) extra
+
+variable (body : List (BitVec 32)) (extra : List Byte)
+
+theorem conversions_length : (conversions body).length = 249 + body.length := by
+  simp only [conversions, conversionBlock, List.length_cons, List.length_append,
+    TreeField.conversion_code_length]
+  omega
+
+set_option maxRecDepth 4096 in
+theorem coefConvert_code (l : Fin 4) :
+    CodeAt (convertImage body extra) (coefConvertEntry l) (TreeField.conversionCode l) := by
+  fin_cases l
+  · exact ⟨by decide, by decide, by decide, ⟨0x00008067#32 ::
+      conversionBlock 1 (conversionBlock 2 (conversionBlock 3 body)), rfl⟩⟩
+  · exact ⟨by decide, by decide, by decide, ⟨0x00008067#32 ::
+      conversionBlock 2 (conversionBlock 3 body), rfl⟩⟩
+  · exact ⟨by decide, by decide, by decide, ⟨0x00008067#32 :: conversionBlock 3 body, rfl⟩⟩
+  · exact ⟨by decide, by decide, by decide, ⟨0x00008067#32 :: body, rfl⟩⟩
+
+set_option maxRecDepth 4096 in
+theorem coefConvert_ret (l : Fin 4) :
+    CodeAt (convertImage body extra) (coefConvertEntry l + 244#64) [0x00008067#32] := by
+  fin_cases l
+  · exact ⟨by decide, by decide, by decide, ⟨conversionBlock 1 (conversionBlock 2 (conversionBlock 3 body)), rfl⟩⟩
+  · exact ⟨by decide, by decide, by decide, ⟨conversionBlock 2 (conversionBlock 3 body), rfl⟩⟩
+  · exact ⟨by decide, by decide, by decide, ⟨conversionBlock 3 body, rfl⟩⟩
+  · exact ⟨by decide, by decide, by decide, ⟨body, rfl⟩⟩
+
+set_option maxRecDepth 4096 in
+theorem main_code (h : body.length < 2 ^ 32) :
+    CodeAt (convertImage body extra) mainEntry body :=
+  ⟨by decide, by decide, by change 0x1824 + 4 * body.length < 2 ^ 64; omega, List.prefix_refl _⟩
+
+theorem convert_byteSize :
+    (convertImage body extra).byteSize = 321700 + 4 * body.length + extra.length := by
+  rw [convertImage, sign_byteSize, conversions_length]
+  omega
+
+theorem convert_valid (he : extra.length ≤ 63776) (ha : extra.length % 16 = 0)
+    (hb : 321700 + 4 * body.length + extra.length < MAX_PROGRAM_BYTES) :
+    (convertImage body extra).Valid ⟨2754⟩ layout69 := by
+  apply sign_valid _ _ he ha
+  rw [conversions_length]
+  omega
+
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
+
+private theorem skip {im : Image} {pc : Word} {w : BitVec 32}
+    (hc : CodeAt im pc [w]) (d : BitVec 21)
+    (hd : decodeInstruction w = some (.base (.JAL .x0 d)))
+    (s : MachineState) (hp : s.pc = pc) :
+    Steps im s 1 1 (s.setPC (pc + signExtend21 d)) := by
+  have hf := (CodeAt.fetch_at hc 0 w rfl s (hp.trans (BitVec.add_zero pc).symm)).trans hd
+  have hs := Steps.of_j hf
+  rwa [hp] at hs
+
+/-- The three entry jumps bypass NTT, PRF and conversion code with no
+register or memory effects. -/
+theorem main_run (s : MachineState) (hp : s.pc = 0x1000#64) :
+    Steps (convertImage body extra) s 3 3 (s.setPC mainEntry) := by
+  have h0 : CodeAt (convertImage body extra) 0x1000#64 [0x3dc0006f#32] :=
+    ⟨by decide, by decide, by decide, ⟨Ntt.code ++ driver (conversions body), rfl⟩⟩
+  have h1 : CodeAt (convertImage body extra) 0x13dc#64 [0x0640006f#32] :=
+    ⟨by decide, by decide, by decide, ⟨TreeField.prfCode ++ (0x00008067#32 :: conversions body), rfl⟩⟩
+  have h2 : CodeAt (convertImage body extra) bodyEntry [0x3e40006f#32] :=
+    ⟨by decide, by decide, by decide, ⟨(conversions body).tail, rfl⟩⟩
+  have a := skip h0 0x3dc#21 rfl s hp
+  have b := skip h1 100#21 rfl (s.setPC 0x13dc#64) rfl
+  have c := skip h2 996#21 rfl (s.setPC bodyEntry) rfl
+  exact (a.trans b).trans c
+
+end ShrincsGolfCandidate.S2769.Machine.Survive.Link

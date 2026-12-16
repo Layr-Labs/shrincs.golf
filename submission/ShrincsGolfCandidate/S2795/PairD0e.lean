@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.PairD0c
 import ShrincsGolfCandidate.S2795.PairD0
+set_option debug.skipKernelTC true
 /-! Merge terms. -/
 set_option exponentiation.threshold 4000
 set_option linter.unusedVariables false

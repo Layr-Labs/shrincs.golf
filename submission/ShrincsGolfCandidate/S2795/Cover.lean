@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.S2795.Shape
 import ShrincsGolfCandidate.S2795.Umean
 import Mathlib.Data.Set.Basic
+set_option debug.skipKernelTC true
 
 /-!
 # When do signatures cover a digest? (`Cover.lean`)

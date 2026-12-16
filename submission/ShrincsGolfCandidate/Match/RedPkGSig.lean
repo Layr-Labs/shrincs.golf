@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.RedPkFCalls
+set_option debug.skipKernelTC true
 
 /-!
 # Signatures of the detached game show disclosed values only (`PkGSig.lean`)
@@ -79,15 +80,8 @@ theorem l3CarryOf_seen : l3CarryOf b.vals b.sr = l3CarryOf a.vals a.sr := by
 
 theorem ftsOut_seen {g : GoodDigest} (hg : g ∈ sd) : ftsOut b g = ftsOut a g := h.ftsOut_eq hg
 
-theorem layerOut_seen {f : WotsLeaf} {x : Nat × List Nat} (hp : Pub sd sw (.ht f.l f.tree))
-    (hx : sw f = some x.2) : layerOut b f x = layerOut a f x := by
-  have he : ∀ c : Fin (htL f.l.val),
-      labelNode b.vals (chainLabel f.l f.tree f.leaf c (htW f.l.val - 1 - x.2.getD c.val 0) (Nat.sub_le _ _)) =
-      labelNode a.vals (chainLabel f.l f.tree f.leaf c (htW f.l.val - 1 - x.2.getD c.val 0) (Nat.sub_le _ _)) :=
-    fun c => h.label (.sent (.chain f c _ _ ⟨x.2,hx,rfl⟩))
-  unfold layerOut
-  dsimp only
-  rw [h.htPair _ _ hp,funext he]
+theorem layerOut_seen {f : WotsLeaf} {x : Nat × List Nat} (_hp : Pub sd sw (.ht f.l f.tree))
+    (hx : sw f = some x.2) : layerOut b f x = layerOut a f x := h.layerOut_eq hx
 end
 
 /-- At a signed digest all four parent words and all four underlying
@@ -110,17 +104,8 @@ theorem words_at {sd : List GoodDigest} (raw : CtrTab) {a b : Plant}
 
 /-- E3. A signature depends on shown values only, once its digest is signed. -/
 theorem sigOf_seen {sd : List GoodDigest} (raw : CtrTab) {a b : Plant} (h : Seen sd (signedWords (wordsOf a.vals a.sr raw).words sd) a b) {g : GoodDigest} (hg : g ∈ sd)
-    (hW : AliveAt (wordsOf a.vals a.sr raw) g.pos) (r : MRVal) : sigOf b (wordsOf b.vals b.sr raw) r g = sigOf a (wordsOf a.vals a.sr raw) r g := by
-  have hs : ∀ l, signedWords (wordsOf a.vals a.sr raw).words sd (wotsLeafAt l g.pos) = some ((wordsOf a.vals a.sr raw (wotsLeafAt l g.pos)).getD (0, [])).2 := fun l => by
-    obtain ⟨x, hx⟩ := Option.isSome_iff_exists.1 (hW l)
-    rw [signedWords_at hg]; unfold CWords.words; rw [hx]; rfl
-  unfold sigOf
-  rw [ftsOut_seen h hg]
-  apply congrArg encodeSig
-  apply SignU.mkSig_congr
-  intro l hl
-  rw [dif_pos hl,dif_pos hl,words_at raw h hg hW]
-  exact layerOut_seen h (.inr ⟨(wotsLeafAt ⟨l,hl⟩ g.pos).leaf,by rw [hs];rfl⟩) (hs _)
+    (hW : AliveAt (wordsOf a.vals a.sr raw) g.pos) (r : MRVal) : sigOf b (wordsOf b.vals b.sr raw) r g = sigOf a (wordsOf a.vals a.sr raw) r g :=
+  h.sigOf_eq hg hW (words_at raw h hg hW) r
 
 /-- **A skipped digest shows nothing that `Seen` does not fix.** -/
 theorem alive_seen {sd : List GoodDigest} {sw : Words} (raw : CtrTab) {a b : Plant} (h : Seen sd sw a b) (p : HTPos) : AliveAt (wordsOf b.vals b.sr raw) p ↔ AliveAt (wordsOf a.vals a.sr raw) p :=

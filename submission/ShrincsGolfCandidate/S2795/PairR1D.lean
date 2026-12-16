@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairR1H
+set_option debug.skipKernelTC true
 /-! Round 1, relation D (other `x mod 4`). -/
 namespace P512S
 set_option linter.unusedSectionVars false

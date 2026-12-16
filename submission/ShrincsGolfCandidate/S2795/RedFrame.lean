@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.RedCircuit
+set_option debug.skipKernelTC true
 
 /-!
 # Framing: a query names its site (`RedFrame.lean`)

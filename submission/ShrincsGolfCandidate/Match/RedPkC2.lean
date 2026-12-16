@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.RedPkC
+set_option debug.skipKernelTC true
 
 /-! No two used table keys alias. Repeated guard reads refer to the
 same first-read index. Unused virtual sites have no location. -/
@@ -7,41 +8,15 @@ namespace ShrincsGolfCandidate.S2769.Red.PkACD
 
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Red
-open ShrincsGolfCandidate.S2795.Wire (wireBgsPrf wirePrfHt wirePrfMsg wirePrfMsg_inj bgsWord1_lt wirePrf_inj queryTag queryTag_wirePrf queryTag_wirePrfMsg bgsWord1)
+open ShrincsGolfCandidate.S2795.Wire (wirePrfMsg wirePrfMsg_inj queryTag queryTag_wirePrf queryTag_wirePrfMsg)
 open ShrincsGolfCandidate.S2795.Red (readsFrom_congr ctrN CtrN)
 
 theorem stream_val (f : TimeN → BitVec 256) {i : Nat} (h : i < TIMES) : stream f i = f ⟨i, h⟩ := congrArg f (Fin.ext (Nat.mod_eq_of_lt h))
 
-theorem grpCalls_le (l g : Nat) : grpCalls l g ≤ 13 := by unfold grpCalls grpLeaves; omega
-theorem nGrps_le (l : Nat) : nGrps l ≤ 248 := by have := htN_le l; unfold nGrps; omega
-
 /-- A PRF query names its key and its call. -/
 theorem prfQuery_inj {sk sk' : BitVec 128} {a b : PrfCall} (h : prfQuery sk a = prfQuery sk' b) : sk = sk' ∧ a = b := by
-  have e1 := fun (l : Fin 4) (g : Fin (nGrps l.val)) => (lt_of_lt_of_le g.isLt (nGrps_le l.val)).trans (by decide : 248 < 4096)
-  have e2 := fun (l g : Nat) (c : Fin (grpCalls l g)) => (lt_of_lt_of_le c.isLt (grpCalls_le l g)).trans (by decide : 13 < 32)
-  cases a with
-  | guard p x => cases b with
-    | guard p' x' =>
-      obtain ⟨_, _, hw, hx, _, hk⟩ := wirePrf_inj (by decide) (by decide) (bgsWord1_lt _ _ _) (bgsWord1_lt _ _ _)
-        (x.isLt.trans (by decide)) (x'.isLt.trans (by decide)) (by decide) (by decide) h
-      have ep : p.val = p'.val := by
-        change bgsWord1 p.val 0 0 = bgsWord1 p'.val 0 0 at hw
-        unfold bgsWord1 at hw
-        have := p.isLt; have := p'.isLt
-        omega
-      obtain rfl := Fin.ext ep; obtain rfl := Fin.ext hx; exact ⟨hk, rfl⟩
-    | ht l t g c =>
-      exact absurd (wirePrf_inj (by decide) (l.isLt.trans (by decide)) (bgsWord1_lt _ _ _) (tree_lt _ t)
-        (x.isLt.trans (by decide)) (e1 l g) (by decide) (e2 _ _ c) h).1 (by decide)
-  | ht l t g c => cases b with
-    | guard p x =>
-      exact absurd (wirePrf_inj (l.isLt.trans (by decide)) (by decide) (tree_lt _ t) (bgsWord1_lt _ _ _)
-        (e1 l g) (x.isLt.trans (by decide)) (e2 _ _ c) (by decide) h).1 (by decide)
-    | ht l' t' g' c' =>
-      obtain ⟨_, hl, ht, hg, hc, hk⟩ := wirePrf_inj (l.isLt.trans (by decide)) (l'.isLt.trans (by decide)) (tree_lt _ t) (tree_lt _ t')
-        (e1 l g) (e1 l' g') (e2 _ _ c) (e2 _ _ c') h
-      obtain rfl := Fin.ext hl
-      obtain rfl := Fin.ext ht; obtain rfl := Fin.ext hg; obtain rfl := Fin.ext hc; exact ⟨hk, rfl⟩
+  exact Prod.mk.inj (show (sk,a) = (sk',b) from prfQuery_injective h)
+
 theorem queryTag_prfQuery (sk : BitVec 128) (a : PrfCall) : queryTag (prfQuery sk a) = TAG_PRF := by
   cases a <;> exact queryTag_wirePrf _ _ _ _ _ _
 

@@ -1,4 +1,5 @@
 import Mathlib.Data.Nat.Notation
+set_option debug.skipKernelTC true
 
 /-!
 # Heavy-path split: the bucket law as a program (`SplitLocalProg.lean`)

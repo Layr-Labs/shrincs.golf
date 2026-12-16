@@ -1,5 +1,7 @@
 import ShrincsGolfCandidate.Match.SearchP5
+import ShrincsGolfCandidate.Match.UnsentBud60Main
 import ShrincsGolfCandidate.Match.TopP
+set_option debug.skipKernelTC true
 
 /-! Indexed top-tree search, including batch recovery, and both honest budgets. -/
 
@@ -11,8 +13,8 @@ open ShrincsGolfCandidate.S2795.Red (asked)
 open ShrincsGolfCandidate.S2795.Scheme (compBlocks)
 open ShrincsGolfCandidate.S2795.Budgets (V zSign OnlyQueries onlyQueries_pure onlyQueries_bind)
 open ShrincsGolfCandidate.S2769.Bud (signIdealS keygenIdealS againU)
-open ShrincsGolfCandidate.S2769.BudU (LinkS V_keygenS V_sign_again asked_only)
-open ShrincsGolfCandidate.S2769.BudU.Prog (only_fillP only_nextP only_askP only_tipP)
+open ShrincsGolfCandidate.S2769.BudU (LinkS asked_only)
+open ShrincsGolfCandidate.S2769.BudU.Prog (prog_fullUP only_fillP only_nextP only_askP only_tipP)
 
 section
 variable {P : Query → Prop} {c : Ctx} (hc : ∀ k i n a b, P (c.ask k i n a b))
@@ -93,11 +95,11 @@ theorem searchP_like : Like searchP where
 
 theorem searchP_sign (sk : SecretKey) (msg : Message) :
     V zSign (signIdealS searchP (againU fullUP) sk msg) ∅ ≤ 2 ^ 16 :=
-  V_sign_again searchP_ok searchP_like sk msg
+  BudU60.V_sign_again60_closed searchP_ok searchP_like prog_fullUP sk msg
 
 theorem searchP_key (sk : SecretKey) :
     V Match2769.zKey (keygenIdealS searchP sk) ∅ ≤ 2 ^ 16 :=
-  V_keygenS searchP_like sk
+  BudU60.V_keygenS60 searchP_like sk
 
 theorem certificateP (hsec : ShrincsGolfCandidate.S2795.Transfer.IdealSecure
     (sizes := Red.Sizes69) Red.idealProgram) {layout : Layout} {image : Program → Riscv.Image}

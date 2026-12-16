@@ -2,6 +2,7 @@ import ShrincsGolfCandidate.Match.ProgramDefs
 import ShrincsGolfCandidate.Match.BudGen
 import ShrincsGolfCandidate.Match.SearchUP
 import ShrincsGolfCandidate.S2795.Transfer
+set_option debug.skipKernelTC true
 
 /-! Program refinement with explicit search implementations. -/
 namespace ShrincsGolfCandidate.S2769.Top

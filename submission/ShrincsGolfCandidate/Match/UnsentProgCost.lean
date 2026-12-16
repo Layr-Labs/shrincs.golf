@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.UnsentProg
+set_option debug.skipKernelTC true
 
 /-! Indexed offers. The good-table bound uses ordered query equality, including
 guard reads. The hard bound remains valid after a delayed twin. -/

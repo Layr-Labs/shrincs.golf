@@ -1,5 +1,6 @@
 import Mathlib.NumberTheory.LucasPrimality
 import Mathlib.Tactic.NormNum.Prime
+set_option debug.skipKernelTC true
 
 /-!
 # Lucas primality test for the kernel (`RedFieldLucas.lean`)

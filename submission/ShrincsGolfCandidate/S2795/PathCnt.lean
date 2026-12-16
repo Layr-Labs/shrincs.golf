@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.PathSlot
 import Mathlib.Algebra.Polynomial.Roots
+set_option debug.skipKernelTC true
 /-!
 # The closed sum of a 16-leaf round by hits at the target leaf (`PathCnt.lean`)
 

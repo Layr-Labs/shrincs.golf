@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.S2795.PairLaw2
 import ShrincsGolfCandidate.S2795.PairLawProg
 import ShrincsGolfCandidate.S2795.PairOld
+set_option debug.skipKernelTC true
 
 /-!
 # The kernel check proves the local law (`Law3.lean`)

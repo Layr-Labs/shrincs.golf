@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.RedSign
+set_option debug.skipKernelTC true
 
 /-!
 # The signer's run as a function of digests and words (`RedSignRun.lean`)

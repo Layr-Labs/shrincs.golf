@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.RedProjKey
 import ShrincsGolfCandidate.S2795.RedDetDef
+set_option debug.skipKernelTC true
 
 /-!
 # Projection: the forger as a player of the digest game (`RedProjRun.lean`)

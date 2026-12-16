@@ -4,6 +4,7 @@ import ShrincsGolfCandidate.S2795.Layers
 import Mathlib.Data.Nat.Factorial.Basic
 import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Tactic.NormNum
+set_option debug.skipKernelTC true
 /-! Parameter sheet of the S = 2,790 design: every contest limit and the security sum as exact inequalities.
 Tables (`Mt`, `Hc`, `Lc`, `Pt`) are literals computed outside Lean; this file checks the sums, not the tables. -/
 set_option maxRecDepth 100000

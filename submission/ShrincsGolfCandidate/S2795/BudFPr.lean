@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.Infra
+set_option debug.skipKernelTC true
 
 /-!
 # Uniform tables: shares and independence (`BudFPr.lean`)

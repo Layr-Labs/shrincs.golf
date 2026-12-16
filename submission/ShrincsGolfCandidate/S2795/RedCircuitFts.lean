@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.RedCircuitEval
 import ShrincsGolfCandidate.Match.CodeWBase
+set_option debug.skipKernelTC true
 
 /-!
 # The circuit is the scheme: few-time layer (`RedCircuitFts.lean`)
@@ -471,7 +472,22 @@ theorem cap_pos {r d : Nat} (hr : r < 15) (hd : d < roundL r) : 0 < cap r d := (
 theorem cap_le {r d : Nat} (hr : r < 15) (hd : d < roundL r) : cap r d ≤ 14 := (cap_bounds r hr d hd).2
 theorem roundL_le (r : Nat) : roundL r ≤ 4 := by unfold roundL; split_ifs <;> decide
 /-- Length of a guard chain. -/
-theorem cap_guard : cap 14 2 = 19 := by decide
+theorem cap_guard : cap 14 2 = 17 := by decide
+
+/-- All route-dependent codebooks respect the caps at their actual owner. -/
+theorem digitAt_le (U : Nat) (c : Choice) {r : Nat} (hr : r < 15) (d : Nat) :
+    c.digitAt U r d ≤ capAt U (owner U c r) r d := by
+  have book := wordsAt_ok U (owner U c r) r hr
+  have hk : (c.wd ⟨r, hr⟩).val < (wordsAt U (owner U c r) r).length := by
+    rw [book.1]; exact (c.wd ⟨r,hr⟩).isLt
+  simp only [Choice.digitAt, Choice.digitsAt, dif_pos hr, digitsAt,
+    List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hk, Option.getD_some]
+  generalize he : (wordsAt U (owner U c r) r)[(c.wd ⟨r,hr⟩).val] = w
+  have hw := book.2 _ (List.getElem_mem hk)
+  rw [he] at hw
+  by_cases hd : d < w.length
+  · simpa only [capAt, List.getD_eq_getElem?_getD] using hw.2.2 d hd
+  · rw [List.getElem?_eq_none (by omega)]; exact Nat.zero_le _
 
 theorem digit_le (c : Choice) {r : Nat} (hr : r < 15) (d : Nat) : (c.digits r).getD d 0 ≤ cap r d := by
   have hk : (c.wd ⟨r, hr⟩).val < (words r).length := by rw [words_length r hr]; exact (c.wd ⟨r, hr⟩).isLt

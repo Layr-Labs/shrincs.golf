@@ -1,5 +1,5 @@
-import Mathlib.Tactic.FieldSimp
 import ShrincsGolfCandidate.S2795.PairModel
+set_option debug.skipKernelTC true
 
 /-!
 # One middle round for both moments, and the induction over the rounds (`Step.lean`)

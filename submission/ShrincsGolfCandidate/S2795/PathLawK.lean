@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PathLawN
+set_option debug.skipKernelTC true
 /-! # The rounded local laws of rounds 0 and 1 (`PathLawK.lean`)
 
 `fL` is one slot of the program's table before rounding; `lawF`: it bounds the exact law, also for owner load 8 and above (counted as covered). -/

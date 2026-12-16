@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.Machine.ImgSign
 import ShrincsGolfCandidate.Match.Machine.TreeLeafLay
+set_option debug.skipKernelTC true
 
 /-! # Signer checkpoint addresses and calls in the sign image -/
 

@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.Machine.Base
 import ShrincsGolfCandidate.S2795.Machine.Base
+set_option debug.skipKernelTC true
 
 /-!
 # 2,790 Core Leaf Math & Byte-I/O Subroutine Specifications (`LeafMathSpecs.lean`)

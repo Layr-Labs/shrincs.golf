@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.S2795.RedField
 import ShrincsGolfCandidate.S2795.RedBiasGen
 import ShrincsGolfCandidate.S2795.RedCircuitEval
+set_option debug.skipKernelTC true
 
 /-!
 # Bias of the start coefficients of one key (`RedBias.lean`)

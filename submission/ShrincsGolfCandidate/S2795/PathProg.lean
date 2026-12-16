@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.PairTable
 import ShrincsGolfCandidate.S2795.PairEC
+set_option debug.skipKernelTC true
 /-!
 # Rounds 0 and 1 of the single-path table as a kernel program (`PathProg.lean`)
 

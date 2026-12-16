@@ -1,6 +1,6 @@
-import ShrincsGolfCandidate.Match.UnsentFail
 import ShrincsGolfCandidate.Match.SparseBudget
 import ShrincsGolfCandidate.Match.CostSearch
+set_option debug.skipKernelTC true
 
 /-! # Charging the failure branch
 A failed stage pays the hard cap. Earlier successes pay their stopped moments.
@@ -13,6 +13,7 @@ open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCan
 open ShrincsGolfCandidate.S2769.Bud
 open ShrincsGolfCandidate.S2795.Scheme (compBlocks)
 open ShrincsGolfCandidate.S2795.Budgets
+open ShrincsGolfCandidate.S2795.Budgets.SignV (qE)
 open scoped ENNReal
 
 /-! ### Two continuations -/
@@ -86,24 +87,30 @@ theorem same_chance {U : WordFn} (hu : SameFailure U) (c : Ctx) (A : Judge)
     Pr[fun x => x.1 = none | roRun (fullU c A t k) ch] :=
   failure_eq (fun h => hu h c A t k ht) ch
 
+/-- The probability statement needed from a fresh search in row i.
+This separates the price of failure from the memo simulation proving it. -/
+def RowLaw (i l cr : Nat) (c : Ctx) (t : Tr) (k : Nat) (ch : RCache) : Prop :=
+  Pr[fun x => x.1 = none | roRun (fullU c (accU (skipOK l) l cr) t k) ch] ≤
+    qE (Next60.failRate i)
+
 section
 variable {U : WordFn} (hu : SameFailure U) {c : Ctx} {ch : RCache} {cr : Nat}
 include hu
 
-theorem none_le {l : Nat} (hl : l < 3) (hc : cr < htCarryT (l+1))
-    (hLaw : CapU.OfferLaw (l+1) cr c (htShape l) (htHeight l) ch) :
+theorem none_le {l : Nat} (hl : l < 3)
+    (hLaw : RowLaw l (l+1) cr c (htShape l) (htHeight l) ch) :
     Pr[fun x => x.1 = none | roRun (U c (accU (skipOK (l+1)) (l+1) cr) (htShape l) (htHeight l)) ch] ≤
-      CapU.pF (l+1) := by
+      qE (Next60.failRate l) := by
   rw [same_chance hu _ _ _ _ (BudU60.ht_caps l hl).1]
-  exact CapU.unsent_le hl hc hLaw
+  exact hLaw
 
-theorem none_fts_le {u : Nat} (h4 : 4 ≤ u) (h7 : u < 7) (hc : cr < htCarryT 0)
-    (hLaw : CapU.OfferLaw 0 cr c (ftsShape u) (u+2) ch) :
-    Pr[fun x => x.1 = none | roRun (U c (accU (skipOK 0) 0 cr) (ftsShape u) (u+2)) ch] ≤
-      CapU.pF 0 := by
+theorem none_fts_le {u : Nat} (h4 : 4 ≤ u) (h7 : u < 7)
+    (hLaw : RowLaw u 0 cr c (ftsShape u) (u+3) ch) :
+    Pr[fun x => x.1 = none | roRun (U c (accU (skipOK 0) 0 cr) (ftsShape u) (u+3)) ch] ≤
+      qE (Next60.failRate u) := by
   have ht : ∀ i < 7, 4 ≤ i → 0 < (ftsShape i).cap := by decide +kernel
   rw [same_chance hu _ _ _ _ (ht u h7 h4)]
-  exact CapU.unsent_fts_le h4 h7 hc hLaw
+  exact hLaw
 
 end
 

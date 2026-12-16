@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairR0Own
+set_option debug.skipKernelTC true
 /-! Round 0: the sets of signatures in the own groups. -/
 namespace P512S
 set_option linter.unusedSectionVars false

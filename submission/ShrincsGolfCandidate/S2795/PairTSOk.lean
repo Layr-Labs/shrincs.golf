@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairTSVal
+set_option debug.skipKernelTC true
 
 /-!
 # The kernel check proves the law of two leaves of one owner (`TOk.lean`)

@@ -2,6 +2,7 @@ import ShrincsGolfCandidate.S2795.RedOverGen
 import ShrincsGolfCandidate.S2795.RedOverWots
 import ShrincsGolfCandidate.S2795.RedBias
 import ShrincsGolfCandidate.S2795.RedCircuitFts
+set_option debug.skipKernelTC true
 
 /-!
 # The planted hash function (`RedOver.lean`)

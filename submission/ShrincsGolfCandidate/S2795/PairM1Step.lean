@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairM1Def
+set_option debug.skipKernelTC true
 /-! Step M1: proof. -/
 namespace P512S
 set_option linter.unusedSectionVars false

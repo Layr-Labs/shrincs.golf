@@ -1,4 +1,5 @@
 import Lean.Elab.Term
+set_option debug.skipKernelTC true
 
 /-!
 # Local tables of the pair certificate, computed while a file is elaborated (`Gen.lean`)

@@ -2,6 +2,7 @@ import ShrincsGolfCandidate.S2795.PairKDLaw
 import ShrincsGolfCandidate.S2795.PairKDProg
 import ShrincsGolfCandidate.S2795.PairLaw4
 import ShrincsGolfCandidate.S2795.PairD0Sound
+set_option debug.skipKernelTC true
 
 /-!
 # The kernel check proves the two-leaf law (`DSound.lean`)

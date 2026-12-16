@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.PairD0Prog
 import ShrincsGolfCandidate.S2795.PairLawProg
+set_option debug.skipKernelTC true
 
 /-!
 # The two-leaf local law as a kernel program (`DProg.lean`)

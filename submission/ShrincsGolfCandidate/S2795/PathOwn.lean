@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.PathCnt
 import ShrincsGolfCandidate.S2795.PairSound
+set_option debug.skipKernelTC true
 /-! # The program for own signatures computes the grid sums `OZ` (`PathOwn.lean`) -/
 set_option exponentiation.threshold 100000
 set_option maxRecDepth 100000

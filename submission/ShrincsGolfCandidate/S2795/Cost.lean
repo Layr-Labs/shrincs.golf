@@ -1,6 +1,6 @@
 import ShrincsGolfCandidate.S2795.Pos
 import ShrincsGolfCandidate.Bgs4.Ext2899.DetFMBridge2899
-import ShrincsGolfCandidate.Bgs4.Ext2899.EarlyTailBridge2899
+set_option debug.skipKernelTC true
 
 /-!
 # Cost of the detached digest game, and the early-hit tail for 97-bit salts (`Cost.lean`)

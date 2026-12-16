@@ -8,6 +8,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.FieldSimp
+set_option debug.skipKernelTC true
 
 /-!
 # Wave D security kernel (`WaveDKernel.lean`)

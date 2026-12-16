@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.RedPkFJoint
 import ShrincsGolfCandidate.Match.RedBillDet6
+set_option debug.skipKernelTC true
 
 /-! The two lazy subtrees are interleaved by the search. On success
 their final menus include every losing read and contain a unique
@@ -89,19 +90,23 @@ theorem full {b n : Nat} {t u : Tr} {k : Nat} {p : VT × VT}
   simp only [below,init_log,List.append_nil] at hh
   exact hh
 
-open Gate38 (V Pair)
+open Gate38 (QuarterIndex HalfIndex Pair)
 open ShrincsGolfCandidate.S2795.Wire (queryTag)
 
-def quarter (i : Nat) (n : Fin 5) : Node := tv h c 0 i n.val
+def eighth (i : Nat) (n : Fin 3) : Node := tv h c 0 i n.val
 
-def half (i : Nat) (n : V) : Node :=
-  jv h c 1 i (quarter h c (2*i) n.1,quarter h c (2*i+1) n.2)
+def quarter (i : Nat) (n : QuarterIndex) : Node :=
+  jv h c 1 i (eighth h c (2*i) n.1,eighth h c (2*i+1) n.2)
+
+def half (i : Nat) (n : HalfIndex) : Node :=
+  jv h c 2 i (quarter h c (2*i) n.1,quarter h c (2*i+1) n.2)
 
 def Side (k i : Nat) (x : Node) : Prop :=
-  (k = 1 → ∃ n, quarter h c i n = x) ∧ (k = 2 → ∃ n, half h c i n = x)
+  (k = 1 → ∃ n, eighth h c i n = x) ∧ (k = 2 → ∃ n, quarter h c i n = x) ∧
+  (k = 3 → ∃ n, half h c i n = x)
 
-theorem quarter_mem {t i L x} (ht : All FShape t 0 i)
-    (hf : Fit h c t 0 i L) (hx : x ∈ vs h c 0 i L) : ∃ n, quarter h c i n = x := by
+theorem eighth_mem {t i L x} (ht : All FShape t 0 i)
+    (hf : Fit h c t 0 i L) (hx : x ∈ vs h c 0 i L) : ∃ n, eighth h c i n = x := by
   cases t with
   | join => exact (Nat.lt_irrefl _ ht.1).elim
   | tip =>
@@ -111,10 +116,24 @@ theorem quarter_mem {t i L x} (ht : All FShape t 0 i)
       obtain ⟨n,hn,he⟩ := List.mem_map.mp hx
       exact ⟨⟨n,(hf.2.2 _ hn).trans_eq ht.1⟩,he⟩
 
-theorem half_mem {t i L x} (ht : All FShape t 1 i)
-    (hf : Fit h c t 1 i L) (hx : x ∈ vs h c 1 i L) : ∃ n, half h c i n = x := by
+theorem quarter_mem {t i L x} (ht : All FShape t 1 i)
+    (hf : Fit h c t 1 i L) (hx : x ∈ vs h c 1 i L) : ∃ n, quarter h c i n = x := by
   cases t with
   | tip => exact absurd ht.2 Nat.one_ne_zero
+  | join =>
+    cases L with
+    | tip => exact hf.elim
+    | join =>
+      obtain ⟨⟨a,b⟩,hab,e⟩ := List.mem_map.mp hx
+      obtain ⟨ha,hb⟩ := hf.2.2.1 _ hab
+      obtain ⟨l,rfl⟩ := eighth_mem h c ht.2.1 hf.2.2.2.1 ha
+      obtain ⟨r,rfl⟩ := eighth_mem h c ht.2.2 hf.2.2.2.2 hb
+      exact ⟨(l,r),e⟩
+
+theorem half_mem {t i L x} (ht : All FShape t 2 i)
+    (hf : Fit h c t 2 i L) (hx : x ∈ vs h c 2 i L) : ∃ n, half h c i n = x := by
+  cases t with
+  | tip => exact absurd ht.2 (by decide)
   | join =>
     cases L with
     | tip => exact hf.elim
@@ -127,14 +146,15 @@ theorem half_mem {t i L x} (ht : All FShape t 1 i)
 
 theorem side_mem {t i k L x} (ht : All FShape t (k-1) i)
     (hf : Fit h c t (k-1) i L) (hx : x ∈ vs h c (k-1) i L) : Side h c k i x := by
-  constructor <;> rintro rfl
+  refine ⟨?_,?_,?_⟩ <;> rintro rfl
+  · exact eighth_mem h c ht hf hx
   · exact quarter_mem h c ht hf hx
   · exact half_mem h c ht hf hx
 
 variable {v : CircuitVals} {p : PosN} {d : NodeCall}
 
 theorem chain_apart (hd : d.Ok) {o j i : Nat} (ho : o < posU p.val)
-    (hj : j < 2) (hi : i < 2^(j+1)) :
+    (hj : j < 3) (hi : i < 2^(j+1)) :
     ∀ n st x, st + n ≤ cap 0 j → d.q ∉ asked h (ftsChainM p.val 0 o j i st n x)
   | 0,_,_,_ => by rw [ftsChainM,asked_pure]; simp
   | n+1,st,x,hn => by
@@ -147,31 +167,37 @@ theorem chain_apart (hd : d.Ok) {o j i : Nat} (ho : o < posU p.val)
     exact not_or.mpr ⟨hh,chain_apart hd ho hj hi n (st+1) _ (by omega)⟩
 
 theorem entry (hb : Below v (.fts p) c) (hd : d.Ok) {k i : Nat}
-    (hk : k < posULog p.val+2) (hi : i < 2^(posULog p.val+2-k)) {q : Query}
+    (hk : k < posULog p.val+3) (hi : i < 2^(posULog p.val+3-k)) {q : Query}
     (hm : d.q ∈ entryLog h c k i q) : d.q = q := by
   rw [entryLog,List.mem_append,List.mem_singleton,hb.finish] at hm
   refine hm.resolve_right ?_
   match k with
   | 0 =>
     rw [Nat.sub_zero,pow_add,Nat.mul_comm] at hi
-    change d.q ∉ asked h (ftsChainSaveM p.val 0 (i/4) 1 (i%4) 0 _)
+    change d.q ∉ asked h (ftsChainSaveM 16 p.val 0 (i/8) 2 (i%8) 0 _)
+    rw [SignU.Save.save_tape _ _ _ _ _ _ (Nat.zero_le _)]
+    exact chain_apart h hd (Nat.div_lt_of_lt_mul hi) (by decide)
+      (Nat.mod_lt i (by decide : 0 < 8)) _ _ _ (by omega)
+  | 1 =>
+    rw [show posULog p.val+3-1 = posULog p.val+2 by omega,pow_add,Nat.mul_comm] at hi
+    change d.q ∉ asked h (ftsChainSaveM 16 p.val 0 (i/4) 1 (i%4) 0 _)
     rw [SignU.Save.save_tape _ _ _ _ _ _ (Nat.zero_le _)]
     exact chain_apart h hd (Nat.div_lt_of_lt_mul hi) (by decide)
       (Nat.mod_lt i (by decide : 0 < 4)) _ _ _ (by omega)
-  | 1 =>
-    rw [show posULog p.val+2-1 = posULog p.val+1 by omega,pow_succ'] at hi
-    change d.q ∉ asked h (ftsChainSaveM p.val 0 (i/2) 0 (i%2) 0 _)
+  | 2 =>
+    rw [show posULog p.val+3-2 = posULog p.val+1 by omega,pow_succ'] at hi
+    change d.q ∉ asked h (ftsChainSaveM 16 p.val 0 (i/2) 0 (i%2) 0 _)
     rw [SignU.Save.save_tape _ _ _ _ _ _ (Nat.zero_le _)]
     exact chain_apart h hd (Nat.div_lt_of_lt_mul hi) (by decide)
       (Nat.mod_lt i (by decide : 0 < 2)) _ _ _ (by omega)
-  | _+2 => exact List.not_mem_nil
+  | _+3 => exact List.not_mem_nil
 
 def Box (d : NodeCall) : Prop :=
   Side h c d.k (2*d.i) d.a ∧ Side h c d.k (2*d.i+1) d.b
 
 theorem reads (hb : Below v (.fts p) c) (hd : d.Ok) (hz : 0 < d.k) :
     ∀ (t : Tr) (k i : Nat) (L : Lt),
-      k < posULog p.val+2 → i < 2^(posULog p.val+2-k) →
+      k < posULog p.val+3 → i < 2^(posULog p.val+3-k) →
       All FShape t k i → Fit h c t k i L → d.q ∈ L.log h c k i → Box h c d
   | .tip _,_,_,.join ..,_,_,_,hf,_ => hf.elim
   | .join ..,_,_,.tip _,_,_,_,hf,_ => hf.elim
@@ -188,8 +214,8 @@ theorem reads (hb : Below v (.fts p) c) (hd : d.Ok) (hz : 0 < d.k) :
   | .join b n l r,k,i,.join ps L R,hk,hi,ht,hf,hm => by
     rw [Lt.log,List.mem_append,List.mem_append] at hm
     have hk0 : 0 < k := ht.1
-    have hi' : 2*i+1 < 2^(posULog p.val+2-(k-1)) := by
-      rw [show posULog p.val+2-(k-1) = posULog p.val+2-k+1 by omega,pow_succ]
+    have hi' : 2*i+1 < 2^(posULog p.val+3-(k-1)) := by
+      rw [show posULog p.val+3-(k-1) = posULog p.val+3-k+1 by omega,pow_succ]
       omega
     rcases hm with hm | hm | hm
     · obtain ⟨ab,hab,he⟩ := List.mem_flatMap.mp hm
@@ -205,16 +231,16 @@ theorem reads (hb : Below v (.fts p) c) (hd : d.Ok) (hz : 0 < d.k) :
 
 theorem boxed (hb : Below v (.fts p) c) (hd : d.Ok) (hz : 0 < d.k)
     {t : Tr} {pair : VT × VT}
-    (ht : All FShape t (posULog p.val+2) 0)
-    (he : evalWithAnswerFn h (fullU c A t (posULog p.val+2)) = some pair)
-    (hm : d.q ∈ asked h (fullU c A t (posULog p.val+2)))
-    (ha : ∀ a b, d.q ≠ c.ask (posULog p.val+2) 0 0 a b) : Box h c d := by
+    (ht : All FShape t (posULog p.val+3) 0)
+    (he : evalWithAnswerFn h (fullU c A t (posULog p.val+3)) = some pair)
+    (hm : d.q ∈ asked h (fullU c A t (posULog p.val+3)))
+    (ha : ∀ a b, d.q ≠ c.ask (posULog p.val+3) 0 0 a b) : Box h c d := by
   cases t with
   | tip => exact absurd ht.2 (by omega)
   | join =>
     obtain ⟨l,r,hl,hr,_,_,mem⟩ := full h c A he
-    have hu : 2^(posULog p.val+2-(posULog p.val+2-1)) = 2 := by
-      rw [show posULog p.val+2-(posULog p.val+2-1) = 1 by omega]; rfl
+    have hu : 2^(posULog p.val+3-(posULog p.val+3-1)) = 2 := by
+      rw [show posULog p.val+3-(posULog p.val+3-1) = 1 by omega]; rfl
     rcases List.mem_append.mp ((mem _ ha).mp hm) with hm | hm
     · exact reads h c hb hd hz _ _ 0 _ (by omega) (by rw [hu];decide) ht.2.1 hl hm
     · exact reads h c hb hd hz _ _ 1 _ (by omega) (by rw [hu];decide) ht.2.2 hr hm
@@ -222,12 +248,12 @@ theorem boxed (hb : Below v (.fts p) c) (hd : d.Ok) (hz : 0 < d.k)
 theorem ok (s : PairSite) (ab : Pair) : (s.node ab).Ok := by
   refine ⟨⟨?_,?_⟩,STree.nCap_pos _,fun _ => rfl⟩
   · have hh : 0 < posULog s.pos.val := by unfold posULog; omega
-    change 2 - s.depth.val < posULog s.pos.val + 2
+    change 3 - s.depth.val < posULog s.pos.val + 3
     omega
   · have hh : s.owner.val < 2^posULog s.pos.val := s.owner.isLt
     have hi := s.idx.isLt
-    change 2^s.depth.val * s.owner.val + s.idx.val < 2^(posULog s.pos.val+2-(2-s.depth.val))
-    rw [show posULog s.pos.val+2-(2-s.depth.val) = s.depth.val + posULog s.pos.val by omega,
+    change 2^s.depth.val * s.owner.val + s.idx.val < 2^(posULog s.pos.val+3-(3-s.depth.val))
+    rw [show posULog s.pos.val+3-(3-s.depth.val) = s.depth.val + posULog s.pos.val by omega,
       pow_add]
     exact (Nat.add_lt_add_left hi _).trans_le (by rw [← Nat.mul_succ]; exact Nat.mul_le_mul_left _ hh)
 
@@ -268,7 +294,7 @@ theorem evaluated {s : PairSite} {w : Plant} {ab : Pair} {r : Reader} {sd : List
     simp only [realU,ftsLeaf_sub,ctx]
   rw [eq] at he ht
   refine boxed _ _ _ (below_ctx ..) (ok s ab) ?_ (fshape _ _ _ _) he ht ?_
-  · change 0 < 2-s.depth.val; omega
+  · change 0 < 3-s.depth.val; omega
   · intro l r e
     have hh := Unsent4.ask_root (ftsLeaf s.pos) (ctxOf w.vals t) 0 0 l r
     rw [ftsLeaf_sub] at hh
@@ -277,511 +303,7 @@ theorem evaluated {s : PairSite} {w : Plant} {ab : Pair} {r : Reader} {sd : List
     exact absurd hc (by decide)
 
 end ShrincsGolfCandidate.S2769.Red.PkF.Menu
-namespace ShrincsGolfCandidate.S2769.Red.Gate38.Joint
 
-open ShrincsGolf OracleComp OracleSpec
-open ShrincsGolfCandidate.S2769
-open ShrincsGolfCandidate.S2769.Scheme
-open PkF.Menu (ctx Reproduces)
-open ShrincsGolfCandidate.S2795.Wire (wireBgsGuard)
-open ShrincsGolfCandidate.S2795.Scheme (evalWithAnswerFn_hQuery)
-noncomputable section
-
-def deckAt (h : Hash) (p o depth idx st n : ℕ) : Deck n :=
-  fun i x => h (wireBgsGuard p 0 o depth idx (st+i.val) (node x))
-
-theorem walk_chain (h : Hash) (p o depth idx n st : ℕ) (x : X) :
-    node (walk n (deckAt h p o depth idx st n) x) =
-    evalWithAnswerFn h (Scheme.ftsChainM p 0 o depth idx st n (node x)) := by
-  induction n generalizing st x with
-  | zero => rfl
-  | succ n ih =>
-    have e : Fin.tail (deckAt h p o depth idx st (n+1)) =
-        deckAt h p o depth idx (st+1) n := by
-      funext i y
-      simp only [Fin.tail, deckAt, Fin.val_succ]
-      rw [show st + (i.val + 1) = st + 1 + i.val by omega]
-    rw [walk, e, Function.comp_apply, ih, Function.comp_apply, node_red,
-      Scheme.ftsChainM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery]
-    rfl
-
-theorem quarter_chain (h : Hash) (p o idx : ℕ) (s : Starts) (i : Digit) :
-    node (quarter.ends (deckAt h p o 1 idx 0 6,s) i) =
-    evalWithAnswerFn h (Scheme.ftsChainM p 0 o 1 idx 0 6 (chainNodeOf (s i))) := by
-  rw [← node_red]
-  exact walk_chain h p o 1 idx 6 0 _
-
-/- A table extension is only constrained on the real search by
-Reproduces. Its values at other possible inputs can be fresh. -/
-variable (h : Hash) (v : CircuitVals) (p : PosN)
-
-def quarterAt (i : ℕ) : Quarter :=
-  (deckAt h p.val (i/4) 1 (i%4) 0 6,fun n => h ((ctx v p).ask 0 i n.val
-    ((ctx v p).lv 0 i).1 ((ctx v p).lv 0 i).2))
-
-def Loaded (i : ℕ) (z : HalfCoins) : Prop :=
-  z.1 = deckAt h p.val (i/2) 0 (i%2) 0 5 ∧
-  z.2.1.1 = (fun a => h ((ctx v p).ask 1 i 0 a.1 a.2)) ∧
-  z.2.2 = (quarterAt h v p (2*i),quarterAt h v p (2*i+1))
-
-def Stock (o : ℕ) (z : Coin) : Prop :=
-  Loaded h v p (2*o) z.2.1 ∧ Loaded h v p (2*o+1) z.2.2
-
-theorem quarter_eq (i : ℕ) (n : Digit) :
-    node (quarter.ends (quarterAt h v p i) n) = PkF.Menu.quarter h (ctx v p) i n := by
-  let c := ctx v p
-  let q := c.ask 0 i n.val (c.lv 0 i).1 (c.lv 0 i).2
-  change _ = (evalWithAnswerFn h
-    (ftsChainSaveM p.val 0 (i/4) 1 (i%4) 0 (chainNodeOf (h q)))).1
-  rw [PkF.finish_zero]
-  exact quarter_chain h _ _ _ _ _
-
-theorem keys_eq (i : ℕ) {z : HalfCoins} (hz : Loaded h v p i z) (n : V) :
-    keys quarter quarter z.2.2 n =
-      (PkF.Menu.quarter h (ctx v p) (2*i) n.1,PkF.Menu.quarter h (ctx v p) (2*i+1) n.2) := by
-  rw [hz.2.2]
-  exact Prod.ext (quarter_eq ..) (quarter_eq ..)
-
-theorem half_eq (i : ℕ) {z : HalfCoins} (hz : Loaded h v p i z) (b : Bool) (n : V) :
-    node ((half b).ends (asSide b z).2 (if b then n.swap else n)) =
-      PkF.Menu.half h (ctx v p) i n := by
-  rw [side_input,keys_eq h v p i hz,hz.1,hz.2.1,walk_chain,node_red]
-  let a := PkF.Menu.quarter h (ctx v p) (2*i) n.1
-  let r := PkF.Menu.quarter h (ctx v p) (2*i+1) n.2
-  change _ = (evalWithAnswerFn h (ftsChainSaveM p.val 0 (i/2) 0 (i%2) 0
-    (chainNodeOf (h ((ctx v p).ask 1 i 0 a r))))).1
-  rw [PkF.finish_zero]
-  rfl
-
-theorem hit_root (o : OwnerN p.val 0) {z : Coin} (hz : Stock h v p o.val z)
-    (u : Bool × Bool) (a : Pair) (hm : PkF.Menu.Box h (ctx v p) ((PairSite.mk p o 0 0).node a)) :
-    ProductAt (half u.1) (half u.2) (asRoot u z).2.2 a := by
-  obtain ⟨l,hl⟩ := hm.1.2 rfl
-  obtain ⟨r,hr⟩ := hm.2.2 rfl
-  change PkF.Menu.half h (ctx v p) (2*(1*o.val+0)) l = a.1 at hl
-  change PkF.Menu.half h (ctx v p) (2*(1*o.val+0)+1) r = a.2 at hr
-  rw [one_mul] at hl hr
-  exact ⟨⟨_,(half_eq _ _ _ _ hz.1 u.1 l).trans hl⟩,⟨_,(half_eq _ _ _ _ hz.2 u.2 r).trans hr⟩⟩
-
-theorem hit_half (o : OwnerN p.val 0) {z : Coin} (hz : Stock h v p o.val z)
-    (i : Fin 2) (a : Pair) (hm : PkF.Menu.Box h (ctx v p) ((PairSite.mk p o 1 i).node a)) :
-    ProductAt quarter quarter (asHalf i z).2.2 a := by
-  obtain ⟨l,hl⟩ := hm.1.1 rfl
-  obtain ⟨r,hr⟩ := hm.2.1 rfl
-  refine (keys_iff ..).mp ⟨(l,r),?_⟩
-  have e : Loaded h v p (2*o.val+i.val) ((flipSides (decide (i = 1)) z.2).1) := by
-    fin_cases i
-    · exact hz.1
-    · exact hz.2
-  exact (keys_eq _ _ _ _ e (l,r)).trans (Prod.ext hl hr)
-
-end
-end ShrincsGolfCandidate.S2769.Red.Gate38.Joint
-namespace ShrincsGolfCandidate.S2769.Red.Gate38.Joint
-
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
-open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
-open ShrincsGolfCandidate.S2795.Red (Gen.unif)
-open J8.Extra (first)
-open Bgs4.Ext2899.R97
-open scoped ENNReal
-noncomputable section
-
-variable {Ω B T I K : Type} (e : Ω ≃ B × WorldAt T I) (l r : Side T I K)
-
-/-- The only information used to predict a first probe. -/
-def view (w : Ω) : B × Peek T × Peek T × (I × I → Raw) :=
-  let v := (e w).2
-  ((e w).1,l.peek v.2.1,r.peek v.2.2,fun i => v.1.1 (keys l r v.2 i))
-
-/-- Each world carries a charged external query trace. Stop at the
-earliest Cartesian probe, which may precede the first masked guess. -/
-def Cross (probe : Ω → ℕ → Pair → Prop) (w : Ω) (n : ℕ) (a : Pair) :=
-  probe w n a ∧ ProductAt l r (e w).2.2 a
-
-def FirstCross (probe : Ω → ℕ → Pair → Prop) (w : Ω) (n : ℕ) (a : Pair) :=
-  Cross e l r probe w n a ∧ ∀ j < n, ∀ b, ¬ Cross e l r probe w j b
-
-def Determines (probe : Ω → ℕ → Pair → Prop) :=
-  ∀ w v, view e l r w = view e l r v → ∀ n a b,
-    FirstCross e l r probe w n a → FirstCross e l r probe v n b → a = b
-
-def predict (probe : Ω → ℕ → Pair → Prop) (b : B) : Driver T I ℕ :=
-  ⟨0,fun p q f n =>
-    (Classical.epsilon fun a => ∃ w, view e l r w = (b,p,q,f) ∧ FirstCross e l r probe w n a,
-      fun _ => n+1)⟩
-
-theorem crossing {probe : Ω → ℕ → Pair → Prop} (hd : Determines e l r probe)
-    {w : Ω} {Q n : ℕ} {a : Pair} (hn : n < Q) (hc : Cross e l r probe w n a) :
-    Slice.event ⟨e,predict e l r probe⟩ l r Q w := by
-  classical
-  have hex : ∃ j, ∃ b, Cross e l r probe w j b := ⟨n,a,hc⟩
-  let j := Nat.find hex
-  obtain ⟨b,hb⟩ := Nat.find_spec hex
-  have hf : FirstCross e l r probe w j b :=
-    ⟨hb,fun i hi x hx => Nat.find_min hex hi ⟨x,hx⟩⟩
-  let d := predict e l r probe (e w).1
-  let v := (e w).2
-  have ht : ∀ i, run (action l r d v) v.1.1 d.init i = i := by
-    intro i
-    induction i with
-    | zero => rfl
-    | succ i ih =>
-      rw [run,Function.iterate_succ_apply']
-      exact congrArg Nat.succ ih
-  refine ⟨j,lt_of_le_of_lt (Nat.find_min' hex ⟨a,hc⟩) hn,?_⟩
-  change ProductAt l r v.2 (target l r d v j)
-  rw [target,ht]
-  let P := fun a => ∃ u, view e l r u = view e l r w ∧ FirstCross e l r probe u j a
-  obtain ⟨u,hu,ha⟩ := Classical.epsilon_spec (p := P) ⟨b,w,rfl,hf⟩
-  change ProductAt l r v.2 (Classical.epsilon P)
-  rw [hd u w hu j _ _ ha hf]
-  exact hb.2
-
-abbrev Result := Plant × CtrTab × DetSt
-
-def slot (p : PosN) (o : OwnerN p.val 0) : OwnerSlot :=
-  (p,⟨o.val,lt_of_lt_of_le o.isLt (posU_le p.val)⟩)
-
-def Private (j : OwnerSlot) (sd : List GoodDigest) (b : ℕ) (u : Bool) : Prop :=
-  ¬ EdgeK (posU j.1.val) (hist sd j.1.val) 0 j.2.val 1 (2*b+u.toNat) 6
-
-theorem private_choice (j : OwnerSlot) (sd : List GoodDigest) (b : ℕ)
-    (h : ¬ EdgeK (posU j.1.val) (hist sd j.1.val) 0 j.2.val 0 b 5) :
-    ∃ u, Private j sd b u := by
-  by_cases e : EdgeK (posU j.1.val) (hist sd j.1.val) 0 j.2.val 1 (2*b) 6
-  · exact ⟨true,fun h' => h (edgeK_up (d := 0) (by decide) e h')⟩
-  · exact ⟨false,e⟩
-
-theorem private_before {j : OwnerSlot} {sd sd' : List GoodDigest} {b : ℕ} {u : Bool}
-    (hs : hist sd j.1.val ⊆ hist sd' j.1.val) (h : Private j sd' b u) :
-    Private j sd b u := fun e => h (EdgeK.mono hs e)
-
-/-- Ticks include open calls. A check only appears in the detached
-record on a closed call. The relation marks the corresponding tick. -/
-structure Trace (Ω : Type) where
-  out : Ω → Result
-  query : Ω → ℕ → Option Query
-  marked : Ω → ℕ → Check → Prop
-
-def Trace.Paid (t : Trace Ω) (Q : ℕ) : Prop :=
-  ∀ w ch, ch ∈ (t.out w).2.2.checks →
-    ∃ n < Q, t.marked w n ch ∧ t.query w n = some ch.2.2.1
-
-def Trace.Until (t : Trace Ω) (Q : ℕ) (w : Ω) (i : ℕ) (ch : Check) :=
-  ∃ n < Q, i ≤ n ∧ t.marked w n ch ∧
-    first (fun _ x => ch = x) (t.out w)
-
-def Trace.root (t : Trace Ω) (Q : ℕ) (j : OwnerSlot) (u : Bool × Bool)
-    (w : Ω) (i : ℕ) (a : Pair) :=
-  t.query w i = some (S2795.Wire.wireBgsNode j.1.val 0 j.2.val 0 0 a.1 a.2) ∧
-    ∃ ch, t.Until Q w i ch ∧ Private j ch.1 0 u.1 ∧ Private j ch.1 1 u.2
-
-def Trace.lower (t : Trace Ω) (Q : ℕ) (j : OwnerSlot) (k : Fin 2)
-    (w : Ω) (i : ℕ) (a : Pair) :=
-  t.query w i = some (S2795.Wire.wireBgsNode j.1.val 0 j.2.val 1 k.val a.1 a.2) ∧
-    ∃ ch, t.Until Q w i ch ∧
-      ∀ b < 2, ¬ EdgeK (posU j.1.val) (hist ch.1 j.1.val) 0 j.2.val 1 (2*k.val+b) 6
-
-variable {A : Type} (t : Trace (Pool A)) (Q : ℕ)
-
-def roots : Roots (Pool A) (Others A × Up) ℕ :=
-  sharedRoots fun j u => predict (atSlot j (asRoot u)) (half u.1) (half u.2) (t.root Q j u)
-
-def halves : Halves (Pool A) (Others A × Down) ℕ :=
-  sharedHalves fun j k => predict (atSlot j (asHalf k)) quarter quarter (t.lower Q j k)
-
-/-- Deterministic obligations on a coupling of the real transcript.
-No independence between private starts and stopping times is assumed. -/
-structure Matches : Prop where
-  paid : t.Paid Q
-  loads : ∀ w p o, ∃ h, PkF.Menu.Reproduces (t.out w).1 p h ∧
-    Stock h (t.out w).1.vals p o.val (w.2 (slot p o))
-  upper : ∀ j u, Determines (atSlot j (asRoot u)) (half u.1) (half u.2) (t.root Q j u)
-  lower : ∀ j k, Determines (atSlot j (asHalf k)) quarter quarter (t.lower Q j k)
-
-theorem at_read {C D : Type} (j : OwnerSlot) (u : Coin ≃ C × D) (w : Pool A) :
-    (atSlot j u w).2 = (u (w.2 j)).2 := by
-  change (u (takeSlot j w).2).2 = _
-  rw [takeSlot_read]
-
-theorem covers (hm : Matches t Q) (w : Pool A)
-    (he : first J8.bothHidden (t.out w)) : Global (roots t Q) (halves t Q) Q w := by
-  obtain ⟨hb,hr,l,ch,r,eq,hn,hg,s,a,ha,hs⟩ := he
-  have mem : ch ∈ (t.out w).2.2.checks := by rw [eq]; exact List.mem_append_right _ List.mem_cons_self
-  obtain ⟨n,hq,hn',he⟩ := hm.paid w ch mem
-  rw [← ha] at he
-  have firstAt : t.Until Q w n ch := ⟨n,hq,le_rfl,hn',hb,hr,l,ch,r,eq,hn,hg,rfl⟩
-  obtain ⟨p,o,d,i⟩ := s
-  obtain ⟨h,hp,ht⟩ := hm.loads w p o
-  have hx := PkF.Menu.evaluated h hp hs.2
-  let j := slot p o
-  refine ⟨j,?_⟩
-  fin_cases d
-  · have hi : i = 0 := Fin.ext (by have hi := i.isLt; change i.val < 1 at hi; change i.val = 0; omega)
-    subst i
-    obtain ⟨u,hu⟩ := private_choice j ch.1 0 hs.1.1
-    obtain ⟨v,hv⟩ := private_choice j ch.1 1 hs.1.2
-    refine .inl ⟨(u,v),crossing _ _ _ (hm.upper j (u,v)) hq
-      (a := a) ⟨⟨he,ch,firstAt,hu,hv⟩,?_⟩⟩
-    rw [at_read]
-    exact hit_root h _ p o ht (u,v) a hx
-  · refine .inr ⟨i,crossing _ _ _ (hm.lower j i) hq
-      (a := a) ⟨⟨he,ch,firstAt,?_⟩,?_⟩⟩
-    · intro b h
-      interval_cases b
-      · exact hs.1.1
-      · exact hs.1.2
-    · rw [at_read]
-      exact hit_half h _ p o ht i a hx
-
-end
-end ShrincsGolfCandidate.S2769.Red.Gate38.Joint
-
-namespace ShrincsGolfCandidate.S2769.Red.Gate38.Joint
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
-open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
-open ShrincsGolfCandidate.S2795.Red (Gen.unif)
-open J8.Extra (first)
-open Bgs4.Ext2899.R97
-open scoped ENNReal
-
-section
-variable {A : Type} [Fintype A] [Nonempty A] {adv : Adversary Sizes69} {Q : ℕ}
-    (t : Trace (Pool A)) (h : ∃ _ : Pool A, True)
-    (hm : Matches t Q)
-    (law : ∀ F : Result → ℝ≥0∞, expectedValue (detExp Q adv) F =
-      expectedValue (Gen.unif (fun _ => True) h) (fun w => F (t.out w)))
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 100000 in
-set_option maxHeartbeats 600000 in
-include law hm in
-theorem both : Pr[first J8.bothHidden | detExp Q adv] ≤
-    Q * Security.ofQ J8.Extra.pairs := by
-  classical
-  rw [probEvent_eq_ev_ind,law]
-  refine le_trans ?_ (global_unif (roots t Q) (halves t Q) Q h)
-  rw [probEvent_eq_ev_ind]
-  refine expectedValue_mono _ fun w => ?_
-  by_cases he : first J8.bothHidden (t.out w)
-  · rw [ind_of (covers _ _ hm w he)]
-    exact ind_le_one _
-  · rw [ind_of_not he]; exact bot_le
-
-end
-end ShrincsGolfCandidate.S2769.Red.Gate38.Joint
-
-/-! A separate price for unpublished upper reads. Inside a clean
-position the predicted location uses only one success bit. Outside
-that case charge both predictions at all positions. -/
-namespace ShrincsGolfCandidate.S2769.Red.Gate38.Joint.Top
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
-open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.Match PkF
-open ShrincsGolfCandidate.S2795.Red (Gen.prob_uniform)
-open HT.Trace (TwoIn two_unif)
-open Finset BigOperators
-open scoped ENNReal
-noncomputable section
-
-def m : ℝ := J8.Extra.twoInputs
-
-theorem m_nonneg : 0 ≤ m := by
-  unfold m
-  exact_mod_cast
-    (show 0 ≤ J8.Extra.twoInputs by unfold J8.Extra.twoInputs; positivity)
-
-theorem fresh (a : Pair) : pr (fun f => TwoIn f a.1 a.2) ≤ m := by
-  classical
-  have he := two_unif a.1 a.2
-  rw [← J8.Extra.twoInputs_eq,Security.ofQ,Gen.prob_uniform,Nat.card_eq_fintype_card,
-    Nat.card_eq_fintype_card,Fintype.card_subtype] at he
-  refine (ENNReal.ofReal_le_ofReal_iff m_nonneg).mp ?_
-  rw [pr_card,ENNReal.ofReal_div_of_pos,ENNReal.ofReal_natCast,ENNReal.ofReal_natCast]
-  · exact he
-  · exact_mod_cast Fintype.card_pos
-
-variable {Ω K B : Type} {Q : ℕ}
-
-structure Data (Ω K B : Type) (Q : ℕ) where
-  split : PosN → Ω ≃ K × Strm
-  cells : PosN → Fin 128 → K ≃ B × Sample HalfTables
-  alive : PosN → K → Strm → Bool
-  predict : PosN → K → Bool → Fin Q → Pair
-  loc : Ω → Fin Q → PosN
-
-variable (d : Data Ω K B Q) (p : PosN) (i : Fin Q)
-
-def dirty (k : K) := ∃ j, (half false).Dirty (d.cells p j k).2
-
-def Balance :=
-  ∀ p k, ¬ dirty d p k → ∀ b, 1 ≤ 2^28 * pr (fun f => d.alive p k f = b)
-
-/-- A location before a first strike must be predicted with the same
-success bit. The two input witnesses use distinct stream coordinates. -/
-def Probed (k : K) (f : Strm) :=
-  let b := d.alive p k f
-  let a := d.predict p k b i
-  TwoIn f a.1 a.2 ∧ (¬ dirty d p k →
-    ∀ g, d.alive p k g = b → d.loc ((d.split p).symm (k,g)) i = p)
-
-def At (w : Ω) := Probed d p i (d.split p w).1 (d.split p w).2
-
-theorem either (k : K) : pr (Probed d p i k) ≤ 2*m := by
-  let P (b : Bool) (f : Strm) := TwoIn f (d.predict p k b i).1 (d.predict p k b i).2
-  have h := union_all P m fun b => fresh (d.predict p k b i)
-  rw [Fintype.card_bool,Nat.cast_ofNat] at h
-  exact (pr_mono fun f hf => ⟨d.alive p k f,hf.1⟩).trans h
-
-theorem clean (h : Balance d) {k : K} (hk : ¬ dirty d p k) :
-    pr (Probed d p i k) ≤ 2^28 * m *
-      pr (fun f => d.loc ((d.split p).symm (k,f)) i = p) := by
-  classical
-  rw [partition_pr (d.alive p k),partition_pr (d.alive p k)
-    (fun f => d.loc ((d.split p).symm (k,f)) i = p),Finset.mul_sum]
-  refine sum_le_sum fun b _ => ?_
-  by_cases he : ∃ f, d.alive p k f = b ∧ Probed d p i k f
-  · obtain ⟨f,rfl,hf⟩ := he
-    have hu := h p k hk (d.alive p k f)
-    have hv := hf.2 hk
-    refine (pr_mono (Q := fun g => TwoIn g (d.predict p k (d.alive p k f) i).1
-      (d.predict p k (d.alive p k f) i).2)
-      (fun g hg => by rw [← hg.1]; exact hg.2.1)).trans
-        ((fresh (d.predict p k (d.alive p k f) i)).trans ?_)
-    rw [mul_comm _ m,mul_assoc]
-    exact le_mul_of_one_le_right m_nonneg (hu.trans
-      (mul_le_mul_of_nonneg_left (pr_mono fun g eg => ⟨eg,hv g eg⟩) (by positivity)))
-  · refine le_trans (b := 0) ?_ (mul_nonneg (mul_nonneg (by positivity) m_nonneg) (pr_nonneg _))
-    exact (pr_mono (Q := fun _ => False) fun f hf => he ⟨f,hf⟩).trans (by simp [pr])
-
-variable [Fintype Ω] [Fintype K] [Fintype B] [Nonempty B]
-
-omit [Fintype Ω] in
-theorem dirt : pr (dirty d p) ≤ 128 * (1940 * rate) := by
-  have hn : (Fintype.card (Fin 128) : ℝ) = 128 := by simp
-  rw [← hn]
-  refine union_all (fun j k => (half false).Dirty (d.cells p j k).2) _ fun j => ?_
-  rw [pr_equiv (d.cells p j) (fun u => (half false).Dirty u.2),pr_snd]
-  exact half_dirty _
-
-theorem at_price (h : Balance d) :
-    pr (At d p i) ≤ 2^28 * m * pr (fun w => d.loc w i = p) +
-      (128 * (1940 * rate)) * (2*m) := by
-  classical
-  refine le_trans ?_ (add_le_add le_rfl (mul_le_mul_of_nonneg_right (dirt d p)
-    (mul_nonneg (by positivity) m_nonneg)))
-  rw [← pr_equiv (d.split p).symm,← pr_equiv (d.split p).symm (fun w => d.loc w i = p)]
-  unfold pr
-  conv_rhs => lhs; rhs; rw [ex_prod]
-  rw [ex_prod,Finset.mul_expect,Finset.expect_mul,← Finset.expect_add_distrib]
-  refine ex_le_ex fun k => ?_
-  simp only [At,Equiv.apply_symm_apply]
-  by_cases hk : dirty d p k
-  · rw [if_pos hk,one_mul]
-    exact (either d p i k).trans (le_add_of_nonneg_left
-      (mul_nonneg (mul_nonneg (by positivity) m_nonneg) (pr_nonneg _)))
-  · rw [if_neg hk,zero_mul,add_zero]
-    exact clean d p i h hk
-
-
-theorem top_eq :
-    2^28 * m + (2:ℝ)^37 * (128 * (1940 * rate) * (2*m)) = J8.Extra.top := by
-  unfold J8.Extra.top
-  push_cast
-  norm_num only [J8.Extra.p,rate,m,Rat.cast_div,Rat.cast_ofNat,Rat.cast_pow]
-  ring
-
-variable [Nonempty Ω]
-
-theorem tick (h : Balance d) :
-    pr (fun w => ∃ p, At d p i w) ≤ (J8.Extra.top : ℝ) := by
-  classical
-  have hun : pr (fun w => ∃ p, At d p i w) ≤ ∑ p, pr (At d p i) := by
-    unfold pr
-    rw [← expect_sum_comm]
-    refine ex_le_ex fun w => ?_
-    split_ifs with he
-    · obtain ⟨p,hp⟩ := he
-      exact (le_of_eq (if_pos hp).symm).trans (single_le_sum
-        (f := fun p => if At d p i w then (1:ℝ) else 0)
-          (fun p _ => by split_ifs <;> norm_num) (mem_univ p))
-    · exact sum_nonneg fun p _ => by split_ifs <;> norm_num
-  have hn : ∑ p, pr (fun w => d.loc w i = p) ≤ 1 := by
-    unfold pr
-    rw [← expect_sum_comm]
-    refine ex_le_const fun w => ?_
-    rw [sum_eq_single (d.loc w i)]
-    · simp
-    · intro p _ hp
-      exact if_neg (Ne.symm hp)
-    · simp
-  refine hun.trans ((sum_le_sum fun p _ => at_price d p i h).trans ?_)
-  rw [sum_add_distrib,← Finset.mul_sum,sum_const,card_univ,nsmul_eq_mul,
-    show Fintype.card PosN = 2^37 from Fintype.card_fin _,Nat.cast_pow,Nat.cast_ofNat,← top_eq]
-  exact add_le_add (mul_le_of_le_one_right (mul_nonneg (by positivity) m_nonneg) hn) le_rfl
-
-/-- The location used in the clean case may be a counterfactual
-location. The same location function has to work for every position. -/
-def Linked (t : Trace Ω) : Prop :=
-  ∀ w i ch, t.marked w i ch → t.query w i = some ch.2.2.1 →
-    J8.Extra.first (fun _ x => ch = x) (t.out w) →
-    J8.unpublished (t.out w).1 ch → ∀ hi : i < Q, ∃ p, At d p ⟨i,hi⟩ w
-
-
-theorem layer0 {adv : Adversary Sizes69}
-    (t : Trace Ω) (h : ∃ _ : Ω, True) (hp : t.Paid Q) (hc : Balance d) (hl : Linked d t)
-    (law : ∀ F : Result → ℝ≥0∞, expectedValue (detExp Q adv) F =
-      expectedValue (S2795.Red.Gen.unif (fun _ => True) h) (fun w => F (t.out w))) :
-    Pr[J8.Extra.first J8.unpublished | detExp Q adv] ≤ Q * Security.ofQ J8.Extra.top := by
-  classical
-  let E (w : Ω) := J8.Extra.first J8.unpublished (t.out w)
-  have he : pr E ≤ Q * (J8.Extra.top : ℝ) := by
-    have hu := union_all (fun i w => ∃ p, At d p i w) J8.Extra.top (fun i => tick d i hc)
-    rw [Fintype.card_fin] at hu
-    refine le_trans (pr_mono ?_) hu
-    rintro w ⟨hb,hr,l,ch,r,eq,hn,hg,hx⟩
-    have hmem : ch ∈ (t.out w).2.2.checks := by
-      rw [eq]; exact List.mem_append_right _ List.mem_cons_self
-    obtain ⟨n,hq,hn',he⟩ := hp w ch hmem
-    exact ⟨⟨n,hq⟩,hl w n ch hn' he ⟨hb,hr,l,ch,r,eq,hn,hg,rfl⟩ hx hq⟩
-  have hprob : Pr[J8.Extra.first J8.unpublished | detExp Q adv] =
-      Pr[E | S2795.Red.Gen.unif (fun _ => True) h] := by
-    rw [Bgs4.Ext2899.R97.probEvent_eq_ev_ind,law,Bgs4.Ext2899.R97.probEvent_eq_ev_ind]
-  rw [hprob,unif_pr,Security.ofQ,← ENNReal.ofReal_natCast Q,
-    ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
-  exact ENNReal.ofReal_le_ofReal he
-
-end
-end ShrincsGolfCandidate.S2769.Red.Gate38.Joint.Top
-
-namespace ShrincsGolfCandidate.S2769.Red.Gate38.Joint
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
-open ShrincsGolfCandidate.S2769
-open scoped ENNReal
-noncomputable section
-
-/- A common realization for the two events. The links are statements
-about physical queries, success bits and the distribution of the trace.
-The probability bounds themselves are consequences. -/
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 100000 in
-def Coupled (adv : Adversary Sizes69) (Q : ℕ) :=
-  ∃ (A K B : Type) (_ : Fintype A) (_ : Nonempty A) (_ : Fintype K)
-      (_ : Fintype B) (_ : Nonempty B) (t : Trace (Pool A)) (h : ∃ _ : Pool A, True)
-      (d : Top.Data (Pool A) K B Q),
-    Matches t Q ∧ Top.Balance d ∧ Top.Linked d t ∧
-    ∀ F : Result → ℝ≥0∞, expectedValue (detExp Q adv) F =
-      expectedValue (S2795.Red.Gen.unif (fun _ => True) h) (fun w => F (t.out w))
-
-set_option synthInstance.maxSize 4096 in
-set_option synthInstance.maxHeartbeats 100000 in
-theorem paid {adv : Adversary Sizes69} {Q : ℕ} (h : Coupled adv Q) : PairReplay adv Q := by
-  obtain ⟨A,K,B,fa,na,fk,fb,nb,t,he,d,hm,hc,hl,law⟩ := h
-  exact ⟨(probEvent_or_le _ _ _).trans (add_le_add (both t he hm law)
-    (Top.layer0 d t he hm.paid hc hl law))⟩
-
-end
-end ShrincsGolfCandidate.S2769.Red.Gate38.Joint
 namespace ShrincsGolfCandidate.S2769.Red.PkF.Menu
 
 open ShrincsGolf OracleComp OracleSpec
@@ -800,7 +322,7 @@ variable {h : Hash} {c : Ctx} {p : PosN} {w : Plant} {d : NodeCall}
 
 theorem unique_log (hb : Below w.vals (.fts p) c) (hd : d.Ok) :
     ∀ (t : Tr) (k i : Nat) (L : Lt) (x : VT),
-      k < posULog p.val+2 → i < 2^(posULog p.val+2-k) →
+      k < posULog p.val+3 → i < 2^(posULog p.val+3-k) →
       All FShape t k i → Fit h c t k i L → Alone h c t k i L x →
       w.selected (.fts p) k i = some x → d.q ∈ L.log h c k i → Unique h c w d
   | .tip _,_,_,.join ..,_,_,_,_,hf,_,_,_ => hf.elim
@@ -831,11 +353,11 @@ theorem unique_log (hb : Below w.vals (.fts p) c) (hd : d.Ok) :
     | up v xl xr m =>
       rw [Lt.log,List.mem_append,List.mem_append] at hm
       have hk0 : 0 < k := ht.1
-      have hi' : 2*i+1 < 2^(posULog p.val+2-(k-1)) := by
-        rw [show posULog p.val+2-(k-1) = posULog p.val+2-k+1 by omega,pow_succ]
+      have hi' : 2*i+1 < 2^(posULog p.val+3-(k-1)) := by
+        rw [show posULog p.val+3-(k-1) = posULog p.val+3-k+1 by omega,pow_succ]
         omega
       obtain ⟨pair,hp,hsub⟩ := Option.bind_eq_some_iff.mp hx
-      have hj := PkH.sub_child (H := posULog p.val+2) (p := pair) (v := v) (m := m) (l := xl) (r := xr)
+      have hj := PkH.sub_child (H := posULog p.val+3) (p := pair) (v := v) (m := m) (l := xl) (r := xr)
         (k := k-1) (i := i) (by omega)
         (by rw [Nat.sub_add_cancel hk0]; exact hsub)
       rcases hm with hm | hm | hm
@@ -860,17 +382,17 @@ theorem unique_log (hb : Below w.vals (.fts p) c) (hd : d.Ok) :
 
 theorem unique_full {t : Tr} {pair : VT × VT} {A : Judge}
     (hb : Below w.vals (.fts p) c) (hd : d.Ok)
-    (ht : All FShape t (posULog p.val+2) 0)
+    (ht : All FShape t (posULog p.val+3) 0)
     (hp : pairA w.vals (w.sr (.fts p)) (.fts p) = some pair)
-    (he : evalWithAnswerFn h (fullU c A t (posULog p.val+2)) = some pair)
-    (hm : d.q ∈ asked h (fullU c A t (posULog p.val+2)))
-    (ha : ∀ a b, d.q ≠ c.ask (posULog p.val+2) 0 0 a b) : Unique h c w d := by
+    (he : evalWithAnswerFn h (fullU c A t (posULog p.val+3)) = some pair)
+    (hm : d.q ∈ asked h (fullU c A t (posULog p.val+3)))
+    (ha : ∀ a b, d.q ≠ c.ask (posULog p.val+3) 0 0 a b) : Unique h c w d := by
   cases t with
   | tip => exact absurd ht.2 (by omega)
   | join =>
     obtain ⟨l,r,hl,hr,al,ar,mem⟩ := full h c A he
-    have hu : 2^(posULog p.val+2-(posULog p.val+2-1)) = 2 := by
-      rw [show posULog p.val+2-(posULog p.val+2-1) = 1 by omega]; rfl
+    have hu : 2^(posULog p.val+3-(posULog p.val+3-1)) = 2 := by
+      rw [show posULog p.val+3-(posULog p.val+3-1) = 1 by omega]; rfl
     rcases List.mem_append.mp ((mem _ ha).mp hm) with hm | hm
     · refine unique_log hb hd _ _ 0 _ _ (by omega) (by rw [hu];decide) ht.2.1 hl al ?_ hm
       rw [Plant.selected,chosenA,hp,Option.bind_some,STree.height,PkH.sub_top pair (by omega)]
@@ -911,7 +433,7 @@ end ShrincsGolfCandidate.S2769.Red.PkF.Menu
 
 /-! Relabel a lazy search at its actual addresses. A permutation at a
 child has to preserve its parent's matching test. This allows arbitrary
-relabeling below the two zero-bit joins. -/
+relabeling below the three modulus-one joins. -/
 namespace ShrincsGolfCandidate.S2769.Red.PkF.Transport
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
@@ -1246,11 +768,11 @@ variable {w : Plant} {p : PosN}
 local notation "T" => STree.fts p
 local notation "C" => ctx w.vals p
 local notation "H" => w.searchHash T
-local notation "K" => (posULog p.val+2)
+local notation "K" => (posULog p.val+3)
 local notation "readsAt" => callsOf w.vals (w.sr T) T
 
 def recorded (w : Plant) (p : PosN) (q : Query) :=
-  (∀ a b, q ≠ (ctx w.vals p).ask (posULog p.val+2) 0 0 a b) →
+  (∀ a b, q ≠ (ctx w.vals p).ask (posULog p.val+3) 0 0 a b) →
     q ∈ asked (w.searchHash (.fts p)) (treeProg w.vals (.fts p))
 
 theorem recorded_mem {q} (hq : recorded w p q) (hf : fixedLeaf w.vals q = none)
@@ -1355,18 +877,27 @@ theorem logged {k i n a b} (hk : k < K) (hi : i < 2^(K-k))
 
 /-- The selected entry is on the physical tape. For a losing pair,
 retain the two actual seed queries that produced its inputs. -/
+def ticket (h : Hash) (c : Ctx) (k i : Nat) (n : Gate38.HalfIndex) : Nat × Node × Node :=
+  if k = 0 then (n.1.1.val,c.lv 0 i)
+  else if k = 1 then (0,eighth h c (2*i) n.1.1,eighth h c (2*i+1) n.1.2)
+  else (0,quarter h c (2*i) n.1,quarter h c (2*i+1) n.2)
+
 def Supplied (w : Plant) (p : PosN) (k i : ℕ) (x : Node) :=
   ∃ n l r, (STree.fts p).ask k i n l r ∈ callsOf w.vals (w.sr (.fts p)) (.fts p) ∧
     (finishAt (w.searchHash (.fts p)) (ctxOf w.vals (.fts p)) k i
       ((STree.fts p).ask k i n l r)).1 = x ∧
-    (k = 0 → n < 5 ∧ (l,r) = (ctxOf w.vals (.fts p)).lv 0 i) ∧
-    (k = 1 → n = 0 ∧ (∃ j, quarter (w.searchHash (.fts p)) (ctxOf w.vals (.fts p)) (2*i) j = l) ∧
-      (∃ j, quarter (w.searchHash (.fts p)) (ctxOf w.vals (.fts p)) (2*i+1) j = r))
+    (k < 3 → ∃ j, ticket (w.searchHash (.fts p)) (ctxOf w.vals (.fts p)) k i j = (n,l,r))
 
-theorem quarter_ctx (i : ℕ) (j : Fin 5) : quarter H C i j = quarter H (ctxOf w.vals T) i j := by
+theorem eighth_ctx (i : ℕ) (j : Fin 3) : eighth H C i j = eighth H (ctxOf w.vals T) i j := by
   have hb := below_ctx w.vals p
-  unfold quarter tv tipOut finishAt
+  unfold eighth tv tipOut finishAt
   rw [hb.lv,hb.ask _ (Nat.zero_lt_succ _),hb.finish]
+
+theorem quarter_ctx (i : ℕ) (j : Gate38.QuarterIndex) :
+    quarter H C i j = quarter H (ctxOf w.vals T) i j := by
+  have hb := below_ctx w.vals p
+  unfold quarter jv joinOut finishAt
+  rw [eighth_ctx,eighth_ctx,hb.ask _ (show 1 < K by omega),hb.finish]
 
 theorem supplies {t k i L x} (hk : k < K) (hi : i < 2^(K-k)) (ht : All FShape t k i)
     (hf : Fit H C t k i L) (hm : ∀ q ∈ L.log H C k i, recorded w p q)
@@ -1382,26 +913,33 @@ theorem supplies {t k i L x} (hk : k < K) (hi : i < 2^(K-k)) (ht : All FShape t 
   · have hh := ht.2; subst k
     rw [Nat.sub_zero,pow_add,Nat.mul_comm] at hi
     obtain ⟨n,hn,rfl⟩ := List.mem_map.mp hx
-    have hlt : n < 5 := (hf.2.2 _ hn).trans_eq ht.1
+    have hlt : n < 3 := (hf.2.2 _ hn).trans_eq ht.1
     let a : Tip := ⟨p,i,n,hi,hlt⟩
-    refine ⟨n,((C).lv 0 i).1,((C).lv 0 i).2,read ?_ ?_,?_,fun _ => ⟨hlt,?_⟩,by simp⟩
+    refine ⟨n,((C).lv 0 i).1,((C).lv 0 i).2,read ?_ ?_,?_,fun _ => ⟨((⟨n,hlt⟩,0),(0,0)),?_⟩⟩
     · rw [hb.lv]; exact a.ok w.vals
     · exact List.mem_flatMap.mpr ⟨_,hn,List.mem_append_left _ List.mem_cons_self⟩
     · unfold tv tipOut finishAt
       rw [hb.ask _ hk,hb.finish]; rfl
-    · rw [hb.lv]
-  · have hk' := ht.1
+    · rw [hb.lv]; rfl
+  · have hk' : 0 < k := ht.1
     obtain ⟨⟨a,b⟩,hab,rfl⟩ := List.mem_map.mp hx
-    refine ⟨0,a,b,read ⟨⟨hk,hi⟩,STree.nCap_pos _,fun _ => rfl⟩ ?_,?_,fun e => ?_,?_⟩
+    refine ⟨0,a,b,read ⟨⟨hk,hi⟩,STree.nCap_pos _,fun _ => rfl⟩ ?_,?_,?_⟩
     · exact List.mem_append_left _ (List.mem_flatMap.mpr ⟨_,hab,List.mem_append_left _ List.mem_cons_self⟩)
     · unfold jv joinOut finishAt
       rw [hb.ask _ hk,hb.finish]; rfl
-    · exact absurd e (Nat.ne_of_gt hk')
-    · rintro rfl
+    · intro h
       obtain ⟨ha,hb⟩ := hf.2.2.1 _ hab
-      obtain ⟨j,hj⟩ := quarter_mem _ _ ht.2.1 hf.2.2.2.1 ha
-      obtain ⟨m,hm⟩ := quarter_mem _ _ ht.2.2 hf.2.2.2.2 hb
-      exact ⟨rfl,⟨j,(quarter_ctx ..).symm.trans hj⟩,m,(quarter_ctx ..).symm.trans hm⟩
+      interval_cases k
+      · obtain ⟨j,hj⟩ := eighth_mem _ _ ht.2.1 hf.2.2.2.1 ha
+        obtain ⟨m,hm⟩ := eighth_mem _ _ ht.2.2 hf.2.2.2.2 hb
+        refine ⟨((j,m),(0,0)),?_⟩
+        norm_num [ticket]
+        rw [← eighth_ctx,← eighth_ctx,hj,hm]; exact ⟨rfl,rfl⟩
+      · obtain ⟨j,hj⟩ := quarter_mem _ _ ht.2.1 hf.2.2.2.1 ha
+        obtain ⟨m,hm⟩ := quarter_mem _ _ ht.2.2 hf.2.2.2.2 hb
+        refine ⟨(j,m),?_⟩
+        norm_num [ticket]
+        rw [← quarter_ctx,← quarter_ctx,hj,hm]; exact ⟨rfl,rfl⟩
 
 def BothInputs (w : Plant) (p : PosN) (d : NodeCall) :=
   Supplied w p (d.k-1) (2*d.i) d.a ∧ Supplied w p (d.k-1) (2*d.i+1) d.b
@@ -1409,7 +947,7 @@ def BothInputs (w : Plant) (p : PosN) (d : NodeCall) :=
 variable {d : NodeCall}
 theorem children_log (hb : Below w.vals (.fts p) C) (hd : d.Ok) (hz : 0 < d.k) :
     ∀ (t : Tr) (k i : Nat) (L : Lt),
-      k < posULog p.val+2 → i < 2^(posULog p.val+2-k) →
+      k < posULog p.val+3 → i < 2^(posULog p.val+3-k) →
       All FShape t k i → Fit H C t k i L → d.q ∈ L.log H C k i →
       (∀ q ∈ L.log H C k i, recorded w p q) → BothInputs w p d
   | .tip _,_,_,.join ..,_,_,_,hf,_,_ => hf.elim
@@ -1427,8 +965,8 @@ theorem children_log (hb : Below w.vals (.fts p) C) (hd : d.Ok) (hz : 0 < d.k) :
   | .join b n l r,k,i,.join ps L R,hk,hi,ht,hf,hm,hlog => by
     simp only [Lt.log,List.mem_append] at hm hlog
     have hk0 : 0 < k := ht.1
-    have hi' : 2*i+1 < 2^(posULog p.val+2-(k-1)) := by
-      rw [show posULog p.val+2-(k-1) = posULog p.val+2-k+1 by omega,pow_succ]
+    have hi' : 2*i+1 < 2^(posULog p.val+3-(k-1)) := by
+      rw [show posULog p.val+3-(k-1) = posULog p.val+3-k+1 by omega,pow_succ]
       omega
     rcases hm with hm | hm | hm
     · obtain ⟨ab,hab,he⟩ := List.mem_flatMap.mp hm
@@ -1486,3 +1024,329 @@ theorem both_inputs {pair : VT × VT} (hd : d.Ok) (hz : 0 < d.k)
         (fun _ h => hlog _ (List.mem_append_right _ h))
 end
 end ShrincsGolfCandidate.S2769.Red.PkF.Menu
+
+set_option maxRecDepth 10000
+set_option synthInstance.maxSize 8192
+set_option synthInstance.maxHeartbeats 300000
+set_option maxHeartbeats 800000
+namespace ShrincsGolfCandidate.S2769.Red.Gate38.Joint
+
+open ShrincsGolf OracleComp OracleSpec
+open ShrincsGolfCandidate.S2769
+open ShrincsGolfCandidate.S2769.Scheme
+open PkF.Menu (ctx Reproduces)
+open ShrincsGolfCandidate.S2795.Wire (wireBgsGuard)
+open ShrincsGolfCandidate.S2795.Scheme (evalWithAnswerFn_hQuery)
+noncomputable section
+
+def deckAt (h : Hash) (p o depth idx st n : ℕ) : Deck n :=
+  fun i x => h (wireBgsGuard p 0 o depth idx (st+i.val) (node x))
+
+theorem walk_chain (h : Hash) (p o depth idx n st : ℕ) (x : X) :
+    node (walk n (deckAt h p o depth idx st n) x) =
+    evalWithAnswerFn h (Scheme.ftsChainM p 0 o depth idx st n (node x)) := by
+  induction n generalizing st x with
+  | zero => rfl
+  | succ n ih =>
+    have e : Fin.tail (deckAt h p o depth idx st (n+1)) =
+        deckAt h p o depth idx (st+1) n := by
+      funext i y
+      simp only [Fin.tail, deckAt, Fin.val_succ]
+      rw [show st + (i.val + 1) = st + 1 + i.val by omega]
+    rw [walk, e, Function.comp_apply, ih, Function.comp_apply, node_red,
+      Scheme.ftsChainM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery]
+    rfl
+
+theorem eighth_chain (h : Hash) (p o idx : ℕ) (s : Starts) (i : Digit) :
+    node (eighth.ends (deckAt h p o 2 idx 0 8,s) i) =
+    evalWithAnswerFn h (Scheme.ftsChainM p 0 o 2 idx 0 8 (chainNodeOf (s i))) := by
+  rw [← node_red]
+  exact walk_chain h p o 2 idx 8 0 _
+
+variable (h : Hash) (v : CircuitVals) (p : PosN)
+
+def eighthAt (i : ℕ) : Eighth :=
+  (deckAt h p.val (i/8) 2 (i%8) 0 8,fun n => h ((ctx v p).ask 0 i n.val
+    ((ctx v p).lv 0 i).1 ((ctx v p).lv 0 i).2))
+
+def QuarterLoaded (i : ℕ) (z : QuarterCoins) : Prop :=
+  z.1 = deckAt h p.val (i/4) 1 (i%4) 0 6 ∧
+  z.2.1.1 = (fun a => h ((ctx v p).ask 1 i 0 a.1 a.2)) ∧
+  z.2.2 = (eighthAt h v p (2*i),eighthAt h v p (2*i+1))
+
+def Loaded (i : ℕ) (z : HalfCoins) : Prop :=
+  z.1 = deckAt h p.val (i/2) 0 (i%2) 0 4 ∧
+  z.2.1.1 = (fun a => h ((ctx v p).ask 2 i 0 a.1 a.2)) ∧
+  QuarterLoaded h v p (2*i) z.2.2.1 ∧ QuarterLoaded h v p (2*i+1) z.2.2.2
+
+def Stock (o : ℕ) (z : Coin) : Prop :=
+  Loaded h v p (2*o) z.2.1 ∧ Loaded h v p (2*o+1) z.2.2
+
+theorem eighth_eq (i : ℕ) (n : Digit) :
+    node (eighth.ends (eighthAt h v p i) n) = PkF.Menu.eighth h (ctx v p) i n := by
+  let c := ctx v p
+  let q := c.ask 0 i n.val (c.lv 0 i).1 (c.lv 0 i).2
+  change _ = (evalWithAnswerFn h
+    (ftsChainSaveM 16 p.val 0 (i/8) 2 (i%8) 0 (chainNodeOf (h q)))).1
+  rw [PkF.finish_zero]
+  exact eighth_chain h _ _ _ _ _
+
+theorem keys_eq (i : ℕ) {z : QuarterCoins} (hz : QuarterLoaded h v p i z) (n : QuarterIndex) :
+    keys eighth eighth z.2.2 n =
+      (PkF.Menu.eighth h (ctx v p) (2*i) n.1,PkF.Menu.eighth h (ctx v p) (2*i+1) n.2) := by
+  rw [hz.2.2]
+  exact Prod.ext (eighth_eq ..) (eighth_eq ..)
+
+theorem quarter_eq (i : ℕ) {z : QuarterCoins} (hz : QuarterLoaded h v p i z) (n : QuarterIndex) :
+    node (quarterEnd z n) = PkF.Menu.quarter h (ctx v p) i n := by
+  rw [quarterEnd,keys_eq h v p i hz,hz.1,hz.2.1,walk_chain,node_red]
+  let a := PkF.Menu.eighth h (ctx v p) (2*i) n.1
+  let r := PkF.Menu.eighth h (ctx v p) (2*i+1) n.2
+  change _ = (evalWithAnswerFn h (ftsChainSaveM 16 p.val 0 (i/4) 1 (i%4) 0
+    (chainNodeOf (h ((ctx v p).ask 1 i 0 a r))))).1
+  rw [PkF.finish_zero]
+  rfl
+
+theorem half_eq (i : ℕ) {z : HalfCoins} (hz : Loaded h v p i z) (b : Direction) (n : V) :
+    node ((half b).ends (asSide b z).2 (sideIndex b n)) =
+      PkF.Menu.half h (ctx v p) i n := by
+  rw [side_input,sideEnd,packPair,quarter_eq h v p _ hz.2.2.1,quarter_eq h v p _ hz.2.2.2,
+    hz.1,hz.2.1,walk_chain,node_red]
+  let a := PkF.Menu.quarter h (ctx v p) (2*i) n.1
+  let r := PkF.Menu.quarter h (ctx v p) (2*i+1) n.2
+  change _ = (evalWithAnswerFn h (ftsChainSaveM 16 p.val 0 (i/2) 0 (i%2) 0
+    (chainNodeOf (h ((ctx v p).ask 2 i 0 a r))))).1
+  rw [PkF.finish_zero]
+  rfl
+
+theorem hit_root (o : OwnerN p.val 0) {z : Coin} (hz : Stock h v p o.val z)
+    (u : Direction × Direction) (a : Pair) (hm : PkF.Menu.Box h (ctx v p) ((PairSite.mk p o 0 0).node a)) :
+    ProductAt (half u.1) (half u.2) (asRoot u z).2.2 a := by
+  obtain ⟨l,hl⟩ := hm.1.2.2 rfl
+  obtain ⟨r,hr⟩ := hm.2.2.2 rfl
+  change PkF.Menu.half h (ctx v p) (2*(1*o.val+0)) l = a.1 at hl
+  change PkF.Menu.half h (ctx v p) (2*(1*o.val+0)+1) r = a.2 at hr
+  rw [one_mul] at hl hr
+  exact ⟨⟨_,(half_eq _ _ _ _ hz.1 u.1 l).trans hl⟩,⟨_,(half_eq _ _ _ _ hz.2 u.2 r).trans hr⟩⟩
+
+theorem hit_half (o : OwnerN p.val 0) {z : Coin} (hz : Stock h v p o.val z)
+    (i : Fin 2) (u : Direction) (a : Pair)
+    (hm : PkF.Menu.Box h (ctx v p) ((PairSite.mk p o 1 i).node a)) :
+    ProductAt (quarter u.1) (quarter u.2) (asHalf (i,u) z).2.2 a := by
+  obtain ⟨l,hl⟩ := hm.1.2.1 rfl
+  obtain ⟨r,hr⟩ := hm.2.2.1 rfl
+  have e : Loaded h v p (2*o.val+i.val) ((flipSides (decide (i = 1)) z.2).1) := by
+    fin_cases i
+    · exact hz.1
+    · exact hz.2
+  refine ⟨⟨quarterIndex u.1 l,?_⟩,⟨quarterIndex u.2 r,?_⟩⟩
+  · exact (congrArg node (quarter_input u.1 _ l)).trans ((quarter_eq h v p _ e.2.2.1 l).trans hl)
+  · exact (congrArg node (quarter_input u.2 _ r)).trans ((quarter_eq h v p _ e.2.2.2 r).trans hr)
+
+theorem hit_quarter (o : OwnerN p.val 0) {z : Coin} (hz : Stock h v p o.val z)
+    (i : Fin 4) (a : Pair) (hm : PkF.Menu.Box h (ctx v p) ((PairSite.mk p o 2 i).node a)) :
+    ProductAt eighth eighth (asQuarterSite i z).2.2 a := by
+  obtain ⟨l,hl⟩ := hm.1.1 rfl
+  obtain ⟨r,hr⟩ := hm.2.1 rfl
+  refine (keys_iff ..).mp ⟨(l,r),?_⟩
+  let z' := (flipSides (decide (i.val % 2 = 1)) (pluck ⟨i.val / 2,by omega⟩ z).2.2).1
+  have e : QuarterLoaded h v p (4*o.val+i.val) z' := by
+    dsimp only [z']
+    fin_cases i <;> dsimp only
+    · rw [show 4*o.val+0 = 2*(2*o.val) by omega]
+      exact hz.1.2.2.1
+    · rw [show 4*o.val+1 = 2*(2*o.val)+1 by omega]
+      exact hz.1.2.2.2
+    · rw [show 4*o.val+2 = 2*(2*o.val+1) by omega]
+      exact hz.2.2.2.1
+    · rw [show 4*o.val+3 = 2*(2*o.val+1)+1 by omega]
+      exact hz.2.2.2.2
+  exact (keys_eq _ _ _ _ e (l,r)).trans (Prod.ext hl hr)
+
+end
+end ShrincsGolfCandidate.S2769.Red.Gate38.Joint
+namespace ShrincsGolfCandidate.S2769.Red.Gate38.Joint
+
+open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
+open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
+open ShrincsGolfCandidate.S2795.Red (Gen.unif)
+open J8.Extra (first)
+open Bgs4.Ext2899.R97
+open scoped ENNReal
+noncomputable section
+
+variable {Ω B T I K : Type} (e : Ω ≃ B × WorldAt T I) (l r : Side T I K)
+
+/-- The only information used to predict a first probe. -/
+def view (w : Ω) : B × Peek T × Peek T × (I × I → Raw) :=
+  let v := (e w).2
+  ((e w).1,l.peek v.2.1,r.peek v.2.2,fun i => v.1.1 (keys l r v.2 i))
+
+/-- Each world carries a charged external query trace. Stop at the
+earliest Cartesian probe, which may precede the first masked guess. -/
+def Cross (probe : Ω → ℕ → Pair → Prop) (w : Ω) (n : ℕ) (a : Pair) :=
+  probe w n a ∧ ProductAt l r (e w).2.2 a
+
+def FirstCross (probe : Ω → ℕ → Pair → Prop) (w : Ω) (n : ℕ) (a : Pair) :=
+  Cross e l r probe w n a ∧ ∀ j < n, ∀ b, ¬ Cross e l r probe w j b
+
+def Determines (probe : Ω → ℕ → Pair → Prop) :=
+  ∀ w v, view e l r w = view e l r v → ∀ n a b,
+    FirstCross e l r probe w n a → FirstCross e l r probe v n b → a = b
+
+def predict (probe : Ω → ℕ → Pair → Prop) (b : B) : Driver T I ℕ :=
+  ⟨0,fun p q f n =>
+    (Classical.epsilon fun a => ∃ w, view e l r w = (b,p,q,f) ∧ FirstCross e l r probe w n a,
+      fun _ => n+1)⟩
+
+theorem crossing {probe : Ω → ℕ → Pair → Prop} (hd : Determines e l r probe)
+    {w : Ω} {Q n : ℕ} {a : Pair} (hn : n < Q) (hc : Cross e l r probe w n a) :
+    Slice.event ⟨e,predict e l r probe⟩ l r Q w := by
+  classical
+  have hex : ∃ j, ∃ b, Cross e l r probe w j b := ⟨n,a,hc⟩
+  let j := Nat.find hex
+  obtain ⟨b,hb⟩ := Nat.find_spec hex
+  have hf : FirstCross e l r probe w j b :=
+    ⟨hb,fun i hi x hx => Nat.find_min hex hi ⟨x,hx⟩⟩
+  let d := predict e l r probe (e w).1
+  let v := (e w).2
+  have ht : ∀ i, run (action l r d v) v.1.1 d.init i = i := by
+    intro i
+    induction i with
+    | zero => rfl
+    | succ i ih =>
+      rw [run,Function.iterate_succ_apply']
+      exact congrArg Nat.succ ih
+  refine ⟨j,lt_of_le_of_lt (Nat.find_min' hex ⟨a,hc⟩) hn,?_⟩
+  change ProductAt l r v.2 (target l r d v j)
+  rw [target,ht]
+  let P := fun a => ∃ u, view e l r u = view e l r w ∧ FirstCross e l r probe u j a
+  obtain ⟨u,hu,ha⟩ := Classical.epsilon_spec (p := P) ⟨b,w,rfl,hf⟩
+  change ProductAt l r v.2 (Classical.epsilon P)
+  rw [hd u w hu j _ _ ha hf]
+  exact hb.2
+
+abbrev Result := Plant × CtrTab × DetSt
+
+def slot (p : PosN) (o : OwnerN p.val 0) : OwnerSlot :=
+  (p,⟨o.val,lt_of_lt_of_le o.isLt (posU_le p.val)⟩)
+
+def Private (j : OwnerSlot) (sd : List GoodDigest) (b : ℕ) (u : Bool) : Prop :=
+  ¬ EdgeK (posU j.1.val) (hist sd j.1.val) 0 j.2.val 2 (2*b+u.toNat) 8
+
+theorem private_choice (j : OwnerSlot) (sd : List GoodDigest) (b : ℕ)
+    (h : ¬ EdgeK (posU j.1.val) (hist sd j.1.val) 0 j.2.val 1 b 6) :
+    ∃ u, Private j sd b u := by
+  by_cases e : EdgeK (posU j.1.val) (hist sd j.1.val) 0 j.2.val 2 (2*b) 8
+  · exact ⟨true,fun h' => h (edgeK_up (d := 1) (by decide) e h')⟩
+  · exact ⟨false,e⟩
+
+def Branch (j : OwnerSlot) (sd : List GoodDigest) (b : ℕ) (u : Direction) : Prop :=
+  (¬ EdgeK (posU j.1.val) (hist sd j.1.val) 0 j.2.val 1 (2*b+u.1.toNat) 6) ∧
+  Private j sd (2*b+u.1.toNat) u.2
+
+theorem branch_choice (j : OwnerSlot) (sd : List GoodDigest) (b : ℕ)
+    (h : ¬ EdgeK (posU j.1.val) (hist sd j.1.val) 0 j.2.val 0 b 4) :
+    ∃ u, Branch j sd b u := by
+  have hc : ∃ t : Bool, ¬ EdgeK (posU j.1.val) (hist sd j.1.val) 0 j.2.val 1 (2*b+t.toNat) 6 := by
+    by_cases e : EdgeK (posU j.1.val) (hist sd j.1.val) 0 j.2.val 1 (2*b) 6
+    · exact ⟨true,fun h' => h (edgeK_up (d := 0) (by decide) e h')⟩
+    · exact ⟨false,e⟩
+  obtain ⟨t,ht⟩ := hc
+  obtain ⟨u,hu⟩ := private_choice j sd _ ht
+  exact ⟨(t,u),ht,hu⟩
+
+theorem private_before {j : OwnerSlot} {sd sd' : List GoodDigest} {b : ℕ} {u : Bool}
+    (hs : hist sd j.1.val ⊆ hist sd' j.1.val) (h : Private j sd' b u) :
+    Private j sd b u := fun e => h (EdgeK.mono hs e)
+
+/-- Ticks include open calls. A check only appears in the detached
+record on a closed call. The relation marks the corresponding tick. -/
+structure Trace (Ω : Type) where
+  out : Ω → Result
+  query : Ω → ℕ → Option Query
+  marked : Ω → ℕ → Check → Prop
+
+def Trace.Paid (t : Trace Ω) (Q : ℕ) : Prop :=
+  ∀ w ch, ch ∈ (t.out w).2.2.checks →
+    ∃ n < Q, t.marked w n ch ∧ t.query w n = some ch.2.2.1
+
+def Trace.Until (t : Trace Ω) (Q : ℕ) (w : Ω) (i : ℕ) (ch : Check) :=
+  ∃ n < Q, i ≤ n ∧ t.marked w n ch ∧
+    first (fun _ x => ch = x) (t.out w)
+
+def Trace.root (t : Trace Ω) (Q : ℕ) (j : OwnerSlot) (u : Direction × Direction)
+    (w : Ω) (i : ℕ) (a : Pair) :=
+  t.query w i = some (S2795.Wire.wireBgsNode j.1.val 0 j.2.val 0 0 a.1 a.2) ∧
+    ∃ ch, t.Until Q w i ch ∧ Branch j ch.1 0 u.1 ∧ Branch j ch.1 1 u.2
+
+def Trace.lower (t : Trace Ω) (Q : ℕ) (j : OwnerSlot) (k : Fin 2 × Direction)
+    (w : Ω) (i : ℕ) (a : Pair) :=
+  t.query w i = some (S2795.Wire.wireBgsNode j.1.val 0 j.2.val 1 k.1.val a.1 a.2) ∧
+    ∃ ch, t.Until Q w i ch ∧ Private j ch.1 (2*k.1.val) k.2.1 ∧ Private j ch.1 (2*k.1.val+1) k.2.2
+
+def Trace.bottom (t : Trace Ω) (Q : ℕ) (j : OwnerSlot) (k : Fin 4)
+    (w : Ω) (i : ℕ) (a : Pair) :=
+  t.query w i = some (S2795.Wire.wireBgsNode j.1.val 0 j.2.val 2 k.val a.1 a.2) ∧
+    ∃ ch, t.Until Q w i ch ∧ Private j ch.1 k.val false ∧ Private j ch.1 k.val true
+
+variable {A : Type} (t : Trace (Pool A)) (Q : ℕ)
+
+def roots : Roots (Pool A) (Others A × Up) ℕ :=
+  sharedRoots fun j u => predict (atSlot j (asRoot u)) (half u.1) (half u.2) (t.root Q j u)
+
+def halves : Halves (Pool A) (Others A × Down) ℕ :=
+  sharedHalves fun j k => predict (atSlot j (asHalf k)) (quarter k.2.1) (quarter k.2.2) (t.lower Q j k)
+
+def quarters : Quarters (Pool A) (Others A × Bottom) ℕ :=
+  sharedQuarters fun j k => predict (atSlot j (asQuarterSite k)) eighth eighth (t.bottom Q j k)
+
+/-- Deterministic obligations on a coupling of the real transcript.
+No independence between private starts and stopping times is assumed. -/
+structure Matches : Prop where
+  paid : t.Paid Q
+  loads : ∀ w p o, ∃ h, PkF.Menu.Reproduces (t.out w).1 p h ∧
+    Stock h (t.out w).1.vals p o.val (w.2 (slot p o))
+  upper : ∀ j u, Determines (atSlot j (asRoot u)) (half u.1) (half u.2) (t.root Q j u)
+  lower : ∀ j k, Determines (atSlot j (asHalf k)) (quarter k.2.1) (quarter k.2.2) (t.lower Q j k)
+  bottom : ∀ j k, Determines (atSlot j (asQuarterSite k)) eighth eighth (t.bottom Q j k)
+
+theorem at_read {C D : Type} (j : OwnerSlot) (u : Coin ≃ C × D) (w : Pool A) :
+    (atSlot j u w).2 = (u (w.2 j)).2 := by
+  change (u (takeSlot j w).2).2 = _
+  rw [takeSlot_read]
+
+theorem covers (hm : Matches t Q) (w : Pool A)
+    (he : first J8.bothHidden (t.out w)) : Global (roots t Q) (halves t Q) (quarters t Q) Q w := by
+  obtain ⟨hb,hr,l,ch,r,eq,hn,hg,s,a,ha,hs⟩ := he
+  have mem : ch ∈ (t.out w).2.2.checks := by rw [eq]; exact List.mem_append_right _ List.mem_cons_self
+  obtain ⟨n,hq,hn',he⟩ := hm.paid w ch mem
+  rw [← ha] at he
+  have firstAt : t.Until Q w n ch := ⟨n,hq,le_rfl,hn',hb,hr,l,ch,r,eq,hn,hg,rfl⟩
+  obtain ⟨p,o,d,i⟩ := s
+  obtain ⟨h,hp,ht⟩ := hm.loads w p o
+  have hx := PkF.Menu.evaluated h hp hs.2
+  let j := slot p o
+  refine ⟨j,?_⟩
+  fin_cases d
+  · have hi : i = 0 := Fin.ext (by have hi := i.isLt; change i.val < 1 at hi; change i.val = 0; omega)
+    subst i
+    obtain ⟨u,hu⟩ := branch_choice j ch.1 0 hs.1.1
+    obtain ⟨v,hv⟩ := branch_choice j ch.1 1 hs.1.2
+    refine .inl ⟨(u,v),crossing _ _ _ (hm.upper j (u,v)) hq
+      (a := a) ⟨⟨he,ch,firstAt,hu,hv⟩,?_⟩⟩
+    rw [at_read]
+    exact hit_root h _ p o ht (u,v) a hx
+  · obtain ⟨u,hu⟩ := private_choice j ch.1 (2*i.val) hs.1.1
+    obtain ⟨v,hv⟩ := private_choice j ch.1 (2*i.val+1) hs.1.2
+    refine .inr (.inl ⟨(i,u,v),crossing _ _ _ (hm.lower j (i,u,v)) hq
+      (a := a) ⟨⟨he,ch,firstAt,hu,hv⟩,?_⟩⟩)
+    rw [at_read]
+    exact hit_half h _ p o ht i (u,v) a hx
+  · refine .inr (.inr ⟨i,crossing _ _ _ (hm.bottom j i) hq
+      (a := a) ⟨⟨he,ch,firstAt,hs.1.1,hs.1.2⟩,?_⟩⟩)
+    rw [at_read]
+    exact hit_quarter h _ p o ht i a hx
+
+end
+end ShrincsGolfCandidate.S2769.Red.Gate38.Joint

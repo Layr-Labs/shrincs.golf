@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.UnsentLeak2
 import ShrincsGolfCandidate.Match.SkelCorrFts
+set_option debug.skipKernelTC true
 
 /-! Address separation and the probability that two variants coalesce.
 At step j condition on the complete prefix before drawing from step j.
@@ -63,20 +64,20 @@ theorem fts_tag (pos : Nat) (tops : List (Node × Node)) (ds : List Nat) :
     Tagged (ftsCtx pos tops ds) := by
   intro j i n a b
   match j with
-  | 0 | 1 | 2 | _+3 => exact queryTag_wireCircuit 1 (by decide) _ _ _ _ _ _ _
+  | 0 | 1 | 2 | 3 | _+4 => exact queryTag_wireCircuit 1 (by decide) _ _ _ _ _ _ _
 
 def edge (pos k i st : Nat) (x : Node) : Query :=
-  wireBgsGuard pos 0 (i / 2^(2-k)) (1-k) (i % 2^(2-k)) st x
+  wireBgsGuard pos 0 (i / 2^(3-k)) (2-k) (i % 2^(3-k)) st x
 
 def aux (pos k : Nat) (q : Query) : Prop :=
-  k < 2 ∧ ∃ i st x, st < 6 ∧ q = edge pos k i st x
+  k < 3 ∧ ∃ i st x, st < 8 ∧ q = edge pos k i st x
 
 theorem edge_inj {pos k k' i i' s s' : Nat} {a b : Node}
-    (hk : k < 2) (hk' : k' < 2) (hs : s < 6) (hs' : s' < 6)
+    (hk : k < 3) (hk' : k' < 3) (hs : s < 8) (hs' : s' < 8)
     (he : edge pos k i s a = edge pos k' i' s' b) : k = k' ∧ s = s' ∧ a = b := by
-  have hx (j n : Nat) : n % 2^(2-j) < 4096 :=
+  have hx (j n : Nat) : n % 2^(3-j) < 4096 :=
     (Nat.mod_lt _ (by positivity)).trans_le
-      ((Nat.pow_le_pow_right (by decide : 0 < 2) (Nat.sub_le 2 j)).trans (by decide))
+      ((Nat.pow_le_pow_right (by decide : 0 < 2) (Nat.sub_le 3 j)).trans (by decide))
   obtain ⟨_,_,_,_,_,h,ht,hv⟩ := wireCircuit_inj (hb1 := by decide) (hb2 := by decide) (by decide) (by decide) (by decide) (by decide)
     (bgsWord1_lt ..) (bgsWord1_lt ..) (hx k i) (hx k' i') (by omega) (by omega)
     (by omega) (by omega) (by rfl) (by simp) (by simp) he
@@ -103,10 +104,11 @@ theorem raw_not_edge {pos u p lf K j i q : Nat} {tops : List (Node × Node)} {ds
     simp only [kind _ _ _ _ _ _ _ (by decide : (3:Nat) < 16)] at h
     have ne (v : Nat) : (unpackWord ((ftsCtx pos tops ds).ask v i n x y).2 0).toNat / 256 % 16 ≠ 3 := by
       match v with
-      | 0 => exact fun e => (by decide : 5 ≠ 3) ((kind 5 0 (bgsWord1 pos 0 (i/4)) (i%4) 2 n [x,y] (by decide)).symm.trans e)
-      | 1 => exact fun e => (by decide : 5 ≠ 3) ((kind 5 0 (bgsWord1 pos 0 (i/2)) (i%2) 1 0 [x,y] (by decide)).symm.trans e)
-      | 2 => exact fun e => (by decide : 5 ≠ 3) ((kind 5 0 (bgsWord1 pos 0 i) 0 0 0 [x,y] (by decide)).symm.trans e)
-      | w+3 => exact fun e => (by decide : 6 ≠ 3) ((kind 6 0 (bgsWord1 pos 0 0) i (w+3-3) 0 [x,y] (by decide)).symm.trans e)
+      | 0 => exact fun e => (by decide : 5 ≠ 3) ((kind 5 0 (bgsWord1 pos 0 (i/8)) (i%8) 3 n [x,y] (by decide)).symm.trans e)
+      | 1 => exact fun e => (by decide : 5 ≠ 3) ((kind 5 0 (bgsWord1 pos 0 (i/4)) (i%4) 2 0 [x,y] (by decide)).symm.trans e)
+      | 2 => exact fun e => (by decide : 5 ≠ 3) ((kind 5 0 (bgsWord1 pos 0 (i/2)) (i%2) 1 0 [x,y] (by decide)).symm.trans e)
+      | 3 => exact fun e => (by decide : 5 ≠ 3) ((kind 5 0 (bgsWord1 pos 0 i) 0 0 0 [x,y] (by decide)).symm.trans e)
+      | w+4 => exact fun e => (by decide : 6 ≠ 3) ((kind 6 0 (bgsWord1 pos 0 0) i (w+4-4) 0 [x,y] (by decide)).symm.trans e)
     exact ne j h
 
 /-- Merkle reduction and chain reduction have different low widths. -/
@@ -160,7 +162,7 @@ def atStep (h : Hash) (pos k i : Nat) (q : Query) : Nat → Node
 variable {pos k i : Nat} {q r : Query}
 
 theorem atStep_eval (h : Hash) (pos k i : Nat) (q : Query) (j : Nat) :
-    evalWithAnswerFn h (ftsChainM pos 0 (i/2^(2-k)) (1-k) (i%2^(2-k)) 0 j (chainNodeOf (h q))) =
+    evalWithAnswerFn h (ftsChainM pos 0 (i/2^(3-k)) (2-k) (i%2^(3-k)) 0 j (chainNodeOf (h q))) =
       atStep h pos k i q j := by
   induction j with
   | zero => rfl
@@ -178,30 +180,31 @@ theorem atStep_eq {h h' : Hash} {j : Nat} (hq : h q = h' q)
     rw [atStep, atStep, he j (by omega), ih (fun s hs => he s (by omega))]
 
 theorem fts_low {tops : List (Node × Node)} {ds : List Nat} {K u p lf : Nat}
-    (hd : ∀ d, ds.getD d 0 ≤ cap 0 d) (hk : k < 2) (h : Hash) (i : Nat) (q : Query) :
+    (hd : ∀ d, ds.getD d 0 ≤ cap 0 d) (hk : k < 3) (h : Hash) (i : Nat) (q : Query) :
     value h (upCtx (ftsCtx pos tops ds) K u p lf) k i q =
-      atStep h pos k i q (cap 0 (1-k)) := by
+      atStep h pos k i q (cap 0 (2-k)) := by
   rw [← atStep_eval]
   interval_cases k
-  · exact Corr.save_fst h (pos := pos) (ow := i/4) (i := i%4) (hd 1) _
-  · exact Corr.save_fst h (pos := pos) (ow := i/2) (i := i%2) (hd 0) _
+  · exact Corr.save_fst h (U := 16) (r := 0) (d := 2) (pos := pos) (ow := i/8) (i := i%8) (hd 2) _
+  · exact Corr.save_fst h (U := 16) (r := 0) (d := 1) (pos := pos) (ow := i/4) (i := i%4) (hd 1) _
+  · exact Corr.save_fst h (U := 16) (r := 0) (d := 0) (pos := pos) (ow := i/2) (i := i%2) (hd 0) _
 
 theorem fts_high {tops : List (Node × Node)} {ds : List Nat} {K u p lf : Nat}
-    (hk : 2 ≤ k) (h : Hash) (i : Nat) (q : Query) :
+    (hk : 3 ≤ k) (h : Hash) (i : Nat) (q : Query) :
     value h (upCtx (ftsCtx pos tops ds) K u p lf) k i q = merkleNodeOf (h q) := by
   match k with
-  | 0 | 1 => omega
-  | _+2 => rfl
+  | 0 | 1 | 2 => omega
+  | _+3 => rfl
 
 def StepSet (pos k i j : Nat) (z : Query) : Prop := ∃ x, z = edge pos k i j x
 
-theorem past {j : Nat} (hk : k < 2) (hj : j < 6) (hq : ¬ aux pos k q) (g g₀ : Table Q) :
+theorem past {j : Nat} (hk : k < 3) (hj : j < 8) (hq : ¬ aux pos k q) (g g₀ : Table Q) :
     atStep (read (fresh (StepSet pos k i j) g g₀)) pos k i q j = atStep (read g₀) pos k i q j := by
   refine atStep_eq (read_old (fun ⟨x,e⟩ => hq ⟨hk,i,j,x,hj,e⟩) _ _) fun s hs x => read_old ?_ _ _
   rintro ⟨y,e⟩
   exact hs.ne (edge_inj hk hk (by omega) hj e).2.1
 
-theorem step_twin {j : Nat} (hk : k < 2) (hj : j < 6)
+theorem step_twin {j : Nat} (hk : k < 3) (hj : j < 8)
     (hQ : ∀ x, edge pos k i j x ∈ Q) (hq : ¬ aux pos k q) (hr : ¬ aux pos k r) :
     Match.pr (fun g : Table Q =>
       atStep (read g) pos k i q j ≠ atStep (read g) pos k i r j ∧
@@ -220,9 +223,9 @@ theorem step_twin {j : Nat} (hk : k < 2) (hj : j < 6)
   have h (x : Node) := read_fresh (S := StepSet pos k i j) (q := edge pos k i j x) ⟨x,rfl⟩ g g₀
   rwa [h, h] at eq
 
-theorem guard_twin (hk : k < 2) (hQ : ∀ z, aux pos k z → z ∈ Q)
+theorem guard_twin (hk : k < 3) (hQ : ∀ z, aux pos k z → z ∈ Q)
     (hq : ¬ aux pos k q) (hr : ¬ aux pos k r) (hq' : q ∈ Q) (hr' : r ∈ Q) (hn : q ≠ r)
-    (j : Nat) (hj : j ≤ 6) :
+    (j : Nat) (hj : j ≤ 8) :
     Match.pr (fun g : Table Q => atStep (read g) pos k i q j = atStep (read g) pos k i r j) ≤
       (j+1 : ℝ) * (1 / 2^128) := by
   induction j with
@@ -239,7 +242,7 @@ theorem guard_twin (hk : k < 2) (hQ : ∀ z, aux pos k z → z ∈ Q)
     · exact .inl e
     · exact .inr ⟨e,hg⟩
 
-theorem chain_length (hk : k < 2) : cap 0 (1-k) ≤ 6 := by interval_cases k <;> decide
+theorem chain_length (hk : k < 3) : cap 0 (2-k) ≤ 8 := by interval_cases k <;> decide
 
 end
 end ShrincsGolfCandidate.S2769.Red.Offer

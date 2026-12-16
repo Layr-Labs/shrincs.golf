@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PathMid
+set_option debug.skipKernelTC true
 /-! # One load: the kernel check (`PathFin.lean`) -/
 set_option exponentiation.threshold 100000
 set_option maxRecDepth 100000

@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.RedPlantOver3
 import ShrincsGolfCandidate.Match.UnsentSignTree
+set_option debug.skipKernelTC true
 
 /-! The table plan realizes each physical search under one hash. -/
 

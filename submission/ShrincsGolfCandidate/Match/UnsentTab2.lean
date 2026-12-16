@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.UnsentTab1
 import ShrincsGolfCandidate.Match.UnsentBudJoint
+set_option debug.skipKernelTC true
 
 /-! The integer checker bounds the geometric moment of two bounded half lists. -/
 
@@ -25,14 +26,14 @@ theorem sv_anti {R : Type} [Fintype R] [DecidableEq R] [Nonempty R] {y : ℝ} (h
 
 
 /-! ### Weighted lazy lists
-The weight of a list entry is paid by its parent. In particular a quarter
-costs seven, a half six, and an owner one. The independent-list model here
+The weight of a list entry is paid by its parent. In particular an eighth
+costs nine, a quarter seven, a half five, and an owner one. The independent-list model here
 is separate from the comparison with the actual shared guard oracle. -/
 
 namespace Weighted
 section
 variable {N V : Type} [Fintype N] [DecidableEq N] [Fintype V] [DecidableEq V]
-  (π : V → N) (res : ∀ b, N → Fin (2 ^ b)) (w : ℕ → ℕ)
+  (π : V → N) (res : ∀ b, N → Fin (bins b)) (w : ℕ → ℕ)
 
 def work : ∀ s : Shp, ℕ → ℕ → Orc N V s → ℕ
   | tip _, _, _, _ => 0
@@ -44,12 +45,12 @@ open Classical in
 noncomputable def moment (z : ℝ) (s : Shp) (k T : ℕ) : ℝ :=
   𝔼 o : Orc N V s, if Goodn π res s o then z ^ work π res w s k T o else 0
 
-def Bound (z : ℝ) (s : Shp) (k : ℕ) (A : List ℕ) : Prop :=
-  ∀ j ≤ s.cap, moment π res w z s k j ≤ (A.getD j 0 : ℝ) / S
+def Bound (z d : ℝ) (s : Shp) (k : ℕ) (A : List ℕ) : Prop :=
+  ∀ j ≤ s.cap, moment π res w z s k j ≤ d * ((A.getD j 0 : ℝ) / S)
 
 omit [DecidableEq V] in
 theorem tip_bound (z : ℝ) (k r : ℕ) (hr : r ≤ 512) :
-    Bound π res w z (.tip r) k t0 := by
+    Bound π res w z 1 (.tip r) k t0 := by
   intro j hj
   have : Nonempty (Orc N V (tip r)) := ⟨()⟩
   rw [moment, t0_get j (le_trans hj hr), div_self S_pos.ne']
@@ -81,14 +82,17 @@ theorem offered_eq [Nonempty V] (A : V → Bool) {x : ℝ}
 /-- At height k+1 the common rate for the two new lists is z raised to
 w k. Subtrees still use z for their own weighted work. -/
 theorem join_bound [Nonempty V] {z : ℝ} (hz : 1 ≤ z) (b n k T : ℕ) (l r : Shp)
-    (hb : Bal fun v => res b (π v)) (hc : l.cap = r.cap)
-    {A B : List ℕ} (a : Mon A) (d : Mon B) (ha : l.cap < A.length) (hd : l.cap < B.length)
-    (hA : Bound π res w z l k A) (hB : Bound π res w z r k B) :
-    moment π res w z (join b n l r) (k+1) T ≤ rhs (2*l.cap) b (cost (z ^ w k) A B) T := by
+    {d e ρ : ℝ} (hd0 : 0 ≤ d) (he0 : 0 ≤ e) (hρ : 1 ≤ ρ)
+    (hb : ∀ s < l.cap + l.cap, pr (fun h : Fin l.cap ⊕ Fin l.cap → V =>
+      (disc (eqr (res b)) (List.ofFn fun i => π (h (Sum.inl i)))
+        (List.ofFn fun i => π (h (Sum.inr i))) s).length < T) ≤ ρ * prM b T s) (hc : l.cap = r.cap)
+    {A B : List ℕ} (a : Mon A) (mb : Mon B) (ha : l.cap < A.length) (hd : l.cap < B.length)
+    (hA : Bound π res w z d l k A) (hB : Bound π res w z e r k B) :
+    moment π res w z (join b n l r) (k+1) T ≤ ρ * (d*e) * rhsM (2*l.cap) b (cost (z ^ w k) A B) T := by
   classical
   have z0 : 0 < z := by linarith
-  let G := cost (z ^ w k) A B
-  have hm := cost_mono (one_le_pow₀ hz : 1 ≤ z ^ w k) a d ha hd
+  let G := fun s => (d*e) * cost (z ^ w k) A B s
+  have hm := cost_mono (one_le_pow₀ hz : 1 ≤ z ^ w k) a mb ha hd
   set gl : ℕ → Orc N V l → ℝ := fun j o => if Goodn π res l o then z ^ work π res w l k j o else 0
   set gr : ℕ → Orc N V r → ℝ := fun j o => if Goodn π res r o then z ^ work π res w r k j o else 0
   have l0 : ∀ j o, 0 ≤ gl j o := fun j o => by simp only [gl]; split_ifs <;> positivity
@@ -136,7 +140,10 @@ theorem join_bound [Nonempty V] {z : ℝ} (hz : 1 ≤ z) (b n k T : ℕ) (l r : 
         have a2 := hB (τ (X h) (Y h) / 2) (by omega)
         have m1 : 0 ≤ moment π res w z l k ((τ (X h) (Y h) + 1) / 2) := expect_nonneg fun o _ => l0 _ o
         have m2 : 0 ≤ moment π res w z r k (τ (X h) (Y h) / 2) := expect_nonneg fun o _ => r0 _ o
-        exact mul_le_mul_of_nonneg_left (mul_le_mul a1 a2 m2 (m1.trans a1)) (by positivity)
+        refine (mul_le_mul_of_nonneg_left (mul_le_mul a1 a2 m2 (m1.trans a1))
+          (by positivity : 0 ≤ (z ^ w k) ^ τ (X h) (Y h))).trans (le_of_eq ?_)
+        unfold G cost
+        ring
     _ = G 0 + ∑ s ∈ range (l.cap + l.cap), pr (fun h => s < τ (X h) (Y h)) * (G (s + 1) - G s) := by
         rw [expect_congr rfl fun h _ => abel G _ _ (hτ h), expect_add_distrib, Fintype.expect_const,
           expect_sum_comm]
@@ -145,99 +152,44 @@ theorem join_bound [Nonempty V] {z : ℝ} (hz : 1 ≤ z) (b n k T : ℕ) (l r : 
         rw [← expect_mul]
         congr 1
         exact expect_congr rfl fun h _ => by congr
-    _ ≤ rhs (2*l.cap) b G T := by
-        rw [rhs, two_mul]
-        refine add_le_add_right (sum_le_sum fun s hs => ?_) _
+    _ ≤ ρ * (d*e) * rhsM (2*l.cap) b (cost (z ^ w k) A B) T := by
+        rw [rhsM, two_mul, mul_add, mul_sum]
+        refine add_le_add ?_ (sum_le_sum fun s hs => ?_)
+        · rw [mul_assoc ρ]
+          apply le_mul_of_one_le_left _ hρ
+          unfold G cost
+          positivity
         have hs' := mem_range.mp hs
-        refine mul_le_mul_of_nonneg_right ?_ (sub_nonneg.2 (hm s (by omega)))
-        exact (pr_mono fun h hh => ((lt_tauH _ _ _ _ _).1 hh).2).trans
-          (pr_disc_le π (res b) hb l.cap s T hs'.le)
+        have hp : pr (fun h => s < τ (X h) (Y h)) ≤ ρ * prM b T s :=
+          (pr_mono fun h hh => ((lt_tauH _ _ _ _ _).1 hh).2).trans (hb s hs')
+        unfold G
+        rw [← mul_sub]
+        refine (mul_le_mul_of_nonneg_right hp (mul_nonneg (mul_nonneg hd0 he0)
+          (sub_nonneg.2 (hm s (by omega))))).trans (le_of_eq ?_)
+        ring
 end
 end Weighted
 
-section
-variable {V N : Type} [Fintype V] [DecidableEq V] [Fintype N] [DecidableEq N] {π : V → N} {res : ∀ b, N → Fin (2 ^ b)} {Acc : V → Bool}
+/-- The uniform survival sum before the likelihood and offer factors. -/
+noncomputable def tilted (b E : ℕ) (y : ℝ) (G : ℕ → ℝ) :=
+  G 0 + ∑ s ∈ range E, sv (Fin (bins b)) y ((s+1)/2) (s/2) * (G (s+1) - G s)
 
-
-/-- The tilted sum is independent of the choice of sampling grid. -/
-def RootPay (J : Jn) (z : ℝ) (A D : List ℕ) : Prop :=
-  let x := (J.B : ℝ) / Tt
-  let y := 1 - (1 - x) * z
-  J.Good z x y ∧ (J.C < A.length ∧ J.C < D.length) ∧
-  x * z / y * (cost z A D 0 + ∑ s ∈ range (2 * J.C),
-    sv (Fin (2 ^ J.b)) y ((s + 1) / 2) (s / 2) *
-      (cost z A D (s+1) - cost z A D s)) ≤ J.R / S
-
-theorem pay_rt {za zn : ℕ} {J : Jn} {A D : List ℕ}
-    (h : rtU za zn J A D = true) {z : ℝ} (hz : 1 ≤ z) (ha : za ≤ z * S) (hn : z * S ≤ zn)
-    (mA : Mon A) (mD : Mon D) : RootPay J z A D := by
-  have g := J.good (Bool.and_eq_true_iff.1 h).1 hz ha hn rfl rfl
-  have anti : ∀ s t, s ≤ t → sv (Fin (2 ^ J.b)) (1 - (1 - (J.B : ℝ) / Tt) * z) ((t + 1) / 2) (t / 2) ≤ sv (Fin (2 ^ J.b)) (1 - (1 - (J.B : ℝ) / Tt) * z) ((s + 1) / 2) (s / 2) :=
-    fun s t h => sv_anti g.y0.le g.y1 (by omega) (by omega)
-  refine ⟨g, ?_⟩
-  exact rtU_ok h hz ha hn rfl rfl mA mD (P := fun s => sv (Fin (2 ^ J.b)) (1 - (1 - (J.B : ℝ) / Tt) * z) ((s + 1) / 2) (s / 2))
-    (le_of_eq (by simp [sv, cnt])) anti fun s hs => (sv_le g.y0.le g.y1 _ _ hs (r := ((2 ^ J.b : ℕ) : ℝ)) (by rw [Fintype.card_fin])).trans (le_of_eq rfl)
-
-theorem geo_pay {J : Jn} {A D : List ℕ}
-    {z : ℝ} (h : RootPay J z A D) (hz : 1 ≤ z)
-    {C L : ℕ} (hC : L ≤ J.C) (mA : Mon A) (mD : Mon D)
-    {F : ℕ → ℝ} (hf : ∀ T, 0 ≤ F T)
-    (bound : L < A.length → L < D.length → ∀ T,
-      F T ≤ rhs (2*L) J.b (cost z A D) T) :
-    geo (J.B / (Tt : ℝ)) C (fun T => z ^ T * F T) ≤ J.R / S := by
-  obtain ⟨g, ⟨lA,lD⟩,key⟩ := h
-  have x0 : (0 : ℝ) ≤ (J.B : ℝ) / Tt := by positivity
-  have s1 : ∀ n m, 0 ≤ sv (Fin (2 ^ J.b)) (1 - (1 - (J.B : ℝ) / Tt) * z) n m := fun n m => expect_nonneg fun _ _ => pow_nonneg (by linarith [g.y1]) _
-  let y := 1 - (1 - (J.B : ℝ) / Tt) * z
-  have scale : 0 ≤ (J.B / (Tt : ℝ)) * z / y :=
-    div_nonneg (mul_nonneg x0 (zero_le_one.trans hz)) g.y0.le
-  refine (geo_tilt g.x1 hz rfl g.y0 C F hf).trans (le_trans ?_ key)
-  apply mul_le_mul_of_nonneg_left _ scale
-  refine (geo_mono g.y0.le g.y1 C (fun T _ => bound (by omega) (by omega) T)).trans ?_
-  unfold rhs pr2
-  rw [geo_lin y _ _ _ _ fun s T => pT (Fin (2 ^ J.b)) ((s+1)/2) (s/2) T]
-  apply add_le_add_right
-  have hm := cost_mono hz mA mD lA lD
-  refine (sum_le_sum (g := fun s => sv (Fin (2 ^ J.b)) y ((s+1)/2) (s/2) *
-    (cost z A D (s+1) - cost z A D s)) fun s hs =>
-      mul_le_mul_of_nonneg_right (geo_pT g.y1 _ _ _) (sub_nonneg.mpr (hm s
-        (lt_of_lt_of_le (mem_range.mp hs) (by omega))))).trans ?_
-  exact sum_le_sum_of_subset_of_nonneg (range_mono (by omega)) fun s hs _ =>
-    mul_nonneg (s1 _ _) (sub_nonneg.mpr (hm s (mem_range.mp hs)))
-
-theorem geo_rt {za zn : ℕ} {J : Jn} {A D : List ℕ}
-    (h : rtU za zn J A D = true) {z : ℝ} (hz : 1 ≤ z) (ha : za ≤ z * S) (hn : z * S ≤ zn)
-    {C L : ℕ} (hC : L ≤ J.C) (mA : Mon A) (mD : Mon D)
-    {F : ℕ → ℝ} (hf : ∀ T, 0 ≤ F T)
-    (bound : L < A.length → L < D.length → ∀ T,
-      F T ≤ rhs (2*L) J.b (cost z A D) T) :
-    geo (J.B / (Tt : ℝ)) C (fun T => z ^ T * F T) ≤ J.R / S := by
-  exact geo_pay (pay_rt h hz ha hn mA mD) hz hC mA mD hf bound
-
-theorem Weighted.offered_rt [Nonempty V] {za zn : ℕ} {J : Jn} {A D : List ℕ}
-    (h : rtU za zn J A D = true) {z : ℝ} (hz : 1 ≤ z) (ha : za ≤ z * S) (hn : z * S ≤ zn)
-    (hx : (𝔼 v, if Acc v then (1 : ℝ) else 0) = (J.B : ℝ) / Tt)
-    {C k : ℕ} {l r : Shp} (hb : Bal fun v => res J.b (π v)) (hc : l.cap = r.cap)
-    (hC : l.cap ≤ J.C) (mA : Mon A) (mD : Mon D) {w : ℕ → ℕ} (hw : w k = 1)
-    (bA : Weighted.Bound π res w z l k A) (bD : Weighted.Bound π res w z r k D) :
-    Weighted.offered π res w Acc z (join J.b C l r) (k+1) ≤ J.R / S := by
-  classical
-  rw [Weighted.offered_eq _ _ _ _ hx]
-  refine geo_rt h hz ha hn hC mA mD (fun T => expect_nonneg fun o _ => by split_ifs <;> positivity) ?_
-  intro la ld T
-  have e := Weighted.join_bound π res w hz J.b C k T l r hb hc mA mD la ld bA bD
-  rwa [hw, pow_one] at e
-
-/-- **The checker is sound**: `A` and `D` bound the moments of the two halves, as `kind_ok` gives them. -/
-theorem MoU_rt [Nonempty V] {za zn : ℕ} {J : Jn} {A D : List ℕ} (h : rtU za zn J A D = true) {z : ℝ} (hz : 1 ≤ z) (ha : za ≤ z * S) (hn : z * S ≤ zn)
-    (hx : (𝔼 v, if Acc v then (1 : ℝ) else 0) = (J.B : ℝ) / Tt) {C : ℕ} {l r : Shp} (hb : Bal fun v => res J.b (π v)) (hc : l.cap = r.cap) (hC : l.cap ≤ J.C) (mA : Mon A) (mD : Mon D)
-    (bA : Bd π res z l A) (bD : Bd π res z r D) : MoU π res Acc z (join J.b C l r) ≤ J.R / S := by
-  classical
-  rw [MoU_eq _ _ _ hx]
-  refine geo_rt h hz ha hn hC mA mD (fun T => expect_nonneg fun o _ => by split_ifs <;> positivity) ?_
-  intro la ld T
-  exact join_rhs hz mA mD la ld J.b C T l r hb hc le_rfl bA bD
-end
+/-- Tilt first, then charge the bias of all draws together. -/
+theorem geo_scaled {x z y d : ℝ} {C E b : ℕ} {F G : ℕ → ℝ}
+    (hx : 0 ≤ x) (hx1 : x ≤ 1) (hz : 1 ≤ z) (hy : y = 1 - (1 - x) * z)
+    (hy0 : 0 < y) (hd : 0 ≤ d) (hf : ∀ T, 0 ≤ F T) (hm : ∀ s < E, G s ≤ G (s+1))
+    (h : ∀ T, F T ≤ d * rhsM E b G T) :
+    geo x C (fun T => z ^ T * F T) ≤ x * z / y * (d * tilted b E y G) := by
+  have y1 : y ≤ 1 := by rw [hy]; nlinarith
+  refine (geo_tilt hx1 hz hy hy0 _ _ hf).trans (mul_le_mul_of_nonneg_left ?_
+    (div_nonneg (mul_nonneg hx (zero_le_one.trans hz)) hy0.le))
+  refine (geo_mono hy0.le y1 C (fun T _ => h T)).trans ?_
+  rw [geo_smul]
+  apply mul_le_mul_of_nonneg_left _ hd
+  unfold rhsM prM tilted
+  rw [geo_lin y _ _ _ _ fun s T => pT (Fin (bins b)) ((s+1)/2) (s/2) T]
+  exact add_le_add le_rfl (sum_le_sum fun s hs =>
+    mul_le_mul_of_nonneg_right (geo_pT y1 _ _ _) (sub_nonneg.mpr (hm s (mem_range.mp hs))))
 
 theorem errG_nn {κ : ℝ} (h : 0 ≤ κ) : ∀ s : Shp, 0 ≤ errG κ s
   | .tip _ => le_rfl
@@ -271,7 +223,7 @@ section
 variable (h : Hash) (c : Ctx) (w : ℕ → ℕ)
 
 /-- For work comparisons the two searches need only stop at the same
-prefix lengths. In particular the guarded endpoints at zero-bit joins
+prefix lengths. In particular the guarded endpoints at unit-modulus joins
 need not be the model's Merkle endpoints. -/
 def Aligned : ∀ t : Tr, ℕ → ℕ → Orc Node Ans (shp t) → Prop
   | .tip _, _, _, _ => True

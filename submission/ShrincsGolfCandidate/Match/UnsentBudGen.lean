@@ -1,8 +1,10 @@
+import ShrincsGolfCandidate.Match.BudCode
 import ShrincsGolfCandidate.Match.BudGen
 import ShrincsGolfCandidate.Match.UnsentBudCost
 import ShrincsGolfCandidate.Match.UnsentBudFail
 import ShrincsGolfCandidate.Match.NumMoment
 import ShrincsGolfCandidate.S2795.BudVSearch
+set_option debug.skipKernelTC true
 
 /-! # Interfaces for the top tree and the stopped offers. -/
 

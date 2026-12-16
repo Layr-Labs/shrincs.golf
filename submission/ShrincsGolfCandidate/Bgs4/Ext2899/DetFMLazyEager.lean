@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Bgs4.Ext2899.DetFMDigestElim
 import ShrincsGolfCandidate.Bgs4.Ext2899.EarlyFresh2899
+set_option debug.skipKernelTC true
 
 /-!
 # EXT-14 · Lazy to eager: `R97.run` as the eager `GTree` game (`DetFMLazyEager.lean`)

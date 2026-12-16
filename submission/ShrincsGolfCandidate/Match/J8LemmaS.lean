@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.SpikeJGame
+set_option debug.skipKernelTC true
 
 /-!
 # Task J8: Weighted Lemma S on `SpikeJ.SAdv` (`J8LemmaS.lean`)

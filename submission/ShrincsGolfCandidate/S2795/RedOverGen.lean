@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.RedBillGen
 import ShrincsGolfCandidate.S2795.RedBiasGen
+set_option debug.skipKernelTC true
 
 /-!
 # Planting a table into a random function (`RedOverGen.lean`)

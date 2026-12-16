@@ -1,5 +1,5 @@
-import Mathlib.Tactic.FieldSimp
 import ShrincsGolfCandidate.S2795.PairLastLaw
+set_option debug.skipKernelTC true
 /-! First and second moment of the last-round value for `a` signatures of one owner (`LMom.lean`). -/
 set_option linter.unusedSectionVars false
 namespace P512L

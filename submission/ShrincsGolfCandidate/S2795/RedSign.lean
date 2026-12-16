@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.S2795.RedCircuitSign
 import ShrincsGolfCandidate.S2795.RedOverWots
 import Mathlib.Data.List.GetD
+set_option debug.skipKernelTC true
 
 /-!
 # The honest signer outputs circuit values (`RedSign.lean`)

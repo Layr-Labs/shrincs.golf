@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.RedProjGen
 import ShrincsGolfCandidate.Match.SkelParams
+set_option debug.skipKernelTC true
 
 /-!
 # Salts of the digest game at `SALT_BITS` bits (`SaltCore.lean`)

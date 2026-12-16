@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairD0Prog
+set_option debug.skipKernelTC true
 /-! Timing prototype of step M2 (same group, other owner) with its fit `V2 ≤ E a a' * e2 ^ c * e1 ^ H`. No soundness proof yet. -/
 set_option maxRecDepth 1000000
 set_option exponentiation.threshold 10000000

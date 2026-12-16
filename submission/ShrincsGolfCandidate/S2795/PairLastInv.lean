@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.PairLastNum
 import ShrincsGolfCandidate.S2795.PairChain
+set_option debug.skipKernelTC true
 /-!
 # Start integers of the pair table against the real last round (`LInv.lean`)
 

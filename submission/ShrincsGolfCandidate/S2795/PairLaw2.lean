@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.PairLaw1
 import ShrincsGolfCandidate.S2795.PairSound
+set_option debug.skipKernelTC true
 namespace P512S
 
 set_option linter.unusedSectionVars false

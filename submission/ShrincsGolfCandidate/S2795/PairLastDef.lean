@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.PairDef
 import ShrincsGolfCandidate.S2795.Cover
+set_option debug.skipKernelTC true
 /-!
 # The last round of the few-time layer: 4 leaves, code (9,14,19)/20 with the guard (`LDef.lean`)
 

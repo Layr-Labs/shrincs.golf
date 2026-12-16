@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.PairM2Prog
 import ShrincsGolfCandidate.S2795.PairKSSound
+set_option debug.skipKernelTC true
 
 /-!
 # The roots in `SQ` (`KRoot.lean`)

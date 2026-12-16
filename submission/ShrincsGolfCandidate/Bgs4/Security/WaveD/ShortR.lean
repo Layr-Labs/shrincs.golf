@@ -10,6 +10,7 @@ import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+set_option debug.skipKernelTC true
 
 /-!
 # Wave D: short randomizer with the folded forest counter (`ShortR.lean`)

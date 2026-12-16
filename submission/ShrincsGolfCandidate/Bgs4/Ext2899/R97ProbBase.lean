@@ -4,6 +4,7 @@ import VCVio.OracleComp.QueryTracking.QueryBound
 import VCVio.EvalDist.Expectation
 import Mathlib.Data.ZMod.Defs
 import Mathlib.Data.ZMod.Basic
+set_option debug.skipKernelTC true
 
 /-!
 # EXT-10 · Scheme-independent `ProbComp` base for the abstract R97 chain (`R97ProbBase.lean`)

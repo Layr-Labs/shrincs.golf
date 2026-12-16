@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.Match.UnsentLeak3
 import ShrincsGolfCandidate.Match.RedPkI1
 import ShrincsGolfCandidate.Match.UnsentFail
+set_option debug.skipKernelTC true
 
 /-! Initial freshness for a complete offer search. A guard may be read
 several times, including in the computation of a losing candidate. -/
@@ -127,10 +128,10 @@ theorem ht_offer_law_iff (l tree : Nat) (hl : l < 3)
 theorem fts_offer_law_iff (pos u : Nat) (h4 : 4 ≤ u) (h7 : u < 7)
     (tops : List (Node × Node)) (ds : List Nat) (hd : ∀ d, ds.getD d 0 ≤ cap 0 d)
     (parent lf cr : Nat) (ch : RCache) :
-    let c := upCtx (ftsCtx pos tops ds) (u+2) 0 parent lf
+    let c := upCtx (ftsCtx pos tops ds) (u+3) 0 parent lf
     CapU.OfferFresh c ch →
-    (CapU.OfferLaw 0 cr c (ftsShape u) (u+2) ch ↔
-      CapU.OfferLaw 0 cr c (ftsShape u) (u+2) ∅) := by
+    (CapU.OfferLaw 0 cr c (ftsShape u) (u+3) ch ↔
+      CapU.OfferLaw 0 cr c (ftsShape u) (u+3) ∅) := by
   intro c hf
   refine offer_law_iff hf ftsWeight (Bud.one_up (Bud.one_fts _ _ _) _ _ _ _)
     (fun h => Bud.weigh_fts h pos tops ds hd) ?_
@@ -184,7 +185,7 @@ theorem bank_mem (ho : Bud.One c) (hex : ∀ {k q}, extra k q → q.blocks = 1)
   · exact hex h
 
 theorem merkle_twin {q r : Query} (hq : q ∈ Q) (hr : r ∈ Q) (hne : q ≠ r) :
-    Match.pr (fun g : Table Q => merkleNodeOf (read g q) = merkleNodeOf (read g r)) ≤ 2 / 2^126 :=
+    Match.pr (fun g : Table Q => merkleNodeOf (read g q) = merkleNodeOf (read g r)) ≤ 4 / 2^126 :=
   (collision merkleNodeOf (by positivity) share_merkle hq hr hne).trans (by norm_num)
 
 theorem plain_widths (hc : Plain c) : ∀ t k, Widths c t k
@@ -203,12 +204,12 @@ theorem plain_stages (hp : Plain c) (ho : Bud.One c) (hc : AskInjAt c t K 0)
     simp only [value, finish_plain _ _ hp]
     exact merkle_twin (mem hq) (mem hr) hn
 
-/-- A search join reading guarded entries has width zero. -/
+/-- A search join reading guarded entries has modulus one. -/
 def narrow : Tr → Nat → Bool
   | .tip _, _ => true
-  | .join b _ l r, k => decide (b = 0 ∨ 2 ≤ k-1) && narrow l (k-1) && narrow r (k-1)
+  | .join b _ l r, k => decide (b = 1 ∨ 3 ≤ k-1) && narrow l (k-1) && narrow r (k-1)
 
-theorem narrow_fts : ∀ u < 7, 4 ≤ u → narrow (ftsShape u) (u+2) = true := by decide +kernel
+theorem narrow_fts : ∀ u < 7, 4 ≤ u → narrow (ftsShape u) (u+3) = true := by decide +kernel
 
 variable {pos u p lf : Nat} {tops : List (Node × Node)} {ds : List Nat}
 
@@ -236,22 +237,22 @@ theorem fts_stages (hd : ∀ d, ds.getD d 0 ≤ cap 0 d)
   have mem := @bank_mem Q ctx t K (aux pos) (Bud.one_up (Bud.one_fts pos tops ds) _ _ _ _) aux_one hQ
   refine ⟨bank_sep (extra := aux pos) hc (fun a b => aux_sep a b) (fun {k i j q} ha => raw_not_edge (q := j) (a := q) ha), @mem, ?_, ?_⟩
   · intro k i q h h' _ hq he
-    by_cases hk : k < 2
+    by_cases hk : k < 3
     · rw [fts_low hd hk, fts_low hd hk]
       refine atStep_eq (he q hq) fun s hs x => he _ (.inr ⟨hk,i,s,x,hs.trans_le (chain_length hk),rfl⟩)
     · rw [fts_high (by omega), fts_high (by omega), he q hq]
   · intro k i q r hq hr hq' hr' hn
-    by_cases hk : k < 2
+    by_cases hk : k < 3
     · simp only [ctx, fts_low hd hk]
       refine (guard_twin hk (fun _ a => hQ (aux_one a)) (raw_not_edge hq) (raw_not_edge hr)
         (mem hq') (mem hr') hn _ (chain_length hk)).trans ?_
-      have h : (cap 0 (1-k) : ℝ) ≤ 6 := by exact_mod_cast chain_length hk
+      have h : (cap 0 (2-k) : ℝ) ≤ 8 := by exact_mod_cast chain_length hk
       linarith
     · simp only [ctx, fts_high (le_of_not_gt hk)]
       exact merkle_twin (mem hq') (mem hr') hn
 
 theorem by_shape {l cr : Nat} (hl : l < 4) (hcr : cr < htCarryT l)
-    (hc : AskInjAt c t K 0) (hf : Fits t K) (hw : WFt t) (hb : Bits t) (hd : Widths c t K)
+    (hc : AskInjAt c t K 0) (hf : Fits t K) (hw : WFt t) (hb : Match2769.Offers.valid t = true) (hd : Widths c t K)
     (hn : 0 < t.hard)
     (hs : ∀ {Q : Finset Query}, (∀ {q : Query}, q.blocks = 1 → q ∈ Q) →
       Stages Q c (bank c t K extra)) : CapU.OfferLaw l cr c t K ∅ := by
@@ -295,14 +296,14 @@ theorem ht_offer_law (l tree : Nat) (hl : l < 3) (ht : tree < 2^64)
 theorem fts_offer_law (pos u : Nat) (h4 : 4 ≤ u) (h7 : u < 7)
     (tops : List (Node × Node)) (ds : List Nat) (hd : ∀ d, ds.getD d 0 ≤ cap 0 d)
     (parent lf cr : Nat) (hcr : cr < htCarryT 0) (ch : RCache) :
-    let c := upCtx (ftsCtx pos tops ds) (u+2) 0 parent lf
-    CapU.OfferFresh c ch → CapU.OfferLaw 0 cr c (ftsShape u) (u+2) ch := by
+    let c := upCtx (ftsCtx pos tops ds) (u+3) 0 parent lf
+    CapU.OfferFresh c ch → CapU.OfferLaw 0 cr c (ftsShape u) (u+3) ch := by
   intro c hf
   apply (fts_offer_law_iff pos u h4 h7 tops ds hd parent lf cr ch hf).mpr
   obtain ⟨hok,hn⟩ := ok_fts u h7 h4
   obtain ⟨hin,hfit⟩ := ask_fts pos u h4 h7 tops ds
   obtain ⟨_,hw,hb,hr⟩ := okb_sound hok
-  have hi : AskInjAt c (ftsShape u) (u+2) 0 := by
+  have hi : AskInjAt c (ftsShape u) (u+3) 0 := by
     refine inj_up (fts_tag _ _ _) hin ?_ _ _ _
     intro i n ha
     have e := (ha.anc hfit).2

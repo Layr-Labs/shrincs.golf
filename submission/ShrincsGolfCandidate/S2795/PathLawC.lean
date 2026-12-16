@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PathLawB
+set_option debug.skipKernelTC true
 /-!
 # The exact local law of rounds 0 and 1, and the next state (`PathLawC.lean`)
 

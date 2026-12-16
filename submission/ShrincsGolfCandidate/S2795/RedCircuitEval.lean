@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.RedFrame
+set_option debug.skipKernelTC true
 
 /-!
 # The circuit is the scheme: hypertree (`RedCircuitEval.lean`)

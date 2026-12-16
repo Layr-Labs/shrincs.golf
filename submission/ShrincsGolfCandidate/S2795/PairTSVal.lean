@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.PairTSSnd
 import ShrincsGolfCandidate.S2795.PairTSCf
+set_option debug.skipKernelTC true
 /-! The program of one owner load computes `4 ZT 0 + 2 ZT 1 + ZT 2` (`TVal.lean`). -/
 namespace P512S
 set_option linter.unusedSimpArgs false

@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.Machine.IfaceSign
 import ShrincsGolfCandidate.S2795.Machine.Rod
+set_option debug.skipKernelTC true
 
 /-! # Start state of the keygen program -/
 

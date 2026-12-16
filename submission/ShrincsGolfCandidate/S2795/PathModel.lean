@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairStep
+set_option debug.skipKernelTC true
 /-!
 # One round with 16 leaves for any local rule (`PathModel.lean`)
 

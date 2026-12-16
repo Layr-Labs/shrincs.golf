@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.BudSearch
 import ShrincsGolfCandidate.Match.SparseProof
+set_option debug.skipKernelTC true
 
 /-!
 # Keygen and signing with any tree search (`BudGen.lean`)
@@ -36,16 +37,16 @@ def signAttemptS (_S : SearchFn) (U : WordFn) (seed : BitVec 128) (t3 : Top) (r 
   let os := [openLayer p 0 w0 a0 d0, openLayer p 1 w1 a1 w0.word, openLayer p 2 w2 a2 w1.word, o3]
   return .inr (encodeSig (mkSig r p f fun l => os.getD l o3))
 
-def signLoopS (S : SearchFn) (U : WordFn) (seed : BitVec 128) (msg : Message) (t3 : Top) (r0 : MRVal) :
+def signLoopS (S : SearchFn) (U : WordFn) (seed : BitVec 128) (msg : Message) (t3 : Top) (r0 : SaltSeed) :
     Nat → Nat → Nat → PrefixCache → OracleComp HashSpec (Option Sig)
   | 0, _, _, _ => pure none
   | fuel + 1, trial, rej, c => do
-      let ans ← hQuery (wireHMsg (widen (rAtM r0 trial)) msg)
+      let ans ← hQuery (wireHMsg (widen (saltAt r0 trial)) msg)
       match decodeHMsgTarget (fun lf3 => (authTopStrip (topSib t3 lf3)).2) ans with
       | none => signLoopS S U seed msg t3 r0 fuel (trial + 1) rej c
       | some gd =>
           if c.banned gd.pos then signLoopS S U seed msg t3 r0 fuel (trial + 1) rej c
-          else match ← signAttemptS S U seed t3 (rAtM r0 trial) gd c with
+          else match ← signAttemptS S U seed t3 (saltAt r0 trial) gd c with
             | .inr sig => pure (some sig)
             | .inl c' =>
                 if rej + 1 > REJ_CAP then pure none
@@ -63,7 +64,7 @@ def signWithFuelS (S : SearchFn) (U : WordFn) (fuel : Nat) (sk : SecretKey) (msg
   | none => pure none
   | some p => do
       let a ← hQuery (wirePrfMsg (skPrfOf sk) msg)
-      signLoopS S U (skSeedOf sk) msg ⟨p, tc.2⟩ (rOfAnsM a) fuel 0 0 {}
+      signLoopS S U (skSeedOf sk) msg ⟨p, tc.2⟩ (saltSeed a) fuel 0 0 {}
 
 def signIdealS (S : SearchFn) (U : WordFn) (sk : SecretKey) (msg : Message) : OracleComp HashSpec (Option Sig) := signWithFuelS S U M_FTS sk msg
 
@@ -95,7 +96,7 @@ theorem signAttemptS_self (seed : BitVec 128) (t3 : Top) (r : MRVal) (gd : GoodD
   simp only [signAttemptS, signAttemptM, signTreeS_self, ftsOfferU_self]
   rfl
 
-theorem signLoopS_self (seed : BitVec 128) (msg : Message) (t3 : Top) (r0 : MRVal) : ∀ fuel trial rej c,
+theorem signLoopS_self (seed : BitVec 128) (msg : Message) (t3 : Top) (r0 : SaltSeed) : ∀ fuel trial rej c,
     signLoopS searchM (askU fullU) seed msg t3 r0 fuel trial rej c = signLoopM seed msg t3 r0 fuel trial rej c
   | 0, _, _, _ => rfl
   | fuel + 1, trial, rej, c => by

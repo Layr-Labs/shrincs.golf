@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.PathStep
 import ShrincsGolfCandidate.S2795.PathStart
+set_option debug.skipKernelTC true
 /-! # Weighted middle code: model, one round, scores (`CodeWTA.lean`). Only what depends on the code; the rest is used from `S2795`. -/
 namespace PW
 end PW

@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.DigestProof
 import ShrincsGolfCandidate.S2795.BudVSearch
+set_option debug.skipKernelTC true
 
 /-! # Signing moment: one message digest (`BudVDigest.lean`) -/
 

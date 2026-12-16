@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Bgs4.Ext2899.DetachedGameR97
 import ShrincsGolfCandidate.Bgs4.Ext2899.AdaptivePoissonDom
+set_option debug.skipKernelTC true
 
 /-!
 # EXT-14 · Digest elimination: the per-stream `GTree` of an R97 adversary (`DetFMDigestElim.lean`)

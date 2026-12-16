@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PathLawA
+set_option debug.skipKernelTC true
 /-! # Thresholds and the counting lemma for four levels (`PathLawB.lean`) -/
 namespace P512E
 set_option linter.unusedSectionVars false

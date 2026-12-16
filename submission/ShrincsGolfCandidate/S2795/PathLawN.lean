@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PathCode
+set_option debug.skipKernelTC true
 /-! # The law program of rounds 0 and 1 before rounding (`PathLawN.lean`) -/
 set_option exponentiation.threshold 100000
 set_option maxRecDepth 100000

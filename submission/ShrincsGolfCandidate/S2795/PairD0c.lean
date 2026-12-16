@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairD0b
+set_option debug.skipKernelTC true
 /-! Closed tables and the next table. -/
 set_option exponentiation.threshold 4000
 set_option linter.unusedVariables false

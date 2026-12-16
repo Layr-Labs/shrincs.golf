@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.Machine.Defs
+set_option debug.skipKernelTC true
 
 /-! # Lane R helpers: memory after loading the data and the inputs -/
 

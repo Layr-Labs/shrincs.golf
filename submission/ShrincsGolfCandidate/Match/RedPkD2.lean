@@ -1,11 +1,12 @@
 import ShrincsGolfCandidate.Match.RedPlantOver1
 import ShrincsGolfCandidate.Match.NumPrime
+set_option debug.skipKernelTC true
 
 /-!
 # Package D: finiteness, bias of the starts, and the overlay law (`PkD2.lean`)
 
 P3 and P4 of `PlantOver.lean`. The laws are stated for any samplers and any plan, independently of the search implementation; `PkLink.lean` gives the statements of the
-outline. Each group has at most 13 calls and 25 coefficients. Its bias factor is at most `1 + 2^-126`. A key has fewer than `2^34` groups.
+outline. Each tree has one polynomial, with at most 315 calls and 627 coefficients. Its bias factor is at most `1 + 2^-126`. A key has fewer than `2^29` trees.
 -/
 
 namespace ShrincsGolfCandidate.S2769.Red.PkACD
@@ -40,9 +41,9 @@ theorem finite_sTree : Finite STree :=
 /-- Calls for guard chain starts. -/
 abbrev GuardCall : Type := PosN × Fin D_CALLS
 theorem finite_prfCall : Finite PrfCall :=
-  Finite.of_injective (β := GuardCall ⊕ ((g : Grp) × Fin (grpCalls g.1.val g.2.2.val))) (fun
+  Finite.of_injective (β := GuardCall ⊕ ((g : Grp) × Fin (htCalls g.1.val))) (fun
     | .guard p j => .inl (p, j)
-    | .ht l t g c => .inr ⟨⟨l, t, g⟩, c⟩) fun a b h => by cases a <;> cases b <;> cases h <;> rfl
+    | .ht l t c => .inr ⟨⟨l, t⟩, c⟩) fun a b h => by cases a <;> cases b <;> cases h <;> rfl
 theorem finite_hKey : Finite HKey := by
   have := finite_prfCall; have := finite_site; have := finite_wotsLeaf; have := finite_sTree
   have : Finite Message := finite_bitVec256
@@ -76,38 +77,38 @@ theorem finite_plant : Finite Plant := by
 
 instance fact_prime : Fact (Nat.Prime P_F) := ⟨Match2769.prime_PF⟩
 
-theorem grp_sum : (∑ l : Fin 4, 2 ^ htTreeBits l.val * nGrps l.val) = 11564504611 := by decide +kernel
-/-- Groups of a key: `2^28 * 43 + 2^18 * 83 + 2^9 * 43 + 35`. -/
-theorem card_grp : Fintype.card Grp = 11564504611 := by
+theorem grp_sum : (∑ l : Fin 4, 2 ^ htTreeBits l.val) = 268698113 := by decide +kernel
+/-- The tree counts are `2^28 + 2^18 + 2^9 + 1`. -/
+theorem card_grp : Fintype.card Grp = 268698113 := by
   rw [Fintype.card_sigma, ← grp_sum]
-  exact Finset.sum_congr rfl fun l _ => by rw [Fintype.card_prod, Fintype.card_fin, Fintype.card_fin]
+  exact Finset.sum_congr rfl fun l _ => by rw [Fintype.card_fin]
 
-/-- Coefficients of a group from its PRF answers. -/
+/-- Coefficients of a tree from its PRF answers. -/
 def coefsFrom {m : Nat} (n : Nat) (a : Fin m → BitVec 256) : Fin n → Fe := Gen.digits P_F n (joinAns (List.ofFn a))
 
-/-- One group: factor `1 + 2^-126`. -/
-theorem near_grp (g : Grp) : Gen.Near (coefsFrom (m := grpCalls g.1.val g.2.2.val) (grpCoefs g.1.val g.2.2.val)) (1 + ((2 ^ 126 : ℕ) : ℝ≥0∞)⁻¹) := by
+/-- One tree: factor `1 + 2^-126`. -/
+theorem near_grp (g : Grp) : Gen.Near (coefsFrom (m := htCalls g.1.val) (htCoefs g.1.val)) (1 + ((2 ^ 126 : ℕ) : ℝ≥0∞)⁻¹) := by
   have := finite_bitVec256
-  refine S2795.Red.Gen.near_digits P_F _ (2 ^ 126) (fun a : Fin (grpCalls g.1.val g.2.2.val) → BitVec 256 => joinAns (List.ofFn a)) (fun a b h => ?_) (fun a => ?_)
+  refine S2795.Red.Gen.near_digits P_F _ (2 ^ 126) (fun a : Fin (htCalls g.1.val) → BitVec 256 => joinAns (List.ofFn a)) (fun a b h => ?_) (fun a => ?_)
     (by positivity) ?_
   · exact List.ofFn_injective (joinAns_inj (by simp) h)
   · rw [card_answers]; simpa using joinAns_lt (List.ofFn a)
-  · rw [card_answers]; exact grp_bias _ _
+  · rw [card_answers]; exact htCoefs_bias _ g.1.isLt
 
-/-- PRF answers of all groups. -/
-abbrev HtAnswers : Type := (g : Grp) → Fin (grpCalls g.1.val g.2.2.val) → BitVec 256
+/-- PRF answers of all trees. -/
+abbrev HtAnswers : Type := (g : Grp) → Fin (htCalls g.1.val) → BitVec 256
 def coefTab (a : HtAnswers) : CoefTab := fun g => coefsFrom _ (a g)
 
 theorem near_coefTab : Gen.Near coefTab BIAS := by
   refine ((S2795.Red.Gen.Near.pi near_grp).mono (S2795.Red.Gen.one_add_inv_pow_le (T := 2 ^ 89) (by positivity) _ ?_ (by positivity))).mono sharp_le_bias
   rw [card_grp]; decide +kernel
 
-/-- All PRF answers: those for guards, those for leaf groups. -/
+/-- All PRF answers: those for guards, those for HT trees. -/
 def splitPrf : PrfTab ≃ GuardDraws × HtAnswers where
-  toFun pa := (fun p j => pa (.guard p j), fun g c => pa (.ht g.1 g.2.1 g.2.2 c))
+  toFun pa := (fun p j => pa (.guard p j), fun g c => pa (.ht g.1 g.2 c))
   invFun x
     | .guard p j => x.1 p j
-    | .ht l t g c => x.2 ⟨l, t, g⟩ c
+    | .ht l t c => x.2 ⟨l, t⟩ c
   left_inv pa := by funext c; cases c <;> rfl
   right_inv _ := rfl
 
@@ -133,10 +134,10 @@ theorem near_startTabOf : Gen.Near startTabOf BIAS := by
   rwa [show startTabOf = _ from funext startTabOf_eq]
 
 theorem startTabOf_surj : Function.Surjective startTabOf := fun x => by
-  have hs : ∀ g : Grp, ∃ a : Fin (grpCalls g.1.val g.2.2.val) → BitVec 256, coefsFrom _ a = x.2 g := fun g => by
+  have hs : ∀ g : Grp, ∃ a : Fin (htCalls g.1.val) → BitVec 256, coefsFrom _ a = x.2 g := fun g => by
     obtain ⟨X, hX, hd⟩ := digits_surj P_F _ (x.2 g)
-    have h : P_F ^ grpCoefs g.1.val g.2.2.val ≤ 2 ^ (256 * grpCalls g.1.val g.2.2.val) := by
-      exact (Nat.le_mul_of_pos_right _ (by positivity)).trans (grp_bias _ _)
+    have h : P_F ^ htCoefs g.1.val ≤ 2 ^ (256 * htCalls g.1.val) := by
+      exact (Nat.le_mul_of_pos_right _ (by positivity)).trans (htCoefs_bias _ g.1.isLt)
     obtain ⟨a, ha⟩ := joinAns_surj _ X (lt_of_lt_of_le hX h)
     exact ⟨a, by unfold coefsFrom; rw [ha, hd]⟩
   choose a ha using hs

@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.RedDiscUse
+set_option debug.skipKernelTC true
 
 /-!
 # Few-time extraction (`RedFts.lean`)

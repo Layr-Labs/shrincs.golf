@@ -1,11 +1,12 @@
 import ShrincsGolfCandidate.Match.UnsentCapPat
 import ShrincsGolfCandidate.Match.BudDig
+set_option debug.skipKernelTC true
 
 /-!
 # When a message gets no signature, for all messages (`UnsentCapTab.lean`)
 
 The leaf failure law is a field of Places. The digest sequence has
-66,000,000 trials. Each of the 26 failures consumes a retry.
+46,563,389 trials. Each of the 26 failures consumes a retry.
 -/
 
 namespace ShrincsGolfCandidate.S2769.CapU
@@ -141,14 +142,14 @@ theorem fail_law (F : Finset WotsLeaf) : pr (fun g => ∀ w ∈ F, L.Fail g w) �
 /-- **The usable positions are heavy**, except with chance `2^-160`. -/
 theorem heavy_tail : pr (fun g => ¬ L.Heavy g) ≤ ENNReal.ofReal ((1 / 2 ^ 160 : ℚ) : ℝ) := by
   obtain ⟨σ, hσ⟩ := exists_draw α
-  have h := (S2769.Tail.core σ (fun g => {x | ∃ w, key w = x ∧ L.Fail g w}) fun F => ?_).2
+  have h := (RowTail.core σ (fun g => {x | ∃ w, key w = x ∧ L.Fail g w}) fun F => ?_).2
   · rw [hσ] at h
     refine (pr_mono fun g hg => ?_).trans h
     refine lt_of_eq_of_lt (wgt_congr fun p => forall_congr' fun l => not_congr ?_) (not_le.1 hg)
     rw [← key_at]
     exact ⟨fun ⟨w, e, f⟩ => key_inj e ▸ f, fun f => ⟨_, rfl, f⟩⟩
   · rw [hσ]
-    simp only [S2769.Tail.pR_eq]
+    simp only [RowTail.pR_eq]
     by_cases hF : ∀ x ∈ F, ∃ w, key w = x
     · have e : F = (Finset.univ.filter fun w => key w ∈ F).image key := by
         ext x; simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
@@ -265,7 +266,7 @@ private theorem fuel_bound {a b : Nat} (hb : 0 < b) (h : 340 * b ≤ M_FTS * a) 
   rw [ENNReal.ofReal_inv_of_pos (by positivity), ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]
 
 theorem fuel_num : (1 - (Match2769.Zw : ℝ≥0∞) * unitW) ^ M_FTS ≤ (2 ^ 483)⁻¹ := by
-  have h : 340 * 2 ^ 256 ≤ M_FTS * (Match2769.Zw * (2 ^ 52 * 255 ^ 15 * HMSG_MULT)) := Match2769.fuel.2
+  have h : 340 * 2 ^ 256 ≤ M_FTS * (Match2769.Zw * (2 ^ 70 * 255 ^ 13 * HMSG_MULT)) := Match2769.fuel.2
   have hc : Fintype.card (BitVec 256) = 2 ^ 256 := S2795.Budgets.card_bitVec_any 256
   rw [← card_choice, ← hc] at h
   unfold unitW

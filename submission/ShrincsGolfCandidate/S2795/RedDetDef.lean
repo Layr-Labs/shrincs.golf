@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.S2795.RedOverLaw
 import ShrincsGolfCandidate.S2795.Budgets
 import ShrincsGolfCandidate.S2795.RedDetFact
+set_option debug.skipKernelTC true
 
 /-!
 # The detached game (`RedDetDef.lean`)

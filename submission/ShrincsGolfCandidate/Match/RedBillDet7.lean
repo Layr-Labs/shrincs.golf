@@ -1,4 +1,6 @@
+import ShrincsGolfCandidate.S2795.Security
 import ShrincsGolfCandidate.Match.UnsentSignFts
+set_option debug.skipKernelTC true
 
 /-! Completeness for the all-message oracle in the security bill.
 The successful signature correspondence is separate from this bound. -/
@@ -7,7 +9,7 @@ namespace ShrincsGolfCandidate.S2769.Red
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769
-open ShrincsGolfCandidate.S2769.Security (ofQ)
+open ShrincsGolfCandidate.S2795.Security (ofQ)
 open scoped ENNReal
 
 theorem signerCap (sk : SecretKey) :

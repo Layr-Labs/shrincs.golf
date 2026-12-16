@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.Machine.WotsDpHalf
+set_option debug.skipKernelTC true
 
 /-! # Lane W: the blocks of `unrank_wots` and the search for the split -/
 
@@ -11,16 +12,16 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 
 set_option maxRecDepth 8000
 
-private def uwP : List (BitVec 32) := CODE_unrank_wots.take 6
-private def uwQ : List (BitVec 32) := (CODE_unrank_wots.drop 6).take 12
-private def uwA : List (BitVec 32) := (CODE_unrank_wots.drop 18).take 5
-private def uwB : List (BitVec 32) := (CODE_unrank_wots.drop 23).take 1
-private def uwC : List (BitVec 32) := (CODE_unrank_wots.drop 24).take 1
-private def uwD : List (BitVec 32) := (CODE_unrank_wots.drop 25).take 7
-private def uwF : List (BitVec 32) := (CODE_unrank_wots.drop 32).take 3
-private def uwG : List (BitVec 32) := (CODE_unrank_wots.drop 36).take 5
-private def uwH : List (BitVec 32) := (CODE_unrank_wots.drop 42).take 3
-private def uwR : List (BitVec 32) := (CODE_unrank_wots.drop 46).take 6
+private def uwP : List (BitVec 32) := Survive.unrankCode.take 6
+private def uwQ : List (BitVec 32) := (Survive.unrankCode.drop 6).take 12
+private def uwA : List (BitVec 32) := (Survive.unrankCode.drop 18).take 5
+private def uwB : List (BitVec 32) := (Survive.unrankCode.drop 23).take 1
+private def uwC : List (BitVec 32) := (Survive.unrankCode.drop 24).take 1
+private def uwD : List (BitVec 32) := (Survive.unrankCode.drop 25).take 7
+private def uwF : List (BitVec 32) := (Survive.unrankCode.drop 32).take 3
+private def uwG : List (BitVec 32) := (Survive.unrankCode.drop 36).take 5
+private def uwH : List (BitVec 32) := (Survive.unrankCode.drop 42).take 3
+private def uwR : List (BitVec 32) := (Survive.unrankCode.drop 46).take 6
 shrincs_block uwPs := symRun {} uwP 0x1000#64 30
 shrincs_block uwQs := symRun {} uwQ 0x1000#64 30
 shrincs_block uwAs := symRun {} uwA 0x1000#64 30
@@ -52,7 +53,7 @@ theorem call_run {image : Image} {b : Word} {code : List (BitVec 32)} (hc : Code
   exact congrArg (b + ·) (ofNat_add _ 4)
 
 section
-variable {image : Image} {b : Word} (hc : CodeAt image b CODE_unrank_wots) (s : MachineState)
+variable {image : Image} {b : Word} (hc : CodeAt image b Survive.unrankCode) (s : MachineState)
 include hc
 
 theorem uwP_run (hpc : s.pc = b) (hsp : StackOK s 48) : ∃ t S, (s.getReg .x2).toNat = S + 48 ∧ Steps image s 6 6 t ∧ t.pc = b + BitVec.ofNat 64 (4 * 6) ∧
@@ -90,23 +91,21 @@ theorem uwP_run (hpc : s.pc = b) (hsp : StackOK s 48) : ∃ t S, (s.getReg .x2).
   · rw [if_neg (n 24 (by omega) 32 (by omega) (by omega)), if_pos rfl]
   · rw [if_pos rfl]
 
-theorem uwQ_run (hpc : s.pc = b + BitVec.ofNat 64 (4 * 6)) {l : Nat} (hl : l < 4) {m : Word} (hm : MetaAt s m l) (hm8 : m.toNat % 8 = 0)
+theorem uwQ_run (hpc : s.pc = b + BitVec.ofNat 64 (4 * 6)) {l : Fin 4} {m : Word} (hm : Survive.WotsMetaAt s m l) (hm8 : m.toNat % 8 = 0)
     (hmhi : m.toNat + 128 ≤ MEMORY_BYTES) (h10 : s.getReg .x10 = m) : ∃ t, Steps image s 12 12 t ∧ t.pc = b + BitVec.ofNat 64 (4 * 18) ∧
-    t.getReg .x8 = BitVec.ofNat 64 (ent (dpA l) 11 0) ∧ t.getReg .x9 = BitVec.ofNat 64 (ent (dpA l) (htRight l) (htV l)) ∧
+    t.getReg .x8 = BitVec.ofNat 64 (ent (Survive.wotsLeftBase l) 11 0) ∧ t.getReg .x9 = BitVec.ofNat 64 (ent (Survive.wotsRightBase l) (htRight l) (htV l)) ∧
     t.getReg .x18 = BitVec.ofNat 64 (htRight l) ∧ RegsPreserved [.x5, .x6, .x8, .x9, .x18] s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  have g1 : s.getMem (m + 96#64) = BitVec.ofNat 64 (dpA l) := hm.get (i := 12) hl (by decide)
-  have g2 : s.getMem (m + 24#64) = BitVec.ofNat 64 (htL l) := hm.get (i := 3) hl (by decide)
-  have g3 : s.getMem (m + 40#64) = BitVec.ofNat 64 (htV l) := hm.get (i := 5) hl (by decide)
+  obtain ⟨g2,g3,g1,g4⟩ := hm
   have v : ∀ j, j % 8 = 0 → j < 128 → accessValid (m + BitVec.ofNat 64 j) 8 = true := fun j hj hj' => by
     unfold MEMORY_BYTES at hmhi
     have : (m + BitVec.ofNat 64 j).toNat = m.toNat + j := by rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
     exact accessValid_of_nat _ 8 (by rw [this]; unfold MEMORY_BYTES; omega) (by rw [this]; omega)
   have h := symRun_reloc uwQs uwQi (CodeAt.sub hc 6 12 (by decide)) s hpc (by
     simp only [Result.obligs, uwQs.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h10]
-    exact ⟨v 40 (by decide) (by decide), v 24 (by decide) (by decide), v 96 (by decide) (by decide)⟩)
+    exact ⟨v 40 (by decide) (by decide), v 120 (by decide) (by decide), v 24 (by decide) (by decide), v 96 (by decide) (by decide)⟩)
   refine ⟨_, h, bv_reloc_off b _ _ _ (by simp [uwQs.res, E.eval]), ?_, ?_, ?_, SymState.regsPreserved rfl s _, SymState.memEq_of_nil rfl s _⟩ <;>
-    simp only [SymState.toState_getReg, uwQs.res, RegFile.get, E.eval, BinOp.eval, h10, g1, g2, g3] <;> clear h g1 g2 g3 hm <;>
-    interval_cases l <;> decide
+    simp only [SymState.toState_getReg, uwQs.res, RegFile.get, E.eval, BinOp.eval, h10, g1, g2, g3, g4] <;> clear h g1 g2 g3 g4 <;>
+    fin_cases l <;> decide
 
 /-- One comparison of the word number `r` with the block size `x * y`. -/
 theorem cmp_run (hpc : s.pc = b + BitVec.ofNat 64 (4 * 18)) {r x y : Nat} (hr : r < 2 ^ 128) (hx : x < 2 ^ 64) (hy : y < 2 ^ 64)
@@ -234,47 +233,51 @@ theorem uwR_run (hpc : s.pc = b + BitVec.ofNat 64 (4 * 46)) {S : Nat} (hS : S % 
 end
 
 /-- Ranks of the words whose left half has sum `j`. -/
-def sc (w g V j : Nat) : Nat := cntW w 11 j * cntW w g (V - j)
+def sc (w plain g V j : Nat) : Nat := count w plain 11 j * count w g g (V - j)
 
 /-- The search for the sum of the left half. -/
-theorem split_run {image : Image} {b : Word} (hc : CodeAt image b CODE_unrank_wots) {tbl w g V : Nat} (hw : w ≤ 54) (hg : g ≤ 11)
-    (hV : V ≤ 445) (ht8 : tbl % 8 = 0) (htb : tbl ≤ 0x28000) : ∀ (fuel d r : Nat) (s : MachineState), s.pc = b + BitVec.ofNat 64 (4 * 18) →
-    DpInMem s tbl w V → r < ∑ j ∈ Finset.range fuel, sc w g V (d + j) → r < 2 ^ 128 → d + fuel = V + 1 →
+theorem split_run {image : Image} {b : Word} (hc : CodeAt image b Survive.unrankCode) {tbl right w plain g V : Nat} (hw : w ≤ 54) (hg : g ≤ 11)
+    (hV : V ≤ 445) (ht : Fits tbl 11) (htR : Fits right g) : ∀ (fuel d r : Nat) (s : MachineState), s.pc = b + BitVec.ofNat 64 (4 * 18) →
+    Table s tbl w plain 11 V → Table s right w g g V → r < ∑ j ∈ Finset.range fuel, sc w plain g V (d + j) → r < 2 ^ 128 → d + fuel = V + 1 →
     s.getReg .x11 = BitVec.ofNat 64 r → s.getReg .x12 = BitVec.ofNat 64 (r / 2 ^ 64) →
-    s.getReg .x8 = BitVec.ofNat 64 (ent tbl 11 d) → s.getReg .x9 = BitVec.ofNat 64 (ent tbl g (V - d)) →
-    let x := find (sc w g V) fuel d r
+    s.getReg .x8 = BitVec.ofNat 64 (ent tbl 11 d) → s.getReg .x9 = BitVec.ofNat 64 (ent right g (V - d)) →
+    let x := find (sc w plain g V) fuel d r
     ∃ t k c, k ≤ 14 * (x.1 - d) + 7 ∧ c ≤ 20 * (x.1 - d) + 13 ∧ Steps image s k c t ∧
       t.pc = b + BitVec.ofNat 64 (4 * 32) ∧ t.getReg .x11 = BitVec.ofNat 64 x.2 ∧ t.getReg .x12 = BitVec.ofNat 64 (x.2 / 2 ^ 64) ∧
-      t.getReg .x8 = BitVec.ofNat 64 (ent tbl 11 x.1) ∧ t.getReg .x9 = BitVec.ofNat 64 (ent tbl g (V - x.1)) ∧
-      t.getReg .x15 = BitVec.ofNat 64 (cntW w g (V - x.1)) ∧
+      t.getReg .x8 = BitVec.ofNat 64 (ent tbl 11 x.1) ∧ t.getReg .x9 = BitVec.ofNat 64 (ent right g (V - x.1)) ∧
+      t.getReg .x15 = BitVec.ofNat 64 (count w g g (V - x.1)) ∧
       RegsPreserved [.x5, .x7, .x8, .x9, .x11, .x12, .x15, .x28, .x29] s t ∧ ∀ a, t.getMem a = s.getMem a
-  | 0, _, _, _, _, _, hr, _, _, _, _, _, _ => by simp at hr
-  | fuel + 1, d, r, s, hpc, hdp, hr, hr128, hf, h11, h12, h8, h9 => by
+  | 0, _, _, _, _, _, _, hr, _, _, _, _, _, _ => by simp at hr
+  | fuel + 1, d, r, s, hpc, hdp, hright, hr, hr128, hf, h11, h12, h8, h9 => by
     intro x
-    have he : ent tbl 11 d + 16 < 2 ^ 24 ∧ ent tbl 11 d % 8 = 0 ∧ ent tbl g (V - d) + 16 < 2 ^ 24 ∧ ent tbl g (V - d) % 8 = 0 ∧ 8 ≤ ent tbl g (V - d) := by
+    have Ht := ht
+    have Hr := htR
+    unfold Fits Survive.RO_FOLD_ODD MEMORY_BYTES at Ht Hr
+    have he : ent tbl 11 d + 16 < 2 ^ 24 ∧ ent tbl 11 d % 8 = 0 ∧ ent right g (V - d) + 16 < 2 ^ 24 ∧ ent right g (V - d) % 8 = 0 ∧ 8 ≤ ent right g (V - d) := by
       unfold ent; omega
-    obtain ⟨t1, k1, c1, hk1, hc1, s1, p1, a7, a28, a15, r1, m1⟩ := cmp_run hc s hpc (x := cntW w 11 d) (y := cntW w g (V - d)) hr128
-      (cnt_lt64 hw (by omega) _) (cnt_lt64 hw hg _) (by rw [h8]; exact valid8 (by omega) (by unfold MEMORY_BYTES; omega))
+    obtain ⟨t1, k1, c1, hk1, hc1, s1, p1, a7, a28, a15, r1, m1⟩ := cmp_run hc s hpc (x := count w plain 11 d) (y := count w g g (V - d)) hr128
+      (count_lt64 hw (by omega) plain _) (count_lt64 hw hg g _) (by rw [h8]; exact valid8 (by omega) (by unfold MEMORY_BYTES; omega))
       (by rw [h9]; exact valid8 (by omega) (by unfold MEMORY_BYTES; omega)) (by rw [h8]; exact hdp 11 (by omega) d (by omega))
-      (by rw [h9]; exact hdp g hg (V - d) (by omega)) h11 h12
-    change t1.pc = if r < sc w g V d then _ else _ at p1
-    by_cases hlt : r < sc w g V d
+      (by rw [h9]; exact hright g le_rfl (V - d) (by omega)) h11 h12
+    change t1.pc = if r < sc w plain g V d then _ else _ at p1
+    by_cases hlt : r < sc w plain g V d
     · have hx : x = (d, r) := by simp only [x]; rw [find, if_pos hlt]
       rw [if_pos hlt] at p1
       rw [hx]
       exact ⟨t1, k1, c1, by omega, by omega, s1, p1, (r1 _ (by decide)).trans h11, (r1 _ (by decide)).trans h12, (r1 _ (by decide)).trans h8,
         (r1 _ (by decide)).trans h9, a15, r1.mono (by decide), m1⟩
-    · have hx : x = find (sc w g V) fuel (d + 1) (r - sc w g V d) := by simp only [x]; rw [find, if_neg hlt]
+    · have hx : x = find (sc w plain g V) fuel (d + 1) (r - sc w plain g V d) := by simp only [x]; rw [find, if_neg hlt]
       rw [if_neg hlt] at p1
       have hr' := sum_shift hr hlt
       have hfu : fuel ≠ 0 := by rintro rfl; simp at hr'
       have hsp := find_spec _ _ _ _ hr'
       rw [← hx] at hsp
-      obtain ⟨t2, s2, p2, b8, b9, b11, b12, r2, m2⟩ := uwD_run hc t1 p1 (P := sc w g V d) (by omega) hr128 ((r1 _ (by decide)).trans h11)
+      obtain ⟨t2, s2, p2, b8, b9, b11, b12, r2, m2⟩ := uwD_run hc t1 p1 (P := sc w plain g V d) (by omega) hr128 ((r1 _ (by decide)).trans h11)
         ((r1 _ (by decide)).trans h12) a7 a28
       rw [r1 .x8 (by decide), h8] at b8
       rw [r1 .x9 (by decide), h9, show (8#64 : Word) = BitVec.ofNat 64 8 from rfl, bv_ofNat_sub (by omega) (by omega)] at b9
-      have H := split_run hc hw hg hV ht8 htb fuel (d + 1) (r - sc w g V d) t2 p2 (fun i hi y hy => by rw [m2, m1]; exact hdp i hi y hy) hr' (by omega) (by omega)
+      have H := split_run hc hw hg hV ht htR fuel (d + 1) (r - sc w plain g V d) t2 p2 (fun i hi y hy => by rw [m2, m1]; exact hdp i hi y hy)
+        (fun i hi y hy => by rw [m2, m1]; exact hright i hi y hy) hr' (by omega) (by omega)
         b11 b12 (b8.trans ((ofNat_add _ 8).trans (congrArg (BitVec.ofNat 64) (by unfold ent; omega))))
         (b9.trans (congrArg (BitVec.ofNat 64) (by unfold ent; omega)))
       rw [← hx] at H

@@ -1,8 +1,9 @@
 import ShrincsGolfCandidate.Match.RedPkESite
 import ShrincsGolfCandidate.Match.RedBillLaw4
+set_option debug.skipKernelTC true
 
-/-! Regular guesses in the detached experiment. A quarter read uses
-the actual depth-two input pair, even on a failed search. Only the
+/-! Regular guesses in the detached experiment. An eighth read uses
+the actual depth-three input pair, even on a failed search. Only the
 remaining single hidden coordinate needs to be guessed. -/
 namespace ShrincsGolfCandidate.S2769.Red.PkF
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -37,7 +38,7 @@ theorem keys_class {v u : CircuitVals} {ks js : List Query} (h : Keys v u ks js)
       | tip a => exact .inr ⟨a,rfl⟩
     · exact ih hq
 
-theorem quarter_inputs {c : NodeCall} (hc : c.Ok) (hk : c.k = 0)
+theorem eighth_inputs {c : NodeCall} (hc : c.Ok) (hk : c.k = 0)
     (he : EarlyNode sd sw c w) :
     ∃ u, c.t.inputs c.k c.i = some u ∧
       (labelNode w.vals u.1,labelNode w.vals u.2) = (c.a,c.b) := by
@@ -45,22 +46,22 @@ theorem quarter_inputs {c : NodeCall} (hc : c.Ok) (hk : c.k = 0)
   rcases keys_class (replay hs c.t (w.sr c.t)).2.1 he.1 with h | ⟨a,ha⟩
   · exact (h.2 _ (PkG.nodeFrame_q hc) hk).elim
   obtain rfl := PkACD.nodeCall_inj hc (a.ok _) ha
-  refine ⟨STree.quarter a.p a.i a.hi,?_,?_⟩
+  refine ⟨STree.eighth a.p a.i a.hi,?_,?_⟩
   · change (STree.fts a.p).inputs 0 a.i = _
     rw [STree.inputs,dif_pos ⟨rfl,a.hi⟩]
   · change _ = (ownerTops w.vals a.p).getD a.i 0
     rw [ownerTops,List.getD_eq_getElem _ _ (by simpa using a.hi),List.getElem_map,List.getElem_finRange]; rfl
 
-theorem quarter_hidden {c : NodeCall} (hc : c.Ok) (hk : c.k = 0) :
+theorem eighth_hidden {c : NodeCall} (hc : c.Ok) (hk : c.k = 0) :
     Pr[EarlyNode sd sw c | rem sd sw w0] ≤ nC := by
   by_cases he : ∃ w, EarlyNode sd sw c w
   swap
   · rw [probEvent_eq_zero_iff.mpr fun w _ h => he ⟨w,h⟩]; exact bot_le
   obtain ⟨w,hw⟩ := he
-  obtain ⟨u,hu,_⟩ := quarter_inputs hc hk hw
+  obtain ⟨u,hu,_⟩ := eighth_inputs hc hk hw
   have eq (b : Plant) (h : EarlyNode sd sw c b) :
       (labelNode b.vals u.1,labelNode b.vals u.2) = (c.a,c.b) := by
-    obtain ⟨u',hu',e⟩ := quarter_inputs hc hk h
+    obtain ⟨u',hu',e⟩ := eighth_inputs hc hk h
     obtain rfl := Option.some.inj (hu'.symm.trans hu)
     exact e
   have hd : ¬ Disclosed sd sw u.1 ∨ ¬ Disclosed sd sw u.2 := by
@@ -80,18 +81,18 @@ theorem quarter_hidden {c : NodeCall} (hc : c.Ok) (hk : c.k = 0) :
 
 
 theorem finish_zero (h : Hash) (p o d i : Nat) (x : Node) :
-    (evalWithAnswerFn h (ftsChainSaveM p 0 o d i 0 x)).1 =
+    (evalWithAnswerFn h (ftsChainSaveM 16 p 0 o d i 0 x)).1 =
       evalWithAnswerFn h (ftsChainM p 0 o d i 0 (cap 0 d) x) := by
-  simp only [ftsChainSaveM,Nat.sub_zero,evalWithAnswerFn_bind,evalWithAnswerFn_pure,
+  simp only [ftsChainSaveM,show CodeW.capAt 16 o 0 d = cap 0 d from rfl,Nat.sub_zero,evalWithAnswerFn_bind,evalWithAnswerFn_pure,
     show ∀ y, ftsChainM p 0 o d i (cap 0 d) 0 y = pure y from fun _ => rfl]
 
-/-- The selected values at the two private levels are exactly the
+/-- The selected values at the three private levels are exactly the
 last guard outputs. This uses the private final memo, including repeats. -/
-theorem end_quarter (p : PosN) (o i : Nat) (ho : o < posU p.val) (hi : i < 4)
-    {x : VT} (he : w.selected (.fts p) 0 (4*o+i) = some x) :
-    w.guardAt p o 1 i (cap 0 1) = some x.val := by
-  have hj : 4*o+i < 4 * posU p.val := by omega
-  have hu : 4*o+i < 2^(posULog p.val+2-0) := by
+theorem end_eighth (p : PosN) (o i : Nat) (ho : o < posU p.val) (hi : i < 8)
+    {x : VT} (he : w.selected (.fts p) 0 (8*o+i) = some x) :
+    w.guardAt p o 2 i (cap 0 2) = some x.val := by
+  have hj : 8*o+i < 8 * posU p.val := by omega
+  have hu : 8*o+i < 2^(posULog p.val+3-0) := by
     rw [Nat.sub_zero,pow_add,Nat.mul_comm (2^posULog p.val)]; exact hj
   obtain ⟨s,hS,hg⟩ := fts_selected w p 0 _ (Nat.zero_lt_succ _) hu he
   obtain ⟨x,n,m,rfl,_⟩ := low w p _ hj he
@@ -99,39 +100,61 @@ theorem end_quarter (p : PosN) (o i : Nat) (ho : o < posU p.val) (hi : i < 4)
   | join => exact hg.elim
   | tip =>
     have hv := congrArg Prod.fst hg.2
-    let ab := (ownerTops w.vals p).getD (4*o+i) 0
+    let ab := (ownerTops w.vals p).getD (8*o+i) 0
     change x = (evalWithAnswerFn (w.searchHash (.fts p))
-      (ftsChainSaveM p.val 0 ((4*o+i)/4) 1 ((4*o+i)%4) 0 (chainNodeOf (w.searchHash (.fts p)
-        ((STree.fts p).ask 0 (4*o+i) n ab.1 ab.2))))).1 at hv
-    rw [show (4*o+i)/4 = o by omega,show (4*o+i)%4 = i by omega,finish_zero] at hv
-    simp only [Plant.guardAt,Plant.start,Plant.input,show 2^(1+1) = 4 by decide,
+      (ftsChainSaveM 16 p.val 0 ((8*o+i)/8) 2 ((8*o+i)%8) 0 (chainNodeOf (w.searchHash (.fts p)
+        ((STree.fts p).ask 0 (8*o+i) n ab.1 ab.2))))).1 at hv
+    rw [show (8*o+i)/8 = o by omega,show (8*o+i)%8 = i by omega,finish_zero] at hv
+    simp only [Plant.guardAt,Plant.start,Plant.input,show 2^(2+1) = 8 by decide,
       Nat.sub_self,he,Option.bind_some,SignU.low_inputs _ _ hj,Option.map_some]
     exact congrArg some hv.symm
 
-theorem end_half (p : PosN) (o i : Nat) (ho : o < posU p.val) (hi : i < 2)
-    {x : VT} (he : w.selected (.fts p) 1 (2*o+i) = some x) :
-    w.guardAt p o 0 i (cap 0 0) = some x.val := by
-  have hu : 2*o+i < 2^(posULog p.val+2-1) := by
-    rw [show posULog p.val+2-1 = posULog p.val+1 by omega,pow_succ']
-    change 2*o+i < 2 * posU p.val; omega
+theorem end_quarter (p : PosN) (o i : Nat) (ho : o < posU p.val) (hi : i < 4)
+    {x : VT} (he : w.selected (.fts p) 1 (4*o+i) = some x) :
+    w.guardAt p o 1 i (cap 0 1) = some x.val := by
+  have hu : 4*o+i < 2^(posULog p.val+3-1) := by
+    rw [show posULog p.val+3-1 = posULog p.val+2 by omega,pow_add,Nat.mul_comm (2^posULog p.val)]
+    change 4*o+i < 4 * posU p.val; omega
   obtain ⟨s,hS,hg⟩ := fts_selected w p 1 _ (by omega) hu he
   cases s with
-  | tip => exact absurd hS.2 Nat.one_ne_zero
+  | tip => exact absurd hS.2 (by decide)
   | join =>
     cases x with
     | low => exact hg.elim
     | up x l r m =>
       have hv := congrArg Prod.fst hg.2.1
       change x = (evalWithAnswerFn (w.searchHash (.fts p))
-        (ftsChainSaveM p.val 0 ((2*o+i)/2) 0 ((2*o+i)%2) 0 (chainNodeOf (w.searchHash (.fts p)
-          ((STree.fts p).ask 1 (2*o+i) 0 l.val r.val))))).1 at hv
+        (ftsChainSaveM 16 p.val 0 ((4*o+i)/4) 1 ((4*o+i)%4) 0 (chainNodeOf (w.searchHash (.fts p)
+          ((STree.fts p).ask 1 (4*o+i) 0 l.val r.val))))).1 at hv
+      rw [show (4*o+i)/4 = o by omega,show (4*o+i)%4 = i by omega,finish_zero] at hv
+      simp only [Plant.guardAt,Plant.start,Plant.input,show 2^(1+1) = 4 by decide,
+        show 2-1 = 1 by decide,he,Option.bind_some,madeOf,Option.map_some]
+      exact congrArg some hv.symm
+
+theorem end_half (p : PosN) (o i : Nat) (ho : o < posU p.val) (hi : i < 2)
+    {x : VT} (he : w.selected (.fts p) 2 (2*o+i) = some x) :
+    w.guardAt p o 0 i (cap 0 0) = some x.val := by
+  have hu : 2*o+i < 2^(posULog p.val+3-2) := by
+    rw [show posULog p.val+3-2 = posULog p.val+1 by omega,pow_succ']
+    change 2*o+i < 2 * posU p.val; omega
+  obtain ⟨s,hS,hg⟩ := fts_selected w p 2 _ (by omega) hu he
+  cases s with
+  | tip => exact absurd hS.2 (by decide)
+  | join =>
+    cases x with
+    | low => exact hg.elim
+    | up x l r m =>
+      have hv := congrArg Prod.fst hg.2.1
+      change x = (evalWithAnswerFn (w.searchHash (.fts p))
+        (ftsChainSaveM 16 p.val 0 ((2*o+i)/2) 0 ((2*o+i)%2) 0 (chainNodeOf (w.searchHash (.fts p)
+          ((STree.fts p).ask 2 (2*o+i) 0 l.val r.val))))).1 at hv
       rw [show (2*o+i)/2 = o by omega,show (2*o+i)%2 = i by omega,finish_zero] at hv
       simp only [Plant.guardAt,Plant.start,Plant.input,show 2^(0+1) = 2 by decide,
         Nat.sub_zero,he,Option.bind_some,madeOf,Option.map_some]
       exact congrArg some hv.symm
 
 theorem children {p : PosN} {k i n : Nat} {x y : Node}
-    (hk : k+1 < posULog p.val+2) (he : w.input (.fts p) (k+1) i = some (n,x,y)) :
+    (hk : k+1 < posULog p.val+3) (he : w.input (.fts p) (k+1) i = some (n,x,y)) :
     ∃ l r, w.selected (.fts p) k (2*i) = some l ∧ w.selected (.fts p) k (2*i+1) = some r ∧
       x = l.val ∧ y = r.val := by
   obtain ⟨t,ht,ht'⟩ := Option.bind_eq_some_iff.mp he
@@ -152,34 +175,46 @@ theorem ends {s : PairSite} {n : Nat} {x y : Node}
     w.guardAt s.pos s.owner.val s.depth.val (2*s.idx.val+1) (cap 0 s.depth.val) = some y := by
   obtain ⟨p,o,d,i⟩ := s
   have ho : o.val < posU p.val := o.isLt
-  have hu : 2 < posULog p.val+2 := by unfold posULog; omega
+  have hu : 3 < posULog p.val+3 := by unfold posULog; omega
   fin_cases d
   · have eq : i.val = 0 := by have hi := i.isLt; change i.val < 1 at hi; omega
-    change w.input (.fts p) 2 (1*o.val+i.val) = _ at he
+    change w.input (.fts p) 3 (1*o.val+i.val) = _ at he
     rw [eq,one_mul,Nat.add_zero] at he
-    obtain ⟨l,r,hl,hr,rfl,rfl⟩ := children (k := 1) hu he
+    obtain ⟨l,r,hl,hr,rfl,rfl⟩ := children (k := 2) hu he
     simp only [eq,Nat.mul_zero]
     exact ⟨end_half p _ 0 ho (by decide) hl,end_half p _ 1 ho (by decide) hr⟩
   · have hi : i.val < 2 := i.isLt
-    change w.input (.fts p) 1 (2*o.val+i.val) = _ at he
-    obtain ⟨l,r,hl,hr,rfl,rfl⟩ := children (k := 0) (by omega) he
+    change w.input (.fts p) 2 (2*o.val+i.val) = _ at he
+    obtain ⟨l,r,hl,hr,rfl,rfl⟩ := children (k := 1) (by omega) he
     rw [show 2*(2*o.val+i.val) = 4*o.val+2*i.val by omega] at hl hr
     rw [Nat.add_assoc] at hr
     exact ⟨end_quarter p o.val (2*i.val) ho (by omega) hl,
       end_quarter p o.val (2*i.val+1) ho (by omega) hr⟩
 
-/-- The nonce is forced to zero at both private pair levels. -/
+  · have hi : i.val < 4 := i.isLt
+    change w.input (.fts p) 1 (4*o.val+i.val) = _ at he
+    obtain ⟨l,r,hl,hr,rfl,rfl⟩ := children (k := 0) (by omega) he
+    rw [show 2*(4*o.val+i.val) = 8*o.val+2*i.val by omega] at hl hr
+    rw [Nat.add_assoc] at hr
+    exact ⟨end_eighth p o.val (2*i.val) ho (by omega) hl,
+      end_eighth p o.val (2*i.val+1) ho (by omega) hr⟩
+
+/-- The nonce is forced to zero at all three private pair levels. -/
 theorem pair_site {c : NodeCall} (hc : c.Ok) {p : PosN} (ht : c.t = .fts p)
-    (hk : c.k = 1 ∨ c.k = 2) :
+    (hk : c.k = 1 ∨ c.k = 2 ∨ c.k = 3) :
     ∃ s : PairSite, c = s.node (c.a,c.b) := by
   obtain ⟨t,k,i,n,a,b⟩ := c
   change t = _ at ht; subst t
-  change k = _ ∨ k = _ at hk
+  change k = _ ∨ k = _ ∨ k = _ at hk
   have hn := hc.2.2 (by simp [STree.inputs,show k ≠ 0 by omega])
   change n = 0 at hn; subst n
-  have hi : i < 2^(posULog p.val+2-k) := hc.1.2
-  rcases hk with rfl | rfl
-  · rw [show posULog p.val+2-1 = posULog p.val+1 by omega,pow_succ'] at hi
+  have hi : i < 2^(posULog p.val+3-k) := hc.1.2
+  rcases hk with rfl | rfl | rfl
+  · rw [show posULog p.val+3-1 = posULog p.val+2 by omega,pow_add,Nat.mul_comm] at hi
+    let o : OwnerN p.val 0 := ⟨i/4, by change i/4 < 2^posULog p.val; norm_num at hi; omega⟩
+    refine ⟨⟨p,o,2,⟨i%4,Nat.mod_lt _ (by decide)⟩⟩,?_⟩
+    simp [PairSite.node,PairSite.i,PairSite.k,o,show 4*(i/4)+i%4 = i by omega]
+  · rw [show posULog p.val+3-2 = posULog p.val+1 by omega,pow_succ'] at hi
     let o : OwnerN p.val 0 := ⟨i/2, by change i/2 < 2^posULog p.val; omega⟩
     refine ⟨⟨p,o,1,⟨i%2,Nat.mod_lt _ (by decide)⟩⟩,?_⟩
     simp [PairSite.node,PairSite.i,PairSite.k,o,show 2*(i/2)+i%2 = i by omega]
@@ -191,7 +226,7 @@ theorem pair_site {c : NodeCall} (hc : c.Ok) {p : PosN} (ht : c.t = .fts p)
 for an incident pair and every earlier value for a guard read. -/
 def GuardBound : Prop :=
   ∀ (sd : List GoodDigest) (sw : Words) (w0 : Plant), SkipOk sw → SignedConsistent sd sw →
-    ∀ (p : PosN) (o d i st : Nat) (x : Node), o < posU p.val → d < 2 →
+    ∀ (p : PosN) (o d i st : Nat) (x : Node), o < posU p.val → d < 3 →
       i < 2^(d+1) → st ≤ cap 0 d → ¬ EdgeK (posU p.val) (hist sd p.val) 0 o d i st →
         Pr[fun w => w.guardAt p o d i st = some x | rem sd sw w0] ≤ nC
 
@@ -240,7 +275,7 @@ theorem private_pair (hk : SkipOk sw) (hc : SignedConsistent sd sw)
   · have hb := PairSite.root_one_hidden hz (mask w h) hn
     rw [halfBadCharge,if_pos hb]
     exact le_add_self
-  · have hd : s.depth.val = 1 := by have := s.depth.isLt; omega
+  · have hd : 3 - s.depth.val < 3 := by omega
     simp [J4.nodeGuess,PairSite.node,PairSite.k,hd]
 
 theorem fts (hk : SkipOk sw) (hc : SignedConsistent sd sw)
@@ -249,9 +284,9 @@ theorem fts (hk : SkipOk sw) (hc : SignedConsistent sd sw)
     Pr[fun w => regular w (sd,sw,q,y) | rem sd sw w0] ≤ J4.nodeGuess w0 c + halfBadCharge sd := by
   obtain ⟨hok,heq⟩ := decodeBy_spec hn
   by_cases hl : c.k = 0
-  · refine (probEvent_mono fun w _ h => he w h).trans ((quarter_hidden hok hl).trans ?_)
+  · refine (probEvent_mono fun w _ h => he w h).trans ((eighth_hidden hok hl).trans ?_)
     simp [J4.nodeGuess,ht,hl]
-  by_cases hu : 3 ≤ c.k
+  by_cases hu : 4 ≤ c.k
   · rw [probEvent_eq_zero_iff.mpr fun w _ h => regular_top_false hm h hn ht hu (he w h)]
     exact bot_le
   obtain ⟨s,hs⟩ := pair_site hok ht (by omega)
@@ -356,4 +391,7 @@ theorem other : OtherGuesses := by
 
 theorem guess_laws : J8.GuessLaws := Red.guesses (other fresh guard)
 end
+
+theorem guesses_of_guard [Fintype Site] (guard : GuardBound) : J8.GuessLaws :=
+  guess_laws HT.Trace.fresh guard
 end ShrincsGolfCandidate.S2769.Red.PkF

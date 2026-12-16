@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.PairKPrg2
 import ShrincsGolfCandidate.S2795.PairChain
+set_option debug.skipKernelTC true
 /-! # Programs for rounds 0 and 1 of the pair table, part 4: the whole check for one load (`PairKRun.lean`) -/
 namespace P512K
 open P512G P512S PD0

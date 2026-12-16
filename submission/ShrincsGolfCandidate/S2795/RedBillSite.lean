@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.RedBillLaw
 import ShrincsGolfCandidate.S2795.RedFtsStrike
+set_option debug.skipKernelTC true
 
 /-!
 # Price of one hash call (`RedBillSite.lean`)

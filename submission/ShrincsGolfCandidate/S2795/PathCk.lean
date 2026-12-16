@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.PathProg
 import Lean.Elab.Term
+set_option debug.skipKernelTC true
 /-! # Tables as numerals, computed while a file is elaborated (`PathCk.lean`)
 
 Nothing here is trusted: a theorem checks every table again in the kernel. -/

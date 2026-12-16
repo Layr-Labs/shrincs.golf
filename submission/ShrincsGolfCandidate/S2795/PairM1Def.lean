@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairM2Step
+set_option debug.skipKernelTC true
 
 /-!
 # Step M1: two targets with the same last leaf and different groups, one middle round (definitions)

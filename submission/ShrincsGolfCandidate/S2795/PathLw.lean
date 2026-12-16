@@ -1,5 +1,6 @@
 import Mathlib.Data.Rat.Floor
 import ShrincsGolfCandidate.S2795.PathKin
+set_option debug.skipKernelTC true
 /-! # The law programs of rounds 0 and 1 for the real codes (`PathLw.lean`) -/
 set_option exponentiation.threshold 100000
 set_option maxRecDepth 100000

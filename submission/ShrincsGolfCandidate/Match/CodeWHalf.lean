@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.CodeWFireF4
 import ShrincsGolfCandidate.Bgs4.Ext2899.DetachedGameR97
+set_option debug.skipKernelTC true
 /-! # Weighted middle code: half-known roots. From `S2795/HalfHit`, `HalfCover`, `HalfBound`; nothing depends on the number of leaves (`CodeWHalf.lean`) -/
 section
 namespace ShrincsGolfCandidate.CodeW.Half

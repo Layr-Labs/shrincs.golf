@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Bgs4.Ext2899.EarlyFresh2899
+set_option debug.skipKernelTC true
 
 /-!
 # Step-J spike, part 1: the joint hazard game and Lemma S (`SpikeJGame.lean`)

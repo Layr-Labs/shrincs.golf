@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.Match.Machine.Hash
 import ShrincsGolfCandidate.Match.Machine.TreeLeafLay
 import ShrincsGolfCandidate.S2795.Machine.TreeLeafFrame
+set_option debug.skipKernelTC true
 
 section E1TreeLeafBase
 

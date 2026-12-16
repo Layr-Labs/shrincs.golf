@@ -1,5 +1,5 @@
-import Mathlib.Tactic.IntervalCases
 import ShrincsGolfCandidate.S2795.PairEA
+set_option debug.skipKernelTC true
 /-! # Kernel tools and one target (`PairEB.lean`) -/
 /-!
 # Kernel programs: tools

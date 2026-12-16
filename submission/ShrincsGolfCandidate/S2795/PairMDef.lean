@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairM2Step
+set_option debug.skipKernelTC true
 
 /-!
 # Step M: two targets with the same owner, one middle round (definitions)

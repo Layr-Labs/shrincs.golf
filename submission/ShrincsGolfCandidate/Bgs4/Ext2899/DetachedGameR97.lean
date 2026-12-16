@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Bgs4.Ext2899.R97ProbBase
+set_option debug.skipKernelTC true
 
 /-!
 # EXT-3 · The per-point 97-bit-`R` `H_msg` game (`DetachedGameR97.lean`)

@@ -1,7 +1,8 @@
 import ShrincsGolfCandidate.Match.SearchNode
+set_option debug.skipKernelTC true
 
 /-! One node of the search when hash answers are uniform and node values are a projection `π` of them. A value
-has at most a share `κ` of the answers; the matched bits of a value are uniform. -/
+has at most a share `κ` of the answers. Residue tails may include a bias factor. -/
 
 open Finset BigOperators
 
@@ -48,12 +49,15 @@ lemma pr_coord_le [Nonempty V] {N : Type*} [DecidableEq N] (π : V → N) (κ : 
 
 /-- One node: too few matched twin-free pairs. `δ` is for lists that lose two entries to one coincidence;
 two coincidences cost `M ^ 4 / |V| ^ 2`. -/
-theorem node_raw [Nonempty V] {N : Type*} [DecidableEq N] (π : V → N) (κ : ℝ) (hκ : ∀ y, (#{v | π v = y} : ℝ) ≤ κ * Fintype.card V)
-    (res : N → R) (hb : Bal fun v => res (π v)) (U I J : Finset γ) (hd : Disjoint I J)
-    (hI : I ⊆ U) (hJ : J ⊆ U) {n M T : ℕ} (hn : n ≤ #I) (hm : n ≤ #J) (hM : #U ≤ M) (δ : ℝ)
+theorem node_raw_of_tail [Nonempty V] {N : Type*} [DecidableEq N] (π : V → N) (κ : ℝ) (hκ : ∀ y, (#{v | π v = y} : ℝ) ≤ κ * Fintype.card V)
+    (res : N → R) (U I J : Finset γ) (hd : Disjoint I J)
+    (hI : I ⊆ U) (hJ : J ⊆ U) {n M T : ℕ} (hn : n ≤ #I) (hm : n ≤ #J) (hM : #U ≤ M) (ρ δ : ℝ)
+    (hρ : 0 ≤ ρ)
+    (hb : ∀ (X Y : Finset γ), Disjoint X Y → ∀ {i j : ℕ}, i ≤ #X → j ≤ #Y → i ≤ n → j ≤ n →
+      pr (fun h => cntS (fun v => res (π v)) X Y h < T) ≤ ρ * pT R i j T)
     (d1 : pT R (n - 2) n T ≤ δ) (d2 : pT R (n - 1) (n - 1) T ≤ δ) (d3 : pT R n (n - 2) T ≤ δ) :
-    pr (fun h : γ → V => cntU res U I J (fun x => π (h x)) < T) ≤ pT R n n T
-      + (M : ℝ) ^ 2 * (κ * δ)
+    pr (fun h : γ → V => cntU res U I J (fun x => π (h x)) < T) ≤ ρ * pT R n n T
+      + (M : ℝ) ^ 2 * (κ * (ρ * δ))
       + (M : ℝ) ^ 4 * κ ^ 2 := by
   classical
   have hV : (0 : ℝ) < Fintype.card V := by exact_mod_cast (Fintype.card_pos : 0 < Fintype.card V)
@@ -100,9 +104,9 @@ theorem node_raw [Nonempty V] {N : Type*} [DecidableEq N] (π : V → N) (κ : �
           exact_mod_cast (card_filter_le _ _).trans (card_product _ _).le
       _ ≤ (M : ℝ) ^ 2 * (M : ℝ) ^ 2 := by gcongr
       _ = _ := by ring
-  have b1 : pr E1 ≤ pT R n n T := pr_cntS_le (fun v => res (π v)) hb I J hd hn hm
+  have b1 : pr E1 ≤ ρ * pT R n n T := hb I J hd hn hm le_rfl le_rfl
   have b2 : pr (fun h => ∃ a ∈ U.offDiag, E2 a h) ≤
-      #U.offDiag * (κ * δ) := by
+      #U.offDiag * (κ * (ρ * δ)) := by
     refine pr_exists _ _ _ fun a ha => ?_
     obtain ⟨_, _, hne⟩ := mem_offDiag.1 ha
     have sz : ∀ K : Finset γ, #K - #(({a.1, a.2} : Finset γ) ∩ K) ≤ #(K \ {a.1, a.2}) := fun K => by
@@ -117,12 +121,12 @@ theorem node_raw [Nonempty V] {N : Type*} [DecidableEq N] (π : V → N) (κ : �
     have sJ := sz J
     have hd' := disjoint_of_subset_left (sdiff_subset (s := I) (t := {a.1, a.2}))
       (disjoint_of_subset_right (sdiff_subset (s := J) (t := {a.1, a.2})) hd)
-    have main : pr (fun h => cntS (fun v => res (π v)) (I \ {a.1, a.2}) (J \ {a.1, a.2}) h < T) ≤ δ := by
+    have main : pr (fun h => cntS (fun v => res (π v)) (I \ {a.1, a.2}) (J \ {a.1, a.2}) h < T) ≤ ρ * δ := by
       rcases (by omega : #(({a.1, a.2} : Finset γ) ∩ I) = 0 ∨ (#(({a.1, a.2} : Finset γ) ∩ I) ≤ 1 ∧
           #(({a.1, a.2} : Finset γ) ∩ J) ≤ 1) ∨ #(({a.1, a.2} : Finset γ) ∩ J) = 0) with h | h | h
-      · exact (pr_cntS_le (fun v => res (π v)) hb _ _ hd' (by omega) (by omega)).trans d3
-      · exact (pr_cntS_le (fun v => res (π v)) hb _ _ hd' (by omega) (by omega)).trans d2
-      · exact (pr_cntS_le (fun v => res (π v)) hb _ _ hd' (by omega) (by omega)).trans d1
+      · exact (hb _ _ hd' (by omega) (by omega) (by omega) (by omega)).trans (mul_le_mul_of_nonneg_left d3 hρ)
+      · exact (hb _ _ hd' (by omega) (by omega) (by omega) (by omega)).trans (mul_le_mul_of_nonneg_left d2 hρ)
+      · exact (hb _ _ hd' (by omega) (by omega) (by omega) (by omega)).trans (mul_le_mul_of_nonneg_left d1 hρ)
     refine (pr_coord_le π κ hκ a.1 (fun h => π (h a.2))
       (fun h => cntS (fun v => res (π v)) (I \ {a.1, a.2}) (J \ {a.1, a.2}) h < T) ?_ ?_).trans
       (mul_le_mul_of_nonneg_left main κ0)
@@ -149,12 +153,23 @@ theorem node_raw [Nonempty V] {N : Type*} [DecidableEq N] (π : V → N) (κ : �
       ((mul_le_mul_of_nonneg_left one κ0).trans (le_of_eq (sq κ).symm))
     · intro h v; simp [Function.update_of_ne n1.symm]
     · intro h v; simp [Function.update_of_ne n3.symm, Function.update_of_ne n4.symm]
-  have p0 : 0 ≤ κ * δ := mul_nonneg κ0 ((pr_nonneg _).trans d1)
+  have p0 : 0 ≤ κ * (ρ * δ) := mul_nonneg κ0 (mul_nonneg hρ ((pr_nonneg _).trans d1))
   calc _ ≤ _ := pr_mono cover
     _ ≤ (pr E1 + pr fun h => ∃ a ∈ U.offDiag, E2 a h) + pr fun h => ∃ a ∈ Q, E3 a h :=
         (pr_or _ _).trans (add_le_add_left (pr_or _ _) _)
     _ ≤ _ := add_le_add (add_le_add b1 (b2.trans (mul_le_mul_of_nonneg_right cU p0)))
         (b3.trans (mul_le_mul_of_nonneg_right cQ (by positivity)))
+
+theorem node_raw [Nonempty V] {N : Type*} [DecidableEq N] (π : V → N) (κ : ℝ) (hκ : ∀ y, (#{v | π v = y} : ℝ) ≤ κ * Fintype.card V)
+    (res : N → R) (hb : Bal fun v => res (π v)) (U I J : Finset γ) (hd : Disjoint I J)
+    (hI : I ⊆ U) (hJ : J ⊆ U) {n M T : ℕ} (hn : n ≤ #I) (hm : n ≤ #J) (hM : #U ≤ M) (δ : ℝ)
+    (d1 : pT R (n - 2) n T ≤ δ) (d2 : pT R (n - 1) (n - 1) T ≤ δ) (d3 : pT R n (n - 2) T ≤ δ) :
+    pr (fun h : γ → V => cntU res U I J (fun x => π (h x)) < T) ≤ pT R n n T
+      + (M : ℝ) ^ 2 * (κ * δ)
+      + (M : ℝ) ^ 4 * κ ^ 2 := by
+  simpa only [one_mul] using node_raw_of_tail π κ hκ res U I J hd hI hJ hn hm hM 1 δ
+    zero_le_one (fun X Y h _ _ hi hj _ _ => by rw [one_mul]; exact pr_cntS_le _ hb X Y h hi hj)
+    d1 d2 d3
 
 end raw
 

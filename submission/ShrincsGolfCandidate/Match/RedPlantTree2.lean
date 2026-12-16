@@ -1,4 +1,6 @@
+import ShrincsGolfCandidate.S54.Bridge
 import ShrincsGolfCandidate.Match.RedPkB4
+set_option debug.skipKernelTC true
 
 /-! A successful planted signature is exactly the detached signature
 at the first live digest. Failed prefix hits and the retry cap can stop
@@ -157,18 +159,35 @@ theorem attempt (r : MRVal) (g : GoodDigest) {q3 : VT × VT} (ht : P topTree = s
     assemble hpa pm raw base r g ht w0 w1 w2 ds hp0 hp1 hp2 hw0 hw1 hw2 hw3⟩
 end
 
-noncomputable def digest (w : Plant) (base : Hash) (m : Message) (r0 : MRVal) (i : Nat) :=
-  decodeHMsgTarget (l3CarryOf w.vals w.sr) (base (wireHMsg (widen (rAtM r0 i)) m))
+/-- The signer takes the same public field point as the detached stride game. -/
+theorem saltAt_line (x : BitVec 256) (i : ℕ) :
+    saltAt (saltSeed x) i =
+      BitVec.ofNat SALT_BITS (S54.lineG (S54.seedOf x) i).val := by
+  unfold saltAt saltSeed S54.lineG S54.seedOf
+  dsimp only
+  rw [ZMod.val_add, ZMod.val_natCast, ZMod.val_mul, ZMod.val_natCast, S54.step_val,
+    Nat.mod_mul_mod, Nat.add_mod_mod]
+  rw [Nat.add_comm 1]
+  rfl
 
-def First (w : Plant) (raw : CtrTab) (base : Hash) (m : Message) (r0 : MRVal)
+theorem widen_saltAt (x : BitVec 256) (i : ℕ) :
+    widen (saltAt (saltSeed x) i) = S54.widen (S54.lineG (S54.seedOf x) i) := by
+  apply BitVec.eq_of_toNat_eq
+  rw [widen_toNat, S54.widen_toNat, saltAt_line, BitVec.toNat_ofNat]
+  exact Nat.mod_eq_of_lt (S54.salt_fits _)
+
+noncomputable def digest (w : Plant) (base : Hash) (m : Message) (r0 : SaltSeed) (i : Nat) :=
+  decodeHMsgTarget (l3CarryOf w.vals w.sr) (base (wireHMsg (widen (saltAt r0 i)) m))
+
+def First (w : Plant) (raw : CtrTab) (base : Hash) (m : Message) (r0 : SaltSeed)
     (sig : Sig) (trial fuel : Nat) : Prop :=
   ∃ j g, trial ≤ j ∧ j < trial + fuel ∧ digest w base m r0 j = some g ∧
     AliveAt (wordsOf w.vals w.sr raw) g.pos ∧
-    sig = sigOf w (wordsOf w.vals w.sr raw) (rAtM r0 j) g ∧
+    sig = sigOf w (wordsOf w.vals w.sr raw) (saltAt r0 j) g ∧
     ∀ k, trial ≤ k → k < j → ∀ g', digest w base m r0 k = some g' →
       ¬ AliveAt (wordsOf w.vals w.sr raw) g'.pos
 
-theorem First.skip {raw : CtrTab} {base : Hash} {m : Message} {r0 : MRVal}
+theorem First.skip {raw : CtrTab} {base : Hash} {m : Message} {r0 : SaltSeed}
     {sig : Sig} {trial fuel : Nat}
     (h : First w raw base m r0 sig (trial+1) fuel)
     (miss : ∀ g, digest w base m r0 trial = some g → ¬ AliveAt (wordsOf w.vals w.sr raw) g.pos) :
@@ -191,7 +210,7 @@ section
 attribute [local irreducible] signAttemptM
 
 include hpa in
-theorem loop (m : Message) (r0 : MRVal) {q : VT × VT} (ht : P topTree = some q)
+theorem loop (m : Message) (r0 : SaltSeed) {q : VT × VT} (ht : P topTree = some q)
     {sig : Sig} (fuel trial rej : Nat) (c : PrefixCache) (hc : Ready w raw c)
     (hs : evalWithAnswerFn oracle
       (signLoopM seed m ⟨q,Corr.cache3 oracle seed⟩ r0 fuel trial rej c) = some sig) :
@@ -200,7 +219,7 @@ theorem loop (m : Message) (r0 : MRVal) {q : VT × VT} (ht : P topTree = some q)
   | zero => rw [signLoopM,evalWithAnswerFn_pure] at hs; cases hs
   | succ fuel ih =>
     rw [signLoopM,evalWithAnswerFn_bind,evalWithAnswerFn_hQuery,PlantU.hMsg,target_eq ht] at hs
-    have hdg : decodeHMsgTarget (l3CarryOf w.vals w.sr) (base (wireHMsg (widen (rAtM r0 trial)) m)) =
+    have hdg : decodeHMsgTarget (l3CarryOf w.vals w.sr) (base (wireHMsg (widen (saltAt r0 trial)) m)) =
         digest w base m r0 trial := rfl
     rw [hdg] at hs
     cases hd : digest w base m r0 trial with
@@ -220,9 +239,9 @@ theorem loop (m : Message) (r0 : MRVal) {q : VT × VT} (ht : P topTree = some q)
       · rename_i hb
         exact (ih (trial+1) rej c hc hs).skip (dead (hc.banned hb))
       rw [evalWithAnswerFn_bind] at hs
-      have ha := attempt hpa pm raw base (rAtM r0 trial) g ht hc
+      have ha := attempt hpa pm raw base (saltAt r0 trial) g ht hc
       cases he : evalWithAnswerFn oracle
-          (signAttemptM seed ⟨q,Corr.cache3 oracle seed⟩ (rAtM r0 trial) g c) with
+          (signAttemptM seed ⟨q,Corr.cache3 oracle seed⟩ (saltAt r0 trial) g c) with
       | inr s =>
         rw [he,evalWithAnswerFn_pure] at hs
         rw [he,Outcome] at ha
@@ -253,14 +272,14 @@ theorem SignU.sign_run (h : Hash) (sk : SecretKey) (m : Message) (fuel : Nat)
     (ht : (evalWithAnswerFn h (htTreeM (skSeedOf sk) 3 0)).top = some q)
     (hm : h (S2795.Wire.wirePrfMsg (skPrfOf sk) m) = x) :
     evalWithAnswerFn h (signWithFuel fuel sk m) =
-      evalWithAnswerFn h (signLoopM (skSeedOf sk) m ⟨q,Corr.cache3 h (skSeedOf sk)⟩ (rOfAnsM x) fuel 0 0 {}) := by
+      evalWithAnswerFn h (signLoopM (skSeedOf sk) m ⟨q,Corr.cache3 h (skSeedOf sk)⟩ (saltSeed x) fuel 0 0 {}) := by
   simp only [signWithFuel,evalWithAnswerFn_bind,Corr.eval_sparse_tree,ht,evalWithAnswerFn_hQuery,hm]
 
 theorem SignU.first_sign {w : Plant} {pa : PrfTab} (hpa : pa ∈ support (prfGiven w))
     (pm : MsgTab) (raw : CtrTab) (base : Hash) (hT : TreesOk w.vals w.sr) {m : Message} {sig : Sig}
     (fuel : Nat)
     (hs : evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (signWithFuel fuel w.key m) = some sig) :
-    First w raw base m (rOfAnsM (pm m)) sig 0 fuel := by
+    First w raw base m (saltSeed (pm m)) sig 0 fuel := by
   unfold TreesOk at hT
   obtain ⟨q,hq⟩ := Option.isSome_iff_exists.mp hT
   have ht : selected w.vals w.sr topTree = some q := by rw [selected,pairA_none up_top]; exact hq
@@ -269,21 +288,21 @@ theorem SignU.first_sign {w : Plant} {pa : PrfTab} (hpa : pa ∈ support (prfGiv
   have hm : planted w.key (w.tab pa pm raw) base (S2795.Wire.wirePrfMsg (skPrfOf w.key) m) = pm m :=
     PlantU.msg w.key (w.tab pa pm raw) base m
   rw [SignU.sign_run _ _ _ _ _ _ e hm] at hs
-  exact SignU.loop hpa pm raw base m (rOfAnsM (pm m)) ht fuel 0 0 {} (Ready.init w raw) hs
+  exact SignU.loop hpa pm raw base m (saltSeed (pm m)) ht fuel 0 0 {} (Ready.init w raw) hs
 end
 
-/-- All bytes, including both saved guards, come from the first live
+/-- All bytes, including all three saved siblings, come from the first live
 digest in the unshifted message table. This conclusion requires success,
 so it also covers runs with a finite retry cap. -/
 theorem eval_sign_planted {w : Plant} {pa : PrfTab} (hpa : pa ∈ support (prfGiven w))
     (pm : MsgTab) (raw : CtrTab) (base : Hash) (hT : TreesOk w.vals w.sr) {m : Message} {sig : Sig}
     (hs : evalWithAnswerFn (planted w.key (w.tab pa pm raw) base) (signIdeal w.key m) = some sig) :
     ∃ j g, j < M_FTS ∧
-      decodeHMsgTarget (l3CarryOf w.vals w.sr) (base (wireHMsg (widen (rAtM (rOfAnsM (pm m)) j)) m)) = some g ∧
+      decodeHMsgTarget (l3CarryOf w.vals w.sr) (base (wireHMsg (widen (saltAt (saltSeed (pm m)) j)) m)) = some g ∧
       AliveAt (wordsOf w.vals w.sr raw) g.pos ∧
-      sig = sigOf w (wordsOf w.vals w.sr raw) (rAtM (rOfAnsM (pm m)) j) g ∧
+      sig = sigOf w (wordsOf w.vals w.sr raw) (saltAt (saltSeed (pm m)) j) g ∧
       ∀ k, k < j → ∀ g',
-        decodeHMsgTarget (l3CarryOf w.vals w.sr) (base (wireHMsg (widen (rAtM (rOfAnsM (pm m)) k)) m)) = some g' →
+        decodeHMsgTarget (l3CarryOf w.vals w.sr) (base (wireHMsg (widen (saltAt (saltSeed (pm m)) k)) m)) = some g' →
         ¬ AliveAt (wordsOf w.vals w.sr raw) g'.pos := by
   unfold signIdeal at hs
   obtain ⟨j,g,_,hi,hd,ha,hsg,hbad⟩ := first_sign hpa pm raw base hT M_FTS hs

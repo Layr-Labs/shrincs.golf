@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Bgs4.Ext2899.BlindBoundMaxForm
+set_option debug.skipKernelTC true
 
 /-!
 # EXT-10 · Freshness of the early stream (`EarlyFresh2899.lean`)

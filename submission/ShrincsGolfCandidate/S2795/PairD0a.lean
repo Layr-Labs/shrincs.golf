@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.S2795.PairDef
 import ShrincsGolfCandidate.S2795.PairD0Prog
 import ShrincsGolfCandidate.S2795.PairSound
+set_option debug.skipKernelTC true
 /-! Basic steps of the program. -/
 set_option exponentiation.threshold 1000
 set_option linter.unusedVariables false

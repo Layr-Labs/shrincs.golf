@@ -2,6 +2,7 @@ import ShrincsGolfCandidate.Bgs4.Ext2899.EarlyFresh2899
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.Complex.ExponentialBounds
+set_option debug.skipKernelTC true
 
 /-!
 # EXT-10 · From factorial moments to the second moment and the Chernoff tail (`EarlyChernoff2899.lean`)

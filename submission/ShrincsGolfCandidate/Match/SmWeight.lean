@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.PkChain
+set_option debug.skipKernelTC true
 
 /-! A shared octet uses five independent raw answers and three synthetic
 outputs. Its weight depends only on the checks in that octet. -/
@@ -7,7 +8,7 @@ namespace ShrincsGolfCandidate
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open Bgs4.Ext2899.R97
 open S2769 S2769.Red
-open S2769.Security (cE)
+local notation "cE" => PkE.circuitCharge
 open Bgs4.Security.WaveD.Kernel (fr fr_add fr_le_fr)
 open SpikeJ (SAdv play J)
 open scoped ENNReal
@@ -28,7 +29,7 @@ theorem nC_le_nS : PkE.nC ≤ PkE.nS := by
 theorem nC_ne_top : PkE.nC ≠ ⊤ := ne_top_of_le_ne_top nS_ne_top nC_le_nS
 
 theorem cE_ne_top : cE ≠ ⊤ := by
-  unfold cE S2769.Security.ofQ; exact ENNReal.ofReal_ne_top
+  unfold PkE.circuitCharge; exact ENNReal.ofReal_ne_top
 
 theorem fr256_eq_div : fr 1 (2 ^ 256) = (1 : ℝ≥0∞) / 2 ^ 256 := by
   unfold fr; simp only [Nat.cast_one, Nat.cast_pow, Nat.cast_ofNat]

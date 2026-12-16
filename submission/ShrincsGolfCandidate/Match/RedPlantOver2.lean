@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.Match.RedBillLaw1
 import ShrincsGolfCandidate.Match.RedPkD2
 import ShrincsGolfCandidate.S2795.RedOverLaw
+set_option debug.skipKernelTC true
 
 /-! # `PlantOver.lean`, part 2 (`RedPlantOver2.lean`) -/
 

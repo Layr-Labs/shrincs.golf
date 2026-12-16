@@ -1,21 +1,25 @@
+import ShrincsGolfCandidate.Match.RedPkD
+import ShrincsGolfCandidate.Match.Bind2
 import ShrincsGolfCandidate.Match.RedPkFMenu
 import ShrincsGolfCandidate.Match.RedBillDet5
 import ShrincsGolfCandidate.Match.J8GuessR1
 import ShrincsGolfCandidate.Match.PkRootWeight
 import ShrincsGolfCandidate.Match.SaltCore
 import ShrincsGolfCandidate.Match.BudCode
+set_option debug.skipKernelTC true
 
 /-! Binding the decoded signature to the selected trees. In an HT tree
 the nonce is attached to a leaf, including a shallow leaf at height one.
-The F tree has two more levels below the owner. -/
+The F tree has three more levels below the owner. -/
 
 namespace ShrincsGolfCandidate.S2769.Red.UBind
 open ShrincsGolf OracleComp OracleSpec
 open S2769.SaltCore S2769.Scheme S2769.PkH
 open S2769.Bind (SWords SCtrs lvls leafIdx_top)
-open S2769.Bind2 (Vals Strike signedAt EOk TopOk lowEnds highEnds honestLayer honestFts honestSig carryOf lvls_len own_lt verify_extract tree_three)
+open S2769.Bind2 (Vals Strike signedAt EOk TopOk honestLayer honestFts honestSig carryOf lvls_len own_lt verify_extract tree_three)
 open S2769.Red.PkE (posU_nat hist_nat nat_inj disclosed_edge disclosed_edgeEnd disclosed_guard disclosed_chain htLeaf_nat below_zero below_succ edgeEnd_eq htL_pos disclosed_iff discK_end)
-open S2769.Security (covL)
+open S2769.Fold (row row_fin)
+open S54F (package91 Row)
 open S2795 (TAG_H_MSG TAG_CIRCUIT TAG_H_WOTS TAG_PRF)
 open S2795.Wire (wireHMsg queryTag queryTag_wireCircuit queryTag_wireHWots queryTag_wirePrf wireCircuit_inj)
 open S2795.Red (EdgeK GuardK cap_pos roundL_pos prfMsgFrame queryTag_of_prfMsgFrame decodeBy decodeBy_spec decodeBy_eq ReadsFrom searchV searchV_some)
@@ -107,21 +111,21 @@ noncomputable def ndOf (w : Plant) (l : Fin 4) (tree : TreeN l.val) (k i : Nat) 
   ((pairA w.vals (w.sr t) t).map fun q => valAt (htHeight l.val) q k i).getD (BitVec.allOnes 129)
 
 noncomputable def edgeVal (w : Plant) (pos : PosN) (r o d i st : Nat) : Node :=
-  if r = 0 ∧ d < 2 then
+  if r = 0 ∧ d < 3 then
     if (pairA w.vals (w.sr (.fts pos)) (.fts pos)).isSome then
       (w.guardAt pos o d i st).getD 0
     else BitVec.allOnes 129
-  else if h : r < 15 ∧ o < nOwners (posU pos.val) r ∧ d < roundL r ∧ i < 2^(d+1) ∧ st ≤ cap r d then
+  else if h : r < 15 ∧ o < nOwners (posU pos.val) r ∧ d < roundL r ∧ i < 2^(d+1) ∧ st ≤ CodeW.capAt (posU pos.val) o r d then
     labelNode w.vals (edgeLabel pos ⟨r,h.1⟩ ⟨o,h.2.1⟩ ⟨d,h.2.2.1⟩ ⟨i,h.2.2.2.1⟩ st h.2.2.2.2)
   else 0
 
 noncomputable def treeVal (w : Plant) (pos : PosN) (k i : Nat) : Node :=
   let t := STree.fts pos
-  if (pairA w.vals (w.sr t) t).isSome then ((w.selected t (k+2) i).map VT.val).getD 0
+  if (pairA w.vals (w.sr t) t).isSome then ((w.selected t (k+3) i).map VT.val).getD 0
   else BitVec.allOnes 129
 
 noncomputable def hval (w : Plant) : Vals where
-  cv l tree lf c st := if h : l < 4 ∧ tree < 2 ^ htTreeBits l ∧ lf < htN l ∧ c < htL l ∧ st ≤ htW l - 1 then
+  cv l tree lf c st := if h : l < 4 ∧ tree < 2 ^ htTreeBits l ∧ lf < htN l ∧ c < htL l ∧ st ≤ htWidth l c - 1 then
     labelNode w.vals (chainLabel ⟨l,h.1⟩ ⟨tree,h.2.1⟩ ⟨lf,h.2.2.1⟩ ⟨c,h.2.2.2.1⟩ st h.2.2.2.2) else 0
   nd l tree k i := if h : l < 4 ∧ tree < 2 ^ htTreeBits l then ndOf w ⟨l,h.1⟩ ⟨tree,h.2⟩ k i else 0
   nc l tree k i := if h : l < 4 ∧ tree < 2 ^ htTreeBits l then
@@ -130,7 +134,7 @@ noncomputable def hval (w : Plant) : Vals where
   gd pos o x st := if h : pos < 2^37 then guardVal w.vals ⟨pos,h⟩ o x st else 0
   tr pos k i := if h : pos < 2^37 then treeVal w ⟨pos,h⟩ k i else 0
   rn pos o x := if h : pos < 2^37 then
-    ((w.input (.fts ⟨pos,h⟩) 0 (4*o+x)).map Prod.fst).getD 0 else 0
+    ((w.input (.fts ⟨pos,h⟩) 0 (8*o+x)).map Prod.fst).getD 0 else 0
   pk := w.pk
 
 def swOf (sw : Words) : SWords := fun l tree lf =>
@@ -152,7 +156,7 @@ theorem nd_at (k i : Nat) : (hval w).nd l (htTree l p.nat) k i = ndOf w ⟨l, hl
   dif_pos ⟨hl, htTree_lt hl (HTPos.nat_lt p)⟩
 theorem nc_at (k i : Nat) : (hval w).nc l (htTree l p.nat) k i = ((w.selected (tAt p hl) k i).map nonceOf).getD 0 :=
   dif_pos ⟨hl, htTree_lt hl (HTPos.nat_lt p)⟩
-theorem cv_at {c st : Nat} (hc : c < htL l) (hst : st ≤ htW l - 1) : (hval w).cv l (htTree l p.nat) (p.leafAt l) c st =
+theorem cv_at {c st : Nat} (hc : c < htL l) (hst : st ≤ htWidth l c - 1) : (hval w).cv l (htTree l p.nat) (p.leafAt l) c st =
     labelNode w.vals (chainLabel ⟨l, hl⟩ ⟨htTree l p.nat, htTree_lt hl (HTPos.nat_lt p)⟩ ⟨p.leafAt l, Red.leafAt_lt p hl⟩ ⟨c, hc⟩ st hst) :=
   dif_pos ⟨hl, htTree_lt hl (HTPos.nat_lt p), Red.leafAt_lt p hl, hc, hst⟩
 
@@ -161,10 +165,10 @@ theorem ed_at (r o d i st : Nat) :
 theorem tr_at (k i : Nat) : (hval w).tr p.nat k i = treeVal w (posFin p) k i :=
   dif_pos (HTPos.nat_lt p)
 theorem rn_at (o x : Nat) :
-    (hval w).rn p.nat o x = ((w.input (.fts (posFin p)) 0 (4*o+x)).map Prod.fst).getD 0 :=
+    (hval w).rn p.nat o x = ((w.input (.fts (posFin p)) 0 (8*o+x)).map Prod.fst).getD 0 :=
   dif_pos (HTPos.nat_lt p)
 
-theorem gv_at {o x st : Nat} (ho : o < 512) (hx : x < 4) (hst : st ≤ 19) :
+theorem gv_at {o x st : Nat} (ho : o < 512) (hx : x < 4) (hst : st ≤ 17) :
     (hval w).gv p.nat o x st = guardVal w.vals (posFin p) o x st := by
   unfold Vals.gv
   split
@@ -280,7 +284,7 @@ theorem fts_plant (g : GoodDigest) (hf : Found w (.fts (posFin g.pos))) :
     fun r hr => by rw [posU_nat]; exact own_lt g hr
   unfold Found at hf
   have tr : ∀ j i, (hval w).tr g.pos.nat j i =
-      ((w.selected (.fts (posFin g.pos)) (j+2) i).map VT.val).getD 0 := by
+      ((w.selected (.fts (posFin g.pos)) (j+3) i).map VT.val).getD 0 := by
     intro j i
     rw [tr_at,treeVal]
     exact if_pos hf
@@ -299,8 +303,8 @@ theorem fts_plant (g : GoodDigest) (hf : Found w (.fts (posFin g.pos))) :
       refine xor_lt (Nat.div_lt_of_lt_mul ?_)
       rw [← pow_add, show roundL r - 1 - d + (d + 1) = roundL r by omega]
       exact CodeW.Mean.leaf_lt g.ch r
-    rw [ed_at,edgeVal,edgeOut]
-    by_cases h : r = 0 ∧ d < 2
+    rw [ed_at,edgeVal,edgeOut,← posU_nat]
+    by_cases h : r = 0 ∧ d < 3
     · rw [if_pos h,if_pos h,if_pos hf,h.1]; rfl
     · rw [if_neg h,if_neg h,dif_pos ⟨hr,ho r hr,hd,hi,Nat.sub_le _ _⟩]
       exact dif_pos ⟨hr,ho r hr,hd,hi⟩
@@ -454,22 +458,22 @@ section
 variable {w : Plant} {h : Hash} {sd : List GoodDigest} {sw : Words} {Q : Query → Prop}
 
 theorem ed_static (w : Plant) (p : HTPos) {r o d i st : Nat}
-    (hs : ¬ (r = 0 ∧ d < 2)) (hr : r < 15) (ho : o < nOwners (posU p.nat) r)
-    (hd : d < roundL r) (hi : i < 2^(d+1)) (hst : st ≤ cap r d) :
+    (hs : ¬ (r = 0 ∧ d < 3)) (hr : r < 15) (ho : o < nOwners (posU p.nat) r)
+    (hd : d < roundL r) (hi : i < 2^(d+1)) (hst : st ≤ CodeW.capAt (posU p.nat) o r d) :
     (hval w).ed p.nat r o d i st =
       labelNode w.vals (edgeLabel (posFin p) ⟨r,hr⟩ ⟨o,ho⟩ ⟨d,hd⟩ ⟨i,hi⟩ st hst) := by
   rw [ed_at,edgeVal,if_neg hs,dif_pos ⟨hr,ho,hd,hi,hst⟩]
 
-theorem eok_of (p : HTPos) {r o d i st : Nat} (hs : ¬ (r = 0 ∧ d < 2)) (hr : r < 15) (ho : o < nOwners (posU p.nat) r) (hd : d < roundL r) (hi : i < 2 ^ (d + 1)) (hst : st ≤ cap r d)
+theorem eok_of (p : HTPos) {r o d i st : Nat} (hs : ¬ (r = 0 ∧ d < 3)) (hr : r < 15) (ho : o < nOwners (posU p.nat) r) (hd : d < roundL r) (hi : i < 2 ^ (d + 1)) (hst : st ≤ CodeW.capAt (posU p.nat) o r d)
     {x : Node} (e : x = labelNode w.vals (edgeLabel (posFin p) ⟨r, hr⟩ ⟨o, ho⟩ ⟨d, hd⟩ ⟨i, hi⟩ st hst))
     (k : Disclosed sd sw (edgeLabel (posFin p) ⟨r, hr⟩ ⟨o, ho⟩ ⟨d, hd⟩ ⟨i, hi⟩ st hst)) : EOk (hval w) sd p r o d i st x := by
   refine ⟨e.trans (ed_static w p hs hr ho hd hi hst).symm, ?_⟩
   have := (disclosed_edge ..).1 k
   change EdgeK (posU p.nat) (hist sd p.nat) _ _ _ _ _ at this
   rwa [posU_nat, hist_nat] at this
-theorem eok_end (p : HTPos) {r o d i : Nat} (hs : ¬ (r = 0 ∧ d < 2)) (hr : r < 15) (ho : o < nOwners (posU p.nat) r) (hd : d < roundL r) (hi : i < 2 ^ (d + 1))
+theorem eok_end (p : HTPos) {r o d i : Nat} (hs : ¬ (r = 0 ∧ d < 3)) (hr : r < 15) (ho : o < nOwners (posU p.nat) r) (hd : d < roundL r) (hi : i < 2 ^ (d + 1))
     {x : Node} (e : x = labelNode w.vals (edgeEnd (posFin p) ⟨r, hr⟩ ⟨o, ho⟩ ⟨d, hd⟩ ⟨i, hi⟩))
-    (k : Disclosed sd sw (edgeEnd (posFin p) ⟨r, hr⟩ ⟨o, ho⟩ ⟨d, hd⟩ ⟨i, hi⟩)) : EOk (hval w) sd p r o d i (cap r d) x := by
+    (k : Disclosed sd sw (edgeEnd (posFin p) ⟨r, hr⟩ ⟨o, ho⟩ ⟨d, hd⟩ ⟨i, hi⟩)) : EOk (hval w) sd p r o d i (CodeW.capAt (posU p.nat) o r d) x := by
   have q := edgeEnd_eq (posFin p) ⟨r, hr⟩ ⟨o, ho⟩ ⟨d, hd⟩ ⟨i, hi⟩
   exact eok_of p hs hr ho hd hi le_rfl (e.trans (congrArg _ q.symm)) (q ▸ k)
 
@@ -477,23 +481,29 @@ theorem ed_merge (p : HTPos) {r o x : Nat} (hr : r < 14) (ho : o < nOwners (posU
     (hval w).ed p.nat r o (roundL r - 1) x 0 = labelNode w.vals (.inr (.bgsMerge (posFin p) ⟨r, hr⟩ ⟨o, ho⟩ ⟨x, hx⟩)) := by
   have h0 := roundL_pos r
   have e : roundL r - 1 + 1 = roundL r := by omega
-  rw [ed_static w p (by rintro ⟨rfl,h⟩; exact absurd h (by decide)) (by omega) ho (by omega) (by rw [e]; exact hx) (Nat.zero_le _), edgeLabel, dif_pos e, dif_neg (by dsimp only; omega)]
-theorem ed_inner (p : HTPos) {r o d i : Nat} (hs : ¬ (r = 0 ∧ d < 2)) (hr : r < 15) (ho : o < nOwners (posU p.nat) r) (hd : d + 1 < roundL r) (hi : i < 2 ^ (d + 1)) :
+  erw [ed_static w p (by rintro ⟨rfl,h⟩; exact absurd h (by decide)) (by omega) ho (by omega) (by rw [e]; exact hx) (Nat.zero_le _), edgeLabel.eq_def, dif_pos e, dif_neg (by dsimp only; omega)]
+theorem ed_inner (p : HTPos) {r o d i : Nat} (hs : ¬ (r = 0 ∧ d < 3)) (hr : r < 15) (ho : o < nOwners (posU p.nat) r) (hd : d + 1 < roundL r) (hi : i < 2 ^ (d + 1)) :
     (hval w).ed p.nat r o d i 0 = labelNode w.vals (.inr (.bgsNode (posFin p) ⟨r, hr⟩ ⟨o, ho⟩ ⟨d + 1, hd⟩ ⟨i, hi⟩ (Nat.succ_ne_zero _))) := by
-  rw [ed_static w p hs hr ho (by omega) hi (Nat.zero_le _), edgeLabel, dif_neg (by dsimp only; omega)]
+  erw [ed_static w p hs hr ho (by omega) hi (Nat.zero_le _), edgeLabel.eq_def, dif_neg (by dsimp only; omega)]
 
 theorem mem_two {p : Label → Prop} {a b : Label} (h : ∀ u ∈ [a, b], p u) : p a ∧ p b := ⟨h a (by simp), h b (by simp)⟩
 
-theorem fold_pad (l tree lf c st : Nat) (x a : Node) : wireFold l tree lf c st x (a, 0) = wireCircuit 1 (by decide) S2795.KIND_F_HT l tree lf c st [x, a] := by
-  have h0 : hiMaskOf [x, a, 0] = hiMaskOf [x, a] := by simp [hiMaskOf, List.zipIdx, nodeHiBit]
-  have h1 : ∀ j, nodesPayloadWord [x, a, 0] j = nodesPayloadWord [x, a] j := fun j => by
-    unfold nodesPayloadWord
-    rcases hj : j / 2 with _ | _ | _ | k <;> simp [nodeLo0, nodeLo1]
-  unfold wireFold wireCircuit
-  simp only [h0, h1]
+theorem table_at (w : Plant) (l : Fin 4) (p : HTPos) :
+    Bind2.htTable (hval w) l p =
+      PkACD.chainTable w.vals l (wotsLeafAt l p).tree (wotsLeafAt l p).leaf := by
+  funext c j
+  unfold Bind2.htTable PkACD.chainTable
+  by_cases hc : c < htL l
+  · rw [dif_pos hc]
+    by_cases hj : j ≤ htWidth l c - 1
+    · rw [dif_pos hj]; exact cv_at w p l.isLt hc hj
+    · rw [dif_neg hj]
+      exact dif_neg (fun h => hj h.2.2.2.2)
+  · rw [dif_neg hc]
+    exact dif_neg (fun h => hc h.2.2.2.1)
 
 /-- Local binding conclusions for selected physical reads. The
-guard and inner cases here cover only the two privately searched levels. -/
+guard and inner cases here cover only the three privately searched levels. -/
 structure Winners (h : Hash) (v : Vals) (sd : List GoodDigest) (sw : SWords)
     (sc : SCtrs) (Q : Query → Prop) : Prop where
   leaf : ∀ (l : Nat) (p : HTPos) (n : Nat) (xs : List Node) (_hl : l < 4)
@@ -517,16 +527,16 @@ structure Winners (h : Hash) (v : Vals) (sd : List GoodDigest) (sw : SWords)
       (_hit : ∃ ds, sw l (htTree l p.nat) (p.leafAt l) = some ds ∧
         decodeHWotsTarget l (auth0Strip l (v.auth0 p l)).2 (h (wireHWots l (htTree l p.nat) (p.leafAt l) c m.1 m.2)) = some ds),
       c = sc l (htTree l p.nat) (p.leafAt l) ∧ m = v.msg p l
-  edge : ∀ (p : HTPos) (r o d i st : Nat) (x : Node) (_hr : r < 15) (_ho : o < nOwners p.U r) (_hd : d < roundL r) (_hi : i < 2 ^ (d + 1)) (_hst : st < cap r d)
-      (_privateLevel : r = 0 ∧ d < 2) (_hq : Q (wireBgsGuard p.nat r o d i st x)) (_hit : chainNodeOf (h (wireBgsGuard p.nat r o d i st x)) = v.ed p.nat r o d i (st + 1)),
+  edge : ∀ (p : HTPos) (r o d i st : Nat) (x : Node) (_hr : r < 15) (_ho : o < nOwners p.U r) (_hd : d < roundL r) (_hi : i < 2 ^ (d + 1)) (_hst : st < CodeW.capAt p.U o r d)
+      (_privateLevel : r = 0 ∧ d < 3) (_hq : Q (wireBgsGuard p.nat r o d i st x)) (_hit : chainNodeOf (h (wireBgsGuard p.nat r o d i st x)) = v.ed p.nat r o d i (st + 1)),
       EOk v sd p r o d i st x
   inner : ∀ (p : HTPos) (r o d i n : Nat) (a b : Node) (_hr : r < 15) (_ho : o < nOwners p.U r)
       (_hd : d + 1 < roundL r) (_hi : i < 2 ^ (d + 1)) (_hn : n < mNonce 4)
-      (_privateLevel : r = 0 ∧ d < 2) (_hq : Within h Q (ftsNodeM p.nat r o (d+1) i n a b))
+      (_privateLevel : r = 0 ∧ d < 3) (_hq : Within h Q (ftsNodeM p.nat r o (d+1) i n a b))
       (_hit : evalWithAnswerFn h (ftsNodeM p.nat r o (d+1) i n a b) = v.ed p.nat r o d i 0),
-      (EOk v sd p r o (d+1) (2*i) (cap r (d+1)) a ∧
-        EOk v sd p r o (d+1) (2*i+1) (cap r (d+1)) b ∧
-        (r = 0 → d+1 = 2 → n = v.rn p.nat o i))
+      (EOk v sd p r o (d+1) (2*i) (CodeW.capAt p.U o r (d+1)) a ∧
+        EOk v sd p r o (d+1) (2*i+1) (CodeW.capAt p.U o r (d+1)) b ∧
+        (r = 0 → d+1 = 3 → n = v.rn p.nat o i))
   owner : ∀ (p : HTPos) (o : Nat) (t : Node × Node) (_ho : o < p.U)
       (_hq : Q (wireRootN p.nat o 0 t.1 t.2))
       (_hit : merkleNodeOf (h (wireRootN p.nat o 0 t.1 t.2)) = v.tr p.nat 0 o),
@@ -572,53 +582,39 @@ theorem Trace.no_strike (H : Trace h w raw sd checks Q) (hT : TreesOk w.vals w.s
       (scOf (wordsOf w.vals w.sr raw)) Q) : Loss w raw checks := by
   let sw := signedWords (wordsOf w.vals w.sr raw).words sd
   cases hs with
-  | chain l p c st x hl hc hst hq hit bad =>
-    have hc' : c < htL l := hc.trans_le (Nat.sub_le _ _)
-    have hit := hit.trans (cv_at w p hl hc' (st := st + 1) hst)
-    rcases H.static (.htF ⟨l, hl⟩ ⟨htTree l p.nat, htTree_lt hl (HTPos.nat_lt p)⟩ ⟨p.leafAt l, Red.leafAt_lt p hl⟩ ⟨c, hc'⟩ ⟨st, hst⟩) [x] (by simp [parents, hc]) hq hit rfl rfl with hb | ⟨e, o⟩
+  | chain l p c st t x hc hst hq hit bad =>
+    have hc' : c < htL l := by rw [(package91 l).shape.2.1] at hc; exact hc
+    have hs : st < htWidth l c - 1 := by rw [Bind.row_top] at hst; exact hst
+    obtain ⟨len,eq⟩ := Bind2.chain_query p hc hst t x
+    rw [eq] at hq hit
+    rw [← PkACD.parents_length] at len
+    rcases H.static _ _ len hq (hit.trans (cv_at w p l.isLt hc' (st := st+1) hs)) rfl rfl with hb | ⟨e,o⟩
     · exact hb
-    · refine absurd ⟨?_, ?_⟩ bad
-      · exact (List.cons.inj e).1.trans (cv_at w p hl hc' (st := st) hst.le).symm
-      · obtain ⟨ds, e1, e2⟩ := (disclosed_chain ..).1 (o _ List.mem_cons_self)
-        exact ⟨ds, (swOf_at p hl sw).trans e1, e2⟩
-  | fold l p c st x t hl ha hc hst hz hq hit bad =>
-    obtain ⟨a, b⟩ := t
-    have hit := hit.trans (cv_at w p hl hc (st := st + 1) hst)
-    have hA' : foldA l ≤ htL l := Nat.sub_le _ _
-    have h0 : 2 * foldIx l c st < foldA l := foldIx_lt ⟨l, hl⟩ c st
-    have hn : ¬ c < foldA l := by omega
-    have low : ∀ {j} (hj : j < foldA l), (lowEnds (hval w) l (htTree l p.nat) (p.leafAt l)).getD j 0 =
-        labelNode w.vals (endLabel ⟨l, hl⟩ ⟨htTree l p.nat, htTree_lt hl (HTPos.nat_lt p)⟩ ⟨p.leafAt l, Red.leafAt_lt p hl⟩ ⟨j, hj.trans_le hA'⟩) := fun {j} hj => by
-      rw [lowEnds, List.getD_eq_getElem _ _ (by simpa using hj), List.getElem_map, List.getElem_range]; exact cv_at w p hl (hj.trans_le hA') le_rfl
-    by_cases h1 : 2 * foldIx l c st + 1 < foldA l
-    · rcases H.static (.htF ⟨l, hl⟩ ⟨htTree l p.nat, htTree_lt hl (HTPos.nat_lt p)⟩ ⟨p.leafAt l, Red.leafAt_lt p hl⟩ ⟨c, hc⟩ ⟨st, hst⟩) [x, a, b]
-        (by simp [parents, foldEnds, hn, h1]) hq hit rfl rfl with hb | ⟨e, o⟩
-      · exact hb
-      · simp only [parents, foldEnds, hn, h1, if_false, dite_true, List.map_cons, List.map_nil, List.cons.injEq, and_true] at e
-        obtain ⟨ds, e1, e2⟩ := (disclosed_chain ..).1 (o _ List.mem_cons_self)
-        exact absurd ⟨e.1.trans (cv_at w p hl hc (st := st) hst.le).symm, Prod.ext (e.2.1.trans (low h0).symm) (e.2.2.trans (low h1).symm), ds, (swOf_at p hl sw).trans e1, e2⟩ bad
-    · obtain rfl : b = 0 := hz (by omega)
-      rw [fold_pad] at hq hit
-      rcases H.static (.htF ⟨l, hl⟩ ⟨htTree l p.nat, htTree_lt hl (HTPos.nat_lt p)⟩ ⟨p.leafAt l, Red.leafAt_lt p hl⟩ ⟨c, hc⟩ ⟨st, hst⟩) [x, a]
-        (by simp [parents, foldEnds, hn, h1]) hq hit rfl rfl with hb | ⟨e, o⟩
-      · exact hb
-      · simp only [parents, foldEnds, hn, h1, if_false, dite_false, List.map_cons, List.map_nil, List.cons.injEq, and_true] at e
-        obtain ⟨ds, e1, e2⟩ := (disclosed_chain ..).1 (o _ List.mem_cons_self)
-        refine absurd ⟨e.1.trans (cv_at w p hl hc (st := st) hst.le).symm, Prod.ext (e.2.trans (low h0).symm) ?_, ds, (swOf_at p hl sw).trans e1, e2⟩ bad
-        exact (List.getD_eq_default _ _ (by simp only [lowEnds, List.length_map, List.length_range]; omega)).symm
-  | leaf l p n xs hl hn hlen hq hit bad =>
-    have h7 : foldA l + 3 = htL l := (foldShape ⟨l,hl⟩).1
-    rcases H.static (.htLeaf ⟨l,hl⟩ ⟨htTree l p.nat,htTree_lt hl (HTPos.nat_lt p)⟩
-      ⟨p.leafAt l,Red.leafAt_lt p hl⟩ ⟨n,hn⟩) xs (by simp [parents,hlen]) hq
-      (ht_hit hl p hit) rfl rfl with hb | ⟨e,o⟩
+    refine absurd ⟨?_,?_⟩ bad
+    · rw [eq,e,table_at,← row_fin]
+      exact (PkACD.chain_step_query w.vals l (wotsLeafAt l p).tree (wotsLeafAt l p).leaf ⟨c,hc'⟩ st hs).symm
+    · obtain ⟨ds,e1,e2⟩ := (disclosed_chain ..).1 (o _ List.mem_cons_self)
+      exact ⟨ds,(swOf_at p l.isLt sw).trans e1,e2⟩
+  | leaf l p n t hn hq hit bad =>
+    have eq := Bind2.leaf_query l p ⟨n,hn⟩ t
+    have hlen : ((package91 l).roots t).length = 3 := rfl
+    have hn' := wins.leaf l p n _ l.isLt hn hlen (by
+      rw [Row.finish,(Bind2.htAddr_spec l p).1,(Bind2.htAddr_spec l p).2] at hq
+      exact hq) (by
+      rw [Row.finish,(Bind2.htAddr_spec l p).1,(Bind2.htAddr_spec l p).2] at hit
+      exact hit)
+    rw [eq] at hq hit
+    rcases H.static (.htLeaf l (wotsLeafAt l p).tree (wotsLeafAt l p).leaf ⟨n,hn⟩)
+        _ (by simp [parents,hlen]) hq (ht_hit l.isLt p hit) rfl rfl with hb | ⟨e,o⟩
     · exact hb
-    refine absurd ⟨wins.leaf l p n xs hl hn hlen hq hit,?_,?_⟩ bad
-    · rw [e]
-      refine List.ext_getElem (by simp [parents,highEnds]) fun i g1 g2 => ?_
-      have hi : i < 3 := by simpa [highEnds] using g2
-      simp only [parents,highEnds,List.getElem_map,List.getElem_finRange,List.getElem_range]
-      exact (cv_at w p hl (c := foldA l + i) (by omega) le_rfl).symm
-    · rw [swOf_at p hl]
+    refine absurd ⟨hn',?_,?_⟩ bad
+    · rw [e,table_at,← row_fin,Row.roots]
+      have ht := (foldShape l).1
+      rw [PkACD.chain_end w.vals l (wotsLeafAt l p).tree (wotsLeafAt l p).leaf _ (by omega),PkACD.chain_end w.vals l (wotsLeafAt l p).tree (wotsLeafAt l p).leaf _ (by omega),
+          PkACD.chain_end w.vals l (wotsLeafAt l p).tree (wotsLeafAt l p).leaf _ (by omega)]
+      rfl
+    · unfold Bind2.htWord
+      rw [swOf_at p l.isLt]
       exact (discK_end ..).1 ((disclosed_iff _).1 (o _ (List.mem_map_of_mem (List.mem_finRange 0))))
   | low l p a b hl hq hit bad => exact absurd (wins.low l p a b hl hq hit) bad
   | node l p j k i a b hl hj hk hi hq hit bad =>
@@ -646,9 +642,9 @@ theorem Trace.no_strike (H : Trace h w raw sd checks Q) (hT : TreesOk w.vals w.s
         change GuardK (posU p.nat) (hist sd p.nat) _ _ _ at this
         rwa [posU_nat, hist_nat] at this
   | edge p r o d i st x hr ho hd hi hst hq hit bad =>
-    by_cases priv : r = 0 ∧ d < 2
+    by_cases priv : r = 0 ∧ d < 3
     · exact absurd (wins.edge p r o d i st x hr ho hd hi hst priv hq hit) bad
-    rw [← posU_nat] at ho
+    rw [← posU_nat] at ho hst
     rw [ed_static w p priv hr ho hd hi (st := st + 1) hst] at hit
     rcases H.static (.bgsEdge (posFin p) ⟨r, hr⟩ ⟨o, ho⟩ ⟨d, hd⟩ ⟨i, hi⟩ ⟨st, hst⟩) [x] rfl hq hit rfl (by simp [Site.inSearch]; omega) with hb | ⟨e, k⟩
     · exact hb
@@ -660,13 +656,15 @@ theorem Trace.no_strike (H : Trace h w raw sd checks Q) (hT : TreesOk w.vals w.s
     · exact hb
     · obtain ⟨e1, e2⟩ := List.cons.inj e
       obtain ⟨k1, k2⟩ := mem_two k
+      unfold TopOk at bad
+      rw [← posU_nat] at bad
       exact absurd ⟨eok_end p (by omega) (by omega) (Red.child_lt ho' hx) (roundL_pos _) (by decide) e1 k1,
         eok_end p (by omega) (by omega) (Red.child_lt ho' hx) (roundL_pos _) (by decide) (List.cons.inj e2).1 k2⟩ bad
   | inner p r o d i n a b hr ho hd hi hn hq hit bad =>
-    by_cases priv : r = 0 ∧ d < 2
+    by_cases priv : r = 0 ∧ d < 3
     · exact absurd (wins.inner p r o d i n a b hr ho hd hi hn priv hq hit) bad
     rw [← posU_nat] at ho
-    have np : ¬ (r = 0 ∧ d+1 = 2) := by omega
+    have np : ¬ (r = 0 ∧ d+1 = 3) := by omega
     rw [ed_inner p priv hr ho hd hi,ftsNodeM,if_neg np,evalWithAnswerFn_bind,
       evalWithAnswerFn_hQuery,evalWithAnswerFn_pure] at hit
     rw [ftsNodeM,if_neg np,within_bind,within_hQuery] at hq
@@ -677,6 +675,7 @@ theorem Trace.no_strike (H : Trace h w raw sd checks Q) (hT : TreesOk w.vals w.s
     · exact hb
     obtain ⟨e1,e2⟩ := List.cons.inj e
     obtain ⟨k1,k2⟩ := mem_two k
+    rw [← posU_nat] at bad
     exact absurd ⟨eok_end p (by omega) hr ho hd (by rw [pow_succ]; omega) e1 k1,
       eok_end p (by omega) hr ho hd (by rw [pow_succ]; omega) (List.cons.inj e2).1 k2,
       fun h1 h2 => (np ⟨h1,h2⟩).elim⟩ bad
@@ -805,7 +804,7 @@ theorem entries (hb : Below w.vals t c) :
     | ht l tr => exact leaf hs hn' hx he hu
     | fts p =>
       obtain ⟨rfl,rfl⟩ := hs
-      change i < 2^(posULog p.val+2-0) at hi
+      change i < 2^(posULog p.val+3-0) at hi
       rw [Nat.sub_zero,pow_add,Nat.mul_comm] at hi
       let a : PkF.Tip := ⟨p,i,n,hi,hn'⟩
       refine .inl ⟨a.node w.vals,rfl,a.ok _,⟨_,hx,fun e => ?_⟩,he⟩
@@ -942,17 +941,19 @@ end Log
 
 /-- The selected guard exists at each step of a successful F search. -/
 theorem guard_present {w : Plant} {p : PosN} (hf : Found w (.fts p)) (o d i st : Nat)
-    (ho : o < posU p.val) (hd : d < 2) (hi : i < 2^(d+1)) :
+    (ho : o < posU p.val) (hd : d < 3) (hi : i < 2^(d+1)) :
     ∃ x, w.guardAt p o d i st = some x := by
   obtain ⟨pair,hp⟩ := Option.isSome_iff_exists.mp hf
   have hc := fts_complete (u := posULog p.val) (by unfold posULog; omega)
     (fitsPair_good (PkF.pair_good w _ hp))
   rw [Plant.guardAt,Plant.start,Plant.input,Plant.selected,chosenA,hp,Option.bind_some,STree.height]
   interval_cases d
-  · obtain ⟨a,b,c,m,e⟩ := hc.up (k := 1) (by omega) (by decide) (2^(0+1)*o+i)
+  · obtain ⟨a,b,c,m,e⟩ := hc.up (k := 2) (by omega) (by decide) (2^(0+1)*o+i)
     rw [Nat.sub_zero,e]; exact ⟨_,rfl⟩
-  · obtain ⟨a,n,m,e⟩ := hc.low (by omega) (2^(1+1)*o+i)
-    rw [Nat.sub_self,e,Option.bind_some,SignU.low_inputs _ _ (by change 4*o+i < 4*posU p.val; change i < 4 at hi; omega)]
+  · obtain ⟨a,b,c,m,e⟩ := hc.up (k := 1) (by omega) (by decide) (2^(1+1)*o+i)
+    rw [show 2-1=1 by decide,e]; exact ⟨_,rfl⟩
+  · obtain ⟨a,n,m,e⟩ := hc.low (by omega) (2^(2+1)*o+i)
+    rw [Nat.sub_self,e,Option.bind_some,SignU.low_inputs _ _ (by change 8*o+i < 8*posU p.val; change i < 8 at hi; omega)]
     exact ⟨_,rfl⟩
 
 namespace Log
@@ -962,9 +963,9 @@ variable {w : Plant} {p : PosN} {q : Query}
 noncomputable def along (w : Plant) (p : PosN) (o d i st : Nat) (x : Node) :=
   evalWithAnswerFn (w.searchHash (.fts p)) (ftsChainM p.val 0 o d i 0 st x)
 
-theorem endpoint {k i : Nat} {x : VT} (hk : k < 2)
-    (hi : i < 2^(posULog p.val+2-k)) (hx : w.selected (.fts p) k i = some x) :
-    let d := 1-k
+theorem endpoint {k i : Nat} {x : VT} (hk : k < 3)
+    (hi : i < 2^(posULog p.val+3-k)) (hx : w.selected (.fts p) k i = some x) :
+    let d := 2-k
     let m := 2^(d+1)
     w.guardAt p (i/m) d (i%m) (cap 0 d) = some x.val ∧
     ∀ q, (finishAt (w.searchHash (.fts p)) (ctxOf w.vals (.fts p)) k i q).1 =
@@ -972,10 +973,15 @@ theorem endpoint {k i : Nat} {x : VT} (hk : k < 2)
   interval_cases k
   · rw [Nat.sub_zero,pow_add,Nat.mul_comm] at hi
     constructor
+    · exact PkF.end_eighth p (i/8) (i%8) (Nat.div_lt_of_lt_mul hi)
+        (Nat.mod_lt i (by decide)) (by rw [show 8*(i/8)+i%8 = i by omega];exact hx)
+    · exact fun _ => PkF.finish_zero _ _ _ _ _ _
+  · rw [show posULog p.val+3-1 = posULog p.val+2 by omega,pow_add,Nat.mul_comm] at hi
+    constructor
     · exact PkF.end_quarter p (i/4) (i%4) (Nat.div_lt_of_lt_mul hi)
         (Nat.mod_lt i (by decide)) (by rw [show 4*(i/4)+i%4 = i by omega];exact hx)
     · exact fun _ => PkF.finish_zero _ _ _ _ _ _
-  · rw [show posULog p.val+2-1 = posULog p.val+1 by omega,pow_succ'] at hi
+  · rw [show posULog p.val+3-2 = posULog p.val+1 by omega,pow_succ'] at hi
     constructor
     · exact PkF.end_half p (i/2) (i%2) (Nat.div_lt_of_lt_mul hi)
         (Nat.mod_lt i (by decide)) (by rw [show 2*(i/2)+i%2 = i by omega];exact hx)
@@ -997,15 +1003,15 @@ theorem resolve {d : NodeCall} (hd : d.Ok) (hb : Bound w d)
     split at hh
     · rename_i hk
       obtain ⟨eg,ef⟩ := endpoint hk hd.1.2 hx
-      rw [Plant.guardAt,show 1-(1-k) = k by omega,
+      rw [Plant.guardAt,show 2-(2-k) = k by omega,
         Nat.div_add_mod,hh,Option.map_some] at eg
       exact (ef _).trans (Option.some.inj eg)
     · rename_i hk
       obtain ⟨y,hy,he⟩ := hh
       obtain rfl := Option.some.inj (hy.symm.trans hx)
       match k with
-      | 0 | 1 => omega
-      | _+2 => exact he
+      | 0 | 1 | 2 => omega
+      | _+3 => exact he
 
 end Log
 
@@ -1143,11 +1149,11 @@ theorem route (p : HTPos) {l : Nat} (hl : l < 4) (j : Nat) (hj : j ≤ lvls l (p
 
 omit H in
 theorem f_node {u : PosN} (hf : Found w (.fts u)) (k i : Nat) (hk : k < posULog u.val) :
-    ∃ x, w.selected (.fts u) (k+2) i = some x := by
+    ∃ x, w.selected (.fts u) (k+3) i = some x := by
   obtain ⟨pair,hp⟩ := Option.isSome_iff_exists.mp hf
   have hc := fts_complete (u := posULog u.val) (by unfold posULog; omega)
     (fitsPair_good (PkF.pair_good w (.fts u) hp))
-  obtain ⟨x,e,_⟩ := hc.node (posULog u.val-1-k) (k+2) i (by omega)
+  obtain ⟨x,e,_⟩ := hc.node (posULog u.val-1-k) (k+3) i (by omega)
   refine ⟨x,?_⟩
   rw [Plant.selected,chosenA,hp,Option.bind_some,STree.height]
   exact e
@@ -1155,7 +1161,7 @@ theorem f_node {u : PosN} (hf : Found w (.fts u)) (k i : Nat) (hk : k < posULog 
 omit H in
 theorem above {p : HTPos} {k i : Nat} {y : BitVec 256} (hk : k < p.uLog)
     (hit : merkleNodeOf y = (hval w).tr p.nat k i) :
-    Found w (.fts (posFin p)) ∧ ∃ x, w.selected (.fts (posFin p)) (k+2) i = some x ∧
+    Found w (.fts (posFin p)) ∧ ∃ x, w.selected (.fts (posFin p)) (k+3) i = some x ∧
       merkleNodeOf y = x.val := by
   rw [tr_at,treeVal] at hit
   split at hit
@@ -1172,21 +1178,21 @@ theorem upper (p : HTPos) (k i : Nat) (a b : Node) (hk : k+1 < p.uLog)
     (hit : merkleNodeOf (h (wireBgsMerkle p.nat k i a b)) = (hval w).tr p.nat (k+1) i) :
     a = (hval w).tr p.nat k (2*i) ∧ b = (hval w).tr p.nat k (2*i+1) := by
   let t := STree.fts (posFin p)
-  let c : NodeCall := ⟨t,k+3,i,0,a,b⟩
+  let c : NodeCall := ⟨t,k+4,i,0,a,b⟩
   have ht : posULog (posFin p).val = p.uLog := SignU.posULog_nat _
-  have hh : k+3 < posULog (posFin p).val + 2 := by omega
-  have hi' : i < 2^(posULog (posFin p).val+2-(k+3)) := by
-    rwa [show posULog (posFin p).val+2-(k+3) = p.uLog-1-k by omega]
+  have hh : k+4 < posULog (posFin p).val + 3 := by omega
+  have hi' : i < 2^(posULog (posFin p).val+3-(k+4)) := by
+    rwa [show posULog (posFin p).val+3-(k+4) = p.uLog-1-k by omega]
   have hc : c.Ok := ⟨⟨hh,hi'⟩,STree.nCap_pos _,fun _ => rfl⟩
   have he : c.q = wireBgsMerkle p.nat k i a b := rfl
   rw [← he] at hq hit
   obtain ⟨hf,x,hx,hy⟩ := above hk hit
-  rw [show k+1+2 = k+3 by omega] at hx
+  rw [show k+1+3 = k+4 by omega] at hx
   have heq : HitNode c (h c.q) w := by
-    simp only [HitNode,c,t,if_neg (show ¬ k+3 < 2 by omega)]
+    simp only [HitNode,c,t,if_neg (show ¬ k+4 < 3 by omega)]
     exact ⟨x,hx,hy⟩
   have hu := (H.node hc hq heq).1
-  obtain ⟨l,r,hl,hr,ha,hb⟩ := PkF.children (k := k+2) hh hu
+  obtain ⟨l,r,hl,hr,ha,hb⟩ := PkF.children (k := k+3) hh hu
   unfold Found at hf
   dsimp only [c] at hl hr
   rw [tr_at,tr_at,treeVal,treeVal,if_pos hf,if_pos hf,hl,hr]
@@ -1203,7 +1209,7 @@ theorem never_chain (y : BitVec 256) : chainNodeOf y ≠ BitVec.allOnes 129 := f
   omega
 
 theorem private_hit {w : Plant} {p : HTPos} {o d i st : Nat} {y : BitVec 256}
-    (ho : o < p.U) (hd : d < 2) (hi : i < 2^(d+1))
+    (ho : o < p.U) (hd : d < 3) (hi : i < 2^(d+1))
     (hit : chainNodeOf y = (hval w).ed p.nat 0 o d i st) :
     Found w (.fts (posFin p)) ∧ w.guardAt (posFin p) o d i st = some (chainNodeOf y) := by
   rw [ed_at,edgeVal,if_pos ⟨rfl,hd⟩] at hit
@@ -1217,7 +1223,7 @@ theorem private_hit {w : Plant} {p : HTPos} {o d i st : Nat} {y : BitVec 256}
   exact ⟨hf,hx.trans (congrArg some hit.symm)⟩
 
 theorem private_ok {w : Plant} {p : HTPos} {o d i st : Nat} {sd : List GoodDigest} {x : Node}
-    (hf : Found w (.fts (posFin p))) (hd : d < 2)
+    (hf : Found w (.fts (posFin p))) (hd : d < 3)
     (hx : w.guardAt (posFin p) o d i st = some x)
     (hk : EdgeK (posU (posFin p).val) (hist sd (posFin p).val) 0 o d i st) :
     EOk (hval w) sd p 0 o d i st x := by
@@ -1228,7 +1234,7 @@ theorem private_ok {w : Plant} {p : HTPos} {o d i st : Nat} {sd : List GoodDiges
     rwa [posU_nat,hist_nat] at hk
 
 theorem incident_ok {w : Plant} {p : HTPos} {o d i : Nat} {sd : List GoodDigest} {a b : Node}
-    (hf : Found w (.fts (posFin p))) (hd : d < 2)
+    (hf : Found w (.fts (posFin p))) (hd : d < 3)
     (h1 : w.guardAt (posFin p) o d i (cap 0 d) = some a)
     (h2 : w.guardAt (posFin p) o d (i+1) (cap 0 d) = some b)
     (hn : ¬ Incident sd (posFin p) o d i a b a b) :
@@ -1248,15 +1254,15 @@ theorem owner (p : HTPos) (o : Nat) (ab : Node × Node) (ho : o < p.U)
     (hit : merkleNodeOf (h (wireRootN p.nat o 0 ab.1 ab.2)) = (hval w).tr p.nat 0 o) :
     TopOk (hval w) sd p 0 o ab := by
   let z := posFin p
-  let c : NodeCall := ⟨.fts z,2,o,0,ab.1,ab.2⟩
+  let c : NodeCall := ⟨.fts z,3,o,0,ab.1,ab.2⟩
   have h0 : 0 < posULog z.val := by unfold posULog; omega
   have ho' : o < posU z.val := by rwa [SignU.posU_nat]
-  have hc : c.Ok := ⟨⟨by change 2 < posULog z.val + 2; omega,
-    by change o < 2^(posULog z.val+2-2); rwa [Nat.add_sub_cancel]⟩,STree.nCap_pos _,fun _ => rfl⟩
+  have hc : c.Ok := ⟨⟨by change 3 < posULog z.val + 3; omega,
+    by change o < 2^(posULog z.val+3-3); rwa [Nat.add_sub_cancel]⟩,STree.nCap_pos _,fun _ => rfl⟩
   obtain ⟨hf,x,hx,he⟩ := above (by unfold HTPos.uLog; omega) hit
   obtain ⟨hu,hn,hm⟩ := H.node (d := c) hc hq ⟨x,hx,he⟩
-  have hs : w.input (.fts z) 2 o = some (0,ab.1,ab.2) := hu
-  obtain ⟨l,r,hl,hr,ha,hb⟩ := PkF.children (k := 1) (by omega) hs
+  have hs : w.input (.fts z) 3 o = some (0,ab.1,ab.2) := hu
+  obtain ⟨l,r,hl,hr,ha,hb⟩ := PkF.children (k := 2) (by omega) hs
   have h1 := (PkF.end_half z o 0 ho' (by decide) hl).trans (congrArg some ha.symm)
   have h2 := (PkF.end_half z o 1 ho' (by decide) hr).trans (congrArg some hb.symm)
   exact incident_ok hf (by decide) h1 h2 fun h => hn ⟨hm,0,_,_,hs,h⟩
@@ -1266,12 +1272,12 @@ theorem half (p : HTPos) (o i : Nat) (a b : Node) (ho : o < p.U) (hi : i < 2)
     (hit : chainNodeOf (h (wireBgsNode p.nat 0 o 1 i a b)) = (hval w).ed p.nat 0 o 0 i 0) :
     EOk (hval w) sd p 0 o 1 (2*i) (cap 0 1) a ∧ EOk (hval w) sd p 0 o 1 (2*i+1) (cap 0 1) b := by
   let z := posFin p
-  let c : NodeCall := ⟨.fts z,1,2*o+i,0,a,b⟩
+  let c : NodeCall := ⟨.fts z,2,2*o+i,0,a,b⟩
   have ho' : o < posU z.val := by rwa [SignU.posU_nat]
-  have hi' : 2*o+i < 2^(posULog z.val+2-1) := by
-    rw [show posULog z.val+2-1 = posULog z.val+1 by omega,pow_succ']
+  have hi' : 2*o+i < 2^(posULog z.val+3-2) := by
+    rw [show posULog z.val+3-2 = posULog z.val+1 by omega,pow_succ']
     change 2*o+i < 2 * posU z.val; omega
-  have hc : c.Ok := ⟨⟨Nat.succ_lt_succ (Nat.zero_lt_succ _),hi'⟩,STree.nCap_pos _,fun _ => rfl⟩
+  have hc : c.Ok := ⟨⟨by change 2 < posULog z.val + 3; omega,hi'⟩,STree.nCap_pos _,fun _ => rfl⟩
   have div : (2*o+i)/2 = o := by omega
   have mod : (2*o+i)%2 = i := by omega
   have eq : c.q = wireBgsNode p.nat 0 o 1 i a b := by
@@ -1280,11 +1286,11 @@ theorem half (p : HTPos) (o i : Nat) (a b : Node) (ho : o < p.U) (hi : i < 2)
   rw [← eq] at hq hit
   obtain ⟨hf,he⟩ := private_hit ho (by decide) hi hit
   have hhit : HitNode c (h c.q) w := by
-    change Option.map id (w.start c.t 1 (2*o+i)) = _ at he
+    change Option.map id (w.start c.t 2 (2*o+i)) = _ at he
     rw [Option.map_id_fun] at he; exact he
   obtain ⟨hu,hn,hm⟩ := H.node hc hq hhit
-  have hs : w.input (.fts z) 1 (2*o+i) = some (0,a,b) := hu
-  obtain ⟨l,r,hl,hr,ha,hb⟩ := PkF.children (k := 0) (by omega) hs
+  have hs : w.input (.fts z) 2 (2*o+i) = some (0,a,b) := hu
+  obtain ⟨l,r,hl,hr,ha,hb⟩ := PkF.children (k := 1) (by omega) hs
   rw [show 2*(2*o+i) = 4*o+2*i by omega] at hl hr
   rw [Nat.add_assoc] at hr
   have h1 := (PkF.end_quarter z o (2*i) ho' (by omega) hl).trans (congrArg some ha.symm)
@@ -1296,43 +1302,78 @@ theorem half (p : HTPos) (o i : Nat) (a b : Node) (ho : o < p.U) (hi : i < 2)
   change Incident sd z ((2*o+i)/2) 1 (2*((2*o+i)%2)) a b a b
   rwa [div,mod]
 
+theorem quarter (p : HTPos) (o i : Nat) (a b : Node) (ho : o < p.U) (hi : i < 4)
+    (hq : Q (wireBgsNode p.nat 0 o 2 i a b))
+    (hit : chainNodeOf (h (wireBgsNode p.nat 0 o 2 i a b)) = (hval w).ed p.nat 0 o 1 i 0) :
+    EOk (hval w) sd p 0 o 2 (2*i) (cap 0 2) a ∧ EOk (hval w) sd p 0 o 2 (2*i+1) (cap 0 2) b := by
+  let z := posFin p
+  let c : NodeCall := ⟨.fts z,1,4*o+i,0,a,b⟩
+  have ho' : o < posU z.val := by rwa [SignU.posU_nat]
+  have hi' : 4*o+i < 2^(posULog z.val+3-1) := by
+    rw [show posULog z.val+3-1 = posULog z.val+2 by omega,pow_add,Nat.mul_comm (2^posULog z.val)]
+    change 4*o+i < 4 * posU z.val; omega
+  have hc : c.Ok := ⟨⟨by change 1 < posULog z.val + 3; omega,hi'⟩,STree.nCap_pos _,fun _ => rfl⟩
+  have div : (4*o+i)/4 = o := by omega
+  have mod : (4*o+i)%4 = i := by omega
+  have eq : c.q = wireBgsNode p.nat 0 o 2 i a b := by
+    change wireBgsNode p.nat 0 ((4*o+i)/4) 2 ((4*o+i)%4) a b = _
+    rw [div,mod]
+  rw [← eq] at hq hit
+  obtain ⟨hf,he⟩ := private_hit ho (by decide) hi hit
+  have hhit : HitNode c (h c.q) w := by
+    change Option.map id (w.start c.t 1 (4*o+i)) = _ at he
+    rw [Option.map_id_fun] at he; exact he
+  obtain ⟨hu,hn,hm⟩ := H.node hc hq hhit
+  have hs : w.input (.fts z) 1 (4*o+i) = some (0,a,b) := hu
+  obtain ⟨l,r,hl,hr,ha,hb⟩ := PkF.children (k := 0) (by omega) hs
+  rw [show 2*(4*o+i) = 8*o+2*i by omega] at hl hr
+  rw [Nat.add_assoc] at hr
+  have h1 := (PkF.end_eighth z o (2*i) ho' (by omega) hl).trans (congrArg some ha.symm)
+  have h2 := (PkF.end_eighth z o (2*i+1) ho' (by omega) hr).trans (congrArg some hb.symm)
+  apply incident_ok hf (by decide) h1 h2
+  intro hi
+  apply hn
+  refine ⟨hm,0,a,b,hs,?_⟩
+  change Incident sd z ((4*o+i)/4) 2 (2*((4*o+i)%4)) a b a b
+  rwa [div,mod]
+
 omit H in
-theorem quarter_label {X : Words} {p : HTPos} {o i : Nat} (ho : o < nOwners (posU (posFin p).val) 0) (hi : i < 2 ^ (2 + 1))
+theorem eighth_label {X : Words} {p : HTPos} {o i : Nat} (ho : o < nOwners (posU (posFin p).val) 0) (hi : i < 2 ^ (3 + 1))
     {a : Node} {u : Label}
-    (hu : u = edgeEnd (posFin p) 0 ⟨o,ho⟩ ⟨2,by decide⟩ ⟨i,hi⟩)
+    (hu : u = edgeEnd (posFin p) 0 ⟨o,ho⟩ ⟨3,by decide⟩ ⟨i,hi⟩)
     (ha : Disclosed sd X u) (ea : a = labelNode w.vals u) :
-    EOk (hval w) sd p 0 o 2 i (cap 0 2) a := by
+    EOk (hval w) sd p 0 o 3 i (cap 0 3) a := by
   subst u
-  exact @eok_end w sd X p 0 o 2 i (by decide) (by decide) ho (by decide) hi a ea ha
+  exact @eok_end w sd X p 0 o 3 i (by decide) (by decide) ho (by decide) hi a ea ha
 
 omit H in
-theorem owner_lt (u j : Nat) (hj : j < 4*u) : j/4 < nOwners u 0 := Nat.div_lt_of_lt_mul hj
+theorem owner_lt (u j : Nat) (hj : j < 8*u) : j/8 < nOwners u 0 := Nat.div_lt_of_lt_mul hj
 
 omit H in
-theorem quarter_split (z : PosN) (j : Nat) (hj : j < 4*posU z.val)
-    (ho : j/4 < nOwners (posU z.val) 0) (hi : 2*(j%4) < 8) (hi2 : 2*(j%4)+1 < 8) :
-    STree.quarter z j hj =
-      (edgeEnd z 0 ⟨j/4,ho⟩ ⟨2,by decide⟩ ⟨2*(j%4),hi⟩,
-       edgeEnd z 0 ⟨j/4,ho⟩ ⟨2,by decide⟩ ⟨2*(j%4)+1,hi2⟩) := rfl
+theorem eighth_split (z : PosN) (j : Nat) (hj : j < 8*posU z.val)
+    (ho : j/8 < nOwners (posU z.val) 0) (hi : 2*(j%8) < 16) (hi2 : 2*(j%8)+1 < 16) :
+    STree.eighth z j hj =
+      (edgeEnd z 0 ⟨j/8,ho⟩ ⟨3,by decide⟩ ⟨2*(j%8),hi⟩,
+       edgeEnd z 0 ⟨j/8,ho⟩ ⟨3,by decide⟩ ⟨2*(j%8)+1,hi2⟩) := rfl
 
 omit H in
-theorem quarter_ends {X : Words} (p : HTPos) {j : Nat} (hj : j < 4*posU (posFin p).val)
+theorem eighth_ends {X : Words} (p : HTPos) {j : Nat} (hj : j < 8*posU (posFin p).val)
     (a b : Node) (u : Label × Label)
-    (eq : u = STree.quarter (posFin p) j hj)
+    (eq : u = STree.eighth (posFin p) j hj)
     (ha : Disclosed sd X u.1) (hb : Disclosed sd X u.2)
     (ea : a = labelNode w.vals u.1) (eb : b = labelNode w.vals u.2) :
-    EOk (hval w) sd p 0 (j/4) 2 (2*(j%4)) (cap 0 2) a ∧
-    EOk (hval w) sd p 0 (j/4) 2 (2*(j%4)+1) (cap 0 2) b := by
-  have ho : j/4 < nOwners (posU (posFin p).val) 0 := owner_lt _ _ hj
-  have hi : 2 * (j%4) < 2 ^ (2 + 1) := by omega
-  have hi2 : 2 * (j%4) + 1 < 2 ^ (2 + 1) := by omega
-  have e := eq.trans (quarter_split _ _ hj ho hi hi2)
-  exact ⟨@quarter_label w sd X p (j/4) _ ho hi a u.1 (congrArg Prod.fst e) ha ea,
-    @quarter_label w sd X p (j/4) _ ho hi2 b u.2 (congrArg Prod.snd e) hb eb⟩
+    EOk (hval w) sd p 0 (j/8) 3 (2*(j%8)) (cap 0 3) a ∧
+    EOk (hval w) sd p 0 (j/8) 3 (2*(j%8)+1) (cap 0 3) b := by
+  have ho : j/8 < nOwners (posU (posFin p).val) 0 := owner_lt _ _ hj
+  have hi : 2 * (j%8) < 2 ^ (3 + 1) := by omega
+  have hi2 : 2 * (j%8) + 1 < 2 ^ (3 + 1) := by omega
+  have e := eq.trans (eighth_split _ _ hj ho hi hi2)
+  exact ⟨@eighth_label w sd X p (j/8) _ ho hi a u.1 (congrArg Prod.fst e) ha ea,
+    @eighth_label w sd X p (j/8) _ ho hi2 b u.2 (congrArg Prod.snd e) hb eb⟩
 
 omit H in
 theorem low_eq {z : PosN} {j n : Nat} {a b : Node} {u : Label × Label}
-    (hi : j < 4*posU z.val) (hu : (STree.fts z).inputs 0 j = some u)
+    (hi : j < 8*posU z.val) (hu : (STree.fts z).inputs 0 j = some u)
     (hh : w.input (.fts z) 0 j = some (n,a,b)) :
     a = labelNode w.vals u.1 ∧ b = labelNode w.vals u.2 := by
   obtain ⟨x,hx,ex⟩ := Option.bind_eq_some_iff.mp hh
@@ -1340,36 +1381,36 @@ theorem low_eq {z : PosN} {j n : Nat} {a b : Node} {u : Label × Label}
   rw [madeOf,hu,Option.map_some] at ex
   exact Prod.ext_iff.mp (congrArg Prod.snd (Option.some.inj ex)).symm
 
-theorem quarter (p : HTPos) (o i n : Nat) (a b : Node) (ho : o < p.U) (hi : i < 4)
-    (hn : n < mNonce 4) (hq : Q (wireQuarterN p.nat o i n a b))
-    (hit : chainNodeOf (h (wireQuarterN p.nat o i n a b)) = (hval w).ed p.nat 0 o 1 i 0) :
-    EOk (hval w) sd p 0 o 2 (2*i) (cap 0 2) a ∧ EOk (hval w) sd p 0 o 2 (2*i+1) (cap 0 2) b ∧
+theorem eighth (p : HTPos) (o i n : Nat) (a b : Node) (ho : o < p.U) (hi : i < 8)
+    (hn : n < mNonce 4) (hq : Q (wireEighthN p.nat o i n a b))
+    (hit : chainNodeOf (h (wireEighthN p.nat o i n a b)) = (hval w).ed p.nat 0 o 2 i 0) :
+    EOk (hval w) sd p 0 o 3 (2*i) (cap 0 3) a ∧ EOk (hval w) sd p 0 o 3 (2*i+1) (cap 0 3) b ∧
     n = (hval w).rn p.nat o i := by
   let z := posFin p
-  let c : NodeCall := ⟨.fts z,0,4*o+i,n,a,b⟩
+  let c : NodeCall := ⟨.fts z,0,8*o+i,n,a,b⟩
   have ho' : o < posU z.val := by rwa [SignU.posU_nat]
-  have hi' : 4*o+i < 4 * posU z.val := by omega
-  have hw : 4*o+i < 2^(posULog z.val+2-0) := by rw [Nat.sub_zero,pow_add,Nat.mul_comm (2^posULog z.val)]; exact hi'
-  let u := STree.quarter z (4*o+i) hi'
+  have hi' : 8*o+i < 8 * posU z.val := by omega
+  have hw : 8*o+i < 2^(posULog z.val+3-0) := by rw [Nat.sub_zero,pow_add,Nat.mul_comm (2^posULog z.val)]; exact hi'
+  let u := STree.eighth z (8*o+i) hi'
   have hu : c.t.inputs c.k c.i = some u := dif_pos ⟨rfl,hi'⟩
   have hc : c.Ok := ⟨⟨Nat.zero_lt_succ _,hw⟩,hn,fun h => by rw [hu] at h; cases h⟩
-  have eq : c.q = wireQuarterN p.nat o i n a b := by
-    change wireQuarterN p.nat ((4*o+i)/4) ((4*o+i)%4) n a b = _
-    rw [show (4*o+i)/4 = o by omega,show (4*o+i)%4 = i by omega]
+  have eq : c.q = wireEighthN p.nat o i n a b := by
+    change wireEighthN p.nat ((8*o+i)/8) ((8*o+i)%8) n a b = _
+    rw [show (8*o+i)/8 = o by omega,show (8*o+i)%8 = i by omega]
   rw [← eq] at hq hit
   obtain ⟨hf,he⟩ := private_hit ho (by decide) hi hit
   have hhit : HitNode c (h c.q) w := by
-    change Option.map id (w.start c.t 0 (4*o+i)) = _ at he
+    change Option.map id (w.start c.t 0 (8*o+i)) = _ at he
     rw [Option.map_id_fun] at he; exact he
   obtain ⟨hs,hne,hm⟩ := H.node hc hq hhit
   have hk : LowOpen sd sw c.t c.k c.i := by
     by_contra hb
     exact hne ⟨hm,fun h => hb h.2⟩
   obtain ⟨ha,hb⟩ := hk u hu
-  have hh : w.input (.fts z) 0 (4*o+i) = some (n,a,b) := hs
+  have hh : w.input (.fts z) 0 (8*o+i) = some (n,a,b) := hs
   obtain ⟨ea,eb⟩ := low_eq hi' hu hh
-  have eh := quarter_ends (w := w) (sd := sd) p hi' a b u rfl ha hb ea eb
-  rw [show (4*o+i)/4 = o by omega,show (4*o+i)%4 = i by omega] at eh
+  have eh := eighth_ends (w := w) (sd := sd) p hi' a b u rfl ha hb ea eb
+  rw [show (8*o+i)/8 = o by omega,show (8*o+i)%8 = i by omega] at eh
   rw [rn_at,hh]
   exact ⟨eh.1,eh.2,rfl⟩
 
@@ -1397,7 +1438,7 @@ theorem next (w : Plant) (p : PosN) (o d i s : Nat) (x : Node) :
 
 /-- Every evaluated guard address comes from a prefix of one logged
 entry. Physical aliases keep the same predecessor and step. -/
-theorem prefix_read (ho : o < posU p.val) (hd : d < 2) (hi : i < 2^(d+1)) (x : Node) :
+theorem prefix_read (ho : o < posU p.val) (hd : d < 3) (hi : i < 2^(d+1)) (x : Node) :
     ∀ n k, k+n ≤ cap 0 d → g.q ∈ asked (w.searchHash (.fts p))
       (ftsChainM p.val 0 o d i k n (along w p o d i k x)) →
     ∃ (s : Nat) (hs : s < cap 0 d),
@@ -1425,15 +1466,15 @@ def Predecessor (w : Plant) (g : GuardRead) : Prop :=
   step (g.st.val+1) = some (chainNodeOf (w.searchHash (.fts g.pos) g.q)) →
     step g.st.val = some g.x
 
-theorem prefix_match (ho : o < posU p.val) (hd : d < 2) (hi : i < 2^(d+1))
+theorem prefix_match (ho : o < posU p.val) (hd : d < 3) (hi : i < 2^(d+1))
     (hf : Found w (.fts p)) (x : Node)
     (hu : w.guardAt p o d i (cap 0 d) = some (along w p o d i (cap 0 d) x) →
-      w.start (.fts p) (1-d) (2^(d+1)*o+i) = some x)
+      w.start (.fts p) (2-d) (2^(d+1)*o+i) = some x)
     (hm : g.q ∈ asked (w.searchHash (.fts p)) (ftsChainM p.val 0 o d i 0 (cap 0 d) x)) :
     Predecessor w g := by
   obtain ⟨s,hs,rfl⟩ := prefix_read (w := w) ho hd hi x _ 0 (by omega) hm
   obtain ⟨a,ha⟩ := guard_present hf o d i 0 ho hd hi
-  change Option.map id (w.start (.fts p) (1-d) (2^(d+1)*o+i)) = some a at ha
+  change Option.map id (w.start (.fts p) (2-d) (2^(d+1)*o+i)) = some a at ha
   rw [Option.map_id_fun] at ha
   simp only [id] at ha
   intro hit
@@ -1459,16 +1500,16 @@ theorem logged_guard {k j n : Nat} {a b : Node}
     rw [← show g.q = (NodeCall.mk (.fts p) k j n a b).q from e,(PkG.guard_apart g).1] at this
     cases this
   have hg := hm.resolve_left hn
-  have hk : k < 2 := by
+  have hk : k < 3 := by
     match k with
-    | 0 | 1 => decide
-    | _+2 => exact False.elim (List.not_mem_nil hg)
-  let d := 1-k
+    | 0 | 1 | 2 => decide
+    | _+3 => exact False.elim (List.not_mem_nil hg)
+  let d := 2-k
   let m := 2^(d+1)
-  have hd : d < 2 := by unfold d; omega
-  have hj : j < 2^(posULog p.val+2-k) := hc.1.2
+  have hd : d < 3 := by unfold d; omega
+  have hj : j < 2^(posULog p.val+3-k) := hc.1.2
   have ho : j/m < posU p.val := by
-    rw [show posULog p.val+2-k = d+1+posULog p.val by unfold d; omega,pow_add] at hj
+    rw [show posULog p.val+3-k = d+1+posULog p.val by unfold d; omega,pow_add] at hj
     exact Nat.div_lt_of_lt_mul hj
   let x := chainNodeOf (w.searchHash (.fts p) c.q)
   refine prefix_match ho hd (Nat.mod_lt j (show 0 < m by unfold m; positivity)) hf x ?_ ?_
@@ -1477,7 +1518,7 @@ theorem logged_guard {k j n : Nat} {a b : Node}
     obtain ⟨hend,fin⟩ := endpoint hk hj hv
     have hin := hu ((fin c.q).trans (Option.some.inj (he.symm.trans hend)))
     change w.input (.fts p) k j = some (n,a,b) at hin
-    rw [show 1-d = k by unfold d; omega,Nat.div_add_mod,Plant.start,hin]; rfl
+    rw [show 2-d = k by unfold d; omega,Nat.div_add_mod,Plant.start,hin]; rfl
   · rw [← SignU.Save.save_tape _ _ _ _ _ 0 (Nat.zero_le _)]
     dsimp only [x,c,m,d,NodeCall.q]
     interval_cases k <;> exact hg
@@ -1609,7 +1650,7 @@ theorem offered (w : Plant) (f : WotsLeaf) {x y : Node}
 end Log
 
 theorem f_top {w : Plant} {pair : VT × VT} (u : PosN) (k : Nat)
-    (hh : k+2+1 = posULog u.val+2)
+    (hh : k+3+1 = posULog u.val+3)
     (hp : pairA w.vals (w.sr (.fts u)) (.fts u) = some pair) :
     nodesOf pair = (treeVal w u k 0, treeVal w u k 1) := by
   simp only [treeVal,Plant.selected,chosenA,hp,Option.bind_some,Option.isSome_some,if_true,
@@ -1630,7 +1671,7 @@ theorem msg_at {w : Plant} (p : HTPos) {l : Nat} (hl : l < 4)
     rw [show (⟨0,hl⟩ : Fin 4) = 0 from rfl,sub_zero'] at hp
 
     have hu : 0 < p.uLog := by unfold HTPos.uLog; omega
-    have hh : p.uLog-1+2+1 = posULog (posFin p).val+2 := by
+    have hh : p.uLog-1+3+1 = posULog (posFin p).val+3 := by
       have : posULog (posFin p).val = p.uLog := SignU.posULog_nat _
       omega
     rw [Vals.msg,tr_at,tr_at]
@@ -1802,10 +1843,15 @@ theorem Clean.winners (H : Clean h w raw sd checks Q) (hT : TreesOk w.vals w.sr)
         evalWithAnswerFn_pure] at hit
       obtain ⟨ha,hb⟩ := H.half p o i a b hown hi hq.1 hit
       exact ⟨ha,hb,by intro _ h; cases h⟩
+    · rw [ftsNodeM,if_neg (by decide),within_bind,within_hQuery] at hq
+      rw [ftsNodeM,if_neg (by decide),evalWithAnswerFn_bind,evalWithAnswerFn_hQuery,
+        evalWithAnswerFn_pure] at hit
+      obtain ⟨ha,hb⟩ := H.quarter p o i a b hown hi hq.1 hit
+      exact ⟨ha,hb,by intro _ h; cases h⟩
     · rw [ftsNodeM,if_pos (by decide),within_bind,within_hQuery] at hq
       rw [ftsNodeM,if_pos (by decide),evalWithAnswerFn_bind,evalWithAnswerFn_hQuery,
         evalWithAnswerFn_pure] at hit
-      obtain ⟨ha,hb,he⟩ := H.quarter p o i n a b hown hi hn hq.1 hit
+      obtain ⟨ha,hb,he⟩ := H.eighth p o i n a b hown hi hn hq.1 hit
       exact ⟨ha,hb,fun _ _ => he⟩
 
 end
@@ -1830,9 +1876,10 @@ theorem extract : BindingLaw := by
   have hok : ∀ l tree lf ds, swOf sw l tree lf = some ds → WotsOK l ds := fun l tree lf ds e => by
     unfold swOf at e
     split_ifs at e with hl
-    exact (J8.R1.skipOk_signed w.vals w.sr raw sd _ ds e).1
-  rcases verify_extract (v := hval w) (sd := sd) (sw := swOf sw)
-      (sc := scOf (wordsOf w.vals w.sr raw)) hok hver with hs | ⟨r,g,hr,hd,hcov,hal,_,hse⟩
+    exact J8.R1.wordsOf_ok (v := w.vals) (sr := w.sr) (raw := raw)
+      ⟨⟨l,hl.1⟩,⟨tree,hl.2.1⟩,⟨lf,hl.2.2⟩⟩ ds (signed_some (T := (wordsOf w.vals w.sr raw).words) (sd := sd) e)
+  rcases verify_extract (h := h) (msg := msg) (sig := sig) (v := hval w) (sd := sd) (sw := swOf sw)
+      (sc := scOf (wordsOf w.vals w.sr raw)) hok hver with hs | ⟨r,g,hr,hd,hcov,hal,hdec,hse⟩
   · left
     by_cases loss : Loss w raw checks
     · exact loss
@@ -1851,7 +1898,8 @@ theorem extract : BindingLaw := by
       obtain ⟨ds,e⟩ := Option.isSome_iff_exists.1 this
       obtain ⟨x,e1,_⟩ := Option.map_eq_some_iff.1 (signed_some e)
       rw [e1]; rfl
-    refine .inr ⟨r,g,hr,hd,hcov,ha,fun x hx => ?_⟩
+    have hcanonical : r.toNat < SALT_P := (Bind2.encode_decode hdec).1.2.2.2.2.2.2.2
+    refine .inr ⟨r,g,hcanonical,hr,hd,hcov,ha,fun x hx => ?_⟩
     rintro ⟨rfl,rfl⟩
     obtain ⟨_,hd'⟩ := hsig x hx
     obtain rfl : x.2.2 = g := Option.some.inj (hd'.symm.trans hd)

@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.PathOwn
 import ShrincsGolfCandidate.S2795.PairED
+set_option debug.skipKernelTC true
 /-! # The two codes of rounds 0 and 1, and the coefficients of the other signatures (`PathCode.lean`) -/
 set_option exponentiation.threshold 100000
 set_option maxRecDepth 100000

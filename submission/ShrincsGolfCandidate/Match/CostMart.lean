@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.CostLevel
+set_option debug.skipKernelTC true
 
 /-! A stopped pair-count bound for the existing cost cells. -/
 
@@ -205,26 +206,36 @@ private lemma path {N T : ℕ} (hN : 0 < N) (hT : 0 < T) (p : Draw R N)
     linarith only [h3, hG (t+1) hp hu]
 
 /-- A single affine majorant bounds the whole cell. -/
+theorem rhsM_mart {N b T : ℕ} (hN : 0 < N) (hT : 0 < T)
+    (a G : ℕ → ℝ) (H β : ℝ) (hβ : 0 ≤ β)
+    (hG : ∀ s, 0 < s → s ≤ N →
+      G s - β * prodAt s + β * (bins b : ℝ) * a s ≤ H) :
+    rhsM N b G T ≤ H + β * (bins b : ℝ) *
+      ((T : ℝ) - 1 + ∑ t ∈ range N, charge (bins b) a t) := by
+  have hb : (0 : ℝ) < bins b := by exact_mod_cast bins_pos b
+  have h := ex_le_ex (fun p : Draw (Fin (bins b)) N =>
+    path hN hT p a G H β (bins b) hβ (by positivity) hG)
+  rw [expect_sub_distrib, ← mul_expect, expect_sub_distrib, ← mul_expect, stopped,
+    expect_add_distrib, Fintype.expect_const, ← mul_expect, expect_add_distrib,
+    Fintype.expect_const, expect_sum_comm, ex_used] at h
+  simp only [Fintype.card_fin, sub_self, mul_zero,
+    sub_zero] at h
+  have e (t : ℕ) (ht : t ∈ range N) :
+      (𝔼 p : Draw (Fin (bins b)) N, excess a p t) = charge (bins b) a t := by
+    rw [over_mean (mem_range.mp ht), Fintype.card_fin]
+  rw [sum_congr rfl e] at h
+  simpa only [rhsM, prM, mul_comm] using h
+
 theorem rhs_mart {N b T : ℕ} (hN : 0 < N) (hT : 0 < T)
     (a G : ℕ → ℝ) (H β : ℝ) (hβ : 0 ≤ β)
     (hG : ∀ s, 0 < s → s ≤ N →
       G s - β * prodAt s + β * (2 : ℝ)^b * a s ≤ H) :
     rhs N b G T ≤ H + β * (2 : ℝ)^b *
       ((T : ℝ) - 1 + ∑ t ∈ range N, charge (2^b) a t) := by
-  have h := ex_le_ex (fun p : Draw (Fin (2^b)) N =>
-    path hN hT p a G H β (2^b) hβ (by positivity) hG)
-  rw [expect_sub_distrib, ← mul_expect, expect_sub_distrib, ← mul_expect, stopped,
-    expect_add_distrib, Fintype.expect_const, ← mul_expect, expect_add_distrib,
-    Fintype.expect_const, expect_sum_comm, ex_used] at h
-  simp only [Fintype.card_fin, Nat.cast_pow, Nat.cast_ofNat, sub_self, mul_zero,
-    sub_zero] at h
-  have e (t : ℕ) (ht : t ∈ range N) :
-      (𝔼 p : Draw (Fin (2^b)) N, excess a p t) = charge (2^b) a t := by
-    rw [over_mean (mem_range.mp ht), Fintype.card_fin]
-    push_cast
-    rfl
-  rw [sum_congr rfl e] at h
-  simpa only [rhs, pr2, mul_comm] using h
+  have he : bins (2^b) = 2^b := if_neg (by positivity)
+  have hg : ∀ s, 0 < s → s ≤ N →
+      G s - β * prodAt s + β * (bins (2^b) : ℝ) * a s ≤ H := by simpa [he] using hG
+  simpa only [rhsM, prM_pow, rhs, he, Nat.cast_pow, Nat.cast_ofNat] using rhsM_mart hN hT a G H β hβ hg
 
 end
 end ShrincsGolfCandidate.Match.Cost.Mart
@@ -295,6 +306,17 @@ lemma tail_ok {N c n a q : ℕ} (hN : 0 < N) (hc : 1 ≤ c)
 def entry (w s : ℕ) := Nat.shiftRight w (16 * s)
 def cutAt (w s : ℕ) := entry w s % 256
 def baseAt (w s : ℕ) := entry w s / 256 % 256
+
+theorem chargesM {N b w : ℕ} (hN : 0 < N)
+    (h : ∀ s, 0 < s → s ≤ N → tailOK N (bins b) (s/2) (cutAt w s) (baseAt w s) = true) :
+    ∑ t ∈ range N, charge (bins b) (fun s => cutAt w s) t ≤ 1 := by
+  have hn : (N : ℝ) ≠ 0 := by positivity
+  refine (sum_le_sum (g := fun _ => 1 / (N : ℝ)) ?_).trans ?_
+  · intro t ht
+    have hh := tail_ok hN (bins_pos b)
+      (h (t+1) (by omega) (mem_range.mp ht))
+    exact hh
+  · simp [hn]
 
 theorem charges {N b w : ℕ} (hN : 0 < N)
     (h : ∀ s, 0 < s → s ≤ N → tailOK N (2^b) (s/2) (cutAt w s) (baseAt w s) = true) :

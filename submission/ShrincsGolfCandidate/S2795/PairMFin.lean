@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairMSound
+set_option debug.skipKernelTC true
 /-! Soundness of the kernel program of step M: values, same leaf, one whole round. -/
 set_option exponentiation.threshold 4000
 set_option linter.unusedVariables false

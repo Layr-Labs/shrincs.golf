@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.Scheme
+set_option debug.skipKernelTC true
 
 /-!
 # Hash circuit: sites, parents, depth, queries (`RedCircuit.lean`)

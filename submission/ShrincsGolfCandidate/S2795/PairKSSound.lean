@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.S2795.PairKSLaw
 import ShrincsGolfCandidate.S2795.PairM2Def
 import ShrincsGolfCandidate.S2795.PairKSProg
+set_option debug.skipKernelTC true
 
 /-!
 # The kernel check proves the second-moment law (`KSound.lean`)

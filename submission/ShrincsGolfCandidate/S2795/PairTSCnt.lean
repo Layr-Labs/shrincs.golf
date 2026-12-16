@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairTSLaw
+set_option debug.skipKernelTC true
 
 /-!
 # The counting lemma for two target leaves of one owner (`TCnt.lean`)

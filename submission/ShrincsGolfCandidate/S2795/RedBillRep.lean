@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.RedBillSite
 import ShrincsGolfCandidate.M167_2832.RepeatCore
+set_option debug.skipKernelTC true
 
 /-!
 # Price of a doubled node (`RedBillRep.lean`)

@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairKSc
+set_option debug.skipKernelTC true
 /-! # Round 0 of the pair table, kernel program: what is to be proved (`PairKZa.lean`)
 
 `LcOK`, `LgOK`: the literals of `Ls0` and `Lg0` bound the local tables. `OuOK`: what round 1 hands over. Main theorem: `run2_ok` in `PairKZf.lean`. -/

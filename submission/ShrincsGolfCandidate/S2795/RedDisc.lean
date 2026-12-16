@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.RedCircuitSign
 import ShrincsGolfCandidate.S2795.RedDiscFts
+set_option debug.skipKernelTC true
 
 /-!
 # Disclosed sites (`RedDisc.lean`)

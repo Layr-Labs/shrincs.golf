@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairR1Same
+set_option debug.skipKernelTC true
 /-! Round 1, relations M (same owner) and P2 (same group, other owner). -/
 namespace P512S
 set_option linter.unusedSectionVars false

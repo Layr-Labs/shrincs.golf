@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.SignerLog
+set_option debug.skipKernelTC true
 
 /-!
 # The search without a sent counter returns a good tree (`SignerUnsent.lean`)

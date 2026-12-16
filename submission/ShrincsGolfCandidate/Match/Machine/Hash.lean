@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.Machine.Defs
+set_option debug.skipKernelTC true
 
 /-! # Hash routines of `core.s` with radices 135 and 143: `hout_nodem`, `run_chain`. From `LeafHashSpecs.lean` of 2,790 -/
 

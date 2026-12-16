@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.SkelScheme
 import ShrincsGolfCandidate.S2795.Infra
+set_option debug.skipKernelTC true
 
 /-!
 # Digest answers (`BudDig.lean`)

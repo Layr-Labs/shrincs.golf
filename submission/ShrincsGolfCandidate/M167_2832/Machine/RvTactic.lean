@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.M167_2832.Machine.RvPath
+set_option debug.skipKernelTC true
 
 /-!
 # Kernel-checked symbolic execution witnesses

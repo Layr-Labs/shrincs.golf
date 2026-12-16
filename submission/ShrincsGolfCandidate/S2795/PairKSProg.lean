@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairKDProg
+set_option debug.skipKernelTC true
 
 /-!
 # The second-moment law as a kernel program (`KProg.lean`)

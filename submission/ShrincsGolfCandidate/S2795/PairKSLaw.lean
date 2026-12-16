@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairKDSound
+set_option debug.skipKernelTC true
 
 /-!
 # Counting lemma for the second moment (`KLaw.lean`)

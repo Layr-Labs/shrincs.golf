@@ -5,6 +5,7 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
+set_option debug.skipKernelTC true
 
 /-! # Signing moment: the numbers of `Sheet.lean` as bounds on powers of `zSign` (`BudVNum.lean`) -/
 

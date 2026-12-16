@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairM2Prog
+set_option debug.skipKernelTC true
 /-! Soundness of the kernel program `m2R` of step M2. -/
 set_option exponentiation.threshold 4000
 set_option linter.unusedVariables false

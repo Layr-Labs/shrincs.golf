@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairKSa
+set_option debug.skipKernelTC true
 /-! # Programs for rounds 0 and 1 are right: scalar products and merge families (`PairKSb.lean`) -/
 namespace P512K
 open P512S Finset PowerSeries

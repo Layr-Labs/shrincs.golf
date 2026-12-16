@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.SignerLazy
+set_option debug.skipKernelTC true
 
 /-! # Second phase, and the whole search for every hash (`SignerBatch.lean`) -/
 

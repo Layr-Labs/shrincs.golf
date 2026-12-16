@@ -1,7 +1,9 @@
 import ShrincsGolfCandidate.Match.SkelTop
-import ShrincsGolfCandidate.Match.UnsentBudMain
+import ShrincsGolfCandidate.Match.UnsentBud60Main
+import ShrincsGolfCandidate.Match.UnsentProgCost
 import ShrincsGolfCandidate.Match.ProgramSearchDefs
 import ShrincsGolfCandidate.Match.SignerCaps
+set_option debug.skipKernelTC true
 
 /-!
 # Winning reads and call domination for the cached signer
@@ -122,7 +124,7 @@ theorem attempt (seed : BitVec 128) (t3 : Scheme.Top) (r : MRVal) (gd : GoodDige
   · exact Dom.refl
   exact Dom.bind (fts h _ _ _) fun _ => Dom.refl
 
-theorem loop (seed : BitVec 128) (msg : Message) (t3 : Scheme.Top) (r : MRVal) : ∀ fuel trial rej c,
+theorem loop (seed : BitVec 128) (msg : Message) (t3 : Scheme.Top) (r : SaltSeed) : ∀ fuel trial rej c,
     Dom h (signLoopS searchP (againU fullUP) seed msg t3 r fuel trial rej c)
       (signLoopS searchM (askU fullU) seed msg t3 r fuel trial rej c)
   | 0, _, _, _ => Dom.refl

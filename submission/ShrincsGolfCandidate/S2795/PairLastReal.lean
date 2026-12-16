@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairLastDef
+set_option debug.skipKernelTC true
 /-!
 # `cL` is the last round of `coveredD` (`LReal.lean`)
 

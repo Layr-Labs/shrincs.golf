@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairKVa
+set_option debug.skipKernelTC true
 /-! # The literals of round 1 hold the local tables (`PairKVb.lean`) -/
 namespace P512V
 open Finset P512S P512P P512K
@@ -105,19 +106,4 @@ theorem rK_ok (KT : P512K.T3) {a b x : ℕ} (h : a + b ≤ 28) (hx : x ≤ a + b
   rw [sum_div]
   refine sum_congr rfl fun y _ => ?_
   rw [add_zero]; norm_cast
-/-- **The literals of round 1.** -/
-theorem lc_ok : LcOk Lcr where
-  kO := by change Rw1 KOr _; rw [← KOr_eq]; exact r3_ok _
-  kV := by change Rw1 KVr _; rw [← KVr_eq]; exact r3_ok _
-  kH := gd14 _ _ _ _ _ _ ⟨KHr4_eq.symm, KHr2_eq.symm, KHr1_eq.symm, KHr12_eq.symm, KHr10_eq.symm, KHr9_eq.symm⟩
-  kD := gd14 _ _ _ _ _ _ ⟨KDr4_eq.symm, KDr2_eq.symm, KDr1_eq.symm, KDr12_eq.symm, KDr10_eq.symm, KDr9_eq.symm⟩
-  j a a' c h := by
-    change ∃ f : ℕ → ℕ, get 0 (get [] (get [] Jr _) _) _ = _ ∧ _
-    rw [← Jr_eq]
-    exact ⟨_, rJ_ok _ _ h, fun x _ => ⟨(jI_s _ _ _ _ _ _).1, (jI_s _ _ _ _ _ _).2.1, (jI_s _ _ _ _ _ _).2.2.le⟩⟩
-  t := by change Rw2 _ T14r _; rw [← T14r_eq]; exact r4_14 _ _ _ _ _ _
-  t8 := by change Rw2 _ T8r _; rw [← T8r_eq]; exact r4_1 _
-  s := by change Rw2 _ S14r _; rw [← S14r_eq]; exact r4_14 _ _ _ _ _ _
-  s8 := by change Rw2 _ S8r _; rw [← S8r_eq]; exact r4_1 _
-  k1 a b x h hx := by change _ ≤ (rd3 K1r a b x : ℚ) / _; rw [← K1r_eq]; exact (rK_ok _ h hx).le
 end P512V

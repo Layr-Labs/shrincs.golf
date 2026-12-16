@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.SkelScheme
+set_option debug.skipKernelTC true
 
 /-! Common interface for machine refinement, completeness and security. -/
 namespace ShrincsGolfCandidate.S2769

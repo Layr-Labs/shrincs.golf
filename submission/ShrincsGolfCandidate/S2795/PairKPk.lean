@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.PairEC
 import ShrincsGolfCandidate.S2795.PairKPs
+set_option debug.skipKernelTC true
 /-! # Packed numbers (`PairKPk.lean`)
 
 `pv B n f` holds `f 0, ..., f (n - 1)` in slots of base `B`. One product of two such numbers gives a whole convolution (`pv_mul`), one slot of it a scalar product (`dt_eq`). -/

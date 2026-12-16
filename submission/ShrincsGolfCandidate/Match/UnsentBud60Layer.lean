@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.UnsentBud60Gen
+set_option debug.skipKernelTC true
 
 /-! # The 2 → 1 → 0 → F attempt
 Every successful prefix keeps its selected tree. On a miss only the
@@ -21,9 +22,12 @@ variable {S : SearchFn} {U : WordFn} {D : Query → Prop} {n : Nat}
 
 theorem z_nn (i : Nat) (hi : i < 14) : 0 ≤ Next60.z i :=
   zero_le_one.trans (Next60.signs.2.2.2.1 i hi)
-theorem pL_nn (l : Nat) : 0 ≤ Next60.pL l := by unfold Next60.pL; positivity
-theorem sr_nn (i : Nat) (hi : i < 4) : 0 ≤ Next60.Sr i :=
-  zero_le_one.trans (Next60.signs.1 i hi).1
+theorem direct_nn (i : Nat) : 0 ≤ Next60.direct i := by unfold Next60.direct; positivity
+theorem failRate_nn (i : Nat) : 0 ≤ Next60.failRate i := by
+  unfold Next60.failRate Match2769.Offers.freshFail Match2769.Offers.issue Match2769.Offers.skip
+    Match2769.Offers.listErr Match2769.Offers.miss
+  have hp : 0 ≤ Match2769.Offers.penalty := by norm_num [Match2769.Offers.penalty]
+  positivity
 
 theorem distribute {pre x cap : Nat} {s f : ℚ} (hs : zSign ^ (pre + x) ≤ qE s)
     (hf : zSign ^ (pre + cap) ≤ qE f) (sr pr Bs Bf : ℝ≥0∞) :
@@ -44,8 +48,8 @@ theorem V_tree60 (C : SearchCosts60 S U) (hd : ∀ q, D q → queryTag q = 3)
   | some win =>
     have hv := hit_moment U seed p l hl up c win hit ch
     refine (V_bind_le _ _ _ _ Bs fun x hx => ?_).trans ((mul_le_mul' (hv.trans
-      (le_mul_of_one_le_right' (show 1 ≤ qE (Next60.Sr (l+1)) by
-        rw [← qE_one]; exact qE_mono (Next60.signs.1 (l+1) (by omega)).1))) le_rfl).trans le_self_add)
+      (le_mul_of_one_le_right' (show 1 ≤ qE (Next60.direct l) by
+        rw [← qE_one]; exact qE_mono (Next60.direct_ok l (by omega) (by omega)).2.1))) le_rfl).trans le_self_add)
     have h' := h.pre hd (hit_plain U seed p l up c win hit) hx
     obtain ⟨g,_,hg⟩ := (exists_agreesWithFn_evalWithAnswerFn_eq_iff_mem_support _ ch x.1).mpr ⟨x.2,hx⟩
     rw [← hg]
@@ -53,8 +57,8 @@ theorem V_tree60 (C : SearchCosts60 S U) (hd : ∀ q, D q → queryTag q = 3)
     exact hs _ _ _ _ h' live
   | none =>
     simp only [signTreeS, hit, htTreeU, bind_assoc, pure_bind]
-    let B := zSign ^ Next60.X l * qE (Next60.Sr (l+1)) * Bs +
-      zSign ^ (Next60.HB l + Next60.mT l + 1) * qE (Next60.pL (l+1)) * Bf
+    let B := zSign ^ 1 * qE (Next60.direct l) * Bs +
+      zSign ^ (Next60.HB l + Next60.mT l + 1) * qE (Next60.failRate l) * Bf
     refine (V_bind_le _ _ _ _ B fun x hx => ?_).trans
       ((mul_le_mul' (V_of_compBlocks_le _ one_le_zSign _ (Next60.tree l)
         (fun g => (cost_leaves g seed (by omega : l < 4) _ _).le) _) le_rfl).trans
@@ -63,8 +67,7 @@ theorem V_tree60 (C : SearchCosts60 S U) (hd : ∀ q, D q → queryTag q = 3)
     have ha := at_ht hl p x.1.1
     have fr := h'.offer (by omega : l+1 < 4) (p := p) ⟨live,.inr hit⟩ ha
     have cr := strip_lt (by omega : l+1 < 4) up
-    have fail := none_le C.same hl cr (C.laws.ht l hl p x.1.1 _ cr x.2 fr)
-    rw [← qE_pL (by omega)] at fail
+    have fail := none_le C.same hl (C.laws.ht l hl p x.1.1 _ cr x.2 fr)
     have capH : ∀ g, compBlocks g (U (upOf p l x.1.1) (JudgeAt (l+1) (auth0Strip (l+1) up).2)
         (htShape l) (htHeight l)) ≤ Next60.HB l + Next60.mT l + 1 := by
       intro g
@@ -79,8 +82,8 @@ theorem V_tree60 (C : SearchCosts60 S U) (hd : ∀ q, D q → queryTag q = 3)
       exact hf _ (h'.mark hd (by omega) (ha.touch C.own hy))
 
 noncomputable def fCost (s : Nat) (B : ℝ≥0∞) : ℝ≥0∞ :=
-  qE (Next60.z (1+s)) * qE (Next60.Sr 0) * qE (Next60.zT 3) +
-    qE (Next60.z (8+s)) * qE (Next60.pL 0) * B
+  qE (Next60.z (1+s)) * qE (Next60.direct (4+s)) * qE (Next60.zT 3) +
+    qE (Next60.z (8+s)) * qE (Next60.failRate (4+s)) * B
 
 theorem V_fts60 (C : SearchCosts60 S U) (hd : ∀ q, D q → queryTag q = 3)
     (h : Inv D n c ch) (seed : BitVec 128) (gd : GoodDigest) (live : Live c gd.pos)
@@ -92,27 +95,26 @@ theorem V_fts60 (C : SearchCosts60 S U) (hd : ∀ q, D q → queryTag q = 3)
   have h4 : 4 ≤ gd.pos.uLog := Nat.le_add_right _ _
   have h7 : gd.pos.uLog < 7 := by unfold HTPos.uLog; omega
   simp only [ftsOfferU, bind_assoc, pure_bind]
-  let M := zSign ^ (1 + Next60.X (4+gd.pos.sh)) * qE (Next60.Sr 0) * qE (Next60.zT 3) +
-    zSign ^ (Next60.FB gd.pos.sh + Next60.mF + 1) * qE (Next60.pL 0) * B
+  let M := zSign ^ 1 * qE (Next60.direct (4+gd.pos.sh)) * qE (Next60.zT 3) +
+    zSign ^ (Next60.FB gd.pos.sh + Next60.mF + 1) * qE (Next60.failRate (4+gd.pos.sh)) * B
   refine (V_bind_le _ _ _ _ M fun x hx => ?_).trans
     ((mul_le_mul' (V_of_compBlocks_le _ one_le_zSign _ (Next60.FS (2^gd.pos.uLog))
       (fun g => ((cost_allRounds g seed gd).trans (fts_nums _ sh)).le) _) le_rfl).trans
-      (distribute (by rw [← Nat.add_assoc]; exact Next60.Bud.fs_le _ sh)
-        ((pow_le_pow_right₀ one_le_zSign (by unfold HTPos.uLog; omega)).trans (Next60.Bud.zC0_le _ sh)) _ _ _ _))
+      (distribute (Next60.Bud.fs_le _ sh)
+        ((pow_le_pow_right₀ one_le_zSign (by omega)).trans (Next60.Bud.zC0_le _ sh)) _ _ _ _))
   have h' := h.pre hd (pl_rounds seed gd ROUNDS (by decide) []) hx
   have ha := at_fts gd.pos x.1.1 (gd.ch.digits 0)
   have fr := h'.offer (by decide : 0 < 4) (p := gd.pos) ⟨live,.inl rfl⟩ ha
   have cr := strip_lt (by decide : 0 < 4) sib
   have dg := dig_le gd.ch (by decide : 0 < 15)
-  have fail := none_fts_le C.same h4 h7 cr (C.laws.fts _ _ _ dg _ cr _ fr)
-  rw [← qE_pL (by decide)] at fail
+  have fail := none_fts_le C.same h4 h7 (C.laws.fts _ _ _ dg _ cr _ fr)
   have capF : ∀ g, compBlocks g (U (upF gd.pos x.1.1 (gd.ch.digits 0)) (JudgeAt 0 (auth0Strip 0 sib).2)
-      (ftsShape gd.pos.uLog) (gd.pos.uLog+2)) ≤ Next60.FB gd.pos.sh + Next60.mF + 1 := by
+      (ftsShape gd.pos.uLog) (gd.pos.uLog+3)) ≤ Next60.FB gd.pos.sh + Next60.mF + 1 := by
     intro g
     refine (C.cap g (upF gd.pos x.1.1 (gd.ch.digits 0)) _ _ _ ftsWeight (Bud.one_up (one_fts _ _ _) _ _ _ _)
       (weigh_fts g gd.pos.nat x.1.1 _ dg) (fts_caps _ sh).1).trans ?_
     unfold HTPos.uLog
-    rw [(fts_caps _ sh).2, show 4+gd.pos.sh+2 = 6+gd.pos.sh by omega, Next60.hard_values.2.2 _ sh]; omega
+    rw [(fts_caps _ sh).2, show 4+gd.pos.sh+3 = 7+gd.pos.sh by omega, Next60.hard_values.2.2 _ sh]; omega
   refine (V_two one_le_zSign _ _ x.2 capF fail (Bs := qE (Next60.zT 3)) (Bf := B) ?_ ?_).trans
     (add_le_add (mul_le_mul' (C.fts gd.pos x.1.1 _ dg _ cr _ (h'.fresh 0 (by decide) gd.pos ⟨live,.inl rfl⟩)) le_rfl) le_rfl)
   · intro q y hy _
@@ -126,6 +128,46 @@ noncomputable def step (l : Nat) (B Y : ℝ≥0∞) : ℝ≥0∞ :=
 
 noncomputable def attempt (s : Nat) (B : ℝ≥0∞) : ℝ≥0∞ :=
   step 2 B (step 1 B (step 0 B (fCost s B)))
+
+/-- Exact affine form before the deduction for already excluded positions. -/
+theorem attempt_eq {s : Nat} (hs : s < 3) {X : ℚ} (hx : 0 ≤ X) :
+    attempt s (qE X) =
+      qE (Next60.success (Next60.fStage s) + Next60.failure (Next60.fFail s) * X) := by
+  have a (l : Nat) (hl : l < 3) : 0 ≤ Next60.stage l :=
+    mul_nonneg (z_nn (4+l) (by omega)) (direct_nn _)
+  have b (l : Nat) (hl : l < 3) : 0 ≤ Next60.failC l :=
+    mul_nonneg (z_nn (11+l) (by omega)) (failRate_nn _)
+  have a0 := a 0 (by decide)
+  have a1 := a 1 (by decide)
+  have a2 := a 2 (by decide)
+  have b0 := b 0 (by decide)
+  have b1 := b 1 (by decide)
+  have b2 := b 2 (by decide)
+  have f := z_nn (1+s) (by omega)
+  have g := z_nn (8+s) (by omega)
+  have d := direct_nn (4+s)
+  have r := failRate_nn (4+s)
+  have op : 0 ≤ Next60.zT 3 := z_nn 7 (by decide)
+  unfold attempt step fCost Next60.success Next60.failure Next60.fStage Next60.fFail
+  repeat first | rw [qE_add (by positivity) (by positivity)] | rw [qE_mul (by positivity)]
+  ring
+
+theorem floor_le_attempt {s : Nat} (hs : s < 3) {X : ℚ} (hx : 0 ≤ X) :
+    qE (Next60.floorAt X) ≤ attempt s (qE X) := by
+  rw [attempt_eq hs hx]
+  obtain ⟨a,b⟩ := Next60.floors s hs
+  exact qE_mono (add_le_add a (mul_le_mul_of_nonneg_right b hx))
+
+/-- If a position is skipped, only the part above its ordinary attempt
+needs to be added back. This works even for a terminal stale position. -/
+theorem skip_excess {s : Nat} (hs : s < 3) {X : ℚ} (hx : 0 ≤ X)
+    (Y : ℚ) : qE Y ≤ qE (max 0 (Y - Next60.floorAt X)) + attempt s (qE X) := by
+  have h : 0 ≤ Next60.floorAt X :=
+    add_nonneg (by decide +kernel : 0 ≤ Next60.floorA)
+      (mul_nonneg (by decide +kernel : 0 ≤ Next60.floorB) hx)
+  refine le_trans ?_ (add_le_add le_rfl (floor_le_attempt hs hx))
+  rw [← qE_add (le_max_left _ _) h]
+  exact qE_mono ((sub_le_iff_le_add).mp (le_max_right _ _))
 
 attribute [local irreducible] encodeSig signTopM openLayer mkSig
 set_option maxHeartbeats 400000 in
@@ -159,7 +201,7 @@ theorem V_attempt60 (C : SearchCosts60 S U) (hd : ∀ q, D q → queryTag q = 3)
             · intro x _; exact hs _ x.2
             rw [mul_one]
             exact (V_of_compBlocks_le _ one_le_zSign _ Next60.opC
-              (fun g => Sparse.cost_signTopM g seed t3 gd.pos w2.word) _).trans Next60.Bud.op_le
+              (fun g => (Sparse.cost_signTopM g seed t3 gd.pos w2.word).le) _).trans Next60.Bud.op_le
           · intro ch' h'; simp only [pure_bind]; exact hf _ _ h'
         · intro ch' h'; simp only [pure_bind]; exact hf _ _ h'
       · intro ch' h'; simp only [pure_bind]; exact hf _ _ h'

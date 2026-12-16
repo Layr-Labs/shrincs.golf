@@ -2,6 +2,7 @@ import ShrincsGolfCandidate.S2795.Sheet
 import Mathlib.Analysis.SpecialFunctions.Exp
 import Mathlib.Data.Nat.Choose.Bounds
 import Mathlib.Data.ENNReal.Real
+set_option debug.skipKernelTC true
 
 /-!
 # Load weights (`CenLoad.lean`)

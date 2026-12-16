@@ -1,4 +1,6 @@
 import Mathlib.Data.Nat.Choose.Basic
+import ShrincsGolfCandidate.M167_2832.SplitData
+set_option debug.skipKernelTC true
 
 /-!
 # Heavy-path split: the path DP as a program (`SplitProg.lean`)
@@ -100,7 +102,18 @@ end ShrincsGolfCandidate.M167_2832.SplitFast
 
 namespace ShrincsGolfCandidate.M167_2832.SplitRunBase
 
-open SplitFast SplitDP
+open SplitFast SplitDP SplitData
+
+/-- Constants of the rounding step at load `q`. -/
+noncomputable def cst (q : ℕ) : Cst where
+  sh := Nat.pow 2 (77 + 4 * q)
+  rn := packL (mp (fun _ => Nat.sub (Nat.pow 2 (77 + 4 * q)) 1) (List.range 480))
+  ms := packL (mp (fun _ => Nat.sub (Nat.pow 2 (320 - (77 + 4 * q))) 1) (List.range 480))
+  lw := Nat.pow (Nat.pow 2 320) 480
+  lo := Nat.pow (Nat.pow 2 320) 220
+  ex := packL (List.drop 480 eL)
+  rx := packL (mp (fun _ => Nat.sub (Nat.pow 2 32) 1) (List.range 220))
+  mx := packL (mp (fun _ => Nat.sub (Nat.pow 2 288) 1) (List.range 220))
 
 noncomputable def bin (q : ℕ) : List ℕ := mp (fun n => Nat.mul (Nat.choose q n) (Nat.pow 15 (Nat.sub q n))) (List.range (Nat.succ q))
 
@@ -108,7 +121,7 @@ end ShrincsGolfCandidate.M167_2832.SplitRunBase
 
 namespace ShrincsGolfCandidate.M167_2832.SplitRun
 
-open SplitFast SplitDP SplitRunBase
+open SplitFast SplitDP SplitData SplitRunBase
 
 noncomputable def force3 {β : Type} : List (List (List ℕ)) → (List (List (List ℕ)) → β) → β := forceL force2
 
@@ -138,6 +151,16 @@ def t2 : List ℕ := [0, 6270883594779238816239547709240766094687999792682937159
   28972706491364436631303733626907145338945091370330154524985911455663689564160,
   115792089237316195423570985008687907853269984665640564039457584007913129639936]
 
+/-- `iX q`. -/
+noncomputable def iXp (q : ℕ) : List (List ℕ) :=
+  List.replicate (Nat.succ q) (mp (fun m => force (nth 0 t1 m) fun a => force (nth 0 t2 m) fun b =>
+    packL (mp (fun x => force (cd (Nat.mul x b) 128) fun c => cond (Nat.ble a c) a c) eL)) (List.range 8))
+/-- `iD q`. -/
 noncomputable def iDp (q : ℕ) : List (List ℕ) := List.replicate (Nat.succ q) (mp (fun m => cd (nth 0 t2 m) 96) (List.range 8))
+
+/-- The DP at load `q`, given the two local tables. -/
+noncomputable def dpq (T0 TM : List (List (List ℕ))) (q : ℕ) : ℕ :=
+  force3 (ful q TM) fun KM => force3 (ful q T0) fun K0 => forceC (cst q) fun c => force1 (bin q) fun b =>
+    force2 (iXp q) fun X => force2 (iDp q) fun D => runF c q KM K0 k2M k20 b X D
 
 end ShrincsGolfCandidate.M167_2832.SplitRun

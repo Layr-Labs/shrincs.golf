@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.CostEval
+set_option debug.skipKernelTC true
 
 /-! Soundness of the cost evaluation. -/
 

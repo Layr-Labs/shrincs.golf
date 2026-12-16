@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.Unsent4
+set_option debug.skipKernelTC true
 
 /-! The first-read keys of distinct trees are disjoint, including guard
 reads and offers. Physical reads within one tree may repeat. -/

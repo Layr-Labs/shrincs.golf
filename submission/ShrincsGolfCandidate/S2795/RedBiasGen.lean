@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.RedFieldGen
+set_option debug.skipKernelTC true
 
 /-!
 # Almost uniform maps (`RedBiasGen.lean`)

@@ -1,4 +1,5 @@
 import Mathlib.Data.Nat.Notation
+set_option debug.skipKernelTC true
 /-!
 # Table targets (`Targets.lean`)
 

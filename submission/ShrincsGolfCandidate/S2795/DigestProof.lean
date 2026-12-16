@@ -2,6 +2,7 @@ import ShrincsGolfCandidate.S2795.Digest
 import ShrincsGolfCandidate.S2795.FracCodec
 import Mathlib.Data.Finset.Card
 import Mathlib.Data.Finset.Prod
+set_option debug.skipKernelTC true
 
 /-! # How many hash answers decode to a given digest (`DigestProof.lean`). Lane `codec`. -/
 

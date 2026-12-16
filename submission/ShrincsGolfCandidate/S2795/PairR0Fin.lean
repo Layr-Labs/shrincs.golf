@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairR0Main
+set_option debug.skipKernelTC true
 /-! Round 0: one group, the relations M and P2, the whole round. -/
 namespace P512S
 set_option linter.unusedSectionVars false

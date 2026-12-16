@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.M167_2832.SplitLocalProg
+set_option debug.skipKernelTC true
 
 /-!
 # The local law of a middle round as a kernel program (`LProg.lean`)

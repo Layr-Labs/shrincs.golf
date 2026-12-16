@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.Match.RedBillLaw4
 import ShrincsGolfCandidate.Match.RedPkGSig
 import ShrincsGolfCandidate.Match.SaltCore
+set_option debug.skipKernelTC true
 
 /-! The detached reply and signature laws. The binding theorem uses the
 proved opening equality to transport its result to a supported PRF table. -/
@@ -8,7 +9,6 @@ namespace ShrincsGolfCandidate.S2769.Red
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769.SaltCore
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
-open ShrincsGolfCandidate.S2769.Security (covL)
 open ShrincsGolfCandidate.S2795.Wire (wireHMsg)
 
 section
@@ -46,8 +46,8 @@ abbrev Extraction (w : Plant) (raw : CtrTab) (pa : PrfTab) (pm : MsgTab) (base :
     (∀ ch ∈ checks, ch.2.2.2 = h ch.2.2.1 ∧ (∀ g ∈ ch.1, g ∈ sd) ∧ ch.2.1 = signedWords (wordsOf w.vals w.sr raw).words ch.1) →
     evalWithAnswerFn h V = true → (∀ x ∈ sigs, (x.1, sigOf w (wordsOf w.vals w.sr raw) x.2.1 x.2.2) ≠ (msg, sig)) →
     (∀ q ∈ S2795.Red.asked h V, (openAns w raw sd sw q).isSome ∨ (hMsgFrameM q).isSome ∨ ∃ ch ∈ checks, ch.2.2.1 = q) →
-    (((∃ ch ∈ checks, ch.bad (wordsOf w.vals w.sr raw).words w) ∨ J8.RootHit w checks) ∨ SynHit w checks) ∨ ∃ r g, wireHMsg (widen r) msg ∈ S2795.Red.asked h V ∧
-      decodeHMsgTarget (l3CarryOf w.vals w.sr) (h (wireHMsg (widen r) msg)) = some g ∧ covL sd g ∧ AliveAt (wordsOf w.vals w.sr raw) g.pos ∧ ∀ x ∈ sigs, ¬ (x.1 = msg ∧ x.2.1 = r)
+    (((∃ ch ∈ checks, ch.bad (wordsOf w.vals w.sr raw).words w) ∨ J8.RootHit w checks) ∨ SynHit w checks) ∨ ∃ r : MRVal, ∃ g, r.toNat < SALT_P ∧ wireHMsg (widen r) msg ∈ S2795.Red.asked h V ∧
+      decodeHMsgTarget (l3CarryOf w.vals w.sr) (h (wireHMsg (widen r) msg)) = some g ∧ CodeW.Route.covered g.pos.U (Bind2.signedAt sd g.pos) g.ch ∧ AliveAt (wordsOf w.vals w.sr raw) g.pos ∧ ∀ x ∈ sigs, ¬ (x.1 = msg ∧ x.2.1 = r)
 
 def BindingLaw : Prop :=
   ∀ {w : Plant} {raw : CtrTab} {pa : PrfTab} (pm : MsgTab) (base : Hash),

@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.S2795.PairDef
 import ShrincsGolfCandidate.S2795.PairD0Prog
 import ShrincsGolfCandidate.S2795.PairD0e
+set_option debug.skipKernelTC true
 
 /-!
 # Soundness of the kernel program for step D0

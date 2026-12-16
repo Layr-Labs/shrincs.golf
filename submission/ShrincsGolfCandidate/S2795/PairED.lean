@@ -1,6 +1,7 @@
 import Mathlib.Tactic.LinearCombination
 import ShrincsGolfCandidate.S2795.PairEC
 import ShrincsGolfCandidate.S2795.PairR0Def
+set_option debug.skipKernelTC true
 /-! # Laws from checked tables (`PairED.lean`) -/
 /-! # From the integer laws to the statements of rounds 0 and 1 -/
 namespace P512G

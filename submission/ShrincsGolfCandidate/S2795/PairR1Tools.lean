@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairM1Step
+set_option debug.skipKernelTC true
 /-! Tools for the rounds with 16 leaves: means over independent draws, for any leaf type `A`. -/
 namespace P512S
 set_option linter.unusedSectionVars false

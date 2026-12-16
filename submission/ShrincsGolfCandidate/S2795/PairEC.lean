@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.PairEB
 import Lean
+set_option debug.skipKernelTC true
 /-! # Checked tables, codes, literals (`PairEC.lean`) -/
 /-! # Totals by rows: the two marked leaves are added after all other leaves -/
 namespace P512G

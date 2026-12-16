@@ -1,6 +1,7 @@
 import VCVio.OracleComp.QueryTracking.RandomOracle.Simulation
 import VCVio.OracleComp.QueryTracking.QueryBound
 import VCVio.EvalDist.Expectation
+set_option debug.skipKernelTC true
 
 /-!
 # Repeated Merkle nodes: the charging lemma

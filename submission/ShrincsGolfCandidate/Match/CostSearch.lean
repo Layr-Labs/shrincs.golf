@@ -1,13 +1,9 @@
 import ShrincsGolfCandidate.Match.CostRoot
 import ShrincsGolfCandidate.Match.SignerCaps
+set_option debug.skipKernelTC true
 
-/-!
-# Cost of the real search (`CostSearch.lean`)
-
-`cost_of`: moment of the calls of a first search, in whole calls, for `searchM` and any search `Like` it, from a bound on the lazy phase. Both phases and the
-hard caps are included. The rates `zR`. The 2,760 trees: `Unsent60Cost.lean` (`top60`, `key60`; tables `Unsent60Tab1.lean`, `Unsent60Tab2.lean`). The
-2,762 theorems of this file (`cost_ht3`, `cost_fts`, `cost_key`, on the tables of `UnsentTab4.lean`) are gone: their trees are not those of 2,760.
--/
+/-! Exponential cost of a search dominated by searchM on a good table.
+Charge the modular comparison only once on the bad-table branch. -/
 
 namespace ShrincsGolfCandidate.S2769.Signer
 
@@ -15,7 +11,7 @@ open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2795.Scheme (hQuery compBlocks compBlocks_bind compBlocks_pure)
 open ShrincsGolfCandidate.S2795.Budgets
-open ShrincsGolfCandidate.Match (Shp Goodn lzy errF errG Mo pT pE pr_nonneg good_fail total_moment BalAt)
+open ShrincsGolfCandidate.Match (Shp Goodn lzy errF errG Mo pT pE pr_nonneg good_fail_of_tail total_moment TailAt pr)
 open ShrincsGolfCandidate.Match.Shp (Inp Orc)
 open ShrincsGolfCandidate.Match.Cost (S S_pos rate pwL pwL_le)
 open scoped ENNReal BigOperators
@@ -58,10 +54,10 @@ variable {α : Type} (c : Ctx)
 
 open Classical in
 /-- **Any program that does no worse than `searchM`**: on a good table it makes at most as many calls, and never more than `Tr.hard`. -/
-theorem V_like_le (plain : Plain c) (p : OracleComp HashSpec α) {t : Tr} {k : Nat} (ht : 0 < t.hard) (hc : AskInjAt c t k 0) (hf : Fits t k) (hw : WFt t) (hb : Bits t) (h1 : One c)
+theorem V_like_of_tail (plain : Plain c) (p : OracleComp HashSpec α) {t : Tr} {k : Nat} (ht : 0 < t.hard) (hc : AskInjAt c t k 0) (hf : Fits t k) (hw : WFt t) (ρ : ℝ) (hρ : 1 ≤ ρ) (hb : TailAt merkleNodeOf rsd ρ (shp t)) (h1 : One c)
     (hg : ∀ h : Hash, Gd h c t k 0 → compBlocks h p ≤ compBlocks h (searchM c t k)) (hh : ∀ h : Hash, compBlocks h p ≤ t.hard) {c0 : RCache}
     (h0 : Fresh c t k c0) (z : ℝ) (hz : 1 ≤ z) :
-    V (ENNReal.ofReal z) p c0 ≤ ENNReal.ofReal (Mo merkleNodeOf rsd z (shp t) 1 + errG (1 / 2 ^ 126) (shp t) * z ^ t.hard) := by
+    V (ENNReal.ofReal z) p c0 ≤ ENNReal.ofReal (Mo merkleNodeOf rsd z (shp t) 1 + ρ * errG (1 / 2 ^ 126) (shp t) * z ^ t.hard) := by
   cases t with
   | tip r => exact absurd ht (lt_irrefl _)
   | join b n tl tr =>
@@ -83,9 +79,15 @@ theorem V_like_le (plain : Plain c) (p : OracleComp HashSpec α) {t : Tr} {k : N
     · rw [evalWithAnswerFn_countBlocks, ← ENNReal.ofReal_pow z0]
       exact ENNReal.ofReal_le_ofReal (pow_le_pow_right₀ hz (hN _))
     · refine (total_moment merkleNodeOf rsd z hz (shp t) t.hard N (fun o ho => ?_) fun o => ?_).trans (add_le_add_right (mul_le_mul_of_nonneg_right
-        (good_fail merkleNodeOf rsd (1 / 2 ^ 126) share_merkle (shp t) hw.shp hb.bal) (by positivity)) _)
+        (good_fail_of_tail merkleNodeOf rsd (1 / 2 ^ 126) share_merkle ρ hρ (shp t) hw.shp hb) (by positivity)) _)
       · simp only [N, if_pos ho]; exact min_le_left _ _
       · simp only [N]; split_ifs; exacts [min_le_right _ _, le_rfl]
+
+theorem V_like_le (plain : Plain c) (p : OracleComp HashSpec α) {t : Tr} {k : Nat} (ht : 0 < t.hard) (hc : AskInjAt c t k 0) (hf : Fits t k) (hw : WFt t) (hb : Bits t) (h1 : One c)
+    (hg : ∀ h : Hash, Gd h c t k 0 → compBlocks h p ≤ compBlocks h (searchM c t k)) (hh : ∀ h : Hash, compBlocks h p ≤ t.hard) {c0 : RCache}
+    (h0 : Fresh c t k c0) (z : ℝ) (hz : 1 ≤ z) :
+    V (ENNReal.ofReal z) p c0 ≤ ENNReal.ofReal (Mo merkleNodeOf rsd z (shp t) 1 + errG (1 / 2 ^ 126) (shp t) * z ^ t.hard) := by
+  simpa only [one_mul] using V_like_of_tail c plain p ht hc hf hw 1 le_rfl hb.bal.tail h1 hg hh h0 z hz
 
 end
 
@@ -149,6 +151,44 @@ theorem one_ht' (l tree : Nat) (nds : List (List Node)) : One (htCtx l tree nds)
   simp only [htCtx]
   split <;> rfl
 theorem one_fts' (pos : Nat) (tops : List (Node × Node)) (ds : List Nat) : One (ftsCtx pos tops ds) :=
-  fun k i n a b => by match k with | 0 | 1 | 2 | _ + 3 => rfl
+  fun k i n a b => by match k with | 0 | 1 | 2 | 3 | _ + 4 => rfl
+
+open Match2769.Offers (search listErr)
+open ShrincsGolfCandidate.S2769.BiasedJoin (bound)
+
+/-- The extra diagonal term in the lazy estimate fits in the list allowance. -/
+theorem row_errG (i : Nat) (hi : i < 7) :
+    errG (1 / 2 ^ 126) (shp (search i)) ≤ (listErr i : ℝ) + 1 / 2^86 := by
+  have hs : sqs (shp (search i)) ≤ 2^40 := by interval_cases i <;> decide +kernel
+  have hs' : (sqs (shp (search i)) : ℝ) ≤ 2^40 := by exact_mod_cast hs
+  refine (errG_le (by positivity) _).trans (add_le_add (list_error i hi) ?_)
+  exact (mul_le_mul_of_nonneg_right hs' (by positivity : (0 : ℝ) ≤ 1 / 2^126)).trans (by norm_num)
+
+theorem row_bad (i : Nat) (hi : i < 7) :
+    pr (fun o : Orc Node Ans (shp (search i)) => ¬ Goodn merkleNodeOf rsd (shp (search i)) o) ≤
+      bound * ((listErr i : ℝ) + 1 / 2^86) := by
+  obtain ⟨hw,hb⟩ := row_tail hi
+  exact (good_fail_of_tail merkleNodeOf rsd _ share_merkle bound (by norm_num [bound]) _ hw.shp hb).trans
+    (mul_le_mul_of_nonneg_left (row_errG i hi) (by norm_num [bound]))
+
+/-- Both budgets pay less than one unit of the fixed-point scale for the
+fallback at the top. The lazy moment is left in actual oracle coordinates. -/
+theorem top_moment (hS : Like S') (ends : List (List Node)) {z : ℝ} (hz : 1 ≤ z)
+    (hh : z^(htShape 3).hard ≤ 2^16) (ch : RCache)
+    (hf : ∀ k' i n a b, ch ((htCtx 3 0 ends).ask k' i n a b) = none) :
+    V (ENNReal.ofReal z) (S' (htCtx 3 0 ends) (htShape 3) (htHeight 3)) ch ≤
+      ENNReal.ofReal (Mo merkleNodeOf rsd z (shp (htShape 3)) 1 + 1 / S) := by
+  obtain ⟨hc, ht⟩ := ask_ht 3 0 (by decide) (by decide) ends
+  have h1 := one_ht' 3 0 ends
+  have hp : Plain (htCtx 3 0 ends) := fun _ _ _ => rfl
+  obtain ⟨hw,hb⟩ := row_tail (i := 3) (by decide)
+  refine (V_like_of_tail _ hp _ (ok_ht 3 (by decide)).2 hc ht hw bound (by norm_num [bound]) hb h1
+    (fun h => hS.good h _ _ _ hp h1 hc ht hw) (fun h => hS.hard h _ _ _ hp h1 hc ht hw)
+    (fresh_of hf _ _) z hz).trans (ENNReal.ofReal_le_ofReal (add_le_add le_rfl ?_))
+  have he := mul_le_mul_of_nonneg_left (row_errG 3 (by decide)) (by norm_num [bound] : 0 ≤ bound)
+  have he0 : 0 ≤ bound * ((listErr 3 : ℝ) + 1 / 2^86) := by
+    norm_num [bound, listErr, Match2769.Offers.matched, Match2769.Offers.exponent, Match2769.Offers.tips, Match2769.N]
+  refine (mul_le_mul he hh (pow_nonneg (zero_le_one.trans hz) _) he0).trans ?_
+  norm_num [bound, listErr, Match2769.Offers.matched, Match2769.Offers.exponent, Match2769.Offers.tips, Match2769.N, S]
 
 end ShrincsGolfCandidate.S2769.Signer

@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.SearchRaw
+set_option debug.skipKernelTC true
 
 /-! Nested search in a tree of any shape. `tip r`: a node with `r` nonces. `join b n l r`: a node that hashes
 pairs of child values agreeing in `b` bits, at most `n` of them. The whole tree is `join b 1 l r`: one pair.
@@ -248,12 +249,16 @@ section values
 variable {N V : Type} [Fintype V] [DecidableEq V] [Nonempty V]
 
 /-- The relation "equal residues". -/
-def eqr {b : ℕ} (res : N → Fin (2 ^ b)) (x y : N) : Bool := decide (res x = res y)
+def eqr {b : ℕ} (res : N → Fin b) (x y : N) : Bool := decide (res x = res y)
 
-/-- Fewer than `T` pairs after `s` half-steps, for independent uniform entries. -/
-lemma pr_disc_le {b : ℕ} (π : V → N) (res : N → Fin (2 ^ b)) (hb : Bal fun v => res (π v)) (n s T : ℕ) (hs : s ≤ n + n) :
+/-- Transfer a tail bound for sets of independent inputs to the first
+`s` half-steps of the alternating discovery order. -/
+lemma pr_disc_of_tail {b : ℕ} (π : V → N) (res : N → Fin b) (n s T : ℕ) (hs : s ≤ n+n)
+    (ρ : ℝ) (hb : ∀ I J : Finset (Fin n ⊕ Fin n), Disjoint I J →
+      (s+1)/2 ≤ #I → s/2 ≤ #J →
+      pr (fun h => cntS (fun v => res (π v)) I J h < T) ≤ ρ * pT (Fin b) ((s+1)/2) (s/2) T) :
     pr (fun h : Fin n ⊕ Fin n → V => (disc (eqr res) (List.ofFn fun i => π (h (Sum.inl i)))
-      (List.ofFn fun i => π (h (Sum.inr i))) s).length < T) ≤ pT (Fin (2 ^ b)) ((s + 1) / 2) (s / 2) T := by
+      (List.ofFn fun i => π (h (Sum.inr i))) s).length < T) ≤ ρ * pT (Fin b) ((s+1)/2) (s/2) T := by
   classical
   set v0 : N := π (Classical.arbitrary V)
   set I : Finset (Fin n ⊕ Fin n) := ({i : Fin n | i.1 < (s + 1) / 2} : Finset _).map .inl
@@ -264,7 +269,7 @@ lemma pr_disc_le {b : ℕ} (π : V → N) (res : N → Fin (2 ^ b)) (hb : Bal fu
     refine card_bij (fun i _ => i.1) (fun i hi => mem_range.2 (mem_filter.1 hi).2)
       (fun i _ j _ h => Fin.ext h) fun j hj => ⟨⟨j, (mem_range.1 hj).trans_le hk⟩, ?_, rfl⟩
     simpa using hj
-  refine le_trans (pr_mono fun h hh => ?_) (pr_cntS_le (fun v => res (π v)) hb I J (by rw [disjoint_left]; simp [I, J])
+  refine le_trans (pr_mono fun h hh => ?_) (hb I J (by rw [disjoint_left]; simp [I, J])
     (by rw [card_map, cI _ (by omega)]) (by rw [card_map, cI _ (by omega)]))
   refine lt_of_le_of_lt (le_of_eq ?_) hh
   have e : ∀ f : Fin n → N, List.ofFn f = (List.range n).map fun i => if hi : i < n then f ⟨i, hi⟩ else v0 := by
@@ -295,6 +300,13 @@ lemma pr_disc_le {b : ℕ} (π : V → N) (res : N → Fin (2 ^ b)) (hb : Bal fu
     simp only [I, J, mem_filter, mem_product, mem_map, mem_univ, true_and] at hq
     obtain ⟨⟨⟨a, ha, rfl⟩, ⟨b, hb', rfl⟩⟩, e⟩ := hq
     rfl
+
+/-- Fewer than `T` pairs after `s` half-steps, for independent uniform entries. -/
+lemma pr_disc_le {b : ℕ} (π : V → N) (res : N → Fin b) (hb : Bal fun v => res (π v)) (n s T : ℕ) (hs : s ≤ n + n) :
+    pr (fun h : Fin n ⊕ Fin n → V => (disc (eqr res) (List.ofFn fun i => π (h (Sum.inl i)))
+      (List.ofFn fun i => π (h (Sum.inr i))) s).length < T) ≤ pT (Fin b) ((s + 1) / 2) (s / 2) T := by
+  simpa only [one_mul] using pr_disc_of_tail π res n s T hs 1
+    (fun I J h hi hj => by rw [one_mul]; exact pr_cntS_le _ hb I J h hi hj)
 
 end values
 

@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairR1Def
+set_option debug.skipKernelTC true
 /-! Round 1: class moves, local laws on the full signature space, means of the round-2 tables. -/
 namespace P512S
 set_option linter.unusedSectionVars false

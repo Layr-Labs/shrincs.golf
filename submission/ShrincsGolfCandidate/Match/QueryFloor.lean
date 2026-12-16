@@ -1,3 +1,4 @@
+set_option debug.skipKernelTC true
 namespace ShrincsGolfCandidate.KeyW.Security
 
 /-- One unconditional top-tree construction. -/

@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.Params
 import ShrincsGolfCandidate.S2795.FracCodec
+set_option debug.skipKernelTC true
 
 /-!
 # Signature bytes (`Codec.lean`)

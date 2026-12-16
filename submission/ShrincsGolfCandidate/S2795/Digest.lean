@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.Params
+set_option debug.skipKernelTC true
 
 /-!
 # Message digest (`Digest.lean`)

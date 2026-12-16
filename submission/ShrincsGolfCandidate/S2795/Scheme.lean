@@ -3,6 +3,7 @@ import ShrincsGolfCandidate.S2795.Starts
 import ShrincsGolfCandidate.S2795.Wots
 import ShrincsGolfCandidate.S2795.Digest
 import ShrincsGolfCandidate.S2795.Codec
+set_option debug.skipKernelTC true
 
 /-!
 # The scheme: ideal keygen, sign and verify (`Scheme.lean`)

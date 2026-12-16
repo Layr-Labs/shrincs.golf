@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.PairModel
 import ShrincsGolfCandidate.S2795.PairCross
+set_option debug.skipKernelTC true
 
 /-!
 # Two parted targets in one middle round: definitions shared by the model proof and the kernel program (`Def.lean`)

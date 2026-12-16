@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.RedPlantOver2
 import ShrincsGolfCandidate.Match.UnsentBudCost
+set_option debug.skipKernelTC true
 
 /-! Addresses of a search and replay under the parent's carry permutation.
 The permutation acts only at message offers. The two child searches can

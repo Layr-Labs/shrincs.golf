@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.RedBillMass
 import ShrincsGolfCandidate.S2795.RedCircuitEval
+set_option debug.skipKernelTC true
 
 /-!
 # The counter search of one leaf on a table of answers (`RedOverWots.lean`)

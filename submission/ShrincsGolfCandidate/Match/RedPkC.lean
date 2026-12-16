@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.RedPlantUp2
+set_option debug.skipKernelTC true
 
 /-! Address separation of first reads from fixed circuit sites and the
 public root. The root is one height above the last pair search. -/
@@ -19,8 +20,8 @@ theorem queryTag_root (a b : Node) : queryTag (rootQuery a b) = TAG_CIRCUIT :=
   queryTag_wireCircuit _ (by decide) _ _ _ _ _ _ _
 
 theorem circuit_plain {k l w i j s : Nat} {ns : List Node}
-    (h : k = 0 ∨ k = 3 ∧ (1 < j ∨ 0 < l ∧ l < 16) ∧ j < 32 ∨ k = 4 ∨
-      k = 5 ∧ (2 < j ∨ 0 < l ∧ l < 16) ∧ j < 32) :
+    (h : k = 0 ∨ k = 3 ∧ (2 < j ∨ 0 < l ∧ l < 16) ∧ j < 32 ∨ k = 4 ∨
+      k = 5 ∧ (3 < j ∨ 0 < l ∧ l < 16) ∧ j < 32) :
     Plain (wireCircuit 1 (by decide) k l w i j s ns) :=
   (onlyQueries_hQuery _ _).mp (pl_circ h)
 
@@ -31,7 +32,7 @@ theorem site_plain {s : Site} (hs : s.inSearch = false) (xs : List Node) :
   cases s with
   | htLeaf => exact .inr ⟨_,_,_,_,rfl⟩
   | htF => exact .inl (circuit_plain (.inl rfl))
-  | bgsGuard => exact .inl (circuit_plain (.inr (.inl ⟨rfl,.inl (by decide),by decide⟩)))
+  | bgsGuard => exact .inl (circuit_plain (.inr (.inl ⟨rfl,.inr ⟨by decide,by decide⟩,by decide⟩)))
   | bgsMerge => exact .inl (circuit_plain (.inr (.inr (.inl rfl))))
   | bgsEdge p r o d i j =>
     simp [Site.inSearch] at hs

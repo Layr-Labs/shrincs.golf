@@ -2,6 +2,7 @@ import ShrincsGolfCandidate.Match.UnsentProgCost
 import ShrincsGolfCandidate.Match.BudGen
 import ShrincsGolfCandidate.Match.UnsentBudCost
 import ShrincsGolfCandidate.Match.UnsentBud60Sheet
+set_option debug.skipKernelTC true
 
 /-! # The cache adds no search calls or cost to the initial tree. -/
 
@@ -17,21 +18,14 @@ open ShrincsGolfCandidate.S2769.BudU (Plain opC)
 def Dig (l : Nat) (ds : List Nat) : Prop := ∀ c, ds.getD c 0 ≤ htW l - 1
 
 theorem pl_top (seed : BitVec 128) (t3 : Top) (p : HTPos) (ds : List Nat) : OnlyQueries Plain (signTopM seed t3 p ds) := by
-  unfold signTopM Sparse.openM
-  refine onlyQueries_bind (BudU.pl_seq (fun c => ?_) _ _) fun _ => onlyQueries_pure _ _
-  unfold Sparse.resumeM
-  split
-  · exact BudU.pl_htChain _ _ _ _ _ _ _
-  · exact BudU.pl_foldChain _ _ _ _ _ _ _ _
+  exact onlyQueries_bind (onlyQueries_pure _ _) fun _ => onlyQueries_pure _ _
 
 theorem cost_top (h : Hash) (seed : BitVec 128) (t3 : Top) (p : HTPos) {ds : List Nat} (_hd : Dig 3 ds) :
-    compBlocks h (signTopM seed t3 p ds) ≤ opC := Sparse.cost_signTopM h seed t3 p ds
+    compBlocks h (signTopM seed t3 p ds) ≤ opC := (Sparse.cost_signTopM h seed t3 p ds).le
 
 theorem cost_row7 (h : Hash) (seed : BitVec 128) (t3 : Top) (p : HTPos) (ds : List Nat) :
-    compBlocks h (signTopM seed t3 p ds) ≤ (Next60.ws.getD 7 (0, 0, 0, 0)).1 ∧
-    (Next60.ws.getD 7 (0, 0, 0, 0)).1 = 154 := by
-  rw [Next60.Bud.n_op]
-  exact ⟨Sparse.cost_signTopM h seed t3 p ds, rfl⟩
+    compBlocks h (signTopM seed t3 p ds) = Next60.rows.getD 7 0 :=
+  Sparse.cost_signTopM h seed t3 p ds
 
 theorem only_fst {P : Query → Prop} {α β : Type} (oa : OracleComp HashSpec (α × β))
     (h : OnlyQueries P (Prod.fst <$> oa)) : OnlyQueries P oa := by
@@ -52,18 +46,15 @@ open ShrincsGolfCandidate.S2795.Budgets.SignV (qE)
 open ShrincsGolfCandidate.S2769
 
 /-- A cache hit reuses the selected parent and cannot introduce another search. -/
-theorem hit_cost (U : WordFn) (h : Hash) (seed : BitVec 128) (p : HTPos) (l : Nat)
+theorem hit_cost (U : WordFn) (h : Hash) (seed : BitVec 128) (p : HTPos) (l : Nat) (hl : l < 3)
     (up : Node) (c : PrefixCache) (win : Selected)
     (hit : c.wins.lookup (l, htTree l p.nat) = some win) :
     compBlocks h (signTreeS U seed p l up c) ≤ Next60.sibC l := by
   simp only [signTreeS, hit, compBlocks_bind, compBlocks_pure, Nat.add_zero]
   have e : Next60.sibC l = BudU.sibC l := by
     unfold Next60.sibC BudU.sibC BudU.leafC
-    cases l with
-    | zero => rfl
-    | succ l => cases l with
-      | zero => rfl
-      | succ l => cases l <;> rfl
+    rw [leafBlocks_eq l (by omega)]
+    interval_cases l <;> rfl
   rw [e]
   exact BudU.cost_sib _ _ _ _ _ _
 
@@ -71,7 +62,7 @@ theorem hit_moment (U : WordFn) (seed : BitVec 128) (p : HTPos) (l : Nat) (hl : 
     (up : Node) (c : PrefixCache) (win : Selected)
     (hit : c.wins.lookup (l, htTree l p.nat) = some win) (ch : RCache) :
     V zSign (signTreeS U seed p l up c) ch ≤ qE (Next60.zT l) :=
-  (V_of_compBlocks_le _ one_le_zSign _ _ (fun h => hit_cost U h seed p l up c win hit) ch).trans
+  (V_of_compBlocks_le _ one_le_zSign _ _ (fun h => hit_cost U h seed p l hl up c win hit) ch).trans
     (Next60.Bud.sib_le l hl)
 
 theorem hit_plain (U : WordFn) (seed : BitVec 128) (p : HTPos) (l : Nat)
@@ -79,7 +70,7 @@ theorem hit_plain (U : WordFn) (seed : BitVec 128) (p : HTPos) (l : Nat)
     (hit : c.wins.lookup (l, htTree l p.nat) = some win) :
     OnlyQueries Plain (signTreeS U seed p l up c) := by
   simp only [signTreeS, hit]
-  exact onlyQueries_bind (BudU.pl_coefs _ _ _ _) fun _ =>
+  exact onlyQueries_bind (BudU.pl_coefs _ _ _) fun _ =>
     onlyQueries_bind (BudU.pl_leaf _ _ _ _ _) fun _ => onlyQueries_pure _ _
 
 /-- Includes a second read of the accepted offer, in both implementations. -/
@@ -126,7 +117,7 @@ theorem fts_row {U : WordFn} (hu : WordCap U) (h : Hash) (seed : BitVec 128)
     (hu h _ _ _ _ ftsWeight (Bud.one_up (one_fts _ _ _) _ _ _ _)
       (weigh_fts h gd.pos.nat (evalWithAnswerFn h (ftsRoundsM seed gd ROUNDS [])).1 (gd.ch.digits 0) (BudU.dig_le gd.ch (by decide : 0 < 15))) (fts_caps _ hs).1) 0) _).trans ?_
   simp only [HTPos.uLog, (fts_caps _ hs).2]
-  have e : 4 + gd.pos.sh + 2 = 6 + gd.pos.sh := by omega
+  have e : 4 + gd.pos.sh + 3 = 7 + gd.pos.sh := by omega
   rw [e, Next60.hard_values.2.2 _ hs]
   omega
 

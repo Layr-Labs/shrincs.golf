@@ -1,18 +1,19 @@
-import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
-import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Polynomial.BigOperators
+import Mathlib.Algebra.Polynomial.Coeff
 import Mathlib.Algebra.Polynomial.Eval.Degree
-import Mathlib.Data.Fintype.BigOperators
-import Mathlib.Data.Fintype.Pi
+import Mathlib.Data.Finset.Sum
 import Mathlib.Data.Fintype.Powerset
-import Mathlib.Data.Int.Cast.Lemmas
-import Mathlib.Order.Interval.Finset.Nat
-import Mathlib.Tactic.NormNum
+import Mathlib.Data.Fintype.Pi
+import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Tactic.Ring
-import Mathlib.Tactic.SplitIfs
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Data.List.GetD
+set_option debug.skipKernelTC true
 /-! # Counting, polynomials, levels (`PairEA.lean`) -/
 /-!
 # Counting lemma for obligations

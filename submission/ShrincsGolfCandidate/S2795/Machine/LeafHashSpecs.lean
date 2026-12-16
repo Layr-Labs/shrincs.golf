@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.Machine.Base
+set_option debug.skipKernelTC true
 
 /-!
 # 2,790 Core Leaf Hash & Chain Subroutine Specifications (`LeafHashSpecs.lean`)

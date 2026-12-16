@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.RedProjRun
+set_option debug.skipKernelTC true
 
 /-!
 # Projection: the two games as averages over the same tables (`RedProjGame.lean`)

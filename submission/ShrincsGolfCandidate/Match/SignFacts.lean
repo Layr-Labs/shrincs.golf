@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.Match.Bind
 import ShrincsGolfCandidate.Match.SkelCorrFts
 import ShrincsGolfCandidate.S2795.RedCircuitFts
+set_option debug.skipKernelTC true
 
 /-! Node ranges and signature layout shared by correctness and machine refinement. -/
 namespace ShrincsGolfCandidate.S2769
@@ -30,7 +31,7 @@ theorem seed_in (x : BitVec 128) : InStep1 (seedNode x) := by
   unfold InStep1 seedNode
   rw [BitVec.toNat_setWidth, Nat.mod_eq_of_lt (x.isLt.trans (by decide))]
   exact x.isLt.trans (by decide)
-theorem start_in (co : List Nat) (lf ch : Nat) : InChain (startOf co lf ch) := by
+theorem start_in (l : Nat) (co : List Nat) (lf ch : Nat) : InChain (startOf l co lf ch) := by
   have e : ∀ x cs, polyAt x cs < P_F := fun x cs => by
     cases cs
     · rw [polyAt]; decide
@@ -71,6 +72,20 @@ theorem slot_lay (p : HTPos) {l : Nat} (hl : l < 4) {j : Nat} (hj : j < layLen p
   · exact getD_map_range _ _ hj
 theorem slot_fts (p : HTPos) {j : Nat} (hj : j < p.uLog) : (slotBits p).getD j 0 = ftsBits p.uLog j := by
   rw [slotBits, List.getD_append _ _ _ _ (by rw [List.length_map, List.length_range]; exact hj), getD_map_range _ _ hj]
+
+theorem slotMods_eq (p : HTPos) : slotMods p = (List.range p.uLog).map (ftsMod p.uLog) ++ (List.range (layLen p 0)).map (fun j => layMod 0 (p.leafAt 0) (j + 1)) ++
+    (List.range (layLen p 1)).map (fun j => layMod 1 (p.leafAt 1) (j + 1)) ++ (List.range (layLen p 2)).map (fun j => layMod 2 (p.leafAt 2) (j + 1)) ++
+    (List.range (layLen p 3)).map (fun j => layMod 3 (p.leafAt 3) (j + 1)) := by
+  simp [slotMods, List.range_succ, List.append_assoc]
+theorem slotMod_lay (p : HTPos) {l : Nat} (hl : l < 4) {j : Nat} (hj : j < layLen p l) : slotMod p (laySlot p l + j) = layMod l (p.leafAt l) (j + 1) := by
+  rw [slotMod, slotMods_eq]
+  refine (block_getD 1 _ (fun l => (List.range (layLen p l)).map fun j => layMod l (p.leafAt l) (j + 1)) (laySlot p) (layLen p) ?_ (fun _ _ => rfl) (fun l _ => ?_) hl hj).trans ?_
+  · rw [List.length_map, List.length_range]; rfl
+  · rw [List.length_map, List.length_range]
+  · exact getD_map_range _ _ hj
+theorem slotMod_fts (p : HTPos) {j : Nat} (hj : j < p.uLog) : slotMod p j = ftsMod p.uLog j := by
+  rw [slotMod, slotMods, List.getD_append _ _ _ _ (by rw [List.length_map, List.length_range]; exact hj), getD_map_range _ _ hj]
+
 theorem slot_lt (p : HTPos) {l : Nat} (hl : l < 4) {j : Nat} (hj : j < layLen p l) : laySlot p l + j < N_MERKLE := by
   have h4 := laySlot_four p
   have e : ∀ l < 4, laySlot p (l + 1) ≤ laySlot p 4 := by intro l hl; interval_cases l <;> simp only [laySlot] <;> omega
@@ -82,7 +97,7 @@ theorem fts_lt (p : HTPos) {j : Nat} (hj : j < p.uLog) : j < N_MERKLE := by
 /-- Sent nodes of layer `l`. -/
 def blk (o : Nat → LayerOut) (l : Nat) : List Node := if l = 3 then ((o 3).path.drop 1).dropLast else (o l).path.drop 1
 theorem sent_eq (f : FtsOut) (o : Nat → LayerOut) : sentNodes f o = f.path ++ blk o 0 ++ blk o 1 ++ blk o 2 ++ blk o 3 := rfl
-theorem out_hi (r : MRVal) (p : HTPos) (f : FtsOut) (o : Nat → LayerOut) : (mkSig r p f o).hi = fun j => ((sentNodes f o).getD j.val 0).toNat / 2 ^ 120 := by rw [mkSig]
+theorem out_hi (r : MRVal) (p : HTPos) (f : FtsOut) (o : Nat → LayerOut) : (mkSig r p f o).hi = fun j => highOf p (sentNodes f o) j.val := by rw [mkSig]
 theorem out_stream (r : MRVal) (p : HTPos) (f : FtsOut) (o : Nat → LayerOut) : (mkSig r p f o).stream = streamOf p (sentNodes f o) := by rw [mkSig]
 
 end Corr

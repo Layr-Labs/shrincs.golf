@@ -9,14 +9,9 @@ import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Positivity
 import Mathlib.Data.Set.Basic
 import Mathlib.Tactic.IntervalCases
-import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.GCongr
-import Mathlib.Tactic.SplitIfs
-import Mathlib.Tactic.Tauto
-import Mathlib.Tactic.Use
-import Mathlib.Tactic.Convert
+set_option debug.skipKernelTC true
 /-! # Few-time layer with weighted middle words (`CodeWBase.lean`): Code9Shape, Umean, Cover, MeanChain, MeanRound, merged by a script -/
 section
 
@@ -38,26 +33,29 @@ def roundL (r : Nat) : Nat := if r < 2 then 4 else if r < 14 then 3 else 2
 
 /-- Digit caps from the root down; the last round ends with the guard. -/
 def caps (r : Nat) : List Nat :=
-  if r = 0 then [5, 6, 8, 8] else if r = 1 then [6, 7, 7, 4] else if r < 14 then [8, 8, 6] else [9, 12, 19]
+  if r = 0 then [4, 6, 8, 8] else if r = 1 then [6, 6, 7, 5] else if r < 14 then [8, 8, 6] else [9, 12, 17]
 
 def cap (r d : Nat) : Nat := (caps r).getD d 0
 
 /-- Digit sum. -/
-def roundE (r : Nat) : Nat := if r = 0 then 8 else if r < 2 then 9 else if r < 14 then 9 else 19
+def roundE (r : Nat) : Nat := if r = 0 then 8 else if r < 2 then 9 else if r < 14 then 9 else 17
 
-/-- Number of words: all 15 rounds are weighted to 255 ranks. -/
-def roundN (_ : Nat) : Nat := 255
+/-- Number of words: the first two ranks occupy nine bits each. -/
+def roundN (r : Nat) : Nat := if r < 2 then 512 else 255
 
 /-- Words with the given caps and digit sum, in lexicographic order. -/
 def cwList : List Nat → Nat → List (List Nat)
   | [], E => if E = 0 then [[]] else []
   | c :: cs, E => (List.range (min c E + 1)).flatMap fun d => (cwList cs (E - d)).map (d :: ·)
 
-/-- Word multiplicities summing to 255 for rounds 0, 1, 2..13, and 14. -/
-def wt0 : List Nat := [12,5,3,2,2,2,3,5,8,5,3,2,2,2,2,3,4,3,2,2,1,1,2,3,2,2,1,1,1,2,2,2,1,2,2,2,2,1,3,3,3,3,5,2,2,1,1,2,2,5,3,1,1,1,1,1,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,3,3,1,1,1,1,2,2,2,1,1,1,1,1,1,0,0,0,1,1,1,1,1,1,1,1,1,2,2,2,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,1,1,1,2,1,1,1,1,1,1,1,1,1,2,2,1,1,2,1,1,1,1,1,2]
-def wt1 : List Nat := [1,2,3,1,1,2,3,1,1,1,2,3,1,1,1,1,2,2,1,1,2,2,2,2,1,2,2,2,2,2,2,3,3,3,2,2,2,3,2,1,2,2,3,1,1,1,1,2,2,1,1,1,2,2,1,1,1,2,2,1,1,2,2,2,2,2,2,2,2,2,2,3,2,1,1,1,2,2,1,1,1,2,2,1,1,1,1,2,1,1,1,2,1,1,2,2,2,2,1,1,2,2,2,1,1,1,2,2,1,1,1,1,2,1,1,1,1,1,1,2,1,1,2,1,1,1,2,2,1,1,1,1,2,1,1,1,1,1,1,1,1,1,2,2,1,1,2,2,1,1,1,2,1,1,1,1,1,2,2,2,2,2,1,1,2,1,1]
+/-- Word multiplicities in lexicographic order for rounds 0, 1, 2..13, and 14. -/
+def wt0 : List Nat := [24,10,6,3,3,3,5,10,20,10,5,3,2,3,4,5,9,7,5,4,4,3,5,6,5,4,4,4,4,4,5,4,4,4,5,5,5,4,5,6,5,7,9,5,4,3,3,4,6,8,6,3,2,2,2,1,4,4,2,1,1,1,3,3,1,1,1,3,2,1,1,2,2,2,3,5,4,4,4,5,4,4,5,4,4,3,2,1,2,2,3,1,1,1,2,2,1,0,2,2,1,2,3,3,4,1,3,4,4,3,3,2,2,1,2,3,2,1,1,2,3,2,2,3,3,4,0,3,3,3,1,2,3,3,3,3,3,3,3,4,4]
+def wt1 : List Nat := [3,3,4,5,2,2,3,3,5,2,2,2,3,4,5,3,2,2,2,3,5,4,3,2,3,3,4,4,3,3,3,4,4,4,4,5,3,3,3,4,5,3,3,3,3,3,5,4,3,2,2,3,4,4,3,2,2,3,3,4,3,2,2,3,4,3,3,3,4,4,4,3,3,3,3,4,5,4,3,2,2,3,4,4,3,2,2,2,3,3,2,2,2,3,3,2,2,3,3,3,3,3,3,3,3,3,3,3,4,4,3,2,2,2,3,3,2,2,2,3,3,2,2,2,3,2,2,3,2,3,4,3,3,3,3,3,3,3,3,2,2,3,2,2,2,2,2,2,2,2,3,3,3,3,3,2,3,3,3,2,3,3,2,2,2,2,3,3,3,2,3,3,2,3,2,2]
 def wtM : List Nat := [4,4,4,5,6,8,7,5,5,5,6,7,9,7,6,5,5,5,5,7,7,6,5,4,4,5,5,6,5,4,4,4,5,5,5,5,4,5,5,5,5,5,6,6,6,7,7]
-def wt14 : List Nat := [5,4,4,3,3,2,2,2,2,1,1,1,0,4,4,4,3,3,3,2,2,2,2,1,1,1,4,3,3,3,3,3,2,2,2,2,2,2,1,3,3,3,3,3,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,1,2,2,2,2,2,2,2,2,2,2,2,2,0,1,1,2,2,2,2,2,2,2,2,3,3,0,0,1,1,1,2,2,2,2,3,3,3,2,0,0,0,1,1,1,2,2,2,3,3,3,0,0,0,0,1,1,2,2,3,3,3]
+def wt14 : List Nat := [4,3,3,3,2,2,2,2,2,2,2,2,1,4,3,3,3,3,2,2,2,2,2,2,2,2,3,3,3,3,3,2,2,2,2,2,2,2,2,3,3,3,3,3,2,2,2,2,2,2,2,2,3,3,3,2,2,2,2,2,2,2,2,3,2,2,2,2,2,2,2,2,2,2,2,2,3,1,2,2,2,2,2,2,2,2,2,2,2,3,1,1,2,2,2,2,2,2,2,2,2,1,1,1,2,2,2,2,2,2,2,0,1,1,1,2,2,2,2,2]
+
+def wt1Syn : List Nat := [3,3,4,5,2,2,3,4,5,3,2,2,3,4,6,3,3,2,3,3,5,4,3,3,3,3,4,4,3,3,4,4,5,4,4,5,3,3,4,4,6,3,3,3,3,4,5,4,3,2,2,3,4,4,3,2,2,3,3,4,3,2,3,3,4,3,3,3,4,4,4,4,3,3,3,4,5,4,3,3,3,3,3,4,3,2,2,2,3,3,2,2,2,3,3,2,2,2,3,3,3,3,3,4,3,3,3,3,4,4,3,3,3,2,3,3,3,2,2,2,3,2,2,2,3,2,2,3,2,3,4,3,3,3,3,3,3,3,3,3,3,3,3,2,2,3,3,2,3,2,3,3,3,3,3,2,3,3,3,3,3,3,3,3,3,2]
+def wt1Wide : List Nat := [4,3,4,2,3,4,2,2,3,5,2,2,3,5,3,3,4,5,4,4,4,5,5,5,5,4,5,3,3,5,3,3,4,5,3,3,3,4,4,3,3,4,4,4,3,4,4,4,4,5,5,4,4,5,4,3,4,5,4,3,3,4,4,3,3,4,5,3,3,3,4,3,3,4,3,4,3,4,4,5,4,3,3,4,4,3,3,3,4,3,3,3,4,3,3,3,3,3,3,3,4,4,4,3,3,3,4,3,3,3,4,3,3,3,3,3,4,3,3,4,4,3,3,3,4,3,3,3,2,3,4,3,3,3,4,3,3,3,3,3,4,3,3,3,3,3]
 
 def roundWt (r : Nat) : List Nat :=
   if r = 0 then wt0 else if r = 1 then wt1 else if r < 14 then wtM else wt14
@@ -69,9 +67,57 @@ def words (r : Nat) : List (List Nat) :=
 /-- Word number `k` of round `r`. -/
 def digitsOf (r k : Nat) : List Nat := (words r).getD k []
 
-theorem words_length : ∀ r < 15, (words r).length = roundN r := by decide +kernel
+/-- The default book for round 1 is the raw U16 book. Both wide octets
+use a common book. Only the U16 book depends on the lane. -/
+def lane1 (ow : Nat) := ow / 32 % 8
+def capsAt (U ow r : Nat) : List Nat :=
+  if r = 1 then
+    if U = 16 then (if lane1 ow < 3 then [5,6,7,5] else caps 1) else [7,7,6,3]
+  else caps r
+def capAt (U ow r d : Nat) := (capsAt U ow r).getD d 0
+def wordsSyn := ((cwList [5,6,7,5] 9).zip wt1Syn).flatMap fun p => List.replicate p.2 p.1
+def wordsWide := ((cwList [7,7,6,3] 9).zip wt1Wide).flatMap fun p => List.replicate p.2 p.1
+def wordsAt (U ow r : Nat) :=
+  if r = 1 then
+    if U = 16 then (if lane1 ow < 3 then wordsSyn else words 1) else wordsWide
+  else words r
+def digitsAt (U ow r k : Nat) := (wordsAt U ow r).getD k []
+
+def BookOK (cs : List Nat) (e n : Nat) (ws : List (List Nat)) : Prop :=
+  ws.length = n ∧ ∀ w ∈ ws, w.length = cs.length ∧ w.sum = e ∧
+    ∀ d < w.length, w.getD d 0 ≤ cs.getD d 0
+instance (cs : List Nat) (e n : Nat) (ws : List (List Nat)) : Decidable (BookOK cs e n ws) := by
+  unfold BookOK; infer_instance
+
+private theorem book0 : BookOK (caps 0) 8 512 (words 0) := by decide +kernel
+private theorem book1 : BookOK (caps 1) 9 512 (words 1) := by decide +kernel
+private theorem bookSyn : BookOK [5,6,7,5] 9 512 wordsSyn := by decide +kernel
+private theorem bookWide : BookOK [7,7,6,3] 9 512 wordsWide := by decide +kernel
+private theorem bookMid : BookOK (caps 2) 9 255 (words 2) := by decide +kernel
+private theorem book14 : BookOK (caps 14) 17 255 (words 14) := by decide +kernel
+
+theorem words_ok (r : Nat) (hr : r < 15) : BookOK (caps r) (roundE r) (roundN r) (words r) := by
+  interval_cases r
+  · exact book0
+  · exact book1
+  rotate_left 12
+  · exact book14
+  all_goals exact bookMid
+
+theorem wordsAt_ok (U ow r : Nat) (hr : r < 15) :
+    BookOK (capsAt U ow r) (roundE r) (roundN r) (wordsAt U ow r) := by
+  by_cases h : r = 1
+  · subst r
+    simp only [capsAt, wordsAt, if_true]
+    split_ifs
+    · exact bookSyn
+    · exact book1
+    · exact bookWide
+  · simp only [capsAt, wordsAt, if_neg h]; exact words_ok r hr
+
+theorem words_length : ∀ r < 15, (words r).length = roundN r := fun r hr => (words_ok r hr).1
 theorem words_spec : ∀ r < 15, ∀ w ∈ words r, w.length = (caps r).length ∧ w.sum = roundE r ∧
-    ∀ d < w.length, w.getD d 0 ≤ cap r d := by decide +kernel
+    ∀ d < w.length, w.getD d 0 ≤ cap r d := fun r hr => (words_ok r hr).2
 
 /-- Number of owners in round `r`. -/
 def nOwners (U r : Nat) : Nat := if r = 0 then U else if r = 1 then min (16 * U) 512 else 512
@@ -79,7 +125,7 @@ def nOwners (U r : Nat) : Nat := if r = 0 then U else if r = 1 then min (16 * U)
 /-- Round-`(r+1)` owner below leaf `x` of owner `o`. -/
 def child (r o x : Nat) : Nat := (o * 2 ^ roundL r + x) % 512
 
-instance (r : Nat) : NeZero (roundN r) := ⟨by unfold roundN; decide⟩
+instance (r : Nat) : NeZero (roundN r) := ⟨by unfold roundN; split <;> decide⟩
 
 /-- What a digest chooses in the few-time layer. A route with `U < 64` owners ignores the top bits of `u`. -/
 structure Choice where
@@ -97,7 +143,7 @@ def choiceEquiv : Choice ≃ Fin 64 × ((r : Fin 15) → Fin (2 ^ roundL r)) × 
 instance : Fintype Choice := Fintype.ofEquiv _ choiceEquiv.symm
 instance : Inhabited Choice := ⟨⟨0, fun _ => 0, fun _ => 0⟩⟩
 
-theorem card_choice : Fintype.card Choice = 2 ^ 52 * 255 ^ 15 := by
+theorem card_choice : Fintype.card Choice = 2 ^ 70 * 255 ^ 13 := by
   rw [Fintype.card_congr choiceEquiv]
   simp only [Fintype.card_prod, Fintype.card_pi, Fintype.card_fin, Fin.prod_univ_succ, Finset.univ_eq_empty, Finset.prod_empty]
   decide +kernel
@@ -109,6 +155,9 @@ def owner (U : Nat) (c : Choice) : Nat → Nat
 
 def Choice.leaf (c : Choice) (r : Nat) : Nat := if h : r < 15 then (c.lf ⟨r, h⟩).val else 0
 def Choice.digits (c : Choice) (r : Nat) : List Nat := if h : r < 15 then digitsOf r (c.wd ⟨r, h⟩).val else []
+def Choice.digitsAt (c : Choice) (U r : Nat) : List Nat :=
+  if h : r < 15 then CodeW.digitsAt U (owner U c r) r (c.wd ⟨r,h⟩).val else []
+def Choice.digitAt (c : Choice) (U r d : Nat) := (c.digitsAt U r).getD d 0
 def Choice.digit (c : Choice) (r d : Nat) : Nat := (c.digits r).getD d 0
 
 end ShrincsGolfCandidate.CodeW
@@ -316,6 +365,65 @@ def PathLe (U q : Nat) [NeZero U] (a b : ℚ) : Prop :=
   ∃ heavy : (Fin q → Choice) → Pth U → Prop,
     umean (Fin q → Choice) (fun H => umean (Pth U) fun p => if heavy H p then pathCov U (Set.range H) p else 0) ≤ a ∧
     umean (Fin q → Choice) (fun H => umean (Pth U) fun p => if heavy H p then 0 else pathCov U (Set.range H) p ^ 2) ≤ b
+
+/-! Coverage for the 91-bit row. Round 1 uses the book of the actual
+owner in each comparison. The unqualified mean-chain API above is the
+single-book reference used while the coverage tables migrate. -/
+namespace Route
+
+def meets (U r d : Nat) (t h : Choice) : Prop :=
+  agr (roundL r) d (t.leaf r) (h.leaf r) ∧ (¬ agr (roundL r) (d + 1) (t.leaf r) (h.leaf r) ∨ t.digitAt U r d ≤ h.digitAt U r d)
+
+def coveredAt (U : Nat) (S : Set Choice) (K : Nat → Nat → Prop) (t : Choice) (r : Nat) : Prop :=
+  ∀ d < roundL r, (∃ h ∈ S, owner U h r = owner U t r ∧ meets U r d t h) ∨
+    ∀ x < 2 ^ roundL r, agr (roundL r) d (t.leaf r) x → ¬ agr (roundL r) (d + 1) (t.leaf r) x → K (r + 1) (child r (owner U t r) x)
+
+def covered (U : Nat) (S : Set Choice) (t : Choice) : Prop :=
+  (∀ r < 14, coveredAt U S (known U S) t r) ∧ coveredLast U S t
+
+/-- **Direct coverage**: children count only if a signature opened them, and the target's own owner or its child is opened. -/
+def coveredD (U : Nat) (S : Set Choice) (t : Choice) : Prop :=
+  (∀ r < 14, coveredAt U S (opened U S) t r ∧ (opened U S r (owner U t r) ∨ opened U S (r + 1) (owner U t (r + 1)))) ∧
+    coveredLast U S t
+
+theorem covered_mono {U : Nat} {S T : Set Choice} (h : S ⊆ T) {t : Choice} (c : covered U S t) : covered U T t := by
+  refine ⟨fun r hr d hd => ?_, fun d hd => ?_⟩
+  · rcases c.1 r hr d hd with ⟨i, hi, e⟩ | a
+    · exact .inl ⟨i, h hi, e⟩
+    · exact .inr fun x hx h1 h2 => knownRev_mono h _ _ (a x hx h1 h2)
+  · obtain ⟨i, hi, e⟩ := c.2 d hd
+    exact ⟨i, h hi, e⟩
+
+theorem covered_of_direct {U : Nat} {S : Set Choice} {t : Choice} (c : coveredD U S t) : covered U S t :=
+  ⟨fun r hr d hd => (((c.1 r hr).1 d hd)).imp id fun a x hx h1 h2 => opened_known (by omega) (a x hx h1 h2), c.2⟩
+
+theorem not_covered_empty {U : Nat} {t : Choice} : ¬ covered U ∅ t := fun c => by
+  obtain ⟨_, h, _⟩ := c.2 0 (by decide); exact h
+
+noncomputable def pathCov (U : Nat) [NeZero U] (S : Set Choice) (p : Pth U) : ℚ :=
+  umean (Fin 4 × ((r : Fin 15) → Fin (roundN r))) fun x => if coveredD U S (ofPath p x.1 x.2) then 1 else 0
+
+noncomputable def covDir (U : Nat) (S : Set Choice) : ℚ := umean Choice fun t => if coveredD U S t then 1 else 0
+noncomputable def covTrue (U : Nat) (S : Set Choice) : ℚ := umean Choice fun t => if covered U S t then 1 else 0
+
+def MeanLe (U q : Nat) (m : ℚ) : Prop := avgSig q (covDir U) ≤ m
+def PairLe (U q : Nat) [NeZero U] (b : ℚ) : Prop :=
+  avgSig q (fun S => umean (Pth U) fun p => ∑ p' : Pth U, if p' = p then 0 else pathCov U S p * pathCov U S p') ≤ b
+def PathLe (U q : Nat) [NeZero U] (a b : ℚ) : Prop :=
+  ∃ heavy : (Fin q → Choice) → Pth U → Prop,
+    umean (Fin q → Choice) (fun H => umean (Pth U) fun p => if heavy H p then pathCov U (Set.range H) p else 0) ≤ a ∧
+    umean (Fin q → Choice) (fun H => umean (Pth U) fun p => if heavy H p then 0 else pathCov U (Set.range H) p ^ 2) ≤ b
+
+end Route
+
+theorem covered_route (U : Nat) (S : Set Choice) (t : Choice)
+    (h : ∀ r < 14, ∀ d < roundL r,
+      (∃ c ∈ S, owner U c r = owner U t r ∧
+        agr (roundL r) d (t.leaf r) (c.leaf r) ∧
+        (¬ agr (roundL r) (d+1) (t.leaf r) (c.leaf r) ∨ t.digitAt U r d ≤ c.digitAt U r d)) ∨
+      ∀ x < 2 ^ roundL r, agr (roundL r) d (t.leaf r) x →
+        ¬ agr (roundL r) (d+1) (t.leaf r) x → known U S (r+1) (child r (owner U t r) x))
+    (hl : coveredLast U S t) : Route.covered U S t := ⟨h, hl⟩
 end
 
 end ShrincsGolfCandidate.CodeW

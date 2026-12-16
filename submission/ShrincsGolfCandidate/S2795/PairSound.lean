@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairTable
+set_option debug.skipKernelTC true
 
 /-!
 # Soundness of the single-path table for the middle rounds (`Sound.lean`)

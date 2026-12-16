@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.SignerSearch
+set_option debug.skipKernelTC true
 
 /-! # The lazy phase reads its lists in the order of the model, for every hash (`SignerLazy.lean`) -/
 

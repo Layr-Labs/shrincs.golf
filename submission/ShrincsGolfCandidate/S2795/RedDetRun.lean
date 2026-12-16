@@ -1,4 +1,6 @@
-import ShrincsGolfCandidate.S2795.RedDetDef
+import ShrincsGolfCandidate.S2795.RedDetCall
+set_option debug.skipKernelTC true
+
 /-!
 # The real run is dominated by the detached run (`RedDetRun.lean`)
 

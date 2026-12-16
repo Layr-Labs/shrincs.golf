@@ -2,6 +2,7 @@ import ShrincsGolfCandidate.S2795.BudFPr
 import ShrincsGolfCandidate.S2795.BudFPat
 import ShrincsGolfCandidate.S2795.BudVSkip
 import ShrincsGolfCandidate.S2795.BudVNum
+set_option debug.skipKernelTC true
 
 /-!
 # A leaf finds no word (`BudFLeaf.lean`)

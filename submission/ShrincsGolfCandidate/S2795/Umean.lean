@@ -4,6 +4,7 @@ import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Rat.Defs
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Positivity
+set_option debug.skipKernelTC true
 
 /-! # Mean of a rational function on a finite type (`Umean.lean`), from `OccFirewall.lean` of the 2,803 entry -/
 

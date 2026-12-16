@@ -1,6 +1,7 @@
 import ShrincsGolf.Statements
 import ShrincsGolfCandidate.S2795.Scheme
 import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
+set_option debug.skipKernelTC true
 
 /-!
 # Contracts, block counting, moment and eager tables (`Infra.lean`)

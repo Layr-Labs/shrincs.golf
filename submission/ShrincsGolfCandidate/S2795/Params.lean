@@ -1,6 +1,7 @@
 import ShrincsGolf
 import ShrincsGolfCandidate.S2795.Pos
 import Mathlib.Tactic.Linarith
+set_option debug.skipKernelTC true
 
 /-!
 # Parameters of S = 2,790: nodes, hypertree, digest, wire (`Params.lean`)

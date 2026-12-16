@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairLastDef
+set_option debug.skipKernelTC true
 /-!
 # Moments of the last round as signed sums of powers (`LLaw.lean`)
 

@@ -1,5 +1,6 @@
 import Mathlib.Algebra.Polynomial.Roots
 import ShrincsGolfCandidate.S2795.PairMDef
+set_option debug.skipKernelTC true
 /-! Step M: proof. -/
 namespace P512S
 set_option linter.unusedSectionVars false

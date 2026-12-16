@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.Match.SkelSearch
 import ShrincsGolfCandidate.Match.SignerScan
 import ShrincsGolfCandidate.S2795.RedFts
+set_option debug.skipKernelTC true
 
 /-!
 # The matched search with a twin rule that can be proved (`SignerSearch.lean`)

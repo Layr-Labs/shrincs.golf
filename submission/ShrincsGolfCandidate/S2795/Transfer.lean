@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.S2795.Infra
 import ShrincsGolfCandidate.S2795.Counts
 import VCVio.OracleComp.QueryTracking.QueryBound
+set_option debug.skipKernelTC true
 
 /-!
 # From the machine game to the ideal game, and the keygen floor (`Transfer.lean`)

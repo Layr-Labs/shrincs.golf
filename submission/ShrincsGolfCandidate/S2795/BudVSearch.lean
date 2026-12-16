@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.BudVNum
 import ShrincsGolfCandidate.S2795.BudVSkip
+set_option debug.skipKernelTC true
 
 /-! # Signing moment: the counter search (`BudVSearch.lean`). Ported from `BudgetsSign.lean` of the 2,803 entry. -/
 

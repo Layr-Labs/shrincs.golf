@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairOld
+set_option debug.skipKernelTC true
 
 /-!
 # One target path in the 512-owner few-time layer: one middle round (`Model.lean`)

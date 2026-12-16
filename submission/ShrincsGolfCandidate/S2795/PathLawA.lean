@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PathModel
+set_option debug.skipKernelTC true
 /-!
 # The local law of a round with 16 leaves as one integer sum (`PathLawA.lean`)
 

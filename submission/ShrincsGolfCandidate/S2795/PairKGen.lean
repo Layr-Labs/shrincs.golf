@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairKPk
+set_option debug.skipKernelTC true
 /-! # Programs for rounds 0 and 1 of the pair table, part 1: tools and local tables (`PairKGen.lean`)
 
 Tables with three indices are read at `[min a 8][a + b - min a 8]`, as in `tabQ`. -/

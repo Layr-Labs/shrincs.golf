@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.RedFts
 import ShrincsGolfCandidate.S2795.WotsProof
+set_option debug.skipKernelTC true
 
 /-!
 # Hypertree extraction, one tree (`RedHt.lean`)

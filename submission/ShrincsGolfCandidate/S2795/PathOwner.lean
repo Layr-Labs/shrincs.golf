@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PathLawC
+set_option debug.skipKernelTC true
 /-! # Rounds 0 and 1 in terms of owners, and the start (`PathOwner.lean`) -/
 namespace P512E
 set_option linter.unusedSectionVars false

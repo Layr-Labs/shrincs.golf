@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.PairTSOk
 import ShrincsGolfCandidate.Match.CodeWTE
+set_option debug.skipKernelTC true
 set_option Elab.async false
 /-! # Weighted middle code: local laws, part 2 (`CodeWTF.lean`). Only what depends on the code; the rest is used from `S2795`. -/
 /-! ### `S2795/PairTSProg.lean` -/

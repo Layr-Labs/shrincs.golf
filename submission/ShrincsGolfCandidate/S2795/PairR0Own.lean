@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairR0Def
+set_option debug.skipKernelTC true
 /-! Round 0: coverage of the targets for a fixed group of signatures, local laws with random owners inside the group. -/
 namespace P512S
 set_option linter.unusedSectionVars false

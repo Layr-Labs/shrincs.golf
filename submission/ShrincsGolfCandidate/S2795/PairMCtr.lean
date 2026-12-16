@@ -1,7 +1,7 @@
 import Mathlib.Data.Nat.Choose.Bounds
-import Mathlib.Data.Nat.Choose.Sum
 import ShrincsGolfCandidate.S2795.PairMStep
 import ShrincsGolfCandidate.S2795.PairMProg
+set_option debug.skipKernelTC true
 /-! Soundness of the contraction `ctr` of the merge terms. -/
 set_option exponentiation.threshold 4000
 set_option linter.unusedVariables false

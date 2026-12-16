@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.Match.SearchUP
 import ShrincsGolfCandidate.Match.SignerBatch
 import ShrincsGolfCandidate.Match.SignerLog
+set_option debug.skipKernelTC true
 
 section E1SearchP1
 

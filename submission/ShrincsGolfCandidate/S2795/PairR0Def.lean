@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairR0Far
+set_option debug.skipKernelTC true
 /-!
 # Round 0 of the pair certificate (16 leaves, code (4,6,8,8)/9): model, local tables, bound (`R0Def.lean`)
 

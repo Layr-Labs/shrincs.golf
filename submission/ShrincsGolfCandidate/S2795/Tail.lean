@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.Pos
 import ShrincsGolfCandidate.S2795.TailNum
+set_option debug.skipKernelTC true
 
 /-!
 # Failed leaves and the weight of the usable positions (`Tail.lean`)

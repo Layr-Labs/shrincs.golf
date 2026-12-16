@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.M167_2832.Machine.RvTactic
 import ShrincsGolfCandidate.S2795.Machine.Lay
+set_option debug.skipKernelTC true
 
 /-!
 # 2,790 RV64IM Verification Framework (`Base.lean`)

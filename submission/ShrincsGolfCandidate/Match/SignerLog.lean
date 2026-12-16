@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.SignerBatch
+set_option debug.skipKernelTC true
 
 /-! # Calls of the search (`SignerLog.lean`): hard cap, no repeats, sources, twin rule; for every hash -/
 

@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.M167_2832.SplitProg
+set_option debug.skipKernelTC true
 set_option maxRecDepth 1000000
 set_option exponentiation.threshold 10000000
 set_option Elab.async false

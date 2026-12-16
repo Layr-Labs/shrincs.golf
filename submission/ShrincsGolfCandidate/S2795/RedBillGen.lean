@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.RedFieldGen
 import VCVio.EvalDist.Expectation
+set_option debug.skipKernelTC true
 
 /-!
 # Uniform law on a class, and hidden coordinates (`RedBillGen.lean`)

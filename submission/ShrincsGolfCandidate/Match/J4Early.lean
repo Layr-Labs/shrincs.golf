@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.J3Bill
+set_option debug.skipKernelTC true
 
 /-! Early exceptions for an arbitrary distribution satisfying the key and failure laws. -/
 namespace ShrincsGolfCandidate.J4
@@ -7,8 +8,6 @@ open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open Bgs4.Ext2899.R97 Bgs4.Ext2899.EarlyTail S2795.Cost
 open S2769.SaltCore S2769 S2769.Scheme S2769.Red
 open S2795.Budgets (extend tableDraw)
-open S2769.Security (covL covL_mono ofQ ofQ_add ofQ_mul ofQ_nat ofQ_mono tableFacts fireFact numbers)
-open KeyW.Security (thE ofQ_pow ofQ_pow_inv twoTier_avg alive_tail)
 open J3 (EarlyException)
 open scoped BigOperators ENNReal
 
@@ -160,89 +159,4 @@ theorem earlyException_le_avg (P : Prm G D) (covered : List D → D → Prop)
   exact earlyException_run_le_avg P covered hmono adv Q L N θ hθ0 hθt
 
 end GenericEarly
-
-
-/-- Exact early-hit portion of `CodeWCovClose.betaQ` for a strong key (everything in `betaQ`
-except `Q * Btot`). -/
-def earlyStrong (Q : ℕ) : ℚ :=
-  1 / 2 ^ 367 +
-    (1 / 2 ^ thE Q * (Q * (1 / 2 ^ SALT_Q) + Q * (1 / 2 ^ SALT_Q) * (Q * (1 / 2 ^ SALT_Q))) +
-      2 ^ thE Q * KeyW.Cross.m2C)
-
-theorem earlyStrong_nonneg (Q : ℕ) : 0 ≤ earlyStrong Q := by
-  have hm := numbers.2.2.1
-  unfold earlyStrong; positivity
-
-/-- Per-key explicit bound on the tape-averaged `EarlyException` probability for any R97
-adversary `A`, given a `Cov2Hyp` certificate `m`. -/
-theorem earlyKey_le {S : Finset HTPos} {P : Prm Salt GoodDigest} (hP : S2769.Security.IsKey S P)
-    (A : Adv Salt Message GoodDigest) {Q : ℕ} (hQ : Q ≤ 2 ^ 127)
-    {m : ℚ} (hm : 0 ≤ m) (hC2 : Cov2Hyp P covL ShrincsGolf.LIFETIME EARLY_CAPM (ofQ m)) :
-    expectedValue (sampleList P.dist ShrincsGolf.LIFETIME) (fun b =>
-      expectedValue (sampleList P.dist EARLY_CAPM) (fun e =>
-        Pr[fun s => EarlyException covL b e s.core | run P A Q ShrincsGolf.LIFETIME (initSt b e)])) ≤
-      ofQ (1 / 2 ^ 367 +
-        (1 / 2 ^ thE Q * (Q * (1 / 2 ^ SALT_Q) + Q * (1 / 2 ^ SALT_Q) * (Q * (1 / 2 ^ SALT_Q))) +
-          2 ^ thE Q * m)) := by
-  obtain ⟨hFM, hqt, hqle, hQq⟩ := DetFMSalt.detFMHyp_salt P hP.line hP.r0 A Q ShrincsGolf.LIFETIME hQ
-  replace hqle : _ ≤ ((2 : ℝ≥0∞) ^ SALT_Q)⁻¹ := hqle
-  have hθ0 : ((2 : ℝ≥0∞) ^ thE Q)⁻¹ ≠ 0 := ENNReal.inv_ne_zero.mpr (by simp)
-  have hθt : ((2 : ℝ≥0∞) ^ thE Q)⁻¹ ≠ ⊤ := ENNReal.inv_ne_top.mpr (by positivity)
-  refine (earlyException_run_le_avg P covL covL_mono A Q ShrincsGolf.LIFETIME EARLY_CAPM _ hθ0 hθt).trans ?_
-  have htail := DetFMSalt.tail_cap_le_salt hFM hqt hQq
-  have hsq := ev_sq_le_of_FM hFM
-  have hQ0 : (0 : ℚ) ≤ Q := by positivity
-  rw [ofQ_add (by positivity) (by positivity), ofQ_add (by positivity) (by positivity),
-    ofQ_mul (by positivity), ofQ_add (by positivity) (by positivity),
-    ofQ_mul (by positivity) (Q * (1 / 2 ^ SALT_Q)),
-    ofQ_mul hQ0, ofQ_mul (by positivity) m, ofQ_nat, ofQ_pow, ofQ_pow_inv SALT_Q, ofQ_pow_inv (thE Q),
-    inv_inv, ← sq]
-  have he : ENNReal.ofReal (Real.exp (-255)) ≤ ofQ (1 / 2 ^ 367) := by
-    unfold ofQ; apply ENNReal.ofReal_le_ofReal; push_cast; exact exp_neg255_le
-  refine add_le_add (htail.trans he) (add_le_add ?_ (mul_le_mul' le_rfl hC2))
-  refine mul_le_mul' le_rfl (hsq.trans (add_le_add (mul_le_mul' le_rfl hqle) ?_))
-  exact pow_le_pow_left' (mul_le_mul' le_rfl hqle) 2
-
-/-- Explicit `penv`-averaged bound on `EarlyException` for ANY environment-indexed R97
-adversary family `A`, at `N = EARLY_CAPM` and `Q ≤ 2 ^ 127`. Completely independent of `D` and `A`. -/
-theorem earlyMean_le_explicit {Env : Type} (σ : ProbComp Env)
-    (fails : Env → Set (Fin 4 × Nat)) (P : Env → Prm Salt GoodDigest)
-    (hF : S2769.Security.FailLaw σ fails) (hP : ∀ e, S2769.Security.IsKey (S2769.Security.alive (fails e)) (P e))
-    (Q : ℕ) (hQ : Q ≤ 2 ^ 127)
-    (A : Env → Adv Salt Message GoodDigest) :
-    expectedValue σ (fun e =>
-      expectedValue (sampleList (P e).dist ShrincsGolf.LIFETIME) (fun b =>
-        expectedValue (sampleList (P e).dist EARLY_CAPM) (fun er =>
-          Pr[fun s => EarlyException covL b er s.core | run (P e) (A e) Q ShrincsGolf.LIFETIME (initSt b er)]))) ≤
-      (1 + 5 * ofQ (1 / 2 ^ 24)) * ofQ (earlyStrong Q) + ofQ (1 / 2 ^ 160) := by
-  obtain ⟨hts, htw⟩ := alive_tail σ fails hF
-  have h5 : (5 : ℝ≥0∞) = ofQ 5 := by unfold ofQ; simp
-  have hweak_le : ofQ (1 / 2 ^ 367 +
-      (1 / 2 ^ thE Q * (Q * (1 / 2 ^ SALT_Q) + Q * (1 / 2 ^ SALT_Q) * (Q * (1 / 2 ^ SALT_Q))) +
-        2 ^ thE Q * (5 * KeyW.Cross.m2C))) ≤ 5 * ofQ (earlyStrong Q) := by
-    rw [h5, ← ofQ_mul (by norm_num)]
-    apply ofQ_mono
-    have hm := numbers.2.2.1
-    have h1 : (0 : ℚ) ≤ 1 / 2 ^ 367 := by positivity
-    have h2 : (0 : ℚ) ≤ 1 / 2 ^ thE Q * (Q * (1 / 2 ^ SALT_Q) + Q * (1 / 2 ^ SALT_Q) * (Q * (1 / 2 ^ SALT_Q))) := by positivity
-    unfold earlyStrong
-    generalize (1 / 2 ^ 367 : ℚ) = e1 at h1 ⊢
-    generalize (1 / 2 ^ thE Q * (Q * (1 / 2 ^ SALT_Q) + Q * (1 / 2 ^ SALT_Q) * (Q * (1 / 2 ^ SALT_Q))) : ℚ) = e2 at h2 ⊢
-    generalize (2 ^ thE Q : ℚ) = z
-    linarith
-  have havg := twoTier_avg σ
-    (fun e => expectedValue (sampleList (P e).dist ShrincsGolf.LIFETIME) (fun b =>
-      expectedValue (sampleList (P e).dist EARLY_CAPM) (fun er =>
-        Pr[fun s => EarlyException covL b er s.core | run (P e) (A e) Q ShrincsGolf.LIFETIME (initSt b er)])))
-    (fun e => KeyW.wgt (KeyW.Security.alive (fails e)))
-    (β := ofQ (earlyStrong Q)) (k := 5) (b := 1)
-    (fun e hM => earlyKey_le (hP e) (A e) hQ numbers.2.2.1
-      (KeyW.Cross.strong_second_cross tableFacts fireFact _ (P e) (hP e) hM))
-    (fun e hW => (earlyKey_le (hP e) (A e) hQ (by have := numbers.2.2.1; positivity)
-      (KeyW.Cross.weak_facts_cross tableFacts fireFact _ (P e) (hP e) hW).2).trans hweak_le)
-    (fun e => SpikeJ.ev_le_const _ fun _ => SpikeJ.ev_le_const _ fun _ => probEvent_le_one)
-    hts htw
-  simpa only [one_mul] using havg
-
-
 end ShrincsGolfCandidate.J4

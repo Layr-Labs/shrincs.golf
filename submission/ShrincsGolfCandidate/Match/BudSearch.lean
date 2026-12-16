@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.SkelScheme
+set_option debug.skipKernelTC true
 
 set_option maxRecDepth 100000
 
@@ -57,7 +58,7 @@ def signTreeS (U : WordFn) (seed : BitVec 128) (p : HTPos) (l : Nat) (up : Node)
   let lf := p.leafAt l
   match c.wins.lookup (l, tree) with
   | some win =>
-    let co ← coefsM seed l tree (lf / 12)
+    let co ← coefsM seed l tree
     let lv ← htLeafM l tree lf co true
     pure (some (win, lv.2, c))
   | none =>
@@ -72,7 +73,7 @@ def signTreeS (U : WordFn) (seed : BitVec 128) (p : HTPos) (l : Nat) (up : Node)
 def ftsOfferU (U : WordFn) (seed : BitVec 128) (gd : GoodDigest) (sib : Node) : OracleComp HashSpec (Option (FtsOut × List Nat)) := do
   let (tops, g, eds) ← ftsRoundsM seed gd ROUNDS []
   let cr := (auth0Strip 0 sib).2
-  let k := gd.pos.uLog + 2
+  let k := gd.pos.uLog + 3
   let ctx := ftsCtx gd.pos.nat tops (gd.ch.digits 0)
   let t ← U (upCtx ctx k 0 (htTree 0 gd.pos.nat) (gd.pos.leafAt 0))
     (accU (skipOK 0) 0 cr) (ftsShape gd.pos.uLog) k

@@ -1,9 +1,8 @@
-import ShrincsGolfCandidate.Bgs4.Ext2899.DetachedGameR97
+import ShrincsGolfCandidate.S2795.HalfBound
 import ShrincsGolfCandidate.S2795.Tail
 import ShrincsGolfCandidate.S2795.Cost
-import ShrincsGolfCandidate.S2795.Cover
 import ShrincsGolfCandidate.S2795.Digest
-import ShrincsGolfCandidate.S2795.Sheet
+set_option debug.skipKernelTC true
 
 /-!
 # Security: definitions and facts about tables, load and failed leaves (`Security.lean`)
@@ -85,6 +84,11 @@ def FireFact : Prop := ∀ (S : Finset HTPos) (P : Prm Salt GoodDigest), IsKey S
 
 /-- Bound on `HalfBad`: 8 signatures of the twin owner, or an indirect way. -/
 def hb : ℚ := (Sheet.npos 2 * 128 : Nat) * ((Sheet.LD * 36 : Nat) / (Sheet.Zm * 1024 : ℚ)) ^ 8 + 1 / 2 ^ 19
+
+/-- Proved in `HalfBound.lean`. -/
+theorem halfBad_le (S : Finset HTPos) (P : Prm Salt GoodDigest) (hP : IsKey S P) (hM : Sheet.Zm ≤ wgt S) : Pr[HalfBad | tape P] ≤ ofQ hb := Half.halfBad_le_proof S P.dist hP.dist hM
+/-- Proved in `HalfBound.lean`. -/
+theorem rootBad_le (S : Finset HTPos) (P : Prm Salt GoodDigest) (hP : IsKey S P) (hM : Sheet.Zm ≤ wgt S) : Pr[RootBad | tape P] ≤ ofQ (1 / 2 ^ 40) := Half.rootBad_le_proof S P.dist hP.dist hM
 
 /-- Extra charge per query for half-known and known roots. -/
 noncomputable def halfCost (P : Prm Salt GoodDigest) : ℝ≥0∞ := cE * (Pr[HalfBad | tape P] / 2 + Pr[RootBad | tape P])

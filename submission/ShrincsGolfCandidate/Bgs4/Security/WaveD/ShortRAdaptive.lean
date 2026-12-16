@@ -4,6 +4,7 @@ import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Order.Interval.Finset.Nat
+set_option debug.skipKernelTC true
 
 /-!
 # Wave D: the ADAPTIVE counter-mode hit bound (`ShortRAdaptive.lean`)

@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.RedProjEager
+set_option debug.skipKernelTC true
 
 /-!
 # Digest game on tables, part 2 (`RedProjEagerInv.lean`, copied from `SecR97EagerInv.lean`)

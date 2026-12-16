@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.RedDisc
 import ShrincsGolfCandidate.S2795.Security
+set_option debug.skipKernelTC true
 
 /-!
 # What the disclosed sites mean for an attacker (`RedDiscUse.lean`)

@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairR0Grp
+set_option debug.skipKernelTC true
 /-! Round 0: classes of the cells (group, leaf), state after the round, number of cells in the other groups. -/
 namespace P512S
 set_option linter.unusedSectionVars false

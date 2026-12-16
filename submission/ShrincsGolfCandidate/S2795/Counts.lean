@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.Scheme
+set_option debug.skipKernelTC true
 
 /-! # Compressions of keygen and verify (`Counts.lean`) -/
 

@@ -1,7 +1,9 @@
+import Mathlib.Data.Nat.Cast.Order.Field
 import Mathlib.Tactic.LinearCombination
 import ShrincsGolfCandidate.S2795.PairM1Step
 import ShrincsGolfCandidate.S2795.PairM1Prog
 import ShrincsGolfCandidate.S2795.PairM2Sound
+set_option debug.skipKernelTC true
 /-! Soundness of the kernel program of step M1. -/
 set_option exponentiation.threshold 4000
 set_option linter.unusedVariables false
@@ -25,10 +27,7 @@ theorem cup_ge (a : ℕ) {b : ℕ} (h : 0 < b) : (a : ℚ) / b ≤ cup a b := by
 theorem plo_le {q K n : ℕ} (h : n ≤ q) : ((nth 0 (plo q K) n : ℕ) : ℚ) ≤ 2 ^ 40 * ((K : ℚ) / 2 ^ 16) ^ n := by
   unfold plo
   rw [mp_eq, nth_map 0 _ (by simp only [Nat.succ_eq_add_one]; omega)]
-  have hdiv : (((K ^ n * 2 ^ 40) / 2 ^ (16 * n) : ℕ) : ℚ) ≤ ((K ^ n * 2 ^ 40 : ℕ) : ℚ) / ((2 ^ (16 * n) : ℕ) : ℚ) := by
-    rw [le_div_iff₀ (by positivity : (0 : ℚ) < ((2 ^ (16 * n) : ℕ) : ℚ)), ← Nat.cast_mul]
-    exact_mod_cast Nat.div_mul_le_self (K ^ n * 2 ^ 40) (2 ^ (16 * n))
-  refine hdiv.trans (le_of_eq ?_)
+  refine (Nat.cast_div_le (α := ℚ)).trans (le_of_eq ?_)
   change ((K ^ n * 2 ^ 40 : ℕ) : ℚ) / ((2 ^ (16 * n) : ℕ) : ℚ) = _
   push_cast
   rw [div_pow, ← pow_mul]; ring

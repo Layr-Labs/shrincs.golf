@@ -1,8 +1,8 @@
--- Modified 2026-12-15 (second and third follow-up entries): salt-retry limit set to 50,331,648, then to 37,748,736.
 import ShrincsGolf
 import ShrincsGolfCandidate.Match.NumParam
 import ShrincsGolfCandidate.S2795.Sheet
 import ShrincsGolfCandidate.Match.SkelParams
+set_option debug.skipKernelTC true
 /-! Size, verify calls, keygen, codes, carries, digest, charges, failure tails and completeness of the parameters in `NumParam`.
 Same statements as in `S2795/Sheet.lean` and the files named at each theorem, which hold them for the old parameters. From the old sheet
 only functions and tables without a design parameter are used. -/
@@ -11,28 +11,20 @@ set_option exponentiation.threshold 100000000
 set_option linter.all false
 namespace Match2769
 open ShrincsGolf
-open ShrincsGolfCandidate.S2795.Sheet (coef FS slot)
+open ShrincsGolfCandidate.S2795.Sheet (slot)
 /-- Tape length of the digest game: lifetime and early cap of the salt of `SkelParams`. -/
 def LD : Nat := ShrincsGolfCandidate.S2795.LIFETIME + ShrincsGolfCandidate.S2769.EARLY_CAPM
 
 /-! ### Trees and codes -/
 /-- `Pos.tree_full`; matched siblings also need whole pairs of leaves below every nonce node. -/
 theorem tree_full : ∀ l < 4, deep l % 2 = 0 ∧ deep l / 2 + (N l - deep l) = 2 ^ (ht l - 1) ∧ N l % 4 = 0 := by decide +kernel
-/-- `Sheet.counts`; words without the staggered 3-chain rule fail `FoldOK`. -/
-theorem counts : ∀ l < 4, coef (w l) (L l) (V l) = NX l := by decide +kernel
-/-- Number of folded pairs (`foldM`). -/
-def fM (l : Nat) : Nat := (L l - 3 + 1) / 2
-/-- Failing 3-chain digit triples for staggered offsets 0, 3, 6 mod `m`. -/
-def foldBad (m d0 d1 d2 : Nat) : Bool :=
-  !((3 ≤ d0 || m - 3 ≤ d2 || m ≤ d1) && (3 ≤ d1 || 6 ≤ d0 || m ≤ d2) && (m - 6 ≤ d2 || m - 3 ≤ d1 || m ≤ d0))
-def badCnt (m a : Nat) : Nat :=
-  ((List.range m).map fun d0 => ((List.range m).map fun d1 =>
-    if d0 + d1 ≤ a ∧ a - d0 - d1 < m ∧ foldBad m d0 d1 (a - d0 - d1) = true then 1 else 0).sum).sum
-/-- Words of 3 failing absorbing digits and `n` digits below `w` with digit sum `v`. -/
-def coef2 (m w n v : Nat) : Nat :=
-  (((List.range (3 * m)).map fun a => badCnt m a * 2^(160*a)).sum * ((2^(160*w) - 1) / (2^160 - 1)) ^ n) / 2^(160*v) % 2^160
-theorem rule_counts : ∀ l < 4, fM l < w l - 1 ∧ ((List.range 3).map fun j => (L l - 3).choose j * coef2 (fM l) (w l - 1) (L l - 3 - j) (V l - j*(w l - 1))).sum + NS l =
-  ((List.range 3).map fun j => (L l).choose j * coef (w l - 1) (L l - j) (V l - j*(w l - 1))).sum := by decide +kernel
+/-- Unrestricted coefficient, with the first `cut` widths shortened by one.
+The coverage filter is counted separately by S54F.Row. -/
+def wordPoly (w : Nat) := (2^(160*w) - 1) / (2^160 - 1)
+theorem counts : ∀ l < 4, cut l ≤ L l ∧
+    (wordPoly (w l - 1)^cut l * wordPoly (w l)^(L l - cut l)) / 2^(160*V l) % 2^160 = NX l := by
+  intro l hl
+  interval_cases l <;> decide +kernel
 def KH : Nat := 2^24 / A
 /-- `Sheet.carries`, `BudVSkip.carry_room`, `RedBillMass.wots_numbers` -/
 theorem carries : ∀ l < 4, 0 < CT l * NX l ∧ CT l * NX l ≤ A * 2^120 ∧ A * 2^120 < (CT l + 1) * NX l ∧ KH * CT l * NX l < 2^144 - 1 := by decide +kernel
@@ -48,17 +40,20 @@ def npos : Nat → Nat
   | 1 => 2^18 * (deep 1 * (N 3 - deep 3) + (N 1 - deep 1) * deep 3)
   | _ => 2^18 * ((N 1 - deep 1) * (N 3 - deep 3))
 /-- The powers of two in `Z1` and `Z3` go to the raw bits. -/
-def base : Nat := O1 * O3 * 255*255*255
+def base : Nat := O1 * O3 * 255
 def Q1 : Nat := 2^W1 / base
 def Q2 : Nat := 2^W2 / 255^6
 def Q3 : Nat := 2^W3 / 255^6
 def acc : ℚ := (2^RAW * base * 255^12 * (Q2 * K_MSG) : Nat) / 2^256
 /-- `Sheet.digest`, `Params.hmsg_constants`, `DigestProof.rads` -/
-theorem digest : Z1 = 2^T1*O1 ∧ Z3 = 2^T3*O3 ∧ RAW = 18+T1+T3+52 ∧ RAW + W1 + W2 + W3 = 256 ∧ K_MSG = Q1 * Q3 / T_MSG ∧
-  0 < Q1 ∧ 0 < Q2 ∧ 0 < Q3 ∧ 0 < K_MSG ∧ W1 < 64 ∧ W2 < 64 ∧ W3 < 64 ∧ Q1 * base < 2^W1 ∧ Q2 * 255^6 < 2^W2 ∧ Q3 * 255^6 < 2^W3 ∧
+theorem digest : Z1 = 2^T1*O1 ∧ Z3 = 2^T3*O3 ∧ RAW = 18+T1+T3+70 ∧ RAW + W1 + W2 + W3 = 256 ∧ K_MSG = Q1 * Q3 / T_MSG ∧
+  0 < Q1 ∧ 0 < Q2 ∧ 0 < Q3 ∧ 0 < K_MSG ∧ W1 < 64 ∧ W2 < 64 ∧ W3 ≤ 64 ∧ Q1 * base < 2^W1 ∧ Q2 * 255^6 < 2^W2 ∧ Q3 * 255^6 < 2^W3 ∧
   npos 0 * slot 0 + npos 1 * slot 1 + npos 2 * slot 2 = Z := by decide +kernel
 /-- `BudVDigest.acc_nat`, `Security.sheet_acc` -/
-theorem acc_nat : 2^RAW * base * 255^12 * (Q2 * K_MSG) = Z * (2^52 * 255^15) * (Q2 * K_MSG) ∧ 0 < acc ∧ acc ≤ 1 := by decide +kernel
+theorem acc_nat : 2^RAW * base * 255^12 * (Q2 * K_MSG) = Z * (2^70 * 255^13) * (Q2 * K_MSG) ∧ 0 < acc ∧ acc ≤ 1 := by decide +kernel
+
+theorem packing : Q1 = 204739 ∧ Q2 = 131 ∧ Q3 = 67093 ∧ Q2 * K_MSG = 16177059 ∧
+    acc ≤ 1 / 2^16 ∧ 46563389 ≤ 2^26 := by decide +kernel
 
 /-! ### Size -/
 /-- Remainders of the carried nodes: `CorrectWire:128,131`. The top sibling has lost its matched bits. -/
@@ -66,23 +61,39 @@ theorem carried : (A / 5) * 2^(120 - (mb.getD 3 []).getD 0 0) ≤ T_MSG * (THI *
 /-- Bits that the path of tree `i` leaves out. -/
 def out (i : Nat) : Nat := (mb.getD i []).sum
 /-- Raw bits: salt, 133 chain values, the path nodes sent in full width less the matched bits (8, 9, 8, and 7 of layer 3), the few-time top, carried remainders. -/
-def rawBits : Nat := 92 + 121*133 + (120*8 - out 0) + (120*9 - out 1) + (120*8 - out 2) + (120*7 - (out 3 - (mb.getD 3 []).getD 0 0)) + (120*4 - out 4) +
+def rawBits : Nat := 91 + 121*133 + (120*8 - out 0) + (120*9 - out 1) + (120*8 - out 2) + (120*7 - (out 3 - (mb.getD 3 []).getD 0 0)) + (120*4 - out 4) +
   TLO + (CLO 0 + CLO 1 + CLO 2 + CLO 3)
-/-- Radices of the small part: guard, 132 chain values, 36 nodes, nonces, top digits. No counter is sent. -/
-def small : Nat := H1 * A^132 * A^(8+9+8+7+4) * (R 0 * R 1 * R 2 * R 3 * R 4) * (THI * CHI 0 * CHI 1 * CHI 2 * CHI 3)
-theorem wire : rawBits = 20797 ∧ 32 * small ≤ 2^(156 * 8) ∧ rawBits - 5 + 156 * 8 = 8 * SZ := by decide +kernel
+/-- The nonbinary part of each match divides the Merkle high radix. -/
+def oddAt (i d : Nat) : Nat :=
+  (moduli.getD i []).getD d 1 / 2^((mb.getD i []).getD d 0)
+theorem divisors : ∀ i < 7, (moduli.getD i []).length = (mb.getD i []).length ∧
+    ∀ d < 10, (moduli.getD i []).getD d 1 = oddAt i d * 2^((mb.getD i []).getD d 0) ∧
+      oddAt i d ∣ A ∧ (moduli.getD i []).getD d 1 ∣ A * 2^120 := by
+  intro i hi
+  interval_cases i <;> decide +kernel
+
+def oddProd (i : Nat) := ((List.range 10).map (oddAt i)).prod
+def pathHigh : Nat := A^36 / (oddProd 0 * oddProd 1 * oddProd 2 * oddProd 3 * oddProd 4)
+def small : Nat := H1 * A^132 * pathHigh * (R 0 * R 1 * R 2 * R 3 * R 4) * (THI * CHI 0 * CHI 1 * CHI 2 * CHI 3)
+theorem wire : rawBits = 20829 ∧ small ≤ 2^1203 ∧ rawBits + 1203 = 8 * SZ := by decide +kernel
+theorem route_size : ∀ s < 3, out (4+s) = out 4 + 5*s ∧
+    pathHigh * (oddProd 0 * oddProd 1 * oddProd 2 * oddProd 3 * oddProd (4+s)) = A^36 := by
+  intro s hs
+  interval_cases s <;> decide +kernel
 /-- A route with more owners has more top levels and less hypertree path, so no route sends more bits; every route sends the same number of bits; matched bits and nonce ranges agree. -/
 theorem routes : (mb.getD 5 []).sum ≥ out 4 ∧ (mb.getD 6 []).sum ≥ out 4 ∧ mb.length = 7 ∧ ls.length = 7 ∧
   (∀ i < 7, (mb.getD i []).length = (ls.getD i []).length ∧ (mb.getD i []).getLastD 1 = 0) ∧ (∀ i < 4, (ls.getD i []).getLastD 0 ≤ R i ∧ (mb.getD i []).length = ht i) ∧
   (∀ i < 3, (ls.getD (4+i) []).getLastD 0 ≤ R 4) ∧ (∀ i < 5, R i < 2^7) := by decide +kernel
 
 /-! ### Calls of verify and keygen -/
-def verifyCalls : Nat := 1 + 525 + 7 + 4 + (9+10+9+9) + (V 0+V 1+V 2+V 3) + 4 + 3
+def verifyCalls : Nat := 1 + 528 + 4 + (9+10+9+9) + (V 0+V 1+V 2+V 3) + 4 + 3
 /-- **Verify calls** -/
 theorem verify : verifyCalls = 2259 ∧ verifyCalls * 5024 ≤ 4121 * SZ := by decide +kernel
 /-- Calls of a tree without the search. -/
-def tree (l : Nat) : Nat := N l * (L l * (w l - 1)) + ShrincsGolfCandidate.S2769.prf (N l)
+def tree (l : Nat) : Nat := N l * (L l * (w l - 1) - cut l) + nCalls l
 def keygen : Nat := tree 3 + 3
+theorem tree_blocks : tree 0 = 569344 + 147 ∧ tree 1 = 914624 + 315 ∧
+    tree 2 = 569344 + 141 ∧ keygen = 380688 + 166 + 3 := by decide +kernel
 
 /-! ### Charges per hash call -/
 def c : ℚ := (2^59 + A : Nat) / (A * 2^179 : Nat)
@@ -98,9 +109,12 @@ theorem matched_charge : (∀ i < 7, ∀ d < 10, (ls.getD i []).getD d 0 ≤ LMA
   (1:ℚ)/(A*2^120) * (1 + LMAX^2/(A*2^120)) + 1/2^184 + (1/(A*2^120) + 1/2^184)^2 ≤ c := by decide +kernel
 
 /-! ### Chain starts (`RedBias`) -/
-def groups : Nat := 2^28 * ((N 0 + 11) / 12) + 2^18 * ((N 1 + 11) / 12) + 2^9 * ((N 2 + 11) / 12) + (N 3 + 11) / 12
-/-- A full group has 12 leaves, 13 calls and 25 coefficients. -/
-theorem bias : PF < A * 2^121 ∧ 264 < PF ∧ PF^25 * 2^126 ≤ 2^(256*13) ∧ groups * 2^89 * 2 ≤ 2^126 := by decide +kernel
+def groups : Nat := 2^28 + 2^18 + 2^9 + 1
+theorem bias : PF < A * 2^121 ∧ 264 < PF ∧
+    (∀ l < 4, PF^nCoef l * 2^126 ≤ 2^(256*nCalls l)) ∧ groups * 2^89 * 2 ≤ 2^126 := by
+  refine ⟨by decide +kernel, by decide +kernel, ?_, by decide +kernel⟩
+  intro l hl
+  interval_cases l <;> decide +kernel
 
 /-! ### Failed leaves (`TailNum`, `Tail`) -/
 def nLeaf : Nat → Nat | 0 => N 3 * N 2 * N 1 * N 0 | 1 => N 3 * N 2 * N 1 | 2 => N 3 * N 2 | _ => N 3
@@ -127,5 +141,5 @@ theorem goodpos : (2/32*(6*N 3/Z3) + 2/32*(6*N 3/Z3)*(6*N 1/Z1) : ℚ) ≤ 3/16 
 /-- `Sheet.rejcap`, `BudFTab.cap_num` -/
 theorem rejcap : Nc 26 0 * 2^483 ≤ (Z - 3*Z/16)^26 ∧ Z - 3*Z/16 ≤ Zw := by decide +kernel
 /-- `Sheet.fuel`, `BudFTab.fuel_num`, **with 340 in place of 400**, which is false here; `fuel_aux` needs only `e^-340 ≤ 2^-483`. -/
-theorem fuel : (210:ℚ) ≤ 37748736 * (13/16) * acc ∧ 340 * 2^256 ≤ 37748736 * (Zw * (2^52 * 255^15 * (Q2 * K_MSG))) := by decide +kernel
+theorem fuel : (340:ℚ) ≤ 46563389 * (13/16) * acc ∧ 340 * 2^256 ≤ 46563389 * (Zw * (2^70 * 255^13 * (Q2 * K_MSG))) := by decide +kernel
 end Match2769

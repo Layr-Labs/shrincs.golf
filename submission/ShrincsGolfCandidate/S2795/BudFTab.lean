@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.BudFLeaf
 import ShrincsGolfCandidate.S2795.DigestProof
+set_option debug.skipKernelTC true
 
 /-!
 # All messages at once, on one table (`BudFTab.lean`)

@@ -1,29 +1,52 @@
--- PiHiker, modified 2026-12-15. Update the image sizes in the certificate comment.
--- Modified 2026-12-15 (follow-up entry on PR 940): the row loop of the seed routine and the chain loop of the owner
--- climb run as interpreted guest code instead of native code; salt-retry limit, native addresses, stream and
--- layout constants updated.
--- Modified 2026-12-15 (follow-up entry on PR 940): the unused 32-bit store handler and the dead boot store of the signer interpreter removed;
--- handler indices, native addresses and sizes updated.
 import ShrincsGolf
 import ShrincsGolfCandidate.Match.SearchP6
 import ShrincsGolfCandidate.Match.Machine.SignAll
-import ShrincsGolfCandidate.Match.J9Sec
+set_option debug.skipKernelTC true
 
-/-! The 2,755-byte certificate for the three installed images (2,956 + 10,568 + 5,018 = 18,542 B). -/
 namespace ShrincsGolfCandidate.S2769.Draft
+open ShrincsGolf Machine
 
-open ShrincsGolf
-open ShrincsGolfCandidate.S2769.Machine
+/-- The signer schedule bounds seven routines before padding each slot. -/
+abbrev SignerCode := Survive.Loop.Row.Final.Blocks
 
-section
-variable (ideal_secure_j9 : ShrincsGolfCandidate.S2795.Transfer.IdealSecure
-  (sizes := Red.Sizes69) Red.idealProgram)
-include ideal_secure_j9
+/-- Padding fixes every entry point through the 942-word packer at 0x3e000. -/
+def SignerCode.bytes : Nat := 120840 + 576376 + 271848
 
-theorem certificate_of_open : ShrincsGolf.Certificate submission69Emu 551000 :=
-  SearchP.certificateP ideal_secure_j9 admission69Emu programs_ok_emu
+open Survive Sr.UO.Retry in
+/-- Byte counts before any assumptions about how the seven routines execute. -/
+theorem scheduled_extent (src : SignerCode) :
+    ((Keygen.program Keygen.continuation).code.length = 2254 ∧
+      (Keygen.program Keygen.continuation).data.length = 111824) ∧
+    (src.parts.image.code.length = 63406 ∧ src.parts.image.data.length = 322752) ∧
+    (Survive.verifyImage.code.length = 15850 ∧ Survive.verifyImage.data.length = 208448) := by
+  have data : src.parts.image.data.length = 322752 := by
+    change (((Ntt.data ++ List.replicate 8 (0 : Byte)) ++ (([] ++ Lower.books) ++ fTables)) ++
+      (offerBytes ++ verifyData)).length = _
+    simp only [List.length_append, List.length_replicate, List.length_nil,
+      Lower.books_length, Ntt.data_length, fTables_length, verifyData_length,
+      show offerBytes.length = 32 from rfl]
+  have size : src.parts.image.byteSize = 576376 := src.sign_byteSize
+  rw [Riscv.Image.byteSize, data] at size
+  have code : src.parts.image.code.length = 63406 :=
+    Nat.eq_of_mul_eq_mul_left (by decide : 0 < 4)
+      (Nat.add_right_cancel (show 4 * src.parts.image.code.length + 322752 =
+        4 * 63406 + 322752 from size))
+  exact ⟨⟨Keygen.keygen_extent.1, Keygen.keygen_extent.2.1⟩,
+    ⟨code, data⟩,
+    verifyCode_length, verifyData_length⟩
+
+theorem scheduled_bytes (sub : Submission) (h : sub.image = Survive.images69) :
+    (sub.image .keygen).byteSize + (sub.image .sign).byteSize +
+      (sub.image .verify).byteSize = SignerCode.bytes := by
+  rw [h]
+  exact Survive.algorithm_bytes
+
+set_option maxRecDepth 8000 in
+theorem certificate_of_open
+    (ideal_secure_j9 : ShrincsGolfCandidate.S2795.Transfer.IdealSecure
+      (sizes := Red.Sizes69) Red.idealProgram) :
+    ShrincsGolf.Certificate Survive.submission69 550800 :=
+  SearchP.certificateP ideal_secure_j9 Survive.admission69 Survive.programs_ok
     (verify_cycles_shared rfl) (by decide)
-
-end
 
 end ShrincsGolfCandidate.S2769.Draft

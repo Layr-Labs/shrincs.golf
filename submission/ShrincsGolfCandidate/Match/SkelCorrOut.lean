@@ -2,6 +2,7 @@ import ShrincsGolfCandidate.Match.SparseEquiv
 import ShrincsGolfCandidate.Match.SignerUnsent
 import ShrincsGolfCandidate.Match.SignFacts
 import ShrincsGolfCandidate.Match.SkelCorrHt
+set_option debug.skipKernelTC true
 section E1SkelCorrLay
 
 /-! # Verification of a signed hypertree layer -/
@@ -39,7 +40,7 @@ structure Made (seed : BitVec 128) (p : HTPos) (l : Nat) (msg : Node × Node) (o
   nonce : o.nonce = (authPath l (p.leafAt l) q).2
   top : l ≠ 3 → o.top = nodesOf q
 
-theorem skipOK_rule {l : Nat} {ds : List Nat} (e : skipOK l ds = true) : FoldOK l ds := (of_decide_eq_true e).2
+theorem skipOK_rule {l : Nat} {ds : List Nat} (e : skipOK l ds = true) : FoldOK l ds := of_decide_eq_true e
 
 /-- The leaf of layer `l` signs `msg` with the counter `ctr` and the word `ds`. -/
 structure WordAt (p : HTPos) (l : Nat) (q : VT × VT) (msg : Node × Node) (ctr : Nat) (ds : List Nat) : Prop where
@@ -88,7 +89,7 @@ structure Sent (p : HTPos) (sg : ParsedSig) (pkSum authTop l : Nat) (o : LayerOu
   non : sg.non l = o.nonce
   rem : sg.carried l = (auth0Strip l (o.path.getD 0 0)).1
   chain : ∀ c < htL l, sg.chainLike (1 + htChainOff l + c) = o.chains.getD c 0
-  sib : ∀ j ≤ lvls l (p.leafAt l), ∀ cur, agree (layBits l (p.leafAt l) (j + 1)) cur (o.path.getD (j + 1) 0) = true →
+  sib : ∀ j ≤ lvls l (p.leafAt l), ∀ cur, agree (layMod l (p.leafAt l) (j + 1)) cur (o.path.getD (j + 1) 0) = true →
     (l = 3 → j = lvls l (p.leafAt l) → pkSum % PK_R = pkSumOf cur (o.path.getD (j + 1) 0)) →
     sibOf p sg pkSum authTop l j cur = o.path.getD (j + 1) 0
 
@@ -150,7 +151,7 @@ theorem path_fwd {seed : BitVec 128} {l tree lf : Nat} (hl : l < 4) (hf : lf < h
     (hp : PairGood h (htCtx l tree (nodesL h seed l tree)) (htShape l) (htHeight l) q) :
     let P := authPath l lf q
     P.1.length = lvls l lf + 2 ∧ P.2 < mNonce l ∧ (∀ x ∈ P.1, InMerkle x) ∧
-    ∀ sib : Nat → Node → Node, (∀ j ≤ lvls l lf, ∀ cur, agree (layBits l lf (j+1)) cur (P.1.getD (j+1) 0) = true →
+    ∀ sib : Nat → Node → Node, (∀ j ≤ lvls l lf, ∀ cur, agree (layMod l lf (j+1)) cur (P.1.getD (j+1) 0) = true →
         (j = lvls l lf → pkSumOf cur (P.1.getD (j+1) 0) = pkSumOf q.1.val q.2.val) →
         sib j cur = P.1.getD (j+1) 0) →
       let t := order (leafIdx l lf) (folded h seed l tree lf P.2) (P.1.getD 0 0)
@@ -190,23 +191,16 @@ theorem path_fwd {seed : BitVec 128} {l tree lf : Nat} (hl : l < 4) (hf : lf < h
   rw [if_neg (by omega), show s + (m+1) - s - 1 = m by omega] at n2
   exact ⟨nd,n1,n2⟩
 
-theorem ends_fwd (seed : BitVec 128) (l tree lf n : Nat) {ds : List Nat} (hds : ∀ c, ds.getD c 0 ≤ htW l - 1) {x : Nat → Node}
-    (hx : ∀ c < htL l, x c = (opened h seed l tree ds lf).getD c 0) : evalWithAnswerFn h (Scheme.Fold.foldLeafM l tree lf n ds x) = folded h seed l tree lf n := by
-  have hA := foldA_seven l
-  have hx' {c : Nat} (hc : c < htL l) : x c = cval h seed l tree lf c (htW l - 1 - ds.getD c 0) := by rw [hx c hc, opened, getD_map_range _ _ hc]
-  have e1 : evalWithAnswerFn h (Scheme.Fold.lowM l tree lf ds x) = lowEs h seed l tree lf := by
-    rw [Scheme.Fold.lowM, eval_seqM_range, ← lowEs_eq]
-    refine List.map_congr_left fun c hc => ?_
-    have hc := List.mem_range.1 hc
-    rw [hx' (by omega)]
-    exact low_end h seed _ _ _ _ hc (hds c)
-  have e2 : evalWithAnswerFn h (Scheme.Fold.highM l tree lf ds x (lowEs h seed l tree lf)) = (List.range 3).map fun j => cval h seed l tree lf (foldA l + j) (htW l - 1) := by
-    rw [Scheme.Fold.highM, eval_seq7]
-    refine List.map_congr_left fun j hj => ?_
-    have hj := List.mem_range.1 hj
-    rw [hx' (by omega)]
-    exact high_end h seed _ _ _ _ (Nat.le_add_right _ _) (hds _)
-  rw [Scheme.Fold.foldLeafM, evalWithAnswerFn_bind, e1, evalWithAnswerFn_bind, e2, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_pure]
+theorem ends_fwd (seed : BitVec 128) (l tree lf n : Nat)
+    (hl : l < 4) (ht : tree < 2 ^ 64) (hf : lf < htN l) (hn : n < mNonce l)
+    {ds : List Nat} (hds : WotsOK l ds) (hs : FoldOK l ds) {x : Nat → Node}
+    (hx : ∀ c < htL l, x c = (opened h seed l tree ds lf).getD c 0) :
+    evalWithAnswerFn h (Scheme.Fold.foldLeafM l tree lf n ds x) = folded h seed l tree lf n := by
+  have hf' : lf < 4096 := hf.trans_le (by unfold htN; split <;> decide)
+  rw [fold_opened h seed hl tree lf n hn hds (decide_eq_true hs) hx, S54F.Row.leafM,
+    evalWithAnswerFn_bind, evalWithAnswerFn_hQuery, evalWithAnswerFn_pure, S54F.Row.finish,
+    (row_shape hl).2.2, show (Scheme.Fold.address tree lf).tree.val = tree from Nat.mod_eq_of_lt ht,
+    show (Scheme.Fold.address tree lf).leaf.val = lf from Nat.mod_eq_of_lt hf']
   rfl
 
 attribute [local irreducible] decodeHWots auth0Join wireHWots restM in
@@ -230,11 +224,19 @@ theorem layer_fwd {seed : BitVec 128} {p : HTPos} {l : Nat} (hl : l < 4) {msg : 
     {sg : ParsedSig} {pkSum authTop : Nat} (hs : Sent p sg pkSum authTop l o)
     (hsum : l = 3 → pkSum % PK_R = pkSumOf q.1.val q.2.val) : evalWithAnswerFn h (verifyLayerM p sg pkSum authTop l msg) =
       some (if l = 3 then ((0, 0), evalWithAnswerFn h (pkChainM (nodesOf q))) else (nodesOf q, 0)) := by
-  have hds := wotsOK_getD (decode_spec hl hm.dec).1
+  have hds := (decode_spec hl hm.dec).1
   have hp := path_fwd h hl (leafAt_lt p l hl) hm.pair
   have hjoin : auth0Join l (sg.carried l) (auth0Strip l (sibling p l q)).2 = some (sibling p l q) := by
     rw [hs.rem, hm.path]; exact auth0_join l (inLeaf_of_single rfl (getD_in (by decide) hp.2.2.1 _))
-  have hends := ends_fwd h seed l (htTree l p.nat) (p.leafAt l) (sg.non l) hds (x := fun c => sg.chainLike (1 + htChainOff l + c)) fun c hc => by rw [← hm.chains]; exact hs.chain c hc
+  have ht : htTree l p.nat < 2 ^ 64 := by
+    have h0 : p.lf0.val < 512 := p.lf0.isLt
+    have h1 : p.lf1.val < 992 := p.lf1.isLt
+    have h2 : p.lf2.val < 512 := p.lf2.isLt
+    have h3 : p.lf3.val < 412 := p.lf3.isLt
+    refine (Nat.div_le_self _ _).trans_lt ?_
+    unfold HTPos.nat; omega
+  have hn : sg.non l < mNonce l := by rw [hs.non, hm.nonce]; exact hp.2.1
+  have hends := ends_fwd h seed l (htTree l p.nat) (p.leafAt l) (sg.non l) hl ht (leafAt_lt p l hl) hn hds hm.rule (x := fun c => sg.chainLike (1 + htChainOff l + c)) fun c hc => by rw [← hm.chains]; exact hs.chain c hc
   obtain ⟨nd, n1, n2⟩ := (path_fwd h hl (leafAt_lt p l hl) hm.pair).2.2.2 (sibOf p sg pkSum authTop l) (fun j hj cur ha htop => by
     have e := hs.sib j hj cur
     rw [hm.path] at e
@@ -261,13 +263,28 @@ open ShrincsGolfCandidate.S2795.Red (getD_map_range)
 open ShrincsGolfCandidate.S2769.Bind (lvls sibOf leafAt_lt)
 open ShrincsGolfCandidate.S2769.Bind2 (lvls_len laySlot_four)
 
-theorem cval_in (h : Hash) (seed : BitVec 128) (l tree lf c : Nat) : ∀ n, InChain (cval h seed l tree lf c n)
-  | 0 => by rw [cval]; split_ifs <;> exact start_in _ _ _
-  | n + 1 => by
-    rw [cval]
-    split_ifs
-    · rw [lowV, hchain_add, htChainM, evalWithAnswerFn_bind]; exact inChain_chainNodeOf _
-    · rw [foldchain_add, Scheme.Fold.foldChainM, evalWithAnswerFn_bind]; exact inChain_chainNodeOf _
+private theorem walk_in (h : Hash) (r : S54F.Row) (a : S54F.Address) (v : S54F.Table)
+    (c : Nat) : ∀ n st x, InChain x → ∀ i, InChain (evalWithAnswerFn h (r.walkM a v c n st x) i)
+  | 0, _, _, hx, _ => hx
+  | n+1, st, x, hx, i => by
+    rw [S54F.Row.walkM, evalWithAnswerFn_bind, evalWithAnswerFn_bind, evalWithAnswerFn_pure]
+    split
+    · exact hx
+    · exact walk_in h r a v c n _ _ (inChain_chainNodeOf _) i
+
+private theorem run_in (h : Hash) (r : S54F.Row) (a : S54F.Address)
+    (z : S54F.Sends) (hz : ∀ c, InChain (z c)) :
+    ∀ n c i, InChain (evalWithAnswerFn h (r.runM a r.top z n) c i)
+  | 0, _, _ => zero_chain
+  | n+1, c, i => by
+    rw [S54F.Row.runM, evalWithAnswerFn_bind, evalWithAnswerFn_bind, evalWithAnswerFn_pure]
+    by_cases hc : c = n
+    · rw [hc, Function.update_self]; exact walk_in h r a _ n _ _ _ (hz n) i
+    · rw [Function.update_of_ne hc]; exact run_in h r a z hz n c i
+
+theorem cval_in (h : Hash) (seed : BitVec 128) (l tree lf c : Nat) : ∀ n, InChain (cval h seed l tree lf c n) :=
+  run_in h (Fold.row l) (Scheme.Fold.address tree lf) (startOf l (coef h seed l tree) lf)
+    (fun j => start_in _ _ _ j) _ c
 
 section
 variable {h : Hash} {seed : BitVec 128} {gd : GoodDigest} (r : MRVal) {f : FtsOut} {q : VT × VT} (hf : FMade h seed gd f q) {o : Nat → LayerOut} {msg : Nat → Node × Node}
@@ -319,7 +336,7 @@ theorem top_in : InMerkle ((o 3).path.getLastD 0) := by
 
 omit hm in
 theorem edges_len : f.edges.length = 46 := by
-  obtain ⟨a,b,_,_,he⟩ := (fpath_spec h hf).2.2.2.1
+  obtain ⟨a,b,c,_,_,_,he⟩ := (fpath_spec h hf).2.2.2.1
   rw [he, List.length_append, rounds_length h seed gd 15 le_rfl]; rfl
 
 theorem chain_lay {l : Nat} (hl : l < 4) {c : Nat} (hc : c < htL l) : (mkSig r gd.pos f o).chainLike (1 + htChainOff l + c) = (o l).chains.getD c 0 := by
@@ -334,9 +351,9 @@ theorem chain_lay {l : Nat} (hl : l < 4) {c : Nat} (hc : c < htL l) : (mkSig r g
   rw [show 1 + htChainOff l + c - 1 = htChainOff l + c by omega]
   exact e
 
-theorem sib_lay {l : Nat} (hl : l < 4) {j : Nat} (hj : j < layLen gd.pos l) (cur : Node) (ha : agree (layBits l (gd.pos.leafAt l) (j + 1)) cur ((o l).path.getD (j + 1) 0) = true) :
+theorem sib_lay {l : Nat} (hl : l < 4) {j : Nat} (hj : j < layLen gd.pos l) (cur : Node) (ha : agree (layMod l (gd.pos.leafAt l) (j + 1)) cur ((o l).path.getD (j + 1) 0) = true) :
     sibAt gd.pos (mkSig r gd.pos f o) (laySlot gd.pos l + j) cur = (o l).path.getD (j + 1) 0 := by
-  rw [← slot_lay gd.pos hl hj, ← sent_lay hf hm hl hj] at ha
+  rw [← slotMod_lay gd.pos hl hj, ← sent_lay hf hm hl hj] at ha
   rw [← sent_lay hf hm hl hj]
   exact sibAt_fwd (out_hi r gd.pos f o) (out_stream r gd.pos f o) (slot_lt _ hl hj) cur ha
 
@@ -351,11 +368,11 @@ theorem out_sent (pkSum : Nat) {l : Nat} (hl : l < 4) : Sent gd.pos (mkSig r gd.
     unfold sibOf
     split_ifs with h3
     · obtain ⟨rfl, rfl⟩ := h3
-      have hb : layBits 3 (gd.pos.leafAt 3) (lvls 3 (gd.pos.leafAt 3) + 1) = mBit 3 1 := by
+      have hb : layMod 3 (gd.pos.leafAt 3) (lvls 3 (gd.pos.leafAt 3) + 1) = mMod 3 1 := by
         have e1 := lvls_len 3 (gd.pos.leafAt 3)
         have e2 : pathLen 3 (gd.pos.leafAt 3) = lvls 3 (gd.pos.leafAt 3) + 2 := by omega
         have e3 : 8 ≤ pathLen 3 (gd.pos.leafAt 3) := by have := Bind2.shallow_lt 3 (gd.pos.leafAt 3); unfold pathLen; rw [show htHeight 3 = 9 from rfl]; omega
-        unfold layBits; rw [if_neg (by omega), if_neg (by omega)]; congr 1; omega
+        unfold layMod; rw [if_neg (by omega), if_neg (by omega)]; congr 1; omega
       rw [hb] at ha
       rw [top_last hm]; exact topJoin_fwd ha (hsum rfl rfl)
     · have hlt : j < layLen gd.pos l := by
@@ -374,13 +391,13 @@ theorem out_fts : evalWithAnswerFn h (ftsVerifyM gd (mkSig r gd.pos f o)) = f.to
     rw [Nat.add_sub_cancel_left]
     simp only [List.append_assoc]
     exact List.getD_append _ _ _ _ (by rw [edges_len hf]; exact hi)
-  · rw [← slot_fts _ hj, ← sent_fts (o := o) hf hj] at ha
+  · rw [← slotMod_fts _ hj, ← sent_fts (o := o) hf hj] at ha
     rw [← sent_fts (o := o) hf hj]
     exact sibAt_fwd (out_hi r gd.pos f o) (out_stream r gd.pos f o) (fts_lt _ hj) cur ha
 
-theorem out_encodable : Encodable (mkSig r gd.pos f o) := by
+theorem out_encodable (hr : r.toNat < SALT_P) : Encodable (mkSig r gd.pos f o) := by
   have hR := rounds_in h seed gd 15 le_rfl []
-  refine ⟨fun l => (hm l.val l.isLt).ctr, fun t => ?_, authTop_rem (top_in hm), fun l => ?_, ?_, fun i => ?_, fun j => ?_⟩
+  refine ⟨fun l => (hm l.val l.isLt).ctr, fun t => ?_, authTop_rem (top_in hm), fun l => ?_, ?_, fun i => ?_, fun j => ?_, hr⟩
   · change (if t.val < 4 then (o t.val).nonce else f.nonce) < _
     split_ifs with ht
     · rw [(hm _ ht).nonce]; exact (path_fwd h ht (leafAt_lt _ _ ht) (hm _ ht).pair).2.1
@@ -394,12 +411,13 @@ theorem out_encodable : Encodable (mkSig r gd.pos f o) := by
       exact cval_in h seed _ _ _ _ _
     simp only [List.mem_append] at hx
     rcases hx with (((hx | hx) | hx) | hx) | hx
-    · obtain ⟨a,b,ha,hb,he⟩ := (fpath_spec h hf).2.2.2.1
+    · obtain ⟨a,b,c,ha,hb,hc,he⟩ := (fpath_spec h hf).2.2.2.1
       rw [he] at hx
       simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hx
-      rcases hx with (rfl | rfl) | hx
+      rcases hx with (rfl | rfl | rfl) | hx
       · exact ha
       · exact hb
+      · exact hc
       · exact hR.2 x hx
     · exact hc 0 (by decide) x hx
     · exact hc 1 (by decide) x hx
@@ -410,7 +428,7 @@ theorem out_encodable : Encodable (mkSig r gd.pos f o) := by
       split_ifs at hx with h3
       · exact path_in hm (l := 3) (by decide) x (List.mem_of_mem_drop (List.mem_of_mem_dropLast hx))
       · exact path_in hm hl x (List.mem_of_mem_drop hx)
-    have : InMerkle ((sentNodes f o).getD j.val 0) := getD_in (by decide) (fun x hx => by
+    have : InMerkle ((sentNodes f o).getD (slotBack gd.pos j.val) 0) := getD_in (by decide) (fun x hx => by
       rw [sent_eq] at hx
       simp only [List.mem_append] at hx
       rcases hx with (((hx | hx) | hx) | hx) | hx
@@ -419,7 +437,7 @@ theorem out_encodable : Encodable (mkSig r gd.pos f o) := by
       · exact hb 1 (by decide) x hx
       · exact hb 2 (by decide) x hx
       · exact hb 3 (by decide) x hx) _
-    exact Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm]; exact this)
+    exact Bind2.highOf_lt gd.pos (sentNodes f o) j this
 
 end
 

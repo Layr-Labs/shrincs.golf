@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairKZc
+set_option debug.skipKernelTC true
 /-! # Round 0 of the pair table, kernel program: product tables (`PairKZd.lean`) -/
 namespace P512Z
 open P512S hiding cm

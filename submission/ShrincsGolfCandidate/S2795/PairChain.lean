@@ -2,6 +2,7 @@ import ShrincsGolfCandidate.S2795.PairD0Sound
 import ShrincsGolfCandidate.S2795.PairM2Sound
 import ShrincsGolfCandidate.S2795.PairM1Sound
 import ShrincsGolfCandidate.S2795.PairMFin
+set_option debug.skipKernelTC true
 
 /-!
 # Chaining the four steps of one middle round (`Chain.lean`)

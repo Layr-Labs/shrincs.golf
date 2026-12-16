@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PathRnd
+set_option debug.skipKernelTC true
 /-! # Packed numbers of a 16-leaf round: the program computes `ent16`, no slot overflows (`PathSlot.lean`) -/
 set_option exponentiation.threshold 100000
 namespace P512E

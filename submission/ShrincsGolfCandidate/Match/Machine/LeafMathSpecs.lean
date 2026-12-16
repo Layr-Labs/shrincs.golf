@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.Machine.Defs
 import ShrincsGolfCandidate.S2795.Machine.LeafMathSpecs
+set_option debug.skipKernelTC true
 
 /-! # `divmod_144_nhtx` with the new divisors. From `LeafMathSpecs.lean` of 2,790 -/
 

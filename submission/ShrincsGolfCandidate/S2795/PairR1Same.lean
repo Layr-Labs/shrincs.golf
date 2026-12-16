@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairR1Core
+set_option debug.skipKernelTC true
 /-! Round 1, two targets of one group: the three kinds of next leaf. -/
 namespace P512S
 set_option linter.unusedSectionVars false

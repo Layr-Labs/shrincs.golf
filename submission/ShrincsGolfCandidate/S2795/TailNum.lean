@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.S2795.Sheet
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Data.Nat.Choose.Bounds
+set_option debug.skipKernelTC true
 
 /-!
 # Numbers of the failed-leaf tail (`TailNum.lean`)

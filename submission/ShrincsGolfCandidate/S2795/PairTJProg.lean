@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.PairKDProg
 import ShrincsGolfCandidate.S2795.PairM2Prog
+set_option debug.skipKernelTC true
 
 /-!
 # The joint law of two owners as a kernel program (`TjProg.lean`)

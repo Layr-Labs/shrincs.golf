@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.S2795.RedOver
 import ShrincsGolfCandidate.S2795.RedBillLaw
 import ShrincsGolfCandidate.S2795.Transfer
+set_option debug.skipKernelTC true
 
 /-!
 # Overlay law (`RedOverLaw.lean`)

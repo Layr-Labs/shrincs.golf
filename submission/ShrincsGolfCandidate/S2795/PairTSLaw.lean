@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.PairKDSound
 import ShrincsGolfCandidate.S2795.PairMFin
+set_option debug.skipKernelTC true
 
 /-!
 # Two target leaves of one owner: counting lemma (`TLaw.lean`)

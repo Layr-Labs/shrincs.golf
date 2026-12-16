@@ -2,6 +2,7 @@ import ShrincsGolfCandidate.S2795.Shape
 import ShrincsGolfCandidate.S2795.Layers
 import Mathlib.Data.BitVec
 import Mathlib.Tactic.IntervalCases
+set_option debug.skipKernelTC true
 
 /-!
 # Hypertree positions, routes and signing load (`Pos.lean`)

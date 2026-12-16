@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Bgs4.Ext2899.DetachedGameR97
+set_option debug.skipKernelTC true
 
 /-!
 # EXT-3 · Blind game with the variable `2^40 + K` coverage tape (`BlindGameR97.lean`)

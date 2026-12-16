@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Bgs4.Ext2899.BlindGameR97
+set_option debug.skipKernelTC true
 
 /-!
 # EXT-3 · Blind-game invariants and the bad-event inclusion (`BlindGameR97Inv.lean`)

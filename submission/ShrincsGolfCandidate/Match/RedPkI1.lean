@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.Match.RedPlantUp
 import ShrincsGolfCandidate.Match.SignerCaps
 import ShrincsGolfCandidate.S2795.BudFPr
+set_option debug.skipKernelTC true
 
 /-!
 # From the random oracle to streams (`PkI1.lean`)

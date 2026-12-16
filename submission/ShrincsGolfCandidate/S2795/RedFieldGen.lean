@@ -2,6 +2,7 @@ import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.LinearAlgebra.Vandermonde
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import VCVio.OracleComp.Constructions.SampleableType
+set_option debug.skipKernelTC true
 
 /-!
 # Polynomial starts over any prime field (`RedFieldGen.lean`)

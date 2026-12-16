@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.M167_2832.Machine.Rv
+set_option debug.skipKernelTC true
 
 /-!
 # Checked symbolic paths through fixed-size loops

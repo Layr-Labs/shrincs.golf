@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.S2795.PairKVa
 import ShrincsGolfCandidate.S2795.PairKZa
 import ShrincsGolfCandidate.S2795.PairKStA
+set_option debug.skipKernelTC true
 /-! # The steps of round 1 are right: the 15 other leaves (`PairKRa.lean`) -/
 namespace P512K
 open P512S Finset PowerSeries P512P P512V

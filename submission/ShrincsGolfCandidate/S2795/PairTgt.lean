@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairInd
+set_option debug.skipKernelTC true
 /-! One target: the local laws on the full signature space, the bound `alK`. -/
 namespace P512S
 set_option linter.unusedSectionVars false

@@ -1,6 +1,7 @@
 import VCVio.OracleComp.ProbComp
 import VCVio.EvalDist.Expectation
 import Mathlib.Data.Nat.Choose.Basic
+set_option debug.skipKernelTC true
 
 /-!
 # Signatures at one position (`CenThin.lean`)

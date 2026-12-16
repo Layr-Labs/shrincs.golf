@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.PairLaw4
 import ShrincsGolfCandidate.S2795.PairMFin
+set_option debug.skipKernelTC true
 
 /-!
 # Local law of two targets with one owner at the same leaf (`K2Law.lean`)

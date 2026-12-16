@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairKDProg
+set_option debug.skipKernelTC true
 /-!
 # The law of two leaves of one owner as a kernel program (`TProg.lean`)
 

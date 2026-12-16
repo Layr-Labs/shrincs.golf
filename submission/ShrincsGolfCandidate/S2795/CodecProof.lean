@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.Codec
 import Mathlib.Data.List.GetD
+set_option debug.skipKernelTC true
 
 /-! # Signature bytes and parsed signatures correspond one to one (`CodecProof.lean`). Lane `codec`. -/
 

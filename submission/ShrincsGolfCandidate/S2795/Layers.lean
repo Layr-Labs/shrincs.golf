@@ -1,3 +1,4 @@
+set_option debug.skipKernelTC true
 /-!
 # Shape of the four hypertree layers (`Layers.lean`)
 

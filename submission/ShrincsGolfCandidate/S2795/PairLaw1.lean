@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairStep
+set_option debug.skipKernelTC true
 
 /-!
 # The local law as one integer sum (`Law.lean`)

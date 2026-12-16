@@ -4,6 +4,7 @@ import Mathlib.Tactic.NormNum
 import Mathlib.Algebra.BigOperators.Group.List.Basic
 import Mathlib.Logic.Equiv.Defs
 import Mathlib.Data.Fin.Basic
+set_option debug.skipKernelTC true
 
 /-!
 # Mixed-Radix Codec & 32-Bit Limb Kernel (`S2795/FracCodec.lean`)

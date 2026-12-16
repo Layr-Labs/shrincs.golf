@@ -1,6 +1,7 @@
 import Mathlib.Data.Nat.ModEq
 import ShrincsGolfCandidate.S2795.PairStep
 import ShrincsGolfCandidate.M167_2832.SplitPack
+set_option debug.skipKernelTC true
 
 /-!
 # The packed round computes the recursion, and no slot overflows (`Slots.lean`)

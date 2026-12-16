@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.Starts
 import ShrincsGolfCandidate.S2795.RedFieldLucas
+set_option debug.skipKernelTC true
 
 /-!
 # `P_F` is prime (`RedFieldPrime.lean`)

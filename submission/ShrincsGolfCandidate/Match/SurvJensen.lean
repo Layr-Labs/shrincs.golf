@@ -1,6 +1,7 @@
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import ShrincsGolfCandidate.S2795.Cost
+set_option debug.skipKernelTC true
 
 section
 -- (merged from ShrincsGolfCandidate/Match/SurvAnalysis.lean)

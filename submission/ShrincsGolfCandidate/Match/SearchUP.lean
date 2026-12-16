@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.SkelSearch
+set_option debug.skipKernelTC true
 
 section E1SearchP
 

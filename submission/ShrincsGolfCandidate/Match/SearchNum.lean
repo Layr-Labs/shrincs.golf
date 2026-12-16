@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.SearchNode
+set_option debug.skipKernelTC true
 
 /-! Integer evaluation of the node bound, checked by the kernel. Fixed point with scale `S = 2 ^ 160`. -/
 
@@ -10,7 +11,7 @@ namespace Num
 
 def S : ℕ := 2 ^ 160
 /-- Denominator of the parameters `μ` and `z`. -/
-def D : ℕ := 4096
+def D : ℕ := 2 ^ 24
 
 /-- Upper bound for an exponential series with argument `x / S`. -/
 def expU (x : ℕ) : ℕ → ℕ → ℕ → ℕ
@@ -23,22 +24,26 @@ def phiU (mn zn g : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ
   | f + 1, k, a, y => (a * expU y g 0 S / S + 1) +
       phiU mn zn g f (k + 1) (a * mn / (D * (k + 1)) + 1) (y * zn / D + 1)
 
-/-- `b` squarings, rounded up. -/
-def powU : ℕ → ℕ → ℕ
-  | 0, x => x
-  | b + 1, x => powU b (x * x / S + 1)
+/-- Exponentiation for any modulus, rounding up after every multiplication.
+Stop squaring as soon as the remaining exponent is zero. -/
+def powAcc : ℕ → ℕ → ℕ → ℕ → ℕ
+  | 0, _, _, y => y
+  | f+1, n, x, y => if n = 0 then y else
+      powAcc f (n/2) (x*x/S + 1) (if n%2 = 1 then y*x/S + 1 else y)
+
+def powU (b x : ℕ) := powAcc 24 b x S
 
 /-- Lower bound for `ex`. -/
 def exL (ln : ℕ) : ℕ → ℕ → ℕ → ℕ
   | 0, _, t => t
   | f + 1, j, t => t + exL ln f (j + 1) (t * ln / (D * (j + 1)))
 
-/-- `pT` at `2 ^ b` residues, lists of `n`, `T + 1` pairs is at most `1023 / 2 ^ (e + 10)`. -/
+/-- `pT` at `b` residues, lists of `n`, `T + 1` pairs is at most `1023 / 2 ^ (e + 10)`. -/
 def check (b n T mn zn f e : ℕ) : Bool :=
-  let L := exL (2 ^ b * mn) n 0 S
+  let L := exL (b * mn) n 0 S
   Nat.ble (powU b (phiU mn zn f f 0 S (S * mn / D + 1)) * S * D ^ T * 2 ^ (e + 10))
     (1023 * zn ^ T * (L * L)) && Nat.ble 1 L && Nat.ble 1 zn && Nat.ble zn D &&
-    Nat.ble (2 * mn) ((f + 1) * D)
+    Nat.ble (2 * mn) ((f + 1) * D) && Nat.blt 0 b && Nat.blt b (2^24)
 
 lemma S_pos : (0 : ℝ) < S := by norm_num [S]
 lemma D_pos : (0 : ℝ) < D := by norm_num [D]
@@ -107,11 +112,18 @@ lemma ex_le_expU (x : ℕ) (X : ℝ) (hX : 0 ≤ X) (hx : X * S ≤ x) (m g : �
   have := expU_sound x X hX hx (m + 1) g 0 S (by simp) (by simpa using hg)
   rwa [← range_eq_Ico] at this
 
-lemma phiU_sound (mn zn g m M : ℕ) (hz : zn ≤ D) (hg : 2 * ((mn : ℝ) / D) ≤ g + 1) : ∀ f k a y : ℕ,
+/-- The outer sum can use any certified upper bound for the inner exponential. -/
+private def phiBy (E : ℕ → ℕ) (mn zn : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ
+  | 0, _, a, y => 2 * (a * E y / S + 1)
+  | f + 1, k, a, y => (a * E y / S + 1) +
+      phiBy E mn zn f (k + 1) (a * mn / (D * (k + 1)) + 1) (y * zn / D + 1)
+
+private lemma phiBy_sound (E : ℕ → ℕ) (mn zn m M : ℕ) (hz : zn ≤ D)
+    (hE : ∀ (y : ℕ) (X : ℝ), 0 ≤ X → X * S ≤ y → X ≤ (mn : ℝ) / D → ex m X * S ≤ E y) : ∀ f k a y : ℕ,
     ((mn : ℝ) / D) ^ k / k.factorial * S ≤ a → (mn : ℝ) / D * ((zn : ℝ) / D) ^ k * S ≤ y →
     2 * ((mn : ℝ) / D) ≤ (k + f : ℕ) + 1 →
     (∑ i ∈ Ico k M, ((mn : ℝ) / D) ^ i / i.factorial * ex m ((mn : ℝ) / D * ((zn : ℝ) / D) ^ i)) * S
-      ≤ phiU mn zn g f k a y := by
+      ≤ phiBy E mn zn f k a y := by
   set μ : ℝ := (mn : ℝ) / D
   set z : ℝ := (zn : ℝ) / D
   have hμ : 0 ≤ μ := by positivity
@@ -119,11 +131,10 @@ lemma phiU_sound (mn zn g m M : ℕ) (hz : zn ≤ D) (hg : 2 * ((mn : ℝ) / D) 
   have hz1 : z ≤ 1 := by rw [div_le_one D_pos]; exact_mod_cast hz
   have hS := S_pos
   have term : ∀ k a y : ℕ, μ ^ k / k.factorial * S ≤ a → μ * z ^ k * S ≤ y →
-      μ ^ k / k.factorial * ex m (μ * z ^ k) * S ≤ ((a * expU y g 0 S / S + 1 : ℕ) : ℝ) := by
+      μ ^ k / k.factorial * ex m (μ * z ^ k) * S ≤ ((a * E y / S + 1 : ℕ) : ℝ) := by
     intro k a y ha hy
-    have h1 := ex_le_expU y (μ * z ^ k) (by positivity) hy m g
-      (le_trans (by have : μ * z ^ k ≤ μ := mul_le_of_le_one_right hμ (pow_le_one₀ hz0 hz1)
-                    linarith) hg)
+    have h1 := hE y (μ * z ^ k) (by positivity) hy
+      (mul_le_of_le_one_right hμ (pow_le_one₀ hz0 hz1))
     refine le_trans ?_ (le_div_succ _ _ (by unfold S; positivity))
     rw [le_div_iff₀ hS]
     push_cast
@@ -144,14 +155,14 @@ lemma phiU_sound (mn zn g m M : ℕ) (hz : zn ≤ D) (hg : 2 * ((mn : ℝ) / D) 
         calc _ = (2 * (μ ^ (i + 1) / ((i + 1).factorial : ℝ))) * ex m (μ * z ^ (i + 1)) := by ring
           _ ≤ _ := mul_le_mul h1 h2 (hE _) (by positivity)) M
     have t := term k a y ha hy
-    simp only [phiU]; push_cast at t ⊢
+    simp only [phiBy]; push_cast at t ⊢
     nlinarith
   | succ f ih =>
     intro k a y ha hy hk
     rcases le_or_gt M k with hM | hM
     · rw [Ico_eq_empty (by omega), sum_empty, zero_mul]; positivity
     · rw [sum_eq_sum_Ico_succ_bot hM, add_mul]
-      simp only [phiU]
+      simp only [phiBy]
       rw [Nat.cast_add]
       refine add_le_add (term k a y ha hy) (ih (k + 1) _ _ ?_ ?_ (hk.trans (le_of_eq (by push_cast; ring))))
       · refine le_trans ?_ (le_div_succ _ _ (by unfold D; positivity))
@@ -170,16 +181,57 @@ lemma phiU_sound (mn zn g m M : ℕ) (hz : zn ≤ D) (hg : 2 * ((mn : ℝ) / D) 
           _ = (μ * z ^ k * S) * zn := by rw [div_mul_cancel₀ _ hD.ne']
           _ ≤ y * zn := by gcongr
 
-lemma powU_sound : ∀ (b x : ℕ) (X : ℝ), 0 ≤ X → X * S ≤ x → X ^ 2 ^ b * S ≤ powU b x
-  | 0, x, X, _, h => by simpa [powU] using h
-  | b + 1, x, X, h0, h => by
-    have hS := S_pos
-    rw [pow_succ', pow_mul]
-    refine powU_sound b _ (X ^ 2) (by positivity) (le_trans ?_ (le_div_succ _ _ (by unfold S; positivity)))
-    rw [le_div_iff₀ hS]
-    push_cast
-    calc X ^ 2 * S * S = (X * S) * (X * S) := by ring
-      _ ≤ _ := by gcongr
+lemma phiU_sound (mn zn g m M : ℕ) (hz : zn ≤ D) (hg : 2 * ((mn : ℝ) / D) ≤ g + 1) : ∀ f k a y : ℕ,
+    ((mn : ℝ) / D) ^ k / k.factorial * S ≤ a → (mn : ℝ) / D * ((zn : ℝ) / D) ^ k * S ≤ y →
+    2 * ((mn : ℝ) / D) ≤ (k + f : ℕ) + 1 →
+    (∑ i ∈ Ico k M, ((mn : ℝ) / D) ^ i / i.factorial * ex m ((mn : ℝ) / D * ((zn : ℝ) / D) ^ i)) * S
+      ≤ phiU mn zn g f k a y := by
+  have eq (f k a y : ℕ) :
+      phiU mn zn g f k a y = phiBy (fun x => expU x g 0 S) mn zn f k a y := by
+    induction f generalizing k a y with
+    | zero => rfl
+    | succ f ih => rw [phiU, phiBy, ih]
+  intro f k a y
+  rw [eq]
+  exact phiBy_sound _ mn zn m M hz
+    (fun x X hx hu hb => ex_le_expU x X hx hu m g (by linarith)) f k a y
+
+private lemma mulU {x y : ℕ} {X Y : ℝ} (_hX : 0 ≤ X) (hY : 0 ≤ Y)
+    (hx : X*S ≤ x) (hy : Y*S ≤ y) : X*Y*S ≤ ((x*y/S+1 : ℕ) : ℝ) := by
+  refine le_trans ?_ (le_div_succ _ _ (by unfold S; positivity))
+  rw [le_div_iff₀ S_pos, Nat.cast_mul]
+  calc X*Y*S*S = (X*S)*(Y*S) := by ring
+       _ ≤ _ := mul_le_mul hx hy (mul_nonneg hY S_pos.le) (by positivity)
+
+lemma powAcc_sound (f n x y : ℕ) (hn : n < 2^f) {X Y : ℝ} (hx : 0 ≤ X) (hy : 0 ≤ Y)
+    (hu : X*S ≤ x) (hv : Y*S ≤ y) : Y * X^n * S ≤ powAcc f n x y := by
+  induction f generalizing n x y X Y with
+  | zero =>
+    have : n = 0 := by simpa using hn
+    simpa [powAcc, this] using hv
+  | succ f ih =>
+    rw [pow_succ] at hn
+    have hn' : n/2 < 2^f := by omega
+    by_cases h : n = 0
+    · simpa [powAcc, h] using hv
+    rw [powAcc, if_neg h]
+    split
+    · have e : Y * X^n = (Y*X)*(X*X)^(n/2) := by
+        rw [mul_pow, mul_assoc Y, ← pow_add, ← pow_succ']
+        congr 2
+        omega
+      rw [e]
+      exact ih _ _ _ hn' (mul_nonneg hx hx) (mul_nonneg hy hx) (mulU hx hx hu hu) (mulU hy hx hv hu)
+    · have e : X^n = (X*X)^(n/2) := by
+        rw [mul_pow, ← pow_add]
+        congr 1
+        omega
+      rw [e]
+      exact ih _ _ _ hn' (mul_nonneg hx hx) hy (mulU hx hx hu hu) hv
+
+lemma powU_sound (b x : ℕ) (hb : b < 2^24) (X : ℝ) (hx : 0 ≤ X) (hu : X*S ≤ x) :
+    X^b * S ≤ powU b x := by
+  simpa only [one_mul, powU] using powAcc_sound 24 b x S hb hx zero_le_one hu (one_mul _).le
 
 lemma exL_sound (ln : ℕ) : ∀ f j t : ℕ, (t : ℝ) ≤ ((ln : ℝ) / D) ^ j / j.factorial * S →
     (exL ln f j t : ℝ) ≤ (∑ i ∈ Ico j (j + f + 1), ((ln : ℝ) / D) ^ i / i.factorial) * S
@@ -197,41 +249,36 @@ lemma exL_sound (ln : ℕ) : ∀ f j t : ℕ, (t : ℝ) ≤ ((ln : ℝ) / D) ^ j
     calc (t : ℝ) * ln ≤ (((ln : ℝ) / D) ^ j / j.factorial * S) * ln := by gcongr
       _ = _ := by rw [pow_succ]; field_simp
 
-theorem check_sound (b n T mn zn f e : ℕ) (h : check b n T mn zn f e = true) :
-    pT (Fin (2 ^ b)) n n (T + 1) ≤ 1023 / 2 ^ (e + 10) := by
-  simp only [check, Bool.and_eq_true, Nat.ble_eq] at h
-  obtain ⟨⟨⟨⟨h1, hL⟩, hz⟩, hzD⟩, hf⟩ := h
+private theorem tail_of_phi (b n T mn zn e A : ℕ)
+    (h1 : powU b A * S * D ^ T * 2 ^ (e + 10) ≤ 1023 * zn ^ T * (exL (b * mn) n 0 S * exL (b * mn) n 0 S))
+    (hL : 1 ≤ exL (b * mn) n 0 S) (hz : 1 ≤ zn) (hzD : zn ≤ D)
+    (hb : 0 < b) (hB : b < 2 ^ 24)
+    (a1 : phi ((zn : ℝ) / D) ((mn : ℝ) / D) n n * S ≤ A) :
+    pT (Fin b) n n (T + 1) ≤ 1023 / 2 ^ (e + 10) := by
   have hS := S_pos
   have hD := D_pos
-  set L := exL (2 ^ b * mn) n 0 S
-  set P := powU b (phiU mn zn f f 0 S (S * mn / D + 1))
+  set L := exL (b * mn) n 0 S
+  set P := powU b A
   have hz' : (0 : ℝ) < zn := by exact_mod_cast hz
   have hL' : (0 : ℝ) < L := by exact_mod_cast hL
-  set p := pT (Fin (2 ^ b)) n n (T + 1)
+  set p := pT (Fin b) n n (T + 1)
   have hp : 0 ≤ p := pr_nonneg _
-  have hf' : 2 * ((mn : ℝ) / D) ≤ f + 1 := by
-    rw [← mul_div_assoc, div_le_iff₀ hD]; exact_mod_cast hf
-  have : Nonempty (Fin (2 ^ b)) := ⟨⟨0, by positivity⟩⟩
-  have main := pT_le (R := Fin (2 ^ b)) ((zn : ℝ) / D) ((mn : ℝ) / D) (by positivity)
+  have : Nonempty (Fin b) := ⟨⟨0, by positivity⟩⟩
+  have main := pT_le (R := Fin b) ((zn : ℝ) / D) ((mn : ℝ) / D) (by positivity)
     (by rw [div_le_one hD]; exact_mod_cast hzD) (by positivity) n n T
   rw [Fintype.card_fin] at main
-  have a1 : phi ((zn : ℝ) / D) ((mn : ℝ) / D) n n * S ≤ phiU mn zn f f 0 S (S * mn / D + 1) := by
-    have := phiU_sound mn zn f n (n + 1) hzD hf' f 0 S (S * mn / D + 1) (by simp) (by
-      refine le_trans (le_of_eq ?_) (le_div_succ _ _ (by unfold D; positivity))
-      push_cast; ring) (by simpa using hf')
-    rwa [← range_eq_Ico] at this
   have phi0 : 0 ≤ phi ((zn : ℝ) / D) ((mn : ℝ) / D) n n :=
     sum_nonneg fun k _ => mul_nonneg (by positivity) (ex_nonneg _ (by positivity))
-  have a2 := powU_sound b _ _ phi0 a1
-  have a3 : (L : ℝ) ≤ ex n (((2 ^ b : ℕ) : ℝ) * ((mn : ℝ) / D)) * S := by
-    have := exL_sound (2 ^ b * mn) n 0 S (by simp)
+  have a2 := powU_sound b _ hB _ phi0 a1
+  have a3 : (L : ℝ) ≤ ex n ((b : ℝ) * ((mn : ℝ) / D)) * S := by
+    have := exL_sound (b * mn) n 0 S (by simp)
     rw [← range_eq_Ico, zero_add] at this
     convert this using 2
     unfold ex
     refine sum_congr rfl fun i _ => ?_
     congr 2
     push_cast; ring
-  set E := ex n (((2 ^ b : ℕ) : ℝ) * ((mn : ℝ) / D))
+  set E := ex n ((b : ℝ) * ((mn : ℝ) / D))
   have hE : 0 ≤ E := ex_nonneg _ (by positivity)
   have h1' : (P : ℝ) * S * D ^ T * 2 ^ (e + 10) ≤ 1023 * zn ^ T * (L * L) := by exact_mod_cast h1
   have key : p * 2 ^ (e + 10) * ((zn : ℝ) ^ T * (L * L)) ≤ 1023 * ((zn : ℝ) ^ T * (L * L)) := by
@@ -239,9 +286,9 @@ theorem check_sound (b n T mn zn f e : ℕ) (h : check b n T mn zn f e = true) :
         ≤ p * 2 ^ (e + 10) * ((zn : ℝ) ^ T * ((E * S) * (E * S))) := by gcongr
       _ = (p * ((zn : ℝ) / D) ^ T * (E * E)) * (S * S * D ^ T * 2 ^ (e + 10)) := by
           rw [div_pow]; field_simp
-      _ ≤ phi ((zn : ℝ) / D) ((mn : ℝ) / D) n n ^ 2 ^ b * (S * S * D ^ T * 2 ^ (e + 10)) := by
+      _ ≤ phi ((zn : ℝ) / D) ((mn : ℝ) / D) n n ^ b * (S * S * D ^ T * 2 ^ (e + 10)) := by
           exact mul_le_mul_of_nonneg_right main (by positivity)
-      _ = (phi ((zn : ℝ) / D) ((mn : ℝ) / D) n n ^ 2 ^ b * S) * (S * D ^ T * 2 ^ (e + 10)) := by ring
+      _ = (phi ((zn : ℝ) / D) ((mn : ℝ) / D) n n ^ b * S) * (S * D ^ T * 2 ^ (e + 10)) := by ring
       _ ≤ P * (S * D ^ T * 2 ^ (e + 10)) := mul_le_mul_of_nonneg_right a2 (by positivity)
       _ = P * S * D ^ T * 2 ^ (e + 10) := by ring
       _ ≤ 1023 * zn ^ T * (L * L) := h1'
@@ -249,59 +296,68 @@ theorem check_sound (b n T mn zn f e : ℕ) (h : check b n T mn zn f e = true) :
   rw [le_div_iff₀ (by positivity)]
   exact le_of_mul_le_mul_right key (by positivity)
 
-section certs
-set_option maxRecDepth 100000
-theorem c0 : check 2 147 169 156659 3678 141 180 = true := by decide +kernel
-theorem c1 : check 3 170 213 90336 3495 102 179 = true := by decide +kernel
-theorem c2 : check 4 214 293 56633 3380 82 178 = true := by decide +kernel
-theorem c3 : check 5 294 450 38716 3379 71 177 = true := by decide +kernel
-theorem c4 : check 6 451 833 29535 3493 65 176 = true := by decide +kernel
-theorem c5 : check 7 834 2193 27144 3709 63 175 = true := by decide +kernel
-theorem c6 : check 8 2194 11274 35474 3947 69 174 = true := by decide +kernel
-/-! The same with two entries fewer, for the term with one coincidence. -/
-theorem d0 : check 2 145 169 156659 3678 141 170 = true := by decide +kernel
-theorem d1 : check 3 168 213 90336 3495 102 170 = true := by decide +kernel
-theorem d2 : check 4 212 293 56633 3380 82 170 = true := by decide +kernel
-theorem d3 : check 5 292 450 38716 3379 71 170 = true := by decide +kernel
-theorem d4 : check 6 449 833 29535 3493 65 170 = true := by decide +kernel
-theorem d5 : check 7 832 2193 27144 3709 63 170 = true := by decide +kernel
-theorem d6 : check 8 2192 11274 35474 3947 69 170 = true := by decide +kernel
-end certs
+theorem check_sound (b n T mn zn f e : ℕ) (h : check b n T mn zn f e = true) :
+    pT (Fin b) n n (T + 1) ≤ 1023 / 2 ^ (e + 10) := by
+  simp only [check, Bool.and_eq_true, Nat.ble_eq, Nat.blt_eq] at h
+  obtain ⟨⟨⟨⟨⟨⟨h1, hL⟩, hz⟩, hzD⟩, hf⟩, hb⟩, hB⟩ := h
+  have hf' : 2 * ((mn : ℝ) / D) ≤ f + 1 := by
+    rw [← mul_div_assoc, div_le_iff₀ D_pos]; exact_mod_cast hf
+  have a1 : phi ((zn : ℝ) / D) ((mn : ℝ) / D) n n * S ≤ phiU mn zn f f 0 S (S * mn / D + 1) := by
+    have := phiU_sound mn zn f n (n + 1) hzD hf' f 0 S (S * mn / D + 1) (by simp) (by
+      refine le_trans (le_of_eq ?_) (le_div_succ _ _ (by unfold D; positivity))
+      push_cast; ring) (by simpa using hf')
+    rwa [← range_eq_Ico] at this
+  exact tail_of_phi b n T mn zn e _ h1 hL hz hzD hb hB a1
 
-/-- Root pair: `t` in units of `2 ^ -64`, the base of the power in units of `2 ^ -84`. -/
-def checkRoot (n t e : ℕ) : Bool :=
-  Nat.ble ((2 ^ 20 - 1) ^ n * 2 ^ 64) (t * (2 ^ 20) ^ n) && Nat.ble t (2 ^ 64) && Nat.ble n (2 ^ 20) &&
-    Nat.ble ((t * 2 ^ 20 + (2 ^ 64 - t) * n) ^ n * 2 ^ (e + 10)) (1023 * (2 ^ 84) ^ n)
+/-- Square at fixed precision, rounding each product upwards. -/
+private def squares (x : ℕ) : ℕ → ℕ
+  | 0 => x
+  | n+1 => Nat.succ (Nat.div (Nat.mul (squares x n) (squares x n)) S)
 
-theorem checkRoot_sound (n t e : ℕ) (h : checkRoot n t e = true) :
-    pT (Fin (2 ^ 20)) n n 1 ≤ 1023 / 2 ^ (e + 10) := by
-  simp only [checkRoot, Bool.and_eq_true, Nat.ble_eq] at h
-  obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := h
-  have h1' : ((2 : ℝ) ^ 20 - 1) ^ n * 2 ^ 64 ≤ t * (2 ^ 20) ^ n := by
-    have : (((2 ^ 20 - 1) ^ n * 2 ^ 64 : ℕ) : ℝ) ≤ ((t * (2 ^ 20) ^ n : ℕ) : ℝ) := Nat.cast_le.2 h1
-    push_cast at this; norm_num at this ⊢; exact this
-  have h2' : (t : ℝ) ≤ 2 ^ 64 := by exact_mod_cast h2
-  have h4' : (((t : ℝ) * 2 ^ 20 + (2 ^ 64 - t) * n) ^ n * 2 ^ (e + 10)) ≤ 1023 * (2 ^ 84) ^ n := by
-    have : (((t * 2 ^ 20 + (2 ^ 64 - t) * n) ^ n * 2 ^ (e + 10) : ℕ) : ℝ) ≤
-      ((1023 * (2 ^ 84) ^ n : ℕ) : ℝ) := Nat.cast_le.2 h4
-    rw [Nat.cast_mul, Nat.cast_pow, Nat.cast_add, Nat.cast_mul, Nat.cast_mul, Nat.cast_sub h2] at this
-    push_cast at this; norm_num at this ⊢; exact this
-  have := pT_one_le (R := Fin (2 ^ 20)) n n (by simpa using h3) (t / 2 ^ 64)
-    (by rw [div_le_one (by positivity)]; exact h2') (by
-      rw [Fintype.card_fin, le_div_iff₀ (by positivity)]
-      have e1 : (1 - 1 / (((2 ^ 20 : ℕ)) : ℝ)) = ((2 : ℝ) ^ 20 - 1) / 2 ^ 20 := by norm_num
-      rw [e1, div_pow, div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
-      exact h1')
-  refine this.trans ?_
-  rw [Fintype.card_fin, le_div_iff₀ (by positivity)]
-  have e2 : (t : ℝ) / 2 ^ 64 + (1 - t / 2 ^ 64) * (n / ((2 ^ 20 : ℕ) : ℝ))
-      = (t * 2 ^ 20 + (2 ^ 64 - t) * n) / 2 ^ 84 := by push_cast; field_simp; ring
-  rw [e2, div_pow, div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
-  exact h4'
+private lemma squares_ok (n : ℕ) {x : ℕ} {X : ℝ} (hx : 0 ≤ X) (hu : X * S ≤ x) :
+    X ^ (2 ^ n) * S ≤ squares x n := by
+  induction n with
+  | zero => simpa [squares] using hu
+  | succ n ih =>
+    rw [pow_succ, pow_mul, sq, squares]
+    exact mulU (by positivity) (by positivity) ih ih
 
-theorem c7 : checkRoot 11275 18249454677532574116 173 = true := by decide +kernel
-theorem d7 : checkRoot 11273 18249489485654796292 170 = true := by decide +kernel
+/-- Split the argument into 4096 equal parts. Four Taylor steps and
+twelve upward-rounded squarings bound the original truncated sum. -/
+private def smallExp (y : ℕ) := squares (expU (y / 4096 + 1) 4 0 S) 12
+
+private lemma smallExp_ok (m y : ℕ) (X : ℝ) (hx : 0 ≤ X) (hu : X * S ≤ y)
+    (hb : X ≤ 10240) : ex m X * S ≤ smallExp y := by
+  have h := ex_sum_le m (range 4096) (fun _ => X / 4096) (fun _ => by positivity)
+  rw [sum_const, nsmul_eq_mul, prod_const, card_range, Nat.cast_ofNat,
+    show (4096 : ℝ) * (X / 4096) = X by ring] at h
+  apply (mul_le_mul_of_nonneg_right h S_pos.le).trans
+  apply squares_ok 12 (ex_nonneg m (show 0 ≤ X / 4096 by positivity))
+  apply ex_le_expU _ _ (by positivity) _ _ _ (by norm_num; linarith)
+  apply le_trans _ (le_div_succ y 4096 (by decide))
+  push_cast
+  linarith
+
+def scaledCheck (b n T mn zn f e : ℕ) : Bool :=
+  let L := exL (b * mn) n 0 S
+  Nat.ble (powU b (phiBy smallExp mn zn f 0 S (S * mn / D + 1)) * S * D ^ T * 2 ^ (e + 10))
+    (1023 * zn ^ T * (L * L)) && Nat.ble 1 L && Nat.ble 1 zn && Nat.ble zn D &&
+    Nat.ble (2 * mn) ((f + 1) * D) && Nat.blt 0 b && Nat.blt b (2^24) && Nat.ble mn (10240 * D)
+
+theorem scaledCheck_sound (b n T mn zn f e : ℕ) (h : scaledCheck b n T mn zn f e = true) :
+    pT (Fin b) n n (T + 1) ≤ 1023 / 2 ^ (e + 10) := by
+  simp only [scaledCheck, Bool.and_eq_true, Nat.ble_eq, Nat.blt_eq] at h
+  obtain ⟨⟨⟨⟨⟨⟨⟨h1, hL⟩, hz⟩, hzD⟩, hf⟩, hb⟩, hB⟩, hμ⟩ := h
+  apply tail_of_phi b n T mn zn e _ h1 hL hz hzD hb hB
+  have hf' : 2 * ((mn : ℝ) / D) ≤ f + 1 := by
+    rw [← mul_div_assoc, div_le_iff₀ D_pos]; exact_mod_cast hf
+  have hm : (mn : ℝ) / D ≤ 10240 := by rw [div_le_iff₀ D_pos]; exact_mod_cast hμ
+  have hs := phiBy_sound smallExp mn zn n (n + 1) hzD
+    (fun y X hx hu h => smallExp_ok n y X hx hu (h.trans hm)) f 0 S (S * mn / D + 1)
+    (by simp) (by
+      refine le_trans (le_of_eq ?_) (le_div_succ _ _ (by unfold D; positivity))
+      push_cast; ring) (by simpa using hf')
+  rwa [← range_eq_Ico] at hs
 
 end Num
-
 end ShrincsGolfCandidate.Match

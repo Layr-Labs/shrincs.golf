@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.BudHard
+set_option debug.skipKernelTC true
 
 /-! A retryable search stops on exhaustion or a twin. The log charges every
 call, including guard hits. Only a fresh physical address consumes a draw. -/

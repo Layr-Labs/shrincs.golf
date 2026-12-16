@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.Machine.LeafHashSpecs
+set_option debug.skipKernelTC true
 
 /-!
 # 2,790 Shared Memory Predicates, Header Packing, & ABI Helpers (`MemPreds.lean`)

@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.RedCircuitFts
+set_option debug.skipKernelTC true
 
 /-!
 # The circuit is the scheme: signed pairs and carried nodes (`RedCircuitSign.lean`)

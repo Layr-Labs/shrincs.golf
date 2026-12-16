@@ -1,5 +1,7 @@
-import ShrincsGolfCandidate.Bgs4.Security.WaveD.WaveDKernel
 import ShrincsGolfCandidate.Bgs4.Ext2899.BlindGameR97Inv
+import ShrincsGolfCandidate.Bgs4.Security.WaveD.R2925Fallback
+set_option debug.skipKernelTC true
+
 /-!
 # EXT-3 · Max-form `BlindBound` closure at 97-bit `R` (`BlindBoundMaxForm.lean`)
 

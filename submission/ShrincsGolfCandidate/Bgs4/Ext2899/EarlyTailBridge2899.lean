@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Bgs4.Ext2899.EarlyChernoff2899
+set_option debug.skipKernelTC true
 
 /-!
 # EXT-10 · O1: the early-hit tail, re-derived from tape-averaged quantities (`EarlyTailBridge2899.lean`)

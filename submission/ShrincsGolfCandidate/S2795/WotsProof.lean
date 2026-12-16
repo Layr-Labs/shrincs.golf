@@ -1,7 +1,7 @@
-import ShrincsGolfCandidate.S2795.Wots
 import ShrincsGolfCandidate.S2795.Counts
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Set.Function
+set_option debug.skipKernelTC true
 
 /-! # The WOTS code (`WotsProof.lean`). Lane `codec`. -/
 

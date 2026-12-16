@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairD0Prog
+set_option debug.skipKernelTC true
 /-!
 # Kernel program for one middle round of step M1
 

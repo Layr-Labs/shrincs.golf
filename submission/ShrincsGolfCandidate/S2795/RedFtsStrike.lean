@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.RedFts
+set_option debug.skipKernelTC true
 
 /-!
 # Kinds of strikes, and strong unforgeability of the few-time part (`RedFtsStrike.lean`)

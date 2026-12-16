@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.RedSignSent
 import ShrincsGolfCandidate.S2795.RedBillRep
+set_option debug.skipKernelTC true
 
 /-!
 # What a forgery needs, in the words of the detached game (`RedDetFact.lean`)

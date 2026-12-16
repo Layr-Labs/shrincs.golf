@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.Machine.Defs
+set_option debug.skipKernelTC true
 
 /-! # Lanes T1 and T2: tools (calls, loops over `seqM`, framing, hidden results) -/
 

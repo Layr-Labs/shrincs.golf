@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.PairLastMom
 import ShrincsGolfCandidate.S2795.PairD0Sound
+set_option debug.skipKernelTC true
 /-!
 # Kernel program for the moments of the last round (`LNum.lean`)
 

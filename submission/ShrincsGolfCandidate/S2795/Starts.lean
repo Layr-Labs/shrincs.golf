@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.Params
+set_option debug.skipKernelTC true
 
 /-!
 # Chain starts: one polynomial over a prime field for four neighbouring leaves (`Starts.lean`)

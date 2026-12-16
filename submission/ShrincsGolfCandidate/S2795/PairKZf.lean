@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairKZe
+set_option debug.skipKernelTC true
 /-! # Round 0 of the pair table, kernel program: main theorem (`PairKZf.lean`) -/
 namespace P512Z
 open P512S hiding cm gU

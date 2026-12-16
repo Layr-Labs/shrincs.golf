@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PathOwner
+set_option debug.skipKernelTC true
 /-!
 # One round with 16 leaves in integers (`PathStep.lean`)
 

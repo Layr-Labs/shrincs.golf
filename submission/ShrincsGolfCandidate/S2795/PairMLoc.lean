@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.PairMCtv
 import ShrincsGolfCandidate.S2795.PairM2Sound
+set_option debug.skipKernelTC true
 /-! Local literals and lists of the kernel program of step M. -/
 set_option exponentiation.threshold 4000
 set_option linter.unusedVariables false

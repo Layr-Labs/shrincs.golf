@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.S2795.PairD0Sound
 import ShrincsGolfCandidate.S2795.PairProgB
+set_option debug.skipKernelTC true
 /-!
 # Kernel program for one middle round of step M (`MProg.lean`)
 

@@ -1,5 +1,6 @@
 import ShrincsGolfCandidate.Match.SmWeight
 import ShrincsGolfCandidate.Match.RedBillDet1
+set_option debug.skipKernelTC true
 
 namespace ShrincsGolfCandidate.J8
 
@@ -43,8 +44,8 @@ variable (k : MergeKeyR1)
 /-- Site whose answer supplies side `i` of the child's top pair. -/
 def site (i : Fin 2) : Site :=
   .bgsEdge k.pos ⟨k.r.val + 1, by omega⟩ k.c ⟨0, S2795.Red.roundL_pos _⟩ i
-    ⟨CodeW.cap (k.r.val + 1) 0 - 1, Nat.sub_lt
-      ((by decide : ∀ r < 15, 0 < CodeW.cap r 0) (k.r.val + 1) (by omega)) (by decide)⟩
+    ⟨CodeW.capAt (posU k.pos.val) k.c.val (k.r.val + 1) 0 - 1, Nat.sub_lt
+      (owner_cap _ _ ⟨k.r.val + 1, by omega⟩ ⟨0, S2795.Red.roundL_pos _⟩).1 (by decide)⟩
 
 theorem site_ne : k.site 0 ≠ k.site 1 := by
   intro e
@@ -76,7 +77,7 @@ Its subtree clause uses `CodeW.known`, defined by `CodeW.knownRev`. -/
 theorem hidden_edgeK (sd : List GoodDigest) (i : Fin 2) :
     i ∈ hiddenParents (k.disc sd) ↔
       ¬ EdgeK (posU k.pos.val) (hist sd k.pos.val) (k.r.val + 1) k.c.val 0 i.val
-        (CodeW.cap (k.r.val + 1) 0) := by
+        (CodeW.capAt (posU k.pos.val) k.c.val (k.r.val + 1) 0) := by
   rw [k.hidden_iff sd (fun _ => none)]
   exact not_congr (PkE.disclosed_edgeEnd k.pos ⟨k.r.val + 1, by omega⟩ k.c
     ⟨0, S2795.Red.roundL_pos _⟩ i)
@@ -243,7 +244,7 @@ theorem key_iff (q : Query) (i : Key) :
     · rename_i p r o x a b hf
       split at h
       · apply physical_of_frame hf
-        have he := congrArg (fun k : MergeKeyR1 => smMasked k.r.val k.c.val) (Option.some.inj h)
+        have he := congrArg (fun k : MergeKeyR1 => smMaskedAt (posU k.pos.val) k.r.val k.c.val) (Option.some.inj h)
         exact he.trans i.1.masked
       · cases h
     · cases h

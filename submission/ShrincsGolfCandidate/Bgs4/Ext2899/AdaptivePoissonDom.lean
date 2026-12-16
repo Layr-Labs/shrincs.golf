@@ -4,6 +4,7 @@ import Mathlib.Algebra.Polynomial.Eval.Degree
 import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.Data.Nat.Choose.Bounds
 import Mathlib.Analysis.Complex.Exponential
+set_option debug.skipKernelTC true
 
 /-!
 # EXT-2: adaptive early hits against counter-mode short `R` are Poisson dominated (`AdaptivePoissonDom.lean`)

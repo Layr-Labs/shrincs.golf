@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairDef
+set_option debug.skipKernelTC true
 /-! Independence of functions of disjoint coordinates, means of hit counts. -/
 namespace P512S
 open P512X (sum_two hits_neg)

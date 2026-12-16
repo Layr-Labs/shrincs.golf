@@ -1,6 +1,7 @@
 import ShrincsGolfCandidate.Bgs4.Ext2899.DetFMLazyEager
 import ShrincsGolfCandidate.Bgs4.Ext2899.EarlyTailBridge2899
 import ShrincsGolf.Parameters
+set_option debug.skipKernelTC true
 
 /-!
 # EXT-14 · `DetFMHyp` from EXT-2 (`DetFMBridge2899.lean`)

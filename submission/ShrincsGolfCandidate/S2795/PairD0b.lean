@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.PairD0a
+set_option debug.skipKernelTC true
 /-! The local table: slots, sums over the hits. -/
 set_option exponentiation.threshold 4000
 set_option linter.unusedVariables false

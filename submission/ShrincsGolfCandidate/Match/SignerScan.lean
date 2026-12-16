@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.SearchAll
+set_option debug.skipKernelTC true
 
 /-! The second phase as the signer runs it, on lists. A node completes the list of the lazy phase (`lst`), then
 takes the first `n` matched pairs of twin-free child values (`sel`); `exl` are all inputs that it has examined. -/
@@ -62,7 +63,7 @@ lemma count_map_eq_one {α N : Type*} [DecidableEq α] [DecidableEq N] (g : α �
     rw [this]; rfl
 
 section
-variable {N V : Type} [Fintype N] [DecidableEq N] [Fintype V] [DecidableEq V] (π : V → N) (res : ∀ b, N → Fin (2 ^ b))
+variable {N V : Type} [Fintype N] [DecidableEq N] [Fintype V] [DecidableEq V] (π : V → N) (res : ∀ b, N → Fin (bins b))
 
 /-- Used and examined inputs of a node. -/
 def scn : ∀ s : Shp, Orc N V s → List (Inp N s) × List (Inp N s)

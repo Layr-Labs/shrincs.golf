@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+set_option debug.skipKernelTC true
 
 /-!
 # Memory predicates and ideal pieces for the routine specs

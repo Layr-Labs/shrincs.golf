@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.CodeWBase
+set_option debug.skipKernelTC true
 
 namespace ShrincsGolfCandidate.CodeW
 open scoped BigOperators

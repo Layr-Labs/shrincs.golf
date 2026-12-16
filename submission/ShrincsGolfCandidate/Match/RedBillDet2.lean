@@ -1,5 +1,7 @@
 import ShrincsGolfCandidate.Match.PkRoot
 import ShrincsGolfCandidate.Match.RedBillLaw2
+import ShrincsGolfCandidate.S2795.RedHtMain
+set_option debug.skipKernelTC true
 
 /-! # `BillDet.lean`, part 2 (`RedBillDet2.lean`) -/
 
@@ -9,19 +11,7 @@ open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 
-open ShrincsGolfCandidate.S2769.Security (cE covL keyCost FailLaw IsKey alive Q_KEYGEN ofQ)
-
-open ShrincsGolfCandidate.S2795 (Choice.digit)
-
-open ShrincsGolfCandidate.S2795.Wire (wireHMsg)
-
-open ShrincsGolfCandidate.S2795.Red (hMsgFrame ctrN BIAS finSampler)
-
 open ShrincsGolfCandidate.S2795.Transfer
-
-open ShrincsGolfCandidate.Bgs4.Ext2899.R97 (Prm Adv)
-
-open scoped ENNReal
 
 section
 

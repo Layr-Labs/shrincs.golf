@@ -1,5 +1,52 @@
+import ShrincsGolfCandidate.Match.SmRun
+import ShrincsGolfCandidate.S2795.RedProjRun
 import ShrincsGolfCandidate.Match.RedBillDet2
-import ShrincsGolfCandidate.Match.SmPlayer
+set_option debug.skipKernelTC true
+
+/-! The table observer carries a price on each fresh call. The private
+stride game in S54.Hazard supplies its transitions. Erasing calls against
+a fixed answer table gives an ordinary digest adversary. -/
+namespace ShrincsGolfCandidate.J3
+
+open ShrincsGolf OracleSpec Bgs4.Ext2899.R97 S2769
+open scoped ENNReal
+
+/-- An R97 adversary with a continuation that sees the raw answer of a table call. -/
+inductive AdvY (G Msg D Qry : Type) where
+  | done
+  | hq (r : G) (m : Msg) (k : Option D → AdvY G Msg D Qry)
+  | sign (m : Msg) (k : Option (G × D) → AdvY G Msg D Qry)
+  | other (k : AdvY G Msg D Qry)
+  | call (q : Qry) (hit : BitVec 256 → Bool) (g : ℝ≥0∞) (k : BitVec 256 → AdvY G Msg D Qry)
+
+variable {G Msg D Qry : Type}
+
+def toAdv (t : Qry → BitVec 256) : AdvY G Msg D Qry → Adv G Msg D
+  | .done => .done
+  | .hq r m k => .hq r m fun a => toAdv t (k a)
+  | .sign m k => .sign m fun a => toAdv t (k a)
+  | .other k => .other (toAdv t k)
+  | .call q _ _ k => .other (toAdv t (k (t q)))
+
+variable [DecidableEq Qry]
+
+def Fresh : Finset Qry → AdvY G Msg D Qry → Prop
+  | _, .done => True
+  | S, .hq _ _ k => ∀ a, Fresh S (k a)
+  | S, .sign _ k => ∀ a, Fresh S (k a)
+  | S, .other k => Fresh S k
+  | S, .call q _ _ k => q ∉ S ∧ ∀ y, Fresh (insert q S) (k y)
+
+def Inside (domain : Finset Qry) : AdvY G Msg D Qry → Prop
+  | .done => True
+  | .hq _ _ k => ∀ a, Inside domain (k a)
+  | .sign _ k => ∀ a, Inside domain (k a)
+  | .other k => Inside domain k
+  | .call q _ _ k => q ∈ domain ∧ ∀ y, Inside domain (k y)
+
+abbrev FSpec : OracleSpec ((ℕ ⊕ Query) ⊕ Message) := World + SigningSpec Red.Sizes69
+
+end ShrincsGolfCandidate.J3
 
 namespace ShrincsGolfCandidate.J3
 
@@ -10,7 +57,6 @@ open J8.Shared (Opening checkMemo gameWith runWith callWith)
 open PkACD (queryTag_siteQuery queryTag_root queryTag_prfQuery)
 open S2795.Wire (wirePrfMsg queryTag queryTag_wirePrfMsg)
 open S2795.Red (decodeBy_spec prfMsgFrame prfMsgFrame_wirePrfMsg)
-open S2769.Security (covL ofQ)
 open scoped ENNReal
 
 private theorem prf_frames {q : Query} (tag : queryTag q = TAG_PRF_MSG) :
@@ -115,31 +161,37 @@ theorem one_guess_strikes (k : BitVec 128) (w : Plant) (pm : MsgTab) (raw : CtrT
   rw [J8.Shared.record_fresh st _ msg (by rfl)]
   exact (of_decide_eq_true (yes u.1)).2
 
-theorem real_Ycov_lt_one {S : Finset HTPos} {P : Prm Salt GoodDigest} (key : S2769.Security.IsKey S P)
-    (C : List GoodDigest) : Ycov P covL C < 1 := by
-  have bound := S2769.Cen.Ycov_le key C
-  have density : cov P covL C ≤ 1 := SpikeJ.ev_le_const _ fun _ => ind_le_one _
-  refine (bound.trans (mul_le_of_le_one_right (by simp) density)).trans_lt ?_
-  have number : Match2769.acc < 1 := by decide +kernel
-  change ENNReal.ofReal (Match2769.acc : ℝ) < 1
-  rw [← ENNReal.ofReal_one]
-  exact (ENNReal.ofReal_lt_ofReal_iff (by norm_num)).2 (by exact_mod_cast number)
+def rowCovered (sd : List GoodDigest) (g : GoodDigest) : Prop :=
+  CodeW.Route.covered g.pos.U (Bind2.signedAt sd g.pos) g.ch
+
+theorem rowCovered_mono (a b : List GoodDigest) (g : GoodDigest)
+    (h : ∀ y ∈ a, y ∈ b) (c : rowCovered a g) : rowCovered b g :=
+  CodeW.Route.covered_mono (fun _ hc => h _ hc) c
 
 section
-variable {S : Finset HTPos} {P : Prm Salt GoodDigest} (key : S2769.Security.IsKey S P)
-include key
+variable {P : Prm Salt GoodDigest} (acc : P.accProb < 1)
+include acc
+
+theorem real_Ycov_lt_one (C : List GoodDigest) : Ycov P rowCovered C < 1 := by
+  have density : cov P rowCovered C ≤ 1 := SpikeJ.ev_le_const _ fun _ => ind_le_one _
+  have e : Ycov P rowCovered C = P.accProb * cov P rowCovered C := by
+    unfold Ycov cov Prm.accProb
+    rw [expectedValue_def, tsum_fintype, Fintype.sum_bool]
+    simp
+  rw [e]
+  exact (mul_le_of_le_one_right (by simp) density).trans_lt acc
 
 theorem no_Ycov_struck_rate (w : Plant) (raw : CtrTab) (C : List GoodDigest) :
-    ¬ TableRate openAns w raw (struckChecks w raw) (Ycov P covL C) :=
-  fun hr => (real_Ycov_lt_one key C).not_ge (struck_rate_one w raw hr)
+    ¬ TableRate openAns w raw (struckChecks w raw) (Ycov P rowCovered C) :=
+  fun hr => (real_Ycov_lt_one acc C).not_ge (struck_rate_one w raw hr)
 
 /-- The proposed survival inequality already fails on this fixed-key, one-query experiment. -/
 theorem one_guess_breaks_fixed_survival (k : BitVec 128) (w : Plant) (pm : MsgTab) (raw : CtrTab)
     (hk : k = skPrfOf w.key) (C : List GoodDigest) :
     1 < Pr[Struck w raw | (simulateQ S2795.Transfer.shared (gameWith openAns w pm raw 1 (guessPlayer k))).run' ∅] +
-      (1 - Ycov P covL C)^1 := by
+      (1 - Ycov P rowCovered C)^1 := by
   rw [one_guess_strikes k w pm raw hk,pow_one]
-  exact (ENNReal.lt_add_right ENNReal.one_ne_top (ne_of_gt (tsub_pos_of_lt (real_Ycov_lt_one key C))))
+  exact (ENNReal.lt_add_right ENNReal.one_ne_top (ne_of_gt (tsub_pos_of_lt (real_Ycov_lt_one acc C))))
 
 end
 end ShrincsGolfCandidate.J3

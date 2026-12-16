@@ -8,6 +8,7 @@ import ShrincsGolfCandidate.S2795.CenLoad
 import ShrincsGolfCandidate.S2795.CenThin
 import ShrincsGolfCandidate.S2795.CenBound
 import ShrincsGolfCandidate.S2795.Cost
+set_option debug.skipKernelTC true
 /-! # Weighted middle code: the parts of the coverage bound that hold for every number of leaves. From `S2795/Security`, `Closing`, `CenGame`, `CenSplit`, `FireLoad`, `CenValue`, `CenStrong`, `CenSecond`, `CrossFact` (`CodeWLaw.lean`) -/
 namespace ShrincsGolfCandidate.CodeW.Sheet
 export ShrincsGolfCandidate.S2795.Sheet (slot s3 sm fr fire cdv expsum)

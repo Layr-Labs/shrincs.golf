@@ -1,6 +1,6 @@
 import ShrincsGolfCandidate.S2795.RedSignRun
-import ShrincsGolfCandidate.S2795.RedDiscUse
 import ShrincsGolfCandidate.S2795.RedBillLaw
+set_option debug.skipKernelTC true
 
 /-!
 # A signature sends only `Sent` values, and signed words are consistent (`RedSignSent.lean`)

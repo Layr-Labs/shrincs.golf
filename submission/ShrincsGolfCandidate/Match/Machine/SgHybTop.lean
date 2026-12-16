@@ -180,7 +180,7 @@ private theorem htTreeU_top_of {msS msK : Nat → Nat} (hMs : SgTreeHyb.MsUTop m
     SgTreeHyb.htTreeU_top hMs s seed l tree tr lf cr opn m mu tab
 
 private theorem bgsSign_top_of {fOwnH fStepH : Nat} (hM : FtsSignP.MsUFSpecTopAt fOwnH fStepH) :
-    HtS.Offer.BgsSpecTop (400_000_000 + fStepH + BG_BL + 5000) (256_950_000 + fOwnH + 5000) :=
+    HtS.Offer.BgsSpecTop (400_200_000 + fStepH + BG_BL + 5000) (258_600_000 + fOwnH + 5000) :=
   fun s seed gd sib m => FtsSignP.bgsSign_top hM s seed gd sib m
 
 /-! ### 3. Hybrid Search Loop `loop_run_top` (`SgTryNat.hyb_try_loop` + `SgTop.att_run_top`) -/
@@ -286,13 +286,13 @@ theorem emu_sign_sim_of
     (hsteps :
       let trSteps := nGrps 3 * SgTreeHyb.SP_GRP_STEPS_TOP + msS3 + 780
       let trS := fun l => nGrps l * SgTreeHyb.GRP_STEPS_TOP + SgTreeHyb.ACTIVE_DELTA_STEPS_TOP + msS l + 780
-      let bgS := 400_000_000 + fStepH + BG_BL + 5000
+      let bgS := 400_200_000 + fStepH + BG_BL + 5000
       let attSteps := trS 0 + trS 1 + trS 2 + bgS + 4_800_000
       6_700_000 + SIGN_HOST_STEPS trSteps attSteps + 25 ≤ CYCLE_LIMIT)
     (hcyc :
       let trOwn := nGrps 3 * SgTreeHyb.SP_GRP_CYC_TOP + msK3 + 780
       let trK := fun l => SgTreeHyb.TREE_LEAVES_CYC_TOP l + msK l + 780
-      let bgK := 256_950_000 + fOwnH + 5000
+      let bgK := 258_600_000 + fOwnH + 5000
       let attOwn := trK 0 + trK 1 + trK 2 + bgK + 3_303_000
       let attPack := PackP.PACK_HYB_CYC + 100
       SIGN_HOST_CYC trOwn attOwn attPack < CYCLE_LIMIT)
@@ -308,8 +308,8 @@ theorem emu_sign_sim_of
   let trOwn := nGrps 3 * SgTreeHyb.SP_GRP_CYC_TOP + msK3 + 780
   let trS := fun l => nGrps l * SgTreeHyb.GRP_STEPS_TOP + SgTreeHyb.ACTIVE_DELTA_STEPS_TOP + msS l + 780
   let trK := fun l => SgTreeHyb.TREE_LEAVES_CYC_TOP l + msK l + 780
-  let bgS := 400_000_000 + fStepH + BG_BL + 5000
-  let bgK := 256_950_000 + fOwnH + 5000
+  let bgS := 400_200_000 + fStepH + BG_BL + 5000
+  let bgK := 258_600_000 + fOwnH + 5000
   let attSteps := trS 0 + trS 1 + trS 2 + bgS + 4_800_000
   let attOwn := trK 0 + trK 1 + trK 2 + bgK + 3_303_000
   let attPack := PackP.PACK_HYB_CYC + 100
@@ -374,13 +374,13 @@ theorem emu_sign_all_of
     (hsteps :
       let trSteps := nGrps 3 * SgTreeHyb.SP_GRP_STEPS_TOP + msS3 + 780
       let trS := fun l => nGrps l * SgTreeHyb.GRP_STEPS_TOP + SgTreeHyb.ACTIVE_DELTA_STEPS_TOP + msS l + 780
-      let bgS := 400_000_000 + fStepH + BG_BL + 5000
+      let bgS := 400_200_000 + fStepH + BG_BL + 5000
       let attSteps := trS 0 + trS 1 + trS 2 + bgS + 4_800_000
       6_700_000 + SIGN_HOST_STEPS trSteps attSteps + 25 ≤ CYCLE_LIMIT)
     (hcyc :
       let trOwn := nGrps 3 * SgTreeHyb.SP_GRP_CYC_TOP + msK3 + 780
       let trK := fun l => SgTreeHyb.TREE_LEAVES_CYC_TOP l + msK l + 780
-      let bgK := 256_950_000 + fOwnH + 5000
+      let bgK := 258_600_000 + fOwnH + 5000
       let attOwn := trK 0 + trK 1 + trK 2 + bgK + 3_303_000
       let attPack := PackP.PACK_HYB_CYC + 100
       SIGN_HOST_CYC trOwn attOwn attPack < CYCLE_LIMIT)

@@ -1,6 +1,3 @@
--- PiHiker, modified 2026-12-15. Account for two fewer instructions when reducing a node.
--- Based on @abhay, Layr-Labs/shrincs.golf PR 925,
--- 649d9f9df4ce746c269b46f653a196a5ae3f8326 (Apache-2.0).
 import ShrincsGolfCandidate.Match.Machine.SgNat
 import ShrincsGolfCandidate.Match.Machine.SgColdLib
 import ShrincsGolfCandidate.Match.Machine.TreeLeafPos
@@ -260,13 +257,13 @@ theorem hyb_mulmod (g : MachineState) (hpc : g.pc = SG_PC_mulmod)
         ⟨(hregs .x10 (by decide)).trans ha.1, (hregs .x11 (by decide)).trans ha.2.1, (hregs .x12 (by decide)).trans ha.2.2⟩
       have hcr_n : NatRegs h_nat .x14 .x15 .x16 c :=
         ⟨(hregs .x14 (by decide)).trans hcr.1, (hregs .x15 (by decide)).trans hcr.2.1, (hregs .x16 (by decide)).trans hcr.2.2⟩
-      obtain ⟨h_ret, st, hret, hn_r, hq17⟩ :=
+      obtain ⟨h_ret, k, cyc, hk, hcyc, st, hret, hn_r, hq17⟩ :=
         mulmod_emu h_nat hnpc acc x c hacc hx hcP hcx ha_n ((hregs .x13 (by decide)).trans h13) hcr_n
       have hpc_ret : h_ret.pc = SG_PC_NAT_RET := hret.1.trans (by rw [hx1]; decide)
       obtain ⟨r8, r9, r20⟩ := vm_regs_of_ret hret.2.1 (by decide) hs0 hs1 hs4
       have hkp := cbHostKeep_of_ret hret.2.1 (by decide)
       have hvm := memEqOutside_vm_safe hret.2.2 (by simp)
-      refine ⟨h_ret, 50, 74, le_rfl, le_rfl, st, hpc_ret, r8, r9, r20, hkp, hvm, fun ke hke =>
+      refine ⟨h_ret, k, cyc, by omega, by omega, st, hpc_ret, r8, r9, r20, hkp, hvm, fun ke hke =>
         ⟨by simp; omega, rfl, rfl,
           ⟨(natPostGuest_getReg_clob (by decide)).trans hn_r.1,
            (natPostGuest_getReg_clob (by decide)).trans hn_r.2.1,
@@ -347,7 +344,7 @@ theorem hyb_seed_d_loop (g : MachineState) (xs : List (BitVec 256))
         have hlen := SeedD.compact_len xs hx
         refine hc.frame (by unfold D_CALLS MEMORY_BYTES at *; omega) fun x hlo hhi => ?_
         exact h_nat_mem_safe hm0 hmem (Or.inl (by unfold VM_LO; omega))
-      obtain ⟨h_ret, st, hpc_r, hreg_p, hnds, hrf⟩ := seedDLoop_emu hnpc hx hc_n
+      obtain ⟨h_ret, k, hk, st, hpc_r, hreg_p, hnds, hrf⟩ := seedDLoop_emu hnpc hx hc_n
       have hpc_ret : h_ret.pc = SG_PC_NAT_RET := hpc_r.trans (by rw [hx1]; decide)
       obtain ⟨r8, r9, r20⟩ := vm_regs_of_ret hreg_p (by decide) hs0 hs1 hs4
       have hkp := cbHostKeep_of_ret hreg_p (by decide)
@@ -359,7 +356,7 @@ theorem hyb_seed_d_loop (g : MachineState) (xs : List (BitVec 256))
       have hnds_g : SeedD.Nodes (natPostGuest g h_ret) 0x611000 (seedRow 2048 (seedDiffs xs)) :=
         nodes_safe_lift (fun w hw => natPostGuest_getMem_safe hw)
           (by rw [seedRow_len]; decide) hnds
-      refine ⟨h_ret, 6415309, 6415309, le_rfl, le_rfl, st.toSteps, hpc_ret, r8, r9, r20, hkp, hvm, fun ke hke =>
+      refine ⟨h_ret, k, k, by omega, by omega, st.toSteps, hpc_ret, r8, r9, r20, hkp, hvm, fun ke hke =>
         ⟨by simp; omega, rfl, rfl, hnds_g,
           natPostGuest_ret hm0 hregs hmem (hreg_p.mono (by decide)) hmo⟩⟩
 
@@ -471,11 +468,11 @@ theorem hyb_run_chain_at {rb : Word} (hrb : validRegBase rb) (g : MachineState) 
     (ha3 : g.getReg .x13 = packHdr0 0 kind layer idx1 idx2 0 0) (ha4 : g.getReg .x14 = BitVec.ofNat 64 word1)
     (ha5 : g.getReg .x15 = BitVec.ofNat 64 start) (ha6 : g.getReg .x16 = BitVec.ofNat 64 steps)
     (ha7 : g.getReg .x17 = if useStep1 then 1#64 else 0#64) :
-    HybRunAt rb g (S2769.Machine.chainIdeal kind layer idx1 idx2 word1 useStep1 start steps nd) (86 + 20 * steps) (fun u res c =>
+    HybRunAt rb g (S2769.Machine.chainIdeal kind layer idx1 idx2 word1 useStep1 start steps nd) (88 + 22 * steps) (fun u res c =>
       Ret g u runChainClob hashBufRange ∧
       u.getReg .x10 = nodeLo0 res ∧ u.getReg .x11 = nodeLo1 res ∧ u.getReg .x12 = BitVec.ofNat 64 (nodeHiBit res) ∧
-      c.cycles ≤ 67 + (22 + ORACLE_QUERY_RISCV_CYCLES) * steps ∧ c.blocks = steps ∧ c.calls = steps) :=
-  (HybRunAt.of_nat_sim hrb (idx := 898) (npc := NAT_PC_run_chain) (m := 25 + 20 * steps)
+      c.cycles ≤ 69 + (24 + ORACLE_QUERY_RISCV_CYCLES) * steps ∧ c.blocks = steps ∧ c.calls = steps) :=
+  (HybRunAt.of_nat_sim hrb (idx := 898) (npc := NAT_PC_run_chain) (m := 27 + 22 * steps)
     (by rw [hpc]; decide) (by decide) rfl (by decide) fun h0 h_nat hm0 hnpc hx1 hs0 hs1 _ hs4 hregs _ hmem => by
       have hrun := (runChain_emu h_nat hnpc kind layer idx1 idx2 word1 start steps useStep1 nd hbound
         ((hregs .x10 (by decide)).trans ha0) ((hregs .x11 (by decide)).trans ha1) ((hregs .x12 (by decide)).trans ha2)
@@ -501,10 +498,10 @@ theorem hyb_run_chain (g : MachineState) (hpc : g.pc = SG_PC_run_chain)
     (ha3 : g.getReg .x13 = packHdr0 0 kind layer idx1 idx2 0 0) (ha4 : g.getReg .x14 = BitVec.ofNat 64 word1)
     (ha5 : g.getReg .x15 = BitVec.ofNat 64 start) (ha6 : g.getReg .x16 = BitVec.ofNat 64 steps)
     (ha7 : g.getReg .x17 = if useStep1 then 1#64 else 0#64) :
-    HybRun g (S2769.Machine.chainIdeal kind layer idx1 idx2 word1 useStep1 start steps nd) (86 + 20 * steps) (fun u res c =>
+    HybRun g (S2769.Machine.chainIdeal kind layer idx1 idx2 word1 useStep1 start steps nd) (88 + 22 * steps) (fun u res c =>
       Ret g u runChainClob hashBufRange ∧
       u.getReg .x10 = nodeLo0 res ∧ u.getReg .x11 = nodeLo1 res ∧ u.getReg .x12 = BitVec.ofNat 64 (nodeHiBit res) ∧
-      c.cycles ≤ 67 + (22 + ORACLE_QUERY_RISCV_CYCLES) * steps ∧ c.blocks = steps ∧ c.calls = steps) :=
+      c.cycles ≤ 69 + (24 + ORACLE_QUERY_RISCV_CYCLES) * steps ∧ c.blocks = steps ∧ c.calls = steps) :=
   hyb_run_chain_at (Or.inl rfl) g hpc kind layer idx1 idx2 word1 start steps useStep1 nd hbound ha0 ha1 ha2 ha3 ha4 ha5 ha6 ha7
 
 section ColdRunFoldPrefix
@@ -731,8 +728,8 @@ def foldCHyb (l c : Nat) : Nat := if c = foldA l then (if l % 2 = 0 then 4050 el
 theorem hyb_run_fold_low (g : MachineState) (hpc : g.pc = SG_PC_run_fold)
     (l tree lf c st n : Nat) (x : Node) (hl : l < 4) (hc : c < foldA l) (hn : st + n < 128)
     (ha : ChainArgs g l tree lf c st n x) :
-    HybRun g (htChainM l tree lf c st n x) (212 + 20 * n) (fun u y k =>
-      NodeRegs u .x10 .x11 .x12 y ∧ Ret g u leafClob [(0x1000, 0x1060)] ∧ Cost k (193 + 22 * n) n) := by
+    HybRun g (htChainM l tree lf c st n x) (214 + 22 * n) (fun u y k =>
+      NodeRegs u .x10 .x11 .x12 y ∧ Ret g u leafClob [(0x1000, 0x1060)] ∧ Cost k (195 + 24 * n) n) := by
   have hN := foNat_sg l hl
   obtain ⟨u, hst1, hupc, hur, hum, -, -, -⟩ := rf_head_cold g l lf c hl (by omega) hpc ha.hdr
   rw [if_pos hc] at hupc
@@ -757,7 +754,7 @@ theorem hyb_run_fold_low (g : MachineState) (hpc : g.pc = SG_PC_run_fold)
   refine ⟨⟨r10, r11, r12⟩, ⟨hret.1.trans (congrArg (· &&& ~~~1#64) (hsv .x1 (by decide))), hsv.trans hret.2.1 (by decide) (by decide),
     fun a ha => by rw [hret.2.2 a ha, hvm, hum]⟩, ?_⟩
   simp only [Cost, ExecCost.add, hc0b, hc1b, Nat.zero_add]
-  have e : (22 + ORACLE_QUERY_RISCV_CYCLES) * n = 22 * n + ORACLE_QUERY_RISCV_CYCLES * n := by ring
+  have e : (24 + ORACLE_QUERY_RISCV_CYCLES) * n = 24 * n + ORACLE_QUERY_RISCV_CYCLES * n := by ring
   rw [e] at hc1c
   generalize ORACLE_QUERY_RISCV_CYCLES * n = q at *
   omega
@@ -914,7 +911,7 @@ theorem top_cf_limbs (n X j : Nat) (hn : n ≤ 52) (hj : j < n) (g : MachineStat
     fun h0 h_nat hm0 hnpc _ hs0 hs1 hs2 hs4 hregs hmem => by
       have hL_n : FieldRun.Lims h_nat (j + 1) X := fun i hi =>
         (h_nat_mem_safe hm0 hmem (Or.inl (by rw [bv_ofNat_toNat_of_lt (by omega)]; unfold VM_LO; omega))).trans (hL i hi)
-      obtain ⟨h_ret, st, hrpc, hr8, hr9, hr18, hr20, hrL, hm32, hm40, hm48, hmo⟩ :=
+      obtain ⟨h_ret, k, cyc, hk, hcyc, st, hrpc, hr8, hr9, hr18, hr20, hrL, hm32, hm40, hm48, hmo⟩ :=
         cfLimbs_emu n X j hn hj h_nat hnpc hs0 hs1 hs4
           ((hmem _).trans ((hm0.regsH .x21).trans h21))
           ((hregs .x13 (by decide)).trans h13) ((hregs .x15 (by decide)).trans h15) ((hregs .x16 (by decide)).trans h16)
@@ -1011,14 +1008,14 @@ theorem top_bgs_climb
     let wrRng : List (Nat × Nat) :=
       [(0x1000, 0x1060), (0x5c400, 0x5c600), if act then (slot, slot + 24) else (0x1000, 0x1060)]
     TopRun g (seqM (fun j => ftsChainSaveM pos r ow d j e_d (cur.getD j 0)) n_chains 0)
-      (31 + (17 + n_chains * (86 + 20 * cap r d))) (fun u as c =>
+      (31 + (17 + n_chains * (87 + 22 * cap r d))) (fun u as c =>
         u.pc = SG_PC_bgs_build_owner + BitVec.ofNat 64 (4 * 212) ∧
         (∀ r' : Reg, u.getReg r' = g.getReg r') ∧
         as.length = n_chains ∧
         (∀ j < n_chains, NodeAt u (BitVec.ofNat 64 (0x5c400 + 32 * j)) (as.getD j 0).1) ∧
         (act → NodeAt u (BitVec.ofNat 64 slot) (as.getD sib 0).2) ∧
         MemEqOutside wrRng g u ∧
-        c.cycles ≤ 48 + (if act then 43 else 0) + n_chains * (43 + (22 + ORACLE_QUERY_RISCV_CYCLES) * cap r d) ∧
+        c.cycles ≤ 48 + (if act then 44 else 0) + n_chains * (43 + (24 + ORACLE_QUERY_RISCV_CYCLES) * cap r d) ∧
         c.blocks = n_chains * cap r d ∧ c.calls = n_chains * cap r d) :=
   TopRun.of_nat_fetch (idx := 1852) (npc := NAT_PC_bgs_climb)
     (by rw [hpc]; decide) (by decide) rfl (by decide)

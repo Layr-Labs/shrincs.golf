@@ -980,6 +980,7 @@ theorem tail_specI {I : SimImpl M} {sC : Nat → Nat} {δ : Nat} {dead : Prop}
   obtain ⟨s1, r1, q1, ra1, g1, m1⟩ := callB (M := M) hc 271 495 0x380000ef#32 _ rfl rfl (by decide) s hpc
   have E1 : Env T s1 := Env.frameB hT hE (fun r hr => g1 r (by revert r; decide)) fun a _ _ _ => m1 _
   have htw_run := walkTwinsI walk hso hT hM E1 hi ⟨(g1 _ (by decide)).trans hA.1, (g1 _ (by decide)).trans hA.2⟩ q1 ((g1 _ (by decide)).trans r25) hr h17
+    (fun j hj => by rcases hN.us j hj with h | ⟨h, _⟩ <;> unfold fld lw at h ⊢ <;> rw [m1] <;> omega)
   have htw_bd : 14 + δ + sC es.length ≤ sC es.length + 17 := by omega
   have htw_amt : AmtI I image s1 (pure ()) (sC es.length + 17)
       (fun s2 _ _ m => m = 0 ∧

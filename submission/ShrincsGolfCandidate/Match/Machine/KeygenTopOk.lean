@@ -1,6 +1,3 @@
--- PiHiker, modified 2026-12-15. Updated the keygen image size in comments.
--- Based on @abhay, Layr-Labs/shrincs.golf PR 925,
--- 649d9f9df4ce746c269b46f653a196a5ae3f8326 (Apache-2.0).
 import ShrincsGolfCandidate.Match.Machine.KgSafeRun
 import ShrincsGolfCandidate.Match.Machine.SrAll
 import ShrincsGolfCandidate.Match.Machine.SrBatchAll
@@ -230,7 +227,7 @@ end ShrincsGolfCandidate.S2769.Machine
 end E1KeygenTopOk
 
 
-/-! ## Certified Keygen VM (`emuKeygenImage`, `2,984 B`) Safety & Correctness -/
+/-! ## Certified Keygen VM (`emuKeygenImage`, `3,092 B`) Safety & Correctness -/
 
 section EmuKeygenVm
 
@@ -7399,7 +7396,7 @@ theorem emu_keygen_cycles_lt :
   decide +kernel
 
 /-- Certified correctness, compression fidelity, hash-call fidelity, and cycle bound (`< 2^36`)
-for the `2,984 B` compressed Keygen VM image (`KgVm.emuKeygenImage`). -/
+for the `3,092 B` compressed Keygen VM image (`KgVm.emuKeygenImage`). -/
 theorem emu_keygen_ok :
     ∀ {img : Program → Image}, img .keygen = KgVm.emuKeygenImage → ProgOkP layout69 img .keygen := by
   intro img himg h sk

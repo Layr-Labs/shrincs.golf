@@ -1,6 +1,3 @@
--- PiHiker, modified 2026-12-15. Use ascending runs in the signer restore routine. Retain its three entry points.
--- Based on @abhay, Layr-Labs/shrincs.golf PR 925,
--- 649d9f9df4ce746c269b46f653a196a5ae3f8326 (Apache-2.0).
 import ShrincsGolfCandidate.Match.Machine.ImgKeygen
 
 /-!
@@ -115,8 +112,7 @@ def CODE_sg_pad : List (BitVec 32) := [
   0x01600293#32, 0xf654e6e3#32, 0x00013083#32, 0x00813403#32, 0x01013483#32, 0x01813903#32, 0x02013983#32, 0x02813c03#32, 0x03010113#32, 0x00008067#32]
 def CODE_restore : List (BitVec 32) := [
   0x05013c83#32, 0x05813d03#32, 0x06013d83#32, 0x04813c03#32, 0x00013083#32, 0x00813403#32, 0x01013483#32, 0x01813903#32, 0x02013983#32, 0x02813a03#32,
-  0x03013a83#32, 0x03813b03#32, 0x04013b83#32, 0x00028113#32, 0x00008067#32
-]
+  0x03013a83#32, 0x03813b03#32, 0x04013b83#32, 0x00028113#32, 0x00008067#32]
 def CODE_ht_open3 : List (BitVec 32) := [
   0xfd010113#32, 0x00113023#32, 0x00813423#32, 0x00913823#32, 0x01213c23#32, 0x03313023#32, 0x03813423#32, 0x00058993#32, 0xeb5ff06f#32]
 def CODE_open_pad : List (BitVec 32) := [

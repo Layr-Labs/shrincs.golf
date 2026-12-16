@@ -4,7 +4,7 @@ import ShrincsGolfCandidate.Match.SearchP6
 import ShrincsGolfCandidate.Match.Machine.SignAll
 import ShrincsGolfCandidate.Match.J9Sec
 
-/-! The 2,755-byte certificate for the three installed images (2,984 + 10,800 + 5,038 = 18,822 B). -/
+/-! The 2,755-byte certificate for the three installed images (2,984 + 10,784 + 5,022 = 18,790 B). -/
 namespace ShrincsGolfCandidate.S2769.Draft
 
 open ShrincsGolf

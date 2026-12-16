@@ -93,12 +93,12 @@ def OwnerSpec (F : Nat) (B : Nat → Nat) : Prop :=
     parameterized by whether the owner is active (`act`). -/
 def ownCHyb (r : Nat) (act : Bool) : Nat :=
   if act then
-    if r = 0 then 32024 else if r = 1 then 31242 else if r < 14 then 15935 else 12278
+    if r = 0 then 32410 else if r = 1 then 31566 else if r < 14 then 16130 else 12596
   else
-    if r = 0 then 31854 else if r = 1 then 30902 else if r < 14 then 15680 else 12108
+    if r = 0 then 32238 else if r = 1 then 31222 else if r < 14 then 15872 else 12424
 
 theorem ownCHyb_bounds :
-    (∀ r < 15, ∀ act, ownCHyb r act + 18 * ownB r ≤ 36000) ∧
+    (∀ r < 15, ∀ act, ownCHyb r act + 18 * ownB r ≤ 36300) ∧
     (∀ r < 15, ownCHyb r false ≤ ownCHyb r true) ∧
     64 * ownCHyb 0 true + 512 * ownCHyb 1 true + 12 * 512 * ownCHyb 2 true + 512 * ownCHyb 14 true ≤ 132_000_000 := by
   decide

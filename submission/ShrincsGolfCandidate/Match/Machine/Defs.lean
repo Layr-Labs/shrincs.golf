@@ -24,6 +24,18 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 
 /-- The data section. -/
 def RodataAt (s : MachineState) : Prop := ∀ i < 178, s.getMem (BitVec.ofNat 64 (RODATA_LO + 8 * i)) = roWords.getD i 0
+/-- The verifier data section: 53 compact `Rodec` dwords at `0xfffc00..0xfffda0` and 75 `TailLZ` dwords (`roWords[103..177]`) at `0xfffda8..0xfffff8`. -/
+def VfRodataAt (s : MachineState) : Prop :=
+  (∀ i < 53, s.getMem (BitVec.ofNat 64 (VF_RO_LO + 8 * i)) = vfRoWords.getD i 0) ∧
+  (∀ i, 103 ≤ i → i < 178 → s.getMem (BitVec.ofNat 64 (RODATA_LO + 8 * i)) = roWords.getD i 0)
+theorem vfRoWords_rnd14 : ∀ i, 89 ≤ i → i < 103 → vfRoWords.getD (i - 50) 0 = roWords.getD i 0 := by decide +kernel
+theorem VfRodataAt.tail {s : MachineState} (h : VfRodataAt s) {i : Nat} (hlo : 89 ≤ i) (hhi : i < 178) :
+    s.getMem (BitVec.ofNat 64 (RODATA_LO + 8 * i)) = roWords.getD i 0 := by
+  by_cases h103 : i < 103
+  · have h1 := h.1 (i - 50) (by omega)
+    rw [show VF_RO_LO + 8 * (i - 50) = RODATA_LO + 8 * i by unfold VF_RO_LO RODATA_LO; omega] at h1
+    exact h1.trans (vfRoWords_rnd14 i hlo h103)
+  · exact h.2 i (by omega) hhi
 /-- The metadata row of layer `l` at `m`. -/
 def MetaAt (s : MachineState) (m : Word) (l : Nat) : Prop := ∀ i < 16, s.getMem (m + BitVec.ofNat 64 (8 * i)) = roWords.getD (16 * l + i) 0
 

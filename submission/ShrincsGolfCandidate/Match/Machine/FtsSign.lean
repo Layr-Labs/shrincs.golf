@@ -513,9 +513,9 @@ theorem bgsSign_top {fOwnH fStepH : Nat} (hM : MsUFSpecTopAt fOwnH fStepH)
     (hpc : s.pc = SG_PC_bgs_sign) (hro : RodataAt s) (htab : MsTabs s) (hgd : DigestInMem s gd) (hseed : SkSeedInMem s seed)
     (hub : UBFAt s (htTree 0 gd.pos.nat) (gd.pos.leafAt 0) (auth0Strip 0 sib).2 m) (hup : Up0At s m)
     (hsp : StackMS s 272) (hsp_hi : VM_HI + 272 ≤ (s.getReg .x2).toNat) (hhi : (s.getReg .x2).toNat ≤ RO_MS) :
-    TopRun s (ftsOfferU fullUP seed gd sib) (400_000_000 + fStepH + BG_BL + 5000) (fun t r c =>
+    TopRun s (ftsOfferU fullUP seed gd sib) (400_200_000 + fStepH + BG_BL + 5000) (fun t r c =>
       Ret s t callerClob (outR s gd) ∧
-      Cost c (256_950_000 + fOwnH + 5000) BG_BL ∧
+      Cost c (258_600_000 + fOwnH + 5000) BG_BL ∧
       outV t gd r) := by
   have hB : MS_TAB_END = 14495744 := rfl
   have e1 : (s.getReg .x2).toNat % 8 = 0 := hsp.1

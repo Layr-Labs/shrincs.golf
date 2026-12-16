@@ -56,7 +56,7 @@ theorem sign_halt (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.S
   obtain ⟨sk,msg⟩ := input
   exact ((b.simulation proof (imgs := BootTop.bootImages69 b.parts.image) rfl sk msg).eval h).2
 
-theorem sign_byteSize : (BootTop.bootImages69 b.parts.image .sign).byteSize = 62772 :=
+theorem sign_byteSize : (BootTop.bootImages69 b.parts.image .sign).byteSize = 49516 :=
   b.size
 
 theorem sign_cycles (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.Sizes69 .sign) :
@@ -183,11 +183,11 @@ def submission69 : Submission := Top.sub69 layout69 images69
 theorem images69_keygen : images69 .keygen = BootTop.bootKgImg := rfl
 theorem images69_sign : images69 .sign = signImage := rfl
 theorem images69_verify : images69 .verify = verifyImage := rfl
-theorem keygen_byteSize : (images69 .keygen).byteSize = 11004 := BootTop.bootKgImg_byteSize
-theorem sign_byteSize : (images69 .sign).byteSize = 62772 := signer.sign_byteSize
+theorem keygen_byteSize : (images69 .keygen).byteSize = 10580 := BootTop.bootKgImg_byteSize
+theorem sign_byteSize : (images69 .sign).byteSize = 49516 := signer.sign_byteSize
 theorem algorithm_bytes :
     (images69 .keygen).byteSize + (images69 .sign).byteSize + (images69 .verify).byteSize =
-      131776 :=
+      117384 :=
   by rw [keygen_byteSize, sign_byteSize, images69_verify, verify_byteSize]
 
 theorem admission69 : submission69.Admission := signer.admission

@@ -645,7 +645,7 @@ abbrev PC_vf_packed : BitVec 64 := 0x2100#64
 /-- The relinked image re-encodes the jumps of these two shared lists. -/
 def CODE_nonce_merge : List (BitVec 32) := (((((((((((((((((((Machine.CODE_nonce_merge).set 7 0xe61ff06f#32).set 9 0x08028a63#32).set 13 0x26028463#32).set 21 0x2880006f#32).set 24 0x27c0006f#32).set 25 0xffe30313#32).set 26 0x00c33393#32).set 27 0x04038463#32).set 28 0x00337313#32).set 29 0x00233393#32).set 30 0x02038a63#32).set 31 0x0062d393#32).set 32 0x0033b393#32).set 33 0x0032de13#32).set 34 0x007e7e13#32).set 35 0x003e3e13#32).set 36 0x01c383b3#32).set 37 0x00031863#32).set 38 0x0072fe13#32
 def CODE_vf_root : List (BitVec 32) := (Machine.CODE_vf_root).set 2 0xc51ff06f#32
-abbrev VF_BOOT_DATA_BASE : Nat := 0xffc1c0
+abbrev VF_BOOT_DATA_BASE : Nat := 0xffc490
 abbrev RO_FOLD_ODD : Nat := 0xfcd1c0
 abbrev RO_FOLD_EVEN : Nat := 0xfcd7d0
 abbrev RO_DP_43 : Nat := 0xfcdf70
@@ -993,8 +993,10 @@ private def foldHex : List (Nat × String) := [
 
 /-- VCYC boot copy + in-place 47-row DP synthesizer + cleanup (96 words at `VF_PC_boot = 0xb2d0`). -/
 def vfCopyCode : List (BitVec 32) := [
-  0x00ffc2b7#32, 0x1c028293#32, 0x00ffd337#32, 0xf7030313#32, 0x00fcd3b7#32, 0x1c038393#32, 0x0002be03#32, 0x01c3b023#32,
-  0x0002b023#32, 0x00828293#32, 0x00838393#32, 0xfe6296e3#32
+  0x00ffc2b7#32, 0x49028293#32, 0x00ffd337#32, 0xf7030313#32, 0x00fcd3b7#32, 0x1c038393#32, 0x0002be03#32, 0x01c3b023#32,
+  0x0002b023#32, 0x00828293#32, 0x00838393#32, 0xfe6296e3#32, 0x010002b7#32, 0xcb828293#32, 0x08028313#32, 0x0002be03#32,
+  0x01c3b023#32, 0x0002b023#32, 0x00828293#32, 0x00838393#32, 0xfe6296e3#32, 0x07828293#32, 0x01000337#32, 0x0002be03#32,
+  0x01c3b023#32, 0x0002b023#32, 0x00828293#32, 0x00838393#32, 0xfe6296e3#32
 ]
 def vfDpCode : List (BitVec 32) := [
   0x00fce537#32, 0xf7050513#32, 0x02b00593#32, 0x00b00613#32, 0x00b00693#32, 0x050000ef#32, 0x00fda537#32, 0xf7050513#32,
@@ -1008,16 +1010,14 @@ def vfDpCode : List (BitVec 32) := [
   0x00008067#32
 ]
 def vfCleanupCode : List (BitVec 32) := [
-  0x00000293#32, 0x00000313#32, 0x00000393#32, 0x00000513#32, 0x00000593#32, 0x00000613#32, 0x00000693#32, 0x00000713#32,
-  0x00000793#32, 0x00000813#32, 0x00000893#32, 0x00000e13#32, 0x00000e93#32, 0x00000f13#32, 0x00000f93#32, 0x000010b7#32,
-  0x00408093#32, 0x00fa0137#32, 0xe01f606f#32
+  0x000010b7#32, 0x00408093#32, 0x00fa0137#32, 0xdf9f606f#32
 ]
 def vfBootCode : List (BitVec 32) := vfCopyCode ++ vfDpCode ++ vfCleanupCode
 
-theorem vfCopyCode_length : vfCopyCode.length = 12 := rfl
+theorem vfCopyCode_length : vfCopyCode.length = 29 := rfl
 theorem vfDpCode_length : vfDpCode.length = 65 := rfl
-theorem vfCleanupCode_length : vfCleanupCode.length = 19 := rfl
-theorem vfBootCode_length : vfBootCode.length = 96 := rfl
+theorem vfCleanupCode_length : vfCleanupCode.length = 4 := rfl
+theorem vfBootCode_length : vfBootCode.length = 98 := rfl
 
 /-- In division order, with the first divisor at the highest address. -/
 def suffixDivisors : List Nat := [138067200, 84926556, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 1660753125, 1793613375, 332150625, 36905625, 1660753125, 66430125, 66430125, 332150625, 273375]
@@ -1332,7 +1332,7 @@ def verifyCode : List (BitVec 32) :=
   vfBootCode
 
 set_option maxRecDepth 8192 in
-theorem verifyCode_length : verifyCode.length = 10516 := by
+theorem verifyCode_length : verifyCode.length = 10518 := by
   simp only [verifyCode, vfBootCode_length, code_unpack_length, code_pathDeep_length, pathRoute_length, List.length_append, List.length_flatMap, hexChunk_length]
   decide +kernel
 
@@ -1564,19 +1564,93 @@ theorem verifyData_length : verifyData.length = 208448 := by
   rw [← List.map_map, dataSections_layout]
   decide
 
-def vfBootData : List Byte :=
-  hexBytes fold_odd ++ hexBytes fold_even ++ (dataSections.drop 6).flatMap Prod.snd
+/-- The last 592 bytes of the verifier data are zero. -/
+theorem verifyData_drop_zero : verifyData.drop 207856 = List.replicate 592 0 := by
+  have hsplit : dataSections = dataSections.take 18 ++ [(RODATA_LO, metadataBytes)] := rfl
+  have hmeta : metadataBytes = (wordsLE (metaRows.flatten ++ digestWords) ++ List.replicate 136 0 ++
+      hexBytes roundBytes) ++ List.replicate 592 0 := rfl
+  have hlen18 : ((dataSections.take 18).flatMap Prod.snd).length = 207024 := by
+    rw [List.length_flatMap]
+    change ((dataSections.take 18).map (Prod.snd ∘ fun (addr, bytes) => (addr, bytes.length))).sum = _
+    rw [← List.map_map, List.map_take, dataSections_layout]
+    decide
+  have hmlen : metadataBytes.length = 1424 := by
+    decide +kernel
+  have hpre : (wordsLE (metaRows.flatten ++ digestWords) ++ List.replicate 136 0 ++
+      hexBytes roundBytes).length = 832 := by
+    have h := hmlen
+    rw [hmeta, List.length_append, List.length_replicate] at h
+    generalize (wordsLE (metaRows.flatten ++ digestWords) ++ List.replicate 136 0 ++
+      hexBytes roundBytes).length = n at h ⊢
+    omega
+  unfold verifyData
+  rw [hsplit, List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil, hmeta,
+    ← List.append_assoc, List.drop_left' (by rw [List.length_append, hlen18, hpre])]
 
-theorem vfBootData_length : vfBootData.length = 15936 := by
+def vfFold : List Byte := hexBytes fold_odd ++ hexBytes fold_even
+
+def vfTail : List Byte := (dataSections.drop 6).flatMap Prod.snd
+
+theorem verifyData_drop_tail : verifyData.drop 196016 = vfTail := by
+  have hlen6 : ((dataSections.take 6).flatMap Prod.snd).length = 196016 := by
+    rw [List.length_flatMap]
+    change ((dataSections.take 6).map (Prod.snd ∘ fun (addr, bytes) => (addr, bytes.length))).sum = _
+    rw [← List.map_map, List.map_take, dataSections_layout]
+    decide
+  unfold verifyData vfTail
+  conv_lhs => rw [← List.take_append_drop 6 dataSections, List.flatMap_append]
+  exact List.drop_left' hlen6
+
+theorem vfFold_length : vfFold.length = 3504 := by
   have hfo : (hexBytes fold_odd).length = 1552 := by decide +kernel
   have hfe : (hexBytes fold_even).length = 1952 := by decide +kernel
+  rw [vfFold, List.length_append, hfo, hfe]
+
+theorem vfTail_length : vfTail.length = 12432 := by
   have hgen : ∀ (xs : List (Nat × List Byte)),
       ((xs.drop 6).flatMap Prod.snd).length =
         (((xs.map (fun (addr, (bytes : List Byte)) => (addr, bytes.length))).drop 6).map Prod.snd).sum := by
     intro xs
     rw [List.length_flatMap, ← List.map_drop, List.map_map]
     rfl
-  rw [vfBootData, List.length_append, List.length_append, hfo, hfe, hgen dataSections, dataSections_layout]
+  rw [vfTail, hgen dataSections, dataSections_layout]
+  decide
+
+/-- The tail metadata ends with a 136-byte zero gap, 120 round bytes and 592 zero bytes. -/
+theorem vfTail_split : ∃ X R : List Byte, X.length = 11584 ∧ R.length = 120 ∧
+    vfTail = X ++ List.replicate 136 0 ++ R ++ List.replicate 592 0 := by
+  have hsplit : dataSections.drop 6 = (dataSections.drop 6).take 12 ++ [(RODATA_LO, metadataBytes)] := rfl
+  have hmlen : metadataBytes.length = 1424 := by decide +kernel
+  have hwlen : (wordsLE (metaRows.flatten ++ digestWords)).length = 576 := by decide +kernel
+  have hrlen : (hexBytes roundBytes).length = 120 := by decide +kernel
+  have hpre : (((dataSections.drop 6).take 12).flatMap Prod.snd).length = 11008 := by
+    have h := vfTail_length
+    rw [vfTail, hsplit, List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil,
+      List.length_append] at h
+    dsimp only at h
+    rw [hmlen] at h
+    generalize (((dataSections.drop 6).take 12).flatMap Prod.snd).length = n at h ⊢
+    omega
+  refine ⟨((dataSections.drop 6).take 12).flatMap Prod.snd ++ wordsLE (metaRows.flatten ++ digestWords),
+    hexBytes roundBytes, by rw [List.length_append, hpre, hwlen], hrlen, ?_⟩
+  rw [vfTail]
+  conv_lhs => rw [hsplit, List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil]
+  dsimp only
+  simp only [metadataBytes, List.append_assoc]
+
+theorem dataSections_fold : (dataSections.take 2).flatMap Prod.snd = vfFold := by
+  simp only [dataSections, List.take_succ_cons, List.take_zero, List.flatMap_cons,
+    List.flatMap_nil, List.append_nil, vfFold]
+
+/-- Boot data: the fold tables are split so that their last `720` bytes fill the zero gaps of the
+    tail metadata, which therefore keeps its addresses while `720` zero bytes are dropped. -/
+def vfBootData : List Byte :=
+  vfFold.take 2784 ++ vfTail.take 11592 ++ (vfFold.drop 2784).take 128 ++
+    (vfTail.drop 11720).take 120 ++ vfFold.drop 2912
+
+theorem vfBootData_length : vfBootData.length = 15216 := by
+  simp only [vfBootData, List.length_append, List.length_take, List.length_drop, vfFold_length,
+    vfTail_length]
   decide
 
 def verifyImage : Image := ⟨verifyCode, vfBootData⟩
@@ -1595,11 +1669,11 @@ private theorem imageBase (code : List (BitVec 32)) (data : List Byte) (d : Nat)
     (hd : data.length = d) : dataBase (Image.mk code data) = 16 * ((MEMORY_BYTES - d) / 16) := by
   exact congrArg (fun bytes : Nat => 16 * ((MEMORY_BYTES - bytes) / 16)) hd
 
-theorem verify_byteSize : verifyImage.byteSize = 58000 :=
-  imageSize verifyCode vfBootData 10516 15936 verifyCode_length vfBootData_length
+theorem verify_byteSize : verifyImage.byteSize = 57288 :=
+  imageSize verifyCode vfBootData 10518 15216 verifyCode_length vfBootData_length
 
 theorem dataBase_verify : dataBase verifyImage = VF_BOOT_DATA_BASE :=
-  imageBase verifyCode vfBootData 15936 vfBootData_length
+  imageBase verifyCode vfBootData 15216 vfBootData_length
 
 private theorem verifyLayoutValid (image : Image) (base : dataBase image = VF_BOOT_DATA_BASE) :
     LayoutValid layout69 ⟨2754⟩ image := by
@@ -1999,7 +2073,7 @@ end Survive
 /-- The public names select the same relocated verifier as the installed image map. -/
 abbrev verifyImage := Survive.verifyImage
 abbrev vfSub := Survive.vfSub
-theorem verify_byteSize : verifyImage.byteSize = 58000 := Survive.verify_byteSize
+theorem verify_byteSize : verifyImage.byteSize = 57288 := Survive.verify_byteSize
 theorem dataBase_verify : dataBase verifyImage = Survive.VF_BOOT_DATA_BASE := Survive.dataBase_verify
 theorem verify_valid : verifyImage.Valid vfSub.sizes layout69 := Survive.verify_valid
 

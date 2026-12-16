@@ -12,28 +12,25 @@ open ShrincsGolf Machine
 /-- The signer schedule bounds seven routines before padding each slot. -/
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
 
-/-- Boot-synthesized Verify + Sign + Keygen: Keygen (11,004 B), Sign (62,772 B), Verify (79,712 B). -/
-def SignerCode.bytes : Nat := 11004 + 62772 + 58000
+/-- Boot-synthesized Verify + Sign + Keygen: Keygen (10,580 B), Sign (49,516 B), Verify (57,288 B). -/
+def SignerCode.bytes : Nat := 10580 + 49516 + 57288
 
 open Survive Sr.UO.Retry in
 /-- Byte counts before any assumptions about how the seven routines execute. -/
 theorem scheduled_extent (src : SignerCode) :
-    (BootTop.bootKgImg.code.length = 2527 ∧
-      BootTop.bootKgImg.data.length = 896) ∧
-    (src.parts.image.code.length = 11349 ∧ src.parts.image.data.length = 17376) ∧
-    (Survive.verifyImage.code.length = 10516 ∧ Survive.verifyImage.data.length = 15936) := by
-  have kg_data : BootTop.bootKgImg.data.length = 896 := BootKg.data_length
-  have kg_size : BootTop.bootKgImg.byteSize = 11004 := BootTop.bootKgImg_byteSize
+    (BootTop.bootKgImg.code.length = 2521 ∧
+      BootTop.bootKgImg.data.length = 496) ∧
+    (src.parts.image.code.length = 11319 ∧ src.parts.image.data.length = 4240) ∧
+    (Survive.verifyImage.code.length = 10518 ∧ Survive.verifyImage.data.length = 15216) := by
+  have kg_data : BootTop.bootKgImg.data.length = 496 := BootKg.data_length
+  have kg_size : BootTop.bootKgImg.byteSize = 10580 := BootTop.bootKgImg_byteSize
   rw [Riscv.Image.byteSize, kg_data] at kg_size
-  have kg_code : BootTop.bootKgImg.code.length = 2527 := by
+  have kg_code : BootTop.bootKgImg.code.length = 2521 := by
     generalize BootTop.bootKgImg.code.length = n at kg_size ⊢; omega
-  have sg_data : src.parts.image.data.length = 17376 := by
-    have hd : src.parts.specImage.data.length = 322752 :=
-      src.parts.spec_data_length (Signer.parts_fit src.length src.limit)
-    exact BootDp.sgMidTailData_length hd
-  have sg_size : src.parts.image.byteSize = 62772 := src.sign_byteSize
+  have sg_data : src.parts.image.data.length = 4240 := BootLz.lzStream_length
+  have sg_size : src.parts.image.byteSize = 49516 := src.sign_byteSize
   rw [Riscv.Image.byteSize, sg_data] at sg_size
-  have sg_code : src.parts.image.code.length = 11349 := by omega
+  have sg_code : src.parts.image.code.length = 11319 := by omega
   exact ⟨⟨kg_code, kg_data⟩,
     ⟨sg_code, sg_data⟩,
     verifyCode_length, vfBootData_length⟩

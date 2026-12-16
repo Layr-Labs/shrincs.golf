@@ -1,16 +1,14 @@
--- Modified 2026-12-16 (Yukon, link A2): fold tables generated at boot; base hashsmasher420 PR 979 (4553fa5f), itself from matejbester PR 974.
--- Modified 2026-12-16 (Yukon, link A1): never-executed nop padding removed; base hashsmasher420 PR 979 (4553fa5f), itself from matejbester PR 974.
 import ShrincsGolfCandidate.Match.Machine.S54BootNtt
 import ShrincsGolfCandidate.Match.Machine.WotsDpTab
 import ShrincsGolfCandidate.Match.Machine.WotsDpRows
-import ShrincsGolfCandidate.Match.Machine.FoldGen
+import ShrincsGolfCandidate.Match.Machine.S54BootRle
+import ShrincsGolfCandidate.Match.Machine.S54BootLz
 
 /-! # In-Place Copy + Palindromic DP Boot Synthesizer (`S54BootDp`)
 
-Proves that the Sign boot synthesizer (`309` words at `0x3eeb8`):
-1. Copies the `4,944 B` (link A2: 48 descriptor bytes ++ `Lower.books ++ fTables ++ offerBytes`)
-   from `[0xffbc20 .. 0xffcf70)` down to `[0xfcbe70 .. 0xfcd1c0)` and zeroes `[0xffbc20 .. 0xffcf70)`;
-   `fold_odd ++ fold_even` are generated before at `[0xfcd1c0 .. 0xfcdf6c)` (`FoldGen.sg_gen_run`).
+Proves that the Sign boot synthesizer (`318` words):
+1. Copies the `8,400 B` mid-section (`Lower.books ++ fTables ++ offerBytes ++ fold_odd ++ fold_even`)
+   from `[0xffaea0 .. 0xffcf70)` down to `[0xfcbea0 .. 0xfcdf70)` and zeroes `[0xffaea0 .. 0xffcf70)`.
 2. Synthesizes all 4 palindromic DP tables (`192,512 B` total) into `[0xfcdf70 .. 0xffcf70)`
    matching `Img.dpBytes` byte-for-byte.
 3. Synthesizes `Ntt.data` (`109,400 B`) at `0xfb1340` via `BootNtt.ntt_synth_run`.
@@ -31,6 +29,8 @@ open ShrincsGolfCandidate.S2769.Machine.BootNtt
 open ShrincsGolfCandidate.S2769.Machine.WDp
 open ShrincsGolfCandidate.S2795 (cntW)
 open ShrincsGolfCandidate.S2769.Machine.Survive (DataAt)
+open ShrincsGolfCandidate.S2769.Machine.BootRle
+open ShrincsGolfCandidate.S2769.Machine.BootLz
 
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1200000
@@ -38,7 +38,7 @@ set_option maxHeartbeats 1200000
 /-! ### 1. Sign Boot Machine Code & Symbolic Blocks -/
 
 def sgPreCode : List (BitVec 32) := [
-  0x00ffc2b7#32, 0xc2028293#32, 0x00ffd337#32, 0xf7030313#32, 0x00fcc3b7#32, 0xe7038393#32, 0x0002be03#32, 0x01c3b023#32,
+  0x00ffd2b7#32, 0xa5028293#32, 0x00fff337#32, 0xb2030313#32, 0x00fcc3b7#32, 0xea038393#32, 0x0002be03#32, 0x01c3b023#32,
   0x0002b023#32, 0x00828293#32, 0x00838393#32, 0xfe6296e3#32, 0x00fce537#32, 0xf7050513#32, 0x02b00593#32, 0x00b00613#32,
   0x00b00693#32, 0x050000ef#32, 0x00fda537#32, 0xf7050513#32, 0x02b00593#32, 0x00900613#32, 0x00b00693#32, 0x038000ef#32,
   0x00fe6537#32, 0xf7050513#32, 0x03600593#32, 0x00a00613#32, 0x00a00693#32, 0x020000ef#32, 0x00ff1537#32, 0xf7050513#32,
@@ -50,22 +50,31 @@ def sgPreCode : List (BitVec 32) := [
   0xfa72dee3#32, 0x00088513#32, 0x00178793#32, 0xf6f6dee3#32, 0x00008067#32
 ]
 
-def sgCleanupCode : List (BitVec 32) := [
-  0x00000093#32, 0x00000193#32, 0x00000213#32, 0x00000293#32, 0x00000313#32, 0x00000393#32, 0x00000413#32, 0x00000493#32,
-  0x00000513#32, 0x00000593#32, 0x00000613#32, 0x00000693#32, 0x00000713#32, 0x00000793#32, 0x00000813#32, 0x00000893#32,
-  0x00000913#32, 0x00000993#32, 0x00000a13#32, 0x00000a93#32, 0x00000b13#32, 0x00000b93#32, 0x00000c13#32, 0x00000c93#32,
-  0x00000d13#32, 0x00000d93#32, 0x00000e13#32, 0x00000e93#32, 0x00000f13#32, 0x00000f93#32, 0x00fb1137#32, 0x34010113#32,
-  0xb28f506f#32
-]
+def sgCleanupCode : List (BitVec 32) := [0x00fb1137#32, 0x34010113#32, 0xb04f506f#32]
+
+/-- Stages the run-length stream `[0xffeb20, 2^24)` at `0x100000`, zeroing the source. -/
+def sgStageInitCode : List (BitVec 32) := [0x00fff2b7#32, 0xf7028293#32, 0x01000337#32, 0x001003b7#32]
+
+def sgStageCode : List (BitVec 32) :=
+  sgStageInitCode ++ (sgPreCode.drop 6).take 6
 
 def sgBootCode : List (BitVec 32) :=
-  sgPreCode ++ nttSynthCode 0xfb1340 ++ sgCleanupCode
+  sgStageCode ++ (lzInit1Code ++ lzCode ++ lzMidCode) ++ sgPreCode.drop 12 ++ nttSynthCode 0xfb1340 ++
+    sgCleanupCode
 
 theorem sgPreCode_length : sgPreCode.length = 77 := rfl
-theorem sgCleanupCode_length : sgCleanupCode.length = 33 := rfl
-theorem sgBootCode_length : sgBootCode.length = 309 := by
-  simp [sgBootCode, sgPreCode_length, sgCleanupCode_length,
-    nttSynthCode_length 0xfb1340 (Or.inr rfl)]
+theorem sgCleanupCode_length : sgCleanupCode.length = 3 := rfl
+theorem sgStageCode_length : sgStageCode.length = 10 := rfl
+theorem rleAllCode_length : (rleInitCode ++ rleCode).length = 14 := rfl
+theorem lzAllCode_length : (lzInit1Code ++ lzCode ++ lzMidCode).length = 41 := rfl
+theorem sgPreDrop_length : (sgPreCode.drop 12).length = 65 := rfl
+
+theorem mid_slice {α : Type _} (A B C : List α) : ((A ++ B ++ C).drop A.length).take B.length = B := by
+  rw [List.append_assoc, List.drop_left, List.take_left]
+theorem sgBootCode_length : sgBootCode.length = 318 := by
+  rw [sgBootCode, List.length_append, List.length_append, List.length_append, List.length_append,
+    lzAllCode_length, sgPreDrop_length, nttSynthCode_length 0xfb1340 (Or.inr rfl),
+    sgStageCode_length, sgCleanupCode_length]
 
 abbrev sgCopyInitCode : List (BitVec 32) := sgPreCode.take 6
 abbrev sgCopyStepCode : List (BitVec 32) := (sgPreCode.drop 6).take 6
@@ -104,7 +113,8 @@ shrincs_block dpColStoreBlock := symRun {} dpColStoreCode 0x1000#64 4
 shrincs_block dpColMirBlock := symRun {} dpColMirCode 0x1000#64 3
 shrincs_block dpColNextBlock := symRun {} dpColNextCode 0x1000#64 2
 shrincs_block dpRowNextBlock := symRun {} dpRowNextCode 0x1000#64 3
-shrincs_block sgCleanupBlock := symRun {} sgCleanupCode 0xc034#64 33
+shrincs_block sgStageInitBlock := symRun {} sgStageInitCode 0x1000#64 4
+shrincs_block sgCleanupBlock := symRun {} sgCleanupCode 0xc0d0#64 3
 
 /-! ### 2. Palindromic Symmetry & Boundedness of `WDp.count` -/
 
@@ -328,10 +338,10 @@ theorem copy_zero_loop_run {im : Image} {loopPc : Word}
 
 theorem sg_copy_run {im : Image} {base : Word} (hc : CodeAt im base sgPreCode)
     {s : MachineState} (hp : s.pc = base) :
-    ∃ t, Steps im s 3714 3714 t ∧ t.pc = base + 4 * 12 ∧
-      (∀ j < 618, t.getMem (W (0xfcbe70 + 8 * j)) = s.getMem (W (0xffbc20 + 8 * j))) ∧
-      (∀ j < 618, t.getMem (W (0xffbc20 + 8 * j)) = 0#64) ∧
-      MemEqOutside [(0xfcbe70, 0xfcd1c0), (0xffbc20, 0xffcf70)] s t := by
+    ∃ t, Steps im s 6306 6306 t ∧ t.pc = base + 4 * 12 ∧
+      (∀ j < 1050, t.getMem (W (0xfcbea0 + 8 * j)) = s.getMem (W (0xffca50 + 8 * j))) ∧
+      (∀ j < 1050, t.getMem (W (0xffca50 + 8 * j)) = 0#64) ∧
+      MemEqOutside [(0xfcbea0, 0xfcdf70), (0xffca50, 0xffeb20)] s t := by
   have hcodeI : CodeAt im base sgCopyInitCode := by
     simpa [sgCopyInitCode] using CodeAt.sub hc 0 6 (by decide)
   let u := sgCopyInitBlock.res.st.toState s (sgCopyInitBlock.res.pc.eval s + (base - 0x1000#64))
@@ -340,17 +350,17 @@ theorem sg_copy_run {im : Image} {base : Word} (hc : CodeAt im base sgPreCode)
   have hupc : u.pc = base + 4 * 6 := by
     simp only [u, SymState.toState_pc, sgCopyInitBlock.res, E.eval]
     exact bv_reloc_eq base _ _ rfl
-  have hu5 : u.getReg .x5 = W (0xffbc20 + 8 * 0) := by
+  have hu5 : u.getReg .x5 = W (0xffca50 + 8 * 0) := by
     simp only [u, SymState.toState_getReg, sgCopyInitBlock.res, RegFile.get, E.eval]
-  have hu6 : u.getReg .x6 = W 0xffcf70 := by
+  have hu6 : u.getReg .x6 = W 0xffeb20 := by
     simp only [u, SymState.toState_getReg, sgCopyInitBlock.res, RegFile.get, E.eval]
-  have hu7 : u.getReg .x7 = W (0xfcbe70 + 8 * 0) := by
+  have hu7 : u.getReg .x7 = W (0xfcbea0 + 8 * 0) := by
     simp only [u, SymState.toState_getReg, sgCopyInitBlock.res, RegFile.get, E.eval]
   have hcodeStep : CodeAt im (base + 4 * 6) sgCopyStepCode := by
     simpa [sgCopyStepCode] using CodeAt.sub hc 6 6 (by decide)
-  obtain ⟨t, hrunL, htpc, htdst, htsrc, htout⟩ := copy_zero_loop_run hcodeStep 0xffbc20 0xfcbe70 618
+  obtain ⟨t, hrunL, htpc, htdst, htsrc, htout⟩ := copy_zero_loop_run hcodeStep 0xffca50 0xfcbea0 1050
     (by decide) (by decide) (by decide) (by unfold MEMORY_BYTES; decide) (by decide)
-    618 0 u (by decide) rfl hupc hu5 hu6 hu7
+    1050 0 u (by decide) rfl hupc hu5 hu6 hu7
   have htpc' : t.pc = base + 4 * 12 := by rw [htpc, BitVec.add_assoc]; rfl
   refine ⟨t, Steps.of_eq (hrunI.trans hrunL) (by omega) (by omega), htpc',
     fun j hj => by
@@ -360,6 +370,184 @@ theorem sg_copy_run {im : Image} {base : Word} (hc : CodeAt im base sgPreCode)
     fun a ha => by
       have hum : u.getMem a = s.getMem a :=
         SymState.memEq_of_nil (st := sgCopyInitBlock.res.st) rfl s _ a
+      have htm := htout a (by simpa using ha)
+      exact htm.trans hum⟩
+
+/-- Overlapping downward move: same loop as `copy_zero_loop_run`, but source and destination may
+    overlap (`dst0 < src0`). Words of the source not covered by the destination end up zero. -/
+theorem move_zero_loop_run {im : Image} {loopPc : Word}
+    (hcode : CodeAt im loopPc sgCopyStepCode)
+    (src0 dst0 count : Nat)
+    (hs8 : src0 % 8 = 0) (hd8 : dst0 % 8 = 0) (h1c : 1 ≤ count)
+    (hshi : src0 + 8 * count ≤ MEMORY_BYTES)
+    (hlt : dst0 < src0) :
+    ∀ (rem i : Nat) (s : MachineState),
+      1 ≤ rem → i + rem = count → s.pc = loopPc →
+      s.getReg .x5 = W (src0 + 8 * i) →
+      s.getReg .x6 = W (src0 + 8 * count) →
+      s.getReg .x7 = W (dst0 + 8 * i) →
+      ∃ t, Steps im s (6 * rem) (6 * rem) t ∧
+        t.pc = loopPc + 4 * 6 ∧
+        t.getReg .x5 = W (src0 + 8 * count) ∧ t.getReg .x7 = W (dst0 + 8 * count) ∧
+        (∀ j, i ≤ j → j < count → t.getMem (W (dst0 + 8 * j)) = s.getMem (W (src0 + 8 * j))) ∧
+        (∀ j, i ≤ j → j < count → dst0 + 8 * count ≤ src0 + 8 * j →
+          t.getMem (W (src0 + 8 * j)) = 0#64) ∧
+        MemEqOutside [(dst0 + 8 * i, dst0 + 8 * count), (src0 + 8 * i, src0 + 8 * count)] s t := by
+  intro rem
+  induction rem with
+  | zero => intro i s h1; omega
+  | succ rem' ih =>
+    intro i s _ hsum hp ht0 ht1 ht2
+    have hmem : MEMORY_BYTES = 2 ^ 24 := rfl
+    have hoblig : sgCopyStepBlock.res.obligs s := by
+      simp only [Result.obligs, sgCopyStepBlock.res, Oblig.all, Oblig.holds, Addr.eval, E.eval,
+        BitVec.add_zero, ht0, ht2]
+      have ha1 : accessValid (W (src0 + 8 * i)) 8 = true := accessValid_of_align8 (by omega) (by omega)
+      have ha2 : accessValid (W (dst0 + 8 * i)) 8 = true := accessValid_of_align8 (by omega) (by omega)
+      simp [ha1, ha2]
+    let u := sgCopyStepBlock.res.st.toState s (sgCopyStepBlock.res.pc.eval s + (loopPc - 0x1000#64))
+    have hrun : Steps im s 6 6 u := symRun_reloc sgCopyStepBlock (by decide) hcode s hp hoblig
+    have hne_addr : W (src0 + 8 * i) ≠ W (dst0 + 8 * i) := by
+      intro e; have := congrArg BitVec.toNat e
+      rw [bv_ofNat_toNat_of_lt (by omega : src0 + 8 * i < 2 ^ 64),
+        bv_ofNat_toNat_of_lt (by omega : dst0 + 8 * i < 2 ^ 64)] at this; omega
+    have hu_dst : u.getMem (W (dst0 + 8 * i)) = s.getMem (W (src0 + 8 * i)) := by
+      simp only [u, SymState.toState_getMem, sgCopyStepBlock.res, memEval_cons, memEval_nil, Addr.eval, E.eval,
+        BitVec.add_zero, ht0, ht2, if_neg hne_addr.symm, if_pos rfl, ↓reduceIte]
+    have hu_src : u.getMem (W (src0 + 8 * i)) = 0#64 := by
+      simp only [u, SymState.toState_getMem, sgCopyStepBlock.res, memEval_cons, Addr.eval, E.eval,
+        BitVec.add_zero, ht0, ht2, if_pos rfl]
+      rfl
+    have hu_out : MemEqOutside [(dst0 + 8 * i, dst0 + 8 * (i + 1)),
+                                (src0 + 8 * i, src0 + 8 * (i + 1))] s u := by
+      apply SymState.memEqOutside
+      intro kv hkv a ha
+      have h1 := ha _ (List.mem_cons_self ..)
+      have h2 := ha _ (List.mem_cons_of_mem _ (List.mem_singleton.mpr rfl))
+      simp only [sgCopyStepBlock.res, List.mem_cons, List.not_mem_nil, or_false] at hkv
+      rcases hkv with rfl | rfl
+      · simp only [Addr.eval, E.eval, BitVec.add_zero, ht0]
+        intro e; rw [e, bv_ofNat_toNat_of_lt (by omega : src0 + 8 * i < 2 ^ 64)] at h2; omega
+      · simp only [Addr.eval, E.eval, BitVec.add_zero, ht2]
+        intro e; rw [e, bv_ofNat_toNat_of_lt (by omega : dst0 + 8 * i < 2 ^ 64)] at h1; omega
+    have hu_t0 : u.getReg .x5 = W (src0 + 8 * (i + 1)) := by
+      simp only [u, SymState.toState_getReg, sgCopyStepBlock.res, RegFile.get, E.eval, BinOp.eval, ht0]
+      rw [bv_ofNat_add]; apply congrArg W; omega
+    have hu_t2 : u.getReg .x7 = W (dst0 + 8 * (i + 1)) := by
+      simp only [u, SymState.toState_getReg, sgCopyStepBlock.res, RegFile.get, E.eval, BinOp.eval, ht2]
+      rw [bv_ofNat_add]; apply congrArg W; omega
+    cases rem' with
+    | zero =>
+      have hlast : src0 + 8 * i + 8 = src0 + 8 * count := by omega
+      have hbr : (W (src0 + 8 * i) + 8#64 != W (src0 + 8 * count)) = false := by
+        rw [bv_ofNat_add, hlast, bne_self_eq_false]
+      have hupc : u.pc = loopPc + 4 * 6 := by
+        have hev : sgCopyStepBlock.res.pc.eval s =
+            if (W (src0 + 8 * i) + 8#64 != W (src0 + 8 * count)) = true then 0x1000#64 + 4 * 0 else 0x1000#64 + 4 * 6 := by
+          simp only [sgCopyStepBlock.res, E.eval, CmpOp.eval, BinOp.eval, ht0, ht1]; rfl
+        dsimp only [u]
+        rw [SymState.toState_pc, hev, hbr]
+        simp only [Bool.false_eq_true, ↓reduceIte]
+        exact bv_reloc_eq loopPc _ _ rfl
+      refine ⟨u, by simpa using hrun, hupc, by rw [hu_t0, show i + 1 = count by omega],
+        by rw [hu_t2, show i + 1 = count by omega], ?_, ?_, ?_⟩
+      · intro j hj1 hj2; obtain rfl : j = i := by omega
+        exact hu_dst
+      · intro j hj1 hj2 _; obtain rfl : j = i := by omega
+        exact hu_src
+      · intro a ha
+        apply hu_out a
+        intro rng hr
+        have h1 := ha _ (List.mem_cons_self ..)
+        have h2 := ha _ (List.mem_cons_of_mem _ (List.mem_singleton.mpr rfl))
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+        rcases hr with rfl | rfl <;> omega
+    | succ rem'' =>
+      have hne_loop : (W (src0 + 8 * i) + 8#64 != W (src0 + 8 * count)) = true := by
+        rw [bne_iff_ne, bv_ofNat_add]
+        exact WDp.ofNat_ne (by omega) (by omega) (by omega)
+      have hupc : u.pc = loopPc := by
+        have hev : sgCopyStepBlock.res.pc.eval s =
+            if (W (src0 + 8 * i) + 8#64 != W (src0 + 8 * count)) = true then 0x1000#64 + 4 * 0 else 0x1000#64 + 4 * 6 := by
+          simp only [sgCopyStepBlock.res, E.eval, CmpOp.eval, BinOp.eval, ht0, ht1]; rfl
+        dsimp only [u]
+        rw [SymState.toState_pc, hev, hne_loop]
+        simp only [↓reduceIte]
+        exact (bv_reloc_eq loopPc _ _ rfl).trans (BitVec.add_zero _)
+      have hu_t1 : u.getReg .x6 = W (src0 + 8 * count) := by
+        simp only [u, SymState.toState_getReg, sgCopyStepBlock.res, RegFile.get, E.eval, ht1]
+      obtain ⟨t, hrun_ih, htpc, htx5, htx7, htdst, htsrc, htout⟩ :=
+        ih (i + 1) u (by omega) (by omega) hupc hu_t0 hu_t1 hu_t2
+      refine ⟨t, Steps.of_eq (hrun.trans hrun_ih) (by omega) (by omega), htpc, htx5, htx7, ?_, ?_, ?_⟩
+      · intro j hj1 hj2
+        by_cases hjeq : j = i
+        · subst hjeq
+          have ha_out : ∀ rng ∈ [(dst0 + 8 * (j + 1), dst0 + 8 * count), (src0 + 8 * (j + 1), src0 + 8 * count)],
+              (W (dst0 + 8 * j)).toNat < rng.1 ∨ rng.2 ≤ (W (dst0 + 8 * j)).toNat := by
+            intro rng hr; rw [bv_ofNat_toNat_of_lt (by omega)]
+            simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> omega
+          rw [htout _ ha_out]; exact hu_dst
+        · have hs_src : u.getMem (W (src0 + 8 * j)) = s.getMem (W (src0 + 8 * j)) := by
+            apply hu_out
+            intro rng hr; rw [bv_ofNat_toNat_of_lt (by omega)]
+            simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> omega
+          rw [htdst j (by omega) hj2, hs_src]
+      · intro j hj1 hj2 hcov
+        by_cases hjeq : j = i
+        · subst hjeq
+          have ha_out : ∀ rng ∈ [(dst0 + 8 * (j + 1), dst0 + 8 * count), (src0 + 8 * (j + 1), src0 + 8 * count)],
+              (W (src0 + 8 * j)).toNat < rng.1 ∨ rng.2 ≤ (W (src0 + 8 * j)).toNat := by
+            intro rng hr; rw [bv_ofNat_toNat_of_lt (by omega)]
+            simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> omega
+          rw [htout _ ha_out]; exact hu_src
+        · exact htsrc j (by omega) hj2 hcov
+      · intro a ha
+        have h1 := ha _ (List.mem_cons_self ..)
+        have h2 := ha _ (List.mem_cons_of_mem _ (List.mem_singleton.mpr rfl))
+        have hout_u : u.getMem a = s.getMem a := by
+          apply hu_out a; intro rng hr
+          simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> omega
+        have hout_t : t.getMem a = u.getMem a := by
+          apply htout a; intro rng hr
+          simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> omega
+        exact hout_t.trans hout_u
+
+theorem sg_stage_run {im : Image} {base : Word} (hc : CodeAt im base sgStageCode)
+    {s : MachineState} (hp : s.pc = base) :
+    ∃ t, Steps im s 3184 3184 t ∧ t.pc = base + 4 * 10 ∧
+      (∀ j < 530, t.getMem (W (0x100000 + 8 * j)) = s.getMem (W (0xffef70 + 8 * j))) ∧
+      (∀ j < 530, t.getMem (W (0xffef70 + 8 * j)) = 0#64) ∧
+      MemEqOutside [(0x100000, 0x101090), (0xffef70, 0x1000000)] s t := by
+  have hcodeI : CodeAt im base sgStageInitCode := by
+    have h := CodeAt.sub hc 0 4 (by decide)
+    rwa [show (sgStageCode.drop 0).take 4 = sgStageInitCode from rfl, BitVec.add_zero] at h
+  let u := sgStageInitBlock.res.st.toState s (sgStageInitBlock.res.pc.eval s + (base - 0x1000#64))
+  have hrunI : Steps im s 4 4 u :=
+    symRun_reloc sgStageInitBlock (by decide) hcodeI s hp (by simp [Result.obligs, sgStageInitBlock.res, Oblig.all])
+  have hupc : u.pc = base + 4 * 4 := by
+    simp only [u, SymState.toState_pc, sgStageInitBlock.res, E.eval]
+    exact bv_reloc_eq base _ _ rfl
+  have hu5 : u.getReg .x5 = W (0xffef70 + 8 * 0) := by
+    simp only [u, SymState.toState_getReg, sgStageInitBlock.res, RegFile.get, E.eval]
+  have hu6 : u.getReg .x6 = W (0xffef70 + 8 * 530) := by
+    simp only [u, SymState.toState_getReg, sgStageInitBlock.res, RegFile.get, E.eval]
+  have hu7 : u.getReg .x7 = W (0x100000 + 8 * 0) := by
+    simp only [u, SymState.toState_getReg, sgStageInitBlock.res, RegFile.get, E.eval]
+  have hcodeStep : CodeAt im (base + 4 * 4) sgCopyStepCode := by
+    have h := CodeAt.sub hc 4 6 (by decide)
+    rwa [show (sgStageCode.drop 4).take 6 = sgCopyStepCode from rfl] at h
+  obtain ⟨t, hrunL, htpc, htdst, htsrc, htout⟩ := copy_zero_loop_run hcodeStep 0xffef70 0x100000 530
+    (by decide) (by decide) (by decide) (by unfold MEMORY_BYTES; decide) (by decide)
+    530 0 u (by decide) rfl hupc hu5 hu6 hu7
+  have htpc' : t.pc = base + 4 * 10 := by rw [htpc, BitVec.add_assoc]; rfl
+  refine ⟨t, Steps.of_eq (hrunI.trans hrunL) (by omega) (by omega), htpc',
+    fun j hj => by
+      rw [htdst j (Nat.zero_le _) hj]
+      exact SymState.memEq_of_nil (st := sgStageInitBlock.res.st) rfl s _ _,
+    fun j hj => htsrc j (Nat.zero_le _) hj,
+    fun a ha => by
+      have hum : u.getMem a = s.getMem a :=
+        SymState.memEq_of_nil (st := sgStageInitBlock.res.st) rfl s _ a
       have htm := htout a (by simpa using ha)
       exact htm.trans hum⟩
 
@@ -1573,33 +1761,24 @@ theorem dp_all_run {im : Image} {base : Word} (hc : CodeSlice im base)
 
 /-! ### 5. Sign Boot Image & `sg_boot_run` -/
 
-/-- Link A2: the data starts with the 48 descriptor bytes (`FoldGen.sgDesc`); the mid section
-keeps its first `4,896 B` (the fold tables are generated at boot). -/
-def sgMidTailData (oldData : List Byte) : List Byte :=
-  FoldGen.sgDesc ++ ((oldData.drop 109408).take 4896 ++ oldData.drop 310320)
+def sgMidTailData (_oldData : List Byte) : List Byte :=
+  lzStream
 
 def bootSgImage (oldSg : Image) : Image :=
-  ⟨(0x0b80b06f#32 :: oldSg.code.tail) ++ (sgBootCode ++ FoldGen.sgGenCode), sgMidTailData oldSg.data⟩
-
-theorem sgMidTailData_length {oldData : List Byte} (hd : oldData.length = 322752) :
-    (sgMidTailData oldData).length = 17376 := by
-  unfold sgMidTailData
-  simp only [List.length_append, List.length_take, List.length_drop, hd, FoldGen.sgDesc_length] <;> decide
+  ⟨(0x3e50a06f#32 :: oldSg.code.tail) ++ sgBootCode, sgMidTailData oldSg.data⟩
 
 theorem bootSgImage_byteSize {oldSg : Image} (hc : oldSg.code.length = 11001) (hd : oldSg.data.length = 322752) :
-    (bootSgImage oldSg).byteSize = 62772 := by
-  unfold bootSgImage Image.byteSize
+    (bootSgImage oldSg).byteSize = 49516 := by
+  unfold bootSgImage sgMidTailData Image.byteSize
   have htail : oldSg.code.tail.length = 11000 := by rw [List.length_tail, hc]
-  have hclen : ((0x0b80b06f#32 :: oldSg.code.tail) ++ (sgBootCode ++ FoldGen.sgGenCode)).length = 11349 := by
-    rw [List.length_append, List.length_cons, htail, List.length_append, sgBootCode_length,
-      FoldGen.sgGenCode_length]
-  rw [hclen, sgMidTailData_length hd]
+  have hclen : ((0x3e50a06f#32 :: oldSg.code.tail) ++ sgBootCode).length = 11319 := by
+    rw [List.length_append, List.length_cons, htail, sgBootCode_length]
+  rw [hclen, show lzStream.length = 4240 from lzStream_length]
 
 theorem bootSgImage_dataBase {oldSg : Image} (hd : oldSg.data.length = 322752) :
-    dataBase (bootSgImage oldSg) = 0xffbc20 := by
-  unfold dataBase
-  change 16 * ((MEMORY_BYTES - (sgMidTailData oldSg.data).length) / 16) = _
-  rw [sgMidTailData_length hd]
+    dataBase (bootSgImage oldSg) = 0xffef70 := by
+  unfold dataBase bootSgImage sgMidTailData
+  rw [lzStream_length]
   rfl
 
 theorem bootSgImage_code_eq {oldSg : Image} (hc : 0 < oldSg.code.length) :
@@ -1626,19 +1805,19 @@ theorem sgDpConcat_length : sgDpConcat.length = 192512 := by
 
 theorem sg_read_initial (sub : Submission) (sk : SecretKey) (msg : Message)
     (lay : sub.layout = layout69) {im : Image} (himg : sub.image .sign = im)
-    (hdb : dataBase im = 0xffbc20) (hdlen : im.data.length = 17376) :
+    (hdb : dataBase im = 0xffef70) (hdlen : im.data.length = 4240) :
     let s := initialState sub .sign (sk, msg)
-    s.pc = 0x1000#64 ∧ s.getReg .x2 = W 0xffbc20 ∧
-      DataAt im.data 0xffbc20 s ∧
-      (∀ a : Word, 2834 ≤ a.toNat → a.toNat < 0xffbc20 → s.getMem a = 0#64) ∧
+    s.pc = 0x1000#64 ∧ s.getReg .x2 = W 0xffef70 ∧
+      DataAt im.data 0xffef70 s ∧
+      (∀ a : Word, 2834 ≤ a.toNat → a.toNat < 0xffef70 → s.getMem a = 0#64) ∧
       (∀ i < 4, s.getMem (W (8 * i)) = sk.extractLsb' (64 * i) 64) ∧
       (∀ i < 4, s.getMem (W (48 + 8 * i)) = msg.extractLsb' (64 * i) 64) ∧
       s.getMem 16 = (S2795.skSeedOf sk).extractLsb' 0 64 ∧
       s.getMem 24 = (S2795.skSeedOf sk).extractLsb' 64 64 := by
-  let a := dataSt 0xffbc20 im.data
+  let a := dataSt 0xffef70 im.data
   let b := a.writeBytesAsWords (W 0) (bytes sk)
   let c := b.writeBytesAsWords (W 48) (bytes msg)
-  have init : initialState sub .sign (sk, msg) = c.setReg .x2 (W 0xffbc20) := by
+  have init : initialState sub .sign (sk, msg) = c.setReg .x2 (W 0xffef70) := by
     have h0 : initialState sub .sign (sk, msg) =
         (((initialMachine.writeBytesAsWords (W (dataBase im)) im.data).writeBytesAsWords
           (W 0) (bytes sk)).writeBytesAsWords (W 48) (bytes msg)).setReg .x2 (W (dataBase im)) := by
@@ -1653,12 +1832,12 @@ theorem sg_read_initial (sub : Submission) (sk : SecretKey) (msg : Message)
   refine ⟨?_, MachineState.getReg_setReg_eq (by decide), ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simp only [c, b, a, dataSt, MachineState.pc_setReg, MachineState.pc_writeBytesAsWords]; rfl
   · intro j hj
-    have hi : 80 ≤ (W (0xffbc20 + 8 * j)).toNat := by rw [bv_ofNat_toNat_of_lt (by rw [hdlen] at hj; omega)]; omega
+    have hi : 80 ≤ (W (0xffef70 + 8 * j)).toNat := by rw [bv_ofNat_toNat_of_lt (by rw [hdlen] at hj; omega)]; omega
     exact (keepMsg _ (.inr hi)).trans ((keepSk _ (.inr (by omega))).trans
-      (load_word im.data j 0xffbc20 initialMachine (by rw [hdlen]; decide) hj))
+      (load_word im.data j 0xffef70 initialMachine (by rw [hdlen]; decide) hj))
   · intro q hlo hhi
     exact (keepMsg q (Or.inr (by omega))).trans ((keepSk q (Or.inr (by omega))).trans
-      (S2795.Machine.RodInit.data_zero 0xffbc20 17376 im.data q hdlen (by decide) hhi))
+      (S2795.Machine.RodInit.data_zero 0xffef70 4240 im.data q hdlen (by decide) hhi))
   · intro i hi
     have hq := keepMsg (W (8 * i)) (Or.inl (by rw [bv_ofNat_toNat_of_lt (by omega : 8 * i < 2 ^ 64)]; omega))
     exact hq.trans (by simpa only [Nat.zero_add] using load_bytes a 0 sk rfl (by decide) i (by omega))
@@ -1667,24 +1846,12 @@ theorem sg_read_initial (sub : Submission) (sk : SecretKey) (msg : Message)
   · exact (keepMsg 16 (by decide)).trans ((load_bytes a 0 sk rfl (by decide) 2 (by decide)).trans (S2795.Machine.RodInit.seed_lo sk))
   · exact (keepMsg 24 (by decide)).trans ((load_bytes a 0 sk rfl (by decide) 3 (by decide)).trans (S2795.Machine.RodInit.seed_hi sk))
 
-/-- The generated cells (odd table, even table, and the zero pad cell already in memory) as bytes. -/
-theorem sgFold_words :
-    Survive.wordsLE (FoldGen.pairWords (FoldGen.tabCells 7 43 FoldGen.descOdd ++
-      (FoldGen.tabCells 6 54 FoldGen.descEven ++ [0]))) =
-    Survive.paddedFoldTable (Survive.Fold91.row91 1) ++ Survive.paddedFoldTable (Survive.Fold91.row91 0) := by
-  decide +kernel
-
-theorem sgFold_len : (Survive.paddedFoldTable (Survive.Fold91.row91 1) ++
-    Survive.paddedFoldTable (Survive.Fold91.row91 0)).length = 3504 := by
-  decide +kernel
-
-theorem sgDesc_tail : bytesToWordLE ((FoldGen.sgDesc.drop 40).take 8) = 0#64 := by decide
-
 theorem sg_boot_run (oldSg : Image) (hc : oldSg.code.length = 11001) (hd : oldSg.data.length = 322752)
     (hntt : oldSg.data.take 109408 = Ntt.data ++ List.replicate 8 0)
     (hdp : (oldSg.data.drop 117808).take 192512 = sgDpConcat)
-    (hfold : (oldSg.data.drop 114304).take 3504 =
-      Survive.paddedFoldTable (Survive.Fold91.row91 1) ++ Survive.paddedFoldTable (Survive.Fold91.row91 0))
+    (hz : oldSg.data.drop 322160 = List.replicate 592 0)
+    (htail : (oldSg.data.drop 310320).take 11840 = Survive.vfTail.take 11840)
+    (hpre : (oldSg.data.drop 109408).take 8400 = lzW.flatMap u32le)
     (sub : Submission) (sk : SecretKey) (msg : Message)
     (lay : sub.layout = layout69) (himg : sub.image .sign = bootSgImage oldSg) :
     let im := bootSgImage oldSg
@@ -1697,136 +1864,124 @@ theorem sg_boot_run (oldSg : Image) (hc : oldSg.code.length = 11001) (hd : oldSg
       a.getMem 16 = (S2795.skSeedOf sk).extractLsb' 0 64 ∧
       a.getMem 24 = (S2795.skSeedOf sk).extractLsb' 64 64 := by
   intro im s
-  have hmem : MEMORY_BYTES = 2 ^ 24 := rfl
-  have him_db : dataBase im = 0xffbc20 := bootSgImage_dataBase hd
-  have him_dlen : im.data.length = 17376 := sgMidTailData_length hd
+  have him_db : dataBase im = 0xffef70 := bootSgImage_dataBase hd
+  have him_dlen : im.data.length = 4240 := lzStream_length
   obtain ⟨hpc0, hsp0, hdata0, hzero0, hsk0, hmsg0, hslo0, hshi0⟩ :=
     sg_read_initial sub sk msg lay himg him_db him_dlen
-  have him_data : im.data = FoldGen.sgDesc ++ ((oldSg.data.drop 109408).take 4896 ++ oldSg.data.drop 310320) := rfl
-  have hmid_len : ((oldSg.data.drop 109408).take 4896).length = 4896 := by
-    simp only [List.length_take, List.length_drop, hd] <;> decide
-  -- entry: jump to the fold table generator at 0xc0b8
-  have hc0 : CodeAt im 0x1000#64 [0x0b80b06f#32] :=
-    ⟨by decide, by decide, by decide, ⟨oldSg.code.tail ++ (sgBootCode ++ FoldGen.sgGenCode), by simp [im, bootSgImage]⟩⟩
-  have hf0 : fetch im s = some (.base (.JAL .x0 0xb0b8#21)) := by
-    rw [CodeAt.fetch_at hc0 0 0x0b80b06f#32 rfl s (hpc0.trans (BitVec.add_zero _).symm)]; rfl
-  let s1 := s.setPC (s.pc + signExtend21 0xb0b8#21)
+  have hc0 : CodeAt im 0x1000#64 [0x3e50a06f#32] :=
+    ⟨by decide, by decide, by decide, ⟨oldSg.code.tail ++ sgBootCode, by simp [im, bootSgImage]⟩⟩
+  have hf0 : fetch im s = some (.base (.JAL .x0 0xabe4#21)) := by
+    rw [CodeAt.fetch_at hc0 0 0x3e50a06f#32 rfl s (hpc0.trans (BitVec.add_zero _).symm)]; rfl
+  let s1 := s.setPC (s.pc + signExtend21 0xabe4#21)
   have hrun0 : Steps im s 1 1 s1 := Steps.of_j hf0
-  have hs1_pc : s1.pc = 0xc0b8#64 := by dsimp only [s1]; change s.pc + signExtend21 0xb0b8#21 = _; rw [hpc0]; rfl
+  have hs1_pc : s1.pc = 0xbbe4#64 := by dsimp only [s1]; change s.pc + signExtend21 0xabe4#21 = _; rw [hpc0]; rfl
   have hs1_mem : ∀ a, s1.getMem a = s.getMem a := fun _ => MachineState.getMem_setPC
   have hcBoot : CodeAt im 0xbbe4#64 sgBootCode := by
-    apply CodeAt.of_append (pre := 0x0b80b06f#32 :: oldSg.code.tail) (post := FoldGen.sgGenCode)
-    · exact (List.append_assoc _ _ _).symm
+    apply CodeAt.of_append (pre := 0x3e50a06f#32 :: oldSg.code.tail) (post := [])
+    · rw [List.append_nil]; rfl
     · rw [List.length_cons, List.length_tail, hc]; rfl
     · rw [List.length_cons, List.length_tail, hc, sgBootCode_length]; decide
-  have hcGen : CodeAt im 0xc0b8#64 FoldGen.sgGenCode := by
-    apply CodeAt.of_append (pre := (0x0b80b06f#32 :: oldSg.code.tail) ++ sgBootCode) (post := [])
-    · simp [im, bootSgImage]
-    · rw [List.length_append, List.length_cons, List.length_tail, hc, sgBootCode_length]; rfl
-    · rw [List.length_append, List.length_cons, List.length_tail, hc, sgBootCode_length,
-        FoldGen.sgGenCode_length]; decide
-  have hcPre : CodeAt im 0xbbe4#64 sgPreCode := by
-    have hsub := CodeAt.sub hcBoot 0 77 (by rw [sgBootCode_length]; decide)
-    have htake : sgBootCode.take 77 = sgPreCode := by
-      rw [sgBootCode, List.append_assoc, List.take_append_of_le_length (by rw [sgPreCode_length]),
-        List.take_of_length_le (by rw [sgPreCode_length])]
+  -- 1. stage the stream to 0x100000
+  have hcStage : CodeAt im 0xbbe4#64 sgStageCode := by
+    have hsub := CodeAt.sub hcBoot 0 10 (by rw [sgBootCode_length]; decide)
+    have htake : sgBootCode.take 10 = sgStageCode := by
+      have h := mid_slice [] sgStageCode ((lzInit1Code ++ lzCode ++ lzMidCode) ++ sgPreCode.drop 12 ++
+        nttSynthCode 0xfb1340 ++ sgCleanupCode)
+      rw [List.nil_append, sgStageCode_length, List.length_nil, List.drop_zero] at h
+      rw [← h]; simp only [sgBootCode, List.append_assoc]
     rw [BitVec.add_zero, List.drop_zero, htake] at hsub
     exact hsub
-  -- 1. generate both fold tables
-  have hD : DataAt FoldGen.sgDesc 0xffbc20 s1 := by
+  obtain ⟨u0, hrunStage, hu0_pc, hu0_dst, hu0_zero, hu0_out⟩ := sg_stage_run hcStage hs1_pc
+  have hstaged : ∀ i < 530, u0.getMem (W (0x100000 + 8 * i)) = bytesToWordLE ((lzStream.drop (8 * i)).take 8) := by
     intro i hi
-    rw [FoldGen.sgDesc_length] at hi
-    rw [hs1_mem, hdata0 i (by rw [him_dlen]; omega), him_data, List.drop_append_of_le_length (by
-      rw [FoldGen.sgDesc_length]; omega), List.take_append_of_le_length (by
-      rw [List.length_drop, FoldGen.sgDesc_length]; omega)]
-  obtain ⟨g, hrunG, hg_pc, hwG⟩ := FoldGen.sg_gen_run hcGen s1 hs1_pc
-    (by rw [MachineState.getReg_setPC]; exact hsp0) hD
-  have hlen875 : (FoldGen.tabCells 7 43 FoldGen.descOdd ++ FoldGen.tabCells 6 54 FoldGen.descEven).length = 875 := by
-    rw [List.length_append, FoldGen.tabCells_length _ _ _ (by decide), FoldGen.tabCells_length _ _ _ (by decide)]; rfl
-  have hg_out : ∀ k : Word, (k.toNat < 0xfcd1c0 ∨ 0xfcdf6c ≤ k.toNat) → g.getMem k = s.getMem k := fun k hk =>
-    (hwG.keys k (by rw [hlen875]; omega)).trans (hs1_mem k)
-  -- 2. copy-zero `[0xffbc20, 0xffcf70)` down to `0xfcbe70`
-  obtain ⟨u1, hrunCopy, hu1_pc, hu1_dst, hu1_src, hu1_out⟩ := sg_copy_run hcPre hg_pc
+    rw [hu0_dst i hi, hs1_mem, hdata0 i (by rw [him_dlen]; omega)]
+    rfl
+  clear him_dlen
+  -- 2. LZ-decode both blocks
+  have hcLz : CodeAt im 0xbc0c#64 (lzInit1Code ++ lzCode ++ lzMidCode) := by
+    have hsub := CodeAt.sub hcBoot 10 41 (by rw [sgBootCode_length]; decide)
+    have heqpc : (0xbbe4#64 : Word) + W (4 * 10) = 0xbc0c#64 := rfl
+    have htake : (sgBootCode.drop 10).take 41 = lzInit1Code ++ lzCode ++ lzMidCode := by
+      have h := mid_slice sgStageCode (lzInit1Code ++ lzCode ++ lzMidCode) (sgPreCode.drop 12 ++
+        nttSynthCode 0xfb1340 ++ sgCleanupCode)
+      rw [sgStageCode_length, lzAllCode_length] at h
+      rw [← h]; simp only [sgBootCode, List.append_assoc]
+    rwa [heqpc, htake] at hsub
+  obtain ⟨u1, hrunLz, hu1_pc, hu1_dst, hu1_tail, hu1_out⟩ := lz_run hcLz (by decide)
+    (by simpa [show (0xbbe4#64 : Word) + 4 * 10 = 0xbc0c#64 from rfl] using hu0_pc) hstaged
   have hzero_dp : ∀ j : Nat, 0xfcdf70 + 8 * j < 0xffcf70 → u1.getMem (W (0xfcdf70 + 8 * j)) = 0#64 := by
     intro j hj
-    by_cases hhi : 0xffbc20 ≤ 0xfcdf70 + 8 * j
-    · let k := (0xfcdf70 + 8 * j - 0xffbc20) / 8
-      have hk : k < 618 := by omega
-      rw [show 0xfcdf70 + 8 * j = 0xffbc20 + 8 * k by omega]
-      exact hu1_src k hk
-    · rw [hu1_out _ (fun rng hr => by
+    rw [hu1_out _ (.inr (.inl (by rw [bv_ofNat_toNat_of_lt (by omega : 0xfcdf70 + 8 * j < 2 ^ 64)]; omega))),
+      hu0_out _ (fun r hr => by
         rw [bv_ofNat_toNat_of_lt (by omega : 0xfcdf70 + 8 * j < 2 ^ 64)]
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> omega),
-        hg_out _ (Or.inr (by rw [bv_ofNat_toNat_of_lt (by omega : 0xfcdf70 + 8 * j < 2 ^ 64)]; omega))]
-      exact hzero0 _ (by rw [bv_ofNat_toNat_of_lt (by omega : 0xfcdf70 + 8 * j < 2 ^ 64)]; omega)
-        (by rw [bv_ofNat_toNat_of_lt (by omega : 0xfcdf70 + 8 * j < 2 ^ 64)]; omega)
-  -- 3. DP tables, 4. NTT data, 5. cleanup
+      hs1_mem]
+    exact hzero0 _ (by rw [bv_ofNat_toNat_of_lt (by omega : 0xfcdf70 + 8 * j < 2 ^ 64)]; omega)
+      (by rw [bv_ofNat_toNat_of_lt (by omega : 0xfcdf70 + 8 * j < 2 ^ 64)]; omega)
+  -- 3. DP tables
+  have hcDp : CodeAt im 0xbcb0#64 dpPreCode := by
+    have hsub := CodeAt.sub hcBoot 51 65 (by rw [sgBootCode_length]; decide)
+    have heqpc : (0xbbe4#64 : Word) + W (4 * 51) = 0xbcb0#64 := rfl
+    have htake : (sgBootCode.drop 51).take 65 = dpPreCode := by
+      have hl : (sgStageCode ++ (lzInit1Code ++ lzCode ++ lzMidCode)).length = 51 := by
+        rw [List.length_append, sgStageCode_length, lzAllCode_length]
+      have h := mid_slice (sgStageCode ++ (lzInit1Code ++ lzCode ++ lzMidCode)) (sgPreCode.drop 12)
+        (nttSynthCode 0xfb1340 ++ sgCleanupCode)
+      rw [hl, sgPreDrop_length] at h
+      show _ = sgPreCode.drop 12
+      rw [← h]; simp only [sgBootCode, List.append_assoc]
+    rwa [heqpc, htake] at hsub
   obtain ⟨u2, st_dp, cyc_dp, hst_dp, hcyc_dp, hrunDp, hu2_pc, hu2_dp0, hu2_dp1, hu2_dp2, hu2_dp3, hu2_out⟩ :=
-    dp_all_run (CodeSlice.of_sgPre hcPre) (by decide) (by decide) hu1_pc hzero_dp
-  have hcNtt : CodeAt im 0xbd18#64 (nttSynthCode 0xfb1340) := by
-    have hsub := CodeAt.sub hcBoot 77 199 (by rw [sgBootCode_length]; decide)
-    have heqpc : (0xbbe4#64 : Word) + W (4 * 77) = 0xbd18#64 := rfl
-    have htake : (sgBootCode.drop 77).take 199 = nttSynthCode 0xfb1340 := by
+    dp_all_run (CodeSlice.of_dpPre hcDp (by decide)) (by decide) (by decide)
+      (by rw [hu1_pc]; rfl) hzero_dp
+  -- 4. NTT data
+  have hcNtt : CodeAt im 0xbdb4#64 (nttSynthCode 0xfb1340) := by
+    have hsub := CodeAt.sub hcBoot 116 199 (by rw [sgBootCode_length]; decide)
+    have heqpc : (0xbbe4#64 : Word) + W (4 * 116) = 0xbdb4#64 := rfl
+    have htake : (sgBootCode.drop 116).take 199 = nttSynthCode 0xfb1340 := by
       have hlen_ntt := nttSynthCode_length 0xfb1340 (Or.inr rfl)
-      rw [sgBootCode, List.append_assoc, ← Nat.add_zero 77, ← sgPreCode_length, dp_drop_append_add,
-        List.drop_zero, List.take_append_of_le_length (by omega), List.take_of_length_le (by omega)]
+      have hl : (sgStageCode ++ (lzInit1Code ++ lzCode ++ lzMidCode) ++ sgPreCode.drop 12).length = 116 := by
+        rw [List.length_append, List.length_append, sgStageCode_length, lzAllCode_length, sgPreDrop_length]
+      have h := mid_slice (sgStageCode ++ (lzInit1Code ++ lzCode ++ lzMidCode) ++ sgPreCode.drop 12)
+        (nttSynthCode 0xfb1340) sgCleanupCode
+      rw [hl, hlen_ntt] at h
+      rw [← h]; simp only [sgBootCode, List.append_assoc]
     rwa [heqpc, htake] at hsub
   obtain ⟨u3, st_n, cyc_n, hst_n, hcyc_n, hrunNtt, hu3_pc, _, hu3_ntt, hu3_out⟩ :=
     ntt_synth_run (Or.inr rfl) hcNtt (by decide) (by decide)
-      (by simpa [show (0xbbe4#64 : Word) + 4 * 77 = 0xbd18#64 from rfl] using hu2_pc)
-  have hcClean : CodeAt im 0xc034#64 sgCleanupCode := by
-    have hsub := CodeAt.sub hcBoot 276 33 (by rw [sgBootCode_length])
-    have heqpc : (0xbbe4#64 : Word) + W (4 * 276) = 0xc034#64 := rfl
-    have htake : (sgBootCode.drop 276).take 33 = sgCleanupCode := by
-      have hl : (sgPreCode ++ nttSynthCode 0xfb1340).length = 276 := by
-        rw [List.length_append, sgPreCode_length, nttSynthCode_length 0xfb1340 (Or.inr rfl)]
-      rw [sgBootCode, ← Nat.add_zero 276, ← hl, dp_drop_append_add, List.drop_zero,
-        List.take_of_length_le (by rw [sgCleanupCode_length])]
+      (by simpa [show (0xbcb0#64 - 48#64 : Word) + 4 * 77 = 0xbdb4#64 from rfl] using hu2_pc)
+  -- 5. cleanup
+  have hcClean : CodeAt im 0xc0d0#64 sgCleanupCode := by
+    have hsub := CodeAt.sub hcBoot 315 3 (by rw [sgBootCode_length])
+    have heqpc : (0xbbe4#64 : Word) + W (4 * 315) = 0xc0d0#64 := rfl
+    have htake : (sgBootCode.drop 315).take 3 = sgCleanupCode := by
+      have hl : (sgStageCode ++ (lzInit1Code ++ lzCode ++ lzMidCode) ++ sgPreCode.drop 12 ++
+          nttSynthCode 0xfb1340).length = 315 := by
+        rw [List.length_append, List.length_append, List.length_append, sgStageCode_length, lzAllCode_length,
+          sgPreDrop_length, nttSynthCode_length 0xfb1340 (Or.inr rfl)]
+      have h := mid_slice (sgStageCode ++ (lzInit1Code ++ lzCode ++ lzMidCode) ++ sgPreCode.drop 12 ++
+        nttSynthCode 0xfb1340) sgCleanupCode []
+      rw [hl, sgCleanupCode_length, List.append_nil] at h
+      rw [← h]; simp only [sgBootCode, List.append_assoc]
     rwa [heqpc, htake] at hsub
   let a := sgCleanupBlock.res.toState u3
-  have hrunC : Steps im u3 33 33 a :=
+  have hrunC : Steps im u3 3 3 a :=
     symRun_sound sgCleanupBlock hcClean u3
-      (by simpa [show (0xbd18#64 : Word) + 4 * 199 = 0xc034#64 from rfl] using hu3_pc)
+      (by simpa [show (0xbdb4#64 : Word) + 4 * 199 = 0xc0d0#64 from rfl] using hu3_pc)
       (by simp [Result.obligs, sgCleanupBlock.res, Oblig.all])
   have ha_pc : a.pc = 0x13dc#64 := rfl
   have ha_x2 : a.getReg .x2 = 0xfb1340#64 := by
     simp only [a, Result.toState_getReg, sgCleanupBlock.res, RegFile.get, E.eval]
   have ha_mem : ∀ p, a.getMem p = u3.getMem p := SymState.memEq_of_nil rfl u3 _
-  -- memory above the NTT area, below the DP tables and outside the copy ranges is the generator's
-  have hfar : ∀ p : Word, 0xfcbe98 ≤ p.toNat → p.toNat < 0xfcdf70 → a.getMem p = u1.getMem p := fun p h1 h2 => by
-    rw [ha_mem,
-      hu3_out p (fun r hr => by rw [List.mem_singleton] at hr; subst hr; omega),
-      hu2_out p (fun r hr => by rw [List.mem_singleton] at hr; subst hr; omega)]
-  have hu1_g : ∀ p : Word, 0xfcd1c0 ≤ p.toNat → p.toNat < 0xffbc20 → u1.getMem p = g.getMem p := fun p h1 h2 =>
-    hu1_out p (fun r hr => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> omega)
-  have hu_mem_lo : ∀ p : Word, p.toNat < 0xfb1340 → a.getMem p = s.getMem p := fun p hp => by
+  have hfr : ∀ p : Word, p.toNat + 8 ≤ 0xffcf70 → (p.toNat < 0x100000 ∨ 0x1014e0 ≤ p.toNat) →
+      a.getMem p = u3.getMem p := fun p _ _ => ha_mem p
+  have hu_mem_lo : ∀ p : Word, p.toNat < 0x100000 → a.getMem p = s.getMem p := fun p hp => by
     rw [ha_mem,
       hu3_out p (fun r hr => by rw [List.mem_singleton] at hr; subst hr; omega),
       hu2_out p (fun r hr => by rw [List.mem_singleton] at hr; subst hr; omega),
-      hu1_out p (fun r hr => by simp at hr; rcases hr with rfl | rfl <;> omega),
-      hg_out p (Or.inl (by omega))]
-  -- the generated tables, with the pad cell at 0xfcdf6c read from the zero memory below the data
-  have hfoldData : DataAt (Survive.paddedFoldTable (Survive.Fold91.row91 1) ++
-      Survive.paddedFoldTable (Survive.Fold91.row91 0)) 0xfcd1c0 g := by
-    rw [← sgFold_words]
-    apply FoldGen.dataAt_of_cells _ (by decide) (by
-      rw [List.length_append, FoldGen.tabCells_length _ _ _ (by decide), List.length_append,
-        FoldGen.tabCells_length _ _ _ (by decide)]; decide)
-    intro k hk
-    rw [← List.append_assoc]
-    have hk' : k < 876 := by
-      rw [List.length_append, FoldGen.tabCells_length _ _ _ (by decide), List.length_append,
-        FoldGen.tabCells_length _ _ _ (by decide)] at hk; simpa [FoldGen.descOdd, FoldGen.descEven] using hk
-    by_cases hk875 : k < 875
-    · rw [List.getD_append _ _ _ _ (by rw [hlen875]; exact hk875)]
-      exact hwG.cells k (by rw [hlen875]; exact hk875)
-    · have hk5 : k = 875 := by omega
-      subst hk5
-      rw [List.getD_append_right _ _ _ _ (by rw [hlen875]), hlen875]
-      rw [hwG.out _ (by decide) (by decide) (Or.inr (by rw [hlen875])),
-        FoldGen.w32_def s1 (by decide) (by decide), hs1_mem]
-      rw [hzero0 _ (by decide) (by decide)]
-      rfl
+      hu1_out p (.inl (by omega)),
+      hu0_out p (fun r hr => by simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> omega),
+      hs1_mem]
   have hntt_slice {k : Nat} (hk : 8 * k < 109400) :
       (oldSg.data.drop (8 * k)).take 8 = (Ntt.data.drop (8 * k)).take 8 := by
     have ht1 : (oldSg.data.drop (8 * k)).take 8 = ((oldSg.data.take 109408).drop (8 * k)).take 8 := by
@@ -1842,21 +1997,14 @@ theorem sg_boot_run (oldSg : Image) (hc : oldSg.code.length = 11001) (hd : oldSg
     have ht1 : (oldSg.data.drop (117808 + off)).take 8 = (((oldSg.data.drop 117808).take 192512).drop off).take 8 := by
       rw [List.drop_take, List.take_take, List.drop_drop, Nat.min_eq_left (by omega)]
     rw [ht1, hdp]
-  -- the image data from byte `48 + off` of the old mid section
-  have him_mid {off : Nat} (hoff : off + 8 ≤ 4896) :
-      (im.data.drop (48 + off)).take 8 = (oldSg.data.drop (109408 + off)).take 8 := by
-    rw [him_data, show 48 + off = FoldGen.sgDesc.length + off by rw [FoldGen.sgDesc_length], dp_drop_append_add,
-      List.drop_append_of_le_length (by rw [hmid_len]; omega),
-      List.take_append_of_le_length (by rw [List.length_drop, hmid_len]; omega),
-      List.drop_take, List.take_take, List.drop_drop, Nat.min_eq_left (by omega)]
-  refine ⟨a, 1 + 12169 + 3714 + st_dp + st_n + 33, 1 + 17299 + 3714 + cyc_dp + cyc_n + 33,
+  refine ⟨a, 1 + 3184 + 136928 + st_dp + st_n + 3, 1 + 3184 + 136928 + cyc_dp + cyc_n + 3,
     by omega, by omega,
-    ((((hrun0.trans hrunG).trans hrunCopy).trans hrunDp).trans hrunNtt).trans hrunC,
+    ((((hrun0.trans hrunStage).trans hrunLz).trans hrunDp).trans hrunNtt).trans hrunC,
     ha_pc, ha_x2, ?_, ?_, ?_, ?_, ?_⟩
   · intro i hi
     rw [hd] at hi
     by_cases h0 : i < 13675
-    · rw [ha_mem, hntt_slice (by omega), ← hu3_ntt i (by rw [Ntt.data_length]; omega)]
+    · rw [hfr _ (by rw [bv_ofNat_toNat_of_lt (by omega : 0xfb1340 + 8 * i < 2 ^ 64)]; omega) (by rw [bv_ofNat_toNat_of_lt (by omega : 0xfb1340 + 8 * i < 2 ^ 64)]; omega), hntt_slice (by omega), ← hu3_ntt i (by rw [Ntt.data_length]; omega)]
     · by_cases h1 : i = 13675
       · subst h1
         have hzero_slice : (oldSg.data.drop (8 * 13675)).take 8 = List.replicate 8 0 := by
@@ -1865,110 +2013,112 @@ theorem sg_boot_run (oldSg : Image) (hc : oldSg.code.length = 11001) (hd : oldSg
           rw [show 8 * 13675 = 109400 from rfl, ht1, hntt, ← Ntt.data_length, List.drop_append_length]
           rfl
         rw [hzero_slice, show bytesToWordLE (List.replicate 8 0) = 0#64 from rfl,
-          hfar _ (by decide) (by decide),
-          show (0xfb1340 + 8 * 13675 : Nat) = 0xfcbe70 + 8 * 5 from rfl, hu1_dst 5 (by decide),
-          hg_out _ (Or.inr (by decide)), hdata0 5 (by rw [him_dlen]; decide),
-          him_data, List.drop_append_of_le_length (by rw [FoldGen.sgDesc_length] <;> decide),
-          List.take_append_of_le_length (by rw [List.length_drop, FoldGen.sgDesc_length] <;> decide)]
-        exact sgDesc_tail
-      · by_cases h2 : i < 14288
+          hfr _ (by rw [bv_ofNat_toNat_of_lt (by decide : 0xfb1340 + 8 * 13675 < 2 ^ 64)]; decide)
+            (by rw [bv_ofNat_toNat_of_lt (by decide : 0xfb1340 + 8 * 13675 < 2 ^ 64)]; decide),
+          hu3_out _ (fun r hr => by rw [List.mem_singleton] at hr; subst hr; rw [bv_ofNat_toNat_of_lt (by decide)]; decide),
+          hu2_out _ (fun r hr => by rw [List.mem_singleton] at hr; subst hr; rw [bv_ofNat_toNat_of_lt (by decide)]; decide),
+          hu1_out _ (.inl (by rw [bv_ofNat_toNat_of_lt (by decide)])),
+          hu0_out _ (fun r hr => by
+            rw [bv_ofNat_toNat_of_lt (by decide)]
+            simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> decide),
+          hs1_mem]
+        exact hzero0 _ (by decide) (by decide)
+      · by_cases h2 : i < 14726
         · let j := i - 13676
-          have hj : j < 612 := by omega
-          rw [hfar _ (by rw [bv_ofNat_toNat_of_lt (by omega : 0xfb1340 + 8 * i < 2 ^ 64)]; omega)
+          have hj : j < 1050 := by omega
+          have him_slice : (oldSg.data.drop (8 * i)).take 8 = ((lzW.flatMap u32le).drop (8 * j)).take 8 := by
+            have hmid : (oldSg.data.drop (8 * i)).take 8 = (((oldSg.data.drop 109408).take 8400).drop (8 * j)).take 8 := by
+              rw [List.drop_take, List.take_take, List.drop_drop, Nat.min_eq_left (by omega),
+                show 109408 + 8 * j = 8 * i by omega]
+            rw [hmid, hpre]
+          rw [him_slice, hfr _ (by rw [bv_ofNat_toNat_of_lt (by omega : 0xfb1340 + 8 * i < 2 ^ 64)]; omega)
               (by rw [bv_ofNat_toNat_of_lt (by omega : 0xfb1340 + 8 * i < 2 ^ 64)]; omega),
-            show 0xfb1340 + 8 * i = 0xfcbe70 + 8 * (6 + j) by omega, hu1_dst (6 + j) (by omega),
-            hg_out _ (Or.inr (by rw [bv_ofNat_toNat_of_lt (by omega : 0xffbc20 + 8 * (6 + j) < 2 ^ 64)]; omega)),
-            hdata0 (6 + j) (by rw [him_dlen]; omega), show 8 * (6 + j) = 48 + 8 * j by ring,
-            him_mid (by omega), show 109408 + 8 * j = 8 * i by omega]
-        · by_cases h3 : i < 14726
-          · let j := i - 14288
-            have hj : j < 438 := by omega
-            have hf := hfoldData j (by rw [sgFold_len]; omega)
-            rw [hfar _ (by rw [bv_ofNat_toNat_of_lt (by omega : 0xfb1340 + 8 * i < 2 ^ 64)]; omega)
-                (by rw [bv_ofNat_toNat_of_lt (by omega : 0xfb1340 + 8 * i < 2 ^ 64)]; omega),
-              hu1_g _ (by rw [bv_ofNat_toNat_of_lt (by omega : 0xfb1340 + 8 * i < 2 ^ 64)]; omega)
-                (by rw [bv_ofNat_toNat_of_lt (by omega : 0xfb1340 + 8 * i < 2 ^ 64)]; omega),
-              show 0xfb1340 + 8 * i = 0xfcd1c0 + 8 * j by omega, hf, ← hfold,
-              List.drop_take, List.take_take, List.drop_drop, Nat.min_eq_left (by omega),
-              show 114304 + 8 * j = 8 * i by omega]
-          · by_cases h4 : i < 20870
-            · let j := i - 14726
-              have hslice := hdp_slice (off := 8 * j) (by omega)
-              rw [show 117808 + 8 * j = 8 * i by omega] at hslice
+            hu3_out _ (fun r hr => by rw [List.mem_singleton] at hr; subst hr; rw [bv_ofNat_toNat_of_lt (by omega : 0xfb1340 + 8 * i < 2 ^ 64)]; omega),
+            hu2_out _ (fun r hr => by rw [List.mem_singleton] at hr; subst hr; rw [bv_ofNat_toNat_of_lt (by omega : 0xfb1340 + 8 * i < 2 ^ 64)]; omega),
+            show 0xfb1340 + 8 * i = 0xfcbea0 + 8 * j by omega, hu1_dst j hj]
+        · by_cases h3 : i < 20870
+          · let j := i - 14726
+            have hslice := hdp_slice (off := 8 * j) (by omega)
+            rw [show 117808 + 8 * j = 8 * i by omega] at hslice
+            rw [hslice]
+            have hsub : (sgDpConcat.drop (8 * j)).take 8 = ((Survive.dpBytes 43 0 11).drop (8 * j)).take 8 := by
+              unfold sgDpConcat; simp only [List.append_assoc]
+              rw [List.drop_append_of_le_length (by rw [hdp_len0]; omega),
+                List.take_append_of_le_length (by simp only [List.length_drop, hdp_len0]; omega)]
+            rw [hsub, hfr _ (by rw [bv_ofNat_toNat_of_lt (by omega : 0xfb1340 + 8 * i < 2 ^ 64)]; omega) (by rw [bv_ofNat_toNat_of_lt (by omega : 0xfb1340 + 8 * i < 2 ^ 64)]; omega),
+              hu3_out _ (fun r hr => by rw [List.mem_singleton] at hr; subst hr; rw [bv_ofNat_toNat_of_lt (by omega : 0xfb1340 + 8 * i < 2 ^ 64)]; omega),
+              show 0xfb1340 + 8 * i = 0xfcdf70 + 8 * j by omega]
+            exact hu2_dp0 j (by rw [hdp_len0]; omega)
+          · by_cases h4 : i < 27014
+            · let j := i - 20870
+              have hslice := hdp_slice (off := 49152 + 8 * j) (by omega)
+              rw [show 117808 + (49152 + 8 * j) = 8 * i by omega] at hslice
               rw [hslice]
-              have hsub : (sgDpConcat.drop (8 * j)).take 8 = ((Survive.dpBytes 43 0 11).drop (8 * j)).take 8 := by
+              have hsub : (sgDpConcat.drop (49152 + 8 * j)).take 8 = ((Survive.dpBytes 43 2 11).drop (8 * j)).take 8 := by
                 unfold sgDpConcat; simp only [List.append_assoc]
-                rw [List.drop_append_of_le_length (by rw [hdp_len0]; omega),
-                  List.take_append_of_le_length (by simp only [List.length_drop, hdp_len0]; omega)]
-              rw [hsub, ha_mem,
+                rw [show 49152 + 8 * j = (Survive.dpBytes 43 0 11).length + 8 * j by rw [hdp_len0],
+                  dp_drop_append_add,
+                  List.drop_append_of_le_length (by rw [hdp_len1]; omega),
+                  List.take_append_of_le_length (by simp only [List.length_drop, hdp_len1]; omega)]
+              rw [hsub, hfr _ (by rw [bv_ofNat_toNat_of_lt (by omega : 0xfb1340 + 8 * i < 2 ^ 64)]; omega) (by rw [bv_ofNat_toNat_of_lt (by omega : 0xfb1340 + 8 * i < 2 ^ 64)]; omega),
                 hu3_out _ (fun r hr => by rw [List.mem_singleton] at hr; subst hr; rw [bv_ofNat_toNat_of_lt (by omega : 0xfb1340 + 8 * i < 2 ^ 64)]; omega),
-                show 0xfb1340 + 8 * i = 0xfcdf70 + 8 * j by omega]
-              exact hu2_dp0 j (by rw [hdp_len0]; omega)
-            · by_cases h5 : i < 27014
-              · let j := i - 20870
-                have hslice := hdp_slice (off := 49152 + 8 * j) (by omega)
-                rw [show 117808 + (49152 + 8 * j) = 8 * i by omega] at hslice
+                show 0xfb1340 + 8 * i = 0xfd9f70 + 8 * j by omega]
+              exact hu2_dp1 j (by rw [hdp_len1]; omega)
+            · by_cases h5 : i < 32646
+              · let j := i - 27014
+                have hslice := hdp_slice (off := 98304 + 8 * j) (by omega)
+                rw [show 117808 + (98304 + 8 * j) = 8 * i by omega] at hslice
                 rw [hslice]
-                have hsub : (sgDpConcat.drop (49152 + 8 * j)).take 8 = ((Survive.dpBytes 43 2 11).drop (8 * j)).take 8 := by
+                have hsub : (sgDpConcat.drop (98304 + 8 * j)).take 8 = ((Survive.dpBytes 54 0 10).drop (8 * j)).take 8 := by
                   unfold sgDpConcat; simp only [List.append_assoc]
-                  rw [show 49152 + 8 * j = (Survive.dpBytes 43 0 11).length + 8 * j by rw [hdp_len0],
+                  rw [show 98304 + 8 * j = (Survive.dpBytes 43 0 11).length + (49152 + 8 * j) by rw [hdp_len0]; omega,
                     dp_drop_append_add,
-                    List.drop_append_of_le_length (by rw [hdp_len1]; omega),
-                    List.take_append_of_le_length (by simp only [List.length_drop, hdp_len1]; omega)]
-                rw [hsub, ha_mem,
+                    show 49152 + 8 * j = (Survive.dpBytes 43 2 11).length + 8 * j by rw [hdp_len1],
+                    dp_drop_append_add,
+                    List.drop_append_of_le_length (by rw [hdp_len2]; omega),
+                    List.take_append_of_le_length (by simp only [List.length_drop, hdp_len2]; omega)]
+                rw [hsub, hfr _ (by rw [bv_ofNat_toNat_of_lt (by omega : 0xfb1340 + 8 * i < 2 ^ 64)]; omega) (by rw [bv_ofNat_toNat_of_lt (by omega : 0xfb1340 + 8 * i < 2 ^ 64)]; omega),
                   hu3_out _ (fun r hr => by rw [List.mem_singleton] at hr; subst hr; rw [bv_ofNat_toNat_of_lt (by omega : 0xfb1340 + 8 * i < 2 ^ 64)]; omega),
-                  show 0xfb1340 + 8 * i = 0xfd9f70 + 8 * j by omega]
-                exact hu2_dp1 j (by rw [hdp_len1]; omega)
-              · by_cases h6 : i < 32646
-                · let j := i - 27014
-                  have hslice := hdp_slice (off := 98304 + 8 * j) (by omega)
-                  rw [show 117808 + (98304 + 8 * j) = 8 * i by omega] at hslice
+                  show 0xfb1340 + 8 * i = 0xfe5f70 + 8 * j by omega]
+                exact hu2_dp2 j (by rw [hdp_len2]; omega)
+              · by_cases h6 : i < 38790
+                · let j := i - 32646
+                  have hslice := hdp_slice (off := 143360 + 8 * j) (by omega)
+                  rw [show 117808 + (143360 + 8 * j) = 8 * i by omega] at hslice
                   rw [hslice]
-                  have hsub : (sgDpConcat.drop (98304 + 8 * j)).take 8 = ((Survive.dpBytes 54 0 10).drop (8 * j)).take 8 := by
+                  have hsub : (sgDpConcat.drop (143360 + 8 * j)).take 8 = ((Survive.dpBytes 54 1 11).drop (8 * j)).take 8 := by
                     unfold sgDpConcat; simp only [List.append_assoc]
-                    rw [show 98304 + 8 * j = (Survive.dpBytes 43 0 11).length + (49152 + 8 * j) by rw [hdp_len0]; omega,
+                    rw [show 143360 + 8 * j = (Survive.dpBytes 43 0 11).length + (94208 + 8 * j) by rw [hdp_len0]; omega,
                       dp_drop_append_add,
-                      show 49152 + 8 * j = (Survive.dpBytes 43 2 11).length + 8 * j by rw [hdp_len1],
+                      show 94208 + 8 * j = (Survive.dpBytes 43 2 11).length + (45056 + 8 * j) by rw [hdp_len1]; omega,
                       dp_drop_append_add,
-                      List.drop_append_of_le_length (by rw [hdp_len2]; omega),
-                      List.take_append_of_le_length (by simp only [List.length_drop, hdp_len2]; omega)]
-                  rw [hsub, ha_mem,
+                      show 45056 + 8 * j = (Survive.dpBytes 54 0 10).length + 8 * j by rw [hdp_len2],
+                      dp_drop_append_add]
+                  rw [hsub, hfr _ (by rw [bv_ofNat_toNat_of_lt (by omega : 0xfb1340 + 8 * i < 2 ^ 64)]; omega) (by rw [bv_ofNat_toNat_of_lt (by omega : 0xfb1340 + 8 * i < 2 ^ 64)]; omega),
                     hu3_out _ (fun r hr => by rw [List.mem_singleton] at hr; subst hr; rw [bv_ofNat_toNat_of_lt (by omega : 0xfb1340 + 8 * i < 2 ^ 64)]; omega),
-                    show 0xfb1340 + 8 * i = 0xfe5f70 + 8 * j by omega]
-                  exact hu2_dp2 j (by rw [hdp_len2]; omega)
-                · by_cases h7 : i < 38790
-                  · let j := i - 32646
-                    have hslice := hdp_slice (off := 143360 + 8 * j) (by omega)
-                    rw [show 117808 + (143360 + 8 * j) = 8 * i by omega] at hslice
-                    rw [hslice]
-                    have hsub : (sgDpConcat.drop (143360 + 8 * j)).take 8 = ((Survive.dpBytes 54 1 11).drop (8 * j)).take 8 := by
-                      unfold sgDpConcat; simp only [List.append_assoc]
-                      rw [show 143360 + 8 * j = (Survive.dpBytes 43 0 11).length + (94208 + 8 * j) by rw [hdp_len0]; omega,
-                        dp_drop_append_add,
-                        show 94208 + 8 * j = (Survive.dpBytes 43 2 11).length + (45056 + 8 * j) by rw [hdp_len1]; omega,
-                        dp_drop_append_add,
-                        show 45056 + 8 * j = (Survive.dpBytes 54 0 10).length + 8 * j by rw [hdp_len2],
-                        dp_drop_append_add]
-                    rw [hsub, ha_mem,
-                      hu3_out _ (fun r hr => by rw [List.mem_singleton] at hr; subst hr; rw [bv_ofNat_toNat_of_lt (by omega : 0xfb1340 + 8 * i < 2 ^ 64)]; omega),
-                      show 0xfb1340 + 8 * i = 0xff0f70 + 8 * j by omega]
-                    exact hu2_dp3 j (by rw [hdp_len3]; omega)
-                  · let j := i - 38790
-                    have hj : j < 1554 := by omega
-                    have him_slice : (oldSg.data.drop (8 * i)).take 8 = (im.data.drop (8 * (618 + j))).take 8 := by
-                      rw [him_data, show 8 * (618 + j) = FoldGen.sgDesc.length + (4896 + 8 * j) by
-                          rw [FoldGen.sgDesc_length]; ring, dp_drop_append_add,
-                        show 4896 + 8 * j = ((oldSg.data.drop 109408).take 4896).length + 8 * j by rw [hmid_len],
-                        dp_drop_append_add, List.drop_drop, show 310320 + 8 * j = 8 * i by omega]
-                    rw [him_slice, ha_mem,
+                    show 0xfb1340 + 8 * i = 0xff0f70 + 8 * j by omega]
+                  exact hu2_dp3 j (by rw [hdp_len3]; omega)
+                · let j := i - 38790
+                  have hj : j < 1554 := by omega
+                  by_cases hjm : j < 1480
+                  · have hts : (oldSg.data.drop (8 * i)).take 8 = (Survive.vfTail.drop (8 * j)).take 8 := by
+                      have h1 : (oldSg.data.drop (8 * i)).take 8 = (((oldSg.data.drop 310320).take 11840).drop (8 * j)).take 8 := by
+                        rw [List.drop_take, List.take_take, List.drop_drop, Nat.min_eq_left (by omega),
+                          show 310320 + 8 * j = 8 * i by omega]
+                      rw [h1, htail, List.drop_take, List.take_take, Nat.min_eq_left (by omega)]
+                    rw [hts, ha_mem,
                       hu3_out _ (fun r hr => by rw [List.mem_singleton] at hr; subst hr; rw [bv_ofNat_toNat_of_lt (by omega : 0xfb1340 + 8 * i < 2 ^ 64)]; omega),
                       hu2_out _ (fun r hr => by rw [List.mem_singleton] at hr; subst hr; rw [bv_ofNat_toNat_of_lt (by omega : 0xfb1340 + 8 * i < 2 ^ 64)]; omega),
-                      hu1_out _ (fun r hr => by
-                        rw [bv_ofNat_toNat_of_lt (by omega : 0xfb1340 + 8 * i < 2 ^ 64)]
-                        simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; rcases hr with rfl | rfl <;> omega),
-                      hg_out _ (Or.inr (by rw [bv_ofNat_toNat_of_lt (by omega : 0xfb1340 + 8 * i < 2 ^ 64)]; omega)),
-                      show 0xfb1340 + 8 * i = 0xffbc20 + 8 * (618 + j) by omega]
-                    exact hdata0 (618 + j) (by rw [him_dlen]; omega)
+                      show 0xfb1340 + 8 * i = 0xffcf70 + 8 * j by omega, hu1_tail j hjm]
+                  · have hzs : (oldSg.data.drop (8 * i)).take 8 = List.replicate 8 0 := by
+                      rw [show 8 * i = 322160 + 8 * (j - 1480) by omega, ← List.drop_drop, hz,
+                        List.drop_replicate, List.take_replicate, Nat.min_eq_left (by omega)]
+                    rw [hzs, show bytesToWordLE (List.replicate 8 0) = 0#64 from rfl, ha_mem,
+                      hu3_out _ (fun r hr => by rw [List.mem_singleton] at hr; subst hr; rw [bv_ofNat_toNat_of_lt (by omega : 0xfb1340 + 8 * i < 2 ^ 64)]; omega),
+                      hu2_out _ (fun r hr => by rw [List.mem_singleton] at hr; subst hr; rw [bv_ofNat_toNat_of_lt (by omega : 0xfb1340 + 8 * i < 2 ^ 64)]; omega),
+                      hu1_out (W (0xfb1340 + 8 * i)) (.inr (.inr (by rw [bv_ofNat_toNat_of_lt (by omega : 0xfb1340 + 8 * i < 2 ^ 64)]; omega))),
+                      show 0xfb1340 + 8 * i = 0xffef70 + 8 * (j - 1024) by omega]
+                    exact hu0_zero (j - 1024) (Nat.lt_of_lt_of_le (Nat.sub_lt_sub_right (by omega) hj) (by decide))
   · intro i hi; rw [hu_mem_lo _ (by rw [bv_ofNat_toNat_of_lt (by omega : 8 * i < 2 ^ 64)]; omega)]; exact hsk0 i hi
   · intro i hi; rw [hu_mem_lo _ (by rw [bv_ofNat_toNat_of_lt (by omega : 48 + 8 * i < 2 ^ 64)]; omega)]; exact hmsg0 i hi
   · rw [hu_mem_lo 16 (by decide)]; exact hslo0

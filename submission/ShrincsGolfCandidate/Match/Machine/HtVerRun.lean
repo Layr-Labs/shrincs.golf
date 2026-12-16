@@ -1,8 +1,8 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.FoldImg
 import ShrincsGolfCandidate.Match.Machine.HtVerHead
 import ShrincsGolfCandidate.Match.Machine.HtVerLeaf
 import ShrincsGolfCandidate.Match.Machine.HtVerTail
-set_option debug.skipKernelTC true
 
 /-! # `ht_verify`: one layer, four layers, the whole routine -/
 

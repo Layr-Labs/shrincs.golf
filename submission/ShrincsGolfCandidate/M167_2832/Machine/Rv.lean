@@ -1,7 +1,7 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolf
 import Mathlib.Data.BitVec
 import Lean
-set_option debug.skipKernelTC true
 
 /-!
 # Symbolic execution for the current contest interpreter

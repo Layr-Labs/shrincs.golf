@@ -1,5 +1,5 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.PairLaw
-set_option debug.skipKernelTC true
 
 /-! Two lists grow in turn, the left one first, until they hold `T` equal pairs or `N` entries in total. The law
 of the number of entries follows from the law of the number of pairs at fixed lengths. -/

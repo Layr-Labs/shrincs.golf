@@ -1,7 +1,7 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.Infra
 import ShrincsGolfCandidate.S2795.Counts
 import VCVio.OracleComp.QueryTracking.QueryBound
-set_option debug.skipKernelTC true
 
 /-!
 # From the machine game to the ideal game, and the keygen floor (`Transfer.lean`)

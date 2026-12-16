@@ -1,10 +1,10 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.Closing
 import ShrincsGolfCandidate.Match.RedPkGSig
 import ShrincsGolfCandidate.Match.SmRun
 import ShrincsGolfCandidate.Match.RedPkELaw
 import ShrincsGolfCandidate.Match.RedPlantOver4
 import ShrincsGolfCandidate.Match.Bind
-set_option debug.skipKernelTC true
 
 /-! The global exceptions are removed before conditioning on the view.
 A repeated guess on the same pair of hidden parents is charged only once. -/

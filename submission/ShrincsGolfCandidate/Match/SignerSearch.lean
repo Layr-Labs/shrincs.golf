@@ -1,7 +1,7 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SkelSearch
 import ShrincsGolfCandidate.Match.SignerScan
 import ShrincsGolfCandidate.S2795.RedFts
-set_option debug.skipKernelTC true
 
 /-!
 # The matched search with a twin rule that can be proved (`SignerSearch.lean`)

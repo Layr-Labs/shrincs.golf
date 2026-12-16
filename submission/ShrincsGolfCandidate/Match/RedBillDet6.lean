@@ -1,7 +1,7 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedBillDet5
 import ShrincsGolfCandidate.Match.RedPkFPrice
 import ShrincsGolfCandidate.Match.J6Sec
-set_option debug.skipKernelTC true
 
 /-! The guard rejection term is unconditional. The 63 draws at a
 position split bijectively into 126 independent halves. A shortage

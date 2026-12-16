@@ -1,8 +1,9 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Adjust address loads to the shared data layout. Relocate absolute addresses for shared width-43 tables. Reassemble the fold-table addresses. Relocate the fold table addresses.
 import ShrincsGolfCandidate.Match.Machine.FoldRun
 import ShrincsGolfCandidate.Match.Machine.ImgKeygen
 import ShrincsGolfCandidate.Match.Machine.ImgSign
 import ShrincsGolfCandidate.S54F.Fold
-set_option debug.skipKernelTC true
 
 /-! # Shared fold tables, verifier loop sites and signer leaf calls
 
@@ -243,7 +244,7 @@ x8 and x18 hold the targets, x19 the leaf index and x20 the limit. -/
 def setup : List (BitVec 32) :=
   [0x00005437#32,0x7ec40413#32,0x00007937#32,0xa9c90913#32,0x00000993#32,
    0x19c00a13#32,0x000d44b7#32,0x00050ab7#32,0x00003b37#32,0x600b0b13#32,
-   0x00fcdbb7#32,0x1c0b8b93#32,0x00100fb7#32,0x006f2737#32,0x78070713#32,
+   0x00ff4bb7#32,0xc90b8b93#32,0x00100fb7#32,0x006f2737#32,0x78070713#32,
    0x00000793#32,0x04000593#32,0x01b59c93#32,0x00001d37#32,0x040d0613#32,
    0x08700d93#32,0x00000293#32,0x000d3423#32,0x020d3023#32,0x020d3423#32,
    0x020d3823#32,0x020d3c23#32,0x000b3823#32,0x040b3c23#32,0x0a0b3023#32,

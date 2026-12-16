@@ -1,5 +1,5 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.HtVerLeaf
-set_option debug.skipKernelTC true
 
 /-! # `ht_verify`: counter hash, digits and lowest path node of one layer -/
 

@@ -1,5 +1,6 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Adjust address loads to the shared data layout. Relocate absolute addresses for shared width-43 tables. Select the relocated upper and lower book pointer words together. Relink three book pointers together.
 import ShrincsGolfCandidate.Match.Machine.SignTopAtt
-set_option debug.skipKernelTC true
 
 /-! # Fresh lower trees on a retry
 
@@ -591,7 +592,7 @@ variable {cr : Nat}
 /-- The next word after the retry checkpoint holds the carry from
 the parent sibling. Leave 144 bytes above sp for the search. -/
 def args (l : Fin 3) : List (BitVec 32) :=
-  [0x00fcc1b7,![0xea018193,0x14018193,0x4e018193] l,0x00fa0137,0xf7010113,
+  [![0x00ff31b7,0x00ff31b7,0x00ff31b7] l,![0x97018193,0xc1018193,0xfb018193] l,0x00fa0137,0xf7010113,
    0x01000eb7,![0xaf0e8e93,0xb70e8e93,0xbf0e8e93] l,0x0001a337,0x03833e03,
    0x00001337,0x0e033603,![0x01365593,0x01c65593,0x02565593] l,
    ![0x00965613,0x01365613,0x01c65613] l,![0x0f033503,0x0f833503,0x10033503] l,

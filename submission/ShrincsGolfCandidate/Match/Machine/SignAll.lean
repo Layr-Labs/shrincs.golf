@@ -1,3 +1,5 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Link the signer tail contiguously from reread through pack and prove the relocated transitions. Tighten the window after the twins routine and relink the out-of-line blocks. Close the unused search, retry and grid reservations. Share the exhaustion jump and link the refill exit directly to the route entry. Use the compact read-only data layout. Use the shortened NTT section size. Use the new symmetric table size.
 import ShrincsGolfCandidate.Match.Machine.RvsTwins
 import ShrincsGolfCandidate.Match.Machine.RvsPaths
 import ShrincsGolfCandidate.Match.Machine.RvsChains
@@ -9,7 +11,6 @@ import ShrincsGolfCandidate.Match.Machine.RvsRange
 import ShrincsGolfCandidate.Match.Machine.RvsBounds
 import ShrincsGolfCandidate.Match.Machine.RvsFields
 import ShrincsGolfCandidate.Match.Machine.VerifyOk
-set_option debug.skipKernelTC true
 
 /-! Composition for the scheduled signer. The three program proofs share
 one image family. The sign branch needs proofs for each linked helper. -/
@@ -52,7 +53,7 @@ theorem sign_halt (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.S
   obtain ⟨sk,msg⟩ := input
   exact ((b.simulation proof (imgs := Keygen.images69 b.parts.image) rfl sk msg).eval h).2
 
-theorem sign_byteSize : (Keygen.images69 b.parts.image .sign).byteSize = 576376 :=
+theorem sign_byteSize : (Keygen.images69 b.parts.image .sign).byteSize = 179080 :=
   b.size
 
 theorem sign_cycles (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.Sizes69 .sign) :
@@ -141,9 +142,10 @@ theorem Blocks.search_or_retry (b : Blocks) (hs : b.search = searchCode)
 
 /- The remaining four slots have fixed entry PCs. Their size bounds
 suffice for placement and admission, independently of the run proofs. -/
-variable (twins : {xs : List (BitVec 32) // xs.length ≤ 5400})
-  (paths chains : {xs : List (BitVec 32) // xs.length ≤ 16384})
-  (header : {xs : List (BitVec 32) // xs.length ≤ 4096})
+variable (twins : {xs : List (BitVec 32) // xs.length ≤ 112})
+  (paths : {xs : List (BitVec 32) // xs.length ≤ 89})
+  (chains : {xs : List (BitVec 32) // xs.length ≤ 92})
+  (header : {xs : List (BitVec 32) // xs.length ≤ 358})
 
 def assemble : Blocks :=
   ⟨searchCode, twins.val, rereadCode, fOpenCode, paths.val, chains.val, header.val,
@@ -151,10 +153,10 @@ def assemble : Blocks :=
     header.property⟩
 
 theorem assemble_proofs
-    (sort : ∀ {im : Image}, CodeAt im 0x10000 twins.val → TwinsSpec im)
-    (path : ∀ {im : Image}, CodeAt im 0x1a000 paths.val → PathsSpec im)
-    (chain : ∀ {im : Image}, CodeAt im 0x2a000 chains.val → ChainsSpec im)
-    (head : ∀ {im : Image}, CodeAt im 0x3a000 header.val → HeaderSpec im) :
+    (sort : ∀ {im : Image}, CodeAt im 0xb6a4 twins.val → TwinsSpec im)
+    (path : ∀ {im : Image}, CodeAt im 0xba54 paths.val → PathsSpec im)
+    (chain : ∀ {im : Image}, CodeAt im 0xbbb8 chains.val → ChainsSpec im)
+    (head : ∀ {im : Image}, CodeAt im 0xbd28 header.val → HeaderSpec im) :
     (assemble twins paths chains header).Proofs :=
   ⟨@search_run, @sort, @reread_run, @fOpen_run, @path, @chain, @head,
     @opening_bounds, @fields, @owner_range⟩
@@ -182,11 +184,11 @@ def submission69 : Submission := Top.sub69 layout69 images69
 theorem images69_keygen : images69 .keygen = Keygen.program Keygen.continuation := rfl
 theorem images69_sign : images69 .sign = signImage := rfl
 theorem images69_verify : images69 .verify = verifyImage := rfl
-theorem keygen_byteSize : (images69 .keygen).byteSize = 120840 := Keygen.keygen_byteSize signImage
-theorem sign_byteSize : (images69 .sign).byteSize = 576376 := signer.sign_byteSize
+theorem keygen_byteSize : (images69 .keygen).byteSize = 86056 := Keygen.keygen_byteSize signImage
+theorem sign_byteSize : (images69 .sign).byteSize = 179080 := signer.sign_byteSize
 theorem algorithm_bytes :
     (images69 .keygen).byteSize + (images69 .sign).byteSize + (images69 .verify).byteSize =
-      969064 :=
+      378568 :=
   by rw [keygen_byteSize, sign_byteSize, images69_verify, verify_byteSize]
 
 theorem admission69 : submission69.Admission := signer.admission

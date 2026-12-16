@@ -1,6 +1,6 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedPkFJoint
 import ShrincsGolfCandidate.Match.RedBillDet6
-set_option debug.skipKernelTC true
 
 /-! The two lazy subtrees are interleaved by the search. On success
 their final menus include every losing read and contain a unique

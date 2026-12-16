@@ -1,7 +1,7 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S54W.Moments10
 import ShrincsGolfCandidate.S54W.Directed6
 import ShrincsGolfCandidate.S2795.PairKCtA
-set_option debug.skipKernelTC true
 set_option Elab.async false
 set_option maxHeartbeats 2500000
 set_option exponentiation.threshold 512

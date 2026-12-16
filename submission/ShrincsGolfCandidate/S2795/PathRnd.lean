@@ -1,6 +1,6 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PathStep
 import ShrincsGolfCandidate.S2795.PathProg
-set_option debug.skipKernelTC true
 /-! # The program of one 16-leaf round as a formula (`PathRnd.lean`) -/
 set_option maxRecDepth 10000
 namespace P512E

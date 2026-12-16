@@ -1,7 +1,8 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Use the compact read-only data layout. Use the new symmetric table size.
 import ShrincsGolfCandidate.Match.Machine.PkMath
 import ShrincsGolfCandidate.Match.Machine.Rod
 import ShrincsGolfCandidate.Match.CodeWDig
-set_option debug.skipKernelTC true
 
 /-!
 # Statements of the routines that the main program calls
@@ -1222,7 +1223,7 @@ private theorem suffix_groups_aux (s : MachineState) (N : Nat)
     obtain ⟨u, hst, hp, hreg, hm, hq, hl, hd⟩ := ih (by omega)
     have hro' : RodataAt u := by
       intro k hk
-      have hlen : 8 * k < 208448 := verifyData_length ▸ hk
+      have hlen : 8 * k < 50032 := verifyData_length ▸ hk
       have ha : (BitVec.ofNat 64 (RO_FOLD_ODD + 8 * k)).toNat = RO_FOLD_ODD + 8 * k :=
         bv_ofNat_toNat_of_lt (by unfold RO_FOLD_ODD; omega)
       rw [hm _ (by
@@ -1404,7 +1405,7 @@ private theorem keep_rodata {s t : MachineState} {ranges : List (Nat × Nat)}
     (hm : MemEqOutside ranges s t) (hhi : ∀ r ∈ ranges, r.2 ≤ RO_FOLD_ODD) (hro : RodataAt s) :
     RodataAt t := by
   intro j hj
-  have hj' : 8 * j < 208448 := verifyData_length ▸ hj
+  have hj' : 8 * j < 50032 := verifyData_length ▸ hj
   rw [hm _ (by
     intro rng hrng
     right

@@ -1,6 +1,6 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.ImgSign
 import ShrincsGolfCandidate.Match.Machine.TreeLeafLay
-set_option debug.skipKernelTC true
 
 /-! # Signer checkpoint addresses and calls in the sign image -/
 

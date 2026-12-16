@@ -1,5 +1,5 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.Defs
-set_option debug.skipKernelTC true
 
 /-! # Hash routines of `core.s` with radices 135 and 143: `hout_nodem`, `run_chain`. From `LeafHashSpecs.lean` of 2,790 -/
 

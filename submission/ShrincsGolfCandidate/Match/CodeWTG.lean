@@ -1,8 +1,8 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairLoc
 import ShrincsGolfCandidate.Match.CodeWPair0
 import ShrincsGolfCandidate.Match.CodeWTF
 import ShrincsGolfCandidate.S2795.PairKS
-set_option debug.skipKernelTC true
 /-! # Weighted middle code: local tables as numerals (`CodeWTG.lean`). Only what depends on the code; the rest is used from `S2795`. -/
 /-! ### `S2795/PairKT.lean` -/
 section

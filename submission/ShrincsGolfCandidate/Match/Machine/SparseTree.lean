@@ -1,5 +1,6 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Use the compact read-only data layout. Load the twiddle center at offset 24152. Use the shortened NTT section size. Use the new symmetric table size. Reserve 42 words for the shared digit decoder before the unrank entry.
 import ShrincsGolfCandidate.Match.Machine.USearch
-set_option debug.skipKernelTC true
 
 /-! # Signer transform and top cache
 
@@ -53,10 +54,10 @@ shrincs_block convert2 := symRun {} (convert 2) 0x00007358#64 1
 shrincs_block convert3 := symRun {} (convert 3) 0x000073dc#64 1
 
 def args (l : Fin 4) : List (BitVec 32) :=
-  ![[0x20000513#32,0x12300593#32,0x00038613#32,0x0000f6b7#32,0xb5868693#32,0x00d406b3#32,0xd91f90ef#32],
-    [0x40000513#32,0x27300593#32,0x00038613#32,0x0000f6b7#32,0xb5868693#32,0x00d406b3#32,0xd0df90ef#32],
-    [0x20000513#32,0x11800593#32,0x00038613#32,0x0000f6b7#32,0xb5868693#32,0x00d406b3#32,0xc89f90ef#32],
-    [0x20000513#32,0x14900593#32,0x00038613#32,0x0000f6b7#32,0xb5868693#32,0x00d406b3#32,0xc05f90ef#32]] l
+  ![[0x20000513#32,0x12300593#32,0x00038613#32,0x000066b7#32,0xe5868693#32,0x00d406b3#32,0xd91f90ef#32],
+    [0x40000513#32,0x27300593#32,0x00038613#32,0x000066b7#32,0xe5868693#32,0x00d406b3#32,0xd0df90ef#32],
+    [0x20000513#32,0x11800593#32,0x00038613#32,0x000066b7#32,0xe5868693#32,0x00d406b3#32,0xc89f90ef#32],
+    [0x20000513#32,0x14900593#32,0x00038613#32,0x000066b7#32,0xe5868693#32,0x00d406b3#32,0xc05f90ef#32]] l
 
 shrincs_block args0 := symRun {} (args 0) 0x0000725c#64 7
 shrincs_block args1 := symRun {} (args 1) 0x000072e0#64 7
@@ -484,7 +485,7 @@ theorem data_layout (body : List (BitVec 32)) (extra : List Byte)
     (he : extra.length ≤ 63776) (ha : extra.length%16 = 0) :
     Keygen.Table (dataBase (convertImage body extra)) ∧
     dataBase (convertImage body extra) + (convertImage body extra).data.length = MEMORY_BYTES := by
-  have len : (convertImage body extra).data.length = 109408+extra.length+1728+32+208448 := by
+  have len : (convertImage body extra).data.length = 74624+extra.length+1728+32+50032 := by
     change (((Ntt.data ++ List.replicate 8 (0 : Byte)) ++ (extra ++ fTables)) ++
       (offerBytes ++ verifyData)).length = _
     simp only [List.length_append,List.length_replicate,Ntt.data_length,fTables_length,
@@ -532,12 +533,12 @@ theorem top_scatter (hc : Placed im 3) (jump : CodeAt im (pc 3 128) [finishTop])
   · intro i hi
     rw [verifyData_length] at hi
     refine (fr _ ?_).trans (tables i (by rwa [verifyData_length]))
-    simp only [frame,RO_FOLD_ODD,bv_ofNat_toNat_of_lt (by omega : 0xfcd1c0+8*i < 2^64)]
+    simp only [frame,RO_FOLD_ODD,bv_ofNat_toNat_of_lt (by omega : 0xff3c90+8*i < 2^64)]
     simp; omega
   · intro i hi
     refine (fr _ ?_).trans (book i hi)
     change 8*i < 864 at hi
-    rw [show Lower.addr 3 = 0xfcc780 from rfl,bv_ofNat_toNat_of_lt (by omega)]
+    rw [show Lower.addr 3 = 0xff3250 from rfl,bv_ofNat_toNat_of_lt (by omega)]
     simp [frame]; omega
   · change c.cycles + 1 + 60981128 ≤ SFit.fresh 3
     rw [cyc,prices]
@@ -576,10 +577,10 @@ def body := wotsBody Sr.UO.offerPre (fallbackMid p.scan p.batch)
 theorem image_eq : p.image = convertImage p.body (p.extra ++ Lower.books) := rfl
 
 structure Fits : Prop where
-  space : p.scan.length + p.batch.length = 95
+  space : p.scan.length + p.batch.length = 53
   small : p.extra.length ≤ 60640
   align : p.extra.length%16 = 0
-  limit : 348448+4*p.rest.length+p.extra.length < MAX_PROGRAM_BYTES
+  limit : 155248+4*p.rest.length+p.extra.length < MAX_PROGRAM_BYTES
 
 theorem length : p.tail.length = 339+p.rest.length := by
   have n (l : Fin 4) : (block l).length = 32 := by fin_cases l <;> rfl
@@ -587,7 +588,7 @@ theorem length : p.tail.length = 339+p.rest.length := by
   omega
 
 theorem byteSize (h : p.Fits) :
-    p.image.byteSize = 348448+4*p.rest.length+p.extra.length := by
+    p.image.byteSize = 155248+4*p.rest.length+p.extra.length := by
   rw [image,Lower.size _ _ _ _ _ _ _ h.space,p.length]
   omega
 

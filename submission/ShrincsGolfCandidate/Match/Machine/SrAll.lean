@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.SrLazyEnd
 import ShrincsGolfCandidate.Match.Machine.SrBatchAll
 import ShrincsGolfCandidate.Match.Machine.SrTopMain
@@ -5,7 +6,6 @@ import ShrincsGolfCandidate.Match.Machine.SrSum
 import ShrincsGolfCandidate.Match.Machine.WotsDpRows
 import ShrincsGolfCandidate.Match.BudHard
 import ShrincsGolfCandidate.Match.Machine.ImgKeygen
-set_option debug.skipKernelTC true
 
 /-! ## From linear descriptor rows to the HT walk
 

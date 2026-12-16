@@ -1,7 +1,8 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Update intermediate signer byte-size identities. Use the compact read-only data layout. Use the shortened NTT section size. Use the new symmetric table size.
 import ShrincsGolfCandidate.Match.Machine.SparseTree
 import ShrincsGolfCandidate.Match.BudGen
 import ShrincsGolfCandidate.Match.Machine.SparseAt
-set_option debug.skipKernelTC true
 
 /-! # Checkpoints preserved between the top tree and each signing attempt -/
 namespace ShrincsGolfCandidate.S2769.Machine
@@ -554,7 +555,7 @@ theorem linked (h : p.Fits) (children tail : List (BitVec 32))
 
 theorem size (h : p.Fits) (children tail : List (BitVec 32))
     (rest : p.rest = children ++ (code ++ tail)) :
-    p.image.byteSize = 348520+4*(children.length+tail.length)+p.extra.length := by
+    p.image.byteSize = 155320+4*(children.length+tail.length)+p.extra.length := by
   rw [p.byteSize h,rest,List.length_append,List.length_append,show code.length = 18 from rfl]
   omega
 

@@ -1,8 +1,8 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedPkGSig
 import ShrincsGolfCandidate.Match.RedPkI
 import ShrincsGolfCandidate.Match.J3Outputs
 import ShrincsGolfCandidate.S2795.Closing
-set_option debug.skipKernelTC true
 
 /-! Redraw an unpublished hypertree together with its folded leaf outputs.
 The signed offers and the visible records at *every* earlier history are

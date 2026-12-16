@@ -1,7 +1,7 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import ShrincsGolfCandidate.S2795.Cost
-set_option debug.skipKernelTC true
 
 section
 -- (merged from ShrincsGolfCandidate/Match/SurvAnalysis.lean)

@@ -1,6 +1,6 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWHighGrid
 import ShrincsGolfCandidate.Match.CodeWJ9Cost
-set_option debug.skipKernelTC true
 
 /-! Compare the checked high prefix against the window charges. -/
 namespace Pair54.Row.Live.High.Cache.Slice

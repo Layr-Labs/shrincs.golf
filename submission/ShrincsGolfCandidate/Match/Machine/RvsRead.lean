@@ -1,12 +1,13 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Link the signer tail contiguously from reread through pack and prove the relocated transitions. Tighten the window after the twins routine and relink the out-of-line blocks.
 import ShrincsGolfCandidate.Match.Machine.SignTop
-set_option debug.skipKernelTC true
 
-/-! # Accepted F-layer WOTS reread at `0x156b4`
+/-! # Accepted F-layer WOTS reread at `0xb938`
 
 Reissues the layer-0 `wireHWots` query once on an accepted F pair, building the
 64-byte packet in `0x1000..0x1040` from `DigMem` (`0x10e0`, `0x10e8`) and
 `PairFAt` (`0x60040`, `0x60060`), writing the discarded hash output to
-`0x1040..0x1060`, and jumping absolutely to `0x16000`.
+`0x1040..0x1060`, and jumping absolutely to `0xb99c`.
 -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
@@ -21,9 +22,9 @@ open Sr Sr.Packed Sr.UO Sr.UO.Guard.Grid
 open Ntt.Pass (w)
 open Starts (Parts)
 
-/-- 25 RV64I words linked at `0x156b4`: assemble the layer-0 `wireHWots` packet
+/-- 25 RV64I words linked at `0xb938`: assemble the layer-0 `wireHWots` packet
     at `0x1000..0x1040`, invoke `HASH` (`0x1040..0x1060`), and jump absolutely
-    to `0x16000`. -/
+    to `0xb99c`. -/
 def rereadCode : List (BitVec 32) := [
   0x00001537#32, --  0: lui   a0, 1
   0x0e853283#32, --  1: ld    t0, 0xe8(a0)
@@ -48,19 +49,19 @@ def rereadCode : List (BitVec 32) := [
   0x04000593#32, -- 20: addi  a1, x0, 64
   0x04050613#32, -- 21: addi  a2, a0, 0x40
   0x00000073#32, -- 22: ecall
-  0x000162b7#32, -- 23: lui   t0, 0x16
-  0x00028067#32  -- 24: jalr  x0, t0, 0
+  0x0000c2b7#32, -- 23: lui x5, 0xc
+  0x99c28067#32 -- 24: jalr x0, x5, -1636
 ]
 
-theorem reread_fits : rereadCode.length ≤ 512 := by decide
+theorem reread_fits : rereadCode.length ≤ 25 := by decide
 
 namespace RvsRead
 
 private def preCode : List (BitVec 32) := rereadCode.take 22
 private def postCode : List (BitVec 32) := (rereadCode.drop 23).take 2
 
-shrincs_block preBlock := symRun {} preCode 0x156b4#64 22
-shrincs_block postBlock := symRun {} postCode 0x15710#64 2
+shrincs_block preBlock := symRun {} preCode 0xb938#64 22
+shrincs_block postBlock := symRun {} postCode 0xb994#64 2
 
 private theorem postMemNil : postBlock.res.st.mem = [] := rfl
 private theorem sh12 : (12#64 : Word).toNat % 64 = 12 := rfl
@@ -104,7 +105,7 @@ private theorem pairF_roots {s : MachineState} {gd : GoodDigest} {q : VT × VT}
 
 private theorem pre_eval (s : MachineState) :
     let u := preBlock.res.toState s
-    u.pc = 0x1570c#64 ∧
+    u.pc = 0xb990#64 ∧
     u.getReg .x5 = 0#64 ∧
     u.getReg .x10 = 0x1000#64 ∧
     u.getReg .x11 = 64#64 ∧
@@ -128,16 +129,16 @@ private theorem pre_eval (s : MachineState) :
     repeat (first | rw [if_true] | rw [if_neg (by decide)])
 
 private theorem post_pc (v : MachineState) :
-    (postBlock.res.toState v).pc = 0x16000#64 := by
+    (postBlock.res.toState v).pc = 0xb99c#64 := by
   simp only [Result.toState_pc, postBlock.res, E.eval]
 
 private theorem add_8_eq :
     (0x60040#64 : Word) + 8#64 = 0x60048#64 ∧
     (0x60060#64 : Word) + 8#64 = 0x60068#64 ∧
     (0x10e0#64 : Word) + 8#64 = 0x10e8#64 ∧
-    (0x156b4 : Word) + BitVec.ofNat 64 (4 * 22) = 0x1570c#64 ∧
-    (0x156b4 : Word) + BitVec.ofNat 64 (4 * 23) = 0x15710#64 ∧
-    (0x1570c#64 : Word) + 4#64 = 0x15710#64 := by
+    (0xb938 : Word) + BitVec.ofNat 64 (4 * 22) = 0xb990#64 ∧
+    (0xb938 : Word) + BitVec.ofNat 64 (4 * 23) = 0xb994#64 ∧
+    (0xb990#64 : Word) + 4#64 = 0xb994#64 := by
   decide
 
 private theorem hbuf_addrs :
@@ -153,7 +154,7 @@ private theorem hbuf_addrs :
 
 end RvsRead
 
-theorem reread_run {im : Image} (hc : CodeAt im 0x156b4 rereadCode) : ReadSpec im := by
+theorem reread_run {im : Image} (hc : CodeAt im 0xb938 rereadCode) : ReadSpec im := by
   open RvsRead ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
     ShrincsGolfCandidate.S2795.Scheme in
   intro s gd q g es ds hpc hdig hpair
@@ -182,7 +183,7 @@ theorem reread_run {im : Image} (hc : CodeAt im 0x156b4 rereadCode) : ReadSpec i
   have htr : s.getMem 0x10e0#64 >>> 9 = BitVec.ofNat 64 (htTree 0 gd.pos.nat) := by
     rw [hpos, w, bv_shr_ofNat_eq _ _ (Short.pos_lt gd.pos)]; rfl
   -- Block 1: instructions 0..21 build the 64-byte wireHWots packet at 0x1000..0x1040
-  have hsub_pre : CodeAt im 0x156b4#64 preCode := by
+  have hsub_pre : CodeAt im 0xb938#64 preCode := by
     simpa [preCode] using CodeAt.sub hc 0 22 (by decide)
   have hpre : Steps im s 22 22 (preBlock.res.toState s) :=
     symRun_sound preBlock hsub_pre s hpc (by simp only [Result.obligs, preBlock.res, Oblig.all])
@@ -225,8 +226,8 @@ theorem reread_run {im : Image} (hc : CodeAt im 0x156b4 rereadCode) : ReadSpec i
     unfold wireHWots
     exact hashInput_eq_mkQuery u 0x1000#64 1 le_rfl _ hu10 hu11 (by decide) (by decide) hwords
   have hhash := SimRun.of_hash hfetch hu5 hvalid hq
-  -- Block 2: instructions 23..24 jump absolutely to 0x16000
-  have hsub_post : CodeAt im 0x15710#64 postCode := by
+  -- Block 2: instructions 23..24 jump absolutely to 0xb99c
+  have hsub_post : CodeAt im 0xb994#64 postCode := by
     have h := CodeAt.sub hc 23 2 (by decide)
     rw [add_8_eq.2.2.2.2.1] at h
     exact h
@@ -234,11 +235,11 @@ theorem reread_run {im : Image} (hc : CodeAt im 0x156b4 rereadCode) : ReadSpec i
   rw [askFts, htop]
   have hbind := hhash.bind (m₂ := 2)
     (P₂ := fun _ _ _ t y c₂ =>
-      t.pc = 0x16000#64 ∧ y = some (openFts gd q g es, ds) ∧ c₂ = ⟨2, 2, 0, 0⟩ ∧
+      t.pc = 0xb99c#64 ∧ y = some (openFts gd q g es, ds) ∧ c₂ = ⟨2, 2, 0, 0⟩ ∧
       MemEqOutside [(0x1040, 0x1060)] u t)
     (fun v ans _ hv _ => by
       obtain ⟨rfl, _⟩ := hv
-      have hvpc : (writeHash u ans).pc = 0x15710#64 := by
+      have hvpc : (writeHash u ans).pc = 0xb994#64 := by
         rw [writeHash_pc, hupc, add_8_eq.2.2.2.2.2]
       have hpost : Steps im (writeHash u ans) 2 2 (postBlock.res.toState (writeHash u ans)) :=
         symRun_sound postBlock hsub_post (writeHash u ans) hvpc

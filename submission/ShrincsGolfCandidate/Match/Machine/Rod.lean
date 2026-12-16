@@ -1,6 +1,7 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Prove the short width-54 table directly from the installed cut-one table. Use the compact read-only data layout. Prove the shared prefix, the loaded suffix and the packed descriptor. Prove the shared prefix and pack both row bases into the layer metadata. Evaluate both concrete prefix lengths.
 import ShrincsGolfCandidate.Match.Machine.Defs
 import ShrincsGolfCandidate.S2795.Machine.Rod
-set_option debug.skipKernelTC true
 
 /-! # The data section and the initial state of the verifier -/
 
@@ -139,7 +140,7 @@ theorem verify_fold (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
   (fold_image verifyImage msg pk sig).trans
     (congrArg (fun base => loadedVerify base verifyData msg pk sig) dataBase_verify)
 
-private theorem loaded_spec (data : List Byte) (hlen : data.length = 208448)
+private theorem loaded_spec (data : List Byte) (hlen : data.length = 50032)
     (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
     let s := loadedVerify RO_FOLD_ODD data msg pk sig
     s.pc = 0x1000#64 ∧ s.getReg .x2 = BitVec.ofNat 64 RO_FOLD_ODD ∧
@@ -171,7 +172,7 @@ private theorem loaded_spec (data : List Byte) (hlen : data.length = 208448)
     exact RodInit.load_bytes d 48 msg rfl (by decide) i (by omega)
   · exact RodInit.load_readBuffer s2 80 sig rfl (by decide)
   · intro i hi
-    have hindex : 8 * i < 208448 := hlen ▸ hi
+    have hindex : 8 * i < 50032 := hlen ▸ hi
     have addr : (BitVec.ofNat 64 (RO_FOLD_ODD + 8 * i)).toNat = RO_FOLD_ODD + 8 * i :=
       bv_ofNat_toNat_of_lt (by unfold RO_FOLD_ODD; omega)
     have hb : 2834 ≤ (BitVec.ofNat 64 (RO_FOLD_ODD + 8 * i)).toNat := by rw [addr]; unfold RO_FOLD_ODD; omega
@@ -179,7 +180,7 @@ private theorem loaded_spec (data : List Byte) (hlen : data.length = 208448)
     exact RodInit.load_word data i RO_FOLD_ODD initialMachine (by rw [hlen]; decide) hi
   · intro a ha hb
     rw [mem, memSig _ (.inr ha), memPk _ (by omega), memMsg _ (by omega)]
-    exact RodInit.data_zero RO_FOLD_ODD 208448 _ _ hlen (by decide) hb
+    exact RodInit.data_zero RO_FOLD_ODD 50032 _ _ hlen (by decide) hb
 
 attribute [local irreducible] verifyData
 
@@ -351,16 +352,115 @@ theorem RodataAt.suffixDivisor {s : MachineState} (h : RodataAt s) (i : Nat) (hi
   unfold RO_SUFFIX_DIVS RODATA_LO
   omega
 
+/-- The first eleven rows of the cut-one table are the entire short
+table. The head width contributes the last row, after the ten equal widths. -/
+private theorem short54_prefix :
+    ∃ tail, dpBytes 54 1 11 = dpBytes 54 0 10 ++ tail := by
+  let ws := List.replicate 10 (54 : Nat)
+  change ∃ tail, dpPack 54 10 (53 :: ws) = dpPack 54 10 ws ++ tail
+  rw [dpPack]
+  exact ⟨_, rfl⟩
+
+private theorem short54_length : (dpBytes 54 0 10).length = 13152 := by
+  rw [dpBytes, dpPack_length, List.length_append, List.length_replicate,
+    List.length_replicate]
+  decide
+
+private theorem short54_loaded {s : MachineState}
+    (h : DataAt (dpBytes 54 1 11) RO_DP_54_CUT1 s) :
+    DataAt (dpBytes 54 0 10) RO_DP_54 s := by
+  obtain ⟨tail, he⟩ := short54_prefix
+  rw [he] at h
+  intro i hi
+  have len := short54_length
+  have v := h i (by rw [List.length_append]; omega)
+  rw [Machine.drop_take_left (by omega)] at v
+  exact v
+
+/-- A logical table may use the common rows of the plain width-43
+table. The address of each row is determined by its byte offset. -/
+def dpPage (base off : Nat) : Nat :=
+  if off < 7640 ∧ base = RO_DP_43_CUT2 then RO_DP_43 else base
+
+def dpSlide (base : Nat) : Nat := if base = RO_DP_43_CUT2 then 4880 else 0
+
+def DpStored (data : List Byte) (base : Nat) (s : MachineState) : Prop :=
+  ∀ i, 8 * i < data.length →
+    s.getMem (BitVec.ofNat 64 (dpPage base (8 * i) + 8 * i)) =
+      bytesToWordLE ((data.drop (8 * i)).take 8)
+
+private theorem plainStored {data : List Byte} {base : Nat} {s : MachineState}
+    (ne : base ≠ RO_DP_43_CUT2) (h : DataAt data base s) :
+    DpStored data base s := by
+  intro i hi
+  rw [dpPage, if_neg (fun t => ne t.2)]
+  exact h i hi
+
+private theorem shared43_parts :
+    ∃ prefixBytes a b : List Byte, prefixBytes.length = 7640 ∧
+      dpBytes 43 0 11 = prefixBytes ++ a ∧ dpBytes 43 2 11 = prefixBytes ++ b := by
+  let ws := List.replicate 9 (43 : Nat)
+  let pre := dpPack 43 9 ws
+  have same (u : List Nat) (h : u.length ≤ 9) : dpPack 43 11 u = dpPack 43 9 u := by
+    induction u with
+    | nil => rfl
+    | cons a t ih =>
+      rw [List.length_cons] at h
+      have eq : dpSpan 43 11 (t.length+1) = dpSpan 43 9 (t.length+1) := by
+        simp only [dpSpan, dpDegree, show t.length+1-11=0 by omega,
+          show t.length+1-9=0 by omega]
+      rw [dpPack, dpPack, ih (by omega), eq]
+  have ha' : ∃ a, dpPack 43 11 (43 :: 43 :: ws) = pre ++ a := by
+    rw [dpPack, dpPack, same ws (by decide), List.append_assoc]
+    exact ⟨_, rfl⟩
+  have hb' : ∃ b, dpPack 43 9 (42 :: 42 :: ws) = pre ++ b := by
+    rw [dpPack, dpPack, List.append_assoc]
+    exact ⟨_, rfl⟩
+  obtain ⟨a, ha⟩ := ha'
+  obtain ⟨b, hb⟩ := hb' 
+  refine ⟨pre, a, b, ?_, ha, hb⟩
+  rw [show pre = dpPack 43 9 ws from rfl, dpPack_length,
+    show ws = List.replicate 9 (43 : Nat) from rfl, List.length_replicate]
+  decide
+
+private theorem shared43_loaded {s : MachineState}
+    (h : DataAt (dpBytes 43 0 11) RO_DP_43 s)
+    (ht : DataAt ((dpBytes 43 2 11).drop 7640) RO_DP_43_TAIL s) :
+    DpStored (dpBytes 43 2 11) RO_DP_43_CUT2 s := by
+  obtain ⟨pre, a, b, hp, ha, hb⟩ := shared43_parts
+  rw [ha] at h
+  rw [hb, ← hp, List.drop_left] at ht
+  rw [hb]
+  intro i hi
+  rw [List.length_append] at hi
+  by_cases hl : 8 * i < 7640
+  · have he : 8 * i + 8 ≤ pre.length := by omega
+    have v := h i (by rw [List.length_append]; omega)
+    rw [Machine.drop_take_left he] at v
+    rw [dpPage, if_pos ⟨hl, rfl⟩, Machine.drop_take_left he]
+    exact v
+  · have hi' : pre.length ≤ 8 * i := by omega
+    have v := ht (i - 955) (by omega)
+    rw [dpPage, if_neg (fun t => hl t.1), Machine.drop_take_right hi',
+      show 8 * i - pre.length = 8 * (i - 955) by omega,
+      show RO_DP_43_CUT2 + 8 * i = RO_DP_43_TAIL + 8 * (i - 955) by
+        unfold RO_DP_43_CUT2 RO_DP_43_TAIL; omega]
+    exact v
+
 /-- The four precomputed DP tables are already in memory at verifier entry. -/
 theorem RodataAt.dpTables {s : MachineState} (h : RodataAt s) :
-    DataAt (dpBytes 43 0 11) RO_DP_43 s ∧
-    DataAt (dpBytes 43 2 11) RO_DP_43_CUT2 s ∧
-    DataAt (dpBytes 54 0 10) RO_DP_54 s ∧
-    DataAt (dpBytes 54 1 11) RO_DP_54_CUT1 s :=
-  ⟨h.section (List.mem_of_getElem? (l := dataSections) (i := 2) rfl),
-   h.section (List.mem_of_getElem? (l := dataSections) (i := 3) rfl),
-   h.section (List.mem_of_getElem? (l := dataSections) (i := 4) rfl),
-   h.section (List.mem_of_getElem? (l := dataSections) (i := 5) rfl)⟩
+    DpStored (dpBytes 43 0 11) RO_DP_43 s ∧
+    DpStored (dpBytes 43 2 11) RO_DP_43_CUT2 s ∧
+    DpStored (dpBytes 54 0 10) RO_DP_54 s ∧
+    DpStored (dpBytes 54 1 11) RO_DP_54_CUT1 s :=
+  by
+    have h43 : DataAt (dpBytes 43 0 11) RO_DP_43 s :=
+      h.section (List.mem_of_getElem? (l := dataSections) (i := 2) rfl)
+    have h54 : DataAt (dpBytes 54 1 11) RO_DP_54_CUT1 s :=
+      h.section (List.mem_of_getElem? (l := dataSections) (i := 5) rfl)
+    exact ⟨plainStored (by decide) h43,
+      shared43_loaded h43 (h.section (List.mem_of_getElem? (l := dataSections) (i := 3) rfl)),
+      plainStored (by decide) (short54_loaded h54), plainStored (by decide) h54⟩
 
 /-- The verifier and signer use these bases for the eleven-digit left half and the right half. -/
 def wotsLeftBase (l : Fin 4) : Nat :=
@@ -374,13 +474,20 @@ def wotsRightBase (l : Fin 4) : Nat :=
 
 def wotsMetaAddress (l : Fin 4) : Word := BitVec.ofNat 64 (RO_META + 128 * l.val)
 
-/-- The four descriptor fields read by the survive unranker. The left pointer addresses row zero
-and the right pointer already addresses the last row. -/
+/-- The low word addresses the last row. The high word supplies the
+extra subtraction needed after the first left digit. -/
+def packedLeft (l : Fin 4) :=
+  wotsLeftBase l + 8 * dpStart (htW l.val) (11-htCut l.val) 11 + 2^32 * dpSlide (wotsLeftBase l)
+
+def packedRight (l : Fin 4) :=
+  let start := wotsRightBase l + 8 * dpStart (htW l.val) (htRight l.val) (htRight l.val)
+  start + 8 * htV l.val + 2^32 * start + 2^56 * (htW l.val-1)
+
 structure WotsMetaAt (s : MachineState) (m : Word) (l : Fin 4) : Prop where
   length : s.getMem (m + 24#64) = BitVec.ofNat 64 (htL l.val)
   sum : s.getMem (m + 40#64) = BitVec.ofNat 64 (htV l.val)
-  leftBase : s.getMem (m + 96#64) = BitVec.ofNat 64 (wotsLeftBase l)
-  rightLast : s.getMem (m + 120#64) = BitVec.ofNat 64 (wotsRightBase l + 4096 * htRight l.val)
+  leftBase : s.getMem (m + 96#64) = BitVec.ofNat 64 (packedLeft l)
+  rightLast : s.getMem (m + 120#64) = BitVec.ofNat 64 (packedRight l)
 
 private def wotsMetaBytes : List Byte := (dataSections.getD 18 (0, [])).2
 
@@ -395,8 +502,8 @@ private def wotsMetaWord (l : Fin 4) (j : Nat) : Word :=
 private theorem wotsMetaWords (l : Fin 4) :
     wotsMetaWord l 3 = BitVec.ofNat 64 (htL l.val) ∧
       wotsMetaWord l 5 = BitVec.ofNat 64 (htV l.val) ∧
-      wotsMetaWord l 12 = BitVec.ofNat 64 (wotsLeftBase l) ∧
-      wotsMetaWord l 15 = BitVec.ofNat 64 (wotsRightBase l + 4096 * htRight l.val) := by
+      wotsMetaWord l 12 = BitVec.ofNat 64 (packedLeft l) ∧
+      wotsMetaWord l 15 = BitVec.ofNat 64 (packedRight l) := by
   fin_cases l <;> decide +kernel
 
 theorem RodataAt.wotsMeta {s : MachineState} (h : RodataAt s) (l : Fin 4) :
@@ -413,8 +520,8 @@ theorem RodataAt.wotsMeta {s : MachineState} (h : RodataAt s) (l : Fin 4) :
     (hw 12 (by decide)).trans hleft, (hw 15 (by decide)).trans hright⟩
 
 theorem RodataAt.wotsTables {s : MachineState} (h : RodataAt s) (l : Fin 4) :
-    DataAt (dpBytes (htW l.val) (htCut l.val) 11) (wotsLeftBase l) s ∧
-      DataAt (dpBytes (htW l.val) 0 (htRight l.val)) (wotsRightBase l) s := by
+    DpStored (dpBytes (htW l.val) (htCut l.val) 11) (wotsLeftBase l) s ∧
+      DpStored (dpBytes (htW l.val) 0 (htRight l.val)) (wotsRightBase l) s := by
   obtain ⟨h43, hcut43, h54, hcut54⟩ := h.dpTables
   fin_cases l
   · exact ⟨hcut54, h54⟩

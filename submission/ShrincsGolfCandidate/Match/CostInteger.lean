@@ -1,5 +1,5 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.PairTab
-set_option debug.skipKernelTC true
 
 /-! Integer operations shared by the cost proofs and their closed numerical checks. -/
 namespace ShrincsGolfCandidate.Match.Cost

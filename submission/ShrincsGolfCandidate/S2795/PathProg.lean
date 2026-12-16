@@ -1,6 +1,6 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairTable
 import ShrincsGolfCandidate.S2795.PairEC
-set_option debug.skipKernelTC true
 /-!
 # Rounds 0 and 1 of the single-path table as a kernel program (`PathProg.lean`)
 

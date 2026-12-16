@@ -1,6 +1,7 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Adjust address loads to the shared data layout. Relocate absolute addresses for shared width-43 tables. Reassemble both halves of the relocated address. Adjust the address materialized with LUI and ADDI.
 import ShrincsGolfCandidate.Match.Machine.USearch
 import ShrincsGolfCandidate.Match.Machine.FtsSignAll
-set_option debug.skipKernelTC true
 
 /-! The F search expands one table record per depth into packed state rows.
 The heap is complete, so a row needs only the node's index within its level
@@ -86,7 +87,7 @@ theorem room (hu : 4 ≤ u) (hv : u ≤ 6) (hd : d < u+4) (hz : z < 2^d) :
 
 def startCode : List (BitVec 32) := [
   0x000012b7#32,0x1182b203#32,0xffc20313#32,0x00135393#32,0x00639393#32,
-  0x00931313#32,0x00fcd1b7#32,0xae018193#32,0x006181b3#32,0x007181b3#32,
+  0x00931313#32,0x00ff31b7#32,0x5b018193#32,0x006181b3#32,0x007181b3#32,
   0x00420213#32,0x00100293#32,0x000404b7#32,0x04048493#32]
 def loadCode : List (BitVec 32) := [
   0x0001b683#32,0x0081b983#32,0x02099993#32,0x013686b3#32,0x0101b703#32,

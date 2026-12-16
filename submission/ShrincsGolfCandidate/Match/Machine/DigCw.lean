@@ -1,6 +1,6 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.DigCwModel
 import ShrincsGolfCandidate.S2795.Machine.FieldRunCoef
-set_option debug.skipKernelTC true
 
 /-! # Shared register and byte-load lemmas for the digest decoder -/
 

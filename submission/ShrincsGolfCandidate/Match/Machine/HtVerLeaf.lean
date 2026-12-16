@@ -1,3 +1,5 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Use the compact read-only data layout. Identify the packed left descriptor. Specify the packed right-row descriptor.
 import ShrincsGolfCandidate.Match.Machine.Iface
 import ShrincsGolfCandidate.Match.Machine.WotsDp
 import ShrincsGolfCandidate.Match.Machine.Rod
@@ -9,7 +11,6 @@ import ShrincsGolfCandidate.Match.BudCode
 import ShrincsGolfCandidate.Match.Machine.FoldSpec
 import ShrincsGolfCandidate.Match.Machine.TreeLeafFrame
 import ShrincsGolfCandidate.Match.Machine.VerifyTopBase
-set_option debug.skipKernelTC true
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
@@ -152,14 +153,14 @@ abbrev Fr (s0 s : MachineState) : Prop := MemEqOutside (rng s0) s0 s
 
 /-- Addresses that the whole run leaves alone. -/
 def Saf (n : Nat) : Prop := n < 48 ∨ (0x1060 ≤ n ∧ n < 0x1260) ∨ (0x1310 ≤ n ∧ n < 0x1360) ∨ (0x1380 ≤ n ∧ n < 0x1600) ∨ (0x1780 ≤ n ∧ n < 0x3600) ∨
-  (0x38d0 ≤ n ∧ n < 0x200000) ∨ (0xfcd1c0 ≤ n ∧ n < 0x1000000)
+  (0x38d0 ≤ n ∧ n < 0x200000) ∨ (0xff3c90 ≤ n ∧ n < 0x1000000)
 
 /-- Stack pointer inside the routine. -/
 def spn (s0 : MachineState) : Nat := (s0.getReg .x2).toNat - 160
 
 variable {s0 : MachineState} {gd : GoodDigest} {p : ParsedSig} {authTop : Nat}
 
-theorem Env.spn_spec (E : Env s0 gd p authTop) : spn s0 % 8 = 0 ∧ 0x200030 ≤ spn s0 ∧ spn s0 + 160 ≤ 0xfcd1c0 ∧ (s0.getReg .x2).toNat = spn s0 + 160 := by
+theorem Env.spn_spec (E : Env s0 gd p authTop) : spn s0 % 8 = 0 ∧ 0x200030 ≤ spn s0 ∧ spn s0 + 160 ≤ 0xff3c90 ∧ (s0.getReg .x2).toNat = spn s0 + 160 := by
   have h1 := E.sp8; have h2 := E.spLo; have h3 := E.spHi
   unfold spn; simp only [RO_FOLD_ODD] at h3; omega
 
@@ -195,8 +196,8 @@ theorem Env.rodata (E : Env s0 gd p authTop) {s : MachineState} (h : Fr s0 s) :
 def metaRow (l : Nat) : List Nat :=
   [htHeight l, htN l, htBitOffset l, htL l, htW l, htV l, htCarryT l, htCut l,
    K_HIT_144 * htCarryT l, N_HTX l % 2^64, N_HTX l / 2^64, htBarrettM l,
-   wotsLeftBase (Fin.ofNat 4 l), htDeep l, slotA (1 + htChainOff l),
-   wotsRightBase (Fin.ofNat 4 l) + 4096 * htRight l]
+   packedLeft (Fin.ofNat 4 l), htDeep l, slotA (1 + htChainOff l),
+   packedRight (Fin.ofNat 4 l)]
 
 private def descriptor := (dataSections.getD 18 (0, [])).2
 

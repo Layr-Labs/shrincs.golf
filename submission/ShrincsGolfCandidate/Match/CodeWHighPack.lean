@@ -1,5 +1,5 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWHighRows
-set_option debug.skipKernelTC true
 
 /-! Packed upward rounding for unscored moments. One field per low
 count, with the remaining visitors outside. Gather the background

@@ -1,6 +1,6 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairR0Tools
 import ShrincsGolfCandidate.S2795.PairR1H
-set_option debug.skipKernelTC true
 /-! Round 0: the value after the round, for a fixed set `U` of signatures in the own groups. `cl` sorts the cells (first owner, leaf) into
 0 next owner of `t`, 1 of `t'`, 2 group of `t`, 3 group of `t'`, 4 class `h` of both, 5 only of `t`, 6 only of `t'`, 7 rest. -/
 namespace P512S

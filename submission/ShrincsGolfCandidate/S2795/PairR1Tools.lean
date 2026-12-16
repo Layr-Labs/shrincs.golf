@@ -1,5 +1,5 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairM1Step
-set_option debug.skipKernelTC true
 /-! Tools for the rounds with 16 leaves: means over independent draws, for any leaf type `A`. -/
 namespace P512S
 set_option linter.unusedSectionVars false

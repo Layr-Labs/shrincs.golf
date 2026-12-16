@@ -1,9 +1,10 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Use the compact read-only data layout. Use the new symmetric table size.
 import Mathlib.Data.List.GetD
 import ShrincsGolfCandidate.Match.Machine.StrideRun
 import ShrincsGolfCandidate.Match.Machine.FoldSpec
 import ShrincsGolfCandidate.Match.Machine.Hash
 import ShrincsGolfCandidate.Match.Machine.DigCwModel
-set_option debug.skipKernelTC true
 
 /-! # Three-tier fold and legacy `run_fold`, `fold_go`, `fold_buf`, `fold_ok`: proofs of the statements in `FoldSpec.lean`, for any image -/
 
@@ -221,7 +222,7 @@ theorem table_keep_ro {l : Fin 4} {s t : MachineState}
       List.length_range]
     change 9*(htW l*4) + _ ≤ _
     omega
-  have : RO_FOLD_ODD = 0xfcd1c0 := rfl
+  have : RO_FOLD_ODD = 0xff3c90 := rfl
   have : MEMORY_BYTES = 2^24 := rfl
   rw [Nat.mul_comm 4] at b
   refine (fr _ ?_).trans (ro i hi)

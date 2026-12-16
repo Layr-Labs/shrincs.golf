@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S54W.Decoded7
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.BigOperators.Fin
@@ -5,7 +6,6 @@ import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Positivity
-set_option debug.skipKernelTC true
 /-! Read the packed score rows in base 2^384. The low 197 bits at each
 position hold an output digit. Carries have to be excluded before a
 right shift and mask, including at the boundary between two rows. -/

@@ -1,7 +1,7 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.Security
 import ShrincsGolfCandidate.Match.RedBillDet2
 import ShrincsGolfCandidate.Match.UnsentCap
-set_option debug.skipKernelTC true
 
 /-! The top search can fail before a digest is drawn. Refresh all folded
 leaf answers jointly with its first-read stream, leaving their inputs fixed. -/

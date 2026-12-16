@@ -1,6 +1,6 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PathLawK
 import ShrincsGolfCandidate.S2795.PathOC
-set_option debug.skipKernelTC true
 /-! # The local tables of rounds 0 and 1 (`PathKin.lean`)
 
 `kin1_ok`, `kin0_ok`: shape, total and law of the program's tables. Round 0 has row 0 for one first owner per group and row 1 for two. -/

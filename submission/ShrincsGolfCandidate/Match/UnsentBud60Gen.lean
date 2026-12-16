@@ -1,6 +1,6 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.UnsentBudGen
 import ShrincsGolfCandidate.Match.UnsentBud60Sheet
-set_option debug.skipKernelTC true
 
 /-! # Fresh sites in the prefix cache
 A site is indexed by the receiving layer. It includes both the parent word

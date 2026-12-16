@@ -1,5 +1,5 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWJ9Bands
-set_option debug.skipKernelTC true
 
 /-! Second-column prices at each active shape and normalized shared mask. -/
 namespace ShrincsGolfCandidate.J9.Adjust.Bands.Mask

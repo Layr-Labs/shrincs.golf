@@ -1,6 +1,6 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairEB
 import Lean
-set_option debug.skipKernelTC true
 /-! # Checked tables, codes, literals (`PairEC.lean`) -/
 /-! # Totals by rows: the two marked leaves are added after all other leaves -/
 namespace P512G

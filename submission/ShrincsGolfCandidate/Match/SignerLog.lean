@@ -1,5 +1,5 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SignerBatch
-set_option debug.skipKernelTC true
 
 /-! # Calls of the search (`SignerLog.lean`): hard cap, no repeats, sources, twin rule; for every hash -/
 

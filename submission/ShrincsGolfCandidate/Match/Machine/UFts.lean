@@ -1,6 +1,7 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Update intermediate signer byte-size identities. Use the compact read-only data layout. Use the shortened NTT section size. Use the new symmetric table size. Reserve 42 words for the shared digit decoder before the unrank entry.
 import ShrincsGolfCandidate.Match.Machine.FtsOwnerSpec
 import ShrincsGolfCandidate.Match.Machine.UJoin
-set_option debug.skipKernelTC true
 
 /-! # F joint search
 
@@ -659,19 +660,19 @@ theorem length_driver : (driver setup clear rest).length = 38+rest.length := by
     show sortCode.length = 12 from rfl,List.length_cons]
   omega
 
-theorem size (space : resume.length+batch.length = 95) :
+theorem size (space : resume.length+batch.length = 53) :
     (signer resume batch main fail twin setup clear rest extra).byteSize =
-      325112 + 4*rest.length + extra.length := by
+      131912 + 4*rest.length + extra.length := by
   rw [signer,Retry.size _ _ _ _ _ _ _ _ space,Guard.block_length,length_driver]; omega
 
-theorem valid (space : resume.length+batch.length = 95)
+theorem valid (space : resume.length+batch.length = 53)
     (he : extra.length ≤ 63776) (ha : extra.length % 16 = 0)
-    (hb : 325112 + 4*rest.length + extra.length < MAX_PROGRAM_BYTES) :
+    (hb : 131912 + 4*rest.length + extra.length < MAX_PROGRAM_BYTES) :
     (signer resume batch main fail twin setup clear rest extra).Valid ⟨2754⟩ layout69 := by
   apply Retry.valid _ _ _ _ _ _ _ _ space he ha
   rw [Guard.block_length,length_driver]; omega
 
-theorem linked (space : resume.length+batch.length = 95) (hb : 853+rest.length < 2^32) :
+theorem linked (space : resume.length+batch.length = 53) (hb : 853+rest.length < 2^32) :
     let im := signer resume batch main fail twin setup clear rest extra
     At im ∧ Linked im ∧ Guard.Blocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
     CodeAt im startPC [main] ∧ CodeAt im outPC [fail] ∧ CodeAt im twinPC [twin] ∧
@@ -796,19 +797,19 @@ theorem mark_length : (markCode rest).length = 37+rest.length := by
   rw [markCode,List.length_append,List.length_append,
     show batchRowMarkCallbacksCode.length = 29 from rfl,show adjust.length = 8 from rfl]; omega
 
-theorem marked_size (space : resume.length+batch.length = 95) :
+theorem marked_size (space : resume.length+batch.length = 53) :
     (marked resume batch main fail twin rest extra).byteSize =
-      325260 + 4*rest.length + extra.length := by
+      132060 + 4*rest.length + extra.length := by
   rw [marked,size _ _ _ _ _ _ _ _ _ space,mark_length]; omega
 
-theorem marked_valid (space : resume.length+batch.length = 95)
+theorem marked_valid (space : resume.length+batch.length = 53)
     (he : extra.length ≤ 63776) (ha : extra.length % 16 = 0)
-    (hb : 325260 + 4*rest.length + extra.length < MAX_PROGRAM_BYTES) :
+    (hb : 132060 + 4*rest.length + extra.length < MAX_PROGRAM_BYTES) :
     (marked resume batch main fail twin rest extra).Valid ⟨2754⟩ layout69 := by
   apply valid _ _ _ _ _ _ _ _ _ space he ha
   rw [mark_length]; omega
 
-theorem marked_linked (space : resume.length+batch.length = 95) (hb : 890+rest.length < 2^32) :
+theorem marked_linked (space : resume.length+batch.length = 53) (hb : 890+rest.length < 2^32) :
     let im := marked resume batch main fail twin rest extra
     Marked im ∧ Linked im ∧ Guard.Blocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
     CodeAt im startPC [main] ∧ CodeAt im outPC [fail] ∧ CodeAt im twinPC [twin] ∧

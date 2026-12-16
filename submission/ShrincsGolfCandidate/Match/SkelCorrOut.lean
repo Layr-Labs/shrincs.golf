@@ -1,8 +1,8 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SparseEquiv
 import ShrincsGolfCandidate.Match.SignerUnsent
 import ShrincsGolfCandidate.Match.SignFacts
 import ShrincsGolfCandidate.Match.SkelCorrHt
-set_option debug.skipKernelTC true
 section E1SkelCorrLay
 
 /-! # Verification of a signed hypertree layer -/

@@ -1,7 +1,7 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.NumSheet
 import ShrincsGolfCandidate.Match.CosetNTT
 import Mathlib.LinearAlgebra.Vandermonde
-set_option debug.skipKernelTC true
 /-! Package91 uses one polynomial per tree. The final round of F retains its
 separate seed field and Newton basis. -/
 set_option maxRecDepth 100000

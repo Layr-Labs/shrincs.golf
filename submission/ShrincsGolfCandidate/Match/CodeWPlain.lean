@@ -1,6 +1,6 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWBase
 import ShrincsGolfCandidate.S2795.Shape
-set_option debug.skipKernelTC true
 
 /-!
 # Unweighted word lists of the Match shape (`CodeWPlain.lean`)

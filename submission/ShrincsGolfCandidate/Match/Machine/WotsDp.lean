@@ -1,6 +1,7 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Use the shared table predicate. Check the storage shape of the four layers.
 import ShrincsGolfCandidate.Match.Machine.WotsDpRows
 import ShrincsGolfCandidate.Match.Machine.WotsDpUnrank
-set_option debug.skipKernelTC true
 
 /-! # Lane W: counting tables and word decoding (sign and verify) -/
 
@@ -18,8 +19,8 @@ namespace Survive
 
 /-- The signer can supply just the two embedded sections used at this layer. -/
 def WotsTablesAt (s : MachineState) (l : Fin 4) : Prop :=
-  DataAt (dpBytes (htW l) (htCut l) 11) (wotsLeftBase l) s ∧
-  DataAt (dpBytes (htW l) 0 (htRight l)) (wotsRightBase l) s
+  DpStored (dpBytes (htW l) (htCut l) 11) (wotsLeftBase l) s ∧
+  DpStored (dpBytes (htW l) 0 (htRight l)) (wotsRightBase l) s
 
 /-- `unrank_wots` (with `unrank_half` and `divmod_128_64`): the word of number `rk`. -/
 theorem unrankWots_spec {image : Image} {b : Word} (hW : WotsAt image b) (s : MachineState) (hpc : s.pc = b + WOTS_unrank_wots) (l rk : Nat) (m : Word)
@@ -29,10 +30,18 @@ theorem unrankWots_spec {image : Image} {b : Word} (hW : WotsAt image b) (s : Ma
     (ha0 : s.getReg .x10 = m) (ha1 : s.getReg .x11 = BitVec.ofNat 64 rk) (ha2 : s.getReg .x12 = BitVec.ofNat 64 (rk / 2 ^ 64)) :
     ∃ t k cyc, k ≤ 13000 ∧ cyc ≤ 13500 ∧ Steps image s k cyc t ∧ Ret s t callerClob [(0x1260, 0x1260 + 8 * htL l), stk s 48] ∧
       WDigs t (unrankWots l rk) (htL l) := by
-    have H : 1 < htW l ∧ htCut l ≤ 11 ∧ htV l < 512 := by interval_cases l <;> decide
+    have H : 1 < htW l ∧ htCut l ≤ 11 ∧ htV l < 444 := by interval_cases l <;> decide
+    have LH (j : Fin 4) : (11 = 11 ∨ 11 = 10 ∧ htW j.val = 54) ∧ (htW j.val = 43 → htV j.val ≤ 398) ∧
+        (wotsLeftBase j = RO_DP_43_CUT2 → htW j.val = 43 ∧ 11 - htCut j.val = 9) := by
+      fin_cases j <;> decide
+    have RH (j : Fin 4) : (htRight j.val = 11 ∨ htRight j.val = 10 ∧ htW j.val = 54) ∧ (htW j.val = 43 → htV j.val ≤ 398) ∧
+        (wotsRightBase j = RO_DP_43_CUT2 → htW j.val = 43 ∧ htRight j.val - 0 = 9) := by
+      fin_cases j <;> decide
+    have HL := LH ⟨l,hl⟩
+    have HR := RH ⟨l,hl⟩
     exact WDp.unrank_run hW s hpc l rk m hl hrk hm hm8 hmlo hmhi hlo
-      (WDp.table_of_bytes hdp.1 H.1 H.2.1 H.2.2)
-      (WDp.table_of_bytes hdp.2 H.1 (Nat.zero_le _) H.2.2) hsp ha0 ha1 ha2
+      (WDp.table_of_bytes hdp.1 H.1 H.2.1 H.2.2 HL)
+      (WDp.table_of_bytes hdp.2 H.1 (Nat.zero_le _) H.2.2 HR) hsp ha0 ha1 ha2
 
 /-- The verifier calls the relocatable routine with the installed descriptor and tables. -/
 theorem verify_unrank (s : MachineState) (hpc : s.pc = VF_PC_unrank_wots) (l : Fin 4) (rk : Nat)

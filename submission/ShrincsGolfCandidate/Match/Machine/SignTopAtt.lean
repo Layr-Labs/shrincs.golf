@@ -1,6 +1,8 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Tighten the window after the twins routine and relink the out-of-line blocks. Adjust address loads to the shared data layout. Relocate absolute addresses for shared width-43 tables. Reassemble the fold-table addresses. Relocate the fold table addresses.
+import ShrincsGolfCandidate.Match.Machine.SignerDecoder
 import ShrincsGolfCandidate.Match.Machine.SignTopLoop
 import ShrincsGolfCandidate.Match.Machine.Dig
-set_option debug.skipKernelTC true
 
 /-! # Admission to a signing attempt
 
@@ -411,23 +413,24 @@ theorem admitted (h : p.Fits) (hc : At p.image pc)
 end Gate
 
 namespace Fields
-open ShrincsGolfCandidate.CodeW.Dig.M (finishCode ranksCode decodeHmsgFields_run)
+open ShrincsGolfCandidate.CodeW.Dig.M (ranksCode)
+open ShrincsGolfCandidate.CodeW.Dig.M.Linked (finishCode decodeHmsgFields_run)
 
 def launch : List (BitVec 32) := [0x008000ef,0x14c0006f]
-def start := launch ++ CodeW.Dig.M.CODE_decode_hmsg_fields
+def start := launch ++ CodeW.Dig.M.Linked.CODE_decode_hmsg_fields
 def finish := finishCode ++ ranksCode
 
-/-- The two out-of-line blocks keep the verifier's relative offsets.
+/-- The signer uses the shorter relative offsets for its two out-of-line blocks.
 The gap is available for the signer body. -/
 structure At (im : Image) (pc : Word) : Prop where
   enter : CodeAt im (pc+412) launch
-  body : CodeAt im (pc+420) CodeW.Dig.M.CODE_decode_hmsg_fields
-  extra : CodeAt im (pc+420+0xd3dc#64) finishCode
-  ranks : CodeAt im (pc+420+0xd3f8#64) ranksCode
+  body : CodeAt im (pc+420) CodeW.Dig.M.Linked.CODE_decode_hmsg_fields
+  extra : CodeAt im (pc+420+0x3660#64) finishCode
+  ranks : CodeAt im (pc+420+0x367c#64) ranksCode
 
-theorem placed {mid rest : List (BitVec 32)} (len : mid.length = 13477)
+theorem placed {mid rest : List (BitVec 32)} (len : mid.length = 3398)
     (hc : CodeAt im (pc+412) (start ++ (mid ++ (finish ++ rest)))) :
-    At im pc ∧ CodeAt im (pc+748) mid ∧ CodeAt im (pc+54768) rest := by
+    At im pc ∧ CodeAt im (pc+748) mid ∧ CodeAt im (pc+14452) rest := by
   obtain ⟨st,c⟩ := Fold91.split_code hc
   obtain ⟨a,b⟩ := Fold91.split_code st
   change CodeAt im (pc+412+8) _ at b
@@ -441,10 +444,10 @@ theorem placed {mid rest : List (BitVec 32)} (len : mid.length = 13477)
   refine ⟨⟨a,b,?_,?_⟩,m,?_⟩
   · rw [BitVec.add_assoc]; exact d
   · rw [BitVec.add_assoc]
-    change CodeAt im (pc+54656+28) _ at e
+    change CodeAt im (pc+14340+28) _ at e
     rw [BitVec.add_assoc] at e
     exact e
-  · change CodeAt im (pc+54656+112) _ at r
+  · change CodeAt im (pc+14340+112) _ at r
     rw [BitVec.add_assoc] at r
     exact r
 
@@ -795,9 +798,9 @@ structure At (im : Image) (pc : Word) : Prop where
   fields : Fields.At im pc
   checks : Short.At im pc
 
-theorem linked {mid rest : List (BitVec 32)} (len : mid.length = 13449)
+theorem linked {mid rest : List (BitVec 32)} (len : mid.length = 3370)
     (hc : CodeAt im (pc+116) (tail mid rest)) :
-    At im pc ∧ CodeAt im (pc+860) mid ∧ CodeAt im (pc+54768) rest := by
+    At im pc ∧ CodeAt im (pc+860) mid ∧ CodeAt im (pc+14452) rest := by
   obtain ⟨a,b⟩ := Fold91.split_code hc
   change CodeAt im (pc+116+296) _ at b
   rw [BitVec.add_assoc] at b
@@ -1034,7 +1037,7 @@ abbrev layer (l : Fin 3) : Fin 4 := ⟨l.val,by omega⟩
 as an ordinary leaf. Only this call advances the wide save cursor. -/
 def params (l : Fin 3) : List (BitVec 32) :=
   [![0x00004437,0x00005437,0x00004437] l,![0xcc440413,0xa0c40413,0xcc440413] l,
-   0x00fcdbb7,![0x7d0b8b93,0x1c0b8b93,0x7d0b8b93] l,
+   0x00ff4bb7,![0x2a0b8b93,0xc90b8b93,0x2a0b8b93] l,
    ![0x00028fb7,0x0002ffb7,0x00034fb7] l,![0x000f8f93,0xa38f8f93,0x2b8f8f93] l,
    ![0x1f800313,0x21000313,0x1f800313] l,0x02698ab3,0x00050337,0x006a8ab3,
    0x04800313,0x026984b3,0x000d4337,0x006484b3,0x01099c13,
@@ -2053,10 +2056,10 @@ theorem lower_keep {l : Fin 3} {n : Nat} (fit : p.Fits)
 
 /-- Consume the two placements supplied by the outer signer linker. -/
 theorem fresh_at {base : Word} {trees rest : List (BitVec 32)} (fit : p.Fits)
-    (work : CodeAt p.image (base+1724) trees → CodeAt p.image (base+55312) rest →
+    (work : CodeAt p.image (base+1724) trees → CodeAt p.image (base+14996) rest →
       Trees p (base+544))
     (mid : CodeAt p.image (base+1404) (code ++ trees))
-    (tail : CodeAt p.image (base+55312) rest) : Fresh p (base+544) := by
+    (tail : CodeAt p.image (base+14996) rest) : Fresh p (base+544) := by
   have addr : base+544+860 = base+1404 := BitVec.add_assoc _ 544 860
   rw [← addr] at mid
   obtain ⟨hc,start⟩ := linked mid

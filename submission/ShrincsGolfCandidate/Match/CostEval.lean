@@ -1,7 +1,7 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CostInteger
 import ShrincsGolfCandidate.Match.SearchAll
 import ShrincsGolfCandidate.Match.PairUse
-set_option debug.skipKernelTC true
 
 /-! Kernel evaluation of the cost recursion `Mo_join`. Moments are over `S = 2 ^ 64`, chances over `W = 2 ^ 32`.
 A table lists bounds for `Mo z s j`, `j = 0, 1, ...`. The chance of fewer than `T` pairs is taken at some lengths

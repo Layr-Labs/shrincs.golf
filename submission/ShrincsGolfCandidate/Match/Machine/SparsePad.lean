@@ -1,6 +1,6 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.SparseCycle
 import ShrincsGolfCandidate.Match.BudCode
-set_option debug.skipKernelTC true
 
 /-! # Append a fresh winner to the retry heaps
 Each layer has its own count. Earlier successes in the same attempt may

@@ -1,5 +1,5 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWLiveAxis
-set_option debug.skipKernelTC true
 
 /-! Read a sparse head law by the two low nibbles. A slot lacking a
 record has coefficient zero. A continuation can also vanish because

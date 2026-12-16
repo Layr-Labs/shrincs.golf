@@ -1,7 +1,7 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairSlots
 import ShrincsGolfCandidate.S2795.PairProg
 import ShrincsGolfCandidate.S2795.PairOld
-set_option debug.skipKernelTC true
 
 /-!
 # The kernel program computes the packed recursion (`Table.lean`)

@@ -1,7 +1,7 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.NumMoment
 import ShrincsGolfCandidate.Match.SkelSearch
 import ShrincsGolfCandidate.S54F.Checks
-set_option debug.skipKernelTC true
 
 /- The three-tier fold uses the accepted word counts NS. Each root list
    allows 100 offers beyond CR for short lists and twins. -/

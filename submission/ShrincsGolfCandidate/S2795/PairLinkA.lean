@@ -1,8 +1,8 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairR0Load
 import ShrincsGolfCandidate.S2795.PairR0Chain
 import ShrincsGolfCandidate.S2795.PairChain
 import ShrincsGolfCandidate.S2795.PairKT
-set_option debug.skipKernelTC true
 /-! # What the kernel programs of rounds 0 and 1 must prove (`PairLinkA.lean`)
 
 `L1T.Ok`, `R0T.Ok 28`: local laws (`r1_*` and `L0_ok` of `ErAll.lean`). `Num1`: the numerical facts of round 1 at load `q`, for the integers `S2 q` of `PairMid.lean`. `Cert`: `Num1` and the round-0 sum `r0B`. All weights are the numbers of `ErAll.lean`. -/

@@ -1,9 +1,9 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SaltCore
 import ShrincsGolfCandidate.Match.RedBillDet7
 import ShrincsGolfCandidate.Match.RedPkJKey
 import ShrincsGolfCandidate.Match.RedPkJMain
 import ShrincsGolfCandidate.Match.J4Cert
-set_option debug.skipKernelTC true
 
 /-! Sample the coin tape before the detached stride run. The physical replay
 uses the same fixed signer and verifier as the adaptive interaction. -/

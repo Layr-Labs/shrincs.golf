@@ -1,5 +1,5 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.RedDetCall
-set_option debug.skipKernelTC true
 
 /-!
 # The real run is dominated by the detached run (`RedDetRun.lean`)

@@ -1,6 +1,6 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.UnsentLeak2
 import ShrincsGolfCandidate.Match.SkelCorrFts
-set_option debug.skipKernelTC true
 
 /-! Address separation and the probability that two variants coalesce.
 At step j condition on the complete prefix before drawing from step j.

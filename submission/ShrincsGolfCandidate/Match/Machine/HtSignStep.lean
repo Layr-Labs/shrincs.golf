@@ -1,5 +1,6 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
+-- Adjust address loads to the shared data layout. Relocate absolute addresses for shared width-43 tables. Reassemble both halves of the relocated address. Link the signer to its shorter NTT section. Use the shortened NTT section size. Adjust the address materialized with LUI and ADDI.
 import ShrincsGolfCandidate.Match.Machine.SparsePad
-set_option debug.skipKernelTC true
 
 /-! # Sibling addresses and carry inputs for the retry trees
 
@@ -402,7 +403,7 @@ def next (l : Fin 3) : Word := ![0x8ee0,0x8b5c,0x882c] l
 
 def setup (l : Fin 3) : List (BitVec 32) :=
   [0x0001a2b7,![0x00009337,0x00009337,0x00008337] l,
-   ![0xdfc30313,0xacc30313,0x79c30313] l,0x0462b023,0x00fb11b7,0x34018193,0x00fa0137,
+   ![0xdfc30313,0xacc30313,0x79c30313] l,0x0462b023,0x00fe01b7,0x5f018193,0x00fa0137,
    0x00001337,0x0e033903,![0x00995913,0x01395913,0x01c95913] l]
 
 def code (l : Fin 3) := Carry.code (parent l) ++ (setup l ++ ([go l] ++
@@ -431,9 +432,9 @@ structure Layout (p : Parts) : Prop where
   no : p.fail = 0x39d0606f
   back : p.exit = exit
 
-theorem data_addr (fit : p.Fits) (layout : Layout p) : dataBase p.image = 0xfb1340 := by
+theorem data_addr (fit : p.Fits) (layout : Layout p) : dataBase p.image = 0xfe05f0 := by
   have eq := (Link.linked (Link.conversions p.body) _ (p.data_fit fit).1 (p.data_fit fit).2).2.2.2.1
-  change dataBase p.image + 109408 + (p.extra ++ Sr.UO.Retry.Lower.books).length = 0xfccae0 at eq
+  change dataBase p.image + 74624 + (p.extra ++ Sr.UO.Retry.Lower.books).length = 0xff35b0 at eq
   rw [List.length_append,layout.extra,List.length_nil,Sr.UO.Retry.Lower.books_length] at eq
   omega
 
@@ -494,7 +495,7 @@ theorem launch_run (fit : p.Fits) (layout : Layout p) (hc : At p l)
   have tr : s.getMem 0x10e0 >>> (htBitOffset l + htHeight l) = w (htTree l gd.pos.nat) := by
     rw [pos,w,bv_shr_ofNat_eq _ _ (Short.pos_lt gd.pos)]; rfl
   have pre : ∃ t, Steps p.image s 10 10 t ∧ t.pc = start l+152 ∧
-      t.getReg .x3 = w 0xfb1340 ∧ t.getReg .x18 = w (htTree l gd.pos.nat) ∧
+      t.getReg .x3 = w 0xfe05f0 ∧ t.getReg .x18 = w (htTree l gd.pos.nat) ∧
       t.getMem 0x1a040 = entry l+516 ∧ ∀ a, a ≠ 0x1a040 → t.getMem a = s.getMem a := by
     fin_cases l
     · exact ⟨_,symRun_reloc setup0 rfl hc.args s hp (by simp only [Result.obligs,setup0.res,Oblig.all]),

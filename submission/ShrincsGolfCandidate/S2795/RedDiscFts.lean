@@ -1,7 +1,7 @@
+-- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.RedCircuitFts
 import ShrincsGolfCandidate.S2795.Cover
 import ShrincsGolfCandidate.Match.CodeWBase
-set_option debug.skipKernelTC true
 
 /-!
 # Known few-time values, in numbers (`RedDiscFts.lean`)

@@ -9,6 +9,8 @@ import ShrincsGolfCandidate.Match.BudCode
 import ShrincsGolfCandidate.Match.Machine.FoldSpec
 import ShrincsGolfCandidate.Match.Machine.TreeLeafFrame
 import ShrincsGolfCandidate.Match.Machine.VerifyTopBase
+-- Modified 2026-12-16 (Yukon, shared scan): the 43 unpack groups call one shared long-division scan; base hashsmasher420 PR 979, itself from matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, link V): removed the verifier's statically unreachable code and relinked the remaining routines; base hashsmasher420 PR 979, itself from matejbester PR 974.
 set_option debug.skipKernelTC true
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive
@@ -16,11 +18,11 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base (CodeAt.sub)
 
 /-- The relocated jumps select the fold schedule and restore both kinds of siblings. -/
-def CODE_ht_verify := ((((Machine.CODE_ht_verify).set 93 0x6b80c06f#32).set 96 0x0ed0c06f#32).set 176 0x4f40c06f#32).set 213 0x4a40c06f#32
+def CODE_ht_verify := ((((((((((((((((((Machine.CODE_ht_verify).set 71 0xf94ff0ef#32).set 93 0x0350706f#32).set 95 0x9b1ff0ef#32).set 96 0x2690706f#32).set 97 0x00b532b3#32).set 98 0xfff28293#32).set 99 0x0015d593#32).set 100 0x0055f5b3#32).set 101 0x40b50533#32).set 102 0x405005b3#32).set 103 0x00008067#32).set 153 0xd14ff0ef#32).set 167 0xee9ff0ef#32).set 176 0x6700706f#32).set 205 0xc78ff0ef#32).set 206 0xc40ff0ef#32).set 211 0x3b00006f#32).set 213 0x6200706f#32
 
 theorem codeAt_VF_ht_verify : CodeAt verifyImage VF_PC_ht_verify CODE_ht_verify := by
-  have link := CodeAt.sub codeAt_routines 941 244 (by rw [routineWords_length]; decide)
-  rw [show (routineWords.drop 941).take 244 = CODE_ht_verify by decide +kernel] at link
+  have link := CodeAt.sub codeAt_routines 576 244 (by rw [routineWords_length]; decide)
+  rw [show (routineWords.drop 576).take 244 = CODE_ht_verify by decide +kernel] at link
   exact link
 
 theorem codeAt_ht_slice (i n : Nat) (h : i + n ≤ 244) :
@@ -29,9 +31,9 @@ theorem codeAt_ht_slice (i n : Nat) (h : i + n ≤ 244) :
 
 
 theorem codeAt_VF_divmod_144_nhtx : CodeAt verifyImage VF_PC_divmod_144_nhtx Machine.CODE_divmod_144_nhtx := by
-  have h : (routineWords.drop 97).take 25 = Machine.CODE_divmod_144_nhtx := by decide +kernel
+  have h : (routineWords.drop 108).take 25 = Machine.CODE_divmod_144_nhtx := by decide +kernel
   rw [← h]
-  exact CodeAt.sub codeAt_routines 97 25 (by rw [routineWords_length]; decide)
+  exact CodeAt.sub codeAt_routines 108 25 (by rw [routineWords_length]; decide)
 
 end ShrincsGolfCandidate.S2769.Machine.Survive
 
@@ -83,12 +85,12 @@ set_option maxRecDepth 8000
 
 def sl (i n : Nat) : List (BitVec 32) := (CODE_ht_verify.drop i).take n
 /-- Address of instruction `i`. -/
-abbrev pcv (i : Nat) : Word := BitVec.ofNat 64 (0x2044 + 4 * i)
+abbrev pcv (i : Nat) : Word := BitVec.ofNat 64 (0x19f8 + 4 * i)
 
 theorem code_sl (i n : Nat) (h : i + n ≤ 244) : CodeAt verifyImage (pcv i) (sl i n) := by
   have h1 := CodeAt.sub codeAt_VF_ht_verify i n (by have : CODE_ht_verify.length = 244 := by decide +kernel
                                                     omega)
-  rwa [show VF_PC_ht_verify = BitVec.ofNat 64 0x2044 from rfl, bv_ofNat_add] at h1
+  rwa [show VF_PC_ht_verify = BitVec.ofNat 64 0x19f8 from rfl, bv_ofNat_add] at h1
 
 /-- One straight piece of `ht_verify`. -/
 theorem stp {r : Result} {i n : Nat} (hr : symRun { noAlias := true } (sl i n) (pcv i) 60 = some r) (h : i + n ≤ 244) (s : MachineState)
@@ -276,7 +278,7 @@ variable {s0 : MachineState} {gd : GoodDigest} {p : ParsedSig} {authTop : Nat}
 
 theorem ecall_fetch (i : Nat) (_hi : i < 244) (hw : CODE_ht_verify[i]? = some 0x00000073#32) (s : MachineState) (hpc : s.pc = pcv i) :
     fetch verifyImage s = some (.base .ECALL) := by
-  rw [CodeAt.fetch_at codeAt_VF_ht_verify i 0x00000073#32 hw s (by rw [hpc, show VF_PC_ht_verify = BitVec.ofNat 64 0x2044 from rfl, bv_ofNat_add]), decode_ecall]
+  rw [CodeAt.fetch_at codeAt_VF_ht_verify i 0x00000073#32 hw s (by rw [hpc, show VF_PC_ht_verify = BitVec.ofNat 64 0x19f8 from rfl, bv_ofNat_add]), decode_ecall]
 
 /-- A hash call of `ht_verify` with its answer at `ADDR_HOUT`. -/
 theorem hash_step {s : MachineState} (i src b : Nat) (q : Query) (hi : i < 244) (hw : CODE_ht_verify[i]? = some 0x00000073#32) (hpc : s.pc = pcv i)

@@ -1,18 +1,20 @@
 import ShrincsGolfCandidate.Match.Machine.S54BootDp
 import ShrincsGolfCandidate.Match.Machine.Rod
 import ShrincsGolfCandidate.Match.Machine.VerifyTopBase
+-- Modified 2026-12-16 (Yukon, shared scan): the 43 unpack groups call one shared long-division scan; base hashsmasher420 PR 979, itself from matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, link V): removed the verifier's statically unreachable code and relinked the remaining routines; base hashsmasher420 PR 979, itself from matejbester PR 974.
 
 /-! # Verify Boot Synthesizer Proof (`S54BootVf`)
 
 Proves `verify_start` and `verify_start_init` for the boot-synthesized `verifyImage`
-(`79,712 B` = `15,944` code words + `15,936 B` `.data` at `0xffc1c0`, saving `-192,136 B`):
-1. `entryCode` (`0x1000`) jumps to `VF_PC_boot` (`0x107a0`) in `1` cycle (`ra = 0x1004`).
+(`60,544 B` = `11,152` code words + `15,936 B` `.data` at `0xffc1c0`; boot synthesis saved `192,136 B`, the shared scan `19,168 B`):
+1. `entryCode` (`0x1000`) jumps to `VF_PC_boot` (`0xb2d0`) in `1` cycle (`ra = 0x1004`).
 2. `vfCopyCode` (`12w`) copies `fold_odd ++ fold_even` (`3,504 B`) from `[0xffc1c0 .. 0xffcf70)`
    down to `[0xfcd1c0 .. 0xfcdf70)` and zeroes `[0xffc1c0 .. 0xffcf70)` in `2,634` cycles.
 3. `vfDpCode` (`65w` = `BootDp.dpPreCode`) synthesizes all 4 palindromic DP tables (`192,512 B`)
    into `[0xfcdf70 .. 0xffcf70)` via `BootDp.dp_all_run` in `≤ 114,998` cycles.
 4. `vfCleanupCode` (`19w`) restores `x1 = 0x1004`, `x2 = 0xfa0000`, zeroes all touched temporaries,
-   and jumps to `VF_PC_unpack_sig` (`0x2c3c`) in `19` cycles (`≤ 117,652` cycles total).
+   and jumps to `VF_PC_unpack_sig` (`0x224c`) in `19` cycles (`≤ 117,652` cycles total).
 
 Strictly kernel-typechecked (no `debug.skipKernelTC`).
 -/
@@ -32,22 +34,22 @@ open ShrincsGolfCandidate.S2795.Machine.Specs (PkInMem MsgInMem)
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1200000
 
-private def entryCode : List (BitVec 32) := [0x7a00f0ef#32]
+private def entryCode : List (BitVec 32) := [0x2d00a0ef#32]
 private abbrev vfCopyInitCode : List (BitVec 32) := vfCopyCode.take 6
 private abbrev vfCopyStepCode : List (BitVec 32) := (vfCopyCode.drop 6).take 6
 
 shrincs_block surviveEntry := symRun {} entryCode VF_PC_vf_start 1
 shrincs_block vfCopyInitBlock := symRun {} vfCopyInitCode 0x1000#64 6
-shrincs_block vfCleanupBlock := symRun {} vfCleanupCode 0x108d4#64 19
+shrincs_block vfCleanupBlock := symRun {} vfCleanupCode 0xb404#64 19
 
 private theorem vfCopyStep_eq_sg : vfCopyStepCode = sgCopyStepCode := by decide
 
 private theorem vfDp_eq_dpPre : vfDpCode = dpPreCode := by decide
 
-/-- `vf_copy_run`: executes `vfCopyCode` at `0x107a0`, copying `[0xffc1c0..0xffcf70)` down to
+/-- `vf_copy_run`: executes `vfCopyCode` at `0xb2d0`, copying `[0xffc1c0..0xffcf70)` down to
 `[0xfcd1c0..0xfcdf70)` and zeroing `[0xffc1c0..0xffcf70)`. -/
 theorem vf_copy_run {s : MachineState} (hp : s.pc = VF_PC_boot) :
-    ∃ t, Steps verifyImage s 2634 2634 t ∧ t.pc = 0x107d0#64 ∧
+    ∃ t, Steps verifyImage s 2634 2634 t ∧ t.pc = 0xb300#64 ∧
       (∀ j < 438, t.getMem (W (0xfcd1c0 + 8 * j)) = s.getMem (W (0xffc1c0 + 8 * j))) ∧
       (∀ j < 438, t.getMem (W (0xffc1c0 + 8 * j)) = 0#64) ∧
       MemEqOutside [(0xfcd1c0, 0xfcdf70), (0xffc1c0, 0xffcf70)] s t := by
@@ -81,7 +83,7 @@ theorem vf_copy_run {s : MachineState} (hp : s.pc = VF_PC_boot) :
     copy_zero_loop_run hcStep 0xffc1c0 0xfcd1c0 438
       (by decide) (by decide) (by decide) (by unfold MEMORY_BYTES; decide) (by decide)
       438 0 u (by decide) rfl hupc hu5 hu6 hu7
-  have htpc' : t.pc = 0x107d0#64 := by rw [htpc]; decide
+  have htpc' : t.pc = 0xb300#64 := by rw [htpc]; decide
   refine ⟨t, Steps.of_eq (hrunI.trans hrunL) (by decide) (by decide), htpc',
     fun j hj => by rw [htdst j (Nat.zero_le _) hj, SymState.memEq_of_nil rfl s _],
     fun j hj => htsrc j (Nat.zero_le _) hj,
@@ -153,7 +155,7 @@ private theorem verifyData_tail_drop :
     simp only [List.length_append, vf_fold_concat_len, dp_len0, dp_len1, dp_len2, dp_len3]
   rw [verifyData_eq_sections, ← hpre, List.drop_left]
 
-/-- The boot synthesizer runs from `0x1000` to `VF_PC_unpack_sig` (`0x2c3c`),
+/-- The boot synthesizer runs from `0x1000` to `VF_PC_unpack_sig` (`0x224c`),
 installing `x1 = 0x1004`, `x2 = STACK_TOP`, and reconstructing all 4 DP tables (`RodataAt`). -/
 theorem verify_start_init (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
     let s := initialState vfSub .verify (msg, pk, sig)
@@ -169,16 +171,16 @@ theorem verify_start_init (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
   have hu0_pc : u0.pc = VF_PC_boot := rfl
   have hu0_mem : ∀ a, u0.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
   obtain ⟨u1, hrunCopy, hu1_pc, hu1_dst, hu1_src, hu1_out⟩ := vf_copy_run hu0_pc
-  have hcDp : CodeAt verifyImage 0x107d0#64 dpPreCode := by
+  have hcDp : CodeAt verifyImage 0xb300#64 dpPreCode := by
     rw [← vfDp_eq_dpPre]
     have hsub := CodeAt.sub codeAt_boot 12 65 (by rw [vfBootCode_length]; decide)
     have htake : (vfBootCode.drop 12).take 65 = vfDpCode := by
       rw [vfBootCode, List.append_assoc, ← vfCopyCode_length, List.drop_left, List.take_left' vfDpCode_length]
-    have heq : VF_PC_boot + BitVec.ofNat 64 (4 * 12) = 0x107d0#64 := rfl
+    have heq : VF_PC_boot + BitVec.ofNat 64 (4 * 12) = 0xb300#64 := rfl
     rwa [heq, htake] at hsub
   have hcSlice : CodeSlice verifyImage VF_PC_boot := by
     have hcs := CodeSlice.of_dpPre hcDp (by decide)
-    rwa [show (0x107d0#64 : Word) - 48#64 = VF_PC_boot from rfl] at hcs
+    rwa [show (0xb300#64 : Word) - 48#64 = VF_PC_boot from rfl] at hcs
   have hzero_dp : ∀ j : Nat, 0xfcdf70 + 8 * j < 0xffcf70 → u1.getMem (W (0xfcdf70 + 8 * j)) = 0#64 := by
     intro j hj
     by_cases hhi : 0xffc1c0 ≤ 0xfcdf70 + 8 * j
@@ -194,9 +196,9 @@ theorem verify_start_init (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
         (by rw [bv_ofNat_toNat_of_lt (by omega : 0xfcdf70 + 8 * j < 2 ^ 64)]; unfold VF_BOOT_DATA_BASE; omega)
   obtain ⟨u2, st_dp, cyc_dp, hst_dp, hcyc_dp, hrunDp, hu2_pc, hu2_dp0, hu2_dp1, hu2_dp2, hu2_dp3, hu2_out⟩ :=
     dp_all_run hcSlice (by decide) (by decide) hu1_pc hzero_dp
-  have hcClean : CodeAt verifyImage 0x108d4#64 vfCleanupCode := by
+  have hcClean : CodeAt verifyImage 0xb404#64 vfCleanupCode := by
     have hsub := CodeAt.sub codeAt_boot 77 19 (by rw [vfBootCode_length])
-    have heqpc : VF_PC_boot + BitVec.ofNat 64 (4 * 77) = 0x108d4#64 := rfl
+    have heqpc : VF_PC_boot + BitVec.ofNat 64 (4 * 77) = 0xb404#64 := rfl
     have htake : (vfBootCode.drop 77).take 19 = vfCleanupCode := by
       have h77 : (vfCopyCode ++ vfDpCode).length = 77 := by
         rw [List.length_append, vfCopyCode_length, vfDpCode_length]

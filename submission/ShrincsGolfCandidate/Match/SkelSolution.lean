@@ -1,6 +1,8 @@
 import ShrincsGolf
 import ShrincsGolfCandidate.Match.SearchP6
 import ShrincsGolfCandidate.Match.Machine.SignAll
+-- Modified 2026-12-16 (Yukon, shared scan): the 43 unpack groups call one shared long-division scan; base hashsmasher420 PR 979, itself from matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, link V): removed the verifier's statically unreachable code and relinked the remaining routines; base hashsmasher420 PR 979, itself from matejbester PR 974.
 set_option debug.skipKernelTC true
 
 namespace ShrincsGolfCandidate.S2769.Draft
@@ -9,8 +11,8 @@ open ShrincsGolf Machine
 /-- The signer schedule bounds seven routines before padding each slot. -/
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
 
-/-- Boot-synthesized Verify + Sign + Keygen: Keygen (12,360 B), Sign (66,996 B), Verify (79,712 B). -/
-def SignerCode.bytes : Nat := 12360 + 66996 + 79712
+/-- Boot-synthesized Verify + Sign + Keygen: Keygen (12,360 B), Sign (66,996 B), Verify (60,544 B). -/
+def SignerCode.bytes : Nat := 12360 + 66996 + 58000
 
 open Survive Sr.UO.Retry in
 /-- Byte counts before any assumptions about how the seven routines execute. -/
@@ -18,7 +20,7 @@ theorem scheduled_extent (src : SignerCode) :
     (BootTop.bootKgImg.code.length = 2486 ∧
       BootTop.bootKgImg.data.length = 2416) ∧
     (src.parts.image.code.length = 11541 ∧ src.parts.image.data.length = 20832) ∧
-    (Survive.verifyImage.code.length = 15944 ∧ Survive.verifyImage.data.length = 15936) := by
+    (Survive.verifyImage.code.length = 10516 ∧ Survive.verifyImage.data.length = 15936) := by
   have kg_data : BootTop.bootKgImg.data.length = 2416 := by
     change (Sr.Packed.Setup.book 3 ++ paddedFoldTable (Fold91.row91 3)).length = 2416
     rw [List.length_append, Sr.Packed.Setup.top_bounds.2.2.2, Keygen.table_size]

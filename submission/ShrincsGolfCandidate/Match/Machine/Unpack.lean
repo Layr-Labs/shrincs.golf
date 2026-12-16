@@ -1,4 +1,5 @@
 import ShrincsGolfCandidate.Match.Machine.Iface
+-- Modified 2026-12-16 (Yukon, shared scan): the 43 unpack groups call one shared long-division scan; base hashsmasher420 PR 979, itself from matejbester PR 974.
 set_option debug.skipKernelTC true
 
 /-! The 133 chain slots and five carry fields after the suffix decoder. -/
@@ -461,12 +462,12 @@ private theorem rad_bounds (i : Nat) (hi : i < 179) :
   omega
 
 private def returnCode := [0x00100513#32, 0x00008067#32]
-shrincs_block returnBlock := symRun {} returnCode (suffixPC 8572) 2
+shrincs_block returnBlock := symRun {} returnCode (suffixPC 3551) 2
 
 private theorem do_return (s : MachineState) (hp : s.pc = suffixPC (start false 5)) :
     ∃ t, Steps verifyImage s 2 2 t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = 1#64 ∧
       RegsPreserved [.x10] s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  have he : wireCarryStart 5 = 8572 := by decide +kernel
+  have he : wireCarryStart 5 = 3551 := by decide +kernel
   have hc := codeAt_wireReturn
   rw [he] at hc
   simp only [start, Bool.false_eq_true, if_false] at hp
@@ -486,7 +487,7 @@ private theorem unpack_good (hc : FamilyChecked true) (hd : FamilyChecked false)
     (s : MachineState) (raw : Sig) (p : ParsedSig)
     (hpc : s.pc = VF_PC_unpack_sig) (hro : RodataAt s) (hraw : readBuffer s 80 2754 = raw)
     (hp : decodeSig raw = some p) :
-    ∃ t, Steps verifyImage s 8572 14452 t ∧ RegsPreserved allClob s t ∧
+    ∃ t, Steps verifyImage s 8658 14538 t ∧ RegsPreserved allClob s t ∧
       MemEqOutside unpackRanges s t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = 1#64 ∧
       ∃ ds, decodeChecked smallRad (raw.extractLsb' OFF_SMALL SMALL_BITS).toNat = some ds ∧
         RawSigAt t (rawFields raw ds) := by
@@ -516,9 +517,9 @@ private theorem unpack_good (hc : FamilyChecked true) (hd : FamilyChecked false)
       ((rv _ (by decide)).trans h8) ((rv _ (by decide)).trans h9) ((rv _ (by decide)).trans h18)
       (by simp) 5 le_rfl
   obtain ⟨t, stt, pt, ok, rt, mt⟩ := do_return w pw
-  have n₀ : start true 0 = 6162 := rfl
-  have n₁ : start true 133 = 8498 := by decide +kernel
-  have n₂ : start false 5 = 8572 := by decide +kernel
+  have n₀ : start true 0 = 1141 := rfl
+  have n₁ : start true 133 = 3477 := by decide +kernel
+  have n₂ : start false 5 = 3551 := by decide +kernel
   rw [n₀, n₁] at stv
   rw [mid, n₁, n₂] at stw
   have r : RegsPreserved allClob s w :=
@@ -591,7 +592,7 @@ theorem unpack_spec : UnpackSpec := by
       obtain ⟨t, st', pt, rt, mt⟩ :=
         suffix_check_wire u (raw.extractLsb' OFF_SMALL SMALL_BITS).toNat (BitVec.isLt _) pu hb hl
       rw [if_neg bad] at st' pt
-      exact ⟨t, 6150, 12030, by decide, by decide, st.trans st',
+      exact ⟨t, 6236, 12116, by decide, by decide, st.trans st',
         ru.trans rt (fun _ h => h) (by decide),
         (unpack_frame mu (by decide)).trans (fun a _ => mt a), pt⟩
     · obtain ⟨_, t, st, pt, rt, mt⟩ := unpack_salt_reject s raw hpc hraw (Nat.le_of_not_gt hs)
@@ -600,6 +601,6 @@ theorem unpack_spec : UnpackSpec := by
     obtain ⟨t, st, rt, mt, pt, ok, post⟩ :=
       unpack_good (fun i hi => chains_checked ⟨i,hi⟩) (fun i hi => carries_checked ⟨i,hi⟩)
         s raw p hpc hro hraw e
-    exact ⟨t, 8572, 14452, by decide, le_rfl, st, rt, mt, pt, ok, post⟩
+    exact ⟨t, 8658, 14538, by decide, le_rfl, st, rt, mt, pt, ok, post⟩
 
 end ShrincsGolfCandidate.S2769.Machine.Survive

@@ -1,6 +1,8 @@
 import ShrincsGolfCandidate.Match.Machine.HtVerPath
 import ShrincsGolfCandidate.Match.Machine.FtsVerLevel
 import ShrincsGolfCandidate.Match.Machine.PkWords
+-- Modified 2026-12-16 (Yukon, shared scan): the 43 unpack groups call one shared long-division scan; base hashsmasher420 PR 979, itself from matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, link V): removed the verifier's statically unreachable code and relinked the remaining routines; base hashsmasher420 PR 979, itself from matejbester PR 974.
 set_option debug.skipKernelTC true
 
 /-! # `ht_verify`: the climb to the top of a tree -/
@@ -122,7 +124,7 @@ theorem top_sib (V : Env s0 gd p authTop) {s : MachineState} (hF : Fr s0 s)
     show (0x3520#64 + 16#64 : Word) = 0x3530#64 from rfl, h0, h8, h16]
   exact ⟨hj.1, hj.2.1, Machine.HtVer.slot_hi (nodeHiBit_lt2 _) hj.2.2⟩
 
-abbrev jp (i : Nat) := 0xe790#64 + BitVec.ofNat 64 (4 * i)
+abbrev jp (i : Nat) := 0x92c0#64 + BitVec.ofNat 64 (4 * i)
 def js (i n : Nat) := (helperWords.drop i).take n
 
 theorem jstep {r : Result} {i n : Nat} (hr : symRun {} (js i n) (jp i) n = some r)

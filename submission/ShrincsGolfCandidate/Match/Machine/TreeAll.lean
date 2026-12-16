@@ -1,9 +1,11 @@
+-- Modified 2026-12-16 (Yukon, link K): keygen builds Ntt.data at startup; base PiHiker PR 976 (7b5fbba9), itself from matejbester PR 974.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Use the shortened NTT section size. Account for the reduced NTT area in the tree image.
 import ShrincsGolfCandidate.S2795.Machine.RodInit
 import ShrincsGolfCandidate.Match.Machine.TreeLeafFrame
 import ShrincsGolfCandidate.Match.Machine.TreeLeaf
 import ShrincsGolfCandidate.Match.Machine.IfaceSign
+import ShrincsGolfCandidate.Match.Machine.NttGen
 
 section E1TreeAllBlocks
 
@@ -603,7 +605,7 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795 (Node)
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
 open ShrincsGolfCandidate.S2795.Machine.Img ShrincsGolfCandidate.S2795.Machine.Specs
-open ShrincsGolfCandidate.S2795.Machine.TreeT (seqM_run cost_steps cost_add steps_run)
+open ShrincsGolfCandidate.S2795.Machine.TreeT (seqM_run cost_steps cost_add cost_mono steps_run)
 open ShrincsGolfCandidate.S2795.Scheme (seqM)
 open ShrincsGolfCandidate.S2769.Scheme
 open Ntt.Pass (w)
@@ -925,31 +927,31 @@ def treeImage (tail : List (BitVec 32)) (extra : List Byte) :=
 variable (tail : List (BitVec 32)) (extra : List Byte)
 
 theorem tree_size :
-    (treeImage tail extra).byteSize = 80580 + 4*tail.length + extra.length := by
+    (treeImage tail extra).byteSize = 5956 + 4*tail.length + extra.length := by
   rw [treeImage,size]
   have pre : (startCode ++ foldSetup ++ foldHeader).length = 139 := rfl
   rw [pre,List.length_append,show foldNext.length = 4 from rfl]
   omega
 
 theorem tree_link (room : tail.length ≤ MAX_PROGRAM_BYTES) :
-    CodeAt (treeImage tail extra) 0x1000 [0x3dc0006f#32] ∧
+    CodeAt (treeImage tail extra) 0x1000 [0x3380206f#32] ∧
     CodeAt (treeImage tail extra) 0x13dc startCode ∧
     FoldLink (treeImage tail extra) ∧ CodeAt (treeImage tail extra) 0x2134 tail := by
-  have ntt : (0x3dc0006f#32 :: Ntt.code).length = 247 := by
+  have ntt : (0x3380206f#32 :: Ntt.code).length = 247 := by
     rw [List.length_cons,Ntt.code_length]
-  have first : CodeAt (treeImage tail extra) 0x1000 [0x3dc0006f#32] := by
+  have first : CodeAt (treeImage tail extra) 0x1000 [0x3380206f#32] := by
     apply CodeAt.of_append (pre := []) (post :=
       Ntt.code ++ ((startCode ++ foldSetup ++ foldHeader) ++ leafCode 3) ++ (foldNext ++ tail))
     · simp only [treeImage,image,List.append_assoc,List.cons_append,List.nil_append]
     · rfl
     · decide
   have pre : CodeAt (treeImage tail extra) 0x13dc (startCode ++ foldSetup ++ foldHeader) := by
-    apply CodeAt.of_append (pre := 0x3dc0006f#32 :: Ntt.code) (post := leafCode 3 ++ (foldNext ++ tail))
+    apply CodeAt.of_append (pre := 0x3380206f#32 :: Ntt.code) (post := leafCode 3 ++ (foldNext ++ tail))
     · simp only [treeImage,image,List.append_assoc]
     · rw [ntt]; rfl
     · rw [ntt,show (startCode ++ foldSetup ++ foldHeader).length = 139 from rfl]; decide
   have post : CodeAt (treeImage tail extra) 0x2124 (foldNext ++ tail) := by
-    apply CodeAt.of_append (pre := (0x3dc0006f#32 :: Ntt.code) ++
+    apply CodeAt.of_append (pre := (0x3380206f#32 :: Ntt.code) ++
       ((startCode ++ foldSetup ++ foldHeader) ++ leafCode 3)) (post := [])
     · rw [List.append_nil]; rfl
     · rw [List.length_append,ntt,List.length_append,
@@ -973,11 +975,11 @@ open ShrincsGolfCandidate.S2795.Machine.RodInit (load_ne load_word load_bytes se
 
 theorem data_layout (al : extra.length%16 = 0) (room : extra.length ≤ MAX_PROGRAM_BYTES) :
     let im := treeImage tail extra
-    Table (dataBase im) ∧ dataBase im+im.data.length = MEMORY_BYTES := by
-  have len : (treeImage tail extra).data.length = 76176+extra.length := by
-    simp only [treeImage,image,List.length_append,List.length_replicate,Ntt.data_length,table_size]
+    Table (roBase im) ∧ dataBase im+im.data.length = MEMORY_BYTES := by
+  have len : (treeImage tail extra).data.length = 1552+extra.length := by
+    simp only [treeImage,image,List.length_append,table_size]
     omega
-  dsimp only [dataBase]
+  dsimp only [roBase,dataBase]
   rw [len]
   unfold MAX_PROGRAM_BYTES at room
   unfold MEMORY_BYTES
@@ -1016,47 +1018,81 @@ theorem read_initial (sub : Submission) (sk : SecretKey) (hk : sub.layout.secret
     exact (keep (w n) (by omega)).trans (load_ne initialMachine base _ _ (w n) rfl
       (by omega) (Or.inl (by omega)))
 
-shrincs_block launchBlock := symRun {} [0x3dc0006f#32] 0x1000#64 1
+shrincs_block launchBlock := symRun {} [0x3380206f#32] 0x1000#64 1
 
-private theorem launch (hc : CodeAt im 0x1000 [0x3dc0006f#32]) (pc : s.pc = 0x1000) :
-    ∃ t, Steps im s 1 1 t ∧ t.pc = 0x13dc ∧ t.getReg .x2 = s.getReg .x2 ∧
+private theorem launch (hc : CodeAt im 0x1000 [0x3380206f#32]) (pc : s.pc = 0x1000) :
+    ∃ t, Steps im s 1 1 t ∧ t.pc = 0x3338 ∧ t.getReg .x2 = s.getReg .x2 ∧
       ∀ p, t.getMem p = s.getMem p :=
   ⟨_,symRun_sound launchBlock hc s pc trivial,rfl,rfl,SymState.memEq_of_nil rfl s _⟩
 
 
-private theorem ntt_data (d : DataAt (treeImage tail extra).data ro s) :
-    DataAt Ntt.data ro s := by
-  change DataAt (Ntt.data ++ List.replicate 8 0 ++ extra ++ paddedFoldTable (row91 3)) ro s at d
-  intro i hi
-  have read := d i (by simp only [List.length_append]; omega)
-  rw [List.append_assoc,List.append_assoc,Machine.drop_take_left
-    (by rw [Ntt.data_length] at hi ⊢; omega)] at read
-  exact read
+/-- The startup generator: appended at 0x3338, its word 58 jumps back to 0x13dc. -/
+abbrev genJw : BitVec 32 := 0xfbdfd06f#32
+abbrev GenAt (im : Image) : Prop := CodeAt im 0x3338 (NttGen.genCode genJw)
+/-- The leaf frame plus the generated table. -/
+abbrev genFrame (im : Image) : List (Nat × Nat) := allFrame ++ [(roBase im,roBase im+74616)]
+
+theorem gen_decode : decodeInstruction genJw = some (.base (.JAL .x0 2088892#21)) := rfl
+theorem gen_target : (0x3338#64 : Word) + 232#64 + signExtend21 2088892#21 = 0x13dc#64 := by decide
+
+/-- Word 0 enters the generator, which rebuilds `Ntt.data` at `ro` and returns
+to 0x13dc with the stack pointer lowered by 74,624 to `ro`. -/
+theorem boot (gen : GenAt im) (pc : s.pc = 0x3338) (ro : Nat) (al : ro % 8 = 0)
+    (hr : ro+74624 ≤ MEMORY_BYTES) (sp : s.getReg .x2 = w (ro+74624)) :
+    ∃ t k, Steps im s k (k+3) t ∧ k ≤ NttGen.genSteps ∧ t.pc = 0x13dc ∧
+      t.getReg .x2 = w ro ∧ DataAt Ntt.data ro t ∧ MemEqOutside [(ro,ro+74616)] s t := by
+  obtain ⟨t,k,st,hk,tp,tsp,_,_,d,m⟩ := NttGen.gen_run gen gen_decode gen_target ro al hr s pc sp
+  exact ⟨t,k,st,hk,tp,tsp,d,m⟩
 
 /-- The suffix receives the exact three nodes of every leaf at the addresses
 used in the packed search rows, with all other caller memory framed. -/
 theorem initial_leaves (sub : Submission) (sk : SecretKey) (hk : sub.layout.secretKey = 0)
     (code : sub.image .keygen = treeImage tail extra)
     (al : extra.length%16 = 0) (room : extra.length ≤ MAX_PROGRAM_BYTES)
-    (fit : tail.length ≤ MAX_PROGRAM_BYTES) :
+    (fit : tail.length ≤ MAX_PROGRAM_BYTES) (gen : GenAt (treeImage tail extra)) :
     let im := treeImage tail extra
     let s := initialState sub .keygen sk
-    SimRun im s (htLeavesM (S2795.skSeedOf sk) 3 0 none) (1+leafSteps) fun t lv c =>
-      t.pc = 0x2134 ∧ t.getReg .x2 = w (dataBase im) ∧ MemEqOutside allFrame s t ∧
-        Ends t lv.1 ∧ Cost c (1+leafOwn) leafBlocks := by
+    SimRun im s (htLeavesM (S2795.skSeedOf sk) 3 0 none) (1+NttGen.genSteps+leafSteps) fun t lv c =>
+      t.pc = 0x2134 ∧ t.getReg .x2 = w (roBase im) ∧ MemEqOutside (genFrame im) s t ∧
+        Ends t lv.1 ∧ Cost c (4+NttGen.genSteps+leafOwn) leafBlocks := by
   obtain ⟨addr,bound⟩ := data_layout tail extra al room
-  obtain ⟨pc,sp,data,pairs,lo,hi⟩ := read_initial sub sk hk code bound addr.above
+  have base : roBase (treeImage tail extra)+74624 = dataBase (treeImage tail extra) :=
+    (layout (pre := startCode ++ foldSetup ++ foldHeader) (post := foldNext ++ tail) al room).2.2.1
+  have ab : 0x100000 ≤ roBase (treeImage tail extra) := addr.above
+  have ah : roBase (treeImage tail extra)+74616 ≤ MEMORY_BYTES := addr.bound
+  have bd : dataBase (treeImage tail extra)+(treeImage tail extra).data.length = MEMORY_BYTES := bound
+  unfold MEMORY_BYTES at ah bd
+  obtain ⟨pc,sp,data,pairs,lo,hi⟩ := read_initial sub sk hk code bound (by omega)
   obtain ⟨first,hc,link,_⟩ := tree_link tail extra fit
   obtain ⟨a,sa,ap,asp,am⟩ := launch first pc
-  have d : DataAt (treeImage tail extra).data (dataBase (treeImage tail extra)) a :=
-    fun i hi => (am _).trans (data i hi)
-  have run := leaves_run (keygen_ntt_code _ _ _) hc link addr (ntt_data tail extra d)
-    (keygen_fold_table al room d) (fun n hn h => (am _).trans (pairs n hn h))
-    ap (asp.trans sp) _ ((am _).trans lo) ((am _).trans hi)
-  refine steps_run sa (run.conseq le_rfl ?_) le_rfl
+  obtain ⟨b,k,sb,kb,bp,bsp,gd,bm⟩ := boot gen ap _ addr.aligned (by unfold MEMORY_BYTES; omega)
+    (by rw [asp,sp]; exact congrArg _ base.symm)
+  have keep (p : Word)
+      (hp : roBase (treeImage tail extra)+74616 ≤ p.toNat ∨ p.toNat < roBase (treeImage tail extra)) :
+      b.getMem p = (initialState sub .keygen sk).getMem p :=
+    (bm p (by simp only [List.forall_mem_singleton]; omega)).trans (am p)
+  have d : DataAt (treeImage tail extra).data (dataBase (treeImage tail extra)) b := by
+    intro i hi
+    refine (keep _ (Or.inl ?_)).trans (data i hi)
+    rw [bv_ofNat_toNat_of_lt (by omega)]
+    omega
+  have run := leaves_run (keygen_ntt_code _ _ _) hc link addr gd
+    (keygen_fold_table al room d)
+    (fun n hn h => (keep _ (Or.inr (by rw [w,bv_ofNat_toNat_of_lt (by omega)]; omega))).trans (pairs n hn h))
+    bp bsp _ ((keep _ (Or.inr (by change 16 < _; omega))).trans lo)
+    ((keep _ (Or.inr (by change 24 < _; omega))).trans hi)
+  refine steps_run (sa.trans sb) (run.conseq le_rfl ?_)
+    (Nat.add_le_add_right (Nat.add_le_add_left kb 1) _)
   rintro t lv c ⟨tp,tsp,tm,e,p⟩ _
-  exact ⟨tp,tsp,fun a ha => (tm a ha).trans (am a),e,
-    by simpa only [Nat.zero_add] using cost_add (cost_steps 1 1) p⟩
+  have cyc : 1+(k+3) ≤ 4+NttGen.genSteps := by
+    rw [Nat.add_comm k 3,← Nat.add_assoc]; exact Nat.add_le_add_left kb 4
+  refine ⟨tp,tsp,fun x hx => (tm x fun r hr => hx r (List.mem_append_left _ hr)).trans
+    ((bm x fun r hr => ?_).trans (am x)),e,
+    cost_mono (cost_add (cost_steps (1+k) (1+(k+3))) p) (Nat.add_le_add_right cyc _)
+      (Nat.zero_add _).le⟩
+  rw [List.mem_singleton] at hr
+  rw [hr]
+  exact hx _ (List.mem_append_right _ (List.mem_singleton_self _))
 
 end ShrincsGolfCandidate.S2769.Machine.Survive.Keygen
 

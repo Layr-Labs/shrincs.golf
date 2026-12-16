@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 (Yukon, link K): keygen builds Ntt.data at startup; base PiHiker PR 976 (7b5fbba9), itself from matejbester PR 974.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Count the 12,382 signer words and the final program sizes. Count a single 74,616-byte transform table in each of key generation and signing. Update the exact image byte totals.
 import ShrincsGolf
@@ -11,13 +12,13 @@ open ShrincsGolf Machine
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
 
 /-- Padding fixes every entry point through the 942-word packer at 0xc2c0. -/
-def SignerCode.bytes : Nat := 86056 + 179080 + 113432
+def SignerCode.bytes : Nat := 11976 + 179080 + 113432
 
 open Survive Sr.UO.Retry in
 /-- Byte counts before any assumptions about how the seven routines execute. -/
 theorem scheduled_extent (src : SignerCode) :
-    ((Keygen.program Keygen.continuation).code.length = 2254 ∧
-      (Keygen.program Keygen.continuation).data.length = 77040) ∧
+    ((Keygen.program Keygen.continuation).code.length = 2390 ∧
+      (Keygen.program Keygen.continuation).data.length = 2416) ∧
     (src.parts.image.code.length = 12382 ∧ src.parts.image.data.length = 129552) ∧
     (Survive.verifyImage.code.length = 15850 ∧ Survive.verifyImage.data.length = 50032) := by
   have data : src.parts.image.data.length = 129552 := by

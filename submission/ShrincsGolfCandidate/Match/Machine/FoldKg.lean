@@ -1,3 +1,4 @@
+-- Source: RKursatV, public shrincs.golf PR 998 (submission 61aa268a): key generator; taken unchanged apart from this line.
 -- Added 2026-12-17 (Yukon, keygen v1h): keygen-only chain bodies shared through jal x4.
 import ShrincsGolfCandidate.Match.Machine.FoldRun
 

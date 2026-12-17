@@ -1,3 +1,4 @@
+-- Source: RKursatV, public shrincs.golf PR 998 (submission 61aa268a): key generator; taken unchanged apart from this line.
 -- Added 2026-12-17 (Yukon, keygen v4): the keygen chain calls run in three counted loops; x14 walks the pair words, x15 counts the passes and x9 walks the roots.
 import ShrincsGolfCandidate.Match.Machine.FoldKg3
 

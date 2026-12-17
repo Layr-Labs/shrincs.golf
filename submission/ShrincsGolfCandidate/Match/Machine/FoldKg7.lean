@@ -1,3 +1,4 @@
+-- Source: RKursatV, public shrincs.golf PR 998 (submission 61aa268a): key generator; taken unchanged apart from this line.
 -- Added 2026-12-17 (Yukon, keygen v7): one keygen chain loop serves both chain kinds; bit 2 of x8 skips the absorbing words of each turn.
 import ShrincsGolfCandidate.Match.Machine.FoldKg6
 /-! Keygen-only generation body with one chain loop.

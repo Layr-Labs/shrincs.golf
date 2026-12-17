@@ -1,3 +1,5 @@
+-- Modified 2026-12-17 (Yukon, keygen of PR 998 on the two-pass start-up): key generator 1,752 words + 373 bytes from RKursatV's PR 998; A = 55,001.
+-- Modified 2026-12-17 (Yukon, two unpack passes on PR 993): signer 31,740 bytes, total 55,896 bytes, cycle bound 62,813,241,687.
 -- Modified 2026-12-17 (Yukon, quad routine for the digits 7..10): the signer packer is 12 words shorter; lengths, sizes and the addresses of the generator behind it follow.
 -- Modified 2026-12-17 (Yukon, quad routine shared with the chain loop): the signer packer is 22 words shorter; lengths, sizes and the addresses of the generator behind it follow.
 -- Modified 2026-12-17 (Yukon, packed path quads): the signer packer is 84 words shorter; lengths, sizes and the addresses of the generator behind it follow.
@@ -76,12 +78,12 @@ theorem sign_halt (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.S
   obtain ⟨sk,msg⟩ := input
   exact ((b.simulation proof (imgs := Keygen.images69 b.parts.image) rfl sk msg).eval h).2
 
-theorem sign_byteSize : (Keygen.images69 b.parts.image .sign).byteSize = 32452 :=
+theorem sign_byteSize : (Keygen.images69 b.parts.image .sign).byteSize = 31740 :=
   b.size
 
 theorem sign_cycles (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.Sizes69 .sign) :
     (evalWithAnswerFn h
-      ((Top.sub69 layout69 (Keygen.images69 b.parts.image)).run .sign input)).cycles ≤ 62813213069 :=
+      ((Top.sub69 layout69 (Keygen.images69 b.parts.image)).run .sign input)).cycles ≤ 62813241687 :=
   (b.simulation proof (imgs := Keygen.images69 b.parts.image) rfl).cycles_le h input
 
 theorem admission : (Top.sub69 layout69 (Keygen.images69 b.parts.image)).Admission := by
@@ -208,10 +210,10 @@ theorem images69_keygen : images69 .keygen = Keygen.program Keygen.continuation 
 theorem images69_sign : images69 .sign = signImage := rfl
 theorem images69_verify : images69 .verify = verifyImage := rfl
 theorem keygen_byteSize : (images69 .keygen).byteSize = 7381 := Keygen.keygen_byteSize signImage
-theorem sign_byteSize : (images69 .sign).byteSize = 32452 := signer.sign_byteSize
+theorem sign_byteSize : (images69 .sign).byteSize = 31740 := signer.sign_byteSize
 theorem algorithm_bytes :
     (images69 .keygen).byteSize + (images69 .sign).byteSize + (images69 .verify).byteSize =
-      55713 :=
+      55001 :=
   by rw [keygen_byteSize, sign_byteSize, images69_verify, verify_byteSize]
 
 theorem admission69 : submission69.Admission := signer.admission
@@ -222,7 +224,7 @@ theorem sign_all : Top.ProgOkP layout69 images69 .sign := sign_ok.ok
 theorem programs_ok : ∀ p, Top.ProgOkP layout69 images69 p := signer.programs_ok signer_proofs
 
 theorem sign_cycles (h : Hash) (input : Input Red.Sizes69 .sign) :
-    (evalWithAnswerFn h (submission69.run .sign input)).cycles ≤ 62813213069 :=
+    (evalWithAnswerFn h (submission69.run .sign input)).cycles ≤ 62813241687 :=
   signer.sign_cycles signer_proofs h input
 
 theorem sign_trace (h : Hash) (input : Input Red.Sizes69 .sign) :

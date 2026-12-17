@@ -1,3 +1,4 @@
+-- Source: RKursatV, public shrincs.golf PR 998 (submission 61aa268a): key generator; taken unchanged apart from this line.
 -- Added 2026-12-17 (Yukon, keygen v6): the two keygen chain headers share one head; bit 2 of the call base x8 picks the plain or the absorbing loop.
 import ShrincsGolfCandidate.Match.Machine.FoldKg5
 /-! Keygen-only generation body with one header head.

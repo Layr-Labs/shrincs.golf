@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, two unpack passes on PR 993): the stored data segment is the packed one of LzSg (4,384 bytes at 0xffeee0, 6,839 code words); the start-up takes the zero gap below it (`boot_gap`, as on the PR 989 line) and the code of the two pass headers.
 -- Modified 2026-12-17 (Yukon, quad routine for the digits 7..10): the signer packer is 12 words shorter; lengths, sizes and the addresses of the generator behind it follow.
 -- Modified 2026-12-17 (Yukon, quad routine shared with the chain loop): the signer packer is 22 words shorter; lengths, sizes and the addresses of the generator behind it follow.
 -- Modified 2026-12-17 (Yukon, packed path quads): the signer packer is 84 words shorter; lengths, sizes and the addresses of the generator behind it follow.
@@ -793,16 +794,16 @@ theorem leading_decode (h : p.Fits) : p.leading ++ FoldStream.dst = SigWindow.ds
   exact window_correct
 
 theorem base_addrs (h : p.Fits) :
-    dataBase p.runtime = 0xfe05f0 ∧ dataBase p.image = 0xffec40 ∧
-    p.image.data.length = 5056 := by
-  have d : p.image.data.length = 5056 := DpBoot.disk_length
+    dataBase p.runtime = 0xfe05f0 ∧ dataBase p.image = 0xffeee0 ∧
+    p.image.data.length = 4384 := by
+  have d : p.image.data.length = 4384 := LzSg.data_length
   refine ⟨?_,?_,d⟩
   · rw [dataBase,(p.lengths h).2.1]; rfl
   · rw [dataBase,d]; rfl
 
 theorem byteSize (h : p.Fits) :
-    p.image.byteSize = 16512+4*p.rest.length+p.extra.length := by
-  have k : p.image.code.length = 6849 :=
+    p.image.byteSize = 15800+4*p.rest.length+p.extra.length := by
+  have k : p.image.code.length = 6839 :=
     DpBoot.program_length (p.lengths h).1
   rw [Image.byteSize,k,(p.base_addrs h).2.2,h.words,h.empty]
 
@@ -962,7 +963,7 @@ shrincs_block bootBlock := symRun {} boot 0x39bc#64 4
 the scratch rows and the final aligned padding word. -/
 theorem boot_pad (h : p.Fits) (sub : Submission) (sk : SecretKey) (msg : Message)
     (lay : sub.layout = layout69) (code : sub.image .sign = p.image) :
-    DpBoot.Cold (initialState sub .sign (sk,msg)) := by
+    DpBoot.Blank (initialState sub .sign (sk,msg)) := by
   intro i li ui
   let a := dataSt (dataBase p.image) p.image.data
   let b := a.writeBytesAsWords (w 0) (bytes sk)
@@ -979,6 +980,28 @@ theorem boot_pad (h : p.Fits) (sub : Submission) (sk : SecretKey) (msg : Message
   refine (load_ne a 0 32 _ q (len_bytes sk) (by decide) (Or.inr (by omega))).trans ?_
   exact load_ne initialMachine (dataBase p.image) _ _ q rfl
     (by rw [base,len]; decide) (.inl (by rw [base]; omega))
+
+/-- Initial zeros between the table base and the packed data segment (and above the
+memory limit): the part of the unpacking region that holds no stored byte. -/
+theorem boot_gap (h : p.Fits) (sub : Submission) (sk : SecretKey) (msg : Message)
+    (lay : sub.layout = layout69) (code : sub.image .sign = p.image) :
+    ∀ q : Word, 0xff2970 ≤ q.toNat → (q.toNat < 0xffeee0 ∨ 0x1000000 ≤ q.toNat) →
+      (initialState sub .sign (sk,msg)).getMem q = 0#64 := by
+  intro q lq hq
+  let a := dataSt (dataBase p.image) p.image.data
+  let b := a.writeBytesAsWords (w 0) (bytes sk)
+  let c := b.writeBytesAsWords (w 48) (bytes msg)
+  have init : initialState sub .sign (sk,msg) = c.setReg .x2 (w (dataBase p.image)) := by
+    simp only [initialState,code,inputBuffers,lay,List.foldl_cons,List.foldl_nil]
+    rfl
+  obtain ⟨_,base,len⟩ := p.base_addrs h
+  rw [init]
+  change c.getMem q = _
+  refine (load_ne b 48 32 _ q (len_bytes msg) (by decide) (Or.inr (by omega))).trans ?_
+  refine (load_ne a 0 32 _ q (len_bytes sk) (by decide) (Or.inr (by omega))).trans ?_
+  exact load_ne initialMachine (dataBase p.image) _ _ q rfl
+    (by rw [base,len]; decide)
+    (hq.elim (fun lt => .inl (by rw [base]; omega)) (fun ge => .inr (by rw [base,len]; omega)))
 
 /-- Skip the coefficient PRF and conversion routines and set the
 three registers consumed by the original launch procedure. -/
@@ -1076,8 +1099,10 @@ theorem scatter_initial (h : p.Fits) (lay : sub.layout = layout69) (code : sub.i
   obtain ⟨u,m,y,su,hm,hy,up,ur,ud,um⟩ :=
     DpBoot.startup (im:=p.runtime) (pre:=p.leading) (p.lengths h).1
       (Link.coefConvert_ntt p.body (p.extra ++ Lower.books))
+      (Link.coefConvert_head p.body (p.extra ++ Lower.books))
       (Link.coefConvert_tape p.body (p.extra ++ Lower.books))
       (p.leading_length h) (p.leading_decode h) hp sp (p.boot_pad h sub sk msg lay code) d
+      (p.boot_gap h sub sk msg lay code)
   rw [← p.leading_suffix] at ud
   obtain ⟨a,ua,ap,ar,stack,x18,am⟩ := p.boot_tail h up
   have mem : MemEqOutside [generated] (initialState sub .sign (sk,msg)) a :=

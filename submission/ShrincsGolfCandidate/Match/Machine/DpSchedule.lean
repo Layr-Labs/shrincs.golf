@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, two unpack passes on PR 993): the prepare slot at 0x7878 starts with the three start words of the two unpack passes and keeps the table cursor and scratch words; the window decoder and its exit jump leave the generator (189 -> 179 words), as on the PR 989 line.
 -- Modified 2026-12-17 (Yukon, quad routine for the digits 7..10): the signer packer is 12 words shorter; lengths, sizes and the addresses of the generator behind it follow.
 -- Modified 2026-12-17 (Yukon, quad routine shared with the chain loop): the signer packer is 22 words shorter; lengths, sizes and the addresses of the generator behind it follow.
 -- Modified 2026-12-17 (Yukon, packed path quads): the signer packer is 84 words shorter; lengths, sizes and the addresses of the generator behind it follow.
@@ -31,8 +32,13 @@ open NttBoot Survive WDp
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1400000
 
-def prepareCode : List (BitVec 32) := [0x00010413#32, 0x00ff34b7#32, 0x97048493#32, 0x00fe15b7#32, 0x80058593#32, 0x00100393#32, 0x0075b023#32, 0x41a40513#32, 0x2440006f#32]
-shrincs_block prepareBlock := symRun {} prepareCode 0x7878#64 10
+/-- The six words at 0x7884: the table cursor after the 1050 unpacked words and the constant
+scratch row. -/
+def contCode : List (BitVec 32) := [0x00ff54b7#32, 0xa4048493#32, 0x00fe15b7#32, 0x80058593#32, 0x00100393#32, 0x0075b023#32]
+/-- The nine words at 0x7878: the three start words of the two unpack passes (`LzSg.startCode`),
+then `contCode`. -/
+def prepareCode : List (BitVec 32) := [0x00010513#32, 0xcf1f916f#32, 0xf29f916f#32] ++ contCode
+shrincs_block prepareBlock := symRun {} contCode 0x7884#64 6
 
 def seedACode : List (BitVec 32) := [0x00100513#32, 0xfb9ff0ef#32]
 shrincs_block seedABlock := symRun {} seedACode 0x789c#64 3
@@ -166,14 +172,10 @@ def handoffCode : List (BitVec 32) := [
   0x00ff3137#32, 0x97010113#32, 0xaadf906f#32]
 shrincs_block handoffBlock := symRun {} handoffCode 0x7ad0#64 4
 
-def finishCode : List (BitVec 32) := [0xd9dff06f#32]
-shrincs_block finishBlock := symRun {} finishCode 0x7b00#64 2
-
 def synthCode := runtimeCode ++ prepareCode ++ seedACode ++ plainCode ++ resumeBCode ++
-  tailBCode ++ resumeCCode ++ seedCCode ++ broadCode ++ RankBoot.code ++ handoffCode ++
-  SigWindow.bodyCode ++ finishCode
+  tailBCode ++ resumeCCode ++ seedCCode ++ broadCode ++ RankBoot.code ++ handoffCode
 
-theorem synth_length : synthCode.length = 189 := by rfl
+theorem synth_length : synthCode.length = 179 := by rfl
 
 structure Schedule (im : Image) : Prop where
   engine : Engine im
@@ -187,8 +189,6 @@ structure Schedule (im : Image) : Prop where
   broad : CodeAt im 0x7958 broadCode
   ranks : CodeAt im 0x79dc RankBoot.code
   handoff : CodeAt im 0x7ad0 handoffCode
-  stream : CodeAt im 0x7adc SigWindow.bodyCode
-  finish : CodeAt im 0x7b00 finishCode
 
 theorem schedule {im : Image} (hc : CodeAt im 0x7810 synthCode) : Schedule im :=
   ⟨engine (CodeAt.sub hc 0 26 (by decide)),
@@ -201,8 +201,6 @@ theorem schedule {im : Image} (hc : CodeAt im 0x7810 synthCode) : Schedule im :=
    CodeAt.sub hc 80 2 (by decide),
    CodeAt.sub hc 82 33 (by decide),
    CodeAt.sub hc 115 61 (by decide),
-   CodeAt.sub hc 176 3 (by decide),
-   CodeAt.sub hc 179 9 (by decide),
-   CodeAt.sub hc 188 1 (by decide)⟩
+   CodeAt.sub hc 176 3 (by decide)⟩
 
 end ShrincsGolfCandidate.S2769.Machine.DpBoot

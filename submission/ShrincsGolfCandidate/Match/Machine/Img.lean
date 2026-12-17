@@ -13,6 +13,7 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Store the width-54 prefix once and relocate the preceding sections and both fold instructions. Share ten width-43 rows and decode the two suffixes in place. Store the first half of each symmetric predecessor row and both full split rows. Replace the unused end of the old table builder by a 42-word decoder. Keep the original unrank entry.
 import ShrincsGolfCandidate.Match.SkelCodec
+import ShrincsGolfCandidate.Match.Machine.MulAddCode
 import ShrincsGolfCandidate.Match.Machine.RankDigits
 import ShrincsGolfCandidate.Match.Machine.FoldBook
 import ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
@@ -1886,9 +1887,8 @@ def unrankCode : List (BitVec 32) := [
   0x00840413#32, 0xff848493#32, 0xfcdff06f#32, 0x00058513#32, 0x00060593#32, 0x00078613#32, 0xb4dff0ef#32,
   0x00060993#32, 0x00040593#32, 0x000016b7#32, 0x26068693#32, 0x00b00713#32, 0xeb9ff0ef#32, 0x00098513#32,
   0x00048593#32, 0x00090713#32, 0x00088813#32, 0xea5ff0ef#32, 0x00013083#32, 0x00813403#32, 0x01013483#32,
-  0x01813903#32, 0x02013983#32, 0x03010113#32, 0x00008067#32, 0x00000013#32, 0x00000013#32, 0x00000013#32,
-  0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32,
-  0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32, 0x00000013#32]
+  0x01813903#32, 0x02013983#32, 0x03010113#32, 0x00008067#32] ++
+  hlpEmitVar ++ List.replicate 4 19
 
 def halfCode : List (BitVec 32) := [
   0xfff70293#32, 0x03f282b3#32, 0x01e03333#32, 0x406282b3#32, 0x0092d313#32, 0x59000393#32, 0x02638333#32,

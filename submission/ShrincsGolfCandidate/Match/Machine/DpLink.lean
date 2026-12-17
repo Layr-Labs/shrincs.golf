@@ -21,8 +21,8 @@ set_option maxRecDepth 8000
 set_option maxHeartbeats 1400000
 
 
-def entry := 0x3f40706f#32
-def rear := 0x988f906f#32
+def entry := 0x3900706f#32
+def rear := 0x9ecf906f#32
 
 /-- Replace the entry word and preserve the PC of the NTT code. -/
 def program (im : Image) (_pre : List Byte) : Image :=
@@ -39,15 +39,15 @@ theorem code_at {p : Word} {ws : List (BitVec 32)}
   rw [List.drop_append]
   exact f.trans (List.prefix_append _ _)
 
-theorem program_length (len : im.code.length = 7259) :
-    (program im pre).code.length = 7584 := by
+theorem program_length (len : im.code.length = 7234) :
+    (program im pre).code.length = 7559 := by
   simp only [program,List.length_cons,List.length_append,List.length_drop,
     len,driver_length,synth_length]
 
-theorem program_at (len : im.code.length = 7259) :
+theorem program_at (len : im.code.length = 7234) :
     CodeAt (program im pre) 0x1000 [entry] ∧
-    CodeAt (program im pre) 0x816c (driver rear) ∧ Schedule (program im pre) := by
-  have body : (entry :: im.code.drop 1).length = 7259 := by
+    CodeAt (program im pre) 0x8108 (driver rear) ∧ Schedule (program im pre) := by
+  have body : (entry :: im.code.drop 1).length = 7234 := by
     rw [List.length_cons,List.length_drop,len]
   refine ⟨?_,?_,schedule ?_⟩
   · apply CodeAt.of_append (pre:=[]) (post:=im.code.drop 1 ++ driver rear ++ synthCode)
@@ -74,7 +74,7 @@ private theorem jump {s : MachineState} {p : Word} {d : BitVec 21}
 abbrev setupSteps := NttBoot.bootSteps + synthSteps
 abbrev setupCycles := NttBoot.bootCycles + synthSteps
 
-theorem startup {s : MachineState} (len : im.code.length = 7259)
+theorem startup {s : MachineState} (len : im.code.length = 7234)
     (np : pre.length = 4896) (full : pre ++ FoldStream.dst = SigWindow.dst)
     (hp : s.pc = 0x1000) (hr : s.getReg .x2 = W 0xffe540)
     (empty : Blank s) (ld : DataAt (SigWindow.src ++ RankBoot.compact) 0xffe540 s) :
@@ -84,8 +84,8 @@ theorem startup {s : MachineState} (len : im.code.length = 7259)
       DataAt (Ntt.data ++ List.replicate 8 0 ++ (pre ++ FoldStream.dst ++ tables ++ fixedTail)) 0xfe05f0 t ∧
       MemEqOutside [(0xfe05f0,0x1000000)] s t := by
   obtain ⟨hf,hc,h⟩ := program_at (pre:=pre) len
-  let u := s.setPC 0x83f4
-  have dec : decodeInstruction entry = some (.base (.JAL .x0 29684#21)) := rfl
+  let u := s.setPC 0x8390
+  have dec : decodeInstruction entry = some (.base (.JAL .x0 29584#21)) := rfl
   have su : Steps (program im pre) s 1 1 u :=
     jump ((CodeAt.fetch_at hf 0 entry rfl s hp).trans dec) (by rw [hp];rfl)
   obtain ⟨v,uv,vp,vr,vz,vd,vm⟩ := restore (s:=u) h rfl hr empty ld np full

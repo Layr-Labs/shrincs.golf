@@ -23,23 +23,23 @@ open ShrincsGolf Machine
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
 
 /-- The 942-word packer at 0x72b4 ends where the signer loader starts. -/
-def SignerCode.bytes : Nat := 10628 + 37184 + 22432
+def SignerCode.bytes : Nat := 10628 + 37084 + 22432
 
 open Survive Sr.UO.Retry in
 /-- Byte counts before any assumptions about how the seven routines execute. -/
 theorem scheduled_extent (src : SignerCode) :
     ((Keygen.program Keygen.continuation).code.length = 2433 ∧
       (Keygen.program Keygen.continuation).data.length = 896) ∧
-    (src.parts.image.code.length = 7584 ∧ src.parts.image.data.length = 6848) ∧
+    (src.parts.image.code.length = 7559 ∧ src.parts.image.data.length = 6848) ∧
     (Survive.verifyImage.code.length = 4596 ∧ Survive.verifyImage.data.length = 4048) := by
   have data : src.parts.image.data.length = 6848 :=
     (src.parts.base_addrs (Signer.parts_fit src.length src.limit)).2.2
-  have size : src.parts.image.byteSize = 37184 := src.sign_byteSize
+  have size : src.parts.image.byteSize = 37084 := src.sign_byteSize
   rw [Riscv.Image.byteSize, data] at size
-  have code : src.parts.image.code.length = 7584 :=
+  have code : src.parts.image.code.length = 7559 :=
     Nat.eq_of_mul_eq_mul_left (by decide : 0 < 4)
       (Nat.add_right_cancel (show 4 * src.parts.image.code.length + 6848 =
-        4 * 7584 + 6848 from size))
+        4 * 7559 + 6848 from size))
   exact ⟨⟨Keygen.keygen_extent.1, Keygen.keygen_extent.2.1⟩,
     ⟨code, data⟩,
     verifyCode_length, verifyDisk_length⟩

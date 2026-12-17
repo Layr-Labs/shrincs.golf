@@ -603,7 +603,7 @@ structure Fits : Prop where
   small : p.extra.length ≤ 60640
   align : p.extra.length%16 = 0
   limit : 140252+4*p.rest.length+p.extra.length < MAX_PROGRAM_BYTES
-  words : p.rest.length = 4584
+  words : p.rest.length = 4559
   empty : p.extra.length = 0
 
 theorem length : p.tail.length = 339+p.rest.length := by
@@ -678,7 +678,7 @@ theorem runtime_link (h : p.Fits) : p.LinkAt p.runtime := by
 
 
 theorem lengths (h : p.Fits) :
-    p.runtime.code.length = 7259 ∧ p.runtime.data.length = 129552 ∧
+    p.runtime.code.length = 7234 ∧ p.runtime.data.length = 129552 ∧
     p.suffix.length = 54928 := by
   have ss : p.suffix.length = 54928 := by
     simp only [suffix,List.length_append,h.empty,Lower.books_length,fTables_length,
@@ -693,7 +693,7 @@ theorem lengths (h : p.Fits) :
     rw [dd,List.length_append,List.length_append,Ntt.data_length,List.length_replicate,ss]
   refine ⟨?_,n,ss⟩
   rw [Image.byteSize,n,h.words,h.empty] at sz
-  exact (show ∀ k : Nat, 4*k+129552 = 140252+4*4584+0 → k = 7259 by intro k; omega) _ sz
+  exact (show ∀ k : Nat, 4*k+129552 = 140252+4*4559+0 → k = 7234 by intro k; omega) _ sz
 
 theorem leading_length (h : p.Fits) : p.leading.length = 4896 := by
   simp only [leading,List.length_append,h.empty,Lower.books_length,fTables_length,
@@ -792,7 +792,7 @@ theorem base_addrs (h : p.Fits) :
 
 theorem byteSize (h : p.Fits) :
     p.image.byteSize = 18848+4*p.rest.length+p.extra.length := by
-  have k : p.image.code.length = 7584 :=
+  have k : p.image.code.length = 7559 :=
     DpBoot.program_length (p.lengths h).1
   rw [Image.byteSize,k,(p.base_addrs h).2.2,h.words,h.empty]
 
@@ -805,6 +805,33 @@ theorem valid (h : p.Fits) : p.image.Valid ⟨2754⟩ layout69 := by
 theorem lift_at {a : Word} {block : List (BitVec 32)} (h : CodeAt p.runtime a block)
     (lo : 0x1004 ≤ a.toNat) : CodeAt p.image a block :=
   DpBoot.code_at h lo
+
+/-- The 11-word `emit_var` helper lives in the signer's dead `unrankCode` tail at 0x1e94. -/
+theorem unrank_tail_at (h : p.Fits) :
+    CodeAt p.image 0x1e94 ShrincsGolfCandidate.S2769.Machine.hlpEmitVar := by
+  have hb : p.body.length < 2 ^ 32 := by
+    have cap := (p.runtime_valid h).1
+    rw [p.image_eq,convert_byteSize] at cap
+    unfold MAX_PROGRAM_BYTES at cap
+    omega
+  have hm : (fallbackMid p.scan p.batch).length = 207 :=
+    fallback_length p.scan p.batch (by rw [h.space])
+  let post := Sr.UO.signPost (Sr.UO.Retry.exits bootJump 0x51c0006f) (Sr.UO.Retry.body p.fail 0x2980006f
+    (Sr.UO.Guard.block (Left.driver 0x07c0006f 0x0880006f (Left.markCode (Twins.code ++
+      Twins.start p.win (lowerFolds (savedFolds (Lower.bodyCode p.tail))))))))
+  have hb' : Sr.UO.offerPre.length + 335 + post.length < 2 ^ 32 := by
+    rw [← wots_length Sr.UO.offerPre (fallbackMid p.scan p.batch) post hm]
+    exact hb
+  have ht := wots_tail (pre := Sr.UO.offerPre) (mid := fallbackMid p.scan p.batch)
+    (post := post) (extra := p.extra ++ Lower.books) hm hb'
+  have haddr : wotsBase Sr.UO.offerPre + WOTS_unrank_wots + BitVec.ofNat 64 (4 * 53) = 0x1e94#64 := by
+    decide
+  rw [haddr] at ht
+  have hcode : CodeAt p.runtime 0x1e94 ShrincsGolfCandidate.S2769.Machine.hlpEmitVar := by
+    rw [p.image_eq]
+    exact ht
+  exact p.lift_at hcode (by decide)
+
 
 /-- Retain every program counter used by the old search, without
 assuming that the old entry jump is still there. -/

@@ -1,4 +1,4 @@
--- Modified 2026-12-17 (Yukon, helper moves on PR 993): muladd and emit_var leave the packer for the never-executed padding at 0x651c and 0x1e94, as in PR 989; the packer is 25 words shorter.
+-- Modified 2026-12-17 (Yukon, link R2 = our P5 ported): two sign boot routines moved into unreachable holes; base Yukon link R1 on PiHiker PR 993 (d06764f3), itself from PiHiker PR 984 and matejbester PR 974.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. The verifier retains the 53 instructions through the unrank return.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
@@ -275,10 +275,16 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
 open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2769.Scheme
 
+/-- Link R2 (our P5): the fifteen never-executed nops after `unrankCore` hold the sign boot row
+routine (entries 0x1e94 and 0x1eb0; both `jal x3` calls reach the scan loop at 0x2414). -/
+def bootRowHole : List (BitVec 32) := [
+  0x00058413#32, 0x000016b7#32, 0x00d586b3#32, 0x00068593#32, 0x1bc00713#32, 0x00000793#32, 0x568001ef#32, 0x00058413#32,
+  0xff840613#32, 0x00063783#32, 0x00048693#32, 0x00050713#32, 0x550001ef#32, 0x00068493#32, 0x00008067#32]
+
 /-- Fill the 249 words between division and unranking with signer code.
-Both calls in unrankCode jump back to the preceding decoder. -/
+Both calls in unrankCore jump back to the preceding decoder. -/
 def wotsBody (pre mid post : List (BitVec 32)) :=
-  pre ++ (CODE_divmod_128_64 ++ (mid ++ (halfCode ++ (unrankCode ++ post))))
+  pre ++ (CODE_divmod_128_64 ++ (mid ++ (halfCode ++ (unrankCore ++ (bootRowHole ++ post)))))
 
 def wotsBase (pre : List (BitVec 32)) := mainEntry + BitVec.ofNat 64 (4 * pre.length)
 
@@ -297,7 +303,8 @@ variable (pre mid post : List (BitVec 32)) (extra : List Byte)
 theorem wots_length (hm : mid.length = 207) :
     (wotsBody pre mid post).length = pre.length + 335 + post.length := by
   simp only [wotsBody, List.length_append, hm, show CODE_divmod_128_64.length = 18 by rfl,
-    show unrankCode.length = 68 by rfl, show halfCode.length = 42 by rfl]
+    show unrankCore.length = 53 by rfl, show bootRowHole.length = 15 by rfl,
+    show halfCode.length = 42 by rfl]
   omega
 
 theorem wots_byteSize (hm : mid.length = 207) :
@@ -315,29 +322,23 @@ theorem wots_code (hm : mid.length = 207) (hb : pre.length + 335 + post.length <
   have un := rightCode (a := halfCode) half
   rw [BitVec.add_assoc] at un
   refine ⟨leftCode div, ?_, leftCode half⟩
-  have full : CodeAt (convertImage (wotsBody pre mid post) extra)
-      (wotsBase pre + WOTS_unrank_wots) unrankCode := leftCode un
-  have cut := CodeAt.sub full 0 53 (by decide)
-  simpa only [unrankCore, Nat.mul_zero, show BitVec.ofNat 64 0 = 0#64 by rfl,
-    BitVec.add_zero, List.drop_zero] using cut
+  exact (leftCode un : CodeAt (convertImage (wotsBody pre mid post) extra)
+      (wotsBase pre + WOTS_unrank_wots) unrankCore)
 
-/-- The 11-word `emit_var` helper sits in the 15-word dead tail of `unrankCode`,
-which the signer (unlike the verifier) carries after the 53-word unrank core. -/
-theorem wots_tail (hm : mid.length = 207) (hb : pre.length + 335 + post.length < 2 ^ 32) :
+/-- Link R2 (our P5): the boot row routine follows `unrankCore`. -/
+theorem wots_row (hm : mid.length = 207) (hb : (wotsBody pre mid post).length < 2 ^ 32) :
     CodeAt (convertImage (wotsBody pre mid post) extra)
-      (wotsBase pre + WOTS_unrank_wots + BitVec.ofNat 64 (4 * 53)) hlpEmitVar := by
-  have hc := main_code (wotsBody pre mid post) extra (by rw [wots_length pre mid post hm]; exact hb)
+      (wotsBase pre + WOTS_unrank_wots + 212#64) bootRowHole := by
+  have hc := main_code (wotsBody pre mid post) extra hb
   have div := rightCode (a := pre) hc
   have half := rightCode (a := mid) (rightCode (a := CODE_divmod_128_64) div)
   rw [hm, BitVec.add_assoc] at half
   have un := rightCode (a := halfCode) half
   rw [BitVec.add_assoc] at un
   have full : CodeAt (convertImage (wotsBody pre mid post) extra)
-      (wotsBase pre + WOTS_unrank_wots) unrankCode := leftCode un
-  have cut := CodeAt.sub full 53 11 (by decide)
-  have h : (unrankCode.drop 53).take 11 = hlpEmitVar := rfl
-  rw [h] at cut
-  exact cut
+      (wotsBase pre + WOTS_unrank_wots) (unrankCore ++ (bootRowHole ++ post)) := un
+  have r := leftCode (rightCode (a := unrankCore) full)
+  rwa [show 4 * unrankCore.length = 212 from rfl] at r
 
 /-- Use the inter-routine gap for the shared T3 fallback. The scan falls
 through to resume. The two branches out of the root matcher land on the

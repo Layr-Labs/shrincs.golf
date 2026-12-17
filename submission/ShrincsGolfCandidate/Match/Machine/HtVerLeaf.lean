@@ -1,5 +1,3 @@
--- Modified 2026-12-17 (Yukon, pad chain): the verifier code behind the path core moved down by 50 words; addresses and jump words follow.
--- Modified 2026-12-17 (Yukon, path links): the verifier code behind the path routes moved down by 164 words; addresses and jump words follow.
 -- Modified 2026-12-16 (Yukon, digit calls): the verifier code behind the suffix groups moved down by 122 words; addresses and jump words follow.
 -- Modified 2026-12-16 (Yukon, scan loop): the verifier code behind the long-division scan moved down by 210 words; addresses and jump words follow.
 -- Modified 2026-12-16 (Yukon, limb loop): the verifier code behind the suffix limb copy moved down by 250 words; addresses and jump words follow.
@@ -26,7 +24,7 @@ open ShrincsGolfCandidate.S2795.Machine.Base (CodeAt.sub)
 
 /-- The relocated jumps select the fold schedule and restore both kinds of siblings. -/
 def CODE_ht_verify :=
-  let h := (((((((((((Machine.CODE_ht_verify).set 71 0x0cc000ef#32).set 93 0x0640106f#32).set 95 0x9edff0ef#32).set 96 0x2980106f#32).set 153 0xf51ff0ef#32).set 167 0xdecff0ef#32).set 176 0x6a10006f#32).set 205 0xc50ff0ef#32).set 206 0xe7dff0ef#32).set 211 0x3b00006f#32).set 213 0x6510006f#32
+  let h := (((((((((((Machine.CODE_ht_verify).set 71 0x0cc000ef#32).set 93 0x3bc0106f#32).set 95 0x9edff0ef#32).set 96 0x5f00106f#32).set 153 0xf51ff0ef#32).set 167 0xdecff0ef#32).set 176 0x1f80106f#32).set 205 0xc50ff0ef#32).set 206 0xe7dff0ef#32).set 211 0x3b00006f#32).set 213 0x1a80106f#32
   h.take 97 ++ (Machine.CODE_hout_node_c1 ++ Machine.CODE_hout_nodem ++
     Machine.CODE_divmod_144_nhtx) ++ h.drop 147
 

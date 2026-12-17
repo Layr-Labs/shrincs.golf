@@ -1,5 +1,3 @@
--- Modified 2026-12-17 (Yukon, pad chain on PR 993): the verifier code behind the path core moved down by 50 words; addresses and jump words follow.
--- Modified 2026-12-17 (Yukon, path links on PR 993): the verifier code behind the path routes moved down by 164 words; addresses and jump words follow.
 -- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
 -- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
 -- Modified 2026-12-16 by PiHiker. Batch row copies in groups of four.
@@ -28,7 +26,7 @@ variable {im : Image} {s t : MachineState}
 
 abbrev synthSteps := 106229
 
-theorem restore (h : Schedule im) (hp : s.pc = 0x3b6c) (hr : s.getReg .x2 = W 0xfff030)
+theorem restore (h : Schedule im) (hp : s.pc = 0x3ec4) (hr : s.getReg .x2 = W 0xfff030)
     (empty : Blank s) (ld : DataAt (FoldStream.src ++ RankBoot.compact) 0xfff030 s) :
     ∃ t, Steps im s synthSteps synthSteps t ∧ t.pc = 0x2210 ∧
       t.getReg .x1 = 0x1004 ∧ t.getReg .x2 = 0xfa0000 ∧

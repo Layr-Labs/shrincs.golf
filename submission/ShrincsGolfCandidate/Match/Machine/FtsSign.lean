@@ -1,4 +1,3 @@
--- Modified 2026-12-17 (Yukon, helper moves on PR 993): muladd and emit_var leave the packer for the never-executed padding at 0x651c and 0x1e94, as in PR 989; the packer is 25 words shorter.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
 -- Modified 2026-12-16 by PiHiker. Pack signer rounds contiguously and relink their callers.
@@ -6,7 +5,6 @@
 -- Adjust address loads to the shared data layout. Relocate absolute addresses for shared width-43 tables. Reassemble both halves of the relocated address. Adjust the address materialized with LUI and ADDI.
 import ShrincsGolfCandidate.Match.Machine.USearch
 import ShrincsGolfCandidate.Match.Machine.FtsSignAll
-import ShrincsGolfCandidate.Match.Machine.MulAddCode
 
 /-! The F search expands one table record per depth into packed state rows.
 The heap is complete, so a row needs only the node's index within its level
@@ -1396,7 +1394,7 @@ def storeCode := [0x00ab3023#32,0x00bb3423#32,0x00cb3823#32,0x00db3c23#32,
 def backCode := [0xbe9ff06f#32]
 
 def code := lookCode ++ downCode ++ gateCode ++ heightCode ++ jumpTip ++ merkleCode ++
-  ShrincsGolfCandidate.S2769.Machine.hlpMuladd ++ selectCode ++ leftCode ++ rightCode ++ ptrCode ++ flipCode ++
+  List.replicate 15 19 ++ selectCode ++ leftCode ++ rightCode ++ ptrCode ++ flipCode ++
   popCode ++ rootCode ++ testCode ++ upperCode ++ Walk.pairCode ++ ownerCode ++ storeCode ++
   askCode ++ ecallCode ++ reduceCode ++ backCode ++ List.replicate 25 19
 
@@ -1415,7 +1413,6 @@ structure At (im : Image) : Prop where
   store : CodeAt im 0x663c storeCode
   hash : HashBlocks im 0x651c
   back : CodeAt im 0x6690 backCode
-  hole : CodeAt im 0x651c ShrincsGolfCandidate.S2769.Machine.hlpMuladd
 
 variable {im : Image} {s t : MachineState} {u pos i j z d n a b l r k st : Nat}
   {ds : List Nat} {tops : List (Node × Node)} {x y : Node}
@@ -1429,13 +1426,7 @@ theorem linked (hc : CodeAt im 0x64b8 code) : At im :=
    CodeAt.sub hc 66 2 (by decide),CodeAt.sub hc 68 3 (by decide),CodeAt.sub hc 71 1 (by decide),
    CodeAt.sub hc 72 17 (by decide),CodeAt.sub hc 89 8 (by decide),CodeAt.sub hc 97 8 (by decide),
    ⟨CodeAt.sub hc 105 4 (by decide),CodeAt.sub hc 109 1 (by decide),CodeAt.sub hc 110 8 (by decide)⟩,
-   CodeAt.sub hc 118 1 (by decide),
-   (by
-     have h : (code.drop 25).take 15 = ShrincsGolfCandidate.S2769.Machine.hlpMuladd := rfl
-     have hc' := CodeAt.sub hc 25 15 (by decide)
-     rw [h] at hc'
-     convert hc' using 2
-     decide)⟩
+   CodeAt.sub hc 118 1 (by decide)⟩
 
 shrincs_block heightB := symRun {} heightCode 0x64e0#64 2
 shrincs_block tipB := symRun {} jumpTip 0x64e8#64 1

@@ -1,14 +1,7 @@
--- Modified 2026-12-17 (Yukon, keygen of PR 998 on the two-pass start-up): key generator 1,752 words + 373 bytes from RKursatV's PR 998; A = 55,001.
--- Modified 2026-12-17 (Yukon, two unpack passes on PR 993): signer 31,740 bytes, total 55,896 bytes, cycle bound 62,813,241,687.
--- Modified 2026-12-17 (Yukon, quad routine for the digits 7..10): the signer packer is 12 words shorter; lengths, sizes and the addresses of the generator behind it follow.
--- Modified 2026-12-17 (Yukon, quad routine shared with the chain loop): the signer packer is 22 words shorter; lengths, sizes and the addresses of the generator behind it follow.
--- Modified 2026-12-17 (Yukon, packed path quads): the signer packer is 84 words shorter; lengths, sizes and the addresses of the generator behind it follow.
--- Modified 2026-12-17 (Yukon, helper moves on PR 993): muladd and emit_var leave the packer for the never-executed padding at 0x651c and 0x1e94, as in PR 989; the packer is 25 words shorter.
--- Modified 2026-12-17 (Yukon, hole fill on PR 993): carry, reread and fOpen move into never-executed padding (0x61d4, 0x6694, 0x1c48) as in the hole-fill layout of PR 989; the signer tail is 96 words shorter.
--- Modified 2026-12-17 (Yukon, chunk join): the signer header is 80 words shorter; the packer address, lengths, sizes and the addresses of the generator behind it follow.
--- Modified 2026-12-17 (Yukon, shared route tails): the signer packer is 96 words shorter; lengths, sizes and the addresses of the generator behind it follow.
--- Modified 2026-12-17 (Yukon, pad chain on PR 993): the verifier is 50 words shorter (15,880 bytes); total 58,268 bytes.
--- Modified 2026-12-17 (Yukon, path links on PR 993): the verifier is 164 words shorter (16,080 bytes); total 58,468 bytes.
+-- Modified 2026-12-17 (Yukon, link R4 = our P7 ported): packer emit64 helper moved into the dead hole at 0x2440; base Yukon link R3 on PiHiker PR 993 (d06764f3), itself from PiHiker PR 984 and matejbester PR 974.
+-- Modified 2026-12-17 (Yukon, link R3 = our P6 ported): packer muladd helper moved into the route-code nop hole at 0x651c, idea from zereraz submission 8ff7dc82; base Yukon link R2 on PiHiker PR 993 (d06764f3), itself from PiHiker PR 984 and matejbester PR 974.
+-- Modified 2026-12-17 (Yukon, link R2 = our P5 ported): two sign boot routines moved into unreachable holes; base Yukon link R1 on PiHiker PR 993 (d06764f3), itself from PiHiker PR 984 and matejbester PR 974.
+-- Modified 2026-12-17 (Yukon, link R1 = our P1 ported): never-executed sign nops filled with relocated code; base PiHiker PR 993 (d06764f3), itself from PiHiker PR 984 and matejbester PR 974.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- PiHiker, 2026-12-16. Share the signer conversion loop and fit two startup routines in the released slots.
 -- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
@@ -78,12 +71,12 @@ theorem sign_halt (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.S
   obtain ⟨sk,msg⟩ := input
   exact ((b.simulation proof (imgs := Keygen.images69 b.parts.image) rfl sk msg).eval h).2
 
-theorem sign_byteSize : (Keygen.images69 b.parts.image .sign).byteSize = 31740 :=
+theorem sign_byteSize : (Keygen.images69 b.parts.image .sign).byteSize = 33540 :=
   b.size
 
 theorem sign_cycles (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.Sizes69 .sign) :
     (evalWithAnswerFn h
-      ((Top.sub69 layout69 (Keygen.images69 b.parts.image)).run .sign input)).cycles ≤ 62813241687 :=
+      ((Top.sub69 layout69 (Keygen.images69 b.parts.image)).run .sign input)).cycles ≤ 62813213069 :=
   (b.simulation proof (imgs := Keygen.images69 b.parts.image) rfl).cycles_le h input
 
 theorem admission : (Top.sub69 layout69 (Keygen.images69 b.parts.image)).Admission := by
@@ -170,7 +163,7 @@ suffice for placement and admission, independently of the run proofs. -/
 variable (twins : {xs : List (BitVec 32) // xs.length ≤ 112})
   (paths : {xs : List (BitVec 32) // xs.length ≤ 89})
   (chains : {xs : List (BitVec 32) // xs.length ≤ 92})
-  (header : {xs : List (BitVec 32) // xs.length ≤ 278})
+  (header : {xs : List (BitVec 32) // xs.length ≤ 358})
 
 def assemble : Blocks :=
   ⟨searchCode, twins.val, rereadCode, fOpenCode, paths.val, chains.val, header.val,
@@ -209,11 +202,11 @@ def submission69 : Submission := Top.sub69 layout69 images69
 theorem images69_keygen : images69 .keygen = Keygen.program Keygen.continuation := rfl
 theorem images69_sign : images69 .sign = signImage := rfl
 theorem images69_verify : images69 .verify = verifyImage := rfl
-theorem keygen_byteSize : (images69 .keygen).byteSize = 7381 := Keygen.keygen_byteSize signImage
-theorem sign_byteSize : (images69 .sign).byteSize = 31740 := signer.sign_byteSize
+theorem keygen_byteSize : (images69 .keygen).byteSize = 8276 := Keygen.keygen_byteSize signImage
+theorem sign_byteSize : (images69 .sign).byteSize = 33540 := signer.sign_byteSize
 theorem algorithm_bytes :
     (images69 .keygen).byteSize + (images69 .sign).byteSize + (images69 .verify).byteSize =
-      55001 :=
+      58552 :=
   by rw [keygen_byteSize, sign_byteSize, images69_verify, verify_byteSize]
 
 theorem admission69 : submission69.Admission := signer.admission
@@ -224,7 +217,7 @@ theorem sign_all : Top.ProgOkP layout69 images69 .sign := sign_ok.ok
 theorem programs_ok : ∀ p, Top.ProgOkP layout69 images69 p := signer.programs_ok signer_proofs
 
 theorem sign_cycles (h : Hash) (input : Input Red.Sizes69 .sign) :
-    (evalWithAnswerFn h (submission69.run .sign input)).cycles ≤ 62813241687 :=
+    (evalWithAnswerFn h (submission69.run .sign input)).cycles ≤ 62813213069 :=
   signer.sign_cycles signer_proofs h input
 
 theorem sign_trace (h : Hash) (input : Input Red.Sizes69 .sign) :

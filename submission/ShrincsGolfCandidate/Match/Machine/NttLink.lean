@@ -1,11 +1,6 @@
--- Source: RKursatV, public shrincs.golf PR 998 (submission 61aa268a): key generator; taken unchanged apart from this line.
--- Modified 2026-12-17 (Yukon, quad routine for the digits 7..10): the signer packer is 12 words shorter; lengths, sizes and the addresses of the generator behind it follow.
--- Modified 2026-12-17 (Yukon, quad routine shared with the chain loop): the signer packer is 22 words shorter; lengths, sizes and the addresses of the generator behind it follow.
--- Modified 2026-12-17 (Yukon, packed path quads): the signer packer is 84 words shorter; lengths, sizes and the addresses of the generator behind it follow.
--- Modified 2026-12-17 (Yukon, helper moves on PR 993): muladd and emit_var leave the packer for the never-executed padding at 0x651c and 0x1e94, as in PR 989; the packer is 25 words shorter.
--- Modified 2026-12-17 (Yukon, hole fill on PR 993): carry, reread and fOpen move into never-executed padding (0x61d4, 0x6694, 0x1c48) as in the hole-fill layout of PR 989; the signer tail is 96 words shorter.
--- Modified 2026-12-17 (Yukon, chunk join): the signer header is 80 words shorter; the packer address, lengths, sizes and the addresses of the generator behind it follow.
--- Modified 2026-12-17 (Yukon, shared route tails): the signer packer is 96 words shorter; lengths, sizes and the addresses of the generator behind it follow.
+-- Modified 2026-12-17 (Yukon, link R4 = our P7 ported): packer emit64 helper moved into the dead hole at 0x2440; base Yukon link R3 on PiHiker PR 993 (d06764f3), itself from PiHiker PR 984 and matejbester PR 974.
+-- Modified 2026-12-17 (Yukon, link R3 = our P6 ported): packer muladd helper moved into the route-code nop hole at 0x651c, idea from zereraz submission 8ff7dc82; base Yukon link R2 on PiHiker PR 993 (d06764f3), itself from PiHiker PR 984 and matejbester PR 974.
+-- Modified 2026-12-17 (Yukon, link R1 = our P1 ported): never-executed sign nops filled with relocated code; base PiHiker PR 993 (d06764f3), itself from PiHiker PR 984 and matejbester PR 974.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- PiHiker, 2026-12-16. Pack the route operands into a single LUI and share the decoder.
 -- Key generation shares one pair of chain walks, layer 3 only.
@@ -74,11 +69,11 @@ structure Jumps (entry back : BitVec 32) (n : Nat) : Prop where
   rear : ∃ d, decodeInstruction back = some (.base (.JAL .x0 d)) ∧
     W (4096+4*n)+232#64+signExtend21 d = 0x13dc#64
 
-theorem kg_jumps : Jumps 0x0150106f#32 0xae1fe06f#32 1541 :=
-  ⟨⟨6164#21,rfl,rfl⟩,⟨2091744#21,rfl,rfl⟩⟩
+theorem kg_jumps : Jumps 0x38d0106f#32 0xf68fe06f#32 1763 :=
+  ⟨⟨7052#21,rfl,rfl⟩,⟨2090856#21,rfl,rfl⟩⟩
 
-theorem sg_jumps : Jumps 0x0110606f#32 0xae5f906f#32 6660 :=
-  ⟨⟨26640#21,rfl,rfl⟩,⟨2071268#21,rfl,rfl⟩⟩
+theorem sg_jumps : Jumps 0x4b90606f#32 0xe3cf906f#32 6958 :=
+  ⟨⟨27832#21,rfl,rfl⟩,⟨2070076#21,rfl,rfl⟩⟩
 
 private theorem jump {s : MachineState} {p : Word} {d : BitVec 21}
     (hf : fetch im s = some (.base (.JAL .x0 d)))

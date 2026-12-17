@@ -1,5 +1,3 @@
--- Modified 2026-12-17 (Yukon, pad chain): the verifier code behind the path core moved down by 50 words; addresses and jump words follow.
--- Modified 2026-12-17 (Yukon, path links): the verifier code behind the path routes moved down by 164 words; addresses and jump words follow.
 -- Modified 2026-12-16 (Yukon, digit calls): the verifier code behind the suffix groups moved down by 122 words; addresses and jump words follow.
 -- Modified 2026-12-16 (Yukon, scan loop): the verifier code behind the long-division scan moved down by 210 words; addresses and jump words follow.
 -- Modified 2026-12-16 (Yukon, limb loop): the verifier code behind the suffix limb copy moved down by 250 words; addresses and jump words follow.
@@ -262,7 +260,7 @@ theorem dh_store {image : Image} {p : Word} (hc : CodeAt image p CODE_decode_hms
 
 /-- Jump to the two head-rank stores and rejoin at the leaf pointer setup. -/
 theorem finish_digest {image : Image} {p : Word} (hc : CodeAt image p CODE_decode_hmsg_fields)
-    (hf : CodeAt image (p + 0x18e0#64) finishCode) (s : MachineState)
+    (hf : CodeAt image (p + 0x1c38#64) finishCode) (s : MachineState)
     (hpc : s.pc = p + BitVec.ofNat 64 (4 * 50)) (a : BitVec 256)
     (h5 : s.getReg .x5 = 0x1040#64) (h15 : s.getReg .x15 = BitVec.ofNat 64 (dw a 1))
     (hw : s.getMem 0x1050#64 = BitVec.ofNat 64 (dw a 2)) :
@@ -273,12 +271,12 @@ theorem finish_digest {image : Image} {p : Word} (hc : CodeAt image p CODE_decod
       t.getReg .x16 = 0x1400#64 ∧ t.getReg .x17 = 0x1470#64 ∧ t.getReg .x30 = 0x1410#64 := by
   obtain ⟨x, sx, _, px, rx, mx⟩ := plain_block hc 50 1 rfl (by decide) dhSymC dhIndC rfl rfl s hpc
   replace rx : RegsPreserved [] s x := rx _ rfl
-  have hp : x.pc = p + 0x18e0#64 := px.trans (bv_reloc_off p _ _ _ (by simp [dhSymC.res, E.eval]))
+  have hp : x.pc = p + 0x1c38#64 := px.trans (bv_reloc_off p _ _ _ (by simp [dhSymC.res, E.eval]))
   have g5 := (rx .x5 (by decide)).trans h5
   have g15 := (rx .x15 (by decide)).trans h15
   have sy := symRun_reloc finishSym finishInd hf x hp (by
     simp only [Result.obligs, finishSym.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, g5]; decide)
-  generalize hq : finishSym.res.pc.eval x + (p + 0x18e0#64 - 0x1000#64) = q at *
+  generalize hq : finishSym.res.pc.eval x + (p + 0x1c38#64 - 0x1000#64) = q at *
   have py : (finishSym.res.st.toState x q).pc = p + BitVec.ofNat 64 (4*58) :=
     hq.symm.trans (bv_reloc_off p _ _ _ (by simp [finishSym.res, E.eval]))
   have ry : RegsPreserved [.x29] x (finishSym.res.st.toState x q) := SymState.regsPreserved rfl x _
@@ -549,10 +547,10 @@ private theorem dfLastInd : allPcIndep (rkCut 0 7) = true := rfl
 
 /-- Save the last leaf and owner, jump to ranks and store the last rank. -/
 theorem df_mid {image : Image} {p : Word} (hc : CodeAt image p CODE_decode_hmsg_fields)
-    (hr : CodeAt image (p + 0x18fc#64) ranksCode) (s : MachineState)
+    (hr : CodeAt image (p + 0x1c54#64) ranksCode) (s : MachineState)
     (hpc : s.pc = p + BitVec.ofNat 64 (4 * 79)) (W : Nat) (hW : W < 2 ^ 64)
     (h16 : s.getReg .x16 = 0x1470#64) (h15 : s.getReg .x15 = BitVec.ofNat 64 W) :
-    ∃ t, Steps image s 10 16 t ∧ t.pc = p + 0x18fc#64 + BitVec.ofNat 64 (4 * 7) ∧
+    ∃ t, Steps image s 10 16 t ∧ t.pc = p + 0x1c54#64 + BitVec.ofNat 64 (4 * 7) ∧
       RegsPreserved [.x6,.x7,.x28] s t ∧ t.getReg .x7 = 255#64 ∧
       t.getMem 0x1470#64 = s.getReg .x6 ∧ t.getMem 0x14f0#64 = s.getReg .x28 ∧
       t.getMem 0x1570#64 = BitVec.ofNat 64 (W / 2^26 / 5265 % 255) ∧
@@ -560,7 +558,7 @@ theorem df_mid {image : Image} {p : Word} (hc : CodeAt image p CODE_decode_hmsg_
   have s1 := symRun_reloc dfJump dfInd (CodeAt.sub hc 79 3 (by decide)) s hpc (by
     simp only [Result.obligs, dfJump.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h16]; decide)
   generalize hq1 : dfJump.res.pc.eval s + (p + BitVec.ofNat 64 (4 * 79) - 0x1000#64) = q1 at *
-  have p1 : (dfJump.res.st.toState s q1).pc = p + 0x18fc#64 := hq1.symm.trans (bv_reloc_off p _ _ _ (by simp [dfJump.res, E.eval]))
+  have p1 : (dfJump.res.st.toState s q1).pc = p + 0x1c54#64 := hq1.symm.trans (bv_reloc_off p _ _ _ (by simp [dfJump.res, E.eval]))
   have r1 : RegsPreserved [] s (dfJump.res.st.toState s q1) := SymState.regsPreserved rfl s _
   have m1 : MemEqOutside [(0x1470, 0x1478), (0x14f0, 0x14f8), (0x1570, 0x1578)] s (dfJump.res.st.toState s q1) := by
     refine SymState.memEqOutside s _ fun kv hkv m hm => ?_
@@ -580,7 +578,7 @@ theorem df_mid {image : Image} {p : Word} (hc : CodeAt image p CODE_decode_hmsg_
   have st := symRun_reloc dfLast dfLastInd (CodeAt.sub hr 0 7 (by decide)) x
     (p1.trans (BitVec.add_zero _).symm) (by
       simp only [Result.obligs, dfLast.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, g16]; decide)
-  generalize hq : dfLast.res.pc.eval x + (p + 0x18fc#64 + BitVec.ofNat 64 (4*0) - 0x1000#64) = q at *
+  generalize hq : dfLast.res.pc.eval x + (p + 0x1c54#64 + BitVec.ofNat 64 (4*0) - 0x1000#64) = q at *
   have mt (m : Word) (h : m ≠ 0x1570#64) : (dfLast.res.st.toState x q).getMem m = x.getMem m := by
     rw [SymState.toState_getMem, memEval_eq_of_ne]
     intro kv hkv
@@ -668,7 +666,7 @@ theorem df_words {image : Image} {p : Word} (hc : CodeAt image p ranksCode) (s :
 /-- The relocated decoder uses the caller's two upper leaves and the four hash words.
 It returns with all 15 weighted ranks in their original order. -/
 theorem decodeHmsgFields_run {image : Image} {p : Word} (hc : CodeAt image p CODE_decode_hmsg_fields)
-    (hf : CodeAt image (p + 0x18e0#64) finishCode) (hrk : CodeAt image (p + 0x18fc#64) ranksCode)
+    (hf : CodeAt image (p + 0x1c38#64) finishCode) (hrk : CodeAt image (p + 0x1c54#64) ranksCode)
     (s : MachineState) (hpc : s.pc = p)
     (a : BitVec 256) (gd : Good p60) (carry : Nat) (hout : HoutAt s a) (hgd : dec ok60 a = some (gd, carry))
     (ha2 : s.getReg .x12 = BitVec.ofNat 64 gd.pos.lf3.val) (ha3 : s.getReg .x13 = BitVec.ofNat 64 gd.pos.lf2.val) :

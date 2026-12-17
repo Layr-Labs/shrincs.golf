@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, verifier rank tables generated at start-up): the verifier start-up is 1,668 steps longer (rank generator of PR 996): VF_OWN 250,892 -> 252,560, bound 130 * 2,259 + VF_OWN = 546,230 <= 550,800.
 -- Modified 2026-12-17 (Yukon, pad chain): the pad chain costs 372 cycles and the branch dispatcher saves 6; the own-cycle bound rises to 250,892.
 -- Modified 2026-12-16 (Yukon, digit calls): the digit calls cost 223 cycles; the own-cycle bound rises to 250,526.
 -- Modified 2026-12-16 (Yukon, scan loop): the scan loop costs 1,091 cycles; the own-cycle bound rises to 250,303.
@@ -218,9 +219,9 @@ theorem parsed_eq (msg : Message) (p : ParsedSig) : verifyParsedM pk msg p = hQu
     as_aux_lemma => rfl
 
 /-- The whole program. -/
-theorem all_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (verifyIdeal pk msg sig) 250892 250891 Done := by
+theorem all_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (verifyIdeal pk msg sig) 252560 252559 Done := by
   obtain ⟨s, st, pc, ra, sp, hpk, hmsg, hsig, ro, zero⟩ := verify_start_init msg pk sig
-  refine Sim.steps st 106230 le_rfl le_rfl (n := 144662) (K := 144661) ?_
+  refine Sim.steps st 107898 le_rfl le_rfl (n := 144662) (K := 144661) ?_
   have hf : Fr pk s := ⟨sp, ro, hpk⟩
   obtain ⟨t, k, c, hk, hc, hst, g2, g3, g4⟩ := unpack_spec s sig pc ro hsig
   refine Sim.steps hst 16997 hk hc (n := 127665) (K := 127664) ?_
@@ -266,7 +267,7 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 set_option maxRecDepth 8000
 
 /-- The non-HASH cycle allowance includes the final exit. -/
-abbrev VF_OWN : Nat := 250892
+abbrev VF_OWN : Nat := 252560
 theorem vf_sum : ORACLE_QUERY_RISCV_CYCLES * VERIFY_COMPS + VF_OWN ≤ 550800 := by decide
 
 theorem verify_sim_of_bgs (BG : VerifyTopP.BgsVerifySpec) (HT : VerifyTopP.HtSpec) (msg : Message) (pk : PublicKey) (sig : Sig) : ExecSim

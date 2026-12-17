@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, verifier rank tables generated at start-up): the rank install at 0x3cd0 is `RankBoot.sgCode` (PR 996's 85-word generator and the 32-word tail unpacker, 117 words for 61); the handoff, the fold body, its exit and the bulk copy move up by 56 words (0x3ea4, 0x3eb4, 0x3ed4, 0x3ed8) and the jumps into and out of them follow; the boot region is 276 words.
 -- Modified 2026-12-17 (Yukon, pad chain on PR 993): the verifier code behind the path core moved down by 50 words; addresses and jump words follow.
 -- Modified 2026-12-17 (Yukon, path links on PR 993): the verifier code behind the path routes moved down by 164 words; addresses and jump words follow.
 -- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
@@ -27,7 +28,7 @@ set_option maxHeartbeats 1800000
 
 def prepareCode : List (BitVec 32) := [
   0x00010413#32, 0x00ff44b7#32, 0xc9048493#32, 0x00fe15b7#32, 0x80058593#32,
-  0x00100393#32, 0x0075b023#32, 0x1b640513#32, 0x248000ef#32]
+  0x00100393#32, 0x0075b023#32, 0x1b640513#32, 0x328000ef#32]
 shrincs_block prepareBlock := symRun {} prepareCode 0x3b6c#64 10
 
 def seedACode : List (BitVec 32) := [0x00100513#32, 0xfb9ff0ef#32]
@@ -159,17 +160,17 @@ theorem broad_length : (chunks 54 10 0 11).length = 16696 := by
 theorem broad_cycles : groupCost 54 10 0 11 = 37066 := by rfl
 
 def handoffCode : List (BitVec 32) := [
-  0x000010b7#32, 0x00408093#32, 0x00fa0137#32, 0xc40fe06f#32]
-shrincs_block handoffBlock := symRun {} handoffCode 0x3dc4#64 5
+  0x000010b7#32, 0x00408093#32, 0x00fa0137#32, 0xb60fe06f#32]
+shrincs_block handoffBlock := symRun {} handoffCode 0x3ea4#64 5
 
-def foldExit : List (BitVec 32) := [0xd9dff06f#32]
-shrincs_block foldExitBlock := symRun {} foldExit 0x3df4#64 2
+def foldExit : List (BitVec 32) := [0xcbdff06f#32]
+shrincs_block foldExitBlock := symRun {} foldExit 0x3ed4#64 2
 
 def synthCode := runtimeCode ++ prepareCode ++ seedACode ++ plainCode ++ resumeBCode ++
-  tailBCode ++ resumeCCode ++ seedCCode ++ broadCode ++ RankBoot.code ++ handoffCode ++
+  tailBCode ++ resumeCCode ++ seedCCode ++ broadCode ++ RankBoot.sgCode ++ handoffCode ++
   FoldStream.bodyCode ++ foldExit ++ Bulk.code
 
-theorem synth_length : synthCode.length = 220 := by rfl
+theorem synth_length : synthCode.length = 276 := by rfl
 
 structure Schedule (im : Image) : Prop where
   engine : Engine im
@@ -181,13 +182,13 @@ structure Schedule (im : Image) : Prop where
   resumeC : CodeAt im 0x3c3c resumeCCode
   seedC : CodeAt im 0x3c44 seedCCode
   broad : CodeAt im 0x3c4c broadCode
-  ranks : CodeAt im 0x3cd0 RankBoot.code
-  handoff : CodeAt im 0x3dc4 handoffCode
-  folds : CodeAt im 0x3dd4 FoldStream.bodyCode
-  exitFold : CodeAt im 0x3df4 foldExit
+  ranks : CodeAt im 0x3cd0 RankBoot.sgCode
+  handoff : CodeAt im 0x3ea4 handoffCode
+  folds : CodeAt im 0x3eb4 FoldStream.bodyCode
+  exitFold : CodeAt im 0x3ed4 foldExit
 
 theorem schedule {im : Image} (hc : CodeAt im 0x3ac8 synthCode) : Schedule im :=
-  ⟨engine (CodeAt.sub hc 0 41 (by decide)) (CodeAt.sub hc 204 16 (by decide)),
+  ⟨engine (CodeAt.sub hc 0 41 (by decide)) (CodeAt.sub hc 260 16 (by decide)),
    CodeAt.sub hc 41 9 (by decide),
    CodeAt.sub hc 50 2 (by decide),
    CodeAt.sub hc 52 33 (by decide),
@@ -196,10 +197,10 @@ theorem schedule {im : Image} (hc : CodeAt im 0x3ac8 synthCode) : Schedule im :=
    CodeAt.sub hc 93 2 (by decide),
    CodeAt.sub hc 95 2 (by decide),
    CodeAt.sub hc 97 33 (by decide),
-   CodeAt.sub hc 130 61 (by decide),
-   CodeAt.sub hc 191 4 (by decide),
-   CodeAt.sub hc 195 8 (by decide),
-   CodeAt.sub hc 203 1 (by decide)⟩
+   CodeAt.sub hc 130 117 (by decide),
+   CodeAt.sub hc 247 4 (by decide),
+   CodeAt.sub hc 251 8 (by decide),
+   CodeAt.sub hc 259 1 (by decide)⟩
 
 
 end ShrincsGolfCandidate.S2769.Machine.Vdp

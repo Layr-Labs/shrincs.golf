@@ -1,3 +1,5 @@
+-- Modified 2026-12-17 (Yukon, signer tail as a third unpack pass): the signer image is 67 bytes smaller (third unpack pass in place of the tail unpacker).
+-- Modified 2026-12-17 (Yukon, rank tables generated at start-up on PR 993): the signer image is 1,136 bytes smaller (rank generator of PR 996 in place of the pair dictionary).
 -- Modified 2026-12-17 (Yukon, two unpack passes on PR 993): the signer image is 712 bytes smaller (two unpack passes in place of the tape and the window decoder).
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
@@ -141,7 +143,7 @@ theorem linked (h : p.Fits) (children tail : List (BitVec 32))
     let base := Release.entry children
     Release.At p.image base ∧ CodeAt p.image 0x39cc children ∧
     CodeAt p.image (base+72) code ∧ CodeAt p.image (base+340) tail ∧
-    p.image.byteSize = 16140 + 4*(children.length+tail.length) + p.extra.length := by
+    p.image.byteSize = 14937 + 4*(children.length+tail.length) + p.extra.length := by
   obtain ⟨rel,child,body⟩ := Release.linked h children (code ++ tail) rest d dec target
   obtain ⟨init,last⟩ := Fold91.split_code body
   refine ⟨rel,child,init,?_,?_⟩

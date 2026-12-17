@@ -1,3 +1,5 @@
+-- Modified 2026-12-17 (Yukon, signer tail as a third unpack pass): the rank install at 0x79dc is `RankBoot.sgCode3` (the generator and the third-pass header, 89 words for 117); the handoff moves to 0x7b40; the generator is 207 words.
+-- Modified 2026-12-17 (Yukon, rank tables generated at start-up on PR 993): the rank install at 0x79dc is the signer's `RankBoot.sgCode` (PR 996's 85-word generator and the 32-word tail unpacker, 117 words in place of 61); the handoff moves to 0x7bb0 (its jump back to 0x1584 follows); the generator is 235 words.
 -- Modified 2026-12-17 (Yukon, two unpack passes on PR 993): the prepare slot at 0x7878 starts with the three start words of the two unpack passes and keeps the table cursor and scratch words; the window decoder and its exit jump leave the generator (189 -> 179 words), as on the PR 989 line.
 -- Modified 2026-12-17 (Yukon, quad routine for the digits 7..10): the signer packer is 12 words shorter; lengths, sizes and the addresses of the generator behind it follow.
 -- Modified 2026-12-17 (Yukon, quad routine shared with the chain loop): the signer packer is 22 words shorter; lengths, sizes and the addresses of the generator behind it follow.
@@ -15,7 +17,7 @@
 -- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
 -- Modified 2026-12-16 by PiHiker. Pack signer rounds contiguously and relink their callers.
 -- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
-import ShrincsGolfCandidate.Match.Machine.RankInstall
+import ShrincsGolfCandidate.Match.Machine.RankCwInstall
 import ShrincsGolfCandidate.Match.Machine.DpCalls
 import ShrincsGolfCandidate.Match.Machine.FoldStream
 import ShrincsGolfCandidate.Match.Machine.SigWindow
@@ -169,13 +171,13 @@ theorem broad_length : (chunks 54 10 0 11).length = 16696 := by
 theorem broad_cycles : groupCost 54 10 0 11 = 69930 := by rfl
 
 def handoffCode : List (BitVec 32) := [
-  0x00ff3137#32, 0x97010113#32, 0xaadf906f#32]
-shrincs_block handoffBlock := symRun {} handoffCode 0x7ad0#64 4
+  0x00ff3137#32, 0x97010113#32, 0xa3df906f#32]
+shrincs_block handoffBlock := symRun {} handoffCode 0x7b40#64 4
 
 def synthCode := runtimeCode ++ prepareCode ++ seedACode ++ plainCode ++ resumeBCode ++
-  tailBCode ++ resumeCCode ++ seedCCode ++ broadCode ++ RankBoot.code ++ handoffCode
+  tailBCode ++ resumeCCode ++ seedCCode ++ broadCode ++ RankBoot.sgCode3 ++ handoffCode
 
-theorem synth_length : synthCode.length = 179 := by rfl
+theorem synth_length : synthCode.length = 207 := by rfl
 
 structure Schedule (im : Image) : Prop where
   engine : Engine im
@@ -187,8 +189,8 @@ structure Schedule (im : Image) : Prop where
   resumeC : CodeAt im 0x7948 resumeCCode
   seedC : CodeAt im 0x7950 seedCCode
   broad : CodeAt im 0x7958 broadCode
-  ranks : CodeAt im 0x79dc RankBoot.code
-  handoff : CodeAt im 0x7ad0 handoffCode
+  ranks : CodeAt im 0x79dc RankBoot.sgCode3
+  handoff : CodeAt im 0x7b40 handoffCode
 
 theorem schedule {im : Image} (hc : CodeAt im 0x7810 synthCode) : Schedule im :=
   ⟨engine (CodeAt.sub hc 0 26 (by decide)),
@@ -200,7 +202,7 @@ theorem schedule {im : Image} (hc : CodeAt im 0x7810 synthCode) : Schedule im :=
    CodeAt.sub hc 78 2 (by decide),
    CodeAt.sub hc 80 2 (by decide),
    CodeAt.sub hc 82 33 (by decide),
-   CodeAt.sub hc 115 61 (by decide),
-   CodeAt.sub hc 176 3 (by decide)⟩
+   CodeAt.sub hc 115 89 (by decide),
+   CodeAt.sub hc 204 3 (by decide)⟩
 
 end ShrincsGolfCandidate.S2769.Machine.DpBoot

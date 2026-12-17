@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, verifier rank tables generated at start-up): the bulk copy moved up by 56 words to 0x3ed8 (behind the longer rank install); the jump to it follows.
 -- Modified 2026-12-17 (Yukon, pad chain on PR 993): the verifier code behind the path core moved down by 50 words; addresses and jump words follow.
 -- Modified 2026-12-17 (Yukon, path links on PR 993): the verifier code behind the path routes moved down by 164 words; addresses and jump words follow.
 -- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
@@ -30,7 +31,7 @@ def setRowCode : List (BitVec 32) := [
 shrincs_block setRowBlock := symRun {} setRowCode 0x3b30#64 8
 
 def takeRowCode : List (BitVec 32) := [
-  0x2ac0006f#32]
+  0x38c0006f#32]
 shrincs_block takeRowBlock := symRun {} takeRowCode 0x3b4c#64 2
 
 def copyExitCode : List (BitVec 32) := [
@@ -47,14 +48,14 @@ structure Engine (im : Image) : Prop where
   take : CodeAt im 0x3b4c takeRowCode
   copy : CodeAt im 0x3b50 moveCode
   done : CodeAt im 0x3b68 copyExitCode
-  bulk : CodeAt im 0x3df8 Bulk.code
+  bulk : CodeAt im 0x3ed8 Bulk.code
 
 theorem runtime_length : runtimeCode.length = 41 := by rfl
 
 variable {im : Image}
 
 theorem engine (hc : CodeAt im 0x3ac8 runtimeCode)
-    (hb : CodeAt im 0x3df8 Bulk.code) : Engine im :=
+    (hb : CodeAt im 0x3ed8 Bulk.code) : Engine im :=
   ⟨CodeAt.sub hc 0 25 (by decide),CodeAt.sub hc 25 1 (by decide),
    CodeAt.sub hc 26 7 (by decide),CodeAt.sub hc 33 1 (by decide),
    CodeAt.sub hc 34 6 (by decide),CodeAt.sub hc 40 1 (by decide),hb⟩

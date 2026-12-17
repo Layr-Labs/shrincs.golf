@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, rank tables generated at start-up on PR 993): the tail unpacker takes the two address registers of the cursor (`tr.src`, `tr.dst`); this install (pair dictionary) stays the verifier's, the signer's is `sg_install` in RankCwInstall.
 -- Modified 2026-12-16 by PiHiker. Bridge the compact rank stream and the original read-only tables.
 import ShrincsGolfCandidate.Match.Machine.TailFinish
 
@@ -124,7 +125,7 @@ theorem install (hc : CodeAt im pc code) (hp : s.pc = pc)
     exact tf q (by simp;omega)
   have ty := Tail.keep y ft (by rw [Tail.len];decide) (by right;decide)
   have tail : CodeAt im (pc+116) Tail.code := CodeAt.sub hc 29 32 (by decide)
-  obtain ⟨v,tv,vp,vr,vf⟩ := Tail.install tail (tp.trans (BitVec.add_assoc _ _ _)) tr ty
+  obtain ⟨v,tv,vp,vr,vf⟩ := Tail.install tail (tp.trans (BitVec.add_assoc _ _ _)) tr.src tr.dst ty
   have vm := Tail.keep tm vf (by rw [masks_len];decide) (by left;rw [masks_len];decide)
   have vd := Tail.keep td vf (by rw [ranks_len];decide) (by left;rw [ranks_len])
   rw [orig,show rest=Tail.layout from Tail.output_eq]

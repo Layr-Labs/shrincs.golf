@@ -1,3 +1,10 @@
+-- Modified 2026-12-17 (Yukon, quad routine for the digits 7..10): the signer packer is 12 words shorter; lengths, sizes and the addresses of the generator behind it follow.
+-- Modified 2026-12-17 (Yukon, quad routine shared with the chain loop): the signer packer is 22 words shorter; lengths, sizes and the addresses of the generator behind it follow.
+-- Modified 2026-12-17 (Yukon, packed path quads): the signer packer is 84 words shorter; lengths, sizes and the addresses of the generator behind it follow.
+-- Modified 2026-12-17 (Yukon, helper moves on PR 993): muladd and emit_var leave the packer for the never-executed padding at 0x651c and 0x1e94, as in PR 989; the packer is 25 words shorter.
+-- Modified 2026-12-17 (Yukon, hole fill on PR 993): carry, reread and fOpen move into never-executed padding (0x61d4, 0x6694, 0x1c48) as in the hole-fill layout of PR 989; the signer tail is 96 words shorter.
+-- Modified 2026-12-17 (Yukon, chunk join): the signer header is 80 words shorter; the packer address, lengths, sizes and the addresses of the generator behind it follow.
+-- Modified 2026-12-17 (Yukon, shared route tails): the signer packer is 96 words shorter; lengths, sizes and the addresses of the generator behind it follow.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- PiHiker, 2026-12-16. Share the signer conversion loop and fit two startup routines in the released slots.
 -- PiHiker, 2026-12-16. Expand the signer prefix in place before the existing data loader.
@@ -44,13 +51,13 @@ theorem code_at {p : Word} {ws : List (BitVec 32)}
     show 1+(j-1) = (p.toNat-0x1000)/4 by unfold j; omega]
   exact h.trans (List.prefix_append _ _)
 
-theorem program_length (len : im.code.length = 7075) :
-    (program im pre).code.length = 7264 := by
+theorem program_length (len : im.code.length = 6660) :
+    (program im pre).code.length = 6849 := by
   simp only [program,List.length_cons,List.length_append,List.length_drop,len,synth_length]
 
-theorem program_at (len : im.code.length = 7075) :
+theorem program_at (len : im.code.length = 6660) :
     CodeAt (program im pre) 0x1000 [entry] ∧ Schedule (program im pre) := by
-  have body : (entry :: im.code.drop 1).length = 7075 := by
+  have body : (entry :: im.code.drop 1).length = 6660 := by
     rw [List.length_cons,List.length_drop,len]
   refine ⟨?_,schedule ?_⟩
   · apply CodeAt.of_append (pre:=[]) (post:=im.code.drop 1 ++ synthCode)
@@ -77,7 +84,7 @@ private theorem jump {s : MachineState} {p : Word} {d : BitVec 21}
 abbrev setupSteps := NttBoot.bootSteps + synthSteps + tapeCost
 abbrev setupCycles := NttBoot.bootCycles + synthSteps + tapeCost
 
-theorem startup {s : MachineState} (len : im.code.length = 7075)
+theorem startup {s : MachineState} (len : im.code.length = 6660)
     (nc : CodeAt im 0x1584 (driver rear)) (lc : CodeAt im 0x17a4 tapeCode)
     (np : pre.length = 4896) (full : pre ++ FoldStream.dst = SigWindow.dst)
     (hp : s.pc = 0x1000) (hr : s.getReg .x2 = W 0xffec40)

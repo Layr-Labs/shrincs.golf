@@ -1,3 +1,10 @@
+-- Modified 2026-12-17 (Yukon, quad routine for the digits 7..10): the signer packer is 12 words shorter; lengths, sizes and the addresses of the generator behind it follow.
+-- Modified 2026-12-17 (Yukon, quad routine shared with the chain loop): the signer packer is 22 words shorter; lengths, sizes and the addresses of the generator behind it follow.
+-- Modified 2026-12-17 (Yukon, packed path quads): the signer packer is 84 words shorter; lengths, sizes and the addresses of the generator behind it follow.
+-- Modified 2026-12-17 (Yukon, helper moves on PR 993): muladd and emit_var leave the packer for the never-executed padding at 0x651c and 0x1e94, as in PR 989; the packer is 25 words shorter.
+-- Modified 2026-12-17 (Yukon, hole fill on PR 993): carry, reread and fOpen move into never-executed padding (0x61d4, 0x6694, 0x1c48) as in the hole-fill layout of PR 989; the signer tail is 96 words shorter.
+-- Modified 2026-12-17 (Yukon, chunk join): the signer header is 80 words shorter; the packer address, lengths, sizes and the addresses of the generator behind it follow.
+-- Modified 2026-12-17 (Yukon, shared route tails): the signer packer is 96 words shorter; lengths, sizes and the addresses of the generator behind it follow.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- PiHiker, 2026-12-16. Share the signer conversion loop and fit two startup routines in the released slots.
 -- PiHiker, 2026-12-16. Pack the route operands into a single LUI and share the decoder.
@@ -29,8 +36,8 @@ def Blank (s : MachineState) :=
 
 /-- The entry has only the shortened suffix in memory. Initialize the
 constant row in memory below it, before relocating the prefix. -/
-theorem init_prefix (h : Schedule im) (hp : s.pc = 0x7ef4) (r : s.getReg .x2 = W 0xffe540) :
-    ∃ u, Steps im s 9 9 u ∧ u.pc = 0x8158 ∧ u.getReg .x8 = W 0xffe540 ∧
+theorem init_prefix (h : Schedule im) (hp : s.pc = 0x7878) (r : s.getReg .x2 = W 0xffe540) :
+    ∃ u, Steps im s 9 9 u ∧ u.pc = 0x7adc ∧ u.getReg .x8 = W 0xffe540 ∧
       u.getReg .x9 = W 0xff2970 ∧ u.getReg .x10 = W (0xffe540+1050) ∧ u.getReg .x11 = W (scratch 0) ∧
       u.getMem (W (scratch 0)) = 1#64 ∧
       MemEqOutside [(scratch 0,scratch 0+8)] s u := by
@@ -56,10 +63,10 @@ theorem init_prefix (h : Schedule im) (hp : s.pc = 0x7ef4) (r : s.getReg .x2 = W
 def Work (d e : Nat) (s t : MachineState) :=
   MemEqOutside [(scratch 1,scratch 11+3552),(d,e)] s t
 
-theorem copy_prefix (h : Schedule im) (hp : s.pc = 0x7ef4)
+theorem copy_prefix (h : Schedule im) (hp : s.pc = 0x7878)
     (r : s.getReg .x2 = W 0xffe540) (empty : Blank s)
     (ld : DataAt SigWindow.src 0xffe540 s) :
-    ∃ t, Steps im s 9460 9460 t ∧ t.pc = 0x7f18 ∧ t.getReg .x11 = W (scratch 0) ∧
+    ∃ t, Steps im s 9460 9460 t ∧ t.pc = 0x789c ∧ t.getReg .x11 = W (scratch 0) ∧
       t.getReg .x9 = W 0xff4a40 ∧ (∀ w p, CellRow t w p 0) ∧
       Pad t ∧ DataAt SigWindow.dst 0xff2970 t ∧
       MemEqOutside [(scratch 0,scratch 0+8),(0xff2970,0xff4a40)] s t := by

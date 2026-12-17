@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, helper moves on PR 993): muladd and emit_var leave the packer for the never-executed padding at 0x651c and 0x1e94, as in PR 989; the packer is 25 words shorter.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. The verifier retains the 53 instructions through the unrank return.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
@@ -319,6 +320,24 @@ theorem wots_code (hm : mid.length = 207) (hb : pre.length + 335 + post.length <
   have cut := CodeAt.sub full 0 53 (by decide)
   simpa only [unrankCore, Nat.mul_zero, show BitVec.ofNat 64 0 = 0#64 by rfl,
     BitVec.add_zero, List.drop_zero] using cut
+
+/-- The 11-word `emit_var` helper sits in the 15-word dead tail of `unrankCode`,
+which the signer (unlike the verifier) carries after the 53-word unrank core. -/
+theorem wots_tail (hm : mid.length = 207) (hb : pre.length + 335 + post.length < 2 ^ 32) :
+    CodeAt (convertImage (wotsBody pre mid post) extra)
+      (wotsBase pre + WOTS_unrank_wots + BitVec.ofNat 64 (4 * 53)) hlpEmitVar := by
+  have hc := main_code (wotsBody pre mid post) extra (by rw [wots_length pre mid post hm]; exact hb)
+  have div := rightCode (a := pre) hc
+  have half := rightCode (a := mid) (rightCode (a := CODE_divmod_128_64) div)
+  rw [hm, BitVec.add_assoc] at half
+  have un := rightCode (a := halfCode) half
+  rw [BitVec.add_assoc] at un
+  have full : CodeAt (convertImage (wotsBody pre mid post) extra)
+      (wotsBase pre + WOTS_unrank_wots) unrankCode := leftCode un
+  have cut := CodeAt.sub full 53 11 (by decide)
+  have h : (unrankCode.drop 53).take 11 = hlpEmitVar := rfl
+  rw [h] at cut
+  exact cut
 
 /-- Use the inter-routine gap for the shared T3 fallback. The scan falls
 through to resume. The two branches out of the root matcher land on the

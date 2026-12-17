@@ -1,4 +1,3 @@
--- Modified 2026-12-17 (Yukon, two unpack passes on PR 993): brought over unchanged from the PR 989 line for the signer data stage.
 import ShrincsGolfCandidate.Match.Machine.Lz
 -- Added 2026-12-16 (Yukon, packed data): an unpacking pass whose packed stream lies outside the part it writes; base PiHiker PR 984.
 

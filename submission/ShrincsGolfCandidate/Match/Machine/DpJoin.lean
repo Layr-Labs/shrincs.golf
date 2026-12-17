@@ -1,13 +1,14 @@
--- Modified 2026-12-17 (Yukon, quad routine for the digits 7..10): the signer packer is 12 words shorter; lengths, sizes and the addresses of the generator behind it follow.
--- Modified 2026-12-17 (Yukon, quad routine shared with the chain loop): the signer packer is 22 words shorter; lengths, sizes and the addresses of the generator behind it follow.
--- Modified 2026-12-17 (Yukon, packed path quads): the signer packer is 84 words shorter; lengths, sizes and the addresses of the generator behind it follow.
--- Modified 2026-12-17 (Yukon, helper moves on PR 993): muladd and emit_var leave the packer for the never-executed padding at 0x651c and 0x1e94, as in PR 989; the packer is 25 words shorter.
--- Modified 2026-12-17 (Yukon, hole fill on PR 993): carry, reread and fOpen move into never-executed padding (0x61d4, 0x6694, 0x1c48) as in the hole-fill layout of PR 989; the signer tail is 96 words shorter.
--- Modified 2026-12-17 (Yukon, chunk join): the signer header is 80 words shorter; the packer address, lengths, sizes and the addresses of the generator behind it follow.
--- Modified 2026-12-17 (Yukon, shared route tails): the signer packer is 96 words shorter; lengths, sizes and the addresses of the generator behind it follow.
+-- Modified 2026-12-16. Share the leaf initializers and embed the signer startup inside the vacated space.
+-- Modified 2026-12-16. Share header reconstruction across 41 scanner calls and relocate the signer packer and startup by 80 words.
+-- Modified 2026-12-16. Adapt prasincs PR 992 P2/P4 counted signer rows to the two-pass startup from PR 991. Keep the scan and row helpers in the boot region.
+-- Modified 2026-12-16 (Yukon, link P7): packer emit64 helper moved into the dead hole at 0x2440 (continues the hole fills of links P1/P5); base Yukon link P6 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, link P6): packer muladd helper moved into the route-code nop hole at 0x651c, idea from zereraz submission 8ff7dc82; base Yukon link P5 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, link P5): two sign boot routines moved into unreachable holes; base Yukon link P4 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, link P4): constant-step loop for the width-43 row table; base Yukon link P3 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, link P2): boot row calls of the signer tables run as two counted loops; base Yukon link P1 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
+-- Modified 2026-12-16. Store three path parameters in one instruction and share their decoder.
+-- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- PiHiker, 2026-12-16. Share the signer conversion loop and fit two startup routines in the released slots.
--- PiHiker, 2026-12-16. Pack the route operands into a single LUI and share the decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
 -- Modified 2026-12-16 by PiHiker. Pack signer rounds contiguously and relink their callers.
 import ShrincsGolfCandidate.Match.Machine.DpTables
@@ -70,10 +71,10 @@ theorem broad_bytes : (dpBytes 54 1 11).length = 16704 := by
 theorem table_bytes : tables.length = 34096 := by
   rw [tables,List.length_append,List.length_append,plain_bytes,middle_bytes,broad_bytes]
 
-theorem tables_run {im : Image} {s : MachineState} (h : Schedule im) (hp : s.pc = 0x789c)
+theorem tables_run {im : Image} {s : MachineState} (h : Schedule im) (hp : s.pc = 0x51d0)
     (ha : s.getReg .x11 = W (scratch 0)) (hd : s.getReg .x9 = W 0xff4a40)
     (z : ∀ w p, CellRow s w p 0) (pad : Pad s) :
-    ∃ t, Steps im s 149686 149686 t ∧ t.pc = 0x79dc ∧
+    ∃ t, Steps im s 149720 149720 t ∧ t.pc = 0x5268 ∧
       DataAt tables 0xff4a40 t ∧ Work 0xff4a40 0xffcf70 s t := by
   obtain ⟨u,su,up,u9,uz,ur,ud,um⟩ := plain_run h hp ha hd (z 43 11) pad
   obtain ⟨v,uv,vp,v9,vz,vd,vm⟩ := middle_run h up u9 ur uz

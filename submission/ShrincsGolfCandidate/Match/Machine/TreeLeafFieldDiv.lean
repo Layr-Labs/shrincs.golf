@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 by ty-perbole. Share the signer's coefficient loop.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Prove the new table cursor, frame and exact live record bounds. Use the shortened NTT section size.
 import ShrincsGolfCandidate.Match.Machine.TreeLeafFieldPoly
@@ -1755,6 +1756,75 @@ theorem conversion_run {image : Image} {entry : Word} (l : Fin 4)
   obtain ⟨t, ut, tp, tr, tc, tf⟩ := conversion_digits digits u up ws 0 n hraw hwidth hcoef ur uw
   rw [conversionCoefficients_eq _ _ (conversionWords_lt uw) hwidth, ← hn] at tc
   refine ⟨t, (su.trans ut).of_eq ?_ ?_, tp.trans (BitVec.add_assoc entry 40#64 204#64),
+    urg.trans tr (by intro r; cases r <;> decide) (by intro r; cases r <;> decide), tc, ?_⟩
+  · rw [← hn]; unfold visits; omega
+  · rw [← hn]; unfold visits; omega
+  · intro a ha
+    rw [tf, um]
+    simpa only [Nat.mul_zero, Nat.add_zero, Nat.zero_add, ← hn] using ha
+
+/-- Signer callers share one coefficient loop. The jump replaces the
+identity add to x20, keeping the same setup cost and preserving x1. -/
+def conversionStub (l : Fin 4) : List (BitVec 32) :=
+  [0x00040a37#32,
+   ![0x00041ab7#32, 0x00042ab7#32, 0x00041ab7#32, 0x00041ab7#32] l,
+   ![0x260a8a93#32, 0x760a8a93#32, 0x1a0a8a93#32, 0x4c0a8a93#32] l,
+   0x00044b37#32, 0x000b0b13#32,
+   ![0x12300b93#32, 0x27300b93#32, 0x11800b93#32, 0x14900b93#32] l,
+   0x00200c37#32, 0xfffc0c13#32, 0x08700c93#32,
+   ![0x07c0006f#32, 0x0540006f#32, 0x02c0006f#32, 0x0040006f#32] l]
+
+theorem conversion_stub_length (l : Fin 4) : (conversionStub l).length = 10 := rfl
+theorem conversion_digit_length : conversionDigitCode.length = 51 := rfl
+
+shrincs_block stubSetup0 := symRun {} (conversionStub 0) 0x1000#64 10
+shrincs_block stubSetup1 := symRun {} (conversionStub 1) 0x1000#64 10
+shrincs_block stubSetup2 := symRun {} (conversionStub 2) 0x1000#64 10
+shrincs_block stubSetup3 := symRun {} (conversionStub 3) 0x1000#64 10
+
+private theorem conversion_stub_setup {image : Image} (l : Fin 4)
+    (hc : CodeAt image (BitVec.ofNat 64 (0x1444 + 40*l.val)) (conversionStub l))
+    (s : MachineState) (hs : s.pc = (BitVec.ofNat 64 (0x1444 + 40*l.val))) :
+    ∃ t, Steps image s 10 10 t ∧ t.pc = 0x14e4 ∧
+      ConversionRegs t (8 * prfCalls l) 0 (coefficients l) ∧
+      RegsPreserved [.x20, .x21, .x22, .x23, .x24, .x25] s t ∧
+      ∀ a, t.getMem a = s.getMem a := by
+  fin_cases l
+  · exact ⟨_,symRun_reloc stubSetup0 rfl hc s hs trivial,rfl,
+      ⟨rfl,rfl,rfl,rfl,rfl,rfl⟩,SymState.regsPreserved rfl _ _,SymState.memEq_of_nil rfl _ _⟩
+  · exact ⟨_,symRun_reloc stubSetup1 rfl hc s hs trivial,rfl,
+      ⟨rfl,rfl,rfl,rfl,rfl,rfl⟩,SymState.regsPreserved rfl _ _,SymState.memEq_of_nil rfl _ _⟩
+  · exact ⟨_,symRun_reloc stubSetup2 rfl hc s hs trivial,rfl,
+      ⟨rfl,rfl,rfl,rfl,rfl,rfl⟩,SymState.regsPreserved rfl _ _,SymState.memEq_of_nil rfl _ _⟩
+  · exact ⟨_,symRun_reloc stubSetup3 rfl hc s hs trivial,rfl,
+      ⟨rfl,rfl,rfl,rfl,rfl,rfl⟩,SymState.regsPreserved rfl _ _,SymState.memEq_of_nil rfl _ _⟩
+
+/-- The signer returns through the one shared return instruction at 0x15b0. -/
+theorem conversion_shared_run {image : Image} (l : Fin 4)
+    (hc : CodeAt image (BitVec.ofNat 64 (0x1444 + 40*l.val)) (conversionStub l))
+    (digits : CodeAt image 0x14e4 conversionDigitCode)
+    (s : MachineState) (hp : s.pc = (BitVec.ofNat 64 (0x1444 + 40*l.val)))
+    (ws : List Nat) (hlen : ws.length = 8 * prfCalls l) (hw : ConversionWords s 0 ws) :
+    let visits := conversionVisits (coefficients l) ws.length
+    ∃ t, Steps image s (10 + 14 * coefficients l + 37 * visits)
+        (10 + 14 * coefficients l + 46 * visits) t ∧
+      t.pc = 0x15b0 ∧ RegsPreserved conversionClob s t ∧
+      CoefficientsAt t 0 (ShrincsGolfCandidate.S2769.coefsOf (coefficients l) (wordValue ws)) ∧
+      MemEqOutside [(rawBase, coefBase), (coefBase, coefBase + 24 * coefficients l)] s t := by
+  intro visits
+  obtain ⟨u, su, up, ur, urg, um⟩ := conversion_stub_setup l hc s hp
+  have hpos : 0 < coefficients l := by fin_cases l <;> decide
+  obtain ⟨n, hn⟩ : ∃ n, coefficients l = n + 1 := ⟨coefficients l - 1, by omega⟩
+  have hraw : ws.length ≤ (coefBase - rawBase) / 4 := by rw [hlen]; fin_cases l <;> decide
+  have hwidth : 4 * (n + 1) ≤ ws.length := by rw [← hn, hlen]; fin_cases l <;> decide
+  have hcoef : coefBase + 24 * (0 + (n + 1)) ≤ workBase := by rw [← hn]; fin_cases l <;> decide
+  have uw : ConversionWords u 0 ws := by
+    intro j hj
+    simpa only [conversionWord, MachineState.getWord32, um] using hw j hj
+  rw [← hlen, hn] at ur
+  obtain ⟨t, ut, tp, tr, tc, tf⟩ := conversion_digits digits u up ws 0 n hraw hwidth hcoef ur uw
+  rw [conversionCoefficients_eq _ _ (conversionWords_lt uw) hwidth, ← hn] at tc
+  refine ⟨t, (su.trans ut).of_eq ?_ ?_, tp,
     urg.trans tr (by intro r; cases r <;> decide) (by intro r; cases r <;> decide), tc, ?_⟩
   · rw [← hn]; unfold visits; omega
   · rw [← hn]; unfold visits; omega

@@ -1,10 +1,21 @@
--- Modified 2026-12-17 (Yukon, verifier rank tables generated at start-up): the disk is the fold stream and the signer's rank part (`RankBoot.sgCompact`) at 0xfff630; the start-up takes 107,898 steps (was 106,230).
+-- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
+-- Modified 2026-12-16 by ty-perbole. Count plain and table pairs, join parity paths.
+-- Modified 2026-12-16 by ty-perbole. Adapt Sikloon-btc PR 994 (9a7f6b94) path schedules to a shorter fold and packed startup.
+-- Modified 2026-12-16. Count the mask loop and share the pair-output routines.
+-- Modified 2026-12-16. Share the indexed verifier-chain loads and setup, then relocate startup.
+-- Modified 2026-12-16. Restore the verifier fold tape from a 528-byte payload before table synthesis, charging 5,478 steps and cycles.
+-- Modified 2026-12-16. Rebase prasincs PR 992 boot loops on PiHiker PR 993 key generation and short verifier.
+-- Modified 2026-12-16. Rebase prasincs PR 992 P3/P4 verifier loops onto Sikloon-btc PR 991 and adjust handoff, cycle counts and size.
+-- Modified 2026-12-16 (Yukon, link P4): constant-step loop for the width-43 row table; base Yukon link P3 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, link P3): verifier row-call block as counted loops; base Yukon link P2 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 -- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
 -- Modified 2026-12-16 by PiHiker. Batch row copies in groups of four.
 -- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
 -- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
 -- Modified 2026-12-16 by PiHiker. Install a verifier-only generated table prefix.
 import ShrincsGolfCandidate.Match.Machine.VdpInstall
+import ShrincsGolfCandidate.Match.Machine.VTapeIndex
+import ShrincsGolfCandidate.Match.Machine.VTapeDict
 
 namespace ShrincsGolfCandidate.S2769.Machine
 
@@ -43,11 +54,59 @@ private theorem vdp_keep_sig {s t : MachineState} {ranges : List (Nat × Nat)}
   rw [bv_ofNat_toNat_of_lt (by omega)]
   exact .inl (by have := hlo rng hrng; omega)
 
+/-- Reconstruct the table loader's input. The index pass ends before the
+stored payload. The dictionary pass starts immediately after the index
+output and stops before the compact rank data. -/
+private theorem tape_restore {u : MachineState}
+    (pc : u.pc = 0x3304) (sp : u.getReg .x2 = W 0xfff310)
+    (blank : Vdp.Blank u)
+    (ld : DataAt (VTape.payload ++ RankBoot.compact) 0xfff310 u) :
+    ∃ w, Steps verifyImage u 5478 5478 w ∧ w.pc = 0x30d8 ∧
+      w.getReg .x2 = W 0xfff030 ∧ Vdp.Blank w ∧
+      DataAt (FoldStream.src ++ RankBoot.compact) 0xfff030 w ∧
+      MemEqOutside [(0xfff030,0xfff520)] u w := by
+  obtain ⟨tape,ranks⟩ := DpBoot.split_data (b := 0xfff520) ld
+    (by rw [VTape.payload_length]) (by rw [VTape.payload_length])
+  obtain ⟨v,uv,vp,vs,v10,v28,idx,vm⟩ :=
+    VTape.index_run codeAt_indices pc sp tape
+  have packet : DataAt VTape.payload 0xfff310 v := by
+    apply Vdp.keep_data tape _ (by rw [VTape.payload_length]; decide)
+    intro x lo _
+    exact vm x (by simp; omega)
+  obtain ⟨w,vw,wp,ws,dict,wm⟩ :=
+    VTape.dict_run codeAt_dictionary vp vs v10 v28 packet
+  have frame : MemEqOutside [(0xfff030,0xfff520)] u w := by
+    intro x hx
+    simp at hx
+    exact (wm x (by simp; omega)).trans (vm x (by simp; omega))
+  have fresh : Vdp.Blank w := by
+    intro q hq hlt
+    have qnat : (W q).toNat = q := bv_ofNat_toNat_of_lt (by omega)
+    exact (frame (W q) (by simp only [List.mem_singleton,forall_eq]; rw [qnat]; omega)).trans (blank q hq hlt)
+  have len : (wordsLE (FoldStream.cells.take 55)).length = 440 := by
+    rw [wordsLE_length,List.length_take,FoldStream.cells_len,Nat.min_eq_left (by decide)]
+  have idx' : DataAt (wordsLE (FoldStream.cells.take 55)) 0xfff030 w := by
+    apply Vdp.keep_data idx _ (by rw [len]; decide)
+    intro x _ hi
+    rw [len] at hi
+    exact wm x (by simp; omega)
+  have fold : DataAt FoldStream.src 0xfff030 w := by
+    have both := joinData idx' dict (by rw [len]) (by rw [len])
+    unfold wordsLE at both
+    rw [← List.flatMap_append,List.take_append_drop] at both
+    exact both
+  have packed : DataAt RankBoot.compact 0xfff520 w := by
+    apply Vdp.keep_data ranks _ (by rw [RankBoot.compact_len]; decide)
+    intro x lo _
+    exact frame x (by simp; omega)
+  exact ⟨w,uv.trans vw,wp,ws,fresh,
+    joinData fold packed (by rw [FoldStream.src_len]) (by rw [FoldStream.src_len]),frame⟩
+
 /-- Recover the old logical verifier data. The compact image has a higher
 load address. Below the scratch region, all initial zeroes are preserved. -/
 theorem verify_start_init (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
     let s := initialState vfSub .verify (msg, pk, sig)
-    ∃ t, Steps verifyImage s 107898 107898 t ∧ t.pc = VF_PC_unpack_sig ∧
+    ∃ t, Steps verifyImage s 111761 111761 t ∧ t.pc = VF_PC_unpack_sig ∧
       t.getReg .x1 = 0x1004#64 ∧ t.getReg .x2 = BitVec.ofNat 64 STACK_TOP ∧
       PkInMem t pk ∧ MsgInMem t msg ∧ readBuffer t 80 2754 = sig ∧ RodataAt t ∧
       ∀ a : Word, 2834 ≤ a.toNat → a.toNat < 0xfe05f0 → t.getMem a = 0 := by
@@ -62,15 +121,20 @@ theorem verify_start_init (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
     apply hzero
     · rw [W,bv_ofNat_toNat_of_lt (by omega)];omega
     · rw [W,bv_ofNat_toNat_of_lt (by omega)];unfold diskBase;omega
-  have load : DataAt (FoldStream.src ++ RankBoot.sgCompact) 0xfff630 u := by
+  have packet : DataAt (VTape.payload ++ RankBoot.compact) 0xfff310 u := by
     intro i hi
     exact hro i hi
+  obtain ⟨w,uw,wp,ws,fresh,load,decoded⟩ := tape_restore (u := u) rfl hr blank packet
   obtain ⟨t,ht,hentry,hra,hsp,data,frame⟩ :=
-    Vdp.restore (Vdp.schedule vdp_at) (s:=u) rfl hr blank load
-  have hs : MemEqOutside [(0xfe05f0,0x1000000)] s t := fun a ha => frame a ha
+    Vdp.restore (Vdp.schedule vdp_at) (s := w) wp ws fresh load
+  have hs : MemEqOutside [(0xfe05f0,0x1000000)] s t := by
+    intro a ha
+    have before : t.getMem a = w.getMem a := frame a ha
+    simp at ha
+    exact before.trans (decoded a (by simp; omega))
   have eq (a : Word) (h : a.toNat < 0xfe05f0) : t.getMem a = s.getMem a :=
     hs a (by simp [h])
-  refine ⟨t,he.trans ht,hentry,hra,hsp,
+  refine ⟨t,(he.trans uw).trans ht,hentry,hra,hsp,
     ⟨(eq _ (by decide)).trans hpk.1,(eq _ (by decide)).trans hpk.2⟩,?_,?_,?_,?_⟩
   · intro i hi
     have l : (BitVec.ofNat 64 (48+8*i)).toNat < 0xfe05f0 := by

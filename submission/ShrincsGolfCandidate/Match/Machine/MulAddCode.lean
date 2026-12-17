@@ -1,4 +1,3 @@
--- Modified 2026-12-17 (Yukon, helper moves on PR 993): muladd and emit_var leave the packer for the never-executed padding at 0x651c and 0x1e94, as in PR 989; the packer is 25 words shorter.
 -- Modified 2026-12-16 (Yukon, link P2): the 15-word muladd helper is moved from the
 -- end of the signer packer into the 15-word dead nop hole of the route code at 0x651c.
 -- Base PiHiker PR 984 (3ea77afc) + prasincs PR 986 (b96fc37b).

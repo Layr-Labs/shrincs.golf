@@ -1,3 +1,7 @@
+-- Modified 2026-12-16. Share verifier preparation and initialize the chain and pair cursors.
+-- Modified 2026-12-16. Count the mask loop and share the pair-output routines.
+-- Modified 2026-12-16. Share verifier chain setup across both schedules and relink both loops.
+-- Modified 2026-12-16. Integrate PiHiker PR 993 short verifier fold and retargeted boot with our packed signer.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
 -- Modified 2026-12-16 by PiHiker. Share the verifier's two WOTS loop bodies with an x1 return link.
@@ -36,14 +40,16 @@ abbrev chRng : List (Nat × Nat) := [(0x1000, 0x1060), (0x1600, 0x1780), (0x3600
 
 /-! ### Initialize the hash buffer and the pair blocks -/
 
-def setupLen (l : Fin 4) := if l.val % 2 = 0 then 25 else 28
-def firstChain (l : Fin 4) := foldPC (startIndex l + 54 + setupLen l)
+def setupLen (l : Fin 4) := if l.val % 2 = 0 then 31 else 30
+def firstChain (_l : Fin 4) := foldPC 71
 
 structure Prepared (l : Fin 4) (tree lf : Nat) (s : MachineState) : Prop where
   pc : s.pc = firstChain l
   x5 : s.getReg .x5 = 0#64
   x11 : s.getReg .x11 = 64#64
   x12 : s.getReg .x12 = ADDR_HOUT
+  x14 : s.getReg .x14 = 0#64
+  x15 : s.getReg .x15 = 0x3600#64
   x22 : s.getReg .x22 = 0x3600#64
   x24 : s.getReg .x24 = ((BitVec.ofNat 64 l.val <<< 12) ||| (BitVec.ofNat 64 lf <<< 16))
   x25 : s.getReg .x25 = 1#64 <<< 33
@@ -57,15 +63,14 @@ structure Prepared (l : Fin 4) (tree lf : Nat) (s : MachineState) : Prop where
 
 private def prepSlice (i n : Nat) := (foldWords.drop i).take n
 
-shrincs_block prepEven := symRun {} (prepSlice 58 25) (foldPC 58) 25
-shrincs_block prepOdd := symRun {} (prepSlice 435 28) (foldPC 435) 28
+-- Even layers use the same extra tree slot and pair padding stores as odd
+-- layers. Both stores are inside the pair buffer, disjoint from the digits.
+shrincs_block prepShared := symRun {} (prepSlice 41 30) (foldPC 41) 30
 
-private def prepResult (l : Fin 4) : Result := if l.val % 2 = 0 then prepEven.res else prepOdd.res
+abbrev prepRegs : List Reg := [.x5,.x6,.x11,.x12,.x14,.x15,.x22,.x24,.x25,.x26,.x27]
 
-abbrev prepRegs : List Reg := [.x5,.x6,.x11,.x12,.x22,.x24,.x25,.x26,.x27]
-
-private theorem prep_frame (l : Fin 4) (s : MachineState) :
-    MemEqOutside chRng s ((prepResult l).toState s) := by
+private theorem prep_frame (s : MachineState) :
+    MemEqOutside chRng s (prepShared.res.toState s) := by
   intro a ha
   have narrow (x : Word) (hx : (0x1000 ≤ x.toNat ∧ x.toNat < 0x1060) ∨ (0x3600 ≤ x.toNat ∧ x.toNat < 0x38d0)) : a ≠ x := by
     rintro rfl
@@ -73,63 +78,64 @@ private theorem prep_frame (l : Fin 4) (s : MachineState) :
     have := ha (0x3600,0x38d0) (by simp)
     omega
   apply memEval_eq_of_ne
-  unfold prepResult
-  split <;> simp only [prepEven.res, prepOdd.res, List.forall_mem_cons, Addr.eval, E.eval, List.forall_mem_nil, and_true] <;>
+  simp only [prepShared.res, List.forall_mem_cons, Addr.eval, E.eval, List.forall_mem_nil, and_true] <;>
     repeat' first | constructor | exact narrow _ (by decide)
   all_goals simp
 
 set_option maxHeartbeats 900000 in
 private theorem prepared (l : Fin 4) {s0 s : MachineState} {tree lf : Nat} (hr : LR s0 l tree lf s) :
-    Prepared l tree lf ((prepResult l).toState s) := by
-  constructor
-  · fin_cases l <;> rfl
-  · unfold prepResult; split <;> rfl
-  · unfold prepResult; split <;> rfl
-  · unfold prepResult; split <;> rfl
-  · unfold prepResult; split <;> rfl
+    Prepared l tree lf (prepShared.res.toState s) := by
+  refine ⟨rfl,rfl,rfl,rfl,rfl,rfl,rfl,?_,rfl,rfl,rfl,?_,?_,?_,?_⟩
   · rw [← hr.x8, ← hr.x19]
-    unfold prepResult; split <;> rfl
-  · unfold prepResult; split <;> rfl
-  · unfold prepResult; split <;> rfl
-  · unfold prepResult; split <;> rfl
+    rfl
   · rw [← hr.x18]
-    unfold prepResult; split <;> rfl
+    rfl
   · intro i hi
-    unfold prepResult; split <;> interval_cases i <;> rfl
+    interval_cases i <;> rfl
   · intro i hi
     rw [← hr.x18]
-    have shape : (row91 l).m + 3 = if l.val % 2 = 0 then 9 else 10 := by fin_cases l <;> rfl
-    rw [shape] at hi
-    unfold prepResult
-    split_ifs at hi ⊢ <;> interval_cases i <;> rfl
+    have shape : (row91 l).m + 3 ≤ 10 := by fin_cases l <;> decide
+    have limit : i < 10 := by omega
+    clear hi
+    interval_cases i <;> rfl
   · intro i hi
-    have pad : l.val % 2 ≠ 0 ∧ i = 6 := by
+    have pad : i = 6 := by
       fin_cases l <;> simp only [S54F.Row.pad] at hi
       · change i < 6 ∧ 12 ≤ 2*i+1 at hi; omega
-      · change i < 7 ∧ 13 ≤ 2*i+1 at hi; exact ⟨by decide,by omega⟩
+      · change i < 7 ∧ 13 ≤ 2*i+1 at hi; omega
       · change i < 6 ∧ 12 ≤ 2*i+1 at hi; omega
-      · change i < 7 ∧ 13 ≤ 2*i+1 at hi; exact ⟨by decide,by omega⟩
-    rw [prepResult, if_neg pad.1, pad.2]
+      · change i < 7 ∧ 13 ≤ 2*i+1 at hi; omega
+    rw [pad]
     exact ⟨rfl,rfl⟩
+
+private theorem prepare_shared (l : Fin 4) {s0 s : MachineState} {tree lf : Nat} (hr : LR s0 l tree lf s)
+    (hp : s.pc = foldPC 41) :
+    ∃ t, Steps verifyImage s 30 30 t ∧ Prepared l tree lf t ∧
+      RegsPreserved prepRegs s t ∧ MemEqOutside chRng s t := by
+  refine ⟨_, ?_, prepared l hr, SymState.regsPreserved rfl s _, prep_frame s⟩
+  exact symRun_sound prepShared (CodeAt.sub codeAt_fold 41 30 (by rw [foldWords_length]; decide)) s hp (by
+    simp only [Result.obligs, prepShared.res, Oblig.all, Oblig.holds, Addr.eval, E.eval])
 
 theorem prepare_run (l : Fin 4) {s0 s : MachineState} {tree lf : Nat} (hr : LR s0 l tree lf s)
     (hp : s.pc = coveredPC l) :
     ∃ t, Steps verifyImage s (setupLen l) (setupLen l) t ∧ Prepared l tree lf t ∧
       RegsPreserved prepRegs s t ∧ MemEqOutside chRng s t := by
-  refine ⟨_, ?_, prepared l hr, ?_, prep_frame l s⟩
-  · unfold coveredPC startIndex at hp
-    unfold prepResult setupLen
-    split_ifs at hp ⊢
-    · exact symRun_sound prepEven (CodeAt.sub codeAt_fold 58 25 (by rw [foldWords_length]; decide)) s hp (by
-        simp only [Result.obligs, prepEven.res, Oblig.all, Oblig.holds, Addr.eval, E.eval])
-    · exact symRun_sound prepOdd (CodeAt.sub codeAt_fold 435 28 (by rw [foldWords_length]; decide)) s hp (by
-        simp only [Result.obligs, prepOdd.res, Oblig.all, Oblig.holds, Addr.eval, E.eval])
-  · unfold prepResult
-    split <;> exact SymState.regsPreserved rfl s _
+  unfold coveredPC startIndex at hp
+  unfold setupLen
+  split_ifs at hp ⊢
+  · have hf : fetch verifyImage s = some (.base (.JAL .x0 76#21)) :=
+      (CodeAt.fetch_at codeAt_fold 22 0x04c0006f#32 rfl s hp).trans rfl
+    have step := Steps.of_j hf
+    rw [hp] at step
+    let u := s.setPC (foldPC 41)
+    have hu : LR s0 l tree lf u := ⟨hr.x2,hr.x8,hr.x9,hr.x18,hr.x19⟩
+    obtain ⟨t,run,ready,reg,mem⟩ := prepare_shared l hu rfl
+    exact ⟨t,step.trans run,ready,fun r h => reg r h,fun a h => mem a h⟩
+  · exact prepare_shared l hr hp
 
 /-- The remaining fold body starts with the first chain and ends after the leaf hash. -/
-def covCyc (l : Nat) : Nat := if l % 2 = 0 then 11612 else 10511
-def leafCyc (l : Nat) : Nat := covCyc l + 85
+def covCyc (l : Nat) : Nat := if l % 2 = 0 then 11581 else 10480
+def leafCyc (l : Nat) : Nat := covCyc l + 116
 
 def CoveredSpec : Prop :=
   ∀ {s0 : MachineState} {gd : GoodDigest} {p : ParsedSig} {authTop : Nat}, Env s0 gd p authTop →
@@ -171,14 +177,14 @@ theorem leaf_spec (V : Env s0 gd p authTop) (X : CoveredSpec) {s : MachineState}
       ((rv .x20 (by decide)).trans x20) ((rv .x21 (by decide)).trans x21) ((rv .x23 (by decide)).trans x23)
     have hcov : covCyc ↑layer = covCyc l := rfl
     rw [hcov] at run
-    have len : setupLen layer ≤ 28 := by unfold setupLen; split <;> decide
+    have len : setupLen layer ≤ 31 := by unfold setupLen; split <;> decide
     have rs : RegsPreserved lfClob s v := ru.trans rv (by decide) (by decide)
-    have hleaf : 57 + setupLen layer + covCyc l ≤ leafCyc l := by unfold leafCyc; omega
+    have hleaf : 85 + setupLen layer + covCyc l ≤ leafCyc l := by unfold leafCyc; omega
     refine (simPre (st.trans sv) run (Q := _) ?_).conseq (by omega) (fun _ _ _ h _ => h)
     rintro t o c ⟨rt,mt,ct,nd,rfl,post⟩
     exact ⟨rs.trans rt (fun _ h => h) (fun _ h => h), fun a ha => ((mv.trans mt) a ha).trans (mu a),
       costMono (costAdd (costSteps _ _) ct) (by omega) (by simp [layer]), post⟩
-  · have hfail : 58 ≤ leafCyc l := by interval_cases l <;> decide
+  · have hfail : 86 ≤ leafCyc l := by interval_cases l <;> decide
     rw [if_neg ok] at st pc ⊢
     exact (simPure _ st ⟨ru.mono (by decide), fun a _ => mu a,
       costMono (costSteps _ _) (by omega) (by omega), pc⟩).conseq (by omega) (fun _ _ _ h _ => h)

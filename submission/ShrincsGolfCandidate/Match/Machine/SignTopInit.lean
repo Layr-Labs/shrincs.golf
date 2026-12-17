@@ -1,6 +1,6 @@
--- Modified 2026-12-17 (Yukon, signer tail as a third unpack pass): the signer image is 67 bytes smaller (third unpack pass in place of the tail unpacker).
--- Modified 2026-12-17 (Yukon, rank tables generated at start-up on PR 993): the signer image is 1,136 bytes smaller (rank generator of PR 996 in place of the pair dictionary).
--- Modified 2026-12-17 (Yukon, two unpack passes on PR 993): the signer image is 712 bytes smaller (two unpack passes in place of the tape and the window decoder).
+-- Modified 2026-12-16. Share conversion digits and place the signer NTT driver at 0x1604.
+-- Modified 2026-12-16. Share the leaf initializers and embed the signer startup inside the vacated space.
+-- Modified 2026-12-16. Adapt prasincs PR 992 P2/P4 counted signer rows to the two-pass startup from PR 991. Keep the scan and row helpers in the boot region.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
 -- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
@@ -10,6 +10,8 @@
 -- Modified 2026-12-16 by PiHiker. Restore compressed rank tables before entering the unchanged readers.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Update intermediate signer byte-size identities. Use the compact read-only data layout. Use the shortened NTT section size. Use the new symmetric table size.
+-- Modified 2026-12-16 (Yukon, packed data): signer image size with the packed data segment.
+-- Modified 2026-12-16 (Yukon, two unpack passes): signer image size and cycle constants for the 4,384-byte data segment and the two-pass stage.
 import ShrincsGolfCandidate.Match.Machine.SgCache
 
 /-! # Private message hash and salt initialization after T3 selection
@@ -143,7 +145,7 @@ theorem linked (h : p.Fits) (children tail : List (BitVec 32))
     let base := Release.entry children
     Release.At p.image base ∧ CodeAt p.image 0x39cc children ∧
     CodeAt p.image (base+72) code ∧ CodeAt p.image (base+340) tail ∧
-    p.image.byteSize = 14937 + 4*(children.length+tail.length) + p.extra.length := by
+    p.image.byteSize = 15424 + 4*(children.length+tail.length) + p.extra.length := by
   obtain ⟨rel,child,body⟩ := Release.linked h children (code ++ tail) rest d dec target
   obtain ⟨init,last⟩ := Fold91.split_code body
   refine ⟨rel,child,init,?_,?_⟩

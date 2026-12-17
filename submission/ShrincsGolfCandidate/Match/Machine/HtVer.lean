@@ -1,3 +1,7 @@
+-- Modified 2026-12-16. Count pairs in the verifier and share the three root calls.
+-- Modified 2026-12-16 by ty-perbole. Relink the fold after mask loops and shared pair stores.
+-- Modified 2026-12-16. Share verifier chain setup across both schedules and relink both loops.
+-- Modified 2026-12-16. Integrate PiHiker PR 993 short verifier fold and retargeted boot with our packed signer.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
 -- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
@@ -28,7 +32,7 @@ variable {s0 : MachineState} {gd : GoodDigest} {p : ParsedSig} {authTop : Nat}
 def baseHdr (l : Fin 4) (lf : Nat) : Word :=
   (BitVec.ofNat 64 l.val <<< 12) ||| (BitVec.ofNat 64 lf <<< 16)
 
-def finalIndex (l : Fin 4) := if l.val % 2 = 0 then 378 else 770
+def finalIndex (_l : Fin 4) : Nat := 133
 
 structure RootsAt (l : Fin 4) (lf : Nat) (ts : List Node) (s : MachineState) : Prop where
   pc : s.pc = foldPC (finalIndex l)
@@ -53,7 +57,7 @@ theorem leaf_jump {l : Fin 4} {lf : Nat} {s : MachineState} {ts : List Node}
       RegsPreserved lfClob s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
       t.getReg .x10 = 0x1000#64 ∧ t.getReg .x6 = packHdr0 0 KIND_WOTS_LEAF l lf 0 0 (hiMaskOf ts) := by
   have link := CodeAt.sub codeAt_fold (finalIndex l) 3 (by
-    rw [foldWords_length, finalIndex]; split <;> decide)
+    rw [foldWords_length, finalIndex]; decide)
   have st := symRun_sound (lastChecked l) link s h.pc trivial
   refine ⟨_,st,rfl,SymState.regsPreserved rfl s _,fun _ => rfl,h.addr,?_⟩
   change s.getReg .x15 ||| 256#64 = _
@@ -208,12 +212,34 @@ theorem roots_hash (V : Env s0 gd p authTop) (l : Fin 4) {s : MachineState} {tre
 
 theorem packed_spec : PackedSpec := @Pk.run_survive
 
-/-! ### Invariant between consecutive unrolled chains -/
+/-! ### Invariant at the head of each verifier chain -/
 
-def chainIndex (l : Fin 4) (c : Nat) :=
-  let m := min c (row91 l).plain
-  let k := c - m
-  startIndex l + 54 + setupLen l + 12*m + 2*(m/2) + 4*min m 4 + 13*k + 2*min (k/2) 3
+def pairIndex (r : S54F.Row) (c : Nat) :=
+  if c < r.plain then c/2 else r.m+(c-r.plain)/2
+def memberIndex (r : S54F.Row) (c : Nat) :=
+  if c < r.plain then c%2 else (c-r.plain)%2
+
+/-- The first six plain pairs and three table pairs use counted loops.
+An odd layer has one more plain chain before the table loop. -/
+def chainIndex (l : Fin 4) (c : Nat) : Nat :=
+  if c < 12 then 71 + 4*(c%2)
+  else if c < (row91 l).plain then 85
+  else if c < (row91 l).plain+6 then 94 + 6*((c-(row91 l).plain)%2)
+  else if c < (row91 l).size then 110 + 8*(c-((row91 l).plain+6))
+  else 133
+
+def cursor14 (l : Fin 4) (c : Nat) : Nat :=
+  if c < (row91 l).plain then c-c%2
+  else (row91 l).plain + 2*(min (c-(row91 l).plain) 6 / 2)
+
+def cursor23 (l : Fin 4) (c : Nat) : Nat :=
+  tabBase l + min (c-(row91 l).plain) 8 * (htW l * 4)
+
+structure LoopAt (l : Fin 4) (c : Nat) (s : MachineState) : Prop where
+  x14 : s.getReg .x14 = BitVec.ofNat 64 (cursor14 l c)
+  x15 : c < (row91 l).plain+6 → s.getReg .x15 = BitVec.ofNat 64 (pairA (pairIndex (row91 l) c))
+  x23 : s.getReg .x23 = BitVec.ofNat 64 (cursor23 l c)
+  x31 : (row91 l).plain ≤ c → s.getReg .x31 = BitVec.ofNat 64 (htW l * 4)
 
 theorem chain_start (l : Fin 4) : foldPC (chainIndex l 0) = firstChain l := by
   fin_cases l <;> rfl
@@ -246,7 +272,7 @@ structure ChainAt (s0 : MachineState) (l : Fin 4) (tree lf : Nat) (ds : List Nat
   x20 : s.getReg .x20 = ADDR_WOTS_DIGS
   x21 : s.getReg .x21 = BitVec.ofNat 64 (slotA (1 + htChainOff l))
   x22 : s.getReg .x22 = 0x3600#64
-  x23 : s.getReg .x23 = BitVec.ofNat 64 (tabBase l)
+  loop : LoopAt l c s
   x24 : s.getReg .x24 = baseHdr l lf
   x25 : s.getReg .x25 = 1#64 <<< 33
   x26 : s.getReg .x26 = 0x1000#64
@@ -270,7 +296,7 @@ theorem ChainAt.roots {l : Fin 4} {tree lf : Nat} {ds : List Nat} {v : S54F.Tabl
 
 def sent (p : ParsedSig) (l : Fin 4) (c : Nat) := p.chainLike (1 + htChainOff l + c)
 
-def walkBudget (ds : List Nat) (c : Nat) := 24 + 25 * ds.getD c 0
+def walkBudget (ds : List Nat) (c : Nat) := 40 + 24 * ds.getD c 0 + (if c = 11 then 2 else 0)
 
 def ChainSpec : Prop :=
   ∀ {s0 : MachineState} {gd : GoodDigest} {p : ParsedSig} {authTop : Nat}, Env s0 gd p authTop →
@@ -282,7 +308,7 @@ def ChainSpec : Prop :=
         RegsPreserved lfClob s t ∧ MemEqOutside chRng s t ∧ Cost k (walkBudget ds c) (ds.getD c 0))
 
 def prefixSteps (ds : List Nat) (c : Nat) := ∑ i ∈ Finset.range c, ds.getD i 0
-def prefixBudget (ds : List Nat) (c : Nat) := 24*c + 25*prefixSteps ds c
+def prefixBudget (ds : List Nat) (c : Nat) := 40*c + 24*prefixSteps ds c + (if 11 < c then 2 else 0)
 
 theorem chain_prefix (X : ChainSpec) (V : Env s0 gd p authTop) (l : Fin 4)
     {s : MachineState} {tree lf : Nat} {ds : List Nat}
@@ -299,7 +325,7 @@ theorem chain_prefix (X : ChainSpec) (V : Env s0 gd p authTop) (l : Fin 4)
   | succ c ih =>
     have n : prefixSteps ds (c+1) = prefixSteps ds c + ds.getD c 0 := Finset.sum_range_succ _ _
     have b : prefixBudget ds (c+1) = prefixBudget ds c + walkBudget ds c := by
-      unfold prefixBudget walkBudget; rw [n]; omega
+      unfold prefixBudget walkBudget; rw [n]; split_ifs <;> omega
     rw [S54F.Row.runM,b,n]
     refine ((ih (by omega)).bind
       (fun t v _ ht _ => simMapBind (X V l hlo ok hc ht.1) (fun w => Function.update v c w))).conseq le_rfl ?_
@@ -308,8 +334,15 @@ theorem chain_prefix (X : ChainSpec) (V : Env s0 gd p authTop) (l : Fin 4)
 
 theorem covered_of_chain (X : ChainSpec) : CoveredSpec := by
   intro s0 gd p authTop V l s tree lf ds hlo ok _ fr lr dig h x20 x21 x23
+  have initialLoop : LoopAt l 0 s := by
+    refine ⟨?_,fun _ => ?_,?_,?_⟩
+    · fin_cases l <;> exact h.x14
+    · fin_cases l <;> exact h.x15
+    · fin_cases l <;> exact x23
+    · have pos : 0 < (row91 l).plain := by fin_cases l <;> decide
+      intro impossible; omega
   have init : ChainAt s0 l tree lf ds 0 (fun _ _ => 0) s := by
-    refine ⟨h.pc.trans (chain_start l).symm,fr,lr,dig,h.x5,h.x11,h.x12,x20,x21,h.x22,x23,
+    refine ⟨h.pc.trans (chain_start l).symm,fr,lr,dig,h.x5,h.x11,h.x12,x20,x21,h.x22,initialLoop,
       h.x24,h.x25,h.x26,h.x27,h.treeWord,fun _ => h.zeros,?_,by omega,by simp⟩
     intro i hi
     refine ⟨h.pairTree i hi,by omega,?_,by omega⟩
@@ -337,12 +370,15 @@ theorem covered_of_chain (X : ChainSpec) : CoveredSpec := by
 /-! ### Repeated HASH step in both parity bodies -/
 
 def callIndex (l : Fin 4) (c : Nat) : Nat :=
-  chainIndex l c + if c < 4 then 11 else if c < (row91 l).plain then 7 else 8
+  chainIndex l c + if c < (row91 l).plain then 1 else 2
 
 def afterIndex (l : Fin 4) (c : Nat) := callIndex l c + 1
 
+def postSaveIndex (l : Fin 4) (c : Nat) : Nat :=
+  afterIndex l c + if c < (row91 l).plain+6 then 2 else 4
+
 def bodyIndex (l : Fin 4) (c : Nat) : Nat :=
-  if c < (row91 l).plain then 779 else 806
+  if c < (row91 l).plain then 170 else 191
 
 def storeIndex (l : Fin 4) (c : Nat) : Nat :=
   bodyIndex l c + if c < (row91 l).plain then 2 else 6
@@ -351,10 +387,10 @@ def endIndex (l : Fin 4) (c : Nat) := storeIndex l c + 16
 
 def foldPiece (i n : Nat) := (foldWords.drop i).take n
 
-shrincs_block hiStep := symRun {} (foldPiece 779 2) (foldPC 779) 2
-shrincs_block ptrStep := symRun {} (foldPiece 809 3) (foldPC 809) 3
-shrincs_block storeStep := symRun {} (foldPiece 781 3) (foldPC 781) 3
-shrincs_block backStep := symRun {} (foldPiece 785 12) (foldPC 785) 12
+shrincs_block hiStep := symRun {} (foldPiece 170 2) (foldPC 170) 2
+shrincs_block ptrStep := symRun {} (foldPiece 194 3) (foldPC 194) 3
+shrincs_block storeStep := symRun {} (foldPiece 172 3) (foldPC 172) 3
+shrincs_block backStep := symRun {} (foldPiece 176 12) (foldPC 176) 12
 
 def seqResult (r : Result) (j : Nat) : Result := {r with pc := .c (foldPC j)}
 
@@ -364,7 +400,7 @@ def backResult (l : Fin 4) (c : Nat) : Result :=
 def stepChecked (l : Fin 4) (c : Nat) : Prop :=
   let j := bodyIndex l c
   let k := storeIndex l c
-  k+16 ≤ 829 ∧
+  k+16 ≤ 214 ∧
   symRun {} (foldPiece j 2) (foldPC j) 2 = some (seqResult hiStep.res (j+2)) ∧
   (if c < (row91 l).plain then k = j+2 else
     foldWords[j+2]? = some 0x0008d503#32 ∧
@@ -373,71 +409,18 @@ def stepChecked (l : Fin 4) (c : Nat) : Prop :=
   foldWords[k+3]? = some 0x00000073#32 ∧
   symRun {} (foldPiece (k+4) 12) (foldPC (k+4)) 12 = some (backResult l c)
 
-section
--- Check one group at a time to bound memory during parallel builds.
-set_option Elab.async false
-set_option maxHeartbeats 850000
-private theorem evenSteps0 (c : Nat) (lo : 0 ≤ c) (hi : c < 4) : stepChecked 0 c := by
-  interval_cases c <;> exact ⟨by decide,rfl,rfl,rfl,rfl,rfl⟩
-
-private theorem evenSteps4 (c : Nat) (lo : 4 ≤ c) (hi : c < 8) : stepChecked 0 c := by
-  interval_cases c <;> exact ⟨by decide,rfl,rfl,rfl,rfl,rfl⟩
-
-private theorem evenSteps8 (c : Nat) (lo : 8 ≤ c) (hi : c < 12) : stepChecked 0 c := by
-  interval_cases c <;> exact ⟨by decide,rfl,rfl,rfl,rfl,rfl⟩
-
-private theorem evenSteps12 (c : Nat) (lo : 12 ≤ c) (hi : c < 17) : stepChecked 0 c := by
-  interval_cases c <;> exact ⟨by decide,rfl,⟨rfl,rfl⟩,rfl,rfl,rfl⟩
-
-private theorem evenSteps17 (c : Nat) (lo : 17 ≤ c) (hi : c < 21) : stepChecked 0 c := by
-  interval_cases c <;> exact ⟨by decide,rfl,⟨rfl,rfl⟩,rfl,rfl,rfl⟩
-
-private theorem evenSteps (c : Nat) (hc : c < 21) : stepChecked 0 c := by
-  by_cases h0 : c < 4
-  · exact evenSteps0 c (by omega) h0
-  by_cases h4 : c < 8
-  · exact evenSteps4 c (by omega) h4
-  by_cases h8 : c < 12
-  · exact evenSteps8 c (by omega) h8
-  by_cases h12 : c < 17
-  · exact evenSteps12 c (by omega) h12
-  exact evenSteps17 c (by omega) hc
-
-private theorem oddSteps0 (c : Nat) (lo : 0 ≤ c) (hi : c < 4) : stepChecked 1 c := by
-  interval_cases c <;> exact ⟨by decide,rfl,rfl,rfl,rfl,rfl⟩
-
-private theorem oddSteps4 (c : Nat) (lo : 4 ≤ c) (hi : c < 8) : stepChecked 1 c := by
-  interval_cases c <;> exact ⟨by decide,rfl,rfl,rfl,rfl,rfl⟩
-
-private theorem oddSteps8 (c : Nat) (lo : 8 ≤ c) (hi : c < 13) : stepChecked 1 c := by
-  interval_cases c <;> exact ⟨by decide,rfl,rfl,rfl,rfl,rfl⟩
-
-private theorem oddSteps13 (c : Nat) (lo : 13 ≤ c) (hi : c < 18) : stepChecked 1 c := by
-  interval_cases c <;> exact ⟨by decide,rfl,⟨rfl,rfl⟩,rfl,rfl,rfl⟩
-
-private theorem oddSteps18 (c : Nat) (lo : 18 ≤ c) (hi : c < 22) : stepChecked 1 c := by
-  interval_cases c <;> exact ⟨by decide,rfl,⟨rfl,rfl⟩,rfl,rfl,rfl⟩
-
-private theorem oddSteps (c : Nat) (hc : c < 22) : stepChecked 1 c := by
-  by_cases h0 : c < 4
-  · exact oddSteps0 c (by omega) h0
-  by_cases h4 : c < 8
-  · exact oddSteps4 c (by omega) h4
-  by_cases h8 : c < 13
-  · exact oddSteps8 c (by omega) h8
-  by_cases h13 : c < 18
-  · exact oddSteps13 c (by omega) h13
-  exact oddSteps18 c (by omega) hc
-
-end
-
-theorem checkedStep (l : Fin 4) (c : Nat) (hc : c < (row91 l).size) : stepChecked l c := by
-  fin_cases l
-  exacts [evenSteps c hc, oddSteps c hc, evenSteps c hc, oddSteps c hc]
+-- Only the plain/table choice changes the HASH loop.
+set_option maxHeartbeats 850000 in
+theorem checkedStep (l : Fin 4) (c : Nat) (_hc : c < (row91 l).size) : stepChecked l c := by
+  by_cases h : c < (row91 l).plain
+  · simp only [stepChecked,backResult,endIndex,storeIndex,bodyIndex,if_pos h]
+    exact ⟨by decide,rfl,True.intro,rfl,rfl,rfl⟩
+  · simp only [stepChecked,backResult,endIndex,storeIndex,bodyIndex,if_neg h]
+    exact ⟨by decide,rfl,⟨rfl,rfl⟩,rfl,rfl,rfl⟩
 
 theorem piece_run {i n : Nat} {r : Result}
     (sym : symRun {} (foldPiece i n) (foldPC i) n = some r)
-    (bound : i+n ≤ 829) (s : MachineState) (pc : s.pc = foldPC i) (ob : r.obligs s) :
+    (bound : i+n ≤ 214) (s : MachineState) (pc : s.pc = foldPC i) (ob : r.obligs s) :
     Steps verifyImage s r.steps r.cycles (r.toState s) :=
   symRun_sound sym (CodeAt.sub codeAt_fold i n (by rw [foldWords_length]; exact bound)) s pc ob
 

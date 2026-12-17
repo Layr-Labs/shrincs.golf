@@ -1,22 +1,17 @@
--- Modified 2026-12-17 (Yukon, signer tail as a third unpack pass): the rank install ends with the third unpack pass (`RankBoot.sg_install3`, at most 39,924 steps) reading `LzSg.top` at 0xfff7b0 and the loop in the slot at 0x17a4; restore is bounded: synthSteps 174,062 -> 189,619.
--- Modified 2026-12-17 (Yukon, rank tables generated at start-up on PR 993): the rank tables come from PR 996's generator (`RankBoot.sg_install`, 24,367 steps in place of 22,699) reading the 1,248-byte rank part at 0xfffb20; synthSteps 172,394 -> 174,062.
--- Modified 2026-12-17 (Yukon, two unpack passes on PR 993): restore starts at 0x7884 after the two unpack passes, from the table words at 0xff2970 and the rank stream at 0xfff520; 9,454 fewer steps without the window decoder.
--- Modified 2026-12-17 (Yukon, quad routine for the digits 7..10): the signer packer is 12 words shorter; lengths, sizes and the addresses of the generator behind it follow.
--- Modified 2026-12-17 (Yukon, quad routine shared with the chain loop): the signer packer is 22 words shorter; lengths, sizes and the addresses of the generator behind it follow.
--- Modified 2026-12-17 (Yukon, packed path quads): the signer packer is 84 words shorter; lengths, sizes and the addresses of the generator behind it follow.
--- Modified 2026-12-17 (Yukon, helper moves on PR 993): muladd and emit_var leave the packer for the never-executed padding at 0x651c and 0x1e94, as in PR 989; the packer is 25 words shorter.
--- Modified 2026-12-17 (Yukon, hole fill on PR 993): carry, reread and fOpen move into never-executed padding (0x61d4, 0x6694, 0x1c48) as in the hole-fill layout of PR 989; the signer tail is 96 words shorter.
--- Modified 2026-12-17 (Yukon, chunk join): the signer header is 80 words shorter; the packer address, lengths, sizes and the addresses of the generator behind it follow.
--- Modified 2026-12-17 (Yukon, shared route tails): the signer packer is 96 words shorter; lengths, sizes and the addresses of the generator behind it follow.
+-- Modified 2026-12-16. Move the transform driver into the space recovered by sharing the conversion loop.
+-- Modified 2026-12-16. Share the leaf initializers and embed the signer startup inside the vacated space.
+-- Modified 2026-12-16. Share header reconstruction across 41 scanner calls and relocate the signer packer and startup by 80 words.
+-- Modified 2026-12-16. Adapt prasincs PR 992 P2/P4 counted signer rows to the two-pass startup from PR 991. Keep the scan and row helpers in the boot region.
+-- Modified 2026-12-16. Store three path parameters in one instruction and share their decoder.
+-- Modified 2026-12-16. Combine Sikloon-btc PR 991 packed startup and verifier with zereraz PR 989 and prasincs PR 986 signer layout on PiHiker PR 984.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- PiHiker, 2026-12-16. Share the signer conversion loop and fit two startup routines in the released slots.
--- PiHiker, 2026-12-16. Pack the route operands into a single LUI and share the decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
 -- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
 -- Modified 2026-12-16 by PiHiker. Restore 1050 table words through the aligned byte-index window.
 -- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
 -- Modified 2026-12-16 by PiHiker. Pack signer rounds contiguously and relink their callers.
 -- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
+-- Modified 2026-12-16 (Yukon, two unpack passes): restore starts after the two unpack passes, from the table words at 0xff2970 and the rank stream at 0xfff520.
 import ShrincsGolfCandidate.Match.Machine.DpJoin
 
 /-! # Restore the signer suffix before installing the transform tables -/
@@ -34,20 +29,18 @@ set_option maxHeartbeats 1400000
 
 variable {im : Image} {s t : MachineState} {pre : List Byte}
 
-abbrev synthSteps := 189619
+abbrev synthSteps := 172428
 
 /-- Both scratch and reconstructed data are below the unchanged tail.
 The original last eight bytes of the padded NTT table remain zero. -/
-theorem restore (h : Schedule im) (hslot : CodeAt im 0x17a4 LzSg.slotCode) (hp : s.pc = 0x7884)
+theorem restore (h : Schedule im) (hp : s.pc = 0x51b8)
     (empty : Blank s) (pre0 : DataAt SigWindow.dst 0xff2970 s)
-    (end0 : DataAt LzSg.top 0xfff7b0 s) (size : pre.length = 4896)
+    (end0 : DataAt RankBoot.compact 0xfff520 s) (size : pre.length = 4896)
     (full : pre ++ FoldStream.dst = SigWindow.dst) :
-    ∃ t k, k ≤ synthSteps ∧ Steps im s k k t ∧ t.pc = 0x1584 ∧
+    ∃ t, Steps im s synthSteps synthSteps t ∧ t.pc = 0x1604 ∧
       t.getReg .x2 = W 0xff2970 ∧ t.getMem (W (0xfe05f0+74616)) = 0#64 ∧
       DataAt (pre ++ FoldStream.dst ++ tables ++ fixedTail) 0xff2970 t ∧
       MemEqOutside [(0xfe05f0,0x1000000)] s t := by
-  have hloop : CodeAt im 0x17b8 Lz.lzLoopCode := CodeAt.sub hslot 5 26 (by decide)
-  have hret : CodeAt im 0x1820 LzSg.retCode := CodeAt.sub hslot 31 1 (by decide)
   have len : (pre ++ FoldStream.dst).length = 8400 := by
     rw [List.length_append,size,FoldStream.dst_len]
   obtain ⟨u,su,up,ur,ud,uz,pad,pref,um⟩ := copy_prefix h hp empty pre0
@@ -62,11 +55,11 @@ theorem restore (h : Schedule im) (hslot : CodeAt im 0x17a4 LzSg.slotCode) (hp :
       simp [scratch,W]
   have d := vm.keep pref (by decide) (by rw [len]) (by decide)
   have r := joinData d vd (by rw [len]) (by rw [len])
-  have packed : DataAt LzSg.top 0xfff7b0 v := by
-    apply keep_data end0 _ (by rw [LzSg.top_length];decide)
+  have packed : DataAt RankBoot.compact 0xfff520 v := by
+    apply keep_data end0 _ (by rw [RankBoot.compact_len];decide)
     intro x hx _
     exact together x (by simp;omega)
-  obtain ⟨w,k,hk,vw,wp,fin,wf⟩ := RankBoot.sg_install3 h.ranks hloop hret vp packed
+  obtain ⟨w,vw,wp,fin,wf⟩ := RankBoot.install h.ranks vp packed
   have wt := symRun_sound handoffBlock h.handoff w wp trivial
   have saved : DataAt (pre ++ FoldStream.dst ++ tables) 0xff2970 w := by
     apply keep_data r _ (by rw [List.length_append,len,table_bytes];decide)
@@ -79,8 +72,6 @@ theorem restore (h : Schedule im) (hslot : CodeAt im 0x17a4 LzSg.slotCode) (hp :
     exact (wf x (by simp;omega)).trans (together x (by simp;omega))
   have a := joinData saved fin (by rw [List.length_append,len,table_bytes])
     (by rw [List.length_append,len,table_bytes])
-  have h3 : handoffBlock.res.steps = 3 := rfl
-  exact ⟨_,_,(by unfold synthSteps; omega),((su.trans uv).trans vw).trans wt,rfl,rfl,
-    (wf _ (by simp [W])).trans padOk,a,frame⟩
+  exact ⟨_,((su.trans uv).trans vw).trans wt,rfl,rfl,(wf _ (by simp [W])).trans padOk,a,frame⟩
 
 end ShrincsGolfCandidate.S2769.Machine.DpBoot

@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
 -- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
@@ -21,24 +22,24 @@ open ShrincsGolf Machine
 /-- The signer schedule bounds seven routines before padding each slot. -/
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
 
-/-- The 942-word packer at 0x7434 ends where the signer loader starts. -/
-def SignerCode.bytes : Nat := 10628 + 37568 + 22432
+/-- The 942-word packer at 0x72b4 ends where the signer loader starts. -/
+def SignerCode.bytes : Nat := 10628 + 37184 + 22432
 
 open Survive Sr.UO.Retry in
 /-- Byte counts before any assumptions about how the seven routines execute. -/
 theorem scheduled_extent (src : SignerCode) :
     ((Keygen.program Keygen.continuation).code.length = 2433 ∧
       (Keygen.program Keygen.continuation).data.length = 896) ∧
-    (src.parts.image.code.length = 7680 ∧ src.parts.image.data.length = 6848) ∧
+    (src.parts.image.code.length = 7584 ∧ src.parts.image.data.length = 6848) ∧
     (Survive.verifyImage.code.length = 4596 ∧ Survive.verifyImage.data.length = 4048) := by
   have data : src.parts.image.data.length = 6848 :=
     (src.parts.base_addrs (Signer.parts_fit src.length src.limit)).2.2
-  have size : src.parts.image.byteSize = 37568 := src.sign_byteSize
+  have size : src.parts.image.byteSize = 37184 := src.sign_byteSize
   rw [Riscv.Image.byteSize, data] at size
-  have code : src.parts.image.code.length = 7680 :=
+  have code : src.parts.image.code.length = 7584 :=
     Nat.eq_of_mul_eq_mul_left (by decide : 0 < 4)
       (Nat.add_right_cancel (show 4 * src.parts.image.code.length + 6848 =
-        4 * 7680 + 6848 from size))
+        4 * 7584 + 6848 from size))
   exact ⟨⟨Keygen.keygen_extent.1, Keygen.keygen_extent.2.1⟩,
     ⟨code, data⟩,
     verifyCode_length, verifyDisk_length⟩

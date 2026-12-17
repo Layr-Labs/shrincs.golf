@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
 -- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
@@ -20,8 +21,8 @@ set_option maxRecDepth 8000
 set_option maxHeartbeats 1400000
 
 
-def entry := 0x5740706f#32
-def rear := 0x808f906f#32
+def entry := 0x3f40706f#32
+def rear := 0x988f906f#32
 
 /-- Replace the entry word and preserve the PC of the NTT code. -/
 def program (im : Image) (_pre : List Byte) : Image :=
@@ -38,15 +39,15 @@ theorem code_at {p : Word} {ws : List (BitVec 32)}
   rw [List.drop_append]
   exact f.trans (List.prefix_append _ _)
 
-theorem program_length (len : im.code.length = 7355) :
-    (program im pre).code.length = 7680 := by
+theorem program_length (len : im.code.length = 7259) :
+    (program im pre).code.length = 7584 := by
   simp only [program,List.length_cons,List.length_append,List.length_drop,
     len,driver_length,synth_length]
 
-theorem program_at (len : im.code.length = 7355) :
+theorem program_at (len : im.code.length = 7259) :
     CodeAt (program im pre) 0x1000 [entry] ∧
-    CodeAt (program im pre) 0x82ec (driver rear) ∧ Schedule (program im pre) := by
-  have body : (entry :: im.code.drop 1).length = 7355 := by
+    CodeAt (program im pre) 0x816c (driver rear) ∧ Schedule (program im pre) := by
+  have body : (entry :: im.code.drop 1).length = 7259 := by
     rw [List.length_cons,List.length_drop,len]
   refine ⟨?_,?_,schedule ?_⟩
   · apply CodeAt.of_append (pre:=[]) (post:=im.code.drop 1 ++ driver rear ++ synthCode)
@@ -73,7 +74,7 @@ private theorem jump {s : MachineState} {p : Word} {d : BitVec 21}
 abbrev setupSteps := NttBoot.bootSteps + synthSteps
 abbrev setupCycles := NttBoot.bootCycles + synthSteps
 
-theorem startup {s : MachineState} (len : im.code.length = 7355)
+theorem startup {s : MachineState} (len : im.code.length = 7259)
     (np : pre.length = 4896) (full : pre ++ FoldStream.dst = SigWindow.dst)
     (hp : s.pc = 0x1000) (hr : s.getReg .x2 = W 0xffe540)
     (empty : Blank s) (ld : DataAt (SigWindow.src ++ RankBoot.compact) 0xffe540 s) :
@@ -83,8 +84,8 @@ theorem startup {s : MachineState} (len : im.code.length = 7355)
       DataAt (Ntt.data ++ List.replicate 8 0 ++ (pre ++ FoldStream.dst ++ tables ++ fixedTail)) 0xfe05f0 t ∧
       MemEqOutside [(0xfe05f0,0x1000000)] s t := by
   obtain ⟨hf,hc,h⟩ := program_at (pre:=pre) len
-  let u := s.setPC 0x8574
-  have dec : decodeInstruction entry = some (.base (.JAL .x0 30068#21)) := rfl
+  let u := s.setPC 0x83f4
+  have dec : decodeInstruction entry = some (.base (.JAL .x0 29684#21)) := rfl
   have su : Steps (program im pre) s 1 1 u :=
     jump ((CodeAt.fetch_at hf 0 entry rfl s hp).trans dec) (by rw [hp];rfl)
   obtain ⟨v,uv,vp,vr,vz,vd,vm⟩ := restore (s:=u) h rfl hr empty ld np full

@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
 -- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
@@ -26,10 +27,10 @@ abbrev synthSteps := 181848
 
 /-- Both scratch and reconstructed data are below the unchanged tail.
 The original last eight bytes of the padded NTT table remain zero. -/
-theorem restore (h : Schedule im) (hp : s.pc = 0x8574) (hr : s.getReg .x2 = W 0xffe540)
+theorem restore (h : Schedule im) (hp : s.pc = 0x83f4) (hr : s.getReg .x2 = W 0xffe540)
     (empty : Blank s) (ld : DataAt (SigWindow.src ++ RankBoot.compact) 0xffe540 s) (size : pre.length = 4896)
     (full : pre ++ FoldStream.dst = SigWindow.dst) :
-    ∃ t, Steps im s synthSteps synthSteps t ∧ t.pc = 0x82ec ∧
+    ∃ t, Steps im s synthSteps synthSteps t ∧ t.pc = 0x816c ∧
       t.getReg .x2 = W 0xff2970 ∧ t.getMem (W (0xfe05f0+74616)) = 0#64 ∧
       DataAt (pre ++ FoldStream.dst ++ tables ++ fixedTail) 0xff2970 t ∧
       MemEqOutside [(0xfe05f0,0x1000000)] s t := by

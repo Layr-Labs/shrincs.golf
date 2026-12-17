@@ -1,13 +1,15 @@
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
-import ShrincsGolfCandidate.Match.Machine.Dig
-import ShrincsGolfCandidate.Match.Machine.Unpack
-import ShrincsGolfCandidate.Match.Machine.Hash
+import ShrincsGolfCandidate.Match.Machine.Iface
+import ShrincsGolfCandidate.Match.Machine.FtsVerLevel
+import ShrincsGolfCandidate.Match.Machine.CodeWDigBV
 
-/-! # The signature, memory frame and simulation for the survive verifier -/
+/-!
+# The verify program: tools
 
-namespace ShrincsGolfCandidate.S2769.Machine.Survive
+`Sim` is `SimRun` in the verify image with a bound `n` for steps and `K` for cycles besides the hash calls. `EqOn rs s t` says that `s` and `t` hold
+the same words in the ranges `rs`.
+-/
+
+namespace ShrincsGolfCandidate.S2769.Machine.VerifyTopP
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
@@ -18,56 +20,6 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 open ShrincsGolfCandidate.S2795.Machine.Specs ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
 set_option maxRecDepth 8000
-
-/-- The suffix digits are at 0x4000. Nonces also have a copy at 0x1a20.
-All four counter fields in the scheme are zero. -/
-structure SigInMem (s : MachineState) (p : ParsedSig) : Prop where
-  r0 : s.getMem ADDR_R97 = p.r.extractLsb' 0 64
-  r1 : s.getMem (ADDR_R97 + 8#64) = (p.r.extractLsb' 64 SALT_HI).setWidth 64
-  top : W2At s 0x1090#64 p.authTopRem
-  carried : ∀ l < 4, W2At s (BitVec.ofNat 64 (0x10a0 + 16*l)) (p.carried l)
-  chains : ∀ i < 133, NodeAt s (BitVec.ofNat 64 (slotA i)) (p.chainLike i)
-  nonce : ∀ t < 5, s.getMem (BitVec.ofNat 64 (0x1a20 + 8*t)) = BitVec.ofNat 64 (p.non t)
-  zeroCtr : ∀ l < 4, s.getMem (BitVec.ofNat 64 (0x1070 + 8*l)) = 0
-  hi : ∀ j : Fin N_MERKLE, s.getMem (BitVec.ofNat 64 (0x4000 + 8*(143+j.val))) = BitVec.ofNat 64 (p.hi j)
-
-theorem sigInMem_of_raw {s : MachineState} {sig : Sig} {p : ParsedSig}
-    (hd : decodeSig sig = some p) {ds : List Nat}
-    (hs : FracCodec.decodeChecked smallRad (sig.extractLsb' OFF_SMALL SMALL_BITS).toNat = some ds)
-    (h : RawSigAt s (rawFields sig ds))
-    (hz : ∀ l < 4, s.getMem (BitVec.ofNat 64 (0x1070 + 8*l)) = 0) : SigInMem s p := by
-  obtain ⟨ds', hs', _, hr, hg, hc, ht, ha, hn, hh, _⟩ := decodeSig_fields hd
-  obtain rfl := Option.some.inj (hs.symm.trans hs')
-  refine ⟨h.salt.1.trans ?_, h.salt.2.trans ?_, ht.symm ▸ h.top, ?_, ?_, ?_, hz, ?_⟩
-  · rw [← hr]
-    apply BitVec.eq_of_toNat_eq
-    simp [BitVec.extractLsb'_toNat]
-  · rw [← hr]
-    apply BitVec.eq_of_toNat_eq
-    have hu : p.r.toNat < 2^91 := p.r.isLt
-    simp only [BitVec.toNat_ofNat, BitVec.toNat_setWidth, BitVec.extractLsb'_toNat,
-      Nat.shiftRight_eq_div_pow, SALT_HI, SALT_BITS]
-    omega
-  · intro l hl
-    rw [ParsedSig.carried, dif_pos hl, ha]
-    exact h.carried ⟨l,hl⟩
-  · intro i hi
-    rw [ParsedSig.chainLike]
-    by_cases hz : i = 0
-    · subst i; rw [if_pos rfl, hg]; exact h.chains _ hi
-    · rw [if_neg hz, dif_pos (by unfold N_CHAINS; omega), hc]
-      dsimp only
-      rw [show 1 + (i-1) = i by omega]
-      exact h.chains _ hi
-  · intro t ht
-    rw [ParsedSig.non, dif_pos ht, hn]
-    exact h.nonces _ ht
-  · intro j
-    rw [hh]
-    have hj : j.val < 36 := j.isLt
-    exact h.digits _ (by omega)
-
-namespace VerifyTopP
 
 /-! ### Simulation -/
 
@@ -121,24 +73,31 @@ theorem EqOn.three {rs : List (Nat × Nat)} {s t : MachineState} (h : EqOn rs s 
     t.getMem (BitVec.ofNat 64 b + BitVec.ofNat 64 k + BitVec.ofNat 64 j) = s.getMem (BitVec.ofNat 64 b + BitVec.ofNat 64 k + BitVec.ofNat 64 j) := by
   rw [bv_ofNat_add]; exact h.two _ _ ha hr
 
-def roR : List (Nat × Nat) := [(RO_FOLD_ODD, MEMORY_BYTES)]
+def roR : List (Nat × Nat) := [(VF_R0, RODATA_LO + 1424)]
 def ioR : List (Nat × Nat) := [(32, 80)]
-def sigR : List (Nat × Nat) := [(0x1060, 0x10e0), (0x1a00, 0x30a0), (0x4000, 0x4598)]
-abbrev dgR := digestRange
+/-- The signature as received. -/
+def rawR : List (Nat × Nat) := [(80, 2856)]
+def sigR : List (Nat × Nat) := [(0x1060, 0x10e0), (0x1a00, 0x30a0)]
+def dgR : List (Nat × Nat) := [(0x10e0, 0x1120), (0x1400, 0x1578)]
 def slR : List (Nat × Nat) := [(0x30a0, 0x3520)]
-def atR : List (Nat × Nat) := [(0x3520, 0x3538)]
+def houtR : List (Nat × Nat) := [(0x1040, 0x1060)]
+def atR : List (Nat × Nat) := [(0x3520, 0x3540)]
 
-theorem ro_keep {s t : MachineState} (h : RodataAt s) (e : EqOn roR s t) : RodataAt t := by
-  intro i hi
-  rw [verifyData_length] at hi
-  refine (e.at (RO_FOLD_ODD + 8*i) (by unfold RO_FOLD_ODD; omega)
-    ⟨_, List.mem_singleton.mpr rfl, by simp only; omega, ?_⟩).trans (h i (by rw [verifyData_length]; exact hi))
-  simp only [RO_FOLD_ODD, MEMORY_BYTES]; omega
+theorem ro_keep {s t : MachineState} (h : RodataAt s) (e : EqOn roR s t) : RodataAt t := fun i hi =>
+  (e.at (RODATA_LO + 8 * i) (by unfold RODATA_LO; omega) ⟨_, List.mem_singleton.mpr rfl, by simp only; unfold VF_R0 RODATA_LO; omega, by simp only; omega⟩).trans (h i hi)
+theorem mt_keep {s t : MachineState} (h : CodeW.Dig.M.V.MidTabAt s) (e : EqOn roR s t) : CodeW.Dig.M.V.MidTabAt t where
+  r0 i hi := (e.at (0xfff670 + 8 * i) (by omega) ⟨_, List.mem_singleton.mpr rfl, by simp only; unfold VF_R0; omega, by simp only; unfold RODATA_LO; omega⟩).trans (h.r0 i hi)
+  r1 i hi := (e.at (0xfff770 + 8 * i) (by omega) ⟨_, List.mem_singleton.mpr rfl, by simp only; unfold VF_R0; omega, by simp only; unfold RODATA_LO; omega⟩).trans (h.r1 i hi)
+  r14 i hi := (e.at (0xfff870 + 8 * i) (by omega) ⟨_, List.mem_singleton.mpr rfl, by simp only; unfold VF_R0; omega, by simp only; unfold RODATA_LO; omega⟩).trans (h.r14 i hi)
+  mid i hi := (e.at (0xfff970 + 8 * i) (by omega) ⟨_, List.mem_singleton.mpr rfl, by simp only; unfold VF_R0; omega, by simp only; unfold RODATA_LO; omega⟩).trans (h.mid i hi)
 
 theorem pk_keep {s t : MachineState} {pk : PublicKey} (h : PkInMem s pk) (e : EqOn ioR s t) : PkInMem t pk :=
   ⟨(e.at 32 (by decide) (by decide)).trans h.1, (e.at 40 (by decide) (by decide)).trans h.2⟩
 theorem msg_keep {s t : MachineState} {m : Message} (h : MsgInMem s m) (e : EqOn ioR s t) : MsgInMem t m := fun i hi =>
   (e.at (48 + 8 * i) (by omega) ⟨_, List.mem_singleton.mpr rfl, by simp only; omega, by simp only; omega⟩).trans (h i hi)
+theorem hout_keep {s t : MachineState} {a : BitVec 256} (h : HoutAt s a) (e : EqOn houtR s t) : HoutAt t a := fun i hi =>
+  (e.two 0x1040 (8 * i) (by omega) ⟨_, List.mem_singleton.mpr rfl, by simp only; omega, by simp only; omega⟩).trans (h i hi)
+
 theorem node_keep {rs : List (Nat × Nat)} {s t : MachineState} {a : Nat} {nd : Node} (h : NodeAt s (BitVec.ofNat 64 a) nd) (e : EqOn rs s t) (ha : a + 24 < 2 ^ 64)
     (hr : ∃ r ∈ rs, r.1 ≤ a ∧ a + 24 ≤ r.2) : NodeAt t (BitVec.ofNat 64 a) nd := by
   obtain ⟨r, hr, h1, h2⟩ := hr
@@ -151,35 +110,38 @@ theorem sig_keep {s t : MachineState} {p : ParsedSig} (h : SigInMem s p) (e : Eq
   exact {
     r0 := (e.at 0x1060 (by decide) (by decide)).trans h.r0
     r1 := (e.two 0x1060 8 (by decide) (by decide)).trans h.r1
+    ctr := fun l => (e.two 0x1070 (8 * l.val) (by omega) ⟨_, m1, by simp only; omega, by simp only; omega⟩).trans (h.ctr l)
     top := ⟨(e.at 0x1090 (by decide) (by decide)).trans h.top.1, (e.two 0x1090 8 (by decide) (by decide)).trans h.top.2⟩
-    carried := fun l hl => ⟨(e.at (0x10a0 + 16*l) (by omega) ⟨_, m1, by simp only; omega, by simp only; omega⟩).trans (h.carried l hl).1,
-      (e.two (0x10a0 + 16*l) 8 (by omega) ⟨_, m1, by simp only; omega, by simp only; omega⟩).trans (h.carried l hl).2⟩
+    carried := fun c hc => ⟨(e.two 0x1090 (16 * (c + 1)) (by omega) ⟨_, m1, by simp only; omega, by simp only; omega⟩).trans (h.carried c hc).1,
+      (e.three 0x1090 (16 * (c + 1)) 8 (by omega) ⟨_, m1, by simp only; omega, by simp only; omega⟩).trans (h.carried c hc).2⟩
     chains := fun i hi => node_keep (h.chains i hi) e (by unfold slotA; omega) ⟨_, m2, by simp only [slotA]; omega, by simp only [slotA]; omega⟩
-    nonce := fun c hc => (e.at (0x1a20 + 8*c) (by omega) ⟨_, m2, by simp only; omega, by simp only; omega⟩).trans (h.nonce c hc)
-    zeroCtr := fun l hl => (e.at (0x1070 + 8*l) (by omega) ⟨_, m1, by simp only; omega, by simp only; omega⟩).trans (h.zeroCtr l hl)
+    nonce := fun c hc => (e.two 0x1a00 (8 * (4 + c)) (by omega) ⟨_, m2, by simp only; omega, by simp only; omega⟩).trans (h.nonce c hc)
     hi := fun j => by
       have hj : j.val < 36 := j.isLt
-      exact (e.at (0x4000 + 8*(143+j.val)) (by omega)
-        ⟨(0x4000,0x4598), by decide, by simp only; omega, by simp only; omega⟩).trans (h.hi j) }
+      exact (e.two 0x1a00 (8 * (149 + j.val)) (by omega) ⟨_, m2, by simp only; omega, by simp only; omega⟩).trans (h.hi j) }
 
 theorem slot_keep {rs : List (Nat × Nat)} {s t : MachineState} {a v b : Nat} (h : SlotAt s a v b) (e : EqOn rs s t) (ha : a + 32 < 2 ^ 64)
     (hr : ∃ r ∈ rs, r.1 ≤ a ∧ a + 32 ≤ r.2) : SlotAt t a v b := by
   obtain ⟨r, hr, h1, h2⟩ := hr
   exact ⟨(e.at a (by omega) ⟨r, hr, h1, by omega⟩).trans h.lo, (e.at (a + 8) (by omega) ⟨r, hr, by omega, by omega⟩).trans h.hi,
-    (e.at (a + 16) (by omega) ⟨r, hr, by omega, by omega⟩).trans h.modulusWord,
-    (e.at (a + 24) (by omega) ⟨r, hr, by omega, by omega⟩).trans h.radixResidue⟩
+    (e.at (a + 24) (by omega) ⟨r, hr, by omega, by omega⟩).trans h.mask⟩
 theorem slots_keep {s t : MachineState} {q : HTPos} {p : ParsedSig} (h : SlotsInMem s q p) (e : EqOn slR s t) : SlotsInMem t q p := fun j hj =>
   slot_keep (h j hj) e (by unfold mnodeA; omega) ⟨_, List.mem_singleton.mpr rfl, by simp only [mnodeA]; omega, by simp only [mnodeA]; omega⟩
+theorem top_keep {s t : MachineState} {v : Nat} (h : TopSlot s v) (e : EqOn atR s t) : TopSlot t v := slot_keep h e (by decide) (by decide)
 
-theorem top_keep {s t : MachineState} {pk : PublicKey} {v : Nat} (h : TopSlot s pk v)
-    (e : EqOn atR s t) : TopSlot t pk v :=
-  ⟨⟨(e.at 0x3520 (by decide) (by decide)).trans h.base.1,
-     (e.at 0x3528 (by decide) (by decide)).trans h.base.2⟩,
-     (e.at 0x3530 (by decide) (by decide)).trans h.residue⟩
+/-- The received signature, read again. -/
+theorem raw_keep {s t : MachineState} (e : EqOn rawR s t) : readBuffer t 80 S_BYTES = readBuffer s 80 S_BYTES := by
+  unfold readBuffer
+  refine congrArg _ (Finset.sum_congr rfl fun i hi => ?_)
+  have h := Finset.mem_range.mp hi
+  obtain ⟨q, b, hb, hq⟩ : ∃ q b, b < 8 ∧ 80 + i = 8 * q + b := ⟨(80 + i) / 8, (80 + i) % 8, by omega, by omega⟩
+  simp only [S_BYTES] at h
+  rw [hq, FtsVerP.byteAt _ (8 * q) b (by omega) hb (by omega), FtsVerP.byteAt _ (8 * q) b (by omega) hb (by omega),
+    e.at (8 * q) (by omega) ⟨_, List.mem_singleton.mpr rfl, by simp only; omega, by simp only; omega⟩]
 
 theorem dg_keep {s t : MachineState} {gd : GoodDigest} (h : DigMem s gd) (e : EqOn dgR s t) : DigMem t gd := by
-  have m1 : ((0x10e0, 0x1120) : Nat × Nat) ∈ dgR := by simp [dgR, digestRange]
-  have m3 : ((0x1400, 0x1578) : Nat × Nat) ∈ dgR := by simp [dgR, digestRange]
+  have m1 : ((0x10e0, 0x1120) : Nat × Nat) ∈ dgR := by simp [dgR]
+  have m3 : ((0x1400, 0x1578) : Nat × Nat) ∈ dgR := by simp [dgR]
   exact {
     pos := (e.at 0x10e0 (by decide) (by decide)).trans h.pos
     leaf := fun l hl => (e.two 0x10e0 (8 + 8 * l) (by omega) ⟨_, m1, by simp only; omega, by simp only; omega⟩).trans (h.leaf l hl)
@@ -189,27 +151,39 @@ theorem dg_keep {s t : MachineState} {gd : GoodDigest} (h : DigMem s gd) (e : Eq
     owners := fun l hl => (e.two 0x1480 (8 * l) (by omega) ⟨_, m3, by simp only; omega, by simp only; omega⟩).trans (h.owners l hl)
     words := fun l => (e.two 0x1500 (8 * l.val) (by omega) ⟨_, m3, by simp only; omega, by simp only; omega⟩).trans (h.words l) }
 
+theorem dp_keep {s t : MachineState} {b w V : Nat} (h : DpInMem s b w V) (e : EqOn [(b, b + 0x18000)] s t) (hb : b < 2 ^ 32) (hV : V ≤ 900) :
+    DpInMem t b w V := fun k hk x hx =>
+  (e.at _ (by omega) ⟨_, List.mem_singleton.mpr rfl, by simp only; omega, by simp only; omega⟩).trans (h k hk x hx)
+
+theorem zero_keep {s t : MachineState} {b n : Nat} (h : ∀ a : Word, b ≤ a.toNat → a.toNat < b + n → s.getMem a = 0) (e : EqOn [(b, b + n)] s t) :
+    ∀ a : Word, b ≤ a.toNat → a.toNat < b + n → t.getMem a = 0 := fun a h1 h2 =>
+  (e a ⟨_, List.mem_singleton.mpr rfl, h1, h2⟩).trans (h a h1 h2)
 
 /-! ### Blocks of the program -/
 
-abbrev PV (k : Nat) : Word := entryPC k
+abbrev PV (k : Nat) : Word := 0x1000#64 + BitVec.ofNat 64 (4 * k)
 
-theorem blk {k len fuel : Nat} {r : Result} (hrun : symRun {} ((entryWords.drop k).take len) (PV k) fuel = some r) (h : k + len ≤ 62)
+theorem blk {k len fuel : Nat} {r : Result} (hrun : symRun {} ((CODE_vf_start.drop k).take len) (PV k) fuel = some r) (h : k + len ≤ 100)
     (s : MachineState) (hpc : s.pc = PV k) (ho : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s) :=
-  symRun_sound hrun (CodeAt.sub codeAt_entryWords k len h) s hpc ho
+  symRun_sound hrun (CodeAt.sub codeAt_VF_vf_start k len h) s hpc ho
 
-shrincs_block v1 := symRun {} ((entryWords.drop 1).take 1) (PV 1) 40
-shrincs_block v2 := symRun {} ((entryWords.drop 2).take 23) (PV 2) 40
-shrincs_block v59 := symRun {} ((entryWords.drop 30).take 1) (PV 30) 4
-shrincs_block v60 := symRun {} ((entryWords.drop 31).take 1) (PV 31) 40
-shrincs_block v61 := symRun {} ((entryWords.drop 32).take 1) (PV 32) 40
-shrincs_block v62 := symRun {} ((entryWords.drop 33).take 7) (PV 33) 9
-shrincs_block v78 := symRun {} ((entryWords.drop 40).take 7) (PV 40) 40
-shrincs_block v85 := symRun {} ((entryWords.drop 47).take 1) (PV 47) 40
-shrincs_block v86 := symRun {} ((entryWords.drop 48).take 5) (PV 48) 40
-shrincs_block v91 := symRun {} ((entryWords.drop 53).take 3) (PV 53) 40
-shrincs_block v94 := symRun {} ((entryWords.drop 56).take 3) (PV 56) 40
-shrincs_block v97 := symRun {} ((entryWords.drop 59).take 3) (PV 59) 40
+shrincs_block v0 := symRun {} ((CODE_vf_start.drop 0).take 1) (PV 0) 40
+shrincs_block v1 := symRun {} ((CODE_vf_start.drop 1).take 1) (PV 1) 40
+shrincs_block v2 := symRun {} ((CODE_vf_start.drop 2).take 23) (PV 2) 40
+shrincs_block v25 := symRun {} ((CODE_vf_start.drop 25).take 1) (PV 25) 40
+shrincs_block v26 := symRun {} ((CODE_vf_start.drop 26).take 1) (PV 26) 40
+shrincs_block v27 := symRun {} ((CODE_vf_start.drop 27).take 2) (PV 27) 40
+shrincs_block v29 := symRun {} ((CODE_vf_start.drop 29).take 21) (PV 29) 40
+shrincs_block v50 := symRun {} ((CODE_vf_start.drop 50).take 10) (PV 50) 40
+shrincs_block v60 := symRun {} ((CODE_vf_start.drop 60).take 1) (PV 60) 40
+shrincs_block v61 := symRun {} ((CODE_vf_start.drop 61).take 1) (PV 61) 40
+shrincs_block v62 := symRun {} ((CODE_vf_start.drop 62).take 11) (PV 62) 40
+shrincs_block v73 := symRun {} ((CODE_vf_start.drop 73).take 5) (PV 73) 40
+shrincs_block v78 := symRun {} ((CODE_vf_start.drop 78).take 7) (PV 78) 40
+shrincs_block v85 := symRun {} ((CODE_vf_start.drop 85).take 1) (PV 85) 40
+shrincs_block v86 := symRun {} ((CODE_vf_start.drop 86).take 5) (PV 86) 40
+shrincs_block v91 := symRun {} ((CODE_vf_start.drop 91).take 3) (PV 91) 40
+shrincs_block v94 := symRun {} ((CODE_vf_start.drop 94).take 3) (PV 94) 40
+shrincs_block v97 := symRun {} ((CODE_vf_start.drop 97).take 3) (PV 97) 40
 
-end VerifyTopP
-end ShrincsGolfCandidate.S2769.Machine.Survive
+end ShrincsGolfCandidate.S2769.Machine.VerifyTopP

@@ -1,6 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
-import ShrincsGolfCandidate.Match.BiasedJoin
-import ShrincsGolfCandidate.Match.OfferCaps
 import ShrincsGolfCandidate.Match.SignerModel
 import ShrincsGolfCandidate.S2795.Infra
 
@@ -185,56 +182,10 @@ theorem blocks_search2 (plain : Plain c) (h1 : One c) (h : Hash) (t : Tr) (k : N
 theorem blocks_search2_le (plain : Plain c) (h1 : One c) (h : Hash) (t : Tr) (k : Nat) : compBlocks h (searchM c t k) ≤ t.hard := by
   rw [blocks_search2 c plain h1]; exact search2_calls h c plain t k
 
-open ShrincsGolfCandidate.Match (TailAt full_fail_of_tail bins)
-open Match2769.Offers (valid shapes search)
-open ShrincsGolfCandidate.S2769.BiasedJoin (bound short residue)
-
-/-- The finite checks for the seven trees certify all hypotheses needed by
-the modular list comparison, including the lengths after losing twins. -/
-theorem valid_tail : ∀ t : Tr, valid t = true →
-    0 < t.cap ∧ WFt t ∧ TailAt merkleNodeOf rsd bound (shp t)
-  | .tip _, h => ⟨by simpa [valid, Tr.cap] using h, trivial, trivial⟩
-  | .join b n l r, h => by
-    simp only [valid, Bool.and_eq_true, decide_eq_true_eq] at h
-    obtain ⟨⟨⟨hp, hd, hn, he, hm, _⟩, hl⟩, hr⟩ := h
-    obtain ⟨cl, wl, tl⟩ := valid_tail l hl
-    obtain ⟨_, wr, tr⟩ := valid_tail r hr
-    refine ⟨hn, ⟨hn, cl, he, wl, wr⟩, ?_, tl, tr⟩
-    intro γ _ _ X Y h i j hi hj hin hjn
-    rw [cap_shp] at hin hjn
-    have e : bins b = b := by simp [bins, hp.ne']
-    have bp : 0 < bins b := e.symm ▸ hp
-    have eq : rsd b = residue bp := by
-      funext x
-      apply Fin.ext
-      change x.toNat % b = x.toNat % bins b
-      rw [e]
-    rw [eq]
-    exact short bp (by rw [e]; exact hd) X Y h hi hj (by unfold Match2769.LMAX at hm; omega)
-
-theorem row_tail {i : Nat} (hi : i < 7) :
-    WFt (search i) ∧ TailAt merkleNodeOf rsd bound (shp (search i)) :=
-  (valid_tail _ (shapes i hi).1).2
-
-open ShrincsGolfCandidate.Match (disc pT pr_disc_of_tail) in
-theorem pr_disc_modular {b : Nat} (hb : 0 < b) (hd : b ∣ MERKLE_RADIX)
-    (n s T : Nat) (hs : s ≤ n+n) (hm : s ≤ 2^21) :
-    pr (fun h : Fin n ⊕ Fin n → Ans =>
-      (disc (agree b) (List.ofFn fun i => merkleNodeOf (h (Sum.inl i)))
-        (List.ofFn fun i => merkleNodeOf (h (Sum.inr i))) s).length < T) ≤
-      bound * pT (Fin b) ((s+1)/2) (s/2) T := by
-  have he : agree b = ShrincsGolfCandidate.Match.eqr (residue hb) := by
-    funext x y
-    rw [Bool.eq_iff_iff]
-    simp [agree, ShrincsGolfCandidate.Match.eqr, residue]
-  rw [he]
-  exact pr_disc_of_tail _ _ _ _ _ hs bound
-    (fun I J h hi hj => short hb hd I J h hi hj (by omega))
-
 open Classical in
 /-- **Failure per tree**, from any cache without calls of the tree. -/
-theorem search2_fail_of_tail (plain : Plain c) {t : Tr} {k : Nat} (ht : 0 < t.hard) (hc : AskInjAt c t k 0) (hf : Fits t k) (hw : WFt t) (ρ : ℝ) (hρ : 1 ≤ ρ) (hb : TailAt merkleNodeOf rsd ρ (shp t)) {c0 : RCache} (h0 : Fresh c t k c0) :
-    Pr[fun x => x.1 = none | roRun (searchM c t k) c0] ≤ ENNReal.ofReal (ρ * errF (1 / 2 ^ 126) (shp t)) := by
+theorem search2_fail (plain : Plain c) {t : Tr} {k : Nat} (ht : 0 < t.hard) (hc : AskInjAt c t k 0) (hf : Fits t k) (hw : WFt t) (hb : Bits t) {c0 : RCache} (h0 : Fresh c t k c0) :
+    Pr[fun x => x.1 = none | roRun (searchM c t k) c0] ≤ ENNReal.ofReal (errF (1 / 2 ^ 126) (shp t)) := by
   cases t with
   | tip r => exact absurd ht (lt_irrefl _)
   | join b n tl tr =>
@@ -246,24 +197,10 @@ theorem search2_fail_of_tail (plain : Plain c) {t : Tr} {k : Nat} (ht : 0 < t.ha
     rw [e1, ev_run (searchM c t k) Q Finset.subset_union_left c0 fun r => if r = none then 1 else 0]
     refine le_trans (expectedValue_mono _ fun g => ?_) ((ev_orc c hc hf h0 Q (fun x => Finset.mem_union_right _ (Finset.mem_image_of_mem _ (Finset.mem_univ x)))
       (fun o => if ¬ Fulln (scan merkleNodeOf rsd) (shp t) o then (1 : ℝ) else 0) fun o => by split_ifs <;> norm_num).le.trans
-      (ENNReal.ofReal_le_ofReal ((le_of_eq (Finset.expect_congr rfl fun o _ => by congr)).trans (full_fail_of_tail (scan merkleNodeOf rsd) (1 / 2 ^ 126) share_merkle ρ hρ (shp t) hw.shp hb))))
+      (ENNReal.ofReal_le_ofReal ((le_of_eq (Finset.expect_congr rfl fun o _ => by congr)).trans (full_fail (scan merkleNodeOf rsd) (1 / 2 ^ 126) share_merkle (shp t) hw.shp hb.bal))))
     by_cases e : evalWithAnswerFn (extend Q c0 g) (searchM c t k) = none
     · rw [if_pos e, if_pos (search2_full _ c plain b n tl tr k hw.1 e)]; simp
     · rw [if_neg e]; exact bot_le
-
-theorem search2_fail (plain : Plain c) {t : Tr} {k : Nat} (ht : 0 < t.hard)
-    (hc : AskInjAt c t k 0) (hf : Fits t k) (hw : WFt t) (hb : Bits t)
-    {c0 : RCache} (h0 : Fresh c t k c0) :
-    Pr[fun x => x.1 = none | roRun (searchM c t k) c0] ≤ ENNReal.ofReal (errF (1 / 2 ^ 126) (shp t)) := by
-  simpa only [one_mul] using search2_fail_of_tail c plain ht hc hf hw 1 le_rfl hb.bal.tail h0
-
-theorem search2_fail_modular (plain : Plain c) {t : Tr} {k : Nat} (ht : 0 < t.hard)
-    (hc : AskInjAt c t k 0) (hf : Fits t k) (hv : valid t = true)
-    {c0 : RCache} (h0 : Fresh c t k c0) :
-    Pr[fun x => x.1 = none | roRun (searchM c t k) c0] ≤
-      ENNReal.ofReal (bound * errF (1 / 2 ^ 126) (shp t)) :=
-  search2_fail_of_tail c plain ht hc hf (valid_tail _ hv).2.1 bound (by norm_num [bound])
-    (valid_tail _ hv).2.2 h0
 
 open Classical in
 /-- **Moment of the calls**, from any cache without calls of the tree. -/

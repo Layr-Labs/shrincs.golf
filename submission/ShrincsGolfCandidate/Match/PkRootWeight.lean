@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.PkRoot
 import ShrincsGolfCandidate.Match.UnsentLeak4
 import ShrincsGolfCandidate.Match.SmWeight
@@ -35,14 +34,14 @@ end J3
 
 namespace J4
 open Classical
-local notation "cE" => PkE.circuitCharge
+open S2769.Security (cE)
 open Bgs4.Security.WaveD.Kernel (fr_add fr_le_fr)
 
 /-- Charge single-hidden quarters and halves here. Owner roots use the
 half surcharge. Unpublished F tops and two-hidden pairs are paid globally. -/
 noncomputable def nodeGuess (w : Plant) (c : NodeCall) : ℝ≥0∞ :=
   match c.t with
-  | .fts _ => if c.k < 3 then PkE.nC else 0
+  | .fts _ => if c.k < 2 then PkE.nC else 0
   | .ht .. => if c.t.up.isSome ∧ ¬ (pairA w.vals (w.sr c.t) c.t).isSome then 2 ^ 60 * mG else 2 * mG
 
 noncomputable def wordGuess (w : Plant) (f : WotsLeaf) : ℝ≥0∞ :=
@@ -185,7 +184,7 @@ theorem rootStage_stable (w : Plant) (raw : CtrTab) (xs : List Check) (sd : List
 open PkChain in
 theorem outputPkWeight_step_cons (w : Plant) (raw : CtrTab) (xs : List Check) (sd : List GoodDigest)
     (sw : Words) (q : Query) (hf : ¬ ∃ ch ∈ xs, ch.2.2.1 = q) {h : ℝ≥0∞}
-    (hh : h ≠ ⊤) (hc : PkE.circuitCharge ≤ PkE.nS + h) (hg : baseGuess w q ≤ PkE.nS)
+    (hh : h ≠ ⊤) (hc : S2769.Security.cE ≤ PkE.nS + h) (hg : baseGuess w q ≤ PkE.nS)
     (other : ∀ sv ≤ 1, baseGuess w q + sv * (outputWeight w raw xs * (1 - h)) ≤
       PkE.nS + sv * expectedValue ($ᵗ BitVec 256) (fun y =>
         if decide (¬ outputChecks w raw xs ∧ outputChecks w raw ((sd,sw,q,y) :: xs))

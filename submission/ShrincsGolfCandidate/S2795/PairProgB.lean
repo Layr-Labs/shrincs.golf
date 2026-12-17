@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairD0Prog
 /-! Timing prototype of step M2 (same group, other owner) with its fit `V2 ≤ E a a' * e2 ^ c * e1 ^ H`. No soundness proof yet. -/
 set_option maxRecDepth 1000000

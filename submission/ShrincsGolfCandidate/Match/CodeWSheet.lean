@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import Mathlib.Data.Nat.Notation
 /-! # Targets of the coverage tables for the weighted middle code `(8,8,6)/9` (`CodeWSheet.lean`)
 

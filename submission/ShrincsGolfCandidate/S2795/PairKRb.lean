@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairKRa
 /-! # The steps of round 1 are right: all numerical facts of one load (`PairKRb.lean`) -/
 namespace P512K
@@ -73,10 +72,8 @@ noncomputable def mkD (S : St) (c : Ck) (V : ℕ → Tb4) : Dt1 where
   Y := tabQ c.Y S.eY
   u1 := (fU S.f1 : ℚ) / 2 ^ 19
   u2 := (fU S.f2 : ℚ) / 2 ^ 19
-  -- Preserve the reference weights without storing the old literal grids.
-  -- The two route proofs pass their own checked rates directly to Dt1.m.
-  w := wR c.DS fun a b x z => ∑ e ∈ E14, P512G.t4 8 (P512G.uS (P512G.rA e)) a b x z
-  w8 := wR c.D8 (P512G.t4 8 P512G.uS8)
+  w := wR c.DS fun a b x z => ∑ e ∈ E14, Lr.S e a b x z
+  w8 := wR c.D8 Lr.S8
   MO := tabQ c.o.MO (S.eO + 40)
   MT := tabQ c.o.MT (S.eV + 40)
   U := P512Z.uQ c.o.U (S.eV + 40)

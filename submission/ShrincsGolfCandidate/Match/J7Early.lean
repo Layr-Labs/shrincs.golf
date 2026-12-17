@@ -1,101 +1,42 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
-import ShrincsGolfCandidate.Match.NumSec
-import ShrincsGolfCandidate.Match.SurvJensen
-import ShrincsGolfCandidate.Match.CodeWCovTail
-import ShrincsGolfCandidate.Match.RedPkJKey
-import ShrincsGolfCandidate.Match.J4Cert
-import ShrincsGolfCandidate.S2795.Closing
+import ShrincsGolfCandidate.Match.J4Early
+import ShrincsGolfCandidate.Match.WinClose
+import ShrincsGolfCandidate.Match.J9Data92
 
-/-! The Chernoff and Taylor estimates use only a rate, a cap and a
-budget interval. They are independent of the coverage table. -/
-namespace ShrincsGolfCandidate.KeyW.Security
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
-open Bgs4.Ext2899.EarlyTail
-open S2795.Security (ofQ ofQ_add)
-open scoped ENNReal
+/-!
+# Task J7, Part 1: Cap-parameterized early-exception bound (`J7Early.lean`)
 
-/-- `1 + w ≥ e^{w/(1+w)}` for `w ≥ 0`. -/
-theorem exp_div_le_one_add {w : ℝ} (hw : 0 ≤ w) : Real.exp (w / (1 + w)) ≤ 1 + w := by
-  have hpos : 0 < 1 + w := by linarith
-  have h := Real.add_one_le_exp (-(w / (1 + w)))
-  have e1 : -(w / (1 + w)) + 1 = (1 + w)⁻¹ := by field_simp; ring
-  rw [e1, Real.exp_neg] at h
-  exact (inv_le_inv₀ hpos (Real.exp_pos _)).mp h
-
-/-- Tail ratio of the early hits at cap `N`, weight `w = 2^-k`, if `Q q ≤ X` and `X w - (N+1) w/(1+w) ≤ -255`. -/
-theorem cap_ratio_le_w (Q N k : ℕ) (q : ℝ≥0∞) (hq : q ≠ ⊤) {X : ℚ} (hX : 0 ≤ X) (hQq : (Q : ℝ≥0∞) * q ≤ ofQ X)
-    (hnum : X * (1 / 2 ^ k) - (N + 1) * ((1 / 2 ^ k) / (1 + 1 / 2 ^ k)) ≤ -255) :
-    (1 + ENNReal.ofReal (1 / 2 ^ k) * q) ^ Q / (1 + ENNReal.ofReal (1 / 2 ^ k)) ^ (N + 1) ≤
-      ENNReal.ofReal (Real.exp (-255)) := by
-  set w : ℝ := 1 / 2 ^ k with hw
-  have hw0 : 0 ≤ w := by positivity
-  set qr := q.toReal with hqr
-  have hq' : q = ENNReal.ofReal qr := (ENNReal.ofReal_toReal hq).symm
-  have hqr0 : 0 ≤ qr := ENNReal.toReal_nonneg
-  have hQqr : (Q : ℝ) * qr ≤ (X : ℝ) := by
-    have h := ENNReal.toReal_mono ENNReal.ofReal_ne_top hQq
-    rw [ENNReal.toReal_mul, ENNReal.toReal_natCast, ENNReal.toReal_ofReal (by exact_mod_cast hX)] at h
-    exact h
-  have hnum' : (X : ℝ) * w - (N + 1) * (w / (1 + w)) ≤ -255 := by
-    have := (Rat.cast_le (K := ℝ)).mpr hnum
-    push_cast at this; rw [hw]; exact this
-  have hnumE : (1 + ENNReal.ofReal w * q) ^ Q = ENNReal.ofReal ((1 + w * qr) ^ Q) := by
-    rw [hq', ← ENNReal.ofReal_mul hw0, ← ENNReal.ofReal_one,
-      ← ENNReal.ofReal_add (by norm_num) (by positivity), ← ENNReal.ofReal_pow (by positivity)]
-  have hnum_le : (1 + w * qr) ^ Q ≤ Real.exp (X * w) := by
-    calc (1 + w * qr) ^ Q ≤ Real.exp (w * qr) ^ Q := by
-          refine pow_le_pow_left₀ (by positivity) ?_ Q
-          linarith [Real.add_one_le_exp (w * qr)]
-      _ = Real.exp (Q * (w * qr)) := by rw [← Real.exp_nat_mul]
-      _ ≤ Real.exp (X * w) := by
-          apply Real.exp_le_exp.mpr
-          have : (Q : ℝ) * (w * qr) = (Q * qr) * w := by ring
-          rw [this]; exact mul_le_mul_of_nonneg_right hQqr hw0
-  have hden : (1 + ENNReal.ofReal w) ^ (N + 1) = ENNReal.ofReal ((1 + w) ^ (N + 1)) := by
-    rw [← ENNReal.ofReal_one, ← ENNReal.ofReal_add (by norm_num) hw0, ← ENNReal.ofReal_pow (by positivity)]
-  have hden_ge : Real.exp ((N + 1 : ℕ) * (w / (1 + w))) ≤ (1 + w) ^ (N + 1) := by
-    rw [Real.exp_nat_mul]
-    exact pow_le_pow_left₀ (Real.exp_pos _).le (exp_div_le_one_add hw0) _
-  have hdpos : 0 < (1 + w) ^ (N + 1) := by positivity
-  rw [hnumE, hden, ← ENNReal.ofReal_div_of_pos hdpos]
-  apply ENNReal.ofReal_le_ofReal
-  calc (1 + w * qr) ^ Q / (1 + w) ^ (N + 1)
-      ≤ Real.exp (X * w) / Real.exp ((N + 1 : ℕ) * (w / (1 + w))) :=
-        div_le_div₀ (Real.exp_pos _).le hnum_le (Real.exp_pos _) hden_ge
-    _ = Real.exp (X * w - (N + 1 : ℕ) * (w / (1 + w))) := by rw [Real.exp_sub]
-    _ ≤ Real.exp (-255) := by
-        apply Real.exp_le_exp.mpr; push_cast; exact hnum'
-
-/-- Tail of the early hits at the cap `N` of a window. -/
-theorem tail_cap_le_w {α : Type} {mx : ProbComp α} {K : α → ℕ} {Q N k : ℕ} {q : ℝ≥0∞} {X : ℚ}
-    (h : FMHyp mx K Q q) (hq : q ≠ ⊤) (hX : 0 ≤ X) (hQq : (Q : ℝ≥0∞) * q ≤ ofQ X)
-    (hnum : X * (1 / 2 ^ k) - (N + 1) * ((1 / 2 ^ k) / (1 + 1 / 2 ^ k)) ≤ -255) :
-    Pr[fun x => N < K x | mx] ≤ ofQ (1 / 2 ^ 367) := by
-  refine ((tail_le_of_FM h (ENNReal.ofReal (1 / 2 ^ k)) ENNReal.ofReal_ne_top N).trans
-    (cap_ratio_le_w Q N k q hq hX hQq hnum)).trans ?_
-  unfold ofQ; apply ENNReal.ofReal_le_ofReal; push_cast; exact exp_neg255_le
-
-theorem ofQ_add_le {x y : ℝ≥0∞} {a b : ℚ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hx : x ≤ ofQ a) (hy : y ≤ ofQ b) : x + y ≤ ofQ (a + b) := by
-  rw [ofQ_add ha hb]; exact add_le_add hx hy
-
-/-- Taylor lower bound of `e^-y` of order `n` (`MatchSurv.exp_neg_ge`). -/
-def LqN (n : ℕ) (y : ℚ) : ℚ :=
-  ((∑ m ∈ Finset.range n, y ^ m / (m.factorial : ℚ)) + y ^ n * (n + 1) / ((n.factorial : ℚ) * n))⁻¹
-
-theorem LqN_le {n : ℕ} (hn : 0 < n) {y : ℚ} (h0 : 0 ≤ y) (h1 : y ≤ 1) : ((LqN n y : ℚ) : ℝ) ≤ Real.exp (-(y : ℝ)) := by
-  have h := MatchSurv.exp_neg_ge (y := (y : ℝ)) (by exact_mod_cast h0) (by exact_mod_cast h1) hn
-  have e : ((LqN n y : ℚ) : ℝ) = ((∑ m ∈ Finset.range n, (y : ℝ) ^ m / m.factorial) + (y : ℝ) ^ n * (n + 1) / (n.factorial * n))⁻¹ := by
-    unfold LqN; push_cast; rfl
-  rw [e]; exact h
-
-end ShrincsGolfCandidate.KeyW.Security
+Generalizes `J4.earlyStrong`, `J4.earlyKey_le`, and `J4.earlyMean_le_explicit` from the fixed
+global cap `EARLY_CAPM` to an arbitrary cap `cap : ℕ`:
+1. **Coverage second-moment monotonicity (`cov2Hyp_mono`)**: since `covL` is monotone under
+   appending digests (`covL_mono`), `Cov2Hyp P covL L N₂ m` implies `Cov2Hyp P covL L N₁ m` for
+   all `N₁ ≤ N₂`. Combining with `KeyW.Cross.strong_second_cross` and `weak_facts_cross` gives
+   `Cov2Hyp` with `KeyW.Cross.m2C` (and `5 * m2C`) for every `cap ≤ EARLY_CAPM`, with trivial
+   sound fallback `1` when `cap > EARLY_CAPM` (`m2Cap`).
+2. **Arbitrary-cap Chernoff tail (`earlyTailCap`)**: replaces `DetFMSalt.tail_cap_le_salt`
+   (which hardcodes `EARLY_CAPM` and `w = 1/2048`) by the exact `EarlyTail.tail_le_of_FM`
+   infimum over `w : ℝ≥0`, with discharge lemmas `earlyTailCap_le_of_w` (matching
+   `WinClose.cap_ratio_le_w`) and `earlyTailCap_earlyCapM_le` (recovering `1 / 2 ^ 367` at
+   `cap = EARLY_CAPM`).
+3. **Arbitrary-weight AM-GM (`earlyAmgmCap`)**: replaces the fixed `θ = (2 ^ thE Q)⁻¹` by the
+   infimum over `θ ∈ (0, ∞)` using the certified moment `m2Cap92`, with discharge lemmas `earlyAmgmCap_le_of_th` (for per-window
+   rational `th > 0`) and `earlyAmgmCap_le_thE` (recovering `thE Q`).
+4. **`earlyStrongCap cap Q := earlyTailCap cap Q + earlyAmgmCap cap Q`** and `earlyMean_le_cap`:
+   bounds the `penv`-averaged `EarlyException` probability for any `cap : ℕ` and `Q ≤ 2 ^ 127`,
+   while satisfying `earlyStrongCap EARLY_CAPM Q ≤ ofQ (J4.earlyStrong Q)`.
+-/
 
 namespace ShrincsGolfCandidate.J7
+
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
-open Bgs4.Ext2899.R97 S2795.Cost
-open S2769 S2769.Red
-open S2795.Security (ofQ ofQ_mono)
-open scoped ENNReal
+open Bgs4.Ext2899.R97 Bgs4.Ext2899.EarlyTail S2795.Cost
+open S2769.SaltCore S2769 S2769.Scheme S2769.Red
+open S2769.Security (covL covL_mono ofQ ofQ_add ofQ_mul ofQ_nat ofQ_mono tableFacts fireFact numbers)
+open KeyW.Security (thE ofQ_pow ofQ_pow_inv twoTier_avg alive_tail cap_ratio_le_w)
+open J3 (EarlyException)
+open J4 (earlyException_run_le_avg earlyStrong)
+open scoped BigOperators ENNReal NNReal
+
+/-! ### 1. Monotonicity and fallback for `Cov2Hyp` -/
 
 theorem cov_mono {G D : Type} (P : Prm G D) (covered : List D → D → Prop)
     (hmono : ∀ (l1 l2 : List D) (g : D), (∀ y ∈ l1, y ∈ l2) → covered l1 g → covered l2 g)
@@ -134,81 +75,328 @@ theorem cov2Hyp_one {G D : Type} (P : Prm G D) (covered : List D → D → Prop)
       _ = 1 := one_pow 2
   exact (expectedValue_mono _ h1).trans_eq (ev_const _ 1)
 
-/-- The numerators at the nine caps of the 91-bit row. Outside the table
-use the full-cap bound up to the last cap and the probability bound beyond. -/
-def secondNum : ℕ → ℕ
-  | 1024 | 611382492 => 129
-  | 2056437386 => 132
-  | 5333738689 => 138
-  | 12148001999 => 151
-  | 23265933138 => 178
-  | 39128479546 => 238
-  | 55336026449 => 351
-  | _ => Match2769.MN
-
+/-- Second-moment coverage bound at cap `cap`: uses `KeyW.Cross.m2C` for every `cap ≤ EARLY_CAPM`
+(via `cov2Hyp_mono`) and falls back soundly to `1` for `cap > EARLY_CAPM`. -/
 def m2Cap (cap : ℕ) : ℚ :=
-  if cap ≤ EARLY_CAPM then Match2769.m2C else 1
+  if cap ≤ EARLY_CAPM then KeyW.Cross.m2C else 1
 
+theorem m2Cap_nonneg (cap : ℕ) : 0 ≤ m2Cap cap := by
+  unfold m2Cap
+  split_ifs
+  · exact numbers.2.2.1
+  · norm_num
+
+theorem m2Cap_of_le {cap : ℕ} (h : cap ≤ EARLY_CAPM) : m2Cap cap = KeyW.Cross.m2C :=
+  if_pos h
+
+theorem strong_cov2Hyp_cap {S : Finset HTPos} {P : Prm Salt GoodDigest}
+    (hP : S2769.Security.IsKey S P) (hM : KeyW.Sheet.Zm ≤ KeyW.wgt S) (cap : ℕ) :
+    Cov2Hyp P covL ShrincsGolf.LIFETIME cap (ofQ (m2Cap cap)) := by
+  unfold m2Cap
+  split_ifs with h
+  · exact cov2Hyp_mono P covL covL_mono h
+      (KeyW.Cross.strong_second_cross tableFacts fireFact S P hP hM)
+  · rw [show ofQ (1 : ℚ) = 1 by unfold ofQ; simp]
+    exact cov2Hyp_one P covL ShrincsGolf.LIFETIME cap
+
+theorem weak_cov2Hyp_cap {S : Finset HTPos} {P : Prm Salt GoodDigest}
+    (hP : S2769.Security.IsKey S P) (hW : KeyW.Sheet.Zw ≤ KeyW.wgt S) (cap : ℕ) :
+    Cov2Hyp P covL ShrincsGolf.LIFETIME cap (5 * ofQ (m2Cap cap)) := by
+  have h5 : (5 : ℝ≥0∞) = ofQ 5 := by unfold ofQ; simp
+  unfold m2Cap
+  split_ifs with h
+  · rw [h5, ← ofQ_mul (by norm_num)]
+    exact cov2Hyp_mono P covL covL_mono h
+      (KeyW.Cross.weak_facts_cross tableFacts fireFact S P hP hW).2
+  · rw [show ofQ (1 : ℚ) = 1 by unfold ofQ; simp, mul_one]
+    exact (cov2Hyp_one P covL ShrincsGolf.LIFETIME cap).trans (by norm_num)
+
+/-- Use a certified moment at exactly the selected cap, with the original
+monotonicity bound for every cap outside the table. -/
 def m2Cap92 (cap : ℕ) : ℚ :=
-  if cap ≤ EARLY_CAPM then secondNum cap / 100 / 2^168 else 1
+  match Match92.lookup cap with
+  | some c => @Match92.m2C c.data
+  | none => m2Cap cap
 
 theorem m2Cap92_nonneg (cap : ℕ) : 0 ≤ m2Cap92 cap := by
   unfold m2Cap92
-  split <;> positivity
+  split
+  · unfold Match92.m2C; positivity
+  · exact m2Cap_nonneg cap
 
 theorem m2Cap92_le (cap : ℕ) : m2Cap92 cap ≤ m2Cap cap := by
-  have hn : secondNum cap ≤ Match2769.MN := by
-    unfold secondNum
-    split <;> decide
-  unfold m2Cap92 m2Cap Match2769.m2C
-  split <;> first | exact le_rfl | gcongr
+  unfold m2Cap92
+  split
+  · rename_i c _
+    refine c.le_full.trans ?_
+    unfold m2Cap
+    split
+    · exact le_rfl
+    · decide +kernel
+  · exact le_rfl
 
-theorem full_cap : m2Cap92 EARLY_CAPM = 589 / 100 / 2^168 := by decide +kernel
+theorem strong_cov2Hyp_cap92 {S : Finset HTPos} {P : Prm Salt GoodDigest}
+    (hP : S2769.Security.IsKey S P) (hM : KeyW.Sheet.Zm ≤ KeyW.wgt S) (cap : ℕ) :
+    Cov2Hyp P covL ShrincsGolf.LIFETIME cap (ofQ (m2Cap92 cap)) := by
+  unfold m2Cap92
+  cases h : Match92.lookup cap with
+  | none => exact strong_cov2Hyp_cap hP hM cap
+  | some c =>
+    let _ : Match92.Data := c.data
+    let _ : Match92.Checks := c.checks
+    rw [← Match92.lookup_cap h]
+    exact Win92.Cross.strong_second_cross tableFacts
+      (Win92.Fire.fireFact_of tableFacts.mean tableFacts.far) S P hP hM
 
-/-- Only the digest distribution enters the moment. The reference line
-and the actual private stride may have different seed distributions. -/
-def Moment (cap : ℕ) (weight : ℕ) (factor : ℝ≥0∞) : Prop :=
-  ∀ {S : Finset HTPos} {P : J4.Params}, PkJ.DigestLaw S P → weight ≤ wgt S →
-    Cov2Hyp P J3.rowCovered ShrincsGolf.LIFETIME cap (factor * ofQ (m2Cap92 cap))
+theorem weak_cov2Hyp_cap92 {S : Finset HTPos} {P : Prm Salt GoodDigest}
+    (hP : S2769.Security.IsKey S P) (hW : KeyW.Sheet.Zw ≤ KeyW.wgt S) (cap : ℕ) :
+    Cov2Hyp P covL ShrincsGolf.LIFETIME cap (5 * ofQ (m2Cap92 cap)) := by
+  unfold m2Cap92
+  cases h : Match92.lookup cap with
+  | none => exact weak_cov2Hyp_cap hP hW cap
+  | some c =>
+    let _ : Match92.Data := c.data
+    let _ : Match92.Checks := c.checks
+    rw [← Match92.lookup_cap h, show (5 : ℝ≥0∞) = ofQ 5 by simp [S2769.Security.ofQ],
+      ← ofQ_mul (by norm_num)]
+    exact (Win92.Cross.weak_facts_cross tableFacts
+      (Win92.Fire.fireFact_of tableFacts.mean tableFacts.far) S P hP hW).2
 
-structure Moments (cap : ℕ) : Prop where
-  strong : Moment cap Match2769.Zm 1
-  weak : Moment cap Match2769.Zw 5
+/-! ### 2. Cap-parameterized Chernoff tail (`earlyTailCap`) and AM-GM term (`earlyAmgmCap`) -/
 
-theorem Moments.mono {a b : ℕ} (h : Moments b) (hab : a ≤ b)
-    (hm : m2Cap92 b ≤ m2Cap92 a) : Moments a := by
-  have step {M k} (p : Moment b M k) : Moment a M k := by
-    intro S P hp hs
-    exact (cov2Hyp_mono P J3.rowCovered J3.rowCovered_mono hab (p hp hs)).trans
-      (mul_le_mul' le_rfl (ofQ_mono hm))
-  exact ⟨step h.strong, step h.weak⟩
+/-- Exact MGF Chernoff overflow tail bound at arbitrary cap `cap` and budget `Q` (with salt rate
+`2 ^ -SALT_Q`), obtained by taking the infimum of `EarlyTail.tail_le_of_FM` over all `w : ℝ≥0`. -/
+noncomputable def earlyTailCap (cap Q : ℕ) : ℝ≥0∞ :=
+  ⨅ (w : ℝ≥0), (1 + (w : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ SALT_Q)⁻¹) ^ Q / (1 + (w : ℝ≥0∞)) ^ (cap + 1)
 
-/-- Missing entries within the cap use monotonicity of the tape length. -/
-theorem Moments.fallback (full : Moments EARLY_CAPM) {cap : ℕ}
-    (h : secondNum cap = Match2769.MN) : Moments cap := by
-  by_cases hc : cap ≤ EARLY_CAPM
-  · apply full.mono hc
-    rw [full_cap, m2Cap92, if_pos hc, h]
-    exact le_rfl
-  · have step {M : ℕ} {k : ℝ≥0∞} (hk : 1 ≤ k) : Moment cap M k := by
-      intro S P _ _
-      rw [m2Cap92, if_neg hc, show ofQ 1 = 1 by simp [ofQ], mul_one]
-      exact (cov2Hyp_one P J3.rowCovered ShrincsGolf.LIFETIME cap).trans hk
-    exact ⟨step le_rfl, step (by norm_num)⟩
+theorem earlyTailCap_le_one (cap Q : ℕ) : earlyTailCap cap Q ≤ 1 := by
+  refine (iInf_le _ (0 : ℝ≥0)).trans ?_
+  simp
 
-section
-variable {cap : ℕ} (moments : Moments cap)
-include moments
+/-- Window discharge lemma for `earlyTailCap`: matches `WinClose.cap_ratio_le_w` and `WinTable`. -/
+theorem earlyTailCap_le_of_w (cap Q k : ℕ) {X : ℚ} (hX : 0 ≤ X)
+    (hQX : (Q : ℚ) * (1 / 2 ^ SALT_Q) ≤ X)
+    (hnum : X * (1 / 2 ^ k) - ((cap + 1 : ℕ) : ℚ) * ((1 / 2 ^ k) / (1 + 1 / 2 ^ k)) ≤ -255) :
+    earlyTailCap cap Q ≤ ofQ (1 / 2 ^ 367) := by
+  let w0 : ℝ≥0 := ⟨(1 : ℝ) / 2 ^ k, by positivity⟩
+  have hw0 : (w0 : ℝ≥0∞) = ENNReal.ofReal (1 / 2 ^ k) := by
+    rw [ENNReal.ofReal_eq_coe_nnreal (by positivity)]
+    rfl
+  have hqt : ((2 : ℝ≥0∞) ^ SALT_Q)⁻¹ ≠ ⊤ := ENNReal.inv_ne_top.mpr (by positivity)
+  have hQq : (Q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ SALT_Q)⁻¹ ≤ ofQ X := by
+    rw [← ofQ_nat Q, ← ofQ_pow_inv SALT_Q, ← ofQ_mul (Nat.cast_nonneg Q)]
+    exact ofQ_mono hQX
+  have hnum' : X * (1 / 2 ^ k) - ((cap : ℚ) + 1) * ((1 / 2 ^ k) / (1 + 1 / 2 ^ k)) ≤ -255 := by
+    simpa [Nat.cast_add, Nat.cast_one] using hnum
+  refine (iInf_le _ w0).trans ?_
+  rw [hw0]
+  refine (cap_ratio_le_w Q cap k ((2 : ℝ≥0∞) ^ SALT_Q)⁻¹ hqt hX hQq hnum').trans ?_
+  unfold ofQ
+  apply ENNReal.ofReal_le_ofReal
+  push_cast
+  exact exp_neg255_le
 
-theorem strong_cov2Hyp_cap92 {S : Finset HTPos} {P : J4.Params}
-    (hp : PkJ.DigestLaw S P) (hs : Match2769.Zm ≤ wgt S) :
-    Cov2Hyp P J3.rowCovered ShrincsGolf.LIFETIME cap (ofQ (m2Cap92 cap)) := by
-  simpa only [one_mul] using moments.strong hp hs
+/-- At `cap = EARLY_CAPM`, `earlyTailCap` recovers `ofQ (1 / 2 ^ 367)` for all `Q ≤ 2 ^ 127`. -/
+theorem earlyTailCap_earlyCapM_le (Q : ℕ) (hQ : Q ≤ 2 ^ 127) :
+    earlyTailCap EARLY_CAPM Q ≤ ofQ (1 / 2 ^ 367) := by
+  let w0 : ℝ≥0 := ⟨(1 : ℝ) / 2048, by norm_num⟩
+  have hw0 : (w0 : ℝ≥0∞) = ENNReal.ofReal (1 / 2048) := by
+    rw [ENNReal.ofReal_eq_coe_nnreal (by norm_num)]
+    rfl
+  have hqt : ((2 : ℝ≥0∞) ^ SALT_Q)⁻¹ ≠ ⊤ := ENNReal.inv_ne_top.mpr (by positivity)
+  have hQq : (Q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ SALT_Q)⁻¹ ≤ 2 ^ (128 - SALT_BITS) := by
+    calc (Q : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ SALT_Q)⁻¹
+        ≤ (2 : ℝ≥0∞) ^ 127 * ((2 : ℝ≥0∞) ^ (SALT_BITS - 1))⁻¹ :=
+          mul_le_mul' (by exact_mod_cast hQ) le_rfl
+      _ = 2 ^ (128 - SALT_BITS) := by
+          rw [show (2 : ℝ≥0∞) ^ 127 = 2 ^ (128 - SALT_BITS) * 2 ^ (SALT_BITS - 1) by
+              rw [← pow_add, show 128 - SALT_BITS + (SALT_BITS - 1) = 127 by decide],
+            mul_assoc, ENNReal.mul_inv_cancel (by positivity) (by simp), mul_one]
+  refine (iInf_le _ w0).trans ?_
+  rw [hw0]
+  refine (DetFMSalt.cap_ratio_le_salt Q ((2 : ℝ≥0∞) ^ SALT_Q)⁻¹ hqt hQq).trans ?_
+  unfold ofQ
+  apply ENNReal.ofReal_le_ofReal
+  push_cast
+  exact exp_neg255_le
 
-theorem weak_cov2Hyp_cap92 {S : Finset HTPos} {P : J4.Params}
-    (hp : PkJ.DigestLaw S P) (hs : Match2769.Zw ≤ wgt S) :
-    Cov2Hyp P J3.rowCovered ShrincsGolf.LIFETIME cap (5 * ofQ (m2Cap92 cap)) :=
-  moments.weak hp hs
+/-- Exact AM-GM bound on the unsigned early-hit + coverage-second-moment term, optimized over
+all weights `θ ∈ (0, ∞)`. -/
+noncomputable def earlyAmgmCap (cap Q : ℕ) : ℝ≥0∞ :=
+  ⨅ (θ : {t : ℝ≥0∞ // t ≠ 0 ∧ t ≠ ⊤}),
+    θ.1 * ofQ (Q * (1 / 2 ^ SALT_Q) + Q * (1 / 2 ^ SALT_Q) * (Q * (1 / 2 ^ SALT_Q))) +
+      θ.1⁻¹ * ofQ (m2Cap92 cap)
 
-end
+/-- Window discharge lemma for `earlyAmgmCap`: instantiate any positive rational weight `th`. -/
+theorem earlyAmgmCap_le_of_th92 (cap Q : ℕ) {th : ℚ} (hth : 0 < th) :
+    earlyAmgmCap cap Q ≤
+      ofQ (th * (Q * (1 / 2 ^ SALT_Q) + Q * (1 / 2 ^ SALT_Q) * (Q * (1 / 2 ^ SALT_Q))) +
+        (1 / th) * m2Cap92 cap) := by
+  have hθ0 : ofQ th ≠ 0 := by
+    unfold ofQ
+    rw [ne_eq, ENNReal.ofReal_eq_zero, not_le]
+    exact_mod_cast hth
+  have hθt : ofQ th ≠ ⊤ := ENNReal.ofReal_ne_top
+  have hinv : (ofQ th)⁻¹ = ofQ (1 / th) := by
+    unfold ofQ
+    rw [one_div, Rat.cast_inv, ENNReal.ofReal_inv_of_pos (by exact_mod_cast hth)]
+  refine (iInf_le _ ⟨ofQ th, hθ0, hθt⟩).trans (le_of_eq ?_)
+  have hm := m2Cap92_nonneg cap
+  change ofQ th * ofQ (Q * (1 / 2 ^ SALT_Q) + Q * (1 / 2 ^ SALT_Q) * (Q * (1 / 2 ^ SALT_Q))) +
+      (ofQ th)⁻¹ * ofQ (m2Cap92 cap) = _
+  rw [hinv, ← ofQ_mul hth.le, ← ofQ_mul (by positivity), ← ofQ_add (by positivity) (by positivity)]
+
+theorem earlyAmgmCap_le_of_th (cap Q : ℕ) {th : ℚ} (hth : 0 < th) :
+    earlyAmgmCap cap Q ≤
+      ofQ (th * (Q * (1 / 2 ^ SALT_Q) + Q * (1 / 2 ^ SALT_Q) * (Q * (1 / 2 ^ SALT_Q))) +
+        (1 / th) * m2Cap cap) := by
+  refine (earlyAmgmCap_le_of_th92 cap Q hth).trans (ofQ_mono ?_)
+  exact add_le_add le_rfl (mul_le_mul_of_nonneg_left (m2Cap92_le cap) (by positivity))
+
+/-- Specializing `earlyAmgmCap` to `th = 1 / 2 ^ thE Q` recovers the `J4.earlyStrong` AM-GM formula. -/
+theorem earlyAmgmCap_le_thE (cap Q : ℕ) :
+    earlyAmgmCap cap Q ≤
+      ofQ (1 / 2 ^ thE Q * (Q * (1 / 2 ^ SALT_Q) + Q * (1 / 2 ^ SALT_Q) * (Q * (1 / 2 ^ SALT_Q))) +
+        2 ^ thE Q * m2Cap cap) := by
+  have h := earlyAmgmCap_le_of_th cap Q (th := (1 : ℚ) / 2 ^ thE Q) (by positivity)
+  simpa [one_div_one_div] using h
+
+/-- Cap-parameterized replacement for `J4.earlyStrong`: overflow Chernoff tail plus AM-GM term. -/
+noncomputable def earlyStrongCap (cap Q : ℕ) : ℝ≥0∞ :=
+  earlyTailCap cap Q + earlyAmgmCap cap Q
+
+/-- At `cap = EARLY_CAPM`, `earlyStrongCap` is at most `ofQ (J4.earlyStrong Q)`. -/
+theorem earlyStrongCap_earlyCapM_le (Q : ℕ) (hQ : Q ≤ 2 ^ 127) :
+    earlyStrongCap EARLY_CAPM Q ≤ ofQ (earlyStrong Q) := by
+  have hm := numbers.2.2.1
+  have h1 := earlyTailCap_earlyCapM_le Q hQ
+  have h2 := earlyAmgmCap_le_thE EARLY_CAPM Q
+  rw [m2Cap_of_le le_rfl] at h2
+  unfold earlyStrongCap earlyStrong
+  rw [ofQ_add (by positivity) (by positivity)]
+  exact add_le_add h1 h2
+
+/-- Combined window discharge lemma for `earlyStrongCap`: reduces `earlyStrongCap cap Q` to an
+explicit rational number whenever `cap ≤ EARLY_CAPM`, `Q ≤ Qhi`, `th > 0`, and the `WinClose`
+Chernoff inequality holds at weight `1 / 2 ^ k`. -/
+theorem earlyStrongCap_le_window (cap Q k : ℕ) {Qhi : ℕ} {th : ℚ}
+    (hQhi : Q ≤ Qhi) (hth : 0 < th) (hcap : cap ≤ EARLY_CAPM)
+    (htail : (Qhi * (1 / 2 ^ SALT_Q) : ℚ) * (1 / 2 ^ k) -
+        ((cap + 1 : ℕ) : ℚ) * ((1 / 2 ^ k) / (1 + 1 / 2 ^ k)) ≤ -255) :
+    earlyStrongCap cap Q ≤
+      ofQ (1 / 2 ^ 367 +
+        (th * (Q * (1 / 2 ^ SALT_Q) + Q * (1 / 2 ^ SALT_Q) * (Q * (1 / 2 ^ SALT_Q))) +
+          (1 / th) * KeyW.Cross.m2C)) := by
+  have hm := numbers.2.2.1
+  have hQX : (Q : ℚ) * (1 / 2 ^ SALT_Q) ≤ (Qhi : ℚ) * (1 / 2 ^ SALT_Q) :=
+    mul_le_mul_of_nonneg_right (by exact_mod_cast hQhi) (by positivity)
+  have h1 := earlyTailCap_le_of_w cap Q k (by positivity) hQX htail
+  have h2 := earlyAmgmCap_le_of_th cap Q hth
+  rw [m2Cap_of_le hcap] at h2
+  unfold earlyStrongCap
+  rw [ofQ_add (by positivity) (by positivity)]
+  exact add_le_add h1 h2
+
+/-! ### 3. Per-key and `penv`-averaged `EarlyException` bounds at arbitrary `cap` -/
+
+theorem earlyKey_le_cap_theta {S : Finset HTPos} {P : Prm Salt GoodDigest}
+    (hP : S2769.Security.IsKey S P) (A : Adv Salt Message GoodDigest)
+    {Q : ℕ} (hQ : Q ≤ 2 ^ 127) (cap : ℕ)
+    (θ : ℝ≥0∞) (hθ0 : θ ≠ 0) (hθt : θ ≠ ⊤)
+    {m : ℝ≥0∞} (hC2 : Cov2Hyp P covL ShrincsGolf.LIFETIME cap m) :
+    expectedValue (sampleList P.dist ShrincsGolf.LIFETIME) (fun b =>
+      expectedValue (sampleList P.dist cap) (fun e =>
+        Pr[fun s => EarlyException covL b e s.core | run P A Q ShrincsGolf.LIFETIME (initSt b e)])) ≤
+      earlyTailCap cap Q +
+        (θ * ofQ (Q * (1 / 2 ^ SALT_Q) + Q * (1 / 2 ^ SALT_Q) * (Q * (1 / 2 ^ SALT_Q))) +
+          θ⁻¹ * m) := by
+  obtain ⟨hFM, _, hqle, _⟩ := DetFMSalt.detFMHyp_salt P hP.line hP.r0 A Q ShrincsGolf.LIFETIME hQ
+  replace hqle : _ ≤ ((2 : ℝ≥0∞) ^ SALT_Q)⁻¹ := hqle
+  refine (earlyException_run_le_avg P covL covL_mono A Q ShrincsGolf.LIFETIME cap θ hθ0 hθt).trans ?_
+  have htail : Pr[fun c => cap < c.early.length | detGame P A Q ShrincsGolf.LIFETIME] ≤
+      earlyTailCap cap Q := by
+    unfold earlyTailCap
+    refine le_iInf fun w => ?_
+    refine (tail_le_of_FM hFM (w : ℝ≥0∞) ENNReal.coe_ne_top cap).trans ?_
+    exact ENNReal.div_le_div_right
+      (pow_le_pow_left' (add_le_add le_rfl (mul_le_mul' le_rfl hqle)) Q) _
+  have hsq : expectedValue (detGame P A Q ShrincsGolf.LIFETIME)
+        (fun c => (c.early.length : ℝ≥0∞) ^ 2) ≤
+      ofQ (Q * (1 / 2 ^ SALT_Q) + Q * (1 / 2 ^ SALT_Q) * (Q * (1 / 2 ^ SALT_Q))) := by
+    have hQ0 : (0 : ℚ) ≤ Q := by positivity
+    rw [ofQ_add (by positivity) (by positivity),
+      ofQ_mul (by positivity) (Q * (1 / 2 ^ SALT_Q)),
+      ofQ_mul hQ0, ofQ_nat, ofQ_pow_inv SALT_Q, ← sq]
+    refine (ev_sq_le_of_FM hFM).trans (add_le_add (mul_le_mul' le_rfl hqle) ?_)
+    exact pow_le_pow_left' (mul_le_mul' le_rfl hqle) 2
+  exact add_le_add htail (add_le_add (mul_le_mul' le_rfl hsq) (mul_le_mul' le_rfl hC2))
+
+theorem earlyKey_le_cap_strong {S : Finset HTPos} {P : Prm Salt GoodDigest}
+    (hP : S2769.Security.IsKey S P) (hM : KeyW.Sheet.Zm ≤ KeyW.wgt S)
+    (A : Adv Salt Message GoodDigest) {Q : ℕ} (hQ : Q ≤ 2 ^ 127) (cap : ℕ) :
+    expectedValue (sampleList P.dist ShrincsGolf.LIFETIME) (fun b =>
+      expectedValue (sampleList P.dist cap) (fun e =>
+        Pr[fun s => EarlyException covL b e s.core | run P A Q ShrincsGolf.LIFETIME (initSt b e)])) ≤
+      earlyStrongCap cap Q := by
+  have : Nonempty {t : ℝ≥0∞ // t ≠ 0 ∧ t ≠ ⊤} := ⟨⟨1, one_ne_zero, ENNReal.one_ne_top⟩⟩
+  unfold earlyStrongCap earlyAmgmCap
+  rw [ENNReal.add_iInf]
+  refine le_iInf fun θ => ?_
+  exact earlyKey_le_cap_theta hP A hQ cap θ.1 θ.2.1 θ.2.2 (strong_cov2Hyp_cap92 hP hM cap)
+
+theorem earlyKey_le_cap_weak {S : Finset HTPos} {P : Prm Salt GoodDigest}
+    (hP : S2769.Security.IsKey S P) (hW : KeyW.Sheet.Zw ≤ KeyW.wgt S)
+    (A : Adv Salt Message GoodDigest) {Q : ℕ} (hQ : Q ≤ 2 ^ 127) (cap : ℕ) :
+    expectedValue (sampleList P.dist ShrincsGolf.LIFETIME) (fun b =>
+      expectedValue (sampleList P.dist cap) (fun e =>
+        Pr[fun s => EarlyException covL b e s.core | run P A Q ShrincsGolf.LIFETIME (initSt b e)])) ≤
+      5 * earlyStrongCap cap Q := by
+  have : Nonempty {t : ℝ≥0∞ // t ≠ 0 ∧ t ≠ ⊤} := ⟨⟨1, one_ne_zero, ENNReal.one_ne_top⟩⟩
+  unfold earlyStrongCap earlyAmgmCap
+  rw [ENNReal.add_iInf, ENNReal.mul_iInf_of_ne (by norm_num) (by simp)]
+  refine le_iInf fun θ => ?_
+  refine (earlyKey_le_cap_theta hP A hQ cap θ.1 θ.2.1 θ.2.2 (weak_cov2Hyp_cap92 hP hW cap)).trans ?_
+  have h15 : (1 : ℝ≥0∞) ≤ 5 := by norm_num
+  have hle1 : earlyTailCap cap Q ≤ 5 * earlyTailCap cap Q := by
+    simpa using mul_le_mul' h15 (le_refl (earlyTailCap cap Q))
+  have hle2 : θ.1 * ofQ (Q * (1 / 2 ^ SALT_Q) + Q * (1 / 2 ^ SALT_Q) * (Q * (1 / 2 ^ SALT_Q))) ≤
+      5 * (θ.1 * ofQ (Q * (1 / 2 ^ SALT_Q) + Q * (1 / 2 ^ SALT_Q) * (Q * (1 / 2 ^ SALT_Q)))) := by
+    simpa using mul_le_mul' h15
+      (le_refl (θ.1 * ofQ (Q * (1 / 2 ^ SALT_Q) + Q * (1 / 2 ^ SALT_Q) * (Q * (1 / 2 ^ SALT_Q)))))
+  calc earlyTailCap cap Q +
+        (θ.1 * ofQ (Q * (1 / 2 ^ SALT_Q) + Q * (1 / 2 ^ SALT_Q) * (Q * (1 / 2 ^ SALT_Q))) +
+          θ.1⁻¹ * (5 * ofQ (m2Cap92 cap)))
+      ≤ 5 * earlyTailCap cap Q +
+        (5 * (θ.1 * ofQ (Q * (1 / 2 ^ SALT_Q) + Q * (1 / 2 ^ SALT_Q) * (Q * (1 / 2 ^ SALT_Q)))) +
+          5 * (θ.1⁻¹ * ofQ (m2Cap92 cap))) :=
+        add_le_add hle1 (add_le_add hle2 (by rw [mul_left_comm]))
+    _ = 5 * (earlyTailCap cap Q +
+          (θ.1 * ofQ (Q * (1 / 2 ^ SALT_Q) + Q * (1 / 2 ^ SALT_Q) * (Q * (1 / 2 ^ SALT_Q))) +
+            θ.1⁻¹ * ofQ (m2Cap92 cap))) := by ring
+
+/-- Explicit `penv`-averaged bound on `EarlyException` for any cap `cap : ℕ`, any `Q ≤ 2 ^ 127`,
+any key distribution satisfying the two laws, and any environment-indexed R97 adversary family `A`. -/
+theorem earlyMean_le_cap {Env : Type} (σ : ProbComp Env)
+    (fails : Env → Set (Fin 4 × Nat)) (P : Env → Prm Salt GoodDigest)
+    (hF : S2769.Security.FailLaw σ fails) (hP : ∀ e, S2769.Security.IsKey (S2769.Security.alive (fails e)) (P e))
+    (Q cap : ℕ) (hQ : Q ≤ 2 ^ 127)
+    (A : Env → Adv Salt Message GoodDigest) :
+    expectedValue σ (fun e =>
+      expectedValue (sampleList (P e).dist ShrincsGolf.LIFETIME) (fun b =>
+        expectedValue (sampleList (P e).dist cap) (fun er =>
+          Pr[fun s => EarlyException covL b er s.core | run (P e) (A e) Q ShrincsGolf.LIFETIME (initSt b er)]))) ≤
+      (1 + 5 * ofQ (1 / 2 ^ 24)) * earlyStrongCap cap Q + ofQ (1 / 2 ^ 160) := by
+  obtain ⟨hts, htw⟩ := alive_tail σ fails hF
+  have havg := twoTier_avg σ
+    (fun e => expectedValue (sampleList (P e).dist ShrincsGolf.LIFETIME) (fun b =>
+      expectedValue (sampleList (P e).dist cap) (fun er =>
+        Pr[fun s => EarlyException covL b er s.core | run (P e) (A e) Q ShrincsGolf.LIFETIME (initSt b er)])))
+    (fun e => KeyW.wgt (KeyW.Security.alive (fails e)))
+    (β := earlyStrongCap cap Q) (k := 5) (b := 1)
+    (fun e hM => earlyKey_le_cap_strong (hP e) hM (A e) hQ cap)
+    (fun e hW => earlyKey_le_cap_weak (hP e) hW (A e) hQ cap)
+    (fun e => SpikeJ.ev_le_const _ fun _ => SpikeJ.ev_le_const _ fun _ => probEvent_le_one)
+    hts htw
+  simpa only [one_mul] using havg
+
 end ShrincsGolfCandidate.J7

@@ -1,5 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
-import Mathlib.Data.List.GetD
 import ShrincsGolfCandidate.Match.Machine.SrTwins
 import ShrincsGolfCandidate.Match.Machine.ImgSign
 import ShrincsGolfCandidate.Match.Machine.Hash
@@ -51,8 +49,6 @@ structure SrShared (image : Image) (b : Word) : Prop where
   fix : CodeAt image (if b = SG_PC_ms_search then SG_PC_ms_fix else KG_PC_ms_fix) CODE_ms_fix
   pad : CodeAt image (if b = SG_PC_ms_search then SG_PC_tip_pad else KG_PC_tip_pad)
     (if b = SG_PC_ms_search then CODE_SG_tip_pad else CODE_KG_tip_pad)
-  few : CodeAt image (if b = SG_PC_ms_search then SG_PC_ms_f else KG_PC_ms_f)
-    (if b = SG_PC_ms_search then CODE_SG_ms_f else CODE_KG_ms_f)
   append : CodeAt image (ad b 420) CODE_ms_append
   link : CodeAt image (ad b 434) CODE_ms_link
   mark : CodeAt image (ad b 467) CODE_ms_mark
@@ -72,16 +68,18 @@ structure SrAtSign (image : Image) (b : Word) : Prop extends SrShared image b wh
   search : CodeAt image b CODE_SG_ms_search
   hjoin : CodeAt image (ad b 381) CODE_SG_ms_hjoin
   twins : CodeAt image (ad b 495) CODE_SG_ms_twins
+  /-- Only signing uses the few-time detours in the search walk. -/
+  few : CodeAt image SG_PC_ms_f CODE_SG_ms_f
 
 namespace TopE
 
 theorem srAt_sign : SrAtSign signImage SG_PC_ms_search :=
   ⟨⟨codeAt_SG_ms_go, codeAt_SG_ms_base, codeAt_SG_ms_kids, codeAt_SG_ms_htip,
-    Or.inl rfl, codeAt_SG_ms_fix, codeAt_SG_tip_pad, codeAt_SG_ms_f, codeAt_SG_ms_append, codeAt_SG_ms_link, codeAt_SG_ms_mark, codeAt_SG_ms_pair, codeAt_SG_ms_next_pair,
-    codeAt_SG_ms_read, codeAt_SG_hout_nodem, codeAt_SG_hash_merge_m⟩, codeAt_SG_ms_search, codeAt_SG_ms_hjoin, codeAt_SG_ms_twins⟩
+    Or.inl rfl, codeAt_SG_ms_fix, codeAt_SG_tip_pad, codeAt_SG_ms_append, codeAt_SG_ms_link, codeAt_SG_ms_mark, codeAt_SG_ms_pair, codeAt_SG_ms_next_pair,
+    codeAt_SG_ms_read, codeAt_SG_hout_nodem, codeAt_SG_hash_merge_m⟩, codeAt_SG_ms_search, codeAt_SG_ms_hjoin, codeAt_SG_ms_twins, codeAt_SG_ms_f⟩
 theorem srAt_keygen : SrAt keygenImage KG_PC_ms_search :=
   ⟨⟨codeAt_KG_ms_go, codeAt_KG_ms_base, codeAt_KG_ms_kids, codeAt_KG_ms_htip,
-    Or.inr rfl, codeAt_KG_ms_fix, codeAt_KG_tip_pad, codeAt_KG_ms_f, codeAt_KG_ms_append, codeAt_KG_ms_link, codeAt_KG_ms_mark, codeAt_KG_ms_pair, codeAt_KG_ms_next_pair,
+    Or.inr rfl, codeAt_KG_ms_fix, codeAt_KG_tip_pad, codeAt_KG_ms_append, codeAt_KG_ms_link, codeAt_KG_ms_mark, codeAt_KG_ms_pair, codeAt_KG_ms_next_pair,
     codeAt_KG_ms_read, codeAt_KG_hout_nodem, codeAt_KG_hash_merge_m⟩, codeAt_KG_ms_search, codeAt_KG_ms_hjoin, codeAt_KG_ms_twins⟩
 
 end TopE
@@ -754,27 +752,11 @@ def ReadSpec : Prop := ∀ (s : MachineState) (i c d st j rd n : Nat) (es es' : 
 
 end
 
-/-- The survivor table stores the full modulus. Preserve FIFO order even for
-a bucket containing all the indices, as on the three guard joins. -/
-def inResidue (m : Nat) (es : List PEnt) (L : List Nat) (x : Nat) : List Nat :=
-  L.filter fun j => (es.getD j default).v.toNat % m == x
-
-theorem inResidue_pow (b : Nat) : inResidue (2 ^ b) = inB b := rfl
-
-theorem inResidue_one (es : List PEnt) (L : List Nat) : inResidue 1 es L 0 = L := by
-  simp [inResidue, Nat.mod_one]
-
-theorem inResidue_append {m rd x : Nat} {es : List PEnt} {e : PEnt} (h : rd ≤ es.length) :
-    inResidue m (es ++ [e]) (List.range rd) x = inResidue m es (List.range rd) x := by
-  apply List.filter_congr
-  intro i hi
-  rw [List.mem_range] at hi
-  simp only [List.getD_eq_getElem?_getD, List.getElem?_append_left (hi.trans_le h)]
-
+/-- The partners of `ReadSpec` are the pairs of `newP`. `X`, `Y`: lists of the left and the right child; `rd` of them are linked on the other side. -/
 theorem newP_eq (bt : Nat) (X Y : List PEnt) (st : Nat) (h : st / 2 < (if st % 2 = 0 then X else Y).length) :
-    newP bt X Y st = (inResidue bt (if st % 2 = 0 then Y else X) (List.range (if st % 2 = 0 then min (st / 2) Y.length else min (st / 2 + 1) X.length))
-      (((if st % 2 = 0 then X else Y).getD (st / 2) default).v.toNat % bt)).map fun k => if st % 2 = 0 then (st / 2, k) else (k, st / 2) := by
-  unfold newP inResidue agree
+    newP bt X Y st = (inB bt (if st % 2 = 0 then Y else X) (List.range (if st % 2 = 0 then min (st / 2) Y.length else min (st / 2 + 1) X.length))
+      (((if st % 2 = 0 then X else Y).getD (st / 2) default).v.toNat % 2 ^ bt)).map fun k => if st % 2 = 0 then (st / 2, k) else (k, st / 2) := by
+  unfold newP inB agree
   by_cases c : st % 2 = 0
   · simp only [if_pos c] at h ⊢
     rw [List.getElem?_eq_getElem h]
@@ -813,51 +795,6 @@ shrincs_block nx2 := symRun {} ((CODE_ms_next_pair.drop 5).take 4) 0x1000#64 9
 shrincs_block nx3 := symRun {} ((CODE_ms_next_pair.drop 9).take 1) 0x1000#64 1
 shrincs_block nx4 := symRun {} ((CODE_ms_next_pair.drop 10).take 4) 0x1000#64 4
 shrincs_block nx5 := symRun {} ((CODE_ms_next_pair.drop 15).take 2) 0x1000#64 2
-
-/-- SFIT's lazy append, after loading m and 2^64 % m from the parent.
-a3:a4 are the low and high words. The only joins consuming a 129-bit
-endpoint are the unfiltered guard joins. -/
-def residueCode : List (BitVec 32) := [
-  0x0266f6b3#32, 0x02677733#32, 0x02770733#32, 0x00d70733#32, 0x02677733#32]
-
-shrincs_block residueBlock := symRun {} residueCode 0x1000#64 5
-
-theorem residue_eq (v : Node) (d k : Word) (hd : 0 < d.toNat) (hu : d.toNat ≤ 2^20)
-    (hk : k.toNat = 2^64 % d.toNat) (hv : InMerkle v ∨ d.toNat = 1) :
-    (rv64_remu (rv64_remu (nodeLo1 v) d * k + rv64_remu (nodeLo0 v) d) d).toNat =
-      v.toNat % d.toNat := by
-  have hn : d ≠ 0#64 := by intro e; rw [e] at hd; contradiction
-  rw [rv64_remu_toNat _ _ hn, BitVec.toNat_add, BitVec.toNat_mul,
-    rv64_remu_toNat _ _ hn, rv64_remu_toNat _ _ hn, hk]
-  rcases hv with hv | hv
-  · have hm := Nat.mul_le_mul (Nat.mod_lt (nodeLo1 v).toNat hd).le (Nat.mod_lt (2^64) hd).le
-    have hh := Nat.mul_le_mul hu hu
-    have hl := Nat.mod_lt (nodeLo0 v).toNat hd
-    rw [Nat.mod_eq_of_lt (show (nodeLo1 v).toNat % d.toNat * (2^64 % d.toNat) < 2^64 by omega),
-      Nat.mod_eq_of_lt (show (nodeLo1 v).toNat % d.toNat * (2^64 % d.toNat) +
-        (nodeLo0 v).toNat % d.toNat < 2^64 by omega), Nat.add_mod_mod,
-      ← Nat.mod_add_mod, ← Nat.mul_mod, Nat.mod_add_mod]
-    have he : (nodeLo1 v).toNat * 2^64 + (nodeLo0 v).toNat = v.toNat := by
-      unfold InMerkle MERKLE_RADIX HI_A at hv
-      simp only [nodeLo0, nodeLo1, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow]
-      omega
-    rw [he]
-  · simp [hv, Nat.mod_one]
-
-theorem residue_run {im : Image} {pc : Word} (hc : CodeAt im pc residueCode)
-    (s : MachineState) (hp : s.pc = pc) (v : Node) (m : Nat) (hm : 0 < m) (hu : m ≤ 2^20)
-    (hv : InMerkle v ∨ m = 1)
-    (lo : s.getReg .x13 = nodeLo0 v) (hi : s.getReg .x14 = nodeLo1 v)
-    (hd : (s.getReg .x6).toNat = m) (hk : (s.getReg .x7).toNat = 2^64 % m) :
-    ∃ t, Steps im s 5 17 t ∧ t.pc = pc + 20 ∧ (t.getReg .x14).toNat = v.toNat % m ∧
-      RegsPreserved [.x13,.x14] s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  refine ⟨_, symRun_reloc residueBlock (by decide) hc s hp trivial, bv_reloc_pc0 pc 20,
-    ?_, SymState.regsPreserved rfl s _, fun _ => rfl⟩
-  change (rv64_remu (rv64_remu (s.getReg .x14) (s.getReg .x6) * s.getReg .x7 +
-    rv64_remu (s.getReg .x13) (s.getReg .x6)) (s.getReg .x6)).toNat = _
-  rw [lo, hi]
-  subst m
-  exact residue_eq _ _ _ hm hu hk hv
 
 /-! ### Words -/
 

@@ -1,6 +1,3 @@
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.FtsVerLevel
 import ShrincsGolfCandidate.Match.Machine.SmSyn
 
@@ -18,13 +15,13 @@ set_option maxHeartbeats 2000000
 set_option linter.unusedSimpArgs false
 variable {gd : GoodDigest} {p : ParsedSig} {e : Env gd p}
 
-abbrev scut (off n : Nat) := (Survive.CODE_sm.drop off).take n
+abbrev scut (off n : Nat) := (CODE_sm.drop off).take n
 
 theorem sblk (off n : Nat) {pc : Word} {cfg : Config} {fuel : Nat} {r : Result}
-    (h : symRun cfg (scut off n) pc fuel = some r) (hp : pc = Survive.VF_PC_sm + BitVec.ofNat 64 (4 * off))
-    (hl : off + n ≤ Survive.CODE_sm.length)
-    (s : MachineState) (hpc : s.pc = pc) (ho : r.obligs s) : Steps Survive.verifyImage s r.steps r.cycles (r.toState s) :=
-  symRun_sound h (by rw [hp]; exact CodeAt.sub Survive.codeAt_VF_sm off n hl) s hpc ho
+    (h : symRun cfg (scut off n) pc fuel = some r) (hp : pc = VF_PC_sm + BitVec.ofNat 64 (4 * off))
+    (hl : off + n ≤ CODE_sm.length)
+    (s : MachineState) (hpc : s.pc = pc) (ho : r.obligs s) : Steps verifyImage s r.steps r.cycles (r.toState s) :=
+  symRun_sound h (by rw [hp]; exact CodeAt.sub codeAt_VF_sm off n hl) s hpc ho
 
 def abc (s : MachineState) : Trio := ⟨s.getReg .x10, s.getReg .x11, s.getReg .x12⟩
 def xyz (s : MachineState) : Trio := ⟨s.getReg .x13, s.getReg .x14, s.getReg .x15⟩
@@ -44,11 +41,11 @@ def Readable (ptr : Word) : Prop :=
   accessValid ptr 8 = true ∧ accessValid (ptr + 8#64) 8 = true ∧
   accessValid (ptr + 16#64) 8 = true ∧ accessValid (ptr + 24#64) 8 = true
 
-shrincs_block sr := symRun {} (scut 22 36) 0x1e48#64 40
+shrincs_block sr := symRun {} (scut 22 36) 0x2788#64 40
 
-theorem redRun {s : MachineState} {ptr : Word} {a : BitVec 256} (pc : s.pc = 0x1e48#64)
+theorem redRun {s : MachineState} {ptr : Word} {a : BitVec 256} (pc : s.pc = 0x2788#64)
     (h10 : s.getReg .x10 = ptr) (ok : Readable ptr) (mem : Raw s ptr a) :
-    ∃ t, Steps Survive.verifyImage s 36 54 t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
+    ∃ t, Steps verifyImage s 36 54 t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧
       RegsPreserved work s t ∧ (∀ b, t.getMem b = s.getMem b) ∧ abc t = rx a ∧ xyz t = rq a := by
   have st := sblk 22 36 sr rfl (by decide) s pc (by
     simp only [Result.obligs, sr.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, h10, BitVec.add_zero, and_true]
@@ -60,14 +57,14 @@ theorem redRun {s : MachineState} {ptr : Word} {a : BitVec 256} (pc : s.pc = 0x1
       BitVec.reduceToNat, Nat.reduceMod, h10, BitVec.add_zero, mem.w0, mem.w1, mem.w2, mem.w3]
     rfl
 
-shrincs_block sa := symRun {} (scut 69 23) 0x1f04#64 40
-shrincs_block sg0 := symRun {} (scut 92 10) 0x1f60#64 40
-shrincs_block sg1 := symRun {} (scut 102 10) 0x1f88#64 40
-shrincs_block sf := symRun {} (scut 112 21) 0x1fb0#64 40
+shrincs_block sa := symRun {} (scut 69 23) 0x2844#64 40
+shrincs_block sg0 := symRun {} (scut 92 10) 0x28a0#64 40
+shrincs_block sg1 := symRun {} (scut 102 10) 0x28c8#64 40
+shrincs_block sf := symRun {} (scut 112 21) 0x28f0#64 40
 
-theorem finalRun {s : MachineState} {a b : BitVec 256} {j : Nat} (pc : s.pc = 0x1fb0#64)
+theorem finalRun {s : MachineState} {a b : BitVec 256} {j : Nat} (pc : s.pc = 0x28f0#64)
     (sp : s.getReg .x2 = e.sp) (hx : abc s = accum a b) (hy : xyz s = offset j (rq a)) :
-    ∃ t, Steps Survive.verifyImage s 21 24 t ∧ t.pc = s.getMem (e.sp + 8#64) &&& ~~~1#64 ∧
+    ∃ t, Steps verifyImage s 21 24 t ∧ t.pc = s.getMem (e.sp + 8#64) &&& ~~~1#64 ∧
       RegsPreserved work s t ∧ (∀ z, t.getMem z = s.getMem z) ∧
       NodeRegs t .x10 .x11 .x12 (smSyn (smA j) a b) := by
   have st := sblk 112 21 sf rfl (by decide) s pc (by
@@ -81,9 +78,9 @@ theorem finalRun {s : MachineState} {a b : BitVec 256} {j : Nat} (pc : s.pc = 0x
   rfl
 
 theorem gridRun {s : MachineState} {a : BitVec 256} {j : Nat}
-    (pc : s.pc = if j = 1 then 0x1f88#64 else 0x1f60#64) (sp : s.getReg .x2 = e.sp)
+    (pc : s.pc = if j = 1 then 0x28c8#64 else 0x28a0#64) (sp : s.getReg .x2 = e.sp)
     (lo : s.getMem (e.sp + 56#64) = (rq a).l) (hi : s.getMem (e.sp + 64#64) = (rq a).m) :
-    ∃ t, Steps Survive.verifyImage s 10 16 t ∧ t.pc = 0x1fb0#64 ∧ RegsPreserved work s t ∧
+    ∃ t, Steps verifyImage s 10 16 t ∧ t.pc = 0x28f0#64 ∧ RegsPreserved work s t ∧
       (∀ z, t.getMem z = s.getMem z) ∧ abc t = abc s ∧ xyz t = offset j (rq a) := by
   unfold offset
   split at pc
@@ -111,9 +108,9 @@ structure Saved (e : Env gd p) (s : MachineState) (a : BitVec 256) (j : Nat) : P
   qm : s.getMem (e.sp + 64#64) = (rq a).m
 
 theorem accumRun {s : MachineState} {a b : BitVec 256} {j : Nat} (hj : j < 3)
-    (pc : s.pc = 0x1f04#64) (sp : s.getReg .x2 = e.sp)
+    (pc : s.pc = 0x2844#64) (sp : s.getReg .x2 = e.sp)
     (mem : Saved e s a j) (hx : abc s = rx b) (hy : xyz s = rq b) :
-    ∃ t, Steps Survive.verifyImage s 54 63 t ∧ t.pc = s.getMem (e.sp + 8#64) &&& ~~~1#64 ∧
+    ∃ t, Steps verifyImage s 54 63 t ∧ t.pc = s.getMem (e.sp + 8#64) &&& ~~~1#64 ∧
       RegsPreserved work s t ∧ (∀ z, t.getMem z = s.getMem z) ∧
       NodeRegs t .x10 .x11 .x12 (smSyn (smA j) a b) := by
   have st := sblk 69 23 sa rfl (by decide) s pc (by
@@ -123,7 +120,7 @@ theorem accumRun {s : MachineState} {a b : BitVec 256} {j : Nat} (hj : j < 3)
   set u := sa.res.toState s with hu
   have ur : RegsPreserved work s u := resRegs rfl s
   have um : ∀ z, u.getMem z = s.getMem z := resMem rfl s
-  have up : u.pc = if j = 1 then 0x1f88#64 else 0x1f60#64 := by
+  have up : u.pc = if j = 1 then 0x28c8#64 else 0x28a0#64 := by
     simp only [hu, Result.toState_pc, sa.res, E.eval, BinOp.eval, CmpOp.eval, sp, mem.lane]
     clear * - hj; revert j; decide
   have ux : abc u = accum a b := by

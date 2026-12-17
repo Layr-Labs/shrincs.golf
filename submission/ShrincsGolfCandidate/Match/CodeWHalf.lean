@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.CodeWFireF4
 import ShrincsGolfCandidate.Bgs4.Ext2899.DetachedGameR97
 /-! # Weighted middle code: half-known roots. From `S2795/HalfHit`, `HalfCover`, `HalfBound`; nothing depends on the number of leaves (`CodeWHalf.lean`) -/

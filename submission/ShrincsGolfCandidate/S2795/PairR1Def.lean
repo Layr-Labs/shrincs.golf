@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairR1Tools
 /-!
 # Round 1 of the pair certificate (16 leaves, code (6,7,7,4)/9): model, local tables, values (`R1Def.lean`)

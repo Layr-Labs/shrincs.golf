@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairKPrg2
 import ShrincsGolfCandidate.S2795.PairChain
 /-! # Programs for rounds 0 and 1 of the pair table, part 4: the whole check for one load (`PairKRun.lean`) -/

@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PathOwn
 import ShrincsGolfCandidate.S2795.PairED
 /-! # The two codes of rounds 0 and 1, and the coefficients of the other signatures (`PathCode.lean`) -/

@@ -1,114 +1,9 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
-import ShrincsGolfCandidate.Match.UnsentCap
 import ShrincsGolfCandidate.Match.UnsentPlantEval
 
 /-! All-message sampling. A first draw supplies the original table and
 the unused part of the oracle. Exchange the private search cells and
 digest trials with independent coordinates from one uniform inner draw.
 Trial addresses depend only on message PRF cells, which stay fixed. -/
-
-namespace ShrincsGolfCandidate.S2769.Red.SignU
-
-open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
-open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Red
-open ShrincsGolfCandidate.S2795.Wire (wireHMsg wirePrfMsg)
-
-variable {P : Pairs} {h : Hash} {seed : BitVec 128}
-variable {α : Type} [Fintype α] [DecidableEq α] {L : CapU.Places α} {g : α → BitVec 256}
-
-attribute [local irreducible] signTreeM ftsOfferM signTopM openLayer in
-set_option maxHeartbeats 600000 in
-theorem Searches.tracks (S : Searches P h seed) (t : Top) (ht : P topTree = some t.pair)
-    (miss : ∀ w : WotsLeaf, P w.sub = none → L.Fail g w) :
-    L.Tracks g h seed t (Valid P) := by
-  intro r gd c c' hc _ e
-  have lost (l : Nat) (hl : l < 3) (he : P (here gd.pos ⟨l, by omega⟩) = none) :
-      L.Fail g (wotsLeafAt ⟨l+1, by omega⟩ gd.pos) := by
-    apply miss; rw [sub_succ gd.pos hl]; exact he
-  have last (he : P (.fts (posFin gd.pos)) = none) : L.Fail g (wotsLeafAt 0 gd.pos) := by
-    apply miss; rw [sub_zero]; exact he
-  unfold signAttemptM at e
-  dsimp only at e
-  split at e
-  · rename_i hf
-    rw [evalWithAnswerFn_pure] at e
-    obtain rfl := Sum.inl.inj e
-    rcases Bool.or_eq_true_iff.1 hf with hf | hf
-    · exact ⟨hc, 1, lost 0 (by decide) (hc.low _ (List.contains_iff_mem.1 hf)), rfl, rfl⟩
-    · exact ⟨hc, 0, last (hc.last _ (List.contains_iff_mem.1 hf)), rfl, rfl⟩
-  have h3 : P (here gd.pos 3) = some t.pair := (congrArg P (top_tree gd.pos)).trans ht
-  have h2 := S.step hc gd.pos (l := 2) (by decide) (q := t.pair) h3
-  rw [evalWithAnswerFn_bind] at e
-  rcases e2 : evalWithAnswerFn h (signTreeM seed gd.pos 2 (sibling gd.pos 3 t.pair) c) with _ | ⟨w2,a2,c2⟩ <;>
-    rw [e2] at h2 e
-  · rw [evalWithAnswerFn_pure] at e
-    obtain rfl := Sum.inl.inj e
-    exact ⟨⟨hc.win, hc.low, hc.last⟩, 3, lost 2 (by decide) h2, rfl, rfl⟩
-  obtain ⟨hp2,hc2,u2,d2⟩ := h2
-  have h1 := S.step hc2 gd.pos (l := 1) (by decide) (q := w2.pair) hp2
-  dsimp only at e
-  rw [evalWithAnswerFn_bind] at e
-  rcases e1 : evalWithAnswerFn h (signTreeM seed gd.pos 1 (sibling gd.pos 2 w2.pair) c2) with _ | ⟨w1,a1,c1⟩ <;>
-    rw [e1] at h1 e
-  · rw [evalWithAnswerFn_pure] at e
-    obtain rfl := Sum.inl.inj e
-    exact ⟨⟨hc2.win, hc2.low, hc2.last⟩, 2, lost 1 (by decide) h1, u2, congrArg (List.cons _) d2⟩
-  obtain ⟨hp1,hc1,u1,d1⟩ := h1
-  have h0 := S.step hc1 gd.pos (l := 0) (by decide) (q := w1.pair) hp1
-  dsimp only at e
-  rw [evalWithAnswerFn_bind] at e
-  rcases e0 : evalWithAnswerFn h (signTreeM seed gd.pos 0 (sibling gd.pos 1 w1.pair) c1) with _ | ⟨w0,a0,c0⟩ <;>
-    rw [e0] at h0 e
-  · rw [evalWithAnswerFn_pure] at e
-    obtain rfl := Sum.inl.inj e
-    exact ⟨hc1.mark1 h0, 1, lost 0 (by decide) h0, u1.trans u2, d1.trans d2⟩
-  obtain ⟨hp0,hc0,u0,d0⟩ := h0
-  dsimp only at e
-  rw [evalWithAnswerFn_bind] at e
-  rcases ef : evalWithAnswerFn h (ftsOfferM seed gd (sibling gd.pos 0 w0.pair)) with _ | ⟨f,ds⟩ <;>
-    rw [ef] at e
-  · rw [evalWithAnswerFn_pure] at e
-    obtain rfl := Sum.inl.inj e
-    have hf := S.fts gd _ hp0 ef
-    exact ⟨hc0.mark0 hf, 0, last hf, u0.trans (u1.trans u2), d0.trans (d1.trans d2)⟩
-  dsimp only at e
-  rw [evalWithAnswerFn_bind, evalWithAnswerFn_pure] at e
-  cases e
-
-
-
-def target (P : Pairs) (i : Nat) :=
-  (authTopStrip (topSib ⟨(P topTree).getD default, []⟩ i)).2
-
-theorem target_lt (P : Pairs) (i : Nat) : target P i < HMSG_T :=
-  Nat.mod_lt _ (by decide)
-
-def Digests (sk : SecretKey) (h : Hash) (b : CapU.Hi → BitVec 256) : Prop :=
-  ∀ m i, i < M_FTS →
-    h (wireHMsg (widen (saltAt (saltSeed (h (wirePrfMsg (skPrfOf sk) m))) i)) m) =
-      b (.inr (m, Fin.ofNat _ i))
-
-attribute [local instance] CapU.fintypeLeaf
-
-/-- The selected top pair determines the digest target. Sparse opening
-state does not affect it. This uses a single hash for every message. -/
-theorem Searches.path [Fintype Site] {sk : SecretKey} (S : Searches P h (skSeedOf sk))
-    {v : CircuitVals} {b : CapU.Hi → BitVec 256} (laws : CapU.ListLaws)
-    (ht : (evalWithAnswerFn h (htTreeM (skSeedOf sk) 3 0)).top = P topTree)
-    (good : (P topTree).isSome)
-    (miss : ∀ w : WotsLeaf, P w.sub = none → CapU.failH v b w)
-    (hd : Digests sk h b) :
-    (CapU.placesOf v (target P) (target_lt P) laws).Path b h sk := by
-  obtain ⟨q, hq⟩ := Option.isSome_iff_exists.1 good
-  unfold CapU.Places.Path
-  rw [Corr.eval_sparse_tree]
-  refine ⟨q, ht.trans hq, ?_, ⟨Valid P, init P, S.tracks _ hq miss⟩, hd⟩
-  change _ = target P
-  unfold target
-  rw [hq]
-  rfl
-
-end ShrincsGolfCandidate.S2769.Red.SignU
 
 namespace ShrincsGolfCandidate.S2769.Red.Bank
 
@@ -128,7 +23,7 @@ abbrev Index (D : Finset Query) := HKey ⊕ ↥D
 abbrev Outer (D : Finset Query) := Index D → Raw
 
 def trial (t : HTab) (i : Trial) : Query :=
-  wireHMsg (widen (saltAt (saltSeed (t (.msg i.1))) i.2.val)) i.1
+  wireHMsg (widen (rAtM (rOfAnsM (t (.msg i.1))) i.2.val)) i.1
 
 theorem trial_inj (t : HTab) : Function.Injective (trial t) := by
   rintro ⟨m,i⟩ ⟨m',j⟩ e
@@ -136,7 +31,11 @@ theorem trial_inj (t : HTab) : Function.Injective (trial t) := by
   change m = m' at hm
   subst m'
   have he := widen_inj hr
-  have hh : i.val = j.val := CapU.saltAt_inj (t (.msg m)) i.isLt j.isLt he
+  unfold rAtM at he
+  have hh := congrArg BitVec.toNat (add_left_cancel he)
+  have hl : 2^26 < 2 ^ SALT_BITS := by decide
+  rw [BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (i.isLt.trans hl),
+    Nat.mod_eq_of_lt (j.isLt.trans hl)] at hh
   rw [Fin.ext hh]
 
 def pm (t : HTab) := decodeBy (fun _ => True) (trial t)
@@ -215,7 +114,7 @@ def scope (sk : SecretKey) : Finset Query :=
 
 theorem mem_scope (sk : SecretKey) (t : HTab) (i : Trial) : trial t i ∈ scope sk := by
   simp only [scope, Finset.mem_union, Finset.mem_image, Finset.mem_univ, true_and]
-  exact Or.inr ⟨(saltAt (saltSeed (t (.msg i.1))) i.2.val, i.1), rfl⟩
+  exact Or.inr ⟨(rAtM (rOfAnsM (t (.msg i.1))) i.2.val, i.1), rfl⟩
 
 def oracle (sk : SecretKey) (x : Outer D) := planted sk (table x) (rest x)
 

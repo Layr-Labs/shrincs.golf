@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.SparseAt
 import ShrincsGolfCandidate.Match.Machine.FoldImg
 import ShrincsGolfCandidate.Match.Machine.TreeLeafLay
@@ -71,7 +70,7 @@ theorem treeAt_SG : TreeLayout signImage entSG SG_PC_open_pad := ⟨codeAt_SG_ru
   (by
     have h := codeAt_SG_ht_leaf.piece 70 11 (by decide +kernel)
     exact h),
-  ⟨0x774010ef#32, _, codeAt_SG_ht_leaf.piece 81 1 (by decide +kernel), rfl, by decide⟩,
+  ⟨0x710010ef#32, _, codeAt_SG_ht_leaf.piece 81 1 (by decide +kernel), rfl, by decide⟩,
   (by
     have h := codeAt_SG_ht_leaf.piece 82 15 (by decide +kernel)
     exact h),

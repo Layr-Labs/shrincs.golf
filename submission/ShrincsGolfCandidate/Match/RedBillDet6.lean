@@ -1,7 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedBillDet5
 import ShrincsGolfCandidate.Match.RedPkFPrice
-import ShrincsGolfCandidate.Match.J6Sec
+import ShrincsGolfCandidate.Match.J7Sec
 
 /-! The guard rejection term is unconditional. The 63 draws at a
 position split bijectively into 126 independent halves. A shortage
@@ -9,8 +8,7 @@ needs two rejected halves at the same position. -/
 namespace ShrincsGolfCandidate.S2769.Red
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
-open ShrincsGolfCandidate.S2795.Security (ofQ ofQ_mul ofQ_nat ofQ_pow ofQ_pow_inv)
-local notation "cE" => PkE.circuitCharge
+open ShrincsGolfCandidate.S2769.Security (cE ofQ ofQ_mul ofQ_nat ofQ_pow ofQ_pow_inv)
 open scoped ENNReal
 
 namespace Reject
@@ -220,7 +218,7 @@ law is still needed for a regular check. -/
 theorem guesses_guard (guard : PkF.GuardBound) : J8.GuessLaws := by
   let _ : Finite Site := PkACD.finite_site
   let _ : Fintype Site := Fintype.ofFinite _
-  exact PkF.guesses_of_guard guard
+  exact PkF.guess_laws PkF.HT.Trace.fresh guard
 
 variable (guard : PkF.GuardBound) (replay : Replay openAns adv Q tail)
 include guard replay
@@ -234,6 +232,10 @@ theorem struck_le :
 
 theorem strikeExcess_le : strikeExcess adv Q ≤ charge Q + tail :=
   tsub_le_iff_left.mpr (struck_le guard replay)
+
+theorem det_bill :
+    Pr[J8.strike | detExp Q adv] ≤ expectedValue (detExp Q adv) J7.accounted + (charge Q + tail) :=
+  J8.split_bill J8.R1.openView (guesses_guard guard) replay
 
 end
 end ShrincsGolfCandidate.S2769.Red

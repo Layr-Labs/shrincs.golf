@@ -1,6 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
-import ShrincsGolfCandidate.Match.RedBillDet1
 import ShrincsGolfCandidate.Match.RedPkERep
+import ShrincsGolfCandidate.Match.SmHistory
+import ShrincsGolfCandidate.Match.J3Outputs
+import ShrincsGolfCandidate.Match.RedBillDet2
 import ShrincsGolfCandidate.Match.RedPkEDisc
 import ShrincsGolfCandidate.Match.SmGrid
 import ShrincsGolfCandidate.Match.NumPrime
@@ -28,19 +29,48 @@ theorem prime_P : Nat.Prime P_F := Match2769.prime_PF
 instance : Fact (Nat.Prime P_F) := ⟨prime_P⟩
 instance : NeZero P_F := ⟨prime_P.ne_zero⟩
 
-/-- The polynomial domain includes every leaf and chain of one tree. -/
-abbrev GPt (g : Grp) := CosetNTT.Pos g.1
+/-- A chain of a leaf group: leaf modulo 12, chain. -/
+abbrev GPt : Type := Fin 12 × Fin L_MAX
 def feNode (a : Fe) : Node := BitVec.ofNat 129 a.val
 theorem p_lt : P_F < 2 ^ 129 := by decide +kernel
 theorem feNode_toNat (a : Fe) : (feNode a).toNat = a.val := by rw [feNode, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (a.isLt.trans p_lt)]
 theorem feNode_injective : Function.Injective feNode := fun a b h => Fin.ext (by rw [← feNode_toNat a, h, feNode_toNat])
-def ptOf (c : ChainSeed) : GPt c.grp := (c.leaf, c.ci)
-def feOf (w : Plant) (c : ChainSeed) : Fe :=
-  CosetNTT.start (l := c.l) (w.co c.grp) (ptOf c)
+def ptNat (x : GPt) : Nat := L_MAX * x.1.val + x.2.val + 1
+theorem points : Gen.Points P_F ptNat where
+  lt x := by
+    have h1 := x.1.isLt; have h2 := x.2.isLt
+    have h3 : 265 < P_F := by decide +kernel
+    refine lt_trans ?_ h3
+    unfold ptNat; simp only [L_MAX] at h2 ⊢; omega
+  inj x y h := by
+    have h1 := x.2.isLt; have h2 := y.2.isLt
+    unfold ptNat at h; simp only [L_MAX] at h h1 h2
+    exact Prod.ext (Fin.ext (by omega)) (Fin.ext (by omega))
+def startF {n : Nat} (a : Fin n → Fe) (x : GPt) : Fe := Gen.eval ptNat a x
+theorem polyAt_eq (x : Nat) : ∀ cs, polyAt x cs = Gen.polyP P_F x cs
+  | [] => rfl
+  | c :: cs => by rw [polyAt, Gen.polyP, polyAt_eq x cs]
 
+theorem htL_le (l : Nat) : htL l ≤ 22 := by unfold htL; split <;> decide
+def ptOf (c : ChainSeed) : GPt := (⟨c.leaf.val % 12, Nat.mod_lt _ (by decide)⟩, ⟨c.ci.val, lt_of_lt_of_le c.ci.isLt (htL_le c.l.val)⟩)
+/-- A chain is given by its group and its place there. -/
+theorem grp_pt_inj {c d : ChainSeed} (h1 : c.grp = d.grp) (h2 : ptOf c = ptOf d) : c = d := by
+  obtain ⟨l, t, lf, ci⟩ := c; obtain ⟨l', t', lf', ci'⟩ := d
+  simp only [ChainSeed.grp, Sigma.mk.injEq] at h1
+  obtain ⟨rfl, h1⟩ := h1
+  simp only [heq_eq_eq, Prod.mk.injEq, Fin.mk.injEq] at h1
+  simp only [ptOf, Prod.mk.injEq, Fin.mk.injEq] at h2
+  obtain ⟨rfl, h1⟩ := h1
+  obtain rfl : lf = lf' := Fin.ext (by omega)
+  obtain rfl : ci = ci' := Fin.ext h2.2
+  rfl
+
+/-- Start of a chain, as an element of the field. -/
+def feOf (w : Plant) (c : ChainSeed) : Fe := startF (w.co c.grp) (ptOf c)
+/-- **The scheme's start is the polynomial of the group** at the point of the chain. -/
 theorem start_eq (w : Plant) (c : ChainSeed) : w.vals.st c = feNode (feOf w c) := by
-  change startOf c.l (List.ofFn fun j => (w.co c.grp j).val) (ptOf c).1 (ptOf c).2 = _
-  erw [startOf, CosetNTT.polyAt_eq, ← CosetNTT.point_eq (ptOf c)]; rfl
+  change startOf (List.ofFn fun j => (w.co c.grp j).val) c.leaf.val c.ci.val = _
+  rw [startOf, polyAt_eq]; rfl
 theorem start_iff (a b : Plant) (c : ChainSeed) : a.vals.st c = b.vals.st c ↔ feOf a c = feOf b c := by
   rw [start_eq, start_eq]; exact feNode_injective.eq_iff
 
@@ -52,8 +82,8 @@ variable {sd : List GoodDigest} {sw : Words} {w0 : Plant}
 ordinary sites can be refreshed without changing a single search read. -/
 def Feeds : Site → Prop
   | .htLeaf .. => True
-  | .htF l _ _ c n => n.val = htWidth l.val c.val - 2
-  | .bgsEdge p r o d _ n => r.val = 0 ∧ d.val = 3 ∧ n.val = CodeW.capAt (posU p.val) o.val r.val d.val - 1
+  | .htF l _ _ _ n => n.val = htW l.val - 2
+  | .bgsEdge _ r _ d _ n => r.val = 0 ∧ d.val = 2 ∧ n.val = cap r.val d.val - 1
   | _ => False
 
 structure SameSearch (a b : Plant) : Prop where
@@ -66,14 +96,11 @@ include h
 
 theorem ends (l t lf c) :
     labelNode b.vals (endLabel l t lf c) = labelNode a.vals (endLabel l t lf c) := by
-  have hw : 2 ≤ htWidth l.val c.val := by
-    have hl : 43 ≤ htW l.val := by unfold htW; split <;> decide
-    unfold htWidth; split <;> omega
-  have key : ∀ st (hs : st ≤ htWidth l.val c.val - 1) k (e : st = k + 1),
+  have key : ∀ st (hs : st ≤ htW l.val - 1) k (e : st = k + 1),
       chainLabel l t lf c st hs = .inr (.htF l t lf c ⟨k, by omega⟩) := by
     rintro _ _ k rfl; rfl
-  rw [endLabel, key _ _ (htWidth l.val c.val - 2) (by omega)]
-  exact congrArg chainNodeOf (h.raw (.htF l t lf c ⟨htWidth l.val c.val - 2, by omega⟩) rfl)
+  rw [endLabel, key _ _ (htW l.val - 2) (by have := foldShape l; omega)]
+  exact congrArg chainNodeOf (h.raw (.htF l t lf c ⟨htW l.val - 2, by have := foldShape l; omega⟩) rfl)
 
 theorem parents_eq (l t lf n) :
     (parents (.htLeaf l t lf n)).map (labelNode b.vals) =
@@ -95,12 +122,12 @@ theorem fixed : fixedLeaf b.vals = fixedLeaf a.vals := by
       have he : b.vals.av (.htLeaf l t lf n) = a.vals.av (.htLeaf l t lf n) := h.raw _ trivial
       simp only [h.parents_eq, he]
 
-theorem eighth (p i hi) :
-    let u := STree.eighth p i hi
+theorem quarter (p i hi) :
+    let u := STree.quarter p i hi
     (labelNode b.vals u.1, labelNode b.vals u.2) = (labelNode a.vals u.1, labelNode a.vals u.2) := by
-  have each (o : OwnerN p.val 0) (j : Fin (2 ^ (3 + 1))) :
-      labelNode b.vals (edgeEnd p 0 o ⟨3, by decide⟩ j) =
-        labelNode a.vals (edgeEnd p 0 o ⟨3, by decide⟩ j) := by
+  have each (o : OwnerN p.val 0) (j : Fin (2 ^ (2 + 1))) :
+      labelNode b.vals (edgeEnd p 0 o ⟨2, by decide⟩ j) =
+        labelNode a.vals (edgeEnd p 0 o ⟨2, by decide⟩ j) := by
     unfold edgeEnd
     simp only [labelNode,siteValue,Site.sources,Site.virtual,Site.shared,Bool.false_and,
       Bool.false_eq_true,dite_false,siteRed]
@@ -112,7 +139,7 @@ theorem ctx (t : STree) : ctxOf b.vals t = ctxOf a.vals t := by
   | ht l tree => simp only [ctxOf, leafVals, h.parents_eq]
   | fts p =>
     have he : ownerTops b.vals p = ownerTops a.vals p :=
-      List.map_congr_left fun i _ => h.eighth _ _ _
+      List.map_congr_left fun i _ => h.quarter _ _ _
     simp only [ctxOf, he]
 
 theorem inputs (t k i) (u : Label × Label) (he : STree.inputs t k i = some u) :
@@ -122,7 +149,7 @@ theorem inputs (t k i) (u : Label × Label) (he : STree.inputs t k i = some u) :
   | fts p =>
     rw [STree.inputs] at he
     split at he
-    · cases he; exact h.eighth _ _ _
+    · cases he; exact h.quarter _ _ _
     · cases he
 
 omit h in
@@ -224,217 +251,85 @@ theorem plant_rem (f : Plant → Plant → ℝ≥0∞) (hf : ∀ a b, Seen sd sw
   rw [plant_unif, plant_unif]
   exact Gen.unif_tower _ _ (Seen sd sw) Seen.refl (fun _ _ h => funext fun _ => propext ⟨Seen.trans h, Seen.trans h.symm⟩) (fun _ _ _ _ => trivial) f hf
 
-/-! ### Disclosed chain starts in a single tree -/
+/-! ### Bound the number of revealed starts per leaf group -/
 
-theorem disclosed_start (c : ChainSeed) :
-    Disclosed sd sw (.inl (.inr c)) ↔ ptOf c ∈ signedStarts sw c.grp := by
+open Classical in
+/-- Places of the known starts of group `g`. -/
+noncomputable def knownPts (sd : List GoodDigest) (sw : Words) (g : Grp) : Finset GPt :=
+  Finset.univ.filter fun x => ∃ c : ChainSeed, c.grp = g ∧ ptOf c = x ∧ Disclosed sd sw (.inl (.inr c))
+
+theorem grpLeaves_gt {l : Nat} {lf : Nat} (h : lf < htN l) : lf % 12 < grpLeaves l (lf / 12) := by unfold grpLeaves; omega
+
+/-- **At most `START_MAX` known starts per leaf.** -/
+theorem known_le (hk : SkipOk sw) (g : Grp) : (knownPts sd sw g).card ≤ START_MAX * grpLeaves g.1.val g.2.2.val := by
   classical
-  erw [disclosed_iff,signedStarts,Finset.mem_filter,and_iff_right (Finset.mem_univ _)]
-  simp only [DiscK, ChainK, Nat.le_zero]
-  rfl
-
-/-- A partial transcript only discloses points exposed by its completed sheet. -/
-theorem signedStarts_subset (g : Grp) (sheet : CosetNTT.Sheet g.1)
-    (hs : ∀ i ds, sw ⟨g.1,g.2,i⟩ = some ds → ds = List.ofFn (sheet i).val) :
-    signedStarts sw g ⊆ CosetNTT.exposed sheet := by
-  classical
-  intro p hp
-  obtain ⟨ds,h,e⟩ := (Finset.mem_filter.mp hp).2
-  rw [hs _ _ h] at e
-  apply Finset.mem_filter.mpr
-  refine ⟨Finset.mem_univ _, ?_⟩
-  rw [CosetNTT.depth, S54F.Row.start, Bind.row_top, ← CosetNTT.word_vec]
-  exact e
-
-theorem skip_of_sheets
-    (sheets : ∀ g : Grp, CosetNTT.Sheet g.1)
-    (hs : ∀ (g : Grp) i ds, sw ⟨g.1,g.2,i⟩ = some ds → ds = List.ofFn (sheets g i).val)
-    (hc : ∀ g, sheets g ∉ CosetNTT.crowded g.1) : SkipOk sw := by
-  have hw : ∀ i ds, sw i = some ds → WotsOK i.l.val ds := by
-    rintro ⟨l,t,i⟩ ds h
-    rw [hs ⟨l,t⟩ i ds h]
-    exact ((CosetNTT.word_iff _).mp (sheets ⟨l,t⟩ i).property).1
-  refine ⟨hw, fun g => lt_of_le_of_lt (Finset.card_le_card (signedStarts_subset g _ (hs g))) ?_⟩
-  exact lt_of_not_ge fun h => hc g (Finset.mem_filter.mpr ⟨Finset.mem_univ _,h⟩)
-
-/-- Enumerate the actual tree addresses. Layer zero skips the 32 unused
-leaf numbers in each ten-bit block. The other addresses are consecutive. -/
-def treeAtSlot (l : Fin 4) (i : Fin (CosetNTT.trees l)) : TreeN l :=
-  ⟨if l.val = 0 then i.val % 992 + i.val / 992 * 1024 else i.val, by
-    have h := i.isLt
-    fin_cases l
-    · change i.val < 992 * 512 * 412 at h
-      change i.val % 992 + i.val / 992 * 1024 < 2 ^ 28
-      omega
-    · exact lt_of_lt_of_le h (by decide)
-    · exact lt_of_lt_of_le h (by decide)
-    · exact lt_of_lt_of_le h (by decide)⟩
-
-theorem slot_of_pos (l : Fin 4) (p : HTPos) :
-    ∃ i, (wotsLeafAt l p).tree = treeAtSlot l i := by
-  have hp := HTPos.lt p
-  fin_cases l
-  · let i : Fin (CosetNTT.trees 0) :=
-      ⟨p.lf1.val + (p.lf2.val + p.lf3.val * 512) * 992, by
-        change _ < 992 * 512 * 412
-        omega⟩
-    refine ⟨i, Fin.ext ?_⟩
-    change p.nat / 512 = i.val % 992 + i.val / 992 * 1024
-    dsimp only [HTPos.nat,i]
+  have hmap : ∀ x ∈ knownPts sd sw g, x.1.val ∈ Finset.range (grpLeaves g.1.val g.2.2.val) := fun x hx => by
+    obtain ⟨c, rfl, rfl, -⟩ := (Finset.mem_filter.1 hx).2
+    exact Finset.mem_range.2 (grpLeaves_gt c.leaf.isLt)
+  rw [Finset.card_eq_sum_card_fiberwise hmap]
+  refine (Finset.sum_le_card_nsmul _ _ START_MAX fun j _ => ?_).trans (by rw [Finset.card_range, smul_eq_mul, Nat.mul_comm])
+  rcases Finset.eq_empty_or_nonempty ((knownPts sd sw g).filter fun x => x.1.val = j) with h0 | ⟨x0, h0⟩
+  · rw [h0]; exact Nat.zero_le _
+  obtain ⟨h0, hj0⟩ := Finset.mem_filter.1 h0
+  obtain ⟨c0, hg0, rfl, hd0⟩ := (Finset.mem_filter.1 h0).2
+  obtain ⟨ds, e0, -⟩ := (disclosed_iff _).1 hd0
+  obtain ⟨ok, hs⟩ := hk _ _ e0
+  refine le_trans ?_ hs
+  rw [startsOf, ← card_getD_eq, ok.1]
+  refine Finset.card_le_card_of_injOn (fun x => x.2.val) (fun x hx => ?_) fun x hx y hy h => ?_
+  · obtain ⟨hx, hj⟩ := Finset.mem_filter.1 (Finset.mem_coe.1 hx)
+    obtain ⟨c, hg, rfl, hd⟩ := (Finset.mem_filter.1 hx).2
+    obtain ⟨ds', e, hd⟩ := (disclosed_iff _).1 hd
+    have hcc : c.grp = c0.grp := hg.trans hg0.symm
+    obtain ⟨l, t, lf, ci⟩ := c; obtain ⟨l', t', lf', ci'⟩ := c0
+    simp only [ChainSeed.grp, Sigma.mk.injEq] at hcc
+    obtain ⟨rfl, hcc⟩ := hcc
+    simp only [heq_eq_eq, Prod.mk.injEq, Fin.mk.injEq] at hcc
+    obtain ⟨rfl, hcc⟩ := hcc
+    have hjj : lf.val % 12 = lf'.val % 12 := hj.trans hj0.symm
+    obtain rfl : lf = lf' := Fin.ext (by omega)
+    obtain rfl : ds' = ds := Option.some.inj (e.symm.trans e0)
+    dsimp only at hd ok ⊢
+    refine Finset.mem_coe.2 (Finset.mem_filter.2 ⟨Finset.mem_range.2 ci.isLt, ?_⟩)
+    have hlen : ci.val < ds'.length := ok.1.symm ▸ ci.isLt
+    have h1 : ds'.getD ci.val 0 < htW l.val := by rw [List.getD_eq_getElem _ _ hlen]; exact ok.2.1 _ (List.getElem_mem hlen)
+    change ds'.getD ci.val 0 = _
     omega
-  · refine ⟨⟨p.lf2.val + p.lf3.val * 512, by change _ < 512 * 412; omega⟩, Fin.ext ?_⟩
-    change p.nat / 2^19 = p.lf2.val + p.lf3.val * 512
-    unfold HTPos.nat; omega
-  · refine ⟨⟨p.lf3.val, p.lf3.isLt⟩, Fin.ext ?_⟩
-    change p.nat / 2^28 = p.lf3.val
-    unfold HTPos.nat; omega
-  · refine ⟨⟨0, by decide⟩, Fin.ext ?_⟩
-    change p.nat / 2^37 = 0
-    exact Nat.div_eq_of_lt (HTPos.nat_lt p)
+  · have h1 := (Finset.mem_filter.1 (Finset.mem_coe.1 hx)).2
+    have h2 := (Finset.mem_filter.1 (Finset.mem_coe.1 hy)).2
+    exact Prod.ext (Fin.ext (h1.trans h2.symm)) (Fin.ext h)
 
-/-- A signed word must be present in the physical log. There may be other
-successful calls, unsuccessful calls, and arbitrary repetitions in that log. -/
-def Logged (sw : Words) (l : Fin 4) (t : TreeN l) (log : List (CosetNTT.Event l)) : Prop :=
-  ∀ i ds, sw ⟨l,t,i⟩ = some ds →
-    ∃ q w v, (q,some (w,v)) ∈ log ∧ i = q.leaf ∧ ds = List.ofFn w.val
+theorem coefs_le (g : Grp) : grpCoefs g.1.val g.2.2.val ≤ Fintype.card GPt := by
+  have h : grpLeaves g.1.val g.2.2.val ≤ 12 := Nat.min_le_left _ _
+  have h2 : Fintype.card GPt = 264 := by rw [Fintype.card_prod, Fintype.card_fin, Fintype.card_fin]; rfl
+  unfold grpCoefs; omega
 
-private theorem known_of_mem {l : Fin 4} {p : CosetNTT.Pos l}
-    {log : List (CosetNTT.Event l)} {q : CosetNTT.Request l} {w : CosetNTT.HTWord l} {v}
-    (hm : (q,some (w,v)) ∈ log) (hi : p.1 = q.leaf) (hd : CosetNTT.depth w p.2 = 0) :
-    p ∈ CosetNTT.known log := by
-  induction log with
-  | nil => cases hm
-  | cons x xs ih =>
-    rcases List.mem_cons.mp hm with rfl | htail
-    · rw [CosetNTT.known]
-      exact Finset.mem_union.mpr (.inl (Finset.mem_filter.mpr ⟨Finset.mem_univ _,hi,hd⟩))
-    · rcases x with ⟨r,_|⟨u,b⟩⟩
-      · exact ih htail
-      · rw [CosetNTT.known]
-        exact Finset.mem_union.mpr (.inr (ih htail))
+/-! ### Hidden values -/
 
-theorem signedStarts_logged {l : Fin 4} {t : TreeN l} {log : List (CosetNTT.Event l)}
-    (hl : Logged sw l t log) : signedStarts sw ⟨l,t⟩ ⊆ CosetNTT.known log := by
-  intro p hp
-  obtain ⟨ds,h,e⟩ := (Finset.mem_filter.mp hp).2
-  obtain ⟨q,w,v,hm,hi,rfl⟩ := hl _ _ h
-  have hd : CosetNTT.depth w p.2 = 0 := by
-    rw [CosetNTT.depth, S54F.Row.start, Bind.row_top, ← CosetNTT.word_vec]
-    exact e
-  exact known_of_mem hm hi hd
-
-open Classical in
-/-- On consistent histories the disclosure charge is a single union over
-actual trees, even though the planted coefficient table includes padding. -/
-theorem signed_layer_overflow {Ω Δ : Type} [Fintype Ω] [DecidableEq Ω] [Fintype Δ]
-    (l : Fin 4) (ds : Ω → List GoodDigest) (words : Ω → Words)
-    (reads : Fin (CosetNTT.trees l) → CosetNTT.TreeRead l Ω Δ)
-    (logs : ∀ z, SignedConsistent (ds z) (words z) →
-      ∀ i, Logged (words z) l (treeAtSlot l i) ((reads i).log z)) :
-    2^168 * (Finset.univ.filter fun z => SignedConsistent (ds z) (words z) ∧
-      ∃ t : TreeN l, htCoefs l ≤ (signedStarts (words z) ⟨l,t⟩).card).card ≤ Fintype.card Ω := by
-  refine le_trans (Nat.mul_le_mul_left _ (Finset.card_le_card ?_)) (CosetNTT.layer_overflow reads)
-  intro z hz
-  obtain ⟨hc,t,ht⟩ := (Finset.mem_filter.mp hz).2
-  have hd : 0 < htCoefs l := by fin_cases l <;> decide
-  obtain ⟨p,hp⟩ := Finset.card_pos.mp (lt_of_lt_of_le hd ht)
-  obtain ⟨d,hw,_⟩ := (Finset.mem_filter.mp hp).2
-  obtain ⟨g,_,hg⟩ := hc.toDigest ⟨l,t,p.1⟩ (by rw [hw]; rfl)
-  obtain ⟨i,hi⟩ := slot_of_pos l g.pos
-  have he : t = treeAtSlot l i := by
-    have e : (WotsLeaf.mk l t p.1) = wotsLeafAt l g.pos := hg
-    exact (WotsLeaf.mk.inj e).2.1 |> fun h => (eq_of_heq h).trans hi
-  subst t
-  exact Finset.mem_biUnion.mpr ⟨i,Finset.mem_univ _,Finset.mem_filter.mpr
-    ⟨Finset.mem_univ _,ht.trans (Finset.card_le_card (signedStarts_logged (logs z hc i)))⟩⟩
-
-open Classical in
-/-- Four layer charges suffice for a consistent signed transcript.
-No independence assumption between layers or between tree logs is used. -/
-theorem signed_overflow {Ω : Type} [Fintype Ω] [DecidableEq Ω]
-    {Δ : Fin 4 → Type} [∀ l, Fintype (Δ l)] (ds : Ω → List GoodDigest) (words : Ω → Words)
-    (reads : ∀ l, Fin (CosetNTT.trees l) → CosetNTT.TreeRead l Ω (Δ l))
-    (logs : ∀ z, SignedConsistent (ds z) (words z) →
-      ∀ l i, Logged (words z) l (treeAtSlot l i) ((reads l i).log z)) :
-    2^168 * (Finset.univ.filter fun z =>
-      SignedConsistent (ds z) (words z) ∧ ¬ SkipOk (words z)).card ≤ 4 * Fintype.card Ω := by
-  let bad (l : Fin 4) := Finset.univ.filter fun z =>
-    SignedConsistent (ds z) (words z) ∧
-      ∃ t : TreeN l, htCoefs l ≤ (signedStarts (words z) ⟨l,t⟩).card
-  have one (l : Fin 4) : 2^168 * (bad l).card ≤ Fintype.card Ω :=
-    signed_layer_overflow l ds words (reads l) (fun z hz => logs z hz l)
-  have tot : 2^168 * (Finset.univ.biUnion bad).card ≤ 4 * Fintype.card Ω := by
-    refine le_trans (Nat.mul_le_mul_left _ Finset.card_biUnion_le) ?_
-    rw [Finset.mul_sum]
-    simpa only [Finset.sum_const,Finset.card_univ,Fintype.card_fin,smul_eq_mul] using
-      Finset.sum_le_sum (s := Finset.univ) (fun l _ => one l)
-  refine le_trans (Nat.mul_le_mul_left _ (Finset.card_le_card ?_)) tot
-  intro z hz
-  obtain ⟨hc,hn⟩ := (Finset.mem_filter.mp hz).2
-  by_contra he
-  refine hn ⟨hc.valid,fun g => lt_of_not_ge fun h => he ?_⟩
-  exact Finset.mem_biUnion.mpr ⟨g.1,Finset.mem_univ _,Finset.mem_filter.mpr
-    ⟨Finset.mem_univ _,hc,g.2,h⟩⟩
-
-open Classical in
-/-- Simultaneous bound for every live history of a planted sample. Choosing
-a witness history after seeing the whole sample costs no additional factor. -/
-theorem planted_overflow {Ω : Type} [Fintype Ω] [DecidableEq Ω]
-    {Δ : Fin 4 → Type} [∀ l, Fintype (Δ l)] (plant : Ω → Plant) (raw : Ω → CtrTab)
-    (reads : ∀ l, Fin (CosetNTT.trees l) → CosetNTT.TreeRead l Ω (Δ l))
-    (logs : ∀ z l i, Logged (wordsOf (plant z).vals (plant z).sr (raw z)).words
-      l (treeAtSlot l i) ((reads l i).log z)) :
-    2^168 * (Finset.univ.filter fun z =>
-      let W := wordsOf (plant z).vals (plant z).sr (raw z)
-      ∃ sd : List GoodDigest, (∀ g ∈ sd, AliveAt W g.pos) ∧
-        ¬ SkipOk (signedWords W.words sd)).card ≤ 4 * Fintype.card Ω := by
-  let W z := wordsOf (plant z).vals (plant z).sr (raw z)
-  let bad z (sd : List GoodDigest) := (∀ g ∈ sd, AliveAt (W z) g.pos) ∧
-    ¬ SkipOk (signedWords (W z).words sd)
-  let history z := if h : ∃ sd, bad z sd then h.choose else []
-  let sw z := signedWords (W z).words (history z)
-  have logged : ∀ z, SignedConsistent (history z) (sw z) →
-      ∀ l i, Logged (sw z) l (treeAtSlot l i) ((reads l i).log z) := by
-    intro z _ l i j ds hj
-    unfold sw signedWords at hj
-    split at hj
-    · exact logs z l i j ds hj
-    · cases hj
-  refine le_trans (Nat.mul_le_mul_left _ (Finset.card_le_card ?_))
-    (signed_overflow history sw reads logged)
-  intro z hz
-  have he : ∃ sd, bad z sd := (Finset.mem_filter.mp hz).2
-  have hb : bad z (history z) := by rw [show history z = he.choose from dif_pos he]; exact he.choose_spec
-  exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,signedWords_consistent hb.1,hb.2⟩
-
-theorem coefs_le (l : Fin 4) : htCoefs l ≤ Fintype.card (CosetNTT.Pos l) := by
-  rw [Fintype.card_prod,Fintype.card_fin,Fintype.card_fin]
-  fin_cases l <;> decide
-
-/-- A hidden point can be reset while preserving the complete public view. -/
+/-- **A hidden start can be reset** without changing anything shown, however many starts of its group are known. -/
 theorem start_resets (hk : SkipOk sw) {c : ChainSeed} (hc : ¬ Disclosed sd sw (.inl (.inr c))) :
     ∃ put, Gen.Free (Seen sd sw w0) (fun w => feOf w c) put := by
   classical
-  obtain ⟨put, h1, h2, h3, h4⟩ := Gen.start_free (n := htCoefs c.l)
-    (CosetNTT.points (l := c.l)) (signedStarts sw c.grp) (ptOf c)
-    (mt (disclosed_start c).mpr hc) (hk.2 c.grp) (coefs_le c.l)
+  have hcK : ptOf c ∉ knownPts sd sw c.grp := fun h => by
+    obtain ⟨d, hg, hp, hd⟩ := (Finset.mem_filter.1 h).2
+    exact hc (grp_pt_inj hg hp ▸ hd)
+  obtain ⟨put, h1, h2, h3, h4⟩ := Gen.start_free (n := grpCoefs c.grp.1.val c.grp.2.2.val) points (knownPts sd sw c.grp) (ptOf c) hcK
+    (Nat.lt_succ_of_le (known_le hk c.grp)) (coefs_le _)
   refine ⟨fun w u => { w with co := Function.update w.co c.grp (put (w.co c.grp) u) }, fun w u => ?_, fun w u u' => ?_, fun w => ?_, fun w u h => ?_⟩
-  · change CosetNTT.start (l := c.l) (Function.update w.co c.grp _ c.grp) (ptOf c) = u
-    erw [Function.update_self]; exact h1 _ _
+  · change startF (Function.update w.co c.grp _ c.grp) (ptOf c) = u
+    rw [Function.update_self]; exact h1 _ _
   · change { w with co := Function.update (Function.update w.co c.grp _) c.grp (put (Function.update w.co c.grp _ c.grp) u') } = _
-    erw [Function.update_self, h2, Function.update_idem]
-  · change { w with co := Function.update w.co c.grp (put (w.co c.grp) (Gen.eval (CosetNTT.pt (l := c.l)) (w.co c.grp) (ptOf c))) } = w
-    erw [h3, Function.update_eq_self]
+    rw [Function.update_self, h2, Function.update_idem]
+  · change { w with co := Function.update w.co c.grp (put (w.co c.grp) (Gen.eval ptNat (w.co c.grp) (ptOf c))) } = w
+    rw [h3, Function.update_eq_self]
   · refine h.trans (SameSearch.seen ⟨rfl,fun _ _ => rfl⟩ rfl (fun _ _ => rfl)
       (fun d hd => (start_iff _ w d).2 ?_) (fun _ _ => rfl) (fun _ _ _ => rfl))
-    have keep : ∀ (g : Grp) (p : CosetNTT.Pos g.1), p ∈ signedStarts sw g →
-        CosetNTT.start (l := g.1) (Function.update w.co c.grp (put (w.co c.grp) u) g) p =
-        CosetNTT.start (l := g.1) (w.co g) p := by
-      intro g p hp
-      by_cases e : g = c.grp
-      · subst g; erw [Function.update_self]; exact h4 _ _ _ hp
-      · erw [Function.update_of_ne e]
-    exact keep d.grp (ptOf d) ((disclosed_start d).mp hd)
+    change startF (Function.update w.co c.grp _ d.grp) (ptOf d) = startF (w.co d.grp) (ptOf d)
+    by_cases e : d.grp = c.grp
+    · have hdK : ptOf d ∈ knownPts sd sw c.grp := Finset.mem_filter.2 ⟨Finset.mem_univ _, d, e, rfl, hd⟩
+      generalize d.grp = g at e; subst e
+      rw [Function.update_self]; exact h4 _ _ _ hdK
+    · rw [Function.update_of_ne e]
 
 /-- **Price of guessing a hidden chain start: `1 / P_F`** given the skip rule. -/
 theorem start_hidden (hk : SkipOk sw) {c : ChainSeed} (hc : ¬ Disclosed sd sw (.inl (.inr c))) (x : Node) :
@@ -493,32 +388,24 @@ theorem sites_hidden_plain (sd : List GoodDigest) (sw : Words) (w0 : Plant)
     · dsimp only; rw [Function.update_eq_self, Function.update_eq_self]
   exact F.pair_le _ hA hB
 
-open ShrincsGolfCandidate.S2795.Red (frac_mass_le frac_red_fields)
-private theorem red_toNat (A k : Nat) (hA : 0 < A) (h : A * 2 ^ k ≤ 2 ^ 129) (x : BitVec 256) :
-    (BitVec.ofNat 129 ((x.extractLsb' 0 k).toNat + ((x.extractLsb' 128 64).toNat % A) * 2 ^ k)).toNat =
-      (x.extractLsb' 0 k).toNat + ((x.extractLsb' 128 64).toNat % A) * 2 ^ k := by
-  rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt]
-  have h1 := (x.extractLsb' 0 k).isLt
-  have h2 : (x.extractLsb' 128 64).toNat % A + 1 ≤ A := Nat.mod_lt _ hA
-  have h3 := Nat.mul_le_mul_right (2 ^ k) h2
-  rw [Nat.succ_mul] at h3; omega
+open ShrincsGolfCandidate.J8 (MergeKeyR1 hiddenParents)
 
-theorem mass_chain (g : Node) : Pr[fun x : BitVec 256 => chainNodeOf x = g | ($ᵗ BitVec 256)] ≤ fr 1 CHAIN_RADIX + fr 1 (2 ^ 185) := by
-  apply frac_mass_le HI_A (by decide) (by decide) 121 7 rfl (g.toNat % 2 ^ 121) (g.toNat / 2 ^ 121)
-  intro x hx; subst hx; exact frac_red_fields HI_A 121 x _ (red_toNat HI_A 121 (by decide) (by decide) x)
+theorem no_feed (k : MergeKeyR1) (i : Fin 2) : ¬ Feeds (k.site i) :=
+  fun h => Nat.succ_ne_zero _ h.1
 
-theorem guess_one {s : Site} (plain : s.shared = false) (nf : ¬ Feeds s)
-    (hi : ¬ Disclosed sd sw (.inr s)) (x : Node) :
-    Pr[fun w => chainNodeOf (w.av s) = x | rem sd sw w0] ≤ fr 1 CHAIN_RADIX + fr 1 (2 ^ 185) :=
-  site_hidden_plain sd sw w0 plain nf hi (A := fun a => chainNodeOf a = x) (mass_chain x)
+theorem guess_one (k : MergeKeyR1) (sd : List GoodDigest) (sw : Words) (w0 : Plant)
+    (i : Fin 2) (hi : i ∈ hiddenParents (k.disc sd)) :
+    Pr[fun w => k.truth w i = k.input i | rem sd sw w0] ≤ nC :=
+  site_hidden_plain sd sw w0 rfl (no_feed k i) ((k.hidden_iff sd sw i).mp hi)
+    (A := fun x => chainNodeOf x = k.input i) (J3.Mass.mass_chain _)
 
-theorem guess_two {s t : Site} (ps : s.shared = false) (pt : t.shared = false) (hne : s ≠ t)
-    (ns : ¬ Feeds s) (nt : ¬ Feeds t) (hs : ¬ Disclosed sd sw (.inr s))
-    (ht : ¬ Disclosed sd sw (.inr t)) (x y : Node) :
-    Pr[fun w => chainNodeOf (w.av s) = x ∧ chainNodeOf (w.av t) = y | rem sd sw w0] ≤
-      (fr 1 CHAIN_RADIX + fr 1 (2 ^ 185)) * (fr 1 CHAIN_RADIX + fr 1 (2 ^ 185)) :=
-  sites_hidden_plain sd sw w0 ps pt hne ns nt hs ht
-    (A := fun a => chainNodeOf a = x) (B := fun b => chainNodeOf b = y) (mass_chain x) (mass_chain y)
+theorem guess_two (k : MergeKeyR1) (sd : List GoodDigest) (sw : Words) (w0 : Plant)
+    (hi : ∀ i, i ∈ hiddenParents (k.disc sd)) :
+    Pr[fun w => k.truth w 0 = k.input 0 ∧ k.truth w 1 = k.input 1 | rem sd sw w0] ≤ nC * nC :=
+  sites_hidden_plain sd sw w0 rfl rfl k.site_ne (no_feed k 0) (no_feed k 1)
+    ((k.hidden_iff sd sw 0).mp (hi 0)) ((k.hidden_iff sd sw 1).mp (hi 1))
+    (A := fun x => chainNodeOf x = k.input 0) (B := fun x => chainNodeOf x = k.input 1)
+    (J3.Mass.mass_chain _) (J3.Mass.mass_chain _)
 
 /-! ### Shared merge posterior
 

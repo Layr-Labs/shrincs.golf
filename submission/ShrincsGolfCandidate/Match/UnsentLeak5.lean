@@ -1,5 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
-import ShrincsGolfCandidate.Match.RedPlantUp2
 import ShrincsGolfCandidate.Match.Unsent0Law
 import ShrincsGolfCandidate.S2795.RedProjGen
 
@@ -16,6 +14,63 @@ open ShrincsGolfCandidate.S2795.Budgets (RCache roRun footprint footprint_head_m
 open ShrincsGolfCandidate.S2795.Security.Proj (HashAbsorbs absorbs_unique absorbs_tableDraw swap2)
 open ShrincsGolfCandidate.S2795.Scheme (hQuery)
 open scoped ENNReal
+
+abbrev LeafDraw := Site → BitVec 256
+
+def refresh (v : CircuitVals) (g : LeafDraw) : CircuitVals :=
+  {v with av := fun s => match s with
+    | .htLeaf .. => g s
+    | _ => v.av s}
+
+theorem refresh_chain (v : CircuitVals) (g : LeafDraw) (l tree lf ci) :
+    ∀ st hs, labelNode (refresh v g) (chainLabel l tree lf ci st hs) =
+      labelNode v (chainLabel l tree lf ci st hs)
+  | 0, _ => rfl
+  | _+1, _ => rfl
+
+theorem refresh_parents (v : CircuitVals) (g : LeafDraw) (l tree lf n) :
+    (parents (.htLeaf l tree lf n)).map (labelNode (refresh v g)) =
+      (parents (.htLeaf l tree lf n)).map (labelNode v) := by
+  refine List.map_congr_left ?_
+  intro u hu
+  obtain ⟨j, _, rfl⟩ := List.mem_map.mp hu
+  exact refresh_chain _ _ _ _ _ _ _ _
+
+theorem refresh_ctx (v : CircuitVals) (g : LeafDraw) (t : STree) :
+    ctxOf (refresh v g) t = ctxOf v t := by
+  cases t with
+  | ht l tree => simp only [ctxOf, leafVals, refresh_parents]
+  | fts p => rfl
+
+noncomputable def slot (v : CircuitVals) (q : Query) : Option Site :=
+  match frame q with
+  | some (s@(.htLeaf ..), xs) =>
+    if xs = (parents s).map (labelNode v) then some s else none
+  | _ => none
+
+theorem slot_key {v : CircuitVals} {q : Query} {s : Site} (h : slot v q = some s) :
+    canonicalQuery v s = q := by
+  unfold slot at h
+  split at h
+  · rename_i l tree lf n xs he
+    split at h
+    · rename_i e
+      cases h
+      rw [canonicalQuery, ← e]
+      exact (decodeBy_spec he).2
+    · cases h
+  · cases h
+
+theorem slot_eq (v : CircuitVals) (g : LeafDraw) (q : Query) :
+    fixedLeaf (refresh v g) q = (slot v q).map g := by
+  unfold fixedLeaf slot
+  cases frame q with
+  | none => rfl
+  | some z =>
+    obtain ⟨s,xs⟩ := z
+    cases s <;> try rfl
+    simp only [refresh_parents]
+    split <;> rfl
 
 variable [Fintype Site]
 

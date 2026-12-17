@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.ProgramDefs
 import ShrincsGolfCandidate.Match.SkelCorrect
 import ShrincsGolfCandidate.Match.UnsentSignFts
@@ -75,23 +74,16 @@ theorem evalWithAnswerFn_everyMessageSucceeds_of_good {layout : Layout} {image :
       exact ih
   simpa only [Submission.everyMessageSucceeds, bind_pure] using loop Finset.univ.toList
 
-section
-variable (hOwners : ∀ (sk : SecretKey) (t : Red.HTab) (base : Hash) (gd : GoodDigest),
-  (evalWithAnswerFn (Red.planted sk t base) (ftsRoundsM (skSeedOf sk) gd ROUNDS [])).1 =
-    Red.ownerTops t.vals (Red.posFin gd.pos))
-include hOwners
-
 /-- The signer simulation uses the same oracle for all messages. -/
-theorem signer_total_of_owners (sk : SecretKey) :
+theorem signer_total (sk : SecretKey) :
     Pr[= false | withRandomOracle (allSigns sk)] ≤
-      (2 ^ 136)⁻¹ + (2 ^ 146)⁻¹ := by
+      ShrincsGolfCandidate.S2795.Budgets.SignV.qE (14717763582246781237 / 2 ^ 200) := by
   let _ : Finite Site := Red.PkACD.finite_site
   let _ : Fintype Site := Fintype.ofFinite _
-  exact CapU.signerCap_exact (Red.Bank.simulates_of CapU.listLaws fun k t base =>
-    ⟨Red.PkACD.eval_htLeavesM k t base, hOwners k t base⟩) sk
+  exact CapU.signerCap_exact (simulates CapU.listLaws) sk
 
 /-- Only the output correspondence depends on the choice of machine images. -/
-theorem submission_completeness_of_owners {layout : Layout} {image : Program → Riscv.Image}
+theorem submission_completeness {layout : Layout} {image : Program → Riscv.Image}
     (href : OutputRefines layout image) : (sub69 layout image).Completeness := by
   intro sk
   have hsum : Pr[= true | withRandomOracle ((sub69 layout image).everyMessageSucceeds sk)] +
@@ -104,7 +96,9 @@ theorem submission_completeness_of_owners {layout : Layout} {image : Program →
     exact hc
   have hle : Pr[= false | withRandomOracle ((sub69 layout image).everyMessageSucceeds sk)] ≤ FAILURE := by
     rw [FAILURE, one_div]
-    refine le_trans ?_ ((signer_total_of_owners hOwners sk).trans CapU.total_le)
+    let _ : Finite Site := Red.PkACD.finite_site
+    let _ : Fintype Site := Fintype.ofFinite _
+    refine le_trans ?_ (CapU.signerCap_of (simulates CapU.listLaws) sk)
     rw [← probEvent_eq_eq_probOutput, ← probEvent_eq_eq_probOutput]
     refine withRandomOracle_event_le _ _ _ _ fun h hf => ?_
     by_contra hne
@@ -112,16 +106,5 @@ theorem submission_completeness_of_owners {layout : Layout} {image : Program →
     rw [evalWithAnswerFn_everyMessageSucceeds_of_good href h sk hgood] at hf
     cases hf
   exact tsub_le_iff_right.mpr (by rw [← hsum]; exact add_le_add le_rfl hle)
-
-end
-
-/-- All 2^256 messages use the same planted circuit and oracle. -/
-theorem signer_total (sk : SecretKey) :
-    Pr[= false | withRandomOracle (allSigns sk)] ≤ (2 ^ 136)⁻¹ + (2 ^ 146)⁻¹ :=
-  signer_total_of_owners (fun sk t base => (Red.SignU.inputs sk t base).owners) sk
-
-theorem submission_completeness {layout : Layout} {image : Program → Riscv.Image}
-    (href : OutputRefines layout image) : (sub69 layout image).Completeness :=
-  submission_completeness_of_owners (fun sk t base => (Red.SignU.inputs sk t base).owners) href
 
 end ShrincsGolfCandidate.S2769.Top

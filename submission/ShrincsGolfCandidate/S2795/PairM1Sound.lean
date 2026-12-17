@@ -1,6 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
-import Mathlib.Data.Nat.Cast.Order.Field
-import Mathlib.Tactic.LinearCombination
 import ShrincsGolfCandidate.S2795.PairM1Step
 import ShrincsGolfCandidate.S2795.PairM1Prog
 import ShrincsGolfCandidate.S2795.PairM2Sound

@@ -1,5 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
-import ShrincsGolfCandidate.Match.Bind2Ht
 import ShrincsGolfCandidate.Match.UnsentPlantEval
 import ShrincsGolfCandidate.Match.SparseEquiv
 
@@ -11,6 +9,7 @@ namespace ShrincsGolfCandidate.S2769.Red.PkACD
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Red
 open ShrincsGolfCandidate.S2795 (joinAns)
+open ShrincsGolfCandidate.S2795.Wire (wireF wirePrfHt wireWotsLeaf)
 open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM eval_seqM evalWithAnswerFn_hQuery)
 open ShrincsGolfCandidate.S2795.Red (eval_seqM_range getD_map_range map_finRange)
 
@@ -19,21 +18,72 @@ open ShrincsGolfCandidate.S2795.Red (eval_seqM_range getD_map_range map_finRange
 def SiteAgrees (h : Hash) (v : CircuitVals) : Prop :=
   ∀ s, s.inSearch = false → siteAns h v s = v.av s
 
-open ShrincsGolfCandidate.S2769.Fold (row row_fin)
-open ShrincsGolfCandidate.S2769.Corr (coef cval leafEnds nodesL)
-open ShrincsGolfCandidate.S54F (Row Table)
-
-/-- All leaves in this tree read the same coefficient vector. -/
-def coefsAt (h : Hash) (sk : BitVec 128) (l tree : Nat) : List Nat :=
-  coefsOf (htCoefs l) (joinAns ((List.range (htCalls l)).map fun c => h (wireHtCall l tree c sk)))
-
-theorem eval_coefsM (h : Hash) (sk : BitVec 128) (l tree : Nat) :
-    evalWithAnswerFn h (coefsM sk l tree) = coefsAt h sk l tree := by
+/-- Coefficients of group `g`. -/
+def coefsAt (h : Hash) (sk : BitVec 128) (l tree g : Nat) : List Nat :=
+  coefsOf (grpCoefs l g) (joinAns ((List.range (grpCalls l g)).map fun c => h (wirePrfHt l tree g c sk)))
+theorem eval_coefsM (h : Hash) (sk : BitVec 128) (l tree g : Nat) : evalWithAnswerFn h (coefsM sk l tree g) = coefsAt h sk l tree g := by
   rw [coefsM, evalWithAnswerFn_bind, eval_seqM_range]; rfl
 
-def TreeStarts (h : Hash) (sk : BitVec 128) (v : CircuitVals) (l : Fin 4) (tree : TreeN l) : Prop :=
-  ∀ (lf : Fin (htN l)) (ci : Fin (htL l)),
-    v.st ⟨l,tree,lf,ci⟩ = startOf l (coefsAt h sk l tree) lf ci
+/-- Chain starts of one tree are the ones that the scheme derives from the PRF. -/
+def TreeStarts (h : Hash) (sk : BitVec 128) (v : CircuitVals) (l : Fin 4) (tree : TreeN l.val) : Prop :=
+  ∀ lf ci, v.st ⟨l, tree, lf, ci⟩ = startOf (coefsAt h sk l.val tree.val (lf.val / 12)) lf.val ci.val
+
+open ShrincsGolfCandidate.S2795 (KIND_F_HT nodeHiBit nodeLo0 nodeLo1) in
+open ShrincsGolfCandidate.S2795.Wire (wireCircuit hiMaskOf nodesPayloadWord) in
+/-- A missing end and a zero node give the same bytes. -/
+private theorem wireFold_zero (l tree lf c st : Nat) (x a : Node) :
+    Scheme.Fold.wireFold l tree lf c st x (a, 0) = wireCircuit 1 (by decide) KIND_F_HT l tree lf c st [x, a] := by
+  have h0 : hiMaskOf [x, a, 0] = hiMaskOf [x, a] := by simp [hiMaskOf, List.zipIdx, nodeHiBit]
+  have h1 : ∀ j, nodesPayloadWord [x, a, 0] j = nodesPayloadWord [x, a] j := fun j => by
+    unfold nodesPayloadWord
+    rcases hj : j / 2 with _ | _ | _ | k <;> simp [nodeLo0, nodeLo1]
+  unfold Scheme.Fold.wireFold wireCircuit
+  simp only [h0, h1]
+
+section
+variable {h : Hash} {v : CircuitVals} (ha : SiteAgrees h v)
+include ha
+
+theorem eval_htChainM (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (ci : Fin (htL l.val)) (hc : ci.val < Fold.foldA l.val) :
+    ∀ n st (hn : st + n ≤ htW l.val - 1),
+      evalWithAnswerFn h (htChainM l.val tree.val lf.val ci.val st n (labelNode v (chainLabel l tree lf ci st (by omega)))) =
+        labelNode v (chainLabel l tree lf ci (st + n) hn)
+  | 0, _, _ => rfl
+  | n + 1, st, hn => by
+    rw [htChainM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery]
+    have q : canonicalQuery v (.htF l tree lf ci ⟨st, by omega⟩) = wireF l.val tree.val lf.val ci.val st (labelNode v (chainLabel l tree lf ci st (by omega))) := by
+      unfold canonicalQuery parents; dsimp only; rw [if_pos hc]; rfl
+    have e : h (canonicalQuery v (.htF l tree lf ci ⟨st, by omega⟩)) = _ := ha (.htF l tree lf ci ⟨st, by omega⟩) rfl
+    rw [q] at e
+    rw [e]
+    have ih := eval_htChainM l tree lf ci hc n (st + 1) (by omega)
+    simp only [show st + (n + 1) = st + 1 + n by omega]
+    exact ih
+
+/-- An absorbing chain, with the honest ends of the ordinary ones. -/
+theorem eval_foldChainM (l : Fin 4) (tree : TreeN l.val) (lf : Fin (htN l.val)) (ci : Fin (htL l.val)) (hc : Fold.foldA l.val ≤ ci.val) (es : List Node)
+    (hl : es.length = Fold.foldA l.val) (he : ∀ c (hc : c < Fold.foldA l.val), es.getD c 0 = labelNode v (endLabel l tree lf ⟨c, hc.trans_le (Nat.sub_le _ _)⟩)) :
+    ∀ n st (hn : st + n ≤ htW l.val - 1),
+      evalWithAnswerFn h (Scheme.Fold.foldChainM l.val tree.val lf.val ci.val es st n (labelNode v (chainLabel l tree lf ci st (by omega)))) =
+        labelNode v (chainLabel l tree lf ci (st + n) hn)
+  | 0, _, _ => rfl
+  | n + 1, st, hn => by
+    rw [Scheme.Fold.foldChainM, evalWithAnswerFn_bind, evalWithAnswerFn_hQuery]
+    have q : canonicalQuery v (.htF l tree lf ci ⟨st, by omega⟩) = Scheme.Fold.wireFold l.val tree.val lf.val ci.val st
+        (labelNode v (chainLabel l tree lf ci st (by omega))) (Scheme.Fold.pairOf es (Scheme.Fold.foldIx l.val ci.val st)) := by
+      unfold canonicalQuery parents foldEnds Scheme.Fold.pairOf; dsimp only
+      rw [if_neg (Nat.not_lt.2 hc), he _ (foldIx_lt l ci.val st)]
+      by_cases h1 : 2 * Scheme.Fold.foldIx l.val ci.val st + 1 < Fold.foldA l.val
+      · rw [dif_pos h1, he _ h1]; rfl
+      · rw [dif_neg h1, List.getD_eq_default _ _ (by omega), wireFold_zero]; rfl
+    have e : h (canonicalQuery v (.htF l tree lf ci ⟨st, by omega⟩)) = _ := ha (.htF l tree lf ci ⟨st, by omega⟩) rfl
+    rw [q] at e
+    rw [e]
+    have ih := eval_foldChainM l tree lf ci hc es hl he n (st + 1) (by omega)
+    simp only [show st + (n + 1) = st + 1 + n by omega]
+    exact ih
+
+end
 
 theorem coefsOf_length : ∀ n X, (coefsOf n X).length = n
   | 0, _ => rfl
@@ -52,102 +102,73 @@ variable (sk : SecretKey) (t : HTab) (base : Hash)
 local notation "oracle" => planted sk t base
 
 theorem starts (l : Fin 4) (tree : TreeN l.val) : TreeStarts oracle (skSeedOf sk) t.vals l tree := fun lf ci => by
-  change startOf l (List.ofFn fun j : Fin (htCoefs l) => (coefsOf (htCoefs l)
-    (joinAns (List.ofFn fun c : Fin (htCalls l) => t (.prf (.ht l tree c))))).getD j.val 0 % P_F) lf ci = _
+  have hg : lf.val / 12 < nGrps l.val := by have := lf.isLt; unfold nGrps; omega
+  change startOf (List.ofFn fun j : Fin (grpCoefs l.val (lf.val / 12)) => (coefsOf (grpCoefs l.val (lf.val / 12))
+    (joinAns (List.ofFn fun c : Fin (grpCalls l.val (lf.val / 12)) => t (.prf (.ht l tree ⟨lf.val / 12, hg⟩ c))))).getD j.val 0 % P_F) lf.val ci.val = _
   rw [ofFn_coefsOf, coefsAt, ← map_finRange, List.ofFn_eq_map]
   congr 3
-  exact List.map_congr_left fun c _ => (PlantU.prf sk t base (.ht l tree c)).symm
+  exact List.map_congr_left fun c _ => (PlantU.prf sk t base (.ht l tree ⟨lf.val / 12, hg⟩ c)).symm
 
-section
-variable (v : CircuitVals) (l : Fin 4) (tr : TreeN l) (lf : Fin (htN l))
 
-def chainTable : Table := fun c j =>
-  if hc : c < htL l then
-    if hj : j ≤ htWidth l c - 1 then labelNode v (chainLabel l tr lf ⟨c,hc⟩ j hj)
-    else 0
-  else 0
+open ShrincsGolfCandidate.S2769.Corr (coef lowV lowEs cval leafEnds nodesL)
 
-theorem chain_entry (c : Fin (htL l)) (j : Nat) (hj : j ≤ htWidth l c - 1) :
-    chainTable v l tr lf c j = labelNode v (chainLabel l tr lf c j hj) := by
-  rw [chainTable, dif_pos c.isLt, dif_pos hj]
+theorem low_val (l : Fin 4) (tr : TreeN l.val) (lf : Fin (htN l.val))
+    (ci : Fin (htL l.val)) (hc : ci.val < Fold.foldA l.val)
+    (n : Nat) (hn : n ≤ htW l.val - 1) :
+    lowV oracle (skSeedOf sk) l.val tr.val lf.val ci.val n =
+      labelNode t.vals (chainLabel l tr lf ci n hn) := by
+  unfold lowV coef
+  rw [eval_coefsM, ← starts sk t base l tr lf ci]
+  have e := eval_htChainM (PlantU.sites sk t base) l tr lf ci hc n 0 (by omega)
+  simp only [Nat.zero_add] at e
+  exact e
 
-theorem chain_end (c : Nat) (hc : c < htL l) :
-    (row l).endAt (chainTable v l tr lf) c = labelNode v (endLabel l tr lf ⟨c,hc⟩) := by
-  rw [Row.endAt, row_fin, Bind.row_top]
-  exact chain_entry v l tr lf ⟨c,hc⟩ _ le_rfl
-
-/-- The order of the two ends is the order in the physical query.
-The padded lane has no corresponding parent. -/
-theorem chain_step_query (c : Fin (htL l)) (j : Nat) (hj : j < htWidth l c - 1) :
-    (row l).query (Scheme.Fold.address tr lf) (chainTable v l tr lf) c j
-      (chainTable v l tr lf c j) = canonicalQuery v (.htF l tr lf c ⟨j,hj⟩) := by
-  have ht : (Scheme.Fold.address tr lf).tree.val = tr.val := Nat.mod_eq_of_lt (tree_lt l tr)
-  have hf : (Scheme.Fold.address tr lf).leaf.val = lf.val :=
-    Nat.mod_eq_of_lt (lf.isLt.trans_le ((htN_le _).trans (by decide)))
-  have hl : (row l).layer.val = l.val := by rw [row_fin]; rfl
-  rw [Row.query, ht, hf, hl, chain_entry v l tr lf c j hj.le]
-  simp only [canonicalQuery, parents, siteQuery, List.map_cons]
+theorem chain_val (l : Fin 4) (tr : TreeN l.val) (lf : Fin (htN l.val))
+    (ci : Fin (htL l.val)) (n : Nat) (hn : n ≤ htW l.val - 1) :
+    cval oracle (skSeedOf sk) l.val tr.val lf.val ci.val n =
+      labelNode t.vals (chainLabel l tr lf ci n hn) := by
+  unfold cval
   split
-  · rfl
-  · rename_i h
-    have he := (row l).earlier (Nat.le_of_not_gt h) ((row l).top c - 1 - j)
-    simp only [foldEnds, Row.pair, List.map_cons]
-    rw [chain_end v l tr lf ((row l).left ((row l).ix c j)) (he.2.1.trans c.isLt)]
-    split
-    · exact Bind2.wire_pad _ _ _ _ _ _ _
-    · rename_i hp
-      rw [chain_end v l tr lf ((row l).left ((row l).ix c j) + 1) ((he.2.2 hp).trans c.isLt)]
-      rfl
+  · exact low_val sk t base l tr lf ci (by assumption) n hn
+  · rename_i hc
+    rw [coef, eval_coefsM, ← starts sk t base l tr lf ci]
+    have e := eval_foldChainM (PlantU.sites sk t base) l tr lf ci (by omega)
+      (lowEs oracle (skSeedOf sk) l.val tr.val lf.val)
+      (by rw [lowEs, List.length_map, List.length_range])
+      (fun c h => by
+        rw [lowEs, getD_map_range _ _ h]
+        exact low_val sk t base l tr lf ⟨c,h.trans_le (Nat.sub_le _ _)⟩ h _ le_rfl) n 0 (by omega)
+    simp only [Nat.zero_add] at e
+    exact e
 
-theorem table_runs (h : Hash) (seed : BitVec 128) (hs : TreeStarts h seed v l tr)
-    (ha : SiteAgrees h v) :
-    (row l).Runs (Scheme.Fold.address tr lf) h (fun _ => True) (row l).top
-      (startOf l (coef h seed l tr) lf) (row l).size (chainTable v l tr lf) := by
-  intro c hc
-  have hsize : (row l).size = htL l := (foldShape l).1
-  let i : Fin (htL l) := ⟨c,hc.trans_eq hsize⟩
-  constructor
-  · rw [Row.start, Nat.sub_self, coef, eval_coefsM]
-    exact (chain_entry v l tr lf i 0 (Nat.zero_le _)).trans (hs lf i)
-  intro j _ hj
-  rw [row_fin, Bind.row_top] at hj
-  refine ⟨trivial, ?_⟩
-  rw [chain_step_query v l tr lf i j hj, chain_entry v l tr lf i (j+1) hj]
-  have e : h (canonicalQuery v (.htF l tr lf i ⟨j,hj⟩)) = v.av (.htF l tr lf i ⟨j,hj⟩) :=
-    ha (.htF l tr lf i ⟨j,hj⟩) rfl
-  rw [e]
-  rfl
-end
-
-theorem chain_val (l : Fin 4) (tr : TreeN l) (lf : Fin (htN l))
-    (ci : Fin (htL l)) (n : Nat) (hn : n ≤ htWidth l ci - 1) :
-    cval oracle (skSeedOf sk) l tr lf ci n = labelNode t.vals (chainLabel l tr lf ci n hn) := by
-  have e := table_runs t.vals l tr lf oracle (skSeedOf sk) (starts sk t base l tr) (PlantU.sites sk t base)
-  refine (CosetNTT.unique_run _ _ _ _ _ _ e
-    (S54F.Row.run_spec (fun _ _ => le_rfl) (fun _ _ => trivial)) ci
-    (ci.isLt.trans_eq (foldShape l).1.symm) n ?_).trans (chain_entry t.vals l tr lf ci n hn)
-  rwa [row_fin, Bind.row_top]
-
-theorem ends_eq (l : Fin 4) (tr : TreeN l) :
-    nodesL oracle (skSeedOf sk) l tr = leafVals t.vals l tr := by
+theorem ends_eq (l : Fin 4) (tr : TreeN l.val) :
+    nodesL oracle (skSeedOf sk) l.val tr.val = leafVals t.vals l tr := by
   rw [nodesL, leafVals, ← map_finRange]
   refine List.map_congr_left fun lf _ => ?_
-  have he (j : Nat) (hj : j < htL l) :
-      (row l).endAt (cval oracle (skSeedOf sk) l tr lf) j =
-        labelNode t.vals (endLabel l tr lf ⟨j,hj⟩) := by
-    rw [Row.endAt, row_fin, Bind.row_top]
-    exact chain_val sk t base l tr lf ⟨j,hj⟩ _ le_rfl
-  have hs := (foldShape l).1
-  rw [leafEnds, Row.roots, he _ (by omega), he _ (by omega), he _ (by omega)]
-  rfl
+  rw [leafEnds, parents, List.map_map, ← map_finRange]
+  exact List.map_congr_left fun j _ =>
+    chain_val sk t base l tr lf ⟨Fold.foldA l.val + j.val, by have := (foldShape l).1; omega⟩ _ le_rfl
 
-theorem active_ends (h : Hash) (seed : BitVec 128) {l : Nat} (_hl : l < 4)
+theorem active_ends (h : Hash) (seed : BitVec 128) {l : Nat} (hl : l < 4)
     (tree : Nat) (a : Option Nat) :
     (evalWithAnswerFn h (htLeavesM seed l tree a)).1 = nodesL h seed l tree := by
-  rw [htLeavesM, evalWithAnswerFn_bind, evalWithAnswerFn_bind, eval_seqM_range,
-    evalWithAnswerFn_pure]
-  rw [List.map_map]
-  exact List.map_congr_left fun x _ => congrArg Prod.fst (Corr.eval_leaf h seed l tree x _)
+  let out := fun lf => (leafEnds h seed l tree lf,
+    if a == some lf then Corr.activeAt h seed l tree lf else [])
+  have rows : ((List.range (nGrps l)).map fun g => evalWithAnswerFn h (do
+      let co ← coefsM seed l tree g
+      seqM (fun j => htLeafM l tree (12 * g + j) co (a == some (12 * g + j)))
+        (grpLeaves l g) 0)).flatten = (List.range (htN l)).map out := by
+    rw [← Corr.groups_flatten l hl, List.map_flatten, List.map_map]
+    refine congrArg List.flatten (List.map_congr_left fun g _ => ?_)
+    simp only [Function.comp_apply, evalWithAnswerFn_bind, eval_seqM_range, List.map_map]
+    refine List.map_congr_left fun j hj => ?_
+    have eg : (12 * g + j) / 12 = g := by
+      have := List.mem_range.mp hj; unfold grpLeaves at this; omega
+    have e := Corr.eval_leaf h seed l tree (12 * g + j) (a == some (12 * g + j))
+    rw [eg] at e
+    exact e
+  rw [htLeavesM, evalWithAnswerFn_bind, eval_seqM_range, evalWithAnswerFn_pure, rows]
+  exact List.map_map
 
 theorem eval_htLeavesM (l : Fin 4) (tr : TreeN l.val) (a : Option Nat) :
     (evalWithAnswerFn oracle (htLeavesM (skSeedOf sk) l.val tr.val a)).1 = leafVals t.vals l tr :=

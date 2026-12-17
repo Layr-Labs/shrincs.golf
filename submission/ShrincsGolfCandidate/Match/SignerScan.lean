@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SearchAll
 
 /-! The second phase as the signer runs it, on lists. A node completes the list of the lazy phase (`lst`), then
@@ -63,7 +62,7 @@ lemma count_map_eq_one {α N : Type*} [DecidableEq α] [DecidableEq N] (g : α �
     rw [this]; rfl
 
 section
-variable {N V : Type} [Fintype N] [DecidableEq N] [Fintype V] [DecidableEq V] (π : V → N) (res : ∀ b, N → Fin (bins b))
+variable {N V : Type} [Fintype N] [DecidableEq N] [Fintype V] [DecidableEq V] (π : V → N) (res : ∀ b, N → Fin (2 ^ b))
 
 /-- Used and examined inputs of a node. -/
 def scn : ∀ s : Shp, Orc N V s → List (Inp N s) × List (Inp N s)

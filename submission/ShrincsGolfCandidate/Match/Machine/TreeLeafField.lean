@@ -1,14 +1,8 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.ImgSign
 import ShrincsGolfCandidate.Match.Machine.SrTwins
 import ShrincsGolfCandidate.Match.Machine.TreeLeafLay
-import ShrincsGolfCandidate.Match.Machine.NttRun
 
-/-! # HT coefficient arithmetic and legacy Horner multiplication
-
-Coefficient extraction uses the transform modulus `135 * 2 ^ 121 - 2 ^ 21 + 1`.
-The Horner routines below still multiply modulo `135 * 2 ^ 121 - 7`.
--/
+/-! # `mulmod`: multiplication modulo `P_F = 135 * 2 ^ 121 - 7` -/
 
 namespace ShrincsGolfCandidate.S2769.Machine
 
@@ -18,146 +12,6 @@ open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machin
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
 
 set_option maxRecDepth 8000
-
-namespace TreeField
-
-theorem modulus_radix : modulus = high * radix ^ 2 - correction := by decide
-
-theorem radixValue_radixWords (x : Nat) : radixValue (radixWords x) = x := by
-  have h₀ := Nat.mod_add_div x radix
-  have h₁ := Nat.mod_add_div (x / radix) radix
-  rw [Nat.div_div_eq_div_mul] at h₁
-  simp only [radixValue, radixWords, radix] at *
-  omega
-
-theorem packedWords_bounds {x : Nat} (hx : x < modulus) :
-    (packedWords x).1 < 2 ^ 64 ∧ (packedWords x).2.1 < 2 ^ 64 ∧ (packedWords x).2.2 < 2 := by
-  simp only [packedWords]
-  change x < 358891558861927285684027906275690938369 at hx
-  omega
-
-/-- Assemble the base-`2^32` numerator MSW first. The estimate ignores the small
-correction to `135 * 2^121`. One comparison corrects the quotient and remainder. -/
-def divStep (v : Nat) : Nat × Nat :=
-  let h := v / 2 ^ 121
-  let q := h / 135
-  let r := h % 135 * 2 ^ 121 + v % 2 ^ 121 + q * correction
-  if r + correction < 135 * 2 ^ 121 then (q, r)
-  else (q + 1, r + correction - 135 * 2 ^ 121)
-
-theorem divStep_eq {v : Nat} (hv : v < modulus * 2 ^ 32) :
-    divStep v = (v / modulus, v % modulus) := by
-  unfold divStep
-  dsimp only
-  have h₀ := Nat.mod_add_div v (2 ^ 121)
-  have h₁ := Nat.mod_add_div (v / 2 ^ 121) 135
-  have hlo := Nat.mod_lt v (by decide : 0 < 2 ^ 121)
-  have hhi := Nat.mod_lt (v / 2 ^ 121) (by decide : 0 < 135)
-  have key (q r : Nat) (hr : r < modulus) (he : v = modulus * q + r) :
-      (q, r) = (v / modulus, v % modulus) := by
-    have ⟨hq, hrem⟩ : v / modulus = q ∧ v % modulus = r :=
-      (Nat.div_mod_unique (by decide : 0 < modulus)).mpr ⟨by simpa [Nat.add_comm] using he.symm, hr⟩
-    rw [hq, hrem]
-  generalize v / 2 ^ 121 = h at *
-  generalize h / 135 = q at *
-  generalize h % 135 = a at *
-  generalize v % 2 ^ 121 = b at *
-  have hp : modulus + correction = 135 * 2 ^ 121 := by decide
-  let r := a * 2 ^ 121 + b + q * correction
-  have he : v = modulus * q + r := by
-    calc
-      v = b + 2 ^ 121 * (a + 135 * q) := by rw [h₁, h₀]
-      _ = (135 * 2 ^ 121) * q + (a * 2 ^ 121 + b) := by ring
-      _ = modulus * q + r := by rw [← hp]; simp only [r]; ring
-  have hq : q < 2 ^ 32 := by
-    by_contra! hn
-    exact (Nat.not_le_of_lt hv) ((Nat.mul_le_mul_left _ hn).trans (he ▸ Nat.le_add_right _ _))
-  have hr : r < 2 * modulus := by
-    have ha := Nat.mul_le_mul_right (2 ^ 121) (show a ≤ 134 by omega)
-    have hc := Nat.mul_le_mul_right correction (Nat.le_of_lt hq)
-    have bound : 134 * 2 ^ 121 + 2 ^ 121 + 2 ^ 32 * correction ≤ 2 * modulus := by decide
-    simp only [r]
-    omega
-  change (if r + correction < 135 * 2 ^ 121 then (q, r)
-    else (q + 1, r + correction - 135 * 2 ^ 121)) = _
-  rw [← hp]
-  clear h₀ h₁ hlo hhi hq hv hp
-  clear_value r
-  split
-  · rename_i h
-    exact key _ _ (Nat.lt_of_add_lt_add_right h) he
-  · rename_i h
-    have hle : modulus ≤ r := Nat.le_of_add_le_add_right (Nat.le_of_not_gt h)
-    rw [Nat.add_sub_add_right]
-    apply key
-    · omega
-    · rw [Nat.mul_succ, Nat.add_assoc, Nat.add_sub_of_le hle]
-      exact he
-
-theorem divStep_word {r w : Nat} (hr : r < modulus) (hw : w < 2 ^ 32) :
-    let v := r * 2 ^ 32 + w
-    (divStep v).1 < 2 ^ 32 ∧ (divStep v).2 < modulus := by
-  intro v
-  have hv : v < modulus * 2 ^ 32 := by dsimp [v]; omega
-  rw [divStep_eq hv]
-  exact ⟨(Nat.div_lt_iff_lt_mul (by decide : 0 < modulus)).2 (by simpa [Nat.mul_comm] using hv),
-    Nat.mod_lt _ (by decide)⟩
-
-def leaves : Fin 4 → Nat := ![512, 992, 512, 412]
-def chains : Fin 4 → Nat := ![21, 22, 21, 22]
-def coefficients : Fin 4 → Nat := ![291, 627, 280, 329]
-def prfCalls : Fin 4 → Nat := ![147, 315, 141, 166]
-def cosets : Fin 4 → Nat := ![21, 22, 21, 18]
-def length (l : Fin 4) : Nat := 2 ^ logLength l
-
-abbrev rawBase : Nat := 0x40000
-abbrev coefBase : Nat := 0x44000
-abbrev workBase : Nat := 0x48000
-abbrev startsBase : Nat := 0x50000
-abbrev endsBase : Nat := 0xd4000
-
-theorem scratch_bounds (l : Fin 4) :
-    rawBase + 32 * prfCalls l ≤ coefBase ∧
-    coefBase + 24 * coefficients l ≤ workBase ∧
-    workBase + 24 * length l ≤ startsBase ∧
-    startsBase + 24 * (length l * cosets l) ≤ endsBase ∧
-    endsBase + 72 * leaves l ≤ 0x100000 := by
-  fin_cases l <;> decide
-
-theorem live_positions (l : Fin 4) :
-    0 < length l ∧ coefficients l ≤ length l ∧ leaves l * chains l ≤ length l * cosets l := by
-  fin_cases l <;> decide
-
-def position (l : Fin 4) (leaf chain : Nat) : Nat := leaf * chains l + chain
-def startAddress (l : Fin 4) (leaf chain : Nat) : Nat := startsBase + 24 * position l leaf chain
-
-theorem position_lt {l : Fin 4} {leaf chain : Nat} (hl : leaf < leaves l)
-    (hc : chain < chains l) : position l leaf chain < length l * cosets l := by
-  have h := live_positions l
-  have hm := Nat.mul_le_mul_right (chains l) (show leaf + 1 ≤ leaves l by omega)
-  rw [Nat.succ_mul] at hm
-  unfold position
-  omega
-
-theorem position_injective {l : Fin 4} {a b c d : Nat} (hb : b < chains l) (hd : d < chains l)
-    (he : position l a b = position l c d) : a = c ∧ b = d := by
-  have rem (x y : Nat) (hy : y < chains l) : position l x y % chains l = y := by
-    rw [position, Nat.mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt hy]
-  have e := congrArg (· % chains l) he
-  rw [rem _ _ hb, rem _ _ hd] at e
-  rw [e] at he
-  exact ⟨Nat.eq_of_mul_eq_mul_right (by omega) (Nat.add_right_cancel he), e⟩
-
-theorem startAddress_bounds {l : Fin 4} {leaf chain : Nat} (hl : leaf < leaves l)
-    (hc : chain < chains l) :
-    (startAddress l leaf chain) % 8 = 0 ∧ startsBase ≤ startAddress l leaf chain ∧
-      startAddress l leaf chain + 24 ≤ endsBase := by
-  have h := position_lt hl hc
-  have h₁ := (scratch_bounds l).2.2.2.1
-  simp only [startAddress, startsBase, endsBase] at h₁ ⊢
-  omega
-
-end TreeField
 
 /-! ### Arithmetic -/
 
@@ -180,18 +34,18 @@ theorem or57' (u h : Word) (hh : h.toNat < 2 ^ 57) : (h ||| u <<< 57).toNat = h.
   congr 1; omega
 
 /-- Quotient and remainder from the estimate `q = H / 135 + 1`, where `H = V / 2 ^ 121` and `S = (H % 135) 2 ^ 121 + V % 2 ^ 121 + 7 * q`. -/
-theorem mm_math (V : Nat) (hV : V < legacyFieldModulus * 2 ^ 32) :
+theorem mm_math (V : Nat) (hV : V < P_F * 2 ^ 32) :
     let H := V / 2 ^ 121
     let S := H % 135 * 2 ^ 121 + V % 2 ^ 121 + 7 * (H / 135 + 1)
     H < 2 ^ 40 ∧ S / 2 ^ 121 ≤ 135 ∧
-    (S / 2 ^ 121 < 135 → V / legacyFieldModulus = H / 135 ∧ V % legacyFieldModulus = S - 7) ∧
-    (¬ S / 2 ^ 121 < 135 → V / legacyFieldModulus = H / 135 + 1 ∧ V % legacyFieldModulus = S - 135 * 2 ^ 121) := by
+    (S / 2 ^ 121 < 135 → V / P_F = H / 135 ∧ V % P_F = S - 7) ∧
+    (¬ S / 2 ^ 121 < 135 → V / P_F = H / 135 + 1 ∧ V % P_F = S - 135 * 2 ^ 121) := by
   intro H S
-  have key : ∀ q r, r < legacyFieldModulus → V = legacyFieldModulus * q + r → V / legacyFieldModulus = q ∧ V % legacyFieldModulus = r := fun q r hr h =>
-    (Nat.div_mod_unique (by norm_num [legacyFieldModulus])).mpr ⟨by rw [h]; ring, hr⟩
-  have hH : H < 2 ^ 40 := by simp only [H]; simp only [legacyFieldModulus] at hV; omega
+  have key : ∀ q r, r < P_F → V = P_F * q + r → V / P_F = q ∧ V % P_F = r := fun q r hr h =>
+    (Nat.div_mod_unique (by norm_num [P_F])).mpr ⟨by rw [h]; ring, hr⟩
+  have hH : H < 2 ^ 40 := by simp only [H]; simp only [P_F] at hV; omega
   refine ⟨hH, by simp only [S, H] at *; omega, fun h => key _ _ ?_ ?_, fun h => key _ _ ?_ ?_⟩ <;> clear key <;>
-    simp only [S, H, legacyFieldModulus] at * <;> omega
+    simp only [S, H, P_F] at * <;> omega
 
 /-! ### The four blocks -/
 
@@ -359,19 +213,19 @@ private theorem mmIndB : allPcIndep mmB = true := rfl
 private theorem mmIndC : allPcIndep mmC = true := rfl
 private theorem mmIndD : allPcIndep mmD = true := rfl
 
-/-- `mulmod`: `acc * x + c` modulo `legacyFieldModulus`, and the quotient. 50 instructions, 74 cycles. With `x = 2 ^ 32` it is one step of a long division. -/
+/-- `mulmod`: `acc * x + c` modulo `P_F`, and the quotient. 50 instructions, 74 cycles. With `x = 2 ^ 32` it is one step of a long division. -/
 theorem mulmod_spec {image : Image} {b : Word} (hc : CodeAt image b mulmodC) (s : MachineState) (hpc : s.pc = b) (acc x c : Nat)
-    (hacc : acc < legacyFieldModulus) (hx : x ≤ 2 ^ 32) (hcP : c < legacyFieldModulus) (hcx : x = 2 ^ 32 → c < 2 ^ 32)
+    (hacc : acc < P_F) (hx : x ≤ 2 ^ 32) (hcP : c < P_F) (hcx : x = 2 ^ 32 → c < 2 ^ 32)
     (ha : NatRegs s .x10 .x11 .x12 acc) (h13 : s.getReg .x13 = BitVec.ofNat 64 x) (hcr : NatRegs s .x14 .x15 .x16 c) :
-    ∃ t, Steps image s 50 74 t ∧ Ret s t mulmodClob [] ∧ NatRegs t .x10 .x11 .x12 ((acc * x + c) % legacyFieldModulus) ∧
-      t.getReg .x17 = BitVec.ofNat 64 ((acc * x + c) / legacyFieldModulus) := by
-  have hP : legacyFieldModulus < 2 ^ 129 := by norm_num [legacyFieldModulus]
-  have hV : acc * x + c < legacyFieldModulus * 2 ^ 32 := by
+    ∃ t, Steps image s 50 74 t ∧ Ret s t mulmodClob [] ∧ NatRegs t .x10 .x11 .x12 ((acc * x + c) % P_F) ∧
+      t.getReg .x17 = BitVec.ofNat 64 ((acc * x + c) / P_F) := by
+  have hP : P_F < 2 ^ 129 := by norm_num [P_F]
+  have hV : acc * x + c < P_F * 2 ^ 32 := by
     rcases Nat.lt_or_ge x (2 ^ 32) with h | h
-    · have := Nat.mul_le_mul (show acc ≤ legacyFieldModulus - 1 by omega) (show x ≤ 2 ^ 32 - 1 by omega)
-      simp only [legacyFieldModulus] at *; omega
+    · have := Nat.mul_le_mul (show acc ≤ P_F - 1 by omega) (show x ≤ 2 ^ 32 - 1 by omega)
+      simp only [P_F] at *; omega
     · obtain rfl : x = 2 ^ 32 := le_antisymm hx h
-      have := hcx rfl; simp only [legacyFieldModulus] at *; omega
+      have := hcx rfl; simp only [P_F] at *; omega
   obtain ⟨hH, hS, hm1, hm2⟩ := mm_math _ hV
   have n3 : ∀ y < 2 ^ 129, (BitVec.ofNat 64 y).toNat + 2 ^ 64 * (BitVec.ofNat 64 (y / 2 ^ 64)).toNat + 2 ^ 128 * (BitVec.ofNat 64 (y / 2 ^ 128)).toNat = y ∧
       (BitVec.ofNat 64 (y / 2 ^ 128)).toNat ≤ 1 := fun y hy => by simp only [BitVec.toNat_ofNat]; omega
@@ -390,7 +244,7 @@ theorem mulmod_spec {image : Image} {b : Word} (hc : CodeAt image b mulmodC) (s 
   -- B: the quotient estimate
   have s2 := symRun_reloc mmSymB mmIndB (CodeAt.sub hc 16 7 (by decide)) t1 p1 (by simp [Result.obligs, mmSymB.res, Oblig.all])
   generalize hq2 : mmSymB.res.pc.eval t1 + (b + BitVec.ofNat 64 (4 * 16) - 0x1000#64) = q2 at *
-  have v2 := mmB_val _ _ (by rw [v1.2.2]; simp only [legacyFieldModulus] at hV; omega) t1 rfl rfl q2
+  have v2 := mmB_val _ _ (by rw [v1.2.2]; simp only [P_F] at hV; omega) t1 rfl rfl q2
   have r2 : RegsPreserved mulmodClob t1 (mmSymB.res.st.toState t1 q2) := SymState.regsPreserved rfl t1 _
   have w2 : (mmSymB.res.st.toState t1 q2).getReg .x5 = t1.getReg .x5 ∧ (mmSymB.res.st.toState t1 q2).getReg .x6 = t1.getReg .x6 := ⟨rfl, rfl⟩
   have m2 := SymState.memEq_of_nil (st := mmSymB.res.st) rfl t1 q2
@@ -429,14 +283,14 @@ theorem mulmod_spec {image : Image} {b : Word} (hc : CodeAt image b mulmodC) (s 
   · change t4.getReg .x1 &&& ~~~1#64 = _
     rw [hr .x1 (by decide)]
   · exact (((m4 a).trans (m3 a)).trans (m2 a)).trans (m1 a)
-  · have hT : (if S / 2 ^ 121 < 135 then S - 7 else S - 135 * 2 ^ 121) = V % legacyFieldModulus := by
+  · have hT : (if S / 2 ^ 121 < 135 then S - 7 else S - 135 * 2 ^ 121) = V % P_F := by
       split_ifs with h
       · exact (hm1 h).2.symm
       · exact (hm2 h).2.symm
     have h4 := v4.1
     simp only [hT] at h4
     simpa only [NatRegs, MachineState.getReg_setPC] using h4
-  · have hlt : V / legacyFieldModulus < 2 ^ 64 := lt_of_lt_of_le (Nat.div_lt_of_lt_mul hV) (by decide)
+  · have hlt : V / P_F < 2 ^ 64 := lt_of_lt_of_le (Nat.div_lt_of_lt_mul hV) (by decide)
     rw [MachineState.getReg_setPC]
     apply BitVec.eq_of_toNat_eq
     rw [v4.2, w3.1, v2.2.1, bv_ofNat_toNat_of_lt hlt]

@@ -1,120 +1,60 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Next60Num
 import ShrincsGolfCandidate.S2795.BudVNum
 
-/-! The fourteen fixed charges. The root and list factors are applied
-separately. Row seven is a pure lookup in the top cache. -/
+/-! # The fourteen powers of the 2,755 signing moment
+Rows 1–3 and 8–10 distinguish the three owner counts on success and failure.
+Rows 4–6 and 11–13 are the corresponding HT bounds.
+-/
+
+set_option maxRecDepth 100000
+set_option exponentiation.threshold 100000000
 
 namespace Next60.Bud
 
 open ShrincsGolf
-open ShrincsGolfCandidate.S2795.Budgets (zSign zSign_eq_ofReal one_le_zSign)
-open ShrincsGolfCandidate.S2795.Budgets.SignV (qE qE_pow qE_mono qE_one)
-open Match2769 (signRate keyRate zKey)
-open Match2769.Offers (up)
+open ShrincsGolfCandidate.S2795.Budgets (zSign)
+open ShrincsGolfCandidate.S2795.Budgets.SignV (qE pow_grid zSign_le)
 
-/-- Two directions of the same binary calculation. Lower powers certify
-the rates. Upper powers then bound every fixed charge. -/
-private def down (a b : Nat) := a*b/2^64
-private def powDown (x : Nat) : Nat → Nat → Nat
-  | 0, _ => 2^64
-  | f+1, n =>
-    let r := powDown x f (n/2)
-    let y := down r r
-    if n%2 = 1 then down y x else y
+/-- **Row `i` of the sheet**: `zSign ^ n ≤ z i` when `n` is the call count of the row. -/
+theorem z_le {n : Nat} (i : Nat) (hi : i < 14) (hn : (ws.getD i (0, 0, 0, 0)).1 = n) : zSign ^ n ≤ qE (z i) := by
+  have hl : i < ws.length := by rw [ws_n.2]; exact hi
+  have h := List.all_eq_true.mp ws_ok (ws.getD i (0, 0, 0, 0)) (by rw [← List.getElem_eq_getD (h := hl)]; exact List.getElem_mem hl)
+  obtain ⟨h1, h2⟩ := of_decide_eq_true h
+  have key := pow_grid (2 ^ 14) _ _ _ _ (10 ^ 12) (by norm_num) (by norm_num) h1 h2
+  rw [hn] at key
+  refine key.trans (le_of_eq ?_)
+  rw [qE, z]; norm_num
 
-private def val (a : Nat) : ℚ := a / (2^64 : ℚ)
-private theorem bracket (a b : Nat) :
-    val (down a b) ≤ val a * val b ∧ val a * val b ≤ val (up a b) := by
-  unfold val down up
-  rw [div_mul_div_comm, div_le_div_iff₀ (by norm_num) (by norm_num), div_le_div_iff₀ (by norm_num) (by norm_num),
-    ← mul_assoc, ← mul_assoc]
-  constructor
-  · exact mul_le_mul_of_nonneg_right (by exact_mod_cast Nat.div_mul_le_self (a*b) (2^64)) (by positivity)
-  · exact mul_le_mul_of_nonneg_right (by exact_mod_cast
-      (Nat.div_lt_iff_lt_mul (by decide : 0 < 2^64)).mp (Nat.lt_succ_self (a*b / 2^64)) |>.le) (by positivity)
+theorem n_top : (ws.getD 0 (0, 0, 0, 0)).1 = tree 3 + X 3 := by decide +kernel
+theorem n_fs : ∀ s < 3, (ws.getD (1 + s) (0, 0, 0, 0)).1 = FS (2 ^ (4 + s)) + 1 + X (4 + s) := by decide +kernel
+theorem n_zT : ∀ l < 3, (ws.getD (4 + l) (0, 0, 0, 0)).1 = tree l + X l := by decide +kernel
+theorem n_op : (ws.getD 7 (0, 0, 0, 0)).1 = opC := by decide +kernel
+theorem n_zC0 : ∀ s < 3, (ws.getD (8 + s) (0, 0, 0, 0)).1 =
+    FS (2 ^ (4 + s)) + 1 + FB s + mF + 1 := by decide +kernel
+theorem n_zC : ∀ l < 3, (ws.getD (11 + l) (0, 0, 0, 0)).1 =
+    tree l + HB l + mT l + 1 := by decide +kernel
 
-private theorem enclosing (x f n : Nat) (h : n < 2^f) :
-    val (powDown x f n) ≤ val x ^ n ∧ val x ^ n ≤ val (powUp x f n) := by
-  induction f generalizing n with
-  | zero =>
-    obtain rfl : n = 0 := by simpa using h
-    norm_num [powDown, powUp, val]
-  | succ f ih =>
-    rw [pow_succ] at h
-    obtain ⟨hl,hu⟩ := ih (n/2) (by omega)
-    have nn (a : Nat) : 0 ≤ val a := by unfold val; positivity
-    have hc := nn x
-    have a := (bracket _ _).1.trans (mul_self_le_mul_self (nn _) hl)
-    have b := (mul_self_le_mul_self (pow_nonneg hc _) hu).trans (bracket _ _).2
-    rw [powDown, powUp]
-    split
-    · have eq : val x ^ n = val x ^ (n/2) * val x ^ (n/2) * val x := by
-        rw [← pow_add, ← pow_succ]; congr 1; omega
-      rw [eq]
-      exact ⟨(bracket _ _).1.trans (mul_le_mul_of_nonneg_right a hc),
-        (mul_le_mul_of_nonneg_right b hc).trans (bracket _ _).2⟩
-    · have eq : val x ^ n = val x ^ (n/2) * val x ^ (n/2) := by
-        rw [← pow_add]; congr 1; omega
-      rw [eq]
-      exact ⟨a,b⟩
-
-private theorem rate_le (Q x : Nat) (hQ : Q ≠ 0) (hn : Q < 2^22)
-    (h : 2^16 ≤ val (powDown x 22 Q)) :
-    (2 : ℝ) ^ ((16 : ℝ) / Q) ≤ (val x : ℝ) := by
-  have hp := h.trans (enclosing x 22 Q hn).1
-  have eq : ((2 : ℝ) ^ ((16 : ℝ) / Q)) ^ Q = 2^16 := by
-    rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num),
-      div_mul_cancel₀ _ (by exact_mod_cast hQ)]; norm_num
-  apply (pow_le_pow_iff_left₀ (by positivity) (show (0:ℝ) ≤ val x by unfold val; positivity) hQ).mp
-  rw [eq]
-  exact_mod_cast hp
-
-theorem zSign_rate : zSign ≤ qE signRate := by
-  rw [zSign_eq_ofReal]
-  exact ENNReal.ofReal_le_ofReal (rate_le BUDGET_SIGN 18446798701602677395
-    (by decide) (by decide) (by decide +kernel))
-
-theorem zKey_rate : zKey ≤ qE keyRate := by
-  have he : zKey = ENNReal.ofReal ((2 : ℝ) ^ ((16 : ℝ) / BUDGET_KEYGEN)) := by
-    unfold zKey COMPRESSION_TAIL_PARAMETER
-    rw [← ENNReal.ofReal_rpow_of_pos (by norm_num : (0 : ℝ) < 2)]
-    simp
-  rw [he]
-  exact ENNReal.ofReal_le_ofReal (rate_le BUDGET_KEYGEN 18447261662779191468
-    (by decide) (by decide) (by decide +kernel))
-
-theorem sign_pow (n : Nat) : zSign ^ n ≤ qE (zpow n) := by
-  refine (pow_le_pow_left' zSign_rate n).trans ?_
-  rw [← qE_pow (by decide +kernel : 0 ≤ signRate)]
-  exact qE_mono (enclosing 18446798701602677395 _ n Nat.lt_log2_self).2
-
-theorem key_pow (n : Nat) : zKey ^ n ≤ qE (kpow n) := by
-  refine (pow_le_pow_left' zKey_rate n).trans ?_
-  rw [← qE_pow (by decide +kernel : 0 ≤ keyRate)]
-  exact qE_mono (enclosing 18447261662779191468 _ n Nat.lt_log2_self).2
-
-theorem z_le {n : Nat} (i : Nat) (hi : i ≠ 7) (hn : rows.getD i 0 = n) :
-    zSign ^ n ≤ qE (z i) := by
-  rw [z, if_neg hi, hn]; exact sign_pow n
-
-theorem top_le : zSign ^ tree 3 ≤ qE (z 0) := z_le 0 (by decide) rfl
-theorem fs_le (s : Nat) (hs : s < 3) : zSign ^ (FS (2 ^ (4 + s)) + 1) ≤ qE (z (1 + s)) :=
-  z_le (1+s) (by omega) (by interval_cases s <;> rfl)
-theorem zT_le (l : Nat) (hl : l < 3) : zSign ^ (tree l + 1) ≤ qE (zT l) :=
-  z_le (4+l) (by omega) (by interval_cases l <;> rfl)
-theorem op_le : zSign ^ opC ≤ qE (zT 3) := by
-  change zSign ^ 0 ≤ qE 1
-  rw [pow_zero, qE_one]
+/-- The top tree: row 0. -/
+theorem top_le : zSign ^ (tree 3 + X 3) ≤ qE (z 0) := z_le 0 (by decide) n_top
+/-- The few-time tops with `2^(4+s)` owners, with their offers to the message hash of layer 0: rows 1 to 3. -/
+theorem fs_le (s : Nat) (hs : s < 3) : zSign ^ (FS (2 ^ (4 + s)) + 1 + X (4 + s)) ≤ qE (z (1 + s)) := z_le (1 + s) (by omega) (n_fs s hs)
+/-- Tree `l` with its search: rows 4 to 6. -/
+theorem zT_le (l : Nat) (hl : l < 3) : zSign ^ (tree l + X l) ≤ qE (zT l) := z_le (4 + l) (by omega) (n_zT l hl)
+/-- The opening of layer 3: row 7, `zT 3`. -/
+theorem op_le : zSign ^ opC ≤ qE (zT 3) := z_le 7 (by decide) n_op
 theorem zC0_le (s : Nat) (hs : s < 3) :
     zSign ^ (FS (2 ^ (4 + s)) + 1 + FB s + mF + 1) ≤ qE (z (8 + s)) :=
-  z_le (8+s) (by omega) (by interval_cases s <;> decide +kernel)
+  z_le (8 + s) (by omega) (n_zC0 s hs)
 theorem zC_le (l : Nat) (hl : l < 3) :
     zSign ^ (tree l + HB l + mT l + 1) ≤ qE (z (11 + l)) :=
-  z_le (11+l) (by omega) (by interval_cases l <;> decide +kernel)
+  z_le (11 + l) (by omega) (n_zC l hl)
 
+/-- A cache hit needs at most one coefficient group and one saved leaf. -/
 theorem sib_le (l : Nat) (hl : l < 3) : zSign ^ sibC l ≤ qE (zT l) := by
-  have h : ∀ i < 3, sibC i ≤ tree i + 1 := by decide +kernel
-  exact (pow_le_pow_right₀ one_le_zSign (h l hl)).trans (zT_le l hl)
+  have h : ∀ i < 3, sibC i ≤ tree i + X i := by decide +kernel
+  exact (pow_le_pow_right₀ ShrincsGolfCandidate.S2795.Budgets.one_le_zSign (h l hl)).trans (zT_le l hl)
+
+/-- `zSign ≤ ZR`: the rate of every power above. -/
+theorem zSign_ZR : zSign ≤ qE ShrincsGolfCandidate.S2795.Sheet.ZR := zSign_le
 
 end Next60.Bud

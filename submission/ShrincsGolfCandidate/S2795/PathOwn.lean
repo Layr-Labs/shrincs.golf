@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PathCnt
 import ShrincsGolfCandidate.S2795.PairSound
 /-! # The program for own signatures computes the grid sums `OZ` (`PathOwn.lean`) -/

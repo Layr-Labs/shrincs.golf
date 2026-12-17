@@ -1,15 +1,3 @@
--- Source: RKursatV, public shrincs.golf PR 998 (submission 61aa268a): key generator; taken unchanged apart from this line and the two PiHiker header lines below, which PR 998 had dropped.
--- Modified 2026-12-17 (Yukon, keygen v7): one keygen chain loop serves both chain kinds; bit 2 of x8 skips the absorbing words of each turn.
--- Modified 2026-12-17 (Yukon, keygen v6): the two keygen chain headers share one head; bit 2 of the call base x8 picks the plain or the absorbing loop.
--- Modified 2026-12-17 (Yukon, keygen v5): the keygen leaf runs its plain and absorbing pairs in one loop; calls go through x8 and the loops stop at an end pointer in x15.
--- Modified 2026-12-17 (Yukon, keygen v4): keygen chain calls run in three counted loops; x14, x15 and x9 walk the pairs, the passes and the roots.
--- Modified 2026-12-17 (Yukon, keygen v3): keygen chains call two shared headers with jal x4; x21, x24 and x17 carry from chain to chain.
--- Modified 2026-12-17 (Yukon, keygen v1h): keygen chains call two shared loop bodies with jal x4.
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- Key generation shares one pair of chain walks, layer 3 only.
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
--- Use the shortened NTT section size. Account for the reduced NTT area in the tree image.
-import ShrincsGolfCandidate.S2795.Machine.RodInit
 import ShrincsGolfCandidate.Match.Machine.TreeLeafFrame
 import ShrincsGolfCandidate.Match.Machine.TreeLeaf
 import ShrincsGolfCandidate.Match.Machine.IfaceSign
@@ -405,7 +393,7 @@ include hT
 
 theorem getLeaf_spec (route : FullRoute image T l) (co : List Nat) (cb : Word) (hcb : cb = coefBufA ∨ cb = coefBufB) (i : Nat) (xs : List (List Node × Active)) (t : MachineState)
     (hi : i < htN l) (I : LeavesInv F l tree H M pr op s i xs t) (hpc : t.pc = T.ht_tree + 0x84#64) (h23 : t.getReg .x23 = cb) (hco : CoefAt t cb co) :
-    SimRun image t (legacyLeafM l tree i co false) 58012 (fun u a c => u.pc = T.ht_tree + 0xcc#64 ∧ staged u i a.1 ∧ RegsPreserved callerClob t u ∧
+    SimRun image t (htLeafM l tree i co false) 58012 (fun u a c => u.pc = T.ht_tree + 0xcc#64 ∧ staged u i a.1 ∧ RegsPreserved callerClob t u ∧
       MemEqOutside [(0x1000, 0x1060), (0x1600, 0x1780), (0x3600, 0x38d0), (0x70000 + 96*i, 0x70000 + 96*i+96), (F - 160, F)] t u ∧
       (∀ x ∈ a.1, InChain x) ∧ Cost c 74012 (htL l * (htW l - 1))) := by
   have S1 := (C.still I.mem).1
@@ -470,7 +458,7 @@ include C hT
 /-- Leaf `i`, from `tr_have` to the next round. -/
 theorem leaf_step (route : FullRoute image T l) (co : List Nat) (cb : Word) (hcb : cb = coefBufA ∨ cb = coefBufB) (i : Nat) (xs : List (List Node × Active)) (t : MachineState)
     (hi : i < htN l) (I : LeavesInv F l tree H M pr op s i xs t) (hpc : t.pc = T.ht_tree + 0x84#64) (h23 : t.getReg .x23 = cb) (hco : CoefAt t cb co) :
-    SimRun image t (legacyLeafM l tree i co false) 58038 (fun u a c => u.pc = T.ht_tree + (if i + 1 < htN l then 0x50#64 else 0x118#64) ∧
+    SimRun image t (htLeafM l tree i co false) 58038 (fun u a c => u.pc = T.ht_tree + (if i + 1 < htN l then 0x50#64 else 0x118#64) ∧
       LeavesInv F l tree H M pr op s (i + 1) (xs ++ [a]) u ∧ u.getReg .x23 = cb ∧ CoefAt u cb co ∧ Cost c 74038 (htL l * (htW l - 1) + 1)) := by
   have hN := htN_bd C.hl
   have hF := C.Flo; have hFh := C.Fhi
@@ -520,7 +508,7 @@ theorem leaf_step (route : FullRoute image T l) (co : List Nat) (cb : Word) (hcb
 
 theorem group_head (g : Nat) (xs : List (List Node × Active)) (t : MachineState) (hg : 12 * g < htN l) (I : LeavesInv F l tree H M pr op s (12 * g) xs t)
     (hpc : t.pc = T.ht_tree + 0x50#64) :
-    SimRun image t (legacyCoefsM seed l tree g) 210022 (fun u co c => u.pc = T.ht_tree + 0x84#64 ∧ LeavesInv F l tree H M pr op s (12 * g) xs u ∧
+    SimRun image t (coefsM seed l tree g) 210022 (fun u co c => u.pc = T.ht_tree + 0x84#64 ∧ LeavesInv F l tree H M pr op s (12 * g) xs u ∧
       (∃ cb, (cb = coefBufA ∨ cb = coefBufB) ∧ u.getReg .x23 = cb ∧ CoefAt u cb co) ∧ Cost c 210022 13) := by
   have hN := htN_bd C.hl
   have hF := C.Flo; have hMl := C.Mlo; have hFh := C.Fhi; have hH := C.hH; have hF8 := C.F8
@@ -563,7 +551,7 @@ theorem group_head (g : Nat) (xs : List (List Node × Active)) (t : MachineState
   have M4 : ∀ b, t4.getMem b = t.getMem b := fun b => (m4 b).trans ((m3 b).trans (M2 b))
   have I4 := keepI t4 R4 (fun b _ => M4 b)
   have sp4 : (t4.getReg .x2).toNat = F := by rw [I4.regs.r2, BitVec.toNat_ofNat]; omega
-  have run := coefs_spec hT.field t4 p4 seed l tree g coefBufA C.hl (by unfold legacyNGrps; omega) (Or.inl rfl)
+  have run := coefs_spec hT.field t4 p4 seed l tree g coefBufA C.hl (by unfold nGrps; omega) (Or.inl rfl)
     ⟨by rw [sp4]; exact hF8, by rw [sp4]; omega, by rw [sp4]; omega⟩ (C.still I4.mem).2 ((k4 _ (by decide)).trans x10) ((k4 _ (by decide)).trans x11)
     ((k4 _ (by decide)).trans ((r3 _ (by decide)).trans x12)) ((k4 _ (by decide)).trans x13) ((k4 _ (by decide)).trans x14)
   refine steps_run (((a1.trans a2).trans a3).trans a4) (run.conseq (m₂ := 210000) le_rfl ?_) (by decide)
@@ -575,6 +563,76 @@ theorem group_head (g : Nat) (xs : List (List Node × Active)) (t : MachineState
   rw [stk, sp4, show coefBufA.toNat = 0x5c00 from rfl]
   omega
 
+/-- One group of up to twelve leaves. -/
+theorem group_step (route : FullRoute image T l) (g : Nat) (xs : List (List Node × Active)) (t : MachineState) (hg : 12 * g < htN l) (I : LeavesInv F l tree H M pr op s (12 * g) xs t)
+    (hpc : t.pc = T.ht_tree + 0x50#64) :
+    SimRun image t (coefsM seed l tree g >>= fun co => seqM (fun j => htLeafM l tree (12 * g + j) co false) (grpLeaves l g) 0) 906514 (fun u ys c =>
+      u.pc = T.ht_tree + (if 12 * g + grpLeaves l g < htN l then 0x50#64 else 0x118#64) ∧ LeavesInv F l tree H M pr op s (12 * g + grpLeaves l g) (xs ++ ys) u ∧
+      Cost c 1098550 (12 * (htL l * (htW l - 1) + 1) + 13)) := by
+  have hgl : grpLeaves l g = min 12 (htN l - 12 * g) := rfl
+  refine (VfCommonHelpers.SimRun.bind_flat (m₂ := 12 * 58041) (group_head hT C g xs t hg I hpc) ?_).conseq (by decide) (fun _ _ _ h _ => h)
+  rintro t1 co c1 ⟨p1, I1, ⟨cb, hcb, h23, hco⟩, hc1⟩ _
+  have loop := seqM_run (image := image) (f := fun j => htLeafM l tree (12 * g + j) co false) (n := grpLeaves l g) (m := 58041) (K := 74044) (B := htL l * (htW l - 1) + 1)
+    (I := fun j ys u => u.pc = T.ht_tree + (if j < grpLeaves l g then 0x84#64 else if 12 * g + j < htN l then 0x50#64 else 0x118#64) ∧
+      LeavesInv F l tree H M pr op s (12 * g + j) (xs ++ ys) u ∧ u.getReg .x23 = cb ∧ CoefAt u cb co) ?_
+    (grpLeaves l g) 0 [] t1 (by omega) ⟨by rw [p1, if_pos (by omega)], by rwa [List.append_nil], h23, hco⟩
+  · have hb1 : grpLeaves l g * 58041 ≤ 12 * 58041 := Nat.mul_le_mul_right _ (by omega)
+    refine loop.conseq hb1 ?_
+    rintro u ys c ⟨⟨q1, q2, _, _⟩, hc⟩ _
+    rw [if_neg (by omega)] at q1
+    have hb2 : grpLeaves l g * 74044 ≤ 12 * 74044 := Nat.mul_le_mul_right _ (by omega)
+    have hb3 : grpLeaves l g * (htL l * (htW l - 1) + 1) ≤ 12 * (htL l * (htW l - 1) + 1) := Nat.mul_le_mul_right _ (by omega)
+    exact ⟨q1, by simpa using q2, cost_mono (cost_add hc1 hc) (by omega) (by omega)⟩
+  · rintro j ys u hj ⟨q1, q2, q3, q4⟩
+    rw [if_pos hj] at q1
+    refine (SimRun.then_steps_var (M := 3) (leaf_step hT C route co cb hcb (12 * g + j) (xs ++ ys) u (by omega) q2 q1 q3 q4) ?_).conseq le_rfl (fun _ _ _ h _ => h)
+    rintro v a c ⟨e1, e2, e3, e4, e5⟩ _
+    rw [List.append_assoc] at e2
+    by_cases hj' : j + 1 < grpLeaves l g
+    · rw [if_pos (by omega)] at e1
+      obtain ⟨w, b1, b2, b3, _, b4⟩ := trA_spec hT v e1 e2.regs (by have := htN_bd C.hl; omega)
+      rw [if_neg (by omega)] at b2
+      refine ⟨3, 6, w, le_rfl, b1, ⟨by rw [b2, if_pos hj'], ?_, (b3 _ (by decide)).trans e3, coef_keep (rs := []) (fun a _ => b4 a) e4 (cbuf hcb) (by simp)⟩,
+        cost_mono (cost_add e5 (cost_steps _ _)) (by omega) (by omega)⟩
+      have nk : ∀ {a : Word} {nd : Node}, NodeAt v a nd → NodeAt w a nd := fun h => ⟨(b4 _).trans h.1, (b4 _).trans h.2.1, (b4 _).trans h.2.2⟩
+      exact ⟨e2.regs.keep b3 (by decide), e2.keep.trans b3 (fun _ h => h) (by decide), fun b hb => (b4 b).trans (e2.mem b hb), fun p hp => (b4 _).trans (e2.saved p hp), (b4 _).trans e2.tab,
+        e2.len, fun j hj => ⟨⟨(e2.nodes j hj).1.1, fun k hk => nk ((e2.nodes j hj).1.2 k hk)⟩, (e2.nodes j hj).2⟩⟩
+    · exact ⟨0, 0, v, by decide, Steps.refl _, ⟨by rw [e1, if_neg hj']; rfl, e2, e3, e4⟩, cost_mono (cost_add e5 (cost_steps _ _)) (by omega) (by omega)⟩
+
+theorem leaves_run (route : FullRoute image T l) (t : MachineState) (I : LeavesInv F l tree H M pr op s 0 [] t) (hpc : t.pc = T.ht_tree + 0x50#64) :
+    SimRun image t (htLeavesM seed l tree none) (nGrps l * 906514) (fun u xs c => u.pc = T.ht_tree + 0x118#64 ∧
+      (∃ ys, LeavesInv F l tree H M pr op s (htN l) ys u ∧ xs.1 = ys.map Prod.fst) ∧ Cost c (nGrps l * 1098550) (nGrps l * (12 * (htL l * (htW l - 1) + 1) + 13))) := by
+  let collect := fun gs : List (List (List Node × Active)) => (gs.flatten.map Prod.fst, gs.flatten.flatMap Prod.snd)
+  have e : htLeavesM seed l tree none = collect <$> seqM (fun g => coefsM seed l tree g >>= fun co =>
+      seqM (fun j => htLeafM l tree (12 * g + j) co false) (grpLeaves l g) 0) (nGrps l) 0 := by
+    rw [map_eq_bind_pure_comp]
+    rfl
+  have hN0 : 0 < htN l := by rcases layer_cases C.hl with h | h | h | h <;> rw [h] <;> decide
+  have hgn : nGrps l = (htN l + 11) / 12 := rfl
+  have loop := seqM_run (image := image) (n := nGrps l) (m := 906514) (K := 1098550) (B := 12 * (htL l * (htW l - 1) + 1) + 13)
+    (f := fun g => coefsM seed l tree g >>= fun co => seqM (fun j => htLeafM l tree (12 * g + j) co false) (grpLeaves l g) 0)
+    (I := fun g xss u => u.pc = T.ht_tree + (if 12 * g < htN l then 0x50#64 else 0x118#64) ∧ LeavesInv F l tree H M pr op s (min (12 * g) (htN l)) xss.flatten u) ?_
+    (nGrps l) 0 [] t (by omega) ⟨by rw [hpc, if_pos (by omega)], by rw [Nat.mul_zero, Nat.zero_min]; exact I⟩
+  · rw [e]
+    refine (loop.map collect).conseq le_rfl ?_
+    rintro u ys c ⟨xss, ⟨⟨q1, q2⟩, q3⟩, rfl⟩ _
+    rw [if_neg (by omega)] at q1
+    rw [Nat.min_eq_right (by omega), List.nil_append] at q2
+    exact ⟨q1, ⟨_, q2, rfl⟩, q3⟩
+  · rintro g xss u hg ⟨q1, q2⟩
+    have hgl : grpLeaves l g = min 12 (htN l - 12 * g) := rfl
+    rw [if_pos (by omega)] at q1
+    rw [Nat.min_eq_left (by omega)] at q2
+    refine (group_step hT C route g _ u (by omega) q2 q1).conseq le_rfl ?_
+    rintro v ys c ⟨e1, e2, e3⟩ _
+    refine ⟨⟨?_, ?_⟩, e3⟩
+    · rw [e1]
+      by_cases h : 12 * g + grpLeaves l g < htN l
+      · rw [if_pos h, if_pos (by omega)]
+      · rw [if_neg h, if_neg (by omega)]
+    · rw [List.flatten_append, List.flatten_singleton, show min (12 * (g + 1)) (htN l) = 12 * g + grpLeaves l g by omega]
+      exact e2
+
 end
 
 end ShrincsGolfCandidate.S2769.Machine.TreeT
@@ -583,7 +641,7 @@ end E1TreeAllLeaves
 
 section E1TreeAllRun
 
-/-! # Preservation of selected heaps -/
+/-! # All of `ht_tree`: the leaves, then the search, which is taken as `MsSpec3` -/
 
 namespace ShrincsGolfCandidate.S2769.Machine
 
@@ -602,508 +660,160 @@ theorem VTAt.congr {s t : MachineState} {heap : Word} (hm : ∀ a, t.getMem a = 
 theorem PairAt.congr {s t : MachineState} {heap : Word} {T : Tr} {p : VT × VT} (hm : ∀ a, t.getMem a = s.getMem a) (h : PairAt s heap T p) : PairAt t heap T p :=
   ⟨h.fit, VTAt.congr hm _ _ h.left, VTAt.congr hm _ _ h.right⟩
 
+namespace TreeT
+
+theorem tree_run {image : Image} {T : TreeEnt} (hT : TreeAt image T) (hMs : MsSpec3 image T.ms_search) {s : MachineState} {F l tree H M : Nat} {pr op tab : Word}
+    {seed : BitVec 128} (C : TreeCtx s F l tree H M pr op seed) (hl3 : l = 3) (htr : tree < 2 ^ 64)
+    (hpc : s.pc = T.ht_tree) (hsp : s.getReg .x2 = BitVec.ofNat 64 (F + 112)) (htab : MsTabAt s tab l) (ht8 : tab.toNat % 8 = 0) (htlo : F + 112 ≤ tab.toNat)
+    (hthi : tab.toNat + 8 * msCount l ≤ MEMORY_BYTES) (ha0 : s.getReg .x10 = BitVec.ofNat 64 l) (ha1 : s.getReg .x11 = BitVec.ofNat 64 tree)
+    (ha2 : s.getReg .x12 = BitVec.ofNat 64 H) (ha3 : s.getReg .x13 = pr) (ha4 : s.getReg .x14 = op) (ha5 : s.getReg .x15 = BitVec.ofNat 64 M) (ha6 : s.getReg .x16 = tab) :
+    SimRun image s (htTreeS searchP seed l tree) (trCyc l + msCyc l + trBl l) (fun t r c =>
+      Ret s t callerClob [(0x1000, 0x1060), (0x1600, 0x1780), (0x3600, 0x38d0), (0x4000, 0x41a0), (0x5c00, 0x5f28), (0x70000, 0x87400), (H + 64, H + 64 * tip0 l),
+        (MS_STATE, MS_TAB_END), (F - 160, F + 112)] ∧
+      Cost c (trCyc l + msCyc l) (trBl l) ∧
+      match r.top with
+      | none => t.getReg .x10 = 0#64
+      | some p => t.getReg .x10 = 1#64 ∧ PairAt t (BitVec.ofNat 64 H) (htShape l) p) := by
+  have tip : tip0 l = 412 := by rw [hl3]; rfl
+  have hF := C.Flo; have hFh := C.Fhi; have hH := C.hH; have hF8 := C.F8
+  have hmb : MEMORY_BYTES = 16777216 := rfl
+  obtain ⟨t1, a1, p1, r1, m1, R1, S1, z1⟩ := trP_spec hT s hpc hsp C.F8 (by omega) C.Fhi ha0 ha1 ha2 ha3 ha4 ha5
+  have I1 : LeavesInv F l tree H M pr op s 0 [] t1 := ⟨R1, r1, fun b hb => m1 b (by
+      simp only [treeW] at hb; rngs at hb ⊢; omega), S1, z1, rfl, fun j hj => absurd hj (by omega)⟩
+  unfold htTreeS
+  refine steps_run (m := nGrps l * 906514 + (4 + (msCyc l + (htShape l).hard + 13))) a1 ?_ (by unfold trCyc trBl; rw [if_pos hl3]; omega)
+  refine VfCommonHelpers.SimRun.bind_flat (leaves_run hT C (fun u hp _ => directEntry hT.ht_leaf_c3 u hp 3) t1 I1 p1) ?_
+  rintro t2 lv c2 ⟨p2, ⟨xs, I2, hnds⟩, hc2⟩ _
+  obtain ⟨t3, a3, p3, r3, m3, x10, x11, x12⟩ := trT_spec hT t2 p2 I2.regs C.F8 C.Fhi
+  obtain ⟨t4, a4, p4, ra4, r4, m4⟩ := call_step hT.ht_tree_c3 t3 p3
+  have M4 : ∀ b, t4.getMem b = t2.getMem b := fun b => (m4 b).trans (m3 b)
+  have R4 : RegsPreserved callerClob t2 t4 := r3.trans r4 (by decide) (by decide)
+  have k4 : ∀ r ≠ Reg.x1, t4.getReg r = t3.getReg r := fun r hr => r4 r (by simpa using hr)
+  have sp4 : t4.getReg .x2 = BitVec.ofNat 64 F := (R4 _ (by decide)).trans I2.regs.r2
+  have sp4n : (t4.getReg .x2).toNat = F := by rw [sp4, BitVec.toNat_ofNat]; omega
+  have hlen := I2.len
+  have ends : EndsAt t4 l lv.1 := by
+    have HN : ∀ i < htN l, staged t2 i (lv.1.getD i []) ∧ ∀ x ∈ lv.1.getD i [], InChain x := by
+      intro i hi
+      rw [hnds, List.getD_eq_getElem _ _ (by rw [List.length_map, hlen]; exact hi), List.getElem_map]
+      have h := I2.nodes i hi
+      rw [List.getD_eq_getElem _ _ (by omega)] at h
+      exact h
+    refine ⟨by rw [hnds, List.length_map, hlen], fun i hi => (HN i hi).1.1, fun i hi => (HN i hi).2, fun i hi j hj => ?_⟩
+    obtain ⟨a,b,c⟩ := (HN i hi).1.2 j hj
+    exact ⟨(M4 _).trans a, (M4 _).trans b, (M4 _).trans c⟩
+  have hHn : (BitVec.ofNat 64 H).toNat = H := by rw [BitVec.toNat_ofNat]; omega
+  have htab4 : MsTabAt t4 tab l := fun i hi => by
+    have hn : (tab + BitVec.ofNat 64 (8 * i)).toNat = tab.toNat + 8 * i := by rw [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
+    rw [M4, I2.mem _ (by
+      simp only [treeW]; rngs; rw [hn]
+      omega)]
+    exact htab i hi
+  have heap : BitVec.ofNat 64 H = ADDR_L3_HEAP ∨ BitVec.ofNat 64 H = ADDR_HT_HEAP := by
+    rcases hH with h | h <;> rw [h] <;> decide
+  have search : MsSpec3 image T.ms_search := hMs
+  have run := show SimRun image t4 (searchP (htCtx l tree lv.1) (htShape l) (htHeight l)) (msCyc l + (htShape l).hard)
+      (fun u top c => Ret t4 u callerClob [(0x1000, 0x1060), ((BitVec.ofNat 64 H).toNat + 64, (BitVec.ofNat 64 H).toNat + 64 * tip0 l),
+        (MS_STATE, MS_TAB_END), stk t4 144] ∧ Cost c (msCyc l) (htShape l).hard ∧
+        match top with
+        | none => u.getReg .x10 = 0#64
+        | some p => u.getReg .x10 = 1#64 ∧ PairAt u (BitVec.ofNat 64 H) (htShape l) p) from by
+    subst l
+    exact search t4 tree lv.1 tab (BitVec.ofNat 64 H) p4 htr htab4 ht8 (by rw [sp4n]; omega) hthi heap ends
+      ⟨by rw [sp4n]; exact hF8, by rw [sp4n]; simp only [MS_TAB_END]; omega, by rw [sp4n]; omega⟩
+      ((k4 _ (by decide)).trans (x10.trans (I2.tab.trans ha6))) ((k4 _ (by decide)).trans x11) ((k4 _ (by decide)).trans x12)
+  refine steps_run (m := msCyc l + (htShape l).hard + 13) (a3.trans a4) ?_ (by omega)
+  have run' := run.map (fun t => (⟨t⟩ : TreeOut))
+  rw [map_eq_bind_pure_comp] at run'
+  refine (SimRun.then_steps_var (M := 13) run' ?_).conseq le_rfl (fun _ _ _ h _ => h)
+  rintro t5 r c5 ⟨top, ⟨⟨p5, r5, m5⟩, hc5, q5⟩, rfl⟩ _
+  rw [hHn, stk, sp4n] at m5
+  obtain ⟨t6, a6, p6, r6, m6, z2, zs⟩ := trX_spec hT t5 (by rw [p5, ra4, BitVec.add_assoc]; rfl) ((r5 _ (by decide)).trans sp4) C.F8 C.Fhi
+  -- memory since the end of the leaf loop
+  have M6 : MemEqOutside [(0x1000, 0x1060), (H + 64, H + 64 * tip0 l), (MS_STATE, MS_TAB_END), (F - 144, F)] t2 t6 := fun b hb => by rw [m6, m5 b hb, M4]
+  simp only [MS_STATE, MS_TAB_END] at M6 ⊢
+  have sv : ∀ p ∈ treeSave, t6.getReg p.1 = s.getReg p.1 := fun p hp => by
+    have h104 : p.2 ≤ 80 := by revert p; decide
+    rw [zs p hp, ← m6, M6 _ (by rngs; natw; omega)]
+    exact I2.saved p hp
+  refine ⟨13, 13, t6, le_rfl, a6, ⟨?_, fun r hr => ?_, fun b hb => ?_⟩, ?_, ?_⟩
+  · rw [p6, sv (.x1, 0) (by decide)]
+  · by_cases h2 : r = .x2
+    · rw [h2, z2, hsp]
+    by_cases hs : r ∈ treeSave.map Prod.fst
+    · obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hs
+      exact sv p hp
+    · have h1 : ∀ r ∈ treeAll, r ∈ callerClob ∨ r = .x2 ∨ r ∈ treeSave.map Prod.fst := by decide
+      have hA : r ∉ treeAll := fun h => (h1 r h).elim hr (fun h => h.elim h2 hs)
+      rw [r6 r (by simp only [List.mem_cons, not_or]; exact ⟨h2, hs⟩), r5 r hr, R4 r hr, I2.keep r hA]
+  · have hb' := hb
+    rngs at hb'
+    rw [M6 b (by rngs; omega), I2.mem b (by simp only [treeW]; rngs; omega)]
+  · refine cost_mono (cost_add (cost_steps _ _) (cost_add hc2 (cost_add (cost_steps _ _) (cost_add hc5 (cost_steps _ _))))) ?_ ?_
+    · unfold trCyc; omega
+    · unfold trBl; rw [if_pos hl3]; omega
+  · have x6 : t6.getReg .x10 = t5.getReg .x10 := r6 _ (by decide)
+    cases top with
+    | none => exact x6.trans q5
+    | some p => exact ⟨x6.trans q5.1, q5.2.congr m6⟩
+
+end TreeT
+
 end ShrincsGolfCandidate.S2769.Machine
 
 end E1TreeAllRun
 
-namespace ShrincsGolfCandidate.S2769.Machine.Survive.Keygen
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
-open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open ShrincsGolfCandidate.S2795 (Node)
-open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds
-open ShrincsGolfCandidate.S2795.Machine.Img ShrincsGolfCandidate.S2795.Machine.Specs
-open ShrincsGolfCandidate.S2795.Machine.TreeT (seqM_run cost_steps cost_add steps_run)
-open ShrincsGolfCandidate.S2795.Scheme (seqM)
-open ShrincsGolfCandidate.S2769.Scheme
-open Ntt.Pass (w)
-open TreeT (leafSrc leafDst StartsAt)
-open Fold91
+section E1TreeAll
+
+/-! # Lane T2: `ht_tree` (keygen and sign) -/
+
+namespace ShrincsGolfCandidate.S2769.Machine
+
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
+open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Bud
+open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order)
+open ShrincsGolfCandidate.M167_2832.Machine.Rv ShrincsGolfCandidate.S2795.Machine.Img
+open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.Specs
+open ShrincsGolfCandidate.S2795.Machine
+
+open ShrincsGolfCandidate.S2795.Machine.TreeT
+
 set_option maxRecDepth 8000
 
-/-- Set the table base and the two leaf cursors. Reset the query pad
-after using the same area for the coefficient seed. Load `x31 = 2^28` for the chain headers. -/
-def foldSetup : List (BitVec 32) :=
-  [0x00000293#32,0x000d44b7#32,0x04000593#32,0x00001637#32,0x04060613#32,
-   0x00050ab7#32,0x00003b37#32,0x600b0b13#32,0x01000bb7#32,0x9f0b8b93#32,
-   0x00100c93#32,0x021c9c93#32,0x00001d37#32,0x08700d93#32,0x00000913#32,
-   0x000039b7#32,0x19c00a13#32,0x000d3423#32,0x020d3023#32,0x020d3423#32,
-   0x020d3823#32,0x020d3c23#32,0x10000fb7#32]
-def foldHeader : List (BitVec 32) := [0x01091c13#32,0x0189ec33#32]
-def foldNext : List (BitVec 32) := [0x00190913#32,0xf74912e3#32]
-/-- After the last leaf: a jump over the two shared chain headers, then the headers. -/
-def kgMid : List (BitVec 32) := [0x08c0006f#32] ++ kgHdrs7Code
-
-shrincs_block foldSetupBlock := symRun {} foldSetup 0x15a8#64 23
-shrincs_block foldHeaderBlock := symRun {} foldHeader 0x1604#64 2
-shrincs_block foldNextBlock := symRun {} foldNext 0x169c#64 2
-
-abbrev ready (s : MachineState) := BuffersBase 0xfff9f0 3 0 0 (fun _ _ => 0) s
-abbrev atLeaf (i : Nat) : Word := if i = 412 then 0x16a4 else 0x1604
-
-structure Args (ro i : Nat) (s : MachineState) : Prop where
-  sp : s.getReg .x2 = w ro
-  z : s.getReg .x5 = 0#64
-  out : s.getReg .x9 = w (leafDst i)
-  len : s.getReg .x11 = 64#64
-  dest : s.getReg .x12 = ADDR_HOUT
-  idx : s.getReg .x18 = w i
-  layer : s.getReg .x19 = 0x3000#64
-  limit : s.getReg .x20 = w 412
-  src : s.getReg .x21 = w (leafSrc 3 i)
-  pairs : s.getReg .x22 = 0x3600#64
-  tab : s.getReg .x23 = 0xfff9f0#64
-  mode : s.getReg .x25 = 1#64 <<< 33
-  hash : s.getReg .x26 = 0x1000#64
-  radix : s.getReg .x27 = 135#64
-
-variable {im : Image} {s t : MachineState} {ro i X : Nat}
-
-theorem Args.keep (a : Args ro i s) (h : RegsPreserved (.x4 :: .x24 :: walkRegs) s t) :
-    Args ro i t :=
-  ⟨(h _ (by decide)).trans a.sp,(h _ (by decide)).trans a.z,(h _ (by decide)).trans a.out,
-   (h _ (by decide)).trans a.len,(h _ (by decide)).trans a.dest,(h _ (by decide)).trans a.idx,
-   (h _ (by decide)).trans a.layer,(h _ (by decide)).trans a.limit,(h _ (by decide)).trans a.src,
-   (h _ (by decide)).trans a.pairs,(h _ (by decide)).trans a.tab,(h _ (by decide)).trans a.mode,
-   (h _ (by decide)).trans a.hash,(h _ (by decide)).trans a.radix⟩
-
-theorem ready_same (h : ready s) (m : ∀ a, t.getMem a = s.getMem a) : ready t := by
-  refine ⟨fun i hi => (m _).trans (h.ro i hi),(m _).trans h.treeWord,
-    fun hc i hi => (m _).trans (h.zeros hc i hi),?_⟩
-  intro i hi
-  have p := h.pairs i hi
-  refine ⟨(m _).trans p.treeWord,?_,?_,fun a => (m _).trans (p.bits a)⟩
-  · intro a
-    exact ⟨(m _).trans (p.fst a).1,(m _).trans (p.fst a).2⟩
-  · intro a
-    exact ⟨(m _).trans (p.snd a).1,(m _).trans (p.snd a).2⟩
-
-theorem fold_header (hc : CodeAt im 0x1604 foldHeader) (pc : s.pc = 0x1604) (a : Args ro i s) :
-    ∃ t, Steps im s 2 2 t ∧ t.pc = 0x160c ∧ Args ro i t ∧
-      t.getReg .x24 = (w 3 <<< 12) ||| (w i <<< 16) ∧ t.getReg .x31 = s.getReg .x31 ∧
-      ∀ p, t.getMem p = s.getMem p := by
-  refine ⟨_,symRun_sound foldHeaderBlock hc s pc trivial,rfl,
-    a.keep ((SymState.regsPreserved (clob := [.x24]) rfl s _).mono (by decide)),
-    ?_,rfl,SymState.memEq_of_nil rfl s _⟩
-  change s.getReg .x19 ||| (s.getReg .x18 <<< 16) = _
-  rw [a.layer,a.idx]; rfl
-
-/-- The leaf body has already moved `x21` to the next leaf's starts and `x9` to its output. -/
-theorem fold_next (hc : CodeAt im 0x169c foldNext) (pc : s.pc = 0x169c)
-    (a : Args ro i ((s.setReg .x21 (w (leafSrc 3 i))).setReg .x9 (w (leafDst i))))
-    (src : s.getReg .x21 = w (leafSrc 3 (i+1))) (out : s.getReg .x9 = w (leafDst (i+1)))
-    (hi : i < 412) :
-    ∃ t, Steps im s 2 2 t ∧ t.pc = atLeaf (i+1) ∧ Args ro (i+1) t ∧ t.getReg .x31 = s.getReg .x31 ∧
-      ∀ p, t.getMem p = s.getMem p := by
-  have idx : s.getReg .x18 = w i := a.idx
-  have limit : s.getReg .x20 = w 412 := a.limit
-  refine ⟨_,symRun_sound foldNextBlock hc s pc trivial,?_,
-    ⟨a.sp,a.z,out,a.len,a.dest,?_,a.layer,a.limit,src,a.pairs,a.tab,a.mode,a.hash,a.radix⟩,
-    rfl,SymState.memEq_of_nil rfl s _⟩
-  · have eq : w i + 1#64 = w 412 ↔ i+1 = 412 := by
-      change w i + w 1 = w 412 ↔ _
-      rw [w,w,w,bv_ofNat_add,← BitVec.toNat_inj,bv_ofNat_toNat_of_lt (by omega),
-        bv_ofNat_toNat_of_lt (by decide)]
-    rw [Result.toState,SymState.toState_pc]
-    simp only [foldNextBlock.res,E.eval,BinOp.eval,CmpOp.eval,idx,limit,bne_iff_ne,ne_eq,eq,ite_not]
-    rfl
-  · change s.getReg .x18 + w 1 = _
-    rw [idx,w,w,bv_ofNat_add]
-
-/-- After a leaf body: every argument except `x21` and `x9` is back (`x8` is not an argument). -/
-theorem Args.keep5 (a : Args ro i s)
-    (h : RegsPreserved (.x4 :: .x8 :: .x9 :: .x14 :: .x15 :: .x21 :: .x24 :: walkRegs) s t) :
-    Args ro i ((t.setReg .x21 (w (leafSrc 3 i))).setReg .x9 (w (leafDst i))) :=
-  ⟨(h _ (by decide)).trans a.sp,(h _ (by decide)).trans a.z,MachineState.getReg_setReg_eq (by decide),
-   (h _ (by decide)).trans a.len,(h _ (by decide)).trans a.dest,(h _ (by decide)).trans a.idx,
-   (h _ (by decide)).trans a.layer,(h _ (by decide)).trans a.limit,
-   (MachineState.getReg_setReg_ne _ _ _ _ (by decide)).trans (MachineState.getReg_setReg_eq (by decide)),
-   (h _ (by decide)).trans a.pairs,(h _ (by decide)).trans a.tab,(h _ (by decide)).trans a.mode,
-   (h _ (by decide)).trans a.hash,(h _ (by decide)).trans a.radix⟩
-
-abbrev zeroPairs (s : MachineState) := ∀ n : Nat, 0x3600 ≤ n → n < 0x38d0 → s.getMem (w n) = 0
-abbrev tabLoaded (s : MachineState) := DataAt (paddedFoldTable (row91 3)) 0xfff9f0 s
-abbrev setupFrame : List (Nat × Nat) := [(0x1000,0x1040)]
-
-theorem tab_keep (h : tabLoaded s) (m : ∀ a : Word, 0xfff9f0 ≤ a.toNat → t.getMem a = s.getMem a) :
-    tabLoaded t := by
-  intro i hi
-  refine (m _ ?_).trans (h i hi)
-  rw [table_size] at hi
-  rw [bv_ofNat_toNat_of_lt (by omega)]
-  omega
-
-theorem fold_setup (hc : CodeAt im 0x15a8 foldSetup) (pc : s.pc = 0x15a8)
-    (sp : s.getReg .x2 = w ro) (tab : tabLoaded s) (pairs : zeroPairs s) :
-    ∃ t, Steps im s 23 23 t ∧ t.pc = 0x1604 ∧ Args ro 0 t ∧ t.getReg .x31 = 0x10000000#64 ∧
-      ready t ∧ MemEqOutside setupFrame s t := by
-  have st := symRun_sound foldSetupBlock hc s pc (by simp only [Result.obligs,foldSetupBlock.res,Oblig.all])
-  let t := foldSetupBlock.res.toState s
-  have read (off : Word) (hv : readMem {} ⟨none,off⟩ foldSetupBlock.res.st.mem = some (.c 0#64,[])) :
-      t.getMem off = 0#64 := by
-    unfold t
-    rw [Result.toState,SymState.toState_getMem]
-    exact readMem_sound hv s (by simp)
-  have f : MemEqOutside setupFrame s t := by
-    apply SymState.memEqOutside s _
-    intro kv hk p hp
-    have low := hp _ (List.mem_cons_self ..)
-    simp only [foldSetupBlock.res,List.mem_cons,List.not_mem_nil,or_false] at hk
-    rcases hk with rfl | rfl | rfl | rfl | rfl <;>
-      rintro rfl <;> simp only [Addr.eval] at low <;> exact absurd low (by decide)
-  refine ⟨t,st,rfl,⟨sp,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl,rfl⟩,rfl,?_,f⟩
-  have high (p : Word) (hp : 0x1040 ≤ p.toNat) := f p (by simp [setupFrame,hp])
-  have zero (n : Nat) (lo : 0x3600 ≤ n) (hi : n < 0x38d0) : t.getMem (w n) = 0 := by
-    rw [high _ (by rw [w,bv_ofNat_toNat_of_lt (by omega)]; omega),pairs n lo hi]
-  apply BuffersBase.init (tab_keep tab fun p hp => high p (by omega)) (read _ rfl)
-  · intro j hj
-    interval_cases j <;> exact read _ rfl
-  · intro j hj
-    change j < 10 at hj
-    exact zero _ (by unfold pairA; omega) (by unfold pairA; omega)
-  · intro j hj _
-    change j < 10 at hj
-    exact ⟨zero _ (by unfold pairA; omega) (by unfold pairA; omega),
-      zero _ (by unfold pairA; omega) (by unfold pairA; omega)⟩
-
-abbrev leafFrame : List (Nat × Nat) := (0xd4000,leafDst 412) :: chRng
-
-def RowAt (s : MachineState) (i : Nat) (ys : List Node) :=
-  ys.length = 3 ∧ ∀ j < 3, NodeAt s (w (leafDst i+24*j)) (ys.getD j 0)
-
-/-- At each iteration the earlier rows and the entire start matrix are live. -/
-structure Live (s : MachineState) (ro X i : Nat) (xs : List (List Node × Active))
-    (t : MachineState) : Prop where
-  pc : t.pc = atLeaf i
-  regs : Args ro i t
-  big : t.getReg .x31 = 0x10000000#64
-  buf : ready t
-  frame : MemEqOutside leafFrame s t
-  starts : StartsAt 3 X 18 t
-  len : xs.length = i
-  rows : ∀ j < i, RowAt t j (xs.getD j ([],[])).1
-
-private theorem nodes_keep {n : Nat} {x : Node} (h : NodeAt s (w n) x)
-    (bound : n + 24 ≤ MEMORY_BYTES) (m : ∀ a : Word, n ≤ a.toNat → a.toNat < n+24 →
-      t.getMem a = s.getMem a) : NodeAt t (w n) x := by
-  unfold MEMORY_BYTES at bound
-  unfold NodeAt at *
-  rw [m,m,m] <;> first | exact h |
-    (simp only [w,bv_ofNat_add,BitVec.toNat_ofNat]; rw [Nat.mod_eq_of_lt (by omega)] <;> omega)
-
-private theorem starts_keep (h : StartsAt 3 X 18 s)
-    (m : ∀ p : Word, 0x50000 ≤ p.toNat → p.toNat < 0xd4000 → t.getMem p = s.getMem p) :
-    StartsAt 3 X 18 t := by
-  intro x hx
-  have bound : CosetNTT.ix x < 18*512 := (Nat.div_lt_iff_lt_mul (by decide : 0 < 512)).mp hx
-  exact nodes_keep (h x hx) (by unfold MEMORY_BYTES; omega) fun p a b => m p (by omega) (by omega)
-
-
-structure FoldLink (im : Image) : Prop where
-  setup : CodeAt im 0x15a8 foldSetup
-  header : CodeAt im 0x1604 foldHeader
-  body : CodeAt im 0x160c leafCode6
-  tail : CodeAt im 0x169c foldNext
-  skip : CodeAt im 0x16a4 [0x08c0006f#32]
-  bodies : KgHdrs7 im
-
-variable {xs : List (List Node × Active)} {u v : MachineState}
-
-theorem Live.push (I : Live s ro X i xs t) (hi : i < 412) (y : List Node × Active)
-    (pc : v.pc = atLeaf (i+1)) (reg : Args ro (i+1) v) (big : v.getReg .x31 = 0x10000000#64)
-    (buf : ready v)
-    (row : RowAt v i y.1) (mem : MemEqOutside (genRange (leafDst i)) t v) :
-    Live s ro X (i+1) (xs++[y]) v := by
-  have keep (p : Word) (lo : 0x50000 ≤ p.toNat) (lt : p.toNat < leafDst i) :
-      v.getMem p = t.getMem p := by
-    apply mem
-    simp [genRange,chRng]; omega
-  refine ⟨pc,reg,big,buf,?_,starts_keep I.starts (fun p a b => keep p a (by unfold leafDst; omega)),
-    by rw [List.length_append,I.len]; rfl,?_⟩
-  · intro p hp
-    refine (mem p ?_).trans (I.frame p hp)
-    simp only [genRange,leafFrame,chRng,leafDst,List.forall_mem_cons,List.not_mem_nil,
-      false_implies,implies_true,and_true] at hp ⊢
+/-- `ht_tree` for the top tree: all its leaves and matched nodes. -/
+theorem htTree_spec {image : Image} {E : TreeEnt} (hT : TreeAt image E) (hMs : MsSpec3 image E.ms_search) : HtTreeSpec3 image E.ht_tree := by
+  intro s seed l tree heap m tab hpc hl3 htr hheap hm hm8 hmlo hmhi htab ht8 htlo hthi hseed hsp ha0 ha1 ha2 ha3 ha4 ha5 ha6
+  have hl : l < 4 := by omega
+  obtain ⟨hs8, hslo, hshi⟩ := hsp
+  simp only [MS_TAB_END] at hslo
+  have hmb : MEMORY_BYTES = 16777216 := rfl
+  obtain ⟨F, hF⟩ : ∃ F, (s.getReg .x2).toNat = F + 112 := ⟨(s.getReg .x2).toNat - 112, by omega⟩
+  have hx2 : s.getReg .x2 = BitVec.ofNat 64 (F + 112) := by rw [← hF, BitVec.ofNat_toNat, BitVec.setWidth_eq]
+  have hMe : BitVec.ofNat 64 m.toNat = m := by rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]
+  have hHe : BitVec.ofNat 64 heap.toNat = heap := by rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]
+  have hN := TreeT.htN_bd hl
+  have hng : ∀ i < 1000, BitVec.ofNat 64 i ≠ (-1 : Word) := fun i hi e => by
+    have := congrArg BitVec.toNat e
+    rw [BitVec.toNat_ofNat, show ((-1 : Word)).toNat = 18446744073709551615 from rfl] at this
     omega
-  · intro j hj
-    rw [TreeT.getD_snoc _ _ _ _ (by rw [I.len]; exact hj),I.len]
-    split_ifs with h
-    · have r := I.rows j h
-      refine ⟨r.1,fun k hk => nodes_keep (r.2 k hk) ?_ ?_⟩
-      · unfold leafDst MEMORY_BYTES; omega
-      · intro p a b
-        apply keep <;> unfold leafDst at * <;> omega
-    · rwa [show j = i by omega]
-
-theorem leaf_step (link : FoldLink im) (hi : i < 412) (I : Live s ro X i xs t) :
-    SimRun im t (htLeafM 3 0 i (coefsOf (htCoefs 3) X) false) 20365 fun v y c =>
-      Live s ro X (i+1) (xs++[y]) v ∧ Cost c 22213 924 := by
-  obtain ⟨a,ta,ap,ar,hdr,a31,am⟩ := fold_header link.header (I.pc.trans (if_neg (by omega))) I.regs
-  have mat := starts_keep (t := a) I.starts fun p _ _ => am p
-  let lf : Fin (CosetNTT.leaves 3) := ⟨i,hi⟩
-  have buf := ready_same I.buf am
-  have big : a.getReg .x31 = 0x10000000#64 := a31.trans I.big
-  have run := leaf_run_keygen7 (co := coefsOf (htCoefs 3) X) (tree := 0)
-    (TreeT.leafSpace lf) (lf := i) (by omega) link.bodies link.body ap
-    ⟨mat.row lf,buf,buf.zeros (by decide),fun j hj => by omega,ar.z,ar.out,
-      ar.len,ar.dest,ar.src,ar.pairs,ar.tab,hdr,ar.mode,ar.hash,ar.radix⟩ big
-  rw [leaf_steps7,leaf_charge7] at run
-  refine steps_run (m := 20363) ta (SimRun.then_steps_var (M := 2) run ?_) (by decide)
-  rintro b y c ⟨bp,len,_,row,buff,reg,b21,b9,b31,mem,cost⟩ _
-  have br := ar.keep5 reg
-  have src : b.getReg .x21 = w (leafSrc 3 (i+1)) := by
-    rw [b21,w]
-    congr 1
-    unfold leafSrc
-    rw [show lf.val = i from rfl,show CosetNTT.chains 3 = 22 from rfl]; omega
-  have out : b.getReg .x9 = w (leafDst (i+1)) := by
-    rw [b9,w]
-    congr 1
-  obtain ⟨v,bv,vp,vr,v31,vm⟩ := fold_next link.tail bp br src out hi
-  have vbig : v.getReg .x31 = 0x10000000#64 := v31.trans b31
-  refine ⟨2,2,v,le_rfl,bv,I.push hi y vp vr vbig (ready_same buff vm) ⟨len,?_⟩ ?_,?_⟩
-  · intro j hj
-    obtain ⟨a,b,c⟩ := row j hj
-    exact ⟨(vm _).trans a,(vm _).trans b,(vm _).trans c⟩
-  · exact fun p hp => (vm p).trans ((mem p hp).trans (am p))
-  · rw [cost]; unfold Cost; decide
-
-
-
-abbrev allFrame : List (Nat × Nat) :=
-  [(0x1000,0x1060),(0x3600,0x38d0),(0x40000,0x100000)]
-
-def Ends (t : MachineState) (ys : List (List Node)) :=
-  ys.length = 412 ∧ ∀ j < 412, RowAt t j (ys.getD j [])
-
-private theorem skip_step (hc : CodeAt im 0x16a4 [0x08c0006f#32]) (pc : s.pc = 0x16a4) :
-    Steps im s 1 1 (s.setPC 0x1730) := by
-  have hf : fetch im s = some (.base (.JAL .x0 140#21)) :=
-    (CodeAt.fetch_at hc 0 _ rfl s (by rw [pc]; rfl)).trans rfl
-  have hp : s.pc + signExtend21 140#21 = 0x1730 := by rw [pc]; rfl
-  have hs : ordinaryStep s (.base (.JAL .x0 140#21)) = some (s.setPC 0x1730) := by
-    simp [ordinaryStep,memoryArgumentsValid,memAccess,execInstrBr,MachineState.setReg,hp]
-  exact Steps.step hf hs (Steps.refl _)
-
-theorem leaves_loop (link : FoldLink im) (pc : s.pc = 0x15a8)
-    (sp : s.getReg .x2 = w ro) (tab : tabLoaded s) (pairs : zeroPairs s)
-    (mat : StartsAt 3 X 18 s) :
-    SimRun im s (seqM (fun i => htLeafM 3 0 i (coefsOf (htCoefs 3) X) false) 412 0)
-      (23+412*20365+1) fun t xs c =>
-      t.pc = 0x1730 ∧ t.getReg .x2 = w ro ∧ MemEqOutside leafFrame s t ∧
-        Ends t (xs.map Prod.fst) ∧ Cost c (23+412*22213+1) (412*924) := by
-  obtain ⟨a,sa,ap,ar,big,buf,am⟩ := fold_setup link.setup pc sp tab pairs
-  have init : Live s ro X 0 [] a := by
-    refine ⟨ap,ar,big,buf,?_,starts_keep mat ?_,rfl,fun _ hj => absurd hj (by omega)⟩
-    · intro p hp
-      apply am
-      simp only [leafFrame,chRng,setupFrame,List.forall_mem_cons,List.not_mem_nil,false_implies,
-        implies_true,and_true] at hp ⊢
+  have C : TreeT.TreeCtx s F l tree heap.toNat m.toNat (-1) (-1) seed := by
+    refine ⟨hl, by omega, by omega, by omega, hm8, by omega, hmhi, ?_, ?_, hseed, hng, fun g hg => ?_, hng⟩
+    · rcases hheap with rfl | rfl
+      exacts [Or.inl rfl, Or.inr rfl]
+    · rw [← hMe] at hm
+      exact ⟨(congrArg s.getMem (BitVec.add_zero _).symm).trans (hm.get hl (i := 0) (by decide)), hm.get hl (i := 1) (by decide), hm.get hl (i := 3) (by decide),
+        hm.get hl (i := 4) (by decide), hm.get hl (i := 13) (by decide), hm.get hl (i := 14) (by decide)⟩
+    · intro h
+      have := congrArg BitVec.toNat h
+      rw [BitVec.toNat_ofNat, show (rv64_divu (-1) 12#64).toNat = 1537228672809129301 from rfl] at this
       omega
-    · intro p hp _
-      apply am
-      simp only [setupFrame,List.forall_mem_singleton]; omega
-  have loop := seqM_run (image := im) (I := Live s ro X)
-    (f := fun i => htLeafM 3 0 i (coefsOf (htCoefs 3) X) false)
-    (n := 412) (m := 20365) (K := 22213) (B := 924)
-    (fun _ _ _ hi I => leaf_step link hi I) 412 0 [] a rfl init
-  have out := loop.then_steps (k := 1) (cyc := 1) (f := fun t => t.setPC 0x1730)
-    (fun _ _ _ h _ => skip_step link.skip h.1.pc)
-  refine steps_run sa (out.conseq le_rfl ?_) (by omega)
-  rintro u xs c ⟨t,c',⟨I,price⟩,_,rfl,rfl⟩ _
-  rw [List.nil_append] at I
-  refine ⟨rfl,I.regs.sp,I.frame,⟨by rw [List.length_map,I.len],?_⟩,
-    ShrincsGolfCandidate.S2795.Machine.TreeT.cost_mono
-      (cost_add (cost_steps 23 23) (cost_add price (cost_steps 1 1))) (by omega) (by omega)⟩
-  intro j hj
-  have r := I.rows j hj
-  rw [List.getD_eq_getElem _ _ (by rw [List.length_map,I.len]; exact hj),List.getElem_map]
-  rw [List.getD_eq_getElem _ _ (by rw [I.len]; exact hj)] at r
-  exact r
+  refine (TreeT.tree_run hT hMs C hl3 htr hpc hx2 htab ht8 (by omega) hthi ha0 ha1 (ha2.trans hHe.symm) ha3 ha4 (ha5.trans hMe.symm) ha6).conseq le_rfl ?_
+  rintro t r c ⟨h1, h2⟩ _
+  rw [hHe] at h2
+  refine ⟨?_, h2⟩
+  rw [stk, hF, show F + 112 - 272 = F - 160 by omega]
+  exact h1
 
+end ShrincsGolfCandidate.S2769.Machine
 
-
-abbrev leafSteps := (4+(17+6*TreeField.prfCalls 3)+17294637)+(23+412*20365+1)
-abbrev leafOwn := 17295488+(23+412*22213+1)
-abbrev leafBlocks := 166+412*924
-
-/-- All 412 top leaves, including the last partial coset. -/
-theorem leaves_run (core : CodeAt im 0x1004 Ntt.code)
-    (hc : CodeAt im 0x13dc startCode) (link : FoldLink im) (addr : Table ro)
-    (d : DataAt Ntt.data ro s) (tab : tabLoaded s) (pairs : zeroPairs s)
-    (pc : s.pc = 0x13dc) (sp : s.getReg .x2 = w ro) (seed : BitVec 128)
-    (lo : s.getMem 16 = seed.extractLsb' 0 64) (hi : s.getMem 24 = seed.extractLsb' 64 64) :
-    SimRun im s (htLeavesM seed 3 0 none) leafSteps fun t lv c =>
-      t.pc = 0x1730 ∧ t.getReg .x2 = w ro ∧ MemEqOutside allFrame s t ∧
-        Ends t lv.1 ∧ Cost c leafOwn leafBlocks := by
-  unfold htLeavesM
-  refine ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers.SimRun.bind_flat
-    (m₂ := 23+412*20365+1) (starts_run core hc addr d pc sp seed lo hi) ?_
-  rintro a cs c ⟨ap,asp,am,⟨X,rfl,mat⟩,cyc,blocks,_⟩ _
-  have table := tab_keep tab (t := a) fun p hp => am p (by simp [startFrame,offset]; omega)
-  have zero : zeroPairs a := by
-    intro n hn h
-    refine (am _ ?_).trans (pairs n hn h)
-    simp only [startFrame,List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true,w]
-    rw [bv_ofNat_toNat_of_lt (by omega)]
-    omega
-  have loop := (leaves_loop link ap asp table zero mat).map
-    (fun xs => (xs.map Prod.fst,xs.flatMap Prod.snd))
-  rw [map_eq_bind_pure_comp] at loop
-  refine loop.conseq le_rfl ?_
-  rintro t lv k ⟨xs,⟨tp,tsp,tm,ends,price⟩,rfl⟩ _
-  have charge : Cost c 17295488 166 := by
-    unfold Cost
-    rw [cyc,blocks]; decide
-  refine ⟨tp,tsp,?_,ends,cost_add charge price⟩
-  intro p hp
-  rw [tm p,am p] <;> simp only [allFrame,leafFrame,chRng,leafDst,startFrame,offset,
-    List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true] at hp ⊢ <;> omega
-
-
-/-- The suffix starts immediately after the final loop branch. -/
-def treeImage (tail : List (BitVec 32)) (extra : List Byte) :=
-  image (startCode ++ foldSetup ++ foldHeader) (foldNext ++ (kgMid ++ tail)) extra
-
-variable (tail : List (BitVec 32)) (extra : List Byte)
-
-theorem tree_size :
-    (treeImage tail extra).byteSize = 78016 + 4*tail.length + extra.length := by
-  rw [treeImage,size]
-  have pre : (startCode ++ foldSetup ++ foldHeader).length = 140 := rfl
-  rw [pre,List.length_append,List.length_append,show foldNext.length = 2 from rfl,
-    show kgMid.length = 35 from rfl]
-  omega
-
-theorem tree_link (room : tail.length ≤ MAX_PROGRAM_BYTES) :
-    CodeAt (treeImage tail extra) 0x1000 [0x3dc0006f#32] ∧
-    CodeAt (treeImage tail extra) 0x13dc startCode ∧
-    FoldLink (treeImage tail extra) ∧ CodeAt (treeImage tail extra) 0x1730 tail := by
-  have ntt : (0x3dc0006f#32 :: Ntt.code).length = 247 := by
-    rw [List.length_cons,Ntt.code_length]
-  have first : CodeAt (treeImage tail extra) 0x1000 [0x3dc0006f#32] := by
-    apply CodeAt.of_append (pre := []) (post :=
-      Ntt.code ++ ((startCode ++ foldSetup ++ foldHeader) ++ leafCode6) ++ (foldNext ++ (kgMid ++ tail)))
-    · simp only [treeImage,image,List.append_assoc,List.cons_append,List.nil_append]
-    · rfl
-    · decide
-  have pre : CodeAt (treeImage tail extra) 0x13dc (startCode ++ foldSetup ++ foldHeader) := by
-    apply CodeAt.of_append (pre := 0x3dc0006f#32 :: Ntt.code)
-      (post := leafCode6 ++ (foldNext ++ (kgMid ++ tail)))
-    · simp only [treeImage,image,List.append_assoc]
-    · rw [ntt]; rfl
-    · rw [ntt,show (startCode ++ foldSetup ++ foldHeader).length = 140 from rfl]; decide
-  have post : CodeAt (treeImage tail extra) 0x169c (foldNext ++ (kgMid ++ tail)) := by
-    apply CodeAt.of_append (pre := (0x3dc0006f#32 :: Ntt.code) ++
-      ((startCode ++ foldSetup ++ foldHeader) ++ leafCode6)) (post := [])
-    · rw [List.append_nil]; rfl
-    · rw [List.length_append,ntt,List.length_append,
-        show (startCode ++ foldSetup ++ foldHeader).length = 140 from rfl,leaf_length6]; rfl
-    · unfold MAX_PROGRAM_BYTES at room
-      rw [List.length_append,ntt,List.length_append,
-        show (startCode ++ foldSetup ++ foldHeader).length = 140 from rfl,
-        leaf_length6,List.length_append,show foldNext.length = 2 from rfl,
-        List.length_append,show kgMid.length = 35 from rfl]
-      omega
-  obtain ⟨mid,hd⟩ := split_code pre
-  obtain ⟨start,setup⟩ := split_code mid
-  obtain ⟨back,rest⟩ := split_code post
-  obtain ⟨gap,rest⟩ := split_code rest
-  rw [kgMid] at gap
-  obtain ⟨jump,bodies⟩ := split_code gap
-  refine ⟨first,start,⟨setup,hd,?_,back,jump,kgHdrs7_of bodies⟩,rest⟩
-  · exact keygen_fold_code (startCode ++ foldSetup ++ foldHeader) (foldNext ++ (kgMid ++ tail)) extra
-      (by rw [show (startCode ++ foldSetup ++ foldHeader).length = 140 from rfl]; decide)
-
-
-open ShrincsGolfCandidate.S2795.Machine.RodInit (dataSt)
-open ShrincsGolfCandidate.S2795.Machine.RodInit (load_ne load_word load_bytes seed_lo seed_hi len_bytes)
-
-theorem data_layout (al : extra.length%16 = 0) (room : extra.length ≤ MAX_PROGRAM_BYTES) :
-    let im := treeImage tail extra
-    Table (dataBase im) ∧ dataBase im+im.data.length = MEMORY_BYTES := by
-  have len : (treeImage tail extra).data.length = 76176+extra.length := by
-    simp only [treeImage,image,List.length_append,List.length_replicate,Ntt.data_length,table_size]
-    omega
-  dsimp only [dataBase]
-  rw [len]
-  unfold MAX_PROGRAM_BYTES at room
-  unfold MEMORY_BYTES
-  refine ⟨⟨?_,?_,?_⟩,?_⟩ <;> (try unfold MEMORY_BYTES) <;> omega
-
-theorem read_initial (sub : Submission) (sk : SecretKey) (hk : sub.layout.secretKey = 0)
-    (code : sub.image .keygen = im) (bound : dataBase im+im.data.length = MEMORY_BYTES)
-    (lo : 0x100000 ≤ dataBase im) :
-    let s := initialState sub .keygen sk
-    s.pc = 0x1000 ∧ s.getReg .x2 = w (dataBase im) ∧
-      DataAt im.data (dataBase im) s ∧ zeroPairs s ∧
-      s.getMem 16 = (S2795.skSeedOf sk).extractLsb' 0 64 ∧
-      s.getMem 24 = (S2795.skSeedOf sk).extractLsb' 64 64 := by
-  let base := dataBase im
-  let a := dataSt base im.data
-  let b := a.writeBytesAsWords (w 0) (bytes sk)
-  have init : initialState sub .keygen sk = b.setReg .x2 (w base) := by
-    simp only [initialState,code,inputBuffers,hk,List.foldl_cons,List.foldl_nil]
-    rfl
-  change base+im.data.length = MEMORY_BYTES at bound
-  change 0x100000 ≤ base at lo
-  unfold MEMORY_BYTES at bound
-  have keep (p : Word) (hp : 32 ≤ p.toNat) : b.getMem p = a.getMem p :=
-    load_ne a 0 32 _ p (len_bytes sk) (by decide) (Or.inr hp)
-  dsimp only
-  rw [init]
-  refine ⟨?_,MachineState.getReg_setReg_eq (by decide),?_,?_,
-    (load_bytes a 0 sk rfl (by decide) 2 (by decide)).trans (seed_lo sk),
-    (load_bytes a 0 sk rfl (by decide) 3 (by decide)).trans (seed_hi sk)⟩
-  · simp only [b,a,dataSt,MachineState.pc_setReg,MachineState.pc_writeBytesAsWords]; rfl
-  · intro j hj
-    exact (keep (w (base+8*j)) (by rw [w,bv_ofNat_toNat_of_lt (by omega)]; omega)).trans
-      (load_word im.data j base initialMachine (by omega) hj)
-  · intro n hn h
-    have e : (w n).toNat = n := bv_ofNat_toNat_of_lt (by omega)
-    exact (keep (w n) (by omega)).trans (load_ne initialMachine base _ _ (w n) rfl
-      (by omega) (Or.inl (by omega)))
-
-shrincs_block launchBlock := symRun {} [0x3dc0006f#32] 0x1000#64 1
-
-private theorem launch (hc : CodeAt im 0x1000 [0x3dc0006f#32]) (pc : s.pc = 0x1000) :
-    ∃ t, Steps im s 1 1 t ∧ t.pc = 0x13dc ∧ t.getReg .x2 = s.getReg .x2 ∧
-      ∀ p, t.getMem p = s.getMem p :=
-  ⟨_,symRun_sound launchBlock hc s pc trivial,rfl,rfl,SymState.memEq_of_nil rfl s _⟩
-
-
-private theorem ntt_data (d : DataAt (treeImage tail extra).data ro s) :
-    DataAt Ntt.data ro s := by
-  change DataAt (Ntt.data ++ List.replicate 8 0 ++ extra ++ paddedFoldTable (row91 3)) ro s at d
-  intro i hi
-  have read := d i (by simp only [List.length_append]; omega)
-  rw [List.append_assoc,List.append_assoc,Machine.drop_take_left
-    (by rw [Ntt.data_length] at hi ⊢; omega)] at read
-  exact read
-
-/-- The suffix receives the exact three nodes of every leaf at the addresses
-used in the packed search rows, with all other caller memory framed. -/
-theorem initial_leaves (sub : Submission) (sk : SecretKey) (hk : sub.layout.secretKey = 0)
-    (code : sub.image .keygen = treeImage tail extra)
-    (al : extra.length%16 = 0) (room : extra.length ≤ MAX_PROGRAM_BYTES)
-    (fit : tail.length ≤ MAX_PROGRAM_BYTES) :
-    let im := treeImage tail extra
-    let s := initialState sub .keygen sk
-    SimRun im s (htLeavesM (S2795.skSeedOf sk) 3 0 none) (1+leafSteps) fun t lv c =>
-      t.pc = 0x1730 ∧ t.getReg .x2 = w (dataBase im) ∧ MemEqOutside allFrame s t ∧
-        Ends t lv.1 ∧ Cost c (1+leafOwn) leafBlocks := by
-  obtain ⟨addr,bound⟩ := data_layout tail extra al room
-  obtain ⟨pc,sp,data,pairs,lo,hi⟩ := read_initial sub sk hk code bound addr.above
-  obtain ⟨first,hc,link,_⟩ := tree_link tail extra fit
-  obtain ⟨a,sa,ap,asp,am⟩ := launch first pc
-  have d : DataAt (treeImage tail extra).data (dataBase (treeImage tail extra)) a :=
-    fun i hi => (am _).trans (data i hi)
-  have run := leaves_run (keygen_ntt_code _ _ _) hc link addr (ntt_data tail extra d)
-    (keygen_fold_table al room d) (fun n hn h => (am _).trans (pairs n hn h))
-    ap (asp.trans sp) _ ((am _).trans lo) ((am _).trans hi)
-  refine steps_run sa (run.conseq le_rfl ?_) le_rfl
-  rintro t lv c ⟨tp,tsp,tm,e,p⟩ _
-  exact ⟨tp,tsp,fun a ha => (tm a ha).trans (am a),e,
-    by simpa only [Nat.zero_add] using cost_add (cost_steps 1 1) p⟩
-
-end ShrincsGolfCandidate.S2769.Machine.Survive.Keygen
-
+end E1TreeAll

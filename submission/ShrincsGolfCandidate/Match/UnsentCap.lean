@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.UnsentCapSign
 import ShrincsGolfCandidate.Match.UnsentLeak5
 import ShrincsGolfCandidate.Match.UnsentBudCost
@@ -162,7 +161,7 @@ omit [Fintype Site] in
 /-- The top tree starts with an empty cache. Generating chain ends leaves
 all search addresses fresh, including those of the second phase. -/
 theorem top_fail (sk : SecretKey) :
-    Pr[fun t => t.top = none | withRandomOracle (htTreeM (skSeedOf sk) 3 0)] ≤ (2 ^ 136)⁻¹ := by
+    Pr[fun t => t.top = none | withRandomOracle (htTreeM (skSeedOf sk) 3 0)] ≤ qE (14699749183737299253 / 2 ^ 200) := by
   rw [withRandomOracle, StateT.run'_eq, probEvent_map]
   change Pr[fun x => x.1.top = none | roRun (htTreeM (skSeedOf sk) 3 0) ∅] ≤ _
   rw [htTreeM, roRun_bind]
@@ -173,9 +172,13 @@ theorem top_fail (sk : SecretKey) :
   rw [roRun_bind]
   simp only [roRun_pure]
   rw [record_top]
-  refine (Signer.fail_ht 3 0 (by decide) (by decide) _ fr).trans (le_of_eq ?_)
-  rw [show Signer.wHt 3 = 1 / 2 ^ 136 from rfl, one_div, ENNReal.ofReal_inv_of_pos (by positivity),
-    ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]
+  obtain ⟨inj, fits⟩ := Signer.ask_ht 3 0 (by decide) (by decide) y.1.1
+  obtain ⟨_, wf, bits, _⟩ := Signer.okb_sound (Signer.ok_ht 3 (by decide)).1
+  refine (Signer.search2_fail _ (fun _ _ _ => rfl) (Signer.ok_ht 3 (by decide)).2
+    inj fits wf bits fr).trans ?_
+  unfold qE
+  push_cast
+  exact ENNReal.ofReal_le_ofReal Signer.err_ht3_exact
 
 /-- The outer randomness includes the key-dependent circuit, top search,
 and any unused oracle randomness. The inner draw is a uniform table. -/
@@ -208,26 +211,34 @@ theorem caps_le : pr (fun y : X × (Hi → BitVec 256) => π.good y.1 ∧
   exact Bool.false_ne_true (hf.symm.trans e)
 
 omit [Fintype Site] in
-theorem total_le : ((2 : ℝ≥0∞) ^ 136)⁻¹ + (2 ^ 146)⁻¹ ≤ (2 ^ 128)⁻¹ := by
+theorem total_le : qE (14699749183737299253 / 2 ^ 200) + (2 ^ 146)⁻¹ ≤
+    qE (14717763582246781237 / 2 ^ 200) := by
   have h : ∀ n : Nat, ((2 : ℝ≥0∞) ^ n)⁻¹ = qE (1 / 2 ^ n) := fun n => by
     unfold qE; push_cast
     rw [one_div, ENNReal.ofReal_inv_of_pos (by positivity), ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]
-  rw [h, h, h, ← qE_add (by positivity) (by positivity)]
+  rw [h, ← qE_add (by positivity) (by positivity)]
   exact qE_mono (by norm_num)
 
-/-- A single top failure and the joint all-message retry event. -/
+/-- Combined top and retry witness in the shorter-fuel row. -/
 theorem signerCap_exact (sim : Simulates laws) (sk : SecretKey) :
-    Pr[= false | withRandomOracle (allSigns sk)] ≤ (2 ^ 136)⁻¹ + (2 ^ 146)⁻¹ := by
+    Pr[= false | withRandomOracle (allSigns sk)] ≤ qE (14717763582246781237 / 2 ^ 200) := by
   obtain ⟨X, inst, ⟨p⟩⟩ := sim sk
   rw [← probEvent_eq_eq_probOutput, p.law]
-  have e1 : pr (fun y : X × (Hi → BitVec 256) => ¬ p.good y.1) ≤ (2 ^ 136)⁻¹ :=
+  have e1 : pr (fun y : X × (Hi → BitVec 256) => ¬ p.good y.1) ≤ qE (14699749183737299253 / 2 ^ 200) :=
     (pr_part (Equiv.refl (X × (Hi → BitVec 256))) fun x => ¬ p.good x).le.trans (p.top.le.trans (top_fail sk))
+  refine le_trans ?_ total_le
   refine le_trans ?_ ((pr_or_le _ _).trans (add_le_add e1 (caps_le p)))
   exact pr_mono fun y hy => (Classical.em (p.good y.1)).symm.imp_right fun hg => ⟨hg, hy⟩
 
 theorem signerCap_of (sim : Simulates laws) (sk : SecretKey) :
-    Pr[= false | withRandomOracle (allSigns sk)] ≤ ((2 : ℝ≥0∞) ^ 128)⁻¹ :=
-  (signerCap_exact sim sk).trans total_le
+    Pr[= false | withRandomOracle (allSigns sk)] ≤ ((2 : ℝ≥0∞) ^ 128)⁻¹ := by
+  refine (signerCap_exact sim sk).trans ?_
+  have h : ∀ n : Nat, ((2 : ℝ≥0∞) ^ n)⁻¹ = qE (1 / 2 ^ n) := fun n => by
+    unfold qE; push_cast
+    rw [one_div, ENNReal.ofReal_inv_of_pos (by positivity), ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat]
+  rw [h]
+  exact (qE_mono (by norm_num : (14717763582246781237 : ℚ) / 2 ^ 200 ≤ 1 / 2 ^ 136)).trans
+    (qE_mono (by norm_num))
 
 end
 end ShrincsGolfCandidate.S2769.CapU

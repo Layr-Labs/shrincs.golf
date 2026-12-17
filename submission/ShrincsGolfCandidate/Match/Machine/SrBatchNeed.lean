@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SignerSearch
 import ShrincsGolfCandidate.Match.SearchUP
 import ShrincsGolfCandidate.Match.Machine.SrTwins
@@ -30,32 +29,6 @@ def ixs (e : PEnt) : Nat × Nat := (e.li, e.ri)
 def tm (p : Nat × Nat) : Nat := max (2 * p.1) (2 * p.2 + 1)
 
 /-! ### One half-step -/
-
-/-- The ordered partners of a half-step restricted to prefixes of the two lists. -/
-theorem newP_read_mod {m nl nr st : Nat} {X Y : List PEnt}
-    (hl : nl ≤ X.length) (hr : nr ≤ Y.length)
-    (h : st / 2 < if st % 2 = 0 then nl else nr) :
-    newP m (X.take nl) (Y.take nr) st =
-      (inResidue m (if st % 2 = 0 then Y else X)
-        (List.range (if st % 2 = 0 then min (st / 2) nr else min (st / 2 + 1) nl))
-        (((if st % 2 = 0 then X else Y).getD (st / 2) default).v.toNat % m)).map
-        fun k => if st % 2 = 0 then (st / 2, k) else (k, st / 2) := by
-  have hx : (X.take nl).length = nl := by rw [List.length_take, Nat.min_eq_left hl]
-  have hy : (Y.take nr).length = nr := by rw [List.length_take, Nat.min_eq_left hr]
-  have getTake (es : List PEnt) {n j : Nat} (hj : j < n) :
-      (es.take n).getD j default = es.getD j default := by
-    simp only [List.getD_eq_getElem?_getD, List.getElem?_take, if_pos hj]
-  have residueTake (es : List PEnt) {n k x : Nat} (hk : k ≤ n) :
-      inResidue m (es.take n) (List.range k) x = inResidue m es (List.range k) x :=
-    List.filter_congr fun j hj => by
-      simp only [getTake es ((List.mem_range.mp hj).trans_le hk)]
-  rw [newP_eq _ _ _ _ (by split_ifs at h ⊢ <;> simpa only [hx, hy] using h)]
-  by_cases he : st % 2 = 0
-  · simp only [he, if_true] at h ⊢
-    rw [hy, getTake X h, residueTake Y (Nat.min_le_right ..)]
-  · simp only [he, if_false] at h ⊢
-    rw [hx, getTake Y h, residueTake X (Nat.min_le_right ..)]
-
 
 theorem mem_newP {b : Nat} {X Y : List PEnt} {s : Nat} {p : Nat × Nat} (h : p ∈ newP b X Y s) :
     tm p = s ∧ p.1 < X.length ∧ p.2 < Y.length := by
@@ -126,17 +99,6 @@ def withL (F : List PEnt) (x : Nat) : List Nat := (List.range F.length).filter f
 def mark (F : List PEnt) (x y : Nat) : Nat := match F.findIdx? fun e => e.li == x && e.ri == y with | some j => j + 1 | none => 0
 
 theorem mem_withL {F : List PEnt} {x j : Nat} : j ∈ withL F x ↔ j < F.length ∧ (F.getD j default).li = x := by simp [withL]
-
-/-- Known pairs with a left index in `xs`. -/
-def wlS (F : List PEnt) (xs : List Nat) : Nat := (xs.map fun x => (withL F x).length).sum
-
-theorem wlS_le {F : List PEnt} {xs : List Nat} (h : xs.Nodup) : wlS F xs ≤ F.length := by
-  have e : wlS F xs = (xs.flatMap (withL F)).length := by rw [List.length_flatMap]; rfl
-  have nd : (xs.flatMap (withL F)).Nodup := List.nodup_flatMap.2 ⟨fun x _ => List.nodup_range.filter _, h.imp fun {x y} hne => by
-    intro j h1 h2; exact hne ((mem_withL.1 h1).2.symm.trans (mem_withL.1 h2).2)⟩
-  have := (nd.subperm (l₂ := List.range F.length) fun j hj => by
-    obtain ⟨x, _, hj⟩ := List.mem_flatMap.1 hj; exact List.mem_range.2 (mem_withL.1 hj).1).length_le
-  rw [List.length_range] at this; omega
 
 theorem mark_of_mem {F : List PEnt} (hF : (F.map ixs).Nodup) {j : Nat} (hj : j < F.length) : mark F (F.getD j default).li (F.getD j default).ri = j + 1 := by
   have e : F.findIdx? (fun e => e.li == (F.getD j default).li && e.ri == (F.getD j default).ri) = some j := by
@@ -330,7 +292,7 @@ structure BatchAt (image : Image) (b : Word) (patch : BitVec 32) : Prop extends 
 theorem SrAt.batch {image : Image} {b : Word} (h : SrAt image b) : BatchAt image b 0x000fb823#32 :=
   ⟨h.toSrShared, h.search⟩
 
-theorem SrAtSign.batch {image : Image} {b : Word} (h : SrAtSign image b) : BatchAt image b 0x3e40306f#32 :=
+theorem SrAtSign.batch {image : Image} {b : Word} (h : SrAtSign image b) : BatchAt image b 0x2740306f#32 :=
   ⟨h.toSrShared, h.search⟩
 
 theorem batchSub {image : Image} {b : Word} {patch : BitVec 32}
@@ -1224,18 +1186,16 @@ def TipStmt (image : Image) (b : Word) : Prop :=
       m = T.R - es.length ∧ es'.length = T.R ∧ PostB T b i (fun j => j = i) s u es.length es' T.R (loneP es' (List.range es'.length))
 
 /-- **A join below the root**, when both children are done. `a`: limit of the children. The last line is for the parent: `m` calls, one for each new entry. -/
-def JoinAtWith (μ : Nat → Nat) (image : Image) (b : Word) (T : Tab) : Prop :=
+def JoinAt (image : Image) (b : Word) (T : Tab) : Prop :=
   ∀ (c : Ctx) (i k x a : Nat) (l r : PSt) (nl nr : Nat) (ul ur : List Nat) (es : List PEnt) (st : Nat) (q : List (Nat × Nat)) (s : MachineState),
     Signer.Plain c → T.tip0 ≤ 512 → TabOK T → Lim T → Env T s → T.Nd i → i < T.tip0 → IsAsk (c.ask k x 0) (T.hdJ i) T.x2 → s.pc = ad b 137 → AtN T s i → MarkZ s →
     NodeL T s i es.length es → s.getMem (BitVec.ofNat 64 (Tab.sa i + 8)) = BitVec.ofNat 64 st → WaitAt T s i st q → MoreI (T.cap i) nl nr es st q →
     NodeD T s (2 * i) (min ((st + 1) / 2) nl) l.es nl ul → NodeD T s (2 * i + 1) (min (st / 2) nr) r.es nr ur →
     nl ≤ a → nr ≤ a → l.es.length ≤ 2 * a → ul.length ≤ a → st < 2 ^ 64 →
-    Amt image s (nodeP c (μ (2 * i)) (T.cap i) k x l r nl nr ul ur es st q)
+    Amt image s (nodeP c (T.bt (2 * i)) (T.cap i) k x l r nl nr ul ur es st q)
       (cEnt * (2 * T.cap i - es.length) + cHlf * (nl + nr - st) + wJoin (T.cap i) a + 3 * zW T i) fun u y _ m =>
       PostB T b i (fun j => j = i ∨ j = 2 * i ∨ j = 2 * i + 1) s u es.length y.1 y.2.1 y.2.2 ∧ EntsAt u (T.eb (2 * i)) l.es ∧ EntsAt u (T.eb (2 * i + 1)) r.es ∧
       es.length ≤ y.2.1 ∧ y.2.1 ≤ T.cap i ∧ y.2.2.length ≤ T.cap i ∧ y.1.length = es.length + m ∧ y.1.length ≤ 2 * T.cap i
-
-abbrev JoinAt (image : Image) (b : Word) (T : Tab) := JoinAtWith T.bt image b T
 
 def JoinStmt (image : Image) (b : Word) : Prop := ∀ T, JoinAt image b T
 

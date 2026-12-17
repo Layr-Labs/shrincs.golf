@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SignFacts
 import ShrincsGolfCandidate.Match.Bind2Wire
 import ShrincsGolfCandidate.Match.Bind2Fts
@@ -18,6 +17,7 @@ namespace ShrincsGolfCandidate.S2769.Bind2
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolfCandidate.S2769.Bind (SWords SCtrs lvls sibOf leafAt_lt leafIdx_top)
+open ShrincsGolfCandidate.CodeW (covered)
 open ShrincsGolfCandidate.S2795.Wire (wireHMsg wireHMsg_inj)
 open ShrincsGolfCandidate.S2795.Scheme (hQuery evalWithAnswerFn_hQuery ftsEdgeOff)
 open ShrincsGolfCandidate.S2795.Red (asked Within within_bind within_hQuery getD_map_range)
@@ -33,18 +33,18 @@ def honestLayer (v : Vals) (sw : SWords) (sc : SCtrs) (p : HTPos) (l : Nat) : La
   ctr := sc l (htTree l p.nat) (p.leafAt l)
   nonce := v.nc l (htTree l p.nat) (shallow l (p.leafAt l)) (leafIdx l (p.leafAt l))
   chains := (List.range (htL l)).map fun c =>
-    v.cv l (htTree l p.nat) (p.leafAt l) c (htWidth l c - 1 - ((sw l (htTree l p.nat) (p.leafAt l)).getD []).getD c 0)
+    v.cv l (htTree l p.nat) (p.leafAt l) c (htW l - 1 - ((sw l (htTree l p.nat) (p.leafAt l)).getD []).getD c 0)
   path := v.auth0 p l :: (List.range (lvls l (p.leafAt l) + 1)).map (v.sib p l)
   top := if l = 3 then (0, 0) else v.msg p (l + 1)
 
 /-- Few-time part as the signer sends it. -/
 def honestFts (v : Vals) (g : GoodDigest) : FtsOut where
   top := v.msg g.pos 0
-  guard := v.gv g.pos.nat (g.owner 14) (g.ch.leaf 14) (17 - g.ch.digitAt g.pos.U 14 2)
+  guard := v.gv g.pos.nat (g.owner 14) (g.ch.leaf 14) (19 - g.ch.digit 14 2)
   edges := (List.range 15).flatMap fun r => (List.range (roundL r)).map fun d =>
-    v.ed g.pos.nat r (g.owner r) d (g.ch.leaf r / 2 ^ (roundL r - 1 - d) ^^^ 1) (CodeW.capAt g.pos.U (g.owner r) r d - g.ch.digitAt g.pos.U r d)
+    v.ed g.pos.nat r (g.owner r) d (g.ch.leaf r / 2 ^ (roundL r - 1 - d) ^^^ 1) (cap r d - g.ch.digit r d)
   path := (List.range g.pos.uLog).map fun j => v.tr g.pos.nat j (g.owner 0 / 2 ^ j ^^^ 1)
-  nonce := v.rn g.pos.nat (g.owner 0) (g.ch.leaf 0 / 2)
+  nonce := v.rn g.pos.nat (g.owner 0) (g.ch.leaf 0 / 4)
 
 /-- **The signature of digest `g` with salt `r`.** -/
 def honestSig (v : Vals) (sw : SWords) (sc : SCtrs) (r : MRVal) (g : GoodDigest) : ParsedSig :=
@@ -118,7 +118,7 @@ theorem sent_at {g : GoodDigest} {sg : ParsedSig} {authTop : Nat} {m : Nat → N
     ← low 1 (by decide), ← low 2 (by decide), ← last] at key
   exact key
 
-/-- **All parts honest: the signature is `honestSig`.** Here the sent bits are fixed: top digits, stream, canonical salt and remainders. -/
+/-- **All parts honest: the signature is `honestSig`.** Here the sent bits are fixed: top digits, stream, spare bit, remainders. -/
 theorem sig_eq {g : GoodDigest} {sg : ParsedSig} {authTop c : Nat} {m : Nat → Node × Node} (he : Encodable sg) (hp : padOK g.pos sg = true)
     (hc : c < HMSG_T) (hj : authTopJoin sg.authTopRem c = some authTop) (hf : FtsOk v sd g sg) (ho : ∀ l < 4, LayerOk v sw sc g.pos sg authTop l (m l)) :
     sg = honestSig v sw sc sg.r g ∧ carryOf v g.pos.lf3.val = c := by
@@ -127,7 +127,7 @@ theorem sig_eq {g : GoodDigest} {sg : ParsedSig} {authTop c : Nat} {m : Nat → 
     rw [sibOf, if_pos ⟨rfl, rfl⟩] at this
     exact this.trans (sib_top v g.pos))
   refine ⟨?_, congrArg Prod.snd hst⟩
-  obtain ⟨hhi, hstream⟩ := wire_back he.2.2.2.2.2.2.1 hp fun j hj => by have := (sent_at hf ho).2 j hj; rwa [Nat.zero_add] at this
+  obtain ⟨hhi, hstream⟩ := wire_back he.2.2.2.2.2.2 hp fun j hj => by have := (sent_at hf ho).2 j hj; rwa [Nat.zero_add] at this
   have hch : ∀ l < 4, (honestLayer v sw sc g.pos l).chains = (List.range (htL l)).map fun c => sg.chainLike (1 + (htChainOff l + c)) := fun l hl => by
     obtain ⟨ds, e, hc⟩ := (ho l hl).word
     refine List.map_congr_left fun c hc' => ?_
@@ -287,12 +287,12 @@ theorem verifyBody_eq (pk : PublicKey) (msg : Message) (sig : Sig) :
   generalize decodeSig sig = decoded, decodeHMsg = digest, authTopJoin = join
   as_aux_lemma => rfl
 
-/-- **Extraction.** `sw` and `sc` are the words and counters of the signed leaves, `sd` the signed digests with owner-dependent coverage. -/
+/-- **Extraction.** `sw` and `sc` are the words and counters of the signed leaves, `sd` the signed digests; `covered ..` is `covL sd g`. -/
 theorem verify_extract (hv : ∀ l tree lf ds, sw l tree lf = some ds → WotsOK l ds) {msg : Message} {sig : Sig}
     (hver : evalWithAnswerFn h (verifyIdeal v.pk msg sig) = true) :
     Strike h v sd sw sc (· ∈ asked h (verifyIdeal v.pk msg sig)) ∨
     ∃ r : MRVal, ∃ g, wireHMsg (widen r) msg ∈ asked h (verifyIdeal v.pk msg sig) ∧ decodeHMsgTarget (carryOf v) (h (wireHMsg (widen r) msg)) = some g ∧
-      CodeW.Route.covered g.pos.U (signedAt sd g.pos) g.ch ∧ (∀ l < 4, (sw l (htTree l g.pos.nat) (g.pos.leafAt l)).isSome) ∧
+      covered g.pos.U (signedAt sd g.pos) g.ch ∧ (∀ l < 4, (sw l (htTree l g.pos.nat) (g.pos.leafAt l)).isSome) ∧
       decodeSig sig = some (honestSig v sw sc r g) ∧ sig = encodeSig (honestSig v sw sc r g) := by
   refine or_iff_not_imp_left.2 fun hn => ?_
   let queries : Query → Prop := (· ∈ asked h (verifyIdeal v.pk msg sig))
@@ -331,7 +331,7 @@ theorem forge_extract (hv : ∀ l tree lf ds, sw l tree lf = some ds → WotsOK 
     (hver : evalWithAnswerFn h (verifyIdeal v.pk msg sig) = true) (hnew : ∀ x ∈ log, (x.1, encodeSig (honestSig v sw sc x.2.1 x.2.2)) ≠ (msg, sig)) :
     Strike h v sd sw sc (· ∈ asked h (verifyIdeal v.pk msg sig)) ∨
     ∃ r : MRVal, ∃ g, wireHMsg (widen r) msg ∈ asked h (verifyIdeal v.pk msg sig) ∧ decodeHMsgTarget (carryOf v) (h (wireHMsg (widen r) msg)) = some g ∧
-      CodeW.Route.covered g.pos.U (signedAt sd g.pos) g.ch ∧ ∀ x ∈ log, wireHMsg (widen x.2.1) x.1 ≠ wireHMsg (widen r) msg := by
+      covered g.pos.U (signedAt sd g.pos) g.ch ∧ ∀ x ∈ log, wireHMsg (widen x.2.1) x.1 ≠ wireHMsg (widen r) msg := by
   refine (verify_extract hv hver).imp id fun ⟨r, g, hq, hd, hcov, _, _, e⟩ => ⟨r, g, hq, hd, hcov, fun x hx he => hnew x hx ?_⟩
   obtain ⟨e1, e2⟩ := wireHMsg_inj he
   replace e1 := widen_inj e1

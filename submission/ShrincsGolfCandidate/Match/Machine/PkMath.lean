@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.Machine.Defs
 import ShrincsGolfCandidate.Match.Machine.ImgKeygen
 
@@ -71,23 +70,23 @@ theorem codeAt_kg_root : CodeAt keygenImage PC_kg_root CODE_kg_root := by
   have h : (keygenImage.code.drop 1273).take 84 = CODE_kg_root := by decide +kernel
   exact h ▸ List.take_prefix 84 (keygenImage.code.drop 1273)
 
-abbrev PC_vf_root : BitVec 64 := 0x2a60#64
-theorem codeAt_vf_root : CodeAt legacyVerifyImage PC_vf_root CODE_vf_root := by
+abbrev PC_vf_root : BitVec 64 := 0x29f8#64
+theorem codeAt_vf_root : CodeAt verifyImage PC_vf_root CODE_vf_root := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (legacyVerifyImage.code.drop 1688).take 3 = CODE_vf_root := by decide +kernel
-  exact h ▸ List.take_prefix 3 (legacyVerifyImage.code.drop 1688)
+  have h : (verifyImage.code.drop 1662).take 3 = CODE_vf_root := by decide +kernel
+  exact h ▸ List.take_prefix 3 (verifyImage.code.drop 1662)
 
-abbrev PC_vf_packed : BitVec 64 := 0x2a6c#64
-theorem codeAt_vf_packed : CodeAt legacyVerifyImage PC_vf_packed CODE_vf_packed := by
+abbrev PC_vf_packed : BitVec 64 := 0x2a04#64
+theorem codeAt_vf_packed : CodeAt verifyImage PC_vf_packed CODE_vf_packed := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (legacyVerifyImage.code.drop 1691).take 83 = CODE_vf_packed := by decide +kernel
-  exact h ▸ List.take_prefix 83 (legacyVerifyImage.code.drop 1691)
+  have h : (verifyImage.code.drop 1665).take 83 = CODE_vf_packed := by decide +kernel
+  exact h ▸ List.take_prefix 83 (verifyImage.code.drop 1665)
 
-abbrev PC_vf_join : BitVec 64 := 0x2bb8#64
-theorem codeAt_vf_join : CodeAt legacyVerifyImage PC_vf_join CODE_vf_join := by
+abbrev PC_vf_join : BitVec 64 := 0x2b50#64
+theorem codeAt_vf_join : CodeAt verifyImage PC_vf_join CODE_vf_join := by
   refine ⟨by decide, by decide, by decide +kernel, ?_⟩
-  have h : (legacyVerifyImage.code.drop 1774).take 33 = CODE_vf_join := by decide +kernel
-  exact h ▸ List.take_prefix 33 (legacyVerifyImage.code.drop 1774)
+  have h : (verifyImage.code.drop 1748).take 33 = CODE_vf_join := by decide +kernel
+  exact h ▸ List.take_prefix 33 (verifyImage.code.drop 1748)
 
 open ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.MemPreds

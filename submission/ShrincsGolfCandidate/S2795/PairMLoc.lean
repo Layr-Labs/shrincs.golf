@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairMCtv
 import ShrincsGolfCandidate.S2795.PairM2Sound
 /-! Local literals and lists of the kernel program of step M. -/

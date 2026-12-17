@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairED
 set_option Elab.async false
 /-! # Grids and final forms (`PairEF.lean`) -/
@@ -6,14 +5,14 @@ set_option Elab.async false
 namespace P512G
 set_option maxRecDepth 1000000
 clit B560 := 2 ^ 560 + 1
-def R01 := grT N0 [5,6,8,8] 1
-theorem R01_eq : grT N0 [5, 6, 8, 8] 1 = R01 := rfl
-def R02 := grT N0 [5,6,8,8] 2
-theorem R02_eq : grT N0 [5, 6, 8, 8] 2 = R02 := rfl
-def R11 := grT N1 [6, 7, 7, 4] 1
-theorem R11_eq : grT N1 [6, 7, 7, 4] 1 = R11 := rfl
-def R12 := grT N1 [6, 7, 7, 4] 2
-theorem R12_eq : grT N1 [6, 7, 7, 4] 2 = R12 := rfl
+clit R01 := grT N0 [5,6,8,8] 1
+theorem R01_eq : grT N0 [5, 6, 8, 8] 1 = R01 := e3_eq _ _ (by decide +kernel)
+clit R02 := grT N0 [5,6,8,8] 2
+theorem R02_eq : grT N0 [5, 6, 8, 8] 2 = R02 := e3_eq _ _ (by decide +kernel)
+clit R11 := grT N1 [6, 7, 7, 4] 1
+theorem R11_eq : grT N1 [6, 7, 7, 4] 1 = R11 := e3_eq _ _ (by decide +kernel)
+clit R12 := grT N1 [6, 7, 7, 4] 2
+theorem R12_eq : grT N1 [6, 7, 7, 4] 2 = R12 := e3_eq _ _ (by decide +kernel)
 end P512G
 namespace P512G
 set_option maxRecDepth 1000000

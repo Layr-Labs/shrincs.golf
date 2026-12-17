@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedBillDet7
 import ShrincsGolfCandidate.Match.RedPkJRun
 import ShrincsGolfCandidate.S2795.RedFail
@@ -14,8 +13,7 @@ namespace ShrincsGolfCandidate.S2769.Red.PkJ
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Red
-open ShrincsGolfCandidate.S2769.CapU.RowTail (leaf)
-open ShrincsGolfCandidate.S2795.Security (ofQ)
+open ShrincsGolfCandidate.S2769.Security (FailLaw alive leafOf pLeaf ofQ)
 open ShrincsGolfCandidate.S2795.BudF (pr pr_mono pr_equiv pr_prod sum_div_card_le)
 open ShrincsGolfCandidate.S2795.Red (CtrN ctrN finite_bitVec256)
 open ShrincsGolfCandidate.S2769.CapU (key key_inj pF pr_part)
@@ -23,29 +21,22 @@ open scoped BigOperators ENNReal
 
 attribute [local instance 10] Classical.propDecidable
 
-noncomputable def rowAlive (fails : Set (Fin 4 × Nat)) : Finset HTPos :=
-  Finset.univ.filter fun p => ∀ l, leaf l p ∉ fails
-
-def RowFailLaw {Env : Type} (σ : ProbComp Env) (fails : Env → Set (Fin 4 × Nat)) : Prop :=
-  ∀ F : Finset (Fin 4 × Nat), Pr[fun e => ∀ x ∈ F, x ∈ fails e | σ] ≤
-    ∏ x ∈ F, ofQ (Match2769.pL x.1.val)
-
 theorem finite_wotsLeaf : Finite WotsLeaf := CapU.finite_wotsLeaf
 
-theorem key_at (l : Fin 4) (p : HTPos) : key (wotsLeafAt l p) = leaf l p := CapU.key_at l p
+theorem key_at (l : Fin 4) (p : HTPos) : key (wotsLeafAt l p) = leafOf l p := CapU.key_at l p
 
-/-- Leaves without a word, with the addresses of `CapU.RowTail.leaf`. -/
+/-- Leaves without a word, with the addresses of `Security.leafOf`. -/
 def failsOf (W : CWords) : Set (Fin 4 × Nat) := {x | ∃ w, key w = x ∧ W w = none}
 
 theorem mem_failsOf {W : CWords} {w : WotsLeaf} : key w ∈ failsOf W ↔ W w = none :=
   ⟨fun ⟨_, e, f⟩ => key_inj e ▸ f, fun f => ⟨_, rfl, f⟩⟩
 
 /-- **A position is alive if its four leaves find a word.** -/
-theorem mem_alive {W : CWords} {p : HTPos} : p ∈ rowAlive (failsOf W) ↔ AliveAt W p := by
-  unfold rowAlive AliveAt
+theorem mem_alive {W : CWords} {p : HTPos} : p ∈ alive (failsOf W) ↔ AliveAt W p := by
+  unfold alive AliveAt
   rw [Finset.mem_filter, and_iff_right (Finset.mem_univ _)]
   refine forall_congr' fun l => ?_
-  rw [show leaf l p = key (wotsLeafAt l p) from (key_at l p).symm, mem_failsOf, ← Option.ne_none_iff_isSome]
+  rw [show leafOf l p = key (wotsLeafAt l p) from (key_at l p).symm, mem_failsOf, ← Option.ne_none_iff_isSome]
 
 
 def Miss (w : Plant) (f : WotsLeaf) : Prop := pairA w.vals (w.sr f.sub) f.sub = none
@@ -128,7 +119,7 @@ theorem prob_pair {A B : Type} [SampleableType A] [SampleableType B] [Fintype A]
   rw [bind_pure_comp, probEvent_map]; rfl
 
 /-- **Lemma 13.** Leaves fail independently, with the probability of the sheet. -/
-theorem failLaw_raw : RowFailLaw (($ᵗ Plant : ProbComp Plant) >>= fun w => ($ᵗ CtrTab : ProbComp CtrTab) >>= fun raw => pure (w, raw)) fun x => failsOf (wordsOf x.1.vals x.1.sr x.2) := fun F => by
+theorem failLaw_raw : FailLaw (($ᵗ Plant : ProbComp Plant) >>= fun w => ($ᵗ CtrTab : ProbComp CtrTab) >>= fun raw => pure (w, raw)) fun x => failsOf (wordsOf x.1.vals x.1.sr x.2) := fun F => by
   have := finite_plant; have := finite_ctrTab; have := finite_wotsLeaf
   let _ : Fintype Site := @Fintype.ofFinite _ PkACD.finite_site
   let _ : Fintype Plant := Fintype.ofFinite _
@@ -142,13 +133,13 @@ theorem failLaw_raw : RowFailLaw (($ᵗ Plant : ProbComp Plant) >>= fun w => ($�
     refine le_trans (pr_mono (Q := fun x : Plant × CtrTab => ∀ w ∈ Finset.univ.filter fun w => key w ∈ F, wordsOf x.1.vals x.1.sr x.2 w = none) fun x hg w hw => mem_failsOf.1 (hg (key w) (Finset.mem_filter.1 hw).2)) ((words_fail (Finset.univ.filter fun w => key w ∈ F)).trans (le_of_eq ?_))
     conv_rhs => rw [e]
     rw [Finset.prod_image fun x _ y _ h => key_inj h]
-    exact Finset.prod_congr rfl fun w _ => CapU.pF_eq w.l.val
+    exact Finset.prod_congr rfl fun w _ => congrArg ENNReal.ofReal (S2769.Tail.pR_eq w.l.val).symm
   · refine le_trans (le_of_eq (probEvent_eq_zero fun raw _ hg => hF fun x hx => ?_)) bot_le
     obtain ⟨w, e, -⟩ := hg x hx; exact ⟨w, e⟩
 
 /-- Later draws that keep the failed leaves. -/
 theorem FailLaw.next {α Env : Type} {σ : ProbComp α} {τ : α → ProbComp Env} {f : α → Set (Fin 4 × Nat)} {fails : Env → Set (Fin 4 × Nat)}
-    (h : RowFailLaw σ f) (hf : ∀ a, ∀ e ∈ support (τ a), fails e = f a) : RowFailLaw (σ >>= τ) fails := fun F =>
+    (h : FailLaw σ f) (hf : ∀ a, ∀ e ∈ support (τ a), fails e = f a) : FailLaw (σ >>= τ) fails := fun F =>
   (probEvent_bind_le_probEvent fun a _ hn => probEvent_eq_zero fun e he hg => hn fun x hx => hf a e he ▸ hg x hx).trans (h F)
 
 end ShrincsGolfCandidate.S2769.Red.PkJ

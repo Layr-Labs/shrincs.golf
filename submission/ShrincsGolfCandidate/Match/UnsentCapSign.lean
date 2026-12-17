@@ -1,6 +1,4 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.UnsentCapTab
-import ShrincsGolfCandidate.S54.Bridge
 
 /-! A failed run of the cached signer has no good trial, or encounters
 26 failed leaves before its first good trial. Bans skip trials. A failed
@@ -16,23 +14,6 @@ open scoped BigOperators ENNReal
 
 open ShrincsGolfCandidate.S2769.Red
 open ShrincsGolfCandidate.S2795.BudF (EB)
-
-/-- The signer and the prime-field walk use the same point on every trial. -/
-theorem saltAt_line (a : BitVec 256) (i : Nat) :
-    (saltAt (saltSeed a) i).toNat = (S54.lineG (S54.seedOf a) i).val := by
-  have h := Nat.mod_lt ((saltSeed a).start + i * (saltSeed a).step) (by decide : 0 < SALT_P)
-  rw [saltAt, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (h.trans (by decide))]
-  simp only [saltSeed, S54.seedOf, S54.lineG, ZMod.val_add, ZMod.val_mul, ZMod.val_natCast,
-    S54.step_val, Nat.add_comm 1]
-  change _ % S54.modulus = _
-  rw [Nat.mod_mul_mod, Nat.add_mod_mod]
-  rfl
-
-theorem saltAt_inj (a : BitVec 256) : Set.InjOn (saltAt (saltSeed a)) (Set.Iio (2^26 : Nat)) := by
-  intro i hi j hj e
-  apply S54.line_injective (S54.seedOf a) hi hj
-  apply ZMod.val_injective
-  rw [← saltAt_line, ← saltAt_line, e]
 
 theorem leaf_two {p q : HTPos} (e : wotsLeafAt 2 p = wotsLeafAt 2 q) : (p.lf3.val, p.lf2.val) = (q.lf3.val, q.lf2.val) := by
   have h := congrArg WotsLeaf.below e
@@ -115,10 +96,10 @@ def Tracks (ok : PrefixCache → Prop) : Prop :=
       c'.bad2 = (if l.val = 2 then (gd.pos.lf3.val, gd.pos.lf2.val) :: c.bad2 else c.bad2)
 
 section
-variable (msg : Message) (r0 : SaltSeed) (ok : PrefixCache → Prop)
+variable (msg : Message) (r0 : MRVal) (ok : PrefixCache → Prop)
   (track : L.Tracks g h seed t ok)
   (target : (fun i => (authTopStrip (topSib t i)).2) = L.t3)
-  (digest : ∀ i < M_FTS, h (wireHMsg (widen (saltAt r0 i)) msg) = g (L.pm msg i))
+  (digest : ∀ i < M_FTS, h (wireHMsg (widen (rAtM r0 i)) msg) = g (L.pm msg i))
 include track target digest
 
 theorem run_link : ∀ fuel trial rej (c : PrefixCache) (S : Finset WotsLeaf),
@@ -157,7 +138,7 @@ theorem run_link : ∀ fuel trial rej (c : PrefixCache) (S : Finset WotsLeaf),
       · exact bad 3 (M.s3 _ (List.contains_iff_mem.1 hc))
       · exact bad 2 (M.s2 _ (List.contains_iff_mem.1 hc))
     rw [if_neg hc, evalWithAnswerFn_bind] at fail
-    rcases he : evalWithAnswerFn h (signAttemptM seed t (saltAt r0 trial) gd c) with c' | sig
+    rcases he : evalWithAnswerFn h (signAttemptM seed t (rAtM r0 trial) gd c) with c' | sig
     case inr => rw [he] at fail; change some sig = none at fail; cases fail
     rw [he] at fail
     dsimp only at fail
@@ -193,7 +174,7 @@ def Path (sk : SecretKey) : Prop :=
     (fun i => (authTopStrip (topSib ⟨q, tc.2⟩ i)).2) = L.t3 ∧
     (∃ ok : PrefixCache → Prop, ok {} ∧ L.Tracks g h (skSeedOf sk) ⟨q, tc.2⟩ ok) ∧
     ∀ m i, i < M_FTS →
-      h (wireHMsg (widen (saltAt (saltSeed (h (wirePrfMsg (skPrfOf sk) m))) i)) m) = g (L.pm m i)
+      h (wireHMsg (widen (rAtM (rOfAnsM (h (wirePrfMsg (skPrfOf sk) m))) i)) m) = g (L.pm m i)
 
 theorem bad_of (sk : SecretKey) (path : L.Path g h sk) (m : Message)
     (hb : evalWithAnswerFn h (signIdeal sk m) = none) : L.Cap m g ∨ L.NoGood m g := by

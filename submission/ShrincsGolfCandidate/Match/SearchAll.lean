@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SearchShape
 
 /-! Whole trees of any shape: failure of the second phase, chance that it is needed, cost of the lazy phase. -/
@@ -9,14 +8,8 @@ namespace ShrincsGolfCandidate.Match
 
 open Shp
 
-/-- A join stores its modulus. Remainder modulo zero returns the whole node. -/
-def bins (b : ℕ) := if b = 0 then 2 ^ 129 else b
-
-instance (b : ℕ) : NeZero (bins b) where
-  out := by unfold bins; split <;> simp_all
-
 section
-variable {N V : Type} [Fintype N] [DecidableEq N] [Fintype V] [DecidableEq V] (π : V → N) (res : ∀ b, N → Fin (bins b))
+variable {N V : Type} [Fintype N] [DecidableEq N] [Fintype V] [DecidableEq V] (π : V → N) (res : ∀ b, N → Fin (2 ^ b))
 
 /-! ### Lazy phase -/
 
@@ -112,8 +105,8 @@ theorem Fulln.tree {s : Shp} {o : Orc N V s} (h : Fulln A s o) (hs : 0 < s.cap) 
   obtain ⟨x, hx⟩ := card_pos.1 (hs.trans_le (Fulln.card A h))
   exact ⟨x, tree_of_mem A s o x hx⟩
 
-/-- Each join has exactly uniform residues. -/
-def BalAt (π : V → N) (res : ∀ b, N → Fin (bins b)) : Shp → Prop
+/-- The matched bits of every join are uniform. -/
+def BalAt (π : V → N) (res : ∀ b, N → Fin (2 ^ b)) : Shp → Prop
   | .tip _ => True
   | .join b _ l r => Bal (fun v => res b (π v)) ∧ BalAt π res l ∧ BalAt π res r
 
@@ -121,12 +114,12 @@ def BalAt (π : V → N) (res : ∀ b, N → Fin (bins b)) : Shp → Prop
 
 /-- Worst tail after one coincidence among two lists of `m`. -/
 noncomputable def pE (b m n : ℕ) : ℝ :=
-  max (pT (Fin (bins b)) (m - 2) m n) (max (pT (Fin (bins b)) (m - 1) (m - 1) n) (pT (Fin (bins b)) m (m - 2) n))
+  max (pT (Fin (2 ^ b)) (m - 2) m n) (max (pT (Fin (2 ^ b)) (m - 1) (m - 1) n) (pT (Fin (2 ^ b)) m (m - 2) n))
 
 /-- Failure bound: a sum over all joins. No value has more than a share `κ` of the answers. -/
 noncomputable def errF (κ : ℝ) : Shp → ℝ
   | tip _ => 0
-  | join b n l r => errF κ l + errF κ r + (pT (Fin (bins b)) l.cap l.cap n
+  | join b n l r => errF κ l + errF κ r + (pT (Fin (2 ^ b)) l.cap l.cap n
       + ((4 * l.cap : ℕ) : ℝ) ^ 2 * (κ * pE b l.cap n) + ((4 * l.cap : ℕ) : ℝ) ^ 4 * κ ^ 2)
 
 lemma cnd_ge (b n : ℕ) (l r : Shp) (o : Orc N V (join b n l r)) :
@@ -177,53 +170,32 @@ lemma pr_join [Nonempty V] (b n : ℕ) (l r : Shp) (Gl : Orc N V l → Prop) (Gr
     (¬ Gl o.1.1 ∨ ¬ Gr o.2.1) ∨ ((Gl o.1.1 ∧ Gr o.2.1) ∧ ¬ Q o)) fun o ho => by tauto).trans ?_
   exact (pr_or _ _).trans (add_le_add ((pr_or _ _).trans (add_le_add h1 h2)) h3)
 
-/-- The probability of a short list after fixing earlier answers, for any
-two disjoint sets of inputs. The same factor works after losing twins. -/
-def TailAt (π : V → N) (res : ∀ b, N → Fin (bins b)) (ρ : ℝ) : Shp → Prop
-  | tip _ => True
-  | join b n l r =>
-    (∀ (γ : Type) [Fintype γ] [DecidableEq γ] (X Y : Finset γ), Disjoint X Y →
-      ∀ {i j : ℕ}, i ≤ #X → j ≤ #Y → i ≤ l.cap → j ≤ l.cap →
-        pr (fun h => cntS (fun v => res b (π v)) X Y h < n) ≤ ρ * pT (Fin (bins b)) i j n) ∧
-    TailAt π res ρ l ∧ TailAt π res ρ r
-
-omit A in
-theorem BalAt.tail [Nonempty V] : ∀ {s}, BalAt π res s → TailAt π res 1 s
-  | tip _, _ => trivial
-  | join .., h => by
-    refine ⟨?_, h.2.1.tail, h.2.2.tail⟩
-    intro γ _ _ X Y hd i j hi hj _ _
-    rw [one_mul]
-    exact pr_cntS_le _ h.1 X Y hd hi hj
-
 /-- **Failure of the whole search.** -/
-theorem full_fail_of_tail [Nonempty V] (κ : ℝ) (hκ : ∀ y, (#{v | π v = y} : ℝ) ≤ κ * Fintype.card V)
-    (ρ : ℝ) (hρ : 1 ≤ ρ) : ∀ s : Shp, s.WF → TailAt π res ρ s →
-    pr (fun o : Orc N V s => ¬ Fulln A s o) ≤ ρ * errF κ s
+theorem full_fail [Nonempty V] (κ : ℝ) (hκ : ∀ y, (#{v | π v = y} : ℝ) ≤ κ * Fintype.card V)
+    : ∀ s : Shp, s.WF → BalAt π res s →
+    pr (fun o : Orc N V s => ¬ Fulln A s o) ≤ errF κ s
   | tip _, _, _ => by
     refine le_of_eq ?_
     rw [pr_congr (Q := fun _ => False) fun o => by simp [Fulln]]
     simp [pr, errF]
   | join b n l r, hw, hb => by
     obtain ⟨_, _, hc, hl, hr⟩ := hw
-    have pn : ∀ i j, 0 ≤ pT (Fin (bins b)) i j n := fun _ _ => pr_nonneg _
+    have pn : ∀ i j, 0 ≤ pT (Fin (2 ^ b)) i j n := fun _ _ => pr_nonneg _
     have κ0 : 0 ≤ κ := nonneg_of_mul_nonneg_left ((Nat.cast_nonneg (α := ℝ) _).trans
       (hκ (π (Classical.arbitrary V)))) (by exact_mod_cast (Fintype.card_pos : 0 < Fintype.card V))
     have pe : 0 ≤ pE b l.cap n := (pn _ _).trans (le_max_left _ _)
     rw [pr_congr (Q := fun o : Orc N V (join b n l r) =>
       ¬ ((Fulln A l o.1.1 ∧ Fulln A r o.2.1) ∧ n ≤ #(cnd A b n l r o)))
       fun o => by simp only [Fulln]; tauto]
-    rw [errF, mul_add, mul_add ρ (errF κ l)]
-    have h0 := zero_le_one.trans hρ
-    refine pr_join b n l r _ _ _ _ _ _ (full_fail_of_tail κ hκ ρ hρ l hl hb.2.1) (full_fail_of_tail κ hκ ρ hρ r hr hb.2.2) ?_ fun s h1 h2 => ?_
+    refine pr_join b n l r _ _ _ _ _ _ (full_fail κ hκ l hl hb.2.1) (full_fail κ hκ r hr hb.2.2) ?_ fun s h1 h2 => ?_
     · have := pn l.cap l.cap
       positivity
     · have c1 := Fulln.card A h1
       have c2 := Fulln.card A h2
-      refine le_trans (pr_mono fun h hh => ?_) ((node_raw_of_tail (V := V) π κ hκ (res b)
+      refine le_trans (pr_mono fun h hh => ?_) (node_raw (V := V) π κ hκ (res b) hb.1
         ((A.U l s.1).disjSum (A.U r s.2)) ((A.I l s.1).map .inl)
-        ((A.I r s.2).map .inr) ?_ ?_ ?_ (n := l.cap) (M := 4 * l.cap) (T := n) ?_ ?_ ?_ ρ (pE b l.cap n) h0 (hb.1 _ )
-        (le_max_left _ _) ((le_max_left _ _).trans (le_max_right _ _)) ((le_max_right _ _).trans (le_max_right _ _))).trans ?_)
+        ((A.I r s.2).map .inr) ?_ ?_ ?_ (n := l.cap) (M := 4 * l.cap) (T := n) ?_ ?_ ?_ (pE b l.cap n)
+        (le_max_left _ _) ((le_max_left _ _).trans (le_max_right _ _)) ((le_max_right _ _).trans (le_max_right _ _)))
       · have := cnd_ge A b n l r (spl N V b n l r (s, h))
         have e2 : Sum.elim (spl N V b n l r (s, h)).1.2 (spl N V b n l r (s, h)).2.2 = h := Sum.elim_comp_inl_inr h
         rw [e2] at this
@@ -241,14 +213,6 @@ theorem full_fail_of_tail [Nonempty V] (κ : ℝ) (hκ : ∀ y, (#{v | π v = y}
         have := A.cardU l s.1
         have := A.cardU r s.2
         omega
-
-      · rw [mul_add ρ, mul_add ρ]
-        refine add_le_add (le_of_eq (by ring)) (le_mul_of_one_le_left (by positivity) hρ)
-
-theorem full_fail [Nonempty V] (κ : ℝ) (hκ : ∀ y, (#{v | π v = y} : ℝ) ≤ κ * Fintype.card V)
-    (s : Shp) (hw : s.WF) (hb : BalAt π res s) :
-    pr (fun o : Orc N V s => ¬ Fulln A s o) ≤ errF κ s := by
-  simpa only [one_mul] using full_fail_of_tail A κ hκ 1 le_rfl s hw hb.tail
 
 /-! ### Lazy phase: law of the entries, chance of a repeat, cost -/
 
@@ -290,11 +254,11 @@ lemma ex_vals [Nonempty V] (b n : ℕ) (l r : Shp) (hc : l.cap = r.cap) (s : Orc
 /-- Bound for the chance that the lazy phase meets a twin or a short list. -/
 noncomputable def errG (κ : ℝ) : Shp → ℝ
   | tip _ => 0
-  | join b n l r => errG κ l + errG κ r + (pT (Fin (bins b)) l.cap l.cap n + ((2 * l.cap : ℕ) : ℝ) ^ 2 * κ)
+  | join b n l r => errG κ l + errG κ r + (pT (Fin (2 ^ b)) l.cap l.cap n + ((2 * l.cap : ℕ) : ℝ) ^ 2 * κ)
 
-theorem good_fail_of_tail [Nonempty V] (κ : ℝ) (hκ : ∀ y, (#{v | π v = y} : ℝ) ≤ κ * Fintype.card V)
-    (ρ : ℝ) (hρ : 1 ≤ ρ) : ∀ s : Shp, s.WF → TailAt π res ρ s →
-    pr (fun o : Orc N V s => ¬ Goodn π res s o) ≤ ρ * errG κ s
+theorem good_fail [Nonempty V] (κ : ℝ) (hκ : ∀ y, (#{v | π v = y} : ℝ) ≤ κ * Fintype.card V)
+    : ∀ s : Shp, s.WF → BalAt π res s →
+    pr (fun o : Orc N V s => ¬ Goodn π res s o) ≤ errG κ s
   | tip _, _, _ => by
     refine le_of_eq ?_
     rw [pr_congr (Q := fun _ => False) fun o => by simp [Goodn]]
@@ -302,14 +266,12 @@ theorem good_fail_of_tail [Nonempty V] (κ : ℝ) (hκ : ∀ y, (#{v | π v = y}
   | join b n l r, hw, hb => by
     classical
     obtain ⟨_, _, hc, hl, hr⟩ := hw
-    have p0 : 0 ≤ pT (Fin (bins b)) l.cap l.cap n := pr_nonneg _
+    have p0 : 0 ≤ pT (Fin (2 ^ b)) l.cap l.cap n := pr_nonneg _
     have κ0 : 0 ≤ κ := nonneg_of_mul_nonneg_left ((Nat.cast_nonneg (α := ℝ) _).trans
       (hκ (π (Classical.arbitrary V)))) (by exact_mod_cast (Fintype.card_pos : 0 < Fintype.card V))
-    have h0 := zero_le_one.trans hρ
-    rw [errG, mul_add, mul_add ρ (errG κ l)]
     refine pr_join b n l r _ _ (fun o => (vls π res l o.1).Nodup ∧ (vls π res r o.2).Nodup ∧
       n ≤ (disc (eqr (res b)) (vls π res l o.1) (vls π res r o.2)
-        ((vls π res l o.1).length + (vls π res r o.2).length)).length) _ _ _ (good_fail_of_tail κ hκ ρ hρ l hl hb.2.1) (good_fail_of_tail κ hκ ρ hρ r hr hb.2.2)
+        ((vls π res l o.1).length + (vls π res r o.2).length)).length) _ _ _ (good_fail κ hκ l hl hb.2.1) (good_fail κ hκ r hr hb.2.2)
       (by positivity) fun s h1 h2 => ?_
     have key := ex_vals π res b n l r hc s h1 h2 (fun xs ys => if ¬ (xs.Nodup ∧ ys.Nodup ∧
       n ≤ (disc (eqr (res b)) xs ys (xs.length + ys.length)).length) then (1 : ℝ) else 0)
@@ -320,8 +282,7 @@ theorem good_fail_of_tail [Nonempty V] (κ : ℝ) (hκ : ∀ y, (#{v | π v = y}
           n ≤ (disc (eqr (res b)) (List.ofFn fun i => π (h (Sum.inl i))) (List.ofFn fun i => π (h (Sum.inr i)))
             ((List.ofFn fun i => π (h (Sum.inl i))).length + (List.ofFn fun i => π (h (Sum.inr i))).length)).length)) ?_) ?_
       · exact expect_congr rfl fun h _ => by congr
-      · rw [mul_add]
-        refine le_trans (pr_mono (Q := fun h : Fin l.cap ⊕ Fin l.cap → V =>
+      · refine le_trans (pr_mono (Q := fun h : Fin l.cap ⊕ Fin l.cap → V =>
           (disc (eqr (res b)) (List.ofFn fun i => π (h (Sum.inl i))) (List.ofFn fun i => π (h (Sum.inr i)))
             (l.cap + l.cap)).length < n ∨ ∃ a ∈ (univ : Finset (Fin l.cap ⊕ Fin l.cap)).offDiag, π (h a.1) = π (h a.2))
           fun h hh => ?_) ((pr_or _ _).trans (add_le_add ?_ ?_))
@@ -333,11 +294,9 @@ theorem good_fail_of_tail [Nonempty V] (κ : ℝ) (hκ : ∀ y, (#{v | π v = y}
             exact h4 (Sum.inl i, Sum.inl j) (by simpa using hne) e
           · by_contra hne
             exact h4 (Sum.inr i, Sum.inr j) (by simpa using hne) e
-        · refine (pr_disc_of_tail π (res b) l.cap (l.cap + l.cap) n le_rfl ρ
-            (fun I J h hi hj => hb.1 _ I J h hi hj (by omega) (by omega))).trans (le_of_eq ?_)
+        · refine (pr_disc_le π (res b) hb.1 l.cap (l.cap + l.cap) n le_rfl).trans (le_of_eq ?_)
           rw [show (l.cap + l.cap + 1) / 2 = l.cap by omega, show (l.cap + l.cap) / 2 = l.cap by omega]
-        · refine le_trans ?_ (le_mul_of_one_le_left (by positivity) hρ)
-          refine (pr_exists _ _ κ fun a ha => ?_).trans
+        · refine (pr_exists _ _ κ fun a ha => ?_).trans
             (mul_le_mul_of_nonneg_right ?_ κ0)
           · obtain ⟨_, _, hne⟩ := mem_offDiag.1 ha
             have := pr_coord_le π κ hκ a.1 (fun h => π (h a.2)) (fun _ => True)
@@ -348,11 +307,6 @@ theorem good_fail_of_tail [Nonempty V] (κ : ℝ) (hκ : ∀ y, (#{v | π v = y}
               rw [offDiag_card, card_univ, Fintype.card_sum, Fintype.card_fin, sq, two_mul]
               exact Nat.sub_le _ _
             exact_mod_cast this
-
-theorem good_fail [Nonempty V] (κ : ℝ) (hκ : ∀ y, (#{v | π v = y} : ℝ) ≤ κ * Fintype.card V)
-    (s : Shp) (hw : s.WF) (hb : BalAt π res s) :
-    pr (fun o : Orc N V s => ¬ Goodn π res s o) ≤ errG κ s := by
-  simpa only [one_mul] using good_fail_of_tail π res κ hκ 1 le_rfl s hw hb.tail
 
 open Classical in
 /-- Moment of the calls of the lazy phase below a node that must deliver `T` inputs, on good trees. -/
@@ -372,12 +326,11 @@ lemma Mo_tip (z : ℝ) (r T : ℕ) : Mo π res z (tip r) T = 1 := by
 
 /-- **Cost recursion.** `A`, `B` bound the moments of the children, `q s` the chance of fewer than `T` pairs
 after `s` half-steps. -/
-private theorem Mo_join_using [Nonempty V] (z : ℝ) (hz : 1 ≤ z) (b n T : ℕ) (l r : Shp)
+theorem Mo_join [Nonempty V] (z : ℝ) (hz : 1 ≤ z) (b n T : ℕ) (l r : Shp)
+    (hb : Bal fun v => res b (π v))
     (hc : l.cap = r.cap) (A B : ℕ → ℝ) (hA : ∀ j ≤ l.cap, Mo π res z l j ≤ A j)
     (hB : ∀ j ≤ l.cap, Mo π res z r j ≤ B j) (q : ℕ → ℝ)
-    (hq : ∀ s < l.cap + l.cap, pr (fun h : Fin l.cap ⊕ Fin l.cap → V =>
-      (disc (eqr (res b)) (List.ofFn fun i => π (h (Sum.inl i)))
-        (List.ofFn fun i => π (h (Sum.inr i))) s).length < T) ≤ q s)
+    (hq : ∀ s < l.cap + l.cap, pT (Fin (2 ^ b)) ((s + 1) / 2) (s / 2) T ≤ q s)
     (hG : ∀ s < l.cap + l.cap, z ^ s * (A ((s + 1) / 2) * B (s / 2))
       ≤ z ^ (s + 1) * (A ((s + 1 + 1) / 2) * B ((s + 1) / 2))) :
     Mo π res z (join b n l r) T ≤ A 0 * B 0 + ∑ s ∈ range (l.cap + l.cap), q s *
@@ -445,37 +398,8 @@ private theorem Mo_join_using [Nonempty V] (z : ℝ) (hz : 1 ≤ z) (b n T : ℕ
         refine add_le_add_right (sum_le_sum fun s hs => ?_) _
         rw [mem_range] at hs
         refine mul_le_mul_of_nonneg_right (le_trans ?_ (hq s hs)) (sub_nonneg.2 (hG s hs))
-        exact pr_mono fun h hh => ((lt_tauH _ _ _ _ _).1 hh).2
+        exact (pr_mono fun h hh => ((lt_tauH _ _ _ _ _).1 hh).2).trans (pr_disc_le π (res b) hb l.cap s T hs.le)
     _ = _ := by simp [G]
-
-/-- A stopped cost can use a separate residue comparison for each demand. -/
-theorem Mo_join_of_tail [Nonempty V]
-    (z : ℝ) (hz : 1 ≤ z) (b n T : ℕ) (l r : Shp) (ρ : ℝ)
-    (hb : ∀ s < l.cap + l.cap, pr (fun h : Fin l.cap ⊕ Fin l.cap → V =>
-      (disc (eqr (res b)) (List.ofFn fun i => π (h (Sum.inl i)))
-        (List.ofFn fun i => π (h (Sum.inr i))) s).length < T) ≤
-      ρ * pT (Fin (bins b)) ((s+1)/2) (s/2) T)
-    (hc : l.cap = r.cap) (A B : ℕ → ℝ) (hA : ∀ j ≤ l.cap, Mo π res z l j ≤ A j)
-    (hB : ∀ j ≤ l.cap, Mo π res z r j ≤ B j)
-    (hG : ∀ s < l.cap + l.cap, z ^ s * (A ((s + 1) / 2) * B (s / 2))
-      ≤ z ^ (s + 1) * (A ((s + 1 + 1) / 2) * B ((s + 1) / 2))) :
-    Mo π res z (Shp.join b n l r) T ≤ A 0 * B 0 + ∑ s ∈ Finset.range (l.cap + l.cap),
-      ρ * pT (Fin (bins b)) ((s+1)/2) (s/2) T *
-      (z ^ (s + 1) * (A ((s + 1 + 1) / 2) * B ((s + 1) / 2)) - z ^ s * (A ((s + 1) / 2) * B (s / 2))) := by
-  exact Mo_join_using π res z hz b n T l r hc A B hA hB
-    (fun s => ρ * pT (Fin (bins b)) ((s+1)/2) (s/2) T) hb hG
-
-theorem Mo_join [Nonempty V] (z : ℝ) (hz : 1 ≤ z) (b n T : ℕ) (l r : Shp)
-    (hb : Bal fun v => res b (π v))
-    (hc : l.cap = r.cap) (A B : ℕ → ℝ) (hA : ∀ j ≤ l.cap, Mo π res z l j ≤ A j)
-    (hB : ∀ j ≤ l.cap, Mo π res z r j ≤ B j) (q : ℕ → ℝ)
-    (hq : ∀ s < l.cap + l.cap, pT (Fin (bins b)) ((s + 1) / 2) (s / 2) T ≤ q s)
-    (hG : ∀ s < l.cap + l.cap, z ^ s * (A ((s + 1) / 2) * B (s / 2))
-      ≤ z ^ (s + 1) * (A ((s + 1 + 1) / 2) * B ((s + 1) / 2))) :
-    Mo π res z (join b n l r) T ≤ A 0 * B 0 + ∑ s ∈ range (l.cap + l.cap), q s *
-      (z ^ (s + 1) * (A ((s + 1 + 1) / 2) * B ((s + 1) / 2)) - z ^ s * (A ((s + 1) / 2) * B (s / 2))) := by
-  exact Mo_join_using π res z hz b n T l r hc A B hA hB q
-    (fun s hs => (pr_disc_le π (res b) hb l.cap s T hs.le).trans (hq s hs)) hG
 
 /-- Calls of both phases: the lazy ones on a good tree, else at most the hard cap `C`. -/
 theorem total_moment [Nonempty V] (z : ℝ) (hz : 1 ≤ z) (s : Shp) (C : ℕ) (Q : Orc N V s → ℕ)

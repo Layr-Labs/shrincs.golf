@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedBillDet1
 import ShrincsGolfCandidate.Match.Bind2
 
@@ -156,7 +155,7 @@ def Full : Nat → VT → Prop
   | k+1, .up _ l r _ => Full k l ∧ Full k r
   | _, _ => False
 
-theorem full_shape (nd : Nat) : ∀ u d i x, Fits (shape 4 nd u d i) x → Full (u+3) x := by
+theorem full_shape (nd : Nat) : ∀ u d i x, Fits (shape 4 nd u d i) x → Full (u+2) x := by
   intro u
   induction u with
   | zero =>
@@ -165,18 +164,14 @@ theorem full_shape (nd : Nat) : ∀ u d i x, Fits (shape 4 nd u d i) x → Full 
     cases x with
     | low => exact e.elim
     | up _ l r _ =>
-      let q := Tr.join 1 (mQuarterCap d) (.tip (mNonce 4)) (.tip (mNonce 4))
-      have quarter (y : VT) (h : Fits q y) : Full 1 y := by
+      have half (y : VT) (h : Fits (.join 0 (mHalfCap d) (.tip (mNonce 4)) (.tip (mNonce 4))) y) :
+          Full 1 y := by
         cases y with
         | low => exact h.elim
         | up _ a b _ =>
           constructor
           · cases a <;> exact h.1
           · cases b <;> exact h.2
-      have half (y : VT) (h : Fits (.join 1 (mHalfCap d) q q) y) : Full 2 y := by
-        cases y with
-        | low => exact h.elim
-        | up _ a b _ => exact ⟨quarter a h.1,quarter b h.2⟩
       exact ⟨half l e.1, half r e.2⟩
   | succ u ih =>
     intro d i x e
@@ -188,7 +183,7 @@ theorem full_shape (nd : Nat) : ∀ u d i x, Fits (shape 4 nd u d i) x → Full 
 def Complete (H : Nat) (p : VT × VT) : Prop := Full (H-1) p.1 ∧ Full (H-1) p.2
 
 theorem fts_complete {u : Nat} {p : VT × VT} (hu : 0 < u) (e : FitsPair (ftsShape u) p) :
-    Complete (u+3) p := by
+    Complete (u+2) p := by
   obtain _|u := u
   · omega
   rw [ftsShape,shape,if_neg (by simp)] at e
@@ -263,33 +258,31 @@ theorem Complete.save_step {H : Nat} {p : VT × VT} (hp : Complete H p) {k : Nat
     rw [List.cons_append,saved,saved,saved_snoc _ _ _ e]
     cases i.testBit 0 <;> rfl
 
-theorem eighth_route (u o q : Nat) (hq : q < 8) :
-    route u o ++ route 3 q = route (u+3) (8*o+q) := by
-  rw [route_succ (n := u+2), route_succ (n := u+1), route_succ (n := u),
-    route_succ (n := 2), route_succ (n := 1), route_succ (n := 0)]
-  rw [show (8*o+q)/2/2/2 = o by omega]
-  simp only [show route 0 (q/2/2/2) = [] from rfl, List.nil_append, List.append_assoc,
-    Nat.testBit_zero, show (8*o+q)%2 = q%2 by omega, show (8*o+q)/2%2 = q/2%2 by omega,
-    show (8*o+q)/2/2%2 = q/2/2%2 by omega]
+theorem quarter_route (u o q : Nat) (hq : q < 4) :
+    route u o ++ route 2 q = route (u+2) (4*o+q) := by
+  rw [route_succ (n := u+1), route_succ (n := u), route_succ (n := 1), route_succ (n := 0)]
+  rw [show (4*o+q)/2/2 = o by omega]
+  simp only [show route 0 (q/2/2) = [] from rfl, List.nil_append, List.append_assoc,
+    Nat.testBit_zero, show (4*o+q)%2 = q%2 by omega, show (4*o+q)/2%2 = q/2%2 by omega]
 
-theorem Complete.path {u : Nat} {p : VT × VT} (hp : Complete (u+3) p)
-    (o q : Nat) (_hq : q < 8) :
-    openPair p (route (u+3) (8*o+q)) =
-      ((List.range (u+3)).map fun j => valAt (u+3) p j ((8*o+q) / 2^j ^^^ 1), nonAt (u+3) p 0 (8*o+q)) := by
-  simpa only [Nat.zero_add] using open_path (m := u+2) (k := 0) (i := 8*o+q)
-    (H := u+3) (p := p) (by omega) (fun j hj => hp.up (by omega) (by omega) _)
+theorem Complete.path {u : Nat} {p : VT × VT} (hp : Complete (u+2) p)
+    (o q : Nat) (_hq : q < 4) :
+    openPair p (route (u+2) (4*o+q)) =
+      ((List.range (u+2)).map fun j => valAt (u+2) p j ((4*o+q) / 2^j ^^^ 1), nonAt (u+2) p 0 (4*o+q)) := by
+  simpa only [Nat.zero_add] using open_path (m := u+1) (k := 0) (i := 4*o+q)
+    (H := u+2) (p := p) (by omega) (fun j hj => hp.up (by omega) (by omega) _)
 
-theorem Complete.upper {u : Nat} {p : VT × VT} (hp : Complete (u+3) p)
-    (o q : Nat) (hq : q < 8) :
-    (openPair p (route (u+3) (8*o+q))).1.drop 3 =
-      (List.range u).map fun j => valAt (u+3) p (j+3) (o / 2^j ^^^ 1) := by
+theorem Complete.upper {u : Nat} {p : VT × VT} (hp : Complete (u+2) p)
+    (o q : Nat) (hq : q < 4) :
+    (openPair p (route (u+2) (4*o+q))).1.drop 2 =
+      (List.range u).map fun j => valAt (u+2) p (j+2) (o / 2^j ^^^ 1) := by
   rw [hp.path o q hq]
   dsimp only
-  rw [List.range_succ_eq_map, List.range_succ_eq_map (n := u+1), List.range_succ_eq_map (n := u), List.map_cons,
-    List.map_cons, List.map_cons, List.map_cons, List.map_cons, List.map_cons, List.map_map, List.map_map, List.map_map]
+  rw [List.range_succ_eq_map, List.range_succ_eq_map (n := u), List.map_cons,
+    List.map_cons, List.map_cons, List.map_map, List.map_map]
   refine List.map_congr_left fun j _ => ?_
   simp only [Function.comp_apply]
-  rw [show j.succ.succ.succ = j+3 from rfl,pow_add, Nat.mul_comm (2^j), ← Nat.div_div_eq_div_mul,
-    show (8*o+q)/2^3 = o by omega]
+  rw [show j.succ.succ = j+2 from rfl,pow_add, Nat.mul_comm (2^j), ← Nat.div_div_eq_div_mul,
+    show (4*o+q)/2^2 = o by omega]
 
 end ShrincsGolfCandidate.S2769.PkH

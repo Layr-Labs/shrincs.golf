@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.FoldSpec
 import ShrincsGolfCandidate.Match.Machine.ImgKeygen
 
@@ -103,37 +102,17 @@ abbrev coefBufB : BitVec 64 := 0x6000#64
 abbrev CBuf (b : Word) : Prop := b = coefBufA ∨ b = coefBufB ∨ b = 0x6400#64
 theorem cbuf {b : Word} (h : b = coefBufA ∨ b = coefBufB) : CBuf b := h.imp_right Or.inl
 
-/-- Field and grouping used by the retained Horner instructions. -/
-abbrev legacyFieldModulus : Nat := 135 * 2 ^ 121 - 7
-
-def legacyGrpLeaves (l g : Nat) : Nat := min 12 (htN l - 12 * g)
-def legacyGrpCalls (l g : Nat) : Nat := legacyGrpLeaves l g + 1
-def legacyGrpCoefs (l g : Nat) : Nat := 2 * legacyGrpLeaves l g + 1
-def legacyNGrps (l : Nat) : Nat := (htN l + 11) / 12
-
-def legacyCoefsOf : Nat → Nat → List Nat
-  | 0, _ => []
-  | n + 1, x => x % legacyFieldModulus :: legacyCoefsOf n (x / legacyFieldModulus)
-
-def legacyPolyAt (x : Nat) : List Nat → Nat
-  | [] => 0
-  | c :: cs => (c + x * legacyPolyAt x cs) % legacyFieldModulus
-
-def legacyCoefsM (seed : BitVec 128) (l tree g : Nat) : OracleComp HashSpec (List Nat) := do
-  let as ← Scheme.seqM (fun c => Scheme.hQuery (Wire.wirePrfHt l tree g c seed)) (legacyGrpCalls l g) 0
-  pure (legacyCoefsOf (legacyGrpCoefs l g) (joinAns as))
-
 /-- Polynomial coefficients as `coefs` leaves them: 32 bytes each, address of the last one at offset 800. -/
 structure CoefAt (s : MachineState) (a : Word) (cs : List Nat) : Prop where
   pos : 1 ≤ cs.length
   len : cs.length ≤ 25
-  lt : ∀ x ∈ cs, x < legacyFieldModulus
+  lt : ∀ x ∈ cs, x < P_F
   mem : ∀ i < cs.length, S2795.Machine.MemPreds.NodeAt s (a + BitVec.ofNat 64 (32 * i)) (BitVec.ofNat 129 (cs.getD i 0))
   last : s.getMem (a + 800#64) = a + BitVec.ofNat 64 (32 * (cs.length - 1))
 
-theorem polyAt_lt (x : Nat) (cs : List Nat) : legacyPolyAt x cs < legacyFieldModulus := by
+theorem polyAt_lt (x : Nat) (cs : List Nat) : polyAt x cs < P_F := by
   cases cs with
-  | nil => exact (by norm_num [legacyFieldModulus] : 0 < legacyFieldModulus)
-  | cons c cs => exact Nat.mod_lt _ (by norm_num [legacyFieldModulus])
+  | nil => exact (by norm_num [P_F] : 0 < P_F)
+  | cons c cs => exact Nat.mod_lt _ (by norm_num [P_F])
 
 end ShrincsGolfCandidate.S2769.Machine

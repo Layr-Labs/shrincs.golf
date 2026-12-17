@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SignerLog
 
 /-! # The search is the model of `SearchAll.lean` (`SignerModel.lean`): same lists, same calls; node values are a near-uniform part of an answer -/
@@ -8,7 +7,7 @@ namespace ShrincsGolfCandidate.S2769.Signer
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769
 open ShrincsGolfCandidate.S2795.Red (asked)
-open ShrincsGolfCandidate.Match (bins Shp disc tauH prs lon eqr lst vls luv sel exl scan Goodn Fulln lzy Bal BalAt)
+open ShrincsGolfCandidate.Match (Shp disc tauH prs lon eqr lst vls luv sel exl scan Goodn Fulln lzy Bal BalAt)
 
 open ShrincsGolfCandidate.Match.Shp (Inp Orc)
 
@@ -18,11 +17,8 @@ def shp : Tr → Shp
   | .tip r => .tip r
   | .join b n l r => .join b n (shp l) (shp r)
 
-/-- Actual join modulus, including the total Lean convention at zero. -/
-def rsd (b : Nat) (x : Node) : Fin (bins b) := ⟨x.toNat % b, by
-  by_cases hb : b = 0
-  · subst b; simpa [bins] using x.isLt
-  · simpa [bins, hb] using Nat.mod_lt x.toNat (Nat.pos_of_ne_zero hb)⟩
+/-- The low `b` bits. -/
+def rsd (b : Nat) (x : Node) : Fin (2 ^ b) := ⟨x.toNat % 2 ^ b, Nat.mod_lt _ (by positivity)⟩
 theorem agree_eq (b : Nat) : agree b = eqr (rsd b) := by
   funext x y
   rw [Bool.eq_iff_iff]
@@ -134,25 +130,24 @@ theorem toNat_merkle (v : Ans) : (merkleNodeOf v).toNat = v.toNat % 2 ^ 120 + v.
   omega
 
 open Finset in
-theorem bal_rsd {b : Nat} (hb : b ≤ 120) : Bal fun v : Ans => rsd (2 ^ b) (merkleNodeOf v) := by
-  have hb' : bins (2 ^ b) = 2 ^ b := by simp [bins]
-  have hp : 2 ^ (256 - b) * bins (2 ^ b) = 2 ^ 256 := by rw [hb', ← pow_add]; congr 1; omega
-  let e : Fin (2 ^ (256 - b)) × Fin (bins (2 ^ b)) ≃ Ans := (finProdFinEquiv.trans (finCongr hp)).trans BitVec.equivFin.symm.toEquiv
-  have he : ∀ x, rsd (2 ^ b) (merkleNodeOf (e x)) = x.2 := by
+theorem bal_rsd {b : Nat} (hb : b ≤ 120) : Bal fun v : Ans => rsd b (merkleNodeOf v) := by
+  have hp : 2 ^ (256 - b) * 2 ^ b = 2 ^ 256 := by rw [← pow_add]; congr 1; omega
+  let e : Fin (2 ^ (256 - b)) × Fin (2 ^ b) ≃ Ans := (finProdFinEquiv.trans (finCongr hp)).trans BitVec.equivFin.symm.toEquiv
+  have he : ∀ x, rsd b (merkleNodeOf (e x)) = x.2 := by
     intro x
     apply Fin.ext
-    have hx : (e x).toNat = x.2.1 + bins (2 ^ b) * x.1.1 := rfl
+    have hx : (e x).toNat = x.2.1 + 2 ^ b * x.1.1 := rfl
     show (merkleNodeOf (e x)).toNat % 2 ^ b = x.2.1
-    rw [toNat_merkle, hx, congrArg (fun z : Nat => z * x.1.1) hb']
+    rw [toNat_merkle, hx]
     obtain ⟨d, hd⟩ : 2 ^ b ∣ 2 ^ 120 := pow_dvd_pow 2 hb
     have : ∀ u w : Nat, (u % 2 ^ 120 + w * 2 ^ 120) % 2 ^ b = u % 2 ^ b := fun u w => by
       rw [Nat.add_mod, Nat.mod_mod_of_dvd _ (pow_dvd_pow 2 hb), Nat.mod_eq_zero_of_dvd ((pow_dvd_pow 2 hb).mul_left w), Nat.add_zero, Nat.mod_mod]
-    rw [this, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (show x.2.1 < 2 ^ b by simpa only [hb'] using x.2.2)]
+    rw [this, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt x.2.2]
   intro r
-  have : #{v : Ans | rsd (2 ^ b) (merkleNodeOf v) = r} = #{x : Fin (2 ^ (256 - b)) × Fin (bins (2 ^ b)) | x.2 = r} := by
+  have : #{v : Ans | rsd b (merkleNodeOf v) = r} = #{x : Fin (2 ^ (256 - b)) × Fin (2 ^ b) | x.2 = r} := by
     refine (card_equiv e fun x => ?_).symm
     simp only [mem_filter, mem_univ, true_and, he]
-  rw [this, show ({x : Fin (2 ^ (256 - b)) × Fin (bins (2 ^ b)) | x.2 = r} : Finset _) = univ ×ˢ {r} by ext x; simp only [mem_filter, mem_univ, true_and, mem_product, mem_singleton], card_product, card_univ, card_singleton,
+  rw [this, show ({x : Fin (2 ^ (256 - b)) × Fin (2 ^ b) | x.2 = r} : Finset _) = univ ×ˢ {r} by ext x; simp only [mem_filter, mem_univ, true_and, mem_product, mem_singleton], card_product, card_univ, card_singleton,
     Fintype.card_fin, Fintype.card_fin, Fintype.card_bitVec, mul_one, hp]
 
 open Finset in
@@ -174,14 +169,12 @@ theorem share_merkle (y : Node) : (#{v : Ans | merkleNodeOf v = y} : ℝ) ≤ 1 
   calc (#{v : Ans | merkleNodeOf v = y} : ℝ) ≤ ((2 ^ 8 * (2 ^ 57 * 2 ^ 64) : ℕ) : ℝ) := by exact_mod_cast h1
     _ ≤ _ := by norm_num
 
-/-- Exact balance is available for power-of-two moduli through 120 bits. -/
+/-- Every join matches at most 120 bits. -/
 def Bits : Tr → Prop
   | .tip _ => True
-  | .join b _ l r => (∃ d ≤ 120, b = 2 ^ d) ∧ Bits l ∧ Bits r
+  | .join b _ l r => b ≤ 120 ∧ Bits l ∧ Bits r
 theorem Bits.bal : ∀ {t}, Bits t → BalAt merkleNodeOf rsd (shp t)
   | .tip _, _ => trivial
-  | .join .., e => by
-    obtain ⟨⟨d, hd, rfl⟩, hl, hr⟩ := e
-    exact ⟨bal_rsd hd, hl.bal, hr.bal⟩
+  | .join .., e => ⟨bal_rsd e.1, e.2.1.bal, e.2.2.bal⟩
 
 end ShrincsGolfCandidate.S2769.Signer

@@ -1,7 +1,6 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedBillLaw2
 
-/-! The physical mask and the reveal law for the eighth-nonce view. -/
+/-! The physical mask and the reveal law for the quarter-nonce view. -/
 namespace ShrincsGolfCandidate.S2769.Red
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -15,9 +14,9 @@ namespace PairSite
 variable {s t : PairSite} {a b : Node × Node} {r r' : Reader}
   {sd sd' : List GoodDigest} {w w' : Plant}
 
-theorem idx_lt (s : PairSite) : s.idx.val < 4 := by
+theorem idx_lt (s : PairSite) : s.idx.val < 2 := by
   exact s.idx.isLt.trans_le (Nat.pow_le_pow_right (by decide : 0 < 2)
-    (show s.depth.val ≤ 2 from Nat.le_of_lt_succ s.depth.isLt))
+    (show s.depth.val ≤ 1 from Nat.le_of_lt_succ s.depth.isLt))
 
 /-- Different partners, sites or positions cannot share a physical reply. -/
 theorem wire_inj (h : s.wire a = t.wire b) : s = t ∧ a = b := by
@@ -50,12 +49,6 @@ theorem node_wire (s : PairSite) (a : Node × Node) : (s.node a).q = s.wire a :=
     rw [show (2 * o.val + i.val) / 2 = o.val by omega,
       show (2 * o.val + i.val) % 2 = i.val by omega]
 
-  · have hi : i.val < 4 := i.isLt
-    change S2795.Wire.wireBgsNode p.val 0 ((4 * o.val + i.val) / 4) 2
-      ((4 * o.val + i.val) % 4) a.1 a.2 = S2795.Wire.wireBgsNode p.val 0 o.val 2 i.val a.1 a.2
-    rw [show (4 * o.val + i.val) / 4 = o.val by omega,
-      show (4 * o.val + i.val) % 4 = i.val by omega]
-
 /-- Masking is restricted to evaluated pairs incident to the winner. -/
 theorem masked_iff (sw : Words) :
     s.masked r sd w a ↔ r.tests ∧ EarlyNode sd sw (s.node a) w := by
@@ -67,11 +60,6 @@ theorem masked_iff (sw : Words) :
   · have hi : i.val < 2 := i.isLt
     have e : (2 * o.val + i.val) / 2 = o.val := by omega
     have e' : (2 * o.val + i.val) % 2 = i.val := by omega
-    simp [node,incident,k,PairSite.i,e,e']
-
-  · have hi : i.val < 4 := i.isLt
-    have e : (4 * o.val + i.val) / 4 = o.val := by omega
-    have e' : (4 * o.val + i.val) % 4 = i.val := by omega
     simp [node,incident,k,PairSite.i,e,e']
 
 theorem same_partner (ha : s.masked r sd w a) (hb : t.masked r' sd' w' b)
@@ -92,7 +80,7 @@ theorem hidden_before (hm : ∀ g ∈ sd, g ∈ sd') (hh : s.hidden sd') : s.hid
    fun h => hh.2 (EdgeK.mono (PkE.hist_mono hm _) h)⟩
 
 theorem root_one_hidden (h0 : s.depth.val = 0) (hm : s.masked r sd w a)
-    (h : ¬s.hidden sd) : halfEvent sd := by
+    (h : ¬s.hidden sd) : Security.HalfBad sd := by
   obtain ⟨p,o,d,i⟩ := s
   have hd : d = 0 := Fin.ext h0
   subst d

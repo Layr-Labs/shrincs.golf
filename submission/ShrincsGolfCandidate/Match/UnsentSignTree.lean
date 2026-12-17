@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.UnsentSignBase
 import ShrincsGolfCandidate.Match.SkelCorrFts
 
@@ -188,18 +187,12 @@ theorem fts (h : Hash) (gd : GoodDigest) (tops : List (Node × Node)) (k tree lf
   intro j i a
   match j with
   | 0 =>
-    exact (Corr.save_fst h (U := 16) (r := 0) (ow := i / 8) (d := 2)
-      (e := (gd.ch.digits 0).getD 2 0) (digit_le gd.ch (r := 0) (by decide) 2) _).trans
-      (Corr.save_fst h (e := ([] : List Nat).getD 2 0) (Nat.zero_le _) _).symm
-  | 1 =>
-    exact (Corr.save_fst h (U := 16) (r := 0) (ow := i / 4) (d := 1)
-      (e := (gd.ch.digits 0).getD 1 0) (digit_le gd.ch (r := 0) (by decide) 1) _).trans
+    exact (Corr.save_fst h (digit_le gd.ch (r := 0) (by decide) 1) _).trans
       (Corr.save_fst h (e := ([] : List Nat).getD 1 0) (Nat.zero_le _) _).symm
-  | 2 =>
-    exact (Corr.save_fst h (U := 16) (r := 0) (ow := i / 2) (d := 0)
-      (e := (gd.ch.digits 0).getD 0 0) (digit_le gd.ch (r := 0) (by decide) 0) _).trans
+  | 1 =>
+    exact (Corr.save_fst h (digit_le gd.ch (r := 0) (by decide) 0) _).trans
       (Corr.save_fst h (e := ([] : List Nat).getD 0 0) (Nat.zero_le _) _).symm
-  | _ + 3 => rfl
+  | _ + 2 => rfl
 
 end Save
 
@@ -241,14 +234,14 @@ theorem Replay.layer_eq (E : Replay h seed v sr) (p : HTPos) (l : Nat) (hl : l <
 
 noncomputable def offered (h : Hash) (seed : BitVec 128) (gd : GoodDigest) (up : Node) :=
   let tops := (evalWithAnswerFn h (ftsRoundsM seed gd ROUNDS [])).1
-  let k := gd.pos.uLog + 3
+  let k := gd.pos.uLog + 2
   let c := upCtx (ftsCtx gd.pos.nat tops (gd.ch.digits 0)) k 0 (htTree 0 gd.pos.nat) (gd.pos.leafAt 0)
   evalWithAnswerFn h (fullU c (accU (skipOK 0) 0 (auth0Strip 0 up).2) (ftsShape gd.pos.uLog) k)
 
 /-- Full equality of selected trees, with just the saved openings replaced. -/
 theorem Replay.offered_eq (E : Replay h seed v sr) (gd : GoodDigest) (q : VT × VT)
     (hp : selected v sr (here gd.pos 0) = some q) :
-    let k := gd.pos.uLog + 3
+    let k := gd.pos.uLog + 2
     let tops := ownerTops v (posFin gd.pos)
     let c := upCtx (ftsCtx gd.pos.nat tops (gd.ch.digits 0)) k 0 (htTree 0 gd.pos.nat) (gd.pos.leafAt 0)
     offered h seed gd (sibling gd.pos 0 q) =

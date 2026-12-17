@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedPlantSite1
 import ShrincsGolfCandidate.S2795.RedFrame
 
@@ -97,7 +96,7 @@ end
 /-! ### Depth -/
 
 theorem labelDepth_edgeEnd (pos r owner d idx) : labelDepth (edgeEnd pos r owner d idx) < (14 - r.val) * 100 + 22 + (3 - d.val) * 18 + 16 := by
-  have := (owner_cap (posU pos.val) owner.val r d).2
+  have := cap_le r.isLt d.isLt
   simp only [edgeEnd, labelDepth]; omega
 
 theorem labelDepth_parent_lt (s : Site) {u : Label} (hu : u ∈ parents s) : labelDepth u < labelDepth (.inr s) := by
@@ -125,26 +124,29 @@ theorem labelDepth_parent_lt (s : Site) {u : Label} (hu : u ∈ parents s) : lab
   | htF l tr lf ci st =>
     rcases List.mem_cons.1 hu with rfl | hu
     · rcases st with ⟨_ | k, hk⟩
-      · simp only [chainLabel, labelDepth]; omega
+      · simp only [chainLabel, labelDepth]; split_ifs <;> omega
       · simp only [chainLabel, labelDepth]; omega
     · split_ifs at hu with h1
       · cases hu
       · obtain ⟨c, hc, rfl⟩ := mem_foldEnds hu
-        exact (labelDepth_end l tr lf c).trans_lt (by simp only [labelDepth]; omega)
+        have := labelDepth_end l tr lf c
+        rw [if_pos hc] at this
+        refine this.trans_lt ?_
+        change 55 < (if ci.val < Fold.foldA l.val then 1 else 100) + st.val
+        rw [if_neg h1]; omega
   | htLeaf l tr lf _ =>
     obtain ⟨j, _, rfl⟩ := List.mem_map.1 hu
-    refine (labelDepth_end ..).trans_lt ?_
-    have := foldShape l
-    simp only [labelDepth]
-    omega
+    have := labelDepth_end l tr lf ⟨Fold.foldA l.val + j.val, by have := (foldShape l).1; omega⟩
+    rw [if_neg (by dsimp only; omega)] at this
+    change _ < 200; omega
 
 theorem labelDepth_le (s : Site) : labelDepth (.inr s) ≤ 2000 := by
   cases s with
   | bgsGuard _ _ _ st => have := st.isLt; simp only [labelDepth]; omega
   | bgsMerge _ r _ _ => simp only [labelDepth]; split_ifs <;> omega
-  | bgsEdge p r o d _ st => have := st.isLt; have := (owner_cap (posU p.val) o.val r d).2; simp only [labelDepth]; omega
+  | bgsEdge _ r _ d _ st => have := st.isLt; have := cap_le r.isLt d.isLt; simp only [labelDepth]; omega
   | bgsNode => simp only [labelDepth]; omega
-  | htF l _ _ ci st => have := st.isLt; have := width_le l ci; have := htL_le l; simp only [labelDepth]; omega
+  | htF l _ _ _ st => have := st.isLt; have := htW_le l.val; simp only [labelDepth]; split_ifs <;> omega
   | htLeaf => simp only [labelDepth]; omega
 
 /-! ### Addresses -/
@@ -152,7 +154,7 @@ theorem labelDepth_le (s : Site) : labelDepth (.inr s) ≤ 2000 := by
 /-- Number of inputs. An absorbing step also takes one or two ends. -/
 def arity : Site → Nat
   | .bgsGuard .. | .bgsEdge .. => 1
-  | .htF l _ _ ci st => if ci.val < (Fold.row l.val).plain then 1 else if (Fold.row l).pad ((Fold.row l).ix ci st) then 2 else 3
+  | .htF l _ _ ci st => if ci.val < Fold.foldA l.val then 1 else if 2 * Scheme.Fold.foldIx l.val ci.val st.val + 1 < Fold.foldA l.val then 3 else 2
   | .bgsMerge .. | .bgsNode .. => 2
   | .htLeaf .. => 3
 theorem parents_length (s : Site) : (parents s).length = arity s := by
@@ -191,13 +193,13 @@ theorem siteAddr_ok (s : Site) : (siteAddr s).Ok := by
   | bgsMerge pos r ow lf =>
     exact ⟨Nat.le_of_ble_eq_true rfl, r.isLt.trans (by decide), bgsWord1_lt _ _ _, pow_lt_4096 lf.isLt ((roundL_le _).trans (by decide)), (by decide : 0 < 32), (by decide : 0 < 128)⟩
   | bgsEdge pos r ow d idx st =>
-    have h1 := roundL_le r.val; have h2 := d.isLt; have h3 := (owner_cap (posU pos.val) ow.val r d).2; have h4 := st.isLt
+    have h1 := roundL_le r.val; have h2 := d.isLt; have h3 := cap_le r.isLt d.isLt; have h4 := st.isLt
     exact ⟨Nat.le_of_ble_eq_true rfl, r.isLt.trans (by decide), bgsWord1_lt _ _ _, pow_lt_4096 idx.isLt (by omega), (by omega : d.val < 32), (by omega : st.val < 128)⟩
   | bgsNode pos r ow d idx hr =>
     have h1 := roundL_le r.val; have h2 := d.isLt
     exact ⟨Nat.le_of_ble_eq_true rfl, r.isLt.trans (by decide), bgsWord1_lt _ _ _, pow_lt_4096 idx.isLt (by omega), (by omega : d.val < 32), (by decide : 0 < 128)⟩
   | htF l tr lf ci st =>
-    have h1 := htN_le l.val; have h2 := lf.isLt; have h3 := htL_le l.val; have h4 := ci.isLt; have h5 := width_le l ci; have h6 := st.isLt
+    have h1 := htN_le l.val; have h2 := lf.isLt; have h3 := htL_le l.val; have h4 := ci.isLt; have h5 := htW_le l.val; have h6 := st.isLt
     exact ⟨Nat.le_of_ble_eq_true rfl, l.isLt.trans (by decide), tree_lt _ tr, (by omega : lf.val < 4096), (by omega : ci.val < 32), (by omega : st.val < 128)⟩
   | htLeaf l tr lf n =>
     have h1 := htN_le l.val; have h2 := lf.isLt

@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PathStep
 import ShrincsGolfCandidate.S2795.PathStart
 /-! # Weighted middle code: model, one round, scores (`CodeWTA.lean`). Only what depends on the code; the rest is used from `S2795`. -/

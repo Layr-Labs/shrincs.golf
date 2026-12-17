@@ -1,6 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
-import ShrincsGolfCandidate.S54.Prime
-import ShrincsGolfCandidate.Match.BudCount
 import ShrincsGolfCandidate.Match.BudDig
 import ShrincsGolfCandidate.Match.UnsentBud60Layer
 import ShrincsGolfCandidate.S2795.BudVDigest
@@ -9,8 +6,10 @@ import ShrincsGolfCandidate.S2795.BudVSign
 /-! # The 26-level signing potential, with skips and stale lower failures. -/
 
 namespace Next60
+open ShrincsGolfCandidate.S2795.Sheet (ZR)
 
-theorem moment : z 0 * direct 3 * Match2769.signRate * Uq 0 ≤ 2^16 := moment_lt.le
+/-- Signing moment for the single-tier fold with twelve-leaf PRF groups. -/
+theorem moment : z 0 * ZR * Uq 0 ≤ 2^16 := moment_lt.le
 
 end Next60
 
@@ -22,10 +21,10 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM searchSkipM compBlocks compB
 open ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2795.Budgets (OnlyQueries onlyQueries_pure onlyQueries_hQuery onlyQueries_bind onlyQueries_mono V V_pure V_bind_le V_of_compBlocks_le V_query RCache roRun
   roRun_preserves_fresh expectedValue_ro_fresh probEvent_not_uniform card_bitVec_any zSign one_le_zSign)
-open ShrincsGolfCandidate.S2795.Budgets.SignV (qE qE_mono qE_mul qE_add qE_pow qE_one qE_nat qE_div pr_unif two256)
+open ShrincsGolfCandidate.S2795.Budgets.SignV (qE qE_mono qE_mul qE_add qE_pow qE_one qE_nat qE_div zSign_le pr_unif two256)
 open ShrincsGolfCandidate.CodeW (card_choice)
 open ShrincsGolfCandidate.S2795.Budgets.SignV (card_fu filter_cons sum_fib)
-open ShrincsGolfCandidate.S2795.Sheet (slot)
+open ShrincsGolfCandidate.S2795.Sheet (FS slot ZR)
 open Match2769 (tree npos Z Z1 Z3 acc)
 open ShrincsGolfCandidate.S2769.BudU
 open scoped BigOperators ENNReal
@@ -127,9 +126,9 @@ theorem wgt_list {β : Type} [DecidableEq β] (f : HTPos → β) (C D : Nat) (h 
     rw [List.length_cons, Nat.add_mul, Nat.one_mul]; omega
 
 /-- Answers per unit of weight. -/
-def Mch : Nat := HMSG_MULT * (2 ^ 70 * 255 ^ 13)
+def Mch : Nat := HMSG_MULT * (2 ^ 52 * 255 ^ 15)
 
-theorem Mch_mul (C : Nat) (hC : C = 2 ^ 70 * 255 ^ 13) (a : Nat) : a * HMSG_MULT * C = a * Mch := by
+theorem Mch_mul (C : Nat) (hC : C = 2 ^ 52 * 255 ^ 15) (a : Nat) : a * HMSG_MULT * C = a * Mch := by
   rw [hC, Mch, Nat.mul_assoc]
 
 attribute [irreducible] Mch
@@ -240,25 +239,11 @@ open ShrincsGolfCandidate.S2795.Budgets.SignV (sum_filter_mono sum_filter_or)
 
 /-- The signer skips position `p`. -/
 abbrev Skip (b3 : List Nat) (b2 : List (Nat × Nat)) (p : HTPos) : Prop := p.lf3.val ∈ b3 ∨ (p.lf3.val, p.lf2.val) ∈ b2
-/-- The nonzero step from the PRF answer is invertible modulo SALT_P. -/
-theorem salt_inj {a : BitVec 256} {i j : Nat} (hi : i < M_FTS) (hj : j < M_FTS)
-    (e : saltAt (saltSeed a) i = saltAt (saltSeed a) j) : i = j := by
-  have p : Nat.Prime SALT_P := ShrincsGolfCandidate.S54.modulus_prime
-  have ht := Nat.mod_lt (a.toNat / 2^128) (show 0 < SALT_P - 1 by decide)
-  have hc : Nat.Coprime SALT_P (saltSeed a).step := by
-    refine p.coprime_iff_not_dvd.mpr ?_
-    simp only [saltSeed]
-    intro h
-    have := Nat.le_of_dvd (by omega) h
-    omega
-  have h := congrArg BitVec.toNat e
-  have small (n : Nat) : n % SALT_P < 2 ^ SALT_BITS :=
-    (Nat.mod_lt n p.pos).trans (by decide)
-  simp only [saltAt, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (small _)] at h
-  have he : i * (saltSeed a).step ≡ j * (saltSeed a).step [MOD SALT_P] :=
-    Nat.ModEq.add_left_cancel' (saltSeed a).start h
-  have hlim : M_FTS < SALT_P := by decide
-  exact (he.cancel_right_of_coprime hc).eq_of_lt_of_lt (hi.trans hlim) (hj.trans hlim)
+theorem rAt_inj {r0 : MRVal} {s s' : Nat} (hs : s < M_FTS) (hs' : s' < M_FTS) (e : rAtM r0 s = rAtM r0 s') : s = s' := by
+  unfold rAtM at e
+  have h := congrArg BitVec.toNat (add_left_cancel e)
+  have b : M_FTS < 2 ^ SALT_BITS := by decide
+  rwa [BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (hs.trans b), Nat.mod_eq_of_lt (hs'.trans b)] at h
 
 variable {rej : Nat} {b3 : List Nat} {b2 : List (Nat × Nat)}
 
@@ -315,41 +300,62 @@ theorem shr_one : ∑ p, shr p = 1 := by
   simp only [shr,div_eq_mul_inv]
   rw [← Finset.sum_mul, ← Nat.cast_sum, slot_sum, ENNReal.mul_inv_cancel Z_ne (ENNReal.natCast_ne_top _)]
 
-/-- The three masses are computed from the actual shallow-leaf counts. -/
-theorem shr_avg (g : Nat → ℚ) (hg : ∀ s < 3, 0 ≤ g s) :
-    ∑ p, shr p * qE (g p.sh) = qE (Next60.avg g) := by
-  let w (i : Nat) := ((npos i * slot i : Nat) : ℚ) / Z
-  have e : Next60.avg g = w 0 * g 0 + w 1 * g 1 + w 2 * g 2 := by
-    rw [Next60.avg, show w 0 = 325/468 by decide +kernel,
-      show w 1 = 138/468 by decide +kernel, show w 2 = 5/468 by decide +kernel]
-    ring
+theorem shr_z (i : Nat) (hi : i = 1 ∨ i = 8) :
+    ∑ p, shr p * qE (Next60.z (i+p.sh)) = qE (Next60.avg i) := by
+  have e : Next60.avg i = ((npos 0 * slot 0 : Nat) : ℚ) / Z * Next60.z (i+0) +
+      ((npos 1 * slot 1 : Nat) : ℚ) / Z * Next60.z (i+1) +
+      ((npos 2 * slot 2 : Nat) : ℚ) / Z * Next60.z (i+2) := by
+    rcases hi with rfl|rfl <;> decide +kernel
   have hz : 0 < Z := by decide +kernel
-  have hw (j : Nat) : 0 ≤ w j := by unfold w; positivity
-  have m (j : Nat) (hj : j < 3) := mul_nonneg (hw j) (hg j hj)
-  have a (p : HTPos) : shr p * qE (g p.sh) =
-      (p.slot : ℝ≥0∞) * qE (g p.sh) * (Z : ℝ≥0∞)⁻¹ := by
+  have w (j : Nat) : 0 ≤ ((npos j * slot j : Nat) : ℚ) / Z := by positivity
+  have m (j : Nat) (hj : j < 3) := mul_nonneg (w j) (z_nn (i+j) (by omega))
+  have a (p : HTPos) : shr p * qE (Next60.z (i+p.sh)) =
+      (p.slot : ℝ≥0∞) * qE (Next60.z (i+p.sh)) * (Z : ℝ≥0∞)⁻¹ := by
     rw [shr,div_eq_mul_inv]; ring
-  rw [Finset.sum_congr rfl fun p _ => a p, ← Finset.sum_mul, sum_class fun s => qE (g s), e,
+  rw [Finset.sum_congr rfl fun p _ => a p, ← Finset.sum_mul, sum_class fun s => qE (Next60.z (i+s)), e,
     qE_add (add_nonneg (m 0 (by decide)) (m 1 (by decide))) (m 2 (by decide)),
-    qE_add (m 0 (by decide)) (m 1 (by decide)), qE_mul (hw 0), qE_mul (hw 1), qE_mul (hw 2)]
-  unfold w
-  rw [qE_div _ hz, qE_div _ hz, qE_div _ hz]
+    qE_add (m 0 (by decide)) (m 1 (by decide)), qE_mul (w 0), qE_mul (w 1), qE_mul (w 2),
+    qE_div _ hz, qE_div _ hz, qE_div _ hz]
   simp only [div_eq_mul_inv]; ring
+
+theorem shr_step (l : Nat) (B : ℝ≥0∞) (Y : Nat → ℝ≥0∞) :
+    ∑ p, shr p * step l B (Y p.sh) = step l B (∑ p, shr p * Y p.sh) := by
+  simp only [step, mul_add, Finset.sum_add_distrib, ← Finset.sum_mul, shr_one, one_mul]
+  simp only [mul_left_comm (shr _) (qE (Next60.stage l)), Finset.mul_sum]
+
+theorem shr_F (B : ℝ≥0∞) :
+    ∑ p, shr p * fCost p.sh B =
+    qE (Next60.avg 1) * qE (Next60.Sr 0) * qE (Next60.zT 3) +
+    qE (Next60.avg 8) * qE (Next60.pL 0) * B := by
+  simp only [fCost, mul_add, Finset.sum_add_distrib, ← mul_assoc, ← Finset.sum_mul]
+  rw [shr_z 1 (.inl rfl), shr_z 8 (.inr rfl)]
 
 theorem shr_attempt {X : ℚ} (hx : 0 ≤ X) :
     ∑ p, shr p * attempt p.sh (qE X) ≤ qE (Next60.k 0 + Next60.k 1 * X) := by
-  let g (s : Nat) := Next60.success (Next60.fStage s) + Next60.failure (Next60.fFail s) * X
-  have pos (s : Nat) (hs : s < 3) : 0 ≤ g s := by
-    obtain ⟨a,b⟩ := Next60.floors s hs
-    exact add_nonneg ((by decide +kernel : 0 ≤ Next60.floorA).trans a)
-      (mul_nonneg ((by decide +kernel : 0 ≤ Next60.floorB).trans b) hx)
-  have e : Next60.avg g = Next60.success (Next60.avg Next60.fStage) +
-      Next60.failure (Next60.avg Next60.fFail) * X := by
-    unfold Next60.avg g Next60.success Next60.failure
-    ring
-  refine le_trans (le_of_eq ?_) (qE_mono (add_le_add Next60.affine.1 (mul_le_mul_of_nonneg_right Next60.affine.2 hx)))
-  rw [← e, ← shr_avg g pos]
-  exact Finset.sum_congr rfl fun p _ => congrArg (shr p * ·) (attempt_eq (sh_lt p) hx)
+  have h := Next60.affine
+  have a (l : Nat) (hl : l < 3) : 0 ≤ Next60.stage l :=
+    mul_nonneg (z_nn (4+l) (by omega)) (sr_nn _ (by omega))
+  have b (l : Nat) (hl : l < 3) : 0 ≤ Next60.failC l :=
+    mul_nonneg (z_nn (11+l) (by omega)) (pL_nn _)
+  have f : 0 ≤ Next60.avg 1 := by decide +kernel
+  have g : 0 ≤ Next60.avg 8 := by decide +kernel
+  have sr := sr_nn 0 (by decide)
+  have op : 0 ≤ Next60.zT 3 := z_nn 7 (by decide)
+  have pf := pL_nn 0
+  have a0 := a 0 (by decide)
+  have a1 := a 1 (by decide)
+  have a2 := a 2 (by decide)
+  have b0 := b 0 (by decide)
+  have b1 := b 1 (by decide)
+  have b2 := b 2 (by decide)
+  refine le_trans (le_of_eq ?_) (qE_mono (add_le_add h.1 (mul_le_mul_of_nonneg_right h.2 hx)))
+  unfold attempt
+  rw [shr_step 2 _ (fun s => step 1 _ (step 0 _ (fCost s _))), shr_step 1 _ (fun s => step 0 _ (fCost s _)),
+    shr_step 0 _ (fun s => fCost s _), shr_F]
+  unfold step
+  repeat first | rw [qE_add (by positivity) (by positivity)] | rw [qE_mul (by positivity)]
+  ring
+
 
 theorem u_one (j : Nat) (h : j ≤ REJ_CAP + 1) : 1 ≤ Next60.Uq j := Next60.signs.2.1 j h
 theorem u_nn {j : Nat} (h : j ≤ REJ_CAP + 1) : 0 ≤ Next60.Uq j := zero_le_one.trans (u_one j h)
@@ -366,61 +372,42 @@ theorem level60_le {j : Nat} (hj : j ≤ REJ_CAP) (c : PrefixCache)
   have n1 := k 1 (by decide)
   have u0 := u_nn (j := j) (by omega)
   have u1 := u_nn (j := j + 1) (by omega)
-  obtain ⟨hlo,hl⟩ := Next60.level.2 j (hj.trans_lt (by decide))
-  let v := Next60.Uq (j+1)
-  let lo := Next60.floorAt v
-  let x := Next60.Uq j - lo
-  let y := max 0 (v-lo)
-  have hx : 0 ≤ x := sub_nonneg.mpr hlo
-  have hy : 0 ≤ y := le_max_left _ _
-  have hban : 0 ≤ Next60.banned j := by unfold Next60.banned; positivity
-  have hst : 0 ≤ Next60.stale j := by unfold Next60.stale; positivity
-  have es : Next60.stale j = j * 512 * 36 / (Z : ℚ) := by
-    unfold Next60.stale Next60.banned
-    rw [show (Z : ℚ) = 2^18 * Z1 * Z3 by exact_mod_cast (rfl : Z = 2^18 * Z1 * Z3)]
-    ring
   have bound : ∑ p, shr p * afterDigest c j p ≤
-      qE (Next60.k 0 + Next60.k 1*v + Next60.banned j*x + Next60.stale j*y) := by
-    rw [qE_add (by unfold v; positivity) (by positivity), qE_add (by unfold v; positivity) (by positivity),
-      qE_mul hban, qE_mul hst, es]
-    refine le_trans ?_ (add_le_add (add_le_add (shr_attempt u1) (skip_share hb _)) (stale_share c hf _))
+      qE ((j * (6/Z3) : ℚ) * Next60.Uq j + Next60.k 0 +
+        (Next60.k 1 + (j*512*36/Z : ℚ)) * Next60.Uq (j+1)) := by
+    refine le_trans ?_ (le_of_eq (congrArg qE (show
+        (j * (6/Z3) : ℚ) * Next60.Uq j + ((j*512*36/Z : ℚ) * Next60.Uq (j+1) +
+        (Next60.k 0 + Next60.k 1 * Next60.Uq (j+1))) = _ by ring)))
+    rw [qE_add (by positivity) (by positivity), qE_add (by positivity) (by positivity),
+      qE_mul (a := (j * (6/Z3) : ℚ)) (by positivity), qE_mul (a := (j*512*36/Z : ℚ)) (by positivity)]
+    refine le_trans ?_ (add_le_add (skip_share hb _) (add_le_add (stale_share c hf _) (shr_attempt u1)))
     rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
     refine Finset.sum_le_sum fun p _ => ?_
     have e : c.banned p = true ↔ Skip c.bad3 c.bad2 p := by simp [PrefixCache.banned, Skip]
     rw [← mul_add, ← mul_add, afterDigest, if_congr e rfl rfl]
     refine mul_le_mul' le_rfl ?_
-    split
-    · next h =>
-        have a := skip_excess (sh_lt p) u1 (Next60.Uq j)
-        rw [max_eq_right hx, add_comm] at a
-        exact a.trans le_self_add
-    · next h =>
-        rw [add_zero]
-        split
-        · next h' =>
-            rw [add_comm _ (qE y)]
-            exact skip_excess (sh_lt p) u1 v
-        · exact le_self_add
-  refine (mul_le_mul' Next60.Bud.zSign_rate (add_le_add le_rfl (mul_le_mul' le_rfl bound))).trans ?_
+    split_ifs
+    all_goals first | exact le_self_add | exact le_self_add.trans le_add_self | exact le_add_self.trans le_add_self
+  refine (mul_le_mul' zSign_le (add_le_add le_rfl (mul_le_mul' le_rfl bound))).trans ?_
   have h3 := sub_nonneg.mpr acc_le
   have h4 := acc_nn
-  rw [← qE_mul h3, ← qE_mul h4, ← qE_add (by positivity) (by unfold v; positivity), ← qE_mul zr]
-  exact qE_mono hl
+  rw [← qE_mul h3, ← qE_mul h4, ← qE_add (by positivity) (by positivity), ← qE_mul zr]
+  exact qE_mono (Next60.level.2 j (hj.trans_lt (by decide)))
 
-def future (r0 : BitVec 256) (msg : Message) (trial : Nat) (q : Query) : Prop :=
-  ∃ s, trial ≤ s ∧ s < M_FTS ∧ q = wireHMsg (widen (saltAt (saltSeed r0) s)) msg
+def future (r0 : MRVal) (msg : Message) (trial : Nat) (q : Query) : Prop :=
+  ∃ s, trial ≤ s ∧ s < M_FTS ∧ q = wireHMsg (widen (rAtM r0 s)) msg
 
-theorem future_tag (r0 : BitVec 256) (msg : Message) (trial : Nat) : ∀ q, future r0 msg trial q → queryTag q = 3 := by
+theorem future_tag (r0 : MRVal) (msg : Message) (trial : Nat) : ∀ q, future r0 msg trial q → queryTag q = 3 := by
   rintro _ ⟨s,_,_,rfl⟩; exact queryTag_wireHMsg _ _
 
-theorem Inv.digest {r0 : BitVec 256} {msg : Message} {trial j : Nat} {c : PrefixCache} {ch : RCache}
+theorem Inv.digest {r0 : MRVal} {msg : Message} {trial j : Nat} {c : PrefixCache} {ch : RCache}
     (h : Inv (future r0 msg trial) j c ch) (ht : trial < M_FTS) (u : BitVec 256) :
-    Inv (future r0 msg (trial+1)) j c (ch.cacheQuery (wireHMsg (widen (saltAt (saltSeed r0) trial)) msg) u) := by
+    Inv (future r0 msg (trial+1)) j c (ch.cacheQuery (wireHMsg (widen (rAtM r0 trial)) msg) u) := by
   refine ⟨?_,?_,h.ban,h.stale⟩
   · rintro _ ⟨s,hs,hb,rfl⟩
     rw [QueryCache.cacheQuery_of_ne]
     · exact h.msg _ ⟨s,by omega,hb,rfl⟩
-    · intro e; have := salt_inj hb ht (widen_inj (wireHMsg_inj e).1); omega
+    · intro e; have := rAt_inj hb ht (widen_inj (wireHMsg_inj e).1); omega
   · intro i hi p hp q hq
     rw [QueryCache.cacheQuery_of_ne]
     · exact h.fresh i hi p hp q hq
@@ -428,9 +415,9 @@ theorem Inv.digest {r0 : BitVec 256} {msg : Message} {trial j : Nat} {c : Prefix
 
 attribute [local irreducible] signAttemptS signLoopS afterDigest attempt
 
-theorem V_loop60 (C : SearchCosts60 S U) (seed : BitVec 128) (msg : Message) (t3 : Top) (r0 : BitVec 256) :
+theorem V_loop60 (C : SearchCosts60 S U) (seed : BitVec 128) (msg : Message) (t3 : Top) (r0 : MRVal) :
     ∀ fuel trial j c ch, trial + fuel ≤ M_FTS → j ≤ REJ_CAP → Inv (future r0 msg trial) j c ch →
-    V zSign (signLoopS S U seed msg t3 (saltSeed r0) fuel trial j c) ch ≤ qE (Next60.Uq j) := by
+    V zSign (signLoopS S U seed msg t3 r0 fuel trial j c) ch ≤ qE (Next60.Uq j) := by
   intro fuel
   induction fuel with
   | zero =>
@@ -452,7 +439,7 @@ theorem V_loop60 (C : SearchCosts60 S U) (seed : BitVec 128) (msg : Message) (t3
       dsimp only
       cases he : c.banned gd.pos
       · simp only [Bool.false_eq_true, if_false]
-        refine V_attempt60 C (future_tag _ _ _) h' seed t3 (saltAt (saltSeed r0) trial) gd he _ (qE (Next60.Uq (j+1))) ?_ ?_
+        refine V_attempt60 C (future_tag _ _ _) h' seed t3 (rAtM r0 trial) gd he _ (qE (Next60.Uq (j+1))) ?_ ?_
         · intro s ch'; exact (V_pure _ _ _).le
         · intro c' ch' hn
           dsimp only
@@ -497,45 +484,39 @@ theorem site_search {j : Nat} {p : HTPos} {q : Query} (hj : j < 4) (h : site j p
   · exact .inr (.inl ⟨_,_,by omega,h⟩)
 
 /-- The leaves of the top tree, then the search. -/
-theorem V_topFactor {z : ℝ≥0∞} (hz : 1 ≤ z) {B : ℝ≥0∞}
-    (hs : ∀ nds ch, (∀ k i n a b, ch ((htCtx 3 0 nds).ask k i n a b) = none) →
-      V z (S (htCtx 3 0 nds) (htShape 3) (htHeight 3)) ch ≤ B) (seed : BitVec 128) :
-    V z (htTreeS S seed 3 0) ∅ ≤ z ^ tree 3 * B := by
-  unfold htTreeS
-  refine (V_bind_le z _ _ ∅ B fun y hy => ?_).trans (mul_le_mul' (V_of_compBlocks_le z hz _ (tree 3)
-    (fun h => (cost_leaves h seed (by decide : 3 < 4) 0 none).le) ∅) le_rfl)
-  refine (V_bind_le z _ _ y.2 1 fun _ _ => by rw [V_pure]).trans ?_
-  rw [mul_one]
-  exact hs _ _ fun k i n a b => roRun_preserves_fresh (pl_leaves _ _ _ _) (not_plain_TQ (by decide) (tq_ask (by decide) (by decide) _ _ _ _ _ _)) ∅ rfl y hy
-
 theorem V_topTree {z : ℝ≥0∞} (hz : 1 ≤ z) {x : Nat} (hs : ∀ nds, SearchCostS S z (htCtx 3 0 nds) (htShape 3) (htHeight 3) x) (seed : BitVec 128) :
     V z (htTreeS S seed 3 0) ∅ ≤ z ^ (tree 3 + x) := by
-  rw [pow_add]
-  exact V_topFactor hz hs seed
+  unfold htTreeS
+  refine (V_bind_le z _ _ ∅ (z ^ x) fun y hy => ?_).trans ((mul_le_mul' (V_of_compBlocks_le z hz _ (tree 3)
+    (fun h => (cost_leaves h seed (by decide : 3 < 4) 0 none).le) ∅) le_rfl).trans ?_)
+  · refine (V_bind_le z _ _ y.2 1 fun _ _ => by rw [V_pure]).trans ?_
+    rw [mul_one]
+    exact hs _ _ fun k i n a b => roRun_preserves_fresh (pl_leaves _ _ _ _) (not_plain_TQ (by decide) (tq_ask (by decide) (by decide) _ _ _ _ _ _)) ∅ rfl y hy
+  · rw [← pow_add]
 
 attribute [local irreducible] Sparse.treeM htTreeS
 
-/-- **Signing moment of 2,754**: `E[2^(16 N / BUDGET_SIGN)] ≤ 2^16` for the compressions `N` of one signature, from the search costs alone. -/
+/-- **Signing moment of 2,755**: `E[2^(16 N / BUDGET_SIGN)] ≤ 2^16` for the compressions `N` of one signature, from the search costs alone. -/
 theorem V_signIdealS60_le (C : SearchCosts60 S U) (sk : SecretKey) (msg : Message) : V zSign (signIdealS S U sk msg) ∅ ≤ 2 ^ 16 := by
   obtain ⟨-, -, -, -, n6⟩ := Next60.signs
   have hU : 1 ≤ qE (Next60.Uq 0) := by rw [← qE_one]; exact qE_mono (u_one 0 (by omega))
-  have hz : 1 ≤ qE Match2769.signRate := one_le_zSign.trans Next60.Bud.zSign_rate
+  have hz : 1 ≤ qE ZR := one_le_zSign.trans zSign_le
   have top := Next60.Bud.top_le
-  have start := V_topFactor one_le_zSign C.top (skSeedOf sk)
+  have start := V_topTree one_le_zSign C.top (skSeedOf sk)
   rw [← V_sparse] at start
   rw [signIdealS, signWithFuelS]
-  refine (V_bind_le zSign _ _ ∅ (qE Match2769.signRate * qE (Next60.Uq 0)) fun x hx => ?_).trans ((mul_le_mul' start le_rfl).trans ?_)
+  refine (V_bind_le zSign _ _ ∅ (qE ZR * qE (Next60.Uq 0)) fun x hx => ?_).trans ((mul_le_mul' start le_rfl).trans ?_)
   · have hT : OnlyQueries (fun q => queryTag q < 2) (Sparse.treeM S (skSeedOf sk)) := top_low C.link _
     dsimp only
     cases x.1.1.top with
     | none => rw [V_pure]; exact one_le_mul hz hU
     | some p =>
       refine (V_bind_le zSign _ _ x.2 (qE (Next60.Uq 0)) fun y hy => ?_).trans (mul_le_mul' ((V_of_compBlocks_le zSign one_le_zSign _ 1
-        (fun h => by rw [compBlocks_hQuery, blocks_wirePrfMsg]) _).trans ((pow_one zSign).le.trans Next60.Bud.zSign_rate)) le_rfl)
+        (fun h => by rw [compBlocks_hQuery, blocks_wirePrfMsg]) _).trans ((pow_one zSign).le.trans zSign_le)) le_rfl)
       have hf : ∀ q, 3 ≤ queryTag q → y.2 q = none := fun q h =>
         roRun_preserves_fresh ((onlyQueries_hQuery (fun q => queryTag q < 3) _).mpr (by rw [queryTag_wirePrfMsg]; decide)) (fun h' => by omega) x.2
           (roRun_preserves_fresh hT (fun h' => by omega) ∅ rfl x hx) y hy
-      refine V_loop60 C _ msg _ y.1 M_FTS 0 0 {} y.2 (by omega) (by decide) ⟨?_,?_,le_rfl,le_rfl⟩
+      refine V_loop60 C _ msg _ _ M_FTS 0 0 {} y.2 (by omega) (by decide) ⟨?_,?_,le_rfl,le_rfl⟩
       · intro q hq; exact hf _ (future_tag _ _ _ q hq).ge
       · intro j hj p _ q hq
         rcases site_search hj hq with ht|ht
@@ -543,9 +524,8 @@ theorem V_signIdealS60_le (C : SearchCosts60 S U) (sk : SecretKey) (msg : Messag
         · exact top_fresh C.link sk hx hy ht
   · rw [← mul_assoc]
     have t0 : 0 ≤ Next60.z 0 := z_nn 0 (by decide)
-    refine (mul_le_mul' (mul_le_mul' (mul_le_mul' top le_rfl) le_rfl) le_rfl).trans ?_
-    have td := mul_nonneg t0 (direct_nn 3)
-    rw [← qE_mul t0, ← qE_mul td, ← qE_mul (mul_nonneg td n6)]
+    refine (mul_le_mul' (mul_le_mul' top le_rfl) le_rfl).trans ?_
+    rw [← qE_mul t0, ← qE_mul (mul_nonneg t0 n6)]
     refine (qE_mono Next60.moment).trans (le_of_eq ?_)
     rw [qE_pow (by norm_num)]
     congr 1
@@ -560,7 +540,7 @@ theorem one_le_zKey : 1 ≤ Match2769.zKey := by
   unfold Match2769.zKey
   exact ENNReal.one_le_rpow one_le_two (by unfold COMPRESSION_TAIL_PARAMETER BUDGET_KEYGEN; norm_num)
 
-/-- **Keygen moment**, with 55 calls to spare (`Next60.keygen_ok`). -/
+/-- **Keygen moment**, with 806 calls to spare (`Next60.keygen_ok`). -/
 theorem V_keygenIdealS60_le (hs : KeyTable60 S) (sk : SecretKey) : V Match2769.zKey (keygenIdealS S sk) ∅ ≤ 2 ^ 16 := by
   have hk : tree 3 + Next60.XK + 3 ≤ BUDGET_KEYGEN := by
     have := Next60.keygen_ok
@@ -572,74 +552,5 @@ theorem V_keygenIdealS60_le (hs : KeyTable60 S) (sk : SecretKey) : V Match2769.z
     refine (pow_le_pow_right₀ one_le_zKey hk).trans (le_of_eq ?_)
     rw [Match2769.zKey, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul, div_mul_cancel₀ _ (by norm_num [BUDGET_KEYGEN])]
     norm_num [COMPRESSION_TAIL_PARAMETER]
-
-section
-open ShrincsGolfCandidate.Match (Mo)
-open ShrincsGolfCandidate.S2769.Signer
-open ShrincsGolfCandidate.S2795.Budgets (zSign_eq_ofReal)
-open ShrincsGolfCandidate.Match.Cost (pwL pwL_le)
-
-/-- The only numerical inputs required from the two lazy top searches. -/
-def TopPrice (Q i : Nat) : Prop :=
-  Mo merkleNodeOf rsd (zR Q) (Next60.tr 3) 1 ≤
-    BiasedJoin.bound * ((Next60.rootN i : ℝ) / ShrincsGolfCandidate.Match.Cost.S)
-
-private theorem paid {Q i : Nat} (hi : i ∈ [3,7]) (hq : 111744 ≤ Q)
-    (hS : Like S) (price : TopPrice Q i) (ends : List (List Node)) (ch : RCache)
-    (hf : ∀ k j n a b, ch ((htCtx 3 0 ends).ask k j n a b) = none) :
-    V (ENNReal.ofReal (zR Q)) (S (htCtx 3 0 ends) (htShape 3) (htHeight 3)) ch ≤
-      qE (Next60.direct i) := by
-  have hh : zR Q ^ (htShape 3).hard ≤ 2^16 := by
-    rw [Next60.hard_values.2.1, ← zR_pow (Q := Q) (by omega)]
-    exact pow_le_pow_right₀ (zR_one _) hq
-  refine (top_moment hS ends (zR_one _) hh ch hf).trans
-    (ENNReal.ofReal_le_ofReal ((add_le_add (show Mo merkleNodeOf rsd (zR Q)
-      (shp (htShape 3)) 1 ≤ _ from price) le_rfl).trans ?_))
-  have p := (Rat.cast_le (K := ℝ)).2 (Next60.top_ok i hi).1
-  unfold Match2769.Offers.penalty at p
-  norm_num [BiasedJoin.bound, ShrincsGolfCandidate.Match.Cost.S] at p ⊢
-  exact p
-
-theorem top_from_price (hS : Like S) (top_sign : TopPrice 3744996 3) (ends : List (List Node)) (ch : RCache)
-    (hf : ∀ k j n a b, ch ((htCtx 3 0 ends).ask k j n a b) = none) :
-    V zSign (S (htCtx 3 0 ends) (htShape 3) (htHeight 3)) ch ≤ qE (Next60.direct 3) := by
-  rw [zSign_eq_ofReal]
-  exact paid (by decide : 3 ∈ [3,7]) (by decide : 111744 ≤ 3744996) hS top_sign ends ch hf
-
-theorem key_from_price (hS : Like S) (top_key : TopPrice 395263 7) : KeyTable60 S := by
-  intro ends ch hf
-  have hz : Match2769.zKey = ENNReal.ofReal (zR 395263) := by
-    rw [Match2769.zKey, zR, ← ENNReal.ofReal_rpow_of_pos (by norm_num)]
-    norm_num [COMPRESSION_TAIL_PARAMETER, BUDGET_KEYGEN]
-  rw [hz, ← ENNReal.ofReal_pow (zero_le_one.trans (zR_one _))]
-  refine (paid (by decide : 7 ∈ [3,7]) (by decide : 111744 ≤ 395263) hS top_key ends ch hf).trans
-    (ENNReal.ofReal_le_ofReal ?_)
-  have hu : Next60.directN 7 ≤ pwL 18447261662779191444 15 Next60.XK := by decide +kernel
-  have hp := pwL_le (zero_le_one.trans (zR_one _)) zK_rate.2 15 Next60.XK (by decide)
-  rw [Next60.direct, Rat.cast_div, Rat.cast_natCast, Rat.cast_pow, Rat.cast_ofNat]
-  apply (div_le_iff₀ (by norm_num : (0 : ℝ) < 2^64)).mpr
-  have h := (Nat.cast_le (α := ℝ)).2 hu |>.trans hp
-  norm_num [ShrincsGolfCandidate.Match.Cost.S] at h ⊢
-  exact h
-
-theorem V_keygen_of_price (hS : Like S) (top_key : TopPrice 395263 7) (sk : SecretKey) :
-    V Match2769.zKey (keygenIdealS S sk) ∅ ≤ 2 ^ 16 :=
-  V_keygenIdealS60_le (key_from_price hS top_key) sk
-end
-
-section
-
-/-- The indexed implementation needs only the price and fresh-failure laws. -/
-theorem V_sign_again_of_tables (hL : LinkS S) (hU : ProgU U)
-    (tables : Tables60 S (againU U)) (fresh : Laws) (sk : SecretKey) (msg : Message) :
-    V zSign (signIdealS S (againU U) sk msg) ∅ ≤ 2 ^ 16 :=
-  V_signIdealS60_le ⟨tables, fresh, hL, own_again hU, again_cap hU, same_again hU⟩ sk msg
-
-theorem V_sign_of_tables (tables : Tables60 searchM (askU fullU)) (fresh : Laws)
-    (sk : SecretKey) (msg : Message) : V zSign (signIdeal sk msg) ∅ ≤ 2 ^ 16 := by
-  rw [← signIdealS_self]
-  exact V_signIdealS60_le ⟨tables, fresh, link_searchM, own_ask, ask_cap, same_ask⟩ sk msg
-
-end
 
 end ShrincsGolfCandidate.S2769.BudU60

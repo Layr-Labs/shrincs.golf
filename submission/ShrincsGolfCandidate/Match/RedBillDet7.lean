@@ -1,5 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
-import ShrincsGolfCandidate.S2795.Security
 import ShrincsGolfCandidate.Match.UnsentSignFts
 
 /-! Completeness for the all-message oracle in the security bill.
@@ -9,7 +7,7 @@ namespace ShrincsGolfCandidate.S2769.Red
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
 open ShrincsGolfCandidate.S2769
-open ShrincsGolfCandidate.S2795.Security (ofQ)
+open ShrincsGolfCandidate.S2769.Security (ofQ)
 open scoped ENNReal
 
 theorem signerCap (sk : SecretKey) :

@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolf.Statements
 import ShrincsGolfCandidate.S2795.Scheme
 import Mathlib.Analysis.SpecialFunctions.Pow.NNReal

@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.Security
 import ShrincsGolfCandidate.S2795.CenThin
 import ShrincsGolfCandidate.S2795.CenLoad

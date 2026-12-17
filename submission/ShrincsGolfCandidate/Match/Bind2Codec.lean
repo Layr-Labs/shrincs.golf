@@ -1,11 +1,10 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SkelCodec
 import ShrincsGolfCandidate.S2795.CodecProof
 
 /-!
 # Only one byte string decodes to a parsed signature (`Bind2Codec.lean`)
 
-`encode_decode`, as in `S2795/CodecProof.lean`: all 22,032 bits of an accepted string are fixed by the parsed signature, and every parsed field is in
+`encode_decode`, as in `S2795/CodecProof.lean`: all 22,040 bits of an accepted string are fixed by the parsed signature, and every parsed field is in
 its range (counters, nonces, remainders, top digits).
 -/
 
@@ -14,21 +13,41 @@ namespace ShrincsGolfCandidate.S2769.Bind2
 open ShrincsGolf ShrincsGolfCandidate.S2769
 open ShrincsGolfCandidate.S2795 (FracCodec.encode FracCodec.decodeChecked FracCodec.valid FracCodec.valid_iff_getD FracCodec.valid_length
   FracCodec.encode_of_decodeChecked ofBits)
-open ShrincsGolfCandidate.S2795.CodecBits (getLsbD_ofBits testBit_extract testBit_low join_low getD_A getD_B getD_C ext_getD)
+open ShrincsGolfCandidate.S2795.CodecBits (getLsbD_ofBits testBit_extract testBit_low join_chain join_low getD_A getD_B getD_C ext_getD)
 
 /-! ### Digits -/
 
-theorem offs : OFF_CHAIN = 91 ∧ OFF_TOP = 16184 ∧ OFF_CARRY = 16264 ∧
-    OFF_STREAM = 16684 ∧ OFF_SMALL = 20829 ∧ STREAM_BITS = 4145 ∧
-    SMALL_BITS = 1203 ∧ 8 * S_BYTES = 22032 := by decide
+/-- Digit 14 packs the bit 120 of each of the last five chain values. -/
+theorem sum_bits (n : Nat) (f : Nat → Bool) :
+    ((List.range n).map fun i => (f i).toNat * 2 ^ i).sum = (ofBits n f).toNat := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [List.range_succ, List.map_append, List.sum_append, List.map_singleton,
+      List.sum_singleton, ih, ofBits, BitVec.toNat_cons', Nat.shiftLeft_eq, Nat.add_comm]
+
+theorem sum_testBit {n x : Nat} (h : x < 2 ^ n) :
+    ((List.range n).map fun i => (x.testBit i).toNat * 2 ^ i).sum = x := by
+  rw [sum_bits n x.testBit]
+  have e : ofBits n x.testBit = BitVec.ofNat n x := by
+    apply BitVec.eq_of_getLsbD_eq
+    intro k hk
+    rw [getLsbD_ofBits, BitVec.getLsbD_ofNat]
+  rw [e, BitVec.toNat_ofNat, Nat.mod_eq_of_lt h]
+
+theorem off_bit : OFF_BIT = 20076 := by decide
+
+theorem offs : OFF_STREAM = 15960 ∧ STREAM_BITS = 4112 ∧ OFF_CARRY = 20076 ∧ OFF_TOP = 20496 ∧ OFF_SALT = 20576 ∧ OFF_MID = 20664 ∧ OFF_SMALL = 20792 ∧
+    8 * S_BYTES = 22040 ∧ 8 * SMALL_BYTES = 1248 := by decide
 
 def headDig (p : ParsedSig) : List Nat :=
-  [p.nonce 0, p.nonce 1, p.nonce 2, p.nonce 3, p.nonce 4, p.authTopRem / 2 ^ 80,
-   p.auth0Rem 0 / 2 ^ 105, p.auth0Rem 1 / 2 ^ 105, p.auth0Rem 2 / 2 ^ 105,
-   p.auth0Rem 3 / 2 ^ 105, p.guard.toNat / 2 ^ 121]
+  [p.ctr 0, p.ctr 1, p.ctr 2, p.ctr 3, p.nonce 0, p.nonce 1, p.nonce 2, p.nonce 3, p.nonce 4, p.authTopRem / 2 ^ 80,
+   p.auth0Rem 0 / 2 ^ 105, p.auth0Rem 1 / 2 ^ 105, p.auth0Rem 2 / 2 ^ 105, p.auth0Rem 3 / 2 ^ 105,
+   ((List.range 5).map fun i => ((p.chainLike (128 + i)).getLsbD 120).toNat * 2 ^ i).sum,
+   0, p.guard.toNat / 2 ^ 121]
 def headRad : List Nat :=
-  [mNonce 0, mNonce 1, mNonce 2, mNonce 3, mNonce 4, AUTH_TOP_HI,
-   htAuth0HiRadix 0, htAuth0HiRadix 1, htAuth0HiRadix 2, htAuth0HiRadix 3, HI_1]
+  [htMaxCtr 0, htMaxCtr 1, htMaxCtr 2, htMaxCtr 3, mNonce 0, mNonce 1, mNonce 2, mNonce 3, mNonce 4, AUTH_TOP_HI,
+   htAuth0HiRadix 0, htAuth0HiRadix 1, htAuth0HiRadix 2, htAuth0HiRadix 3, 2 ^ 5, 1, HI_1]
 
 theorem mapFin {α : Type} (n : Nat) (f : Nat → α) : (List.finRange n).map (fun c => f c.val) = (List.range n).map f := by
   rw [← List.map_coe_finRange_eq_range, List.map_map]; rfl
@@ -40,26 +59,26 @@ theorem hiN_val (p : ParsedSig) (j : Fin N_MERKLE) : hiN p j.val = p.hi j := dif
 theorem smallDigits_eq (p : ParsedSig) : smallDigits p = headDig p ++ (List.range N_CHAINS).map (fun i => (p.chainLike (1 + i)).toNat / 2 ^ 121)
     ++ (List.range N_MERKLE).map (hiN p) := by
   rw [← mapFin N_MERKLE (hiN p), show (fun c : Fin N_MERKLE => hiN p c.val) = p.hi from funext (hiN_val p)]; rfl
-theorem smallRad_eq : smallRad = headRad ++ (List.range N_CHAINS).map (fun _ => HI_A) ++ (List.range N_MERKLE).map fun j => pathRad.getD j 0 := by
-  rw [List.map_const', List.length_range]; rfl
+theorem smallRad_eq : smallRad = headRad ++ (List.range N_CHAINS).map (fun _ => HI_A) ++ (List.range N_MERKLE).map fun _ => HI_A := by
+  rw [List.map_const', List.map_const', List.length_range, List.length_range]; rfl
 
-theorem smallDigits_length (p : ParsedSig) : (smallDigits p).length = 179 := by
+theorem smallDigits_length (p : ParsedSig) : (smallDigits p).length = 185 := by
   rw [smallDigits_eq, List.length_append, List.length_append, List.length_map, List.length_map, List.length_range, List.length_range]; rfl
-theorem dig_head (p : ParsedSig) {i : Nat} (h : i < 11) : (smallDigits p).getD i 0 = (headDig p).getD i 0 := by rw [smallDigits_eq, getD_A (by exact h)]
-theorem dig_chain (p : ParsedSig) {i : Nat} (h : i < N_CHAINS) : (smallDigits p).getD (11 + i) 0 = (p.chainLike (1 + i)).toNat / 2 ^ 121 := by
-  rw [smallDigits_eq, getD_B (a := 11) rfl h]
-theorem dig_node (p : ParsedSig) {j : Nat} (h : j < N_MERKLE) : (smallDigits p).getD (11 + N_CHAINS + j) 0 = hiN p j := by
-  rw [smallDigits_eq, getD_C (a := 11) rfl h]
-theorem rad_head {i : Nat} (h : i < 11) : smallRad.getD i 0 = headRad.getD i 0 := by rw [smallRad_eq, getD_A (by exact h)]
-theorem rad_chain {i : Nat} (h : i < N_CHAINS) : smallRad.getD (11 + i) 0 = HI_A := by rw [smallRad_eq, getD_B (a := 11) rfl h]
-theorem rad_node {j : Nat} (h : j < N_MERKLE) : smallRad.getD (11 + N_CHAINS + j) 0 = pathRad.getD j 0 := by rw [smallRad_eq, getD_C (a := 11) rfl h]
+theorem dig_head (p : ParsedSig) {i : Nat} (h : i < 17) : (smallDigits p).getD i 0 = (headDig p).getD i 0 := by rw [smallDigits_eq, getD_A (by exact h)]
+theorem dig_chain (p : ParsedSig) {i : Nat} (h : i < N_CHAINS) : (smallDigits p).getD (17 + i) 0 = (p.chainLike (1 + i)).toNat / 2 ^ 121 := by
+  rw [smallDigits_eq, getD_B (a := 17) rfl h]
+theorem dig_node (p : ParsedSig) {j : Nat} (h : j < N_MERKLE) : (smallDigits p).getD (17 + N_CHAINS + j) 0 = hiN p j := by
+  rw [smallDigits_eq, getD_C (a := 17) rfl h]
+theorem rad_head {i : Nat} (h : i < 17) : smallRad.getD i 0 = headRad.getD i 0 := by rw [smallRad_eq, getD_A (by exact h)]
+theorem rad_chain {i : Nat} (h : i < N_CHAINS) : smallRad.getD (17 + i) 0 = HI_A := by rw [smallRad_eq, getD_B (a := 17) rfl h]
+theorem rad_node {j : Nat} (h : j < N_MERKLE) : smallRad.getD (17 + N_CHAINS + j) 0 = HI_A := by rw [smallRad_eq, getD_C (a := 17) rfl h]
 
-theorem idx_cases {i : Nat} (h : i < 179) : i < 11 ∨ (∃ k < N_CHAINS, i = 11 + k) ∨ ∃ j < N_MERKLE, i = 11 + N_CHAINS + j := by
-  by_cases h1 : i < 11
+theorem idx_cases {i : Nat} (h : i < 185) : i < 17 ∨ (∃ k < N_CHAINS, i = 17 + k) ∨ ∃ j < N_MERKLE, i = 17 + N_CHAINS + j := by
+  by_cases h1 : i < 17
   · exact .inl h1
-  · by_cases h2 : i < 143
-    · exact .inr (.inl ⟨i - 11, by show _ < 132; omega, by omega⟩)
-    · exact .inr (.inr ⟨i - 143, by show _ < 36; omega, by show i = 11 + 132 + _; omega⟩)
+  · by_cases h2 : i < 149
+    · exact .inr (.inl ⟨i - 17, by show _ < 132; omega, by omega⟩)
+    · exact .inr (.inr ⟨i - 149, by show _ < 36; omega, by show i = 17 + 132 + _; omega⟩)
 
 theorem chainLike_succ (p : ParsedSig) (i : Fin N_CHAINS) : p.chainLike (1 + i.val) = p.chains i := by
   have h : 1 + i.val - 1 = i.val := by omega
@@ -67,38 +86,39 @@ theorem chainLike_succ (p : ParsedSig) (i : Fin N_CHAINS) : p.chainLike (1 + i.v
 
 /-! ### The decoder in named pieces -/
 
-def carryN (raw : Sig) (ds : List Nat) (c : Nat) : Nat := (raw.extractLsb' (OFF_CARRY + 105 * c) 105).toNat + ds.getD (6 + c) 0 * 2 ^ 105
-def topN (raw : Sig) (ds : List Nat) : Nat := (raw.extractLsb' OFF_TOP 80).toNat + ds.getD 5 0 * 2 ^ 80
+def carryN (raw : Sig) (ds : List Nat) (c : Nat) : Nat := (raw.extractLsb' (OFF_CARRY + 105 * c) 105).toNat + ds.getD (10 + c) 0 * 2 ^ 105
+def topN (raw : Sig) (ds : List Nat) : Nat := (raw.extractLsb' OFF_TOP 80).toNat + ds.getD 9 0 * 2 ^ 80
+def bitN (raw : Sig) (ds : List Nat) (i : Nat) : Bool :=
+  if i < 128 then raw.getLsbD (OFF_MID + i) else (ds.getD 14 0).testBit (i - 128)
 def chainN (raw : Sig) (ds : List Nat) (i : Nat) : Node :=
-  BitVec.ofNat 129 ((raw.extractLsb' (OFF_CHAIN + 121 * i) 121).toNat + ds.getD (10 + i) 0 * 2 ^ 121)
-def saltN (raw : Sig) : MRVal := raw.extractLsb' OFF_SALT SALT_BITS
+  BitVec.ofNat 129 ((raw.extractLsb' (120 * i) 120).toNat + (if bitN raw ds i then 2 ^ 120 else 0) + ds.getD (16 + i) 0 * 2 ^ 121)
+def saltN (raw : Sig) (_ds : List Nat) : MRVal := BitVec.ofNat SALT_BITS ((raw.extractLsb' OFF_SALT SALT_LO).toNat + (raw.extractLsb' 20072 4).toNat * 2 ^ SALT_LO)
 
 def asm (raw : Sig) (ds : List Nat) : ParsedSig where
-  r := saltN raw
-  ctr _ := 0
-  nonce t := ds.getD t.val 0
+  r := saltN raw ds
+  ctr l := ds.getD l.val 0
+  nonce t := ds.getD (4 + t.val) 0
   authTopRem := topN raw ds
   auth0Rem l := carryN raw ds l.val
   guard := chainN raw ds 0
   chains i := chainN raw ds (1 + i.val)
-  hi j := ds.getD (11 + N_CHAINS + j.val) 0
+  hi j := ds.getD (17 + N_CHAINS + j.val) 0
   stream := raw.extractLsb' OFF_STREAM STREAM_BITS
 
 theorem decodeSig_eq (raw : Sig) :
-    decodeSig raw = if (saltN raw).toNat < SALT_P then
-      (FracCodec.decodeChecked smallRad (raw.extractLsb' OFF_SMALL SMALL_BITS).toNat).map (asm raw)
-    else none := by
-  simp only [decodeSig, saltN]
-  cases FracCodec.decodeChecked smallRad (raw.extractLsb' OFF_SMALL SMALL_BITS).toNat <;> rfl
+    decodeSig raw = (FracCodec.decodeChecked smallRad (raw.extractLsb' OFF_SMALL (8 * SMALL_BYTES)).toNat).map (asm raw) := by
+  unfold decodeSig
+  cases FracCodec.decodeChecked smallRad (raw.extractLsb' OFF_SMALL (8 * SMALL_BYTES)).toNat <;> rfl
 
-theorem bits_encode (p : ParsedSig) {k : Nat} (h : k < 22032) : (encodeSig p).getLsbD k =
-    if k < OFF_CHAIN then p.r.getLsbD k
-    else if k < OFF_TOP then (p.chainLike ((k - OFF_CHAIN) / 121)).getLsbD ((k - OFF_CHAIN) % 121)
-    else if k < OFF_CARRY then p.authTopRem.testBit (k - OFF_TOP)
-    else if k < OFF_STREAM then (p.carried ((k - OFF_CARRY) / 105)).testBit ((k - OFF_CARRY) % 105)
-    else if k < OFF_SMALL then p.stream.getLsbD (k - OFF_STREAM)
+theorem bits_encode (p : ParsedSig) {k : Nat} (h : k < 22040) : (encodeSig p).getLsbD k =
+    if k < OFF_STREAM then (p.chainLike (k / 120)).getLsbD (k % 120)
+    else if k < OFF_BIT then (if k < 20072 then p.stream.getLsbD (k - OFF_STREAM) else p.r.getLsbD (88 + (k - 20072)))
+    else if k < OFF_TOP then (p.carried ((k - OFF_CARRY) / 105)).testBit ((k - OFF_CARRY) % 105)
+    else if k < OFF_SALT then p.authTopRem.testBit (k - OFF_TOP)
+    else if k < OFF_MID then p.r.getLsbD (k - OFF_SALT)
+    else if k < OFF_SMALL then (p.chainLike (k - OFF_MID)).getLsbD 120
     else (FracCodec.encode smallRad (smallDigits p)).testBit (k - OFF_SMALL) := by
-  rw [encodeSig, getLsbD_ofBits, decide_eq_true (show k < 8 * S_BYTES from h), Bool.true_and]
+  rw [encodeSig, getLsbD_ofBits, decide_eq_true (by rw [offs.2.2.2.2.2.2.2.1]; exact h), Bool.true_and, show OFF_STREAM + STREAM_BITS = 20072 from rfl, show AUTH0_LO = 105 from rfl]
 
 /-! ### Encoding a decoded signature -/
 
@@ -106,40 +126,44 @@ section
 variable {raw : Sig} {ds : List Nat} (hv : FracCodec.valid smallRad ds = true)
 include hv
 
-theorem ds_lt {i : Nat} (h : i < 179) : ds.getD i 0 < smallRad.getD i 0 := by
+theorem ds_lt {i : Nat} (h : i < 185) : ds.getD i 0 < smallRad.getD i 0 := by
   obtain ⟨hl, hi⟩ := (FracCodec.valid_iff_getD _ _).1 hv
   exact hi i (by rw [hl, smallRad_length]; exact h)
-theorem ds_head {i : Nat} (h : i < 11) : ds.getD i 0 < headRad.getD i 0 := by
+theorem ds_head {i : Nat} (h : i < 17) : ds.getD i 0 < headRad.getD i 0 := by
   have := ds_lt hv (i := i) (by omega); rwa [rad_head h] at this
-theorem ds_chain {i : Nat} (h : i ≤ N_CHAINS) : ds.getD (10 + i) 0 < if i = 0 then HI_1 else HI_A := by
+theorem ds_chain {i : Nat} (h : i ≤ N_CHAINS) : ds.getD (16 + i) 0 < if i = 0 then HI_1 else HI_A := by
   have h' : i ≤ 132 := h
   rcases i with _ | i
-  · exact ds_head hv (i := 10) (by decide)
-  · have := ds_lt hv (i := 11 + i) (by omega)
-    rwa [rad_chain (by omega), show 11 + i = 10 + (i + 1) by omega] at this
-theorem ds_node {j : Nat} (h : j < N_MERKLE) : ds.getD (11 + N_CHAINS + j) 0 < pathRad.getD j 0 := by
+  · exact ds_head hv (i := 16) (by decide)
+  · have := ds_lt hv (i := 17 + i) (by omega)
+    rwa [rad_chain (by omega), show 17 + i = 16 + (i + 1) by omega] at this
+theorem ds_node {j : Nat} (h : j < N_MERKLE) : ds.getD (17 + N_CHAINS + j) 0 < HI_A := by
   have h' : j < 36 := h
-  have := ds_lt hv (i := 11 + N_CHAINS + j) (by show 11 + 132 + j < 179; omega)
+  have := ds_lt hv (i := 17 + N_CHAINS + j) (by show 17 + 132 + j < 185; omega)
   rwa [rad_node h] at this
 
-theorem chainN_spec {i : Nat} (h : i ≤ N_CHAINS) :
-    (chainN raw ds i).toNat % 2 ^ 121 = (raw.extractLsb' (OFF_CHAIN + 121 * i) 121).toNat ∧
-    (chainN raw ds i).toNat / 2 ^ 121 = ds.getD (10 + i) 0 := by
-  obtain ⟨-,he,hlo,hhi⟩ := join_low (n := 129)
-    (raw.extractLsb' (OFF_CHAIN + 121 * i) 121).isLt (ds_chain hv h) (by split <;> decide)
-  rw [chainN, he]; exact ⟨hlo,hhi⟩
+theorem chainN_spec {i : Nat} (h : i ≤ N_CHAINS) : (chainN raw ds i).toNat % 2 ^ 120 = (raw.extractLsb' (120 * i) 120).toNat ∧
+    (chainN raw ds i).toNat / 2 ^ 121 = ds.getD (16 + i) 0 ∧ (chainN raw ds i).getLsbD 120 = bitN raw ds i :=
+  (join_chain _ (raw.extractLsb' (120 * i) 120).isLt (lt_trans (ds_chain hv h) (by split_ifs <;> decide))).2
 
 theorem carryN_spec {c : Nat} (h : c < 4) : carryN raw ds c < htAuth0HiRadix c * 2 ^ 105 ∧
-    carryN raw ds c % 2 ^ 105 = (raw.extractLsb' (OFF_CARRY + 105 * c) 105).toNat ∧ carryN raw ds c / 2 ^ 105 = ds.getD (6 + c) 0 := by
-  have hd : ds.getD (6 + c) 0 < htAuth0HiRadix c := by
-    have := ds_head hv (i := 6 + c) (by omega)
+    carryN raw ds c % 2 ^ 105 = (raw.extractLsb' (OFF_CARRY + 105 * c) 105).toNat ∧ carryN raw ds c / 2 ^ 105 = ds.getD (10 + c) 0 := by
+  have hd : ds.getD (10 + c) 0 < htAuth0HiRadix c := by
+    have := ds_head hv (i := 10 + c) (by omega)
     interval_cases c <;> exact this
   obtain ⟨h1, -, h3, h4⟩ := join_low (n := 112) (raw.extractLsb' (OFF_CARRY + 105 * c) 105).isLt hd (by interval_cases c <;> decide +kernel)
   exact ⟨h1, h3, h4⟩
 
-theorem topN_spec : topN raw ds < AUTH_TOP_HI * 2 ^ 80 ∧ topN raw ds % 2 ^ 80 = (raw.extractLsb' OFF_TOP 80).toNat ∧ topN raw ds / 2 ^ 80 = ds.getD 5 0 := by
-  obtain ⟨h1, -, h3, h4⟩ := join_low (n := 100) (raw.extractLsb' OFF_TOP 80).isLt (ds_head hv (i := 5) (by decide)) (by decide +kernel)
+theorem topN_spec : topN raw ds < AUTH_TOP_HI * 2 ^ 80 ∧ topN raw ds % 2 ^ 80 = (raw.extractLsb' OFF_TOP 80).toNat ∧ topN raw ds / 2 ^ 80 = ds.getD 9 0 := by
+  obtain ⟨h1, -, h3, h4⟩ := join_low (n := 100) (raw.extractLsb' OFF_TOP 80).isLt (ds_head hv (i := 9) (by decide)) (by decide +kernel)
   exact ⟨h1, h3, h4⟩
+
+omit hv in
+theorem saltN_spec : (saltN raw ds).toNat % 2 ^ SALT_LO = (raw.extractLsb' OFF_SALT SALT_LO).toNat ∧ (saltN raw ds).toNat / 2 ^ SALT_LO = (raw.extractLsb' 20072 4).toNat := by
+  obtain ⟨-, h2, h3, h4⟩ := join_low (n := SALT_BITS) (raw.extractLsb' OFF_SALT SALT_LO).isLt (raw.extractLsb' 20072 4).isLt (by decide +kernel)
+  have e : (saltN raw ds).toNat = _ := h2
+  rw [e]
+  exact ⟨h3, h4⟩
 
 omit hv in
 theorem asm_chainLike {i : Nat} (h : i ≤ N_CHAINS) : (asm raw ds).chainLike i = chainN raw ds i := by
@@ -149,17 +173,18 @@ theorem asm_chainLike {i : Nat} (h : i ≤ N_CHAINS) : (asm raw ds).chainLike i 
 omit hv in
 theorem asm_carried {c : Nat} (h : c < 4) : (asm raw ds).carried c = carryN raw ds c := dif_pos h
 
-theorem encodable_asm (hs : (saltN raw).toNat < SALT_P) : Encodable (asm raw ds) := by
-  refine ⟨fun l => ?_, fun t => ?_, (topN_spec hv).1, fun l => (carryN_spec hv l.isLt).1, ?_, fun i => ?_, fun j => ds_node hv j.isLt, hs⟩
-  · fin_cases l <;> exact Nat.one_pos
-  · have := ds_head hv (i := t.val) (by omega)
+theorem encodable_asm : Encodable (asm raw ds) := by
+  refine ⟨fun l => ?_, fun t => ?_, (topN_spec hv).1, fun l => (carryN_spec hv l.isLt).1, ?_, fun i => ?_, fun j => ds_node hv j.isLt⟩
+  · have := ds_head hv (i := l.val) (by omega)
+    fin_cases l <;> exact this
+  · have := ds_head hv (i := 4 + t.val) (by omega)
     fin_cases t <;> exact this
   · have h := ds_chain hv (i := 0) (by decide)
-    have := (chainN_spec hv (raw := raw) (i := 0) (by decide)).2
+    have := (chainN_spec hv (raw := raw) (i := 0) (by decide)).2.1
     rw [← this] at h
     exact (Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _)).1 h
   · have h := ds_chain hv (i := 1 + i.val) (by omega)
-    have := (chainN_spec hv (raw := raw) (i := 1 + i.val) (by omega)).2
+    have := (chainN_spec hv (raw := raw) (i := 1 + i.val) (by omega)).2.1
     rw [← this, if_neg (by omega)] at h
     exact (Nat.div_lt_iff_lt_mul (Nat.two_pow_pos _)).1 h
 
@@ -168,59 +193,77 @@ theorem smallDigits_asm : smallDigits (asm raw ds) = ds := by
   rcases idx_cases hi with hi | ⟨k, hk, rfl⟩ | ⟨j, hj, rfl⟩
   · rw [dig_head _ hi]
     interval_cases i <;> simp only [headDig, List.getD_cons_succ, List.getD_cons_zero]
-    iterate 5 rfl
+    iterate 9 rfl
     · exact (topN_spec hv).2.2
     · exact (carryN_spec hv (c := 0) (by decide)).2.2
     · exact (carryN_spec hv (c := 1) (by decide)).2.2
     · exact (carryN_spec hv (c := 2) (by decide)).2.2
     · exact (carryN_spec hv (c := 3) (by decide)).2.2
-    · exact (chainN_spec hv (i := 0) (by decide)).2
-  · rw [dig_chain _ hk, asm_chainLike (by omega), (chainN_spec hv (by omega)).2, show 10 + (1 + k) = 11 + k by omega]
+    · have h14 : ds.getD 14 0 < 2 ^ 5 := ds_head hv (i := 14) (by decide)
+      refine Eq.trans (congrArg List.sum (List.map_congr_left ?_)) (sum_testBit h14)
+      intro j hj
+      have := List.mem_range.mp hj
+      have hj' : 128 + j ≤ N_CHAINS := by show _ ≤ 132; omega
+      rw [asm_chainLike hj', (chainN_spec hv hj').2.2, bitN, if_neg (by omega), Nat.add_sub_cancel_left]
+    · have h15 : ds.getD 15 0 < 1 := ds_head hv (i := 15) (by decide)
+      change 0 = ds.getD 15 0
+      omega
+    · exact (chainN_spec hv (i := 0) (by decide)).2.1
+  · rw [dig_chain _ hk, asm_chainLike (by omega), (chainN_spec hv (by omega)).2.1, show 16 + (1 + k) = 17 + k by omega]
   · rw [dig_node _ hj]; exact hiN_val (asm raw ds) ⟨j, hj⟩
 
-theorem encode_asm (he : FracCodec.encode smallRad ds = (raw.extractLsb' OFF_SMALL SMALL_BITS).toNat) :
-    encodeSig (asm raw ds) = raw := by
+theorem encode_asm (he : FracCodec.encode smallRad ds = (raw.extractLsb' OFF_SMALL (8 * SMALL_BYTES)).toNat) : encodeSig (asm raw ds) = raw := by
   apply BitVec.eq_of_getLsbD_eq
   intro k hk
-  obtain ⟨o1,o2,o3,o4,o5,o6,o7,o8⟩ := offs
-  have hk' : k < 22032 := hk
+  obtain ⟨o1, o2, o3, o4, o5, o6, o7, o8, o9⟩ := offs
+  have o10 := off_bit
+  have hk' : k < 22040 := lt_of_lt_of_eq hk o8
   have hN : N_CHAINS = 132 := rfl
   rw [bits_encode _ hk', smallDigits_asm hv, he]
-  split
-  · rw [← BitVec.testBit_toNat]
-    exact (testBit_extract raw 0 (w := 91) (by omega : k < 91)).trans (by rw [Nat.zero_add])
-  split
-  · have hc : (k - OFF_CHAIN) / 121 ≤ N_CHAINS := by omega
-    rw [asm_chainLike hc, ← BitVec.testBit_toNat, testBit_low (Nat.mod_lt _ (by decide)) (chainN_spec hv hc).1,
-      testBit_extract _ _ (Nat.mod_lt _ (by decide))]
-    exact congrArg raw.getLsbD (by omega)
-  split
-  · have hs : k - OFF_TOP < 80 := by omega
-    rw [testBit_low hs (show (asm raw ds).authTopRem % 2 ^ 80 = _ from (topN_spec hv).2.1), testBit_extract _ _ hs]
-    exact congrArg raw.getLsbD (by omega)
-  split
+  by_cases h1 : k < OFF_STREAM
+  · have hc : k / 120 ≤ N_CHAINS := by omega
+    rw [if_pos h1, asm_chainLike hc, ← BitVec.testBit_toNat, testBit_low (Nat.mod_lt k (by decide)) (chainN_spec hv hc).1,
+      testBit_extract _ _ (Nat.mod_lt k (by decide)), Nat.div_add_mod]
+  rw [if_neg h1]
+  by_cases h2 : k < OFF_BIT
+  · rw [if_pos h2]
+    by_cases hstream : k < 20072
+    · rw [if_pos hstream, ← BitVec.testBit_toNat]
+      refine (testBit_extract raw OFF_STREAM (by omega)).trans (congrArg raw.getLsbD (by omega))
+    · rw [if_neg hstream, ← BitVec.testBit_toNat, Nat.add_comm 88, ← Nat.testBit_div_two_pow,
+        show (asm raw ds).r.toNat / 2 ^ 88 = _ from (saltN_spec (raw := raw) (ds := ds)).2,
+        testBit_extract _ _ (by omega)]
+      exact congrArg raw.getLsbD (by omega)
+  rw [if_neg h2]
+  by_cases h4 : k < OFF_TOP
   · have hc : (k - OFF_CARRY) / 105 < 4 := by omega
-    rw [asm_carried hc, testBit_low (Nat.mod_lt _ (by decide)) (carryN_spec hv hc).2.1,
-      testBit_extract _ _ (Nat.mod_lt _ (by decide))]
+    rw [if_pos h4, asm_carried hc, testBit_low (Nat.mod_lt _ (by decide)) (carryN_spec hv hc).2.1, testBit_extract _ _ (Nat.mod_lt _ (by decide))]
     exact congrArg raw.getLsbD (by omega)
-  split
-  · rw [← BitVec.testBit_toNat]
-    exact (testBit_extract raw OFF_STREAM (by omega : k - OFF_STREAM < STREAM_BITS)).trans
-      (congrArg raw.getLsbD (by omega))
-  · rw [testBit_extract _ _ (by omega)]
+  rw [if_neg h4]
+  by_cases h5 : k < OFF_SALT
+  · have hs : k - OFF_TOP < 80 := by omega
+    rw [if_pos h5, testBit_low hs (show (asm raw ds).authTopRem % 2 ^ 80 = _ from (topN_spec hv).2.1), testBit_extract _ _ hs]
+    exact congrArg raw.getLsbD (by omega)
+  rw [if_neg h5]
+  by_cases h6 : k < OFF_MID
+  · have hs : k - OFF_SALT < SALT_LO := by show _ < 88; omega
+    rw [if_pos h6, ← BitVec.testBit_toNat, testBit_low hs (show (asm raw ds).r.toNat % 2 ^ SALT_LO = _ from (saltN_spec (raw := raw) (ds := ds)).1), testBit_extract _ _ hs]
+    exact congrArg raw.getLsbD (by omega)
+  rw [if_neg h6]
+  by_cases h7 : k < OFF_SMALL
+  · have hm : k - OFF_MID ≤ N_CHAINS := by omega
+    rw [if_pos h7, asm_chainLike hm, (chainN_spec hv hm).2.2, bitN, if_pos (by omega)]
+    exact congrArg raw.getLsbD (by omega)
+  · rw [if_neg h7, testBit_extract _ _ (by omega)]
     exact congrArg raw.getLsbD (by omega)
 
 end
 
-/-- Canonical salts and mixed-radix checking exclude alternate encodings. -/
-theorem encode_decode {raw : Sig} {p : ParsedSig} (h : decodeSig raw = some p) :
-    Encodable p ∧ encodeSig p = raw := by
-  rw [decodeSig_eq] at h
-  split at h
-  · rename_i hs
-    obtain ⟨ds, h1, rfl⟩ := Option.map_eq_some_iff.mp h
-    obtain ⟨he,hv⟩ := FracCodec.encode_of_decodeChecked h1
-    exact ⟨encodable_asm hv hs, encode_asm hv he⟩
-  · cases h
+/-- **Only one byte string decodes to `p`**, and every field of `p` is in its range. -/
+theorem encode_decode {raw : Sig} {p : ParsedSig} (h : decodeSig raw = some p) : Encodable p ∧ encodeSig p = raw := by
+  rw [decodeSig_eq, Option.map_eq_some_iff] at h
+  obtain ⟨ds, h1, rfl⟩ := h
+  obtain ⟨he, hv⟩ := FracCodec.encode_of_decodeChecked h1
+  exact ⟨encodable_asm hv, encode_asm hv he⟩
 
 end ShrincsGolfCandidate.S2769.Bind2

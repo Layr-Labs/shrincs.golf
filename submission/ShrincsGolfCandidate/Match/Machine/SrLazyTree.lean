@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.SrRead
 import ShrincsGolfCandidate.Match.Machine.SrTopBlk
 import ShrincsGolfCandidate.Match.SignerSearch
@@ -635,19 +634,15 @@ def Keep (T : Tab) (s t : MachineState) : Prop :=
   RegsPreserved S2795.Machine.Specs.allClob s t ∧ MemEqOutside [(0x1000, 0x1060), (0x110000, srTabHi), (T.F + 112, T.F + 144)] s t
 
 /-- `m1_put` at the child `i` of `p` that half-step `st` of `p` reads, to `m1_look` at `p`. `es`: entries of `i`, all linked; `ds`: entries of the sibling, all linked. -/
-def PutSAt (image : Image) (b : Word) (T : Tab) (μ : Nat → Nat) : Prop :=
+def PutS (image : Image) (b : Word) (T : Tab) : Prop :=
   ∀ (s : MachineState) (p st n : Nat) (e : PEnt) (es ds : List PEnt), s.pc = ad b 63 → Env T s → 1 ≤ p → p < T.tip0 →
     AtS T s (2 * p + st % 2) es.length → ERegs s e → es.length < T.room (2 * p + st % 2) → es.length = st / 2 → ds.length = (st + 1) / 2 →
     NodeL T s (2 * p + st % 2) es.length es → NodeL T s (2 * p + (st + 1) % 2) ds.length ds →
     s.getMem (BitVec.ofNat 64 (Tab.sa p)) = BitVec.ofNat 64 n → s.getMem (BitVec.ofNat 64 (Tab.sa p + 8)) = BitVec.ofNat 64 st →
     ∃ t m k, m ≤ 130 ∧ k ≤ 130 ∧ Steps image s m k t ∧ t.pc = ad b 48 ∧ Env T t ∧ AtS T t p n ∧
       NodeL T t (2 * p + st % 2) (es.length + 1) (es ++ [e]) ∧ t.getMem (BitVec.ofNat 64 (Tab.sa p + 8)) = BitVec.ofNat 64 (st + 1) ∧
-      WaitAt T t p (st + 1) (if st % 2 = 0 then newP (μ (2 * p)) (es ++ [e]) ds st else newP (μ (2 * p)) ds (es ++ [e]) st) ∧
+      WaitAt T t p (st + 1) (if st % 2 = 0 then newP (T.bt (2 * p)) (es ++ [e]) ds st else newP (T.bt (2 * p)) ds (es ++ [e]) st) ∧
       Same T (fun a => (Own T (2 * p + st % 2) a ∧ ¬ (Tab.sa (2 * p + st % 2) + 8 ≤ a ∧ a < Tab.sa (2 * p + st % 2) + 32)) ∨ (Tab.sa p + 8 ≤ a ∧ a < Tab.sa p + 32)) s t ∧ Keep T s t
-
-abbrev PutS (image : Image) (b : Word) (T : Tab) := PutSAt image b T T.bt
-
-def maskMod (T : Tab) (i : Nat) := 2 ^ T.bt i
 
 /-- `m1_pair` at node `i` (not the root) with the pair `p` first, to `m1_put`. -/
 def PairS (δ : Nat) (image : Image) (b : Word) (T : Tab) (c : Ctx) : Prop :=
@@ -921,49 +916,10 @@ def FillOK (δ : Nat) (image : Image) (b : Word) (T : Tab) (c : Ctx) (β n : Nat
     Amt image s (fillP β (nextP c tl (k - 1) (2 * x)) (nextP c tr (k - 1) (2 * x + 1)) fuel h)
       (cJ δ * (most tl + most tr - (have' h.l + have' h.r)) + 8 + max (fz tl) (fz tr)) (FillPost δ b T β n tl tr i rd es h s)
 
-/-- The arithmetic matcher and the physical layout use different units.
-The former takes the modulus itself. Changing the matcher leaves all the
-entry frames and the position of every pending chain unchanged. -/
-abbrev FitsM (T : Tab) (μ : Nat → Nat) := Fits { T with bt := μ }
-
-variable {μ : Nat → Nat}
-
-private def layoutTree (T : Tab) : Tr → Nat → Tr
-  | .tip r, _ => .tip r
-  | .join _ n l r, i =>
-    .join (T.bt (2*i)) n (layoutTree T l (2*i)) (layoutTree T r (2*i+1))
-
-private theorem layoutCap (t : Tr) (i : Nat) : (layoutTree T t i).cap = t.cap := by
-  cases t <;> rfl
-
-private theorem layoutFits : ∀ {t : Tr} {i k x : Nat}, FitsM T μ c t i k x →
-    Fits T c (layoutTree T t i) i k x
-  | .tip _, _, _, _, f => f
-  | .join .., _, _, _, f => by
-    obtain ⟨a,b,c,_,e,l,r⟩ := f
-    exact ⟨a,b,c,rfl,by rw [layoutCap,layoutCap]; exact e,layoutFits l,layoutFits r⟩
-
-private theorem layoutAt {s : MachineState} : ∀ {t : Tr} {i n : Nat} {st : PSt},
-    LazyAt T s (layoutTree T t i) i n st ↔ LazyAt T s t i n st
-  | .tip _, _, _, st => by cases st <;> rfl
-  | .join .., _, _, .tip _ => Iff.rfl
-  | .join _ _ l r, _, _, .join .. => by
-    simp only [layoutTree, LazyAt, layoutAt (t := l), layoutAt (t := r)]
-
-theorem frameM (hT : TabOK T) {s u : MachineState} {t : Tr} {i rd k x : Nat} {st : PSt}
-    (hF : FitsM T μ c t i k x) (hi : 1 ≤ i)
-    (keep : ∀ j, Sub i j → j < 2 * T.tip0 → ∀ a, Own T j a →
-      u.getMem (BitVec.ofNat 64 a) = s.getMem (BitVec.ofNat 64 a))
-    (h : LazyAt T s t i rd st) : LazyAt T u t i rd st :=
-  layoutAt.mp (LazyAt.frameZ hT (layoutFits hF) hi keep (layoutAt.mpr h))
-
-theorem stagedM (hT : TabOK T) {t : Tr} {i k x : Nat} (h : FitsM T μ c t i k x) :
-    T.few = false := fitsHT hT (layoutFits h)
-
 /-! ### One entry goes to the parent -/
 
 /-- The child after `m1_put`. -/
-theorem lazy_push (hT : TabOK T) {u v : MachineState} {t : Tr} {i k x : Nat} {st0 : PSt} {e : PEnt} (hF : FitsM T μ c t i k x) (hi : 2 ≤ i)
+theorem lazy_push (hT : TabOK T) {u v : MachineState} {t : Tr} {i k x : Nat} {st0 : PSt} {e : PEnt} (hF : Fits T c t i k x) (hi : 2 ≤ i)
     (h : LazyAt T u t i st0.es.length st0) (he : EOk e st0) (hc : st0.es.length < t.cap) (hN : NodeL T v i (st0.es.length + 1) (st0.es ++ [e]))
     (hw : ∀ a, Tab.sa i + 8 ≤ a → a < Tab.sa i + 32 → v.getMem (BitVec.ofNat 64 a) = u.getMem (BitVec.ofNat 64 a))
     (hm : ∀ j, Sub i j → j ≠ i → j < 2 * T.tip0 → ∀ a, Own T j a → v.getMem (BitVec.ofNat 64 a) = u.getMem (BitVec.ofNat 64 a)) :
@@ -993,13 +949,13 @@ theorem lazy_push (hT : TabOK T) {u v : MachineState} {t : Tr} {i k x : Nat} {st
       · rcases List.mem_append.mp hy with hy | hy
         · exact h4 y hy
         · rw [List.mem_singleton.mp hy]; exact he
-      · exact frameM hT f6 (by omega) (fun j hj => hm j (sl j hj).1 (sl j hj).2) h6
-      · exact frameM hT f7 (by omega) (fun j hj => hm j (sr j hj).1 (sr j hj).2) h7
+      · exact LazyAt.frameZ hT f6 (by omega) (fun j hj => hm j (sl j hj).1 (sl j hj).2) h6
+      · exact LazyAt.frameZ hT f7 (by omega) (fun j hj => hm j (sr j hj).1 (sr j hj).2) h7
 
-theorem cap_room (hT : TabOK T) {t : Tr} {i k x : Nat} (hF : FitsM T μ c t i k x) (hi : 2 ≤ i) : t.cap ≤ T.room i := by
+theorem cap_room (hT : TabOK T) {t : Tr} {i k x : Nat} (hF : Fits T c t i k x) (hi : 2 ≤ i) : t.cap ≤ T.room i := by
   cases t with
-  | tip r => rw [Tab.room, if_neg (by exact Nat.not_lt_of_ge hF.1)]; exact hF.2.2.1.le
-  | join β n l r => rw [Tab.room, if_pos hF.2.1]; have : n = T.cap i := (hF.2.2.1 (by omega)).1; simp only [Tr.cap]; omega
+  | tip r => rw [Tab.room, if_neg (by have := hF.1; omega)]; exact hF.2.2.1.le
+  | join β n l r => rw [Tab.room, if_pos hF.2.1]; have := (hF.2.2.1 (by omega)).1; simp only [Tr.cap]; omega
 
 /-! ### The loop -/
 
@@ -1024,20 +980,18 @@ theorem _root_.ShrincsGolfCandidate.S2769.Machine.Sr.NodeL.frameW (hT : TabOK T)
       (fun j hj => lt_of_lt_of_le (List.mem_range.mp (List.mem_of_mem_filter hj)) h.le) h2⟩
 
 /-- One turn of `fillP`. -/
-theorem fill_step {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (hPut : PutSAt image b T μ) {β n : Nat} {tl tr : Tr} {i k x rd : Nat} {es : List PEnt} (hF : FitsM T μ c (.join β n tl tr) i k x)
+theorem fill_step {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (hPut : PutS image b T) {β n : Nat} {tl tr : Tr} {i k x rd : Nat} {es : List PEnt} (hF : Fits T c (.join β n tl tr) i k x)
     (hL : NextOK δ image b T c tl (2 * i) (k - 1) (2 * x)) (hR : NextOK δ image b T c tr (2 * i + 1) (k - 1) (2 * x + 1)) (fuel : Nat) (h : HalfP)
     (hIH : ∀ h' : HalfP, h'.s = h.s + 1 → FillOK δ image b T c β n tl tr i k x rd es fuel h') : FillOK δ image b T c β n tl tr i k x rd es (fuel + 1) h := by
   intro s hpc hE ⟨n', hA, hn'⟩ H
   obtain ⟨z1, z2, ⟨e0', ps, w0, w1, w2, w3⟩, z4, z5, z6, z7⟩ := H.lazy
   obtain ⟨i1, i2, _, f4, _, fl, fr⟩ := hF
-  change μ (2 * i) = β at f4
-  change i < T.tip0 at i2
   have hll := H.ll
   have hlr := H.lr
   have ml := Even.mostZ H.el
   have mr := Even.mostZ H.er
-  have il : 2 * i < 2 * T.tip0 := fl.ltZ
-  have ir : 2 * i + 1 < 2 * T.tip0 := fr.ltZ
+  have il := fl.ltZ
+  have ir := fr.ltZ
   have zl : LazyAt T s tl (2 * i) h.l.es.length h.l := by rwa [show min ((h.s + 1) / 2) h.l.es.length = h.l.es.length by omega] at z6
   have zr : LazyAt T s tr (2 * i + 1) h.r.es.length h.r := by rwa [show min (h.s / 2) h.r.es.length = h.r.es.length by omega] at z7
   have rl := (zl.nodeZ (by omega)).room
@@ -1058,7 +1012,7 @@ theorem fill_step {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (hPut : P
     have hq : h.q ≠ [] := by rw [w0]; simp
     rw [fillP, if_pos (by simpa using hq)]
     refine (Amt.steps (k1 := 2) (K := 0) a1 le_rfl le_rfl (Amt.pure ?_)).mono (by omega) (fun _ _ _ _ _ h => h)
-    refine ⟨⟨E1, Keep.of_eq K1 M1, Same.of_eq M1⟩, ⟨frameM hT (μ := μ) (c := c) (k := k) (x := x) ⟨i1, i2, by assumption, f4, by assumption, fl, fr⟩ i1 (fun _ _ _ _ _ => M1 _) H.lazy, hll, hlr, H.el, H.er⟩, by dsimp only; omega, ?_⟩
+    refine ⟨⟨E1, Keep.of_eq K1 M1, Same.of_eq M1⟩, ⟨LazyAt.frameZ hT (c := c) (k := k) (x := x) ⟨i1, i2, by assumption, f4, by assumption, fl, fr⟩ i1 (fun _ _ _ _ _ => M1 _) H.lazy, hll, hlr, H.el, H.er⟩, by dsimp only; omega, ?_⟩
     simp only [if_true]
     exact ⟨by omega, by rw [p1, if_neg (by simp [hd1])], hq, n', A1, hn'⟩
   | nil =>
@@ -1073,7 +1027,7 @@ theorem fill_step {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (hPut : P
       have e1 : (h.s + 1) % 2 = 1 := by omega
       rw [e0] at A2
       simp only [e0, if_true]
-      have F2 : LazyAt T t2 tl (2 * i) h.l.es.length h.l := frameM hT fl (by omega) (fun j _ _ a _ => M2 _) zl
+      have F2 : LazyAt T t2 tl (2 * i) h.l.es.length h.l := LazyAt.frameZ hT fl (by omega) (fun j _ _ a _ => M2 _) zl
       have G := hL t2 h.l p2 E2 A2 F2 H.el
       refine (Amt.steps (k1 := 8) (K := B + max (fz tl) (fz tr)) (a1.trans a2) (by omega) (by omega) (Amt.bind G (by rcases hb.fee with rfl | rfl <;> (dsimp only [B, cJ]; omega)) ?_)).mono (by omega) (fun _ _ _ _ _ h => h)
       rintro u ⟨ok, l'⟩ κ m hκ ⟨I, v1, v2, v3⟩
@@ -1083,7 +1037,7 @@ theorem fill_step {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (hPut : P
       have nI := nS i (fun h => by have := h.geZ; omega) i1 (by omega)
       have nO : ∀ j, Sub (2 * i + 1) j → j < 2 * T.tip0 → ∀ a, Own T j a → u.getMem (BitVec.ofNat 64 a) = s.getMem (BitVec.ofNat 64 a) := fun j hj =>
         nS j (fun h => Sub.neZ i1 h hj) ((by omega : 1 ≤ 2 * i + 1).trans hj.geZ)
-      have Yu : LazyAt T u tr (2 * i + 1) h.r.es.length h.r := frameM hT fr (by omega) nO zr
+      have Yu : LazyAt T u tr (2 * i + 1) h.r.es.length h.r := LazyAt.frameZ hT fr (by omega) nO zr
       have Iu : Inv T i s u := ⟨I.env, K2.trans I.keep, (Same.of_eq M2).trans (I.same.mono fun a ⟨j, h1, h2⟩ => ⟨j, Sub.upZ (e := 0) (by omega) h1, h2⟩)⟩
       cases ok with
       | false =>
@@ -1121,7 +1075,7 @@ theorem fill_step {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (hPut : P
               · exact h5 ⟨h1, h2⟩
               · unfold Tab.sa at h1 h2 h5; omega))
           (fun j h1 h2 h3 => sP j (by have := h1.geZ; omega) h2 ((by omega : 1 ≤ 2 * i).trans h1.geZ) h3)
-        have Yv : LazyAt T v tr (2 * i + 1) h.r.es.length h.r := frameM hT fr (by omega) (fun j h1 h2 => sP j (by have := h1.geZ; omega) (fun h3 => by
+        have Yv : LazyAt T v tr (2 * i + 1) h.r.es.length h.r := LazyAt.frameZ hT fr (by omega) (fun j h1 h2 => sP j (by have := h1.geZ; omega) (fun h3 => by
           subst h3; have h4 := h1; exact absurd h4.geZ (by omega)) ((by omega : 1 ≤ 2 * i + 1).trans h1.geZ) h2) Yu
         have Nv : i ≠ 1 → NodeL T v i rd es := fun h1 => NodeL.frameW hT ⟨by omega, by omega⟩ (fun a ho hs => (S3.own hT (by omega) ho (by
             rintro (⟨h5, _⟩ | h5)
@@ -1150,7 +1104,7 @@ theorem fill_step {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (hPut : P
       have e1 : (h.s + 1) % 2 = 0 := by omega
       rw [e0] at A2
       simp only [e0, one_ne_zero, if_false]
-      have F2 : LazyAt T t2 tr (2 * i + 1) h.r.es.length h.r := frameM hT fr (by omega) (fun j _ _ a _ => M2 _) zr
+      have F2 : LazyAt T t2 tr (2 * i + 1) h.r.es.length h.r := LazyAt.frameZ hT fr (by omega) (fun j _ _ a _ => M2 _) zr
       have G := hR t2 h.r p2 E2 A2 F2 H.er
       refine (Amt.steps (k1 := 8) (K := B + max (fz tl) (fz tr)) (a1.trans a2) (by omega) (by omega) (Amt.bind G (by rcases hb.fee with rfl | rfl <;> (dsimp only [B, cJ]; omega)) ?_)).mono (by omega) (fun _ _ _ _ _ h => h)
       rintro u ⟨ok, l'⟩ κ m hκ ⟨I, v1, v2, v3⟩
@@ -1160,7 +1114,7 @@ theorem fill_step {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (hPut : P
       have nI := nS i (fun h => by have := h.geZ; omega) i1 (by omega)
       have nO : ∀ j, Sub (2 * i) j → j < 2 * T.tip0 → ∀ a, Own T j a → u.getMem (BitVec.ofNat 64 a) = s.getMem (BitVec.ofNat 64 a) := fun j hj =>
         nS j (fun h => Sub.neZ i1 hj h) ((by omega : 1 ≤ 2 * i).trans hj.geZ)
-      have Yu : LazyAt T u tl (2 * i) h.l.es.length h.l := frameM hT fl (by omega) nO zl
+      have Yu : LazyAt T u tl (2 * i) h.l.es.length h.l := LazyAt.frameZ hT fl (by omega) nO zl
       have Iu : Inv T i s u := ⟨I.env, K2.trans I.keep, (Same.of_eq M2).trans (I.same.mono fun a ⟨j, h1, h2⟩ => ⟨j, Sub.upZ (e := 1) (by omega) h1, h2⟩)⟩
       cases ok with
       | false =>
@@ -1198,7 +1152,7 @@ theorem fill_step {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (hPut : P
               · exact h5 ⟨h1, h2⟩
               · unfold Tab.sa at h1 h2 h5; omega))
           (fun j h1 h2 h3 => sP j (by have := h1.geZ; omega) h2 ((by omega : 1 ≤ 2 * i + 1).trans h1.geZ) h3)
-        have Yv : LazyAt T v tl (2 * i) h.l.es.length h.l := frameM hT fl (by omega) (fun j h1 h2 => sP j (by have := h1.geZ; omega) (fun h3 => by
+        have Yv : LazyAt T v tl (2 * i) h.l.es.length h.l := LazyAt.frameZ hT fl (by omega) (fun j h1 h2 => sP j (by have := h1.geZ; omega) (fun h3 => by
           subst h3; have h4 := h1; exact Sub.neZ i1 h4 (Sub.reflZ _)) ((by omega : 1 ≤ 2 * i).trans h1.geZ) h2) Yu
         have Nv : i ≠ 1 → NodeL T v i rd es := fun h1 => NodeL.frameW hT ⟨by omega, by omega⟩ (fun a ho hs => (S3.own hT (by omega) ho (by
             rintro (⟨h5, _⟩ | h5)
@@ -1223,7 +1177,7 @@ theorem fill_step {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (hPut : P
         · simp only [if_true] at j4 ⊢
           exact ⟨by rcases hb.fee with rfl | rfl <;> (dsimp only [cJ, cP] at v3 j4 ⊢; omega), j4.2⟩
 
-theorem fill_ok {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (hPut : PutSAt image b T μ) {β n : Nat} {tl tr : Tr} {i k x rd : Nat} {es : List PEnt} (hF : FitsM T μ c (.join β n tl tr) i k x)
+theorem fill_ok {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (hPut : PutS image b T) {β n : Nat} {tl tr : Tr} {i k x rd : Nat} {es : List PEnt} (hF : Fits T c (.join β n tl tr) i k x)
     (hL : NextOK δ image b T c tl (2 * i) (k - 1) (2 * x)) (hR : NextOK δ image b T c tr (2 * i + 1) (k - 1) (2 * x + 1)) :
     ∀ (fuel : Nat) (h : HalfP), tl.cap + tr.cap ≤ fuel + h.s → FillOK δ image b T c β n tl tr i k x rd es fuel h
   | 0, h, hs => by
@@ -1263,12 +1217,11 @@ theorem env_same (hT : TabOK T) {A : Nat → Prop} {s t : MachineState} (hm : Sa
     intro a lo up
     exact hm a (by omega) (by unfold Scr; have := hT.F; omega) (fun h => by have := hA _ h; omega)
 
-theorem next_tip (plain : Signer.Plain c) {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) {r i k x : Nat} (hF : FitsM T μ c (.tip r) i k x) : NextOK δ image b T c (.tip r) i k x := by
+theorem next_tip (plain : Signer.Plain c) {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) {r i k x : Nat} (hF : Fits T c (.tip r) i k x) : NextOK δ image b T c (.tip r) i k x := by
   intro s st hpc hE hA hZ hV
   cases st with
   | join => exact hZ.elim
   | tip es =>
-  change Fits T c (.tip r) i k x at hF
   obtain ⟨f1, f2, rfl, f4, f5⟩ := hF
   have g0 := hT.tip0
   have hN := hZ.1
@@ -1277,7 +1230,7 @@ theorem next_tip (plain : Signer.Plain c) {δ : Nat} (hb : WalkAt image b T δ) 
   rw [if_pos f1] at p1
   obtain ⟨t2, a2, p2, E2, A2, K2, M2⟩ := tip_blk (lazyCode hb) hT p1 E1 A1 hl
   have I2 : Inv T i s t2 := ⟨E2, (Keep.of_eq K1 M1).trans (Keep.of_eq K2 M2), Same.of_eq fun a => (M2 a).trans (M1 a)⟩
-  have Z2 : LazyAt T t2 (.tip T.R) i es.length (.tip es) := frameM hT (μ := μ) (c := c) (k := k) (x := x) ⟨f1, f2, rfl, f4, f5⟩ (by omega) (fun _ _ _ _ _ => (M2 _).trans (M1 _)) hZ
+  have Z2 : LazyAt T t2 (.tip T.R) i es.length (.tip es) := LazyAt.frameZ hT (c := c) (k := k) (x := x) ⟨f1, f2, rfl, f4, f5⟩ (by omega) (fun _ _ _ _ _ => (M2 _).trans (M1 _)) hZ
   rw [nextP]
   by_cases hlt : es.length < T.R
   · rw [if_pos hlt]
@@ -1313,7 +1266,7 @@ theorem next_tip (plain : Signer.Plain c) {δ : Nat} (hb : WalkAt image b T δ) 
     · rw [h1, r3]; exact adad b 62 1
     · exact ⟨⟨(kr _ (by decide) (by decide)).trans A2.1.1, (kr _ (by decide) (by decide)).trans A2.1.2⟩, (kr _ (by decide) (by decide)).trans A2.2.1, (kr _ (by decide) (by decide)).trans A2.2.2⟩
     · exact ⟨h2, h3, merkle_hiBit_zero (inMerkle_merkleNodeOf a), h4, Nat.two_pow_pos 16, Nat.two_pow_pos 16⟩
-    · exact frameM hT (μ := μ) (c := c) (k := k) (x := x) ⟨f1, f2, rfl, f4, f5⟩ (by omega) (fun j _ h2 a ho => S.own hT h2 ho id) Z2
+    · exact LazyAt.frameZ hT (c := c) (k := k) (x := x) ⟨f1, f2, rfl, f4, f5⟩ (by omega) (fun j _ h2 a ho => S.own hT h2 ho id) Z2
   · rw [if_neg hlt]
     rw [if_pos (by omega)] at p2
     refine (Amt.steps (k1 := 5) (K := 0) (a1.trans a2) (by omega) (by omega) (Amt.pure ?_)).mono (by simp only [fz]; omega) (fun _ _ _ _ _ h => h)
@@ -1323,7 +1276,7 @@ theorem next_tip (plain : Signer.Plain c) {δ : Nat} (hb : WalkAt image b T δ) 
 
 /-! ### A join, and the induction -/
 
-theorem next_join {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (hPut : PutSAt image b T μ) (hPair : PairS δ image b T c) {β n : Nat} {tl tr : Tr} {i k x : Nat} (hF : FitsM T μ c (.join β n tl tr) i k x) (hi : 2 ≤ i)
+theorem next_join {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (hPut : PutS image b T) (hPair : PairS δ image b T c) {β n : Nat} {tl tr : Tr} {i k x : Nat} (hF : Fits T c (.join β n tl tr) i k x) (hi : 2 ≤ i)
     (hL : NextOK δ image b T c tl (2 * i) (k - 1) (2 * x)) (hR : NextOK δ image b T c tr (2 * i + 1) (k - 1) (2 * x + 1)) : NextOK δ image b T c (.join β n tl tr) i k x := by
   intro s st hpc hE hA hZ hV
   cases st with
@@ -1332,8 +1285,6 @@ theorem next_join {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (hPut : P
   have hF' := hF
   obtain ⟨_, f2, f3, _, _, fl, fr⟩ := hF
   obtain ⟨f3, f3'⟩ := f3 (by omega)
-  change i < T.tip0 at f2
-  change n = T.cap i at f3
   obtain ⟨v1, v2, v3, v4, v5⟩ := hV
   have hN := hZ.1 (by omega)
   have ml := Even.mostZ v4
@@ -1342,7 +1293,7 @@ theorem next_join {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (hPut : P
   rw [if_neg (by omega)] at p1
   obtain ⟨t2, ⟨n2,k2,hn2,hk2,a2⟩, p2, E2, A2, K2, M2⟩ := cap_blk (lazyCode hb) hT p1 E1 ⟨hi, by omega⟩ f2 A1 hN.room
   have I2 : Inv T i s t2 := ⟨E2, (Keep.of_eq K1 M1).trans (Keep.of_eq K2 M2), Same.of_eq fun a => (M2 a).trans (M1 a)⟩
-  have Z2 : LazyAt T t2 (.join β n tl tr) i es.length (.join es l r hs q) := frameM hT hF' (by omega) (fun _ _ _ _ _ => (M2 _).trans (M1 _)) hZ
+  have Z2 : LazyAt T t2 (.join β n tl tr) i es.length (.join es l r hs q) := LazyAt.frameZ hT hF' (by omega) (fun _ _ _ _ _ => (M2 _).trans (M1 _)) hZ
   rw [nextP]
   by_cases hlt : es.length < n
   · rw [if_pos hlt]
@@ -1388,8 +1339,8 @@ theorem next_join {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (hPut : P
       refine ⟨fun h1 => NodeL.frameW hT ⟨hi, by omega⟩ (fun a ho h2 => w8.own hT (by omega) ho fun h3 => h2 ⟨by omega, h3.2⟩) (z1 h1), ?_, w7, z4,
         fun y hy => z5 y (List.mem_cons_of_mem _ hy), ?_, ?_⟩
       · exact (w8.own hT (j := i) (by omega) (Or.inl ⟨by omega, by omega⟩) (by omega)).trans z2
-      · exact frameM hT fl (by omega) (fun j h1 h2 => oth j (by have := h1.geZ; omega) (by have := h1.geZ; omega) h2) z6
-      · exact frameM hT fr (by omega) (fun j h1 h2 => oth j (by have := h1.geZ; omega) (by have := h1.geZ; omega) h2) z7
+      · exact LazyAt.frameZ hT fl (by omega) (fun j h1 h2 => oth j (by have := h1.geZ; omega) (by have := h1.geZ; omega) h2) z6
+      · exact LazyAt.frameZ hT fr (by omega) (fun j h1 h2 => oth j (by have := h1.geZ; omega) (by have := h1.geZ; omega) h2) z7
   · rw [if_neg hlt]
     rw [if_pos (by omega)] at p2
     refine (Amt.steps (k1 := 19) (K := 0) (a1.trans a2) (by omega) (by omega) (Amt.pure ?_)).mono (by simp only [fz]; omega) (fun _ _ _ _ _ h => h)
@@ -1398,7 +1349,7 @@ theorem next_join {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (hPut : P
     exact ⟨by simp only [fz]; omega, p2, trivial, Z2⟩
 
 /-- **The lazy phase below the root.** -/
-theorem next_spec (plain : Signer.Plain c) {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (hPut : PutSAt image b T μ) (hPair : PairS δ image b T c) : ∀ (t : Tr) (i k x : Nat), FitsM T μ c t i k x → 2 ≤ i → NextOK δ image b T c t i k x
+theorem next_spec (plain : Signer.Plain c) {δ : Nat} (hb : WalkAt image b T δ) (hT : TabOK T) (hPut : PutS image b T) (hPair : PairS δ image b T c) : ∀ (t : Tr) (i k x : Nat), Fits T c t i k x → 2 ≤ i → NextOK δ image b T c t i k x
   | .tip _, _, _, _, hF, _ => next_tip plain hb hT hF
   | .join _ _ tl tr, i, k, x, hF, hi => next_join hb hT hPut hPair hF hi (next_spec plain hb hT hPut hPair tl _ _ _ hF.2.2.2.2.2.1 (by omega))
       (next_spec plain hb hT hPut hPair tr _ _ _ hF.2.2.2.2.2.2 (by omega))

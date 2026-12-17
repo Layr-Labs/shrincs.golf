@@ -1,21 +1,35 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SaltCore
 import ShrincsGolfCandidate.Match.RedBillDet7
 import ShrincsGolfCandidate.Match.RedPkJKey
 import ShrincsGolfCandidate.Match.RedPkJMain
-import ShrincsGolfCandidate.Match.J4Cert
+import ShrincsGolfCandidate.Match.J7Bill
 
-/-! Sample the coin tape before the detached stride run. The physical replay
-uses the same fixed signer and verifier as the adaptive interaction. -/
+/-! Synchronize the detached run with the digest player and sample its
+coin tape before the run. The two sides use the same signature bytes. -/
 namespace ShrincsGolfCandidate.S2769.Red.PkJ
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
-open S2769 S2769.Scheme S2769.Red
-open Bgs4.Ext2899
-open S2795.Security.Proj (Tape coinOf coinLaw TS TS_absorb coinOf_update fixed_hash)
-open S2795.Transfer
+open ShrincsGolfCandidate.S2769.SaltCore
+open ShrincsGolfCandidate.S2769 ShrincsGolfCandidate.S2769.Scheme ShrincsGolfCandidate.S2769.Red ShrincsGolfCandidate.S2769.Red.PkG
+open ShrincsGolfCandidate.S2769.Security (cE covL IsKey keyCost halfCost FailLaw alive ofQ ofQ_add ofQ_mul ofQ_mono HalfBad RootBad histAt histAt_mono covL_mono tape)
+open ShrincsGolfCandidate.Bgs4.Ext2899
+open ShrincsGolfCandidate.Bgs4.Ext2899.R97 (Prm)
+open ShrincsGolfCandidate.S2795.Eager
+open ShrincsGolfCandidate.S2795.Security.Proj (evalSPMF_bind_congr_support sampleFnD sampleFnD_absorb tab tab_absorb mem_support_tab swap2 HashAbsorbs absorbs_unique absorbs_tableDraw unifFiber mem_support_unifFiber unif_fiber_split_bind probEvent_unifFiber finMsg cnt cnt_eq cnt_congr prob_unifFiber sum_fst Tape coinOf tapeList coinLaw TS TS_absorb coinOf_update fixed_hash exists_union ind_mono)
+open ShrincsGolfCandidate.S2795.Wire (wireHMsg wireHMsg_inj)
+open ShrincsGolfCandidate.S2795.Red (finite_bitVec256)
+open ShrincsGolfCandidate.S2795.Transfer
+open ShrincsGolfCandidate.S2795.Budgets (extend tableDraw)
+open scoped BigOperators ENNReal
+
+open ShrincsGolfCandidate.Bgs4.Ext2899.R97 (Adv Core advSeen isHonestSig emptyCore initSt ev_congr_S)
+open ShrincsGolfCandidate.S2795.Cost (detBadH detGameO)
+open ShrincsGolfCandidate.S2795.Red (simulateQ_fixed_congr)
 
 abbrev FSpec : OracleSpec ((ℕ ⊕ Query) ⊕ Message) := World + SigningSpec Sizes69
+
+/-- The decoder of the key `w`, `raw`. -/
+noncomputable abbrev dK (w : Plant) (raw : CtrTab) : BitVec 256 → Option GoodDigest := decKey (l3CarryOf w.vals w.sr) (wordsOf w.vals w.sr raw)
 
 section
 variable (w : Plant) (pm : MsgTab) (raw : CtrTab)
@@ -26,8 +40,109 @@ noncomputable def callT (H : Hash) (st : DetSt) (q : Query) : BitVec 256 × DetS
   | some a => (a, st)
   | none => (H q, st.record (wordsOf w.vals w.sr raw) q (H q))
 
+/-- `detSign` on the hash `H`. -/
+noncomputable def signV (H : Hash) (st : DetSt) (m : Message) : Option Sig × DetSt :=
+  signDone w raw st m ((firstV (fun i => dK w raw (H (wireHMsg (widen (rAtM (rOfAnsM (pm m)) i)) m))) M_FTS 0).map fun y => (rAtM (rOfAnsM (pm m)) y.1, y.2))
+
 noncomputable abbrev runV (H : Hash) (tp : Tape) {α : Type} (p : OracleComp FSpec α) :=
   J4.runFixed openAns w raw H (signV w pm raw H) tp p
+end
+
+/-- The two runs agree on what the forger saw and what was signed. -/
+structure J (w : Plant) (pm : MsgTab) (raw : CtrTab) (T : DigTab) (st : DetSt) (c : Core Salt Message GoodDigest) : Prop where
+  tinv : TInv (decPrm (dK w raw)) (r0Of pm) T c
+  msgs : ∀ r m y, (r, m, y) ∈ st.msgs → dK w raw y = T (ofR r, m) ∧ ∀ g, T (ofR r, m) = some g → (ofR r, m, g) ∈ advSeen c ∨ IsSignedAt c m (ofR r)
+  signed : ∀ m x, IsSignedAt c m x → ∃ g, (m, toR x, g) ∈ st.sigs
+  sigs : ∀ x ∈ st.sigs, x.2.2 ∈ c.sd
+
+section
+variable {w : Plant} {pm : MsgTab} {raw : CtrTab} {T : DigTab}
+
+theorem J.empty : J w pm raw T ⟨[], [], []⟩ emptyCore where
+  tinv := tinv_empty _ _ _
+  msgs _ _ _ h := by cases h
+  signed m x h := by obtain ⟨g, h | ⟨k, h⟩⟩ := h <;> simp [emptyCore] at h
+  sigs _ h := by cases h
+
+/-- **A win of the detached game is one of the digest game.** -/
+theorem J.win {st : DetSt} {c : Core Salt Message GoodDigest} (j : J w pm raw T st c) (h : HWin w raw st) : detBadH covL c := by
+  obtain ⟨⟨r, m, y⟩, he, g, hd, ha, hc, hn⟩ := h
+  obtain ⟨h1, h2⟩ := j.msgs r m y he
+  have hT : T (ofR r, m) = some g := h1.symm.trans (decKey_iff.2 ⟨hd, ha⟩)
+  have hs : ¬ IsSignedAt c m (ofR r) := fun a => by
+    obtain ⟨g', hg⟩ := j.signed m _ a
+    rw [toR_ofR] at hg; exact hn _ hg ⟨rfl, rfl⟩
+  refine ⟨(ofR r, m, g), (h2 g hT).resolve_right hs, fun ⟨k, a⟩ => hs ⟨g, ?_⟩, covL_mono _ _ g (fun x hx => ?_) hc⟩
+  · exact a.symm.imp id fun a => ⟨k, a⟩
+  · obtain ⟨s, hs, rfl⟩ := List.mem_map.1 hx; exact j.sigs s hs
+
+theorem J.sd {st : DetSt} {c : Core Salt Message GoodDigest} (j : J w pm raw T st c) : ∀ y ∈ st.sd, y ∈ c.sd := fun x hx => by
+  obtain ⟨s, hs, rfl⟩ := List.mem_map.1 hx; exact j.sigs s hs
+
+/-- One digest query. -/
+theorem J.hash {st : DetSt} {c : Core Salt Message GoodDigest} (j : J w pm raw T st c) (r : MRVal) (m : Message) (y : BitVec 256) (hy : dK w raw y = T (ofR r, m)) :
+    (ehqLookup T (ofR r) m (etouch (decPrm (dK w raw)) m (r0Of pm) T c)).1 = T (ofR r, m) ∧
+      J w pm raw T { st with msgs := (r, m, y) :: st.msgs } (ehqLookup T (ofR r) m (etouch (decPrm (dK w raw)) m (r0Of pm) T c)).2 := by
+  obtain ⟨t1, t2, t3, t4⟩ := etouch_props (decPrm (dK w raw)) m (r0Of pm) T c j.tinv
+  obtain ⟨q1, q2, q3, q4, q5⟩ := ehqLookup_props t1 (ofR r) m t2
+  have G := t3.trans q3
+  refine ⟨q1, q2, fun r' m' y' h => ?_, fun m' x h => j.signed m' x (t4 m' x (q4 m' x h)), fun x hx => G.sd _ (j.sigs x hx)⟩
+  rcases List.mem_cons.1 h with h | h
+  · cases h; exact ⟨hy, q5⟩
+  · obtain ⟨a, b⟩ := j.msgs r' m' y' h
+    exact ⟨a, fun g hg => (b g hg).imp (G.seen _) (G.signed _ _)⟩
+
+/-- One signature: both signers stop at the same salt and digest. -/
+theorem J.sign {H : Hash} (hH : ∀ r m, dK w raw (H (wireHMsg (widen r) m)) = T (ofR r, m)) {st : DetSt} {c : Core Salt Message GoodDigest}
+    (j : J w pm raw T st c) (m : Message) :
+    signDone w raw st m ((esignLookup T m (etouch (decPrm (dK w raw)) m (r0Of pm) T c)).1.map fun y => (toR y.1, y.2)) = signV w pm raw H st m ∧
+      J w pm raw T (signV w pm raw H st m).2 (esignLookup T m (etouch (decPrm (dK w raw)) m (r0Of pm) T c)).2 := by
+  obtain ⟨t1, t2, t3, t4⟩ := etouch_props (decPrm (dK w raw)) m (r0Of pm) T c j.tinv
+  set c1 := etouch (decPrm (dK w raw)) m (r0Of pm) T c
+  obtain ⟨q1, q2, q3, q4, q5⟩ := esignLookup_props t1 m t2
+  have G := t3.trans q3
+  have hh := t1.hon m t2
+  rw [show (decPrm (dK w raw)).T = M_FTS from rfl] at hh
+  have e1 : (esignLookup T m c1).1.map (fun y => (toR y.1, y.2)) =
+      (firstV (fun i => dK w raw (H (wireHMsg (widen (rAtM (rOfAnsM (pm m)) i)) m))) M_FTS 0).map fun y => (rAtM (rOfAnsM (pm m)) y.1, y.2) := by
+    rw [q1, hh, walk_first m (r0Of pm m) T M_FTS 0 _ fun p hp => absurd rfl hp, Option.map_map]
+    have eL : ∀ i, (decPrm (dK w raw)).line (r0Of pm m) i = ofR (rAtM (rOfAnsM (pm m)) i) := fun i => (ofR_rAt _ _).symm
+    simp only [eL, ← hH]
+    congr 1; funext y; simp only [Function.comp, toR_ofR]
+  have e2 : signDone w raw st m ((esignLookup T m c1).1.map fun y => (toR y.1, y.2)) = signV w pm raw H st m := by rw [e1]; rfl
+  refine ⟨e2, e2 ▸ ?_⟩
+  cases ho : (esignLookup T m c1).1 with
+  | none =>
+    refine ⟨q2, fun r' m' y' h => ?_, fun m' x h => ?_, fun x hx => G.sd _ (j.sigs x hx)⟩
+    · obtain ⟨a, b⟩ := j.msgs r' m' y' h
+      exact ⟨a, fun g hg => (b g hg).imp (G.seen _) (G.signed _ _)⟩
+    · rcases q4 m' x h with h | ⟨rfl, h⟩
+      · exact j.signed m' x (t4 m' x h)
+      · obtain ⟨g, hg⟩ := Option.isSome_iff_exists.1 (ewalk_some_acc _ _ _ _ _ _ _ x (hh.symm.trans h))
+        rw [q1, h, Option.bind_some, hg] at ho; cases ho
+  | some y =>
+    obtain ⟨x0, g0⟩ := y
+    obtain ⟨a1, a2⟩ := q5 x0 g0 ho
+    have hon : (c1.mst m).hon = some x0 := by
+      rw [q1] at ho
+      obtain ⟨x, hx, hy⟩ := Option.bind_eq_some_iff.1 ho
+      obtain ⟨g, -, hy⟩ := Option.map_eq_some_iff.1 hy
+      rw [hx, (Prod.mk.inj hy).1]
+    change J w pm raw T (st.addSig (m, toR x0, g0)) _
+    refine ⟨q2, fun r' m' y' h => ?_, fun m' x h => ?_, fun x hx => ?_⟩
+    · rw [(addSig_rest _ _).1] at h
+      obtain ⟨a, b⟩ := j.msgs r' m' y' h
+      exact ⟨a, fun g hg => (b g hg).imp (G.seen _) (G.signed _ _)⟩
+    · rcases q4 m' x h with h | ⟨rfl, h⟩
+      · obtain ⟨g, hg⟩ := j.signed m' x (t4 m' x h)
+        exact ⟨g, (addSig_mem _ _ _).2 (.inr hg)⟩
+      · rw [hon] at h; obtain rfl := Option.some.inj h
+        exact ⟨g0, (addSig_mem _ _ _).2 (.inl rfl)⟩
+    · rcases (addSig_mem _ _ _).1 hx with rfl | hx
+      · exact a2
+      · exact G.sd _ (j.sigs x hx)
+
+
 end
 
 /-! ### Coins -/
@@ -77,6 +192,31 @@ theorem fixed_detCall (st : DetSt) (q : Query) : simulateQ (fixed H) (detCall w 
   cases openAns w raw st.sd (st.sw (wordsOf w.vals w.sr raw)) q with
   | some a => rfl
   | none => dsimp only; rw [fixed_hash, simulateQ_pure]
+
+theorem fixed_findM (t3 : Nat → Nat) (W : CWords) (r0 : MRVal) (m : Message) : ∀ n i, simulateQ (fixed H) (findM t3 W r0 m n i) =
+    pure ((firstV (fun i => decKey t3 W (H (wireHMsg (widen (rAtM r0 i)) m))) n i).map fun y => (rAtM r0 y.1, y.2))
+  | 0, _ => rfl
+  | n + 1, i => by
+    classical
+    rw [findM, fixed_hash, firstV]
+    have ih := fixed_findM t3 W r0 m n (i + 1)
+    cases hd : decodeHMsgTarget t3 (H (wireHMsg (widen (rAtM r0 i)) m)) with
+    | none =>
+      have e : decKey t3 W (H (wireHMsg (widen (rAtM r0 i)) m)) = none := by unfold decKey; rw [hd]; rfl
+      rw [e]; exact ih
+    | some g =>
+      by_cases ha : AliveAt W g.pos
+      · have e : decKey t3 W (H (wireHMsg (widen (rAtM r0 i)) m)) = some g := decKey_iff.2 ⟨hd, ha⟩
+        rw [e]; dsimp only; rw [if_pos ha]; rfl
+      · have e : decKey t3 W (H (wireHMsg (widen (rAtM r0 i)) m)) = none := by
+          rw [Option.eq_none_iff_forall_ne_some]; intro g' h'
+          obtain ⟨h1, h2⟩ := decKey_iff.1 h'
+          rw [hd] at h1; exact ha (Option.some.inj h1 ▸ h2)
+        rw [e]; dsimp only; rw [if_neg ha]; exact ih
+
+theorem fixed_detSign (st : DetSt) (m : Message) : simulateQ (fixed H) (detSign w pm raw st m) = pure (signV w pm raw H st m) := by
+  unfold detSign signV
+  rw [simulateQ_bind, fixed_findM, pure_bind, simulateQ_pure]
 
 /-- **The detached run draws its coins first.** -/
 theorem detRun_tape (K : ℕ) {α : Type} (p : OracleComp FSpec α) : ∀ (i rem srem : ℕ) (st : DetSt), i + cb p ≤ K →
@@ -129,14 +269,22 @@ end
 /-- The forger with the verifier after it, for the key `w`. -/
 noncomputable abbrev prog (adv : Adversary Sizes69) (w : Plant) : OracleComp FSpec Unit := withVerify adv w.pk
 
-/-- The same coin tape length can be used for every planted key. -/
-theorem det_law (w : Plant) (pm : MsgTab) (raw : CtrTab) (Q : ℕ)
-    (adv : Adversary Sizes69) (H : Hash) {K : ℕ} (hk : cb (prog adv w) ≤ K) :
-    𝒮[simulateQ (fixed H) (detGame w pm raw Q adv)] =
-      𝒮[TS K >>= fun tp => pure (runV w pm raw H tp (prog adv w) 0 Q LIFETIME ⟨[],[],[]⟩)] := by
-  rw [← detRun_tape w pm raw H K (prog adv w) 0 Q LIFETIME ⟨[],[],[]⟩ (by omega)]
-  unfold detGame
-  rw [simulateQ_map, map_eq_bind_pure_comp]
-  rfl
+/-- **The detached game on tables.** -/
+theorem det_law (w : Plant) (pm : MsgTab) (raw : CtrTab) (Q : ℕ) (adv : Adversary Sizes69) (D : Finset Query) (hD : footprint (detGame w pm raw Q adv) ⊆ D)
+    (F : DetSt → ℝ≥0∞) : expectedValue ((simulateQ shared (detGame w pm raw Q adv)).run' ∅) F =
+      expectedValue (tableDraw D) fun g => expectedValue (SF (dK w raw)) fun fib => expectedValue (ST (dK w raw)) fun T =>
+        expectedValue (TS (cb (prog adv w))) fun tp =>
+          F (runV w pm raw (mergeH (extend D ∅ g) fib T) tp (prog adv w) 0 Q LIFETIME ⟨[], [], []⟩) := by
+  have h1 := shared_eager (detGame w pm raw Q adv) D hD ∅
+  have h2 := hash_split (dK w raw) D (fun h => simulateQ (fixed h) (detGame w pm raw Q adv)) fun h h' e =>
+    congrArg _ (simulateQ_fixed_congr _ fun q hq => e q (hD hq))
+  have h3 : ∀ H, 𝒮[simulateQ (fixed H) (detGame w pm raw Q adv)] =
+      𝒮[TS (cb (prog adv w)) >>= fun tp => pure (runV w pm raw H tp (prog adv w) 0 Q LIFETIME ⟨[], [], []⟩)] := fun H => by
+    rw [← detRun_tape w pm raw H _ (prog adv w) 0 Q LIFETIME ⟨[], [], []⟩ (by omega)]
+    unfold detGame
+    rw [simulateQ_map, map_eq_bind_pure_comp]; rfl
+  rw [ev_congr_S (h1.trans h2)]
+  simp only [expectedValue_bind, ev_congr_S (h3 _), expectedValue_pure]
+
 
 end ShrincsGolfCandidate.S2769.Red.PkJ

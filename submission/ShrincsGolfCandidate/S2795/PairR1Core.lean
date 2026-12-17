@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.S2795.PairR1Def
 /-! Round 1: class moves, local laws on the full signature space, means of the round-2 tables. -/
 namespace P512S

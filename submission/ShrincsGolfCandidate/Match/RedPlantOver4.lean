@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.RedPlantMerge
 import ShrincsGolfCandidate.Match.UnsentSignFts
 import ShrincsGolfCandidate.Match.SignerUnsent
@@ -32,7 +31,7 @@ theorem eval_merge_planted (sk : SecretKey) (t : HTab) (base : Hash)
     (hp : (parents (.bgsMerge p r o x)).map (labelNode t.vals) = [tp.1, tp.2]) :
     let h := planted sk t base
     let value := labelNode t.vals (.inr (.bgsMerge p r o x))
-    evalWithAnswerFn h (ftsVerifyMergeM (posU p.val) p.val r.val o.val x.val tp) = value ∧
+    evalWithAnswerFn h (ftsVerifyMergeM p.val r.val o.val x.val tp) = value ∧
       (1 ≤ r.val → tops.getD (child r.val o.val x.val) 0 = tp →
         ((evalWithAnswerFn h (ftsMergeRowM p.val (posU p.val) r.val tops)).getD
           (smGroup r.val o.val x.val) []).getD (smLaneAt r.val o.val) 0 = value) := by

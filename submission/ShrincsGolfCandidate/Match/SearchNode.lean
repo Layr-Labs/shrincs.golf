@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SearchChernoff
 import ShrincsGolfCandidate.Match.SearchProb
 
@@ -139,15 +138,8 @@ variable {V R γ : Type*} [Fintype V] [Fintype R] [Fintype γ] [DecidableEq R] [
 /-- Matched pairs between the values at two sets of inputs. -/
 def cntS (res : V → R) (I J : Finset γ) (h : γ → V) : ℕ := #{p ∈ I ×ˢ J | res (h p.1) = res (h p.2)}
 
-omit [DecidableEq V] in
-/-- The selected sublists use only n + m distinct inputs, regardless of the
-size of the surrounding table. A conditional density bound suffices. -/
-lemma pr_cntS_of_pull (res : V → R) (I J : Finset γ) (hd : Disjoint I J)
-    {n m T : ℕ} (hn : n ≤ #I) (hm : m ≤ #J) (a : ℝ)
-    (hp : ∀ (e : Fin n ⊕ Fin m → γ), Function.Injective e →
-      ∀ F : (Fin n ⊕ Fin m → R) → ℝ, (∀ f, 0 ≤ F f) →
-        𝔼 h : γ → V, F (fun i => res (h (e i))) ≤ a * 𝔼 f, F f) :
-    pr (fun h => cntS res I J h < T) ≤ a * pT R n m T := by
+lemma pr_cntS_le [Nonempty V] (res : V → R) (hb : Bal res) (I J : Finset γ) (hd : Disjoint I J)
+    {n m T : ℕ} (hn : n ≤ #I) (hm : m ≤ #J) : pr (fun h => cntS res I J h < T) ≤ pT R n m T := by
   classical
   obtain ⟨I', hI, cI⟩ := exists_subset_card_eq hn
   obtain ⟨J', hJ, cJ⟩ := exists_subset_card_eq hm
@@ -159,33 +151,26 @@ lemma pr_cntS_of_pull (res : V → R) (I J : Finset γ) (hd : Disjoint I J)
   have i2 : Function.Injective e2 := Subtype.val_injective.comp (Equiv.injective _)
   have he : Function.Injective (Sum.elim e1 e2) :=
     i1.sumElim i2 fun a b hab => disjoint_left.1 hd (m1 a) (hab ▸ m2 b)
-  have key := hp (Sum.elim e1 e2) he
-    (fun f => if cnt (fun i => f (Sum.inl i)) (fun j => f (Sum.inr j)) < T then (1 : ℝ) else 0) (fun _ => by split <;> simp)
+  have key := ex_pull res hb (Sum.elim e1 e2) he
+    (fun f => if cnt (fun i => f (Sum.inl i)) (fun j => f (Sum.inr j)) < T then (1 : ℝ) else 0)
   have e3 : pT R n m T = 𝔼 f : Fin n ⊕ Fin m → R,
       if cnt (fun i => f (Sum.inl i)) (fun j => f (Sum.inr j)) < T then (1 : ℝ) else 0 := by
     rw [pT, ← pr_equiv (Equiv.sumArrowEquivProdArrow (Fin n) (Fin m) R), pr]
     refine expect_congr rfl fun f _ => ?_
     simp only [Equiv.sumArrowEquivProdArrow, Equiv.coe_fn_mk]
     congr
-  rw [e3]
-  refine le_trans (ex_le_ex ?_) key
-  intro h
+  rw [e3, ← key]
+  refine ex_le_ex fun h => ?_
   have hle : cnt (fun i => res (h (e1 i))) (fun j => res (h (e2 j))) ≤ cntS res I J h := by
     refine card_le_card_of_injOn (fun p => (e1 p.1, e2 p.2)) ?_ ?_
     · intro p hp
       have := (mem_filter.1 hp).2
-      simp only [coe_filter, Set.mem_ofPred_eq, mem_product]
+      simp only [coe_filter, Set.mem_setOf_eq, mem_product]
       exact ⟨⟨m1 _, m2 _⟩, this⟩
     · rintro ⟨a, b⟩ _ ⟨a', b'⟩ _ hab
       simp only [Prod.mk.injEq] at hab
       rw [i1 hab.1, i2 hab.2]
   exact ind_le fun H => hle.trans_lt H
-
-lemma pr_cntS_le [Nonempty V] (res : V → R) (hb : Bal res) (I J : Finset γ) (hd : Disjoint I J)
-    {n m T : ℕ} (hn : n ≤ #I) (hm : m ≤ #J) : pr (fun h => cntS res I J h < T) ≤ pT R n m T := by
-  rw [← one_mul (pT R n m T)]
-  refine pr_cntS_of_pull res I J hd hn hm 1 fun e he F _ => ?_
-  rw [one_mul, ex_pull res hb e he F]
 
 /-- Matched pairs without twins. -/
 def cntU (res : V → R) (U I J : Finset γ) (h : γ → V) : ℕ :=

@@ -1,8 +1,7 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SkelSearch
 import ShrincsGolfCandidate.Match.SkelCodec
 
-/-! # The eighth-nonce scheme
+/-! # The quarter-nonce scheme
 The top tree is fixed once. Each lower tree offers pairs against its parent's
 selected sibling leaf. Only after the last offer succeeds do we read the
 chain openings for the accepted words. -/
@@ -12,7 +11,7 @@ namespace ShrincsGolfCandidate.S2769.Scheme
 open ShrincsGolf OracleComp OracleSpec
 open ShrincsGolfCandidate.S2769
 open ShrincsGolfCandidate.S2795 (joinAns KIND_F_HT KIND_WOTS_LEAF)
-open ShrincsGolfCandidate.S2795.Wire (wireCircuit bgsWord1 wireF wireBgsGuard wireBgsMerge wireBgsMerkle wireBgsNode wireBgsPrf
+open ShrincsGolfCandidate.S2795.Wire (wireCircuit bgsWord1 wireF wireBgsGuard wireBgsMerge wireBgsMerkle wireBgsNode wirePrfHt wireBgsPrf
   wirePrfMsg wireHMsg wireHWots wireHRep)
 open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
 
@@ -20,9 +19,9 @@ open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM order ftsEdgeOff)
 def wireHN (layer tree idx height nonce : Nat) (l r : Node) : Query := wireCircuit 1 (by decide) KIND_H_HT layer tree idx height nonce [l, r]
 def wireRootN (pos owner nonce : Nat) (l r : Node) : Query := wireCircuit 1 (by decide) KIND_BGS_NODE 0 (bgsWord1 pos 0 owner) nonce 0 0 [l, r]
 
-/-- Only the round-0 depth-three node uses a nonzero step. -/
-def wireEighthN (pos ow idx nonce : Nat) (a b : Node) : Query :=
-  wireCircuit 1 (by decide) KIND_BGS_NODE 0 (bgsWord1 pos 0 ow) idx 3 nonce [a,b]
+/-- Only the round-0 depth-two node uses a nonzero step. -/
+def wireQuarterN (pos ow idx nonce : Nat) (a b : Node) : Query :=
+  wireCircuit 1 (by decide) KIND_BGS_NODE 0 (bgsWord1 pos 0 ow) idx 2 nonce [a,b]
 
 /-- Bits of `i`, `n` of them, highest first. -/
 def route (n i : Nat) : List Bool := (List.range n).reverse.map i.testBit
@@ -42,37 +41,37 @@ def ftsChainM (pos r ow d idx : Nat) : Nat → Nat → Node → OracleComp HashS
       let ans ← hQuery (wireBgsGuard pos r ow d idx st nd)
       ftsChainM pos r ow d idx (st + 1) steps (ftsRed r d st ans)
 
-def ftsChainSaveM (U pos r ow d idx e : Nat) (nd : Node) : OracleComp HashSpec (Node × Node) := do
-  let mid ← ftsChainM pos r ow d idx 0 (CodeW.capAt U ow r d - e) nd
-  let fin ← ftsChainM pos r ow d idx (CodeW.capAt U ow r d - e) e mid
+def ftsChainSaveM (pos r ow d idx e : Nat) (nd : Node) : OracleComp HashSpec (Node × Node) := do
+  let mid ← ftsChainM pos r ow d idx 0 (cap r d - e) nd
+  let fin ← ftsChainM pos r ow d idx (cap r d - e) e mid
   pure (fin, mid)
 
 def ftsNodeM (pos r ow d idx nonce : Nat) (l r' : Node) : OracleComp HashSpec Node := do
-  let ans ← hQuery (if r = 0 ∧ d = 3 then wireEighthN pos ow idx nonce l r'
+  let ans ← hQuery (if r = 0 ∧ d = 2 then wireQuarterN pos ow idx nonce l r'
     else wireBgsNode pos r ow d idx l r')
   pure (chainNodeOf ans)
 
 /-- One octet. At round 1, g and g+512 share the child but use disjoint owners. -/
-def ftsGroupM (U pos r g : Nat) (tp : Node × Node) : OracleComp HashSpec (List Node) :=
+def ftsGroupM (pos r g : Nat) (tp : Node × Node) : OracleComp HashSpec (List Node) :=
   let lf := g % 2 ^ roundL r
   let read := fun j => hQuery (wireBgsMerge pos r (smOwnerAt r g j) lf tp.1 tp.2)
-  if smMaskedAt U r (g % 512) then do
+  if smMasked r (g % 512) then do
     let hs ← seqM read 5 3
     pure ((List.range 8).map (smValue fun j => hs.getD (j - 3) 0))
   else seqM (fun j => chainNodeOf <$> read j) 8 0
 
 def ftsMergeRowM (pos U r : Nat) (tops : List (Node × Node)) : OracleComp HashSpec (List (List Node)) :=
-  seqM (fun g => ftsGroupM U pos r g (tops.getD (g % 512) 0)) (smGroups U r) 0
+  seqM (fun g => ftsGroupM pos r g (tops.getD (g % 512) 0)) (smGroups U r) 0
 
 /-- One polynomial per position. The evaluation index is 4 * owner + leaf. -/
 def ftsSeedsM (seed : BitVec 128) (pos : Nat) : OracleComp HashSpec (List Node) := do
   let xs ← seqM (fun j => hQuery (wireBgsPrf pos 14 0 j seed)) D_CALLS 0
   pure (seedRow 2048 (seedDiffs xs))
 
-def ftsLeavesM (U : Nat) (seeds : List Node) (pos r ow : Nat) (tops : List (Node × Node)) (mg : List (List Node)) (e : Nat) :
+def ftsLeavesM (seeds : List Node) (pos r ow : Nat) (tops : List (Node × Node)) (mg : List (List Node)) (e : Nat) :
     OracleComp HashSpec (List (Node × Node)) :=
   if r = 14 then
-    seqM (fun x => ftsChainSaveM U pos 14 ow 2 x e (seeds.getD (4 * ow + x) 0)) 4 0
+    seqM (fun x => ftsChainSaveM pos 14 ow 2 x e (seeds.getD (4 * ow + x) 0)) 4 0
   else if 1 ≤ r then
     pure ((List.range (2 ^ roundL r)).map fun x => ((mg.getD (smGroup r ow x) []).getD (smLaneAt r ow) 0, 0))
   else seqM (fun x => do
@@ -80,25 +79,25 @@ def ftsLeavesM (U : Nat) (seeds : List Node) (pos r ow : Nat) (tops : List (Node
     let ans ← hQuery (wireBgsMerge pos r ow x t.1 t.2)
     pure (chainNodeOf ans, 0)) (2 ^ roundL r) 0
 
-/-- Stop after the depth-three guards of round 0, before the eighth
+/-- Stop after the depth-two guards of round 0, before the quarter
 hashes. In every other round stop after the depth-zero guards. -/
-def ftsClimbM (U pos r ow lf : Nat) (ds : List Nat) : Nat → List Node → OracleComp HashSpec (List Node × List Node)
+def ftsClimbM (pos r ow lf : Nat) (ds : List Nat) : Nat → List Node → OracleComp HashSpec (List Node × List Node)
   | 0, cur => pure (cur, [])
   | d + 1, cur => do
-      let ch ← seqM (fun j => ftsChainSaveM U pos r ow d j (ds.getD d 0) (cur.getD j 0)) (2 ^ (d + 1)) 0
+      let ch ← seqM (fun j => ftsChainSaveM pos r ow d j (ds.getD d 0) (cur.getD j 0)) (2 ^ (d + 1)) 0
       let ends := ch.map Prod.fst
       let ed := (ch.getD (lf / 2 ^ (roundL r - 1 - d) ^^^ 1) 0).2
-      if d = 0 ∨ (r = 0 ∧ d = 3) then pure (ends, [ed])
+      if d = 0 ∨ (r = 0 ∧ d = 2) then pure (ends, [ed])
       else
         let nxt ← seqM (fun p => ftsNodeM pos r ow d p 0 (ends.getD (2 * p) 0) (ends.getD (2 * p + 1) 0)) (2 ^ d) 0
-        let (top, eds) ← ftsClimbM U pos r ow lf ds d nxt
+        let (top, eds) ← ftsClimbM pos r ow lf ds d nxt
         pure (top, eds ++ [ed])
 
-def ftsOwnerM (U : Nat) (seeds : List Node) (pos r : Nat) (tops : List (Node × Node)) (mg : List (List Node)) (lf : Nat) (ds : List Nat) (ow : Nat) :
+def ftsOwnerM (seeds : List Node) (pos r : Nat) (tops : List (Node × Node)) (mg : List (List Node)) (lf : Nat) (ds : List Nat) (ow : Nat) :
     OracleComp HashSpec (List (Node × Node) × Node × List Node) := do
-  let lv ← ftsLeavesM U seeds pos r ow tops mg (ds.getD 2 0)
-  let (top, eds) ← ftsClimbM U pos r ow lf ds (roundL r) (lv.map Prod.fst)
-  let ps := (List.range (if r = 0 then 8 else 1)).map fun i => (top.getD (2*i) 0, top.getD (2*i+1) 0)
+  let lv ← ftsLeavesM seeds pos r ow tops mg (ds.getD 2 0)
+  let (top, eds) ← ftsClimbM pos r ow lf ds (roundL r) (lv.map Prod.fst)
+  let ps := (List.range (if r = 0 then 4 else 1)).map fun i => (top.getD (2*i) 0, top.getD (2*i+1) 0)
   pure (ps, (lv.getD lf 0).2, eds)
 
 def ftsRoundsM (seed : BitVec 128) (gd : GoodDigest) : Nat → List (Node × Node) → OracleComp HashSpec (List (Node × Node) × Node × List Node)
@@ -106,31 +105,27 @@ def ftsRoundsM (seed : BitVec 128) (gd : GoodDigest) : Nat → List (Node × Nod
   | r + 1, tops => do
       let seeds ← if r = 14 then ftsSeedsM seed gd.pos.nat else pure []
       let mg ← ftsMergeRowM gd.pos.nat gd.pos.U r tops
-      let os ← seqM (fun ow =>
-        let ds := if h : r < 15 then CodeW.digitsAt gd.pos.U ow r (gd.ch.wd ⟨r,h⟩).val else []
-        ftsOwnerM gd.pos.U seeds gd.pos.nat r tops mg (gd.ch.leaf r) ds ow) (nOwners gd.pos.U r) 0
+      let os ← seqM (ftsOwnerM seeds gd.pos.nat r tops mg (gd.ch.leaf r) (gd.ch.digits r)) (nOwners gd.pos.U r) 0
       let o := os.getD (gd.owner r) ([], 0, [])
       let (t, g, eds) ← ftsRoundsM seed gd r (os.flatMap Prod.fst)
       pure (t, if r = 14 then o.2.1 else g, eds ++ o.2.2)
 
-/-- The nonce is local to the active eighth. The other two guards use
-the same depth and index convention as the verifier. -/
+/-- Quarter and half variants share guard addresses. The digit changes
+only where we save the opening, never the endpoint or search order. -/
 def ftsCtx (pos : Nat) (tops : List (Node × Node)) (ds : List Nat) : Ctx where
   ask k i n a b := match k with
-    | 0 => wireEighthN pos (i / 8) (i % 8) n a b
-    | 1 => wireBgsNode pos 0 (i / 4) 2 (i % 4) a b
-    | 2 => wireBgsNode pos 0 (i / 2) 1 (i % 2) a b
-    | 3 => wireRootN pos i 0 a b
-    | _ => wireBgsMerkle pos (k - 4) i a b
+    | 0 => wireQuarterN pos (i / 4) (i % 4) n a b
+    | 1 => wireBgsNode pos 0 (i / 2) 1 (i % 2) a b
+    | 2 => wireRootN pos i 0 a b
+    | _ => wireBgsMerkle pos (k - 3) i a b
   lv _ i := tops.getD i 0
   finish k i a := match k with
-    | 0 => ftsChainSaveM 16 pos 0 (i / 8) 2 (i % 8) (ds.getD 2 0) (chainNodeOf a)
-    | 1 => ftsChainSaveM 16 pos 0 (i / 4) 1 (i % 4) (ds.getD 1 0) (chainNodeOf a)
-    | 2 => ftsChainSaveM 16 pos 0 (i / 2) 0 (i % 2) (ds.getD 0 0) (chainNodeOf a)
+    | 0 => ftsChainSaveM pos 0 (i / 4) 1 (i % 4) (ds.getD 1 0) (chainNodeOf a)
+    | 1 => ftsChainSaveM pos 0 (i / 2) 0 (i % 2) (ds.getD 0 0) (chainNodeOf a)
     | _ => pure (merkleNodeOf a, 0)
 
 def ftsShape (uLog : Nat) : Tr := shape 4 (2 ^ uLog) uLog 0 0
-def ftsWeight : Nat → Nat | 0 => 1 + cap 0 2 | 1 => 1 + cap 0 1 | 2 => 1 + cap 0 0 | _ => 1
+def ftsWeight : Nat → Nat | 0 => 1 + cap 0 1 | 1 => 1 + cap 0 0 | _ => 1
 
 structure FtsOut where
   top : Node × Node
@@ -140,50 +135,50 @@ structure FtsOut where
   path : List Node
   nonce : Nat
 
-/-- The first three siblings are guards, transmitted at the chosen steps
+/-- The first two siblings are guards, transmitted at the chosen steps
 in depth order. The remaining siblings form the usual owner path. -/
 def openFts (gd : GoodDigest) (q : VT × VT) (g : Node) (eds : List Node) : FtsOut :=
-  let bs := route gd.pos.uLog (gd.owner 0) ++ route 3 (gd.ch.leaf 0 / 2)
+  let bs := route gd.pos.uLog (gd.owner 0) ++ route 2 (gd.ch.leaf 0 / 4)
   let o := openPair q bs
   let saved := match bs with
     | [] => []
     | b :: rest => (if b then q.2 else q.1).openings rest
-  ⟨nodesOf q, g, [saved.getD 2 0, saved.getD 1 0, saved.getD 0 0] ++ eds, o.1.drop 3, o.2⟩
+  ⟨nodesOf q, g, [saved.getD 1 0, saved.getD 0 0] ++ eds, o.1.drop 2, o.2⟩
 
-def ftsVerifyClimbM (U pos r ow nonce : Nat) (ds : List Nat) (eds : Nat → Node) : Nat → Nat → Node → OracleComp HashSpec (Node × Node)
+def ftsVerifyClimbM (pos r ow nonce : Nat) (ds : List Nat) (eds : Nat → Node) : Nat → Nat → Node → OracleComp HashSpec (Node × Node)
   | 0, _, cur => pure (cur, 0)
   | d + 1, idx, cur => do
       let e := ds.getD d 0
-      let a ← ftsChainM pos r ow d idx 0 (CodeW.capAt U ow r d) cur
-      let b ← ftsChainM pos r ow d (idx ^^^ 1) (CodeW.capAt U ow r d - e) e (eds d)
+      let a ← ftsChainM pos r ow d idx 0 (cap r d) cur
+      let b ← ftsChainM pos r ow d (idx ^^^ 1) (cap r d - e) e (eds d)
       let p := order idx a b
       if d = 0 then pure p
       else do
         let nd ← ftsNodeM pos r ow d (idx / 2) nonce p.1 p.2
-        ftsVerifyClimbM U pos r ow nonce ds eds d (idx / 2) nd
+        ftsVerifyClimbM pos r ow nonce ds eds d (idx / 2) nd
 
 /-- The merge value of leaf `lf` of owner `ow` from the top pair `t` of its child: two raw calls on a synthesized lane of a shared group
 (`smExtra`), else one call. -/
-def ftsVerifyMergeM (U pos r ow lf : Nat) (t : Node × Node) : OracleComp HashSpec Node :=
+def ftsVerifyMergeM (pos r ow lf : Nat) (t : Node × Node) : OracleComp HashSpec Node :=
   let c := child r ow lf
   let g := smGroup r ow lf
   let j := smLaneAt r ow
-  if smExtraAt U r ow lf then do
+  if smExtra r ow lf then do
     let a ← hQuery (wireBgsMerge pos r (smOwnerAt r g (smFst j)) lf t.1 t.2)
     let b ← hQuery (wireBgsMerge pos r (smOwnerAt r g (smSnd j)) lf t.1 t.2)
     pure (smSyn (smA j) a b)
   else do
     let ans ← hQuery (wireBgsMerge pos r ow lf t.1 t.2)
-    pure (if smMaskedAt U r c then mergeNodeOf ans else chainNodeOf ans)
+    pure (if smMasked r c then mergeNodeOf ans else chainNodeOf ans)
 
 def ftsVerifyRoundsM (gd : GoodDigest) (p : ParsedSig) : Nat → Node × Node → OracleComp HashSpec (Node × Node)
   | 0, t => pure t
   | r + 1, t => do
-      let ds := gd.ch.digitsAt gd.pos.U r
+      let ds := gd.ch.digits r
       let lf := gd.ch.leaf r
       let nd ← if r = 14 then ftsChainM gd.pos.nat 14 (gd.owner 14) 2 lf (cap 14 2 - ds.getD 2 0) (ds.getD 2 0) p.guard
-        else ftsVerifyMergeM gd.pos.U gd.pos.nat r (gd.owner r) lf t
-      let t' ← ftsVerifyClimbM gd.pos.U gd.pos.nat r (gd.owner r) (p.non 4) ds (fun d => p.chainLike (1 + ftsEdgeOff r + d)) (roundL r) lf nd
+        else ftsVerifyMergeM gd.pos.nat r (gd.owner r) lf t
+      let t' ← ftsVerifyClimbM gd.pos.nat r (gd.owner r) (p.non 4) ds (fun d => p.chainLike (1 + ftsEdgeOff r + d)) (roundL r) lf nd
       ftsVerifyRoundsM gd p r t'
 
 /-- `n` hashed levels of a matched tree, from node `cur` at height `k`. `sib k cur`: the sibling at height `k`, given the node next to it. -/
@@ -203,30 +198,29 @@ def ftsVerifyM (gd : GoodDigest) (p : ParsedSig) : OracleComp HashSpec (Node × 
 
 /-! ### Hypertree -/
 
-/-- One polynomial per tree, including on an active-leaf cache hit. -/
-def coefsM (seed : BitVec 128) (l tree : Nat) : OracleComp HashSpec (List Nat) := do
-  let as ← seqM (fun i => hQuery (wireHtCall l tree i seed)) (htCalls l) 0
-  pure (coefsOf (htCoefs l) (joinAns as))
+def coefsM (seed : BitVec 128) (l tree g : Nat) : OracleComp HashSpec (List Nat) := do
+  let as ← seqM (fun c => hQuery (wirePrfHt l tree g c seed)) (grpCalls l g) 0
+  pure (coefsOf (grpCoefs l g) (joinAns as))
 
-def htCoefQuery (l : Fin 4) (tree : Fin (2^64)) (i : Nat) := wireHtCall l tree i
-def htCoefM (seed : BitVec 128) (l : Fin 4) (tree : Fin (2^64)) := coefsM seed l tree
-theorem htCoefM_eq (seed : BitVec 128) (l : Fin 4) (tree : Fin (2^64)) :
-    htCoefM seed l tree = (do
-      let as ← seqM (fun i => hQuery (htCoefQuery l tree i seed)) (htCalls l) 0
-      pure (coefsOf (htCoefs l) (joinAns as))) := rfl
-
--- Retained for the legacy machine statements while FoldRun migrates.
 def htChainM (l tree lf ch : Nat) : Nat → Nat → Node → OracleComp HashSpec Node
   | _, 0, nd => pure nd
   | st, steps + 1, nd => do
       let ans ← hQuery (wireF l tree lf ch st nd)
       htChainM l tree lf ch (st + 1) steps (chainNodeOf ans)
 
+/-! The folded leaf (`FoldLeaf.lean`): the last 3 chains absorb the ends of the others. -/
 namespace Fold
-open ShrincsGolfCandidate.S2769.Fold (foldA foldM)
+open ShrincsGolfCandidate.S2769.Fold (foldA foldM FoldOK)
+/-- The pair that the step from height `st` of absorbing chain `c` hashes (staggered cyclic offsets `0, 3, 6` mod `foldM l`). -/
 def foldIx (l c st : Nat) : Nat := (3 * (c - foldA l) + (htW l - 2 - st)) % foldM l
 /-- Pair `p` of the ends `es`; a missing end is 0. -/
 def pairOf (es : List Node) (p : Nat) : Node × Node := (es.getD (2 * p) 0, es.getD (2 * p + 1) 0)
+
+/-- Step of an absorbing chain: `wireF` with two more nodes in the same block. -/
+def wireFold (l tree lf c st : Nat) (x : Node) (t : Node × Node) : Query := wireCircuit 1 (by decide) KIND_F_HT l tree lf c st [x, t.1, t.2]
+/-- The nonce is the seven-bit step of the single folded leaf call. -/
+def wireFoldLeaf (l tree lf nonce : Nat) (es : List Node) : Query :=
+  wireCircuit 1 (by decide) KIND_WOTS_LEAF l tree lf 0 nonce es
 
 def foldChainM (l tree lf c : Nat) (es : List Node) : Nat → Nat → Node → OracleComp HashSpec Node
   | _, 0, x => pure x
@@ -234,33 +228,46 @@ def foldChainM (l tree lf c : Nat) (es : List Node) : Nat → Nat → Node → O
       let ans ← hQuery (wireFold l tree lf c st x (pairOf es (foldIx l c st)))
       foldChainM l tree lf c es (st + 1) n (chainNodeOf ans)
 
-end Fold
+/-- The verifier's ordinary chains for the word `ds`, from the sent values `x`. -/
+def lowM (l tree lf : Nat) (ds : List Nat) (x : Nat → Node) : OracleComp HashSpec (List Node) :=
+  seqM (fun c => htChainM l tree lf c (htW l - 1 - ds.getD c 0) (ds.getD c 0) (x c)) (foldA l) 0
+/-- Its absorbing chains, with the ends `es` of the ordinary ones. -/
+def highM (l tree lf : Nat) (ds : List Nat) (x : Nat → Node) (es : List Node) : OracleComp HashSpec (List Node) :=
+  seqM (fun c => foldChainM l tree lf c es (htW l - 1 - ds.getD c 0) (ds.getD c 0) (x c)) 3 (foldA l)
+/-- **The folded leaf**: the leaf node for the word `ds` and the sent values `x`. -/
+def foldLeafM (l tree lf nonce : Nat) (ds : List Nat) (x : Nat → Node) : OracleComp HashSpec Node := do
+  let es ← lowM l tree lf ds x
+  let ts ← highM l tree lf ds x es
+  let ans ← hQuery (wireFoldLeaf l tree lf nonce ts)
+  pure (leafNodeOf l ans)
 
-namespace Fold
-open ShrincsGolfCandidate.S2769.Fold (row)
-def address (tree lf : Nat) : S54F.Address :=
-  ⟨Fin.ofNat (2^64) tree, Fin.ofNat 4096 lf⟩
-def foldLeafM (l tree lf nonce : Nat) (ds : List Nat) (x : Nat → Node) : OracleComp HashSpec Node :=
-  (row l).foldM (address tree lf) nonce (fun c => ds.getD c 0) x
 end Fold
-open ShrincsGolfCandidate.S2769.Fold (row FoldOK)
+open ShrincsGolfCandidate.S2769.Fold (foldA foldM FoldOK)
 
-/-- A stride-one trace includes the start, every intermediate state and the end. -/
+/-- Save each chain state of the active leaf only. The word is unknown
+until the next lower search wins. -/
 abbrev Active := List (List Node)
-def saved (l : Nat) (v : S54F.Table) : Active :=
-  (List.range (htL l)).map fun c => (List.range (htWidth l c)).map (v c)
+def traceM (run : Nat → Nat → Node → OracleComp HashSpec Node) (save : Bool) :
+    Nat → Nat → Node → OracleComp HashSpec (Node × List Node)
+  | 0, _, x => pure (x, if save then [x] else [])
+  | n + 1, st, x => do
+    let y ← run st 1 x
+    let (z, xs) ← traceM run save n (st + 1) y
+    pure (z, if save then x :: xs else [])
 
-def htLeafM (l tree lf : Nat) (coefs : List Nat) (save : Bool) :
-    OracleComp HashSpec (List Node × Active) := do
-  let r := row l
-  let v ← r.runM (Fold.address tree lf) r.top (startOf l coefs lf) r.size
-  pure (r.roots v, if save then saved l v else [])
+def htLeafM (l tree lf : Nat) (coefs : List Nat) (save : Bool) : OracleComp HashSpec (List Node × Active) := do
+  let cs ← seqM (fun c => traceM (htChainM l tree lf c) save (htW l - 1) 0
+    (startOf coefs lf c)) (foldA l) 0
+  let ts ← seqM (fun c => traceM (Fold.foldChainM l tree lf c (cs.map Prod.fst)) save
+    (htW l - 1) 0 (startOf coefs lf c)) 3 (foldA l)
+  pure (ts.map Prod.fst, if save then (cs ++ ts).map Prod.snd else [])
 
 def htLeavesM (seed : BitVec 128) (l tree : Nat) (active : Option Nat) :
     OracleComp HashSpec (List (List Node) × Active) := do
-  let co ← coefsM seed l tree
-  let ls ← seqM (fun lf => htLeafM l tree lf co (active == some lf)) (htN l) 0
-  pure (ls.map Prod.fst, ls.flatMap Prod.snd)
+  let gs ← seqM (fun g => do
+    let co ← coefsM seed l tree g
+    seqM (fun j => htLeafM l tree (12 * g + j) co (active == some (12 * g + j))) (grpLeaves l g) 0) (nGrps l) 0
+  pure (gs.flatten.map Prod.fst, gs.flatten.flatMap Prod.snd)
 
 /-- A deep leaf is at height 0, a shallow one at height 1. -/
 def leafAtIdx (l k i : Nat) : Nat := if k = 0 then i else htDeep l + (i - htDeep l / 2)
@@ -315,11 +322,29 @@ namespace Sparse
 
 abbrev Slots := List (List Node)
 abbrev Cache := List Slots
-def leafM (lf : Nat) (co : List Nat) := htLeafM 3 0 lf co true
+abbrev Run := Nat → Nat → Node → OracleComp HashSpec Node
+
+/-- Run one chain once. Positions 0..5 are eight apart, position 6 is the end. -/
+def saveM (run : Run) (x : Node) : OracleComp HashSpec (Node × List Node) := do
+  let a ← run 0 8 x
+  let b ← run 8 8 a
+  let c ← run 16 8 b
+  let d ← run 24 8 c
+  let e ← run 32 8 d
+  let y ← run 40 2 e
+  pure (y, [x, a, b, c, d, e, y])
+
+/-- Return the three absorbing ends for lazy nonce search. -/
+def leafM (lf : Nat) (co : List Nat) : OracleComp HashSpec (List Node × Slots) := do
+  let cs ← seqM (fun c => saveM (htChainM 3 0 lf c) (startOf co lf c)) (foldA 3) 0
+  let ts ← seqM (fun c => saveM (Fold.foldChainM 3 0 lf c (cs.map Prod.fst)) (startOf co lf c)) 3 (foldA 3)
+  pure (ts.map Prod.fst, (cs ++ ts).map Prod.snd)
 
 def leavesM (seed : BitVec 128) : OracleComp HashSpec (List (List Node × Slots)) := do
-  let co ← coefsM seed 3 0
-  seqM (fun lf => leafM lf co) (htN 3) 0
+  let gs ← seqM (fun g => do
+    let co ← coefsM seed 3 0 g
+    seqM (fun j => leafM (12 * g + j) co) (grpLeaves 3 g) 0) (nGrps 3) 0
+  pure gs.flatten
 
 def treeM (S : Ctx → Tr → Nat → OracleComp HashSpec (Option (VT × VT))) (seed : BitVec 128) :
     OracleComp HashSpec (TreeOut × Cache) := do
@@ -329,8 +354,14 @@ def treeM (S : Ctx → Tr → Nat → OracleComp HashSpec (Option (VT × VT))) (
 
 def read (s : Slots) (c i : Nat) : Node := (s.getD c []).getD i 0
 
-def openM (_lf : Nat) (s : Slots) (ds : List Nat) : OracleComp HashSpec (List Node) :=
-  pure ((List.range (htL 3)).map fun c => read s c (htWidth 3 c - 1 - ds.getD c 0))
+def resumeM (run : Run) (s : Slots) (c t : Nat) : OracleComp HashSpec Node :=
+  run (8 * (t / 8)) (t % 8) (read s c (t / 8))
+
+def openM (lf : Nat) (s : Slots) (ds : List Nat) : OracleComp HashSpec (List Node) :=
+  let es := (List.range (foldA 3)).map fun c => read s c 6
+  seqM (fun c =>
+    let run := if c < foldA 3 then htChainM 3 0 lf c else Fold.foldChainM 3 0 lf c es
+    resumeM run s c (htW 3 - 1 - ds.getD c 0)) (htL 3) 0
 
 end Sparse
 
@@ -378,7 +409,7 @@ its word. `none`: the search failed, a failure of leaf `lf0`. -/
 def ftsOfferM (seed : BitVec 128) (gd : GoodDigest) (sib : Node) : OracleComp HashSpec (Option (FtsOut × List Nat)) := do
   let (tops, g, eds) ← ftsRoundsM seed gd ROUNDS []
   let cr := (auth0Strip 0 sib).2
-  let k := gd.pos.uLog + 3
+  let k := gd.pos.uLog + 2
   let ctx := ftsCtx gd.pos.nat tops (gd.ch.digits 0)
   let t ← fullU (upCtx ctx k 0 (htTree 0 gd.pos.nat) (gd.pos.leafAt 0))
     (accU (skipOK 0) 0 cr) (ftsShape gd.pos.uLog) k
@@ -396,7 +427,7 @@ def signTreeM (seed : BitVec 128) (p : HTPos) (l : Nat) (up : Node) (c : PrefixC
   let lf := p.leafAt l
   match c.wins.lookup (l, tree) with
   | some win =>
-    let co ← coefsM seed l tree
+    let co ← coefsM seed l tree (lf / 12)
     let lv ← htLeafM l tree lf co true
     pure (some (win, lv.2, c))
   | none =>
@@ -413,7 +444,7 @@ def signTreeM (seed : BitVec 128) (p : HTPos) (l : Nat) (up : Node) (c : PrefixC
 
 def openLayer (p : HTPos) (l : Nat) (win : Selected) (active : Active) (ds : List Nat) : LayerOut :=
   let path := authPath l (p.leafAt l) win.pair
-  let ch := (List.range (htL l)).map fun i => (active.getD i []).getD (htWidth l i - 1 - ds.getD i 0) 0
+  let ch := (List.range (htL l)).map fun i => (active.getD i []).getD (htW l - 1 - ds.getD i 0) 0
   ⟨0, path.2, ch, path.1, nodesOf win.pair⟩
 
 /-- Layer 3, opened for the word `ds`. -/
@@ -434,7 +465,7 @@ def mkSig (r : MRVal) (p : HTPos) (f : FtsOut) (o : Nat → LayerOut) : ParsedSi
   auth0Rem l := (auth0Strip l.val ((o l.val).path.getD 0 0)).1
   guard := f.guard
   chains i := (f.edges ++ (o 0).chains ++ (o 1).chains ++ (o 2).chains ++ (o 3).chains).getD i.val 0
-  hi j := highOf p (sentNodes f o) j.val
+  hi j := ((sentNodes f o).getD j.val 0).toNat / 2 ^ 120
   stream := streamOf p (sentNodes f o)
 
 /-- Top sibling of leaf `lf3` in the top tree. -/
@@ -458,16 +489,16 @@ def signAttemptM (seed : BitVec 128) (t3 : Top) (r : MRVal) (gd : GoodDigest) (c
   let os := [openLayer p 0 w0 a0 d0, openLayer p 1 w1 a1 w0.word, openLayer p 2 w2 a2 w1.word, o3]
   return .inr (encodeSig (mkSig r p f fun l => os.getD l o3))
 
-def signLoopM (seed : BitVec 128) (msg : Message) (t3 : Top) (r0 : SaltSeed) :
+def signLoopM (seed : BitVec 128) (msg : Message) (t3 : Top) (r0 : MRVal) :
     Nat → Nat → Nat → PrefixCache → OracleComp HashSpec (Option Sig)
   | 0, _, _, _ => pure none
   | fuel + 1, trial, rej, c => do
-      let ans ← hQuery (wireHMsg (widen (saltAt r0 trial)) msg)
+      let ans ← hQuery (wireHMsg (widen (rAtM r0 trial)) msg)
       match decodeHMsgTarget (fun lf3 => (authTopStrip (topSib t3 lf3)).2) ans with
       | none => signLoopM seed msg t3 r0 fuel (trial + 1) rej c
       | some gd =>
           if c.banned gd.pos then signLoopM seed msg t3 r0 fuel (trial + 1) rej c
-          else match ← signAttemptM seed t3 (saltAt r0 trial) gd c with
+          else match ← signAttemptM seed t3 (rAtM r0 trial) gd c with
             | .inr sig => pure (some sig)
             | .inl c' =>
                 if rej + 1 > REJ_CAP then pure none
@@ -480,7 +511,7 @@ def signWithFuel (fuel : Nat) (sk : SecretKey) (msg : Message) : OracleComp Hash
   | none => pure none
   | some p => do
       let a ← hQuery (wirePrfMsg (skPrfOf sk) msg)
-      signLoopM (skSeedOf sk) msg ⟨p, tc.2⟩ (saltSeed a) fuel 0 0 {}
+      signLoopM (skSeedOf sk) msg ⟨p, tc.2⟩ (rOfAnsM a) fuel 0 0 {}
 
 def signIdeal (sk : SecretKey) (msg : Message) : OracleComp HashSpec (Option Sig) := signWithFuel M_FTS sk msg
 

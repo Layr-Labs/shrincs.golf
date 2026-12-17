@@ -1,7 +1,5 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.SkelTop
-import ShrincsGolfCandidate.Match.UnsentBud60Main
-import ShrincsGolfCandidate.Match.UnsentProgCost
+import ShrincsGolfCandidate.Match.UnsentBudMain
 import ShrincsGolfCandidate.Match.ProgramSearchDefs
 import ShrincsGolfCandidate.Match.SignerCaps
 
@@ -124,7 +122,7 @@ theorem attempt (seed : BitVec 128) (t3 : Scheme.Top) (r : MRVal) (gd : GoodDige
   · exact Dom.refl
   exact Dom.bind (fts h _ _ _) fun _ => Dom.refl
 
-theorem loop (seed : BitVec 128) (msg : Message) (t3 : Scheme.Top) (r : SaltSeed) : ∀ fuel trial rej c,
+theorem loop (seed : BitVec 128) (msg : Message) (t3 : Scheme.Top) (r : MRVal) : ∀ fuel trial rej c,
     Dom h (signLoopS searchP (againU fullUP) seed msg t3 r fuel trial rej c)
       (signLoopS searchM (askU fullU) seed msg t3 r fuel trial rej c)
   | 0, _, _, _ => Dom.refl

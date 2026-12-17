@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.PkChain
 import ShrincsGolfCandidate.Match.RedPkC2
 import ShrincsGolfCandidate.Match.Bind2Ht
@@ -220,7 +219,7 @@ open Classical in
 theorem rootWeight_step (w : Plant) (xs : List Check) (sd : List GoodDigest) (sw : Words)
     {q : Query} {k : ChainQuery} (hs : rootStage q = some k)
     (hf : ¬ ∃ ch ∈ xs, ch.2.2.1 = q) {h : ℝ≥0∞} (hh : h ≠ ⊤)
-    (hc : PkE.circuitCharge ≤ PkE.nS + h) (sv : ℝ≥0∞) (hsv : sv ≤ 1) :
+    (hc : S2769.Security.cE ≤ PkE.nS + h) (sv : ℝ≥0∞) (hsv : sv ≤ 1) :
     0 + sv * (rootWeight w xs * (1 - h)) ≤
       PkE.nS + sv * expectedValue ($ᵗ BitVec 256) (fun y =>
         if decide (¬ RootHit w xs ∧ RootHit w ((sd, sw, q, y) :: xs)) then 0

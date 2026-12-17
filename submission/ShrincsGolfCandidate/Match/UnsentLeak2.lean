@@ -1,9 +1,8 @@
--- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.UnsentLeak1
 
 /-! Resample a whole height of the search after fixing the keys
-produced below it. Only the two lists of a join with modulus above one require
-independent Merkle values. At modulus one only the twin bound is used. -/
+produced below it. Only the two lists of a positive-width join require
+independent Merkle values. At width zero only the twin bound is used. -/
 namespace ShrincsGolfCandidate.S2769.Red.Offer
 
 open ShrincsGolf OracleComp OracleSpec OracleComp.EvalDist
@@ -13,8 +12,6 @@ open ShrincsGolfCandidate.S2795.BudF (pr pr_le_one pr_or_le pr_mono pr_congr pr_
 open ShrincsGolfCandidate.S2795.Scheme (hQuery evalWithAnswerFn_hQuery)
 open ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.Match (disc disc_nodup lt_tauH errG pT)
-open Match2769.Offers (valid)
-open ShrincsGolfCandidate.S2769.BiasedJoin (bound)
 open scoped ENNReal BigOperators
 
 attribute [local instance 10] Classical.propDecidable
@@ -61,14 +58,14 @@ structure Stages (Q : Finset Query) (c : Ctx) (R : Nat → Query → Prop) : Pro
   stable : ∀ {k i q} {h h' : Hash}, RawAt c k i q → R k q →
     (∀ x, R k x → h x = h' x) → value h c k i q = value h' c k i q
   twin : ∀ {k i q r}, RawAt c k i q → RawAt c k i r → R k q → R k r → q ≠ r →
-    Match.pr (fun g : Table Q => value (read g) c k i q = value (read g) c k i r) ≤ 4 / 2^126
+    Match.pr (fun g : Table Q => value (read g) c k i q = value (read g) c k i r) ≤ 2 / 2^126
 
 def Hosts (c : Ctx) (R : Nat → Query → Prop) (t : Tr) (k i : Nat) : Prop :=
   ∀ {j x n}, At t k i j x n → ∀ a b, R j (c.ask j x n a b)
 
 def Widths (c : Ctx) : Tr → Nat → Prop
   | .tip _, _ => True
-  | .join b _ l r, k => (b = 1 ∨ ∀ h i q, value h c (k-1) i q = merkleNodeOf (h q)) ∧
+  | .join b _ l r, k => (b = 0 ∨ ∀ h i q, value h c (k-1) i q = merkleNodeOf (h q)) ∧
     Widths c l (k-1) ∧ Widths c r (k-1)
 
 variable {b n : Nat} {l r : Tr}
@@ -122,22 +119,6 @@ theorem indexList {xs : List Query} (hn : xs.Nodup) (hq : ∀ q ∈ xs, q ∈ Q)
   refine ⟨f, fun i j e => hn.get_inj_iff.mp (congrArg Subtype.val e), fun j => List.get_mem .., fun F => ?_⟩
   exact (congrArg (List.map F) (List.ofFn_get xs)).symm.trans List.map_ofFn
 
-/-- Each collision has one witness in increasing order. Counting both
-orientations would overcharge the eight-step chain at the eighths. -/
-private theorem pairs_le (n : Nat) :
-    2 * (Finset.univ.filter fun p : Fin n × Fin n => p.1 < p.2).card ≤ n^2 := by
-  let A := Finset.univ.filter fun p : Fin n × Fin n => p.1 < p.2
-  let B := A.image Prod.swap
-  have hd : Disjoint A B := by
-    refine Finset.disjoint_left.mpr ?_
-    intro x hx hy
-    obtain ⟨y,hyA,rfl⟩ := Finset.mem_image.mp hy
-    exact lt_asymm (show y.1 < y.2 from (Finset.mem_filter.mp hyA).2) (Finset.mem_filter.mp hx).2
-  have hb : B.card = A.card := Finset.card_image_of_injective _ Prod.swap_injective
-  have h := Finset.card_le_univ (A ∪ B)
-  rw [Finset.card_union_of_disjoint hd, hb, ← two_mul, Fintype.card_prod, Fintype.card_fin] at h
-  exact h.trans_eq (pow_two _).symm
-
 theorem twins (s : Stages Q c R) (hs : Hosts c R t k i) (hc : AskInjAt c t k i)
     {h : Hash} (hg : Gd h c t k i) :
     Match.pr (fun g : Table Q => ¬ ((keys h c t k i).map (value (read g) c k i)).Nodup) ≤
@@ -145,45 +126,43 @@ theorem twins (s : Stages Q c R) (hs : Hosts c R t k i) (hc : AskInjAt c t k i)
   obtain ⟨f, hi, hm, ef⟩ := indexList (keys_nodup hc hg) (fun _ e => s.mem (hs.mem e).2) (keys_len hg)
   let P := fun a : Fin t.cap × Fin t.cap => fun g : Table Q =>
     value (read g) c k i (f a.1) = value (read g) c k i (f a.2)
-  refine (Match.pr_mono (Q := fun g => ∃ a ∈ (Finset.univ.filter fun p : Fin t.cap × Fin t.cap => p.1 < p.2), P a g) ?_).trans
-    ((Match.pr_exists _ _ (4 / 2^126) ?_).trans ?_)
+  refine (Match.pr_mono (Q := fun g => ∃ a ∈ (Finset.univ : Finset (Fin t.cap)).offDiag, P a g) ?_).trans
+    ((Match.pr_exists _ _ (2 / 2^126) ?_).trans ?_)
   · intro g e
     rw [ef, List.nodup_ofFn] at e
     by_contra ht
     exact e fun a b eq => by
       by_contra hab
-      rcases lt_or_gt_of_ne hab with h | h
-      · exact ht ⟨(a,b), Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩, eq⟩
-      · exact ht ⟨(b,a), Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩, eq.symm⟩
+      exact ht ⟨(a,b), by simpa using hab, eq⟩
   · intro a ha
     obtain ⟨u,v⟩ := hs.mem (hm a.1)
     obtain ⟨w,z⟩ := hs.mem (hm a.2)
-    exact s.twin u w v z fun e => (Finset.mem_filter.mp ha).2.ne (hi (Subtype.ext e))
-  · have h := Nat.cast_le (α := ℝ) |>.mpr (pairs_le t.cap)
-    push_cast at h
-    linarith
+    exact s.twin u w v z fun e => (Finset.mem_offDiag.mp ha).2.2 (hi (Subtype.ext e))
+  · apply mul_le_mul_of_nonneg_right _ (by positivity)
+    rw [← Nat.cast_pow]
+    exact_mod_cast (Finset.card_le_univ (Finset.univ : Finset (Fin t.cap)).offDiag).trans
+      (by simp [pow_two])
 
-/-- The order of matching at a unit-modulus join is independent of both lists. -/
-theorem unit_length {m : Nat} (f g : Fin m → Node) (u : Nat) :
-    (disc (agree 1) (List.ofFn f) (List.ofFn g) u).length =
+/-- The order of matching at a zero join is independent of both lists. -/
+theorem zero_length {m : Nat} (f g : Fin m → Node) (u : Nat) :
+    (disc (agree 0) (List.ofFn f) (List.ofFn g) u).length =
     (disc (fun _ _ : Fin m ⊕ Fin m => true) ((List.finRange m).map Sum.inl)
       ((List.finRange m).map Sum.inr) u).length := by
   let F := Sum.elim f g
-  have H := congrArg List.length (Match.disc_map F (agree 1) ((List.finRange m).map Sum.inl)
+  have H := congrArg List.length (Match.disc_map F (agree 0) ((List.finRange m).map Sum.inl)
     ((List.finRange m).map Sum.inr) u)
-  have he : (fun x y => agree 1 (F x) (F y)) = fun _ _ => true := by funext x y; simp [agree, Nat.mod_one]
+  have he : (fun x y => agree 0 (F x) (F y)) = fun _ _ => true := by funext x y; simp [agree, Nat.mod_one]
   rw [List.length_map, he, List.map_map, List.map_map] at H
   simpa only [F, Function.comp_def, Sum.elim_inl, Sum.elim_inr, List.finRange, List.map_ofFn,
     id_eq] using H
 
 theorem short {m : Nat} {xs ys : List Query} (a d : Nat)
-    (hw : b = 1 ∨ ∀ h i q, value h c k i q = merkleNodeOf (h q)) (hb : 0 < b)
-    (hdv : b ∣ MERKLE_RADIX) (hm : m+m ≤ 2^21)
+    (hw : b = 0 ∨ ∀ h i q, value h c k i q = merkleNodeOf (h q)) (hb : b ≤ 120)
     (hx : xs.Nodup) (hy : ys.Nodup) (hd : ∀ q ∈ xs, q ∉ ys)
     (hQx : ∀ q ∈ xs, q ∈ Q) (hQy : ∀ q ∈ ys, q ∈ Q)
     (ex : xs.length = m) (ey : ys.length = m) (n : Nat) :
     Match.pr (fun g : Table Q => (disc (agree b) (xs.map (value (read g) c k a))
-       (ys.map (value (read g) c k d)) (m+m)).length < n) ≤ bound * pT (Fin b) m m n := by
+       (ys.map (value (read g) c k d)) (m+m)).length < n) ≤ pT (Fin (2^b)) m m n := by
   obtain ⟨f,fi,fm,fe⟩ := indexList hx hQx ex
   obtain ⟨g,gi,gm,ge⟩ := indexList hy hQy ey
   have hi : Function.Injective (Sum.elim f g) :=
@@ -191,10 +170,11 @@ theorem short {m : Nat} {xs ys : List Query} (a d : Nat)
   let P := fun u : Fin m ⊕ Fin m → Ans =>
     (disc (agree b) (List.ofFn fun i => merkleNodeOf (u (.inl i)))
       (List.ofFn fun i => merkleNodeOf (u (.inr i))) (m+m)).length < n
-  have ep : Match.pr P ≤ bound * pT (Fin b) m m n := by
+  have ep : Match.pr P ≤ pT (Fin (2^b)) m m n := by
     unfold P
+    rw [agree_eq]
     simpa only [show (m+m+1)/2 = m by omega, show (m+m)/2 = m by omega] using
-      pr_disc_modular hb hdv m (m+m) n le_rfl hm
+      Match.pr_disc_le merkleNodeOf (rsd b) (bal_rsd hb) m (m+m) n le_rfl
   have pull := Match.ex_pull (V := Ans) id bal_id _ hi (fun u => @ite ℝ (P u) (Classical.propDecidable _) 1 0)
   refine le_trans ?_ ep
   rw [Match.pr, Match.pr, ← pull]
@@ -204,28 +184,23 @@ theorem short {m : Nat} {xs ys : List Query} (a d : Nat)
     rw [fe, ge]
     simp only [P, id_eq, Sum.elim_inl, Sum.elim_inr]
     rcases hw with rfl | hw
-    · rw [unit_length, unit_length]
+    · rw [zero_length, zero_length]
     · simp only [hw, read_key]
   simp only [eq]; congr
 
 theorem local_fail (s : Stages Q c R) (hs : Hosts c R (.join b n l r) k i)
     (hc : AskInjAt c (.join b n l r) k i) (hf : Fits (.join b n l r) k)
-    (hw : WFt (.join b n l r)) (hb : valid (.join b n l r) = true) (hd : Widths c (.join b n l r) k) :
+    (hw : WFt (.join b n l r)) (hb : Bits (.join b n l r)) (hd : Widths c (.join b n l r) k) :
     Match.pr (fun g : Table Q =>
       (Gd (read g) c l (k-1) (2*i) ∧ Gd (read g) c r (k-1) (2*i+1)) ∧
         ¬ Gd (read g) c (.join b n l r) k i) ≤
-      bound * (pT (Fin (Match.bins b)) l.cap l.cap n + ((2*l.cap : Nat) : ℝ)^2 * (1/2^126)) := by
-  simp only [valid, Bool.and_eq_true, decide_eq_true_eq] at hb
-  obtain ⟨⟨⟨hp,hdiv,_,_,hm,_⟩,_⟩,_⟩ := hb
-  rw [show Match.bins b = b by simp [Match.bins, hp.ne'], mul_add]
+      pT (Fin (2^b)) l.cap l.cap n + ((2*l.cap : Nat) : ℝ)^2 * (1/2^126) := by
   refine resample (R (k-1)) _ _ fun g₀ => ?_
   let X := keys (read g₀) c l (k-1) (2*i)
   let Y := keys (read g₀) c r (k-1) (2*i+1)
   let L := fun g : Table Q => X.map (value (read g) c (k-1) (2*i))
   let U := fun g : Table Q => Y.map (value (read g) c (k-1) (2*i+1))
-
-  have nn : 0 ≤ pT (Fin b) l.cap l.cap n := Match.pr_nonneg _
-  have hbnd : (0 : ℝ) ≤ bound := by norm_num [bound]
+  have nn : 0 ≤ pT (Fin (2^b)) l.cap l.cap n := Match.pr_nonneg _
   have sl := fun g => slice s hs.left hf.2.1 g g₀
   have sr := fun g => slice s hs.right hf.2.2 g g₀
   by_cases eg : Gd (read g₀) c l (k-1) (2*i) ∧ Gd (read g₀) c r (k-1) (2*i+1)
@@ -243,8 +218,8 @@ theorem local_fail (s : Stages Q c R) (hs : Hosts c R (.join b n l r) k i)
     have := (hc _ _ _ _ _ _ _ _ _ _ (.inr (.inl h1)) (.inr (.inr h2)) (eq.symm.trans eq')).2.1
     omega
   have small : Match.pr (fun g => (disc (agree b) (L g) (U g) (l.cap+l.cap)).length < n) ≤
-      bound * pT (Fin b) l.cap l.cap n :=
-    short (m := l.cap) _ _ hd.1 hp hdiv (by unfold Match2769.LMAX at hm; omega) (keys_nodup hc.left eg.1) (keys_nodup hc.right eg.2) sep
+      pT (Fin (2^b)) l.cap l.cap n :=
+    short _ _ hd.1 hb.1 (keys_nodup hc.left eg.1) (keys_nodup hc.right eg.2) sep
       (fun _ h => s.mem (Hosts.mem hs.left h).2) (fun _ h => s.mem (Hosts.mem hs.right h).2) xl yl n
   have tl := twins s hs.left hc.left eg.1
   have tr := twins s hs.right hc.right eg.2
@@ -252,9 +227,7 @@ theorem local_fail (s : Stages Q c R) (hs : Hosts c R (.join b n l r) k i)
   refine (Match.pr_mono (Q := fun g => (disc (agree b) (L g) (U g) (l.cap+l.cap)).length < n ∨
     ¬ (L g).Nodup ∨ ¬ (U g).Nodup) ?_).trans
     ((Match.pr_or _ _).trans (add_le_add small ((Match.pr_or _ _).trans
-      ((add_le_add tl tr).trans (by
-        refine le_trans ?_ (le_mul_of_one_le_left (by positivity) (show 1 ≤ bound by norm_num [bound]))
-        push_cast; ring_nf; exact le_rfl)))))
+      ((add_le_add tl tr).trans (by push_cast; ring_nf; exact le_rfl)))))
   intro g e
   by_contra ht
   push Not at ht
@@ -264,15 +237,13 @@ theorem local_fail (s : Stages Q c R) (hs : Hosts c R (.join b n l r) k i)
   exact ⟨ht.2.1, ht.2.2, ht.1⟩
 
 theorem bad_lists (s : Stages Q c R) :
-    ∀ {t k i}, Hosts c R t k i → AskInjAt c t k i → Fits t k → WFt t → valid t = true → Widths c t k →
-      Match.pr (fun g : Table Q => ¬ Gd (read g) c t k i) ≤ bound * errG (1/2^126) (shp t)
+    ∀ {t k i}, Hosts c R t k i → AskInjAt c t k i → Fits t k → WFt t → Bits t → Widths c t k →
+      Match.pr (fun g : Table Q => ¬ Gd (read g) c t k i) ≤ errG (1/2^126) (shp t)
   | .tip _, _, _, _, _, _, _, _, _ => by simp [Match.pr, Gd, shp, errG]
   | .join b n l r, k, i, hs, hc, hf, hw, hb, hd => by
-    have hv := hb
-    simp only [valid, Bool.and_eq_true] at hv
-    have a := bad_lists s hs.left hc.left hf.2.1 hw.2.2.2.1 hv.1.2 hd.2.1
-    have d := bad_lists s hs.right hc.right hf.2.2 hw.2.2.2.2 hv.2 hd.2.2
-    rw [shp, errG, cap_shp, mul_add, mul_add]
+    have a := bad_lists s hs.left hc.left hf.2.1 hw.2.2.2.1 hb.2.1 hd.2.1
+    have d := bad_lists s hs.right hc.right hf.2.2 hw.2.2.2.2 hb.2.2 hd.2.2
+    rw [shp, errG, cap_shp]
     refine (Match.pr_mono ?_).trans ((Match.pr_or _ _).trans
       (add_le_add ((Match.pr_or _ _).trans (add_le_add a d)) (local_fail s hs hc hf hw hb hd)))
     intro g he
@@ -318,7 +289,7 @@ theorem lost_keys {u cr : Nat} (hu : u < 4) (hcr : cr < htCarryT u)
 theorem table_law {u cr : Nat} (hu : u < 4) (hcr : cr < htCarryT u)
     (s : Stages Q c R) (hs : Hosts c R (.join b n l r) k 0)
     (hc : AskInjAt c (.join b n l r) k 0) (hf : Fits (.join b n l r) k)
-    (hw : WFt (.join b n l r)) (hb : valid (.join b n l r) = true) (hd : Widths c (.join b n l r) k)
+    (hw : WFt (.join b n l r)) (hb : Bits (.join b n l r)) (hd : Widths c (.join b n l r) k)
     (hq : footprint (fullU c (accU (skipOK u) u cr) (.join b n l r) k) ⊆ Q) :
     CapU.OfferLaw u cr c (.join b n l r) k ∅ := by
   unfold CapU.OfferLaw

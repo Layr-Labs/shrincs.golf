@@ -1,4 +1,5 @@
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
+-- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
 -- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
 -- Modified 2026-12-16 by PiHiker. Share the verifier's two WOTS loop bodies with an x1 return link.
 -- Modified 2026-12-16 by PiHiker. Cycle proof adapted from @hashsmasher420, PR #979, 4553fa5f66d0 (Apache-2.0).
@@ -27,7 +28,7 @@ variable {s0 : MachineState} {gd : GoodDigest} {p : ParsedSig} {authTop : Nat}
 def baseHdr (l : Fin 4) (lf : Nat) : Word :=
   (BitVec.ofNat 64 l.val <<< 12) ||| (BitVec.ofNat 64 lf <<< 16)
 
-def finalIndex (l : Fin 4) := if l.val % 2 = 0 then 513 else 1046
+def finalIndex (l : Fin 4) := if l.val % 2 = 0 then 378 else 770
 
 structure RootsAt (l : Fin 4) (lf : Nat) (ts : List Node) (s : MachineState) : Prop where
   pc : s.pc = foldPC (finalIndex l)
@@ -212,7 +213,7 @@ theorem packed_spec : PackedSpec := @Pk.run_survive
 def chainIndex (l : Fin 4) (c : Nat) :=
   let m := min c (row91 l).plain
   let k := c - m
-  startIndex l + 54 + setupLen l + 18*m + 2*(m/2) + 4*min m 4 + 20*k + 2*min (k/2) 3
+  startIndex l + 54 + setupLen l + 12*m + 2*(m/2) + 4*min m 4 + 13*k + 2*min (k/2) 3
 
 theorem chain_start (l : Fin 4) : foldPC (chainIndex l 0) = firstChain l := by
   fin_cases l <;> rfl
@@ -336,12 +337,12 @@ theorem covered_of_chain (X : ChainSpec) : CoveredSpec := by
 /-! ### Repeated HASH step in both parity bodies -/
 
 def callIndex (l : Fin 4) (c : Nat) : Nat :=
-  chainIndex l c + if c < 4 then 17 else if c < (row91 l).plain then 13 else 15
+  chainIndex l c + if c < 4 then 11 else if c < (row91 l).plain then 7 else 8
 
 def afterIndex (l : Fin 4) (c : Nat) := callIndex l c + 1
 
 def bodyIndex (l : Fin 4) (c : Nat) : Nat :=
-  if c < (row91 l).plain then 1049 else 1068
+  if c < (row91 l).plain then 779 else 806
 
 def storeIndex (l : Fin 4) (c : Nat) : Nat :=
   bodyIndex l c + if c < (row91 l).plain then 2 else 6
@@ -350,10 +351,10 @@ def endIndex (l : Fin 4) (c : Nat) := storeIndex l c + 16
 
 def foldPiece (i n : Nat) := (foldWords.drop i).take n
 
-shrincs_block hiStep := symRun {} (foldPiece 1049 2) (foldPC 1049) 2
-shrincs_block ptrStep := symRun {} (foldPiece 1071 3) (foldPC 1071) 3
-shrincs_block storeStep := symRun {} (foldPiece 1051 3) (foldPC 1051) 3
-shrincs_block backStep := symRun {} (foldPiece 1055 12) (foldPC 1055) 12
+shrincs_block hiStep := symRun {} (foldPiece 779 2) (foldPC 779) 2
+shrincs_block ptrStep := symRun {} (foldPiece 809 3) (foldPC 809) 3
+shrincs_block storeStep := symRun {} (foldPiece 781 3) (foldPC 781) 3
+shrincs_block backStep := symRun {} (foldPiece 785 12) (foldPC 785) 12
 
 def seqResult (r : Result) (j : Nat) : Result := {r with pc := .c (foldPC j)}
 
@@ -363,7 +364,7 @@ def backResult (l : Fin 4) (c : Nat) : Result :=
 def stepChecked (l : Fin 4) (c : Nat) : Prop :=
   let j := bodyIndex l c
   let k := storeIndex l c
-  k+16 ≤ 1091 ∧
+  k+16 ≤ 829 ∧
   symRun {} (foldPiece j 2) (foldPC j) 2 = some (seqResult hiStep.res (j+2)) ∧
   (if c < (row91 l).plain then k = j+2 else
     foldWords[j+2]? = some 0x0008d503#32 ∧
@@ -436,7 +437,7 @@ theorem checkedStep (l : Fin 4) (c : Nat) (hc : c < (row91 l).size) : stepChecke
 
 theorem piece_run {i n : Nat} {r : Result}
     (sym : symRun {} (foldPiece i n) (foldPC i) n = some r)
-    (bound : i+n ≤ 1091) (s : MachineState) (pc : s.pc = foldPC i) (ob : r.obligs s) :
+    (bound : i+n ≤ 829) (s : MachineState) (pc : s.pc = foldPC i) (ob : r.obligs s) :
     Steps verifyImage s r.steps r.cycles (r.toState s) :=
   symRun_sound sym (CodeAt.sub codeAt_fold i n (by rw [foldWords_length]; exact bound)) s pc ob
 

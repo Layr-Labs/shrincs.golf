@@ -67,8 +67,8 @@ structure Jumps (entry back : BitVec 32) (n : Nat) : Prop where
 theorem kg_jumps : Jumps 0x3380206f#32 0xfbdfd06f#32 2254 :=
   ⟨⟨9016#21,rfl,rfl⟩,⟨2088892#21,rfl,rfl⟩⟩
 
-theorem sg_jumps : Jumps 0x2ec0706f#32 0x808f906f#32 7355 :=
-  ⟨⟨29420#21,rfl,rfl⟩,⟨2068488#21,rfl,rfl⟩⟩
+theorem sg_jumps : Jumps 0x2450606f#32 0x8b1f906f#32 6801 :=
+  ⟨⟨27204#21,rfl,rfl⟩,⟨2070704#21,rfl,rfl⟩⟩
 
 private theorem jump {s : MachineState} {p : Word} {d : BitVec 21}
     (hf : fetch im s = some (.base (.JAL .x0 d)))

@@ -1,7 +1,3 @@
--- Modified 2026-12-16 (Yukon, digit calls): the verifier code behind the suffix groups moved down by 122 words; addresses and jump words follow.
--- Modified 2026-12-16 (Yukon, scan loop): the verifier code behind the long-division scan moved down by 210 words; addresses and jump words follow.
--- Modified 2026-12-16 (Yukon, limb loop): the verifier code behind the suffix limb copy moved down by 250 words; addresses and jump words follow.
--- Modified 2026-12-16 (Yukon, group loop): the verifier code behind the suffix groups moved down by 580 words; addresses and jump words follow.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
@@ -24,7 +20,7 @@ open ShrincsGolfCandidate.S2795.Machine.Base (CodeAt.sub)
 
 /-- The relocated jumps select the fold schedule and restore both kinds of siblings. -/
 def CODE_ht_verify :=
-  let h := (((((((((((Machine.CODE_ht_verify).set 71 0x0cc000ef#32).set 93 0x3bc0106f#32).set 95 0x9edff0ef#32).set 96 0x5f00106f#32).set 153 0xf51ff0ef#32).set 167 0xdecff0ef#32).set 176 0x1f80106f#32).set 205 0xc50ff0ef#32).set 206 0xe7dff0ef#32).set 211 0x3b00006f#32).set 213 0x1a80106f#32
+  let h := (((((((((((Machine.CODE_ht_verify).set 71 0x0cc000ef#32).set 93 0x5e40206f#32).set 95 0x9edff0ef#32).set 96 0x0190206f#32).set 153 0xf51ff0ef#32).set 167 0xdecff0ef#32).set 176 0x4200206f#32).set 205 0xc50ff0ef#32).set 206 0xe7dff0ef#32).set 211 0x3b00006f#32).set 213 0x3d00206f#32
   h.take 97 ++ (Machine.CODE_hout_node_c1 ++ Machine.CODE_hout_nodem ++
     Machine.CODE_divmod_144_nhtx) ++ h.drop 147
 

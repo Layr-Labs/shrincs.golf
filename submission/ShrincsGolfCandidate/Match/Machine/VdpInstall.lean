@@ -1,7 +1,3 @@
--- Modified 2026-12-16 (Yukon, digit calls): the verifier code behind the suffix groups moved down by 122 words; addresses and jump words follow.
--- Modified 2026-12-16 (Yukon, scan loop): the verifier code behind the long-division scan moved down by 210 words; addresses and jump words follow.
--- Modified 2026-12-16 (Yukon, limb loop): the verifier code behind the suffix limb copy moved down by 250 words; addresses and jump words follow.
--- Modified 2026-12-16 (Yukon, group loop): the verifier code behind the suffix groups moved down by 580 words; addresses and jump words follow.
 -- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
 -- Modified 2026-12-16 by PiHiker. Batch row copies in groups of four.
 -- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
@@ -27,16 +23,16 @@ open DpBoot (tables fixedTail split_data table_bytes tail_len)
 
 variable {im : Image} {s t : MachineState}
 
-abbrev synthSteps := 106229
+abbrev synthSteps := 107897
 
-theorem restore (h : Schedule im) (hp : s.pc = 0x42dc) (hr : s.getReg .x2 = W 0xfff030)
-    (empty : Blank s) (ld : DataAt (FoldStream.src ++ RankBoot.compact) 0xfff030 s) :
+theorem restore (h : Schedule im) (hp : s.pc = 0x5504) (hr : s.getReg .x2 = W 0xfff630)
+    (empty : Blank s) (ld : DataAt (FoldStream.src ++ RankBoot.compact) 0xfff630 s) :
     ∃ t, Steps im s synthSteps synthSteps t ∧ t.pc = 0x2210 ∧
       t.getReg .x1 = 0x1004 ∧ t.getReg .x2 = 0xfa0000 ∧
       DataAt (FoldStream.dst ++ tables ++ fixedTail) 0xff3c90 t ∧
       MemEqOutside [(0xfe05f0,0x1000000)] s t := by
   have len := FoldStream.dst_len
-  obtain ⟨pre0,end0⟩ := split_data (b:=0xfff520) ld
+  obtain ⟨pre0,end0⟩ := split_data (b:=0xfffb20) ld
     (by rw [FoldStream.src_len]) (by rw [FoldStream.src_len])
   obtain ⟨u,su,up,ur,ud,uz,pad,pref,um⟩ := copy_prefix h hp hr empty pre0
   obtain ⟨v,uv,vp,vd,vm⟩ := tables_run h up ur ud uz pad
@@ -46,7 +42,7 @@ theorem restore (h : Schedule im) (hp : s.pc = 0x42dc) (hr : s.getReg .x2 = W 0x
     exact (vm x (by simp [scratch];omega)).trans (um x (by simp [scratch];omega))
   have d := vm.keep pref (by decide) (by rw [len]) (by decide)
   have r := joinData d vd (by rw [len]) (by rw [len])
-  have packed : DataAt RankBoot.compact 0xfff520 v := by
+  have packed : DataAt RankBoot.compact 0xfffb20 v := by
     apply keep_data end0 _ (by rw [RankBoot.compact_len];decide)
     intro x hx _
     exact together x (by simp;omega)

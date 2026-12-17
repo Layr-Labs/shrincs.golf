@@ -7,8 +7,6 @@
 -- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Use the compact read-only data layout. Load the twiddle center at offset 24152. Use the shortened NTT section size. Use the new symmetric table size. Reserve 42 words for the shared digit decoder before the unrank entry.
--- Modified 2026-12-16 (Yukon, packed data): the signer starts from the packed data segment (5,040 bytes at 0xffec50); sizes, data base and the zero gap below it.
--- Modified 2026-12-16 (Yukon, two unpack passes): the packed data segment is 4,384 bytes at 0xffeee0; sizes, data base and the zero gap from the table base.
 import ShrincsGolfCandidate.Match.Machine.USearch
 import ShrincsGolfCandidate.Match.Machine.DpLink
 
@@ -588,8 +586,8 @@ def leading := (((p.extra ++ Lower.books) ++ fTables) ++ offerBytes)
 
 def image := DpBoot.program p.runtime p.leading
 
-theorem leading_suffix : p.suffix = p.leading ++ FoldStream.dst ++ DpBoot.tables ++ DpBoot.fixedTail := by
-  rw [suffix,leading,DpBoot.original,DpBoot.folds,FoldStream.dst]
+theorem leading_suffix : p.suffix = p.leading ++ DpBoot.folds ++ DpBoot.tables ++ DpBoot.fixedTail := by
+  rw [suffix,leading,DpBoot.original]
   simp only [List.append_assoc]
 
 def body := wotsBody Sr.UO.offerPre (fallbackMid p.scan p.batch)
@@ -604,7 +602,7 @@ structure Fits : Prop where
   small : p.extra.length ≤ 60640
   align : p.extra.length%16 = 0
   limit : 140252+4*p.rest.length+p.extra.length < MAX_PROGRAM_BYTES
-  words : p.rest.length = 4680
+  words : p.rest.length = 4126
   empty : p.extra.length = 0
 
 theorem length : p.tail.length = 339+p.rest.length := by
@@ -679,7 +677,7 @@ theorem runtime_link (h : p.Fits) : p.LinkAt p.runtime := by
 
 
 theorem lengths (h : p.Fits) :
-    p.runtime.code.length = 7355 ∧ p.runtime.data.length = 129552 ∧
+    p.runtime.code.length = 6801 ∧ p.runtime.data.length = 129552 ∧
     p.suffix.length = 54928 := by
   have ss : p.suffix.length = 54928 := by
     simp only [suffix,List.length_append,h.empty,Lower.books_length,fTables_length,
@@ -694,104 +692,55 @@ theorem lengths (h : p.Fits) :
     rw [dd,List.length_append,List.length_append,Ntt.data_length,List.length_replicate,ss]
   refine ⟨?_,n,ss⟩
   rw [Image.byteSize,n,h.words,h.empty] at sz
-  exact (show ∀ k : Nat, 4*k+129552 = 140252+4*4680+0 → k = 7355 by intro k; omega) _ sz
+  exact (show ∀ k : Nat, 4*k+129552 = 140252+4*4126+0 → k = 6801 by intro k; omega) _ sz
 
 theorem leading_length (h : p.Fits) : p.leading.length = 4896 := by
   simp only [leading,List.length_append,h.empty,Lower.books_length,fTables_length,
     show offerBytes.length = 32 from rfl]
 
-/-- Check the nine original tables separately, so kernel reduction need only
-hold one book or arithmetic table at a time. -/
-private def panel (offset size : Nat) := (List.range size).map (fun i => offset+i)
+private def preDec : List Byte := (Lz0.evalOpsRev [] Lz0Data.preOps).reverse
 
-private theorem panels :
-    List.range 1050 = panel 0 84 ++
-      panel 84 116 ++
-      panel 200 84 ++
-      panel 284 108 ++
-      panel 392 64 ++
-      panel 456 72 ++
-      panel 528 80 ++
-      panel 608 4 ++
-      panel 612 438 := by
-  decide +kernel
+private theorem preDec_eq : preDec = Lz0.evalOps [] Lz0Data.preOps :=
+  Lz0.evalOpsRev_eq Lz0Data.preOps 0xfff6a0 0xff2970 [] Lz0Data.pre_meta.2.1
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4500000 in
-private theorem panel0 :
-    Setup.book 0 = wordsLE ((panel 0 84).map SigWindow.lookup) := by
-  decide +kernel
+private theorem eq_of_slices {xs ys : List Byte} {width count : Nat}
+    (rows : ∀ i : Fin count, (xs.drop (i.val * width)).take width =
+      (ys.drop (i.val * width)).take width)
+    (tail : xs.drop (count * width) = ys.drop (count * width)) : xs = ys := by
+  induction count generalizing xs ys with
+  | zero => simpa using tail
+  | succ n ih =>
+    have head : xs.take width = ys.take width := by simpa using rows ⟨0, by omega⟩
+    have rest : xs.drop width = ys.drop width := by
+      apply ih
+      · intro i
+        simpa [List.drop_drop, Nat.succ_mul, Nat.add_comm] using rows i.succ
+      · simpa [List.drop_drop, Nat.succ_mul, Nat.add_comm] using tail
+    calc
+      xs = xs.take width ++ xs.drop width := (List.take_append_drop _ _).symm
+      _ = ys.take width ++ ys.drop width := by rw [head, rest]
+      _ = ys := List.take_append_drop _ _
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4500000 in
-private theorem panel1 :
-    Setup.book 1 = wordsLE ((panel 84 116).map SigWindow.lookup) := by
-  decide +kernel
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 6000000 in
+private theorem pre_match : ((Lower.books ++ fTables) ++ offerBytes) = preDec := by
+  refine eq_of_slices (width := 612) (count := 8) ?_ (by decide +kernel)
+  intro i; fin_cases i <;> decide +kernel
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4500000 in
-private theorem panel2 :
-    Setup.book 2 = wordsLE ((panel 200 84).map SigWindow.lookup) := by
-  decide +kernel
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4500000 in
-private theorem panel3 :
-    Setup.book 3 = wordsLE ((panel 284 108).map SigWindow.lookup) := by
-  decide +kernel
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4500000 in
-private theorem panel4 :
-    fTable 4 = wordsLE ((panel 392 64).map SigWindow.lookup) := by
-  decide +kernel
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4500000 in
-private theorem panel5 :
-    fTable 5 = wordsLE ((panel 456 72).map SigWindow.lookup) := by
-  decide +kernel
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4500000 in
-private theorem panel6 :
-    fTable 6 = wordsLE ((panel 528 80).map SigWindow.lookup) := by
-  decide +kernel
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4500000 in
-private theorem panel7 :
-    offerBytes = wordsLE ((panel 608 4).map SigWindow.lookup) := by
-  decide +kernel
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4500000 in
-private theorem panel8 :
-    FoldStream.dst = wordsLE ((panel 612 438).map SigWindow.lookup) := by
-  rw [FoldStream.dst_eq]
-  apply congrArg wordsLE
-  decide +kernel
-
-private theorem window_correct :
-    ((Lower.books ++ fTables) ++ offerBytes) ++ FoldStream.dst = SigWindow.dst := by
-  rw [SigWindow.dst_eq,panels,Lower.books,fTables,panel0,panel1,panel2,panel3,panel4,panel5,panel6,panel7,panel8]
-  simp only [List.map_append,wordsLE,List.flatMap_append,List.append_assoc]
-
-theorem leading_decode (h : p.Fits) : p.leading ++ FoldStream.dst = SigWindow.dst := by
-  rw [leading,List.length_eq_zero_iff.mp h.empty,List.nil_append]
-  exact window_correct
+theorem leading_decode (h : p.Fits) : p.leading = Lz0.evalOps [] Lz0Data.preOps := by
+  rw [leading,List.length_eq_zero_iff.mp h.empty,List.nil_append,pre_match,preDec_eq]
 
 theorem base_addrs (h : p.Fits) :
-    dataBase p.runtime = 0xfe05f0 ∧ dataBase p.image = 0xffeee0 ∧
-    p.image.data.length = 4384 := by
-  have d : p.image.data.length = 4384 := LzSg.data_length
+    dataBase p.runtime = 0xfe05f0 ∧ dataBase p.image = 0xfff6a0 ∧
+    p.image.data.length = 2400 := by
+  have d : p.image.data.length = 2400 := DpBoot.disk_len
   refine ⟨?_,?_,d⟩
   · rw [dataBase,(p.lengths h).2.1]; rfl
   · rw [dataBase,d]; rfl
 
 theorem byteSize (h : p.Fits) :
-    p.image.byteSize = 16488+4*p.rest.length+p.extra.length := by
-  have k : p.image.code.length = 7706 :=
+    p.image.byteSize = 14780+4*p.rest.length+p.extra.length := by
+  have k : p.image.code.length = 7221 :=
     DpBoot.program_length (p.lengths h).1
   rw [Image.byteSize,k,(p.base_addrs h).2.2,h.words,h.empty]
 
@@ -942,28 +891,6 @@ theorem boot_pad (h : p.Fits) (sub : Submission) (sk : SecretKey) (msg : Message
   exact load_ne initialMachine (dataBase p.image) _ _ q rfl
     (by rw [base,len]; decide) (.inl (by rw [base]; omega))
 
-/-- Initial zeros between the table base and the packed data segment (and above the
-memory limit): the part of the unpacking region that holds no stored byte. -/
-theorem boot_gap (h : p.Fits) (sub : Submission) (sk : SecretKey) (msg : Message)
-    (lay : sub.layout = layout69) (code : sub.image .sign = p.image) :
-    ∀ q : Word, 0xff2970 ≤ q.toNat → (q.toNat < 0xffeee0 ∨ 0x1000000 ≤ q.toNat) →
-      (initialState sub .sign (sk,msg)).getMem q = 0#64 := by
-  intro q lq hq
-  let a := dataSt (dataBase p.image) p.image.data
-  let b := a.writeBytesAsWords (w 0) (bytes sk)
-  let c := b.writeBytesAsWords (w 48) (bytes msg)
-  have init : initialState sub .sign (sk,msg) = c.setReg .x2 (w (dataBase p.image)) := by
-    simp only [initialState,code,inputBuffers,lay,List.foldl_cons,List.foldl_nil]
-    rfl
-  obtain ⟨_,base,len⟩ := p.base_addrs h
-  rw [init]
-  change c.getMem q = _
-  refine (load_ne b 48 32 _ q (len_bytes msg) (by decide) (Or.inr (by omega))).trans ?_
-  refine (load_ne a 0 32 _ q (len_bytes sk) (by decide) (Or.inr (by omega))).trans ?_
-  exact load_ne initialMachine (dataBase p.image) _ _ q rfl
-    (by rw [base,len]; decide)
-    (hq.elim (fun lt => .inl (by rw [base]; omega)) (fun ge => .inr (by rw [base,len]; omega)))
-
 /-- Skip the coefficient PRF and conversion routines and set the
 three registers consumed by the original launch procedure. -/
 theorem boot_tail (h : p.Fits) (hp : s.pc = 0x13dc) :
@@ -1059,8 +986,7 @@ theorem scatter_initial (h : p.Fits) (lay : sub.layout = layout69) (code : sub.i
   rw [base] at sp d
   obtain ⟨u,m,y,su,hm,hy,up,ur,ud,um⟩ :=
     DpBoot.startup (im:=p.runtime) (pre:=p.leading) (p.lengths h).1
-      (p.leading_length h) (p.leading_decode h) hp sp (p.boot_pad h sub sk msg lay code) d
-      (p.boot_gap h sub sk msg lay code)
+      (p.leading_decode h) hp sp (p.boot_pad h sub sk msg lay code) d
   rw [← p.leading_suffix] at ud
   obtain ⟨a,ua,ap,ar,stack,x18,am⟩ := p.boot_tail h up
   have mem : MemEqOutside [generated] (initialState sub .sign (sk,msg)) a :=

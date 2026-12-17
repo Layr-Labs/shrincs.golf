@@ -1,5 +1,5 @@
 -- Modified 2026-12-16 by PiHiker. Connect a stream of 32-bit cells to the 64-bit data layout.
-import ShrincsGolfCandidate.Match.Machine.RankLoop
+import ShrincsGolfCandidate.Match.Machine.RankMemory
 
 namespace ShrincsGolfCandidate.S2769.Machine.RankBoot
 

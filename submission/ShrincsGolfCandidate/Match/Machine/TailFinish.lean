@@ -17,7 +17,8 @@ theorem followed {a b : Nat} (f : MemEqOutside [(a,b)] s t) (g : ∀ q, u.getMem
     MemEqOutside [(a,b)] s u := fun q h => (g q).trans (f q h)
 
 theorem install (hc : CodeAt im pc code) (hp : s.pc = pc)
-    (r : Cursor s 0xfffb90 0xfffb90 0xfff7b0) (ld : DataAt packed 0xfffc90 s) :
+    (hx8 : s.getReg .x8 = W 0xfffc90) (hx9 : s.getReg .x9 = W 0xfff7b0)
+    (ld : DataAt packed 0xfffc90 s) :
     ∃ t, Steps im s 976 976 t ∧ t.pc = pc+128 ∧ DataAt layout 0xfff7b0 t ∧
       MemEqOutside [(0xfff7b0,0x1000000)] s t := by
   unfold packed at ld
@@ -25,7 +26,7 @@ theorem install (hc : CodeAt im pc code) (hp : s.pc = pc)
   obtain ⟨d,y⟩ := DpBoot.split_data (b:=0xfffd48) x (by rw [hdivs]) (by rw [hdivs])
   obtain ⟨m,z⟩ := DpBoot.split_data (b:=0xffff88) y (by rw [hmeta]) (by rw [hmeta])
   have h := placed hc
-  obtain ⟨s1,t1,p1,r1,d1,f1⟩ := first_run h.first hp r l
+  obtain ⟨s1,t1,p1,r1,d1,f1⟩ := first_run h.first hp hx8 hx9 l
   have d' := keep d f1 (by rw [hdivs];decide) (by right;decide)
   obtain ⟨s2,t2,p2,r2,w2,f2⟩ := repeat_run .spread h.expand 43
     (a:=0xfffc90) (d:=0xfff7c0) (e:=0xfffa70) p1 r1

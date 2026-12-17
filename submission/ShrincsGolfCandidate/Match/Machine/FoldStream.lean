@@ -48,7 +48,7 @@ private theorem load_word {s : MachineState} {a : Nat} {r : List Nat}
   rw [List.drop_zero,List.take_of_length_le (by simp [bytesLE]),read_word] at t
   exact t
 
-abbrev tape : Nat := 0xfff030
+abbrev tape : Nat := 0xfff630
 abbrev start : Nat := 0xff3c90
 
 private theorem input {s : MachineState} (h : DataAt src tape s)

@@ -12,6 +12,8 @@ set_option maxRecDepth 8000
 set_option maxHeartbeats 1800000
 
 /-- One four-byte slot on either side of an aligned memory word. -/
+abbrev Cell := BitVec 32
+
 def read (s : MachineState) (p : Nat) := s.getWord32 (W p)
 
 structure Frame (a b : Nat) (s t : MachineState) : Prop where

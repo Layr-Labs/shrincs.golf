@@ -132,7 +132,7 @@ theorem run {im : Image} (hc : CodeAt im 0x5368#64 stage) (hslot : CodeAt im 0x5
     Lz.BytesAt.init (B := 0xff2970) (n := 54928) (k := 50544) (c := 4384) (by decide) (by decide)
       (by decide) Lz.sgNat_lt (fun i hi => (u1mem _).trans (hdata i hi))
       (fun a lo _ hor => (u1mem a).trans (hzero a lo (hor.elim .inl (fun h => .inr (by omega)))))
-  obtain ⟨t1, j1, hj1, sA, t1pc, t1_2, t1b, t1out⟩ :=
+  obtain ⟨t1, j1, hj1, sA, t1pc, t1_2, _, t1b, t1out⟩ :=
     Lz.loop_runE hcLoop (B := 0xff2970) (n := 54928) (e := 8400) (by decide) (by decide)
       (by decide) 8400 _ 50544 0 _ u1 (by decide) (by decide) Lz.sgA_run u1pc u1_10 u1_11 u1_12 hbA
   have t1dst : DataAt dst 0xff2970 t1 :=

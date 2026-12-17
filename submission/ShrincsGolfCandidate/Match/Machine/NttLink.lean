@@ -67,8 +67,8 @@ structure Jumps (entry back : BitVec 32) (n : Nat) : Prop where
   rear : ∃ d, decodeInstruction back = some (.base (.JAL .x0 d)) ∧
     W (4096+4*n)+232#64+signExtend21 d = 0x13dc#64
 
-theorem kg_jumps : Jumps 0x26d0106f#32 0x889fe06f#32 1691 :=
-  ⟨⟨6764#21,rfl,rfl⟩,⟨2091144#21,rfl,rfl⟩⟩
+theorem kg_jumps : Jumps 0x0150106f#32 0xae1fe06f#32 1541 :=
+  ⟨⟨6164#21,rfl,rfl⟩,⟨2091744#21,rfl,rfl⟩⟩
 
 theorem sg_jumps : Jumps 0x1080706f#32 0x9ecf906f#32 7234 :=
   ⟨⟨28936#21,rfl,rfl⟩,⟨2068972#21,rfl,rfl⟩⟩

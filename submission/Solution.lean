@@ -1,3 +1,5 @@
+-- Direct expansion of the keygen book with the counted-pair signer and compact verifier.
+-- Keygen 7,340 bytes, signing 31,024 bytes, verification 12,416 bytes.
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified 2026-12-16 by ty-perbole. Count plain and table pairs, join parity paths.
 -- Modified 2026-12-16 by ty-perbole. Link the quad packer from Sikloon-btc PR 994 at 0x7174.
@@ -7,7 +9,7 @@
 -- Modified 2026-12-16. Share conversion digits and place the signer NTT driver at 0x1604.
 -- Modified 2026-12-16. Decode the fold indices and dictionary in place before verifier startup.
 -- Modified 2026-12-16. Share the leaf initializers and embed the signer startup inside the vacated space.
--- Current image bytes: keygen 7988, signer 31024, verifier 12416, total 51428.
+-- Previous image bytes: keygen 7988, signer 31024, verifier 12416, total 51428.
 -- Earlier image bytes: keygen 7,988, signer 32,732, verifier 16,576, total 57,296. Earlier size comments below document predecessor images.
 -- Modified 2026-12-16. Relocate keygen startup after sharing the fallback sorter.
 -- Modified 2026-12-16. Share header reconstruction across 41 scanner calls and relocate the signer packer and startup by 80 words.
@@ -53,7 +55,7 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 51428 :=
+    (submission.image .verify).byteSize = 50780 :=
   Draft.scheduled_bytes submission rfl
 
 theorem certificate : ShrincsGolf.Certificate submission 550800 :=

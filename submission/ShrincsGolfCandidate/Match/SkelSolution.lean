@@ -47,13 +47,13 @@ open ShrincsGolf Machine
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
 
 /-- The 541-word packer at 0x7174 ends where the signer loader starts. -/
-def SignerCode.bytes : Nat := 7988 + 31024 + 12416
+def SignerCode.bytes : Nat := 7340 + 31024 + 12416
 
 open Survive Sr.UO.Retry in
 /-- Byte counts before any assumptions about how the seven routines execute. -/
 theorem scheduled_extent (src : SignerCode) :
-    ((Keygen.program Keygen.continuation).code.length = 1901 ∧
-      (Keygen.program Keygen.continuation).data.length = 384) ∧
+    ((Keygen.program Keygen.continuation).code.length = 1743 ∧
+      (Keygen.program Keygen.continuation).data.length = 368) ∧
     (src.parts.image.code.length = 6660 ∧ src.parts.image.data.length = 4384) ∧
     (Survive.verifyImage.code.length = 2276 ∧ Survive.verifyImage.data.length = 3312) := by
   have data : src.parts.image.data.length = 4384 :=

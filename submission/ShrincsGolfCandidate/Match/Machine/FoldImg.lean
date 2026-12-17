@@ -136,11 +136,11 @@ theorem loaded {s : MachineState} (ro : RodataAt s) (l : Fin 4) :
 
 /-- The loop entry depends only on whether a chain absorbs siblings. -/
 def verifyIndex (l : Fin 4) (c : Nat) :=
-  if c < (row91 l).plain then 779 else 806
+  if c < (row91 l).plain then 127 else 153
 
 private def LoopMatch (l : Fin 4) (c : Nat) :=
   let words := loopCode (plainAt l c)
-  verifyIndex l c + words.length ≤ 829 ∧
+  verifyIndex l c + words.length ≤ 176 ∧
     (foldWords.drop (verifyIndex l c)).take words.length = words
 
 section

@@ -1,5 +1,3 @@
--- Modified 2026-12-17 (Yukon, signer tail as a third unpack pass): the stored segment is 3,069 bytes at 0xfff400; the first two passes leave the table words and `LzSg.top` (masks, packet and the third stream) at 0xfff7b0.
--- Modified 2026-12-17 (Yukon, rank tables generated at start-up on PR 993): the stored segment is 3,024 bytes at 0xfff430 and the second pass leaves the 1,248-byte rank part of the PR 996 generator at 0xfffb20.
 -- Modified 2026-12-17 (Yukon, two unpack passes on PR 993): the one-pass tape start-up is replaced by the two unpack passes of LzSg (the loop stays in the slot at 0x17a4); `activate` runs both and leaves the table words at 0xff2970 and the rank stream at 0xfff520.
 -- Modified 2026-12-17 (Yukon, quad routine for the digits 7..10): the signer packer is 12 words shorter; lengths, sizes and the addresses of the generator behind it follow.
 -- Modified 2026-12-17 (Yukon, quad routine shared with the chain loop): the signer packer is 22 words shorter; lengths, sizes and the addresses of the generator behind it follow.
@@ -15,9 +13,8 @@ import ShrincsGolfCandidate.Match.Machine.LzSgTab
 
 /-! # Unpack the signer data in two passes before the existing data loader
 
-The stored segment (`LzSg.data`, 3,069 bytes at `0xfff400`) is unpacked by the first two passes
-of `LzSg`: the 1050 table words to `0xff2970` and the masks and the generator packet to `0xfffb20`
-(inside `LzSg.top` at `0xfff7b0`, where the third stream also waits).  The loop stays in
+The stored segment (`LzSg.data`, 4,384 bytes at `0xffeee0`) is unpacked by the two passes of
+`LzSg`: the 1050 table words to `0xff2970` and the rank stream to `0xfff520`.  The loop stays in
 the 32-word slot at `0x17a4`; the generator then continues at `0x7884`. -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.DpBoot
@@ -32,18 +29,20 @@ set_option maxRecDepth 12000
 theorem activate {im : Image} {s : MachineState}
     (hs : CodeAt im 0x7878 LzSg.startCode) (hh : CodeAt im 0x156c LzSg.headPad)
     (hc : CodeAt im 0x17a4 LzSg.slotCode) (hp : s.pc = 0x7878)
-    (hr : s.getReg .x2 = W 0xfff400) (empty : Blank s) (ld : DataAt LzSg.data 0xfff400 s)
-    (hz : ∀ a : Word, 0xff2970 ≤ a.toNat → (a.toNat < 0xfff400 ∨ 0xfffffd ≤ a.toNat) →
+    (hr : s.getReg .x2 = W 0xfff140) (empty : Blank s) (ld : DataAt LzSg.data 0xfff140 s)
+    (hz : ∀ a : Word, 0xff2970 ≤ a.toNat → (a.toNat < 0xfff140 ∨ 0x1000000 ≤ a.toNat) →
       s.getMem a = 0#64) :
     ∃ t j, Steps im s j j t ∧ j ≤ LzSg.stageSteps ∧ t.pc = 0x7884 ∧ Blank t ∧
-      DataAt SigWindow.dst 0xff2970 t ∧ DataAt LzSg.top 0xfff7b0 t ∧
+      DataAt (SigWindow.dst.take 4896) 0xff2970 t ∧ DataAt sgFoldDesc 0xfff140 t ∧
+      DataAt RankBoot.compact 0xfff520 t ∧
       MemEqOutside [(0xfe05f0,0x1000000)] s t := by
-  obtain ⟨t,j,hj,st,tp,td,tc,tm⟩ :=
-    LzSg.run hs hh hc SigWindow.dst_len dst_match s hp hr ld hz
+  obtain ⟨t,j,hj,st,tp,td,tde,tc,tm⟩ :=
+    LzSg.run hs hh hc (by rw [List.length_take,SigWindow.dst_len]; decide) dst_match
+      sgFoldDesc_length desc_match RankBoot.compact_len comp_match s hp hr ld hz
   have tm' (q : Word) (hq : q.toNat < 0xff2970 ∨ 0x1000000 ≤ q.toNat) :
       t.getMem q = s.getMem q :=
     tm q (by simp;omega)
-  refine ⟨t,j,st,hj,tp,?_,td,tc,?_⟩
+  refine ⟨t,j,st,hj,tp,?_,td,tde,tc,?_⟩
   · intro q lq uq
     exact (tm' (W q) (Or.inl (by rw [bv_ofNat_toNat_of_lt (by omega)];omega))).trans (empty q lq uq)
   · intro q hq

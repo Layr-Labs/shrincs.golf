@@ -1,5 +1,3 @@
--- Modified 2026-12-17 (Yukon, signer tail as a third unpack pass): the rank install ends with the third unpack pass (`RankBoot.sg_install3`, at most 39,924 steps) reading `LzSg.top` at 0xfff7b0 and the loop in the slot at 0x17a4; restore is bounded: synthSteps 174,062 -> 189,619.
--- Modified 2026-12-17 (Yukon, rank tables generated at start-up on PR 993): the rank tables come from PR 996's generator (`RankBoot.sg_install`, 24,367 steps in place of 22,699) reading the 1,248-byte rank part at 0xfffb20; synthSteps 172,394 -> 174,062.
 -- Modified 2026-12-17 (Yukon, two unpack passes on PR 993): restore starts at 0x7884 after the two unpack passes, from the table words at 0xff2970 and the rank stream at 0xfff520; 9,454 fewer steps without the window decoder.
 -- Modified 2026-12-17 (Yukon, quad routine for the digits 7..10): the signer packer is 12 words shorter; lengths, sizes and the addresses of the generator behind it follow.
 -- Modified 2026-12-17 (Yukon, quad routine shared with the chain loop): the signer packer is 22 words shorter; lengths, sizes and the addresses of the generator behind it follow.
@@ -34,53 +32,17 @@ set_option maxHeartbeats 1400000
 
 variable {im : Image} {s t : MachineState} {pre : List Byte}
 
-abbrev synthSteps := 189619
+/-- The 40-byte fold descriptor table unpacked to `0xfff140`: `descOdd` (18 B) +
+`descEven` (18 B) + 4 zero bytes. -/
+def sgFoldDesc : List Byte :=
+  [0x00, 0x00, 0x02, 0x00, 0x04, 0x00, 0x05, 0x00,
+   0x77, 0x0f, 0x58, 0x02, 0x49, 0xe7, 0x59, 0x25,
+   0x49, 0x47,
+   0x00, 0x00, 0x02, 0x00, 0x03, 0x00, 0x05, 0x00,
+   0x66, 0x0f, 0x47, 0x03, 0x38, 0xe6, 0x48, 0x14,
+   0x38, 0x26,
+   0x00, 0x00, 0x00, 0x00]
 
-/-- Both scratch and reconstructed data are below the unchanged tail.
-The original last eight bytes of the padded NTT table remain zero. -/
-theorem restore (h : Schedule im) (hslot : CodeAt im 0x17a4 LzSg.slotCode) (hp : s.pc = 0x7884)
-    (empty : Blank s) (pre0 : DataAt SigWindow.dst 0xff2970 s)
-    (end0 : DataAt LzSg.top 0xfff7b0 s) (size : pre.length = 4896)
-    (full : pre ++ FoldStream.dst = SigWindow.dst) :
-    ∃ t k, k ≤ synthSteps ∧ Steps im s k k t ∧ t.pc = 0x1584 ∧
-      t.getReg .x2 = W 0xff2970 ∧ t.getMem (W (0xfe05f0+74616)) = 0#64 ∧
-      DataAt (pre ++ FoldStream.dst ++ tables ++ fixedTail) 0xff2970 t ∧
-      MemEqOutside [(0xfe05f0,0x1000000)] s t := by
-  have hloop : CodeAt im 0x17b8 Lz.lzLoopCode := CodeAt.sub hslot 5 26 (by decide)
-  have hret : CodeAt im 0x1820 LzSg.retCode := CodeAt.sub hslot 31 1 (by decide)
-  have len : (pre ++ FoldStream.dst).length = 8400 := by
-    rw [List.length_append,size,FoldStream.dst_len]
-  obtain ⟨u,su,up,ur,ud,uz,pad,pref,um⟩ := copy_prefix h hp empty pre0
-  rw [← full] at pref
-  obtain ⟨v,uv,vp,vd,vm⟩ := tables_run h up ur ud uz pad
-  have together : MemEqOutside [(0xfe05f0,0xffcf70)] s v := by
-    intro x hx
-    simp at hx
-    exact (vm x (by simp [scratch];omega)).trans (um x (by simp [scratch];omega))
-  have padOk : v.getMem (W (0xfe05f0+74616)) = 0#64 := by
-    refine (vm _ ?_).trans ((um _ ?_).trans (empty _ (by decide) (by decide))) <;>
-      simp [scratch,W]
-  have d := vm.keep pref (by decide) (by rw [len]) (by decide)
-  have r := joinData d vd (by rw [len]) (by rw [len])
-  have packed : DataAt LzSg.top 0xfff7b0 v := by
-    apply keep_data end0 _ (by rw [LzSg.top_length];decide)
-    intro x hx _
-    exact together x (by simp;omega)
-  obtain ⟨w,k,hk,vw,wp,fin,wf⟩ := RankBoot.sg_install3 h.ranks hloop hret vp packed
-  have wt := symRun_sound handoffBlock h.handoff w wp trivial
-  have saved : DataAt (pre ++ FoldStream.dst ++ tables) 0xff2970 w := by
-    apply keep_data r _ (by rw [List.length_append,len,table_bytes];decide)
-    intro x _ hi
-    rw [List.length_append,len,table_bytes] at hi
-    exact wf x (by simp;omega)
-  have frame : MemEqOutside [(0xfe05f0,0x1000000)] s w := by
-    intro x hx
-    simp at hx
-    exact (wf x (by simp;omega)).trans (together x (by simp;omega))
-  have a := joinData saved fin (by rw [List.length_append,len,table_bytes])
-    (by rw [List.length_append,len,table_bytes])
-  have h3 : handoffBlock.res.steps = 3 := rfl
-  exact ⟨_,_,(by unfold synthSteps; omega),((su.trans uv).trans vw).trans wt,rfl,rfl,
-    (wf _ (by simp [W])).trans padOk,a,frame⟩
+theorem sgFoldDesc_length : sgFoldDesc.length = 40 := by decide
 
 end ShrincsGolfCandidate.S2769.Machine.DpBoot

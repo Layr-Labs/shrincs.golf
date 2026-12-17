@@ -1,5 +1,3 @@
--- Modified 2026-12-17 (Yukon, signer tail as a third unpack pass): the signer code is 6,867 words (third unpack pass in place of the tail unpacker); the data segment is 3,069 bytes at 0xfff400; restore is bounded.
--- Modified 2026-12-17 (Yukon, rank tables generated at start-up on PR 993): the signer code is 6,895 words (the rank install is PR 996's generator); the data segment is 3,024 bytes at 0xfff430.
 -- Modified 2026-12-17 (Yukon, two unpack passes on PR 993): the entry word jumps to the start words at 0x7878; the data segment is the packed one of LzSg (4,384 bytes at 0xffeee0); the code is 6,839 words; the start-up runs the two unpack passes (`activate`) before restore and install.
 -- Modified 2026-12-17 (Yukon, quad routine for the digits 7..10): the signer packer is 12 words shorter; lengths, sizes and the addresses of the generator behind it follow.
 -- Modified 2026-12-17 (Yukon, quad routine shared with the chain loop): the signer packer is 22 words shorter; lengths, sizes and the addresses of the generator behind it follow.
@@ -55,7 +53,7 @@ theorem code_at {p : Word} {ws : List (BitVec 32)}
   exact h.trans (List.prefix_append _ _)
 
 theorem program_length (len : im.code.length = 6660) :
-    (program im pre).code.length = 6867 := by
+    (program im pre).code.length = 6880 := by
   simp only [program,List.length_cons,List.length_append,List.length_drop,len,synth_length]
 
 theorem program_at (len : im.code.length = 6660) :
@@ -76,52 +74,12 @@ theorem jointRear : ∃ off, decodeInstruction rear = some (.base (.JAL .x0 off)
     0x1584#64+232#64+signExtend21 off = 0x13dc#64 :=
   ⟨2096496#21,rfl,rfl⟩
 
-private theorem jump {s : MachineState} {p : Word} {d : BitVec 21}
+theorem jump {s : MachineState} {p : Word} {d : BitVec 21}
     (hf : fetch im s = some (.base (.JAL .x0 d)))
     (hp : s.pc + signExtend21 d = p) :
     Steps im s 1 1 (s.setPC p) := by
   have hs : ordinaryStep s (.base (.JAL .x0 d)) = some (s.setPC p) := by
     simp [ordinaryStep,memoryArgumentsValid,memAccess,execInstrBr,MachineState.setReg,hp]
   exact Steps.step hf hs (Steps.refl _)
-
-abbrev setupSteps := NttBoot.bootSteps + synthSteps + LzSg.stageSteps
-abbrev setupCycles := NttBoot.bootCycles + synthSteps + LzSg.stageSteps
-
-theorem startup {s : MachineState} (len : im.code.length = 6660)
-    (nc : CodeAt im 0x1584 (driver rear)) (hd : CodeAt im 0x156c LzSg.headPad)
-    (lc : CodeAt im 0x17a4 LzSg.slotCode)
-    (np : pre.length = 4896) (full : pre ++ FoldStream.dst = SigWindow.dst)
-    (hp : s.pc = 0x1000) (hr : s.getReg .x2 = W 0xfff400)
-    (empty : Blank s) (ld : DataAt LzSg.data 0xfff400 s)
-    (hz : ∀ a : Word, 0xff2970 ≤ a.toNat → (a.toNat < 0xfff400 ∨ 0xfffffd ≤ a.toNat) →
-      s.getMem a = 0#64) :
-    ∃ t steps cost, Steps (program im pre) s steps cost t ∧
-      steps ≤ setupSteps ∧ cost ≤ setupCycles ∧
-      t.pc = 0x13dc ∧ t.getReg .x2 = W 0xfe05f0 ∧
-      DataAt (Ntt.data ++ List.replicate 8 0 ++ (pre ++ FoldStream.dst ++ tables ++ fixedTail)) 0xfe05f0 t ∧
-      MemEqOutside [(0xfe05f0,0x1000000)] s t := by
-  obtain ⟨hf,h⟩ := program_at (pre:=pre) len
-  have hc := code_at (pre:=pre) nc (by decide)
-  have hh := code_at (pre:=pre) hd (by decide)
-  have ha := code_at (pre:=pre) lc (by decide)
-  let u := s.setPC 0x7878
-  have dec : decodeInstruction entry = some (.base (.JAL .x0 26744#21)) := rfl
-  have su : Steps (program im pre) s 1 1 u :=
-    jump ((CodeAt.fetch_at hf 0 entry rfl s hp).trans dec) (by rw [hp];rfl)
-  obtain ⟨w,j,uw,hj,wp,we,wd,wc,wm⟩ :=
-    activate (s:=u) (CodeAt.sub h.prepare 0 3 (by decide)) hh ha rfl
-      (MachineState.getReg_setPC.trans hr)
-      (fun q lq uq => MachineState.getMem_setPC.trans (empty q lq uq))
-      (fun i hi => MachineState.getMem_setPC.trans (ld i hi))
-      (fun a lo hi => MachineState.getMem_setPC.trans (hz a lo hi))
-  obtain ⟨v,kv,hkv,wv,vp,vr,vz,vd,vm⟩ := restore (s:=w) h ha wp we wd wc np full
-  obtain ⟨x,i,c,vx,hi,hc',xp,xr,xd,xm⟩ :=
-    install (s:=v) (a:=0xfe05f0) (suffix:=pre ++ FoldStream.dst ++ tables ++ fixedTail) hc jointRear vp vr (by decide)
-      (by rw [List.length_append,List.length_append,List.length_append,np,FoldStream.dst_len,table_bytes,tail_len];decide) vz vd
-  refine ⟨x,_,_,((su.trans uw).trans wv).trans vx,?_,?_,xp,xr,xd,?_⟩
-  · unfold setupSteps synthSteps bootSteps;unfold synthSteps at hkv;omega
-  · unfold setupCycles synthSteps bootCycles;unfold synthSteps at hkv;omega
-  · intro q hq
-    exact (xm q (by simp at hq ⊢;omega)).trans ((vm q hq).trans ((wm q hq).trans MachineState.getMem_setPC))
 
 end ShrincsGolfCandidate.S2769.Machine.DpBoot

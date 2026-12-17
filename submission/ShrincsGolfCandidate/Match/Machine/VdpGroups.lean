@@ -59,37 +59,276 @@ theorem block0 (w p : Nat) :
   simp only [DpBoot.segment,DpBoot.last,widths,Nat.zero_sub,Nat.zero_min,List.replicate_zero,List.nil_append]
   rfl
 
-theorem table_rows {code : List (BitVec 32)} {a : Word} {n : Nat}
-    (h : Engine im) (hc : CodeAt im a code) (calls : ∀ i < 11, Call code a i w p (0+i))
-    (hp : s.pc = 0x3b4c) (ret : s.getReg .x1 &&& ~~~1#64 = a)
-    (ha : s.getReg .x11 = W (scratch 0)) (hd : s.getReg .x9 = W d)
-    (hn : s.getReg .x10 = W 1) (b : CellRow s w p 0) (pad : Pad s)
-    (hw : 1 < w) (lim : w ≤ 54) (ad : d%8=0) (dl : 0xff4a40 ≤ d)
-    (du : d+8+n ≤ 0xffcf70) (len : (chunks w p 0 11).length = n) :
-    ∃ t, Steps im s (12+groupCost w p 0 11) (12+groupCost w p 0 11) t ∧
-      t.pc = addr a 33 ∧ t.getReg .x9 = W (d+8+n) ∧ Pad t ∧
-      CellRow t w p 9 ∧ DataAt (dpPack w p (widths w p 11)) d t ∧ Work d (d+8+n) s t := by
-  obtain ⟨u,su,up,u11,u9,ud,um⟩ := emit h hp ha hd (by rw [wp_zero];exact hn)
-    b hw (by decide) ad dl (by rw [wp_zero];omega)
-  rw [wp_zero] at su u9 um
-  have ub : CellRow u w p 0 := by
-    intro i hi
-    rw [read_away um (by unfold MEMORY_BYTES scratch;omega) (.inl (by unfold scratch;omega))]
-    exact b i hi
-  have uz : Pad u := by
-    intro j hj i hi hi'
-    rw [read_away um (by unfold MEMORY_BYTES scratch;omega) (.inl (by unfold scratch;omega))]
-    exact pad j hj i hi hi'
-  obtain ⟨t,ut,tp,_,t9,tr,tz,td,tm⟩ :=
-    rows h hc 11 calls (up.trans ret) u11 u9 ub uz hw lim (by decide) (by omega) (by omega)
-      (by rw [len];exact du)
-  rw [len] at t9 tm
-  have work : Work (d+8) (d+8+n) u t := tm
-  have sz : (segment w p 0).length = 8 := by rw [segment_length hw,wp_zero]
-  have old := work.keep ud (by omega) (by omega) (by unfold MEMORY_BYTES;omega)
-  refine ⟨t,su.trans ut,tp,t9,tz,tr 9 (by decide) (by decide),?_,work.initial um (by omega)⟩
-  rw [block0]
-  exact joinData old td (by rw [sz]) (by rw [sz])
+private theorem plain_span_eq {n : Nat} (hn : n < 10) : 22 + 21 * n = dpSpan 43 11 (n + 1) := by
+  interval_cases n <;> rfl
+
+private theorem plain_width_eq {n : Nat} (hn : n < 10) : widthAt 43 11 n = 43 := by
+  interval_cases n <;> rfl
+
+theorem plain_bound_eq {n : Nat} (hn : n < 11) :
+    4 * rowQuads (dpSpan 43 11 (n + 1)) = PlainBound (n + 1) := by
+  interval_cases n <;> rfl
+
+theorem tailB_bound_eq {n : Nat} (hn : n < 2) :
+    4 * rowQuads (dpSpan 43 9 (9 + n + 1)) = PlainBound (9 + n + 1) := by
+  interval_cases n <;> rfl
+
+private theorem broad_span_eq {n : Nat} (hn : n < 9) :
+    (53 * (n + 1)) / 2 + 1 = dpSpan 54 10 (n + 1) := by
+  interval_cases n <;> rfl
+
+private theorem broad_width_eq {n : Nat} (hn : n < 9) : widthAt 54 10 n = 54 := by
+  interval_cases n <;> rfl
+
+private theorem broad_bound_le {n : Nat} (hn : n < 9) :
+    PlainBound (n + 1) ≤ 4 * rowQuads (dpSpan 54 10 (n + 1)) := by
+  interval_cases n <;> decide
+
+private theorem plus_sub_344 (k : Nat) :
+    W (scratch k) + 0xfffffffffffffea8#64 = W (scratch k - 8 * 43) := by
+  have hle : 8 * 43 ≤ scratch k := by unfold scratch; omega
+  have hsub : W (scratch k) = W (scratch k - 8 * 43) + W (8 * 43) := by
+    unfold W; rw [← BitVec.ofNat_add, Nat.sub_add_cancel hle]
+  rw [hsub, BitVec.add_assoc]
+  exact BitVec.add_zero _
+
+private theorem plus_sub_432 (k : Nat) :
+    W (scratch k) + 0xfffffffffffffe50#64 = W (scratch k - 8 * 54) := by
+  have hle : 8 * 54 ≤ scratch k := by unfold scratch; omega
+  have hsub : W (scratch k) = W (scratch k - 8 * 54) + W (8 * 54) := by
+    unfold W; rw [← BitVec.ofNat_add, Nat.sub_add_cancel hle]
+  rw [hsub, BitVec.add_assoc]
+  exact BitVec.add_zero _
+
+private theorem broad_span_bv {n : Nat} (hn : n < 9) :
+    (W (53 * (n + 1)) >>> 1#64) + 1#64 = W (dpSpan 54 10 (n + 1)) := by
+  interval_cases n <;> rfl
+
+theorem plain_loop (h : Schedule im) {s : MachineState} {d : Nat}
+    (hp : s.pc = 0x3180) (r : s.getReg .x11 = W (scratch 0)) (q : s.getReg .x9 = W d)
+    (r22 : s.getReg .x22 = W 22) (r23 : s.getReg .x23 = W 232)
+    (row : CellRow s 43 11 0) (pad : Pad s) (tc : TailClean s 0)
+    (ad : d % 8 = 0) (dl : 0xff4a40 ≤ d) (du : d + (chunks 43 11 0 11).length ≤ 0xffcf70) :
+    ∀ n, n ≤ 10 →
+      ∃ t, Steps im s (2 * n + groupCost 43 11 0 n) (2 * n + groupCost 43 11 0 n) t ∧
+        t.pc = (if n = 10 then 0x3194 else 0x3180) ∧
+        t.getReg .x11 = W (scratch n) ∧
+        t.getReg .x9 = W (d + (chunks 43 11 0 n).length) ∧
+        t.getReg .x22 = W (22 + 21 * n) ∧ t.getReg .x23 = W 232 ∧
+        (∀ j ≤ n, CellRow t 43 11 j) ∧ Pad t ∧ TailClean t 0 ∧
+        DataAt (chunks 43 11 0 n) d t ∧
+        MemEqOutside [(scratch 1, scratch n + 3552), (d, d + (chunks 43 11 0 n).length)] s t
+  | 0, _ => by
+    refine ⟨s, Steps.refl s, hp, r, by simpa [chunks] using q, r22, r23, ?_, pad, tc,
+      fun i hi => by simp [chunks] at hi, fun _ _ => rfl⟩
+    intro j hj; rw [Nat.le_zero.mp hj]; exact row
+  | n + 1, hn => by
+    have hn10 : n < 10 := by omega
+    obtain ⟨u, su, up, u11, u9, u22, u23, urow, upad, utc, udata, uframe⟩ :=
+      plain_loop h hp r q r22 r23 row pad tc ad dl du n (by omega)
+    rw [if_neg (by omega)] at up
+    have hhead := symRun_sound plainHeadBlock h.plainHead u up trivial
+    let u1 := plainHeadBlock.res.toState u
+    have u1_mem : ∀ a, u1.getMem a = u.getMem a := fun _ => rfl
+    have u1_11 : u1.getReg .x11 = W (scratch n) := u11
+    have u1_9 : u1.getReg .x9 = W (d + (chunks 43 11 0 n).length) := u9
+    have u1_22 : u1.getReg .x22 = W (22 + 21 * n) := u22
+    have u1_23 : u1.getReg .x23 = W 232 := u23
+    have u1_12 : u1.getReg .x12 = W (scratch n - 8 * widthAt 43 11 n) := by
+      change u.getReg .x11 + 0xfffffffffffffea8#64 = _
+      rw [u11, plain_width_eq hn10, plus_sub_344]
+    have u1_10 : u1.getReg .x10 = W (dpSpan 43 11 (n + 1)) := by
+      change u.getReg .x22 = _
+      rw [u22, plain_span_eq hn10]
+    have hzero : ∀ j, 4 * rowQuads (dpSpan 43 11 (n + 1)) ≤ j → j < 444 →
+        u1.getMem (W (scratch (n + 1) + 8 * j)) = 0#64 := by
+      intro j hj1 hj2
+      rw [u1_mem, plain_bound_eq (by omega)] at *
+      exact utc (n + 1) (by omega) (by omega) j hj1 hj2
+    have hlen_le : (chunks 43 11 0 (n + 1)).length ≤ (chunks 43 11 0 11).length := by
+      have h1 := chunks_size 43 11 0 (n + 1)
+      have h2 := chunks_size 43 11 0 11
+      have h3 : dpStart 43 11 (0 + (n + 1) + 1) ≤ dpStart 43 11 (0 + 11 + 1) := by
+        interval_cases n <;> decide
+      omega
+    have hseg_len : (chunks 43 11 0 (n + 1)).length =
+        (chunks 43 11 0 n).length + 8 * dpSpan 43 11 (n + 1) := by
+      simp only [chunks, Nat.zero_add, List.length_append, segment_length (by decide : 1 < 43)]
+    have hmod : (d + (chunks 43 11 0 n).length) % 8 = 0 := by
+      have := chunks_size 43 11 0 n; omega
+    obtain ⟨u2, su2, u2pc, u2_11, u2_9, u2_22, u2_23, u2row, u2pad, u2seg, u2frame⟩ :=
+      eval_emit h.engine rfl u1_11 u1_12 u1_10 u1_9 (by intro i hi; rw [u1_mem]; exact urow n (Nat.le_refl _) i hi)
+        (by intro k hk j hj l; rw [u1_mem]; exact upad k hk j hj l) (by decide) (by decide) (by omega)
+        hzero hmod (by omega) (by omega)
+    have u2pc' : u2.pc = 0x318c := by
+      rw [u2pc]; change (0x318c#64 &&& ~~~1#64) = 0x318c#64; rfl
+    have htail := symRun_sound plainTailBlock h.plainTail u2 u2pc' trivial
+    let t := plainTailBlock.res.toState u2
+    have t_mem : ∀ a, t.getMem a = u2.getMem a := fun _ => rfl
+    have t_22 : t.getReg .x22 = W (22 + 21 * (n + 1)) := by
+      change u2.getReg .x22 + 21#64 = _
+      rw [u2_22, u1_22, W, W, ← BitVec.ofNat_add]
+      exact congrArg (BitVec.ofNat 64) (by omega)
+    have t_pc : t.pc = (if n + 1 = 10 then 0x3194 else 0x3180) := by
+      simp only [t, Result.toState_pc, plainTailBlock.res, E.eval, BinOp.eval, CmpOp.eval,
+        u2_22, u1_22, u2_23, u1_23, W]
+      interval_cases n <;> rfl
+    have u2frame_w : MemEqOutside [(scratch (n + 1), scratch (n + 1) + 3552),
+        (d + (chunks 43 11 0 n).length, d + (chunks 43 11 0 (n + 1)).length)] u t := by
+      intro a ha
+      rw [t_mem]
+      rw [hseg_len, ← Nat.add_assoc] at ha
+      exact memEq_widen_row (by unfold rowQuads; exact Nat.min_le_left _ _) u2frame a ha
+    have t_tc : TailClean t 0 := by
+      have utc2 : TailClean u2 0 :=
+        tailClean_of_row_eq utc (by omega) (by omega) (by unfold rowQuads; exact Nat.min_le_left _ _)
+          (by rw [plain_bound_eq (by omega)]) u2frame
+      intro r' hr1 hr2 i hi1 hi2; rw [t_mem]; exact utc2 r' hr1 hr2 i hi1 hi2
+    have hsteps : 2 * (n + 1) + groupCost 43 11 0 (n + 1) =
+        (2 * n + groupCost 43 11 0 n) + 3 + rowCost 43 11 n + 2 := by
+      simp only [groupCost, runCost, Nat.zero_add]; omega
+    refine ⟨t, hsteps ▸ (((su.trans hhead).trans su2).trans htail), t_pc, u2_11,
+      by rw [hseg_len, ← Nat.add_assoc]; exact u2_9, t_22, u2_23.trans u1_23, ?_,
+      (fun k hk j hj l => by rw [t_mem]; exact u2pad k hk j hj l), t_tc, ?_, ?_⟩
+    · intro j hj
+      by_cases hjn : j = n + 1
+      · subst hjn; intro i hi; rw [t_mem]; exact u2row i hi
+      · intro i hi
+        have hjl : j ≤ n := by omega
+        rw [u2frame_w (W (scratch j + 8 * i))]
+        · exact urow j hjl i hi
+        · have ht : (W (scratch j + 8 * i)).toNat = scratch j + 8 * i :=
+            bv_ofNat_toNat_of_lt (by unfold scratch; omega)
+          simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true, ht]
+          exact ⟨.inl (by unfold scratch; omega), .inl (by unfold scratch; omega)⟩
+    · have hkeep : DataAt (chunks 43 11 0 n) d t := by
+        apply keep_data udata _ (by unfold MEMORY_BYTES; omega)
+        intro x hx _
+        exact u2frame_w x (by
+          simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+          have hscr : scratch (n + 1) + 3552 ≤ d := by
+            unfold scratch
+            have h1 : 4096 * (n + 1) ≤ 4096 * 10 := Nat.mul_le_mul_left 4096 hn
+            exact Nat.le_trans (Nat.add_le_add_right (Nat.add_le_add_left h1 _) _) (Nat.le_trans (by decide) dl)
+          exact ⟨.inr (Nat.le_trans hscr hx), .inl (by omega)⟩)
+      have hseg : DataAt (segment 43 11 (n + 1)) (d + (chunks 43 11 0 n).length) t := by
+        intro i hi; rw [t_mem]; exact u2seg i hi
+      have hmodn : (chunks 43 11 0 n).length % 8 = 0 := by have := chunks_size 43 11 0 n; omega
+      simpa only [chunks, Nat.zero_add] using joinData hkeep hseg rfl hmodn
+    · intro x hx
+      simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at hx
+      rw [u2frame_w x, uframe x]
+      · simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+        exact ⟨hx.1.imp_right (by unfold scratch; omega), hx.2.imp_right (by omega)⟩
+      · simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+        exact ⟨hx.1.imp_left (by unfold scratch; omega), hx.2.imp_left (by omega)⟩
+
+theorem broad_loop (h : Schedule im) {s : MachineState} {d : Nat}
+    (hp : s.pc = 0x31d8) (r : s.getReg .x11 = W (scratch 0)) (q : s.getReg .x9 = W d)
+    (r22 : s.getReg .x22 = W 53) (r23 : s.getReg .x23 = W 530)
+    (row : CellRow s 54 10 0) (pad : Pad s) (tc : TailClean s 0)
+    (ad : d % 8 = 0) (dl : 0xff4a40 ≤ d) (du : d + (chunks 54 10 0 11).length ≤ 0xffcf70) :
+    ∀ n, n ≤ 9 →
+      ∃ t, Steps im s (3 * n + groupCost 54 10 0 n) (3 * n + groupCost 54 10 0 n) t ∧
+        t.pc = (if n = 9 then 0x31f0 else 0x31d8) ∧
+        t.getReg .x11 = W (scratch n) ∧
+        t.getReg .x9 = W (d + (chunks 54 10 0 n).length) ∧
+        t.getReg .x22 = W (53 * (n + 1)) ∧ t.getReg .x23 = W 530 ∧
+        CellRow t 54 10 n ∧ Pad t ∧ TailClean t n ∧
+        DataAt (chunks 54 10 0 n) d t ∧
+        MemEqOutside [(scratch 1, scratch n + 3552), (d, d + (chunks 54 10 0 n).length)] s t
+  | 0, _ =>
+    ⟨s, Steps.refl s, hp, r, by simpa [chunks] using q, r22, r23, row, pad, tc,
+      fun i hi => by simp [chunks] at hi, fun _ _ => rfl⟩
+  | n + 1, hn => by
+    have hn9 : n < 9 := by omega
+    obtain ⟨u, su, up, u11, u9, u22, u23, urow, upad, utc, udata, uframe⟩ :=
+      broad_loop h hp r q r22 r23 row pad tc ad dl du n (by omega)
+    rw [if_neg (by omega)] at up
+    have hhead := symRun_sound broadHeadBlock h.broadHead u up trivial
+    let u1 := broadHeadBlock.res.toState u
+    have u1_mem : ∀ a, u1.getMem a = u.getMem a := fun _ => rfl
+    have u1_11 : u1.getReg .x11 = W (scratch n) := u11
+    have u1_9 : u1.getReg .x9 = W (d + (chunks 54 10 0 n).length) := u9
+    have u1_22 : u1.getReg .x22 = W (53 * (n + 1)) := u22
+    have u1_23 : u1.getReg .x23 = W 530 := u23
+    have u1_12 : u1.getReg .x12 = W (scratch n - 8 * widthAt 54 10 n) := by
+      change u.getReg .x11 + 0xfffffffffffffe50#64 = _
+      rw [u11, broad_width_eq hn9, plus_sub_432]
+    have u1_10 : u1.getReg .x10 = W (dpSpan 54 10 (n + 1)) := by
+      change (u.getReg .x22 >>> 1#64) + 1#64 = _
+      rw [u22, broad_span_bv hn9]
+    have hzero : ∀ j, 4 * rowQuads (dpSpan 54 10 (n + 1)) ≤ j → j < 444 →
+        u1.getMem (W (scratch (n + 1) + 8 * j)) = 0#64 := by
+      intro j hj1 hj2
+      rw [u1_mem]
+      have hbl := broad_bound_le hn9
+      exact utc (n + 1) (by omega) (by omega) j (by omega) hj2
+    have hlen_le : (chunks 54 10 0 (n + 1)).length ≤ (chunks 54 10 0 11).length := by
+      have h1 := chunks_size 54 10 0 (n + 1)
+      have h2 := chunks_size 54 10 0 11
+      have h3 : dpStart 54 10 (0 + (n + 1) + 1) ≤ dpStart 54 10 (0 + 11 + 1) := by
+        interval_cases n <;> decide
+      omega
+    have hseg_len : (chunks 54 10 0 (n + 1)).length =
+        (chunks 54 10 0 n).length + 8 * dpSpan 54 10 (n + 1) := by
+      simp only [chunks, Nat.zero_add, List.length_append, segment_length (by decide : 1 < 54)]
+    have hmod : (d + (chunks 54 10 0 n).length) % 8 = 0 := by
+      have := chunks_size 54 10 0 n; omega
+    obtain ⟨u2, su2, u2pc, u2_11, u2_9, u2_22, u2_23, u2row, u2pad, u2seg, u2frame⟩ :=
+      eval_emit h.engine rfl u1_11 u1_12 u1_10 u1_9 (by intro i hi; rw [u1_mem]; exact urow i hi)
+        (by intro k hk j hj l; rw [u1_mem]; exact upad k hk j hj l) (by decide) (by decide) (by omega)
+        hzero hmod (by omega) (by omega)
+    have u2pc' : u2.pc = 0x31e8 := by
+      rw [u2pc]; change (0x31e8#64 &&& ~~~1#64) = 0x31e8#64; rfl
+    have htail := symRun_sound broadTailBlock h.broadTail u2 u2pc' trivial
+    let t := broadTailBlock.res.toState u2
+    have t_mem : ∀ a, t.getMem a = u2.getMem a := fun _ => rfl
+    have t_22 : t.getReg .x22 = W (53 * (n + 2)) := by
+      change u2.getReg .x22 + 53#64 = _
+      rw [u2_22, u1_22, W, W, ← BitVec.ofNat_add]
+      exact congrArg (BitVec.ofNat 64) (by omega)
+    have t_pc : t.pc = (if n + 1 = 9 then 0x31f0 else 0x31d8) := by
+      simp only [t, Result.toState_pc, broadTailBlock.res, E.eval, BinOp.eval, CmpOp.eval,
+        u2_22, u1_22, u2_23, u1_23, W]
+      interval_cases n <;> rfl
+    have u2frame_w : MemEqOutside [(scratch (n + 1), scratch (n + 1) + 3552),
+        (d + (chunks 54 10 0 n).length, d + (chunks 54 10 0 (n + 1)).length)] u t := by
+      intro a ha
+      rw [t_mem]
+      rw [hseg_len, ← Nat.add_assoc] at ha
+      exact memEq_widen_row (by unfold rowQuads; exact Nat.min_le_left _ _) u2frame a ha
+    have t_tc : TailClean t (n + 1) :=
+      tailClean_advance (d := d + (chunks 54 10 0 n).length) (len := 8 * dpSpan 54 10 (n + 1))
+        utc (by omega) (by omega) (by simpa only [hseg_len, Nat.add_assoc] using u2frame_w)
+    have hsteps : 3 * (n + 1) + groupCost 54 10 0 (n + 1) =
+        (3 * n + groupCost 54 10 0 n) + 4 + rowCost 54 10 n + 2 := by
+      simp only [groupCost, runCost, Nat.zero_add]; omega
+    refine ⟨t, hsteps ▸ (((su.trans hhead).trans su2).trans htail), t_pc, u2_11,
+      by rw [hseg_len, ← Nat.add_assoc]; exact u2_9, t_22, u2_23.trans u1_23,
+      (fun i hi => by rw [t_mem]; exact u2row i hi),
+      (fun k hk j hj l => by rw [t_mem]; exact u2pad k hk j hj l), t_tc, ?_, ?_⟩
+    · have hkeep : DataAt (chunks 54 10 0 n) d t := by
+        apply keep_data udata _ (by unfold MEMORY_BYTES; omega)
+        intro x hx _
+        exact u2frame_w x (by
+          simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+          have hscr : scratch (n + 1) + 3552 ≤ d := by
+            unfold scratch
+            have h1 : 4096 * (n + 1) ≤ 4096 * 9 := Nat.mul_le_mul_left 4096 hn
+            exact Nat.le_trans (Nat.add_le_add_right (Nat.add_le_add_left h1 _) _) (Nat.le_trans (by decide) dl)
+          exact ⟨.inr (Nat.le_trans hscr hx), .inl (by omega)⟩)
+      have hseg : DataAt (segment 54 10 (n + 1)) (d + (chunks 54 10 0 n).length) t := by
+        intro i hi; rw [t_mem]; exact u2seg i hi
+      have hmodn : (chunks 54 10 0 n).length % 8 = 0 := by have := chunks_size 54 10 0 n; omega
+      simpa only [chunks, Nat.zero_add] using joinData hkeep hseg rfl hmodn
+    · intro x hx
+      simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at hx
+      rw [u2frame_w x, uframe x]
+      · simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+        exact ⟨hx.1.imp_right (by unfold scratch; omega), hx.2.imp_right (by omega)⟩
+      · simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
+        exact ⟨hx.1.imp_left (by unfold scratch; omega), hx.2.imp_left (by omega)⟩
 
 
 end ShrincsGolfCandidate.S2769.Machine.Vdp

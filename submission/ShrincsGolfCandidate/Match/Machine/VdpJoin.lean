@@ -23,15 +23,15 @@ open DpBoot (tables plain_bytes)
 
 theorem middle_bytes : middle.length = 4872 := DpBoot.middle_bytes
 
-theorem tables_run {im : Image} {s : MachineState} (h : Schedule im) (hp : s.pc = 0x3b90)
+theorem tables_run {im : Image} {s : MachineState} (h : Schedule im) (hp : s.pc = 0x3170)
     (ha : s.getReg .x11 = W (scratch 0)) (hd : s.getReg .x9 = W 0xff4a40)
-    (z : ∀ w p, CellRow s w p 0) (pad : Pad s) :
-    ∃ t, Steps im s 80012 80012 t ∧ t.pc = 0x3cd0 ∧
+    (z : ∀ w p, CellRow s w p 0) (pad : Pad s) (tc : TailClean s 0) :
+    ∃ t, Steps im s 57008 57008 t ∧ t.pc = 0x3208 ∧
       DataAt tables 0xff4a40 t ∧ Work 0xff4a40 0xffcf70 s t := by
-  obtain ⟨u,su,up,u9,uz,ur,ud,um⟩ := plain_run h hp ha hd (z 43 11) pad
-  obtain ⟨v,uv,vp,v9,vz,vd,vm⟩ := middle_run h up u9 ur uz
+  obtain ⟨u,su,up,u9,uz,utc,ur,ud,um⟩ := plain_run h hp ha hd (z 43 11) pad tc
+  obtain ⟨v,uv,vp,v9,vz,vtc,vd,vm⟩ := middle_run h up u9 ur uz utc
   have x := um.link vm (by decide) (by decide)
-  obtain ⟨t,vt,tp,_,td,tm⟩ := broad_run h vp v9 (x.base (z 54 10) (by decide)) vz
+  obtain ⟨t,vt,tp,_,td,tm⟩ := broad_run h vp v9 (x.base (z 54 10) (by decide)) vz vtc
   have y := vm.link tm (by decide) (by decide)
   have dl := y.keep ud (by decide) (by rw [plain_bytes]) (by decide)
   have dm := tm.keep vd (by decide) (by rw [middle_bytes]) (by decide)

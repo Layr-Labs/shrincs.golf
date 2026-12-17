@@ -63,14 +63,14 @@ def Work (d e : Nat) (s t : MachineState) :=
   MemEqOutside [(scratch 1,scratch 11+3552),(d,e)] s t
 
 theorem copy_prefix (h : Schedule im) (hp : s.pc = 0x7884)
-    (empty : Blank s) (ld : DataAt SigWindow.dst 0xff2970 s) :
+    (empty : Blank s) (ld : DataAt (SigWindow.dst.take 4896) 0xff2970 s) :
     ∃ t, Steps im s 6 6 t ∧ t.pc = 0x789c ∧ t.getReg .x11 = W (scratch 0) ∧
       t.getReg .x9 = W 0xff4a40 ∧ (∀ w p, CellRow t w p 0) ∧
-      Pad t ∧ DataAt SigWindow.dst 0xff2970 t ∧
+      Pad t ∧ DataAt (SigWindow.dst.take 4896) 0xff2970 t ∧
       MemEqOutside [(scratch 0,scratch 0+8),(0xff2970,0xff4a40)] s t := by
   obtain ⟨t,su,tp,td,tr,u0,um⟩ := init_prefix h hp
-  have pref : DataAt SigWindow.dst 0xff2970 t := by
-    apply keep_data ld _ (by rw [SigWindow.dst_len];decide)
+  have pref : DataAt (SigWindow.dst.take 4896) 0xff2970 t := by
+    apply keep_data ld _ (by rw [List.length_take,SigWindow.dst_len];decide)
     intro x hx _
     exact um x (by simp [scratch];omega)
   have zero : ∀ q, 0xfe05f0 ≤ q → q < 0xff2970 →

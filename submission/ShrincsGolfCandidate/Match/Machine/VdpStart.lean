@@ -1,4 +1,3 @@
--- Modified 2026-12-17 (Yukon, verifier rank tables generated at start-up): the disk is the fold stream and the signer's rank part (`RankBoot.sgCompact`) at 0xfff630; the start-up takes 107,898 steps (was 106,230).
 -- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
 -- Modified 2026-12-16 by PiHiker. Batch row copies in groups of four.
 -- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
@@ -47,7 +46,7 @@ private theorem vdp_keep_sig {s t : MachineState} {ranges : List (Nat × Nat)}
 load address. Below the scratch region, all initial zeroes are preserved. -/
 theorem verify_start_init (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
     let s := initialState vfSub .verify (msg, pk, sig)
-    ∃ t, Steps verifyImage s 107898 107898 t ∧ t.pc = VF_PC_unpack_sig ∧
+    ∃ t, Steps verifyImage s 83226 83226 t ∧ t.pc = VF_PC_unpack_sig ∧
       t.getReg .x1 = 0x1004#64 ∧ t.getReg .x2 = BitVec.ofNat 64 STACK_TOP ∧
       PkInMem t pk ∧ MsgInMem t msg ∧ readBuffer t 80 2754 = sig ∧ RodataAt t ∧
       ∀ a : Word, 2834 ≤ a.toNat → a.toNat < 0xfe05f0 → t.getMem a = 0 := by
@@ -62,7 +61,7 @@ theorem verify_start_init (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
     apply hzero
     · rw [W,bv_ofNat_toNat_of_lt (by omega)];omega
     · rw [W,bv_ofNat_toNat_of_lt (by omega)];unfold diskBase;omega
-  have load : DataAt (FoldStream.src ++ RankBoot.sgCompact) 0xfff630 u := by
+  have load : DataAt (FoldStream.src ++ RankBoot.compact) 0xfff030 u := by
     intro i hi
     exact hro i hi
   obtain ⟨t,ht,hentry,hra,hsp,data,frame⟩ :=

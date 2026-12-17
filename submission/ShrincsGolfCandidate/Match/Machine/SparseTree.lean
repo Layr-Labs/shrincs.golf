@@ -1,5 +1,3 @@
--- Modified 2026-12-17 (Yukon, signer tail as a third unpack pass): the stored data segment is 3,069 bytes at 0xfff400, three bytes short of the top (`boot_gap` up to 0xfffffd, `read_initial` takes a data end at or below 2^24), and the code 6,867 words.
--- Modified 2026-12-17 (Yukon, rank tables generated at start-up on PR 993): the stored data segment is 3,024 bytes at 0xfff430 and the code 6,895 words (the signer's rank tables come from PR 996's generator).
 -- Modified 2026-12-17 (Yukon, two unpack passes on PR 993): the stored data segment is the packed one of LzSg (4,384 bytes at 0xffeee0, 6,839 code words); the start-up takes the zero gap below it (`boot_gap`, as on the PR 989 line) and the code of the two pass headers.
 -- Modified 2026-12-17 (Yukon, quad routine for the digits 7..10): the signer packer is 12 words shorter; lengths, sizes and the addresses of the generator behind it follow.
 -- Modified 2026-12-17 (Yukon, quad routine shared with the chain loop): the signer packer is 22 words shorter; lengths, sizes and the addresses of the generator behind it follow.
@@ -21,7 +19,7 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Use the compact read-only data layout. Load the twiddle center at offset 24152. Use the shortened NTT section size. Use the new symmetric table size. Reserve 42 words for the shared digit decoder before the unrank entry.
 import ShrincsGolfCandidate.Match.Machine.USearch
-import ShrincsGolfCandidate.Match.Machine.DpLink
+import ShrincsGolfCandidate.Match.Machine.DpFoldLink
 
 /-! # Signer transform and top cache
 
@@ -796,16 +794,16 @@ theorem leading_decode (h : p.Fits) : p.leading ++ FoldStream.dst = SigWindow.ds
   exact window_correct
 
 theorem base_addrs (h : p.Fits) :
-    dataBase p.runtime = 0xfe05f0 ∧ dataBase p.image = 0xfff400 ∧
-    p.image.data.length = 3069 := by
-  have d : p.image.data.length = 3069 := LzSg.data_length
+    dataBase p.runtime = 0xfe05f0 ∧ dataBase p.image = 0xfff140 ∧
+    p.image.data.length = 3776 := by
+  have d : p.image.data.length = 3776 := LzSg.data_length
   refine ⟨?_,?_,d⟩
   · rw [dataBase,(p.lengths h).2.1]; rfl
   · rw [dataBase,d]; rfl
 
 theorem byteSize (h : p.Fits) :
-    p.image.byteSize = 14597+4*p.rest.length+p.extra.length := by
-  have k : p.image.code.length = 6867 :=
+    p.image.byteSize = 15356+4*p.rest.length+p.extra.length := by
+  have k : p.image.code.length = 6880 :=
     DpBoot.program_length (p.lengths h).1
   rw [Image.byteSize,k,(p.base_addrs h).2.2,h.words,h.empty]
 
@@ -922,7 +920,7 @@ theorem data_at (h : p.Fits) (d : DataAt p.runtime.data (dataBase p.runtime) s) 
 open ShrincsGolfCandidate.S2795.Machine.RodInit (dataSt load_ne load_word load_bytes seed_lo seed_hi len_bytes)
 
 theorem read_initial (above : 0x100000 ≤ dataBase im)
-    (sz : dataBase im+im.data.length ≤ MEMORY_BYTES) (sub : Submission) (sk : SecretKey) (msg : Message)
+    (sz : dataBase im+im.data.length = MEMORY_BYTES) (sub : Submission) (sk : SecretKey) (msg : Message)
     (lay : sub.layout = layout69) (code : sub.image .sign = im) :
     let s := initialState sub .sign (sk,msg)
     s.pc = 0x1000 ∧ s.getReg .x2 = w (dataBase im) ∧
@@ -938,7 +936,7 @@ theorem read_initial (above : 0x100000 ≤ dataBase im)
   have init : initialState sub .sign (sk,msg) = c.setReg .x2 (w base) := by
     simp only [initialState,code,inputBuffers,lay,List.foldl_cons,List.foldl_nil]
     rfl
-  have bound : base+im.data.length ≤ 2^24 := sz
+  have bound : base+im.data.length = 2^24 := sz
   change 0x100000 ≤ base at above
   have keep (q : Word) (hq : q.toNat < 48 ∨ 80 ≤ q.toNat) : c.getMem q = b.getMem q :=
     load_ne b 48 32 _ q (len_bytes msg) (by decide) hq
@@ -987,7 +985,7 @@ theorem boot_pad (h : p.Fits) (sub : Submission) (sk : SecretKey) (msg : Message
 memory limit): the part of the unpacking region that holds no stored byte. -/
 theorem boot_gap (h : p.Fits) (sub : Submission) (sk : SecretKey) (msg : Message)
     (lay : sub.layout = layout69) (code : sub.image .sign = p.image) :
-    ∀ q : Word, 0xff2970 ≤ q.toNat → (q.toNat < 0xfff400 ∨ 0xfffffd ≤ q.toNat) →
+    ∀ q : Word, 0xff2970 ≤ q.toNat → (q.toNat < 0xfff140 ∨ 0x1000000 ≤ q.toNat) →
       (initialState sub .sign (sk,msg)).getMem q = 0#64 := by
   intro q lq hq
   let a := dataSt (dataBase p.image) p.image.data
@@ -1093,8 +1091,8 @@ theorem scatter_initial (h : p.Fits) (lay : sub.layout = layout69) (code : sub.i
       a.getReg .x2 = 0xfa0000 ∧ p.Inputs a sk msg ∧
       MemEqOutside [generated] s a ∧ Lower.Scatter p.image a (S2795.skSeedOf sk) (steps 3+1) := by
   obtain ⟨old,base,len⟩ := p.base_addrs h
-  have bound : dataBase p.image+p.image.data.length ≤ MEMORY_BYTES := by
-    rw [base,len]; decide
+  have bound : dataBase p.image+p.image.data.length = MEMORY_BYTES := by
+    rw [base,len]; rfl
   obtain ⟨hp,sp,d,lo,hi,key,message⟩ :=
     read_initial (im:=p.image) (by rw [base]; decide) bound sub sk msg lay code
   rw [base] at sp d

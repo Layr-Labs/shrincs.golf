@@ -250,21 +250,48 @@ theorem move_run (hc : CodeAt im pc moveCode) (n : Nat)
       simp only [List.forall_mem_singleton] at hq
       exact (tf q (by simp; omega)).trans (fr q (by simp; omega))
 
-theorem build_row {im : Image} {pc : Word} {s : MachineState} {w p k : Nat}
+def rowQuads (span : Nat) : Nat := min 111 ((2 * span) / 4 + 1)
+
+def PlainBound (r : Nat) : Nat := 4 * rowQuads (dpSpan 43 11 r)
+
+def TailClean (s : MachineState) (lo : Nat) : Prop :=
+  ∀ r, lo < r → r ≤ 11 → ∀ i, PlainBound r ≤ i → i < 444 →
+    s.getMem (W (scratch r + 8*i)) = 0#64
+
+theorem build_row {im : Image} {pc : Word} {s : MachineState} {w p k m : Nat}
     (hc : CodeAt im pc quadCode) (hp : s.pc = pc)
-    (start : ScanRegs s (scratch k) (scratch k - 8*widthAt w p k) (scratch (k+1)) 444 0)
-    (h : CellRow s w p k) (pad : Pad s) (hw : 1 < w) (lim : w ≤ 54) (hk : k < 11) :
-    ∃ t, Steps im s 2775 2775 t ∧ t.pc = pc + 100#64 ∧ RegsPreserved quadUsed s t ∧
-      CellRow t w p (k+1) ∧ MemEqOutside [(scratch (k+1),scratch (k+1)+3552)] s t := by
+    (start : ScanRegs s (scratch k) (scratch k - 8*widthAt w p k) (scratch (k+1)) (4*m) 0)
+    (h : CellRow s w p k) (pad : Pad s) (hw : 1 < w) (lim : w ≤ 54) (hk : k < 11)
+    (hm : m ≤ 111)
+    (hcov : 4*m = 444 ∨ dpDegree w p (k+1) < 4*m)
+    (hzero : ∀ i, 4*m ≤ i → i < 444 → s.getMem (W (scratch (k+1) + 8*i)) = 0#64) :
+    ∃ t, Steps im s (25*m) (25*m) t ∧ t.pc = pc + 100#64 ∧ RegsPreserved quadUsed s t ∧
+      CellRow t w p (k+1) ∧ MemEqOutside [(scratch (k+1),scratch (k+1)+32*m)] s t := by
   have hb : widthAt w p k ≤ 54 := by unfold widthAt;split <;> omega
+  have hpos : m ≠ 0 := by
+    rcases hcov with h444 | hdeg
+    · omega
+    · omega
   obtain ⟨t,st,pt,rt,wt,mt⟩ :=
-    quad_run hc 111 (v:=runVal w p k) (s:=s) hp start (by unfold scratch;omega)
-      (by unfold scratch;omega) (by unfold scratch;omega)
+    quad_run hc m (v:=runVal w p k) (s:=s) (by rw [if_neg hpos]; exact hp) start
+      (by unfold scratch;omega) (by unfold scratch;omega) (by unfold scratch;omega)
       (by unfold scratch MEMORY_BYTES;omega) (by unfold scratch MEMORY_BYTES;omega)
       (by unfold scratch MEMORY_BYTES;omega)
       (by unfold Apart scratch;omega) (by unfold Apart scratch;omega)
-      (window h pad hw lim hk)
-  exact ⟨t,st,pt,rt,wt,mt⟩
+      (fun i hi => window h pad hw lim hk i (by omega))
+  refine ⟨t,st,pt,rt,?_,mt⟩
+  intro i hi
+  by_cases hi' : i < 4*m
+  · exact wt i hi'
+  · have hdeg : dpDegree w p (k+1) < i := by rcases hcov with h444 | hdeg <;> omega
+    rw [WDp.count_outside hw p (k+1) i hdeg]
+    rw [read_away mt (by unfold scratch MEMORY_BYTES; omega) (.inr (by omega))]
+    exact hzero i (by omega) hi
+
+theorem rowQuads_cov {w p k : Nat} (hk : k < 11) :
+    4 * rowQuads (dpSpan w p (k+1)) = 444 ∨ dpDegree w p (k+1) < 4 * rowQuads (dpSpan w p (k+1)) := by
+  unfold rowQuads dpSpan
+  split_ifs <;> omega
 
 
 end ShrincsGolfCandidate.S2769.Machine.Vdp

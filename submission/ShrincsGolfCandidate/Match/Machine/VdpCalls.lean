@@ -34,7 +34,7 @@ def Call (code : List (BitVec 32)) (a : Word) (i w p k : Nat) :=
     decodeInstruction v = some (.base (.ADDI .x10 .x0 f)) ∧
     decodeInstruction z = some (.base (.JAL .x1 g)) ∧
     signExtend12 e = -W (8*widthAt w p k) ∧ signExtend12 f = W (dpSpan w p (k+1)) ∧
-    addr a (3*i+2) + signExtend21 g = 0x3b30 ∧
+    addr a (3*i+2) + signExtend21 g = 0x30fc ∧
     ((addr a (3*i+2) + 4#64) &&& ~~~1#64) = addr a (3*(i+1))
 
 theorem addr_succ (a : Word) (i : Nat) : addr a i + 4#64 = addr a (i+1) := by
@@ -43,7 +43,7 @@ theorem addr_succ (a : Word) (i : Nat) : addr a i + 4#64 = addr a (i+1) := by
 theorem launch {s : MachineState} {i w p k : Nat} (hc : CodeAt im a code)
     (c : Call code a i w p k) (hp : s.pc = addr a (3*i))
     (r : s.getReg .x11 = W (scratch k)) (hw : w ≤ 54) (hk : k < 11) :
-    ∃ t, Steps im s 3 3 t ∧ t.pc = 0x3b30 ∧
+    ∃ t, Steps im s 3 3 t ∧ t.pc = 0x30fc ∧
       (t.getReg .x1 &&& ~~~1#64) = addr a (3*(i+1)) ∧
       t.getReg .x9 = s.getReg .x9 ∧ t.getReg .x10 = W (dpSpan w p (k+1)) ∧
       t.getReg .x11 = W (scratch k) ∧
@@ -70,37 +70,124 @@ theorem launch {s : MachineState} {i w p k : Nat} (hc : CodeAt im a code)
     have lim : widthAt w p k ≤ 54 := by unfold widthAt;split <;> omega
     exact bv_ofNat_sub (by unfold scratch;omega) (by unfold scratch;omega)
 
-def runCost (w p k : Nat) := 2786+Bulk.cost (dpSpan w p (k+1))
+def rowCost (w p k : Nat) := 13 + 25 * rowQuads (dpSpan w p (k+1)) + Bulk.cost (dpSpan w p (k+1))
 
-theorem one_row (he : Engine im) {s : MachineState} {i w p k d : Nat}
-    (hc : CodeAt im a code) (c : Call code a i w p k) (hp : s.pc = addr a (3*i))
-    (r : s.getReg .x11 = W (scratch k)) (q : s.getReg .x9 = W d)
+def runCost (w p k : Nat) := 3 + rowCost w p k
+
+theorem memEq_widen_row {s t : MachineState} {r m d len : Nat} (hm : m ≤ 111)
+    (h : MemEqOutside [(scratch r, scratch r + 32*m), (d, d + len)] s t) :
+    MemEqOutside [(scratch r, scratch r + 3552), (d, d + len)] s t := by
+  intro q hq
+  apply h
+  simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at hq ⊢
+  exact ⟨hq.1.imp_right (by omega), hq.2⟩
+
+theorem tailClean_of_row_eq {s t : MachineState} {lo r m d len : Nat}
+    (tc : TailClean s lo) (hr : r ≤ 11) (hd : 0xff4a40 ≤ d)
+    (hm111 : m ≤ 111) (hm : 4 * m ≤ PlainBound r)
+    (fr : MemEqOutside [(scratch r, scratch r + 32*m), (d, d + len)] s t) :
+    TailClean t lo := by
+  intro r' hr1 hr2 i hi1 hi2
+  rw [fr (W (scratch r' + 8*i))]
+  · exact tc r' hr1 hr2 i hi1 hi2
+  · have ht : (W (scratch r' + 8*i)).toNat = scratch r' + 8*i :=
+      bv_ofNat_toNat_of_lt (by unfold scratch; omega)
+    simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true, ht]
+    by_cases hrr : r' = r
+    · subst hrr; exact ⟨.inr (by omega), .inl (by unfold scratch; omega)⟩
+    · refine ⟨?_, .inl (by unfold scratch; omega)⟩
+      by_cases hlt : r' < r
+      · exact .inl (by unfold scratch; omega)
+      · exact .inr (by unfold scratch; omega)
+
+theorem tailClean_advance {s t : MachineState} {k d len : Nat}
+    (tc : TailClean s k) (hk : k < 11) (hd : 0xff4a40 ≤ d)
+    (fr : MemEqOutside [(scratch (k+1), scratch (k+1) + 3552), (d, d + len)] s t) :
+    TailClean t (k+1) := by
+  intro r' hr1 hr2 i hi1 hi2
+  rw [fr (W (scratch r' + 8*i))]
+  · exact tc r' (by omega) hr2 i hi1 hi2
+  · have h1 : scratch (k+1) + 3552 ≤ scratch r' + 8*i := by
+      unfold scratch
+      have hmul : 4096 * (k + 1) + 4096 ≤ 4096 * r' := by
+        rw [← Nat.mul_succ]; exact Nat.mul_le_mul_left 4096 hr1
+      have h3552 : 0xfe0800 + 4096 * (k + 1) + 3552 ≤ 0xfe0800 + (4096 * (k + 1) + 4096) := by
+        rw [Nat.add_assoc]; exact Nat.add_le_add_left (Nat.add_le_add_left (by decide) _) _
+      exact Nat.le_trans h3552 (Nat.le_trans (Nat.add_le_add_left hmul _) (Nat.le_add_right _ _))
+    have h2 : scratch r' + 8*i < d := by
+      unfold scratch
+      have hr : 4096 * r' ≤ 4096 * 11 := Nat.mul_le_mul_left 4096 hr2
+      have hi : 8 * i ≤ 8 * 444 := Nat.mul_le_mul_left 8 (Nat.le_of_lt hi2)
+      exact Nat.lt_of_lt_of_le
+        (Nat.lt_of_le_of_lt (Nat.add_le_add (Nat.add_le_add_left hr _) hi) (by decide : 0xfe0800 + 4096 * 11 + 8 * 444 < 0xff4a40))
+        hd
+    have ht : (W (scratch r' + 8*i)).toNat = scratch r' + 8*i :=
+      bv_ofNat_toNat_of_lt (by
+        unfold scratch
+        have hr : 4096 * r' ≤ 4096 * 11 := Nat.mul_le_mul_left 4096 hr2
+        have hi : 8 * i ≤ 8 * 444 := Nat.mul_le_mul_left 8 (Nat.le_of_lt hi2)
+        exact Nat.lt_of_le_of_lt (Nat.add_le_add (Nat.add_le_add_left hr _) hi) (by decide))
+    simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true, ht]
+    exact ⟨.inr h1, .inl h2⟩
+
+theorem eval_emit (he : Engine im) {s : MachineState} {w p k d : Nat}
+    (hp : s.pc = 0x30fc)
+    (r : s.getReg .x11 = W (scratch k)) (rlag : s.getReg .x12 = W (scratch k - 8*widthAt w p k))
+    (rspan : s.getReg .x10 = W (dpSpan w p (k+1))) (q : s.getReg .x9 = W d)
     (h : CellRow s w p k) (pad : Pad s) (hw : 1 < w) (lim : w ≤ 54) (hk : k < 11)
+    (hzero : ∀ i, 4 * rowQuads (dpSpan w p (k+1)) ≤ i → i < 444 →
+      s.getMem (W (scratch (k+1) + 8*i)) = 0#64)
     (ad : d%8=0) (dl : 0xff4a40 ≤ d) (du : d+8*dpSpan w p (k+1) ≤ 0xffcf70) :
-    ∃ t, Steps im s (runCost w p k) (runCost w p k) t ∧
-      t.pc = addr a (3*(i+1)) ∧ t.getReg .x11 = W (scratch (k+1)) ∧
+    ∃ t, Steps im s (rowCost w p k) (rowCost w p k) t ∧
+      t.pc = (s.getReg .x1 &&& ~~~1#64) ∧ t.getReg .x11 = W (scratch (k+1)) ∧
       t.getReg .x9 = W (d+8*dpSpan w p (k+1)) ∧
+      t.getReg .x22 = s.getReg .x22 ∧ t.getReg .x23 = s.getReg .x23 ∧
       CellRow t w p (k+1) ∧ Pad t ∧ DataAt (segment w p (k+1)) d t ∧
-      MemEqOutside [(scratch (k+1),scratch (k+1)+3552),(d,d+8*dpSpan w p (k+1))] s t := by
-  obtain ⟨b,sb,bp,ret,b9,b10,b11,b12,bm⟩ := launch hc c hp r lim hk
-  have bv : CellRow b w p k := fun i hi => (bm _).trans (h i hi)
-  have bp' : Pad b := fun k hk i hi hj => (bm _).trans (pad k hk i hi hj)
-  obtain ⟨u,bu,up,u1,u9,u10,u11,ur,um⟩ := evaluate he bp b11 b12 bv bp' hw lim hk
-  obtain ⟨t,ut,tp,t11,t9,td,tm⟩ :=
-    emit he up u11 (u9.trans (b9.trans q)) (u10.trans b10) ur hw hk ad dl du
-  rw [u1,ret] at tp
-  unfold runCost
-  rw [show 2786+Bulk.cost (dpSpan w p (k+1))=3+2783+Bulk.cost (dpSpan w p (k+1)) by omega]
-  refine ⟨t,(sb.trans bu).trans ut,tp,t11,t9,?_,?_,td,?_⟩
+      MemEqOutside [(scratch (k+1),scratch (k+1)+32*rowQuads (dpSpan w p (k+1))),
+        (d,d+8*dpSpan w p (k+1))] s t := by
+  obtain ⟨u,su,up,u1,u9,u10,u11,u22,u23,ur,um⟩ :=
+    evaluate he hp r rlag rspan h pad hw lim hk hzero
+  obtain ⟨t,ut,tp,t11,t9,t22,t23,td,tm⟩ :=
+    emit he up u11 (u9.trans q) (u10.trans rspan) ur hw (by omega) ad dl du
+  rw [u1] at tp
+  have um3552 : MemEqOutside [(scratch (k+1),scratch (k+1)+3552)] s u := by
+    intro v hv
+    apply um
+    simp only [List.forall_mem_singleton] at hv ⊢
+    exact hv.imp_right (by have := Nat.min_le_left 111 ((2 * dpSpan w p (k+1)) / 4 + 1); unfold rowQuads; omega)
+  refine ⟨t,su.trans ut,tp,t11,t9,t22.trans u22,t23.trans u23,?_,?_,td,?_⟩
   · intro i hi
     rw [read_away tm (by unfold scratch MEMORY_BYTES;omega) (.inl (by unfold scratch;omega))]
     exact ur i hi
   · intro j hj i hi hi'
     rw [read_away tm (by unfold scratch MEMORY_BYTES;omega) (.inl (by unfold scratch;omega))]
-    exact pad_write bp' um j hj i hi hi'
+    exact pad_write pad um3552 j hj i hi hi'
   · intro v hv
     simp only [List.forall_mem_cons] at hv
-    exact (tm v (by simpa using hv.2)).trans ((um v (by simpa using hv.1)).trans (bm v))
+    exact (tm v (by simpa using hv.2)).trans (um v (by simpa using hv.1))
+
+theorem one_row (he : Engine im) {s : MachineState} {i w p k d : Nat}
+    (hc : CodeAt im a code) (c : Call code a i w p k) (hp : s.pc = addr a (3*i))
+    (r : s.getReg .x11 = W (scratch k)) (q : s.getReg .x9 = W d)
+    (h : CellRow s w p k) (pad : Pad s) (hw : 1 < w) (lim : w ≤ 54) (hk : k < 11)
+    (hzero : ∀ j, 4 * rowQuads (dpSpan w p (k+1)) ≤ j → j < 444 →
+      s.getMem (W (scratch (k+1) + 8*j)) = 0#64)
+    (ad : d%8=0) (dl : 0xff4a40 ≤ d) (du : d+8*dpSpan w p (k+1) ≤ 0xffcf70) :
+    ∃ t, Steps im s (runCost w p k) (runCost w p k) t ∧
+      t.pc = addr a (3*(i+1)) ∧ t.getReg .x11 = W (scratch (k+1)) ∧
+      t.getReg .x9 = W (d+8*dpSpan w p (k+1)) ∧
+      CellRow t w p (k+1) ∧ Pad t ∧ DataAt (segment w p (k+1)) d t ∧
+      MemEqOutside [(scratch (k+1),scratch (k+1)+32*rowQuads (dpSpan w p (k+1))),
+        (d,d+8*dpSpan w p (k+1))] s t := by
+  obtain ⟨b,sb,bp,ret,b9,b10,b11,b12,bm⟩ := launch hc c hp r lim hk
+  have bv : CellRow b w p k := fun j hj => (bm _).trans (h j hj)
+  have bp' : Pad b := fun j hj l hl hl' => (bm _).trans (pad j hj l hl hl')
+  have bz : ∀ j, 4 * rowQuads (dpSpan w p (k+1)) ≤ j → j < 444 →
+      b.getMem (W (scratch (k+1) + 8*j)) = 0#64 := fun j h1 h2 => (bm _).trans (hzero j h1 h2)
+  obtain ⟨t,bt,tp,t11,t9,_,_,tr,tz,td,tm⟩ :=
+    eval_emit he bp b11 b12 b10 (b9.trans q) bv bp' hw lim hk bz ad dl du
+  rw [ret] at tp
+  refine ⟨t,sb.trans bt,tp,t11,t9,tr,tz,td,fun v hv => (tm v hv).trans (bm v)⟩
 
 def chunks (w p lo : Nat) : Nat → List Byte
   | 0 => []
@@ -172,17 +259,20 @@ short-width rows can resume at the common ninth row. -/
 theorem rows (he : Engine im) (hc : CodeAt im a code) {w p lo d : Nat}
     (n : Nat) {s : MachineState} (calls : ∀ i < n, Call code a i w p (lo+i))
     (hp : s.pc = a) (r : s.getReg .x11 = W (scratch lo)) (q : s.getReg .x9 = W d)
-    (h : CellRow s w p lo) (pad : Pad s) (hw : 1 < w) (lim : w ≤ 54)
+    (h : CellRow s w p lo) (pad : Pad s) (tc : TailClean s lo)
+    (hpb : ∀ i < n, PlainBound (lo+i+1) ≤ 4 * rowQuads (dpSpan w p (lo+i+1)))
+    (hw : 1 < w) (lim : w ≤ 54)
     (hk : lo+n ≤ 11) (ad : d%8=0) (dl : 0xff4a40 ≤ d)
     (du : d+(chunks w p lo n).length ≤ 0xffcf70) :
     ∃ t, Steps im s (groupCost w p lo n) (groupCost w p lo n) t ∧
       t.pc = addr a (3*n) ∧ t.getReg .x11 = W (scratch (lo+n)) ∧
       t.getReg .x9 = W (d+(chunks w p lo n).length) ∧
-      (∀ j, lo ≤ j → j ≤ lo+n → CellRow t w p j) ∧ Pad t ∧ DataAt (chunks w p lo n) d t ∧
+      (∀ j, lo ≤ j → j ≤ lo+n → CellRow t w p j) ∧ Pad t ∧ TailClean t (lo+n) ∧
+      DataAt (chunks w p lo n) d t ∧
       MemEqOutside [(scratch (lo+1),scratch (lo+n)+3552),(d,d+(chunks w p lo n).length)] s t := by
   induction n with
   | zero =>
-    refine ⟨s,Steps.refl _,?_,r,q,?_,pad,?_,fun _ _ => rfl⟩
+    refine ⟨s,Steps.refl _,?_,r,q,?_,pad,tc,?_,fun _ _ => rfl⟩
     · change s.pc = a + 0#64
       rw [hp,BitVec.add_zero]
     · intro j hj hj'
@@ -191,11 +281,15 @@ theorem rows (he : Engine im) (hc : CodeAt im a code) {w p lo d : Nat}
   | succ n ih =>
     rw [chunks,List.length_append,segment_length hw] at du
     have al : (chunks w p lo n).length%8 = 0 := by have := chunks_size w p lo n; omega
-    obtain ⟨u,su,up,ur,uq,uh,uz,ut,um⟩ :=
-      ih (fun i hi => calls i (by omega)) (by omega) (by omega)
-    obtain ⟨t,step,tp,tr,tq,th,tz,td,tm⟩ :=
+    obtain ⟨u,su,up,ur,uq,uh,uz,utc,ut,um⟩ :=
+      ih (fun i hi => calls i (by omega)) (fun i hi => hpb i (by omega)) (by omega) (by omega)
+    have hzero : ∀ j, 4 * rowQuads (dpSpan w p (lo+n+1)) ≤ j → j < 444 →
+        u.getMem (W (scratch (lo+n+1) + 8*j)) = 0#64 := fun j hj1 hj2 =>
+      utc (lo+n+1) (by omega) (by omega) j (le_trans (hpb n (by omega)) hj1) hj2
+    obtain ⟨t,step,tp,tr,tq,th,tz,td,tm0⟩ :=
       one_row he hc (calls n (by omega)) up ur uq (uh _ (by omega) le_rfl) uz hw lim (by omega)
-        (by omega) (by omega) (by omega)
+        hzero (by omega) (by omega) (by omega)
+    have tm := memEq_widen_row (Nat.min_le_left 111 _) tm0
     have before : DataAt (chunks w p lo n) d t := by
       apply keep_data ut _ (by unfold MEMORY_BYTES;omega)
       intro x hx hx'
@@ -203,7 +297,8 @@ theorem rows (he : Engine im) (hc : CodeAt im a code) {w p lo d : Nat}
       simp [scratch]
       omega
     have b := joinData before td rfl al
-    refine ⟨t,su.trans step,tp,tr,?_,?_,tz,b,?_⟩
+    refine ⟨t,su.trans step,tp,tr,?_,?_,tz,
+      tailClean_advance (k:=lo+n) utc (by omega) (by omega) tm,b,?_⟩
     · rw [chunks,List.length_append,segment_length hw,← Nat.add_assoc]
       exact tq
     · intro j hj hj'

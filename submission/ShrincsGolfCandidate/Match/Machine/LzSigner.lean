@@ -15,7 +15,7 @@ import ShrincsGolfCandidate.Match.Machine.LzSgTab
 
 The stored segment (`LzSg.data`, 4,384 bytes at `0xffeee0`) is unpacked by the two passes of
 `LzSg`: the 1050 table words to `0xff2970` and the rank stream to `0xfff520`.  The loop stays in
-the 32-word slot at `0x17a4`; the generator then continues at `0x7884`. -/
+the 32-word slot at `0x17a4`; the generator then continues at `0x7158`. -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.DpBoot
 
@@ -27,12 +27,12 @@ open NttBoot Survive WDp
 set_option maxRecDepth 12000
 
 theorem activate {im : Image} {s : MachineState}
-    (hs : CodeAt im 0x7878 LzSg.startCode) (hh : CodeAt im 0x156c LzSg.headPad)
-    (hc : CodeAt im 0x17a4 LzSg.slotCode) (hp : s.pc = 0x7878)
+    (hs : CodeAt im 0x714c LzSg.startCode) (hh : CodeAt im 0x156c LzSg.headPad)
+    (hc : CodeAt im 0x17a4 LzSg.slotCode) (hp : s.pc = 0x714c)
     (hr : s.getReg .x2 = W 0xffeee0) (empty : Blank s) (ld : DataAt LzSg.data 0xffeee0 s)
     (hz : ∀ a : Word, 0xff2970 ≤ a.toNat → (a.toNat < 0xffeee0 ∨ 0x1000000 ≤ a.toNat) →
       s.getMem a = 0#64) :
-    ∃ t j, Steps im s j j t ∧ j ≤ LzSg.stageSteps ∧ t.pc = 0x7884 ∧ Blank t ∧
+    ∃ t j, Steps im s j j t ∧ j ≤ LzSg.stageSteps ∧ t.pc = 0x7158 ∧ Blank t ∧
       DataAt SigWindow.dst 0xff2970 t ∧ DataAt RankBoot.compact 0xfff520 t ∧
       MemEqOutside [(0xfe05f0,0x1000000)] s t := by
   obtain ⟨t,j,hj,st,tp,td,tc,tm⟩ :=

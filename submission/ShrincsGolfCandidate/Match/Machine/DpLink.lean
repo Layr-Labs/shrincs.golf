@@ -1,4 +1,4 @@
--- Modified 2026-12-17 (Yukon, two unpack passes on PR 993): the entry word jumps to the start words at 0x7878; the data segment is the packed one of LzSg (4,384 bytes at 0xffeee0); the code is 6,839 words; the start-up runs the two unpack passes (`activate`) before restore and install.
+-- Modified 2026-12-17 (Yukon, two unpack passes on PR 993): the entry word jumps to the start words at 0x714c; the data segment is the packed one of LzSg (4,384 bytes at 0xffeee0); the code is 6,839 words; the start-up runs the two unpack passes (`activate`) before restore and install.
 -- Modified 2026-12-17 (Yukon, quad routine for the digits 7..10): the signer packer is 12 words shorter; lengths, sizes and the addresses of the generator behind it follow.
 -- Modified 2026-12-17 (Yukon, quad routine shared with the chain loop): the signer packer is 22 words shorter; lengths, sizes and the addresses of the generator behind it follow.
 -- Modified 2026-12-17 (Yukon, packed path quads): the signer packer is 84 words shorter; lengths, sizes and the addresses of the generator behind it follow.
@@ -31,7 +31,7 @@ set_option maxRecDepth 8000
 set_option maxHeartbeats 1400000
 
 
-def entry := 0x0790606f#32
+def entry := 0x14c0606f#32
 def rear := 0xd71ff06f#32
 
 /-- The executable prefix contains the conversion, NTT and unpacking routines.
@@ -52,13 +52,13 @@ theorem code_at {p : Word} {ws : List (BitVec 32)}
     show 1+(j-1) = (p.toNat-0x1000)/4 by unfold j; omega]
   exact h.trans (List.prefix_append _ _)
 
-theorem program_length (len : im.code.length = 6660) :
-    (program im pre).code.length = 6839 := by
+theorem program_length (len : im.code.length = 6201) :
+    (program im pre).code.length = 6380 := by
   simp only [program,List.length_cons,List.length_append,List.length_drop,len,synth_length]
 
-theorem program_at (len : im.code.length = 6660) :
+theorem program_at (len : im.code.length = 6201) :
     CodeAt (program im pre) 0x1000 [entry] ∧ Schedule (program im pre) := by
-  have body : (entry :: im.code.drop 1).length = 6660 := by
+  have body : (entry :: im.code.drop 1).length = 6201 := by
     rw [List.length_cons,List.length_drop,len]
   refine ⟨?_,schedule ?_⟩
   · apply CodeAt.of_append (pre:=[]) (post:=im.code.drop 1 ++ synthCode)
@@ -85,7 +85,7 @@ private theorem jump {s : MachineState} {p : Word} {d : BitVec 21}
 abbrev setupSteps := NttBoot.bootSteps + synthSteps + LzSg.stageSteps
 abbrev setupCycles := NttBoot.bootCycles + synthSteps + LzSg.stageSteps
 
-theorem startup {s : MachineState} (len : im.code.length = 6660)
+theorem startup {s : MachineState} (len : im.code.length = 6201)
     (nc : CodeAt im 0x1584 (driver rear)) (hd : CodeAt im 0x156c LzSg.headPad)
     (lc : CodeAt im 0x17a4 LzSg.slotCode)
     (np : pre.length = 4896) (full : pre ++ FoldStream.dst = SigWindow.dst)
@@ -102,8 +102,8 @@ theorem startup {s : MachineState} (len : im.code.length = 6660)
   have hc := code_at (pre:=pre) nc (by decide)
   have hh := code_at (pre:=pre) hd (by decide)
   have ha := code_at (pre:=pre) lc (by decide)
-  let u := s.setPC 0x7878
-  have dec : decodeInstruction entry = some (.base (.JAL .x0 26744#21)) := rfl
+  let u := s.setPC 0x714c
+  have dec : decodeInstruction entry = some (.base (.JAL .x0 24908#21)) := rfl
   have su : Steps (program im pre) s 1 1 u :=
     jump ((CodeAt.fetch_at hf 0 entry rfl s hp).trans dec) (by rw [hp];rfl)
   obtain ⟨w,j,uw,hj,wp,we,wd,wc,wm⟩ :=

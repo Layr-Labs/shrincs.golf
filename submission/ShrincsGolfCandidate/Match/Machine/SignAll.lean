@@ -78,7 +78,7 @@ theorem sign_halt (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.S
   obtain ⟨sk,msg⟩ := input
   exact ((b.simulation proof (imgs := Keygen.images69 b.parts.image) rfl sk msg).eval h).2
 
-theorem sign_byteSize : (Keygen.images69 b.parts.image .sign).byteSize = 31740 :=
+theorem sign_byteSize : (Keygen.images69 b.parts.image .sign).byteSize = 29904 :=
   b.size
 
 theorem sign_cycles (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.Sizes69 .sign) :
@@ -91,7 +91,7 @@ theorem admission : (Top.sub69 layout69 (Keygen.images69 b.parts.image)).Admissi
   intro pr
   cases pr with
   | keygen => exact Keygen.keygen_valid
-  | sign => exact b.parts.valid (Signer.parts_fit b.length b.limit)
+  | sign => exact b.parts.valid (Signer.parts_fit b.hh b.hp b.hc b.length b.limit)
   | verify => exact Survive.verify_valid
 
 theorem sign_all (proof : b.Proofs) : Top.ProgOkP layout69 (Keygen.images69 b.parts.image) .sign :=
@@ -137,7 +137,7 @@ theorem Blocks.search_or_retry (b : Blocks) (hs : b.search = searchCode)
             ∃ a d m n ans, Candidate gd.pos.uLog t a d m n ∧ y = chosen a d m n ans ∧
               WDigs t ((decodeHWotsTarget 0 (carry0 gd w0) ans).getD []) (htL 0))) := by
   obtain ⟨resume,l,_⟩ := b.linked_control
-  have fit : b.parts.Fits := Signer.parts_fit b.length b.limit
+  have fit : b.parts.Fits := Signer.parts_fit b.hh b.hp b.hc b.length b.limit
   have inp := input.saved.inp
   have sd : SkSeedInMem s (skSeedOf sk) :=
     ⟨(inp.2.1 2 (by decide)).trans (seed_lo sk),(inp.2.1 3 (by decide)).trans (seed_hi sk)⟩
@@ -170,7 +170,7 @@ suffice for placement and admission, independently of the run proofs. -/
 variable (twins : {xs : List (BitVec 32) // xs.length ≤ 112})
   (paths : {xs : List (BitVec 32) // xs.length ≤ 89})
   (chains : {xs : List (BitVec 32) // xs.length ≤ 92})
-  (header : {xs : List (BitVec 32) // xs.length ≤ 278})
+  (header : {xs : List (BitVec 32) // xs.length ≤ 72})
 
 def assemble : Blocks :=
   ⟨searchCode, twins.val, rereadCode, fOpenCode, paths.val, chains.val, header.val,
@@ -179,9 +179,9 @@ def assemble : Blocks :=
 
 theorem assemble_proofs
     (sort : ∀ {im : Image}, CodeAt im 0x6818 twins.val → TwinsSpec im)
-    (path : ∀ {im : Image}, CodeAt im 0x6a48 paths.val → PathsSpec im)
-    (chain : ∀ {im : Image}, CodeAt im 0x6bac chains.val → ChainsSpec im)
-    (head : ∀ {im : Image}, CodeAt im 0x6d1c header.val → HeaderSpec im) :
+    (path : ∀ {im : Image}, CodeAt im 0x5160 paths.val → PathsSpec im)
+    (chain : ∀ {im : Image}, CodeAt im 0x52c4 chains.val → ChainsSpec im)
+    (head : ∀ {im : Image}, CodeAt im 0x428c header.val → HeaderSpec im) :
     (assemble twins paths chains header).Proofs :=
   ⟨@search_run, @sort, @reread_run, @fOpen_run, @path, @chain, @head,
     @opening_bounds, @fields, @owner_range⟩
@@ -210,10 +210,10 @@ theorem images69_keygen : images69 .keygen = Keygen.program Keygen.continuation 
 theorem images69_sign : images69 .sign = signImage := rfl
 theorem images69_verify : images69 .verify = verifyImage := rfl
 theorem keygen_byteSize : (images69 .keygen).byteSize = 7381 := Keygen.keygen_byteSize signImage
-theorem sign_byteSize : (images69 .sign).byteSize = 31740 := signer.sign_byteSize
+theorem sign_byteSize : (images69 .sign).byteSize = 29904 := signer.sign_byteSize
 theorem algorithm_bytes :
     (images69 .keygen).byteSize + (images69 .sign).byteSize + (images69 .verify).byteSize =
-      55001 :=
+      53165 :=
   by rw [keygen_byteSize, sign_byteSize, images69_verify, verify_byteSize]
 
 theorem admission69 : submission69.Admission := signer.admission

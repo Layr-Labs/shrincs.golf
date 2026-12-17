@@ -33,40 +33,36 @@ def plain (l : Fin 3) : List (BitVec 32) :=
   if l.val = 1 then [0x00003437,0x93c40413] else [0x00003437,0x93040413]
 def call : List (BitVec 32) := [0x000400e7]
 def nextRow (l : Fin 3) : List (BitVec 32) :=
-  [0x00198993,if l.val = 1 then 0x3e000313 else 0x20000313,0xf46990e3]
-def row (l : Fin 3) :=
-  Winner.params l ++ (Winner.init ++ (choose ++ (plain l ++ (call ++ nextRow l))))
-def code (l : Fin 3) := beginCode ++ row l
+  [0x00198993,if l.val = 1 then 0x3e000313 else 0x20000313,0xfe6992e3]
+def row (l : Fin 3) (prepCall : BitVec 32) :=
+  [prepCall] ++ (choose ++ (plain l ++ (call ++ nextRow l)))
+def code (l : Fin 3) (prepCall : BitVec 32) := beginCode ++ row l prepCall
 
-theorem length (l : Fin 3) : (code l).length = 51 := by fin_cases l <;> rfl
+theorem length (l : Fin 3) (prepCall : BitVec 32) : (code l prepCall).length = 10 := by fin_cases l <;> rfl
 
-structure At (im : Image) (pc : Word) (l : Fin 3) : Prop where
-  args : CodeAt im pc (Winner.params l)
-  buf : CodeAt im (pc+68) Winner.init
-  test : CodeAt im (pc+168) choose
-  ordinary : CodeAt im (pc+172) (plain l)
-  jump : CodeAt im (pc+180) call
-  again : CodeAt im (pc+184) (nextRow l)
+structure At (im : Image) (pc : Word) (l : Fin 3) (prepCall : BitVec 32) : Prop where
+  prep : CodeAt im pc [prepCall]
+  test : CodeAt im (pc+4) choose
+  ordinary : CodeAt im (pc+8) (plain l)
+  jump : CodeAt im (pc+16) call
+  again : CodeAt im (pc+20) (nextRow l)
 
 variable {im : Image} {pc : Word} {s t : MachineState} {l : Fin 3}
     {tree lf i n : Nat} {co : List Nat}
 
-theorem placed (a : CodeAt im pc (row l)) : At im pc l := by
-  obtain ⟨args,r⟩ := split_code a
-  change CodeAt im (pc+68) _ at r
-  obtain ⟨buf,r⟩ := split_code r
-  change CodeAt im (pc+68+100) _ at r
-  rw [BitVec.add_assoc] at r
+theorem placed {prepCall : BitVec 32} (a : CodeAt im pc (row l prepCall)) : At im pc l prepCall := by
+  obtain ⟨prep,r⟩ := split_code a
+  change CodeAt im (pc+4) _ at r
   obtain ⟨test,r⟩ := split_code r
-  change CodeAt im (pc+168+4) _ at r
+  change CodeAt im (pc+4+4) _ at r
   rw [BitVec.add_assoc] at r
   obtain ⟨ordinary,r⟩ := split_code r
   have len : (plain l).length = 2 := by unfold plain; split <;> rfl
   rw [Fold91.next,len,BitVec.add_assoc] at r
   obtain ⟨jump,again⟩ := split_code r
-  change CodeAt im (pc+180+4) _ at again
+  change CodeAt im (pc+16+4) _ at again
   rw [BitVec.add_assoc] at again
-  exact ⟨args,buf,test,ordinary,jump,again⟩
+  exact ⟨prep,test,ordinary,jump,again⟩
 
 shrincs_block firstBlock := symRun {} beginCode 0x1000#64 2
 shrincs_block branchBlock := symRun {} choose 0x1000#64 1
@@ -91,12 +87,12 @@ theorem plain_run (hc : CodeAt im pc (plain l)) (hp : s.pc = pc) :
 
 theorem rows_bound (l : Fin 3) : htN l ≤ 1024 := by fin_cases l <;> decide
 
-theorem choose_run (hc : At im pc l) (hp : s.pc = pc+168)
+theorem choose_run {prepCall : BitVec 32} (hc : At im pc l prepCall) (hp : s.pc = pc+4)
     (hi : i < htN l) (hl : lf < htN l) (r : s.getReg .x19 = w i)
     (a : s.getReg .x20 = w lf) (e : s.getReg .x8 = Link.savedEntry (layer l)) :
-    ∃ t k, k ≤ 3 ∧ Steps im s k k t ∧ t.pc = pc+180 ∧ t.getReg .x8 = target l lf i ∧
+    ∃ t k, k ≤ 3 ∧ Steps im s k k t ∧ t.pc = pc+16 ∧ t.getReg .x8 = target l lf i ∧
       RegsPreserved [.x8] s t ∧ ∀ q, t.getMem q = s.getMem q := by
-  have test : ∃ t, Steps im s 1 1 t ∧ t.pc = (if lf = i then pc+180 else pc+172) ∧
+  have test : ∃ t, Steps im s 1 1 t ∧ t.pc = (if lf = i then pc+16 else pc+8) ∧
       RegsPreserved [] s t ∧ ∀ q, t.getMem q = s.getMem q := by
     refine ⟨_,symRun_reloc branchBlock rfl hc.test s hp trivial,?_,
       SymState.regsPreserved rfl s _,fun _ => rfl⟩
@@ -105,20 +101,20 @@ theorem choose_run (hc : At im pc l) (hp : s.pc = pc+168)
       rw [← BitVec.toNat_inj,w,w,bv_ofNat_toNat_of_lt (by omega),bv_ofNat_toNat_of_lt (by omega),eq_comm]
     simp only [SymState.toState_pc,branchBlock.res,E.eval,CmpOp.eval,beq_iff_eq,r,a,eq]
     split
-    · exact bv_reloc_off pc 168 4108 180 rfl
-    · exact bv_reloc_off pc 168 4100 172 rfl
+    · exact bv_reloc_off pc 4 4108 16 rfl
+    · exact bv_reloc_off pc 4 4100 8 rfl
   obtain ⟨u,st,pos,reg,mem⟩ := test
   unfold target
   split_ifs at pos ⊢
   · exact ⟨_,1,by decide,st,pos,(reg _ (by decide)).trans e,reg.mono (by decide),mem⟩
   · obtain ⟨v,uv,pv,dst,regs,m⟩ := plain_run hc.ordinary pos
-    exact ⟨_,3,by decide,st.trans uv,pv.trans (BitVec.add_assoc pc 172 8),dst,
+    exact ⟨_,3,by decide,st.trans uv,pv.trans (BitVec.add_assoc pc 8 8),dst,
       reg.trans regs (by decide) (by decide),fun q => (m q).trans (mem q)⟩
 
-theorem invoke (hc : At im pc l) (hp : s.pc = pc+180)
+theorem invoke {prepCall : BitVec 32} (hc : At im pc l prepCall) (hp : s.pc = pc+16)
     (dst : s.getReg .x8 = target l lf i) :
     ∃ t, Steps im s 1 1 t ∧ t.pc = target l lf i ∧
-      t.getReg .x1 &&& ~~~1#64 = pc+184 ∧ RegsPreserved [.x1] s t ∧
+      t.getReg .x1 &&& ~~~1#64 = pc+20 ∧ RegsPreserved [.x1] s t ∧
       ∀ q, t.getMem q = s.getMem q := by
   have fetch := (CodeAt.fetch_at hc.jump 0 0x000400e7 rfl s (by simpa using hp)).trans
     (show decodeInstruction 0x000400e7 = some (.base (.JALR .x1 .x8 0)) from rfl)
@@ -132,14 +128,14 @@ theorem invoke (hc : At im pc l) (hp : s.pc = pc+180)
   change (s.pc+4) &&& ~~~1#64 = _
   rw [hp,BitVec.add_assoc]
   apply bv_and_not_one_of_even
-  have := hc.args.2.1
+  have := hc.prep.2.1
   rw [BitVec.toNat_add]
-  change (pc.toNat+184)%2^64%2 = 0
+  change (pc.toNat+20)%2^64%2 = 0
   omega
 
-def resume (l : Fin 3) (pc : Word) (i : Nat) := if i = htN l then pc+196 else pc
+def resume (l : Fin 3) (pc : Word) (i : Nat) := if i = htN l then pc+32 else pc
 
-theorem advance (hc : At im pc l) (hp : s.pc = pc+184)
+theorem advance {prepCall : BitVec 32} (hc : At im pc l prepCall) (hp : s.pc = pc+20)
     (hi : i < htN l) (r : s.getReg .x19 = w i) :
     ∃ t, Steps im s 3 3 t ∧ t.pc = resume l pc (i+1) ∧ t.getReg .x19 = w (i+1) ∧
       RegsPreserved [.x6,.x19] s t ∧ ∀ q, t.getMem q = s.getMem q := by
@@ -147,12 +143,12 @@ theorem advance (hc : At im pc l) (hp : s.pc = pc+184)
   have eq : s.getReg .x19 + 1#64 = w (htN l) ↔ i+1 = htN l := by
     have := rows_bound l
     rw [inc,← BitVec.toNat_inj,w,w,bv_ofNat_toNat_of_lt (by omega),bv_ofNat_toNat_of_lt (by omega)]
-  have out : (if s.getReg .x19 + 1#64 != w (htN l) then 3912#64 else 4108#64) +
-      (pc+184-4096) = resume l pc (i+1) := by
+  have out : (if s.getReg .x19 + 1#64 != w (htN l) then 4076#64 else 4108#64) +
+      (pc+20-4096) = resume l pc (i+1) := by
     simp only [bne_iff_ne,ne_eq,eq,ite_not,resume]
     split
-    · exact bv_reloc_off pc 184 4108 196 rfl
-    · exact (bv_reloc_off pc 184 3912 0 rfl).trans (BitVec.add_zero _)
+    · exact bv_reloc_off pc 20 4108 32 rfl
+    · exact (bv_reloc_off pc 20 4076 0 rfl).trans (BitVec.add_zero _)
   fin_cases l
   · exact ⟨_,symRun_reloc evenNext rfl hc.again s hp trivial,out,inc,
       SymState.regsPreserved rfl s _,fun _ => rfl⟩
@@ -193,33 +189,28 @@ structure Regs (tree lf i : Nat) (s : MachineState) : Prop where
 def Table (l : Fin 3) (s : MachineState) :=
   DataAt (paddedFoldTable (row91 (layer l))) (tabBase (layer l)) s
 
-theorem enter (hc : At im pc l) (hp : s.pc = pc)
+theorem enter (hpSub : Winner.PrepAt im) {prepCall : BitVec 32} {e : BitVec 21}
+    (hc : At im pc l prepCall) (dec : decodeInstruction prepCall = some (.base (.JAL .x1 e)))
+    (targetPC : pc + signExtend21 e = Winner.prepPC l) (hp : s.pc = pc)
     (hi : i < htN l) (hl : lf < htN l) (r : Regs tree lf i s)
     (start : Winner.Input l i co s) (ro : Table l s) :
-    ∃ t k, k ≤ 46 ∧ Steps im s k (k+6) t ∧ t.pc = target l lf i ∧ t.getReg .x8 = target l lf i ∧
-      t.getReg .x1 &&& ~~~1#64 = pc+184 ∧ t.getReg .x2 = s.getReg .x2 ∧
+    ∃ t k, k ≤ 49 ∧ Steps im s k (k+6) t ∧ t.pc = target l lf i ∧ t.getReg .x8 = target l lf i ∧
+      t.getReg .x1 &&& ~~~1#64 = pc+20 ∧ t.getReg .x2 = s.getReg .x2 ∧
       Regs tree lf i t ∧ MemEqOutside chRng s t ∧ Ready l tree i co t ∧
       Trace.Cursor (layer l) (Trace.first (layer l) i) t := by
-  obtain ⟨v,sv,pv,sp,tv,iv,kv,m,a⟩ := Winner.params_loop hc.args hp r.index
-  have data : Winner.Input l i co v := by
-    intro j hj
-    simp only [NodeAt,m]
-    exact start j hj
   obtain ⟨u,vu,pu,su,tu,iu,ku,fr,entry,g,cur⟩ :=
-    Winner.init_loop hc.buf pv (tv.trans r.treeAt) a hi data
-      (table_keep_high ro (fun q _ => m q))
-  rw [BitVec.add_assoc] at pu
-  have ix := iu.trans (iv.trans r.index)
-  have key := ku.trans (kv.trans r.selected)
+    Winner.prepSub_run hpSub hc.prep dec targetPC hp r.treeAt r.index hi start ro
+  have ix := iu.trans r.index
+  have key := ku.trans r.selected
   obtain ⟨b,k,bound,ub,pb,e,reg,mem⟩ := choose_run hc pu hi hl ix key entry
   obtain ⟨t,bt,pt,ra,regs,mm⟩ := invoke hc pb e
   have keep : RegsPreserved [.x1,.x8] u t := reg.trans regs (by decide) (by decide)
   have same (q) := (mm q).trans (mem q)
-  have run := ((sv.trans vu).trans ub).trans bt
-  rw [show 23+25+k+1 = 17+25+k+1+6 by omega] at run
-  refine ⟨_,_,by omega,run,pt,(regs .x8 (by decide)).trans e,ra,(keep _ (by decide)).trans (su.trans sp),
-    ⟨(keep _ (by decide)).trans (tu.trans (tv.trans r.treeAt)),(keep _ (by decide)).trans ix,
-      (keep _ (by decide)).trans key⟩,fun q hq => (same q).trans ((fr q hq).trans (m q)),
+  have run := (vu.trans ub).trans bt
+  rw [show 51+k+1 = 45+k+1+6 by omega] at run
+  refine ⟨_,_,by omega,run,pt,(regs .x8 (by decide)).trans e,ra,(keep _ (by decide)).trans su,
+    ⟨(keep _ (by decide)).trans (tu.trans r.treeAt),(keep _ (by decide)).trans ix,
+      (keep _ (by decide)).trans key⟩,fun q hq => (same q).trans (fr q hq),
     ready_keep g keep same,?_⟩
   have low : Trace.isTop (layer l) = false := decide_eq_false (by unfold layer; simp; omega)
   simp only [Trace.Cursor,low,Bool.false_eq_true,if_false] at cur ⊢
@@ -347,7 +338,7 @@ structure State (l : Fin 3) (pc : Word) (tree lf i : Nat) (co : List Nat) (s : M
   matrix : Matrix (layer l) co s
   table : Table l s
 
-def unitCycles (l : Fin 3) := (plainCost l).cycles + 57
+def unitCycles (l : Fin 3) := (plainCost l).cycles + 60
 
 structure Turn (l : Fin 3) (pc : Word) (tree lf i : Nat) (co : List Nat)
     (s t : MachineState) (y : Leaf) (c : ExecCost) : Prop where
@@ -360,13 +351,15 @@ structure Turn (l : Fin 3) (pc : Word) (tree lf i : Nat) (co : List Nat)
   calls : c.calls = (plainCost l).calls
   blocks : c.blocks = c.calls
 
-theorem turn (sites : Link.SavedAt im) (hc : At im pc l) (hi : i < htN l)
+theorem turn (sites : Link.SavedAt im) (hpSub : Winner.PrepAt im) {prepCall : BitVec 32} {e : BitVec 21}
+    (hc : At im pc l prepCall) (dec : decodeInstruction prepCall = some (.base (.JAL .x1 e)))
+    (targetPC : pc + signExtend21 e = Winner.prepPC l) (hi : i < htN l)
     (hl : lf < htN l) (h : State l pc tree lf i co s) :
-    SimRun im s (htLeafM l tree i co (some lf == some i)) 26942 (Turn l pc tree lf i co s) := by
+    SimRun im s (htLeafM l tree i co (some lf == some i)) 26945 (Turn l pc tree lf i co s) := by
   have pos := h.pos
   rw [resume,if_neg hi.ne] at pos
   obtain ⟨v,k,hk,pre,pv,mode,ra,sp,r,m,g,cur⟩ :=
-    enter hc pos hi hl h.regs (h.matrix i hi) h.table
+    enter hpSub hc dec targetPC pos hi hl h.regs (h.matrix i hi) h.table
   refine SimRun.conseq (SimRun.then_steps_var (M := 3)
     (Q := Turn l pc tree lf i co s) (SimRun.steps_then pre (fold_run sites hi pv mode g cur)) ?_)
     (by omega) (fun _ _ _ a _ => a)
@@ -407,7 +400,7 @@ theorem Writes.roots {xs : List Node} (fr : Writes l lf (i+1) s t)
 no longer write the active slab. Before it, the full trace is returned. -/
 structure Finished (l : Fin 3) (pc : Word) (lf i n : Nat)
     (s t : MachineState) (ys : List Leaf) (c : ExecCost) : Prop where
-  pos : t.pc = pc+196
+  pos : t.pc = pc+32
   stack : t.getReg .x2 = s.getReg .x2
   mem : Writes l lf i s t
   roots : ∀ j < n, Roots (i+j) t ((ys.map Prod.fst).getD j [])
@@ -449,10 +442,12 @@ theorem Finished.cons {u : MachineState} {y : Leaf} {ys : List Leaf} {b c : Exec
   · simp only [ExecCost.add,head.calls,tail.calls,Nat.succ_mul,Nat.add_comm]
   · simp only [ExecCost.add,head.blocks,tail.blocks]
 
-theorem loop (sites : Link.SavedAt im) (hc : At im pc l) (n : Nat)
+theorem loop (sites : Link.SavedAt im) (hpSub : Winner.PrepAt im) {prepCall : BitVec 32} {e : BitVec 21}
+    (hc : At im pc l prepCall) (dec : decodeInstruction prepCall = some (.base (.JAL .x1 e)))
+    (targetPC : pc + signExtend21 e = Winner.prepPC l) (n : Nat)
     (endAt : i+n = htN l) (hl : lf < htN l) (h : State l pc tree lf i co s) :
     SimRun im s (seqM (fun j => htLeafM l tree j co (some lf == some j)) n i)
-      (n*26942) (Finished l pc lf i n s) := by
+      (n*26945) (Finished l pc lf i n s) := by
   induction n generalizing i s with
   | zero =>
     rw [seqM,Nat.zero_mul]
@@ -465,7 +460,7 @@ theorem loop (sites : Link.SavedAt im) (hc : At im pc l) (n : Nat)
   | succ n ih =>
     rw [seqM]
     have hi : i < htN l := by omega
-    refine ((turn sites hc hi hl h).bind
+    refine ((turn sites hpSub hc dec targetPC hi hl h).bind
       (fun t y _ ht _ => simMapBind (ih (i := i+1) (by omega) ht.state)
         (fun ys => y :: ys))).conseq (by omega) ?_
     rintro u _ k ⟨t,y,k1,k2,head,_,⟨ys,tail,rfl⟩,_,rfl⟩ _
@@ -474,18 +469,21 @@ theorem loop (sites : Link.SavedAt im) (hc : At im pc l) (n : Nat)
 open Sr.Packed (StagedEnds)
 open Sr.Packed.Setup (plan)
 
-theorem run (sites : Link.SavedAt im) (hc : CodeAt im pc (code l)) (hp : s.pc = pc)
+theorem run (sites : Link.SavedAt im) (hpSub : Winner.PrepAt im) {prepCall : BitVec 32} {e : BitVec 21}
+    (hc : CodeAt im pc (code l prepCall))
+    (dec : decodeInstruction prepCall = some (.base (.JAL .x1 e)))
+    (targetPC : pc + 8 + signExtend21 e = Winner.prepPC l) (hp : s.pc = pc)
     (hl : lf < htN l) (tr : s.getReg .x18 = w tree) (leaf : s.getReg .x19 = w lf)
     (start : Matrix (layer l) co s) (ro : Table l s) :
     SimRun im s (seqM (fun j => htLeafM l tree j co (some lf == some j)) (htN l) 0)
-      (2+htN l*26942) fun t ys c =>
-        t.pc = pc+204 ∧ t.getReg .x2 = s.getReg .x2 ∧ Writes l lf 0 s t ∧
+      (2+htN l*26945) fun t ys c =>
+        t.pc = pc+40 ∧ t.getReg .x2 = s.getReg .x2 ∧ Writes l lf 0 s t ∧
         StagedEnds (plan (layer l) tree) t (ys.map Prod.fst) ∧
         Trace.Recorded (layer l) lf (ys.flatMap Prod.snd) t ∧
         c.cycles ≤ 2+htN l*unitCycles l+4*SFit.activeCount l ∧
         c.calls = htN l*(plainCost l).calls ∧ c.calls = c.blocks := by
   obtain ⟨first,body⟩ := split_code hc
-  change CodeAt im (pc+8) (row l) at body
+  change CodeAt im (pc+8) (row l prepCall) at body
   have setup : ∃ v, Steps im s 2 2 v ∧ State l (pc+8) tree lf 0 co v ∧
       v.getReg .x2 = s.getReg .x2 ∧ ∀ q, v.getMem q = s.getMem q := by
     refine ⟨_,symRun_reloc firstBlock rfl first s hp trivial,⟨?_,⟨tr,rfl,leaf⟩,?_,?_⟩,rfl,
@@ -495,13 +493,13 @@ theorem run (sites : Link.SavedAt im) (hc : CodeAt im pc (code l)) (hp : s.pc = 
     · exact fun j hj k hk => start j hj k hk
     · exact table_keep_high ro (fun _ _ => rfl)
   obtain ⟨v,pre,h,sp,mem⟩ := setup
-  refine (SimRun.steps_then pre (loop sites (placed body) _ (Nat.zero_add _) hl h)).conseq le_rfl ?_
+  refine (SimRun.steps_then pre (loop sites hpSub (placed body) dec targetPC _ (Nat.zero_add _) hl h)).conseq le_rfl ?_
   rintro t ys _ ⟨c,f,_,rfl⟩ _
   have roots (j : Nat) (hj : j < htN l) : Roots j t ((ys.map Prod.fst).getD j []) := by
     simpa only [Nat.zero_add] using f.roots j hj
   have charge := f.cycles
   rw [if_pos (Nat.zero_le _)] at charge
-  refine ⟨f.pos.trans (BitVec.add_assoc pc 8 196),f.stack.trans sp,
+  refine ⟨f.pos.trans (BitVec.add_assoc pc 8 32),f.stack.trans sp,
     fun q a b d e => (f.mem q a b d e).trans (mem q),
     ⟨fun j hj => (roots j hj).1,fun j hj => (roots j hj).2⟩,?_,?_,?_,?_⟩
   · have out := f.saved
@@ -511,20 +509,20 @@ theorem run (sites : Link.SavedAt im) (hc : CodeAt im pc (code l)) (hp : s.pc = 
   · simp only [ExecCost.add,f.blocks]
 
 /-- On a miss skip the active-only body and its hit continuation.
-The caller supplies that continuation at offset 240. -/
-def both (l : Fin 3) (hit : BitVec 32) :=
-  Winner.body l 0x0b40006f ++ ([hit] ++ code l)
+The caller supplies that continuation at offset 76. -/
+def both (l : Fin 3) (hit prepA prepR : BitVec 32) :=
+  Winner.body l 0x0100006f#32 prepA ++ ([hit] ++ code l prepR)
 
-theorem both_length (l : Fin 3) (hit : BitVec 32) : (both l hit).length = 112 := by
+theorem both_length (l : Fin 3) (hit prepA prepR : BitVec 32) : (both l hit prepA prepR).length = 30 := by
   rw [both,List.length_append,Winner.body_length,List.length_append,length]; rfl
 
-theorem both_at {hit : BitVec 32} (hc : CodeAt im pc (both l hit)) :
-    CodeAt im pc (Winner.body l 0x0b40006f) ∧ CodeAt im (pc+240) [hit] ∧
-    CodeAt im (pc+244) (code l) := by
+theorem both_at {hit prepA prepR : BitVec 32} (hc : CodeAt im pc (both l hit prepA prepR)) :
+    CodeAt im pc (Winner.body l 0x0100006f#32 prepA) ∧ CodeAt im (pc+76) [hit] ∧
+    CodeAt im (pc+80) (code l prepR) := by
   obtain ⟨body,r⟩ := split_code hc
-  change CodeAt im (pc+240) _ at r
+  change CodeAt im (pc+76) _ at r
   obtain ⟨branch,rows⟩ := split_code r
-  change CodeAt im (pc+240+4) _ at rows
+  change CodeAt im (pc+76+4) _ at rows
   rw [BitVec.add_assoc] at rows
   exact ⟨body,branch,rows⟩
 
@@ -534,7 +532,7 @@ def freshCalls (l : Fin 3) :=
   TreeField.prfCalls (layer l) + htN l*(plainCost l).calls
 
 theorem costs (l : Fin 3) :
-    Starts.steps (layer l)+168+(2+htN l*26942) ≤ SFit.fresh l ∧
+    Starts.steps (layer l)+168+(2+htN l*26945) ≤ SFit.fresh l ∧
     freshCycles l ≤ SFit.fresh l ∧
     freshCalls l = (![569491,914939,569485] : Fin 3 → Nat) l := by
   unfold freshCycles freshCalls unitCycles plainCost Trace.Compact.plainPrice
@@ -553,11 +551,14 @@ variable {p : Parts} {gd : GoodDigest} {sk : SecretKey} {msg : Message}
 
 def Miss (l : Fin 3) (tree lf : Nat) (pc : Word) (s t : MachineState)
     (y : List (List Node) × Active) (c : ExecCost) :=
-  t.pc = pc+448 ∧ SFit.treePost l false s t c.cycles ∧
+  t.pc = pc+120 ∧ SFit.treePost l false s t c.cycles ∧
     StagedEnds (plan (layer l) tree) t y.1 ∧ Trace.Recorded (layer l) lf y.2 t ∧
     c.cycles ≤ freshCycles l ∧ c.calls = freshCalls l ∧ c.calls = c.blocks
 
-theorem fresh_run (fit : p.Fits) (hc : CodeAt p.image pc (both l hit))
+theorem fresh_run (fit : p.Fits) (hpSub : Winner.PrepAt p.image) {prepA prepR : BitVec 32} {eR : BitVec 21}
+    (hc : CodeAt p.image pc (both l hit prepA prepR))
+    (decR : decodeInstruction prepR = some (.base (.JAL .x1 eR)))
+    (targetR : pc + 88 + signExtend21 eR = Winner.prepPC l)
     (d : BitVec 21) (dec : decodeInstruction (p.exit l) = some (.base (.JAL .x0 d)))
     (targetPC : Starts.pc (layer l) 128 + signExtend21 d = pc)
     (hp : s.pc = Starts.pc (layer l)) (inp : p.Inputs s sk msg)
@@ -567,22 +568,25 @@ theorem fresh_run (fit : p.Fits) (hc : CodeAt p.image pc (both l hit))
     SimRun p.image s (htLeavesM (skSeedOf sk) l (htTree l gd.pos.nat) (some (gd.pos.leafAt l)))
       (SFit.fresh l) (Miss l (htTree l gd.pos.nat) (gd.pos.leafAt l) pc s) := by
   obtain ⟨body,_,rows⟩ := both_at hc
-  have pre := Winner.miss_run fit body d 180 dec targetPC rfl hp inp base tr dg a empty
+  have pre := Winner.miss_run fit body d 16 dec targetPC rfl hp inp base tr dg a empty
   unfold htLeavesM
-  refine SimRun.conseq (SimRun.bind_flat (m₂ := 2+htN l*26942)
+  refine SimRun.conseq (SimRun.bind_flat (m₂ := 2+htN l*26945)
     (Q := Miss l (htTree l gd.pos.nat) (gd.pos.leafAt l) pc s) pre ?_) (costs l).1
       (fun _ _ _ a _ => a)
   rintro t co c ⟨pos,stack,key,leaf,old,mat,cy,ca,bl⟩ _
   rw [BitVec.add_assoc] at pos
   have ro : Table l t := table_keep_high (loaded (p.data_at fit inp.1).2.1 (layer l))
     fun q hq => old q (by simp [Starts.frame]; omega)
-  have work := run (p.link fit).lower.folds rows pos (Winner.leaf_lt gd.pos l) key leaf mat ro
+  have tR' : pc + 80 + 8 + signExtend21 eR = Winner.prepPC l :=
+    (congrArg (· + signExtend21 eR) (BitVec.add_assoc pc 80 8)).trans targetR
+  have work := run (p.link fit).lower.folds hpSub rows decR tR'
+    (by simpa [signExtend21] using pos) (Winner.leaf_lt gd.pos l) key leaf mat ro
   refine (simMapBind work _).conseq le_rfl ?_
   rintro u _ k ⟨ys,⟨last,sp,mem,ends,save,price,calls,blocks⟩,rfl⟩ _
   have charge : (c.add k).cycles ≤ freshCycles l := by
     unfold freshCycles
     simp only [ExecCost.add]; omega
-  exact ⟨last.trans (BitVec.add_assoc pc 244 204),
+  exact ⟨last.trans (BitVec.add_assoc pc 80 40),
     ⟨sp.trans stack,charge.trans (costs l).2.1,frame old mem⟩,ends,save,charge,
     by simp only [ExecCost.add,ca,calls,freshCalls],by simp only [ExecCost.add,bl,blocks]⟩
 
@@ -600,9 +604,9 @@ def args (l : Fin 3) : List (BitVec 32) :=
    ![0x00965613,0x01365613,0x01c65613] l,![0x0f033503,0x0f833503,0x10033503] l,
    0x00c51513,![0x10450513,0x20450513,0x30450513] l,0x00003237]
 def search (l : Fin 3) := args l ++ [0x01020067#32]
-def driver (l : Fin 3) (hit : BitVec 32) := both l hit ++ search l
+def driver (l : Fin 3) (hit prepA prepR : BitVec 32) := both l hit prepA prepR ++ search l
 
-theorem driver_length (l : Fin 3) (hit : BitVec 32) : (driver l hit).length = 129 := by
+theorem driver_length (l : Fin 3) (hit prepA prepR : BitVec 32) : (driver l hit prepA prepR).length = 47 := by
   rw [driver,List.length_append,both_length]; rfl
 
 shrincs_block arg0 := symRun {} (args 0) 0x1000#64 16
@@ -732,8 +736,8 @@ theorem search_run {ends : List (List Node)} (fit : p.Fits)
     | none => exact out
     | some z => rcases z with ⟨pair,ans⟩; exact out
 
-theorem driver_at (hc : CodeAt im pc (driver l hit)) :
-    CodeAt im pc (both l hit) ∧ CodeAt im (pc+448) (search l) := by
+theorem driver_at {prepA prepR : BitVec 32} (hc : CodeAt im pc (driver l hit prepA prepR)) :
+    CodeAt im pc (both l hit prepA prepR) ∧ CodeAt im (pc+120) (search l) := by
   obtain ⟨a,b⟩ := split_code hc
   rw [Fold91.next,both_length] at b
   exact ⟨a,b⟩
@@ -786,7 +790,10 @@ structure Searched (p : Parts) (l : Fin 3) (gd : GoodDigest) (cr : Nat)
 
 /-- Up to either search exit. A winning pair still needs the extra
 message query of againU before insertion into the retry cache. -/
-theorem tree_run (fit : p.Fits) (hc : CodeAt p.image pc (driver l hit))
+theorem tree_run (fit : p.Fits) (hpSub : Winner.PrepAt p.image) {prepA prepR : BitVec 32} {eR : BitVec 21}
+    (hc : CodeAt p.image pc (driver l hit prepA prepR))
+    (decR : decodeInstruction prepR = some (.base (.JAL .x1 eR)))
+    (targetR : pc + 88 + signExtend21 eR = Winner.prepPC l)
     (d : BitVec 21) (dec : decodeInstruction (p.exit l) = some (.base (.JAL .x0 d)))
     (targetPC : Starts.pc (layer l) 128 + signExtend21 d = pc)
     (hp : s.pc = Starts.pc (layer l)) (inp : p.Inputs s sk msg)
@@ -798,7 +805,7 @@ theorem tree_run (fit : p.Fits) (hc : CodeAt p.image pc (driver l hit))
       (gd.pos.leafAt l) (htTree (l.val+1) gd.pos.nat) (gd.pos.leafAt (l.val+1)) cr)
       (treeBudget l) (Searched p l gd cr s) := by
   obtain ⟨bothAt,searchAt⟩ := driver_at hc
-  have rows := fresh_run fit bothAt d dec targetPC hp inp base tr dg a empty
+  have rows := fresh_run fit hpSub bothAt decR targetR d dec targetPC hp inp base tr dg a empty
   unfold htTreeU treeBudget
   refine SimRun.bind_flat rows ?_
   rintro t y c ⟨pos,⟨_,cap,fr⟩,roots,saved,_,calls,blocks⟩ _
@@ -982,7 +989,10 @@ drivers can use the same return code at the linker's win exit. -/
 theorem again_run {win : Word} (read : CodeAt p.image win reread)
     (off : BitVec 21) (jump : decodeInstruction p.win = some (.base (.JAL .x0 off)))
     (target : 0x26d0 + signExtend21 off = win)
-    (fit : p.Fits) (hc : CodeAt p.image pc (driver l hit))
+    (fit : p.Fits) (hpSub : Winner.PrepAt p.image) {prepA prepR : BitVec 32} {eR : BitVec 21}
+    (hc : CodeAt p.image pc (driver l hit prepA prepR))
+    (decR : decodeInstruction prepR = some (.base (.JAL .x1 eR)))
+    (targetR : pc + 88 + signExtend21 eR = Winner.prepPC l)
     (d : BitVec 21) (dec : decodeInstruction (p.exit l) = some (.base (.JAL .x0 d)))
     (targetPC : Starts.pc (layer l) 128 + signExtend21 d = pc)
     (hp : s.pc = Starts.pc (layer l)) (inp : p.Inputs s sk msg)
@@ -994,7 +1004,7 @@ theorem again_run {win : Word} (read : CodeAt p.image win reread)
       (gd.pos.leafAt l) (htTree (l.val+1) gd.pos.nat) (gd.pos.leafAt (l.val+1)) cr)
       (treeBudget l + 16) (Queried l gd cr (win+60) s) := by
   rw [tree_again]
-  refine SimRun.bind_flat (tree_run fit hc d dec targetPC hp inp base tr dg a empty carry lt) ?_
+  refine SimRun.bind_flat (tree_run fit hpSub hc decR targetR d dec targetPC hp inp base tr dg a empty carry lt) ?_
   intro t y c h _
   refine (ask_run (gd := gd) (y := y) fit read off jump target lt h.offer h.out).conseq le_rfl ?_
   rintro u _ k ⟨rfl,sp,mem,out,cy,b,_⟩ _

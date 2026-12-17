@@ -31,7 +31,7 @@ open Starts (Parts)
 
 set_option maxRecDepth 8000
 
-/-- RV64I machine code for `FOpenSpec`, linked at `0x1c48` and jumping to `0x6a48` (46 words). -/
+/-- RV64I machine code for `FOpenSpec`, linked at `0x1c48` and jumping to `0x5160` (46 words). -/
 def fOpenCode : List (BitVec 32) := [
   0x000012b7#32, --  0 (0x1c48): lui  x5, 1
   0x1102b303#32, --  1 (0x6b14): ld   x6, 0x110(x5)      (gd.owner 0)
@@ -78,7 +78,7 @@ def fOpenCode : List (BitVec 32) := [
   0x00195913#32, -- 42 (0x6bb8): srli x18, x18, 1
   0x020b0b13#32, -- 43 (0x6bbc): addi x22, x22, 32
   0xfd791ae3#32, -- 44 (0x6bc0): bne  x18, x23, -44      (loop to 0x6b94)
-  0x54d0406f#32  -- 45 (0x1cfc): jal  x0, +0x4d4c    (jump to 0x6a48)
+  0x4640306f#32  -- 45 (0x1cfc): jal  x0, +0x3464    (jump to 0x5160)
 ]
 
 theorem fOpen_fits : fOpenCode.length ≤ 46 := by decide
@@ -631,7 +631,7 @@ private theorem runPathLoop {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
 
 private theorem runExit {im : Image} (hc : CodeAt im 0x1c48 fOpenCode)
     {s : MachineState} (hpc : s.pc = pcAt 45) :
-    ∃ t, Steps im s 1 1 t ∧ t.pc = 0x6a48#64 ∧ ∀ a, t.getMem a = s.getMem a := by
+    ∃ t, Steps im s 1 1 t ∧ t.pc = 0x5160#64 ∧ ∀ a, t.getMem a = s.getMem a := by
   have sub := CodeAt.sub hc 45 1 (by rw [fOpenCode_len])
   exact ⟨_, symRun_sound bExit sub s hpc trivial, rfl, fun _ => rfl⟩
 

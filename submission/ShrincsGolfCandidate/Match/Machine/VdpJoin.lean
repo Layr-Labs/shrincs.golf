@@ -1,16 +1,6 @@
--- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
--- Modified 2026-12-16 by ty-perbole. Count plain and table pairs, join parity paths.
--- Modified 2026-12-16 by ty-perbole. Adapt Sikloon-btc PR 994 (9a7f6b94) path schedules to a shorter fold and packed startup.
--- Modified 2026-12-16. Count the mask loop and share the pair-output routines.
--- Modified 2026-12-16. Share the indexed verifier-chain loads and setup, then relocate startup.
--- Modified 2026-12-16. Rebase prasincs PR 992 boot loops on PiHiker PR 993 key generation and short verifier.
--- Modified 2026-12-16. Rebase prasincs PR 992 P3/P4 verifier loops onto Sikloon-btc PR 991 and adjust handoff, cycle counts and size.
--- Modified 2026-12-16 (Yukon, digit calls): the verifier code behind the suffix groups moved down by 122 words; addresses and jump words follow.
--- Modified 2026-12-16 (Yukon, scan loop): the verifier code behind the long-division scan moved down by 210 words; addresses and jump words follow.
--- Modified 2026-12-16 (Yukon, limb loop): the verifier code behind the suffix limb copy moved down by 250 words; addresses and jump words follow.
--- Modified 2026-12-16 (Yukon, group loop): the verifier code behind the suffix groups moved down by 580 words; addresses and jump words follow.
--- Modified 2026-12-16 (Yukon, link P4): constant-step loop for the width-43 row table; base Yukon link P3 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
--- Modified 2026-12-16 (Yukon, link P3): verifier row-call block as counted loops; base Yukon link P2 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
+-- Modified 2026-12-17 (Yukon, pad chain on PR 993): the verifier code behind the path core moved down by 50 words; addresses and jump words follow.
+-- Modified 2026-12-17 (Yukon, path links on PR 993): the verifier code behind the path routes moved down by 164 words; addresses and jump words follow.
+-- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
 -- Modified 2026-12-16 by PiHiker. Batch row copies in groups of four.
 -- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
 -- Modified 2026-12-16 by PiHiker. Share the verifier's two WOTS loop bodies with an x1 return link.
@@ -33,15 +23,16 @@ open DpBoot (tables plain_bytes)
 
 theorem middle_bytes : middle.length = 4872 := DpBoot.middle_bytes
 
-theorem tables_run {im : Image} {s : MachineState} (h : Schedule im) (hp : s.pc = 0x30fc)
+theorem tables_run {im : Image} {s : MachineState} (h : Schedule im) (hp : s.pc = 0x310c)
     (ha : s.getReg .x11 = W (scratch 0)) (hd : s.getReg .x9 = W 0xff4a40)
-    (z : ∀ w p, CellRow s w p 0) (pad : Pad s) :
-    ∃ t, Steps im s 80065 80065 t ∧ t.pc = 0x319c ∧
+    (z : ∀ w p, CellRow s w p 0) (pad : Pad s)
+    (zt : ∀ k, 1 ≤ k → k ≤ 11 → ∀ i < 444, s.getMem (W (scratch k + 8*i)) = 0#64) :
+    ∃ t, Steps im s 57163 57163 t ∧ t.pc = 0x324c ∧
       DataAt tables 0xff4a40 t ∧ Work 0xff4a40 0xffcf70 s t := by
-  obtain ⟨u,su,up,u9,uz,ur,ud,um⟩ := plain_run h hp ha hd (z 43 11) pad
-  obtain ⟨v,uv,vp,v9,vz,vd,vm⟩ := middle_run h up u9 ur uz
+  obtain ⟨u,su,up,u9,uz,ur,ud,um⟩ := plain_run h hp ha hd (z 43 11) pad zt
+  obtain ⟨v,uv,vp,v9,vz,vr,vd,vm⟩ := middle_run h up u9 ur uz
   have x := um.link vm (by decide) (by decide)
-  obtain ⟨t,vt,tp,_,td,tm⟩ := broad_run h vp v9 (x.base (z 54 10) (by decide)) vz
+  obtain ⟨t,vt,tp,_,td,tm⟩ := broad_run h vp v9 (x.base (z 54 10) (by decide)) vr vz
   have y := vm.link tm (by decide) (by decide)
   have dl := y.keep ud (by decide) (by rw [plain_bytes]) (by decide)
   have dm := tm.keep vd (by decide) (by rw [middle_bytes]) (by decide)

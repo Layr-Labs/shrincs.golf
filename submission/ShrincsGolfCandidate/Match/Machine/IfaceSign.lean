@@ -1,8 +1,10 @@
--- Modified 2026-12-16. Share signer coefficient conversion and embed the PR 978 NTT driver.
+-- Modified 2026-12-17 (Yukon, two unpack passes on PR 993): the six never-executed words at 0x156c hold the first-pass header (`LzSg.headPad`, new lemma `coefConvert_head`) and the 32-word slot at 0x17a4 holds the second-pass header, the loop and the return (`LzSg.slotCode`).
+-- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
+-- PiHiker, 2026-12-16. Share the signer conversion loop and fit two startup routines in the released slots.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Update intermediate signer byte-size identities. Use the compact read-only data layout. Use the shortened NTT section size. Use the new symmetric table size.
-import ShrincsGolfCandidate.Match.Machine.TreeLeafFieldPrf
-import ShrincsGolfCandidate.Match.Machine.NttDispatch
+import ShrincsGolfCandidate.Match.Machine.ConvShare
+import ShrincsGolfCandidate.Match.Machine.DpLink
 import ShrincsGolfCandidate.Match.Machine.StrideRun
 import ShrincsGolfCandidate.Match.Machine.ImgSign
 import ShrincsGolfCandidate.Match.Machine.TreeLeafLay
@@ -512,23 +514,13 @@ namespace ShrincsGolfCandidate.S2769.Machine.Survive.Link
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 
-/-- Four ten-word setup stubs jump to a single digit loop and return.
-Twenty NOPs separate the return from the relocated NTT startup driver. -/
-abbrev coefConvertEntry (l : Fin 4) : Word := BitVec.ofNat 64 (0x1444 + 40*l.val)
+/-- The four entry stubs share one conversion body and return. The remaining
+space includes both startup routines. The main entry stays at its old PC. -/
+abbrev coefConvertEntry (l : Fin 4) := TreeField.sharedEntry l
 abbrev mainEntry : Word := 0x1824#64
 
-def conversionPost (body : List (BitVec 32)) :=
-  List.replicate 20 0x00000013#32 ++ (NttBoot.driver 0xcf1ff06f#32 ++ body)
-
-def conversionShared (body : List (BitVec 32)) :=
-  TreeField.conversionDigitCode ++ (0x00008067#32 :: conversionPost body)
-
-def conversionBlock (l : Fin 4) (tail : List (BitVec 32)) :=
-  TreeField.conversionStub l ++ tail
-
 def conversions (body : List (BitVec 32)) :=
-  0x3e40006f#32 :: conversionBlock 0 (conversionBlock 1 (conversionBlock 2
-    (conversionBlock 3 (conversionShared body))))
+  0x3e40006f#32 :: (TreeField.shortHead 0 ++ (TreeField.shortHead 1 ++ (TreeField.shortHead 2 ++ (TreeField.shortHead 3 ++ (TreeField.shortInit ++ (TreeField.conversionDigitCode ++ ([0x00008067#32] ++ (LzSg.headPad ++ (NttBoot.driver DpBoot.rear ++ (LzSg.slotCode ++ body))))))))))
 
 def convertImage (body : List (BitVec 32)) (extra : List Byte) :=
   signImage (conversions body) extra
@@ -536,36 +528,58 @@ def convertImage (body : List (BitVec 32)) (extra : List Byte) :=
 variable (body : List (BitVec 32)) (extra : List Byte)
 
 theorem conversions_length : (conversions body).length = 249 + body.length := by
-  simp only [conversions, conversionBlock, conversionShared, conversionPost,
-    List.length_cons, List.length_append, List.length_replicate,
-    TreeField.conversion_stub_length, TreeField.conversion_digit_length, NttBoot.driver_length]
+  have headLen (l : Fin 4) : (TreeField.shortHead l).length = 4 := rfl
+  have initLen : TreeField.shortInit.length = 6 := rfl
+  have digitsLen : TreeField.conversionDigitCode.length = 51 := rfl
+  simp only [conversions,List.length_cons,List.length_nil,List.length_append,
+    headLen,initLen,digitsLen,NttBoot.driver_length,LzSg.headPad_length,LzSg.slot_length]
   omega
 
-set_option maxRecDepth 8000 in
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 theorem coefConvert_code (l : Fin 4) :
-    CodeAt (convertImage body extra) (coefConvertEntry l) (TreeField.conversionStub l) := by
+    CodeAt (convertImage body extra) (coefConvertEntry l) (TreeField.shortHead l) := by
   fin_cases l
-  · exact ⟨by decide, by decide, by decide, ⟨conversionBlock 1 (conversionBlock 2
-      (conversionBlock 3 (conversionShared body))), rfl⟩⟩
-  · exact ⟨by decide, by decide, by decide, ⟨conversionBlock 2
-      (conversionBlock 3 (conversionShared body)), rfl⟩⟩
-  · exact ⟨by decide, by decide, by decide, ⟨conversionBlock 3 (conversionShared body), rfl⟩⟩
-  · exact ⟨by decide, by decide, by decide, ⟨conversionShared body, rfl⟩⟩
+  · exact ⟨by decide,by decide,by decide,⟨(TreeField.shortHead 1 ++ (TreeField.shortHead 2 ++ (TreeField.shortHead 3 ++ (TreeField.shortInit ++ (TreeField.conversionDigitCode ++ ([0x00008067#32] ++ (LzSg.headPad ++ (NttBoot.driver DpBoot.rear ++ (LzSg.slotCode ++ body))))))))),rfl⟩⟩
+  · exact ⟨by decide,by decide,by decide,⟨(TreeField.shortHead 2 ++ (TreeField.shortHead 3 ++ (TreeField.shortInit ++ (TreeField.conversionDigitCode ++ ([0x00008067#32] ++ (LzSg.headPad ++ (NttBoot.driver DpBoot.rear ++ (LzSg.slotCode ++ body)))))))),rfl⟩⟩
+  · exact ⟨by decide,by decide,by decide,⟨(TreeField.shortHead 3 ++ (TreeField.shortInit ++ (TreeField.conversionDigitCode ++ ([0x00008067#32] ++ (LzSg.headPad ++ (NttBoot.driver DpBoot.rear ++ (LzSg.slotCode ++ body))))))),rfl⟩⟩
+  · exact ⟨by decide,by decide,by decide,⟨(TreeField.shortInit ++ (TreeField.conversionDigitCode ++ ([0x00008067#32] ++ (LzSg.headPad ++ (NttBoot.driver DpBoot.rear ++ (LzSg.slotCode ++ body)))))),rfl⟩⟩
 
-set_option maxRecDepth 8000 in
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
+theorem coefConvert_init :
+    CodeAt (convertImage body extra) 0x1484 (TreeField.shortInit) :=
+  ⟨by decide,by decide,by decide,⟨(TreeField.conversionDigitCode ++ ([0x00008067#32] ++ (LzSg.headPad ++ (NttBoot.driver DpBoot.rear ++ (LzSg.slotCode ++ body))))),rfl⟩⟩
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 theorem coefConvert_digits :
-    CodeAt (convertImage body extra) 0x14e4 TreeField.conversionDigitCode :=
-  ⟨by decide, by decide, by decide, ⟨0x00008067#32 :: conversionPost body, rfl⟩⟩
+    CodeAt (convertImage body extra) 0x149c (TreeField.conversionDigitCode) :=
+  ⟨by decide,by decide,by decide,⟨([0x00008067#32] ++ (LzSg.headPad ++ (NttBoot.driver DpBoot.rear ++ (LzSg.slotCode ++ body)))),rfl⟩⟩
 
-set_option maxRecDepth 8000 in
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
 theorem coefConvert_ret :
-    CodeAt (convertImage body extra) 0x15b0 [0x00008067#32] :=
-  ⟨by decide, by decide, by decide, ⟨conversionPost body, rfl⟩⟩
+    CodeAt (convertImage body extra) 0x1568 [0x00008067#32] :=
+  ⟨by decide,by decide,by decide,⟨(LzSg.headPad ++ (NttBoot.driver DpBoot.rear ++ (LzSg.slotCode ++ body))),rfl⟩⟩
 
-set_option maxRecDepth 8000 in
-theorem convert_driver :
-    CodeAt (convertImage body extra) 0x1604 (NttBoot.driver 0xcf1ff06f#32) :=
-  ⟨by decide, by decide, by decide, ⟨body, rfl⟩⟩
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
+theorem coefConvert_head :
+    CodeAt (convertImage body extra) 0x156c (LzSg.headPad) :=
+  ⟨by decide,by decide,by decide,⟨(NttBoot.driver DpBoot.rear ++ (LzSg.slotCode ++ body)),rfl⟩⟩
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
+theorem coefConvert_ntt :
+    CodeAt (convertImage body extra) 0x1584 (NttBoot.driver DpBoot.rear) :=
+  ⟨by decide,by decide,by decide,⟨(LzSg.slotCode ++ body),rfl⟩⟩
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 2000000 in
+theorem coefConvert_tape :
+    CodeAt (convertImage body extra) 0x17a4 (LzSg.slotCode) :=
+  ⟨by decide,by decide,by decide,⟨body,rfl⟩⟩
 
 set_option maxRecDepth 4096 in
 theorem main_code (h : body.length < 2 ^ 32) :

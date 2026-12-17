@@ -1,15 +1,20 @@
--- Modified 2026-12-16. Share the leaf initializers and embed the signer startup inside the vacated space.
--- Modified 2026-12-16. Share header reconstruction across 41 scanner calls and relocate the signer packer and startup by 80 words.
--- Modified 2026-12-16. Store three path parameters in one instruction and share their decoder.
--- Modified 2026-12-16. Combine Sikloon-btc PR 991 packed startup and verifier with zereraz PR 989 and prasincs PR 986 signer layout on PiHiker PR 984.
+-- Modified 2026-12-17 (Yukon, two unpack passes on PR 993): the table words are already unpacked when the generator starts at 0x7884; the prefix step only sets the cursor and the scratch row (body of the PR 989 line at the PR 993 addresses).
+-- Modified 2026-12-17 (Yukon, quad routine for the digits 7..10): the signer packer is 12 words shorter; lengths, sizes and the addresses of the generator behind it follow.
+-- Modified 2026-12-17 (Yukon, quad routine shared with the chain loop): the signer packer is 22 words shorter; lengths, sizes and the addresses of the generator behind it follow.
+-- Modified 2026-12-17 (Yukon, packed path quads): the signer packer is 84 words shorter; lengths, sizes and the addresses of the generator behind it follow.
+-- Modified 2026-12-17 (Yukon, helper moves on PR 993): muladd and emit_var leave the packer for the never-executed padding at 0x651c and 0x1e94, as in PR 989; the packer is 25 words shorter.
+-- Modified 2026-12-17 (Yukon, hole fill on PR 993): carry, reread and fOpen move into never-executed padding (0x61d4, 0x6694, 0x1c48) as in the hole-fill layout of PR 989; the signer tail is 96 words shorter.
+-- Modified 2026-12-17 (Yukon, chunk join): the signer header is 80 words shorter; the packer address, lengths, sizes and the addresses of the generator behind it follow.
+-- Modified 2026-12-17 (Yukon, shared route tails): the signer packer is 96 words shorter; lengths, sizes and the addresses of the generator behind it follow.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
+-- PiHiker, 2026-12-16. Share the signer conversion loop and fit two startup routines in the released slots.
+-- PiHiker, 2026-12-16. Pack the route operands into a single LUI and share the decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
 -- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
 -- Modified 2026-12-16 by PiHiker. Restore 1050 table words through the aligned byte-index window.
 -- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
 -- Modified 2026-12-16 by PiHiker. Pack signer rounds contiguously and relink their callers.
 -- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
--- Modified 2026-12-16 (Yukon, two unpack passes): the 1050 table words arrive unpacked, so the prefix step only sets the cursor and the constant scratch row.
 import ShrincsGolfCandidate.Match.Machine.DpSchedule
 
 /-! # Initialize scratch, copy 4896 bytes and expand the fold dictionary -/
@@ -32,12 +37,12 @@ def Blank (s : MachineState) :=
 
 /-- The 1050 table words are already unpacked. Initialize the
 constant row in memory below them and the cursor after them. -/
-theorem init_prefix (h : Schedule im) (hp : s.pc = 0x51b8) :
-    ∃ u, Steps im s 6 6 u ∧ u.pc = 0x51d0 ∧
+theorem init_prefix (h : Schedule im) (hp : s.pc = 0x7884) :
+    ∃ u, Steps im s 6 6 u ∧ u.pc = 0x789c ∧
       u.getReg .x9 = W 0xff4a40 ∧ u.getReg .x11 = W (scratch 0) ∧
       u.getMem (W (scratch 0)) = 1#64 ∧
       MemEqOutside [(scratch 0,scratch 0+8)] s u := by
-  have hc : CodeAt im 0x51b8 contCode := CodeAt.sub h.prepare 3 6 (by decide)
+  have hc : CodeAt im 0x7884 contCode := CodeAt.sub h.prepare 3 6 (by decide)
   have st := symRun_sound prepareBlock hc s hp (by simp only [prepareBlock.res,Result.obligs,Oblig.all])
   let u := prepareBlock.res.toState s
   refine ⟨u,st,rfl,rfl,rfl,?_,?_⟩
@@ -57,9 +62,9 @@ theorem init_prefix (h : Schedule im) (hp : s.pc = 0x51b8) :
 def Work (d e : Nat) (s t : MachineState) :=
   MemEqOutside [(scratch 1,scratch 11+3552),(d,e)] s t
 
-theorem copy_prefix (h : Schedule im) (hp : s.pc = 0x51b8)
+theorem copy_prefix (h : Schedule im) (hp : s.pc = 0x7884)
     (empty : Blank s) (ld : DataAt SigWindow.dst 0xff2970 s) :
-    ∃ t, Steps im s 6 6 t ∧ t.pc = 0x51d0 ∧ t.getReg .x11 = W (scratch 0) ∧
+    ∃ t, Steps im s 6 6 t ∧ t.pc = 0x789c ∧ t.getReg .x11 = W (scratch 0) ∧
       t.getReg .x9 = W 0xff4a40 ∧ (∀ w p, CellRow t w p 0) ∧
       Pad t ∧ DataAt SigWindow.dst 0xff2970 t ∧
       MemEqOutside [(scratch 0,scratch 0+8),(0xff2970,0xff4a40)] s t := by
@@ -74,8 +79,7 @@ theorem copy_prefix (h : Schedule im) (hp : s.pc = 0x51b8)
     rw [read_away um (by unfold MEMORY_BYTES;omega) e,empty q l v]
   refine ⟨_,su,tp,
     tr,td,?_,?_,pref,?_⟩
-  · intro w p
-    intro i hi
+  · intro w p i hi
     rw [WDp.count,Nat.zero_sub]
     cases i with
     | zero => exact u0

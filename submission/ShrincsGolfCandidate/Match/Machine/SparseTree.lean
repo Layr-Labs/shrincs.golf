@@ -1,12 +1,15 @@
--- Modified 2026-12-16 by ty-perbole. Link the quad packer from Sikloon-btc PR 994 at 0x7174.
--- Modified 2026-12-16. Share conversion digits and place the signer NTT driver at 0x1604.
--- Modified 2026-12-16. Share the leaf initializers and embed the signer startup inside the vacated space.
--- Modified 2026-12-16. Share header reconstruction across 41 scanner calls and relocate the signer packer and startup by 80 words.
--- Modified 2026-12-16. Adapt prasincs PR 992 P2/P4 counted signer rows to the two-pass startup from PR 991. Keep the scan and row helpers in the boot region.
--- Modified 2026-12-16. Store three path parameters in one instruction and share their decoder.
--- Modified 2026-12-16. Combine Sikloon-btc PR 991 packed startup and verifier with zereraz PR 989 and prasincs PR 986 signer layout on PiHiker PR 984.
--- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
+-- Modified 2026-12-17 (Yukon, two unpack passes on PR 993): the stored data segment is the packed one of LzSg (4,384 bytes at 0xffeee0, 6,839 code words); the start-up takes the zero gap below it (`boot_gap`, as on the PR 989 line) and the code of the two pass headers.
+-- Modified 2026-12-17 (Yukon, quad routine for the digits 7..10): the signer packer is 12 words shorter; lengths, sizes and the addresses of the generator behind it follow.
+-- Modified 2026-12-17 (Yukon, quad routine shared with the chain loop): the signer packer is 22 words shorter; lengths, sizes and the addresses of the generator behind it follow.
+-- Modified 2026-12-17 (Yukon, packed path quads): the signer packer is 84 words shorter; lengths, sizes and the addresses of the generator behind it follow.
+-- Modified 2026-12-17 (Yukon, helper moves on PR 993): muladd and emit_var leave the packer for the never-executed padding at 0x651c and 0x1e94, as in PR 989; the packer is 25 words shorter.
+-- Modified 2026-12-17 (Yukon, hole fill on PR 993): carry, reread and fOpen move into never-executed padding (0x61d4, 0x6694, 0x1c48) as in the hole-fill layout of PR 989; the signer tail is 96 words shorter.
+-- Modified 2026-12-17 (Yukon, chunk join): the signer header is 80 words shorter; the packer address, lengths, sizes and the addresses of the generator behind it follow.
+-- Modified 2026-12-17 (Yukon, shared route tails): the signer packer is 96 words shorter; lengths, sizes and the addresses of the generator behind it follow.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
+-- PiHiker, 2026-12-16. Share the signer conversion loop and fit two startup routines in the released slots.
+-- PiHiker, 2026-12-16. Expand the signer prefix in place before the existing data loader.
+-- PiHiker, 2026-12-16. Pack the route operands into a single LUI and share the decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
 -- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
 -- Modified 2026-12-16 by PiHiker. Restore 1050 table words through the aligned byte-index window.
@@ -15,8 +18,6 @@
 -- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Use the compact read-only data layout. Load the twiddle center at offset 24152. Use the shortened NTT section size. Use the new symmetric table size. Reserve 42 words for the shared digit decoder before the unrank entry.
--- Modified 2026-12-16 (Yukon, packed data): the signer starts from the packed data segment (5,040 bytes at 0xffec50); sizes, data base and the zero gap below it.
--- Modified 2026-12-16 (Yukon, two unpack passes): the packed data segment is 4,384 bytes at 0xffeee0; sizes, data base and the zero gap from the table base.
 import ShrincsGolfCandidate.Match.Machine.USearch
 import ShrincsGolfCandidate.Match.Machine.DpLink
 
@@ -26,46 +27,6 @@ The coefficient PRF and conversion return via x1. The caller supplies the
 table address in x3 and the tree in x18. Each transform preserves x7 (the
 coset index), x8 (the table) and x2. Copy the full padded output before
 the following transform overwrites the work cells. -/
-
-namespace ShrincsGolfCandidate.S2769.Machine.TreeField
-
-open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp
-open ShrincsGolfCandidate.S2795.Wire
-open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM)
-open ShrincsGolfCandidate.S2795.Machine.Base
-open ShrincsGolfCandidate.S2769.Scheme (htCoefQuery htCoefM htCoefM_eq)
-open ShrincsGolfCandidate.S2769 (wireHtCall htCalls coefsOf htCoefs)
-open ShrincsGolfCandidate.M167_2832.Machine.Rv
-open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
-open FieldRun (read_reg wof)
-
-set_option maxRecDepth 8000
-
-
--- Adapted from TreeLeafFieldPrf.PrfAnswers.convert_run for the shared loop.
-theorem PrfAnswers.convert_shared {image : Image} {s : MachineState}
-    {as : List (BitVec 256)} (l : Fin 4) (hc : CodeAt image (BitVec.ofNat 64 (0x1444 + 40*l.val)) (conversionStub l))
-    (digitAt : CodeAt image 0x14e4 conversionDigitCode)
-    (hpc : s.pc = BitVec.ofNat 64 (0x1444 + 40*l.val)) (ha : PrfAnswers s 0 as) (hlen : as.length = prfCalls l) :
-    ∃ t, Steps image s (conversionSteps l) (conversionCycles l) t ∧
-      t.pc = 0x15b0 ∧ RegsPreserved conversionClob s t ∧
-      CoefficientsAt t 0 (coefsOf (htCoefs l) (ShrincsGolfCandidate.S2795.joinAns as)) ∧
-      MemEqOutside [(rawBase, coefBase), (coefBase, coefBase + 24 * coefficients l)] s t := by
-  let ws := List.ofFn fun i : Fin (8 * as.length) => conversionWord s i
-  have hw : ConversionWords s 0 ws := by
-    intro i hi
-    have him : i < 8 * as.length := by simpa [ws] using hi
-    simp only [Nat.zero_add, ws, List.getD_eq_getElem _ _ hi, List.getElem_ofFn]
-  have hwlen : ws.length = 8 * prfCalls l := by simp [ws, hlen]
-  obtain ⟨t, st, tp, tr, tc, tf⟩ := conversion_shared_run l hc digitAt s hpc ws hwlen hw
-  have hnum : wordValue ws = ShrincsGolfCandidate.S2795.joinAns as :=
-    ha.conversion_input (hlen ▸ (by fin_cases l <;> decide : prfCalls l ≤ 315))
-  have hcoef : coefficients l = htCoefs l := by fin_cases l <;> decide
-  rw [hnum, hcoef] at tc
-  exact ⟨t, st.of_eq (by simp only [conversionSteps, hwlen]) (by simp only [conversionCycles, hwlen]),
-    tp, tr, tc, tf⟩
-
-end ShrincsGolfCandidate.S2769.Machine.TreeField
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Starts
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
@@ -102,9 +63,9 @@ shrincs_block launch3 := symRun {} (launch 3) 0x00003938#64 4
 
 def convert (l : Fin 4) : List (BitVec 32) :=
   ![[0xc89fd0ef#32],
-    [0xc2dfd0ef#32],
-    [0xbd1fd0ef#32],
-    [0xb75fd0ef#32]] l
+    [0xc15fd0ef#32],
+    [0xba1fd0ef#32],
+    [0xb2dfd0ef#32]] l
 
 shrincs_block convert0 := symRun {} (convert 0) 0x000037bc#64 1
 shrincs_block convert1 := symRun {} (convert 1) 0x00003840#64 1
@@ -153,9 +114,10 @@ structure Placed (im : Image) (l : Fin 4) : Prop where
   core : CodeAt im 0x1004 Ntt.code
   prf : CodeAt im coefPrfEntry TreeField.prfCode
   ret : CodeAt im (coefPrfEntry+92) [0x00008067#32]
-  conv : CodeAt im (coefConvertEntry l) (TreeField.conversionStub l)
-  digitAt : CodeAt im 0x14e4 TreeField.conversionDigitCode
-  back : CodeAt im 0x15b0 [0x00008067#32]
+  conv : CodeAt im (coefConvertEntry l) (TreeField.shortHead l)
+  fixed : CodeAt im 0x1484 TreeField.shortInit
+  sharedDigit : CodeAt im 0x149c TreeField.conversionDigitCode
+  back : CodeAt im 0x1568 [0x00008067#32]
   start : CodeAt im (pc l) (launch l)
   call : CodeAt im (pc l 16) (convert l)
   reset : CodeAt im (pc l 20) resetCode
@@ -444,7 +406,7 @@ theorem convert_cosets (hc : Placed im l) (addr : Keygen.Table ro)
     have old := answers i hi
     simp only [am]
     exact old
-  obtain ⟨b,ab,bp,br,coeff,bm⟩ := ans.convert_shared l hc.conv hc.digitAt ap len
+  obtain ⟨b,ab,bp,br,coeff,bm⟩ := ans.convert_shared l hc.conv hc.fixed hc.sharedDigit ap len
   have back := Steps.of_ret hc.back 0 rfl b (by simpa using bp)
   rw [br _ (by decide),ret,show pc l 20 &&& ~~~1#64 = pc l 20 by fin_cases l <;> rfl] at back
   have sub : MemEqOutside frame s b := by
@@ -532,7 +494,7 @@ theorem placed (body : List (BitVec 32)) (extra : List Byte)
   obtain ⟨move,next⟩ := Fold91.split_code q
   refine ⟨(Link.linked (conversions body) extra he ha).1,coefPrf_code (conversions body) extra,
     coefPrf_ret (conversions body) extra,coefConvert_code body extra l,
-    coefConvert_digits body extra,coefConvert_ret body extra,
+    coefConvert_init body extra,coefConvert_digits body extra,coefConvert_ret body extra,
     start,?_,?_,?_,?_,?_,?_⟩
   · fin_cases l <;> exact call
   · fin_cases l <;> exact reset
@@ -840,8 +802,8 @@ theorem base_addrs (h : p.Fits) :
   · rw [dataBase,d]; rfl
 
 theorem byteSize (h : p.Fits) :
-    p.image.byteSize = 15084+4*p.rest.length+p.extra.length := by
-  have k : p.image.code.length = 6660 :=
+    p.image.byteSize = 15800+4*p.rest.length+p.extra.length := by
+  have k : p.image.code.length = 6839 :=
     DpBoot.program_length (p.lengths h).1
   rw [Image.byteSize,k,(p.base_addrs h).2.2,h.words,h.empty]
 
@@ -880,7 +842,6 @@ theorem unrank_tail_at (h : p.Fits) :
     rw [p.image_eq]
     exact ht
   exact p.lift_at hcode (by decide)
-
 
 /-- Retain every program counter used by the old search, without
 assuming that the old entry jump is still there. -/
@@ -927,8 +888,8 @@ theorem lift_lower (h : p.Fits) (u : Lower.At p.runtime) : Lower.At p.image := b
 
 theorem lift_transform (l : Fin 4) (u : Placed p.runtime l) : Placed p.image l := by
   refine ⟨p.lift_at u.core (by decide),p.lift_at u.prf (by decide),p.lift_at u.ret (by decide),
-    p.lift_at u.conv ?_,p.lift_at u.digitAt (by decide),p.lift_at u.back (by decide),
-    p.lift_at u.start ?_,p.lift_at u.call ?_,
+    p.lift_at u.conv ?_,p.lift_at u.fixed (by decide),p.lift_at u.sharedDigit (by decide),
+    p.lift_at u.back (by decide),p.lift_at u.start ?_,p.lift_at u.call ?_,
     p.lift_at u.reset ?_,p.lift_at u.arg ?_,p.lift_at u.copy ?_,p.lift_at u.move ?_,
     p.lift_at u.next ?_⟩
   all_goals fin_cases l <;> decide
@@ -1123,12 +1084,7 @@ theorem lower_run (h : p.Fits) (hl : l.val < 3) (inp : p.Inputs s sk msg)
   · rw [cyc]
     exact lower_room hl
 
-theorem convert_driver_at : CodeAt p.image 0x1604 (NttBoot.driver 0xcf1ff06f#32) := by
-  refine p.lift_at ?_ (by decide)
-  rw [p.image_eq]
-  exact Link.convert_driver p.body (p.extra ++ Lower.books)
-
-theorem scatter_initial (h : p.Fits) (embeddedAt : CodeAt p.image 0x5144 DpBoot.embedded) (lay : sub.layout = layout69) (code : sub.image .sign = p.image)
+theorem scatter_initial (h : p.Fits) (lay : sub.layout = layout69) (code : sub.image .sign = p.image)
     (sk : SecretKey) (msg : Message) :
     let s := initialState sub .sign (sk,msg)
     ∃ a m y, Steps p.image s m y a ∧ m ≤ preSteps ∧ y ≤ preCycles ∧
@@ -1141,7 +1097,10 @@ theorem scatter_initial (h : p.Fits) (embeddedAt : CodeAt p.image 0x5144 DpBoot.
     read_initial (im:=p.image) (by rw [base]; decide) bound sub sk msg lay code
   rw [base] at sp d
   obtain ⟨u,m,y,su,hm,hy,up,ur,ud,um⟩ :=
-    DpBoot.startup (im:=p.runtime) (pre:=p.leading) (p.lengths h).1 embeddedAt p.convert_driver_at
+    DpBoot.startup (im:=p.runtime) (pre:=p.leading) (p.lengths h).1
+      (Link.coefConvert_ntt p.body (p.extra ++ Lower.books))
+      (Link.coefConvert_head p.body (p.extra ++ Lower.books))
+      (Link.coefConvert_tape p.body (p.extra ++ Lower.books))
       (p.leading_length h) (p.leading_decode h) hp sp (p.boot_pad h sub sk msg lay code) d
       (p.boot_gap h sub sk msg lay code)
   rw [← p.leading_suffix] at ud
@@ -1184,7 +1143,7 @@ def cacheSteps := preSteps + (steps 3+1+(10803233+3))
 
 /-- The signer has executed all coefficient queries and all 412 saved leaves.
 No search continuation is needed to reach this point. -/
-theorem initial_leaves (h : p.Fits) (embeddedAt : CodeAt p.image 0x5144 DpBoot.embedded) (lay : sub.layout = layout69) (code : sub.image .sign = p.image)
+theorem initial_leaves (h : p.Fits) (lay : sub.layout = layout69) (code : sub.image .sign = p.image)
     (sk : SecretKey) (msg : Message) :
     let s := initialState sub .sign (sk,msg)
     SimRun p.image s (Sparse.leavesM (S2795.skSeedOf sk)) cacheSteps fun t ys k =>
@@ -1192,7 +1151,7 @@ theorem initial_leaves (h : p.Fits) (embeddedAt : CodeAt p.image 0x5144 DpBoot.e
       t.getReg .x12 = 0 ∧ DataAt (Setup.book 3) (Lower.addr 3) t ∧
       StagedEnds Setup.d3.top t (ys.map Prod.fst) ∧ Fold91.Trace.TopLoop.CacheAt t (ys.map Prod.snd) ∧
       MemEqOutside (generated :: SFit.treeFrame 3 false) s t ∧ k.blocks ≤ 380854 ∧ k.cycles ≤ preCycles+SFit.fresh 3 := by
-  obtain ⟨a,m,y,sa,hm,hy,stack,_,mem,pre⟩ := p.scatter_initial h embeddedAt lay code sk msg
+  obtain ⟨a,m,y,sa,hm,hy,stack,_,mem,pre⟩ := p.scatter_initial h lay code sk msg
   refine (SimRun.steps_then sa (Lower.leaves_run (p.link h).lower pre)).conseq (Nat.add_le_add_right hm _) ?_
   rintro t ys k ⟨c,⟨pos,reg,tree,book,staged,save,⟨sp,cap,fr⟩,blocks⟩,_,rfl⟩ _
   exact ⟨pos,sp.trans stack,reg,tree,book,staged,save,keep_frame mem fr,
@@ -1206,7 +1165,7 @@ theorem driver_of_children (h : p.Fits)
     (children : Sr.TopE.Select.Children p.image 0x3488 sp) : Lower.Driver p.image sp :=
   Sr.TopE.Select.signer (p.link h).picker children
 
-theorem sparseTree_spec (h : p.Fits) (embeddedAt : CodeAt p.image 0x5144 DpBoot.embedded) (lay : sub.layout = layout69) (code : sub.image .sign = p.image)
+theorem sparseTree_spec (h : p.Fits) (lay : sub.layout = layout69) (code : sub.image .sign = p.image)
     (children : Sr.TopE.Select.Children p.image 0x3488 0xfa0000) (sk : SecretKey) (msg : Message) :
     let s := initialState sub .sign (sk,msg)
     SimRun p.image s (Sparse.treeM searchP (S2795.skSeedOf sk)) (preSteps+(steps 3+1+(10803233+3)+SFit.lists 3))
@@ -1214,7 +1173,7 @@ theorem sparseTree_spec (h : p.Fits) (embeddedAt : CodeAt p.image 0x5144 DpBoot.
         (∀ pair, z.1.top = some pair → FitPair (htShape 3) pair) ∧ Fold91.Trace.TopLoop.CacheAt t z.2 ∧
         p.Inputs t sk msg ∧ MemEqOutside (generated :: (SFit.treeFrame 3 false ++ Lower.searchFrame)) s t ∧
         c.blocks ≤ 492598 ∧ c.cycles ≤ preCycles+SFit.layer 3 := by
-  obtain ⟨a,m,y,sa,hm,hy,stack,inp,mem,pre⟩ := p.scatter_initial h embeddedAt lay code sk msg
+  obtain ⟨a,m,y,sa,hm,hy,stack,inp,mem,pre⟩ := p.scatter_initial h lay code sk msg
   have link := p.link h
   have run := Lower.tree_run link.lower link.route pre (by rw [stack]; exact p.driver_of_children h children)
   refine (SimRun.steps_then sa run).conseq (Nat.add_le_add_right hm _) ?_

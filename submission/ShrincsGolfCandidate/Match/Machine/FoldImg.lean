@@ -1,7 +1,3 @@
--- Modified 2026-12-16. Count pairs in the verifier and share the three root calls.
--- Modified 2026-12-16 by ty-perbole. Relink the fold after mask loops and shared pair stores.
--- Modified 2026-12-16. Share verifier chain setup across both schedules and relink both loops.
--- Modified 2026-12-16. Integrate PiHiker PR 993 short verifier fold and retargeted boot with our packed signer.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
 -- Modified 2026-12-16 by PiHiker. Enter the two-stream fold layout through x8.
@@ -137,39 +133,6 @@ theorem sign_section (l : Fin 4) :
 theorem loaded {s : MachineState} (ro : RodataAt s) (l : Fin 4) :
     DataAt (paddedFoldTable (row91 l)) (tabBase l) s :=
   ro.section (section_mem l)
-
-/-- The loop entry depends only on whether a chain absorbs siblings. -/
-def verifyIndex (l : Fin 4) (c : Nat) :=
-  if c < (row91 l).plain then 170 else 191
-
-private def LoopMatch (l : Fin 4) (c : Nat) :=
-  let words := loopCode (plainAt l c)
-  verifyIndex l c + words.length ≤ 214 ∧
-    (foldWords.drop (verifyIndex l c)).take words.length = words
-
-set_option maxHeartbeats 800000 in
-private theorem loop_match (l : Fin 4) (c : Nat) : LoopMatch l c := by
-  by_cases h : c < (row91 l).plain
-  · have hp : plainAt l c = true := by simp [plainAt,h]
-    simp only [LoopMatch,verifyIndex,if_pos h,hp]
-    decide +kernel
-  · have hp : plainAt l c = false := by simp [plainAt,h]
-    simp only [LoopMatch,verifyIndex,if_neg h,hp]
-    decide +kernel
-
-theorem verify_loop (l : Fin 4) (c : Nat) (_hc : c < (row91 l).size) :
-    CodeAt verifyImage (VF_PC_fold + BitVec.ofNat 64 (4 * verifyIndex l c)) (loopCode (plainAt l c)) := by
-  have m := loop_match l c
-  obtain ⟨b,e⟩ := m
-  have h := CodeAt.sub codeAt_fold (verifyIndex l c) (loopCode (plainAt l c)).length
-    (by rw [foldWords_length]; exact b)
-  rw [e] at h
-  exact h
-
-theorem verify_chain (l : Fin 4) (c : Nat) (hc : c < (row91 l).size) :
-    RunChain verifyImage (VF_PC_fold + BitVec.ofNat 64 (4 * verifyIndex l c)) l c :=
-  run_chain l c (verify_loop l c hc)
-
 
 namespace Trace
 

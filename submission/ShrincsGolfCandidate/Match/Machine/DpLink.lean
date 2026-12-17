@@ -1,3 +1,8 @@
+-- Modified 2026-12-17 (Yukon, link Q5 = our P2+P4 ported): signer row-call block as counted loops; base Yukon link Q4 on Sikloon-btc PR 991 (b9c953c8), itself from PiHiker PR 984 and matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, link Q4 = our P7 ported): packer emit64 helper moved into the dead hole at 0x2440; base Yukon link Q3 on Sikloon-btc PR 991 (b9c953c8), itself from PiHiker PR 984 and matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, link Q3 = our P6 ported): packer muladd helper moved into the route-code nop hole at 0x651c, idea from zereraz submission 8ff7dc82; base Yukon link Q2 on Sikloon-btc PR 991 (b9c953c8), itself from PiHiker PR 984 and matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, link Q2 = our P5 ported): two sign boot routines moved into unreachable holes; base Yukon link Q1 on Sikloon-btc PR 991 (b9c953c8), itself from PiHiker PR 984 and matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, link Q1 = our P1 ported): never-executed sign nops filled with relocated code; base Sikloon-btc PR 991 (b9c953c8), itself from PiHiker PR 984 and matejbester PR 974.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
 -- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
@@ -23,8 +28,8 @@ set_option maxRecDepth 8000
 set_option maxHeartbeats 1400000
 
 
-def entry := 0x7d80706f#32
-def rear := 0x808f906f#32
+def entry := 0x4f40706f#32
+def rear := 0x9dcf906f#32
 
 /-- Replace the entry word and preserve the PC of the NTT code.  The data segment is the
 packed form of `SigWindow.dst` followed by the packed form of `RankBoot.compact`; the
@@ -43,18 +48,23 @@ theorem code_at {p : Word} {ws : List (BitVec 32)}
   rw [List.drop_append]
   exact f.trans (List.prefix_append _ _)
 
-theorem program_length (len : im.code.length = 7355) :
-    (program im pre).code.length = 7706 := by
+/-- Link Q2 (our P5): the shared boot routines live in the runtime image and keep their PCs. -/
+theorem engine_lift (e : Engine im) : Engine (program im pre) :=
+  ⟨code_at e.scan (by decide),code_at e.exit (by decide),code_at e.row (by decide),
+   code_at e.take (by decide),code_at e.copy (by decide),code_at e.done (by decide)⟩
+
+theorem program_length (len : im.code.length = 7238) :
+    (program im pre).code.length = 7521 := by
   simp only [program,List.length_cons,List.length_append,List.length_drop,
     len,driver_length,synth_length,LzSg.stage_length]
 
-theorem program_at (len : im.code.length = 7355) :
+theorem program_at (len : im.code.length = 7238) (eng : Engine im) :
     CodeAt (program im pre) 0x1000 [entry] ∧
-    CodeAt (program im pre) 0x82ec (driver rear) ∧ Schedule (program im pre) ∧
-    CodeAt (program im pre) 0x87d8 LzSg.stage := by
-  have body : (entry :: im.code.drop 1).length = 7355 := by
+    CodeAt (program im pre) 0x8118 (driver rear) ∧ Schedule (program im pre) ∧
+    CodeAt (program im pre) 0x84f4 LzSg.stage := by
+  have body : (entry :: im.code.drop 1).length = 7238 := by
     rw [List.length_cons,List.length_drop,len]
-  refine ⟨?_,?_,schedule ?_,?_⟩
+  refine ⟨?_,?_,schedule ?_ (engine_lift eng),?_⟩
   · apply CodeAt.of_append (pre:=[])
       (post:=im.code.drop 1 ++ driver rear ++ (synthCode ++ LzSg.stage))
     · rfl
@@ -86,7 +96,7 @@ private theorem jump {s : MachineState} {p : Word} {d : BitVec 21}
 abbrev setupSteps := NttBoot.bootSteps + synthSteps + LzSg.stageSteps
 abbrev setupCycles := NttBoot.bootCycles + synthSteps + LzSg.stageSteps
 
-theorem startup {s : MachineState} (len : im.code.length = 7355)
+theorem startup {s : MachineState} (len : im.code.length = 7238) (eng : Engine im)
     (np : pre.length = 4896) (full : pre ++ FoldStream.dst = SigWindow.dst)
     (hp : s.pc = 0x1000) (hr0 : s.getReg .x2 = W 0xffeee0)
     (empty0 : Blank s) (ld0 : DataAt LzSg.data 0xffeee0 s)
@@ -97,9 +107,9 @@ theorem startup {s : MachineState} (len : im.code.length = 7355)
       t.pc = 0x13dc ∧ t.getReg .x2 = W 0xfe05f0 ∧
       DataAt (Ntt.data ++ List.replicate 8 0 ++ (pre ++ FoldStream.dst ++ tables ++ fixedTail)) 0xfe05f0 t ∧
       MemEqOutside [(0xfe05f0,0x1000000)] s t := by
-  obtain ⟨hf,hc,h,hs⟩ := program_at (pre:=pre) len
-  let u0 := s.setPC 0x87d8
-  have dec : decodeInstruction entry = some (.base (.JAL .x0 30680#21)) := rfl
+  obtain ⟨hf,hc,h,hs⟩ := program_at (pre:=pre) len eng
+  let u0 := s.setPC 0x84f4
+  have dec : decodeInstruction entry = some (.base (.JAL .x0 29940#21)) := rfl
   have su0 : Steps (program im pre) s 1 1 u0 :=
     jump ((CodeAt.fetch_at hf 0 entry rfl s hp).trans dec) (by rw [hp];rfl)
   obtain ⟨u,k,hk,uk,up,ld,lc,um⟩ :=

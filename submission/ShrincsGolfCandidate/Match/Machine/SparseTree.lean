@@ -1,3 +1,8 @@
+-- Modified 2026-12-17 (Yukon, link Q5 = our P2+P4 ported): signer row-call block as counted loops; base Yukon link Q4 on Sikloon-btc PR 991 (b9c953c8), itself from PiHiker PR 984 and matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, link Q4 = our P7 ported): packer emit64 helper moved into the dead hole at 0x2440; base Yukon link Q3 on Sikloon-btc PR 991 (b9c953c8), itself from PiHiker PR 984 and matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, link Q3 = our P6 ported): packer muladd helper moved into the route-code nop hole at 0x651c, idea from zereraz submission 8ff7dc82; base Yukon link Q2 on Sikloon-btc PR 991 (b9c953c8), itself from PiHiker PR 984 and matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, link Q2 = our P5 ported): two sign boot routines moved into unreachable holes; base Yukon link Q1 on Sikloon-btc PR 991 (b9c953c8), itself from PiHiker PR 984 and matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, link Q1 = our P1 ported): never-executed sign nops filled with relocated code; base Sikloon-btc PR 991 (b9c953c8), itself from PiHiker PR 984 and matejbester PR 974.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
 -- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
@@ -604,7 +609,7 @@ structure Fits : Prop where
   small : p.extra.length ≤ 60640
   align : p.extra.length%16 = 0
   limit : 140252+4*p.rest.length+p.extra.length < MAX_PROGRAM_BYTES
-  words : p.rest.length = 4680
+  words : p.rest.length = 4563
   empty : p.extra.length = 0
 
 theorem length : p.tail.length = 339+p.rest.length := by
@@ -679,7 +684,7 @@ theorem runtime_link (h : p.Fits) : p.LinkAt p.runtime := by
 
 
 theorem lengths (h : p.Fits) :
-    p.runtime.code.length = 7355 ∧ p.runtime.data.length = 129552 ∧
+    p.runtime.code.length = 7238 ∧ p.runtime.data.length = 129552 ∧
     p.suffix.length = 54928 := by
   have ss : p.suffix.length = 54928 := by
     simp only [suffix,List.length_append,h.empty,Lower.books_length,fTables_length,
@@ -694,7 +699,7 @@ theorem lengths (h : p.Fits) :
     rw [dd,List.length_append,List.length_append,Ntt.data_length,List.length_replicate,ss]
   refine ⟨?_,n,ss⟩
   rw [Image.byteSize,n,h.words,h.empty] at sz
-  exact (show ∀ k : Nat, 4*k+129552 = 140252+4*4680+0 → k = 7355 by intro k; omega) _ sz
+  exact (show ∀ k : Nat, 4*k+129552 = 140252+4*4563+0 → k = 7238 by intro k; omega) _ sz
 
 theorem leading_length (h : p.Fits) : p.leading.length = 4896 := by
   simp only [leading,List.length_append,h.empty,Lower.books_length,fTables_length,
@@ -790,8 +795,8 @@ theorem base_addrs (h : p.Fits) :
   · rw [dataBase,d]; rfl
 
 theorem byteSize (h : p.Fits) :
-    p.image.byteSize = 16488+4*p.rest.length+p.extra.length := by
-  have k : p.image.code.length = 7706 :=
+    p.image.byteSize = 16216+4*p.rest.length+p.extra.length := by
+  have k : p.image.code.length = 7521 :=
     DpBoot.program_length (p.lengths h).1
   rw [Image.byteSize,k,(p.base_addrs h).2.2,h.words,h.empty]
 
@@ -818,6 +823,28 @@ theorem old_front (h : p.Fits) : CodeAt p.runtime mainEntry Sr.UO.offerPre := by
   have full := CodeAt.sub body 0 Sr.UO.offerPre.length (by simp [Parts.body,wotsBody])
   rw [List.drop_zero,Parts.body,wotsBody,List.take_left] at full
   exact full
+
+/-- Link Q2 (our P5): the two shared boot routines sit in never-executed runtime words: the scan loop
+in the spare guard words at 0x2414, the row routine after the unrank routine at 0x1e94. -/
+theorem boot_engine (h : p.Fits) : DpBoot.Engine p.runtime := by
+  have bound : 1815+p.tail.length < 2^32 := by
+    have := h.limit
+    unfold MAX_PROGRAM_BYTES at this
+    rw [p.length]; omega
+  obtain ⟨_,_,_,pick,_⟩ :=
+    Lower.linked p.scan p.batch bootJump p.fail p.win p.tail p.extra h.space bound
+  have hb : p.body.length < 2 ^ 32 := by
+    have cap := (p.runtime_valid h).1
+    rw [p.image_eq,convert_byteSize] at cap
+    unfold MAX_PROGRAM_BYTES at cap
+    omega
+  have row : CodeAt p.runtime 0x1e94 bootRowHole := by
+    rw [p.image_eq]
+    exact Sr.UO.offer_row _ _ _ (fallback_length p.scan p.batch h.space) hb
+  have er : bootRowHole = DpBoot.rowCode := rfl
+  rw [er] at row
+  have hs : CodeAt p.runtime 0x2414 DpBoot.scanHole := CodeAt.sub pick 0 11 (by decide)
+  exact DpBoot.engine hs row
 
 theorem lift_retry (h : p.Fits) (u : Sr.UO.Retry.Linked p.runtime) :
     Sr.UO.Retry.Linked p.image := by
@@ -1058,7 +1085,7 @@ theorem scatter_initial (h : p.Fits) (lay : sub.layout = layout69) (code : sub.i
     read_initial (im:=p.image) (by rw [base]; decide) bound sub sk msg lay code
   rw [base] at sp d
   obtain ⟨u,m,y,su,hm,hy,up,ur,ud,um⟩ :=
-    DpBoot.startup (im:=p.runtime) (pre:=p.leading) (p.lengths h).1
+    DpBoot.startup (im:=p.runtime) (pre:=p.leading) (p.lengths h).1 (p.boot_engine h)
       (p.leading_length h) (p.leading_decode h) hp sp (p.boot_pad h sub sk msg lay code) d
       (p.boot_gap h sub sk msg lay code)
   rw [← p.leading_suffix] at ud

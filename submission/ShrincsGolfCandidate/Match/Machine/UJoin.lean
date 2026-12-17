@@ -198,8 +198,8 @@ structure Linked (im : Image) : Prop where
   again : CodeAt im (u1P 44) [0xdb418067#32]
   won : CodeAt im (startPC+4) [0x00018067#32]
   lost : CodeAt im (startPC+8) [0xff418067#32]
-  /-- Retry uses only the hit and fail exits. The entry program is supplied by the signer. -/
   jumps : ∀ s : MachineState,
+    (s.pc = 0x1000#64 → Steps im s 4 4 (s.setPC startPC)) ∧
     (s.pc = hitPC → Steps im s 1 1 (s.setPC (startPC+4))) ∧
     (s.pc = failPC → Steps im s 1 1 (s.setPC (startPC+8)))
 
@@ -238,7 +238,7 @@ theorem linked (space : resume.length+batch.length = 53) (hb : 725+rest.length <
   have jumps := offer_jumps _ _ extra (fallback_length resume batch space) bd
   refine ⟨⟨ho,CodeAt.sub code 0 144 (by omega),CodeAt.sub code 146 1 (by omega),
     CodeAt.sub code 144 1 (by omega),CodeAt.sub code 147 13 (by omega),again,
-    CodeAt.sub slots 1 1 (by simp),CodeAt.sub slots 2 1 (by simp),fun s => (jumps s).2⟩,
+    CodeAt.sub slots 1 1 (by simp),CodeAt.sub slots 2 1 (by simp),jumps⟩,
     CodeAt.sub slots 0 1 (by simp),sc,CodeAt.sub code 145 1 (by omega),
     CodeAt.sub code 160 1 (by omega),?_⟩
   have a := CodeAt.sub code 161 rest.length (by omega)
@@ -282,11 +282,11 @@ theorem resume_run (hc : Linked im) (pc : s.pc = u1P 44) (link : s.getReg .x3 = 
 
 theorem miss_exit (hc : Linked im) (pc : s.pc = failPC) :
     Steps im s 2 2 (s.setPC ((s.getReg .x3 + signExtend12 0xff4) &&& ~~~1#64)) :=
-  ((hc.jumps s).2 pc).trans (return3 hc.lost 0xff4 rfl rfl rfl)
+  ((hc.jumps s).2.2 pc).trans (return3 hc.lost 0xff4 rfl rfl rfl)
 
 theorem win_exit (hc : Linked im) (pc : s.pc = hitPC) :
     Steps im s 2 2 (s.setPC ((s.getReg .x3 + signExtend12 0) &&& ~~~1#64)) :=
-  ((hc.jumps s).1 pc).trans (return3 hc.won 0 rfl rfl rfl)
+  ((hc.jumps s).2.1 pc).trans (return3 hc.won 0 rfl rfl rfl)
 
 shrincs_block zeroBlock := symRun {} [0x00000513#32] stopPC 1
 

@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Prove both half calls, register preservation and unchanged public step and cycle bounds. Import the two machine proofs independently. Compose the mirror decoder with the original split and division proofs. Both bounds follow from the sum of emitted digits.
 import ShrincsGolfCandidate.Match.Machine.WotsDpHalf
@@ -53,14 +52,13 @@ theorem addr_eq (b u v w c : Word) (h : u + v + w = c) : b + u + v + w = b + c :
 
 def midClob : List Reg := callerClob ++ [.x8, .x9, .x18, .x19]
 
-/-- Layer-sensitive bounds. Each digit scan contributes at most its sum, and the split visits at most htV + 1 weights. -/
 theorem unrank_run {image : Image} {b : Word} (hW : Survive.WotsAt image b) (s : MachineState) (hpc : s.pc = b + WOTS_unrank_wots) (l rk : Nat) (m : Word)
     (hl : l < 4) (hrk : rk < N_HTX l) (hm : Survive.WotsMetaAt s m ⟨l,hl⟩) (hm8 : m.toNat % 8 = 0) (hmlo : (s.getReg .x2).toNat ≤ m.toNat)
     (hmhi : m.toNat + 128 ≤ MEMORY_BYTES) (hlo : (s.getReg .x2).toNat ≤ Survive.RO_FOLD_ODD)
     (hdp : Table s (Survive.wotsLeftBase ⟨l,hl⟩) (htW l) (11 - htCut l) 11 (htV l))
     (hdr : Table s (Survive.wotsRightBase ⟨l,hl⟩) (htW l) (htRight l) (htRight l) (htV l)) (hsp : StackOK s 48)
     (ha0 : s.getReg .x10 = m) (ha1 : s.getReg .x11 = BitVec.ofNat 64 rk) (ha2 : s.getReg .x12 = BitVec.ofNat 64 (rk / 2 ^ 64)) :
-    ∃ t k cyc, k ≤ 10800 ∧ cyc ≤ 708 + 37 * htL l + 27 * htV l ∧ Steps image s k cyc t ∧ Ret s t callerClob [(0x1260, 0x1260 + 8 * htL l), stk s 48] ∧
+    ∃ t k cyc, k ≤ 13000 ∧ cyc ≤ 13500 ∧ Steps image s k cyc t ∧ Ret s t callerClob [(0x1260, 0x1260 + 8 * htL l), stk s 48] ∧
       WDigs t (unrankWots l rk) (htL l) := by
   have hc := hW.unrank_wots
   have hh := hW.unrank_half

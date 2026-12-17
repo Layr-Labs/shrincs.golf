@@ -1,11 +1,6 @@
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
--- Modified 2026-12-16 by PiHiker. Enter the two-stream fold layout through x8.
--- Modified 2026-12-16 by PiHiker. Link the shared trace routines and count the call and return at each chain.
--- Modified 2026-12-16 by PiHiker. Share the verifier's two WOTS loop bodies with an x1 return link.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Adjust address loads to the shared data layout. Relocate absolute addresses for shared width-43 tables. Reassemble the fold-table addresses. Relocate the fold table addresses.
-import ShrincsGolfCandidate.Match.Machine.FoldCalls
+import ShrincsGolfCandidate.Match.Machine.FoldRun
 import ShrincsGolfCandidate.Match.Machine.ImgKeygen
 import ShrincsGolfCandidate.Match.Machine.ImgSign
 import ShrincsGolfCandidate.S54F.Fold
@@ -134,13 +129,16 @@ theorem loaded {s : MachineState} (ro : RodataAt s) (l : Fin 4) :
     DataAt (paddedFoldTable (row91 l)) (tabBase l) s :=
   ro.section (section_mem l)
 
-/-- The loop entry depends only on whether a chain absorbs siblings. -/
+/-- Index of the first header instruction in the verifier's unrolled schedule. -/
 def verifyIndex (l : Fin 4) (c : Nat) :=
-  if c < (row91 l).plain then 779 else 806
+  let m := min c (row91 l).plain
+  let k := c-m
+  (if l.val%2 = 0 then 83 else 991) + 35*m + 2*(m/2) + 4*min m 4 + 41*k +
+    2*min (k/2) 3 + if c < 4 then 17 else if c < (row91 l).plain then 13 else 15
 
 private def LoopMatch (l : Fin 4) (c : Nat) :=
   let words := loopCode (plainAt l c)
-  verifyIndex l c + words.length ≤ 829 ∧
+  verifyIndex l c + words.length ≤ 1852 ∧
     (foldWords.drop (verifyIndex l c)).take words.length = words
 
 section
@@ -175,31 +173,31 @@ theorem verify_chain (l : Fin 4) (c : Nat) (hc : c < (row91 l).size) :
 namespace Trace
 
 theorem placed {image : Image} {entry : Word} {before after : List (BitVec 32)} {l : Fin 4}
-    (link : CodeAt image entry (before ++ (Compact.leafCode l ++ after))) :
-    CodeAt image (next entry before) (Compact.leafCode l) :=
+    (link : CodeAt image entry (before ++ (leafCode l ++ after))) :
+    CodeAt image (next entry before) (leafCode l) :=
   (split_code (split_code link).2).1
 
 theorem leaf_length (l : Fin 4) :
-    (Compact.leafCode l).length = if l.val%2 = 0 then 150 else 156 := by
+    (leafCode l).length = if l.val = 3 then 1195 else if l.val = 1 then 887 else 849 := by
   fin_cases l <;> decide +kernel
 
 theorem active_charge (l : Fin 4) (hl : l.val < 3) (lf : Nat) :
-    Compact.price l (first l lf) (row91 l).size =
-      if l.val = 1 then ⟨22340,144044,922,922⟩ else ⟨26892,173676,1112,1112⟩ := by
+    price l (first l lf) (row91 l).size =
+      if l.val = 1 then ⟨22163,143867,922,922⟩ else ⟨26723,173507,1112,1112⟩ := by
   have low : isTop l = false := decide_eq_false (by omega)
-  simp only [Compact.price,Compact.bodyPrice,first,putCost,low,Bool.false_eq_true,if_false,count,Fold91.leaf_charge]
+  simp only [price,first,putCost,low,Bool.false_eq_true,if_false,count,Fold91.leaf_charge]
   fin_cases l <;> first | rfl | contradiction
 
 /-- Body cost before the caller's header and loop control. The bitmap
 term telescopes across leaf boundaries, with one final store after T3. -/
 def topCharge (n : Nat) : ExecCost :=
   let d := putCost 3 (946*n)
-  ⟨18600*n+d,140568*n+d,924*n,924*n⟩
+  ⟨18423*n+d,140391*n+d,924*n,924*n⟩
 
 theorem top_charge (lf : Nat) :
-    (topCharge lf).add (Compact.price 3 (first 3 lf) (row91 3).size) = topCharge (lf+1) := by
+    (topCharge lf).add (price 3 (first 3 lf) (row91 3).size) = topCharge (lf+1) := by
   have mono := put_mono 3 (show lf*946 ≤ lf*946+946 by omega)
-  rw [Compact.price,Compact.bodyPrice,Fold91.leaf_charge,count,show (row91 3).size = 22 from rfl]
+  rw [price,Fold91.leaf_charge,count]
   rw [show first 3 lf = lf*946 from rfl,show (3 : Fin 4).val = 3 from rfl,show SFit.activeCount 3 = 946 from rfl]
   simp only [topCharge,show 3%2 = 1 from rfl,
     show (1 : Nat) ≠ 0 by decide,show (3 : Nat) ≠ 1 by decide,if_false,
@@ -207,7 +205,7 @@ theorem top_charge (lf : Nat) :
   omega
 
 theorem top_complete :
-    (topCharge 412).add ⟨1,1,0,0⟩ = ⟨10799484,61050300,380688,380688⟩ := by decide
+    (topCharge 412).add ⟨1,1,0,0⟩ = ⟨10726560,60977376,380688,380688⟩ := by decide
 
 open ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
 open ShrincsGolfCandidate.S2795.Machine.MemPreds ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
@@ -219,29 +217,20 @@ variable {image : Image} {base : Word} {s t : MachineState} {co : List Nat}
 
 /-- The signer appends a return instruction to each saved leaf body. -/
 theorem leaf_return {l : Fin 4} {tree lf src dst : Nat} (sp : Space src dst) (hlo : lf < htN l)
-    (bank : Compact.Sites image) (origin : base = Compact.saved l)
-    (link : CodeAt image (Compact.core l) (Compact.leafCode l))
-    (back : CodeAt image (next (Compact.core l) (Compact.leafCode l)) [0x00008067#32]) (pc : s.pc = base)
-    (mode : s.getReg .x8 = base)
+    (link : CodeAt image base (leafCode l))
+    (back : CodeAt image (next base (leafCode l)) [0x00008067#32]) (pc : s.pc = base)
     (g : GenAt l tree lf src dst (startOf l co lf) 0 (fun _ _ => 0) s)
     (cur : Cursor l (first l lf) s) :
-    SimRun image s (htLeafM l tree lf co true) ((Compact.price l (first l lf) (row91 l).size).steps+1)
+    SimRun image s (htLeafM l tree lf co true) ((price l (first l lf) (row91 l).size).steps+1)
       fun t y k => t.pc = s.getReg .x1 &&& ~~~1#64 ∧ y.1.length = 3 ∧
         (∀ i < 3, NodeAt t (W (dst+24*i)) (y.1.getD i 0)) ∧
-        Buffers l tree 0 (fun _ _ => 0) t ∧ Compact.Move l dst (first l lf) (afterLeaf l lf) s t ∧
-        Recorded l lf y.2 t ∧ k = (Compact.price l (first l lf) (row91 l).size).add ⟨1,1,0,0⟩ := by
-  have pre := Compact.enter_mode (l := l) (tr := true) (Or.inl rfl) bank (pc.trans origin)
-  let v := s.setPC (Compact.core l)
-  have gv : GenAt l tree lf src dst (startOf l co lf) 0 (fun _ _ => 0) v :=
-    Compact.leave_gen _ g
-  have cv : Cursor l (first l lf) v := by simpa [Cursor,v] using cur
-  have run := Compact.leaf_run sp hlo bank rfl (show v.getReg .x8 = Compact.saved l from mode.trans origin)
-    link rfl gv cv
-  refine (SimRun.steps_then pre run).then_steps_var ?_
-  rintro u y k ⟨_,⟨p,len,out,b,m,r,rfl⟩,_,rfl⟩ _
+        Buffers l tree 0 (fun _ _ => 0) t ∧ Move l dst (first l lf) (afterLeaf l lf) s t ∧
+        Recorded l lf y.2 t ∧ k = (price l (first l lf) (row91 l).size).add ⟨1,1,0,0⟩ := by
+  refine (leaf_run sp hlo link pc g cur).then_steps_var ?_
+  rintro u y k ⟨p,len,out,b,m,r,rfl⟩ _
   refine ⟨1,1,_,le_rfl,Steps.of_ret back 0 rfl u (by simpa using p),?_,len,out,?_,?_,?_,rfl⟩
   · change u.getReg .x1 &&& ~~~1#64 = _
-    rw [m.regs .x1 (by decide)]; rfl
+    rw [m.regs .x1 (by decide)]
   · exact b.keep ⟨fun _ _ => rfl,fun _ _ => rfl⟩
   · exact ⟨m.regs,m.mem,by simpa [Cursor] using m.cursor,
       fun a ha y h => by simpa [Point,acc,lowAt,NodeAt] using m.keep a ha y h,m.le⟩
@@ -253,7 +242,7 @@ namespace TopLoop
 saved T3 body and final bitmap store in the signer. No stack is needed.
 x8 and x18 hold the targets, x19 the leaf index and x20 the limit. -/
 def setup : List (BitVec 32) :=
-  [0x00003437#32,0xa1440413#32,0x00003937#32,0x00890913#32,0x00000993#32,
+  [0x00005437#32,0x7ec40413#32,0x00007937#32,0xa9c90913#32,0x00000993#32,
    0x19c00a13#32,0x000d44b7#32,0x00050ab7#32,0x00003b37#32,0x600b0b13#32,
    0x00ff4bb7#32,0xc90b8b93#32,0x00100fb7#32,0x006f2737#32,0x78070713#32,
    0x00000793#32,0x04000593#32,0x01b59c93#32,0x00001d37#32,0x040d0613#32,
@@ -266,11 +255,10 @@ def advance := [0x04848493#32,0x210a8a93#32,0x00198993#32,0xff4992e3#32]
 def code := setup ++ (header ++ ([0x000400e7#32] ++ (advance ++ [0x000900e7#32])))
 
 structure Sites (im : Image) : Prop where
-  bank : Compact.Sites im
-  body : CodeAt im 0x2d94 (Compact.leafCode 3)
-  back : CodeAt im (next 0x2d94 (Compact.leafCode 3)) [0x00008067#32]
-  flush : CodeAt im 0x3008 flushCode
-  done : CodeAt im 0x300c [0x00008067#32]
+  body : CodeAt im 0x57ec (leafCode 3)
+  back : CodeAt im (next 0x57ec (leafCode 3)) [0x00008067#32]
+  flush : CodeAt im 0x6a9c flushCode
+  done : CodeAt im 0x6aa0 [0x00008067#32]
 
 def src (i : Nat) := 0x50000+528*i
 def dst (i : Nat) := 0xd4000+72*i
@@ -281,8 +269,8 @@ def resume (base : Word) (i : Nat) := if i = 412 then base+188 else base+156
 
 structure State (co : List Nat) (base : Word) (i : Nat) (s : MachineState) : Prop where
   pc : s.pc = resume base i
-  x8 : s.getReg .x8 = 0x2a14
-  x18 : s.getReg .x18 = 0x3008
+  x8 : s.getReg .x8 = 0x57ec
+  x18 : s.getReg .x18 = 0x6a9c
   x19 : s.getReg .x19 = W i
   x20 : s.getReg .x20 = W 412
   x5 : s.getReg .x5 = 0
@@ -413,10 +401,10 @@ private theorem buf_same (b : Buffers 3 0 0 (fun _ _ => 0) s)
   rw [S54F.Row.pair,if_pos pad] at low
   exact ⟨(mem _).trans low.1,(mem _).trans low.2⟩
 
-private abbrev regs := [.x1,.x6,.x24] ++ Compact.clob
+private abbrev regs := [.x1,.x6,.x24] ++ clob
 
 theorem enter (hc : CodeAt image base code) (hi : i < 412) (h : State co base i s) :
-    ∃ u, Steps image s 4 4 u ∧ u.pc = 0x2a14 ∧ u.getReg .x1 &&& ~~~1#64 = base+172 ∧
+    ∃ u, Steps image s 4 4 u ∧ u.pc = 0x57ec ∧ u.getReg .x1 &&& ~~~1#64 = base+172 ∧
       RegsPreserved [.x1,.x6,.x24] s u ∧ (∀ a, u.getMem a = s.getMem a) ∧
       GenAt 3 0 i (src i) (dst i) (startOf 3 co i) 0 (fun _ _ => 0) u ∧ Cursor 3 (i*946) u := by
   obtain ⟨a,b⟩ := split_code (split_code hc).2
@@ -432,7 +420,7 @@ theorem enter (hc : CodeAt image base code) (hi : i < 412) (h : State co base i 
     change CodeAt image (base+156+12) _ at link
     rw [BitVec.add_assoc] at link
     exact link
-  obtain ⟨u,vu,up,ra,ur,um⟩ := call_run link vp rfl (show v.getReg .x8 = 0x2a14 from h.x8) rfl
+  obtain ⟨u,vu,up,ra,ur,um⟩ := call_run link vp rfl (show v.getReg .x8 = 0x57ec from h.x8) rfl
   have r : RegsPreserved [.x1,.x6,.x24] s u :=
     (show RegsPreserved [.x6,.x24] s v from SymState.regsPreserved rfl s p).trans ur (by decide) (by decide)
   have m : ∀ a, u.getMem a = s.getMem a := fun a => (um a).trans (SymState.memEq_of_nil rfl s p a)
@@ -463,22 +451,22 @@ structure ResultAt (co : List Nat) (base : Word) (i : Nat) (s t : MachineState) 
   save : ∀ c < 22, ∀ j < 43, Point 3 ((i+1)*946) (index i c j) t (Sparse.read y.2 c j)
 
 def unitCost (i : Nat) :=
-  (ExecCost.mk 4 4 0 0).add (((Compact.price 3 (first 3 i) (row91 3).size).add ⟨1,1,0,0⟩).add ⟨4,4,0,0⟩)
+  (ExecCost.mk 4 4 0 0).add (((price 3 (first 3 i) (row91 3).size).add ⟨1,1,0,0⟩).add ⟨4,4,0,0⟩)
 
 theorem turn (sites : Sites image) (hc : CodeAt image base code) (hi : i < 412) (h : State co base i s) :
     SimRun image s (Sparse.leafM i co) (unitCost i).steps fun t y k =>
       ResultAt co base i s t y ∧ k = unitCost i := by
   obtain ⟨u,su,pu,ra,ru,mu,g,cur⟩ := enter hc hi h
   have sp : Space (src i) (dst i) := by unfold src dst; constructor <;> omega
-  have run := leaf_return (l := 3) (lf := i) (base := 0x2a14) sp hi sites.bank rfl sites.body sites.back pu ((ru .x8 (by decide)).trans h.x8) g cur
+  have run := leaf_return sp hi sites.body sites.back pu g cur
   have link : CodeAt image (base+172) advance := by
     have link := (split_code (split_code (split_code (split_code hc).2).2).2).1
     change CodeAt image (base+156+12+4) _ at link
     rw [BitVec.add_assoc,BitVec.add_assoc] at link
     exact link
-  have step : SimRun image u (Sparse.leafM i co) (((Compact.price 3 (first 3 i) (row91 3).size).steps+1)+4)
+  have step : SimRun image u (Sparse.leafM i co) (((price 3 (first 3 i) (row91 3).size).steps+1)+4)
       (fun t y k => ResultAt co base i s t y ∧
-        k = ((Compact.price 3 (first 3 i) (row91 3).size).add ⟨1,1,0,0⟩).add ⟨4,4,0,0⟩) := by
+        k = ((price 3 (first 3 i) (row91 3).size).add ⟨1,1,0,0⟩).add ⟨4,4,0,0⟩) := by
     refine run.then_steps_var ?_
     rintro v y k ⟨pv,len,roots,b,m,r,rfl⟩ _
     have rv : RegsPreserved regs s v := ru.trans m.regs (by decide) (by decide)
@@ -540,7 +528,7 @@ theorem finish (sites : Sites image) (hc : CodeAt image base code) (h : State co
   obtain ⟨u,su,pu,ra,ru,mu⟩ := call_run link h.pc rfl h.x18 rfl
   have cur : Cursor 3 points u := cursor_same ru (by decide) (by decide) (by decide) h.cur
   obtain ⟨v,uv,pv,rv,mv,keep,pad⟩ := flush_run sites.flush pu cur
-  have step := Steps.of_ret sites.done 0 rfl v (by simpa using (show v.pc = 0x300c from pv))
+  have step := Steps.of_ret sites.done 0 rfl v (by simpa using (show v.pc = 0x6aa0 from pv))
   refine ⟨_,(su.trans uv).trans step,?_,(rv .x2 (by decide)).trans (ru .x2 (by decide)),?_,?_,pad,rfl,by simp⟩
   · change v.getReg .x1 &&& ~~~1#64 = _
     rw [rv .x1 (by decide),ra,BitVec.add_assoc]; rfl
@@ -591,13 +579,13 @@ theorem Finished.cons {u : MachineState} {n : Nat} {ys : List Leaf} {y : Leaf}
 bitmap writes depends on the global cursor, including partial words. -/
 def costToEnd (i n : Nat) : ExecCost :=
   let d := putCost 3 points - putCost 3 (i*946)
-  ⟨18609*n+d+3,140577*n+d+3,924*n,924*n⟩
+  ⟨18432*n+d+3,140400*n+d+3,924*n,924*n⟩
 
 theorem cost_step {n : Nat} (h : i+(n+1) = 412) :
     costToEnd i (n+1) = (unitCost i).add (costToEnd (i+1) n) := by
   have a := put_mono 3 (show i*946 ≤ (i+1)*946 by omega)
   have b := put_mono 3 (show (i+1)*946 ≤ points by change _ ≤ 389752; omega)
-  rw [unitCost,Compact.price,Compact.bodyPrice,count,leaf_charge,show (row91 3).size = 22 from rfl]
+  rw [unitCost,price,count,leaf_charge]
   rw [show first 3 i = i*946 from rfl,show (3 : Fin 4).val = 3 from rfl,show SFit.activeCount 3 = 946 from rfl,
     show i*946+946 = (i+1)*946 by omega]
   simp only [costToEnd,show 3%2 = 1 from rfl,
@@ -649,11 +637,11 @@ theorem Finished.results {ys : List Leaf} (h : Finished base 0 412 s t ys) :
 return from the final bitmap store. Includes the 39 setup instructions. -/
 theorem run (sites : Sites image) (hc : CodeAt image base code) (pc : s.pc = base)
     (start : Starts co s) (ro : DataAt (paddedFoldTable (row91 3)) (tabBase 3) s) :
-    SimRun image s (seqM (fun j => Sparse.leafM j co) (htN 3) 0) 10803233 fun t ys k =>
+    SimRun image s (seqM (fun j => Sparse.leafM j co) (htN 3) 0) 10730309 fun t ys k =>
       t.pc = base+192 ∧ t.getReg .x2 = s.getReg .x2 ∧ MemEqOutside (rows 0) s t ∧
       EndsAt t (ys.map Prod.fst) ∧ CacheAt t (ys.map Prod.snd) ∧
       (∀ b ≥ 56, (t.getMem (W (cacheEnd-8))).getLsbD b = false) ∧
-      k = ⟨10803233,61054049,380688,380688⟩ := by
+      k = ⟨10730309,60981125,380688,380688⟩ := by
   obtain ⟨a,sa,ha,sp,m⟩ := init_run (split_code hc).1 pc start ro
   refine (SimRun.steps_then sa (loop sites hc 412 rfl ha)).conseq (by decide) ?_
   rintro t ys k ⟨c,⟨h,rfl⟩,_,rfl⟩ _
@@ -662,9 +650,9 @@ theorem run (sites : Sites image) (hc : CodeAt image base code) (pc : s.pc = bas
     h.results.1,h.results.2,h.pad,by decide⟩
 
 theorem tree_post {u : MachineState} {cycles : Nat} (sp : t.getReg .x2 = s.getReg .x2)
-    (pre : MemEqOutside (SFit.treeFrame 3 false) s t) (cap : cycles + 61054049 ≤ SFit.fresh 3)
+    (pre : MemEqOutside (SFit.treeFrame 3 false) s t) (cap : cycles + 60981125 ≤ SFit.fresh 3)
     (back : u.getReg .x2 = t.getReg .x2) (m : MemEqOutside (rows 0) t u) :
-    SFit.treePost 3 false s u (cycles+61054049) := by
+    SFit.treePost 3 false s u (cycles+60981125) := by
   refine ⟨back.trans sp,cap,pre.trans (m.mono ?_)⟩
   intro a ha
   simp [rows,dst,slab,isTop,chRng,SFit.treeFrame] at ha ⊢

@@ -1,6 +1,3 @@
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
--- Modified 2026-12-16 by PiHiker. Cycle proof adapted from @hashsmasher420, PR #979, 4553fa5f66d0 (Apache-2.0).
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.FtsVerLevel
 
@@ -20,20 +17,20 @@ set_option maxRecDepth 8000
 
 variable {gd : GoodDigest} {p : ParsedSig}
 
-shrincs_block d1 := symRun {} (cut 9 6) 0x161c#64 40
-shrincs_block d2 := symRun {} (cut 15 10) 0x1634#64 40
-shrincs_block d3 := symRun {} (cut 25 4) 0x165c#64 40
-shrincs_block d4 := symRun {} (cut 29 17) 0x166c#64 40
-shrincs_block d5 := symRun {} (cut 46 4) 0x16b0#64 40
-shrincs_block d6 := symRun {} (cut 50 13) 0x16c0#64 40
-shrincs_block d8 := symRun {} (cut 65 3) 0x16fc#64 40
-shrincs_block d9 := symRun {} (cut 68 1) 0x1708#64 40
-shrincs_block d10 := symRun {} (cut 169 2) 0x189c#64 40
+shrincs_block d1 := symRun {} (cut 9 6) 0x1ca4#64 40
+shrincs_block d2 := symRun {} (cut 15 10) 0x1cbc#64 40
+shrincs_block d3 := symRun {} (cut 25 4) 0x1ce4#64 40
+shrincs_block d4 := symRun {} (cut 29 17) 0x1cf4#64 40
+shrincs_block d5 := symRun {} (cut 46 4) 0x1d38#64 40
+shrincs_block d6 := symRun {} (cut 50 13) 0x1d48#64 40
+shrincs_block d8 := symRun {} (cut 65 3) 0x1d84#64 40
+shrincs_block d9 := symRun {} (cut 68 1) 0x1d90#64 40
+shrincs_block d10 := symRun {} (cut 169 2) 0x1f24#64 40
 
 /-- Head of `bv_round_loop`: round `r`, top pair `t` of round `r + 1`. -/
 structure Rh (e : Env gd p) (r : Nat) (t : Node × Node) (s : MachineState) : Prop where
   fr : Fr e s
-  pc : s.pc = 0x161c#64
+  pc : s.pc = 0x1ca4#64
   x9 : s.getReg .x9 = BitVec.ofNat 64 r
   fst : r ≠ 14 → NodeRegs s .x18 .x19 .x20 t.1
   snd : r ≠ 14 → NodeRegs s .x25 .x26 .x27 t.2
@@ -82,7 +79,7 @@ theorem Fr.levels {e : Env gd p} {s : MachineState} (h : Fr e s) {r : Nat} (hr :
     exact hb
 
 theorem roundA {e : Env gd p} {r : Nat} {q : Node × Node} {s : MachineState} (h : Rh e r q s) (hr : r < 15) :
-    ∃ t k c, k ≤ 44 ∧ c ≤ 44 ∧ Steps Survive.verifyImage s k c t ∧ Ru e r q t ∧ t.pc = 0x165c#64 ∧ t.getReg .x22 = BitVec.ofNat 64 (gd.owner r) := by
+    ∃ t k c, k ≤ 44 ∧ c ≤ 44 ∧ Steps Survive.verifyImage s k c t ∧ Ru e r q t ∧ t.pc = 0x1ce4#64 ∧ t.getReg .x22 = BitVec.ofNat 64 (gd.owner r) := by
   have hlo := e.lo
   have ear : ∀ k, (BitVec.ofNat 64 r) <<< 3 + BitVec.ofNat 64 k = BitVec.ofNat 64 (k + 8 * r) := fun k => by
     rw [bv_shl_ofNat_eq _ 3 (by decide) (by omega), bv_ofNat_add]; congr 1; omega
@@ -115,7 +112,7 @@ theorem roundA {e : Env gd p} {r : Nat} {q : Node × Node} {s : MachineState} (h
       have := hb (e.sp.toNat, e.sp.toNat + 144) (by simp [Env.rg])
       rw [uo b (by simp only at this; omega)]; exact h.fr.mem b hb
     · rw [uo _ (by omega)]; exact h.fr.ra
-  have upc : u.pc = 0x1634#64 := rfl
+  have upc : u.pc = 0x1cbc#64 := rfl
   clear_value u
   -- leaf, owner, word number
   have g : ∀ a, 0x1400 ≤ a → a < 0x1578 → u.getMem (BitVec.ofNat 64 a) = e.s0.getMem (BitVec.ofNat 64 a) := fun a h1 h2 => hFu.get a (by omega)
@@ -140,7 +137,7 @@ theorem roundA {e : Env gd p} {r : Nat} {q : Node × Node} {s : MachineState} (h
   have vr : RegsPreserved [.x1, .x5, .x11, .x12, .x21, .x22, .x23] u v := resRegs rfl u
   have vm : ∀ a, v.getMem a = u.getMem a := resMem rfl u
   have vpc : v.pc = Survive.VF_PC_rank_lookup := rfl
-  have v1 : v.getReg .x1 = 0x165c#64 := by simp only [hv, Result.toState_getReg, d2.res, RegFile.get, E.eval]
+  have v1 : v.getReg .x1 = 0x1ce4#64 := by simp only [hv, Result.toState_getReg, d2.res, RegFile.get, E.eval]
   have v11 : v.getReg .x11 = BitVec.ofNat 64 ((gd.ch.wd ⟨r, hr⟩).val) := by
     simp only [hv, Result.toState_getReg, d2.res, RegFile.get, E.eval, BinOp.eval, u6, l3]
   have v12 : v.getReg .x12 = ADDR_BGS_DIGS := by simp only [hv, Result.toState_getReg, d2.res, RegFile.get, E.eval]
@@ -204,7 +201,7 @@ theorem rounds_succ (r : Nat) (t : Node × Node) : ftsVerifyRoundsM gd p (r + 1)
 def botN (r : Nat) (ds : List Nat) : Nat := if r = 14 then ds.getD 2 0 else 1
 
 /-- After the last register moves: to the head of the climb. -/
-theorem roundC {e : Env gd p} {r : Nat} {nd : Node} {s : MachineState} (h : Lv e r s) (hpc : s.pc = 0x1708#64)
+theorem roundC {e : Env gd p} {r : Nat} {nd : Node} {s : MachineState} (h : Lv e r s) (hpc : s.pc = 0x1d90#64)
     (h23 : s.getReg .x23 = BitVec.ofNat 64 (gd.ch.leaf r)) (hn : NodeRegs s .x18 .x19 .x20 nd) :
     ∃ t, Steps Survive.verifyImage s 1 1 t ∧ Hd e r (roundL r - 1) (gd.ch.leaf r) nd t := by
   have st := blk 68 1 d9 rfl (by decide) s hpc (by simp [Result.obligs, d9.res, Oblig.all])
@@ -213,9 +210,9 @@ theorem roundC {e : Env gd p} {r : Nat} {nd : Node} {s : MachineState} (h : Lv e
   rw [Nat.sub_self]
   simp only [Result.toState_getReg, d9.res, RegFile.get, E.eval]
 
-theorem roundB (MG : MergeSpec) {e : Env gd p} {r : Nat} {q : Node × Node} {s : MachineState} (h : Ru e r q s) (hr : r < 15) (hpc : s.pc = 0x165c#64)
+theorem roundB (MG : MergeSpec) {e : Env gd p} {r : Nat} {q : Node × Node} {s : MachineState} (h : Ru e r q s) (hr : r < 15) (hpc : s.pc = 0x1ce4#64)
     (h22 : s.getReg .x22 = BitVec.ofNat 64 (gd.owner r)) :
-    Sim s (botM gd p r q) (if r = 14 then 52 + 21 * botN r (gd.ch.digitsAt gd.pos.U r) else 293) (botN r (gd.ch.digitsAt gd.pos.U r) + 1) (fun t nd => Hd e r (roundL r - 1) (gd.ch.leaf r) nd t) := by
+    Sim s (botM gd p r q) (540 + 21 * botN r (gd.ch.digitsAt gd.pos.U r)) (botN r (gd.ch.digitsAt gd.pos.U r) + 1) (fun t nd => Hd e r (roundL r - 1) (gd.ch.leaf r) nd t) := by
   have hlf : gd.ch.leaf r < 4096 := lt_of_lt_of_le (leaf_lt gd hr) ((Nat.pow_le_pow_right (by decide) (roundL_le r).2).trans (by decide))
   have st1 := blk 25 4 d3 rfl (by decide) s hpc (by simp [Result.obligs, d3.res, Oblig.all])
   set u := d3.res.toState s with hu
@@ -224,7 +221,7 @@ theorem roundB (MG : MergeSpec) {e : Env gd p} {r : Nat} {q : Node × Node} {s :
   have u24 : u.getReg .x24 = BitVec.ofNat 64 (bgsWord1 gd.pos.nat 0 (gd.owner r)) := by
     simp only [hu, Result.toState_getReg, d3.res, RegFile.get, E.eval, BinOp.eval, h.fr.x8, h22, BitVec.reduceToNat, Nat.reduceMod]
     exact word1 _ _ (lt_trans (posNat_lt gd.pos) (by decide)) (lt_trans (owner_lt gd r) (by decide))
-  have upc : u.pc = if r = 14 then 0x166c#64 else 0x16c0#64 := by
+  have upc : u.pc = if r = 14 then 0x1cf4#64 else 0x1d48#64 := by
     simp only [hu, Result.toState_pc, d3.res, E.eval, CmpOp.eval, h.x9]
     clear * - hr; revert r; decide
   have hFu : Fr e u := h.fr.step ur (memAll um) (by decide)
@@ -253,8 +250,8 @@ theorem roundB (MG : MergeSpec) {e : Env gd p} {r : Nat} {q : Node × Node} {s :
     set v := d4.res.toState u with hv
     have vr : RegsPreserved [.x1, .x5, .x6, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17, .x21] u v := resRegs rfl u
     have vm : ∀ a, v.getMem a = u.getMem a := resMem rfl u
-    have vpc : v.pc = Survive.VF_PC_run_chain := rfl
-    have v1 : v.getReg .x1 = 0x16b0#64 := by simp only [hv, Result.toState_getReg, d4.res, RegFile.get, E.eval]
+    have vpc : v.pc = VF_PC_run_chain := rfl
+    have v1 : v.getReg .x1 = 0x1d38#64 := by simp only [hv, Result.toState_getReg, d4.res, RegFile.get, E.eval]
     have v21 : v.getReg .x21 = BitVec.ofNat 64 (roundL 14) := by simp only [hv, Result.toState_getReg, d4.res, RegFile.get, E.eval]; rfl
     have vn : NodeRegs v .x10 .x11 .x12 p.guard := by
       refine ⟨?_, ?_, ?_⟩ <;> simp only [hv, Result.toState_getReg, d4.res, RegFile.get, E.eval, g0, g1, g2]
@@ -291,7 +288,7 @@ theorem roundB (MG : MergeSpec) {e : Env gd p} {r : Nat} {q : Node × Node} {s :
     set v := d6.res.toState u with hv
     have vr : RegsPreserved [.x1, .x5, .x10, .x11, .x12, .x13, .x14, .x15, .x16, .x17] u v := resRegs rfl u
     have vm : ∀ a, v.getMem a = u.getMem a := resMem rfl u
-    have vpc : v.pc = 0x2004#64 := rfl
+    have vpc : v.pc = 0x29ac#64 := rfl
     have v22 := (vr .x22 (by decide)).trans ((ur _ (by decide)).trans h22)
     have v10 : v.getReg .x10 = packHdr0 0 KIND_BGS_LEAF r (gd.ch.leaf r) 0 0 0 := by
       simp only [hv, Result.toState_getReg, d6.res, RegFile.get, E.eval, BinOp.eval, u9, u23, BitVec.reduceToNat, Nat.reduceMod]
@@ -305,7 +302,7 @@ theorem roundB (MG : MergeSpec) {e : Env gd p} {r : Nat} {q : Node × Node} {s :
       (vr _ (by decide)).trans (u21 h14), (vm _).trans urnd, fun d hd => (vm _).trans (ud d hd)⟩
     have v23 := (vr .x23 (by decide)).trans u23
     clear_value v
-    refine Sim.mono (K := 4 + (13 + (272 + (3 + (1 + 0))))) (B := 2 + 0) ?_ (by decide) le_rfl (fun _ _ h => h)
+    refine Sim.mono (K := 4 + (13 + (512 + (3 + (1 + 0))))) (B := 2 + 0) ?_ (by decide) le_rfl (fun _ _ h => h)
     refine Sim.steps st1 4 (by decide) (by decide) (Sim.steps st2 13 (by decide) (by decide) ?_)
     rw [← bind_pure (ftsVerifyMergeM _ _ _ _ _ _)]
     refine Sim.bind (MG e r q v (by omega) vpc hLv v23 v10 vl vr' v11 v22) ?_
@@ -326,99 +323,37 @@ theorem edge_cap (gd : GoodDigest) (r : Nat) (hr : r < 15) (d : Nat) (hd : d < r
     split_ifs <;> revert d <;> decide
   · exact (by decide : ∀ i < 15, ∀ j < roundL i, CodeW.cap i j ≤ 12) r hr d hd
 
-def rndK (r : Nat) : Nat :=
-  if r = 0 then 1781 else if r = 1 then 1760 else if r < 14 then 1536 else 1260
-
-private theorem list_sum3 (xs : List Nat) (h3 : xs.length = 3) :
-    xs.getD 0 0 + xs.getD 1 0 + xs.getD 2 0 = xs.sum := by
-  rcases xs with _ | ⟨x0, _ | ⟨x1, _ | ⟨x2, _ | xs'⟩⟩⟩ <;> simp at h3
-  simp [List.getD]; omega
-
-private theorem list_sum4 {xs : List Nat} (h4 : xs.length = 4) :
-    xs.getD 0 0 + xs.getD 1 0 + xs.getD 2 0 + xs.getD 3 0 = xs.sum := by
-  rcases xs with _ | ⟨x0, _ | ⟨x1, _ | ⟨x2, _ | ⟨x3, _ | xs'⟩⟩⟩⟩ <;> simp at h4
-  simp [List.getD]; omega
-
-theorem wk_bot_exact (gd : GoodDigest) (r : Nat) (hr : r < 15) :
-    wk gd r (gd.ch.digitsAt gd.pos.U r) (roundL r) +
-      (if r = 14 then (gd.ch.digitsAt gd.pos.U r).getD 2 0 else 0) ≤
-    (if r = 0 then 34 else if r = 1 then 33 else if r < 14 then 31 else 38) ∧
-    wk gd r (gd.ch.digitsAt gd.pos.U r) (roundL r) + botN r (gd.ch.digitsAt gd.pos.U r) ≤ 39 := by
-  obtain ⟨hlen, hsum, _⟩ := (CodeW.wordsAt_ok gd.pos.U (gd.owner r) r hr).2 _ (digits_mem gd hr)
-  by_cases h0 : r = 0
-  · subst h0
-    have hl : roundL 0 = 4 := rfl
-    have hc : (CodeW.capsAt gd.pos.U (gd.owner 0) 0) = [4, 6, 8, 8] := rfl
-    have h4 : (gd.ch.digitsAt gd.pos.U 0).length = 4 := by rw [hlen, hc]; rfl
-    have hs4 := list_sum4 h4
-    rw [hsum] at hs4
-    have hcs : ([4, 6, 8, 8] : List Nat).getD 0 0 + ([4, 6, 8, 8] : List Nat).getD 1 0 +
-        ([4, 6, 8, 8] : List Nat).getD 2 0 + ([4, 6, 8, 8] : List Nat).getD 3 0 = 26 := by decide
-    simp only [wk, hl, botN, if_true, show (0 : Nat) ≠ 14 by decide, if_false,
-      CodeW.capAt, hc, show CodeW.roundE 0 = 8 from rfl] at hs4 ⊢
+theorem wk_le (gd : GoodDigest) (r : Nat) (hr : r < 15) (d : Nat) (hd : d ≤ roundL r) :
+    wk gd r (gd.ch.digitsAt gd.pos.U r) d ≤ 24*d := by
+  induction d with
+  | zero => simp [wk]
+  | succ d ih =>
+    have cap := edge_cap gd r hr d hd
+    have digit := digit_le gd hr (lt_of_lt_of_le hd (roundL_caps r hr))
+    rw [wk]
     omega
-  · by_cases h1 : r = 1
-    · subst h1
-      have hl : roundL 1 = 4 := rfl
-      have h4 : (gd.ch.digitsAt gd.pos.U 1).length = 4 := by
-        rw [hlen]; simp only [CodeW.capsAt, if_true]; split_ifs <;> rfl
-      have hs4 := list_sum4 h4
-      rw [hsum] at hs4
-      have hcSum : CodeW.capAt gd.pos.U (gd.owner 1) 1 0 + CodeW.capAt gd.pos.U (gd.owner 1) 1 1 +
-          CodeW.capAt gd.pos.U (gd.owner 1) 1 2 + CodeW.capAt gd.pos.U (gd.owner 1) 1 3 ≤ 24 := by
-        simp only [CodeW.capAt, CodeW.capsAt, if_true]
-        split_ifs <;> decide
-      simp only [wk, hl, botN, show (1 : Nat) ≠ 0 by decide, if_true, show (1 : Nat) ≠ 14 by decide,
-        if_false, show CodeW.roundE 1 = 9 from rfl] at hs4 ⊢
-      omega
-    · by_cases h14 : r < 14
-      · have hl : roundL r = 3 := by simp [roundL, show ¬ r < 2 by omega, h14]
-        have hc : CodeW.capsAt gd.pos.U (gd.owner r) r = [8, 8, 6] := by
-          simp [CodeW.capsAt, h1, CodeW.caps, h0, h14]
-        have h3 : (gd.ch.digitsAt gd.pos.U r).length = 3 := by rw [hlen, hc]; rfl
-        have hs3 := list_sum3 _ h3
-        rw [hsum] at hs3
-        have he : CodeW.roundE r = 9 := by simp [CodeW.roundE, h0, h14, show r < 2 ↔ r = 0 ∨ r = 1 by omega]
-        have hcs : ([8, 8, 6] : List Nat).getD 0 0 + ([8, 8, 6] : List Nat).getD 1 0 +
-            ([8, 8, 6] : List Nat).getD 2 0 = 22 := by decide
-        simp only [wk, hl, botN, h0, h1, h14, show r ≠ 14 by omega, if_true, if_false,
-          CodeW.capAt, hc, he] at hs3 ⊢
-        omega
-      · obtain rfl : r = 14 := by omega
-        have hl : roundL 14 = 2 := rfl
-        have hc : CodeW.capsAt gd.pos.U (gd.owner 14) 14 = [9, 12, 17] := rfl
-        have h3 : (gd.ch.digitsAt gd.pos.U 14).length = 3 := by rw [hlen, hc]; rfl
-        have hs3 := list_sum3 _ h3
-        rw [hsum] at hs3
-        have hcs : ([9, 12, 17] : List Nat).getD 0 0 + ([9, 12, 17] : List Nat).getD 1 0 = 21 := by decide
-        simp only [wk, hl, botN, if_true, show (14 : Nat) ≠ 0 by decide, show (14 : Nat) ≠ 1 by decide,
-          show ¬ (14 : Nat) < 14 by decide, if_false, CodeW.capAt, hc, show CodeW.roundE 14 = 17 from rfl] at hs3 ⊢
-        omega
 
-def sumK : Nat → Nat | 0 => 0 | r + 1 => rndK r + sumK r
-def sumB : Nat → Nat | 0 => 0 | r + 1 => 43 + sumB r
+def sumK : Nat → Nat | 0 => 0 | r + 1 => 3700 + sumK r
+def sumB : Nat → Nat | 0 => 0 | r + 1 => 120 + sumB r
 
 /-- One round without the rest. -/
 theorem round (MG : MergeSpec) {e : Env gd p} {r : Nat} {q : Node × Node} {s : MachineState} (h : Rh e r q s) (hr : r < 15) {K B : Nat}
     {Q : MachineState → Node × Node → Prop} (hrec : ∀ t q', TopQ e r q' t → Sim t (ftsVerifyRoundsM gd p r q') (2 + K) B Q) :
-    Sim s (ftsVerifyRoundsM gd p (r + 1) q) (rndK r + K) (43 + B) Q := by
+    Sim s (ftsVerifyRoundsM gd p (r + 1) q) (3700 + K) (120 + B) Q := by
   obtain ⟨hL2, hL4⟩ := roundL_le r
-  obtain ⟨hwb, hwbB⟩ := wk_bot_exact gd r hr
+  have cw := wk_le gd r hr (roundL r) le_rfl
+  have cb : botN r (gd.ch.digitsAt gd.pos.U r) ≤ 17 := by
+    unfold botN
+    split
+    · subst r
+      exact digit_le gd (r := 14) (d := 2) (by decide) (by decide)
+    · decide
   have hlf := leaf_lt gd hr
   obtain ⟨t, k, c, hk, hc, st, hu, tpc, t22⟩ := roundA h hr
   rw [rounds_succ]
   obtain ⟨L, hL⟩ : ∃ L, roundL r = L + 1 := ⟨roundL r - 1, by omega⟩
-  have hKbound : 44 + ((if r = 14 then 52 + 21 * botN r (gd.ch.digitsAt gd.pos.U r) else 293) +
-      ((182 * (L + 1) + 21 * wk gd r (gd.ch.digitsAt gd.pos.U r) (L + 1)) + (2 + K))) ≤ rndK r + K := by
-    rw [← hL]
-    unfold rndK roundL botN at *
-    split_ifs at hwb ⊢ <;> omega
-  have hBbound : botN r (gd.ch.digitsAt gd.pos.U r) + 1 + ((L + wk gd r (gd.ch.digitsAt gd.pos.U r) (L + 1)) + B) ≤ 43 + B := by
-    rw [hL] at hwbB
-    omega
-  refine Sim.mono (K := 44 + ((if r = 14 then 52 + 21 * botN r (gd.ch.digitsAt gd.pos.U r) else 293) +
-      ((182 * (L + 1) + 21 * wk gd r (gd.ch.digitsAt gd.pos.U r) (L + 1)) + (2 + K))))
-    (B := botN r (gd.ch.digitsAt gd.pos.U r) + 1 + ((L + wk gd r (gd.ch.digitsAt gd.pos.U r) (L + 1)) + B)) ?_ hKbound hBbound (fun _ _ h => h)
+  refine Sim.mono (K := 44 + ((540 + 21 * botN r (gd.ch.digitsAt gd.pos.U r)) + ((182 * (L + 1) + 21 * wk gd r (gd.ch.digitsAt gd.pos.U r) (L + 1)) + (2 + K))))
+    (B := botN r (gd.ch.digitsAt gd.pos.U r) + 1 + ((L + wk gd r (gd.ch.digitsAt gd.pos.U r) (L + 1)) + B)) ?_ (by rw [hL] at cw; omega) (by rw [hL] at cw; omega) (fun _ _ h => h)
   refine Sim.steps st 44 hk hc (Sim.bind (roundB MG hu hr tpc t22) fun u nd hH => ?_)
   rw [hL] at hlf ⊢
   rw [hL, Nat.add_sub_cancel] at hH

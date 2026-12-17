@@ -1,12 +1,3 @@
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- PiHiker, 2026-12-16. Expand the signer prefix in place before the existing data loader.
--- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
--- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
--- Modified 2026-12-16 by PiHiker. Restore 1050 table words through the aligned byte-index window.
--- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
--- Modified 2026-12-16 by PiHiker. Include the compressed fold table in the image size.
--- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
--- Modified 2026-12-16 by PiHiker. Restore compressed rank tables before entering the unchanged readers.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Update intermediate signer byte-size identities. Use the compact read-only data layout. Use the shortened NTT section size. Use the new symmetric table size.
 import ShrincsGolfCandidate.Match.Machine.SparseTree
@@ -536,12 +527,12 @@ open Starts (Parts)
 open Sr.UO.Retry (Lower.route)
 open ShrincsGolfCandidate.S2795.Machine.Specs
 
-/-- Leave the whole batch continuation at 0x39cc available to the shared
+/-- Leave the whole batch continuation at 0x7460 available to the shared
 selector. Only the return jump depends on the number of child words. -/
-def entry (children : List (BitVec 32)) : Word := Fold91.next 0x39cc children
+def entry (children : List (BitVec 32)) : Word := Fold91.next 0x7460 children
 
 structure At (im : Image) (pc : Word) : Prop where
-  enter : ∀ s : MachineState, s.pc = 0x3484 → Steps im s 1 1 (s.setPC pc)
+  enter : ∀ s : MachineState, s.pc = 0x6f18 → Steps im s 1 1 (s.setPC pc)
   body : CodeAt im pc code
 
 variable {p : Parts} {sk : SecretKey} {msg : Message}
@@ -549,8 +540,8 @@ variable {p : Parts} {sk : SecretKey} {msg : Message}
 theorem linked (h : p.Fits) (children tail : List (BitVec 32))
     (rest : p.rest = children ++ (code ++ tail)) (d : BitVec 21)
     (dec : decodeInstruction p.stop = some (.base (.JAL .x0 d)))
-    (target : 0x3484 + signExtend21 d = entry children) :
-    At p.image (entry children) ∧ CodeAt p.image 0x39cc children ∧
+    (target : 0x6f18 + signExtend21 d = entry children) :
+    At p.image (entry children) ∧ CodeAt p.image 0x7460 children ∧
     CodeAt p.image (entry children+72) tail := by
   have link := p.link h
   have gate := (Sr.UO.Retry.Lower.routed link.lower link.route).2.1
@@ -564,7 +555,7 @@ theorem linked (h : p.Fits) (children tail : List (BitVec 32))
 
 theorem size (h : p.Fits) (children tail : List (BitVec 32))
     (rest : p.rest = children ++ (code ++ tail)) :
-    p.image.byteSize = 16584+4*(children.length+tail.length)+p.extra.length := by
+    p.image.byteSize = 155320+4*(children.length+tail.length)+p.extra.length := by
   rw [p.byteSize h,rest,List.length_append,List.length_append,show code.length = 18 from rfl]
   omega
 
@@ -573,10 +564,10 @@ read-only section intact. -/
 theorem inputs (h : p.Fits) (inp : p.Inputs s sk msg)
     (mem : ∀ a : Word, a.toNat < 80 ∨ 0xfa0000 ≤ a.toNat → t.getMem a = s.getMem a) :
     p.Inputs t sk msg := by
-  have base : 0xfa2660 ≤ dataBase p.runtime := by
+  have base : 0xfa2660 ≤ dataBase p.image := by
     rw [p.image_eq]
     exact (Link.linked (Link.conversions p.body) _ (p.data_fit h).1 (p.data_fit h).2).2.2.1
-  have bound : dataBase p.runtime+p.runtime.data.length = 2^24 := (p.layout h).2
+  have bound : dataBase p.image+p.image.data.length = 2^24 := (p.layout h).2
   refine ⟨fun i hi => (mem _ ?_).trans (inp.1 i hi),fun i hi => (mem _ ?_).trans (inp.2.1 i hi),
     fun i hi => (mem _ ?_).trans (inp.2.2 i hi)⟩
   all_goals rw [bv_ofNat_toNat_of_lt (by omega)]; omega
@@ -635,7 +626,7 @@ def ResultAt (p : Parts) (pc : Word) (sk : SecretKey) (msg : Message)
   | some q => t.pc = pc+72 ∧ Ready p t sk msg ⟨q,z.2⟩
 
 theorem release_run (h : p.Fits) (hc : At p.image pc)
-    {z : TreeOut × Sparse.Cache} (picked : Sr.TopE.Picked 0x3484 0xfa0000 s z.1.top)
+    {z : TreeOut × Sparse.Cache} (picked : Sr.TopE.Picked 0x6f18 0xfa0000 s z.1.top)
     (fit : ∀ q, z.1.top = some q → FitPair (htShape 3) q)
     (cache : Fold91.Trace.TopLoop.CacheAt s z.2) (inp : p.Inputs s sk msg) :
     ∃ k t, k ≤ 32815 ∧ Steps p.image s k k t ∧ ResultAt p pc sk msg t z := by
@@ -670,18 +661,17 @@ theorem release_run (h : p.Fits) (hc : At p.image pc)
     · intro a ha _
       exact (fr a (by simp [frame]; omega)).trans (mem a)
 
-def budget := Starts.Parts.preSteps+(Starts.steps 3+1+(10803233+3)+SFit.lists 3)+32815
+def budget := 9+(Starts.steps 3+1+(10730309+3)+SFit.lists 3)+32815
 
 /-- On success no live state depends on the temporary T3 lists or the
 search heap. On failure the next instruction halts with exit code one. -/
 theorem start_run (h : p.Fits) (hc : At p.image pc) {sub : Submission}
     (lay : sub.layout = layout69) (image : sub.image .sign = p.image)
-    (children : Sr.TopE.Select.Children p.image 0x3488 0xfa0000) (sk : SecretKey) (msg : Message) :
+    (children : Sr.TopE.Select.Children p.image 0x6f1c 0xfa0000) (sk : SecretKey) (msg : Message) :
     SimRun p.image (initialState sub .sign (sk,msg)) (Sparse.treeM searchP (skSeedOf sk)) budget
-      fun t z c => ResultAt p pc sk msg t z ∧ c.blocks ≤ 492598 ∧ c.cycles ≤ SFit.layer 3+13595913 := by
+      fun t z c => ResultAt p pc sk msg t z ∧ c.blocks ≤ 492598 ∧ c.cycles ≤ SFit.layer 3+32824 := by
   refine (p.sparseTree_spec h lay image children sk msg).then_steps_var ?_
   rintro s z c ⟨pick,fit,cache,inp,_,blocks,cap⟩ _
-  have bootCap : Starts.Parts.preCycles = 13563098 := by decide
   obtain ⟨k,t,hk,run,post⟩ := release_run h hc pick fit cache inp
   refine ⟨k,k,t,hk,run,post,?_,?_⟩ <;> simp only [ExecCost.add,Nat.add_zero] <;> omega
 

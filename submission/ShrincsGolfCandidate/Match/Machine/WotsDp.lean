@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Use the shared table predicate. Check the storage shape of the four layers.
 import ShrincsGolfCandidate.Match.Machine.WotsDpRows
@@ -24,12 +23,12 @@ def WotsTablesAt (s : MachineState) (l : Fin 4) : Prop :=
   DpStored (dpBytes (htW l) 0 (htRight l)) (wotsRightBase l) s
 
 /-- `unrank_wots` (with `unrank_half` and `divmod_128_64`): the word of number `rk`. -/
-theorem unrankWots_sharp {image : Image} {b : Word} (hW : WotsAt image b) (s : MachineState) (hpc : s.pc = b + WOTS_unrank_wots) (l rk : Nat) (m : Word)
+theorem unrankWots_spec {image : Image} {b : Word} (hW : WotsAt image b) (s : MachineState) (hpc : s.pc = b + WOTS_unrank_wots) (l rk : Nat) (m : Word)
     (hl : l < 4) (hrk : rk < N_HTX l) (hm : WotsMetaAt s m ⟨l,hl⟩) (hm8 : m.toNat % 8 = 0) (hmlo : (s.getReg .x2).toNat ≤ m.toNat)
     (hmhi : m.toNat + 128 ≤ MEMORY_BYTES) (hlo : (s.getReg .x2).toNat ≤ RO_FOLD_ODD)
     (hdp : WotsTablesAt s ⟨l,hl⟩) (hsp : StackOK s 48)
     (ha0 : s.getReg .x10 = m) (ha1 : s.getReg .x11 = BitVec.ofNat 64 rk) (ha2 : s.getReg .x12 = BitVec.ofNat 64 (rk / 2 ^ 64)) :
-    ∃ t k cyc, k ≤ 10800 ∧ cyc ≤ 708 + 37 * htL l + 27 * htV l ∧ Steps image s k cyc t ∧ Ret s t callerClob [(0x1260, 0x1260 + 8 * htL l), stk s 48] ∧
+    ∃ t k cyc, k ≤ 13000 ∧ cyc ≤ 13500 ∧ Steps image s k cyc t ∧ Ret s t callerClob [(0x1260, 0x1260 + 8 * htL l), stk s 48] ∧
       WDigs t (unrankWots l rk) (htL l) := by
     have H : 1 < htW l ∧ htCut l ≤ 11 ∧ htV l < 444 := by interval_cases l <;> decide
     have LH (j : Fin 4) : (11 = 11 ∨ 11 = 10 ∧ htW j.val = 54) ∧ (htW j.val = 43 → htV j.val ≤ 398) ∧
@@ -44,28 +43,16 @@ theorem unrankWots_sharp {image : Image} {b : Word} (hW : WotsAt image b) (s : M
       (WDp.table_of_bytes hdp.1 H.1 H.2.1 H.2.2 HL)
       (WDp.table_of_bytes hdp.2 H.1 (Nat.zero_le _) H.2.2 HR) hsp ha0 ha1 ha2
 
-/-- Retain the uniform public bound for the signer. -/
-theorem unrankWots_spec {image : Image} {b : Word} (hW : WotsAt image b) (s : MachineState) (hpc : s.pc = b + WOTS_unrank_wots) (l rk : Nat) (m : Word)
-    (hl : l < 4) (hrk : rk < N_HTX l) (hm : WotsMetaAt s m ⟨l,hl⟩) (hm8 : m.toNat % 8 = 0) (hmlo : (s.getReg .x2).toNat ≤ m.toNat)
-    (hmhi : m.toNat + 128 ≤ MEMORY_BYTES) (hlo : (s.getReg .x2).toNat ≤ RO_FOLD_ODD)
-    (hdp : WotsTablesAt s ⟨l,hl⟩) (hsp : StackOK s 48)
-    (ha0 : s.getReg .x10 = m) (ha1 : s.getReg .x11 = BitVec.ofNat 64 rk) (ha2 : s.getReg .x12 = BitVec.ofNat 64 (rk / 2 ^ 64)) :
-    ∃ t k cyc, k ≤ 13000 ∧ cyc ≤ 13500 ∧ Steps image s k cyc t ∧ Ret s t callerClob [(0x1260, 0x1260 + 8 * htL l), stk s 48] ∧
-      WDigs t (unrankWots l rk) (htL l) := by
-  obtain ⟨t,k,c,hk,hc,z⟩ := unrankWots_sharp hW s hpc l rk m hl hrk hm hm8 hmlo hmhi hlo hdp hsp ha0 ha1 ha2
-  have up : 708 + 37 * htL l + 27 * htV l ≤ 13500 := by interval_cases l <;> decide
-  exact ⟨t,k,c,by omega,hc.trans up,z⟩
-
 /-- The verifier calls the relocatable routine with the installed descriptor and tables. -/
 theorem verify_unrank (s : MachineState) (hpc : s.pc = VF_PC_unrank_wots) (l : Fin 4) (rk : Nat)
     (hrk : rk < N_HTX l) (hro : RodataAt s) (hlo : (s.getReg .x2).toNat ≤ RO_FOLD_ODD)
     (hsp : StackOK s 48) (ha0 : s.getReg .x10 = wotsMetaAddress l)
     (ha1 : s.getReg .x11 = BitVec.ofNat 64 rk) (ha2 : s.getReg .x12 = BitVec.ofNat 64 (rk / 2 ^ 64)) :
-    ∃ t k cyc, k ≤ 10800 ∧ cyc ≤ 708 + 37 * htL l + 27 * htV l ∧ Steps verifyImage s k cyc t ∧
+    ∃ t k cyc, k ≤ 13000 ∧ cyc ≤ 13500 ∧ Steps verifyImage s k cyc t ∧
       Ret s t callerClob [(0x1260, 0x1260 + 8 * htL l), stk s 48] ∧ WDigs t (unrankWots l rk) (htL l) := by
   have H : (wotsMetaAddress l).toNat % 8 = 0 ∧ RO_FOLD_ODD ≤ (wotsMetaAddress l).toNat ∧
       (wotsMetaAddress l).toNat + 128 ≤ MEMORY_BYTES := by fin_cases l <;> decide
-  exact unrankWots_sharp wotsAt_VF s hpc l.val rk _ l.isLt hrk (hro.wotsMeta l) H.1
+  exact unrankWots_spec wotsAt_VF s hpc l.val rk _ l.isLt hrk (hro.wotsMeta l) H.1
     (hlo.trans H.2.1) H.2.2 hlo (hro.wotsTables l) hsp ha0 ha1 ha2
 
 end Survive

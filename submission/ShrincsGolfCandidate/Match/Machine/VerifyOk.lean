@@ -1,6 +1,3 @@
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
--- Modified 2026-12-16 by PiHiker. Share the verifier's two WOTS loop bodies with an x1 return link.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.FtsVer
 import ShrincsGolfCandidate.Match.Machine.SmMerge
@@ -47,7 +44,7 @@ def Clean (l : Fin 4) (c : Nat) (a : Word) : Prop :=
         a.toNat ≠ src ∧ a.toNat ≠ src+16 ∧ a.toNat ≠ src+24
 
 def WalkFrame (l : Fin 4) (c : Nat) (s t : MachineState) : Prop :=
-  RegsPreserved (.x1 :: walkRegs) s t ∧ ∀ a, Clean l c a → t.getMem a = s.getMem a
+  RegsPreserved walkRegs s t ∧ ∀ a, Clean l c a → t.getMem a = s.getMem a
 
 theorem WalkFrame.trans {l : Fin 4} {c : Nat} {s t u : MachineState}
     (h : WalkFrame l c s t) (k : WalkFrame l c t u) : WalkFrame l c s u :=
@@ -173,7 +170,7 @@ theorem walk_prepare (l : Fin 4) {c st n tree lf : Nat} {s : MachineState} {v : 
       ((row91 l).plain ≤ c → t.getReg .x17 = pointer l c n) := by
   obtain ⟨bound,sym,more,_⟩ := checkedStep l c hc
   have pc : s.pc = foldPC (bodyIndex l c) := by simpa [loopPC] using h.pc
-  have len : bodyIndex l c + 2 ≤ 829 := by unfold storeIndex at bound; split at bound <;> omega
+  have len : bodyIndex l c + 2 ≤ 1852 := by unfold storeIndex at bound; split at bound <;> omega
   have run := piece_run sym len s pc trivial
   let u := (seqResult hiStep.res (bodyIndex l c+2)).toState s
   have ru : RegsPreserved ptrRegs s u := SymState.regsPreserved rfl s _
@@ -340,7 +337,7 @@ theorem walk_step (l : Fin 4) {c st n tree lf : Nat} {s : MachineState} {v : S54
   have regs : RegsPreserved walkRegs s t := rs.trans rt (by decide) (by decide)
   refine ⟨_,_,_,le_rfl,run,⟨pt,node,(regs _ (by decide)).trans h.x5,(regs _ (by decide)).trans h.x11,
     (regs _ (by decide)).trans h.x12,t13,t16,(regs _ (by decide)).trans h.x25,
-    (regs _ (by decide)).trans h.x27,(regs _ (by decide)).trans h.link,?_⟩,⟨regs.mono (by decide),?_⟩,?_⟩
+    (regs _ (by decide)).trans h.x27,?_⟩,⟨regs,?_⟩,?_⟩
   · split
     · exact (rt _ (by decide)).trans ((rz _).trans (u10.trans (by rw [sourceAt,if_pos (by assumption)])))
     · exact (rt _ (by decide)).trans ((rz _).trans (u17 (by omega)))
@@ -361,38 +358,18 @@ theorem walk_step (l : Fin 4) {c st n tree lf : Nat} {s : MachineState} {v : S54
     simp only [Cost, ExecCost.add, one]
     omega
 
-private theorem return_site (l : Fin 4) (c : Nat) :
-    CodeAt verifyImage (foldPC (endIndex l c)) [0x00008067#32] := by
-  have bound : endIndex l c + 1 ≤ 829 := by
-    unfold endIndex storeIndex bodyIndex
-    split <;> decide
-  have ret : (foldWords.drop (endIndex l c)).take 1 = [0x00008067#32] := by
-    unfold endIndex storeIndex bodyIndex
-    split <;> decide +kernel
-  have h := CodeAt.sub codeAt_fold (endIndex l c) 1 (by rw [foldWords_length]; exact bound)
-  rw [ret] at h
-  exact h
-
-private theorem foldPC_mask (i : Nat) : foldPC i &&& ~~~1#64 = foldPC i := by
-  apply bv_and_not_one_of_even
-  simp only [foldPC, BitVec.toNat_add, VF_PC_fold, BitVec.toNat_ofNat]
-  omega
-
 /-- The suffix walk retains the whole S54F trace in the model. The registers need only its top. -/
 theorem walk_run (l : Fin 4) {c tree lf : Nat} {v : S54F.Table} (hlo : lf < 1024)
     (hc : c < (row91 l).size) (n st : Nat) (height : st + n = (row91 l).top c)
     {s : MachineState} {x : Node} (b : Buffers l tree c v s)
     (h : WalkAt l lf c st n x s) :
-    SimRun verifyImage s ((row91 l).walkM (address tree lf) v c n st x) (22*n+1)
-      (fun t w k => t.pc = foldPC (afterIndex l c) ∧
-        NodeRegs t .x28 .x29 .x30 (w ((row91 l).top c)) ∧ WalkFrame l c s t ∧ Cost k (24*n+1) n) := by
+    SimRun verifyImage s ((row91 l).walkM (address tree lf) v c n st x) (22*n)
+      (fun t w k => t.pc = foldPC (endIndex l c) ∧
+        NodeRegs t .x28 .x29 .x30 (w ((row91 l).top c)) ∧ WalkFrame l c s t ∧ Cost k (24*n) n) := by
   induction n generalizing st s x with
   | zero =>
     rw [S54F.Row.walkM,Nat.mul_zero]
-    have step := Steps.of_ret (return_site l c) 0 rfl s (by simpa [loopPC] using h.pc)
-    refine simPure _ step ⟨?_,h.regs,⟨fun _ _ => rfl,fun _ _ => rfl⟩,costSteps _ _⟩
-    change s.getReg .x1 &&& ~~~1#64 = _
-    rw [h.link, foldPC_mask]
+    exact simPure _ (Steps.refl _) ⟨h.pc,h.regs,⟨RegsPreserved.refl _ _,fun _ _ => rfl⟩,costSteps _ _⟩
   | succ n ih =>
     rw [S54F.Row.walkM]
     refine ((walk_step l hlo hc height b h).bind (fun t a _ ht _ =>
@@ -413,10 +390,10 @@ def loadResult (l : Fin 4) (c : Nat) : Result :=
   let e := location .x20 (8*c)
   let rs := ((RegFile.init.set .x28 a.toE.ld).set .x29 b.toE.ld).set .x30 d.toE.ld
   ⟨⟨rs.set .x16 e.toE.ld,[],[.valid e 8,.valid d 8,.valid b 8,.valid a 8]⟩,
-    .ite .eq e.toE.ld (.c 0#64) (.c (foldPC (afterIndex l c))) (.c (foldPC (chainIndex l c+5))),
+    .ite .eq e.toE.ld (.c 0#64) (.c (foldPC (endIndex l c))) (.c (foldPC (chainIndex l c+5))),
     .branch,5,5⟩
 
-def setupN (l : Fin 4) (c : Nat) := if c < 4 then 13 else if c < (row91 l).plain then 9 else 12
+def setupN (l : Fin 4) (c : Nat) := if c < 4 then 12 else if c < (row91 l).plain then 8 else 10
 
 def cutFlag (c : Nat) : E :=
   .bin .sltu (location .x9 56).toE.ld (.c (BitVec.ofNat 64 (c+1)))
@@ -430,70 +407,9 @@ def startResult (l : Fin 4) (c : Nat) : Result :=
   let rs := (RegFile.init.set .x6 shift).set .x13 hdr
   let rs := if c < 4 then rs.set .x7 (.bin .add (cutFlag c) (.c 18446744073709551615#64)) else rs
   let rs := if c < (row91 l).plain then rs.set .x10 (.reg .x26)
-    else
-      let off := E.c (BitVec.ofNat 64 ((c-(row91 l).plain)*(htW l*4)))
-      (rs.set .x7 off).set .x17 (.bin .add ptr off)
-  let rs := rs.set .x1 (.c (foldPC (afterIndex l c)))
+    else rs.set .x17 (addC ptr (BitVec.ofNat 64 ((c-(row91 l).plain)*(htW l*4))))
   ⟨⟨rs,[],if c < 4 then [.valid (location .x9 56) 8] else []⟩,
-    .c (foldPC (bodyIndex l c)),.jump,setupN l c,setupN l c⟩
-
-/-- Only the chain number, top and table offset vary among calls of the same kind. -/
-def leadN (l : Fin 4) (c : Nat) := if c < 4 then 7 else if c < (row91 l).plain then 3 else 4
-def commonN (l : Fin 4) (c : Nat) := if c < (row91 l).plain then 6 else 8
-def commonIndex (l : Fin 4) (c : Nat) := if c < (row91 l).plain then 773 else 798
-
-def leadResult (l : Fin 4) (c : Nat) : Result :=
-  let top := if c < 4 then E.bin .add (cutFlag c) (.c (BitVec.ofNat 64 (htW l-2)))
-             else E.c (BitVec.ofNat 64 (htW l-1))
-  let rs := (RegFile.init.set .x6 top).set .x13 (.c (BitVec.ofNat 64 c))
-  let rs := if c < 4 then rs.set .x7 (.bin .add (cutFlag c) (.c 18446744073709551615#64)) else rs
-  let rs := if c < (row91 l).plain then rs
-    else rs.set .x7 (.c (BitVec.ofNat 64 ((c-(row91 l).plain)*(htW l*4))))
-  let rs := rs.set .x1 (.c (foldPC (afterIndex l c)))
-  ⟨⟨rs,[],if c < 4 then [.valid (location .x9 56) 8] else []⟩,
-    .c (foldPC (commonIndex l c)),.jump,leadN l c,leadN l c⟩
-
-def commonResult (l : Fin 4) (c : Nat) : Result :=
-  let shift := E.bin .sll (.bin .sub (.reg .x6) (.reg .x16)) (.c 33#64)
-  let chain := E.bin .sll (.reg .x13) (.c 28#64)
-  let hdr := E.bin .or (.bin .or chain (.reg .x24)) shift
-  let ptr := E.bin .add (.bin .sll (.reg .x16) (.c 2#64)) (.reg .x23)
-  let rs := (RegFile.init.set .x6 shift).set .x13 hdr
-  let rs := if c < (row91 l).plain then rs.set .x10 (.reg .x26)
-    else rs.set .x17 (.bin .add ptr (.reg .x7))
-  ⟨⟨rs,[],[]⟩,.c (foldPC (bodyIndex l c)),.fuel,commonN l c,commonN l c⟩
-
-private theorem commonChecked (l : Fin 4) (c : Nat) :
-    symRun {} (foldPiece (commonIndex l c) (commonN l c)) (foldPC (commonIndex l c)) (commonN l c)
-      = some (commonResult l c) := by
-  unfold commonResult commonIndex commonN bodyIndex
-  split <;> rfl
-
-private theorem commonThen (l : Fin 4) (c : Nat) (s : MachineState) :
-    (commonResult l c).toState ((leadResult l c).toState s) = (startResult l c).toState s := by
-  unfold commonResult leadResult startResult
-  split_ifs <;> refine MachineState.ext' ?_ rfl rfl rfl rfl rfl rfl rfl
-  all_goals funext r; cases r <;> rfl
-
-private theorem sharedStart {l : Fin 4} {c : Nat} {u : MachineState}
-    (sym : symRun {} (foldPiece (chainIndex l c+5) (leadN l c))
-      (foldPC (chainIndex l c+5)) (leadN l c) = some (leadResult l c))
-    (lim : chainIndex l c+5+leadN l c ≤ 829) (pc : u.pc = foldPC (chainIndex l c+5))
-    (ob : (startResult l c).obligs u) :
-    Steps verifyImage u (setupN l c) (setupN l c) ((startResult l c).toState u) := by
-  have su := piece_run sym lim u pc ob
-  have rest : commonIndex l c + commonN l c ≤ 829 := by
-    unfold commonIndex commonN
-    split <;> decide
-  have vt := piece_run (commonChecked l c) rest ((leadResult l c).toState u) rfl trivial
-  have e : leadN l c + commonN l c = setupN l c := by
-    have h : 4 ≤ (row91 l).plain := by fin_cases l <;> decide
-    unfold leadN commonN setupN
-    split_ifs <;> omega
-  have z := su.trans vt
-  change Steps _ _ (leadN l c + commonN l c) (leadN l c + commonN l c) _ at z
-  rw [e,commonThen] at z
-  exact z
+    .c (foldPC (bodyIndex l c)),.fuel,setupN l c,setupN l c⟩
 
 def pairIndex (r : S54F.Row) (c : Nat) :=
   if c < r.plain then c/2 else r.m+(c-r.plain)/2
@@ -526,12 +442,12 @@ def endResult (l : Fin 4) (c : Nat) : Result :=
 
 def partsAt (l : Fin 4) (c : Nat) : Prop :=
   let i := chainIndex l c
-  let j := afterIndex l c
-  let n := leadN l c
+  let j := endIndex l c
+  let n := setupN l c
   let k := (endResult l c).steps
-  i+5 ≤ 829 ∧ i+5+n ≤ 829 ∧ j+k ≤ 829 ∧
+  i+5 ≤ 1852 ∧ i+5+n ≤ 1852 ∧ j+k ≤ 1852 ∧
   symRun {} (foldPiece i 5) (foldPC i) 5 = some (loadResult l c) ∧
-  symRun {} (foldPiece (i+5) n) (foldPC (i+5)) n = some (leadResult l c) ∧
+  symRun {} (foldPiece (i+5) n) (foldPC (i+5)) n = some (startResult l c) ∧
   symRun {} (foldPiece j k) (foldPC j) k = some (endResult l c)
 
 section
@@ -613,7 +529,7 @@ theorem chain_load (V : Env s0 gd p authTop) (l : Fin 4)
     {tree lf c : Nat} {s : MachineState} {ds : List Nat} {v : S54F.Table}
     (ok : WotsOK l ds) (hc : c < (row91 l).size) (h : ChainAt s0 l tree lf ds c v s) :
     ∃ t, Steps verifyImage s 5 5 t ∧
-      t.pc = (if ds.getD c 0 = 0 then foldPC (afterIndex l c) else foldPC (chainIndex l c+5)) ∧
+      t.pc = (if ds.getD c 0 = 0 then foldPC (endIndex l c) else foldPC (chainIndex l c+5)) ∧
       NodeRegs t .x28 .x29 .x30 (sent p l c) ∧ t.getReg .x16 = BitVec.ofNat 64 (ds.getD c 0) ∧
       RegsPreserved [.x16,.x28,.x29,.x30] s t ∧ ∀ a, t.getMem a = s.getMem a := by
   obtain ⟨lim,_,_,sym,_⟩ := checkedParts l c hc
@@ -656,7 +572,7 @@ private theorem fixed_top (l : Fin 4) (c : Nat) (hc : ¬ c < 4) :
   have := show (row91 l).cuts ≤ 2 by fin_cases l <;> decide
   rw [S54F.Row.top,S54F.Row.width,if_neg (by omega),Nat.sub_zero]; rfl
 
-abbrev initRegs : List Reg := [.x1,.x6,.x7,.x10,.x13,.x17]
+abbrev initRegs : List Reg := [.x6,.x7,.x10,.x13,.x17]
 
 theorem chain_start_run (V : Env s0 gd p authTop) (l : Fin 4)
     {tree lf c : Nat} {s u : MachineState} {ds : List Nat} {v : S54F.Table}
@@ -678,7 +594,7 @@ theorem chain_start_run (V : Env s0 gd p authTop) (l : Fin 4)
     rw [x9]; exact bv_ofNat_add _ _
   have mem : u.getMem (u.getReg .x9 + BitVec.ofNat 64 56) = BitVec.ofNat 64 (htCut l) := by
     rw [addr,mu]; exact V.row h.fr l.isLt 7 (by decide)
-  have st := sharedStart (l:=l) (c:=c) sym lim pc (by
+  have st := piece_run sym lim u pc (by
     simp only [Result.obligs,startResult]
     split <;> simp only [Oblig.all,Oblig.holds,location,Addr.eval,E.eval,addr,and_true]
     exact ofNat_valid (by omega) (by omega))
@@ -686,11 +602,11 @@ theorem chain_start_run (V : Env s0 gd p authTop) (l : Fin 4)
   have rt : RegsPreserved initRegs u t := by
     unfold t startResult
     split_ifs <;> exact SymState.regsPreserved rfl u _
-  have rs : RegsPreserved (.x1 :: walkRegs) s t := ru.trans rt (by decide) (by decide)
+  have rs : RegsPreserved walkRegs s t := ru.trans rt (by decide) (by decide)
   refine ⟨_,st,⟨by rw [loopPC,if_neg nz]; rfl,nrKeep node rt (by decide),
     (rs _ (by decide)).trans h.x5,(rs _ (by decide)).trans h.x11,(rs _ (by decide)).trans h.x12,
     ?_,(rt _ (by decide)).trans x16,(rs _ (by decide)).trans h.x25,(rs _ (by decide)).trans h.x27,
-    rfl,?_⟩,rt,fun _ => rfl⟩
+    ?_⟩,rt,fun _ => rfl⟩
   · have x24 := (ru .x24 (by decide)).trans h.x24
     have hdr := packHdr0_fHt l lf c (by omega) (by omega) (by omega)
     rw [BitVec.or_comm] at hdr
@@ -708,7 +624,7 @@ theorem chain_start_run (V : Env s0 gd p authTop) (l : Fin 4)
       simp only [Result.toState_getReg,startResult,if_pos plain,RegFile.set,RegFile.get,E.eval,u26]
     next abs =>
       have x23 := (ru _ (by decide)).trans h.x23
-      simp only [Result.toState_getReg,startResult,if_neg abs,RegFile.set,RegFile.get,
+      simp only [Result.toState_getReg,startResult,if_neg abs,RegFile.set,RegFile.get,addC_eval,
         E.eval,BinOp.eval,x16,x23,BitVec.reduceToNat,Nat.reduceMod]
       rw [bv_shl_ofNat_eq _ 2 (by decide) (by omega),bv_ofNat_add,bv_ofNat_add,pointer,tabOffset]
       congr 1; omega
@@ -779,7 +695,7 @@ def Saved (r : S54F.Row) (c : Nat) (u t : MachineState) (x : Node) : Prop :=
   else RootWrite u t (c-(r.plain+6)) x
 
 theorem chain_save (l : Fin 4) {c : Nat} {u : MachineState} {x : Node}
-    (hc : c < (row91 l).size) (pc : u.pc = foldPC (afterIndex l c))
+    (hc : c < (row91 l).size) (pc : u.pc = foldPC (endIndex l c))
     (x22 : u.getReg .x22 = 0x3600#64) (x26 : u.getReg .x26 = 0x1000#64)
     (nd : NodeRegs u .x28 .x29 .x30 x) :
     ∃ t k, k ≤ 6 ∧ Steps verifyImage u k k t ∧ t.pc = foldPC (chainIndex l (c+1)) ∧
@@ -999,7 +915,7 @@ theorem advance (V : Env s0 gd p authTop) (l : Fin 4) {lf : Nat} {s : MachineSta
     (save : Saved (row91 l) c u t (w ((row91 l).top c))) :
     ChainAt s0 l tree lf ds (c+1) (Function.update v c w) t ∧
     RegsPreserved lfClob s t ∧ MemEqOutside chRng s t := by
-  have regs : RegsPreserved ((.x1 :: walkRegs) ++ saveRegs) s t := frame.1.trans rg (by decide) (by decide)
+  have regs : RegsPreserved (walkRegs ++ saveRegs) s t := frame.1.trans rg (by decide) (by decide)
   obtain ⟨ft,treeKeep,zeroKeep⟩ := save.frame hc
   have mem := frame.mem.trans ft
   have data := Buffers.keep (show Buffers l tree c v s from ⟨V.rodata h.fr,h.treeWord,h.zeros,h.pairs⟩) frame
@@ -1028,10 +944,10 @@ theorem chain_walk (V : Env s0 gd p authTop) (l : Fin 4) {lf : Nat} {s : Machine
     (hlo : lf < 1024) (ok : WotsOK l ds) (hc : c < (row91 l).size)
     (h : ChainAt s0 l tree lf ds c v s) :
     SimRun verifyImage s ((row91 l).walkM (address tree lf) v c (ds.getD c 0)
-      ((row91 l).start (fun i => ds.getD i 0) c) (sent p l c)) (18+25*ds.getD c 0)
-      (fun t w k => t.pc = foldPC (afterIndex l c) ∧
+      ((row91 l).start (fun i => ds.getD i 0) c) (sent p l c)) (17+22*ds.getD c 0)
+      (fun t w k => t.pc = foldPC (endIndex l c) ∧
         NodeRegs t .x28 .x29 .x30 (w ((row91 l).top c)) ∧ WalkFrame l c s t ∧
-        Cost k (18+25*ds.getD c 0) (ds.getD c 0)) := by
+        Cost k (17+24*ds.getD c 0) (ds.getD c 0)) := by
   obtain ⟨u,su,pu,nd,x16,ru,mu⟩ := chain_load V l ok hc h
   by_cases nz : ds.getD c 0 = 0
   · rw [if_pos nz] at pu
@@ -1046,7 +962,7 @@ theorem chain_walk (V : Env s0 gd p authTop) (l : Fin 4) {lf : Nat} {s : Machine
     Nat.sub_add_cancel (validDigit l ok hc).1
   have data : Buffers l tree c v s := ⟨V.rodata h.fr,h.treeWord,h.zeros,h.pairs⟩
   have run := walk_run l hlo hc _ _ height (data.keep f) hz
-  have : setupN l c ≤ 13 := by unfold setupN; split_ifs <;> decide
+  have : setupN l c ≤ 12 := by unfold setupN; split_ifs <;> decide
   refine (SimRun.steps_then (su.trans sz) run).conseq (by omega) ?_
   rintro t w k ⟨k',⟨pt,nt,ft,ct⟩,_,rfl⟩ _
   exact ⟨pt,nt,f.trans ft,costMono (costAdd (costSteps _ _) ct) (by omega) (by omega)⟩

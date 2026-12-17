@@ -1,15 +1,3 @@
--- Modified 2026-12-16 (Yukon, digit calls): the digit calls cost 223 cycles; the own-cycle bound rises to 250,526.
--- Modified 2026-12-16 (Yukon, scan loop): the scan loop costs 1,091 cycles; the own-cycle bound rises to 250,303.
--- Modified 2026-12-16 (Yukon, limb loop): the limb-copy loop saves 88 cycles; the own-cycle bound drops to 249,212.
--- Modified 2026-12-16 (Yukon, group loop): the suffix loop saves 26 cycles; the own-cycle bound drops to 249,300.
--- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
--- Modified 2026-12-16 by PiHiker. Batch row copies in groups of four.
--- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
--- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
--- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
--- Modified 2026-12-16 by PiHiker. Cycle proof adapted from @hashsmasher420, PR #979, 4553fa5f66d0 (Apache-2.0).
--- Modified 2026-12-16 by PiHiker. Read all 133 chain fields with one counted loop.
--- Modified 2026-12-16 by PiHiker. Budget the 87 extra jumps in the verifier.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.BudCount
 import ShrincsGolfCandidate.Match.ProgramSearchDefs
@@ -34,9 +22,9 @@ set_option maxRecDepth 8000
 def BgsVerifySpec : Prop :=
   ∀ (s : MachineState) (_hpc : s.pc = VF_PC_bgs_verify) (gd : GoodDigest) (p : ParsedSig) (_hro : RodataAt s) (_hsig : SigInMem s p)
     (_hgd : DigMem s gd) (_hsl : SlotsInMem s gd.pos p) (_hp : Encodable p) (_hsp : StackOK s 144) (_hhi : (s.getReg .x2).toNat ≤ RO_FOLD_ODD),
-    SimRun verifyImage s (ftsVerifyM gd p) 23875 (fun t r c =>
+    SimRun verifyImage s (ftsVerifyM gd p) 60000 (fun t r c =>
       Ret s t allClob [(0x1000, 0x1060), (0x1240, 0x1260), stk s 144] ∧ NodeRegs t .x10 .x11 .x12 r.1 ∧ NodeRegs t .x13 .x14 .x15 r.2 ∧
-      c.cycles ≤ ORACLE_QUERY_RISCV_CYCLES * c.blocks + 23875)
+      c.cycles ≤ ORACLE_QUERY_RISCV_CYCLES * c.blocks + 60000)
 
 variable {pk : PublicKey}
 
@@ -58,10 +46,10 @@ theorem writes {st : SymState} {ws : List (Nat × Nat)} (s : MachineState) (pc :
     omega
 
 /-- `bgs_verify`. -/
-theorem bgs_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (s : MachineState) (hpc : s.pc = PV 32) (gd : GoodDigest) (p : ParsedSig) (top : Nat) (hf : Fr pk s)
+theorem bgs_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (s : MachineState) (hpc : s.pc = PV 61) (gd : GoodDigest) (p : ParsedSig) (top : Nat) (hf : Fr pk s)
     (hp : Encodable p) (hsig : SigInMem s p) (hgd : DigMem s gd) (hb : top * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX) (hsl : SlotsInMem s gd.pos p) (hat : TopSlot s pk top) :
-    Sim s (ftsVerifyM gd p >>= fun m => layersM gd.pos p (pkUnpackSum pk) top 3 0 m >>= fun o => pure (final pk o)) 124889 124889 Done := by
-  refine Sim.steps (blk v61 (by decide) s hpc trivial) 1 (by decide) (by decide) (n := 124888) (K := 124888) ?_
+    Sim s (ftsVerifyM gd p >>= fun m => layersM gd.pos p (pkUnpackSum pk) top 3 0 m >>= fun o => pure (final pk o)) 235027 235027 Done := by
+  refine Sim.steps (blk v61 (by decide) s hpc trivial) 1 (by decide) (by decide) (n := 235026) (K := 235026) ?_
   set u := v61.res.toState s
   have fu : Fr pk u := hf.same rfl fun _ => rfl
   have su : SigInMem u p := sig_keep hsig fun _ _ => rfl
@@ -69,13 +57,13 @@ theorem bgs_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (s : MachineState) (hp
   have lu : SlotsInMem u gd.pos p := slots_keep hsl fun _ _ => rfl
   have au : TopSlot u pk top := top_keep hat fun _ _ => rfl
   have h := BG u rfl gd p fu.ro su du lu hp (fu.ok (by decide)) fu.hi
-  refine Sim.bind (n := 23875) (K := 23875) (n' := 101013) (K' := 101013)
-    (P := fun t r => t.pc = PV 33 ∧ t.getReg .x2 = u.getReg .x2 ∧ MemEqOutside [(0x1000, 0x1060), (0x1240, 0x1260), (STACK_TOP - 144, STACK_TOP)] u t ∧
+  refine Sim.bind (n := 60000) (K := 60000) (n' := 175026) (K' := 175026)
+    (P := fun t r => t.pc = PV 62 ∧ t.getReg .x2 = u.getReg .x2 ∧ MemEqOutside [(0x1000, 0x1060), (0x1240, 0x1260), (STACK_TOP - 144, STACK_TOP)] u t ∧
       NodeRegs t .x10 .x11 .x12 r.1 ∧ NodeRegs t .x13 .x14 .x15 r.2)
     (SimRun.conseq h le_rfl ?_) ?_
   · rintro t r c ⟨⟨h1, h2, h3⟩, h4, h5, h6⟩ _
     rw [fu.stk] at h3
-    exact ⟨⟨rpc 33 h1 rfl (by decide), h2 .x2 (by decide), h3, h4, h5⟩, h6⟩
+    exact ⟨⟨rpc 62 h1 rfl (by decide), h2 .x2 (by decide), h3, h4, h5⟩, h6⟩
   · rintro t r ⟨h1, h2, h3, h4, h5⟩
     exact ht_jump HT t h1 gd p top r (fu.next h2 h3 (by decide) (by decide)) hp (sig_keep su (eqOn h3 (by decide))) (dg_keep du (eqOn h3 (by decide)))
       hb (slots_keep lu (eqOn h3 (by decide))) (top_keep au (eqOn h3 (by decide))) h4 h5
@@ -99,11 +87,11 @@ theorem Raw.keep {s t : MachineState} {p : ParsedSig} (h : Raw s p) {ws : List (
   obtain ⟨sig, h1, h2⟩ := h.ex
   exact ⟨sig, (keep_sig hm hal hlo).trans h1, h2⟩
 
-theorem slots_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec) (s : MachineState) (hpc : s.pc = PV 30) (gd : GoodDigest) (p : ParsedSig) (top : Nat) (hf : Fr pk s) (hr : Raw s p)
+theorem slots_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec) (s : MachineState) (hpc : s.pc = PV 59) (gd : GoodDigest) (p : ParsedSig) (top : Nat) (hf : Fr pk s) (hr : Raw s p)
     (hp : Encodable p) (hsig : SigInMem s p) (hgd : DigMem s gd) (hb : top * (PK_R * 2 ^ mBit 3 1) < MERKLE_RADIX)
     (hat : TopSlot s pk top) :
-    Sim s (if !padOK gd.pos p then pure false else ftsVerifyM gd p >>= fun m => layersM gd.pos p (pkUnpackSum pk) top 3 0 m >>= fun o => pure (final pk o)) 126783 126783 Done := by
-  refine Sim.steps (blk v59 (by decide) s hpc trivial) 1 (by decide) (by decide) (n := 126782) (K := 126782) ?_
+    Sim s (if !padOK gd.pos p then pure false else ftsVerifyM gd p >>= fun m => layersM gd.pos p (pkUnpackSum pk) top 3 0 m >>= fun o => pure (final pk o)) 236216 236216 Done := by
+  refine Sim.steps (blk v59 (by decide) s hpc trivial) 1 (by decide) (by decide) (n := 236215) (K := 236215) ?_
   set u := v59.res.toState s
   have fu : Fr pk u := hf.same rfl fun _ => rfl
   have su : SigInMem u p := sig_keep hsig fun _ _ => rfl
@@ -114,9 +102,9 @@ theorem slots_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec) (s :
     (keep_sig (s := s) (t := u) (ranges := []) (fun _ _ => rfl) (by decide) (by decide)).trans r1
   obtain ⟨t, k, c, hk, hc, hst, ⟨h1, h2, h3⟩, ok, sl⟩ :=
     PS u sig p gd.pos rfl rawu r2 (du.leaf 1 (by decide)) (du.leaf 3 (by decide)) su.hi
-  refine Sim.steps hst 1892 hk hc (n := 124890) (K := 124890) ?_
-  have p1 : (v60.res.toState t).pc = if (t.getReg .x10 == 0#64) then PV 59 else PV 32 := rfl
-  refine Sim.steps (blk v60 (by decide) t (rpc 31 h1 rfl (by decide)) trivial) 1 (by decide) (by decide) (n := 124889) (K := 124889) ?_
+  refine Sim.steps hst 1187 hk hc (n := 235028) (K := 235028) ?_
+  have p1 : (v60.res.toState t).pc = if (t.getReg .x10 == 0#64) then PV 97 else PV 61 := rfl
+  refine Sim.steps (blk v60 (by decide) t (rpc 60 h1 rfl (by decide)) trivial) 1 (by decide) (by decide) (n := 235027) (K := 235027) ?_
   have hpad : padOK gd.pos p = true := by
     rw [padOK, (stream_route gd.pos).2]
     exact decide_eq_true p.stream.isLt
@@ -130,10 +118,10 @@ theorem join_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec)
     (s : MachineState) (hpc : s.pc = VF_PC_top) (gd : GoodDigest) (p : ParsedSig) (carry : Nat)
     (hc : carry < HMSG_T) (hf : Fr pk s) (hr : Raw s p) (hp : Encodable p)
     (hsig : SigInMem s p) (hgd : DigMem s gd) (h8 : s.getReg .x8 = BitVec.ofNat 64 carry) :
-    Sim s (afterDigest pk p gd carry) 126844 126844 Done := by
+    Sim s (afterDigest pk p gd carry) 236277 236277 Done := by
   obtain ⟨t, k, c, hk, hcy, hst, regs, hm, post⟩ :=
     top_spec s pk _ _ hp.2.2.1 hc hpc hf.ro hf.pk hsig.top h8
-  refine Sim.steps hst 61 (by omega) hcy (n := 126783) (K := 126783) ?_
+  refine Sim.steps hst 61 (by omega) hcy (n := 236216) (K := 236216) ?_
   unfold afterDigest
   cases hd : authTopJoin p.authTopRem carry with
   | none =>
@@ -156,9 +144,9 @@ def afterHash (pk : PublicKey) (p : ParsedSig) (a : BitVec 256) : OracleComp Has
 theorem dig_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec)
     (s : MachineState) (hpc : s.pc = PV 25) (p : ParsedSig) (a : BitVec 256)
     (hf : Fr pk s) (hh : HoutAt s a) (hr : Raw s p) (hp : Encodable p) (hsig : SigInMem s p) :
-    Sim s (afterHash pk p a) 127275 127275 Done := by
+    Sim s (afterHash pk p a) 236708 236708 Done := by
   obtain ⟨t, k, c, hk, hcy, hst, regs, hm, post⟩ := digest_spec s a hpc hf.ro hh
-  refine Sim.steps hst 431 (by omega) hcy (n := 126844) (K := 126844) ?_
+  refine Sim.steps hst 431 (by omega) hcy (n := 236277) (K := 236277) ?_
   unfold afterHash
   cases hd : decodeHMsg a with
   | none =>
@@ -174,8 +162,8 @@ theorem dig_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec)
 /-- The message hash. -/
 theorem hash_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec) (s : MachineState) (hpc : s.pc = PV 2) (p : ParsedSig) (msg : Message) (hf : Fr pk s) (hmsg : MsgInMem s msg)
     (hraw : Raw s p) (hp : Encodable p) (hsig : SigInMem s p) :
-    Sim s (hQuery (wireHMsg (widen p.r) msg) >>= afterHash pk p) 127298 127297 Done := by
-  refine Sim.steps (blk v2 (by decide) s hpc trivial) 22 (by decide) (by decide) (n := 127276) (K := 127275) ?_
+    Sim s (hQuery (wireHMsg (widen p.r) msg) >>= afterHash pk p) 236731 236730 Done := by
+  refine Sim.steps (blk v2 (by decide) s hpc trivial) 22 (by decide) (by decide) (n := 236709) (K := 236708) ?_
   have hw : MemEqOutside [(0x1000, 0x1040)] s (v2.res.toState s) := writes s _ (by decide)
   set u := v2.res.toState s with hu
   have hq : hashInput u = wireHMsg (widen p.r) msg := by
@@ -184,7 +172,7 @@ theorem hash_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec) (s : 
     exacts [rfl, hsig.r0.trans (widen_lo _).symm, hsig.r1.trans (widen_hi _).symm, hmsg 0 (by decide), hmsg 1 (by decide), hmsg 2 (by decide), hmsg 3 (by decide), rfl]
   have hh := SimRun.of_hash (ecall_at 24 rfl u rfl) rfl
     (hashArgumentsValid_of u 0x1000#64 0x1040#64 1 rfl rfl rfl le_rfl (by decide) (by decide) (by decide) (by decide)) hq
-  refine Sim.bind (n := 1) (K := 0) (n' := 127275) (K' := 127275) (P := fun t a => t = writeHash u a) (SimRun.conseq hh le_rfl ?_) ?_
+  refine Sim.bind (n := 1) (K := 0) (n' := 236708) (K' := 236708) (P := fun t a => t = writeHash u a) (SimRun.conseq hh le_rfl ?_) ?_
   · rintro t a c ⟨h1, rfl⟩ _
     exact ⟨h1, le_rfl⟩
   · rintro t a rfl
@@ -217,12 +205,12 @@ theorem parsed_eq (msg : Message) (p : ParsedSig) : verifyParsedM pk msg p = hQu
     as_aux_lemma => rfl
 
 /-- The whole program. -/
-theorem all_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (verifyIdeal pk msg sig) 250526 250525 Done := by
+theorem all_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (verifyIdeal pk msg sig) 251187 251186 Done := by
   obtain ⟨s, st, pc, ra, sp, hpk, hmsg, hsig, ro, zero⟩ := verify_start_init msg pk sig
-  refine Sim.steps st 106230 le_rfl le_rfl (n := 144296) (K := 144295) ?_
+  refine Sim.steps st 3 le_rfl le_rfl (n := 251184) (K := 251183) ?_
   have hf : Fr pk s := ⟨sp, ro, hpk⟩
   obtain ⟨t, k, c, hk, hc, hst, g2, g3, g4⟩ := unpack_spec s sig pc ro hsig
-  refine Sim.steps hst 16997 hk hc (n := 127299) (K := 127298) ?_
+  refine Sim.steps hst 14452 hk hc (n := 236732) (K := 236731) ?_
   rw [verifyIdeal_eq]
   cases hd : decodeSig sig with
   | none =>
@@ -231,8 +219,8 @@ theorem all_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec) (msg :
   | some p =>
     rw [hd] at g4
     obtain ⟨g1, ok, ds, hs, raw⟩ := g4
-    have p1 : (v1.res.toState t).pc = if (t.getReg .x10 == 0#64) then PV 59 else PV 2 := rfl
-    refine Sim.steps (blk v1 (by decide) t (rpc 1 g1 ra (by decide)) trivial) 1 (by decide) (by decide) (n := 127298) (K := 127297) ?_
+    have p1 : (v1.res.toState t).pc = if (t.getReg .x10 == 0#64) then PV 97 else PV 2 := rfl
+    refine Sim.steps (blk v1 (by decide) t (rpc 1 g1 ra (by decide)) trivial) 1 (by decide) (by decide) (n := 236731) (K := 236730) ?_
     rw [ok, if_neg (by decide)] at p1
     simp only
     rw [parsed_eq]
@@ -244,7 +232,7 @@ theorem all_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec) (msg :
         simp at hr
         rw [ha]
         rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> simp only <;> omega)]
-      exact zero _ (by omega) (by omega)
+      exact zero _ (by omega) (by unfold RO_FOLD_ODD; omega)
     exact hash_run_of_bgs BG HT PS _ p1 p msg ((hf.next (g2 .x2 (by decide)) g3 (by decide) (by decide)).same rfl fun _ => rfl)
       (msg_keep (s := s) hmsg (eqOn g3 (by decide)))
       ((hr.keep g3 (by decide) (by decide)).keep (ws := []) (fun _ _ => rfl) (by decide) (by decide))
@@ -265,7 +253,7 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 set_option maxRecDepth 8000
 
 /-- The non-HASH cycle allowance includes the final exit. -/
-abbrev VF_OWN : Nat := 250526
+abbrev VF_OWN : Nat := 251187
 theorem vf_sum : ORACLE_QUERY_RISCV_CYCLES * VERIFY_COMPS + VF_OWN ≤ 550800 := by decide
 
 theorem verify_sim_of_bgs (BG : VerifyTopP.BgsVerifySpec) (HT : VerifyTopP.HtSpec) (msg : Message) (pk : PublicKey) (sig : Sig) : ExecSim

@@ -1,10 +1,4 @@
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
--- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
--- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
--- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
--- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
--- Modified 2026-12-16 by PiHiker. Share the verifier's two WOTS loop bodies with an x1 return link.
+-- Modified 2026-12-16 by sunburnsid with Codex: certify the relocated startup trampoline.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Prove the short width-54 table directly from the installed cut-one table. Use the compact read-only data layout. Prove the shared prefix, the loaded suffix and the packed descriptor. Prove the shared prefix and pack both row bases into the layer metadata. Evaluate both concrete prefix lengths.
 import ShrincsGolfCandidate.Match.Machine.Defs
@@ -143,22 +137,22 @@ private theorem fold_image (image : Image) (msg : Message) (pk : PublicKey) (sig
       loadedVerify (dataBase image) image.data msg pk sig := rfl
 
 theorem verify_fold (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
-    initialState vfSub .verify (msg, pk, sig) = loadedVerify diskBase verifyDisk msg pk sig :=
+    initialState vfSub .verify (msg, pk, sig) = loadedVerify RO_FOLD_ODD verifyData msg pk sig :=
   (fold_image verifyImage msg pk sig).trans
-    (congrArg (fun base => loadedVerify base verifyDisk msg pk sig) dataBase_verify)
+    (congrArg (fun base => loadedVerify base verifyData msg pk sig) dataBase_verify)
 
-private theorem loaded_spec (data : List Byte) (hlen : data.length = 4048)
+private theorem loaded_spec (data : List Byte) (hlen : data.length = 50032)
     (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
-    let s := loadedVerify diskBase data msg pk sig
-    s.pc = 0x1000#64 ∧ s.getReg .x2 = BitVec.ofNat 64 diskBase ∧
-      PkInMem s pk ∧ MsgInMem s msg ∧ readBuffer s 80 2754 = sig ∧ DataAt data diskBase s ∧
-      ∀ a : Word, 2834 ≤ a.toNat → a.toNat < diskBase → s.getMem a = 0 := by
+    let s := loadedVerify RO_FOLD_ODD data msg pk sig
+    s.pc = 0x1000#64 ∧ s.getReg .x2 = BitVec.ofNat 64 RO_FOLD_ODD ∧
+      PkInMem s pk ∧ MsgInMem s msg ∧ readBuffer s 80 2754 = sig ∧ DataAt data RO_FOLD_ODD s ∧
+      ∀ a : Word, 2834 ≤ a.toNat → a.toNat < RO_FOLD_ODD → s.getMem a = 0 := by
   unfold loadedVerify
-  set d := RodInit.dataSt diskBase data with hd
+  set d := RodInit.dataSt RO_FOLD_ODD data with hd
   set s1 := d.writeBytesAsWords 48#64 (bytes msg) with h1
   set s2 := s1.writeBytesAsWords 32#64 (bytes pk) with h2
   let s3 := s2.writeBytesAsWords 80#64 (bytes sig)
-  let s := s3.setReg .x2 (BitVec.ofNat 64 diskBase)
+  let s := s3.setReg .x2 (BitVec.ofNat 64 RO_FOLD_ODD)
   have mem : ∀ a, s.getMem a = s3.getMem a := fun _ => rfl
   have memSig (a : Word) (h : a.toNat < 80 ∨ 2834 ≤ a.toNat) : s3.getMem a = s2.getMem a :=
     RodInit.load_ne s2 80 2754 _ _ (RodInit.len_bytes sig) (by decide) h
@@ -167,7 +161,7 @@ private theorem loaded_spec (data : List Byte) (hlen : data.length = 4048)
   have memMsg (a : Word) (h : 80 ≤ a.toNat) : s1.getMem a = d.getMem a :=
     RodInit.load_ne d 48 32 _ _ (RodInit.len_bytes msg) (by decide) (.inr h)
   change s.pc = _ ∧ s.getReg .x2 = _ ∧ PkInMem s pk ∧ MsgInMem s msg ∧
-    readBuffer s 80 2754 = sig ∧ DataAt data diskBase s ∧ _
+    readBuffer s 80 2754 = sig ∧ DataAt data RO_FOLD_ODD s ∧ _
   refine ⟨?_, MachineState.getReg_setReg_eq (by decide), ?_, ?_, ?_, ?_, ?_⟩
   · simp only [s, s3, h2, h1, hd, MachineState.pc_setReg, MachineState.pc_writeBytesAsWords]
     rfl
@@ -179,28 +173,59 @@ private theorem loaded_spec (data : List Byte) (hlen : data.length = 4048)
     exact RodInit.load_bytes d 48 msg rfl (by decide) i (by omega)
   · exact RodInit.load_readBuffer s2 80 sig rfl (by decide)
   · intro i hi
-    have hindex : 8 * i < 4048 := hlen ▸ hi
-    have addr : (BitVec.ofNat 64 (diskBase + 8 * i)).toNat = diskBase + 8 * i :=
-      bv_ofNat_toNat_of_lt (by unfold diskBase; omega)
-    have hb : 2834 ≤ (BitVec.ofNat 64 (diskBase + 8 * i)).toNat := by rw [addr]; unfold diskBase; omega
+    have hindex : 8 * i < 50032 := hlen ▸ hi
+    have addr : (BitVec.ofNat 64 (RO_FOLD_ODD + 8 * i)).toNat = RO_FOLD_ODD + 8 * i :=
+      bv_ofNat_toNat_of_lt (by unfold RO_FOLD_ODD; omega)
+    have hb : 2834 ≤ (BitVec.ofNat 64 (RO_FOLD_ODD + 8 * i)).toNat := by rw [addr]; unfold RO_FOLD_ODD; omega
     rw [mem, memSig _ (.inr hb), memPk _ (by omega), memMsg _ (by omega)]
-    exact RodInit.load_word data i diskBase initialMachine (by rw [hlen]; decide) hi
+    exact RodInit.load_word data i RO_FOLD_ODD initialMachine (by rw [hlen]; decide) hi
   · intro a ha hb
     rw [mem, memSig _ (.inr ha), memPk _ (by omega), memMsg _ (by omega)]
-    exact RodInit.data_zero diskBase 4048 _ _ hlen (by decide) hb
+    exact RodInit.data_zero RO_FOLD_ODD 50032 _ _ hlen (by decide) hb
 
-attribute [local irreducible] verifyDisk
+attribute [local irreducible] verifyData
 
-/-- The physical suffix and inputs before table synthesis. -/
+/-- The tables and inputs in the loaded state, before running the stack trampoline. -/
 theorem verify_init (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
     let s := initialState vfSub .verify (msg, pk, sig)
-    s.pc = 0x1000#64 ∧ s.getReg .x2 = BitVec.ofNat 64 diskBase ∧
-      PkInMem s pk ∧ MsgInMem s msg ∧ readBuffer s 80 2754 = sig ∧ DataAt verifyDisk diskBase s ∧
-      ∀ a : Word, 2834 ≤ a.toNat → a.toNat < diskBase → s.getMem a = 0 :=
-  (verify_fold msg pk sig).symm ▸ loaded_spec verifyDisk verifyDisk_length msg pk sig
+    s.pc = 0x1000#64 ∧ s.getReg .x2 = BitVec.ofNat 64 RO_FOLD_ODD ∧
+      PkInMem s pk ∧ MsgInMem s msg ∧ readBuffer s 80 2754 = sig ∧ RodataAt s ∧
+      ∀ a : Word, 2834 ≤ a.toNat → a.toNat < RO_FOLD_ODD → s.getMem a = 0 :=
+  (verify_fold msg pk sig).symm ▸ loaded_spec verifyData verifyData_length msg pk sig
 
-private def entryCode : List (BitVec 32) := [0x6c5020ef#32]
+private def entryCode : List (BitVec 32) := [0x2d5000ef#32]
+private def bootCode : List (BitVec 32) := [0x00fa0137#32, 0x1640106f#32]
+
 shrincs_block surviveEntry := symRun {} entryCode VF_PC_vf_start 1
+shrincs_block surviveBoot := symRun {} bootCode VF_PC_boot 2
+
+/-- The entry call and two trampoline instructions install the stack and preserve memory. -/
+theorem verify_start (s : MachineState) (hpc : s.pc = VF_PC_vf_start) :
+    ∃ t, Steps verifyImage s 3 3 t ∧ t.pc = VF_PC_unpack_sig ∧
+      t.getReg .x1 = 0x1004#64 ∧ t.getReg .x2 = BitVec.ofNat 64 STACK_TOP ∧ t.mem = s.mem := by
+  let u := surviveEntry.res.toState s
+  have he := symRun_sound surviveEntry codeAt_entry s hpc (by simp [Result.obligs, surviveEntry.res, Oblig.all])
+  have hb := symRun_sound surviveBoot codeAt_boot u (by rfl)
+    (by simp [Result.obligs, surviveBoot.res, Oblig.all])
+  exact ⟨surviveBoot.res.toState u, he.trans hb, rfl, rfl, rfl, rfl⟩
+
+/-- State at the relocated unpacker for a competition verifier invocation. -/
+theorem verify_start_init (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
+    let s := initialState vfSub .verify (msg, pk, sig)
+    ∃ t, Steps verifyImage s 3 3 t ∧ t.pc = VF_PC_unpack_sig ∧
+      t.getReg .x1 = 0x1004#64 ∧ t.getReg .x2 = BitVec.ofNat 64 STACK_TOP ∧
+      PkInMem t pk ∧ MsgInMem t msg ∧ readBuffer t 80 2754 = sig ∧ RodataAt t ∧
+      ∀ a : Word, 2834 ≤ a.toNat → a.toNat < RO_FOLD_ODD → t.getMem a = 0 := by
+  intro s
+  obtain ⟨hpc, _, hpk, hmsg, hsig, hro, hzero⟩ := verify_init msg pk sig
+  obtain ⟨t, hsteps, hentry, hra, hsp, hmem⟩ := verify_start s hpc
+  have eq (a : Word) : t.getMem a = s.getMem a := congrFun hmem a
+  refine ⟨t, hsteps, hentry, hra, hsp, ⟨(eq _).trans hpk.1, (eq _).trans hpk.2⟩,
+    fun i hi => (eq _).trans (hmsg i hi), ?_, fun i hi => (eq _).trans (hro i hi),
+    fun a hlo hhi => (eq _).trans (hzero a hlo hhi)⟩
+  change readBuffer s 80 2754 = sig at hsig
+  rw [← hsig]
+  simp only [readBuffer, MachineState.getByte, eq]
 
 /-- The used low bits of any loaded signature word agree with the wire, including its final partial word. -/
 theorem sig_word_low {s : MachineState} {sig : Bytes 2754} (h : readBuffer s 80 2754 = sig)

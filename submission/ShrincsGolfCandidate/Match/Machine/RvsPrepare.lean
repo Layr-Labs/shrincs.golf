@@ -1,10 +1,7 @@
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
--- Modified 2026-12-16 by PiHiker. Pack signer rounds contiguously and relink their callers.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.FtsSignAll
 
-/-! # The row pass of `bgs_sign` at `0x5614`
+/-! # The row pass of `bgs_sign` at `0x9100`
 
 Round 14 makes the 63 seed calls, compacts and pads the 126 differences at
 `0x40000` and writes the 2,048 seeds to `0x50000`. Rounds 1 to 13 write each
@@ -37,7 +34,7 @@ def prepareCode : List (BitVec 32) := [
   0x06d60663#32, 0x00053703#32, 0x00853783#32, 0x01053803#32, 0x01853883#32, 0x010702b3#32, 0x00e2b333#32, 0x011783b3#32,
   0x00f3be33#32, 0x00638eb3#32, 0x007ebf33#32, 0x01ee6e33#32, 0xf612b313#32, 0xfffeb393#32, 0x00736333#32, 0x00134313#32,
   0x006e6e33#32, 0x41c00333#32, 0x09f37313#32, 0x006283b3#32, 0x0053be33#32, 0x01ce8eb3#32, 0x00753023#32, 0x01d53423#32,
-  0x01050513#32, 0xfab510e3#32, 0xf81ff06f#32, 0x0040006f#32, 0xe25ff06f#32, 0xffff42b7#32, 0xf1728293#32, 0xffeb0313#32,
+  0x01050513#32, 0xfab510e3#32, 0xf81ff06f#32, 0x0040006f#32, 0xdcdff06f#32, 0xffff42b7#32, 0xf1728293#32, 0xffeb0313#32,
   0x00337313#32, 0x00331313#32, 0x0062d2b3#32, 0x0ff2f213#32, 0x000013b7#32, 0x1183b383#32, 0xffc38393#32, 0x02038063#32,
   0xfffb0293#32, 0x00029663#32, 0x07f00213#32, 0x0100006f#32, 0xffeb0293#32, 0x00029463#32, 0x0d700213#32, 0xfffb0293#32,
   0x0012b293#32, 0x005a91b3#32, 0x000b0fb7#32, 0xfffb0293#32, 0x00028c63#32, 0x007a7313#32, 0x003a5393#32, 0x00100f13#32,
@@ -82,14 +79,14 @@ def prepareCode : List (BitVec 32) := [
   0x02033c23#32, 0x00000293#32, 0x00030513#32, 0x04000593#32, 0x00001637#32, 0x04060613#32, 0x00000073#32, 0x00008067#32]
 
 theorem prepare_length : prepareCode.length = 424 := rfl
-theorem prepare_fits : prepareCode.length ≤ 424 := prepare_length.le
+theorem prepare_fits : prepareCode.length ≤ 960 := by rw [prepare_length]; decide
 
 namespace RvsPrep
 
 variable {im : Image}
 
-abbrev Pa (im : Image) := CodeAt im 0x5614 prepareCode
-abbrev pcP (i : Nat) : Word := 0x5614 + BitVec.ofNat 64 (4 * i)
+abbrev Pa (im : Image) := CodeAt im 0x9100 prepareCode
+abbrev pcP (i : Nat) : Word := 0x9100 + BitVec.ofNat 64 (4 * i)
 abbrev cutP (i n : Nat) := (prepareCode.drop i).take n
 
 theorem Pa.sub (h : Pa im) (i n : Nat) (hn : i + n ≤ 424 := by decide) : CodeAt im (pcP i) (cutP i n) :=
@@ -2621,7 +2618,7 @@ end Entry
 
 end RvsPrep
 
-theorem prepare_run {im : Image} (h : CodeAt im 0x5614 prepareCode) : RowRun im :=
+theorem prepare_run {im : Image} (h : CodeAt im 0x9100 prepareCode) : RowRun im :=
   RvsPrep.prepare_main h
 
 end ShrincsGolfCandidate.S2769.Machine.FtsSignP

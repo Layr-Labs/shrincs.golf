@@ -1,9 +1,6 @@
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- Key generation shares one pair of chain walks, layer 3 only.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Load the twiddle center at offset 24152. Use the shortened NTT section size.
 import ShrincsGolfCandidate.Match.Machine.IfaceSign
-import ShrincsGolfCandidate.Match.Machine.KgWalk
 import ShrincsGolfCandidate.Match.Machine.TreeAllAt
 import ShrincsGolfCandidate.Match.SparseProof
 import ShrincsGolfCandidate.Match.Machine.TreeLeafFrame
@@ -1599,7 +1596,7 @@ open Fold91
 and after the leaf body belongs to the caller. The table at the end of
 the image uses the keygen relocation of x23. -/
 def image (pre post : List (BitVec 32)) (extra : List Byte) : Image :=
-  ⟨(0x3dc0006f#32 :: Ntt.code) ++ (pre ++ Trace.Compact.KLeaf.code) ++ post,
+  ⟨(0x3dc0006f#32 :: Ntt.code) ++ (pre ++ leafCode 3) ++ post,
     (Ntt.data ++ List.replicate 8 0 ++ extra) ++ paddedFoldTable (row91 3)⟩
 
 private theorem fixed_length (f : Nat → List Byte) {n : Nat}
@@ -1622,25 +1619,25 @@ theorem table_size : (paddedFoldTable (row91 3)).length = 1552 := by
 variable {pre post : List (BitVec 32)} {extra : List Byte}
 
 theorem size (pre post : List (BitVec 32)) (extra : List Byte) :
-    (image pre post extra).byteSize = 4*(467+pre.length+post.length)+76176+extra.length := by
+    (image pre post extra).byteSize = 4*(958+pre.length+post.length)+76176+extra.length := by
   simp only [image,Image.byteSize,List.length_append,List.length_cons,List.length_replicate,
-    Ntt.code_length,Ntt.data_length,table_size,Trace.Compact.KLeaf.code_length]
+    Ntt.code_length,Ntt.data_length,table_size,leaf_length]
   norm_num
   omega
 
 theorem keygen_ntt_code (pre post : List (BitVec 32)) (extra : List Byte) :
     CodeAt (image pre post extra) 0x1004 Ntt.code := by
-  apply CodeAt.of_append (pre := [0x3dc0006f#32]) (post := (pre ++ Trace.Compact.KLeaf.code) ++ post)
+  apply CodeAt.of_append (pre := [0x3dc0006f#32]) (post := (pre ++ leafCode 3) ++ post)
   · simp only [image,List.append_assoc,List.cons_append,List.nil_append]
   · rfl
   · rw [Ntt.code_length]; decide
 
 theorem keygen_fold_code (pre post : List (BitVec 32)) (extra : List Byte)
     (room : pre.length ≤ MAX_PROGRAM_BYTES) :
-    CodeAt (image pre post extra) (BitVec.ofNat 64 (0x13dc+4*pre.length)) Trace.Compact.KLeaf.code := by
+    CodeAt (image pre post extra) (BitVec.ofNat 64 (0x13dc+4*pre.length)) (leafCode 3) := by
   have len : ((0x3dc0006f#32 :: Ntt.code) ++ pre).length = 247+pre.length := by
     rw [List.length_append,List.length_cons,Ntt.code_length]
-  have count : Trace.Compact.KLeaf.code.length = 220 := Trace.Compact.KLeaf.code_length
+  have count : (leafCode 3).length = 711 := (leaf_length 3).trans (by decide)
   unfold MAX_PROGRAM_BYTES at room
   apply CodeAt.of_append (pre := (0x3dc0006f#32 :: Ntt.code) ++ pre) (post := post)
   · simp only [image,List.append_assoc]

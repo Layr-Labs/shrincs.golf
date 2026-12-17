@@ -1,5 +1,3 @@
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- Modified 2026-12-16 by PiHiker. The verifier retains the 53 instructions through the unrank return.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Extract the high-word adjustment, prepare the stride and relink the unrank blocks. Unpack both row starts and the common digit width. The split continues to use full rows. Keep the independent split blocks separate from the decoder proof.
 import ShrincsGolfCandidate.Match.Machine.WotsDpMath
@@ -15,16 +13,16 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 
 set_option maxRecDepth 8000
 
-private def uwP : List (BitVec 32) := Survive.unrankCore.take 6
-private def uwQ : List (BitVec 32) := (Survive.unrankCore.drop 6).take 11
-private def uwA : List (BitVec 32) := (Survive.unrankCore.drop 17).take 5
-private def uwB : List (BitVec 32) := (Survive.unrankCore.drop 22).take 1
-private def uwC : List (BitVec 32) := (Survive.unrankCore.drop 23).take 1
-private def uwD : List (BitVec 32) := (Survive.unrankCore.drop 24).take 7
-private def uwF : List (BitVec 32) := (Survive.unrankCore.drop 31).take 3
-private def uwG : List (BitVec 32) := (Survive.unrankCore.drop 35).take 5
-private def uwH : List (BitVec 32) := (Survive.unrankCore.drop 41).take 4
-private def uwR : List (BitVec 32) := (Survive.unrankCore.drop 46).take 6
+private def uwP : List (BitVec 32) := Survive.unrankCode.take 6
+private def uwQ : List (BitVec 32) := (Survive.unrankCode.drop 6).take 11
+private def uwA : List (BitVec 32) := (Survive.unrankCode.drop 17).take 5
+private def uwB : List (BitVec 32) := (Survive.unrankCode.drop 22).take 1
+private def uwC : List (BitVec 32) := (Survive.unrankCode.drop 23).take 1
+private def uwD : List (BitVec 32) := (Survive.unrankCode.drop 24).take 7
+private def uwF : List (BitVec 32) := (Survive.unrankCode.drop 31).take 3
+private def uwG : List (BitVec 32) := (Survive.unrankCode.drop 35).take 5
+private def uwH : List (BitVec 32) := (Survive.unrankCode.drop 41).take 4
+private def uwR : List (BitVec 32) := (Survive.unrankCode.drop 46).take 6
 shrincs_block uwPs := symRun {} uwP 0x1000#64 30
 shrincs_block uwQs := symRun {} uwQ 0x1000#64 30
 shrincs_block uwAs := symRun {} uwA 0x1000#64 30
@@ -56,7 +54,7 @@ theorem call_run {image : Image} {b : Word} {code : List (BitVec 32)} (hc : Code
   exact congrArg (b + ·) (ofNat_add _ 4)
 
 section
-variable {image : Image} {b : Word} (hc : CodeAt image b Survive.unrankCore) (s : MachineState)
+variable {image : Image} {b : Word} (hc : CodeAt image b Survive.unrankCode) (s : MachineState)
 include hc
 
 theorem uwP_run (hpc : s.pc = b) (hsp : StackOK s 48) : ∃ t S, (s.getReg .x2).toNat = S + 48 ∧ Steps image s 6 6 t ∧ t.pc = b + BitVec.ofNat 64 (4 * 6) ∧
@@ -244,7 +242,7 @@ end
 def sc (w plain g V j : Nat) : Nat := count w plain 11 j * count w g g (V - j)
 
 /-- The search for the sum of the left half. -/
-theorem split_run {image : Image} {b : Word} (hc : CodeAt image b Survive.unrankCore) {tbl right w plain g V : Nat} (hw : w ≤ 54) (hg0 : 10 ≤ g) (hg : g ≤ 11)
+theorem split_run {image : Image} {b : Word} (hc : CodeAt image b Survive.unrankCode) {tbl right w plain g V : Nat} (hw : w ≤ 54) (hg0 : 10 ≤ g) (hg : g ≤ 11)
     (hV : V ≤ 443) (ht : Fits tbl 11) (htR : Fits right g) : ∀ (fuel d r : Nat) (s : MachineState), s.pc = b + BitVec.ofNat 64 (4 * 17) →
     Table s tbl w plain 11 V → Table s right w g g V → r < ∑ j ∈ Finset.range fuel, sc w plain g V (d + j) → r < 2 ^ 128 → d + fuel = V + 1 →
     s.getReg .x11 = BitVec.ofNat 64 r → s.getReg .x12 = BitVec.ofNat 64 (r / 2 ^ 64) →

@@ -1,5 +1,3 @@
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.SparseCycle
 import ShrincsGolfCandidate.Match.BudCode
@@ -442,11 +440,10 @@ theorem linked (body : CodeAt p.image pc (stage l)) (tail : CodeAt p.image share
   exact ⟨driver,store,read,yes,no,al,win,fail,start⟩
 
 theorem fail_at (fit : p.Fits) : CodeAt p.image 0x2338 [p.fail] := by
-  have bound : 1815+p.tail.length < 2^32 := by
+  have bound : 5564+p.tail.length < 2^32 := by
     have := fit.limit
     unfold MAX_PROGRAM_BYTES at this
     rw [p.length]; omega
-  refine p.lift_at ?_ (by decide)
   exact (Sr.UO.Retry.Lower.linked p.scan p.batch Starts.bootJump p.fail p.win p.tail p.extra
     fit.space bound).2.2.2.2.2.1
 
@@ -644,7 +641,7 @@ theorem cached_finish {y : Answer} {c : ExecCost}
 /-- Both branches return x20 pointing at the selected record. On failure
 the caller jumps to the ban code with all earlier wins still present. -/
 theorem signTree_run (fit : p.Fits) (hc : Linked p pc sharedPC l) (cap : j ≤ REJ_CAP)
-    (hp : s.pc = Starts.pc (layer l)) (base : s.getReg .x3 = w (dataBase p.runtime))
+    (hp : s.pc = Starts.pc (layer l)) (base : s.getReg .x3 = w (dataBase p.image))
     (tr : s.getReg .x18 = w (htTree l gd.pos.nat)) (tag : s.getMem 0x1a040 = pc+516)
     (sv : Resume.Saved p s sk msg top x fuel i j gd.pos) (dg : DigMem s gd)
     (a : Ready s j l cache) (up : Node)

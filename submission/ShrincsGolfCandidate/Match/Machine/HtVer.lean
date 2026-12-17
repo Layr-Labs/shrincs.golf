@@ -1,8 +1,3 @@
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
--- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
--- Modified 2026-12-16 by PiHiker. Share the verifier's two WOTS loop bodies with an x1 return link.
--- Modified 2026-12-16 by PiHiker. Cycle proof adapted from @hashsmasher420, PR #979, 4553fa5f66d0 (Apache-2.0).
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.HtVerRun
 import ShrincsGolfCandidate.Match.Machine.VerifyTopRun
@@ -28,7 +23,7 @@ variable {s0 : MachineState} {gd : GoodDigest} {p : ParsedSig} {authTop : Nat}
 def baseHdr (l : Fin 4) (lf : Nat) : Word :=
   (BitVec.ofNat 64 l.val <<< 12) ||| (BitVec.ofNat 64 lf <<< 16)
 
-def finalIndex (l : Fin 4) := if l.val % 2 = 0 then 378 else 770
+def finalIndex (l : Fin 4) := if l.val % 2 = 0 then 906 else 1849
 
 structure RootsAt (l : Fin 4) (lf : Nat) (ts : List Node) (s : MachineState) : Prop where
   pc : s.pc = foldPC (finalIndex l)
@@ -41,7 +36,7 @@ def lastWords (l : Fin 4) := (foldWords.drop (finalIndex l)).take 3
 
 private def lastResult : Result :=
   ⟨⟨(RegFile.init.set .x6 (.bin .or (.reg .x15) (.c 256#64))).set .x10 (.reg .x26), [], []⟩,
-    .c VF_PC_nonce_merge, .jump, 3, 3⟩
+    .c Machine.VF_PC_nonce_merge, .jump, 3, 3⟩
 
 private theorem lastChecked (l : Fin 4) :
     symRun {} (lastWords l) (foldPC (finalIndex l)) 3 = some lastResult := by
@@ -49,7 +44,7 @@ private theorem lastChecked (l : Fin 4) :
 
 theorem leaf_jump {l : Fin 4} {lf : Nat} {s : MachineState} {ts : List Node}
     (h : RootsAt l lf ts s) (hlo : lf < 1024) (hm : hiMaskOf ts < 8) :
-    ∃ t, Steps verifyImage s 3 3 t ∧ t.pc = VF_PC_nonce_merge ∧
+    ∃ t, Steps verifyImage s 3 3 t ∧ t.pc = Machine.VF_PC_nonce_merge ∧
       RegsPreserved lfClob s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
       t.getReg .x10 = 0x1000#64 ∧ t.getReg .x6 = packHdr0 0 KIND_WOTS_LEAF l lf 0 0 (hiMaskOf ts) := by
   have link := CodeAt.sub codeAt_fold (finalIndex l) 3 (by
@@ -60,7 +55,7 @@ theorem leaf_jump {l : Fin 4} {lf : Nat} {s : MachineState} {ts : List Node}
   rw [h.bits, ← packHdr0_wotsLeaf l lf _ (by omega) (by omega) (by omega), BitVec.or_comm _ 256#64]
   simp only [baseHdr, BitVec.or_assoc]
 
-shrincs_block tipStep := symRun { noAlias := true } (CODE_nonce_merge.take 8) VF_PC_nonce_merge 60
+shrincs_block tipStep := symRun { noAlias := true } (CODE_nonce_merge.take 8) Machine.VF_PC_nonce_merge 60
 shrincs_block b147 := symRun { noAlias := true } (sl 147 5) (pcv 147) 60
 shrincs_block b153 := symRun { noAlias := true } (sl 153 1) (pcv 153) 60
 
@@ -75,7 +70,7 @@ theorem leaf_hdr (l lf m n : Nat) (hm : m < 8) (hn : n < 128) :
   rw [hi, hi n, BitVec.or_assoc, BitVec.or_comm (BitVec.ofNat 64 m <<< 40), ← BitVec.or_assoc, hdr_nonce _ _ _ _ _ hn]
 
 theorem leaf_nonce (V : Env s0 gd p authTop) {s : MachineState} {l tree lf m : Nat}
-    (hl : l < 4) (hm : m < 8) (hp : s.pc = VF_PC_nonce_merge) (hr : LR s0 l tree lf s)
+    (hl : l < 4) (hm : m < 8) (hp : s.pc = Machine.VF_PC_nonce_merge) (hr : LR s0 l tree lf s)
     (fr : Fr s0 s) (v10 : s.getReg .x10 = 0x1000#64)
     (v6 : s.getReg .x6 = packHdr0 0 KIND_WOTS_LEAF l lf 0 0 m) :
     ∃ t, Steps verifyImage s 8 8 t ∧ t.pc = pcv 147 ∧ RegsPreserved lfClob s t ∧
@@ -87,9 +82,9 @@ theorem leaf_nonce (V : Env s0 gd p authTop) {s : MachineState} {l tree lf m : N
   have v8 := hr.x8
   have an : (BitVec.ofNat 64 l <<< 3) + 6688#64 = BitVec.ofNat 64 (0x1a20 + 8*l) := by interval_cases l <;> rfl
   have gn := (V.get fr (0x1a20 + 8*l) (by unfold Saf; omega)).trans (V.sig.nonce l (by omega))
-  have vc : CodeAt verifyImage VF_PC_nonce_merge (CODE_nonce_merge.take 8) := by
-    have link := CodeAt.sub codeAt_routines 805 8 (by rw [routineWords_length]; decide)
-    rw [show (routineWords.drop 805).take 8 = CODE_nonce_merge.take 8 by decide +kernel] at link
+  have vc : CodeAt verifyImage Machine.VF_PC_nonce_merge (CODE_nonce_merge.take 8) := by
+    have link := CodeAt.sub codeAt_routines 1371 8 (by rw [routineWords_length]; decide)
+    rw [show (routineWords.drop 1371).take 8 = CODE_nonce_merge.take 8 by decide +kernel] at link
     exact link
   have st := symRun_sound tipStep vc s hp (by
     simp only [Result.obligs, tipStep.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BinOp.eval, v10, v8, BitVec.reduceToNat, Nat.reduceMod, BitVec.add_zero, an, and_true]
@@ -213,7 +208,7 @@ theorem packed_spec : PackedSpec := @Pk.run_survive
 def chainIndex (l : Fin 4) (c : Nat) :=
   let m := min c (row91 l).plain
   let k := c - m
-  startIndex l + 54 + setupLen l + 12*m + 2*(m/2) + 4*min m 4 + 13*k + 2*min (k/2) 3
+  startIndex l + 54 + setupLen l + 35*m + 2*(m/2) + 4*min m 4 + 41*k + 2*min (k/2) 3
 
 theorem chain_start (l : Fin 4) : foldPC (chainIndex l 0) = firstChain l := by
   fin_cases l <;> rfl
@@ -321,10 +316,10 @@ theorem covered_of_chain (X : ChainSpec) : CoveredSpec := by
     exact ⟨rfl,show 0#64 = nodeLo1 0 by decide⟩
   have cost : prefixSteps ds (row91 l).size = htV l :=
     ((wotsOK_iff l ds).mp ok).2.2.trans (by fin_cases l <;> rfl)
-  have budget : prefixBudget ds (row91 l).size + 33 ≤ covCyc l.val := by
-    have hsz : (row91 l).size = htL l.val := by fin_cases l <;> rfl
-    rw [prefixBudget, cost, hsz]
-    fin_cases l <;> decide
+  have size : (row91 l).size ≤ 22 := (row91 l).shape.2.1.le.trans (htL_le _ l.isLt).1
+  have budget : prefixBudget ds (row91 l).size + 33 ≤ 28772 := by
+    have := (htL_le _ l.isLt).2.2.2.2.2.2
+    rw [prefixBudget,cost]; omega
   unfold foldLeafM
   rw [Fold.row_fin, S54F.Row.foldM]
   have sim := chain_prefix X V l hlo ok init (row91 l).size le_rfl
@@ -336,13 +331,8 @@ theorem covered_of_chain (X : ChainSpec) : CoveredSpec := by
 
 /-! ### Repeated HASH step in both parity bodies -/
 
-def callIndex (l : Fin 4) (c : Nat) : Nat :=
-  chainIndex l c + if c < 4 then 11 else if c < (row91 l).plain then 7 else 8
-
-def afterIndex (l : Fin 4) (c : Nat) := callIndex l c + 1
-
 def bodyIndex (l : Fin 4) (c : Nat) : Nat :=
-  if c < (row91 l).plain then 779 else 806
+  chainIndex l c + if c < 4 then 17 else if c < (row91 l).plain then 13 else 15
 
 def storeIndex (l : Fin 4) (c : Nat) : Nat :=
   bodyIndex l c + if c < (row91 l).plain then 2 else 6
@@ -351,10 +341,10 @@ def endIndex (l : Fin 4) (c : Nat) := storeIndex l c + 16
 
 def foldPiece (i n : Nat) := (foldWords.drop i).take n
 
-shrincs_block hiStep := symRun {} (foldPiece 779 2) (foldPC 779) 2
-shrincs_block ptrStep := symRun {} (foldPiece 809 3) (foldPC 809) 3
-shrincs_block storeStep := symRun {} (foldPiece 781 3) (foldPC 781) 3
-shrincs_block backStep := symRun {} (foldPiece 785 12) (foldPC 785) 12
+shrincs_block hiStep := symRun {} (foldPiece 100 2) (foldPC 100) 2
+shrincs_block ptrStep := symRun {} (foldPiece 549 3) (foldPC 549) 3
+shrincs_block storeStep := symRun {} (foldPiece 102 3) (foldPC 102) 3
+shrincs_block backStep := symRun {} (foldPiece 106 12) (foldPC 106) 12
 
 def seqResult (r : Result) (j : Nat) : Result := {r with pc := .c (foldPC j)}
 
@@ -364,7 +354,7 @@ def backResult (l : Fin 4) (c : Nat) : Result :=
 def stepChecked (l : Fin 4) (c : Nat) : Prop :=
   let j := bodyIndex l c
   let k := storeIndex l c
-  k+16 ≤ 829 ∧
+  k+16 ≤ 1852 ∧
   symRun {} (foldPiece j 2) (foldPC j) 2 = some (seqResult hiStep.res (j+2)) ∧
   (if c < (row91 l).plain then k = j+2 else
     foldWords[j+2]? = some 0x0008d503#32 ∧
@@ -437,7 +427,7 @@ theorem checkedStep (l : Fin 4) (c : Nat) (hc : c < (row91 l).size) : stepChecke
 
 theorem piece_run {i n : Nat} {r : Result}
     (sym : symRun {} (foldPiece i n) (foldPC i) n = some r)
-    (bound : i+n ≤ 829) (s : MachineState) (pc : s.pc = foldPC i) (ob : r.obligs s) :
+    (bound : i+n ≤ 1852) (s : MachineState) (pc : s.pc = foldPC i) (ob : r.obligs s) :
     Steps verifyImage s r.steps r.cycles (r.toState s) :=
   symRun_sound sym (CodeAt.sub codeAt_fold i n (by rw [foldWords_length]; exact bound)) s pc ob
 
@@ -462,7 +452,6 @@ structure WalkAt (l : Fin 4) (lf c st n : Nat) (x : Node) (s : MachineState) : P
   x16 : s.getReg .x16 = BitVec.ofNat 64 n
   x25 : s.getReg .x25 = 1#64 <<< 33
   x27 : s.getReg .x27 = 135#64
-  link : s.getReg .x1 = foldPC (afterIndex l c)
   src : if c < (row91 l).plain then s.getReg .x10 = 0x1000#64 else s.getReg .x17 = pointer l c n
 
 theorem walk_post (l : Fin 4) {c st n lf : Nat} (hc : c < (row91 l).size)

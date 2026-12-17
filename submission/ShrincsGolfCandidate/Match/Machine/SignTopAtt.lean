@@ -1,6 +1,3 @@
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
--- Modified 2026-12-16 by PiHiker. Relink the two out-of-line signer decoder fragments.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Tighten the window after the twins routine and relink the out-of-line blocks. Adjust address loads to the shared data layout. Relocate absolute addresses for shared width-43 tables. Reassemble the fold-table addresses. Relocate the fold table addresses.
 import ShrincsGolfCandidate.Match.Machine.SignerDecoder
@@ -428,12 +425,12 @@ The gap is available for the signer body. -/
 structure At (im : Image) (pc : Word) : Prop where
   enter : CodeAt im (pc+412) launch
   body : CodeAt im (pc+420) CodeW.Dig.M.Linked.CODE_decode_hmsg_fields
-  extra : CodeAt im (pc+420+0x2268#64) finishCode
-  ranks : CodeAt im (pc+420+0x2284#64) ranksCode
+  extra : CodeAt im (pc+420+0x3660#64) finishCode
+  ranks : CodeAt im (pc+420+0x367c#64) ranksCode
 
-theorem placed {mid rest : List (BitVec 32)} (len : mid.length = 2120)
+theorem placed {mid rest : List (BitVec 32)} (len : mid.length = 3398)
     (hc : CodeAt im (pc+412) (start ++ (mid ++ (finish ++ rest)))) :
-    At im pc ∧ CodeAt im (pc+748) mid ∧ CodeAt im (pc+9340) rest := by
+    At im pc ∧ CodeAt im (pc+748) mid ∧ CodeAt im (pc+14452) rest := by
   obtain ⟨st,c⟩ := Fold91.split_code hc
   obtain ⟨a,b⟩ := Fold91.split_code st
   change CodeAt im (pc+412+8) _ at b
@@ -447,10 +444,10 @@ theorem placed {mid rest : List (BitVec 32)} (len : mid.length = 2120)
   refine ⟨⟨a,b,?_,?_⟩,m,?_⟩
   · rw [BitVec.add_assoc]; exact d
   · rw [BitVec.add_assoc]
-    change CodeAt im (pc+9228+28) _ at e
+    change CodeAt im (pc+14340+28) _ at e
     rw [BitVec.add_assoc] at e
     exact e
-  · change CodeAt im (pc+9228+112) _ at r
+  · change CodeAt im (pc+14340+112) _ at r
     rw [BitVec.add_assoc] at r
     exact r
 
@@ -801,9 +798,9 @@ structure At (im : Image) (pc : Word) : Prop where
   fields : Fields.At im pc
   checks : Short.At im pc
 
-theorem linked {mid rest : List (BitVec 32)} (len : mid.length = 2092)
+theorem linked {mid rest : List (BitVec 32)} (len : mid.length = 3370)
     (hc : CodeAt im (pc+116) (tail mid rest)) :
-    At im pc ∧ CodeAt im (pc+860) mid ∧ CodeAt im (pc+9340) rest := by
+    At im pc ∧ CodeAt im (pc+860) mid ∧ CodeAt im (pc+14452) rest := by
   obtain ⟨a,b⟩ := Fold91.split_code hc
   change CodeAt im (pc+116+296) _ at b
   rw [BitVec.add_assoc] at b
@@ -1039,7 +1036,7 @@ abbrev layer (l : Fin 3) : Fin 4 := ⟨l.val,by omega⟩
 /-- The selected leaf uses the very same source row and output triple
 as an ordinary leaf. Only this call advances the wide save cursor. -/
 def params (l : Fin 3) : List (BitVec 32) :=
-  [![0x00003437,0x00003437,0x00003437] l,![0x94840413,0x95440413,0x94840413] l,
+  [![0x00004437,0x00005437,0x00004437] l,![0xcc440413,0xa0c40413,0xcc440413] l,
    0x00ff4bb7,![0x2a0b8b93,0xc90b8b93,0x2a0b8b93] l,
    ![0x00028fb7,0x0002ffb7,0x00034fb7] l,![0x000f8f93,0xa38f8f93,0x2b8f8f93] l,
    ![0x1f800313,0x21000313,0x1f800313] l,0x02698ab3,0x00050337,0x006a8ab3,
@@ -1178,7 +1175,7 @@ theorem enter (hc : CodeAt im pc (active l)) (hp : s.pc = pc)
     (tr : s.getReg .x18 = w tree) (leaf : s.getReg .x19 = w lf)
     (hl : lf < htN l) (start : Input l lf co s)
     (ro : DataAt (paddedFoldTable (row91 (layer l))) (tabBase (layer l)) s) :
-    ∃ t, Steps im s 43 49 t ∧ t.pc = Link.savedEntry (layer l) ∧ t.getReg .x8 = Link.savedEntry (layer l) ∧
+    ∃ t, Steps im s 43 49 t ∧ t.pc = Link.savedEntry (layer l) ∧
       t.getReg .x1 &&& ~~~1#64 = pc+172 ∧ t.getReg .x2 = s.getReg .x2 ∧
       t.getReg .x20 = s.getReg .x20 ∧ MemEqOutside chRng s t ∧
       GenAt (layer l) tree lf (leafSrc (layer l) lf) (leafDst lf)
@@ -1203,7 +1200,7 @@ theorem enter (hc : CodeAt im pc (active l)) (hp : s.pc = pc)
     simp [ordinaryStep,memoryArgumentsValid,memAccess,execInstrBr,signExtend12,entry,t]
     fin_cases l <;> rfl
   have ut : Steps im u 1 1 t := Steps.step fetch step (Steps.refl _)
-  refine ⟨t,(sv.trans vu).trans ut,rfl,entry,?_,su.trans sp,ku.trans k,fun q hq =>
+  refine ⟨t,(sv.trans vu).trans ut,rfl,?_,su.trans sp,ku.trans k,fun q hq =>
     (fr q hq).trans (m q),⟨g.inputs,?_,g.zeros,g.outs,g.x5,g.x9,g.x11,g.x12,g.x21,g.x22,
       g.x23,g.x24,g.x25,g.x26,g.x27⟩,?_⟩
   · change (u.pc+4) &&& ~~~1#64 = _
@@ -1224,7 +1221,7 @@ theorem enter (hc : CodeAt im pc (active l)) (hp : s.pc = pc)
     exact cur
 
 def savedCost (l : Fin 3) (lf : Nat) :=
-  Trace.Compact.price (layer l) (Trace.first (layer l) lf) (row91 (layer l)).size
+  Trace.price (layer l) (Trace.first (layer l) lf) (row91 (layer l)).size
 
 theorem active_run (sites : Link.SavedAt im) (hc : CodeAt im pc (active l)) (hp : s.pc = pc)
     (tr : s.getReg .x18 = w tree) (leaf : s.getReg .x19 = w lf)
@@ -1237,9 +1234,9 @@ theorem active_run (sites : Link.SavedAt im) (hc : CodeAt im pc (active l)) (hp 
       (∀ i < 3, NodeAt t (w (leafDst lf+24*i)) (y.1.getD i 0)) ∧
       c.cycles = 50+(savedCost l lf).cycles ∧ c.calls = (savedCost l lf).calls ∧
       c.blocks = (savedCost l lf).blocks := by
-  obtain ⟨v,sv,pv,mode,ra,sp,idx,fr,g,cur⟩ := enter hc hp tr leaf hl start ro
-  have run := Trace.leaf_return (l := layer l) (base := Link.savedEntry (layer l)) (TreeT.leafSpace (l := layer l) ⟨lf,hl⟩) hl
-    (Trace.Compact.sites sites.bank) rfl (sites.fold _) (sites.ret _) pv mode g cur
+  obtain ⟨v,sv,pv,ra,sp,idx,fr,g,cur⟩ := enter hc hp tr leaf hl start ro
+  have run := Trace.leaf_return (TreeT.leafSpace (l := layer l) ⟨lf,hl⟩) hl
+    (sites.save _) (sites.back _) pv g cur
   refine (SimRun.steps_then sv run).conseq le_rfl ?_
   rintro t y c ⟨_,⟨pt,len,out,_,move,recAt,rfl⟩,_,rfl⟩ _
   refine ⟨pt.trans ra,(move.regs _ (by decide)).trans sp,(move.regs _ (by decide)).trans idx,
@@ -1345,7 +1342,7 @@ theorem cached_run (fit : p.Fits) (hc : CodeAt p.image pc (body l miss))
     (d : BitVec 21) (dec : decodeInstruction (p.exit l) = some (.base (.JAL .x0 d)))
     (target : Starts.pc (layer l) 128 + signExtend21 d = pc)
     (hp : s.pc = Starts.pc (layer l)) (inp : p.Inputs s sk msg)
-    (base : s.getReg .x3 = w (dataBase p.runtime)) (tr : s.getReg .x18 = w (htTree l gd.pos.nat))
+    (base : s.getReg .x3 = w (dataBase p.image)) (tr : s.getReg .x18 = w (htTree l gd.pos.nat))
     (dg : DigMem s gd) (a : PrefixAt s j cache)
     (hit : cache.wins.lookup (l.val,htTree l gd.pos.nat) = some win) (up : Node) :
     SimRun p.image s (signTreeS (againU fullUP) (skSeedOf sk) gd.pos l up cache) (SFit.hit l)
@@ -1398,7 +1395,7 @@ theorem cached_run (fit : p.Fits) (hc : CodeAt p.image pc (body l miss))
   refine ⟨last.trans (BitVec.add_assoc pc 68 172),⟨sb.trans (sp.trans stack),?_,
     frame_keep hl old mem⟩,⟨i,hi,ib.trans idx,win_keep hl hi mem found⟩,⟨_,rfl,recAt⟩,?_,?_⟩
   · have bound := room lf true
-    change c.cycles + ((savedCost l lf).cycles + 1 + 600 + 0) ≤ SFit.hit l at bound
+    change c.cycles + ((savedCost l lf).cycles + 1 + 800 + 0) ≤ SFit.hit l at bound
     dsimp only [lf] at bound
     simp only [ExecCost.add,charge,if_true]
     omega
@@ -1413,7 +1410,7 @@ theorem miss_run (fit : p.Fits) (hc : CodeAt p.image pc (body l miss))
     (target : Starts.pc (layer l) 128 + signExtend21 d = pc)
     (branch : decodeInstruction miss = some (.base (.JAL .x0 e)))
     (hp : s.pc = Starts.pc (layer l)) (inp : p.Inputs s sk msg)
-    (base : s.getReg .x3 = w (dataBase p.runtime)) (tr : s.getReg .x18 = w (htTree l gd.pos.nat))
+    (base : s.getReg .x3 = w (dataBase p.image)) (tr : s.getReg .x18 = w (htTree l gd.pos.nat))
     (dg : DigMem s gd) (a : PrefixAt s j cache)
     (empty : cache.wins.lookup (l.val,htTree l gd.pos.nat) = none) :
     SimRun p.image s (coefsM (skSeedOf sk) l (htTree l gd.pos.nat))
@@ -2059,10 +2056,10 @@ theorem lower_keep {l : Fin 3} {n : Nat} (fit : p.Fits)
 
 /-- Consume the two placements supplied by the outer signer linker. -/
 theorem fresh_at {base : Word} {trees rest : List (BitVec 32)} (fit : p.Fits)
-    (work : CodeAt p.image (base+1724) trees → CodeAt p.image (base+9884) rest →
+    (work : CodeAt p.image (base+1724) trees → CodeAt p.image (base+14996) rest →
       Trees p (base+544))
     (mid : CodeAt p.image (base+1404) (code ++ trees))
-    (tail : CodeAt p.image (base+9884) rest) : Fresh p (base+544) := by
+    (tail : CodeAt p.image (base+14996) rest) : Fresh p (base+544) := by
   have addr : base+544+860 = base+1404 := BitVec.add_assoc _ 544 860
   rw [← addr] at mid
   obtain ⟨hc,start⟩ := linked mid

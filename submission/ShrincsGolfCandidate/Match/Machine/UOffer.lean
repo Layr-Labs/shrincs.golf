@@ -1,5 +1,3 @@
--- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
--- Modified 2026-12-16 by PiHiker. The verifier retains the 53 instructions through the unrank return.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Update intermediate signer byte-size identities. Use the compact read-only data layout. Preserve the aggregate length of the two shared routines. Use the shortened NTT section size. Use the new symmetric table size. Reserve 42 words for the shared digit decoder before the unrank entry.
 import ShrincsGolfCandidate.Match.Machine.SrTopBlk
@@ -313,12 +311,7 @@ theorem wots_code (hm : mid.length = 207) (hb : pre.length + 335 + post.length <
   rw [hm, BitVec.add_assoc] at half
   have un := rightCode (a := halfCode) half
   rw [BitVec.add_assoc] at un
-  refine ⟨leftCode div, ?_, leftCode half⟩
-  have full : CodeAt (convertImage (wotsBody pre mid post) extra)
-      (wotsBase pre + WOTS_unrank_wots) unrankCode := leftCode un
-  have cut := CodeAt.sub full 0 53 (by decide)
-  simpa only [unrankCore, Nat.mul_zero, show BitVec.ofNat 64 0 = 0#64 by rfl,
-    BitVec.add_zero, List.drop_zero] using cut
+  exact ⟨leftCode div, leftCode un, leftCode half⟩
 
 /-- Use the inter-routine gap for the shared T3 fallback. The scan falls
 through to resume. The two branches out of the root matcher land on the

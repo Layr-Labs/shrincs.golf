@@ -1,16 +1,6 @@
--- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
--- Modified 2026-12-16 by ty-perbole. Count plain and table pairs, join parity paths.
--- Modified 2026-12-16 by ty-perbole. Adapt Sikloon-btc PR 994 (9a7f6b94) path schedules to a shorter fold and packed startup.
--- Modified 2026-12-16. Count the mask loop and share the pair-output routines.
--- Modified 2026-12-16. Share the indexed verifier-chain loads and setup, then relocate startup.
--- Modified 2026-12-16. Rebase prasincs PR 992 boot loops on PiHiker PR 993 key generation and short verifier.
--- Modified 2026-12-16. Rebase prasincs PR 992 P3/P4 verifier loops onto Sikloon-btc PR 991 and adjust handoff, cycle counts and size.
--- Modified 2026-12-16 (Yukon, digit calls): the verifier code behind the suffix groups moved down by 122 words; addresses and jump words follow.
--- Modified 2026-12-16 (Yukon, scan loop): the verifier code behind the long-division scan moved down by 210 words; addresses and jump words follow.
--- Modified 2026-12-16 (Yukon, limb loop): the verifier code behind the suffix limb copy moved down by 250 words; addresses and jump words follow.
--- Modified 2026-12-16 (Yukon, group loop): the verifier code behind the suffix groups moved down by 580 words; addresses and jump words follow.
--- Modified 2026-12-16 (Yukon, link P4): constant-step loop for the width-43 row table; base Yukon link P3 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
--- Modified 2026-12-16 (Yukon, link P3): verifier row-call block as counted loops; base Yukon link P2 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
+-- Modified 2026-12-17 (Yukon, pad chain on PR 993): the verifier code behind the path core moved down by 50 words; addresses and jump words follow.
+-- Modified 2026-12-17 (Yukon, path links on PR 993): the verifier code behind the path routes moved down by 164 words; addresses and jump words follow.
+-- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
 -- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
 -- Modified 2026-12-16 by PiHiker. Batch row copies in groups of four.
 -- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
@@ -32,39 +22,39 @@ set_option maxHeartbeats 1800000
 
 def exitScanCode : List (BitVec 32) := [
   0x00018067#32]
-shrincs_block exitScanBlock := symRun {} exitScanCode 0x3098#64 2
+shrincs_block exitScanBlock := symRun {} exitScanCode 0x3b2c#64 2
 
 def setRowCode : List (BitVec 32) := [
   0x00058413#32, 0x000016b7#32, 0x00d586b3#32, 0x00068593#32, 0x1bc00713#32,
   0x00000793#32, 0xf81ff1ef#32]
-shrincs_block setRowBlock := symRun {} setRowCode 0x309c#64 8
+shrincs_block setRowBlock := symRun {} setRowCode 0x3b30#64 8
 
 def takeRowCode : List (BitVec 32) := [
-  0x20c0006f#32]
-shrincs_block takeRowBlock := symRun {} takeRowCode 0x30b8#64 2
+  0x2ac0006f#32]
+shrincs_block takeRowBlock := symRun {} takeRowCode 0x3b4c#64 2
 
 def copyExitCode : List (BitVec 32) := [
   0x00008067#32]
-shrincs_block copyExitBlock := symRun {} copyExitCode 0x30d4#64 2
+shrincs_block copyExitBlock := symRun {} copyExitCode 0x3b68#64 2
 
 def runtimeCode := quadCode ++ exitScanCode ++ setRowCode ++ takeRowCode ++
   moveCode ++ copyExitCode
 
 structure Engine (im : Image) : Prop where
-  scan : CodeAt im 0x3034 quadCode
-  exit : CodeAt im 0x3098 exitScanCode
-  row : CodeAt im 0x309c setRowCode
-  take : CodeAt im 0x30b8 takeRowCode
-  copy : CodeAt im 0x30bc moveCode
-  done : CodeAt im 0x30d4 copyExitCode
-  bulk : CodeAt im 0x32c4 Bulk.code
+  scan : CodeAt im 0x3ac8 quadCode
+  exit : CodeAt im 0x3b2c exitScanCode
+  row : CodeAt im 0x3b30 setRowCode
+  take : CodeAt im 0x3b4c takeRowCode
+  copy : CodeAt im 0x3b50 moveCode
+  done : CodeAt im 0x3b68 copyExitCode
+  bulk : CodeAt im 0x3df8 Bulk.code
 
 theorem runtime_length : runtimeCode.length = 41 := by rfl
 
 variable {im : Image}
 
-theorem engine (hc : CodeAt im 0x3034 runtimeCode)
-    (hb : CodeAt im 0x32c4 Bulk.code) : Engine im :=
+theorem engine (hc : CodeAt im 0x3ac8 runtimeCode)
+    (hb : CodeAt im 0x3df8 Bulk.code) : Engine im :=
   ⟨CodeAt.sub hc 0 25 (by decide),CodeAt.sub hc 25 1 (by decide),
    CodeAt.sub hc 26 7 (by decide),CodeAt.sub hc 33 1 (by decide),
    CodeAt.sub hc 34 6 (by decide),CodeAt.sub hc 40 1 (by decide),hb⟩
@@ -75,9 +65,9 @@ theorem next_scratch (k : Nat) : W (scratch k) + 4096#64 = W (scratch (k+1)) := 
     show scratch k + 4096 = scratch (k+1) by unfold scratch; omega]
 
 theorem row_start (hc : Engine im) {s : MachineState} {w p k : Nat}
-    (hp : s.pc = 0x309c) (ha : s.getReg .x11 = W (scratch k))
+    (hp : s.pc = 0x3b30) (ha : s.getReg .x11 = W (scratch k))
     (hb : s.getReg .x12 = W (scratch k - 8*widthAt w p k)) :
-    ∃ u, Steps im s 7 7 u ∧ u.pc = 0x3034 ∧ u.getReg .x3 = 0x30b8 ∧
+    ∃ u, Steps im s 7 7 u ∧ u.pc = 0x3ac8 ∧ u.getReg .x3 = 0x3b4c ∧
       u.getReg .x1 = s.getReg .x1 ∧ u.getReg .x9 = s.getReg .x9 ∧
       u.getReg .x10 = s.getReg .x10 ∧ u.getReg .x11 = W (scratch (k+1)) ∧
       ScanRegs u (scratch k) (scratch k - 8*widthAt w p k) (scratch (k+1)) 444 0 ∧
@@ -89,10 +79,10 @@ theorem row_start (hc : Engine im) {s : MachineState} {w p k : Nat}
 /-- Evaluate all 444 coefficients. The compact destination takes the
 exact prefix requested by the existing symmetric table layout. -/
 theorem evaluate (hc : Engine im) {s : MachineState} {w p k : Nat}
-    (hp : s.pc = 0x309c) (ha : s.getReg .x11 = W (scratch k))
+    (hp : s.pc = 0x3b30) (ha : s.getReg .x11 = W (scratch k))
     (hb : s.getReg .x12 = W (scratch k - 8*widthAt w p k))
     (h : CellRow s w p k) (pad : Pad s) (hw : 1 < w) (lim : w ≤ 54) (hk : k < 11) :
-    ∃ t, Steps im s 2783 2783 t ∧ t.pc = 0x30b8 ∧ t.getReg .x1 = s.getReg .x1 ∧
+    ∃ t, Steps im s 2783 2783 t ∧ t.pc = 0x3b4c ∧ t.getReg .x1 = s.getReg .x1 ∧
       t.getReg .x9 = s.getReg .x9 ∧ t.getReg .x10 = s.getReg .x10 ∧
       t.getReg .x11 = W (scratch (k+1)) ∧
       CellRow t w p (k+1) ∧ MemEqOutside [(scratch (k+1),scratch (k+1)+3552)] s t := by
@@ -110,7 +100,7 @@ theorem evaluate (hc : Engine im) {s : MachineState} {w p k : Nat}
   · exact fun i hi => vw i hi
 
 theorem emit (hc : Engine im) {s : MachineState} {w p k d : Nat}
-    (hp : s.pc = 0x30b8) (ha : s.getReg .x11 = W (scratch k))
+    (hp : s.pc = 0x3b4c) (ha : s.getReg .x11 = W (scratch k))
     (hd : s.getReg .x9 = W d) (hn : s.getReg .x10 = W (dpSpan w p k))
     (h : CellRow s w p k) (hw : 1 < w) (hk : k ≤ 11)
     (ad : d%8=0) (dl : 0xff4a40 ≤ d) (du : d+8*dpSpan w p k ≤ 0xffcf70) :
@@ -121,7 +111,7 @@ theorem emit (hc : Engine im) {s : MachineState} {w p k d : Nat}
   have load := symRun_sound takeRowBlock hc.take s hp trivial
   let u := takeRowBlock.res.toState s
   obtain ⟨hn1,hn2⟩ := spanBounds w p k
-  obtain ⟨v,uv,vp,_,v1,v11,v9,vw,vm⟩ := Bulk.copy_run hc.bulk hc.copy (dpSpan w p k)
+  obtain ⟨v,uv,vp,v1,v11,v9,vw,vm⟩ := Bulk.copy_run hc.bulk hc.copy (dpSpan w p k)
     (s:=u) (a:=scratch k) (d:=d) rfl ha hd hn hn1 (by unfold scratch;omega)
     ad (by unfold scratch MEMORY_BYTES;omega) (by unfold MEMORY_BYTES;omega)
     (.inl (by unfold scratch;omega))

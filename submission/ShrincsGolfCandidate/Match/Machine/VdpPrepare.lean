@@ -1,16 +1,6 @@
--- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
--- Modified 2026-12-16 by ty-perbole. Count plain and table pairs, join parity paths.
--- Modified 2026-12-16 by ty-perbole. Adapt Sikloon-btc PR 994 (9a7f6b94) path schedules to a shorter fold and packed startup.
--- Modified 2026-12-16. Count the mask loop and share the pair-output routines.
--- Modified 2026-12-16. Share the indexed verifier-chain loads and setup, then relocate startup.
--- Modified 2026-12-16. Rebase prasincs PR 992 boot loops on PiHiker PR 993 key generation and short verifier.
--- Modified 2026-12-16. Rebase prasincs PR 992 P3/P4 verifier loops onto Sikloon-btc PR 991 and adjust handoff, cycle counts and size.
--- Modified 2026-12-16 (Yukon, digit calls): the verifier code behind the suffix groups moved down by 122 words; addresses and jump words follow.
--- Modified 2026-12-16 (Yukon, scan loop): the verifier code behind the long-division scan moved down by 210 words; addresses and jump words follow.
--- Modified 2026-12-16 (Yukon, limb loop): the verifier code behind the suffix limb copy moved down by 250 words; addresses and jump words follow.
--- Modified 2026-12-16 (Yukon, group loop): the verifier code behind the suffix groups moved down by 580 words; addresses and jump words follow.
--- Modified 2026-12-16 (Yukon, link P4): constant-step loop for the width-43 row table; base Yukon link P3 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
--- Modified 2026-12-16 (Yukon, link P3): verifier row-call block as counted loops; base Yukon link P2 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
+-- Modified 2026-12-17 (Yukon, pad chain on PR 993): the verifier code behind the path core moved down by 50 words; addresses and jump words follow.
+-- Modified 2026-12-17 (Yukon, path links on PR 993): the verifier code behind the path routes moved down by 164 words; addresses and jump words follow.
+-- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
 -- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
 -- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
 -- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
@@ -40,10 +30,10 @@ def Blank (s : MachineState) :=
 
 /-- The entry has only the shortened suffix in memory. Initialize the
 constant row in memory below it, before relocating the prefix. -/
-theorem init_prefix (h : Schedule im) (hp : s.pc = 0x30d8) (r : s.getReg .x2 = W 0xfff030) :
-    ∃ u, Steps im s 9 9 u ∧ u.pc = 0x32a0 ∧ u.getReg .x8 = W 0xfff030 ∧
+theorem init_prefix (h : Schedule im) (hp : s.pc = 0x3b6c) (r : s.getReg .x2 = W 0xfff030) :
+    ∃ u, Steps im s 9 9 u ∧ u.pc = 0x3dd4 ∧ u.getReg .x8 = W 0xfff030 ∧
       u.getReg .x9 = W 0xff3c90 ∧ u.getReg .x10 = W (0xfff030+438) ∧ u.getReg .x11 = W (scratch 0) ∧
-      u.getReg .x1 = 0x30fc ∧ u.getMem (W (scratch 0)) = 1#64 ∧
+      u.getReg .x1 = 0x3b90 ∧ u.getMem (W (scratch 0)) = 1#64 ∧
       MemEqOutside [(scratch 0,scratch 0+8)] s u := by
   have st := symRun_sound prepareBlock h.prepare s hp (by simp only [prepareBlock.res,Result.obligs,Oblig.all])
   let u := prepareBlock.res.toState s
@@ -67,10 +57,10 @@ theorem init_prefix (h : Schedule im) (hp : s.pc = 0x30d8) (r : s.getReg .x2 = W
 def Work (d e : Nat) (s t : MachineState) :=
   MemEqOutside [(scratch 1,scratch 11+3552),(d,e)] s t
 
-theorem copy_prefix (h : Schedule im) (hp : s.pc = 0x30d8)
+theorem copy_prefix (h : Schedule im) (hp : s.pc = 0x3b6c)
     (r : s.getReg .x2 = W 0xfff030) (empty : Blank s)
     (ld : DataAt FoldStream.src 0xfff030 s) :
-    ∃ t, Steps im s 3514 3514 t ∧ t.pc = 0x30fc ∧ t.getReg .x11 = W (scratch 0) ∧
+    ∃ t, Steps im s 3514 3514 t ∧ t.pc = 0x3b90 ∧ t.getReg .x11 = W (scratch 0) ∧
       t.getReg .x9 = W 0xff4a40 ∧ (∀ w p, CellRow t w p 0) ∧
       Pad t ∧ DataAt FoldStream.dst 0xff3c90 t ∧
       MemEqOutside [(scratch 0,scratch 0+8),(0xff3c90,0xff4a40)] s t := by

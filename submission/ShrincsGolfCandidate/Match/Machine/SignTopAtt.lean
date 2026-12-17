@@ -1,4 +1,3 @@
--- Modified 2026-12-16 by ty-perbole. Share leaf initialization between the six lower signer paths.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
 -- Modified 2026-12-16 by PiHiker. Relink the two out-of-line signer decoder fragments.
@@ -1039,16 +1038,13 @@ abbrev layer (l : Fin 3) : Fin 4 := ⟨l.val,by omega⟩
 
 /-- The selected leaf uses the very same source row and output triple
 as an ordinary leaf. Only this call advances the wide save cursor. -/
-def initPrefix (l : Fin 3) : List (BitVec 32) :=
+def params (l : Fin 3) : List (BitVec 32) :=
   [![0x00003437,0x00003437,0x00003437] l,![0x94840413,0x95440413,0x94840413] l,
    0x00ff4bb7,![0x2a0b8b93,0xc90b8b93,0x2a0b8b93] l,
    ![0x00028fb7,0x0002ffb7,0x00034fb7] l,![0x000f8f93,0xa38f8f93,0x2b8f8f93] l,
-   ![0x1f800313,0x21000313,0x1f800313] l,![0x000003b7,0x000013b7,0x000023b7] l] ++
-    (if l.val = 0 then [] else [if l.val = 1 then 0x0240006f else 0x0480006f])
-
-def initSuffix : List (BitVec 32) :=
-  [0x02698ab3,0x00050337,0x006a8ab3,0x04800313,0x026984b3,0x000d4337,0x006484b3,
-   0x01099c13,0x0183ec33]
+   ![0x1f800313,0x21000313,0x1f800313] l,0x02698ab3,0x00050337,0x006a8ab3,
+   0x04800313,0x026984b3,0x000d4337,0x006484b3,0x01099c13,
+   ![0x00000337,0x00001337,0x00002337] l,0x01836c33]
 
 def init : List (BitVec 32) :=
   [0x00003b37,0x600b0b13,0x04000593,0x01b59c93,0x00001d37,0x040d0613,
@@ -1056,27 +1052,10 @@ def init : List (BitVec 32) :=
    0x020d3c23,0x012b3823,0x052b3c23,0x0b2b3023,0x0f2b3423,0x132b3823,
    0x172b3c23,0x1d2b3023,0x212b3423,0x252b3823,0x292b3c23,0x1e0b3423,0x1e0b3823]
 
-def helpers : List (BitVec 32) :=
-  initPrefix 2 ++ initPrefix 1 ++ initPrefix 0 ++ initSuffix ++ init ++ [0x00008067#32]
-
-theorem helpers_length : helpers.length = 61 := rfl
-
-def helperPC (l : Fin 3) : Word := ![0x5068,0x5044,0x5020] l
-
-def callPC (l : Fin 3) (fresh : Bool) : Word :=
-  if fresh then ![0x4f2c,0x4d44,0x4b5c] l else ![0x4f18,0x4d30,0x4b48] l
-
-def initCall (l : Fin 3) (fresh : Bool) : BitVec 32 :=
-  if fresh then ![0x13c000ef,0x300000ef,0x4c4000ef] l else ![0x150000ef,0x314000ef,0x4d8000ef] l
-
-def initOff (l : Fin 3) (fresh : Bool) : BitVec 21 :=
-  if fresh then ![316,768,1220] l else ![336,788,1240] l
-
-def active (l : Fin 3) := [initCall l false] ++ [0x000400e7#32]
-shrincs_block p0 := symRun {} (initPrefix 0) 0x1000#64 8
-shrincs_block p1 := symRun {} (initPrefix 1) 0x1000#64 9
-shrincs_block p2 := symRun {} (initPrefix 2) 0x1000#64 9
-shrincs_block initEnd := symRun {} initSuffix 0x1000#64 9
+def active (l : Fin 3) := params l ++ (init ++ [0x000400e7#32])
+shrincs_block p0 := symRun {} (params 0) 0x1000#64 17
+shrincs_block p1 := symRun {} (params 1) 0x1000#64 17
+shrincs_block p2 := symRun {} (params 2) 0x1000#64 17
 shrincs_block buf := symRun {} init 0x1000#64 25
 
 variable {lf : Nat} {co : List Nat}
@@ -1089,11 +1068,11 @@ structure Params (l : Fin 3) (lf : Nat) (s : MachineState) : Prop where
   hdr : s.getReg .x24 = (w l <<< 12) ||| (w lf <<< 16)
   cursor : s.getReg .x31 = w (SFit.activeBase l)
 
-theorem params_loop (hc : CodeAt im 0x5020 helpers) (hp : s.pc = helperPC l)
+theorem params_loop (hc : CodeAt im pc (params l)) (hp : s.pc = pc)
     (leaf : s.getReg .x19 = w lf) :
-    ∃ t k, k ≤ 18 ∧ Steps im s k (k+6) t ∧ t.pc = 0x50ac ∧ t.getReg .x1 = s.getReg .x1 ∧
-      t.getReg .x2 = s.getReg .x2 ∧ t.getReg .x18 = s.getReg .x18 ∧
-      t.getReg .x19 = s.getReg .x19 ∧ t.getReg .x20 = s.getReg .x20 ∧
+    ∃ t, Steps im s 17 23 t ∧ t.pc = pc+68 ∧ t.getReg .x2 = s.getReg .x2 ∧
+      t.getReg .x18 = s.getReg .x18 ∧ t.getReg .x19 = s.getReg .x19 ∧
+      t.getReg .x20 = s.getReg .x20 ∧
       (∀ a, t.getMem a = s.getMem a) ∧ Params l lf t := by
   have dst : s.getReg .x19 * 72#64 + 0xd4000#64 = w (leafDst lf) := by
     change s.getReg .x19 * w 72 + w 0xd4000 = _
@@ -1102,26 +1081,21 @@ theorem params_loop (hc : CodeAt im 0x5020 helpers) (hp : s.pc = helperPC l)
   have src : s.getReg .x19 * w (24*htL l) + w 0x50000 = w (leafSrc (layer l) lf) := by
     rw [leaf,w,w,w,w,bv_ofNat_mul,bv_ofNat_add]
     congr 1; unfold leafSrc CosetNTT.chains layer; dsimp; ring
-  have last : CodeAt im 0x5088 initSuffix := CodeAt.sub hc 26 9 (by decide)
   fin_cases l
-  · have first : CodeAt im 0x5068 (initPrefix 0) := CodeAt.sub hc 18 8 (by decide)
-    have pre := symRun_reloc p0 rfl first s hp trivial
-    let v := p0.res.st.toState s (p0.res.pc.eval s + (0x5068#64 - 0x1000#64))
-    have post := symRun_reloc initEnd rfl last v rfl trivial
-    exact ⟨_,17,by decide,pre.trans post,rfl,rfl,rfl,rfl,rfl,rfl,fun _ => rfl,
+  · exact ⟨_,symRun_reloc p0 rfl hc s hp trivial,bv_reloc_pc0 pc 68,rfl,rfl,rfl,rfl,fun _ => rfl,
       rfl,dst,src,rfl,congrArg (fun x : Word => (w 0 <<< 12) ||| (x <<< 16)) leaf,rfl⟩
-  · have first : CodeAt im 0x5044 (initPrefix 1) := CodeAt.sub hc 9 9 (by decide)
-    have pre := symRun_reloc p1 rfl first s hp trivial
-    let v := p1.res.st.toState s (p1.res.pc.eval s + (0x5044#64 - 0x1000#64))
-    have post := symRun_reloc initEnd rfl last v rfl trivial
-    exact ⟨_,18,by decide,pre.trans post,rfl,rfl,rfl,rfl,rfl,rfl,fun _ => rfl,
+  · exact ⟨_,symRun_reloc p1 rfl hc s hp trivial,bv_reloc_pc0 pc 68,rfl,rfl,rfl,rfl,fun _ => rfl,
       rfl,dst,src,rfl,congrArg (fun x : Word => (w 1 <<< 12) ||| (x <<< 16)) leaf,rfl⟩
-  · have first : CodeAt im 0x5020 (initPrefix 2) := CodeAt.sub hc 0 9 (by decide)
-    have pre := symRun_reloc p2 rfl first s hp trivial
-    let v := p2.res.st.toState s (p2.res.pc.eval s + (0x5020#64 - 0x1000#64))
-    have post := symRun_reloc initEnd rfl last v rfl trivial
-    exact ⟨_,18,by decide,pre.trans post,rfl,rfl,rfl,rfl,rfl,rfl,fun _ => rfl,
+  · exact ⟨_,symRun_reloc p2 rfl hc s hp trivial,bv_reloc_pc0 pc 68,rfl,rfl,rfl,rfl,fun _ => rfl,
       rfl,dst,src,rfl,congrArg (fun x : Word => (w 2 <<< 12) ||| (x <<< 16)) leaf,rfl⟩
+
+theorem params_run (hc : CodeAt im pc (params l)) (hp : s.pc = pc)
+    (leaf : s.getReg .x19 = w lf) :
+    ∃ t, Steps im s 17 23 t ∧ t.pc = pc+68 ∧ t.getReg .x2 = s.getReg .x2 ∧
+      t.getReg .x18 = s.getReg .x18 ∧ t.getReg .x20 = s.getReg .x20 ∧
+      (∀ a, t.getMem a = s.getMem a) ∧ Params l lf t := by
+  obtain ⟨t,run,pos,sp,tr,_,idx,mem,out⟩ := params_loop hc hp leaf
+  exact ⟨t,run,pos,sp,tr,idx,mem,out⟩
 
 private theorem init_frame (pc : Word) (s : MachineState) :
     MemEqOutside chRng s (buf.res.st.toState s pc) := by
@@ -1145,7 +1119,7 @@ theorem init_loop (hc : CodeAt im pc init) (hp : s.pc = pc)
     (tr : s.getReg .x18 = w tree) (a : Params l lf s)
     (hl : lf < htN l) (start : Input l lf co s)
     (ro : DataAt (paddedFoldTable (row91 (layer l))) (tabBase (layer l)) s) :
-    ∃ t, Steps im s 25 25 t ∧ t.pc = pc+100 ∧ t.getReg .x1 = s.getReg .x1 ∧ t.getReg .x2 = s.getReg .x2 ∧
+    ∃ t, Steps im s 25 25 t ∧ t.pc = pc+100 ∧ t.getReg .x2 = s.getReg .x2 ∧
       t.getReg .x18 = s.getReg .x18 ∧ t.getReg .x19 = s.getReg .x19 ∧
       t.getReg .x20 = s.getReg .x20 ∧ MemEqOutside chRng s t ∧
       t.getReg .x8 = Link.savedEntry (layer l) ∧
@@ -1153,7 +1127,7 @@ theorem init_loop (hc : CodeAt im pc init) (hp : s.pc = pc)
         (startOf l co lf) 0 (fun _ _ => 0) t ∧ Trace.Cursor (layer l) (Trace.first (layer l) lf) t := by
   have step := symRun_reloc buf rfl hc s hp (by simp only [Result.obligs,buf.res,Oblig.all])
   have m := init_frame (buf.res.pc.eval s + (pc-0x1000#64)) s
-  refine ⟨_,step,bv_reloc_pc0 pc 100,rfl,rfl,rfl,rfl,rfl,m,a.entry,
+  refine ⟨_,step,bv_reloc_pc0 pc 100,rfl,rfl,rfl,rfl,m,a.entry,
     ⟨?_,?_,?_,fun i hi => by omega,rfl,a.out,rfl,rfl,a.src,rfl,a.tab,a.hdr,rfl,rfl,rfl⟩,?_⟩
   · intro i hi
     have size : (row91 (layer l)).size = htL l := by fin_cases l <;> rfl
@@ -1186,69 +1160,42 @@ theorem init_loop (hc : CodeAt im pc init) (hp : s.pc = pc)
     exact a.cursor
 
 
-/-- Both sites enter the same initializer. x1 holds the caller's return
-address through both multiplications and all buffer stores. -/
-theorem shared_run {fresh : Bool} (shared : CodeAt im 0x5020 helpers) (place : pc = callPC l fresh)
-    (hc : CodeAt im pc [initCall l fresh]) (hp : s.pc = pc)
-    (tr : s.getReg .x18 = w tree) (leaf : s.getReg .x19 = w lf)
+theorem init_run (hc : CodeAt im pc init) (hp : s.pc = pc)
+    (tr : s.getReg .x18 = w tree) (a : Params l lf s)
     (hl : lf < htN l) (start : Input l lf co s)
     (ro : DataAt (paddedFoldTable (row91 (layer l))) (tabBase (layer l)) s) :
-    ∃ t k, k ≤ 45 ∧ Steps im s k (k+6) t ∧ t.pc = pc+4 ∧ t.getReg .x2 = s.getReg .x2 ∧
-      t.getReg .x18 = s.getReg .x18 ∧ t.getReg .x19 = s.getReg .x19 ∧
+    ∃ t, Steps im s 25 25 t ∧ t.pc = pc+100 ∧ t.getReg .x2 = s.getReg .x2 ∧
       t.getReg .x20 = s.getReg .x20 ∧ MemEqOutside chRng s t ∧
       t.getReg .x8 = Link.savedEntry (layer l) ∧
       GenAt (layer l) tree lf (leafSrc (layer l) lf) (leafDst lf)
         (startOf l co lf) 0 (fun _ _ => 0) t ∧ Trace.Cursor (layer l) (Trace.first (layer l) lf) t := by
-  have dec : decodeInstruction (initCall l fresh) = some (.base (.JAL .x1 (initOff l fresh))) := by
-    cases fresh <;> fin_cases l <;> rfl
-  have target : pc + signExtend21 (initOff l fresh) = helperPC l := by
-    rw [place]
-    cases fresh <;> fin_cases l <;> rfl
-  have jump := Steps.of_jal_ra ((CodeAt.fetch_at hc 0 (initCall l fresh) rfl s
-    (hp.trans (BitVec.add_zero _).symm)).trans dec)
-  rw [hp,target] at jump
-  let a := (s.setReg .x1 (pc+4)).setPC (helperPC l)
-  change Steps im s 1 1 a at jump
-  obtain ⟨v,k,hk,sv,pv,ra,sp,tv,iv,kv,m,args⟩ := params_loop shared (s := a) (l := l) rfl
-    (show a.getReg .x19 = w lf from leaf)
+  obtain ⟨t,run,pos,sp,_,_,idx,mem,out⟩ := init_loop hc hp tr a hl start ro
+  exact ⟨t,run,pos,sp,idx,mem,out⟩
+
+/-- Transfer to the shared saved fold. The absolute target is independent
+of both the child-search length and the caller's position in the image. -/
+theorem enter (hc : CodeAt im pc (active l)) (hp : s.pc = pc)
+    (tr : s.getReg .x18 = w tree) (leaf : s.getReg .x19 = w lf)
+    (hl : lf < htN l) (start : Input l lf co s)
+    (ro : DataAt (paddedFoldTable (row91 (layer l))) (tabBase (layer l)) s) :
+    ∃ t, Steps im s 43 49 t ∧ t.pc = Link.savedEntry (layer l) ∧ t.getReg .x8 = Link.savedEntry (layer l) ∧
+      t.getReg .x1 &&& ~~~1#64 = pc+172 ∧ t.getReg .x2 = s.getReg .x2 ∧
+      t.getReg .x20 = s.getReg .x20 ∧ MemEqOutside chRng s t ∧
+      GenAt (layer l) tree lf (leafSrc (layer l) lf) (leafDst lf)
+        (startOf l co lf) 0 (fun _ _ => 0) t ∧ Trace.Cursor (layer l) (Trace.first (layer l) lf) t := by
+  obtain ⟨pa,rest⟩ := split_code hc
+  change CodeAt im (pc+68) _ at rest
+  obtain ⟨ini,call⟩ := split_code rest
+  change CodeAt im (pc+68+100) _ at call
+  rw [BitVec.add_assoc] at call
+  obtain ⟨v,sv,pv,sp,tv,k,m,a⟩ := params_run pa hp leaf
   have data : Input l lf co v := by
     intro i hi
     simp only [NodeAt,m]
     exact start i hi
-  have ini : CodeAt im 0x50ac init := CodeAt.sub shared 35 25 (by decide)
-  have ret : CodeAt im 0x5110 [0x00008067#32] := CodeAt.sub shared 60 1 (by decide)
-  obtain ⟨u,vu,pu,ru,su,tu,iu,ku,fr,entry,g,cur⟩ :=
-    init_loop ini pv (tv.trans (show a.getReg .x18 = w tree from tr)) args hl data
-      (table_keep_high ro (fun q _ => m q))
-  have back : u.getReg .x1 &&& ~~~1#64 = pc+4 := by
-    rw [ru,ra]
-    change (pc+4) &&& ~~~1#64 = pc+4
-    rw [place]
-    cases fresh <;> fin_cases l <;> rfl
-  have ut := Steps.of_ret ret 0 rfl u pu
-  rw [back] at ut
-  refine ⟨_,1+k+25+1,by omega,(((jump.trans sv).trans vu).trans ut).of_eq rfl (by omega),rfl,
-    su.trans sp,tu.trans tv,iu.trans iv,ku.trans kv,fun q hq => (fr q hq).trans (m q),
-    entry,Trace.Compact.leave_gen _ g,?_⟩
-  have low : Trace.isTop (layer l) = false := decide_eq_false (by unfold layer; simp; omega)
-  simp only [Trace.Cursor,low,Bool.false_eq_true,if_false] at cur ⊢
-  exact cur
-
-/-- Transfer to the shared saved fold. The absolute target is independent
-of both the child-search length and the caller's position in the image. -/
-theorem enter (shared : CodeAt im 0x5020 helpers) (place : pc = callPC l false) (hc : CodeAt im pc (active l)) (hp : s.pc = pc)
-    (tr : s.getReg .x18 = w tree) (leaf : s.getReg .x19 = w lf)
-    (hl : lf < htN l) (start : Input l lf co s)
-    (ro : DataAt (paddedFoldTable (row91 (layer l))) (tabBase (layer l)) s) :
-    ∃ t k, k ≤ 46 ∧ Steps im s k (k+6) t ∧ t.pc = Link.savedEntry (layer l) ∧ t.getReg .x8 = Link.savedEntry (layer l) ∧
-      t.getReg .x1 &&& ~~~1#64 = pc+8 ∧ t.getReg .x2 = s.getReg .x2 ∧
-      t.getReg .x20 = s.getReg .x20 ∧ MemEqOutside chRng s t ∧
-      GenAt (layer l) tree lf (leafSrc (layer l) lf) (leafDst lf)
-        (startOf l co lf) 0 (fun _ _ => 0) t ∧ Trace.Cursor (layer l) (Trace.first (layer l) lf) t := by
-  obtain ⟨pa,call⟩ := split_code hc
-  change CodeAt im (pc+4) [0x000400e7#32] at call
-  obtain ⟨u,k,hk,run,pu,su,_,_,ku,fr,entry,g,cur⟩ :=
-    shared_run (fresh := false) shared place pa hp tr leaf hl start ro
+  obtain ⟨u,vu,pu,su,ku,fr,entry,g,cur⟩ := init_run ini pv (tv.trans tr) a hl data
+    (table_keep_high ro (fun q _ => m q))
+  rw [BitVec.add_assoc] at pu
   have fetch := (CodeAt.fetch_at call 0 0x000400e7 rfl u (by simpa using pu)).trans
     (show decodeInstruction 0x000400e7 = some (.base (.JALR .x1 .x8 0)) from rfl)
   let t := (u.setReg .x1 (u.pc+4)).setPC (Link.savedEntry (layer l))
@@ -1256,15 +1203,15 @@ theorem enter (shared : CodeAt im 0x5020 helpers) (place : pc = callPC l false) 
     simp [ordinaryStep,memoryArgumentsValid,memAccess,execInstrBr,signExtend12,entry,t]
     fin_cases l <;> rfl
   have ut : Steps im u 1 1 t := Steps.step fetch step (Steps.refl _)
-  refine ⟨t,k+1,by omega,(run.trans ut).of_eq rfl (by omega),rfl,entry,?_,su,ku,fr,
-    ⟨g.inputs,?_,g.zeros,g.outs,g.x5,g.x9,g.x11,g.x12,g.x21,g.x22,
+  refine ⟨t,(sv.trans vu).trans ut,rfl,entry,?_,su.trans sp,ku.trans k,fun q hq =>
+    (fr q hq).trans (m q),⟨g.inputs,?_,g.zeros,g.outs,g.x5,g.x9,g.x11,g.x12,g.x21,g.x22,
       g.x23,g.x24,g.x25,g.x26,g.x27⟩,?_⟩
   · change (u.pc+4) &&& ~~~1#64 = _
     rw [pu,BitVec.add_assoc]
     apply bv_and_not_one_of_even
     have := hc.2.1
     rw [BitVec.toNat_add]
-    change (pc.toNat+8)%2^64%2 = 0
+    change (pc.toNat+172)%2^64%2 = 0
     omega
   · refine Buffers.init (table_keep_high g.bufs.ro fun _ _ => rfl) g.bufs.treeWord g.zeros
       (fun i hi => (g.bufs.pairs i hi).treeWord) ?_
@@ -1279,21 +1226,21 @@ theorem enter (shared : CodeAt im 0x5020 helpers) (place : pc = callPC l false) 
 def savedCost (l : Fin 3) (lf : Nat) :=
   Trace.Compact.price (layer l) (Trace.first (layer l) lf) (row91 (layer l)).size
 
-theorem active_run (shared : CodeAt im 0x5020 helpers) (place : pc = callPC l false) (sites : Link.SavedAt im) (hc : CodeAt im pc (active l)) (hp : s.pc = pc)
+theorem active_run (sites : Link.SavedAt im) (hc : CodeAt im pc (active l)) (hp : s.pc = pc)
     (tr : s.getReg .x18 = w tree) (leaf : s.getReg .x19 = w lf)
     (hl : lf < htN l) (start : Input l lf co s)
     (ro : DataAt (paddedFoldTable (row91 (layer l))) (tabBase (layer l)) s) :
-    SimRun im s (htLeafM l tree lf co true) (46+((savedCost l lf).steps+1)) fun t y c =>
-      t.pc = pc+8 ∧ t.getReg .x2 = s.getReg .x2 ∧ t.getReg .x20 = s.getReg .x20 ∧
+    SimRun im s (htLeafM l tree lf co true) (43+((savedCost l lf).steps+1)) fun t y c =>
+      t.pc = pc+172 ∧ t.getReg .x2 = s.getReg .x2 ∧ t.getReg .x20 = s.getReg .x20 ∧
       MemEqOutside (Trace.frame (layer l) (leafDst lf)) s t ∧
       Trace.Recorded (layer l) lf y.2 t ∧ y.1.length = 3 ∧
       (∀ i < 3, NodeAt t (w (leafDst lf+24*i)) (y.1.getD i 0)) ∧
-      c.cycles ≤ 53+(savedCost l lf).cycles ∧ c.calls = (savedCost l lf).calls ∧
+      c.cycles = 50+(savedCost l lf).cycles ∧ c.calls = (savedCost l lf).calls ∧
       c.blocks = (savedCost l lf).blocks := by
-  obtain ⟨v,k,hk,sv,pv,mode,ra,sp,idx,fr,g,cur⟩ := enter shared place hc hp tr leaf hl start ro
+  obtain ⟨v,sv,pv,mode,ra,sp,idx,fr,g,cur⟩ := enter hc hp tr leaf hl start ro
   have run := Trace.leaf_return (l := layer l) (base := Link.savedEntry (layer l)) (TreeT.leafSpace (l := layer l) ⟨lf,hl⟩) hl
     (Trace.Compact.sites sites.bank) rfl (sites.fold _) (sites.ret _) pv mode g cur
-  refine (SimRun.steps_then sv run).conseq (Nat.add_le_add_right hk _) ?_
+  refine (SimRun.steps_then sv run).conseq le_rfl ?_
   rintro t y c ⟨_,⟨pt,len,out,_,move,recAt,rfl⟩,_,rfl⟩ _
   refine ⟨pt.trans ra,(move.regs _ (by decide)).trans sp,(move.regs _ (by decide)).trans idx,
     fun q hq => (move.mem q hq).trans (fr q ?_),recAt,len,out,?_,?_,?_⟩
@@ -1306,7 +1253,7 @@ the active leaf, preserving the address of the record in x20. -/
 def body (l : Fin 3) (miss : BitVec 32) :=
   code l ++ ([0x0080006f#32] ++ ([miss] ++ active l))
 
-theorem body_length (l : Fin 3) (miss : BitVec 32) : (body l miss).length = 19 := rfl
+theorem body_length (l : Fin 3) (miss : BitVec 32) : (body l miss).length = 60 := rfl
 
 theorem leaf_lt (p : HTPos) (l : Fin 3) : p.leafAt l < htN l := by
   fin_cases l
@@ -1340,13 +1287,13 @@ theorem digest_keep (d : DigMem s gd)
 
 def Hit (pc : Word) (s t : MachineState) (l : Fin 3) (tree lf : Nat) (win : Selected)
     (cache : PrefixCache) (y : Option (Selected × Active × PrefixCache)) (c : ExecCost) : Prop :=
-  t.pc = pc+76 ∧ SFit.treePost l true s t c.cycles ∧
+  t.pc = pc+240 ∧ SFit.treePost l true s t c.cycles ∧
   (∃ i < 26, t.getReg .x20 = w (recordAt l i) ∧ WinAt t l i tree win) ∧
   (∃ a, y = some (win,a,cache) ∧ Trace.Recorded (layer l) lf a t) ∧
   c.calls = TreeField.prfCalls (layer l) + (savedCost l lf).calls ∧ c.calls = c.blocks
 
 theorem cost_bound (l : Fin 3) (lf : Nat) :
-    Starts.steps (layer l) + (166+2+(46+((savedCost l lf).steps+1))) ≤ SFit.hit l ∧
+    Starts.steps (layer l) + (166+2+(43+((savedCost l lf).steps+1))) ≤ SFit.hit l ∧
     (savedCost l lf).calls = (savedCost l lf).blocks := by
   rw [savedCost,Trace.active_charge _ l.isLt]
   fin_cases l <;> decide +kernel
@@ -1394,7 +1341,7 @@ theorem win_keep (hl : lf < htN l) {i : Nat} (hi : i < 26)
 
 /-- The exit word of the coefficient transform targets the local cache
 probe. The hit bypasses both the list search and the repeated message HASH. -/
-theorem cached_run (shared : CodeAt p.image 0x5020 helpers) (place : pc+68 = callPC l false) (fit : p.Fits) (hc : CodeAt p.image pc (body l miss))
+theorem cached_run (fit : p.Fits) (hc : CodeAt p.image pc (body l miss))
     (d : BitVec 21) (dec : decodeInstruction (p.exit l) = some (.base (.JAL .x0 d)))
     (target : Starts.pc (layer l) 128 + signExtend21 d = pc)
     (hp : s.pc = Starts.pc (layer l)) (inp : p.Inputs s sk msg)
@@ -1411,7 +1358,7 @@ theorem cached_run (shared : CodeAt p.image 0x5020 helpers) (place : pc+68 = cal
   have hl := leaf_lt gd.pos l
   have cost := cost_bound l lf
   simp only [signTreeS,hit]
-  refine SimRun.conseq (SimRun.bind_flat (m₂ := 166+2+(46+((savedCost l lf).steps+1)))
+  refine SimRun.conseq (SimRun.bind_flat (m₂ := 166+2+(43+((savedCost l lf).steps+1)))
     (Q := fun t y c => Hit pc s t l (htTree l gd.pos.nat) lf win cache y c) lower ?_)
     cost.1 (fun _ _ _ a _ => a)
   rintro t co c ⟨pos,stack,fr,inputs,mat,cy,bl,ca,room⟩ _
@@ -1437,7 +1384,7 @@ theorem cached_run (shared : CodeAt p.image 0x5020 helpers) (place : pc+68 = cal
     exact mat lf hl r hr
   have ro := table_keep_high (loaded (p.data_at fit inputs.1).2.1 (layer l)) (t := u)
     (fun q _ => same q)
-  have run := active_run shared place link.lower.folds act (s := u) (BitVec.add_assoc pc 60 8) key leaf hl start ro
+  have run := active_run link.lower.folds act (s := u) (BitVec.add_assoc pc 60 8) key leaf hl start ro
   have pre := (jump.trans tv).trans call
   refine (simMapBind (SimRun.steps_then pre run) _).conseq ?_ ?_
   · dsimp only [lf]; omega
@@ -1448,12 +1395,12 @@ theorem cached_run (shared : CodeAt p.image 0x5020 helpers) (place : pc+68 = cal
       ⟨(winAt.digit r hr).1,(same _).trans (winAt.digit r hr).2⟩⟩
     exact Release.pair (a := heap l i) (b := heap l i) (s := t.setPC pc) (by omega)
       (fun _ _ => same _) winAt.pair
-  refine ⟨last.trans (BitVec.add_assoc pc 68 8),⟨sb.trans (sp.trans stack),?_,
+  refine ⟨last.trans (BitVec.add_assoc pc 68 172),⟨sb.trans (sp.trans stack),?_,
     frame_keep hl old mem⟩,⟨i,hi,ib.trans idx,win_keep hl hi mem found⟩,⟨_,rfl,recAt⟩,?_,?_⟩
   · have bound := room lf true
     change c.cycles + ((savedCost l lf).cycles + 1 + 600 + 0) ≤ SFit.hit l at bound
     dsimp only [lf] at bound
-    simp only [ExecCost.add,if_true]
+    simp only [ExecCost.add,charge,if_true]
     omega
   · simp only [ExecCost.add,ca,calls,Nat.zero_add,lf]
   · dsimp only [lf] at cost

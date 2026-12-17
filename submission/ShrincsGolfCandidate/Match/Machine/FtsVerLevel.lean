@@ -1,5 +1,3 @@
--- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
--- Modified by ty-perbole. Integrate Sikloon-btc PR 994 (9a7f6b94) path routes with the packed verifier startup.
 -- Modified 2026-12-17 (Yukon, pad chain): the verifier code behind the path core moved down by 50 words; addresses and jump words follow.
 -- Modified 2026-12-17 (Yukon, path links): the verifier code behind the path routes moved down by 164 words; addresses and jump words follow.
 -- Modified 2026-12-16 (Yukon, digit calls): the verifier code behind the suffix groups moved down by 122 words; addresses and jump words follow.
@@ -44,14 +42,14 @@ theorem codeAt_VF_run_chain : CodeAt verifyImage VF_PC_run_chain CODE_run_chain 
   exact link
 
 /-- Rank lookup, guard length, nonce level and both path jumps in the installed code. -/
-def CODE_bgs_verify := (((((((((((((((Machine.CODE_bgs_verify).set 24 0x52c010ef#32).set 42 0x01100313#32).set 45 0xae5ff0ef#32).set 62 0x1150006f#32).set 64 0x448000ef#32).set 88 0xa39ff0ef#32).set 117 0x9c5ff0ef#32).set 150 0x003d4293#32).set 157 0x8d5ff0ef#32).set 160 0x2f8000ef#32).set 163 0x2bc000ef#32).set 181 0x0f00106f#32).set 208 0x809ff0ef#32).set 209 0x234000ef#32).set 217 0x0940106f#32
+def CODE_bgs_verify := (((((((((((((((Machine.CODE_bgs_verify).set 24 0x624010ef#32).set 42 0x01100313#32).set 45 0xae5ff0ef#32).set 62 0x1150006f#32).set 64 0x448000ef#32).set 88 0xa39ff0ef#32).set 117 0x9c5ff0ef#32).set 150 0x003d4293#32).set 157 0x8d5ff0ef#32).set 160 0x2f8000ef#32).set 163 0x2bc000ef#32).set 181 0x1e80106f#32).set 208 0x809ff0ef#32).set 209 0x234000ef#32).set 217 0x18c0106f#32
 
 theorem codeAt_VF_bgs_verify : CodeAt verifyImage VF_PC_bgs_verify CODE_bgs_verify := by
   have link := CodeAt.sub codeAt_routines 320 241 (by rw [routineWords_length]; decide)
   rw [show (routineWords.drop 320).take 241 = CODE_bgs_verify by decide +kernel] at link
   exact link
 
-def CODE_sm := ((((((((Machine.CODE_sm).set 20 0xf6dff06f#32).set 137 0x441000ef#32).set 142 0x918ff0ef#32).set 145 0xec8ff06f#32).set 146 0x908ff0ef#32).set 147 0xeb8ff06f#32).set 160 0x8d0ff0ef#32).set 177 0xe48ff06f#32
+def CODE_sm := ((((((((Machine.CODE_sm).set 20 0xf6dff06f#32).set 137 0x539000ef#32).set 142 0x918ff0ef#32).set 145 0xec8ff06f#32).set 146 0x908ff0ef#32).set 147 0xeb8ff06f#32).set 160 0x8d0ff0ef#32).set 177 0xe48ff06f#32
 
 theorem codeAt_VF_sm : CodeAt verifyImage VF_PC_sm CODE_sm := by
   have link := CodeAt.sub codeAt_routines 830 178 (by rw [routineWords_length]; decide)

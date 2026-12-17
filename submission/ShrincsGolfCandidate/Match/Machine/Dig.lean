@@ -1,5 +1,3 @@
--- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
--- Modified by ty-perbole. Integrate Sikloon-btc PR 994 (9a7f6b94) path routes with the packed verifier startup.
 -- Modified 2026-12-17 (Yukon, pad chain): the verifier code behind the path core moved down by 50 words; addresses and jump words follow.
 -- Modified 2026-12-17 (Yukon, path links): the verifier code behind the path routes moved down by 164 words; addresses and jump words follow.
 -- Modified 2026-12-16 (Yukon, digit calls): the verifier code behind the suffix groups moved down by 122 words; addresses and jump words follow.
@@ -64,13 +62,13 @@ theorem codeAt_decodeHmsgFields :
   exact CodeAt.sub codeAt_routines 141 82 (by rw [routineWords_length]; decide)
 
 theorem codeAt_finishDigest :
-    CodeAt verifyImage (VF_PC_decode_hmsg_fields + 0x17e8#64) CodeW.Dig.M.finishCode := by
+    CodeAt verifyImage (VF_PC_decode_hmsg_fields + 0x18e0#64) CodeW.Dig.M.finishCode := by
   have eq : (helperWords.drop 86).take 7 = CodeW.Dig.M.finishCode := by decide +kernel
   rw [← eq]
   exact CodeAt.sub codeAt_helpers 86 7 (by rw [helperWords_length]; decide)
 
 theorem codeAt_ranks :
-    CodeAt verifyImage (VF_PC_decode_hmsg_fields + 0x1804#64) CodeW.Dig.M.ranksCode := by
+    CodeAt verifyImage (VF_PC_decode_hmsg_fields + 0x18fc#64) CodeW.Dig.M.ranksCode := by
   have eq : (helperWords.drop 93).take 21 = CodeW.Dig.M.ranksCode := by decide +kernel
   rw [← eq]
   exact CodeAt.sub codeAt_helpers 93 21 (by rw [helperWords_length]; decide)

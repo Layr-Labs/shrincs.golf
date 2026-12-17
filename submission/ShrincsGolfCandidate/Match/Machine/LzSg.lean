@@ -1,8 +1,6 @@
--- Modified 2026-12-16. Share the leaf initializers and embed the signer startup inside the vacated space.
--- Modified 2026-12-16. Share header reconstruction across 41 scanner calls and relocate the signer packer and startup by 80 words.
--- Modified 2026-12-16. Adapt prasincs PR 992 P2/P4 counted signer rows to the two-pass startup from PR 991. Keep the scan and row helpers in the boot region.
--- Modified 2026-12-16. Store three path parameters in one instruction and share their decoder.
--- Modified 2026-12-16. Combine Sikloon-btc PR 991 packed startup and verifier with zereraz PR 989 and prasincs PR 986 signer layout on PiHiker PR 984.
+-- Modified 2026-12-17 (Yukon, two unpack passes on PR 993): the two-pass stage of the PR 989 line on the PR 993 layout: the loop stays in the 32-word slot at 0x17a4, the first-pass header fills the padding at 0x156c, the start words head the prepare slot at 0x7878; it takes the place of the one-pass expansion of PR 993 and of the window decoder.
+-- Modified 2026-12-17 (Yukon, packed slots): the signer packer is 280 words shorter; lengths, sizes and the addresses of the boot stage behind it follow.
+-- Modified 2026-12-17 (Yukon, merge): the stage and the loader slot at the addresses of the PR 989 layout (0x85f4, 0x8390).
 import ShrincsGolfCandidate.Match.Machine.LzE
 -- Added 2026-12-16 (Yukon, packed data): the signer's data segment is stored packed and unpacked in place at startup; base PiHiker PR 984.
 -- Modified 2026-12-16 (Yukon, two unpack passes): the first pass writes the 1050 table words that the window decoder of PR 984 produced, the second the rank stream in place.
@@ -17,9 +15,10 @@ packed table words, two zero bytes, and the packed rank stream.  It is loaded at
 * The second pass unpacks the rank stream in place to `[0xfff520, 2^24)` (2,784 bytes);
   `sgB_run` evaluates it on the last 2,784 bytes of the buffer left by the first pass.
 
-The loop is shared: each pass enters it with `jal sp` and the word after the loop returns
-through `sp`.  `run` lifts both passes to any image that holds the stage at `0x5368` and the
-three words at `0x51ac`.
+The loop is shared and stays at `0x17b8` in the 32-word slot of PR 993: each pass reaches it with
+its return address in `sp`, and the word after the loop returns through `sp`.  The first-pass
+header fills the never-executed padding at `0x156c`, the second-pass header the words before the
+loop, and the three start words are the head of the generator's prepare slot at `0x7878`.
 -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Lz
@@ -47,7 +46,6 @@ theorem sgB_run : lzRun 2784 2784 (sgMid >>> (8 * 52144)) 644 0 = some sgCompNat
   decide +kernel
 
 end ShrincsGolfCandidate.S2769.Machine.Lz
-
 namespace ShrincsGolfCandidate.S2769.Machine.LzSg
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
@@ -59,28 +57,41 @@ open ShrincsGolfCandidate.S2769.Machine.Lz (W)
 
 set_option maxRecDepth 8000
 
-/-- First pass: `a0` = the stored segment (the initial `sp`), `a1` = `0xff2970`,
-`a2` = `0xff4a40`, then the call of the loop. -/
+/-- Start (at `0x7878`): `a0` = the stored segment (the initial `sp`), then the call of the
+first-pass header. -/
+def startA : List (BitVec 32) := [0x00010513#32, 0xcf1f916f#32]
+
+/-- The call of the second-pass header (at `0x7880`). -/
+def startB : List (BitVec 32) := [0xf29f916f#32]
+
+/-- The three start words at the head of the prepare slot. -/
+def startCode : List (BitVec 32) := startA ++ startB
+
+/-- First-pass header (at `0x156c`): `a1` = `0xff2970`, `a2` = `0xff4a40`, jump to the loop. -/
 def s1Code : List (BitVec 32) :=
-  [0x00010513#32, 0x00ff35b7#32, 0x97058593#32, 0x00ff5637#32, 0xa4060613#32, 0x0100016f#32]
+  [0x00ff35b7#32, 0x97058593#32, 0x00ff5637#32, 0xa4060613#32, 0x23c0006f#32]
 
-/-- Second pass, first half: `a1` = `0xfff000`, `a0` = the rank stream, jump to `0x51ac`. -/
-def s2Code : List (BitVec 32) := [0x00fff5b7#32, 0x7a458513#32, 0xe25ff06f#32]
+/-- The six words at `0x156c`: the first-pass header and one unused word. -/
+def headPad : List (BitVec 32) := s1Code ++ [0x00000013#32]
 
-/-- Second pass, second half (at `0x51ac`): `a1` = `0xfff520`, `a2` = `2^24`, call of the loop. -/
-def slotCode : List (BitVec 32) := [0x52058593#32, 0x01000637#32, 0x1d80016f#32]
+theorem headPad_length : headPad.length = 6 := rfl
+
+/-- Second-pass header (at `0x17a8`): `a1` = `0xfff520`, `a0` = the rank stream at `0xfff7a4`,
+`a2` = `2^24`; the loop follows. -/
+def s2Code : List (BitVec 32) := [0x00fff5b7#32, 0x7a458513#32, 0x52058593#32, 0x01000637#32]
 
 /-- The return through `sp`. -/
 def retCode : List (BitVec 32) := [0x00010067#32]
 
-/-- The words appended to the code: both pass headers, the loop and the return. -/
-def stage : List (BitVec 32) := s1Code ++ (s2Code ++ (Lz.lzLoopCode ++ retCode))
+/-- The 32 words at `0x17a4`: one unused word, the second-pass header, the loop and the return. -/
+def slotCode : List (BitVec 32) := [0x00000013#32] ++ (s2Code ++ (Lz.lzLoopCode ++ retCode))
 
-theorem stage_length : stage.length = 36 := rfl
+theorem slot_length : slotCode.length = 32 := rfl
 
-shrincs_block s1Block := symRun {} s1Code 0x5368#64 6
-shrincs_block s2Block := symRun {} s2Code 0x5380#64 3
-shrincs_block slotBlock := symRun {} slotCode 0x51ac#64 3
+shrincs_block startABlock := symRun {} startA 0x7878#64 2
+shrincs_block s1Block := symRun {} s1Code 0x156c#64 5
+shrincs_block startBBlock := symRun {} startB 0x7880#64 1
+shrincs_block s2Block := symRun {} s2Code 0x17a8#64 4
 
 /-- The stored (packed) data segment. -/
 def data : List Byte := Lz.natBytes 4384 Lz.sgNat
@@ -90,8 +101,8 @@ theorem data_length : data.length = 4384 := Lz.natBytes_length _ _
 /-- Steps of both passes with their headers and returns. -/
 abbrev stageSteps : Nat := 119310
 
-private theorem ret_run {im : Image} (hc : CodeAt im 0x53f4#64 retCode) (s : MachineState)
-    (hp : s.pc = 0x538c#64 + W (4 * 26)) {a : Word} (h2 : s.getReg .x2 = a)
+private theorem ret_run {im : Image} (hc : CodeAt im 0x1820#64 retCode) (s : MachineState)
+    (hp : s.pc = 0x17b8#64 + W (4 * 26)) {a : Word} (h2 : s.getReg .x2 = a)
     (ha : a &&& ~~~1#64 = a) :
     ∃ t, Steps im s 1 1 t ∧ t.pc = a ∧ ∀ q, t.getMem q = s.getMem q := by
   have hf : fetch im s = some (.base (.JALR .x0 .x2 0#12)) := by
@@ -100,34 +111,45 @@ private theorem ret_run {im : Image} (hc : CodeAt im 0x53f4#64 retCode) (s : Mac
   change s.getReg .x2 &&& ~~~1#64 = a
   rw [h2, ha]
 
-/-- Both unpacking passes, for any image that holds the stage at `0x5368` and the second-pass
-words at `0x51ac`: from the stored segment at `0xffeee0` (the initial `sp`) to the list `dst` at
-`0xff2970` and the list `comp` at `0xfff520`, ending at `0x51b8`.  The two lists are any lists
-matching the kernel-evaluated buffers. -/
-theorem run {im : Image} (hc : CodeAt im 0x5368#64 stage) (hslot : CodeAt im 0x51ac#64 slotCode)
+/-- Both unpacking passes, for any image that holds the start words at `0x7878`, the first-pass
+header at `0x156c` and the slot at `0x17a4`: from the stored segment at `0xffeee0` (the initial
+`sp`) to the list `dst` at `0xff2970` and the list `comp` at `0xfff520`, ending at `0x7884`.
+The two lists are any lists matching the kernel-evaluated buffers. -/
+theorem run {im : Image} (hstart : CodeAt im 0x7878#64 startCode)
+    (hhead : CodeAt im 0x156c#64 headPad) (hslot : CodeAt im 0x17a4#64 slotCode)
     {dst comp : List Byte}
     (hlenA : dst.length = 8400) (hmA : Lz.bytesMatch dst Lz.sgMid 0 = true)
     (hlenB : comp.length = 2784) (hmB : Lz.bytesMatch comp Lz.sgCompNat 0 = true)
-    (s : MachineState) (hpc : s.pc = 0x5368#64) (hsp : s.getReg .x2 = W 0xffeee0)
+    (s : MachineState) (hpc : s.pc = 0x7878#64) (hsp : s.getReg .x2 = W 0xffeee0)
     (hdata : DataAt data 0xffeee0 s)
     (hzero : ∀ a : Word, 0xff2970 ≤ a.toNat → (a.toNat < 0xffeee0 ∨ 0x1000000 ≤ a.toNat) →
       s.getMem a = 0#64) :
-    ∃ t k, k ≤ stageSteps ∧ Steps im s k k t ∧ t.pc = 0x51b8#64 ∧
+    ∃ t k, k ≤ stageSteps ∧ Steps im s k k t ∧ t.pc = 0x7884#64 ∧
       DataAt dst 0xff2970 t ∧ DataAt comp 0xfff520 t ∧
       MemEqOutside [(0xff2970, 0x1000000)] s t := by
-  have hcS1 : CodeAt im 0x5368#64 s1Code := CodeAt.sub hc 0 6 (by decide)
-  have hcS2 : CodeAt im 0x5380#64 s2Code := CodeAt.sub hc 6 3 (by decide)
-  have hcLoop : CodeAt im 0x538c#64 Lz.lzLoopCode := CodeAt.sub hc 9 26 (by decide)
-  have hcRet : CodeAt im 0x53f4#64 retCode := CodeAt.sub hc 35 1 (by decide)
+  have hcA : CodeAt im 0x7878#64 startA := CodeAt.sub hstart 0 2 (by decide)
+  have hcB : CodeAt im 0x7880#64 startB := CodeAt.sub hstart 2 1 (by decide)
+  have hcS1 : CodeAt im 0x156c#64 s1Code := CodeAt.sub hhead 0 5 (by decide)
+  have hcS2 : CodeAt im 0x17a8#64 s2Code := CodeAt.sub hslot 1 4 (by decide)
+  have hcLoop : CodeAt im 0x17b8#64 Lz.lzLoopCode := CodeAt.sub hslot 5 26 (by decide)
+  have hcRet : CodeAt im 0x1820#64 retCode := CodeAt.sub hslot 31 1 (by decide)
   -- first pass
-  have st1 := symRun_sound s1Block hcS1 s hpc (by simp only [s1Block.res, Result.obligs, Oblig.all])
-  let u1 := s1Block.res.toState s
-  have u1pc : u1.pc = 0x538c#64 := rfl
-  have u1_2 : u1.getReg .x2 = 0x5380#64 := rfl
+  have st0 := symRun_sound startABlock hcA s hpc
+    (by simp only [startABlock.res, Result.obligs, Oblig.all])
+  let u0 := startABlock.res.toState s
+  have u0pc : u0.pc = 0x156c#64 := rfl
+  have u0mem : ∀ a, u0.getMem a = s.getMem a :=
+    SymState.memEq_of_nil (st := startABlock.res.st) rfl s _
+  have st1 := symRun_sound s1Block hcS1 u0 u0pc (by simp only [s1Block.res, Result.obligs, Oblig.all])
+  let u1 := s1Block.res.toState u0
+  have u1pc : u1.pc = 0x17b8#64 := rfl
+  have u1_2 : u1.getReg .x2 = 0x7880#64 := rfl
   have u1_10 : u1.getReg .x10 = W (0xff2970 + 50544) := hsp
   have u1_11 : u1.getReg .x11 = W (0xff2970 + 0) := rfl
   have u1_12 : u1.getReg .x12 = W (0xff2970 + 8400) := rfl
-  have u1mem : ∀ a, u1.getMem a = s.getMem a := SymState.memEq_of_nil (st := s1Block.res.st) rfl s _
+  have u1mem0 : ∀ a, u1.getMem a = u0.getMem a :=
+    SymState.memEq_of_nil (st := s1Block.res.st) rfl u0 _
+  have u1mem : ∀ a, u1.getMem a = s.getMem a := fun a => (u1mem0 a).trans (u0mem a)
   have hbA : Lz.BytesAt u1 0xff2970 54928 (Lz.sgNat <<< (8 * 50544)) :=
     Lz.BytesAt.init (B := 0xff2970) (n := 54928) (k := 50544) (c := 4384) (by decide) (by decide)
       (by decide) Lz.sgNat_lt (fun i hi => (u1mem _).trans (hdata i hi))
@@ -139,18 +161,20 @@ theorem run {im : Image} (hc : CodeAt im 0x5368#64 stage) (hslot : CodeAt im 0x5
     t1b.dataAt_le (by decide) (by decide) (by decide) (by decide) hlenA hmA
   obtain ⟨v1, sR1, v1pc, v1mem⟩ := ret_run hcRet t1 t1pc (t1_2.trans u1_2) (by decide)
   -- second pass
-  have st2 := symRun_sound s2Block hcS2 v1 v1pc (by simp only [s2Block.res, Result.obligs, Oblig.all])
-  let u2 := s2Block.res.toState v1
-  have u2pc : u2.pc = 0x51ac#64 := rfl
-  have u2mem : ∀ a, u2.getMem a = v1.getMem a := SymState.memEq_of_nil (st := s2Block.res.st) rfl v1 _
-  have st3 := symRun_sound slotBlock hslot u2 u2pc (by simp only [slotBlock.res, Result.obligs, Oblig.all])
-  let u3 := slotBlock.res.toState u2
-  have u3pc : u3.pc = 0x538c#64 := rfl
-  have u3_2 : u3.getReg .x2 = 0x51b8#64 := rfl
+  have st2 := symRun_sound startBBlock hcB v1 v1pc
+    (by simp only [startBBlock.res, Result.obligs, Oblig.all])
+  let u2 := startBBlock.res.toState v1
+  have u2pc : u2.pc = 0x17a8#64 := rfl
+  have u2mem : ∀ a, u2.getMem a = v1.getMem a :=
+    SymState.memEq_of_nil (st := startBBlock.res.st) rfl v1 _
+  have st3 := symRun_sound s2Block hcS2 u2 u2pc (by simp only [s2Block.res, Result.obligs, Oblig.all])
+  let u3 := s2Block.res.toState u2
+  have u3pc : u3.pc = 0x17b8#64 := rfl
+  have u3_2 : u3.getReg .x2 = 0x7884#64 := rfl
   have u3_10 : u3.getReg .x10 = W (0xfff520 + 644) := rfl
   have u3_11 : u3.getReg .x11 = W (0xfff520 + 0) := rfl
   have u3_12 : u3.getReg .x12 = W (0xfff520 + 2784) := rfl
-  have u3mem : ∀ a, u3.getMem a = u2.getMem a := SymState.memEq_of_nil (st := slotBlock.res.st) rfl u2 _
+  have u3mem : ∀ a, u3.getMem a = u2.getMem a := SymState.memEq_of_nil (st := s2Block.res.st) rfl u2 _
   have u3t1 : ∀ a, u3.getMem a = t1.getMem a := fun a =>
     (u3mem a).trans ((u2mem a).trans (v1mem a))
   have hbB : Lz.BytesAt u3 0xfff520 2784 (Lz.sgMid >>> (8 * 52144)) :=
@@ -159,8 +183,8 @@ theorem run {im : Image} (hc : CodeAt im 0x5368#64 stage) (hslot : CodeAt im 0x5
     Lz.loop_run hcLoop (B := 0xfff520) (n := 2784) (by decide) (by decide)
       2784 _ 644 0 _ u3 (by decide) (by decide) Lz.sgB_run u3pc u3_10 u3_11 u3_12 hbB
   obtain ⟨v2, sR2, v2pc, v2mem⟩ := ret_run hcRet t2 t2pc (t2_2.trans u3_2) (by decide)
-  refine ⟨v2, 6 + j1 + 1 + 3 + 3 + j2 + 1, by unfold stageSteps; omega,
-    (((((st1.trans sA).trans sR1).trans st2).trans st3).trans sB).trans sR2, v2pc, ?_, ?_, ?_⟩
+  refine ⟨v2, 2 + 5 + j1 + 1 + 1 + 4 + j2 + 1, by unfold stageSteps; omega,
+    ((((((st0.trans st1).trans sA).trans sR1).trans st2).trans st3).trans sB).trans sR2, v2pc, ?_, ?_, ?_⟩
   · intro i hi
     rw [v2mem, t2out _ (by
       intro r hr; rw [List.mem_singleton] at hr; subst hr

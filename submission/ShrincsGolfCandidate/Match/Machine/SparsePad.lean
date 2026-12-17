@@ -1,4 +1,3 @@
--- Modified 2026-12-16. Call the shared leaf initializer and relink the fresh-row loop.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
@@ -370,24 +369,24 @@ insertion block and the success jump. -/
 def load : List (BitVec 32) := [0x0001a337,0x04033303]
 def route (fail : Bool) := load ++ [if fail then 0x08c30067#32 else 0x00030067]
 def shared := FreshRows.reread ++ (route false ++ route true)
-def stage (l : Fin 3) := FreshRows.driver l 0x0f80006f ++ code l
+def stage (l : Fin 3) := FreshRows.driver l 0x19c0006f ++ code l
 
-theorem lengths (l : Fin 3) : (stage l).length = 81 ∧ shared.length = 21 := by
+theorem lengths (l : Fin 3) : (stage l).length = 163 ∧ shared.length = 21 := by
   rw [stage,List.length_append,FreshRows.driver_length,length]
   exact ⟨rfl,rfl⟩
 
 shrincs_block loadBlock := symRun {} load 0x1000#64 2
 
 def Aligned (pc : Word) :=
-  ((pc+188) &&& ~~~1#64) = pc+188 ∧ ((pc+328) &&& ~~~1#64) = pc+328
+  ((pc+516) &&& ~~~1#64) = pc+516 ∧ ((pc+656) &&& ~~~1#64) = pc+656
 
 theorem route_run {entry : Word} (fail : Bool) (hc : CodeAt im entry (route fail))
-    (hp : s.pc = entry) (tag : s.getMem 0x1a040 = pc+188) (al : Aligned pc) :
-    ∃ t, Steps im s 3 3 t ∧ t.pc = (if fail then pc+328 else pc+188) ∧
+    (hp : s.pc = entry) (tag : s.getMem 0x1a040 = pc+516) (al : Aligned pc) :
+    ∃ t, Steps im s 3 3 t ∧ t.pc = (if fail then pc+656 else pc+516) ∧
       ∀ q, t.getMem q = s.getMem q := by
   obtain ⟨head,go⟩ := split_code hc
   change CodeAt im (entry+8) _ at go
-  have pre : ∃ t, Steps im s 2 2 t ∧ t.pc = entry+8 ∧ t.getReg .x6 = pc+188 ∧
+  have pre : ∃ t, Steps im s 2 2 t ∧ t.pc = entry+8 ∧ t.getReg .x6 = pc+516 ∧
       ∀ q, t.getMem q = s.getMem q :=
     ⟨_,symRun_reloc loadBlock rfl head s hp (by simp only [Result.obligs,loadBlock.res,Oblig.all]),
       bv_reloc_pc0 entry 8,tag,fun _ => rfl⟩
@@ -395,16 +394,16 @@ theorem route_run {entry : Word} (fail : Bool) (hc : CodeAt im entry (route fail
   let off := if fail then 140#12 else 0#12
   have fetch : fetch im v = some (.base (.JALR .x0 .x6 off)) :=
     (CodeAt.fetch_at go 0 _ rfl v (by simpa using pos)).trans (by cases fail <;> rfl)
-  let toPC := if fail then pc+328 else pc+188
+  let toPC := if fail then pc+656 else pc+516
   have step : ordinaryStep v (.base (.JALR .x0 .x6 off)) = some (v.setPC toPC) := by
     cases fail
     · simp [ordinaryStep,memoryArgumentsValid,memAccess,execInstrBr,MachineState.setReg,off,
         toPC,r,signExtend12]
       exact congrArg v.setPC al.1
-    · have eq : pc+188+140 = pc+328 := BitVec.add_assoc _ _ _
+    · have eq : pc+516+140 = pc+656 := BitVec.add_assoc _ _ _
       simp [ordinaryStep,memoryArgumentsValid,memAccess,execInstrBr,MachineState.setReg,off,
         toPC,r,signExtend12]
-      change v.setPC ((pc+188+140) &&& ~~~1#64) = _
+      change v.setPC ((pc+516+140) &&& ~~~1#64) = _
       rw [eq,al.2]; rfl
   exact ⟨_,st.trans (Steps.step fetch step (Steps.refl _)),rfl,mem⟩
 
@@ -412,23 +411,18 @@ variable {p : Parts} {sk : SecretKey} {msg : Message} {top : Scheme.Top}
     {x : BitVec 256} {fuel : Nat} {sharedPC : Word}
 
 structure Linked (p : Parts) (pc sharedPC : Word) (l : Fin 3) : Prop where
-  driver : CodeAt p.image pc (FreshRows.driver l 0x0f80006f)
-  store : CodeAt p.image (pc+188) (code l)
+  driver : CodeAt p.image pc (FreshRows.driver l 0x19c0006f)
+  store : CodeAt p.image (pc+516) (code l)
   read : CodeAt p.image sharedPC FreshRows.reread
   yes : CodeAt p.image (sharedPC+60) (route false)
   no : CodeAt p.image (sharedPC+72) (route true)
-  sharedInit : CodeAt p.image 0x5020 Winner.helpers
-  hitPC : pc+68 = Winner.callPC l false
-  freshPC : pc+88 = Winner.callPC l true
   align : Aligned pc
   winJump : ∃ d, decodeInstruction p.win = some (.base (.JAL .x0 d)) ∧ 0x26d0 + signExtend21 d = sharedPC
   failJump : ∃ d, decodeInstruction p.fail = some (.base (.JAL .x0 d)) ∧ 0x2338 + signExtend21 d = sharedPC+72
   startJump : ∃ d, decodeInstruction (p.exit l) = some (.base (.JAL .x0 d)) ∧
     Starts.pc (layer l) 128 + signExtend21 d = pc
 
-theorem linked (sharedInit : CodeAt p.image 0x5020 Winner.helpers)
-    (hitPC : pc+68 = Winner.callPC l false) (freshPC : pc+88 = Winner.callPC l true)
-    (body : CodeAt p.image pc (stage l)) (tail : CodeAt p.image sharedPC shared)
+theorem linked (body : CodeAt p.image pc (stage l)) (tail : CodeAt p.image sharedPC shared)
     (win : ∃ d, decodeInstruction p.win = some (.base (.JAL .x0 d)) ∧ 0x26d0 + signExtend21 d = sharedPC)
     (fail : ∃ d, decodeInstruction p.fail = some (.base (.JAL .x0 d)) ∧ 0x2338 + signExtend21 d = sharedPC+72)
     (start : ∃ d, decodeInstruction (p.exit l) = some (.base (.JAL .x0 d)) ∧
@@ -443,9 +437,9 @@ theorem linked (sharedInit : CodeAt p.image 0x5020 Winner.helpers)
   have al : Aligned pc := by
     have := body.2.1
     constructor <;> apply bv_and_not_one_of_even <;> rw [BitVec.toNat_add]
-    · change (pc.toNat+188)%2^64%2 = 0; omega
-    · change (pc.toNat+328)%2^64%2 = 0; omega
-  exact ⟨driver,store,read,yes,no,sharedInit,hitPC,freshPC,al,win,fail,start⟩
+    · change (pc.toNat+516)%2^64%2 = 0; omega
+    · change (pc.toNat+656)%2^64%2 = 0; omega
+  exact ⟨driver,store,read,yes,no,al,win,fail,start⟩
 
 theorem fail_at (fit : p.Fits) : CodeAt p.image 0x2338 [p.fail] := by
   have bound : 1815+p.tail.length < 2^32 := by
@@ -484,9 +478,9 @@ def effects (l : Fin 3) (cache : PrefixCache) :=
 
 def result (pc : Word) (l : Fin 3) (gd : GoodDigest) (j : Nat) (cache : PrefixCache)
     (t : MachineState) : Answer → Prop
-  | none => t.pc = pc+328 ∧ Resume.Pending t j cache
+  | none => t.pc = pc+656 ∧ Resume.Pending t j cache
   | some (win,active,next) =>
-    t.pc = pc+324 ∧ Resume.Pending t j next ∧ (∀ k < l.val, (wins k next.wins).length ≤ j) ∧
+    t.pc = pc+652 ∧ Resume.Pending t j next ∧ (∀ k < l.val, (wins k next.wins).length ≤ j) ∧
     (∃ i < 26, t.getReg .x20 = w (recordAt l i) ∧ WinAt t l i (htTree l gd.pos.nat) win) ∧
     Fold91.Trace.Recorded (layer l) (gd.pos.leafAt l) active t
 
@@ -508,8 +502,8 @@ theorem work_keep (fit : p.Fits) (mem : MemEqOutside (FreshRows.workFrame l) s t
   exact ⟨keep,⟨pref,a.1.one,a.1.zero⟩,a.2⟩
 
 theorem failure (fit : p.Fits) (hc : Linked p pc sharedPC l) (hp : s.pc = 0x2338)
-    (tag : s.getMem 0x1a040 = pc+188) :
-    ∃ t, Steps p.image s 4 4 t ∧ t.pc = pc+328 ∧ ∀ q, t.getMem q = s.getMem q := by
+    (tag : s.getMem 0x1a040 = pc+516) :
+    ∃ t, Steps p.image s 4 4 t ∧ t.pc = pc+656 ∧ ∀ q, t.getMem q = s.getMem q := by
   obtain ⟨d,dec,dst⟩ := hc.failJump
   have jump := Sr.UO.Retry.jump (fail_at fit) d dec hp
   rw [dst] at jump
@@ -517,11 +511,11 @@ theorem failure (fit : p.Fits) (hc : Linked p pc sharedPC l) (hp : s.pc = 0x2338
   exact ⟨_,jump.trans st,pos,mem⟩
 
 theorem yes_run (hc : Linked p pc sharedPC l)
-    (hp : s.pc = sharedPC+60) (tag : s.getMem 0x1a040 = pc+188)
+    (hp : s.pc = sharedPC+60) (tag : s.getMem 0x1a040 = pc+516)
     (dg : DigMem s gd) (hn : n < 26) (size : cell s (count l) = w n)
     (a : PairAt s 0x60000 (htShape l) win.pair) (ok : WotsOK (l.val+1) win.word)
     (digitsAt : WDigs s win.word (htL (l.val+1))) :
-    ∃ t, Steps p.image s (3+cost l) (3+(cost l+3)) t ∧ t.pc = pc+324 ∧
+    ∃ t, Steps p.image s (3+cost l) (3+(cost l+3)) t ∧ t.pc = pc+652 ∧
       t.getReg .x20 = w (recordAt l n) ∧ MemEqOutside (frame l n) s t ∧
       cell t (count l) = w (n+1) ∧ WinAt t l n (htTree l gd.pos.nat) win := by
   obtain ⟨v,st,pos,m⟩ := route_run false hc.yes hp tag hc.align
@@ -530,7 +524,7 @@ theorem yes_run (hc : Linked p pc sharedPC l)
   obtain ⟨u,last,endAt,addr,mem,num,h⟩ := write_run hc.store pos
     (Winner.digest_keep dg (fun q _ _ => m q)) hn ((m _).trans size) pair ok
     (fun k hk => (m _).trans (digitsAt k hk))
-  exact ⟨_,st.trans last,endAt.trans (BitVec.add_assoc pc 188 136),addr,
+  exact ⟨_,st.trans last,endAt.trans (BitVec.add_assoc pc 516 136),addr,
     fun q hq => (mem q hq).trans (m q),num,h⟩
 
 theorem stage_cost (l : Fin 3) : cost l + 6 ≤ 41100 ∧ SFit.hit l + 1 ≤ SFit.fresh l := by
@@ -559,7 +553,7 @@ theorem after_write {active : Active} (fit : p.Fits) (hn : n < 26)
 
 theorem fresh_finish {cr : Nat} {y : TreeU} {c : ExecCost}
     (fit : p.Fits) (hc : Linked p pc sharedPC l) (cap : j ≤ REJ_CAP)
-    (tag : s.getMem 0x1a040 = pc+188) (sv : Resume.Saved p s sk msg top x fuel i j gd.pos)
+    (tag : s.getMem 0x1a040 = pc+516) (sv : Resume.Saved p s sk msg top x fuel i j gd.pos)
     (a : Ready s j l cache) (q : FreshRows.Queried l gd cr (sharedPC+60) s t y c)
     (ok : ∀ pair ans, y.top = some (pair,ans) →
       WotsOK (l.val+1) ((decodeHWotsTarget (l.val+1) cr ans).getD [])) :
@@ -613,10 +607,10 @@ theorem cached_finish {y : Answer} {c : ExecCost}
       Finished p pc l gd sk msg top x fuel i j cache s u y (c.add ⟨1,1,0,0⟩) := by
   obtain ⟨pos,⟨_,cy,mem⟩,⟨k,hk,ptr,winner⟩,⟨act,rfl,active⟩,_⟩ := q
   have branch := (FreshRows.both_at (FreshRows.driver_at hc.driver).1).2.1
-  have step := Sr.UO.Retry.jump branch 248 rfl pos
+  have step := Sr.UO.Retry.jump branch 412 rfl pos
   have ne : l.val ≠ 3 := by omega
   have := FreshRows.slab_room l
-  let u := t.setPC (pc+76+signExtend21 248)
+  let u := t.setPC (pc+240+signExtend21 412)
   have keep : MemEqOutside (SFit.treeFrame l true) s u := mem
   have pref := a.1.prefixAt.keep (t := u) (by
     intro d hd
@@ -641,7 +635,7 @@ theorem cached_finish {y : Answer} {c : ExecCost}
   · intro d lo hi
     apply keep
     simp [SFit.treeFrame,ne]; omega
-  · exact BitVec.add_assoc pc 76 248
+  · exact BitVec.add_assoc pc 240 412
   · exact ⟨winner.bound,winner.key,
       Release.pair (a := heap l k) (b := heap l k) (s := t) (by omega) (fun _ _ => rfl) winner.pair,
       winner.size,winner.digit⟩
@@ -651,7 +645,7 @@ theorem cached_finish {y : Answer} {c : ExecCost}
 the caller jumps to the ban code with all earlier wins still present. -/
 theorem signTree_run (fit : p.Fits) (hc : Linked p pc sharedPC l) (cap : j ≤ REJ_CAP)
     (hp : s.pc = Starts.pc (layer l)) (base : s.getReg .x3 = w (dataBase p.runtime))
-    (tr : s.getReg .x18 = w (htTree l gd.pos.nat)) (tag : s.getMem 0x1a040 = pc+188)
+    (tr : s.getReg .x18 = w (htTree l gd.pos.nat)) (tag : s.getMem 0x1a040 = pc+516)
     (sv : Resume.Saved p s sk msg top x fuel i j gd.pos) (dg : DigMem s gd)
     (a : Ready s j l cache) (up : Node)
     (carry : s.getMem 0x1a038 = w (auth0Strip (l.val+1) up).2) :
@@ -660,7 +654,7 @@ theorem signTree_run (fit : p.Fits) (hc : Linked p pc sharedPC l) (cap : j ≤ R
   obtain ⟨d,dec,dst⟩ := hc.startJump
   cases hit : cache.wins.lookup (l.val,htTree l gd.pos.nat) with
   | some win =>
-    have call := Winner.cached_run hc.sharedInit hc.hitPC fit (FreshRows.both_at (FreshRows.driver_at hc.driver).1).1
+    have call := Winner.cached_run fit (FreshRows.both_at (FreshRows.driver_at hc.driver).1).1
       d dec dst hp sv.inp base tr dg a.1.prefixAt hit up
     refine (SimRun.then_steps_var (M := 1)
       (Q := Finished p pc l gd sk msg top x fuel i j cache s) call ?_).conseq ?_
@@ -673,7 +667,7 @@ theorem signTree_run (fit : p.Fits) (hc : Linked p pc sharedPC l) (cap : j ≤ R
   | none =>
     obtain ⟨off,jump,target⟩ := hc.winJump
     have lt : 0 < htCarryT (l.val+1) := by fin_cases l <;> decide
-    have call := FreshRows.again_run hc.sharedInit hc.freshPC hc.read off jump target fit hc.driver d dec dst hp sv.inp
+    have call := FreshRows.again_run hc.read off jump target fit hc.driver d dec dst hp sv.inp
       base tr dg a.1.prefixAt hit carry (Nat.mod_lt _ lt)
     rw [miss_eq (l := l) _ _ hit]
     refine SimRun.then_steps_var ((call.inv (valid _ _ _ _ _ _ _ l.isLt)).map _) ?_

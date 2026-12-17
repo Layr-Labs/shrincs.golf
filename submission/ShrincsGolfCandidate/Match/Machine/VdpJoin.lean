@@ -1,3 +1,5 @@
+-- Modified 2026-12-16 (Yukon, link P4): constant-step loop for the width-43 row table; base Yukon link P3 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, link P3): verifier row-call block as counted loops; base Yukon link P2 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 -- Modified 2026-12-16 by PiHiker. Batch row copies in groups of four.
 -- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
 -- Modified 2026-12-16 by PiHiker. Share the verifier's two WOTS loop bodies with an x1 return link.
@@ -23,7 +25,7 @@ theorem middle_bytes : middle.length = 4872 := DpBoot.middle_bytes
 theorem tables_run {im : Image} {s : MachineState} (h : Schedule im) (hp : s.pc = 0x5528)
     (ha : s.getReg .x11 = W (scratch 0)) (hd : s.getReg .x9 = W 0xff4a40)
     (z : ∀ w p, CellRow s w p 0) (pad : Pad s) :
-    ∃ t, Steps im s 80012 80012 t ∧ t.pc = 0x5668 ∧
+    ∃ t, Steps im s 80065 80065 t ∧ t.pc = 0x55c8 ∧
       DataAt tables 0xff4a40 t ∧ Work 0xff4a40 0xffcf70 s t := by
   obtain ⟨u,su,up,u9,uz,ur,ud,um⟩ := plain_run h hp ha hd (z 43 11) pad
   obtain ⟨v,uv,vp,v9,vz,vd,vm⟩ := middle_run h up u9 ur uz

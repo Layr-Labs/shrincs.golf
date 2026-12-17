@@ -1,3 +1,5 @@
+-- Modified 2026-12-16 (Yukon, link P7): packer emit64 helper moved into the dead hole at 0x2440 (continues the hole fills of links P1/P5); base Yukon link P6 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, link P6): packer muladd helper moved into the route-code nop hole at 0x651c, idea from zereraz submission 8ff7dc82; base Yukon link P5 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 -- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
@@ -68,8 +70,8 @@ structure Jumps (entry back : BitVec 32) (n : Nat) : Prop where
 theorem kg_jumps : Jumps 0x3380206f#32 0xfbdfd06f#32 2254 :=
   ⟨⟨9016#21,rfl,rfl⟩,⟨2088892#21,rfl,rfl⟩⟩
 
-theorem sg_jumps : Jumps 0x16c0706f#32 0x988f906f#32 7259 :=
-  ⟨⟨29036#21,rfl,rfl⟩,⟨2068872#21,rfl,rfl⟩⟩
+theorem sg_jumps : Jumps 0x1180706f#32 0x9dcf906f#32 7238 :=
+  ⟨⟨28952#21,rfl,rfl⟩,⟨2068956#21,rfl,rfl⟩⟩
 
 private theorem jump {s : MachineState} {p : Word} {d : BitVec 21}
     (hf : fetch im s = some (.base (.JAL .x0 d)))

@@ -1,3 +1,5 @@
+-- Modified 2026-12-16 (Yukon, link P4): constant-step loop for the width-43 row table; base Yukon link P3 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, link P3): verifier row-call block as counted loops; base Yukon link P2 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 -- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
 -- Modified 2026-12-16 by PiHiker. Batch row copies in groups of four.
 -- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
@@ -1603,14 +1605,14 @@ theorem verify_bad_wire_suffix (msg : Message) (pk : PublicKey) (raw : Sig)
     (hsalt : (raw.extractLsb' OFF_SALT SALT_BITS).toNat < SALT_P)
     (hbad : smallRad.prod ≤ (raw.extractLsb' OFF_SMALL SMALL_BITS).toNat) :
     vfSub.run .verify (msg, pk, raw) =
-      pure { output := none, cycles := 118349, compressions := 0 } := by
+      pure { output := none, cycles := 118402, compressions := 0 } := by
   let s := initialState vfSub .verify (msg, pk, raw)
   obtain ⟨u, hstart, hpc, _, _, _, _, hraw, hro, _⟩ := verify_start_init msg pk raw
   obtain ⟨t, hst, hpt, _, _, _, _, _, hb, _, _, hq, _⟩ := unpack_suffix_prefix u raw hpc hraw hro hsalt
-  obtain ⟨_, hhalt⟩ := execute_bad_suffix t _ (CYCLE_LIMIT - 112469) (BitVec.isLt _) hbad hpt hb hq
-  have he := (hstart.trans hst).execute (CYCLE_LIMIT - 112469 + 6)
-  change Riscv.execute verifyImage ((CYCLE_LIMIT - 112469 + 6) + (106230 + 6233)) s = _ at he
-  rw [show (CYCLE_LIMIT - 112469 + 6) + (106230 + 6233) = CYCLE_LIMIT by decide] at he
+  obtain ⟨_, hhalt⟩ := execute_bad_suffix t _ (CYCLE_LIMIT - 112522) (BitVec.isLt _) hbad hpt hb hq
+  have he := (hstart.trans hst).execute (CYCLE_LIMIT - 112522 + 6)
+  change Riscv.execute verifyImage ((CYCLE_LIMIT - 112522 + 6) + (106283 + 6233)) s = _ at he
+  rw [show (CYCLE_LIMIT - 112522 + 6) + (106283 + 6233) = CYCLE_LIMIT by decide] at he
   change (do
     let execution : Execution ← Riscv.execute verifyImage CYCLE_LIMIT s
     pure (⟨if execution.exit = Exit.success then some () else none, execution.cycles,
@@ -1619,18 +1621,18 @@ theorem verify_bad_wire_suffix (msg : Message) (pk : PublicKey) (raw : Sig)
   simp [Execution.charge]
   rfl
 
-/-- Every input with a noncanonical salt halts in 106249 cycles with no compressions. -/
+/-- Every input with a noncanonical salt halts in 106302 cycles with no compressions. -/
 theorem verify_bad_salt (msg : Message) (pk : PublicKey) (raw : Sig)
     (hbad : SALT_P ≤ (raw.extractLsb' OFF_SALT SALT_BITS).toNat) :
     vfSub.run .verify (msg, pk, raw) =
-      pure { output := none, cycles := 106249, compressions := 0 } := by
+      pure { output := none, cycles := 106302, compressions := 0 } := by
   let s := initialState vfSub .verify (msg, pk, raw)
   obtain ⟨u, hstart, hpc, _, _, _, _, hraw, _, _⟩ := verify_start_init msg pk raw
   obtain ⟨_, t, hsalt, hfail, _, _⟩ := unpack_salt_reject u raw hpc hraw hbad
-  obtain ⟨v, hhalt⟩ := execute_reject t hfail (CYCLE_LIMIT - 106249)
-  have he := (hstart.trans hsalt).execute (CYCLE_LIMIT - 106249 + 3)
-  change Riscv.execute verifyImage ((CYCLE_LIMIT - 106249 + 3) + (106230 + 16)) s = _ at he
-  rw [show (CYCLE_LIMIT - 106249 + 3) + (106230 + 16) = CYCLE_LIMIT by decide] at he
+  obtain ⟨v, hhalt⟩ := execute_reject t hfail (CYCLE_LIMIT - 106302)
+  have he := (hstart.trans hsalt).execute (CYCLE_LIMIT - 106302 + 3)
+  change Riscv.execute verifyImage ((CYCLE_LIMIT - 106302 + 3) + (106283 + 16)) s = _ at he
+  rw [show (CYCLE_LIMIT - 106302 + 3) + (106283 + 16) = CYCLE_LIMIT by decide] at he
   change (do
     let execution : Execution ← Riscv.execute verifyImage CYCLE_LIMIT s
     pure (⟨if execution.exit = Exit.success then some () else none, execution.cycles,
@@ -1643,7 +1645,7 @@ theorem verify_bad_salt (msg : Message) (pk : PublicKey) (raw : Sig)
 theorem verify_malformed_wire (msg : Message) (pk : PublicKey) (raw : Sig)
     (hbad : decodeSig raw = none) :
     vfSub.run .verify (msg, pk, raw) =
-      pure ⟨none, (if (raw.extractLsb' OFF_SALT SALT_BITS).toNat < SALT_P then 118349 else 106249), 0⟩ := by
+      pure ⟨none, (if (raw.extractLsb' OFF_SALT SALT_BITS).toNat < SALT_P then 118402 else 106302), 0⟩ := by
   by_cases hs : (raw.extractLsb' OFF_SALT SALT_BITS).toNat < SALT_P
   · rw [if_pos hs]
     apply verify_bad_wire_suffix msg pk raw hs

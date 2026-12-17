@@ -1,3 +1,5 @@
+-- Modified 2026-12-16 (Yukon, link P4): constant-step loop for the width-43 row table; base Yukon link P3 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, link P3): verifier row-call block as counted loops; base Yukon link P2 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 -- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
 -- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
 -- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
@@ -28,7 +30,7 @@ def Blank (s : MachineState) :=
 /-- The entry has only the shortened suffix in memory. Initialize the
 constant row in memory below it, before relocating the prefix. -/
 theorem init_prefix (h : Schedule im) (hp : s.pc = 0x5504) (r : s.getReg .x2 = W 0xfff030) :
-    ∃ u, Steps im s 9 9 u ∧ u.pc = 0x576c ∧ u.getReg .x8 = W 0xfff030 ∧
+    ∃ u, Steps im s 9 9 u ∧ u.pc = 0x56cc ∧ u.getReg .x8 = W 0xfff030 ∧
       u.getReg .x9 = W 0xff3c90 ∧ u.getReg .x10 = W (0xfff030+438) ∧ u.getReg .x11 = W (scratch 0) ∧
       u.getReg .x1 = 0x5528 ∧ u.getMem (W (scratch 0)) = 1#64 ∧
       MemEqOutside [(scratch 0,scratch 0+8)] s u := by

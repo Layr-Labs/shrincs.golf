@@ -1,3 +1,9 @@
+-- Modified 2026-12-16 (Yukon, link P7): packer emit64 helper moved into the dead hole at 0x2440 (continues the hole fills of links P1/P5); base Yukon link P6 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, link P6): packer muladd helper moved into the route-code nop hole at 0x651c, idea from zereraz submission 8ff7dc82; base Yukon link P5 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, link P5): two sign boot routines moved into unreachable holes; base Yukon link P4 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, link P4): constant-step loop for the width-43 row table; base Yukon link P3 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, link P3): verifier row-call block as counted loops; base Yukon link P2 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, link P2): boot row calls of the signer tables run as two counted loops; base Yukon link P1 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 -- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
@@ -22,24 +28,24 @@ open ShrincsGolf Machine
 /-- The signer schedule bounds seven routines before padding each slot. -/
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
 
-/-- The 942-word packer at 0x72b4 ends where the signer loader starts. -/
-def SignerCode.bytes : Nat := 10628 + 37184 + 22432
+/-- The 921-word packer at 0x72b4 ends where the signer loader starts. -/
+def SignerCode.bytes : Nat := 10628 + 36828 + 22272
 
 open Survive Sr.UO.Retry in
 /-- Byte counts before any assumptions about how the seven routines execute. -/
 theorem scheduled_extent (src : SignerCode) :
     ((Keygen.program Keygen.continuation).code.length = 2433 ∧
       (Keygen.program Keygen.continuation).data.length = 896) ∧
-    (src.parts.image.code.length = 7584 ∧ src.parts.image.data.length = 6848) ∧
-    (Survive.verifyImage.code.length = 4596 ∧ Survive.verifyImage.data.length = 4048) := by
+    (src.parts.image.code.length = 7495 ∧ src.parts.image.data.length = 6848) ∧
+    (Survive.verifyImage.code.length = 4556 ∧ Survive.verifyImage.data.length = 4048) := by
   have data : src.parts.image.data.length = 6848 :=
     (src.parts.base_addrs (Signer.parts_fit src.length src.limit)).2.2
-  have size : src.parts.image.byteSize = 37184 := src.sign_byteSize
+  have size : src.parts.image.byteSize = 36828 := src.sign_byteSize
   rw [Riscv.Image.byteSize, data] at size
-  have code : src.parts.image.code.length = 7584 :=
+  have code : src.parts.image.code.length = 7495 :=
     Nat.eq_of_mul_eq_mul_left (by decide : 0 < 4)
       (Nat.add_right_cancel (show 4 * src.parts.image.code.length + 6848 =
-        4 * 7584 + 6848 from size))
+        4 * 7495 + 6848 from size))
   exact ⟨⟨Keygen.keygen_extent.1, Keygen.keygen_extent.2.1⟩,
     ⟨code, data⟩,
     verifyCode_length, verifyDisk_length⟩

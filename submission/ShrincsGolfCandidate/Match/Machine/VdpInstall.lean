@@ -1,3 +1,5 @@
+-- Modified 2026-12-16 (Yukon, link P4): constant-step loop for the width-43 row table; base Yukon link P3 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, link P3): verifier row-call block as counted loops; base Yukon link P2 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 -- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
 -- Modified 2026-12-16 by PiHiker. Batch row copies in groups of four.
 -- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
@@ -23,7 +25,7 @@ open DpBoot (tables fixedTail split_data table_bytes tail_len)
 
 variable {im : Image} {s t : MachineState}
 
-abbrev synthSteps := 106229
+abbrev synthSteps := 106282
 
 theorem restore (h : Schedule im) (hp : s.pc = 0x5504) (hr : s.getReg .x2 = W 0xfff030)
     (empty : Blank s) (ld : DataAt (FoldStream.src ++ RankBoot.compact) 0xfff030 s) :

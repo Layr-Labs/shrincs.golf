@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 (Yukon, link P3): verifier row-call block as counted loops; base Yukon link P2 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 -- Modified 2026-12-16 by PiHiker. Batch row copies in groups of four.
 -- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
 -- Modified 2026-12-16 by PiHiker. Share the verifier's two WOTS loop bodies with an x1 return link.
@@ -80,6 +81,41 @@ theorem table_rows {code : List (BitVec 32)} {a : Word} {n : Nat}
   obtain ⟨t,ut,tp,_,t9,tr,tz,td,tm⟩ :=
     rows h hc 11 calls (up.trans ret) u11 u9 ub uz hw lim (by decide) (by omega) (by omega)
       (by rw [len];exact du)
+  rw [len] at t9 tm
+  have work : Work (d+8) (d+8+n) u t := tm
+  have sz : (segment w p 0).length = 8 := by rw [segment_length hw,wp_zero]
+  have old := work.keep ud (by omega) (by omega) (by unfold MEMORY_BYTES;omega)
+  refine ⟨t,su.trans ut,tp,t9,tz,tr 9 (by decide) (by decide),?_,work.initial um (by omega)⟩
+  rw [block0]
+  exact joinData old td (by rw [sz]) (by rw [sz])
+
+
+/-- `table_rows` with the eleven rows after the seed given as any row program `body`
+(link P3: a counted loop followed by straight-line rows). -/
+theorem table_body {a P : Word} {n G : Nat}
+    (h : Engine im) (hp : s.pc = 0x54e4) (ret : s.getReg .x1 &&& ~~~1#64 = a)
+    (ha : s.getReg .x11 = W (scratch 0)) (hd : s.getReg .x9 = W d)
+    (hn : s.getReg .x10 = W 1) (b : CellRow s w p 0) (pad : Pad s)
+    (hw : 1 < w) (lim : w ≤ 54) (ad : d%8=0) (dl : 0xff4a40 ≤ d)
+    (du : d+8+n ≤ 0xffcf70) (len : (chunks w p 0 11).length = n)
+    (body : ∀ u : MachineState, u.pc = a → u.getReg .x11 = W (scratch 0) →
+      u.getReg .x9 = W (d+8) → CellRow u w p 0 → Pad u →
+      ∃ t, Steps im u G G t ∧ t.pc = P ∧ RowGrp w p 0 11 (d+8) u t) :
+    ∃ t, Steps im s (12+G) (12+G) t ∧
+      t.pc = P ∧ t.getReg .x9 = W (d+8+n) ∧ Pad t ∧
+      CellRow t w p 9 ∧ DataAt (dpPack w p (widths w p 11)) d t ∧ Work d (d+8+n) s t := by
+  obtain ⟨u,su,up,u11,u9,ud,um⟩ := emit h hp ha hd (by rw [wp_zero];exact hn)
+    b hw (by decide) ad dl (by rw [wp_zero];omega)
+  rw [wp_zero] at su u9 um
+  have ub : CellRow u w p 0 := by
+    intro i hi
+    rw [read_away um (by unfold MEMORY_BYTES scratch;omega) (.inl (by unfold scratch;omega))]
+    exact b i hi
+  have uz : Pad u := by
+    intro j hj i hi hi'
+    rw [read_away um (by unfold MEMORY_BYTES scratch;omega) (.inl (by unfold scratch;omega))]
+    exact pad j hj i hi hi'
+  obtain ⟨t,ut,tp,t9,tr,tz,td,tm⟩ := body u (up.trans ret) u11 (by rw [u9]) ub uz
   rw [len] at t9 tm
   have work : Work (d+8) (d+8+n) u t := tm
   have sz : (segment w p 0).length = 8 := by rw [segment_length hw,wp_zero]

@@ -1,3 +1,4 @@
+-- Modified 2026-12-16 (Yukon, link P5): two sign boot routines moved into unreachable holes; base Yukon link P4 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Adjust address loads to the shared data layout. Update intermediate signer byte-size identities. Relocate absolute addresses for shared width-43 tables. Preserve the aggregate length of the two shared routines. Reassemble the fold-table addresses. Use the shortened NTT section size. Relocate the fold table addresses. Reserve 42 words for the shared digit decoder before the unrank entry.
 import ShrincsGolfCandidate.Match.Machine.UOffer
@@ -1099,14 +1100,23 @@ theorem offer_code (hm : mid.length = 207) (hb : 427 + post.length < 2 ^ 32) :
   · exact CodeAt.sub pre 14 34 (by decide)
   · exact CodeAt.sub pre 48 42 (by decide)
   · have postAt := CodeAt.sub main 427 post.length (by rw [offer_length _ _ hm])
-    have len : (offerPre ++ CODE_divmod_128_64 ++ mid ++ halfCode ++ unrankCode).length = 427 := by
+    have len : (offerPre ++ CODE_divmod_128_64 ++ mid ++ halfCode ++ unrankCore ++
+        bootRowHole).length = 427 := by
       simp only [List.length_append,hm,show offerPre.length = 92 from rfl,
-        show CODE_divmod_128_64.length = 18 from rfl,show unrankCode.length = 68 from rfl,
-        show halfCode.length = 42 from rfl]
+        show CODE_divmod_128_64.length = 18 from rfl,show unrankCore.length = 53 from rfl,
+        show bootRowHole.length = 15 from rfl,show halfCode.length = 42 from rfl]
     rw [wotsBody,← List.append_assoc,← List.append_assoc,← List.append_assoc,← List.append_assoc,
-      ← len,List.drop_left,List.take_length,len] at postAt
+      ← List.append_assoc,← len,List.drop_left,List.take_length,len] at postAt
     simp only [List.append_assoc] at postAt
     exact postAt
+
+/-- Link P5: the sign boot row routine sits at 0x1e94. -/
+theorem offer_row (hm : mid.length = 207) (hb : (wotsBody offerPre mid post).length < 2 ^ 32) :
+    CodeAt (offerImage mid post extra) 0x1e94 bootRowHole := by
+  have r := wots_row offerPre mid post extra hm hb
+  have e : wotsBase offerPre + WOTS_unrank_wots + 212#64 = 0x1e94 := by decide
+  rw [e] at r
+  exact r
 
 theorem oneSpec_SG (hm : mid.length = 207) (hb : 427 + post.length < 2 ^ 32) :
     OneSpec91 (offerImage mid post extra) offerPC hitPC failPC :=

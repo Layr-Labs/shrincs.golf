@@ -1,4 +1,5 @@
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
+-- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
 -- Modified 2026-12-16 by PiHiker. Enter the two-stream fold layout through x8.
 -- Modified 2026-12-16 by PiHiker. Link the shared trace routines and count the call and return at each chain.
 -- Modified 2026-12-16 by PiHiker. Share the verifier's two WOTS loop bodies with an x1 return link.
@@ -135,11 +136,11 @@ theorem loaded {s : MachineState} (ro : RodataAt s) (l : Fin 4) :
 
 /-- The loop entry depends only on whether a chain absorbs siblings. -/
 def verifyIndex (l : Fin 4) (c : Nat) :=
-  if c < (row91 l).plain then 1049 else 1068
+  if c < (row91 l).plain then 779 else 806
 
 private def LoopMatch (l : Fin 4) (c : Nat) :=
   let words := loopCode (plainAt l c)
-  verifyIndex l c + words.length ≤ 1091 ∧
+  verifyIndex l c + words.length ≤ 829 ∧
     (foldWords.drop (verifyIndex l c)).take words.length = words
 
 section

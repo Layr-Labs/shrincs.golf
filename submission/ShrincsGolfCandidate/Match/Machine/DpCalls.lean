@@ -1,4 +1,6 @@
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
+-- PiHiker, 2026-12-16. Share the signer conversion loop and fit two startup routines in the released slots.
+-- PiHiker, 2026-12-16. Pack the route operands into a single LUI and share the decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
 -- Modified 2026-12-16 by PiHiker. Pack signer rounds contiguously and relink their callers.
 import ShrincsGolfCandidate.Match.Machine.DpRoutines
@@ -29,7 +31,7 @@ def Call (code : List (BitVec 32)) (a : Word) (i w p k : Nat) :=
     decodeInstruction v = some (.base (.ADDI .x10 .x0 f)) ∧
     decodeInstruction z = some (.base (.JAL .x1 g)) ∧
     signExtend12 e = -W (8*widthAt w p k) ∧ signExtend12 f = W (dpSpan w p (k+1)) ∧
-    addr a (3*i+2) + signExtend21 g = 0x8538 ∧
+    addr a (3*i+2) + signExtend21 g = 0x7eb8 ∧
     ((addr a (3*i+2) + 4#64) &&& ~~~1#64) = addr a (3*(i+1))
 
 theorem addr_succ (a : Word) (i : Nat) : addr a i + 4#64 = addr a (i+1) := by
@@ -38,7 +40,7 @@ theorem addr_succ (a : Word) (i : Nat) : addr a i + 4#64 = addr a (i+1) := by
 theorem launch {s : MachineState} {i w p k : Nat} (hc : CodeAt im a code)
     (c : Call code a i w p k) (hp : s.pc = addr a (3*i))
     (r : s.getReg .x11 = W (scratch k)) (hw : w ≤ 54) (hk : k < 11) :
-    ∃ t, Steps im s 3 3 t ∧ t.pc = 0x8538 ∧
+    ∃ t, Steps im s 3 3 t ∧ t.pc = 0x7eb8 ∧
       (t.getReg .x1 &&& ~~~1#64) = addr a (3*(i+1)) ∧
       t.getReg .x9 = s.getReg .x9 ∧ t.getReg .x10 = W (dpSpan w p (k+1)) ∧
       t.getReg .x11 = W (scratch k) ∧

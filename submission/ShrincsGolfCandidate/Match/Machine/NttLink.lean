@@ -1,4 +1,6 @@
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
+-- PiHiker, 2026-12-16. Pack the route operands into a single LUI and share the decoder.
+-- Key generation shares one pair of chain walks, layer 3 only.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
 -- Modified 2026-12-16 by PiHiker. Pack signer rounds contiguously and relink their callers.
 import ShrincsGolfCandidate.Match.Machine.NttLoaded
@@ -64,11 +66,11 @@ structure Jumps (entry back : BitVec 32) (n : Nat) : Prop where
   rear : ∃ d, decodeInstruction back = some (.base (.JAL .x0 d)) ∧
     W (4096+4*n)+232#64+signExtend21 d = 0x13dc#64
 
-theorem kg_jumps : Jumps 0x3380206f#32 0xfbdfd06f#32 2254 :=
-  ⟨⟨9016#21,rfl,rfl⟩,⟨2088892#21,rfl,rfl⟩⟩
+theorem kg_jumps : Jumps 0x38d0106f#32 0xf68fe06f#32 1763 :=
+  ⟨⟨7052#21,rfl,rfl⟩,⟨2090856#21,rfl,rfl⟩⟩
 
-theorem sg_jumps : Jumps 0x2ec0706f#32 0x808f906f#32 7355 :=
-  ⟨⟨29420#21,rfl,rfl⟩,⟨2068488#21,rfl,rfl⟩⟩
+theorem sg_jumps : Jumps 0x68d0606f#32 0xc68f906f#32 7075 :=
+  ⟨⟨28300#21,rfl,rfl⟩,⟨2069608#21,rfl,rfl⟩⟩
 
 private theorem jump {s : MachineState} {p : Word} {d : BitVec 21}
     (hf : fetch im s = some (.base (.JAL .x0 d)))

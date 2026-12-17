@@ -32,7 +32,7 @@ set_option maxRecDepth 16384
 variable {image : Image} {base : Word} {l : Fin 4} {c tree lf src dst i j n : Nat}
     {s t u : MachineState} {x : S54F.Sends} {v : S54F.Table}
 
-private theorem return_step (link : CodeAt image base ret) (h : s.pc = base) :
+theorem return_step (link : CodeAt image base ret) (h : s.pc = base) :
     Steps image s 1 1 (s.setPC (s.getReg .x4 &&& ~~~1#64)) := by
   have hf : fetch image s = some (.base (.JALR .x0 .x4 0#12)) :=
     (CodeAt.fetch_at link 0 0x00020067#32 rfl s (by simpa using h)).trans rfl

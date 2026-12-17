@@ -1,8 +1,9 @@
--- Modified 2026-12-16 (Yukon, digit calls): the verifier is 122 words shorter (17,784 bytes); total 63,225 bytes.
--- Modified 2026-12-16 (Yukon, scan loop): the verifier is 210 words shorter (18,272 bytes); total 63,713 bytes.
--- Modified 2026-12-16 (Yukon, limb loop): the verifier is 250 words shorter (19,112 bytes); total 64,553 bytes.
--- Modified 2026-12-16 (Yukon, group loop): the verifier is 580 words shorter (20,112 bytes); total 65,553 bytes.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
+-- PiHiker, 2026-12-16. Share the signer conversion loop and fit two startup routines in the released slots.
+-- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
+-- PiHiker, 2026-12-16. The key generator reconstructs its book and fold descriptors in place.
+-- PiHiker, 2026-12-16. Expand the signer prefix in place before the existing data loader.
+-- PiHiker, 2026-12-16. Pack the route operands into a single LUI and share the decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
 -- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
 -- Modified 2026-12-16 by PiHiker. Batch row copies in groups of four.
@@ -15,8 +16,6 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- The 136-word generator from @prasincs PR 978 runs in both images.
 -- The signer also rebuilds 34,096 bytes of reflected DP data using 118 words.
--- Modified 2026-12-16 (Yukon, packed data): sizes for the packed key-generator and signer data segments.
--- Modified 2026-12-16 (Yukon, two unpack passes): signer image size and cycle constants for the 4,384-byte data segment and the two-pass stage.
 import ShrincsGolf
 import ShrincsGolfCandidate.Match.SearchP6
 import ShrincsGolfCandidate.Match.Machine.SignAll
@@ -27,24 +26,24 @@ open ShrincsGolf Machine
 /-- The signer schedule bounds seven routines before padding each slot. -/
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
 
-/-- The 942-word packer at 0x7434 ends where the signer loader starts. -/
-def SignerCode.bytes : Nat := 10233 + 35208 + 17784
+/-- The 662-word packer at 0x7434 ends where the signer loader starts. -/
+def SignerCode.bytes : Nat := 8276 + 34112 + 16736
 
 open Survive Sr.UO.Retry in
 /-- Byte counts before any assumptions about how the seven routines execute. -/
 theorem scheduled_extent (src : SignerCode) :
-    ((Keygen.program Keygen.continuation).code.length = 2465 ∧
-      (Keygen.program Keygen.continuation).data.length = 373) ∧
-    (src.parts.image.code.length = 7706 ∧ src.parts.image.data.length = 4384) ∧
-    (Survive.verifyImage.code.length = 3434 ∧ Survive.verifyImage.data.length = 4048) := by
-  have data : src.parts.image.data.length = 4384 :=
+    ((Keygen.program Keygen.continuation).code.length = 1973 ∧
+      (Keygen.program Keygen.continuation).data.length = 384) ∧
+    (src.parts.image.code.length = 7264 ∧ src.parts.image.data.length = 5056) ∧
+    (Survive.verifyImage.code.length = 3172 ∧ Survive.verifyImage.data.length = 4048) := by
+  have data : src.parts.image.data.length = 5056 :=
     (src.parts.base_addrs (Signer.parts_fit src.length src.limit)).2.2
-  have size : src.parts.image.byteSize = 35208 := src.sign_byteSize
+  have size : src.parts.image.byteSize = 34112 := src.sign_byteSize
   rw [Riscv.Image.byteSize, data] at size
-  have code : src.parts.image.code.length = 7706 :=
+  have code : src.parts.image.code.length = 7264 :=
     Nat.eq_of_mul_eq_mul_left (by decide : 0 < 4)
-      (Nat.add_right_cancel (show 4 * src.parts.image.code.length + 4384 =
-        4 * 7706 + 4384 from size))
+      (Nat.add_right_cancel (show 4 * src.parts.image.code.length + 5056 =
+        4 * 7264 + 5056 from size))
   exact ⟨⟨Keygen.keygen_extent.1, Keygen.keygen_extent.2.1⟩,
     ⟨code, data⟩,
     verifyCode_length, verifyDisk_length⟩

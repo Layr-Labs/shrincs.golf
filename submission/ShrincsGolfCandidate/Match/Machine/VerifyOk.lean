@@ -1,4 +1,5 @@
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
+-- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
 -- Modified 2026-12-16 by PiHiker. Share the verifier's two WOTS loop bodies with an x1 return link.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.FtsVer
@@ -172,7 +173,7 @@ theorem walk_prepare (l : Fin 4) {c st n tree lf : Nat} {s : MachineState} {v : 
       ((row91 l).plain ≤ c → t.getReg .x17 = pointer l c n) := by
   obtain ⟨bound,sym,more,_⟩ := checkedStep l c hc
   have pc : s.pc = foldPC (bodyIndex l c) := by simpa [loopPC] using h.pc
-  have len : bodyIndex l c + 2 ≤ 1091 := by unfold storeIndex at bound; split at bound <;> omega
+  have len : bodyIndex l c + 2 ≤ 829 := by unfold storeIndex at bound; split at bound <;> omega
   have run := piece_run sym len s pc trivial
   let u := (seqResult hiStep.res (bodyIndex l c+2)).toState s
   have ru : RegsPreserved ptrRegs s u := SymState.regsPreserved rfl s _
@@ -362,7 +363,7 @@ theorem walk_step (l : Fin 4) {c st n tree lf : Nat} {s : MachineState} {v : S54
 
 private theorem return_site (l : Fin 4) (c : Nat) :
     CodeAt verifyImage (foldPC (endIndex l c)) [0x00008067#32] := by
-  have bound : endIndex l c + 1 ≤ 1091 := by
+  have bound : endIndex l c + 1 ≤ 829 := by
     unfold endIndex storeIndex bodyIndex
     split <;> decide
   have ret : (foldWords.drop (endIndex l c)).take 1 = [0x00008067#32] := by
@@ -415,7 +416,7 @@ def loadResult (l : Fin 4) (c : Nat) : Result :=
     .ite .eq e.toE.ld (.c 0#64) (.c (foldPC (afterIndex l c))) (.c (foldPC (chainIndex l c+5))),
     .branch,5,5⟩
 
-def setupN (l : Fin 4) (c : Nat) := if c < 4 then 13 else if c < (row91 l).plain then 9 else 11
+def setupN (l : Fin 4) (c : Nat) := if c < 4 then 13 else if c < (row91 l).plain then 9 else 12
 
 def cutFlag (c : Nat) : E :=
   .bin .sltu (location .x9 56).toE.ld (.c (BitVec.ofNat 64 (c+1)))
@@ -429,10 +430,70 @@ def startResult (l : Fin 4) (c : Nat) : Result :=
   let rs := (RegFile.init.set .x6 shift).set .x13 hdr
   let rs := if c < 4 then rs.set .x7 (.bin .add (cutFlag c) (.c 18446744073709551615#64)) else rs
   let rs := if c < (row91 l).plain then rs.set .x10 (.reg .x26)
-    else rs.set .x17 (addC ptr (BitVec.ofNat 64 ((c-(row91 l).plain)*(htW l*4))))
+    else
+      let off := E.c (BitVec.ofNat 64 ((c-(row91 l).plain)*(htW l*4)))
+      (rs.set .x7 off).set .x17 (.bin .add ptr off)
   let rs := rs.set .x1 (.c (foldPC (afterIndex l c)))
   ⟨⟨rs,[],if c < 4 then [.valid (location .x9 56) 8] else []⟩,
     .c (foldPC (bodyIndex l c)),.jump,setupN l c,setupN l c⟩
+
+/-- Only the chain number, top and table offset vary among calls of the same kind. -/
+def leadN (l : Fin 4) (c : Nat) := if c < 4 then 7 else if c < (row91 l).plain then 3 else 4
+def commonN (l : Fin 4) (c : Nat) := if c < (row91 l).plain then 6 else 8
+def commonIndex (l : Fin 4) (c : Nat) := if c < (row91 l).plain then 773 else 798
+
+def leadResult (l : Fin 4) (c : Nat) : Result :=
+  let top := if c < 4 then E.bin .add (cutFlag c) (.c (BitVec.ofNat 64 (htW l-2)))
+             else E.c (BitVec.ofNat 64 (htW l-1))
+  let rs := (RegFile.init.set .x6 top).set .x13 (.c (BitVec.ofNat 64 c))
+  let rs := if c < 4 then rs.set .x7 (.bin .add (cutFlag c) (.c 18446744073709551615#64)) else rs
+  let rs := if c < (row91 l).plain then rs
+    else rs.set .x7 (.c (BitVec.ofNat 64 ((c-(row91 l).plain)*(htW l*4))))
+  let rs := rs.set .x1 (.c (foldPC (afterIndex l c)))
+  ⟨⟨rs,[],if c < 4 then [.valid (location .x9 56) 8] else []⟩,
+    .c (foldPC (commonIndex l c)),.jump,leadN l c,leadN l c⟩
+
+def commonResult (l : Fin 4) (c : Nat) : Result :=
+  let shift := E.bin .sll (.bin .sub (.reg .x6) (.reg .x16)) (.c 33#64)
+  let chain := E.bin .sll (.reg .x13) (.c 28#64)
+  let hdr := E.bin .or (.bin .or chain (.reg .x24)) shift
+  let ptr := E.bin .add (.bin .sll (.reg .x16) (.c 2#64)) (.reg .x23)
+  let rs := (RegFile.init.set .x6 shift).set .x13 hdr
+  let rs := if c < (row91 l).plain then rs.set .x10 (.reg .x26)
+    else rs.set .x17 (.bin .add ptr (.reg .x7))
+  ⟨⟨rs,[],[]⟩,.c (foldPC (bodyIndex l c)),.fuel,commonN l c,commonN l c⟩
+
+private theorem commonChecked (l : Fin 4) (c : Nat) :
+    symRun {} (foldPiece (commonIndex l c) (commonN l c)) (foldPC (commonIndex l c)) (commonN l c)
+      = some (commonResult l c) := by
+  unfold commonResult commonIndex commonN bodyIndex
+  split <;> rfl
+
+private theorem commonThen (l : Fin 4) (c : Nat) (s : MachineState) :
+    (commonResult l c).toState ((leadResult l c).toState s) = (startResult l c).toState s := by
+  unfold commonResult leadResult startResult
+  split_ifs <;> refine MachineState.ext' ?_ rfl rfl rfl rfl rfl rfl rfl
+  all_goals funext r; cases r <;> rfl
+
+private theorem sharedStart {l : Fin 4} {c : Nat} {u : MachineState}
+    (sym : symRun {} (foldPiece (chainIndex l c+5) (leadN l c))
+      (foldPC (chainIndex l c+5)) (leadN l c) = some (leadResult l c))
+    (lim : chainIndex l c+5+leadN l c ≤ 829) (pc : u.pc = foldPC (chainIndex l c+5))
+    (ob : (startResult l c).obligs u) :
+    Steps verifyImage u (setupN l c) (setupN l c) ((startResult l c).toState u) := by
+  have su := piece_run sym lim u pc ob
+  have rest : commonIndex l c + commonN l c ≤ 829 := by
+    unfold commonIndex commonN
+    split <;> decide
+  have vt := piece_run (commonChecked l c) rest ((leadResult l c).toState u) rfl trivial
+  have e : leadN l c + commonN l c = setupN l c := by
+    have h : 4 ≤ (row91 l).plain := by fin_cases l <;> decide
+    unfold leadN commonN setupN
+    split_ifs <;> omega
+  have z := su.trans vt
+  change Steps _ _ (leadN l c + commonN l c) (leadN l c + commonN l c) _ at z
+  rw [e,commonThen] at z
+  exact z
 
 def pairIndex (r : S54F.Row) (c : Nat) :=
   if c < r.plain then c/2 else r.m+(c-r.plain)/2
@@ -466,11 +527,11 @@ def endResult (l : Fin 4) (c : Nat) : Result :=
 def partsAt (l : Fin 4) (c : Nat) : Prop :=
   let i := chainIndex l c
   let j := afterIndex l c
-  let n := setupN l c
+  let n := leadN l c
   let k := (endResult l c).steps
-  i+5 ≤ 1091 ∧ i+5+n ≤ 1091 ∧ j+k ≤ 1091 ∧
+  i+5 ≤ 829 ∧ i+5+n ≤ 829 ∧ j+k ≤ 829 ∧
   symRun {} (foldPiece i 5) (foldPC i) 5 = some (loadResult l c) ∧
-  symRun {} (foldPiece (i+5) n) (foldPC (i+5)) n = some (startResult l c) ∧
+  symRun {} (foldPiece (i+5) n) (foldPC (i+5)) n = some (leadResult l c) ∧
   symRun {} (foldPiece j k) (foldPC j) k = some (endResult l c)
 
 section
@@ -617,7 +678,7 @@ theorem chain_start_run (V : Env s0 gd p authTop) (l : Fin 4)
     rw [x9]; exact bv_ofNat_add _ _
   have mem : u.getMem (u.getReg .x9 + BitVec.ofNat 64 56) = BitVec.ofNat 64 (htCut l) := by
     rw [addr,mu]; exact V.row h.fr l.isLt 7 (by decide)
-  have st := piece_run sym lim u pc (by
+  have st := sharedStart (l:=l) (c:=c) sym lim pc (by
     simp only [Result.obligs,startResult]
     split <;> simp only [Oblig.all,Oblig.holds,location,Addr.eval,E.eval,addr,and_true]
     exact ofNat_valid (by omega) (by omega))
@@ -647,7 +708,7 @@ theorem chain_start_run (V : Env s0 gd p authTop) (l : Fin 4)
       simp only [Result.toState_getReg,startResult,if_pos plain,RegFile.set,RegFile.get,E.eval,u26]
     next abs =>
       have x23 := (ru _ (by decide)).trans h.x23
-      simp only [Result.toState_getReg,startResult,if_neg abs,RegFile.set,RegFile.get,addC_eval,
+      simp only [Result.toState_getReg,startResult,if_neg abs,RegFile.set,RegFile.get,
         E.eval,BinOp.eval,x16,x23,BitVec.reduceToNat,Nat.reduceMod]
       rw [bv_shl_ofNat_eq _ 2 (by decide) (by omega),bv_ofNat_add,bv_ofNat_add,pointer,tabOffset]
       congr 1; omega

@@ -1,7 +1,4 @@
--- Modified 2026-12-16 (Yukon, digit calls): the verifier code behind the suffix groups moved down by 122 words; addresses and jump words follow.
--- Modified 2026-12-16 (Yukon, scan loop): the verifier code behind the long-division scan moved down by 210 words; addresses and jump words follow.
--- Modified 2026-12-16 (Yukon, limb loop): the verifier code behind the suffix limb copy moved down by 250 words; addresses and jump words follow.
--- Modified 2026-12-16 (Yukon, group loop): the verifier code behind the suffix groups moved down by 580 words; addresses and jump words follow.
+-- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
 -- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
 -- Modified 2026-12-16 by PiHiker. Batch row copies in groups of four.
 -- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
@@ -23,39 +20,39 @@ set_option maxHeartbeats 1800000
 
 def exitScanCode : List (BitVec 32) := [
   0x00018067#32]
-shrincs_block exitScanBlock := symRun {} exitScanCode 0x429c#64 2
+shrincs_block exitScanBlock := symRun {} exitScanCode 0x3e84#64 2
 
 def setRowCode : List (BitVec 32) := [
   0x00058413#32, 0x000016b7#32, 0x00d586b3#32, 0x00068593#32, 0x1bc00713#32,
   0x00000793#32, 0xf81ff1ef#32]
-shrincs_block setRowBlock := symRun {} setRowCode 0x42a0#64 8
+shrincs_block setRowBlock := symRun {} setRowCode 0x3e88#64 8
 
 def takeRowCode : List (BitVec 32) := [
   0x2ac0006f#32]
-shrincs_block takeRowBlock := symRun {} takeRowCode 0x42bc#64 2
+shrincs_block takeRowBlock := symRun {} takeRowCode 0x3ea4#64 2
 
 def copyExitCode : List (BitVec 32) := [
   0x00008067#32]
-shrincs_block copyExitBlock := symRun {} copyExitCode 0x42d8#64 2
+shrincs_block copyExitBlock := symRun {} copyExitCode 0x3ec0#64 2
 
 def runtimeCode := quadCode ++ exitScanCode ++ setRowCode ++ takeRowCode ++
   moveCode ++ copyExitCode
 
 structure Engine (im : Image) : Prop where
-  scan : CodeAt im 0x4238 quadCode
-  exit : CodeAt im 0x429c exitScanCode
-  row : CodeAt im 0x42a0 setRowCode
-  take : CodeAt im 0x42bc takeRowCode
-  copy : CodeAt im 0x42c0 moveCode
-  done : CodeAt im 0x42d8 copyExitCode
-  bulk : CodeAt im 0x4568 Bulk.code
+  scan : CodeAt im 0x3e20 quadCode
+  exit : CodeAt im 0x3e84 exitScanCode
+  row : CodeAt im 0x3e88 setRowCode
+  take : CodeAt im 0x3ea4 takeRowCode
+  copy : CodeAt im 0x3ea8 moveCode
+  done : CodeAt im 0x3ec0 copyExitCode
+  bulk : CodeAt im 0x4150 Bulk.code
 
 theorem runtime_length : runtimeCode.length = 41 := by rfl
 
 variable {im : Image}
 
-theorem engine (hc : CodeAt im 0x4238 runtimeCode)
-    (hb : CodeAt im 0x4568 Bulk.code) : Engine im :=
+theorem engine (hc : CodeAt im 0x3e20 runtimeCode)
+    (hb : CodeAt im 0x4150 Bulk.code) : Engine im :=
   ⟨CodeAt.sub hc 0 25 (by decide),CodeAt.sub hc 25 1 (by decide),
    CodeAt.sub hc 26 7 (by decide),CodeAt.sub hc 33 1 (by decide),
    CodeAt.sub hc 34 6 (by decide),CodeAt.sub hc 40 1 (by decide),hb⟩
@@ -66,9 +63,9 @@ theorem next_scratch (k : Nat) : W (scratch k) + 4096#64 = W (scratch (k+1)) := 
     show scratch k + 4096 = scratch (k+1) by unfold scratch; omega]
 
 theorem row_start (hc : Engine im) {s : MachineState} {w p k : Nat}
-    (hp : s.pc = 0x42a0) (ha : s.getReg .x11 = W (scratch k))
+    (hp : s.pc = 0x3e88) (ha : s.getReg .x11 = W (scratch k))
     (hb : s.getReg .x12 = W (scratch k - 8*widthAt w p k)) :
-    ∃ u, Steps im s 7 7 u ∧ u.pc = 0x4238 ∧ u.getReg .x3 = 0x42bc ∧
+    ∃ u, Steps im s 7 7 u ∧ u.pc = 0x3e20 ∧ u.getReg .x3 = 0x3ea4 ∧
       u.getReg .x1 = s.getReg .x1 ∧ u.getReg .x9 = s.getReg .x9 ∧
       u.getReg .x10 = s.getReg .x10 ∧ u.getReg .x11 = W (scratch (k+1)) ∧
       ScanRegs u (scratch k) (scratch k - 8*widthAt w p k) (scratch (k+1)) 444 0 ∧
@@ -80,10 +77,10 @@ theorem row_start (hc : Engine im) {s : MachineState} {w p k : Nat}
 /-- Evaluate all 444 coefficients. The compact destination takes the
 exact prefix requested by the existing symmetric table layout. -/
 theorem evaluate (hc : Engine im) {s : MachineState} {w p k : Nat}
-    (hp : s.pc = 0x42a0) (ha : s.getReg .x11 = W (scratch k))
+    (hp : s.pc = 0x3e88) (ha : s.getReg .x11 = W (scratch k))
     (hb : s.getReg .x12 = W (scratch k - 8*widthAt w p k))
     (h : CellRow s w p k) (pad : Pad s) (hw : 1 < w) (lim : w ≤ 54) (hk : k < 11) :
-    ∃ t, Steps im s 2783 2783 t ∧ t.pc = 0x42bc ∧ t.getReg .x1 = s.getReg .x1 ∧
+    ∃ t, Steps im s 2783 2783 t ∧ t.pc = 0x3ea4 ∧ t.getReg .x1 = s.getReg .x1 ∧
       t.getReg .x9 = s.getReg .x9 ∧ t.getReg .x10 = s.getReg .x10 ∧
       t.getReg .x11 = W (scratch (k+1)) ∧
       CellRow t w p (k+1) ∧ MemEqOutside [(scratch (k+1),scratch (k+1)+3552)] s t := by
@@ -101,7 +98,7 @@ theorem evaluate (hc : Engine im) {s : MachineState} {w p k : Nat}
   · exact fun i hi => vw i hi
 
 theorem emit (hc : Engine im) {s : MachineState} {w p k d : Nat}
-    (hp : s.pc = 0x42bc) (ha : s.getReg .x11 = W (scratch k))
+    (hp : s.pc = 0x3ea4) (ha : s.getReg .x11 = W (scratch k))
     (hd : s.getReg .x9 = W d) (hn : s.getReg .x10 = W (dpSpan w p k))
     (h : CellRow s w p k) (hw : 1 < w) (hk : k ≤ 11)
     (ad : d%8=0) (dl : 0xff4a40 ≤ d) (du : d+8*dpSpan w p k ≤ 0xffcf70) :

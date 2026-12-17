@@ -1,4 +1,5 @@
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
+-- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
 -- Modified 2026-12-16 by PiHiker. Share the verifier's two WOTS loop bodies with an x1 return link.
 -- Modified 2026-12-16 by PiHiker. Cycle proof adapted from @hashsmasher420, PR #979, 4553fa5f66d0 (Apache-2.0).
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
@@ -57,7 +58,7 @@ structure Prepared (l : Fin 4) (tree lf : Nat) (s : MachineState) : Prop where
 private def prepSlice (i n : Nat) := (foldWords.drop i).take n
 
 shrincs_block prepEven := symRun {} (prepSlice 58 25) (foldPC 58) 25
-shrincs_block prepOdd := symRun {} (prepSlice 570 28) (foldPC 570) 28
+shrincs_block prepOdd := symRun {} (prepSlice 435 28) (foldPC 435) 28
 
 private def prepResult (l : Fin 4) : Result := if l.val % 2 = 0 then prepEven.res else prepOdd.res
 
@@ -121,7 +122,7 @@ theorem prepare_run (l : Fin 4) {s0 s : MachineState} {tree lf : Nat} (hr : LR s
     split_ifs at hp ⊢
     · exact symRun_sound prepEven (CodeAt.sub codeAt_fold 58 25 (by rw [foldWords_length]; decide)) s hp (by
         simp only [Result.obligs, prepEven.res, Oblig.all, Oblig.holds, Addr.eval, E.eval])
-    · exact symRun_sound prepOdd (CodeAt.sub codeAt_fold 570 28 (by rw [foldWords_length]; decide)) s hp (by
+    · exact symRun_sound prepOdd (CodeAt.sub codeAt_fold 435 28 (by rw [foldWords_length]; decide)) s hp (by
         simp only [Result.obligs, prepOdd.res, Oblig.all, Oblig.holds, Addr.eval, E.eval])
   · unfold prepResult
     split <;> exact SymState.regsPreserved rfl s _

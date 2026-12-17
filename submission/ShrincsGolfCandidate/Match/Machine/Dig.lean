@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, link V2): one shared verifier path route with a three-parameter decoder (path code 204 -> 142 words; helpers, fold and boot down 0xf8), after ty-perbole's PR 1006 (submission d31e404c); path code and proof pieces adapted from their files; base Yukon link V1 on U3 on Sikloon-btc PR 1002 (725df6cd), itself from PR 1000, PiHiker PR 993, PR 984 and matejbester PR 974.
 -- Modified 2026-12-17 (Yukon, pad chain): the verifier code behind the path core moved down by 50 words; addresses and jump words follow.
 -- Modified 2026-12-17 (Yukon, path links): the verifier code behind the path routes moved down by 164 words; addresses and jump words follow.
 -- Modified 2026-12-16 (Yukon, digit calls): the verifier code behind the suffix groups moved down by 122 words; addresses and jump words follow.
@@ -62,13 +63,13 @@ theorem codeAt_decodeHmsgFields :
   exact CodeAt.sub codeAt_routines 141 82 (by rw [routineWords_length]; decide)
 
 theorem codeAt_finishDigest :
-    CodeAt verifyImage (VF_PC_decode_hmsg_fields + 0x18e0#64) CodeW.Dig.M.finishCode := by
+    CodeAt verifyImage (VF_PC_decode_hmsg_fields + 0x17e8#64) CodeW.Dig.M.finishCode := by
   have eq : (helperWords.drop 86).take 7 = CodeW.Dig.M.finishCode := by decide +kernel
   rw [← eq]
   exact CodeAt.sub codeAt_helpers 86 7 (by rw [helperWords_length]; decide)
 
 theorem codeAt_ranks :
-    CodeAt verifyImage (VF_PC_decode_hmsg_fields + 0x18fc#64) CodeW.Dig.M.ranksCode := by
+    CodeAt verifyImage (VF_PC_decode_hmsg_fields + 0x1804#64) CodeW.Dig.M.ranksCode := by
   have eq : (helperWords.drop 93).take 21 = CodeW.Dig.M.ranksCode := by decide +kernel
   rw [← eq]
   exact CodeAt.sub codeAt_helpers 93 21 (by rw [helperWords_length]; decide)

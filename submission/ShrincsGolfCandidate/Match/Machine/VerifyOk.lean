@@ -1,3 +1,9 @@
+-- Modified 2026-12-17 (Yukon, link V1): verifier fold rolled into counted pair/mask loops (829 -> 214 words), after ty-perbole's PR 1006 (submission d31e404c); fold code and proofs adapted from their files; base Yukon link U3 on Sikloon-btc PR 1002 (725df6cd), itself from PR 1000, PiHiker PR 993, PR 984 and matejbester PR 974.
+-- Modified 2026-12-16. Use counted verifier chain, pair and table cursors.
+-- Modified 2026-12-16. Share verifier pair saves using the x17 pair pointer.
+-- Modified 2026-12-16. Count the mask loop and share the pair-output routines.
+-- Modified 2026-12-16. Share verifier chain header and pointer setup across both schedules.
+-- Modified 2026-12-16 by ty-perbole. Share indexed verifier-chain loads.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
 -- Modified 2026-12-16 by PiHiker. Share the verifier's two WOTS loop bodies with an x1 return link.
@@ -173,7 +179,7 @@ theorem walk_prepare (l : Fin 4) {c st n tree lf : Nat} {s : MachineState} {v : 
       ((row91 l).plain ≤ c → t.getReg .x17 = pointer l c n) := by
   obtain ⟨bound,sym,more,_⟩ := checkedStep l c hc
   have pc : s.pc = foldPC (bodyIndex l c) := by simpa [loopPC] using h.pc
-  have len : bodyIndex l c + 2 ≤ 829 := by unfold storeIndex at bound; split at bound <;> omega
+  have len : bodyIndex l c + 2 ≤ 214 := by unfold storeIndex at bound; split at bound <;> omega
   have run := piece_run sym len s pc trivial
   let u := (seqResult hiStep.res (bodyIndex l c+2)).toState s
   have ru : RegsPreserved ptrRegs s u := SymState.regsPreserved rfl s _
@@ -363,7 +369,7 @@ theorem walk_step (l : Fin 4) {c st n tree lf : Nat} {s : MachineState} {v : S54
 
 private theorem return_site (l : Fin 4) (c : Nat) :
     CodeAt verifyImage (foldPC (endIndex l c)) [0x00008067#32] := by
-  have bound : endIndex l c + 1 ≤ 829 := by
+  have bound : endIndex l c + 1 ≤ 214 := by
     unfold endIndex storeIndex bodyIndex
     split <;> decide
   have ret : (foldWords.drop (endIndex l c)).take 1 = [0x00008067#32] := by
@@ -406,110 +412,123 @@ theorem walk_run (l : Fin 4) {c tree lf : Nat} {v : S54F.Table} (hlo : lf < 1024
 
 def location (r : Reg) (a : Nat) : Addr := ⟨some (.reg r),BitVec.ofNat 64 a⟩
 
-def loadResult (l : Fin 4) (c : Nat) : Result :=
-  let a := location .x21 (32*c)
-  let b := location .x21 (32*c+8)
-  let d := location .x21 (32*c+16)
-  let e := location .x20 (8*c)
-  let rs := ((RegFile.init.set .x28 a.toE.ld).set .x29 b.toE.ld).set .x30 d.toE.ld
-  ⟨⟨rs.set .x16 e.toE.ld,[],[.valid e 8,.valid d 8,.valid b 8,.valid a 8]⟩,
-    .ite .eq e.toE.ld (.c 0#64) (.c (foldPC (afterIndex l c))) (.c (foldPC (chainIndex l c+5))),
-    .branch,5,5⟩
+abbrev loadRegs : List Reg := [.x1,.x10,.x13,.x16,.x17,.x28,.x29,.x30]
+abbrev launchRegs : List Reg := [.x1,.x13,.x17]
 
-def setupN (l : Fin 4) (c : Nat) := if c < 4 then 13 else if c < (row91 l).plain then 9 else 12
+structure SetupRegs (l : Fin 4) (c : Nat) (s : MachineState) : Prop where
+  ra : s.getReg .x1 = foldPC (afterIndex l c)
+  idx : s.getReg .x13 = BitVec.ofNat 64 c
+  tab : s.getReg .x17 = if c < (row91 l).plain then 0#64
+    else BitVec.ofNat 64 (tabBase l) + BitVec.ofNat 64 ((c-(row91 l).plain)*(htW l*4))
 
-def cutFlag (c : Nat) : E :=
-  .bin .sltu (location .x9 56).toE.ld (.c (BitVec.ofNat 64 (c+1)))
+/-- One load of the chain number, one optional table address, and a linking
+jump. The plain path executes the missing third instruction at index 148. -/
+def launchN (l : Fin 4) (c : Nat) := if c < (row91 l).plain then 2 else 3
 
-def startResult (l : Fin 4) (c : Nat) : Result :=
-  let top := if c < 4 then E.bin .add (cutFlag c) (.c (BitVec.ofNat 64 (htW l-2)))
-             else E.c (BitVec.ofNat 64 (htW l-1))
-  let shift := E.bin .sll (.bin .sub top (.reg .x16)) (.c 33#64)
-  let hdr := E.bin .or (.bin .or (.c (BitVec.ofNat 64 c <<< 28)) (.reg .x24)) shift
-  let ptr := E.bin .add (.bin .sll (.reg .x16) (.c 2#64)) (.reg .x23)
-  let rs := (RegFile.init.set .x6 shift).set .x13 hdr
-  let rs := if c < 4 then rs.set .x7 (.bin .add (cutFlag c) (.c 18446744073709551615#64)) else rs
-  let rs := if c < (row91 l).plain then rs.set .x10 (.reg .x26)
-    else
-      let off := E.c (BitVec.ofNat 64 ((c-(row91 l).plain)*(htW l*4)))
-      (rs.set .x7 off).set .x17 (.bin .add ptr off)
-  let rs := rs.set .x1 (.c (foldPC (afterIndex l c)))
-  ⟨⟨rs,[],if c < 4 then [.valid (location .x9 56) 8] else []⟩,
-    .c (foldPC (bodyIndex l c)),.jump,setupN l c,setupN l c⟩
+def launchResult (l : Fin 4) (c : Nat) : Result :=
+  let rs := RegFile.init.set .x13 (addC (.reg .x14) (BitVec.ofNat 64 (c-cursor14 l c)))
+  let rs := if c < (row91 l).plain then rs else rs.set .x17 (.reg .x23)
+  let link := rs.set .x1 (.c (foldPC (afterIndex l c)))
+  ⟨⟨link,[],[]⟩,.c (foldPC (if c < (row91 l).plain then 148 else 149)),
+    .jump,launchN l c,launchN l c⟩
 
-/-- Only the chain number, top and table offset vary among calls of the same kind. -/
-def leadN (l : Fin 4) (c : Nat) := if c < 4 then 7 else if c < (row91 l).plain then 3 else 4
-def commonN (l : Fin 4) (c : Nat) := if c < (row91 l).plain then 6 else 8
-def commonIndex (l : Fin 4) (c : Nat) := if c < (row91 l).plain then 773 else 798
+def launchAt (l : Fin 4) (c : Nat) : Prop :=
+  let i := chainIndex l c
+  let n := launchN l c
+  i+n ≤ 214 ∧ symRun {} (foldPiece i n) (foldPC i) n = some (launchResult l c)
 
-def leadResult (l : Fin 4) (c : Nat) : Result :=
-  let top := if c < 4 then E.bin .add (cutFlag c) (.c (BitVec.ofNat 64 (htW l-2)))
-             else E.c (BitVec.ofNat 64 (htW l-1))
-  let rs := (RegFile.init.set .x6 top).set .x13 (.c (BitVec.ofNat 64 c))
-  let rs := if c < 4 then rs.set .x7 (.bin .add (cutFlag c) (.c 18446744073709551615#64)) else rs
-  let rs := if c < (row91 l).plain then rs
-    else rs.set .x7 (.c (BitVec.ofNat 64 ((c-(row91 l).plain)*(htW l*4))))
-  let rs := rs.set .x1 (.c (foldPC (afterIndex l c)))
-  ⟨⟨rs,[],if c < 4 then [.valid (location .x9 56) 8] else []⟩,
-    .c (foldPC (commonIndex l c)),.jump,leadN l c,leadN l c⟩
+shrincs_block clearPlain := symRun {} (foldPiece 148 1) (foldPC 148) 1
+shrincs_block indexedLoad := symRun {} (foldPiece 149 9) (foldPC 149) 9
 
-def commonResult (l : Fin 4) (c : Nat) : Result :=
-  let shift := E.bin .sll (.bin .sub (.reg .x6) (.reg .x16)) (.c 33#64)
-  let chain := E.bin .sll (.reg .x13) (.c 28#64)
-  let hdr := E.bin .or (.bin .or chain (.reg .x24)) shift
-  let ptr := E.bin .add (.bin .sll (.reg .x16) (.c 2#64)) (.reg .x23)
-  let rs := (RegFile.init.set .x6 shift).set .x13 hdr
-  let rs := if c < (row91 l).plain then rs.set .x10 (.reg .x26)
-    else rs.set .x17 (.bin .add ptr (.reg .x7))
-  ⟨⟨rs,[],[]⟩,.c (foldPC (bodyIndex l c)),.fuel,commonN l c,commonN l c⟩
+section
+-- Keep the independent symbolic executions from competing for memory.
+set_option Elab.async false
+set_option maxHeartbeats 850000
+private theorem evenLaunch0 (c : Nat) (lo : 0 ≤ c) (hi : c < 4) : launchAt 0 c := by
+  interval_cases c <;> exact ⟨by decide,rfl⟩
 
-private theorem commonChecked (l : Fin 4) (c : Nat) :
-    symRun {} (foldPiece (commonIndex l c) (commonN l c)) (foldPC (commonIndex l c)) (commonN l c)
-      = some (commonResult l c) := by
-  unfold commonResult commonIndex commonN bodyIndex
-  split <;> rfl
+private theorem evenLaunch4 (c : Nat) (lo : 4 ≤ c) (hi : c < 8) : launchAt 0 c := by
+  interval_cases c <;> exact ⟨by decide,rfl⟩
 
-private theorem commonThen (l : Fin 4) (c : Nat) (s : MachineState) :
-    (commonResult l c).toState ((leadResult l c).toState s) = (startResult l c).toState s := by
-  unfold commonResult leadResult startResult
-  split_ifs <;> refine MachineState.ext' ?_ rfl rfl rfl rfl rfl rfl rfl
-  all_goals funext r; cases r <;> rfl
+private theorem evenLaunch8 (c : Nat) (lo : 8 ≤ c) (hi : c < 12) : launchAt 0 c := by
+  interval_cases c <;> exact ⟨by decide,rfl⟩
 
-private theorem sharedStart {l : Fin 4} {c : Nat} {u : MachineState}
-    (sym : symRun {} (foldPiece (chainIndex l c+5) (leadN l c))
-      (foldPC (chainIndex l c+5)) (leadN l c) = some (leadResult l c))
-    (lim : chainIndex l c+5+leadN l c ≤ 829) (pc : u.pc = foldPC (chainIndex l c+5))
-    (ob : (startResult l c).obligs u) :
-    Steps verifyImage u (setupN l c) (setupN l c) ((startResult l c).toState u) := by
-  have su := piece_run sym lim u pc ob
-  have rest : commonIndex l c + commonN l c ≤ 829 := by
-    unfold commonIndex commonN
-    split <;> decide
-  have vt := piece_run (commonChecked l c) rest ((leadResult l c).toState u) rfl trivial
-  have e : leadN l c + commonN l c = setupN l c := by
-    have h : 4 ≤ (row91 l).plain := by fin_cases l <;> decide
-    unfold leadN commonN setupN
-    split_ifs <;> omega
-  have z := su.trans vt
-  change Steps _ _ (leadN l c + commonN l c) (leadN l c + commonN l c) _ at z
-  rw [e,commonThen] at z
-  exact z
+private theorem evenLaunch12 (c : Nat) (lo : 12 ≤ c) (hi : c < 17) : launchAt 0 c := by
+  interval_cases c <;> exact ⟨by decide,rfl⟩
 
-def pairIndex (r : S54F.Row) (c : Nat) :=
-  if c < r.plain then c/2 else r.m+(c-r.plain)/2
-def memberIndex (r : S54F.Row) (c : Nat) :=
-  if c < r.plain then c%2 else (c-r.plain)%2
+private theorem evenLaunch17 (c : Nat) (lo : 17 ≤ c) (hi : c < 21) : launchAt 0 c := by
+  interval_cases c <;> exact ⟨by decide,rfl⟩
 
-def pairResult (i h : Nat) (pc : Word) : Result :=
-  let a := location .x22 (72*i)
-  let b := location .x22 (72*i+40+16*h)
-  let d := location .x22 (72*i+48+16*h)
+private theorem evenLaunch (c : Nat) (hc : c < 21) : launchAt 0 c := by
+  by_cases h0 : c < 4
+  · exact evenLaunch0 c (by omega) h0
+  by_cases h4 : c < 8
+  · exact evenLaunch4 c (by omega) h4
+  by_cases h8 : c < 12
+  · exact evenLaunch8 c (by omega) h8
+  by_cases h12 : c < 17
+  · exact evenLaunch12 c (by omega) h12
+  exact evenLaunch17 c (by omega) hc
+
+private theorem oddLaunch0 (c : Nat) (lo : 0 ≤ c) (hi : c < 4) : launchAt 1 c := by
+  interval_cases c <;> exact ⟨by decide,rfl⟩
+
+private theorem oddLaunch4 (c : Nat) (lo : 4 ≤ c) (hi : c < 8) : launchAt 1 c := by
+  interval_cases c <;> exact ⟨by decide,rfl⟩
+
+private theorem oddLaunch8 (c : Nat) (lo : 8 ≤ c) (hi : c < 13) : launchAt 1 c := by
+  interval_cases c <;> exact ⟨by decide,rfl⟩
+
+private theorem oddLaunch13 (c : Nat) (lo : 13 ≤ c) (hi : c < 18) : launchAt 1 c := by
+  interval_cases c <;> exact ⟨by decide,rfl⟩
+
+private theorem oddLaunch18 (c : Nat) (lo : 18 ≤ c) (hi : c < 22) : launchAt 1 c := by
+  interval_cases c <;> exact ⟨by decide,rfl⟩
+
+private theorem oddLaunch (c : Nat) (hc : c < 22) : launchAt 1 c := by
+  by_cases h0 : c < 4
+  · exact oddLaunch0 c (by omega) h0
+  by_cases h4 : c < 8
+  · exact oddLaunch4 c (by omega) h4
+  by_cases h8 : c < 13
+  · exact oddLaunch8 c (by omega) h8
+  by_cases h13 : c < 18
+  · exact oddLaunch13 c (by omega) h13
+  exact oddLaunch18 c (by omega) hc
+
+end
+
+theorem checkedLaunch (l : Fin 4) (c : Nat) (hc : c < (row91 l).size) : launchAt l c := by
+  fin_cases l
+  exacts [evenLaunch c hc, oddLaunch c hc, evenLaunch c hc, oddLaunch c hc]
+
+
+def pairSite (h : Nat) := if h = 0 then 136 else 141
+def pairRet (h : Nat) := if h = 0 then 140 else 147
+
+/-- The chain has already returned. Reuse x1 for the save return link
+and copy the current pair address from x15 to x17. -/
+def pairCall (h : Nat) (pc : Word) : Result :=
+  let rs := RegFile.init.set .x17 (.reg .x15)
+  ⟨⟨rs.set .x1 (.c pc),[],[]⟩,.c (foldPC (pairSite h)),.jump,2,2⟩
+
+def pairResult (h : Nat) (pc : Word) : Result :=
+  let a := location .x17 0
+  let b := location .x17 (40+16*h)
+  let d := location .x17 (48+16*h)
   let bit := E.bin .sll (.reg .x30) (.c (BitVec.ofNat 64 (41+h)))
   let high := if h = 0 then bit else E.bin .or bit a.toE.ld
   let rs := RegFile.init.set .x30 high
   let rs := if h = 0 then rs else rs.set .x6 a.toE.ld
   ⟨⟨rs,[(a,high),(d,.reg .x29),(b,.reg .x28)],[.valid a 8,.valid d 8,.valid b 8]⟩,
     .c pc,.fuel,4+2*h,4+2*h⟩
+
+private theorem pair_checked (h : Nat) (hh : h ≤ 1) :
+    pairSite h + (4+2*h) ≤ 214 ∧
+    symRun {} (foldPiece (pairSite h) (4+2*h)) (foldPC (pairSite h)) (4+2*h) =
+      some (pairResult h (foldPC (pairRet h))) ∧
+    foldWords[pairRet h]? = some 0x00008067#32 := by
+  interval_cases h <;> exact ⟨by decide,rfl,rfl⟩
 
 def rootResult (h : Nat) (pc : Word) : Result :=
   let b := location .x26 (16+16*h)
@@ -520,38 +539,33 @@ def rootResult (h : Nat) (pc : Word) : Result :=
     [.valid d 8,.valid b 8]⟩,.c pc,.fuel,4,4⟩
 
 def endResult (l : Fin 4) (c : Nat) : Result :=
-  let pc := foldPC (chainIndex l (c+1))
-  if c < (row91 l).plain+6 then pairResult (pairIndex (row91 l) c) (memberIndex (row91 l) c) pc
+  let pc := foldPC (postSaveIndex l c)
+  if c < (row91 l).plain+6 then pairCall (memberIndex (row91 l) c) pc
   else rootResult (c-((row91 l).plain+6)) pc
 
 def partsAt (l : Fin 4) (c : Nat) : Prop :=
-  let i := chainIndex l c
   let j := afterIndex l c
-  let n := leadN l c
   let k := (endResult l c).steps
-  i+5 ≤ 829 ∧ i+5+n ≤ 829 ∧ j+k ≤ 829 ∧
-  symRun {} (foldPiece i 5) (foldPC i) 5 = some (loadResult l c) ∧
-  symRun {} (foldPiece (i+5) n) (foldPC (i+5)) n = some (leadResult l c) ∧
-  symRun {} (foldPiece j k) (foldPC j) k = some (endResult l c)
+  j+k ≤ 214 ∧ symRun {} (foldPiece j k) (foldPC j) k = some (endResult l c)
 
 section
 -- Keep the independent symbolic executions from competing for memory.
 set_option Elab.async false
 set_option maxHeartbeats 850000
 private theorem evenParts0 (c : Nat) (lo : 0 ≤ c) (hi : c < 4) : partsAt 0 c := by
-  interval_cases c <;> exact ⟨by decide,by decide,by decide,rfl,rfl,rfl⟩
+  interval_cases c <;> exact ⟨by decide,rfl⟩
 
 private theorem evenParts4 (c : Nat) (lo : 4 ≤ c) (hi : c < 8) : partsAt 0 c := by
-  interval_cases c <;> exact ⟨by decide,by decide,by decide,rfl,rfl,rfl⟩
+  interval_cases c <;> exact ⟨by decide,rfl⟩
 
 private theorem evenParts8 (c : Nat) (lo : 8 ≤ c) (hi : c < 12) : partsAt 0 c := by
-  interval_cases c <;> exact ⟨by decide,by decide,by decide,rfl,rfl,rfl⟩
+  interval_cases c <;> exact ⟨by decide,rfl⟩
 
 private theorem evenParts12 (c : Nat) (lo : 12 ≤ c) (hi : c < 17) : partsAt 0 c := by
-  interval_cases c <;> exact ⟨by decide,by decide,by decide,rfl,rfl,rfl⟩
+  interval_cases c <;> exact ⟨by decide,rfl⟩
 
 private theorem evenParts17 (c : Nat) (lo : 17 ≤ c) (hi : c < 21) : partsAt 0 c := by
-  interval_cases c <;> exact ⟨by decide,by decide,by decide,rfl,rfl,rfl⟩
+  interval_cases c <;> exact ⟨by decide,rfl⟩
 
 private theorem evenParts (c : Nat) (hc : c < 21) : partsAt 0 c := by
   by_cases h0 : c < 4
@@ -565,19 +579,19 @@ private theorem evenParts (c : Nat) (hc : c < 21) : partsAt 0 c := by
   exact evenParts17 c (by omega) hc
 
 private theorem oddParts0 (c : Nat) (lo : 0 ≤ c) (hi : c < 4) : partsAt 1 c := by
-  interval_cases c <;> exact ⟨by decide,by decide,by decide,rfl,rfl,rfl⟩
+  interval_cases c <;> exact ⟨by decide,rfl⟩
 
 private theorem oddParts4 (c : Nat) (lo : 4 ≤ c) (hi : c < 8) : partsAt 1 c := by
-  interval_cases c <;> exact ⟨by decide,by decide,by decide,rfl,rfl,rfl⟩
+  interval_cases c <;> exact ⟨by decide,rfl⟩
 
 private theorem oddParts8 (c : Nat) (lo : 8 ≤ c) (hi : c < 13) : partsAt 1 c := by
-  interval_cases c <;> exact ⟨by decide,by decide,by decide,rfl,rfl,rfl⟩
+  interval_cases c <;> exact ⟨by decide,rfl⟩
 
 private theorem oddParts13 (c : Nat) (lo : 13 ≤ c) (hi : c < 18) : partsAt 1 c := by
-  interval_cases c <;> exact ⟨by decide,by decide,by decide,rfl,rfl,rfl⟩
+  interval_cases c <;> exact ⟨by decide,rfl⟩
 
 private theorem oddParts18 (c : Nat) (lo : 18 ≤ c) (hi : c < 22) : partsAt 1 c := by
-  interval_cases c <;> exact ⟨by decide,by decide,by decide,rfl,rfl,rfl⟩
+  interval_cases c <;> exact ⟨by decide,rfl⟩
 
 private theorem oddParts (c : Nat) (hc : c < 22) : partsAt 1 c := by
   by_cases h0 : c < 4
@@ -609,111 +623,214 @@ theorem validDigit (l : Fin 4) {ds : List Nat} (ok : WotsOK l ds)
   change htW l - _ - 1 < 54
   omega
 
+theorem launch_setup (l : Fin 4) {tree lf c : Nat} {s : MachineState}
+    {ds : List Nat} {v : S54F.Table} (hc : c < (row91 l).size)
+    (h : ChainAt s0 l tree lf ds c v s) :
+    ∃ t, Steps verifyImage s 3 3 t ∧ t.pc = foldPC 149 ∧ SetupRegs l c t ∧
+      RegsPreserved launchRegs s t ∧ ∀ a, t.getMem a = s.getMem a := by
+  obtain ⟨lim,sym⟩ := checkedLaunch l c hc
+  have run := piece_run sym lim s h.pc trivial
+  let u := (launchResult l c).toState s
+  have link : u.getReg .x1 = foldPC (afterIndex l c) := rfl
+  have le : cursor14 l c ≤ c := by
+    unfold cursor14
+    split <;> omega
+  have idx : u.getReg .x13 = BitVec.ofNat 64 c := by
+    by_cases plain : c < (row91 l).plain
+    all_goals simp only [u,Result.toState_getReg,launchResult,plain,↓reduceIte,RegFile.set,
+      RegFile.get,addC_eval,E.eval,h.loop.x14,bv_ofNat_add,Nat.add_sub_of_le le]
+  have kept : RegsPreserved launchRegs s u := by
+    unfold u launchResult
+    split <;> exact SymState.regsPreserved rfl _ _
+  have pos : u.pc = foldPC (if c < (row91 l).plain then 148 else 149) := rfl
+  change Steps verifyImage s (launchN l c) (launchN l c) u at run
+  unfold launchN at run
+  by_cases plain : c < (row91 l).plain
+  · rw [if_pos plain] at run pos
+    have clear := piece_run clearPlain (by decide) u pos trivial
+    have rg : RegsPreserved [.x17] u (clearPlain.res.toState u) :=
+      SymState.regsPreserved rfl _ _
+    exact ⟨_,run.trans clear,rfl,⟨link,idx,by rw [if_pos plain]; rfl⟩,
+      kept.trans rg (by decide) (by decide),fun _ => rfl⟩
+  · rw [if_neg plain] at run pos
+    refine ⟨u,run,pos,⟨link,idx,?_⟩,kept,fun _ => rfl⟩
+    have bound : c - (row91 l).plain ≤ 8 := by unfold S54F.Row.size at hc; omega
+    simp only [u,Result.toState_getReg,launchResult,if_neg plain,RegFile.set,RegFile.get,
+      E.eval,h.loop.x23,cursor23,min_eq_left bound,bv_ofNat_add]
+
+/-- The shared load first fetches all three words of the node. Only then
+does it form the digit address in x16 and branch to the common return. -/
 theorem chain_load (V : Env s0 gd p authTop) (l : Fin 4)
     {tree lf c : Nat} {s : MachineState} {ds : List Nat} {v : S54F.Table}
     (ok : WotsOK l ds) (hc : c < (row91 l).size) (h : ChainAt s0 l tree lf ds c v s) :
-    ∃ t, Steps verifyImage s 5 5 t ∧
-      t.pc = (if ds.getD c 0 = 0 then foldPC (afterIndex l c) else foldPC (chainIndex l c+5)) ∧
+    ∃ t k, k ≤ (if ds.getD c 0 = 0 then 13 else 12) ∧ Steps verifyImage s k k t ∧
+      t.pc = (if ds.getD c 0 = 0 then foldPC (afterIndex l c) else foldPC 158) ∧
       NodeRegs t .x28 .x29 .x30 (sent p l c) ∧ t.getReg .x16 = BitVec.ofNat 64 (ds.getD c 0) ∧
-      RegsPreserved [.x16,.x28,.x29,.x30] s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  obtain ⟨lim,_,_,sym,_⟩ := checkedParts l c hc
+      RegsPreserved loadRegs s t ∧ (∀ a, t.getMem a = s.getMem a) ∧ SetupRegs l c t := by
+  obtain ⟨u,su,pu,q,ru,mu⟩ := launch_setup l hc h
   have cL : c < htL l := hc.trans_eq (row91 l).shape.2.1
   have len := htL_le _ l.isLt
   have cnt := validDigit l ok hc
   have ix : 1+htChainOff l+c < 133 := by omega
-  have addr (k : Nat) : s.getReg .x21 + BitVec.ofNat 64 (32*c+k) =
-      BitVec.ofNat 64 (slotA (1+htChainOff l+c)+k) := by
-    rw [h.x21,bv_ofNat_add]
+  have src : u.getReg .x21 + (u.getReg .x13 <<< 5) =
+      BitVec.ofNat 64 (slotA (1+htChainOff l+c)) := by
+    rw [ru .x21 (by decide),h.x21,q.idx,bv_shl_ofNat_eq c 5 (by decide) (by omega),bv_ofNat_add]
     congr 1; unfold slotA; omega
-  have hnode := V.node h.fr _ _ (V.sig.chains _ ix)
+  have addr : u.getReg .x20 + (u.getReg .x13 <<< 3) =
+      ADDR_WOTS_DIGS + BitVec.ofNat 64 (8*c) := by
+    rw [ru .x20 (by decide),h.x20,q.idx,bv_shl_ofNat_eq c 3 (by decide) (by omega)]
+    rw [show c*2^3 = 8*c by omega]
+  have node := V.node h.fr _ _ (V.sig.chains _ ix)
     (by unfold slotA Saf; omega) (by unfold slotA Saf; omega) (by unfold slotA Saf; omega)
   have dig := h.dig c cL
-  have st := piece_run sym lim s h.pc (by
-    simp only [Result.obligs,loadResult,Oblig.all,Oblig.holds,location,Addr.eval,E.eval,h.x21,h.x20,
+  have run := piece_run indexedLoad (by decide) u pu (by
+    simp only [Result.obligs,indexedLoad.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,
+      BinOp.eval,BitVec.reduceToNat,Nat.reduceMod,BitVec.add_zero,src,addr,
       show ADDR_WOTS_DIGS = BitVec.ofNat 64 0x1260 from rfl,bv_ofNat_add,slotA]
     repeat' first | constructor | exact ofNat_valid (by omega) (by omega))
-  refine ⟨_,st,?_,?_,?_,SymState.regsPreserved rfl s _,fun _ => rfl⟩
-  · have eq : BitVec.ofNat 64 (ds.getD c 0) = 0#64 ↔ ds.getD c 0 = 0 := by
+  let z := indexedLoad.res.toState u
+  have rz : RegsPreserved [.x10,.x16,.x28,.x29,.x30] u z := SymState.regsPreserved rfl _ _
+  have rg : RegsPreserved loadRegs s z := ru.trans rz (by decide) (by decide)
+  have live : SetupRegs l c z := ⟨q.ra,q.idx,q.tab⟩
+  have nd : NodeRegs z .x28 .x29 .x30 (sent p l c) := by
+    refine ⟨?_,?_,?_⟩
+    · change u.getMem (u.getReg .x21 + (u.getReg .x13 <<< 5)) = _
+      rw [src,mu]; exact node.1
+    · change u.getMem (u.getReg .x21 + (u.getReg .x13 <<< 5) + BitVec.ofNat 64 8) = _
+      rw [src,bv_ofNat_add,mu]; exact node.2.1
+    · change u.getMem (u.getReg .x21 + (u.getReg .x13 <<< 5) + BitVec.ofNat 64 16) = _
+      rw [src,bv_ofNat_add,mu]; exact node.2.2
+  have d : z.getReg .x16 = BitVec.ofNat 64 (ds.getD c 0) := by
+    change u.getMem (u.getReg .x20 + (u.getReg .x13 <<< 3)) = _
+    rw [addr,mu]; exact dig
+  have pos : z.pc = (if ds.getD c 0 = 0 then foldPC 188 else foldPC 158) := by
+    have eq : BitVec.ofNat 64 (ds.getD c 0) = 0#64 ↔ ds.getD c 0 = 0 := by
       rw [← BitVec.toNat_inj,bv_ofNat_toNat_of_lt (by omega)]; rfl
-    simp only [Result.toState,SymState.toState_pc,loadResult,E.eval,CmpOp.eval,Addr.toE_eval,
-      location,Addr.eval,h.x20,dig,beq_iff_eq,eq]
-  · have a := addr 0
-    simp only [Nat.add_zero] at a
-    refine ⟨?_,?_,?_⟩ <;>
-      simp only [Result.toState_getReg,loadResult,RegFile.get,RegFile.set,E.eval,Addr.toE_eval,
-        location,Addr.eval,a,addr]
-    exacts [hnode.1,hnode.2.1,hnode.2.2]
-  · simp only [Result.toState_getReg,loadResult,RegFile.get,RegFile.set,E.eval,Addr.toE_eval,location,
-      Addr.eval,h.x20,dig]
+    change (if (z.getReg .x16 == 0#64) = true then foldPC 188 else foldPC 158) = _
+    simp only [d,beq_iff_eq,eq]
+  have sz : Steps verifyImage s 12 12 z := su.trans run
+  by_cases zero : ds.getD c 0 = 0
+  · rw [if_pos zero] at pos
+    have ret := Steps.of_ret codeAt_fold 188 rfl z pos
+    rw [live.ra,foldPC_mask] at ret
+    rw [if_pos zero,if_pos zero]
+    exact ⟨_,13,le_rfl,sz.trans ret,rfl,⟨nd.1,nd.2.1,nd.2.2⟩,d,fun r hr => rg r hr,
+      fun a => mu a,⟨live.ra,live.idx,live.tab⟩⟩
+  · rw [if_neg zero] at pos
+    rw [if_neg zero,if_neg zero]
+    exact ⟨z,12,le_rfl,sz,pos,nd,d,rg,fun a => mu a,live⟩
 
-private theorem cut_top (l : Fin 4) (c : Nat) (hc : c < 4) :
-    BinOp.eval .sltu (BitVec.ofNat 64 (htCut l)) (BitVec.ofNat 64 (c+1)) +
-      BitVec.ofNat 64 (htW l-2) = BitVec.ofNat 64 ((row91 l).top c) := by
+shrincs_block chainHeader := symRun {} (foldPiece 158 11) (foldPC 158) 11
+shrincs_block chainPlain := symRun {} (foldPiece 169 1) (foldPC 169) 1
+shrincs_block chainTable := symRun {} (foldPiece 189 2) (foldPC 189) 2
+
+/- The width and cut are descriptor words 4 and 7. SLTU subtracts one
+from the top precisely when the current chain is below the cut. -/
+set_option maxHeartbeats 1600000 in
+private theorem setup_top (l : Fin 4) (c : Nat) (hc : c < 22) :
+    BitVec.ofNat 64 (htW l) + 18446744073709551615#64 -
+      (if (BitVec.ofNat 64 c).ult (BitVec.ofNat 64 (htCut l)) then (1 : Word) else 0) =
+      BitVec.ofNat 64 ((row91 l).top c) := by
   fin_cases l <;> interval_cases c <;> decide
 
-private theorem fixed_top (l : Fin 4) (c : Nat) (hc : ¬ c < 4) :
-    BitVec.ofNat 64 (htW l-1) = BitVec.ofNat 64 ((row91 l).top c) := by
-  have := show (row91 l).cuts ≤ 2 by fin_cases l <;> decide
-  rw [S54F.Row.top,S54F.Row.width,if_neg (by omega),Nat.sub_zero]; rfl
+private theorem table_nonzero (l : Fin 4) (c : Nat) (hc : c < (row91 l).size) :
+    BitVec.ofNat 64 (tabBase l) +
+      BitVec.ofNat 64 ((c-(row91 l).plain)*(htW l*4)) ≠ 0#64 := by
+  have b := tabBounds l
+  have hm : MEMORY_BYTES = 2^24 := rfl
+  have low : 0 < tabBase l := lt_of_lt_of_le (by decide) b.2.1
+  have i : c - (row91 l).plain < 9 := by unfold S54F.Row.size at hc; omega
+  have le := Nat.mul_le_mul_right (htW l*4) i.le
+  rw [Nat.mul_comm 4] at b
+  rw [bv_ofNat_add,ne_eq,← BitVec.toNat_inj,bv_ofNat_toNat_of_lt (by omega)]
+  change _ ≠ (0 : Nat)
+  omega
 
-abbrev initRegs : List Reg := [.x1,.x6,.x7,.x10,.x13,.x17]
+private theorem init_tail (l : Fin 4) (c n : Nat) {v : MachineState}
+    (pc : v.pc = if c < (row91 l).plain then foldPC 169 else foldPC 189)
+    (tab : v.getReg .x17 = if c < (row91 l).plain then 0#64 else
+      BitVec.ofNat 64 (tabBase l) + BitVec.ofNat 64 ((c-(row91 l).plain)*(htW l*4)))
+    (x16 : v.getReg .x16 = BitVec.ofNat 64 n) (hn : n < 54)
+    (x26 : v.getReg .x26 = 0x1000#64) :
+    ∃ t j, j ≤ 2 ∧ Steps verifyImage v j j t ∧ t.pc = foldPC (bodyIndex l c) ∧
+      RegsPreserved [.x10,.x17] v t ∧ (∀ q, t.getMem q = v.getMem q) ∧
+      (if c < (row91 l).plain then t.getReg .x10 = 0x1000#64 else t.getReg .x17 = pointer l c n) := by
+  unfold bodyIndex
+  by_cases plain : c < (row91 l).plain
+  · rw [if_pos plain] at pc
+    simp only [if_pos plain]
+    exact ⟨_,1,by decide,piece_run chainPlain (by decide) v pc trivial,rfl,
+      SymState.regsPreserved rfl v _,fun _ => rfl,x26⟩
+  · rw [if_neg plain] at pc tab
+    simp only [if_neg plain]
+    refine ⟨_,2,le_rfl,piece_run chainTable (by decide) v pc trivial,rfl,
+      SymState.regsPreserved rfl v _,fun _ => rfl,?_⟩
+    change v.getReg .x17 + (v.getReg .x16 <<< (2 : Nat)) = _
+    rw [tab,x16,bv_shl_ofNat_eq _ 2 (by decide) (by omega),bv_ofNat_add,bv_ofNat_add,pointer,tabOffset]
+    congr 1; omega
 
+abbrev initRegs : List Reg := [.x6,.x7,.x10,.x13,.x17]
+
+set_option maxHeartbeats 1200000 in
 theorem chain_start_run (V : Env s0 gd p authTop) (l : Fin 4)
     {tree lf c : Nat} {s u : MachineState} {ds : List Nat} {v : S54F.Table}
     (hlo : lf < 1024) (ok : WotsOK l ds) (hc : c < (row91 l).size)
     (h : ChainAt s0 l tree lf ds c v s) (nz : ds.getD c 0 ≠ 0)
-    (pc : u.pc = foldPC (chainIndex l c+5))
+    (pc : u.pc = foldPC 158)
     (node : NodeRegs u .x28 .x29 .x30 (sent p l c))
     (x16 : u.getReg .x16 = BitVec.ofNat 64 (ds.getD c 0))
-    (ru : RegsPreserved [.x16,.x28,.x29,.x30] s u) (mu : ∀ a, u.getMem a = s.getMem a) :
-    ∃ t, Steps verifyImage u (setupN l c) (setupN l c) t ∧
+    (ru : RegsPreserved loadRegs s u) (mu : ∀ a, u.getMem a = s.getMem a)
+    (a : SetupRegs l c u) :
+    ∃ t j, j ≤ 13 ∧ Steps verifyImage u j j t ∧
       WalkAt l lf c ((row91 l).start (fun i => ds.getD i 0) c) (ds.getD c 0) (sent p l c) t ∧
-      RegsPreserved initRegs u t ∧ ∀ a, t.getMem a = u.getMem a := by
-  obtain ⟨_,lim,_,_,sym,_⟩ := checkedParts l c hc
+      RegsPreserved initRegs u t ∧ ∀ q, t.getMem q = u.getMem q := by
   have len := htL_le _ l.isLt
   have cl : c < htL l := hc.trans_eq (row91 l).shape.2.1
   have cnt := validDigit l ok hc
   have x9 := (ru .x9 (by decide)).trans h.lr.x9
-  have addr : u.getReg .x9 + BitVec.ofNat 64 56 = BitVec.ofNat 64 (0xfffa70+128*l.val+8*7) := by
-    rw [x9]; exact bv_ofNat_add _ _
-  have mem : u.getMem (u.getReg .x9 + BitVec.ofNat 64 56) = BitVec.ofNat 64 (htCut l) := by
-    rw [addr,mu]; exact V.row h.fr l.isLt 7 (by decide)
-  have st := sharedStart (l:=l) (c:=c) sym lim pc (by
-    simp only [Result.obligs,startResult]
-    split <;> simp only [Oblig.all,Oblig.holds,location,Addr.eval,E.eval,addr,and_true]
-    exact ofNat_valid (by omega) (by omega))
-  let t := (startResult l c).toState u
-  have rt : RegsPreserved initRegs u t := by
-    unfold t startResult
-    split_ifs <;> exact SymState.regsPreserved rfl u _
-  have rs : RegsPreserved (.x1 :: walkRegs) s t := ru.trans rt (by decide) (by decide)
-  refine ⟨_,st,⟨by rw [loopPC,if_neg nz]; rfl,nrKeep node rt (by decide),
-    (rs _ (by decide)).trans h.x5,(rs _ (by decide)).trans h.x11,(rs _ (by decide)).trans h.x12,
-    ?_,(rt _ (by decide)).trans x16,(rs _ (by decide)).trans h.x25,(rs _ (by decide)).trans h.x27,
-    rfl,?_⟩,rt,fun _ => rfl⟩
-  · have x24 := (ru .x24 (by decide)).trans h.x24
+  have addr4 : u.getReg .x9 + 32#64 = BitVec.ofNat 64 (0xfffa70+128*l.val+8*4) := by
+    rw [x9]; exact bv_ofNat_add _ 32
+  have addr7 : u.getReg .x9 + 56#64 = BitVec.ofNat 64 (0xfffa70+128*l.val+8*7) := by
+    rw [x9]; exact bv_ofNat_add _ 56
+  have width : u.getMem (u.getReg .x9 + 32#64) = BitVec.ofNat 64 (htW l) := by
+    rw [addr4,mu]; exact V.row h.fr l.isLt 4 (by decide)
+  have cut : u.getMem (u.getReg .x9 + 56#64) = BitVec.ofNat 64 (htCut l) := by
+    rw [addr7,mu]; exact V.row h.fr l.isLt 7 (by decide)
+  have start := piece_run chainHeader (by decide) u pc (by
+    simp only [Result.obligs,chainHeader.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,
+      addr4,addr7,and_true]
+    exact ⟨ofNat_valid (by omega) (by omega),ofNat_valid (by omega) (by omega)⟩)
+  let w := chainHeader.res.toState u
+  have pos : w.pc = if c < (row91 l).plain then foldPC 169 else foldPC 189 := by
+    change (if u.getReg .x17 != 0#64 then foldPC 189 else foldPC 169) = _
+    by_cases plain : c < (row91 l).plain
+    · rw [a.tab,if_pos plain,if_pos plain]; rfl
+    · simp only [a.tab,if_neg plain,bne_iff_ne,if_pos (table_nonzero l c hc)]
+  have header : w.getReg .x13 =
+      packHdr0 0 KIND_F_HT l lf c ((row91 l).start (fun i => ds.getD i 0) c) 0 := by
+    have x24 := (ru .x24 (by decide)).trans h.x24
     have hdr := packHdr0_fHt l lf c (by omega) (by omega) (by omega)
     rw [BitVec.or_comm] at hdr
-    change (startResult l c).st.regs.r13.eval u = _
-    simp only [startResult,RegFile.set]
-    split_ifs <;> simp only [E.eval,BinOp.eval,x24,baseHdr,hdr,x16,cutFlag,Addr.toE_eval,location,
-      Addr.eval,mem,BitVec.reduceToNat,Nat.reduceMod]
-    all_goals
-      first | rw [fixed_top l c (by assumption)] | rw [show (if (BitVec.ofNat 64 (htCut l)).ult (BitVec.ofNat 64 (c+1)) then (1 : Word) else 0) + BitVec.ofNat 64 (htW l-2) = _ from cut_top l c (by assumption)]
-      rw [bv_ofNat_sub cnt.1 (by omega)]
-      exact packHdr0_or_step _ _ _ _ _ (by omega)
-  · split
-    next plain =>
-      have u26 := (ru _ (by decide)).trans h.x26
-      simp only [Result.toState_getReg,startResult,if_pos plain,RegFile.set,RegFile.get,E.eval,u26]
-    next abs =>
-      have x23 := (ru _ (by decide)).trans h.x23
-      simp only [Result.toState_getReg,startResult,if_neg abs,RegFile.set,RegFile.get,
-        E.eval,BinOp.eval,x16,x23,BitVec.reduceToNat,Nat.reduceMod]
-      rw [bv_shl_ofNat_eq _ 2 (by decide) (by omega),bv_ofNat_add,bv_ofNat_add,pointer,tabOffset]
-      congr 1; omega
+    change ((u.getReg .x13 <<< (28 : Nat)) ||| u.getReg .x24) |||
+      ((u.getMem (u.getReg .x9 + 32#64) + 18446744073709551615#64 -
+      (if (u.getReg .x13).ult (u.getMem (u.getReg .x9 + 56#64)) then (1 : Word) else 0) -
+        u.getReg .x16) <<< (33 : Nat)) = _
+    rw [width,cut,a.idx,x24,baseHdr,hdr,setup_top l c (by omega),x16,bv_ofNat_sub cnt.1 (by omega)]
+    exact packHdr0_or_step _ _ _ _ _ (by omega)
+  have rw' : RegsPreserved initRegs u w := SymState.regsPreserved rfl u _
+  obtain ⟨t,k,hk,wt,pt,rt,mt,src⟩ := init_tail l c (ds.getD c 0) pos a.tab x16
+    (by omega) ((ru _ (by decide)).trans h.x26)
+  have keep : RegsPreserved initRegs u t :=
+    rw'.trans rt (fun _ e => e) (by decide)
+  have rs : RegsPreserved (.x1 :: walkRegs) s t := ru.trans keep (by decide) (by decide)
+  refine ⟨t,11+k,by omega,start.trans wt,⟨by rw [loopPC,if_neg nz]; exact pt,
+    nrKeep node keep (by decide),(rs _ (by decide)).trans h.x5,
+    (rs _ (by decide)).trans h.x11,(rs _ (by decide)).trans h.x12,
+    (rt _ (by decide)).trans header,(keep _ (by decide)).trans x16,
+    (rs _ (by decide)).trans h.x25,(rs _ (by decide)).trans h.x27,
+    (keep _ (by decide)).trans a.ra,src⟩,keep,fun q => mt q⟩
 
-abbrev saveRegs : List Reg := [.x6,.x15,.x30]
+abbrev saveRegs : List Reg := [.x1,.x6,.x15,.x17,.x30]
 
 structure PairWrite (u t : MachineState) (i h : Nat) (x : Node) : Prop where
   mem : ∀ a : Word, a.toNat ≠ pairA i → a.toNat ≠ pairA i+40+16*h → a.toNat ≠ pairA i+48+16*h →
@@ -723,6 +840,8 @@ structure PairWrite (u t : MachineState) (i h : Nat) (x : Node) : Prop where
     if h = 0 then BitVec.ofNat 64 (nodeHiBit x) <<< 41
     else (BitVec.ofNat 64 (nodeHiBit x) <<< 42) ||| u.getMem (BitVec.ofNat 64 (pairA i))
 
+  x15 : t.getReg .x15 = u.getReg .x15
+
 structure RootWrite (u t : MachineState) (i : Nat) (x : Node) : Prop where
   mem : ∀ a : Word, a.toNat ≠ 0x1010+16*i → a.toNat ≠ 0x1018+16*i → t.getMem a = u.getMem a
   low : lowAt t (0x1010+16*i) x
@@ -730,19 +849,20 @@ structure RootWrite (u t : MachineState) (i : Nat) (x : Node) : Prop where
     (BitVec.ofNat 64 (nodeHiBit x) <<< (40+i))
 
 private theorem pair_write {u : MachineState} {x : Node} {i h : Nat} (hi : i < 10) (hh : h ≤ 1)
-    (pc : Word) (x22 : u.getReg .x22 = 0x3600#64) (nd : NodeRegs u .x28 .x29 .x30 x) :
-    let r := pairResult i h pc
-    r.obligs u ∧ r.steps ≤ 6 ∧ r.cycles = r.steps ∧ RegsPreserved saveRegs u (r.toState u) ∧
+    (pc : Word) (x17 : u.getReg .x17 = BitVec.ofNat 64 (pairA i)) (nd : NodeRegs u .x28 .x29 .x30 x) :
+    let r := pairResult h pc
+    r.obligs u ∧ r.steps ≤ 6 ∧ r.cycles = r.steps ∧ RegsPreserved [.x6,.x30] u (r.toState u) ∧
       PairWrite u (r.toState u) i h x := by
-  have addr (a : Nat) : (location .x22 a).eval u = BitVec.ofNat 64 (0x3600+a) := by
-    change u.getReg .x22 + _ = _
-    rw [x22]; exact bv_ofNat_add _ _
-  have x0 := addr (72*i)
-  have x1 := addr (72*i+40+16*h)
-  have x2 := addr (72*i+48+16*h)
-  rw [← Nat.add_assoc,← Nat.add_assoc] at x1 x2
-  refine ⟨?_,by change 4+2*h ≤ 6; omega,rfl,?_,?_,?_,?_⟩
-  · simp only [Result.obligs,pairResult,Oblig.all,Oblig.holds,addr]
+  have addr (a : Nat) : (location .x17 a).eval u = BitVec.ofNat 64 (pairA i+a) := by
+    change u.getReg .x17 + _ = _
+    rw [x17]; exact bv_ofNat_add _ _
+  have x0 := addr 0
+  have x1 := addr (40+16*h)
+  have x2 := addr (48+16*h)
+  rw [Nat.add_zero] at x0
+  rw [← Nat.add_assoc] at x1 x2
+  refine ⟨?_,by change 4+2*h ≤ 6; omega,rfl,?_,?_,?_,?_,?_⟩
+  · simp only [Result.obligs,pairResult,Oblig.all,Oblig.holds,addr,pairA]
     repeat' first | constructor | exact ofNat_valid (by omega) (by omega)
   · interval_cases h <;> exact SymState.regsPreserved rfl u _
   · intro a ha hb hd
@@ -759,6 +879,33 @@ private theorem pair_write {u : MachineState} {x : Node} {i h : Nat} (hi : i < 1
   · simp only [Result.toState,SymState.toState_getMem,pairResult,memEval,x0,pairA,if_true]
     interval_cases h <;> simp only [Nat.zero_ne_one,Nat.one_ne_zero,↓reduceIte,E.eval,BinOp.eval,
       Addr.toE_eval,x0,nd.2.2] <;> rfl
+
+  · interval_cases h <;> rfl
+
+private theorem pair_run {u : MachineState} {x : Node} {i h j next : Nat}
+    (hi : i < 10) (hh : h ≤ 1) (lim : j+2 ≤ 214)
+    (sym : symRun {} (foldPiece j 2) (foldPC j) 2 = some (pairCall h (foldPC next)))
+    (pc : u.pc = foldPC j) (x15 : u.getReg .x15 = BitVec.ofNat 64 (pairA i))
+    (nd : NodeRegs u .x28 .x29 .x30 x) :
+    ∃ t k, k ≤ 9 ∧ Steps verifyImage u k k t ∧ t.pc = foldPC next ∧
+      RegsPreserved saveRegs u t ∧ PairWrite u t i h x := by
+  have enter := piece_run sym lim u pc trivial
+  let v := (pairCall h (foldPC next)).toState u
+  have rv : RegsPreserved [.x1,.x17] u v := SymState.regsPreserved rfl u _
+  have pv : v.pc = foldPC (pairSite h) := rfl
+  have link : v.getReg .x1 = foldPC next := rfl
+  have ptr : v.getReg .x17 = BitVec.ofNat 64 (pairA i) := x15
+  obtain ⟨bound,code,ret⟩ := pair_checked h hh
+  obtain ⟨ob,_,_,rt,out⟩ := pair_write hi hh (foldPC (pairRet h)) ptr (nrKeep nd rv (by decide))
+  have body := piece_run code bound v pv ob
+  let w := (pairResult h (foldPC (pairRet h))).toState v
+  have pw : w.pc = foldPC (pairRet h) := rfl
+  have back := Steps.of_ret codeAt_fold (pairRet h) ret w pw
+  have ra : w.getReg .x1 = foldPC next := (rt _ (by decide)).trans link
+  rw [ra,foldPC_mask] at back
+  have rg : RegsPreserved saveRegs u w := rv.trans rt (by decide) (by decide)
+  refine ⟨_,2+(4+2*h)+1,by omega,(enter.trans body).trans back,rfl,fun r hr => rg r hr,?_⟩
+  exact ⟨out.mem,out.low,out.bits,out.x15⟩
 
 private theorem root_write {u : MachineState} {x : Node} {i : Nat} (hi : i < 3)
     (pc : Word) (x26 : u.getReg .x26 = 0x1000#64) (nd : NodeRegs u .x28 .x29 .x30 x) :
@@ -780,25 +927,24 @@ def Saved (r : S54F.Row) (c : Nat) (u t : MachineState) (x : Node) : Prop :=
 
 theorem chain_save (l : Fin 4) {c : Nat} {u : MachineState} {x : Node}
     (hc : c < (row91 l).size) (pc : u.pc = foldPC (afterIndex l c))
-    (x22 : u.getReg .x22 = 0x3600#64) (x26 : u.getReg .x26 = 0x1000#64)
+    (x15 : c < (row91 l).plain+6 →
+      u.getReg .x15 = BitVec.ofNat 64 (pairA (pairIndex (row91 l) c)))
+    (x26 : u.getReg .x26 = 0x1000#64)
     (nd : NodeRegs u .x28 .x29 .x30 x) :
-    ∃ t k, k ≤ 6 ∧ Steps verifyImage u k k t ∧ t.pc = foldPC (chainIndex l (c+1)) ∧
+    ∃ t k, k ≤ 9 ∧ Steps verifyImage u k k t ∧ t.pc = foldPC (postSaveIndex l c) ∧
       RegsPreserved saveRegs u t ∧ Saved (row91 l) c u t x := by
-  obtain ⟨_,_,len,_,_,sym⟩ := checkedParts l c hc
+  obtain ⟨len,sym⟩ := checkedParts l c hc
   have shape := (row91 l).shape.1
   unfold S54F.Row.size at hc
   unfold endResult at len sym
   unfold Saved
   split_ifs at len sym ⊢
-  · obtain ⟨ob,lim,cy,rg,p⟩ := pair_write
-      (i := pairIndex (row91 l) c) (h := memberIndex (row91 l) c)
+  · exact pair_run (i := pairIndex (row91 l) c) (h := memberIndex (row91 l) c)
+      (j := afterIndex l c) (next := postSaveIndex l c)
       (by unfold pairIndex; split <;> omega) (by unfold memberIndex; split <;> omega)
-      (foldPC (chainIndex l (c+1))) x22 nd
-    have run := piece_run sym len u pc ob
-    rw [cy] at run
-    exact ⟨_,_,lim,run,rfl,rg,p⟩
+      len sym pc (x15 (by assumption)) nd
   · obtain ⟨ob,rg,p⟩ := root_write (i := c-((row91 l).plain+6)) (by omega)
-      (foldPC (chainIndex l (c+1))) x26 nd
+      (foldPC (postSaveIndex l c)) x26 nd
     exact ⟨_,4,by decide,piece_run sym len u pc ob,rfl,rg,p⟩
 
 variable {r : S54F.Row} {u t : MachineState} {c tree i : Nat} {w : Nat → Node} {v : S54F.Table}
@@ -993,25 +1139,523 @@ theorem root_extend (l : Fin 4) {lf : Nat} {s : MachineState}
     · rw [List.getD_append_right _ _ _ _ (by omega),show i = j by omega,len,Nat.sub_self]
       exact save.low
 
+section
+set_option Elab.async false
+set_option maxHeartbeats 1600000
+shrincs_block progress79 := symRun {} (foldPiece 79 4) (foldPC 79) 4
+shrincs_block progress83 := symRun {} (foldPiece 83 2) (foldPC 83) 2
+shrincs_block progress89 := symRun {} (foldPiece 89 4) (foldPC 89) 4
+shrincs_block progress93 := symRun {} (foldPiece 93 1) (foldPC 93) 1
+shrincs_block progress99 := symRun {} (foldPiece 99 1) (foldPC 99) 1
+shrincs_block progress105 := symRun {} (foldPiece 105 5) (foldPC 105) 5
+shrincs_block progress117 := symRun {} (foldPiece 117 1) (foldPC 117) 1
+shrincs_block progress125 := symRun {} (foldPiece 125 1) (foldPC 125) 1
+
+private abbrev TailPost (l : Fin 4) (c : Nat) (s : MachineState) : Prop :=
+  ∃ t k, k ≤ 5 + (if c = 11 then 2 else 0) ∧ Steps verifyImage s k k t ∧
+    t.pc = foldPC (chainIndex l (c+1)) ∧ LoopAt l (c+1) t ∧
+    RegsPreserved [.x6,.x14,.x15,.x23,.x31] s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
+    ((row91 l).plain+6 ≤ c → t.getReg .x15 = s.getReg .x15)
+
+private abbrev cert_skip (l : Fin 4) (c : Nat) : Prop :=
+  0 ≤ 5 + (if c = 11 then 2 else 0) ∧
+  postSaveIndex l c = chainIndex l (c+1) ∧
+  (BitVec.ofNat 64 (cursor14 l c)) = (BitVec.ofNat 64 (cursor14 l (c+1))) ∧
+  (c+1 < (row91 l).plain+6 → (BitVec.ofNat 64 (pairA (pairIndex (row91 l) c))) = (BitVec.ofNat 64 (pairA (pairIndex (row91 l) (c+1))))) ∧
+  (BitVec.ofNat 64 (cursor23 l c)) = (BitVec.ofNat 64 (cursor23 l (c+1))) ∧
+  ((row91 l).plain ≤ c+1 → (row91 l).plain ≤ c)
+
+private theorem follow_skip (l : Fin 4) (c : Nat) (s : MachineState)
+    (hp : s.pc = foldPC (postSaveIndex l c)) (x8 : s.getReg .x8 = BitVec.ofNat 64 l.val)
+    (h : LoopAt l c s) (cert : cert_skip l c) : TailPost l c s := by
+  obtain ⟨bound,beginAt,newA,newB,newD,keepF⟩ := cert
+  rw [beginAt] at hp
+  refine ⟨s,0,bound,Steps.refl s,hp,⟨?_,?_,?_,?_⟩,RegsPreserved.refl _ s,fun _ => rfl,?_⟩
+  · change s.getReg .x14 = _
+    rw [h.x14,newA]
+  · intro lt
+    change s.getReg .x15 = _
+    rw [h.x15 (by omega),newB lt]
+  · change s.getReg .x23 = _
+    rw [h.x23,newD]
+  · intro le
+    exact h.x31 (keepF le)
+  · intro; rfl
+
+private abbrev cert_again (l : Fin 4) (c : Nat) : Prop :=
+  4 ≤ 5 + (if c = 11 then 2 else 0) ∧
+  postSaveIndex l c = 79 ∧
+  (BitVec.ofNat 64 (cursor14 l c)) + 2#64 = (BitVec.ofNat 64 (cursor14 l (c+1))) ∧
+  (c+1 < (row91 l).plain+6 → (BitVec.ofNat 64 (pairA (pairIndex (row91 l) c))) + 72#64 = (BitVec.ofNat 64 (pairA (pairIndex (row91 l) (c+1))))) ∧
+  (BitVec.ofNat 64 (cursor23 l c)) = (BitVec.ofNat 64 (cursor23 l (c+1))) ∧
+  c < (row91 l).plain+6 ∧
+  ((row91 l).plain ≤ c+1 → (row91 l).plain ≤ c) ∧
+  (if (BinOp.sltu.eval ((BitVec.ofNat 64 (cursor14 l c)) + 2#64) 12#64 != 0#64) = true then foldPC 71 else foldPC 83) = foldPC (chainIndex l (c+1))
+
+private theorem follow_again (l : Fin 4) (c : Nat) (s : MachineState)
+    (hp : s.pc = foldPC (postSaveIndex l c)) (x8 : s.getReg .x8 = BitVec.ofNat 64 l.val)
+    (h : LoopAt l c s) (cert : cert_again l c) : TailPost l c s := by
+  obtain ⟨bound,beginAt,newA,newB,newD,early,keepF,jump79⟩ := cert
+  rw [beginAt] at hp
+  have st79 := piece_run progress79 (by decide) s hp trivial
+  let v79 := progress79.res.toState s
+  have rg79 : RegsPreserved [.x6,.x14,.x15,.x23,.x31] s v79 := SymState.regsPreserved rfl s _
+  have p79 : v79.pc = (if (BinOp.sltu.eval (s.getReg .x14 + 2#64) 12#64 != 0#64) = true then foldPC 71 else foldPC 83) := by rfl
+  rw [h.x14,jump79] at p79
+  refine ⟨v79,4,bound,st79,p79,⟨?_,?_,?_,?_⟩,rg79,fun _ => rfl,?_⟩
+  · change s.getReg .x14 + 2#64 = _
+    rw [h.x14,newA]
+  · intro lt
+    change s.getReg .x15 + 72#64 = _
+    rw [h.x15 (by omega),newB lt]
+  · change s.getReg .x23 = _
+    rw [h.x23,newD]
+  · intro le
+    exact h.x31 (keepF le)
+  · omega
+
+private abbrev cert_even (l : Fin 4) (c : Nat) : Prop :=
+  7 ≤ 5 + (if c = 11 then 2 else 0) ∧
+  postSaveIndex l c = 79 ∧
+  (BitVec.ofNat 64 (cursor14 l c)) + 2#64 = (BitVec.ofNat 64 (cursor14 l (c+1))) ∧
+  (c+1 < (row91 l).plain+6 → (BitVec.ofNat 64 (pairA (pairIndex (row91 l) c))) + 72#64 = (BitVec.ofNat 64 (pairA (pairIndex (row91 l) (c+1))))) ∧
+  (BitVec.ofNat 64 (cursor23 l c)) = (BitVec.ofNat 64 (cursor23 l (c+1))) ∧
+  c < (row91 l).plain+6 ∧
+  216#64 = (BitVec.ofNat 64 (htW l * 4)) ∧
+  (if (BinOp.sltu.eval ((BitVec.ofNat 64 (cursor14 l c)) + 2#64) 12#64 != 0#64) = true then foldPC 71 else foldPC 83) = foldPC 83 ∧
+  (if ((BitVec.ofNat 64 (l.val)) &&& 1#64 == 0#64) = true then foldPC 93 else foldPC 85) = foldPC 93 ∧
+  foldPC 94 = foldPC (chainIndex l (c+1))
+
+private theorem follow_even (l : Fin 4) (c : Nat) (s : MachineState)
+    (hp : s.pc = foldPC (postSaveIndex l c)) (x8 : s.getReg .x8 = BitVec.ofNat 64 l.val)
+    (h : LoopAt l c s) (cert : cert_even l c) : TailPost l c s := by
+  obtain ⟨bound,beginAt,newA,newB,newD,early,setF,jump79,jump83,jump93⟩ := cert
+  rw [beginAt] at hp
+  have st79 := piece_run progress79 (by decide) s hp trivial
+  let v79 := progress79.res.toState s
+  have rg79 : RegsPreserved [.x6,.x14,.x15,.x23,.x31] s v79 := SymState.regsPreserved rfl s _
+  have p79 : v79.pc = (if (BinOp.sltu.eval (s.getReg .x14 + 2#64) 12#64 != 0#64) = true then foldPC 71 else foldPC 83) := by rfl
+  rw [h.x14,jump79] at p79
+  have st83 := piece_run progress83 (by decide) v79 p79 trivial
+  let v83 := progress83.res.toState v79
+  have rg83 : RegsPreserved [.x6,.x14,.x15,.x23,.x31] v79 v83 := SymState.regsPreserved rfl v79 _
+  have p83 : v83.pc = (if (s.getReg .x8 &&& 1#64 == 0#64) = true then foldPC 93 else foldPC 85) := by rfl
+  rw [x8,jump83] at p83
+  have st93 := piece_run progress93 (by decide) v83 p83 trivial
+  let v93 := progress93.res.toState v83
+  have rg93 : RegsPreserved [.x6,.x14,.x15,.x23,.x31] v83 v93 := SymState.regsPreserved rfl v83 _
+  have p93 : v93.pc = _ := (show v93.pc = foldPC 94 from rfl).trans jump93
+  refine ⟨v93,7,bound,((st79.trans st83).trans st93),p93,⟨?_,?_,?_,?_⟩,((rg79.trans (c := [.x6,.x14,.x15,.x23,.x31]) rg83 (by decide) (by decide)).trans (c := [.x6,.x14,.x15,.x23,.x31]) rg93 (by decide) (by decide)),fun _ => rfl,?_⟩
+  · change s.getReg .x14 + 2#64 = _
+    rw [h.x14,newA]
+  · intro lt
+    change s.getReg .x15 + 72#64 = _
+    rw [h.x15 (by omega),newB lt]
+  · change s.getReg .x23 = _
+    rw [h.x23,newD]
+  · intro le
+    exact setF
+  · omega
+
+private abbrev cert_odd (l : Fin 4) (c : Nat) : Prop :=
+  6 ≤ 5 + (if c = 11 then 2 else 0) ∧
+  postSaveIndex l c = 79 ∧
+  (BitVec.ofNat 64 (cursor14 l c)) + 2#64 = (BitVec.ofNat 64 (cursor14 l (c+1))) ∧
+  (c+1 < (row91 l).plain+6 → (BitVec.ofNat 64 (pairA (pairIndex (row91 l) c))) + 72#64 = (BitVec.ofNat 64 (pairA (pairIndex (row91 l) (c+1))))) ∧
+  (BitVec.ofNat 64 (cursor23 l c)) = (BitVec.ofNat 64 (cursor23 l (c+1))) ∧
+  c < (row91 l).plain+6 ∧
+  ((row91 l).plain ≤ c+1 → (row91 l).plain ≤ c) ∧
+  (if (BinOp.sltu.eval ((BitVec.ofNat 64 (cursor14 l c)) + 2#64) 12#64 != 0#64) = true then foldPC 71 else foldPC 83) = foldPC 83 ∧
+  (if ((BitVec.ofNat 64 (l.val)) &&& 1#64 == 0#64) = true then foldPC 93 else foldPC 85) = foldPC (chainIndex l (c+1))
+
+private theorem follow_odd (l : Fin 4) (c : Nat) (s : MachineState)
+    (hp : s.pc = foldPC (postSaveIndex l c)) (x8 : s.getReg .x8 = BitVec.ofNat 64 l.val)
+    (h : LoopAt l c s) (cert : cert_odd l c) : TailPost l c s := by
+  obtain ⟨bound,beginAt,newA,newB,newD,early,keepF,jump79,jump83⟩ := cert
+  rw [beginAt] at hp
+  have st79 := piece_run progress79 (by decide) s hp trivial
+  let v79 := progress79.res.toState s
+  have rg79 : RegsPreserved [.x6,.x14,.x15,.x23,.x31] s v79 := SymState.regsPreserved rfl s _
+  have p79 : v79.pc = (if (BinOp.sltu.eval (s.getReg .x14 + 2#64) 12#64 != 0#64) = true then foldPC 71 else foldPC 83) := by rfl
+  rw [h.x14,jump79] at p79
+  have st83 := piece_run progress83 (by decide) v79 p79 trivial
+  let v83 := progress83.res.toState v79
+  have rg83 : RegsPreserved [.x6,.x14,.x15,.x23,.x31] v79 v83 := SymState.regsPreserved rfl v79 _
+  have p83 : v83.pc = (if (s.getReg .x8 &&& 1#64 == 0#64) = true then foldPC 93 else foldPC 85) := by rfl
+  rw [x8,jump83] at p83
+  refine ⟨v83,6,bound,(st79.trans st83),p83,⟨?_,?_,?_,?_⟩,(rg79.trans (c := [.x6,.x14,.x15,.x23,.x31]) rg83 (by decide) (by decide)),fun _ => rfl,?_⟩
+  · change s.getReg .x14 + 2#64 = _
+    rw [h.x14,newA]
+  · intro lt
+    change s.getReg .x15 + 72#64 = _
+    rw [h.x15 (by omega),newB lt]
+  · change s.getReg .x23 = _
+    rw [h.x23,newD]
+  · intro le
+    exact h.x31 (keepF le)
+  · omega
+
+private abbrev cert_extra (l : Fin 4) (c : Nat) : Prop :=
+  4 ≤ 5 + (if c = 11 then 2 else 0) ∧
+  postSaveIndex l c = 89 ∧
+  (BitVec.ofNat 64 (cursor14 l c)) + 1#64 = (BitVec.ofNat 64 (cursor14 l (c+1))) ∧
+  (c+1 < (row91 l).plain+6 → (BitVec.ofNat 64 (pairA (pairIndex (row91 l) c))) + 72#64 = (BitVec.ofNat 64 (pairA (pairIndex (row91 l) (c+1))))) ∧
+  (BitVec.ofNat 64 (cursor23 l c)) = (BitVec.ofNat 64 (cursor23 l (c+1))) ∧
+  c < (row91 l).plain+6 ∧
+  172#64 = (BitVec.ofNat 64 (htW l * 4)) ∧
+  foldPC 94 = foldPC (chainIndex l (c+1))
+
+private theorem follow_extra (l : Fin 4) (c : Nat) (s : MachineState)
+    (hp : s.pc = foldPC (postSaveIndex l c)) (x8 : s.getReg .x8 = BitVec.ofNat 64 l.val)
+    (h : LoopAt l c s) (cert : cert_extra l c) : TailPost l c s := by
+  obtain ⟨bound,beginAt,newA,newB,newD,early,setF,jump89⟩ := cert
+  rw [beginAt] at hp
+  have st89 := piece_run progress89 (by decide) s hp trivial
+  let v89 := progress89.res.toState s
+  have rg89 : RegsPreserved [.x6,.x14,.x15,.x23,.x31] s v89 := SymState.regsPreserved rfl s _
+  have p89 : v89.pc = _ := (show v89.pc = foldPC 94 from rfl).trans jump89
+  refine ⟨v89,4,bound,st89,p89,⟨?_,?_,?_,?_⟩,rg89,fun _ => rfl,?_⟩
+  · change s.getReg .x14 + 1#64 = _
+    rw [h.x14,newA]
+  · intro lt
+    change s.getReg .x15 + 72#64 = _
+    rw [h.x15 (by omega),newB lt]
+  · change s.getReg .x23 = _
+    rw [h.x23,newD]
+  · intro le
+    exact setF
+  · omega
+
+private abbrev cert_fst (l : Fin 4) (c : Nat) : Prop :=
+  1 ≤ 5 + (if c = 11 then 2 else 0) ∧
+  postSaveIndex l c = 99 ∧
+  (BitVec.ofNat 64 (cursor14 l c)) = (BitVec.ofNat 64 (cursor14 l (c+1))) ∧
+  (c+1 < (row91 l).plain+6 → (BitVec.ofNat 64 (pairA (pairIndex (row91 l) c))) = (BitVec.ofNat 64 (pairA (pairIndex (row91 l) (c+1))))) ∧
+  (BitVec.ofNat 64 (cursor23 l c)) + (BitVec.ofNat 64 (htW l * 4)) = (BitVec.ofNat 64 (cursor23 l (c+1))) ∧
+  (row91 l).plain ≤ c ∧
+  ((row91 l).plain ≤ c+1 → (row91 l).plain ≤ c) ∧
+  foldPC 100 = foldPC (chainIndex l (c+1))
+
+private theorem follow_fst (l : Fin 4) (c : Nat) (s : MachineState)
+    (hp : s.pc = foldPC (postSaveIndex l c)) (x8 : s.getReg .x8 = BitVec.ofNat 64 l.val)
+    (h : LoopAt l c s) (cert : cert_fst l c) : TailPost l c s := by
+  obtain ⟨bound,beginAt,newA,newB,newD,late,keepF,jump99⟩ := cert
+  rw [beginAt] at hp
+  have st99 := piece_run progress99 (by decide) s hp trivial
+  let v99 := progress99.res.toState s
+  have rg99 : RegsPreserved [.x6,.x14,.x15,.x23,.x31] s v99 := SymState.regsPreserved rfl s _
+  have p99 : v99.pc = _ := (show v99.pc = foldPC 100 from rfl).trans jump99
+  refine ⟨v99,1,bound,st99,p99,⟨?_,?_,?_,?_⟩,rg99,fun _ => rfl,?_⟩
+  · change s.getReg .x14 = _
+    rw [h.x14,newA]
+  · intro lt
+    change s.getReg .x15 = _
+    rw [h.x15 (by omega),newB lt]
+  · change s.getReg .x23 + s.getReg .x31 = _
+    rw [h.x23,h.x31 late,newD]
+  · intro le
+    exact h.x31 (keepF le)
+  · intro; rfl
+
+private abbrev cert_snd (l : Fin 4) (c : Nat) : Prop :=
+  5 ≤ 5 + (if c = 11 then 2 else 0) ∧
+  postSaveIndex l c = 105 ∧
+  (BitVec.ofNat 64 (cursor14 l c)) + 2#64 = (BitVec.ofNat 64 (cursor14 l (c+1))) ∧
+  (c+1 < (row91 l).plain+6 → (BitVec.ofNat 64 (pairA (pairIndex (row91 l) c))) + 72#64 = (BitVec.ofNat 64 (pairA (pairIndex (row91 l) (c+1))))) ∧
+  (BitVec.ofNat 64 (cursor23 l c)) + (BitVec.ofNat 64 (htW l * 4)) = (BitVec.ofNat 64 (cursor23 l (c+1))) ∧
+  c < (row91 l).plain+6 ∧
+  (row91 l).plain ≤ c ∧
+  ((row91 l).plain ≤ c+1 → (row91 l).plain ≤ c) ∧
+  (if (BinOp.sltu.eval ((BitVec.ofNat 64 (cursor14 l c)) + 2#64) 18#64 != 0#64) = true then foldPC 94 else foldPC 110) = foldPC (chainIndex l (c+1))
+
+private theorem follow_snd (l : Fin 4) (c : Nat) (s : MachineState)
+    (hp : s.pc = foldPC (postSaveIndex l c)) (x8 : s.getReg .x8 = BitVec.ofNat 64 l.val)
+    (h : LoopAt l c s) (cert : cert_snd l c) : TailPost l c s := by
+  obtain ⟨bound,beginAt,newA,newB,newD,early,late,keepF,jump105⟩ := cert
+  rw [beginAt] at hp
+  have st105 := piece_run progress105 (by decide) s hp trivial
+  let v105 := progress105.res.toState s
+  have rg105 : RegsPreserved [.x6,.x14,.x15,.x23,.x31] s v105 := SymState.regsPreserved rfl s _
+  have p105 : v105.pc = (if (BinOp.sltu.eval (s.getReg .x14 + 2#64) 18#64 != 0#64) = true then foldPC 94 else foldPC 110) := by rfl
+  rw [h.x14,jump105] at p105
+  refine ⟨v105,5,bound,st105,p105,⟨?_,?_,?_,?_⟩,rg105,fun _ => rfl,?_⟩
+  · change s.getReg .x14 + 2#64 = _
+    rw [h.x14,newA]
+  · intro lt
+    change s.getReg .x15 + 72#64 = _
+    rw [h.x15 (by omega),newB lt]
+  · change s.getReg .x23 + s.getReg .x31 = _
+    rw [h.x23,h.x31 late,newD]
+  · intro le
+    exact h.x31 (keepF le)
+  · omega
+
+private abbrev cert_root0 (l : Fin 4) (c : Nat) : Prop :=
+  1 ≤ 5 + (if c = 11 then 2 else 0) ∧
+  postSaveIndex l c = 117 ∧
+  (BitVec.ofNat 64 (cursor14 l c)) = (BitVec.ofNat 64 (cursor14 l (c+1))) ∧
+  (c+1 < (row91 l).plain+6 → (BitVec.ofNat 64 (pairA (pairIndex (row91 l) c))) = (BitVec.ofNat 64 (pairA (pairIndex (row91 l) (c+1))))) ∧
+  (BitVec.ofNat 64 (cursor23 l c)) + (BitVec.ofNat 64 (htW l * 4)) = (BitVec.ofNat 64 (cursor23 l (c+1))) ∧
+  (row91 l).plain ≤ c ∧
+  ((row91 l).plain ≤ c+1 → (row91 l).plain ≤ c) ∧
+  foldPC 118 = foldPC (chainIndex l (c+1))
+
+private theorem follow_root0 (l : Fin 4) (c : Nat) (s : MachineState)
+    (hp : s.pc = foldPC (postSaveIndex l c)) (x8 : s.getReg .x8 = BitVec.ofNat 64 l.val)
+    (h : LoopAt l c s) (cert : cert_root0 l c) : TailPost l c s := by
+  obtain ⟨bound,beginAt,newA,newB,newD,late,keepF,jump117⟩ := cert
+  rw [beginAt] at hp
+  have st117 := piece_run progress117 (by decide) s hp trivial
+  let v117 := progress117.res.toState s
+  have rg117 : RegsPreserved [.x6,.x14,.x15,.x23,.x31] s v117 := SymState.regsPreserved rfl s _
+  have p117 : v117.pc = _ := (show v117.pc = foldPC 118 from rfl).trans jump117
+  refine ⟨v117,1,bound,st117,p117,⟨?_,?_,?_,?_⟩,rg117,fun _ => rfl,?_⟩
+  · change s.getReg .x14 = _
+    rw [h.x14,newA]
+  · intro lt
+    change s.getReg .x15 = _
+    rw [h.x15 (by omega),newB lt]
+  · change s.getReg .x23 + s.getReg .x31 = _
+    rw [h.x23,h.x31 late,newD]
+  · intro le
+    exact h.x31 (keepF le)
+  · intro; rfl
+
+private abbrev cert_root1 (l : Fin 4) (c : Nat) : Prop :=
+  1 ≤ 5 + (if c = 11 then 2 else 0) ∧
+  postSaveIndex l c = 125 ∧
+  (BitVec.ofNat 64 (cursor14 l c)) = (BitVec.ofNat 64 (cursor14 l (c+1))) ∧
+  (c+1 < (row91 l).plain+6 → (BitVec.ofNat 64 (pairA (pairIndex (row91 l) c))) = (BitVec.ofNat 64 (pairA (pairIndex (row91 l) (c+1))))) ∧
+  (BitVec.ofNat 64 (cursor23 l c)) + (BitVec.ofNat 64 (htW l * 4)) = (BitVec.ofNat 64 (cursor23 l (c+1))) ∧
+  (row91 l).plain ≤ c ∧
+  ((row91 l).plain ≤ c+1 → (row91 l).plain ≤ c) ∧
+  foldPC 126 = foldPC (chainIndex l (c+1))
+
+private theorem follow_root1 (l : Fin 4) (c : Nat) (s : MachineState)
+    (hp : s.pc = foldPC (postSaveIndex l c)) (x8 : s.getReg .x8 = BitVec.ofNat 64 l.val)
+    (h : LoopAt l c s) (cert : cert_root1 l c) : TailPost l c s := by
+  obtain ⟨bound,beginAt,newA,newB,newD,late,keepF,jump125⟩ := cert
+  rw [beginAt] at hp
+  have st125 := piece_run progress125 (by decide) s hp trivial
+  let v125 := progress125.res.toState s
+  have rg125 : RegsPreserved [.x6,.x14,.x15,.x23,.x31] s v125 := SymState.regsPreserved rfl s _
+  have p125 : v125.pc = _ := (show v125.pc = foldPC 126 from rfl).trans jump125
+  refine ⟨v125,1,bound,st125,p125,⟨?_,?_,?_,?_⟩,rg125,fun _ => rfl,?_⟩
+  · change s.getReg .x14 = _
+    rw [h.x14,newA]
+  · intro lt
+    change s.getReg .x15 = _
+    rw [h.x15 (by omega),newB lt]
+  · change s.getReg .x23 + s.getReg .x31 = _
+    rw [h.x23,h.x31 late,newD]
+  · intro le
+    exact h.x31 (keepF le)
+  · intro; rfl
+
+private abbrev TailChoices (l : Fin 4) (c : Nat) : Prop :=
+  cert_skip l c ∨ cert_again l c ∨ cert_even l c ∨ cert_odd l c ∨ cert_extra l c ∨ cert_fst l c ∨ cert_snd l c ∨ cert_root0 l c ∨ cert_root1 l c
+private theorem choice0_0 (c : Nat) (lo : 0 ≤ c) (hi : c < 6) : TailChoices 0 c := by
+  interval_cases c
+  · left; decide
+  · right; left; decide
+  · left; decide
+  · right; left; decide
+  · left; decide
+  · right; left; decide
+private theorem choice0_6 (c : Nat) (lo : 6 ≤ c) (hi : c < 12) : TailChoices 0 c := by
+  interval_cases c
+  · left; decide
+  · right; left; decide
+  · left; decide
+  · right; left; decide
+  · left; decide
+  · right; right; left; decide
+private theorem choice0_12 (c : Nat) (lo : 12 ≤ c) (hi : c < 18) : TailChoices 0 c := by
+  interval_cases c
+  · right; right; right; right; right; left; decide
+  · right; right; right; right; right; right; left; decide
+  · right; right; right; right; right; left; decide
+  · right; right; right; right; right; right; left; decide
+  · right; right; right; right; right; left; decide
+  · right; right; right; right; right; right; left; decide
+private theorem choice0_18 (c : Nat) (lo : 18 ≤ c) (hi : c < 21) : TailChoices 0 c := by
+  interval_cases c
+  · right; right; right; right; right; right; right; left; decide
+  · right; right; right; right; right; right; right; right; decide
+  · left; decide
+private theorem choose0 (c : Nat) (hc : c < 21) : TailChoices 0 c := by
+  by_cases h0 : c < 6
+  · exact choice0_0 c (by omega) h0
+  by_cases h6 : c < 12
+  · exact choice0_6 c (by omega) h6
+  by_cases h12 : c < 18
+  · exact choice0_12 c (by omega) h12
+  exact choice0_18 c (by omega) hc
+private theorem choice1_0 (c : Nat) (lo : 0 ≤ c) (hi : c < 6) : TailChoices 1 c := by
+  interval_cases c
+  · left; decide
+  · right; left; decide
+  · left; decide
+  · right; left; decide
+  · left; decide
+  · right; left; decide
+private theorem choice1_6 (c : Nat) (lo : 6 ≤ c) (hi : c < 12) : TailChoices 1 c := by
+  interval_cases c
+  · left; decide
+  · right; left; decide
+  · left; decide
+  · right; left; decide
+  · left; decide
+  · right; right; right; left; decide
+private theorem choice1_12 (c : Nat) (lo : 12 ≤ c) (hi : c < 18) : TailChoices 1 c := by
+  interval_cases c
+  · right; right; right; right; left; decide
+  · right; right; right; right; right; left; decide
+  · right; right; right; right; right; right; left; decide
+  · right; right; right; right; right; left; decide
+  · right; right; right; right; right; right; left; decide
+  · right; right; right; right; right; left; decide
+private theorem choice1_18 (c : Nat) (lo : 18 ≤ c) (hi : c < 22) : TailChoices 1 c := by
+  interval_cases c
+  · right; right; right; right; right; right; left; decide
+  · right; right; right; right; right; right; right; left; decide
+  · right; right; right; right; right; right; right; right; decide
+  · left; decide
+private theorem choose1 (c : Nat) (hc : c < 22) : TailChoices 1 c := by
+  by_cases h0 : c < 6
+  · exact choice1_0 c (by omega) h0
+  by_cases h6 : c < 12
+  · exact choice1_6 c (by omega) h6
+  by_cases h12 : c < 18
+  · exact choice1_12 c (by omega) h12
+  exact choice1_18 c (by omega) hc
+private theorem choice2_0 (c : Nat) (lo : 0 ≤ c) (hi : c < 6) : TailChoices 2 c := by
+  interval_cases c
+  · left; decide
+  · right; left; decide
+  · left; decide
+  · right; left; decide
+  · left; decide
+  · right; left; decide
+private theorem choice2_6 (c : Nat) (lo : 6 ≤ c) (hi : c < 12) : TailChoices 2 c := by
+  interval_cases c
+  · left; decide
+  · right; left; decide
+  · left; decide
+  · right; left; decide
+  · left; decide
+  · right; right; left; decide
+private theorem choice2_12 (c : Nat) (lo : 12 ≤ c) (hi : c < 18) : TailChoices 2 c := by
+  interval_cases c
+  · right; right; right; right; right; left; decide
+  · right; right; right; right; right; right; left; decide
+  · right; right; right; right; right; left; decide
+  · right; right; right; right; right; right; left; decide
+  · right; right; right; right; right; left; decide
+  · right; right; right; right; right; right; left; decide
+private theorem choice2_18 (c : Nat) (lo : 18 ≤ c) (hi : c < 21) : TailChoices 2 c := by
+  interval_cases c
+  · right; right; right; right; right; right; right; left; decide
+  · right; right; right; right; right; right; right; right; decide
+  · left; decide
+private theorem choose2 (c : Nat) (hc : c < 21) : TailChoices 2 c := by
+  by_cases h0 : c < 6
+  · exact choice2_0 c (by omega) h0
+  by_cases h6 : c < 12
+  · exact choice2_6 c (by omega) h6
+  by_cases h12 : c < 18
+  · exact choice2_12 c (by omega) h12
+  exact choice2_18 c (by omega) hc
+private theorem choice3_0 (c : Nat) (lo : 0 ≤ c) (hi : c < 6) : TailChoices 3 c := by
+  interval_cases c
+  · left; decide
+  · right; left; decide
+  · left; decide
+  · right; left; decide
+  · left; decide
+  · right; left; decide
+private theorem choice3_6 (c : Nat) (lo : 6 ≤ c) (hi : c < 12) : TailChoices 3 c := by
+  interval_cases c
+  · left; decide
+  · right; left; decide
+  · left; decide
+  · right; left; decide
+  · left; decide
+  · right; right; right; left; decide
+private theorem choice3_12 (c : Nat) (lo : 12 ≤ c) (hi : c < 18) : TailChoices 3 c := by
+  interval_cases c
+  · right; right; right; right; left; decide
+  · right; right; right; right; right; left; decide
+  · right; right; right; right; right; right; left; decide
+  · right; right; right; right; right; left; decide
+  · right; right; right; right; right; right; left; decide
+  · right; right; right; right; right; left; decide
+private theorem choice3_18 (c : Nat) (lo : 18 ≤ c) (hi : c < 22) : TailChoices 3 c := by
+  interval_cases c
+  · right; right; right; right; right; right; left; decide
+  · right; right; right; right; right; right; right; left; decide
+  · right; right; right; right; right; right; right; right; decide
+  · left; decide
+private theorem choose3 (c : Nat) (hc : c < 22) : TailChoices 3 c := by
+  by_cases h0 : c < 6
+  · exact choice3_0 c (by omega) h0
+  by_cases h6 : c < 12
+  · exact choice3_6 c (by omega) h6
+  by_cases h12 : c < 18
+  · exact choice3_12 c (by omega) h12
+  exact choice3_18 c (by omega) hc
+
+private theorem tail_run (l : Fin 4) {c : Nat} (hc : c < (row91 l).size) {s : MachineState}
+    (pc : s.pc = foldPC (postSaveIndex l c)) (x8 : s.getReg .x8 = BitVec.ofNat 64 l.val)
+    (h : LoopAt l c s) : TailPost l c s := by
+  have choices : TailChoices l c := by
+    fin_cases l
+    exacts [choose0 c hc, choose1 c hc, choose2 c hc, choose3 c hc]
+  rcases choices with z | z | z | z | z | z | z | z | z
+  · exact follow_skip l c s pc x8 h z
+  · exact follow_again l c s pc x8 h z
+  · exact follow_even l c s pc x8 h z
+  · exact follow_odd l c s pc x8 h z
+  · exact follow_extra l c s pc x8 h z
+  · exact follow_fst l c s pc x8 h z
+  · exact follow_snd l c s pc x8 h z
+  · exact follow_root0 l c s pc x8 h z
+  · exact follow_root1 l c s pc x8 h z
+end
+
 theorem advance (V : Env s0 gd p authTop) (l : Fin 4) {lf : Nat} {s : MachineState} {ds : List Nat}
     (hc : c < (row91 l).size) (h : ChainAt s0 l tree lf ds c v s) (frame : WalkFrame l c s u)
-    (pc : t.pc = foldPC (chainIndex l (c+1))) (rg : RegsPreserved saveRegs u t)
+    (pc : t.pc = foldPC (postSaveIndex l c)) (rg : RegsPreserved saveRegs u t)
     (save : Saved (row91 l) c u t (w ((row91 l).top c))) :
-    ChainAt s0 l tree lf ds (c+1) (Function.update v c w) t ∧
-    RegsPreserved lfClob s t ∧ MemEqOutside chRng s t := by
-  have regs : RegsPreserved ((.x1 :: walkRegs) ++ saveRegs) s t := frame.1.trans rg (by decide) (by decide)
+    ∃ z n, n ≤ 5 + (if c = 11 then 2 else 0) ∧ Steps verifyImage t n n z ∧
+      ChainAt s0 l tree lf ds (c+1) (Function.update v c w) z ∧
+      RegsPreserved lfClob s z ∧ MemEqOutside chRng s z := by
+  have pre : RegsPreserved ((.x1 :: walkRegs) ++ saveRegs) s t :=
+    frame.1.trans rg (by decide) (by decide)
+  have cursor : LoopAt l c t := by
+    refine ⟨(pre _ (by decide)).trans h.loop.x14,?_,(pre _ (by decide)).trans h.loop.x23,
+      fun lo => (pre _ (by decide)).trans (h.loop.x31 lo)⟩
+    intro pair
+    have written := save
+    rw [Saved,if_pos pair] at written
+    exact written.x15.trans ((frame.1 _ (by decide)).trans (h.loop.x15 pair))
+  obtain ⟨z,n,hn,run,pz,nextLoop,rz,mz,high⟩ :=
+    tail_run l hc pc ((pre _ (by decide)).trans h.lr.x8) cursor
+  have regs : RegsPreserved (((.x1 :: walkRegs) ++ saveRegs) ++ [.x6,.x14,.x15,.x23,.x31]) s z :=
+    pre.trans rz (by decide) (by decide)
   obtain ⟨ft,treeKeep,zeroKeep⟩ := save.frame hc
-  have mem := frame.mem.trans ft
+  have mem : MemEqOutside chRng s z :=
+    fun a ha => (mz a).trans ((frame.mem.trans ft) a ha)
   have data := Buffers.keep (show Buffers l tree c v s from ⟨V.rodata h.fr,h.treeWord,h.zeros,h.pairs⟩) frame
-  refine ⟨⟨pc,h.fr.step mem (by simp),h.lr.keep regs (by decide),?_,
+  refine ⟨z,n,hn,run,⟨pz,h.fr.step mem (by simp),h.lr.keep regs (by decide),?_,
     (regs _ (by decide)).trans h.x5,(regs _ (by decide)).trans h.x11,
     (regs _ (by decide)).trans h.x12,(regs _ (by decide)).trans h.x20,
     (regs _ (by decide)).trans h.x21,(regs _ (by decide)).trans h.x22,
-    (regs _ (by decide)).trans h.x23,(regs _ (by decide)).trans h.x24,
+    nextLoop,(regs _ (by decide)).trans h.x24,
     (regs _ (by decide)).trans h.x25,(regs _ (by decide)).trans h.x26,
-    (regs _ (by decide)).trans h.x27,treeKeep.trans data.treeWord,
-    fun lt i hi => (zeroKeep (by omega) i hi).trans (data.zeros (by omega) i hi),
-    fun i hi => pair_update hc hi (data.pairs i hi) save,?_,?_⟩,regs.mono (by decide),mem⟩
+    (regs _ (by decide)).trans h.x27,(mz _).trans (treeKeep.trans data.treeWord),
+    fun lt i hi => (mz _).trans ((zeroKeep (by omega) i hi).trans (data.zeros (by omega) i hi)),
+    ?_,?_,?_⟩,regs.mono (by decide),mem⟩
   · intro i hi
     have bound := (htL_le _ l.isLt).1
     refine (mem _ ?_).trans (h.dig i hi)
@@ -1019,47 +1663,57 @@ theorem advance (V : Env s0 gd p authTop) (l : Fin 4) {lf : Nat} {s : MachineSta
       bv_ofNat_toNat_of_lt (by omega)]
     simp only [chRng, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
     omega
-  · intro lo
-    exact (root_extend l hc (by omega) h.x24 h.bits h.words frame save).1
   · intro i hi
-    exact (root_extend l hc (by omega) h.x24 h.bits h.words frame save).2 i hi
+    have q := pair_update (w := w) hc hi (data.pairs i hi) save
+    refine ⟨(mz _).trans q.treeWord,fun lo => ?_,fun lo => ?_,fun lo => (mz _).trans (q.bits lo)⟩
+    · simp only [lowAt,mz]
+      exact q.fst lo
+    · simp only [lowAt,mz]
+      exact q.snd lo
+  · intro lo
+    exact (high (by omega)).trans (root_extend (w := w) l hc (by omega) h.x24 h.bits h.words frame save).1
+  · intro i hi
+    simp only [lowAt,mz]
+    exact (root_extend (w := w) l hc (by omega) h.x24 h.bits h.words frame save).2 i hi
 
 theorem chain_walk (V : Env s0 gd p authTop) (l : Fin 4) {lf : Nat} {s : MachineState} {ds : List Nat}
     (hlo : lf < 1024) (ok : WotsOK l ds) (hc : c < (row91 l).size)
     (h : ChainAt s0 l tree lf ds c v s) :
     SimRun verifyImage s ((row91 l).walkM (address tree lf) v c (ds.getD c 0)
-      ((row91 l).start (fun i => ds.getD i 0) c) (sent p l c)) (18+25*ds.getD c 0)
+      ((row91 l).start (fun i => ds.getD i 0) c) (sent p l c)) (26+24*ds.getD c 0)
       (fun t w k => t.pc = foldPC (afterIndex l c) ∧
         NodeRegs t .x28 .x29 .x30 (w ((row91 l).top c)) ∧ WalkFrame l c s t ∧
-        Cost k (18+25*ds.getD c 0) (ds.getD c 0)) := by
-  obtain ⟨u,su,pu,nd,x16,ru,mu⟩ := chain_load V l ok hc h
+        Cost k (26+24*ds.getD c 0) (ds.getD c 0)) := by
+  obtain ⟨u,i,hi,su,pu,nd,x16,ru,mu,setup⟩ := chain_load V l ok hc h
   by_cases nz : ds.getD c 0 = 0
-  · rw [if_pos nz] at pu
+  · rw [if_pos nz] at pu hi
     rw [nz,S54F.Row.walkM]
-    refine (SimRun.of_steps_val _ su).conseq (by decide) ?_
+    refine (SimRun.of_steps_val _ su).conseq (by omega) ?_
     rintro t w k ⟨rfl,rfl,rfl⟩ _
-    exact ⟨pu,nd,⟨ru.mono (by decide),fun a _ => mu a⟩,costMono (costSteps _ _) (by decide) (by decide)⟩
-  rw [if_neg nz] at pu
-  obtain ⟨z,sz,hz,rz,mz⟩ := chain_start_run V l hlo ok hc h nz pu nd x16 ru mu
+    exact ⟨pu,nd,⟨ru.mono (by decide),fun a _ => mu a⟩,costMono (costSteps _ _) (by omega) (by decide)⟩
+  rw [if_neg nz] at pu hi
+  obtain ⟨z,j,hj,sz,hz,rz,mz⟩ := chain_start_run V l hlo ok hc h nz pu nd x16 ru mu setup
   have f : WalkFrame l c s z := ⟨ru.trans rz (by decide) (by decide),fun a _ => (mz a).trans (mu a)⟩
   have height : (row91 l).start (fun i => ds.getD i 0) c + ds.getD c 0 = (row91 l).top c :=
     Nat.sub_add_cancel (validDigit l ok hc).1
   have data : Buffers l tree c v s := ⟨V.rodata h.fr,h.treeWord,h.zeros,h.pairs⟩
   have run := walk_run l hlo hc _ _ height (data.keep f) hz
-  have : setupN l c ≤ 13 := by unfold setupN; split_ifs <;> decide
   refine (SimRun.steps_then (su.trans sz) run).conseq (by omega) ?_
   rintro t w k ⟨k',⟨pt,nt,ft,ct⟩,_,rfl⟩ _
   exact ⟨pt,nt,f.trans ft,costMono (costAdd (costSteps _ _) ct) (by omega) (by omega)⟩
 
 theorem chain_spec : ChainSpec := by
   intro s0 gd p authTop V l s tree lf ds v c hlo ok hc h
-  refine ((chain_walk V l hlo ok hc h).then_steps_var (M := 6) (Q := _) ?_).conseq
+  refine ((chain_walk V l hlo ok hc h).then_steps_var
+    (M := 9 + (5 + (if c = 11 then 2 else 0))) (Q := _) ?_).conseq
     (by unfold walkBudget; omega) (fun _ _ _ a _ => a)
   rintro u w k ⟨pu,nd,fr,ck⟩ _
-  obtain ⟨t,j,hj,run,pt,rt,save⟩ := chain_save l hc pu ((fr.1 _ (by decide)).trans h.x22)
+  obtain ⟨t,j,hj,run,pt,rt,save⟩ := chain_save l hc pu
+    (fun pair => (fr.1 _ (by decide)).trans (h.loop.x15 pair))
     ((fr.1 _ (by decide)).trans h.x26) nd
-  obtain ⟨at',regs,mem⟩ := advance V l hc h fr pt rt save
-  exact ⟨_,_,_,hj,run,at',regs,mem,costMono (costAdd ck (costSteps _ _)) (by unfold walkBudget; omega) (by omega)⟩
+  obtain ⟨z,n,hn,tail,at',regs,mem⟩ := advance (w := w) V l hc h fr pt rt save
+  exact ⟨j+n,j+n,z,Nat.add_le_add hj hn,run.trans tail,at',regs,mem,
+    costMono (costAdd ck (costSteps _ _)) (by unfold walkBudget; omega) (by omega)⟩
 
 theorem covered_spec : CoveredSpec := covered_of_chain chain_spec
 

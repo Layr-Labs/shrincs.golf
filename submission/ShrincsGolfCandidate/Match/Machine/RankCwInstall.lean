@@ -1,3 +1,5 @@
+-- Modified 2026-12-17 (Yukon, link U3): sign boot row/emit routine (15 words) moved into never-executed sign padding at 0x2414; base Yukon link U2 on Sikloon-btc PR 1002 (725df6cd), itself from PR 1000, PiHiker PR 993, PR 984 and matejbester PR 974.
+-- Modified 2026-12-17 (Yukon, link U1 = our T3): signer row-call block as counted loops; orphan LzTape.lean removed; base Sikloon-btc PR 1002 (725df6cd), itself from PR 1000, PiHiker PR 993, PR 984 and matejbester PR 974.
 -- Modified 2026-12-17 (Yukon, signer tail as a third unpack pass): the signer's rank install is now `sgCode3` (the generator and a four-word header of the third unpack pass, 89 words) with `sg_install3` (at most 39,924 steps): the third pass unpacks the 2,128-byte tail in place from `LzSg.top`; `sgCode`/`sg_install` with the tail unpacker stay for the verifier.
 -- Source: yukonautominer, public shrincs.golf PR 996 (submission d3e68eb1): the signer's rank install from the generator and the tail unpacker (`install` of RankInstall.lean of PR 996, here `sg_install` next to the verifier's unchanged `install`; the generated cells are matched with PiHiker's rank stream by `cw_ranks`); adapted to the PR 993 layout.
 -- Bridge the compact procedural rank generator + tail unpacker to the original read-only tables.
@@ -77,11 +79,11 @@ header that calls the shared LZ loop at `0x17b8` (the return address in `sp`): i
 2,128-byte tail of the fixed tables in place to `0xfff7b0` from the third stream in `LzSg.top`.
 The verifier keeps `sgCode` with PiHiker's tail unpacker. -/
 
-/-- The third-pass header (at `0x7b30`): `a2` = `2^24`, `a0` = the third stream at `0xfffe2a`,
+/-- The third-pass header (at `0x7a4c`): `a2` = `2^24`, `a0` = the third stream at `0xfffe2a`,
 `a1` = `0xfff7b0`, then the call of the loop with the return address in `sp`. -/
-def passCCode : List (BitVec 32) := [0x01000637#32, 0xe2a60513#32, 0x98650593#32, 0xc7df916f#32]
+def passCCode : List (BitVec 32) := [0x01000637#32, 0xe2a60513#32, 0x98650593#32, 0xd61f916f#32]
 
-shrincs_block passCBlock := symRun {} passCCode 0x7b30#64 4
+shrincs_block passCBlock := symRun {} passCCode 0x7a4c#64 4
 
 /-- The signer's rank install: the generator, then the third-pass header. -/
 def sgCode3 := CwGen.code ++ passCCode
@@ -103,15 +105,15 @@ theorem top_take_len : (LzSg.top.take 880).length = 880 := by
 theorem rest_match : Lz.bytesMatch rest Lz.sgRestNat 0 = true := by decide +kernel
 
 /-- Restore the original fixed tail from the top 2,128 bytes left by the start-up. -/
-theorem sg_install3 (hc : CodeAt im 0x79dc sgCode3) (hloop : CodeAt im 0x17b8 Lz.lzLoopCode)
-    (hret : CodeAt im 0x1820 LzSg.retCode) (hp : s.pc = 0x79dc)
+theorem sg_install3 (hc : CodeAt im 0x78f8 sgCode3) (hloop : CodeAt im 0x17b8 Lz.lzLoopCode)
+    (hret : CodeAt im 0x1820 LzSg.retCode) (hp : s.pc = 0x78f8)
     (d : DataAt LzSg.top 0xfff7b0 s) :
-    ∃ t k, k ≤ 39924 ∧ Steps im s k k t ∧ t.pc = 0x7b40 ∧ DataAt DpBoot.fixedTail 0xffcf70 t ∧
+    ∃ t k, k ≤ 39924 ∧ Steps im s k k t ∧ t.pc = 0x7a5c ∧ DataAt DpBoot.fixedTail 0xffcf70 t ∧
       MemEqOutside [(0xffcf70,0x1000000)] s t := by
-  have hcw : CodeAt im 0x79dc CwGen.code := by
+  have hcw : CodeAt im 0x78f8 CwGen.code := by
     have h := CodeAt.sub hc 0 85 (by rw [sgCode3_len]; decide)
     exact h
-  have hhd : CodeAt im 0x7b30 passCCode := CodeAt.sub hc 85 4 (by rw [sgCode3_len])
+  have hhd : CodeAt im 0x7a4c passCCode := CodeAt.sub hc 85 4 (by rw [sgCode3_len])
   have d0 := d
   rw [top_split] at d
   obtain ⟨_,z⟩ := DpBoot.split_data (b:=0xfffb20) d (by rw [top_take_len]) (by rw [top_take_len])
@@ -127,7 +129,7 @@ theorem sg_install3 (hc : CodeAt im 0x79dc sgCode3) (hloop : CodeAt im 0x17b8 Lz
     (by simp only [passCBlock.res, Result.obligs, Oblig.all])
   let u := passCBlock.res.toState t
   have upc : u.pc = 0x17b8#64 := rfl
-  have u2 : u.getReg .x2 = 0x7b40#64 := rfl
+  have u2 : u.getReg .x2 = 0x7a5c#64 := rfl
   have u10 : u.getReg .x10 = Lz.W (0xfff7b0 + 1658) := rfl
   have u11 : u.getReg .x11 = Lz.W (0xfff7b0 + 0) := rfl
   have u12 : u.getReg .x12 = Lz.W (0xfff7b0 + 2128) := rfl

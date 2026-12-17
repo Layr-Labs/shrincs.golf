@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, link U3): sign boot row/emit routine (15 words) moved into never-executed sign padding at 0x2414; base Yukon link U2 on Sikloon-btc PR 1002 (725df6cd), itself from PR 1000, PiHiker PR 993, PR 984 and matejbester PR 974.
 -- Modified 2026-12-17 (Yukon, two unpack passes on PR 993): the table words are already unpacked when the generator starts at 0x7884; the prefix step only sets the cursor and the scratch row (body of the PR 989 line at the PR 993 addresses).
 -- Modified 2026-12-17 (Yukon, quad routine for the digits 7..10): the signer packer is 12 words shorter; lengths, sizes and the addresses of the generator behind it follow.
 -- Modified 2026-12-17 (Yukon, quad routine shared with the chain loop): the signer packer is 22 words shorter; lengths, sizes and the addresses of the generator behind it follow.
@@ -37,12 +38,12 @@ def Blank (s : MachineState) :=
 
 /-- The 1050 table words are already unpacked. Initialize the
 constant row in memory below them and the cursor after them. -/
-theorem init_prefix (h : Schedule im) (hp : s.pc = 0x7884) :
-    ∃ u, Steps im s 6 6 u ∧ u.pc = 0x789c ∧
+theorem init_prefix (h : Schedule im) (hp : s.pc = 0x7848) :
+    ∃ u, Steps im s 6 6 u ∧ u.pc = 0x7860 ∧
       u.getReg .x9 = W 0xff4a40 ∧ u.getReg .x11 = W (scratch 0) ∧
       u.getMem (W (scratch 0)) = 1#64 ∧
       MemEqOutside [(scratch 0,scratch 0+8)] s u := by
-  have hc : CodeAt im 0x7884 contCode := CodeAt.sub h.prepare 3 6 (by decide)
+  have hc : CodeAt im 0x7848 contCode := CodeAt.sub h.prepare 3 6 (by decide)
   have st := symRun_sound prepareBlock hc s hp (by simp only [prepareBlock.res,Result.obligs,Oblig.all])
   let u := prepareBlock.res.toState s
   refine ⟨u,st,rfl,rfl,rfl,?_,?_⟩
@@ -62,9 +63,9 @@ theorem init_prefix (h : Schedule im) (hp : s.pc = 0x7884) :
 def Work (d e : Nat) (s t : MachineState) :=
   MemEqOutside [(scratch 1,scratch 11+3552),(d,e)] s t
 
-theorem copy_prefix (h : Schedule im) (hp : s.pc = 0x7884)
+theorem copy_prefix (h : Schedule im) (hp : s.pc = 0x7848)
     (empty : Blank s) (ld : DataAt SigWindow.dst 0xff2970 s) :
-    ∃ t, Steps im s 6 6 t ∧ t.pc = 0x789c ∧ t.getReg .x11 = W (scratch 0) ∧
+    ∃ t, Steps im s 6 6 t ∧ t.pc = 0x7860 ∧ t.getReg .x11 = W (scratch 0) ∧
       t.getReg .x9 = W 0xff4a40 ∧ (∀ w p, CellRow t w p 0) ∧
       Pad t ∧ DataAt SigWindow.dst 0xff2970 t ∧
       MemEqOutside [(scratch 0,scratch 0+8),(0xff2970,0xff4a40)] s t := by

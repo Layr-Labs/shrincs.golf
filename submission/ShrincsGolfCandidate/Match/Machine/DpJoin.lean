@@ -1,3 +1,5 @@
+-- Modified 2026-12-17 (Yukon, link U3): sign boot row/emit routine (15 words) moved into never-executed sign padding at 0x2414; base Yukon link U2 on Sikloon-btc PR 1002 (725df6cd), itself from PR 1000, PiHiker PR 993, PR 984 and matejbester PR 974.
+-- Modified 2026-12-17 (Yukon, link U1 = our T3): signer row-call block as counted loops; orphan LzTape.lean removed; base Sikloon-btc PR 1002 (725df6cd), itself from PR 1000, PiHiker PR 993, PR 984 and matejbester PR 974.
 -- Modified 2026-12-17 (Yukon, quad routine for the digits 7..10): the signer packer is 12 words shorter; lengths, sizes and the addresses of the generator behind it follow.
 -- Modified 2026-12-17 (Yukon, quad routine shared with the chain loop): the signer packer is 22 words shorter; lengths, sizes and the addresses of the generator behind it follow.
 -- Modified 2026-12-17 (Yukon, packed path quads): the signer packer is 84 words shorter; lengths, sizes and the addresses of the generator behind it follow.
@@ -70,10 +72,10 @@ theorem broad_bytes : (dpBytes 54 1 11).length = 16704 := by
 theorem table_bytes : tables.length = 34096 := by
   rw [tables,List.length_append,List.length_append,plain_bytes,middle_bytes,broad_bytes]
 
-theorem tables_run {im : Image} {s : MachineState} (h : Schedule im) (hp : s.pc = 0x789c)
+theorem tables_run {im : Image} {s : MachineState} (h : Schedule im) (hp : s.pc = 0x7860)
     (ha : s.getReg .x11 = W (scratch 0)) (hd : s.getReg .x9 = W 0xff4a40)
     (z : ∀ w p, CellRow s w p 0) (pad : Pad s) :
-    ∃ t, Steps im s 149686 149686 t ∧ t.pc = 0x79dc ∧
+    ∃ t, Steps im s 149720 149720 t ∧ t.pc = 0x78f8 ∧
       DataAt tables 0xff4a40 t ∧ Work 0xff4a40 0xffcf70 s t := by
   obtain ⟨u,su,up,u9,uz,ur,ud,um⟩ := plain_run h hp ha hd (z 43 11) pad
   obtain ⟨v,uv,vp,v9,vz,vd,vm⟩ := middle_run h up u9 ur uz

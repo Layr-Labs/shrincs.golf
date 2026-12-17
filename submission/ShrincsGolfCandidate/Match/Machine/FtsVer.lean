@@ -1,3 +1,5 @@
+-- Modified 2026-12-17 (Yukon, link W2a): tighter proved verify cycle bounds (FTS level/whole, HT tail, chain cover); base Yukon link V2 on Sikloon-btc PR 1002 (725df6cd) with pieces after ty-perbole PR 1006, itself from PR 1000, PiHiker PR 993, PR 984 and matejbester PR 974.
+-- Modified 2026-12-17 (Yukon, link V2): one shared verifier path route with a three-parameter decoder (path code 204 -> 142 words; helpers, fold and boot down 0xf8), after ty-perbole's PR 1006 (submission d31e404c); path code and proof pieces adapted from their files; base Yukon link V1 on U3 on Sikloon-btc PR 1002 (725df6cd), itself from PR 1000, PiHiker PR 993, PR 984 and matejbester PR 974.
 -- Modified 2026-12-17 (Yukon, pad chain): the verifier code behind the path core moved down by 50 words; addresses and jump words follow.
 -- Modified 2026-12-17 (Yukon, path links): the verifier code behind the path routes moved down by 164 words; addresses and jump words follow.
 -- Modified 2026-12-16 (Yukon, digit calls): the verifier code behind the suffix groups moved down by 122 words; addresses and jump words follow.
@@ -30,9 +32,9 @@ set_option maxRecDepth 8000
 variable {gd : GoodDigest} {p : ParsedSig}
 
 shrincs_block e1 := symRun {} (cut 171 8) 0x18a4#64 40
-shrincs_block eRestore := symRun {} ((Survive.helperWords.drop 0).take 13) 0x2ab4#64 40
+shrincs_block eRestore := symRun {} ((Survive.helperWords.drop 0).take 13) 0x29bc#64 40
 shrincs_block eTest := symRun {} (cut 186 2) 0x18e0#64 40
-shrincs_block fRestore := symRun {} ((Survive.helperWords.drop 13).take 13) 0x2ae8#64 40
+shrincs_block fRestore := symRun {} ((Survive.helperWords.drop 13).take 13) 0x29f0#64 40
 shrincs_block fTest := symRun {} (cut 222 3) 0x1970#64 40
 shrincs_block e2 := symRun {} (cut 179 3) 0x18c4#64 40
 shrincs_block e3 := symRun {} (cut 188 7) 0x18e8#64 40
@@ -115,7 +117,7 @@ theorem treeA {e : Env gd p} {h k idx : Nat} {cur : Node} {s : MachineState} (H 
   have Y := H.step yr (memAll (resMem rfl s)) (by decide)
   have ptr : y.getReg .x5 = 0x30a0#64 + BitVec.ofNat 64 k <<< 5 := by
     simp only [hy, Result.toState_getReg, e2.res, RegFile.get, E.eval, BinOp.eval, H.x25, H.x22, BitVec.reduceToNat, Nat.reduceMod]
-  have ypc : y.pc = 0x2ab4#64 := rfl
+  have ypc : y.pc = 0x29bc#64 := rfl
   clear_value y
   obtain ⟨va, vb, vc, vd, m1, m2, m3⟩ := sibX Y.fr hk H.bound
   have ob : eRestore.res.obligs y := by
@@ -261,7 +263,7 @@ theorem tail {e : Env gd p} {h idx : Nat} {cur : Node} {s : MachineState} (H : T
   have Y := H.step yr (memAll (resMem rfl s)) (by decide)
   have ptr : y.getReg .x7 = 0x30a0#64 + BitVec.ofNat 64 h <<< 5 := by
     simp only [hy, Result.toState_getReg, f1.res, RegFile.get, E.eval, BinOp.eval, H.x21, H.x22, BitVec.reduceToNat, Nat.reduceMod]
-  have ypc : y.pc = 0x2ae8#64 := rfl
+  have ypc : y.pc = 0x29f0#64 := rfl
   clear_value y
   obtain ⟨va, vb, vc, vd, m1, m2, m3⟩ := sibX Y.fr hh H.bound
   have ob : fRestore.res.obligs y := by
@@ -401,12 +403,12 @@ theorem mid {e : Env gd p} {s : MachineState} {cur : Node} (h0 : Lv e 0 s) (hpc 
 /-- The whole routine. -/
 theorem whole (MG : MergeSpec) {e : Env gd p} {s : MachineState} (hs : e.s0 = s) (hpc : s.pc = Survive.VF_PC_bgs_verify) (hsp : s.getReg .x2 + 18446744073709551472#64 = e.sp)
     (hra : s.getReg .x1 = e.ra) :
-    Sim s (ftsVerifyM gd p) 23875 655 (fun t r => t.pc = e.ra &&& ~~~1#64 ∧ t.getReg .x2 = e.sp + 144#64 ∧
+    Sim s (ftsVerifyM gd p) 22796 655 (fun t r => t.pc = e.ra &&& ~~~1#64 ∧ t.getReg .x2 = e.sp + 144#64 ∧
       RegsPreserved (.x2 :: allClob) e.s0 t ∧ MemEqOutside e.rg e.s0 t ∧ NodeRegs t .x10 .x11 .x12 r.1 ∧ NodeRegs t .x13 .x14 .x15 r.2) := by
   have hu6 : 4 ≤ gd.pos.uLog ∧ gd.pos.uLog ≤ 6 := by unfold HTPos.uLog HTPos.sh shallow; split_ifs <;> decide
   have how := owner_lt gd 0
   obtain ⟨n, hn⟩ : ∃ n, gd.pos.uLog - 1 = n + 1 := ⟨gd.pos.uLog - 2, by omega⟩
-  have hK : sumK (14 + 1) = 23233 ∧ sumB (14 + 1) = 645 := by decide
+  have hK : sumK (14 + 1) = 22241 ∧ sumB (14 + 1) = 645 := by decide
   obtain ⟨t, st, ht⟩ := entry (e := e) hs hpc hsp hra
   have hE : ftsVerifyM gd p = (ftsVerifyRoundsM gd p ROUNDS 0 >>= fun t =>
       (do let ans ← hQuery (wireRootN gd.pos.nat (gd.owner 0) 0 t.1 t.2); pure (merkleNodeOf ans)) >>= fun r =>

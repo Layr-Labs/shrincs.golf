@@ -1,3 +1,6 @@
+-- Modified 2026-12-17 (Yukon, link V2): one shared verifier path route with a three-parameter decoder (path code 204 -> 142 words; helpers, fold and boot down 0xf8), after ty-perbole's PR 1006 (submission d31e404c); base Yukon link V1 on U3 on Sikloon-btc PR 1002 (725df6cd), itself from PR 1000, PiHiker PR 993, PR 984 and matejbester PR 974.
+-- Modified 2026-12-17 (Yukon, link V1): verifier fold rolled into counted pair/mask loops (829 -> 214 words), after ty-perbole's PR 1006 (submission d31e404c); base Yukon link U3 on Sikloon-btc PR 1002 (725df6cd), itself from PR 1000, PiHiker PR 993, PR 984 and matejbester PR 974.
+-- Modified 2026-12-17 (Yukon, link U2 = our T1): verifier row-call block as counted loops; base Yukon link U1 on Sikloon-btc PR 1002 (725df6cd), itself from PR 1000, PiHiker PR 993, PR 984 and matejbester PR 974.
 -- Modified 2026-12-17 (Yukon, verifier rank tables generated at start-up): the disk (fold stream, then the 1,248-byte rank part) starts at 0xfff630; the rank tables come from PR 996's generator (`RankBoot.sg_install`, 24,367 steps for 22,699); synthSteps 106,229 -> 107,897.
 -- Modified 2026-12-17 (Yukon, pad chain on PR 993): the verifier code behind the path core moved down by 50 words; addresses and jump words follow.
 -- Modified 2026-12-17 (Yukon, path links on PR 993): the verifier code behind the path routes moved down by 164 words; addresses and jump words follow.
@@ -27,9 +30,9 @@ open DpBoot (tables fixedTail split_data table_bytes tail_len)
 
 variable {im : Image} {s t : MachineState}
 
-abbrev synthSteps := 107897
+abbrev synthSteps := 107950
 
-theorem restore (h : Schedule im) (hp : s.pc = 0x3b6c) (hr : s.getReg .x2 = W 0xfff630)
+theorem restore (h : Schedule im) (hp : s.pc = 0x30d8) (hr : s.getReg .x2 = W 0xfff630)
     (empty : Blank s) (ld : DataAt (FoldStream.src ++ RankBoot.sgCompact) 0xfff630 s) :
     ∃ t, Steps im s synthSteps synthSteps t ∧ t.pc = 0x2210 ∧
       t.getReg .x1 = 0x1004 ∧ t.getReg .x2 = 0xfa0000 ∧

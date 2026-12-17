@@ -1,3 +1,5 @@
+-- Modified 2026-12-17 (Yukon, link U3): sign boot row/emit routine (15 words) moved into never-executed sign padding at 0x2414; base Yukon link U2 on Sikloon-btc PR 1002 (725df6cd), itself from PR 1000, PiHiker PR 993, PR 984 and matejbester PR 974.
+-- Modified 2026-12-17 (Yukon, link U1 = our T3): signer row-call block as counted loops; orphan LzTape.lean removed; base Sikloon-btc PR 1002 (725df6cd), itself from PR 1000, PiHiker PR 993, PR 984 and matejbester PR 974.
 -- Modified 2026-12-17 (Yukon, signer tail as a third unpack pass): the rank install ends with the third unpack pass (`RankBoot.sg_install3`, at most 39,924 steps) reading `LzSg.top` at 0xfff7b0 and the loop in the slot at 0x17a4; restore is bounded: synthSteps 174,062 -> 189,619.
 -- Modified 2026-12-17 (Yukon, rank tables generated at start-up on PR 993): the rank tables come from PR 996's generator (`RankBoot.sg_install`, 24,367 steps in place of 22,699) reading the 1,248-byte rank part at 0xfffb20; synthSteps 172,394 -> 174,062.
 -- Modified 2026-12-17 (Yukon, two unpack passes on PR 993): restore starts at 0x7884 after the two unpack passes, from the table words at 0xff2970 and the rank stream at 0xfff520; 9,454 fewer steps without the window decoder.
@@ -34,11 +36,11 @@ set_option maxHeartbeats 1400000
 
 variable {im : Image} {s t : MachineState} {pre : List Byte}
 
-abbrev synthSteps := 189619
+abbrev synthSteps := 189653
 
 /-- Both scratch and reconstructed data are below the unchanged tail.
 The original last eight bytes of the padded NTT table remain zero. -/
-theorem restore (h : Schedule im) (hslot : CodeAt im 0x17a4 LzSg.slotCode) (hp : s.pc = 0x7884)
+theorem restore (h : Schedule im) (hslot : CodeAt im 0x17a4 LzSg.slotCode) (hp : s.pc = 0x7848)
     (empty : Blank s) (pre0 : DataAt SigWindow.dst 0xff2970 s)
     (end0 : DataAt LzSg.top 0xfff7b0 s) (size : pre.length = 4896)
     (full : pre ++ FoldStream.dst = SigWindow.dst) :

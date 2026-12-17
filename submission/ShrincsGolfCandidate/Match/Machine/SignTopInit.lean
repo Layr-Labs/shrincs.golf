@@ -1,3 +1,5 @@
+-- Modified 2026-12-17 (Yukon, link U3): sign boot row/emit routine (15 words) moved into never-executed sign padding at 0x2414; base Yukon link U2 on Sikloon-btc PR 1002 (725df6cd), itself from PR 1000, PiHiker PR 993, PR 984 and matejbester PR 974.
+-- Modified 2026-12-17 (Yukon, link U1 = our T3): signer row-call block as counted loops; orphan LzTape.lean removed; base Sikloon-btc PR 1002 (725df6cd), itself from PR 1000, PiHiker PR 993, PR 984 and matejbester PR 974.
 -- Modified 2026-12-17 (Yukon, signer tail as a third unpack pass): the signer image is 67 bytes smaller (third unpack pass in place of the tail unpacker).
 -- Modified 2026-12-17 (Yukon, rank tables generated at start-up on PR 993): the signer image is 1,136 bytes smaller (rank generator of PR 996 in place of the pair dictionary).
 -- Modified 2026-12-17 (Yukon, two unpack passes on PR 993): the signer image is 712 bytes smaller (two unpack passes in place of the tape and the window decoder).
@@ -143,7 +145,7 @@ theorem linked (h : p.Fits) (children tail : List (BitVec 32))
     let base := Release.entry children
     Release.At p.image base ∧ CodeAt p.image 0x39cc children ∧
     CodeAt p.image (base+72) code ∧ CodeAt p.image (base+340) tail ∧
-    p.image.byteSize = 14937 + 4*(children.length+tail.length) + p.extra.length := by
+    p.image.byteSize = 14709 + 4*(children.length+tail.length) + p.extra.length := by
   obtain ⟨rel,child,body⟩ := Release.linked h children (code ++ tail) rest d dec target
   obtain ⟨init,last⟩ := Fold91.split_code body
   refine ⟨rel,child,init,?_,?_⟩

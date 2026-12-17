@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, link U3): sign boot row/emit routine (15 words) moved into never-executed sign padding at 0x2414; base Yukon link U2 on Sikloon-btc PR 1002 (725df6cd), itself from PR 1000, PiHiker PR 993, PR 984 and matejbester PR 974.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
@@ -78,7 +79,7 @@ theorem valid (space : resume.length+batch.length = 53)
 
 theorem linked (space : resume.length+batch.length = 53) (hb : 939+rest.length < 2^32) :
     let im := signer resume batch main fail rest extra
-    Installed im ∧ Left.Marked im ∧ Linked im ∧ Guard.Blocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
+    Installed im ∧ Left.Marked im ∧ Linked im ∧ Guard.Blocks im ∧ CodeAt im 0x2414 Guard.bootPickHole ∧
     CodeAt im startPC [main] ∧ CodeAt im outPC [fail] ∧ CodeAt im 0x26d0 rest := by
   have len : (code ++ rest).length = 49+rest.length := List.length_append
   obtain ⟨h,retry,guard,pick,enter,stop,win,c⟩ :=
@@ -915,7 +916,7 @@ theorem image_valid (space : resume.length+batch.length = 53)
 
 theorem image_link (space : resume.length+batch.length = 53) (hb : 950+rest.length < 2^32) :
     let im := image resume batch main fail win rest extra
-    SearchAt im ∧ Left.Marked im ∧ Guard.Blocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
+    SearchAt im ∧ Left.Marked im ∧ Guard.Blocks im ∧ CodeAt im 0x2414 Guard.bootPickHole ∧
     CodeAt im startPC [main] ∧ CodeAt im outPC [fail] ∧ CodeAt im 0x26d0 [win] ∧
     CodeAt im 0x26fc rest := by
   have len : (start win rest).length = 11+rest.length := by simp [start,clearCode,setupCode]; omega
@@ -1106,7 +1107,7 @@ theorem lower_valid (space : resume.length+batch.length = 53)
 theorem lower_link (space : resume.length+batch.length = 53) (hb : 1529+rest.length < 2^32) :
     let im := lowerImage resume batch main fail win rest extra
     LowerAt im ∧ Twins.SearchAt im ∧ Left.Marked im ∧ Guard.Blocks im ∧
-    CodeAt im 0x2414 Guard.pickCode ∧ CodeAt im Sr.UO.startPC [main] ∧
+    CodeAt im 0x2414 Guard.bootPickHole ∧ CodeAt im Sr.UO.startPC [main] ∧
     CodeAt im outPC [fail] ∧ CodeAt im 0x26d0 [win] ∧ CodeAt im 0x3008 rest := by
   obtain ⟨search,mark,guard,pick,enter,stop,ok,code⟩ :=
     Twins.image_link resume batch main fail win (lowerFolds rest) extra space
@@ -1220,7 +1221,7 @@ theorem saved_valid (space : resume.length+batch.length = 53)
 theorem saved_link (space : resume.length+batch.length = 53) (hb : 1531+rest.length < 2^32) :
     let im := savedImage resume batch main fail win rest extra
     SavedAt im ∧ Twins.SearchAt im ∧ Left.Marked im ∧ Guard.Blocks im ∧
-    CodeAt im 0x2414 Guard.pickCode ∧ CodeAt im Sr.UO.startPC [main] ∧
+    CodeAt im 0x2414 Guard.bootPickHole ∧ CodeAt im Sr.UO.startPC [main] ∧
     CodeAt im outPC [fail] ∧ CodeAt im 0x26d0 [win] ∧ CodeAt im 0x3010 rest := by
   obtain ⟨lower,search,mark,guard,pick,enter,stop,ok,code⟩ :=
     lower_link resume batch main fail win (savedFolds rest) extra space
@@ -1478,7 +1479,7 @@ theorem valid (space : resume.length+batch.length = 53) (he : extra.length ≤ 6
 
 theorem linked (space : resume.length+batch.length = 53) (hb : 1815+rest.length < 2^32) :
     let im := image resume batch main fail win rest extra
-    At im ∧ Left.Marked im ∧ Guard.Blocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
+    At im ∧ Left.Marked im ∧ Guard.Blocks im ∧ CodeAt im 0x2414 Guard.bootPickHole ∧
     CodeAt im Sr.UO.startPC [main] ∧ CodeAt im outPC [fail] ∧ CodeAt im 0x26d0 [win] ∧
     CodeAt im 0x3480 rest := by
   obtain ⟨folds,search,mark,guard,pick,enter,stop,ok,code⟩ :=

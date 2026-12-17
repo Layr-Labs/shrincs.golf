@@ -1,3 +1,5 @@
+-- Modified 2026-12-17 (Yukon, link U3): sign boot row/emit routine (15 words) moved into never-executed sign padding at 0x2414; base Yukon link U2 on Sikloon-btc PR 1002 (725df6cd), itself from PR 1000, PiHiker PR 993, PR 984 and matejbester PR 974.
+-- Modified 2026-12-17 (Yukon, link U1 = our T3): signer row-call block as counted loops; orphan LzTape.lean removed; base Sikloon-btc PR 1002 (725df6cd), itself from PR 1000, PiHiker PR 993, PR 984 and matejbester PR 974.
 -- Modified 2026-12-17 (Yukon, signer tail as a third unpack pass): the stored data segment is 3,069 bytes at 0xfff400, three bytes short of the top (`boot_gap` up to 0xfffffd, `read_initial` takes a data end at or below 2^24), and the code 6,867 words.
 -- Modified 2026-12-17 (Yukon, rank tables generated at start-up on PR 993): the stored data segment is 3,024 bytes at 0xfff430 and the code 6,895 words (the signer's rank tables come from PR 996's generator).
 -- Modified 2026-12-17 (Yukon, two unpack passes on PR 993): the stored data segment is the packed one of LzSg (4,384 bytes at 0xffeee0, 6,839 code words); the start-up takes the zero gap below it (`boot_gap`, as on the PR 989 line) and the code of the two pass headers.
@@ -804,8 +806,8 @@ theorem base_addrs (h : p.Fits) :
   · rw [dataBase,d]; rfl
 
 theorem byteSize (h : p.Fits) :
-    p.image.byteSize = 14597+4*p.rest.length+p.extra.length := by
-  have k : p.image.code.length = 6867 :=
+    p.image.byteSize = 14369+4*p.rest.length+p.extra.length := by
+  have k : p.image.code.length = 6810 :=
     DpBoot.program_length (p.lengths h).1
   rw [Image.byteSize,k,(p.base_addrs h).2.2,h.words,h.empty]
 
@@ -858,6 +860,18 @@ theorem old_front (h : p.Fits) : CodeAt p.runtime mainEntry Sr.UO.offerPre := by
   have full := CodeAt.sub body 0 Sr.UO.offerPre.length (by simp [Parts.body,wotsBody])
   rw [List.drop_zero,Parts.body,wotsBody,List.take_left] at full
   exact full
+
+/-- Link U3: the sign boot row/emit routine sits in the first fifteen of the never-executed
+spare guard words at 0x2414. -/
+theorem boot_row (h : p.Fits) : CodeAt p.runtime 0x2414 DpBoot.rowHole := by
+  have bound : 1815+p.tail.length < 2^32 := by
+    have := h.limit
+    unfold MAX_PROGRAM_BYTES at this
+    rw [p.length]; omega
+  obtain ⟨_,_,_,pick,_⟩ :=
+    Lower.linked p.scan p.batch bootJump p.fail p.win p.tail p.extra h.space bound
+  have hr : CodeAt p.runtime 0x2414 DpBoot.rowHole := CodeAt.sub pick 0 15 (by decide)
+  exact hr
 
 theorem lift_retry (h : p.Fits) (u : Sr.UO.Retry.Linked p.runtime) :
     Sr.UO.Retry.Linked p.image := by
@@ -1099,7 +1113,7 @@ theorem scatter_initial (h : p.Fits) (lay : sub.layout = layout69) (code : sub.i
     read_initial (im:=p.image) (by rw [base]; decide) bound sub sk msg lay code
   rw [base] at sp d
   obtain ⟨u,m,y,su,hm,hy,up,ur,ud,um⟩ :=
-    DpBoot.startup (im:=p.runtime) (pre:=p.leading) (p.lengths h).1
+    DpBoot.startup (im:=p.runtime) (pre:=p.leading) (p.lengths h).1 (p.boot_row h)
       (Link.coefConvert_ntt p.body (p.extra ++ Lower.books))
       (Link.coefConvert_head p.body (p.extra ++ Lower.books))
       (Link.coefConvert_tape p.body (p.extra ++ Lower.books))

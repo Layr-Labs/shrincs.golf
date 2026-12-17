@@ -1,3 +1,7 @@
+-- Modified 2026-12-17 (Yukon, link V1): verifier fold rolled into counted pair/mask loops (829 -> 214 words), after ty-perbole's PR 1006 (submission d31e404c); fold code and proofs adapted from their files; base Yukon link U3 on Sikloon-btc PR 1002 (725df6cd), itself from PR 1000, PiHiker PR 993, PR 984 and matejbester PR 974.
+-- Modified 2026-12-16. Count pairs in the verifier and share the three root calls.
+-- Modified 2026-12-16 by ty-perbole. Relink the fold after mask loops and shared pair stores.
+-- Modified 2026-12-16. Share verifier chain setup across both schedules and relink both loops.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
 -- Modified 2026-12-16 by PiHiker. Enter the two-stream fold layout through x8.
@@ -136,31 +140,26 @@ theorem loaded {s : MachineState} (ro : RodataAt s) (l : Fin 4) :
 
 /-- The loop entry depends only on whether a chain absorbs siblings. -/
 def verifyIndex (l : Fin 4) (c : Nat) :=
-  if c < (row91 l).plain then 779 else 806
+  if c < (row91 l).plain then 170 else 191
 
 private def LoopMatch (l : Fin 4) (c : Nat) :=
   let words := loopCode (plainAt l c)
-  verifyIndex l c + words.length ≤ 829 ∧
+  verifyIndex l c + words.length ≤ 214 ∧
     (foldWords.drop (verifyIndex l c)).take words.length = words
 
-section
-set_option Elab.async false
-set_option maxHeartbeats 800000
-private theorem even_match (c : Nat) (hc : c < 21) : LoopMatch 0 c := by
-  interval_cases c <;> unfold LoopMatch <;> decide +kernel
+set_option maxHeartbeats 800000 in
+private theorem loop_match (l : Fin 4) (c : Nat) : LoopMatch l c := by
+  by_cases h : c < (row91 l).plain
+  · have hp : plainAt l c = true := by simp [plainAt,h]
+    simp only [LoopMatch,verifyIndex,if_pos h,hp]
+    decide +kernel
+  · have hp : plainAt l c = false := by simp [plainAt,h]
+    simp only [LoopMatch,verifyIndex,if_neg h,hp]
+    decide +kernel
 
-private theorem odd_match (c : Nat) (hc : c < 22) : LoopMatch 1 c := by
-  interval_cases c <;> unfold LoopMatch <;> decide +kernel
-end
-
-theorem verify_loop (l : Fin 4) (c : Nat) (hc : c < (row91 l).size) :
+theorem verify_loop (l : Fin 4) (c : Nat) (_hc : c < (row91 l).size) :
     CodeAt verifyImage (VF_PC_fold + BitVec.ofNat 64 (4 * verifyIndex l c)) (loopCode (plainAt l c)) := by
-  have m : LoopMatch l c := by
-    fin_cases l
-    · exact even_match c hc
-    · exact odd_match c hc
-    · exact even_match c hc
-    · exact odd_match c hc
+  have m := loop_match l c
   obtain ⟨b,e⟩ := m
   have h := CodeAt.sub codeAt_fold (verifyIndex l c) (loopCode (plainAt l c)).length
     (by rw [foldWords_length]; exact b)

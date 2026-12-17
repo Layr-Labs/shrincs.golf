@@ -1,3 +1,7 @@
+-- Modified 2026-12-16 (Yukon, digit calls): follow the digit calls; the field code sits 122 words lower and the unpacker takes 223 more cycles.
+-- Modified 2026-12-16 (Yukon, scan loop): follow the scan loop; the field code sits two words lower and the unpacker takes 1,091 more cycles.
+-- Modified 2026-12-16 (Yukon, limb loop): follow the limb-copy loop; the field code sits 250 words lower and the unpacker saves 88 cycles.
+-- Modified 2026-12-16 (Yukon, group loop): follow the shorter suffix decoder; the field code sits 580 words lower and the unpacker saves 26 cycles.
 -- Modified 2026-12-16 by PiHiker. Place the shared scan after the unpack return to remove one jump, as in PR 981.
 -- Modified 2026-12-16 by PiHiker. Read all 133 chain fields with one counted loop.
 -- Modified 2026-12-16 by PiHiker for the common path reader.
@@ -494,12 +498,12 @@ private theorem rad_bounds (i : Nat) (hi : i < 179) :
   omega
 
 private def returnCode := [0x00100513#32, 0x00008067#32]
-shrincs_block returnBlock := symRun {} returnCode (suffixPC 1245) 2
+shrincs_block returnBlock := symRun {} returnCode (suffixPC 291) 2
 
 private theorem do_return (s : MachineState) (hp : s.pc = suffixPC (start false 5)) :
     ∃ t, Steps verifyImage s 2 2 t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = 1#64 ∧
       RegsPreserved [.x10] s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  have he : wireCarryStart 5 = 1245 := by decide +kernel
+  have he : wireCarryStart 5 = 291 := by decide +kernel
   have hc := codeAt_wireReturn
   rw [he] at hc
   simp only [start, Bool.false_eq_true, if_false] at hp
@@ -523,7 +527,7 @@ private def chainClob : List Reg :=
   [.x5,.x6,.x7,.x11,.x12,.x13,.x15,.x16,.x17,.x20,.x28]
 
 private def chainPC (i : Nat) :=
-  if i < 133 then suffixPC 1144 else suffixPC (wireCarryStart 0)
+  if i < 133 then suffixPC 190 else suffixPC (wireCarryStart 0)
 
 private def ChainState (s : MachineState) (i : Nat) : Prop :=
   s.pc = chainPC i ∧ s.getReg .x12 = BitVec.ofNat 64 (chainOff i) ∧
@@ -536,7 +540,7 @@ private def chainSeed (i : Nat) : SymState :=
   ⟨r.set .x20 (.c (BitVec.ofNat 64 (slotA i))), [], []⟩
 
 private theorem chainSeed_eq {i : Nat} {s : MachineState} (hi : i < 133)
-    (h : ChainState s i) : (chainSeed i).toState s (suffixPC 1144) = s := by
+    (h : ChainState s i) : (chainSeed i).toState s (suffixPC 190) = s := by
   obtain ⟨hp,a,b,c,d⟩ := h
   rw [chainPC, if_pos hi] at hp
   refine MachineState.ext' ?_ rfl rfl hp.symm rfl rfl rfl rfl
@@ -565,7 +569,7 @@ private def chainResult (i : Nat) (rf : RegFile) : Result :=
 /-- Each iteration is checked with arbitrary initial RAM. The two shift
 amounts are masked by the RV64 instructions themselves, even at k = 0. -/
 private def ChainOK (i : Nat) : Prop :=
-  ∃ rf, symRunAux {} wireChainLoop (suffixPC 1144) 27 (chainSeed i) =
+  ∃ rf, symRunAux {} wireChainLoop (suffixPC 190) 27 (chainSeed i) =
       some (chainResult i rf) ∧
     regFilePreserved chainClob rf = true ∧
     rf.get .x12 = .c (BitVec.ofNat 64 (chainOff (i+1))) ∧
@@ -612,7 +616,7 @@ private theorem chain_step {s : MachineState} {i : Nat} {raw : Sig} {d : Nat}
   let r := chainResult i rf
   have run := (symRunAux_sound {} verifyImage s _ _ _ _ _ hc codeAt_wireLoop
     (by simp [chainResult])).1
-  change Steps verifyImage ((chainSeed i).toState s (suffixPC 1144)) 27 27
+  change Steps verifyImage ((chainSeed i).toState s (suffixPC 190)) 27 27
     (r.st.toState s (chainPC (i+1))) at run
   rw [chainSeed_eq hi hs] at run
   refine ⟨_, run, ?_, SymState.regsPreserved hregs s _, ?_⟩
@@ -631,7 +635,7 @@ private theorem chain_step {s : MachineState} {i : Nat} {raw : Sig} {d : Nat}
       show (57#64 : Word).toNat % 64 = 57 from rfl,
       show (121:Nat)-64 = 57 from rfl, v]
 
-shrincs_block chainInitBlock := symRun {} wireChainInit (suffixPC 1141) 3
+shrincs_block chainInitBlock := symRun {} wireChainInit (suffixPC 187) 3
 
 private theorem chain_prefix (s : MachineState) (raw : Sig) (ds : List Nat)
     (hp : s.pc = VF_PC_unpack_chains) (hr : readBuffer s 80 2754 = raw)
@@ -686,7 +690,7 @@ private theorem unpack_good (hd : FamilyChecked false)
     (s : MachineState) (raw : Sig) (p : ParsedSig)
     (hpc : s.pc = VF_PC_unpack_sig) (hro : RodataAt s) (hraw : readBuffer s 80 2754 = raw)
     (hp : decodeSig raw = some p) :
-    ∃ t, Steps verifyImage s 9916 15796 t ∧ RegsPreserved allClob s t ∧
+    ∃ t, Steps verifyImage s 11050 16996 t ∧ RegsPreserved allClob s t ∧
       MemEqOutside unpackRanges s t ∧ t.pc = s.getReg .x1 &&& ~~~1#64 ∧ t.getReg .x10 = 1#64 ∧
       ∃ ds, decodeChecked smallRad (raw.extractLsb' OFF_SMALL SMALL_BITS).toNat = some ds ∧
         RawSigAt t (rawFields raw ds) := by
@@ -714,8 +718,8 @@ private theorem unpack_good (hd : FamilyChecked false)
       ((rv _ (by decide)).trans h8) ((rv _ (by decide)).trans h9) ((rv _ (by decide)).trans h18)
       (by simp) 5 le_rfl
   obtain ⟨t, stt, pt, ok, rt, mt⟩ := do_return w pw
-  have n₁ : start false 0 = 1171 := by decide +kernel
-  have n₂ : start false 5 = 1245 := by decide +kernel
+  have n₁ : start false 0 = 217 := by decide +kernel
+  have n₂ : start false 5 = 291 := by decide +kernel
   rw [n₁, n₂] at stw
   have r : RegsPreserved allClob s w :=
     (ru.trans (c := allClob) rv (fun _ h => h) (by decide)).trans rw' (fun _ h => h) (by decide)
@@ -783,7 +787,7 @@ theorem unpack_spec : UnpackSpec := by
       obtain ⟨t, st', pt, rt, mt⟩ :=
         suffix_check_wire u (raw.extractLsb' OFF_SMALL SMALL_BITS).toNat (BitVec.isLt _) pu hb hl
       rw [if_neg bad] at st' pt
-      exact ⟨t, 6236, 12116, by decide, by decide, st.trans st',
+      exact ⟨t, 7370, 13316, by decide, by decide, st.trans st',
         ru.trans rt (fun _ h => h) (by decide),
         (unpack_frame mu (by decide)).trans (fun a _ => mt a), pt⟩
     · obtain ⟨_, t, st, pt, rt, mt⟩ := unpack_salt_reject s raw hpc hraw (Nat.le_of_not_gt hs)
@@ -792,6 +796,6 @@ theorem unpack_spec : UnpackSpec := by
     obtain ⟨t, st, rt, mt, pt, ok, post⟩ :=
       unpack_good (fun i hi => carries_checked ⟨i,hi⟩)
         s raw p hpc hro hraw e
-    exact ⟨t, 9916, 15796, by decide, by decide, st, rt, mt, pt, ok, post⟩
+    exact ⟨t, 11050, 16996, by decide, by decide, st, rt, mt, pt, ok, post⟩
 
 end ShrincsGolfCandidate.S2769.Machine.Survive

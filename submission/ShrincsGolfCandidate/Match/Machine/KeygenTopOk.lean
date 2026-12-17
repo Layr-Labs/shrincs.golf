@@ -4,6 +4,7 @@
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Compute the original table at runtime. Charge both relocation jumps, every table
 -- record and all front-end costs in the key generation simulation.
+-- Modified 2026-12-16 (Yukon, packed data): sizes and data base for the packed key-generator data segment; the installed book and descriptors are compared with the unpacked region by a kernel evaluation.
 import ShrincsGolfCandidate.Match.Machine.NttKg
 import ShrincsGolfCandidate.Match.Machine.UFts
 import ShrincsGolfCandidate.Match.Machine.SrAll
@@ -83,9 +84,13 @@ theorem body_length : (searchBody rest).length = 192+rest.length := by
     show emptyCode.length = 2 from rfl]
   omega
 
-theorem packed_size : (packedImage rest).byteSize = 6784+4*rest.length := by
-  rw [packedImage,kg_boot_size,body_length,top_bounds.2.2.2]
+theorem packed_size : (packedImage rest).byteSize = 6389+4*rest.length := by
+  rw [packedImage,kg_boot_size,body_length]
   omega
+
+/-- The unpacked data segment holds the installed book and the fold descriptors. -/
+theorem kg_book_match : Lz.bytesMatch (book 3 ++ FoldGen.kgDesc) Lz.kgLzOut 0 = true := by
+  decide +kernel
 
 structure SearchLink (im : Image) : Prop where
   args : CodeAt im 0x2134 searchArgs
@@ -96,7 +101,8 @@ structure SearchLink (im : Image) : Prop where
 
 theorem search_link (fit : 192+rest.length ≤ MAX_PROGRAM_BYTES) : SearchLink rest (packedImage rest) := by
   have body : CodeAt (packedImage rest) 0x2134 (searchBody rest) :=
-    KgLoad.code_at (tree_link (searchBody rest) (book 3) (by rwa [body_length])).2.2.2 (by decide)
+    KgLoad.code_at (pre:=book 3)
+      (tree_link (searchBody rest) (book 3) (by rwa [body_length])).2.2.2 (by decide)
   obtain ⟨a,b⟩ := split_code body
   obtain ⟨c,d⟩ := split_code b
   obtain ⟨e,f⟩ := split_code d
@@ -159,7 +165,7 @@ theorem htTree_spec {stop : Word} (sub : Submission) (sk : SecretKey)
         (∀ p, out.top = some p → FitPair (htShape 3) p) ∧
         c.blocks ≤ leafBlocks+111744 ∧ c.cycles ≤ treeCycles := by
   have prefixRun := kg_boot_leaves (searchBody rest) (book 3) sub sk hk code
-    top_bounds.2.2.2 (by rw [body_length,ht])
+    top_bounds.2.2.2 (by rw [body_length,ht]) kg_book_match
   unfold htTreeS treeSteps
   refine SimRun.bind_flat prefixRun ?_
   rintro t lv c ⟨hp,sp,_,bookAt,rows,cyc,blocks⟩ _
@@ -193,11 +199,11 @@ theorem ending_length : (ending rest).length = 129+rest.length := by
   rw [ending,List.length_cons,List.length_append,show resultCode.length = 128 from rfl]
   omega
 
-theorem program_size : (program rest).byteSize = 7300+4*rest.length := by
+theorem program_size : (program rest).byteSize = 6905+4*rest.length := by
   rw [program,packed_size,ending_length]
   omega
 
-theorem program_fits : (program rest).byteSize < MAX_PROGRAM_BYTES ↔ rest.length < 260319 := by
+theorem program_fits : (program rest).byteSize < MAX_PROGRAM_BYTES ↔ rest.length < 260418 := by
   rw [program_size,MAX_PROGRAM_BYTES]
   omega
 
@@ -206,7 +212,7 @@ theorem program_fold_code : CodeAt (program rest) 0x1608 (Fold91.leafCode 3) := 
   have read := keygen_fold_code (startCode ++ foldSetup ++ foldHeader)
     (foldNext ++ searchBody (ending rest)) (book 3) (by rw [n]; decide)
   rw [n] at read
-  exact KgLoad.code_at read (by decide)
+  exact KgLoad.code_at (pre:=book 3) read (by decide)
 
 /-- Read from the regenerated runtime suffix, after the fold loader has finished. -/
 theorem program_fold_table {t : MachineState}
@@ -9030,15 +9036,15 @@ variable (tail : List (BitVec 32))
 
 def linked := Select.code 0xd31ff06f tail
 
-theorem linked_size : (program (linked tail)).byteSize = 8100 + 4*tail.length := by
+theorem linked_size : (program (linked tail)).byteSize = 7705 + 4*tail.length := by
   rw [program_size,linked,Select.code_length]
   omega
 
-theorem linked_fits : (program (linked tail)).byteSize < MAX_PROGRAM_BYTES ↔ tail.length < 260119 := by
+theorem linked_fits : (program (linked tail)).byteSize < MAX_PROGRAM_BYTES ↔ tail.length < 260218 := by
   rw [program_fits,linked,Select.code_length]
   omega
 
-theorem linked_at (fit : tail.length < 260119) :
+theorem linked_at (fit : tail.length < 260218) :
     Select.Installed (program (linked tail)) 0x2638 0x2438 ∧
     CodeAt (program (linked tail)) 0x2958 tail := by
   have link := result_link (linked tail) (by rw [linked,Select.code_length,MAX_PROGRAM_BYTES]; omega)
@@ -9052,7 +9058,7 @@ theorem children_of_runs
       (BitVec.ofNat 64 0xfed310)) : Children tail :=
   Select.direct_children (base := 0x2638) runs
 
-theorem driver_of_children (fit : tail.length < 260119) (children : Children tail) :
+theorem driver_of_children (fit : tail.length < 260218) (children : Children tail) :
     Driver (linked tail) := by
   intro u ys m n l r shape sp
   have c := Select.continuation (fill := 0x21ec) (ys := ys) (linked_at tail fit).1 children shape sp
@@ -9065,18 +9071,18 @@ theorem driver_of_children (fit : tail.length < 260119) (children : Children tai
       (fun _ _ _ _ _ res => ⟨by rw [sp]; exact res.1.1,res.2⟩)
 
 theorem keygen_ok_of_children (imgs : Program → Image)
-    (code : imgs .keygen = program (linked tail)) (fit : tail.length < 260119)
+    (code : imgs .keygen = program (linked tail)) (fit : tail.length < 260218)
     (linked_len : (linked tail).length = 832) (children : Children tail) : Top.ProgOkP layout69 imgs .keygen :=
   progOk_of_driver (linked tail) imgs code (by rw [linked,Select.code_length,MAX_PROGRAM_BYTES]; omega)
     linked_len (driver_of_children tail fit children)
 
 def continuation := linked Select.Fallback.keygenTail
 
-theorem tail_fit : Select.Fallback.keygenTail.length < 260119 := by
+theorem tail_fit : Select.Fallback.keygenTail.length < 260218 := by
   rw [Select.Fallback.keygenTail,Select.Fallback.schedule_length]
   decide
 
-theorem continuation_fit : continuation.length < 260319 := by
+theorem continuation_fit : continuation.length < 260418 := by
   rw [continuation,linked,Select.code_length,Select.Fallback.keygenTail,
     Select.Fallback.schedule_length]
   decide
@@ -9085,7 +9091,7 @@ theorem continuation_words : continuation.length = 832 := by
   rw [continuation,linked,Select.code_length,Select.Fallback.keygenTail,
     Select.Fallback.schedule_length]
 
-theorem continuation_size : (program continuation).byteSize = 10628 := by
+theorem continuation_size : (program continuation).byteSize = 10233 := by
   rw [continuation,linked_size,Select.Fallback.keygenTail,Select.Fallback.schedule_length]
 
 theorem continuation_at : CodeAt (program continuation) 0x2958 Select.Fallback.keygenTail :=
@@ -9120,21 +9126,21 @@ def images69 (sg : Image) : Program → Image
 
 theorem installed (sg : Image) : images69 sg .keygen = program continuation := rfl
 
-theorem keygen_byteSize (sg : Image) : (images69 sg .keygen).byteSize = 10628 :=
+theorem keygen_byteSize (sg : Image) : (images69 sg .keygen).byteSize = 10233 :=
   continuation_size
 
 /-- The table lengths fix the initial stack pointer independently of the signer. -/
 theorem keygen_extent :
-    (program continuation).code.length = 2433 ∧
-    (program continuation).data.length = 896 ∧
-    dataBase (program continuation) = 0xfffc80 := by
+    (program continuation).code.length = 2465 ∧
+    (program continuation).data.length = 373 ∧
+    dataBase (program continuation) = 0xfffe80 := by
   have layout := kg_boot_data (searchBody (ending continuation))
     (Sr.Packed.Setup.book 3) Sr.Packed.Setup.top_bounds.2.2.2
-  have data : (program continuation).data.length = 896 := layout.1
+  have data : (program continuation).data.length = 373 := layout.1
   refine ⟨?_,data,layout.2.1⟩
   have size := continuation_size
   rw [Image.byteSize,data] at size
-  exact (show ∀ n : Nat, 4*n + 896 = 10628 → n = 2433 by intro n; omega) _ size
+  exact (show ∀ n : Nat, 4*n + 373 = 10233 → n = 2465 by intro n; omega) _ size
 
 theorem keygen_valid : (program continuation).Valid Red.Sizes69 layout69 := by
   refine ⟨continuation_size.trans_lt (by decide), ?_⟩
@@ -9145,7 +9151,7 @@ theorem keygen_valid : (program continuation).Valid Red.Sizes69 layout69 := by
 /-- Includes seed expansion, both search paths, all public-key queries and HALT. -/
 theorem keygen_cycles (sg : Image) (h : Hash) (sk : SecretKey) :
     (evalWithAnswerFn h ((Top.sub69 layout69 (images69 sg)).run .keygen sk)).cycles ≤
-      278979986 := by
+      278988440 := by
   refine le_trans (eval_run_cycles (Top.sub69 layout69 (images69 sg)) .keygen sk h).le ?_
   exact ((program_sim_bounded continuation (images69 sg) sk (installed sg)
     continuation_room continuation_words continuation_exits).eval h).2.2.2

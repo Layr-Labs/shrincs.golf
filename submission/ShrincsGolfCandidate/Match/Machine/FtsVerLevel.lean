@@ -1,3 +1,7 @@
+-- Modified 2026-12-16 (Yukon, digit calls): the verifier code behind the suffix groups moved down by 122 words; addresses and jump words follow.
+-- Modified 2026-12-16 (Yukon, scan loop): the verifier code behind the long-division scan moved down by 210 words; addresses and jump words follow.
+-- Modified 2026-12-16 (Yukon, limb loop): the verifier code behind the suffix limb copy moved down by 250 words; addresses and jump words follow.
+-- Modified 2026-12-16 (Yukon, group loop): the verifier code behind the suffix groups moved down by 580 words; addresses and jump words follow.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
 -- Modified 2026-12-16 by PiHiker. Cycle proof adapted from @hashsmasher420, PR #979, 4553fa5f66d0 (Apache-2.0).
@@ -36,14 +40,14 @@ theorem codeAt_VF_run_chain : CodeAt verifyImage VF_PC_run_chain CODE_run_chain 
   exact link
 
 /-- Rank lookup, guard length, nonce level and both path jumps in the installed code. -/
-def CODE_bgs_verify := (((((((((((((((Machine.CODE_bgs_verify).set 24 0x3a5020ef#32).set 42 0x01100313#32).set 45 0xae5ff0ef#32).set 62 0x1150006f#32).set 64 0x448000ef#32).set 88 0xa39ff0ef#32).set 117 0x9c5ff0ef#32).set 150 0x003d4293#32).set 157 0x8d5ff0ef#32).set 160 0x2f8000ef#32).set 163 0x2bc000ef#32).set 181 0x7680206f#32).set 208 0x809ff0ef#32).set 209 0x234000ef#32).set 217 0x70c0206f#32
+def CODE_bgs_verify := (((((((((((((((Machine.CODE_bgs_verify).set 24 0x17d010ef#32).set 42 0x01100313#32).set 45 0xae5ff0ef#32).set 62 0x1150006f#32).set 64 0x448000ef#32).set 88 0xa39ff0ef#32).set 117 0x9c5ff0ef#32).set 150 0x003d4293#32).set 157 0x8d5ff0ef#32).set 160 0x2f8000ef#32).set 163 0x2bc000ef#32).set 181 0x5400106f#32).set 208 0x809ff0ef#32).set 209 0x234000ef#32).set 217 0x4e40106f#32
 
 theorem codeAt_VF_bgs_verify : CodeAt verifyImage VF_PC_bgs_verify CODE_bgs_verify := by
   have link := CodeAt.sub codeAt_routines 320 241 (by rw [routineWords_length]; decide)
   rw [show (routineWords.drop 320).take 241 = CODE_bgs_verify by decide +kernel] at link
   exact link
 
-def CODE_sm := ((((((((Machine.CODE_sm).set 20 0xf6dff06f#32).set 137 0x2b8020ef#32).set 142 0x918ff0ef#32).set 145 0xec8ff06f#32).set 146 0x908ff0ef#32).set 147 0xeb8ff06f#32).set 160 0x8d0ff0ef#32).set 177 0xe48ff06f#32
+def CODE_sm := ((((((((Machine.CODE_sm).set 20 0xf6dff06f#32).set 137 0x090010ef#32).set 142 0x918ff0ef#32).set 145 0xec8ff06f#32).set 146 0x908ff0ef#32).set 147 0xeb8ff06f#32).set 160 0x8d0ff0ef#32).set 177 0xe48ff06f#32
 
 theorem codeAt_VF_sm : CodeAt verifyImage VF_PC_sm CODE_sm := by
   have link := CodeAt.sub codeAt_routines 830 178 (by rw [routineWords_length]; decide)

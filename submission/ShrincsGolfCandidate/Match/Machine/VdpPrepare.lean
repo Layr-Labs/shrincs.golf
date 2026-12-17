@@ -1,3 +1,7 @@
+-- Modified 2026-12-16 (Yukon, digit calls): the verifier code behind the suffix groups moved down by 122 words; addresses and jump words follow.
+-- Modified 2026-12-16 (Yukon, scan loop): the verifier code behind the long-division scan moved down by 210 words; addresses and jump words follow.
+-- Modified 2026-12-16 (Yukon, limb loop): the verifier code behind the suffix limb copy moved down by 250 words; addresses and jump words follow.
+-- Modified 2026-12-16 (Yukon, group loop): the verifier code behind the suffix groups moved down by 580 words; addresses and jump words follow.
 -- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
 -- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
 -- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
@@ -27,10 +31,10 @@ def Blank (s : MachineState) :=
 
 /-- The entry has only the shortened suffix in memory. Initialize the
 constant row in memory below it, before relocating the prefix. -/
-theorem init_prefix (h : Schedule im) (hp : s.pc = 0x5504) (r : s.getReg .x2 = W 0xfff030) :
-    ∃ u, Steps im s 9 9 u ∧ u.pc = 0x576c ∧ u.getReg .x8 = W 0xfff030 ∧
+theorem init_prefix (h : Schedule im) (hp : s.pc = 0x42dc) (r : s.getReg .x2 = W 0xfff030) :
+    ∃ u, Steps im s 9 9 u ∧ u.pc = 0x4544 ∧ u.getReg .x8 = W 0xfff030 ∧
       u.getReg .x9 = W 0xff3c90 ∧ u.getReg .x10 = W (0xfff030+438) ∧ u.getReg .x11 = W (scratch 0) ∧
-      u.getReg .x1 = 0x5528 ∧ u.getMem (W (scratch 0)) = 1#64 ∧
+      u.getReg .x1 = 0x4300 ∧ u.getMem (W (scratch 0)) = 1#64 ∧
       MemEqOutside [(scratch 0,scratch 0+8)] s u := by
   have st := symRun_sound prepareBlock h.prepare s hp (by simp only [prepareBlock.res,Result.obligs,Oblig.all])
   let u := prepareBlock.res.toState s
@@ -54,10 +58,10 @@ theorem init_prefix (h : Schedule im) (hp : s.pc = 0x5504) (r : s.getReg .x2 = W
 def Work (d e : Nat) (s t : MachineState) :=
   MemEqOutside [(scratch 1,scratch 11+3552),(d,e)] s t
 
-theorem copy_prefix (h : Schedule im) (hp : s.pc = 0x5504)
+theorem copy_prefix (h : Schedule im) (hp : s.pc = 0x42dc)
     (r : s.getReg .x2 = W 0xfff030) (empty : Blank s)
     (ld : DataAt FoldStream.src 0xfff030 s) :
-    ∃ t, Steps im s 3514 3514 t ∧ t.pc = 0x5528 ∧ t.getReg .x11 = W (scratch 0) ∧
+    ∃ t, Steps im s 3514 3514 t ∧ t.pc = 0x4300 ∧ t.getReg .x11 = W (scratch 0) ∧
       t.getReg .x9 = W 0xff4a40 ∧ (∀ w p, CellRow t w p 0) ∧
       Pad t ∧ DataAt FoldStream.dst 0xff3c90 t ∧
       MemEqOutside [(scratch 0,scratch 0+8),(0xff3c90,0xff4a40)] s t := by

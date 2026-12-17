@@ -1,3 +1,7 @@
+-- Modified 2026-12-16 (Yukon, digit calls): the verifier code behind the suffix groups moved down by 122 words; addresses and jump words follow.
+-- Modified 2026-12-16 (Yukon, scan loop): the verifier code behind the long-division scan moved down by 210 words; addresses and jump words follow.
+-- Modified 2026-12-16 (Yukon, limb loop): the verifier code behind the suffix limb copy moved down by 250 words; addresses and jump words follow.
+-- Modified 2026-12-16 (Yukon, group loop): the verifier code behind the suffix groups moved down by 580 words; addresses and jump words follow.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
 -- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
@@ -198,7 +202,7 @@ theorem verify_init (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
       ∀ a : Word, 2834 ≤ a.toNat → a.toNat < diskBase → s.getMem a = 0 :=
   (verify_fold msg pk sig).symm ▸ loaded_spec verifyDisk verifyDisk_length msg pk sig
 
-private def entryCode : List (BitVec 32) := [0x504040ef#32]
+private def entryCode : List (BitVec 32) := [0x2dc030ef#32]
 shrincs_block surviveEntry := symRun {} entryCode VF_PC_vf_start 1
 
 /-- The used low bits of any loaded signature word agree with the wire, including its final partial word. -/

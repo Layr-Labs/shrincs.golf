@@ -1,6 +1,8 @@
 -- Modified 2026-12-16 by PiHiker. Link @prasincs PR 982 fold generation to the compressed NTT driver.
+-- Modified 2026-12-16 (Yukon, packed data): the data segment is stored packed; the entry word jumps to an unpacking stage appended to the code, which rebuilds the old segment and continues at the generator.
 import ShrincsGolfCandidate.Match.Machine.FoldGen
 import ShrincsGolfCandidate.Match.Machine.NttLink
+import ShrincsGolfCandidate.Match.Machine.LzKg
 
 namespace ShrincsGolfCandidate.S2769.Machine.KgLoad
 
@@ -12,12 +14,14 @@ open Survive.Fold91 (row91)
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1600000
 
-def entry := 0x5580206f#32
+def entry := 0x6040206f#32
 def rear := 0xfbdfd06f#32
 
-/-- Replace the entry word and preserve the PC of the NTT code. -/
-def program (im : Image) (pre : List Byte) : Image :=
-  ⟨entry :: (im.code.drop 1 ++ driver rear ++ FoldGen.kgGenCode),pre ++ FoldGen.kgDesc⟩
+/-- Replace the entry word and preserve the PC of the NTT code.  The data segment is the
+packed form of `pre ++ FoldGen.kgDesc` (for the book that is installed); the unpacking stage
+follows the generator. -/
+def program (im : Image) (_pre : List Byte) : Image :=
+  ⟨entry :: (im.code.drop 1 ++ driver rear ++ (FoldGen.kgGenCode ++ LzKg.stage)),LzKg.data⟩
 
 variable {im : Image} {pre : List Byte}
 
@@ -26,33 +30,41 @@ theorem code_at {p : Word} {ws : List (BitVec 32)}
   have h := packed_code (entry:=entry) (back:=rear) (suffix:=pre) hc lo
   obtain ⟨l,a,e,f⟩ := h
   refine ⟨l,a,e,?_⟩
-  change ws <+: ((entry :: (im.code.drop 1 ++ driver rear)) ++ FoldGen.kgGenCode).drop _
+  change ws <+: ((entry :: (im.code.drop 1 ++ driver rear)) ++ (FoldGen.kgGenCode ++ LzKg.stage)).drop _
   rw [List.drop_append]
   exact f.trans (List.prefix_append _ _)
 
 theorem program_length (len : im.code.length = 2254) :
-    (program im pre).code.length = 2433 := by
+    (program im pre).code.length = 2465 := by
   simp only [program,List.length_cons,List.length_append,List.length_drop,
-    len,driver_length,FoldGen.kgGenCode_length]
+    len,driver_length,FoldGen.kgGenCode_length,LzKg.stage_length]
 
 theorem program_at (len : im.code.length = 2254) :
     CodeAt (program im pre) 0x1000 [entry] ∧
-    CodeAt (program im pre) 0x3338 (driver rear) ∧ CodeAt (program im pre) 0x3558 FoldGen.kgGenCode := by
+    CodeAt (program im pre) 0x3338 (driver rear) ∧ CodeAt (program im pre) 0x3558 FoldGen.kgGenCode ∧
+    CodeAt (program im pre) 0x3604 LzKg.stage := by
   have body : (entry :: im.code.drop 1).length = 2254 := by
     rw [List.length_cons,List.length_drop,len]
-  refine ⟨?_,?_,?_⟩
-  · apply CodeAt.of_append (pre:=[]) (post:=im.code.drop 1 ++ driver rear ++ FoldGen.kgGenCode)
+  refine ⟨?_,?_,?_,?_⟩
+  · apply CodeAt.of_append (pre:=[])
+      (post:=im.code.drop 1 ++ driver rear ++ (FoldGen.kgGenCode ++ LzKg.stage))
     · rfl
     · rfl
     · decide
-  · apply CodeAt.of_append (pre:=entry :: im.code.drop 1) (post:=FoldGen.kgGenCode)
+  · apply CodeAt.of_append (pre:=entry :: im.code.drop 1) (post:=FoldGen.kgGenCode ++ LzKg.stage)
     · simp only [program,List.cons_append,List.append_assoc]
     · rw [body];rfl
     · rw [body,driver_length];decide
-  · apply CodeAt.of_append (pre:=(entry :: im.code.drop 1) ++ driver rear) (post:=[])
-    · simp only [program,List.append_nil,List.cons_append]
+  · apply CodeAt.of_append (pre:=(entry :: im.code.drop 1) ++ driver rear) (post:=LzKg.stage)
+    · simp only [program,List.cons_append,List.append_assoc]
     · rw [List.length_append,body,driver_length];rfl
     · rw [List.length_append,body,driver_length,FoldGen.kgGenCode_length];decide
+  · apply CodeAt.of_append (pre:=(entry :: im.code.drop 1) ++ driver rear ++ FoldGen.kgGenCode)
+      (post:=[])
+    · simp only [program,List.append_nil,List.cons_append,List.append_assoc]
+    · rw [List.length_append,List.length_append,body,driver_length,FoldGen.kgGenCode_length];rfl
+    · rw [List.length_append,List.length_append,body,driver_length,FoldGen.kgGenCode_length,
+        LzKg.stage_length];decide
 
 private theorem jump {s : MachineState} {p : Word} {d : BitVec 21}
     (hf : fetch im s = some (.base (.JAL .x0 d)))
@@ -63,38 +75,52 @@ private theorem jump {s : MachineState} {p : Word} {d : BitVec 21}
   exact Steps.step hf hs (Steps.refl _)
 
 
-abbrev steps := NttBoot.bootSteps + 5936
-abbrev cycles := NttBoot.bootCycles + 8204
+abbrev steps := NttBoot.bootSteps + 5936 + LzKg.stageSteps
+abbrev cycles := NttBoot.bootCycles + 8204 + LzKg.stageSteps
 
 theorem startup {s : MachineState} (len : im.code.length = 2254)
-    (np : pre.length = 864) (hp : s.pc = 0x1000) (hr : s.getReg .x2 = W 0xfffc80)
+    (np : pre.length = 864) (hp : s.pc = 0x1000) (hr0 : s.getReg .x2 = W 0xfffe80)
     (pad : s.getMem (W (0xfed310+74616)) = 0#64)
-    (ld : DataAt (pre ++ FoldGen.kgDesc) 0xfffc80 s) :
+    (ld0 : DataAt LzKg.data 0xfffe80 s)
+    (hz : ∀ a : Word, 0xfffc80 ≤ a.toNat → (a.toNat < 0xfffe80 ∨ 0xfffff5 ≤ a.toNat) →
+      s.getMem a = 0#64)
+    (hm : Lz.bytesMatch (pre ++ FoldGen.kgDesc) Lz.kgLzOut 0 = true) :
     ∃ t m y, Steps (program im pre) s m y t ∧ m ≤ steps ∧ y ≤ cycles ∧
       t.pc = 0x13dc ∧ t.getReg .x2 = W 0xfed310 ∧
       DataAt (Ntt.data ++ List.replicate 8 0 ++ (pre ++ paddedFoldTable (row91 3))) 0xfed310 t ∧
       DataAt pre 0xfff690 t ∧ MemEqOutside [(0xfed310,0x1000000)] s t := by
-  obtain ⟨hf,hc,h⟩ := program_at (pre:=pre) len
-  let u := s.setPC 0x3558
-  have dec : decodeInstruction entry = some (.base (.JAL .x0 9560#21)) := rfl
-  have su : Steps (program im pre) s 1 1 u :=
+  obtain ⟨hf,hc,h,hs⟩ := program_at (pre:=pre) len
+  let u0 := s.setPC 0x3604
+  have dec : decodeInstruction entry = some (.base (.JAL .x0 9732#21)) := rfl
+  have su0 : Steps (program im pre) s 1 1 u0 :=
     jump ((CodeAt.fetch_at hf 0 entry rfl s hp).trans dec) (by rw [hp];rfl)
+  obtain ⟨u,k,hk,uk,up,hr,ld,um⟩ :=
+    LzKg.run hs (target:=pre ++ FoldGen.kgDesc)
+      (by rw [List.length_append,np,FoldGen.kgDesc_length]) hm u0 rfl
+      (MachineState.getReg_setPC.trans hr0)
+      (fun i hi => MachineState.getMem_setPC.trans (ld0 i hi))
+      (fun a lo hi => MachineState.getMem_setPC.trans (hz a lo hi))
+  have hk' : k ≤ 8454 := hk
+  have su : Steps (program im pre) s (1+k) (1+k) u := su0.trans uk
+  have um' (q : Word) (hq : q.toNat < 0xfffc80 ∨ 0x1000000 ≤ q.toNat) : u.getMem q = s.getMem q :=
+    (um q (by simp;omega)).trans MachineState.getMem_setPC
   have desc := FoldGen.dataAt_drop ld (by rw [np])
   rw [np] at desc
-  obtain ⟨v,uv,vp,vr,read,tab,vm⟩ := FoldGen.kg_gen_run h u rfl hr desc
+  obtain ⟨v,uv,vp,vr,read,tab,vm⟩ := FoldGen.kg_gen_run h u up hr desc
   have preV : DataAt pre 0xfff690 v := by
     intro i hi
     have cell := ld i (by rw [List.length_append];omega)
     rw [Machine.drop_take_left (by rw [np] at hi ⊢;omega)] at cell
     exact (read i (by omega)).trans cell
   have vd := joinData preV tab (by rw [np]) (by rw [np])
-  have vz : v.getMem (W (0xfed310 + 74616)) = 0#64 := (vm _ (Or.inl (by decide))).trans pad
+  have vz : v.getMem (W (0xfed310 + 74616)) = 0#64 :=
+    (vm _ (Or.inl (by decide))).trans ((um' _ (Or.inl (by decide))).trans pad)
   obtain ⟨x,i,c,vx,hi,hy,xp,xr,xd,xm⟩ :=
     install (s:=v) (a:=0xfed310) (suffix:=pre ++ paddedFoldTable (row91 3)) hc kg_jumps.rear vp vr
       (by decide) (by rw [List.length_append,np,Keygen.table_size];decide) vz vd
   refine ⟨x,_,_,(su.trans uv).trans vx,?_,?_,xp,xr,xd,?_,?_⟩
-  · unfold steps bootSteps;omega
-  · unfold cycles bootCycles;omega
+  · unfold steps bootSteps LzKg.stageSteps;omega
+  · unfold cycles bootCycles LzKg.stageSteps;omega
   · intro j hj
     refine (xm _ ?_).trans (preV j hj)
     simp only [List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true]
@@ -102,6 +128,6 @@ theorem startup {s : MachineState} (len : im.code.length = 2254)
     omega
   · intro q hq
     have out : q.toNat < 0xfed310 ∨ 0x1000000 ≤ q.toNat := hq _ (List.mem_cons_self ..)
-    exact (xm q (by simp;omega)).trans (vm q (by omega))
+    exact (xm q (by simp;omega)).trans ((vm q (by omega)).trans (um' q (by omega)))
 
 end ShrincsGolfCandidate.S2769.Machine.KgLoad

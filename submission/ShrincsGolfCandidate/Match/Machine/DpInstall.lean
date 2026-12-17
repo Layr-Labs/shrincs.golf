@@ -1,4 +1,3 @@
--- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
 -- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
@@ -6,6 +5,7 @@
 -- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
 -- Modified 2026-12-16 by PiHiker. Pack signer rounds contiguously and relink their callers.
 -- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
+-- Modified 2026-12-16 (Yukon, two unpack passes): restore starts after the two unpack passes, from the table words at 0xff2970 and the rank stream at 0xfff520.
 import ShrincsGolfCandidate.Match.Machine.DpJoin
 
 /-! # Restore the signer suffix before installing the transform tables -/
@@ -23,22 +23,21 @@ set_option maxHeartbeats 1400000
 
 variable {im : Image} {s t : MachineState} {pre : List Byte}
 
-abbrev synthSteps := 181848
+abbrev synthSteps := 172394
 
 /-- Both scratch and reconstructed data are below the unchanged tail.
 The original last eight bytes of the padded NTT table remain zero. -/
-theorem restore (h : Schedule im) (hp : s.pc = 0x8390) (hr : s.getReg .x2 = W 0xffe540)
-    (empty : Blank s) (ld : DataAt (SigWindow.src ++ RankBoot.compact) 0xffe540 s) (size : pre.length = 4896)
+theorem restore (h : Schedule im) (hp : s.pc = 0x8580)
+    (empty : Blank s) (pre0 : DataAt SigWindow.dst 0xff2970 s)
+    (end0 : DataAt RankBoot.compact 0xfff520 s) (size : pre.length = 4896)
     (full : pre ++ FoldStream.dst = SigWindow.dst) :
-    ∃ t, Steps im s synthSteps synthSteps t ∧ t.pc = 0x8108 ∧
+    ∃ t, Steps im s synthSteps synthSteps t ∧ t.pc = 0x82ec ∧
       t.getReg .x2 = W 0xff2970 ∧ t.getMem (W (0xfe05f0+74616)) = 0#64 ∧
       DataAt (pre ++ FoldStream.dst ++ tables ++ fixedTail) 0xff2970 t ∧
       MemEqOutside [(0xfe05f0,0x1000000)] s t := by
-  have disk := SigWindow.src_len
   have len : (pre ++ FoldStream.dst).length = 8400 := by
     rw [List.length_append,size,FoldStream.dst_len]
-  obtain ⟨pre0,end0⟩ := split_data (b:=0xfff520) ld (by rw [disk]) (by rw [disk])
-  obtain ⟨u,su,up,ur,ud,uz,pad,pref,um⟩ := copy_prefix h hp hr empty pre0
+  obtain ⟨u,su,up,ur,ud,uz,pad,pref,um⟩ := copy_prefix h hp empty pre0
   rw [← full] at pref
   obtain ⟨v,uv,vp,vd,vm⟩ := tables_run h up ur ud uz pad
   have together : MemEqOutside [(0xfe05f0,0xffcf70)] s v := by

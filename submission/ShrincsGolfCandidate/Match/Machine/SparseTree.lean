@@ -1,4 +1,3 @@
--- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
 -- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
@@ -8,6 +7,8 @@
 -- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Use the compact read-only data layout. Load the twiddle center at offset 24152. Use the shortened NTT section size. Use the new symmetric table size. Reserve 42 words for the shared digit decoder before the unrank entry.
+-- Modified 2026-12-16 (Yukon, packed data): the signer starts from the packed data segment (5,040 bytes at 0xffec50); sizes, data base and the zero gap below it.
+-- Modified 2026-12-16 (Yukon, two unpack passes): the packed data segment is 4,384 bytes at 0xffeee0; sizes, data base and the zero gap from the table base.
 import ShrincsGolfCandidate.Match.Machine.USearch
 import ShrincsGolfCandidate.Match.Machine.DpLink
 
@@ -603,7 +604,7 @@ structure Fits : Prop where
   small : p.extra.length ≤ 60640
   align : p.extra.length%16 = 0
   limit : 140252+4*p.rest.length+p.extra.length < MAX_PROGRAM_BYTES
-  words : p.rest.length = 4559
+  words : p.rest.length = 4680
   empty : p.extra.length = 0
 
 theorem length : p.tail.length = 339+p.rest.length := by
@@ -678,7 +679,7 @@ theorem runtime_link (h : p.Fits) : p.LinkAt p.runtime := by
 
 
 theorem lengths (h : p.Fits) :
-    p.runtime.code.length = 7234 ∧ p.runtime.data.length = 129552 ∧
+    p.runtime.code.length = 7355 ∧ p.runtime.data.length = 129552 ∧
     p.suffix.length = 54928 := by
   have ss : p.suffix.length = 54928 := by
     simp only [suffix,List.length_append,h.empty,Lower.books_length,fTables_length,
@@ -693,7 +694,7 @@ theorem lengths (h : p.Fits) :
     rw [dd,List.length_append,List.length_append,Ntt.data_length,List.length_replicate,ss]
   refine ⟨?_,n,ss⟩
   rw [Image.byteSize,n,h.words,h.empty] at sz
-  exact (show ∀ k : Nat, 4*k+129552 = 140252+4*4559+0 → k = 7234 by intro k; omega) _ sz
+  exact (show ∀ k : Nat, 4*k+129552 = 140252+4*4680+0 → k = 7355 by intro k; omega) _ sz
 
 theorem leading_length (h : p.Fits) : p.leading.length = 4896 := by
   simp only [leading,List.length_append,h.empty,Lower.books_length,fTables_length,
@@ -781,18 +782,16 @@ theorem leading_decode (h : p.Fits) : p.leading ++ FoldStream.dst = SigWindow.ds
   exact window_correct
 
 theorem base_addrs (h : p.Fits) :
-    dataBase p.runtime = 0xfe05f0 ∧ dataBase p.image = 0xffe540 ∧
-    p.image.data.length = 6848 := by
-  have d : p.image.data.length = 6848 := by
-    change (SigWindow.src ++ RankBoot.compact).length = 6848
-    rw [List.length_append,SigWindow.src_len,RankBoot.compact_len]
+    dataBase p.runtime = 0xfe05f0 ∧ dataBase p.image = 0xffeee0 ∧
+    p.image.data.length = 4384 := by
+  have d : p.image.data.length = 4384 := LzSg.data_length
   refine ⟨?_,?_,d⟩
   · rw [dataBase,(p.lengths h).2.1]; rfl
   · rw [dataBase,d]; rfl
 
 theorem byteSize (h : p.Fits) :
-    p.image.byteSize = 18848+4*p.rest.length+p.extra.length := by
-  have k : p.image.code.length = 7559 :=
+    p.image.byteSize = 16488+4*p.rest.length+p.extra.length := by
+  have k : p.image.code.length = 7706 :=
     DpBoot.program_length (p.lengths h).1
   rw [Image.byteSize,k,(p.base_addrs h).2.2,h.words,h.empty]
 
@@ -805,33 +804,6 @@ theorem valid (h : p.Fits) : p.image.Valid ⟨2754⟩ layout69 := by
 theorem lift_at {a : Word} {block : List (BitVec 32)} (h : CodeAt p.runtime a block)
     (lo : 0x1004 ≤ a.toNat) : CodeAt p.image a block :=
   DpBoot.code_at h lo
-
-/-- The 11-word `emit_var` helper lives in the signer's dead `unrankCode` tail at 0x1e94. -/
-theorem unrank_tail_at (h : p.Fits) :
-    CodeAt p.image 0x1e94 ShrincsGolfCandidate.S2769.Machine.hlpEmitVar := by
-  have hb : p.body.length < 2 ^ 32 := by
-    have cap := (p.runtime_valid h).1
-    rw [p.image_eq,convert_byteSize] at cap
-    unfold MAX_PROGRAM_BYTES at cap
-    omega
-  have hm : (fallbackMid p.scan p.batch).length = 207 :=
-    fallback_length p.scan p.batch (by rw [h.space])
-  let post := Sr.UO.signPost (Sr.UO.Retry.exits bootJump 0x51c0006f) (Sr.UO.Retry.body p.fail 0x2980006f
-    (Sr.UO.Guard.block (Left.driver 0x07c0006f 0x0880006f (Left.markCode (Twins.code ++
-      Twins.start p.win (lowerFolds (savedFolds (Lower.bodyCode p.tail))))))))
-  have hb' : Sr.UO.offerPre.length + 335 + post.length < 2 ^ 32 := by
-    rw [← wots_length Sr.UO.offerPre (fallbackMid p.scan p.batch) post hm]
-    exact hb
-  have ht := wots_tail (pre := Sr.UO.offerPre) (mid := fallbackMid p.scan p.batch)
-    (post := post) (extra := p.extra ++ Lower.books) hm hb'
-  have haddr : wotsBase Sr.UO.offerPre + WOTS_unrank_wots + BitVec.ofNat 64 (4 * 53) = 0x1e94#64 := by
-    decide
-  rw [haddr] at ht
-  have hcode : CodeAt p.runtime 0x1e94 ShrincsGolfCandidate.S2769.Machine.hlpEmitVar := by
-    rw [p.image_eq]
-    exact ht
-  exact p.lift_at hcode (by decide)
-
 
 /-- Retain every program counter used by the old search, without
 assuming that the old entry jump is still there. -/
@@ -970,6 +942,28 @@ theorem boot_pad (h : p.Fits) (sub : Submission) (sk : SecretKey) (msg : Message
   exact load_ne initialMachine (dataBase p.image) _ _ q rfl
     (by rw [base,len]; decide) (.inl (by rw [base]; omega))
 
+/-- Initial zeros between the table base and the packed data segment (and above the
+memory limit): the part of the unpacking region that holds no stored byte. -/
+theorem boot_gap (h : p.Fits) (sub : Submission) (sk : SecretKey) (msg : Message)
+    (lay : sub.layout = layout69) (code : sub.image .sign = p.image) :
+    ∀ q : Word, 0xff2970 ≤ q.toNat → (q.toNat < 0xffeee0 ∨ 0x1000000 ≤ q.toNat) →
+      (initialState sub .sign (sk,msg)).getMem q = 0#64 := by
+  intro q lq hq
+  let a := dataSt (dataBase p.image) p.image.data
+  let b := a.writeBytesAsWords (w 0) (bytes sk)
+  let c := b.writeBytesAsWords (w 48) (bytes msg)
+  have init : initialState sub .sign (sk,msg) = c.setReg .x2 (w (dataBase p.image)) := by
+    simp only [initialState,code,inputBuffers,lay,List.foldl_cons,List.foldl_nil]
+    rfl
+  obtain ⟨_,base,len⟩ := p.base_addrs h
+  rw [init]
+  change c.getMem q = _
+  refine (load_ne b 48 32 _ q (len_bytes msg) (by decide) (Or.inr (by omega))).trans ?_
+  refine (load_ne a 0 32 _ q (len_bytes sk) (by decide) (Or.inr (by omega))).trans ?_
+  exact load_ne initialMachine (dataBase p.image) _ _ q rfl
+    (by rw [base,len]; decide)
+    (hq.elim (fun lt => .inl (by rw [base]; omega)) (fun ge => .inr (by rw [base,len]; omega)))
+
 /-- Skip the coefficient PRF and conversion routines and set the
 three registers consumed by the original launch procedure. -/
 theorem boot_tail (h : p.Fits) (hp : s.pc = 0x13dc) :
@@ -1066,6 +1060,7 @@ theorem scatter_initial (h : p.Fits) (lay : sub.layout = layout69) (code : sub.i
   obtain ⟨u,m,y,su,hm,hy,up,ur,ud,um⟩ :=
     DpBoot.startup (im:=p.runtime) (pre:=p.leading) (p.lengths h).1
       (p.leading_length h) (p.leading_decode h) hp sp (p.boot_pad h sub sk msg lay code) d
+      (p.boot_gap h sub sk msg lay code)
   rw [← p.leading_suffix] at ud
   obtain ⟨a,ua,ap,ar,stack,x18,am⟩ := p.boot_tail h up
   have mem : MemEqOutside [generated] (initialState sub .sign (sk,msg)) a :=

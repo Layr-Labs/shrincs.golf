@@ -1,3 +1,5 @@
+-- Modified 2026-12-17 (Yukon, link T2 = our S3): verifier rank tables generated at boot, after yukonautominer's RankCwGen (submission d3e68eb1, PR 996); base Yukon link T1 on Sikloon-btc PR 1000 (215bf696), itself from PiHiker PR 993, PR 984 and matejbester PR 974.
+-- Modified 2026-12-17 (Yukon, link T1 = our S2/P3+P4): verifier row-call block as counted loops; base Sikloon-btc PR 1000 (215bf696), itself from PiHiker PR 993, PR 984 and matejbester PR 974.
 -- Modified 2026-12-17 (Yukon, pad chain on PR 993): the verifier code behind the path core moved down by 50 words; addresses and jump words follow.
 -- Modified 2026-12-17 (Yukon, path links on PR 993): the verifier code behind the path routes moved down by 164 words; addresses and jump words follow.
 -- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
@@ -30,7 +32,7 @@ def setRowCode : List (BitVec 32) := [
 shrincs_block setRowBlock := symRun {} setRowCode 0x3b30#64 8
 
 def takeRowCode : List (BitVec 32) := [
-  0x2ac0006f#32]
+  0x2ec0006f#32]
 shrincs_block takeRowBlock := symRun {} takeRowCode 0x3b4c#64 2
 
 def copyExitCode : List (BitVec 32) := [
@@ -47,14 +49,14 @@ structure Engine (im : Image) : Prop where
   take : CodeAt im 0x3b4c takeRowCode
   copy : CodeAt im 0x3b50 moveCode
   done : CodeAt im 0x3b68 copyExitCode
-  bulk : CodeAt im 0x3df8 Bulk.code
+  bulk : CodeAt im 0x3e38 Bulk.code
 
 theorem runtime_length : runtimeCode.length = 41 := by rfl
 
 variable {im : Image}
 
 theorem engine (hc : CodeAt im 0x3ac8 runtimeCode)
-    (hb : CodeAt im 0x3df8 Bulk.code) : Engine im :=
+    (hb : CodeAt im 0x3e38 Bulk.code) : Engine im :=
   ⟨CodeAt.sub hc 0 25 (by decide),CodeAt.sub hc 25 1 (by decide),
    CodeAt.sub hc 26 7 (by decide),CodeAt.sub hc 33 1 (by decide),
    CodeAt.sub hc 34 6 (by decide),CodeAt.sub hc 40 1 (by decide),hb⟩
@@ -111,7 +113,7 @@ theorem emit (hc : Engine im) {s : MachineState} {w p k d : Nat}
   have load := symRun_sound takeRowBlock hc.take s hp trivial
   let u := takeRowBlock.res.toState s
   obtain ⟨hn1,hn2⟩ := spanBounds w p k
-  obtain ⟨v,uv,vp,v1,v11,v9,vw,vm⟩ := Bulk.copy_run hc.bulk hc.copy (dpSpan w p k)
+  obtain ⟨v,uv,vp,_,v1,v11,v9,vw,vm⟩ := Bulk.copy_run hc.bulk hc.copy (dpSpan w p k)
     (s:=u) (a:=scratch k) (d:=d) rfl ha hd hn hn1 (by unfold scratch;omega)
     ad (by unfold scratch MEMORY_BYTES;omega) (by unfold MEMORY_BYTES;omega)
     (.inl (by unfold scratch;omega))

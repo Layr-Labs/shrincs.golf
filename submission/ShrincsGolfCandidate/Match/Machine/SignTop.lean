@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, link T3 = our S1/P2+P4): signer row-call block as counted loops; base Yukon link T2 on Sikloon-btc PR 1000 (215bf696), itself from PiHiker PR 993, PR 984 and matejbester PR 974.
 -- Modified 2026-12-17 (Yukon, two unpack passes on PR 993): the signer image is 712 bytes smaller and its start-up 28,618 cycles longer: sizes, cycle bound (62,813,241,687) and margins follow.
 -- Modified 2026-12-17 (Yukon, quad routine for the digits 7..10): the signer packer is 12 words shorter; lengths, sizes and the addresses of the generator behind it follow.
 -- Modified 2026-12-17 (Yukon, quad routine shared with the chain loop): the signer packer is 22 words shorter; lengths, sizes and the addresses of the generator behind it follow.
@@ -54,7 +55,7 @@ def signRest (sk : SecretKey) (msg : Message) (z : TreeOut × Sparse.Cache) :
     Bud.signLoopS searchP (Bud.againU fullUP) (skSeedOf sk) msg ⟨pair, z.2⟩ (saltSeed a) M_FTS 0 0 {}
 
 /-- Includes the terminating ECALL on either exit. -/
-def cycleBound : Nat := 62813241687
+def cycleBound : Nat := 62813241721
 
 def signResult (spent : Nat) (e : Execution) (o : Option Sig) (blocks _calls : Nat) : Prop :=
   (if e.exit = .success then some (readBuffer e.state 80 2754) else none) = o ∧
@@ -80,7 +81,7 @@ def AfterRelease (p : Parts) (pc : BitVec 64) : Prop :=
     stepsUsed ≤ Survive.Release.budget →
     Out (Sparse.treeM searchP (skSeedOf sk)) z →
     ∀ q, z.1.top = some q → t.pc = pc + 72 → Ready p t sk msg ⟨q, z.2⟩ →
-    ExecSim (signHalt p.image (SFit.layer 3 + 13624531)) (execute p.image (CYCLE_LIMIT - stepsUsed) t)
+    ExecSim (signHalt p.image (SFit.layer 3 + 13624565)) (execute p.image (CYCLE_LIMIT - stepsUsed) t)
       (signRest sk msg z)
 
 def body (tail : List (BitVec 32)) :=
@@ -96,7 +97,7 @@ theorem linked {p : Parts} (h : p.Fits) (children tail : List (BitVec 32))
     At p.image base ∧ CodeAt p.image 0x39cc children ∧
     CodeAt p.image (base+72) Begin.code ∧ CodeAt p.image (base+340) Strip.code ∧
     CodeAt p.image (base+544) Loop.code ∧ CodeAt p.image (base+660) tail ∧
-    p.image.byteSize = 16460 + 4*(children.length+tail.length) + p.extra.length := by
+    p.image.byteSize = 16292 + 4*(children.length+tail.length) + p.extra.length := by
   obtain ⟨rel,child,init,b,size⟩ :=
     Begin.linked h children (Strip.code ++ (Loop.code ++ tail)) rest d dec target
   obtain ⟨strip,loop⟩ := Fold91.split_code b
@@ -119,19 +120,19 @@ Substitute the full loader and confirm the margin at the offer caps. -/
 def packedOnce := SG_ONCE + (DpBoot.setupCycles - 1)
 
 theorem packed_headroom :
-    packedOnce = 283610672 ∧
-    packedOnce + (REJ_CAP + 1) * SG_TRY + M_FTS * SFit.trial + 5905269202 = CYCLE_LIMIT ∧
+    packedOnce = 283610706 ∧
+    packedOnce + (REJ_CAP + 1) * SG_TRY + M_FTS * SFit.trial + 5905269168 = CYCLE_LIMIT ∧
     packedOnce + (REJ_CAP + 1) * (SG_TRY + 47 * SG_OFFERS) + M_FTS * SFit.trial < CYCLE_LIMIT ∧
     CYCLE_LIMIT ≤ packedOnce + (REJ_CAP + 1) * (SG_TRY + 48 * SG_OFFERS) + M_FTS * SFit.trial := by
   repeat' constructor <;> decide
 
 theorem cycle_account :
-    SFit.layer 3 + 13624531 + (cycles+1) = cycleBound ∧
-    cycleBound + 5906235049 = CYCLE_LIMIT := by
+    SFit.layer 3 + 13624565 + (cycles+1) = cycleBound ∧
+    cycleBound + 5906235015 = CYCLE_LIMIT := by
   constructor <;> decide
 
 theorem room : Release.budget + (steps+1) ≤ CYCLE_LIMIT ∧
-    SFit.layer 3 + 13624531 + (cycles+1) < CYCLE_LIMIT := by
+    SFit.layer 3 + 13624565 + (cycles+1) < CYCLE_LIMIT := by
   constructor <;> decide +kernel
 
 theorem Simulation.cycles_le {imgs : Program → Image} (run : Simulation imgs)
@@ -241,7 +242,7 @@ theorem linked_attempt {p : Parts} (h : p.Fits) (children mid rest : List (BitVe
     CodeAt p.image (base+72) Begin.code ∧ CodeAt p.image (base+340) Strip.code ∧
     CodeAt p.image (base+544) Loop.code ∧ Loop.At p.image (base+544) ∧
     CodeAt p.image (base+1404) mid ∧ CodeAt p.image (base+9884) rest ∧
-    p.image.byteSize = 25684 + 4*(children.length+rest.length) + p.extra.length := by
+    p.image.byteSize = 25516 + 4*(children.length+rest.length) + p.extra.length := by
   obtain ⟨entry,child,init,strip,loop,tail,size⟩ :=
     linked h children (Loop.tail mid rest) bodyEq d dec target
   have pos : Release.entry children + 544 + 116 = Release.entry children + 660 :=
@@ -368,9 +369,9 @@ theorem parts_fit (len : gap.length = 1351) (limit : tail.length = 882) :
   omega
 
 theorem parts_size (len : gap.length = 1351) (limit : tail.length = 882) :
-    (parts gap tail fOpen).image.byteSize = 28212 + 4*tail.length := by
+    (parts gap tail fOpen).image.byteSize = 28044 + 4*tail.length := by
   rw [Parts.byteSize _ (parts_fit len limit),parts_length len]
-  change 15800+4*(3103+tail.length)+0 = _
+  change 15632+4*(3103+tail.length)+0 = _
   omega
 
 /-- The 52-word batch hole of the lower image starts at 0x1c48; its prefix is `fOpen`. -/
@@ -1777,7 +1778,7 @@ theorem tail_length : b.tail.length = 459 + packCode.length := by
 theorem limit : b.tail.length = 882 := by
   rw [b.tail_length,packCode,RvsPackP.packCodeImpl_len]
 
-theorem size : b.parts.image.byteSize = 31740 := by
+theorem size : b.parts.image.byteSize = 31572 := by
   rw [parts,Signer.parts_size b.length b.limit,b.tail_length,packCode,RvsPackP.packCodeImpl_len]
 
 structure Proofs : Prop where

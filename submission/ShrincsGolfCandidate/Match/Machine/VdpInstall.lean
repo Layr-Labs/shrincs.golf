@@ -1,3 +1,5 @@
+-- Modified 2026-12-17 (Yukon, link T2 = our S3): verifier rank tables generated at boot, after yukonautominer's RankCwGen (submission d3e68eb1, PR 996); base Yukon link T1 on Sikloon-btc PR 1000 (215bf696), itself from PiHiker PR 993, PR 984 and matejbester PR 974.
+-- Modified 2026-12-17 (Yukon, link T1 = our S2/P3+P4): verifier row-call block as counted loops; base Sikloon-btc PR 1000 (215bf696), itself from PiHiker PR 993, PR 984 and matejbester PR 974.
 -- Modified 2026-12-17 (Yukon, pad chain on PR 993): the verifier code behind the path core moved down by 50 words; addresses and jump words follow.
 -- Modified 2026-12-17 (Yukon, path links on PR 993): the verifier code behind the path routes moved down by 164 words; addresses and jump words follow.
 -- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
@@ -26,16 +28,16 @@ open DpBoot (tables fixedTail split_data table_bytes tail_len)
 
 variable {im : Image} {s t : MachineState}
 
-abbrev synthSteps := 106229
+abbrev synthSteps := 107950
 
-theorem restore (h : Schedule im) (hp : s.pc = 0x3b6c) (hr : s.getReg .x2 = W 0xfff030)
-    (empty : Blank s) (ld : DataAt (FoldStream.src ++ RankBoot.compact) 0xfff030 s) :
+theorem restore (h : Schedule im) (hp : s.pc = 0x3b6c) (hr : s.getReg .x2 = W 0xfff630)
+    (empty : Blank s) (ld : DataAt (FoldStream.src ++ RankBoot.cwCompact) 0xfff630 s) :
     ∃ t, Steps im s synthSteps synthSteps t ∧ t.pc = 0x2210 ∧
       t.getReg .x1 = 0x1004 ∧ t.getReg .x2 = 0xfa0000 ∧
       DataAt (FoldStream.dst ++ tables ++ fixedTail) 0xff3c90 t ∧
       MemEqOutside [(0xfe05f0,0x1000000)] s t := by
   have len := FoldStream.dst_len
-  obtain ⟨pre0,end0⟩ := split_data (b:=0xfff520) ld
+  obtain ⟨pre0,end0⟩ := split_data (b:=0xfffb20) ld
     (by rw [FoldStream.src_len]) (by rw [FoldStream.src_len])
   obtain ⟨u,su,up,ur,ud,uz,pad,pref,um⟩ := copy_prefix h hp hr empty pre0
   obtain ⟨v,uv,vp,vd,vm⟩ := tables_run h up ur ud uz pad
@@ -45,11 +47,11 @@ theorem restore (h : Schedule im) (hp : s.pc = 0x3b6c) (hr : s.getReg .x2 = W 0x
     exact (vm x (by simp [scratch];omega)).trans (um x (by simp [scratch];omega))
   have d := vm.keep pref (by decide) (by rw [len]) (by decide)
   have r := joinData d vd (by rw [len]) (by rw [len])
-  have packed : DataAt RankBoot.compact 0xfff520 v := by
-    apply keep_data end0 _ (by rw [RankBoot.compact_len];decide)
+  have packed : DataAt RankBoot.cwCompact 0xfffb20 v := by
+    apply keep_data end0 _ (by rw [RankBoot.cwCompact_len];decide)
     intro x hx _
     exact together x (by simp;omega)
-  obtain ⟨w,vw,wp,fin,wf⟩ := RankBoot.install h.ranks vp packed
+  obtain ⟨w,vw,wp,fin,wf⟩ := RankBoot.cwInstall h.ranks vp packed
   have wt := symRun_sound handoffBlock h.handoff w wp trivial
   have saved : DataAt (FoldStream.dst ++ tables) 0xff3c90 w := by
     apply keep_data r _ (by rw [List.length_append,len,table_bytes];decide)

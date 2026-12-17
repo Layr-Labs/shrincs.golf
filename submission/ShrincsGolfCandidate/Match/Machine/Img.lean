@@ -1,3 +1,5 @@
+-- Modified 2026-12-17 (Yukon, link T2 = our S3): verifier rank tables generated at boot, after yukonautominer's RankCwGen (submission d3e68eb1, PR 996); base Yukon link T1 on Sikloon-btc PR 1000 (215bf696), itself from PiHiker PR 993, PR 984 and matejbester PR 974.
+-- Modified 2026-12-17 (Yukon, link T1 = our S2/P3+P4): verifier row-call block as counted loops; base Sikloon-btc PR 1000 (215bf696), itself from PiHiker PR 993, PR 984 and matejbester PR 974.
 -- Modified 2026-12-17 (Yukon, helper moves on PR 993): muladd and emit_var leave the packer for the never-executed padding at 0x651c and 0x1e94, as in PR 989; the packer is 25 words shorter.
 -- Modified 2026-12-17 (Yukon, pad chain): the sixteen four-word path pads become a chain of sixteen additions that falls into the core, which splits modulus and trim and computes the radix residue; the dispatcher branches on its two classification bits; the code behind moves down by 50 words.
 -- Modified 2026-12-17 (Yukon, path links on PR 993): each path slot is one link, the core keeps the bit offset and the digit pointer, and the routes share their tails; the code behind them moves down by 164 words.
@@ -24,6 +26,7 @@
 import ShrincsGolfCandidate.Match.SkelCodec
 import ShrincsGolfCandidate.Match.Machine.MulAddCode
 import ShrincsGolfCandidate.Match.Machine.RankDigits
+import ShrincsGolfCandidate.Match.Machine.RankCwData
 import ShrincsGolfCandidate.Match.Machine.FoldBook
 import ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
@@ -929,27 +932,28 @@ private def foldHex : List (Nat × String) := [
   (12, "00063e0300863e8301063f0303bf7f33007e9e93007ede93039f1313006eeeb3007f5f13019686b3fff80813fa0816e3"),
   (1, "00008067")]
 
-/-- VCYC instruction indices 2738 through 2957. -/
+/-- VCYC instruction indices 2738 through 2973 (link T2 = our S3: rank tables generated at boot). -/
 private def bootHex : List (Nat × String) := [
   (12, "00043803000638830084328300863303010439030106398301843a0301863a83010787b3411787b300f6b023005787b3"),
   (12, "406787b300f6b423012787b3413787b300f6b823014787b3415787b300f6bc23020404130206061302068693ffc70713"),
-  (12, "fa0710e30001806700058413000016b700d586b3000685931bc0071300000793f81ff1ef2ac0006f000438030104b023"),
+  (12, "fa0710e30001806700058413000016b700d586b3000685931bc0071300000793f81ff1ef2ec0006f000438030104b023"),
   (12, "0084041300848493fff50513fe0516e3000080670001041300ff44b7c904849300fe15b780058593001003930075b023"),
-  (12, "1b640513248000ef00100513fb9ff0efea85861301600513f91ff0efea85861302b00513f85ff0efea85861304000513"),
-  (12, "f79ff0efea85861305500513f6dff0efea85861306a00513f61ff0efea85861307f00513f55ff0efea85861309400513"),
-  (12, "f49ff0efea8586130a900513f3dff0efea8586130be00513f31ff0efea8586130d300513f25ff0efea85861318f00513"),
-  (12, "f19ff0ef00fea5b780058593eb0586130d200513f05ff0efeb05861318f00513ef9ff0ef00fe15b78005859300100513"),
-  (12, "f05ff0efe505861301b00513eddff0efe505861303600513ed1ff0efe505861305000513ec5ff0efe505861306b00513"),
-  (12, "eb9ff0efe505861308500513eadff0efe50586130a000513ea1ff0efe50586130ba00513e95ff0efe50586130d500513"),
-  (12, "e89ff0efe50586130ef00513e7dff0efe50586131bc00513e71ff0efe58586131bc00513e65ff0ef00fff43763040413"),
-  (12, "00ffd4b7f804849301000db7c90d8d93fff00e13ef043283ef843303fe54b823fe64bc23f004528300d2d31303f2f393"),
-  (12, "0013939301b383b3f003d383010393930052d2930fe2f29301b282b3f002d2830072e2b3002404130054a02300448493"),
-  (12, "fff30313ffc31ae3fbb41ee3000432830054b0230004b423010484932b048513008462830054b0230004b42300440413"),
-  (12, "01048493fea496e300c4041324048513000432830054b0230084041300848493fea498e3088485130004b02300848493"),
-  (12, "fea49ce307848513000432830054b0230084041300848493fea498e3250485130004b02300848493fea49ce3000010b7"),
-  (12, "0040809300fa0137c40fe06f000448030038181301050833002838030104b0230014041300848493fea412e3d9dff06f"),
-  (12, "000584130050089303156a63000432830084330301043383018438030054b0230064b4230074b8230104bc2302040413"),
-  (4, "02048493ffc50513fd157ae3d1dff06f")]
+  (12, "1b640513288000ef00100513fb9ff0ef01600b130e800c93ea858613000b0513f89ff0ef015b0b13ff9b18e3ea858613"),
+  (12, "18f00513f75ff0ef00fea5b780058593eb0586130d200513f61ff0efeb05861318f00513f55ff0ef00fe15b780058593"),
+  (12, "00100513f61ff0ef01b00b1301b00b9303500c1310a00c93e5058613000b0513f29ff0ef017b0b33417c0bb3ff9b16e3"),
+  (12, "e50586131bc00513f11ff0efe58586131bc00513f05ff0ef01000437b204041300ffd4b7f80484930004328300843303"),
+  (12, "fe54b823fe64bc2301040413030405130304059300000693ff010fb70004470300144783002448030034488300444903"),
+  (12, "0054498300644a0300744b030010029301429ab3fffa8a93001b729302028263000462830054a023050012b790428293"),
+  (12, "0054a2230004a4230004a6230104849300070d130127446300090d1300000b9341790e3300078d9301c7c463000e0d93"),
+  (12, "00000c13418e0eb3411e8cb3000cd46300000c930008039301d84463000e83930793c063008c1293005bef33010c9293"),
+  (12, "005f6f33419e82b301829293005f6f330146d8630005b6030085859304000693015672b3013282b301465633414686b3"),
+  (12, "00028a6301e4a02300448493fff28293fe029ae301ff0f33001c8c93fd93d2e3001c0c13f98dd0e3001b8b93f77d52e3"),
+  (12, "002b7293000286630004a0230044849300840413eea414e300058413000432830054b0230004b423010484932b048513"),
+  (12, "008462830054b0230004b4230044041301048493fea496e300c4041324048513000432830054b0230084041300848493"),
+  (12, "fea498e3088485130004b02300848493fea49ce307848513000432830054b0230084041300848493fea498e325048513"),
+  (12, "0004b02300848493fea49ce3000010b70040809300fa0137c00fe06f000448030038181301050833002838030104b023"),
+  (12, "0014041300848493fea412e3d5dff06f000584130050089303156a63000432830084330301043383018438030054b023"),
+  (8, "0064b4230074b8230104bc230204041302048493ffc50513fd157ae3cddff06f")]
 
 /-- In division order, with the first divisor at the highest address. -/
 def suffixDivisors : List Nat := [138067200, 84926556, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 1660753125, 1793613375, 332150625, 36905625, 1660753125, 66430125, 66430125, 332150625, 273375]
@@ -1319,7 +1323,7 @@ def verifyCode : List (BitVec 32) :=
   bootHex.flatMap (hexChunk 32 8)
 
 set_option maxRecDepth 8192 in
-theorem verifyCode_length : verifyCode.length = 2958 := by
+theorem verifyCode_length : verifyCode.length = 2974 := by
   simp only [verifyCode, code_unpack_length, code_pathDeep_length, pathEngine_length, List.length_append, List.length_flatMap, hexChunk_length]
   decide +kernel
 
@@ -1586,15 +1590,15 @@ def diskRest : List Byte :=
   top.take 8 ++ (packed ++ (info.take 576 ++ (info.drop 712).take 120))
 
 def verifyDisk := wordsLE FoldStream.cells ++
-  (diskMasks ++ (wordsLE RankBoot.Pairs.cells ++ diskRest))
+  (diskMasks ++ (wordsLE RankBoot.CwGen.cwCells ++ diskRest))
 
-theorem verifyDisk_length : verifyDisk.length = 4048 := by
+theorem verifyDisk_length : verifyDisk.length = 2512 := by
   have hm : diskMasks.length = 16 := by decide +kernel
   have hr : diskRest.length = 880 := by decide +kernel
   rw [verifyDisk,List.length_append,List.length_append,List.length_append,
-    hm,wordsLE_length,wordsLE_length,RankBoot.Pairs.cells_len,FoldStream.cells_len,hr]
+    hm,wordsLE_length,wordsLE_length,RankBoot.CwGen.cwCells_len,FoldStream.cells_len,hr]
 
-abbrev diskBase : Nat := 0xfff030
+abbrev diskBase : Nat := 0xfff630
 def verifyImage : Image := ⟨verifyCode, verifyDisk⟩
 
 /-- The verifier-only submission uses the frozen 2,754-byte wire. -/
@@ -1611,11 +1615,11 @@ private theorem imageBase (code : List (BitVec 32)) (data : List Byte) (d : Nat)
     (hd : data.length = d) : dataBase (Image.mk code data) = 16 * ((MEMORY_BYTES - d) / 16) := by
   exact congrArg (fun bytes : Nat => 16 * ((MEMORY_BYTES - bytes) / 16)) hd
 
-theorem verify_byteSize : verifyImage.byteSize = 15880 :=
-  imageSize verifyCode verifyDisk 2958 4048 verifyCode_length verifyDisk_length
+theorem verify_byteSize : verifyImage.byteSize = 14408 :=
+  imageSize verifyCode verifyDisk 2974 2512 verifyCode_length verifyDisk_length
 
 theorem dataBase_verify : dataBase verifyImage = diskBase :=
-  imageBase verifyCode verifyDisk 4048 verifyDisk_length
+  imageBase verifyCode verifyDisk 2512 verifyDisk_length
 
 private theorem verifyLayoutValid (image : Image) (base : dataBase image = diskBase) :
     LayoutValid layout69 ⟨2754⟩ image := by
@@ -1993,7 +1997,7 @@ end Survive
 /-- The public names select the same relocated verifier as the installed image map. -/
 abbrev verifyImage := Survive.verifyImage
 abbrev vfSub := Survive.vfSub
-theorem verify_byteSize : verifyImage.byteSize = 15880 := Survive.verify_byteSize
+theorem verify_byteSize : verifyImage.byteSize = 14408 := Survive.verify_byteSize
 theorem dataBase_verify : dataBase verifyImage = Survive.diskBase := Survive.dataBase_verify
 theorem verify_valid : verifyImage.Valid vfSub.sizes layout69 := Survive.verify_valid
 

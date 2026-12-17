@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, link T3 = our S1/P2+P4): signer row-call block as counted loops; base Yukon link T2 on Sikloon-btc PR 1000 (215bf696), itself from PiHiker PR 993, PR 984 and matejbester PR 974.
 -- Modified 2026-12-17 (Yukon, quad routine for the digits 7..10): the signer packer is 12 words shorter; lengths, sizes and the addresses of the generator behind it follow.
 -- Modified 2026-12-17 (Yukon, quad routine shared with the chain loop): the signer packer is 22 words shorter; lengths, sizes and the addresses of the generator behind it follow.
 -- Modified 2026-12-17 (Yukon, packed path quads): the signer packer is 84 words shorter; lengths, sizes and the addresses of the generator behind it follow.
@@ -87,6 +88,41 @@ theorem table_rows {code : List (BitVec 32)} {a : Word} {n : Nat}
   obtain ⟨t,ut,tp,_,t9,tr,tz,td,tm⟩ :=
     rows h hc 11 calls (up.trans ret) u11 u9 ub uz hw lim (by decide) (by omega) (by omega)
       (by rw [len];exact du)
+  rw [len] at t9 tm
+  have work : Work (d+8) (d+8+n) u t := tm
+  have sz : (segment w p 0).length = 8 := by rw [segment_length hw,wp_zero]
+  have old := work.keep ud (by omega) (by omega) (by unfold MEMORY_BYTES;omega)
+  refine ⟨t,su.trans ut,tp,t9,tz,tr 9 (by decide) (by decide),?_,work.initial um (by omega)⟩
+  rw [block0]
+  exact joinData old td (by rw [sz]) (by rw [sz])
+
+
+/-- `table_rows` with the eleven rows after the seed given as any row program `body`
+(link P2: a counted loop followed by straight-line rows). -/
+theorem table_body {a P : Word} {n G : Nat}
+    (h : Engine im) (hp : s.pc = 0x7858) (ret : s.getReg .x1 &&& ~~~1#64 = a)
+    (ha : s.getReg .x11 = W (scratch 0)) (hd : s.getReg .x9 = W d)
+    (hn : s.getReg .x10 = W 1) (b : CellRow s w p 0) (pad : Pad s)
+    (hw : 1 < w) (lim : w ≤ 54) (ad : d%8=0) (dl : 0xff4a40 ≤ d)
+    (du : d+8+n ≤ 0xffcf70) (len : (chunks w p 0 11).length = n)
+    (body : ∀ u : MachineState, u.pc = a → u.getReg .x11 = W (scratch 0) →
+      u.getReg .x9 = W (d+8) → CellRow u w p 0 → Pad u →
+      ∃ t, Steps im u G G t ∧ t.pc = P ∧ RowGrp w p 0 11 (d+8) u t) :
+    ∃ t, Steps im s (19+G) (19+G) t ∧
+      t.pc = P ∧ t.getReg .x9 = W (d+8+n) ∧ Pad t ∧
+      CellRow t w p 9 ∧ DataAt (dpPack w p (widths w p 11)) d t ∧ Work d (d+8+n) s t := by
+  obtain ⟨u,su,up,u11,u9,ud,um⟩ := emit h hp ha hd (by rw [wp_zero];exact hn)
+    b hw (by decide) ad dl (by rw [wp_zero];omega)
+  rw [wp_zero] at su u9 um
+  have ub : CellRow u w p 0 := by
+    intro i hi
+    rw [read_away um (by unfold MEMORY_BYTES scratch;omega) (.inl (by unfold scratch;omega))]
+    exact b i hi
+  have uz : Pad u := by
+    intro j hj i hi hi'
+    rw [read_away um (by unfold MEMORY_BYTES scratch;omega) (.inl (by unfold scratch;omega))]
+    exact pad j hj i hi hi'
+  obtain ⟨t,ut,tp,t9,tr,tz,td,tm⟩ := body u (up.trans ret) u11 (by rw [u9]) ub uz
   rw [len] at t9 tm
   have work : Work (d+8) (d+8+n) u t := tm
   have sz : (segment w p 0).length = 8 := by rw [segment_length hw,wp_zero]

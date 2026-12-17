@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, link T3 = our S1/P2+P4): signer row-call block as counted loops; base Yukon link T2 on Sikloon-btc PR 1000 (215bf696), itself from PiHiker PR 993, PR 984 and matejbester PR 974.
 -- Modified 2026-12-17 (Yukon, two unpack passes on PR 993): restore starts at 0x7884 after the two unpack passes, from the table words at 0xff2970 and the rank stream at 0xfff520; 9,454 fewer steps without the window decoder.
 -- Modified 2026-12-17 (Yukon, quad routine for the digits 7..10): the signer packer is 12 words shorter; lengths, sizes and the addresses of the generator behind it follow.
 -- Modified 2026-12-17 (Yukon, quad routine shared with the chain loop): the signer packer is 22 words shorter; lengths, sizes and the addresses of the generator behind it follow.
@@ -32,7 +33,7 @@ set_option maxHeartbeats 1400000
 
 variable {im : Image} {s t : MachineState} {pre : List Byte}
 
-abbrev synthSteps := 172394
+abbrev synthSteps := 172428
 
 /-- Both scratch and reconstructed data are below the unchanged tail.
 The original last eight bytes of the padded NTT table remain zero. -/

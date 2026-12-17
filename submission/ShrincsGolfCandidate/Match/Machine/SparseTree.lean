@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, link T3 = our S1/P2+P4): signer row-call block as counted loops; base Yukon link T2 on Sikloon-btc PR 1000 (215bf696), itself from PiHiker PR 993, PR 984 and matejbester PR 974.
 -- Modified 2026-12-17 (Yukon, two unpack passes on PR 993): the stored data segment is the packed one of LzSg (4,384 bytes at 0xffeee0, 6,839 code words); the start-up takes the zero gap below it (`boot_gap`, as on the PR 989 line) and the code of the two pass headers.
 -- Modified 2026-12-17 (Yukon, quad routine for the digits 7..10): the signer packer is 12 words shorter; lengths, sizes and the addresses of the generator behind it follow.
 -- Modified 2026-12-17 (Yukon, quad routine shared with the chain loop): the signer packer is 22 words shorter; lengths, sizes and the addresses of the generator behind it follow.
@@ -802,8 +803,8 @@ theorem base_addrs (h : p.Fits) :
   · rw [dataBase,d]; rfl
 
 theorem byteSize (h : p.Fits) :
-    p.image.byteSize = 15800+4*p.rest.length+p.extra.length := by
-  have k : p.image.code.length = 6839 :=
+    p.image.byteSize = 15632+4*p.rest.length+p.extra.length := by
+  have k : p.image.code.length = 6797 :=
     DpBoot.program_length (p.lengths h).1
   rw [Image.byteSize,k,(p.base_addrs h).2.2,h.words,h.empty]
 

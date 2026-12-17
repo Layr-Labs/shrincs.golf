@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, link T2 = our S3): verifier rank tables generated at boot, after yukonautominer's RankCwGen (submission d3e68eb1, PR 996); base Yukon link T1 on Sikloon-btc PR 1000 (215bf696), itself from PiHiker PR 993, PR 984 and matejbester PR 974.
 -- Modified 2026-12-16 by PiHiker. Bridge the compact rank stream and the original read-only tables.
 import ShrincsGolfCandidate.Match.Machine.TailFinish
 
@@ -124,7 +125,7 @@ theorem install (hc : CodeAt im pc code) (hp : s.pc = pc)
     exact tf q (by simp;omega)
   have ty := Tail.keep y ft (by rw [Tail.len];decide) (by right;decide)
   have tail : CodeAt im (pc+116) Tail.code := CodeAt.sub hc 29 32 (by decide)
-  obtain ⟨v,tv,vp,vr,vf⟩ := Tail.install tail (tp.trans (BitVec.add_assoc _ _ _)) tr ty
+  obtain ⟨v,tv,vp,vr,vf⟩ := Tail.install tail (tp.trans (BitVec.add_assoc _ _ _)) tr.src tr.dst ty
   have vm := Tail.keep tm vf (by rw [masks_len];decide) (by left;rw [masks_len];decide)
   have vd := Tail.keep td vf (by rw [ranks_len];decide) (by left;rw [ranks_len])
   rw [orig,show rest=Tail.layout from Tail.output_eq]

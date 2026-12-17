@@ -1,7 +1,6 @@
--- Modified 2026-12-16 (Yukon, digit calls): the verifier code behind the suffix groups moved down by 122 words; addresses and jump words follow.
--- Modified 2026-12-16 (Yukon, scan loop): the verifier code behind the long-division scan moved down by 210 words; addresses and jump words follow.
--- Modified 2026-12-16 (Yukon, limb loop): the verifier code behind the suffix limb copy moved down by 250 words; addresses and jump words follow.
--- Modified 2026-12-16 (Yukon, group loop): the verifier code behind the suffix groups moved down by 580 words; addresses and jump words follow.
+-- Modified 2026-12-17 (Yukon, pad chain on PR 993): the verifier code behind the path core moved down by 50 words; addresses and jump words follow.
+-- Modified 2026-12-17 (Yukon, path links on PR 993): the verifier code behind the path routes moved down by 164 words; addresses and jump words follow.
+-- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
 -- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
 -- Modified 2026-12-16 by PiHiker. Batch row copies in groups of four.
 -- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
@@ -29,10 +28,10 @@ set_option maxHeartbeats 1800000
 def prepareCode : List (BitVec 32) := [
   0x00010413#32, 0x00ff44b7#32, 0xc9048493#32, 0x00fe15b7#32, 0x80058593#32,
   0x00100393#32, 0x0075b023#32, 0x1b640513#32, 0x248000ef#32]
-shrincs_block prepareBlock := symRun {} prepareCode 0x42dc#64 10
+shrincs_block prepareBlock := symRun {} prepareCode 0x3b6c#64 10
 
 def seedACode : List (BitVec 32) := [0x00100513#32, 0xfb9ff0ef#32]
-shrincs_block seedABlock := symRun {} seedACode 0x4300#64 3
+shrincs_block seedABlock := symRun {} seedACode 0x3b90#64 3
 
 def plainCode : List (BitVec 32) :=
   [0xea858613#32, 0x01600513#32, 0xf91ff0ef#32,
@@ -47,7 +46,7 @@ def plainCode : List (BitVec 32) :=
    0xea858613#32, 0x0d300513#32, 0xf25ff0ef#32,
    0xea858613#32, 0x18f00513#32, 0xf19ff0ef#32]
 
-theorem plain_calls : ∀ i < 11, Call plainCode 0x4308 i 43 11 (0+i) := by
+theorem plain_calls : ∀ i < 11, Call plainCode 0x3b98 i 43 11 (0+i) := by
   intro i hi
   have h : i=0 ∨ i=1 ∨ i=2 ∨ i=3 ∨ i=4 ∨ i=5 ∨ i=6 ∨ i=7 ∨ i=8 ∨ i=9 ∨ i=10 := by omega
   rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -86,13 +85,13 @@ theorem plain_length : (chunks 43 11 0 11).length = 12512 := by
 theorem plain_cycles : groupCost 43 11 0 11 = 35488 := by rfl
 
 def resumeBCode : List (BitVec 32) := [0x00fea5b7#32, 0x80058593#32]
-shrincs_block resumeBBlock := symRun {} resumeBCode 0x438c#64 3
+shrincs_block resumeBBlock := symRun {} resumeBCode 0x3c1c#64 3
 
 def tailBCode : List (BitVec 32) :=
   [0xeb058613#32, 0x0d200513#32, 0xf05ff0ef#32,
    0xeb058613#32, 0x18f00513#32, 0xef9ff0ef#32]
 
-theorem tailB_calls : ∀ i < 2, Call tailBCode 0x4394 i 43 9 (9+i) := by
+theorem tailB_calls : ∀ i < 2, Call tailBCode 0x3c24 i 43 9 (9+i) := by
   intro i hi
   have h : i=0 ∨ i=1 := by omega
   rcases h with rfl | rfl
@@ -108,10 +107,10 @@ theorem tailB_length : (chunks 43 9 9 2).length = 4872 := by
 theorem tailB_cycles : groupCost 43 9 9 2 = 7426 := by rfl
 
 def resumeCCode : List (BitVec 32) := [0x00fe15b7#32, 0x80058593#32]
-shrincs_block resumeCBlock := symRun {} resumeCCode 0x43ac#64 3
+shrincs_block resumeCBlock := symRun {} resumeCCode 0x3c3c#64 3
 
 def seedCCode : List (BitVec 32) := [0x00100513#32, 0xf05ff0ef#32]
-shrincs_block seedCBlock := symRun {} seedCCode 0x43b4#64 3
+shrincs_block seedCBlock := symRun {} seedCCode 0x3c44#64 3
 
 def broadCode : List (BitVec 32) :=
   [0xe5058613#32, 0x01b00513#32, 0xeddff0ef#32,
@@ -126,7 +125,7 @@ def broadCode : List (BitVec 32) :=
    0xe5058613#32, 0x1bc00513#32, 0xe71ff0ef#32,
    0xe5858613#32, 0x1bc00513#32, 0xe65ff0ef#32]
 
-theorem broad_calls : ∀ i < 11, Call broadCode 0x43bc i 54 10 (0+i) := by
+theorem broad_calls : ∀ i < 11, Call broadCode 0x3c4c i 54 10 (0+i) := by
   intro i hi
   have h : i=0 ∨ i=1 ∨ i=2 ∨ i=3 ∨ i=4 ∨ i=5 ∨ i=6 ∨ i=7 ∨ i=8 ∨ i=9 ∨ i=10 := by omega
   rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -160,11 +159,11 @@ theorem broad_length : (chunks 54 10 0 11).length = 16696 := by
 theorem broad_cycles : groupCost 54 10 0 11 = 37066 := by rfl
 
 def handoffCode : List (BitVec 32) := [
-  0x000010b7#32, 0x00408093#32, 0x00fa0137#32, 0xcd1fd06f#32]
-shrincs_block handoffBlock := symRun {} handoffCode 0x4534#64 5
+  0x000010b7#32, 0x00408093#32, 0x00fa0137#32, 0xc40fe06f#32]
+shrincs_block handoffBlock := symRun {} handoffCode 0x3dc4#64 5
 
 def foldExit : List (BitVec 32) := [0xd9dff06f#32]
-shrincs_block foldExitBlock := symRun {} foldExit 0x4564#64 2
+shrincs_block foldExitBlock := symRun {} foldExit 0x3df4#64 2
 
 def synthCode := runtimeCode ++ prepareCode ++ seedACode ++ plainCode ++ resumeBCode ++
   tailBCode ++ resumeCCode ++ seedCCode ++ broadCode ++ RankBoot.code ++ handoffCode ++
@@ -174,20 +173,20 @@ theorem synth_length : synthCode.length = 220 := by rfl
 
 structure Schedule (im : Image) : Prop where
   engine : Engine im
-  prepare : CodeAt im 0x42dc prepareCode
-  seedA : CodeAt im 0x4300 seedACode
-  plain : CodeAt im 0x4308 plainCode
-  resumeB : CodeAt im 0x438c resumeBCode
-  tailB : CodeAt im 0x4394 tailBCode
-  resumeC : CodeAt im 0x43ac resumeCCode
-  seedC : CodeAt im 0x43b4 seedCCode
-  broad : CodeAt im 0x43bc broadCode
-  ranks : CodeAt im 0x4440 RankBoot.code
-  handoff : CodeAt im 0x4534 handoffCode
-  folds : CodeAt im 0x4544 FoldStream.bodyCode
-  exitFold : CodeAt im 0x4564 foldExit
+  prepare : CodeAt im 0x3b6c prepareCode
+  seedA : CodeAt im 0x3b90 seedACode
+  plain : CodeAt im 0x3b98 plainCode
+  resumeB : CodeAt im 0x3c1c resumeBCode
+  tailB : CodeAt im 0x3c24 tailBCode
+  resumeC : CodeAt im 0x3c3c resumeCCode
+  seedC : CodeAt im 0x3c44 seedCCode
+  broad : CodeAt im 0x3c4c broadCode
+  ranks : CodeAt im 0x3cd0 RankBoot.code
+  handoff : CodeAt im 0x3dc4 handoffCode
+  folds : CodeAt im 0x3dd4 FoldStream.bodyCode
+  exitFold : CodeAt im 0x3df4 foldExit
 
-theorem schedule {im : Image} (hc : CodeAt im 0x4238 synthCode) : Schedule im :=
+theorem schedule {im : Image} (hc : CodeAt im 0x3ac8 synthCode) : Schedule im :=
   ⟨engine (CodeAt.sub hc 0 41 (by decide)) (CodeAt.sub hc 204 16 (by decide)),
    CodeAt.sub hc 41 9 (by decide),
    CodeAt.sub hc 50 2 (by decide),

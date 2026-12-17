@@ -157,7 +157,7 @@ theorem checked (l : Fin 4) (c : Nat) (hc : c < (row91 l).size) : CallOK l c := 
   have all : ∀ (a : Fin 4) (b : Fin 22), CallOK a b.val := by decide +kernel
   exact all l ⟨c,cl⟩
 
-private theorem go {im : Image} {a : MachineState} {imm : BitVec 21}
+theorem go {im : Image} {a : MachineState} {imm : BitVec 21}
     (hf : fetch im a = some (.base (.JAL .x4 imm))) :
     Steps im a 1 1 ((a.setReg .x4 (a.pc + 4#64)).setPC (a.pc + signExtend21 imm)) := by
   have hs : ordinaryStep a (.base (.JAL .x4 imm)) =
@@ -354,7 +354,7 @@ def JumpOK (a b : Word) :=
     | _ => false) = true ∧ a + signExtend21 imm = b
 instance (a b : Word) : Decidable (JumpOK a b) := by unfold JumpOK; infer_instance
 
-private theorem jump_run {a b : Word} (ok : JumpOK a b) (code : jumpAt image a b)
+theorem jump_run {a b : Word} (ok : JumpOK a b) (code : jumpAt image a b)
     (hp : s.pc = a) : Steps image s 1 1 (s.setPC b) := by
   let imm := BitVec.ofNat 21 ((b-a).toNat%2^21)
   have dec : decodeInstruction (goWord a b) = some (.base (.JAL .x0 imm)) := by

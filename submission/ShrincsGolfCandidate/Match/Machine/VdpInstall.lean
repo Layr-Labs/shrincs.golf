@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, link Q6 = our P3+P4 ported): verifier row-call block as counted loops; base Yukon link Q5 on Sikloon-btc PR 991 (b9c953c8), itself from PiHiker PR 984 and matejbester PR 974.
 -- Modified 2026-12-16 (Yukon, digit calls): the verifier code behind the suffix groups moved down by 122 words; addresses and jump words follow.
 -- Modified 2026-12-16 (Yukon, scan loop): the verifier code behind the long-division scan moved down by 210 words; addresses and jump words follow.
 -- Modified 2026-12-16 (Yukon, limb loop): the verifier code behind the suffix limb copy moved down by 250 words; addresses and jump words follow.
@@ -27,7 +28,7 @@ open DpBoot (tables fixedTail split_data table_bytes tail_len)
 
 variable {im : Image} {s t : MachineState}
 
-abbrev synthSteps := 106229
+abbrev synthSteps := 106282
 
 theorem restore (h : Schedule im) (hp : s.pc = 0x42dc) (hr : s.getReg .x2 = W 0xfff030)
     (empty : Blank s) (ld : DataAt (FoldStream.src ++ RankBoot.compact) 0xfff030 s) :

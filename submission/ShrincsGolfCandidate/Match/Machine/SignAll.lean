@@ -1,3 +1,9 @@
+-- Modified 2026-12-17 (Yukon, link Q6 = our P3+P4 ported): verifier row-call block as counted loops; base Yukon link Q5 on Sikloon-btc PR 991 (b9c953c8), itself from PiHiker PR 984 and matejbester PR 974.
+-- Modified 2026-12-17 (Yukon, link Q5 = our P2+P4 ported): signer row-call block as counted loops; base Yukon link Q4 on Sikloon-btc PR 991 (b9c953c8), itself from PiHiker PR 984 and matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, link Q4 = our P7 ported): packer emit64 helper moved into the dead hole at 0x2440; base Yukon link Q3 on Sikloon-btc PR 991 (b9c953c8), itself from PiHiker PR 984 and matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, link Q3 = our P6 ported): packer muladd helper moved into the route-code nop hole at 0x651c, idea from zereraz submission 8ff7dc82; base Yukon link Q2 on Sikloon-btc PR 991 (b9c953c8), itself from PiHiker PR 984 and matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, link Q2 = our P5 ported): two sign boot routines moved into unreachable holes; base Yukon link Q1 on Sikloon-btc PR 991 (b9c953c8), itself from PiHiker PR 984 and matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, link Q1 = our P1 ported): never-executed sign nops filled with relocated code; base Sikloon-btc PR 991 (b9c953c8), itself from PiHiker PR 984 and matejbester PR 974.
 -- Modified 2026-12-16 (Yukon, digit calls): the verifier is 122 words shorter (17,784 bytes); total 63,225 bytes.
 -- Modified 2026-12-16 (Yukon, scan loop): the verifier is 210 words shorter (18,272 bytes); total 63,713 bytes.
 -- Modified 2026-12-16 (Yukon, limb loop): the verifier is 250 words shorter (19,112 bytes); total 64,553 bytes.
@@ -68,12 +74,12 @@ theorem sign_halt (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.S
   obtain ⟨sk,msg⟩ := input
   exact ((b.simulation proof (imgs := Keygen.images69 b.parts.image) rfl sk msg).eval h).2
 
-theorem sign_byteSize : (Keygen.images69 b.parts.image .sign).byteSize = 35208 :=
+theorem sign_byteSize : (Keygen.images69 b.parts.image .sign).byteSize = 34468 :=
   b.size
 
 theorem sign_cycles (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.Sizes69 .sign) :
     (evalWithAnswerFn h
-      ((Top.sub69 layout69 (Keygen.images69 b.parts.image)).run .sign input)).cycles ≤ 62813241687 :=
+      ((Top.sub69 layout69 (Keygen.images69 b.parts.image)).run .sign input)).cycles ≤ 62813241721 :=
   (b.simulation proof (imgs := Keygen.images69 b.parts.image) rfl).cycles_le h input
 
 theorem admission : (Top.sub69 layout69 (Keygen.images69 b.parts.image)).Admission := by
@@ -169,9 +175,9 @@ def assemble : Blocks :=
 
 theorem assemble_proofs
     (sort : ∀ {im : Image}, CodeAt im 0x6818 twins.val → TwinsSpec im)
-    (path : ∀ {im : Image}, CodeAt im 0x6bc8 paths.val → PathsSpec im)
-    (chain : ∀ {im : Image}, CodeAt im 0x6d2c chains.val → ChainsSpec im)
-    (head : ∀ {im : Image}, CodeAt im 0x6e9c header.val → HeaderSpec im) :
+    (path : ∀ {im : Image}, CodeAt im 0x6a48 paths.val → PathsSpec im)
+    (chain : ∀ {im : Image}, CodeAt im 0x6bac chains.val → ChainsSpec im)
+    (head : ∀ {im : Image}, CodeAt im 0x6d1c header.val → HeaderSpec im) :
     (assemble twins paths chains header).Proofs :=
   ⟨@search_run, @sort, @reread_run, @fOpen_run, @path, @chain, @head,
     @opening_bounds, @fields, @owner_range⟩
@@ -200,10 +206,10 @@ theorem images69_keygen : images69 .keygen = Keygen.program Keygen.continuation 
 theorem images69_sign : images69 .sign = signImage := rfl
 theorem images69_verify : images69 .verify = verifyImage := rfl
 theorem keygen_byteSize : (images69 .keygen).byteSize = 10233 := Keygen.keygen_byteSize signImage
-theorem sign_byteSize : (images69 .sign).byteSize = 35208 := signer.sign_byteSize
+theorem sign_byteSize : (images69 .sign).byteSize = 34468 := signer.sign_byteSize
 theorem algorithm_bytes :
     (images69 .keygen).byteSize + (images69 .sign).byteSize + (images69 .verify).byteSize =
-      63225 :=
+      62325 :=
   by rw [keygen_byteSize, sign_byteSize, images69_verify, verify_byteSize]
 
 theorem admission69 : submission69.Admission := signer.admission
@@ -214,7 +220,7 @@ theorem sign_all : Top.ProgOkP layout69 images69 .sign := sign_ok.ok
 theorem programs_ok : ∀ p, Top.ProgOkP layout69 images69 p := signer.programs_ok signer_proofs
 
 theorem sign_cycles (h : Hash) (input : Input Red.Sizes69 .sign) :
-    (evalWithAnswerFn h (submission69.run .sign input)).cycles ≤ 62813241687 :=
+    (evalWithAnswerFn h (submission69.run .sign input)).cycles ≤ 62813241721 :=
   signer.sign_cycles signer_proofs h input
 
 theorem sign_trace (h : Hash) (input : Input Red.Sizes69 .sign) :

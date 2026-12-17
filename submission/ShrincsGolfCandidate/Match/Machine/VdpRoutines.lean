@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, link Q6 = our P3+P4 ported): verifier row-call block as counted loops; base Yukon link Q5 on Sikloon-btc PR 991 (b9c953c8), itself from PiHiker PR 984 and matejbester PR 974.
 -- Modified 2026-12-16 (Yukon, digit calls): the verifier code behind the suffix groups moved down by 122 words; addresses and jump words follow.
 -- Modified 2026-12-16 (Yukon, scan loop): the verifier code behind the long-division scan moved down by 210 words; addresses and jump words follow.
 -- Modified 2026-12-16 (Yukon, limb loop): the verifier code behind the suffix limb copy moved down by 250 words; addresses and jump words follow.
@@ -31,7 +32,7 @@ def setRowCode : List (BitVec 32) := [
 shrincs_block setRowBlock := symRun {} setRowCode 0x42a0#64 8
 
 def takeRowCode : List (BitVec 32) := [
-  0x2ac0006f#32]
+  0x20c0006f#32]
 shrincs_block takeRowBlock := symRun {} takeRowCode 0x42bc#64 2
 
 def copyExitCode : List (BitVec 32) := [
@@ -48,14 +49,14 @@ structure Engine (im : Image) : Prop where
   take : CodeAt im 0x42bc takeRowCode
   copy : CodeAt im 0x42c0 moveCode
   done : CodeAt im 0x42d8 copyExitCode
-  bulk : CodeAt im 0x4568 Bulk.code
+  bulk : CodeAt im 0x44c8 Bulk.code
 
 theorem runtime_length : runtimeCode.length = 41 := by rfl
 
 variable {im : Image}
 
 theorem engine (hc : CodeAt im 0x4238 runtimeCode)
-    (hb : CodeAt im 0x4568 Bulk.code) : Engine im :=
+    (hb : CodeAt im 0x44c8 Bulk.code) : Engine im :=
   ⟨CodeAt.sub hc 0 25 (by decide),CodeAt.sub hc 25 1 (by decide),
    CodeAt.sub hc 26 7 (by decide),CodeAt.sub hc 33 1 (by decide),
    CodeAt.sub hc 34 6 (by decide),CodeAt.sub hc 40 1 (by decide),hb⟩
@@ -112,7 +113,7 @@ theorem emit (hc : Engine im) {s : MachineState} {w p k d : Nat}
   have load := symRun_sound takeRowBlock hc.take s hp trivial
   let u := takeRowBlock.res.toState s
   obtain ⟨hn1,hn2⟩ := spanBounds w p k
-  obtain ⟨v,uv,vp,v1,v11,v9,vw,vm⟩ := Bulk.copy_run hc.bulk hc.copy (dpSpan w p k)
+  obtain ⟨v,uv,vp,_,v1,v11,v9,vw,vm⟩ := Bulk.copy_run hc.bulk hc.copy (dpSpan w p k)
     (s:=u) (a:=scratch k) (d:=d) rfl ha hd hn hn1 (by unfold scratch;omega)
     ad (by unfold scratch MEMORY_BYTES;omega) (by unfold MEMORY_BYTES;omega)
     (.inl (by unfold scratch;omega))

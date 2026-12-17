@@ -1,3 +1,5 @@
+-- Modified 2026-12-17 (Yukon, link Q5 = our P2+P4 ported): signer row-call block as counted loops; base Yukon link Q4 on Sikloon-btc PR 991 (b9c953c8), itself from PiHiker PR 984 and matejbester PR 974.
+-- Modified 2026-12-16 (Yukon, link Q2 = our P5 ported): two sign boot routines moved into unreachable holes; base Yukon link Q1 on Sikloon-btc PR 991 (b9c953c8), itself from PiHiker PR 984 and matejbester PR 974.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
 -- Modified 2026-12-16 by PiHiker. Store the rank runs as keys to a two-byte dictionary.
@@ -142,7 +144,7 @@ theorem linked (h : p.Fits) (children tail : List (BitVec 32))
     let base := Release.entry children
     Release.At p.image base ∧ CodeAt p.image 0x39cc children ∧
     CodeAt p.image (base+72) code ∧ CodeAt p.image (base+340) tail ∧
-    p.image.byteSize = 16828 + 4*(children.length+tail.length) + p.extra.length := by
+    p.image.byteSize = 16556 + 4*(children.length+tail.length) + p.extra.length := by
   obtain ⟨rel,child,body⟩ := Release.linked h children (code ++ tail) rest d dec target
   obtain ⟨init,last⟩ := Fold91.split_code body
   refine ⟨rel,child,init,?_,?_⟩

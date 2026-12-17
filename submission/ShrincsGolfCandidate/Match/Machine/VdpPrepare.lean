@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, link Q6 = our P3+P4 ported): verifier row-call block as counted loops; base Yukon link Q5 on Sikloon-btc PR 991 (b9c953c8), itself from PiHiker PR 984 and matejbester PR 974.
 -- Modified 2026-12-16 (Yukon, digit calls): the verifier code behind the suffix groups moved down by 122 words; addresses and jump words follow.
 -- Modified 2026-12-16 (Yukon, scan loop): the verifier code behind the long-division scan moved down by 210 words; addresses and jump words follow.
 -- Modified 2026-12-16 (Yukon, limb loop): the verifier code behind the suffix limb copy moved down by 250 words; addresses and jump words follow.
@@ -32,7 +33,7 @@ def Blank (s : MachineState) :=
 /-- The entry has only the shortened suffix in memory. Initialize the
 constant row in memory below it, before relocating the prefix. -/
 theorem init_prefix (h : Schedule im) (hp : s.pc = 0x42dc) (r : s.getReg .x2 = W 0xfff030) :
-    ∃ u, Steps im s 9 9 u ∧ u.pc = 0x4544 ∧ u.getReg .x8 = W 0xfff030 ∧
+    ∃ u, Steps im s 9 9 u ∧ u.pc = 0x44a4 ∧ u.getReg .x8 = W 0xfff030 ∧
       u.getReg .x9 = W 0xff3c90 ∧ u.getReg .x10 = W (0xfff030+438) ∧ u.getReg .x11 = W (scratch 0) ∧
       u.getReg .x1 = 0x4300 ∧ u.getMem (W (scratch 0)) = 1#64 ∧
       MemEqOutside [(scratch 0,scratch 0+8)] s u := by

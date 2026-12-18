@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, gen in holes on PR 1008): total 47,525 bytes.
 -- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): total 47,925 bytes.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): total 48,437 bytes.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): total 49,509 bytes.
@@ -57,7 +58,7 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 47925 :=
+    (submission.image .verify).byteSize = 47525 :=
   Draft.scheduled_bytes submission rfl
 
 theorem certificate : ShrincsGolf.Certificate submission 550800 :=

@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, link W2a): tighter proved verify cycle bounds (FTS level/whole, HT tail, chain cover); base Yukon link V2 on Sikloon-btc PR 1002 (725df6cd) with pieces after ty-perbole PR 1006, itself from PR 1000, PiHiker PR 993, PR 984 and matejbester PR 974.
 -- Modified 2026-12-16. Share verifier preparation and initialize the chain and pair cursors.
 -- Modified 2026-12-16. Count the mask loop and share the pair-output routines.
 -- Modified 2026-12-16. Share verifier chain setup across both schedules and relink both loops.
@@ -134,7 +135,7 @@ theorem prepare_run (l : Fin 4) {s0 s : MachineState} {tree lf : Nat} (hr : LR s
   · exact prepare_shared l hr hp
 
 /-- The remaining fold body starts with the first chain and ends after the leaf hash. -/
-def covCyc (l : Nat) : Nat := if l % 2 = 0 then 11581 else 10480
+def covCyc (l : Nat) : Nat := if l % 2 = 0 then 11507 else 10467
 def leafCyc (l : Nat) : Nat := covCyc l + 116
 
 def CoveredSpec : Prop :=
@@ -220,8 +221,8 @@ abbrev lyRng (s0 : MachineState) : List (Nat × Nat) :=
 /-- The same before the climb: the slot address stays. -/
 abbrev hlRng (s0 : MachineState) : List (Nat × Nat) := [(0x1000, 0x1060), (0x1260, 0x1310), (0x1360, 0x1380), (0x1600, 0x1780), (0x3600, 0x38d0), (spn s0 - 48, spn s0)]
 
-def lySteps (l : Nat) : Nat := if l % 2 = 0 then 23657 else 22556
-def lyCycs (l : Nat) : Nat := if l % 2 = 0 then 26381 else 24102
+def lySteps (l : Nat) : Nat := if l % 2 = 0 then 23583 else 22543
+def lyCycs (l : Nat) : Nat := if l = 3 then 23985 else if l = 1 then 23886 else 26012
 def sumStps : Nat → Nat → Nat
   | 0, l => lySteps l
   | n + 1, l => lySteps l + sumStps n (l + 1)
@@ -248,7 +249,7 @@ theorem layer_spec (V : Env s0 gd p authTop) (X : CoveredSpec) (PK : PackedSpec)
   rw [verifyLayerM_eq]
   have h_st : 49 + 10861 + (leafCyc l + 1050) = lySteps l := by
     interval_cases l <;> rfl
-  have h_cy : 48 + (798 + 37 * htL l + 27 * htV l) + leafCyc l + 1100 = lyCycs l := by
+  have h_cy : 48 + (798 + 37 * htL l + 27 * htV l) + leafCyc l + tailK l = lyCycs l := by
     interval_cases l <;> rfl
   have h1 := SimRun.then_steps_var (M := 10861) (head_hash V hl hF hpc hx2 hx8 hm.1 hm.2)
     (Q := fun t a c => LR s0 l (htTree l gd.pos.nat) (gd.pos.leafAt l) t ∧ RegsPreserved allClob s t ∧ MemEqOutside (hlRng s0) s t ∧ Cost c (48 + (798 + 37 * htL l + 27 * htV l)) 1 ∧
@@ -395,15 +396,15 @@ theorem leave (V : Env s0 gd p authTop) {s : MachineState} (hpc : s.pc = pcv 241
     rw [← hsp.2.2.2]; simp
 
 theorem run_spec (X : CoveredSpec) (PK : PackedSpec) (V : Env s0 gd p authTop) {msg : Node × Node} (hpc : s0.pc = VF_PC_ht_verify) (hL : NodeRegs s0 .x10 .x11 .x12 msg.1) (hR : NodeRegs s0 .x13 .x14 .x15 msg.2) :
-    SimRun verifyImage s0 (layersM gd.pos p (keyResidue s0) authTop 3 0 msg) 100987 (fun t r c =>
-      Ret s0 t allClob (rng s0) ∧ Cost c 100987 (blks 3 0) ∧
+    SimRun verifyImage s0 (layersM gd.pos p (keyResidue s0) authTop 3 0 msg) 99916 (fun t r c =>
+      Ret s0 t allClob (rng s0) ∧ Cost c 99916 (blks 3 0) ∧
       match r with
       | none => t.getReg .x10 = 0#64
       | some pk => t.getReg .x10 = 1#64 ∧ PackedAt t pk) := by
   have hsp := V.spn_spec
-  have hss : sumStps 3 0 = 92426 ∧ sumCycs 3 0 = 100966 := by decide
+  have hss : sumStps 3 0 = 92252 ∧ sumCycs 3 0 = 99895 := by decide
   obtain ⟨u, s1, u1, u2, u3, u4, uP, u5, u6, u7⟩ := entry V hpc hL hR
-  have h := simPre s1 ((layers_spec V X PK 3 0 msg u rfl u7 u1 u2 u3 u4 uP).conseq le_rfl fun _ _ _ a _ => a) (Q := fun t o c => RegsPreserved allClob u t ∧ MemEqOutside (lyRng s0) u t ∧ Cost c 100982 (blks 3 0) ∧
+  have h := simPre s1 ((layers_spec V X PK 3 0 msg u rfl u7 u1 u2 u3 u4 uP).conseq le_rfl fun _ _ _ a _ => a) (Q := fun t o c => RegsPreserved allClob u t ∧ MemEqOutside (lyRng s0) u t ∧ Cost c 99911 (blks 3 0) ∧
       match o with
       | none => t.pc = pcv 240
       | some pk => t.pc = pcv 238 ∧ PackedAt t pk) (fun t o c ⟨h1, h2, h3, h4⟩ => ⟨h1, h2, costMono (costAdd (costSteps _ _) h3) (by omega) (by decide), h4⟩)

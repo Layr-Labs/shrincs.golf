@@ -1,3 +1,5 @@
+-- Modified 2026-12-17 (Yukon, gen in holes on PR 1008): `parts_batch_at` checks that the 52-word fOpen slot at 0x1c48 avoids the generator holes.
+-- Modified 2026-12-17 (Yukon, gen in holes on PR 1008): the signer image is 400 bytes smaller (the generators sit in dead runtime words): sizes 13,760, 22,984 and 25,512 + 4 * words, 29,040.
 -- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): the signer image is 1,584 bytes smaller than PR 1006's and its proved start-up 38,359 cycles shorter (fold tables from RKursatV's fold table generator (FoldGen.tabCode, public PR 998, submission 61aa268a)): sizes, cycle bound (62,813,203,362) and margins follow.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): the signer image is 1,072 bytes smaller and its proved start-up 29,354 cycles shorter: sizes, cycle bound (62,813,212,367) and margins follow.
 -- Modified 2026-12-16 by ty-perbole. Link the quad packer from Sikloon-btc PR 994 at 0x7174.
@@ -97,7 +99,7 @@ theorem linked {p : Parts} (h : p.Fits) (children tail : List (BitVec 32))
     At p.image base ∧ CodeAt p.image 0x39cc children ∧
     CodeAt p.image (base+72) Begin.code ∧ CodeAt p.image (base+340) Strip.code ∧
     CodeAt p.image (base+544) Loop.code ∧ CodeAt p.image (base+660) tail ∧
-    p.image.byteSize = 14160 + 4*(children.length+tail.length) + p.extra.length := by
+    p.image.byteSize = 13760 + 4*(children.length+tail.length) + p.extra.length := by
   obtain ⟨rel,child,init,b,size⟩ :=
     Begin.linked h children (Strip.code ++ (Loop.code ++ tail)) rest d dec target
   obtain ⟨strip,loop⟩ := Fold91.split_code b
@@ -242,7 +244,7 @@ theorem linked_attempt {p : Parts} (h : p.Fits) (children mid rest : List (BitVe
     CodeAt p.image (base+72) Begin.code ∧ CodeAt p.image (base+340) Strip.code ∧
     CodeAt p.image (base+544) Loop.code ∧ Loop.At p.image (base+544) ∧
     CodeAt p.image (base+1404) mid ∧ CodeAt p.image (base+9884) rest ∧
-    p.image.byteSize = 23384 + 4*(children.length+rest.length) + p.extra.length := by
+    p.image.byteSize = 22984 + 4*(children.length+rest.length) + p.extra.length := by
   obtain ⟨entry,child,init,strip,loop,tail,size⟩ :=
     linked h children (Loop.tail mid rest) bodyEq d dec target
   have pos : Release.entry children + 544 + 116 = Release.entry children + 660 :=
@@ -375,9 +377,9 @@ theorem parts_fit (len : gap.length = 1351) (limit : tail.length = 882) :
   omega
 
 theorem parts_size (len : gap.length = 1351) (limit : tail.length = 882) :
-    (parts gap tail fOpen).image.byteSize = 25912 + 4*tail.length := by
+    (parts gap tail fOpen).image.byteSize = 25512 + 4*tail.length := by
   rw [Parts.byteSize _ (parts_fit len limit),parts_length len]
-  change 13500+4*(3103+tail.length)+0 = _
+  change 13100+4*(3103+tail.length)+0 = _
   omega
 
 /-- The 52-word batch hole of the lower image starts at 0x1c48; its prefix is `fOpen`. -/
@@ -398,7 +400,14 @@ theorem parts_batch_at (fit : (parts gap tail fOpen).Fits) (hf : fOpen.length �
     rw [← Link.wots_length Sr.UO.offerPre _ _ hm]
     exact hb
   change CodeAt _ 0x1c48 _ at hc
-  have hc' := (parts gap tail fOpen).lift_at hc (by decide)
+  have hl : ((parts gap tail fOpen).batch).length ≤ 52 := by
+    change ((fOpen ++ List.replicate 52 19).take 52).length ≤ 52
+    exact List.length_take_le _ _
+  have hc' := (parts gap tail fOpen).lift_at hc (by
+    change DpBoot.clear 7240 _ = true
+    simp only [DpBoot.clear,DpBoot.holes,List.all_cons,List.all_nil,Bool.and_true,
+      Bool.and_eq_true,Bool.or_eq_true,decide_eq_true_eq]
+    omega)
   have sub := CodeAt.sub hc' 0 fOpen.length (by
     change 0 + fOpen.length ≤ ((fOpen ++ List.replicate 52 19).take 52).length
     simp only [List.length_take,List.length_append,List.length_replicate]; omega)
@@ -1784,7 +1793,7 @@ theorem tail_length : b.tail.length = 459 + packCode.length := by
 theorem limit : b.tail.length = 882 := by
   rw [b.tail_length,packCode,RvsPackP.packCodeImpl_len]
 
-theorem size : b.parts.image.byteSize = 29440 := by
+theorem size : b.parts.image.byteSize = 29040 := by
   rw [parts,Signer.parts_size b.length b.limit,b.tail_length,packCode,RvsPackP.packCodeImpl_len]
 
 structure Proofs : Prop where

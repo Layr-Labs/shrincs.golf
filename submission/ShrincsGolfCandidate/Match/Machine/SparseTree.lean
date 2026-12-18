@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, gen in holes on PR 1008): the signer image is 6,660 words (the generators overwrite dead runtime words); `lift_at` needs the lifted block outside them (`DpBoot.clear`, by `decide`).
 -- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): the signer image is 6,760 words (RKursatV's fold table generator (FoldGen.tabCode, public PR 998, submission 61aa268a) appended) with the 2,400-byte stored segment at 0xfff6a0.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): the signer image is 6,732 words (the loop of PR 996's generator appended) with the 3,024-byte stored segment at 0xfff430.
 -- Modified 2026-12-16 by ty-perbole. Link the quad packer from Sikloon-btc PR 994 at 0x7174.
@@ -842,8 +843,8 @@ theorem base_addrs (h : p.Fits) :
   · rw [dataBase,d]; rfl
 
 theorem byteSize (h : p.Fits) :
-    p.image.byteSize = 13500+4*p.rest.length+p.extra.length := by
-  have k : p.image.code.length = 6760 :=
+    p.image.byteSize = 13100+4*p.rest.length+p.extra.length := by
+  have k : p.image.code.length = 6660 :=
     DpBoot.program_length (p.lengths h).1
   rw [Image.byteSize,k,(p.base_addrs h).2.2,h.words,h.empty]
 
@@ -854,8 +855,12 @@ theorem valid (h : p.Fits) : p.image.Valid ⟨2754⟩ layout69 := by
   rcases mem with rfl | rfl | rfl | rfl <;> rw [(p.base_addrs h).2.1] <;> decide
 
 theorem lift_at {a : Word} {block : List (BitVec 32)} (h : CodeAt p.runtime a block)
-    (lo : 0x1004 ≤ a.toNat) : CodeAt p.image a block :=
+    (lo : DpBoot.clear a.toNat block.length = true) : CodeAt p.image a block :=
   DpBoot.code_at h lo
+
+theorem lift_hi {a : Word} {block : List (BitVec 32)} (h : CodeAt p.runtime a block)
+    (hi : 0x2550 ≤ a.toNat) : CodeAt p.image a block :=
+  p.lift_at h (DpBoot.clear_of_ge _ hi)
 
 /-- The 11-word `emit_var` helper lives in the signer's dead `unrankCode` tail at 0x1e94. -/
 theorem unrank_tail_at (h : p.Fits) :
@@ -937,10 +942,10 @@ theorem lift_transform (l : Fin 4) (u : Placed p.runtime l) : Placed p.image l :
 
 theorem link (h : p.Fits) : p.LinkAt p.image := by
   have u := p.runtime_link h
-  refine ⟨p.lift_lower h u.lower,p.lift_at u.route (by decide),p.lift_at u.picker (by decide),
+  refine ⟨p.lift_lower h u.lower,p.lift_hi u.route (by decide),p.lift_hi u.picker (by decide),
     p.lift_at u.children (by decide),fun l => p.lift_transform l (u.transform l),
-    fun l => p.lift_at (u.lowerExit l) ?_,p.lift_at u.topExit (by decide),
-    p.lift_at u.entry (by decide),p.lift_at u.beginAt (by decide),p.lift_at u.rest (by decide)⟩
+    fun l => p.lift_hi (u.lowerExit l) ?_,p.lift_at u.topExit (by decide),
+    p.lift_at u.entry (by decide),p.lift_at u.beginAt (by decide),p.lift_hi u.rest (by decide)⟩
   fin_cases l <;> decide
 
 theorem lift_guard (u : Sr.UO.Guard.Blocks p.runtime) : Sr.UO.Guard.Blocks p.image :=

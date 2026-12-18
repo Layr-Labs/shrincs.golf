@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the verifier start-up is 972 steps shorter (PR 996 rank generator +1,668, end-pointer quad loop -2,640): VF_OWN 256,423 -> 255,451, bound 130 * 2,259 + VF_OWN = 549,121 <= 550,800.
 -- Modified by ty-perbole. Integrate Sikloon-btc PR 994 (9a7f6b94) path routes with the packed verifier startup.
 -- Combined bound including the verifier tape decoder and new routes is 256,423.
 -- Modified 2026-12-16. Restore the verifier fold tape from a 528-byte payload before table synthesis, charging 5,478 steps and cycles.
@@ -223,9 +224,9 @@ theorem parsed_eq (msg : Message) (p : ParsedSig) : verifyParsedM pk msg p = hQu
     as_aux_lemma => rfl
 
 /-- The whole program. -/
-theorem all_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (verifyIdeal pk msg sig) 256423 256422 Done := by
+theorem all_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (verifyIdeal pk msg sig) 255451 255450 Done := by
   obtain ⟨s, st, pc, ra, sp, hpk, hmsg, hsig, ro, zero⟩ := verify_start_init msg pk sig
-  refine Sim.steps st 111761 le_rfl le_rfl (n := 144662) (K := 144661) ?_
+  refine Sim.steps st 110789 le_rfl le_rfl (n := 144662) (K := 144661) ?_
   have hf : Fr pk s := ⟨sp, ro, hpk⟩
   obtain ⟨t, k, c, hk, hc, hst, g2, g3, g4⟩ := unpack_spec s sig pc ro hsig
   refine Sim.steps hst 16997 hk hc (n := 127665) (K := 127664) ?_
@@ -271,7 +272,7 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 set_option maxRecDepth 8000
 
 /-- The non-HASH cycle allowance includes the final exit. -/
-abbrev VF_OWN : Nat := 256423
+abbrev VF_OWN : Nat := 255451
 theorem vf_sum : ORACLE_QUERY_RISCV_CYCLES * VERIFY_COMPS + VF_OWN ≤ 550800 := by decide
 
 theorem verify_sim_of_bgs (BG : VerifyTopP.BgsVerifySpec) (HT : VerifyTopP.HtSpec) (msg : Message) (pk : PublicKey) (sig : Sig) : ExecSim

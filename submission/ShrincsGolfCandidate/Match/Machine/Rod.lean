@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the verifier disk is 1,776 bytes (at 0xfff910); the entry jump goes to the decoder, now at 0x33e4.
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified 2026-12-16 by ty-perbole. Count plain and table pairs, join parity paths.
 -- Modified 2026-12-17 by ty-perbole adapting Sikloon-btc PR 994 (9a7f6b94) to our compact fold, boot and VTape decoder.
@@ -156,7 +157,7 @@ theorem verify_fold (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
   (fold_image verifyImage msg pk sig).trans
     (congrArg (fun base => loadedVerify base verifyDisk msg pk sig) dataBase_verify)
 
-private theorem loaded_spec (data : List Byte) (hlen : data.length = 3312)
+private theorem loaded_spec (data : List Byte) (hlen : data.length = 1776)
     (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
     let s := loadedVerify diskBase data msg pk sig
     s.pc = 0x1000#64 ∧ s.getReg .x2 = BitVec.ofNat 64 diskBase ∧
@@ -188,7 +189,7 @@ private theorem loaded_spec (data : List Byte) (hlen : data.length = 3312)
     exact RodInit.load_bytes d 48 msg rfl (by decide) i (by omega)
   · exact RodInit.load_readBuffer s2 80 sig rfl (by decide)
   · intro i hi
-    have hindex : 8 * i < 3312 := hlen ▸ hi
+    have hindex : 8 * i < 1776 := hlen ▸ hi
     have addr : (BitVec.ofNat 64 (diskBase + 8 * i)).toNat = diskBase + 8 * i :=
       bv_ofNat_toNat_of_lt (by unfold diskBase; omega)
     have hb : 2834 ≤ (BitVec.ofNat 64 (diskBase + 8 * i)).toNat := by rw [addr]; unfold diskBase; omega
@@ -196,7 +197,7 @@ private theorem loaded_spec (data : List Byte) (hlen : data.length = 3312)
     exact RodInit.load_word data i diskBase initialMachine (by rw [hlen]; decide) hi
   · intro a ha hb
     rw [mem, memSig _ (.inr ha), memPk _ (by omega), memMsg _ (by omega)]
-    exact RodInit.data_zero diskBase 3312 _ _ hlen (by decide) hb
+    exact RodInit.data_zero diskBase 1776 _ _ hlen (by decide) hb
 
 attribute [local irreducible] verifyDisk
 
@@ -208,7 +209,7 @@ theorem verify_init (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
       ∀ a : Word, 2834 ≤ a.toNat → a.toNat < diskBase → s.getMem a = 0 :=
   (verify_fold msg pk sig).symm ▸ loaded_spec verifyDisk verifyDisk_length msg pk sig
 
-private def entryCode : List (BitVec 32) := [0x304020ef#32]
+private def entryCode : List (BitVec 32) := [0x3e4020ef#32]
 shrincs_block surviveEntry := symRun {} entryCode VF_PC_vf_start 1
 
 /-- The used low bits of any loaded signature word agree with the wire, including its final partial word. -/

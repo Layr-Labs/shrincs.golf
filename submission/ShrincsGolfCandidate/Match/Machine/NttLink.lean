@@ -1,7 +1,18 @@
 -- Modified 2026-12-16. Relocate keygen startup after sharing the fallback sorter.
 -- Modified 2026-12-16. Integrate PiHiker PR 993 key generation with the independently packed signer.
 -- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
+-- Modified 2026-12-17 (Yukon): key generation replaced by RKursatV's PR 998 version (61aa268a); PR 998 already shares the sorter, so the sorter change above is superseded.
+-- Source: RKursatV, public shrincs.golf PR 998 (submission 61aa268a): key generator; taken unchanged apart from this line.
+-- Modified 2026-12-17 (Yukon, quad routine for the digits 7..10): the signer packer is 12 words shorter; lengths, sizes and the addresses of the generator behind it follow.
+-- Modified 2026-12-17 (Yukon, quad routine shared with the chain loop): the signer packer is 22 words shorter; lengths, sizes and the addresses of the generator behind it follow.
+-- Modified 2026-12-17 (Yukon, packed path quads): the signer packer is 84 words shorter; lengths, sizes and the addresses of the generator behind it follow.
+-- Modified 2026-12-17 (Yukon, helper moves on PR 993): muladd and emit_var leave the packer for the never-executed padding at 0x651c and 0x1e94, as in PR 989; the packer is 25 words shorter.
+-- Modified 2026-12-17 (Yukon, hole fill on PR 993): carry, reread and fOpen move into never-executed padding (0x61d4, 0x6694, 0x1c48) as in the hole-fill layout of PR 989; the signer tail is 96 words shorter.
+-- Modified 2026-12-17 (Yukon, chunk join): the signer header is 80 words shorter; the packer address, lengths, sizes and the addresses of the generator behind it follow.
+-- Modified 2026-12-17 (Yukon, shared route tails): the signer packer is 96 words shorter; lengths, sizes and the addresses of the generator behind it follow.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
+-- PiHiker, 2026-12-16. Pack the route operands into a single LUI and share the decoder.
+-- Key generation shares one pair of chain walks, layer 3 only.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
 -- Modified 2026-12-16 by PiHiker. Pack signer rounds contiguously and relink their callers.
 import ShrincsGolfCandidate.Match.Machine.NttLoaded
@@ -67,11 +78,11 @@ structure Jumps (entry back : BitVec 32) (n : Nat) : Prop where
   rear : ∃ d, decodeInstruction back = some (.base (.JAL .x0 d)) ∧
     W (4096+4*n)+232#64+signExtend21 d = 0x13dc#64
 
-theorem kg_jumps : Jumps 0x26d0106f#32 0x889fe06f#32 1691 :=
-  ⟨⟨6764#21,rfl,rfl⟩,⟨2091144#21,rfl,rfl⟩⟩
+theorem kg_jumps : Jumps 0x0150106f#32 0xae1fe06f#32 1541 :=
+  ⟨⟨6164#21,rfl,rfl⟩,⟨2091744#21,rfl,rfl⟩⟩
 
-theorem sg_jumps : Jumps 0x1080706f#32 0x9ecf906f#32 7234 :=
-  ⟨⟨28936#21,rfl,rfl⟩,⟨2068972#21,rfl,rfl⟩⟩
+theorem sg_jumps : Jumps 0x0110606f#32 0xae5f906f#32 6660 :=
+  ⟨⟨26640#21,rfl,rfl⟩,⟨2071268#21,rfl,rfl⟩⟩
 
 private theorem jump {s : MachineState} {p : Word} {d : BitVec 21}
     (hf : fetch im s = some (.base (.JAL .x0 d)))

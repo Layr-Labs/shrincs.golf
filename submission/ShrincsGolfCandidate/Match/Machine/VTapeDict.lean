@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the disk starts at 0xfff910 (0x600 higher: the rank part is 1,536 bytes shorter) and the decoder moved up by 56 words to 0x33e4; its addresses follow.
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified 2026-12-16 by ty-perbole. Count plain and table pairs, join parity paths.
 -- Modified 2026-12-16 by ty-perbole. Adapt Sikloon-btc PR 994 (9a7f6b94) path schedules to a shorter fold and packed startup.
@@ -23,8 +24,8 @@ set_option maxHeartbeats 3600000
 
 namespace Dict
 
-def src (i : Nat) := 0xfff384 + 2*i
-def dst (i : Nat) := 0xfff1e8 + 4*i
+def src (i : Nat) := 0xfff984 + 2*i
+def dst (i : Nat) := 0xfff7e8 + 4*i
 
 def key (i : Nat) : Word :=
   let a := 116 + 2*i
@@ -137,11 +138,11 @@ structure Data (s : MachineState) (i : Nat) : Prop where
   wrote : ∀ j < i, read s (dst j) = (value j).truncate 32
   next : ∀ j, i ≤ j → j < 206 → (s.getHalfword (W (src j))).zeroExtend 64 = key j
 
-theorem initial (ld : DataAt payload 0xfff310 s) : Data s 0 := by
+theorem initial (ld : DataAt payload 0xfff910 s) : Data s 0 := by
   refine ⟨by intro j hj; omega,?_⟩
   intro j _ hj
   have sl : (W (src j)).toNat = src j := bv_ofNat_toNat_of_lt (by unfold src; omega)
-  have align : alignToDword (W (src j)) = W (0xfff310+8*((116+2*j)/8)) := by
+  have align : alignToDword (W (src j)) = W (0xfff910+8*((116+2*j)/8)) := by
     apply BitVec.eq_of_toNat_eq
     rw [alignToDword_toNat,sl,bv_ofNat_toNat_of_lt (by omega)]
     unfold src; omega
@@ -189,7 +190,7 @@ theorem Data.step (d : Data s i) (hi : i < 206)
     rw [h]
     exact d.next j (by omega) hj
 
-theorem Data.result (d : Data s 206) : DataAt out 0xfff1e8 s := by
+theorem Data.result (d : Data s 206) : DataAt out 0xfff7e8 s := by
   intro j hj
   have len : out.length = 824 := by rw [out,wordsLE_length,List.length_drop,FoldStream.cells_len]
   rw [len] at hj
@@ -199,7 +200,7 @@ theorem Data.result (d : Data s 206) : DataAt out 0xfff1e8 s := by
   have a (k : Nat) (hk : k < 206) : (W (dst k)).toNat = dst k :=
     bv_ofNat_toNat_of_lt (by unfold dst; omega)
   have eq (k : Nat) (hk : k < 206) (he : k/2=j) :
-      alignToDword (W (dst k)) = W (0xfff1e8+8*j) := by
+      alignToDword (W (dst k)) = W (0xfff7e8+8*j) := by
     apply BitVec.eq_of_toNat_eq
     rw [alignToDword_toNat,a k hk,bv_ofNat_toNat_of_lt (by omega)]
     unfold dst; omega
@@ -209,22 +210,22 @@ theorem Data.result (d : Data s 206) : DataAt out 0xfff1e8 s := by
     show dst (2*j+1)%8/4 = 1 by unfold dst; omega] at hi
   exact unique _ _ (lo.trans cv.1) (hi.trans cv.2)
 
-shrincs_block setupBlock := symRun {} ((dictionary.drop 0).take 2) 0x334c#64 2
-shrincs_block mathBlock := symRun {} ((dictionary.drop 4).take 8) 0x335c#64 8
-shrincs_block advanceBlock := symRun {} ((dictionary.drop 13).take 3) 0x3380#64 3
-shrincs_block doneBlock := symRun {} ((dictionary.drop 16).take 1) 0x338c#64 1
+shrincs_block setupBlock := symRun {} ((dictionary.drop 0).take 2) 0x342c#64 2
+shrincs_block mathBlock := symRun {} ((dictionary.drop 4).take 8) 0x343c#64 8
+shrincs_block advanceBlock := symRun {} ((dictionary.drop 13).take 3) 0x3460#64 3
+shrincs_block doneBlock := symRun {} ((dictionary.drop 16).take 1) 0x346c#64 1
 
 structure Regs (s : MachineState) (i : Nat) : Prop where
-  sp : s.getReg .x2 = W 0xfff030
+  sp : s.getReg .x2 = W 0xfff630
   base : s.getReg .x11 = 0x3608#64
   dest : s.getReg .x10 = W (dst i)
   ptr : s.getReg .x28 = W (src i)
 
-def pos (i : Nat) : Word := if i=206 then 0x338c#64 else 0x3354#64
+def pos (i : Nat) : Word := if i=206 then 0x346c#64 else 0x3434#64
 
-theorem load (hc : CodeAt im 0x334c dictionary) (hp : s.pc = 0x3354)
+theorem load (hc : CodeAt im 0x342c dictionary) (hp : s.pc = 0x3434)
     (hi : i < 206) (r : Regs s i) (d : Data s i) :
-    ∃ u, Steps im s 1 1 u ∧ u.pc = 0x3358 ∧ Regs u i ∧
+    ∃ u, Steps im s 1 1 u ∧ u.pc = 0x3438 ∧ Regs u i ∧
       u.getReg .x6 = key i ∧ ∀ q, u.getMem q = s.getMem q := by
   have hf : fetch im s = some (.base (.LHU .x6 .x28 0)) :=
     (CodeAt.fetch_at hc 2 0x000e5303#32 rfl s hp).trans rfl
@@ -242,14 +243,14 @@ theorem load (hc : CodeAt im 0x334c dictionary) (hp : s.pc = 0x3354)
     rw [hp]; rfl
   · exact d.next i le_rfl hi
 
-theorem front (hc : CodeAt im 0x334c dictionary) (hp : s.pc = 0x3354)
+theorem front (hc : CodeAt im 0x342c dictionary) (hp : s.pc = 0x3434)
     (hi : i < 206) (r : Regs s i) (d : Data s i) :
-    ∃ u, Steps im s (price i) (price i) u ∧ u.pc = 0x337c ∧ Regs u i ∧
+    ∃ u, Steps im s (price i) (price i) u ∧ u.pc = 0x345c ∧ Regs u i ∧
       u.getReg .x6 = value i ∧ ∀ q, u.getMem q = s.getMem q := by
   obtain ⟨v,sv,pv,rv,x,m⟩ := load hc hp hi r d
   have hf : fetch im v = some (.base (.BEQ .x6 .x0 36)) :=
     (CodeAt.fetch_at hc 3 0x02030263#32 rfl v pv).trans rfl
-  let w := v.setPC (if key i = 0#64 then 0x337c else 0x335c)
+  let w := v.setPC (if key i = 0#64 then 0x345c else 0x343c)
   have br : Steps im v 1 1 w := by
     refine Steps.step hf ?_ (Steps.refl _)
     change some (if (v.getReg .x6 == 0#64) = true then v.setPC (v.pc+36)
@@ -260,7 +261,7 @@ theorem front (hc : CodeAt im 0x334c dictionary) (hp : s.pc = 0x3354)
   · rw [price,if_pos z,value,if_pos z]
     exact ⟨w,sv.trans br,if_pos z,⟨rv.sp,rv.base,rv.dest,rv.ptr⟩,x.trans z,m⟩
   · rw [price,if_neg z,value,if_neg z]
-    have pw : w.pc = 0x335c := if_neg z
+    have pw : w.pc = 0x343c := if_neg z
     have run := symRun_sound mathBlock (CodeAt.sub hc 4 8 (by decide)) w pw trivial
     refine ⟨_,(sv.trans br).trans run,rfl,⟨rv.sp,rv.base,rv.dest,rv.ptr⟩,?_,m⟩
     have w6 : w.getReg .x6 = key i := x
@@ -269,10 +270,10 @@ theorem front (hc : CodeAt im 0x334c dictionary) (hp : s.pc = 0x3354)
       E.eval,BinOp.eval,w6,w11]
     rfl
 
-theorem store (hc : CodeAt im 0x334c dictionary) (hp : s.pc = 0x337c)
+theorem store (hc : CodeAt im 0x342c dictionary) (hp : s.pc = 0x345c)
     (hi : i < 206) (r : Regs s i) (x : s.getReg .x6 = value i) (d : Data s i) :
-    ∃ t, Steps im s 1 1 t ∧ t.pc = 0x3380 ∧ Regs t i ∧ Data t (i+1) ∧
-      MemEqOutside [(0xfff1e8,0xfff520)] s t := by
+    ∃ t, Steps im s 1 1 t ∧ t.pc = 0x3460 ∧ Regs t i ∧ Data t (i+1) ∧
+      MemEqOutside [(0xfff7e8,0xfffb20)] s t := by
   have hf : fetch im s = some (.base (.SW .x10 .x6 0)) :=
     (CodeAt.fetch_at hc 12 0x00652023#32 rfl s hp).trans rfl
   have addr : s.getReg .x10 + signExtend12 0#12 = W (dst i) := by
@@ -292,11 +293,11 @@ theorem store (hc : CodeAt im 0x334c dictionary) (hp : s.pc = 0x337c)
   · exact d.step hi wr ⟨fr.slot,fr.mem⟩
   · intro q hq
     apply fr.mem
-    have bound := hq (0xfff1e8,0xfff520) (List.mem_singleton.mpr rfl)
+    have bound := hq (0xfff7e8,0xfffb20) (List.mem_singleton.mpr rfl)
     dsimp only at bound
     unfold dst; omega
 
-theorem advance (hc : CodeAt im 0x334c dictionary) (hp : s.pc = 0x3380)
+theorem advance (hc : CodeAt im 0x342c dictionary) (hp : s.pc = 0x3460)
     (hi : i < 206) (r : Regs s i) :
     ∃ t, Steps im s 3 3 t ∧ t.pc = pos (i+1) ∧ Regs t (i+1) ∧
       ∀ q, t.getMem q = s.getMem q := by
@@ -313,14 +314,14 @@ theorem advance (hc : CodeAt im 0x334c dictionary) (hp : s.pc = 0x3380)
     rw [bv_ofNat_toNat_of_lt (by omega),bv_ofNat_toNat_of_lt (by omega)]
     omega
   refine ⟨_,run,?_,⟨r.sp,r.base,b,a⟩,fun _ => rfl⟩
-  change (if s.getReg .x28 + 2#64 != s.getReg .x10 + 4#64 then 0x3354#64 else 0x338c#64)
+  change (if s.getReg .x28 + 2#64 != s.getReg .x10 + 4#64 then 0x3434#64 else 0x346c#64)
     = pos (i+1)
   simp only [bne_iff_ne,ne_eq,done,ite_not,pos]
 
-theorem loop (hc : CodeAt im 0x334c dictionary) (hp : s.pc = 0x3354)
+theorem loop (hc : CodeAt im 0x342c dictionary) (hp : s.pc = 0x3434)
     (r : Regs s 0) (d : Data s 0) (n : Nat) (hn : n ≤ 206) :
     ∃ t, Steps im s (bill n) (bill n) t ∧ t.pc = pos n ∧ Regs t n ∧ Data t n ∧
-      MemEqOutside [(0xfff1e8,0xfff520)] s t := by
+      MemEqOutside [(0xfff7e8,0xfffb20)] s t := by
   induction n with
   | zero => exact ⟨s,Steps.refl _,hp,r,d,MemEqOutside.refl _ _⟩
   | succ n ih =>
@@ -335,19 +336,19 @@ theorem loop (hc : CodeAt im 0x334c dictionary) (hp : s.pc = 0x3354)
 end Dict
 
 theorem dict_run {im : Image} {s : MachineState}
-    (hc : CodeAt im 0x334c dictionary) (hp : s.pc = 0x334c)
-    (hr : s.getReg .x2 = W 0xfff030) (h10 : s.getReg .x10 = W 0xfff1e8)
-    (h28 : s.getReg .x28 = W 0xfff384) (ld : DataAt payload 0xfff310 s) :
-    ∃ t, Steps im s 2759 2759 t ∧ t.pc = 0x30d8 ∧ t.getReg .x2 = W 0xfff030 ∧
-      DataAt (wordsLE (FoldStream.cells.drop 55)) 0xfff1e8 t ∧
-      MemEqOutside [(0xfff1e8,0xfff520)] s t := by
+    (hc : CodeAt im 0x342c dictionary) (hp : s.pc = 0x342c)
+    (hr : s.getReg .x2 = W 0xfff630) (h10 : s.getReg .x10 = W 0xfff7e8)
+    (h28 : s.getReg .x28 = W 0xfff984) (ld : DataAt payload 0xfff910 s) :
+    ∃ t, Steps im s 2759 2759 t ∧ t.pc = 0x30d8 ∧ t.getReg .x2 = W 0xfff630 ∧
+      DataAt (wordsLE (FoldStream.cells.drop 55)) 0xfff7e8 t ∧
+      MemEqOutside [(0xfff7e8,0xfffb20)] s t := by
   have pre := symRun_sound Dict.setupBlock (CodeAt.sub hc 0 2 (by decide)) s hp trivial
   let u := Dict.setupBlock.res.toState s
   have r : Dict.Regs u 0 := ⟨hr,rfl,h10,h28⟩
   have d : Dict.Data u 0 := (Dict.initial ld).keep (fun _ => rfl)
   obtain ⟨v,uv,pv,rv,dv,m⟩ := Dict.loop hc rfl r d 206 le_rfl
   rw [Dict.bill_eq] at uv
-  have endPC : v.pc = 0x338c := pv
+  have endPC : v.pc = 0x346c := pv
   have post := symRun_sound Dict.doneBlock (CodeAt.sub hc 16 1 (by decide)) v endPC trivial
   refine ⟨_,(pre.trans uv).trans post,rfl,rv.sp,?_,?_⟩
   · exact fun i hi => dv.result i hi

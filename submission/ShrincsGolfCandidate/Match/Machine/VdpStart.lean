@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the disk is the fold payload and the 1,248-byte rank part (`RankBoot.sgCompact`) at 0xfff910; the decoder starts at 0x33e4; the start-up takes 110,789 steps (was 111,761).
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified 2026-12-16 by ty-perbole. Count plain and table pairs, join parity paths.
 -- Modified 2026-12-16 by ty-perbole. Adapt Sikloon-btc PR 994 (9a7f6b94) path schedules to a shorter fold and packed startup.
@@ -58,24 +59,24 @@ private theorem vdp_keep_sig {s t : MachineState} {ranges : List (Nat × Nat)}
 stored payload. The dictionary pass starts immediately after the index
 output and stops before the compact rank data. -/
 private theorem tape_restore {u : MachineState}
-    (pc : u.pc = 0x3304) (sp : u.getReg .x2 = W 0xfff310)
+    (pc : u.pc = 0x33e4) (sp : u.getReg .x2 = W 0xfff910)
     (blank : Vdp.Blank u)
-    (ld : DataAt (VTape.payload ++ RankBoot.compact) 0xfff310 u) :
+    (ld : DataAt (VTape.payload ++ RankBoot.sgCompact) 0xfff910 u) :
     ∃ w, Steps verifyImage u 5478 5478 w ∧ w.pc = 0x30d8 ∧
-      w.getReg .x2 = W 0xfff030 ∧ Vdp.Blank w ∧
-      DataAt (FoldStream.src ++ RankBoot.compact) 0xfff030 w ∧
-      MemEqOutside [(0xfff030,0xfff520)] u w := by
-  obtain ⟨tape,ranks⟩ := DpBoot.split_data (b := 0xfff520) ld
+      w.getReg .x2 = W 0xfff630 ∧ Vdp.Blank w ∧
+      DataAt (FoldStream.src ++ RankBoot.sgCompact) 0xfff630 w ∧
+      MemEqOutside [(0xfff630,0xfffb20)] u w := by
+  obtain ⟨tape,ranks⟩ := DpBoot.split_data (b := 0xfffb20) ld
     (by rw [VTape.payload_length]) (by rw [VTape.payload_length])
   obtain ⟨v,uv,vp,vs,v10,v28,idx,vm⟩ :=
     VTape.index_run codeAt_indices pc sp tape
-  have packet : DataAt VTape.payload 0xfff310 v := by
+  have packet : DataAt VTape.payload 0xfff910 v := by
     apply Vdp.keep_data tape _ (by rw [VTape.payload_length]; decide)
     intro x lo _
     exact vm x (by simp; omega)
   obtain ⟨w,vw,wp,ws,dict,wm⟩ :=
     VTape.dict_run codeAt_dictionary vp vs v10 v28 packet
-  have frame : MemEqOutside [(0xfff030,0xfff520)] u w := by
+  have frame : MemEqOutside [(0xfff630,0xfffb20)] u w := by
     intro x hx
     simp at hx
     exact (wm x (by simp; omega)).trans (vm x (by simp; omega))
@@ -85,18 +86,18 @@ private theorem tape_restore {u : MachineState}
     exact (frame (W q) (by simp only [List.mem_singleton,forall_eq]; rw [qnat]; omega)).trans (blank q hq hlt)
   have len : (wordsLE (FoldStream.cells.take 55)).length = 440 := by
     rw [wordsLE_length,List.length_take,FoldStream.cells_len,Nat.min_eq_left (by decide)]
-  have idx' : DataAt (wordsLE (FoldStream.cells.take 55)) 0xfff030 w := by
+  have idx' : DataAt (wordsLE (FoldStream.cells.take 55)) 0xfff630 w := by
     apply Vdp.keep_data idx _ (by rw [len]; decide)
     intro x _ hi
     rw [len] at hi
     exact wm x (by simp; omega)
-  have fold : DataAt FoldStream.src 0xfff030 w := by
+  have fold : DataAt FoldStream.src 0xfff630 w := by
     have both := joinData idx' dict (by rw [len]) (by rw [len])
     unfold wordsLE at both
     rw [← List.flatMap_append,List.take_append_drop] at both
     exact both
-  have packed : DataAt RankBoot.compact 0xfff520 w := by
-    apply Vdp.keep_data ranks _ (by rw [RankBoot.compact_len]; decide)
+  have packed : DataAt RankBoot.sgCompact 0xfffb20 w := by
+    apply Vdp.keep_data ranks _ (by rw [RankBoot.sgCompact_len]; decide)
     intro x lo _
     exact frame x (by simp; omega)
   exact ⟨w,uv.trans vw,wp,ws,fresh,
@@ -106,7 +107,7 @@ private theorem tape_restore {u : MachineState}
 load address. Below the scratch region, all initial zeroes are preserved. -/
 theorem verify_start_init (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
     let s := initialState vfSub .verify (msg, pk, sig)
-    ∃ t, Steps verifyImage s 111761 111761 t ∧ t.pc = VF_PC_unpack_sig ∧
+    ∃ t, Steps verifyImage s 110789 110789 t ∧ t.pc = VF_PC_unpack_sig ∧
       t.getReg .x1 = 0x1004#64 ∧ t.getReg .x2 = BitVec.ofNat 64 STACK_TOP ∧
       PkInMem t pk ∧ MsgInMem t msg ∧ readBuffer t 80 2754 = sig ∧ RodataAt t ∧
       ∀ a : Word, 2834 ≤ a.toNat → a.toNat < 0xfe05f0 → t.getMem a = 0 := by
@@ -121,7 +122,7 @@ theorem verify_start_init (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
     apply hzero
     · rw [W,bv_ofNat_toNat_of_lt (by omega)];omega
     · rw [W,bv_ofNat_toNat_of_lt (by omega)];unfold diskBase;omega
-  have packet : DataAt (VTape.payload ++ RankBoot.compact) 0xfff310 u := by
+  have packet : DataAt (VTape.payload ++ RankBoot.sgCompact) 0xfff910 u := by
     intro i hi
     exact hro i hi
   obtain ⟨w,uw,wp,ws,fresh,load,decoded⟩ := tape_restore (u := u) rfl hr blank packet

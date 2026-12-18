@@ -1,3 +1,5 @@
+-- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): the signer image is 6,760 words (RKursatV's fold table generator (FoldGen.tabCode, public PR 998, submission 61aa268a) appended) with the 2,400-byte stored segment at 0xfff6a0.
+-- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): the signer image is 6,732 words (the loop of PR 996's generator appended) with the 3,024-byte stored segment at 0xfff430.
 -- Modified 2026-12-16 by ty-perbole. Link the quad packer from Sikloon-btc PR 994 at 0x7174.
 -- Modified 2026-12-16. Share conversion digits and place the signer NTT driver at 0x1604.
 -- Modified 2026-12-16. Share the leaf initializers and embed the signer startup inside the vacated space.
@@ -832,16 +834,16 @@ theorem leading_decode (h : p.Fits) : p.leading ++ FoldStream.dst = SigWindow.ds
   exact window_correct
 
 theorem base_addrs (h : p.Fits) :
-    dataBase p.runtime = 0xfe05f0 ∧ dataBase p.image = 0xffeee0 ∧
-    p.image.data.length = 4384 := by
-  have d : p.image.data.length = 4384 := LzSg.data_length
+    dataBase p.runtime = 0xfe05f0 ∧ dataBase p.image = 0xfff6a0 ∧
+    p.image.data.length = 2400 := by
+  have d : p.image.data.length = 2400 := LzSg.data_length
   refine ⟨?_,?_,d⟩
   · rw [dataBase,(p.lengths h).2.1]; rfl
   · rw [dataBase,d]; rfl
 
 theorem byteSize (h : p.Fits) :
-    p.image.byteSize = 15084+4*p.rest.length+p.extra.length := by
-  have k : p.image.code.length = 6660 :=
+    p.image.byteSize = 13500+4*p.rest.length+p.extra.length := by
+  have k : p.image.code.length = 6760 :=
     DpBoot.program_length (p.lengths h).1
   rw [Image.byteSize,k,(p.base_addrs h).2.2,h.words,h.empty]
 
@@ -1024,7 +1026,7 @@ theorem boot_pad (h : p.Fits) (sub : Submission) (sk : SecretKey) (msg : Message
 memory limit): the part of the unpacking region that holds no stored byte. -/
 theorem boot_gap (h : p.Fits) (sub : Submission) (sk : SecretKey) (msg : Message)
     (lay : sub.layout = layout69) (code : sub.image .sign = p.image) :
-    ∀ q : Word, 0xff2970 ≤ q.toNat → (q.toNat < 0xffeee0 ∨ 0x1000000 ≤ q.toNat) →
+    ∀ q : Word, 0xff2970 ≤ q.toNat → (q.toNat < 0xfff6a0 ∨ 0x1000000 ≤ q.toNat) →
       (initialState sub .sign (sk,msg)).getMem q = 0#64 := by
   intro q lq hq
   let a := dataSt (dataBase p.image) p.image.data

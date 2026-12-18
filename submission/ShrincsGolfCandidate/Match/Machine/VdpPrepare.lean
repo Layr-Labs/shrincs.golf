@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the decoded fold stream starts at 0xfff630 and the fold body moved to 0x3380.
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified 2026-12-16 by ty-perbole. Count plain and table pairs, join parity paths.
 -- Modified 2026-12-16 by ty-perbole. Adapt Sikloon-btc PR 994 (9a7f6b94) path schedules to a shorter fold and packed startup.
@@ -40,9 +41,9 @@ def Blank (s : MachineState) :=
 
 /-- The entry has only the shortened suffix in memory. Initialize the
 constant row in memory below it, before relocating the prefix. -/
-theorem init_prefix (h : Schedule im) (hp : s.pc = 0x30d8) (r : s.getReg .x2 = W 0xfff030) :
-    ∃ u, Steps im s 9 9 u ∧ u.pc = 0x32a0 ∧ u.getReg .x8 = W 0xfff030 ∧
-      u.getReg .x9 = W 0xff3c90 ∧ u.getReg .x10 = W (0xfff030+438) ∧ u.getReg .x11 = W (scratch 0) ∧
+theorem init_prefix (h : Schedule im) (hp : s.pc = 0x30d8) (r : s.getReg .x2 = W 0xfff630) :
+    ∃ u, Steps im s 9 9 u ∧ u.pc = 0x3380 ∧ u.getReg .x8 = W 0xfff630 ∧
+      u.getReg .x9 = W 0xff3c90 ∧ u.getReg .x10 = W (0xfff630+438) ∧ u.getReg .x11 = W (scratch 0) ∧
       u.getReg .x1 = 0x30fc ∧ u.getMem (W (scratch 0)) = 1#64 ∧
       MemEqOutside [(scratch 0,scratch 0+8)] s u := by
   have st := symRun_sound prepareBlock h.prepare s hp (by simp only [prepareBlock.res,Result.obligs,Oblig.all])
@@ -68,8 +69,8 @@ def Work (d e : Nat) (s t : MachineState) :=
   MemEqOutside [(scratch 1,scratch 11+3552),(d,e)] s t
 
 theorem copy_prefix (h : Schedule im) (hp : s.pc = 0x30d8)
-    (r : s.getReg .x2 = W 0xfff030) (empty : Blank s)
-    (ld : DataAt FoldStream.src 0xfff030 s) :
+    (r : s.getReg .x2 = W 0xfff630) (empty : Blank s)
+    (ld : DataAt FoldStream.src 0xfff630 s) :
     ∃ t, Steps im s 3514 3514 t ∧ t.pc = 0x30fc ∧ t.getReg .x11 = W (scratch 0) ∧
       t.getReg .x9 = W 0xff4a40 ∧ (∀ w p, CellRow t w p 0) ∧
       Pad t ∧ DataAt FoldStream.dst 0xff3c90 t ∧

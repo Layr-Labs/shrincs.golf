@@ -1,3 +1,5 @@
+-- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): the fold glue (`glueCode`, 11 words) takes 11 of the 14 unused words after the jump at 0x529c; it calls RKursatV's fold table generator (FoldGen.tabCode, public PR 998, submission 61aa268a) twice.
+-- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): the 61 words of the pair install at 0x5268 are `rankSplit`: the 13 entry words of PR 996's generator, a jump to its loop (appended at 0x7810), 14 unused words, its final word and the unchanged tail unpacker at 0x52dc; the hole keeps its size; the first word at 0x51ac (the slot of the second pass, `LzSg.slotCode`) is `addi a0,a1,474`.
 -- Modified 2026-12-16. Move the transform driver into the space recovered by sharing the conversion loop.
 -- Modified 2026-12-16. Share the leaf initializers and embed the signer startup inside the vacated space.
 -- Modified 2026-12-16. Share header reconstruction across 41 scanner calls and relocate the signer packer and startup by 80 words.
@@ -19,6 +21,7 @@
 -- Modified 2026-12-16 by PiHiker. Decode the shared fold dictionary in memory.
 -- Modified 2026-12-16 (Yukon, two unpack passes): the window decoder and its exit jump are removed; the slot at 0x51ac holds the end of the second unpack header and the six words that set the table cursor.
 import ShrincsGolfCandidate.Match.Machine.RankInstall
+import ShrincsGolfCandidate.Match.Machine.RankCwBlocks
 import ShrincsGolfCandidate.Match.Machine.DpCalls
 import ShrincsGolfCandidate.Match.Machine.FoldStream
 import ShrincsGolfCandidate.Match.Machine.SigWindow
@@ -40,7 +43,7 @@ scratch row. -/
 def contCode : List (BitVec 32) := [0x00ff54b7#32, 0xa4048493#32, 0x00fe15b7#32, 0x80058593#32, 0x00100393#32, 0x0075b023#32]
 /-- The nine words at 0x51ac: the second half of the second unpack header (`LzSg.slotCode`),
 then `contCode`. -/
-def prepareCode : List (BitVec 32) := [0x52058593#32, 0x01000637#32, 0x1d80016f#32] ++ contCode
+def prepareCode : List (BitVec 32) := [0x1da58513#32, 0x01000637#32, 0x1d80016f#32] ++ contCode
 shrincs_block prepareBlock := symRun {} contCode 0x51b8#64 6
 
 def seedACode : List (BitVec 32) := [0x00100513#32, 0xfb9ff0ef#32]
@@ -164,9 +167,21 @@ def handoffCode : List (BitVec 32) := [
   0x00ff3137#32, 0x97010113#32, 0xaa0fc06f#32]
 shrincs_block handoffBlock := symRun {} handoffCode 0x535c#64 4
 
+/-- The fold glue at 0x52a0 (the entry jump comes here first): `t5` = 0x8000, `t6` = 72, then
+RKursatV's table generator (`FoldGen.tabCode`, PR 998, appended at 0x7930) for the odd table (43 cells a
+row, modulus 7) at 0xff3c90 and the even table (54 cells, modulus 6) after it, with the descriptors read
+through `sp`; then the jump to the unpacking stage at 0x5368. -/
+def glueCode : List (BitVec 32) := [0x00008f37#32, 0x04800f93#32, 0x02a00613#32, 0x00700693#32, 0x00ff4537#32, 0xc9050513#32, 0x678020ef#32, 0x03500613#32, 0x00600693#32, 0x66c020ef#32, 0x0a00006f#32]
+
+/-- The 61 words of the old pair install: the 13 entry words of PR 996's generator, a jump to its
+loop (appended after the last runtime word at 0x7810), the fold glue, 3 unused words, its final
+word, and the tail unpacker that follows it. -/
+def rankSplit : List (BitVec 32) := RankBoot.CwGen.sl 0 13 ++ (0x5740206f#32 ::
+  (glueCode ++ (List.replicate 3 0x00000013#32 ++ (RankBoot.CwGen.sl 84 1 ++ RankBoot.Tail.code))))
+
 def synthCode := runtimeCode ++ prepareCode ++ seedACode ++ setACode ++ loopACode ++ lastACode ++
   resumeBCode ++ tailBCode ++ resumeCCode ++ seedCCode ++ setCCode ++ loopCCode ++ lastCCode ++
-  RankBoot.code ++ handoffCode
+  rankSplit ++ handoffCode
 
 theorem synth_length : synthCode.length = 137 := by rfl
 
@@ -184,7 +199,11 @@ structure Schedule (im : Image) : Prop where
   setC : CodeAt im 0x522c setCCode
   loopC : CodeAt im 0x523c loopCCode
   lastC : CodeAt im 0x5250 lastCCode
-  ranks : CodeAt im 0x5268 RankBoot.code
+  rankEntry : CodeAt im 0x5268 (RankBoot.CwGen.sl 0 13)
+  rankJump : CodeAt im 0x529c [0x5740206f#32]
+  foldGlue : CodeAt im 0x52a0 glueCode
+  rankFin : CodeAt im 0x52d8 (RankBoot.CwGen.sl 84 1)
+  rankTail : CodeAt im 0x52dc RankBoot.Tail.code
   handoff : CodeAt im 0x535c handoffCode
 
 theorem schedule {im : Image} (hc : CodeAt im 0x5144 synthCode) : Schedule im :=
@@ -201,7 +220,11 @@ theorem schedule {im : Image} (hc : CodeAt im 0x5144 synthCode) : Schedule im :=
    CodeAt.sub hc 58 4 (by decide),
    CodeAt.sub hc 62 5 (by decide),
    CodeAt.sub hc 67 6 (by decide),
-   CodeAt.sub hc 73 61 (by decide),
+   CodeAt.sub hc 73 13 (by decide),
+   CodeAt.sub hc 86 1 (by decide),
+   CodeAt.sub hc 87 11 (by decide),
+   CodeAt.sub hc 101 1 (by decide),
+   CodeAt.sub hc 102 32 (by decide),
    CodeAt.sub hc 134 3 (by decide)⟩
 
 end ShrincsGolfCandidate.S2769.Machine.DpBoot

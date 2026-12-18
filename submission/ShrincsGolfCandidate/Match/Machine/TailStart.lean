@@ -1,3 +1,5 @@
+-- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the x8/x9 interface of the tail unpacker from our level l (as PR 996): the generator's exit sets x8/x9; the pair install passes its cursor fields.
+-- Modified 2026-12-17 (Yukon, rank tables generated at start-up on PR 993): the head of the tail unpacker takes the two address registers (x8, x9) instead of the pair loop's cursor, as in PR 996, so that the signer can reach it from the rank generator.
 -- Modified 2026-12-16 by PiHiker. Link the five suffix loops and their register setup.
 import ShrincsGolfCandidate.Match.Machine.TailData
 
@@ -41,21 +43,21 @@ theorem placed (h : CodeAt im pc code) : Here im pc :=
 shrincs_block headBlock := symRun {} headCode 0x1000#64 6
 
 theorem first_run (h : CodeAt im pc headCode) (hp : s.pc = pc)
-    (r : Cursor s 0xfffb90 0xfffb90 0xfff7b0)
+    (hx8 : s.getReg .x8 = W 0xfffc90) (hx9 : s.getReg .x9 = W 0xfff7b0)
     (x : DataAt limit 0xfffc90 s) :
     ∃ t, Steps im s 5 5 t ∧ t.pc = pc+20 ∧ Args t 0xfffc90 0xfff7c0 0xfffa70 ∧
       DataAt (part 16) 0xfff7b0 t ∧ MemEqOutside [(0xfff7b0,0xfff7c0)] s t := by
   have step := symRun_reloc headBlock rfl h s hp (by
-    simp only [Result.obligs,headBlock.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,r.src,r.dst]
+    simp only [Result.obligs,headBlock.res,Oblig.all,Oblig.holds,Addr.eval,E.eval,hx8,hx9]
     decide)
   let p := headBlock.res.pc.eval s + (pc-0x1000#64)
   let t := headBlock.res.st.toState s p
-  refine ⟨t,step,bv_reloc_pc0 _ 20,⟨r.src,?_,?_⟩,?_,?_⟩
+  refine ⟨t,step,bv_reloc_pc0 _ 20,⟨hx8,?_,?_⟩,?_,?_⟩
   · change s.getReg .x9 + 16#64 = _
-    rw [r.dst]
+    rw [hx9]
     rfl
   · change s.getReg .x9 + 704#64 = _
-    rw [r.dst]
+    rw [hx9]
     rfl
   · intro i hi
     rw [htop] at hi
@@ -63,10 +65,10 @@ theorem first_run (h : CodeAt im pc headCode) (hp : s.pc = pc)
     have h' : i=0 ∨ i=1 := by omega
     rw [show t = headBlock.res.st.toState s p from rfl,SymState.toState_getMem]
     rcases h' with rfl | rfl <;>
-      simp only [headBlock.res,memEval,Addr.eval,E.eval,BinOp.eval,r.dst,r.src,BitVec.add_zero]
+      simp only [headBlock.res,memEval,Addr.eval,E.eval,BinOp.eval,hx9,hx8,BitVec.add_zero]
     · exact h0
     · rfl
-  · apply region s p .x9 r.dst (len:=16) (by decide)
+  · apply region s p .x9 hx9 (len:=16) (by decide)
     intro kv hk
     simp only [headBlock.res,List.mem_cons,List.not_mem_nil,or_false] at hk
     rcases hk with rfl | rfl

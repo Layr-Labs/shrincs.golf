@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the rank install at 0x319c is `RankBoot.sgCode` (PR 996's 85-word generator and the 32-word tail unpacker, 117 words for 61), as in our level m; the handoff, fold body, its exit and the bulk copy move up by 56 words (0x3370, 0x3380, 0x33a0, 0x33a4) and the jumps into and out of them follow; the boot region is 236 words; the row groups cost 110 fewer cycles per call.
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified 2026-12-16 by ty-perbole. Count plain and table pairs, join parity paths.
 -- Modified 2026-12-16 by ty-perbole. Adapt Sikloon-btc PR 994 (9a7f6b94) path schedules to a shorter fold and packed startup.
@@ -18,6 +19,7 @@
 -- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
 -- Modified 2026-12-16 by PiHiker. Share the verifier's two WOTS loop bodies with an x1 return link.
 import ShrincsGolfCandidate.Match.Machine.RankInstall
+import ShrincsGolfCandidate.Match.Machine.RankCwInstall
 -- Modified 2026-12-16 by PiHiker. Concrete short verifier schedule.
 import ShrincsGolfCandidate.Match.Machine.VdpCalls
 import ShrincsGolfCandidate.Match.Machine.FoldStream
@@ -37,7 +39,7 @@ set_option maxHeartbeats 1800000
 
 def prepareCode : List (BitVec 32) := [
   0x00010413#32, 0x00ff44b7#32, 0xc9048493#32, 0x00fe15b7#32, 0x80058593#32,
-  0x00100393#32, 0x0075b023#32, 0x1b640513#32, 0x1a8000ef#32]
+  0x00100393#32, 0x0075b023#32, 0x1b640513#32, 0x288000ef#32]
 shrincs_block prepareBlock := symRun {} prepareCode 0x30d8#64 10
 
 def seedACode : List (BitVec 32) := [0x00100513#32, 0xfb9ff0ef#32]
@@ -86,7 +88,7 @@ theorem plain_length : (chunks 43 11 0 11).length = 12512 := by
   rw [size_sub]
   rfl
 
-theorem plain_cycles : 2 + (groupCost 43 11 0 (9+1) + 2*(9+1)) + groupCost 43 11 10 1 = 35510 := by
+theorem plain_cycles : 2 + (groupCost 43 11 0 (9+1) + 2*(9+1)) + groupCost 43 11 10 1 = 34300 := by
   rfl
 
 def resumeBCode : List (BitVec 32) := [0x00fea5b7#32, 0x80058593#32]
@@ -109,7 +111,7 @@ theorem tailB_length : (chunks 43 9 9 2).length = 4872 := by
   rw [size_sub]
   rfl
 
-theorem tailB_cycles : groupCost 43 9 9 2 = 7426 := by rfl
+theorem tailB_cycles : groupCost 43 9 9 2 = 7206 := by rfl
 
 def resumeCCode : List (BitVec 32) := [0x00fe15b7#32, 0x80058593#32]
 shrincs_block resumeCBlock := symRun {} resumeCCode 0x314c#64 3
@@ -159,21 +161,21 @@ theorem broad_length : (chunks 54 10 0 11).length = 16696 := by
   rw [size_sub]
   rfl
 
-theorem broad_cycles : 4 + (groupCost 54 10 0 (8+1) + 3*(8+1)) + groupCost 54 10 9 2 = 37097 := by
+theorem broad_cycles : 4 + (groupCost 54 10 0 (8+1) + 3*(8+1)) + groupCost 54 10 9 2 = 35887 := by
   rfl
 
 def handoffCode : List (BitVec 32) := [
-  0x000010b7#32, 0x00408093#32, 0x00fa0137#32, 0xf75fe06f#32]
-shrincs_block handoffBlock := symRun {} handoffCode 0x3290#64 5
+  0x000010b7#32, 0x00408093#32, 0x00fa0137#32, 0xe95fe06f#32]
+shrincs_block handoffBlock := symRun {} handoffCode 0x3370#64 5
 
-def foldExit : List (BitVec 32) := [0xe3dff06f#32]
-shrincs_block foldExitBlock := symRun {} foldExit 0x32c0#64 2
+def foldExit : List (BitVec 32) := [0xd5dff06f#32]
+shrincs_block foldExitBlock := symRun {} foldExit 0x33a0#64 2
 
 def synthCode := runtimeCode ++ prepareCode ++ seedACode ++ setACode ++ loopACode ++ lastACode ++
   resumeBCode ++ tailBCode ++ resumeCCode ++ seedCCode ++ setCCode ++ loopCCode ++ lastCCode ++
-  RankBoot.code ++ handoffCode ++ FoldStream.bodyCode ++ foldExit ++ Bulk.code
+  RankBoot.sgCode ++ handoffCode ++ FoldStream.bodyCode ++ foldExit ++ Bulk.code
 
-theorem synth_length : synthCode.length = 180 := by rfl
+theorem synth_length : synthCode.length = 236 := by rfl
 
 structure Schedule (im : Image) : Prop where
   engine : Engine im
@@ -189,13 +191,13 @@ structure Schedule (im : Image) : Prop where
   setC : CodeAt im 0x315c setCCode
   loopC : CodeAt im 0x316c loopCCode
   lastC : CodeAt im 0x3184 lastCCode
-  ranks : CodeAt im 0x319c RankBoot.code
-  handoff : CodeAt im 0x3290 handoffCode
-  folds : CodeAt im 0x32a0 FoldStream.bodyCode
-  exitFold : CodeAt im 0x32c0 foldExit
+  ranks : CodeAt im 0x319c RankBoot.sgCode
+  handoff : CodeAt im 0x3370 handoffCode
+  folds : CodeAt im 0x3380 FoldStream.bodyCode
+  exitFold : CodeAt im 0x33a0 foldExit
 
 theorem schedule {im : Image} (hc : CodeAt im 0x3034 synthCode) : Schedule im :=
-  ⟨engine (CodeAt.sub hc 0 41 (by decide)) (CodeAt.sub hc 164 16 (by decide)),
+  ⟨engine (CodeAt.sub hc 0 41 (by decide)) (CodeAt.sub hc 220 16 (by decide)),
    CodeAt.sub hc 41 9 (by decide),
    CodeAt.sub hc 50 2 (by decide),
    CodeAt.sub hc 52 2 (by decide),
@@ -208,10 +210,10 @@ theorem schedule {im : Image} (hc : CodeAt im 0x3034 synthCode) : Schedule im :=
    CodeAt.sub hc 74 4 (by decide),
    CodeAt.sub hc 78 6 (by decide),
    CodeAt.sub hc 84 6 (by decide),
-   CodeAt.sub hc 90 61 (by decide),
-   CodeAt.sub hc 151 4 (by decide),
-   CodeAt.sub hc 155 8 (by decide),
-   CodeAt.sub hc 163 1 (by decide)⟩
+   CodeAt.sub hc 90 117 (by decide),
+   CodeAt.sub hc 207 4 (by decide),
+   CodeAt.sub hc 211 8 (by decide),
+   CodeAt.sub hc 219 1 (by decide)⟩
 
 
 end ShrincsGolfCandidate.S2769.Machine.Vdp

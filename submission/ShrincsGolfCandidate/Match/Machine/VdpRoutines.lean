@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): setRow puts x13 + 1,776 in x14 for the end-pointer quad loop (evaluate 2,783 -> 2,673 steps); the bulk copy moved up by 56 words to 0x33a4 behind the longer rank install; the jump to it follows.
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified 2026-12-16 by ty-perbole. Count plain and table pairs, join parity paths.
 -- Modified 2026-12-16 by ty-perbole. Adapt Sikloon-btc PR 994 (9a7f6b94) path schedules to a shorter fold and packed startup.
@@ -35,12 +36,12 @@ def exitScanCode : List (BitVec 32) := [
 shrincs_block exitScanBlock := symRun {} exitScanCode 0x3098#64 2
 
 def setRowCode : List (BitVec 32) := [
-  0x00058413#32, 0x000016b7#32, 0x00d586b3#32, 0x00068593#32, 0x1bc00713#32,
+  0x00058413#32, 0x000016b7#32, 0x00d586b3#32, 0x00068593#32, 0x6f068713#32,
   0x00000793#32, 0xf81ff1ef#32]
 shrincs_block setRowBlock := symRun {} setRowCode 0x309c#64 8
 
 def takeRowCode : List (BitVec 32) := [
-  0x20c0006f#32]
+  0x2ec0006f#32]
 shrincs_block takeRowBlock := symRun {} takeRowCode 0x30b8#64 2
 
 def copyExitCode : List (BitVec 32) := [
@@ -57,14 +58,14 @@ structure Engine (im : Image) : Prop where
   take : CodeAt im 0x30b8 takeRowCode
   copy : CodeAt im 0x30bc moveCode
   done : CodeAt im 0x30d4 copyExitCode
-  bulk : CodeAt im 0x32c4 Bulk.code
+  bulk : CodeAt im 0x33a4 Bulk.code
 
 theorem runtime_length : runtimeCode.length = 41 := by rfl
 
 variable {im : Image}
 
 theorem engine (hc : CodeAt im 0x3034 runtimeCode)
-    (hb : CodeAt im 0x32c4 Bulk.code) : Engine im :=
+    (hb : CodeAt im 0x33a4 Bulk.code) : Engine im :=
   ⟨CodeAt.sub hc 0 25 (by decide),CodeAt.sub hc 25 1 (by decide),
    CodeAt.sub hc 26 7 (by decide),CodeAt.sub hc 33 1 (by decide),
    CodeAt.sub hc 34 6 (by decide),CodeAt.sub hc 40 1 (by decide),hb⟩
@@ -80,11 +81,17 @@ theorem row_start (hc : Engine im) {s : MachineState} {w p k : Nat}
     ∃ u, Steps im s 7 7 u ∧ u.pc = 0x3034 ∧ u.getReg .x3 = 0x30b8 ∧
       u.getReg .x1 = s.getReg .x1 ∧ u.getReg .x9 = s.getReg .x9 ∧
       u.getReg .x10 = s.getReg .x10 ∧ u.getReg .x11 = W (scratch (k+1)) ∧
-      ScanRegs u (scratch k) (scratch k - 8*widthAt w p k) (scratch (k+1)) 444 0 ∧
+      QuadRegs u (scratch k) (scratch k - 8*widthAt w p k) (scratch (k+1)) (scratch (k+1)+1776) 0 ∧
       (∀ q, u.getMem q = s.getMem q) := by
   have st := symRun_sound setRowBlock hc.row s hp trivial
   have e : s.getReg .x11 + 4096#64 = W (scratch (k+1)) := by rw [ha,next_scratch]
-  exact ⟨_,st,rfl,rfl,rfl,rfl,rfl,e,⟨ha,hb,e,rfl,rfl⟩,fun _ => rfl⟩
+  have g : W (scratch (k+1)+1776) = W (scratch k) + 5872#64 := by
+    rw [show scratch (k+1) + 1776 = scratch k + 5872 by unfold scratch; omega]
+    exact (bv_ofNat_add _ 5872).symm
+  have f : (setRowBlock.res.toState s).getReg .x14 = W (scratch (k+1)+1776) := by
+    change s.getReg .x11 + 5872#64 = _
+    rw [ha, g]
+  exact ⟨_,st,rfl,rfl,rfl,rfl,rfl,e,⟨ha,hb,e,f,rfl⟩,fun _ => rfl⟩
 
 /-- Evaluate all 444 coefficients. The compact destination takes the
 exact prefix requested by the existing symmetric table layout. -/
@@ -92,7 +99,7 @@ theorem evaluate (hc : Engine im) {s : MachineState} {w p k : Nat}
     (hp : s.pc = 0x309c) (ha : s.getReg .x11 = W (scratch k))
     (hb : s.getReg .x12 = W (scratch k - 8*widthAt w p k))
     (h : CellRow s w p k) (pad : Pad s) (hw : 1 < w) (lim : w ≤ 54) (hk : k < 11) :
-    ∃ t, Steps im s 2783 2783 t ∧ t.pc = 0x30b8 ∧ t.getReg .x1 = s.getReg .x1 ∧
+    ∃ t, Steps im s 2673 2673 t ∧ t.pc = 0x30b8 ∧ t.getReg .x1 = s.getReg .x1 ∧
       t.getReg .x9 = s.getReg .x9 ∧ t.getReg .x10 = s.getReg .x10 ∧
       t.getReg .x11 = W (scratch (k+1)) ∧
       CellRow t w p (k+1) ∧ MemEqOutside [(scratch (k+1),scratch (k+1)+3552)] s t := by

@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the disk stores the 352-byte packet of PR 996's rank generator in place of the 1,888-byte pair dictionary, as in our level m (1,776 bytes at 0xfff910); the boot region holds the generator install (236 words for 180) and the decoder moved to 0x33e4; verifier 2,332 words + 1,776 bytes = 11,104 bytes.
 -- Modified 2026-12-16 by ty-perbole. Share one verifier route across four path classifications.
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified 2026-12-16 by ty-perbole. Count plain and table pairs, join parity paths.
@@ -34,6 +35,7 @@
 import ShrincsGolfCandidate.Match.SkelCodec
 import ShrincsGolfCandidate.Match.Machine.MulAddCode
 import ShrincsGolfCandidate.Match.Machine.RankDigits
+import ShrincsGolfCandidate.Match.Machine.RankCwDigits
 import ShrincsGolfCandidate.Match.Machine.FoldBook
 import ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
 
@@ -640,7 +642,7 @@ The shared data addresses are absolute because the assembly loads them directly.
 
 namespace VTape
 def indices : List (BitVec 32) := [0x00e10e13#32, 0xd2010113#32, 0x00010513#32, 0x1b810593#32, 0x000e4303#32, 0x001e4383#32, 0x002e0e13#32, 0x0053d613#32, 0x00c306b3#32, 0x01f3f393#32, 0x00a383b3#32, 0x00650023#32, 0x00150513#32, 0x00130313#32, 0x00d31463#32, 0x40c30333#32, 0xfe7516e3#32, 0xfcb516e3#32]
-def dictionary : List (BitVec 32) := [0x000035b7#32, 0x60858593#32, 0x000e5303#32, 0x02030263#32, 0x03f37393#32, 0x00339393#32, 0x00339613#32, 0x00c383b3#32, 0x00635313#32, 0x01031313#32, 0x00730333#32, 0x00b30333#32, 0x00652023#32, 0x002e0e13#32, 0x00450513#32, 0xfcae16e3#32, 0xd4dff06f#32]
+def dictionary : List (BitVec 32) := [0x000035b7#32, 0x60858593#32, 0x000e5303#32, 0x02030263#32, 0x03f37393#32, 0x00339393#32, 0x00339613#32, 0x00c383b3#32, 0x00635313#32, 0x01031313#32, 0x00730333#32, 0x00b30333#32, 0x00652023#32, 0x002e0e13#32, 0x00450513#32, 0xfcae16e3#32, 0xc6dff06f#32]
 set_option maxRecDepth 8000 in
 def payload : List Byte := [0x00#8,0x00#8,0x00#8,0x00#8,0x00#8,0x00#8,0x00#8,0x00#8,0x00#8,0x00#8,0x00#8,0x00#8,0x00#8,0x00#8,0x00#8,0x84#8,0x04#8,0xf1#8,0x0b#8,0x84#8,0x08#8,0x63#8,0x04#8,0xef#8,0x0f#8,0x84#8,0x06#8,0xa5#8,0x04#8,0xec#8,0x13#8,0x84#8,0x06#8,0xa5#8,0x04#8,0xed#8,0x17#8,0xa5#8,0x1c#8,0xf0#8,0x23#8,0xa5#8,0x20#8,0x63#8,0x1c#8,0xee#8,0x28#8,0xa5#8,0x2d#8,0xf0#8,0x34#8,0xc6#8,0x2f#8,0xa5#8,0x2d#8,0xeb#8,0x28#8,0x42#8,0x3a#8,0x63#8,0x30#8,0x84#8,0x2d#8,0xec#8,0x3d#8,0x21#8,0x00#8,0x63#8,0x3e#8,0x76#8,0x3f#8,0xa7#8,0x3e#8,0x76#8,0x44#8,0xc6#8,0x47#8,0x73#8,0x48#8,0xa7#8,0x47#8,0x76#8,0x4d#8,0xe7#8,0x51#8,0x74#8,0x17#8,0x21#8,0x54#8,0xc6#8,0x57#8,0x74#8,0x5a#8,0xa5#8,0x1f#8,0x76#8,0x5a#8,0x21#8,0x5f#8,0x84#8,0x20#8,0x42#8,0x1f#8,0x74#8,0x5a#8,0x42#8,0x63#8,0x63#8,0x21#8,0x21#8,0x1f#8,0x75#8,0x66#8,0x21#8,0x00#8,0x22#8,0x00#8,0x00#8,0x40#8,0x00#8,0xc1#8,0x00#8,0xc2#8,0x01#8,0xc3#8,0x03#8,0xc4#8,0x07#8,0xc5#8,0x0f#8,0xc6#8,0x1f#8,0xc0#8,0x1f#8,0xc1#8,0x1f#8,0xc2#8,0x1f#8,0xc3#8,0x1f#8,0xc4#8,0x1f#8,0xc5#8,0x1f#8,0xc6#8,0x1f#8,0xc0#8,0x1f#8,0xc1#8,0x1f#8,0xc2#8,0x1f#8,0xc3#8,0x1f#8,0xc4#8,0x1f#8,0xc5#8,0x1f#8,0xc6#8,0x1f#8,0xc6#8,0x1f#8,0x00#8,0x00#8,0x02#8,0x01#8,0x03#8,0x03#8,0x04#8,0x07#8,0x05#8,0x0f#8,0x06#8,0x1f#8,0x40#8,0x1f#8,0x00#8,0x00#8,0x04#8,0x04#8,0x05#8,0x0c#8,0x06#8,0x1c#8,0x40#8,0x1c#8,0xc1#8,0x1c#8,0xc2#8,0x1d#8,0xc3#8,0x1f#8,0xc3#8,0x1f#8,0x00#8,0x00#8,0x05#8,0x08#8,0x06#8,0x18#8,0x40#8,0x18#8,0xc1#8,0x18#8,0xc2#8,0x19#8,0xc3#8,0x1b#8,0x00#8,0x00#8,0x07#8,0x20#8,0x08#8,0x60#8,0x81#8,0x60#8,0x82#8,0x61#8,0x83#8,0x63#8,0x84#8,0x67#8,0x85#8,0x6f#8,0x86#8,0x7f#8,0xc0#8,0x7f#8,0xc1#8,0x7f#8,0xc2#8,0x7f#8,0xc3#8,0x7f#8,0xc4#8,0x7f#8,0xc5#8,0x7f#8,0xc6#8,0x7f#8,0xc0#8,0x7f#8,0xc1#8,0x7f#8,0xc2#8,0x7f#8,0xc3#8,0x7f#8,0xc4#8,0x7f#8,0xc5#8,0x7f#8,0xc6#8,0x7f#8,0xc0#8,0x7f#8,0xc5#8,0x7f#8,0x00#8,0x00#8,0x08#8,0x40#8,0x07#8,0x60#8,0x03#8,0x62#8,0x04#8,0x66#8,0x05#8,0x6e#8,0x06#8,0x7e#8,0x40#8,0x7e#8,0xc1#8,0x7e#8,0x00#8,0x00#8,0x09#8,0x80#8,0x07#8,0xa0#8,0x08#8,0xe0#8,0x40#8,0xe0#8,0xc1#8,0xe0#8,0xc2#8,0xe1#8,0xc3#8,0xe3#8,0xc4#8,0xe7#8,0xc5#8,0xef#8,0xc6#8,0xff#8,0xc0#8,0xff#8,0xc1#8,0xff#8,0xc2#8,0xff#8,0xc3#8,0xff#8,0xc4#8,0xff#8,0xc5#8,0xff#8,0xc6#8,0xff#8,0xc0#8,0xff#8,0xc1#8,0xff#8,0xc2#8,0xff#8,0xc3#8,0xff#8,0xc4#8,0xff#8,0xc5#8,0xff#8,0xc3#8,0xff#8,0x00#8,0x00#8,0x09#8,0x80#8,0x08#8,0xc0#8,0x07#8,0xe0#8,0x03#8,0xe2#8,0x04#8,0xe6#8,0x05#8,0xee#8,0x06#8,0xfe#8,0x40#8,0xfe#8,0xc1#8,0xfe#8,0xc2#8,0xff#8,0x06#8,0xf0#8,0x40#8,0xf0#8,0xc1#8,0xf0#8,0xc2#8,0xf1#8,0xc3#8,0xf3#8,0xc4#8,0xf7#8,0xc2#8,0xff#8,0x00#8,0x00#8,0xc5#8,0x0f#8,0xc0#8,0x0f#8,0xc1#8,0x0f#8,0xc2#8,0x0f#8,0xc3#8,0x0f#8,0xc4#8,0x0f#8,0x00#8,0x00#8,0x02#8,0x01#8,0x03#8,0x03#8,0x04#8,0x07#8,0x05#8,0x0f#8,0x40#8,0x0f#8,0x00#8,0x00#8,0x03#8,0x02#8,0x04#8,0x06#8,0x05#8,0x0e#8,0x40#8,0x0e#8,0xc1#8,0x0e#8,0xc2#8,0x0f#8,0xc3#8,0x0f#8,0xc4#8,0x0f#8,0xc5#8,0x0f#8,0xc0#8,0x0f#8,0xc1#8,0x0f#8,0x00#8,0x00#8,0x05#8,0x08#8,0x40#8,0x08#8,0xc1#8,0x08#8,0xc2#8,0x09#8,0xc3#8,0x0b#8,0x00#8,0x00#8,0x06#8,0x10#8,0x07#8,0x30#8,0x81#8,0x30#8,0x82#8,0x31#8,0x83#8,0x33#8,0x84#8,0x37#8,0x85#8,0x3f#8,0xc0#8,0x3f#8,0xc1#8,0x3f#8,0xc2#8,0x3f#8,0xc3#8,0x3f#8,0xc4#8,0x3f#8,0xc5#8,0x3f#8,0x06#8,0x30#8,0x04#8,0x34#8,0x05#8,0x3c#8,0x40#8,0x3c#8,0xc1#8,0x3c#8,0xc2#8,0x3d#8,0xc3#8,0x3f#8,0xc4#8,0x3f#8,0xc5#8,0x3f#8,0xc0#8,0x3f#8,0xc1#8,0x3f#8,0xc2#8,0x3f#8,0x00#8,0x00#8,0x08#8,0x40#8,0x06#8,0x50#8,0x07#8,0x70#8,0x40#8,0x70#8,0xc1#8,0x70#8,0xc2#8,0x71#8,0xc3#8,0x73#8,0xc4#8,0x77#8,0xc5#8,0x7f#8,0x07#8,0x60#8,0x06#8,0x70#8,0x02#8,0x71#8,0x03#8,0x73#8,0x04#8,0x77#8,0x05#8,0x7f#8,0x40#8,0x7f#8,0xc1#8,0x7f#8,0x04#8,0x74#8,0x05#8,0x7c#8,0x40#8,0x7c#8,0xc1#8,0x7c#8,0xc2#8,0x7d#8,0xc3#8,0x7f#8,0x00#8,0x00#8,0x00#8,0x00#8]
 set_option maxRecDepth 8000 in
@@ -735,7 +737,7 @@ private theorem hexBytes_length (chunks : List (Nat × String)) :
 
 /-- VCYC instruction indices 0 through 61. -/
 private def entryHex : List (Nat × String) := [
-  (12, "304020ef0e05046300001537003002930055302300001337060303130003338300833e030075342301c5382303003383"),
+  (12, "3e4020ef0e05046300001537003002930055302300001337060303130003338300833e030075342301c5382303003383"),
   (12, "00753c2303803383027530230400338302753423048033830275382302053c2300000293040005930000163704060613"),
   (12, "000000731fc000ef08050263000584132bc000ef6840106f70c010ef06050863578000ef000504930005891300060993"),
   (12, "00068a1300070a9300078b130040006f000485130009059300098613000a0693000a8713000b0793105000ef02050863"),
@@ -893,23 +895,28 @@ private def foldHex : List (Nat × String) := [
   (12, "00d363330008d503ffc88893ff853383007363330065302301c5382301d53c230000007300063e0300863e8301063f03"),
   (10, "03bf7f33007e9e93007ede93039f1313006eeeb3007f5f13019686b3fff80813fa0816e300008067")]
 
-/-- VCYC instruction indices 2061 through 2240. -/
+/-- VCYC instruction indices 2061 through 2296. -/
 private def bootHex : List (Nat × String) := [
-  (12, "00043803000638830084328300863303010439030106398301843a0301863a83010787b3411787b300f6b023005787b3"),
-  (12, "406787b300f6b423012787b3413787b300f6b823014787b3415787b300f6bc23020404130206061302068693ffc70713"),
-  (12, "fa0710e30001806700058413000016b700d586b3000685931bc0071300000793f81ff1ef20c0006f000438030104b023"),
+  (12, "6f07071300043803000638830084328300863303010439030106398301843a0301863a83010787b3411787b300f6b023"),
+  (12, "005787b3406787b300f6b423012787b3413787b300f6b823014787b3415787b300f6bc23020404130206061302068693"),
+  (12, "fae692e30001806700058413000016b700d586b3000685936f06871300000793f81ff1ef2ec0006f000438030104b023"),
   (12, "0084041300848493fff50513fe0516e3000080670001041300ff44b7c904849300fe15b780058593001003930075b023"),
-  (12, "1b6405131a8000ef00100513fb9ff0ef01600b130e800c93ea858613000b0513f89ff0ef015b0b13ff9b18e3ea858613"),
+  (12, "1b640513288000ef00100513fb9ff0ef01600b130e800c93ea858613000b0513f89ff0ef015b0b13ff9b18e3ea858613"),
   (12, "18f00513f75ff0ef00fea5b780058593eb0586130d200513f61ff0efeb05861318f00513f55ff0ef00fe15b780058593"),
   (12, "00100513f61ff0ef01b00b1301b00b9303500c1310a00c93e5058613000b0513f29ff0ef017b0b33417c0bb3ff9b16e3"),
-  (12, "e50586131bc00513f11ff0efe58586131bc00513f05ff0ef00fff4376304041300ffd4b7f804849301000db7c90d8d93"),
-  (12, "fff00e13ef043283ef843303fe54b823fe64bc23f004528300d2d31303f2f3930013939301b383b3f003d38301039393"),
-  (12, "0052d2930fe2f29301b282b3f002d2830072e2b3002404130054a02300448493fff30313ffc31ae3fbb41ee300043283"),
-  (12, "0054b0230004b423010484932b048513008462830054b0230004b4230044041301048493fea496e300c4041324048513"),
-  (12, "000432830054b0230084041300848493fea498e3088485130004b02300848493fea49ce307848513000432830054b023"),
-  (12, "0084041300848493fea498e3250485130004b02300848493fea49ce3000010b70040809300fa0137f75fe06f00044803"),
-  (12, "0038181301050833002838030104b0230014041300848493fea412e3e3dff06f000584130050089303156a6300043283"),
-  (12, "0084330301043383018438030054b0230064b4230074b8230104bc230204041302048493ffc50513fd157ae3dbdff06f")]
+  (12, "e50586131bc00513f11ff0efe58586131bc00513f05ff0ef01000437b204041300ffd4b7f80484930004328300843303"),
+  (12, "fe54b823fe64bc2301040413030405130304059300000693ff010fb70004470300144783002448030034488300444903"),
+  (12, "0054498300644a0300744b030010029301429ab3fffa8a93001b729302028263000462830054a023050012b790428293"),
+  (12, "0054a2230004a4230004a6230104849300070d130127446300090d1300000b9341790e3300078d9301c7c463000e0d93"),
+  (12, "00000c13418e0eb3411e8cb3000cd46300000c930008039301d84463000e83930793c063008c1293005bef33010c9293"),
+  (12, "005f6f33419e82b301829293005f6f330146d8630005b6030085859304000693015672b3013282b301465633414686b3"),
+  (12, "00028a6301e4a02300448493fff28293fe029ae301ff0f33001c8c93fd93d2e3001c0c13f98dd0e3001b8b93f77d52e3"),
+  (12, "002b7293000286630004a0230044849300840413eea414e300058413000432830054b0230004b423010484932b048513"),
+  (12, "008462830054b0230004b4230044041301048493fea496e300c4041324048513000432830054b0230084041300848493"),
+  (12, "fea498e3088485130004b02300848493fea49ce307848513000432830054b0230084041300848493fea498e325048513"),
+  (12, "0004b02300848493fea49ce3000010b70040809300fa0137e95fe06f000448030038181301050833002838030104b023"),
+  (12, "0014041300848493fea412e3d5dff06f000584130050089303156a63000432830084330301043383018438030054b023"),
+  (8, "0064b4230074b8230104bc230204041302048493ffc50513fd157ae3cddff06f")]
 
 /-- In division order, with the first divisor at the highest address. -/
 def suffixDivisors : List Nat := [138067200, 84926556, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 332150625, 1660753125, 1793613375, 332150625, 36905625, 1660753125, 66430125, 66430125, 332150625, 273375]
@@ -1269,7 +1276,7 @@ def verifyCode : List (BitVec 32) :=
   bootHex.flatMap (hexChunk 32 8) ++ VTape.indices ++ VTape.dictionary
 
 set_option maxRecDepth 8192 in
-theorem verifyCode_length : verifyCode.length = 2276 := by
+theorem verifyCode_length : verifyCode.length = 2332 := by
   simp only [verifyCode, code_unpack_length, code_pathDeep_length, pathEngine_length, List.length_append, List.length_flatMap, hexChunk_length]
   decide +kernel
 
@@ -1536,15 +1543,15 @@ def diskRest : List Byte :=
   top.take 8 ++ (packed ++ (info.take 576 ++ (info.drop 712).take 120))
 
 def verifyDisk := VTape.payload ++
-  (diskMasks ++ (wordsLE RankBoot.Pairs.cells ++ diskRest))
+  (diskMasks ++ (wordsLE RankBoot.CwGen.cwCells ++ diskRest))
 
-theorem verifyDisk_length : verifyDisk.length = 3312 := by
+theorem verifyDisk_length : verifyDisk.length = 1776 := by
   have hm : diskMasks.length = 16 := by decide +kernel
   have hr : diskRest.length = 880 := by decide +kernel
   rw [verifyDisk,List.length_append,List.length_append,List.length_append,
-    hm,wordsLE_length,RankBoot.Pairs.cells_len,VTape.payload_length,hr]
+    hm,wordsLE_length,RankBoot.CwGen.cwCells_len,VTape.payload_length,hr]
 
-abbrev diskBase : Nat := 0xfff310
+abbrev diskBase : Nat := 0xfff910
 def verifyImage : Image := ⟨verifyCode, verifyDisk⟩
 
 /-- The verifier-only submission uses the frozen 2,754-byte wire. -/
@@ -1561,11 +1568,11 @@ private theorem imageBase (code : List (BitVec 32)) (data : List Byte) (d : Nat)
     (hd : data.length = d) : dataBase (Image.mk code data) = 16 * ((MEMORY_BYTES - d) / 16) := by
   exact congrArg (fun bytes : Nat => 16 * ((MEMORY_BYTES - bytes) / 16)) hd
 
-theorem verify_byteSize : verifyImage.byteSize = 12416 :=
-  imageSize verifyCode verifyDisk 2276 3312 verifyCode_length verifyDisk_length
+theorem verify_byteSize : verifyImage.byteSize = 11104 :=
+  imageSize verifyCode verifyDisk 2332 1776 verifyCode_length verifyDisk_length
 
 theorem dataBase_verify : dataBase verifyImage = diskBase :=
-  imageBase verifyCode verifyDisk 3312 verifyDisk_length
+  imageBase verifyCode verifyDisk 1776 verifyDisk_length
 
 private theorem verifyLayoutValid (image : Image) (base : dataBase image = diskBase) :
     LayoutValid layout69 ⟨2754⟩ image := by
@@ -1769,7 +1776,7 @@ theorem codeAt_entryWords : CodeAt verifyImage VF_PC_vf_start entryWords := by
   exact List.prefix_append _ _
 
 /-- The first instruction links into the trampoline, with `ra = 0x1004`. -/
-theorem codeAt_entry : CodeAt verifyImage VF_PC_vf_start [0x304020ef#32] :=
+theorem codeAt_entry : CodeAt verifyImage VF_PC_vf_start [0x3e4020ef#32] :=
   CodeAt.sub codeAt_entryWords 0 1 (by decide)
 
 private def preBoot : List (BitVec 32) :=
@@ -1790,17 +1797,17 @@ theorem codeAt_boot : CodeAt verifyImage VF_PC_boot bootWords := by
   · simp only [preBoot_length, bootWords, List.length_flatMap, hexChunk_length]
     decide +kernel
 
-private theorem bootWords_len_vt : bootWords.length = 180 := by
+private theorem bootWords_len_vt : bootWords.length = 236 := by
   simp only [bootWords,List.length_flatMap,hexChunk_length]
   decide +kernel
 
-theorem codeAt_indices : CodeAt verifyImage 0x3304 VTape.indices := by
+theorem codeAt_indices : CodeAt verifyImage 0x33e4 VTape.indices := by
   apply CodeAt.of_append (pre := preBoot ++ bootWords) (post := VTape.dictionary)
   · simp only [verifyImage, verifyCode, preBoot, bootWords, List.append_assoc]
   · rw [List.length_append,preBoot_length,bootWords_len_vt];rfl
   · rw [List.length_append,preBoot_length,bootWords_len_vt];decide
 
-theorem codeAt_dictionary : CodeAt verifyImage 0x334c VTape.dictionary := by
+theorem codeAt_dictionary : CodeAt verifyImage 0x342c VTape.dictionary := by
   apply CodeAt.of_append (pre := preBoot ++ bootWords ++ VTape.indices) (post := [])
   · simp only [List.append_nil, verifyImage, verifyCode, preBoot, bootWords, List.append_assoc]
   · rw [List.length_append,List.length_append,preBoot_length,bootWords_len_vt];rfl
@@ -1958,7 +1965,7 @@ end Survive
 /-- The public names select the same relocated verifier as the installed image map. -/
 abbrev verifyImage := Survive.verifyImage
 abbrev vfSub := Survive.vfSub
-theorem verify_byteSize : verifyImage.byteSize = 12416 := Survive.verify_byteSize
+theorem verify_byteSize : verifyImage.byteSize = 11104 := Survive.verify_byteSize
 theorem dataBase_verify : dataBase verifyImage = Survive.diskBase := Survive.dataBase_verify
 theorem verify_valid : verifyImage.Valid vfSub.sizes layout69 := Survive.verify_valid
 

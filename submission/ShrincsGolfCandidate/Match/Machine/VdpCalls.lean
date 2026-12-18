@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): a row call costs 2,676 + the copy (was 2,786): the quad loop stops at an end pointer; `evaluate_regs` takes `QuadRegs`.
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified 2026-12-16 by ty-perbole. Count plain and table pairs, join parity paths.
 -- Modified 2026-12-16 by ty-perbole. Adapt Sikloon-btc PR 994 (9a7f6b94) path schedules to a shorter fold and packed startup.
@@ -80,7 +81,7 @@ theorem launch {s : MachineState} {i w p k : Nat} (hc : CodeAt im a code)
     have lim : widthAt w p k ≤ 54 := by unfold widthAt;split <;> omega
     exact bv_ofNat_sub (by unfold scratch;omega) (by unfold scratch;omega)
 
-def runCost (w p k : Nat) := 2786+Bulk.cost (dpSpan w p (k+1))
+def runCost (w p k : Nat) := 2676+Bulk.cost (dpSpan w p (k+1))
 
 theorem one_row (he : Engine im) {s : MachineState} {i w p k d : Nat}
     (hc : CodeAt im a code) (c : Call code a i w p k) (hp : s.pc = addr a (3*i))
@@ -100,7 +101,7 @@ theorem one_row (he : Engine im) {s : MachineState} {i w p k d : Nat}
     emit he up u11 (u9.trans (b9.trans q)) (u10.trans b10) ur hw hk ad dl du
   rw [u1,ret] at tp
   unfold runCost
-  rw [show 2786+Bulk.cost (dpSpan w p (k+1))=3+2783+Bulk.cost (dpSpan w p (k+1)) by omega]
+  rw [show 2676+Bulk.cost (dpSpan w p (k+1))=3+2673+Bulk.cost (dpSpan w p (k+1)) by omega]
   refine ⟨t,(sb.trans bu).trans ut,tp,t11,t9,?_,?_,td,?_⟩
   · intro i hi
     rw [read_away tm (by unfold scratch MEMORY_BYTES;omega) (.inl (by unfold scratch;omega))]
@@ -234,15 +235,21 @@ theorem evaluate_regs (hc : Engine im) {s : MachineState} {w p k : Nat}
     (hp : s.pc = 0x309c) (ha : s.getReg .x11 = W (scratch k))
     (hb : s.getReg .x12 = W (scratch k - 8*widthAt w p k))
     (h : CellRow s w p k) (pad : Pad s) (hw : 1 < w) (lim : w ≤ 54) (hk : k < 11) :
-    ∃ t, Steps im s 2783 2783 t ∧ t.pc = 0x30b8 ∧ t.getReg .x1 = s.getReg .x1 ∧
+    ∃ t, Steps im s 2673 2673 t ∧ t.pc = 0x30b8 ∧ t.getReg .x1 = s.getReg .x1 ∧
       t.getReg .x9 = s.getReg .x9 ∧ t.getReg .x11 = W (scratch (k+1)) ∧
       RegsPreserved rowUsed s t ∧
       CellRow t w p (k+1) ∧ MemEqOutside [(scratch (k+1),scratch (k+1)+3552)] s t := by
   have st := symRun_sound setRowBlock hc.row s hp trivial
   let u := setRowBlock.res.toState s
   have e : s.getReg .x11 + 4096#64 = W (scratch (k+1)) := by rw [ha,next_scratch]
-  have ur : ScanRegs u (scratch k) (scratch k - 8*widthAt w p k) (scratch (k+1)) 444 0 :=
-    ⟨ha,hb,e,rfl,rfl⟩
+  have g : W (scratch (k+1)+1776) = W (scratch k) + 5872#64 := by
+    rw [show scratch (k+1) + 1776 = scratch k + 5872 by unfold scratch; omega]
+    exact (bv_ofNat_add _ 5872).symm
+  have f : u.getReg .x14 = W (scratch (k+1)+1776) := by
+    change s.getReg .x11 + 5872#64 = _
+    rw [ha, g]
+  have ur : QuadRegs u (scratch k) (scratch k - 8*widthAt w p k) (scratch (k+1)) (scratch (k+1)+1776) 0 :=
+    ⟨ha,hb,e,f,rfl⟩
   have upr : RegsPreserved rowUsed s u := SymState.regsPreserved rfl s _
   have u3 : u.getReg .x3 = 0x30b8 := rfl
   have hu : CellRow u w p k := fun i hi => h i hi

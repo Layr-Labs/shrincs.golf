@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 (Yukon, merge M: hashsmasher420's gen-in-holes from PR 1017 (submission dff842df) and bruce-104's dictionary base fold from PR 1014 (submission ee0d7198) on ty-perbole's PR 1016 (1faf5c68)): signer 28,204 bytes (cycle bound unchanged), verifier 11,096 bytes, total 46,681 bytes.
 -- Modified 2026-12-17. Relink the PR 1008 signer for the 69-word header adapted from PR 1007.
 -- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): signer 29,440 bytes (cycle bound 62,813,203,362), total 47,925 bytes.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): signer 29,952 bytes (cycle bound 62,813,212,367), total 48,437 bytes.
@@ -92,7 +93,7 @@ theorem sign_halt (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.S
   obtain ⟨sk,msg⟩ := input
   exact ((b.simulation proof (imgs := Keygen.images69 b.parts.image) rfl sk msg).eval h).2
 
-theorem sign_byteSize : (Keygen.images69 b.parts.image .sign).byteSize = 28604 :=
+theorem sign_byteSize : (Keygen.images69 b.parts.image .sign).byteSize = 28204 :=
   b.size
 
 theorem sign_cycles (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.Sizes69 .sign) :
@@ -224,10 +225,10 @@ theorem images69_keygen : images69 .keygen = Keygen.program Keygen.continuation 
 theorem images69_sign : images69 .sign = signImage := rfl
 theorem images69_verify : images69 .verify = verifyImage := rfl
 theorem keygen_byteSize : (images69 .keygen).byteSize = 7381 := Keygen.keygen_byteSize signImage
-theorem sign_byteSize : (images69 .sign).byteSize = 28604 := signer.sign_byteSize
+theorem sign_byteSize : (images69 .sign).byteSize = 28204 := signer.sign_byteSize
 theorem algorithm_bytes :
     (images69 .keygen).byteSize + (images69 .sign).byteSize + (images69 .verify).byteSize =
-      47089 :=
+      46681 :=
   by rw [keygen_byteSize, sign_byteSize, images69_verify, verify_byteSize]
 
 theorem admission69 : submission69.Admission := signer.admission

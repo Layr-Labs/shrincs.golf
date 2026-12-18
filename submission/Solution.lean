@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 (Yukon, merge M: hashsmasher420's gen-in-holes from PR 1017 (submission dff842df) and bruce-104's dictionary base fold from PR 1014 (submission ee0d7198) on ty-perbole's PR 1016 (1faf5c68)): keygen 7,381, signer 28,204, verifier 11,096, total 46,681 bytes.
 -- Modified 2026-12-17. Relink the PR 1008 signer for the 69-word header adapted from PR 1007.
 -- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): total 47,925 bytes.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): total 48,437 bytes.
@@ -58,7 +59,7 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 47089 :=
+    (submission.image .verify).byteSize = 46681 :=
   Draft.scheduled_bytes submission rfl
 
 theorem certificate : ShrincsGolf.Certificate submission 550800 :=

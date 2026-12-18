@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 (Yukon, merge M: hashsmasher420's gen-in-holes from PR 1017 (submission dff842df) and bruce-104's dictionary base fold from PR 1014 (submission ee0d7198) on ty-perbole's PR 1016 (1faf5c68)): signer 6,451 code words and 2,400 data bytes (28,204 bytes), verifier 2,330 code words and 1,776 data bytes (11,096 bytes); total 46,681 bytes.
 -- Modified 2026-12-17. Relink the PR 1008 signer for the 69-word header adapted from PR 1007.
 -- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): signer 6,760 code words and 2,400 data bytes (29,440 bytes); total 47,925 bytes.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): signer 6,732 code words and 3,024 data bytes (29,952 bytes); total 48,437 bytes.
@@ -51,24 +52,24 @@ open ShrincsGolf Machine
 /-- The signer schedule bounds seven routines before padding each slot. -/
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
 
-/-- The 423-word packer at 0x6e30 ends where the signer loader starts. -/
-def SignerCode.bytes : Nat := 7381 + 28604 + 11104
+/-- The 423-word packer at 0x6e30 ends the signer image; its start-up generators sit in dead runtime words. -/
+def SignerCode.bytes : Nat := 7381 + 28204 + 11096
 
 open Survive Sr.UO.Retry in
 /-- Byte counts before any assumptions about how the seven routines execute. -/
 theorem scheduled_extent (src : SignerCode) :
     ((Keygen.program Keygen.continuation).code.length = 1752 ∧
       (Keygen.program Keygen.continuation).data.length = 373) ∧
-    (src.parts.image.code.length = 6551 ∧ src.parts.image.data.length = 2400) ∧
-    (Survive.verifyImage.code.length = 2332 ∧ Survive.verifyImage.data.length = 1776) := by
+    (src.parts.image.code.length = 6451 ∧ src.parts.image.data.length = 2400) ∧
+    (Survive.verifyImage.code.length = 2330 ∧ Survive.verifyImage.data.length = 1776) := by
   have data : src.parts.image.data.length = 2400 :=
     (src.parts.base_addrs (Signer.parts_fit src.length src.limit)).2.2
-  have size : src.parts.image.byteSize = 28604 := src.sign_byteSize
+  have size : src.parts.image.byteSize = 28204 := src.sign_byteSize
   rw [Riscv.Image.byteSize, data] at size
-  have code : src.parts.image.code.length = 6551 :=
+  have code : src.parts.image.code.length = 6451 :=
     Nat.eq_of_mul_eq_mul_left (by decide : 0 < 4)
       (Nat.add_right_cancel (show 4 * src.parts.image.code.length + 2400 =
-        4 * 6551 + 2400 from size))
+        4 * 6451 + 2400 from size))
   exact ⟨⟨Keygen.keygen_extent.1, Keygen.keygen_extent.2.1⟩,
     ⟨code, data⟩,
     verifyCode_length, verifyDisk_length⟩

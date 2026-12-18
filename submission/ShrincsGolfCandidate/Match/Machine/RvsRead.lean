@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, X2: signer relink from 0x5114 on PR 1008): signer pcs at or after 0x5144 relinked; the 12 NOPs at 0x5114 and the 3 unused words at 0x52cc are dropped and the 15-word boot row/emit routine moves into the never-executed spare pickCode words at 0x2414 (as our link U3 on PR 1002).
 -- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
@@ -6,7 +7,7 @@
 -- Link the signer tail contiguously from reread through pack and prove the relocated transitions. Tighten the window after the twins routine and relink the out-of-line blocks.
 import ShrincsGolfCandidate.Match.Machine.SignTop
 
-/-! # Accepted F-layer WOTS reread at `0x6694`
+/-! # Accepted F-layer WOTS reread at `0x661c`
 
 Reissues the layer-0 `wireHWots` query once on an accepted F pair, building the
 64-byte packet in `0x1000..0x1040` from `DigMem` (`0x10e0`, `0x10e8`) and
@@ -26,7 +27,7 @@ open Sr Sr.Packed Sr.UO Sr.UO.Guard.Grid
 open Ntt.Pass (w)
 open Starts (Parts)
 
-/-- 25 RV64I words linked at `0x6694`: assemble the layer-0 `wireHWots` packet
+/-- 25 RV64I words linked at `0x661c`: assemble the layer-0 `wireHWots` packet
     at `0x1000..0x1040`, invoke `HASH` (`0x1040..0x1060`), and jump absolutely
     to `0x1c48`. -/
 def rereadCode : List (BitVec 32) := [
@@ -64,8 +65,8 @@ namespace RvsRead
 private def preCode : List (BitVec 32) := rereadCode.take 22
 private def postCode : List (BitVec 32) := (rereadCode.drop 23).take 2
 
-shrincs_block preBlock := symRun {} preCode 0x6694#64 22
-shrincs_block postBlock := symRun {} postCode 0x66f0#64 2
+shrincs_block preBlock := symRun {} preCode 0x661c#64 22
+shrincs_block postBlock := symRun {} postCode 0x6678#64 2
 
 private theorem postMemNil : postBlock.res.st.mem = [] := rfl
 private theorem sh12 : (12#64 : Word).toNat % 64 = 12 := rfl
@@ -109,7 +110,7 @@ private theorem pairF_roots {s : MachineState} {gd : GoodDigest} {q : VT × VT}
 
 private theorem pre_eval (s : MachineState) :
     let u := preBlock.res.toState s
-    u.pc = 0x66ec#64 ∧
+    u.pc = 0x6674#64 ∧
     u.getReg .x5 = 0#64 ∧
     u.getReg .x10 = 0x1000#64 ∧
     u.getReg .x11 = 64#64 ∧
@@ -140,9 +141,9 @@ private theorem add_8_eq :
     (0x60040#64 : Word) + 8#64 = 0x60048#64 ∧
     (0x60060#64 : Word) + 8#64 = 0x60068#64 ∧
     (0x10e0#64 : Word) + 8#64 = 0x10e8#64 ∧
-    (0x6694 : Word) + BitVec.ofNat 64 (4 * 22) = 0x66ec#64 ∧
-    (0x6694 : Word) + BitVec.ofNat 64 (4 * 23) = 0x66f0#64 ∧
-    (0x66ec#64 : Word) + 4#64 = 0x66f0#64 := by
+    (0x661c : Word) + BitVec.ofNat 64 (4 * 22) = 0x6674#64 ∧
+    (0x661c : Word) + BitVec.ofNat 64 (4 * 23) = 0x6678#64 ∧
+    (0x6674#64 : Word) + 4#64 = 0x6678#64 := by
   decide
 
 private theorem hbuf_addrs :
@@ -158,7 +159,7 @@ private theorem hbuf_addrs :
 
 end RvsRead
 
-theorem reread_run {im : Image} (hc : CodeAt im 0x6694 rereadCode) : ReadSpec im := by
+theorem reread_run {im : Image} (hc : CodeAt im 0x661c rereadCode) : ReadSpec im := by
   open RvsRead ShrincsGolfCandidate.S2795 ShrincsGolfCandidate.S2795.Wire
     ShrincsGolfCandidate.S2795.Scheme in
   intro s gd q g es ds hpc hdig hpair
@@ -187,7 +188,7 @@ theorem reread_run {im : Image} (hc : CodeAt im 0x6694 rereadCode) : ReadSpec im
   have htr : s.getMem 0x10e0#64 >>> 9 = BitVec.ofNat 64 (htTree 0 gd.pos.nat) := by
     rw [hpos, w, bv_shr_ofNat_eq _ _ (Short.pos_lt gd.pos)]; rfl
   -- Block 1: instructions 0..21 build the 64-byte wireHWots packet at 0x1000..0x1040
-  have hsub_pre : CodeAt im 0x6694#64 preCode := by
+  have hsub_pre : CodeAt im 0x661c#64 preCode := by
     simpa [preCode] using CodeAt.sub hc 0 22 (by decide)
   have hpre : Steps im s 22 22 (preBlock.res.toState s) :=
     symRun_sound preBlock hsub_pre s hpc (by simp only [Result.obligs, preBlock.res, Oblig.all])
@@ -231,7 +232,7 @@ theorem reread_run {im : Image} (hc : CodeAt im 0x6694 rereadCode) : ReadSpec im
     exact hashInput_eq_mkQuery u 0x1000#64 1 le_rfl _ hu10 hu11 (by decide) (by decide) hwords
   have hhash := SimRun.of_hash hfetch hu5 hvalid hq
   -- Block 2: instructions 23..24 jump absolutely to 0x1c48
-  have hsub_post : CodeAt im 0x66f0#64 postCode := by
+  have hsub_post : CodeAt im 0x6678#64 postCode := by
     have h := CodeAt.sub hc 23 2 (by decide)
     rw [add_8_eq.2.2.2.2.1] at h
     exact h
@@ -243,7 +244,7 @@ theorem reread_run {im : Image} (hc : CodeAt im 0x6694 rereadCode) : ReadSpec im
       MemEqOutside [(0x1040, 0x1060)] u t)
     (fun v ans _ hv _ => by
       obtain ⟨rfl, _⟩ := hv
-      have hvpc : (writeHash u ans).pc = 0x66f0#64 := by
+      have hvpc : (writeHash u ans).pc = 0x6678#64 := by
         rw [writeHash_pc, hupc, add_8_eq.2.2.2.2.2]
       have hpost : Steps im (writeHash u ans) 2 2 (postBlock.res.toState (writeHash u ans)) :=
         symRun_sound postBlock hsub_post (writeHash u ans) hvpc

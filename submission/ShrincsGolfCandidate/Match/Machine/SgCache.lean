@@ -1,3 +1,5 @@
+-- Modified 2026-12-17 (Yukon, X2: signer relink from 0x5114 on PR 1008): signer pcs at or after 0x5144 relinked; the 12 NOPs at 0x5114 and the 3 unused words at 0x52cc are dropped and the 15-word boot row/emit routine moves into the never-executed spare pickCode words at 0x2414 (as our link U3 on PR 1002).
+-- Modified 2026-12-17 (Yukon, X1b: fold table generator in the conversion pad on PR 1008): signer size identity 112 bytes smaller; RKursatV's FoldGen.tabCode (public PR 998, submission 61aa268a) moves from the signer end (0x7930) to 0x156c.
 -- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): the signer image is 1,584 bytes smaller than PR 1006's and its proved start-up 38,359 cycles shorter (fold tables from RKursatV's fold table generator (FoldGen.tabCode, public PR 998, submission 61aa268a)).
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): the signer image is 1,072 bytes smaller and its proved start-up 29,354 cycles shorter (PR 996 rank generator, level-l data).
 -- Modified 2026-12-16. Share conversion digits and place the signer NTT driver at 0x1604.
@@ -570,7 +572,7 @@ theorem linked (h : p.Fits) (children tail : List (BitVec 32))
 
 theorem size (h : p.Fits) (children tail : List (BitVec 32))
     (rest : p.rest = children ++ (code ++ tail)) :
-    p.image.byteSize = 13572+4*(children.length+tail.length)+p.extra.length := by
+    p.image.byteSize = 13460+4*(children.length+tail.length)+p.extra.length := by
   rw [p.byteSize h,rest,List.length_append,List.length_append,show code.length = 18 from rfl]
   omega
 
@@ -680,7 +682,7 @@ def budget := Starts.Parts.preSteps+(Starts.steps 3+1+(10803233+3)+SFit.lists 3)
 
 /-- On success no live state depends on the temporary T3 lists or the
 search heap. On failure the next instruction halts with exit code one. -/
-theorem start_run (h : p.Fits) (embeddedAt : CodeAt p.image 0x5144 DpBoot.embedded) (hc : At p.image pc) {sub : Submission}
+theorem start_run (h : p.Fits) (embeddedAt : CodeAt p.image 0x5114 DpBoot.embedded) (hc : At p.image pc) {sub : Submission}
     (lay : sub.layout = layout69) (image : sub.image .sign = p.image)
     (children : Sr.TopE.Select.Children p.image 0x3488 0xfa0000) (sk : SecretKey) (msg : Message) :
     SimRun p.image (initialState sub .sign (sk,msg)) (Sparse.treeM searchP (skSeedOf sk)) budget

@@ -1,10 +1,11 @@
+-- Modified 2026-12-17 (Yukon, X2: signer relink from 0x5114 on PR 1008): signer pcs at or after 0x5144 relinked; the 12 NOPs at 0x5114 and the 3 unused words at 0x52cc are dropped and the 15-word boot row/emit routine moves into the never-executed spare pickCode words at 0x2414 (as our link U3 on PR 1002).
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
 -- Modified 2026-12-16 by PiHiker. Pack signer rounds contiguously and relink their callers.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.FtsSignAll
 
-/-! # The row pass of `bgs_sign` at `0x5614`
+/-! # The row pass of `bgs_sign` at `0x559c`
 
 Round 14 makes the 63 seed calls, compacts and pads the 126 differences at
 `0x40000` and writes the 2,048 seeds to `0x50000`. Rounds 1 to 13 write each
@@ -88,8 +89,8 @@ namespace RvsPrep
 
 variable {im : Image}
 
-abbrev Pa (im : Image) := CodeAt im 0x5614 prepareCode
-abbrev pcP (i : Nat) : Word := 0x5614 + BitVec.ofNat 64 (4 * i)
+abbrev Pa (im : Image) := CodeAt im 0x559c prepareCode
+abbrev pcP (i : Nat) : Word := 0x559c + BitVec.ofNat 64 (4 * i)
 abbrev cutP (i n : Nat) := (prepareCode.drop i).take n
 
 theorem Pa.sub (h : Pa im) (i n : Nat) (hn : i + n ≤ 424 := by decide) : CodeAt im (pcP i) (cutP i n) :=
@@ -2621,7 +2622,7 @@ end Entry
 
 end RvsPrep
 
-theorem prepare_run {im : Image} (h : CodeAt im 0x5614 prepareCode) : RowRun im :=
+theorem prepare_run {im : Image} (h : CodeAt im 0x559c prepareCode) : RowRun im :=
   RvsPrep.prepare_main h
 
 end ShrincsGolfCandidate.S2769.Machine.FtsSignP

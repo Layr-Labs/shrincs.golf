@@ -1,3 +1,5 @@
+-- Modified 2026-12-17 (Yukon, X2: signer relink from 0x5114 on PR 1008): signer pcs at or after 0x5144 relinked; signer 29,208 bytes; total 47,693; the 12 NOPs at 0x5114 and the 3 unused words at 0x52cc are dropped and the 15-word boot row/emit routine moves into the never-executed spare pickCode words at 0x2414 (as our link U3 on PR 1002).
+-- Modified 2026-12-17 (Yukon, X1b: fold table generator in the conversion pad on PR 1008): signer 29,328 bytes; total 47,813; RKursatV's FoldGen.tabCode (public PR 998, submission 61aa268a) moves from the signer end (0x7930) to 0x156c.
 -- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): signer 29,440 bytes (cycle bound 62,813,203,362), total 47,925 bytes.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): signer 29,952 bytes (cycle bound 62,813,212,367), total 48,437 bytes.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): verifier 11,104 bytes, total 49,509 bytes.
@@ -91,7 +93,7 @@ theorem sign_halt (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.S
   obtain ⟨sk,msg⟩ := input
   exact ((b.simulation proof (imgs := Keygen.images69 b.parts.image) rfl sk msg).eval h).2
 
-theorem sign_byteSize : (Keygen.images69 b.parts.image .sign).byteSize = 29440 :=
+theorem sign_byteSize : (Keygen.images69 b.parts.image .sign).byteSize = 29208 :=
   b.size
 
 theorem sign_cycles (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.Sizes69 .sign) :
@@ -191,10 +193,10 @@ def assemble : Blocks :=
     header.property⟩
 
 theorem assemble_proofs
-    (sort : ∀ {im : Image}, CodeAt im 0x6818 twins.val → TwinsSpec im)
-    (path : ∀ {im : Image}, CodeAt im 0x6a48 paths.val → PathsSpec im)
-    (chain : ∀ {im : Image}, CodeAt im 0x6bac chains.val → ChainsSpec im)
-    (head : ∀ {im : Image}, CodeAt im 0x6d1c header.val → HeaderSpec im) :
+    (sort : ∀ {im : Image}, CodeAt im 0x67a0 twins.val → TwinsSpec im)
+    (path : ∀ {im : Image}, CodeAt im 0x69d0 paths.val → PathsSpec im)
+    (chain : ∀ {im : Image}, CodeAt im 0x6b34 chains.val → ChainsSpec im)
+    (head : ∀ {im : Image}, CodeAt im 0x6ca4 header.val → HeaderSpec im) :
     (assemble twins paths chains header).Proofs :=
   ⟨@search_run, @sort, @reread_run, @fOpen_run, @path, @chain, @head,
     @opening_bounds, @fields, @owner_range⟩
@@ -223,10 +225,10 @@ theorem images69_keygen : images69 .keygen = Keygen.program Keygen.continuation 
 theorem images69_sign : images69 .sign = signImage := rfl
 theorem images69_verify : images69 .verify = verifyImage := rfl
 theorem keygen_byteSize : (images69 .keygen).byteSize = 7381 := Keygen.keygen_byteSize signImage
-theorem sign_byteSize : (images69 .sign).byteSize = 29440 := signer.sign_byteSize
+theorem sign_byteSize : (images69 .sign).byteSize = 29208 := signer.sign_byteSize
 theorem algorithm_bytes :
     (images69 .keygen).byteSize + (images69 .sign).byteSize + (images69 .verify).byteSize =
-      47925 :=
+      47693 :=
   by rw [keygen_byteSize, sign_byteSize, images69_verify, verify_byteSize]
 
 theorem admission69 : submission69.Admission := signer.admission

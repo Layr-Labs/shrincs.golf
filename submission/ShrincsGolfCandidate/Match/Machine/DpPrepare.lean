@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, X2: signer relink from 0x5114 on PR 1008): signer pcs at or after 0x5144 relinked; the 12 NOPs at 0x5114 and the 3 unused words at 0x52cc are dropped and the 15-word boot row/emit routine moves into the never-executed spare pickCode words at 0x2414 (as our link U3 on PR 1002).
 -- Modified 2026-12-16. Share the leaf initializers and embed the signer startup inside the vacated space.
 -- Modified 2026-12-16. Share header reconstruction across 41 scanner calls and relocate the signer packer and startup by 80 words.
 -- Modified 2026-12-16. Store three path parameters in one instruction and share their decoder.
@@ -32,12 +33,12 @@ def Blank (s : MachineState) :=
 
 /-- The 1050 table words are already unpacked. Initialize the
 constant row in memory below them and the cursor after them. -/
-theorem init_prefix (h : Schedule im) (hp : s.pc = 0x51b8) :
-    ∃ u, Steps im s 6 6 u ∧ u.pc = 0x51d0 ∧
+theorem init_prefix (h : Schedule im) (hp : s.pc = 0x514c) :
+    ∃ u, Steps im s 6 6 u ∧ u.pc = 0x5164 ∧
       u.getReg .x9 = W 0xff4a40 ∧ u.getReg .x11 = W (scratch 0) ∧
       u.getMem (W (scratch 0)) = 1#64 ∧
       MemEqOutside [(scratch 0,scratch 0+8)] s u := by
-  have hc : CodeAt im 0x51b8 contCode := CodeAt.sub h.prepare 3 6 (by decide)
+  have hc : CodeAt im 0x514c contCode := CodeAt.sub h.prepare 3 6 (by decide)
   have st := symRun_sound prepareBlock hc s hp (by simp only [prepareBlock.res,Result.obligs,Oblig.all])
   let u := prepareBlock.res.toState s
   refine ⟨u,st,rfl,rfl,rfl,?_,?_⟩
@@ -57,9 +58,9 @@ theorem init_prefix (h : Schedule im) (hp : s.pc = 0x51b8) :
 def Work (d e : Nat) (s t : MachineState) :=
   MemEqOutside [(scratch 1,scratch 11+3552),(d,e)] s t
 
-theorem copy_prefix (h : Schedule im) (hp : s.pc = 0x51b8)
+theorem copy_prefix (h : Schedule im) (hp : s.pc = 0x514c)
     (empty : Blank s) (ld : DataAt SigWindow.dst 0xff2970 s) :
-    ∃ t, Steps im s 6 6 t ∧ t.pc = 0x51d0 ∧ t.getReg .x11 = W (scratch 0) ∧
+    ∃ t, Steps im s 6 6 t ∧ t.pc = 0x5164 ∧ t.getReg .x11 = W (scratch 0) ∧
       t.getReg .x9 = W 0xff4a40 ∧ (∀ w p, CellRow t w p 0) ∧
       Pad t ∧ DataAt SigWindow.dst 0xff2970 t ∧
       MemEqOutside [(scratch 0,scratch 0+8),(0xff2970,0xff4a40)] s t := by

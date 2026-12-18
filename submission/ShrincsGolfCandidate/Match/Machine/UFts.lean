@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, X2: signer relink from 0x5114 on PR 1008): the spare guard words at 0x2414 hold the boot row/emit routine (`bootPickHole`); the 12 NOPs at 0x5114 and the 3 unused words at 0x52cc are dropped and the 15-word boot row/emit routine moves into the never-executed spare pickCode words at 0x2414 (as our link U3 on PR 1002).
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Update intermediate signer byte-size identities. Use the compact read-only data layout. Use the shortened NTT section size. Use the new symmetric table size. Reserve 42 words for the shared digit decoder before the unrank entry.
 import ShrincsGolfCandidate.Match.Machine.FtsOwnerSpec
@@ -79,8 +80,16 @@ open ShrincsGolfCandidate.S2795.Machine.Img (CODE_hout_node_c1)
 The body from the digit comparison through the return has no other
 external jumps. The caller saves its return address at sp+120. -/
 def chainCode := [0x08700693#32,0x068000ef#32] ++ (CODE_SG_ms_f.drop 75).take 25
+/-- Yukon X2 (as our link U3): the never-executed copy of `pickCode` at 0x2414 keeps its last
+four words; its first fifteen hold the sign boot row/emit routine (row 0x2414, emit 0x2430, copy
+0x2434, exit 0x2448; both `jal x3` calls reach the scan loop at 0x5114). -/
+def bootPickHole : List (BitVec 32) := [
+  0x00058413#32, 0x000016b7#32, 0x00d586b3#32, 0x00068593#32, 0x1bc00713#32, 0x00000793#32, 0x4e9021ef#32, 0x00058413#32,
+  0xff840613#32, 0x00063783#32, 0x00048693#32, 0x00050713#32, 0x4d1021ef#32, 0x00068493#32, 0x00008067#32] ++
+  pickCode.drop 15
+
 def guards (rest : List (BitVec 32)) :=
-  chainCode ++ (CODE_hout_node_c1 ++ (pickCode ++ rest))
+  chainCode ++ (CODE_hout_node_c1 ++ (bootPickHole ++ rest))
 
 structure At (im : Image) : Prop where
   loop : CodeAt im Retry.nextPC chainCode
@@ -88,12 +97,12 @@ structure At (im : Image) : Prop where
 
 theorem guards_length (rest : List (BitVec 32)) : (guards rest).length = 58+rest.length := by
   simp only [guards,List.length_append,show chainCode.length = 27 from rfl,
-    show CODE_hout_node_c1.length = 12 from rfl,show pickCode.length = 19 from rfl]
+    show CODE_hout_node_c1.length = 12 from rfl,show bootPickHole.length = 19 from rfl]
   omega
 
 theorem guards_at {im : Image} {rest : List (BitVec 32)}
     (code : CodeAt im Retry.nextPC (guards rest)) (hb : 58+rest.length < 2^32) :
-    At im ∧ CodeAt im 0x2414 pickCode ∧ CodeAt im 0x2460 rest := by
+    At im ∧ CodeAt im 0x2414 bootPickHole ∧ CodeAt im 0x2460 rest := by
   have len := guards_length rest
   refine ⟨⟨CodeAt.sub code 0 27 (by omega),CodeAt.sub code 27 12 (by omega)⟩,
     CodeAt.sub code 39 19 (by omega),?_⟩
@@ -441,7 +450,7 @@ theorem block_length (rest : List (BitVec 32)) : (block rest).length = 90 + rest
 
 theorem block_at {im : Image} {rest : List (BitVec 32)}
     (code : CodeAt im Retry.nextPC (block rest)) (hb : 90+rest.length < 2^32) :
-    Blocks im ∧ CodeAt im 0x2414 pickCode ∧ CodeAt im 0x24e0 rest := by
+    Blocks im ∧ CodeAt im 0x2414 bootPickHole ∧ CodeAt im 0x24e0 rest := by
   have h : (CODE_hash_merge_m ++ (setupCode ++ rest)).length = 32 + rest.length := by
     rw [List.length_append,List.length_append,show CODE_hash_merge_m.length = 20 from rfl,
       show setupCode.length = 12 from rfl]; omega
@@ -674,7 +683,7 @@ theorem valid (space : resume.length+batch.length = 53)
 
 theorem linked (space : resume.length+batch.length = 53) (hb : 853+rest.length < 2^32) :
     let im := signer resume batch main fail twin setup clear rest extra
-    At im ∧ Linked im ∧ Guard.Blocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
+    At im ∧ Linked im ∧ Guard.Blocks im ∧ CodeAt im 0x2414 Guard.bootPickHole ∧
     CodeAt im startPC [main] ∧ CodeAt im outPC [fail] ∧ CodeAt im twinPC [twin] ∧
     CodeAt im 0x2570 [setup] ∧ CodeAt im 0x2574 [clear] ∧ CodeAt im 0x2578 rest := by
   have len := length_driver setup clear rest
@@ -811,7 +820,7 @@ theorem marked_valid (space : resume.length+batch.length = 53)
 
 theorem marked_linked (space : resume.length+batch.length = 53) (hb : 890+rest.length < 2^32) :
     let im := marked resume batch main fail twin rest extra
-    Marked im ∧ Linked im ∧ Guard.Blocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
+    Marked im ∧ Linked im ∧ Guard.Blocks im ∧ CodeAt im 0x2414 Guard.bootPickHole ∧
     CodeAt im startPC [main] ∧ CodeAt im outPC [fail] ∧ CodeAt im twinPC [twin] ∧
     CodeAt im 0x260c rest := by
   have len := mark_length rest

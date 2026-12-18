@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, X2: signer relink from 0x5114 on PR 1008): signer pcs at or after 0x5144 relinked; re-encoded jumps; the row/emit routine is `rowHole` at 0x2414, `engine` takes it apart from the scan loop; the 12 NOPs at 0x5114 and the 3 unused words at 0x52cc are dropped and the 15-word boot row/emit routine moves into the never-executed spare pickCode words at 0x2414 (as our link U3 on PR 1002).
 -- Modified 2026-12-16. Share the leaf initializers and embed the signer startup inside the vacated space.
 -- Modified 2026-12-16. Share header reconstruction across 41 scanner calls and relocate the signer packer and startup by 80 words.
 -- Modified 2026-12-16. Store three path parameters in one instruction and share their decoder.
@@ -21,39 +22,42 @@ set_option maxRecDepth 8000
 set_option maxHeartbeats 1400000
 
 def exitScanCode : List (BitVec 32) := [0x00018067#32]
-shrincs_block exitScanBlock := symRun {} exitScanCode 0x516c#64 2
+shrincs_block exitScanBlock := symRun {} exitScanCode 0x513c#64 2
 
-def setRowCode : List (BitVec 32) := [0x00058413#32, 0x000016b7#32, 0x00d586b3#32, 0x00068593#32, 0x1bc00713#32, 0x00000793#32, 0xfbdff1ef#32]
-shrincs_block setRowBlock := symRun {} setRowCode 0x5170#64 8
+def setRowCode : List (BitVec 32) := [0x00058413#32, 0x000016b7#32, 0x00d586b3#32, 0x00068593#32, 0x1bc00713#32, 0x00000793#32, 0x4e9021ef#32]
+shrincs_block setRowBlock := symRun {} setRowCode 0x2414#64 8
 
 def takeRowCode : List (BitVec 32) := [0x00058413#32]
-shrincs_block takeRowBlock := symRun {} takeRowCode 0x518c#64 2
+shrincs_block takeRowBlock := symRun {} takeRowCode 0x2430#64 2
 
-def setCopyCode : List (BitVec 32) := [0xff840613#32, 0x00063783#32, 0x00048693#32, 0x00050713#32, 0xfa5ff1ef#32]
-shrincs_block setCopyBlock := symRun {} setCopyCode 0x5190#64 6
+def setCopyCode : List (BitVec 32) := [0xff840613#32, 0x00063783#32, 0x00048693#32, 0x00050713#32, 0x4d1021ef#32]
+shrincs_block setCopyBlock := symRun {} setCopyCode 0x2434#64 6
 
 def copyExitCode : List (BitVec 32) := [0x00068493#32, 0x00008067#32]
-shrincs_block copyExitBlock := symRun {} copyExitCode 0x51a4#64 3
+shrincs_block copyExitBlock := symRun {} copyExitCode 0x2448#64 3
 
-def runtimeCode := scanCode ++ exitScanCode ++ setRowCode ++ takeRowCode ++
-  setCopyCode ++ copyExitCode
+/-- Yukon X2: the scan loop and its return stay at the head of the boot listing (0x5114); the
+row, emit and copy entries sit in the never-executed spare guard words at 0x2414 (as our link U3). -/
+def scanBoot := scanCode ++ exitScanCode
+def rowHole := setRowCode ++ takeRowCode ++ setCopyCode ++ copyExitCode
 
 structure Engine (im : Image) : Prop where
-  scan : CodeAt im 0x5144 scanCode
-  exit : CodeAt im 0x516c exitScanCode
-  row : CodeAt im 0x5170 setRowCode
-  take : CodeAt im 0x518c takeRowCode
-  copy : CodeAt im 0x5190 setCopyCode
-  done : CodeAt im 0x51a4 copyExitCode
+  scan : CodeAt im 0x5114 scanCode
+  exit : CodeAt im 0x513c exitScanCode
+  row : CodeAt im 0x2414 setRowCode
+  take : CodeAt im 0x2430 takeRowCode
+  copy : CodeAt im 0x2434 setCopyCode
+  done : CodeAt im 0x2448 copyExitCode
 
-theorem runtime_length : runtimeCode.length = 26 := by rfl
+theorem scanBoot_length : scanBoot.length = 11 := by rfl
+theorem rowHole_length : rowHole.length = 15 := by rfl
 
 variable {im : Image}
 
-theorem engine (hc : CodeAt im 0x5144 runtimeCode) : Engine im :=
-  ⟨CodeAt.sub hc 0 10 (by decide),CodeAt.sub hc 10 1 (by decide),
-   CodeAt.sub hc 11 7 (by decide),CodeAt.sub hc 18 1 (by decide),
-   CodeAt.sub hc 19 5 (by decide),CodeAt.sub hc 24 2 (by decide)⟩
+theorem engine (hs : CodeAt im 0x5114 scanBoot) (hr : CodeAt im 0x2414 rowHole) : Engine im :=
+  ⟨CodeAt.sub hs 0 10 (by decide),CodeAt.sub hs 10 1 (by decide),
+   CodeAt.sub hr 0 7 (by decide),CodeAt.sub hr 7 1 (by decide),
+   CodeAt.sub hr 8 5 (by decide),CodeAt.sub hr 13 2 (by decide)⟩
 
 theorem negEight {a : Nat} (lo : 8 ≤ a) :
     W a + 0xfffffffffffffff8#64 = W (a-8) := by
@@ -64,9 +68,9 @@ theorem negEight {a : Nat} (lo : 8 ≤ a) :
   exact BitVec.add_zero _
 
 theorem copy_start (hc : Engine im) {s : MachineState} {a d n : Nat}
-    (hp : s.pc = 0x5190) (ha : s.getReg .x8 = W a) (hd : s.getReg .x9 = W d)
+    (hp : s.pc = 0x2434) (ha : s.getReg .x8 = W a) (hd : s.getReg .x9 = W d)
     (hn : s.getReg .x10 = W n) (aa : a%8=0) (lo : 8 ≤ a) (hi : a ≤ MEMORY_BYTES) :
-    ∃ u, Steps im s 5 5 u ∧ u.pc = 0x5144 ∧ u.getReg .x3 = 0x51a4 ∧
+    ∃ u, Steps im s 5 5 u ∧ u.pc = 0x5114 ∧ u.getReg .x3 = 0x2448 ∧
       u.getReg .x1 = s.getReg .x1 ∧ u.getReg .x11 = s.getReg .x11 ∧
       ScanRegs u a (a-8) d n (u.getMem (W (a-8))) ∧ (∀ q, u.getMem q = s.getMem q) := by
   have e := negEight lo
@@ -85,7 +89,7 @@ theorem copy_start (hc : Engine im) {s : MachineState} {a d n : Nat}
     rw [ha,e]
 
 theorem transfer (hc : Engine im) {s : MachineState} {a d n : Nat}
-    (hp : s.pc = 0x5190) (ha : s.getReg .x8 = W a) (hd : s.getReg .x9 = W d)
+    (hp : s.pc = 0x2434) (ha : s.getReg .x8 = W a) (hd : s.getReg .x9 = W d)
     (hn : s.getReg .x10 = W n) (pos : 0 < n) (lo : 8 ≤ a)
     (aa : a%8=0) (ad : d%8=0)
     (na : a+8*n ≤ MEMORY_BYTES) (nd : d+8*n ≤ MEMORY_BYTES)
@@ -99,7 +103,7 @@ theorem transfer (hc : Engine im) {s : MachineState} {a d n : Nat}
   obtain ⟨v,uv,vp,vr,vd,va,vw,vm⟩ := copy_run hc.scan up ur pos lo aa ad na nd sep
   have ret := symRun_sound exitScanBlock hc.exit v vp trivial
   have x3 := (vr .x3 (by decide)).trans u3
-  have p : (exitScanBlock.res.toState v).pc = 0x51a4 := by
+  have p : (exitScanBlock.res.toState v).pc = 0x2448 := by
     change v.getReg .x3 &&& ~~~1#64 = _
     rw [x3]
     rfl
@@ -117,9 +121,9 @@ theorem next_scratch (k : Nat) : W (scratch k) + 4096#64 = W (scratch (k+1)) := 
     show scratch k + 4096 = scratch (k+1) by unfold scratch; omega]
 
 theorem row_start (hc : Engine im) {s : MachineState} {w p k : Nat}
-    (hp : s.pc = 0x5170) (ha : s.getReg .x11 = W (scratch k))
+    (hp : s.pc = 0x2414) (ha : s.getReg .x11 = W (scratch k))
     (hb : s.getReg .x12 = W (scratch k - 8*widthAt w p k)) :
-    ∃ u, Steps im s 7 7 u ∧ u.pc = 0x5144 ∧ u.getReg .x3 = 0x518c ∧
+    ∃ u, Steps im s 7 7 u ∧ u.pc = 0x5114 ∧ u.getReg .x3 = 0x2430 ∧
       u.getReg .x1 = s.getReg .x1 ∧ u.getReg .x9 = s.getReg .x9 ∧
       u.getReg .x10 = s.getReg .x10 ∧ u.getReg .x11 = W (scratch (k+1)) ∧
       ScanRegs u (scratch k) (scratch k - 8*widthAt w p k) (scratch (k+1)) 444 0 ∧
@@ -131,10 +135,10 @@ theorem row_start (hc : Engine im) {s : MachineState} {w p k : Nat}
 /-- Evaluate all 444 coefficients. The compact destination takes the
 exact prefix requested by the existing symmetric table layout. -/
 theorem evaluate (hc : Engine im) {s : MachineState} {w p k : Nat}
-    (hp : s.pc = 0x5170) (ha : s.getReg .x11 = W (scratch k))
+    (hp : s.pc = 0x2414) (ha : s.getReg .x11 = W (scratch k))
     (hb : s.getReg .x12 = W (scratch k - 8*widthAt w p k))
     (h : CellRow s w p k) (pad : Pad s) (hw : 1 < w) (lim : w ≤ 54) (hk : k < 11) :
-    ∃ t, Steps im s 4448 4448 t ∧ t.pc = 0x518c ∧ t.getReg .x1 = s.getReg .x1 ∧
+    ∃ t, Steps im s 4448 4448 t ∧ t.pc = 0x2430 ∧ t.getReg .x1 = s.getReg .x1 ∧
       t.getReg .x9 = s.getReg .x9 ∧ t.getReg .x10 = s.getReg .x10 ∧
       t.getReg .x11 = W (scratch (k+1)) ∧
       CellRow t w p (k+1) ∧ MemEqOutside [(scratch (k+1),scratch (k+1)+3552)] s t := by
@@ -156,7 +160,7 @@ theorem spanBounds (w p k : Nat) : 1 ≤ dpSpan w p k ∧ dpSpan w p k ≤ 444 :
   split_ifs <;> omega
 
 theorem emit (hc : Engine im) {s : MachineState} {w p k d : Nat}
-    (hp : s.pc = 0x518c) (ha : s.getReg .x11 = W (scratch k))
+    (hp : s.pc = 0x2430) (ha : s.getReg .x11 = W (scratch k))
     (hd : s.getReg .x9 = W d) (hn : s.getReg .x10 = W (dpSpan w p k))
     (h : CellRow s w p k) (hw : 1 < w) (hk : k ≤ 11)
     (ad : d%8=0) (dl : 0xff4a40 ≤ d) (du : d+8*dpSpan w p k ≤ 0xffcf70) :

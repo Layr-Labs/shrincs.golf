@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, X2: signer relink from 0x5114 on PR 1008): signer pcs at or after 0x5144 relinked; re-encoded jumps; the twelve spare words before the startup routines are dropped (`body` 631 words); the 12 NOPs at 0x5114 and the 3 unused words at 0x52cc are dropped and the 15-word boot row/emit routine moves into the never-executed spare pickCode words at 0x2414 (as our link U3 on PR 1002).
 -- Modified 2026-12-16. Share layer setup and embed the signer startup after the third layer.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
@@ -400,9 +401,9 @@ def parent (l : Fin 3) : Fin 4 := ⟨l.val+1,by omega⟩
 def entry (l : Fin 3) := start l + 156
 def exit (l : Fin 3) : BitVec 32 := ![0x6a80106f,0x43c0106f,0x1d00106f] l
 def go (l : Fin 3) : BitVec 32 := ![0x8ddfe06f,0xb49fe06f,0xdb5fe06f] l
-def hit (l : Fin 3) : BitVec 32 := if l.val = 0 then 0x4340006f else 0x0080006f
+def hit (l : Fin 3) : BitVec 32 := if l.val = 0 then 0x3bc0006f else 0x0080006f
 def miss (l : Fin 3) : BitVec 32 := ![0x951ff06f,0xb55ff06f,0xd55ff06f] l
-def next (l : Fin 3) : Word := ![0x544c,0x4e38,0x4c50] l
+def next (l : Fin 3) : Word := ![0x53d4,0x4e38,0x4c50] l
 
 def setup (l : Fin 3) : List (BitVec 32) :=
   [0x0001a2b7,![0x00005337,0x00005337,0x00005337] l,
@@ -412,17 +413,17 @@ def setup (l : Fin 3) : List (BitVec 32) :=
 def code (l : Fin 3) := Carry.code (parent l) ++ (setup l ++ ([go l] ++
     (Store.stage l ++ ([hit l] ++ [miss l]))))
 
-/-- The six leaf setup calls share 61 words. Twelve spare words precede the
-startup routines, leaving both the shared store and the last carry in place. -/
+/-- The six leaf setup calls share 61 words. The startup routines follow the helpers
+(Yukon X2: the twelve spare words that preceded them are dropped). -/
 def body := code 2 ++ (code 1 ++ (code 0 ++ (Winner.helpers ++
-    (List.replicate 12 (19 : BitVec 32) ++ (DpBoot.embedded ++ (Store.shared ++ Carry.code 0))))))
+    (DpBoot.embedded ++ (Store.shared ++ Carry.code 0)))))
 
 theorem length (l : Fin 3) : (code l).length = 122 := by
   simp only [code,List.length_append,Carry.length,(Store.lengths l).1]
   rfl
 
-theorem body_length : body.length = 661 := by
-  simp only [body,List.length_append,length,Winner.helpers_length,List.length_replicate,
+theorem body_length : body.length = 631 := by
+  simp only [body,List.length_append,length,Winner.helpers_length,
     DpBoot.embedded_length,(Store.lengths 0).2,Carry.length]
 
 shrincs_block setup0 := symRun {} (setup 0) 0x1000#64 10
@@ -435,8 +436,8 @@ variable {l : Fin 3} {p : Parts} {s t : MachineState} {gd : GoodDigest}
 
 structure Layout (p : Parts) : Prop where
   extra : p.extra = []
-  yes : p.win = 0x5290206f
-  no : p.fail = 0x1080306f
+  yes : p.win = 0x4b10206f
+  no : p.fail = 0x0900306f
   back : p.exit = exit
 
 theorem data_addr (fit : p.Fits) (layout : Layout p) : dataBase p.runtime = 0xfe05f0 := by
@@ -449,13 +450,13 @@ structure At (p : Parts) (l : Fin 3) : Prop where
   carry : CodeAt p.image (start l) (Carry.code (parent l))
   args : CodeAt p.image (start l+112) (setup l)
   launch : CodeAt p.image (start l+152) [go l]
-  linked : Store.Linked p (entry l) 0x53f8 l
+  linked : Store.Linked p (entry l) 0x5380 l
   yes : CodeAt p.image (entry l+324) [hit l]
   no : CodeAt p.image (entry l+328) [miss l]
 
 theorem placed (h : Layout p) (hc : CodeAt p.image (start l) (code l))
     (helpers : CodeAt p.image 0x5020 Winner.helpers)
-    (sh : CodeAt p.image 0x53f8 Store.shared) : At p l := by
+    (sh : CodeAt p.image 0x5380 Store.shared) : At p l := by
   obtain ⟨c,r⟩ := split_code hc
   rw [Fold91.next,Carry.length] at r
   change CodeAt p.image (start l+112) _ at r
@@ -474,13 +475,13 @@ theorem placed (h : Layout p) (hc : CodeAt p.image (start l) (code l))
   have hitPC : entry l + 68 = Winner.callPC l false := by fin_cases l <;> rfl
   have freshPC : entry l + 88 = Winner.callPC l true := by fin_cases l <;> rfl
   refine ⟨c,a,g,Store.linked helpers hitPC freshPC stage sh ?_ ?_ ?_,yes,no⟩
-  · rw [h.yes]; exact ⟨0x2d28,rfl,rfl⟩
-  · rw [h.no]; exact ⟨0x3108,rfl,rfl⟩
+  · rw [h.yes]; exact ⟨0x2cb0,rfl,rfl⟩
+  · rw [h.no]; exact ⟨0x3090,rfl,rfl⟩
   · rw [h.back]
     exact ⟨![0x16a8,0x143c,0x11d0] l,by fin_cases l <;> rfl,by fin_cases l <;> rfl⟩
 
 theorem embedded_at {im : Image} (hc : CodeAt im 0x4a68 body) :
-    CodeAt im 0x5144 DpBoot.embedded := by
+    CodeAt im 0x5114 DpBoot.embedded := by
   obtain ⟨_,r⟩ := split_code hc
   rw [Fold91.next,length] at r
   change CodeAt im 0x4c50 _ at r
@@ -493,13 +494,10 @@ theorem embedded_at {im : Image} (hc : CodeAt im 0x4a68 body) :
   obtain ⟨_,r⟩ := split_code r
   rw [Fold91.next,Winner.helpers_length] at r
   change CodeAt im 0x5114 _ at r
-  obtain ⟨_,r⟩ := split_code r
-  rw [Fold91.next,List.length_replicate] at r
-  change CodeAt im 0x5144 _ at r
   exact (split_code r).1
 
 theorem linked (h : Layout p) (hc : CodeAt p.image 0x4a68 body) :
-    (∀ k, At p k) ∧ CodeAt p.image 0x544c (Carry.code 0) := by
+    (∀ k, At p k) ∧ CodeAt p.image 0x53d4 (Carry.code 0) := by
   obtain ⟨a,r⟩ := split_code hc
   rw [Fold91.next,length] at r
   change CodeAt p.image 0x4c50 _ at r
@@ -513,11 +511,8 @@ theorem linked (h : Layout p) (hc : CodeAt p.image 0x4a68 body) :
   rw [Fold91.next,Winner.helpers_length] at r
   change CodeAt p.image 0x5114 _ at r
   obtain ⟨_,r⟩ := split_code r
-  rw [Fold91.next,List.length_replicate] at r
-  change CodeAt p.image 0x5144 _ at r
-  obtain ⟨_,r⟩ := split_code r
   rw [Fold91.next,DpBoot.embedded_length] at r
-  change CodeAt p.image 0x53f8 _ at r
+  change CodeAt p.image 0x5380 _ at r
   obtain ⟨sh,f⟩ := split_code r
   refine ⟨fun k => placed h ?_ helpers sh,f⟩
   fin_cases k
@@ -591,8 +586,8 @@ theorem dispatch (hc : At p l) {y : Store.Answer} (out : Store.result (entry l) 
     rwa [eq] at step
   | some z =>
     obtain ⟨win,a,c⟩ := z
-    have step := Sr.UO.Retry.jump hc.yes (![1076,8,8] l) (by fin_cases l <;> rfl) out.1
-    have eq : entry l+324 + signExtend21 (![1076,8,8] l) = endPC l (some (win,a,c)) :=
+    have step := Sr.UO.Retry.jump hc.yes (![956,8,8] l) (by fin_cases l <;> rfl) out.1
+    have eq : entry l+324 + signExtend21 (![956,8,8] l) = endPC l (some (win,a,c)) :=
       by fin_cases l <;> rfl
     rwa [eq] at step
 
@@ -759,14 +754,14 @@ def Finish (p : Parts) : Prop :=
     Done p 2 gd sk msg top x fuel i j cache s u (some (w2,a2,c2)) k2 →
     Done p 1 gd sk msg top x fuel i j c2 u v (some (w1,a1,c1)) k1 →
     Done p 0 gd sk msg top x fuel i j c1 v b (some (w0,a0,c0)) k0 →
-    t.pc = 0x54bc → t.getMem 0x1a038 = w (auth0Strip 0 (sibling gd.pos 0 w0.pair)).2 →
+    t.pc = 0x5444 → t.getMem 0x1a038 = w (auth0Strip 0 (sibling gd.pos 0 w0.pair)).2 →
     t.getMem (Carry.slot 0) = b.getReg .x20 →
     (∀ a, a ≠ 0x1a038 → a ≠ Carry.slot 0 → t.getMem a = b.getMem a) →
     SimRun p.image t (last sk top x i gd c0 w2 w1 w0 a2 a1 a0) left
       (post p gd sk msg top x fuel i j remaining)
 
 theorem trees (fit : p.Fits) (layout : Layout p) (hc : ∀ k, At p k)
-    (carry : CodeAt p.image 0x544c (Carry.code 0)) (work : Finish p) :
+    (carry : CodeAt p.image 0x53d4 (Carry.code 0)) (work : Finish p) :
     Resume.Trees p 0x45cc := by
   intro sk msg top x fuel i j cache s gd range total cap hp sv pref dig _ _ fail
   have ready : Store.Ready s j 2 cache :=
@@ -900,7 +895,7 @@ to the current memory, even when some earlier trees were cache hits. -/
 structure Input (p : Parts) (gd : GoodDigest) (sk : SecretKey) (msg : Message) (top : Scheme.Top)
     (x : BitVec 256) (fuel i j : Nat) (c : PrefixCache)
     (w2 w1 w0 : Selected) (a2 a1 a0 : Active) (t : MachineState) : Prop where
-  pc : t.pc = 0x54bc
+  pc : t.pc = 0x5444
   saved : Resume.Saved p t sk msg top x fuel i j gd.pos
   pending : Resume.Pending t j c
   digest : DigMem t gd

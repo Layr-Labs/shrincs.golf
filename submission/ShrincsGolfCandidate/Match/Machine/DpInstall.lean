@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, X2: signer relink from 0x5114 on PR 1008): signer pcs at or after 0x5144 relinked; the 12 NOPs at 0x5114 and the 3 unused words at 0x52cc are dropped and the 15-word boot row/emit routine moves into the never-executed spare pickCode words at 0x2414 (as our link U3 on PR 1002).
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): the rank part is PR 996's (`RankBoot.sgCompact` at 0xfffb20); the install runs the entry words of the generator in place, its loop appended at 0x7810 and the tail unpacker (`sg_install_split`, 24,369 steps for 22,699): synthSteps 172,428 -> 174,098.
 -- Modified 2026-12-16. Move the transform driver into the space recovered by sharing the conversion loop.
 -- Modified 2026-12-16. Share the leaf initializers and embed the signer startup inside the vacated space.
@@ -35,10 +36,10 @@ abbrev synthSteps := 174098
 
 /-- Both scratch and reconstructed data are below the unchanged tail.
 The original last eight bytes of the padded NTT table remain zero. -/
-theorem restore (h : Schedule im) (hp : s.pc = 0x51b8)
+theorem restore (h : Schedule im) (hp : s.pc = 0x514c)
     (empty : Blank s) (pre0 : DataAt SigWindow.dst 0xff2970 s)
     (end0 : DataAt RankBoot.sgCompact 0xfffb20 s) (size : pre.length = 4896)
-    (hloop : CodeAt im 0x7810 (RankBoot.CwGen.sl 13 71)) (hback : CodeAt im 0x792c [0x9adfd06f#32])
+    (hloop : CodeAt im 0x7798 (RankBoot.CwGen.sl 13 71)) (hback : CodeAt im 0x78b4 [0x9adfd06f#32])
     (full : pre ++ FoldStream.dst = SigWindow.dst) :
     ∃ t, Steps im s synthSteps synthSteps t ∧ t.pc = 0x1604 ∧
       t.getReg .x2 = W 0xff2970 ∧ t.getMem (W (0xfe05f0+74616)) = 0#64 ∧

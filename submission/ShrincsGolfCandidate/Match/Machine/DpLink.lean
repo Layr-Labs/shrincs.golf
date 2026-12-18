@@ -1,3 +1,5 @@
+-- Modified 2026-12-17 (Yukon, X2: signer relink from 0x5114 on PR 1008): signer pcs at or after 0x5144 relinked; re-encoded jumps; `program_at` and `startup` take the row/emit routine at 0x2414 (`hrow`); 6,630 runtime words, 6,702 signer words; the 12 NOPs at 0x5114 and the 3 unused words at 0x52cc are dropped and the 15-word boot row/emit routine moves into the never-executed spare pickCode words at 0x2414 (as our link U3 on PR 1002).
+-- Modified 2026-12-17 (Yukon, X1b: fold table generator in the conversion pad on PR 1008): the glue calls reach the fold table generator at 0x156c (`sg_fold_run`, `startup` takes it as `tabAt`); `genCode` is 72 words; the signer image is 6,732 words; RKursatV's FoldGen.tabCode (public PR 998, submission 61aa268a) moves from the signer end (0x7930) to 0x156c.
 -- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): the entry jump reaches the fold glue at 0x52a0 first; `FoldGen.sg_fold_run` (new): the glue and two runs of RKursatV's fold table generator (FoldGen.tabCode, public PR 998, submission 61aa268a), appended at 0x7930 (`genCode`, 100 words), write the two fold tables (3,504 bytes at 0xff3c90, `sg_fold_bytes`) from the descriptors at the start of the data, then the unpacking stage runs as before; the signer image is 6,760 words and the stored segment 2,400 bytes at 0xfff6a0; set-up +12,169 steps and +17,299 cycles for the tables.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): the 71 loop words of PR 996's rank generator and a jump back (`genCode`, 72 words) are appended after the last runtime word at 0x7810 (`gen_at`); the signer image is 6,732 words; the stored segment is 3,024 bytes at 0xfff430.
 -- Modified 2026-12-16 by ty-perbole. Link the quad packer from Sikloon-btc PR 994 at 0x7174.
@@ -23,8 +25,8 @@ import ShrincsGolfCandidate.Match.Machine.FoldGen
 
 /-! # The signer's fold tables from RKursatV's table generator (Yukon, PR 1006 signer)
 
-The glue at `0x52a0` (`DpBoot.glueCode`, reached by the entry jump) runs `FoldGen.tabCode`
-(RKursatV, public PR 998, submission 61aa268a), appended at `0x7930`, twice: the odd table
+The glue at `0x5234` (`DpBoot.glueCode`, reached by the entry jump) runs `FoldGen.tabCode`
+(RKursatV, public PR 998, submission 61aa268a), at `0x156c` (Yukon X1b), twice: the odd table
 (43 cells a row, modulus 7, descriptors `descOdd`) at `0xff3c90` and the even table (54 cells,
 modulus 6, `descEven`) after it.  The 18 descriptor halfwords are the first 36 bytes of the
 signer's data segment at `0xfff6a0`, read through `sp`; `sp` ends at the packed stream. -/
@@ -59,8 +61,8 @@ theorem sg_desc_even : ∀ i < 9,
 
 abbrev sgG1Code : List (BitVec 32) := (DpBoot.glueCode.drop 0).take 6
 abbrev sgG2Code : List (BitVec 32) := (DpBoot.glueCode.drop 7).take 2
-shrincs_block sgG1Block := symRun {} sgG1Code 0x52a0#64 6
-shrincs_block sgG2Block := symRun {} sgG2Code 0x52bc#64 2
+shrincs_block sgG1Block := symRun {} sgG1Code 0x5234#64 6
+shrincs_block sgG2Block := symRun {} sgG2Code 0x5250#64 2
 
 private theorem sgJump {im : Image} {s : MachineState} {p : Word} {d : BitVec 21}
     (hf : fetch im s = some (.base (.JAL .x0 d))) (hp : s.pc + signExtend21 d = p) :
@@ -69,14 +71,14 @@ private theorem sgJump {im : Image} {s : MachineState} {p : Word} {d : BitVec 21
     simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr, MachineState.setReg, hp]
   exact Steps.step hf hs (Steps.refl _)
 
-/-- The glue and both tables: from `0x52a0` with `sp` at the data segment to `0x5368` with `sp`
+/-- The glue and both tables: from `0x5234` with `sp` at the data segment to `0x52f0` with `sp`
 after the descriptors; only `[0xff3c90, 0xff4a40)` is written. -/
-theorem sg_fold_run {im : Image} (hg : CodeAt im 0x52a0#64 DpBoot.glueCode)
-    (hT : CodeAt im 0x7930#64 tabCode)
-    (s : MachineState) (hpc : s.pc = 0x52a0#64) (hx2 : s.getReg .x2 = W 0xfff6a0)
+theorem sg_fold_run {im : Image} (hg : CodeAt im 0x5234#64 DpBoot.glueCode)
+    (hT : CodeAt im 0x156c#64 tabCode)
+    (s : MachineState) (hpc : s.pc = 0x5234#64) (hx2 : s.getReg .x2 = W 0xfff6a0)
     (hD : DataAt LzSg.data 0xfff6a0 s)
     (hz : ∀ k : Word, 0xff3c90 ≤ k.toNat → k.toNat < 0xff4a40 → s.getMem k = 0#64) :
-    ∃ t, Steps im s 12169 17299 t ∧ t.pc = 0x5368#64 ∧ t.getReg .x2 = W 0xfff6c4 ∧
+    ∃ t, Steps im s 12169 17299 t ∧ t.pc = 0x52f0#64 ∧ t.getReg .x2 = W 0xfff6c4 ∧
       DataAt (paddedFoldTable (row91 1) ++ paddedFoldTable (row91 0)) 0xff3c90 t ∧
       (∀ k : Word, (k.toNat < 0xff3c90 ∨ 0xff4a40 ≤ k.toNat) → t.getMem k = s.getMem k) := by
   have hmem : MEMORY_BYTES = 2 ^ 24 := rfl
@@ -84,10 +86,10 @@ theorem sg_fold_run {im : Image} (hg : CodeAt im 0x52a0#64 DpBoot.glueCode)
   have lenO : (tabCells 7 43 descOdd).length = 388 := by rw [tabCells_length _ _ _ (by decide)]; rfl
   have lenE : (tabCells 6 54 descEven).length = 487 := by rw [tabCells_length _ _ _ (by decide)]; rfl
   -- t5, t6, a2, a3, a0
-  have hc1 : CodeAt im 0x52a0#64 sgG1Code := CodeAt.sub hg 0 6 (by decide)
+  have hc1 : CodeAt im 0x5234#64 sgG1Code := CodeAt.sub hg 0 6 (by decide)
   have st1 := symRun_sound sgG1Block hc1 s hpc (by simp only [sgG1Block.res, Result.obligs, Oblig.all])
   let u1 := sgG1Block.res.toState s
-  have hu1_pc : u1.pc = 0x52b8#64 := rfl
+  have hu1_pc : u1.pc = 0x524c#64 := rfl
   have hu1_mem : ∀ a, u1.getMem a = s.getMem a := SymState.memEq_of_nil (st := sgG1Block.res.st) rfl s _
   have hu1_2 : u1.getReg .x2 = W 0xfff6a0 := hx2
   have hu1_10 : u1.getReg .x10 = W 0xff3c90 := rfl
@@ -96,14 +98,14 @@ theorem sg_fold_run {im : Image} (hg : CodeAt im 0x52a0#64 DpBoot.glueCode)
   have hu1_30 : u1.getReg .x30 = W 32768 := rfl
   have hu1_31 : u1.getReg .x31 = W 72 := rfl
   -- jal ra, tab (odd table)
-  have hf1 : fetch im u1 = some (.base (.JAL .x1 9848#21)) := by
-    rw [CodeAt.fetch_at hg 6 0x678020ef#32 rfl u1 (by rw [hu1_pc]; rfl)]; rfl
+  have hf1 : fetch im u1 = some (.base (.JAL .x1 2081568#21)) := by
+    rw [CodeAt.fetch_at hg 6 0xb20fc0ef#32 rfl u1 (by rw [hu1_pc]; rfl)]; rfl
   have hj1 := BootNtt.Steps.of_jal_reg hf1
-  let u2 := (u1.setReg .x1 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 9848#21)
-  have hu2_pc : u2.pc = 0x7930#64 := by show u1.pc + signExtend21 9848#21 = _; rw [hu1_pc]; rfl
+  let u2 := (u1.setReg .x1 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 2081568#21)
+  have hu2_pc : u2.pc = 0x156c#64 := by show u1.pc + signExtend21 2081568#21 = _; rw [hu1_pc]; rfl
   have hu2_reg : ∀ x, x ≠ .x1 → u2.getReg x = u1.getReg x := fun x hx => by
     simp only [u2, MachineState.getReg_setPC]; exact MachineState.getReg_setReg_ne _ _ _ _ (Ne.symm hx)
-  have hu2_ra : u2.getReg .x1 = 0x52bc#64 := by
+  have hu2_ra : u2.getReg .x1 = 0x5250#64 := by
     simp only [u2, MachineState.getReg_setPC]; rw [MachineState.getReg_setReg_eq (by decide), hu1_pc]; rfl
   have hu2_mem : ∀ a, u2.getMem a = s.getMem a := fun a => hu1_mem a
   have hdescO : ∀ i < 9, (u2.getHalfword (W (0xfff6a0 + 2 * i))).toNat = descOdd.getD i 0 := by
@@ -117,12 +119,12 @@ theorem sg_fold_run {im : Image} (hg : CodeAt im 0x52a0#64 DpBoot.glueCode)
       ((hu2_reg .x2 (by decide)).trans hu1_2) ((hu2_reg .x10 (by decide)).trans hu1_10)
       ((hu2_reg .x12 (by decide)).trans hu1_12) ((hu2_reg .x13 (by decide)).trans hu1_13)
       ((hu2_reg .x30 (by decide)).trans hu1_30) ((hu2_reg .x31 (by decide)).trans hu1_31) hdescO
-  have hu3_pc' : u3.pc = 0x52bc#64 := by rw [hu3_pc, hu2_ra]; rfl
+  have hu3_pc' : u3.pc = 0x5250#64 := by rw [hu3_pc, hu2_ra]; rfl
   -- a2, a3 for the even table
-  have hc2 : CodeAt im 0x52bc#64 sgG2Code := CodeAt.sub hg 7 2 (by decide)
+  have hc2 : CodeAt im 0x5250#64 sgG2Code := CodeAt.sub hg 7 2 (by decide)
   have st2 := symRun_sound sgG2Block hc2 u3 hu3_pc' (by simp only [sgG2Block.res, Result.obligs, Oblig.all])
   let u4 := sgG2Block.res.toState u3
-  have hu4_pc : u4.pc = 0x52c4#64 := rfl
+  have hu4_pc : u4.pc = 0x5258#64 := rfl
   have hu4_mem : ∀ a, u4.getMem a = u3.getMem a := SymState.memEq_of_nil (st := sgG2Block.res.st) rfl u3 _
   have hu4_2 : u4.getReg .x2 = W 0xfff6b2 := hu3_2
   have hu4_10 : u4.getReg .x10 = W 0xff42a0 := hu3_10
@@ -133,14 +135,14 @@ theorem sg_fold_run {im : Image} (hg : CodeAt im 0x52a0#64 DpBoot.glueCode)
   have hu4_31 : u4.getReg .x31 = W 72 :=
     (hu3_pres .x31 (by decide)).trans ((hu2_reg .x31 (by decide)).trans hu1_31)
   -- jal ra, tab (even table)
-  have hf2 : fetch im u4 = some (.base (.JAL .x1 9836#21)) := by
-    rw [CodeAt.fetch_at hg 9 0x66c020ef#32 rfl u4 (by rw [hu4_pc]; rfl)]; rfl
+  have hf2 : fetch im u4 = some (.base (.JAL .x1 2081556#21)) := by
+    rw [CodeAt.fetch_at hg 9 0xb14fc0ef#32 rfl u4 (by rw [hu4_pc]; rfl)]; rfl
   have hj2 := BootNtt.Steps.of_jal_reg hf2
-  let u5 := (u4.setReg .x1 (u4.pc + 4#64)).setPC (u4.pc + signExtend21 9836#21)
-  have hu5_pc : u5.pc = 0x7930#64 := by show u4.pc + signExtend21 9836#21 = _; rw [hu4_pc]; rfl
+  let u5 := (u4.setReg .x1 (u4.pc + 4#64)).setPC (u4.pc + signExtend21 2081556#21)
+  have hu5_pc : u5.pc = 0x156c#64 := by show u4.pc + signExtend21 2081556#21 = _; rw [hu4_pc]; rfl
   have hu5_reg : ∀ x, x ≠ .x1 → u5.getReg x = u4.getReg x := fun x hx => by
     simp only [u5, MachineState.getReg_setPC]; exact MachineState.getReg_setReg_ne _ _ _ _ (Ne.symm hx)
-  have hu5_ra : u5.getReg .x1 = 0x52c8#64 := by
+  have hu5_ra : u5.getReg .x1 = 0x525c#64 := by
     simp only [u5, MachineState.getReg_setPC]; rw [MachineState.getReg_setReg_eq (by decide), hu4_pc]; rfl
   have hu5_mem : ∀ a, u5.getMem a = u3.getMem a := fun a => hu4_mem a
   have hdescE : ∀ i < 9, (u5.getHalfword (W (0xfff6b2 + 2 * i))).toNat = descEven.getD i 0 := by
@@ -158,23 +160,23 @@ theorem sg_fold_run {im : Image} (hg : CodeAt im 0x52a0#64 DpBoot.glueCode)
       ((hu5_reg .x2 (by decide)).trans hu4_2) ((hu5_reg .x10 (by decide)).trans hu4_10)
       ((hu5_reg .x12 (by decide)).trans hu4_12) ((hu5_reg .x13 (by decide)).trans hu4_13)
       ((hu5_reg .x30 (by decide)).trans hu4_30) ((hu5_reg .x31 (by decide)).trans hu4_31) hdescE
-  have hu6_pc' : u6.pc = 0x52c8#64 := by rw [hu6_pc, hu5_ra]; rfl
-  -- j 0x5368
-  have hf3 : fetch im u6 = some (.base (.JAL .x0 160#21)) := by
-    rw [CodeAt.fetch_at hg 10 0x0a00006f#32 rfl u6 (by rw [hu6_pc']; rfl)]; rfl
-  have hj3 : Steps im u6 1 1 (u6.setPC 0x5368#64) := sgJump hf3 (by rw [hu6_pc']; rfl)
+  have hu6_pc' : u6.pc = 0x525c#64 := by rw [hu6_pc, hu5_ra]; rfl
+  -- j 0x52f0
+  have hf3 : fetch im u6 = some (.base (.JAL .x0 148#21)) := by
+    rw [CodeAt.fetch_at hg 10 0x0940006f#32 rfl u6 (by rw [hu6_pc']; rfl)]; rfl
+  have hj3 : Steps im u6 1 1 (u6.setPC 0x52f0#64) := sgJump hf3 (by rw [hu6_pc']; rfl)
   -- memory of the end state
-  have hm6 : ∀ k, (u6.setPC 0x5368#64).getMem k = u6.getMem k := fun _ => MachineState.getMem_setPC
+  have hm6 : ∀ k, (u6.setPC 0x52f0#64).getMem k = u6.getMem k := fun _ => MachineState.getMem_setPC
   -- the odd table survives the even one
   have cellsO : ∀ g < (tabCells 7 43 descOdd).length,
-      w32 (u6.setPC 0x5368#64) (0xff3c90 + 4 * g) = (tabCells 7 43 descOdd).getD g 0 := by
+      w32 (u6.setPC 0x52f0#64) (0xff3c90 + 4 * g) = (tabCells 7 43 descOdd).getD g 0 := by
     intro g hg
     rw [lenO] at hg
     rw [w32_congr hm6, hw6.out (0xff3c90 + 4 * g) (by omega) (by omega) (Or.inl (by omega)),
       w32_congr hu5_mem, hw3.cells g (by rw [lenO]; exact hg)]
   -- the even table and the zero cell after it
   have cellsE : ∀ g < (tabCells 6 54 descEven ++ [0]).length,
-      w32 (u6.setPC 0x5368#64) (0xff42a0 + 4 * g) = (tabCells 6 54 descEven ++ [0]).getD g 0 := by
+      w32 (u6.setPC 0x52f0#64) (0xff42a0 + 4 * g) = (tabCells 6 54 descEven ++ [0]).getD g 0 := by
     intro g hg
     rw [List.length_append, lenE] at hg
     rw [w32_congr hm6, List.getD_eq_getElem?_getD]
@@ -191,15 +193,15 @@ theorem sg_fold_run {im : Image} (hg : CodeAt im 0x52a0#64 DpBoot.glueCode)
         w32_congr hu2_mem, w32_def s (by omega) (by omega),
         hz (W (0xff42a0 + 4 * 487 - (0xff42a0 + 4 * 487) % 8)) (by decide) (by decide)]
       all_goals rfl
-  have dO : DataAt (paddedFoldTable (row91 1)) 0xff3c90 (u6.setPC 0x5368#64) := by
+  have dO : DataAt (paddedFoldTable (row91 1)) 0xff3c90 (u6.setPC 0x52f0#64) := by
     rw [← tabWords_odd1]
     exact dataAt_of_cells cellsO (by decide) (by rw [lenO]; decide)
-  have dE : DataAt (paddedFoldTable (row91 0)) 0xff42a0 (u6.setPC 0x5368#64) := by
+  have dE : DataAt (paddedFoldTable (row91 0)) 0xff42a0 (u6.setPC 0x52f0#64) := by
     rw [← tabWords_even]
     exact dataAt_of_cells cellsE (by decide) (by rw [List.length_append, lenE]; decide)
   have lpO : (paddedFoldTable (row91 1)).length = 1552 := by
     rw [← tabWords_odd1, wordsLE_length', pairWords_length, lenO] <;> rfl
-  refine ⟨u6.setPC 0x5368#64, Steps.of_eq ((((((st1.trans hj1).trans hr3).trans st2).trans hj2).trans hr6).trans hj3)
+  refine ⟨u6.setPC 0x52f0#64, Steps.of_eq ((((((st1.trans hj1).trans hr3).trans st2).trans hj2).trans hr6).trans hj3)
     (by decide) (by decide), rfl, MachineState.getReg_setPC.trans hu6_2,
     NttBoot.joinData dO dE (by rw [lpO]) (by rw [lpO]), ?_⟩
   intro k hk
@@ -220,21 +222,22 @@ set_option maxRecDepth 8000
 set_option maxHeartbeats 1400000
 
 
-def entry := 0x2a00406f#32
+def entry := 0x2340406f#32
 def rear := 0xcf1ff06f#32
 
 def embedded := synthCode ++ LzSg.stage
-theorem embedded_length : embedded.length = 173 := by
+theorem embedded_length : embedded.length = 155 := by
   rw [embedded,List.length_append,synth_length,LzSg.stage_length]
 
-/-- The 71 loop words of PR 996's rank generator and the jump back to its final word at 0x52d8,
-appended after the last runtime word (at 0x7810), then RKursatV's table generator (at 0x7930). -/
-def genCode : List (BitVec 32) := RankBoot.CwGen.sl 13 71 ++ [0x9adfd06f#32] ++ FoldGen.tabCode
+/-- The 71 loop words of PR 996's rank generator and the jump back to its final word at 0x5260,
+appended after the last runtime word (at 0x7798).  RKursatV's table generator sits at 0x156c in the
+runtime image (Yukon X1b). -/
+def genCode : List (BitVec 32) := RankBoot.CwGen.sl 13 71 ++ [0x9adfd06f#32]
 
 theorem loop_len : (RankBoot.CwGen.sl 13 71).length = 71 := rfl
 
-theorem genCode_len : genCode.length = 100 := by
-  rw [genCode,List.length_append,List.length_append,loop_len,FoldGen.tabCode_length]; rfl
+theorem genCode_len : genCode.length = 72 := by
+  rw [genCode,List.length_append,loop_len]; rfl
 
 def program (im : Image) (_pre : List Byte) : Image :=
   ⟨entry :: (im.code.drop 1 ++ genCode),LzSg.data⟩
@@ -252,26 +255,26 @@ theorem code_at {p : Word} {ws : List (BitVec 32)}
     show 1+(j-1) = (p.toNat-0x1000)/4 by unfold j; omega]
   exact pref.trans (List.prefix_append _ _)
 
-theorem program_length (len : im.code.length = 6660) :
-    (program im pre).code.length = 6760 := by
+theorem program_length (len : im.code.length = 6630) :
+    (program im pre).code.length = 6702 := by
   rw [program,List.length_cons,List.length_append,List.length_drop,len,genCode_len]
 
-theorem gen_at (len : im.code.length = 6660) : CodeAt (program im pre) 0x7810 genCode := by
-  have body : (entry :: im.code.drop 1).length = 6660 := by
+theorem gen_at (len : im.code.length = 6630) : CodeAt (program im pre) 0x7798 genCode := by
+  have body : (entry :: im.code.drop 1).length = 6630 := by
     rw [List.length_cons,List.length_drop,len]
   apply CodeAt.of_append (pre:=entry :: im.code.drop 1) (post:=[])
   · simp only [program,List.append_nil,List.cons_append]
   · rw [body] <;> rfl
   · rw [body,genCode_len] <;> decide
 
-theorem program_at (len : im.code.length = 6660)
-    (boot : CodeAt (program im pre) 0x5144 embedded) :
+theorem program_at (len : im.code.length = 6630)
+    (boot : CodeAt (program im pre) 0x5114 embedded) (hr : CodeAt (program im pre) 0x2414 rowHole) :
     CodeAt (program im pre) 0x1000 [entry] ∧
     Schedule (program im pre) ∧
-    CodeAt (program im pre) 0x5368 LzSg.stage := by
+    CodeAt (program im pre) 0x52f0 LzSg.stage := by
   obtain ⟨synth,stage⟩ := Fold91.split_code (a:=synthCode) (b:=LzSg.stage) boot
   rw [Fold91.next,synth_length] at stage
-  refine ⟨?_,schedule synth,stage⟩
+  refine ⟨?_,schedule synth hr,stage⟩
   apply CodeAt.of_append (pre:=[]) (post:=im.code.drop 1 ++ genCode)
   · rfl
   · rfl
@@ -288,9 +291,11 @@ private theorem jump {s : MachineState} {p : Word} {d : BitVec 21}
 abbrev setupSteps := NttBoot.bootSteps + synthSteps + LzSg.stageSteps + 12169
 abbrev setupCycles := NttBoot.bootCycles + synthSteps + LzSg.stageSteps + 17299
 
-theorem startup {s : MachineState} (len : im.code.length = 6660)
-    (boot : CodeAt (program im pre) 0x5144 embedded)
+theorem startup {s : MachineState} (len : im.code.length = 6630)
+    (boot : CodeAt (program im pre) 0x5114 embedded)
+    (hrow : CodeAt (program im pre) 0x2414 rowHole)
     (driverAt : CodeAt (program im pre) 0x1604 (NttBoot.driver rear))
+    (tabAt : CodeAt (program im pre) 0x156c FoldGen.tabCode)
     (np : pre.length = 4896) (full : pre ++ FoldStream.dst = SigWindow.dst)
     (hp : s.pc = 0x1000) (hr0 : s.getReg .x2 = W 0xfff6a0)
     (empty0 : Blank s) (ld0 : DataAt LzSg.data 0xfff6a0 s)
@@ -301,14 +306,13 @@ theorem startup {s : MachineState} (len : im.code.length = 6660)
       t.pc = 0x13dc ∧ t.getReg .x2 = W 0xfe05f0 ∧
       DataAt (Ntt.data ++ List.replicate 8 0 ++ (pre ++ FoldStream.dst ++ tables ++ fixedTail)) 0xfe05f0 t ∧
       MemEqOutside [(0xfe05f0,0x1000000)] s t := by
-  obtain ⟨hf,h,hs⟩ := program_at (pre:=pre) len boot
-  let u0 := s.setPC 0x52a0
-  have dec : decodeInstruction entry = some (.base (.JAL .x0 17056#21)) := rfl
+  obtain ⟨hf,h,hs⟩ := program_at (pre:=pre) len boot hrow
+  let u0 := s.setPC 0x5234
+  have dec : decodeInstruction entry = some (.base (.JAL .x0 16948#21)) := rfl
   have su0 : Steps (program im pre) s 1 1 u0 :=
     jump ((CodeAt.fetch_at hf 0 entry rfl s hp).trans dec) (by rw [hp];rfl)
   have hg := gen_at (pre:=pre) len
-  have hT : CodeAt (program im pre) 0x7930 FoldGen.tabCode := CodeAt.sub hg 72 28 (by decide)
-  obtain ⟨f,sf,fp,f2,fd,fm⟩ := FoldGen.sg_fold_run h.foldGlue hT u0 rfl
+  obtain ⟨f,sf,fp,f2,fd,fm⟩ := FoldGen.sg_fold_run h.foldGlue tabAt u0 rfl
     (MachineState.getReg_setPC.trans hr0)
     (fun i hi => MachineState.getMem_setPC.trans (ld0 i hi))
     (fun a lo hi => MachineState.getMem_setPC.trans (hz a (by omega) (.inl (by omega))))
@@ -330,8 +334,8 @@ theorem startup {s : MachineState} (len : im.code.length = 6660)
   have empty : Blank u := by
     intro q lq uq
     exact (um' (W q) (Or.inl (by rw [bv_ofNat_toNat_of_lt (by omega)];omega))).trans (empty0 q lq uq)
-  have hloop : CodeAt (program im pre) 0x7810 (RankBoot.CwGen.sl 13 71) := CodeAt.sub hg 0 71 (by decide)
-  have hback : CodeAt (program im pre) 0x792c [0x9adfd06f#32] := CodeAt.sub hg 71 1 (by decide)
+  have hloop : CodeAt (program im pre) 0x7798 (RankBoot.CwGen.sl 13 71) := CodeAt.sub hg 0 71 (by decide)
+  have hback : CodeAt (program im pre) 0x78b4 [0x9adfd06f#32] := CodeAt.sub hg 71 1 (by decide)
   obtain ⟨v,uv,vp,vr,vz,vd,vm⟩ := restore (s:=u) h up empty ld lc np hloop hback full
   obtain ⟨x,i,c,vx,hi,hc',xp,xr,xd,xm⟩ :=
     install (s:=v) (a:=0xfe05f0) (suffix:=pre ++ FoldStream.dst ++ tables ++ fixedTail) driverAt ⟨2096368#21,rfl,rfl⟩ vp vr (by decide)

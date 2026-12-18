@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, X2: signer relink from 0x5114 on PR 1008): signer pcs at or after 0x5144 relinked; the 12 NOPs at 0x5114 and the 3 unused words at 0x52cc are dropped and the 15-word boot row/emit routine moves into the never-executed spare pickCode words at 0x2414 (as our link U3 on PR 1002).
 -- Modified 2026-12-16. Share the leaf initializers and embed the signer startup inside the vacated space.
 -- Modified 2026-12-16. Share header reconstruction across 41 scanner calls and relocate the signer packer and startup by 80 words.
 -- Modified 2026-12-16. Adapt prasincs PR 992 P2/P4 counted signer rows to the two-pass startup from PR 991. Keep the scan and row helpers in the boot region.
@@ -63,7 +64,7 @@ theorem block0 (w p : Nat) :
 
 theorem table_rows {code : List (BitVec 32)} {a : Word} {n : Nat}
     (h : Engine im) (hc : CodeAt im a code) (calls : ∀ i < 11, Call code a i w p (0+i))
-    (hp : s.pc = 0x518c) (ret : s.getReg .x1 &&& ~~~1#64 = a)
+    (hp : s.pc = 0x2430) (ret : s.getReg .x1 &&& ~~~1#64 = a)
     (ha : s.getReg .x11 = W (scratch 0)) (hd : s.getReg .x9 = W d)
     (hn : s.getReg .x10 = W 1) (b : CellRow s w p 0) (pad : Pad s)
     (hw : 1 < w) (lim : w ≤ 54) (ad : d%8=0) (dl : 0xff4a40 ≤ d)
@@ -97,7 +98,7 @@ theorem table_rows {code : List (BitVec 32)} {a : Word} {n : Nat}
 /-- `table_rows` with the eleven rows after the seed given as any row program `body`
 (link P2: a counted loop followed by straight-line rows). -/
 theorem table_body {a P : Word} {n G : Nat}
-    (h : Engine im) (hp : s.pc = 0x518c) (ret : s.getReg .x1 &&& ~~~1#64 = a)
+    (h : Engine im) (hp : s.pc = 0x2430) (ret : s.getReg .x1 &&& ~~~1#64 = a)
     (ha : s.getReg .x11 = W (scratch 0)) (hd : s.getReg .x9 = W d)
     (hn : s.getReg .x10 = W 1) (b : CellRow s w p 0) (pad : Pad s)
     (hw : 1 < w) (lim : w ≤ 54) (ad : d%8=0) (dl : 0xff4a40 ≤ d)

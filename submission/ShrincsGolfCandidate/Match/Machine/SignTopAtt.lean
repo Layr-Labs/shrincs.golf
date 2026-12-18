@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, X2: signer relink from 0x5114 on PR 1008): re-encoded jumps; `mid` is 30 words shorter: the finish/rank words and `rest` are 120 bytes nearer; the 12 NOPs at 0x5114 and the 3 unused words at 0x52cc are dropped and the 15-word boot row/emit routine moves into the never-executed spare pickCode words at 0x2414 (as our link U3 on PR 1002).
 -- Modified 2026-12-16 by ty-perbole. Share leaf initialization between the six lower signer paths.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
@@ -429,12 +430,12 @@ The gap is available for the signer body. -/
 structure At (im : Image) (pc : Word) : Prop where
   enter : CodeAt im (pc+412) launch
   body : CodeAt im (pc+420) CodeW.Dig.M.Linked.CODE_decode_hmsg_fields
-  extra : CodeAt im (pc+420+0x2268#64) finishCode
-  ranks : CodeAt im (pc+420+0x2284#64) ranksCode
+  extra : CodeAt im (pc+420+0x21f0#64) finishCode
+  ranks : CodeAt im (pc+420+0x220c#64) ranksCode
 
-theorem placed {mid rest : List (BitVec 32)} (len : mid.length = 2120)
+theorem placed {mid rest : List (BitVec 32)} (len : mid.length = 2090)
     (hc : CodeAt im (pc+412) (start ++ (mid ++ (finish ++ rest)))) :
-    At im pc ∧ CodeAt im (pc+748) mid ∧ CodeAt im (pc+9340) rest := by
+    At im pc ∧ CodeAt im (pc+748) mid ∧ CodeAt im (pc+9220) rest := by
   obtain ⟨st,c⟩ := Fold91.split_code hc
   obtain ⟨a,b⟩ := Fold91.split_code st
   change CodeAt im (pc+412+8) _ at b
@@ -448,10 +449,10 @@ theorem placed {mid rest : List (BitVec 32)} (len : mid.length = 2120)
   refine ⟨⟨a,b,?_,?_⟩,m,?_⟩
   · rw [BitVec.add_assoc]; exact d
   · rw [BitVec.add_assoc]
-    change CodeAt im (pc+9228+28) _ at e
+    change CodeAt im (pc+9108+28) _ at e
     rw [BitVec.add_assoc] at e
     exact e
-  · change CodeAt im (pc+9228+112) _ at r
+  · change CodeAt im (pc+9108+112) _ at r
     rw [BitVec.add_assoc] at r
     exact r
 
@@ -802,9 +803,9 @@ structure At (im : Image) (pc : Word) : Prop where
   fields : Fields.At im pc
   checks : Short.At im pc
 
-theorem linked {mid rest : List (BitVec 32)} (len : mid.length = 2092)
+theorem linked {mid rest : List (BitVec 32)} (len : mid.length = 2062)
     (hc : CodeAt im (pc+116) (tail mid rest)) :
-    At im pc ∧ CodeAt im (pc+860) mid ∧ CodeAt im (pc+9340) rest := by
+    At im pc ∧ CodeAt im (pc+860) mid ∧ CodeAt im (pc+9220) rest := by
   obtain ⟨a,b⟩ := Fold91.split_code hc
   change CodeAt im (pc+116+296) _ at b
   rw [BitVec.add_assoc] at b
@@ -2112,10 +2113,10 @@ theorem lower_keep {l : Fin 3} {n : Nat} (fit : p.Fits)
 
 /-- Consume the two placements supplied by the outer signer linker. -/
 theorem fresh_at {base : Word} {trees rest : List (BitVec 32)} (fit : p.Fits)
-    (work : CodeAt p.image (base+1724) trees → CodeAt p.image (base+9884) rest →
+    (work : CodeAt p.image (base+1724) trees → CodeAt p.image (base+9764) rest →
       Trees p (base+544))
     (mid : CodeAt p.image (base+1404) (code ++ trees))
-    (tail : CodeAt p.image (base+9884) rest) : Fresh p (base+544) := by
+    (tail : CodeAt p.image (base+9764) rest) : Fresh p (base+544) := by
   have addr : base+544+860 = base+1404 := BitVec.add_assoc _ 544 860
   rw [← addr] at mid
   obtain ⟨hc,start⟩ := linked mid

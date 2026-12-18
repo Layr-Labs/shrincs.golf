@@ -1,3 +1,5 @@
+-- Modified 2026-12-17 (Yukon, X2: signer relink from 0x5114 on PR 1008): signer pcs at or after 0x5144 relinked; re-encoded jumps; `synthCode` is the scan loop and the boot code (119 words; `rankSplit` loses its 3 unused words); the 12 NOPs at 0x5114 and the 3 unused words at 0x52cc are dropped and the 15-word boot row/emit routine moves into the never-executed spare pickCode words at 0x2414 (as our link U3 on PR 1002).
+-- Modified 2026-12-17 (Yukon, X1b: fold table generator in the conversion pad on PR 1008): the two glue calls (0x52b8, 0x52c4) reach the fold table generator at 0x156c; RKursatV's FoldGen.tabCode (public PR 998, submission 61aa268a) moves from the signer end (0x7930) to 0x156c.
 -- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): the fold glue (`glueCode`, 11 words) takes 11 of the 14 unused words after the jump at 0x529c; it calls RKursatV's fold table generator (FoldGen.tabCode, public PR 998, submission 61aa268a) twice.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): the 61 words of the pair install at 0x5268 are `rankSplit`: the 13 entry words of PR 996's generator, a jump to its loop (appended at 0x7810), 14 unused words, its final word and the unchanged tail unpacker at 0x52dc; the hole keeps its size; the first word at 0x51ac (the slot of the second pass, `LzSg.slotCode`) is `addi a0,a1,474`.
 -- Modified 2026-12-16. Move the transform driver into the space recovered by sharing the conversion loop.
@@ -38,31 +40,31 @@ open NttBoot Survive WDp
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1400000
 
-/-- The six words at 0x51b8: the table cursor after the 1050 unpacked words and the constant
+/-- The six words at 0x514c: the table cursor after the 1050 unpacked words and the constant
 scratch row. -/
 def contCode : List (BitVec 32) := [0x00ff54b7#32, 0xa4048493#32, 0x00fe15b7#32, 0x80058593#32, 0x00100393#32, 0x0075b023#32]
-/-- The nine words at 0x51ac: the second half of the second unpack header (`LzSg.slotCode`),
+/-- The nine words at 0x5140: the second half of the second unpack header (`LzSg.slotCode`),
 then `contCode`. -/
-def prepareCode : List (BitVec 32) := [0x1da58513#32, 0x01000637#32, 0x1d80016f#32] ++ contCode
-shrincs_block prepareBlock := symRun {} contCode 0x51b8#64 6
+def prepareCode : List (BitVec 32) := [0x1da58513#32, 0x01000637#32, 0x1cc0016f#32] ++ contCode
+shrincs_block prepareBlock := symRun {} contCode 0x514c#64 6
 
-def seedACode : List (BitVec 32) := [0x00100513#32, 0xfb9ff0ef#32]
-shrincs_block seedABlock := symRun {} seedACode 0x51d0#64 3
+def seedACode : List (BitVec 32) := [0x00100513#32, 0xac8fd0ef#32]
+shrincs_block seedABlock := symRun {} seedACode 0x5164#64 3
 
 /-- Loop registers of the width 43 table: count 22, stop at 232 (link P4: the step is the
 constant 21, so no increment registers). -/
 def setACode : List (BitVec 32) := [0x01600513#32, 0x0e800293#32]
-shrincs_block setABlock := symRun {} setACode 0x51d8#64 3
+shrincs_block setABlock := symRun {} setACode 0x516c#64 3
 
-/-- Rows 0..9 of the width 43 table: `addi x12,x11,-344 ; jal x1,0x5170` and the constant step
+/-- Rows 0..9 of the width 43 table: `addi x12,x11,-344 ; jal x1,0x2414` and the constant step
 `addi x10,x10,21 ; bne x10,x5,loop`. -/
-def loopACode : List (BitVec 32) := 0xea858613#32 :: 0xf8dff0ef#32 :: stepKCode
+def loopACode : List (BitVec 32) := 0xea858613#32 :: 0xa9cfd0ef#32 :: stepKCode
 
 theorem loopA_head :
     decodeInstruction 0xea858613#32 = some (.base (.ADDI .x12 .x11 3752#12)) ∧
-    decodeInstruction 0xf8dff0ef#32 = some (.base (.JAL .x1 2097036#21)) ∧
-    signExtend12 3752#12 = -W (8*43) ∧ addr 0x51e0 1 + signExtend21 2097036#21 = 0x5170 ∧
-    ((addr 0x51e0 1 + 4#64) &&& ~~~1#64) = addr 0x51e0 2 :=
+    decodeInstruction 0xa9cfd0ef#32 = some (.base (.JAL .x1 2085532#21)) ∧
+    signExtend12 3752#12 = -W (8*43) ∧ addr 0x5174 1 + signExtend21 2085532#21 = 0x2414 ∧
+    ((addr 0x5174 1 + 4#64) &&& ~~~1#64) = addr 0x5174 2 :=
   ⟨rfl,rfl,rfl,rfl,rfl⟩
 
 theorem loopA_spans : ∀ i < 9, widthAt 43 11 (0+i) = 43 ∧
@@ -73,12 +75,12 @@ theorem loopA_last : widthAt 43 11 (0+9) = 43 ∧ dpSpan 43 11 (0+9+1) + 21 = 23
   decide
 
 /-- Row 10 of the width 43 table. -/
-def lastACode : List (BitVec 32) := [0xea858613#32, 0x18f00513#32, 0xf79ff0ef#32]
+def lastACode : List (BitVec 32) := [0xea858613#32, 0x18f00513#32, 0xa88fd0ef#32]
 
-theorem lastA_calls : ∀ i < 1, Call lastACode 0x51f0 i 43 11 (10+i) := by
+theorem lastA_calls : ∀ i < 1, Call lastACode 0x5184 i 43 11 (10+i) := by
   intro i hi
   rw [show i = 0 by omega]
-  exact ⟨0xea858613#32, 0x18f00513#32, 0xf79ff0ef#32, 3752#12, 399#12, 2097016#21,
+  exact ⟨0xea858613#32, 0x18f00513#32, 0xa88fd0ef#32, 3752#12, 399#12, 2085512#21,
     rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 private theorem size_sub (w p lo n : Nat) :
@@ -94,19 +96,19 @@ theorem plain_cycles : 2 + (groupCost 43 11 0 (9+1) + (9+1)) + groupCost 43 11 1
   rfl
 
 def resumeBCode : List (BitVec 32) := [0x00fea5b7#32, 0x80058593#32]
-shrincs_block resumeBBlock := symRun {} resumeBCode 0x51fc#64 3
+shrincs_block resumeBBlock := symRun {} resumeBCode 0x5190#64 3
 
 def tailBCode : List (BitVec 32) :=
-  [0xeb058613#32, 0x0d200513#32, 0xf65ff0ef#32,
-   0xeb058613#32, 0x18f00513#32, 0xf59ff0ef#32]
+  [0xeb058613#32, 0x0d200513#32, 0xa74fd0ef#32,
+   0xeb058613#32, 0x18f00513#32, 0xa68fd0ef#32]
 
-theorem tailB_calls : ∀ i < 2, Call tailBCode 0x5204 i 43 9 (9+i) := by
+theorem tailB_calls : ∀ i < 2, Call tailBCode 0x5198 i 43 9 (9+i) := by
   intro i hi
   have h : i=0 ∨ i=1 := by omega
   rcases h with rfl | rfl
-  · exact ⟨0xeb058613#32, 0x0d200513#32, 0xf65ff0ef#32, 3760#12, 210#12, 2096996#21,
+  · exact ⟨0xeb058613#32, 0x0d200513#32, 0xa74fd0ef#32, 3760#12, 210#12, 2085492#21,
       rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  · exact ⟨0xeb058613#32, 0x18f00513#32, 0xf59ff0ef#32, 3760#12, 399#12, 2096984#21,
+  · exact ⟨0xeb058613#32, 0x18f00513#32, 0xa68fd0ef#32, 3760#12, 399#12, 2085480#21,
       rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem tailB_length : (chunks 43 9 9 2).length = 4872 := by
@@ -116,23 +118,23 @@ theorem tailB_length : (chunks 43 9 9 2).length = 4872 := by
 theorem tailB_cycles : groupCost 43 9 9 2 = 15010 := by rfl
 
 def resumeCCode : List (BitVec 32) := [0x00fe15b7#32, 0x80058593#32]
-shrincs_block resumeCBlock := symRun {} resumeCCode 0x521c#64 3
+shrincs_block resumeCBlock := symRun {} resumeCCode 0x51b0#64 3
 
-def seedCCode : List (BitVec 32) := [0x00100513#32, 0xf65ff0ef#32]
-shrincs_block seedCBlock := symRun {} seedCCode 0x5224#64 3
+def seedCCode : List (BitVec 32) := [0x00100513#32, 0xa74fd0ef#32]
+shrincs_block seedCBlock := symRun {} seedCCode 0x51b8#64 3
 
 /-- Loop registers of the width 54 table: count 27, increments 27 and 53-27, stop at 266. -/
 def setCCode : List (BitVec 32) := [0x01b00513#32, 0x01b00313#32, 0x03500393#32, 0x10a00293#32]
-shrincs_block setCBlock := symRun {} setCCode 0x522c#64 5
+shrincs_block setCBlock := symRun {} setCCode 0x51c0#64 5
 
-/-- Rows 0..8 of the width 54 table: `addi x12,x11,-432 ; jal x1,0x5170` and the loop step. -/
-def loopCCode : List (BitVec 32) := 0xe5058613#32 :: 0xf31ff0ef#32 :: stepCode
+/-- Rows 0..8 of the width 54 table: `addi x12,x11,-432 ; jal x1,0x2414` and the loop step. -/
+def loopCCode : List (BitVec 32) := 0xe5058613#32 :: 0xa40fd0ef#32 :: stepCode
 
 theorem loopC_head :
     decodeInstruction 0xe5058613#32 = some (.base (.ADDI .x12 .x11 3664#12)) ∧
-    decodeInstruction 0xf31ff0ef#32 = some (.base (.JAL .x1 2096944#21)) ∧
-    signExtend12 3664#12 = -W (8*54) ∧ addr 0x523c 1 + signExtend21 2096944#21 = 0x5170 ∧
-    ((addr 0x523c 1 + 4#64) &&& ~~~1#64) = addr 0x523c 2 :=
+    decodeInstruction 0xa40fd0ef#32 = some (.base (.JAL .x1 2085440#21)) ∧
+    signExtend12 3664#12 = -W (8*54) ∧ addr 0x51d0 1 + signExtend21 2085440#21 = 0x2414 ∧
+    ((addr 0x51d0 1 + 4#64) &&& ~~~1#64) = addr 0x51d0 2 :=
   ⟨rfl,rfl,rfl,rfl,rfl⟩
 
 theorem loopC_spans : ∀ i < 8, widthAt 54 10 (0+i) = 54 ∧
@@ -144,16 +146,16 @@ theorem loopC_last : widthAt 54 10 (0+8) = 54 ∧ dpSpan 54 10 (0+8+1) + tog 27 
 
 /-- Rows 9 and 10 of the width 54 table. -/
 def lastCCode : List (BitVec 32) :=
-  [0xe5058613#32, 0x1bc00513#32, 0xf19ff0ef#32,
-   0xe5858613#32, 0x1bc00513#32, 0xf0dff0ef#32]
+  [0xe5058613#32, 0x1bc00513#32, 0xa28fd0ef#32,
+   0xe5858613#32, 0x1bc00513#32, 0xa1cfd0ef#32]
 
-theorem lastC_calls : ∀ i < 2, Call lastCCode 0x5250 i 54 10 (9+i) := by
+theorem lastC_calls : ∀ i < 2, Call lastCCode 0x51e4 i 54 10 (9+i) := by
   intro i hi
   have h : i=0 ∨ i=1 := by omega
   rcases h with rfl | rfl
-  · exact ⟨0xe5058613#32, 0x1bc00513#32, 0xf19ff0ef#32, 3664#12, 444#12, 2096920#21,
+  · exact ⟨0xe5058613#32, 0x1bc00513#32, 0xa28fd0ef#32, 3664#12, 444#12, 2085416#21,
       rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  · exact ⟨0xe5858613#32, 0x1bc00513#32, 0xf0dff0ef#32, 3672#12, 444#12, 2096908#21,
+  · exact ⟨0xe5858613#32, 0x1bc00513#32, 0xa1cfd0ef#32, 3672#12, 444#12, 2085404#21,
       rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem broad_length : (chunks 54 10 0 11).length = 16696 := by
@@ -164,67 +166,70 @@ theorem broad_cycles : 4 + (groupCost 54 10 0 (8+1) + 2*(8+1)) + groupCost 54 10
   rfl
 
 def handoffCode : List (BitVec 32) := [
-  0x00ff3137#32, 0x97010113#32, 0xaa0fc06f#32]
-shrincs_block handoffBlock := symRun {} handoffCode 0x535c#64 4
+  0x00ff3137#32, 0x97010113#32, 0xb18fc06f#32]
+shrincs_block handoffBlock := symRun {} handoffCode 0x52e4#64 4
 
-/-- The fold glue at 0x52a0 (the entry jump comes here first): `t5` = 0x8000, `t6` = 72, then
-RKursatV's table generator (`FoldGen.tabCode`, PR 998, appended at 0x7930) for the odd table (43 cells a
+/-- The fold glue at 0x5234 (the entry jump comes here first): `t5` = 0x8000, `t6` = 72, then
+RKursatV's table generator (`FoldGen.tabCode`, PR 998, at 0x156c since Yukon X1b) for the odd table (43 cells a
 row, modulus 7) at 0xff3c90 and the even table (54 cells, modulus 6) after it, with the descriptors read
-through `sp`; then the jump to the unpacking stage at 0x5368. -/
-def glueCode : List (BitVec 32) := [0x00008f37#32, 0x04800f93#32, 0x02a00613#32, 0x00700693#32, 0x00ff4537#32, 0xc9050513#32, 0x678020ef#32, 0x03500613#32, 0x00600693#32, 0x66c020ef#32, 0x0a00006f#32]
+through `sp`; then the jump to the unpacking stage at 0x52f0. -/
+def glueCode : List (BitVec 32) := [0x00008f37#32, 0x04800f93#32, 0x02a00613#32, 0x00700693#32, 0x00ff4537#32, 0xc9050513#32, 0xb20fc0ef#32, 0x03500613#32, 0x00600693#32, 0xb14fc0ef#32, 0x0940006f#32]
 
 /-- The 61 words of the old pair install: the 13 entry words of PR 996's generator, a jump to its
-loop (appended after the last runtime word at 0x7810), the fold glue, 3 unused words, its final
+loop (appended after the last runtime word at 0x7798), the fold glue (the 3 unused words after it
+are dropped, Yukon X2), its final
 word, and the tail unpacker that follows it. -/
-def rankSplit : List (BitVec 32) := RankBoot.CwGen.sl 0 13 ++ (0x5740206f#32 ::
-  (glueCode ++ (List.replicate 3 0x00000013#32 ++ (RankBoot.CwGen.sl 84 1 ++ RankBoot.Tail.code))))
+def rankSplit : List (BitVec 32) := RankBoot.CwGen.sl 0 13 ++ (0x5680206f#32 ::
+  (glueCode ++ (RankBoot.CwGen.sl 84 1 ++ RankBoot.Tail.code)))
 
-def synthCode := runtimeCode ++ prepareCode ++ seedACode ++ setACode ++ loopACode ++ lastACode ++
+def synthCode := scanBoot ++ prepareCode ++ seedACode ++ setACode ++ loopACode ++ lastACode ++
   resumeBCode ++ tailBCode ++ resumeCCode ++ seedCCode ++ setCCode ++ loopCCode ++ lastCCode ++
   rankSplit ++ handoffCode
 
-theorem synth_length : synthCode.length = 137 := by rfl
+theorem synth_length : synthCode.length = 119 := by rfl
 
 structure Schedule (im : Image) : Prop where
   engine : Engine im
-  prepare : CodeAt im 0x51ac prepareCode
-  seedA : CodeAt im 0x51d0 seedACode
-  setA : CodeAt im 0x51d8 setACode
-  loopA : CodeAt im 0x51e0 loopACode
-  lastA : CodeAt im 0x51f0 lastACode
-  resumeB : CodeAt im 0x51fc resumeBCode
-  tailB : CodeAt im 0x5204 tailBCode
-  resumeC : CodeAt im 0x521c resumeCCode
-  seedC : CodeAt im 0x5224 seedCCode
-  setC : CodeAt im 0x522c setCCode
-  loopC : CodeAt im 0x523c loopCCode
-  lastC : CodeAt im 0x5250 lastCCode
-  rankEntry : CodeAt im 0x5268 (RankBoot.CwGen.sl 0 13)
-  rankJump : CodeAt im 0x529c [0x5740206f#32]
-  foldGlue : CodeAt im 0x52a0 glueCode
-  rankFin : CodeAt im 0x52d8 (RankBoot.CwGen.sl 84 1)
-  rankTail : CodeAt im 0x52dc RankBoot.Tail.code
-  handoff : CodeAt im 0x535c handoffCode
+  prepare : CodeAt im 0x5140 prepareCode
+  seedA : CodeAt im 0x5164 seedACode
+  setA : CodeAt im 0x516c setACode
+  loopA : CodeAt im 0x5174 loopACode
+  lastA : CodeAt im 0x5184 lastACode
+  resumeB : CodeAt im 0x5190 resumeBCode
+  tailB : CodeAt im 0x5198 tailBCode
+  resumeC : CodeAt im 0x51b0 resumeCCode
+  seedC : CodeAt im 0x51b8 seedCCode
+  setC : CodeAt im 0x51c0 setCCode
+  loopC : CodeAt im 0x51d0 loopCCode
+  lastC : CodeAt im 0x51e4 lastCCode
+  rankEntry : CodeAt im 0x51fc (RankBoot.CwGen.sl 0 13)
+  rankJump : CodeAt im 0x5230 [0x5680206f#32]
+  foldGlue : CodeAt im 0x5234 glueCode
+  rankFin : CodeAt im 0x5260 (RankBoot.CwGen.sl 84 1)
+  rankTail : CodeAt im 0x5264 RankBoot.Tail.code
+  handoff : CodeAt im 0x52e4 handoffCode
 
-theorem schedule {im : Image} (hc : CodeAt im 0x5144 synthCode) : Schedule im :=
-  ⟨engine (CodeAt.sub hc 0 26 (by decide)),
-   CodeAt.sub hc 26 9 (by decide),
-   CodeAt.sub hc 35 2 (by decide),
-   CodeAt.sub hc 37 2 (by decide),
-   CodeAt.sub hc 39 4 (by decide),
-   CodeAt.sub hc 43 3 (by decide),
-   CodeAt.sub hc 46 2 (by decide),
-   CodeAt.sub hc 48 6 (by decide),
-   CodeAt.sub hc 54 2 (by decide),
-   CodeAt.sub hc 56 2 (by decide),
-   CodeAt.sub hc 58 4 (by decide),
-   CodeAt.sub hc 62 5 (by decide),
-   CodeAt.sub hc 67 6 (by decide),
-   CodeAt.sub hc 73 13 (by decide),
-   CodeAt.sub hc 86 1 (by decide),
-   CodeAt.sub hc 87 11 (by decide),
-   CodeAt.sub hc 101 1 (by decide),
-   CodeAt.sub hc 102 32 (by decide),
-   CodeAt.sub hc 134 3 (by decide)⟩
+/-- Yukon X2: the row/emit routine is placed by the runtime (0x2414), not by the boot listing. -/
+theorem schedule {im : Image} (hc : CodeAt im 0x5114 synthCode) (hr : CodeAt im 0x2414 rowHole) :
+    Schedule im :=
+  ⟨engine (CodeAt.sub hc 0 11 (by decide)) hr,
+   CodeAt.sub hc 11 9 (by decide),
+   CodeAt.sub hc 20 2 (by decide),
+   CodeAt.sub hc 22 2 (by decide),
+   CodeAt.sub hc 24 4 (by decide),
+   CodeAt.sub hc 28 3 (by decide),
+   CodeAt.sub hc 31 2 (by decide),
+   CodeAt.sub hc 33 6 (by decide),
+   CodeAt.sub hc 39 2 (by decide),
+   CodeAt.sub hc 41 2 (by decide),
+   CodeAt.sub hc 43 4 (by decide),
+   CodeAt.sub hc 47 5 (by decide),
+   CodeAt.sub hc 52 6 (by decide),
+   CodeAt.sub hc 58 13 (by decide),
+   CodeAt.sub hc 71 1 (by decide),
+   CodeAt.sub hc 72 11 (by decide),
+   CodeAt.sub hc 83 1 (by decide),
+   CodeAt.sub hc 84 32 (by decide),
+   CodeAt.sub hc 116 3 (by decide)⟩
 
 end ShrincsGolfCandidate.S2769.Machine.DpBoot

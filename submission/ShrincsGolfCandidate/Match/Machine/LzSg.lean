@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, X2: signer relink from 0x5114 on PR 1008): signer pcs at or after 0x5144 relinked; re-encoded jumps; the 12 NOPs at 0x5114 and the 3 unused words at 0x52cc are dropped and the 15-word boot row/emit routine moves into the never-executed spare pickCode words at 0x2414 (as our link U3 on PR 1002).
 -- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): the stored segment is 2,400 bytes at 0xfff6a0: the 18 descriptor halfwords of the two fold tables, the first-pass stream of the 4,896 table bytes before the tables (1,589 bytes), a pad byte and the rank stream (774 bytes, re-encoded); the tables (`sgFoldNat`, 3,504 bytes at 0xff3c90) are written before the first pass by RKursatV's fold table generator (FoldGen.tabCode, public PR 998, submission 61aa268a), so `run` takes them as a hypothesis and the buffer model starts from both lists (`BytesAt.init2`); stageSteps 88,286 -> 61,982.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): the stored segment is our level-l data (3,024 bytes at 0xfff430: stream A unchanged, twelve zero bytes, a 774-byte stream B); the second pass runs on the whole buffer and leaves the 1,248-byte rank part of PR 996's generator at 0xfffb20 (`sgEnd`, `sgEnd_comp`); header constants a0 = 0xfffcfa, a1 = 0xfffb20; stageSteps 119,310 -> 88,286.
 -- Modified 2026-12-16. Share the leaf initializers and embed the signer startup inside the vacated space.
@@ -26,8 +27,8 @@ rank part.  It is loaded at `0xfff6a0`.
   `sgB_run` evaluates it from `sgMid` to `sgEnd`, whose last 1,248 bytes are `sgCompNat`.
 
 The loop is shared: each pass enters it with `jal sp` and the word after the loop returns
-through `sp`.  `run` lifts both passes to any image that holds the stage at `0x5368` and the
-three words at `0x51ac`.
+through `sp`.  `run` lifts both passes to any image that holds the stage at `0x52f0` and the
+three words at `0x5140`.
 -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Lz
@@ -157,12 +158,12 @@ set_option maxRecDepth 8000
 def s1Code : List (BitVec 32) :=
   [0x00010513#32, 0x00ff35b7#32, 0x97058593#32, 0x00ff4637#32, 0xc9060613#32, 0x0100016f#32]
 
-/-- Second pass, first half: `a0` = `2^24`, `a1` = the rank part at `0xfffb20`, jump to `0x51ac`. -/
-def s2Code : List (BitVec 32) := [0x01000537#32, 0xb2050593#32, 0xe25ff06f#32]
+/-- Second pass, first half: `a0` = `2^24`, `a1` = the rank part at `0xfffb20`, jump to `0x5140`. -/
+def s2Code : List (BitVec 32) := [0x01000537#32, 0xb2050593#32, 0xe31ff06f#32]
 
-/-- Second pass, second half (at `0x51ac`): `a0` = the packed rank part at `0xfffcfa` (`a1` + 474),
+/-- Second pass, second half (at `0x5140`): `a0` = the packed rank part at `0xfffcfa` (`a1` + 474),
 `a2` = `2^24`, call of the loop. -/
-def slotCode : List (BitVec 32) := [0x1da58513#32, 0x01000637#32, 0x1d80016f#32]
+def slotCode : List (BitVec 32) := [0x1da58513#32, 0x01000637#32, 0x1cc0016f#32]
 
 /-- The return through `sp`. -/
 def retCode : List (BitVec 32) := [0x00010067#32]
@@ -172,9 +173,9 @@ def stage : List (BitVec 32) := s1Code ++ (s2Code ++ (Lz.lzLoopCode ++ retCode))
 
 theorem stage_length : stage.length = 36 := rfl
 
-shrincs_block s1Block := symRun {} s1Code 0x5368#64 6
-shrincs_block s2Block := symRun {} s2Code 0x5380#64 3
-shrincs_block slotBlock := symRun {} slotCode 0x51ac#64 3
+shrincs_block s1Block := symRun {} s1Code 0x52f0#64 6
+shrincs_block s2Block := symRun {} s2Code 0x5308#64 3
+shrincs_block slotBlock := symRun {} slotCode 0x5140#64 3
 
 /-- The stored (packed) data segment. -/
 def data : List Byte := Lz.natBytes 2400 Lz.sgNat
@@ -184,8 +185,8 @@ theorem data_length : data.length = 2400 := Lz.natBytes_length _ _
 /-- Steps of both passes with their headers and returns. -/
 abbrev stageSteps : Nat := 61982
 
-private theorem ret_run {im : Image} (hc : CodeAt im 0x53f4#64 retCode) (s : MachineState)
-    (hp : s.pc = 0x538c#64 + W (4 * 26)) {a : Word} (h2 : s.getReg .x2 = a)
+private theorem ret_run {im : Image} (hc : CodeAt im 0x537c#64 retCode) (s : MachineState)
+    (hp : s.pc = 0x5314#64 + W (4 * 26)) {a : Word} (h2 : s.getReg .x2 = a)
     (ha : a &&& ~~~1#64 = a) :
     ∃ t, Steps im s 1 1 t ∧ t.pc = a ∧ ∀ q, t.getMem q = s.getMem q := by
   have hf : fetch im s = some (.base (.JALR .x0 .x2 0#12)) := by
@@ -194,32 +195,32 @@ private theorem ret_run {im : Image} (hc : CodeAt im 0x53f4#64 retCode) (s : Mac
   change s.getReg .x2 &&& ~~~1#64 = a
   rw [h2, ha]
 
-/-- Both unpacking passes, for any image that holds the stage at `0x5368` and the second-pass
-words at `0x51ac`: from the stored segment at `0xfff6a0` (its stream at `sp` = `0xfff6c4`) and the
+/-- Both unpacking passes, for any image that holds the stage at `0x52f0` and the second-pass
+words at `0x5140`: from the stored segment at `0xfff6a0` (its stream at `sp` = `0xfff6c4`) and the
 fold tables at `0xff3c90` to the list `dst` at
-`0xff2970` and the list `comp` at `0xfffb20`, ending at `0x51b8`.  The two lists are any lists
+`0xff2970` and the list `comp` at `0xfffb20`, ending at `0x514c`.  The two lists are any lists
 matching the kernel-evaluated buffers. -/
-theorem run {im : Image} (hc : CodeAt im 0x5368#64 stage) (hslot : CodeAt im 0x51ac#64 slotCode)
+theorem run {im : Image} (hc : CodeAt im 0x52f0#64 stage) (hslot : CodeAt im 0x5140#64 slotCode)
     {dst comp : List Byte}
     (hlenA : dst.length = 8400) (hmA : Lz.bytesMatch dst Lz.sgEnd 0 = true)
     (hlenB : comp.length = 1248) (hmB : Lz.bytesMatch comp Lz.sgCompNat 0 = true)
-    (s : MachineState) (hpc : s.pc = 0x5368#64) (hsp : s.getReg .x2 = W 0xfff6c4)
+    (s : MachineState) (hpc : s.pc = 0x52f0#64) (hsp : s.getReg .x2 = W 0xfff6c4)
     (hdata : DataAt data 0xfff6a0 s) (hfold : DataAt (Lz.natBytes 3504 Lz.sgFoldNat) 0xff3c90 s)
     (hzero : ∀ a : Word, 0xff2970 ≤ a.toNat →
       (a.toNat < 0xff3c90 ∨ (0xff4a40 ≤ a.toNat ∧ a.toNat < 0xfff6a0) ∨ 0x1000000 ≤ a.toNat) →
       s.getMem a = 0#64) :
-    ∃ t k, k ≤ stageSteps ∧ Steps im s k k t ∧ t.pc = 0x51b8#64 ∧
+    ∃ t k, k ≤ stageSteps ∧ Steps im s k k t ∧ t.pc = 0x514c#64 ∧
       DataAt dst 0xff2970 t ∧ DataAt comp 0xfffb20 t ∧
       MemEqOutside [(0xff2970, 0x1000000)] s t := by
-  have hcS1 : CodeAt im 0x5368#64 s1Code := CodeAt.sub hc 0 6 (by decide)
-  have hcS2 : CodeAt im 0x5380#64 s2Code := CodeAt.sub hc 6 3 (by decide)
-  have hcLoop : CodeAt im 0x538c#64 Lz.lzLoopCode := CodeAt.sub hc 9 26 (by decide)
-  have hcRet : CodeAt im 0x53f4#64 retCode := CodeAt.sub hc 35 1 (by decide)
+  have hcS1 : CodeAt im 0x52f0#64 s1Code := CodeAt.sub hc 0 6 (by decide)
+  have hcS2 : CodeAt im 0x5308#64 s2Code := CodeAt.sub hc 6 3 (by decide)
+  have hcLoop : CodeAt im 0x5314#64 Lz.lzLoopCode := CodeAt.sub hc 9 26 (by decide)
+  have hcRet : CodeAt im 0x537c#64 retCode := CodeAt.sub hc 35 1 (by decide)
   -- first pass
   have st1 := symRun_sound s1Block hcS1 s hpc (by simp only [s1Block.res, Result.obligs, Oblig.all])
   let u1 := s1Block.res.toState s
-  have u1pc : u1.pc = 0x538c#64 := rfl
-  have u1_2 : u1.getReg .x2 = 0x5380#64 := rfl
+  have u1pc : u1.pc = 0x5314#64 := rfl
+  have u1_2 : u1.getReg .x2 = 0x5308#64 := rfl
   have u1_10 : u1.getReg .x10 = W (0xff2970 + 52564) := hsp
   have u1_11 : u1.getReg .x11 = W (0xff2970 + 0) := rfl
   have u1_12 : u1.getReg .x12 = W (0xff2970 + 4896) := rfl
@@ -237,12 +238,12 @@ theorem run {im : Image} (hc : CodeAt im 0x5368#64 stage) (hslot : CodeAt im 0x5
   -- second pass
   have st2 := symRun_sound s2Block hcS2 v1 v1pc (by simp only [s2Block.res, Result.obligs, Oblig.all])
   let u2 := s2Block.res.toState v1
-  have u2pc : u2.pc = 0x51ac#64 := rfl
+  have u2pc : u2.pc = 0x5140#64 := rfl
   have u2mem : ∀ a, u2.getMem a = v1.getMem a := SymState.memEq_of_nil (st := s2Block.res.st) rfl v1 _
   have st3 := symRun_sound slotBlock hslot u2 u2pc (by simp only [slotBlock.res, Result.obligs, Oblig.all])
   let u3 := slotBlock.res.toState u2
-  have u3pc : u3.pc = 0x538c#64 := rfl
-  have u3_2 : u3.getReg .x2 = 0x51b8#64 := rfl
+  have u3pc : u3.pc = 0x5314#64 := rfl
+  have u3_2 : u3.getReg .x2 = 0x514c#64 := rfl
   have u3_10 : u3.getReg .x10 = W (0xff2970 + 54154) := rfl
   have u3_11 : u3.getReg .x11 = W (0xff2970 + 53680) := rfl
   have u3_12 : u3.getReg .x12 = W (0xff2970 + 54928) := rfl

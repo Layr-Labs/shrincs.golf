@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, X2: signer relink from 0x5114 on PR 1008): signer pcs at or after 0x5144 relinked; the 12 NOPs at 0x5114 and the 3 unused words at 0x52cc are dropped and the 15-word boot row/emit routine moves into the never-executed spare pickCode words at 0x2414 (as our link U3 on PR 1002).
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
 -- Modified 2026-12-16 by PiHiker. Pack signer rounds contiguously and relink their callers.
@@ -48,7 +49,7 @@ theorem owner_mono (dst r : Nat) {i j : Nat} (h : i ≤ j) :
 /-- Arguments of `bgs_build_owner` for owner `i`. -/
 theorem callOw (hc : At im) {s : MachineState} {seed : List Node} {gd : GoodDigest} {r src dst i : Nat} {tops : List (Node × Node)} {mg : List (List Node)}
     (h : OwEnv s seed gd r src dst tops mg) (hr : r < 15) (hpc : s.pc = pc 69) (h20 : s.getReg .x20 = BitVec.ofNat 64 i)
-    (_hi : i < 512) : ∃ t k, k ≤ 9 ∧ Steps im s k k t ∧ t.pc = 0x5cb4 ∧ t.getReg .x1 = pc 78 ∧
+    (_hi : i < 512) : ∃ t k, k ≤ 9 ∧ Steps im s k k t ∧ t.pc = 0x5c3c ∧ t.getReg .x1 = pc 78 ∧
       t.getReg .x10 = BitVec.ofNat 64 r ∧ t.getReg .x11 = BitVec.ofNat 64 i ∧ t.getReg .x12 = BitVec.ofNat 64 src ∧
       t.getReg .x13 = (if decide (i = gd.owner r) then BitVec.ofNat 64 (gd.ch.leaf r) else -1) ∧
       t.getReg .x14 = BitVec.ofNat 64 (ownerBase dst r i) ∧ t.getReg .x15 = s.getReg .x15 ∧
@@ -105,7 +106,7 @@ def OwnerRun (im : Image) : Prop :=
   ∀ {s : MachineState} {seed : List Node} {gd : GoodDigest} {r src dst i : Nat}
     {tops : List (Node × Node)} {mg : List (List Node)},
     OwEnv s seed gd r src dst tops mg → r < 15 → i < nOwners gd.pos.U r → buffers r src dst →
-    s.pc = 0x5cb4 → s.getReg .x1 = pc 78 →
+    s.pc = 0x5c3c → s.getReg .x1 = pc 78 →
     s.getReg .x10 = W r → s.getReg .x11 = W i → s.getReg .x12 = W src →
     s.getReg .x13 = (if decide (i = gd.owner r) then W (gd.ch.leaf r) else -1) →
     s.getReg .x14 = W (ownerBase dst r i) → s.getReg .x15 = W (Survive.roundCap gd.pos.U i r) →

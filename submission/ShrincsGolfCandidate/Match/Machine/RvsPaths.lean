@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 (Yukon, X2: signer relink from 0x5114 on PR 1008): signer pcs at or after 0x5144 relinked; re-encoded jumps; the 12 NOPs at 0x5114 and the 3 unused words at 0x52cc are dropped and the 15-word boot row/emit routine moves into the never-executed spare pickCode words at 0x2414 (as our link U3 on PR 1002).
 -- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
@@ -8,9 +9,9 @@ import ShrincsGolfCandidate.Match.Machine.SignTop
 
 /-! # HT path, counter, nonce and sibling quotient extraction (`RvsPaths.lean`)
 
-Placed at `0x6a48` (89 RV64IM words, 356 bytes, exit via absolute jump to `0x6bac`).
+Placed at `0x69d0` (89 RV64IM words, 356 bytes, exit via absolute jump to `0x6b34`).
 Writes all four layer counters (zero), all four nonces, all four sibling-0 quotients
-via `Carry.rem_run` at `0x61d4`, and all remaining HT authentication path siblings
+via `Carry.rem_run` at `0x615c`, and all remaining HT authentication path siblings
 contiguously into `mnodeA gd.pos.uLog .. mnodeA 37`, handling both shallow branches
 (layers 1 and 3) branchlessly. Uses zero stack and zero scratch memory. -/
 
@@ -89,9 +90,9 @@ def pathsCode : List (BitVec 32) := [
   0x0000d6b7#32, -- 52: lui   a3, 0xd
   0x76368693#32, -- 53: addi  a3, a3, 1891        -- htCarryT 3 = 55139
   0x00c00aef#32, -- 54: jal   s5, +12             -- call open_path_sub
-  -- [55..57) Epilogue: absolute jump to 0x6bac
+  -- [55..57) Epilogue: absolute jump to 0x6b34
   0x000072b7#32, -- 55: lui x5, 0x7
-  0xbac28067#32, -- 56: jalr x0, x5, -1108
+  0xb3428067#32, -- 56: jalr x0, x5, -1108
   -- [57..89) Subroutine open_path_sub
   0x00591293#32, -- 57: slli  t0, s2, 5
   0x005482b3#32, -- 58: add   t0, s1, t0
@@ -105,7 +106,7 @@ def pathsCode : List (BitVec 32) := [
   0x0082b583#32, -- 66: ld    a1, 8(t0)           -- sib0 lo1
   0x0102b603#32, -- 67: ld    a2, 16(t0)          -- sib0 hiBit
   0x000062b7#32, -- 68: lui   t0, 0x6
-  0x1d428293#32, -- 69: addi  t0, t0, 468         -- 0x61d4 (carryCode)
+  0x15c28293#32, -- 69: addi  t0, t0, 348         -- 0x615c (carryCode)
   0x000280e7#32, -- 70: jalr  ra, t0, 0           -- call carryCode
   0x00a43023#32, -- 71: sd    a0, 0(s0)           -- Carry.putRem[0]
   0x00b43423#32, -- 72: sd    a1, 8(s0)           -- Carry.putRem[1]
@@ -133,14 +134,14 @@ namespace RvsPathsP
 
 theorem paths_len : pathsCode.length = 89 := rfl
 
-abbrev pcP (i : Nat) : Word := 0x6a48#64 + w (4 * i)
+abbrev pcP (i : Nat) : Word := 0x69d0#64 + w (4 * i)
 abbrev cutP (i n : Nat) := (pathsCode.drop i).take n
 
-theorem code_sub {im : Image} (hc : CodeAt im 0x6a48 pathsCode) (i k : Nat)
+theorem code_sub {im : Image} (hc : CodeAt im 0x69d0 pathsCode) (i k : Nat)
     (hk : i + k ≤ 89 := by decide) : CodeAt im (pcP i) (cutP i k) :=
   CodeAt.sub hc i k (by rw [paths_len]; exact hk)
 
-theorem code_putRem {im : Image} (hc : CodeAt im 0x6a48 pathsCode) :
+theorem code_putRem {im : Image} (hc : CodeAt im 0x69d0 pathsCode) :
     CodeAt im (pcP 71) Carry.putRem := by
   have heq : cutP 71 2 = Carry.putRem := rfl
   rw [← heq]
@@ -163,7 +164,7 @@ pblk blkRet     88   1
 
 private theorem step_blk {im : Image} {i k f : Nat} {r : Result}
     (hr : symRun {} (cutP i k) (pcP i) f = some r)
-    (hc : CodeAt im 0x6a48 pathsCode) (hk : i + k ≤ 89 := by decide)
+    (hc : CodeAt im 0x69d0 pathsCode) (hk : i + k ≤ 89 := by decide)
     {s : MachineState} (hp : s.pc = pcP i) (ho : r.obligs s) :
     Steps im s r.steps r.cycles (r.toState s) :=
   symRun_sound hr (code_sub hc i k hk) s hp ho
@@ -363,7 +364,7 @@ private theorem pathAt_frame {s t : MachineState} {heap e n : Nat} {o : List Nod
 
 /-! ### Path copy loop (`blkLoop`, words 76..88) -/
 
-private theorem loop_step {im : Image} (hc : CodeAt im 0x6a48 pathsCode)
+private theorem loop_step {im : Image} (hc : CodeAt im 0x69d0 pathsCode)
     {s : MachineState} {heap e n j slot : Nat} {o : List Node × Nat}
     (hroom : 0x20000 ≤ heap ∧ heap % 8 = 0 ∧ heap + 32 * 2 ^ (n + 1) ≤ MEMORY_BYTES)
     (helo : 2 ^ n ≤ e) (hehi : e < 2 ^ (n + 1)) (hn : n ≤ 10)
@@ -454,7 +455,7 @@ private theorem loop_step {im : Image} (hc : CodeAt im 0x6a48 pathsCode)
   · simp only [u, Result.toState_getReg, blkLoop.res, RegFile.get, E.eval, BinOp.eval, h18, sh1, hsr]
   · simp only [u, Result.toState_getReg, blkLoop.res, RegFile.get, E.eval, BinOp.eval, h19, hdst_next]
 
-private theorem loop_run {im : Image} (hc : CodeAt im 0x6a48 pathsCode)
+private theorem loop_run {im : Image} (hc : CodeAt im 0x69d0 pathsCode)
     {heap e n : Nat} {o : List Node × Nat}
     (hroom : 0x20000 ≤ heap ∧ heap % 8 = 0 ∧ heap + 32 * 2 ^ (n + 1) ≤ MEMORY_BYTES)
     (helo : 2 ^ n ≤ e) (hehi : e < 2 ^ (n + 1)) (hn : n ≤ 10) :
@@ -527,8 +528,8 @@ private def subWrites (l slot0 len : Nat) : List (Nat × Nat) :=
    (0x10a0 + 16 * l, 0x10a0 + 16 * (l + 1)),
    (mnodeA slot0, mnodeA (slot0 + len))]
 
-private theorem open_path_run {im : Image} (hc : CodeAt im 0x6a48 pathsCode)
-    (hcarry : CodeAt im 0x61d4 carryCode)
+private theorem open_path_run {im : Image} (hc : CodeAt im 0x69d0 pathsCode)
+    (hcarry : CodeAt im 0x615c carryCode)
     {s : MachineState} {p : HTPos} {l heap slot0 : Nat} {q : VT × VT} {o : LayerOut}
     {retPC : Word}
     (hl : l < 4) (hroom : HeapRoom heap l)
@@ -626,7 +627,7 @@ private theorem open_path_run {im : Image} (hc : CodeAt im 0x6a48 pathsCode)
     refine ⟨?_, ?_, ?_⟩ <;> apply accessValid_of_align8 <;> unfold MEMORY_BYTES at * <;> omega
   have st2 := step_blk blkSib0 hc (by decide) s1_pc hob2
   set s2 := blkSib0.res.toState s1
-  have s2_pc : s2.pc = 0x61d4#64 := rfl
+  have s2_pc : s2.pc = 0x615c#64 := rfl
   have s2_reg : RegsPreserved [.x1, .x5, .x10, .x11, .x12] s1 s2 :=
     SymState.regsPreserved rfl s1 _
   have s2_mem : ∀ a, s2.getMem a = s1.getMem a := fun _ => rfl
@@ -643,7 +644,7 @@ private theorem open_path_run {im : Image} (hc : CodeAt im 0x6a48 pathsCode)
         s1_x9, s1_x18, sh5, hsib0_src, hsib0_split]; exact hsib.2.1
     · simp only [s2, Result.toState_getReg, blkSib0.res, RegFile.get, E.eval, BinOp.eval,
         s1_x9, s1_x18, sh5, hsib0_src, hsib0_split]; exact hsib.2.2
-  -- Step 3: Carry.rem_run at 0x61d4 + putRem at pcP 71..73
+  -- Step 3: Carry.rem_run at 0x615c + putRem at pcP 71..73
   obtain ⟨s3, k3, c3, hk3, hc3, st3, s3_pc, s3_rem, _, s3_reg, s3_mem_raw⟩ :=
     Carry.rem_run (o := o) hcarry (code_putRem hc) hl s2_pc s2_ra
       ((s2_reg .x8 (by decide)).trans ((s1_reg .x8 (by decide)).trans h8))
@@ -883,9 +884,9 @@ private theorem ctr_keep {s t : MachineState} {p : HTPos} {l : Nat}
   intro r hr; simp only [subWrites, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl <;> dsimp only [mnodeA] <;> omega
 
-private theorem pro_run {im : Image} (hc : CodeAt im 0x6a48 pathsCode)
+private theorem pro_run {im : Image} (hc : CodeAt im 0x69d0 pathsCode)
     {s : MachineState} {gd : GoodDigest}
-    (hp : s.pc = 0x6a48#64) (hu : s.getMem (ADDR_UINIT + 8#64) = w gd.pos.uLog) :
+    (hp : s.pc = 0x69d0#64) (hu : s.getMem (ADDR_UINIT + 8#64) = w gd.pos.uLog) :
     ∃ t, Steps im s 15 15 t ∧
       t.pc = pcP 15 ∧
       t.getReg .x8 = Carry.remSlot 0 ∧
@@ -918,7 +919,7 @@ private theorem pro_run {im : Image} (hc : CodeAt im 0x6a48 pathsCode)
   intro i hi
   interval_cases i <;> simp [t, Result.toState_getMem, blkPro.res, memEval, Addr.eval, E.eval, ADDR_CTRS, w]
 
-private theorem layer0_setup {im : Image} (hc : CodeAt im 0x6a48 pathsCode)
+private theorem layer0_setup {im : Image} (hc : CodeAt im 0x69d0 pathsCode)
     {s : MachineState} {p : HTPos} {k0 : Nat}
     (hk0 : k0 < 26) (hp : s.pc = pcP 15)
     (h22 : s.getReg .x22 = 0x1000#64) (h23 : s.getReg .x23 = 0x1a000#64)
@@ -944,7 +945,7 @@ private theorem layer0_setup {im : Image} (hc : CodeAt im 0x6a48 pathsCode)
       show (0x1000#64 : Word) + 232#64 = 0x10e8#64 from rfl, hlf']
     exact lfN_l0 p.lf0.isLt
 
-private theorem layer1_setup {im : Image} (hc : CodeAt im 0x6a48 pathsCode)
+private theorem layer1_setup {im : Image} (hc : CodeAt im 0x69d0 pathsCode)
     {s : MachineState} {p : HTPos} {k1 : Nat}
     (hk1 : k1 < 26) (hp : s.pc = pcP 23)
     (h22 : s.getReg .x22 = 0x1000#64) (h23 : s.getReg .x23 = 0x1a000#64)
@@ -970,7 +971,7 @@ private theorem layer1_setup {im : Image} (hc : CodeAt im 0x6a48 pathsCode)
       show (0x1000#64 : Word) + 240#64 = 0x10f0#64 from rfl, hlf']
     exact lfN_l1 p.lf1.isLt
 
-private theorem layer2_setup {im : Image} (hc : CodeAt im 0x6a48 pathsCode)
+private theorem layer2_setup {im : Image} (hc : CodeAt im 0x69d0 pathsCode)
     {s : MachineState} {p : HTPos} {k2 : Nat}
     (hk2 : k2 < 26) (hp : s.pc = pcP 36)
     (h22 : s.getReg .x22 = 0x1000#64) (h23 : s.getReg .x23 = 0x1a000#64)
@@ -996,7 +997,7 @@ private theorem layer2_setup {im : Image} (hc : CodeAt im 0x6a48 pathsCode)
       show (0x1000#64 : Word) + 248#64 = 0x10f8#64 from rfl, hlf']
     exact lfN_l2 p.lf2.isLt
 
-private theorem layer3_setup {im : Image} (hc : CodeAt im 0x6a48 pathsCode)
+private theorem layer3_setup {im : Image} (hc : CodeAt im 0x69d0 pathsCode)
     {s : MachineState} {p : HTPos}
     (hp : s.pc = pcP 45) (h22 : s.getReg .x22 = 0x1000#64)
     (hlf : s.getMem (ADDR_POS + w 32) = w (p.leafAt 3)) :
@@ -1016,12 +1017,12 @@ private theorem layer3_setup {im : Image} (hc : CodeAt im 0x6a48 pathsCode)
     show (0x1000#64 : Word) + 256#64 = 0x1100#64 from rfl, hlf']
   exact lfN_l3 p.lf3.isLt
 
-private theorem epi_run {im : Image} (hc : CodeAt im 0x6a48 pathsCode)
+private theorem epi_run {im : Image} (hc : CodeAt im 0x69d0 pathsCode)
     {s : MachineState} (hp : s.pc = pcP 55) :
-    ∃ t, Steps im s 2 2 t ∧ t.pc = 0x6bac#64 ∧ ∀ a, t.getMem a = s.getMem a :=
+    ∃ t, Steps im s 2 2 t ∧ t.pc = 0x6b34#64 ∧ ∀ a, t.getMem a = s.getMem a :=
   ⟨_, step_blk blkEpi hc (by decide) hp trivial, rfl, fun _ => rfl⟩
 
-theorem paths_main {im : Image} (hc : CodeAt im 0x6a48 pathsCode) : PathsSpec im := by
+theorem paths_main {im : Image} (hc : CodeAt im 0x69d0 pathsCode) : PathsSpec im := by
   intro hcarry p gd sk msg top x fuel i j cache w2 w1 w0 a2 a1 a0 s ds hret hpc
   obtain ⟨k0, hk0, hptr0, hwin0⟩ := hret.zero.record
   obtain ⟨k1, hk1, hptr1, hwin1⟩ := hret.one.record
@@ -1135,7 +1136,7 @@ theorem paths_main {im : Image} (hc : CodeAt im 0x6a48 pathsCode) : PathsSpec im
   have s4_pm1 : PathMem s4 gd.pos 1 (L 1) := pathMem_keep (by decide) (by decide) m4_full s3_pm1
   have s4_pm2 : PathMem s4 gd.pos 2 (L 2) := pathMem_keep (by decide) (by decide) m4_full s3_pm2
   have s4_pm3 : PathMem s4 gd.pos 3 (L 3) := ⟨s4_ctr 3 (by decide), s4_non, s4_rem, s4_path⟩
-  -- Stage 5: Epilogue (absolute jump to 0x6bac)
+  -- Stage 5: Epilogue (absolute jump to 0x6b34)
   obtain ⟨t, st5, pt, mt⟩ := epi_run hc p4
   have m_final : MemEqOutside (pathWrites gd.pos) s t :=
     (m04.trans (fun a _ => mt a)).mono (actualWrites_sub_pathWrites gd.pos)
@@ -1156,7 +1157,7 @@ theorem paths_main {im : Image} (hc : CodeAt im 0x6a48 pathsCode) : PathsSpec im
 
 end RvsPathsP
 
-theorem paths_run {im : Image} (hc : CodeAt im 0x6a48 pathsCode) : PathsSpec im :=
+theorem paths_run {im : Image} (hc : CodeAt im 0x69d0 pathsCode) : PathsSpec im :=
   RvsPathsP.paths_main hc
 
 end ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final

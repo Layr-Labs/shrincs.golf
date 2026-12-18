@@ -1,3 +1,5 @@
+-- Modified 2026-12-17 (Yukon, X1b: fold table generator in the conversion pad on PR 1008): `foldTab` (RKursatV's 28 generator words) at 0x156c (`convert_tab`), 10 NOPs before the NTT driver; RKursatV's FoldGen.tabCode (public PR 998, submission 61aa268a) moves from the signer end (0x7930) to 0x156c.
+-- Modified 2026-12-17 (Yukon, X1a: shared conversion stubs on PR 1008): four 4-word conversion heads + one 6-word setup (0x1444..0x149c), digits at 0x149c, return at 0x1568, 38 NOPs before the NTT driver at 0x1604 (`coefConvert_init` new); PiHiker's shared conversion entry (ConvShare, 2026-12-16) ported from our link W2b.
 -- Modified 2026-12-16. Share signer coefficient conversion and embed the PR 978 NTT driver.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Update intermediate signer byte-size identities. Use the compact read-only data layout. Use the shortened NTT section size. Use the new symmetric table size.
@@ -512,23 +514,34 @@ namespace ShrincsGolfCandidate.S2769.Machine.Survive.Link
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 
-/-- Four ten-word setup stubs jump to a single digit loop and return.
-Twenty NOPs separate the return from the relocated NTT startup driver. -/
-abbrev coefConvertEntry (l : Fin 4) : Word := BitVec.ofNat 64 (0x1444 + 40*l.val)
+/-- Four four-word entry heads jump to one six-word setup, the shared digit loop and its return
+(PiHiker's ConvShare; Yukon X1a). After the return come RKursatV's fold table generator (`foldTab`,
+Yukon X1b) and ten never-executed NOPs, then the relocated NTT startup driver. -/
+abbrev coefConvertEntry (l : Fin 4) : Word := TreeField.sharedEntry l
 abbrev mainEntry : Word := 0x1824#64
 
+/-- RKursatV's fold table generator (`FoldGen.tabCode`, public PR 998, submission 61aa268a), word for
+word: FoldGen imports this file, so `SparseTree.convert_tab_at` identifies the two by `rfl`. -/
+def foldTab : List (BitVec 32) := [
+  0x00900713#32, 0x00015283#32, 0x00210113#32, 0x00052023#32, 0x00450513#32, 0x00003337#32, 0x5c030313#32, 0x00060393#32,
+  0x00000e13#32, 0x02de7e33#32, 0x001e0e13#32, 0x00f2fe93#32, 0x01de0e33#32, 0x00fe7e13#32, 0x0042d293#32, 0x01cf1eb3#32,
+  0x01d36333#32, 0x03fe0eb3#32, 0x006e8eb3#32, 0x01d52023#32, 0x00450513#32, 0xfff38393#32, 0xfc0396e3#32, 0xfff70713#32,
+  0xfa0712e3#32, 0x00052023#32, 0x00450513#32, 0x00008067#32]
+
+theorem foldTab_length : foldTab.length = 28 := rfl
+
 def conversionPost (body : List (BitVec 32)) :=
-  List.replicate 20 0x00000013#32 ++ (NttBoot.driver 0xcf1ff06f#32 ++ body)
+  foldTab ++ (List.replicate 10 0x00000013#32 ++ (NttBoot.driver 0xcf1ff06f#32 ++ body))
 
 def conversionShared (body : List (BitVec 32)) :=
   TreeField.conversionDigitCode ++ (0x00008067#32 :: conversionPost body)
 
 def conversionBlock (l : Fin 4) (tail : List (BitVec 32)) :=
-  TreeField.conversionStub l ++ tail
+  TreeField.shortHead l ++ tail
 
 def conversions (body : List (BitVec 32)) :=
   0x3e40006f#32 :: conversionBlock 0 (conversionBlock 1 (conversionBlock 2
-    (conversionBlock 3 (conversionShared body))))
+    (conversionBlock 3 (TreeField.shortInit ++ conversionShared body))))
 
 def convertImage (body : List (BitVec 32)) (extra : List Byte) :=
   signImage (conversions body) extra
@@ -536,31 +549,49 @@ def convertImage (body : List (BitVec 32)) (extra : List Byte) :=
 variable (body : List (BitVec 32)) (extra : List Byte)
 
 theorem conversions_length : (conversions body).length = 249 + body.length := by
+  have headLen (l : Fin 4) : (TreeField.shortHead l).length = 4 := rfl
+  have initLen : TreeField.shortInit.length = 6 := rfl
   simp only [conversions, conversionBlock, conversionShared, conversionPost,
     List.length_cons, List.length_append, List.length_replicate,
-    TreeField.conversion_stub_length, TreeField.conversion_digit_length, NttBoot.driver_length]
+    headLen, initLen, TreeField.conversion_digit_length, foldTab_length, NttBoot.driver_length]
   omega
 
 set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2000000 in
 theorem coefConvert_code (l : Fin 4) :
-    CodeAt (convertImage body extra) (coefConvertEntry l) (TreeField.conversionStub l) := by
+    CodeAt (convertImage body extra) (coefConvertEntry l) (TreeField.shortHead l) := by
   fin_cases l
   · exact ⟨by decide, by decide, by decide, ⟨conversionBlock 1 (conversionBlock 2
-      (conversionBlock 3 (conversionShared body))), rfl⟩⟩
+      (conversionBlock 3 (TreeField.shortInit ++ conversionShared body))), rfl⟩⟩
   · exact ⟨by decide, by decide, by decide, ⟨conversionBlock 2
-      (conversionBlock 3 (conversionShared body)), rfl⟩⟩
-  · exact ⟨by decide, by decide, by decide, ⟨conversionBlock 3 (conversionShared body), rfl⟩⟩
-  · exact ⟨by decide, by decide, by decide, ⟨conversionShared body, rfl⟩⟩
+      (conversionBlock 3 (TreeField.shortInit ++ conversionShared body)), rfl⟩⟩
+  · exact ⟨by decide, by decide, by decide, ⟨conversionBlock 3 (TreeField.shortInit ++ conversionShared body), rfl⟩⟩
+  · exact ⟨by decide, by decide, by decide, ⟨TreeField.shortInit ++ conversionShared body, rfl⟩⟩
 
 set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2000000 in
+theorem coefConvert_init :
+    CodeAt (convertImage body extra) 0x1484 TreeField.shortInit :=
+  ⟨by decide, by decide, by decide, ⟨conversionShared body, rfl⟩⟩
+
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2000000 in
 theorem coefConvert_digits :
-    CodeAt (convertImage body extra) 0x14e4 TreeField.conversionDigitCode :=
+    CodeAt (convertImage body extra) 0x149c TreeField.conversionDigitCode :=
   ⟨by decide, by decide, by decide, ⟨0x00008067#32 :: conversionPost body, rfl⟩⟩
 
 set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2000000 in
 theorem coefConvert_ret :
-    CodeAt (convertImage body extra) 0x15b0 [0x00008067#32] :=
+    CodeAt (convertImage body extra) 0x1568 [0x00008067#32] :=
   ⟨by decide, by decide, by decide, ⟨conversionPost body, rfl⟩⟩
+
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2000000 in
+theorem convert_tab :
+    CodeAt (convertImage body extra) 0x156c foldTab :=
+  ⟨by decide, by decide, by decide,
+    ⟨List.replicate 10 0x00000013#32 ++ (NttBoot.driver 0xcf1ff06f#32 ++ body), rfl⟩⟩
 
 set_option maxRecDepth 8000 in
 theorem convert_driver :

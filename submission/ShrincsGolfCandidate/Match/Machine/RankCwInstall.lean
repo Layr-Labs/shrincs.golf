@@ -1,8 +1,8 @@
--- Modified 2026-12-18 (Yukon, R1: packer route table): the rank loop is at 0x71cc, its exit jump at 0x72e8 (signer section only).
--- Modified 2026-12-18 (Yukon, P6 = Y6 on PR 1016: verifier info rows as a byte stream): the verifier's tail unpacker (Y1..Y3 section) decodes the info rows from a header/byte stream: `rfetch`, `rmid`, `rbytes`, `rrow`, `vdec_run` (1,937 steps); `Tail.vinstall` 2,488 steps, `vsgCompact` at 0xfffd48 (696 bytes), `vsg_install` 25,879 steps; imports Lz for its byte reads; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
--- Modified 2026-12-18 (Yukon, P3 = Y3 on PR 1016: verifier rounds generator): the verifier's tail unpacker (Y1/Y2 section) stores round rows 0, 1, 2 and 14: `copy5`, `vgen_run`, `vfin_run`, `Tail.vinstall` 900 steps, `vsgCompact` at 0xfffc78 (904 bytes), `vsg_install` 24,291 steps; the verifier stores round rows 0, 1, 2 and 14 and generates rows 3..13 at start-up (cut C3): disk 1,440 bytes at 0xfffa60, verifier 10,912 bytes.
--- Modified 2026-12-18 (Yukon, P2 = Y2 on PR 1016: verifier info rows copy): the verifier's tail unpacker (Y1 section) stores info rows 0..31 and 48..71: back copy (`vback_run`), row fix (`vfix_run`), `Tail.vinstall` 906 steps, `vsgCompact` at 0xfffc20 (992 bytes), `vsg_install` 24,297 steps; the verifier stores info rows 0..31 and 48..71 and copies rows 32..47 from rows 0..15 at start-up (cut C4): disk 1,520 bytes at 0xfffa10, verifier 10,952 bytes.
--- Modified 2026-12-18 (Yukon, P1 = Y1 on PR 1016: verifier divisor fill): appended the verifier's own tail unpacker (`Tail.vcode`, `Tail.vinstall`, 915 steps) and rank install (`vsgCompact` at 0xfffba0, `vsgCode`, `vsg_install`, 24,306 steps through PR 996's `CwGen.cw_install_core`); the signer's definitions are unchanged; the verifier stores divisors 0..9, 41, 42 and fills the 32 equal cells 9..40 at start-up (cut C2): disk 1,648 bytes at 0xfff990, verifier 11,016 bytes.
+-- Modified 2026-12-18 (Yukon, Q6 = P6 = Y6 on PR 1018: verifier info rows as a byte stream): the verifier's tail unpacker (Y1..Y3 section) decodes the info rows from a header/byte stream: `rfetch`, `rmid`, `rbytes`, `rrow`, `vdec_run` (1,937 steps); `Tail.vinstall` 2,488 steps, `vsgCompact` at 0xfffd48 (696 bytes), `vsg_install` 25,879 steps; imports Lz for its byte reads; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
+-- Modified 2026-12-18 (Yukon, Q3 = P3 = Y3 on PR 1018: verifier rounds generator): the verifier's tail unpacker (Y1/Y2 section) stores round rows 0, 1, 2 and 14: `copy5`, `vgen_run`, `vfin_run`, `Tail.vinstall` 900 steps, `vsgCompact` at 0xfffc78 (904 bytes), `vsg_install` 24,291 steps; the verifier stores round rows 0, 1, 2 and 14 and generates rows 3..13 at start-up (cut C3): disk 1,440 bytes at 0xfffa60, verifier 10,912 bytes.
+-- Modified 2026-12-18 (Yukon, Q2 = P2 = Y2 on PR 1018: verifier info rows copy): the verifier's tail unpacker (Y1 section) stores info rows 0..31 and 48..71: back copy (`vback_run`), row fix (`vfix_run`), `Tail.vinstall` 906 steps, `vsgCompact` at 0xfffc20 (992 bytes), `vsg_install` 24,297 steps; the verifier stores info rows 0..31 and 48..71 and copies rows 32..47 from rows 0..15 at start-up (cut C4): disk 1,520 bytes at 0xfffa10, verifier 10,952 bytes.
+-- Modified 2026-12-18 (Yukon, Q1 = P1 = Y1 on PR 1018: verifier divisor fill): appended the verifier's own tail unpacker (`Tail.vcode`, `Tail.vinstall`, 915 steps) and rank install (`vsgCompact` at 0xfffba0, `vsgCode`, `vsg_install`, 24,306 steps through PR 996's `CwGen.cw_install_core`); the signer's definitions are unchanged; the verifier stores divisors 0..9, 41, 42 and fills the 32 equal cells 9..40 at start-up (cut C2): disk 1,648 bytes at 0xfff990, verifier 11,016 bytes.
+-- Modified 2026-12-18 (Yukon, merge M: hashsmasher420's gen-in-holes from PR 1017 (submission dff842df) on ty-perbole's PR 1016 (1faf5c68)): `sg_install_split`: the generator loop and its jump back sit in dead runtime words at 0x1f90/0x20ac (were 0x74cc/0x75e8); the jumps 0x529c -> 0x1f90 and 0x20ac -> 0x52d8 are re-encoded.
 -- Modified 2026-12-17. Relink signer startup for the 6,451-word runtime after integrating the PR 1007 header with PR 1008.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): `sg_install_split`: the entry words of the generator at 0x5268 and its final word at 0x52d8 (in the words of the old pair install), its loop appended at 0x7810 (`CwGen.cw_install_split`), then the unchanged tail unpacker at 0x52dc (24,369 steps).
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): taken from our level m (work993m), where it came from yukonautominer's public PR 996 (submission d3e68eb1); no other change.
@@ -86,24 +86,24 @@ private theorem jump0 {s : MachineState} {p : Word} {d : BitVec 21}
   exact Steps.step hf hs (Steps.refl _)
 
 /-- The signer's install with the generator split around the old pair install: its 13 entry words at
-0x5268 and a jump at 0x529c to its loop, appended after the last runtime word at 0x71cc; the jump at
-the loop exit (0x72e8) reaches its final word at 0x52d8, which falls into the tail unpacker at 0x52dc. -/
-theorem sg_install_split (hE : CodeAt im 0x5268 (CwGen.sl 0 13)) (hjA : CodeAt im 0x529c [0x7310106f#32])
-    (hL : CodeAt im 0x71cc (CwGen.sl 13 71)) (hjB : CodeAt im 0x72e8 [0xff1fd06f#32])
+0x5268 and a jump at 0x529c to its loop, placed in the dead runtime words at 0x1f90; the jump at
+the loop exit (0x20ac) reaches its final word at 0x52d8, which falls into the tail unpacker at 0x52dc. -/
+theorem sg_install_split (hE : CodeAt im 0x5268 (CwGen.sl 0 13)) (hjA : CodeAt im 0x529c [0xcf5fc06f#32])
+    (hL : CodeAt im 0x1f90 (CwGen.sl 13 71)) (hjB : CodeAt im 0x20ac [0x22c0306f#32])
     (hF : CodeAt im 0x52d8 (CwGen.sl 84 1)) (ht : CodeAt im 0x52dc Tail.code) (hp : s.pc = 0x5268)
     (d : DataAt sgCompact 0xfffb20 s) :
     ∃ t, Steps im s 24369 24369 t ∧ t.pc = 0x535c ∧ DataAt DpBoot.fixedTail 0xffcf70 t ∧
       MemEqOutside [(0xffcf70,0x1000000)] s t := by
-  have djA : decodeInstruction 0x7310106f#32 = some (.base (.JAL .x0 7984#21)) := rfl
-  have djB : decodeInstruction 0xff1fd06f#32 = some (.base (.JAL .x0 2088944#21)) := rfl
+  have djA : decodeInstruction 0xcf5fc06f#32 = some (.base (.JAL .x0 2084084#21)) := rfl
+  have djB : decodeInstruction 0x22c0306f#32 = some (.base (.JAL .x0 12844#21)) := rfl
   rw [sgCompact] at d
   obtain ⟨m,z⟩ := DpBoot.split_data (b:=0xfffb30) d (by rw [masks_len]) (by rw [masks_len])
   obtain ⟨x,y⟩ := DpBoot.split_data (b:=0xfffc90) z (by rw [CwGen.packet_len])
     (by rw [CwGen.packet_len])
-  obtain ⟨t,st,tp,tm,td,ft,tx8,tx9⟩ := CwGen.cw_install_split (pcB := 0x7198) (pcF := 0x52d8) hE
-    (fun u hu => jump0 ((CodeAt.fetch_at hjA 0 0x7310106f#32 rfl u hu).trans djA) (by rw [hu]; rfl))
+  obtain ⟨t,st,tp,tm,td,ft,tx8,tx9⟩ := CwGen.cw_install_split (pcB := 0x1f5c) (pcF := 0x52d8) hE
+    (fun u hu => jump0 ((CodeAt.fetch_at hjA 0 0xcf5fc06f#32 rfl u hu).trans djA) (by rw [hu]; rfl))
     hL
-    (fun u hu => jump0 ((CodeAt.fetch_at hjB 0 0xff1fd06f#32 rfl u hu).trans djB) (by rw [hu]; rfl))
+    (fun u hu => jump0 ((CodeAt.fetch_at hjB 0 0x22c0306f#32 rfl u hu).trans djB) (by rw [hu]; rfl))
     hF hp m x
   change DataAt masks 0xffcf70 t at tm
   rw [cw_ranks] at td

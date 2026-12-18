@@ -1,8 +1,13 @@
--- Modified 2026-12-18 (Yukon, P6 = Y6 on PR 1016: verifier info rows as a byte stream): verifier pcs behind the tail unpacker moved up 8 bytes; the disk stores the info rows as a 240-byte stream (`diskRest` 328 bytes; 960 bytes at 0xfffc40); boot words with the 69-word tail unpacker (273 boot words); entry, index and dictionary words follow (2,392 words, 10,528 bytes); the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
--- Modified 2026-12-18 (Yukon, P5 = Y5 on PR 1016: verifier fold dictionary nibble code): the fold payload is 264 bytes (index, 19 escapes, 103 nibble bytes, 7 zero bytes); the disk is 1,168 bytes at 0xfffb70; the dictionary pass is the 40-word nibble decoder; the index pass subtracts 1,344 (2,390 words, 10,728 bytes); the fold dictionary is stored as 103 nibble bytes and 19 escapes (cut C1): disk 1,168 bytes at 0xfffb70, verifier 10,728 bytes.
--- Modified 2026-12-18 (Yukon, P3 = Y3 on PR 1016: verifier rounds generator): verifier pcs behind the tail unpacker moved up 40 bytes; the disk stores round rows 0, 1, 2 and 14 (`diskRest` 536 bytes) and eight zero bytes after the fold payload (1,440 bytes at 0xfffa60); boot words with the 67-word tail unpacker (271 boot words); entry, index and dictionary words follow (2,368 words, 10,912 bytes); the verifier stores round rows 0, 1, 2 and 14 and generates rows 3..13 at start-up (cut C3): disk 1,440 bytes at 0xfffa60, verifier 10,912 bytes.
--- Modified 2026-12-18 (Yukon, P2 = Y2 on PR 1016: verifier info rows copy): verifier pcs behind the tail unpacker moved up 64 bytes; the disk stores info rows 0..31 and 48..71 (`diskRest` 624 bytes; 1,520 bytes at 0xfffa10); boot words with the 57-word tail unpacker (261 boot words); entry, index and dictionary words follow (2,358 words, 10,952 bytes); the verifier stores info rows 0..31 and 48..71 and copies rows 32..47 from rows 0..15 at start-up (cut C4): disk 1,520 bytes at 0xfffa10, verifier 10,952 bytes.
--- Modified 2026-12-18 (Yukon, P1 = Y1 on PR 1016: verifier divisor fill): verifier pcs behind the tail unpacker moved up 36 bytes (dictionary loop 40); the disk stores twelve divisor cells (`diskRest` 752 bytes; 1,648 bytes at 0xfff990); the boot words carry the verifier's own rank install (`RankBoot.vsgCode`, 245 boot words), the entry jump and the index pass follow, the dictionary pass has an end pointer (2,342 words, 11,016 bytes); the verifier stores divisors 0..9, 41, 42 and fills the 32 equal cells 9..40 at start-up (cut C2): disk 1,648 bytes at 0xfff990, verifier 11,016 bytes.
+-- Modified 2026-12-18 (Yukon, E1: fold dictionary escapes): the tape payload is 232 bytes (6 escapes instead of 19); verifier data 928 bytes at 0xfffc60, 10,488 bytes; the index pass subtracts 1,584 from x2, the decoder's nibble pointer is x28 + 12.
+-- Modified 2026-12-18 (Yukon, Q7: bruce-104's dictionary base fold on the C1 decoder): the C1 decoder is 38 words (base setup dropped, folded math); verifier 2,390 code words, 10,520 bytes; the fold is bruce-104's, PR 1014 (ee0d7198), ported from PiHiker's dictionary pass to the Yukon C1 nibble decoder.
+-- Modified 2026-12-18 (Yukon, Q6 = P6 = Y6 on PR 1018: verifier info rows as a byte stream): verifier pcs behind the tail unpacker moved up 8 bytes; the disk stores the info rows as a 240-byte stream (`diskRest` 328 bytes; 960 bytes at 0xfffc40); boot words with the 69-word tail unpacker (273 boot words); entry, index and dictionary words follow (2,392 words, 10,528 bytes); the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
+-- Modified 2026-12-18 (Yukon, Q5 = P5 = Y5 on PR 1018: verifier fold dictionary nibble code): the fold payload is 264 bytes (index, 19 escapes, 103 nibble bytes, 7 zero bytes); the disk is 1,168 bytes at 0xfffb70; the dictionary pass is the 40-word nibble decoder; the index pass subtracts 1,344 (2,390 words, 10,728 bytes); the fold dictionary is stored as 103 nibble bytes and 19 escapes (cut C1): disk 1,168 bytes at 0xfffb70, verifier 10,728 bytes.
+-- Modified 2026-12-18 (Yukon, Q3 = P3 = Y3 on PR 1018: verifier rounds generator): verifier pcs behind the tail unpacker moved up 40 bytes; the disk stores round rows 0, 1, 2 and 14 (`diskRest` 536 bytes) and eight zero bytes after the fold payload (1,440 bytes at 0xfffa60); boot words with the 67-word tail unpacker (271 boot words); entry, index and dictionary words follow (2,368 words, 10,912 bytes); the verifier stores round rows 0, 1, 2 and 14 and generates rows 3..13 at start-up (cut C3): disk 1,440 bytes at 0xfffa60, verifier 10,912 bytes.
+-- Modified 2026-12-18 (Yukon, Q2 = P2 = Y2 on PR 1018: verifier info rows copy): verifier pcs behind the tail unpacker moved up 64 bytes; the disk stores info rows 0..31 and 48..71 (`diskRest` 624 bytes; 1,520 bytes at 0xfffa10); boot words with the 57-word tail unpacker (261 boot words); entry, index and dictionary words follow (2,358 words, 10,952 bytes); the verifier stores info rows 0..31 and 48..71 and copies rows 32..47 from rows 0..15 at start-up (cut C4): disk 1,520 bytes at 0xfffa10, verifier 10,952 bytes.
+-- Modified 2026-12-18 (Yukon, Q1 = P1 = Y1 on PR 1018: verifier divisor fill): verifier pcs behind the tail unpacker moved up 36 bytes (dictionary loop 40); the disk stores twelve divisor cells (`diskRest` 752 bytes; 1,648 bytes at 0xfff990); the boot words carry the verifier's own rank install (`RankBoot.vsgCode`, 245 boot words), the entry jump and the index pass follow, the dictionary pass has an end pointer (2,342 words, 11,016 bytes); the verifier stores divisors 0..9, 41, 42 and fills the 32 equal cells 9..40 at start-up (cut C2): disk 1,648 bytes at 0xfff990, verifier 11,016 bytes.
+-- Modified 2026-12-18 (Yukon, Q1: bruce-104's fold set aside): this file is PR 1016's text again; bruce-104's dictionary base fold (PR 1014, submission ee0d7198) is set aside because the Yukon C1 link (Q5) replaces that dictionary pass; Q7 re-applies the fold to C1's decoder.
+-- Modified 2026-12-18 (Yukon, merge M: bruce-104's dictionary base fold from PR 1014 (submission ee0d7198) on ty-perbole's PR 1016 (1faf5c68)): this file is the PR 1014 version, unchanged.
+-- Modified 2026-12-17 by bruce-104. Fold the verifier dictionary base into an eight-byte unit offset.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the disk stores the 352-byte packet of PR 996's rank generator in place of the 1,888-byte pair dictionary, as in our level m (1,776 bytes at 0xfff910); the boot region holds the generator install (236 words for 180) and the decoder moved to 0x33e4; verifier 2,332 words + 1,776 bytes = 11,104 bytes.
 -- Modified 2026-12-16 by ty-perbole. Share one verifier route across four path classifications.
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
@@ -646,12 +651,12 @@ The shared data addresses are absolute because the assembly loads them directly.
 -/
 
 namespace VTape
-def indices : List (BitVec 32) := [0x00e10e13#32, 0x9f010113#32, 0x00010513#32, 0x1b810593#32, 0x000e4303#32, 0x001e4383#32, 0x002e0e13#32, 0x0053d613#32, 0x00c306b3#32, 0x01f3f393#32, 0x00a383b3#32, 0x00650023#32, 0x00150513#32, 0x00130313#32, 0x00d31463#32, 0x40c30333#32, 0xfe7516e3#32, 0xfcb516e3#32]
-def dictionary : List (BitVec 32) := [0x000035b7#32, 0x60858593#32, 0x33850693#32, 0x026e0f13#32, 0x00457313#32, 0x00031663#32, 0x000f4783#32, 0x001f0f13#32, 0x00f7f813#32, 0x0047d793#32, 0x00a00313#32, 0x00686e63#32, 0x02680e63#32, 0x00130313#32, 0x02680463#32, 0x000e5703#32, 0x002e0e13#32, 0x02c0006f#32, 0xfc077713#32, 0x01076733#32, 0x04000393#32, 0x010393b3#32, 0x00776733#32, 0x0140006f#32, 0x00000713#32, 0x00000313#32, 0x0280006f#32, 0x00170713#32, 0x03f77393#32, 0x00339393#32, 0x00339613#32, 0x00c383b3#32, 0x00675313#32, 0x01031313#32, 0x00730333#32, 0x00b30333#32, 0x00652023#32, 0x00450513#32, 0xf6d51ce3#32, 0xb7dff06f#32]
+def indices : List (BitVec 32) := [0x00e10e13#32, 0x9d010113#32, 0x00010513#32, 0x1b810593#32, 0x000e4303#32, 0x001e4383#32, 0x002e0e13#32, 0x0053d613#32, 0x00c306b3#32, 0x01f3f393#32, 0x00a383b3#32, 0x00650023#32, 0x00150513#32, 0x00130313#32, 0x00d31463#32, 0x40c30333#32, 0xfe7516e3#32, 0xfcb516e3#32]
+def dictionary : List (BitVec 32) := [0x33850693#32, 0x00ce0f13#32, 0x00457313#32, 0x00031663#32, 0x000f4783#32, 0x001f0f13#32, 0x00f7f813#32, 0x0047d793#32, 0x00a00313#32, 0x00686e63#32, 0x02680e63#32, 0x00130313#32, 0x02680463#32, 0x000e5703#32, 0x002e0e13#32, 0x02c0006f#32, 0xfc077713#32, 0x01076733#32, 0x04000393#32, 0x010393b3#32, 0x00776733#32, 0x0140006f#32, 0x00000713#32, 0x00000313#32, 0x0280006f#32, 0x00170713#32, 0x03f77393#32, 0x00339613#32, 0x00c383b3#32, 0x00675313#32, 0x00d31313#32, 0x00730333#32, 0x6c130313#32, 0x00331313#32, 0x00652023#32, 0x00450513#32, 0xf6d51ce3#32, 0xb85ff06f#32]
 set_option maxRecDepth 8000 in
-def payload : List Byte := [0x00#8,0x00#8,0x00#8,0x00#8,0x00#8,0x00#8,0x00#8,0x00#8,0x00#8,0x00#8,0x00#8,0x00#8,0x00#8,0x00#8,0x00#8,0x84#8,0x04#8,0xf1#8,0x0b#8,0x84#8,0x08#8,0x63#8,0x04#8,0xef#8,0x0f#8,0x84#8,0x06#8,0xa5#8,0x04#8,0xec#8,0x13#8,0x84#8,0x06#8,0xa5#8,0x04#8,0xed#8,0x17#8,0xa5#8,0x1c#8,0xf0#8,0x23#8,0xa5#8,0x20#8,0x63#8,0x1c#8,0xee#8,0x28#8,0xa5#8,0x2d#8,0xf0#8,0x34#8,0xc6#8,0x2f#8,0xa5#8,0x2d#8,0xeb#8,0x28#8,0x42#8,0x3a#8,0x63#8,0x30#8,0x84#8,0x2d#8,0xec#8,0x3d#8,0x21#8,0x00#8,0x63#8,0x3e#8,0x76#8,0x3f#8,0xa7#8,0x3e#8,0x76#8,0x44#8,0xc6#8,0x47#8,0x73#8,0x48#8,0xa7#8,0x47#8,0x76#8,0x4d#8,0xe7#8,0x51#8,0x74#8,0x17#8,0x21#8,0x54#8,0xc6#8,0x57#8,0x74#8,0x5a#8,0xa5#8,0x1f#8,0x76#8,0x5a#8,0x21#8,0x5f#8,0x84#8,0x20#8,0x42#8,0x1f#8,0x74#8,0x5a#8,0x42#8,0x63#8,0x63#8,0x21#8,0x21#8,0x1f#8,0x75#8,0x66#8,0x21#8,0x00#8,0x22#8,0xc0#8,0x1f#8,0xc0#8,0x1f#8,0xc6#8,0x1f#8,0xc3#8,0x1f#8,0xc0#8,0x7f#8,0xc0#8,0x7f#8,0xc5#8,0x7f#8,0xc0#8,0xff#8,0xc0#8,0xff#8,0xc3#8,0xff#8,0x06#8,0xf0#8,0xc2#8,0xff#8,0xc5#8,0x0f#8,0xc0#8,0x0f#8,0xc0#8,0x0f#8,0x06#8,0x30#8,0xc0#8,0x3f#8,0x07#8,0x60#8,0x04#8,0x74#8,0x0b#8,0x21#8,0x43#8,0x65#8,0xac#8,0xaa#8,0xaa#8,0xca#8,0xaa#8,0xaa#8,0xaa#8,0xbc#8,0x32#8,0x54#8,0x06#8,0x4b#8,0x65#8,0x10#8,0x32#8,0xbc#8,0x65#8,0x10#8,0x32#8,0x7b#8,0x18#8,0x32#8,0x54#8,0x06#8,0xaa#8,0xaa#8,0xaa#8,0xac#8,0xaa#8,0xaa#8,0xca#8,0xbc#8,0x78#8,0x43#8,0x65#8,0x10#8,0x9b#8,0x87#8,0x10#8,0x32#8,0x54#8,0xc6#8,0xaa#8,0xaa#8,0xaa#8,0xac#8,0xaa#8,0xaa#8,0xbc#8,0x89#8,0x37#8,0x54#8,0x06#8,0x21#8,0x0c#8,0x21#8,0x43#8,0xbc#8,0xcc#8,0xaa#8,0xaa#8,0x2b#8,0x43#8,0x05#8,0x3b#8,0x54#8,0x10#8,0xa2#8,0xaa#8,0xac#8,0x5b#8,0x10#8,0x32#8,0x6b#8,0x17#8,0x32#8,0x54#8,0xa0#8,0xaa#8,0xaa#8,0x4c#8,0x05#8,0x21#8,0xa3#8,0xca#8,0xaa#8,0x8b#8,0x76#8,0x10#8,0x32#8,0x54#8,0x6c#8,0x32#8,0x54#8,0x10#8,0x5c#8,0x10#8,0x32#8,0xbb#8,0x00#8,0x00#8,0x00#8,0x00#8,0x00#8,0x00#8,0x00#8]
+def payload : List Byte := [0x00#8,0x00#8,0x00#8,0x00#8,0x00#8,0x00#8,0x00#8,0x00#8,0x00#8,0x00#8,0x00#8,0x00#8,0x00#8,0x00#8,0x00#8,0x84#8,0x04#8,0xf1#8,0x0b#8,0x84#8,0x08#8,0x63#8,0x04#8,0xef#8,0x0f#8,0x84#8,0x06#8,0xa5#8,0x04#8,0xec#8,0x13#8,0x84#8,0x06#8,0xa5#8,0x04#8,0xed#8,0x17#8,0xa5#8,0x1c#8,0xf0#8,0x23#8,0xa5#8,0x20#8,0x63#8,0x1c#8,0xee#8,0x28#8,0xa5#8,0x2d#8,0xf0#8,0x34#8,0xc6#8,0x2f#8,0xa5#8,0x2d#8,0xeb#8,0x28#8,0x42#8,0x3a#8,0x63#8,0x30#8,0x84#8,0x2d#8,0xec#8,0x3d#8,0x21#8,0x00#8,0x63#8,0x3e#8,0x76#8,0x3f#8,0xa7#8,0x3e#8,0x76#8,0x44#8,0xc6#8,0x47#8,0x73#8,0x48#8,0xa7#8,0x47#8,0x76#8,0x4d#8,0xe7#8,0x51#8,0x74#8,0x17#8,0x21#8,0x54#8,0xc6#8,0x57#8,0x74#8,0x5a#8,0xa5#8,0x1f#8,0x76#8,0x5a#8,0x21#8,0x5f#8,0x84#8,0x20#8,0x42#8,0x1f#8,0x74#8,0x5a#8,0x42#8,0x63#8,0x63#8,0x21#8,0x21#8,0x1f#8,0x75#8,0x66#8,0x21#8,0x00#8,0x22#8,0x06#8,0xf0#8,0xc2#8,0xff#8,0xc5#8,0x0f#8,0x06#8,0x30#8,0x07#8,0x60#8,0x04#8,0x74#8,0x0b#8,0x21#8,0x43#8,0x65#8,0xa0#8,0xaa#8,0xaa#8,0x0a#8,0xaa#8,0xaa#8,0xaa#8,0xb6#8,0x32#8,0x54#8,0x06#8,0x4b#8,0x65#8,0x10#8,0x32#8,0xb3#8,0x65#8,0x10#8,0x32#8,0x7b#8,0x18#8,0x32#8,0x54#8,0x06#8,0xaa#8,0xaa#8,0xaa#8,0xa0#8,0xaa#8,0xaa#8,0x0a#8,0xb5#8,0x78#8,0x43#8,0x65#8,0x10#8,0x9b#8,0x87#8,0x10#8,0x32#8,0x54#8,0x06#8,0xaa#8,0xaa#8,0xaa#8,0xa0#8,0xaa#8,0xaa#8,0xb3#8,0x89#8,0x37#8,0x54#8,0x06#8,0x21#8,0x0c#8,0x21#8,0x43#8,0xbc#8,0x0c#8,0xaa#8,0xaa#8,0x2b#8,0x43#8,0x05#8,0x3b#8,0x54#8,0x10#8,0xa2#8,0xaa#8,0xa0#8,0x5b#8,0x10#8,0x32#8,0x6b#8,0x17#8,0x32#8,0x54#8,0xa0#8,0xaa#8,0xaa#8,0x4c#8,0x05#8,0x21#8,0xa3#8,0x0a#8,0xaa#8,0x8b#8,0x76#8,0x10#8,0x32#8,0x54#8,0x6c#8,0x32#8,0x54#8,0x10#8,0x5c#8,0x10#8,0x32#8,0xbb#8,0x00#8]
 set_option maxRecDepth 8000 in
-theorem payload_length : payload.length = 264 := rfl
+theorem payload_length : payload.length = 232 := rfl
 end VTape
 
 namespace Survive
@@ -1284,7 +1289,7 @@ def verifyCode : List (BitVec 32) :=
   bootHex.flatMap (hexChunk 32 8) ++ VTape.indices ++ VTape.dictionary
 
 set_option maxRecDepth 8192 in
-theorem verifyCode_length : verifyCode.length = 2392 := by
+theorem verifyCode_length : verifyCode.length = 2390 := by
   simp only [verifyCode, code_unpack_length, code_pathDeep_length, pathEngine_length, List.length_append, List.length_flatMap, hexChunk_length]
   decide +kernel
 
@@ -1559,13 +1564,13 @@ def diskRest : List Byte :=
 def verifyDisk := VTape.payload ++
   (diskMasks ++ (wordsLE RankBoot.CwGen.cwCells ++ diskRest))
 
-theorem verifyDisk_length : verifyDisk.length = 960 := by
+theorem verifyDisk_length : verifyDisk.length = 928 := by
   have hm : diskMasks.length = 16 := by decide +kernel
   have hr : diskRest.length = 328 := by decide +kernel
   rw [verifyDisk,List.length_append,List.length_append,List.length_append,
     hm,wordsLE_length,RankBoot.CwGen.cwCells_len,VTape.payload_length,hr]
 
-abbrev diskBase : Nat := 0xfffc40
+abbrev diskBase : Nat := 0xfffc60
 def verifyImage : Image := ⟨verifyCode, verifyDisk⟩
 
 /-- The verifier-only submission uses the frozen 2,754-byte wire. -/
@@ -1582,11 +1587,11 @@ private theorem imageBase (code : List (BitVec 32)) (data : List Byte) (d : Nat)
     (hd : data.length = d) : dataBase (Image.mk code data) = 16 * ((MEMORY_BYTES - d) / 16) := by
   exact congrArg (fun bytes : Nat => 16 * ((MEMORY_BYTES - bytes) / 16)) hd
 
-theorem verify_byteSize : verifyImage.byteSize = 10528 :=
-  imageSize verifyCode verifyDisk 2392 960 verifyCode_length verifyDisk_length
+theorem verify_byteSize : verifyImage.byteSize = 10488 :=
+  imageSize verifyCode verifyDisk 2390 928 verifyCode_length verifyDisk_length
 
 theorem dataBase_verify : dataBase verifyImage = diskBase :=
-  imageBase verifyCode verifyDisk 960 verifyDisk_length
+  imageBase verifyCode verifyDisk 928 verifyDisk_length
 
 private theorem verifyLayoutValid (image : Image) (base : dataBase image = diskBase) :
     LayoutValid layout69 ⟨2754⟩ image := by
@@ -1979,7 +1984,7 @@ end Survive
 /-- The public names select the same relocated verifier as the installed image map. -/
 abbrev verifyImage := Survive.verifyImage
 abbrev vfSub := Survive.vfSub
-theorem verify_byteSize : verifyImage.byteSize = 10528 := Survive.verify_byteSize
+theorem verify_byteSize : verifyImage.byteSize = 10488 := Survive.verify_byteSize
 theorem dataBase_verify : dataBase verifyImage = Survive.diskBase := Survive.dataBase_verify
 theorem verify_valid : verifyImage.Valid vfSub.sizes layout69 := Survive.verify_valid
 

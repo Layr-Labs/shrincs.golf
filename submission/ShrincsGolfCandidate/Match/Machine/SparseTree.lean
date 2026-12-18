@@ -1,6 +1,10 @@
+-- Modified 2026-12-18 (Yukon, X4b: packer `seg5` in two pieces in dead runtime words at 0x2414 and 0x25d8; packer-tail move: Sikloon-btc, submission f21e2a3d): `seg5a_at`, `seg5b_at` (new); the runtime and the signer are 24 words shorter.
+-- Modified 2026-12-18 (Yukon, X4a: packer `seg6` in dead runtime words at 0x2550; packer-tail move: Sikloon-btc, submission f21e2a3d): `seg6_at` (new), `lift_hi` from 0x260c; the runtime and the signer are 34 words shorter.
+-- Modified 2026-12-18 (Yukon, X3: packer callees in the conversion pad): `convert_tail_at` (new); the runtime and the signer are 31 words shorter.
+-- Modified 2026-12-18 (Yukon, X3: packer callees in the conversion pad): X1a part: the convert calls of layers 1..3 reach the 4-word heads at 0x1444 + 16 l; `Placed` takes the shared setup (0x1484), digits (0x149c) and return (0x1568); the old `convert_shared` block moved to TreeLeafFieldPrf; PiHiker's shared conversion entry (ConvShare, 2026-12-16) ported from our link W2b.
+-- Modified 2026-12-18 (Yukon, S1: R1's start-up words in dead runtime words): signer image 6,259 words (27,756 bytes; R1's start-up words no longer appended); idea: hashsmasher420, submission dff842df (PR 1017).
 -- Modified 2026-12-18 (Yukon, R1: packer route table): `Parts.Inputs` also holds `RouteTabAt` (from `DpBoot.startup`, kept like the stored data: nothing at or above 0xfa0000 changes); the runtime has 6259 words (`rest` 3584), the stored segment 2720 bytes at 0xfff560; `generated` starts at 0xfdf000.
--- Modified 2026-12-18 (Yukon, P7 = X1a + X1b on PR 1016, X1b part: fold table generator in the conversion pad): 6,523 signer words (13,388 + 4 rest + extra bytes); `convert_tab_at` (new) feeds the start-up; RKursatV's FoldGen.tabCode (public PR 998, submission 61aa268a) moves from the signer end (0x75ec) to 0x156c.
--- Modified 2026-12-18 (Yukon, P7 = X1a + X1b on PR 1016, X1a part: shared conversion stubs): the convert calls of layers 1..3 reach the 4-word heads at 0x1444 + 16 l; `Placed` takes the shared setup (0x1484), digits (0x149c) and return (0x1568); the old `convert_shared` block moved to TreeLeafFieldPrf; PiHiker's shared conversion entry (ConvShare, 2026-12-16) ported from our link W2b.
+-- Modified 2026-12-18 (Yukon, merge M: hashsmasher420's gen-in-holes from PR 1017 (submission dff842df) on ty-perbole's PR 1016 (1faf5c68)): the signer image is 6,451 words (the generators overwrite dead runtime words, nothing is appended); `lift_at` needs the lifted block outside them (`DpBoot.clear`, by `decide`), `lift_hi` for blocks above 0x2550.
 -- Modified 2026-12-17. Relink the PR 1008 signer for the 69-word header adapted from PR 1007.
 -- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): the signer image is 6,760 words (RKursatV's fold table generator (FoldGen.tabCode, public PR 998, submission 61aa268a) appended) with the 2,400-byte stored segment at 0xfff6a0.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): the signer image is 6,732 words (the loop of PR 996's generator appended) with the 3,024-byte stored segment at 0xfff430.
@@ -621,7 +625,7 @@ structure Fits : Prop where
   small : p.extra.length ≤ 60640
   align : p.extra.length%16 = 0
   limit : 140252+4*p.rest.length+p.extra.length < MAX_PROGRAM_BYTES
-  words : p.rest.length = 3584
+  words : p.rest.length = 3495
   empty : p.extra.length = 0
 
 theorem length : p.tail.length = 339+p.rest.length := by
@@ -696,7 +700,7 @@ theorem runtime_link (h : p.Fits) : p.LinkAt p.runtime := by
 
 
 theorem lengths (h : p.Fits) :
-    p.runtime.code.length = 6259 ∧ p.runtime.data.length = 129552 ∧
+    p.runtime.code.length = 6170 ∧ p.runtime.data.length = 129552 ∧
     p.suffix.length = 54928 := by
   have ss : p.suffix.length = 54928 := by
     simp only [suffix,List.length_append,h.empty,Lower.books_length,fTables_length,
@@ -711,7 +715,7 @@ theorem lengths (h : p.Fits) :
     rw [dd,List.length_append,List.length_append,Ntt.data_length,List.length_replicate,ss]
   refine ⟨?_,n,ss⟩
   rw [Image.byteSize,n,h.words,h.empty] at sz
-  exact (show ∀ k : Nat, 4*k+129552 = 140252+4*3584+0 → k = 6259 by intro k; omega) _ sz
+  exact (show ∀ k : Nat, 4*k+129552 = 140252+4*3495+0 → k = 6170 by intro k; omega) _ sz
 
 theorem leading_length (h : p.Fits) : p.leading.length = 4896 := by
   simp only [leading,List.length_append,h.empty,Lower.books_length,fTables_length,
@@ -809,8 +813,8 @@ theorem base_addrs (h : p.Fits) :
   · rw [dataBase,d]; rfl
 
 theorem byteSize (h : p.Fits) :
-    p.image.byteSize = 13776+4*p.rest.length+p.extra.length := by
-  have k : p.image.code.length = 6348 :=
+    p.image.byteSize = 13420+4*p.rest.length+p.extra.length := by
+  have k : p.image.code.length = 6170 :=
     DpBoot.program_length (p.lengths h).1
   rw [Image.byteSize,k,(p.base_addrs h).2.2,h.words,h.empty]
 
@@ -821,8 +825,12 @@ theorem valid (h : p.Fits) : p.image.Valid ⟨2754⟩ layout69 := by
   rcases mem with rfl | rfl | rfl | rfl <;> rw [(p.base_addrs h).2.1] <;> decide
 
 theorem lift_at {a : Word} {block : List (BitVec 32)} (h : CodeAt p.runtime a block)
-    (lo : 0x1004 ≤ a.toNat) : CodeAt p.image a block :=
+    (lo : DpBoot.clear a.toNat block.length = true) : CodeAt p.image a block :=
   DpBoot.code_at h lo
+
+theorem lift_hi {a : Word} {block : List (BitVec 32)} (h : CodeAt p.runtime a block)
+    (hi : 0x260c ≤ a.toNat) : CodeAt p.image a block :=
+  p.lift_at h (DpBoot.clear_of_ge _ hi)
 
 /-- The 11-word `emit_var` helper lives in the signer's dead `unrankCode` tail at 0x1e94. -/
 theorem unrank_tail_at (h : p.Fits) :
@@ -904,10 +912,10 @@ theorem lift_transform (l : Fin 4) (u : Placed p.runtime l) : Placed p.image l :
 
 theorem link (h : p.Fits) : p.LinkAt p.image := by
   have u := p.runtime_link h
-  refine ⟨p.lift_lower h u.lower,p.lift_at u.route (by decide),p.lift_at u.picker (by decide),
+  refine ⟨p.lift_lower h u.lower,p.lift_hi u.route (by decide),p.lift_hi u.picker (by decide),
     p.lift_at u.children (by decide),fun l => p.lift_transform l (u.transform l),
-    fun l => p.lift_at (u.lowerExit l) ?_,p.lift_at u.topExit (by decide),
-    p.lift_at u.entry (by decide),p.lift_at u.beginAt (by decide),p.lift_at u.rest (by decide)⟩
+    fun l => p.lift_hi (u.lowerExit l) ?_,p.lift_at u.topExit (by decide),
+    p.lift_at u.entry (by decide),p.lift_at u.beginAt (by decide),p.lift_hi u.rest (by decide)⟩
   fin_cases l <;> decide
 
 theorem lift_guard (u : Sr.UO.Guard.Blocks p.runtime) : Sr.UO.Guard.Blocks p.image :=
@@ -1098,13 +1106,22 @@ theorem convert_driver_at : CodeAt p.image 0x1604 (NttBoot.driver 0xcf1ff06f#32)
   rw [p.image_eq]
   exact Link.convert_driver p.body (p.extra ++ Lower.books)
 
-/-- RKursatV's fold table generator at 0x156c (Yukon X1b); `Link.foldTab` is `FoldGen.tabCode`. -/
-theorem convert_tab_at : CodeAt p.image 0x156c FoldGen.tabCode := by
-  have e : Link.foldTab = FoldGen.tabCode := rfl
-  rw [← e]
+/-- The packer's moved callees at 0x156c (Yukon X3). -/
+theorem convert_tail_at : CodeAt p.image 0x156c ShrincsGolfCandidate.S2769.Machine.hlpPackTail := by
   refine p.lift_at ?_ (by decide)
   rw [p.image_eq]
-  exact Link.convert_tab p.body (p.extra ++ Lower.books)
+  exact Link.convert_tail p.body (p.extra ++ Lower.books)
+
+/-- The packer's `seg6` at 0x2550 (Yukon X4a; packer-tail move: Sikloon-btc, submission f21e2a3d). -/
+theorem seg6_at (h : p.Fits) : CodeAt p.image 0x2550 ShrincsGolfCandidate.S2769.Machine.hlpSeg6 :=
+  DpBoot.seg6_at (p.lengths h).1
+
+/-- The two pieces of the packer's last stage (Yukon X4b; packer-tail move: Sikloon-btc, submission f21e2a3d). -/
+theorem seg5a_at (h : p.Fits) : CodeAt p.image 0x2414 ShrincsGolfCandidate.S2769.Machine.hlpSeg5a :=
+  DpBoot.seg5a_at (p.lengths h).1
+
+theorem seg5b_at (h : p.Fits) : CodeAt p.image 0x25d8 ShrincsGolfCandidate.S2769.Machine.hlpSeg5b :=
+  DpBoot.seg5b_at (p.lengths h).1
 
 theorem scatter_initial (h : p.Fits) (embeddedAt : CodeAt p.image 0x5144 DpBoot.embedded) (lay : sub.layout = layout69) (code : sub.image .sign = p.image)
     (sk : SecretKey) (msg : Message) :
@@ -1119,7 +1136,7 @@ theorem scatter_initial (h : p.Fits) (embeddedAt : CodeAt p.image 0x5144 DpBoot.
     read_initial (im:=p.image) (by rw [base]; decide) bound sub sk msg lay code
   rw [base] at sp d
   obtain ⟨u,m,y,su,hm,hy,up,ur,ud,uroute,um⟩ :=
-    DpBoot.startup (im:=p.runtime) (pre:=p.leading) (p.lengths h).1 embeddedAt p.convert_driver_at p.convert_tab_at
+    DpBoot.startup (im:=p.runtime) (pre:=p.leading) (p.lengths h).1 embeddedAt p.convert_driver_at
       (p.leading_length h) (p.leading_decode h) hp sp (p.boot_pad h sub sk msg lay code) d
       (p.boot_gap h sub sk msg lay code)
   rw [← p.leading_suffix] at ud

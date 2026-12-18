@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 (Yukon, X4b: packer `seg5` in two pieces in dead runtime words at 0x2414 and 0x25d8; packer-tail move: Sikloon-btc, submission f21e2a3d): `TwinsSpec` no longer carries the unused `pickCode` fact (its words at 0x2414 hold packer code).
 -- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
@@ -1528,7 +1529,7 @@ private theorem check_tree {im : Image} {orig : MachineState} {u i j : Nat}
 end RvsTwinsImpl
 
 theorem twins_run {im : Image} (hc : CodeAt im 0x6818 twinsCode) : TwinsSpec im := by
-  intro hsort _ u s a b x y hu hv cand
+  intro hsort u s a b x y hu hv cand
   have code := RvsTwinsImpl.code_of hc hsort
   obtain ⟨m, n, l, r, eq, sl, sr, evl, evr, idxl, idxr⟩ := cand.rows
   have shape := Guard.describes_fts hu

@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 (Yukon, X5: one-byte-distance keygen stream and a 19-word unpacking loop; one-byte-distance keygen decoder: YBHM056, submission 4c9c375c): the key generator is 1744 words, 7349 bytes.
 -- Source: RKursatV, public shrincs.golf PR 998 (submission 61aa268a): key generator; taken unchanged apart from this line.
 -- Modified 2026-12-17 (Yukon, keygen v7): one keygen chain loop serves both chain kinds; bit 2 of x8 skips the absorbing words of each turn.
 -- Modified 2026-12-17 (Yukon, keygen v6): the two keygen chain headers share one head; bit 2 of the call base x8 picks the plain or the absorbing loop.
@@ -95,7 +96,7 @@ theorem body_length : (searchBody rest).length = 192+rest.length := by
     show emptyCode.length = 2 from rfl]
   omega
 
-theorem packed_size : (packedImage rest).byteSize = 3825+4*rest.length := by
+theorem packed_size : (packedImage rest).byteSize = 3793+4*rest.length := by
   rw [packedImage,kg_boot_size,body_length]
   omega
 
@@ -210,11 +211,11 @@ theorem ending_length : (ending rest).length = 129+rest.length := by
   rw [ending,List.length_cons,List.length_append,show resultCode.length = 128 from rfl]
   omega
 
-theorem program_size : (program rest).byteSize = 4341+4*rest.length := by
+theorem program_size : (program rest).byteSize = 4309+4*rest.length := by
   rw [program,packed_size,ending_length]
   omega
 
-theorem program_fits : (program rest).byteSize < MAX_PROGRAM_BYTES ↔ rest.length < 261059 := by
+theorem program_fits : (program rest).byteSize < MAX_PROGRAM_BYTES ↔ rest.length < 261067 := by
   rw [program_size,MAX_PROGRAM_BYTES]
   omega
 
@@ -10242,15 +10243,15 @@ variable (tail : List (BitVec 32))
 
 def linked := Select.code 0xd31ff06f tail
 
-theorem linked_size : (program (linked tail)).byteSize = 5141 + 4*tail.length := by
+theorem linked_size : (program (linked tail)).byteSize = 5109 + 4*tail.length := by
   rw [program_size,linked,Select.code_length]
   omega
 
-theorem linked_fits : (program (linked tail)).byteSize < MAX_PROGRAM_BYTES ↔ tail.length < 260859 := by
+theorem linked_fits : (program (linked tail)).byteSize < MAX_PROGRAM_BYTES ↔ tail.length < 260867 := by
   rw [program_fits,linked,Select.code_length]
   omega
 
-theorem linked_at (fit : tail.length < 260859) :
+theorem linked_at (fit : tail.length < 260867) :
     Select.Installed (program (linked tail)) 0x1c34 0x1a34 ∧
     CodeAt (program (linked tail)) 0x1f54 tail := by
   have link := result_link (linked tail) (by rw [linked,Select.code_length,MAX_PROGRAM_BYTES]; omega)
@@ -10264,7 +10265,7 @@ theorem children_of_runs
       (BitVec.ofNat 64 0xfed310)) : Children tail :=
   Select.direct_children (base := 0x1c34) runs
 
-theorem driver_of_children (fit : tail.length < 260859) (children : Children tail) :
+theorem driver_of_children (fit : tail.length < 260867) (children : Children tail) :
     Driver (linked tail) := by
   intro u ys m n l r shape sp
   have c := Select.continuation (fill := 0x17e8) (ys := ys) (linked_at tail fit).1 children shape sp
@@ -10277,14 +10278,14 @@ theorem driver_of_children (fit : tail.length < 260859) (children : Children tai
       (fun _ _ _ _ _ res => ⟨by rw [sp]; exact res.1.1,res.2⟩)
 
 theorem keygen_ok_of_children (imgs : Program → Image)
-    (code : imgs .keygen = program (linked tail)) (fit : tail.length < 260859)
+    (code : imgs .keygen = program (linked tail)) (fit : tail.length < 260867)
     (linked_len : (linked tail).length = 760) (children : Children tail) : Top.ProgOkP layout69 imgs .keygen :=
   progOk_of_driver (linked tail) imgs code (by rw [linked,Select.code_length,MAX_PROGRAM_BYTES]; omega)
     linked_len (driver_of_children tail fit children)
 
 def continuation := linked Select.Fallback.keygenTailK
 
-theorem tail_fit : Select.Fallback.keygenTailK.length < 260859 := by
+theorem tail_fit : Select.Fallback.keygenTailK.length < 260867 := by
   rw [Select.Fallback.keygenTailK,Select.Fallback.schedule_lengthK]
   decide
 
@@ -10297,7 +10298,7 @@ theorem continuation_words : continuation.length = 760 := by
   rw [continuation,linked,Select.code_length,Select.Fallback.keygenTailK,
     Select.Fallback.schedule_lengthK]
 
-theorem continuation_size : (program continuation).byteSize = 7381 := by
+theorem continuation_size : (program continuation).byteSize = 7349 := by
   rw [continuation,linked_size,Select.Fallback.keygenTailK,Select.Fallback.schedule_lengthK]
 
 theorem continuation_at : CodeAt (program continuation) 0x1f54 Select.Fallback.keygenTailK :=
@@ -10333,12 +10334,12 @@ def images69 (sg : Image) : Program → Image
 
 theorem installed (sg : Image) : images69 sg .keygen = program continuation := rfl
 
-theorem keygen_byteSize (sg : Image) : (images69 sg .keygen).byteSize = 7381 :=
+theorem keygen_byteSize (sg : Image) : (images69 sg .keygen).byteSize = 7349 :=
   continuation_size
 
 /-- The table lengths fix the initial stack pointer independently of the signer. -/
 theorem keygen_extent :
-    (program continuation).code.length = 1752 ∧
+    (program continuation).code.length = 1744 ∧
     (program continuation).data.length = 373 ∧
     dataBase (program continuation) = 0xfffe80 := by
   have layout := kg_boot_data (searchBody (ending continuation))
@@ -10347,7 +10348,7 @@ theorem keygen_extent :
   refine ⟨?_,data,layout.2.1⟩
   have size := continuation_size
   rw [Image.byteSize,data] at size
-  exact (show ∀ n : Nat, 4*n + 373 = 7381 → n = 1752 by intro n; omega) _ size
+  exact (show ∀ n : Nat, 4*n + 373 = 7349 → n = 1744 by intro n; omega) _ size
 
 theorem keygen_valid : (program continuation).Valid Red.Sizes69 layout69 := by
   refine ⟨continuation_size.trans_lt (by decide), ?_⟩

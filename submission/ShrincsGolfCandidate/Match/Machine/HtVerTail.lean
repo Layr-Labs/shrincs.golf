@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 (Yukon, P4 = W2a on PR 1016: tighter proved verify cycle bounds (FTS level/whole, HT tail, chain cover), proof only, programs unchanged; Yukon W2a port, from Yukon link W2a, after ty-perbole PR 1006, Sikloon-btc PR 1002, PiHiker PR 993 and matejbester PR 974).
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
@@ -365,6 +366,10 @@ theorem top_idx (lf : Nat) (h : lf < htN 3) : leafIdx 3 lf / 2 ^ (pathLen 3 lf -
 
 abbrev tlRng (s0 : MachineState) : List (Nat × Nat) := [(0x1000, 0x1060), (spn s0 + 104, spn s0 + 160)]
 
+/-- Tail cycles of layer `l`: the climb set-up and first body (117), 92 per turn (at most 7 on the height-9 layers,
+8 on layer 1), then the jump to the next layer (44) or, on the top layer, the last turn and the packed key (127 + 108). -/
+def tailK (l : Nat) : Nat := if l = 3 then 996 else if l = 1 then 897 else 805
+
 section
 variable (PK : PackedSpec)
 include PK
@@ -372,7 +377,7 @@ include PK
 theorem tail_spec (V : Env s0 gd p authTop) {s : MachineState} (hF : Fr s0 s) {l : Nat} (hl : l < 4) (hR : LR s0 l (htTree l gd.pos.nat) (gd.pos.leafAt l) s)
     (hpc : s.pc = pcv 154) {la : Node} (hmk : InMerkle la) {auth0 : Node} (hn : NodeRegs s .x10 .x11 .x12 la) (h0 : A0 s auth0) (hP : PtrAt s0 s (laySlot gd.pos l)) :
     SimRun verifyImage s (tailM gd.pos p (keyResidue s0) authTop auth0 l la) 1050 (fun t o c => ∃ r, o = some r ∧ Done gd.pos s0 t l r ∧ RegsPreserved allClob s t ∧
-      MemEqOutside (tlRng s0) s t ∧ Cost c 1100 (9 + if l = 3 then 2 else 0)) := by
+      MemEqOutside (tlRng s0) s t ∧ Cost c (tailK l) (9 + if l = 3 then 2 else 0)) := by
   have hid : ∀ r ∈ allClob, r ∈ allClob := fun _ h => h
   have hlf := leafAt_lt gd.pos l hl
   have hs1 := shallow_le l _ hl hlf
@@ -457,13 +462,18 @@ theorem tail_spec (V : Env s0 gd p authTop) {s : MachineState} (hF : Fr s0 s) {l
     refine simPure _ (Steps.refl y) ⟨_, rfl, Or.inr ⟨rfl, py, key⟩,
       (rv.trans (w4.mono (c₂ := allClob) (by decide)) hid hid).trans fy.1 hid hid,
       fun a ha => ((mv.trans w5).trans fy.2) a fun r hr => ha r (by simp at hr; simp [hr]),
-      costMono (costAdd t5 (costAdd v5 (costAdd w6 (costAdd cy (costSteps 0 0))))) (by omega) (by omega)⟩
+      costMono (costAdd t5 (costAdd v5 (costAdd w6 (costAdd cy (costSteps 0 0)))))
+        (by have e : tailK 3 = 996 := rfl
+            omega) (by omega)⟩
   · simp only [if_neg h3] at hslot ⊢
     rw [atPc, if_neg (by rw [hc, if_neg h3]; omega)] at v1
     obtain ⟨w, k, cyc, hk, hcy, s2, w1, w2, w3, w4, w5, w6⟩ := next_layer V (by omega) v1 hslot.1 v2 (slot_sib V hFv hslot.1 nd v2.hb)
     refine (simPure _ s2 ⟨_, rfl, Or.inl ⟨by omega, w1, w2, w3, by rw [hslot.2]; exact w4⟩, rv.trans (w5.mono (c₂ := allClob) (by decide)) hid hid,
       fun a ha => (w6 a fun r hr => ha r (by simp at hr; simp [hr])).trans (mv a fun r hr => ha r (by simp at hr; simp [hr])),
-      costMono (costAdd t5 (costAdd v5 (costSteps _ _))) (by omega) (by omega)⟩).conseq (by omega) (fun _ _ _ h _ => h)
+      costMono (costAdd t5 (costAdd v5 (costSteps _ _)))
+        (by have e : tailK l = 805 + 92 * (htHeight l - 9) := by
+              unfold tailK; rw [hH, if_neg h3]; split_ifs <;> omega
+            omega) (by omega)⟩).conseq (by omega) (fun _ _ _ h _ => h)
 
 end
 end ShrincsGolfCandidate.S2769.Machine.Survive.HtVer

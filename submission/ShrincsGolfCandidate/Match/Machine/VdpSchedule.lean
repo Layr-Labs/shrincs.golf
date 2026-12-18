@@ -1,3 +1,7 @@
+-- Modified 2026-12-18 (Yukon, P6 = Y6 on PR 1016: verifier info rows as a byte stream): verifier pcs behind the tail unpacker moved up 8 bytes; the rank install `RankBoot.vsgCode` is 154 words; handoff, fold body and its exit follow at 0x3404/0x3414/0x3434 (jumps re-encoded); 273 boot words; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
+-- Modified 2026-12-18 (Yukon, P3 = Y3 on PR 1016: verifier rounds generator): verifier pcs behind the tail unpacker moved up 40 bytes; the rank install `RankBoot.vsgCode` is 152 words; handoff, fold body and its exit follow at 0x33fc/0x340c/0x342c (jumps re-encoded); 271 boot words; the verifier stores round rows 0, 1, 2 and 14 and generates rows 3..13 at start-up (cut C3): disk 1,440 bytes at 0xfffa60, verifier 10,912 bytes.
+-- Modified 2026-12-18 (Yukon, P2 = Y2 on PR 1016: verifier info rows copy): verifier pcs behind the tail unpacker moved up 64 bytes; the rank install `RankBoot.vsgCode` is 142 words; handoff, fold body and its exit follow at 0x33d4/0x33e4/0x3404 (jumps re-encoded); 261 boot words; the verifier stores info rows 0..31 and 48..71 and copies rows 32..47 from rows 0..15 at start-up (cut C4): disk 1,520 bytes at 0xfffa10, verifier 10,952 bytes.
+-- Modified 2026-12-18 (Yukon, P1 = Y1 on PR 1016: verifier divisor fill): verifier pcs behind the tail unpacker moved up 36 bytes (dictionary loop 40); the rank install is the verifier's `RankBoot.vsgCode` (126 words); handoff, fold body and its exit follow at 0x3394/0x33a4/0x33c4 (jumps re-encoded); 245 boot words; the verifier stores divisors 0..9, 41, 42 and fills the 32 equal cells 9..40 at start-up (cut C2): disk 1,648 bytes at 0xfff990, verifier 11,016 bytes.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the rank install at 0x319c is `RankBoot.sgCode` (PR 996's 85-word generator and the 32-word tail unpacker, 117 words for 61), as in our level m; the handoff, fold body, its exit and the bulk copy move up by 56 words (0x3370, 0x3380, 0x33a0, 0x33a4) and the jumps into and out of them follow; the boot region is 236 words; the row groups cost 110 fewer cycles per call.
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified 2026-12-16 by ty-perbole. Count plain and table pairs, join parity paths.
@@ -39,7 +43,7 @@ set_option maxHeartbeats 1800000
 
 def prepareCode : List (BitVec 32) := [
   0x00010413#32, 0x00ff44b7#32, 0xc9048493#32, 0x00fe15b7#32, 0x80058593#32,
-  0x00100393#32, 0x0075b023#32, 0x1b640513#32, 0x288000ef#32]
+  0x00100393#32, 0x0075b023#32, 0x1b640513#32, 0x31c000ef#32]
 shrincs_block prepareBlock := symRun {} prepareCode 0x30d8#64 10
 
 def seedACode : List (BitVec 32) := [0x00100513#32, 0xfb9ff0ef#32]
@@ -165,17 +169,17 @@ theorem broad_cycles : 4 + (groupCost 54 10 0 (8+1) + 3*(8+1)) + groupCost 54 10
   rfl
 
 def handoffCode : List (BitVec 32) := [
-  0x000010b7#32, 0x00408093#32, 0x00fa0137#32, 0xe95fe06f#32]
-shrincs_block handoffBlock := symRun {} handoffCode 0x3370#64 5
+  0x000010b7#32, 0x00408093#32, 0x00fa0137#32, 0xe01fe06f#32]
+shrincs_block handoffBlock := symRun {} handoffCode 0x3404#64 5
 
-def foldExit : List (BitVec 32) := [0xd5dff06f#32]
-shrincs_block foldExitBlock := symRun {} foldExit 0x33a0#64 2
+def foldExit : List (BitVec 32) := [0xcc9ff06f#32]
+shrincs_block foldExitBlock := symRun {} foldExit 0x3434#64 2
 
 def synthCode := runtimeCode ++ prepareCode ++ seedACode ++ setACode ++ loopACode ++ lastACode ++
   resumeBCode ++ tailBCode ++ resumeCCode ++ seedCCode ++ setCCode ++ loopCCode ++ lastCCode ++
-  RankBoot.sgCode ++ handoffCode ++ FoldStream.bodyCode ++ foldExit ++ Bulk.code
+  RankBoot.vsgCode ++ handoffCode ++ FoldStream.bodyCode ++ foldExit ++ Bulk.code
 
-theorem synth_length : synthCode.length = 236 := by rfl
+theorem synth_length : synthCode.length = 273 := by rfl
 
 structure Schedule (im : Image) : Prop where
   engine : Engine im
@@ -191,13 +195,13 @@ structure Schedule (im : Image) : Prop where
   setC : CodeAt im 0x315c setCCode
   loopC : CodeAt im 0x316c loopCCode
   lastC : CodeAt im 0x3184 lastCCode
-  ranks : CodeAt im 0x319c RankBoot.sgCode
-  handoff : CodeAt im 0x3370 handoffCode
-  folds : CodeAt im 0x3380 FoldStream.bodyCode
-  exitFold : CodeAt im 0x33a0 foldExit
+  ranks : CodeAt im 0x319c RankBoot.vsgCode
+  handoff : CodeAt im 0x3404 handoffCode
+  folds : CodeAt im 0x3414 FoldStream.bodyCode
+  exitFold : CodeAt im 0x3434 foldExit
 
 theorem schedule {im : Image} (hc : CodeAt im 0x3034 synthCode) : Schedule im :=
-  ⟨engine (CodeAt.sub hc 0 41 (by decide)) (CodeAt.sub hc 220 16 (by decide)),
+  ⟨engine (CodeAt.sub hc 0 41 (by decide)) (CodeAt.sub hc 257 16 (by decide)),
    CodeAt.sub hc 41 9 (by decide),
    CodeAt.sub hc 50 2 (by decide),
    CodeAt.sub hc 52 2 (by decide),
@@ -210,10 +214,10 @@ theorem schedule {im : Image} (hc : CodeAt im 0x3034 synthCode) : Schedule im :=
    CodeAt.sub hc 74 4 (by decide),
    CodeAt.sub hc 78 6 (by decide),
    CodeAt.sub hc 84 6 (by decide),
-   CodeAt.sub hc 90 117 (by decide),
-   CodeAt.sub hc 207 4 (by decide),
-   CodeAt.sub hc 211 8 (by decide),
-   CodeAt.sub hc 219 1 (by decide)⟩
+   CodeAt.sub hc 90 154 (by decide),
+   CodeAt.sub hc 244 4 (by decide),
+   CodeAt.sub hc 248 8 (by decide),
+   CodeAt.sub hc 256 1 (by decide)⟩
 
 
 end ShrincsGolfCandidate.S2769.Machine.Vdp

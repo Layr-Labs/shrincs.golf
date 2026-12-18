@@ -1,3 +1,8 @@
+-- Modified 2026-12-18 (Yukon, P6 = Y6 on PR 1016: verifier info rows as a byte stream): verifier pcs behind the tail unpacker moved up 8 bytes; the payload is read at 0xfffc40; the pass subtracts 1,552 from x2; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
+-- Modified 2026-12-18 (Yukon, P5 = Y5 on PR 1016: verifier fold dictionary nibble code): the payload (264 bytes) is read at 0xfffb70; the pass subtracts 1,344 from x2; the fold dictionary is stored as 103 nibble bytes and 19 escapes (cut C1): disk 1,168 bytes at 0xfffb70, verifier 10,728 bytes.
+-- Modified 2026-12-18 (Yukon, P3 = Y3 on PR 1016: verifier rounds generator): verifier pcs behind the tail unpacker moved up 40 bytes; the payload is read at 0xfffa60; the pass subtracts 1,072 from x2; the verifier stores round rows 0, 1, 2 and 14 and generates rows 3..13 at start-up (cut C3): disk 1,440 bytes at 0xfffa60, verifier 10,912 bytes.
+-- Modified 2026-12-18 (Yukon, P2 = Y2 on PR 1016: verifier info rows copy): verifier pcs behind the tail unpacker moved up 64 bytes; the payload is read at 0xfffa10; the pass subtracts 992 from x2; the verifier stores info rows 0..31 and 48..71 and copies rows 32..47 from rows 0..15 at start-up (cut C4): disk 1,520 bytes at 0xfffa10, verifier 10,952 bytes.
+-- Modified 2026-12-18 (Yukon, P1 = Y1 on PR 1016: verifier divisor fill): verifier pcs behind the tail unpacker moved up 36 bytes (dictionary loop 40); the payload is read at 0xfff990 (the disk is 128 bytes shorter); the pass subtracts 864 from x2; the verifier stores divisors 0..9, 41, 42 and fills the 32 equal cells 9..40 at start-up (cut C2): disk 1,648 bytes at 0xfff990, verifier 11,016 bytes.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the disk starts at 0xfff910 (0x600 higher: the rank part is 1,536 bytes shorter) and the decoder moved up by 56 words to 0x33e4; its addresses follow.
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified 2026-12-16 by ty-perbole. Count plain and table pairs, join parity paths.
@@ -30,7 +35,7 @@ def records : Nat := 0x000701b8010174000d01b8010174001b01b6670172002901b52203700
 def result : Nat := 0x00006621201f21201f21201f21201f21201f21201f21201f216564635b5a201f21201f21201f21201f21201f21201f21201f21206261605f5a1f21201f21201f21201f21201f21201f21201f21201f5e5d5c5b5a5857595857595857595857595857595857595857595857565554175251535251535251535251535251535251535251535251504f4e4d4749484749484749484749484749484749484749484749484c4b4a4948474948474948474948474948474948474948474948474645443e403f3e403f3e403f3e403f3e403f3e403f3e403f3e403f434241403f3e403f3e403f3e403f3e403f3e403f3e403f3e403f3e0201003d31302f2e2d333231302f2e2d333231303c3b3a2928302f2e2d333231302f2e2d333231302f3938373635342e2d333231302f2e2d333231302f2e2d2c2b2a29282221201f1e1d1c2221201f1e1d1c22212027262524231d1c2221201f1e1d1c2221201f1e1d1c1b1a1918170908070605040a0908070605040a090807061615141308070605040a0908070605040a090807061211100f040a0908070605040a0908070605040a09080e0d0c0b0605040a0908070605040a09080706050403020100
 
 def ptr (i : Nat) := W (0xfff630+i)
-def src (r : Nat) := W (0xfff910+r)
+def src (r : Nat) := W (0xfffc40+r)
 def rd (i : Nat) := byteOf records (7*i)
 def stride (i : Nat) := W (byteOf records (7*i+1))
 def threshold (i : Nat) := W (byteOf records (7*i+2))
@@ -42,7 +47,7 @@ def pay (i : Nat) := if x i+1 = threshold i then 6 else 5
 def input (r : Nat) : Word := (payload[r]?.getD 0).zeroExtend 64
 
 abbrev Header (i r : Nat) : Prop :=
-  r+1 < 528 ∧ rd i = r+2 ∧ x i = input r ∧ stride i = input (r+1) >>> 5 ∧
+  r+1 < 264 ∧ rd i = r+2 ∧ x i = input r ∧ stride i = input (r+1) >>> 5 ∧
   threshold i = input r + (input (r+1) >>> 5) ∧ stop i = (input (r+1) &&& 31) + ptr i
 
 def valid (i : Nat) : Bool :=
@@ -68,7 +73,7 @@ theorem target : Lz.bytesMatch (wordsLE (FoldStream.cells.take 55)) result 0 = t
 abbrev span : List (Nat × Nat) := [(0xfff630,0xfff7e8)]
 
 structure Mem (s : MachineState) (i : Nat) : Prop where
-  ld : DataAt payload 0xfff910 s
+  ld : DataAt payload 0xfffc40 s
   out : BytesAt s 0xfff630 i result
 
 variable {im : Image} {s t : MachineState} {i r : Nat}
@@ -84,9 +89,9 @@ theorem Mem.store (h : Mem s i) (hi : i < 440) :
   refine ⟨⟨?_,?_⟩,out⟩
   · intro j hj
     refine (out _ ?_).trans (h.ld j hj)
-    have len : payload.length = 528 := rfl
+    have len : payload.length = 264 := rfl
     rw [len] at hj
-    simp only [span,List.forall_mem_singleton,bv_ofNat_toNat_of_lt (by omega : 0xfff910+8*j < 2^64)]
+    simp only [span,List.forall_mem_singleton,bv_ofNat_toNat_of_lt (by omega : 0xfffc40+8*j < 2^64)]
     omega
   · intro j hj
     unfold ptr W
@@ -124,23 +129,23 @@ shrincs_block resetB := symRun {} reset 0x1000#64 1
 shrincs_block moreB := symRun {} more 0x1000#64 1
 shrincs_block nextB := symRun {} nextToken 0x1000#64 1
 
-theorem setup_run (hc : CodeAt im 0x33e4 indices) (hp : s.pc = 0x33e4)
-    (hr : s.getReg .x2 = W 0xfff910) (ld : DataAt payload 0xfff910 s) :
-    ∃ t, Steps im s 4 4 t ∧ t.pc = 0x33f4 ∧ BaseAt t 0 14 ∧ ∀ a, t.getMem a = s.getMem a := by
-  have c : CodeAt im 0x33e4 setup := CodeAt.sub hc 0 4 (by decide)
+theorem setup_run (hc : CodeAt im 0x3478 indices) (hp : s.pc = 0x3478)
+    (hr : s.getReg .x2 = W 0xfffc40) (ld : DataAt payload 0xfffc40 s) :
+    ∃ t, Steps im s 4 4 t ∧ t.pc = 0x3488 ∧ BaseAt t 0 14 ∧ ∀ a, t.getMem a = s.getMem a := by
+  have c : CodeAt im 0x3478 setup := CodeAt.sub hc 0 4 (by decide)
   refine ⟨_,symRun_reloc setupB rfl c s hp trivial,rfl,
     ⟨?_,?_,?_,?_,⟨fun j hj => ld j hj,fun j hj => by omega⟩⟩,fun _ => rfl⟩
   all_goals simp only [SymState.toState_getReg,setupB.res,RegFile.get,E.eval,BinOp.eval,hr]; rfl
 
-theorem get_input (h : DataAt payload 0xfff910 s) (hr : r < 528) :
+theorem get_input (h : DataAt payload 0xfffc40 s) (hr : r < 264) :
     (s.getByte (src r)).zeroExtend 64 = input r := by
-  have len : payload.length = 528 := rfl
+  have len : payload.length = 264 := rfl
   unfold src input
-  rw [Lz.getByte_of_dataAt (D := 0xfff910) (by decide) h r (by rw [len]; omega) (by omega)]
+  rw [Lz.getByte_of_dataAt (D := 0xfffc40) (by decide) h r (by rw [len]; omega) (by omega)]
 
-theorem head_run (hc : CodeAt im 0x33e4 indices) (hp : s.pc = 0x33f4)
+theorem head_run (hc : CodeAt im 0x3478 indices) (hp : s.pc = 0x3488)
     (h : BaseAt s i r) (ok : Header i r) :
-    ∃ t, Steps im s 7 7 t ∧ t.pc = 0x3410 ∧ Row t i (x i) i ∧ ∀ a, t.getMem a = s.getMem a := by
+    ∃ t, Steps im s 7 7 t ∧ t.pc = 0x34a4 ∧ Row t i (x i) i ∧ ∀ a, t.getMem a = s.getMem a := by
   obtain ⟨hr,er,ex,ed,eb,es⟩ := ok
   have a0 : s.getReg .x28 + signExtend12 0#12 = src r := by rw [h.rp]; exact BitVec.add_zero _
   have v0 : accessValid (s.getReg .x28 + signExtend12 0#12) 1 = true := by
@@ -152,7 +157,7 @@ theorem head_run (hc : CodeAt im 0x33e4 indices) (hp : s.pc = 0x33f4)
     ((CodeAt.fetch_at hc 4 0x000e4303#32 rfl s hp).trans rfl) v0
   rw [a0,get_input (r:=r) h.mem.ld (by omega)] at one
   let u := (s.setReg .x6 (input r)).setPC (s.pc+4)
-  have pu : u.pc = 0x33f8 := by change s.pc + 4 = _; rw [hp]; rfl
+  have pu : u.pc = 0x348c := by change s.pc + 4 = _; rw [hp]; rfl
   have a1 : u.getReg .x28 + signExtend12 1#12 = src (r+1) := by
     change s.getReg .x28 + 1#64 = _
     rw [h.rp,src,src,← Nat.add_assoc]
@@ -164,11 +169,11 @@ theorem head_run (hc : CodeAt im 0x33e4 indices) (hp : s.pc = 0x33f4)
     rw [bv_ofNat_toNat_of_lt (by omega)]; omega
   have two := Steps.of_lbu (rd := .x7) (rs1 := .x28) (off := 1#12)
     ((CodeAt.fetch_at hc 5 0x001e4383#32 rfl u pu).trans rfl) v1
-  have ld : DataAt payload 0xfff910 u := fun j hj => h.mem.ld j hj
+  have ld : DataAt payload 0xfffc40 u := fun j hj => h.mem.ld j hj
   rw [a1,get_input ld hr] at two
   let v := (u.setReg .x7 (input (r+1))).setPC (u.pc+4)
-  have pv : v.pc = 0x33fc := by change u.pc + 4 = _; rw [pu]; rfl
-  have c : CodeAt im 0x33fc head := CodeAt.sub hc 6 5 (by decide)
+  have pv : v.pc = 0x3490 := by change u.pc + 4 = _; rw [pu]; rfl
+  have c : CodeAt im 0x3490 head := CodeAt.sub hc 6 5 (by decide)
   have three := symRun_reloc headB rfl c v pv trivial
   refine ⟨_,(one.trans two).trans three,rfl,
     ⟨⟨h.sp,h.wp,h.lim,?_,h.mem.keep (fun _ => rfl)⟩,ex.symm,Eq.trans ?_ es.symm,ed.symm,eb.symm⟩,
@@ -179,16 +184,16 @@ theorem head_run (hc : CodeAt im 0x33e4 indices) (hp : s.pc = 0x33f4)
   · change (input (r+1) &&& 31) + s.getReg .x10 = _
     rw [h.wp]
 
-theorem write_run (hc : CodeAt im 0x33e4 indices) (hp : s.pc = 0x3410)
+theorem write_run (hc : CodeAt im 0x3478 indices) (hp : s.pc = 0x34a4)
     (h : Row s i (x i) i) (hi : i < 440) :
-    ∃ t, Steps im s 4 4 t ∧ t.pc = (if x i+1 = threshold i then 0x3420 else 0x3424) ∧
+    ∃ t, Steps im s 4 4 t ∧ t.pc = (if x i+1 = threshold i then 0x34b4 else 0x34b8) ∧
       Row t i (x i+1) (i+1) ∧ MemEqOutside span s t := by
   have store := Lz.sb_step hc 11 (w := 0x00650023#32) (rs1 := .x10) (rs2 := .x6)
     rfl rfl hp (B := 0xfff630) (n:=440) (x:=byteOf result i) (by decide) hi h.wp h.val
   let u := (s.setByte (ptr i) (BitVec.ofNat 8 (byteOf result i))).setPC (s.pc+4)
-  have pu : u.pc = 0x3414 := by change s.pc+4 = _; rw [hp]; rfl
+  have pu : u.pc = 0x34a8 := by change s.pc+4 = _; rw [hp]; rfl
   obtain ⟨mu,fr⟩ := h.mem.store hi
-  have c : CodeAt im 0x3414 bump := CodeAt.sub hc 12 3 (by decide)
+  have c : CodeAt im 0x34a8 bump := CodeAt.sub hc 12 3 (by decide)
   have run := symRun_reloc bumpB rfl c u pu trivial
   have add : s.getReg .x10+1#64 = ptr (i+1) := by
     rw [h.wp,ptr,ptr,← Nat.add_assoc]
@@ -197,22 +202,22 @@ theorem write_run (hc : CodeAt im 0x33e4 indices) (hp : s.pc = 0x3410)
   refine ⟨_,store.trans run,?_,⟨⟨h.sp,add,h.lim,h.rp,mu.keep (fun _ => rfl)⟩,
     val,h.last,h.delta,h.bound⟩,fun a ha => fr a ha⟩
   change (if (s.getReg .x6+1#64 != s.getReg .x13) = true then 4112#64 else 4108#64) +
-    (0x3414#64 - 0x1000#64) = _
+    (0x34a8#64 - 0x1000#64) = _
   simp only [val,h.bound,bne_iff_ne]
   by_cases e : x i+1 = threshold i
   · rw [if_neg (not_not.mpr e),if_pos e] <;> rfl
   · rw [if_pos e,if_neg e] <;> rfl
 
-theorem emit_run (hc : CodeAt im 0x33e4 indices) (hp : s.pc = 0x3410)
+theorem emit_run (hc : CodeAt im 0x3478 indices) (hp : s.pc = 0x34a4)
     (h : Row s i (x i) i) (hi : i < 440) :
-    ∃ t, Steps im s (pay i) (pay i) t ∧ t.pc = (if ptr (i+1) = stop i then 0x3428 else 0x3410) ∧
+    ∃ t, Steps im s (pay i) (pay i) t ∧ t.pc = (if ptr (i+1) = stop i then 0x34bc else 0x34a4) ∧
       Row t i (after i) (i+1) ∧ MemEqOutside span s t := by
   obtain ⟨u,pre,pu,hu,fr⟩ := write_run hc hp h hi
-  have midway : ∃ v, Steps im s (pay i-1) (pay i-1) v ∧ v.pc = 0x3424 ∧
+  have midway : ∃ v, Steps im s (pay i-1) (pay i-1) v ∧ v.pc = 0x34b8 ∧
       Row v i (after i) (i+1) ∧ MemEqOutside span s v := by
     by_cases e : x i+1 = threshold i
     · rw [if_pos e] at pu
-      have c : CodeAt im 0x3420 reset := CodeAt.sub hc 15 1 (by decide)
+      have c : CodeAt im 0x34b4 reset := CodeAt.sub hc 15 1 (by decide)
       have go := symRun_reloc resetB rfl c u pu trivial
       rw [pay,after,if_pos e,if_pos e]
       refine ⟨_,pre.trans go,rfl,⟨⟨hu.sp,hu.wp,hu.lim,hu.rp,hu.mem.keep (fun _ => rfl)⟩,
@@ -223,34 +228,34 @@ theorem emit_run (hc : CodeAt im 0x33e4 indices) (hp : s.pc = 0x3410)
       rw [pay,after,if_neg e,if_neg e]
       exact ⟨u,pre,pu,hu,fr⟩
   obtain ⟨v,run,pv,hv,out⟩ := midway
-  have c : CodeAt im 0x3424 more := CodeAt.sub hc 16 1 (by decide)
+  have c : CodeAt im 0x34b8 more := CodeAt.sub hc 16 1 (by decide)
   have go := symRun_reloc moreB rfl c v pv trivial
   have k : pay i-1+1 = pay i := by unfold pay; split <;> decide
   refine ⟨_,(run.trans go).of_eq k k,?_,⟨⟨hv.sp,hv.wp,hv.lim,hv.rp,hv.mem.keep (fun _ => rfl)⟩,
     hv.val,hv.last,hv.delta,hv.bound⟩,fun a ha => out a ha⟩
   change (if (v.getReg .x10 != v.getReg .x7) = true then 4076#64 else 4100#64) +
-    (0x3424#64 - 0x1000#64) = _
+    (0x34b8#64 - 0x1000#64) = _
   simp only [hv.wp,hv.last,bne_iff_ne]
   by_cases e : ptr (i+1) = stop i
   · rw [if_neg (not_not.mpr e),if_pos e] <;> rfl
   · rw [if_pos e,if_neg e] <;> rfl
 
-theorem token_run (hc : CodeAt im 0x33e4 indices) (hp : s.pc = 0x3428) (h : BaseAt s i r) :
-    ∃ t, Steps im s 1 1 t ∧ t.pc = (if ptr i = W 0xfff7e8 then 0x342c else 0x33f4) ∧
+theorem token_run (hc : CodeAt im 0x3478 indices) (hp : s.pc = 0x34bc) (h : BaseAt s i r) :
+    ∃ t, Steps im s 1 1 t ∧ t.pc = (if ptr i = W 0xfff7e8 then 0x34c0 else 0x3488) ∧
       BaseAt t i r ∧ ∀ a, t.getMem a = s.getMem a := by
-  have c : CodeAt im 0x3428 nextToken := CodeAt.sub hc 17 1 (by decide)
+  have c : CodeAt im 0x34bc nextToken := CodeAt.sub hc 17 1 (by decide)
   refine ⟨_,symRun_reloc nextB rfl c s hp trivial,?_,⟨h.sp,h.wp,h.lim,h.rp,h.mem.keep (fun _ => rfl)⟩,
     fun _ => rfl⟩
   change (if (s.getReg .x10 != s.getReg .x11) = true then 4044#64 else 4100#64) +
-    (0x3428#64 - 0x1000#64) = _
+    (0x34bc#64 - 0x1000#64) = _
   simp only [h.wp,h.lim,bne_iff_ne]
   by_cases e : ptr i = W 0xfff7e8
   · rw [if_neg (not_not.mpr e),if_pos e] <;> rfl
   · rw [if_pos e,if_neg e] <;> rfl
 
-theorem loop_run (hc : CodeAt im 0x33e4 indices) (n : Nat) (endEq : i+n=440) (hi : i < 440)
-    (hp : s.pc = 0x3410) (h : Row s i (x i) i) :
-    ∃ t, Steps im s (cost i) (cost i) t ∧ t.pc = 0x342c ∧ BaseAt t 440 116 ∧
+theorem loop_run (hc : CodeAt im 0x3478 indices) (n : Nat) (endEq : i+n=440) (hi : i < 440)
+    (hp : s.pc = 0x34a4) (h : Row s i (x i) i) :
+    ∃ t, Steps im s (cost i) (cost i) t ∧ t.pc = 0x34c0 ∧ BaseAt t 440 116 ∧
       MemEqOutside span s t := by
   induction n generalizing i s with
   | zero => omega
@@ -285,10 +290,10 @@ theorem loop_run (hc : CodeAt im 0x33e4 indices) (n : Nat) (endEq : i+n=440) (hi
 
 end Index
 
-theorem index_run {im : Image} {s : MachineState} (hc : CodeAt im 0x33e4 indices)
-    (hp : s.pc = 0x33e4) (hr : s.getReg .x2 = W 0xfff910) (ld : DataAt payload 0xfff910 s) :
-    ∃ t, Steps im s 2719 2719 t ∧ t.pc = 0x342c ∧ t.getReg .x2 = W 0xfff630 ∧
-      t.getReg .x10 = W 0xfff7e8 ∧ t.getReg .x28 = W 0xfff984 ∧
+theorem index_run {im : Image} {s : MachineState} (hc : CodeAt im 0x3478 indices)
+    (hp : s.pc = 0x3478) (hr : s.getReg .x2 = W 0xfffc40) (ld : DataAt payload 0xfffc40 s) :
+    ∃ t, Steps im s 2719 2719 t ∧ t.pc = 0x34c0 ∧ t.getReg .x2 = W 0xfff630 ∧
+      t.getReg .x10 = W 0xfff7e8 ∧ t.getReg .x28 = W 0xfffcb4 ∧
       DataAt (wordsLE (FoldStream.cells.take 55)) 0xfff630 t ∧
       MemEqOutside [(0xfff630,0xfff7e8)] s t := by
   obtain ⟨u,pre,pu,hu,mu⟩ := Index.setup_run hc hp hr ld

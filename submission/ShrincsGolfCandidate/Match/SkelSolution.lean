@@ -1,3 +1,9 @@
+-- Modified 2026-12-18 (Yukon, merge M2: the PR 1018 signer (submission 6e4de477: hashsmasher420's PR 1017 start-up code in dead signer words, ported to ty-perbole's PR 1016) with the PR 1019 verifier (submission 036d2e8c, P1-P6 on PR 1016)): keygen 7,381 + sign 28,204 + verify 10,528 = 46,113 bytes.
+-- Modified 2026-12-18 (Yukon, P6 = Y6 on PR 1016: verifier info rows as a byte stream): verifier 2,392 code words and 960 data bytes (10,528 bytes); total 46,513 bytes; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
+-- Modified 2026-12-18 (Yukon, P5 = Y5 on PR 1016: verifier fold dictionary nibble code): verifier 2,390 code words and 1,168 data bytes (10,728 bytes); total 46,713 bytes; the fold dictionary is stored as 103 nibble bytes and 19 escapes (cut C1): disk 1,168 bytes at 0xfffb70, verifier 10,728 bytes.
+-- Modified 2026-12-18 (Yukon, P3 = Y3 on PR 1016: verifier rounds generator): verifier 2,368 code words and 1,440 data bytes (10,912 bytes); total 46,897 bytes; the verifier stores round rows 0, 1, 2 and 14 and generates rows 3..13 at start-up (cut C3): disk 1,440 bytes at 0xfffa60, verifier 10,912 bytes.
+-- Modified 2026-12-18 (Yukon, P2 = Y2 on PR 1016: verifier info rows copy): verifier 2,358 code words and 1,520 data bytes (10,952 bytes); total 46,937 bytes; the verifier stores info rows 0..31 and 48..71 and copies rows 32..47 from rows 0..15 at start-up (cut C4): disk 1,520 bytes at 0xfffa10, verifier 10,952 bytes.
+-- Modified 2026-12-18 (Yukon, P1 = Y1 on PR 1016: verifier divisor fill): verifier 2,342 code words and 1,648 data bytes (11,016 bytes); total 47,001 bytes; the verifier stores divisors 0..9, 41, 42 and fills the 32 equal cells 9..40 at start-up (cut C2): disk 1,648 bytes at 0xfff990, verifier 11,016 bytes.
 -- Modified 2026-12-18 (Yukon, merge M: hashsmasher420's gen-in-holes from PR 1017 (submission dff842df) and bruce-104's dictionary base fold from PR 1014 (submission ee0d7198) on ty-perbole's PR 1016 (1faf5c68)): signer 6,451 code words and 2,400 data bytes (28,204 bytes), verifier 2,330 code words and 1,776 data bytes (11,096 bytes); total 46,681 bytes.
 -- Modified 2026-12-17. Relink the PR 1008 signer for the 69-word header adapted from PR 1007.
 -- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): signer 6,760 code words and 2,400 data bytes (29,440 bytes); total 47,925 bytes.
@@ -53,7 +59,7 @@ open ShrincsGolf Machine
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
 
 /-- The 423-word packer at 0x6e30 ends the signer image; its start-up generators sit in dead runtime words. -/
-def SignerCode.bytes : Nat := 7381 + 28204 + 11096
+def SignerCode.bytes : Nat := 7381 + 28204 + 10528
 
 open Survive Sr.UO.Retry in
 /-- Byte counts before any assumptions about how the seven routines execute. -/
@@ -61,7 +67,7 @@ theorem scheduled_extent (src : SignerCode) :
     ((Keygen.program Keygen.continuation).code.length = 1752 ∧
       (Keygen.program Keygen.continuation).data.length = 373) ∧
     (src.parts.image.code.length = 6451 ∧ src.parts.image.data.length = 2400) ∧
-    (Survive.verifyImage.code.length = 2330 ∧ Survive.verifyImage.data.length = 1776) := by
+    (Survive.verifyImage.code.length = 2392 ∧ Survive.verifyImage.data.length = 960) := by
   have data : src.parts.image.data.length = 2400 :=
     (src.parts.base_addrs (Signer.parts_fit src.length src.limit)).2.2
   have size : src.parts.image.byteSize = 28204 := src.sign_byteSize

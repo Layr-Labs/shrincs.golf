@@ -1,6 +1,5 @@
--- Modified 2026-12-18 (Yukon, rank loop in dead words on PR 1021): the signer image is 356 bytes smaller (start-up code in dead runtime words).
--- Modified 2026-12-18 (Yukon, R1: packer route table): `Release.inputs` keeps the route table too.
--- Modified 2026-12-18 (Yukon, P7 = X1a + X1b on PR 1016, X1b part: fold table generator in the conversion pad): signer size identity 112 bytes smaller; RKursatV's FoldGen.tabCode (public PR 998, submission 61aa268a) moves from the signer end (0x75ec) to 0x156c.
+-- Modified 2026-12-18 (Yukon, merge M: hashsmasher420's gen-in-holes from PR 1017 (submission dff842df) on ty-perbole's PR 1016 (1faf5c68)): `size`: 13,172 + 4 * words (the signer image is 400 bytes smaller than PR 1016's). This file is the PR 1017 version, unchanged.
+-- Modified 2026-12-17 (Yukon, gen in holes on PR 1008): `size`: the signer image is 400 bytes smaller (13,172 + 4 * words).
 -- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): the signer image is 1,584 bytes smaller than PR 1006's and its proved start-up 38,359 cycles shorter (fold tables from RKursatV's fold table generator (FoldGen.tabCode, public PR 998, submission 61aa268a)).
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): the signer image is 1,072 bytes smaller and its proved start-up 29,354 cycles shorter (PR 996 rank generator, level-l data).
 -- Modified 2026-12-16. Share conversion digits and place the signer NTT driver at 0x1604.
@@ -573,7 +572,7 @@ theorem linked (h : p.Fits) (children tail : List (BitVec 32))
 
 theorem size (h : p.Fits) (children tail : List (BitVec 32))
     (rest : p.rest = children ++ (code ++ tail)) :
-    p.image.byteSize = 13492+4*(children.length+tail.length)+p.extra.length := by
+    p.image.byteSize = 13172+4*(children.length+tail.length)+p.extra.length := by
   rw [p.byteSize h,rest,List.length_append,List.length_append,show code.length = 18 from rfl]
   omega
 
@@ -587,7 +586,7 @@ theorem inputs (h : p.Fits) (inp : p.Inputs s sk msg)
     exact (Link.linked (Link.conversions p.body) _ (p.data_fit h).1 (p.data_fit h).2).2.2.1
   have bound : dataBase p.runtime+p.runtime.data.length = 2^24 := (p.layout h).2
   refine ⟨fun i hi => (mem _ ?_).trans (inp.1 i hi),fun i hi => (mem _ ?_).trans (inp.2.1 i hi),
-    fun i hi => (mem _ ?_).trans (inp.2.2.1 i hi),fun i hi => (mem _ ?_).trans (inp.2.2.2 i hi)⟩
+    fun i hi => (mem _ ?_).trans (inp.2.2 i hi)⟩
   all_goals rw [bv_ofNat_toNat_of_lt (by omega)]; omega
 
 structure Ready (p : Parts) (s : MachineState) (sk : SecretKey) (msg : Message)
@@ -687,10 +686,10 @@ theorem start_run (h : p.Fits) (embeddedAt : CodeAt p.image 0x5144 DpBoot.embedd
     (lay : sub.layout = layout69) (image : sub.image .sign = p.image)
     (children : Sr.TopE.Select.Children p.image 0x3488 0xfa0000) (sk : SecretKey) (msg : Message) :
     SimRun p.image (initialState sub .sign (sk,msg)) (Sparse.treeM searchP (skSeedOf sk)) budget
-      fun t z c => ResultAt p pc sk msg t z ∧ c.blocks ≤ 492598 ∧ c.cycles ≤ SFit.layer 3+13615824 := by
+      fun t z c => ResultAt p pc sk msg t z ∧ c.blocks ≤ 492598 ∧ c.cycles ≤ SFit.layer 3+13586206 := by
   refine (p.sparseTree_spec h embeddedAt lay image children sk msg).then_steps_var ?_
   rintro s z c ⟨pick,fit,cache,inp,_,blocks,cap⟩ _
-  have bootCap : Starts.Parts.preCycles = 13583009 := by decide
+  have bootCap : Starts.Parts.preCycles = 13553391 := by decide
   obtain ⟨k,t,hk,run,post⟩ := release_run h hc pick fit cache inp
   refine ⟨k,k,t,hk,run,post,?_,?_⟩ <;> simp only [ExecCost.add,Nat.add_zero] <;> omega
 

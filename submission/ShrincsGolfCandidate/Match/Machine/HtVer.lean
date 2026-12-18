@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 (Yukon, verify foldhole): `packed_spec` splits the verifier's packed-key code into the eight words before and the tail after its dead words.
 -- Modified 2026-12-16. Count pairs in the verifier and share the three root calls.
 -- Modified 2026-12-16 by ty-perbole. Relink the fold after mask loops and shared pair stores.
 -- Modified 2026-12-16. Share verifier chain setup across both schedules and relink both loops.
@@ -210,7 +211,17 @@ theorem roots_hash (V : Env s0 gd p authTop) (l : Fin 4) {s : MachineState} {tre
   exact ⟨pt,inMerkle_merkleNodeOf a,nt,(rw'.trans ry idr idr).trans rt idr idr,frame.trans mt,
     costAdd (costSteps _ _) ct⟩
 
-theorem packed_spec : PackedSpec := @Pk.run_survive
+theorem packed_spec : PackedSpec := by
+  intro im base hc
+  have h0 : CodeAt im base (Pk.surviveCode.take 8) := by
+    have h := CodeAt.sub hc 0 8 (by decide)
+    rw [show (packedWords.drop 0).take 8 = Pk.surviveCode.take 8 by decide +kernel] at h
+    simpa only [Nat.mul_zero, BitVec.add_zero] using h
+  have h1 : CodeAt im (Pk.pc base 18) (CODE_pk_chain.drop 18) := by
+    have h := CodeAt.sub hc 18 64 (by decide)
+    rw [show (packedWords.drop 18).take 64 = CODE_pk_chain.drop 18 by decide +kernel] at h
+    exact h
+  exact Pk.run_survive h0 h1
 
 /-! ### Invariant at the head of each verifier chain -/
 

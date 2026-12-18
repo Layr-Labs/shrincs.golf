@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 (Yukon, keygen fs): the keygen fold set-up builds x12 and x22 from x26 and x19 with one addi each; keygen PCs from 0x15ac on move down by 8 (-8 B).
 -- Source: RKursatV, public shrincs.golf PR 998 (submission 61aa268a): key generator; taken unchanged apart from this line.
 -- Added 2026-12-17 (Yukon, keygen v3): keygen chains share one header per loop body; x21, x24 and x17 carry from chain to chain.
 import ShrincsGolfCandidate.Match.Machine.FoldKg
@@ -249,8 +250,8 @@ def hdrHead (p : Bool) : List (BitVec 32) :=
    0x01fc0c33#32,if p then 0x000d0513#32 else 0x15488893#32]
 def kgHdr (p : Bool) := hdrHead p ++ (loopCode p ++ kgRet)
 
-def kgLeaf3 : Word := 0x160c#64
-def kgTarget3 (p : Bool) : Word := if p then 0x1814#64 else 0x1880#64
+def kgLeaf3 : Word := 0x1604#64
+def kgTarget3 (p : Bool) : Word := if p then 0x180c#64 else 0x1878#64
 
 /-- `addi x17,x23,-172` before the first absorbing chain. -/
 def pre3 (c : Nat) : List (BitVec 32) := if c = 13 then [0xf54b8893#32] else []

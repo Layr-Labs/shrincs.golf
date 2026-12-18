@@ -1,7 +1,9 @@
--- Modified 2026-12-18 (Yukon, rank loop in dead words on PR 1021): the signer image is 6,259 words (the start-up generator loop and stub overwrite dead runtime words, nothing is appended); `lift_at` needs the lifted block outside them (`DpBoot.clear`), `lift_hi` lifts blocks above both holes.
--- Modified 2026-12-18 (Yukon, R1: packer route table): `Parts.Inputs` also holds `RouteTabAt` (from `DpBoot.startup`, kept like the stored data: nothing at or above 0xfa0000 changes); the runtime has 6259 words (`rest` 3584), the stored segment 2720 bytes at 0xfff560; `generated` starts at 0xfdf000.
--- Modified 2026-12-18 (Yukon, P7 = X1a + X1b on PR 1016, X1b part: fold table generator in the conversion pad): 6,523 signer words (13,388 + 4 rest + extra bytes); `convert_tab_at` (new) feeds the start-up; RKursatV's FoldGen.tabCode (public PR 998, submission 61aa268a) moves from the signer end (0x75ec) to 0x156c.
--- Modified 2026-12-18 (Yukon, P7 = X1a + X1b on PR 1016, X1a part: shared conversion stubs): the convert calls of layers 1..3 reach the 4-word heads at 0x1444 + 16 l; `Placed` takes the shared setup (0x1484), digits (0x149c) and return (0x1568); the old `convert_shared` block moved to TreeLeafFieldPrf; PiHiker's shared conversion entry (ConvShare, 2026-12-16) ported from our link W2b.
+-- Modified 2026-12-18 (Yukon, signer tail9): the runtime's `rest` is 3,650 words (6,325 in all, 9 fewer); `lift_hi` from 0x260c; `t9_at`: the packer's words 296..305 at 0x25e4.
+-- Modified 2026-12-18 (Yukon, signer h0): the runtime's `rest` is 3,659 words (6,334 in all, 28 fewer); `lift_hi` from 0x25e4; `g2_at`/`g1_at`: the packer's Horner groups at 0x25b0 and 0x1c04.
+-- Modified 2026-12-18 (Yukon, signer seg5): the runtime's `rest` is 3,687 words (6,362 in all, 24 fewer); `seg5_at`: the packer's stage 5 at 0x1ba0.
+-- Modified 2026-12-18 (Yukon, signer chain): the runtime's `rest` is 3,711 words (6,386 in all, 41 fewer); `chain_at`: the packer's helper chain at 0x1afc.
+-- Modified 2026-12-18 (Yukon, signer quad): the runtime's `rest` is 3,752 words (6,427 in all, 24 fewer); `lift_hi` for blocks from 0x25b0; `quad_at`: the packer's quad routine at 0x2550.
+-- Modified 2026-12-18 (Yukon, merge M: hashsmasher420's gen-in-holes from PR 1017 (submission dff842df) on ty-perbole's PR 1016 (1faf5c68)): the signer image is 6,451 words (the generators overwrite dead runtime words, nothing is appended); `lift_at` needs the lifted block outside them (`DpBoot.clear`, by `decide`), `lift_hi` for blocks above 0x2550.
 -- Modified 2026-12-17. Relink the PR 1008 signer for the 69-word header adapted from PR 1007.
 -- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): the signer image is 6,760 words (RKursatV's fold table generator (FoldGen.tabCode, public PR 998, submission 61aa268a) appended) with the 2,400-byte stored segment at 0xfff6a0.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): the signer image is 6,732 words (the loop of PR 996's generator appended) with the 3,024-byte stored segment at 0xfff430.
@@ -33,6 +35,46 @@ The coefficient PRF and conversion return via x1. The caller supplies the
 table address in x3 and the tree in x18. Each transform preserves x7 (the
 coset index), x8 (the table) and x2. Copy the full padded output before
 the following transform overwrites the work cells. -/
+
+namespace ShrincsGolfCandidate.S2769.Machine.TreeField
+
+open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp
+open ShrincsGolfCandidate.S2795.Wire
+open ShrincsGolfCandidate.S2795.Scheme (hQuery seqM)
+open ShrincsGolfCandidate.S2795.Machine.Base
+open ShrincsGolfCandidate.S2769.Scheme (htCoefQuery htCoefM htCoefM_eq)
+open ShrincsGolfCandidate.S2769 (wireHtCall htCalls coefsOf htCoefs)
+open ShrincsGolfCandidate.M167_2832.Machine.Rv
+open ShrincsGolfCandidate.S2795.Machine.VfCommonHelpers
+open FieldRun (read_reg wof)
+
+set_option maxRecDepth 8000
+
+
+-- Adapted from TreeLeafFieldPrf.PrfAnswers.convert_run for the shared loop.
+theorem PrfAnswers.convert_shared {image : Image} {s : MachineState}
+    {as : List (BitVec 256)} (l : Fin 4) (hc : CodeAt image (BitVec.ofNat 64 (0x1444 + 40*l.val)) (conversionStub l))
+    (digitAt : CodeAt image 0x14e4 conversionDigitCode)
+    (hpc : s.pc = BitVec.ofNat 64 (0x1444 + 40*l.val)) (ha : PrfAnswers s 0 as) (hlen : as.length = prfCalls l) :
+    ∃ t, Steps image s (conversionSteps l) (conversionCycles l) t ∧
+      t.pc = 0x15b0 ∧ RegsPreserved conversionClob s t ∧
+      CoefficientsAt t 0 (coefsOf (htCoefs l) (ShrincsGolfCandidate.S2795.joinAns as)) ∧
+      MemEqOutside [(rawBase, coefBase), (coefBase, coefBase + 24 * coefficients l)] s t := by
+  let ws := List.ofFn fun i : Fin (8 * as.length) => conversionWord s i
+  have hw : ConversionWords s 0 ws := by
+    intro i hi
+    have him : i < 8 * as.length := by simpa [ws] using hi
+    simp only [Nat.zero_add, ws, List.getD_eq_getElem _ _ hi, List.getElem_ofFn]
+  have hwlen : ws.length = 8 * prfCalls l := by simp [ws, hlen]
+  obtain ⟨t, st, tp, tr, tc, tf⟩ := conversion_shared_run l hc digitAt s hpc ws hwlen hw
+  have hnum : wordValue ws = ShrincsGolfCandidate.S2795.joinAns as :=
+    ha.conversion_input (hlen ▸ (by fin_cases l <;> decide : prfCalls l ≤ 315))
+  have hcoef : coefficients l = htCoefs l := by fin_cases l <;> decide
+  rw [hnum, hcoef] at tc
+  exact ⟨t, st.of_eq (by simp only [conversionSteps, hwlen]) (by simp only [conversionCycles, hwlen]),
+    tp, tr, tc, tf⟩
+
+end ShrincsGolfCandidate.S2769.Machine.TreeField
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Starts
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
@@ -69,9 +111,9 @@ shrincs_block launch3 := symRun {} (launch 3) 0x00003938#64 4
 
 def convert (l : Fin 4) : List (BitVec 32) :=
   ![[0xc89fd0ef#32],
-    [0xc15fd0ef#32],
-    [0xba1fd0ef#32],
-    [0xb2dfd0ef#32]] l
+    [0xc2dfd0ef#32],
+    [0xbd1fd0ef#32],
+    [0xb75fd0ef#32]] l
 
 shrincs_block convert0 := symRun {} (convert 0) 0x000037bc#64 1
 shrincs_block convert1 := symRun {} (convert 1) 0x00003840#64 1
@@ -120,10 +162,9 @@ structure Placed (im : Image) (l : Fin 4) : Prop where
   core : CodeAt im 0x1004 Ntt.code
   prf : CodeAt im coefPrfEntry TreeField.prfCode
   ret : CodeAt im (coefPrfEntry+92) [0x00008067#32]
-  conv : CodeAt im (coefConvertEntry l) (TreeField.shortHead l)
-  fixed : CodeAt im 0x1484 TreeField.shortInit
-  sharedDigit : CodeAt im 0x149c TreeField.conversionDigitCode
-  back : CodeAt im 0x1568 [0x00008067#32]
+  conv : CodeAt im (coefConvertEntry l) (TreeField.conversionStub l)
+  digitAt : CodeAt im 0x14e4 TreeField.conversionDigitCode
+  back : CodeAt im 0x15b0 [0x00008067#32]
   start : CodeAt im (pc l) (launch l)
   call : CodeAt im (pc l 16) (convert l)
   reset : CodeAt im (pc l 20) resetCode
@@ -412,7 +453,7 @@ theorem convert_cosets (hc : Placed im l) (addr : Keygen.Table ro)
     have old := answers i hi
     simp only [am]
     exact old
-  obtain ⟨b,ab,bp,br,coeff,bm⟩ := ans.convert_shared l hc.conv hc.fixed hc.sharedDigit ap len
+  obtain ⟨b,ab,bp,br,coeff,bm⟩ := ans.convert_shared l hc.conv hc.digitAt ap len
   have back := Steps.of_ret hc.back 0 rfl b (by simpa using bp)
   rw [br _ (by decide),ret,show pc l 20 &&& ~~~1#64 = pc l 20 by fin_cases l <;> rfl] at back
   have sub : MemEqOutside frame s b := by
@@ -500,7 +541,7 @@ theorem placed (body : List (BitVec 32)) (extra : List Byte)
   obtain ⟨move,next⟩ := Fold91.split_code q
   refine ⟨(Link.linked (conversions body) extra he ha).1,coefPrf_code (conversions body) extra,
     coefPrf_ret (conversions body) extra,coefConvert_code body extra l,
-    coefConvert_init body extra,coefConvert_digits body extra,coefConvert_ret body extra,
+    coefConvert_digits body extra,coefConvert_ret body extra,
     start,?_,?_,?_,?_,?_,?_⟩
   · fin_cases l <;> exact call
   · fin_cases l <;> exact reset
@@ -622,7 +663,7 @@ structure Fits : Prop where
   small : p.extra.length ≤ 60640
   align : p.extra.length%16 = 0
   limit : 140252+4*p.rest.length+p.extra.length < MAX_PROGRAM_BYTES
-  words : p.rest.length = 3584
+  words : p.rest.length = 3650
   empty : p.extra.length = 0
 
 theorem length : p.tail.length = 339+p.rest.length := by
@@ -697,7 +738,7 @@ theorem runtime_link (h : p.Fits) : p.LinkAt p.runtime := by
 
 
 theorem lengths (h : p.Fits) :
-    p.runtime.code.length = 6259 ∧ p.runtime.data.length = 129552 ∧
+    p.runtime.code.length = 6325 ∧ p.runtime.data.length = 129552 ∧
     p.suffix.length = 54928 := by
   have ss : p.suffix.length = 54928 := by
     simp only [suffix,List.length_append,h.empty,Lower.books_length,fTables_length,
@@ -712,7 +753,7 @@ theorem lengths (h : p.Fits) :
     rw [dd,List.length_append,List.length_append,Ntt.data_length,List.length_replicate,ss]
   refine ⟨?_,n,ss⟩
   rw [Image.byteSize,n,h.words,h.empty] at sz
-  exact (show ∀ k : Nat, 4*k+129552 = 140252+4*3584+0 → k = 6259 by intro k; omega) _ sz
+  exact (show ∀ k : Nat, 4*k+129552 = 140252+4*3650+0 → k = 6325 by intro k; omega) _ sz
 
 theorem leading_length (h : p.Fits) : p.leading.length = 4896 := by
   simp only [leading,List.length_append,h.empty,Lower.books_length,fTables_length,
@@ -800,18 +841,16 @@ theorem leading_decode (h : p.Fits) : p.leading ++ FoldStream.dst = SigWindow.ds
   exact window_correct
 
 theorem base_addrs (h : p.Fits) :
-    dataBase p.runtime = 0xfe05f0 ∧ dataBase p.image = 0xfff560 ∧
-    p.image.data.length = 2720 := by
-  have d : p.image.data.length = 2720 := by
-    show (LzSg.dataC ++ LzSg.data).length = 2720
-    rw [List.length_append, LzSg.dataC_length, LzSg.data_length]
+    dataBase p.runtime = 0xfe05f0 ∧ dataBase p.image = 0xfff6a0 ∧
+    p.image.data.length = 2400 := by
+  have d : p.image.data.length = 2400 := LzSg.data_length
   refine ⟨?_,?_,d⟩
   · rw [dataBase,(p.lengths h).2.1]; rfl
   · rw [dataBase,d]; rfl
 
 theorem byteSize (h : p.Fits) :
-    p.image.byteSize = 13420+4*p.rest.length+p.extra.length := by
-  have k : p.image.code.length = 6259 :=
+    p.image.byteSize = 13100+4*p.rest.length+p.extra.length := by
+  have k : p.image.code.length = 6325 :=
     DpBoot.program_length (p.lengths h).1
   rw [Image.byteSize,k,(p.base_addrs h).2.2,h.words,h.empty]
 
@@ -826,8 +865,31 @@ theorem lift_at {a : Word} {block : List (BitVec 32)} (h : CodeAt p.runtime a bl
   DpBoot.code_at h lo
 
 theorem lift_hi {a : Word} {block : List (BitVec 32)} (h : CodeAt p.runtime a block)
-    (hi : 0x2524 ≤ a.toNat) : CodeAt p.image a block :=
+    (hi : 0x260c ≤ a.toNat) : CodeAt p.image a block :=
   p.lift_at h (DpBoot.clear_of_ge _ hi)
+
+/-- The packer's quad routine is written over dead runtime words at 0x2550. -/
+theorem quad_at (h : p.Fits) : CodeAt p.image 0x2550 DpBoot.quadWords :=
+  DpBoot.quad_at (p.lengths h).1
+
+/-- The packer's helper chain is written over dead runtime words at 0x1afc. -/
+theorem chain_at (h : p.Fits) : CodeAt p.image 0x1afc DpBoot.chainWords :=
+  DpBoot.chain_at (p.lengths h).1
+
+/-- The packer's stage 5 is written over dead runtime words at 0x1ba0. -/
+theorem seg5_at (h : p.Fits) : CodeAt p.image 0x1ba0 DpBoot.seg5Words :=
+  DpBoot.seg5_at (p.lengths h).1
+
+/-- The packer's two Horner groups are written over dead runtime words at 0x25b0 and 0x1c04. -/
+theorem g2_at (h : p.Fits) : CodeAt p.image 0x25b0 DpBoot.g2Words :=
+  DpBoot.g2_at (p.lengths h).1
+
+theorem g1_at (h : p.Fits) : CodeAt p.image 0x1c04 DpBoot.g1Words :=
+  DpBoot.g1_at (p.lengths h).1
+
+/-- The packer's words 296..305 are written over dead runtime words at 0x25e4. -/
+theorem t9_at (h : p.Fits) : CodeAt p.image 0x25e4 DpBoot.t9Words :=
+  DpBoot.t9_at (p.lengths h).1
 
 /-- The 11-word `emit_var` helper lives in the signer's dead `unrankCode` tail at 0x1e94. -/
 theorem unrank_tail_at (h : p.Fits) :
@@ -901,8 +963,8 @@ theorem lift_lower (h : p.Fits) (u : Lower.At p.runtime) : Lower.At p.image := b
 
 theorem lift_transform (l : Fin 4) (u : Placed p.runtime l) : Placed p.image l := by
   refine ⟨p.lift_at u.core (by decide),p.lift_at u.prf (by decide),p.lift_at u.ret (by decide),
-    p.lift_at u.conv ?_,p.lift_at u.fixed (by decide),p.lift_at u.sharedDigit (by decide),
-    p.lift_at u.back (by decide),p.lift_at u.start ?_,p.lift_at u.call ?_,
+    p.lift_at u.conv ?_,p.lift_at u.digitAt (by decide),p.lift_at u.back (by decide),
+    p.lift_at u.start ?_,p.lift_at u.call ?_,
     p.lift_at u.reset ?_,p.lift_at u.arg ?_,p.lift_at u.copy ?_,p.lift_at u.move ?_,
     p.lift_at u.next ?_⟩
   all_goals fin_cases l <;> decide
@@ -998,7 +1060,7 @@ theorem boot_pad (h : p.Fits) (sub : Submission) (sk : SecretKey) (msg : Message
 memory limit): the part of the unpacking region that holds no stored byte. -/
 theorem boot_gap (h : p.Fits) (sub : Submission) (sk : SecretKey) (msg : Message)
     (lay : sub.layout = layout69) (code : sub.image .sign = p.image) :
-    ∀ q : Word, 0xff2970 ≤ q.toNat → (q.toNat < 0xfff560 ∨ 0x1000000 ≤ q.toNat) →
+    ∀ q : Word, 0xff2970 ≤ q.toNat → (q.toNat < 0xfff6a0 ∨ 0x1000000 ≤ q.toNat) →
       (initialState sub .sign (sk,msg)).getMem q = 0#64 := by
   intro q lq hq
   let a := dataSt (dataBase p.image) p.image.data
@@ -1038,13 +1100,12 @@ theorem boot_tail (h : p.Fits) (hp : s.pc = 0x13dc) :
 
 abbrev preSteps := DpBoot.setupSteps + 8
 abbrev preCycles := DpBoot.setupCycles + 8
-abbrev generated : Nat × Nat := (0xfdf000,0x1000000)
+abbrev generated : Nat × Nat := (0xfe05f0,0x1000000)
 
 def Inputs (s : MachineState) (sk : SecretKey) (msg : Message) : Prop :=
   DataAt p.runtime.data (dataBase p.runtime) s ∧
   (∀ i < 4, s.getMem (w (8*i)) = sk.extractLsb' (64*i) 64) ∧
-  (∀ i < 4, s.getMem (w (48+8*i)) = msg.extractLsb' (64*i) 64) ∧
-  RouteTabAt s
+  (∀ i < 4, s.getMem (w (48+8*i)) = msg.extractLsb' (64*i) 64)
 
 theorem inputs_keep (h : p.Fits) {sk : SecretKey} {msg : Message} (a : p.Inputs s sk msg)
     (fr : MemEqOutside (SFit.treeFrame 3 false ++ Lower.searchFrame) s t) :
@@ -1054,7 +1115,7 @@ theorem inputs_keep (h : p.Fits) {sk : SecretKey} {msg : Message} (a : p.Inputs 
     rw [p.image_eq]
     exact (Link.linked (conversions p.body) _ (p.data_fit h).1 (p.data_fit h).2).2.2.1
   refine ⟨fun i hi => (fr _ ?_).trans (a.1 i hi),fun i hi => (fr _ ?_).trans (a.2.1 i hi),
-    fun i hi => (fr _ ?_).trans (a.2.2.1 i hi),fun i hi => (fr _ ?_).trans (a.2.2.2 i hi)⟩
+    fun i hi => (fr _ ?_).trans (a.2.2 i hi)⟩
   all_goals
     rw [bv_ofNat_toNat_of_lt (by omega)]
     simp [SFit.treeFrame,Lower.searchFrame,show SFit.cacheEnd = 0x6fe5d0 from rfl]; omega
@@ -1103,14 +1164,6 @@ theorem convert_driver_at : CodeAt p.image 0x1604 (NttBoot.driver 0xcf1ff06f#32)
   rw [p.image_eq]
   exact Link.convert_driver p.body (p.extra ++ Lower.books)
 
-/-- RKursatV's fold table generator at 0x156c (Yukon X1b); `Link.foldTab` is `FoldGen.tabCode`. -/
-theorem convert_tab_at : CodeAt p.image 0x156c FoldGen.tabCode := by
-  have e : Link.foldTab = FoldGen.tabCode := rfl
-  rw [← e]
-  refine p.lift_at ?_ (by decide)
-  rw [p.image_eq]
-  exact Link.convert_tab p.body (p.extra ++ Lower.books)
-
 theorem scatter_initial (h : p.Fits) (embeddedAt : CodeAt p.image 0x5144 DpBoot.embedded) (lay : sub.layout = layout69) (code : sub.image .sign = p.image)
     (sk : SecretKey) (msg : Message) :
     let s := initialState sub .sign (sk,msg)
@@ -1123,8 +1176,8 @@ theorem scatter_initial (h : p.Fits) (embeddedAt : CodeAt p.image 0x5144 DpBoot.
   obtain ⟨hp,sp,d,lo,hi,key,message⟩ :=
     read_initial (im:=p.image) (by rw [base]; decide) bound sub sk msg lay code
   rw [base] at sp d
-  obtain ⟨u,m,y,su,hm,hy,up,ur,ud,uroute,um⟩ :=
-    DpBoot.startup (im:=p.runtime) (pre:=p.leading) (p.lengths h).1 embeddedAt p.convert_driver_at p.convert_tab_at
+  obtain ⟨u,m,y,su,hm,hy,up,ur,ud,um⟩ :=
+    DpBoot.startup (im:=p.runtime) (pre:=p.leading) (p.lengths h).1 embeddedAt p.convert_driver_at
       (p.leading_length h) (p.leading_decode h) hp sp (p.boot_pad h sub sk msg lay code) d
       (p.boot_gap h sub sk msg lay code)
   rw [← p.leading_suffix] at ud
@@ -1144,7 +1197,7 @@ theorem scatter_initial (h : p.Fits) (embeddedAt : CodeAt p.image 0x5144 DpBoot.
   have link := p.link h
   have addr : a.getReg .x3 = w (dataBase p.runtime) := by rw [old]; exact ar.trans ur
   have input : p.Inputs a sk msg := by
-    refine ⟨data,?_,?_,fun i ii => (am _).trans (uroute i ii)⟩
+    refine ⟨data,?_,?_⟩
     · intro i ii
       exact (low _ (by rw [w,bv_ofNat_toNat_of_lt (by omega)]; omega)).trans (key i ii)
     · intro i ii

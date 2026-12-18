@@ -1,4 +1,3 @@
--- Modified 2026-12-18 (Yukon, R1: packer route table): the inputs carry the route table.
 -- Modified 2026-12-16 by ty-perbole. Share leaf initialization between the six lower signer paths.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
@@ -781,7 +780,7 @@ theorem stale_run (hc : At p.image pc) (hp : s.pc = pc+836) (cap : j ≤ REJ_CAP
         ⟨old.b0.1.trans (by omega),old.b0.2⟩,fun l hl => ?_⟩
       exact ⟨(old.win l hl).1.trans (by omega),(old.win l hl).2⟩
     refine ⟨pos,⟨⟨fun i hi => (mem _).trans (a.inp.1 i hi),fun i hi => (mem _).trans (a.inp.2.1 i hi),
-      fun i hi => (mem _).trans (a.inp.2.2.1 i hi),fun i hi => (mem _).trans (a.inp.2.2.2 i hi)⟩,
+      fun i hi => (mem _).trans (a.inp.2.2 i hi)⟩,
       Release.pair (s := s) (a := 0x20000) (b := 0x20000) (by decide) (fun _ _ => mem _) a.heap,
       a.saves.keep fun q _ _ => mem q,bans,fun lf hl => (mem _).trans (a.carries lf hl),
       ⟨fun i hi => (mem _).trans (a.suffixAt.1 i hi),(mem _).trans a.suffixAt.2⟩,?_,
@@ -2012,10 +2011,10 @@ theorem restore_run (fit : p.Fits) (hc : At p.image pc) (hp : s.pc = pc+1064)
     refine ⟨?_,rfl⟩
     intro l hl
     interval_cases l
-    · exact a.inp.2.2.1 0 (by decide)
-    · exact a.inp.2.2.1 1 (by decide)
-    · exact a.inp.2.2.1 2 (by decide)
-    · exact a.inp.2.2.1 3 (by decide)
+    · exact a.inp.2.2 0 (by decide)
+    · exact a.inp.2.2 1 (by decide)
+    · exact a.inp.2.2 2 (by decide)
+    · exact a.inp.2.2 3 (by decide)
   obtain ⟨t,re,pos',cnt,reg,mem⟩ := reject_run hc last cap a.spill.rejected
   split at pos'
   next b =>

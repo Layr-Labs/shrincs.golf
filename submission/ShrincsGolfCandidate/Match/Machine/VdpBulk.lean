@@ -1,3 +1,6 @@
+-- Modified 2026-12-18 (Yukon, verify psplit): the bulk copy moved down by 6 words (0x33f0); the exit jump follows.
+-- Modified 2026-12-18 (Yukon, verify tramp): the bulk copy moved down by 3 words (0x3408, its loop at 0x3414, its exit at 0x3444); the exit jump follows.
+-- Modified 2026-12-18 (Yukon, verify foldhole): the bulk copy moved down by 9 words (0x3414, its loop at 0x3420, its exit at 0x3450); the exit jump follows.
 -- Modified 2026-12-18 (Yukon, P6 = Y6 on PR 1016: verifier info rows as a byte stream): verifier pcs behind the tail unpacker moved up 8 bytes; the bulk copy moved up by 2 words (0x3438, loop 0x3444, exit 0x3474); the jump back follows; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
 -- Modified 2026-12-18 (Yukon, P3 = Y3 on PR 1016: verifier rounds generator): verifier pcs behind the tail unpacker moved up 40 bytes; the bulk copy moved up by 10 words (0x3430, loop 0x343c, exit 0x346c); the jump back follows; the verifier stores round rows 0, 1, 2 and 14 and generates rows 3..13 at start-up (cut C3): disk 1,440 bytes at 0xfffa60, verifier 10,912 bytes.
 -- Modified 2026-12-18 (Yukon, P2 = Y2 on PR 1016: verifier info rows copy): verifier pcs behind the tail unpacker moved up 64 bytes; the bulk copy moved up by 16 words (0x3408, loop 0x3414, exit 0x3444); the jump back follows; the verifier stores info rows 0..31 and 48..71 and copies rows 32..47 from rows 0..15 at start-up (cut C4): disk 1,520 bytes at 0xfffa10, verifier 10,952 bytes.
@@ -33,15 +36,15 @@ set_option maxRecDepth 8000
 set_option maxHeartbeats 1800000
 
 def headCode : List (BitVec 32) := [0x00058413#32, 0x00500893#32, 0x03156a63#32]
-shrincs_block headBlock := symRun {} headCode 0x3438#64 4
+shrincs_block headBlock := symRun {} headCode 0x33f0#64 4
 
 def bodyCode : List (BitVec 32) := [0x00043283#32, 0x00843303#32, 0x01043383#32, 0x01843803#32,
   0x0054b023#32, 0x0064b423#32, 0x0074b823#32, 0x0104bc23#32,
   0x02040413#32, 0x02048493#32, 0xffc50513#32, 0xfd157ae3#32]
-shrincs_block bodyBlock := symRun {} bodyCode 0x3444#64 13
+shrincs_block bodyBlock := symRun {} bodyCode 0x33fc#64 13
 
-def finishCode : List (BitVec 32) := [0xc49ff06f#32]
-shrincs_block finishBlock := symRun {} finishCode 0x3474#64 2
+def finishCode : List (BitVec 32) := [0xc91ff06f#32]
+shrincs_block finishBlock := symRun {} finishCode 0x342c#64 2
 
 def code := headCode ++ bodyCode ++ finishCode
 
@@ -72,11 +75,11 @@ private theorem small {n : Nat} (h : n < 2^64) : (W n).toNat < (5#64).toNat ↔ 
   rfl
 
 theorem bulk_step {s : MachineState} {a d n : Nat}
-    (hc : CodeAt im 0x3444 bodyCode) (hp : s.pc = 0x3444) (h : Copy s a d (n+4))
+    (hc : CodeAt im 0x33fc bodyCode) (hp : s.pc = 0x33fc) (h : Copy s a d (n+4))
     (five : s.getReg .x17 = 5#64)
     (aa : a%8=0) (ad : d%8=0) (na : a+32 ≤ MEMORY_BYTES)
     (nd : d+32 ≤ MEMORY_BYTES) (hn : n < 2^64) :
-    ∃ t, Steps im s 12 12 t ∧ t.pc = (if n < 5 then 0x3474 else 0x3444) ∧
+    ∃ t, Steps im s 12 12 t ∧ t.pc = (if n < 5 then 0x342c else 0x33fc) ∧
       Copy t (a+32) (d+32) n ∧ t.getReg .x17 = 5#64 ∧ RegsPreserved used s t ∧
       t.getMem (W d) = s.getMem (W a) ∧
       t.getMem (W (d+8)) = s.getMem (W (a+8)) ∧
@@ -127,10 +130,10 @@ theorem bulk_step {s : MachineState} {a d n : Nat}
   · exact ⟨0,by decide,rfl⟩
 
 /-- Copy groups of four and pass the final one to four words to the scalar loop. -/
-theorem loop (hc : CodeAt im 0x3444 bodyCode) (hf : CodeAt im 0x3474 finishCode)
+theorem loop (hc : CodeAt im 0x33fc bodyCode) (hf : CodeAt im 0x342c finishCode)
     (hs : CodeAt im 0x30bc moveCode) (m r : Nat) (hr : 0 < r) (hr' : r ≤ 4)
     {s : MachineState} {a d : Nat}
-    (hp : s.pc = if m=0 then 0x3474 else 0x3444)
+    (hp : s.pc = if m=0 then 0x342c else 0x33fc)
     (h : Copy s a d (4*m+r)) (five : s.getReg .x17 = 5#64)
     (aa : a%8=0) (ad : d%8=0) (na : a+8*(4*m+r) ≤ MEMORY_BYTES)
     (nd : d+8*(4*m+r) ≤ MEMORY_BYTES) (sep : Apart a d (4*m+r)) :
@@ -180,9 +183,9 @@ theorem loop (hc : CodeAt im 0x3444 bodyCode) (hf : CodeAt im 0x3474 finishCode)
       simp only [List.forall_mem_singleton] at hq
       exact (tf q (by simp; omega)).trans (fr q (by simp; omega))
 
-theorem copy_run (hc : CodeAt im 0x3438 code) (hs : CodeAt im 0x30bc moveCode)
+theorem copy_run (hc : CodeAt im 0x33f0 code) (hs : CodeAt im 0x30bc moveCode)
     (n : Nat) {s : MachineState} {a d : Nat}
-    (hp : s.pc = 0x3438) (ha : s.getReg .x11 = W a) (hd : s.getReg .x9 = W d)
+    (hp : s.pc = 0x33f0) (ha : s.getReg .x11 = W a) (hd : s.getReg .x9 = W d)
     (hn : s.getReg .x10 = W n) (pos : 0 < n) (aa : a%8=0) (ad : d%8=0)
     (na : a+8*n ≤ MEMORY_BYTES) (nd : d+8*n ≤ MEMORY_BYTES) (sep : Apart a d n) :
     ∃ t, Steps im s (3+(12*((n-1)/4)+1+6*((n-1)%4+1))) (3+(12*((n-1)/4)+1+6*((n-1)%4+1))) t ∧
@@ -191,12 +194,12 @@ theorem copy_run (hc : CodeAt im 0x3438 code) (hs : CodeAt im 0x30bc moveCode)
       t.getReg .x9 = W (d+8*n) ∧
       (∀ i < n, t.getMem (W (d+8*i)) = s.getMem (W (a+8*i))) ∧
       MemEqOutside [(d,d+8*n)] s t := by
-  have hh : CodeAt im 0x3438 headCode := CodeAt.sub hc 0 3 (by decide)
-  have hb : CodeAt im 0x3444 bodyCode := CodeAt.sub hc 3 12 (by decide)
-  have hf : CodeAt im 0x3474 finishCode := CodeAt.sub hc 15 1 (by decide)
+  have hh : CodeAt im 0x33f0 headCode := CodeAt.sub hc 0 3 (by decide)
+  have hb : CodeAt im 0x33fc bodyCode := CodeAt.sub hc 3 12 (by decide)
+  have hf : CodeAt im 0x342c finishCode := CodeAt.sub hc 15 1 (by decide)
   let u := headBlock.res.toState s
   have su := symRun_sound headBlock hh s hp trivial
-  have up : u.pc = if (n-1)/4=0 then 0x3474 else 0x3444 := by
+  have up : u.pc = if (n-1)/4=0 then 0x342c else 0x33fc := by
     have range : n < 2^64 := by unfold MEMORY_BYTES at na; omega
     simp only [u,Result.toState_pc,headBlock.res,E.eval,BinOp.eval,CmpOp.eval,BitVec.ult,hn,small range]
     by_cases hlt : n < 5

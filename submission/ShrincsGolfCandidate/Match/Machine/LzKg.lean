@@ -1,3 +1,9 @@
+-- Modified 2026-12-18 (Yukon, keygen dfr): the keygen ascent sets the default prefix counts before its parent test, so its jump over them is gone (-4 B).
+-- Modified 2026-12-18 (Yukon, keygen fs): the keygen fold set-up builds x12 and x22 from x26 and x19 with one addi each; keygen PCs from 0x15ac on move down by 8 (-8 B).
+-- Modified 2026-12-18 (Yukon, keygen ord): the keygen order subroutine moves after upCodeK, so arrangeCodeK's jump over it is gone (-4 B).
+-- Modified 2026-12-18 (Yukon, keygen u18): the keygen schedule's ascent (upCodeK) drops its two `lui x18,0x40`; x18 already holds the node table base there (-8 B).
+-- Modified 2026-12-18 (Yukon, keygen sch): two branch-over-jump pairs of the keygen schedule glue become single branches (bgeu to upCodeK, beq to the root input) (-8 B).
+-- Modified 2026-12-18 (Yukon, keygen stg): the keygen packed-data stage sets up in four words and falls into the generator glue, which now follows it (-8 B).
 -- Source: RKursatV, public shrincs.golf PR 998 (submission 61aa268a): key generator; taken unchanged apart from this line.
 -- Modified 2026-12-17 (Yukon, keygen v7): one keygen chain loop serves both chain kinds; bit 2 of x8 skips the absorbing words of each turn.
 -- Modified 2026-12-17 (Yukon, keygen v6): the two keygen chain headers share one head; bit 2 of the call base x8 picks the plain or the absorbing loop.
@@ -15,7 +21,7 @@ import ShrincsGolfCandidate.Match.Machine.Lz
 number) and `kgLzOut` the unpacked region `[0xfffc80, 2^24)` (896 bytes), which is the data segment
 the startup code was written for.  The packed segment is loaded at `0xfffe80`, offset `512` of the
 region.  `kgLz_run` is the kernel evaluation of the unpacking model on it; `run` lifts it to
-any image that holds the 32-word stage at `0x2ae0`.
+any image that holds the 30-word stage at `0x2a14`.
 -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Lz
@@ -46,29 +52,29 @@ open ShrincsGolfCandidate.S2769.Machine.Lz (W)
 set_option maxRecDepth 8000
 
 /-- The setup words of the unpacking stage: `a0` = the packed stream (the initial `sp`),
-`sp` = `a1` = the base `0xfffc80` of the region, `a2` = the memory limit. -/
+`a2` = the memory limit, `sp` = `a1` = the base `0xfffc80` of the region (`a2 - 896`). -/
 def setupCode : List (BitVec 32) :=
-  [0x00010513#32, 0x01000137#32, 0xc8010113#32, 0x00010593#32, 0x01000637#32]
+  [0x00010513#32, 0x01000637#32, 0xc8060113#32, 0xc8060593#32]
 
-/-- The unpacking stage: setup, the unpacking loop, and the jump to the old entry target
-`0x2a34`. -/
-def stage : List (BitVec 32) := setupCode ++ (Lz.lzLoopCode ++ [0xed9ff06f#32])
+/-- The unpacking stage: setup and the unpacking loop.  The loop ends on the word after it,
+the generator glue at `0x2a8c`. -/
+def stage : List (BitVec 32) := setupCode ++ Lz.lzLoopCode
 
-theorem stage_length : stage.length = 32 := rfl
+theorem stage_length : stage.length = 30 := rfl
 
-shrincs_block setupBlock := symRun {} setupCode 0x1000#64 5
+shrincs_block setupBlock := symRun {} setupCode 0x1000#64 4
 
 /-- The stored (packed) data segment. -/
 def data : List Byte := Lz.natBytes 373 Lz.kgLzNat
 
 theorem data_length : data.length = 373 := Lz.natBytes_length _ _
 
-/-- Steps of the stage: 5 setup words, the loop, the final jump. -/
+/-- A bound on the steps of the stage: 4 setup words and the loop. -/
 abbrev stageSteps : Nat := 8454
 
 private theorem setup {im : Image} {pc : Word} (hc : CodeAt im pc setupCode)
     (s : MachineState) (hp : s.pc = pc) {d : Nat} (h2 : s.getReg .x2 = W d) :
-    ∃ u, Steps im s 5 5 u ∧ u.pc = pc + W (4 * 5) ∧ u.getReg .x2 = W 0xfffc80 ∧
+    ∃ u, Steps im s 4 4 u ∧ u.pc = pc + W (4 * 4) ∧ u.getReg .x2 = W 0xfffc80 ∧
       u.getReg .x10 = W d ∧ u.getReg .x11 = W 0xfffc80 ∧ u.getReg .x12 = W 0x1000000 ∧
       (∀ a, u.getMem a = s.getMem a) := by
   refine ⟨_, symRun_reloc setupBlock (by decide) hc s hp
@@ -81,21 +87,20 @@ private theorem setup {im : Image} {pc : Word} (hc : CodeAt im pc setupCode)
   · simp only [SymState.toState_getReg, setupBlock.res, RegFile.get, E.eval]
   · exact SymState.memEq_of_nil rfl s _
 
-/-- The unpacking stage, for any image that holds it at `0x2ae0`: from the packed data at
-`0xfffe80` (the initial `sp`) to the list `target` in `[0xfffc80, 2^24)`, ending at the old entry
-target `0x2a34` with `sp` = `0xfffc80`.  `target` is any list matching the kernel-evaluated region
+/-- The unpacking stage, for any image that holds it at `0x2a14`: from the packed data at
+`0xfffe80` (the initial `sp`) to the list `target` in `[0xfffc80, 2^24)`, ending at the generator
+glue `0x2a8c` with `sp` = `0xfffc80`.  `target` is any list matching the kernel-evaluated region
 `Lz.kgLzOut`. -/
-theorem run {im : Image} (hc : CodeAt im 0x2ae0#64 stage) {target : List Byte}
+theorem run {im : Image} (hc : CodeAt im 0x2a14#64 stage) {target : List Byte}
     (hlen : target.length = 896) (hm : Lz.bytesMatch target Lz.kgLzOut 0 = true)
-    (s : MachineState) (hpc : s.pc = 0x2ae0#64) (hsp : s.getReg .x2 = W 0xfffe80)
+    (s : MachineState) (hpc : s.pc = 0x2a14#64) (hsp : s.getReg .x2 = W 0xfffe80)
     (hdata : DataAt data 0xfffe80 s)
     (hzero : ∀ a : Word, 0xfffc80 ≤ a.toNat → (a.toNat < 0xfffe80 ∨ 0xfffff5 ≤ a.toNat) →
       s.getMem a = 0#64) :
-    ∃ t k, k ≤ stageSteps ∧ Steps im s k k t ∧ t.pc = 0x2a34#64 ∧ t.getReg .x2 = W 0xfffc80 ∧
+    ∃ t k, k ≤ stageSteps ∧ Steps im s k k t ∧ t.pc = 0x2a8c#64 ∧ t.getReg .x2 = W 0xfffc80 ∧
       DataAt target 0xfffc80 t ∧ MemEqOutside [(0xfffc80, 0x1000000)] s t := by
-  have hcSetup : CodeAt im 0x2ae0#64 setupCode := CodeAt.sub hc 0 5 (by decide)
-  have hcLoop : CodeAt im 0x2af4#64 Lz.lzLoopCode := CodeAt.sub hc 5 26 (by decide)
-  have hcJ : CodeAt im 0x2b5c#64 [0xed9ff06f#32] := CodeAt.sub hc 31 1 (by decide)
+  have hcSetup : CodeAt im 0x2a14#64 setupCode := CodeAt.sub hc 0 4 (by decide)
+  have hcLoop : CodeAt im 0x2a24#64 Lz.lzLoopCode := CodeAt.sub hc 4 26 (by decide)
   obtain ⟨u, st1, hu_pc, hu2, hu10, hu11, hu12, hu_mem⟩ := setup hcSetup s hpc hsp
   obtain ⟨v, j, hj, st2, hv_pc, hv2, hv_data, hv_out⟩ :=
     Lz.unpack_run hcLoop (B := 0xfffc80) (n := 896) (k := 512) (c := 373) (pad := 0)
@@ -103,16 +108,9 @@ theorem run {im : Image} (hc : CodeAt im 0x2ae0#64 stage) {target : List Byte}
       Lz.kgLzNat_lt Lz.kgLz_run hlen hm u hu_pc hu10 hu11 hu12
       (fun i hi => (hu_mem _).trans (hdata i hi))
       (fun a hlo _ hor => (hu_mem a).trans (hzero a hlo hor))
-  have hf : fetch im v = some (.base (.JAL .x0 0x1ffed8#21)) := by
-    rw [CodeAt.fetch_at hcJ 0 0xed9ff06f#32 rfl v (hv_pc.trans (by decide))]; rfl
-  refine ⟨v.setPC (v.pc + signExtend21 0x1ffed8#21), 5 + j + 1, by unfold stageSteps; omega,
-    (st1.trans st2).trans (Steps.of_j hf), ?_, ?_, ?_, ?_⟩
-  · change v.pc + signExtend21 0x1ffed8#21 = _
-    rw [hv_pc]; decide
-  · exact MachineState.getReg_setPC.trans (hv2.trans hu2)
-  · intro i hi
-    exact MachineState.getMem_setPC.trans (hv_data i hi)
+  refine ⟨v, 4 + j, by unfold stageSteps; omega, st1.trans st2, ?_, hv2.trans hu2, hv_data, ?_⟩
+  · rw [hv_pc]; decide
   · intro a ha
-    exact MachineState.getMem_setPC.trans ((hv_out a ha).trans (hu_mem a))
+    exact (hv_out a ha).trans (hu_mem a)
 
 end ShrincsGolfCandidate.S2769.Machine.LzKg

@@ -1,3 +1,9 @@
+-- Modified 2026-12-18 (Yukon, keygen dfr): the keygen ascent sets the default prefix counts before its parent test, so its jump over them is gone (-4 B).
+-- Modified 2026-12-18 (Yukon, keygen fs): the keygen fold set-up builds x12 and x22 from x26 and x19 with one addi each; keygen PCs from 0x15ac on move down by 8 (-8 B).
+-- Modified 2026-12-18 (Yukon, keygen ord): the keygen order subroutine moves after upCodeK, so arrangeCodeK's jump over it is gone (-4 B).
+-- Modified 2026-12-18 (Yukon, keygen u18): the keygen schedule's ascent (upCodeK) drops its two `lui x18,0x40`; x18 already holds the node table base there (-8 B).
+-- Modified 2026-12-18 (Yukon, keygen sch): two branch-over-jump pairs of the keygen schedule glue become single branches (bgeu to upCodeK, beq to the root input) (-8 B).
+-- Modified 2026-12-18 (Yukon, keygen stg): the keygen packed-data stage sets up in four words and falls into the generator glue, which now follows it (-8 B).
 -- Modified 2026-12-16. Relocate keygen startup after sharing the fallback sorter.
 -- PiHiker, 2026-12-16. The key generator reconstructs its book and fold descriptors in place.
 -- Key generation shares one pair of chain walks, layer 3 only.
@@ -26,14 +32,14 @@ open Survive.Fold91 (row91)
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1600000
 
-def entry := 0x2e10106f#32
-def rear := 0xae1fe06f#32
+def entry := 0x2150106f#32
+def rear := 0xb01fe06f#32
 
 /-- Replace the entry word and preserve the PC of the NTT code.  The data segment is the
 packed form of `pre ++ FoldGen.kgDesc` (for the book that is installed); the unpacking stage
-follows the generator. -/
+follows the driver and falls into the generator glue. -/
 def program (im : Image) (_pre : List Byte) : Image :=
-  ⟨entry :: (im.code.drop 1 ++ driver rear ++ (FoldGen.kgGenCode ++ LzKg.stage)),LzKg.data⟩
+  ⟨entry :: (im.code.drop 1 ++ driver rear ++ (LzKg.stage ++ FoldGen.kgGenCode)),LzKg.data⟩
 
 variable {im : Image} {pre : List Byte}
 
@@ -42,41 +48,41 @@ theorem code_at {p : Word} {ws : List (BitVec 32)}
   have h := packed_code (entry:=entry) (back:=rear) (suffix:=pre) hc lo
   obtain ⟨l,a,e,f⟩ := h
   refine ⟨l,a,e,?_⟩
-  change ws <+: ((entry :: (im.code.drop 1 ++ driver rear)) ++ (FoldGen.kgGenCode ++ LzKg.stage)).drop _
+  change ws <+: ((entry :: (im.code.drop 1 ++ driver rear)) ++ (LzKg.stage ++ FoldGen.kgGenCode)).drop _
   rw [List.drop_append]
   exact f.trans (List.prefix_append _ _)
 
-theorem program_length (len : im.code.length = 1541) :
-    (program im pre).code.length = 1752 := by
+theorem program_length (len : im.code.length = 1533) :
+    (program im pre).code.length = 1742 := by
   simp only [program,List.length_cons,List.length_append,List.length_drop,
     len,driver_length,FoldGen.kgGenCode_length,LzKg.stage_length]
 
-theorem program_at (len : im.code.length = 1541) :
+theorem program_at (len : im.code.length = 1533) :
     CodeAt (program im pre) 0x1000 [entry] ∧
-    CodeAt (program im pre) 0x2814 (driver rear) ∧ CodeAt (program im pre) 0x2a34 FoldGen.kgGenCode ∧
-    CodeAt (program im pre) 0x2ae0 LzKg.stage := by
-  have body : (entry :: im.code.drop 1).length = 1541 := by
+    CodeAt (program im pre) 0x27f4 (driver rear) ∧ CodeAt (program im pre) 0x2a8c FoldGen.kgGenCode ∧
+    CodeAt (program im pre) 0x2a14 LzKg.stage := by
+  have body : (entry :: im.code.drop 1).length = 1533 := by
     rw [List.length_cons,List.length_drop,len]
   refine ⟨?_,?_,?_,?_⟩
   · apply CodeAt.of_append (pre:=[])
-      (post:=im.code.drop 1 ++ driver rear ++ (FoldGen.kgGenCode ++ LzKg.stage))
+      (post:=im.code.drop 1 ++ driver rear ++ (LzKg.stage ++ FoldGen.kgGenCode))
     · rfl
     · rfl
     · decide
-  · apply CodeAt.of_append (pre:=entry :: im.code.drop 1) (post:=FoldGen.kgGenCode ++ LzKg.stage)
+  · apply CodeAt.of_append (pre:=entry :: im.code.drop 1) (post:=LzKg.stage ++ FoldGen.kgGenCode)
     · simp only [program,List.cons_append,List.append_assoc]
     · rw [body];rfl
     · rw [body,driver_length];decide
-  · apply CodeAt.of_append (pre:=(entry :: im.code.drop 1) ++ driver rear) (post:=LzKg.stage)
-    · simp only [program,List.cons_append,List.append_assoc]
-    · rw [List.length_append,body,driver_length];rfl
-    · rw [List.length_append,body,driver_length,FoldGen.kgGenCode_length];decide
-  · apply CodeAt.of_append (pre:=(entry :: im.code.drop 1) ++ driver rear ++ FoldGen.kgGenCode)
+  · apply CodeAt.of_append (pre:=(entry :: im.code.drop 1) ++ driver rear ++ LzKg.stage)
       (post:=[])
     · simp only [program,List.append_nil,List.cons_append,List.append_assoc]
-    · rw [List.length_append,List.length_append,body,driver_length,FoldGen.kgGenCode_length];rfl
-    · rw [List.length_append,List.length_append,body,driver_length,FoldGen.kgGenCode_length,
-        LzKg.stage_length];decide
+    · rw [List.length_append,List.length_append,body,driver_length,LzKg.stage_length];rfl
+    · rw [List.length_append,List.length_append,body,driver_length,LzKg.stage_length,
+        FoldGen.kgGenCode_length];decide
+  · apply CodeAt.of_append (pre:=(entry :: im.code.drop 1) ++ driver rear) (post:=FoldGen.kgGenCode)
+    · simp only [program,List.cons_append,List.append_assoc]
+    · rw [List.length_append,body,driver_length];rfl
+    · rw [List.length_append,body,driver_length,LzKg.stage_length];decide
 
 private theorem jump {s : MachineState} {p : Word} {d : BitVec 21}
     (hf : fetch im s = some (.base (.JAL .x0 d)))
@@ -90,7 +96,7 @@ private theorem jump {s : MachineState} {p : Word} {d : BitVec 21}
 abbrev steps := NttBoot.bootSteps + 5936 + LzKg.stageSteps
 abbrev cycles := NttBoot.bootCycles + 8204 + LzKg.stageSteps
 
-theorem startup {s : MachineState} (len : im.code.length = 1541)
+theorem startup {s : MachineState} (len : im.code.length = 1533)
     (np : pre.length = 864) (hp : s.pc = 0x1000) (hr0 : s.getReg .x2 = W 0xfffe80)
     (pad : s.getMem (W (0xfed310+74616)) = 0#64)
     (ld0 : DataAt LzKg.data 0xfffe80 s)
@@ -102,8 +108,8 @@ theorem startup {s : MachineState} (len : im.code.length = 1541)
       DataAt (Ntt.data ++ List.replicate 8 0 ++ (pre ++ paddedFoldTable (row91 3))) 0xfed310 t ∧
       DataAt pre 0xfff690 t ∧ MemEqOutside [(0xfed310,0x1000000)] s t := by
   obtain ⟨hf,hc,h,hs⟩ := program_at (pre:=pre) len
-  let u0 := s.setPC 0x2ae0
-  have dec : decodeInstruction entry = some (.base (.JAL .x0 6880#21)) := rfl
+  let u0 := s.setPC 0x2a14
+  have dec : decodeInstruction entry = some (.base (.JAL .x0 6676#21)) := rfl
   have su0 : Steps (program im pre) s 1 1 u0 :=
     jump ((CodeAt.fetch_at hf 0 entry rfl s hp).trans dec) (by rw [hp];rfl)
   obtain ⟨u,k,hk,uk,up,hr,ld,um⟩ :=

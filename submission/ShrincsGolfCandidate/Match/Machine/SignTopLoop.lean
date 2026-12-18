@@ -1,4 +1,3 @@
--- Modified 2026-12-18 (Yukon, R1: packer route table): the inputs carry the route table.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.SignTopInit
 
@@ -131,7 +130,7 @@ theorem next_run (hc : CodeAt p.image pc code) (hp : s.pc = pc) (hf : fuel < M_F
     have keep : RegsPreserved [.x6,.x8,.x9,.x20] s v := reg.trans rv (by decide) (by decide)
     refine ⟨17,_,by rw [back,if_neg e],su.trans uv,last.trans (BitVec.add_assoc pc 60 20),
       ⟨⟨fun i hi => (same _).trans (a.inp.1 i hi),fun i hi => (same _).trans (a.inp.2.1 i hi),
-        fun i hi => (same _).trans (a.inp.2.2.1 i hi),fun i hi => (same _).trans (a.inp.2.2.2 i hi)⟩,
+        fun i hi => (same _).trans (a.inp.2.2 i hi)⟩,
       Release.pair (s := s) (a := 0x20000) (b := 0x20000) (by decide) (fun _ _ => same _) a.heap,
       a.saves.keep (fun q _ _ => same q),same_bans same a.bans,fun lf hl => (same _).trans (a.carries lf hl),
       ⟨fun i hi => (same _).trans (a.suffixAt.1 i hi),(same _).trans a.suffixAt.2⟩,?_,

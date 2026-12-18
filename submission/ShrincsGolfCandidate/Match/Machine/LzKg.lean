@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 (Yukon, merge M8: RKursatV's keygen fs cut from PR 1029 (b9562a43); RKursatV's keygen u18 cut from PR 1029 (b9562a43); RKursatV's keygen sch cut from PR 1029 (b9562a43); RKursatV's keygen ord cut from PR 1029 (b9562a43); RKursatV's keygen dfr cut from PR 1029 (b9562a43)): M7's 23-word stage moves from 0x2a34 to 0x2a14 (the keygen tree image is 8 words shorter); its words are unchanged.
 -- Modified 2026-12-18 (Yukon, short keygen decoder in the fall-through stage): YBHM056's 19-word one-byte-distance decoder and packed stream (PR 1024, 4c9c375c; shared limit setup after mdvillagra fb3613be) replace the 26-word loop of the stage at 0x2a34, which keeps its four setup words and still falls through into the glue, now at 0x2a90; keygen 7,337 bytes, total 45,001 bytes.
 -- Modified 2026-12-18 (Yukon, keygen inline): the unpacking stage now sits at 0x2a34 and falls through into the glue; the glue runs the table generator body inline and resets sp itself (no jal/ret); keygen 7,365 bytes, total 47,901 bytes.
 -- Modified 2026-12-18 (Yukon, keygen setup): the unpacking stage derives a1 and sp from a2 = 2^24; four setup words, keygen 7,377 bytes, total 47,913 bytes.
@@ -20,6 +21,7 @@ the startup code was written for.  The packed segment is loaded at `0xfffe80`, o
 region.  `kgLz_run` is the kernel evaluation of the unpacking model on it; `run` lifts it to
 any image that holds the 23-word stage at `0x2a34`.
 -/
+-- Merge M8: with RKursatV's keygen cuts (PR 1029) the stage is at 0x2a14 and the glue at 0x2a70.
 
 namespace ShrincsGolfCandidate.S2769.Machine.Lz
 
@@ -55,6 +57,7 @@ def setupCode : List (BitVec 32) :=
 
 /-- The unpacking stage: setup and the one-byte-distance decoder, which falls through into the
 keygen glue at `0x2a90`. -/
+-- Merge M8: the glue is at 0x2a70.
 def stage : List (BitVec 32) := setupCode ++ Lz.shortCode
 
 theorem stage_length : stage.length = 23 := rfl
@@ -88,16 +91,17 @@ private theorem setup {im : Image} {pc : Word} (hc : CodeAt im pc setupCode)
 `0xfffe80` (the initial `sp`) to the list `target` in `[0xfffc80, 2^24)`, ending at the old entry
 target `0x2a34` with `sp` = `0xfffc80`.  `target` is any list matching the kernel-evaluated region
 `Lz.kgLzOut`. -/
-theorem run {im : Image} (hc : CodeAt im 0x2a34#64 stage) {target : List Byte}
+-- Merge M8: the stage is at 0x2a14 and ends at the glue, 0x2a70.
+theorem run {im : Image} (hc : CodeAt im 0x2a14#64 stage) {target : List Byte}
     (hlen : target.length = 896) (hm : Lz.bytesMatch target Lz.kgLzOut 0 = true)
-    (s : MachineState) (hpc : s.pc = 0x2a34#64) (hsp : s.getReg .x2 = W 0xfffe80)
+    (s : MachineState) (hpc : s.pc = 0x2a14#64) (hsp : s.getReg .x2 = W 0xfffe80)
     (hdata : DataAt data 0xfffe80 s)
     (hzero : ∀ a : Word, 0xfffc80 ≤ a.toNat → (a.toNat < 0xfffe80 ∨ 0xfffff5 ≤ a.toNat) →
       s.getMem a = 0#64) :
-    ∃ t k, k ≤ stageSteps ∧ Steps im s k k t ∧ t.pc = 0x2a90#64 ∧ t.getReg .x2 = W 0xfffc80 ∧
+    ∃ t k, k ≤ stageSteps ∧ Steps im s k k t ∧ t.pc = 0x2a70#64 ∧ t.getReg .x2 = W 0xfffc80 ∧
       DataAt target 0xfffc80 t ∧ MemEqOutside [(0xfffc80, 0x1000000)] s t := by
-  have hcSetup : CodeAt im 0x2a34#64 setupCode := CodeAt.sub hc 0 4 (by decide)
-  have hcLoop : CodeAt im 0x2a44#64 Lz.shortCode := CodeAt.sub hc 4 19 (by decide)
+  have hcSetup : CodeAt im 0x2a14#64 setupCode := CodeAt.sub hc 0 4 (by decide)
+  have hcLoop : CodeAt im 0x2a24#64 Lz.shortCode := CodeAt.sub hc 4 19 (by decide)
   obtain ⟨u, st1, hu_pc, hu2, hu10, hu11, hu12, hu_mem⟩ := setup hcSetup s hpc hsp
   obtain ⟨v, j, hj, st2, hv_pc, hv2, hv_data, hv_out⟩ :=
     Lz.short_unpack_run hcLoop (B := 0xfffc80) (n := 896) (k := 512) (c := 373) (pad := 0)

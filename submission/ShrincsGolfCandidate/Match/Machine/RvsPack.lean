@@ -1,3 +1,5 @@
+-- Modified 2026-12-18 (Yukon, signer A): the packer runs at 0x4274 (the 78 words freed by the signer's shorter fallback schedule) instead of ending the image at 0x6e30: every distance from the packer base to its pieces in fixed runtime words drops by 2,799 words (helper base `4 * 2692`, emit_var `4 * 2296`, tail base `4 * 1984`, ...); the muladd helper at 0x651c is now `4 * 2218` bytes above the base, so `callAtAbs` and `jumpMulAbs` are forward jumps; the zeroing jump back into the packer is `jumpUp 2917`; packer words unchanged apart from its eight outward jumps.
+-- Modified 2026-12-18 (Yukon, merge M5: stage 4's limb zeroing moved into the dead NOP pad at 0x15dc, on iwantaname21's PR 1027 (733dc9e1), with hashsmasher420's gen-in-holes machinery from PR 1017 (dff842df)): the packer keeps a jump (`jumpBack 5722`) to the limb zeroing of stage 4, which sits with a jump on (`seg4_z`, `jumpUp 5716`, `step_jumpUp`) in the dead NOP pad at 0x15dc (indices 69..76 of the base `base - 4*5722`), and path quad 0 with its jump to quads 1..5, re-based to `base - 4*6` (`callK 5485`, `jumpBack 5034`; `stage4_zeroJ_run`, `stage4_quads_run`); stage 4 takes 16,692 steps (2 more); `pack_run` takes the moved words as `hzq` (`packZero`); the packer is 75 words.
 -- Modified 2026-12-18 (Yukon, packer tail in unused signer words on PR 1022): `seg4_h1`, `seg4_h0` and `seg5` (56 words) sit at 0x252c, 4 * 4673 bytes below the packer; path quads 1..5 with a jump (`seg4_qa`) sit at 0x20b0 and path quads 6..8 with the chain loop and a jump (`seg4_qb`) at 0x1c00, after the helpers; `packCode` is 81 words (166 before); calls from those places are re-encoded (`callK`, `callFwd`, `callAtVar5`); `pathQuadsSeg_run`, `quadGroupK_run`, `hornerGroup5_run` and `stage5_run` take the call distance or the helper words directly; three more steps.
 -- Modified 2026-12-18 (Yukon, packer helpers in unused signer words on PR 1022): `seg6` (unpack, pack_path_node, emit_pair, quad; 65 words) leaves `packCode` (231 -> 166 words) and sits at 0x1afc; `callAt` and the two helper exits are re-encoded from there (`hbase`, 4 * 5491 below the packer); step counts unchanged.
 -- Modified 2026-12-18 (Yukon, R1: packer route table): stage 3 reads the 36 route operands from `routeTab` at 0xfdf000 (`RouteTabAt`) in a 5-word slot loop after a 4-word pointer setup, instead of 96 `lui`/`jal` pairs and three shared-tail jumps; the packer is 231 words (stage 4 onwards moves down by 192 words).
@@ -86,33 +88,33 @@ abbrev IDX_MULADD    : Nat := 217
 abbrev IDX_QUAD      : Nat := 207
 
 /-- The 65 helper words (`seg6`: unpack, pack_path_node, emit_pair, quad) are not part of
-`packCode`: they sit in dead runtime words `4 * 5491` bytes below the packer (0x1afc when the
-packer is at 0x6e30), so helper index `i` is at `hbase base + 4 * i`. -/
-def hbase (base : Word) : Word := base - BitVec.ofNat 64 (4 * 5491)
+`packCode`: they sit in dead runtime words `4 * 2692` bytes below the packer (0x1afc when the
+packer is at 0x4274), so helper index `i` is at `hbase base + 4 * i`. -/
+def hbase (base : Word) : Word := base - BitVec.ofNat 64 (4 * 2692)
 
 /-- Call helper index `tgt` (at `hbase base + 4 * tgt`) from packer index `cur`. -/
 def callAt (cur tgt : Nat) : BitVec 32 :=
-  encJAL 31#5 (BitVec.ofNat 21 (2 ^ 21 - 4 * (cur + 5491 - tgt)))
+  encJAL 31#5 (BitVec.ofNat 21 (2 ^ 21 - 4 * (cur + 2692 - tgt)))
 
-/-- Call the relocated 15-word muladd helper at `base - 4*581` (the dead
-`nop` hole at 0x651c when the packer is placed at 0x6e30). -/
+/-- Call the relocated 15-word muladd helper at `base + 4*2218` (the dead
+`nop` hole at 0x651c when the packer is placed at 0x4274; Yukon, signer A: forward). -/
 def callAtAbs (cur : Nat) : BitVec 32 :=
-  encJAL 31#5 (BitVec.ofNat 21 (2 ^ 21 - 4 * (cur + 581)))
+  encJAL 31#5 (BitVec.ofNat 21 (4 * (2218 - cur)))
 
-/-- Jump to the relocated 11-word emit_var helper at `base - 4*5095` (0x1e94). -/
+/-- Jump to the relocated 11-word emit_var helper at `base - 4*2296` (0x1e94). -/
 def jumpAtAbs (cur : Nat) : BitVec 32 :=
-  encJAL 0#5 (BitVec.ofNat 21 (2 ^ 21 - 4 * (cur + 5095)))
+  encJAL 0#5 (BitVec.ofNat 21 (2 ^ 21 - 4 * (cur + 2296)))
 
-/-- Jump (no link) to the relocated muladd helper at `base - 4*581`. -/
+/-- Jump (no link) to the relocated muladd helper at `base + 4*2218`. -/
 def jumpMulAbs (cur : Nat) : BitVec 32 :=
-  encJAL 0#5 (BitVec.ofNat 21 (2 ^ 21 - 4 * (cur + 581)))
+  encJAL 0#5 (BitVec.ofNat 21 (4 * (2218 - cur)))
 
-/-- Call the relocated 11-word emit_var helper at `base - 4*5095` (0x1e94). -/
+/-- Call the relocated 11-word emit_var helper at `base - 4*2296` (0x1e94). -/
 def callAtVar (cur : Nat) : BitVec 32 :=
-  encJAL 31#5 (BitVec.ofNat 21 (2 ^ 21 - 4 * (cur + 5095)))
+  encJAL 31#5 (BitVec.ofNat 21 (2 ^ 21 - 4 * (cur + 2296)))
 
 /-- The packer tail (`seg4_h1 ++ seg4_h0 ++ seg5`, from index 110) is not part of `packCode`: it sits
-`4 * 4673` bytes below the packer (0x252c when the packer is at 0x6e30), so its base is `4 * 4783` bytes
+`4 * 1874` bytes below the packer (0x252c when the packer is at 0x4274), so its base is `4 * 1984` bytes
 below the packer; from that base the `emit_var` helper is `4 * 312` bytes below, muladd `4 * 4202` above
 and the helper base (`hbase`) `4 * 708` below. -/
 def callAtVar5 (cur : Nat) : BitVec 32 :=
@@ -123,12 +125,17 @@ bytes lower. -/
 def jumpBack (d : Nat) : BitVec 32 :=
   encJAL 0#5 (BitVec.ofNat 21 (2 ^ 21 - 4 * d))
 
+/-- Merge M5: jump (no link) `4 * d` bytes forward: from index `cur` of a base to index `cur` of the base `4 * d`
+bytes higher. -/
+def jumpUp (d : Nat) : BitVec 32 :=
+  encJAL 0#5 (BitVec.ofNat 21 (4 * d))
+
 /-- Call (link `t6`) forward from index `cur` to index `tgt` of the same base. -/
 def callFwd (cur tgt : Nat) : BitVec 32 :=
   encJAL 31#5 (BitVec.ofNat 21 (4 * (tgt - cur)))
 
 /-- Call (link `t6`) helper index `tgt` from index `cur` of a base `4 * k` bytes above the helper base;
-`callAt` is the case `k = 5491` (the packer itself). -/
+`callAt` is the case `k = 2692` (the packer itself). -/
 def callK (k cur tgt : Nat) : BitVec 32 :=
   encJAL 31#5 (BitVec.ofNat 21 (2 ^ 21 - 4 * (cur + k - tgt)))
 
@@ -300,16 +307,21 @@ def seg4_chains : List (BitVec 32) :=
 def seg4_h1 : List (BitVec 32) := quadCallCodeK 708 (quadPackAt 7) 110
 def seg4_h0 : List (BitVec 32) := hornerGroupCode5 0 113 (smallRad.take 7)
 
-/-- Path quads 1..5 (indices 80..94 of the base `base - 4*5040`, 0x20b0 when the packer is at 0x6e30),
-then a jump to the base `base - 4*5355`. -/
+/-- Path quads 1..5 (indices 80..94 of the base `base - 4*2241`, 0x20b0 when the packer is at 0x4274),
+then a jump to the base `base - 4*2556`. -/
 def seg4_qa : List (BitVec 32) := pathQuadsSeg 451 1 5 ++ [jumpBack 315]
 
-/-- Path quads 6..8 and the chain loop (indices 95..109 of the base `base - 4*5355`, 0x1c00 right after
+/-- Path quads 6..8 and the chain loop (indices 95..109 of the base `base - 4*2556`, 0x1c00 right after
 the helpers), then a jump to the packer tail. -/
 def seg4_qb : List (BitVec 32) := pathQuadsSeg 136 6 3 ++ seg4_chains ++ [jumpAt 110 682]
 
+-- Merge M5: the limb zeroing and a jump on (`seg4_z`) sit in the dead NOP pad at 0x15dc, indices 69..76 of the
+-- base `base - 4*2923`; the packer keeps the jump there (index 69) and path quad 0 with its jump to quads 1..5,
+-- indices 76..80 of the base `base - 4*6` (the packer's indices 70..74).
+def seg4_z : List (BitVec 32) := seg4_zero ++ [jumpUp 2917]
+
 def seg4 : List (BitVec 32) :=
-  seg4_zero ++ pathQuadsCode 1 ++ [jumpBack 5040]
+  [jumpBack 2923] ++ [encADDI 12#5 14#5 (BitVec.ofNat 12 1400)] ++ pathQuadsSeg 2686 0 1 ++ [jumpBack 2235]
 
 /-! ### Stage 5 [141..358): emit 1203-bit `small`, flush final word, return -/
 
@@ -406,9 +418,9 @@ theorem seg4_h0_len : seg4_h0.length = 28 := by
     simp [List.length_take, smallRad_length]
   rw [seg4_h0, hornerGroupCode5_len 0 113 _ (by intro he; rw [he] at h0; cases h0), h0]
 
-theorem seg4_len : seg4.length = 12 := by
-  simp only [seg4, seg4_zero, seg4_zero_pre, CODE_zeroLoop, List.length_append, List.length_cons,
-    List.length_nil, pathQuadsCode_len 1 (by decide)]
+theorem seg4_len : seg4.length = 6 := rfl
+
+theorem seg4_z_len : seg4_z.length = 8 := rfl
 
 theorem pathQuadsSeg_len (k n0 : Nat) : ∀ m, (pathQuadsSeg k n0 m).length = 3 * m
   | 0 => rfl
@@ -427,7 +439,7 @@ theorem seg4_qb_len : seg4_qb.length = 16 := by
 theorem seg5_len : seg5.length = 25 := rfl
 theorem seg6_len : seg6.length = 65 := rfl
 
-theorem packCodeImpl_len : packCodeImpl.length = 81 := by
+theorem packCodeImpl_len : packCodeImpl.length = 75 := by
   simp only [packCodeImpl, List.length_append, seg0_len, seg1_len, seg2_len, seg3_len,
     seg4_len]
 
@@ -726,15 +738,15 @@ theorem step_add_11_5 {im : Image} {pc : Word}
   exact Steps.step hf hs (Steps.refl _)
 
 theorem hbase_mul (base : Word) :
-    hbase base + BitVec.ofNat 64 (4 * 4910) = base - BitVec.ofNat 64 (4 * 581) := by
+    hbase base + BitVec.ofNat 64 (4 * 4910) = base + BitVec.ofNat 64 (4 * 2218) := by
   unfold hbase; bv_omega
 
 theorem hbase_var (base : Word) :
-    hbase base + BitVec.ofNat 64 (4 * 396) = base - BitVec.ofNat 64 (4 * 5095) := by
+    hbase base + BitVec.ofNat 64 (4 * 396) = base - BitVec.ofNat 64 (4 * 2296) := by
   unfold hbase; bv_omega
 
 theorem step_callAt {im : Image} {base : Word} {cur tgt : Nat}
-    (hcur : cur < tgt) (hlim : tgt < 5491 ∧ 4 * (cur + 5491 - tgt) < 2 ^ 20)
+    (hcur : cur < tgt) (hlim : tgt < 2692 ∧ 4 * (cur + 2692 - tgt) < 2 ^ 20)
     (hc : CodeAt im (base + BitVec.ofNat 64 (4 * cur)) [callAt cur tgt])
     (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * cur)) :
     Steps im s 1 1
@@ -742,8 +754,8 @@ theorem step_callAt {im : Image} {base : Word} {cur tgt : Nat}
         (hbase base + BitVec.ofNat 64 (4 * tgt))) := by
   obtain ⟨htgt, hlim⟩ := hlim
   unfold callAt at hc
-  obtain ⟨d, hd⟩ : ∃ d, d = cur + 5491 - tgt := ⟨_, rfl⟩
-  have hdt : d + tgt = cur + 5491 := by omega
+  obtain ⟨d, hd⟩ : ∃ d, d = cur + 2692 - tgt := ⟨_, rfl⟩
+  have hdt : d + tgt = cur + 2692 := by omega
   rw [← hd] at hc hlim
   clear hd
   have heven : (BitVec.ofNat 21 (2 ^ 21 - 4 * d)).getLsbD 0 = false := by
@@ -769,106 +781,94 @@ theorem step_callAt {im : Image} {base : Word} {cur tgt : Nat}
   exact Steps.step hf hs (Steps.refl _)
 
 theorem step_callAbs {im : Image} {base : Word} {cur : Nat}
-    (hlim : 4 * (cur + 581) < 2 ^ 20)
+    (hlim : cur < 2218)
     (hc : CodeAt im (base + BitVec.ofNat 64 (4 * cur)) [callAtAbs cur])
     (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * cur)) :
     Steps im s 1 1
       ((s.setReg .x31 (base + BitVec.ofNat 64 (4 * (cur + 1)))).setPC
-        (base - BitVec.ofNat 64 (4 * 581))) := by
-  have heven : (BitVec.ofNat 21 (2 ^ 21 - 4 * (cur + 581))).getLsbD 0 = false := by
+        (base + BitVec.ofNat 64 (4 * 2218))) := by
+  have hlim' : 4 * (2218 - cur) < 2 ^ 20 := by omega
+  have heven : (BitVec.ofNat 21 (4 * (2218 - cur))).getLsbD 0 = false := by
     rw [BitVec.getLsbD_ofNat]; simp [Nat.testBit_zero]; omega
-  have hf : fetch im s = some (.base (.JAL .x31 (BitVec.ofNat 21 (2 ^ 21 - 4 * (cur + 581))))) := by
+  have hf : fetch im s = some (.base (.JAL .x31 (BitVec.ofNat 21 (4 * (2218 - cur))))) := by
     rw [hc.fetch s hpc]; exact decode_encJAL 31#5 _ heven
-  have hs : ordinaryStep s (.base (.JAL .x31 (BitVec.ofNat 21 (2 ^ 21 - 4 * (cur + 581))))) =
-      some ((s.setReg .x31 (s.pc + 4#64)).setPC (s.pc + signExtend21 (BitVec.ofNat 21 (2 ^ 21 - 4 * (cur + 581))))) := by
+  have hs : ordinaryStep s (.base (.JAL .x31 (BitVec.ofNat 21 (4 * (2218 - cur))))) =
+      some ((s.setReg .x31 (s.pc + 4#64)).setPC (s.pc + signExtend21 (BitVec.ofNat 21 (4 * (2218 - cur))))) := by
     simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr]
   have h1 : s.pc + 4#64 = base + BitVec.ofNat 64 (4 * (cur + 1)) := by
     rw [hpc]; exact pc_add4 base cur
-  have h2 : s.pc + signExtend21 (BitVec.ofNat 21 (2 ^ 21 - 4 * (cur + 581))) =
-      base - BitVec.ofNat 64 (4 * 581) := by
-    rw [hpc, signExtend21_ofNat_sub (by omega) hlim]
-    have hsub : BitVec.ofNat 64 (2 ^ 64 - 4 * (cur + 581)) =
-        -(BitVec.ofNat 64 (4 * (cur + 581))) := by
-      apply BitVec.eq_of_toNat_eq
-      rw [BitVec.toNat_neg, bv_ofNat_toNat_of_lt (by omega : 4 * (cur + 581) < 2 ^ 64),
-        BitVec.toNat_ofNat,
-        Nat.mod_eq_of_lt (by omega : 2 ^ 64 - 4 * (cur + 581) < 2 ^ 64)]
-    rw [hsub]
-    bv_omega
+  have h2 : s.pc + signExtend21 (BitVec.ofNat 21 (4 * (2218 - cur))) =
+      base + BitVec.ofNat 64 (4 * 2218) := by
+    rw [hpc, signExtend21_ofNat_lt hlim', pc_add_off]
+    congr 2; omega
   rw [h1, h2] at hs
   exact Steps.step hf hs (Steps.refl _)
 
 theorem step_jumpAbs {im : Image} {base : Word} {cur : Nat}
-    (hlim : 4 * (cur + 5095) < 2 ^ 20)
+    (hlim : 4 * (cur + 2296) < 2 ^ 20)
     (hc : CodeAt im (base + BitVec.ofNat 64 (4 * cur)) [jumpAtAbs cur])
     (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * cur)) :
-    Steps im s 1 1 (s.setPC (base - BitVec.ofNat 64 (4 * 5095))) := by
-  have heven : (BitVec.ofNat 21 (2 ^ 21 - 4 * (cur + 5095))).getLsbD 0 = false := by
+    Steps im s 1 1 (s.setPC (base - BitVec.ofNat 64 (4 * 2296))) := by
+  have heven : (BitVec.ofNat 21 (2 ^ 21 - 4 * (cur + 2296))).getLsbD 0 = false := by
     rw [BitVec.getLsbD_ofNat]; simp [Nat.testBit_zero]; omega
-  have hf : fetch im s = some (.base (.JAL .x0 (BitVec.ofNat 21 (2 ^ 21 - 4 * (cur + 5095))))) := by
+  have hf : fetch im s = some (.base (.JAL .x0 (BitVec.ofNat 21 (2 ^ 21 - 4 * (cur + 2296))))) := by
     rw [hc.fetch s hpc]; exact decode_encJAL 0#5 _ heven
   have hst := Steps.of_j hf
-  have h2 : s.pc + signExtend21 (BitVec.ofNat 21 (2 ^ 21 - 4 * (cur + 5095))) =
-      base - BitVec.ofNat 64 (4 * 5095) := by
+  have h2 : s.pc + signExtend21 (BitVec.ofNat 21 (2 ^ 21 - 4 * (cur + 2296))) =
+      base - BitVec.ofNat 64 (4 * 2296) := by
     rw [hpc, signExtend21_ofNat_sub (by omega) hlim]
-    have hsub : BitVec.ofNat 64 (2 ^ 64 - 4 * (cur + 5095)) =
-        -(BitVec.ofNat 64 (4 * (cur + 5095))) := by
+    have hsub : BitVec.ofNat 64 (2 ^ 64 - 4 * (cur + 2296)) =
+        -(BitVec.ofNat 64 (4 * (cur + 2296))) := by
       apply BitVec.eq_of_toNat_eq
-      rw [BitVec.toNat_neg, bv_ofNat_toNat_of_lt (by omega : 4 * (cur + 5095) < 2 ^ 64),
+      rw [BitVec.toNat_neg, bv_ofNat_toNat_of_lt (by omega : 4 * (cur + 2296) < 2 ^ 64),
         BitVec.toNat_ofNat,
-        Nat.mod_eq_of_lt (by omega : 2 ^ 64 - 4 * (cur + 5095) < 2 ^ 64)]
+        Nat.mod_eq_of_lt (by omega : 2 ^ 64 - 4 * (cur + 2296) < 2 ^ 64)]
     rw [hsub]
     bv_omega
   rwa [h2] at hst
 
 theorem step_jumpMulAbs {im : Image} {base : Word} {cur : Nat}
-    (hlim : 4 * (cur + 581) < 2 ^ 20)
+    (hlim : cur < 2218)
     (hc : CodeAt im (base + BitVec.ofNat 64 (4 * cur)) [jumpMulAbs cur])
     (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * cur)) :
-    Steps im s 1 1 (s.setPC (base - BitVec.ofNat 64 (4 * 581))) := by
-  have heven : (BitVec.ofNat 21 (2 ^ 21 - 4 * (cur + 581))).getLsbD 0 = false := by
+    Steps im s 1 1 (s.setPC (base + BitVec.ofNat 64 (4 * 2218))) := by
+  have hlim' : 4 * (2218 - cur) < 2 ^ 20 := by omega
+  have heven : (BitVec.ofNat 21 (4 * (2218 - cur))).getLsbD 0 = false := by
     rw [BitVec.getLsbD_ofNat]; simp [Nat.testBit_zero]; omega
-  have hf : fetch im s = some (.base (.JAL .x0 (BitVec.ofNat 21 (2 ^ 21 - 4 * (cur + 581))))) := by
+  have hf : fetch im s = some (.base (.JAL .x0 (BitVec.ofNat 21 (4 * (2218 - cur))))) := by
     rw [hc.fetch s hpc]; exact decode_encJAL 0#5 _ heven
   have hst := Steps.of_j hf
-  have h2 : s.pc + signExtend21 (BitVec.ofNat 21 (2 ^ 21 - 4 * (cur + 581))) =
-      base - BitVec.ofNat 64 (4 * 581) := by
-    rw [hpc, signExtend21_ofNat_sub (by omega) hlim]
-    have hsub : BitVec.ofNat 64 (2 ^ 64 - 4 * (cur + 581)) =
-        -(BitVec.ofNat 64 (4 * (cur + 581))) := by
-      apply BitVec.eq_of_toNat_eq
-      rw [BitVec.toNat_neg, bv_ofNat_toNat_of_lt (by omega : 4 * (cur + 581) < 2 ^ 64),
-        BitVec.toNat_ofNat,
-        Nat.mod_eq_of_lt (by omega : 2 ^ 64 - 4 * (cur + 581) < 2 ^ 64)]
-    rw [hsub]
-    bv_omega
+  have h2 : s.pc + signExtend21 (BitVec.ofNat 21 (4 * (2218 - cur))) =
+      base + BitVec.ofNat 64 (4 * 2218) := by
+    rw [hpc, signExtend21_ofNat_lt hlim', pc_add_off]
+    congr 2; omega
   rwa [h2] at hst
 
 theorem step_callVar {im : Image} {base : Word} {cur : Nat}
-    (hlim : 4 * (cur + 5095) < 2 ^ 20)
+    (hlim : 4 * (cur + 2296) < 2 ^ 20)
     (hc : CodeAt im (base + BitVec.ofNat 64 (4 * cur)) [callAtVar cur])
     (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * cur)) :
     Steps im s 1 1
       ((s.setReg .x31 (base + BitVec.ofNat 64 (4 * (cur + 1)))).setPC
-        (base - BitVec.ofNat 64 (4 * 5095))) := by
-  have heven : (BitVec.ofNat 21 (2 ^ 21 - 4 * (cur + 5095))).getLsbD 0 = false := by
+        (base - BitVec.ofNat 64 (4 * 2296))) := by
+  have heven : (BitVec.ofNat 21 (2 ^ 21 - 4 * (cur + 2296))).getLsbD 0 = false := by
     rw [BitVec.getLsbD_ofNat]; simp [Nat.testBit_zero]; omega
-  have hf : fetch im s = some (.base (.JAL .x31 (BitVec.ofNat 21 (2 ^ 21 - 4 * (cur + 5095))))) := by
+  have hf : fetch im s = some (.base (.JAL .x31 (BitVec.ofNat 21 (2 ^ 21 - 4 * (cur + 2296))))) := by
     rw [hc.fetch s hpc]; exact decode_encJAL 31#5 _ heven
-  have hs : ordinaryStep s (.base (.JAL .x31 (BitVec.ofNat 21 (2 ^ 21 - 4 * (cur + 5095))))) =
-      some ((s.setReg .x31 (s.pc + 4#64)).setPC (s.pc + signExtend21 (BitVec.ofNat 21 (2 ^ 21 - 4 * (cur + 5095))))) := by
+  have hs : ordinaryStep s (.base (.JAL .x31 (BitVec.ofNat 21 (2 ^ 21 - 4 * (cur + 2296))))) =
+      some ((s.setReg .x31 (s.pc + 4#64)).setPC (s.pc + signExtend21 (BitVec.ofNat 21 (2 ^ 21 - 4 * (cur + 2296))))) := by
     simp [ordinaryStep, memoryArgumentsValid, memAccess, execInstrBr]
   have h1 : s.pc + 4#64 = base + BitVec.ofNat 64 (4 * (cur + 1)) := by
     rw [hpc]; exact pc_add4 base cur
-  have h2 : s.pc + signExtend21 (BitVec.ofNat 21 (2 ^ 21 - 4 * (cur + 5095))) =
-      base - BitVec.ofNat 64 (4 * 5095) := by
+  have h2 : s.pc + signExtend21 (BitVec.ofNat 21 (2 ^ 21 - 4 * (cur + 2296))) =
+      base - BitVec.ofNat 64 (4 * 2296) := by
     rw [hpc, signExtend21_ofNat_sub (by omega) hlim]
-    have hsub : BitVec.ofNat 64 (2 ^ 64 - 4 * (cur + 5095)) =
-        -(BitVec.ofNat 64 (4 * (cur + 5095))) := by
+    have hsub : BitVec.ofNat 64 (2 ^ 64 - 4 * (cur + 2296)) =
+        -(BitVec.ofNat 64 (4 * (cur + 2296))) := by
       apply BitVec.eq_of_toNat_eq
-      rw [BitVec.toNat_neg, bv_ofNat_toNat_of_lt (by omega : 4 * (cur + 5095) < 2 ^ 64),
+      rw [BitVec.toNat_neg, bv_ofNat_toNat_of_lt (by omega : 4 * (cur + 2296) < 2 ^ 64),
         BitVec.toNat_ofNat,
-        Nat.mod_eq_of_lt (by omega : 2 ^ 64 - 4 * (cur + 5095) < 2 ^ 64)]
+        Nat.mod_eq_of_lt (by omega : 2 ^ 64 - 4 * (cur + 2296) < 2 ^ 64)]
     rw [hsub]
     bv_omega
   rw [h1, h2] at hs
@@ -923,6 +923,23 @@ theorem step_jumpBack {im : Image} {b : Word} {cur d : Nat}
       rw [BitVec.toNat_neg, bv_ofNat_toNat_of_lt (by omega : 4 * d < 2 ^ 64),
         BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : 2 ^ 64 - 4 * d < 2 ^ 64)]
     rw [hsub]
+    bv_omega
+  rwa [h2] at hst
+
+/-- Merge M5: the forward jump between two bases. -/
+theorem step_jumpUp {im : Image} {b : Word} {cur d : Nat}
+    (hlim : 4 * d < 2 ^ 20)
+    (hc : CodeAt im (b + BitVec.ofNat 64 (4 * cur)) [jumpUp d])
+    (s : MachineState) (hpc : s.pc = b + BitVec.ofNat 64 (4 * cur)) :
+    Steps im s 1 1 (s.setPC ((b + BitVec.ofNat 64 (4 * d)) + BitVec.ofNat 64 (4 * cur))) := by
+  have heven : (BitVec.ofNat 21 (4 * d)).getLsbD 0 = false := by
+    rw [BitVec.getLsbD_ofNat]; simp [Nat.testBit_zero]; omega
+  have hf : fetch im s = some (.base (.JAL .x0 (BitVec.ofNat 21 (4 * d)))) := by
+    rw [hc.fetch s hpc]; exact decode_encJAL 0#5 _ heven
+  have hst := Steps.of_j hf
+  have h2 : s.pc + signExtend21 (BitVec.ofNat 21 (4 * d)) =
+      (b + BitVec.ofNat 64 (4 * d)) + BitVec.ofNat 64 (4 * cur) := by
+    rw [hpc, signExtend21_ofNat_lt hlim]
     bv_omega
   rwa [h2] at hst
 
@@ -1345,7 +1362,7 @@ theorem emit64_run {im : Image} {pc : Word} (hc : CodeAt im pc hlp_emit64)
         hbuf.dst, BitVec.add_zero, if_neg hne]
       rw [hbuf.words w hwlt, word_below_append hwlt]
 
-/-! ### Helper `emit_var` (`hlp_emit_var_hi ++ hlp_emit_var_lo ++ [W_RET_T6]` at `base - 4*5095`) -/
+/-! ### Helper `emit_var` (`hlp_emit_var_hi ++ hlp_emit_var_lo ++ [W_RET_T6]` at `base - 4*2296`) -/
 
 shrincs_block symEmitVarHi := symRun {} hlp_emit_var_hi 0x1000#64 12
 private theorem indepEmitVarHi : allPcIndep hlp_emit_var_hi = true := rfl
@@ -1491,7 +1508,7 @@ theorem emit_var_body_run {im : Image} {pc : Word}
           hu15, BitVec.add_zero, if_neg hne]
         rw [hmem1, hbuf.words w hwlt, word_below_append hwlt]
 
-/-- `emit_var` (entry at `base - 4*5095`) including `ret t6`. -/
+/-- `emit_var` (entry at `base - 4*2296`) including `ret t6`. -/
 theorem emit_var_run {im : Image} {pc : Word}
     (hcHi : CodeAt im pc hlp_emit_var_hi)
     (hcLo : CodeAt im (pc + 20#64) hlp_emit_var_lo)
@@ -1837,7 +1854,7 @@ theorem pack_path_run {im : Image} {base : Word}
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hr; subst hr
       exact ha _ (by simp)))
 
-/-! ### Helper `muladd_limbs32` (`hlp_muladd_pre ++ hlp_muladd_loop ++ [W_RET_T6]` at `base - 4*581`) -/
+/-! ### Helper `muladd_limbs32` (`hlp_muladd_pre ++ hlp_muladd_loop ++ [W_RET_T6]` at `base + 4*2218`) -/
 
 /-- 38 32-bit limbs stored at `0x1800 + 8*i` (`i < 38`). -/
 def Limbs38At (s : MachineState) (ls : List Nat) : Prop :=
@@ -2021,10 +2038,10 @@ theorem muladd_loop_run {im : Image} {pc : Word} (hc : CodeAt im pc hlp_muladd_l
         simpa [FracCodec.mulAddLimbs32, show idx + (i' + 1) = idx + 1 + i' by omega] using h
 
 theorem muladd_run {im : Image} {base : Word}
-    (hcPre : CodeAt im (base - BitVec.ofNat 64 (4 * 581)) hlp_muladd_pre)
-    (hcLoop : CodeAt im (base - BitVec.ofNat 64 (4 * 581) + BitVec.ofNat 64 20) hlp_muladd_loop)
-    (hcRet : CodeAt im (base - BitVec.ofNat 64 (4 * 581) + BitVec.ofNat 64 56) [W_RET_T6])
-    (s : MachineState) (hpc : s.pc = base - BitVec.ofNat 64 (4 * 581))
+    (hcPre : CodeAt im (base + BitVec.ofNat 64 (4 * 2218)) hlp_muladd_pre)
+    (hcLoop : CodeAt im (base + BitVec.ofNat 64 (4 * 2218) + BitVec.ofNat 64 20) hlp_muladd_loop)
+    (hcRet : CodeAt im (base + BitVec.ofNat 64 (4 * 2218) + BitVec.ofNat 64 56) [W_RET_T6])
+    (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * 2218))
     (ls : List Nat) (hls : Limbs38At s ls)
     (D c : Nat) (hD : D ≤ 2 ^ 32) (hc_lt : c < 2 ^ 32)
     (hfit : FracCodec.ofLimbs ls * D + c < 2 ^ 1216)
@@ -2039,10 +2056,10 @@ theorem muladd_run {im : Image} {base : Word}
     simp [Result.obligs, symMulAddPre.res, Oblig.all]
   have hst1 := symRun_reloc symMulAddPre indepMulAddPre hcPre s hpc hobl1
   set u := symMulAddPre.res.st.toState s
-    (symMulAddPre.res.pc.eval s + ((base - BitVec.ofNat 64 (4 * 581)) - 0x1000#64)) with hu
+    (symMulAddPre.res.pc.eval s + ((base + BitVec.ofNat 64 (4 * 2218)) - 0x1000#64)) with hu
   have hreg1 : RegsPreserved [.x5, .x6, .x7] s u := SymState.regsPreserved presMulAddPre s _
   have hmem1 : ∀ a, u.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
-  have hupc : u.pc = base - BitVec.ofNat 64 (4 * 581) + BitVec.ofNat 64 20 := by
+  have hupc : u.pc = base + BitVec.ofNat 64 (4 * 2218) + BitVec.ofNat 64 20 := by
     simp only [hu, SymState.toState_pc, symMulAddPre.res, E.eval]
     bv_omega
   obtain ⟨v, hst2, hvpc, hreg2, hmem2, hlimbs2⟩ :=
@@ -2052,7 +2069,7 @@ theorem muladd_run {im : Image} {base : Word}
       (by simp [hu, symMulAddPre.res, RegFile.get, E.eval, BinOp.eval, hx11])
       (by rw [hreg1 .x10 (by decide), hx10])
       (fun i hi => by rw [hmem1]; simpa using hls.2.2 i hi)
-  have hvpc' : v.pc = base - BitVec.ofNat 64 (4 * 581) + BitVec.ofNat 64 56 := by
+  have hvpc' : v.pc = base + BitVec.ofNat 64 (4 * 2218) + BitVec.ofNat 64 56 := by
     rw [hvpc]; bv_omega
   have hst3 := step_ret_t6 hcRet v hvpc'
   set ls' := (FracCodec.mulAddLimbs32 D ls c).1
@@ -2102,12 +2119,12 @@ structure HelpersAt (im : Image) (base : Word) : Prop where
   packPath   : CodeAt im (hbase base + BitVec.ofNat 64 (4 * IDX_PACK_PATH)) hlp_pack_path
   emit64     : CodeAt im (hbase base + BitVec.ofNat 64 (4 * IDX_EMIT_PAIR)) hlp_emit64
   emitJump   : CodeAt im (hbase base + BitVec.ofNat 64 (4 * IDX_EMIT_VAR)) [jumpAt IDX_EMIT_VAR 396]
-  emitVarHi  : CodeAt im (base - BitVec.ofNat 64 (4 * 5095)) hlp_emit_var_hi
-  emitVarLo  : CodeAt im (base - BitVec.ofNat 64 (4 * 5095) + 20#64) hlp_emit_var_lo
-  emitRet    : CodeAt im (base - BitVec.ofNat 64 (4 * 5095) + 40#64) [W_RET_T6]
-  mulAddPre  : CodeAt im (base - BitVec.ofNat 64 (4 * 581)) hlp_muladd_pre
-  mulAddLoop : CodeAt im (base - BitVec.ofNat 64 (4 * 581) + BitVec.ofNat 64 20) hlp_muladd_loop
-  mulAddRet  : CodeAt im (base - BitVec.ofNat 64 (4 * 581) + BitVec.ofNat 64 56) [W_RET_T6]
+  emitVarHi  : CodeAt im (base - BitVec.ofNat 64 (4 * 2296)) hlp_emit_var_hi
+  emitVarLo  : CodeAt im (base - BitVec.ofNat 64 (4 * 2296) + 20#64) hlp_emit_var_lo
+  emitRet    : CodeAt im (base - BitVec.ofNat 64 (4 * 2296) + 40#64) [W_RET_T6]
+  mulAddPre  : CodeAt im (base + BitVec.ofNat 64 (4 * 2218)) hlp_muladd_pre
+  mulAddLoop : CodeAt im (base + BitVec.ofNat 64 (4 * 2218) + BitVec.ofNat 64 20) hlp_muladd_loop
+  mulAddRet  : CodeAt im (base + BitVec.ofNat 64 (4 * 2218) + BitVec.ofNat 64 56) [W_RET_T6]
   quad       : CodeAt im (hbase base + BitVec.ofNat 64 (4 * IDX_QUAD)) quadCode
   hEmitVarHi : CodeAt im (hbase base + BitVec.ofNat 64 (4 * 396)) hlp_emit_var_hi
   hEmitVarLo : CodeAt im (hbase base + BitVec.ofNat 64 (4 * 396) + 20#64) hlp_emit_var_lo
@@ -2142,8 +2159,8 @@ theorem bv_ret_base_align {im : Image} {base : Word} {off : Nat} {c : List (BitV
 
 theorem helpersAt_of_seg6 {im : Image} {base : Word}
     (h : CodeAt im (hbase base + BitVec.ofNat 64 (4 * IDX_UNPACK)) seg6)
-    (hmul : CodeAt im (base - BitVec.ofNat 64 (4 * 581)) hlpMuladd)
-    (hvar : CodeAt im (base - BitVec.ofNat 64 (4 * 5095)) hlpEmitVar) : HelpersAt im base := by
+    (hmul : CodeAt im (base + BitVec.ofNat 64 (4 * 2218)) hlpMuladd)
+    (hvar : CodeAt im (base - BitVec.ofNat 64 (4 * 2296)) hlpEmitVar) : HelpersAt im base := by
   obtain ⟨dec, h⟩ := CodeAt.split (a := unpackCode) (b := oldHelpers) h (len := 8) rfl
   change CodeAt im (hbase base + BitVec.ofNat 64 (4 * IDX_PACK_PATH)) oldHelpers at h
   unfold oldHelpers at h
@@ -3941,6 +3958,34 @@ theorem stage4_zero_run {im : Image} {base : Word}
   rw [hget]
   exact hzero (0x1800 + 8 * i) (by omega) (by omega) (by omega)
 
+/-- Merge M5: the jump to the limb zeroing at the base `base - 4*2923` (indices 69..75: 0x15dc when the packer is
+at 0x4274), the zeroing, and the jump on to path quad 0 at the base `base - 4*6` (index 76). -/
+theorem stage4_zeroJ_run {im : Image} {base : Word}
+    (hcJZ : CodeAt im (base + BitVec.ofNat 64 (4 * IDX_SEG4)) [jumpBack 2923])
+    (hcZ : CodeAt im ((base - BitVec.ofNat 64 (4 * 2923)) + BitVec.ofNat 64 (4 * IDX_SEG4)) seg4_zero)
+    (hcJU : CodeAt im ((base - BitVec.ofNat 64 (4 * 2923)) + BitVec.ofNat 64 (4 * 76)) [jumpUp 2917])
+    (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * IDX_SEG4)) :
+    ∃ t, Steps im s 120 120 t ∧
+      t.pc = (base - BitVec.ofNat 64 (4 * 6)) + BitVec.ofNat 64 (4 * 76) ∧
+      RegsPreserved [.x5, .x6] s t ∧
+      MemEqOutside [(0x1800, 0x1930)] s t ∧
+      Limbs38At t (List.replicate 38 0) := by
+  have hst0 := step_jumpBack (b := base) (cur := IDX_SEG4) (d := 2923) (by decide) hcJZ s hpc
+  obtain ⟨u, hst1, hupc, hreg1, hmem1, hls1⟩ :=
+    stage4_zero_run (base := base - BitVec.ofNat 64 (4 * 2923)) hcZ
+      (s.setPC ((base - BitVec.ofNat 64 (4 * 2923)) + BitVec.ofNat 64 (4 * IDX_SEG4))) rfl
+  have hst2 := step_jumpUp (b := base - BitVec.ofNat 64 (4 * 2923)) (cur := 76) (d := 2917) (by decide)
+    hcJU u hupc
+  have he : (base - BitVec.ofNat 64 (4 * 2923)) + BitVec.ofNat 64 (4 * 2917) =
+      base - BitVec.ofNat 64 (4 * 6) := by bv_omega
+  rw [he] at hst2
+  refine ⟨_, Steps.of_eq ((hst0.trans hst1).trans hst2) (by omega) (by omega), rfl, ?_, ?_, ?_⟩
+  · exact ((setPC_regsPreserved _ s _).trans hreg1 (fun _ h => h) (fun _ h => h)).trans
+      (setPC_regsPreserved _ u _) (fun _ h => h) (fun _ h => h)
+  · intro a ha
+    rw [MachineState.getMem_setPC, hmem1 a ha, MachineState.getMem_setPC]
+  · exact ⟨hls1.1, hls1.2.1, fun i hi => by rw [MachineState.getMem_setPC]; exact hls1.2.2 i hi⟩
+
 /-! ### Stage 4: Parametric Horner steps and groups -/
 
 theorem hornerSteps_run {im : Image} {base : Word} :
@@ -4162,12 +4207,12 @@ theorem hornerGroup_run {im : Image} {base : Word}
   have hreg3 : RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x28, .x29, .x31] u2 u3 :=
     (setReg_regsPreserved (clob := [.x5, .x6, .x7, .x10, .x11, .x28, .x29, .x31]) (by decide) u2 _).trans
       (setPC_regsPreserved _ _ _) (fun _ h => h) (fun _ h => h)
-  -- Step 4: callAtAbs mulIdx (relocated muladd helper at base - 4*581)
+  -- Step 4: callAtAbs mulIdx (relocated muladd helper at base + 4*2218)
   have hcCall' : CodeAt im (base + BitVec.ofNat 64 (4 * mulIdx)) [callAtAbs mulIdx] :=
     CodeAt.of_eq_pc hcCall (by rw [show cur + (1 + 4 * rs.dropLast.length + 2) = mulIdx by simp only [mulIdx]; omega])
-  have hst4 := step_callAbs (cur := mulIdx) (by unfold IDX_MULADD at hcur_lt; omega) hcCall' u3 hu3pc
+  have hst4 := step_callAbs (cur := mulIdx) (by simp only [mulIdx]; unfold IDX_MULADD at hcur_lt; omega) hcCall' u3 hu3pc
   set u4 := (u3.setReg .x31 (base + BitVec.ofNat 64 (4 * (mulIdx + 1)))).setPC
-    (base - BitVec.ofNat 64 (4 * 581)) with hu4
+    (base + BitVec.ofNat 64 (4 * 2218)) with hu4
   have hreg4 : RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x28, .x29, .x31] u3 u4 :=
     (setReg_regsPreserved (clob := [.x5, .x6, .x7, .x10, .x11, .x28, .x29, .x31]) (by decide) u3 _).trans
       (setPC_regsPreserved _ _ _) (fun _ h => h) (fun _ h => h)
@@ -4201,10 +4246,10 @@ theorem hornerGroup_run {im : Image} {base : Word}
     hls', hof'⟩
 
 theorem hornerGroup5_run {im : Image} {base mb : Word}
-    (hmb : base + BitVec.ofNat 64 (4 * 4202) = mb - BitVec.ofNat 64 (4 * 581))
-    (hmPre : CodeAt im (mb - BitVec.ofNat 64 (4 * 581)) hlp_muladd_pre)
-    (hmLoop : CodeAt im (mb - BitVec.ofNat 64 (4 * 581) + BitVec.ofNat 64 20) hlp_muladd_loop)
-    (hmRet : CodeAt im (mb - BitVec.ofNat 64 (4 * 581) + BitVec.ofNat 64 56) [W_RET_T6])
+    (hmb : base + BitVec.ofNat 64 (4 * 4202) = mb + BitVec.ofNat 64 (4 * 2218))
+    (hmPre : CodeAt im (mb + BitVec.ofNat 64 (4 * 2218)) hlp_muladd_pre)
+    (hmLoop : CodeAt im (mb + BitVec.ofNat 64 (4 * 2218) + BitVec.ofNat 64 20) hlp_muladd_loop)
+    (hmRet : CodeAt im (mb + BitVec.ofNat 64 (4 * 2218) + BitVec.ofNat 64 56) [W_RET_T6])
     (st cur : Nat) (rs ds : List Nat) (hne : rs ≠ []) (hlen : ds.length = rs.length)
     (hval : FracCodec.valid rs ds = true)
     (hrs : ∀ r ∈ rs, r < 2048) (hprod : rs.prod < 2 ^ 30)
@@ -4337,44 +4382,44 @@ theorem hornerGroup5_run {im : Image} {base mb : Word}
     hls', hof'⟩
 
 theorem tail_addr (pc : Word) :
-    pc - BitVec.ofNat 64 (4 * 4673) = (pc - BitVec.ofNat 64 (4 * 4783)) + BitVec.ofNat 64 (4 * 110) := by
+    pc - BitVec.ofNat 64 (4 * 1874) = (pc - BitVec.ofNat 64 (4 * 1984)) + BitVec.ofNat 64 (4 * 110) := by
   bv_omega
 
 theorem tail_quad_addr (pc : Word) :
-    (pc - BitVec.ofNat 64 (4 * 4783)) - BitVec.ofNat 64 (4 * 708) = hbase pc := by
+    (pc - BitVec.ofNat 64 (4 * 1984)) - BitVec.ofNat 64 (4 * 708) = hbase pc := by
   unfold hbase; bv_omega
 
 theorem frameA_addr (pc : Word) :
-    (pc - BitVec.ofNat 64 (4 * 5040)) - BitVec.ofNat 64 (4 * 451) = hbase pc := by
+    (pc - BitVec.ofNat 64 (4 * 2241)) - BitVec.ofNat 64 (4 * 451) = hbase pc := by
   unfold hbase; bv_omega
 
 theorem frameB_addr (pc : Word) :
-    (pc - BitVec.ofNat 64 (4 * 5355)) - BitVec.ofNat 64 (4 * 136) = hbase pc := by
+    (pc - BitVec.ofNat 64 (4 * 2556)) - BitVec.ofNat 64 (4 * 136) = hbase pc := by
   unfold hbase; bv_omega
 
 theorem frameAB (pc : Word) :
-    (pc - BitVec.ofNat 64 (4 * 5040)) - BitVec.ofNat 64 (4 * 315) = pc - BitVec.ofNat 64 (4 * 5355) := by
+    (pc - BitVec.ofNat 64 (4 * 2241)) - BitVec.ofNat 64 (4 * 315) = pc - BitVec.ofNat 64 (4 * 2556) := by
   bv_omega
 
 theorem tailB_addr (pc : Word) :
-    (pc - BitVec.ofNat 64 (4 * 5355)) + BitVec.ofNat 64 (4 * 682) =
-      (pc - BitVec.ofNat 64 (4 * 4783)) + BitVec.ofNat 64 (4 * 110) := by
+    (pc - BitVec.ofNat 64 (4 * 2556)) + BitVec.ofNat 64 (4 * 682) =
+      (pc - BitVec.ofNat 64 (4 * 1984)) + BitVec.ofNat 64 (4 * 110) := by
   bv_omega
 
 theorem mid_addr (pc : Word) :
-    pc - BitVec.ofNat 64 (4 * 4960) = (pc - BitVec.ofNat 64 (4 * 5040)) + BitVec.ofNat 64 (4 * 80) := by
+    pc - BitVec.ofNat 64 (4 * 2161) = (pc - BitVec.ofNat 64 (4 * 2241)) + BitVec.ofNat 64 (4 * 80) := by
   bv_omega
 
 theorem qb_addr (pc : Word) :
-    (pc - BitVec.ofNat 64 (4 * 5325)) + BitVec.ofNat 64 (4 * 65) =
-      (pc - BitVec.ofNat 64 (4 * 5355)) + BitVec.ofNat 64 (4 * 95) := by
+    (pc - BitVec.ofNat 64 (4 * 2526)) + BitVec.ofNat 64 (4 * 65) =
+      (pc - BitVec.ofNat 64 (4 * 2556)) + BitVec.ofNat 64 (4 * 95) := by
   bv_omega
 
 theorem tail_mul_addr (pc : Word) :
-    (pc - BitVec.ofNat 64 (4 * 4783)) + BitVec.ofNat 64 (4 * 4202) = pc - BitVec.ofNat 64 (4 * 581) := by
+    (pc - BitVec.ofNat 64 (4 * 1984)) + BitVec.ofNat 64 (4 * 4202) = pc + BitVec.ofNat 64 (4 * 2218) := by
   bv_omega
 
-/-- The last Horner group runs in the packer tail (base `base - 4*4783`) after the last quad; it returns
+/-- The last Horner group runs in the packer tail (base `base - 4*1984`) after the last quad; it returns
 from muladd into stage 5. -/
 theorem hornerGroupTail_run {im : Image} {base : Word}
     (hlp : HelpersAt im base)
@@ -4383,17 +4428,17 @@ theorem hornerGroupTail_run {im : Image} {base : Word}
     (hrs : ∀ r ∈ rs, r < 2048) (hprod : rs.prod < 2 ^ 30)
     (hst : 8 * (st + rs.length) < 2048)
     (hcur_lt : 113 + 4 * rs.length - 1 < IDX_MULADD)
-    (hc : CodeAt im ((base - BitVec.ofNat 64 (4 * 4783)) + BitVec.ofNat 64 (4 * 113))
+    (hc : CodeAt im ((base - BitVec.ofNat 64 (4 * 1984)) + BitVec.ofNat 64 (4 * 113))
       (hornerGroupCode5 st 113 rs))
     (ls : List Nat) (s : MachineState)
-    (hpc : s.pc = (base - BitVec.ofNat 64 (4 * 4783)) + BitVec.ofNat 64 (4 * 113))
+    (hpc : s.pc = (base - BitVec.ofNat 64 (4 * 1984)) + BitVec.ofNat 64 (4 * 113))
     (hls : Limbs38At s ls)
     (hfit : FracCodec.ofLimbs ls * rs.prod + FracCodec.encode rs ds < 2 ^ 1216)
     (hx14 : s.getReg .x14 = 0x1a20#64)
     (hdigs : ∀ j < rs.length, s.getMem (BitVec.ofNat 64 (0x1a20 + 8 * (st + j))) =
       BitVec.ofNat 64 (ds.getD j 0)) :
     ∃ t ls', Steps im s (4 * rs.length + 348) (7 * rs.length + 459) t ∧
-      t.pc = (base - BitVec.ofNat 64 (4 * 4783)) + BitVec.ofNat 64 (4 * (113 + 4 * rs.length)) ∧
+      t.pc = (base - BitVec.ofNat 64 (4 * 1984)) + BitVec.ofNat 64 (4 * (113 + 4 * rs.length)) ∧
       RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x28, .x29, .x31] s t ∧
       MemEqOutside [(0x1800, 0x1930)] s t ∧
       Limbs38At t ls' ∧
@@ -4564,7 +4609,7 @@ theorem quadGroupK_run {im : Image} {base b : Word}
   have hst4 := step_jumpAt (base := hbase base) (cur := IDX_QUAD + 23) (tgt := 4910)
     (by decide) (by decide) hqJ u3 hu3pc
   rw [hbase_mul] at hst4
-  set u4 := u3.setPC (base - BitVec.ofNat 64 (4 * 581)) with hu4
+  set u4 := u3.setPC (base + BitVec.ofNat 64 (4 * 2218)) with hu4
   have hreg4 : RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x12, .x28, .x29, .x31] u3 u4 :=
     setPC_regsPreserved _ _ _
   have hmem4 : ∀ a, u4.getMem a = s.getMem a := fun a => by
@@ -4613,22 +4658,22 @@ theorem quadGroup_run {im : Image} {base : Word}
       FracCodec.ofLimbs ls' =
         FracCodec.ofLimbs ls * ((smallRad.drop st).take 4).prod +
           FracCodec.encode ((smallRad.drop st).take 4) ds :=
-  quadGroupK_run (b := base) hlp 5491 rfl st v cur hok hcur ⟨by unfold IDX_QUAD; omega, by unfold IDX_QUAD at hcur; omega⟩ ds hdlen hval hc ls s hpc
+  quadGroupK_run (b := base) hlp 2692 rfl st v cur hok hcur ⟨by unfold IDX_QUAD; omega, by unfold IDX_QUAD at hcur; omega⟩ ds hdlen hval hc ls s hpc
     hls hfit hx12 hdigs
 
-/-- Word 110 of the base `base - 4*5355` jumps forward to the packer tail (index 110 of the tail base
-`base - 4*4783`, `4 * 708` bytes above the helper base), where the last quad runs; it returns to the last
+/-- Word 110 of the base `base - 4*2556` jumps forward to the packer tail (index 110 of the tail base
+`base - 4*1984`, `4 * 708` bytes above the helper base), where the last quad runs; it returns to the last
 Horner group (one more step). -/
 theorem quadGroupTail_run {im : Image} {base : Word}
     (hlp : HelpersAt im base)
     (st v : Nat) (hok : QuadOK st v)
     (ds : List Nat) (hdlen : ds.length = 4)
     (hval : FracCodec.valid ((smallRad.drop st).take 4) ds = true)
-    (hcJ : CodeAt im ((base - BitVec.ofNat 64 (4 * 5355)) + BitVec.ofNat 64 (4 * 110)) [jumpAt 110 682])
-    (hc : CodeAt im ((base - BitVec.ofNat 64 (4 * 4783)) + BitVec.ofNat 64 (4 * 110))
+    (hcJ : CodeAt im ((base - BitVec.ofNat 64 (4 * 2556)) + BitVec.ofNat 64 (4 * 110)) [jumpAt 110 682])
+    (hc : CodeAt im ((base - BitVec.ofNat 64 (4 * 1984)) + BitVec.ofNat 64 (4 * 110))
       (quadCallCodeK 708 v 110))
     (ls : List Nat) (s : MachineState)
-    (hpc : s.pc = (base - BitVec.ofNat 64 (4 * 5355)) + BitVec.ofNat 64 (4 * 110))
+    (hpc : s.pc = (base - BitVec.ofNat 64 (4 * 2556)) + BitVec.ofNat 64 (4 * 110))
     (hls : Limbs38At s ls)
     (hfit : FracCodec.ofLimbs ls * ((smallRad.drop st).take 4).prod +
       FracCodec.encode ((smallRad.drop st).take 4) ds < 2 ^ 1216)
@@ -4636,7 +4681,7 @@ theorem quadGroupTail_run {im : Image} {base : Word}
     (hdigs : ∀ j < 4, s.getMem (BitVec.ofNat 64 (0x1a20 + 8 * (st + j))) =
       BitVec.ofNat 64 (ds.getD j 0)) :
     ∃ t ls', Steps im s (1 + 375) (1 + 507) t ∧
-      t.pc = (base - BitVec.ofNat 64 (4 * 4783)) + BitVec.ofNat 64 (4 * (110 + 3)) ∧
+      t.pc = (base - BitVec.ofNat 64 (4 * 1984)) + BitVec.ofNat 64 (4 * (110 + 3)) ∧
       RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x12, .x28, .x29, .x31] s t ∧
       t.getReg .x12 = s.getReg .x12 + 0xffffffffffffffe0#64 ∧
       MemEqOutside [(0x1800, 0x1930)] s t ∧
@@ -4644,12 +4689,12 @@ theorem quadGroupTail_run {im : Image} {base : Word}
       FracCodec.ofLimbs ls' =
         FracCodec.ofLimbs ls * ((smallRad.drop st).take 4).prod +
           FracCodec.encode ((smallRad.drop st).take 4) ds := by
-  have hstJ := step_jumpAt (base := base - BitVec.ofNat 64 (4 * 5355)) (cur := 110) (tgt := 682)
+  have hstJ := step_jumpAt (base := base - BitVec.ofNat 64 (4 * 2556)) (cur := 110) (tgt := 682)
     (by decide) (by decide) hcJ s hpc
   rw [tailB_addr] at hstJ
   obtain ⟨t, ls', hst', htpc, hreg, hx12', hmem, hls', hof⟩ :=
     quadGroupK_run hlp 708 (tail_quad_addr base) st v 110 hok (by decide) (by decide) ds hdlen hval hc
-      ls (s.setPC ((base - BitVec.ofNat 64 (4 * 4783)) + BitVec.ofNat 64 (4 * 110))) rfl
+      ls (s.setPC ((base - BitVec.ofNat 64 (4 * 1984)) + BitVec.ofNat 64 (4 * 110))) rfl
       ⟨hls.1, hls.2.1, fun i hi => hls.2.2 i hi⟩ hfit hx12 hdigs
   exact ⟨t, ls', hstJ.trans hst', htpc,
     (setPC_regsPreserved [.x5, .x6, .x7, .x10, .x11, .x12, .x28, .x29, .x31] s _).trans hreg
@@ -4975,21 +5020,23 @@ theorem stage4_chains_loop_run {im : Image} {base b : Word}
       htpc, (hreg1.trans hreg2 (by decide) (by decide)).trans hreg_tail (fun _ h => h) (fun _ h => h),
       ht12, hmem_step.trans hmem_tail, hls2, hof2⟩
 
-/-- The 9 path quads: quad 0 in the packer, a jump to quads 1..5 at the base `base - 4*5040`, a jump to
-quads 6..8 at the base `base - 4*5355` (two more steps). -/
+/-- The 9 path quads: quad 0 in the packer, a jump to quads 1..5 at the base `base - 4*2241`, a jump to
+quads 6..8 at the base `base - 4*2556` (two more steps). -/
 theorem stage4_quads_run {im : Image} {base : Word}
     (hlp : HelpersAt im base) (p : ParsedSig) (henc : Encodable p)
-    (hcPQ : CodeAt im (base + BitVec.ofNat 64 (4 * 76)) (pathQuadsCode 1))
-    (hcJ0 : CodeAt im (base + BitVec.ofNat 64 (4 * 80)) [jumpBack 5040])
-    (hcA : CodeAt im ((base - BitVec.ofNat 64 (4 * 5040)) + BitVec.ofNat 64 (4 * 80)) seg4_qa)
-    (hcB : CodeAt im ((base - BitVec.ofNat 64 (4 * 5355)) + BitVec.ofNat 64 (4 * 95)) (pathQuadsSeg 136 6 3))
+    (hcAd : CodeAt im ((base - BitVec.ofNat 64 (4 * 6)) + BitVec.ofNat 64 (4 * 76))
+      [encADDI 12#5 14#5 (BitVec.ofNat 12 1400)])
+    (hcQ0 : CodeAt im ((base - BitVec.ofNat 64 (4 * 6)) + BitVec.ofNat 64 (4 * 77)) (pathQuadsSeg 2686 0 1))
+    (hcJ0 : CodeAt im ((base - BitVec.ofNat 64 (4 * 6)) + BitVec.ofNat 64 (4 * 80)) [jumpBack 2235])
+    (hcA : CodeAt im ((base - BitVec.ofNat 64 (4 * 2241)) + BitVec.ofNat 64 (4 * 80)) seg4_qa)
+    (hcB : CodeAt im ((base - BitVec.ofNat 64 (4 * 2556)) + BitVec.ofNat 64 (4 * 95)) (pathQuadsSeg 136 6 3))
     (ls : List Nat) (s : MachineState)
-    (hpc : s.pc = base + BitVec.ofNat 64 (4 * 76))
+    (hpc : s.pc = (base - BitVec.ofNat 64 (4 * 6)) + BitVec.ofNat 64 (4 * 76))
     (hx14 : s.getReg .x14 = 0x1a20#64)
     (hdigs : AllSmallDigsAt s p)
     (hls : Limbs38At s ls) (h0 : FracCodec.ofLimbs ls = 0) :
     ∃ t ls', Steps im s (1 + 375 * 9 + 2) (1 + 507 * 9 + 2) t ∧
-      t.pc = (base - BitVec.ofNat 64 (4 * 5355)) + BitVec.ofNat 64 (4 * 104) ∧
+      t.pc = (base - BitVec.ofNat 64 (4 * 2556)) + BitVec.ofNat 64 (4 * 104) ∧
       RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x12, .x28, .x29, .x31] s t ∧
       t.getReg .x12 = BitVec.ofNat 64 (0x1a20 + 8 * (175 - 4 * 9)) ∧
       MemEqOutside [(0x1800, 0x1930)] s t ∧
@@ -4998,26 +5045,51 @@ theorem stage4_quads_run {im : Image} {base : Word}
         FracCodec.encode (smallRad.drop (179 - 4 * 9)) ((smallDigits p).drop (179 - 4 * 9)) := by
   unfold seg4_qa at hcA
   obtain ⟨hcQA, hcJA⟩ := CodeAt.split hcA (len := 15) (pathQuadsSeg_len 451 1 5)
-  -- quad 0 in the packer
+  -- Merge M5: `x12 = x14 + 1400`, then quad 0 in the packer at the base `base - 4*6` (helper calls `callK 2686`)
+  have hstA := step_addi hcAd s hpc
+  set u0 := (s.setReg .x12 (s.getReg .x14 + signExtend12 (BitVec.ofNat 12 1400))).setPC
+    ((base - BitVec.ofNat 64 (4 * 6)) + BitVec.ofNat 64 (4 * 76) + 4#64) with hu0
+  have hu0pc : u0.pc = (base - BitVec.ofNat 64 (4 * 6)) + BitVec.ofNat 64 (4 * (77 + 3 * 0)) := by
+    rw [hu0]; exact pc_add4 _ 76
+  have hu0_12 : u0.getReg .x12 = BitVec.ofNat 64 (0x1a20 + 8 * (175 - 4 * 0)) := by
+    rw [hu0, MachineState.getReg_setPC, MachineState.getReg_setReg_eq (by decide), hx14,
+      signExtend12_ofNat_lt (by decide)]
+    decide
+  have hmem0 : ∀ a, u0.getMem a = s.getMem a := fun a => by
+    rw [hu0, MachineState.getMem_setPC, MachineState.getMem_setReg]
+  have hreg0 : RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x12, .x28, .x29, .x31] s u0 :=
+    (setReg_regsPreserved (clob := [.x5, .x6, .x7, .x10, .x11, .x12, .x28, .x29, .x31]) (by decide) s _).trans
+      (setPC_regsPreserved _ _ _) (fun _ h => h) (fun _ h => h)
+  have hf0 : (base - BitVec.ofNat 64 (4 * 6)) - BitVec.ofNat 64 (4 * 2686) = hbase base := by
+    unfold hbase; bv_omega
   obtain ⟨u1, ls1, hst1, hu1pc, hreg1, hu1_12, hmem1, hls1, hof1⟩ :=
-    pathQuads_run hlp p henc 1 (by decide) ls s hcPQ hpc hx14 hdigs hls h0
+    pathQuadsSeg_run hlp 2686 hf0 0 (by decide) p henc 1 (by decide) ls u0 hcQ0 hu0pc hu0_12
+      (fun k hk => by rw [hmem0]; exact hdigs k hk)
+      ⟨hls.1, hls.2.1, fun i hi => by rw [hmem0]; exact hls.2.2 i hi⟩
+      (by
+        rw [h0]
+        have hd : smallRad.drop 179 = [] := List.drop_eq_nil_of_le (by rw [smallRad_length])
+        simp [hd])
   -- jump to quads 1..5
-  have hstJ1 := step_jumpBack (b := base) (cur := 80) (d := 5040) (by decide) hcJ0 u1 hu1pc
-  have hdigs1 : AllSmallDigsAt (u1.setPC ((base - BitVec.ofNat 64 (4 * 5040)) + BitVec.ofNat 64 (4 * 80))) p :=
+  have hstJ1 := step_jumpBack (b := base - BitVec.ofNat 64 (4 * 6)) (cur := 80) (d := 2235) (by decide) hcJ0 u1 hu1pc
+  have hfJ : (base - BitVec.ofNat 64 (4 * 6)) - BitVec.ofNat 64 (4 * 2235) = base - BitVec.ofNat 64 (4 * 2241) := by
+    bv_omega
+  rw [hfJ] at hstJ1
+  have hdigs1 : AllSmallDigsAt (u1.setPC ((base - BitVec.ofNat 64 (4 * 2241)) + BitVec.ofNat 64 (4 * 80))) p :=
     fun k hk => by
       have ha : (BitVec.ofNat 64 (0x1a20 + 8 * k)).toNat = 0x1a20 + 8 * k := bv_ofNat_toNat_of_lt (by omega)
       rw [MachineState.getMem_setPC,
-        hmem1 _ (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; right; rw [ha]; omega)]
+        hmem1 _ (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; right; rw [ha]; omega), hmem0]
       exact hdigs k hk
   obtain ⟨u2, ls2, hst2, hu2pc, hreg2, hu2_12, hmem2, hls2, hof2⟩ :=
     pathQuadsSeg_run hlp 451 (frameA_addr base) 1 (by decide) p henc 5 (by decide) ls1
-      (u1.setPC ((base - BitVec.ofNat 64 (4 * 5040)) + BitVec.ofNat 64 (4 * 80))) hcQA rfl hu1_12 hdigs1
+      (u1.setPC ((base - BitVec.ofNat 64 (4 * 2241)) + BitVec.ofNat 64 (4 * 80))) hcQA rfl hu1_12 hdigs1
       ⟨hls1.1, hls1.2.1, fun i hi => hls1.2.2 i hi⟩ hof1
   -- jump to quads 6..8
-  have hstJ2 := step_jumpBack (b := base - BitVec.ofNat 64 (4 * 5040)) (cur := 95) (d := 315) (by decide)
+  have hstJ2 := step_jumpBack (b := base - BitVec.ofNat 64 (4 * 2241)) (cur := 95) (d := 315) (by decide)
     hcJA u2 hu2pc
   rw [frameAB] at hstJ2
-  have hdigs2 : AllSmallDigsAt (u2.setPC ((base - BitVec.ofNat 64 (4 * 5355)) + BitVec.ofNat 64 (4 * 95))) p :=
+  have hdigs2 : AllSmallDigsAt (u2.setPC ((base - BitVec.ofNat 64 (4 * 2556)) + BitVec.ofNat 64 (4 * 95))) p :=
     fun k hk => by
       have ha : (BitVec.ofNat 64 (0x1a20 + 8 * k)).toNat = 0x1a20 + 8 * k := bv_ofNat_toNat_of_lt (by omega)
       rw [MachineState.getMem_setPC,
@@ -5025,29 +5097,31 @@ theorem stage4_quads_run {im : Image} {base : Word}
       exact hdigs1 k hk
   obtain ⟨t, ls3, hst3, htpc, hreg3, ht12, hmem3, hls3, hof3⟩ :=
     pathQuadsSeg_run hlp 136 (frameB_addr base) 6 (by decide) p henc 3 (by decide) ls2
-      (u2.setPC ((base - BitVec.ofNat 64 (4 * 5355)) + BitVec.ofNat 64 (4 * 95))) hcB rfl hu2_12 hdigs2
+      (u2.setPC ((base - BitVec.ofNat 64 (4 * 2556)) + BitVec.ofNat 64 (4 * 95))) hcB rfl hu2_12 hdigs2
       ⟨hls2.1, hls2.2.1, fun i hi => hls2.2.2 i hi⟩ hof2
   refine ⟨t, ls3,
-    Steps.of_eq ((((hst1.trans hstJ1).trans hst2).trans hstJ2).trans hst3) (by omega) (by omega),
-    htpc, ?_, ht12, fun a ha => ((hmem3 a ha).trans (hmem2 a ha)).trans (hmem1 a ha), hls3, hof3⟩
-  exact (((hreg1.trans (setPC_regsPreserved [.x5, .x6, .x7, .x10, .x11, .x12, .x28, .x29, .x31] u1 _)
+    Steps.of_eq (((((hstA.trans hst1).trans hstJ1).trans hst2).trans hstJ2).trans hst3) (by omega) (by omega),
+    htpc, ?_, ht12, fun a ha => (((hmem3 a ha).trans (hmem2 a ha)).trans (hmem1 a ha)).trans (hmem0 a), hls3, hof3⟩
+  exact ((((hreg0.trans hreg1 (fun _ h => h) (fun _ h => h)).trans
+      (setPC_regsPreserved [.x5, .x6, .x7, .x10, .x11, .x12, .x28, .x29, .x31] u1 _)
       (fun _ h => h) (fun _ h => h)).trans hreg2 (fun _ h => h) (fun _ h => h)).trans
     (setPC_regsPreserved [.x5, .x6, .x7, .x10, .x11, .x12, .x28, .x29, .x31] u2 _)
       (fun _ h => h) (fun _ h => h)).trans hreg3 (fun _ h => h) (fun _ h => h)
 
 theorem stage4_run {im : Image} {base : Word}
     (hc4 : CodeAt im (base + BitVec.ofNat 64 (4 * IDX_SEG4)) seg4)
-    (hcQA : CodeAt im ((base - BitVec.ofNat 64 (4 * 5040)) + BitVec.ofNat 64 (4 * 80)) seg4_qa)
-    (hcQB : CodeAt im ((base - BitVec.ofNat 64 (4 * 5355)) + BitVec.ofNat 64 (4 * 95)) seg4_qb)
-    (hcH1 : CodeAt im ((base - BitVec.ofNat 64 (4 * 4783)) + BitVec.ofNat 64 (4 * 110)) seg4_h1)
-    (hcH0 : CodeAt im ((base - BitVec.ofNat 64 (4 * 4783)) + BitVec.ofNat 64 (4 * 113)) seg4_h0)
+    (hcZ' : CodeAt im ((base - BitVec.ofNat 64 (4 * 2923)) + BitVec.ofNat 64 (4 * IDX_SEG4)) seg4_z)
+    (hcQA : CodeAt im ((base - BitVec.ofNat 64 (4 * 2241)) + BitVec.ofNat 64 (4 * 80)) seg4_qa)
+    (hcQB : CodeAt im ((base - BitVec.ofNat 64 (4 * 2556)) + BitVec.ofNat 64 (4 * 95)) seg4_qb)
+    (hcH1 : CodeAt im ((base - BitVec.ofNat 64 (4 * 1984)) + BitVec.ofNat 64 (4 * 110)) seg4_h1)
+    (hcH0 : CodeAt im ((base - BitVec.ofNat 64 (4 * 1984)) + BitVec.ofNat 64 (4 * 113)) seg4_h0)
     (hlp : HelpersAt im base)
     (s : MachineState) (hpc : s.pc = base + BitVec.ofNat 64 (4 * IDX_SEG4))
     (p : ParsedSig) (henc : Encodable p)
     (hx14 : s.getReg .x14 = 0x1a20#64)
     (hdigs : AllSmallDigsAt s p) :
-    ∃ t ls, Steps im s 16690 22498 t ∧
-      t.pc = (base - BitVec.ofNat 64 (4 * 4783)) + BitVec.ofNat 64 (4 * IDX_SEG5) ∧
+    ∃ t ls, Steps im s 16692 22500 t ∧
+      t.pc = (base - BitVec.ofNat 64 (4 * 1984)) + BitVec.ofNat 64 (4 * IDX_SEG5) ∧
       RegsPreserved [.x5, .x6, .x7, .x10, .x11, .x12, .x28, .x29, .x30, .x31] s t ∧
       MemEqOutside [(0x1800, 0x1930)] s t ∧
       Limbs38At t ls ∧
@@ -5055,22 +5129,35 @@ theorem stage4_run {im : Image} {base : Word}
   unfold seg4 at hc4
   have hc_len : seg4_chains.length = 6 := rfl
   have hz_len : seg4_zero.length = 7 := rfl
-  obtain ⟨h2, hcJ0⟩ := CodeAt.split hc4 (len := 11) (by
-    simp only [List.length_append, hz_len, pathQuadsCode_len 1 (by decide), List.length_singleton])
-  obtain ⟨hcZ, hcPQ⟩ := CodeAt.split h2 (len := 7) hz_len
+  -- Merge M5: the packer keeps the jump to the limb zeroing, then path quad 0 and its jump (base `base - 4*6`)
+  obtain ⟨h3, hcJ0'⟩ := CodeAt.split hc4 (len := 5) (by
+    simp only [List.length_append, pathQuadsSeg_len, List.length_singleton])
+  obtain ⟨h2, hcQ0'⟩ := CodeAt.split h3 (len := 2) rfl
+  obtain ⟨hcJZ, hcAd'⟩ := CodeAt.split h2 (len := 1) rfl
+  have hcAd := CodeAt.of_eq_pc hcAd' (show base + BitVec.ofNat 64 (4 * (IDX_SEG4 + 1)) =
+    (base - BitVec.ofNat 64 (4 * 6)) + BitVec.ofNat 64 (4 * 76) by unfold IDX_SEG4; bv_omega)
+  have hcQ0 := CodeAt.of_eq_pc hcQ0' (show base + BitVec.ofNat 64 (4 * (IDX_SEG4 + 2)) =
+    (base - BitVec.ofNat 64 (4 * 6)) + BitVec.ofNat 64 (4 * 77) by unfold IDX_SEG4; bv_omega)
+  have hcJ0 := CodeAt.of_eq_pc hcJ0' (show base + BitVec.ofNat 64 (4 * (IDX_SEG4 + 5)) =
+    (base - BitVec.ofNat 64 (4 * 6)) + BitVec.ofNat 64 (4 * 80) by unfold IDX_SEG4; bv_omega)
+  unfold seg4_z at hcZ'
+  obtain ⟨hcZ, hcJU'⟩ := CodeAt.splitAt hcZ' (len := 7) hz_len
+  have hcJU := CodeAt.of_eq_pc hcJU' (show (base - BitVec.ofNat 64 (4 * 2923)) +
+    BitVec.ofNat 64 (4 * IDX_SEG4) + BitVec.ofNat 64 (4 * 7) =
+    (base - BitVec.ofNat 64 (4 * 2923)) + BitVec.ofNat 64 (4 * 76) by unfold IDX_SEG4; bv_omega)
   unfold seg4_qb at hcQB
   obtain ⟨hcB1, hcJ⟩ := CodeAt.split hcQB (len := 15) (by
     simp only [List.length_append, pathQuadsSeg_len, hc_len])
   obtain ⟨hcBQ, hcCh⟩ := CodeAt.split hcB1 (len := 9) (pathQuadsSeg_len 136 6 3)
   -- 1. Zero 38 limbs
-  obtain ⟨u1, hst1, hu1pc, hreg1, hmem1, hls1⟩ := stage4_zero_run hcZ s hpc
+  obtain ⟨u1, hst1, hu1pc, hreg1, hmem1, hls1⟩ := stage4_zeroJ_run hcJZ hcZ hcJU s hpc
   have hdigs1 : AllSmallDigsAt u1 p := fun k hk => by
     have ha : (BitVec.ofNat 64 (0x1a20 + 8 * k)).toNat = 0x1a20 + 8 * k := bv_ofNat_toNat_of_lt (by omega)
     rw [hmem1 _ (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; right; rw [ha]; omega)]
     exact hdigs k hk
   -- 2. 9 path quads (179 -> 143): quad 0 here, quads 1..5 and 6..8 in two other places
   obtain ⟨u2, ls2, hst2, hu2pc, hreg2, hu2_12, hmem2, hls2, hof2⟩ :=
-    stage4_quads_run hlp p henc hcPQ hcJ0 hcQA hcBQ (List.replicate 38 0) u1 hu1pc
+    stage4_quads_run hlp p henc hcAd hcQ0 hcJ0 hcQA hcBQ (List.replicate 38 0) u1 hu1pc
       (by rw [hreg1 .x14 (by decide), hx14]) hdigs1 hls1 (by decide)
   have hdigs2 : AllSmallDigsAt u2 p := fun k hk => by
     have ha : (BitVec.ofNat 64 (0x1a20 + 8 * k)).toNat = 0x1a20 + 8 * k := bv_ofNat_toNat_of_lt (by omega)
@@ -5084,12 +5171,12 @@ theorem stage4_run {im : Image} {base : Word}
     (by simp [Result.obligs, symSeg4CInit.res, Oblig.all])
   set u2' := symSeg4CInit.res.st.toState u2
     (symSeg4CInit.res.pc.eval u2 +
-      (((base - BitVec.ofNat 64 (4 * 5355)) + BitVec.ofNat 64 (4 * 104)) - 0x1000#64)) with hu2'
+      (((base - BitVec.ofNat 64 (4 * 2556)) + BitVec.ofNat 64 (4 * 104)) - 0x1000#64)) with hu2'
   have hreg3a : RegsPreserved [.x30] u2 u2' := SymState.regsPreserved presSeg4CInit u2 _
   have hmem3a : ∀ a, u2'.getMem a = u2.getMem a := SymState.memEq_of_nil rfl u2 _
-  have hu2'pc : u2'.pc = (base - BitVec.ofNat 64 (4 * 5355)) + BitVec.ofNat 64 (4 * 105) := by
+  have hu2'pc : u2'.pc = (base - BitVec.ofNat 64 (4 * 2556)) + BitVec.ofNat 64 (4 * 105) := by
     simp only [hu2', SymState.toState_pc, symSeg4CInit.res, E.eval]
-    exact bv_reloc_off (base - BitVec.ofNat 64 (4 * 5355)) (BitVec.ofNat 64 (4 * 104)) _ _ (by decide)
+    exact bv_reloc_off (base - BitVec.ofNat 64 (4 * 2556)) (BitVec.ofNat 64 (4 * 104)) _ _ (by decide)
   have hu2_14 : u2.getReg .x14 = 0x1a20#64 := by
     rw [hreg2 .x14 (by decide), hreg1 .x14 (by decide), hx14]
   obtain ⟨u3, ls3, hst3b, hu3pc, hreg3b, hu3_12, hmem3b, hls3, hof3⟩ :=
@@ -5694,14 +5781,14 @@ theorem stage5_run {im : Image} {base : Word}
     hreg_all, hmem_all, readBuffer_of_words hwords hbits_final⟩
 
 theorem seg5_var_addr (pc : Word) :
-    pc - BitVec.ofNat 64 (4 * 4783) - BitVec.ofNat 64 (4 * 312) = pc - BitVec.ofNat 64 (4 * 5095) := by
+    pc - BitVec.ofNat 64 (4 * 1984) - BitVec.ofNat 64 (4 * 312) = pc - BitVec.ofNat 64 (4 * 2296) := by
   bv_omega
 
-/-- Stage 5 runs at the packer-tail base `pc - 4*4783`, entered by falling through from `seg4_h0`. -/
+/-- Stage 5 runs at the packer-tail base `pc - 4*1984`, entered by falling through from `seg4_h0`. -/
 theorem stage5_tail_run {im : Image} {pc : Word}
-    (hc5 : CodeAt im ((pc - BitVec.ofNat 64 (4 * 4783)) + BitVec.ofNat 64 (4 * IDX_SEG5)) seg5)
+    (hc5 : CodeAt im ((pc - BitVec.ofNat 64 (4 * 1984)) + BitVec.ofNat 64 (4 * IDX_SEG5)) seg5)
     (hlp : HelpersAt im pc)
-    (s : MachineState) (hpc : s.pc = (pc - BitVec.ofNat 64 (4 * 4783)) + BitVec.ofNat 64 (4 * IDX_SEG5))
+    (s : MachineState) (hpc : s.pc = (pc - BitVec.ofNat 64 (4 * 1984)) + BitVec.ofNat 64 (4 * IDX_SEG5))
     (p : ParsedSig) (henc : Encodable p)
     (ls : List Nat) (hls : Limbs38At s ls)
     (hof : FracCodec.ofLimbs ls = FracCodec.encode smallRad (smallDigits p))
@@ -5712,12 +5799,12 @@ theorem stage5_tail_run {im : Image} {pc : Word}
       RegsPreserved leafClob s t ∧
       MemEqOutside [(80, 80 + S_BYTES)] s t ∧
       readBuffer t 80 S_BYTES = encodeSig p := by
-  have hvHi : CodeAt im (pc - BitVec.ofNat 64 (4 * 4783) - BitVec.ofNat 64 (4 * 312)) hlp_emit_var_hi := by
+  have hvHi : CodeAt im (pc - BitVec.ofNat 64 (4 * 1984) - BitVec.ofNat 64 (4 * 312)) hlp_emit_var_hi := by
     rw [seg5_var_addr]; exact hlp.emitVarHi
-  have hvLo : CodeAt im (pc - BitVec.ofNat 64 (4 * 4783) - BitVec.ofNat 64 (4 * 312) + 20#64)
+  have hvLo : CodeAt im (pc - BitVec.ofNat 64 (4 * 1984) - BitVec.ofNat 64 (4 * 312) + 20#64)
       hlp_emit_var_lo := by
     rw [seg5_var_addr]; exact hlp.emitVarLo
-  have hvRet : CodeAt im (pc - BitVec.ofNat 64 (4 * 4783) - BitVec.ofNat 64 (4 * 312) + 40#64)
+  have hvRet : CodeAt im (pc - BitVec.ofNat 64 (4 * 1984) - BitVec.ofNat 64 (4 * 312) + 40#64)
       [W_RET_T6] := by
     rw [seg5_var_addr]; exact hlp.emitRet
   exact stage5_run hc5 hvHi hvLo hvRet s hpc p henc ls hls hof N0 hbuf hbits
@@ -5730,8 +5817,8 @@ end RvsPackP
 
 /-- Relocatable pure-RV64IM signature packer (81 instructions, no stack; the route operands are read
 from `routeTab` at 0xfdf000, Yukon R1); its 65 helper words, followed by 16 words of stage 4
-(`packHelpers`), are placed `4 * 5325` bytes below it, 16 more words of stage 4 (`packQuadsA`)
-`4 * 4960` bytes below it and its 56-word tail (`packTail6`) `4 * 4673` bytes below it. -/
+(`packHelpers`), are placed `4 * 2526` bytes below it, 16 more words of stage 4 (`packQuadsA`)
+`4 * 2161` bytes below it and its 56-word tail (`packTail6`) `4 * 1874` bytes below it. -/
 def packCode : List (BitVec 32) := RvsPackP.packCodeImpl
 
 theorem pack_fits : packCode.length ≤ 40000 := by
@@ -5747,6 +5834,9 @@ theorem packHelpers_length : packHelpers.length = 81 := by
 /-- Path quads 1..5 of stage 4 with a jump on (16 words). -/
 def packQuadsA : List (BitVec 32) := RvsPackP.seg4_qa
 
+/-- Merge M5: the limb zeroing of stage 4 and its jump on, at `pc - 4*2854` (0x15dc when the packer is at 0x4274). -/
+def packZero : List (BitVec 32) := RvsPackP.seg4_z
+
 theorem packQuadsA_length : packQuadsA.length = 16 := RvsPackP.seg4_qa_len
 
 /-- The tail of the packer: the last quad call and Horner group of stage 4 (3 + 28 words) and stage 5
@@ -5758,11 +5848,12 @@ theorem packTail6_length : packTail6.length = 56 := by
     show RvsPackP.seg4_h1.length = 3 from rfl]
 
 theorem pack_run {im : Image} {pc : Word} (h : CodeAt im pc packCode)
-    (hhlp : CodeAt im (pc - BitVec.ofNat 64 (4 * 5325)) packHelpers)
-    (htl : CodeAt im (pc - BitVec.ofNat 64 (4 * 4673)) packTail6)
-    (hqa : CodeAt im (pc - BitVec.ofNat 64 (4 * 4960)) packQuadsA)
-    (hmul : CodeAt im (pc - BitVec.ofNat 64 (4 * 581)) hlpMuladd)
-    (hvar : CodeAt im (pc - BitVec.ofNat 64 (4 * 5095)) hlpEmitVar) : PackSpec im pc := by
+    (hhlp : CodeAt im (pc - BitVec.ofNat 64 (4 * 2526)) packHelpers)
+    (htl : CodeAt im (pc - BitVec.ofNat 64 (4 * 1874)) packTail6)
+    (hqa : CodeAt im (pc - BitVec.ofNat 64 (4 * 2161)) packQuadsA)
+    (hmul : CodeAt im (pc + BitVec.ofNat 64 (4 * 2218)) hlpMuladd)
+    (hvar : CodeAt im (pc - BitVec.ofNat 64 (4 * 2296)) hlpEmitVar)
+    (hzq : CodeAt im (pc - BitVec.ofNat 64 (4 * 2854)) packZero) : PackSpec im pc := by
   intro s p nds gd hpc henc hnds hpf _hro hroute hpm hdig _hsp
   have hwc : S_BYTES = 2754 ∧ OFF_CHAIN = 91 ∧ OFF_TOP = 16184 ∧ OFF_CARRY = 16264 ∧
       OFF_STREAM = 16684 ∧ OFF_SMALL = 20829 ∧ AUTH0_LO = 105 ∧ N_MERKLE = 36 ∧
@@ -5772,19 +5863,19 @@ theorem pack_run {im : Image} {pc : Word} (h : CodeAt im pc packCode)
     simpa [packCode] using h
   unfold RvsPackP.packCodeImpl at h'
   have p5 := h'
-  have hhlp' : CodeAt im (pc - BitVec.ofNat 64 (4 * 5325)) (RvsPackP.seg6 ++ RvsPackP.seg4_qb) := hhlp
+  have hhlp' : CodeAt im (pc - BitVec.ofNat 64 (4 * 2526)) (RvsPackP.seg6 ++ RvsPackP.seg4_qb) := hhlp
   obtain ⟨hhlp6, hhlpB⟩ := RvsPackP.CodeAt.splitAt hhlp' (len := 65) rfl
-  have hcQB : CodeAt im ((pc - BitVec.ofNat 64 (4 * 5355)) + BitVec.ofNat 64 (4 * 95)) RvsPackP.seg4_qb := by
+  have hcQB : CodeAt im ((pc - BitVec.ofNat 64 (4 * 2556)) + BitVec.ofNat 64 (4 * 95)) RvsPackP.seg4_qb := by
     rw [← RvsPackP.qb_addr]; exact hhlpB
-  have hcQA : CodeAt im ((pc - BitVec.ofNat 64 (4 * 5040)) + BitVec.ofNat 64 (4 * 80)) RvsPackP.seg4_qa := by
+  have hcQA : CodeAt im ((pc - BitVec.ofNat 64 (4 * 2241)) + BitVec.ofNat 64 (4 * 80)) RvsPackP.seg4_qa := by
     rw [← RvsPackP.mid_addr]; exact hqa
   have hc6 : CodeAt im (RvsPackP.hbase pc + BitVec.ofNat 64 (4 * RvsPackP.IDX_UNPACK)) RvsPackP.seg6 := by
     have e : RvsPackP.hbase pc + BitVec.ofNat 64 (4 * RvsPackP.IDX_UNPACK) =
-        pc - BitVec.ofNat 64 (4 * 5325) := by
+        pc - BitVec.ofNat 64 (4 * 2526) := by
       unfold RvsPackP.hbase RvsPackP.IDX_UNPACK; bv_omega
     rw [e]; exact hhlp6
   have p4 := p5
-  have htl' : CodeAt im ((pc - BitVec.ofNat 64 (4 * 4783)) + BitVec.ofNat 64 (4 * 110))
+  have htl' : CodeAt im ((pc - BitVec.ofNat 64 (4 * 1984)) + BitVec.ofNat 64 (4 * 110))
       (RvsPackP.seg4_h1 ++ (RvsPackP.seg4_h0 ++ RvsPackP.seg5)) := by
     rw [← RvsPackP.tail_addr]; exact htl
   obtain ⟨hcH1, htl''⟩ := RvsPackP.CodeAt.split htl' (len := 3) rfl
@@ -6001,7 +6092,8 @@ theorem pack_run {im : Image} {pc : Word} (h : CodeAt im pc packCode)
           simp [N_CHAINS]
   -- Stage 4: Horner encoding of 179 small digits into 38 u32 limbs
   obtain ⟨s5, ls, hst4, hs5pc, hreg4, hmem4, hls5, hof5⟩ :=
-    RvsPackP.stage4_run hc4 hcQA hcQB hcH1 hcH0 hlp s4 hs4pc p henc hs4_14 hdigs4
+    RvsPackP.stage4_run hc4 (RvsPackP.CodeAt.of_eq_pc hzq (by unfold RvsPackP.IDX_SEG4; bv_omega)) hcQA hcQB hcH1 hcH0 hlp
+      s4 hs4pc p henc hs4_14 hdigs4
   have hbuf5 : RvsPackP.BitBuf s5 OFF_SMALL N4 :=
     hbuf4.of_frame (hreg4 .x15 (by decide)) (hreg4 .x16 (by decide)) (hreg4 .x17 (by decide)) hmem4
       (fun r hr => by simp only [List.mem_singleton] at hr; subst hr; left; omega)
@@ -6039,7 +6131,7 @@ theorem pack_run {im : Image} {pc : Word} (h : CodeAt im pc packCode)
       rcases hr with rfl | rfl
       · exact ha _ (by simp)
       · exact ha _ (by simp))
-  exact ⟨t, k0 + k1 + k2 + k3 + 16690 + k5, k0 + k1 + k2 + cyc3 + 22498 + k5,
+  exact ⟨t, k0 + k1 + k2 + k3 + 16692 + k5, k0 + k1 + k2 + cyc3 + 22500 + k5,
     by omega, by omega,
     ((((hst0.trans hst1).trans hst2).trans hst3).trans hst4).trans hst5,
     ⟨htpc', hreg_all, hmem_final⟩, hread⟩

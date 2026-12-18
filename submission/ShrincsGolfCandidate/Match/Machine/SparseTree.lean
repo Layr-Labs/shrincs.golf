@@ -1,3 +1,8 @@
+-- Modified 2026-12-18 (Yukon, signer S): `rest` 3,192 words, runtime 5,867 words, image 5,900 words; `lift_retry` lifts the lower search's hole and shared walk; `Lower.linked` takes `route_head`; the top search's driver comes from `Sr.TopE.Select.handlersS` (`ChildrenS`).
+-- Modified 2026-12-18 (Yukon, signer C): the stored segment is 2432 bytes at 0xfff680 (the F tables are generated at start-up) and the image appends the 33-word generator (`DpBoot.program_length`); `byteSize` 13264+4*rest.
+-- Modified 2026-12-18 (Yukon, signer B): the tail is paths and chains (181 words): `rest` 3,284 words, image 5,959 words; `hdr_tail_at` gives the header at 0x19dc; `Lower.linked` takes `route_sort`.
+-- Modified 2026-12-18 (Yukon, signer A): the runtime prefix holds the packer, the tail is 250 words: `rest` is 3,353 words, the image 6,028 words.
+-- Modified 2026-12-18 (Yukon, merge M5: stage 4's limb zeroing moved into the dead NOP pad at 0x15dc, on iwantaname21's PR 1027 (733dc9e1), with hashsmasher420's gen-in-holes machinery from PR 1017 (dff842df)): the runtime has 6,103 words (`rest` 3,428: the packer is 75 words); `zero_tail_at` (new) gives stage 4's limb zeroing at 0x15dc.
 -- Modified 2026-12-18 (Yukon, packer tail in unused signer words on PR 1022): the packer leaves 85 of its words out of the image end: the final quad call and Horner group of stage 4 and stage 5 (56 words) are written over unused runtime words at 0x252c, path quads 1..5 with a jump (16 words) at 0x20b0, and path quads 6..8 with the chain loop and a jump (16 words) at 0x1c00 after the helpers; signer 6,194 -> 6,109 words, 27,496 -> 27,156 bytes; total 45,041 bytes.
 -- Modified 2026-12-18 (Yukon, packer helpers in unused signer words on PR 1022): the packer's 65 helper words (unpack, pack_path_node, emit_pair, quad) leave the image end and are written over unused runtime words at 0x1afc; signer 6,259 -> 6,194 words, 27,756 -> 27,496 bytes.
 -- Modified 2026-12-18 (Yukon, rank loop in dead words on PR 1021): the signer image is 6,259 words (the start-up generator loop and stub overwrite dead runtime words, nothing is appended); `lift_at` needs the lifted block outside them (`DpBoot.clear`), `lift_hi` lifts blocks above both holes.
@@ -624,7 +629,7 @@ structure Fits : Prop where
   small : p.extra.length ≤ 60640
   align : p.extra.length%16 = 0
   limit : 140252+4*p.rest.length+p.extra.length < MAX_PROGRAM_BYTES
-  words : p.rest.length = 3434
+  words : p.rest.length = 3192
   empty : p.extra.length = 0
 
 theorem length : p.tail.length = 339+p.rest.length := by
@@ -669,6 +674,7 @@ theorem runtime_link (h : p.Fits) : p.LinkAt p.runtime := by
     rw [p.length]; omega
   obtain ⟨lower,_,_,_,entry,_,_,route⟩ :=
     Lower.linked p.scan p.batch bootJump p.fail p.win p.tail p.extra h.space bound
+      (Lower.route_sort _ _ _) (Lower.route_head _ _)
   obtain ⟨_,_,sel⟩ := Lower.routed lower route
   have pick : CodeAt p.runtime 0x3488 (Sr.TopE.Select.code 0xf2dff06f p.batchTail) := sel
   have next := (Sr.TopE.Select.install pick (stop := 0x3484)
@@ -699,7 +705,7 @@ theorem runtime_link (h : p.Fits) : p.LinkAt p.runtime := by
 
 
 theorem lengths (h : p.Fits) :
-    p.runtime.code.length = 6109 ∧ p.runtime.data.length = 129552 ∧
+    p.runtime.code.length = 5867 ∧ p.runtime.data.length = 129552 ∧
     p.suffix.length = 54928 := by
   have ss : p.suffix.length = 54928 := by
     simp only [suffix,List.length_append,h.empty,Lower.books_length,fTables_length,
@@ -714,7 +720,7 @@ theorem lengths (h : p.Fits) :
     rw [dd,List.length_append,List.length_append,Ntt.data_length,List.length_replicate,ss]
   refine ⟨?_,n,ss⟩
   rw [Image.byteSize,n,h.words,h.empty] at sz
-  exact (show ∀ k : Nat, 4*k+129552 = 140252+4*3434+0 → k = 6109 by intro k; omega) _ sz
+  exact (show ∀ k : Nat, 4*k+129552 = 140252+4*3192+0 → k = 5867 by intro k; omega) _ sz
 
 theorem leading_length (h : p.Fits) : p.leading.length = 4896 := by
   simp only [leading,List.length_append,h.empty,Lower.books_length,fTables_length,
@@ -802,18 +808,18 @@ theorem leading_decode (h : p.Fits) : p.leading ++ FoldStream.dst = SigWindow.ds
   exact window_correct
 
 theorem base_addrs (h : p.Fits) :
-    dataBase p.runtime = 0xfe05f0 ∧ dataBase p.image = 0xfff560 ∧
-    p.image.data.length = 2720 := by
-  have d : p.image.data.length = 2720 := by
-    show (LzSg.dataC ++ LzSg.data).length = 2720
+    dataBase p.runtime = 0xfe05f0 ∧ dataBase p.image = 0xfff680 ∧
+    p.image.data.length = 2432 := by
+  have d : p.image.data.length = 2432 := by
+    show (LzSg.dataC ++ LzSg.data).length = 2432
     rw [List.length_append, LzSg.dataC_length, LzSg.data_length]
   refine ⟨?_,?_,d⟩
   · rw [dataBase,(p.lengths h).2.1]; rfl
   · rw [dataBase,d]; rfl
 
 theorem byteSize (h : p.Fits) :
-    p.image.byteSize = 13420+4*p.rest.length+p.extra.length := by
-  have k : p.image.code.length = 6109 :=
+    p.image.byteSize = 13264+4*p.rest.length+p.extra.length := by
+  have k : p.image.code.length = 5900 :=
     DpBoot.program_length (p.lengths h).1
   rw [Image.byteSize,k,(p.base_addrs h).2.2,h.words,h.empty]
 
@@ -842,6 +848,14 @@ theorem last_tail_at (h : p.Fits) : CodeAt p.image 0x252c DpBoot.packLast :=
 /-- Path quads 1..5 of the packer sit in unused runtime words at 0x20b0. -/
 theorem mid_tail_at (h : p.Fits) : CodeAt p.image 0x20b0 DpBoot.packMid :=
   DpBoot.mid_at (p.lengths h).1
+
+/-- Merge M5: stage 4's limb zeroing sits in the dead NOP pad at 0x15dc (`DpBoot.zero_at`). -/
+theorem zero_tail_at (h : p.Fits) : CodeAt p.image 0x15dc DpBoot.zeroWords :=
+  DpBoot.zero_at (p.lengths h).1
+
+/-- Yukon, signer B: the header and three nops at 0x19dc (`DpBoot.hdr_at`). -/
+theorem hdr_tail_at (h : p.Fits) : CodeAt p.image 0x19dc DpBoot.hdrWords :=
+  DpBoot.hdr_at (p.lengths h).1
 
 /-- The 11-word `emit_var` helper lives in the signer's dead `unrankCode` tail at 0x1e94. -/
 theorem unrank_tail_at (h : p.Fits) :
@@ -891,7 +905,7 @@ theorem lift_retry (h : p.Fits) (u : Sr.UO.Retry.Linked p.runtime) :
   refine ⟨⟨⟨p.lift_at o.init (by decide),p.lift_at o.offer (by decide),
     p.lift_at o.word (by decide),⟨p.lift_at w.divmod_128_64 (by decide),
       p.lift_at w.unrank_wots (by decide),p.lift_at w.unrank_half (by decide)⟩⟩,
-      p.lift_at u.offers.2 (by decide)⟩,p.lift_at u.walk (by decide),
+      p.lift_at u.offers.2 (by decide)⟩,p.lift_at u.hole (by decide),p.lift_at u.shared (by decide),
     p.lift_at u.start (by decide),p.lift_at u.stop (by decide),p.lift_at u.hit (by decide),
     p.lift_at u.again (by decide),p.lift_at u.won (by decide),p.lift_at u.lost (by decide),?_⟩
   have front := p.lift_at (p.old_front h) (by decide)
@@ -1012,7 +1026,7 @@ theorem boot_pad (h : p.Fits) (sub : Submission) (sk : SecretKey) (msg : Message
 memory limit): the part of the unpacking region that holds no stored byte. -/
 theorem boot_gap (h : p.Fits) (sub : Submission) (sk : SecretKey) (msg : Message)
     (lay : sub.layout = layout69) (code : sub.image .sign = p.image) :
-    ∀ q : Word, 0xff2970 ≤ q.toNat → (q.toNat < 0xfff560 ∨ 0x1000000 ≤ q.toNat) →
+    ∀ q : Word, 0xff2970 ≤ q.toNat → (q.toNat < 0xfff680 ∨ 0x1000000 ≤ q.toNat) →
       (initialState sub .sign (sk,msg)).getMem q = 0#64 := by
   intro q lq hq
   let a := dataSt (dataBase p.image) p.image.data
@@ -1200,11 +1214,18 @@ open ShrincsGolfCandidate.S2795.Machine.Specs
 /-- Both search outcomes preserve the key, message and private tables.
 The shared child runs after the packed walk are supplied by RVK. -/
 theorem driver_of_children (h : p.Fits)
-    (children : Sr.TopE.Select.Children p.image 0x3488 sp) : Lower.Driver p.image sp :=
-  Sr.TopE.Select.signer (p.link h).picker children
+    (children : Sr.TopE.Select.ChildrenS p.image 0x3488 0xfa0000#64) : Lower.Driver p.image 0xfa0000#64 := by
+  have link := p.link h
+  have ex : Sr.TopE.Select.ExitsS p.image :=
+    ⟨CodeAt.sub link.lower.miss 0 1 (by decide),(Lower.routed link.lower link.route).1,
+      link.lower.search.retry.miss,link.lower.search.retry.accept⟩
+  have hc := (Sr.TopE.Select.install link.picker (stop := 0x3484)
+    ⟨BitVec.ofNat 21 (2^21-212),rfl,rfl⟩).1
+  intro u ys m n l r shape sp
+  exact Sr.TopE.Select.handlersS hc ex children shape sp
 
 theorem sparseTree_spec (h : p.Fits) (embeddedAt : CodeAt p.image 0x5144 DpBoot.embedded) (lay : sub.layout = layout69) (code : sub.image .sign = p.image)
-    (children : Sr.TopE.Select.Children p.image 0x3488 0xfa0000) (sk : SecretKey) (msg : Message) :
+    (children : Sr.TopE.Select.ChildrenS p.image 0x3488 0xfa0000#64) (sk : SecretKey) (msg : Message) :
     let s := initialState sub .sign (sk,msg)
     SimRun p.image s (Sparse.treeM searchP (S2795.skSeedOf sk)) (preSteps+(steps 3+1+(10803233+3)+SFit.lists 3))
       fun t z c => Sr.TopE.Picked 0x3484 0xfa0000 t z.1.top ∧
@@ -1276,7 +1297,7 @@ theorem msU (p : Starts.Parts) (h : p.Fits) : MsUSpec p.image p.runtime := by
   obtain ⟨_,ro,book⟩ := p.data_at h data
   have a : Lower.Parent s (Lower.parent l tr lf cr) := ⟨header,parent,value,rowAddr,rfl,ro⟩
   have run := Lower.msU_run (p.link h).lower pos hl le carry reg (book l) a staged sp al lo
-    (hi.trans (by decide)) word
+    hi word
   refine run.conseq le_rfl ?_
   rintro t y c ⟨fr,stack,count,cap,post⟩ _
   have base : 0xfa0000 ≤ dataBase p.runtime := by

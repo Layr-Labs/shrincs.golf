@@ -1,3 +1,5 @@
+-- Modified 2026-12-18 (Yukon, merge M8: RKursatV's verifier from PR 1029 (b9562a43)): this file is RKursatV's PR 1029 version (verify foldhole, tramp and psplit); verifier 2,371 code words + 960 data bytes = 10,444 bytes.
+-- Modified 2026-12-18 (Yukon, verify psplit): the table schedule moved down by 6 words.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the verifier tables take 77,425 steps (was 80,065; 24 row calls, 110 fewer each).
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified 2026-12-16 by ty-perbole. Count plain and table pairs, join parity paths.
@@ -34,10 +36,10 @@ open DpBoot (tables plain_bytes)
 
 theorem middle_bytes : middle.length = 4872 := DpBoot.middle_bytes
 
-theorem tables_run {im : Image} {s : MachineState} (h : Schedule im) (hp : s.pc = 0x30fc)
+theorem tables_run {im : Image} {s : MachineState} (h : Schedule im) (hp : s.pc = 0x30e4)
     (ha : s.getReg .x11 = W (scratch 0)) (hd : s.getReg .x9 = W 0xff4a40)
     (z : ∀ w p, CellRow s w p 0) (pad : Pad s) :
-    ∃ t, Steps im s 77425 77425 t ∧ t.pc = 0x319c ∧
+    ∃ t, Steps im s 77425 77425 t ∧ t.pc = 0x3184 ∧
       DataAt tables 0xff4a40 t ∧ Work 0xff4a40 0xffcf70 s t := by
   obtain ⟨u,su,up,u9,uz,ur,ud,um⟩ := plain_run h hp ha hd (z 43 11) pad
   obtain ⟨v,uv,vp,v9,vz,vd,vm⟩ := middle_run h up u9 ur uz

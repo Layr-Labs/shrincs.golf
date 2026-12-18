@@ -1,3 +1,5 @@
+-- Modified 2026-12-18 (Yukon, signer S): `Lower.linked` takes `route_head`.
+-- Modified 2026-12-18 (Yukon, signer B): `Lower.linked` takes the sorter words of the route (`route_sort`).
 -- Modified 2026-12-18 (Yukon, rank loop in dead words on PR 1021): `win_at` lifts through `lift_hi` (its word lies above both holes).
 -- Modified 2026-12-16. Call the shared leaf initializer and relink the fresh-row loop.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
@@ -915,7 +917,8 @@ theorem win_at (fit : p.Fits) : CodeAt p.image 0x26d0 [p.win] := by
     rw [p.length]; omega
   refine p.lift_hi ?_ (by decide)
   exact (Lower.linked p.scan p.batch Starts.bootJump p.fail p.win p.tail p.extra
-    fit.space bound).2.2.2.2.2.2.1
+    fit.space bound
+    (Sr.UO.Retry.Lower.route_sort _ _ _) (Sr.UO.Retry.Lower.route_head _ _)).2.2.2.2.2.2.1
 
 def Exit (l : Fin 3) (cr : Nat) (next : Word) (t : MachineState) :
     Option ((VT × VT) × BitVec 256) → Prop

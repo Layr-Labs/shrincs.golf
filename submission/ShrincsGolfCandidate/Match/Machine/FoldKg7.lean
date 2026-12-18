@@ -1,15 +1,17 @@
+-- Modified 2026-12-18 (Yukon, merge M8: RKursatV's keygen fs cut from PR 1029 (b9562a43)): this file is RKursatV's PR 1029 version.
+-- Modified 2026-12-18 (Yukon, keygen fs): the keygen fold set-up builds x12 and x22 from x26 and x19 with one addi each; keygen PCs from 0x15ac on move down by 8 (-8 B).
 -- Source: RKursatV, public shrincs.golf PR 998 (submission 61aa268a): key generator; taken unchanged apart from this line.
 -- Added 2026-12-17 (Yukon, keygen v7): one keygen chain loop serves both chain kinds; bit 2 of x8 skips the absorbing words of each turn.
 import ShrincsGolfCandidate.Match.Machine.FoldKg6
 /-! Keygen-only generation body with one chain loop.
 The leaf of `FoldKg6` is unchanged (same words, same call base in `x8`); only the header region
-at `0x16a8` is shorter:
-- the absorbing entry (`0x16a8`) steps `x17` and falls into the plain entry (`0x16ac`): `x10 = x26`,
+at `0x16a0` is shorter:
+- the absorbing entry (`0x16a0`) steps `x17` and falls into the plain entry (`0x16a4`): `x10 = x26`,
   the three start loads, the source step, the count and the field header;
-- the loop at `0x16cc` is the plain loop of `FoldRun` with `andi x7,x8,4 ; bne x7,x0,+20` after the
-  two `hi` words: with bit 2 of `x8` set (plain chains, `x8 = 0x1614`) the branch skips the four
-  absorbing words; with it clear (`x8 = 0x1610`) they run as in the absorbing loop of `FoldRun`;
-- the loop exits to the shared return at `0x172c`.
+- the loop at `0x16c4` is the plain loop of `FoldRun` with `andi x7,x8,4 ; bne x7,x0,+20` after the
+  two `hi` words: with bit 2 of `x8` set (plain chains, `x8 = 0x160c`) the branch skips the four
+  absorbing words; with it clear (`x8 = 0x1608`) they run as in the absorbing loop of `FoldRun`;
+- the loop exits to the shared return at `0x1724`.
 The gated loop lemmas below follow `walk_prepare`, `walk_post`, `body_step` and `run_chain_base`
 of `FoldRun`; `x7` is clobbered by the gate, which `walkRegs` already allows. -/
 
@@ -348,21 +350,21 @@ theorem run_chainG (l : Fin 4) (c : Nat)
 
 /-! ### Header region -/
 
-/-- The plain entry at `0x16ac`: `x10 = x26`, the three start loads, the source step, the count
+/-- The plain entry at `0x16a4`: `x10 = x26`, the three start loads, the source step, the count
 and the field header (the seven shared words of `FoldKg6`). -/
 def headCode7 : List (BitVec 32) :=
   [0x000d0513#32,0x000abe03#32,0x008abe83#32,0x010abf03#32,0x018a8a93#32,0x02a00813#32,
    0x000c0693#32,0x01fc0c33#32]
 
-/-- The words from `0x16a8`: the absorbing entry, the plain entry, the loop and the return. -/
+/-- The words from `0x16a0`: the absorbing entry, the plain entry, the loop and the return. -/
 def kgHdrs7Code : List (BitVec 32) := [preHead6] ++ (headCode7 ++ (gLoopCode ++ kgRet))
 
 structure KgHdrs7 (im : Image) : Prop where
-  pre : CodeAt im 0x16a8#64 [preHead6]
-  head : CodeAt im 0x16ac#64 headCode7
-  body : CodeAt im 0x16cc#64 (gLoopCode ++ kgRet)
+  pre : CodeAt im 0x16a0#64 [preHead6]
+  head : CodeAt im 0x16a4#64 headCode7
+  body : CodeAt im 0x16c4#64 (gLoopCode ++ kgRet)
 
-theorem kgHdrs7_of {im : Image} (h : CodeAt im 0x16a8#64 kgHdrs7Code) : KgHdrs7 im := by
+theorem kgHdrs7_of {im : Image} (h : CodeAt im 0x16a0#64 kgHdrs7Code) : KgHdrs7 im := by
   unfold kgHdrs7Code at h
   obtain ⟨pre,r1⟩ := split_code h
   obtain ⟨head,body⟩ := split_code r1
@@ -401,7 +403,7 @@ private theorem not_mem_of_sub7 {r : Reg} {l m : List Reg} (hl : ∀ q ∈ l, q 
 
 /-! ### Header steps -/
 
-shrincs_block headBlk7 := symRun {} headCode7 0x16ac#64 8
+shrincs_block headBlk7 := symRun {} headCode7 0x16a4#64 8
 
 /-- Steps from the call to the loop: the call, the absorbing `x17` step, the entry words. -/
 def hdSteps7 (p : Bool) : Nat := if p then 9 else 10
@@ -409,7 +411,7 @@ def hdSteps7 (p : Bool) : Nat := if p then 9 else 10
 /-- The absorbing entry steps `x17`; the plain entry starts at the shared head. -/
 theorem entry_run7 (bodies : KgHdrs7 image) (p : Bool) {u : MachineState}
     (hu : u.pc = kgTarget6 p) :
-    ∃ t, Steps image u (if p then 0 else 1) (if p then 0 else 1) t ∧ t.pc = 0x16ac#64 ∧
+    ∃ t, Steps image u (if p then 0 else 1) (if p then 0 else 1) t ∧ t.pc = 0x16a4#64 ∧
       RegsPreserved [.x17] u t ∧ (∀ a, t.getMem a = u.getMem a) ∧
       t.getReg .x17 = (if p then u.getReg .x17 else u.getReg .x17 + 340#64) := by
   cases p
@@ -425,7 +427,7 @@ theorem begin_run7 {tree lf src dst c : Nat} {s : MachineState}
     (hc : c < (row91 3).size) (h : At6 tab tree lf src dst x c v s) (pc : s.pc = kgSite5 c)
     (call : CodeAt image (kgSite5 c) [callW6]) (bodies : KgHdrs7 image) :
     ∃ t, Steps image s (hdSteps7 (plainAt 3 c)) (hdSteps7 (plainAt 3 c)) t ∧
-      WalkAtG tab 0x16cc#64 3 lf c 0 ((row91 3).top c) (x c) t ∧
+      WalkAtG tab 0x16c4#64 3 lf c 0 ((row91 3).top c) (x c) t ∧
       RegsPreserved (.x21 :: .x24 :: walkRegs) (s.setReg .x4 (kgSite5 c + 4#64)) t ∧
       t.getReg .x21 = BitVec.ofNat 64 (src+24*(c+1)) ∧
       t.getReg .x24 = packHdr0 0 KIND_F_HT 3 lf (c+1) 0 0 ∧
@@ -468,7 +470,7 @@ theorem begin_run7 {tree lf src dst c : Nat} {s : MachineState}
     repeat' first | constructor | exact ofNat_valid (by omega) (by omega))
   generalize hu3 : headBlk7.res.toState u2' = u3 at st3
   have e8 : u2'.getReg .x8 = kgBase6 c := (keep2' _ (by decide) (by decide)).trans h.x8
-  have p3 : u3.pc = 0x16cc#64 := by
+  have p3 : u3.pc = 0x16c4#64 := by
     rw [← hu3]
     simp only [Result.toState,SymState.toState_pc,headBlk7.res,E.eval]
   have r3 : RegsPreserved [.x6,.x10,.x13,.x16,.x21,.x24,.x28,.x29,.x30] u2' u3 := by
@@ -601,7 +603,7 @@ theorem piece_run7 {lf src dst c tree : Nat} {s : MachineState} {x : S54F.Sends}
       change (s.setReg .x4 (kgSite5 c+4#64)).getReg .x4 &&& ~~~1#64 = kgSite5 c + 4#64
       rw [MachineState.getReg_setReg_eq (by decide)]
       exact (kg_checked6 c cl).2.1
-    have py' : y.pc = next 0x16cc#64 gLoopCode := by
+    have py' : y.pc = next 0x16c4#64 gLoopCode := by
       rw [py]; rfl
     exact retpc ▸ return_step7 back py'
   have nd : NodeRegs (y.setPC pc') .x28 .x29 .x30 (w ((row91 3).top c)) := by
@@ -745,7 +747,7 @@ theorem leaf_run7 {lf src dst tree : Nat} {s : MachineState} (valid : Site tab 3
     (x31 : s.getReg .x31 = 0x10000000#64) :
     SimRun image s (htLeafM ((3 : Fin 4) : Nat) tree lf co false)
       (3 + (total7 (row91 3).size).steps) fun t y k =>
-      t.pc = 0x169c#64 ∧ y.1.length = 3 ∧ y.2 = [] ∧
+      t.pc = 0x1694#64 ∧ y.1.length = 3 ∧ y.2 = [] ∧
       (∀ i < 3, NodeAt t (BitVec.ofNat 64 (dst+24*i)) (y.1.getD i 0)) ∧
       BuffersBase tab 3 tree 0 (fun _ _ => 0) t ∧
       RegsPreserved (.x4 :: .x8 :: .x9 :: .x14 :: .x15 :: .x21 :: .x24 :: walkRegs) s t ∧
@@ -775,7 +777,7 @@ theorem leaf_run_keygen7 {image : Image} {s : MachineState}
     (h : GenAtBase 0xfff9f0 3 tree lf src dst (startOf 3 co lf) 0 (fun _ _ => 0) s)
     (x31 : s.getReg .x31 = 0x10000000#64) :
     SimRun image s (htLeafM 3 tree lf co false) (3 + (total7 (row91 3).size).steps) fun t y k =>
-      t.pc = 0x169c#64 ∧ y.1.length = 3 ∧ y.2 = [] ∧
+      t.pc = 0x1694#64 ∧ y.1.length = 3 ∧ y.2 = [] ∧
       (∀ i < 3, NodeAt t (BitVec.ofNat 64 (dst+24*i)) (y.1.getD i 0)) ∧
       BuffersBase 0xfff9f0 3 tree 0 (fun _ _ => 0) t ∧
       RegsPreserved (.x4 :: .x8 :: .x9 :: .x14 :: .x15 :: .x21 :: .x24 :: walkRegs) s t ∧

@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 (Yukon, signer S): `linked` and `marked_linked` take `hw`, the shared walk (Retry.sharedCode) in `rest`.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Update intermediate signer byte-size identities. Use the compact read-only data layout. Use the shortened NTT section size. Use the new symmetric table size. Reserve 42 words for the shared digit decoder before the unrank entry.
 import ShrincsGolfCandidate.Match.Machine.FtsOwnerSpec
@@ -672,7 +673,8 @@ theorem valid (space : resume.length+batch.length = 53)
   apply Retry.valid _ _ _ _ _ _ _ _ space he ha
   rw [Guard.block_length,length_driver]; omega
 
-theorem linked (space : resume.length+batch.length = 53) (hb : 853+rest.length < 2^32) :
+theorem linked (space : resume.length+batch.length = 53) (hb : 853+rest.length < 2^32)
+    (hw : (rest.drop 816).take 147 = sharedCode) :
     let im := signer resume batch main fail twin setup clear rest extra
     At im ∧ Linked im ∧ Guard.Blocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
     CodeAt im startPC [main] ∧ CodeAt im outPC [fail] ∧ CodeAt im twinPC [twin] ∧
@@ -681,6 +683,7 @@ theorem linked (space : resume.length+batch.length = 53) (hb : 853+rest.length <
   have gl := Guard.block_length (driver setup clear rest)
   obtain ⟨retry,entry,scan,stop,win,front⟩ := Retry.linked resume batch main 0x51c0006f fail twin
     (Guard.block (driver setup clear rest)) extra space (by omega)
+    (by rw [show (Guard.block (driver setup clear rest)).drop 944 = rest.drop 816 from rfl]; exact hw)
   obtain ⟨guard,pick,code⟩ := Guard.block_at front (by omega)
   have bl := body_length fail twin (Guard.block (driver setup clear rest))
   obtain ⟨_,_,_,_,_,_,_,_,sort,usable,_⟩ := packed_code resume batch (exits main 0x51c0006f)
@@ -809,7 +812,8 @@ theorem marked_valid (space : resume.length+batch.length = 53)
   apply valid _ _ _ _ _ _ _ _ _ space he ha
   rw [mark_length]; omega
 
-theorem marked_linked (space : resume.length+batch.length = 53) (hb : 890+rest.length < 2^32) :
+theorem marked_linked (space : resume.length+batch.length = 53) (hb : 890+rest.length < 2^32)
+    (hw : (rest.drop 779).take 147 = sharedCode) :
     let im := marked resume batch main fail twin rest extra
     Marked im ∧ Linked im ∧ Guard.Blocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
     CodeAt im startPC [main] ∧ CodeAt im outPC [fail] ∧ CodeAt im twinPC [twin] ∧
@@ -817,6 +821,7 @@ theorem marked_linked (space : resume.length+batch.length = 53) (hb : 890+rest.l
   have len := mark_length rest
   obtain ⟨h,retry,guard,pick,enter,stop,win,on,off,code⟩ :=
     linked resume batch main fail twin 0x07c0006f 0x0880006f (markCode rest) extra space (by omega)
+      (by rw [show (markCode rest).drop 816 = rest.drop 779 from rfl]; exact hw)
   refine ⟨⟨h,on,off,CodeAt.sub code 0 29 (by omega),CodeAt.sub code 29 8 (by omega)⟩,
     retry,guard,pick,enter,stop,win,?_⟩
   have a := CodeAt.sub code 37 rest.length (by omega)

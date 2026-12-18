@@ -1,3 +1,5 @@
+-- Modified 2026-12-18 (Yukon, merge M8: RKursatV's keygen fs cut from PR 1029 (b9562a43)): this file is RKursatV's PR 1029 version.
+-- Modified 2026-12-18 (Yukon, keygen fs): the keygen fold set-up builds x12 and x22 from x26 and x19 with one addi each; keygen PCs from 0x15ac on move down by 8 (-8 B).
 -- Source: RKursatV, public shrincs.golf PR 998 (submission 61aa268a): key generator; taken unchanged apart from this line.
 -- Added 2026-12-17 (Yukon, keygen v1h): keygen-only chain bodies shared through jal x4.
 import ShrincsGolfCandidate.Match.Machine.FoldRun
@@ -51,8 +53,8 @@ def bodyHead (p : Bool) : List (BitVec 32) :=
 def kgRet : List (BitVec 32) := [0x00020067#32]
 def kgBody (p : Bool) := bodyHead p ++ (loopCode p ++ kgRet)
 
-def kgLeaf : Word := 0x1608#64
-def kgTarget (p : Bool) : Word := if p then 0x1994#64 else 0x19f0#64
+def kgLeaf : Word := 0x1600#64
+def kgTarget (p : Bool) : Word := if p then 0x198c#64 else 0x19e8#64
 
 def kgSkip : Nat → Nat
   | 0 => 0

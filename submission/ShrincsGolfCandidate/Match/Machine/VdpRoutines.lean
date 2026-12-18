@@ -1,3 +1,7 @@
+-- Modified 2026-12-18 (Yukon, P6 = Y6 on PR 1016: verifier info rows as a byte stream): verifier pcs behind the tail unpacker moved up 8 bytes; the bulk copy is at 0x3438; the jump to it follows; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
+-- Modified 2026-12-18 (Yukon, P3 = Y3 on PR 1016: verifier rounds generator): verifier pcs behind the tail unpacker moved up 40 bytes; the bulk copy is at 0x3430; the jump to it follows; the verifier stores round rows 0, 1, 2 and 14 and generates rows 3..13 at start-up (cut C3): disk 1,440 bytes at 0xfffa60, verifier 10,912 bytes.
+-- Modified 2026-12-18 (Yukon, P2 = Y2 on PR 1016: verifier info rows copy): verifier pcs behind the tail unpacker moved up 64 bytes; the bulk copy is at 0x3408; the jump to it follows; the verifier stores info rows 0..31 and 48..71 and copies rows 32..47 from rows 0..15 at start-up (cut C4): disk 1,520 bytes at 0xfffa10, verifier 10,952 bytes.
+-- Modified 2026-12-18 (Yukon, P1 = Y1 on PR 1016: verifier divisor fill): verifier pcs behind the tail unpacker moved up 36 bytes (dictionary loop 40); the bulk copy is at 0x33c8 behind the longer rank install; the jump to it follows; the verifier stores divisors 0..9, 41, 42 and fills the 32 equal cells 9..40 at start-up (cut C2): disk 1,648 bytes at 0xfff990, verifier 11,016 bytes.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): setRow puts x13 + 1,776 in x14 for the end-pointer quad loop (evaluate 2,783 -> 2,673 steps); the bulk copy moved up by 56 words to 0x33a4 behind the longer rank install; the jump to it follows.
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified 2026-12-16 by ty-perbole. Count plain and table pairs, join parity paths.
@@ -41,7 +45,7 @@ def setRowCode : List (BitVec 32) := [
 shrincs_block setRowBlock := symRun {} setRowCode 0x309c#64 8
 
 def takeRowCode : List (BitVec 32) := [
-  0x2ec0006f#32]
+  0x3800006f#32]
 shrincs_block takeRowBlock := symRun {} takeRowCode 0x30b8#64 2
 
 def copyExitCode : List (BitVec 32) := [
@@ -58,14 +62,14 @@ structure Engine (im : Image) : Prop where
   take : CodeAt im 0x30b8 takeRowCode
   copy : CodeAt im 0x30bc moveCode
   done : CodeAt im 0x30d4 copyExitCode
-  bulk : CodeAt im 0x33a4 Bulk.code
+  bulk : CodeAt im 0x3438 Bulk.code
 
 theorem runtime_length : runtimeCode.length = 41 := by rfl
 
 variable {im : Image}
 
 theorem engine (hc : CodeAt im 0x3034 runtimeCode)
-    (hb : CodeAt im 0x33a4 Bulk.code) : Engine im :=
+    (hb : CodeAt im 0x3438 Bulk.code) : Engine im :=
   ⟨CodeAt.sub hc 0 25 (by decide),CodeAt.sub hc 25 1 (by decide),
    CodeAt.sub hc 26 7 (by decide),CodeAt.sub hc 33 1 (by decide),
    CodeAt.sub hc 34 6 (by decide),CodeAt.sub hc 40 1 (by decide),hb⟩

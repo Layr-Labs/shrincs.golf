@@ -1,3 +1,6 @@
+-- Modified 2026-12-18 (Yukon, short keygen decoder in the fall-through stage): YBHM056's 19-word one-byte-distance decoder and packed stream (PR 1024, 4c9c375c; shared limit setup after mdvillagra fb3613be) replace the 26-word loop of the stage at 0x2a34, which keeps its four setup words and still falls through into the glue, now at 0x2a90; keygen 7,337 bytes, total 45,001 bytes.
+-- Modified 2026-12-18 (Yukon, keygen inline): the unpacking stage now sits at 0x2a34 and falls through into the glue; the glue runs the table generator body inline and resets sp itself (no jal/ret); keygen 7,365 bytes, total 47,901 bytes.
+-- Modified 2026-12-18 (Yukon, keygen setup): the unpacking stage derives a1 and sp from a2 = 2^24; four setup words, keygen 7,377 bytes, total 47,913 bytes.
 -- Modified 2026-12-16. Relocate keygen startup after sharing the fallback sorter.
 -- Source: RKursatV, public shrincs.golf PR 998 (submission 61aa268a): key generator; taken unchanged apart from this line.
 -- Modified 2026-12-17 (Yukon, keygen v7): one keygen chain loop serves both chain kinds; bit 2 of x8 skips the absorbing words of each turn.
@@ -55,8 +58,8 @@ theorem kg_boot_data (he : extra.length = 864) :
   · rw [dataBase,len]; rfl
   · rw [dataBase,prev]; rfl
 
-theorem kg_boot_size : (bootTree tail extra).byteSize = 3057 + 4*tail.length := by
-  have h : (bootTree tail extra).code.length = 460+tail.length+136+43+32 := by
+theorem kg_boot_size : (bootTree tail extra).byteSize = 3013 + 4*tail.length := by
+  have h : (bootTree tail extra).code.length = 460+tail.length+136+23+41 := by
     simp only [bootTree,KgLoad.program,List.length_cons,List.length_append,List.length_drop,
       kg_code_words,NttBoot.driver_length,FoldGen.kgGenCode_length,LzKg.stage_length]
     omega

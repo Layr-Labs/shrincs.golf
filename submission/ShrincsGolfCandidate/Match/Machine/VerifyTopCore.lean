@@ -1,3 +1,6 @@
+-- Modified 2026-12-18 (Yukon, merge M8: RKursatV's verifier from PR 1029 (b9562a43)): this file is RKursatV's PR 1029 version (verify foldhole, tramp and psplit); it replaces bruce-104's PR 1025 version (compact verifier entry and scaled dictionary arithmetic, 10,508 bytes) together with its header line; verifier 2,371 code words + 960 data bytes = 10,444 bytes.
+-- Modified 2026-12-18 (Yukon, verify psplit): the start-up takes 114,159 steps (two prepare jumps, +2): VF_OWN 256,669 -> 256,671, bound 130 * 2,259 + VF_OWN = 550,341 <= 550,800.
+-- Modified 2026-12-18 (Yukon, verify tramp): the start-up takes 114,157 steps (decoder setup and handoff jumps, +2): VF_OWN 256,667 -> 256,669, bound 130 * 2,259 + VF_OWN = 550,339 <= 550,800.
 -- Modified 2026-12-18 (Yukon, P6 = Y6 on PR 1016: verifier info rows as a byte stream): VF_OWN 255,079 -> 256,667, bound 130 * 2,259 + 256,667 <= 550,800; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
 -- Modified 2026-12-18 (Yukon, P5 = Y5 on PR 1016: verifier fold dictionary nibble code): VF_OWN 253,226 -> 255,079, bound 130 * 2,259 + 255,079 <= 550,800; the fold dictionary is stored as 103 nibble bytes and 19 escapes (cut C1): disk 1,168 bytes at 0xfffb70, verifier 10,728 bytes.
 -- Modified 2026-12-18 (Yukon, P4 = W2a on PR 1016: tighter proved verify cycle bounds (FTS level/whole, HT tail, chain cover), proof only, programs unchanged; Yukon W2a port, from Yukon link W2a, after ty-perbole PR 1006, Sikloon-btc PR 1002, PiHiker PR 993 and matejbester PR 974): VF_OWN 255,376 -> 253,226 (start-up 110,714 unchanged).
@@ -230,9 +233,9 @@ theorem parsed_eq (msg : Message) (p : ParsedSig) : verifyParsedM pk msg p = hQu
     as_aux_lemma => rfl
 
 /-- The whole program. -/
-theorem all_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (verifyIdeal pk msg sig) 256667 256666 Done := by
+theorem all_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (verifyIdeal pk msg sig) 256671 256670 Done := by
   obtain ⟨s, st, pc, ra, sp, hpk, hmsg, hsig, ro, zero⟩ := verify_start_init msg pk sig
-  refine Sim.steps st 114155 le_rfl le_rfl (n := 142512) (K := 142511) ?_
+  refine Sim.steps st 114159 le_rfl le_rfl (n := 142512) (K := 142511) ?_
   have hf : Fr pk s := ⟨sp, ro, hpk⟩
   obtain ⟨t, k, c, hk, hc, hst, g2, g3, g4⟩ := unpack_spec s sig pc ro hsig
   refine Sim.steps hst 16997 hk hc (n := 125515) (K := 125514) ?_
@@ -278,7 +281,7 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 set_option maxRecDepth 8000
 
 /-- The non-HASH cycle allowance includes the final exit. -/
-abbrev VF_OWN : Nat := 256667
+abbrev VF_OWN : Nat := 256671
 theorem vf_sum : ORACLE_QUERY_RISCV_CYCLES * VERIFY_COMPS + VF_OWN ≤ 550800 := by decide
 
 theorem verify_sim_of_bgs (BG : VerifyTopP.BgsVerifySpec) (HT : VerifyTopP.HtSpec) (msg : Message) (pk : PublicKey) (sig : Sig) : ExecSim

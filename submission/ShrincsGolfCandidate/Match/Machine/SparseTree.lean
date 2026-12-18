@@ -623,7 +623,7 @@ structure Fits : Prop where
   small : p.extra.length ≤ 60640
   align : p.extra.length%16 = 0
   limit : 140252+4*p.rest.length+p.extra.length < MAX_PROGRAM_BYTES
-  words : p.rest.length = 3519
+  words : p.rest.length = 3512
   empty : p.extra.length = 0
 
 theorem length : p.tail.length = 339+p.rest.length := by
@@ -698,7 +698,7 @@ theorem runtime_link (h : p.Fits) : p.LinkAt p.runtime := by
 
 
 theorem lengths (h : p.Fits) :
-    p.runtime.code.length = 6194 ∧ p.runtime.data.length = 129552 ∧
+    p.runtime.code.length = 6187 ∧ p.runtime.data.length = 129552 ∧
     p.suffix.length = 54928 := by
   have ss : p.suffix.length = 54928 := by
     simp only [suffix,List.length_append,h.empty,Lower.books_length,fTables_length,
@@ -713,7 +713,7 @@ theorem lengths (h : p.Fits) :
     rw [dd,List.length_append,List.length_append,Ntt.data_length,List.length_replicate,ss]
   refine ⟨?_,n,ss⟩
   rw [Image.byteSize,n,h.words,h.empty] at sz
-  exact (show ∀ k : Nat, 4*k+129552 = 140252+4*3519+0 → k = 6194 by intro k; omega) _ sz
+  exact (show ∀ k : Nat, 4*k+129552 = 140252+4*3512+0 → k = 6187 by intro k; omega) _ sz
 
 theorem leading_length (h : p.Fits) : p.leading.length = 4896 := by
   simp only [leading,List.length_append,h.empty,Lower.books_length,fTables_length,
@@ -812,7 +812,7 @@ theorem base_addrs (h : p.Fits) :
 
 theorem byteSize (h : p.Fits) :
     p.image.byteSize = 13420+4*p.rest.length+p.extra.length := by
-  have k : p.image.code.length = 6194 :=
+  have k : p.image.code.length = 6187 :=
     DpBoot.program_length (p.lengths h).1
   rw [Image.byteSize,k,(p.base_addrs h).2.2,h.words,h.empty]
 
@@ -827,7 +827,7 @@ theorem lift_at {a : Word} {block : List (BitVec 32)} (h : CodeAt p.runtime a bl
   DpBoot.code_at h lo
 
 theorem lift_hi {a : Word} {block : List (BitVec 32)} (h : CodeAt p.runtime a block)
-    (hi : 0x25e4 ≤ a.toNat) : CodeAt p.image a block :=
+    (hi : 0x2604 ≤ a.toNat) : CodeAt p.image a block :=
   p.lift_at h (DpBoot.clear_of_ge _ hi)
 
 /-- Merge M2: the packer's quad routine sits in dead runtime words at 0x24e0 (`DpBoot.quad_at`). -/
@@ -837,6 +837,10 @@ theorem quad_tail_at (h : p.Fits) : CodeAt p.image 0x24e0 DpBoot.quadWords :=
 /-- Merge M2: the packer's helper block sits in dead runtime words at 0x2540 (`DpBoot.seg6_at`). -/
 theorem seg6_tail_at (h : p.Fits) : CodeAt p.image 0x2540 DpBoot.seg6Words :=
   DpBoot.seg6_at (p.lengths h).1
+
+/-- Relocated `seg5Tail` sits in dead runtime words at 0x25e4 (`DpBoot.seg5Tail_at`). -/
+theorem seg5Tail_tail_at (h : p.Fits) : CodeAt p.image 0x25e4 DpBoot.seg5TailWords :=
+  DpBoot.seg5Tail_at (p.lengths h).1
 
 /-- The 11-word `emit_var` helper lives in the signer's dead `unrankCode` tail at 0x1e94. -/
 theorem unrank_tail_at (h : p.Fits) :

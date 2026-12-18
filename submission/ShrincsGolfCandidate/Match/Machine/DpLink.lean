@@ -392,7 +392,7 @@ batch lookup/fresh code of `Sr.UO.signPost`) takes `genCode`, `[0x24e0, 0x2524)`
 unreachable `Left.driver`/`Left.markCode`) takes `stubCode`. -/
 -- Merge M2: the start-up words move to `[0x20b0, 0x20f4)` (more of the same dead code, after `genCode`);
 -- `[0x24e0, 0x25e4)` takes the packer's quad routine (`quadWords`) and helper block (`seg6Words`).
-def holes : List (Nat × Nat) := [(0x1f90, 0x20f4), (0x24e0, 0x25e4)]
+def holes : List (Nat × Nat) := [(0x1f90, 0x20f4), (0x24e0, 0x2604)]
 
 /-- Merge M2: the packer's quad routine (`RvsPackP.quadCode`: 23 body words and the jump into muladd at
 0x651c), written over dead runtime words at 0x24e0 instead of ending the packer. -/
@@ -418,6 +418,13 @@ def seg6Words : List (BitVec 32) :=
 
 theorem seg6Words_len : seg6Words.length = 41 := rfl
 
+/-- Relocated `seg5Tail` (`seg5_last`, `callAtVarT`, `seg5_flush`, `W_RET_RA`, 8 words) at 0x25e4. -/
+def seg5TailWords : List (BitVec 32) :=
+  [0x00063583#32, 0x00863303#32, 0x02031313#32, 0x0065e5b3#32, 0x03300613#32,
+   0x89dfffef#32, 0x0107b023#32, 0x00008067#32]
+
+theorem seg5TailWords_len : seg5TailWords.length = 8 := rfl
+
 /-- A block of `n` words at `a` lies after the entry word and outside both holes. -/
 def clear (a n : Nat) : Bool :=
   decide (0x1004 ≤ a) && holes.all fun h => decide (a + 4 * n ≤ h.1) || decide (h.2 ≤ a)
@@ -425,7 +432,7 @@ def clear (a n : Nat) : Bool :=
 /-- The runtime with its entry word replaced and the start-up code written over dead words;
 nothing is appended. -/
 def program (im : Image) (_pre : List Byte) : Image :=
-  ⟨entry :: put (put (put (put (im.code.drop 1) 995 genCode) 1067 stubCode) 1335 quadWords) 1359 seg6Words,LzSg.dataC ++ LzSg.data⟩
+  ⟨entry :: put (put (put (put (put (im.code.drop 1) 995 genCode) 1067 stubCode) 1335 quadWords) 1359 seg6Words) 1400 seg5TailWords,LzSg.dataC ++ LzSg.data⟩
 
 variable {im : Image} {pre : List Byte}
 
@@ -436,79 +443,97 @@ theorem code_at {p : Word} {ws : List (BitVec 32)}
   simp [clear,holes] at lo
   let j := (p.toNat-0x1000)/4
   have e : (p.toNat-0x1000)/4 = (j-1)+1 := by unfold j; omega
-  change ws <+: (entry :: put (put (put (put (im.code.drop 1) 995 genCode) 1067 stubCode) 1335 quadWords) 1359 seg6Words).drop _
+  change ws <+: (entry :: put (put (put (put (put (im.code.drop 1) 995 genCode) 1067 stubCode) 1335 quadWords) 1359 seg6Words) 1400 seg5TailWords).drop _
   rw [e,List.drop_succ_cons]
   have pref' : ws <+: (im.code.drop 1).drop (j-1) := by
     rw [List.drop_drop,show 1+(j-1) = (p.toNat-0x1000)/4 by unfold j; omega]; exact pref
-  refine put_prefix (put_prefix (put_prefix (put_prefix pref' ?_) ?_) ?_) ?_
+  refine put_prefix (put_prefix (put_prefix (put_prefix (put_prefix pref' ?_) ?_) ?_) ?_) ?_
   · rw [genCode_len]; unfold j; omega
   · rw [stubCode_len]; unfold j; omega
   · rw [quadWords_len]; unfold j; omega
   · rw [seg6Words_len]; unfold j; omega
+  · rw [seg5TailWords_len]; unfold j; omega
 
-/-- Every block from 0x2524 on lies above both holes. -/
--- Merge M2: from 0x25e4 on (the quad routine and the helper block sit at 0x24e0..0x25e4).
-theorem clear_of_ge {a : Nat} (n : Nat) (h : 0x25e4 ≤ a) : clear a n = true := by
+/-- Every block from 0x2604 on lies above both holes. -/
+theorem clear_of_ge {a : Nat} (n : Nat) (h : 0x2604 ≤ a) : clear a n = true := by
   simp [clear,holes]; omega
 
-theorem program_length (len : im.code.length = 6194) :
-    (program im pre).code.length = 6194 := by
-  have l0 : (im.code.drop 1).length = 6193 := by rw [List.length_drop,len]
-  have l1 : (put (im.code.drop 1) 995 genCode).length = 6193 := by
+theorem program_length (len : im.code.length = 6187) :
+    (program im pre).code.length = 6187 := by
+  have l0 : (im.code.drop 1).length = 6186 := by rw [List.length_drop,len]
+  have l1 : (put (im.code.drop 1) 995 genCode).length = 6186 := by
     rw [put_length (by rw [l0,genCode_len]; decide),l0]
-  have l2 : (put (put (im.code.drop 1) 995 genCode) 1067 stubCode).length = 6193 := by
+  have l2 : (put (put (im.code.drop 1) 995 genCode) 1067 stubCode).length = 6186 := by
     rw [put_length (by rw [l1,stubCode_len]; decide),l1]
-  have l3 : (put (put (put (im.code.drop 1) 995 genCode) 1067 stubCode) 1335 quadWords).length = 6193 := by
+  have l3 : (put (put (put (im.code.drop 1) 995 genCode) 1067 stubCode) 1335 quadWords).length = 6186 := by
     rw [put_length (by rw [l2,quadWords_len]; decide),l2]
-  show (entry :: put (put (put (put (im.code.drop 1) 995 genCode) 1067 stubCode) 1335 quadWords) 1359 seg6Words).length = 6194
-  rw [List.length_cons,put_length (by rw [l3,seg6Words_len]; decide),l3]
+  have l4 : (put (put (put (put (im.code.drop 1) 995 genCode) 1067 stubCode) 1335 quadWords) 1359 seg6Words).length = 6186 := by
+    rw [put_length (by rw [l3,seg6Words_len]; decide),l3]
+  show (entry :: put (put (put (put (put (im.code.drop 1) 995 genCode) 1067 stubCode) 1335 quadWords) 1359 seg6Words) 1400 seg5TailWords).length = 6187
+  rw [List.length_cons,put_length (by rw [l4,seg5TailWords_len]; decide),l4]
 
-theorem gen_at (len : im.code.length = 6194) : CodeAt (program im pre) 0x1f90 genCode := by
-  have l0 : (im.code.drop 1).length = 6193 := by rw [List.length_drop,len]
+theorem gen_at (len : im.code.length = 6187) : CodeAt (program im pre) 0x1f90 genCode := by
+  have l0 : (im.code.drop 1).length = 6186 := by rw [List.length_drop,len]
   refine ⟨by decide,by decide,by rw [genCode_len]; decide,?_⟩
-  change genCode <+: (entry :: put (put (put (put (im.code.drop 1) 995 genCode) 1067 stubCode) 1335 quadWords) 1359 seg6Words).drop (995+1)
+  change genCode <+: (entry :: put (put (put (put (put (im.code.drop 1) 995 genCode) 1067 stubCode) 1335 quadWords) 1359 seg6Words) 1400 seg5TailWords).drop (995+1)
   rw [List.drop_succ_cons]
-  exact put_prefix (put_prefix (put_prefix (put_at (by rw [l0]; decide)) (by rw [genCode_len]; decide))
-    (by rw [genCode_len]; decide)) (by rw [genCode_len]; decide)
+  exact put_prefix (put_prefix (put_prefix (put_prefix (put_at (by rw [l0]; decide)) (by rw [genCode_len]; decide))
+    (by rw [genCode_len]; decide)) (by rw [genCode_len]; decide)) (by rw [genCode_len]; decide)
 
 -- Merge M2: the start-up words sit at 0x20b0.
-theorem stub_at (len : im.code.length = 6194) : CodeAt (program im pre) 0x20b0 stubCode := by
-  have l0 : (im.code.drop 1).length = 6193 := by rw [List.length_drop,len]
-  have l1 : (put (im.code.drop 1) 995 genCode).length = 6193 := by
+theorem stub_at (len : im.code.length = 6187) : CodeAt (program im pre) 0x20b0 stubCode := by
+  have l0 : (im.code.drop 1).length = 6186 := by rw [List.length_drop,len]
+  have l1 : (put (im.code.drop 1) 995 genCode).length = 6186 := by
     rw [put_length (by rw [l0,genCode_len]; decide),l0]
   refine ⟨by decide,by decide,by rw [stubCode_len]; decide,?_⟩
-  change stubCode <+: (entry :: put (put (put (put (im.code.drop 1) 995 genCode) 1067 stubCode) 1335 quadWords) 1359 seg6Words).drop (1067+1)
+  change stubCode <+: (entry :: put (put (put (put (put (im.code.drop 1) 995 genCode) 1067 stubCode) 1335 quadWords) 1359 seg6Words) 1400 seg5TailWords).drop (1067+1)
   rw [List.drop_succ_cons]
-  exact put_prefix (put_prefix (put_at (by rw [l1]; decide)) (by rw [stubCode_len]; decide))
-    (by rw [stubCode_len]; decide)
+  exact put_prefix (put_prefix (put_prefix (put_at (by rw [l1]; decide)) (by rw [stubCode_len]; decide))
+    (by rw [stubCode_len]; decide)) (by rw [stubCode_len]; decide)
 
 /-- Merge M2: the packer's quad routine at 0x24e0. -/
-theorem quad_at (len : im.code.length = 6194) : CodeAt (program im pre) 0x24e0 quadWords := by
-  have l0 : (im.code.drop 1).length = 6193 := by rw [List.length_drop,len]
-  have l1 : (put (im.code.drop 1) 995 genCode).length = 6193 := by
+theorem quad_at (len : im.code.length = 6187) : CodeAt (program im pre) 0x24e0 quadWords := by
+  have l0 : (im.code.drop 1).length = 6186 := by rw [List.length_drop,len]
+  have l1 : (put (im.code.drop 1) 995 genCode).length = 6186 := by
     rw [put_length (by rw [l0,genCode_len]; decide),l0]
-  have l2 : (put (put (im.code.drop 1) 995 genCode) 1067 stubCode).length = 6193 := by
+  have l2 : (put (put (im.code.drop 1) 995 genCode) 1067 stubCode).length = 6186 := by
     rw [put_length (by rw [l1,stubCode_len]; decide),l1]
   refine ⟨by decide,by decide,by rw [quadWords_len]; decide,?_⟩
-  change quadWords <+: (entry :: put (put (put (put (im.code.drop 1) 995 genCode) 1067 stubCode) 1335 quadWords) 1359 seg6Words).drop (1335+1)
+  change quadWords <+: (entry :: put (put (put (put (put (im.code.drop 1) 995 genCode) 1067 stubCode) 1335 quadWords) 1359 seg6Words) 1400 seg5TailWords).drop (1335+1)
   rw [List.drop_succ_cons]
-  exact put_prefix (put_at (by rw [l2]; decide)) (by rw [quadWords_len]; decide)
+  exact put_prefix (put_prefix (put_at (by rw [l2]; decide)) (by rw [quadWords_len]; decide)) (by rw [quadWords_len]; decide)
 
 /-- Merge M2: the packer's helper block at 0x2540. -/
-theorem seg6_at (len : im.code.length = 6194) : CodeAt (program im pre) 0x2540 seg6Words := by
-  have l0 : (im.code.drop 1).length = 6193 := by rw [List.length_drop,len]
-  have l1 : (put (im.code.drop 1) 995 genCode).length = 6193 := by
+theorem seg6_at (len : im.code.length = 6187) : CodeAt (program im pre) 0x2540 seg6Words := by
+  have l0 : (im.code.drop 1).length = 6186 := by rw [List.length_drop,len]
+  have l1 : (put (im.code.drop 1) 995 genCode).length = 6186 := by
     rw [put_length (by rw [l0,genCode_len]; decide),l0]
-  have l2 : (put (put (im.code.drop 1) 995 genCode) 1067 stubCode).length = 6193 := by
+  have l2 : (put (put (im.code.drop 1) 995 genCode) 1067 stubCode).length = 6186 := by
     rw [put_length (by rw [l1,stubCode_len]; decide),l1]
-  have l3 : (put (put (put (im.code.drop 1) 995 genCode) 1067 stubCode) 1335 quadWords).length = 6193 := by
+  have l3 : (put (put (put (im.code.drop 1) 995 genCode) 1067 stubCode) 1335 quadWords).length = 6186 := by
     rw [put_length (by rw [l2,quadWords_len]; decide),l2]
   refine ⟨by decide,by decide,by rw [seg6Words_len]; decide,?_⟩
-  change seg6Words <+: (entry :: put (put (put (put (im.code.drop 1) 995 genCode) 1067 stubCode) 1335 quadWords) 1359 seg6Words).drop (1359+1)
+  change seg6Words <+: (entry :: put (put (put (put (put (im.code.drop 1) 995 genCode) 1067 stubCode) 1335 quadWords) 1359 seg6Words) 1400 seg5TailWords).drop (1359+1)
   rw [List.drop_succ_cons]
-  exact put_at (by rw [l3]; decide)
+  exact put_prefix (put_at (by rw [l3]; decide)) (by rw [seg6Words_len]; decide)
 
-theorem program_at (len : im.code.length = 6194)
+/-- Relocated `seg5Tail` at 0x25e4. -/
+theorem seg5Tail_at (len : im.code.length = 6187) : CodeAt (program im pre) 0x25e4 seg5TailWords := by
+  have l0 : (im.code.drop 1).length = 6186 := by rw [List.length_drop,len]
+  have l1 : (put (im.code.drop 1) 995 genCode).length = 6186 := by
+    rw [put_length (by rw [l0,genCode_len]; decide),l0]
+  have l2 : (put (put (im.code.drop 1) 995 genCode) 1067 stubCode).length = 6186 := by
+    rw [put_length (by rw [l1,stubCode_len]; decide),l1]
+  have l3 : (put (put (put (im.code.drop 1) 995 genCode) 1067 stubCode) 1335 quadWords).length = 6186 := by
+    rw [put_length (by rw [l2,quadWords_len]; decide),l2]
+  have l4 : (put (put (put (put (im.code.drop 1) 995 genCode) 1067 stubCode) 1335 quadWords) 1359 seg6Words).length = 6186 := by
+    rw [put_length (by rw [l3,seg6Words_len]; decide),l3]
+  refine ⟨by decide,by decide,by rw [seg5TailWords_len]; decide,?_⟩
+  change seg5TailWords <+: (entry :: put (put (put (put (put (im.code.drop 1) 995 genCode) 1067 stubCode) 1335 quadWords) 1359 seg6Words) 1400 seg5TailWords).drop (1400+1)
+  rw [List.drop_succ_cons]
+  exact put_at (by rw [l4]; decide)
+
+theorem program_at (len : im.code.length = 6187)
     (boot : CodeAt (program im pre) 0x5144 embedded) :
     CodeAt (program im pre) 0x1000 [entry] ∧
     Schedule (program im pre) ∧
@@ -516,7 +541,7 @@ theorem program_at (len : im.code.length = 6194)
   obtain ⟨synth,stage⟩ := Fold91.split_code (a:=synthCode) (b:=LzSg.stage) boot
   rw [Fold91.next,synth_length] at stage
   refine ⟨?_,schedule synth,stage⟩
-  apply CodeAt.of_append (pre:=[]) (post:=put (put (put (put (im.code.drop 1) 995 genCode) 1067 stubCode) 1335 quadWords) 1359 seg6Words)
+  apply CodeAt.of_append (pre:=[]) (post:=put (put (put (put (put (im.code.drop 1) 995 genCode) 1067 stubCode) 1335 quadWords) 1359 seg6Words) 1400 seg5TailWords)
   · rfl
   · rfl
   · decide
@@ -542,7 +567,7 @@ abbrev copySteps : Nat := 1 + 2 + 3 + 5 * 148 + 1
 abbrev setupSteps := NttBoot.bootSteps + synthSteps + LzSg.stageSteps + 12169 + copySteps
 abbrev setupCycles := NttBoot.bootCycles + synthSteps + LzSg.stageSteps + 17299 + copySteps
 
-theorem startup {s : MachineState} (len : im.code.length = 6194)
+theorem startup {s : MachineState} (len : im.code.length = 6187)
     (boot : CodeAt (program im pre) 0x5144 embedded)
     (driverAt : CodeAt (program im pre) 0x1604 (NttBoot.driver rear))
     (tabAt : CodeAt (program im pre) 0x156c FoldGen.tabCode)

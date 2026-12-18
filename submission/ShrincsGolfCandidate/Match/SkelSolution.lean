@@ -64,23 +64,23 @@ abbrev SignerCode := Survive.Loop.Row.Final.Blocks
 /-- The 231-word packer at 0x6e30 ends where the signer loader starts. -/
 -- Merge M2: the packer is 166 words and ends the signer image; its quad routine and helper block sit in
 -- dead runtime words.
-def SignerCode.bytes : Nat := 7349 + 27496 + 10528
+def SignerCode.bytes : Nat := 7349 + 27468 + 10528
 
 open Survive Sr.UO.Retry in
 /-- Byte counts before any assumptions about how the seven routines execute. -/
 theorem scheduled_extent (src : SignerCode) :
     ((Keygen.program Keygen.continuation).code.length = 1744 ∧
       (Keygen.program Keygen.continuation).data.length = 373) ∧
-    (src.parts.image.code.length = 6194 ∧ src.parts.image.data.length = 2720) ∧
+    (src.parts.image.code.length = 6187 ∧ src.parts.image.data.length = 2720) ∧
     (Survive.verifyImage.code.length = 2392 ∧ Survive.verifyImage.data.length = 960) := by
   have data : src.parts.image.data.length = 2720 :=
     (src.parts.base_addrs (Signer.parts_fit src.length src.limit)).2.2
-  have size : src.parts.image.byteSize = 27496 := src.sign_byteSize
+  have size : src.parts.image.byteSize = 27468 := src.sign_byteSize
   rw [Riscv.Image.byteSize, data] at size
-  have code : src.parts.image.code.length = 6194 :=
+  have code : src.parts.image.code.length = 6187 :=
     Nat.eq_of_mul_eq_mul_left (by decide : 0 < 4)
       (Nat.add_right_cancel (show 4 * src.parts.image.code.length + 2720 =
-        4 * 6194 + 2720 from size))
+        4 * 6187 + 2720 from size))
   exact ⟨⟨Keygen.keygen_extent.1, Keygen.keygen_extent.2.1⟩,
     ⟨code, data⟩,
     verifyCode_length, verifyDisk_length⟩

@@ -1,10 +1,14 @@
--- Modified 2026-12-18 by bruce-104. Compact verifier entry and scaled dictionary arithmetic.
--- Modified 2026-12-18 (Yukon, P6 = Y6 on PR 1016: verifier info rows as a byte stream): VF_OWN 255,079 -> 256,667, bound 130 * 2,259 + 256,667 <= 550,800; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
--- Modified 2026-12-18 (Yukon, P5 = Y5 on PR 1016: verifier fold dictionary nibble code): VF_OWN 253,226 -> 255,079, bound 130 * 2,259 + 255,079 <= 550,800; the fold dictionary is stored as 103 nibble bytes and 19 escapes (cut C1): disk 1,168 bytes at 0xfffb70, verifier 10,728 bytes.
--- Modified 2026-12-18 (Yukon, P4 = W2a on PR 1016: tighter proved verify cycle bounds (FTS level/whole, HT tail, chain cover), proof only, programs unchanged; Yukon W2a port, from Yukon link W2a, after ty-perbole PR 1006, Sikloon-btc PR 1002, PiHiker PR 993 and matejbester PR 974): VF_OWN 255,376 -> 253,226 (start-up 110,714 unchanged).
--- Modified 2026-12-18 (Yukon, P3 = Y3 on PR 1016: verifier rounds generator): VF_OWN 255,382 -> 255,376, bound 130 * 2,259 + 255,376 <= 550,800; the verifier stores round rows 0, 1, 2 and 14 and generates rows 3..13 at start-up (cut C3): disk 1,440 bytes at 0xfffa60, verifier 10,912 bytes.
--- Modified 2026-12-18 (Yukon, P2 = Y2 on PR 1016: verifier info rows copy): VF_OWN 255,391 -> 255,382, bound 130 * 2,259 + 255,382 <= 550,800; the verifier stores info rows 0..31 and 48..71 and copies rows 32..47 from rows 0..15 at start-up (cut C4): disk 1,520 bytes at 0xfffa10, verifier 10,952 bytes.
--- Modified 2026-12-18 (Yukon, P1 = Y1 on PR 1016: verifier divisor fill): the verifier start-up is 60 steps shorter: VF_OWN 255,451 -> 255,391, bound 130 * 2,259 + 255,391 <= 550,800; the verifier stores divisors 0..9, 41, 42 and fills the 32 equal cells 9..40 at start-up (cut C2): disk 1,648 bytes at 0xfff990, verifier 11,016 bytes.
+-- Modified 2026-12-18 (Yukon, X6: fold dictionary stops at key 204): the start-up is 114,121 steps: VF_OWN 256,667 -> 256,633, bound 130 * 2,259 + 256,633 <= 550,800.
+-- Modified 2026-12-18 (Yukon, Q7: bruce-104's dictionary base fold on the C1 decoder): the start-up (114,153 steps) stays under the kept bound 114,155 (`decide`, as in PR 1014); VF_OWN unchanged; the fold is bruce-104's, PR 1014 (ee0d7198), ported from PiHiker's dictionary pass to the Yukon C1 nibble decoder.
+-- Modified 2026-12-18 (Yukon, Q6 = P6 = Y6 on PR 1018: verifier info rows as a byte stream): VF_OWN 255,079 -> 256,667, bound 130 * 2,259 + 256,667 <= 550,800; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
+-- Modified 2026-12-18 (Yukon, Q5 = P5 = Y5 on PR 1018: verifier fold dictionary nibble code): VF_OWN 253,226 -> 255,079, bound 130 * 2,259 + 255,079 <= 550,800; the fold dictionary is stored as 103 nibble bytes and 19 escapes (cut C1): disk 1,168 bytes at 0xfffb70, verifier 10,728 bytes.
+-- Modified 2026-12-18 (Yukon, Q4 = P4 = W2a on PR 1018: tighter proved verify cycle bounds (FTS level/whole, HT tail, chain cover), proof only, programs unchanged; Yukon W2a port, from Yukon link W2a, after ty-perbole PR 1006, Sikloon-btc PR 1002, PiHiker PR 993 and matejbester PR 974): VF_OWN 255,376 -> 253,226 (start-up 110,714 unchanged).
+-- Modified 2026-12-18 (Yukon, Q3 = P3 = Y3 on PR 1018: verifier rounds generator): VF_OWN 255,382 -> 255,376, bound 130 * 2,259 + 255,376 <= 550,800; the verifier stores round rows 0, 1, 2 and 14 and generates rows 3..13 at start-up (cut C3): disk 1,440 bytes at 0xfffa60, verifier 10,912 bytes.
+-- Modified 2026-12-18 (Yukon, Q2 = P2 = Y2 on PR 1018: verifier info rows copy): VF_OWN 255,391 -> 255,382, bound 130 * 2,259 + 255,382 <= 550,800; the verifier stores info rows 0..31 and 48..71 and copies rows 32..47 from rows 0..15 at start-up (cut C4): disk 1,520 bytes at 0xfffa10, verifier 10,952 bytes.
+-- Modified 2026-12-18 (Yukon, Q1 = P1 = Y1 on PR 1018: verifier divisor fill): the verifier start-up is 60 steps shorter: VF_OWN 255,451 -> 255,391, bound 130 * 2,259 + 255,391 <= 550,800; the verifier stores divisors 0..9, 41, 42 and fills the 32 equal cells 9..40 at start-up (cut C2): disk 1,648 bytes at 0xfff990, verifier 11,016 bytes.
+-- Modified 2026-12-18 (Yukon, Q1: bruce-104's fold set aside): this file is PR 1016's text again; bruce-104's dictionary base fold (PR 1014, submission ee0d7198) is set aside because the Yukon C1 link (Q5) replaces that dictionary pass; Q7 re-applies the fold to C1's decoder.
+-- Modified 2026-12-18 (Yukon, merge M: bruce-104's dictionary base fold from PR 1014 (submission ee0d7198) on ty-perbole's PR 1016 (1faf5c68)): this file is the PR 1014 version, unchanged.
+-- Modified 2026-12-17 by bruce-104. Fold the verifier dictionary base into an eight-byte unit offset.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the verifier start-up is 972 steps shorter (PR 996 rank generator +1,668, end-pointer quad loop -2,640): VF_OWN 256,423 -> 255,451, bound 130 * 2,259 + VF_OWN = 549,121 <= 550,800.
 -- Modified by ty-perbole. Integrate Sikloon-btc PR 994 (9a7f6b94) path routes with the packed verifier startup.
 -- Combined bound including the verifier tape decoder and new routes is 256,423.
@@ -231,9 +235,9 @@ theorem parsed_eq (msg : Message) (p : ParsedSig) : verifyParsedM pk msg p = hQu
     as_aux_lemma => rfl
 
 /-- The whole program. -/
-theorem all_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (verifyIdeal pk msg sig) 256665 256664 Done := by
+theorem all_run_of_bgs (BG : BgsVerifySpec) (HT : HtSpec) (PS : PathSpec) (msg : Message) (sig : Sig) : Sim (initialState vfSub .verify (msg, pk, sig)) (verifyIdeal pk msg sig) 256633 256632 Done := by
   obtain ⟨s, st, pc, ra, sp, hpk, hmsg, hsig, ro, zero⟩ := verify_start_init msg pk sig
-  refine Sim.steps st 114153 le_rfl le_rfl (n := 142512) (K := 142511) ?_
+  refine Sim.steps st 114121 le_rfl le_rfl (n := 142512) (K := 142511) ?_
   have hf : Fr pk s := ⟨sp, ro, hpk⟩
   obtain ⟨t, k, c, hk, hc, hst, g2, g3, g4⟩ := unpack_spec s sig pc ro hsig
   refine Sim.steps hst 16997 hk hc (n := 125515) (K := 125514) ?_
@@ -279,7 +283,7 @@ open ShrincsGolfCandidate.S2795.Machine.Base ShrincsGolfCandidate.S2795.Machine.
 set_option maxRecDepth 8000
 
 /-- The non-HASH cycle allowance includes the final exit. -/
-abbrev VF_OWN : Nat := 256665
+abbrev VF_OWN : Nat := 256633
 theorem vf_sum : ORACLE_QUERY_RISCV_CYCLES * VERIFY_COMPS + VF_OWN ≤ 550800 := by decide
 
 theorem verify_sim_of_bgs (BG : VerifyTopP.BgsVerifySpec) (HT : VerifyTopP.HtSpec) (msg : Message) (pk : PublicKey) (sig : Sig) : ExecSim

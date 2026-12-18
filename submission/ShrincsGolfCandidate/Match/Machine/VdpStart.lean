@@ -1,9 +1,14 @@
--- Modified 2026-12-18 by bruce-104. Compact verifier entry and scaled dictionary arithmetic.
--- Modified 2026-12-18 (Yukon, P6 = Y6 on PR 1016: verifier info rows as a byte stream): verifier pcs behind the tail unpacker moved up 8 bytes; the disk is at 0xfffc40 (rank part at 0xfffd48), the decoder at 0x3478; the start-up takes 114,155 steps; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
--- Modified 2026-12-18 (Yukon, P5 = Y5 on PR 1016: verifier fold dictionary nibble code): the disk (264-byte fold payload, rank part at 0xfffc78) is at 0xfffb70; the tape passes take 7,332 steps (dictionary 4,613); the start-up takes 112,567 steps; the payload is at 0xfffb70; the fold dictionary is stored as 103 nibble bytes and 19 escapes (cut C1): disk 1,168 bytes at 0xfffb70, verifier 10,728 bytes.
--- Modified 2026-12-18 (Yukon, P3 = Y3 on PR 1016: verifier rounds generator): verifier pcs behind the tail unpacker moved up 40 bytes; the disk is at 0xfffa60 (fold payload, eight zero bytes, rank part at 0xfffc78), the decoder at 0x3470; the start-up takes 110,714 steps; the verifier stores round rows 0, 1, 2 and 14 and generates rows 3..13 at start-up (cut C3): disk 1,440 bytes at 0xfffa60, verifier 10,912 bytes.
--- Modified 2026-12-18 (Yukon, P2 = Y2 on PR 1016: verifier info rows copy): verifier pcs behind the tail unpacker moved up 64 bytes; the disk is at 0xfffa10, the decoder at 0x3448, the rank part at 0xfffc20 after the tape passes; the start-up takes 110,720 steps; the verifier stores info rows 0..31 and 48..71 and copies rows 32..47 from rows 0..15 at start-up (cut C4): disk 1,520 bytes at 0xfffa10, verifier 10,952 bytes.
--- Modified 2026-12-18 (Yukon, P1 = Y1 on PR 1016: verifier divisor fill): verifier pcs behind the tail unpacker moved up 36 bytes (dictionary loop 40); the disk (fold payload and `RankBoot.vsgCompact`) is at 0xfff990, the decoder at 0x3408; after the tape passes (5,479 steps) the rank part is at 0xfffba0; the start-up takes 110,729 steps; the verifier stores divisors 0..9, 41, 42 and fills the 32 equal cells 9..40 at start-up (cut C2): disk 1,648 bytes at 0xfff990, verifier 11,016 bytes.
+-- Modified 2026-12-18 (Yukon, X6: fold dictionary stops at key 204): the payload is read at 0xfffc70; the dictionary pass gets the zero dword at 0xfffb18 from the initial memory; the start-up is 32 steps shorter (7,298 / 114,121).
+-- Modified 2026-12-18 (Yukon, E1: fold dictionary escapes): the payload is read at 0xfffc60.
+-- Modified 2026-12-18 (Yukon, Q7: bruce-104's dictionary base fold on the C1 decoder): the start-up is 2 steps shorter (7,330 / 114,153); the fold is bruce-104's, PR 1014 (ee0d7198), ported from PiHiker's dictionary pass to the Yukon C1 nibble decoder.
+-- Modified 2026-12-18 (Yukon, Q6 = P6 = Y6 on PR 1018: verifier info rows as a byte stream): verifier pcs behind the tail unpacker moved up 8 bytes; the disk is at 0xfffc40 (rank part at 0xfffd48), the decoder at 0x3478; the start-up takes 114,155 steps; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
+-- Modified 2026-12-18 (Yukon, Q5 = P5 = Y5 on PR 1018: verifier fold dictionary nibble code): the disk (264-byte fold payload, rank part at 0xfffc78) is at 0xfffb70; the tape passes take 7,332 steps (dictionary 4,613); the start-up takes 112,567 steps; the payload is at 0xfffb70; the fold dictionary is stored as 103 nibble bytes and 19 escapes (cut C1): disk 1,168 bytes at 0xfffb70, verifier 10,728 bytes.
+-- Modified 2026-12-18 (Yukon, Q3 = P3 = Y3 on PR 1018: verifier rounds generator): verifier pcs behind the tail unpacker moved up 40 bytes; the disk is at 0xfffa60 (fold payload, eight zero bytes, rank part at 0xfffc78), the decoder at 0x3470; the start-up takes 110,714 steps; the verifier stores round rows 0, 1, 2 and 14 and generates rows 3..13 at start-up (cut C3): disk 1,440 bytes at 0xfffa60, verifier 10,912 bytes.
+-- Modified 2026-12-18 (Yukon, Q2 = P2 = Y2 on PR 1018: verifier info rows copy): verifier pcs behind the tail unpacker moved up 64 bytes; the disk is at 0xfffa10, the decoder at 0x3448, the rank part at 0xfffc20 after the tape passes; the start-up takes 110,720 steps; the verifier stores info rows 0..31 and 48..71 and copies rows 32..47 from rows 0..15 at start-up (cut C4): disk 1,520 bytes at 0xfffa10, verifier 10,952 bytes.
+-- Modified 2026-12-18 (Yukon, Q1 = P1 = Y1 on PR 1018: verifier divisor fill): verifier pcs behind the tail unpacker moved up 36 bytes (dictionary loop 40); the disk (fold payload and `RankBoot.vsgCompact`) is at 0xfff990, the decoder at 0x3408; after the tape passes (5,479 steps) the rank part is at 0xfffba0; the start-up takes 110,729 steps; the verifier stores divisors 0..9, 41, 42 and fills the 32 equal cells 9..40 at start-up (cut C2): disk 1,648 bytes at 0xfff990, verifier 11,016 bytes.
+-- Modified 2026-12-18 (Yukon, Q1: bruce-104's fold set aside): this file is PR 1016's text again; bruce-104's dictionary base fold (PR 1014, submission ee0d7198) is set aside because the Yukon C1 link (Q5) replaces that dictionary pass; Q7 re-applies the fold to C1's decoder.
+-- Modified 2026-12-18 (Yukon, merge M: bruce-104's dictionary base fold from PR 1014 (submission ee0d7198) on ty-perbole's PR 1016 (1faf5c68)): this file is the PR 1014 version, unchanged.
+-- Modified 2026-12-17 by bruce-104. Fold the verifier dictionary base into an eight-byte unit offset.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the disk is the fold payload and the 1,248-byte rank part (`RankBoot.sgCompact`) at 0xfff910; the decoder starts at 0x33e4; the start-up takes 110,789 steps (was 111,761).
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified 2026-12-16 by ty-perbole. Count plain and table pairs, join parity paths.
@@ -66,10 +71,10 @@ stored payload. The dictionary pass starts immediately after the index
 output and stops at its end pointer, below the compact rank data (Yukon Y1: which now
 sits higher, at 0xfffd48 since Yukon Y3; Yukon Y5: the dictionary pass is a nibble decoder). -/
 private theorem tape_restore {u : MachineState}
-    (pc : u.pc = 0x347c) (sp : u.getReg .x2 = W 0xfffc50)
-    (blank : Vdp.Blank u)
-    (ld : DataAt (VTape.payload ++ RankBoot.vsgCompact) 0xfffc40 u) :
-    ∃ w, Steps verifyImage u 7329 7329 w ∧ w.pc = 0x30d8 ∧
+    (pc : u.pc = 0x3478) (sp : u.getReg .x2 = W 0xfffc70)
+    (blank : Vdp.Blank u) (z0 : u.getMem (W 0xfffb18) = 0#64)
+    (ld : DataAt (VTape.payload ++ RankBoot.vsgCompact) 0xfffc70 u) :
+    ∃ w, Steps verifyImage u 7298 7298 w ∧ w.pc = 0x30d8 ∧
       w.getReg .x2 = W 0xfff630 ∧ Vdp.Blank w ∧
       DataAt FoldStream.src 0xfff630 w ∧ DataAt RankBoot.vsgCompact 0xfffd48 w ∧
       MemEqOutside [(0xfff630,0xfffb20)] u w := by
@@ -77,12 +82,13 @@ private theorem tape_restore {u : MachineState}
     (by rw [VTape.payload_length]) (by rw [VTape.payload_length])
   obtain ⟨v,uv,vp,vs,v10,v28,idx,vm⟩ :=
     VTape.index_run codeAt_indices pc sp tape
-  have packet : DataAt VTape.payload 0xfffc40 v := by
+  have packet : DataAt VTape.payload 0xfffc70 v := by
     apply Vdp.keep_data tape _ (by rw [VTape.payload_length]; decide)
     intro x lo _
     exact vm x (by simp; omega)
   obtain ⟨w,vw,wp,ws,dict,wm⟩ :=
     VTape.dict_run codeAt_dictionary vp vs v10 v28 packet
+      ((vm (W 0xfffb18) (fun r hr => by rw [List.mem_singleton.mp hr]; exact .inr (by decide))).trans z0)
   have frame : MemEqOutside [(0xfff630,0xfffb20)] u w := by
     intro x hx
     simp at hx
@@ -109,94 +115,36 @@ private theorem tape_restore {u : MachineState}
     exact frame x (by simp; omega)
   exact ⟨w,uv.trans vw,wp,ws,fresh,fold,packed,frame⟩
 
-/-- Only the high byte of the second aligned zero word changes. The first
-word and every aligned word from the physical data image survive. -/
-private theorem restore_entry {s : MachineState} (hp : s.pc = 0x3478)
-    (hr : s.getReg .x2 = W 0xfffc50) (hra : s.getReg .x1 = 0x1004#64)
-    (hd : DataAt (VTape.payload.drop 16 ++ RankBoot.vsgCompact) 0xfffc50 s)
-    (hz : ∀ a : Word, 2834 ≤ a.toNat → a.toNat < 0xfffc50 → s.getMem a = 0) :
-    ∃ z, Steps verifyImage s 1 1 z ∧ z.pc = 0x347c ∧ z.getReg .x2 = W 0xfffc50 ∧
-      DataAt (VTape.payload ++ RankBoot.vsgCompact) 0xfffc40 z ∧
-      ∀ a : Word, a.toNat ≠ 0xfffc48 → z.getMem a = s.getMem a := by
-  let u := s
-  have pcU : u.pc = 0x3478 := hp
-  have tagU : (u.getReg .x1).truncate 8 = 0x04#8 := by change (s.getReg .x1).truncate 8 = _; rw [hra]; rfl
-  have spU : u.getReg .x2 = W 0xfffc50 := hr
-  have adr : u.getReg .x2 + signExtend12 4095#12 = W 0xfffc4f := by rw [spU]; rfl
-  have hf : fetch verifyImage u = some (.base (.SB .x2 .x1 4095#12)) :=
-    (CodeAt.fetch_at codeAt_restoreTag 0 0xfe110fa3#32 rfl u pcU).trans rfl
-  have st := Steps.of_sb hf (by rw [adr]; decide)
-  rw [adr,tagU] at st
-  let z := (u.setByte (W 0xfffc4f) 0x04#8).setPC (u.pc + 4)
-  have same (a : Word) (ne : a.toNat ≠ 0xfffc48) : z.getMem a = s.getMem a := by
-    have h : a ≠ alignToDword (W 0xfffc4f) := by
-      intro e
-      apply ne
-      rw [e]
-      rfl
-    exact getMem_setByte_ne u (W 0xfffc4f) 0x04#8 a h
-  have front : DataAt (VTape.payload.take 16) 0xfffc40 z := by
-    intro i hi
-    rw [List.length_take,VTape.payload_length] at hi
-    rcases (show i = 0 ∨ i = 1 by omega) with rfl | rfl
-    · exact (same (W 0xfffc40) (by decide)).trans (hz _ (by decide) (by decide))
-    · have hu : u.getMem (W 0xfffc48) = 0 := hz _ (by decide) (by decide)
-      change (u.setMem (W 0xfffc48) (replaceByte (u.getMem (W 0xfffc48)) 7 0x04#8)).getMem (W 0xfffc48) = _
-      rw [MachineState.getMem_setMem_eq,hu]
-      rfl
-  have tail : DataAt (VTape.payload.drop 16 ++ RankBoot.vsgCompact) 0xfffc50 z := by
-    intro j hj
-    have hj' := hj
-    rw [List.length_append,List.length_drop,VTape.payload_length,RankBoot.vsgCompact_len] at hj'
-    refine (same _ ?_).trans (hd j hj)
-    rw [bv_ofNat_toNat_of_lt (by omega)]
-    omega
-  have allData := joinData front tail (by rfl) (by rfl)
-  rw [← List.append_assoc,List.take_append_drop] at allData
-  refine ⟨z,st,?_,spU,allData,fun a h => same a (by omega)⟩
-  change u.pc + 4 = _
-  rw [pcU]
-  rfl
-
-/-- From the initial JAL through the end of the dictionary. No low memory
-access is needed. The first token emits 0,1,2,3 using the link's low byte. -/
-private theorem install_tape {s : MachineState}
-    (hpc : s.pc = 0x1000) (hr : s.getReg .x2 = W 0xfffc50)
-    (hro : DataAt (VTape.payload.drop 16 ++ RankBoot.vsgCompact) 0xfffc50 s)
-    (hzero : ∀ a : Word, 2834 ≤ a.toNat → a.toNat < 0xfffc50 → s.getMem a = 0) :
-    ∃ w, Steps verifyImage s 7331 7331 w ∧ w.pc = 0x30d8 ∧
-      w.getReg .x2 = W 0xfff630 ∧ Vdp.Blank w ∧ DataAt FoldStream.src 0xfff630 w ∧
-      DataAt RankBoot.vsgCompact 0xfffd48 w ∧
-      MemEqOutside [(0xfff630,0xfffc50)] s w := by
-  let u := surviveEntry.res.toState s
-  have he := symRun_sound surviveEntry codeAt_entry s hpc
-    trivial
-  obtain ⟨z,uz,zp,zs,packet,frameZ⟩ := restore_entry (s := u) rfl hr rfl
-    (fun i hi => hro i hi) (fun a lo hi => hzero a lo hi)
-  have blank : Vdp.Blank z := by
-    intro a ha hb
-    have small : (W a).toNat = a := bv_ofNat_toNat_of_lt (by omega)
-    rw [frameZ (W a) (by rw [small]; omega)]
-    exact hzero (W a) (by rw [small]; omega) (by rw [small]; omega)
-  obtain ⟨w,uw,wp,ws,fresh,load,packed,decoded⟩ := tape_restore zp zs blank packet
-  refine ⟨w,(he.trans uz).trans uw,wp,ws,fresh,load,packed,?_⟩
-  intro a ha
-  simp at ha
-  refine (decoded a (by simp; omega)).trans ?_
-  exact frameZ a (by omega)
-
 /-- Recover the old logical verifier data. The compact image has a higher
 load address. Below the scratch region, all initial zeroes are preserved. -/
 theorem verify_start_init (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
     let s := initialState vfSub .verify (msg, pk, sig)
-    ∃ t, Steps verifyImage s 114153 114153 t ∧ t.pc = VF_PC_unpack_sig ∧
+    ∃ t, Steps verifyImage s 114121 114121 t ∧ t.pc = VF_PC_unpack_sig ∧
       t.getReg .x1 = 0x1004#64 ∧ t.getReg .x2 = BitVec.ofNat 64 STACK_TOP ∧
       PkInMem t pk ∧ MsgInMem t msg ∧ readBuffer t 80 2754 = sig ∧ RodataAt t ∧
       ∀ a : Word, 2834 ≤ a.toNat → a.toNat < 0xfe05f0 → t.getMem a = 0 := by
   intro s
   obtain ⟨hpc, hr, hpk, hmsg, hsig, hro, hzero⟩ := verify_init msg pk sig
-  obtain ⟨w,sw,wp,ws,fresh,load,packed,decoded⟩ :=
-    install_tape (s := s) hpc hr (fun i hi => hro i hi) hzero
+  let u := surviveEntry.res.toState s
+  have he := symRun_sound surviveEntry codeAt_entry s hpc
+    (by simp [Result.obligs, surviveEntry.res, Oblig.all])
+  have blank : Vdp.Blank u := by
+    intro a ha hb
+    change s.getMem (W a) = _
+    apply hzero
+    · rw [W,bv_ofNat_toNat_of_lt (by omega)];omega
+    · rw [W,bv_ofNat_toNat_of_lt (by omega)];unfold diskBase;omega
+  have packet : DataAt (VTape.payload ++ RankBoot.vsgCompact) 0xfffc70 u := by
+    intro i hi
+    exact hro i hi
+  have zu : ∀ a, 2834 ≤ a → a < 0xfffb20 → u.getMem (W a) = 0#64 := by
+    intro a ha hb
+    change s.getMem (W a) = _
+    apply hzero
+    · rw [W,bv_ofNat_toNat_of_lt (by omega)];omega
+    · rw [W,bv_ofNat_toNat_of_lt (by omega)];unfold diskBase;omega
+  obtain ⟨w,uw,wp,ws,fresh,load,packed,decoded⟩ :=
+    tape_restore (u := u) rfl hr blank (zu 0xfffb18 (by decide) (by decide)) packet
   obtain ⟨t,ht,hentry,hra,hsp,data,frame⟩ :=
     Vdp.restore (Vdp.schedule vdp_at) (s := w) wp ws fresh load packed
   have hs : MemEqOutside [(0xfe05f0,0x1000000)] s t := by
@@ -206,7 +154,7 @@ theorem verify_start_init (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
     exact before.trans (decoded a (by simp; omega))
   have eq (a : Word) (h : a.toNat < 0xfe05f0) : t.getMem a = s.getMem a :=
     hs a (by simp [h])
-  refine ⟨t,sw.trans ht,hentry,hra,hsp,
+  refine ⟨t,(he.trans uw).trans ht,hentry,hra,hsp,
     ⟨(eq _ (by decide)).trans hpk.1,(eq _ (by decide)).trans hpk.2⟩,?_,?_,?_,?_⟩
   · intro i hi
     have l : (BitVec.ofNat 64 (48+8*i)).toNat < 0xfe05f0 := by

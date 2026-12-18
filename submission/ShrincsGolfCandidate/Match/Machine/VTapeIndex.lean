@@ -1,9 +1,10 @@
--- Modified 2026-12-18 by bruce-104. Compact verifier entry and scaled dictionary arithmetic.
--- Modified 2026-12-18 (Yukon, P6 = Y6 on PR 1016: verifier info rows as a byte stream): verifier pcs behind the tail unpacker moved up 8 bytes; the payload is read at 0xfffc40; the pass subtracts 1,552 from x2; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
--- Modified 2026-12-18 (Yukon, P5 = Y5 on PR 1016: verifier fold dictionary nibble code): the payload (264 bytes) is read at 0xfffb70; the pass subtracts 1,344 from x2; the fold dictionary is stored as 103 nibble bytes and 19 escapes (cut C1): disk 1,168 bytes at 0xfffb70, verifier 10,728 bytes.
--- Modified 2026-12-18 (Yukon, P3 = Y3 on PR 1016: verifier rounds generator): verifier pcs behind the tail unpacker moved up 40 bytes; the payload is read at 0xfffa60; the pass subtracts 1,072 from x2; the verifier stores round rows 0, 1, 2 and 14 and generates rows 3..13 at start-up (cut C3): disk 1,440 bytes at 0xfffa60, verifier 10,912 bytes.
--- Modified 2026-12-18 (Yukon, P2 = Y2 on PR 1016: verifier info rows copy): verifier pcs behind the tail unpacker moved up 64 bytes; the payload is read at 0xfffa10; the pass subtracts 992 from x2; the verifier stores info rows 0..31 and 48..71 and copies rows 32..47 from rows 0..15 at start-up (cut C4): disk 1,520 bytes at 0xfffa10, verifier 10,952 bytes.
--- Modified 2026-12-18 (Yukon, P1 = Y1 on PR 1016: verifier divisor fill): verifier pcs behind the tail unpacker moved up 36 bytes (dictionary loop 40); the payload is read at 0xfff990 (the disk is 128 bytes shorter); the pass subtracts 864 from x2; the verifier stores divisors 0..9, 41, 42 and fills the 32 equal cells 9..40 at start-up (cut C2): disk 1,648 bytes at 0xfff990, verifier 11,016 bytes.
+-- Modified 2026-12-18 (Yukon, X6: fold dictionary stops at key 204): the payload (216 bytes) is read at 0xfffc70 from offset 0 (cursor table moved down by 14); the escapes start at 0xfffcd6.
+-- Modified 2026-12-18 (Yukon, E1: fold dictionary escapes): the payload (232 bytes) is read at 0xfffc60; the escapes start at 0xfffcd4.
+-- Modified 2026-12-18 (Yukon, Q6 = P6 = Y6 on PR 1018: verifier info rows as a byte stream): verifier pcs behind the tail unpacker moved up 8 bytes; the payload is read at 0xfffc40; the pass subtracts 1,552 from x2; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
+-- Modified 2026-12-18 (Yukon, Q5 = P5 = Y5 on PR 1018: verifier fold dictionary nibble code): the payload (264 bytes) is read at 0xfffb70; the pass subtracts 1,344 from x2; the fold dictionary is stored as 103 nibble bytes and 19 escapes (cut C1): disk 1,168 bytes at 0xfffb70, verifier 10,728 bytes.
+-- Modified 2026-12-18 (Yukon, Q3 = P3 = Y3 on PR 1018: verifier rounds generator): verifier pcs behind the tail unpacker moved up 40 bytes; the payload is read at 0xfffa60; the pass subtracts 1,072 from x2; the verifier stores round rows 0, 1, 2 and 14 and generates rows 3..13 at start-up (cut C3): disk 1,440 bytes at 0xfffa60, verifier 10,912 bytes.
+-- Modified 2026-12-18 (Yukon, Q2 = P2 = Y2 on PR 1018: verifier info rows copy): verifier pcs behind the tail unpacker moved up 64 bytes; the payload is read at 0xfffa10; the pass subtracts 992 from x2; the verifier stores info rows 0..31 and 48..71 and copies rows 32..47 from rows 0..15 at start-up (cut C4): disk 1,520 bytes at 0xfffa10, verifier 10,952 bytes.
+-- Modified 2026-12-18 (Yukon, Q1 = P1 = Y1 on PR 1018: verifier divisor fill): verifier pcs behind the tail unpacker moved up 36 bytes (dictionary loop 40); the payload is read at 0xfff990 (the disk is 128 bytes shorter); the pass subtracts 864 from x2; the verifier stores divisors 0..9, 41, 42 and fills the 32 equal cells 9..40 at start-up (cut C2): disk 1,648 bytes at 0xfff990, verifier 11,016 bytes.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the disk starts at 0xfff910 (0x600 higher: the rank part is 1,536 bytes shorter) and the decoder moved up by 56 words to 0x33e4; its addresses follow.
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified 2026-12-16 by ty-perbole. Count plain and table pairs, join parity paths.
@@ -32,12 +33,11 @@ namespace Index
 /- One record at each SB. The seven bytes give the next input cursor,
 the reset stride, the reset threshold, the token end (two bytes) and
 the remaining step count (two bytes). Every field is checked below. -/
--- The first tag is now 4. The run emits 0 through 3 without a final reset.
-def records : Nat := 0x000701b8010174000d01b8010174001b01b6670172002901b5220370002e01b5220370003301b5220370003901b5220370003e01b5220370004301b5220370004901b5220370004e01b5220370005301b5220370005901b5220370005e01b5220370006301b5220370006901b5220370006e01b5220370007301b5220370007901b5220370007e01b5220370008301b5220370008901b5220370008e01b5220370009301b522037000a101a022016e00af019f66036c00b4019f66036c00b9019f66036c00c7019c5c026a00cc019c5c026a00d9019a22036800de019a22036800e4019a22036800e9019a22036800ee019a22036800f4019a22036800f9019a22036800fe019a2203680104019a2203680109019a220368010e019a2203680114019a2203680119019a220368011e019a2203680124019a2203680129019a220368012e019a2203680134019a2203680139019a220368013e019a220368014c018622026601510186220266015f01846304640164018463046401690184630464016e0184630464017c01805b01620189017f220360018f017f2203600194017f2203600199017f220360019f017f22036001a4017f22036001a9017f22036001af017f22036001b4017f22036001b9017f22036001bf017f22036001c4017f22036001c9017f22036001cf017f22036001d4017f22036001d9017f22036001df017f22036001e4017f22036001e9017f22036001ef017f22036001f4017f22036001f9017f220360020701695f055e020c01695f055e021101695f055e021601695f055e021b01695f055e022801645a035c022d01645a035c023301645a035c023801645a035c023d01645a035c024301645a035c024801645a035c024d01645a035c025301645a035c025801645a035c025d01645a035c026301645a035c026801645a035c026d01645a035c027301645a035c027801645a035c027d01645a035c028301645a035c028801645a035c028d01645a035c029b01505a065a02a001505a065a02a501505a065a02aa01505a065a02af01505a065a02b401505a065a02c2014a18015802cf014954035602d4014954035602da014954035602df014954035602e4014954035602ea014954035602ef014954035602f4014954035602fa014954035602ff014954035603040149540356030a0149540356030f014954035603140149540356031a0149540356031f014954035603240149540356032a0149540356032f0149540356033401495403560342013554075403470135540754034c01355407540351013554075403560135540754035b013554075403600135540754036d012e4a03520373012e4a03520378012e4a0352037d012e4a03520383012e4a03520388012e4a0352038d012e4a03520393012e4a03520398012e4a0352039d012e4a035203a3012e4a035203a8012e4a035203ad012e4a035203b3012e4a035203b8012e4a035203bd012e4a035203c3012e4a035203c8012e4a035203cd012e4a035203d3012e4a035203d8012e4a035203dd012e4a035203ea01184d055003ef01184d055003f501184d055003fa01184d055003ff01184d0550040401184d0550040901184d0550041601114a034e041c01114a034e042101114a034e042601114a034e042c01114a034e043101114a034e043601114a034e043c01114a034e044101114a034e044601114a034e044c01114a034e045101114a034e045601114a034e045c01114a034e046101114a034e046601114a034e046c01114a034e047101114a034e047601114a034e048400fe4a064c048900fe4a064c048e00fe4a064c049300fe4a064c049800fe4a064c049d00fe4a064c04aa00f841034a04b000f841034a04b500f841034a04ba00f841034a04c000f841034a04c500f841034a04ca00f841034a04d000f841034a04d500f841034a04da00f841034a04e000f841034a04e500f841034a04ea00f841034a04f000f841034a04f500f841034a04fa00f841034a050000f841034a050500f841034a050a00f841034a051000f841034a051500f841034a051a00f841034a052700e2440548052c00e2440548053200e2440548053700e2440548053c00e2440548054100e2440548054600e2440548055300db410346055900db410346055e00db410346056300db410346056900db410346056e00db410346057300db410346057900db410346057e00db410346058300db410346058900db410346058e00db410346059300db410346059900db410346059e00db41034605a300db41034605a900db41034605ae00db41034605b300db41034605b900db41034605be00db41034605c300db41034605d100c503034405d600c503034405db00c503034405e900c23e014205f600c134074005fb00c1340740060000c1340740060500c1340740060a00c1340740061000c1340740061500c1340740061a00c1340740061f00c1340740062400c1340740062900c1340740062e00c1340740063c00b534043e064100b534043e064600b534043e064b00b534043e065900b13d033c065e00b13d033c066300b13d033c067100ae2a023a067600ae2a023a068300ac340738068800ac340738068d00ac340738069200ac340738069800ac340738069d00ac34073806a200ac34073806a700ac34073806ac00ac34073806b100ac34073806b600ac34073806c400a134053606c900a134053606ce00a134053606d300a134053606d800a134053606e6009c3a063406eb009c3a063406f0009c3a063406f5009c3a063406fa009c3a063406ff009c3a0634070c00963407320711009634073207170096340732071c00963407320721009634073207260096340732072b00963407320730009634073207350096340732073b00963407320740009634073207450096340732074a0096340732074f00963407320754009634073207590096340732076700862d0530076c00862d0530077100862d0530077600862d0530077b00862d05300789008123072e078e008123072e0793008123072e0798008123072e079d008123072e07a2008123072e07a7008123072e07ad008123072e07b2008123072e07b7008123072e07bc008123072e07c1008123072e07c6008123072e07cb008123072e07d9007323032c07de007323032c07e3007323032c07f1007028052a07f6007028052a07fb007028052a0800007028052a0805007028052a0812006b2307280817006b230728081d006b2307280822006b2307280827006b230728082c006b2307280831006b2307280836006b230728083b006b2307280841006b2307280846006b230728084b006b2307280850006b2307280855006b230728085a006b230728085f006b230728086d005b1c05260872005b1c05260877005b1c0526087c005b1c05260881005b1c0526088e00560b0724089300560b0724089800560b0724089d00560b072408a200560b072408a700560b072408ad00560b072408b200560b072408b700560b072408bc00560b072408c100560b072408c600560b072408cb00560b072408d900490b052208de00490b052208e300490b052208e800490b052208ed00490b052208fb00441704200900004417042009050044170420090a0044170420091700400b071e091c00400b071e092100400b071e092600400b071e092b00400b071e093100400b071e093600400b071e093b00400b071e094000400b071e094500400b071e094a00400b071e094f00400b071e095d00340b051c096200340b051c096700340b051c096c00340b051c097100340b051c097f002f13041a0984002f13041a0989002f13041a098e002f13041a099b002b0b071809a1002b0b071809a6002b0b071809ab002b0b071809b0002b0b071809b5002b0b071809ba002b0b071809bf002b0b071809c5002b0b071809ca002b0b071809cf002b0b071809d4002b0b071809d9002b0b071809de002b0b071809e3002b0b071809f1001c0b031609f6001c0b031609fb001c0b03160a0900190f04140a0e00190f04140a1300190f04140a1800190f04140a2500150b07120a2a00150b07120a2f00150b07120a3500150b07120a3a00150b07120a3f00150b07120a4400150b07120a4900150b07120a4e00150b07120a5300150b07120a5900150b07120a5e00150b07120a6300150b07120a6800150b07120a6d00150b07120a7200150b07120a7700150b07120a8400040000100a8900040000100a8e00040000100a930004000010
+def records : Nat := 0x701b8010166000d01b8010166001b01b6670164002901b5220362002e01b5220362003301b5220362003901b5220362003e01b5220362004301b5220362004901b5220362004e01b5220362005301b5220362005901b5220362005e01b5220362006301b5220362006901b5220362006e01b5220362007301b5220362007901b5220362007e01b5220362008301b5220362008901b5220362008e01b5220362009301b522036200a101a022016000af019f66035e00b4019f66035e00b9019f66035e00c7019c5c025c00cc019c5c025c00d9019a22035a00de019a22035a00e4019a22035a00e9019a22035a00ee019a22035a00f4019a22035a00f9019a22035a00fe019a22035a0104019a22035a0109019a22035a010e019a22035a0114019a22035a0119019a22035a011e019a22035a0124019a22035a0129019a22035a012e019a22035a0134019a22035a0139019a22035a013e019a22035a014c018622025801510186220258015f01846304560164018463045601690184630456016e0184630456017c01805b01540189017f220352018f017f2203520194017f2203520199017f220352019f017f22035201a4017f22035201a9017f22035201af017f22035201b4017f22035201b9017f22035201bf017f22035201c4017f22035201c9017f22035201cf017f22035201d4017f22035201d9017f22035201df017f22035201e4017f22035201e9017f22035201ef017f22035201f4017f22035201f9017f220352020701695f0550020c01695f0550021101695f0550021601695f0550021b01695f0550022801645a034e022d01645a034e023301645a034e023801645a034e023d01645a034e024301645a034e024801645a034e024d01645a034e025301645a034e025801645a034e025d01645a034e026301645a034e026801645a034e026d01645a034e027301645a034e027801645a034e027d01645a034e028301645a034e028801645a034e028d01645a034e029b01505a064c02a001505a064c02a501505a064c02aa01505a064c02af01505a064c02b401505a064c02c2014a18014a02cf014954034802d4014954034802da014954034802df014954034802e4014954034802ea014954034802ef014954034802f4014954034802fa014954034802ff014954034803040149540348030a0149540348030f014954034803140149540348031a0149540348031f014954034803240149540348032a0149540348032f0149540348033401495403480342013554074603470135540746034c01355407460351013554074603560135540746035b013554074603600135540746036d012e4a03440373012e4a03440378012e4a0344037d012e4a03440383012e4a03440388012e4a0344038d012e4a03440393012e4a03440398012e4a0344039d012e4a034403a3012e4a034403a8012e4a034403ad012e4a034403b3012e4a034403b8012e4a034403bd012e4a034403c3012e4a034403c8012e4a034403cd012e4a034403d3012e4a034403d8012e4a034403dd012e4a034403ea01184d054203ef01184d054203f501184d054203fa01184d054203ff01184d0542040401184d0542040901184d0542041601114a0340041c01114a0340042101114a0340042601114a0340042c01114a0340043101114a0340043601114a0340043c01114a0340044101114a0340044601114a0340044c01114a0340045101114a0340045601114a0340045c01114a0340046101114a0340046601114a0340046c01114a0340047101114a0340047601114a0340048400fe4a063e048900fe4a063e048e00fe4a063e049300fe4a063e049800fe4a063e049d00fe4a063e04aa00f841033c04b000f841033c04b500f841033c04ba00f841033c04c000f841033c04c500f841033c04ca00f841033c04d000f841033c04d500f841033c04da00f841033c04e000f841033c04e500f841033c04ea00f841033c04f000f841033c04f500f841033c04fa00f841033c050000f841033c050500f841033c050a00f841033c051000f841033c051500f841033c051a00f841033c052700e244053a052c00e244053a053200e244053a053700e244053a053c00e244053a054100e244053a054600e244053a055300db410338055900db410338055e00db410338056300db410338056900db410338056e00db410338057300db410338057900db410338057e00db410338058300db410338058900db410338058e00db410338059300db410338059900db410338059e00db41033805a300db41033805a900db41033805ae00db41033805b300db41033805b900db41033805be00db41033805c300db41033805d100c503033605d600c503033605db00c503033605e900c23e013405f600c134073205fb00c1340732060000c1340732060500c1340732060a00c1340732061000c1340732061500c1340732061a00c1340732061f00c1340732062400c1340732062900c1340732062e00c1340732063c00b5340430064100b5340430064600b5340430064b00b5340430065900b13d032e065e00b13d032e066300b13d032e067100ae2a022c067600ae2a022c068300ac34072a068800ac34072a068d00ac34072a069200ac34072a069800ac34072a069d00ac34072a06a200ac34072a06a700ac34072a06ac00ac34072a06b100ac34072a06b600ac34072a06c400a134052806c900a134052806ce00a134052806d300a134052806d800a134052806e6009c3a062606eb009c3a062606f0009c3a062606f5009c3a062606fa009c3a062606ff009c3a0626070c00963407240711009634072407170096340724071c00963407240721009634072407260096340724072b00963407240730009634072407350096340724073b00963407240740009634072407450096340724074a0096340724074f00963407240754009634072407590096340724076700862d0522076c00862d0522077100862d0522077600862d0522077b00862d052207890081230720078e00812307200793008123072007980081230720079d008123072007a2008123072007a7008123072007ad008123072007b2008123072007b7008123072007bc008123072007c1008123072007c6008123072007cb008123072007d9007323031e07de007323031e07e3007323031e07f1007028051c07f6007028051c07fb007028051c0800007028051c0805007028051c0812006b23071a0817006b23071a081d006b23071a0822006b23071a0827006b23071a082c006b23071a0831006b23071a0836006b23071a083b006b23071a0841006b23071a0846006b23071a084b006b23071a0850006b23071a0855006b23071a085a006b23071a085f006b23071a086d005b1c05180872005b1c05180877005b1c0518087c005b1c05180881005b1c0518088e00560b0716089300560b0716089800560b0716089d00560b071608a200560b071608a700560b071608ad00560b071608b200560b071608b700560b071608bc00560b071608c100560b071608c600560b071608cb00560b071608d900490b051408de00490b051408e300490b051408e800490b051408ed00490b051408fb00441704120900004417041209050044170412090a0044170412091700400b0710091c00400b0710092100400b0710092600400b0710092b00400b0710093100400b0710093600400b0710093b00400b0710094000400b0710094500400b0710094a00400b0710094f00400b0710095d00340b050e096200340b050e096700340b050e096c00340b050e097100340b050e097f002f13040c0984002f13040c0989002f13040c098e002f13040c099b002b0b070a09a1002b0b070a09a6002b0b070a09ab002b0b070a09b0002b0b070a09b5002b0b070a09ba002b0b070a09bf002b0b070a09c5002b0b070a09ca002b0b070a09cf002b0b070a09d4002b0b070a09d9002b0b070a09de002b0b070a09e3002b0b070a09f1001c0b030809f6001c0b030809fb001c0b03080a0900190f04060a0e00190f04060a1300190f04060a1800190f04060a2500150b07040a2a00150b07040a2f00150b07040a3500150b07040a3a00150b07040a3f00150b07040a4400150b07040a4900150b07040a4e00150b07040a5300150b07040a5900150b07040a5e00150b07040a6300150b07040a6800150b07040a6d00150b07040a7200150b07040a7700150b07040a8500040404020a8a00040404020a8f00040404020a940004040402
 def result : Nat := 0x00006621201f21201f21201f21201f21201f21201f21201f216564635b5a201f21201f21201f21201f21201f21201f21201f21206261605f5a1f21201f21201f21201f21201f21201f21201f21201f5e5d5c5b5a5857595857595857595857595857595857595857595857565554175251535251535251535251535251535251535251535251504f4e4d4749484749484749484749484749484749484749484749484c4b4a4948474948474948474948474948474948474948474948474645443e403f3e403f3e403f3e403f3e403f3e403f3e403f3e403f434241403f3e403f3e403f3e403f3e403f3e403f3e403f3e403f3e0201003d31302f2e2d333231302f2e2d333231303c3b3a2928302f2e2d333231302f2e2d333231302f3938373635342e2d333231302f2e2d333231302f2e2d2c2b2a29282221201f1e1d1c2221201f1e1d1c22212027262524231d1c2221201f1e1d1c2221201f1e1d1c1b1a1918170908070605040a0908070605040a090807061615141308070605040a0908070605040a090807061211100f040a0908070605040a0908070605040a09080e0d0c0b0605040a0908070605040a09080706050403020100
 
 def ptr (i : Nat) := W (0xfff630+i)
-def src (r : Nat) := W (0xfffc40+r)
+def src (r : Nat) := W (0xfffc70+r)
 def rd (i : Nat) := byteOf records (7*i)
 def stride (i : Nat) := W (byteOf records (7*i+1))
 def threshold (i : Nat) := W (byteOf records (7*i+2))
@@ -49,13 +49,13 @@ def pay (i : Nat) := if x i+1 = threshold i then 6 else 5
 def input (r : Nat) : Word := (payload[r]?.getD 0).zeroExtend 64
 
 abbrev Header (i r : Nat) : Prop :=
-  r+1 < 264 ∧ rd i = r+2 ∧ x i = input r ∧ stride i = input (r+1) >>> 5 ∧
+  r+1 < 216 ∧ rd i = r+2 ∧ x i = input r ∧ stride i = input (r+1) >>> 5 ∧
   threshold i = input r + (input (r+1) >>> 5) ∧ stop i = (input (r+1) &&& 31) + ptr i
 
 def valid (i : Nat) : Bool :=
   if ptr (i+1) = stop i then
     if ptr (i+1) = W 0xfff7e8 then
-      decide (i+1 = 440 ∧ rd i = 116 ∧ cost i = pay i+1)
+      decide (i+1 = 440 ∧ rd i = 102 ∧ cost i = pay i+1)
     else
       decide (i+1 < 440 ∧ Header (i+1) (rd i) ∧ cost i = pay i+1+7+cost (i+1))
   else
@@ -67,7 +67,7 @@ theorem checked {i : Nat} (hi : i < 440) : valid i = true := by
   have h : (List.range 440).all valid = true := by decide +kernel
   exact List.all_eq_true.mp h i (List.mem_range.mpr hi)
 
-theorem initial : Header 0 14 ∧ 4+7+cost 0 = 2718 := by decide +kernel
+theorem initial : Header 0 0 ∧ 4+7+cost 0 = 2719 := by decide +kernel
 
 theorem target : Lz.bytesMatch (wordsLE (FoldStream.cells.take 55)) result 0 = true := by
   decide +kernel
@@ -75,7 +75,7 @@ theorem target : Lz.bytesMatch (wordsLE (FoldStream.cells.take 55)) result 0 = t
 abbrev span : List (Nat × Nat) := [(0xfff630,0xfff7e8)]
 
 structure Mem (s : MachineState) (i : Nat) : Prop where
-  ld : DataAt payload 0xfffc40 s
+  ld : DataAt payload 0xfffc70 s
   out : BytesAt s 0xfff630 i result
 
 variable {im : Image} {s t : MachineState} {i r : Nat}
@@ -91,9 +91,9 @@ theorem Mem.store (h : Mem s i) (hi : i < 440) :
   refine ⟨⟨?_,?_⟩,out⟩
   · intro j hj
     refine (out _ ?_).trans (h.ld j hj)
-    have len : payload.length = 264 := rfl
+    have len : payload.length = 216 := rfl
     rw [len] at hj
-    simp only [span,List.forall_mem_singleton,bv_ofNat_toNat_of_lt (by omega : 0xfffc40+8*j < 2^64)]
+    simp only [span,List.forall_mem_singleton,bv_ofNat_toNat_of_lt (by omega : 0xfffc70+8*j < 2^64)]
     omega
   · intro j hj
     unfold ptr W
@@ -131,26 +131,23 @@ shrincs_block resetB := symRun {} reset 0x1000#64 1
 shrincs_block moreB := symRun {} more 0x1000#64 1
 shrincs_block nextB := symRun {} nextToken 0x1000#64 1
 
-theorem setup_run (hc : CodeAt im 0x347c indices) (hp : s.pc = 0x347c)
-    (hr : s.getReg .x2 = W 0xfffc50) (ld : DataAt payload 0xfffc40 s) :
-    ∃ t, Steps im s 4 4 t ∧ t.pc = 0x348c ∧ BaseAt t 0 14 ∧ ∀ a, t.getMem a = s.getMem a := by
-  have c : CodeAt im 0x347c setup := CodeAt.sub hc 0 4 (by decide)
+theorem setup_run (hc : CodeAt im 0x3478 indices) (hp : s.pc = 0x3478)
+    (hr : s.getReg .x2 = W 0xfffc70) (ld : DataAt payload 0xfffc70 s) :
+    ∃ t, Steps im s 4 4 t ∧ t.pc = 0x3488 ∧ BaseAt t 0 0 ∧ ∀ a, t.getMem a = s.getMem a := by
+  have c : CodeAt im 0x3478 setup := CodeAt.sub hc 0 4 (by decide)
   refine ⟨_,symRun_reloc setupB rfl c s hp trivial,rfl,
     ⟨?_,?_,?_,?_,⟨fun j hj => ld j hj,fun j hj => by omega⟩⟩,fun _ => rfl⟩
-  · change s.getReg .x2 + 18446744073709550048#64 = _; rw [hr]; rfl
-  · change s.getReg .x2 + 18446744073709550048#64 = _; rw [hr]; rfl
-  · change s.getReg .x2 + 18446744073709550488#64 = _; rw [hr]; rfl
-  · change s.getReg .x2 + 18446744073709551614#64 = _; rw [hr]; rfl
+  all_goals simp only [SymState.toState_getReg,setupB.res,RegFile.get,E.eval,BinOp.eval,hr]; rfl
 
-theorem get_input (h : DataAt payload 0xfffc40 s) (hr : r < 264) :
+theorem get_input (h : DataAt payload 0xfffc70 s) (hr : r < 216) :
     (s.getByte (src r)).zeroExtend 64 = input r := by
-  have len : payload.length = 264 := rfl
+  have len : payload.length = 216 := rfl
   unfold src input
-  rw [Lz.getByte_of_dataAt (D := 0xfffc40) (by decide) h r (by rw [len]; omega) (by omega)]
+  rw [Lz.getByte_of_dataAt (D := 0xfffc70) (by decide) h r (by rw [len]; omega) (by omega)]
 
-theorem head_run (hc : CodeAt im 0x347c indices) (hp : s.pc = 0x348c)
+theorem head_run (hc : CodeAt im 0x3478 indices) (hp : s.pc = 0x3488)
     (h : BaseAt s i r) (ok : Header i r) :
-    ∃ t, Steps im s 7 7 t ∧ t.pc = 0x34a8 ∧ Row t i (x i) i ∧ ∀ a, t.getMem a = s.getMem a := by
+    ∃ t, Steps im s 7 7 t ∧ t.pc = 0x34a4 ∧ Row t i (x i) i ∧ ∀ a, t.getMem a = s.getMem a := by
   obtain ⟨hr,er,ex,ed,eb,es⟩ := ok
   have a0 : s.getReg .x28 + signExtend12 0#12 = src r := by rw [h.rp]; exact BitVec.add_zero _
   have v0 : accessValid (s.getReg .x28 + signExtend12 0#12) 1 = true := by
@@ -162,7 +159,7 @@ theorem head_run (hc : CodeAt im 0x347c indices) (hp : s.pc = 0x348c)
     ((CodeAt.fetch_at hc 4 0x000e4303#32 rfl s hp).trans rfl) v0
   rw [a0,get_input (r:=r) h.mem.ld (by omega)] at one
   let u := (s.setReg .x6 (input r)).setPC (s.pc+4)
-  have pu : u.pc = 0x3490 := by change s.pc + 4 = _; rw [hp]; rfl
+  have pu : u.pc = 0x348c := by change s.pc + 4 = _; rw [hp]; rfl
   have a1 : u.getReg .x28 + signExtend12 1#12 = src (r+1) := by
     change s.getReg .x28 + 1#64 = _
     rw [h.rp,src,src,← Nat.add_assoc]
@@ -174,11 +171,11 @@ theorem head_run (hc : CodeAt im 0x347c indices) (hp : s.pc = 0x348c)
     rw [bv_ofNat_toNat_of_lt (by omega)]; omega
   have two := Steps.of_lbu (rd := .x7) (rs1 := .x28) (off := 1#12)
     ((CodeAt.fetch_at hc 5 0x001e4383#32 rfl u pu).trans rfl) v1
-  have ld : DataAt payload 0xfffc40 u := fun j hj => h.mem.ld j hj
+  have ld : DataAt payload 0xfffc70 u := fun j hj => h.mem.ld j hj
   rw [a1,get_input ld hr] at two
   let v := (u.setReg .x7 (input (r+1))).setPC (u.pc+4)
-  have pv : v.pc = 0x3494 := by change u.pc + 4 = _; rw [pu]; rfl
-  have c : CodeAt im 0x3494 head := CodeAt.sub hc 6 5 (by decide)
+  have pv : v.pc = 0x3490 := by change u.pc + 4 = _; rw [pu]; rfl
+  have c : CodeAt im 0x3490 head := CodeAt.sub hc 6 5 (by decide)
   have three := symRun_reloc headB rfl c v pv trivial
   refine ⟨_,(one.trans two).trans three,rfl,
     ⟨⟨h.sp,h.wp,h.lim,?_,h.mem.keep (fun _ => rfl)⟩,ex.symm,Eq.trans ?_ es.symm,ed.symm,eb.symm⟩,
@@ -189,16 +186,16 @@ theorem head_run (hc : CodeAt im 0x347c indices) (hp : s.pc = 0x348c)
   · change (input (r+1) &&& 31) + s.getReg .x10 = _
     rw [h.wp]
 
-theorem write_run (hc : CodeAt im 0x347c indices) (hp : s.pc = 0x34a8)
+theorem write_run (hc : CodeAt im 0x3478 indices) (hp : s.pc = 0x34a4)
     (h : Row s i (x i) i) (hi : i < 440) :
-    ∃ t, Steps im s 4 4 t ∧ t.pc = (if x i+1 = threshold i then 0x34b8 else 0x34bc) ∧
+    ∃ t, Steps im s 4 4 t ∧ t.pc = (if x i+1 = threshold i then 0x34b4 else 0x34b8) ∧
       Row t i (x i+1) (i+1) ∧ MemEqOutside span s t := by
   have store := Lz.sb_step hc 11 (w := 0x00650023#32) (rs1 := .x10) (rs2 := .x6)
     rfl rfl hp (B := 0xfff630) (n:=440) (x:=byteOf result i) (by decide) hi h.wp h.val
   let u := (s.setByte (ptr i) (BitVec.ofNat 8 (byteOf result i))).setPC (s.pc+4)
-  have pu : u.pc = 0x34ac := by change s.pc+4 = _; rw [hp]; rfl
+  have pu : u.pc = 0x34a8 := by change s.pc+4 = _; rw [hp]; rfl
   obtain ⟨mu,fr⟩ := h.mem.store hi
-  have c : CodeAt im 0x34ac bump := CodeAt.sub hc 12 3 (by decide)
+  have c : CodeAt im 0x34a8 bump := CodeAt.sub hc 12 3 (by decide)
   have run := symRun_reloc bumpB rfl c u pu trivial
   have add : s.getReg .x10+1#64 = ptr (i+1) := by
     rw [h.wp,ptr,ptr,← Nat.add_assoc]
@@ -207,22 +204,22 @@ theorem write_run (hc : CodeAt im 0x347c indices) (hp : s.pc = 0x34a8)
   refine ⟨_,store.trans run,?_,⟨⟨h.sp,add,h.lim,h.rp,mu.keep (fun _ => rfl)⟩,
     val,h.last,h.delta,h.bound⟩,fun a ha => fr a ha⟩
   change (if (s.getReg .x6+1#64 != s.getReg .x13) = true then 4112#64 else 4108#64) +
-    (0x34ac#64 - 0x1000#64) = _
+    (0x34a8#64 - 0x1000#64) = _
   simp only [val,h.bound,bne_iff_ne]
   by_cases e : x i+1 = threshold i
   · rw [if_neg (not_not.mpr e),if_pos e] <;> rfl
   · rw [if_pos e,if_neg e] <;> rfl
 
-theorem emit_run (hc : CodeAt im 0x347c indices) (hp : s.pc = 0x34a8)
+theorem emit_run (hc : CodeAt im 0x3478 indices) (hp : s.pc = 0x34a4)
     (h : Row s i (x i) i) (hi : i < 440) :
-    ∃ t, Steps im s (pay i) (pay i) t ∧ t.pc = (if ptr (i+1) = stop i then 0x34c0 else 0x34a8) ∧
+    ∃ t, Steps im s (pay i) (pay i) t ∧ t.pc = (if ptr (i+1) = stop i then 0x34bc else 0x34a4) ∧
       Row t i (after i) (i+1) ∧ MemEqOutside span s t := by
   obtain ⟨u,pre,pu,hu,fr⟩ := write_run hc hp h hi
-  have midway : ∃ v, Steps im s (pay i-1) (pay i-1) v ∧ v.pc = 0x34bc ∧
+  have midway : ∃ v, Steps im s (pay i-1) (pay i-1) v ∧ v.pc = 0x34b8 ∧
       Row v i (after i) (i+1) ∧ MemEqOutside span s v := by
     by_cases e : x i+1 = threshold i
     · rw [if_pos e] at pu
-      have c : CodeAt im 0x34b8 reset := CodeAt.sub hc 15 1 (by decide)
+      have c : CodeAt im 0x34b4 reset := CodeAt.sub hc 15 1 (by decide)
       have go := symRun_reloc resetB rfl c u pu trivial
       rw [pay,after,if_pos e,if_pos e]
       refine ⟨_,pre.trans go,rfl,⟨⟨hu.sp,hu.wp,hu.lim,hu.rp,hu.mem.keep (fun _ => rfl)⟩,
@@ -233,34 +230,34 @@ theorem emit_run (hc : CodeAt im 0x347c indices) (hp : s.pc = 0x34a8)
       rw [pay,after,if_neg e,if_neg e]
       exact ⟨u,pre,pu,hu,fr⟩
   obtain ⟨v,run,pv,hv,out⟩ := midway
-  have c : CodeAt im 0x34bc more := CodeAt.sub hc 16 1 (by decide)
+  have c : CodeAt im 0x34b8 more := CodeAt.sub hc 16 1 (by decide)
   have go := symRun_reloc moreB rfl c v pv trivial
   have k : pay i-1+1 = pay i := by unfold pay; split <;> decide
   refine ⟨_,(run.trans go).of_eq k k,?_,⟨⟨hv.sp,hv.wp,hv.lim,hv.rp,hv.mem.keep (fun _ => rfl)⟩,
     hv.val,hv.last,hv.delta,hv.bound⟩,fun a ha => out a ha⟩
   change (if (v.getReg .x10 != v.getReg .x7) = true then 4076#64 else 4100#64) +
-    (0x34bc#64 - 0x1000#64) = _
+    (0x34b8#64 - 0x1000#64) = _
   simp only [hv.wp,hv.last,bne_iff_ne]
   by_cases e : ptr (i+1) = stop i
   · rw [if_neg (not_not.mpr e),if_pos e] <;> rfl
   · rw [if_pos e,if_neg e] <;> rfl
 
-theorem token_run (hc : CodeAt im 0x347c indices) (hp : s.pc = 0x34c0) (h : BaseAt s i r) :
-    ∃ t, Steps im s 1 1 t ∧ t.pc = (if ptr i = W 0xfff7e8 then 0x34c4 else 0x348c) ∧
+theorem token_run (hc : CodeAt im 0x3478 indices) (hp : s.pc = 0x34bc) (h : BaseAt s i r) :
+    ∃ t, Steps im s 1 1 t ∧ t.pc = (if ptr i = W 0xfff7e8 then 0x34c0 else 0x3488) ∧
       BaseAt t i r ∧ ∀ a, t.getMem a = s.getMem a := by
-  have c : CodeAt im 0x34c0 nextToken := CodeAt.sub hc 17 1 (by decide)
+  have c : CodeAt im 0x34bc nextToken := CodeAt.sub hc 17 1 (by decide)
   refine ⟨_,symRun_reloc nextB rfl c s hp trivial,?_,⟨h.sp,h.wp,h.lim,h.rp,h.mem.keep (fun _ => rfl)⟩,
     fun _ => rfl⟩
   change (if (s.getReg .x10 != s.getReg .x11) = true then 4044#64 else 4100#64) +
-    (0x34c0#64 - 0x1000#64) = _
+    (0x34bc#64 - 0x1000#64) = _
   simp only [h.wp,h.lim,bne_iff_ne]
   by_cases e : ptr i = W 0xfff7e8
   · rw [if_neg (not_not.mpr e),if_pos e] <;> rfl
   · rw [if_pos e,if_neg e] <;> rfl
 
-theorem loop_run (hc : CodeAt im 0x347c indices) (n : Nat) (endEq : i+n=440) (hi : i < 440)
-    (hp : s.pc = 0x34a8) (h : Row s i (x i) i) :
-    ∃ t, Steps im s (cost i) (cost i) t ∧ t.pc = 0x34c4 ∧ BaseAt t 440 116 ∧
+theorem loop_run (hc : CodeAt im 0x3478 indices) (n : Nat) (endEq : i+n=440) (hi : i < 440)
+    (hp : s.pc = 0x34a4) (h : Row s i (x i) i) :
+    ∃ t, Steps im s (cost i) (cost i) t ∧ t.pc = 0x34c0 ∧ BaseAt t 440 102 ∧
       MemEqOutside span s t := by
   induction n generalizing i s with
   | zero => omega
@@ -295,10 +292,10 @@ theorem loop_run (hc : CodeAt im 0x347c indices) (n : Nat) (endEq : i+n=440) (hi
 
 end Index
 
-theorem index_run {im : Image} {s : MachineState} (hc : CodeAt im 0x347c indices)
-    (hp : s.pc = 0x347c) (hr : s.getReg .x2 = W 0xfffc50) (ld : DataAt payload 0xfffc40 s) :
-    ∃ t, Steps im s 2718 2718 t ∧ t.pc = 0x34c4 ∧ t.getReg .x2 = W 0xfff630 ∧
-      t.getReg .x10 = W 0xfff7e8 ∧ t.getReg .x28 = W 0xfffcb4 ∧
+theorem index_run {im : Image} {s : MachineState} (hc : CodeAt im 0x3478 indices)
+    (hp : s.pc = 0x3478) (hr : s.getReg .x2 = W 0xfffc70) (ld : DataAt payload 0xfffc70 s) :
+    ∃ t, Steps im s 2719 2719 t ∧ t.pc = 0x34c0 ∧ t.getReg .x2 = W 0xfff630 ∧
+      t.getReg .x10 = W 0xfff7e8 ∧ t.getReg .x28 = W 0xfffcd6 ∧
       DataAt (wordsLE (FoldStream.cells.take 55)) 0xfff630 t ∧
       MemEqOutside [(0xfff630,0xfff7e8)] s t := by
   obtain ⟨u,pre,pu,hu,mu⟩ := Index.setup_run hc hp hr ld

@@ -1,7 +1,10 @@
--- Modified 2026-12-18 (Yukon, Q6 = P6 = Y6 on PR 1018: verifier info rows as a byte stream): the verifier's rank part is at 0xfffd48; `RankBoot.vsg_install` takes 25,879 steps: synthSteps 106,822; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
--- Modified 2026-12-18 (Yukon, Q3 = P3 = Y3 on PR 1018: verifier rounds generator): the verifier's rank part is at 0xfffc78; `RankBoot.vsg_install` takes 24,291 steps: synthSteps 105,234; the verifier stores round rows 0, 1, 2 and 14 and generates rows 3..13 at start-up (cut C3): disk 1,440 bytes at 0xfffa60, verifier 10,912 bytes.
--- Modified 2026-12-18 (Yukon, Q2 = P2 = Y2 on PR 1018: verifier info rows copy): the verifier's rank part is at 0xfffc20; `RankBoot.vsg_install` takes 24,297 steps: synthSteps 105,240; the verifier stores info rows 0..31 and 48..71 and copies rows 32..47 from rows 0..15 at start-up (cut C4): disk 1,520 bytes at 0xfffa10, verifier 10,952 bytes.
--- Modified 2026-12-18 (Yukon, Q1 = P1 = Y1 on PR 1018: verifier divisor fill): the fold stream (0xfff630) and the verifier's rank part (`RankBoot.vsgCompact`, 0xfffba0) are separate inputs; the rank tables come from `RankBoot.vsg_install` (24,306 steps): synthSteps 105,310 -> 105,249; the verifier stores divisors 0..9, 41, 42 and fills the 32 equal cells 9..40 at start-up (cut C2): disk 1,648 bytes at 0xfff990, verifier 11,016 bytes.
+-- Modified 2026-12-18 (Yukon, merge M8: RKursatV's verifier from PR 1029 (b9562a43)): this file is RKursatV's PR 1029 version (verify foldhole, tramp and psplit); verifier 2,371 code words + 960 data bytes = 10,444 bytes.
+-- Modified 2026-12-18 (Yukon, verify psplit): the restore starts at 0x1c80 and takes two more steps (106,825).
+-- Modified 2026-12-18 (Yukon, verify tramp): the handoff jump at 0x3404 adds one step (106,823).
+-- Modified 2026-12-18 (Yukon, P6 = Y6 on PR 1016: verifier info rows as a byte stream): the verifier's rank part is at 0xfffd48; `RankBoot.vsg_install` takes 25,879 steps: synthSteps 106,822; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
+-- Modified 2026-12-18 (Yukon, P3 = Y3 on PR 1016: verifier rounds generator): the verifier's rank part is at 0xfffc78; `RankBoot.vsg_install` takes 24,291 steps: synthSteps 105,234; the verifier stores round rows 0, 1, 2 and 14 and generates rows 3..13 at start-up (cut C3): disk 1,440 bytes at 0xfffa60, verifier 10,912 bytes.
+-- Modified 2026-12-18 (Yukon, P2 = Y2 on PR 1016: verifier info rows copy): the verifier's rank part is at 0xfffc20; `RankBoot.vsg_install` takes 24,297 steps: synthSteps 105,240; the verifier stores info rows 0..31 and 48..71 and copies rows 32..47 from rows 0..15 at start-up (cut C4): disk 1,520 bytes at 0xfffa10, verifier 10,952 bytes.
+-- Modified 2026-12-18 (Yukon, P1 = Y1 on PR 1016: verifier divisor fill): the fold stream (0xfff630) and the verifier's rank part (`RankBoot.vsgCompact`, 0xfffba0) are separate inputs; the rank tables come from `RankBoot.vsg_install` (24,306 steps): synthSteps 105,310 -> 105,249; the verifier stores divisors 0..9, 41, 42 and fills the 32 equal cells 9..40 at start-up (cut C2): disk 1,648 bytes at 0xfff990, verifier 11,016 bytes.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the decoded fold stream starts at 0xfff630 and the 1,248-byte rank part (`RankBoot.sgCompact`) at 0xfffb20; the rank tables come from PR 996's generator (`RankBoot.sg_install`, 24,367 steps for 22,699) and the quad loop is 2,640 steps shorter: synthSteps 106,282 -> 105,310.
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified 2026-12-16 by ty-perbole. Count plain and table pairs, join parity paths.
@@ -41,9 +44,9 @@ open DpBoot (tables fixedTail split_data table_bytes tail_len)
 
 variable {im : Image} {s t : MachineState}
 
-abbrev synthSteps := 106822
+abbrev synthSteps := 106825
 
-theorem restore (h : Schedule im) (hp : s.pc = 0x30d8) (hr : s.getReg .x2 = W 0xfff630)
+theorem restore (h : Schedule im) (hp : s.pc = 0x1c80) (hr : s.getReg .x2 = W 0xfff630)
     (empty : Blank s) (pre0 : DataAt FoldStream.src 0xfff630 s)
     (end0 : DataAt RankBoot.vsgCompact 0xfffd48 s) :
     ∃ t, Steps im s synthSteps synthSteps t ∧ t.pc = 0x2210 ∧
@@ -64,7 +67,8 @@ theorem restore (h : Schedule im) (hp : s.pc = 0x30d8) (hr : s.getReg .x2 = W 0x
     intro x hx _
     exact together x (by simp;omega)
   obtain ⟨w,vw,wp,fin,wf⟩ := RankBoot.vsg_install h.ranks vp packed
-  have wt := symRun_sound handoffBlock h.handoff w wp trivial
+  have wj := symRun_sound handoffJumpBlock h.handoffJ w wp trivial
+  have wt := symRun_sound handoffBlock h.handoff (handoffJumpBlock.res.toState w) rfl trivial
   have saved : DataAt (FoldStream.dst ++ tables) 0xff3c90 w := by
     apply keep_data r _ (by rw [List.length_append,len,table_bytes];decide)
     intro x _ hi
@@ -76,7 +80,7 @@ theorem restore (h : Schedule im) (hp : s.pc = 0x30d8) (hr : s.getReg .x2 = W 0x
     exact (wf x (by simp;omega)).trans (together x (by simp;omega))
   have a := joinData saved fin (by rw [List.length_append,len,table_bytes])
     (by rw [List.length_append,len,table_bytes])
-  exact ⟨_,((su.trans uv).trans vw).trans wt,rfl,rfl,rfl,a,frame⟩
+  exact ⟨_,((su.trans uv).trans vw).trans (wj.trans wt),rfl,rfl,rfl,a,frame⟩
 
 
 end ShrincsGolfCandidate.S2769.Machine.Vdp

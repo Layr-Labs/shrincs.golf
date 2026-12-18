@@ -1,6 +1,6 @@
--- Modified 2026-12-18 (Yukon, X3: packer callees in the conversion pad): the conversion pad holds the packer's moved callees (`hlpPackTail`) and 6 NOPs (`convert_tail`).
--- Modified 2026-12-18 (Yukon, X3: packer callees in the conversion pad): X1a part: four 4-word conversion heads + one 6-word setup (0x1444..0x149c), digits at 0x149c, return at 0x1568, 38 NOPs before the NTT driver at 0x1604 (`coefConvert_init` new); PiHiker's shared conversion entry (ConvShare, 2026-12-16) ported from our link W2b.
 -- Modified 2026-12-18 (Yukon, R1: packer route table): `routeTab` (148 words: 37 a route, the sign-extended `lui` operands of the old route code and a zero word) and `RouteTabAt` (the table at 0xfdf000); `PackSpec` takes `RouteTabAt`.
+-- Modified 2026-12-18 (Yukon, P7 = X1a + X1b on PR 1016, X1b part: fold table generator in the conversion pad): `foldTab` (RKursatV's 28 generator words) at 0x156c (`convert_tab`), 10 NOPs before the NTT driver; RKursatV's FoldGen.tabCode (public PR 998, submission 61aa268a) moves from the signer end (0x75ec) to 0x156c.
+-- Modified 2026-12-18 (Yukon, P7 = X1a + X1b on PR 1016, X1a part: shared conversion stubs): four 4-word conversion heads + one 6-word setup (0x1444..0x149c), digits at 0x149c, return at 0x1568, 38 NOPs before the NTT driver at 0x1604 (`coefConvert_init` new); PiHiker's shared conversion entry (ConvShare, 2026-12-16) ported from our link W2b.
 -- Modified 2026-12-16. Share signer coefficient conversion and embed the PR 978 NTT driver.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Update intermediate signer byte-size identities. Use the compact read-only data layout. Use the shortened NTT section size. Use the new symmetric table size.
@@ -560,13 +560,23 @@ open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 
 /-- Four four-word entry heads jump to one six-word setup, the shared digit loop and its return
-(PiHiker's ConvShare; Yukon X1a). After the return come the packer's moved callees (`hlpPackTail`,
-Yukon X3) and six never-executed NOPs, then the relocated NTT startup driver. -/
+(PiHiker's ConvShare; Yukon X1a). After the return come RKursatV's fold table generator (`foldTab`,
+Yukon X1b) and ten never-executed NOPs, then the relocated NTT startup driver. -/
 abbrev coefConvertEntry (l : Fin 4) : Word := TreeField.sharedEntry l
 abbrev mainEntry : Word := 0x1824#64
 
+/-- RKursatV's fold table generator (`FoldGen.tabCode`, public PR 998, submission 61aa268a), word for
+word: FoldGen imports this file, so `SparseTree.convert_tab_at` identifies the two by `rfl`. -/
+def foldTab : List (BitVec 32) := [
+  0x00900713#32, 0x00015283#32, 0x00210113#32, 0x00052023#32, 0x00450513#32, 0x00003337#32, 0x5c030313#32, 0x00060393#32,
+  0x00000e13#32, 0x02de7e33#32, 0x001e0e13#32, 0x00f2fe93#32, 0x01de0e33#32, 0x00fe7e13#32, 0x0042d293#32, 0x01cf1eb3#32,
+  0x01d36333#32, 0x03fe0eb3#32, 0x006e8eb3#32, 0x01d52023#32, 0x00450513#32, 0xfff38393#32, 0xfc0396e3#32, 0xfff70713#32,
+  0xfa0712e3#32, 0x00052023#32, 0x00450513#32, 0x00008067#32]
+
+theorem foldTab_length : foldTab.length = 28 := rfl
+
 def conversionPost (body : List (BitVec 32)) :=
-  hlpPackTail ++ (List.replicate 6 0x00000013#32 ++ (NttBoot.driver 0xcf1ff06f#32 ++ body))
+  foldTab ++ (List.replicate 10 0x00000013#32 ++ (NttBoot.driver 0xcf1ff06f#32 ++ body))
 
 def conversionShared (body : List (BitVec 32)) :=
   TreeField.conversionDigitCode ++ (0x00008067#32 :: conversionPost body)
@@ -588,7 +598,7 @@ theorem conversions_length : (conversions body).length = 249 + body.length := by
   have initLen : TreeField.shortInit.length = 6 := rfl
   simp only [conversions, conversionBlock, conversionShared, conversionPost,
     List.length_cons, List.length_append, List.length_replicate,
-    headLen, initLen, TreeField.conversion_digit_length, hlpPackTail_length, NttBoot.driver_length]
+    headLen, initLen, TreeField.conversion_digit_length, foldTab_length, NttBoot.driver_length]
   omega
 
 set_option maxRecDepth 8000 in
@@ -623,10 +633,10 @@ theorem coefConvert_ret :
 
 set_option maxRecDepth 8000 in
 set_option maxHeartbeats 2000000 in
-theorem convert_tail :
-    CodeAt (convertImage body extra) 0x156c hlpPackTail :=
+theorem convert_tab :
+    CodeAt (convertImage body extra) 0x156c foldTab :=
   ⟨by decide, by decide, by decide,
-    ⟨List.replicate 6 0x00000013#32 ++ (NttBoot.driver 0xcf1ff06f#32 ++ body), rfl⟩⟩
+    ⟨List.replicate 10 0x00000013#32 ++ (NttBoot.driver 0xcf1ff06f#32 ++ body), rfl⟩⟩
 
 set_option maxRecDepth 8000 in
 theorem convert_driver :

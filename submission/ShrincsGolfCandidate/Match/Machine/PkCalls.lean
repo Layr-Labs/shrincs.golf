@@ -1,3 +1,5 @@
+-- Modified 2026-12-18 (Yukon, merge M8: RKursatV's verifier from PR 1029 (b9562a43)): this file is RKursatV's PR 1029 version (verify foldhole, tramp and psplit); verifier 2,371 code words + 960 data bytes = 10,444 bytes.
+-- Modified 2026-12-18 (Yukon, verify foldhole): `run_survive` takes the first eight words and the tail of the packed-key routine separately, so the never-executed words 8..17 may hold other code.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 import ShrincsGolfCandidate.Match.Machine.PkWords
 import ShrincsGolfCandidate.Match.Machine.Hash
@@ -497,14 +499,11 @@ def surviveCode :=
 shrincs_block pSurvive := symRun ⟨true⟩ (surviveCode.take 8) 0x1000#64 60
 shrincs_block p18 := symRun ⟨true⟩ (part 18 15) 0x1000#64 60
 
-private theorem surviveFirst (hc : CodeAt im base surviveCode) (tail : TailAt im base)
+private theorem surviveFirst (code : CodeAt im base (surviveCode.take 8)) (tail : TailAt im base)
     (s : MachineState) (p : Node × Node) (z : BitVec 256) (hp : s.pc = base)
     (ho : HoutAt s z) (hsum : s.getMem 0x3530#64 = BitVec.ofNat 64 (pkSumOf p.1 p.2)) :
     SimRun im s (hQuery (wireHRep 3 0 0 8 0 z)) 34 (fun t ans c =>
       t.pc = pc base 34 ∧ Context t p 0 ∧ HoutAt t ans ∧ Frame s t ∧ Cost c 42 1) := by
-  have code : CodeAt im base (surviveCode.take 8) := by
-    simpa only [List.drop_zero, Nat.mul_zero, BitVec.add_zero] using
-      CodeAt.sub hc 0 8 (by decide)
   have st := symRun_reloc pSurvive rfl code s hp (by
     simp [Result.obligs,pSurvive.res,Oblig.all,Oblig.holds,Addr.eval,E.eval] <;> decide)
   have jump : pSurvive.res.pc.eval s + (base - 0x1000#64) = pc base 18 := by
@@ -540,14 +539,13 @@ private theorem surviveFirst (hc : CodeAt im base surviveCode) (tail : TailAt im
   simp only [Cost, ExecCost.add, Nat.zero_add] at ct ⊢
   omega
 
-theorem run_survive (hc : CodeAt im base surviveCode)
-    (s : MachineState) (p : Node × Node) (a : BitVec 256)
+theorem run_survive (hc : CodeAt im base (surviveCode.take 8))
+    (tail : CodeAt im (pc base 18) (CODE_pk_chain.drop 18)) (s : MachineState) (p : Node × Node) (a : BitVec 256)
     (hp : s.pc = base) (_hi : RootInput s p)
     (_ha : nodeHiBit p.1 = 0) (_hb : nodeHiBit p.2 = 0) (ho : HoutAt s a)
     (hsum : s.getMem 0x3530#64 = BitVec.ofNat 64 (pkSumOf p.1 p.2)) :
     SimRun im s (repeats p a) 82 (fun t pk c =>
       t.pc = pc base 82 ∧ t.getReg .x12 = ADDR_HOUT ∧ PackedAt t pk ∧ Frame s t ∧ Cost c 104 2) := by
-  have tail : TailAt im base := CodeAt.sub hc 18 64 (by decide)
   exact runFromFirst tail s p a (surviveFirst hc tail s p a hp ho hsum)
 
 end ShrincsGolfCandidate.S2769.Machine.Pk

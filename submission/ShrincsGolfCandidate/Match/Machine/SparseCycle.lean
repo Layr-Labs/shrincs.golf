@@ -1,5 +1,4 @@
--- Modified 2026-12-18 (Yukon, merge M: hashsmasher420's gen-in-holes from PR 1017 (submission dff842df) on ty-perbole's PR 1016 (1faf5c68)): `win_at` lifts through `lift_hi` (its word lies above both holes). This file is the PR 1017 version, unchanged.
--- Modified 2026-12-17 (Yukon, gen in holes on PR 1008): `win_at` lifts through `lift_hi` (its word lies above the patched holes).
+-- Modified 2026-12-18 (Yukon, rank loop in dead words on PR 1021): `win_at` lifts through `lift_hi` (its word lies above both holes).
 -- Modified 2026-12-16. Call the shared leaf initializer and relink the fresh-row loop.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.

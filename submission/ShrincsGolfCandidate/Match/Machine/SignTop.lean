@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 (Yukon, merge M2: the packer's tail (quad routine and helper block) moved into dead runtime words, on hashsmasher420's rank loop in dead words from PR 1022 (14d5b6b5) on prasincs's PR 1021 (7080b0b2), with hashsmasher420's gen-in-holes machinery from PR 1017 (dff842df)): the packer is 166 words, so the tail is 416 words and the signer image 27,496 bytes; `close_sites` takes the quad routine at 0x24e0 (`quadHole`) and the helper block at 0x2540 (`seg6Hole`) for `pack_run`.
 -- Modified 2026-12-18 (Yukon, rank loop in dead words on PR 1021): the signer image is 27,756 bytes (start-up code in dead runtime words); `parts_batch_at` checks the hole condition for the batch block at 0x1c48 (`DpBoot.clear`).
 -- Modified 2026-12-18 (Yukon, R1: packer route table): `HeaderSpec` takes `RouteTabAt` (from `Parts.Inputs`); the packer is 231 words, so the tail is 481 words and the signer image 28112 bytes.
 -- Modified 2026-12-18 (Yukon, P7 = X1a + X1b on PR 1016, X1b part: fold table generator in the conversion pad): signer 28,492 bytes; RKursatV's FoldGen.tabCode (public PR 998, submission 61aa268a) moves from the signer end (0x75ec) to 0x156c.
@@ -369,7 +370,7 @@ theorem parts_length (len : gap.length = 1351) :
     show Loop.Fields.finish.length = 28 from rfl]
   omega
 
-theorem parts_fit (len : gap.length = 1351) (limit : tail.length = 481) :
+theorem parts_fit (len : gap.length = 1351) (limit : tail.length = 416) :
     (parts gap tail fOpen).Fits := by
   refine ⟨by simp only [parts,List.length_cons,List.length_nil,List.length_take,
     List.length_append,List.length_replicate]; omega,Nat.zero_le _,rfl,?_,
@@ -378,7 +379,7 @@ theorem parts_fit (len : gap.length = 1351) (limit : tail.length = 481) :
   change 140252+4*(3103+tail.length)+0 < 2^20
   omega
 
-theorem parts_size (len : gap.length = 1351) (limit : tail.length = 481) :
+theorem parts_size (len : gap.length = 1351) (limit : tail.length = 416) :
     (parts gap tail fOpen).image.byteSize = 25832 + 4*tail.length := by
   rw [Parts.byteSize _ (parts_fit len limit),parts_length len]
   change 13420+4*(3103+tail.length)+0 = _
@@ -420,7 +421,7 @@ theorem parts_batch_at (fit : (parts gap tail fOpen).Fits) (hf : fOpen.length �
   exact sub
 
 section
-variable (len : gap.length = 1351) (limit : tail.length = 481)
+variable (len : gap.length = 1351) (limit : tail.length = 416)
     {imgs : Program → Image} (image : imgs .sign = (parts gap tail fOpen).image)
     (work : let p := parts gap tail fOpen
       (∀ k, Loop.Row.At p k) → CodeAt p.image 0x544c (Loop.Carry.code 0) →
@@ -445,7 +446,7 @@ theorem parts_ok : Top.ProgOkP layout69 imgs .sign :=
 end
 
 section
-variable (len : gap.length = 1351) (limit : tail.length = 481)
+variable (len : gap.length = 1351) (limit : tail.length = 416)
     {imgs : Program → Image} (image : imgs .sign = (parts gap tail fOpen).image)
     (work : let p := parts gap tail fOpen
       CodeAt p.image 0x5114 Loop.Row.scanRankCode →
@@ -829,7 +830,7 @@ open ShrincsGolfCandidate.S2795.Machine.Base
 set_option maxRecDepth 8000
 
 theorem sign_of_rounds {suffix tail : List (BitVec 32)} (len : suffix.length = 1265)
-    (limit : tail.length = 481) {imgs : Program → Image}
+    (limit : tail.length = 416) {imgs : Program → Image}
     (image : imgs .sign = (parts (FtsSignP.controller ++ suffix) tail).image)
     (work : let p := parts (FtsSignP.controller ++ suffix) tail
       CodeAt p.image 0x5614 suffix → CodeAt p.image 0x6a48 tail →
@@ -873,7 +874,7 @@ theorem fGap_linked {im : Image} (hr : row.length ≤ 424) (ho : owner.length �
 
 /-- This conclusion is the two-placement obligation used by the certificate. -/
 theorem fGap_runs (hr : row.length ≤ 424) (ho : owner.length ≤ 304)
-    (hs : search.length ≤ 537) (limit : tail.length = 481)
+    (hs : search.length ≤ 537) (limit : tail.length = 416)
     (prep : ∀ {im : Image}, CodeAt im 0x5614 row → FtsSignP.RowRun im)
     (own : ∀ {im : Image}, CodeAt im 0x5cb4 owner → FtsSignP.OwnerRun im)
     (cont : let p := parts (fGap row owner search) tail
@@ -899,7 +900,7 @@ theorem grid_length (hw : walk.length ≤ 485) :
   omega
 
 theorem grid_runs (hr : row.length ≤ 424) (ho : owner.length ≤ 304)
-    (hw : walk.length ≤ 485) (limit : tail.length = 481)
+    (hw : walk.length ≤ 485) (limit : tail.length = 416)
     (prep : ∀ {im : Image}, CodeAt im 0x5614 row → FtsSignP.RowRun im)
     (own : ∀ {im : Image}, CodeAt im 0x5cb4 owner → FtsSignP.OwnerRun im)
     (cont : let p := parts (gridGap row owner walk) tail
@@ -920,7 +921,7 @@ theorem walk_length (hw : walk.length ≤ 328) :
   omega
 
 theorem walk_runs (hr : row.length ≤ 424) (ho : owner.length ≤ 304)
-    (hw : walk.length ≤ 328) (limit : tail.length = 481)
+    (hw : walk.length ≤ 328) (limit : tail.length = 416)
     (prep : ∀ {im : Image}, CodeAt im 0x5614 row → FtsSignP.RowRun im)
     (own : ∀ {im : Image}, CodeAt im 0x5cb4 owner → FtsSignP.OwnerRun im)
     (cont : let p := parts (gridGap row owner (Sr.UO.Guard.Grid.Walk.code ++ walk)) tail
@@ -1051,7 +1052,7 @@ open Sr.UO.Guard.Grid
 The tail after the division routine is still available for the opening code. -/
 theorem prepared_runs {body extra : List (BitVec 32)}
     (hb : body.length ≤ 184)
-    (limit : carryCode.length + extra.length = 481)
+    (limit : carryCode.length + extra.length = 416)
     (cont : let gap := gridGap FtsSignP.prepareCode FtsSignP.ownerCode (Walk.code ++ (Route.code ++ body))
       let p := parts gap (carryCode ++ extra)
       Walk.At p.image → Sr.UO.Guard.Blocks p.image → CodeAt p.image 0x2414 Sr.UO.Guard.pickCode →
@@ -1796,10 +1797,10 @@ theorem tail_length : b.tail.length = 250 + packCode.length := by
     List.length_append,pad_length b.hh]
   omega
 
-theorem limit : b.tail.length = 481 := by
+theorem limit : b.tail.length = 416 := by
   rw [b.tail_length,packCode,RvsPackP.packCodeImpl_len]
 
-theorem size : b.parts.image.byteSize = 27756 := by
+theorem size : b.parts.image.byteSize = 27496 := by
   rw [parts,Signer.parts_size b.length b.limit,b.tail_length,packCode,RvsPackP.packCodeImpl_len]
 
 structure Proofs : Prop where
@@ -1845,7 +1846,9 @@ theorem close_sites (proof : b.Proofs) {im : Image} (h : CodeAt im 0x6a48 b.tail
     (carry : CodeAt im 0x61d4 carryCode) (read : CodeAt im 0x6694 b.reread)
     (fo : CodeAt im 0x1c48 b.fOpen)
     (hole : CodeAt im 0x651c ShrincsGolfCandidate.S2769.Machine.hlpMuladd)
-    (varHole : CodeAt im 0x1e94 ShrincsGolfCandidate.S2769.Machine.hlpEmitVar) : Closing im := by
+    (varHole : CodeAt im 0x1e94 ShrincsGolfCandidate.S2769.Machine.hlpEmitVar)
+    (quadHole : CodeAt im 0x24e0 DpBoot.quadWords)
+    (seg6Hole : CodeAt im 0x2540 DpBoot.seg6Words) : Closing im := by
   have l := b.tail_at h carry read fo
   have hmul : CodeAt im (0x6e30#64 - BitVec.ofNat 64 (4 * 581))
       ShrincsGolfCandidate.S2769.Machine.hlpMuladd :=
@@ -1853,8 +1856,16 @@ theorem close_sites (proof : b.Proofs) {im : Image} (h : CodeAt im 0x6a48 b.tail
   have hvar : CodeAt im (0x6e30#64 - BitVec.ofNat 64 (4 * 5095))
       ShrincsGolfCandidate.S2769.Machine.hlpEmitVar :=
     (by rwa [show (0x6e30#64 : Word) - BitVec.ofNat 64 (4 * 5095) = 0x1e94#64 from by decide])
+  have hquad : CodeAt im (0x6e30#64 - BitVec.ofNat 64 (4 * 4692)) RvsPackP.quadCode := by
+    rw [show (0x6e30#64 : Word) - BitVec.ofNat 64 (4 * 4692) = 0x24e0#64 from by decide,
+      show RvsPackP.quadCode = DpBoot.quadWords from by decide]
+    exact quadHole
+  have hseg6 : CodeAt im (0x6e30#64 - BitVec.ofNat 64 (4 * 4668)) RvsPackP.seg6 := by
+    rw [show (0x6e30#64 : Word) - BitVec.ofNat 64 (4 * 4668) = 0x2540#64 from by decide,
+      show RvsPackP.seg6 = DpBoot.seg6Words from by decide]
+    exact seg6Hole
   exact ⟨proof.reread l.reread,proof.fOpen l.fOpen,proof.paths l.paths,proof.chains l.chains,
-    proof.header l.header,l.carry,pack_run l.pack hmul hvar,scanRank,proof.bounds,proof.fields⟩
+    proof.header l.header,l.carry,pack_run l.pack hmul hvar hquad hseg6,scanRank,proof.bounds,proof.fields⟩
 
 structure GapAt (im : Image) : Prop where
   controller : FtsSignP.At im
@@ -1957,7 +1968,9 @@ theorem suffix (proof : b.Proofs)
   exact @suffix_run b.parts fit l.controller (FtsSignP.owner_run l.owner)
     (FtsSignP.prepare_run l.prepare) ⟨l.init,l.grid,l.jump,l.walk,l.route,proof.search l.search,
       proof.twins l.twins,l.retry,b.close_sites proof tail scanRank l.carry l.reread fo l.route.hole
-        (ShrincsGolfCandidate.S2769.Machine.Survive.Starts.Parts.unrank_tail_at (p := b.parts) fit),proof.range⟩
+        (ShrincsGolfCandidate.S2769.Machine.Survive.Starts.Parts.unrank_tail_at (p := b.parts) fit)
+        (ShrincsGolfCandidate.S2769.Machine.Survive.Starts.Parts.quad_tail_at (p := b.parts) fit)
+        (ShrincsGolfCandidate.S2769.Machine.Survive.Starts.Parts.seg6_tail_at (p := b.parts) fit),proof.range⟩
 
 theorem simulation (proof : b.Proofs) {imgs : Program → Image} (image : imgs .sign = b.parts.image) :
     Signer.Simulation imgs :=

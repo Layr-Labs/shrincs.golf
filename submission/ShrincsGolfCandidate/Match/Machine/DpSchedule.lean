@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 (Yukon, merge M2: the packer's tail (quad routine and helper block) moved into dead runtime words, on hashsmasher420's rank loop in dead words from PR 1022 (14d5b6b5) on prasincs's PR 1021 (7080b0b2), with hashsmasher420's gen-in-holes machinery from PR 1017 (dff842df)): the slot's last word (0x51b4) jumps to the start-up words at 0x20b8 (was 0x24e8).
 -- Modified 2026-12-18 (Yukon, rank loop in dead words on PR 1021): the slot's last word (0x51b4) jumps to the start-up words in dead runtime words at 0x24e8 (`0xb34fd06f`); the jump at 0x529c reaches the rank loop at 0x1f90 (`0xcf5fc06f`).
 -- Modified 2026-12-18 (Yukon, R1: packer route table): the slot's last word jumps to the appended start-up words (0x72f4); the rank loop is at 0x71cc.
 -- Modified 2026-12-18 (Yukon, P7 = X1a + X1b on PR 1016, X1b part: fold table generator in the conversion pad): the two glue calls (0x52b8, 0x52c4) reach the fold table generator at 0x156c; RKursatV's FoldGen.tabCode (public PR 998, submission 61aa268a) moves from the signer end (0x75ec) to 0x156c.
@@ -47,7 +48,7 @@ scratch row. -/
 def contCode : List (BitVec 32) := [0x00ff54b7#32, 0xa4048493#32, 0x00fe15b7#32, 0x80058593#32, 0x00100393#32, 0x0075b023#32]
 /-- The nine words at 0x51ac: the second half of the second unpack header (`LzSg.slotCode`),
 then `contCode`. -/
-def prepareCode : List (BitVec 32) := [0x1da58513#32, 0x01000637#32, 0xb34fd06f#32] ++ contCode
+def prepareCode : List (BitVec 32) := [0x1da58513#32, 0x01000637#32, 0xf05fc06f#32] ++ contCode
 shrincs_block prepareBlock := symRun {} contCode 0x51b8#64 6
 
 def seedACode : List (BitVec 32) := [0x00100513#32, 0xfb9ff0ef#32]

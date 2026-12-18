@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 (Yukon, signer S): the epilogue's absolute jump goes to the chains block at 0x20f8 (lui x5, 0x2; jalr x0, 248(x5)).
 -- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
@@ -90,8 +91,8 @@ def pathsCode : List (BitVec 32) := [
   0x76368693#32, -- 53: addi  a3, a3, 1891        -- htCarryT 3 = 55139
   0x00c00aef#32, -- 54: jal   s5, +12             -- call open_path_sub
   -- [55..57) Epilogue: absolute jump to 0x6bac
-  0x000072b7#32, -- 55: lui x5, 0x7
-  0xbac28067#32, -- 56: jalr x0, x5, -1108
+  0x000022b7#32, -- 55: lui x5, 0x2
+  0x0f828067#32, -- 56: jalr x0, x5, 248
   -- [57..89) Subroutine open_path_sub
   0x00591293#32, -- 57: slli  t0, s2, 5
   0x005482b3#32, -- 58: add   t0, s1, t0
@@ -1018,7 +1019,7 @@ private theorem layer3_setup {im : Image} (hc : CodeAt im 0x6a48 pathsCode)
 
 private theorem epi_run {im : Image} (hc : CodeAt im 0x6a48 pathsCode)
     {s : MachineState} (hp : s.pc = pcP 55) :
-    ∃ t, Steps im s 2 2 t ∧ t.pc = 0x6bac#64 ∧ ∀ a, t.getMem a = s.getMem a :=
+    ∃ t, Steps im s 2 2 t ∧ t.pc = 0x20f8#64 ∧ ∀ a, t.getMem a = s.getMem a :=
   ⟨_, step_blk blkEpi hc (by decide) hp trivial, rfl, fun _ => rfl⟩
 
 theorem paths_main {im : Image} (hc : CodeAt im 0x6a48 pathsCode) : PathsSpec im := by

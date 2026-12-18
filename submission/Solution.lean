@@ -1,3 +1,8 @@
+-- Modified 2026-12-18 (Yukon, merge M9: RKursatV's signer from PR 1037 (92501051); kasimir47's verifier from PR 1035 (6439128f)): keygen 7,305 and signer 26,032 (PR 1037), verifier 10,320 (PR 1035), total 43,657 bytes.
+-- Modified 2026-12-18 (Yukon, signer S): total 43,781 bytes (signer 26,032: the lower search shares the selector's walk).
+-- Modified 2026-12-18 (Yukon, signer C): total 44,149 bytes (signer F tables generated at start-up).
+-- Modified 2026-12-18 (Yukon, signer B): total 44,305 bytes (signer 26,556).
+-- Modified 2026-12-18 (Yukon, signer A): total 44,581 bytes (signer 26,832).
 -- Modified 2026-12-18 (Yukon, merge M8: RKursatV's keygen fs cut from PR 1029 (b9562a43); RKursatV's keygen u18 cut from PR 1029 (b9562a43); RKursatV's keygen sch cut from PR 1029 (b9562a43); RKursatV's keygen ord cut from PR 1029 (b9562a43); RKursatV's keygen dfr cut from PR 1029 (b9562a43)): keygen 7,305 (M7's keygen with RKursatV's five keygen cuts; his header lines of them follow), signer 27,132 (M7), verifier 10,444 (RKursatV's PR 1029, merge M8 line below), total 44,881 bytes.
 -- Modified 2026-12-18 (Yukon, keygen dfr): the keygen ascent sets the default prefix counts before its parent test, so its jump over them is gone (-4 B).
 -- Modified 2026-12-18 (Yukon, keygen fs): the keygen fold set-up builds x12 and x22 from x26 and x19 with one addi each; keygen PCs from 0x15ac on move down by 8 (-8 B).
@@ -81,7 +86,7 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 44881 :=
+    (submission.image .verify).byteSize = 43657 :=
   Draft.scheduled_bytes submission rfl
 
 theorem certificate : ShrincsGolf.Certificate submission 550800 :=

@@ -1,3 +1,4 @@
+-- Modified 2026-12-17. Relink signer startup for the 6,451-word runtime after integrating the PR 1007 header with PR 1008.
 -- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): the entry jump reaches the fold glue at 0x52a0 first; `FoldGen.sg_fold_run` (new): the glue and two runs of RKursatV's fold table generator (FoldGen.tabCode, public PR 998, submission 61aa268a), appended at 0x7930 (`genCode`, 100 words), write the two fold tables (3,504 bytes at 0xff3c90, `sg_fold_bytes`) from the descriptors at the start of the data, then the unpacking stage runs as before; the signer image is 6,760 words and the stored segment 2,400 bytes at 0xfff6a0; set-up +12,169 steps and +17,299 cycles for the tables.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): the 71 loop words of PR 996's rank generator and a jump back (`genCode`, 72 words) are appended after the last runtime word at 0x7810 (`gen_at`); the signer image is 6,732 words; the stored segment is 3,024 bytes at 0xfff430.
 -- Modified 2026-12-16 by ty-perbole. Link the quad packer from Sikloon-btc PR 994 at 0x7174.
@@ -24,7 +25,7 @@ import ShrincsGolfCandidate.Match.Machine.FoldGen
 /-! # The signer's fold tables from RKursatV's table generator (Yukon, PR 1006 signer)
 
 The glue at `0x52a0` (`DpBoot.glueCode`, reached by the entry jump) runs `FoldGen.tabCode`
-(RKursatV, public PR 998, submission 61aa268a), appended at `0x7930`, twice: the odd table
+(RKursatV, public PR 998, submission 61aa268a), appended at `0x75ec`, twice: the odd table
 (43 cells a row, modulus 7, descriptors `descOdd`) at `0xff3c90` and the even table (54 cells,
 modulus 6, `descEven`) after it.  The 18 descriptor halfwords are the first 36 bytes of the
 signer's data segment at `0xfff6a0`, read through `sp`; `sp` ends at the packed stream. -/
@@ -72,7 +73,7 @@ private theorem sgJump {im : Image} {s : MachineState} {p : Word} {d : BitVec 21
 /-- The glue and both tables: from `0x52a0` with `sp` at the data segment to `0x5368` with `sp`
 after the descriptors; only `[0xff3c90, 0xff4a40)` is written. -/
 theorem sg_fold_run {im : Image} (hg : CodeAt im 0x52a0#64 DpBoot.glueCode)
-    (hT : CodeAt im 0x7930#64 tabCode)
+    (hT : CodeAt im 0x75ec#64 tabCode)
     (s : MachineState) (hpc : s.pc = 0x52a0#64) (hx2 : s.getReg .x2 = W 0xfff6a0)
     (hD : DataAt LzSg.data 0xfff6a0 s)
     (hz : ∀ k : Word, 0xff3c90 ≤ k.toNat → k.toNat < 0xff4a40 → s.getMem k = 0#64) :
@@ -96,11 +97,11 @@ theorem sg_fold_run {im : Image} (hg : CodeAt im 0x52a0#64 DpBoot.glueCode)
   have hu1_30 : u1.getReg .x30 = W 32768 := rfl
   have hu1_31 : u1.getReg .x31 = W 72 := rfl
   -- jal ra, tab (odd table)
-  have hf1 : fetch im u1 = some (.base (.JAL .x1 9848#21)) := by
-    rw [CodeAt.fetch_at hg 6 0x678020ef#32 rfl u1 (by rw [hu1_pc]; rfl)]; rfl
+  have hf1 : fetch im u1 = some (.base (.JAL .x1 9012#21)) := by
+    rw [CodeAt.fetch_at hg 6 0x334020ef#32 rfl u1 (by rw [hu1_pc]; rfl)]; rfl
   have hj1 := BootNtt.Steps.of_jal_reg hf1
-  let u2 := (u1.setReg .x1 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 9848#21)
-  have hu2_pc : u2.pc = 0x7930#64 := by show u1.pc + signExtend21 9848#21 = _; rw [hu1_pc]; rfl
+  let u2 := (u1.setReg .x1 (u1.pc + 4#64)).setPC (u1.pc + signExtend21 9012#21)
+  have hu2_pc : u2.pc = 0x75ec#64 := by show u1.pc + signExtend21 9012#21 = _; rw [hu1_pc]; rfl
   have hu2_reg : ∀ x, x ≠ .x1 → u2.getReg x = u1.getReg x := fun x hx => by
     simp only [u2, MachineState.getReg_setPC]; exact MachineState.getReg_setReg_ne _ _ _ _ (Ne.symm hx)
   have hu2_ra : u2.getReg .x1 = 0x52bc#64 := by
@@ -133,11 +134,11 @@ theorem sg_fold_run {im : Image} (hg : CodeAt im 0x52a0#64 DpBoot.glueCode)
   have hu4_31 : u4.getReg .x31 = W 72 :=
     (hu3_pres .x31 (by decide)).trans ((hu2_reg .x31 (by decide)).trans hu1_31)
   -- jal ra, tab (even table)
-  have hf2 : fetch im u4 = some (.base (.JAL .x1 9836#21)) := by
-    rw [CodeAt.fetch_at hg 9 0x66c020ef#32 rfl u4 (by rw [hu4_pc]; rfl)]; rfl
+  have hf2 : fetch im u4 = some (.base (.JAL .x1 9000#21)) := by
+    rw [CodeAt.fetch_at hg 9 0x328020ef#32 rfl u4 (by rw [hu4_pc]; rfl)]; rfl
   have hj2 := BootNtt.Steps.of_jal_reg hf2
-  let u5 := (u4.setReg .x1 (u4.pc + 4#64)).setPC (u4.pc + signExtend21 9836#21)
-  have hu5_pc : u5.pc = 0x7930#64 := by show u4.pc + signExtend21 9836#21 = _; rw [hu4_pc]; rfl
+  let u5 := (u4.setReg .x1 (u4.pc + 4#64)).setPC (u4.pc + signExtend21 9000#21)
+  have hu5_pc : u5.pc = 0x75ec#64 := by show u4.pc + signExtend21 9000#21 = _; rw [hu4_pc]; rfl
   have hu5_reg : ∀ x, x ≠ .x1 → u5.getReg x = u4.getReg x := fun x hx => by
     simp only [u5, MachineState.getReg_setPC]; exact MachineState.getReg_setReg_ne _ _ _ _ (Ne.symm hx)
   have hu5_ra : u5.getReg .x1 = 0x52c8#64 := by
@@ -228,8 +229,8 @@ theorem embedded_length : embedded.length = 173 := by
   rw [embedded,List.length_append,synth_length,LzSg.stage_length]
 
 /-- The 71 loop words of PR 996's rank generator and the jump back to its final word at 0x52d8,
-appended after the last runtime word (at 0x7810), then RKursatV's table generator (at 0x7930). -/
-def genCode : List (BitVec 32) := RankBoot.CwGen.sl 13 71 ++ [0x9adfd06f#32] ++ FoldGen.tabCode
+appended after the last runtime word (at 0x74cc), then RKursatV's table generator (at 0x75ec). -/
+def genCode : List (BitVec 32) := RankBoot.CwGen.sl 13 71 ++ [0xcf1fd06f#32] ++ FoldGen.tabCode
 
 theorem loop_len : (RankBoot.CwGen.sl 13 71).length = 71 := rfl
 
@@ -252,19 +253,19 @@ theorem code_at {p : Word} {ws : List (BitVec 32)}
     show 1+(j-1) = (p.toNat-0x1000)/4 by unfold j; omega]
   exact pref.trans (List.prefix_append _ _)
 
-theorem program_length (len : im.code.length = 6660) :
-    (program im pre).code.length = 6760 := by
+theorem program_length (len : im.code.length = 6451) :
+    (program im pre).code.length = 6551 := by
   rw [program,List.length_cons,List.length_append,List.length_drop,len,genCode_len]
 
-theorem gen_at (len : im.code.length = 6660) : CodeAt (program im pre) 0x7810 genCode := by
-  have body : (entry :: im.code.drop 1).length = 6660 := by
+theorem gen_at (len : im.code.length = 6451) : CodeAt (program im pre) 0x74cc genCode := by
+  have body : (entry :: im.code.drop 1).length = 6451 := by
     rw [List.length_cons,List.length_drop,len]
   apply CodeAt.of_append (pre:=entry :: im.code.drop 1) (post:=[])
   · simp only [program,List.append_nil,List.cons_append]
   · rw [body] <;> rfl
   · rw [body,genCode_len] <;> decide
 
-theorem program_at (len : im.code.length = 6660)
+theorem program_at (len : im.code.length = 6451)
     (boot : CodeAt (program im pre) 0x5144 embedded) :
     CodeAt (program im pre) 0x1000 [entry] ∧
     Schedule (program im pre) ∧
@@ -288,7 +289,7 @@ private theorem jump {s : MachineState} {p : Word} {d : BitVec 21}
 abbrev setupSteps := NttBoot.bootSteps + synthSteps + LzSg.stageSteps + 12169
 abbrev setupCycles := NttBoot.bootCycles + synthSteps + LzSg.stageSteps + 17299
 
-theorem startup {s : MachineState} (len : im.code.length = 6660)
+theorem startup {s : MachineState} (len : im.code.length = 6451)
     (boot : CodeAt (program im pre) 0x5144 embedded)
     (driverAt : CodeAt (program im pre) 0x1604 (NttBoot.driver rear))
     (np : pre.length = 4896) (full : pre ++ FoldStream.dst = SigWindow.dst)
@@ -307,7 +308,7 @@ theorem startup {s : MachineState} (len : im.code.length = 6660)
   have su0 : Steps (program im pre) s 1 1 u0 :=
     jump ((CodeAt.fetch_at hf 0 entry rfl s hp).trans dec) (by rw [hp];rfl)
   have hg := gen_at (pre:=pre) len
-  have hT : CodeAt (program im pre) 0x7930 FoldGen.tabCode := CodeAt.sub hg 72 28 (by decide)
+  have hT : CodeAt (program im pre) 0x75ec FoldGen.tabCode := CodeAt.sub hg 72 28 (by decide)
   obtain ⟨f,sf,fp,f2,fd,fm⟩ := FoldGen.sg_fold_run h.foldGlue hT u0 rfl
     (MachineState.getReg_setPC.trans hr0)
     (fun i hi => MachineState.getMem_setPC.trans (ld0 i hi))
@@ -330,8 +331,8 @@ theorem startup {s : MachineState} (len : im.code.length = 6660)
   have empty : Blank u := by
     intro q lq uq
     exact (um' (W q) (Or.inl (by rw [bv_ofNat_toNat_of_lt (by omega)];omega))).trans (empty0 q lq uq)
-  have hloop : CodeAt (program im pre) 0x7810 (RankBoot.CwGen.sl 13 71) := CodeAt.sub hg 0 71 (by decide)
-  have hback : CodeAt (program im pre) 0x792c [0x9adfd06f#32] := CodeAt.sub hg 71 1 (by decide)
+  have hloop : CodeAt (program im pre) 0x74cc (RankBoot.CwGen.sl 13 71) := CodeAt.sub hg 0 71 (by decide)
+  have hback : CodeAt (program im pre) 0x75e8 [0xcf1fd06f#32] := CodeAt.sub hg 71 1 (by decide)
   obtain ⟨v,uv,vp,vr,vz,vd,vm⟩ := restore (s:=u) h up empty ld lc np hloop hback full
   obtain ⟨x,i,c,vx,hi,hc',xp,xr,xd,xm⟩ :=
     install (s:=v) (a:=0xfe05f0) (suffix:=pre ++ FoldStream.dst ++ tables ++ fixedTail) driverAt ⟨2096368#21,rfl,rfl⟩ vp vr (by decide)

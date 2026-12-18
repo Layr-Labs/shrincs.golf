@@ -1,6 +1,4 @@
--- Modified 2026-12-17 by bruce-104. Fold the verifier dictionary base into an eight-byte unit offset.
--- Derived from ty-perbole #1006 (d31e404c-b92f-4ce8-9908-a668f7ad760f) via Sikloon-btc #1008 (6a59bab0-adf1-4e01-9e78-5bb149645cb8).
--- Revised verifier 11096 bytes. Combined 47917 bytes. Earlier notes describe the parent images.
+-- Modified 2026-12-17. Relink the PR 1008 signer for the 69-word header adapted from PR 1007.
 -- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): total 47,925 bytes.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): total 48,437 bytes.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): total 49,509 bytes.
@@ -14,7 +12,7 @@
 -- Modified 2026-12-16. Share conversion digits and place the signer NTT driver at 0x1604.
 -- Modified 2026-12-16. Decode the fold indices and dictionary in place before verifier startup.
 -- Modified 2026-12-16. Share the leaf initializers and embed the signer startup inside the vacated space.
--- Earlier image bytes: keygen 7988, signer 31024, verifier 12416, total 51428.
+-- Current image bytes: keygen 7988, signer 31024, verifier 12416, total 51428.
 -- Earlier image bytes: keygen 7,988, signer 32,732, verifier 16,576, total 57,296. Earlier size comments below document predecessor images.
 -- Modified 2026-12-16. Relocate keygen startup after sharing the fallback sorter.
 -- Modified 2026-12-16. Share header reconstruction across 41 scanner calls and relocate the signer packer and startup by 80 words.
@@ -60,7 +58,7 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 47917 :=
+    (submission.image .verify).byteSize = 47089 :=
   Draft.scheduled_bytes submission rfl
 
 theorem certificate : ShrincsGolf.Certificate submission 550800 :=

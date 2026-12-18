@@ -1,4 +1,3 @@
--- Modified 2026-12-17 by bruce-104. Fold the verifier dictionary base into an eight-byte unit offset.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the disk starts at 0xfff910 (0x600 higher: the rank part is 1,536 bytes shorter) and the decoder moved up by 56 words to 0x33e4; its addresses follow.
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified 2026-12-16 by ty-perbole. Count plain and table pairs, join parity paths.
@@ -34,8 +33,8 @@ def key (i : Nat) : Word :=
   (extractHalfword m (a%8/2)).zeroExtend 64
 
 def decode (x : Word) : Word :=
-  let y := x &&& 63#64
-  ((((x >>> (6 : Nat)) <<< (13 : Nat)) + (y + (y <<< (3 : Nat)))) + 1729#64) <<< (3 : Nat)
+  let y := (x &&& 63#64) <<< (3 : Nat)
+  ((x >>> (6 : Nat)) <<< (16 : Nat)) + (y + (y <<< (3 : Nat))) + 0x3608#64
 
 def value (i : Nat) : Word := if key i = 0#64 then 0 else decode (key i)
 def price (i : Nat) : Nat := if key i = 0#64 then 2 else 10
@@ -211,23 +210,25 @@ theorem Data.result (d : Data s 206) : DataAt out 0xfff7e8 s := by
     show dst (2*j+1)%8/4 = 1 by unfold dst; omega] at hi
   exact unique _ _ (lo.trans cv.1) (hi.trans cv.2)
 
-shrincs_block mathBlock := symRun {} ((dictionary.drop 2).take 8) 0x3434#64 8
-shrincs_block advanceBlock := symRun {} ((dictionary.drop 11).take 3) 0x3458#64 3
-shrincs_block doneBlock := symRun {} ((dictionary.drop 14).take 1) 0x3464#64 1
+shrincs_block setupBlock := symRun {} ((dictionary.drop 0).take 2) 0x342c#64 2
+shrincs_block mathBlock := symRun {} ((dictionary.drop 4).take 8) 0x343c#64 8
+shrincs_block advanceBlock := symRun {} ((dictionary.drop 13).take 3) 0x3460#64 3
+shrincs_block doneBlock := symRun {} ((dictionary.drop 16).take 1) 0x346c#64 1
 
 structure Regs (s : MachineState) (i : Nat) : Prop where
   sp : s.getReg .x2 = W 0xfff630
+  base : s.getReg .x11 = 0x3608#64
   dest : s.getReg .x10 = W (dst i)
   ptr : s.getReg .x28 = W (src i)
 
-def pos (i : Nat) : Word := if i=206 then 0x3464#64 else 0x342c#64
+def pos (i : Nat) : Word := if i=206 then 0x346c#64 else 0x3434#64
 
-theorem load (hc : CodeAt im 0x342c dictionary) (hp : s.pc = 0x342c)
+theorem load (hc : CodeAt im 0x342c dictionary) (hp : s.pc = 0x3434)
     (hi : i < 206) (r : Regs s i) (d : Data s i) :
-    ∃ u, Steps im s 1 1 u ∧ u.pc = 0x3430 ∧ Regs u i ∧
+    ∃ u, Steps im s 1 1 u ∧ u.pc = 0x3438 ∧ Regs u i ∧
       u.getReg .x6 = key i ∧ ∀ q, u.getMem q = s.getMem q := by
   have hf : fetch im s = some (.base (.LHU .x6 .x28 0)) :=
-    (CodeAt.fetch_at hc 0 0x000e5303#32 rfl s hp).trans rfl
+    (CodeAt.fetch_at hc 2 0x000e5303#32 rfl s hp).trans rfl
   have addr : s.getReg .x28 + signExtend12 0#12 = W (src i) := by
     rw [r.ptr]; exact BitVec.add_zero _
   have acc : accessValid (W (src i)) 2 = true := by
@@ -237,19 +238,19 @@ theorem load (hc : CodeAt im 0x342c dictionary) (hp : s.pc = 0x342c)
   let u := (s.setReg .x6 ((s.getHalfword (W (src i))).zeroExtend 64)).setPC (s.pc+4)
   have st : ordinaryStep s (.base (.LHU .x6 .x28 0)) = some u := by
     simp [ordinaryStep,memoryArgumentsValid,memAccess,execInstrBr,addr,acc,u]
-  refine ⟨u,Steps.step hf st (Steps.refl _),?_,⟨r.sp,r.dest,r.ptr⟩,?_,fun _ => rfl⟩
+  refine ⟨u,Steps.step hf st (Steps.refl _),?_,⟨r.sp,r.base,r.dest,r.ptr⟩,?_,fun _ => rfl⟩
   · change s.pc+4 = _
     rw [hp]; rfl
   · exact d.next i le_rfl hi
 
-theorem front (hc : CodeAt im 0x342c dictionary) (hp : s.pc = 0x342c)
+theorem front (hc : CodeAt im 0x342c dictionary) (hp : s.pc = 0x3434)
     (hi : i < 206) (r : Regs s i) (d : Data s i) :
-    ∃ u, Steps im s (price i) (price i) u ∧ u.pc = 0x3454 ∧ Regs u i ∧
+    ∃ u, Steps im s (price i) (price i) u ∧ u.pc = 0x345c ∧ Regs u i ∧
       u.getReg .x6 = value i ∧ ∀ q, u.getMem q = s.getMem q := by
   obtain ⟨v,sv,pv,rv,x,m⟩ := load hc hp hi r d
   have hf : fetch im v = some (.base (.BEQ .x6 .x0 36)) :=
-    (CodeAt.fetch_at hc 1 0x02030263#32 rfl v pv).trans rfl
-  let w := v.setPC (if key i = 0#64 then 0x3454 else 0x3434)
+    (CodeAt.fetch_at hc 3 0x02030263#32 rfl v pv).trans rfl
+  let w := v.setPC (if key i = 0#64 then 0x345c else 0x343c)
   have br : Steps im v 1 1 w := by
     refine Steps.step hf ?_ (Steps.refl _)
     change some (if (v.getReg .x6 == 0#64) = true then v.setPC (v.pc+36)
@@ -258,22 +259,23 @@ theorem front (hc : CodeAt im 0x342c dictionary) (hp : s.pc = 0x342c)
     split <;> rfl
   by_cases z : key i = 0#64
   · rw [price,if_pos z,value,if_pos z]
-    exact ⟨w,sv.trans br,if_pos z,⟨rv.sp,rv.dest,rv.ptr⟩,x.trans z,m⟩
+    exact ⟨w,sv.trans br,if_pos z,⟨rv.sp,rv.base,rv.dest,rv.ptr⟩,x.trans z,m⟩
   · rw [price,if_neg z,value,if_neg z]
-    have pw : w.pc = 0x3434 := if_neg z
-    have run := symRun_sound mathBlock (CodeAt.sub hc 2 8 (by decide)) w pw trivial
-    refine ⟨_,(sv.trans br).trans run,rfl,⟨rv.sp,rv.dest,rv.ptr⟩,?_,m⟩
+    have pw : w.pc = 0x343c := if_neg z
+    have run := symRun_sound mathBlock (CodeAt.sub hc 4 8 (by decide)) w pw trivial
+    refine ⟨_,(sv.trans br).trans run,rfl,⟨rv.sp,rv.base,rv.dest,rv.ptr⟩,?_,m⟩
     have w6 : w.getReg .x6 = key i := x
+    have w11 : w.getReg .x11 = 0x3608#64 := rv.base
     simp only [Result.toState,SymState.toState_getReg,mathBlock.res,RegFile.get,RegFile.set,
-      E.eval,BinOp.eval,w6]
+      E.eval,BinOp.eval,w6,w11]
     rfl
 
-theorem store (hc : CodeAt im 0x342c dictionary) (hp : s.pc = 0x3454)
+theorem store (hc : CodeAt im 0x342c dictionary) (hp : s.pc = 0x345c)
     (hi : i < 206) (r : Regs s i) (x : s.getReg .x6 = value i) (d : Data s i) :
-    ∃ t, Steps im s 1 1 t ∧ t.pc = 0x3458 ∧ Regs t i ∧ Data t (i+1) ∧
+    ∃ t, Steps im s 1 1 t ∧ t.pc = 0x3460 ∧ Regs t i ∧ Data t (i+1) ∧
       MemEqOutside [(0xfff7e8,0xfffb20)] s t := by
   have hf : fetch im s = some (.base (.SW .x10 .x6 0)) :=
-    (CodeAt.fetch_at hc 10 0x00652023#32 rfl s hp).trans rfl
+    (CodeAt.fetch_at hc 12 0x00652023#32 rfl s hp).trans rfl
   have addr : s.getReg .x10 + signExtend12 0#12 = W (dst i) := by
     rw [r.dest]; exact BitVec.add_zero _
   have hm : MEMORY_BYTES = 2^24 := rfl
@@ -285,7 +287,7 @@ theorem store (hc : CodeAt im 0x342c dictionary) (hp : s.pc = 0x3454)
     simp [ordinaryStep,memoryArgumentsValid,memAccess,execInstrBr,addr,acc,t,x]
   obtain ⟨wr,fr⟩ := put s (dst i) ((value i).truncate 32)
     (by unfold dst; omega) (by unfold dst; omega)
-  refine ⟨t,Steps.step hf st (Steps.refl _),?_,⟨r.sp,r.dest,r.ptr⟩,?_,?_⟩
+  refine ⟨t,Steps.step hf st (Steps.refl _),?_,⟨r.sp,r.base,r.dest,r.ptr⟩,?_,?_⟩
   · change s.pc+4 = _
     rw [hp]; rfl
   · exact d.step hi wr ⟨fr.slot,fr.mem⟩
@@ -295,11 +297,11 @@ theorem store (hc : CodeAt im 0x342c dictionary) (hp : s.pc = 0x3454)
     dsimp only at bound
     unfold dst; omega
 
-theorem advance (hc : CodeAt im 0x342c dictionary) (hp : s.pc = 0x3458)
+theorem advance (hc : CodeAt im 0x342c dictionary) (hp : s.pc = 0x3460)
     (hi : i < 206) (r : Regs s i) :
     ∃ t, Steps im s 3 3 t ∧ t.pc = pos (i+1) ∧ Regs t (i+1) ∧
       ∀ q, t.getMem q = s.getMem q := by
-  have run := symRun_sound advanceBlock (CodeAt.sub hc 11 3 (by decide)) s hp trivial
+  have run := symRun_sound advanceBlock (CodeAt.sub hc 13 3 (by decide)) s hp trivial
   have a : s.getReg .x28 + 2#64 = W (src (i+1)) := by
     rw [r.ptr,show src (i+1) = src i+2 by unfold src; omega]
     exact bv_ofNat_add _ 2
@@ -311,12 +313,12 @@ theorem advance (hc : CodeAt im 0x342c dictionary) (hp : s.pc = 0x3458)
     unfold src dst
     rw [bv_ofNat_toNat_of_lt (by omega),bv_ofNat_toNat_of_lt (by omega)]
     omega
-  refine ⟨_,run,?_,⟨r.sp,b,a⟩,fun _ => rfl⟩
-  change (if s.getReg .x28 + 2#64 != s.getReg .x10 + 4#64 then 0x342c#64 else 0x3464#64)
+  refine ⟨_,run,?_,⟨r.sp,r.base,b,a⟩,fun _ => rfl⟩
+  change (if s.getReg .x28 + 2#64 != s.getReg .x10 + 4#64 then 0x3434#64 else 0x346c#64)
     = pos (i+1)
   simp only [bne_iff_ne,ne_eq,done,ite_not,pos]
 
-theorem loop (hc : CodeAt im 0x342c dictionary) (hp : s.pc = 0x342c)
+theorem loop (hc : CodeAt im 0x342c dictionary) (hp : s.pc = 0x3434)
     (r : Regs s 0) (d : Data s 0) (n : Nat) (hn : n ≤ 206) :
     ∃ t, Steps im s (bill n) (bill n) t ∧ t.pc = pos n ∧ Regs t n ∧ Data t n ∧
       MemEqOutside [(0xfff7e8,0xfffb20)] s t := by
@@ -337,16 +339,18 @@ theorem dict_run {im : Image} {s : MachineState}
     (hc : CodeAt im 0x342c dictionary) (hp : s.pc = 0x342c)
     (hr : s.getReg .x2 = W 0xfff630) (h10 : s.getReg .x10 = W 0xfff7e8)
     (h28 : s.getReg .x28 = W 0xfff984) (ld : DataAt payload 0xfff910 s) :
-    ∃ t, Steps im s 2757 2757 t ∧ t.pc = 0x30d8 ∧ t.getReg .x2 = W 0xfff630 ∧
+    ∃ t, Steps im s 2759 2759 t ∧ t.pc = 0x30d8 ∧ t.getReg .x2 = W 0xfff630 ∧
       DataAt (wordsLE (FoldStream.cells.drop 55)) 0xfff7e8 t ∧
       MemEqOutside [(0xfff7e8,0xfffb20)] s t := by
-  have r : Dict.Regs s 0 := ⟨hr,h10,h28⟩
-  have d : Dict.Data s 0 := Dict.initial ld
-  obtain ⟨v,uv,pv,rv,dv,m⟩ := Dict.loop hc hp r d 206 le_rfl
+  have pre := symRun_sound Dict.setupBlock (CodeAt.sub hc 0 2 (by decide)) s hp trivial
+  let u := Dict.setupBlock.res.toState s
+  have r : Dict.Regs u 0 := ⟨hr,rfl,h10,h28⟩
+  have d : Dict.Data u 0 := (Dict.initial ld).keep (fun _ => rfl)
+  obtain ⟨v,uv,pv,rv,dv,m⟩ := Dict.loop hc rfl r d 206 le_rfl
   rw [Dict.bill_eq] at uv
-  have endPC : v.pc = 0x3464 := pv
-  have post := symRun_sound Dict.doneBlock (CodeAt.sub hc 14 1 (by decide)) v endPC trivial
-  refine ⟨_,uv.trans post,rfl,rv.sp,?_,?_⟩
+  have endPC : v.pc = 0x346c := pv
+  have post := symRun_sound Dict.doneBlock (CodeAt.sub hc 16 1 (by decide)) v endPC trivial
+  refine ⟨_,(pre.trans uv).trans post,rfl,rv.sp,?_,?_⟩
   · exact fun i hi => dv.result i hi
   · exact fun q hq => m q hq
 

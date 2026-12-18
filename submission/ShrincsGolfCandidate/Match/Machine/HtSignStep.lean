@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 by ty-perbole. Relocate PR 1007’s scanRankCode into PR 1008’s signer padding.
 -- Modified 2026-12-16. Share layer setup and embed the signer startup after the third layer.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
@@ -412,17 +413,23 @@ def setup (l : Fin 3) : List (BitVec 32) :=
 def code (l : Fin 3) := Carry.code (parent l) ++ (setup l ++ ([go l] ++
     (Store.stage l ++ ([hit l] ++ [miss l]))))
 
-/-- The six leaf setup calls share 61 words. Twelve spare words precede the
-startup routines, leaving both the shared store and the last carry in place. -/
+def scanRankCode : List (BitVec 32) :=
+  [0x00093503#32,0x00000593#32,0x00066303#32,0x02050063#32,0x00466383#32,0x00460613#32,
+   0x00638463#32,0x00158593#32,0x00038313#32,0xfff50513#32,0xfe0514e3#32,0x000f8067#32]
+
+theorem scanRankCode_length : scanRankCode.length = 12 := rfl
+
+/-- The twelve-word rank scanner fits immediately before the embedded startup.
+The shared store and the last carry retain their original addresses. -/
 def body := code 2 ++ (code 1 ++ (code 0 ++ (Winner.helpers ++
-    (List.replicate 12 (19 : BitVec 32) ++ (DpBoot.embedded ++ (Store.shared ++ Carry.code 0))))))
+    (scanRankCode ++ (DpBoot.embedded ++ (Store.shared ++ Carry.code 0))))))
 
 theorem length (l : Fin 3) : (code l).length = 122 := by
   simp only [code,List.length_append,Carry.length,(Store.lengths l).1]
   rfl
 
 theorem body_length : body.length = 661 := by
-  simp only [body,List.length_append,length,Winner.helpers_length,List.length_replicate,
+  simp only [body,List.length_append,length,Winner.helpers_length,scanRankCode_length,
     DpBoot.embedded_length,(Store.lengths 0).2,Carry.length]
 
 shrincs_block setup0 := symRun {} (setup 0) 0x1000#64 10
@@ -479,8 +486,8 @@ theorem placed (h : Layout p) (hc : CodeAt p.image (start l) (code l))
   · rw [h.back]
     exact ⟨![0x16a8,0x143c,0x11d0] l,by fin_cases l <;> rfl,by fin_cases l <;> rfl⟩
 
-theorem embedded_at {im : Image} (hc : CodeAt im 0x4a68 body) :
-    CodeAt im 0x5144 DpBoot.embedded := by
+theorem scan_and_embedded_at {im : Image} (hc : CodeAt im 0x4a68 body) :
+    CodeAt im 0x5114 scanRankCode ∧ CodeAt im 0x5144 DpBoot.embedded := by
   obtain ⟨_,r⟩ := split_code hc
   rw [Fold91.next,length] at r
   change CodeAt im 0x4c50 _ at r
@@ -493,10 +500,10 @@ theorem embedded_at {im : Image} (hc : CodeAt im 0x4a68 body) :
   obtain ⟨_,r⟩ := split_code r
   rw [Fold91.next,Winner.helpers_length] at r
   change CodeAt im 0x5114 _ at r
-  obtain ⟨_,r⟩ := split_code r
-  rw [Fold91.next,List.length_replicate] at r
+  obtain ⟨scan,r⟩ := split_code r
+  rw [Fold91.next,scanRankCode_length] at r
   change CodeAt im 0x5144 _ at r
-  exact (split_code r).1
+  exact ⟨scan,(split_code r).1⟩
 
 theorem linked (h : Layout p) (hc : CodeAt p.image 0x4a68 body) :
     (∀ k, At p k) ∧ CodeAt p.image 0x544c (Carry.code 0) := by
@@ -513,7 +520,7 @@ theorem linked (h : Layout p) (hc : CodeAt p.image 0x4a68 body) :
   rw [Fold91.next,Winner.helpers_length] at r
   change CodeAt p.image 0x5114 _ at r
   obtain ⟨_,r⟩ := split_code r
-  rw [Fold91.next,List.length_replicate] at r
+  rw [Fold91.next,scanRankCode_length] at r
   change CodeAt p.image 0x5144 _ at r
   obtain ⟨_,r⟩ := split_code r
   rw [Fold91.next,DpBoot.embedded_length] at r

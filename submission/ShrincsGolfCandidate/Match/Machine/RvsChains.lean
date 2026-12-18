@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 (Yukon, signer B): the chains exit to the header at 0x19dc (`lui x5,0x2`; `jalr x0,-1572(x5)`).
 -- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
@@ -12,7 +13,7 @@ Copies the selected chain points for layers 0..2 from the active slabs (`SFit.ac
 24-byte wide entries) and reconstructs layer 3 points from the T3 compact cache
 (`0x100000` low 128 bits + `0x6f2780` 1-bit high bitmap) into `slotA 47 .. slotA 132`.
 Uses branchless saturating subtraction so even a cached maximal digit on a shortened chain
-produces index `0`. Exits via an absolute jump (`lui` + `jalr`) to `0x6d1c`. -/
+produces index `0`. Exits via an absolute jump (`lui` + `jalr`) to `0x19dc`. -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64 OracleComp OracleSpec
@@ -96,9 +97,9 @@ def chainsCode : List (BitVec 32) := [
   0x00860613#32, -- 60 (0x6e1c): addi a2, a2, 8
   0x00168693#32, -- 61 (0x6e20): addi a3, a3, 1
   0xfae6e0e3#32, -- 62 (0x6e24): bltu a3, a4, -96 (idx 38)
-  -- Absolute exit jump to 0x6d1c (63..64)
-  0x000072b7#32, -- 63: lui x5, 0x7
-  0xd1c28067#32, -- 64: jalr x0, x5, -740
+  -- Absolute exit jump to 0x19dc (63..64)
+  0x000022b7#32, -- 63: lui x5, 0x2
+  0x9dc28067#32, -- 64: jalr x0, x5, -1572
   -- copyActive subroutine (65..91)
   0x0106b2b3#32, -- 65 (0x6e30): sltu t0, a3, a6
   0x405782b3#32, -- 66 (0x6e34): sub t0, a5, t0           (width = W - (c < cut))
@@ -1024,10 +1025,10 @@ theorem chains_run {im : Image} (hc : CodeAt im 0x6bac chainsCode) : ChainsSpec 
       (by simp only [s3', Result.toState, SymState.toState_getReg, bL3Init.res, RegFile.get, E.eval])
       (by simp only [s3', Result.toState, SymState.toState_getReg, bL3Init.res, RegFile.get, E.eval]; decide)
       hdig3 hca3
-  -- Exit jump to 0x6d1c (indices 63..64)
+  -- Exit jump to 0x19dc (indices 63..64)
   have hstEx := blk bExit hc (by decide) hs4_pc trivial
   set t := bExit.res.toState s4
-  have ht_pc : t.pc = 0x6d1c#64 := by
+  have ht_pc : t.pc = 0x19dc#64 := by
     simp only [t, Result.toState, SymState.toState_pc, bExit.res, E.eval]
   -- Combine frames and step/cycle counts
   have hfr14 : MemEqOutside [(slotA 68, slotA 133)] s1 s4 :=

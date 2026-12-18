@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 (Yukon, merge M8: RKursatV's keygen fs cut from PR 1029 (b9562a43); RKursatV's keygen u18 cut from PR 1029 (b9562a43); RKursatV's keygen sch cut from PR 1029 (b9562a43); RKursatV's keygen ord cut from PR 1029 (b9562a43); RKursatV's keygen dfr cut from PR 1029 (b9562a43)): M7's 41-word glue moves from 0x2a90 to 0x2a70 and returns to the NTT driver at 0x27f4 (was 0x2814); its words are unchanged.
 -- Modified 2026-12-18 (Yukon, short keygen decoder in the fall-through stage): YBHM056's 19-word one-byte-distance decoder and packed stream (PR 1024, 4c9c375c; shared limit setup after mdvillagra fb3613be) replace the 26-word loop of the stage at 0x2a34, which keeps its four setup words and still falls through into the glue, now at 0x2a90; keygen 7,337 bytes, total 45,001 bytes.
 -- Modified 2026-12-18 (Yukon, keygen inline): the unpacking stage now sits at 0x2a34 and falls through into the glue; the glue runs the table generator body inline and resets sp itself (no jal/ret); keygen 7,365 bytes, total 47,901 bytes.
 -- Modified 2026-12-16. Relocate keygen startup after sharing the fallback sorter.
@@ -905,10 +906,12 @@ def kgGlueCode : List (BitVec 32) := [
   0x00008f37#32, 0x04800f93#32, 0x02a00613#32, 0x00700693#32]
 
 /-- After the generator body: `sp` = `0xfff690`, then `j 0x2814` (the transform generator). -/
+-- Merge M8: with RKursatV's keygen cuts (PR 1029) the transform generator is at 0x27f4; the jump word is unchanged (it moved down by 32 bytes with its target).
 def kgResetCode : List (BitVec 32) := [0x00fff137#32, 0x69010113#32, 0xce5ff06f#32]
 
 /-- Placed in the keygen image at `0x2a90`, right after the unpacking stage; the generator body
 runs inline (no call or return) and the code ends with `j 0x2814`. -/
+-- Merge M8: at 0x2a70, ending with `j 0x27f4`.
 def kgGenCode : List (BitVec 32) := kgGlueCode ++ (tabBody ++ kgResetCode)
 
 theorem kgGenCode_length : kgGenCode.length = 41 := rfl
@@ -1015,21 +1018,21 @@ theorem dataAt_drop {xs ys : List Byte} {base : Nat} {s : MachineState} (h : Dat
   exact this
 
 def resetCode : List (BitVec 32) := (kgGenCode.drop 38).take 3
-shrincs_block resetBlock := symRun {} resetCode 0x2b28#64 3
+shrincs_block resetBlock := symRun {} resetCode 0x2b08#64 3
 
-theorem kg_gen_run {im : Image} (hc : CodeAt im 0x2a90#64 kgGenCode) (s : MachineState)
-    (hpc : s.pc = 0x2a90#64) (hx2 : s.getReg .x2 = W 0xfffc80) (hD : DataAt kgDesc 0xffffe0 s) :
-    ∃ t, Steps im s 5934 8202 t ∧ t.pc = 0x2814#64 ∧ t.getReg .x2 = W 0xfff690 ∧
+theorem kg_gen_run {im : Image} (hc : CodeAt im 0x2a70#64 kgGenCode) (s : MachineState)
+    (hpc : s.pc = 0x2a70#64) (hx2 : s.getReg .x2 = W 0xfffc80) (hD : DataAt kgDesc 0xffffe0 s) :
+    ∃ t, Steps im s 5934 8202 t ∧ t.pc = 0x27f4#64 ∧ t.getReg .x2 = W 0xfff690 ∧
       (∀ j < 108, t.getMem (W (0xfff690 + 8 * j)) = s.getMem (W (0xfffc80 + 8 * j))) ∧
       DataAt (paddedFoldTable (row91 3)) 0xfff9f0 t ∧
       (∀ k : Word, k.toNat < 0xfff690 ∨ 0x1000000 ≤ k.toNat → t.getMem k = s.getMem k) := by
   have hmem := mem24
-  have hcT : CodeAt im 0x2abc#64 tabBody := CodeAt.sub hc 11 27 (by decide)
+  have hcT : CodeAt im 0x2a9c#64 tabBody := CodeAt.sub hc 11 27 (by decide)
   -- a0 = table, t2 = book destination
-  have hc1 : CodeAt im (0x2a90#64 + W 0) kgG1Code := CodeAt.sub hc 0 2 (by decide)
-  let u1 := kgG1Block.res.st.toState s (kgG1Block.res.pc.eval s + ((0x2a90#64 + W 0) - 0x1000#64))
+  have hc1 : CodeAt im (0x2a70#64 + W 0) kgG1Code := CodeAt.sub hc 0 2 (by decide)
+  let u1 := kgG1Block.res.st.toState s (kgG1Block.res.pc.eval s + ((0x2a70#64 + W 0) - 0x1000#64))
   have hr1 : Steps im s 2 2 u1 := symRun_reloc kgG1Block (by decide) hc1 s (by rw [hpc]; rfl) trivial
-  have hu1_pc : u1.pc = 0x2a98#64 := by simp only [u1, SymState.toState_pc, kgG1Block.res, E.eval]; rfl
+  have hu1_pc : u1.pc = 0x2a78#64 := by simp only [u1, SymState.toState_pc, kgG1Block.res, E.eval]; rfl
   have hu1_pres : RegsPreserved [.x7, .x10] s u1 := SymState.regsPreserved rfl s _
   have hu1_mem : ∀ a, u1.getMem a = s.getMem a := SymState.memEq_of_nil rfl s _
   have hu1_10 : u1.getReg .x10 = W (0xfff690 + 8 * 108) := by
@@ -1038,15 +1041,15 @@ theorem kg_gen_run {im : Image} (hc : CodeAt im 0x2a90#64 kgGenCode) (s : Machin
     simp only [u1, SymState.toState_getReg, kgG1Block.res, RegFile.get, E.eval, BinOp.eval, hx2]; rfl
   have hu1_2 : u1.getReg .x2 = W (0xfffc80 + 8 * 0) := (hu1_pres .x2 (by decide)).trans hx2
   -- copy loop
-  have hcC : CodeAt im 0x2a98#64 kgCopyCode := CodeAt.sub hc 2 5 (by decide)
+  have hcC : CodeAt im 0x2a78#64 kgCopyCode := CodeAt.sub hc 2 5 (by decide)
   obtain ⟨u2, hr2, hu2_pc, hu2_dst, hu2_out, hu2_2, hu2_pres⟩ :=
     copy_loop_run hcC 0xfffc80 0xfff690 108 (by decide) (by decide) (by decide) (by decide) 108 0 u1
       (by decide) rfl hu1_pc hu1_2 hu1_7 hu1_10
   -- t5, t6, a2, a3
-  have hc3 : CodeAt im (0x2a90#64 + W 28) kgG2Code := CodeAt.sub hc 7 4 (by decide)
-  let u3 := kgG2Block.res.st.toState u2 (kgG2Block.res.pc.eval u2 + ((0x2a90#64 + W 28) - 0x1000#64))
+  have hc3 : CodeAt im (0x2a70#64 + W 28) kgG2Code := CodeAt.sub hc 7 4 (by decide)
+  let u3 := kgG2Block.res.st.toState u2 (kgG2Block.res.pc.eval u2 + ((0x2a70#64 + W 28) - 0x1000#64))
   have hr3 : Steps im u2 4 4 u3 := symRun_reloc kgG2Block (by decide) hc3 u2 (by rw [hu2_pc]; rfl) trivial
-  have hu3_pc : u3.pc = 0x2abc#64 := by simp only [u3, SymState.toState_pc, kgG2Block.res, E.eval]; rfl
+  have hu3_pc : u3.pc = 0x2a9c#64 := by simp only [u3, SymState.toState_pc, kgG2Block.res, E.eval]; rfl
   have hu3_pres : RegsPreserved [.x12, .x13, .x30, .x31] u2 u3 := SymState.regsPreserved rfl u2 _
   have hu3_mem : ∀ a, u3.getMem a = u2.getMem a := SymState.memEq_of_nil rfl u2 _
   have hu3_12 : u3.getReg .x12 = W 42 := by simp only [u3, SymState.toState_getReg, kgG2Block.res, RegFile.get, E.eval]
@@ -1066,9 +1069,9 @@ theorem kg_gen_run {im : Image} (hc : CodeAt im 0x2a90#64 kgGenCode) (s : Machin
       (by rw [hu3_pres .x2 (by decide), hu2_2])
       (by rw [hu3_pres .x10 (by decide), hu2_pres .x10 (by decide), hu1_10])
       hu3_12 hu3_13 hu3_30 hu3_31 hdesc
-  have hu5_pc' : u5.pc = 0x2b28#64 := by rw [hu5_pc]; rfl
+  have hu5_pc' : u5.pc = 0x2b08#64 := by rw [hu5_pc]; rfl
   -- Restore the logical data base required by the compressed NTT entry.
-  have hdr : CodeAt im 0x2b28#64 resetCode := CodeAt.sub hc 38 3 (by decide)
+  have hdr : CodeAt im 0x2b08#64 resetCode := CodeAt.sub hc 38 3 (by decide)
   have hj2 := symRun_sound resetBlock hdr u5 hu5_pc' trivial
   let v := resetBlock.res.toState u5
   have hmem6 : ∀ q, v.getMem q = u5.getMem q := SymState.memEq_of_nil rfl u5 _

@@ -1,3 +1,6 @@
+-- Modified 2026-12-18 (Yukon, merge M8: RKursatV's verifier from PR 1029 (b9562a43)): this file is RKursatV's PR 1029 version (verify foldhole, tramp and psplit); verifier 2,371 code words + 960 data bytes = 10,444 bytes.
+-- Modified 2026-12-18 (Yukon, verify psplit): the fold exit jump in the packed-key routine's dead words targets 0x30e4.
+-- Modified 2026-12-18 (Yukon, verify foldhole): words 8..16 of the packed-key routine (never executed: word 7 jumps over them) hold the fold-stream body and its exit jump.
 -- Modified 2026-12-18 (Yukon, P4 = W2a on PR 1016: tighter proved verify cycle bounds (FTS level/whole, HT tail, chain cover), proof only, programs unchanged; Yukon W2a port, from Yukon link W2a, after ty-perbole PR 1006, Sikloon-btc PR 1002, PiHiker PR 993 and matejbester PR 974).
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
@@ -48,7 +51,9 @@ theorem codeAt_vf_root : CodeAt verifyImage PC_vf_root CODE_vf_root := by
   rw [show (routineWords.drop 1008).take 3 = CODE_vf_root by decide +kernel] at link
   exact link
 
-def packedWords := ((CODE_pk_chain.set 5 0x00003337#32).set 6 0x53033a03#32).set 7 0x02c0006f#32
+def packedWords := (((CODE_pk_chain.set 5 0x00003337#32).set 6 0x53033a03#32).set 7 0x02c0006f#32).take 8 ++
+  [0x00044803#32, 0x00381813#32, 0x01050833#32, 0x00283803#32, 0x0104b023#32, 0x00140413#32,
+    0x00848493#32, 0xfea412e3#32, 0x7e10006f#32] ++ CODE_pk_chain.drop 17
 def packedCode := packedWords ++ [0xb69ff06f#32]
 
 theorem codeAt_vf_packed : CodeAt verifyImage PC_vf_packed packedCode := by

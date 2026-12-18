@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 (Yukon, signer B): the lazy search calls the selector's sorter at 0x3560 instead of the copy at 0x19dc (`jal x1` at 0x2648 re-encoded, `Installed.sort` and `call` at 0x3560); the linked layers take `hs`, the sorter's 72 words in `rest` (`route_sort` for the signer's route).
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
@@ -29,7 +30,7 @@ def code : List (BitVec 32) := [
   0x00040937#32,0x000609b7#32,0x0589bc23#32,0x0799bc23#32,0x00200413#32,
   0x00641493#32,0x012484b3#32,0x00541a13#32,0x013a0a33#32,0x0184ec83#32,
   0x0084ea83#32,0x000a8693#32,0x00eda537#32,0x00ef25b7#32,0x00000893#32,
-  0xb94ff0ef#32,0xce0894e3#32,0x018a3303#32,0xfff30313#32,0x00131393#32,
+  0x719000ef#32,0xce0894e3#32,0x018a3303#32,0xfff30313#32,0x00131393#32,
   0x006383b3#32,0x00339393#32,0x015383b3#32,0x0003b683#32,0x0083b703#32,
   0x0103e783#32,0x0107d813#32,0x03079793#32,0x0307d793#32,0x00da3023#32,
   0x00ea3423#32,0x000a3823#32,0x006a3c23#32,0x00080e63#32,0x00141413#32,
@@ -55,7 +56,7 @@ shrincs_block bsuccess := symRun { noAlias := true } ((code.drop 48).take 1) 0x2
 structure Installed (im : Image) : Prop where
   enter : CodeAt im twinPC [0x2980006f#32]
   body : CodeAt im 0x260c code
-  sort : CodeAt im (fallbackSort offerPre) CODE_sort
+  sort : CodeAt im 0x3560 CODE_sort
 
 section
 variable (resume batch : List (BitVec 32)) (main fail : BitVec 32)
@@ -76,16 +77,24 @@ theorem valid (space : resume.length+batch.length = 53)
   apply Left.marked_valid _ _ _ _ _ _ _ space he ha
   rw [List.length_append,show code.length = 49 from rfl]; omega
 
-theorem linked (space : resume.length+batch.length = 53) (hb : 939+rest.length < 2^32) :
+theorem linked (space : resume.length+batch.length = 53) (hb : 939+rest.length < 2^32)
+    (hs : (rest.drop 932).take 72 = CODE_sort) :
     let im := signer resume batch main fail rest extra
     Installed im ∧ Left.Marked im ∧ Linked im ∧ Guard.Blocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
     CodeAt im startPC [main] ∧ CodeAt im outPC [fail] ∧ CodeAt im 0x26d0 rest := by
   have len : (code ++ rest).length = 49+rest.length := List.length_append
   obtain ⟨h,retry,guard,pick,enter,stop,win,c⟩ :=
     Left.marked_linked resume batch main fail 0x2980006f (code ++ rest) extra space (by omega)
-  refine ⟨⟨win,?_,h.sorter⟩,h,retry,guard,pick,enter,stop,?_⟩
+  have hl : 932 + 72 ≤ rest.length := by
+    have e := congrArg List.length hs
+    simp only [List.length_take, List.length_drop, show CODE_sort.length = 72 from rfl] at e
+    omega
+  refine ⟨⟨win,?_,?_⟩,h,retry,guard,pick,enter,stop,?_⟩
   · have a := CodeAt.sub c 0 49 (by omega)
     rw [List.drop_zero,← show code.length = 49 from rfl,List.take_left] at a
+    exact a
+  · have a := CodeAt.sub c (49+932) 72 (by omega)
+    rw [show (code ++ rest).drop (49+932) = rest.drop 932 from rfl,hs] at a
     exact a
   · have a := CodeAt.sub c 49 rest.length (by omega)
     rw [show (code ++ rest).drop 49 = rest from rfl,List.take_length] at a
@@ -119,7 +128,7 @@ theorem call (hc : Installed im) (pc : s.pc = 0x2630)
     (row : s.getReg .x9 = W (stateAddr i)) (hi : i < 2048)
     (cnt : countAt s (stateAddr i) = n)
     (addr : (extractWord32 (s.getMem (W (stateAddr i+8))) 0).toNat = eb) :
-    ∃ t, Steps im s 7 7 t ∧ t.pc = fallbackSort offerPre ∧
+    ∃ t, Steps im s 7 7 t ∧ t.pc = 0x3560 ∧
       RegsPreserved [.x1,.x10,.x11,.x13,.x17,.x21,.x25] s t ∧
       (∀ p, t.getMem p = s.getMem p) ∧ t.getReg .x1 = 0x264c ∧ t.getReg .x21 = W eb ∧
       t.getReg .x25 = W n ∧ t.getReg .x10 = 0xeda000 ∧ t.getReg .x11 = 0xef2000 ∧
@@ -913,7 +922,8 @@ theorem image_valid (space : resume.length+batch.length = 53)
   have len : (start win rest).length = 11+rest.length := by simp [start,clearCode,setupCode]; omega
   omega
 
-theorem image_link (space : resume.length+batch.length = 53) (hb : 950+rest.length < 2^32) :
+theorem image_link (space : resume.length+batch.length = 53) (hb : 950+rest.length < 2^32)
+    (hs : (rest.drop 921).take 72 = CODE_sort) :
     let im := image resume batch main fail win rest extra
     SearchAt im ∧ Left.Marked im ∧ Guard.Blocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
     CodeAt im startPC [main] ∧ CodeAt im outPC [fail] ∧ CodeAt im 0x26d0 [win] ∧
@@ -921,6 +931,7 @@ theorem image_link (space : resume.length+batch.length = 53) (hb : 950+rest.leng
   have len : (start win rest).length = 11+rest.length := by simp [start,clearCode,setupCode]; omega
   obtain ⟨inst,h,retry,guard,pick,enter,stop,c⟩ :=
     linked resume batch main fail (start win rest) extra space (by omega)
+      (by rw [show (start win rest).drop 932 = rest.drop 921 from rfl]; exact hs)
   refine ⟨⟨inst,retry,CodeAt.sub c 1 3 (by omega),CodeAt.sub c 4 7 (by omega)⟩,
     h,guard,pick,enter,stop,CodeAt.sub c 0 1 (by omega),?_⟩
   have a := CodeAt.sub c 11 rest.length (by omega)
@@ -1103,7 +1114,8 @@ theorem lower_valid (space : resume.length+batch.length = 53)
   apply Twins.image_valid _ _ _ _ _ _ _ space he ha
   rw [lower_length]; omega
 
-theorem lower_link (space : resume.length+batch.length = 53) (hb : 1529+rest.length < 2^32) :
+theorem lower_link (space : resume.length+batch.length = 53) (hb : 1529+rest.length < 2^32)
+    (hs : (rest.drop 342).take 72 = Sr.CODE_sort) :
     let im := lowerImage resume batch main fail win rest extra
     LowerAt im ∧ Twins.SearchAt im ∧ Left.Marked im ∧ Guard.Blocks im ∧
     CodeAt im 0x2414 Guard.pickCode ∧ CodeAt im Sr.UO.startPC [main] ∧
@@ -1111,6 +1123,7 @@ theorem lower_link (space : resume.length+batch.length = 53) (hb : 1529+rest.len
   obtain ⟨search,mark,guard,pick,enter,stop,ok,code⟩ :=
     Twins.image_link resume batch main fail win (lowerFolds rest) extra space
       (by rw [lower_length]; omega)
+      (by rw [show (lowerFolds rest).drop 921 = rest.drop 342 from rfl]; exact hs)
   unfold lowerFolds at code
   obtain ⟨bank,q⟩ := Fold91.split_code code
   obtain ⟨even,q⟩ := Fold91.split_code q
@@ -1126,10 +1139,10 @@ end Survive.Link
 theorem sign_fold_code {resume batch : List (BitVec 32)} {main fail win : BitVec 32}
     {rest : List (BitVec 32)} {extra : List Byte}
     (space : resume.length+batch.length = 53) (hb : 1529+rest.length < 2^32)
-    (l : Fin 4) (hl : l.val < 3) :
+    (hs : (rest.drop 342).take 72 = Sr.CODE_sort) (l : Fin 4) (hl : l.val < 3) :
     ∃ entry : Word, CodeAt (Link.lowerImage resume batch main fail win rest extra)
       entry (Fold91.Trace.Compact.leafCode l) :=
-  ⟨_,(Link.lower_link resume batch main fail win rest extra space hb).1.fold l⟩
+  ⟨_,(Link.lower_link resume batch main fail win rest extra space hb hs).1.fold l⟩
 
 end ShrincsGolfCandidate.S2769.Machine
 
@@ -1217,7 +1230,8 @@ theorem saved_valid (space : resume.length+batch.length = 53)
   apply lower_valid _ _ _ _ _ _ _ space he ha
   rw [saved_length]; omega
 
-theorem saved_link (space : resume.length+batch.length = 53) (hb : 1531+rest.length < 2^32) :
+theorem saved_link (space : resume.length+batch.length = 53) (hb : 1531+rest.length < 2^32)
+    (hs : (rest.drop 340).take 72 = Sr.CODE_sort) :
     let im := savedImage resume batch main fail win rest extra
     SavedAt im ∧ Twins.SearchAt im ∧ Left.Marked im ∧ Guard.Blocks im ∧
     CodeAt im 0x2414 Guard.pickCode ∧ CodeAt im Sr.UO.startPC [main] ∧
@@ -1225,6 +1239,7 @@ theorem saved_link (space : resume.length+batch.length = 53) (hb : 1531+rest.len
   obtain ⟨lower,search,mark,guard,pick,enter,stop,ok,code⟩ :=
     lower_link resume batch main fail win (savedFolds rest) extra space
       (by rw [saved_length]; omega)
+      (by rw [show (savedFolds rest).drop 342 = rest.drop 340 from rfl]; exact hs)
   unfold savedFolds at code
   obtain ⟨flush,q⟩ := Fold91.split_code code
   obtain ⟨done,tail⟩ := Fold91.split_code q
@@ -1236,16 +1251,16 @@ variable {resume batch : List (BitVec 32)} {main fail win : BitVec 32}
     {rest : List (BitVec 32)} {extra : List Byte}
 
 theorem sign_saved_code (space : resume.length+batch.length = 53)
-    (hb : 1531+rest.length < 2^32) (l : Fin 4) :
+    (hb : 1531+rest.length < 2^32) (hs : (rest.drop 340).take 72 = Sr.CODE_sort) (l : Fin 4) :
     ∃ entry : Word, CodeAt (Link.savedImage resume batch main fail win rest extra)
       entry (Fold91.Trace.Compact.leafCode l) :=
-  ⟨_,(Link.saved_link resume batch main fail win rest extra space hb).1.fold l⟩
+  ⟨_,(Link.saved_link resume batch main fail win rest extra space hb hs).1.fold l⟩
 
 theorem sign_top_flush (space : resume.length+batch.length = 53)
-    (hb : 1531+rest.length < 2^32) :
+    (hb : 1531+rest.length < 2^32) (hs : (rest.drop 340).take 72 = Sr.CODE_sort) :
     ∃ entry : Word, CodeAt (Link.savedImage resume batch main fail win rest extra)
       entry Fold91.Trace.flushCode :=
-  ⟨_,(Link.saved_link resume batch main fail win rest extra space hb).1.flush⟩
+  ⟨_,(Link.saved_link resume batch main fail win rest extra space hb hs).1.flush⟩
 
 end ShrincsGolfCandidate.S2769.Machine
 
@@ -1476,13 +1491,15 @@ theorem valid (space : resume.length+batch.length = 53) (he : extra.length ≤ 6
   · omega
   rw [length]; omega
 
-theorem linked (space : resume.length+batch.length = 53) (hb : 1815+rest.length < 2^32) :
+theorem linked (space : resume.length+batch.length = 53) (hb : 1815+rest.length < 2^32)
+    (hs : (rest.drop 56).take 72 = CODE_sort) :
     let im := image resume batch main fail win rest extra
     At im ∧ Left.Marked im ∧ Guard.Blocks im ∧ CodeAt im 0x2414 Guard.pickCode ∧
     CodeAt im Sr.UO.startPC [main] ∧ CodeAt im outPC [fail] ∧ CodeAt im 0x26d0 [win] ∧
     CodeAt im 0x3480 rest := by
   obtain ⟨folds,search,mark,guard,pick,enter,stop,ok,code⟩ :=
     saved_link resume batch main fail win (bodyCode rest) (extra ++ books) space (by rw [length]; omega)
+      (by rw [show (bodyCode rest).drop 340 = rest.drop 56 from rfl]; exact hs)
   unfold bodyCode at code
   obtain ⟨init,q⟩ := Fold91.split_code code
   obtain ⟨call,q⟩ := Fold91.split_code q
@@ -1750,6 +1767,10 @@ open OracleComp ShrincsGolfCandidate.S2795.Machine.Specs
 
 /-- After either walk exit, jump over the caller's return slot. -/
 def route (stop : BitVec 32) (rest : List (BitVec 32)) := 0x0080006f#32 :: stop :: rest
+
+/-- Yukon, signer B: the selector's sorter (0x3560) is word 56 of the route at 0x3480. -/
+theorem route_sort (stop w : BitVec 32) (tail : List (BitVec 32)) :
+    ((route stop (Sr.TopE.Select.code w tail)).drop 56).take 72 = CODE_sort := rfl
 
 theorem routed {im : Image} {stop : BitVec 32} {rest : List (BitVec 32)}
     (hc : At im) (tail : CodeAt im 0x3480 (route stop rest)) :

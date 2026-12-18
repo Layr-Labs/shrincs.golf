@@ -1,3 +1,7 @@
+-- Modified 2026-12-18 (Yukon, merge M8: RKursatV's verifier from PR 1029 (b9562a43)): this file is RKursatV's PR 1029 version (verify foldhole, tramp and psplit); verifier 2,371 code words + 960 data bytes = 10,444 bytes.
+-- Modified 2026-12-18 (Yukon, verify psplit): the bulk copy moved down by 6 words to 0x33f0; the jump to it follows.
+-- Modified 2026-12-18 (Yukon, verify tramp): the bulk copy moved down by 3 words to 0x3408; the jump to it follows.
+-- Modified 2026-12-18 (Yukon, verify foldhole): the bulk copy moved down by 9 words to 0x3414; the jump to it follows.
 -- Modified 2026-12-18 (Yukon, P6 = Y6 on PR 1016: verifier info rows as a byte stream): verifier pcs behind the tail unpacker moved up 8 bytes; the bulk copy is at 0x3438; the jump to it follows; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
 -- Modified 2026-12-18 (Yukon, P3 = Y3 on PR 1016: verifier rounds generator): verifier pcs behind the tail unpacker moved up 40 bytes; the bulk copy is at 0x3430; the jump to it follows; the verifier stores round rows 0, 1, 2 and 14 and generates rows 3..13 at start-up (cut C3): disk 1,440 bytes at 0xfffa60, verifier 10,912 bytes.
 -- Modified 2026-12-18 (Yukon, P2 = Y2 on PR 1016: verifier info rows copy): verifier pcs behind the tail unpacker moved up 64 bytes; the bulk copy is at 0x3408; the jump to it follows; the verifier stores info rows 0..31 and 48..71 and copies rows 32..47 from rows 0..15 at start-up (cut C4): disk 1,520 bytes at 0xfffa10, verifier 10,952 bytes.
@@ -45,7 +49,7 @@ def setRowCode : List (BitVec 32) := [
 shrincs_block setRowBlock := symRun {} setRowCode 0x309c#64 8
 
 def takeRowCode : List (BitVec 32) := [
-  0x3800006f#32]
+  0x3380006f#32]
 shrincs_block takeRowBlock := symRun {} takeRowCode 0x30b8#64 2
 
 def copyExitCode : List (BitVec 32) := [
@@ -62,14 +66,14 @@ structure Engine (im : Image) : Prop where
   take : CodeAt im 0x30b8 takeRowCode
   copy : CodeAt im 0x30bc moveCode
   done : CodeAt im 0x30d4 copyExitCode
-  bulk : CodeAt im 0x3438 Bulk.code
+  bulk : CodeAt im 0x33f0 Bulk.code
 
 theorem runtime_length : runtimeCode.length = 41 := by rfl
 
 variable {im : Image}
 
 theorem engine (hc : CodeAt im 0x3034 runtimeCode)
-    (hb : CodeAt im 0x3438 Bulk.code) : Engine im :=
+    (hb : CodeAt im 0x33f0 Bulk.code) : Engine im :=
   ⟨CodeAt.sub hc 0 25 (by decide),CodeAt.sub hc 25 1 (by decide),
    CodeAt.sub hc 26 7 (by decide),CodeAt.sub hc 33 1 (by decide),
    CodeAt.sub hc 34 6 (by decide),CodeAt.sub hc 40 1 (by decide),hb⟩

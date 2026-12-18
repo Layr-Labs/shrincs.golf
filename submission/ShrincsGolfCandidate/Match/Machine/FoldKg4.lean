@@ -1,3 +1,5 @@
+-- Modified 2026-12-18 (Yukon, merge M8: RKursatV's keygen fs cut from PR 1029 (b9562a43)): this file is RKursatV's PR 1029 version.
+-- Modified 2026-12-18 (Yukon, keygen fs): the keygen fold set-up builds x12 and x22 from x26 and x19 with one addi each; keygen PCs from 0x15ac on move down by 8 (-8 B).
 -- Source: RKursatV, public shrincs.golf PR 998 (submission 61aa268a): key generator; taken unchanged apart from this line.
 -- Added 2026-12-17 (Yukon, keygen v4): the keygen chain calls run in three counted loops; x14 walks the pair words, x15 counts the passes and x9 walks the roots.
 import ShrincsGolfCandidate.Match.Machine.FoldKg3
@@ -124,8 +126,8 @@ theorem ptr_step {c : Nat} (hc : (row91 3).plain ≤ c) :
 
 /-! ### Code -/
 
-def kgLeaf4 : Word := 0x160c#64
-def kgTarget4 (p : Bool) : Word := if p then 0x16d8#64 else 0x1744#64
+def kgLeaf4 : Word := 0x1604#64
+def kgTarget4 (p : Bool) : Word := if p then 0x16d0#64 else 0x173c#64
 
 /-- `addi x14,x22,0 ; addi x15,x0,6` -/
 def setup4 : List (BitVec 32) := [0x000b0713#32,0x00600793#32]
@@ -149,11 +151,11 @@ def bnePair : BitVec 32 := 0xfc0794e3#32
 def bneRoot : BitVec 32 := 0xfe0794e3#32
 
 def kgSite4 (c : Nat) : Word :=
-  if c < 12 then (if c % 2 = 0 then 0x1614#64 else 0x1628#64)
-  else if c = 12 then 0x1650#64
-  else if c < 19 then (if c % 2 = 1 then 0x1670#64 else 0x1684#64)
-  else 0x16b0#64
-def kgStart4 (c : Nat) : Word := if c < 22 then kgSite4 c else 0x16cc#64
+  if c < 12 then (if c % 2 = 0 then 0x160c#64 else 0x1620#64)
+  else if c = 12 then 0x1648#64
+  else if c < 19 then (if c % 2 = 1 then 0x1668#64 else 0x167c#64)
+  else 0x16a8#64
+def kgStart4 (c : Nat) : Word := if c < 22 then kgSite4 c else 0x16c4#64
 def kgDelta4 (c : Nat) := (kgTarget4 (plainAt 3 c) - kgSite4 c).toNat % 2^21
 def kgCall4 (c : Nat) := jalX4 (kgDelta4 c)
 
@@ -366,12 +368,12 @@ theorem begin_run4 {tree lf src dst c : Nat} {s : MachineState}
 shrincs_block evenBlk := symRun {} evenCode 0x1000#64 4
 shrincs_block oddBlk := symRun {} oddCode 0x1000#64 7
 shrincs_block rootBlk := symRun {} rootCode4 0x1000#64 4
-shrincs_block loopP1 := symRun {} [decW,bnePair] 0x1648#64 2
-shrincs_block loopP2 := symRun {} [decW,bnePair] 0x16a4#64 2
-shrincs_block loopP3 := symRun {} [decW,bneRoot] 0x16c4#64 2
-shrincs_block midBlk := symRun {} midCode 0x1664#64 3
-shrincs_block set3Blk := symRun {} [set3W] 0x16ac#64 1
-shrincs_block setupBlk := symRun {} setup4 0x160c#64 2
+shrincs_block loopP1 := symRun {} [decW,bnePair] 0x1640#64 2
+shrincs_block loopP2 := symRun {} [decW,bnePair] 0x169c#64 2
+shrincs_block loopP3 := symRun {} [decW,bneRoot] 0x16bc#64 2
+shrincs_block midBlk := symRun {} midCode 0x165c#64 3
+shrincs_block set3Blk := symRun {} [set3W] 0x16a4#64 1
+shrincs_block setupBlk := symRun {} setup4 0x1604#64 2
 
 theorem even_run {u : MachineState} {x : Node} {i : Nat} (hi : i < 10)
     (link : CodeAt image base evenCode) (pc : u.pc = base)
@@ -540,9 +542,9 @@ theorem end_ok4 {src dst : Nat} (code : CodeAt image kgLeaf4 leafCode4) (space :
     rw [pidx] at i14
     by_cases ev : c % 2 = 0
     · -- even member of a plain pair
-      have site : kgSite4 c + 4#64 = 0x1618#64 := by unfold kgSite4; rw [if_pos c12,if_pos ev]; rfl
+      have site : kgSite4 c + 4#64 = 0x1610#64 := by unfold kgSite4; rw [if_pos c12,if_pos ev]; rfl
       rw [site] at py
-      obtain ⟨t,st,pt,rg,pw⟩ := even_run (base := 0x1618#64) (by omega)
+      obtain ⟨t,st,pt,rg,pw⟩ := even_run (base := 0x1610#64) (by omega)
         (sub_at4 code 3 4 (by decide)) py i14 nd
       have k : ext4 c = 4 := by unfold ext4; split_ifs <;> omega
       refine ⟨t,k ▸ st,?_,rg.mono (by decide),?_,?_,?_,?_,?_,?_⟩
@@ -561,9 +563,9 @@ theorem end_ok4 {src dst : Nat} (code : CodeAt image kgLeaf4 leafCode4) (space :
       · intro e; omega
       · intro _; exact rg _ (by decide)
     · -- odd member of a plain pair, then the loop control
-      have site : kgSite4 c + 4#64 = 0x162c#64 := by unfold kgSite4; rw [if_pos c12,if_neg ev]; rfl
+      have site : kgSite4 c + 4#64 = 0x1624#64 := by unfold kgSite4; rw [if_pos c12,if_neg ev]; rfl
       rw [site] at py
-      obtain ⟨t1,st1,pt1,rg1,t14,pw⟩ := odd_run (base := 0x162c#64) (by omega)
+      obtain ⟨t1,st1,pt1,rg1,t14,pw⟩ := odd_run (base := 0x1624#64) (by omega)
         (sub_at4 code 8 7 (by decide)) py i14 nd
       have c15 : t1.getReg .x15 = BitVec.ofNat 64 ((5-c/2)+1) := by
         rw [rg1 _ (by decide),y15]
@@ -595,9 +597,9 @@ theorem end_ok4 {src dst : Nat} (code : CodeAt image kgLeaf4 leafCode4) (space :
   · -- chain 12: even member, then the next pair, the table pointer and the count
     subst e12
     have i14 : y.getReg .x14 = BitVec.ofNat 64 (pairA 6) := y14 (by decide)
-    have site : kgSite4 12 + 4#64 = 0x1654#64 := by decide
+    have site : kgSite4 12 + 4#64 = 0x164c#64 := by decide
     rw [site] at py
-    obtain ⟨t1,st1,pt1,rg1,pw⟩ := even_run (base := 0x1654#64) (by omega)
+    obtain ⟨t1,st1,pt1,rg1,pw⟩ := even_run (base := 0x164c#64) (by omega)
       (sub_at4 code 18 4 (by decide)) py i14 nd
     have st2 := symRun_sound midBlk (sub_at4 code 22 3 (by decide)) t1 (pt1.trans rfl) trivial
     refine ⟨_,st1.trans st2,?_,?_,?_,?_,?_,?_,?_,?_⟩
@@ -630,10 +632,10 @@ theorem end_ok4 {src dst : Nat} (code : CodeAt image kgLeaf4 leafCode4) (space :
     rw [pidx] at i14
     by_cases od : c % 2 = 1
     · -- even member
-      have site : kgSite4 c + 4#64 = 0x1674#64 := by
+      have site : kgSite4 c + 4#64 = 0x166c#64 := by
         unfold kgSite4; rw [if_neg c12,if_neg e12,if_pos c19,if_pos od]; rfl
       rw [site] at py
-      obtain ⟨t,st,pt,rg,pw⟩ := even_run (base := 0x1674#64) (by omega)
+      obtain ⟨t,st,pt,rg,pw⟩ := even_run (base := 0x166c#64) (by omega)
         (sub_at4 code 26 4 (by decide)) py i14 nd
       have k : ext4 c = 4 := by unfold ext4; split_ifs <;> omega
       refine ⟨t,k ▸ st,?_,rg.mono (by decide),?_,?_,?_,?_,?_,?_⟩
@@ -652,10 +654,10 @@ theorem end_ok4 {src dst : Nat} (code : CodeAt image kgLeaf4 leafCode4) (space :
       · intro e; omega
       · intro _; exact rg _ (by decide)
     · -- odd member, then the loop control
-      have site : kgSite4 c + 4#64 = 0x1688#64 := by
+      have site : kgSite4 c + 4#64 = 0x1680#64 := by
         unfold kgSite4; rw [if_neg c12,if_neg e12,if_pos c19,if_neg od]; rfl
       rw [site] at py
-      obtain ⟨t1,st1,pt1,rg1,t14,pw⟩ := odd_run (base := 0x1688#64) (by omega)
+      obtain ⟨t1,st1,pt1,rg1,t14,pw⟩ := odd_run (base := 0x1680#64) (by omega)
         (sub_at4 code 31 7 (by decide)) py i14 nd
       have c15 : t1.getReg .x15 = BitVec.ofNat 64 ((2-(c-14)/2)+1) := by
         rw [rg1 _ (by decide),y15]
@@ -666,7 +668,7 @@ theorem end_ok4 {src dst : Nat} (code : CodeAt image kgLeaf4 leafCode4) (space :
       by_cases e18 : c = 18
       · -- the last absorbing pair falls through to the root count
         subst e18
-        have pt2' : t2.pc = 0x16ac#64 := by rw [pt2]; rfl
+        have pt2' : t2.pc = 0x16a4#64 := by rw [pt2]; rfl
         have st3 := symRun_sound set3Blk (sub_at4 code 40 1 (by decide)) t2 pt2' trivial
         refine ⟨_,(st1.trans st2).trans st3,?_,?_,?_,?_,?_,?_,?_,?_⟩
         · simp only [Result.toState,SymState.toState_pc,set3Blk.res,E.eval]; decide
@@ -704,10 +706,10 @@ theorem end_ok4 {src dst : Nat} (code : CodeAt image kgLeaf4 leafCode4) (space :
         · intro e; omega
         · intro _; rw [rg2 _ (by decide),rg1 _ (by decide)]
   · -- roots
-    have site : kgSite4 c + 4#64 = 0x16b4#64 := by
+    have site : kgSite4 c + 4#64 = 0x16ac#64 := by
       unfold kgSite4; rw [if_neg c12,if_neg e12,if_neg c19]; rfl
     rw [site] at py
-    obtain ⟨t1,st1,pt1,rg1,t9,rw1⟩ := root_run (base := 0x16b4#64) (i := c-19) space (by omega)
+    obtain ⟨t1,st1,pt1,rg1,t9,rw1⟩ := root_run (base := 0x16ac#64) (i := c-19) space (by omega)
       (sub_at4 code 42 4 (by decide)) py y9 nd
     have c15 : t1.getReg .x15 = BitVec.ofNat 64 ((21-c)+1) := by
       rw [rg1 _ (by decide),y15]
@@ -907,7 +909,7 @@ theorem leaf_run4 {lf src dst tree : Nat} {s : MachineState} (valid : Site tab 3
     (x31 : s.getReg .x31 = 0x10000000#64) :
     SimRun image s (htLeafM ((3 : Fin 4) : Nat) tree lf co false)
       (2 + (total4 (row91 3).size).steps) fun t y k =>
-      t.pc = 0x16cc#64 ∧ y.1.length = 3 ∧ y.2 = [] ∧
+      t.pc = 0x16c4#64 ∧ y.1.length = 3 ∧ y.2 = [] ∧
       (∀ i < 3, NodeAt t (BitVec.ofNat 64 (dst+24*i)) (y.1.getD i 0)) ∧
       BuffersBase tab 3 tree 0 (fun _ _ => 0) t ∧
       RegsPreserved (.x4 :: .x9 :: .x14 :: .x15 :: .x21 :: .x24 :: walkRegs) s t ∧
@@ -937,7 +939,7 @@ theorem leaf_run_keygen4 {image : Image} {s : MachineState}
     (h : GenAtBase 0xfff9f0 3 tree lf src dst (startOf 3 co lf) 0 (fun _ _ => 0) s)
     (x31 : s.getReg .x31 = 0x10000000#64) :
     SimRun image s (htLeafM 3 tree lf co false) (2 + (total4 (row91 3).size).steps) fun t y k =>
-      t.pc = 0x16cc#64 ∧ y.1.length = 3 ∧ y.2 = [] ∧
+      t.pc = 0x16c4#64 ∧ y.1.length = 3 ∧ y.2 = [] ∧
       (∀ i < 3, NodeAt t (BitVec.ofNat 64 (dst+24*i)) (y.1.getD i 0)) ∧
       BuffersBase 0xfff9f0 3 tree 0 (fun _ _ => 0) t ∧
       RegsPreserved (.x4 :: .x9 :: .x14 :: .x15 :: .x21 :: .x24 :: walkRegs) s t ∧

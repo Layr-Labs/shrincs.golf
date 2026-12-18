@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 by bruce-104. Fold the verifier dictionary base into an eight-byte unit offset.
 -- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): signer 6,760 code words and 2,400 data bytes (29,440 bytes); total 47,925 bytes.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): signer 6,732 code words and 3,024 data bytes (29,952 bytes); total 48,437 bytes.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): verifier 2,332 code words and 1,776 data bytes (11,104 bytes); total 49,509 bytes.
@@ -51,7 +52,7 @@ open ShrincsGolf Machine
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
 
 /-- The 541-word packer at 0x7174 ends where the signer loader starts. -/
-def SignerCode.bytes : Nat := 7381 + 29440 + 11104
+def SignerCode.bytes : Nat := 7381 + 29440 + 11096
 
 open Survive Sr.UO.Retry in
 /-- Byte counts before any assumptions about how the seven routines execute. -/
@@ -59,7 +60,7 @@ theorem scheduled_extent (src : SignerCode) :
     ((Keygen.program Keygen.continuation).code.length = 1752 ∧
       (Keygen.program Keygen.continuation).data.length = 373) ∧
     (src.parts.image.code.length = 6760 ∧ src.parts.image.data.length = 2400) ∧
-    (Survive.verifyImage.code.length = 2332 ∧ Survive.verifyImage.data.length = 1776) := by
+    (Survive.verifyImage.code.length = 2330 ∧ Survive.verifyImage.data.length = 1776) := by
   have data : src.parts.image.data.length = 2400 :=
     (src.parts.base_addrs (Signer.parts_fit src.length src.limit)).2.2
   have size : src.parts.image.byteSize = 29440 := src.sign_byteSize

@@ -1,3 +1,4 @@
+-- Modified 2026-12-17 by bruce-104. Fold the verifier dictionary base into an eight-byte unit offset.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the disk is the fold payload and the 1,248-byte rank part (`RankBoot.sgCompact`) at 0xfff910; the decoder starts at 0x33e4; the start-up takes 110,789 steps (was 111,761).
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified 2026-12-16 by ty-perbole. Count plain and table pairs, join parity paths.
@@ -62,7 +63,7 @@ private theorem tape_restore {u : MachineState}
     (pc : u.pc = 0x33e4) (sp : u.getReg .x2 = W 0xfff910)
     (blank : Vdp.Blank u)
     (ld : DataAt (VTape.payload ++ RankBoot.sgCompact) 0xfff910 u) :
-    ∃ w, Steps verifyImage u 5478 5478 w ∧ w.pc = 0x30d8 ∧
+    ∃ w, Steps verifyImage u 5476 5476 w ∧ w.pc = 0x30d8 ∧
       w.getReg .x2 = W 0xfff630 ∧ Vdp.Blank w ∧
       DataAt (FoldStream.src ++ RankBoot.sgCompact) 0xfff630 w ∧
       MemEqOutside [(0xfff630,0xfffb20)] u w := by
@@ -107,7 +108,7 @@ private theorem tape_restore {u : MachineState}
 load address. Below the scratch region, all initial zeroes are preserved. -/
 theorem verify_start_init (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
     let s := initialState vfSub .verify (msg, pk, sig)
-    ∃ t, Steps verifyImage s 110789 110789 t ∧ t.pc = VF_PC_unpack_sig ∧
+    ∃ t, Steps verifyImage s 110787 110787 t ∧ t.pc = VF_PC_unpack_sig ∧
       t.getReg .x1 = 0x1004#64 ∧ t.getReg .x2 = BitVec.ofNat 64 STACK_TOP ∧
       PkInMem t pk ∧ MsgInMem t msg ∧ readBuffer t 80 2754 = sig ∧ RodataAt t ∧
       ∀ a : Word, 2834 ≤ a.toNat → a.toNat < 0xfe05f0 → t.getMem a = 0 := by

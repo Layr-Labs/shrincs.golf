@@ -1,3 +1,8 @@
+-- Modified 2026-12-18 (Yukon, header call stub): the header ends with a jump to 0x1ae0, where its last three words, the pack call and the success HALT (7 words, `haltStub`) sit in unused words after the packer's stages 0..3; header 69 -> 62 words; signer 6,028 -> 6,021 words, 26,832 -> 26,804 bytes; total 44,617 bytes.
+-- Modified 2026-12-18 (Yukon, one sort routine less): the search loops at 0x260c and 0x6818 call the sort routine at 0x3560 (the copy inside the selector block) instead of the copy at 0x19dc; the packer's stages 0..3 (65 words) are written over the freed words at 0x19dc and no longer end the image; the header calls 0x19dc; signer 6,093 -> 6,028 words, 27,092 -> 26,832 bytes; total 44,645 bytes.
+-- Modified 2026-12-18 (Yukon, fold dictionary escapes from prasincs's PR 1028 (submission 1e20225f) on the PR 1025 verifier): 13 of the 19 escaped dictionary keys take a set-bit symbol, so 6 escapes remain; the payload is 232 bytes at 0xfffc60 (escapes at 0xfffcd4, nibbles at 0xfffce0) and the disk 912 bytes at 0xfffc70; the dictionary pass keeps its 4,611 steps; verifier 10,508 -> 10,476 bytes; total 44,905 bytes.
+-- Modified 2026-12-18 (Yukon, slot loop in the batch block): the packer's route slot loop and the jump to stage 4 (6 words) are written over the 6 unused runtime words at 0x1d00 after `fOpen` in the batch block; packer word 64 jumps to 0x1d00; signer 6,098 -> 6,093 words, 27,112 -> 27,092 bytes; total 44,937 bytes.
+-- Modified 2026-12-18 (Yukon, stage 4 head in unused signer words): the packer's zero loop and digit pointer with a jump (9 words) are written over unused runtime words at 0x15dc after the fold table generator, and path quad 0 with a jump (4 words) over unused words at 0x1ec0; packer word 69 jumps to 0x15dc; signer 6,109 -> 6,098 words, 27,156 -> 27,112 bytes; total 44,957 bytes.
 -- Modified 2026-12-18 (Yukon, verifier and keygen cuts on the packer-tail signer): the signer above with bruce-104's verifier from PR 1025 (17d518c3; 10,508 bytes) and YBHM056's keygen decoder from PR 1024 (4c9c375c) in the fall-through stage (7,337 bytes); total 7,337 + 27,156 + 10,508 = 45,001 bytes.
 -- Modified 2026-12-18 (Yukon, packer tail in unused signer words on PR 1022): the packer leaves 85 of its words out of the image end: the final quad call and Horner group of stage 4 and stage 5 (56 words) are written over unused runtime words at 0x252c, path quads 1..5 with a jump (16 words) at 0x20b0, and path quads 6..8 with the chain loop and a jump (16 words) at 0x1c00 after the helpers; signer 6,194 -> 6,109 words, 27,496 -> 27,156 bytes; total 45,041 bytes.
 -- Modified 2026-12-18 (Yukon, packer helpers in unused signer words on PR 1022): the packer's 65 helper words (unpack, pack_path_node, emit_pair, quad) leave the image end and are written over unused runtime words at 0x1afc; signer 6,259 -> 6,194 words, 27,756 -> 27,496 bytes.
@@ -63,24 +68,24 @@ open ShrincsGolf Machine
 /-- The signer schedule bounds seven routines before padding each slot. -/
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
 
-/-- The 81-word packer at 0x6e30 ends the signer image; its 65 helper words (with 16 packer words after them), 16 more packer words and its 56-word tail sit in dead runtime words at 0x1afc, 0x20b0 and 0x252c. -/
-def SignerCode.bytes : Nat := 7337 + 27156 + 10508
+/-- Stages 0 to 3 of the packer (65 words) sit in the words of the sort routine at 0x19dc that is no longer called; its 65 helper words (with 16 packer words after them), 16 more packer words, its 56-word tail, its stage 4 head (9 + 4 words) and its route slot loop (6 words) sit in dead runtime words at 0x1afc, 0x20b0, 0x252c, 0x15dc, 0x1ec0 and 0x1d00. -/
+def SignerCode.bytes : Nat := 7337 + 26804 + 10476
 
 open Survive Sr.UO.Retry in
 /-- Byte counts before any assumptions about how the seven routines execute. -/
 theorem scheduled_extent (src : SignerCode) :
     ((Keygen.program Keygen.continuation).code.length = 1741 ∧
       (Keygen.program Keygen.continuation).data.length = 373) ∧
-    (src.parts.image.code.length = 6109 ∧ src.parts.image.data.length = 2720) ∧
-    (Survive.verifyImage.code.length = 2391 ∧ Survive.verifyImage.data.length = 944) := by
+    (src.parts.image.code.length = 6021 ∧ src.parts.image.data.length = 2720) ∧
+    (Survive.verifyImage.code.length = 2391 ∧ Survive.verifyImage.data.length = 912) := by
   have data : src.parts.image.data.length = 2720 :=
     (src.parts.base_addrs (Signer.parts_fit src.length src.limit)).2.2
-  have size : src.parts.image.byteSize = 27156 := src.sign_byteSize
+  have size : src.parts.image.byteSize = 26804 := src.sign_byteSize
   rw [Riscv.Image.byteSize, data] at size
-  have code : src.parts.image.code.length = 6109 :=
+  have code : src.parts.image.code.length = 6021 :=
     Nat.eq_of_mul_eq_mul_left (by decide : 0 < 4)
       (Nat.add_right_cancel (show 4 * src.parts.image.code.length + 2720 =
-        4 * 6109 + 2720 from size))
+        4 * 6021 + 2720 from size))
   exact ⟨⟨Keygen.keygen_extent.1, Keygen.keygen_extent.2.1⟩,
     ⟨code, data⟩,
     verifyCode_length, verifyDisk_length⟩

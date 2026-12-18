@@ -1,3 +1,7 @@
+-- Modified 2026-12-18 (Yukon, header call stub): the header ends with a jump to 0x1ae0, where its last three words, the pack call and the success HALT (7 words, `haltStub`) sit in unused words after the packer's stages 0..3; header 69 -> 62 words; signer 6,028 -> 6,021 words, 26,832 -> 26,804 bytes; total 44,617 bytes.
+-- Modified 2026-12-18 (Yukon, one sort routine less): the search loops at 0x260c and 0x6818 call the sort routine at 0x3560 (the copy inside the selector block) instead of the copy at 0x19dc; the packer's stages 0..3 (65 words) are written over the freed words at 0x19dc and no longer end the image; the header calls 0x19dc; signer 6,093 -> 6,028 words, 27,092 -> 26,832 bytes; total 44,645 bytes.
+-- Modified 2026-12-18 (Yukon, slot loop in the batch block): the packer's route slot loop and the jump to stage 4 (6 words) are written over the 6 unused runtime words at 0x1d00 after `fOpen` in the batch block; packer word 64 jumps to 0x1d00; signer 6,098 -> 6,093 words, 27,112 -> 27,092 bytes; total 44,937 bytes.
+-- Modified 2026-12-18 (Yukon, stage 4 head in unused signer words): the packer's zero loop and digit pointer with a jump (9 words) are written over unused runtime words at 0x15dc after the fold table generator, and path quad 0 with a jump (4 words) over unused words at 0x1ec0; packer word 69 jumps to 0x15dc; signer 6,109 -> 6,098 words, 27,156 -> 27,112 bytes; total 44,957 bytes.
 -- Modified 2026-12-18 (Yukon, packer tail in unused signer words on PR 1022): the packer leaves 85 of its words out of the image end: the final quad call and Horner group of stage 4 and stage 5 (56 words) are written over unused runtime words at 0x252c, path quads 1..5 with a jump (16 words) at 0x20b0, and path quads 6..8 with the chain loop and a jump (16 words) at 0x1c00 after the helpers; signer 6,194 -> 6,109 words, 27,496 -> 27,156 bytes; total 45,041 bytes.
 -- Modified 2026-12-18 (Yukon, packer helpers in unused signer words on PR 1022): the packer's 65 helper words (unpack, pack_path_node, emit_pair, quad) leave the image end and are written over unused runtime words at 0x1afc; signer 6,259 -> 6,194 words, 27,756 -> 27,496 bytes.
 -- Modified 2026-12-18 (Yukon, rank loop in dead words on PR 1021): the rank generator loop with its jump back (`genCode`, 72 words) and the 17 start-up words (`stubCode`) are written over dead runtime words at 0x1f90 and 0x24e0 (`put`, `holes`) instead of being appended; `code_at` lifts blocks outside the holes (`clear`); the entry word, the stub's jumps and the loop's exit jump are re-encoded; the signer image is 6,259 words (27,756 bytes).
@@ -287,6 +291,47 @@ def packMid : List (BitVec 32) :=
 
 theorem packMid_len : packMid.length = 16 := rfl
 
+/-- The zero loop and the digit pointer of the packer's stage 4 with a jump on (9 words; `packZeroCode` of
+`RvsPack`), written over unused runtime words at 0x15dc after the fold table generator; the jump is
+encoded for this address. -/
+def packZero : List (BitVec 32) :=
+  [0x22b7#32, 0x80028293#32, 0x2337#32, 0x93030313#32, 0x2b023#32, 0x828293#32, 0xfe62ece3#32, 0x57870613#32,
+   0xc50006f#32]
+
+theorem packZero_len : packZero.length = 9 := rfl
+
+/-- Path quad 0 of the packer's stage 4 with a jump on (4 words; `packQuad0Code` of `RvsPack`), written
+over unused runtime words at 0x1ec0; its quad call and the jump are encoded for this address. -/
+def packQuad0 : List (BitVec 32) := [0x21e1c537#32, 0x3c350513#32, 0xcd9fffef#32, 0x1e40006f#32]
+
+theorem packQuad0_len : packQuad0.length = 4 := rfl
+
+/-- The route slot loop of the packer's stage 3 and the jump to stage 4 (6 words; `packSlotCode` of
+`RvsPack`), written over the 6 unused runtime words at 0x1d00 after `fOpen` in the batch block; the
+operand decoder call and the jump are encoded for this address. -/
+def packSlot : List (BitVec 32) :=
+  [0xf3503#32, 0x8f0f13#32, 0x50663#32, 0xdf1fffef#32, 0xff1ff06f#32, 0x8c9ff06f#32]
+
+theorem packSlot_len : packSlot.length = 6 := rfl
+
+/-- Stages 0 to 3 of the packer (65 words; `packCode` of `RvsPack`), written over the words of the sort
+routine at 0x19dc that the search loops no longer call; its `emit_pair` calls and the jump to the slot loop
+are encoded for this address.  The header's call stub follows at 0x1ae0 (7 words, `haltStub` of `SignTop`):
+the header's last three words, the call of the packer and the success HALT. -/
+def packMain : List (BitVec 32) :=
+  [0x00002737#32, 0xa2070713#32, 0x05000793#32, 0x00000813#32, 0x00000893#32, 0x000012b7#32, 0x0602b503#32, 0x0682b583#32,
+   0x01b00613#32, 0x18000fef#32, 0x000026b7#32, 0x00003e37#32, 0x0a0e0e13#32, 0x05070e93#32, 0x0006b503#32, 0x0086b583#32,
+   0x0106b303#32, 0x0395d393#32, 0x00731313#32, 0x0063e3b3#32, 0x007eb023#32, 0x00759593#32, 0x0075d593#32, 0x03900613#32,
+   0x14400fef#32, 0x02068693#32, 0x008e8e93#32, 0xfdc6e6e3#32, 0x00001eb7#32, 0x090eb503#32, 0x098eb583#32, 0x0105d313#32,
+   0x02673423#32, 0x03059593#32, 0x0305d593#32, 0x01000613#32, 0x11400fef#32, 0x0a0e8e93#32, 0x040e8e13#32, 0x03070f13#32,
+   0x000eb503#32, 0x008eb583#32, 0x0295d313#32, 0x006f3023#32, 0x01759593#32, 0x0175d593#32, 0x02900613#32, 0x0e800fef#32,
+   0x010e8e93#32, 0x008f0f13#32, 0xfdceece3#32, 0x000012b7#32, 0x0f02b303#32, 0x1002b383#32, 0x3c033313#32, 0x00134313#32,
+   0x1383b393#32, 0x0013c393#32, 0x00139393#32, 0x00736333#32, 0x12800293#32, 0x025302b3#32, 0x00fdff37#32, 0x005f0f33#32,
+   0x2240006f#32,
+   0x006585b3#32, 0x00b93023#32, 0x00fa0137#32, 0xef1ff0ef#32, 0x00100293#32, 0x00000513#32, 0x00000073#32]
+
+theorem packMain_len : packMain.length = 72 := rfl
+
 /-- Yukon R1, at 0x24e0: `sp += 320` (past the route-table stream) and the jump to the
 fold glue at 0x52a0. -/
 def stub0Code : List (BitVec 32) := [0x14010113#32, 0x5bd0206f#32]
@@ -431,8 +476,14 @@ batch lookup/fresh code of `Sr.UO.signPost`) takes `genCode`, `[0x24e0, 0x2524)`
 unreachable `Left.driver`/`Left.markCode`) takes `stubCode`, `[0x1afc, 0x1c00)` (65 of the
 83 unused words below the batch slot at 0x1c48) takes the packer helpers `packTail`, and
 `[0x252c, 0x260c)` (the top 56 unused words of that unreachable block) takes the packer's
-tail `packLast`. -/
-def holes : List (Nat × Nat) := [(0x1afc, 0x1c40), (0x1f90, 0x20f0), (0x24e0, 0x2524), (0x252c, 0x260c)]
+tail `packLast`.  The packer's stage 4 head takes `[0x15dc, 0x1600)` (`packZero`, in the unused words
+after the fold table generator) and `[0x1ec0, 0x1ed0)` (`packQuad0`); its slot loop takes
+`[0x1d00, 0x1d18)` (`packSlot`, the words after `fOpen` in the batch block); its stages 0 to 3 take
+`[0x19dc, 0x1afc)` (`packMain`, the 72 words of the sort routine the search loops no longer call, with the
+header's call stub). -/
+def holes : List (Nat × Nat) :=
+  [(0x15dc, 0x1600), (0x19dc, 0x1afc), (0x1afc, 0x1c40), (0x1d00, 0x1d18), (0x1ec0, 0x1ed0), (0x1f90, 0x20f0),
+   (0x24e0, 0x2524), (0x252c, 0x260c)]
 
 /-- A block of `n` words at `a` lies after the entry word and outside both holes. -/
 def clear (a n : Nat) : Bool :=
@@ -441,7 +492,7 @@ def clear (a n : Nat) : Bool :=
 /-- The runtime with its entry word replaced and the start-up code written over dead words;
 nothing is appended. -/
 def program (im : Image) (_pre : List Byte) : Image :=
-  ⟨entry :: put (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast) 1067 packMid,LzSg.dataC ++ LzSg.data⟩
+  ⟨entry :: put (put (put (put (put (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast) 1067 packMid) 374 packZero) 943 packQuad0) 831 packSlot) 630 packMain,LzSg.dataC ++ LzSg.data⟩
 
 variable {im : Image} {pre : List Byte}
 
@@ -452,94 +503,205 @@ theorem code_at {p : Word} {ws : List (BitVec 32)}
   simp [clear,holes] at lo
   let j := (p.toNat-0x1000)/4
   have e : (p.toNat-0x1000)/4 = (j-1)+1 := by unfold j; omega
-  change ws <+: (entry :: put (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast) 1067 packMid).drop _
+  change ws <+: (entry :: put (put (put (put (put (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast) 1067 packMid) 374 packZero) 943 packQuad0) 831 packSlot) 630 packMain).drop _
   rw [e,List.drop_succ_cons]
   have pref' : ws <+: (im.code.drop 1).drop (j-1) := by
     rw [List.drop_drop,show 1+(j-1) = (p.toNat-0x1000)/4 by unfold j; omega]; exact pref
-  refine put_prefix (put_prefix (put_prefix (put_prefix (put_prefix pref' ?_) ?_) ?_) ?_) ?_
+  refine put_prefix (put_prefix (put_prefix (put_prefix (put_prefix (put_prefix (put_prefix (put_prefix (put_prefix pref' ?_) ?_) ?_) ?_) ?_) ?_) ?_) ?_) ?_
   · rw [packTail_len]; unfold j; omega
   · rw [genCode_len]; unfold j; omega
   · rw [stubCode_len]; unfold j; omega
   · rw [packLast_len]; unfold j; omega
   · rw [packMid_len]; unfold j; omega
+  · rw [packZero_len]; unfold j; omega
+  · rw [packQuad0_len]; unfold j; omega
+  · rw [packSlot_len]; unfold j; omega
+  · rw [packMain_len]; unfold j; omega
 
 /-- Every block from 0x260c on lies above all holes. -/
 theorem clear_of_ge {a : Nat} (n : Nat) (h : 0x260c ≤ a) : clear a n = true := by
   simp [clear,holes]; omega
 
-theorem program_length (len : im.code.length = 6109) :
-    (program im pre).code.length = 6109 := by
-  have l0 : (im.code.drop 1).length = 6108 := by rw [List.length_drop,len]
-  have l1 : (put (im.code.drop 1) 702 packTail).length = 6108 := by
+theorem program_length (len : im.code.length = 6021) :
+    (program im pre).code.length = 6021 := by
+  have l0 : (im.code.drop 1).length = 6020 := by rw [List.length_drop,len]
+  have l1 : (put (im.code.drop 1) 702 packTail).length = 6020 := by
     rw [put_length (by rw [l0,packTail_len]; decide),l0]
-  have l2 : (put (put (im.code.drop 1) 702 packTail) 995 genCode).length = 6108 := by
+  have l2 : (put (put (im.code.drop 1) 702 packTail) 995 genCode).length = 6020 := by
     rw [put_length (by rw [l1,genCode_len]; decide),l1]
-  have l3 : (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode).length = 6108 := by
+  have l3 : (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode).length = 6020 := by
     rw [put_length (by rw [l2,stubCode_len]; decide),l2]
-  show (entry :: put (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast) 1067 packMid).length = 6109
-  have l4 : (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast).length = 6108 := by
+  show (entry :: put (put (put (put (put (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast) 1067 packMid) 374 packZero) 943 packQuad0) 831 packSlot) 630 packMain).length = 6021
+  have l4 : (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast).length = 6020 := by
     rw [put_length (by rw [l3,packLast_len]; decide),l3]
-  rw [List.length_cons,put_length (by rw [l4,packMid_len]; decide),l4]
+  have l5 : (put (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast) 1067 packMid).length = 6020 := by
+    rw [put_length (by rw [l4,packMid_len]; decide),l4]
+  have l6 : (put (put (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast) 1067 packMid) 374 packZero).length = 6020 := by
+    rw [put_length (by rw [l5,packZero_len]; decide),l5]
+  have l7 : (put (put (put (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast) 1067 packMid) 374 packZero) 943 packQuad0).length = 6020 := by
+    rw [put_length (by rw [l6,packQuad0_len]; decide),l6]
+  have l8 : (put (put (put (put (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast) 1067 packMid) 374 packZero) 943 packQuad0) 831 packSlot).length = 6020 := by
+    rw [put_length (by rw [l7,packSlot_len]; decide),l7]
+  rw [List.length_cons,put_length (by rw [l8,packMain_len]; decide),l8]
 
-theorem pack_at (len : im.code.length = 6109) : CodeAt (program im pre) 0x1afc packTail := by
-  have l0 : (im.code.drop 1).length = 6108 := by rw [List.length_drop,len]
+theorem pack_at (len : im.code.length = 6021) : CodeAt (program im pre) 0x1afc packTail := by
+  have l0 : (im.code.drop 1).length = 6020 := by rw [List.length_drop,len]
   refine ⟨by decide,by decide,by rw [packTail_len]; decide,?_⟩
-  change packTail <+: (entry :: put (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast) 1067 packMid).drop (702+1)
+  change packTail <+: (entry :: put (put (put (put (put (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast) 1067 packMid) 374 packZero) 943 packQuad0) 831 packSlot) 630 packMain).drop (702+1)
   rw [List.drop_succ_cons]
-  exact put_prefix (put_prefix (put_prefix (put_prefix (put_at (by rw [l0]; decide)) (by rw [packTail_len]; decide))
+  refine put_prefix ?_ (by rw [packTail_len]; decide)
+  refine put_prefix ?_ (by rw [packTail_len]; decide)
+  exact put_prefix (put_prefix (put_prefix (put_prefix (put_prefix (put_prefix (put_at (by rw [l0]; decide))
+    (by rw [packTail_len]; decide)) (by rw [packTail_len]; decide)) (by rw [packTail_len]; decide))
     (by rw [packTail_len]; decide)) (by rw [packTail_len]; decide)) (by rw [packTail_len]; decide)
 
-theorem gen_at (len : im.code.length = 6109) : CodeAt (program im pre) 0x1f90 genCode := by
-  have l0 : (im.code.drop 1).length = 6108 := by rw [List.length_drop,len]
-  have l1 : (put (im.code.drop 1) 702 packTail).length = 6108 := by
+theorem gen_at (len : im.code.length = 6021) : CodeAt (program im pre) 0x1f90 genCode := by
+  have l0 : (im.code.drop 1).length = 6020 := by rw [List.length_drop,len]
+  have l1 : (put (im.code.drop 1) 702 packTail).length = 6020 := by
     rw [put_length (by rw [l0,packTail_len]; decide),l0]
   refine ⟨by decide,by decide,by rw [genCode_len]; decide,?_⟩
-  change genCode <+: (entry :: put (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast) 1067 packMid).drop (995+1)
+  change genCode <+: (entry :: put (put (put (put (put (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast) 1067 packMid) 374 packZero) 943 packQuad0) 831 packSlot) 630 packMain).drop (995+1)
   rw [List.drop_succ_cons]
-  exact put_prefix (put_prefix (put_prefix (put_at (by rw [l1]; decide)) (by rw [genCode_len]; decide))
+  refine put_prefix ?_ (by rw [genCode_len]; decide)
+  refine put_prefix ?_ (by rw [genCode_len]; decide)
+  exact put_prefix (put_prefix (put_prefix (put_prefix (put_prefix (put_at (by rw [l1]; decide))
+    (by rw [genCode_len]; decide)) (by rw [genCode_len]; decide)) (by rw [genCode_len]; decide))
     (by rw [genCode_len]; decide)) (by rw [genCode_len]; decide)
 
-theorem stub_at (len : im.code.length = 6109) : CodeAt (program im pre) 0x24e0 stubCode := by
-  have l0 : (im.code.drop 1).length = 6108 := by rw [List.length_drop,len]
-  have l1 : (put (im.code.drop 1) 702 packTail).length = 6108 := by
+theorem stub_at (len : im.code.length = 6021) : CodeAt (program im pre) 0x24e0 stubCode := by
+  have l0 : (im.code.drop 1).length = 6020 := by rw [List.length_drop,len]
+  have l1 : (put (im.code.drop 1) 702 packTail).length = 6020 := by
     rw [put_length (by rw [l0,packTail_len]; decide),l0]
-  have l2 : (put (put (im.code.drop 1) 702 packTail) 995 genCode).length = 6108 := by
+  have l2 : (put (put (im.code.drop 1) 702 packTail) 995 genCode).length = 6020 := by
     rw [put_length (by rw [l1,genCode_len]; decide),l1]
   refine ⟨by decide,by decide,by rw [stubCode_len]; decide,?_⟩
-  change stubCode <+: (entry :: put (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast) 1067 packMid).drop (1335+1)
+  change stubCode <+: (entry :: put (put (put (put (put (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast) 1067 packMid) 374 packZero) 943 packQuad0) 831 packSlot) 630 packMain).drop (1335+1)
   rw [List.drop_succ_cons]
-  exact put_prefix (put_prefix (put_at (by rw [l2]; decide)) (by rw [stubCode_len]; decide))
-    (by rw [stubCode_len]; decide)
+  refine put_prefix ?_ (by rw [stubCode_len]; decide)
+  refine put_prefix ?_ (by rw [stubCode_len]; decide)
+  exact put_prefix (put_prefix (put_prefix (put_prefix (put_at (by rw [l2]; decide)) (by rw [stubCode_len]; decide))
+    (by rw [stubCode_len]; decide)) (by rw [stubCode_len]; decide)) (by rw [stubCode_len]; decide)
 
-theorem last_at (len : im.code.length = 6109) : CodeAt (program im pre) 0x252c packLast := by
-  have l0 : (im.code.drop 1).length = 6108 := by rw [List.length_drop,len]
-  have l1 : (put (im.code.drop 1) 702 packTail).length = 6108 := by
+theorem last_at (len : im.code.length = 6021) : CodeAt (program im pre) 0x252c packLast := by
+  have l0 : (im.code.drop 1).length = 6020 := by rw [List.length_drop,len]
+  have l1 : (put (im.code.drop 1) 702 packTail).length = 6020 := by
     rw [put_length (by rw [l0,packTail_len]; decide),l0]
-  have l2 : (put (put (im.code.drop 1) 702 packTail) 995 genCode).length = 6108 := by
+  have l2 : (put (put (im.code.drop 1) 702 packTail) 995 genCode).length = 6020 := by
     rw [put_length (by rw [l1,genCode_len]; decide),l1]
-  have l3 : (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode).length = 6108 := by
+  have l3 : (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode).length = 6020 := by
     rw [put_length (by rw [l2,stubCode_len]; decide),l2]
   refine ⟨by decide,by decide,by rw [packLast_len]; decide,?_⟩
-  change packLast <+: (entry :: put (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast) 1067 packMid).drop (1354+1)
+  change packLast <+: (entry :: put (put (put (put (put (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast) 1067 packMid) 374 packZero) 943 packQuad0) 831 packSlot) 630 packMain).drop (1354+1)
   rw [List.drop_succ_cons]
-  exact put_prefix (put_at (by rw [l3]; decide)) (by rw [packLast_len]; decide)
+  refine put_prefix ?_ (by rw [packLast_len]; decide)
+  refine put_prefix ?_ (by rw [packLast_len]; decide)
+  exact put_prefix (put_prefix (put_prefix (put_at (by rw [l3]; decide)) (by rw [packLast_len]; decide))
+    (by rw [packLast_len]; decide)) (by rw [packLast_len]; decide)
 
-theorem mid_at (len : im.code.length = 6109) : CodeAt (program im pre) 0x20b0 packMid := by
-  have l0 : (im.code.drop 1).length = 6108 := by rw [List.length_drop,len]
-  have l1 : (put (im.code.drop 1) 702 packTail).length = 6108 := by
+theorem mid_at (len : im.code.length = 6021) : CodeAt (program im pre) 0x20b0 packMid := by
+  have l0 : (im.code.drop 1).length = 6020 := by rw [List.length_drop,len]
+  have l1 : (put (im.code.drop 1) 702 packTail).length = 6020 := by
     rw [put_length (by rw [l0,packTail_len]; decide),l0]
-  have l2 : (put (put (im.code.drop 1) 702 packTail) 995 genCode).length = 6108 := by
+  have l2 : (put (put (im.code.drop 1) 702 packTail) 995 genCode).length = 6020 := by
     rw [put_length (by rw [l1,genCode_len]; decide),l1]
-  have l3 : (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode).length = 6108 := by
+  have l3 : (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode).length = 6020 := by
     rw [put_length (by rw [l2,stubCode_len]; decide),l2]
-  have l4 : (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast).length = 6108 := by
+  have l4 : (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast).length = 6020 := by
     rw [put_length (by rw [l3,packLast_len]; decide),l3]
   refine ⟨by decide,by decide,by rw [packMid_len]; decide,?_⟩
-  change packMid <+: (entry :: put (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast) 1067 packMid).drop (1067+1)
+  change packMid <+: (entry :: put (put (put (put (put (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast) 1067 packMid) 374 packZero) 943 packQuad0) 831 packSlot) 630 packMain).drop (1067+1)
   rw [List.drop_succ_cons]
-  exact put_at (by rw [l4]; decide)
+  refine put_prefix ?_ (by rw [packMid_len]; decide)
+  refine put_prefix ?_ (by rw [packMid_len]; decide)
+  exact put_prefix (put_prefix (put_at (by rw [l4]; decide)) (by rw [packMid_len]; decide))
+    (by rw [packMid_len]; decide)
 
-theorem program_at (len : im.code.length = 6109)
+theorem zero_at (len : im.code.length = 6021) : CodeAt (program im pre) 0x15dc packZero := by
+  have l0 : (im.code.drop 1).length = 6020 := by rw [List.length_drop,len]
+  have l1 : (put (im.code.drop 1) 702 packTail).length = 6020 := by
+    rw [put_length (by rw [l0,packTail_len]; decide),l0]
+  have l2 : (put (put (im.code.drop 1) 702 packTail) 995 genCode).length = 6020 := by
+    rw [put_length (by rw [l1,genCode_len]; decide),l1]
+  have l3 : (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode).length = 6020 := by
+    rw [put_length (by rw [l2,stubCode_len]; decide),l2]
+  have l4 : (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast).length = 6020 := by
+    rw [put_length (by rw [l3,packLast_len]; decide),l3]
+  have l5 : (put (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast) 1067 packMid).length = 6020 := by
+    rw [put_length (by rw [l4,packMid_len]; decide),l4]
+  refine ⟨by decide,by decide,by rw [packZero_len]; decide,?_⟩
+  change packZero <+: (entry :: put (put (put (put (put (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast) 1067 packMid) 374 packZero) 943 packQuad0) 831 packSlot) 630 packMain).drop (374+1)
+  rw [List.drop_succ_cons]
+  refine put_prefix ?_ (by rw [packZero_len]; decide)
+  refine put_prefix ?_ (by rw [packZero_len]; decide)
+  exact put_prefix (put_at (by rw [l5]; decide)) (by rw [packZero_len]; decide)
+
+theorem quad0_at (len : im.code.length = 6021) : CodeAt (program im pre) 0x1ec0 packQuad0 := by
+  have l0 : (im.code.drop 1).length = 6020 := by rw [List.length_drop,len]
+  have l1 : (put (im.code.drop 1) 702 packTail).length = 6020 := by
+    rw [put_length (by rw [l0,packTail_len]; decide),l0]
+  have l2 : (put (put (im.code.drop 1) 702 packTail) 995 genCode).length = 6020 := by
+    rw [put_length (by rw [l1,genCode_len]; decide),l1]
+  have l3 : (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode).length = 6020 := by
+    rw [put_length (by rw [l2,stubCode_len]; decide),l2]
+  have l4 : (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast).length = 6020 := by
+    rw [put_length (by rw [l3,packLast_len]; decide),l3]
+  have l5 : (put (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast) 1067 packMid).length = 6020 := by
+    rw [put_length (by rw [l4,packMid_len]; decide),l4]
+  have l6 : (put (put (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast) 1067 packMid) 374 packZero).length = 6020 := by
+    rw [put_length (by rw [l5,packZero_len]; decide),l5]
+  refine ⟨by decide,by decide,by rw [packQuad0_len]; decide,?_⟩
+  change packQuad0 <+: (entry :: put (put (put (put (put (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast) 1067 packMid) 374 packZero) 943 packQuad0) 831 packSlot) 630 packMain).drop (943+1)
+  rw [List.drop_succ_cons]
+  refine put_prefix ?_ (by rw [packQuad0_len]; decide)
+  refine put_prefix ?_ (by rw [packQuad0_len]; decide)
+  exact put_at (by rw [l6]; decide)
+
+theorem slot_at (len : im.code.length = 6021) : CodeAt (program im pre) 0x1d00 packSlot := by
+  have l0 : (im.code.drop 1).length = 6020 := by rw [List.length_drop,len]
+  have l1 : (put (im.code.drop 1) 702 packTail).length = 6020 := by
+    rw [put_length (by rw [l0,packTail_len]; decide),l0]
+  have l2 : (put (put (im.code.drop 1) 702 packTail) 995 genCode).length = 6020 := by
+    rw [put_length (by rw [l1,genCode_len]; decide),l1]
+  have l3 : (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode).length = 6020 := by
+    rw [put_length (by rw [l2,stubCode_len]; decide),l2]
+  have l4 : (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast).length = 6020 := by
+    rw [put_length (by rw [l3,packLast_len]; decide),l3]
+  have l5 : (put (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast) 1067 packMid).length = 6020 := by
+    rw [put_length (by rw [l4,packMid_len]; decide),l4]
+  have l6 : (put (put (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast) 1067 packMid) 374 packZero).length = 6020 := by
+    rw [put_length (by rw [l5,packZero_len]; decide),l5]
+  have l7 : (put (put (put (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast) 1067 packMid) 374 packZero) 943 packQuad0).length = 6020 := by
+    rw [put_length (by rw [l6,packQuad0_len]; decide),l6]
+  refine ⟨by decide,by decide,by rw [packSlot_len]; decide,?_⟩
+  change packSlot <+: (entry :: put (put (put (put (put (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast) 1067 packMid) 374 packZero) 943 packQuad0) 831 packSlot) 630 packMain).drop (831+1)
+  rw [List.drop_succ_cons]
+  refine put_prefix ?_ (by rw [packSlot_len]; decide)
+  exact put_at (by rw [l7]; decide)
+
+theorem main_at (len : im.code.length = 6021) : CodeAt (program im pre) 0x19dc packMain := by
+  have l0 : (im.code.drop 1).length = 6020 := by rw [List.length_drop,len]
+  have l1 : (put (im.code.drop 1) 702 packTail).length = 6020 := by
+    rw [put_length (by rw [l0,packTail_len]; decide),l0]
+  have l2 : (put (put (im.code.drop 1) 702 packTail) 995 genCode).length = 6020 := by
+    rw [put_length (by rw [l1,genCode_len]; decide),l1]
+  have l3 : (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode).length = 6020 := by
+    rw [put_length (by rw [l2,stubCode_len]; decide),l2]
+  have l4 : (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast).length = 6020 := by
+    rw [put_length (by rw [l3,packLast_len]; decide),l3]
+  have l5 : (put (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast) 1067 packMid).length = 6020 := by
+    rw [put_length (by rw [l4,packMid_len]; decide),l4]
+  have l6 : (put (put (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast) 1067 packMid) 374 packZero).length = 6020 := by
+    rw [put_length (by rw [l5,packZero_len]; decide),l5]
+  have l7 : (put (put (put (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast) 1067 packMid) 374 packZero) 943 packQuad0).length = 6020 := by
+    rw [put_length (by rw [l6,packQuad0_len]; decide),l6]
+  have l8 : (put (put (put (put (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast) 1067 packMid) 374 packZero) 943 packQuad0) 831 packSlot).length = 6020 := by
+    rw [put_length (by rw [l7,packSlot_len]; decide),l7]
+  refine ⟨by decide,by decide,by rw [packMain_len]; decide,?_⟩
+  change packMain <+: (entry :: put (put (put (put (put (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast) 1067 packMid) 374 packZero) 943 packQuad0) 831 packSlot) 630 packMain).drop (630+1)
+  rw [List.drop_succ_cons]
+  exact put_at (by rw [l8]; decide)
+
+theorem program_at (len : im.code.length = 6021)
     (boot : CodeAt (program im pre) 0x5144 embedded) :
     CodeAt (program im pre) 0x1000 [entry] ∧
     Schedule (program im pre) ∧
@@ -547,7 +709,7 @@ theorem program_at (len : im.code.length = 6109)
   obtain ⟨synth,stage⟩ := Fold91.split_code (a:=synthCode) (b:=LzSg.stage) boot
   rw [Fold91.next,synth_length] at stage
   refine ⟨?_,schedule synth,stage⟩
-  apply CodeAt.of_append (pre:=[]) (post:=put (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast) 1067 packMid)
+  apply CodeAt.of_append (pre:=[]) (post:=put (put (put (put (put (put (put (put (put (im.code.drop 1) 702 packTail) 995 genCode) 1335 stubCode) 1354 packLast) 1067 packMid) 374 packZero) 943 packQuad0) 831 packSlot) 630 packMain)
   · rfl
   · rfl
   · decide
@@ -573,7 +735,7 @@ abbrev copySteps : Nat := 1 + 2 + 3 + 5 * 148 + 1
 abbrev setupSteps := NttBoot.bootSteps + synthSteps + LzSg.stageSteps + 12169 + copySteps
 abbrev setupCycles := NttBoot.bootCycles + synthSteps + LzSg.stageSteps + 17299 + copySteps
 
-theorem startup {s : MachineState} (len : im.code.length = 6109)
+theorem startup {s : MachineState} (len : im.code.length = 6021)
     (boot : CodeAt (program im pre) 0x5144 embedded)
     (driverAt : CodeAt (program im pre) 0x1604 (NttBoot.driver rear))
     (tabAt : CodeAt (program im pre) 0x156c FoldGen.tabCode)

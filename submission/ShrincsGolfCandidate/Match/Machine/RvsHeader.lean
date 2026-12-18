@@ -1,3 +1,5 @@
+-- Modified 2026-12-18 (Yukon, header call stub): the header ends with a jump to 0x1ae0, where its last three words, the pack call and the success HALT (7 words, `haltStub`) sit in unused words after the packer's stages 0..3; header 69 -> 62 words; signer 6,028 -> 6,021 words, 26,832 -> 26,804 bytes; total 44,617 bytes.
+-- Modified 2026-12-18 (Yukon, one sort routine less): the pack call goes to 0x19dc (`lui x5, 0x2; jalr x1, x5, -1572`), where stages 0..3 of the packer now sit.
 -- Modified 2026-12-18 (Yukon, R1: packer route table): the route table (`RouteTabAt`, at 0xfdf000) is kept to the pack call and passed to `PackSpec`.
 -- Modified 2026-12-17. Relink PR 1007 (184985bd) at 0x6d1c with scanner at 0x5114
 -- and PR 1008's packer moved to 0x6e30. The inherited PR 1006/1008 header slot
@@ -15,7 +17,7 @@ import ShrincsGolfCandidate.Match.Machine.SignTop
 /-!
 # Final header preparation and packing handoff (`RvsHeader.lean`)
 
-Placed at `0x6d1c` (69 RV64IM instructions, immediately preceding the packer).
+Placed at `0x6d1c` (62 RV64IM instructions, the last block of the image).
 Performs:
 1. Salt restoration from spill slots `0x1a000..0x1a008` into `ADDR_R97` (`0x1060..0x1068`).
 2. Top-sibling stripping from slot 36 (`mnodeA 36 = 0x3520`) by `2^19 * 5 * 111237`
@@ -23,8 +25,8 @@ Performs:
 3. In-place rank-to-plainNo conversion of `ADDR_BGS_RK` (`0x1500..0x1578`, 15 words) by calling
    `Loop.Row.scanRankCode` at `0x5114` on the existing rodata tables `RO_F_R0`, `RO_F_R1_RAW`,
    `RO_F_MID`, `RO_F_R14`.
-4. Stack setup (`sp = 0xfa0000`), absolute call to `pack` at `0x6e30`, and a
-   success `HALT` continuation (`x5 = 1`, `x10 = 0`, `ecall`).
+4. A jump to `haltStub` at `0x1ae0`: the last word of the conversion, stack setup (`sp = 0xfa0000`), the
+   call to `pack` at `0x19dc` and the success `HALT` continuation (`x5 = 1`, `x10 = 0`, `ecall`).
 -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Survive.Loop.Row.Final
@@ -112,13 +114,16 @@ theorem plainNo_eq_mid {r k : Nat} (hlo : 2 ≤ r) (hhi : r < 14) (hk : k < 255)
   rfl
 
 /-! ============================================================================
-    SECTION 2: Machine Code Definitions (69 words at `0x6d1c`)
+    SECTION 2: Machine Code Definitions (62 words at `0x6d1c`)
     ============================================================================ -/
 
 abbrev HDR_BASE : Word := 0x6d1c#64
 abbrev SCAN_PC  : Word := 0x5114#64
 abbrev pcH (i : Nat) : Word := HDR_BASE + BitVec.ofNat 64 (4 * i)
 abbrev pcS (i : Nat) : Word := SCAN_PC + BitVec.ofNat 64 (4 * i)
+/-- The call stub `haltStub` (7 words) sits at `0x1ae0`. -/
+abbrev STUB_BASE : Word := 0x1ae0#64
+abbrev pcU (i : Nat) : Word := STUB_BASE + BitVec.ofNat 64 (4 * i)
 
 /-- 6 words [0..6): copy salt from spill `0x1a000..0x1a008` to `ADDR_R97` (`0x1060..0x1068`), leaving `x5 = 0x1000`. -/
 def saltCode : List (BitVec 32) := [
@@ -206,25 +211,20 @@ def r14Code : List (BitVec 32) := [
   0x38060613#32,  -- 57: addi  x12, x12, 0x380       (x12 = 0xffd380 = RO_F_R14)
   0xb10fefef#32,  -- 58: jal   x31, 0x5114
   0x06f5b313#32,  -- 59: sltiu x6, x11, 111
-  0x00134313#32,  -- 60: xori  x6, x6, 1
-  0x006585b3#32   -- 61: add   x11, x11, x6
+  0x00134313#32   -- 60: xori  x6, x6, 1  (`add x11, x11, x6` follows in `haltStub`)
 ]
 
-/-- 7 words [62..69): store r = 14 at `0x1570`, set `sp = 0xfa0000`, call pack at `0x6e30`, HALT. -/
+/-- 1 word [61..62): jump to `haltStub` at `0x1ae0` (`add x11, x11, x6`; `sd x11, 0(x18)`, r = 14 at
+`0x1570`; `lui x2, 0xfa0`; `jal ra` to pack at `0x19dc`, retpc = pcU 4; `addi x5, x0, 1`; `addi x10, x0, 0`;
+`ecall`). -/
 def finishCode : List (BitVec 32) := [
-  0x00b93023#32,  -- 62: sd    x11, 0(x18)
-  0x00fa0137#32,  -- 63: lui   x2, 0xfa0
-  0x000072b7#32,  -- 64: lui   x5, 0x7
-  0xe30280e7#32,  -- 65: jalr  x1, x5, -464         (-> 0x6e30, retpc = pcH 66)
-  0x00100293#32,  -- 66: addi  x5, x0, 1
-  0x00000513#32,  -- 67: addi  x10, x0, 0
-  0x00000073#32   -- 68: ecall
+  0xcd1fa06f#32   -- 61: jal   x0, -21296           (-> 0x1ae0)
 ]
 
 def headerCodeImpl : List (BitVec 32) :=
   saltCode ++ stripCode ++ r0Code ++ r1Code ++ midInit ++ midLoop ++ r14Code ++ finishCode
 
-theorem headerCodeImpl_len : headerCodeImpl.length = 69 := rfl
+theorem headerCodeImpl_len : headerCodeImpl.length = 62 := rfl
 
 /-! ============================================================================
     SECTION 3: Symbolic Blocks & Address Alignment Helpers
@@ -251,8 +251,9 @@ shrincs_block r1PostMidPreBlk := symRun {} (r1Code.drop 4 ++ midInit ++ midLoop.
 shrincs_block midPreBlk       := symRun {} (midLoop.take 3) (pcH 50) 3
 shrincs_block midLoopEndBlk   := symRun {} (midLoop.drop 3) (pcH 53) 3
 shrincs_block r14PreBlk       := symRun {} (r14Code.take 3) (pcH 56) 3
-shrincs_block r14PostFinBlk   := symRun {} (r14Code.drop 3 ++ finishCode.take 4) (pcH 59) 7
-shrincs_block haltPrepBlk     := symRun {} ((finishCode.drop 4).take 2) (pcH 66) 2
+shrincs_block r14PostFinBlk   := symRun {} (r14Code.drop 3 ++ finishCode) (pcH 59) 3
+shrincs_block stubCallBlk     := symRun {} (haltStub.take 4) (pcU 0) 4
+shrincs_block haltPrepBlk     := symRun {} ((haltStub.drop 4).take 2) (pcU 4) 2
 
 theorem align4_mask (n : Nat) (_hn : 0x6d1c + 4 * n < 2 ^ 64) :
     (HDR_BASE + BitVec.ofNat 64 (4 * n)) &&& ~~~1#64 = HDR_BASE + BitVec.ofNat 64 (4 * n) := by
@@ -1384,13 +1385,13 @@ private theorem mid_loop_run {im : Image}
       rw [htf, hmem_ne a ha1]
 
 theorem plain_and_call_run {im : Image} (hc : CodeAt im HDR_BASE headerCodeImpl)
-    (hscan : CodeAt im SCAN_PC Loop.Row.scanRankCode)
+    (hscan : CodeAt im SCAN_PC Loop.Row.scanRankCode) (hstub : CodeAt im STUB_BASE haltStub)
     {s : MachineState} {gd : GoodDigest}
     (hpc : s.pc = pcH 31) (hro : Survive.RodataAt s)
     (hwords : ∀ r : Fin 15, s.getMem (ADDR_BGS_RK + BitVec.ofNat 64 (8 * r.val)) = w (gd.ch.wd r).val) :
     ∃ t k, k ≤ 50000 ∧ Steps im s k k t ∧
-      t.pc = 0x6e30#64 ∧
-      t.getReg .x1 = pcH 66 ∧
+      t.pc = 0x19dc#64 ∧
+      t.getReg .x1 = pcU 4 ∧
       t.getReg .x2 = 0xfa0000#64 ∧
       (∀ r : Fin 15, t.getMem (ADDR_BGS_RK + BitVec.ofNat 64 (8 * r.val)) =
         w (CodeW.Dig.plainNo r.val (gd.ch.wd r).val)) ∧
@@ -1417,10 +1418,11 @@ theorem plain_and_call_run {im : Image} (hc : CodeAt im HDR_BASE headerCodeImpl)
     have h := CodeAt.sub hc 56 3 (by rw [headerCodeImpl_len]; decide)
     have heq : (headerCodeImpl.drop 56).take 3 = r14Code.take 3 := rfl
     rwa [heq] at h
-  have hc_r14PostFin : CodeAt im (pcH 59) (r14Code.drop 3 ++ finishCode.take 4) := by
-    have h := CodeAt.sub hc 59 7 (by rw [headerCodeImpl_len]; decide)
-    have heq : (headerCodeImpl.drop 59).take 7 = r14Code.drop 3 ++ finishCode.take 4 := rfl
+  have hc_r14PostFin : CodeAt im (pcH 59) (r14Code.drop 3 ++ finishCode) := by
+    have h := CodeAt.sub hc 59 3 (by rw [headerCodeImpl_len])
+    have heq : (headerCodeImpl.drop 59).take 3 = r14Code.drop 3 ++ finishCode := rfl
     rwa [heq] at h
+  have hc_call : CodeAt im (pcU 0) (haltStub.take 4) := CodeAt.sub hstub 0 4 (by decide)
   have haddr_eq (r : Nat) : ADDR_BGS_RK + BitVec.ofNat 64 (8 * r) = BitVec.ofNat 64 (0x1500 + 8 * r) :=
     bv_ofNat_add 0x1500 (8 * r)
   -- r = 0 pre (5 steps) + scanRank
@@ -1625,20 +1627,27 @@ theorem plain_and_call_run {im : Image} (hc : CodeAt im HDR_BASE headerCodeImpl)
     scanRank_run hscan (by decide) hk14 hs6_pc hs6_ro hs6_12 hs6_val14 (by rw [hs6_18]; decide) hs6_31 rfl
   have hs7_18' : s7.getReg .x18 = 0x1570#64 := hs7_18.trans hs6_18
   have hst8 := symRun_sound r14PostFinBlk hc_r14PostFin s7 hs7_pc (by
-    simp only [Result.obligs, r14PostFinBlk.res, Oblig.all, Oblig.holds, Addr.eval, E.eval,
-      hs7_18']
+    simp only [Result.obligs, r14PostFinBlk.res, Oblig.all])
+  set t1 := r14PostFinBlk.res.toState s7
+  have ht1_pc : t1.pc = pcU 0 := rfl
+  have ht1_18 : t1.getReg .x18 = 0x1570#64 := hs7_18'
+  -- the call stub: the last conversion word, the store, `sp` and `jal ra` to the packer
+  have hst9 := symRun_sound stubCallBlk hc_call t1 ht1_pc (by
+    simp only [Result.obligs, stubCallBlk.res, Oblig.all, Oblig.holds, Addr.eval, E.eval,
+      ht1_18]
     decide)
-  set t := r14PostFinBlk.res.toState s7
-  have ht_pc : t.pc = 0x6e30#64 := rfl
-  have ht_x1 : t.getReg .x1 = pcH 66 := by
-    change (pcH 59 + 24#64) + 4#64 = pcH 66
-    rw [pcH, bv_ofNat_add, bv_ofNat_add]; rfl
+  set t := stubCallBlk.res.toState t1
+  have ht_pc : t.pc = 0x19dc#64 := rfl
+  have ht_x1 : t.getReg .x1 = pcU 4 := by
+    change (pcU 0 + 12#64) + 4#64 = pcU 4
+    rfl
   have ht_x2 : t.getReg .x2 = 0xfa0000#64 := rfl
   let c14 := countTrans 16 96 14 k14
   have hc14_le : c14 ≤ 254 := by have := countTrans_le 16 96 14 k14; omega
   have ht_w14 : t.getMem 0x1570#64 = w (CodeW.Dig.plainNo 14 k14) := by
     have hs7_11' : s7.getReg .x11 = w c14 := hs7_11
-    simp only [t, Result.toState, SymState.toState_getMem, r14PostFinBlk.res, memEval, Addr.eval,
+    simp only [t, t1, Result.toState, SymState.toState_getMem, SymState.toState_getReg, stubCallBlk.res,
+      r14PostFinBlk.res, memEval, Addr.eval, RegFile.get,
       E.eval, BinOp.eval, CmpOp.eval, hs7_18', hs7_11', BitVec.add_zero, ↓reduceIte]
     have hult : (w c14).ult 111#64 = decide (c14 < 111) := by
       simp [BitVec.ult, w, bv_ofNat_toNat_of_lt (by omega : c14 < 2 ^ 64)]
@@ -1659,7 +1668,8 @@ theorem plain_and_call_run {im : Image} (hc : CodeAt im HDR_BASE headerCodeImpl)
       exact congrArg w hpe
   have ht_mem_ne {a : Word} (ha : a ≠ 0x1570#64) : t.getMem a = s5.getMem a := by
     have h1 : t.getMem a = s7.getMem a := by
-      simp only [t, Result.toState, SymState.toState_getMem, r14PostFinBlk.res, memEval, Addr.eval,
+      simp only [t, t1, Result.toState, SymState.toState_getMem, SymState.toState_getReg, stubCallBlk.res,
+        r14PostFinBlk.res, memEval, Addr.eval, RegFile.get,
         E.eval, hs7_18', BitVec.add_zero, if_neg ha]
     rw [h1, MachineState.getMem, hs7_mem]; exact hs6_mem a
   have ht_words : ∀ r : Fin 15, t.getMem (ADDR_BGS_RK + BitVec.ofNat 64 (8 * r.val)) =
@@ -1694,27 +1704,24 @@ theorem plain_and_call_run {im : Image} (hc : CodeAt im HDR_BASE headerCodeImpl)
   have hsteps_all :=
     (((((((hst0.trans hs1_st).trans hst2).trans hs3_st).trans hst4).trans hs5_st).trans
       hst6).trans hs7_st).trans hst8
-  refine ⟨t, 5 + ks0 + 11 + ks1 + 6 + k_mid + 3 + ks14 + 7,
-    by omega, hsteps_all, ht_pc, ht_x1, ht_x2, ht_words, ht_frame⟩
+  refine ⟨t, 5 + ks0 + 11 + ks1 + 6 + k_mid + 3 + ks14 + 3 + 4,
+    by omega, hsteps_all.trans hst9, ht_pc, ht_x1, ht_x2, ht_words, ht_frame⟩
 
-theorem halt_tail_run {im : Image} (hc : CodeAt im HDR_BASE headerCodeImpl)
-    {u : MachineState} (hpc : u.pc = pcH 66) :
+theorem halt_tail_run {im : Image} (hc : CodeAt im STUB_BASE haltStub)
+    {u : MachineState} (hpc : u.pc = pcU 4) :
     ∃ t, Steps im u 2 2 t ∧
       fetch im t = some (.base .ECALL) ∧
       t.getReg .x5 = 1#64 ∧
       t.getReg .x10 = 0#64 ∧
       t.mem = u.mem := by
-  have hcPrep : CodeAt im (pcH 66) ((finishCode.drop 4).take 2) := by
-    have h := CodeAt.sub hc 66 2 (by rw [headerCodeImpl_len]; decide)
-    have heq : (headerCodeImpl.drop 66).take 2 = (finishCode.drop 4).take 2 := rfl
-    rwa [heq] at h
-  have hcEcall : CodeAt im (pcH 68) [0x00000073#32] := by
-    have h := CodeAt.sub hc 68 1 (by rw [headerCodeImpl_len])
-    have heq : (headerCodeImpl.drop 68).take 1 = [0x00000073#32] := rfl
+  have hcPrep : CodeAt im (pcU 4) ((haltStub.drop 4).take 2) := CodeAt.sub hc 4 2 (by decide)
+  have hcEcall : CodeAt im (pcU 6) [0x00000073#32] := by
+    have h := CodeAt.sub hc 6 1 (by decide)
+    have heq : (haltStub.drop 6).take 1 = [0x00000073#32] := rfl
     rwa [heq] at h
   have hst := symRun_sound haltPrepBlk hcPrep u hpc (by simp [Result.obligs, haltPrepBlk.res, Oblig.all])
   set t := haltPrepBlk.res.toState u
-  have ht_pc : t.pc = pcH 68 := by
+  have ht_pc : t.pc = pcU 6 := by
     simp only [t, Result.toState, SymState.toState_pc, haltPrepBlk.res, E.eval]
     rfl
   have hf : fetch im t = some (.base .ECALL) :=
@@ -1729,11 +1736,12 @@ end RvsHeaderP
 
 def headerCode : List (BitVec 32) := RvsHeaderP.headerCodeImpl
 
-theorem header_fits : headerCode.length ≤ 69 := by
+theorem header_fits : headerCode.length ≤ 62 := by
   rw [headerCode, RvsHeaderP.headerCodeImpl_len]
 
 theorem header_run {im : Image} (hc : CodeAt im 0x6d1c headerCode) : HeaderSpec im := by
-  intro hfields hpack hscan s gd f os x fuel i j hpc hro hroute hspill hdig hlim hfts hlayers
+  intro hfields hpack hscan hstub s gd f os x fuel i j hpc hro hroute hspill hdig hlim hfts hlayers
+  have hstub' : CodeAt im RvsHeaderP.STUB_BASE haltStub := hstub
   have hc' : CodeAt im RvsHeaderP.HDR_BASE RvsHeaderP.headerCodeImpl := hc
   have hcSalt : CodeAt im 0x6d1c#64 RvsHeaderP.saltCode := by
     unfold RvsHeaderP.headerCodeImpl at hc'
@@ -1756,7 +1764,7 @@ theorem header_run {im : Image} (hc : CodeAt im 0x6d1c headerCode) : HeaderSpec 
      (hs1_fr _ (by simp)).trans htop_node.2.2⟩
   obtain ⟨s2, hs2, hs2_pc, hs2_carry, hs2_fr⟩ :=
     RvsHeaderP.strip_run hcStrip hs1_pc hs1_x5 htop_merkle htop_node1
-  -- Step 3: Convert ADDR_BGS_RK (15 words), set sp = 0xfa0000, call pack at 0x6e30
+  -- Step 3: Convert ADDR_BGS_RK (15 words), set sp = 0xfa0000, call pack at 0x19dc
   have hs2_pc' : s2.pc = RvsHeaderP.pcH 31 := by
     rw [hs2_pc]; rfl
   have hs2_ro : Survive.RodataAt s2 := by
@@ -1775,7 +1783,7 @@ theorem header_run {im : Image} (hc : CodeAt im 0x6d1c headerCode) : HeaderSpec 
     rw [hs2_fr _ (by simp [ha]; omega), hs1_fr _ (by simp [ha]; omega)]
     exact hdig.words r
   obtain ⟨s3, k_conv, hk_conv, hs3, hs3_pc, hs3_x1, hs3_x2, hs3_words, hs3_fr⟩ :=
-    RvsHeaderP.plain_and_call_run hc' hscan hs2_pc' hs2_ro hs2_words
+    RvsHeaderP.plain_and_call_run hc' hscan hstub' hs2_pc' hs2_ro hs2_words
   -- Combined write frame from `s` to `s3`: `[(0x1060, 0x1070), (0x1090, 0x10a0), (0x1500, 0x1578)]`
   have hfr_all : MemEqOutside [(0x1060, 0x1070), (0x1090, 0x10a0), (0x1500, 0x1578)] s s3 :=
     across (across hs1_fr hs2_fr) hs3_fr
@@ -1876,11 +1884,11 @@ theorem header_run {im : Image} (hc : CodeAt im 0x6d1c headerCode) : HeaderSpec 
   obtain ⟨u, kp, cp, hkp, hcp, hpack_steps, hret, hbuf⟩ :=
     hpack.mkSig_run s3 (saltAt (saltSeed x) i) gd f os hs3_pc henc hmerkle hro3
       (hroute.keep fun a lo _ => hkeep_ge a (by omega)) hpackmem hdig3 hsp3
-  have hu_pc : u.pc = RvsHeaderP.pcH 66 := by
+  have hu_pc : u.pc = RvsHeaderP.pcU 4 := by
     rw [hret.1, hs3_x1]
-    exact RvsHeaderP.align4_mask 66 (by decide)
+    decide
   -- Step 5: Execute success HALT continuation (`addi x5, 1; addi x10, 0`) landing on `ecall`
-  obtain ⟨t, ht_st, ht_fetch, ht_x5, ht_x10, ht_mem⟩ := RvsHeaderP.halt_tail_run hc' hu_pc
+  obtain ⟨t, ht_st, ht_fetch, ht_x5, ht_x10, ht_mem⟩ := RvsHeaderP.halt_tail_run hstub' hu_pc
   have hbuf_t : readBuffer t 80 S_BYTES = encodeSig (mkSig (saltAt (saltSeed x) i) gd.pos f os) := by
     have hmem_eq : ∀ a, t.getMem a = u.getMem a := fun a => by simp [MachineState.getMem, ht_mem]
     have hrb : readBuffer t 80 S_BYTES = readBuffer u 80 S_BYTES := by

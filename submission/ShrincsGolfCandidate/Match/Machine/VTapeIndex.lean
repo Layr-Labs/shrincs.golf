@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 (Yukon, fold dictionary escapes from prasincs's PR 1028 (submission 1e20225f) on the PR 1025 verifier): 13 of the 19 escaped dictionary keys take a set-bit symbol, so 6 escapes remain; the payload is 232 bytes at 0xfffc60 (escapes at 0xfffcd4, nibbles at 0xfffce0) and the disk 912 bytes at 0xfffc70; the dictionary pass keeps its 4,611 steps; verifier 10,508 -> 10,476 bytes; total 44,905 bytes.
 -- Modified 2026-12-18 by bruce-104. Compact verifier entry and scaled dictionary arithmetic.
 -- Modified 2026-12-18 (Yukon, P6 = Y6 on PR 1016: verifier info rows as a byte stream): verifier pcs behind the tail unpacker moved up 8 bytes; the payload is read at 0xfffc40; the pass subtracts 1,552 from x2; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
 -- Modified 2026-12-18 (Yukon, P5 = Y5 on PR 1016: verifier fold dictionary nibble code): the payload (264 bytes) is read at 0xfffb70; the pass subtracts 1,344 from x2; the fold dictionary is stored as 103 nibble bytes and 19 escapes (cut C1): disk 1,168 bytes at 0xfffb70, verifier 10,728 bytes.
@@ -37,7 +38,7 @@ def records : Nat := 0x000701b8010174000d01b8010174001b01b6670172002901b52203700
 def result : Nat := 0x00006621201f21201f21201f21201f21201f21201f21201f216564635b5a201f21201f21201f21201f21201f21201f21201f21206261605f5a1f21201f21201f21201f21201f21201f21201f21201f5e5d5c5b5a5857595857595857595857595857595857595857595857565554175251535251535251535251535251535251535251535251504f4e4d4749484749484749484749484749484749484749484749484c4b4a4948474948474948474948474948474948474948474948474645443e403f3e403f3e403f3e403f3e403f3e403f3e403f3e403f434241403f3e403f3e403f3e403f3e403f3e403f3e403f3e403f3e0201003d31302f2e2d333231302f2e2d333231303c3b3a2928302f2e2d333231302f2e2d333231302f3938373635342e2d333231302f2e2d333231302f2e2d2c2b2a29282221201f1e1d1c2221201f1e1d1c22212027262524231d1c2221201f1e1d1c2221201f1e1d1c1b1a1918170908070605040a0908070605040a090807061615141308070605040a0908070605040a090807061211100f040a0908070605040a0908070605040a09080e0d0c0b0605040a0908070605040a09080706050403020100
 
 def ptr (i : Nat) := W (0xfff630+i)
-def src (r : Nat) := W (0xfffc40+r)
+def src (r : Nat) := W (0xfffc60+r)
 def rd (i : Nat) := byteOf records (7*i)
 def stride (i : Nat) := W (byteOf records (7*i+1))
 def threshold (i : Nat) := W (byteOf records (7*i+2))
@@ -49,7 +50,7 @@ def pay (i : Nat) := if x i+1 = threshold i then 6 else 5
 def input (r : Nat) : Word := (payload[r]?.getD 0).zeroExtend 64
 
 abbrev Header (i r : Nat) : Prop :=
-  r+1 < 264 ∧ rd i = r+2 ∧ x i = input r ∧ stride i = input (r+1) >>> 5 ∧
+  r+1 < 232 ∧ rd i = r+2 ∧ x i = input r ∧ stride i = input (r+1) >>> 5 ∧
   threshold i = input r + (input (r+1) >>> 5) ∧ stop i = (input (r+1) &&& 31) + ptr i
 
 def valid (i : Nat) : Bool :=
@@ -75,7 +76,7 @@ theorem target : Lz.bytesMatch (wordsLE (FoldStream.cells.take 55)) result 0 = t
 abbrev span : List (Nat × Nat) := [(0xfff630,0xfff7e8)]
 
 structure Mem (s : MachineState) (i : Nat) : Prop where
-  ld : DataAt payload 0xfffc40 s
+  ld : DataAt payload 0xfffc60 s
   out : BytesAt s 0xfff630 i result
 
 variable {im : Image} {s t : MachineState} {i r : Nat}
@@ -91,9 +92,9 @@ theorem Mem.store (h : Mem s i) (hi : i < 440) :
   refine ⟨⟨?_,?_⟩,out⟩
   · intro j hj
     refine (out _ ?_).trans (h.ld j hj)
-    have len : payload.length = 264 := rfl
+    have len : payload.length = 232 := rfl
     rw [len] at hj
-    simp only [span,List.forall_mem_singleton,bv_ofNat_toNat_of_lt (by omega : 0xfffc40+8*j < 2^64)]
+    simp only [span,List.forall_mem_singleton,bv_ofNat_toNat_of_lt (by omega : 0xfffc60+8*j < 2^64)]
     omega
   · intro j hj
     unfold ptr W
@@ -132,21 +133,21 @@ shrincs_block moreB := symRun {} more 0x1000#64 1
 shrincs_block nextB := symRun {} nextToken 0x1000#64 1
 
 theorem setup_run (hc : CodeAt im 0x347c indices) (hp : s.pc = 0x347c)
-    (hr : s.getReg .x2 = W 0xfffc50) (ld : DataAt payload 0xfffc40 s) :
+    (hr : s.getReg .x2 = W 0xfffc70) (ld : DataAt payload 0xfffc60 s) :
     ∃ t, Steps im s 4 4 t ∧ t.pc = 0x348c ∧ BaseAt t 0 14 ∧ ∀ a, t.getMem a = s.getMem a := by
   have c : CodeAt im 0x347c setup := CodeAt.sub hc 0 4 (by decide)
   refine ⟨_,symRun_reloc setupB rfl c s hp trivial,rfl,
     ⟨?_,?_,?_,?_,⟨fun j hj => ld j hj,fun j hj => by omega⟩⟩,fun _ => rfl⟩
-  · change s.getReg .x2 + 18446744073709550048#64 = _; rw [hr]; rfl
-  · change s.getReg .x2 + 18446744073709550048#64 = _; rw [hr]; rfl
-  · change s.getReg .x2 + 18446744073709550488#64 = _; rw [hr]; rfl
+  · change s.getReg .x2 + 18446744073709550016#64 = _; rw [hr]; rfl
+  · change s.getReg .x2 + 18446744073709550016#64 = _; rw [hr]; rfl
+  · change s.getReg .x2 + 18446744073709550456#64 = _; rw [hr]; rfl
   · change s.getReg .x2 + 18446744073709551614#64 = _; rw [hr]; rfl
 
-theorem get_input (h : DataAt payload 0xfffc40 s) (hr : r < 264) :
+theorem get_input (h : DataAt payload 0xfffc60 s) (hr : r < 232) :
     (s.getByte (src r)).zeroExtend 64 = input r := by
-  have len : payload.length = 264 := rfl
+  have len : payload.length = 232 := rfl
   unfold src input
-  rw [Lz.getByte_of_dataAt (D := 0xfffc40) (by decide) h r (by rw [len]; omega) (by omega)]
+  rw [Lz.getByte_of_dataAt (D := 0xfffc60) (by decide) h r (by rw [len]; omega) (by omega)]
 
 theorem head_run (hc : CodeAt im 0x347c indices) (hp : s.pc = 0x348c)
     (h : BaseAt s i r) (ok : Header i r) :
@@ -174,7 +175,7 @@ theorem head_run (hc : CodeAt im 0x347c indices) (hp : s.pc = 0x348c)
     rw [bv_ofNat_toNat_of_lt (by omega)]; omega
   have two := Steps.of_lbu (rd := .x7) (rs1 := .x28) (off := 1#12)
     ((CodeAt.fetch_at hc 5 0x001e4383#32 rfl u pu).trans rfl) v1
-  have ld : DataAt payload 0xfffc40 u := fun j hj => h.mem.ld j hj
+  have ld : DataAt payload 0xfffc60 u := fun j hj => h.mem.ld j hj
   rw [a1,get_input ld hr] at two
   let v := (u.setReg .x7 (input (r+1))).setPC (u.pc+4)
   have pv : v.pc = 0x3494 := by change u.pc + 4 = _; rw [pu]; rfl
@@ -296,9 +297,9 @@ theorem loop_run (hc : CodeAt im 0x347c indices) (n : Nat) (endEq : i+n=440) (hi
 end Index
 
 theorem index_run {im : Image} {s : MachineState} (hc : CodeAt im 0x347c indices)
-    (hp : s.pc = 0x347c) (hr : s.getReg .x2 = W 0xfffc50) (ld : DataAt payload 0xfffc40 s) :
+    (hp : s.pc = 0x347c) (hr : s.getReg .x2 = W 0xfffc70) (ld : DataAt payload 0xfffc60 s) :
     ∃ t, Steps im s 2718 2718 t ∧ t.pc = 0x34c4 ∧ t.getReg .x2 = W 0xfff630 ∧
-      t.getReg .x10 = W 0xfff7e8 ∧ t.getReg .x28 = W 0xfffcb4 ∧
+      t.getReg .x10 = W 0xfff7e8 ∧ t.getReg .x28 = W 0xfffcd4 ∧
       DataAt (wordsLE (FoldStream.cells.take 55)) 0xfff630 t ∧
       MemEqOutside [(0xfff630,0xfff7e8)] s t := by
   obtain ⟨u,pre,pu,hu,mu⟩ := Index.setup_run hc hp hr ld

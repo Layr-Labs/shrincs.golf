@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 (Yukon, fold dictionary escapes from prasincs's PR 1028 (submission 1e20225f) on the PR 1025 verifier): 13 of the 19 escaped dictionary keys take a set-bit symbol, so 6 escapes remain; the payload is 232 bytes at 0xfffc60 (escapes at 0xfffcd4, nibbles at 0xfffce0) and the disk 912 bytes at 0xfffc70; the dictionary pass keeps its 4,611 steps; verifier 10,508 -> 10,476 bytes; total 44,905 bytes.
 -- Modified 2026-12-18 by bruce-104. Compact verifier entry and scaled dictionary arithmetic.
 -- Modified 2026-12-18 (Yukon, P6 = Y6 on PR 1016: verifier info rows as a byte stream): verifier pcs behind the tail unpacker moved up 8 bytes; the disk is at 0xfffc40 (rank part at 0xfffd48), the decoder at 0x3478; the start-up takes 114,155 steps; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
 -- Modified 2026-12-18 (Yukon, P5 = Y5 on PR 1016: verifier fold dictionary nibble code): the disk (264-byte fold payload, rank part at 0xfffc78) is at 0xfffb70; the tape passes take 7,332 steps (dictionary 4,613); the start-up takes 112,567 steps; the payload is at 0xfffb70; the fold dictionary is stored as 103 nibble bytes and 19 escapes (cut C1): disk 1,168 bytes at 0xfffb70, verifier 10,728 bytes.
@@ -66,9 +67,9 @@ stored payload. The dictionary pass starts immediately after the index
 output and stops at its end pointer, below the compact rank data (Yukon Y1: which now
 sits higher, at 0xfffd48 since Yukon Y3; Yukon Y5: the dictionary pass is a nibble decoder). -/
 private theorem tape_restore {u : MachineState}
-    (pc : u.pc = 0x347c) (sp : u.getReg .x2 = W 0xfffc50)
+    (pc : u.pc = 0x347c) (sp : u.getReg .x2 = W 0xfffc70)
     (blank : Vdp.Blank u)
-    (ld : DataAt (VTape.payload ++ RankBoot.vsgCompact) 0xfffc40 u) :
+    (ld : DataAt (VTape.payload ++ RankBoot.vsgCompact) 0xfffc60 u) :
     ∃ w, Steps verifyImage u 7329 7329 w ∧ w.pc = 0x30d8 ∧
       w.getReg .x2 = W 0xfff630 ∧ Vdp.Blank w ∧
       DataAt FoldStream.src 0xfff630 w ∧ DataAt RankBoot.vsgCompact 0xfffd48 w ∧
@@ -77,7 +78,7 @@ private theorem tape_restore {u : MachineState}
     (by rw [VTape.payload_length]) (by rw [VTape.payload_length])
   obtain ⟨v,uv,vp,vs,v10,v28,idx,vm⟩ :=
     VTape.index_run codeAt_indices pc sp tape
-  have packet : DataAt VTape.payload 0xfffc40 v := by
+  have packet : DataAt VTape.payload 0xfffc60 v := by
     apply Vdp.keep_data tape _ (by rw [VTape.payload_length]; decide)
     intro x lo _
     exact vm x (by simp; omega)
@@ -112,39 +113,39 @@ private theorem tape_restore {u : MachineState}
 /-- Only the high byte of the second aligned zero word changes. The first
 word and every aligned word from the physical data image survive. -/
 private theorem restore_entry {s : MachineState} (hp : s.pc = 0x3478)
-    (hr : s.getReg .x2 = W 0xfffc50) (hra : s.getReg .x1 = 0x1004#64)
-    (hd : DataAt (VTape.payload.drop 16 ++ RankBoot.vsgCompact) 0xfffc50 s)
-    (hz : ∀ a : Word, 2834 ≤ a.toNat → a.toNat < 0xfffc50 → s.getMem a = 0) :
-    ∃ z, Steps verifyImage s 1 1 z ∧ z.pc = 0x347c ∧ z.getReg .x2 = W 0xfffc50 ∧
-      DataAt (VTape.payload ++ RankBoot.vsgCompact) 0xfffc40 z ∧
-      ∀ a : Word, a.toNat ≠ 0xfffc48 → z.getMem a = s.getMem a := by
+    (hr : s.getReg .x2 = W 0xfffc70) (hra : s.getReg .x1 = 0x1004#64)
+    (hd : DataAt (VTape.payload.drop 16 ++ RankBoot.vsgCompact) 0xfffc70 s)
+    (hz : ∀ a : Word, 2834 ≤ a.toNat → a.toNat < 0xfffc70 → s.getMem a = 0) :
+    ∃ z, Steps verifyImage s 1 1 z ∧ z.pc = 0x347c ∧ z.getReg .x2 = W 0xfffc70 ∧
+      DataAt (VTape.payload ++ RankBoot.vsgCompact) 0xfffc60 z ∧
+      ∀ a : Word, a.toNat ≠ 0xfffc68 → z.getMem a = s.getMem a := by
   let u := s
   have pcU : u.pc = 0x3478 := hp
   have tagU : (u.getReg .x1).truncate 8 = 0x04#8 := by change (s.getReg .x1).truncate 8 = _; rw [hra]; rfl
-  have spU : u.getReg .x2 = W 0xfffc50 := hr
-  have adr : u.getReg .x2 + signExtend12 4095#12 = W 0xfffc4f := by rw [spU]; rfl
+  have spU : u.getReg .x2 = W 0xfffc70 := hr
+  have adr : u.getReg .x2 + signExtend12 4095#12 = W 0xfffc6f := by rw [spU]; rfl
   have hf : fetch verifyImage u = some (.base (.SB .x2 .x1 4095#12)) :=
     (CodeAt.fetch_at codeAt_restoreTag 0 0xfe110fa3#32 rfl u pcU).trans rfl
   have st := Steps.of_sb hf (by rw [adr]; decide)
   rw [adr,tagU] at st
-  let z := (u.setByte (W 0xfffc4f) 0x04#8).setPC (u.pc + 4)
-  have same (a : Word) (ne : a.toNat ≠ 0xfffc48) : z.getMem a = s.getMem a := by
-    have h : a ≠ alignToDword (W 0xfffc4f) := by
+  let z := (u.setByte (W 0xfffc6f) 0x04#8).setPC (u.pc + 4)
+  have same (a : Word) (ne : a.toNat ≠ 0xfffc68) : z.getMem a = s.getMem a := by
+    have h : a ≠ alignToDword (W 0xfffc6f) := by
       intro e
       apply ne
       rw [e]
       rfl
-    exact getMem_setByte_ne u (W 0xfffc4f) 0x04#8 a h
-  have front : DataAt (VTape.payload.take 16) 0xfffc40 z := by
+    exact getMem_setByte_ne u (W 0xfffc6f) 0x04#8 a h
+  have front : DataAt (VTape.payload.take 16) 0xfffc60 z := by
     intro i hi
     rw [List.length_take,VTape.payload_length] at hi
     rcases (show i = 0 ∨ i = 1 by omega) with rfl | rfl
-    · exact (same (W 0xfffc40) (by decide)).trans (hz _ (by decide) (by decide))
-    · have hu : u.getMem (W 0xfffc48) = 0 := hz _ (by decide) (by decide)
-      change (u.setMem (W 0xfffc48) (replaceByte (u.getMem (W 0xfffc48)) 7 0x04#8)).getMem (W 0xfffc48) = _
+    · exact (same (W 0xfffc60) (by decide)).trans (hz _ (by decide) (by decide))
+    · have hu : u.getMem (W 0xfffc68) = 0 := hz _ (by decide) (by decide)
+      change (u.setMem (W 0xfffc68) (replaceByte (u.getMem (W 0xfffc68)) 7 0x04#8)).getMem (W 0xfffc68) = _
       rw [MachineState.getMem_setMem_eq,hu]
       rfl
-  have tail : DataAt (VTape.payload.drop 16 ++ RankBoot.vsgCompact) 0xfffc50 z := by
+  have tail : DataAt (VTape.payload.drop 16 ++ RankBoot.vsgCompact) 0xfffc70 z := by
     intro j hj
     have hj' := hj
     rw [List.length_append,List.length_drop,VTape.payload_length,RankBoot.vsgCompact_len] at hj'
@@ -161,13 +162,13 @@ private theorem restore_entry {s : MachineState} (hp : s.pc = 0x3478)
 /-- From the initial JAL through the end of the dictionary. No low memory
 access is needed. The first token emits 0,1,2,3 using the link's low byte. -/
 private theorem install_tape {s : MachineState}
-    (hpc : s.pc = 0x1000) (hr : s.getReg .x2 = W 0xfffc50)
-    (hro : DataAt (VTape.payload.drop 16 ++ RankBoot.vsgCompact) 0xfffc50 s)
-    (hzero : ∀ a : Word, 2834 ≤ a.toNat → a.toNat < 0xfffc50 → s.getMem a = 0) :
+    (hpc : s.pc = 0x1000) (hr : s.getReg .x2 = W 0xfffc70)
+    (hro : DataAt (VTape.payload.drop 16 ++ RankBoot.vsgCompact) 0xfffc70 s)
+    (hzero : ∀ a : Word, 2834 ≤ a.toNat → a.toNat < 0xfffc70 → s.getMem a = 0) :
     ∃ w, Steps verifyImage s 7331 7331 w ∧ w.pc = 0x30d8 ∧
       w.getReg .x2 = W 0xfff630 ∧ Vdp.Blank w ∧ DataAt FoldStream.src 0xfff630 w ∧
       DataAt RankBoot.vsgCompact 0xfffd48 w ∧
-      MemEqOutside [(0xfff630,0xfffc50)] s w := by
+      MemEqOutside [(0xfff630,0xfffc70)] s w := by
   let u := surviveEntry.res.toState s
   have he := symRun_sound surviveEntry codeAt_entry s hpc
     trivial

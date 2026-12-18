@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 (Yukon, one sort routine less): the search loops at 0x260c and 0x6818 call the sort routine at 0x3560 (the copy inside the selector block) instead of the copy at 0x19dc, whose words are no longer executed.
 -- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
@@ -9,7 +10,7 @@ import ShrincsGolfCandidate.Match.Machine.SignTop
 /-! # F twin check and selection (`RvsTwins.lean`)
 
 Traverses the two subtrees below the F root (`i = 2, 3`) in heap DFS order,
-using `CODE_sort` at `0x19dc` for upper levels (`h ≥ 3`, 128-bit Merkle nodes)
+using `CODE_sort` at `0x3560` for upper levels (`h ≥ 3`, 128-bit Merkle nodes)
 and an exact 129-bit pairwise twin check + inlined `Guard.pickCode` for guard
 levels (`h ≤ 2`, list length `≤ 32`), writing the selected tree into `0x60000`
 and saved guard openings into `0x70000`. -/
@@ -33,7 +34,7 @@ private def twinsFront : List (BitVec 32) := [
   0x00040937#32, 0x000609b7#32, 0x0589bc23#32, 0x0799bc23#32, 0x00200413#32, 0x00641493#32,
   0x012484b3#32, 0x00541a13#32, 0x013a0a33#32, 0x0184ec83#32, 0x0084ea83#32, 0x0284bb03#32,
   0x00300293#32, 0x085b6e63#32, 0x000a8693#32, 0x00eda537#32, 0x00ef25b7#32, 0x00000893#32,
-  0x97cfb0ef#32, 0x08089063#32, 0x018a3303#32, 0xfff30313#32, 0x00131393#32, 0x006383b3#32,
+  0xd01fc0ef#32, 0x08089063#32, 0x018a3303#32, 0xfff30313#32, 0x00131393#32, 0x006383b3#32,
   0x00339393#32, 0x015383b3#32, 0x0003b683#32, 0x0083b703#32, 0x0103e783#32, 0x0107d813#32,
   0x03079793#32, 0x0307d793#32, 0x00da3023#32, 0x00ea3423#32, 0x000a3823#32, 0x006a3c23#32,
   0x00141413#32, 0x00541393#32, 0x013383b3#32, 0x00f3bc23#32, 0x0303bc23#32, 0xf71ff06f#32,
@@ -94,10 +95,10 @@ private structure Code (im : Image) : Prop where
   front : CodeAt im 0x6818 twinsFront
   pick  : CodeAt im (pcT 90) Guard.pickCode
   tail  : CodeAt im (pcT 109) twinsTail
-  sort  : CodeAt im 0x19dc CODE_sort
+  sort  : CodeAt im 0x3560 CODE_sort
 
 private theorem code_of {im : Image} (hc : CodeAt im 0x6818 twinsCode)
-    (hs : CodeAt im 0x19dc CODE_sort) : Code im := by
+    (hs : CodeAt im 0x3560 CODE_sort) : Code im := by
   obtain ⟨f, r⟩ := Fold91.split_code hc
   obtain ⟨p, t⟩ := Fold91.split_code r
   exact ⟨f, p, t, hs⟩
@@ -472,7 +473,7 @@ private theorem step_visit {im : Image} {s : MachineState} {i eb n h : Nat}
 
 private theorem step_usort {im : Image} {s : MachineState} {eb : Nat}
     (hc : Code im) (pc : s.pc = pcT 14) (r21 : s.getReg .x21 = W eb) :
-    ∃ t, Steps im s 5 5 t ∧ t.pc = 0x19dc ∧
+    ∃ t, Steps im s 5 5 t ∧ t.pc = 0x3560 ∧
       RegsPreserved [.x1, .x10, .x11, .x13, .x17] s t ∧ (∀ p, t.getMem p = s.getMem p) ∧
       t.getReg .x1 = pcT 19 ∧ t.getReg .x10 = 0xeda000 ∧ t.getReg .x11 = 0xef2000 ∧
       t.getReg .x13 = W eb ∧ t.getReg .x17 = 0 := by

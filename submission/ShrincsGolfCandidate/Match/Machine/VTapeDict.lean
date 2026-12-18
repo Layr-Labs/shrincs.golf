@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 (Yukon, fold dictionary escapes from prasincs's PR 1028 (submission 1e20225f) on the PR 1025 verifier): 13 of the 19 escaped dictionary keys take a set-bit symbol, so 6 escapes remain; the payload is 232 bytes at 0xfffc60 (escapes at 0xfffcd4, nibbles at 0xfffce0) and the disk 912 bytes at 0xfffc70; the dictionary pass keeps its 4,611 steps; verifier 10,508 -> 10,476 bytes; total 44,905 bytes.
 -- Modified 2026-12-18 by bruce-104. Compact verifier entry and scaled dictionary arithmetic.
 -- Modified 2026-12-18 (Yukon, P6 = Y6 on PR 1016: verifier info rows as a byte stream): verifier pcs behind the tail unpacker moved up 8 bytes; the payload is read at 0xfffc40 (escapes from 0xfffcb4, nibbles from 0xfffcda); the decoder is at 0x34c0; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
 -- Modified 2026-12-18 (Yukon, P5 = Y5 on PR 1016: verifier fold dictionary nibble code): rewritten for the nibble-coded dictionary: keys `keyTab`, symbols `symW`, escapes `esc`; per entry `fetchNib` (nibble), `classify` (four symbol classes), `emit`, `store`; `dict_run` takes 4,613 steps; the fold dictionary is stored as 103 nibble bytes and 19 escapes (cut C1): disk 1,168 bytes at 0xfffb70, verifier 10,728 bytes.
@@ -32,8 +33,8 @@ namespace Dict
 
 /-! Yukon Y5 (cut C1): the 206 dictionary keys (hi10 mask, lo6 cell) are stored as a nibble code.
 Symbol `b < 10`: set hi bit `b`, lo = `b`; 10: key + 1; 11: key 0; 12: the next raw key of a side
-stream of escapes (2 bytes each, at payload offset 116).  The 103 nibble bytes follow the 19
-escapes (payload offset 154).  The decoder (`dictionary`, 38 words at 0x34c4) writes the same 206
+stream of escapes (2 bytes each, at payload offset 116).  The 103 nibble bytes follow the 6
+escapes (payload offset 128; a key that a set-bit symbol reaches takes no escape).  The decoder (`dictionary`, 38 words at 0x34c4) writes the same 206
 words as PiHiker's in-place dictionary pass did. -/
 
 /-- The keys of PiHiker's fold dictionary. -/
@@ -41,10 +42,10 @@ def keyTab : List Nat := [0, 64, 193, 450, 963, 1988, 4037, 8134, 8128, 8129, 81
 def key (i : Nat) : Word := W (keyTab.getD i 0)
 
 def dst (i : Nat) := 0xfff7e8 + 4*i
-def escA (k : Nat) := 0xfffcb4 + 2*k
-def nibA (k : Nat) := 0xfffcda + k
+def escA (k : Nat) := 0xfffcd4 + 2*k
+def nibA (k : Nat) := 0xfffce0 + k
 
-def nibByte (k : Nat) : Word := (payload.getD (154+k) 0).zeroExtend 64
+def nibByte (k : Nat) : Word := (payload.getD (128+k) 0).zeroExtend 64
 def symW (i : Nat) : Word :=
   if i % 2 = 0 then nibByte (i/2) &&& 15#64 else (nibByte (i/2) >>> 4) &&& 15#64
 def isEsc (i : Nat) : Bool := symW i == 12#64
@@ -77,7 +78,7 @@ theorem f_class : ∀ i < 206,
         key i = ((key (i-1) &&& 0xffffffffffffffc0#64) ||| symW i) ||| (64#64 <<< (symW i).toNat)) ∨
     ((symW i).ult 10#64 = false ∧ symW i = 10#64 ∧ 0 < i ∧ key i = key (i-1) + 1#64) ∨
     ((symW i).ult 10#64 = false ∧ symW i = 11#64 ∧ key i = 0#64) ∨
-    ((symW i).ult 10#64 = false ∧ symW i = 12#64 ∧ key i = esc (eidx i) ∧ eidx i < 19) := by
+    ((symW i).ult 10#64 = false ∧ symW i = 12#64 ∧ key i = esc (eidx i) ∧ eidx i < 6) := by
   decide +kernel
 
 theorem f_nz : ∀ i < 206, symW i ≠ 11#64 → key i ≠ 0#64 := by decide +kernel
@@ -183,20 +184,20 @@ private theorem unique (w v : Word)
 
 variable {s t : MachineState} {i : Nat} {im : Image}
 
-theorem payload_len : payload.length = 264 := payload_length
+theorem payload_len : payload.length = 232 := payload_length
 
-theorem nib_read (ld : DataAt payload 0xfffc40 s) {k : Nat} (hk : k < 103) :
+theorem nib_read (ld : DataAt payload 0xfffc60 s) {k : Nat} (hk : k < 103) :
     (s.getByte (W (nibA k))).zeroExtend 64 = nibByte k := by
-  have e : nibA k = 0xfffc40 + (154+k) := by unfold nibA; omega
-  rw [e,Lz.getByte_of_dataAt (D := 0xfffc40) (by decide) ld (154+k) (by rw [payload_len]; omega)
+  have e : nibA k = 0xfffc60 + (128+k) := by unfold nibA; omega
+  rw [e,Lz.getByte_of_dataAt (D := 0xfffc60) (by decide) ld (128+k) (by rw [payload_len]; omega)
     (by omega)]
   unfold nibByte
   rw [List.getD_eq_getElem?_getD]
 
-theorem esc_read (ld : DataAt payload 0xfffc40 s) {k : Nat} (hk : k < 19) :
+theorem esc_read (ld : DataAt payload 0xfffc60 s) {k : Nat} (hk : k < 6) :
     (s.getHalfword (W (escA k))).zeroExtend 64 = esc k := by
   have sl : (W (escA k)).toNat = escA k := bv_ofNat_toNat_of_lt (by unfold escA; omega)
-  have align : alignToDword (W (escA k)) = W (0xfffc40+8*((116+2*k)/8)) := by
+  have align : alignToDword (W (escA k)) = W (0xfffc60+8*((116+2*k)/8)) := by
     apply BitVec.eq_of_toNat_eq
     rw [alignToDword_toNat,sl,bv_ofNat_toNat_of_lt (by omega)]
     unfold escA; omega
@@ -206,7 +207,7 @@ theorem esc_read (ld : DataAt payload 0xfffc40 s) {k : Nat} (hk : k < 19) :
 
 structure Data (s : MachineState) (i : Nat) : Prop where
   wrote : ∀ j < i, read s (dst j) = (value j).truncate 32
-  ld : DataAt payload 0xfffc40 s
+  ld : DataAt payload 0xfffc60 s
 
 theorem Data.keep (d : Data s i) (h : ∀ q, t.getMem q = s.getMem q) : Data t i := by
   constructor
@@ -315,7 +316,7 @@ theorem fetchNib (hc : CodeAt im 0x34c4 dictionary) (hp : s.pc = 0x34cc)
     have one := Steps.of_lbu (rd := .x15) (rs1 := .x30) (off := 0#12)
       ((CodeAt.fetch_at hc 4 0x000f4783#32 rfl v pv').trans rfl) v0
     have vm : ∀ q, v.getMem q = s.getMem q := fun _ => rfl
-    have ldv : DataAt payload 0xfffc40 v := fun j hj => (vm _).trans (d.ld j hj)
+    have ldv : DataAt payload 0xfffc60 v := fun j hj => (vm _).trans (d.ld j hj)
     rw [a0,nib_read ldv (by omega)] at one
     let w := (v.setReg .x15 (nibByte (i/2))).setPC (v.pc+4#64)
     have pw : w.pc = 0x34d8 := by change v.pc + 4#64 = _; rw [pv']; rfl
@@ -466,13 +467,13 @@ theorem classify (hc : CodeAt im 0x34c4 dictionary) (hp : s.pc = 0x34e8)
       simp [ordinaryStep,memoryArgumentsValid,memAccess,execInstrBr,addr,acc,s4]
     have q4 : s4.pc = 0x34fc := by change s3.pc + 4 = _; rw [q3]; rfl
     have r5 := symRun_sound escBlock (CodeAt.sub hc 14 2 (by decide)) s4 q4 trivial
-    have ld3 : DataAt payload 0xfffc40 s3 := fun j hj => d.ld j hj
+    have ld3 : DataAt payload 0xfffc60 s3 := fun j hj => d.ld j hj
     have cc : ccost i = 7 := by unfold ccost; rw [if_neg (by simp [h.1]),if_neg (by rw [h.2.1]; decide)]
     refine ⟨escBlock.res.toState s4,by rw [cc]; exact (((r1.trans r2).trans r3).trans (Steps.step hf st (Steps.refl _))).trans r5,
       ⟨r.sp,r.stop,r.dest,?_,r.nptr,r.buf,?_⟩,fun _ => rfl,?_,?_⟩
     · change s4.getReg .x28 + 2#64 = _
       change s3.getReg .x28 + 2#64 = _
-      rw [x28,eidx_succ,es,if_pos rfl,escA,escA,show 0xfffcb4 + 2*(eidx i + 1) = 0xfffcb4 + 2*eidx i + 2 by omega]
+      rw [x28,eidx_succ,es,if_pos rfl,escA,escA,show 0xfffcd4 + 2*(eidx i + 1) = 0xfffcd4 + 2*eidx i + 2 by omega]
       exact bv_ofNat_add _ 2
     · change (s3.getHalfword (W (escA (eidx i)))).zeroExtend 64 = _
       rw [esc_read ld3 h.2.2.2,h.2.2.1]
@@ -587,7 +588,7 @@ end Dict
 theorem dict_run {im : Image} {s : MachineState}
     (hc : CodeAt im 0x34c4 dictionary) (hp : s.pc = 0x34c4)
     (hr : s.getReg .x2 = W 0xfff630) (h10 : s.getReg .x10 = W 0xfff7e8)
-    (h28 : s.getReg .x28 = W 0xfffcb4) (ld : DataAt payload 0xfffc40 s) :
+    (h28 : s.getReg .x28 = W 0xfffcd4) (ld : DataAt payload 0xfffc60 s) :
     ∃ t, Steps im s 4611 4611 t ∧ t.pc = 0x30d8 ∧ t.getReg .x2 = W 0xfff630 ∧
       DataAt (wordsLE (FoldStream.cells.drop 55)) 0xfff7e8 t ∧
       MemEqOutside [(0xfff7e8,0xfffb20)] s t := by
@@ -598,7 +599,7 @@ theorem dict_run {im : Image} {s : MachineState}
     · change s.getReg .x10 + 824#64 = _
       rw [h10]
       rfl
-    · change s.getReg .x28 + 38#64 = _
+    · change s.getReg .x28 + 12#64 = _
       rw [h28]
       rfl
   have d : Dict.Data u 0 := ⟨fun _ h => absurd h (by omega),fun j hj => ld j hj⟩

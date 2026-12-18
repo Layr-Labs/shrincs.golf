@@ -1,3 +1,7 @@
+-- Modified 2026-12-18 (Yukon, header call stub): the header ends with a jump to 0x1ae0, where its last three words, the pack call and the success HALT (7 words, `haltStub`) sit in unused words after the packer's stages 0..3; header 69 -> 62 words; signer 6,028 -> 6,021 words, 26,832 -> 26,804 bytes; total 44,617 bytes.
+-- Modified 2026-12-18 (Yukon, one sort routine less): the search loops at 0x260c and 0x6818 call the sort routine at 0x3560 (the copy inside the selector block) instead of the copy at 0x19dc; the packer's stages 0..3 (65 words) are written over the freed words at 0x19dc and no longer end the image; the header calls 0x19dc; signer 6,093 -> 6,028 words, 27,092 -> 26,832 bytes; total 44,645 bytes.
+-- Modified 2026-12-18 (Yukon, slot loop in the batch block): the packer's route slot loop and the jump to stage 4 (6 words) are written over the 6 unused runtime words at 0x1d00 after `fOpen` in the batch block; packer word 64 jumps to 0x1d00; signer 6,098 -> 6,093 words, 27,112 -> 27,092 bytes; total 44,937 bytes.
+-- Modified 2026-12-18 (Yukon, stage 4 head in unused signer words): the packer's zero loop and digit pointer with a jump (9 words) are written over unused runtime words at 0x15dc after the fold table generator, and path quad 0 with a jump (4 words) over unused words at 0x1ec0; packer word 69 jumps to 0x15dc; signer 6,109 -> 6,098 words, 27,156 -> 27,112 bytes; total 44,957 bytes.
 -- Modified 2026-12-18 (Yukon, packer tail in unused signer words on PR 1022): the packer leaves 85 of its words out of the image end: the final quad call and Horner group of stage 4 and stage 5 (56 words) are written over unused runtime words at 0x252c, path quads 1..5 with a jump (16 words) at 0x20b0, and path quads 6..8 with the chain loop and a jump (16 words) at 0x1c00 after the helpers; signer 6,194 -> 6,109 words, 27,496 -> 27,156 bytes; total 45,041 bytes.
 -- Modified 2026-12-18 (Yukon, packer helpers in unused signer words on PR 1022): the packer's 65 helper words (unpack, pack_path_node, emit_pair, quad) leave the image end and are written over unused runtime words at 0x1afc; signer 6,259 -> 6,194 words, 27,756 -> 27,496 bytes.
 -- Modified 2026-12-18 (Yukon, rank loop in dead words on PR 1021): the signer image is 6,259 words (the start-up generator loop and stub overwrite dead runtime words, nothing is appended); `lift_at` needs the lifted block outside them (`DpBoot.clear`), `lift_hi` lifts blocks above both holes.
@@ -624,7 +628,7 @@ structure Fits : Prop where
   small : p.extra.length ≤ 60640
   align : p.extra.length%16 = 0
   limit : 140252+4*p.rest.length+p.extra.length < MAX_PROGRAM_BYTES
-  words : p.rest.length = 3434
+  words : p.rest.length = 3346
   empty : p.extra.length = 0
 
 theorem length : p.tail.length = 339+p.rest.length := by
@@ -669,10 +673,17 @@ theorem runtime_link (h : p.Fits) : p.LinkAt p.runtime := by
     rw [p.length]; omega
   obtain ⟨lower,_,_,_,entry,_,_,route⟩ :=
     Lower.linked p.scan p.batch bootJump p.fail p.win p.tail p.extra h.space bound
-  obtain ⟨_,_,sel⟩ := Lower.routed lower route
+  have split := route
+  change CodeAt p.runtime 0x3480 ([0x0080006f#32] ++ ([p.stop] ++
+    Sr.TopE.Select.code 0xf2dff06f p.batchTail)) at split
+  obtain ⟨_,split⟩ := Fold91.split_code split
+  obtain ⟨_,sel⟩ := Fold91.split_code split
   have pick : CodeAt p.runtime 0x3488 (Sr.TopE.Select.code 0xf2dff06f p.batchTail) := sel
-  have next := (Sr.TopE.Select.install pick (stop := 0x3484)
-    ⟨BitVec.ofNat 21 (2^21-212),rfl,rfl⟩).2
+  have inst := Sr.TopE.Select.install pick (stop := 0x3484) ⟨BitVec.ofNat 21 (2^21-212),rfl,rfl⟩
+  -- the search loops use the selector's sort routine
+  have sorter : CodeAt p.runtime 0x3560 Sr.CODE_sort := inst.1.sort
+  have lower := lower sorter
+  have next := inst.2
   obtain ⟨children,start⟩ := Fold91.split_code next
   change CodeAt p.runtime 0x37ac (drivers p.exit (boot ++ p.rest)) at start
   obtain ⟨b0,q⟩ := Fold91.split_code start
@@ -699,7 +710,7 @@ theorem runtime_link (h : p.Fits) : p.LinkAt p.runtime := by
 
 
 theorem lengths (h : p.Fits) :
-    p.runtime.code.length = 6109 ∧ p.runtime.data.length = 129552 ∧
+    p.runtime.code.length = 6021 ∧ p.runtime.data.length = 129552 ∧
     p.suffix.length = 54928 := by
   have ss : p.suffix.length = 54928 := by
     simp only [suffix,List.length_append,h.empty,Lower.books_length,fTables_length,
@@ -714,7 +725,7 @@ theorem lengths (h : p.Fits) :
     rw [dd,List.length_append,List.length_append,Ntt.data_length,List.length_replicate,ss]
   refine ⟨?_,n,ss⟩
   rw [Image.byteSize,n,h.words,h.empty] at sz
-  exact (show ∀ k : Nat, 4*k+129552 = 140252+4*3434+0 → k = 6109 by intro k; omega) _ sz
+  exact (show ∀ k : Nat, 4*k+129552 = 140252+4*3346+0 → k = 6021 by intro k; omega) _ sz
 
 theorem leading_length (h : p.Fits) : p.leading.length = 4896 := by
   simp only [leading,List.length_append,h.empty,Lower.books_length,fTables_length,
@@ -813,7 +824,7 @@ theorem base_addrs (h : p.Fits) :
 
 theorem byteSize (h : p.Fits) :
     p.image.byteSize = 13420+4*p.rest.length+p.extra.length := by
-  have k : p.image.code.length = 6109 :=
+  have k : p.image.code.length = 6021 :=
     DpBoot.program_length (p.lengths h).1
   rw [Image.byteSize,k,(p.base_addrs h).2.2,h.words,h.empty]
 
@@ -842,6 +853,22 @@ theorem last_tail_at (h : p.Fits) : CodeAt p.image 0x252c DpBoot.packLast :=
 /-- Path quads 1..5 of the packer sit in unused runtime words at 0x20b0. -/
 theorem mid_tail_at (h : p.Fits) : CodeAt p.image 0x20b0 DpBoot.packMid :=
   DpBoot.mid_at (p.lengths h).1
+
+/-- The packer's zero loop and digit pointer sit in unused runtime words at 0x15dc. -/
+theorem zero_tail_at (h : p.Fits) : CodeAt p.image 0x15dc DpBoot.packZero :=
+  DpBoot.zero_at (p.lengths h).1
+
+/-- Path quad 0 of the packer sits in unused runtime words at 0x1ec0. -/
+theorem quad0_tail_at (h : p.Fits) : CodeAt p.image 0x1ec0 DpBoot.packQuad0 :=
+  DpBoot.quad0_at (p.lengths h).1
+
+/-- The packer's route slot loop sits in the unused runtime words at 0x1d00 after `fOpen`. -/
+theorem slot_tail_at (h : p.Fits) : CodeAt p.image 0x1d00 DpBoot.packSlot :=
+  DpBoot.slot_at (p.lengths h).1
+
+/-- Stages 0 to 3 of the packer sit in the words of the sort routine at 0x19dc that is no longer called. -/
+theorem main_tail_at (h : p.Fits) : CodeAt p.image 0x19dc DpBoot.packMain :=
+  DpBoot.main_at (p.lengths h).1
 
 /-- The 11-word `emit_var` helper lives in the signer's dead `unrankCode` tail at 0x1e94. -/
 theorem unrank_tail_at (h : p.Fits) :

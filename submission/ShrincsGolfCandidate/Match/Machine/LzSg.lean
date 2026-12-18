@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 (Yukon, R1: packer route table): a third pass writes the packer's route table (1184 bytes) to 0xff5000 from a 320-byte stream stored before the old segment (`sgCNat`, `dataC`); the loop call of the second pass and the third pass are appended at 0x72f4 (`passBCode`, `passCCode`); stageSteps 90853.
 -- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): the stored segment is 2,400 bytes at 0xfff6a0: the 18 descriptor halfwords of the two fold tables, the first-pass stream of the 4,896 table bytes before the tables (1,589 bytes), a pad byte and the rank stream (774 bytes, re-encoded); the tables (`sgFoldNat`, 3,504 bytes at 0xff3c90) are written before the first pass by RKursatV's fold table generator (FoldGen.tabCode, public PR 998, submission 61aa268a), so `run` takes them as a hypothesis and the buffer model starts from both lists (`BytesAt.init2`); stageSteps 88,286 -> 61,982.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): the stored segment is our level-l data (3,024 bytes at 0xfff430: stream A unchanged, twelve zero bytes, a 774-byte stream B); the second pass runs on the whole buffer and leaves the 1,248-byte rank part of PR 996's generator at 0xfffb20 (`sgEnd`, `sgEnd_comp`); header constants a0 = 0xfffcfa, a1 = 0xfffb20; stageSteps 119,310 -> 88,286.
 -- Modified 2026-12-16. Share the leaf initializers and embed the signer startup inside the vacated space.
@@ -43,17 +44,32 @@ def sgCompNat : Nat := 0x2d00000300110c092a0000030006080827000003000608082400000
 
 theorem sgNat_lt : sgNat < 2 ^ (8 * 2400) := by decide +kernel
 
+/-- Yukon R1: the stored stream of the route table (320 bytes, a 316-byte stream and zero bytes),
+stored before the old segment, at `0xfff6a0 - 320`. -/
+def sgCNat : Nat := 0x128ff0128d13a0003889d34600128f095e8252800e825250401219a95f8251d810102509c0388a61542010250d47a0002589d7460010250958825680002589d6500f8255d810102509c0258965400f0254c900126e39502589d4500f0253d00f8253942010128ff0128ff0128da360001309d3060011b2295e8252400e825210401012895f82519810101289c0130a61142010128a018228c9001082488c80002082386024000ffffffff8108d0257d00d8257900c025760088257100c8256c0088256890011b63958825620301b0245d00882559009025550088255245a002ff234c00482525da96440048254243012f243d004825390050253500382532801002ff232dc4800219fa942442951f129620c801ff241d04011bcb95420014da9508251181012431958500268b9521c00123ae941ffa9501cd800003
+
+theorem sgCNat_lt : sgCNat < 2 ^ (8 * 320) := by decide +kernel
+
+/-- The whole stored segment: the route-table stream, then the old segment. -/
+def sgNatAll : Nat := sgCNat + sgNat <<< (8 * 320)
+
+theorem sgNatAll_lt : sgNatAll < 2 ^ (8 * (320 + 2400)) := by decide +kernel
+
+/-- Yukon R1: the route table (1184 bytes) the third pass writes at `0xff5000`. -/
+def sgTabNat : Nat := 0xffffffff8c900000ffffffff88c80000ffffffff86024000ffffffff81420000000000007d810000000000007a80100000000000718500000000000074600000000000006c9000000000000068c80000000000006203c0000000000065420000000000005d8100000000000059810000000000005245a0000000000054600000000000004c9000000000000048c8000000000000424360000000000045420000000000003d810000000000003a801000000000002dc48000000000003460000000000000309000000000000028c8000000000000250400000000000021420000000000001d8100000000000019810000000000000d850000000000000a21c0000000000005140000000000001542000000000000114200000000000001cd80000000000000000000ffffffff8c900000ffffffff88c80000ffffffff86024000ffffffff81420000000000007d810000000000007a80100000000000718500000000000074600000000000006c9000000000000068c80000000000006203c0000000000065420000000000005d8100000000000059810000000000005245a0000000000054600000000000004c9000000000000048c8000000000000424360000000000045420000000000003d81000000000000394200000000000036801000000000002dc48000000000003060000000000000289000000000000024c800000000000021040000000000001d42000000000000198100000000000015810000000000000d850000000000000a21c000000000000514000000000000114200000000000001cd80000000000000000000ffffffff8c900000ffffffff88c80000ffffffff86024000ffffffff81420000000000007d810000000000007942000000000000768010000000000071850000000000006c60000000000000689000000000000064c80000000000006203c000000000005d42000000000000598100000000000055810000000000005245a000000000004c60000000000000489000000000000044c800000000000042436000000000003d42000000000000398100000000000036801000000000002dc48000000000003060000000000000289000000000000024c800000000000021040000000000001d42000000000000198100000000000015810000000000000d850000000000000a21c000000000000514000000000000114200000000000001cd80000000000000000000ffffffff8c900000ffffffff88c80000ffffffff86024000ffffffff81420000000000007d810000000000007942000000000000768010000000000071850000000000006c60000000000000689000000000000064c80000000000006203c000000000005d42000000000000598100000000000055810000000000005245a000000000004c60000000000000489000000000000044c800000000000042436000000000003d420000000000003981000000000000354200000000000032801000000000002dc48000000000002860000000000000249000000000000020c80000000000001d040000000000001942000000000000158100000000000011810000000000000d850000000000000a21c00000000000051400000000000001cd8000
+
+
 /-- The two fold tables: the 3,504 table bytes after the first 4,896, written by the generator. -/
 def sgFoldNat : Nat := sgDstNat >>> (8 * 4896)
 
 theorem sgFoldNat_lt : sgFoldNat < 2 ^ (8 * 3504) := by decide +kernel
 
 /-- The buffer `[0xff2970, 2^24)` after the first pass. -/
-def sgMid : Nat := sgDstNat + (sgNat <<< (8 * 52528))
+def sgMid : Nat := sgDstNat + (sgNatAll <<< (8 * 52208))
 
 /-- The model of the first pass, from the stream after the 36 descriptor bytes, on the buffer that holds
 the fold tables and the data. -/
-theorem sgA_run : lzRunE 54928 4896 4896 ((sgFoldNat + sgNat <<< (8 * (52528 - 4896))) <<< (8 * 4896))
+theorem sgA_run : lzRunE 54928 4896 4896 ((sgFoldNat + sgNatAll <<< (8 * (52208 - 4896))) <<< (8 * 4896))
     52564 0 = some sgMid := by
   decide +kernel
 
@@ -66,6 +82,19 @@ theorem sgB_run : lzRun 54928 54928 sgMid 54154 53680 = some sgEnd := by
 
 /-- The last 1,248 bytes after the second pass are the rank part. -/
 theorem sgEnd_comp : sgEnd >>> (8 * 53680) = sgCompNat := by
+  decide +kernel
+
+/-- Yukon R1: the buffer after the third pass, which writes the route table at offset 9872
+(`0xff5000`) from the stream at offset 52208 (`0xfff6a0 - 320`). -/
+def sgEnd2 : Nat := sgEnd + sgTabNat <<< (8 * 9872)
+
+theorem sgC_run : lzRunE 54928 (9872 + 1184) 1184 sgEnd 52208 9872 = some sgEnd2 := by
+  decide +kernel
+
+theorem sgEnd2_comp : sgEnd2 >>> (8 * 53680) = sgCompNat := by
+  decide +kernel
+
+theorem sgEnd2_tab : bytesMatch (natBytes 1184 sgTabNat) (sgEnd2 >>> (8 * 9872)) 0 = true := by
   decide +kernel
 
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
@@ -161,8 +190,8 @@ def s1Code : List (BitVec 32) :=
 def s2Code : List (BitVec 32) := [0x01000537#32, 0xb2050593#32, 0xe25ff06f#32]
 
 /-- Second pass, second half (at `0x51ac`): `a0` = the packed rank part at `0xfffcfa` (`a1` + 474),
-`a2` = `2^24`, call of the loop. -/
-def slotCode : List (BitVec 32) := [0x1da58513#32, 0x01000637#32, 0x1d80016f#32]
+`a2` = `2^24`, then (Yukon R1) the jump to the appended start-up words at `0x72f4`. -/
+def slotCode : List (BitVec 32) := [0x1da58513#32, 0x01000637#32, 0x1400206f#32]
 
 /-- The return through `sp`. -/
 def retCode : List (BitVec 32) := [0x00010067#32]
@@ -172,17 +201,31 @@ def stage : List (BitVec 32) := s1Code ++ (s2Code ++ (Lz.lzLoopCode ++ retCode))
 
 theorem stage_length : stage.length = 36 := rfl
 
+/-- Yukon R1, appended at `0x72f4`: the call of the loop for the second pass, then the third pass
+(`a0` = the route-table stream at `0xfff6a0 - 320`, `a1` = `0xff5000`, `a2` = `a1 + 1184`). -/
+def passBCode : List (BitVec 32) := [0x898fe16f#32]
+def passCCode : List (BitVec 32) := [0x00fff537#32, 0x56050513#32, 0x00ff55b7#32, 0x4a058613#32, 0x884fe16f#32]
+
 shrincs_block s1Block := symRun {} s1Code 0x5368#64 6
 shrincs_block s2Block := symRun {} s2Code 0x5380#64 3
 shrincs_block slotBlock := symRun {} slotCode 0x51ac#64 3
+shrincs_block passBBlock := symRun {} passBCode 0x72f4#64 1
+shrincs_block passCBlock := symRun {} passCCode 0x72f8#64 5
 
 /-- The stored (packed) data segment. -/
 def data : List Byte := Lz.natBytes 2400 Lz.sgNat
 
 theorem data_length : data.length = 2400 := Lz.natBytes_length _ _
 
-/-- Steps of both passes with their headers and returns. -/
-abbrev stageSteps : Nat := 61982
+/-- Yukon R1: the route-table stream, stored before `data`. -/
+def dataC : List Byte := Lz.natBytes 320 Lz.sgCNat
+
+theorem dataC_length : dataC.length = 320 := Lz.natBytes_length _ _
+
+theorem dataAll_eq : Lz.natBytes (320 + 2400) Lz.sgNatAll = dataC ++ data := by decide +kernel
+
+/-- Steps of the three passes with their headers and returns. -/
+abbrev stageSteps : Nat := 90853
 
 private theorem ret_run {im : Image} (hc : CodeAt im 0x53f4#64 retCode) (s : MachineState)
     (hp : s.pc = 0x538c#64 + W (4 * 26)) {a : Word} (h2 : s.getReg .x2 = a)
@@ -194,22 +237,25 @@ private theorem ret_run {im : Image} (hc : CodeAt im 0x53f4#64 retCode) (s : Mac
   change s.getReg .x2 &&& ~~~1#64 = a
   rw [h2, ha]
 
-/-- Both unpacking passes, for any image that holds the stage at `0x5368` and the second-pass
-words at `0x51ac`: from the stored segment at `0xfff6a0` (its stream at `sp` = `0xfff6c4`) and the
-fold tables at `0xff3c90` to the list `dst` at
-`0xff2970` and the list `comp` at `0xfffb20`, ending at `0x51b8`.  The two lists are any lists
-matching the kernel-evaluated buffers. -/
+/-- The three unpacking passes, for any image that holds the stage at `0x5368`, the second-pass
+words at `0x51ac` and (Yukon R1) the appended pass words at `0x72f4`: from the stored segment at
+`0xfff6a0 - 320` (the old segment at `0xfff6a0`, its stream at `sp` = `0xfff6c4`) and the fold
+tables at `0xff3c90` to the list `dst` at `0xff2970`, the list `comp` at `0xfffb20` and the route
+table at `0xff5000`, ending at `0x730c`. -/
 theorem run {im : Image} (hc : CodeAt im 0x5368#64 stage) (hslot : CodeAt im 0x51ac#64 slotCode)
+    (hpB : CodeAt im 0x72f4#64 passBCode) (hpC : CodeAt im 0x72f8#64 passCCode)
     {dst comp : List Byte}
-    (hlenA : dst.length = 8400) (hmA : Lz.bytesMatch dst Lz.sgEnd 0 = true)
+    (hlenA : dst.length = 8400) (hmA : Lz.bytesMatch dst Lz.sgEnd2 0 = true)
     (hlenB : comp.length = 1248) (hmB : Lz.bytesMatch comp Lz.sgCompNat 0 = true)
     (s : MachineState) (hpc : s.pc = 0x5368#64) (hsp : s.getReg .x2 = W 0xfff6c4)
-    (hdata : DataAt data 0xfff6a0 s) (hfold : DataAt (Lz.natBytes 3504 Lz.sgFoldNat) 0xff3c90 s)
+    (hdata : DataAt (Lz.natBytes (320 + 2400) Lz.sgNatAll) 0xfff560 s)
+    (hfold : DataAt (Lz.natBytes 3504 Lz.sgFoldNat) 0xff3c90 s)
     (hzero : ∀ a : Word, 0xff2970 ≤ a.toNat →
-      (a.toNat < 0xff3c90 ∨ (0xff4a40 ≤ a.toNat ∧ a.toNat < 0xfff6a0) ∨ 0x1000000 ≤ a.toNat) →
+      (a.toNat < 0xff3c90 ∨ (0xff4a40 ≤ a.toNat ∧ a.toNat < 0xfff560) ∨ 0x1000000 ≤ a.toNat) →
       s.getMem a = 0#64) :
-    ∃ t k, k ≤ stageSteps ∧ Steps im s k k t ∧ t.pc = 0x51b8#64 ∧
+    ∃ t k, k ≤ stageSteps ∧ Steps im s k k t ∧ t.pc = 0x730c#64 ∧
       DataAt dst 0xff2970 t ∧ DataAt comp 0xfffb20 t ∧
+      DataAt (Lz.natBytes 1184 Lz.sgTabNat) 0xff5000 t ∧
       MemEqOutside [(0xff2970, 0x1000000)] s t := by
   have hcS1 : CodeAt im 0x5368#64 s1Code := CodeAt.sub hc 0 6 (by decide)
   have hcS2 : CodeAt im 0x5380#64 s2Code := CodeAt.sub hc 6 3 (by decide)
@@ -225,9 +271,9 @@ theorem run {im : Image} (hc : CodeAt im 0x5368#64 stage) (hslot : CodeAt im 0x5
   have u1_12 : u1.getReg .x12 = W (0xff2970 + 4896) := rfl
   have u1mem : ∀ a, u1.getMem a = s.getMem a := SymState.memEq_of_nil (st := s1Block.res.st) rfl s _
   have hbA : Lz.BytesAt u1 0xff2970 54928
-      ((Lz.sgFoldNat + Lz.sgNat <<< (8 * (52528 - 4896))) <<< (8 * 4896)) :=
-    Lz.BytesAt.init2 (B := 0xff2970) (n := 54928) (kf := 4896) (cf := 3504) (k := 52528) (c := 2400)
-      (by decide) (by decide) (by decide) (by decide) Lz.sgFoldNat_lt Lz.sgNat_lt (by decide)
+      ((Lz.sgFoldNat + Lz.sgNatAll <<< (8 * (52208 - 4896))) <<< (8 * 4896)) :=
+    Lz.BytesAt.init2 (B := 0xff2970) (n := 54928) (kf := 4896) (cf := 3504) (k := 52208) (c := 320 + 2400)
+      (by decide) (by decide) (by decide) (by decide) Lz.sgFoldNat_lt Lz.sgNatAll_lt (by decide)
       (fun i hi => (u1mem _).trans (hfold i hi)) (fun i hi => (u1mem _).trans (hdata i hi))
       (fun a lo _ hor => (u1mem a).trans (hzero a lo (by omega)))
   obtain ⟨t1, j1, hj1, sA, t1pc, t1_2, t1b, t1out⟩ :=
@@ -241,34 +287,58 @@ theorem run {im : Image} (hc : CodeAt im 0x5368#64 stage) (hslot : CodeAt im 0x5
   have u2mem : ∀ a, u2.getMem a = v1.getMem a := SymState.memEq_of_nil (st := s2Block.res.st) rfl v1 _
   have st3 := symRun_sound slotBlock hslot u2 u2pc (by simp only [slotBlock.res, Result.obligs, Oblig.all])
   let u3 := slotBlock.res.toState u2
-  have u3pc : u3.pc = 0x538c#64 := rfl
-  have u3_2 : u3.getReg .x2 = 0x51b8#64 := rfl
-  have u3_10 : u3.getReg .x10 = W (0xff2970 + 54154) := rfl
-  have u3_11 : u3.getReg .x11 = W (0xff2970 + 53680) := rfl
-  have u3_12 : u3.getReg .x12 = W (0xff2970 + 54928) := rfl
+  have u3pc : u3.pc = 0x72f4#64 := rfl
   have u3mem : ∀ a, u3.getMem a = u2.getMem a := SymState.memEq_of_nil (st := slotBlock.res.st) rfl u2 _
-  have u3t1 : ∀ a, u3.getMem a = t1.getMem a := fun a =>
-    (u3mem a).trans ((u2mem a).trans (v1mem a))
-  have hbB : Lz.BytesAt u3 0xff2970 54928 Lz.sgMid := t1b.congr u3t1
+  have st3b := symRun_sound passBBlock hpB u3 u3pc (by simp only [passBBlock.res, Result.obligs, Oblig.all])
+  let u4 := passBBlock.res.toState u3
+  have u4pc : u4.pc = 0x538c#64 := rfl
+  have u4_2 : u4.getReg .x2 = 0x72f8#64 := rfl
+  have u4_10 : u4.getReg .x10 = W (0xff2970 + 54154) := rfl
+  have u4_11 : u4.getReg .x11 = W (0xff2970 + 53680) := rfl
+  have u4_12 : u4.getReg .x12 = W (0xff2970 + 54928) := rfl
+  have u4mem : ∀ a, u4.getMem a = u3.getMem a := SymState.memEq_of_nil (st := passBBlock.res.st) rfl u3 _
+  have u4t1 : ∀ a, u4.getMem a = t1.getMem a := fun a =>
+    (u4mem a).trans ((u3mem a).trans ((u2mem a).trans (v1mem a)))
+  have hbB : Lz.BytesAt u4 0xff2970 54928 Lz.sgMid := t1b.congr u4t1
   obtain ⟨t2, j2, hj2, sB, t2pc, t2_2, t2b, t2out⟩ :=
     Lz.loop_run hcLoop (B := 0xff2970) (n := 54928) (by decide) (by decide)
-      54928 _ 54154 53680 _ u3 (by decide) (by decide) Lz.sgB_run u3pc u3_10 u3_11 u3_12 hbB
-  obtain ⟨v2, sR2, v2pc, v2mem⟩ := ret_run hcRet t2 t2pc (t2_2.trans u3_2) (by decide)
-  refine ⟨v2, 6 + j1 + 1 + 3 + 3 + j2 + 1, by unfold stageSteps; omega,
-    (((((st1.trans sA).trans sR1).trans st2).trans st3).trans sB).trans sR2, v2pc, ?_, ?_, ?_⟩
-  · have h := t2b.dataAt_le (by decide) (by decide) (by decide) (by decide) hlenA hmA
+      54928 _ 54154 53680 _ u4 (by decide) (by decide) Lz.sgB_run u4pc u4_10 u4_11 u4_12 hbB
+  obtain ⟨v2, sR2, v2pc, v2mem⟩ := ret_run hcRet t2 t2pc (t2_2.trans u4_2) (by decide)
+  -- third pass (Yukon R1): the route table to 0xff5000
+  have st4 := symRun_sound passCBlock hpC v2 v2pc (by simp only [passCBlock.res, Result.obligs, Oblig.all])
+  let u5 := passCBlock.res.toState v2
+  have u5pc : u5.pc = 0x538c#64 := rfl
+  have u5_2 : u5.getReg .x2 = 0x730c#64 := rfl
+  have u5_10 : u5.getReg .x10 = W (0xff2970 + 52208) := rfl
+  have u5_11 : u5.getReg .x11 = W (0xff2970 + 9872) := rfl
+  have u5_12 : u5.getReg .x12 = W (0xff2970 + (9872 + 1184)) := rfl
+  have u5mem : ∀ a, u5.getMem a = v2.getMem a := SymState.memEq_of_nil (st := passCBlock.res.st) rfl v2 _
+  have hbC : Lz.BytesAt u5 0xff2970 54928 Lz.sgEnd := (t2b.congr v2mem).congr u5mem
+  obtain ⟨t3, j3, hj3, sC, t3pc, t3_2, t3b, t3out⟩ :=
+    Lz.loop_runE hcLoop (B := 0xff2970) (n := 54928) (e := 9872 + 1184) (by decide) (by decide)
+      (by decide) 1184 _ 52208 9872 _ u5 (by decide) (by decide) Lz.sgC_run u5pc u5_10 u5_11 u5_12 hbC
+  obtain ⟨v3, sR3, v3pc, v3mem⟩ := ret_run hcRet t3 t3pc (t3_2.trans u5_2) (by decide)
+  refine ⟨v3, 6 + j1 + 1 + 3 + 3 + 1 + j2 + 1 + 5 + j3 + 1, by unfold stageSteps; omega,
+    (((((((((st1.trans sA).trans sR1).trans st2).trans st3).trans st3b).trans sB).trans sR2).trans st4).trans
+      sC).trans sR3, v3pc, ?_, ?_, ?_, ?_⟩
+  · have h := t3b.dataAt_le (by decide) (by decide) (by decide) (by decide) hlenA hmA
     intro i hi
-    exact (v2mem _).trans (h i hi)
-  · have hc : Lz.BytesAt t2 0xfffb20 1248 (Lz.sgEnd >>> (8 * 53680)) := t2b.suffix 53680 (by decide)
-    rw [Lz.sgEnd_comp] at hc
+    exact (v3mem _).trans (h i hi)
+  · have hc : Lz.BytesAt t3 0xfffb20 1248 (Lz.sgEnd2 >>> (8 * 53680)) := t3b.suffix 53680 (by decide)
+    rw [Lz.sgEnd2_comp] at hc
     have h := hc.dataAt (by decide) (by decide) (by decide) hlenB hmB
     intro i hi
-    exact (v2mem _).trans (h i hi)
+    exact (v3mem _).trans (h i hi)
+  · have hc : Lz.BytesAt t3 0xff5000 (54928 - 9872) (Lz.sgEnd2 >>> (8 * 9872)) := t3b.suffix 9872 (by decide)
+    have h := hc.dataAt_le (by decide) (by decide) (by decide) (by decide) (Lz.natBytes_length _ _)
+      Lz.sgEnd2_tab
+    intro i hi
+    exact (v3mem _).trans (h i hi)
   · intro a ha
     have h1 := ha _ (List.mem_singleton.mpr rfl)
-    rw [v2mem, t2out a (by
-      intro r hr; rw [List.mem_singleton] at hr; subst hr; exact h1), u3t1,
-      t1out a (by intro r hr; rw [List.mem_singleton] at hr; subst hr; exact h1)]
+    have hr : ∀ r ∈ [(0xff2970, 0x1000000)], a.toNat < r.1 ∨ r.2 ≤ a.toNat := by
+      intro r hr; rw [List.mem_singleton] at hr; subst hr; exact h1
+    rw [v3mem, t3out a hr, u5mem, v2mem, t2out a hr, u4t1, t1out a hr]
     exact u1mem a
 
 end ShrincsGolfCandidate.S2769.Machine.LzSg

@@ -1,3 +1,6 @@
+-- Modified 2026-12-18 (Yukon, R1: packer route table): `routeTab` (148 words: 37 a route, the sign-extended `lui` operands of the old route code and a zero word) and `RouteTabAt` (the table at 0xfdf000); `PackSpec` takes `RouteTabAt`.
+-- Modified 2026-12-18 (Yukon, P7 = X1a + X1b on PR 1016, X1b part: fold table generator in the conversion pad): `foldTab` (RKursatV's 28 generator words) at 0x156c (`convert_tab`), 10 NOPs before the NTT driver; RKursatV's FoldGen.tabCode (public PR 998, submission 61aa268a) moves from the signer end (0x75ec) to 0x156c.
+-- Modified 2026-12-18 (Yukon, P7 = X1a + X1b on PR 1016, X1a part: shared conversion stubs): four 4-word conversion heads + one 6-word setup (0x1444..0x149c), digits at 0x149c, return at 0x1568, 38 NOPs before the NTT driver at 0x1604 (`coefConvert_init` new); PiHiker's shared conversion entry (ConvShare, 2026-12-16) ported from our link W2b.
 -- Modified 2026-12-16. Share signer coefficient conversion and embed the PR 978 NTT driver.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Update intermediate signer byte-size identities. Use the compact read-only data layout. Use the shortened NTT section size. Use the new symmetric table size.
@@ -370,12 +373,56 @@ theorem packFields_mkSig (r : MRVal) (gd : GoodDigest) (f : FtsOut) (o : Nat →
     PackFields (mkSig r gd.pos f o) gd (sentNodes f o) :=
   ⟨fun _ => rfl,rfl⟩
 
+/-- Yukon R1: the packer's route operands, one word per slot (the sign-extended `lui` operand of
+the old route code), 36 slots and a zero word per route (37 words a route).  The start-up copies
+them from the packed data segment to `0xfdf000` (below the generated region); nothing writes there
+afterwards. -/
+def routeTab : List Nat := [
+  30244864, 85196800, 169984000, 226820096, 293666816, 360775680, 423755776, 486801408,
+  549978112, 613416960, 677380096, 767852544, 847253504, 893517824, 964755456, 1027735552,
+  1111711744, 1153957888, 1217396736, 1281359872, 1380294656, 1434517504, 1501626368, 1564606464,
+  1644412928, 1690828800, 1754267648, 1818230784, 1904541696, 1988104192, 2034368512, 2105606144,
+  18446744071583170560, 18446744071662878720, 18446744071709392896, 18446744071772831744, 0, 30244864, 289538048, 85196800,
+  169984000, 226820096, 360775680, 427884544, 490864640, 553910272, 617086976, 680525824,
+  811597824, 767852544, 914362368, 964755456, 1027735552, 1111711744, 1153957888, 1217396736,
+  1281359872, 1380294656, 1434517504, 1501626368, 1564606464, 1644412928, 1690828800, 1754267648,
+  1818230784, 1904541696, 1988104192, 2034368512, 2105606144, 18446744071583170560, 18446744071662878720, 18446744071709392896,
+  18446744071772831744, 0, 30244864, 289538048, 85196800, 169984000, 226820096, 360775680,
+  427884544, 490864640, 553910272, 617086976, 680525824, 811597824, 767852544, 914362368,
+  960626688, 1031864320, 1161953280, 1111711744, 1221066752, 1284505600, 1415577600, 1380294656,
+  1501626368, 1568735232, 1698824192, 1644412928, 1757937664, 1821376512, 1952448512, 1904541696,
+  2055213056, 2105606144, 18446744071583170560, 18446744071662878720, 18446744071709392896, 18446744071772831744, 0, 30244864,
+  289538048, 356646912, 85196800, 169984000, 226820096, 427884544, 494993408, 557973504,
+  621019136, 684195840, 814743552, 878706688, 767852544, 981471232, 1031864320, 1161953280,
+  1111711744, 1221066752, 1284505600, 1415577600, 1380294656, 1501626368, 1568735232, 1698824192,
+  1644412928, 1757937664, 1821376512, 1952448512, 1904541696, 2055213056, 2105606144, 18446744071583170560,
+  18446744071662878720, 18446744071709392896, 18446744071772831744, 0]
+
+theorem routeTab_length : routeTab.length = 148 := rfl
+
+/-- The route table at `0xfdf000` (Yukon R1). -/
+def RouteTabAt (s : MachineState) : Prop :=
+  ∀ i < 148, s.getMem (BitVec.ofNat 64 (0xfdf000 + 8 * i)) = BitVec.ofNat 64 (routeTab.getD i 0)
+
+theorem RouteTabAt.keep {s t : MachineState} (h : RouteTabAt s)
+    (m : ∀ a : Word, 0xfdf000 ≤ a.toNat → a.toNat < 0xfdf4a0 → t.getMem a = s.getMem a) :
+    RouteTabAt t := fun i hi =>
+  (m _ (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]; omega)
+    (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]; omega)).trans (h i hi)
+
+theorem RouteTabAt.frame {s t : MachineState} {rs : List (Nat × Nat)} (h : RouteTabAt s)
+    (m : MemEqOutside rs s t) (hr : ∀ r ∈ rs, r.2 ≤ 0xfdf000 ∨ 0xfdf4a0 ≤ r.1) : RouteTabAt t :=
+  h.keep fun a lo hi => m a fun r hr' => by
+    rcases hr r hr' with h1 | h1
+    · exact Or.inr (by omega)
+    · exact Or.inl (by omega)
+
 /-- The signer supplies the linked image and the address of the packer.
 The output interval is [80, 2834). The remaining writes are private scratch. -/
 def PackSpec (image : Image) (entry : Word) : Prop :=
   ∀ (s : MachineState) (p : ParsedSig) (nds : List Node) (gd : GoodDigest),
     s.pc = entry → Encodable p → (∀ x ∈ nds, InMerkle x) → PackFields p gd nds →
-    Survive.RodataAt s → PackMem s p nds → DigestInMem s gd → SFit.stack s 80 →
+    Survive.RodataAt s → RouteTabAt s → PackMem s p nds → DigestInMem s gd → SFit.stack s 80 →
     ∃ t k cyc, k ≤ 80000 ∧ cyc ≤ 80000 ∧ Steps image s k cyc t ∧
       Ret s t callerClob [(80,80+S_BYTES),(0x1800,0x1fd0),(0x3600,0x3810),stk s 80] ∧
       readBuffer t 80 S_BYTES = encodeSig p
@@ -383,13 +430,13 @@ def PackSpec (image : Image) (entry : Word) : Prop :=
 theorem PackSpec.mkSig_run {image : Image} {entry : Word} (h : PackSpec image entry)
     (s : MachineState) (r : MRVal) (gd : GoodDigest) (f : FtsOut) (o : Nat → LayerOut)
     (pc : s.pc = entry) (ok : Encodable (mkSig r gd.pos f o))
-    (valid : ∀ x ∈ sentNodes f o, InMerkle x) (ro : Survive.RodataAt s)
+    (valid : ∀ x ∈ sentNodes f o, InMerkle x) (ro : Survive.RodataAt s) (route : RouteTabAt s)
     (mem : PackMem s (mkSig r gd.pos f o) (sentNodes f o))
     (dig : DigestInMem s gd) (sp : SFit.stack s 80) :
     ∃ t k cyc, k ≤ 80000 ∧ cyc ≤ 80000 ∧ Steps image s k cyc t ∧
       Ret s t callerClob [(80,2834),(0x1800,0x1fd0),(0x3600,0x3810),stk s 80] ∧
       readBuffer t 80 2754 = encodeSig (mkSig r gd.pos f o) :=
-  h s _ _ gd pc ok valid (packFields_mkSig r gd f o) ro mem dig sp
+  h s _ _ gd pc ok valid (packFields_mkSig r gd f o) ro route mem dig sp
 
 /-- Legacy contract scoped to the old PackP implementation. -/
 def PackP.PackSpec : Prop :=
@@ -512,23 +559,34 @@ namespace ShrincsGolfCandidate.S2769.Machine.Survive.Link
 open ShrincsGolf ShrincsGolf.Riscv RiscvZkvm.Rv64
 open ShrincsGolfCandidate.M167_2832.Machine.Rv
 
-/-- Four ten-word setup stubs jump to a single digit loop and return.
-Twenty NOPs separate the return from the relocated NTT startup driver. -/
-abbrev coefConvertEntry (l : Fin 4) : Word := BitVec.ofNat 64 (0x1444 + 40*l.val)
+/-- Four four-word entry heads jump to one six-word setup, the shared digit loop and its return
+(PiHiker's ConvShare; Yukon X1a). After the return come RKursatV's fold table generator (`foldTab`,
+Yukon X1b) and ten never-executed NOPs, then the relocated NTT startup driver. -/
+abbrev coefConvertEntry (l : Fin 4) : Word := TreeField.sharedEntry l
 abbrev mainEntry : Word := 0x1824#64
 
+/-- RKursatV's fold table generator (`FoldGen.tabCode`, public PR 998, submission 61aa268a), word for
+word: FoldGen imports this file, so `SparseTree.convert_tab_at` identifies the two by `rfl`. -/
+def foldTab : List (BitVec 32) := [
+  0x00900713#32, 0x00015283#32, 0x00210113#32, 0x00052023#32, 0x00450513#32, 0x00003337#32, 0x5c030313#32, 0x00060393#32,
+  0x00000e13#32, 0x02de7e33#32, 0x001e0e13#32, 0x00f2fe93#32, 0x01de0e33#32, 0x00fe7e13#32, 0x0042d293#32, 0x01cf1eb3#32,
+  0x01d36333#32, 0x03fe0eb3#32, 0x006e8eb3#32, 0x01d52023#32, 0x00450513#32, 0xfff38393#32, 0xfc0396e3#32, 0xfff70713#32,
+  0xfa0712e3#32, 0x00052023#32, 0x00450513#32, 0x00008067#32]
+
+theorem foldTab_length : foldTab.length = 28 := rfl
+
 def conversionPost (body : List (BitVec 32)) :=
-  List.replicate 20 0x00000013#32 ++ (NttBoot.driver 0xcf1ff06f#32 ++ body)
+  foldTab ++ (List.replicate 10 0x00000013#32 ++ (NttBoot.driver 0xcf1ff06f#32 ++ body))
 
 def conversionShared (body : List (BitVec 32)) :=
   TreeField.conversionDigitCode ++ (0x00008067#32 :: conversionPost body)
 
 def conversionBlock (l : Fin 4) (tail : List (BitVec 32)) :=
-  TreeField.conversionStub l ++ tail
+  TreeField.shortHead l ++ tail
 
 def conversions (body : List (BitVec 32)) :=
   0x3e40006f#32 :: conversionBlock 0 (conversionBlock 1 (conversionBlock 2
-    (conversionBlock 3 (conversionShared body))))
+    (conversionBlock 3 (TreeField.shortInit ++ conversionShared body))))
 
 def convertImage (body : List (BitVec 32)) (extra : List Byte) :=
   signImage (conversions body) extra
@@ -536,31 +594,49 @@ def convertImage (body : List (BitVec 32)) (extra : List Byte) :=
 variable (body : List (BitVec 32)) (extra : List Byte)
 
 theorem conversions_length : (conversions body).length = 249 + body.length := by
+  have headLen (l : Fin 4) : (TreeField.shortHead l).length = 4 := rfl
+  have initLen : TreeField.shortInit.length = 6 := rfl
   simp only [conversions, conversionBlock, conversionShared, conversionPost,
     List.length_cons, List.length_append, List.length_replicate,
-    TreeField.conversion_stub_length, TreeField.conversion_digit_length, NttBoot.driver_length]
+    headLen, initLen, TreeField.conversion_digit_length, foldTab_length, NttBoot.driver_length]
   omega
 
 set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2000000 in
 theorem coefConvert_code (l : Fin 4) :
-    CodeAt (convertImage body extra) (coefConvertEntry l) (TreeField.conversionStub l) := by
+    CodeAt (convertImage body extra) (coefConvertEntry l) (TreeField.shortHead l) := by
   fin_cases l
   · exact ⟨by decide, by decide, by decide, ⟨conversionBlock 1 (conversionBlock 2
-      (conversionBlock 3 (conversionShared body))), rfl⟩⟩
+      (conversionBlock 3 (TreeField.shortInit ++ conversionShared body))), rfl⟩⟩
   · exact ⟨by decide, by decide, by decide, ⟨conversionBlock 2
-      (conversionBlock 3 (conversionShared body)), rfl⟩⟩
-  · exact ⟨by decide, by decide, by decide, ⟨conversionBlock 3 (conversionShared body), rfl⟩⟩
-  · exact ⟨by decide, by decide, by decide, ⟨conversionShared body, rfl⟩⟩
+      (conversionBlock 3 (TreeField.shortInit ++ conversionShared body)), rfl⟩⟩
+  · exact ⟨by decide, by decide, by decide, ⟨conversionBlock 3 (TreeField.shortInit ++ conversionShared body), rfl⟩⟩
+  · exact ⟨by decide, by decide, by decide, ⟨TreeField.shortInit ++ conversionShared body, rfl⟩⟩
 
 set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2000000 in
+theorem coefConvert_init :
+    CodeAt (convertImage body extra) 0x1484 TreeField.shortInit :=
+  ⟨by decide, by decide, by decide, ⟨conversionShared body, rfl⟩⟩
+
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2000000 in
 theorem coefConvert_digits :
-    CodeAt (convertImage body extra) 0x14e4 TreeField.conversionDigitCode :=
+    CodeAt (convertImage body extra) 0x149c TreeField.conversionDigitCode :=
   ⟨by decide, by decide, by decide, ⟨0x00008067#32 :: conversionPost body, rfl⟩⟩
 
 set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2000000 in
 theorem coefConvert_ret :
-    CodeAt (convertImage body extra) 0x15b0 [0x00008067#32] :=
+    CodeAt (convertImage body extra) 0x1568 [0x00008067#32] :=
   ⟨by decide, by decide, by decide, ⟨conversionPost body, rfl⟩⟩
+
+set_option maxRecDepth 8000 in
+set_option maxHeartbeats 2000000 in
+theorem convert_tab :
+    CodeAt (convertImage body extra) 0x156c foldTab :=
+  ⟨by decide, by decide, by decide,
+    ⟨List.replicate 10 0x00000013#32 ++ (NttBoot.driver 0xcf1ff06f#32 ++ body), rfl⟩⟩
 
 set_option maxRecDepth 8000 in
 theorem convert_driver :

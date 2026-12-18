@@ -1,4 +1,6 @@
--- Modified for Yukon: one-byte distances and shared memory limit (mdvillagra fb3613be).
+-- Modified 2026-12-18 (Yukon, short keygen decoder in the fall-through stage): YBHM056's 19-word one-byte-distance decoder and packed stream (PR 1024, 4c9c375c; shared limit setup after mdvillagra fb3613be) replace the 26-word loop of the stage at 0x2a34, which keeps its four setup words and still falls through into the glue, now at 0x2a90; keygen 7,337 bytes, total 45,001 bytes.
+-- Modified 2026-12-18 (Yukon, keygen inline): the unpacking stage now sits at 0x2a34 and falls through into the glue; the glue runs the table generator body inline and resets sp itself (no jal/ret); keygen 7,365 bytes, total 47,901 bytes.
+-- Modified 2026-12-18 (Yukon, keygen setup): the unpacking stage derives a1 and sp from a2 = 2^24; four setup words, keygen 7,377 bytes, total 47,913 bytes.
 -- Source: RKursatV, public shrincs.golf PR 998 (submission 61aa268a): key generator; taken unchanged apart from this line.
 -- Modified 2026-12-17 (Yukon, keygen v7): one keygen chain loop serves both chain kinds; bit 2 of x8 skips the absorbing words of each turn.
 -- Modified 2026-12-17 (Yukon, keygen v6): the two keygen chain headers share one head; bit 2 of the call base x8 picks the plain or the absorbing loop.
@@ -16,7 +18,7 @@ import ShrincsGolfCandidate.Match.Machine.KgShort
 number) and `kgLzOut` the unpacked region `[0xfffc80, 2^24)` (896 bytes), which is the data segment
 the startup code was written for.  The packed segment is loaded at `0xfffe80`, offset `512` of the
 region.  `kgLz_run` is the kernel evaluation of the unpacking model on it; `run` lifts it to
-any image that holds the 24-word stage at `0x2ae0`.
+any image that holds the 23-word stage at `0x2a34`.
 -/
 
 namespace ShrincsGolfCandidate.S2769.Machine.Lz
@@ -47,15 +49,15 @@ open ShrincsGolfCandidate.S2769.Machine.Lz (W)
 set_option maxRecDepth 8000
 
 /-- The setup words of the unpacking stage: `a0` = the packed stream (the initial `sp`),
-`sp` = `a1` = the base `0xfffc80` of the region, `a2` = the memory limit. -/
+`a2` = the memory limit, `a1` = `sp` = the base `0xfffc80` of the region (`a2 - 896`). -/
 def setupCode : List (BitVec 32) :=
-  [0x00010513#32, 0x01000637#32, 0xc8060113#32, 0x00010593#32]
+  [0x00010513#32, 0x01000637#32, 0xc8060593#32, 0x00058113#32]
 
-/-- The unpacking stage: setup, the unpacking loop, and the jump to the old entry target
-`0x2a34`. -/
-def stage : List (BitVec 32) := setupCode ++ (Lz.shortCode ++ [0xef9ff06f#32])
+/-- The unpacking stage: setup and the one-byte-distance decoder, which falls through into the
+keygen glue at `0x2a90`. -/
+def stage : List (BitVec 32) := setupCode ++ Lz.shortCode
 
-theorem stage_length : stage.length = 24 := rfl
+theorem stage_length : stage.length = 23 := rfl
 
 shrincs_block setupBlock := symRun {} setupCode 0x1000#64 4
 
@@ -64,7 +66,7 @@ def data : List Byte := Lz.natBytes 373 Lz.kgLzNat
 
 theorem data_length : data.length = 373 := Lz.natBytes_length _ _
 
-/-- Steps of the stage: 4 setup words, the loop, the final jump. -/
+/-- Steps of the stage: 4 setup words, the loop, the final jump (a bound). -/
 abbrev stageSteps : Nat := 8454
 
 private theorem setup {im : Image} {pc : Word} (hc : CodeAt im pc setupCode)
@@ -86,17 +88,16 @@ private theorem setup {im : Image} {pc : Word} (hc : CodeAt im pc setupCode)
 `0xfffe80` (the initial `sp`) to the list `target` in `[0xfffc80, 2^24)`, ending at the old entry
 target `0x2a34` with `sp` = `0xfffc80`.  `target` is any list matching the kernel-evaluated region
 `Lz.kgLzOut`. -/
-theorem run {im : Image} (hc : CodeAt im 0x2ae0#64 stage) {target : List Byte}
+theorem run {im : Image} (hc : CodeAt im 0x2a34#64 stage) {target : List Byte}
     (hlen : target.length = 896) (hm : Lz.bytesMatch target Lz.kgLzOut 0 = true)
-    (s : MachineState) (hpc : s.pc = 0x2ae0#64) (hsp : s.getReg .x2 = W 0xfffe80)
+    (s : MachineState) (hpc : s.pc = 0x2a34#64) (hsp : s.getReg .x2 = W 0xfffe80)
     (hdata : DataAt data 0xfffe80 s)
     (hzero : ∀ a : Word, 0xfffc80 ≤ a.toNat → (a.toNat < 0xfffe80 ∨ 0xfffff5 ≤ a.toNat) →
       s.getMem a = 0#64) :
-    ∃ t k, k ≤ stageSteps ∧ Steps im s k k t ∧ t.pc = 0x2a34#64 ∧ t.getReg .x2 = W 0xfffc80 ∧
+    ∃ t k, k ≤ stageSteps ∧ Steps im s k k t ∧ t.pc = 0x2a90#64 ∧ t.getReg .x2 = W 0xfffc80 ∧
       DataAt target 0xfffc80 t ∧ MemEqOutside [(0xfffc80, 0x1000000)] s t := by
-  have hcSetup : CodeAt im 0x2ae0#64 setupCode := CodeAt.sub hc 0 4 (by decide)
-  have hcLoop : CodeAt im 0x2af0#64 Lz.shortCode := CodeAt.sub hc 4 19 (by decide)
-  have hcJ : CodeAt im 0x2b3c#64 [0xef9ff06f#32] := CodeAt.sub hc 23 1 (by decide)
+  have hcSetup : CodeAt im 0x2a34#64 setupCode := CodeAt.sub hc 0 4 (by decide)
+  have hcLoop : CodeAt im 0x2a44#64 Lz.shortCode := CodeAt.sub hc 4 19 (by decide)
   obtain ⟨u, st1, hu_pc, hu2, hu10, hu11, hu12, hu_mem⟩ := setup hcSetup s hpc hsp
   obtain ⟨v, j, hj, st2, hv_pc, hv2, hv_data, hv_out⟩ :=
     Lz.short_unpack_run hcLoop (B := 0xfffc80) (n := 896) (k := 512) (c := 373) (pad := 0)
@@ -104,16 +105,9 @@ theorem run {im : Image} (hc : CodeAt im 0x2ae0#64 stage) {target : List Byte}
       Lz.kgLzNat_lt Lz.kgLz_run hlen hm u hu_pc hu10 hu11 hu12
       (fun i hi => (hu_mem _).trans (hdata i hi))
       (fun a hlo _ hor => (hu_mem a).trans (hzero a hlo hor))
-  have hf : fetch im v = some (.base (.JAL .x0 0x1ffef8#21)) := by
-    rw [CodeAt.fetch_at hcJ 0 0xef9ff06f#32 rfl v (hv_pc.trans (by decide))]; rfl
-  refine ⟨v.setPC (v.pc + signExtend21 0x1ffef8#21), 4 + j + 1, by unfold stageSteps; omega,
-    (st1.trans st2).trans (Steps.of_j hf), ?_, ?_, ?_, ?_⟩
-  · change v.pc + signExtend21 0x1ffef8#21 = _
-    rw [hv_pc]; decide
-  · exact MachineState.getReg_setPC.trans (hv2.trans hu2)
-  · intro i hi
-    exact MachineState.getMem_setPC.trans (hv_data i hi)
+  refine ⟨v, 4 + j, by unfold stageSteps; omega, st1.trans st2, ?_, hv2.trans hu2, hv_data, ?_⟩
+  · rw [hv_pc]; decide
   · intro a ha
-    exact MachineState.getMem_setPC.trans ((hv_out a ha).trans (hu_mem a))
+    exact (hv_out a ha).trans (hu_mem a)
 
 end ShrincsGolfCandidate.S2769.Machine.LzKg

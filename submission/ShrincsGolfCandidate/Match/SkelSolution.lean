@@ -1,7 +1,7 @@
--- Modified 2026-12-18 by bruce-104. Combined with YBHM056 PR 1024 keygen, total 45,353 bytes.
--- Modified for Yukon: 24-word keygen unpack stage on Sikloon-btc PR 1023. Keygen 7,349 bytes, total 45,373 bytes.
--- Modified 2026-12-18 by bruce-104. Compact verifier entry and scaled dictionary arithmetic.
--- Modified 2026-12-18 (Yukon, merge M2: the packer's tail (quad routine and helper block) moved into dead runtime words, on hashsmasher420's rank loop in dead words from PR 1022 (14d5b6b5) on prasincs's PR 1021 (7080b0b2), with hashsmasher420's gen-in-holes machinery from PR 1017 (dff842df)): signer image 6,194 code words + 2,720 data bytes = 27,496 bytes; total 45,405 bytes.
+-- Modified 2026-12-18 (Yukon, verifier and keygen cuts on the packer-tail signer): the signer above with bruce-104's verifier from PR 1025 (17d518c3; 10,508 bytes) and YBHM056's keygen decoder from PR 1024 (4c9c375c) in the fall-through stage (7,337 bytes); total 7,337 + 27,156 + 10,508 = 45,001 bytes.
+-- Modified 2026-12-18 (Yukon, packer tail in unused signer words on PR 1022): the packer leaves 85 of its words out of the image end: the final quad call and Horner group of stage 4 and stage 5 (56 words) are written over unused runtime words at 0x252c, path quads 1..5 with a jump (16 words) at 0x20b0, and path quads 6..8 with the chain loop and a jump (16 words) at 0x1c00 after the helpers; signer 6,194 -> 6,109 words, 27,496 -> 27,156 bytes; total 45,041 bytes.
+-- Modified 2026-12-18 (Yukon, packer helpers in unused signer words on PR 1022): the packer's 65 helper words (unpack, pack_path_node, emit_pair, quad) leave the image end and are written over unused runtime words at 0x1afc; signer 6,259 -> 6,194 words, 27,756 -> 27,496 bytes.
+-- Modified 2026-12-18 (Yukon, keygen inline start-up and dictionary base fold on PR 1022): keygen 7,365 + sign 27,756 + verify 10,520 = 45,641 bytes.
 -- Modified 2026-12-18 (Yukon, rank loop in dead words on PR 1021): signer image 6259 words + 2720 data bytes = 27756 bytes (start-up code in dead runtime words); total 45,665 bytes.
 -- Modified 2026-12-18 (Yukon, R1: packer route table): signer image 6348 words + 2720 data bytes = 28112 bytes.
 -- Modified 2026-12-18 (Yukon, P7 = X1a + X1b on PR 1016, X1b part: fold table generator in the conversion pad): signer 6,523 code words and 2,400 data bytes (28,492 bytes); total 46,401 bytes; RKursatV's FoldGen.tabCode (public PR 998, submission 61aa268a) moves from the signer end (0x75ec) to 0x156c.
@@ -63,26 +63,24 @@ open ShrincsGolf Machine
 /-- The signer schedule bounds seven routines before padding each slot. -/
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
 
-/-- The 231-word packer at 0x6e30 ends where the signer loader starts. -/
--- Merge M2: the packer is 166 words and ends the signer image; its quad routine and helper block sit in
--- dead runtime words.
-def SignerCode.bytes : Nat := 7349 + 27496 + 10508
+/-- The 81-word packer at 0x6e30 ends the signer image; its 65 helper words (with 16 packer words after them), 16 more packer words and its 56-word tail sit in dead runtime words at 0x1afc, 0x20b0 and 0x252c. -/
+def SignerCode.bytes : Nat := 7337 + 27156 + 10508
 
 open Survive Sr.UO.Retry in
 /-- Byte counts before any assumptions about how the seven routines execute. -/
 theorem scheduled_extent (src : SignerCode) :
-    ((Keygen.program Keygen.continuation).code.length = 1744 ∧
+    ((Keygen.program Keygen.continuation).code.length = 1741 ∧
       (Keygen.program Keygen.continuation).data.length = 373) ∧
-    (src.parts.image.code.length = 6194 ∧ src.parts.image.data.length = 2720) ∧
+    (src.parts.image.code.length = 6109 ∧ src.parts.image.data.length = 2720) ∧
     (Survive.verifyImage.code.length = 2391 ∧ Survive.verifyImage.data.length = 944) := by
   have data : src.parts.image.data.length = 2720 :=
     (src.parts.base_addrs (Signer.parts_fit src.length src.limit)).2.2
-  have size : src.parts.image.byteSize = 27496 := src.sign_byteSize
+  have size : src.parts.image.byteSize = 27156 := src.sign_byteSize
   rw [Riscv.Image.byteSize, data] at size
-  have code : src.parts.image.code.length = 6194 :=
+  have code : src.parts.image.code.length = 6109 :=
     Nat.eq_of_mul_eq_mul_left (by decide : 0 < 4)
       (Nat.add_right_cancel (show 4 * src.parts.image.code.length + 2720 =
-        4 * 6194 + 2720 from size))
+        4 * 6109 + 2720 from size))
   exact ⟨⟨Keygen.keygen_extent.1, Keygen.keygen_extent.2.1⟩,
     ⟨code, data⟩,
     verifyCode_length, verifyDisk_length⟩

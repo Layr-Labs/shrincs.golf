@@ -1,14 +1,7 @@
--- Modified 2026-12-18 by bruce-104. Combined with YBHM056 PR 1024 keygen, total 45,353 bytes.
--- Modified for Yukon: 24-word keygen unpack stage on Sikloon-btc PR 1023. Keygen 7,349 bytes, total 45,373 bytes.
--- YBHM056 4c9c375c-cb33-4a2b-8459-f0ff5a50298f, commit 6287ca85e065bd6597788a4ecf949aa3bceb21d4.
--- YBHM056 uses one-byte distances and credits mdvillagra fb3613be for the shared limit setup.
--- Modified 2026-12-18 by bruce-104. Compact verifier entry and scaled dictionary arithmetic.
--- Based on Sikloon-btc #1023, 0ed978ce69d40bd39fdddb7ab7a0ddbaa70fcfb5
--- (f21e2a3d-9ec4-4254-85be-f55871cda9d4), on hashsmasher420 #1022 and prasincs #1021.
--- Dot proposed dropping the 16-byte prefix of the fold payload.
--- Reuse the link low byte and adapt bruce-104 #1014 to the newer nibble dictionary.
--- Current image sizes 7349 + 27496 + 10508 = 45353. Earlier comments describe parent versions.
--- Modified 2026-12-18 (Yukon, merge M2: the packer's tail (quad routine and helper block) moved into dead runtime words, on hashsmasher420's rank loop in dead words from PR 1022 (14d5b6b5) on prasincs's PR 1021 (7080b0b2), with hashsmasher420's gen-in-holes machinery from PR 1017 (dff842df)): keygen 7,381, signer 27,496, verifier 10,528, total 45,405 bytes.
+-- Modified 2026-12-18 (Yukon, verifier and keygen cuts on the packer-tail signer): the signer above with bruce-104's verifier from PR 1025 (17d518c3; 10,508 bytes) and YBHM056's keygen decoder from PR 1024 (4c9c375c) in the fall-through stage (7,337 bytes); total 7,337 + 27,156 + 10,508 = 45,001 bytes.
+-- Modified 2026-12-18 (Yukon, packer tail in unused signer words on PR 1022): the packer leaves 85 of its words out of the image end: the final quad call and Horner group of stage 4 and stage 5 (56 words) are written over unused runtime words at 0x252c, path quads 1..5 with a jump (16 words) at 0x20b0, and path quads 6..8 with the chain loop and a jump (16 words) at 0x1c00 after the helpers; signer 6,194 -> 6,109 words, 27,496 -> 27,156 bytes; total 45,041 bytes.
+-- Modified 2026-12-18 (Yukon, packer helpers in unused signer words on PR 1022): the packer's 65 helper words (unpack, pack_path_node, emit_pair, quad) leave the image end and are written over unused runtime words at 0x1afc; signer 6,259 -> 6,194 words, 27,756 -> 27,496 bytes.
+-- Modified 2026-12-18 (Yukon, keygen inline start-up and dictionary base fold on PR 1022): keygen 7,365 + sign 27,756 + verify 10,520 = 45,641 bytes.
 -- Modified 2026-12-18 (Yukon, rank loop in dead words on PR 1021): total 45,665 bytes (the signer start-up code moves into dead runtime words).
 -- Modified 2026-12-18 (Yukon, R1: packer route table): total 46021 bytes.
 -- Modified 2026-12-18 (Yukon, P7 = X1a + X1b on PR 1016, X1b part: fold table generator in the conversion pad): total 46,401 bytes; RKursatV's FoldGen.tabCode (public PR 998, submission 61aa268a) moves from the signer end (0x75ec) to 0x156c.
@@ -77,7 +70,7 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 45353 :=
+    (submission.image .verify).byteSize = 45001 :=
   Draft.scheduled_bytes submission rfl
 
 theorem certificate : ShrincsGolf.Certificate submission 550800 :=

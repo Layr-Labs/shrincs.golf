@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by bruce-104. Compact verifier entry and scaled dictionary arithmetic.
 -- Modified 2026-12-18 (Yukon, P6 = Y6 on PR 1016: verifier info rows as a byte stream): the verifier start-up is 1,588 steps longer (114,155): the reject paths take 127,474 and 114,174 cycles; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
 -- Modified 2026-12-18 (Yukon, P5 = Y5 on PR 1016: verifier fold dictionary nibble code): the verifier start-up is 1,853 steps longer (112,567): the reject paths take 125,886 and 112,586 cycles; the fold dictionary is stored as 103 nibble bytes and 19 escapes (cut C1): disk 1,168 bytes at 0xfffb70, verifier 10,728 bytes.
 -- Modified 2026-12-18 (Yukon, P3 = Y3 on PR 1016: verifier rounds generator): the verifier start-up is 6 steps shorter (110,714): the reject paths take 124,033 and 110,733 cycles; the verifier stores round rows 0, 1, 2 and 14 and generates rows 3..13 at start-up (cut C3): disk 1,440 bytes at 0xfffa60, verifier 10,912 bytes.
@@ -2301,14 +2302,14 @@ theorem verify_bad_wire_suffix (msg : Message) (pk : PublicKey) (raw : Sig)
     (hsalt : (raw.extractLsb' OFF_SALT SALT_BITS).toNat < SALT_P)
     (hbad : smallRad.prod ≤ (raw.extractLsb' OFF_SMALL SMALL_BITS).toNat) :
     vfSub.run .verify (msg, pk, raw) =
-      pure { output := none, cycles := 127474, compressions := 0 } := by
+      pure { output := none, cycles := 127472, compressions := 0 } := by
   let s := initialState vfSub .verify (msg, pk, raw)
   obtain ⟨u, hstart, hpc, _, _, _, _, hraw, hro, _⟩ := verify_start_init msg pk raw
   obtain ⟨t, hst, hpt, _, _, _, _, _, hb, _, _, hq, _⟩ := unpack_suffix_prefix u raw hpc hraw hro hsalt
-  obtain ⟨_, hhalt⟩ := execute_bad_suffix t _ (CYCLE_LIMIT - 121528) (BitVec.isLt _) hbad hpt hb hq
-  have he := (hstart.trans hst).execute (CYCLE_LIMIT - 121528 + 6)
-  change Riscv.execute verifyImage ((CYCLE_LIMIT - 121528 + 6) + (114155 + 7367)) s = _ at he
-  rw [show (CYCLE_LIMIT - 121528 + 6) + (114155 + 7367) = CYCLE_LIMIT by decide] at he
+  obtain ⟨_, hhalt⟩ := execute_bad_suffix t _ (CYCLE_LIMIT - 121526) (BitVec.isLt _) hbad hpt hb hq
+  have he := (hstart.trans hst).execute (CYCLE_LIMIT - 121526 + 6)
+  change Riscv.execute verifyImage ((CYCLE_LIMIT - 121526 + 6) + (114153 + 7367)) s = _ at he
+  rw [show (CYCLE_LIMIT - 121526 + 6) + (114153 + 7367) = CYCLE_LIMIT by decide] at he
   change (do
     let execution : Execution ← Riscv.execute verifyImage CYCLE_LIMIT s
     pure (⟨if execution.exit = Exit.success then some () else none, execution.cycles,
@@ -2317,18 +2318,18 @@ theorem verify_bad_wire_suffix (msg : Message) (pk : PublicKey) (raw : Sig)
   simp [Execution.charge]
   rfl
 
-/-- Every input with a noncanonical salt halts in 114174 cycles with no compressions. -/
+/-- Every input with a noncanonical salt halts in 114172 cycles with no compressions. -/
 theorem verify_bad_salt (msg : Message) (pk : PublicKey) (raw : Sig)
     (hbad : SALT_P ≤ (raw.extractLsb' OFF_SALT SALT_BITS).toNat) :
     vfSub.run .verify (msg, pk, raw) =
-      pure { output := none, cycles := 114174, compressions := 0 } := by
+      pure { output := none, cycles := 114172, compressions := 0 } := by
   let s := initialState vfSub .verify (msg, pk, raw)
   obtain ⟨u, hstart, hpc, _, _, _, _, hraw, _, _⟩ := verify_start_init msg pk raw
   obtain ⟨_, t, hsalt, hfail, _, _⟩ := unpack_salt_reject u raw hpc hraw hbad
-  obtain ⟨v, hhalt⟩ := execute_reject t hfail (CYCLE_LIMIT - 114174)
-  have he := (hstart.trans hsalt).execute (CYCLE_LIMIT - 114174 + 3)
-  change Riscv.execute verifyImage ((CYCLE_LIMIT - 114174 + 3) + (114155 + 16)) s = _ at he
-  rw [show (CYCLE_LIMIT - 114174 + 3) + (114155 + 16) = CYCLE_LIMIT by decide] at he
+  obtain ⟨v, hhalt⟩ := execute_reject t hfail (CYCLE_LIMIT - 114172)
+  have he := (hstart.trans hsalt).execute (CYCLE_LIMIT - 114172 + 3)
+  change Riscv.execute verifyImage ((CYCLE_LIMIT - 114172 + 3) + (114153 + 16)) s = _ at he
+  rw [show (CYCLE_LIMIT - 114172 + 3) + (114153 + 16) = CYCLE_LIMIT by decide] at he
   change (do
     let execution : Execution ← Riscv.execute verifyImage CYCLE_LIMIT s
     pure (⟨if execution.exit = Exit.success then some () else none, execution.cycles,
@@ -2341,7 +2342,7 @@ theorem verify_bad_salt (msg : Message) (pk : PublicKey) (raw : Sig)
 theorem verify_malformed_wire (msg : Message) (pk : PublicKey) (raw : Sig)
     (hbad : decodeSig raw = none) :
     vfSub.run .verify (msg, pk, raw) =
-      pure ⟨none, (if (raw.extractLsb' OFF_SALT SALT_BITS).toNat < SALT_P then 127474 else 114174), 0⟩ := by
+      pure ⟨none, (if (raw.extractLsb' OFF_SALT SALT_BITS).toNat < SALT_P then 127472 else 114172), 0⟩ := by
   by_cases hs : (raw.extractLsb' OFF_SALT SALT_BITS).toNat < SALT_P
   · rw [if_pos hs]
     apply verify_bad_wire_suffix msg pk raw hs

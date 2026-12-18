@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 by bruce-104. Compact verifier entry and scaled dictionary arithmetic.
 -- Modified 2026-12-18 (Yukon, P6 = Y6 on PR 1016: verifier info rows as a byte stream): verifier pcs behind the tail unpacker moved up 8 bytes; the payload is read at 0xfffc40 (escapes from 0xfffcb4, nibbles from 0xfffcda); the decoder is at 0x34c0; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
 -- Modified 2026-12-18 (Yukon, P5 = Y5 on PR 1016: verifier fold dictionary nibble code): rewritten for the nibble-coded dictionary: keys `keyTab`, symbols `symW`, escapes `esc`; per entry `fetchNib` (nibble), `classify` (four symbol classes), `emit`, `store`; `dict_run` takes 4,613 steps; the fold dictionary is stored as 103 nibble bytes and 19 escapes (cut C1): disk 1,168 bytes at 0xfffb70, verifier 10,728 bytes.
 -- Modified 2026-12-18 (Yukon, P3 = Y3 on PR 1016: verifier rounds generator): verifier pcs behind the tail unpacker moved up 40 bytes; the payload is read at 0xfffa60 (dictionary from 0xfffad4, end pointer 0xfffc70); the verifier stores round rows 0, 1, 2 and 14 and generates rows 3..13 at start-up (cut C3): disk 1,440 bytes at 0xfffa60, verifier 10,912 bytes.
@@ -32,7 +33,7 @@ namespace Dict
 /-! Yukon Y5 (cut C1): the 206 dictionary keys (hi10 mask, lo6 cell) are stored as a nibble code.
 Symbol `b < 10`: set hi bit `b`, lo = `b`; 10: key + 1; 11: key 0; 12: the next raw key of a side
 stream of escapes (2 bytes each, at payload offset 116).  The 103 nibble bytes follow the 19
-escapes (payload offset 154).  The decoder (`dictionary`, 40 words at 0x34c0) writes the same 206
+escapes (payload offset 154).  The decoder (`dictionary`, 38 words at 0x34c4) writes the same 206
 words as PiHiker's in-place dictionary pass did. -/
 
 /-- The keys of PiHiker's fold dictionary. -/
@@ -55,8 +56,14 @@ def esc (k : Nat) : Word :=
   (extractHalfword m (a%8/2)).zeroExtend 64
 
 def decode (x : Word) : Word :=
-  let y := (x &&& 63#64) <<< (3 : Nat)
-  ((x >>> (6 : Nat)) <<< (16 : Nat)) + (y + (y <<< (3 : Nat))) + 0x3608#64
+  let y := x &&& 63#64
+  ((((x >>> (6 : Nat)) <<< (13 : Nat)) + (y + (y <<< (3 : Nat)))) + 1729#64) <<< (3 : Nat)
+
+theorem scale_same (x : Word) :
+    decode x = ((x >>> (6 : Nat)) <<< (16 : Nat)) +
+      (((x &&& 63#64) <<< (3 : Nat)) + (((x &&& 63#64) <<< (3 : Nat)) <<< (3 : Nat))) + 0x3608#64 := by
+  simp only [decode, BitVec.shiftLeft_add_distrib, ← BitVec.shiftLeft_add]
+  rfl
 
 def value (i : Nat) : Word := if key i = 0#64 then 0 else decode (key i)
 
@@ -247,7 +254,6 @@ theorem Data.result (d : Data s 206) : DataAt out 0xfff7e8 s := by
 
 structure Regs (s : MachineState) (i : Nat) : Prop where
   sp : s.getReg .x2 = W 0xfff630
-  base : s.getReg .x11 = 0x3608#64
   stop : s.getReg .x13 = W 0xfffb20
   dest : s.getReg .x10 = W (dst i)
   eptr : s.getReg .x28 = W (escA (eidx i))
@@ -255,10 +261,9 @@ structure Regs (s : MachineState) (i : Nat) : Prop where
   buf : i % 2 = 1 → s.getReg .x15 = nibByte (i/2) >>> 4
   prev : 0 < i → s.getReg .x14 = key (i-1)
 
-/-- At the dispatch (0x34ec): the symbol is in x16, 10 in x6. -/
+/-- At the dispatch (0x34e8): the symbol is in x16, 10 in x6. -/
 structure Disp (s : MachineState) (i : Nat) : Prop where
   sp : s.getReg .x2 = W 0xfff630
-  base : s.getReg .x11 = 0x3608#64
   stop : s.getReg .x13 = W 0xfffb20
   dest : s.getReg .x10 = W (dst i)
   eptr : s.getReg .x28 = W (escA (eidx i))
@@ -268,37 +273,37 @@ structure Disp (s : MachineState) (i : Nat) : Prop where
   sym : s.getReg .x16 = symW i
   ten : s.getReg .x6 = 10#64
 
-shrincs_block setupBlock := symRun {} ((dictionary.drop 0).take 4) 0x34c0#64 4
-shrincs_block parBlock := symRun {} ((dictionary.drop 4).take 2) 0x34d0#64 2
-shrincs_block evenBlock := symRun {} ((dictionary.drop 7).take 4) 0x34dc#64 4
-shrincs_block oddBlock := symRun {} ((dictionary.drop 8).take 3) 0x34e0#64 3
-shrincs_block ltBlock := symRun {} ((dictionary.drop 11).take 1) 0x34ec#64 1
-shrincs_block eqBlock := symRun {} ((dictionary.drop 12).take 1) 0x34f0#64 1
-shrincs_block zeqBlock := symRun {} ((dictionary.drop 13).take 2) 0x34f4#64 2
-shrincs_block escBlock := symRun {} ((dictionary.drop 16).take 2) 0x3500#64 2
-shrincs_block setBlock := symRun {} ((dictionary.drop 18).take 6) 0x3508#64 6
-shrincs_block zeroBlock := symRun {} ((dictionary.drop 24).take 3) 0x3520#64 3
-shrincs_block incBlock := symRun {} ((dictionary.drop 27).take 1) 0x352c#64 1
-shrincs_block mathBlock := symRun {} ((dictionary.drop 28).take 8) 0x3530#64 8
-shrincs_block advanceBlock := symRun {} ((dictionary.drop 37).take 2) 0x3554#64 2
-shrincs_block doneBlock := symRun {} ((dictionary.drop 39).take 1) 0x355c#64 1
+shrincs_block setupBlock := symRun {} ((dictionary.drop 0).take 2) 0x34c4#64 2
+shrincs_block parBlock := symRun {} ((dictionary.drop 2).take 2) 0x34cc#64 2
+shrincs_block evenBlock := symRun {} ((dictionary.drop 5).take 4) 0x34d8#64 4
+shrincs_block oddBlock := symRun {} ((dictionary.drop 6).take 3) 0x34dc#64 3
+shrincs_block ltBlock := symRun {} ((dictionary.drop 9).take 1) 0x34e8#64 1
+shrincs_block eqBlock := symRun {} ((dictionary.drop 10).take 1) 0x34ec#64 1
+shrincs_block zeqBlock := symRun {} ((dictionary.drop 11).take 2) 0x34f0#64 2
+shrincs_block escBlock := symRun {} ((dictionary.drop 14).take 2) 0x34fc#64 2
+shrincs_block setBlock := symRun {} ((dictionary.drop 16).take 6) 0x3504#64 6
+shrincs_block zeroBlock := symRun {} ((dictionary.drop 22).take 3) 0x351c#64 3
+shrincs_block incBlock := symRun {} ((dictionary.drop 25).take 1) 0x3528#64 1
+shrincs_block mathBlock := symRun {} ((dictionary.drop 26).take 8) 0x352c#64 8
+shrincs_block advanceBlock := symRun {} ((dictionary.drop 35).take 2) 0x3550#64 2
+shrincs_block doneBlock := symRun {} ((dictionary.drop 37).take 1) 0x3558#64 1
 
-def pos (i : Nat) : Word := if i=206 then 0x355c#64 else 0x34d0#64
+def pos (i : Nat) : Word := if i=206 then 0x3558#64 else 0x34cc#64
 
-theorem fetchNib (hc : CodeAt im 0x34c0 dictionary) (hp : s.pc = 0x34d0)
+theorem fetchNib (hc : CodeAt im 0x34c4 dictionary) (hp : s.pc = 0x34cc)
     (hi : i < 206) (r : Regs s i) (d : Data s i) :
-    ∃ u, Steps im s (if i % 2 = 0 then 7 else 5) (if i % 2 = 0 then 7 else 5) u ∧ u.pc = 0x34ec ∧
+    ∃ u, Steps im s (if i % 2 = 0 then 7 else 5) (if i % 2 = 0 then 7 else 5) u ∧ u.pc = 0x34e8 ∧
       Disp u i ∧ ∀ q, u.getMem q = s.getMem q := by
   have hm : MEMORY_BYTES = 2^24 := rfl
-  have run := symRun_sound parBlock (CodeAt.sub hc 4 2 (by decide)) s hp trivial
+  have run := symRun_sound parBlock (CodeAt.sub hc 2 2 (by decide)) s hp trivial
   let v := parBlock.res.toState s
-  have pv : v.pc = if (s.getReg .x10 &&& 4#64) != 0#64 then 0x34e0#64 else 0x34d8#64 := rfl
+  have pv : v.pc = if (s.getReg .x10 &&& 4#64) != 0#64 then 0x34dc#64 else 0x34d4#64 := rfl
   rw [r.dest] at pv
   have pp := par i (by omega)
   by_cases ev : i % 2 = 0
   · rw [if_pos ev]
     have z : (W (dst i) &&& 4#64) = 0#64 := by rw [pp]; exact ev
-    have pv' : v.pc = 0x34d8 := by rw [pv,z]; rfl
+    have pv' : v.pc = 0x34d4 := by rw [pv,z]; rfl
     have a0 : v.getReg .x30 + signExtend12 0#12 = W (nibA (i/2)) := by
       change s.getReg .x30 + 0#64 = _
       rw [r.nptr,BitVec.add_zero,show (i+1)/2 = i/2 by omega]
@@ -308,14 +313,14 @@ theorem fetchNib (hc : CodeAt im 0x34c0 dictionary) (hp : s.pc = 0x34d0)
       unfold nibA
       rw [bv_ofNat_toNat_of_lt (by omega)]; omega
     have one := Steps.of_lbu (rd := .x15) (rs1 := .x30) (off := 0#12)
-      ((CodeAt.fetch_at hc 6 0x000f4783#32 rfl v pv').trans rfl) v0
+      ((CodeAt.fetch_at hc 4 0x000f4783#32 rfl v pv').trans rfl) v0
     have vm : ∀ q, v.getMem q = s.getMem q := fun _ => rfl
     have ldv : DataAt payload 0xfffc40 v := fun j hj => (vm _).trans (d.ld j hj)
     rw [a0,nib_read ldv (by omega)] at one
     let w := (v.setReg .x15 (nibByte (i/2))).setPC (v.pc+4#64)
-    have pw : w.pc = 0x34dc := by change v.pc + 4#64 = _; rw [pv']; rfl
-    have two := symRun_sound evenBlock (CodeAt.sub hc 7 4 (by decide)) w pw trivial
-    refine ⟨_,(run.trans one).trans two,rfl,⟨r.sp,r.base,r.stop,r.dest,r.eptr,?_,?_,r.prev,?_,rfl⟩,
+    have pw : w.pc = 0x34d8 := by change v.pc + 4#64 = _; rw [pv']; rfl
+    have two := symRun_sound evenBlock (CodeAt.sub hc 5 4 (by decide)) w pw trivial
+    refine ⟨_,(run.trans one).trans two,rfl,⟨r.sp,r.stop,r.dest,r.eptr,?_,?_,r.prev,?_,rfl⟩,
       fun _ => rfl⟩
     · change v.getReg .x30 + 1#64 = _
       change s.getReg .x30 + 1#64 = _
@@ -329,11 +334,11 @@ theorem fetchNib (hc : CodeAt im 0x34c0 dictionary) (hp : s.pc = 0x34d0)
       rw [if_pos ev]
   · rw [if_neg ev]
     have z : (W (dst i) &&& 4#64) ≠ 0#64 := fun e => ev (by rw [← pp]; exact e)
-    have pv' : v.pc = 0x34e0 := by
+    have pv' : v.pc = 0x34dc := by
       rw [pv,if_pos (by simpa using z)]
       rfl
-    have two := symRun_sound oddBlock (CodeAt.sub hc 8 3 (by decide)) v pv' trivial
-    refine ⟨_,run.trans two,rfl,⟨r.sp,r.base,r.stop,r.dest,r.eptr,?_,(fun h => absurd h ev),r.prev,?_,rfl⟩,
+    have two := symRun_sound oddBlock (CodeAt.sub hc 6 3 (by decide)) v pv' trivial
+    refine ⟨_,run.trans two,rfl,⟨r.sp,r.stop,r.dest,r.eptr,?_,(fun h => absurd h ev),r.prev,?_,rfl⟩,
       fun _ => rfl⟩
     · change s.getReg .x30 = _
       rw [r.nptr,show (i+1)/2 = (i+2)/2 by omega]
@@ -342,11 +347,10 @@ theorem fetchNib (hc : CodeAt im 0x34c0 dictionary) (hp : s.pc = 0x34d0)
       unfold symW
       rw [if_neg ev]
 
-/-- After the class path: at the math (0x3530) with the key in x14, or at the store (0x3550) with 0
+/-- After the class path: at the math (0x352c) with the key in x14, or at the store (0x354c) with 0
 in x6 (zero key). -/
 structure Mid (s : MachineState) (i : Nat) : Prop where
   sp : s.getReg .x2 = W 0xfff630
-  base : s.getReg .x11 = 0x3608#64
   stop : s.getReg .x13 = W 0xfffb20
   dest : s.getReg .x10 = W (dst i)
   eptr : s.getReg .x28 = W (escA (eidx (i+1)))
@@ -357,15 +361,15 @@ structure Mid (s : MachineState) (i : Nat) : Prop where
 def ccost (i : Nat) : Nat :=
   if (symW i).ult 10#64 then 7 else if symW i = 10#64 then 3 else 7
 
-theorem classify (hc : CodeAt im 0x34c0 dictionary) (hp : s.pc = 0x34ec)
+theorem classify (hc : CodeAt im 0x34c4 dictionary) (hp : s.pc = 0x34e8)
     (hi : i < 206) (r : Disp s i) (d : Data s i) :
     ∃ u, Steps im s (ccost i) (ccost i) u ∧ Mid u i ∧ (∀ q, u.getMem q = s.getMem q) ∧
-      (symW i = 11#64 → u.pc = 0x3550 ∧ u.getReg .x6 = 0#64) ∧
-      (symW i ≠ 11#64 → u.pc = 0x3530) := by
+      (symW i = 11#64 → u.pc = 0x354c ∧ u.getReg .x6 = 0#64) ∧
+      (symW i ≠ 11#64 → u.pc = 0x352c) := by
   have hm : MEMORY_BYTES = 2^24 := rfl
-  have r1 := symRun_sound ltBlock (CodeAt.sub hc 11 1 (by decide)) s hp trivial
+  have r1 := symRun_sound ltBlock (CodeAt.sub hc 9 1 (by decide)) s hp trivial
   let s1 := ltBlock.res.toState s
-  have p1 : s1.pc = if (s.getReg .x16).ult (s.getReg .x6) then 0x3508#64 else 0x34f0#64 := rfl
+  have p1 : s1.pc = if (s.getReg .x16).ult (s.getReg .x6) then 0x3504#64 else 0x34ec#64 := rfl
   rw [r.sym,r.ten] at p1
   have e1 : ∀ q, s1.getMem q = s.getMem q := fun _ => rfl
   rcases f_class i hi with h | h | h | h
@@ -375,10 +379,10 @@ theorem classify (hc : CodeAt im 0x34c0 dictionary) (hp : s.pc = 0x34ec)
       have : symW i ≠ 12#64 := by
         intro e; rw [e] at h; exact absurd h.1 (by decide)
       simpa using this
-    have q1 : s1.pc = 0x3508 := by rw [p1,h.1]; rfl
-    have r2 := symRun_sound setBlock (CodeAt.sub hc 18 6 (by decide)) s1 q1 trivial
+    have q1 : s1.pc = 0x3504 := by rw [p1,h.1]; rfl
+    have r2 := symRun_sound setBlock (CodeAt.sub hc 16 6 (by decide)) s1 q1 trivial
     have cc : ccost i = 7 := by unfold ccost; rw [if_pos h.1]
-    refine ⟨setBlock.res.toState s1,by rw [cc]; exact r1.trans r2,⟨r.sp,r.base,r.stop,r.dest,?_,r.nptr,r.buf,?_⟩,fun _ => rfl,?_,?_⟩
+    refine ⟨setBlock.res.toState s1,by rw [cc]; exact r1.trans r2,⟨r.sp,r.stop,r.dest,?_,r.nptr,r.buf,?_⟩,fun _ => rfl,?_,?_⟩
     · change s.getReg .x28 = _
       rw [r.eptr,eidx_succ,ne]
       rfl
@@ -395,15 +399,15 @@ theorem classify (hc : CodeAt im 0x34c0 dictionary) (hp : s.pc = 0x34ec)
     · intro _; rfl
   · -- key + 1
     have ne : isEsc i = false := by unfold isEsc; rw [h.2.1]; decide
-    have q1 : s1.pc = 0x34f0 := by rw [p1,h.1]; rfl
-    have r2 := symRun_sound eqBlock (CodeAt.sub hc 12 1 (by decide)) s1 q1 trivial
+    have q1 : s1.pc = 0x34ec := by rw [p1,h.1]; rfl
+    have r2 := symRun_sound eqBlock (CodeAt.sub hc 10 1 (by decide)) s1 q1 trivial
     let s2 := eqBlock.res.toState s1
-    have q2 : s2.pc = 0x352c := by
-      change (if s.getReg .x16 == s.getReg .x6 then 0x352c#64 else 0x34f4#64) = _
+    have q2 : s2.pc = 0x3528 := by
+      change (if s.getReg .x16 == s.getReg .x6 then 0x3528#64 else 0x34f0#64) = _
       rw [r.sym,r.ten,h.2.1]; rfl
-    have r3 := symRun_sound incBlock (CodeAt.sub hc 27 1 (by decide)) s2 q2 trivial
+    have r3 := symRun_sound incBlock (CodeAt.sub hc 25 1 (by decide)) s2 q2 trivial
     have cc : ccost i = 3 := by unfold ccost; rw [if_neg (by simp [h.1]),if_pos h.2.1]
-    refine ⟨incBlock.res.toState s2,by rw [cc]; exact (r1.trans r2).trans r3,⟨r.sp,r.base,r.stop,r.dest,?_,r.nptr,r.buf,?_⟩,fun _ => rfl,?_,?_⟩
+    refine ⟨incBlock.res.toState s2,by rw [cc]; exact (r1.trans r2).trans r3,⟨r.sp,r.stop,r.dest,?_,r.nptr,r.buf,?_⟩,fun _ => rfl,?_,?_⟩
     · change s.getReg .x28 = _
       rw [r.eptr,eidx_succ,ne]
       rfl
@@ -413,20 +417,20 @@ theorem classify (hc : CodeAt im 0x34c0 dictionary) (hp : s.pc = 0x34ec)
     · intro _; rfl
   · -- zero key
     have ne : isEsc i = false := by unfold isEsc; rw [h.2.1]; decide
-    have q1 : s1.pc = 0x34f0 := by rw [p1,h.1]; rfl
-    have r2 := symRun_sound eqBlock (CodeAt.sub hc 12 1 (by decide)) s1 q1 trivial
+    have q1 : s1.pc = 0x34ec := by rw [p1,h.1]; rfl
+    have r2 := symRun_sound eqBlock (CodeAt.sub hc 10 1 (by decide)) s1 q1 trivial
     let s2 := eqBlock.res.toState s1
-    have q2 : s2.pc = 0x34f4 := by
-      change (if s.getReg .x16 == s.getReg .x6 then 0x352c#64 else 0x34f4#64) = _
+    have q2 : s2.pc = 0x34f0 := by
+      change (if s.getReg .x16 == s.getReg .x6 then 0x3528#64 else 0x34f0#64) = _
       rw [r.sym,r.ten,h.2.1]; rfl
-    have r3 := symRun_sound zeqBlock (CodeAt.sub hc 13 2 (by decide)) s2 q2 trivial
+    have r3 := symRun_sound zeqBlock (CodeAt.sub hc 11 2 (by decide)) s2 q2 trivial
     let s3 := zeqBlock.res.toState s2
-    have q3 : s3.pc = 0x3520 := by
-      change (if s.getReg .x16 == s.getReg .x6 + 1#64 then 0x3520#64 else 0x34fc#64) = _
+    have q3 : s3.pc = 0x351c := by
+      change (if s.getReg .x16 == s.getReg .x6 + 1#64 then 0x351c#64 else 0x34f8#64) = _
       rw [r.sym,r.ten,h.2.1]; rfl
-    have r4 := symRun_sound zeroBlock (CodeAt.sub hc 24 3 (by decide)) s3 q3 trivial
+    have r4 := symRun_sound zeroBlock (CodeAt.sub hc 22 3 (by decide)) s3 q3 trivial
     have cc : ccost i = 7 := by unfold ccost; rw [if_neg (by simp [h.1]),if_neg (by rw [h.2.1]; decide)]
-    refine ⟨zeroBlock.res.toState s3,by rw [cc]; exact ((r1.trans r2).trans r3).trans r4,⟨r.sp,r.base,r.stop,r.dest,?_,r.nptr,r.buf,?_⟩,
+    refine ⟨zeroBlock.res.toState s3,by rw [cc]; exact ((r1.trans r2).trans r3).trans r4,⟨r.sp,r.stop,r.dest,?_,r.nptr,r.buf,?_⟩,
       fun _ => rfl,?_,?_⟩
     · change s.getReg .x28 = _
       rw [r.eptr,eidx_succ,ne]
@@ -437,19 +441,19 @@ theorem classify (hc : CodeAt im 0x34c0 dictionary) (hp : s.pc = 0x34ec)
     · intro e; exact absurd h.2.1 e
   · -- escape
     have es : isEsc i = true := by unfold isEsc; rw [h.2.1]; decide
-    have q1 : s1.pc = 0x34f0 := by rw [p1,h.1]; rfl
-    have r2 := symRun_sound eqBlock (CodeAt.sub hc 12 1 (by decide)) s1 q1 trivial
+    have q1 : s1.pc = 0x34ec := by rw [p1,h.1]; rfl
+    have r2 := symRun_sound eqBlock (CodeAt.sub hc 10 1 (by decide)) s1 q1 trivial
     let s2 := eqBlock.res.toState s1
-    have q2 : s2.pc = 0x34f4 := by
-      change (if s.getReg .x16 == s.getReg .x6 then 0x352c#64 else 0x34f4#64) = _
+    have q2 : s2.pc = 0x34f0 := by
+      change (if s.getReg .x16 == s.getReg .x6 then 0x3528#64 else 0x34f0#64) = _
       rw [r.sym,r.ten,h.2.1]; rfl
-    have r3 := symRun_sound zeqBlock (CodeAt.sub hc 13 2 (by decide)) s2 q2 trivial
+    have r3 := symRun_sound zeqBlock (CodeAt.sub hc 11 2 (by decide)) s2 q2 trivial
     let s3 := zeqBlock.res.toState s2
-    have q3 : s3.pc = 0x34fc := by
-      change (if s.getReg .x16 == s.getReg .x6 + 1#64 then 0x3520#64 else 0x34fc#64) = _
+    have q3 : s3.pc = 0x34f8 := by
+      change (if s.getReg .x16 == s.getReg .x6 + 1#64 then 0x351c#64 else 0x34f8#64) = _
       rw [r.sym,r.ten,h.2.1]; rfl
     have hf : fetch im s3 = some (.base (.LHU .x14 .x28 0)) :=
-      (CodeAt.fetch_at hc 15 0x000e5703#32 rfl s3 q3).trans rfl
+      (CodeAt.fetch_at hc 13 0x000e5703#32 rfl s3 q3).trans rfl
     have x28 : s3.getReg .x28 = W (escA (eidx i)) := r.eptr
     have addr : s3.getReg .x28 + signExtend12 0#12 = W (escA (eidx i)) := by
       rw [x28]; exact BitVec.add_zero _
@@ -460,12 +464,12 @@ theorem classify (hc : CodeAt im 0x34c0 dictionary) (hp : s.pc = 0x34ec)
     let s4 := (s3.setReg .x14 ((s3.getHalfword (W (escA (eidx i)))).zeroExtend 64)).setPC (s3.pc+4)
     have st : ordinaryStep s3 (.base (.LHU .x14 .x28 0)) = some s4 := by
       simp [ordinaryStep,memoryArgumentsValid,memAccess,execInstrBr,addr,acc,s4]
-    have q4 : s4.pc = 0x3500 := by change s3.pc + 4 = _; rw [q3]; rfl
-    have r5 := symRun_sound escBlock (CodeAt.sub hc 16 2 (by decide)) s4 q4 trivial
+    have q4 : s4.pc = 0x34fc := by change s3.pc + 4 = _; rw [q3]; rfl
+    have r5 := symRun_sound escBlock (CodeAt.sub hc 14 2 (by decide)) s4 q4 trivial
     have ld3 : DataAt payload 0xfffc40 s3 := fun j hj => d.ld j hj
     have cc : ccost i = 7 := by unfold ccost; rw [if_neg (by simp [h.1]),if_neg (by rw [h.2.1]; decide)]
     refine ⟨escBlock.res.toState s4,by rw [cc]; exact (((r1.trans r2).trans r3).trans (Steps.step hf st (Steps.refl _))).trans r5,
-      ⟨r.sp,r.base,r.stop,r.dest,?_,r.nptr,r.buf,?_⟩,fun _ => rfl,?_,?_⟩
+      ⟨r.sp,r.stop,r.dest,?_,r.nptr,r.buf,?_⟩,fun _ => rfl,?_,?_⟩
     · change s4.getReg .x28 + 2#64 = _
       change s3.getReg .x28 + 2#64 = _
       rw [x28,eidx_succ,es,if_pos rfl,escA,escA,show 0xfffcb4 + 2*(eidx i + 1) = 0xfffcb4 + 2*eidx i + 2 by omega]
@@ -475,23 +479,21 @@ theorem classify (hc : CodeAt im 0x34c0 dictionary) (hp : s.pc = 0x34ec)
     · intro e; rw [e] at h; exact absurd h.2.1 (by decide)
     · intro _; rfl
 
-theorem emit (hc : CodeAt im 0x34c0 dictionary) (hp : s.pc = 0x3530) (r : Mid s i)
+theorem emit (hc : CodeAt im 0x34c4 dictionary) (hp : s.pc = 0x352c) (r : Mid s i)
     (nz : key i ≠ 0#64) :
-    ∃ u, Steps im s 8 8 u ∧ u.pc = 0x3550 ∧ Mid u i ∧ u.getReg .x6 = value i ∧
+    ∃ u, Steps im s 8 8 u ∧ u.pc = 0x354c ∧ Mid u i ∧ u.getReg .x6 = value i ∧
       ∀ q, u.getMem q = s.getMem q := by
-  have run := symRun_sound mathBlock (CodeAt.sub hc 28 8 (by decide)) s hp trivial
-  refine ⟨_,run,rfl,⟨r.sp,r.base,r.stop,r.dest,r.eptr,r.nptr,r.buf,r.cur⟩,?_,fun _ => rfl⟩
+  have run := symRun_sound mathBlock (CodeAt.sub hc 26 8 (by decide)) s hp trivial
+  refine ⟨_,run,rfl,⟨r.sp,r.stop,r.dest,r.eptr,r.nptr,r.buf,r.cur⟩,?_,fun _ => rfl⟩
   rw [value,if_neg nz,← r.cur]
-  simp only [Result.toState,SymState.toState_getReg,mathBlock.res,RegFile.get,RegFile.set,
-    E.eval,BinOp.eval,r.base]
   rfl
 
-theorem store (hc : CodeAt im 0x34c0 dictionary) (hp : s.pc = 0x3550)
+theorem store (hc : CodeAt im 0x34c4 dictionary) (hp : s.pc = 0x354c)
     (hi : i < 206) (r : Mid s i) (x : s.getReg .x6 = value i) (d : Data s i) :
     ∃ t, Steps im s 3 3 t ∧ t.pc = pos (i+1) ∧ Regs t (i+1) ∧ Data t (i+1) ∧
       MemEqOutside [(0xfff7e8,0xfffb20)] s t := by
   have hf : fetch im s = some (.base (.SW .x10 .x6 0)) :=
-    (CodeAt.fetch_at hc 36 0x00652023#32 rfl s hp).trans rfl
+    (CodeAt.fetch_at hc 34 0x00652023#32 rfl s hp).trans rfl
   have addr : s.getReg .x10 + signExtend12 0#12 = W (dst i) := by
     rw [r.dest]; exact BitVec.add_zero _
   have hm : MEMORY_BYTES = 2^24 := rfl
@@ -503,8 +505,8 @@ theorem store (hc : CodeAt im 0x34c0 dictionary) (hp : s.pc = 0x3550)
     simp [ordinaryStep,memoryArgumentsValid,memAccess,execInstrBr,addr,acc,u,x]
   obtain ⟨wr,fr⟩ := put s (dst i) ((value i).truncate 32)
     (by unfold dst; omega) (by unfold dst; omega)
-  have pu : u.pc = 0x3554 := by change s.pc+4 = _; rw [hp]; rfl
-  have run := symRun_sound advanceBlock (CodeAt.sub hc 37 2 (by decide)) u pu trivial
+  have pu : u.pc = 0x3550 := by change s.pc+4 = _; rw [hp]; rfl
+  have run := symRun_sound advanceBlock (CodeAt.sub hc 35 2 (by decide)) u pu trivial
   have b : u.getReg .x10 + 4#64 = W (dst (i+1)) := by
     change s.getReg .x10 + 4#64 = _
     rw [r.dest,show dst (i+1) = dst i+4 by unfold dst; omega]
@@ -517,8 +519,8 @@ theorem store (hc : CodeAt im 0x34c0 dictionary) (hp : s.pc = 0x3550)
     rw [bv_ofNat_toNat_of_lt (by omega),bv_ofNat_toNat_of_lt (by omega)]
     omega
   refine ⟨_,(Steps.step hf st (Steps.refl _)).trans run,?_,
-    ⟨r.sp,r.base,r.stop,b,r.eptr,?_,?_,fun _ => r.cur⟩,?_,?_⟩
-  · change (if u.getReg .x10 + 4#64 != u.getReg .x13 then 0x34d0#64 else 0x355c#64) = pos (i+1)
+    ⟨r.sp,r.stop,b,r.eptr,?_,?_,fun _ => r.cur⟩,?_,?_⟩
+  · change (if u.getReg .x10 + 4#64 != u.getReg .x13 then 0x34cc#64 else 0x3558#64) = pos (i+1)
     simp only [bne_iff_ne,ne_eq,done,ite_not,pos]
   · change s.getReg .x30 = _
     rw [r.nptr,show (i+1+1)/2 = (i+2)/2 by omega]
@@ -532,7 +534,7 @@ theorem store (hc : CodeAt im 0x34c0 dictionary) (hp : s.pc = 0x3550)
     dsimp only at bound
     unfold dst; omega
 
-theorem entry (hc : CodeAt im 0x34c0 dictionary) (hp : s.pc = 0x34d0)
+theorem entry (hc : CodeAt im 0x34c4 dictionary) (hp : s.pc = 0x34cc)
     (hi : i < 206) (r : Regs s i) (d : Data s i) :
     ∃ t, Steps im s (price i) (price i) t ∧ t.pc = pos (i+1) ∧ Regs t (i+1) ∧ Data t (i+1) ∧
       MemEqOutside [(0xfff7e8,0xfffb20)] s t := by
@@ -568,7 +570,7 @@ theorem entry (hc : CodeAt im 0x34c0 dictionary) (hp : s.pc = 0x34d0)
     rw [pr]
     exact ((su.trans sv).trans sw).trans st
 
-theorem loop (hc : CodeAt im 0x34c0 dictionary) (hp : s.pc = 0x34d0)
+theorem loop (hc : CodeAt im 0x34c4 dictionary) (hp : s.pc = 0x34cc)
     (r : Regs s 0) (d : Data s 0) (n : Nat) (hn : n ≤ 206) :
     ∃ t, Steps im s (bill n) (bill n) t ∧ t.pc = pos n ∧ Regs t n ∧ Data t n ∧
       MemEqOutside [(0xfff7e8,0xfffb20)] s t := by
@@ -583,16 +585,16 @@ theorem loop (hc : CodeAt im 0x34c0 dictionary) (hp : s.pc = 0x34d0)
 end Dict
 
 theorem dict_run {im : Image} {s : MachineState}
-    (hc : CodeAt im 0x34c0 dictionary) (hp : s.pc = 0x34c0)
+    (hc : CodeAt im 0x34c4 dictionary) (hp : s.pc = 0x34c4)
     (hr : s.getReg .x2 = W 0xfff630) (h10 : s.getReg .x10 = W 0xfff7e8)
     (h28 : s.getReg .x28 = W 0xfffcb4) (ld : DataAt payload 0xfffc40 s) :
-    ∃ t, Steps im s 4613 4613 t ∧ t.pc = 0x30d8 ∧ t.getReg .x2 = W 0xfff630 ∧
+    ∃ t, Steps im s 4611 4611 t ∧ t.pc = 0x30d8 ∧ t.getReg .x2 = W 0xfff630 ∧
       DataAt (wordsLE (FoldStream.cells.drop 55)) 0xfff7e8 t ∧
       MemEqOutside [(0xfff7e8,0xfffb20)] s t := by
-  have pre := symRun_sound Dict.setupBlock (CodeAt.sub hc 0 4 (by decide)) s hp trivial
+  have pre := symRun_sound Dict.setupBlock (CodeAt.sub hc 0 2 (by decide)) s hp trivial
   let u := Dict.setupBlock.res.toState s
   have r : Dict.Regs u 0 := by
-    refine ⟨hr,rfl,?_,h10,h28,?_,(fun h => absurd h (by decide)),(fun h => absurd h (by decide))⟩
+    refine ⟨hr,?_,h10,h28,?_,(fun h => absurd h (by decide)),(fun h => absurd h (by decide))⟩
     · change s.getReg .x10 + 824#64 = _
       rw [h10]
       rfl
@@ -602,8 +604,8 @@ theorem dict_run {im : Image} {s : MachineState}
   have d : Dict.Data u 0 := ⟨fun _ h => absurd h (by omega),fun j hj => ld j hj⟩
   obtain ⟨v,uv,pv,rv,dv,m⟩ := Dict.loop hc rfl r d 206 le_rfl
   rw [Dict.bill_eq] at uv
-  have endPC : v.pc = 0x355c := pv
-  have post := symRun_sound Dict.doneBlock (CodeAt.sub hc 39 1 (by decide)) v endPC trivial
+  have endPC : v.pc = 0x3558 := pv
+  have post := symRun_sound Dict.doneBlock (CodeAt.sub hc 37 1 (by decide)) v endPC trivial
   refine ⟨_,(pre.trans uv).trans post,rfl,rv.sp,?_,?_⟩
   · exact fun i hi => dv.result i hi
   · exact fun q hq => m q hq

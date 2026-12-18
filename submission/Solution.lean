@@ -1,4 +1,13 @@
+-- Modified 2026-12-18 by bruce-104. Combined with YBHM056 PR 1024 keygen, total 45,353 bytes.
 -- Modified for Yukon: 24-word keygen unpack stage on Sikloon-btc PR 1023. Keygen 7,349 bytes, total 45,373 bytes.
+-- YBHM056 4c9c375c-cb33-4a2b-8459-f0ff5a50298f, commit 6287ca85e065bd6597788a4ecf949aa3bceb21d4.
+-- YBHM056 uses one-byte distances and credits mdvillagra fb3613be for the shared limit setup.
+-- Modified 2026-12-18 by bruce-104. Compact verifier entry and scaled dictionary arithmetic.
+-- Based on Sikloon-btc #1023, 0ed978ce69d40bd39fdddb7ab7a0ddbaa70fcfb5
+-- (f21e2a3d-9ec4-4254-85be-f55871cda9d4), on hashsmasher420 #1022 and prasincs #1021.
+-- Dot proposed dropping the 16-byte prefix of the fold payload.
+-- Reuse the link low byte and adapt bruce-104 #1014 to the newer nibble dictionary.
+-- Current image sizes 7349 + 27496 + 10508 = 45353. Earlier comments describe parent versions.
 -- Modified 2026-12-18 (Yukon, merge M2: the packer's tail (quad routine and helper block) moved into dead runtime words, on hashsmasher420's rank loop in dead words from PR 1022 (14d5b6b5) on prasincs's PR 1021 (7080b0b2), with hashsmasher420's gen-in-holes machinery from PR 1017 (dff842df)): keygen 7,381, signer 27,496, verifier 10,528, total 45,405 bytes.
 -- Modified 2026-12-18 (Yukon, rank loop in dead words on PR 1021): total 45,665 bytes (the signer start-up code moves into dead runtime words).
 -- Modified 2026-12-18 (Yukon, R1: packer route table): total 46021 bytes.
@@ -68,7 +77,7 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 45373 :=
+    (submission.image .verify).byteSize = 45353 :=
   Draft.scheduled_bytes submission rfl
 
 theorem certificate : ShrincsGolf.Certificate submission 550800 :=

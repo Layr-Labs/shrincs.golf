@@ -1,3 +1,4 @@
+-- Modified for Yukon: 24-word keygen unpack stage on Sikloon-btc PR 1023. Keygen 7,349 bytes, total 45,373 bytes.
 -- Modified 2026-12-18 (Yukon, merge M2: the packer's tail (quad routine and helper block) moved into dead runtime words, on hashsmasher420's rank loop in dead words from PR 1022 (14d5b6b5) on prasincs's PR 1021 (7080b0b2), with hashsmasher420's gen-in-holes machinery from PR 1017 (dff842df)): keygen 7,381, signer 27,496, verifier 10,528, total 45,405 bytes.
 -- Modified 2026-12-18 (Yukon, rank loop in dead words on PR 1021): total 45,665 bytes (the signer start-up code moves into dead runtime words).
 -- Modified 2026-12-18 (Yukon, R1: packer route table): total 46021 bytes.
@@ -67,7 +68,7 @@ theorem layout_offsets : submission.layout =
 
 theorem algorithm_bytes :
     (submission.image .keygen).byteSize + (submission.image .sign).byteSize +
-    (submission.image .verify).byteSize = 45405 :=
+    (submission.image .verify).byteSize = 45373 :=
   Draft.scheduled_bytes submission rfl
 
 theorem certificate : ShrincsGolf.Certificate submission 550800 :=

@@ -1,3 +1,4 @@
+-- Modified for Yukon: 24-word keygen unpack stage on Sikloon-btc PR 1023. Keygen 7,349 bytes, total 45,373 bytes.
 -- Modified 2026-12-16. Relocate keygen startup after sharing the fallback sorter.
 -- Source: RKursatV, public shrincs.golf PR 998 (submission 61aa268a): key generator; taken unchanged apart from this line.
 -- Modified 2026-12-17 (Yukon, keygen v7): one keygen chain loop serves both chain kinds; bit 2 of x8 skips the absorbing words of each turn.
@@ -55,8 +56,8 @@ theorem kg_boot_data (he : extra.length = 864) :
   · rw [dataBase,len]; rfl
   · rw [dataBase,prev]; rfl
 
-theorem kg_boot_size : (bootTree tail extra).byteSize = 3057 + 4*tail.length := by
-  have h : (bootTree tail extra).code.length = 460+tail.length+136+43+32 := by
+theorem kg_boot_size : (bootTree tail extra).byteSize = 3025 + 4*tail.length := by
+  have h : (bootTree tail extra).code.length = 460+tail.length+136+43+24 := by
     simp only [bootTree,KgLoad.program,List.length_cons,List.length_append,List.length_drop,
       kg_code_words,NttBoot.driver_length,FoldGen.kgGenCode_length,LzKg.stage_length]
     omega

@@ -1,3 +1,4 @@
+-- Modified for Yukon: 24-word keygen unpack stage on Sikloon-btc PR 1023. Keygen 7,349 bytes, total 45,373 bytes.
 -- Modified 2026-12-16. Relocate keygen startup after sharing the fallback sorter.
 -- PiHiker, 2026-12-16. The key generator reconstructs its book and fold descriptors in place.
 -- Key generation shares one pair of chain walks, layer 3 only.
@@ -47,7 +48,7 @@ theorem code_at {p : Word} {ws : List (BitVec 32)}
   exact f.trans (List.prefix_append _ _)
 
 theorem program_length (len : im.code.length = 1541) :
-    (program im pre).code.length = 1752 := by
+    (program im pre).code.length = 1744 := by
   simp only [program,List.length_cons,List.length_append,List.length_drop,
     len,driver_length,FoldGen.kgGenCode_length,LzKg.stage_length]
 

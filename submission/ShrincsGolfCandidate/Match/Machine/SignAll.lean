@@ -1,3 +1,4 @@
+-- Modified for Yukon: 24-word keygen unpack stage on Sikloon-btc PR 1023. Keygen 7,349 bytes, total 45,373 bytes.
 -- Modified 2026-12-18 (Yukon, merge M2: the packer's tail (quad routine and helper block) moved into dead runtime words, on hashsmasher420's rank loop in dead words from PR 1022 (14d5b6b5) on prasincs's PR 1021 (7080b0b2), with hashsmasher420's gen-in-holes machinery from PR 1017 (dff842df)): signer 27,496 bytes (cycle bound unchanged), total 45,405 bytes.
 -- Modified 2026-12-18 (Yukon, rank loop in dead words on PR 1021): the signer image is 27,756 bytes, the total 45,665.
 -- Modified 2026-12-18 (Yukon, R1: packer route table): the signer image is 28112 bytes, the total 46021.
@@ -232,11 +233,11 @@ def submission69 : Submission := Top.sub69 layout69 images69
 theorem images69_keygen : images69 .keygen = Keygen.program Keygen.continuation := rfl
 theorem images69_sign : images69 .sign = signImage := rfl
 theorem images69_verify : images69 .verify = verifyImage := rfl
-theorem keygen_byteSize : (images69 .keygen).byteSize = 7381 := Keygen.keygen_byteSize signImage
+theorem keygen_byteSize : (images69 .keygen).byteSize = 7349 := Keygen.keygen_byteSize signImage
 theorem sign_byteSize : (images69 .sign).byteSize = 27496 := signer.sign_byteSize
 theorem algorithm_bytes :
     (images69 .keygen).byteSize + (images69 .sign).byteSize + (images69 .verify).byteSize =
-      45405 :=
+      45373 :=
   by rw [keygen_byteSize, sign_byteSize, images69_verify, verify_byteSize]
 
 theorem admission69 : submission69.Admission := signer.admission

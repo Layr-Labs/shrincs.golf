@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 (Yukon, rank loop in dead words on PR 1021): `fail_at` checks the hole condition by `rfl` (its block mentions `p`).
 -- Modified 2026-12-16. Call the shared leaf initializer and relink the fresh-row loop.
 -- Modified 2026-12-16 by PiHiker for the shared scan and path decoder.
 -- Modified 2026-12-16 by PiHiker. Share two chain call streams and relocate the signer after 0x3010.
@@ -452,7 +453,7 @@ theorem fail_at (fit : p.Fits) : CodeAt p.image 0x2338 [p.fail] := by
     have := fit.limit
     unfold MAX_PROGRAM_BYTES at this
     rw [p.length]; omega
-  refine p.lift_at ?_ (by decide)
+  refine p.lift_at ?_ (by rfl)
   exact (Sr.UO.Retry.Lower.linked p.scan p.batch Starts.bootJump p.fail p.win p.tail p.extra
     fit.space bound).2.2.2.2.2.1
 

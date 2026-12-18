@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 (Yukon, rank loop in dead words on PR 1021): the signer image is 27,756 bytes (start-up code in dead runtime words); `parts_batch_at` checks the hole condition for the batch block at 0x1c48 (`DpBoot.clear`).
 -- Modified 2026-12-18 (Yukon, R1: packer route table): `HeaderSpec` takes `RouteTabAt` (from `Parts.Inputs`); the packer is 231 words, so the tail is 481 words and the signer image 28112 bytes.
 -- Modified 2026-12-18 (Yukon, P7 = X1a + X1b on PR 1016, X1b part: fold table generator in the conversion pad): signer 28,492 bytes; RKursatV's FoldGen.tabCode (public PR 998, submission 61aa268a) moves from the signer end (0x75ec) to 0x156c.
 -- Modified 2026-12-17 by ty-perbole. Link PR 1007’s 69-word header and rank scanner on PR 1008, moving the packer to 0x6e30.
@@ -100,7 +101,7 @@ theorem linked {p : Parts} (h : p.Fits) (children tail : List (BitVec 32))
     At p.image base ∧ CodeAt p.image 0x39cc children ∧
     CodeAt p.image (base+72) Begin.code ∧ CodeAt p.image (base+340) Strip.code ∧
     CodeAt p.image (base+544) Loop.code ∧ CodeAt p.image (base+660) tail ∧
-    p.image.byteSize = 14436 + 4*(children.length+tail.length) + p.extra.length := by
+    p.image.byteSize = 14080 + 4*(children.length+tail.length) + p.extra.length := by
   obtain ⟨rel,child,init,b,size⟩ :=
     Begin.linked h children (Strip.code ++ (Loop.code ++ tail)) rest d dec target
   obtain ⟨strip,loop⟩ := Fold91.split_code b
@@ -245,7 +246,7 @@ theorem linked_attempt {p : Parts} (h : p.Fits) (children mid rest : List (BitVe
     CodeAt p.image (base+72) Begin.code ∧ CodeAt p.image (base+340) Strip.code ∧
     CodeAt p.image (base+544) Loop.code ∧ Loop.At p.image (base+544) ∧
     CodeAt p.image (base+1404) mid ∧ CodeAt p.image (base+9884) rest ∧
-    p.image.byteSize = 23660 + 4*(children.length+rest.length) + p.extra.length := by
+    p.image.byteSize = 23304 + 4*(children.length+rest.length) + p.extra.length := by
   obtain ⟨entry,child,init,strip,loop,tail,size⟩ :=
     linked h children (Loop.tail mid rest) bodyEq d dec target
   have pos : Release.entry children + 544 + 116 = Release.entry children + 660 :=
@@ -378,9 +379,9 @@ theorem parts_fit (len : gap.length = 1351) (limit : tail.length = 481) :
   omega
 
 theorem parts_size (len : gap.length = 1351) (limit : tail.length = 481) :
-    (parts gap tail fOpen).image.byteSize = 26188 + 4*tail.length := by
+    (parts gap tail fOpen).image.byteSize = 25832 + 4*tail.length := by
   rw [Parts.byteSize _ (parts_fit len limit),parts_length len]
-  change 13776+4*(3103+tail.length)+0 = _
+  change 13420+4*(3103+tail.length)+0 = _
   omega
 
 /-- The 52-word batch hole of the lower image starts at 0x1c48; its prefix is `fOpen`. -/
@@ -401,7 +402,14 @@ theorem parts_batch_at (fit : (parts gap tail fOpen).Fits) (hf : fOpen.length �
     rw [← Link.wots_length Sr.UO.offerPre _ _ hm]
     exact hb
   change CodeAt _ 0x1c48 _ at hc
-  have hc' := (parts gap tail fOpen).lift_at hc (by decide)
+  have hl : ((parts gap tail fOpen).batch).length ≤ 52 := by
+    change ((fOpen ++ List.replicate 52 19).take 52).length ≤ 52
+    exact List.length_take_le _ _
+  have hc' := (parts gap tail fOpen).lift_at hc (by
+    change DpBoot.clear 7240 _ = true
+    simp only [DpBoot.clear,DpBoot.holes,List.all_cons,List.all_nil,Bool.and_true,
+      Bool.and_eq_true,Bool.or_eq_true,decide_eq_true_eq]
+    omega)
   have sub := CodeAt.sub hc' 0 fOpen.length (by
     change 0 + fOpen.length ≤ ((fOpen ++ List.replicate 52 19).take 52).length
     simp only [List.length_take,List.length_append,List.length_replicate]; omega)
@@ -1791,7 +1799,7 @@ theorem tail_length : b.tail.length = 250 + packCode.length := by
 theorem limit : b.tail.length = 481 := by
   rw [b.tail_length,packCode,RvsPackP.packCodeImpl_len]
 
-theorem size : b.parts.image.byteSize = 28112 := by
+theorem size : b.parts.image.byteSize = 27756 := by
   rw [parts,Signer.parts_size b.length b.limit,b.tail_length,packCode,RvsPackP.packCodeImpl_len]
 
 structure Proofs : Prop where

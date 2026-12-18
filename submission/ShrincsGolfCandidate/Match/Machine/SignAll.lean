@@ -1,10 +1,14 @@
--- Modified 2026-12-18 (Yukon, merge M2: the PR 1018 signer (submission 6e4de477: hashsmasher420's PR 1017 start-up code in dead signer words, ported to ty-perbole's PR 1016) with the PR 1019 verifier (submission 036d2e8c, P1-P6 on PR 1016)): keygen 7,381 + sign 28,204 + verify 10,528 = 46,113 bytes.
+-- Modified 2026-12-18 (Yukon, packer tail in unused signer words on PR 1022): the packer leaves 85 of its words out of the image end: the final quad call and Horner group of stage 4 and stage 5 (56 words) are written over unused runtime words at 0x252c, path quads 1..5 with a jump (16 words) at 0x20b0, and path quads 6..8 with the chain loop and a jump (16 words) at 0x1c00 after the helpers; signer 6,194 -> 6,109 words, 27,496 -> 27,156 bytes; total 45,041 bytes.
+-- Modified 2026-12-18 (Yukon, packer helpers in unused signer words on PR 1022): the packer's 65 helper words (unpack, pack_path_node, emit_pair, quad) leave the image end and are written over unused runtime words at 0x1afc; signer 6,259 -> 6,194 words, 27,756 -> 27,496 bytes.
+-- Modified 2026-12-18 (Yukon, keygen inline start-up and dictionary base fold on PR 1022): keygen 7,365 + sign 27,756 + verify 10,520 = 45,641 bytes.
+-- Modified 2026-12-18 (Yukon, rank loop in dead words on PR 1021): the signer image is 27,756 bytes, the total 45,665.
+-- Modified 2026-12-18 (Yukon, R1: packer route table): the signer image is 28112 bytes, the total 46021.
+-- Modified 2026-12-18 (Yukon, P7 = X1a + X1b on PR 1016, X1b part: fold table generator in the conversion pad): signer 28,492 bytes; total 46,401; RKursatV's FoldGen.tabCode (public PR 998, submission 61aa268a) moves from the signer end (0x75ec) to 0x156c.
 -- Modified 2026-12-18 (Yukon, P6 = Y6 on PR 1016: verifier info rows as a byte stream): total 46,513 bytes; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
 -- Modified 2026-12-18 (Yukon, P5 = Y5 on PR 1016: verifier fold dictionary nibble code): total 46,713 bytes; the fold dictionary is stored as 103 nibble bytes and 19 escapes (cut C1): disk 1,168 bytes at 0xfffb70, verifier 10,728 bytes.
 -- Modified 2026-12-18 (Yukon, P3 = Y3 on PR 1016: verifier rounds generator): total 46,897 bytes; the verifier stores round rows 0, 1, 2 and 14 and generates rows 3..13 at start-up (cut C3): disk 1,440 bytes at 0xfffa60, verifier 10,912 bytes.
 -- Modified 2026-12-18 (Yukon, P2 = Y2 on PR 1016: verifier info rows copy): total 46,937 bytes; the verifier stores info rows 0..31 and 48..71 and copies rows 32..47 from rows 0..15 at start-up (cut C4): disk 1,520 bytes at 0xfffa10, verifier 10,952 bytes.
 -- Modified 2026-12-18 (Yukon, P1 = Y1 on PR 1016: verifier divisor fill): total 47,001 bytes; the verifier stores divisors 0..9, 41, 42 and fills the 32 equal cells 9..40 at start-up (cut C2): disk 1,648 bytes at 0xfff990, verifier 11,016 bytes.
--- Modified 2026-12-18 (Yukon, merge M: hashsmasher420's gen-in-holes from PR 1017 (submission dff842df) and bruce-104's dictionary base fold from PR 1014 (submission ee0d7198) on ty-perbole's PR 1016 (1faf5c68)): signer 28,204 bytes (cycle bound unchanged), verifier 11,096 bytes, total 46,681 bytes.
 -- Modified 2026-12-17. Relink the PR 1008 signer for the 69-word header adapted from PR 1007.
 -- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): signer 29,440 bytes (cycle bound 62,813,203,362), total 47,925 bytes.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): signer 29,952 bytes (cycle bound 62,813,212,367), total 48,437 bytes.
@@ -99,12 +103,12 @@ theorem sign_halt (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.S
   obtain ⟨sk,msg⟩ := input
   exact ((b.simulation proof (imgs := Keygen.images69 b.parts.image) rfl sk msg).eval h).2
 
-theorem sign_byteSize : (Keygen.images69 b.parts.image .sign).byteSize = 28204 :=
+theorem sign_byteSize : (Keygen.images69 b.parts.image .sign).byteSize = 27156 :=
   b.size
 
 theorem sign_cycles (proof : b.Proofs) (h : Hash) (input : ShrincsGolf.Input Red.Sizes69 .sign) :
     (evalWithAnswerFn h
-      ((Top.sub69 layout69 (Keygen.images69 b.parts.image)).run .sign input)).cycles ≤ 62813203362 :=
+      ((Top.sub69 layout69 (Keygen.images69 b.parts.image)).run .sign input)).cycles ≤ 62813232980 :=
   (b.simulation proof (imgs := Keygen.images69 b.parts.image) rfl).cycles_le h input
 
 theorem admission : (Top.sub69 layout69 (Keygen.images69 b.parts.image)).Admission := by
@@ -230,11 +234,11 @@ def submission69 : Submission := Top.sub69 layout69 images69
 theorem images69_keygen : images69 .keygen = Keygen.program Keygen.continuation := rfl
 theorem images69_sign : images69 .sign = signImage := rfl
 theorem images69_verify : images69 .verify = verifyImage := rfl
-theorem keygen_byteSize : (images69 .keygen).byteSize = 7381 := Keygen.keygen_byteSize signImage
-theorem sign_byteSize : (images69 .sign).byteSize = 28204 := signer.sign_byteSize
+theorem keygen_byteSize : (images69 .keygen).byteSize = 7365 := Keygen.keygen_byteSize signImage
+theorem sign_byteSize : (images69 .sign).byteSize = 27156 := signer.sign_byteSize
 theorem algorithm_bytes :
     (images69 .keygen).byteSize + (images69 .sign).byteSize + (images69 .verify).byteSize =
-      46113 :=
+      45041 :=
   by rw [keygen_byteSize, sign_byteSize, images69_verify, verify_byteSize]
 
 theorem admission69 : submission69.Admission := signer.admission
@@ -245,7 +249,7 @@ theorem sign_all : Top.ProgOkP layout69 images69 .sign := sign_ok.ok
 theorem programs_ok : ∀ p, Top.ProgOkP layout69 images69 p := signer.programs_ok signer_proofs
 
 theorem sign_cycles (h : Hash) (input : Input Red.Sizes69 .sign) :
-    (evalWithAnswerFn h (submission69.run .sign input)).cycles ≤ 62813203362 :=
+    (evalWithAnswerFn h (submission69.run .sign input)).cycles ≤ 62813232980 :=
   signer.sign_cycles signer_proofs h input
 
 theorem sign_trace (h : Hash) (input : Input Red.Sizes69 .sign) :

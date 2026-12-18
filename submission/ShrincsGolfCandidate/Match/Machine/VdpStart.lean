@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 (Yukon, dictionary base fold on the PR 1019 decoder): bruce-104's PR 1014 fold: the decoded word is (((key >>> 6) <<< 13) + 9*(key &&& 63) + 1729) <<< 3, so the `lui a1,0x3; addi a1,a1,1544` set-up of the 0x3608 base goes; dictionary 38 words at 0x34c0, verifier 10,520 bytes, start-up 2 steps shorter.
 -- Modified 2026-12-18 (Yukon, P6 = Y6 on PR 1016: verifier info rows as a byte stream): verifier pcs behind the tail unpacker moved up 8 bytes; the disk is at 0xfffc40 (rank part at 0xfffd48), the decoder at 0x3478; the start-up takes 114,155 steps; the verifier stores the 72 info rows as header nibbles and big-endian bytes (cut C5): disk 960 bytes at 0xfffc40, verifier 10,528 bytes.
 -- Modified 2026-12-18 (Yukon, P5 = Y5 on PR 1016: verifier fold dictionary nibble code): the disk (264-byte fold payload, rank part at 0xfffc78) is at 0xfffb70; the tape passes take 7,332 steps (dictionary 4,613); the start-up takes 112,567 steps; the payload is at 0xfffb70; the fold dictionary is stored as 103 nibble bytes and 19 escapes (cut C1): disk 1,168 bytes at 0xfffb70, verifier 10,728 bytes.
 -- Modified 2026-12-18 (Yukon, P3 = Y3 on PR 1016: verifier rounds generator): verifier pcs behind the tail unpacker moved up 40 bytes; the disk is at 0xfffa60 (fold payload, eight zero bytes, rank part at 0xfffc78), the decoder at 0x3470; the start-up takes 110,714 steps; the verifier stores round rows 0, 1, 2 and 14 and generates rows 3..13 at start-up (cut C3): disk 1,440 bytes at 0xfffa60, verifier 10,912 bytes.
@@ -68,7 +69,7 @@ private theorem tape_restore {u : MachineState}
     (pc : u.pc = 0x3478) (sp : u.getReg .x2 = W 0xfffc40)
     (blank : Vdp.Blank u)
     (ld : DataAt (VTape.payload ++ RankBoot.vsgCompact) 0xfffc40 u) :
-    ∃ w, Steps verifyImage u 7332 7332 w ∧ w.pc = 0x30d8 ∧
+    ∃ w, Steps verifyImage u 7330 7330 w ∧ w.pc = 0x30d8 ∧
       w.getReg .x2 = W 0xfff630 ∧ Vdp.Blank w ∧
       DataAt FoldStream.src 0xfff630 w ∧ DataAt RankBoot.vsgCompact 0xfffd48 w ∧
       MemEqOutside [(0xfff630,0xfffb20)] u w := by
@@ -112,7 +113,7 @@ private theorem tape_restore {u : MachineState}
 load address. Below the scratch region, all initial zeroes are preserved. -/
 theorem verify_start_init (msg : Message) (pk : PublicKey) (sig : Bytes 2754) :
     let s := initialState vfSub .verify (msg, pk, sig)
-    ∃ t, Steps verifyImage s 114155 114155 t ∧ t.pc = VF_PC_unpack_sig ∧
+    ∃ t, Steps verifyImage s 114153 114153 t ∧ t.pc = VF_PC_unpack_sig ∧
       t.getReg .x1 = 0x1004#64 ∧ t.getReg .x2 = BitVec.ofNat 64 STACK_TOP ∧
       PkInMem t pk ∧ MsgInMem t msg ∧ readBuffer t 80 2754 = sig ∧ RodataAt t ∧
       ∀ a : Word, 2834 ≤ a.toNat → a.toNat < 0xfe05f0 → t.getMem a = 0 := by

@@ -1,5 +1,6 @@
--- Modified 2026-12-18 (Yukon, merge M: hashsmasher420's gen-in-holes from PR 1017 (submission dff842df) on ty-perbole's PR 1016 (1faf5c68)): `linked`: 13,440 + 4 * words (400 bytes smaller than PR 1016's). This file is the PR 1017 version, unchanged.
--- Modified 2026-12-17 (Yukon, gen in holes on PR 1008): `linked`: the signer image is 400 bytes smaller (13,440 + 4 * words).
+-- Modified 2026-12-18 (Yukon, rank loop in dead words on PR 1021): the signer image is 356 bytes smaller (start-up code in dead runtime words).
+-- Modified 2026-12-18 (Yukon, R1: packer route table): the inputs carry the route table.
+-- Modified 2026-12-18 (Yukon, P7 = X1a + X1b on PR 1016, X1b part: fold table generator in the conversion pad): signer size identity 112 bytes smaller; RKursatV's FoldGen.tabCode (public PR 998, submission 61aa268a) moves from the signer end (0x75ec) to 0x156c.
 -- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): the signer image is 1,584 bytes smaller than PR 1006's (fold tables from RKursatV's fold table generator (FoldGen.tabCode, public PR 998, submission 61aa268a)).
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 signer): the signer image is 1,072 bytes smaller (PR 996 rank generator, level-l data).
 -- Modified 2026-12-16. Share conversion digits and place the signer NTT driver at 0x1604.
@@ -73,7 +74,7 @@ theorem prepare (hc : CodeAt im pc packet) (hp : s.pc = pc) (inp : p.Inputs s sk
     refine ⟨?_,rfl⟩
     intro i hi
     interval_cases i
-    exacts [inp.2.2 0 (by decide),inp.2.2 1 (by decide),inp.2.2 2 (by decide),inp.2.2 3 (by decide)]
+    exacts [inp.2.2.1 0 (by decide),inp.2.2.1 1 (by decide),inp.2.2.1 2 (by decide),inp.2.2.1 3 (by decide)]
   refine ⟨u,run,bv_reloc_pc0 pc 80,⟨rfl,rfl,rfl,rfl,rfl,?_,tail⟩,rfl,?_⟩
   · unfold wirePrfMsg
     apply hashInput_eq_mkQuery u 0x1000 1 le_rfl _ rfl rfl (by decide) (by decide)
@@ -149,7 +150,7 @@ theorem linked (h : p.Fits) (children tail : List (BitVec 32))
     let base := Release.entry children
     Release.At p.image base ∧ CodeAt p.image 0x39cc children ∧
     CodeAt p.image (base+72) code ∧ CodeAt p.image (base+340) tail ∧
-    p.image.byteSize = 13440 + 4*(children.length+tail.length) + p.extra.length := by
+    p.image.byteSize = 13760 + 4*(children.length+tail.length) + p.extra.length := by
   obtain ⟨rel,child,body⟩ := Release.linked h children (code ++ tail) rest d dec target
   obtain ⟨init,last⟩ := Fold91.split_code body
   refine ⟨rel,child,init,?_,?_⟩

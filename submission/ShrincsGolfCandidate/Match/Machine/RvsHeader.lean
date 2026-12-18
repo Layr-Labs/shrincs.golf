@@ -1,3 +1,4 @@
+-- Modified 2026-12-18 (Yukon, R1: packer route table): the route table (`RouteTabAt`, at 0xfdf000) is kept to the pack call and passed to `PackSpec`.
 -- Modified 2026-12-17. Relink PR 1007 (184985bd) at 0x6d1c with scanner at 0x5114
 -- and PR 1008's packer moved to 0x6e30. The inherited PR 1006/1008 header slot
 -- uses the shorter shared scanner from PR 1007. Earlier slot history follows.
@@ -1732,7 +1733,7 @@ theorem header_fits : headerCode.length ≤ 69 := by
   rw [headerCode, RvsHeaderP.headerCodeImpl_len]
 
 theorem header_run {im : Image} (hc : CodeAt im 0x6d1c headerCode) : HeaderSpec im := by
-  intro hfields hpack hscan s gd f os x fuel i j hpc hro hspill hdig hlim hfts hlayers
+  intro hfields hpack hscan s gd f os x fuel i j hpc hro hroute hspill hdig hlim hfts hlayers
   have hc' : CodeAt im RvsHeaderP.HDR_BASE RvsHeaderP.headerCodeImpl := hc
   have hcSalt : CodeAt im 0x6d1c#64 RvsHeaderP.saltCode := by
     unfold RvsHeaderP.headerCodeImpl at hc'
@@ -1873,7 +1874,8 @@ theorem header_run {im : Image} (hc : CodeAt im 0x6d1c headerCode) : HeaderSpec 
   have hsp3 : SFit.stack s3 80 := by
     unfold SFit.stack; rw [hs3_x2]; decide
   obtain ⟨u, kp, cp, hkp, hcp, hpack_steps, hret, hbuf⟩ :=
-    hpack.mkSig_run s3 (saltAt (saltSeed x) i) gd f os hs3_pc henc hmerkle hro3 hpackmem hdig3 hsp3
+    hpack.mkSig_run s3 (saltAt (saltSeed x) i) gd f os hs3_pc henc hmerkle hro3
+      (hroute.keep fun a lo _ => hkeep_ge a (by omega)) hpackmem hdig3 hsp3
   have hu_pc : u.pc = RvsHeaderP.pcH 66 := by
     rw [hret.1, hs3_x1]
     exact RvsHeaderP.align4_mask 66 (by decide)

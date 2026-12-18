@@ -1,3 +1,4 @@
+-- Modified 2026-12-17. Adapt the bounded verifier rows from sharpbound PR 1010 to the PR 1008 rank generator and PR 998 fold generator.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): the quad loop stops when x13 reaches an end pointer in x14 (`QuadRegs`): its first word adds 1,776 to x14 once and the 24-word loop branches back to the second; build_row takes 2,665 steps (was 2,775).
 -- Modified 2026-12-16 by PiHiker. Unroll the verifier sliding sum by four and separate the copy routine.
 import ShrincsGolfCandidate.Match.Machine.DpInstall
@@ -14,16 +15,13 @@ open DpBoot (saved ScanRegs Apart read_away Pad CellRow scratch window runVal pa
 set_option maxRecDepth 8000
 set_option maxHeartbeats 1800000
 
-/-- The entry adds the second half of the end offset to x14; the loop runs until x13 reaches it. -/
-def quadLoop : List (BitVec 32) := [
-  0x00043803#32, 0x00063883#32, 0x00843283#32, 0x00863303#32, 0x01043903#32, 0x01063983#32,
-  0x01843a03#32, 0x01863a83#32, 0x010787b3#32, 0x411787b3#32, 0x00f6b023#32, 0x005787b3#32,
-  0x406787b3#32, 0x00f6b423#32, 0x012787b3#32, 0x413787b3#32, 0x00f6b823#32, 0x014787b3#32,
-  0x415787b3#32, 0x00f6bc23#32, 0x02040413#32, 0x02060613#32, 0x02068693#32, 0xfae692e3#32]
-def quadCode : List (BitVec 32) := 0x6f070713#32 :: quadLoop
-shrincs_block quadBlock := symRun {} quadLoop 0x1000#64 25
-abbrev quadEntry : List (BitVec 32) := (quadCode.drop 0).take 1
-shrincs_block quadEntryBlock := symRun {} quadEntry 0x1000#64 2
+def quadCode : List (BitVec 32) := [
+  0x00043803#32, 0x00063883#32, 0x00843283#32, 0x00863303#32, 0x01043903#32,
+  0x01063983#32, 0x01843a03#32, 0x01863a83#32, 0x010787b3#32, 0x411787b3#32,
+  0x00f6b023#32, 0x005787b3#32, 0x406787b3#32, 0x00f6b423#32, 0x012787b3#32,
+  0x413787b3#32, 0x00f6b823#32, 0x014787b3#32, 0x415787b3#32, 0x00f6bc23#32,
+  0x02040413#32, 0x02060613#32, 0x02068693#32, 0xffc70713#32, 0xfa0710e3#32]
+shrincs_block quadBlock := symRun {} quadCode 0x1000#64 26
 
 def moveCode : List (BitVec 32) := [
   0x00043803#32, 0x0104b023#32, 0x00840413#32, 0x00848493#32, 0xfff50513#32,
@@ -55,29 +53,18 @@ private theorem isZero {n : Nat} (hn : n < 2^64) : W n = 0#64 ↔ n = 0 := by
   rw [← BitVec.toNat_inj,W,BitVec.toNat_ofNat,Nat.mod_eq_of_lt hn]
   rfl
 
-private theorem eqW {m n : Nat} (hm : m < 2^64) (hn : n < 2^64) : W m = W n ↔ m = n := by
-  rw [← BitVec.toNat_inj,W,W,BitVec.toNat_ofNat,BitVec.toNat_ofNat,Nat.mod_eq_of_lt hm,Nat.mod_eq_of_lt hn]
-
-/-- The quad loop's registers: two inputs, the output, the output end and the running sum. -/
-structure QuadRegs (s : MachineState) (a b d e : Nat) (v : Word) : Prop where
-  src : s.getReg .x8 = W a
-  lag : s.getReg .x12 = W b
-  dst : s.getReg .x13 = W d
-  stop : s.getReg .x14 = W e
-  acc : s.getReg .x15 = v
-
 /-- Four consecutive sliding sums. All eight inputs are read before the
 stores. The accumulator passed to the next group is the fourth output. -/
-theorem quad_step {s : MachineState} {a b d e : Nat} {v : Word}
-    (hc : CodeAt im pc quadLoop) (hp : s.pc = pc) (h : QuadRegs s a b d e v)
+theorem quad_step {s : MachineState} {a b d n : Nat} {v : Word}
+    (hc : CodeAt im pc quadCode) (hp : s.pc = pc) (h : ScanRegs s a b d (n+4) v)
     (aa : a%8=0) (ab : b%8=0) (ad : d%8=0) (na : a+32 ≤ MEMORY_BYTES)
-    (nb : b+32 ≤ MEMORY_BYTES) (nd : d+32 ≤ MEMORY_BYTES) (he : e < 2^64) :
+    (nb : b+32 ≤ MEMORY_BYTES) (nd : d+32 ≤ MEMORY_BYTES) (hn : n < 2^64) :
     let x := saved s a b v
     let y := saved s (a+8) (b+8) x
     let z := saved s (a+16) (b+16) y
     let w := saved s (a+24) (b+24) z
-    ∃ t, Steps im s 24 24 t ∧ t.pc = (if d+32 = e then pc+96#64 else pc) ∧
-      QuadRegs t (a+32) (b+32) (d+32) e w ∧ RegsPreserved quadUsed s t ∧
+    ∃ t, Steps im s 25 25 t ∧ t.pc = (if n = 0 then pc+100#64 else pc) ∧
+      ScanRegs t (a+32) (b+32) (d+32) n w ∧ RegsPreserved quadUsed s t ∧
       t.getMem (W d) = x ∧ t.getMem (W (d+8)) = y ∧
       t.getMem (W (d+16)) = z ∧ t.getMem (W (d+24)) = w ∧
       MemEqOutside [(d,d+32)] s t := by
@@ -88,9 +75,9 @@ theorem quad_step {s : MachineState} {a b d e : Nat} {v : Word}
     repeat' first | apply And.intro | apply safeWord <;> first | assumption | decide | omega)
   let p := quadBlock.res.pc.eval s + (pc-0x1000#64)
   let t := quadBlock.res.st.toState s p
-  have cond : W (d+32) = W e ↔ d+32 = e := by
-    unfold MEMORY_BYTES at nd
-    exact eqW (by omega) he
+  have decr : s.getReg .x14 + 0xfffffffffffffffc#64 = W n := by
+    rw [h.rem,W,BitVec.ofNat_add,BitVec.add_assoc]
+    exact BitVec.add_zero _
   have diff (i j : Nat) (hij : i < j) (hj : j ≤ 24) : W (d+i) ≠ W (d+j) := by
     intro e
     have a' := congrArg BitVec.toNat e
@@ -107,11 +94,11 @@ theorem quad_step {s : MachineState} {a b d e : Nat} {v : Word}
   simp only [Nat.add_zero] at n01 n02 n03
   refine ⟨t,run,?_,?_,SymState.regsPreserved rfl s p,?_,?_,?_,?_,?_⟩
   · dsimp only [t,SymState.toState_pc,p]
-    simp only [quadBlock.res,E.eval,BinOp.eval,CmpOp.eval,bne_iff_ne,ne_eq,h.dst,h.stop,plus32,cond]
-    split_ifs <;> first
-      | simpa only [BitVec.add_zero] using bv_reloc_off pc 0#64 4192#64 96#64 rfl
-      | simpa only [BitVec.add_zero] using bv_reloc_off pc 0#64 4096#64 0#64 rfl
-  · refine ⟨?_,?_,?_,h.stop,?_⟩
+    simp only [quadBlock.res,E.eval,BinOp.eval,CmpOp.eval,bne_iff_ne,ne_eq,decr,isZero hn]
+    split_ifs
+    · simpa only [BitVec.add_zero] using bv_reloc_off pc 0#64 4196#64 100#64 rfl
+    · simpa only [BitVec.add_zero] using bv_reloc_off pc 0#64 4096#64 0#64 rfl
+  · refine ⟨?_,?_,?_,decr,?_⟩
     · change s.getReg .x8 + 32#64 = _
       rw [h.src,plus32]
     · change s.getReg .x12 + 32#64 = _
@@ -135,14 +122,14 @@ theorem quad_step {s : MachineState} {a b d e : Nat} {v : Word}
   · exact ⟨8,by decide,rfl⟩
   · exact ⟨0,by decide,rfl⟩
 
-theorem quad_run (hc : CodeAt im pc quadLoop) (n : Nat)
+theorem quad_run (hc : CodeAt im pc quadCode) (n : Nat)
     {s : MachineState} {a b d : Nat} {v : Nat → Word}
-    (hp : s.pc = if n=0 then pc+96#64 else pc)
-    (h : QuadRegs s a b d (d+32*n) (v 0)) (aa : a%8=0) (ab : b%8=0) (ad : d%8=0)
+    (hp : s.pc = if n=0 then pc+100#64 else pc)
+    (h : ScanRegs s a b d (4*n) (v 0)) (aa : a%8=0) (ab : b%8=0) (ad : d%8=0)
     (na : a+32*n ≤ MEMORY_BYTES) (nb : b+32*n ≤ MEMORY_BYTES)
     (nd : d+32*n ≤ MEMORY_BYTES) (pa : Apart a d (4*n)) (pb : Apart b d (4*n))
     (hv : ∀ i < 4*n, saved s (a+8*i) (b+8*i) (v i) = v (i+1)) :
-    ∃ t, Steps im s (24*n) (24*n) t ∧ t.pc = pc+96#64 ∧ RegsPreserved quadUsed s t ∧
+    ∃ t, Steps im s (25*n) (25*n) t ∧ t.pc = pc+100#64 ∧ RegsPreserved quadUsed s t ∧
       (∀ i < 4*n, t.getMem (W (d+8*i)) = v (i+1)) ∧ MemEqOutside [(d,d+32*n)] s t := by
   unfold Apart at pa pb
   induction n generalizing s a b d v with
@@ -150,18 +137,18 @@ theorem quad_run (hc : CodeAt im pc quadLoop) (n : Nat)
     exact ⟨s,Steps.refl _,hp,fun _ _ => rfl,fun i hi => by omega,fun _ _ => rfl⟩
   | succ n ih =>
     rw [if_neg (Nat.succ_ne_zero n)] at hp
+    rw [show 4*(n+1)=4*n+4 by omega] at h
     have v0 : saved s a b (v 0) = v 1 := by simpa using hv 0 (by omega)
     have v1 : saved s (a+8) (b+8) (v 1) = v 2 := by simpa using hv 1 (by omega)
     have v2 : saved s (a+16) (b+16) (v 2) = v 3 := by simpa using hv 2 (by omega)
     have v3 : saved s (a+24) (b+24) (v 3) = v 4 := by simpa using hv 3 (by omega)
     obtain ⟨z,sz,zp,zr,pr,w0,w1,w2,w3,fr⟩ := quad_step hc hp h aa ab ad (by omega) (by omega)
-      (by omega) (by unfold MEMORY_BYTES at nd; omega)
+      (by omega) (by unfold MEMORY_BYTES at na; omega)
     rw [v0] at zr w0 w1 w2 w3
     rw [v1] at zr w1 w2 w3
     rw [v2] at zr w2 w3
     rw [v3] at zr w3
-    simp only [show d+32 = d+32*(n+1) ↔ n=0 by omega] at zp
-    rw [show d+32*(n+1) = (d+32)+32*n by omega] at zr
+    simp only [show 4*n = 0 ↔ n=0 by omega] at zp
     have shift (x i : Nat) : x+32+8*i = x+8*(i+4) := by omega
     have next (i : Nat) (hi : i < 4*n) :
         saved z (a+32+8*i) (b+32+8*i) (v (i+4)) = v (i+4+1) := by
@@ -172,7 +159,7 @@ theorem quad_run (hc : CodeAt im pc quadLoop) (n : Nat)
     obtain ⟨t,zt,tp,tr,tw,tf⟩ := ih (v:=fun i => v (i+4)) zp zr
       (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
       (by omega) (by omega) next
-    rw [show 24*(n+1)=24+24*n by omega]
+    rw [show 25*(n+1)=25+25*n by omega]
     refine ⟨t,sz.trans zt,tp,pr.trans tr (fun _ h => h) (fun _ h => h),?_,?_⟩
     · rintro (_|_|_|_|i) hi
       · change t.getMem (W d) = v 1
@@ -265,46 +252,48 @@ theorem move_run (hc : CodeAt im pc moveCode) (n : Nat)
       simp only [List.forall_mem_singleton] at hq
       exact (tf q (by simp; omega)).trans (fr q (by simp; omega))
 
-theorem build_row {im : Image} {pc : Word} {s : MachineState} {w p k : Nat}
+def rowQuads (span : Nat) : Nat := min 111 ((2 * span) / 4 + 1)
+
+def PlainBound (r : Nat) : Nat := 4 * rowQuads (dpSpan 43 11 r)
+
+def TailClean (s : MachineState) (lo : Nat) : Prop :=
+  ∀ r, lo < r → r ≤ 11 → ∀ i, PlainBound r ≤ i → i < 444 →
+    s.getMem (W (scratch r + 8*i)) = 0#64
+
+theorem build_row {im : Image} {pc : Word} {s : MachineState} {w p k m : Nat}
     (hc : CodeAt im pc quadCode) (hp : s.pc = pc)
-    (start : QuadRegs s (scratch k) (scratch k - 8*widthAt w p k) (scratch (k+1)) (scratch (k+1)+1776) 0)
-    (h : CellRow s w p k) (pad : Pad s) (hw : 1 < w) (lim : w ≤ 54) (hk : k < 11) :
-    ∃ t, Steps im s 2665 2665 t ∧ t.pc = pc + 100#64 ∧ RegsPreserved quadUsed s t ∧
-      CellRow t w p (k+1) ∧ MemEqOutside [(scratch (k+1),scratch (k+1)+3552)] s t := by
+    (start : ScanRegs s (scratch k) (scratch k - 8*widthAt w p k) (scratch (k+1)) (4*m) 0)
+    (h : CellRow s w p k) (pad : Pad s) (hw : 1 < w) (lim : w ≤ 54) (hk : k < 11)
+    (hm : m ≤ 111)
+    (hcov : 4*m = 444 ∨ dpDegree w p (k+1) < 4*m)
+    (hzero : ∀ i, 4*m ≤ i → i < 444 → s.getMem (W (scratch (k+1) + 8*i)) = 0#64) :
+    ∃ t, Steps im s (25*m) (25*m) t ∧ t.pc = pc + 100#64 ∧ RegsPreserved quadUsed s t ∧
+      CellRow t w p (k+1) ∧ MemEqOutside [(scratch (k+1),scratch (k+1)+32*m)] s t := by
   have hb : widthAt w p k ≤ 54 := by unfold widthAt;split <;> omega
-  -- addi x14, x14, 1776
-  have hc0 : CodeAt im (pc + W 0) quadEntry := CodeAt.sub hc 0 1 (by decide)
-  have hc1 : CodeAt im (pc + 4#64) quadLoop := CodeAt.sub hc 1 24 (by decide)
-  let u := quadEntryBlock.res.st.toState s (quadEntryBlock.res.pc.eval s + ((pc + W 0) - 0x1000#64))
-  have su : Steps im s 1 1 u :=
-    symRun_reloc quadEntryBlock (by decide) hc0 s (by rw [hp]; exact (BitVec.add_zero pc).symm) trivial
-  have up : u.pc = pc + 4#64 := by
-    simp only [u, SymState.toState_pc, quadEntryBlock.res, E.eval]; exact bv_reloc_off pc _ _ _ rfl
-  have ur : RegsPreserved [.x14] s u := SymState.regsPreserved rfl s _
-  have um : ∀ q, u.getMem q = s.getMem q := SymState.memEq_of_nil rfl s _
-  have u14 : u.getReg .x14 = W (scratch (k+1) + 32*111) := by
-    change s.getReg .x14 + 1776#64 = _
-    rw [start.stop, show scratch (k+1) + 32*111 = (scratch (k+1) + 1776) + 1776 by omega]
-    exact bv_ofNat_add _ 1776
-  have regs : QuadRegs u (scratch k) (scratch k - 8*widthAt w p k) (scratch (k+1))
-      (scratch (k+1) + 32*111) 0 :=
-    ⟨(ur .x8 (by decide)).trans start.src, (ur .x12 (by decide)).trans start.lag,
-     (ur .x13 (by decide)).trans start.dst, u14, (ur .x15 (by decide)).trans start.acc⟩
-  have hu : CellRow u w p k := fun i hi => (um _).trans (h i hi)
-  have pu : Pad u := fun k hk j h1 h2 => (um _).trans (pad k hk j h1 h2)
+  have hpos : m ≠ 0 := by
+    rcases hcov with h444 | hdeg
+    · omega
+    · omega
   obtain ⟨t,st,pt,rt,wt,mt⟩ :=
-    quad_run hc1 111 (v:=runVal w p k) (s:=u) (by rw [if_neg (by decide)]; exact up) regs
-      (by unfold scratch;omega)
-      (by unfold scratch;omega) (by unfold scratch;omega)
+    quad_run hc m (v:=runVal w p k) (s:=s) (by rw [if_neg hpos]; exact hp) start
+      (by unfold scratch;omega) (by unfold scratch;omega) (by unfold scratch;omega)
       (by unfold scratch MEMORY_BYTES;omega) (by unfold scratch MEMORY_BYTES;omega)
       (by unfold scratch MEMORY_BYTES;omega)
       (by unfold Apart scratch;omega) (by unfold Apart scratch;omega)
-      (window hu pu hw lim hk)
-  refine ⟨t,su.trans st,?_,ur.trans rt (by simp [quadUsed]) (fun _ h => h),wt,?_⟩
-  · rw [pt,BitVec.add_assoc]; rfl
-  · intro q hq
-    simp only [List.forall_mem_singleton] at hq
-    exact (mt q (by simp only [List.forall_mem_singleton]; omega)).trans (um q)
+      (fun i hi => window h pad hw lim hk i (by omega))
+  refine ⟨t,st,pt,rt,?_,mt⟩
+  intro i hi
+  by_cases hi' : i < 4*m
+  · exact wt i hi'
+  · have hdeg : dpDegree w p (k+1) < i := by rcases hcov with h444 | hdeg <;> omega
+    rw [WDp.count_outside hw p (k+1) i hdeg]
+    rw [read_away mt (by unfold scratch MEMORY_BYTES; omega) (.inr (by omega))]
+    exact hzero i (by omega) hi
+
+theorem rowQuads_cov {w p k : Nat} (hk : k < 11) :
+    4 * rowQuads (dpSpan w p (k+1)) = 444 ∨ dpDegree w p (k+1) < 4 * rowQuads (dpSpan w p (k+1)) := by
+  unfold rowQuads dpSpan
+  split_ifs <;> omega
 
 
 end ShrincsGolfCandidate.S2769.Machine.Vdp

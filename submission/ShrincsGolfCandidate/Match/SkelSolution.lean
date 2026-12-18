@@ -1,4 +1,4 @@
--- Modified 2026-12-18 (Yukon, verifier and keygen cuts on the packer-tail signer): the signer above with bruce-104's verifier from PR 1025 (17d518c3; 10,508 bytes) and YBHM056's keygen decoder from PR 1024 (4c9c375c) in the fall-through stage (7,337 bytes); total 7,337 + 27,156 + 10,508 = 45,001 bytes.
+-- Modified 2026-12-18. Combine iwantaname21's PR 1026 signer on hashsmasher420's PR 1022 and prasincs's PR 1021 with the compact key generator and verifier.
 -- Modified 2026-12-18 (Yukon, packer tail in unused signer words on PR 1022): the packer leaves 85 of its words out of the image end: the final quad call and Horner group of stage 4 and stage 5 (56 words) are written over unused runtime words at 0x252c, path quads 1..5 with a jump (16 words) at 0x20b0, and path quads 6..8 with the chain loop and a jump (16 words) at 0x1c00 after the helpers; signer 6,194 -> 6,109 words, 27,496 -> 27,156 bytes; total 45,041 bytes.
 -- Modified 2026-12-18 (Yukon, packer helpers in unused signer words on PR 1022): the packer's 65 helper words (unpack, pack_path_node, emit_pair, quad) leave the image end and are written over unused runtime words at 0x1afc; signer 6,259 -> 6,194 words, 27,756 -> 27,496 bytes.
 -- Modified 2026-12-18 (Yukon, keygen inline start-up and dictionary base fold on PR 1022): keygen 7,365 + sign 27,756 + verify 10,520 = 45,641 bytes.
@@ -64,15 +64,15 @@ open ShrincsGolf Machine
 abbrev SignerCode := Survive.Loop.Row.Final.Blocks
 
 /-- The 81-word packer at 0x6e30 ends the signer image; its 65 helper words (with 16 packer words after them), 16 more packer words and its 56-word tail sit in dead runtime words at 0x1afc, 0x20b0 and 0x252c. -/
-def SignerCode.bytes : Nat := 7337 + 27156 + 10508
+def SignerCode.bytes : Nat := 7340 + 27156 + 10320
 
 open Survive Sr.UO.Retry in
 /-- Byte counts before any assumptions about how the seven routines execute. -/
 theorem scheduled_extent (src : SignerCode) :
-    ((Keygen.program Keygen.continuation).code.length = 1741 ∧
-      (Keygen.program Keygen.continuation).data.length = 373) ∧
+    ((Keygen.program Keygen.continuation).code.length = 1743 ∧
+      (Keygen.program Keygen.continuation).data.length = 368) ∧
     (src.parts.image.code.length = 6109 ∧ src.parts.image.data.length = 2720) ∧
-    (Survive.verifyImage.code.length = 2391 ∧ Survive.verifyImage.data.length = 944) := by
+    (Survive.verifyImage.code.length = 2256 ∧ Survive.verifyImage.data.length = 1296) := by
   have data : src.parts.image.data.length = 2720 :=
     (src.parts.base_addrs (Signer.parts_fit src.length src.limit)).2.2
   have size : src.parts.image.byteSize = 27156 := src.sign_byteSize

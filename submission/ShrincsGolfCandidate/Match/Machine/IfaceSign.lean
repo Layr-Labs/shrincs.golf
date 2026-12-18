@@ -1,10 +1,11 @@
+-- Modified 2026-12-18. Combine iwantaname21's PR 1026 signer on hashsmasher420's PR 1022 and prasincs's PR 1021 with the compact key generator and verifier.
 -- Modified 2026-12-18 (Yukon, R1: packer route table): `routeTab` (148 words: 37 a route, the sign-extended `lui` operands of the old route code and a zero word) and `RouteTabAt` (the table at 0xfdf000); `PackSpec` takes `RouteTabAt`.
 -- Modified 2026-12-18 (Yukon, P7 = X1a + X1b on PR 1016, X1b part: fold table generator in the conversion pad): `foldTab` (RKursatV's 28 generator words) at 0x156c (`convert_tab`), 10 NOPs before the NTT driver; RKursatV's FoldGen.tabCode (public PR 998, submission 61aa268a) moves from the signer end (0x75ec) to 0x156c.
 -- Modified 2026-12-18 (Yukon, P7 = X1a + X1b on PR 1016, X1a part: shared conversion stubs): four 4-word conversion heads + one 6-word setup (0x1444..0x149c), digits at 0x149c, return at 0x1568, 38 NOPs before the NTT driver at 0x1604 (`coefConvert_init` new); PiHiker's shared conversion entry (ConvShare, 2026-12-16) ported from our link W2b.
 -- Modified 2026-12-16. Share signer coefficient conversion and embed the PR 978 NTT driver.
 -- Modified 2026-12-16 by PiHiker from matejbester PR 974, commit 92c84d219cf3. Standard kernel checks enabled.
 -- Update intermediate signer byte-size identities. Use the compact read-only data layout. Use the shortened NTT section size. Use the new symmetric table size.
-import ShrincsGolfCandidate.Match.Machine.TreeLeafFieldPrf
+import ShrincsGolfCandidate.Match.Machine.ConvShare
 import ShrincsGolfCandidate.Match.Machine.NttDispatch
 import ShrincsGolfCandidate.Match.Machine.StrideRun
 import ShrincsGolfCandidate.Match.Machine.ImgSign

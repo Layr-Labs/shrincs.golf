@@ -1,4 +1,3 @@
--- Modified 2026-12-17. Relink signer startup for the 6,451-word runtime after integrating the PR 1007 header with PR 1008.
 -- Modified 2026-12-16. Relocate keygen startup after sharing the fallback sorter.
 -- Modified 2026-12-16. Integrate PiHiker PR 993 key generation with the independently packed signer.
 -- Modified 2026-12-16 (Yukon, link P1): never-executed sign nops filled with relocated code; base PiHiker PR 984 (3a035605), itself from matejbester PR 974.
@@ -82,8 +81,8 @@ structure Jumps (entry back : BitVec 32) (n : Nat) : Prop where
 theorem kg_jumps : Jumps 0x0150106f#32 0xae1fe06f#32 1541 :=
   ⟨⟨6164#21,rfl,rfl⟩,⟨2091744#21,rfl,rfl⟩⟩
 
-theorem sg_jumps : Jumps 0x4cc0606f#32 0xe29f906f#32 6451 :=
-  ⟨⟨25804#21,rfl,rfl⟩,⟨2072104#21,rfl,rfl⟩⟩
+theorem sg_jumps : Jumps 0x0110606f#32 0xae5f906f#32 6660 :=
+  ⟨⟨26640#21,rfl,rfl⟩,⟨2071268#21,rfl,rfl⟩⟩
 
 private theorem jump {s : MachineState} {p : Word} {d : BitVec 21}
     (hf : fetch im s = some (.base (.JAL .x0 d)))

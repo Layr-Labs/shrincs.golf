@@ -1,3 +1,4 @@
+-- Modified 2026-12-17. Use the 144-word verifier fold from yukonautominer PR 1012 (a058aedc, submission 775fe7aa) at 0x2cdc.
 -- Modified 2026-12-16. Share verifier preparation and initialize the chain and pair cursors.
 -- Modified 2026-12-16. Read the nine coverage masks in a loop with biased cursors.
 -- Modified 2026-12-16. Share verifier chain setup across both schedules and relink both loops.
@@ -216,125 +217,114 @@ theorem fold_entry {s : MachineState} (ro : RodataAt s) (l : Fin 4) {i d : Nat}
       256*(BitVec.ofNat 8 (foldPrefixMask r (r.plain+i) d / 256)).toNat)%2^64 = _
     simp only [BitVec.toNat_ofNat]; omega
 
-/-! ### Nine mask loads in each verifier loop -/
+/-! ### Nine mask loads in the looped verifier body -/
 
 abbrev row91 (l : Fin 4) := S54F.package91 l
-def startIndex (l : Fin 4) : Nat := if l.val % 2 = 0 then 4 else 23
 def foldPC (i : Nat) := VF_PC_fold + BitVec.ofNat 64 (4*i)
-private def scanHead (l : Fin 4) := startIndex l + 7
-def maskIndex (l : Fin 4) (i : Nat) := if i = 9 then startIndex l + 15 else scanHead l
+def initSteps (l : Fin 4) : Nat := if l.val % 2 = 0 then 16 else 19
+def coveredPC (_ : Fin 4) := foldPC 29
 
--- Bias the digit cursor by nine words and the table cursor by nine rows.
--- Their final values are the two pointers required by chain setup.
-def digCursor (i : Nat) : Word := BitVec.ofNat 64 (0x1218 + 8*i)
-def rowCursor (l : Fin 4) (i : Nat) : Word :=
-  BitVec.ofNat 64 (tabBase l - 9*(htW l*4) + i*(htW l*4))
+private def slice (i n : Nat) := (foldWords.drop i).take n
 
-private def digitAddr (l : Fin 4) : Addr :=
-  ⟨some (.reg .x5), BitVec.ofNat 64 (8*((row91 l).plain+9))⟩
-
-private def maskResult (l : Fin 4) : Result :=
-  let src := digitAddr l
-  let ptr := E.bin .add (.bin .sll src.toE.ld (.c 2#64)) (.reg .x23)
-  ⟨⟨RegFile.init.set .x6 ptr, [], [.valid src 8]⟩,
-    .c (foldPC (scanHead l + 3)), .fuel, 3, 3⟩
-
-private def maskTail (l : Fin 4) : Result :=
-  let cur := E.bin .add (.reg .x5) (.c 8#64)
-  let row := E.bin .add (.reg .x23) (.c (BitVec.ofNat 64 (htW l*4)))
-  let r := RegFile.init.set .x22 (.bin .or (.reg .x22) (.reg .x7))
-  ⟨⟨(r.set .x5 cur).set .x23 row, [], []⟩,
-    .ite .ne cur (.reg .x20) (.c (foldPC (scanHead l))) (.c (foldPC (startIndex l + 15))), .branch, 4, 4⟩
-
-private def maskChecked (l : Fin 4) :=
-  let j := scanHead l
-  let off := 9*(htW l*4)+2
-  symRun {} ((foldWords.drop j).take 3) (foldPC j) 3 = some (maskResult l) ∧
-  (∃ w, foldWords[j+3]? = some w ∧
-    decodeInstruction w = some (.base (.LHU .x7 .x6 (BitVec.ofNat 12 off)))) ∧
-  signExtend12 (BitVec.ofNat 12 off) = BitVec.ofNat 64 off ∧
-  symRun {} ((foldWords.drop (j+4)).take 4) (foldPC (j+4)) 4 = some (maskTail l)
-
-private theorem checked (l : Fin 4) : maskChecked l := by
-  fin_cases l <;> exact ⟨rfl, ⟨_,rfl,rfl⟩, rfl, rfl⟩
+private theorem run_piece {i n : Nat} {r : Result}
+    (sym : symRun {} (slice i n) (foldPC i) n = some r)
+    (bound : i+n ≤ 144) (s : MachineState) (pc : s.pc = foldPC i) (ob : r.obligs s) :
+    Steps verifyImage s r.steps r.cycles (r.toState s) :=
+  symRun_sound sym (CodeAt.sub codeAt_fold i n (by rw [foldWords_length]; exact bound)) s pc ob
 
 private theorem succPC (j : Nat) : foldPC j + 4#64 = foldPC (j+1) := by
   rw [foldPC, foldPC, Nat.mul_add, Nat.mul_one, BitVec.ofNat_add, BitVec.add_assoc]
 
-abbrev maskRegs : List Reg := [.x5,.x6,.x7,.x22,.x23]
+shrincs_block b96 := symRun { noAlias := true } (sl 96 1) (pcv 96) 60
+shrincs_block s1Head := symRun {} (slice 0 10) (foldPC 0) 10
+shrincs_block s1Odd := symRun {} (slice 10 3) (foldPC 10) 3
+shrincs_block s1Init := symRun {} (slice 13 5) (foldPC 13) 5
+shrincs_block maskLoad := symRun {} (slice 18 3) (foldPC 18) 3
+shrincs_block maskStep := symRun {} (slice 22 5) (foldPC 22) 5
+shrincs_block maskTest := symRun {} (slice 27 1) (foldPC 27) 1
+shrincs_block maskRej := symRun {} (slice 28 1) (foldPC 28) 1
+
+private theorem lhu_mask_word : foldWords[21]? = some 0x00035383#32 := rfl
+
+abbrev maskRegs : List Reg := [.x6,.x7,.x10,.x11,.x12,.x22]
+abbrev coverRegs : List Reg := [.x1,.x5,.x6,.x7,.x10,.x11,.x12,.x14,.x17,.x20,.x21,.x22,.x23]
+
+private def required (l : Fin 4) := 2^((row91 l).m+3)-1
 
 private theorem mask_one (l : Fin 4) (i d : Nat) (hi : i < 9) (hd : d < htW l)
-    (s : MachineState) (pc : s.pc = foldPC (maskIndex l i))
-    (ro : RodataAt s) (h20 : s.getReg .x20 = ADDR_WOTS_DIGS)
-    (h5 : s.getReg .x5 = digCursor i) (h23 : s.getReg .x23 = rowCursor l i)
+    (s : MachineState) (pc : s.pc = foldPC 18)
+    (ro : RodataAt s)
+    (h10 : s.getReg .x10 = ADDR_WOTS_DIGS + BitVec.ofNat 64 (8*((row91 l).plain+i)))
+    (h11 : s.getReg .x11 = BitVec.ofNat 64 (tabBase l + i*(htW l*4) + 2))
+    (h12 : s.getReg .x12 = BitVec.ofNat 64 (9 - i))
+    (h14 : s.getReg .x14 = BitVec.ofNat 64 (htW l*4))
     (dig : s.getMem (ADDR_WOTS_DIGS + BitVec.ofNat 64 (8*((row91 l).plain+i))) = BitVec.ofNat 64 d) :
-    ∃ t, Steps verifyImage s 8 8 t ∧ t.pc = foldPC (maskIndex l (i+1)) ∧
+    ∃ t, Steps verifyImage s 9 9 t ∧ t.pc = (if i + 1 = 9 then foldPC 27 else foldPC 18) ∧
       RegsPreserved maskRegs s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
-      t.getReg .x5 = digCursor (i+1) ∧ t.getReg .x23 = rowCursor l (i+1) ∧
+      t.getReg .x10 = ADDR_WOTS_DIGS + BitVec.ofNat 64 (8*((row91 l).plain+(i+1))) ∧
+      t.getReg .x11 = BitVec.ofNat 64 (tabBase l + (i+1)*(htW l*4) + 2) ∧
+      t.getReg .x12 = BitVec.ofNat 64 (9 - (i+1)) ∧
       t.getReg .x22 = s.getReg .x22 ||| BitVec.ofNat 64 (foldPrefixMask (row91 l) ((row91 l).plain+i) d) := by
-  obtain ⟨c1, ⟨w, hw, dec⟩, ext, last⟩ := checked l
   have hp := (row91 l).shape
   have b := tabBounds l
   have mem : MEMORY_BYTES = 2^24 := rfl
   have hwid : htW l ≤ 54 := by fin_cases l <;> decide
-  have bound : scanHead l + 3 ≤ foldWords.length := by
-    rw [foldWords_length]; fin_cases l <;> decide
-  rw [maskIndex,if_neg (by omega : i ≠ 9)] at pc
-  have ptr : s.getReg .x5 + BitVec.ofNat 64 (8*((row91 l).plain+9)) =
-      ADDR_WOTS_DIGS + BitVec.ofNat 64 (8*((row91 l).plain+i)) := by
-    rw [h5,digCursor, show ADDR_WOTS_DIGS = BitVec.ofNat 64 0x1260 from rfl,
-      bv_ofNat_add,bv_ofNat_add]
-    congr 1
-    omega
-  have st := symRun_sound c1 (CodeAt.sub codeAt_fold (scanHead l) 3 bound) s pc (by
-    change accessValid (s.getReg .x5 + BitVec.ofNat 64 (8*((row91 l).plain+9))) 8 = true
-    rw [ptr, show ADDR_WOTS_DIGS = BitVec.ofNat 64 0x1260 from rfl, bv_ofNat_add]
+  have st := run_piece maskLoad (by decide) s pc (by
+    simp only [Result.obligs, maskLoad.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, BitVec.add_zero, h10, and_true]
+    rw [show ADDR_WOTS_DIGS = BitVec.ofNat 64 0x1260 from rfl, bv_ofNat_add]
     exact ofNat_valid (by omega) (by omega))
-  let u := (maskResult l).toState s
+  let u := maskLoad.res.toState s
   have ru : RegsPreserved maskRegs s u := SymState.regsPreserved rfl s _
-  have addr : u.getReg .x6 + signExtend12 (BitVec.ofNat 12 (9*(htW l*4)+2)) =
-      BitVec.ofNat 64 (tabBase l + tabOffset l i d + 2) := by
-    simp only [u, Result.toState_getReg, maskResult, RegFile.get, RegFile.set, E.eval, BinOp.eval, Addr.toE_eval, digitAddr, Addr.eval, BitVec.reduceToNat, Nat.reduceMod]
-    have enough : 9*(htW l*4) ≤ tabBase l := by fin_cases l <;> decide
-    rw [ptr, dig, h23, rowCursor, ext, bv_shl_ofNat_eq d 2 (by decide) (by omega), bv_ofNat_add, bv_ofNat_add]
-    congr 1
-    unfold tabOffset
-    omega
-  have acc : accessValid (u.getReg .x6 + signExtend12 (BitVec.ofNat 12 (9*(htW l*4)+2))) 2 = true := by
+  have addr : u.getReg .x6 = BitVec.ofNat 64 (tabBase l + tabOffset l i d + 2) := by
+    simp only [u, Result.toState_getReg, maskLoad.res, RegFile.get, E.eval, BinOp.eval,
+      Addr.toE_eval, Addr.eval, BitVec.add_zero, h10, dig, h11, BitVec.reduceToNat, Nat.reduceMod]
+    rw [bv_shl_ofNat_eq d 2 (by decide) (by omega), bv_ofNat_add]
+    congr 1; unfold tabOffset; omega
+  have acc : accessValid (u.getReg .x6 + signExtend12 0#12) 2 = true := by
     have := Nat.mul_le_mul_right (htW l*4) hi
     rw [Nat.succ_mul] at this
     rw [Nat.mul_comm 4] at b
-    rw [addr]
+    rw [addr, show signExtend12 0#12 = 0#64 from rfl, BitVec.add_zero]
     unfold tabOffset
     rw [← Nat.mul_assoc] at this ⊢
     apply accessValid_of_nat <;> rw [bv_ofNat_toNat_of_lt (by omega)] <;> omega
   let z := BitVec.ofNat 64 (foldPrefixMask (row91 l) ((row91 l).plain+i) d)
   let v := (u.setReg .x7 z).setPC (u.pc+4)
   have su : Steps verifyImage u 1 1 v := by
-    have hf := (CodeAt.fetch_at codeAt_fold _ w hw u rfl).trans dec
-    have step : ordinaryStep u (.base (.LHU .x7 .x6 (BitVec.ofNat 12 (9*(htW l*4)+2)))) = some v := by
+    have hf : fetch verifyImage u = some (.base (.LHU .x7 .x6 0#12)) :=
+      (CodeAt.fetch_at codeAt_fold 21 _ lhu_mask_word u rfl).trans rfl
+    have step : ordinaryStep u (.base (.LHU .x7 .x6 0#12)) = some v := by
       simp only [ordinaryStep, memoryArgumentsValid, memAccess, acc, ↓reduceIte, execInstrBr]
-      rw [addr, (fold_entry (s := u) (fun j hj => ro j hj) l hi hd).2]
+      rw [show signExtend12 0#12 = 0#64 from rfl, BitVec.add_zero, addr,
+        (fold_entry (s := u) (fun j hj => ro j hj) l hi hd).2]
     exact Steps.step hf step (Steps.refl _)
-  have pv : v.pc = foldPC (scanHead l+4) := succPC (scanHead l+3)
-  let t := (maskTail l).toState v
-  have sv : Steps verifyImage v 4 4 t :=
-    symRun_sound last (CodeAt.sub codeAt_fold (scanHead l+4) 4
-      (by rw [foldWords_length]; fin_cases l <;> decide)) v pv trivial
+  have pv : v.pc = foldPC 22 := succPC 21
   have rv : RegsPreserved maskRegs u v := setReg_regsPreserved (clob := maskRegs) (rd := .x7) (by decide) u z
+  have sv := run_piece maskStep (by decide) v pv trivial
+  let t := maskStep.res.toState v
   have rt : RegsPreserved maskRegs v t := SymState.regsPreserved rfl v _
-  have inc : s.getReg .x5 + 8#64 = digCursor (i+1) := by
-    change s.getReg .x5 + BitVec.ofNat 64 8 = digCursor (i+1)
-    rw [h5,digCursor,digCursor,bv_ofNat_add]
-    congr 1
-  have adv : s.getReg .x23 + BitVec.ofNat 64 (htW l*4) = rowCursor l (i+1) := by
-    rw [h23,rowCursor,rowCursor,bv_ofNat_add,Nat.succ_mul i (htW l*4),Nat.add_assoc]
-  refine ⟨t, (st.trans su).trans sv, ?_, (ru.trans rv (c := maskRegs) (by decide) (by decide)).trans rt
-    (by decide) (by decide), fun _ => rfl, inc, adv, rfl⟩
-  change (if (s.getReg .x5 + 8#64 != s.getReg .x20) = true then foldPC (scanHead l)
-    else foldPC (startIndex l + 15)) = _
-  rw [inc,h20]
-  interval_cases i <;> rfl
+  have v10 : v.getReg .x10 = ADDR_WOTS_DIGS + BitVec.ofNat 64 (8*((row91 l).plain+i)) := h10
+  have v11 : v.getReg .x11 = BitVec.ofNat 64 (tabBase l + i*(htW l*4) + 2) := h11
+  have v12 : v.getReg .x12 = BitVec.ofNat 64 (9 - i) := h12
+  have v14 : v.getReg .x14 = BitVec.ofNat 64 (htW l*4) := h14
+  have v22 : v.getReg .x22 = s.getReg .x22 := rfl
+  have t12 : t.getReg .x12 = BitVec.ofNat 64 (9 - (i+1)) := by
+    simp only [t, Result.toState_getReg, maskStep.res, RegFile.get, E.eval, BinOp.eval, v12]
+    rw [show 9 - i = (9 - (i + 1)) + 1 by omega]
+    exact bv_add_neg_one (by omega)
+  refine ⟨t, (st.trans su).trans sv, ?_,
+    (ru.trans rv (c := maskRegs) (by decide) (by decide)).trans rt (by decide) (by decide),
+    fun _ => rfl, ?_, ?_, t12, ?_⟩
+  · have h12' : v.getReg .x12 + 18446744073709551615#64 = BitVec.ofNat 64 (9 - (i+1)) := t12
+    simp only [t, Result.toState_pc, maskStep.res, E.eval, BinOp.eval, CmpOp.eval, h12', bne_iff_ne]
+    by_cases h9 : i + 1 = 9
+    · rw [if_pos h9, show 9 - (i + 1) = 0 by omega]; rfl
+    · rw [if_neg h9, if_pos (ofNat_ne (b := 0) (by omega) (by decide) (by omega))]; rfl
+  · simp only [t, Result.toState_getReg, maskStep.res, RegFile.get, E.eval, BinOp.eval, v10]
+    rw [BitVec.add_assoc, bv_ofNat_add, show 8 * ((row91 l).plain + i) + 8 = 8 * ((row91 l).plain + (i + 1)) by omega]
+  · simp only [t, Result.toState_getReg, maskStep.res, RegFile.get, E.eval, BinOp.eval, v11, v14]
+    rw [bv_ofNat_add]; congr 1; rw [Nat.add_mul, Nat.one_mul]; omega
+  · simp only [t, Result.toState_getReg, maskStep.res, RegFile.get, E.eval, BinOp.eval, v22]; rfl
 
 /-- Register x22 after reading the first n prefix masks. -/
 def scanMask (r : S54F.Row) (ds : List Nat) : Nat → Word
@@ -372,112 +362,112 @@ private theorem scan_bit (r : S54F.Row) (ds : List Nat) (p : Nat) (hp : p < 64) 
     rw [Nat.add_succ,← extra,and_iff_right (Nat.le_add_right r.plain n)]
 
 theorem mask_scan (l : Fin 4) (ds : List Nat) (ok : WotsOK l ds)
-    (s : MachineState) (pc : s.pc = foldPC (maskIndex l 0)) (ro : RodataAt s)
-    (h20 : s.getReg .x20 = ADDR_WOTS_DIGS) (h5 : s.getReg .x5 = digCursor 0) (h23 : s.getReg .x23 = rowCursor l 0)
+    (s : MachineState) (pc : s.pc = foldPC 18) (ro : RodataAt s)
+    (h10 : s.getReg .x10 = ADDR_WOTS_DIGS + BitVec.ofNat 64 (8*(row91 l).plain))
+    (h11 : s.getReg .x11 = BitVec.ofNat 64 (tabBase l + 2))
+    (h12 : s.getReg .x12 = 9#64)
+    (h14 : s.getReg .x14 = BitVec.ofNat 64 (htW l*4))
     (h22 : s.getReg .x22 = 0#64) (dig : WDigs s ds (htL l)) (n : Nat) (hn : n ≤ 9) :
-    ∃ t, Steps verifyImage s (8*n) (8*n) t ∧ t.pc = foldPC (maskIndex l n) ∧
+    ∃ t, Steps verifyImage s (9*n) (9*n) t ∧
+      t.pc = (if n = 9 then foldPC 27 else foldPC 18) ∧
       RegsPreserved maskRegs s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
-      t.getReg .x5 = digCursor n ∧ t.getReg .x23 = rowCursor l n ∧
+      t.getReg .x10 = ADDR_WOTS_DIGS + BitVec.ofNat 64 (8*((row91 l).plain+n)) ∧
+      t.getReg .x11 = BitVec.ofNat 64 (tabBase l + n*(htW l*4) + 2) ∧
+      t.getReg .x12 = BitVec.ofNat 64 (9 - n) ∧
       t.getReg .x22 = scanMask (row91 l) ds n := by
   induction n with
-  | zero => exact ⟨s, Steps.refl s, pc, RegsPreserved.refl _ _, fun _ => rfl, h5, h23, h22⟩
+  | zero =>
+    exact ⟨s, Steps.refl s, pc, RegsPreserved.refl _ _, fun _ => rfl, h10, by simpa using h11, h12, h22⟩
   | succ i ih =>
-    obtain ⟨u,st,pu,ru,mu,u5,u23,u22⟩ := ih (by omega)
+    obtain ⟨u,st,pu,ru,mu,u10,u11,u12,u22⟩ := ih (by omega)
+    rw [if_neg (by omega)] at pu
     have len : (row91 l).plain + 9 = htL l := (row91 l).shape.2.1
     have hc : (row91 l).plain+i < htL l := by omega
     have hd := ((Bud.wots_cut l.isLt ds).mp ok).2.1 _ hc
-    obtain ⟨t, su, pt, rt, mt, t5, t23, t22⟩ := mask_one l i _ hn (hd.trans_le (Nat.sub_le _ _)) u pu
-      (fun j hj => (mu _).trans (ro j hj)) ((ru .x20 (by decide)).trans h20)
-      u5 u23 ((mu _).trans (dig _ hc))
+    obtain ⟨t, su, pt, rt, mt, t10, t11, t12, t22⟩ := mask_one l i _ hn (hd.trans_le (Nat.sub_le _ _)) u pu
+      (fun j hj => (mu _).trans (ro j hj)) u10 u11 u12
+      ((ru .x14 (by decide)).trans h14) ((mu _).trans (dig _ hc))
     rw [Nat.mul_succ]
-    refine ⟨t, st.trans su, pt, ru.trans rt (by decide) (by decide), fun a => (mt a).trans (mu a), t5, t23, ?_⟩
+    refine ⟨t, st.trans su, pt, ru.trans rt (by decide) (by decide), fun a => (mt a).trans (mu a),
+      t10, t11, t12, ?_⟩
     rw [t22, u22, scanMask]
-
-/-! ### Dispatch and rejection before the first chain -/
-
-private def slice (i n : Nat) := (foldWords.drop i).take n
-
-private theorem run_piece {i n : Nat} {r : Result}
-    (sym : symRun {} (slice i n) (foldPC i) n = some r)
-    (bound : i+n ≤ 214) (s : MachineState) (pc : s.pc = foldPC i) (ob : r.obligs s) :
-    Steps verifyImage s r.steps r.cycles (r.toState s) :=
-  symRun_sound sym (CodeAt.sub codeAt_fold i n (by rw [foldWords_length]; exact bound)) s pc ob
-
-shrincs_block b96 := symRun { noAlias := true } (sl 96 1) (pcv 96) 60
-shrincs_block parity := symRun {} (slice 0 2) (foldPC 0) 2
-shrincs_block oddJump := symRun {} (slice 2 1) (foldPC 2) 1
-shrincs_block evenJump := symRun {} (slice 3 1) (foldPC 3) 1
-
-abbrev coverRegs : List Reg := [.x5,.x6,.x7,.x20,.x21,.x22,.x23]
-
-theorem fold_dispatch (l : Fin 4) (s : MachineState) (hp : s.pc = pcv 96)
-    (hx : s.getReg .x8 = BitVec.ofNat 64 l.val) :
-    ∃ t, Steps verifyImage s 4 4 t ∧ t.pc = foldPC (startIndex l) ∧
-      RegsPreserved coverRegs s t ∧ ∀ a, t.getMem a = s.getMem a := by
-  have st := stp b96 (by decide) s hp trivial
-  have su := run_piece parity (by decide) (b96.res.toState s) rfl trivial
-  let v := parity.res.toState (b96.res.toState s)
-  have pv : v.pc = if l.val%2 = 0 then foldPC 3 else foldPC 2 := by
-    change (if (s.getReg .x8 &&& 1#64 == 0#64) = true then foldPC 3 else foldPC 2) = _
-    rw [hx]; fin_cases l <;> rfl
-  have rv : RegsPreserved coverRegs s v := by
-    have r : RegsPreserved coverRegs (b96.res.toState s) v := SymState.regsPreserved rfl _ _
-    have r0 : RegsPreserved coverRegs s (b96.res.toState s) := SymState.regsPreserved rfl _ _
-    exact r0.trans r (by decide) (by decide)
-  have idr : ∀ x ∈ coverRegs, x ∈ coverRegs := fun _ h => h
-  unfold startIndex
-  split_ifs at pv ⊢
-  · have step := run_piece evenJump (by decide) v pv trivial
-    have rr : RegsPreserved coverRegs v (evenJump.res.toState v) := SymState.regsPreserved rfl v _
-    exact ⟨_, (st.trans su).trans step, rfl, rv.trans rr idr idr, fun _ => rfl⟩
-  · have step := run_piece oddJump (by decide) v pv trivial
-    have rr : RegsPreserved coverRegs v (oddJump.res.toState v) := SymState.regsPreserved rfl v _
-    exact ⟨_, (st.trans su).trans step, rfl, rv.trans rr idr idr, fun _ => rfl⟩
-
-private def startResult (l : Fin 4) : Result :=
-  let a : Addr := ⟨some (.reg .x9), 112#64⟩
-  let r := (RegFile.init.set .x20 (.c ADDR_WOTS_DIGS)).set .x21 a.toE.ld
-  ⟨⟨((r.set .x22 (.c 0#64)).set .x23 (.c (rowCursor l 0))).set .x5 (.c (digCursor 0)), [], [.valid a 8]⟩,
-    .c (foldPC (maskIndex l 0)), .fuel, 7, 7⟩
-
-private theorem startChecked (l : Fin 4) :
-    symRun {} (slice (startIndex l) 7) (foldPC (startIndex l)) 7 = some (startResult l) := by
-  fin_cases l <;> rfl
 
 theorem fold_init (V : Env s0 gd p authTop) (l : Fin 4) {s : MachineState} {tree lf : Nat}
     (hF : Fr s0 s) (hR : LR s0 l tree lf s) (hp : s.pc = pcv 96) :
-    ∃ t, Steps verifyImage s 11 11 t ∧ t.pc = foldPC (maskIndex l 0) ∧
+    ∃ t, Steps verifyImage s (initSteps l) (initSteps l) t ∧ t.pc = foldPC 18 ∧
       RegsPreserved coverRegs s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
+      t.getReg .x1 = BitVec.ofNat 64 (row91 l).plain ∧
+      t.getReg .x10 = ADDR_WOTS_DIGS + BitVec.ofNat 64 (8*(row91 l).plain) ∧
+      t.getReg .x11 = BitVec.ofNat 64 (tabBase l + 2) ∧
+      t.getReg .x12 = 9#64 ∧
+      t.getReg .x14 = BitVec.ofNat 64 (htW l*4) ∧
+      t.getReg .x17 = BitVec.ofNat 64 (required l) ∧
       t.getReg .x20 = ADDR_WOTS_DIGS ∧ t.getReg .x21 = BitVec.ofNat 64 (slotA (1 + htChainOff l)) ∧
-      t.getReg .x22 = 0#64 ∧ t.getReg .x5 = digCursor 0 ∧ t.getReg .x23 = rowCursor l 0 := by
-  obtain ⟨u,st,pu,ru,mu⟩ := fold_dispatch l s hp hR.x8
-  have u9 := (ru .x9 (by decide)).trans hR.x9
-  have ptr : u.getReg .x9 + 112#64 = BitVec.ofNat 64 (0xfffa70 + 128*l.val + 8*14) := by
-    rw [u9]; exact bv_ofNat_add _ _
-  have su := run_piece (startChecked l) (by fin_cases l <;> decide) u pu (by
-    change accessValid (u.getReg .x9 + 112#64) 8 = true
-    rw [ptr]; exact ofNat_valid (by omega) (by omega))
-  have rv : RegsPreserved coverRegs u ((startResult l).toState u) := SymState.regsPreserved rfl _ _
-  refine ⟨_, st.trans su, rfl, ru.trans rv (by decide) (by decide), mu, rfl, ?_, rfl, rfl, rfl⟩
-  change u.getMem (u.getReg .x9 + 112#64) = _
-  rw [ptr, mu]
-  exact V.row hF l.isLt 14 (by decide)
-
-def coveredPC (l : Fin 4) := foldPC (startIndex l + 18)
-
-private def required (l : Fin 4) := 2^((row91 l).m+3)-1
-
-private def decision (l : Fin 4) : Result :=
-  let req := E.c (BitVec.ofNat 64 (required l))
-  ⟨⟨RegFile.init.set .x7 req, [], []⟩,
-    .ite .eq (.reg .x22) req (.c (coveredPC l)) (.c (foldPC (startIndex l + 17))), .branch, 2, 2⟩
-
-private def reject : Result := ⟨SymState.init, .c (pcv 240), .jump, 1, 1⟩
-
-private theorem testChecked (l : Fin 4) :
-    symRun {} (slice (maskIndex l 9) 2) (foldPC (maskIndex l 9)) 2 = some (decision l) ∧
-    symRun {} (slice (startIndex l + 17) 1) (foldPC (startIndex l + 17)) 1 = some reject := by
-  fin_cases l <;> exact ⟨rfl,rfl⟩
+      t.getReg .x22 = 0#64 ∧ t.getReg .x23 = BitVec.ofNat 64 (tabBase l) := by
+  have st0 := stp b96 (by decide) s hp trivial
+  let u0 := b96.res.toState s
+  have ru0 : RegsPreserved coverRegs s u0 := SymState.regsPreserved rfl s _
+  have ptr : u0.getReg .x9 + 112#64 = BitVec.ofNat 64 (0xfffa70 + 128*l.val + 8*14) := by
+    rw [show u0.getReg .x9 = s.getReg .x9 from rfl, hR.x9]; exact bv_ofNat_add _ _
+  have st1 := run_piece s1Head (by decide) u0 rfl (by
+    simp only [Result.obligs, s1Head.res, Oblig.all, Oblig.holds, Addr.eval, E.eval, ptr, and_true]
+    exact ofNat_valid (by omega) (by omega))
+  let u1 := s1Head.res.toState u0
+  have ru1 : RegsPreserved coverRegs u0 u1 := SymState.regsPreserved rfl u0 _
+  have u1_x21 : u1.getReg .x21 = BitVec.ofNat 64 (slotA (1 + htChainOff l)) := by
+    change u0.getMem (u0.getReg .x9 + 112#64) = _
+    rw [ptr]; exact V.row hF l.isLt 14 (by decide)
+  have u1_x1 : u1.getReg .x1 = BitVec.ofNat 64 (row91 l).plain := by
+    change (s.getReg .x8 &&& 1#64) + 12#64 = _
+    rw [hR.x8]; fin_cases l <;> rfl
+  have u1_pc : u1.pc = if l.val % 2 = 0 then foldPC 13 else foldPC 10 := by
+    change (if ((s.getReg .x8 &&& 1#64) == 0#64) = true then foldPC 13 else foldPC 10) = _
+    rw [hR.x8]; fin_cases l <;> rfl
+  have idr : ∀ r ∈ coverRegs, r ∈ coverRegs := fun _ h => h
+  have finish (v : MachineState) (st : Steps verifyImage s (initSteps l - 5) (initSteps l - 5) v)
+      (pv : v.pc = foldPC 13) (rv : RegsPreserved coverRegs s v) (mv : ∀ a, v.getMem a = s.getMem a)
+      (v1 : v.getReg .x1 = BitVec.ofNat 64 (row91 l).plain)
+      (v14 : v.getReg .x14 = BitVec.ofNat 64 (htW l*4))
+      (v17 : v.getReg .x17 = BitVec.ofNat 64 (required l))
+      (v20 : v.getReg .x20 = ADDR_WOTS_DIGS)
+      (v21 : v.getReg .x21 = BitVec.ofNat 64 (slotA (1 + htChainOff l)))
+      (v23 : v.getReg .x23 = BitVec.ofNat 64 (tabBase l)) :
+      ∃ t, Steps verifyImage s (initSteps l) (initSteps l) t ∧ t.pc = foldPC 18 ∧
+        RegsPreserved coverRegs s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
+        t.getReg .x1 = BitVec.ofNat 64 (row91 l).plain ∧
+        t.getReg .x10 = ADDR_WOTS_DIGS + BitVec.ofNat 64 (8*(row91 l).plain) ∧
+        t.getReg .x11 = BitVec.ofNat 64 (tabBase l + 2) ∧
+        t.getReg .x12 = 9#64 ∧
+        t.getReg .x14 = BitVec.ofNat 64 (htW l*4) ∧
+        t.getReg .x17 = BitVec.ofNat 64 (required l) ∧
+        t.getReg .x20 = ADDR_WOTS_DIGS ∧ t.getReg .x21 = BitVec.ofNat 64 (slotA (1 + htChainOff l)) ∧
+        t.getReg .x22 = 0#64 ∧ t.getReg .x23 = BitVec.ofNat 64 (tabBase l) := by
+    have si := run_piece s1Init (by decide) v pv trivial
+    let t := s1Init.res.toState v
+    have rt : RegsPreserved coverRegs v t := SymState.regsPreserved rfl v _
+    have hsum : initSteps l - 5 + 5 = initSteps l := by unfold initSteps; split <;> decide
+    refine ⟨t, Steps.of_eq (st.trans si) hsum hsum, rfl, rv.trans rt idr idr, mv,
+      v1, ?_, ?_, rfl, v14, v17, v20, v21, rfl, v23⟩
+    · simp only [t, Result.toState_getReg, s1Init.res, RegFile.get, E.eval, BinOp.eval, v1, v20]
+      fin_cases l <;> rfl
+    · simp only [t, Result.toState_getReg, s1Init.res, RegFile.get, E.eval, BinOp.eval, v23]
+      fin_cases l <;> rfl
+  by_cases hev : l.val % 2 = 0
+  · rw [if_pos hev] at u1_pc
+    have hsub : initSteps l - 5 = 11 := by unfold initSteps; rw [if_pos hev]
+    refine finish u1 (Steps.of_eq (st0.trans st1) (by rw [hsub]; rfl) (by rw [hsub]; rfl)) u1_pc (ru0.trans ru1 idr idr)
+      (fun _ => rfl) u1_x1 ?_ ?_ rfl u1_x21 ?_
+    all_goals fin_cases l <;> simp at hev <;> rfl
+  · rw [if_neg hev] at u1_pc
+    have st2 := run_piece s1Odd (by decide) u1 u1_pc trivial
+    let u2 := s1Odd.res.toState u1
+    have ru2 : RegsPreserved coverRegs u1 u2 := SymState.regsPreserved rfl u1 _
+    have hsub : initSteps l - 5 = 14 := by unfold initSteps; rw [if_neg hev]
+    refine finish u2 (Steps.of_eq ((st0.trans st1).trans st2) (by rw [hsub]; rfl) (by rw [hsub]; rfl)) rfl
+      ((ru0.trans ru1 idr idr).trans ru2 idr idr) (fun _ => rfl) u1_x1 ?_ ?_ rfl u1_x21 ?_
+    · change 172#64 = _; fin_cases l <;> simp at hev <;> rfl
+    · change 1023#64 = _; fin_cases l <;> simp at hev <;> rfl
+    · change (0xff42a0#64 + 18446744073709550064#64) = _; fin_cases l <;> simp at hev <;> rfl
 
 theorem mask_covers (l : Fin 4) (ds : List Nat) (ok : WotsOK l ds) :
     scanMask (row91 l) ds 9 = BitVec.ofNat 64 (required l) ↔ Fold.FoldOK l ds := by
@@ -503,38 +493,46 @@ theorem mask_covers (l : Fin 4) (ds : List Nat) (ok : WotsOK l ds) :
       obtain ⟨c,_,lo,j,_,rfl⟩ := (scan_bit _ _ _ hp _).mp bit
       exact h ((row91 l).earlier lo j).1
 
-/-- After the rank decoder, the two parity bodies test exactly the nine scheduled
-prefixes. Failure goes directly to the common layer rejection code. -/
+/-- After the rank decoder, the shared mask loop tests all nine scheduled prefixes.
+Failure goes directly to the common layer rejection code. -/
 theorem coverage_run (V : Env s0 gd p authTop) (l : Fin 4) {s : MachineState} {tree lf : Nat}
     (hF : Fr s0 s) (hR : LR s0 l tree lf s) (hp : s.pc = pcv 96)
     {ds : List Nat} (ok : WotsOK l ds) (dig : WDigs s ds (htL l)) :
-    ∃ t, Steps verifyImage s (if Fold.FoldOK l ds then 85 else 86)
-        (if Fold.FoldOK l ds then 85 else 86) t ∧
+    ∃ t, Steps verifyImage s (if Fold.FoldOK l ds then initSteps l + 82 else initSteps l + 83)
+        (if Fold.FoldOK l ds then initSteps l + 82 else initSteps l + 83) t ∧
       t.pc = (if Fold.FoldOK l ds then coveredPC l else pcv 240) ∧
       RegsPreserved coverRegs s t ∧ (∀ a, t.getMem a = s.getMem a) ∧
+      t.getReg .x1 = BitVec.ofNat 64 (row91 l).plain ∧
       t.getReg .x20 = ADDR_WOTS_DIGS ∧ t.getReg .x21 = BitVec.ofNat 64 (slotA (1 + htChainOff l)) ∧
       t.getReg .x23 = BitVec.ofNat 64 (tabBase l) := by
-  obtain ⟨u,st,pu,ru,mu,u20,u21,u22,u5,u23⟩ := fold_init V l hF hR hp
-  obtain ⟨v,su,pv,rv,mv,_,v23,v22⟩ := mask_scan l ds ok u pu
-    (fun j hj => (mu _).trans (V.rodata hF j hj)) u20 u5 u23 u22
+  obtain ⟨u,st,pu,ru,mu,u1,u10,u11,u12,u14,u17,u20,u21,u22,u23⟩ := fold_init V l hF hR hp
+  obtain ⟨v,su,pv,rv,mv,_,_,_,v22⟩ := mask_scan l ds ok u pu
+    (fun j hj => (mu _).trans (V.rodata hF j hj)) u10 u11 u12 u14 u22
     (fun i hi => (mu _).trans (dig i hi)) 9 le_rfl
-  have sv := run_piece (testChecked l).1 (by fin_cases l <;> decide) v pv trivial
-  let w := (decision l).toState v
-  have pw : w.pc = if Fold.FoldOK l ds then coveredPC l else foldPC (startIndex l + 17) := by
-    change (if (v.getReg .x22 == BitVec.ofNat 64 (required l)) = true then _ else _) = _
-    simp only [v22, beq_iff_eq, mask_covers l ds ok, E.eval]
+  rw [if_pos rfl] at pv
+  have sv := run_piece maskTest (by decide) v pv trivial
+  let w := maskTest.res.toState v
+  have v17 : v.getReg .x17 = BitVec.ofNat 64 (required l) := (rv .x17 (by decide)).trans u17
+  have pw : w.pc = if Fold.FoldOK l ds then coveredPC l else foldPC 28 := by
+    change (if (v.getReg .x22 == v.getReg .x17) = true then coveredPC l else foldPC 28) = _
+    simp only [v22, v17, beq_iff_eq, mask_covers l ds ok]
   have rw' : RegsPreserved coverRegs v w := SymState.regsPreserved rfl _ _
   have rw : RegsPreserved coverRegs s w :=
     (ru.trans rv (c := coverRegs) (by decide) (by decide)).trans rw' (by decide) (by decide)
   have mw : ∀ a, w.getMem a = s.getMem a := fun a => (mv a).trans (mu a)
+  have w1 : w.getReg .x1 = BitVec.ofNat 64 (row91 l).plain := (rv .x1 (by decide)).trans u1
   have w20 : w.getReg .x20 = ADDR_WOTS_DIGS := (rv .x20 (by decide)).trans u20
   have w21 : w.getReg .x21 = BitVec.ofNat 64 (slotA (1 + htChainOff l)) := (rv .x21 (by decide)).trans u21
-  have w23 : w.getReg .x23 = BitVec.ofNat 64 (tabBase l) := v23.trans (by fin_cases l <;> rfl)
+  have w23 : w.getReg .x23 = BitVec.ofNat 64 (tabBase l) := (rv .x23 (by decide)).trans u23
   split_ifs at pw ⊢
-  · exact ⟨w,(st.trans su).trans sv,pw,rw,mw,w20,w21,w23⟩
-  · have sw := run_piece (testChecked l).2 (by fin_cases l <;> decide) w pw trivial
-    have rr : RegsPreserved coverRegs w (reject.toState w) := SymState.regsPreserved rfl _ _
-    exact ⟨_,((st.trans su).trans sv).trans sw,rfl,rw.trans rr (by decide) (by decide),mw,w20,w21,w23⟩
+  · exact ⟨w, Steps.of_eq ((st.trans su).trans sv) (by change initSteps l + 9*9 + 1 = _; omega)
+      (by change initSteps l + 9*9 + 1 = _; omega), pw, rw, mw, w1, w20, w21, w23⟩
+  · have sw := run_piece maskRej (by decide) w pw trivial
+    have rr : RegsPreserved coverRegs w (maskRej.res.toState w) := SymState.regsPreserved rfl _ _
+    exact ⟨_, Steps.of_eq (((st.trans su).trans sv).trans sw)
+      (by change initSteps l + 9*9 + 1 + 1 = _; omega)
+      (by change initSteps l + 9*9 + 1 + 1 = _; omega), rfl,
+      rw.trans rr (by decide) (by decide), mw, w1, w20, w21, w23⟩
 
 
 end ShrincsGolfCandidate.S2769.Machine.Survive.HtVer

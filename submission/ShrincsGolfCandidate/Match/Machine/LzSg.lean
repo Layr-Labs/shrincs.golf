@@ -1,3 +1,4 @@
+-- Modified 2026-12-18. Combine iwantaname21's PR 1026 signer on hashsmasher420's PR 1022 and prasincs's PR 1021 with the compact key generator and verifier.
 -- Modified 2026-12-18 (Yukon, rank loop in dead words on PR 1021): the start-up pass words sit in dead runtime words at 0x24e8 (`passBCode`, `passCCode` re-encoded; the slot jumps there), the third pass returns to 0x2500.
 -- Modified 2026-12-18 (Yukon, R1: packer route table): a third pass writes the packer's route table (1184 bytes) to 0xff5000 from a 320-byte stream stored before the old segment (`sgCNat`, `dataC`); the loop call of the second pass and the third pass are appended at 0x72f4 (`passBCode`, `passCCode`); stageSteps 90853.
 -- Modified 2026-12-17 (Yukon, signer fold tables from PR 998's generator): the stored segment is 2,400 bytes at 0xfff6a0: the 18 descriptor halfwords of the two fold tables, the first-pass stream of the 4,896 table bytes before the tables (1,589 bytes), a pad byte and the rank stream (774 bytes, re-encoded); the tables (`sgFoldNat`, 3,504 bytes at 0xff3c90) are written before the first pass by RKursatV's fold table generator (FoldGen.tabCode, public PR 998, submission 61aa268a), so `run` takes them as a hypothesis and the buffer model starts from both lists (`BytesAt.init2`); stageSteps 88,286 -> 61,982.
@@ -277,7 +278,7 @@ theorem run {im : Image} (hc : CodeAt im 0x5368#64 stage) (hslot : CodeAt im 0x5
       (by decide) (by decide) (by decide) (by decide) Lz.sgFoldNat_lt Lz.sgNatAll_lt (by decide)
       (fun i hi => (u1mem _).trans (hfold i hi)) (fun i hi => (u1mem _).trans (hdata i hi))
       (fun a lo _ hor => (u1mem a).trans (hzero a lo (by omega)))
-  obtain ⟨t1, j1, hj1, sA, t1pc, t1_2, t1b, t1out⟩ :=
+  obtain ⟨t1, j1, hj1, sA, t1pc, t1_2, _, t1b, t1out⟩ :=
     Lz.loop_runE hcLoop (B := 0xff2970) (n := 54928) (e := 4896) (by decide) (by decide)
       (by decide) 4896 _ 52564 0 _ u1 (by decide) (by decide) Lz.sgA_run u1pc u1_10 u1_11 u1_12 hbA
   obtain ⟨v1, sR1, v1pc, v1mem⟩ := ret_run hcRet t1 t1pc (t1_2.trans u1_2) (by decide)
@@ -315,7 +316,7 @@ theorem run {im : Image} (hc : CodeAt im 0x5368#64 stage) (hslot : CodeAt im 0x5
   have u5_12 : u5.getReg .x12 = W (0xff2970 + (9872 + 1184)) := rfl
   have u5mem : ∀ a, u5.getMem a = v2.getMem a := SymState.memEq_of_nil (st := passCBlock.res.st) rfl v2 _
   have hbC : Lz.BytesAt u5 0xff2970 54928 Lz.sgEnd := (t2b.congr v2mem).congr u5mem
-  obtain ⟨t3, j3, hj3, sC, t3pc, t3_2, t3b, t3out⟩ :=
+  obtain ⟨t3, j3, hj3, sC, t3pc, t3_2, _, t3b, t3out⟩ :=
     Lz.loop_runE hcLoop (B := 0xff2970) (n := 54928) (e := 9872 + 1184) (by decide) (by decide)
       (by decide) 1184 _ 52208 9872 _ u5 (by decide) (by decide) Lz.sgC_run u5pc u5_10 u5_11 u5_12 hbC
   obtain ⟨v3, sR3, v3pc, v3mem⟩ := ret_run hcRet t3 t3pc (t3_2.trans u5_2) (by decide)

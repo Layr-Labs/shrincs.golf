@@ -1,3 +1,5 @@
+-- Modified 2026-12-17. Relocate verifier startup by 70 words for the shorter fold of yukonautominer PR 1012.
+-- Modified 2026-12-17. Adapt the bounded verifier rows from sharpbound PR 1010 to the PR 1008 rank generator and PR 998 fold generator.
 -- Modified 2026-12-17 (Yukon, PR 996 rank generator in the PR 1006 verifier): a row call costs 2,676 + the copy (was 2,786): the quad loop stops at an end pointer; `evaluate_regs` takes `QuadRegs`.
 -- Modified 2026-12-17 by ty-perbole. Relink verifier helpers, fold and startup after sharing path routes.
 -- Modified 2026-12-16 by ty-perbole. Count plain and table pairs, join parity paths.
@@ -12,6 +14,9 @@
 -- Modified 2026-12-16 (Yukon, group loop): the verifier code behind the suffix groups moved down by 580 words; addresses and jump words follow.
 -- Modified 2026-12-16 (Yukon, link P4): constant-step loop for the width-43 row table; base Yukon link P3 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
 -- Modified 2026-12-16 (Yukon, link P3): verifier row-call block as counted loops; base Yukon link P2 on PiHiker PR 984 (3a035605), itself from matejbester PR 974.
+-- Modified 2026-12-17 (Yukon, pad chain on PR 993): the verifier code behind the path core moved down by 50 words; addresses and jump words follow.
+-- Modified 2026-12-17 (Yukon, path links on PR 993): the verifier code behind the path routes moved down by 164 words; addresses and jump words follow.
+-- PiHiker 2026-12-16. Share verifier chain setup just before the two walk loops.
 -- Modified 2026-12-16 by PiHiker. Batch row copies in groups of four.
 -- Modified 2026-12-16 by PiHiker. Verifier packing after Sikloon-btc PR 980 (f26e9c78aa8), on hashsmasher420 PR 979. Repack the reflected decoder and three helpers.
 -- Modified 2026-12-16 by PiHiker. Share the verifier's two WOTS loop bodies with an x1 return link.
@@ -45,7 +50,7 @@ def Call (code : List (BitVec 32)) (a : Word) (i w p k : Nat) :=
     decodeInstruction v = some (.base (.ADDI .x10 .x0 f)) ∧
     decodeInstruction z = some (.base (.JAL .x1 g)) ∧
     signExtend12 e = -W (8*widthAt w p k) ∧ signExtend12 f = W (dpSpan w p (k+1)) ∧
-    addr a (3*i+2) + signExtend21 g = 0x309c ∧
+    addr a (3*i+2) + signExtend21 g = 0x2f84 ∧
     ((addr a (3*i+2) + 4#64) &&& ~~~1#64) = addr a (3*(i+1))
 
 theorem addr_succ (a : Word) (i : Nat) : addr a i + 4#64 = addr a (i+1) := by
@@ -54,7 +59,7 @@ theorem addr_succ (a : Word) (i : Nat) : addr a i + 4#64 = addr a (i+1) := by
 theorem launch {s : MachineState} {i w p k : Nat} (hc : CodeAt im a code)
     (c : Call code a i w p k) (hp : s.pc = addr a (3*i))
     (r : s.getReg .x11 = W (scratch k)) (hw : w ≤ 54) (hk : k < 11) :
-    ∃ t, Steps im s 3 3 t ∧ t.pc = 0x309c ∧
+    ∃ t, Steps im s 3 3 t ∧ t.pc = 0x2f84 ∧
       (t.getReg .x1 &&& ~~~1#64) = addr a (3*(i+1)) ∧
       t.getReg .x9 = s.getReg .x9 ∧ t.getReg .x10 = W (dpSpan w p (k+1)) ∧
       t.getReg .x11 = W (scratch k) ∧
@@ -81,37 +86,124 @@ theorem launch {s : MachineState} {i w p k : Nat} (hc : CodeAt im a code)
     have lim : widthAt w p k ≤ 54 := by unfold widthAt;split <;> omega
     exact bv_ofNat_sub (by unfold scratch;omega) (by unfold scratch;omega)
 
-def runCost (w p k : Nat) := 2676+Bulk.cost (dpSpan w p (k+1))
+def rowCost (w p k : Nat) := 13 + 25 * rowQuads (dpSpan w p (k+1)) + Bulk.cost (dpSpan w p (k+1))
 
-theorem one_row (he : Engine im) {s : MachineState} {i w p k d : Nat}
-    (hc : CodeAt im a code) (c : Call code a i w p k) (hp : s.pc = addr a (3*i))
-    (r : s.getReg .x11 = W (scratch k)) (q : s.getReg .x9 = W d)
+def runCost (w p k : Nat) := 3 + rowCost w p k
+
+theorem memEq_widen_row {s t : MachineState} {r m d len : Nat} (hm : m ≤ 111)
+    (h : MemEqOutside [(scratch r, scratch r + 32*m), (d, d + len)] s t) :
+    MemEqOutside [(scratch r, scratch r + 3552), (d, d + len)] s t := by
+  intro q hq
+  apply h
+  simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true] at hq ⊢
+  exact ⟨hq.1.imp_right (by omega), hq.2⟩
+
+theorem tailClean_of_row_eq {s t : MachineState} {lo r m d len : Nat}
+    (tc : TailClean s lo) (hr : r ≤ 11) (hd : 0xff4a40 ≤ d)
+    (hm111 : m ≤ 111) (hm : 4 * m ≤ PlainBound r)
+    (fr : MemEqOutside [(scratch r, scratch r + 32*m), (d, d + len)] s t) :
+    TailClean t lo := by
+  intro r' hr1 hr2 i hi1 hi2
+  rw [fr (W (scratch r' + 8*i))]
+  · exact tc r' hr1 hr2 i hi1 hi2
+  · have ht : (W (scratch r' + 8*i)).toNat = scratch r' + 8*i :=
+      bv_ofNat_toNat_of_lt (by unfold scratch; omega)
+    simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true, ht]
+    by_cases hrr : r' = r
+    · subst hrr; exact ⟨.inr (by omega), .inl (by unfold scratch; omega)⟩
+    · refine ⟨?_, .inl (by unfold scratch; omega)⟩
+      by_cases hlt : r' < r
+      · exact .inl (by unfold scratch; omega)
+      · exact .inr (by unfold scratch; omega)
+
+theorem tailClean_advance {s t : MachineState} {k d len : Nat}
+    (tc : TailClean s k) (hk : k < 11) (hd : 0xff4a40 ≤ d)
+    (fr : MemEqOutside [(scratch (k+1), scratch (k+1) + 3552), (d, d + len)] s t) :
+    TailClean t (k+1) := by
+  intro r' hr1 hr2 i hi1 hi2
+  rw [fr (W (scratch r' + 8*i))]
+  · exact tc r' (by omega) hr2 i hi1 hi2
+  · have h1 : scratch (k+1) + 3552 ≤ scratch r' + 8*i := by
+      unfold scratch
+      have hmul : 4096 * (k + 1) + 4096 ≤ 4096 * r' := by
+        rw [← Nat.mul_succ]; exact Nat.mul_le_mul_left 4096 hr1
+      have h3552 : 0xfe0800 + 4096 * (k + 1) + 3552 ≤ 0xfe0800 + (4096 * (k + 1) + 4096) := by
+        rw [Nat.add_assoc]; exact Nat.add_le_add_left (Nat.add_le_add_left (by decide) _) _
+      exact Nat.le_trans h3552 (Nat.le_trans (Nat.add_le_add_left hmul _) (Nat.le_add_right _ _))
+    have h2 : scratch r' + 8*i < d := by
+      unfold scratch
+      have hr : 4096 * r' ≤ 4096 * 11 := Nat.mul_le_mul_left 4096 hr2
+      have hi : 8 * i ≤ 8 * 444 := Nat.mul_le_mul_left 8 (Nat.le_of_lt hi2)
+      exact Nat.lt_of_lt_of_le
+        (Nat.lt_of_le_of_lt (Nat.add_le_add (Nat.add_le_add_left hr _) hi) (by decide : 0xfe0800 + 4096 * 11 + 8 * 444 < 0xff4a40))
+        hd
+    have ht : (W (scratch r' + 8*i)).toNat = scratch r' + 8*i :=
+      bv_ofNat_toNat_of_lt (by
+        unfold scratch
+        have hr : 4096 * r' ≤ 4096 * 11 := Nat.mul_le_mul_left 4096 hr2
+        have hi : 8 * i ≤ 8 * 444 := Nat.mul_le_mul_left 8 (Nat.le_of_lt hi2)
+        exact Nat.lt_of_le_of_lt (Nat.add_le_add (Nat.add_le_add_left hr _) hi) (by decide))
+    simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true, ht]
+    exact ⟨.inr h1, .inl h2⟩
+
+theorem eval_emit (he : Engine im) {s : MachineState} {w p k d : Nat}
+    (hp : s.pc = 0x2f84)
+    (r : s.getReg .x11 = W (scratch k)) (rlag : s.getReg .x12 = W (scratch k - 8*widthAt w p k))
+    (rspan : s.getReg .x10 = W (dpSpan w p (k+1))) (q : s.getReg .x9 = W d)
     (h : CellRow s w p k) (pad : Pad s) (hw : 1 < w) (lim : w ≤ 54) (hk : k < 11)
+    (hzero : ∀ i, 4 * rowQuads (dpSpan w p (k+1)) ≤ i → i < 444 →
+      s.getMem (W (scratch (k+1) + 8*i)) = 0#64)
     (ad : d%8=0) (dl : 0xff4a40 ≤ d) (du : d+8*dpSpan w p (k+1) ≤ 0xffcf70) :
-    ∃ t, Steps im s (runCost w p k) (runCost w p k) t ∧
-      t.pc = addr a (3*(i+1)) ∧ t.getReg .x11 = W (scratch (k+1)) ∧
+    ∃ t, Steps im s (rowCost w p k) (rowCost w p k) t ∧
+      t.pc = (s.getReg .x1 &&& ~~~1#64) ∧ t.getReg .x11 = W (scratch (k+1)) ∧
       t.getReg .x9 = W (d+8*dpSpan w p (k+1)) ∧
+      t.getReg .x22 = s.getReg .x22 ∧ t.getReg .x23 = s.getReg .x23 ∧
       CellRow t w p (k+1) ∧ Pad t ∧ DataAt (segment w p (k+1)) d t ∧
-      MemEqOutside [(scratch (k+1),scratch (k+1)+3552),(d,d+8*dpSpan w p (k+1))] s t := by
-  obtain ⟨b,sb,bp,ret,b9,b10,b11,b12,bm⟩ := launch hc c hp r lim hk
-  have bv : CellRow b w p k := fun i hi => (bm _).trans (h i hi)
-  have bp' : Pad b := fun k hk i hi hj => (bm _).trans (pad k hk i hi hj)
-  obtain ⟨u,bu,up,u1,u9,u10,u11,ur,um⟩ := evaluate he bp b11 b12 bv bp' hw lim hk
-  obtain ⟨t,ut,tp,t11,t9,td,tm⟩ :=
-    emit he up u11 (u9.trans (b9.trans q)) (u10.trans b10) ur hw hk ad dl du
-  rw [u1,ret] at tp
-  unfold runCost
-  rw [show 2676+Bulk.cost (dpSpan w p (k+1))=3+2673+Bulk.cost (dpSpan w p (k+1)) by omega]
-  refine ⟨t,(sb.trans bu).trans ut,tp,t11,t9,?_,?_,td,?_⟩
+      MemEqOutside [(scratch (k+1),scratch (k+1)+32*rowQuads (dpSpan w p (k+1))),
+        (d,d+8*dpSpan w p (k+1))] s t := by
+  obtain ⟨u,su,up,u1,u9,u10,u11,u22,u23,ur,um⟩ :=
+    evaluate he hp r rlag rspan h pad hw lim hk hzero
+  obtain ⟨t,ut,tp,t11,t9,t22,t23,td,tm⟩ :=
+    emit he up u11 (u9.trans q) (u10.trans rspan) ur hw (by omega) ad dl du
+  rw [u1] at tp
+  have um3552 : MemEqOutside [(scratch (k+1),scratch (k+1)+3552)] s u := by
+    intro v hv
+    apply um
+    simp only [List.forall_mem_singleton] at hv ⊢
+    exact hv.imp_right (by have := Nat.min_le_left 111 ((2 * dpSpan w p (k+1)) / 4 + 1); unfold rowQuads; omega)
+  refine ⟨t,su.trans ut,tp,t11,t9,t22.trans u22,t23.trans u23,?_,?_,td,?_⟩
   · intro i hi
     rw [read_away tm (by unfold scratch MEMORY_BYTES;omega) (.inl (by unfold scratch;omega))]
     exact ur i hi
   · intro j hj i hi hi'
     rw [read_away tm (by unfold scratch MEMORY_BYTES;omega) (.inl (by unfold scratch;omega))]
-    exact pad_write bp' um j hj i hi hi'
+    exact pad_write pad um3552 j hj i hi hi'
   · intro v hv
     simp only [List.forall_mem_cons] at hv
-    exact (tm v (by simpa using hv.2)).trans ((um v (by simpa using hv.1)).trans (bm v))
+    exact (tm v (by simpa using hv.2)).trans (um v (by simpa using hv.1))
+
+theorem one_row (he : Engine im) {s : MachineState} {i w p k d : Nat}
+    (hc : CodeAt im a code) (c : Call code a i w p k) (hp : s.pc = addr a (3*i))
+    (r : s.getReg .x11 = W (scratch k)) (q : s.getReg .x9 = W d)
+    (h : CellRow s w p k) (pad : Pad s) (hw : 1 < w) (lim : w ≤ 54) (hk : k < 11)
+    (hzero : ∀ j, 4 * rowQuads (dpSpan w p (k+1)) ≤ j → j < 444 →
+      s.getMem (W (scratch (k+1) + 8*j)) = 0#64)
+    (ad : d%8=0) (dl : 0xff4a40 ≤ d) (du : d+8*dpSpan w p (k+1) ≤ 0xffcf70) :
+    ∃ t, Steps im s (runCost w p k) (runCost w p k) t ∧
+      t.pc = addr a (3*(i+1)) ∧ t.getReg .x11 = W (scratch (k+1)) ∧
+      t.getReg .x9 = W (d+8*dpSpan w p (k+1)) ∧
+      CellRow t w p (k+1) ∧ Pad t ∧ DataAt (segment w p (k+1)) d t ∧
+      MemEqOutside [(scratch (k+1),scratch (k+1)+32*rowQuads (dpSpan w p (k+1))),
+        (d,d+8*dpSpan w p (k+1))] s t := by
+  obtain ⟨b,sb,bp,ret,b9,b10,b11,b12,bm⟩ := launch hc c hp r lim hk
+  have bv : CellRow b w p k := fun j hj => (bm _).trans (h j hj)
+  have bp' : Pad b := fun j hj l hl hl' => (bm _).trans (pad j hj l hl hl')
+  have bz : ∀ j, 4 * rowQuads (dpSpan w p (k+1)) ≤ j → j < 444 →
+      b.getMem (W (scratch (k+1) + 8*j)) = 0#64 := fun j h1 h2 => (bm _).trans (hzero j h1 h2)
+  obtain ⟨t,bt,tp,t11,t9,_,_,tr,tz,td,tm⟩ :=
+    eval_emit he bp b11 b12 b10 (b9.trans q) bv bp' hw lim hk bz ad dl du
+  rw [ret] at tp
+  refine ⟨t,sb.trans bt,tp,t11,t9,tr,tz,td,fun v hv => (tm v hv).trans (bm v)⟩
 
 def chunks (w p lo : Nat) : Nat → List Byte
   | 0 => []
@@ -183,17 +275,20 @@ short-width rows can resume at the common ninth row. -/
 theorem rows (he : Engine im) (hc : CodeAt im a code) {w p lo d : Nat}
     (n : Nat) {s : MachineState} (calls : ∀ i < n, Call code a i w p (lo+i))
     (hp : s.pc = a) (r : s.getReg .x11 = W (scratch lo)) (q : s.getReg .x9 = W d)
-    (h : CellRow s w p lo) (pad : Pad s) (hw : 1 < w) (lim : w ≤ 54)
+    (h : CellRow s w p lo) (pad : Pad s) (tc : TailClean s lo)
+    (hpb : ∀ i < n, PlainBound (lo+i+1) ≤ 4 * rowQuads (dpSpan w p (lo+i+1)))
+    (hw : 1 < w) (lim : w ≤ 54)
     (hk : lo+n ≤ 11) (ad : d%8=0) (dl : 0xff4a40 ≤ d)
     (du : d+(chunks w p lo n).length ≤ 0xffcf70) :
     ∃ t, Steps im s (groupCost w p lo n) (groupCost w p lo n) t ∧
       t.pc = addr a (3*n) ∧ t.getReg .x11 = W (scratch (lo+n)) ∧
       t.getReg .x9 = W (d+(chunks w p lo n).length) ∧
-      (∀ j, lo ≤ j → j ≤ lo+n → CellRow t w p j) ∧ Pad t ∧ DataAt (chunks w p lo n) d t ∧
+      (∀ j, lo ≤ j → j ≤ lo+n → CellRow t w p j) ∧ Pad t ∧ TailClean t (lo+n) ∧
+      DataAt (chunks w p lo n) d t ∧
       MemEqOutside [(scratch (lo+1),scratch (lo+n)+3552),(d,d+(chunks w p lo n).length)] s t := by
   induction n with
   | zero =>
-    refine ⟨s,Steps.refl _,?_,r,q,?_,pad,?_,fun _ _ => rfl⟩
+    refine ⟨s,Steps.refl _,?_,r,q,?_,pad,tc,?_,fun _ _ => rfl⟩
     · change s.pc = a + 0#64
       rw [hp,BitVec.add_zero]
     · intro j hj hj'
@@ -202,11 +297,15 @@ theorem rows (he : Engine im) (hc : CodeAt im a code) {w p lo d : Nat}
   | succ n ih =>
     rw [chunks,List.length_append,segment_length hw] at du
     have al : (chunks w p lo n).length%8 = 0 := by have := chunks_size w p lo n; omega
-    obtain ⟨u,su,up,ur,uq,uh,uz,ut,um⟩ :=
-      ih (fun i hi => calls i (by omega)) (by omega) (by omega)
-    obtain ⟨t,step,tp,tr,tq,th,tz,td,tm⟩ :=
+    obtain ⟨u,su,up,ur,uq,uh,uz,utc,ut,um⟩ :=
+      ih (fun i hi => calls i (by omega)) (fun i hi => hpb i (by omega)) (by omega) (by omega)
+    have hzero : ∀ j, 4 * rowQuads (dpSpan w p (lo+n+1)) ≤ j → j < 444 →
+        u.getMem (W (scratch (lo+n+1) + 8*j)) = 0#64 := fun j hj1 hj2 =>
+      utc (lo+n+1) (by omega) (by omega) j (le_trans (hpb n (by omega)) hj1) hj2
+    obtain ⟨t,step,tp,tr,tq,th,tz,td,tm0⟩ :=
       one_row he hc (calls n (by omega)) up ur uq (uh _ (by omega) le_rfl) uz hw lim (by omega)
-        (by omega) (by omega) (by omega)
+        hzero (by omega) (by omega) (by omega)
+    have tm := memEq_widen_row (Nat.min_le_left 111 _) tm0
     have before : DataAt (chunks w p lo n) d t := by
       apply keep_data ut _ (by unfold MEMORY_BYTES;omega)
       intro x hx hx'
@@ -214,7 +313,8 @@ theorem rows (he : Engine im) (hc : CodeAt im a code) {w p lo d : Nat}
       simp [scratch]
       omega
     have b := joinData before td rfl al
-    refine ⟨t,su.trans step,tp,tr,?_,?_,tz,b,?_⟩
+    refine ⟨t,su.trans step,tp,tr,?_,?_,tz,
+      tailClean_advance (k:=lo+n) utc (by omega) (by omega) tm,b,?_⟩
     · rw [chunks,List.length_append,segment_length hw,← Nat.add_assoc]
       exact tq
     · intro j hj hj'
@@ -224,650 +324,5 @@ theorem rows (he : Engine im) (hc : CodeAt im a code) {w p lo d : Nat}
     · rw [chunks,List.length_append,segment_length hw]
       exact extend_frame um tm
 
-
-/-! ## Link P3: register frames and the counted row loop -/
-
-/-- Registers the row routine at 0x309c may change before it reaches 0x30b8. -/
-def rowUsed : List Reg := [.x3,.x5,.x6,.x8,.x11,.x12,.x13,.x14,.x15,.x16,.x17,.x18,.x19,.x20,.x21]
-
-/-- `evaluate` with the full register frame. -/
-theorem evaluate_regs (hc : Engine im) {s : MachineState} {w p k : Nat}
-    (hp : s.pc = 0x309c) (ha : s.getReg .x11 = W (scratch k))
-    (hb : s.getReg .x12 = W (scratch k - 8*widthAt w p k))
-    (h : CellRow s w p k) (pad : Pad s) (hw : 1 < w) (lim : w ≤ 54) (hk : k < 11) :
-    ∃ t, Steps im s 2673 2673 t ∧ t.pc = 0x30b8 ∧ t.getReg .x1 = s.getReg .x1 ∧
-      t.getReg .x9 = s.getReg .x9 ∧ t.getReg .x11 = W (scratch (k+1)) ∧
-      RegsPreserved rowUsed s t ∧
-      CellRow t w p (k+1) ∧ MemEqOutside [(scratch (k+1),scratch (k+1)+3552)] s t := by
-  have st := symRun_sound setRowBlock hc.row s hp trivial
-  let u := setRowBlock.res.toState s
-  have e : s.getReg .x11 + 4096#64 = W (scratch (k+1)) := by rw [ha,next_scratch]
-  have g : W (scratch (k+1)+1776) = W (scratch k) + 5872#64 := by
-    rw [show scratch (k+1) + 1776 = scratch k + 5872 by unfold scratch; omega]
-    exact (bv_ofNat_add _ 5872).symm
-  have f : u.getReg .x14 = W (scratch (k+1)+1776) := by
-    change s.getReg .x11 + 5872#64 = _
-    rw [ha, g]
-  have ur : QuadRegs u (scratch k) (scratch k - 8*widthAt w p k) (scratch (k+1)) (scratch (k+1)+1776) 0 :=
-    ⟨ha,hb,e,f,rfl⟩
-  have upr : RegsPreserved rowUsed s u := SymState.regsPreserved rfl s _
-  have u3 : u.getReg .x3 = 0x30b8 := rfl
-  have hu : CellRow u w p k := fun i hi => h i hi
-  have pu : Pad u := fun k hk j h1 h2 => pad k hk j h1 h2
-  obtain ⟨v,uv,vp,vr,vw,vm⟩ := build_row hc.scan (rfl : u.pc = 0x3034) ur hu pu hw lim hk
-  have ret := symRun_sound exitScanBlock hc.exit v vp trivial
-  have rpr : RegsPreserved rowUsed v (exitScanBlock.res.toState v) :=
-    SymState.regsPreserved rfl v _
-  have all : RegsPreserved rowUsed s (exitScanBlock.res.toState v) :=
-    (upr.trans (vr.mono (by decide)) (fun _ h => h) (fun _ h => h)).trans rpr
-      (fun _ h => h) (fun _ h => h)
-  refine ⟨_,(st.trans uv).trans ret,?_,all .x1 (by decide),all .x9 (by decide),
-    (vr .x11 (by decide)).trans e,all,fun i hi => vw i hi,fun q hq => vm q hq⟩
-  change v.getReg .x3 &&& ~~~1#64 = _
-  rw [vr .x3 (by decide),u3]
-  rfl
-
-/-- `emit` with the full register frame. -/
-theorem emit_regs (hc : Engine im) {s : MachineState} {w p k d : Nat}
-    (hp : s.pc = 0x30b8) (ha : s.getReg .x11 = W (scratch k))
-    (hd : s.getReg .x9 = W d) (hn : s.getReg .x10 = W (dpSpan w p k))
-    (h : CellRow s w p k) (hw : 1 < w) (hk : k ≤ 11)
-    (ad : d%8=0) (dl : 0xff4a40 ≤ d) (du : d+8*dpSpan w p k ≤ 0xffcf70) :
-    ∃ t, Steps im s (Bulk.cost (dpSpan w p k)) (Bulk.cost (dpSpan w p k)) t ∧
-      t.pc = (s.getReg .x1 &&& ~~~1#64) ∧ t.getReg .x11 = W (scratch k) ∧
-      t.getReg .x9 = W (d+8*dpSpan w p k) ∧ RegsPreserved Bulk.used s t ∧
-      DataAt (segment w p k) d t ∧ MemEqOutside [(d,d+8*dpSpan w p k)] s t := by
-  have load := symRun_sound takeRowBlock hc.take s hp trivial
-  let u := takeRowBlock.res.toState s
-  have upr : RegsPreserved Bulk.used s u := SymState.regsPreserved rfl s _
-  obtain ⟨hn1,hn2⟩ := spanBounds w p k
-  obtain ⟨v,uv,vp,vr,v1,v11,v9,vw,vm⟩ := Bulk.copy_run hc.bulk hc.copy (dpSpan w p k)
-    (s:=u) (a:=scratch k) (d:=d) rfl ha hd hn hn1 (by unfold scratch;omega)
-    ad (by unfold scratch MEMORY_BYTES;omega) (by unfold MEMORY_BYTES;omega)
-    (.inl (by unfold scratch;omega))
-  have done := symRun_sound copyExitBlock hc.done v vp trivial
-  have dpr : RegsPreserved Bulk.used v (copyExitBlock.res.toState v) :=
-    SymState.regsPreserved rfl v _
-  have run := (load.trans uv).trans done
-  let n := dpSpan w p k
-  have eq : 1+(3+(12*((n-1)/4)+1+6*((n-1)%4+1)))+1 = Bulk.cost n := by
-    unfold Bulk.cost;omega
-  change Steps im s (1+(3+(12*((n-1)/4)+1+6*((n-1)%4+1)))+1)
-    (1+(3+(12*((n-1)/4)+1+6*((n-1)%4+1)))+1) _ at run
-  rw [eq] at run
-  refine ⟨_,run,?_,v11.trans ha,v9,
-    (upr.trans vr (fun _ h => h) (fun _ h => h)).trans dpr (fun _ h => h) (fun _ h => h),
-    ?_,fun q hq => vm q hq⟩
-  · change v.getReg .x1 &&& ~~~1#64 = _
-    rw [v1]; rfl
-  · exact emit_segment hw (fun i hi => (vw i hi).trans (h i (by omega)))
-
-/-! ## Counted row loop
-
-`loop: addi x12,x11,E ; addi x10,x22,0 ; jal x1,0x309c ; add x22,x22,x23 ; sub x23,x24,x23 ;
-bne x22,x25,loop`. The row routine clobbers x5..x10, so x22 holds the retained word count of the
-next row, x23 the next increment, x24 the sum of the two alternating increments and x25 the count
-after the last looped row. -/
-
-def stepCode : List (BitVec 32) := [0x017b0b33#32, 0x417c0bb3#32, 0xff9b16e3#32]
-shrincs_block stepBlock := symRun {} stepCode 0x1000#64 4
-
-theorem step_indep : allPcIndep stepCode = true := by decide
-
-/-- The alternating increment: v, c-v, v, c-v, ... -/
-def tog (v c i : Nat) : Nat := if i % 2 = 0 then v else c - v
-
-theorem tog_succ {v c : Nat} (h : v ≤ c) (i : Nat) : tog v c (i+1) = c - tog v c i := by
-  unfold tog
-  split <;> split <;> omega
-
-theorem tog_le {v c : Nat} (h : v ≤ c) (i : Nat) : tog v c i ≤ c := by
-  unfold tog
-  split <;> omega
-
-def loopCost (w p k : Nat) := runCost w p k + 3
-
-private theorem bv_ne {x y : Nat} (hx : x < 2^64) (hy : y < 2^64) :
-    W x = W y ↔ x = y := by
-  constructor
-  · intro e
-    have := congrArg BitVec.toNat e
-    rwa [W,W,bv_ofNat_toNat_of_lt hx,bv_ofNat_toNat_of_lt hy] at this
-  · intro e
-    rw [e]
-
-theorem loop_row (he : Engine im) {c0 c1 c2 : BitVec 32} {e f : BitVec 12} {g : BitVec 21} {wd : Nat}
-    (hc : CodeAt im a (c0 :: c1 :: c2 :: stepCode))
-    (d0 : decodeInstruction c0 = some (.base (.ADDI .x12 .x11 e)))
-    (d1 : decodeInstruction c1 = some (.base (.ADDI .x10 .x22 f)))
-    (d2 : decodeInstruction c2 = some (.base (.JAL .x1 g)))
-    (se : signExtend12 e = -W (8*wd)) (sf : signExtend12 f = 0#64)
-    (sg : addr a 2 + signExtend21 g = 0x309c)
-    (back : ((addr a 2 + 4#64) &&& ~~~1#64) = addr a 3)
-    {s : MachineState} {w p k d v c L : Nat}
-    (hp : s.pc = addr a 0) (r : s.getReg .x11 = W (scratch k)) (q : s.getReg .x9 = W d)
-    (hn : s.getReg .x22 = W (dpSpan w p (k+1))) (h6 : s.getReg .x23 = W v)
-    (h7 : s.getReg .x24 = W c) (h5 : s.getReg .x25 = W L) (hwd : widthAt w p k = wd)
-    (h : CellRow s w p k) (pad : Pad s) (hw : 1 < w) (lim : w ≤ 54) (hk : k < 11)
-    (ad : d%8=0) (dl : 0xff4a40 ≤ d) (dh : d+8*dpSpan w p (k+1) ≤ 0xffcf70)
-    (vc : v ≤ c) (cb : c ≤ 2^32) (Lb : L < 2^32) :
-    ∃ t, Steps im s (loopCost w p k) (loopCost w p k) t ∧
-      t.pc = (if dpSpan w p (k+1) + v = L then addr a 6 else addr a 0) ∧
-      t.getReg .x11 = W (scratch (k+1)) ∧ t.getReg .x9 = W (d+8*dpSpan w p (k+1)) ∧
-      t.getReg .x22 = W (dpSpan w p (k+1) + v) ∧ t.getReg .x23 = W (c - v) ∧
-      t.getReg .x24 = W c ∧ t.getReg .x25 = W L ∧
-      CellRow t w p (k+1) ∧ Pad t ∧ DataAt (segment w p (k+1)) d t ∧
-      MemEqOutside [(scratch (k+1),scratch (k+1)+3552),(d,d+8*dpSpan w p (k+1))] s t := by
-  obtain ⟨sp1,sp2⟩ := spanBounds w p (k+1)
-  have wdl : wd ≤ 54 := by rw [← hwd]; unfold widthAt; split <;> omega
-  -- addi x12,x11,e
-  let b := (s.setReg .x12 (s.getReg .x11 + signExtend12 e)).setPC (addr a 1)
-  have sb : Steps im s 1 1 b := by
-    refine Steps.step ((CodeAt.fetch_at hc 0 c0 rfl s hp).trans d0) ?_ (Steps.refl _)
-    unfold b
-    rw [← addr_succ,← hp]
-    rfl
-  -- addi x10,x22,0
-  let l := (b.setReg .x10 (b.getReg .x22 + signExtend12 f)).setPC (addr a 2)
-  have bl : Steps im b 1 1 l := by
-    refine Steps.step ((CodeAt.fetch_at hc 1 c1 rfl b rfl).trans d1) ?_ (Steps.refl _)
-    unfold l
-    rw [show addr a 2 = b.pc + 4#64 from (addr_succ a 1).symm]
-    rfl
-  -- jal x1,0x309c
-  have lj := Steps.of_jal_ra ((CodeAt.fetch_at hc 2 c2 rfl l rfl).trans d2)
-  let j := (l.setReg .x1 (l.pc + 4#64)).setPC (l.pc + signExtend21 g)
-  have jp : j.pc = 0x309c := sg
-  have j12 : j.getReg .x12 = W (scratch k - 8*widthAt w p k) := by
-    change s.getReg .x11 + signExtend12 e = _
-    rw [r,se,hwd,← BitVec.sub_eq_add_neg]
-    exact bv_ofNat_sub (by unfold scratch;omega) (by unfold scratch;omega)
-  have j10 : j.getReg .x10 = W (dpSpan w p (k+1)) := by
-    change s.getReg .x22 + signExtend12 f = _
-    rw [hn,sf,BitVec.add_zero]
-  obtain ⟨m,jm,mp,m1,m9,m11,mr,mh,mm⟩ := evaluate_regs he jp r j12 h pad hw lim hk
-  have m10 : m.getReg .x10 = W (dpSpan w p (k+1)) := (mr .x10 (by decide)).trans j10
-  obtain ⟨t,mt,tp,t11,t9,tr,td,tm⟩ :=
-    emit_regs he mp m11 (m9.trans q) m10 mh hw hk ad dl dh
-  have tp' : t.pc = a + 12#64 := by
-    rw [tp,m1]
-    exact back
-  have sc : CodeAt im (a + 12#64) stepCode := CodeAt.sub hc 3 3 (by simp [stepCode])
-  have run := symRun_reloc stepBlock step_indep sc t tp' trivial
-  let x := stepBlock.res.st.toState t (stepBlock.res.pc.eval t + ((a + 12#64) - 0x1000#64))
-  have t22 : t.getReg .x22 = W (dpSpan w p (k+1)) :=
-    (tr .x22 (by decide)).trans ((mr .x22 (by decide)).trans hn)
-  have t23 : t.getReg .x23 = W v := (tr .x23 (by decide)).trans ((mr .x23 (by decide)).trans h6)
-  have t24 : t.getReg .x24 = W c := (tr .x24 (by decide)).trans ((mr .x24 (by decide)).trans h7)
-  have t25 : t.getReg .x25 = W L := (tr .x25 (by decide)).trans ((mr .x25 (by decide)).trans h5)
-  have sum : t.getReg .x22 + t.getReg .x23 = W (dpSpan w p (k+1) + v) := by
-    rw [t22,t23,W,W,W,bv_ofNat_add]
-  have x22 : x.getReg .x22 = W (dpSpan w p (k+1) + v) := by
-    change t.getReg .x22 + t.getReg .x23 = _
-    exact sum
-  have x23 : x.getReg .x23 = W (c - v) := by
-    change t.getReg .x24 - t.getReg .x23 = _
-    rw [t24,t23]
-    exact bv_ofNat_sub vc (by omega)
-  have xp : x.pc = (if dpSpan w p (k+1) + v = L then addr a 6 else addr a 0) := by
-    have hz : W (dpSpan w p (k+1) + v) = W L ↔ dpSpan w p (k+1) + v = L := bv_ne (by omega) (by omega)
-    dsimp only [x,SymState.toState_pc]
-    simp only [stepBlock.res,E.eval,BinOp.eval,CmpOp.eval,bne_iff_ne,ne_eq,sum,t25,hz]
-    split_ifs
-    · show _ = a + 24#64
-      exact bv_reloc_off a 12#64 0x100c#64 24#64 rfl
-    · show _ = a + 0#64
-      exact bv_reloc_off a 12#64 0xff4#64 0#64 rfl
-  have xm : ∀ q, x.getMem q = t.getMem q := fun _ => rfl
-  have n3 : stepBlock.res.steps = 3 := rfl
-  have c3 : stepBlock.res.cycles = 3 := rfl
-  rw [n3,c3] at run
-  have all := ((((sb.trans bl).trans lj).trans jm).trans mt).trans run
-  have lpad : Pad j := pad
-  refine ⟨x,Steps.of_eq all (by unfold loopCost runCost;omega) (by unfold loopCost runCost;omega),
-    xp,t11,t9,x22,x23,t24,t25,?_,?_,td,?_⟩
-  · intro i hi
-    rw [xm,read_away tm (by unfold scratch MEMORY_BYTES;omega) (.inl (by unfold scratch;omega))]
-    exact mh i hi
-  · intro j hj i hi hi'
-    rw [xm,read_away tm (by unfold scratch MEMORY_BYTES;omega) (.inl (by unfold scratch;omega))]
-    exact pad_write lpad mm j hj i hi hi'
-  · intro v hv
-    simp only [List.forall_mem_cons] at hv
-    rw [xm]
-    exact (tm v (by simpa using hv.2)).trans (mm v (by simpa using hv.1))
-
-/-- The state after `n` rows from row `lo`, with output starting at `d`. -/
-def RowGrp (w p lo n d : Nat) (s t : MachineState) : Prop :=
-  t.getReg .x9 = W (d+(chunks w p lo n).length) ∧
-  (∀ j, lo ≤ j → j ≤ lo+n → CellRow t w p j) ∧ Pad t ∧ DataAt (chunks w p lo n) d t ∧
-  MemEqOutside [(scratch (lo+1),scratch (lo+n)+3552),(d,d+(chunks w p lo n).length)] s t
-
-theorem chunks_append (w p lo m : Nat) : ∀ n,
-    chunks w p lo (m+n) = chunks w p lo m ++ chunks w p (lo+m) n
-  | 0 => by rw [Nat.add_zero,chunks,List.append_nil]
-  | n+1 => by
-    rw [← Nat.add_assoc,chunks,chunks_append w p lo m n,chunks,List.append_assoc,
-      show lo+(m+n)+1 = lo+m+n+1 by omega]
-
-/-- Byte length of a run of row segments. -/
-theorem chunks_len_eq (w p lo n : Nat) :
-    (chunks w p lo n).length = 8*dpStart w p (lo+n+1) - 8*dpStart w p (lo+1) := by
-  have h := chunks_size w p lo n
-  omega
-
-theorem chunks_len8 (w p lo n : Nat) : (chunks w p lo n).length%8 = 0 := by
-  have := chunks_size w p lo n
-  omega
-
-theorem scratch_mono {i j : Nat} (h : i ≤ j) : scratch i ≤ scratch j := by
-  unfold scratch
-  omega
-
-/-- Two consecutive row groups make one. -/
-theorem join_groups {w p lo m n d : Nat} {s u t : MachineState}
-    (f : RowGrp w p lo m d s u) (g : RowGrp w p (lo+m) n (d+(chunks w p lo m).length) u t)
-    (hk : lo+m+n ≤ 11) (dl : 0xff4a40 ≤ d)
-    (du : d+(chunks w p lo (m+n)).length ≤ 0xffcf70) : RowGrp w p lo (m+n) d s t := by
-  obtain ⟨u9,uc,_,ud,um⟩ := f
-  obtain ⟨t9,tc,tz,td,tm⟩ := g
-  have a1 : scratch (lo+1) ≤ scratch (lo+m+1) := scratch_mono (by omega)
-  have a2 : scratch (lo+m)+3552 ≤ scratch (lo+(m+n))+3552 :=
-    Nat.add_le_add_right (scratch_mono (by omega)) _
-  have e := chunks_append w p lo m n
-  have le := congrArg List.length e
-  rw [List.length_append] at le
-  refine ⟨?_,?_,tz,?_,?_⟩
-  · rw [t9,le,Nat.add_assoc]
-  · intro j lj hj
-    by_cases c : lo+m ≤ j
-    · exact tc j c (by omega)
-    · intro i hi
-      have x : (W (scratch j + 8*i)).toNat = scratch j + 8*i :=
-        bv_ofNat_toNat_of_lt (by unfold scratch;omega)
-      rw [tm _ (by simp only [List.forall_mem_cons,x]; exact
-        ⟨.inl (by unfold scratch;omega),.inl (by unfold scratch;omega),by simp⟩)]
-      exact uc j lj (by omega) i hi
-  · rw [e]
-    refine joinData ?_ td rfl (chunks_len8 w p lo m)
-    rw [le] at du
-    apply keep_data ud _ (by unfold MEMORY_BYTES;omega)
-    intro x hx hx'
-    exact tm x (by simp only [List.forall_mem_cons]; exact
-      ⟨.inr (by unfold scratch;omega),.inl hx',by simp⟩)
-  · intro x hx
-    rw [le] at hx
-    simp only [List.forall_mem_cons] at hx
-    refine (tm x ?_).trans (um x ?_)
-    · simp only [List.forall_mem_cons]
-      refine ⟨?_,?_,by simp⟩
-      · rcases hx.1 with h | h
-        · exact .inl (lt_of_lt_of_le h a1)
-        · exact .inr (by rw [show lo+m+n = lo+(m+n) by omega]; exact h)
-      · rcases hx.2.1 with h | h
-        · exact .inl (by omega)
-        · exact .inr (by omega)
-    · simp only [List.forall_mem_cons]
-      refine ⟨?_,?_,by simp⟩
-      · rcases hx.1 with h | h
-        · exact .inl h
-        · exact .inr (le_trans a2 h)
-      · rcases hx.2.1 with h | h
-        · exact .inl h
-        · exact .inr (by omega)
-
-/-- `rows` restated as a group. -/
-theorem rows_grp (he : Engine im) (hc : CodeAt im a code) {w p lo d : Nat}
-    (n : Nat) {s : MachineState} (calls : ∀ i < n, Call code a i w p (lo+i))
-    (hp : s.pc = a) (r : s.getReg .x11 = W (scratch lo)) (q : s.getReg .x9 = W d)
-    (h : CellRow s w p lo) (pad : Pad s) (hw : 1 < w) (lim : w ≤ 54)
-    (hk : lo+n ≤ 11) (ad : d%8=0) (dl : 0xff4a40 ≤ d)
-    (du : d+(chunks w p lo n).length ≤ 0xffcf70) :
-    ∃ t, Steps im s (groupCost w p lo n) (groupCost w p lo n) t ∧
-      t.pc = addr a (3*n) ∧ RowGrp w p lo n d s t := by
-  obtain ⟨t,st,tp,_,t9,tc,tz,td,tm⟩ := rows he hc n calls hp r q h pad hw lim hk ad dl du
-  exact ⟨t,st,tp,t9,tc,tz,td,tm⟩
-
-section loop
-variable {c0 c1 c2 : BitVec 32} {e f : BitVec 12} {g : BitVec 21} {wd : Nat}
-
-/-- `n` loop rows that all branch back to the loop head. -/
-theorem loop_cont (he : Engine im) (hc : CodeAt im a (c0 :: c1 :: c2 :: stepCode))
-    (d0 : decodeInstruction c0 = some (.base (.ADDI .x12 .x11 e)))
-    (d1 : decodeInstruction c1 = some (.base (.ADDI .x10 .x22 f)))
-    (d2 : decodeInstruction c2 = some (.base (.JAL .x1 g)))
-    (se : signExtend12 e = -W (8*wd)) (sf : signExtend12 f = 0#64)
-    (sg : addr a 2 + signExtend21 g = 0x309c)
-    (back : ((addr a 2 + 4#64) &&& ~~~1#64) = addr a 3)
-    {w p lo d v c L : Nat} (n : Nat) {s : MachineState}
-    (spans : ∀ i < n, widthAt w p (lo+i) = wd ∧
-      dpSpan w p (lo+i+1) + tog v c i = dpSpan w p (lo+i+2) ∧ dpSpan w p (lo+i+2) ≠ L)
-    (hp : s.pc = addr a 0) (r : s.getReg .x11 = W (scratch lo)) (q : s.getReg .x9 = W d)
-    (hn : s.getReg .x22 = W (dpSpan w p (lo+1))) (h6 : s.getReg .x23 = W v)
-    (h7 : s.getReg .x24 = W c) (h5 : s.getReg .x25 = W L)
-    (h : CellRow s w p lo) (pad : Pad s) (hw : 1 < w) (lim : w ≤ 54)
-    (hk : lo+n < 11) (ad : d%8=0) (dl : 0xff4a40 ≤ d)
-    (dh : d+(chunks w p lo n).length ≤ 0xffcf70) (vc : v ≤ c) (cb : c ≤ 2^32) (Lb : L < 2^32) :
-    ∃ t, Steps im s (groupCost w p lo n + 3*n) (groupCost w p lo n + 3*n) t ∧
-      t.pc = addr a 0 ∧ t.getReg .x11 = W (scratch (lo+n)) ∧
-      t.getReg .x22 = W (dpSpan w p (lo+n+1)) ∧ t.getReg .x23 = W (tog v c n) ∧
-      t.getReg .x24 = W c ∧ t.getReg .x25 = W L ∧ RowGrp w p lo n d s t := by
-  induction n with
-  | zero =>
-    refine ⟨s,Steps.refl _,hp,r,hn,h6,h7,h5,q,?_,pad,?_,fun _ _ => rfl⟩
-    · intro j hj hj'
-      rwa [show j = lo by omega]
-    · intro i hi; change 8*i < 0 at hi; omega
-  | succ n ih =>
-    rw [chunks,List.length_append,segment_length hw] at dh
-    obtain ⟨sp1,sp2,sp3⟩ := spans n (by omega)
-    obtain ⟨u',su,up,ur,un,u6,u7,u5,uq,uh,uz,ut,um⟩ :=
-      ih (fun i hi => spans i (by omega)) (by omega) (by omega)
-    obtain ⟨t,step,tp,tr,tq,t10,t6,t7,t5,th,tz,td,tm⟩ :=
-      loop_row he hc d0 d1 d2 se sf sg back (k:=lo+n) up ur uq un u6 u7 u5 sp1
-        (uh _ (by omega) le_rfl) uz hw lim (by omega) (by have := chunks_len8 w p lo n; omega)
-        (by omega) (by omega) (tog_le vc n) cb Lb
-    rw [if_neg (by rw [sp2]; exact sp3)] at tp
-    have j : RowGrp w p (lo+n) 1 (d+(chunks w p lo n).length) u' t := by
-      refine ⟨?_,?_,tz,?_,?_⟩
-      · rw [tq,chunks,chunks,List.nil_append,segment_length hw,Nat.add_zero]
-      · intro j' hj hj'
-        by_cases e : j' = lo+n+1
-        · rw [e]; exact th
-        · rw [show j' = lo+n by omega]
-          intro i hi
-          have x : (W (scratch (lo+n) + 8*i)).toNat = scratch (lo+n) + 8*i :=
-            bv_ofNat_toNat_of_lt (by unfold scratch;omega)
-          rw [tm _ (by simp only [List.forall_mem_cons,x]; exact
-            ⟨.inl (by unfold scratch;omega),.inl (by unfold scratch;omega),by simp⟩)]
-          exact uh _ (by omega) le_rfl i hi
-      · rw [chunks,chunks,List.nil_append,Nat.add_zero]
-        exact td
-      · rw [chunks,chunks,List.nil_append,segment_length hw,Nat.add_zero]
-        exact tm
-    have all := join_groups ⟨uq,uh,uz,ut,um⟩ j (by omega) dl
-      (by rw [chunks,List.length_append,segment_length hw]; omega)
-    have gc : groupCost w p lo (n+1) = groupCost w p lo n + runCost w p (lo+n) := rfl
-    refine ⟨t,Steps.of_eq (su.trans step) (by rw [gc]; unfold loopCost; omega)
-      (by rw [gc]; unfold loopCost; omega),tp,tr,?_,?_,t7,t5,all⟩
-    · rw [t10,sp2,show lo+(n+1)+1 = lo+n+2 by omega]
-    · rw [t6,tog_succ vc]
-
-/-- `n` looped rows that branch back, then one that falls through. -/
-theorem loop_all (he : Engine im) (hc : CodeAt im a (c0 :: c1 :: c2 :: stepCode))
-    (d0 : decodeInstruction c0 = some (.base (.ADDI .x12 .x11 e)))
-    (d1 : decodeInstruction c1 = some (.base (.ADDI .x10 .x22 f)))
-    (d2 : decodeInstruction c2 = some (.base (.JAL .x1 g)))
-    (se : signExtend12 e = -W (8*wd)) (sf : signExtend12 f = 0#64)
-    (sg : addr a 2 + signExtend21 g = 0x309c)
-    (back : ((addr a 2 + 4#64) &&& ~~~1#64) = addr a 3)
-    {w p lo d v c L : Nat} (n : Nat) {s : MachineState}
-    (spans : ∀ i < n, widthAt w p (lo+i) = wd ∧
-      dpSpan w p (lo+i+1) + tog v c i = dpSpan w p (lo+i+2) ∧ dpSpan w p (lo+i+2) ≠ L)
-    (last : widthAt w p (lo+n) = wd ∧ dpSpan w p (lo+n+1) + tog v c n = L)
-    (hp : s.pc = addr a 0) (r : s.getReg .x11 = W (scratch lo)) (q : s.getReg .x9 = W d)
-    (hn : s.getReg .x22 = W (dpSpan w p (lo+1))) (h6 : s.getReg .x23 = W v)
-    (h7 : s.getReg .x24 = W c) (h5 : s.getReg .x25 = W L)
-    (h : CellRow s w p lo) (pad : Pad s) (hw : 1 < w) (lim : w ≤ 54)
-    (hk : lo+n < 11) (ad : d%8=0) (dl : 0xff4a40 ≤ d)
-    (dh : d+(chunks w p lo (n+1)).length ≤ 0xffcf70) (vc : v ≤ c) (cb : c ≤ 2^32) (Lb : L < 2^32) :
-    ∃ t, Steps im s (groupCost w p lo (n+1) + 3*(n+1)) (groupCost w p lo (n+1) + 3*(n+1)) t ∧
-      t.pc = addr a 6 ∧ t.getReg .x11 = W (scratch (lo+(n+1))) ∧ RowGrp w p lo (n+1) d s t := by
-  rw [chunks,List.length_append,segment_length hw] at dh
-  obtain ⟨sp1,sp2⟩ := last
-  obtain ⟨u',su,up,ur,un,u6,u7,u5,uq,uh,uz,ut,um⟩ :=
-    loop_cont he hc d0 d1 d2 se sf sg back n spans hp r q hn h6 h7 h5 h pad hw lim hk ad dl
-      (by omega) vc cb Lb
-  obtain ⟨t,step,tp,tr,tq,t10,t6,t7,t5,th,tz,td,tm⟩ :=
-    loop_row he hc d0 d1 d2 se sf sg back (k:=lo+n) up ur uq un u6 u7 u5 sp1
-      (uh _ (by omega) le_rfl) uz hw lim (by omega) (by have := chunks_len8 w p lo n; omega)
-      (by omega) (by omega) (tog_le vc n) cb Lb
-  rw [if_pos sp2] at tp
-  have j : RowGrp w p (lo+n) 1 (d+(chunks w p lo n).length) u' t := by
-    refine ⟨?_,?_,tz,?_,?_⟩
-    · rw [tq,chunks,chunks,List.nil_append,segment_length hw,Nat.add_zero]
-    · intro j' hj hj'
-      by_cases e : j' = lo+n+1
-      · rw [e]; exact th
-      · rw [show j' = lo+n by omega]
-        intro i hi
-        have x : (W (scratch (lo+n) + 8*i)).toNat = scratch (lo+n) + 8*i :=
-          bv_ofNat_toNat_of_lt (by unfold scratch;omega)
-        rw [tm _ (by simp only [List.forall_mem_cons,x]; exact
-          ⟨.inl (by unfold scratch;omega),.inl (by unfold scratch;omega),by simp⟩)]
-        exact uh _ (by omega) le_rfl i hi
-    · rw [chunks,chunks,List.nil_append,Nat.add_zero]
-      exact td
-    · rw [chunks,chunks,List.nil_append,segment_length hw,Nat.add_zero]
-      exact tm
-  have all := join_groups ⟨uq,uh,uz,ut,um⟩ j (by omega) dl
-    (by rw [chunks,List.length_append,segment_length hw]; omega)
-  have gc : groupCost w p lo (n+1) = groupCost w p lo n + runCost w p (lo+n) := rfl
-  refine ⟨t,Steps.of_eq (su.trans step) (by rw [gc]; unfold loopCost; omega)
-    (by rw [gc]; unfold loopCost; omega),tp,?_,all⟩
-  rw [tr,show lo+(n+1) = lo+n+1 by omega]
-
-end loop
-
-/-! ## Link P4: constant-step row loop
-
-`loop: addi x12,x11,E ; addi x10,x22,0 ; jal x1,0x309c ; addi x22,x22,21 ; bne x22,x25,loop`.
-The row routine clobbers x5..x10, so x22 holds the retained word count of the next row (it grows
-by 21 per row) and x25 the count after the last looped row. -/
-
-def stepKCode : List (BitVec 32) := [0x015b0b13#32, 0xff9b18e3#32]
-shrincs_block stepKBlock := symRun {} stepKCode 0x1000#64 3
-
-theorem stepK_indep : allPcIndep stepKCode = true := by decide
-
-def loopKCost (w p k : Nat) := runCost w p k + 2
-
-theorem loopK_row (he : Engine im) {c0 c1 c2 : BitVec 32} {e f : BitVec 12} {g : BitVec 21} {wd : Nat}
-    (hc : CodeAt im a (c0 :: c1 :: c2 :: stepKCode))
-    (d0 : decodeInstruction c0 = some (.base (.ADDI .x12 .x11 e)))
-    (d1 : decodeInstruction c1 = some (.base (.ADDI .x10 .x22 f)))
-    (d2 : decodeInstruction c2 = some (.base (.JAL .x1 g)))
-    (se : signExtend12 e = -W (8*wd)) (sf : signExtend12 f = 0#64)
-    (sg : addr a 2 + signExtend21 g = 0x309c)
-    (back : ((addr a 2 + 4#64) &&& ~~~1#64) = addr a 3)
-    {s : MachineState} {w p k d L : Nat}
-    (hp : s.pc = addr a 0) (r : s.getReg .x11 = W (scratch k)) (q : s.getReg .x9 = W d)
-    (hn : s.getReg .x22 = W (dpSpan w p (k+1))) (h5 : s.getReg .x25 = W L)
-    (hwd : widthAt w p k = wd)
-    (h : CellRow s w p k) (pad : Pad s) (hw : 1 < w) (lim : w ≤ 54) (hk : k < 11)
-    (ad : d%8=0) (dl : 0xff4a40 ≤ d) (dh : d+8*dpSpan w p (k+1) ≤ 0xffcf70) (Lb : L < 2^32) :
-    ∃ t, Steps im s (loopKCost w p k) (loopKCost w p k) t ∧
-      t.pc = (if dpSpan w p (k+1) + 21 = L then addr a 5 else addr a 0) ∧
-      t.getReg .x11 = W (scratch (k+1)) ∧ t.getReg .x9 = W (d+8*dpSpan w p (k+1)) ∧
-      t.getReg .x22 = W (dpSpan w p (k+1) + 21) ∧ t.getReg .x25 = W L ∧
-      CellRow t w p (k+1) ∧ Pad t ∧ DataAt (segment w p (k+1)) d t ∧
-      MemEqOutside [(scratch (k+1),scratch (k+1)+3552),(d,d+8*dpSpan w p (k+1))] s t := by
-  obtain ⟨sp1,sp2⟩ := spanBounds w p (k+1)
-  have wdl : wd ≤ 54 := by rw [← hwd]; unfold widthAt; split <;> omega
-  -- addi x12,x11,e
-  let b := (s.setReg .x12 (s.getReg .x11 + signExtend12 e)).setPC (addr a 1)
-  have sb : Steps im s 1 1 b := by
-    refine Steps.step ((CodeAt.fetch_at hc 0 c0 rfl s hp).trans d0) ?_ (Steps.refl _)
-    unfold b
-    rw [← addr_succ,← hp]
-    rfl
-  -- addi x10,x22,0
-  let l := (b.setReg .x10 (b.getReg .x22 + signExtend12 f)).setPC (addr a 2)
-  have bl : Steps im b 1 1 l := by
-    refine Steps.step ((CodeAt.fetch_at hc 1 c1 rfl b rfl).trans d1) ?_ (Steps.refl _)
-    unfold l
-    rw [show addr a 2 = b.pc + 4#64 from (addr_succ a 1).symm]
-    rfl
-  -- jal x1,0x309c
-  have lj := Steps.of_jal_ra ((CodeAt.fetch_at hc 2 c2 rfl l rfl).trans d2)
-  let j := (l.setReg .x1 (l.pc + 4#64)).setPC (l.pc + signExtend21 g)
-  have jp : j.pc = 0x309c := sg
-  have j12 : j.getReg .x12 = W (scratch k - 8*widthAt w p k) := by
-    change s.getReg .x11 + signExtend12 e = _
-    rw [r,se,hwd,← BitVec.sub_eq_add_neg]
-    exact bv_ofNat_sub (by unfold scratch;omega) (by unfold scratch;omega)
-  have j10 : j.getReg .x10 = W (dpSpan w p (k+1)) := by
-    change s.getReg .x22 + signExtend12 f = _
-    rw [hn,sf,BitVec.add_zero]
-  obtain ⟨m,jm,mp,m1,m9,m11,mr,mh,mm⟩ := evaluate_regs he jp r j12 h pad hw lim hk
-  have m10 : m.getReg .x10 = W (dpSpan w p (k+1)) := (mr .x10 (by decide)).trans j10
-  obtain ⟨t,mt,tp,t11,t9,tr,td,tm⟩ :=
-    emit_regs he mp m11 (m9.trans q) m10 mh hw hk ad dl dh
-  have tp' : t.pc = a + 12#64 := by
-    rw [tp,m1]
-    exact back
-  have sc : CodeAt im (a + 12#64) stepKCode := CodeAt.sub hc 3 2 (by simp [stepKCode])
-  have run := symRun_reloc stepKBlock stepK_indep sc t tp' trivial
-  let x := stepKBlock.res.st.toState t (stepKBlock.res.pc.eval t + ((a + 12#64) - 0x1000#64))
-  have t22 : t.getReg .x22 = W (dpSpan w p (k+1)) :=
-    (tr .x22 (by decide)).trans ((mr .x22 (by decide)).trans hn)
-  have t5 : t.getReg .x25 = W L := (tr .x25 (by decide)).trans ((mr .x25 (by decide)).trans h5)
-  have sum : t.getReg .x22 + 21#64 = W (dpSpan w p (k+1) + 21) := by
-    rw [t22,show (21#64 : BitVec 64) = W 21 from rfl,W,W,bv_ofNat_add]
-  have x10 : x.getReg .x22 = W (dpSpan w p (k+1) + 21) := by
-    change t.getReg .x22 + 21#64 = _
-    exact sum
-  have xp : x.pc = (if dpSpan w p (k+1) + 21 = L then addr a 5 else addr a 0) := by
-    have hz : W (dpSpan w p (k+1) + 21) = W L ↔ dpSpan w p (k+1) + 21 = L :=
-      bv_ne (by omega) (by omega)
-    dsimp only [x,SymState.toState_pc]
-    simp only [stepKBlock.res,E.eval,BinOp.eval,CmpOp.eval,bne_iff_ne,ne_eq,sum,t5,hz]
-    split_ifs
-    · show _ = a + 20#64
-      exact bv_reloc_off a 12#64 0x1008#64 20#64 rfl
-    · show _ = a + 0#64
-      exact bv_reloc_off a 12#64 0xff4#64 0#64 rfl
-  have xm : ∀ q, x.getMem q = t.getMem q := fun _ => rfl
-  have n2 : stepKBlock.res.steps = 2 := rfl
-  have c2 : stepKBlock.res.cycles = 2 := rfl
-  rw [n2,c2] at run
-  have all := ((((sb.trans bl).trans lj).trans jm).trans mt).trans run
-  have lpad : Pad j := pad
-  refine ⟨x,Steps.of_eq all (by unfold loopKCost runCost;omega) (by unfold loopKCost runCost;omega),
-    xp,t11,t9,x10,t5,?_,?_,td,?_⟩
-  · intro i hi
-    rw [xm,read_away tm (by unfold scratch MEMORY_BYTES;omega) (.inl (by unfold scratch;omega))]
-    exact mh i hi
-  · intro j hj i hi hi'
-    rw [xm,read_away tm (by unfold scratch MEMORY_BYTES;omega) (.inl (by unfold scratch;omega))]
-    exact pad_write lpad mm j hj i hi hi'
-  · intro v hv
-    simp only [List.forall_mem_cons] at hv
-    rw [xm]
-    exact (tm v (by simpa using hv.2)).trans (mm v (by simpa using hv.1))
-
-section loopK
-variable {c0 c1 c2 : BitVec 32} {e f : BitVec 12} {g : BitVec 21} {wd : Nat}
-
-/-- `n` constant-step loop rows that all branch back to the loop head. -/
-theorem loopK_cont (he : Engine im) (hc : CodeAt im a (c0 :: c1 :: c2 :: stepKCode))
-    (d0 : decodeInstruction c0 = some (.base (.ADDI .x12 .x11 e)))
-    (d1 : decodeInstruction c1 = some (.base (.ADDI .x10 .x22 f)))
-    (d2 : decodeInstruction c2 = some (.base (.JAL .x1 g)))
-    (se : signExtend12 e = -W (8*wd)) (sf : signExtend12 f = 0#64)
-    (sg : addr a 2 + signExtend21 g = 0x309c)
-    (back : ((addr a 2 + 4#64) &&& ~~~1#64) = addr a 3)
-    {w p lo d L : Nat} (n : Nat) {s : MachineState}
-    (spans : ∀ i < n, widthAt w p (lo+i) = wd ∧
-      dpSpan w p (lo+i+1) + 21 = dpSpan w p (lo+i+2) ∧ dpSpan w p (lo+i+2) ≠ L)
-    (hp : s.pc = addr a 0) (r : s.getReg .x11 = W (scratch lo)) (q : s.getReg .x9 = W d)
-    (hn : s.getReg .x22 = W (dpSpan w p (lo+1))) (h5 : s.getReg .x25 = W L)
-    (h : CellRow s w p lo) (pad : Pad s) (hw : 1 < w) (lim : w ≤ 54)
-    (hk : lo+n < 11) (ad : d%8=0) (dl : 0xff4a40 ≤ d)
-    (dh : d+(chunks w p lo n).length ≤ 0xffcf70) (Lb : L < 2^32) :
-    ∃ t, Steps im s (groupCost w p lo n + 2*n) (groupCost w p lo n + 2*n) t ∧
-      t.pc = addr a 0 ∧ t.getReg .x11 = W (scratch (lo+n)) ∧
-      t.getReg .x22 = W (dpSpan w p (lo+n+1)) ∧ t.getReg .x25 = W L ∧ RowGrp w p lo n d s t := by
-  induction n with
-  | zero =>
-    refine ⟨s,Steps.refl _,hp,r,hn,h5,q,?_,pad,?_,fun _ _ => rfl⟩
-    · intro j hj hj'
-      rwa [show j = lo by omega]
-    · intro i hi; change 8*i < 0 at hi; omega
-  | succ n ih =>
-    rw [chunks,List.length_append,segment_length hw] at dh
-    obtain ⟨sp1,sp2,sp3⟩ := spans n (by omega)
-    obtain ⟨u',su,up,ur,un,u5,uq,uh,uz,ut,um⟩ :=
-      ih (fun i hi => spans i (by omega)) (by omega) (by omega)
-    obtain ⟨t,step,tp,tr,tq,t10,t5,th,tz,td,tm⟩ :=
-      loopK_row he hc d0 d1 d2 se sf sg back (k:=lo+n) up ur uq un u5 sp1 (uh _ (by omega) le_rfl)
-        uz hw lim (by omega) (by have := chunks_len8 w p lo n; omega) (by omega) (by omega) Lb
-    rw [if_neg (by rw [sp2]; exact sp3)] at tp
-    have j : RowGrp w p (lo+n) 1 (d+(chunks w p lo n).length) u' t := by
-      refine ⟨?_,?_,tz,?_,?_⟩
-      · rw [tq,chunks,chunks,List.nil_append,segment_length hw,Nat.add_zero]
-      · intro j' hj hj'
-        by_cases e : j' = lo+n+1
-        · rw [e]; exact th
-        · rw [show j' = lo+n by omega]
-          intro i hi
-          have x : (W (scratch (lo+n) + 8*i)).toNat = scratch (lo+n) + 8*i :=
-            bv_ofNat_toNat_of_lt (by unfold scratch;omega)
-          rw [tm _ (by simp only [List.forall_mem_cons,x]; exact
-            ⟨.inl (by unfold scratch;omega),.inl (by unfold scratch;omega),by simp⟩)]
-          exact uh _ (by omega) le_rfl i hi
-      · rw [chunks,chunks,List.nil_append,Nat.add_zero]
-        exact td
-      · rw [chunks,chunks,List.nil_append,segment_length hw,Nat.add_zero]
-        exact tm
-    have all := join_groups ⟨uq,uh,uz,ut,um⟩ j (by omega) dl
-      (by rw [chunks,List.length_append,segment_length hw]; omega)
-    have gc : groupCost w p lo (n+1) = groupCost w p lo n + runCost w p (lo+n) := rfl
-    refine ⟨t,Steps.of_eq (su.trans step) (by rw [gc]; unfold loopKCost; omega)
-      (by rw [gc]; unfold loopKCost; omega),tp,tr,?_,t5,all⟩
-    rw [t10,sp2,show lo+(n+1)+1 = lo+n+2 by omega]
-
-/-- `n` constant-step loop rows that branch back, then one that falls through. -/
-theorem loopK_all (he : Engine im) (hc : CodeAt im a (c0 :: c1 :: c2 :: stepKCode))
-    (d0 : decodeInstruction c0 = some (.base (.ADDI .x12 .x11 e)))
-    (d1 : decodeInstruction c1 = some (.base (.ADDI .x10 .x22 f)))
-    (d2 : decodeInstruction c2 = some (.base (.JAL .x1 g)))
-    (se : signExtend12 e = -W (8*wd)) (sf : signExtend12 f = 0#64)
-    (sg : addr a 2 + signExtend21 g = 0x309c)
-    (back : ((addr a 2 + 4#64) &&& ~~~1#64) = addr a 3)
-    {w p lo d L : Nat} (n : Nat) {s : MachineState}
-    (spans : ∀ i < n, widthAt w p (lo+i) = wd ∧
-      dpSpan w p (lo+i+1) + 21 = dpSpan w p (lo+i+2) ∧ dpSpan w p (lo+i+2) ≠ L)
-    (last : widthAt w p (lo+n) = wd ∧ dpSpan w p (lo+n+1) + 21 = L)
-    (hp : s.pc = addr a 0) (r : s.getReg .x11 = W (scratch lo)) (q : s.getReg .x9 = W d)
-    (hn : s.getReg .x22 = W (dpSpan w p (lo+1))) (h5 : s.getReg .x25 = W L)
-    (h : CellRow s w p lo) (pad : Pad s) (hw : 1 < w) (lim : w ≤ 54)
-    (hk : lo+n < 11) (ad : d%8=0) (dl : 0xff4a40 ≤ d)
-    (dh : d+(chunks w p lo (n+1)).length ≤ 0xffcf70) (Lb : L < 2^32) :
-    ∃ t, Steps im s (groupCost w p lo (n+1) + 2*(n+1)) (groupCost w p lo (n+1) + 2*(n+1)) t ∧
-      t.pc = addr a 5 ∧ t.getReg .x11 = W (scratch (lo+(n+1))) ∧ RowGrp w p lo (n+1) d s t := by
-  rw [chunks,List.length_append,segment_length hw] at dh
-  obtain ⟨sp1,sp2⟩ := last
-  obtain ⟨u',su,up,ur,un,u5,uq,uh,uz,ut,um⟩ :=
-    loopK_cont he hc d0 d1 d2 se sf sg back n spans hp r q hn h5 h pad hw lim hk ad dl (by omega) Lb
-  obtain ⟨t,step,tp,tr,tq,t10,t5,th,tz,td,tm⟩ :=
-    loopK_row he hc d0 d1 d2 se sf sg back (k:=lo+n) up ur uq un u5 sp1 (uh _ (by omega) le_rfl)
-      uz hw lim (by omega) (by have := chunks_len8 w p lo n; omega) (by omega) (by omega) Lb
-  rw [if_pos sp2] at tp
-  have j : RowGrp w p (lo+n) 1 (d+(chunks w p lo n).length) u' t := by
-    refine ⟨?_,?_,tz,?_,?_⟩
-    · rw [tq,chunks,chunks,List.nil_append,segment_length hw,Nat.add_zero]
-    · intro j' hj hj'
-      by_cases e : j' = lo+n+1
-      · rw [e]; exact th
-      · rw [show j' = lo+n by omega]
-        intro i hi
-        have x : (W (scratch (lo+n) + 8*i)).toNat = scratch (lo+n) + 8*i :=
-          bv_ofNat_toNat_of_lt (by unfold scratch;omega)
-        rw [tm _ (by simp only [List.forall_mem_cons,x]; exact
-          ⟨.inl (by unfold scratch;omega),.inl (by unfold scratch;omega),by simp⟩)]
-        exact uh _ (by omega) le_rfl i hi
-    · rw [chunks,chunks,List.nil_append,Nat.add_zero]
-      exact td
-    · rw [chunks,chunks,List.nil_append,segment_length hw,Nat.add_zero]
-      exact tm
-  have all := join_groups ⟨uq,uh,uz,ut,um⟩ j (by omega) dl
-    (by rw [chunks,List.length_append,segment_length hw]; omega)
-  have gc : groupCost w p lo (n+1) = groupCost w p lo n + runCost w p (lo+n) := rfl
-  refine ⟨t,Steps.of_eq (su.trans step) (by rw [gc]; unfold loopKCost; omega)
-    (by rw [gc]; unfold loopKCost; omega),tp,?_,all⟩
-  rw [tr,show lo+(n+1) = lo+n+1 by omega]
-
-end loopK
 
 end ShrincsGolfCandidate.S2769.Machine.Vdp
